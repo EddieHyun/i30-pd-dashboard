@@ -1,3 +1,4 @@
+import com.veloster.vehicle.HeaderClock;
 import com.veloster.vehicle.HeaderTabs;
 
 /** Header tab strip: dynamic shown-screen tabs, hit testing, clamped scrolling that keeps the current tab in view. */
@@ -51,7 +52,15 @@ public final class HeaderTabsTest {
         float lx=HeaderTabs.LIST_L+HeaderTabs.GEAR_W/2,hx=HeaderTabs.HOME_L+HeaderTabs.GEAR_W/2;
         check(HeaderTabs.list(lx,gy)&&!HeaderTabs.list(gx,gy)&&!HeaderTabs.list(lx,60)&&HeaderTabs.home(hx,gy)&&!HeaderTabs.home(gx,gy)&&!HeaderTabs.gear(lx,gy)&&!HeaderTabs.gear(hx,gy),"list, gear and home each hit only themselves");
         check(HeaderTabs.RIGHT<=HeaderTabs.LIST_L&&HeaderTabs.LIST_L+HeaderTabs.GEAR_W<=HeaderTabs.GEAR_L&&HeaderTabs.GEAR_L+HeaderTabs.GEAR_W<=HeaderTabs.HOME_L&&HeaderTabs.HOME_L+HeaderTabs.GEAR_W<=782,"strip, list, gear, home left to right inside the bar");
-        check(HeaderTabs.CLOCK_X+32<=HeaderTabs.LEFT&&HeaderTabs.RIGHT-HeaderTabs.LEFT>=540,"the clock clear of a strip at least 540 px wide (it was 460)");
+        check(HeaderClock.right()==HeaderTabs.LEFT&&HeaderTabs.RIGHT-HeaderTabs.LEFT>=540,"the clock clear of a strip at least 540 px wide (it was 460)");
+        // the 12-hour clock's wider cell: the strip's left edge moves right by the difference and still keeps the current tab in view
+        float left24=HeaderTabs.LEFT;
+        HeaderTabs.clockCell(HeaderClock.cell(true));
+        check(HeaderTabs.LEFT==left24+(HeaderClock.cell(true)-HeaderClock.cell(false))&&HeaderTabs.RIGHT-HeaderTabs.LEFT>=520,"a wider clock cell moves the strip's left edge right (still 520 px or more)");
+        check(h.hit(HeaderTabs.LEFT-1,gy)==-1&&h.x(0)==HeaderTabs.LEFT-h.scroll(),"the strip is hit and drawn where it now begins");
+        h.setTabs(ids,w,n-1);check(h.x(n-1)+w[n-1]<=HeaderTabs.RIGHT+0.5f,"the last tab stays in view in the narrower strip");
+        HeaderTabs.clockCell(HeaderClock.cell(false));
+        check(HeaderTabs.LEFT==left24,"back on the 24-hour clock the strip has its width again");
         System.out.println("PASS "+checks+" header tab checks");
     }
 }
