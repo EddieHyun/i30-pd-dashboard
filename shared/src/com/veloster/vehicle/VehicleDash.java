@@ -73,7 +73,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private int[] order=ClusterPicker.defaultOrder();   // display order of the screens (header tabs, swipe, settings list)
     private float settingsScroll,lastMoveY;             // vertical scroll of the SCREENS list, and the last touch y for dragging it
-    private static String orderCsv(int[] o){StringBuilder s=new StringBuilder();for(int i=0;i<o.length;i++){if(i>0)s.append(',');s.append(o[i]);}return s.toString();}
+    private static String orderCsv(int[] o){o=ClusterPicker.saved(o);StringBuilder s=new StringBuilder();for(int i=0;i<o.length;i++){if(i>0)s.append(',');s.append(o[i]);}return s.toString();}
     private static int[] parseOrder(String s){if(s==null||s.length()==0)return null;String[] p=s.split(",");int[] o=new int[p.length];try{for(int i=0;i<p.length;i++)o[i]=Integer.parseInt(p[i].trim());}catch(NumberFormatException e){return null;}return o;}
     /** Screen per ClusterPicker.MODES slot (-1 = 원래 화면), and the slot being chosen in settings (-1 none). */
     private final int[] modeTargets=ClusterPicker.MODE_DEFAULT.clone();
@@ -377,12 +377,16 @@ public final class VehicleDash extends View implements Runnable {
         try{
             SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);
             int v=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);
-            screen=v>=0&&v<ClusterPicker.COUNT?v:ClusterPicker.OVERVIEW;
+            screen=ClusterPicker.has(v)?v:ClusterPicker.OVERVIEW;
             hidden=ClusterPicker.valid(p.getInt("cluster_hidden",0));
-            order=ClusterPicker.validOrder(parseOrder(p.getString("cluster_order",null)));
-            // The order is saved on every screen change, so every install has one: a new default replaces it once.
-            if(p.getInt("cluster_order_v",0)<ClusterPicker.ORDER_VERSION){
-                order=ClusterPicker.defaultOrder();p.edit().putString("cluster_order",orderCsv(order)).putInt("cluster_order_v",ClusterPicker.ORDER_VERSION).putInt("cluster_screen",screen).putInt("cluster_hidden",hidden).apply();}
+            int[] savedOrder=parseOrder(p.getString("cluster_order",null));int ov=p.getInt("cluster_order_v",0);
+            order=ClusterPicker.validOrder(savedOrder);
+            // The order is saved on every screen change, so every install has one. Before v3 a new default replaced it once;
+            // v3 -> v4 (정비 30) keeps the owner's order: 정비 after 택시 (a test build's WRC 30 -> 31, which this build drops).
+            if(ov<ClusterPicker.ORDER_VERSION){
+                if(ov<3)order=ClusterPicker.defaultOrder();
+                else{v=ClusterPicker.renumber4(v);screen=ClusterPicker.has(v)?v:ClusterPicker.OVERVIEW;hidden=ClusterPicker.valid(ClusterPicker.renumberMask4(p.getInt("cluster_hidden",0)));order=ClusterPicker.validOrder(ClusterPicker.migrateOrder4(savedOrder));}
+                p.edit().putString("cluster_order",orderCsv(order)).putInt("cluster_order_v",ClusterPicker.ORDER_VERSION).putInt("cluster_screen",screen).putInt("cluster_hidden",hidden).apply();}
         }catch(ClassCastException e){/* Open on Overview, everything shown, for an incompatible saved value. */}
         warmEco();
         applyScreen();
@@ -659,7 +663,7 @@ public final class VehicleDash extends View implements Runnable {
             FloatPanel.skinDay=dn[1]>=0&&dn[1]<FloatPanel.skinCount()?dn[1]:FloatSkin.WHITE;FloatPanel.skinNight=dn[2]>=0&&dn[2]<FloatPanel.skinCount()?dn[2]:0;
             FloatPanel.skin=skn<0||skn>=FloatPanel.skinCount()?FloatPanel.AUTO:0;   // -1 = 계기판 따라, 0 = the day / night looks
             FloatPanel.count=FloatPanel.fitCount(FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape,FloatPanel.count);
-            int scr=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);FloatPanel.screen=scr>=0&&scr<ClusterPicker.COUNT?scr:ClusterPicker.OVERVIEW;FloatPanel.alpha=al>=0&&al<FloatPanel.ALPHA_NAMES.length?al:1;
+            int scr=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);FloatPanel.screen=ClusterPicker.has(scr)?scr:ClusterPicker.OVERVIEW;FloatPanel.alpha=al>=0&&al<FloatPanel.ALPHA_NAMES.length?al:1;
             FloatPanel.shiftTarget=p.getInt("shift_target",0);   // the edge flashes at 설정 → RPM's shift point
             FloatPanel.corner=FloatPanel.CORNER_THEME;FloatPanel.color=FloatPanel.COLOR_THEME;   // the 모서리 / 색 rows are gone: the theme's (an earlier pick is ignored)
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
