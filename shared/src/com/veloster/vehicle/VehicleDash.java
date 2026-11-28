@@ -37,7 +37,7 @@ public final class VehicleDash extends View implements Runnable {
     /** Screen showing (ClusterPicker index); saved, so the dashboard reopens on it. */
     private int screen;
     /** Screens the driver hid (ClusterPicker bit mask); saved, so it survives a reboot. */
-    private int hidden;
+    private long hidden;
     /** Screen list open (long press on the Cluster tab), and its edit mode where a tile tap shows or hides it. */
     private boolean picker,editing;
     /** Options: accent colour follows the drive mode; SPORT/ECO open their screen (ClusterPicker.onMode). */
@@ -320,7 +320,7 @@ public final class VehicleDash extends View implements Runnable {
         applyScreen();FloatPanel.screen=screen;
         if(ownView(screen)&&shownScreen!=screen&&shownScreen>=0&&!ownView(shownScreen))overlayBack=shownScreen;
         shownScreen=screen;removeCallbacks(syncLater);post(syncLater);   // not inside onDraw (a drive-mode jump changes the screen there)
-        activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("cluster_screen",screen).putInt("cluster_hidden",hidden).putString("cluster_order",orderCsv(order)).apply();
+        activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("cluster_screen",screen).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).putString("cluster_order",orderCsv(order)).apply();
     }
     private VehicleDash(Activity a) { super(a); activity=a; artwork=new ArtworkLoader(a,this);
         gaugeEditor=new GaugeEditor(a,gaugeLayout,new Runnable(){public void run(){invalidate();}});
@@ -359,7 +359,7 @@ public final class VehicleDash extends View implements Runnable {
         applySound();
         fonts(a);
         if(EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}ShiftBeep.loadCassette(a);
-        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);AnalogCluster.style=p.getInt("analog_look",0);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
+        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);AnalogCluster.style=p.getInt("analog_look",0);RetroCluster.style=RetroCluster.validStyle(p.getInt("retro_style",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
             EcoCluster.grade=p.getInt("eco_grade",0)==1?1:0;
             for(int g=0;g<3;g++)EcoCluster.prices[g]=Math.max(0,Math.min(EcoCluster.PRICE_MAX,p.getInt("eco_price_"+g,0)));EcoCluster.hintDone=p.getBoolean("eco_hint_done",false);EcoCluster.coinSound=p.getBoolean("eco_coin_sound",false);}
         catch(ClassCastException e){/* defaults */}
@@ -382,7 +382,7 @@ public final class VehicleDash extends View implements Runnable {
             SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);
             int v=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);
             screen=ClusterPicker.has(v)?v:ClusterPicker.OVERVIEW;
-            hidden=ClusterPicker.valid(p.getInt("cluster_hidden",0));
+            hidden=ClusterPicker.valid(ClusterPicker.mask(p.getInt("cluster_hidden",0),p.getInt("cluster_hidden_hi",0)));   // two ints: screens 0-31, then 32 and up
             int[] savedOrder=parseOrder(p.getString("cluster_order",null));int ov=p.getInt("cluster_order_v",0);
             order=ClusterPicker.validOrder(savedOrder);
             // The order is saved on every screen change, so every install has one. Before v3 a new default replaced it once;
@@ -393,7 +393,7 @@ public final class VehicleDash extends View implements Runnable {
                     SharedPreferences.Editor me=p.edit();   // the drive-mode screens are screen numbers too (a test build's SPORT -> WRC goes to 원래 화면)
                     for(int k=0;k<modeTargets.length;k++){modeTargets[k]=ClusterPicker.validTarget(ClusterPicker.renumber4(modeTargets[k]));me.putInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),modeTargets[k]);}
                     me.apply();}
-                p.edit().putString("cluster_order",orderCsv(order)).putInt("cluster_order_v",ClusterPicker.ORDER_VERSION).putInt("cluster_screen",screen).putInt("cluster_hidden",hidden).apply();}
+                p.edit().putString("cluster_order",orderCsv(order)).putInt("cluster_order_v",ClusterPicker.ORDER_VERSION).putInt("cluster_screen",screen).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).apply();}
         }catch(ClassCastException e){/* Open on Overview, everything shown, for an incompatible saved value. */}
         warmEco();
         applyScreen();
@@ -504,10 +504,10 @@ public final class VehicleDash extends View implements Runnable {
             }}).show();
     }
     /** Eco's big bitmaps on a background thread, so the first Eco frame does not build them. */
-    private boolean ecoHidden(){return (hidden&(1<<ClusterPicker.ECO))!=0;}
+    private boolean ecoHidden(){return (hidden&(1L<<ClusterPicker.ECO))!=0;}
     /** Eco's big bitmaps, then one off-screen frame of 아케이드 and 신스웨이브 (shown ones only), on a background thread. */
     private void warmEco(){
-        final boolean eco=!ecoHidden(),arcade=(hidden&(1<<ClusterPicker.ARCADE))==0,neon=(hidden&(1<<ClusterPicker.NEON))==0;final VehicleProfile prof=DATA.profile();
+        final boolean eco=!ecoHidden(),arcade=(hidden&(1L<<ClusterPicker.ARCADE))==0,neon=(hidden&(1L<<ClusterPicker.NEON))==0;final VehicleProfile prof=DATA.profile();
         new Thread(new Runnable(){public void run(){android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             if(eco)try{EcoCluster.warm();}catch(RuntimeException e){/* the draw builds them */}
             if(arcade)renderer.warm(ClusterPicker.ARCADE,prof,SystemClock.elapsedRealtime());
@@ -896,7 +896,7 @@ public final class VehicleDash extends View implements Runnable {
     /** The last trouble-code read's count (DtcDialog), for 정비's 상태 tab. */
     static void maintDtc(int count){MaintItems.Store st=maintStore;if(st==null)return;st.put("maint_dtc_count",String.valueOf(count));st.put("maint_dtc_date",String.valueOf(MaintItems.today()));}
     /** Opens a screen from outside (the floating window's reminder): DashboardActivity's intent extra "screen". */
-    public static void openScreen(Activity a,int s){VehicleDash d=current.get();if(d==null||d.activity!=a||s<0||s>=ClusterPicker.COUNT)return;d.screen=s;d.picker=false;d.showCluster();d.invalidate();}
+    public static void openScreen(Activity a,int s){VehicleDash d=current.get();if(d==null||d.activity!=a||!ClusterPicker.has(s))return;d.screen=s;d.picker=false;d.showCluster();d.invalidate();}
     /** A tap on 정비 asked for a dialog (MaintenanceCluster.pendingEdit / pendingAction). */
     private void maintPending(){
         MaintItems.Id id=MaintenanceCluster.pendingEdit;int act=MaintenanceCluster.pendingAction;MaintenanceCluster.pendingEdit=null;MaintenanceCluster.pendingAction=0;
@@ -977,7 +977,7 @@ public final class VehicleDash extends View implements Runnable {
                     if(z==1)order=ClusterPicker.reorder(order,p,-1);
                     else if(z==2)order=ClusterPicker.reorder(order,p,1);
                     else hidden=ClusterPicker.toggle(hidden,sc);
-                    activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString("cluster_order",orderCsv(order)).putInt("cluster_hidden",hidden).apply();
+                    activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString("cluster_order",orderCsv(order)).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).apply();
                     showCluster();invalidate();
                 }
                 return true;
@@ -989,7 +989,7 @@ public final class VehicleDash extends View implements Runnable {
             if(i<0||i!=SettingsLayout.item(pane,downX,downY,paneSc))return true;
             SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();
             if(pickSlot>=0){   // chooser: a screen (or 원래 화면, the last tile) for that mode, then back to the mode rows
-                modeTargets[pickSlot]=i<ClusterPicker.COUNT?i:-1;modeBack=-1;
+                modeTargets[pickSlot]=ClusterPicker.nth(i);modeBack=-1;
                 e.putInt("mode_screen_"+ClusterPicker.MODE_NAMES[pickSlot].toLowerCase(java.util.Locale.US),modeTargets[pickSlot]);pickSlot=-1;
             }
             else switch(settingsCat){
@@ -1091,7 +1091,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc);if(EcoCluster.consumeChanged())saveEco();
             if(page==PitRenderer.PAGE_MANUAL)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("lambda_down_always",LambdaCluster.downAlways).apply();
-            if(page>PitRenderer.PAGE_TACHO)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("analog_look",AnalogCluster.style).apply();
+            if(page>PitRenderer.PAGE_TACHO)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("analog_look",AnalogCluster.style).putInt("retro_style",RetroCluster.style).apply();
             if(page==ClusterPicker.page(ClusterPicker.MAINT))maintPending();invalidate();return true;}   // 아날로그: the dial look
         if(tap&&!blocked&&gauges&&x>=650&&x<=788&&downX>=650&&downX<=788&&y>=54&&y<=78&&downY>=54&&downY<=78){gaugeEditor.toggleGrid();return true;}
         if(tap&&!blocked&&graphs&&y>=54&&y<=79&&downY>=54&&downY<=79){
