@@ -98,6 +98,59 @@ public final class ClusterPickerTest {
         {int[] t4=new int[33];for(int i=0;i<33;i++)t4[i]=32-i;int[] o=ClusterPicker.validOrder(t4);   // a test build's order, 레트로 8종 then WRC first
          check(o.length==32&&o[0]==32&&o[1]==30&&o[31]==0,"a test v4 order keeps its arrangement without WRC");
          int[] s=ClusterPicker.saved(o);check(s.length==33&&s[32]==31&&java.util.Arrays.equals(ClusterPicker.validOrder(s),o),"saved with WRC at the end, read back the same");}
+        // The favourites line (2026-11-28): the screens above it are the header strip, the rest only the list.
+        {int[] d=ClusterPicker.defaultOrder();int N=ClusterPicker.LISTED,LINE=ClusterPicker.LINE;
+         int[] rows=ClusterPicker.rows(d,0L,7);
+         check(rows.length==N+2&&rows[7]==LINE&&rows[0]==d[0]&&rows[6]==d[6]&&rows[8]==d[7]&&rows[N]==d[N-1]&&rows[N+1]==ClusterPicker.OFF,"the line is a row of its own after the 7th screen, the 미사용 line last when every screen is on");
+         check(ClusterPicker.favOf(rows)==7&&java.util.Arrays.equals(ClusterPicker.orderOf(rows),d),"rows give the order and the line's place back");
+         int[] bar=ClusterPicker.bar(d,0,7);check(bar.length==7&&bar[0]==d[0]&&bar[6]==d[6],"the strip = the screens above the line, in order");
+         bar=ClusterPicker.bar(d,1L<<d[1],7);check(bar.length==6&&bar[1]==d[2],"a screen switched off leaves the strip (no other takes its place)");
+         int[] tabs=ClusterPicker.tabs(d,0,7,d[20]);check(tabs.length==8&&tabs[7]==d[20],"the current screen from below the line rides at the strip's end");
+         check(ClusterPicker.tabs(d,0,7,d[3]).length==7,"a favourite on show adds no tab");
+         check(ClusterPicker.starred(d,7,d[6])&&!ClusterPicker.starred(d,7,d[7]),"starred = above the line");
+         int[] r=ClusterPicker.moveRow(d,0L,7,21,0);   // 맨 위로 from below the line (row 21 = the 21st screen: the line is row 7)
+         check(ClusterPicker.orderOf(r)[0]==d[20]&&ClusterPicker.orderOf(r)[1]==d[0]&&ClusterPicker.favOf(r)==8,"to the top from below: one more favourite, the others keep their order");
+         r=ClusterPicker.moveRow(d,0L,7,2,10);check(ClusterPicker.favOf(r)==6&&ClusterPicker.orderOf(r)[9]==d[2],"a favourite dragged below the line: one fewer");
+         r=ClusterPicker.moveRow(d,0L,7,7,3);check(ClusterPicker.favOf(r)==3&&java.util.Arrays.equals(ClusterPicker.orderOf(r),d),"the line itself moves: the count changes, the order does not");
+         r=ClusterPicker.moveRow(d,0L,7,7,0);check(ClusterPicker.favOf(r)==1,"the line stops under the first row (at least one favourite)");
+         r=ClusterPicker.moveRow(d,0L,1,0,5);check(ClusterPicker.favOf(r)==1&&ClusterPicker.orderOf(r)[0]!=d[0],"the last favourite dragged out: the next screen takes its place");
+         r=ClusterPicker.moveRow(d,0L,7,8,7);check(ClusterPicker.favOf(r)==8&&java.util.Arrays.equals(ClusterPicker.orderOf(r),d),"▲ on the first row below the line crosses it");
+         // 미사용 (2026-11-28): the screens switched off sit under a second line at the bottom of the list
+         long offs=(1L<<d[2])|(1L<<d[10]);int OFF=ClusterPicker.OFF;
+         rows=ClusterPicker.rows(d,offs,7);int oi=N-1;   // N-2 shown + the favourites line above the 미사용 line
+         check(rows.length==N+2&&rows[oi]==OFF&&rows[oi+1]==d[2]&&rows[oi+2]==d[10],"switched-off screens under the 미사용 line, in their order");
+         check(ClusterPicker.favOf(rows)==6&&rows[0]==d[0]&&rows[2]==d[3],"a favourite switched off leaves the favourites (6 left above the line)");
+         check(ClusterPicker.hiddenOf(rows)==offs,"rows give the switched-off set back");
+         check(java.util.Arrays.equals(ClusterPicker.bar(ClusterPicker.orderOf(rows),ClusterPicker.hiddenOf(rows),ClusterPicker.favOf(rows)),ClusterPicker.bar(d,offs,7)),"the strip is the same before and after the list is sorted this way");
+         r=ClusterPicker.moveRow(d,0L,7,3,N+1);check(ClusterPicker.hiddenOf(r)==(1L<<d[3])&&r[N]==OFF&&r[N+1]==d[3]&&ClusterPicker.favOf(r)==6,"사용 → 미사용: the row moves right under the 미사용 line");
+         r=ClusterPicker.moveRow(d,offs,7,oi+2,oi);check(ClusterPicker.hiddenOf(r)==(1L<<d[2])&&r[oi]==d[10]&&r[oi+1]==OFF,"미사용 → 사용: the row moves to the end of the screens in use");
+         r=ClusterPicker.moveRow(d,offs,7,oi+1,0);check(r[0]==d[2]&&ClusterPicker.hiddenOf(r)==(1L<<d[10])&&ClusterPicker.favOf(r)==7,"맨 위로 from 미사용: on again, a favourite");
+         r=ClusterPicker.moveRow(d,offs,7,oi,2);check(java.util.Arrays.equals(r,rows),"the 미사용 line itself does not move");
+         r=ClusterPicker.moveRow(d,offs,7,6,oi+2);check(r[oi-1]==LINE&&r[oi]==OFF&&ClusterPicker.favOf(r)==oi-1,"the favourites line dragged below the 미사용 line stops just above it");
+         long all=ClusterPicker.ALL&~(1L<<d[0]);rows=ClusterPicker.rows(d,all,7);
+         check(rows[0]==d[0]&&rows[1]==LINE&&rows[2]==OFF,"one screen in use: it, the favourites line, the 미사용 line");
+         r=ClusterPicker.moveRow(d,all,7,0,5);check(java.util.Arrays.equals(r,rows),"the last screen in use cannot go under the 미사용 line");
+         check(ClusterPicker.validFav(0)==1&&ClusterPicker.validFav(99)==N&&ClusterPicker.validFav(7)==7&&ClusterPicker.FAV_DEFAULT==7,"the saved count: 1 to every screen, 7 by default");
+         int[] g=ClusterPicker.grid(d,0);int M=ClusterPicker.MAINT,C3=ClusterPicker.CAR3D,ND=ClusterPicker.NEON_DRIVE;
+         check(g.length==ClusterPicker.SLOTS&&g[0]==d[0]&&g[28]>=0&&g[29]==-1&&g[30]==M&&g[31]==ND&&g[32]==C3&&g[33]==-1,"the list: 29 dashboards (no WRC here), then 정비 · 네온 드라이브 · 내 차 on a row of their own");
+         for(int i=0;i<29;i++)check(g[i]!=M&&g[i]!=C3&&g[i]!=ND,"no tool or 3D screen among the dashboards (slot "+i+")");
+         long hid=1L<<d[0];g=ClusterPicker.grid(d,hid);check(g[0]==d[1]&&g[27]>=0&&g[28]==-1&&g[30]==M,"a screen switched off is not in the list");
+         g=ClusterPicker.grid(d,1L<<ClusterPicker.RETRO8);for(int x:g)check(x!=ClusterPicker.RETRO8,"screen 32 switched off (a bit an int mask did not have) is not in the list");
+         check(ClusterPicker.bar(d,1L<<ClusterPicker.RETRO8,N).length==N-1&&ClusterPicker.bar(d,1L,N).length==N-1,"the strip tells screen 32 from screen 0");
+         long few=-1L;for(int i=0;i<10;i++)few&=~(1L<<d[i]);few&=~(1L<<C3);g=ClusterPicker.grid(d,few);   // ten shown (d[0..9] holds 정비) and 내 차
+         check(g[8]>=0&&g[9]==-1&&g[12]==M&&g[13]==C3&&g[14]==-1,"few screens: the own row comes right under the dashboards ("+g[9]+","+g[12]+","+g[13]+")");
+         check(ClusterPicker.defaultFav(d,0)==7,"nothing saved: the line after the 7th screen");
+         {long on=-1L;for(int i:new int[]{3,9,12,20,25})on&=~(1L<<d[i]);   // an owner who kept five screens, spread over the order
+          check(ClusterPicker.defaultFav(d,on)==26&&ClusterPicker.bar(d,on,ClusterPicker.defaultFav(d,on)).length==5,"fewer than 7 switched on: all of them stay on the strip, the line right under the last (row 26)");
+          long off=(1L<<d[0])|(1L<<d[4]);check(ClusterPicker.defaultFav(d,off)==9&&ClusterPicker.bar(d,off,9).length==7,"switched-off screens do not use up the 7");}
+         check(ClusterPicker.own(M)&&ClusterPicker.own(C3)&&ClusterPicker.own(ND)&&!ClusterPicker.own(31),"own kind: 정비, 내 차, 네온 드라이브");        // A test build's saved favourites count with its WRC above the line (WRC is no favourite here), and the way back.
+        {int[] t=ClusterPicker.defaultOrder();int[] ts=new int[t.length+1];ts[0]=t[0];ts[1]=t[1];ts[2]=31;System.arraycopy(t,2,ts,3,t.length-2);
+         int[] o=ClusterPicker.validOrder(ts);int f=ClusterPicker.favOf(ts,7);
+         check(f==6&&java.util.Arrays.equals(ClusterPicker.bar(o,0,f),java.util.Arrays.copyOf(t,6)),"a test order with WRC 3rd and 7 favourites: the other 6 are the strip here");
+         check(ClusterPicker.favOf(ts,2)==2&&ClusterPicker.favOf(ClusterPicker.saved(o),7)==7&&ClusterPicker.favOf(null,40)==N,"WRC below the line, or saved by this build (WRC last): the count as saved");
+         int[] rw=ClusterPicker.rows(o,0L,f);check(rw.length==N+2&&ClusterPicker.orderOf(rw).length==N,"rows of an order without WRC");
+         for(int s:rw)check(s!=31,"no WRC row");
+         check(ClusterPicker.tabs(o,0,f,31).length==6,"a test build's WRC as the current screen adds no tab");}}
         System.out.println("PASS "+checks+" cluster picker checks");
     }
 }

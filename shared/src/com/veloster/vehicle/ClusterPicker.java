@@ -1,11 +1,10 @@
 package com.veloster.vehicle;
 
 /**
- * Every dashboard screen behind the one screen tab in the header, and the list a long press on it opens: 6 x 5 tiles
- * over the body (6 x 6 since 내 차 and 네온 드라이브). The header gear opens it in edit mode, where the last tiles are trouble codes (DIAG), car paint (CAR, the 8-bit views), language (LANG),
- * theme (THEME) and 완료 (EDIT). Overview, Gauges, Graphs and F1 are VehicleDash flags; the screens after
- * F1 are PitRenderer pages (page(s)). Hidden screens are a bit mask (bit i = screen i), saved by VehicleDash. A short
- * tap on the tab steps to the next shown screen. No Android: host-tested.
+ * Every dashboard screen: the header strip's favourites (the screens above the settings' line, see rows), and the list
+ * the header's list button (or a long press on the strip) opens: 6 x 6 tiles over the body (grid). Overview, Gauges,
+ * Graphs and F1 are VehicleDash flags; the screens after F1 are PitRenderer pages (page(s)). Screens switched off are a
+ * bit mask (bit i = screen i): on neither the strip nor the list. Saved by VehicleDash. No Android: host-tested.
  */
 public final class ClusterPicker {
     /** Header tab label per screen (short: the tab is 160 px wide). */
@@ -24,6 +23,77 @@ public final class ClusterPicker {
     static final int TEST_WRC=31;
     public static final float LEFT=17,TOP=60,TILE_W=121,TILE_H=62,GAP=8;
     private ClusterPicker(){}
+    /** The favourites line of the settings' screen list (2026-11-28): the screens above it are the header strip, in this
+     *  order; the others are picked from the list (the header's list button). The line is a row of its own among the
+     *  screens (LINE; LISTED+1 rows), so dragging a row across it, or the line itself, changes how many are above. */
+    public static final int LINE=-1,FAV_DEFAULT=7;
+    /** The 미사용 line (2026-11-28): the list's screens switched off sit under it, at the bottom. It stays put; a row
+     *  moved across it (a drag, ▲▼, a tap on 사용/미사용) is switched off or on. */
+    public static final int OFF=-2;
+    /** A saved count of favourites: at least one, at most every screen. */
+    public static int validFav(int f){return Math.max(1,Math.min(LISTED,f));}
+    /** Where the line goes when none is saved (the update that brought it, a new install): under the 7th screen that is
+     *  switched on, so screens an owner switched off do not use up the strip; with fewer on, under the last of them. */
+    public static int defaultFav(int[] order,long hidden){
+        order=validOrder(order);int on=0,last=0;
+        for(int i=0;i<LISTED;i++)if((hidden&(1L<<order[i]))==0){last=i;if(++on==FAV_DEFAULT)break;}
+        return validFav(last+1);
+    }
+    /** The settings' list (LISTED+2 rows): the screens in use with the favourites line among them (fav counts the ones in
+     *  use above it), the 미사용 line, then the screens switched off, each part in the order's order. */
+    public static int[] rows(int[] order,long hidden,int fav){
+        order=validOrder(order);fav=validFav(fav);hidden=valid(hidden);int[] r=new int[LISTED+2];int n=0,favOn=0,shown=0;
+        for(int i=0;i<LISTED;i++)if((hidden&(1L<<order[i]))==0){if(i<fav)favOn++;}
+        favOn=Math.max(1,favOn);
+        for(int s:order)if((hidden&(1L<<s))==0){if(shown++==favOn)r[n++]=LINE;r[n++]=s;}
+        if(shown<=favOn)r[n++]=LINE;
+        r[n++]=OFF;
+        for(int s:order)if((hidden&(1L<<s))!=0)r[n++]=s;
+        return r;
+    }
+    /** The screens under the 미사용 line. */
+    public static long hiddenOf(int[] rows){long h=0;boolean off=false;for(int s:rows){if(s==OFF)off=true;else if(off&&s>=0)h|=1L<<s;}return h;}
+    public static int favOf(int[] rows){for(int i=0;i<rows.length;i++)if(rows[i]==LINE)return i;return FAV_DEFAULT;}
+    public static int[] orderOf(int[] rows){int[] o=new int[LISTED];int k=0;for(int s:rows)if(s>=0&&k<LISTED)o[k++]=s;return o;}
+    /** The row at from taken out and put back at to: a drag, ▲▼ (to = from ± 1), 맨 위로 (to = 0), 사용/미사용 (to = the
+     *  미사용 line's row). Across the 미사용 line a screen is switched off or on; that line never moves; the favourites line
+     *  stays under the first screen and above the 미사용 line; the last screen in use stays. Out of range keeps the rows. */
+    public static int[] moveRow(int[] order,long hidden,int fav,int from,int to){
+        int[] o=rows(order,hidden,fav);if(from<0||from>=o.length||to<0||to>=o.length||from==to||o[from]==OFF)return o;
+        int[] r=o.clone();int t=r[from];
+        if(from<to)System.arraycopy(r,from+1,r,from,to-from);else System.arraycopy(r,to,r,to+1,from-to);
+        r[to]=t;
+        int li=index(r,LINE),oi=index(r,OFF);
+        if(li>oi){System.arraycopy(r,oi,r,oi+1,li-oi);r[oi]=LINE;oi++;}   // the favourites line just above the 미사용 line
+        if(oi<2)return o;   // no screen left in use
+        if(r[0]==LINE){r[0]=r[1];r[1]=LINE;}
+        return r;
+    }
+    private static int index(int[] a,int v){for(int i=0;i<a.length;i++)if(a[i]==v)return i;return -1;}
+    public static boolean starred(int[] order,int fav,int s){order=validOrder(order);fav=validFav(fav);for(int i=0;i<fav;i++)if(order[i]==s)return true;return false;}
+    /** The header strip: the screens above the line that are switched on. */
+    public static int[] bar(int[] order,long hidden,int fav){
+        order=validOrder(order);fav=validFav(fav);int[] out=new int[fav];int n=0;
+        for(int i=0;i<fav;i++)if((hidden&(1L<<order[i]))==0)out[n++]=order[i];
+        return java.util.Arrays.copyOf(out,n);
+    }
+    /** The strip's tabs: the bar, and after it the screen on show when it is not one of them (picked from the list, or
+     *  opened by a drive mode), so the strip always shows where you are. */
+    public static int[] tabs(int[] order,long hidden,int fav,int cur){
+        int[] b=bar(order,hidden,fav);if(!has(cur))return b;
+        for(int s:b)if(s==cur)return b;
+        int[] t=java.util.Arrays.copyOf(b,b.length+1);t[b.length]=cur;return t;
+    }
+    /** Not dashboards: the service log and the two screens you go into. The list keeps them on a row of their own. */
+    public static boolean own(int s){return s==MAINT||s==CAR3D||s==NEON_DRIVE;}
+    /** The list's tiles (SLOTS, -1 = empty): the dashboards switched on, in order; then, from the next row, the own kind. */
+    public static int[] grid(int[] order,long hidden){
+        int[] g=new int[SLOTS];java.util.Arrays.fill(g,-1);int[] shown=slots(order,hidden,false);int n=0;
+        for(int s:shown)if(!own(s)&&n<SLOTS)g[n++]=s;
+        n=(n+COLS-1)/COLS*COLS;
+        for(int s:shown)if(own(s)&&n<SLOTS)g[n++]=s;
+        return g;
+    }
     /** PitRenderer page of a screen after F1. */
     public static int page(int s){return s-F1;}
     public static float left(int i){return LEFT+(i%COLS)*(TILE_W+GAP);}
@@ -35,7 +105,7 @@ public final class ClusterPicker {
     }
     /** Every screen's bit. The hidden mask is a long since 레트로 8종 (screen 32, the 33rd): an int held 32. VehicleDash keeps
      *  it as two int preferences (cluster_hidden: screens 0-31 as before, 31 always clear here, cluster_hidden_hi: 32 and up). */
-    private static final long ALL=(COUNT>=64?-1L:(1L<<COUNT)-1)&~(1L<<TEST_WRC);   // no bit for a test build's WRC
+    public static final long ALL=(COUNT>=64?-1L:(1L<<COUNT)-1)&~(1L<<TEST_WRC);   // no bit for a test build's WRC
     /** A saved mask, or 0 (all shown) when it is out of range or hides every screen. */
     public static long valid(long hidden){hidden&=~(1L<<TEST_WRC);return (hidden&~ALL)!=0||hidden==ALL?0:hidden;}
     /** The mask from its two saved halves, and the halves of a mask. */
@@ -81,6 +151,11 @@ public final class ClusterPicker {
      *  arrangement (a short one it fills by position). */
     /** The i-th screen this build has in number order (the 화면 choices of a drive mode), or -1 past the last. */
     public static int nth(int i){return i<0||i>=LISTED?-1:i<TEST_WRC?i:i+1;}
+    /** A saved favourites count read with the saved order: a test build's WRC above the line is no favourite here. */
+    public static int favOf(int[] savedOrder,int f){
+        if(savedOrder!=null)for(int i=0;i<Math.min(f,savedOrder.length);i++)if(savedOrder[i]==TEST_WRC)return validFav(f-1);
+        return validFav(f);
+    }
     public static int[] saved(int[] order){int[] o=java.util.Arrays.copyOf(order,order.length+1);o[order.length]=TEST_WRC;return o;}
     private static int pos(int[] order,int screen){for(int i=0;i<order.length;i++)if(order[i]==screen)return i;return 0;}
     /** Swap the screen at display position i with its neighbour i+d (d = ±1); unchanged at the ends. */

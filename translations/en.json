@@ -1764,5 +1764,8 @@
   "레인보우": "Rainbow",
   "원근 도로": "Perspective road",
   "앰버 트리플": "Amber triple",
-  "트윈 서클": "Twin circles"
+  "트윈 서클": "Twin circles",
+  "즐겨찾기 · 상단 바에 표시": "Favourites · on the top bar",
+  "전체 목록에만 표시": "List only",
+  "미사용 · 상단 바와 목록에 안 나옴": "Not in use · not on the bar or the list"
 }
