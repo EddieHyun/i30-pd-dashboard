@@ -40,8 +40,18 @@ public final class HeaderClockTest {
             check(k<1&&Math.abs((100+HeaderClock.GAP+40)*k-room)<0.01f,"a wide face is shrunk to exactly the room");
             check(Math.abs(HeaderClock.fit(room*2,0,cell)-0.5f)<1e-6f,"digits alone: no gap is counted");
         }
+        // where the text goes. 24-hour: centred. 12-hour: against the cell's right end, so the minutes and the mark stay
+        // put and only the hour's first digit comes and goes (a digit is about 15 px wide, "12:52 PM" about 96)
+        HeaderTabs.clockCell(HeaderClock.cell(false));
+        check(HeaderClock.textLeft(70,false)==HeaderClock.cx()-35&&HeaderClock.textLeft(70,false)+70==HeaderClock.right()-HeaderClock.textLeft(70,false),"the 24-hour text is centred in its cell");
+        HeaderTabs.clockCell(HeaderClock.cell(true));
+        float one=HeaderClock.textLeft(81,true),two=HeaderClock.textLeft(96,true);
+        check(HeaderClock.RIGHT12>=HeaderClock.PAD&&one+81==HeaderClock.right()-HeaderClock.RIGHT12&&two+96==one+81,"the 12-hour text ends at the same place, a little short of the strip, with a one-digit hour and a two-digit one");
+        check(two==one-15&&two>=HeaderClock.PAD,"the second hour digit goes on the left; the widest text still stands clear of the bar's end");
+        check(Math.abs(two-(HeaderClock.cx()-48))<=1.5f,"a two-digit hour stands where it stood when the text was centred");
+        check(HeaderClock.textLeft(HeaderClock.cell(true)-2*HeaderClock.PAD,true)==HeaderClock.PAD,"a text shrunk to the room keeps PAD on the left");
         check(HeaderClock.cell(true)>HeaderClock.cell(false),"the 12-hour form takes the wider cell");
         HeaderTabs.clockCell(HeaderClock.cell(false));
-        System.out.println("PASS: header clock forms, cells and fit");
+        System.out.println("PASS: header clock forms, cells, text position and fit");
     }
 }
