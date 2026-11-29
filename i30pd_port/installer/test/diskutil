@@ -1,0 +1,4 @@
+#!/bin/sh
+# MSYS2_ARG_CONV_EXCL: Git Bash would turn "/" and /dev/diskN into Windows paths for python (so this path goes as C:/... itself)
+D="$(cd "$(dirname "$0")" && { pwd -W 2>/dev/null || pwd; })"
+MSYS2_ARG_CONV_EXCL="*" exec python -X utf8 "$D/fakedisks.py" diskutil "$@"

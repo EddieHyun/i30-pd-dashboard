@@ -1,12 +1,13 @@
 // i30 PD 대시보드 창 설치기 — macOS (원작 installer/mac/gui.js를 옮겨 고친 것). 같은 폴더의 "창 설치기.command"가 이 파일을
 // osacompile(JavaScript, stay-open)로 "i30 PD 설치.app"으로 만들어 연다. 앱은 자기 옆(설치기 폴더)의 설치.command를 --gui로 돌리고
 // 출력을 줄 단위로 기록 칸에 보여 준다. 설치 규칙은 모두 설치.command에 있고 이 파일은 화면만 맡는다.
-// 콘솔 번호 → 단추: 1)·2) = [받을 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추, 삭제.command = [삭제].
+// 콘솔 번호 → 단추: 1)·2) = [받을 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추, 삭제.command = [삭제],
+// 6) = [USB 업데이트 메모리 만들기](--usb-stick, 고른 버전).
 // 설치.command --gui 상태 줄: @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(NSAlert → y/n을 표준 입력으로)  @@FILE <경로>  @@DONE ok|fail <내용>
 // 새 설치기: 창이 뜨면 설치.command --check-update를 뒤에서 돌려 '@@UPDATE <버전>'이 오면 [업데이트]를 보인다. 누르면 --gui --update가
 // 이 폴더의 파일을 바꾸고 '@@OPEN <새 창 설치기.command>'를 알린다. 이 앱은 그것을 열고(앱을 새로 만든다) 끝난다.
 // 시험용 환경 변수(원작과 같음, 맥에서만): VN_GUI_SMOKE=<파일>  창을 띄운 뒤 그 파일에 창 제목·버전 줄을 쓰고 끝낸다.
-//   VN_GUI_AUTORUN=install|uninstall|diag|bootfast|bootfastremove|update  창이 뜨면 바로 그 단추를 누른다(대답은 VN_GUI_ANSWER=y|n, 없으면 n).
+//   VN_GUI_AUTORUN=install|uninstall|diag|bootfast|bootfastremove|update|usb  창이 뜨면 바로 그 단추를 누른다(대답은 VN_GUI_ANSWER=y|n, 없으면 n).
 //   VN_GUI_KIT=<설치기 폴더>  VN_GUI_ARGS=<설치.command에 덧붙일 인자, 띄어쓰기로 나눔>. 끝나면 VN_GUI_SMOKE 파일에 기록 칸 전체를 쓰고 끝낸다.
 ObjC.import('Cocoa');
 
@@ -18,8 +19,10 @@ var KIT = getenv('VN_GUI_KIT') || ObjC.unwrap($.NSBundle.mainBundle.bundlePath.s
 var SCRIPT = KIT + '/설치.command';
 var WORK = ObjC.unwrap($.NSHomeDirectory()) + '/Library/Logs/i30pd-installer';   // 설치.command의 기록 폴더
 var DEFAULTS = { install: "차 화면에 '내 앱'이 열립니다.", uninstall: '삭제했습니다.', diag: '진단 기록 파일을 만들었습니다([파일 보기]).',
-  bootfast: '시동 안내 화면 1초를 설치했습니다.', bootfastremove: '시동 안내 화면을 원래대로 했습니다.', update: '이미 최신 설치기입니다.' };
-var ARGS = { install: [], uninstall: ['--uninstall'], diag: ['--diag'], bootfast: ['--boot-fast'], bootfastremove: ['--boot-fast-remove'], update: ['--update'] };
+  bootfast: '시동 안내 화면 1초를 설치했습니다.', bootfastremove: '시동 안내 화면을 원래대로 했습니다.', update: '이미 최신 설치기입니다.',
+  usb: 'USB 메모리에 업데이트를 넣었습니다. 꺼낸 뒤 차에 꽂으세요.' };
+var ARGS = { install: [], uninstall: ['--uninstall'], diag: ['--diag'], bootfast: ['--boot-fast'], bootfastremove: ['--boot-fast-remove'], update: ['--update'],
+  usb: ['--usb-stick'] };
 
 var win, logView, statusLabel, bannerLabel, versionLabel, buttons = {}, fileBtn, copyBtn, updateBtn, radioStable, radioTest, target, timer;
 var checkTask = null, checkOut = '', newVersion = '', openPath = '';
@@ -61,7 +64,7 @@ function say(m) {
   logView.scrollRangeToVisible($.NSMakeRange(logView.string.length, 0));
 }
 function idle(on) {
-  ['install', 'uninstall', 'diag', 'bootfast', 'bootfastremove'].forEach(function (k) { buttons[k].enabled = on; });
+  ['install', 'uninstall', 'diag', 'bootfast', 'bootfastremove', 'usb'].forEach(function (k) { buttons[k].enabled = on; });
   radioStable.enabled = on; radioTest.enabled = on;
   if (updateBtn) updateBtn.enabled = on;
   buttons.cancel.enabled = !on;
@@ -71,7 +74,7 @@ function finish(ok, msg) {
   done = true; waitMsg = null; statusLabel.stringValue = '';
   bannerLabel.textColor = ok ? $.NSColor.systemGreenColor : $.NSColor.systemRedColor;
   bannerLabel.stringValue = (ok ? '완료했습니다. ' + msg : '중단했습니다: ' + msg + '\n기록 칸 내용과 기록 파일을 함께 보내 주시면 원인을 볼 수 있습니다.') +
-    (mode === 'update' ? '' : '\n' + USB_OFF);
+    (mode === 'update' || mode === 'usb' ? '' : '\n' + USB_OFF);
   idle(true);
   var smoke = getenv('VN_GUI_SMOKE');
   if (smoke && getenv('VN_GUI_AUTORUN')) {
@@ -149,7 +152,7 @@ function start(m) {
   outPath = WORK + '/gui_out.txt'; outPos = 0;
   fm.createFileAtPathContentsAttributes(outPath, $.NSData.data, $());
   var args = [SCRIPT, '--gui'].concat(ARGS[m]);
-  if (m === 'install') args.push('--channel', Number(radioTest.state) === 1 ? 'test' : 'stable');
+  if (m === 'install' || m === 'usb') args.push('--channel', Number(radioTest.state) === 1 ? 'test' : 'stable');
   getenv('VN_GUI_ARGS').split(' ').forEach(function (a) { if (a) args.push(a); });
   task = $.NSTask.alloc.init;
   task.launchPath = '/bin/bash';
@@ -227,6 +230,7 @@ ObjC.registerSubclass({
     // 4번: 설치.command가 차를 확인한 뒤 '진행할까요?'를 묻는다(콘솔과 같음). 5번: 묻지 않는다(콘솔과 같음).
     'doBootFast:': { types: ['void', ['id']], implementation: function () { start('bootfast'); } },
     'doBootRemove:': { types: ['void', ['id']], implementation: function () { start('bootfastremove'); } },
+    'doUsb:': { types: ['void', ['id']], implementation: function () { start('usb'); } },   // 설치.command가 USB 메모리마다 이름·용량·형식을 보이고 묻는다
     'doUninstall:': { types: ['void', ['id']], implementation: function () {
       // 콘솔 삭제.command는 묻지 않지만, 창에서는 잘못 누르기 쉬워 한 번 묻는다.
       if (confirm('두 앱을 지울까요?', "차에서 대시보드와 '내 앱', 그 설정을 지웁니다.\n\n☆ 버튼을 계기판으로 써 왔다면 원래대로(없음) 되돌립니다. " +
@@ -283,7 +287,7 @@ function build() {
   codes.selectable = true;
   win.contentView.addSubview(codes);
   copyBtn = button('복사', 'doCopy:', 580, 652, 100);
-  label('받을 버전 ([설치]에만 쓰입니다)', x, 622, w, 20, 14, true);
+  label('받을 버전 ([설치]와 [USB 업데이트 메모리 만들기]에 쓰입니다)', x, 622, w, 20, 14, true);
   radioStable = radio('안정화 (권장) — 실차에서 확인된 버전', x, 597, 330);
   radioTest = radio('테스트 — 새 기능, 아직 실차 검증 전', x + 340, 597, 330);
   radioStable.state = 1;
@@ -301,14 +305,19 @@ function build() {
   buttons.bootfastremove = button('5번: 원래대로', 'doBootRemove:', x + 180, 428, 170);
   statusLabel = label('', x, 398, w, 22, 13, true, $.NSColor.systemOrangeColor);
   bannerLabel = label('', x, 340, w, 55, 12, true);
+  // USB 업데이트 메모리 (콘솔 6번): 맨 아래, 기록 칸 밑
+  buttons.usb = button('USB 업데이트 메모리 만들기', 'doUsb:', x, 30, 230);
+  label("위에서 고른 버전을 USB 메모리에 넣습니다(FAT32가 아니면 두 번 묻고 포맷). 차에 '내 앱' 1.19 이상 필요.\n" +
+    "차에서: 시동 켜고 정차 → USB 메모리 꽂기 → [설치] → [지금 설치] (안 뜨면 '내 앱' → USB 업데이트)", x + 240, 20, w - 240, 56, 11, false);
   var sv = $.NSTextView.scrollableTextView;
-  sv.frame = $.NSMakeRect(x, 20, w, 315);
+  sv.frame = $.NSMakeRect(x, 85, w, 250);
   logView = sv.documentView;
   logView.editable = false;
   logView.font = $.NSFont.monospacedSystemFontOfSizeWeight(11, 0);
   win.contentView.addSubview(sv);
   say('[설치]는 차(pd_kr)에만 두 앱을 설치합니다. 차가 아닌 기기에는 아무것도 하지 않습니다.');
   say('[진단 기록]은 차를 읽기만 해서 문제를 알릴 때 보낼 파일을 바탕화면에 만듭니다.');
+  say('[USB 업데이트 메모리 만들기]는 차와 잇지 않고, 이 맥에 꽂은 USB 메모리에만 씁니다(내장·외장 하드는 목록에 없음).');
   say('번호로 고르는 설치기가 편하면 같은 폴더의 설치.command를 쓰세요.');
   idle(true);
   win.center;

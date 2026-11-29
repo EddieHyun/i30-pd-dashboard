@@ -12,6 +12,11 @@ first). It runs the host tests, builds and signs the dashboard APK, takes the ot
 creates the release and downloads the files from /releases/latest to compare their hashes.
 test: HEAD must be origin/beta. Replaces the dashboard APK of the `test` release, checks the stored digest, and edits
 the notes from the CURRENT GitHub text (other sessions edit them too): title and the stable version in the header.
+USB update bundle (both): i30-usb-update.zip is made from the release's dashboard APK and its My Apps APK (stable: the
+previous release's or --asset; test: the one on `test`) with usb-update-key.pem from KEY_DIR, and uploaded with them.
+Skipped, with a line saying so, when My Apps has no USB update (before 1.19) or the key is missing; then a stale bundle
+of an older dashboard is never left behind. A new My Apps uploaded to `test` by hand needs `release.py test --publish`
+again so the bundle carries it.
 Nothing outward-facing happens without --publish. Needs git, gh (logged in), JDK 17, Android build-tools.
 Overrides: JAVA_HOME, ANDROID_SDK, KEY_DIR (platform.pk8 + platform.x509.pem), RELEASE_ROOT (the checkout to release).
 
@@ -28,6 +33,8 @@ from pathlib import Path
 ROOT = Path(os.environ.get("RELEASE_ROOT") or Path(__file__).resolve().parents[1])   # RELEASE_ROOT: run it against another checkout
 REPO = "sung9155/i30-pd-dashboard"
 DASH = "dashboard-i30pd-platform.apk"
+HUB = "myapps-i30pd-platform.apk"
+BUNDLE = "i30-usb-update.zip"   # the USB update (docs/USB_UPDATE.md), made by scripts/usb_update.py
 CERT8 = "c8a2e9bc"   # the public AOSP platform test certificate
 IS_WIN = os.name == "nt"
 EXE, BAT = (".exe", ".bat") if IS_WIN else ("", "")
@@ -96,6 +103,31 @@ def build(t, out, name):
     return apk
 
 
+def has_usb_update(hub):
+    """My Apps with the USB update (1.19+) carries the class UsbBundle; the ones before it do not."""
+    with zipfile.ZipFile(hub) as z:
+        return any(b"Lcom/veloster/carplayhub/usb/UsbBundle;" in z.read(n) for n in z.namelist() if re.fullmatch(r"classes\d*\.dex", n))
+
+
+def usb_bundle(t, out, dash, hub):
+    """out/i30-usb-update.zip from this release's two APKs, or None (and why) when it cannot or should not be made."""
+    dst = out / BUNDLE
+    dst.unlink(missing_ok=True)   # the previous release's bundle (downloaded with the other assets) holds another dashboard
+    key = t["cert"].parent / "usb-update-key.pem"
+    if not Path(hub).is_file():
+        print(f"WARNING: no {HUB}: no USB update bundle")
+    elif not has_usb_update(hub):
+        print(f"== USB update bundle: skipped ({HUB} has no USB update)")
+    elif not key.is_file():
+        print(f"WARNING: no update key ({key}): the release goes out WITHOUT {BUNDLE}")
+    else:
+        print("== USB update bundle")
+        sh(sys.executable, "-X", "utf8", "scripts/usb_update.py", "--dashboard", dash, "--hub", hub, "--key", key, "--cert", t["cert"],
+           "--aapt2", t["aapt2"], "--out", dst)
+        return dst
+    return None
+
+
 def gh_json(*a):
     return json.loads(sh("gh", *a, "-R", REPO, capture=True))
 
@@ -124,6 +156,7 @@ def stable(a):
         shutil.copy(path, out / name)
         print("replaced", name)
     (out / DASH).write_bytes(apk.read_bytes())
+    usb_bundle(t, out, out / DASH, out / HUB)
     files = sorted(p for p in out.iterdir() if p.is_file())
     sign = [f"AOSP platform 테스트 키 V1, cert SHA-256 `{CERT8}…`."]
     for p in files:
@@ -162,14 +195,21 @@ def test(a):
     t = tools()
     out = Path(tempfile.mkdtemp(prefix="release-test-"))
     apk = build(t, out, "test-" + sh("git", "log", "-1", "--format=%cd-%h", "--date=format:%m%d", capture=True))   # test-1120-abc1234
+    sh("gh", "release", "download", "test", "-R", REPO, "-D", out, "--pattern", HUB, "--clobber")
+    bundle = usb_bundle(t, out, apk, out / HUB)
     if not a.publish:
-        print("Dry run. Add --publish to replace the test APK and refresh the notes.")
+        print("Dry run. Add --publish to replace the test APK" + (" and the USB update bundle" if bundle else "") + " and refresh the notes.")
         return
-    sh("gh", "release", "upload", "test", "-R", REPO, apk, "--clobber")
-    stored = {x["name"]: x for x in gh_json("release", "view", "test", "--json", "assets")["assets"]}[DASH]
-    if stored["digest"] != "sha256:" + sha(apk):
-        sys.exit("The stored test APK digest does not match the file uploaded.")
-    print("test APK replaced, digest matches")
+    sent = [apk] + ([bundle] if bundle else [])
+    sh("gh", "release", "upload", "test", "-R", REPO, *sent, "--clobber")
+    stored = {x["name"]: x for x in gh_json("release", "view", "test", "--json", "assets")["assets"]}
+    for p in sent:
+        if stored[p.name]["digest"] != "sha256:" + sha(p):
+            sys.exit(f"The stored test {p.name} digest does not match the file uploaded.")
+    if not bundle and BUNDLE in stored:   # a bundle of an older dashboard would offer it as an update
+        sh("gh", "release", "delete-asset", "test", BUNDLE, "-R", REPO, "-y")
+        print(f"removed the old {BUNDLE} from test")
+    print("test " + " and ".join(p.name for p in sent) + " replaced, digests match")
     cur = gh_json("release", "view", "test", "--json", "name,body")
     stable_tag = latest_tag()
     m = re.match(r"테스트 — (v\d+\.\d+\.\d+)(.*)", cur["name"])

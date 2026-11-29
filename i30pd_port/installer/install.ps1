@@ -10,6 +10,7 @@
   테스트 인자: -AdbPath <adb 경로>  -Channel stable|test  -Yes(확인 모두 예, 대기/프롬프트 생략, 안정화)  -Uninstall(두 앱 삭제)
               -Diag(설치하지 않고 진단 기록 파일만 만든다)
               -BootFast(시동 안내 화면 10초 → 1초: 이 차의 순정 SystemUI를 이 PC에서 고쳐 설치) -BootFastRemove(순정으로 되돌리기)
+              -UsbStick(차에 꽂을 USB 업데이트 메모리 만들기: -Channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 UsbStickMake)
               시험용: -JavaPath <java.exe> -ToolDir <도구 폴더(받기 생략)>
   새 설치기: 시작할 때 이 설치기가 나온 릴리스($InstallerChannel: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
              묻고 이 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
@@ -19,7 +20,7 @@
               '@@OPEN <새 창 설치기.cmd>'). -Gui일 때 시작할 때의 새 설치기 확인은 건너뛴다.
 #>
 param([string]$AdbPath, [string]$ApkBase, [string]$Channel, [switch]$Yes, [switch]$Uninstall, [switch]$Diag,
-      [switch]$BootFast, [switch]$BootFastRemove, [string]$JavaPath, [string]$ToolDir,
+      [switch]$BootFast, [switch]$BootFastRemove, [string]$JavaPath, [string]$ToolDir, [switch]$UsbStick,
       [switch]$Gui, [switch]$CheckUpdate, [switch]$Update)
 
 # 'Continue' (not 'Stop'): adb writes its progress to stderr, and under 'Stop' a native
@@ -71,7 +72,7 @@ function Write-Host {
   foreach($part in ([string]$Object -split "`r?`n")){ foreach($l in (Fit $part)){ Microsoft.PowerShell.Utility\Write-Host $l @p } }
 }
 $ROOT = Split-Path -Parent $MyInvocation.MyCommand.Path
-$InstallerVersion = '2026-11-28'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-11-29'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -217,7 +218,7 @@ function Stuck($where,$hint){
 
 Write-Host ''
 try { $Host.UI.RawUI.WindowTitle = "i30 PD 대시보드 — Windows 설치기 $InstallerVersion" } catch {}   # 창 제목이 cmd 경로 대신 이 이름으로
-Write-Host $(if($Uninstall){ "  i30 PD 대시보드 삭제   (Windows 설치기 $InstallerVersion)" } elseif($Diag){ "  i30 PD 대시보드 진단 기록   (Windows 설치기 $InstallerVersion)" } else { "  i30 PD 대시보드 설치   (Windows 설치기 $InstallerVersion)" }) -ForegroundColor White
+Write-Host $(if($UsbStick){ "  i30 PD USB 업데이트 메모리 만들기   (Windows 설치기 $InstallerVersion)" } elseif($Uninstall){ "  i30 PD 대시보드 삭제   (Windows 설치기 $InstallerVersion)" } elseif($Diag){ "  i30 PD 대시보드 진단 기록   (Windows 설치기 $InstallerVersion)" } else { "  i30 PD 대시보드 설치   (Windows 설치기 $InstallerVersion)" }) -ForegroundColor White
 Write-Host '  ----------------------' -ForegroundColor DarkGray
 Note '현대자동차 공식 앱이 아닙니다. 순정 시스템에 앱을 설치하는 작업이라 보증/AS 불이익이 있을 수 있고,' Yellow
 Note '책임은 본인에게 있습니다. 모든 작업은 정차 · 시동 켠 상태에서 하세요.' Yellow
@@ -286,31 +287,6 @@ SelfUpdate
 if($CheckUpdate){ exit 0 }
 if($Update){ Note '이미 최신 설치기입니다.' Green; Done '이미 최신 설치기입니다.' }
 
-# --- adb 찾기/받기 ------------------------------------------------------------
-Head '1) adb 준비'
-if($AdbPath){ $script:adbExe = $AdbPath }
-if(-not $script:adbExe){
-  foreach($c in @((Join-Path $ROOT 'platform-tools\adb.exe'), (Join-Path $ROOT 'adb.exe'))){
-    if(Test-Path $c){ $script:adbExe = $c; break }
-  }
-}
-if(-not $script:adbExe){
-  $w = Get-Command adb.exe -ErrorAction SilentlyContinue
-  if($w){ $script:adbExe = $w.Source }
-}
-if(-not $script:adbExe){
-  Note 'adb(platform-tools)가 없습니다.' Gray
-  if(-not (Ask 'Google 공식 주소에서 받을까요?')){ Die 'adb가 없어 중단합니다.' 2 }
-  $zip = Join-Path $LogDir 'platform-tools.zip'
-  Note '내려받는 중...' Gray
-  try { Invoke-WebRequest -Uri $PT_URL -OutFile $zip -UseBasicParsing -ErrorAction Stop } catch { Die "다운로드 실패: $($_.Exception.Message)" 2 }
-  try { Expand-Archive -LiteralPath $zip -DestinationPath $ROOT -Force -ErrorAction Stop } catch { Die "압축 해제 실패: $($_.Exception.Message)" 2 }
-  $script:adbExe = Join-Path $ROOT 'platform-tools\adb.exe'
-  if(-not (Test-Path $script:adbExe)){ Die 'adb를 준비하지 못했습니다.' 2 }
-}
-Note "adb: $script:adbExe" DarkGray
-Log ("환경: Windows $([Environment]::OSVersion.Version) / PowerShell $($PSVersionTable.PSVersion) / " + ((& $script:adbExe version 2>&1 | Select-Object -First 1) -join ''))
-
 # --- 릴리스 정보: 고를 버전의 번호·날짜와 노트 요약 (휴대폰 앱 Flow.describe/summary, 설치.command와 같은 규칙) ---
 function CleanMd([string]$t){ $t = [regex]::Replace($t, '\[([^\]]+)\]\([^)]+\)', '$1'); return $t.Replace('**','').Replace('`','') }
 function ShortLine([string]$t){
@@ -351,7 +327,7 @@ function ShowNotes($rel,[string]$url){
 }
 
 # --- 버전 고르기 (-ApkBase 를 주면 그 주소를 그대로 쓴다) ---------------------
-if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove -and -not $ApkBase){
+if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove -and -not $ApkBase){   # -UsbStick: 고른 버전의 노트도 보인다
   $Rel = @{ stable = (ReleaseInfo 'latest' $false); test = (ReleaseInfo 'tags/test' $true) }
   if($Channel -ne 'stable' -and $Channel -ne 'test'){
     if($Yes -or $Gui){ $Channel = 'stable' } else {
@@ -361,8 +337,14 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
       Note '  3) 진단 기록 모으기 — 설치하지 않고, 문제를 알릴 때 보낼 파일만 만듭니다' Gray
       Note '  4) 시동 안내 화면 10초 → 1초 — 순정 시스템 화면(SystemUI)을 이 PC에서 고쳐 설치합니다 (내비 업데이트 전엔 5번으로 되돌리기)' Gray
       Note '  5) 시동 안내 화면 원래대로 — 4번을 되돌립니다' Gray
+      Note '  6) USB 업데이트 메모리 만들기 — 차에 꽂기만 하면 되는 USB 메모리를 만듭니다 (차에 내 앱 1.19 이상 필요)' Gray
       $r = (Read-Host '번호를 입력하고 Enter [1]').Trim()
       if($r -eq '3'){ $Diag = $true } elseif($r -eq '4'){ $BootFast = $true } elseif($r -eq '5'){ $BootFastRemove = $true }
+      elseif($r -eq '6'){
+        $UsbStick = $true
+        $r = (Read-Host ('USB 메모리에 넣을 버전: 1) 안정화' + $(if($Rel.stable){ " $($Rel.stable.title)" }) + '  2) 테스트' + $(if($Rel.test){ " $($Rel.test.title)" }) + '  [1]')).Trim()
+        $Channel = $(if($r -eq '2'){ 'test' } else { 'stable' })
+      }
       else { $Channel = $(if($r -eq '2'){ 'test' } else { 'stable' }) }
     }
   }
@@ -372,6 +354,166 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
     ShowNotes $Rel[$Channel] $(if($Channel -eq 'test'){ "$Releases/tag/test" } else { "$Releases/latest" })
   }
 }
+
+# --- USB 업데이트 메모리 만들기 (-UsbStick): 차에 꽂을 USB 메모리. adb도 차 연결도 쓰지 않는다 ------------------------------
+# 고른 채널 릴리스의 i30-usb-update.zip(release.py가 업데이트 키로 서명해 올림)을 받아 릴리스 정보의 크기·SHA-256과, 풀어서 manifest의
+# APK 크기·SHA-256을 확인한다(서명은 차의 '내 앱'이 확인). 이동식 USB 디스크(BusType USB + Removable Media, 부팅·시스템 디스크 아님)에만
+# 맨 위 i30-update 폴더로 넣는다. FAT32면 복사만(다른 파일은 두고 예전 i30-update만 바꿈). 아니면 이름·용량·형식을 보이고 두 번 확인받은 뒤
+# diskpart로 MBR + FAT32 하나로 포맷한다: 헤드유닛은 FAT32만 읽는다(같은 세대 i30 N 매뉴얼: FAT12/16/32, NTFS·exFAT 안 됨; 안드로이드
+# 4.2 vold도 vfat만). Windows 기본 기능은 32 GB 넘는 FAT32를 만들지 못해 큰 USB는 앞쪽 32000 MB만 쓰고 나머지는 비워 둔다.
+# -Yes로는 절대 포맷하지 않는다. 시험용: I30PD_DISKS(가짜 디스크 목록 JSON), I30PD_DISKPART(diskpart 대신 돌릴 가짜 명령).
+$UsbMax = 32000   # MB
+function UsbDisks(){
+  if($env:I30PD_DISKS){ $all = @(Get-Content -Raw -Encoding UTF8 -LiteralPath $env:I30PD_DISKS | ConvertFrom-Json | ForEach-Object { $_ }) }   # 5.1: a JSON array comes out as one object
+  else {
+    $media = @{}; foreach($d in @(Get-CimInstance Win32_DiskDrive -ErrorAction SilentlyContinue)){ $media[[int]$d.Index] = [string]$d.MediaType }
+    $all = @(Get-Disk -ErrorAction SilentlyContinue | ForEach-Object {
+      $n = [int]$_.Number
+      [pscustomobject]@{ Number = $n; Name = ([string]$_.FriendlyName).Trim(); Size = [int64]$_.Size; Bus = [string]$_.BusType; Media = $media[$n]
+        Boot = [bool]$_.IsBoot; System = [bool]$_.IsSystem; Id = [string]$_.UniqueId
+        Vols = @(Get-Partition -DiskNumber $n -ErrorAction SilentlyContinue | Where-Object { [string]$_.DriveLetter -match '^[A-Za-z]$' } | ForEach-Object {
+          $v = $_ | Get-Volume -ErrorAction SilentlyContinue
+          [pscustomobject]@{ Root = "$($_.DriveLetter):\"; Fs = [string]$v.FileSystem; Free = [int64]$v.SizeRemaining } }) }
+    })
+  }
+  # 이동식 USB 메모리만. 내장 디스크, 외장 하드·SSD(Fixed / External hard disk media), 부팅·시스템 디스크는 목록에 넣지 않는다.
+  return @($all | Where-Object { $_.Bus -eq 'USB' -and [string]$_.Media -match 'Removable' -and -not $_.Boot -and -not $_.System -and [int64]$_.Size -gt 0 })
+}
+function UsbDesc($d){
+  $v = @($d.Vols | Where-Object { $_ } | ForEach-Object { "$($_.Root) $(if($_.Fs){ $_.Fs } else { '형식 없음' })" })
+  "$($d.Name) · {0:N1} GB · {1}" -f ($d.Size / 1e9), $(if($v.Count){ $v -join ', ' } else { '드라이브 없음(형식 없음)' })
+}
+function UsbFormat($d, [bool]$big){
+  # 고른 뒤 다른 USB로 바뀌지 않았는지(뺐다 꽂으면 디스크 번호가 바뀐다) 포맷 바로 앞에서 다시 확인한다.
+  if(-not @(UsbDisks | Where-Object { $_.Number -eq $d.Number -and $_.Id -eq $d.Id -and $_.Size -eq $d.Size -and $_.Name -eq $d.Name }).Count){
+    Die 'USB 메모리가 빠졌거나 바뀌었습니다. 포맷하지 않았습니다. 다시 하세요.' 1 }
+  $sp = Join-Path $LogDir 'usb\diskpart.txt'; $out = Join-Path $LogDir 'usb\diskpart_out.txt'
+  $lines = @("select disk $($d.Number)", 'clean', 'convert mbr noerr', $(if($big){ "create partition primary size=$UsbMax" } else { 'create partition primary' }),
+             'format fs=fat32 quick label=I30UPDATE', 'assign', 'exit')
+  [IO.File]::WriteAllLines($sp, $lines); Log ("diskpart:`n  " + ($lines -join "`n  "))
+  Note '포맷하는 중... Windows가 "이 앱이 디바이스를 변경하도록 허용하시겠어요?"(관리자 허락)를 물으면 [예]를 누르세요.' White
+  Bar 'FAT32로 포맷하는 중' -1
+  try {
+    if($env:I30PD_DISKPART){ $null | & $env:I30PD_DISKPART $sp *> $out; $code = $LASTEXITCODE }
+    else { $p = Start-Process cmd.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList ('/c diskpart /s "' + $sp + '" > "' + $out + '" 2>&1'); $code = $p.ExitCode }
+  } catch { BarEnd; Die "포맷하지 않았습니다(관리자 허락을 받지 못함: $($_.Exception.Message))." 1 }
+  BarEnd; Log ([string](Get-Content -Raw -LiteralPath $out -ErrorAction SilentlyContinue))
+  if($code -ne 0){ Die "포맷하지 못했습니다(diskpart 종료 코드 $code). USB 메모리를 뺐다 꽂고 다시 하거나 다른 USB 메모리를 쓰세요." 1 }
+  for($i = 0; $i -lt 30; $i++){   # 새 드라이브 문자가 붙을 때까지
+    $v = @(@(UsbDisks | Where-Object { $_.Number -eq $d.Number }) | ForEach-Object { $_.Vols } | Where-Object { $_ -and $_.Fs -eq 'FAT32' })
+    if($v.Count){ Note "FAT32로 포맷했습니다: $($v[0].Root)" Green; return $v[0] }
+    Start-Sleep -Seconds 1
+  }
+  Die '포맷은 끝났지만 새 드라이브가 보이지 않습니다. USB 메모리를 뺐다 꽂은 뒤 다시 하면 복사만 합니다.' 1
+}
+# 받은 i30-update 폴더: manifest.txt의 app= 줄마다 그 파일의 크기·SHA-256이 맞는지. 맞으면 넣을 파일 이름들, 아니면 Die.
+function UsbFiles([string]$src){
+  $m = Join-Path $src 'manifest.txt'; $sig = Join-Path $src 'manifest.sig'
+  if(-not (Test-Path -LiteralPath $m) -or -not (Test-Path -LiteralPath $sig) -or (Get-Item -LiteralPath $sig).Length -ne 256){ Die '받은 USB 업데이트 파일에 manifest가 없습니다. 다시 해 보세요.' 2 }
+  $lines = @([IO.File]::ReadAllLines($m)); if($lines[0] -ne 'I30USB1'){ Die '받은 USB 업데이트 파일의 형식이 다릅니다. 새 설치기가 필요할 수 있습니다.' 2 }
+  $files = @('manifest.txt', 'manifest.sig'); $names = @()
+  foreach($l in $lines){
+    if($l -notmatch '^app=([^,]+),\d+,(\d+),([0-9a-f]{64}),([a-z0-9.-]+\.apk),(.+)$'){ continue }
+    $f = Join-Path $src $Matches[4]; $want = $Matches[3]; $len = [int64]$Matches[2]
+    $names += $(if($Matches[1] -eq 'com.veloster.dashboard'){ "대시보드 $($Matches[5])" } else { "'내 앱' $($Matches[5])" })
+    if(-not (Test-Path -LiteralPath $f) -or (Get-Item -LiteralPath $f).Length -ne $len -or (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower() -ne $want){
+      Die "받은 USB 업데이트 파일의 $($Matches[4])이(가) manifest와 다릅니다. 다시 해 보세요." 2 }
+    $files += $Matches[4]
+  }
+  if($files.Count -lt 3){ Die '받은 USB 업데이트 파일에 앱이 없습니다.' 2 }
+  Note ("들어 있는 것: " + ($names -join ' · ')) Gray
+  return ,$files
+}
+function UsbStickMake(){
+  $ch = $(if($Channel -eq 'test'){ '테스트' } else { '안정화' }); $which = $(if($Channel -eq 'test'){ 'tags/test' } else { 'latest' })
+  Head "USB 업데이트 메모리 만들기 ($ch)"
+  Note '차에 꽂을 USB 메모리에 업데이트 파일(i30-update 폴더)을 넣습니다. 차와 PC를 케이블로 잇지 않아도 됩니다.' Gray
+  $dir = Join-Path $LogDir 'usb'; Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  try {
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}
+    $r = Invoke-WebRequest -Uri "$Api/$which" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
+    $a = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq 'i30-usb-update.zip' })[0]
+  } catch { Die "릴리스 정보를 받지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
+  if(-not $a){
+    Die ("$ch 버전에는 아직 USB 업데이트 파일(i30-usb-update.zip)이 없습니다.`n" +
+         "USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다. 다른 버전(안정화/테스트)을 골라 다시 하거나, 평소처럼 [설치]로 업데이트하세요.") 2 }
+  $zip = Join-Path $dir 'i30-usb-update.zip'
+  try { Fetch $a.browser_download_url $zip 'i30-usb-update.zip 받는 중' } catch { Die "USB 업데이트 파일을 받지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
+  $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
+  if((Get-Item -LiteralPath $zip).Length -ne [int64]$a.size -or ($a.digest -and $a.digest -ne "sha256:$sha")){ Die '받은 파일이 릴리스 정보(크기·SHA-256)와 다릅니다. 다시 해 보세요.' 2 }
+  try { Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $dir 'x') -Force -ErrorAction Stop } catch { Die "받은 파일을 풀지 못했습니다: $($_.Exception.Message)" 2 }
+  $src = Join-Path $dir 'x\i30-update'; $files = UsbFiles $src
+  Note "받음, 확인함 (SHA-256 $($sha.Substring(0, 12))…)" DarkGray
+
+  Head 'USB 메모리 고르기'
+  $disks = @(UsbDisks)   # not ,@() in UsbDisks: Where-Object on that one array object would let every disk through
+  if(-not $disks.Count){ Die "USB 메모리를 찾지 못했습니다. USB 메모리를 이 PC에 꽂고 다시 하세요.`n(내장 디스크와 외장 하드·SSD는 실수로 지우지 않게 목록에 넣지 않습니다.)" 1 }
+  $pick = $null
+  foreach($d in $disks){ $t = UsbDesc $d; Note "USB 메모리: $t" White; if(Ask "이 USB 메모리에 만들까요? $t"){ $pick = $d; break } }
+  if(-not $pick){ Cancel }
+  $vol = @($pick.Vols | Where-Object { $_ -and $_.Fs -eq 'FAT32' })[0]
+  if($vol){ Note "FAT32입니다: 포맷하지 않고 복사만 합니다(USB 메모리의 다른 파일은 그대로)." Green }
+  else {
+    $t = UsbDesc $pick; $big = [int64]$pick.Size -gt [int64]$UsbMax * 1MB
+    Note "이 USB 메모리는 FAT32가 아닙니다: $t" Yellow
+    Note '차는 FAT32만 읽습니다. FAT32로 포맷(초기화)해야 합니다.' Yellow
+    if($big){ Note '32 GB보다 커서 앞쪽 32 GB만 FAT32로 만들고 나머지는 비워 둡니다(Windows 기본 기능의 한계. 업데이트에는 충분합니다).' Yellow }
+    Note '이 디스크의 모든 파일이 지워집니다.' Red
+    if($Yes -or -not (Ask "포맷할까요? 이 디스크의 모든 파일이 지워집니다: $t")){ Cancel }
+    if(-not (Ask "정말 지울까요? 되돌릴 수 없습니다. 이 디스크의 모든 파일이 지워집니다: $t")){ Cancel }
+    $vol = UsbFormat $pick $big
+  }
+
+  Head 'USB 메모리에 넣기'
+  $need = [int64]0; foreach($f in $files){ $need += (Get-Item -LiteralPath (Join-Path $src $f)).Length }
+  if($vol.Free -gt 0 -and $vol.Free -lt $need + 1MB){ Die ("USB 메모리에 빈 공간이 모자랍니다(필요 {0:N0} MB). 파일을 지우거나 다른 USB 메모리를 쓰세요." -f ($need / 1MB + 1)) 1 }
+  $dst = Join-Path $vol.Root 'i30-update'
+  Bar 'USB 메모리에 쓰는 중' -1
+  try {
+    if(Test-Path -LiteralPath $dst){ Remove-Item -Recurse -Force -LiteralPath $dst -ErrorAction Stop }   # 예전 업데이트만 바꾼다
+    New-Item -ItemType Directory -Force -Path $dst -ErrorAction Stop | Out-Null
+    foreach($f in $files){ Copy-Item -LiteralPath (Join-Path $src $f) -Destination (Join-Path $dst $f) -Force -ErrorAction Stop }
+  } catch { BarEnd; Die "USB 메모리에 쓰지 못했습니다: $($_.Exception.Message)" 1 }
+  BarEnd
+  foreach($f in $files){   # 쓴 것을 다시 읽어 확인
+    if((Get-FileHash -LiteralPath (Join-Path $dst $f) -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath (Join-Path $src $f) -Algorithm SHA256).Hash){
+      Die "USB 메모리에 쓴 $f 이(가) 받은 것과 다릅니다. USB 메모리가 망가졌을 수 있습니다. 다른 USB 메모리로 다시 하세요." 1 }
+  }
+  Note "넣었습니다: $dst (다시 읽어 SHA-256 확인함)" Green
+  Note '이제:' White
+  Note '  1. 작업 표시줄의 USB 아이콘 → 꺼내기(안전하게 제거)를 한 뒤 USB 메모리를 뽑습니다.' White
+  Note '  2. 차: 시동을 켜고 정차한 상태에서 USB 메모리를 꽂습니다.' White
+  Note "  3. 'USB 업데이트' 창이 뜨면 [설치] → [지금 설치]. 안 뜨면 '내 앱' → USB 업데이트." White
+  Note "  (차에 '내 앱' 1.19 이상이 있어야 합니다. 없으면 먼저 [설치]로 한 번 설치하세요.)" Gray
+  Done "USB 메모리($($vol.Root))에 업데이트를 넣었습니다. 안전하게 꺼낸 뒤 차에 꽂으세요."
+}
+
+if($UsbStick){ UsbStickMake }
+
+# --- adb 찾기/받기 ------------------------------------------------------------
+Head '1) adb 준비'
+if($AdbPath){ $script:adbExe = $AdbPath }
+if(-not $script:adbExe){
+  foreach($c in @((Join-Path $ROOT 'platform-tools\adb.exe'), (Join-Path $ROOT 'adb.exe'))){
+    if(Test-Path $c){ $script:adbExe = $c; break }
+  }
+}
+if(-not $script:adbExe){
+  $w = Get-Command adb.exe -ErrorAction SilentlyContinue
+  if($w){ $script:adbExe = $w.Source }
+}
+if(-not $script:adbExe){
+  Note 'adb(platform-tools)가 없습니다.' Gray
+  if(-not (Ask 'Google 공식 주소에서 받을까요?')){ Die 'adb가 없어 중단합니다.' 2 }
+  $zip = Join-Path $LogDir 'platform-tools.zip'
+  Note '내려받는 중...' Gray
+  try { Invoke-WebRequest -Uri $PT_URL -OutFile $zip -UseBasicParsing -ErrorAction Stop } catch { Die "다운로드 실패: $($_.Exception.Message)" 2 }
+  try { Expand-Archive -LiteralPath $zip -DestinationPath $ROOT -Force -ErrorAction Stop } catch { Die "압축 해제 실패: $($_.Exception.Message)" 2 }
+  $script:adbExe = Join-Path $ROOT 'platform-tools\adb.exe'
+  if(-not (Test-Path $script:adbExe)){ Die 'adb를 준비하지 못했습니다.' 2 }
+}
+Note "adb: $script:adbExe" DarkGray
+Log ("환경: Windows $([Environment]::OSVersion.Version) / PowerShell $($PSVersionTable.PSVersion) / " + ((& $script:adbExe version 2>&1 | Select-Object -First 1) -join ''))
 
 # --- APK 준비 (폴더에 있으면 쓰고, 없으면 공개 레포에서 받기) -----------------
 $NoApps = $Uninstall -or $Diag -or $BootFast -or $BootFastRemove   # these modes install no app
