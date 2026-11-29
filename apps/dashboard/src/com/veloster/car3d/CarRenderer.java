@@ -89,8 +89,9 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     // ---- GL thread -----------------------------------------------------------------------------------------------
     @Override public void onSurfaceCreated(GL10 unused, EGLConfig config) {
         synchronized (lock) { uploaded = false; skyUploaded = false; plateUploaded = false; texSky = texEnv = texPlate = 0; }   // a new context: every buffer and texture is gone
-        body = new Program(BODY_VS, BODY_FS); lamp = new Program(LAMP_VS, LAMP_FS); glass = new Program(BODY_VS, GLASS_FS);
-        floor = new Program(FLOOR_VS, FLOOR_FS); halo = new Program(HALO_VS, HALO_FS); rim = new Program(RIM_VS, RIM_FS); sky = new Program(SKY_VS, SKY_FS);
+        bodyV = new Program[3]; lampV = new Program[3]; glassV = new Program[3]; floorV = new Program[3];
+        select(2);
+        halo = new Program(HALO_VS, HALO_FS); rim = new Program(RIM_VS, RIM_FS); sky = new Program(SKY_VS, SKY_FS);
         depth = new Program(DEPTH_VS, DEPTH_FS);
         quad = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         quad.put(new float[] {-1, -1, 1, -1, -1, 1, 1, 1}); rewind(quad);
@@ -105,9 +106,30 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         Matrix.perspectiveM(proj, 0, 36f, width / (float) height, 0.3f, 60f);
     }
 
+    // ---- CarProbe: the shading levels (2 full, 1 no backdrop reflection, 0 flat colours), built when first asked for -------
+    private Program[] bodyV, lampV, glassV, floorV;
+    private void select(int sh) {
+        if (bodyV[sh] == null) {
+            bodyV[sh] = new Program(BODY_VS, sh == 0 ? FLAT_BODY_FS : sh == 1 ? noRefl(BODY_FS) : BODY_FS);
+            lampV[sh] = new Program(LAMP_VS, sh == 0 ? FLAT_LAMP_FS : sh == 1 ? noRefl(LAMP_FS) : LAMP_FS);
+            glassV[sh] = new Program(BODY_VS, sh == 0 ? FLAT_GLASS_FS : sh == 1 ? noRefl(GLASS_FS) : GLASS_FS);
+            floorV[sh] = new Program(FLOOR_VS, sh == 2 ? FLOOR_FS : noRefl(FLOOR_FS));
+        }
+        body = bodyV[sh]; lamp = lampV[sh]; glass = glassV[sh]; floor = floorV[sh];
+    }
+    /** The backdrop reflection as a flat grey: no atan / asin / texture lookup per pixel. */
+    private static String noRefl(String fs) {
+        return fs.replace(" vec3 sky=env(uEnv,r)*uEnvGain;", " vec3 sky=vec3(0.16)*uEnvGain;").replace("env(uEnv,vec3(vd.x,-vd.y,vd.z))", "vec3(0.1)");
+    }
+    private static final String FLAT_BODY_FS = "precision mediump float; varying vec4 vC; void main(){ gl_FragColor=vec4(vC.rgb,1.0); }\n";
+    private static final String FLAT_LAMP_FS = "precision mediump float; uniform sampler2D uBase; varying vec2 vUV; void main(){ gl_FragColor=vec4(texture2D(uBase,vUV).rgb,1.0); }\n";
+    private static final String FLAT_GLASS_FS = "precision mediump float; varying vec4 vC; void main(){ gl_FragColor=vec4(vC.rgb*vC.a,vC.a); }\n";
+    private int probeEpoch = -1, probeN, probeW, probeH; private double probeSum, probeMax; private long probeSince; private String probeName = "";
+
     private final com.veloster.neondrive.FrameStat stat = new com.veloster.neondrive.FrameStat("car3d");
     @Override public void onDrawFrame(GL10 unused) {
         long t0 = System.nanoTime();
+        if (CarProbe.shade != 2 || body != bodyV[2]) select(Math.max(0, Math.min(2, CarProbe.shade)));
         float yaw, pitch, dist, wd, roll, pGloss, bl, road; int sc; boolean pOn; float[] g = new float[CarState.GROUPS]; float[] pc = new float[3];
         CarModel m;
         synchronized (lock) {
@@ -146,13 +168,15 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         // Depth first, colour off: the car is about three layers deep where it shows (far side, inner panels, cabin, engine
         // bay; measured 2.5-3.0 on the emulator), and the shaded pass below drew each layer that came first in the mesh. With
         // the depth laid down, only the nearest surface passes LEQUAL and runs the heavy shader: once a pixel, not three times.
-        GLES20.glColorMask(false, false, false, false);
-        depth.use();
-        for (int i = 0; i < m.chunks.length; i++) {
-            int pr = m.chunks[i].program;
-            if (pr == CarModel.BODY || pr == CarModel.LAMP || pr == CarModel.PLATE && texPlate != 0) drawChunk(depth, m, i, wd, roll);
+        if (CarProbe.prepass) {
+            GLES20.glColorMask(false, false, false, false);
+            depth.use();
+            for (int i = 0; i < m.chunks.length; i++) {
+                int pr = m.chunks[i].program;
+                if (pr == CarModel.BODY || pr == CarModel.LAMP || pr == CarModel.PLATE && texPlate != 0) drawChunk(depth, m, i, wd, roll);
+            }
+            GLES20.glColorMask(true, true, true, true);
         }
-        GLES20.glColorMask(true, true, true, true);
         // Opaque body, then lamps.
         body.use();
         GLES20.glUniform3f(body.u("uEye"), eye[0], eye[1], eye[2]);
@@ -197,8 +221,24 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         drawHalos(m, g, sc);
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
-        GLES20.glFinish();   // the GPU's part too (the frame is drawn only on demand, at most ~30 a second)
+        if (CarProbe.finish) GLES20.glFinish();   // the GPU's part too (the frame is drawn only on demand, at most ~30 a second)
         stat.end(t0);
+        probe(t0);
+    }
+
+    /** One line per CarProbe step that ended (the first 2 s of a step are left out: a resize or new shaders settle). */
+    private void probe(long t0) {
+        long now = System.nanoTime();
+        int e = CarProbe.epoch;
+        if (e != probeEpoch) {
+            CarProbe.report(probeName, probeN, probeSum, probeMax, now - probeSince, probeW, probeH);
+            probeEpoch = e; probeName = CarProbe.name; probeN = 0; probeSum = 0; probeMax = 0; probeSince = now + 2_000_000_000L;
+            if ("set".equals(probeName)) CarProbe.spin = false;   // the cycle ended: back to drawing only on change
+            return;
+        }
+        if (now < probeSince) return;
+        double ms = (now - t0) / 1e6;
+        probeN++; probeSum += ms; if (ms > probeMax) probeMax = ms; probeW = width; probeH = height;
     }
 
     private void upload(CarModel m, Bitmap base, Bitmap glowMap) {

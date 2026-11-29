@@ -98,18 +98,15 @@ final class CarView extends FrameLayout implements Runnable {
     static final float RENDER_SCALE = 0.8f;
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        float k = renderScale();
-        if (w > 0 && h > 0) gl.getHolder().setFixedSize(Math.round(w * k), Math.round(h * k));
+        appliedScale = -2; applyScale();
     }
-    /** RENDER_SCALE, or `adb shell setprop debug.car3d.scale 0.7` (0.4..1, read when the screen opens) to try another size on
-     *  the head unit without a rebuild. ponytail: a tuning knob for the car test, not a setting. */
-    private static float renderScale() {
-        try {
-            String v = (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class).invoke(null, "debug.car3d.scale", "");
-            float k = Float.parseFloat(v);
-            if (k >= 0.4f && k <= 1f) return k;
-        } catch (Exception e) { /* unset or unreadable: the default */ }
-        return RENDER_SCALE;
+    /** The render size: RENDER_SCALE, or CarProbe.scale (`setprop debug.car3d.scale 0.7`, or a cycle step). */
+    private float appliedScale = -2;
+    private void applyScale() {
+        float k = CarProbe.scale >= 0 ? CarProbe.scale : RENDER_SCALE;
+        if (k == appliedScale || getWidth() <= 0 || getHeight() <= 0) return;
+        appliedScale = k;
+        gl.getHolder().setFixedSize(Math.round(getWidth() * k), Math.round(getHeight() * k));
     }
 
     /** The 넓은 번호판 shown on both plates (PlatePixels.wide, set here or in 설정 → 차량 색), and when it changes the plate
@@ -186,6 +183,7 @@ final class CarView extends FrameLayout implements Runnable {
     void resume() {
         if (running) return;
         running = true; lastFrame = Long.MIN_VALUE;
+        CarProbe.load(); applyScale();
         gl.onResume();
         removeCallbacks(this); post(this);
     }
@@ -193,6 +191,7 @@ final class CarView extends FrameLayout implements Runnable {
     void pause() {
         if (!running) return;
         running = false; removeCallbacks(this);
+        CarProbe.reset(); appliedScale = -2;
         gl.onPause();
         prefs.edit().putFloat("yaw", yaw).putFloat("pitch", pitch).putFloat("dist", dist).apply();
     }
@@ -216,11 +215,18 @@ final class CarView extends FrameLayout implements Runnable {
         }
         renderer.setCamera(yaw, pitch, dist);
         renderer.setState(state);
-        boolean changed = applyPaint() | applyPlate() | moving || dragging || pinching || state.animating() || stateChanged();
-        if (changed) gl.requestRender();
-        hud.invalidate();
+        CarProbe.tick(now); applyScale();
+        boolean changed = applyPaint() | applyPlate() | moving || dragging || pinching || state.animating() || stateChanged() || CarProbe.spin;
+        if (changed) {
+            if (CarProbe.capMs <= 0 || now - lastRender >= CarProbe.capMs) { gl.requestRender(); lastRender = now; }
+            else pendingRender = true;
+        } else if (pendingRender) { gl.requestRender(); lastRender = now; pendingRender = false; }
+        if (CarProbe.hudMs <= 0 || touchDown || now - lastHud >= CarProbe.hudMs) { hud.invalidate(); lastHud = now; }
         postDelayed(this, changed || touchDown ? FRAME_MS : IDLE_MS);
     }
+
+    private long lastRender, lastHud;
+    private boolean pendingRender;
 
     private boolean stateChanged() {
         boolean c = state.wheelDeg != lastWheel || state.rollDeg != lastRoll;

@@ -800,7 +800,10 @@ public final class VehicleDash extends View implements Runnable {
         {int ck=CassetteCluster.cue;if(ck!=0){CassetteCluster.cue=0;   // a key of the 카세트 screen: latched, released or tapped
             if(CassetteCluster.clickSound&&resumed&&getVisibility()==VISIBLE&&!picker)beep.playCassette(soundOn&&soundRoute==0?sound:null,ck,SettingsLayout.fxVol/100f);}}
         if(getVisibility()==VISIBLE) {
-            invalidate();long now=SystemClock.elapsedRealtime();
+            long now=SystemClock.elapsedRealtime();
+            if(!behindHidden()){blankDrawn=false;invalidate();}
+            else if(!blankDrawn)invalidate();   // once: an empty page under 내 차, then no more frames of it
+            else{maintTick();if(FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,floatSamples(FloatPanel.count),DATA.profile(),now);}   // what onDraw counts goes on
             if(graphs)delay=250;
             else if(symmetric&&page==PitRenderer.PAGE_PERFORMANCE&&lap.state()==LapTimer.RUNNING)delay=33;
             else if(symmetric&&page==PitRenderer.PAGE_ECO)delay=EcoCluster.animating||EcoCluster.holding?40:250;   // 25 frames a second while anything moves; still: 4
@@ -822,10 +825,16 @@ public final class VehicleDash extends View implements Runnable {
         }
         postDelayed(this,delay);
     }
+    /** 내 차 measuring switch (CarProbe behind 0, `setprop debug.car3d.behind 0`): the page under the 3D view is not drawn.
+     *  Normally it keeps its own frame rate under it (the RPM page 20 a second in the car logs, 2026-11-28 / 30), which the
+     *  head unit's one GPU plays back and the window compositor blends for every frame. */
+    private boolean behindHidden(){return screen==ClusterPicker.CAR3D&&carPage!=null&&!picker&&!com.veloster.car3d.CarProbe.behind;}
+    private boolean blankDrawn;
     protected void onDraw(Canvas c) {
         long now=SystemClock.elapsedRealtime();
         maintTick();
         if(FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,floatSamples(FloatPanel.count),DATA.profile(),now);   // peaks and line graphs go on while the window is down
+        if(behindHidden()){blankDrawn=true;return;}
         header.step(SystemClock.uptimeMillis());   // MotionEvent times are uptime
         MediaState.Snapshot track=mediaState.snapshot(now);artwork.request(track);FloatPanel.music(track,artwork.bitmap());   // the settings' preview shows the track too
         renderer.setArtwork(artwork.bitmap());
