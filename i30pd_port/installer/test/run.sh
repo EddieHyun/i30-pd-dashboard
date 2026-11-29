@@ -243,7 +243,8 @@ fi
 # an installer of the old flat layout (git: the last commit before the new layout) updating itself from the bridge ZIP:
 # console (the old script restarts the new one: it moves everything into files\ and goes on) and window (the old window
 # opens the old window launcher's name: the bridge's copy of the launcher moves everything, then opens the new window).
-OLD=565c0ad; BRIDGE=i30pd-installer-$([ $WHO = win ] && echo windows || echo mac).zip
+OLD=565c0ad021e4d1b42207088652f8583685c19be4;   # full hash: a shallow clone (CI) can fetch only that
+ BRIDGE=i30pd-installer-$([ $WHO = win ] && echo windows || echo mac).zip
 git -C "$I" cat-file -e "$OLD^{commit}" 2>/dev/null || git -C "$I" fetch -q --depth 1 origin "$OLD" 2>/dev/null
 oldkit(){ # the folder a user unzipped from the old ZIP (flat), with a platform-tools the old installer downloaded there
   rm -rf "$F/kit"; mkdir -p "$F/kit/platform-tools"; echo keep > "$F/kit/platform-tools/adb.txt"
