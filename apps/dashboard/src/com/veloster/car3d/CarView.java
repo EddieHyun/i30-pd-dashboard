@@ -221,11 +221,17 @@ final class CarView extends FrameLayout implements Runnable {
             if (CarProbe.capMs <= 0 || now - lastRender >= CarProbe.capMs) { gl.requestRender(); lastRender = now; }
             else pendingRender = true;
         } else if (pendingRender) { gl.requestRender(); lastRender = now; pendingRender = false; }
-        if (CarProbe.hudMs <= 0 || touchDown || now - lastHud >= CarProbe.hudMs) { hud.invalidate(); lastHud = now; }
+        // The HUD is a view in the dashboard's window: every redraw is a window frame (the GPU plays the window back and the
+        // compositor blends it over the 3D surface). Redrawn when its status line changes, while touched, or every 0.5 s
+        // (anything else that changes it invalidates it itself); it was every loop, 30 a second.
+        int hm = CarProbe.hudMs;
+        String st = hm == 0 ? hud.status() : null;
+        if (hm < 0 || touchDown || (hm == 0 ? !st.equals(lastStatus) || now - lastHud >= 500 : now - lastHud >= hm)) { hud.invalidate(); lastHud = now; lastStatus = st; }
         postDelayed(this, changed || touchDown ? FRAME_MS : IDLE_MS);
     }
 
     private long lastRender, lastHud;
+    private String lastStatus;
     private boolean pendingRender;
 
     private boolean stateChanged() {

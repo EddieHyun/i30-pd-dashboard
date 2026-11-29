@@ -7,8 +7,9 @@ import java.util.Locale;
  * help). Each is an `adb shell setprop debug.car3d.<name> <value>` read when the screen opens; unset = the normal screen.
  *
  *   scale   0.4..1   render size (default 0.8)
- *   behind  0        the dashboard page under the 3D view stops drawing (default 1: it keeps its own frame rate)
- *   hud     ms       the HUD text over the 3D view redrawn at most this often (default 0: with every car frame)
+ *   behind  1        the dashboard page under the 3D view keeps drawing at its own rate (as before; default 0: it stops)
+ *   hud     ms       the HUD over the 3D view redrawn at most this often; -1 with every car frame (as before); default 0:
+ *                    when its status line changes, while touched, or every 0.5 s
  *   prepass 0        no depth pass
  *   shade   1 / 0    1: no backdrop reflection; 0: flat colours (the car's fragment cost floor)
  *   finish  0        no glFinish at the end of a frame (the time then is the CPU's part only; read the frame count)
@@ -21,7 +22,7 @@ import java.util.Locale;
  */
 public final class CarProbe {
     public static volatile float scale = -1;   // < 0: CarView.RENDER_SCALE
-    public static volatile boolean behind = true, prepass = true, finish = true;
+    public static volatile boolean behind = false, prepass = true, finish = true;
     public static volatile int shade = 2, hudMs, capMs;
     /** Draw every loop (30 a second at most) although nothing moves: a probe is on. */
     static volatile boolean spin;
@@ -34,18 +35,18 @@ public final class CarProbe {
     static final long STEP_MS = 12000;
     /** name, scale, behind, hud ms, prepass, shade, finish, cap ms. The base first and last: drift between them is noise. */
     static final Object[][] CYCLE = {
-        {"base", .8f, true, 0, true, 2, true, 0},
-        {"behind0", .8f, false, 0, true, 2, true, 0},
-        {"behind0+hud200", .8f, false, 200, true, 2, true, 0},
-        {"hud200", .8f, true, 200, true, 2, true, 0},
-        {"prepass0", .8f, true, 0, false, 2, true, 0},
-        {"shade1", .8f, true, 0, true, 1, true, 0},
-        {"shade0", .8f, true, 0, true, 0, true, 0},
-        {"scale0.5", .5f, true, 0, true, 2, true, 0},
-        {"scale1.0", 1f, true, 0, true, 2, true, 0},
-        {"finish0", .8f, true, 0, true, 2, false, 0},
+        {"base", .8f, false, 0, true, 2, true, 0},
+        {"old", .8f, true, -1, true, 2, true, 0},
+        {"behind1", .8f, true, 0, true, 2, true, 0},
+        {"hud-1", .8f, false, -1, true, 2, true, 0},
+        {"prepass0", .8f, false, 0, false, 2, true, 0},
+        {"shade1", .8f, false, 0, true, 1, true, 0},
+        {"shade0", .8f, false, 0, true, 0, true, 0},
+        {"scale0.5", .5f, false, 0, true, 2, true, 0},
+        {"scale1.0", 1f, false, 0, true, 2, true, 0},
+        {"finish0", .8f, false, 0, true, 2, false, 0},
         {"all", .5f, false, 200, false, 1, true, 0},
-        {"base", .8f, true, 0, true, 2, true, 0},
+        {"base", .8f, false, 0, true, 2, true, 0},
     };
 
     private CarProbe() {}
@@ -57,12 +58,12 @@ public final class CarProbe {
         if (cycle) { spin = true; next(android.os.SystemClock.elapsedRealtime()); return; }
         float s = num(prop("scale"), -1);
         scale = s >= 0.4f && s <= 1f ? s : -1;
-        behind = !"0".equals(prop("behind"));
+        behind = "1".equals(prop("behind"));
         prepass = !"0".equals(prop("prepass"));
         finish = !"0".equals(prop("finish"));
         int sh = (int) num(prop("shade"), 2);
         shade = sh >= 0 && sh <= 2 ? sh : 2;
-        hudMs = Math.max(0, (int) num(prop("hud"), 0));
+        hudMs = Math.max(-1, (int) num(prop("hud"), 0));
         capMs = Math.max(0, (int) num(prop("cap"), 0));
         name = describe();
         spin = !name.equals("base") || "1".equals(prop("run"));
@@ -74,7 +75,7 @@ public final class CarProbe {
     static void tick(long now) { if (cycle && now - stepAt >= STEP_MS) next(now); }
 
     /** Off the screen: everything back to normal (the dashboard draws again). */
-    static void reset() { cycle = false; spin = false; scale = -1; behind = prepass = finish = true; shade = 2; hudMs = capMs = 0; name = "set"; epoch++; }
+    static void reset() { cycle = false; spin = false; scale = -1; behind = false; prepass = finish = true; shade = 2; hudMs = capMs = 0; name = "set"; epoch++; }
 
     private static void next(long now) {
         step++;
@@ -89,8 +90,8 @@ public final class CarProbe {
     private static String describe() {
         StringBuilder b = new StringBuilder();
         if (scale >= 0) b.append("scale").append(scale).append(' ');
-        if (!behind) b.append("behind0 ");
-        if (hudMs > 0) b.append("hud").append(hudMs).append(' ');
+        if (behind) b.append("behind1 ");
+        if (hudMs != 0) b.append("hud").append(hudMs).append(' ');
         if (!prepass) b.append("prepass0 ");
         if (shade != 2) b.append("shade").append(shade).append(' ');
         if (!finish) b.append("finish0 ");

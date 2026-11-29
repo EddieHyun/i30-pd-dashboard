@@ -826,9 +826,9 @@ public final class VehicleDash extends View implements Runnable {
         }
         postDelayed(this,delay);
     }
-    /** 내 차 measuring switch (CarProbe behind 0, `setprop debug.car3d.behind 0`): the page under the 3D view is not drawn.
-     *  Normally it keeps its own frame rate under it (the RPM page 20 a second in the car logs, 2026-11-28 / 30), which the
-     *  head unit's one GPU plays back and the window compositor blends for every frame. */
+    /** Under 내 차 the page is not drawn (one empty frame, then none): it kept its own frame rate under the 3D view (the RPM
+     *  page 20 a second in the car logs, 2026-11-28 / 30), which the head unit's one GPU played back and the compositor
+     *  blended for every frame. `setprop debug.car3d.behind 1` brings that back (CarProbe), to compare in the car. */
     private boolean behindHidden(){return screen==ClusterPicker.CAR3D&&carPage!=null&&!picker&&!com.veloster.car3d.CarProbe.behind;}
     private boolean blankDrawn;
     protected void onDraw(Canvas c) {
