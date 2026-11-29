@@ -17,8 +17,7 @@
 - Windows 노트북, 맥, 또는 리눅스(라즈베리파이 포함)
 - ADB: [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)를 받아 압축 풀기
 - 차 USB 포트와 노트북을 잇는 데이터 케이블. 원작 문서에 USB A–A 케이블로 성공한 기록이 있습니다.
-- [Releases](https://github.com/sung9155/i30-pd-dashboard/releases)의 `i30pd-setup-windows.zip`(Windows), `i30pd-setup-mac.zip`(맥), `i30pd-installer-linux.zip`(리눅스), 또는 직접 설치할 때는 APK 2개
-  - `i30pd-installer-windows.zip`·`i30pd-installer-mac.zip`은 예전 설치기가 스스로 업데이트할 때 쓰는 파일이라 받지 않아도 됩니다(받아서 열어도 같은 설치기로 정리됩니다).
+- [Releases](https://github.com/sung9155/i30-pd-dashboard/releases)의 `i30pd-installer-windows.zip`(Windows), `i30pd-installer-mac.zip`(맥), `i30pd-installer-linux.zip`(리눅스), 또는 직접 설치할 때는 APK 2개
   - `dashboard-i30pd-platform.apk`: 대시보드 앱
   - `myapps-i30pd-platform.apk`: '내 앱'. 홈 화면 가장자리 버튼으로 대시보드를 여는 보조 앱
   - 릴리스에 적힌 SHA-256과 받은 파일이 같은지 확인하세요: `certutil -hashfile 파일.apk SHA256`
@@ -27,7 +26,7 @@
 
 **ZIP을 풀고 `i30 PD 설치`를 더블클릭합니다.** 그게 전부입니다.
 
-[Releases](https://github.com/sung9155/i30-pd-dashboard/releases)에서 `i30pd-setup-windows.zip`을 받아 압축을 풀면 맨 위에 `i30 PD 설치`(창 설치기) 하나와 `files` 폴더가 있습니다. `files` 폴더는 설치기가 쓰는 파일이라 열 필요가 없습니다. APK 2개는 실행할 때 최신 릴리스에서 받아 오고(`i30 PD 설치` 옆에 두면 그걸 씁니다), ADB가 없으면 Google 공식 주소에서 받아 줍니다.
+[Releases](https://github.com/sung9155/i30-pd-dashboard/releases)에서 `i30pd-installer-windows.zip`을 받아 압축을 풀면 맨 위에 `i30 PD 설치`(창 설치기)와 `files` 폴더가 있습니다. `files` 폴더는 설치기가 쓰는 파일이라 열 필요가 없습니다. 맨 위의 `install.ps1`·`설치.cmd`는 예전 설치기가 스스로 업데이트할 때만 쓰는 파일이라, `i30 PD 설치`를 처음 열면 저절로 지워집니다. APK 2개는 실행할 때 최신 릴리스에서 받아 오고(`i30 PD 설치` 옆에 두면 그걸 씁니다), ADB가 없으면 Google 공식 주소에서 받아 줍니다.
 
 **창으로 하기 (번호·Enter 없이 단추만)**: `i30 PD 설치`를 더블클릭하면 창이 하나 뜹니다(검은 창이 잠깐 깜빡였다 사라집니다). 창에 차 화면에서 할 일과 Factory Test 세 줄([복사] 단추)이 있고, [받을 버전]에서 안정화/테스트를 고른 뒤 단추를 누르면 됩니다. [설치] · [삭제] · [진단 기록] · 시동 안내 화면 [4번: 10초 → 1초] · [5번: 원래대로] · [USB 업데이트 메모리 만들기](6번, [아래](#usb-메모리로-업데이트하기-차에-노트북을-잇지-않고))가 아래 번호 메뉴와 같은 일을 하고, 확인할 것이 있으면 예/아니오 창이 뜹니다. 진행 상황과 기록은 창 아래 칸에 나오고, 끝나면 초록(완료) 또는 빨강(중단) 칸이 뜹니다. 새 설치기가 나와 있으면 창 위에 [업데이트] 단추가 생깁니다. 아래 번호로 고르는 방법(`files` 폴더의 `설치.cmd`)도 그대로 쓸 수 있습니다.
 
@@ -42,7 +41,7 @@
 
 - 이미 같은 버전이 설치돼 있으면 그 앱은 건너뜁니다(차에 있는 파일과 받은 파일을 비교).
 - 더 새 설치기가 올라와 있으면 처음에 묻습니다(창은 [업데이트] 단추). 예를 누르면 설치기가 스스로 새것으로 바뀌어 다시 시작하고, 아니오를 눌러도 지금 설치기로 그대로 계속합니다.
-- 예전 설치기(파일이 모두 한 폴더에 있던 것, 2026-11-29까지)도 그렇게 업데이트하면 파일이 `files` 폴더로 정리되고 맨 위에는 `i30 PD 설치`만 남습니다. 받아 둔 ADB(`platform-tools`)도 함께 옮겨지고, 옆에 직접 둔 APK는 그 자리에서 그대로 씁니다.
+- 예전 Windows 설치기(파일이 모두 한 폴더에 있던 것, 2026-11-27b~11-29)도 그렇게 업데이트하면 파일이 `files` 폴더로 정리되고 맨 위에는 `i30 PD 설치`만 남습니다. 받아 둔 ADB(`platform-tools`)도 함께 옮겨지고, 옆에 직접 둔 APK는 그 자리에서 그대로 씁니다.
 
 ### 지우기 (원래대로 되돌리기)
 
@@ -59,7 +58,9 @@
 
 ### 맥이라면
 
-[Releases](https://github.com/sung9155/i30-pd-dashboard/releases)에서 `i30pd-setup-mac.zip`을 받아 풀면 맨 위에 `i30 PD 설치`(`.command`) 하나와 `files` 폴더가 있습니다. 위 1~2번을 한 뒤 `i30 PD 설치`를 더블클릭하고, 이후는 Windows와 같습니다.
+[Releases](https://github.com/sung9155/i30-pd-dashboard/releases)에서 `i30pd-installer-mac.zip`을 받아 풀면 맨 위에 `i30 PD 설치`(`.command`) 하나와 `files` 폴더가 있습니다. 위 1~2번을 한 뒤 `i30 PD 설치`를 더블클릭하고, 이후는 Windows와 같습니다.
+
+- **2026-11-29 이전에 받은 맥 설치기는 새로 받아야 합니다.** 예전 맥 설치기는 이 새 구조로 스스로 업데이트하지 못합니다("확인이 맞지 않아 쓰지 않습니다"가 나오고 예전 설치기로 계속합니다). 위 ZIP을 새로 받아 풀어 쓰세요.
 
 - 터미널이 잠깐 열리고 같은 폴더에 `i30 PD 설치.app`을 만들어 Windows와 같은 창을 엽니다(그 맥에서 만든 앱이라 Gatekeeper가 앱을 다시 묻지 않습니다). 터미널 창은 닫아도 되고, 다음부터는 그 앱을 바로 열어도 됩니다. 앱은 폴더 안에 두세요(옆 `files` 폴더의 `설치.command`를 씁니다). 맥 창은 아직 실제 맥에서 확인하지 못했습니다. 안 되면 `files` 폴더의 `설치.command`(번호 메뉴)를 쓰세요.
 

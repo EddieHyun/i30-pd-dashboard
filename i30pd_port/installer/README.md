@@ -4,32 +4,38 @@
 
 ## ZIP 구조 (2026-11-29b부터)
 
-차주는 **ZIP을 풀고 `i30 PD 설치`를 더블클릭**한다. 맨 위에는 창 설치기 하나만 있고, 나머지는 `files/`에 있다(숨김 속성이 아니라 폴더로 나눔).
+차주는 **ZIP을 풀고 `i30 PD 설치`를 더블클릭**한다. 맨 위에는 창 설치기가 있고(Windows는 옛 설치기 업데이트용 두 개도, 첫 실행 때 지워짐), 나머지는 `files/`에 있다(숨김 속성이 아니라 폴더로 나눔).
 
 ```
-i30pd-setup-windows.zip            i30pd-setup-mac.zip               i30pd-installer-linux.zip (그대로)
-  i30 PD 설치.cmd    ← 창            i30 PD 설치.command  ← 창          install.sh
-  files/                            files/                            uninstall.sh
-    install.ps1  gui.ps1              설치.command (번호 메뉴)          diag.sh
-    설치.cmd (번호 메뉴)               삭제.command  진단기록.command
-    삭제.cmd  진단기록.cmd              gui.js
+i30pd-installer-windows.zip             i30pd-installer-mac.zip           i30pd-installer-linux.zip (그대로)
+  i30 PD 설치.cmd    ← 창                  i30 PD 설치.command  ← 창          install.sh
+  install.ps1  설치.cmd  ← 옛 설치기 업데이트용(첫 실행 때 지워짐)              uninstall.sh
+  files/                                  files/                            diag.sh
+    install.ps1  gui.ps1                    설치.command (번호 메뉴)
+    설치.cmd (번호 메뉴)                     삭제.command  진단기록.command
+    삭제.cmd  진단기록.cmd                    gui.js
     알수없는장치_해결.pdf
 ```
 
-- 소스: Windows 창 실행 파일은 `win/i30 PD 설치.cmd`, 맥은 `mac/i30 PD 설치.command`(옛 이름 `창 설치기.*`). 나머지는 이 폴더 그대로. ZIP 구조는 `scripts/release.py`의 `WIN`·`MAC`·`ZIPS`.
+- 소스: Windows 창 실행 파일은 `win/i30 PD 설치.cmd`, 맥은 `mac/i30 PD 설치.command`(옛 이름 `창 설치기.*`). 나머지는 이 폴더 그대로. ZIP 구조는 `scripts/release.py`의 `WIN`·`MAC`·`ZIPS`. ZIP 이름은 예전과 같다.
 - 아이콘 있는 실행 파일: .exe 래퍼는 백신 오탐·SmartScreen 때문에 쓰지 않고(위 "왜 .exe 가 아니라"), 바로 가기(.lnk)는 만든 PC의 절대 경로가 들어가 ZIP으로 옮기면 깨진다. 그래서 Windows는 `.cmd` 한 줄(Windows 기본 .cmd 아이콘)이고, 맥은 `.command`가 그 맥에서 아이콘 있는 `i30 PD 설치.app`을 만든다(맨 위, 처음 연 뒤 생김).
 - 리눅스는 터미널로 쓰니 예전처럼 한 폴더(`files/` 없음, `TOP` = `ROOT`).
 - 스크립트 안: `$ROOT`/`ROOT` = 스크립트가 있는 곳(`files/`), `$TOP`/`TOP` = ZIP을 푼 폴더. 받아 오는 platform-tools는 `files/`에 풀고, adb·APK는 `files/`와 맨 위(사람이 `i30 PD 설치` 옆에 둔 것)를 모두 찾는다. 기록·받은 APK는 예전처럼 `%LOCALAPPDATA%\i30pd-installer\`(맥 `~/Library/Logs/i30pd-installer/`).
 
-### 옛 구조 설치기의 자동 업데이트 (다리 ZIP)
+### 옛 구조 설치기의 자동 업데이트
 
-2026-11-29까지의 설치기는 모든 파일이 한 폴더였고, 스스로 업데이트할 때 **옛 이름**(`i30pd-installer-windows.zip`·`-mac.zip`)을 받아 **맨 위의** `install.ps1`·`설치.cmd`(맥 `설치.command`)가 있어야 쓰고, 맨 위 파일만 덮어쓴 뒤 콘솔은 그 자리의 `install.ps1`(`설치.command`)을, 창은 `창 설치기.cmd`(`.command`)를 연다. 그래서 릴리스에는 그 이름으로 **다리 ZIP**을 함께 올린다: 새 파일을 한 폴더에 펼치고 `창 설치기.*`(= `i30 PD 설치.*`와 같은 내용)를 더한 것.
+2026-11-27b~11-29 설치기는 모든 파일이 한 폴더였고, 스스로 업데이트할 때 ZIP 전체를 풀어 두지만 받아들이는 조건과 복사가 다르다(그 전 판은 자동 업데이트가 없다).
 
-- 콘솔: 옛 설치기가 다리 ZIP을 덮고 맨 위의 새 `install.ps1`을 다시 시작한다 → 옆에 `i30 PD 설치.cmd`가 있으니 우리 파일과 `platform-tools`를 `files/`로 옮기고 `창 설치기.cmd`를 지운 뒤 `files\install.ps1`로 같은 인자로 이어 간다(맥은 옛 `i30 PD 설치.app`도 지운다: 옛 자리의 `설치.command`를 찾는 앱). Windows에서 창을 연 `설치.cmd`(또는 `삭제.cmd`·`진단기록.cmd`)는 cmd가 아직 돌리는 중이라 옮기지 않고(부모 cmd의 명령 줄로 알아냄) `files/`에 복사만 한 뒤 맨 끝에 `(goto) 2>nul & del "%~f0" & cmd /c exit %errorlevel%`를 붙인다: cmd는 원래대로 `echo.`·`pause`까지 읽고, 배치에서 빠져나와 자기를 지우며 설치기의 종료 코드를 그대로 돌려준다("배치 파일을 찾을 수 없습니다" 없음, 시험 M6).
-- 창: 옛 창이 다리 ZIP을 덮고 `창 설치기.cmd`(새 내용)를 연다 → `files\gui.ps1`이 없으니 `install.ps1 -Migrate`(맥 `설치.command --migrate`)로 옮긴 뒤 새 창을 연다. 한 줄짜리 .cmd라 실행 중에 지워져도 cmd가 다시 읽지 않는다.
-- 다리 ZIP을 사람이 직접 받아 풀어도 `i30 PD 설치`를 열면 같은 정리를 한다.
-- 새 구조 설치기는 새 이름(`i30pd-setup-windows.zip`·`-mac.zip`)만 보고, ZIP 안 자리 그대로(`files/install.ps1` 등) `TOP`에 바꾼다. 창의 [업데이트]는 `@@OPEN <TOP/i30 PD 설치.cmd>`.
-- 시험(`test/run.sh`, M1~M6): git의 마지막 옛 구조 커밋(`565c0ad`)에서 옛 설치기를 꺼내(없으면 `git fetch --depth 1`, 그래도 없으면 건너뜀) 콘솔·창 업데이트 뒤 맨 위가 `files`·`i30 PD 설치`뿐인지, `platform-tools`가 옮겨졌는지, 다음 실행이 조용한지 본다. Windows는 `i30 PD 설치.cmd`·`창 설치기.cmd`를 실제로 실행해(창 smoke) 새 창이 뜨는지도 본다.
+- **Windows**: `%LOCALAPPDATA%\i30pd-installer\update\new`에 다 풀고, **맨 위에** `install.ps1`·`설치.cmd`가 있어야 쓰며, **맨 위 파일만** 덮어쓴다. 그 뒤 콘솔은 맨 위 `install.ps1`을 같은 인자로 다시 실행하고, 창은 옛 `창 설치기.cmd`(옛 `gui.ps1`)를 다시 연다. 옛 창은 뜨자마자 맨 위 `install.ps1 -CheckUpdate`를 부른다. 그래서 Windows ZIP 맨 위에는 `install.ps1`(= `files\install.ps1`과 같은 파일)과 `설치.cmd`(옛 것과 바이트까지 같아, 돌고 있는 옛 `설치.cmd`를 덮지 않음)를 둔다.
+  - 맨 위 `install.ps1`은 옆에 `i30 PD 설치.cmd`가 있고 `files\`가 아닌 곳에서 돌면 정리 모드다. ① `update\new\install.ps1`이 자기와 같으면(같은 릴리스) `update\new\files\`를 `files\`로 가져오고 ② 받아 둔 `platform-tools`를 `files\`로 옮기고, 맨 위 옛 파일(`gui.ps1`·`삭제.cmd`·`진단기록.cmd`·PDF·`창 설치기.cmd`)과 업데이트용 두 개를 지운다 ③ 옛 창(부모 프로세스 명령 줄에 `gui.ps1`)이 부른 것이면 새 창(`i30 PD 설치.cmd`)을 열고 옛 창을 닫는다. 아니면 "files 폴더로 정리했습니다"를 찍고 `files\install.ps1`로 같은 인자로 이어 간다. `-Migrate`는 ①②만 한다(`i30 PD 설치.cmd`가 `files\gui.ps1`이 없을 때 부른다).
+  - 돌고 있는 `.cmd`는 지우지 않는다. 옛 번호 메뉴(`설치.cmd`·`삭제.cmd`·`진단기록.cmd`)는 cmd가 아직 돌리는 중이라(부모 cmd의 명령 줄로 알아냄), 지우는 대신 맨 끝에 `(goto) 2>nul & del "%~f0" & cmd /c exit %errorlevel%`를 붙인다. cmd는 원래대로 `echo.`·`pause`까지 읽고, 배치에서 빠져나와 자기를 지우며 설치기의 종료 코드를 그대로 돌려준다("배치 파일을 찾을 수 없습니다" 없음).
+  - 새 구조에서도 맨 위의 `install.ps1`·`설치.cmd`는 첫 실행 때(창이 뜰 때의 `-CheckUpdate` 포함) 지운다. 새 설치기의 자동 업데이트는 이 두 개를 다시 깔지 않는다.
+- **맥**: 맨 위에 `설치.command`가 있어야 쓰고, 맨 위 항목을 하나씩 `cp`(폴더 복사 안 함)로 복사한다. 맨 위에 폴더가 있으면 그 자리에서 실패하므로(`files`가 가장 앞에 정렬돼 아무것도 바뀌지 않음) 이 구조로는 업데이트할 수 없다. Owner 결정(2026-11-29)으로 옛 맥 설치기의 자동 업데이트는 포기했다. 옛 판은 "받은 새 설치기를 받았지만 확인이 맞지 않아 쓰지 않습니다: ZIP에 설치.command 이 없음. 지금 설치기로 계속합니다"를 찍고 계속 동작하고, 옛 창은 [업데이트]를 보이지 않는다. 사용자는 ZIP을 새로 받아야 한다(INSTALL.md에 적음).
+- 새 구조 설치기는 ZIP 안 자리 그대로(`files/install.ps1` 등) `TOP`에 바꾼다. 창의 [업데이트]는 `@@OPEN <TOP/i30 PD 설치.cmd>`.
+- 시험(`test/run.sh`): git의 마지막 옛 구조 커밋(`565c0ad`, 전체 해시. 없으면 `git fetch --depth 1`, 그래도 없으면 건너뜀)에서 옛 설치기를 꺼내 확인한다.
+  - Windows M1~M6: 콘솔, 창(옛 창을 실제로 다시 열어 새 창이 뜨고 옛 창이 닫히는지), cmd로 연 옛 `설치.cmd`(정상 종료·종료 코드)
+  - 맥 M1: 옛 판이 거절하고 그대로 계속하는지
+  - L1~L3: ZIP 맨 위, 첫 실행 뒤 맨 위, 맨 위 APK 사용
 
 ## 왜 .exe 가 아니라 배치인가
 
@@ -40,7 +46,7 @@ i30pd-setup-windows.zip            i30pd-setup-mac.zip               i30pd-insta
 
 ## 쓰는 법 (차주)
 
-1. 받은 ZIP(`i30pd-setup-windows.zip`)을 푼다. 맨 위에 `i30 PD 설치.cmd`와 `files` 폴더가 있으면 된다. APK 2개는 **`i30 PD 설치` 옆에 있으면 그걸 쓰고, 없으면 공개 배포 레포(`i30-pd-dashboard`)의 최신 릴리스에서 자동으로 받는다.**
+1. 받은 ZIP(`i30pd-installer-windows.zip`)을 푼다. 맨 위에 `i30 PD 설치.cmd`와 `files` 폴더가 있으면 된다. APK 2개는 **`i30 PD 설치` 옆에 있으면 그걸 쓰고, 없으면 공개 배포 레포(`i30-pd-dashboard`)의 최신 릴리스에서 자동으로 받는다.**
 2. **`i30 PD 설치` 더블클릭.** 노란 "보안 경고" 가 뜨면 [실행]. (번호 메뉴: `files\설치.cmd`)
 3. 창 안내대로 차 화면에서 엔지니어 모드 · Factory Test(`0A 01` → `65 01` → `0A 02`)를 하고 USB 연결 → [설치](번호 메뉴는 Enter).
 4. 자동으로 차(pd_kr)를 찾아 앱 2개를 설치하고 '내 앱' 을 띄운다. 끝나면 '내 앱'에서 **바로가기 버튼 → 버튼 + 알림 → 저장**.
@@ -60,7 +66,7 @@ i30pd-setup-windows.zip            i30pd-setup-mac.zip               i30pd-insta
 | 시작할 때 새 설치기 묻기 | 창이 뜰 때 `-CheckUpdate`가 `@@UPDATE <버전>`을 내면 [업데이트] 단추 → `-Gui -Update`가 설치기 파일을 바꾸고 `@@OPEN <새 i30 PD 설치>` → 창이 그것을 열고 닫힌다 |
 
 - `-Gui` 상태 줄: `@@STEP <제목>` `@@WAIT <초> <안내>` `@@ASK <질문>`(표준 입력에서 y/n 한 줄) `@@FILE <경로>` `@@DONE ok|fail <내용>`. `-Gui`는 번호·Enter를 묻지 않고(채널이 없으면 안정화) 차를 5분까지 기다리며, 시작할 때의 새 설치기 확인을 건너뛴다(창의 [업데이트]가 맡음). 질문의 답은 묻는 때에만 ASCII 바이트로 쓴다(원작 a2f08a1: 미리 쓰면 adb가 읽어 갈 수 있고, UTF-8 콘솔에서는 BOM이 붙는다).
-- **Windows**: `i30 PD 설치.cmd`는 한 줄로 `powershell -STA -WindowStyle Hidden -File files\gui.ps1`을 부른다(그 앞에 `files\gui.ps1`이 없고 옆에 `install.ps1`이 있으면 `-Migrate`, 위 다리 ZIP). cmd 창은 PowerShell이 뜨자마자 숨기므로 아주 잠깐만 깜빡인다(.cmd로는 이보다 줄일 수 없다. .vbs는 백신·Windows 정책에 막히기 쉬워 쓰지 않음). 한 줄로 둔 것은 [업데이트]가 실행 중인 .cmd를 바꿔도 cmd가 파일을 다시 읽지 않게 하려는 것. `gui.ps1`은 Windows 기본 PowerShell 5.1 + WinForms, 맑은 고딕, UTF-8 BOM + CRLF.
+- **Windows**: `i30 PD 설치.cmd`는 한 줄로 `powershell -STA -WindowStyle Hidden -File files\gui.ps1`을 부른다(그 앞에 `files\gui.ps1`이 없고 옆에 `install.ps1`이 있으면 `-Migrate`, 위 "옛 구조 설치기의 자동 업데이트"). cmd 창은 PowerShell이 뜨자마자 숨기므로 아주 잠깐만 깜빡인다(.cmd로는 이보다 줄일 수 없다. .vbs는 백신·Windows 정책에 막히기 쉬워 쓰지 않음). 한 줄로 둔 것은 [업데이트]가 실행 중인 .cmd를 바꿔도 cmd가 파일을 다시 읽지 않게 하려는 것. `gui.ps1`은 Windows 기본 PowerShell 5.1 + WinForms, 맑은 고딕, UTF-8 BOM + CRLF.
 - **맥**: 설치기 ZIP은 Windows에서 만들고 `osacompile`은 맥에만 있어 `.app`을 미리 넣을 수 없다. 그래서 `i30 PD 설치.command`가 열 때마다 맥 기본 `osacompile -l JavaScript -s`로 `files/gui.js`를 같은 폴더(맨 위)의 `i30 PD 설치.app`으로 만들어 연다(1초 안팎). 그 맥에서 만든 앱이라 격리 표시가 없어 Gatekeeper가 앱을 다시 묻지 않고, 맥용 CI·서명이 필요 없다. 업데이트로 `gui.js`가 바뀌면 `@@OPEN`이 `i30 PD 설치.command`를 가리켜 앱을 새로 만든다. 앱은 자기 옆 `files/`의 `설치.command`를 돌린다(폴더 밖으로 옮기면 못 찾는다). 맥 창은 실제 맥에서 아직 확인하지 못했다.
 - **리눅스**: 창 없음(콘솔만). 리눅스 ZIP은 그대로.
 - 시험: `bash test/run.sh win|mac|linux`가 `-Gui`/`--gui` 줄(차 기다리기 · 진단 파일 · 질문 예/아니오(맥·리눅스, 표준 입력) · 창 업데이트)을 보고, Windows에서는 `gui.ps1` 창을 실제로 띄워(환경 변수 `VN_GUI_SMOKE`·`VN_GUI_AUTORUN`·`VN_GUI_ANSWER`·`VN_GUI_ARGS`) 열림·기록 칸 높이·설치·질문 아니오/예·삭제·[업데이트]를 가짜 adb로 확인한다.
@@ -100,7 +106,7 @@ i30pd-setup-windows.zip            i30pd-setup-mac.zip               i30pd-insta
 
 `설치.command` 한 파일이 `install.ps1`과 같은 일을 한다(adb 준비 · APK 받기 · 차 안내 · pd_kr 대기 · 빌드 확인 · 설치/서명 충돌 재설치 · '내 앱' 실행). 기본 탑재 `bash`(3.2)·`curl`·`unzip`만 쓰고, adb가 없으면 `platform-tools-latest-darwin.zip`을 받는다.
 
-1. `i30pd-setup-mac.zip`을 풀고 `i30 PD 설치.command`(창)를 더블클릭한다. 번호 메뉴는 `files/설치.command`.
+1. `i30pd-installer-mac.zip`을 풀고 `i30 PD 설치.command`(창)를 더블클릭한다. 번호 메뉴는 `files/설치.command`.
 2. "확인되지 않은 개발자" / "Apple에서 확인할 수 없습니다" 창이 뜨면: **시스템 설정 → 개인정보 보호 및 보안** 맨 아래 **[그래도 열기]**. (macOS 14 이하는 파일을 우클릭 → [열기]로도 된다.)
 3. 위가 번거로우면 터미널을 열고 `bash ` (뒤에 띄어쓰기)를 친 뒤 `i30 PD 설치.command`(또는 `files/설치.command`)를 터미널 창에 끌어다 놓고 Enter. 이 방법은 Gatekeeper 확인 없이 바로 돈다.
 4. 나머지는 Windows와 같다. USB-C만 있는 맥은 USB-A 어댑터가 필요하다.
@@ -136,7 +142,7 @@ i30pd-setup-windows.zip            i30pd-setup-mac.zip               i30pd-insta
 - **기록.** `%LOCALAPPDATA%\i30pd-installer\install_<시각>.log`(맥 `~/Library/Logs/i30pd-installer/`)에 adb 명령과 출력을 남긴다. 실패하면 문제를 알릴 때 이 파일을 함께 보내 달라고 안내하고 기록 폴더를 열어 준다.
 - **진단 기록.** 창의 [진단 기록], `files\진단기록.cmd`(= `설치.cmd -Diag`, 맥 `files/진단기록.command` = `--diag`) 또는 버전 메뉴의 `3)`. 차에 연결해 **읽기만** 한다: 정해 둔 속성, 두 앱의 `dumpsys package` 중 버전·경로·설치 시각 줄, `logcat -d -v time -s VehicleDash VNCarPlayHub VNQuickEntry NDashboard DtcDialog AndroidRuntime:E PackageManager:I`의 마지막 3000줄, 이번 실행 기록. MAC·휴대폰 번호·메일 주소·adb 기기 번호를 가린 뒤 바탕화면 `i30pd_진단기록_<시각>.txt`(UTF-8)로 저장하고 그 파일을 탐색기/Finder에서 보여 준다. 전체 logcat은 블루투스 폰 이름·번호·연락처가 섞여 넣지 않는다.
 - **같은 버전 건너뛰기.** 설치 전에 `pm path`로 차의 APK를 `adb pull`해 받은 파일과 해시(맥 `cmp`)를 비교하고, 같으면 그 앱은 설치하지 않는다(내비는 설치한 APK를 바이트 그대로 보관한다). 비교에 실패하면 그냥 설치한다.
-- **새 설치기 (스스로 업데이트).** 시작할 때 이 설치기가 나온 릴리스(`InstallerChannel`/`INSTALLER_CHANNEL`: `stable` = 최신 정식 릴리스, `test` = `test` 사전 배포)의 설치기 ZIP(`i30pd-setup-windows.zip`·`i30pd-setup-mac.zip`·`i30pd-installer-linux.zip`)을 받는다. GitHub 릴리스 정보의 크기·SHA-256과 맞고, 풀어서 설치기 스크립트가 있을 때만 그 안의 설치기 버전과 비교한다. 더 새것이면 "새 설치기가 나왔습니다"라고 묻고, 예면 ZIP을 푼 폴더의 같은 자리 파일만 바꾼 뒤(platform-tools·APK는 그대로, 옛 구조는 위 "다리 ZIP") 같은 인자로 다시 시작한다. 아니오·인터넷 없음·확인 실패면 지금 설치기로 계속한다(설치를 막지 않음). 토큰 없이 공개 주소만 쓴다.
+- **새 설치기 (스스로 업데이트).** 시작할 때 이 설치기가 나온 릴리스(`InstallerChannel`/`INSTALLER_CHANNEL`: `stable` = 최신 정식 릴리스, `test` = `test` 사전 배포)의 설치기 ZIP(`i30pd-installer-windows/mac/linux.zip`)을 받는다. GitHub 릴리스 정보의 크기·SHA-256과 맞고, 풀어서 설치기 스크립트가 있을 때만 그 안의 설치기 버전과 비교한다. 더 새것이면 "새 설치기가 나왔습니다"라고 묻고, 예면 ZIP을 푼 폴더의 같은 자리 파일만 바꾼 뒤(platform-tools·APK는 그대로, 옛 구조는 위 "옛 구조 설치기의 자동 업데이트") 같은 인자로 다시 시작한다. 아니오·인터넷 없음·확인 실패면 지금 설치기로 계속한다(설치를 막지 않음). 토큰 없이 공개 주소만 쓴다.
 - **디버깅용 기록.** 원격으로 원인을 가를 수 있게 기록 파일에 더 남긴다.
   - 환경: Windows·PowerShell(맥은 macOS·CPU), adb 버전.
   - Windows는 USB 장치 목록 전체를 바뀔 때마다 시각과 함께 남긴다(케이블을 꽂는 순간 무엇이 나타났는지 보이게).
@@ -171,7 +177,7 @@ exe 가 아니므로 빌드 단계가 없다. APK 는 **공개 배포 레포 [`s
 
 **릴리스 낼 때** — `i30pd_port/app/` 의 `dashboard-i30pd-platform.apk` · `myapps-i30pd-platform.apk` 를 릴리스 에셋으로 올린다. 파일명을 그대로 두면 안정화는 `releases/latest/download/...`(최신 정식 릴리스), 테스트는 `releases/download/test/...`(`test` 사전 배포)를 받는다. (예전 `i30pd-installer.exe` 에셋은 더 안 쓰니 새 릴리스엔 빼도 된다.)
 
-**설치기 ZIP** — `python scripts/release.py installers stable --out DIR`(테스트 배포는 `test`)이 ZIP 5개(새 구조 `i30pd-setup-windows/mac.zip`, `i30pd-installer-linux.zip`, 옛 설치기용 다리 `i30pd-installer-windows/mac.zip`)를 만들고 채널을 스크립트에 적는다. 정식은 그 릴리스에(`release.py stable --asset 이름=경로`를 5개 모두), 테스트는 `gh release upload test DIR/*.zip --clobber`로 올린다. **다리 ZIP을 빼면 옛 설치기가 업데이트를 못 받는다.** 손으로 묶으면 채널이 `stable`로 남아, 테스트 ZIP 사용자도 정식 릴리스만 보게 된다. 설치기를 고칠 때마다 설치기 버전(날짜)을 올려야 업데이트가 뜬다.
+**설치기 ZIP** — `python scripts/release.py installers stable --out DIR`(테스트 배포는 `test`)이 ZIP 3개(`i30pd-installer-windows/mac/linux.zip`)를 만들고 채널을 스크립트에 적는다. 정식은 그 릴리스에(`release.py stable --asset 이름=경로`를 3개 모두), 테스트는 `gh release upload test DIR/*.zip --clobber`로 올린다. 손으로 묶으면 채널이 `stable`로 남아, 테스트 ZIP 사용자도 정식 릴리스만 보게 된다. 설치기를 고칠 때마다 설치기 버전(날짜)을 올려야 업데이트가 뜬다.
 
 **차주에게 주는 것** — 두 가지:
 

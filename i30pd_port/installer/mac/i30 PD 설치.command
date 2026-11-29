@@ -4,10 +4,7 @@
 # 설치기 ZIP은 Windows에서 만들기 때문에 .app을 미리 만들어 넣을 수 없다(osacompile은 맥에만 있다). 이 맥에서 만든 앱은
 # 인터넷에서 받은 표시(격리)가 없어 Gatekeeper가 앱을 다시 묻지 않는다. 매번 새로 만든다(1초 안팎): 새 설치기로 바뀐 gui.js도 바로 쓰인다.
 # 앱은 옆 files/의 설치.command를 --gui로 돌린다. 앱을 이 폴더 밖으로 옮기면 설치.command를 찾지 못한다.
-# 옛 설치기(2026-11-29까지)가 스스로 업데이트하면 이 파일이 다른 파일들과 한 폴더에 놓인다(이름은 창 설치기.command로도):
-# files/가 없으면 먼저 설치.command --migrate가 files/로 옮긴다.
 DIR="$(cd "$(dirname "$0")" && pwd)"; APP="$DIR/i30 PD 설치.app"; K="$DIR/files"
-[ -f "$K/gui.js" ] || [ ! -f "$DIR/설치.command" ] || bash "$DIR/설치.command" --migrate
 [ "$(uname -s)" = Darwin ] || { echo '맥 전용입니다. 리눅스는 터미널에서  bash install.sh'; exit 2; }
 if [ ! -f "$K/gui.js" ] || [ ! -f "$K/설치.command" ]; then
   echo 'files 폴더의 gui.js · 설치.command가 없습니다. 설치기 ZIP을 다시 받아 압축을 푸세요.'; read -r -p '창을 닫으려면 Enter ' _; exit 2
