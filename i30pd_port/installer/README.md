@@ -26,6 +26,7 @@
 | 번호 3) 진단 기록 · `진단기록.cmd` | [진단 기록] (`-Diag`), 끝나면 [파일 보기] |
 | 번호 4) · 5) 시동 안내 화면 | [시동 안내 화면 (고급)]의 [4번: 10초 → 1초] · [5번: 원래대로] (`-BootFast` · `-BootFastRemove`) |
 | `삭제.cmd` | [삭제] (`-Uninstall`). 창에서는 잘못 누르기 쉬워 한 번 먼저 묻는다 |
+| 번호 6) USB 업데이트 메모리 | [USB 업데이트 메모리 만들기] (`-UsbStick -Channel …`, 아래 절). USB 메모리마다 `@@ASK`로 묻는다 |
 | 그 밖의 [Y/n] 질문 | 설치기가 `@@ASK`를 내면 예/아니오 창(바로 앞에 찍힌 안내 줄을 함께 보여 줌) |
 | 시작할 때 새 설치기 묻기 | 창이 뜰 때 `-CheckUpdate`가 `@@UPDATE <버전>`을 내면 [업데이트] 단추 → `-Gui -Update`가 이 폴더의 파일을 바꾸고 `@@OPEN <새 창 설치기>` → 창이 그것을 열고 닫힌다 |
 
@@ -34,6 +35,26 @@
 - **맥**: 설치기 ZIP은 Windows에서 만들고 `osacompile`은 맥에만 있어 `.app`을 미리 넣을 수 없다. 그래서 `창 설치기.command`가 처음 열 때(매번) 맥 기본 `osacompile -l JavaScript -s`로 `gui.js`를 같은 폴더의 `i30 PD 설치.app`으로 만들어 연다(1초 안팎). 그 맥에서 만든 앱이라 격리 표시가 없어 Gatekeeper가 앱을 다시 묻지 않고, 맥용 CI·서명이 필요 없다. 업데이트로 `gui.js`가 바뀌면 `@@OPEN`이 `창 설치기.command`를 가리켜 앱을 새로 만든다. 앱은 자기 옆의 `설치.command`를 돌린다(폴더 밖으로 옮기면 못 찾는다). 맥 창은 실제 맥에서 아직 확인하지 못했다.
 - **리눅스**: 창 없음(콘솔만). 리눅스 ZIP은 그대로.
 - 시험: `bash test/run.sh win|mac|linux`가 `-Gui`/`--gui` 줄(차 기다리기 · 진단 파일 · 질문 예/아니오(맥·리눅스, 표준 입력) · 창 업데이트)을 보고, Windows에서는 `gui.ps1` 창을 실제로 띄워(환경 변수 `VN_GUI_SMOKE`·`VN_GUI_AUTORUN`·`VN_GUI_ANSWER`·`VN_GUI_ARGS`) 열림·기록 칸 높이·설치·질문 아니오/예·삭제·[업데이트]를 가짜 adb로 확인한다.
+
+## USB 업데이트 메모리 만들기 (6번, `-UsbStick`, 맥·리눅스 `--usb-stick`)
+
+차에 꽂기만 하면 되는 USB 메모리를 만든다([`docs/USB_UPDATE.md`](../../docs/USB_UPDATE.md)). adb·차 연결은 쓰지 않는다. 번호 메뉴는 6을 고른 뒤 버전(1 안정화 · 2 테스트)을 한 번 더 묻는다. `-UsbStick`일 때는 adb 준비보다 먼저 돈다(그래서 adb 준비 단계가 버전 고르기 뒤로 옮겨졌다).
+
+1. 고른 채널 릴리스(GitHub API `releases/latest` · `releases/tags/test`)에서 `i30-usb-update.zip`을 찾는다. 없으면(지금 정식) "이 버전에는 아직 없습니다 + 할 일"로 끝낸다(종료 코드 2). 받은 ZIP은 릴리스 정보의 크기·SHA-256과 맞아야 하고, 풀어서 `manifest.txt`의 `app=` 줄마다 그 APK의 크기·SHA-256이 맞아야 한다. 서명(`manifest.sig`)은 차의 '내 앱'이 확인한다(PC에는 공개키가 없어도 된다).
+2. **USB 메모리 고르기**: 이동식 USB 디스크만 보인다.
+   - Windows: `Get-Disk`의 BusType `USB` + `Win32_DiskDrive.MediaType`이 `Removable Media` + `IsBoot`·`IsSystem`이 아님. 내장 디스크와 USB 외장 하드·SSD(`External hard disk media`·`Fixed`)는 목록에 없다.
+   - 맥: `diskutil info -plist`의 `BusProtocol` = USB, `Internal` = false(외장), `RemovableMedia`(또는 `Removable`) = true, 가상 디스크 아님, `/`가 있는 디스크(그 APFS 물리 저장소 포함) 아님.
+   - 디스크마다 이름·용량·지금 형식을 보이고 "이 USB 메모리에 만들까요?"(`@@ASK`)를 묻는다. 처음 [예]가 그 디스크.
+3. **FAT32면 복사만**: 다른 파일은 두고 맨 위 `i30-update`만 지우고 새로 넣는다.
+4. **FAT32가 아니면 포맷**: 이름·용량·형식과 "이 디스크의 모든 파일이 지워집니다"를 보이고 **두 번** 묻는다(`-Yes`로는 절대 포맷하지 않는다). 포맷 바로 앞에서 같은 디스크인지(번호·ID·크기·이름) 다시 본다.
+   - Windows: 관리자 권한으로 `diskpart /s`: `select disk N` → `clean` → `convert mbr noerr` → `create partition primary` → `format fs=fat32 quick label=I30UPDATE` → `assign`. Windows 기본 기능은 32 GB 넘는 FAT32를 만들지 못하므로 32000 MB보다 큰 디스크는 `size=32000`(앞쪽 32000 MB만, 나머지는 비워 둠). 관리자 허락(UAC)을 거절하면 포맷하지 않고 끝낸다.
+   - 맥: `diskutil eraseDisk FAT32 I30UPDATE MBRFormat /dev/diskN`.
+   - **FAT32만**: 같은 세대 i30 N 매뉴얼은 USB를 FAT12/16/32만 인식하고 NTFS·exFAT는 인식하지 않는다고 하고, 안드로이드 4.2 vold도 vfat만 마운트한다. 그래서 exFAT로는 만들지 않는다.
+5. 복사한 뒤 USB의 파일을 다시 읽어 SHA-256을 비교하고, 안전하게 꺼내기와 차에서 할 일(시동 켬 · 정차 · 꽂기 · [설치] → [지금 설치] · 안 뜨면 '내 앱' → USB 업데이트)을 보인다.
+
+- **리눅스**: 디스크는 건드리지 않는다. 1번까지 한 뒤 확인한 `i30-update` 폴더를 `~/i30-usb-update/`에 만들고 FAT32 USB 메모리 맨 위에 복사하라고 안내한다(배포판마다 마운트·포맷 도구가 달라서).
+- 시험: `test/run.sh`가 가짜 디스크(`test/fakedisks.py`, 목록은 `I30PD_DISKS` JSON, 가짜 `diskpart.cmd`(`I30PD_DISKPART`)·`diskutil`(`I30PD_DISKUTIL`))로 내장·외장 하드·부팅 디스크 제외, FAT32 복사만(다른 파일 유지·예전 폴더 바꿈), 두 번 [예] 뒤 포맷, 64 GB(Windows `size=32000`), 두 번째에 아니오, `-Yes`는 포맷 안 함, USB 없음, 안정화에 번들 없음, 변조된 번들을 본다. 실제 디스크는 포맷하지 않는다. Windows 창은 `VN_GUI_AUTORUN=usb`로 단추를 누른다.
+- 실제 맥(`diskutil` 출력 키, eraseDisk, Finder 꺼내기)과 실제 Windows USB 메모리(diskpart·UAC)는 아직 확인하지 못했다.
 
 ## 지우기 (원래대로)
 

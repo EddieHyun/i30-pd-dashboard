@@ -96,6 +96,86 @@ elif command -v powershell.exe >/dev/null; then
   grep -q '^BANNER ok 삭제 완료' "$F/gui.txt" && grep -q '원래대로' "$F/gui.txt" && [ -z "$(ls $F/inst)" ] || { cat "$F/gui.txt"; fail "W5 window uninstall + ☆"; }
   echo "OK[$WHO]: gui protocol (wait, diag file); window (opens, install, ask no, ask yes, uninstall)"
 fi
+# USB 업데이트 메모리 (-UsbStick / --usb-stick): stand-in disks (fakedisks.py, never a real disk) and a bundle on the fake 'test'
+# release only. Internal, external-HDD and boot disks never listed; FAT32 copied onto (other files kept, old i30-update replaced);
+# not FAT32 formatted only after both yeses (Windows: diskpart, a big stick 32000 MB; mac: diskutil eraseDisk); -Yes never formats;
+# stable without a bundle, no stick, a tampered bundle refused. Linux: the checked folder in the home folder, no disk touched.
+DK="$F/disks"; export I30PD_DISKS="$(cygpath -m "$DK/disks.json")"
+python -X utf8 - "$(cygpath -m "$R/test/i30-usb-update.zip")" <<'PY'
+import hashlib, os, sys, zipfile
+apps = [("com.veloster.dashboard", "dashboard.apk", os.urandom(30000), "test-1129-abc1234"), ("com.veloster.carplayhub", "hub.apk", os.urandom(9000), "1.20")]
+m = "I30USB1\nrelease=test-1129-abc1234\nproduct=pd_kr\nsdk=17\nsigner=" + "0" * 64 + "\n" + "".join(
+    "app=%s,6,%d,%s,%s,%s\n" % (p, len(b), hashlib.sha256(b).hexdigest(), f, n) for p, f, b, n in apps)
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("i30-update/manifest.txt", m); z.writestr("i30-update/manifest.sig", os.urandom(256))
+    for p, f, b, n in apps: z.writestr("i30-update/" + f, b)
+PY
+disks(){ # [only internal] : a fresh stand-in disk list
+  rm -rf "$DK"; mkdir -p "$DK/stick3/i30-update"; echo keep > "$DK/stick3/keep.txt"; echo old > "$DK/stick3/i30-update/old.txt"
+  python -X utf8 - "$I30PD_DISKS" "$(cygpath -m "$DK")" "$1" <<'PY'
+import json, sys
+p, d, only = sys.argv[1], sys.argv[2], sys.argv[3] == "internal"
+G = 10 ** 9
+L = [dict(Number=0, Name="Samsung NVMe", Size=512 * G, Bus="NVMe", Media="Fixed hard disk media", Boot=True, System=True, Id="n0", Vols=[dict(Root="C:\\", Fs="NTFS", Free=G)])]
+if not only:
+    L += [dict(Number=1, Name="WinToGo Stick", Size=64 * G, Bus="USB", Media="Removable Media", Boot=True, System=True, MacSystem=True, Id="u1", Vols=[]),
+          dict(Number=2, Name="WD Passport", Size=1000 * G, Bus="USB", Media="External hard disk media", Boot=False, System=False, Id="u2", Vols=[dict(Root=d + "/hdd2", Fs="NTFS", Free=G)]),
+          dict(Number=3, Name="SanDisk Cruzer", Size=16 * G, Bus="USB", Media="Removable Media", Boot=False, System=False, Id="u3", Vols=[dict(Root=d + "/stick3", Fs="FAT32", Free=G)]),
+          dict(Number=4, Name="Kingston DT", Size=16 * G, Bus="USB", Media="Removable Media", Boot=False, System=False, Id="u4", Vols=[dict(Root=d + "/ntfs4", Fs="NTFS", Free=G)]),
+          dict(Number=5, Name="Samsung BAR", Size=64 * G, Bus="USB", Media="Removable Media", Boot=False, System=False, Id="u5", Vols=[dict(Root=d + "/exfat5", Fs="exFAT", Free=G)])]
+json.dump(L, open(p, "w", encoding="utf-8"))
+PY
+}
+usbrun(){ # channel, stdin = the answers
+  rm -f "$I30PD_DISKS.calls"
+  if [ $WHO = win ]; then I30PD_DISKPART="$FW\\diskpart.cmd" powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$I/install.ps1")" -Gui -UsbStick -Channel "$1"
+  else HOME="$F/home" I30PD_OS=$OSV I30PD_DISKUTIL="$F/diskutil" bash "$I/설치.command" --gui --usb-stick --channel "$1"; fi > "$F/out.txt" 2>&1; echo $? > "$F/rc"
+}
+calls(){ cat "$I30PD_DISKS.calls" 2>/dev/null; }
+formats(){ calls | grep -cE '^diskpart .*format fs=fat32|^diskutil eraseDisk'; }
+rm -rf "$F/usbref"; python -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$(cygpath -m "$R/test/i30-usb-update.zip")" "$(cygpath -m "$F/usbref")"
+same_ref(){ for f in manifest.txt manifest.sig dashboard.apk hub.apk; do cmp -s "$F/usbref/i30-update/$f" "$1/$f" || return 1; done; }
+if [ $WHO = linux ]; then
+  disks; usbrun test < /dev/null
+  [ "$(cat $F/rc)" = 0 ] && same_ref "$F/home/i30-usb-update/i30-update" && [ -z "$(calls)" ] && last | grep -q '^@@DONE ok .*FAT32 USB 메모리 맨 위에' || fail "S1 linux: the checked folder, no disk touched"
+else
+  disks; printf 'n\nn\nn\n' | usbrun test
+  L="$(tr -d '\r' < $F/out.txt | grep '^@@ASK 이 USB 메모리에')"
+  [ "$(cat $F/rc)" != 0 ] && [ "$(printf '%s\n' "$L" | grep -c .)" = 3 ] && printf '%s\n' "$L" | sed -n 1p | grep -q 'SanDisk Cruzer · 16.0 GB · .*FAT32' \
+    && printf '%s\n' "$L" | sed -n 2p | grep -q 'Kingston DT' && printf '%s\n' "$L" | sed -n 3p | grep -q 'Samsung BAR' \
+    && ! grep -qE 'NVMe|WD Passport|WinToGo' $F/out.txt && last | grep -q '^@@DONE fail 사용자 취소' && [ "$(formats)" = 0 ] || fail "S1 only removable USB sticks are listed"
+  disks; printf 'y\n' | usbrun test
+  [ "$(cat $F/rc)" = 0 ] && same_ref "$DK/stick3/i30-update" && [ -f "$DK/stick3/keep.txt" ] && [ ! -e "$DK/stick3/i30-update/old.txt" ] && [ "$(formats)" = 0 ] \
+    && grep -q '포맷하지 않고 복사만' $F/out.txt && grep -q '다시 읽어 SHA-256 확인함' $F/out.txt && grep -q '\[지금 설치\]' $F/out.txt && last | grep -q '^@@DONE ok USB 메모리(' || fail "S2 FAT32: copy only"
+  disks; printf 'n\ny\ny\ny\n' | usbrun test
+  [ "$(cat $F/rc)" = 0 ] && same_ref "$DK/vol4/i30-update" && [ "$(formats)" = 1 ] && grep -q '이 디스크의 모든 파일이 지워집니다' $F/out.txt \
+    && grep -q '^@@ASK 포맷할까요? .*Kingston DT · 16.0 GB · .*NTFS' $F/out.txt && grep -q '^@@ASK 정말 지울까요?' $F/out.txt \
+    && if [ $WHO = win ]; then calls | grep -q '^diskpart select disk 4 | clean | convert mbr noerr | create partition primary | format fs=fat32 quick label=I30UPDATE | assign'
+       else calls | grep -q '^diskutil eraseDisk FAT32 I30UPDATE MBRFormat /dev/disk4$'; fi || fail "S3 not FAT32: two yeses, then formatted and copied"
+  disks; printf 'n\nn\ny\ny\ny\n' | usbrun test
+  [ "$(cat $F/rc)" = 0 ] && same_ref "$DK/vol5/i30-update" && [ "$(formats)" = 1 ] \
+    && if [ $WHO = win ]; then calls | grep -q '^diskpart select disk 5 | .*create partition primary size=32000 |' && grep -q '앞쪽 32 GB만' $F/out.txt
+       else calls | grep -q '^diskutil eraseDisk FAT32 I30UPDATE MBRFormat /dev/disk5$'; fi || fail "S4 a 64 GB stick (Windows: the first 32000 MB)"
+  disks; printf 'n\ny\ny\nn\n' | usbrun test
+  [ "$(cat $F/rc)" != 0 ] && [ "$(formats)" = 0 ] && [ ! -e "$DK/vol4" ] && last | grep -q '^@@DONE fail 사용자 취소' || fail "S5 no to the second question: not formatted"
+  disks; if [ $WHO = win ]; then I30PD_DISKPART="$FW\\diskpart.cmd" run -UsbStick -Channel test; else I30PD_DISKUTIL="$F/diskutil" run --usb-stick --channel test; fi < /dev/null
+  [ "$(formats)" = 0 ] && same_ref "$DK/stick3/i30-update" || fail "S6 -Yes copies onto FAT32"
+  python -X utf8 -c "import json,sys; p=sys.argv[1]; L=json.load(open(p)); json.dump([d for d in L if d['Number']!=3],open(p,'w'))" "$I30PD_DISKS"
+  if [ $WHO = win ]; then I30PD_DISKPART="$FW\\diskpart.cmd" run -UsbStick -Channel test; else I30PD_DISKUTIL="$F/diskutil" run --usb-stick --channel test; fi < /dev/null
+  [ "$(cat $F/rc)" != 0 ] && [ "$(formats)" = 0 ] || fail "S6 -Yes never formats"
+  disks internal; usbrun test < /dev/null
+  [ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail USB 메모리를 찾지 못했습니다' && ! grep -q '^@@ASK' $F/out.txt || fail "S7 no USB stick"
+fi
+disks; usbrun stable < /dev/null
+[ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 안정화 버전에는 아직 USB 업데이트 파일' && ! grep -q '^@@ASK' $F/out.txt && [ -z "$(calls)" ] || fail "S8 stable without a bundle"
+touch "$R/test/i30-usb-update.zip.bad"; disks; usbrun test < /dev/null; rm -f "$R/test/i30-usb-update.zip.bad"
+[ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 받은 파일이 릴리스 정보(크기·SHA-256)와 다릅니다' && [ -z "$(calls)" ] || fail "S9 tampered bundle refused"
+if [ $WHO = win ] && command -v powershell.exe >/dev/null; then   # the window's [USB 메모리 만들기] (test channel picked, every answer yes)
+  disks; I30PD_DISKPART="$FW\\diskpart.cmd" VN_GUI_CHANNEL=test winrun usb y
+  grep -q '^BANNER ok USB 메모리(' "$F/gui.txt" && same_ref "$DK/stick3/i30-update" && [ "$(formats)" = 0 ] && ! grep -q 'USB 디버깅 끄기' "$F/gui.txt" || { cat "$F/gui.txt"; fail "W7 window USB stick"; }
+fi
+rm -rf "$DK" "$F/usbref" "$F/home/i30-usb-update"; rm -f "$R/test/i30-usb-update.zip"
+echo "OK[$WHO]: USB stick ($([ $WHO = linux ] && echo "linux: the checked folder, no disk touched" || echo "only removable sticks, FAT32 copy, two yeses then format, big stick, no to the 2nd, -Yes never formats, no stick"), no bundle, tampered)"
 # 시동 안내 1초 (BootFast): needs a real SystemUI capture, tools and a Java 11+ (BOOT_CAP, BOOT_TOOLS with
 # i30pd-consent-fast.jar, BOOT_JAVA); skipped without them (the capture is Hyundai code: never in the repo).
 if [ -n "$BOOT_CAP" ] && [ -d "$BOOT_CAP" ]; then
