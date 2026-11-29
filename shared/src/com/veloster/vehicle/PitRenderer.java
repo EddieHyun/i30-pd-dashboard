@@ -134,10 +134,12 @@ public final class PitRenderer {
         int hour=at.get(java.util.Calendar.HOUR_OF_DAY);
         clockText=HeaderClock.digits(hour,at.get(java.util.Calendar.MINUTE),clock12);clockMark=HeaderClock.mark(hour,clock12);
     }
-    /** Digits and mark side by side on one baseline, centred in the clock's cell (HeaderClock), the mark the smaller. */
+    /** Digits and mark side by side on one baseline in the clock's cell, the mark the smaller: the 24-hour text centred,
+     *  the 12-hour text against the cell's right end (HeaderClock.textLeft). The mark's slot is as wide as the wider of
+     *  AM and PM, so the digits stand where they stood when the mark changes too. */
     private void drawClock(Canvas c){
-        float dw=textWidth(clockText,HeaderClock.SIZE,true),mw=clockMark.length()==0?0:textWidth(clockMark,HeaderClock.MARK_SIZE,true);
-        float k=HeaderClock.fit(dw,mw,HeaderClock.cell(clock12)),gap=mw>0?HeaderClock.GAP*k:0,x=HeaderClock.cx()-(dw*k+gap+mw*k)/2;
+        float dw=textWidth(clockText,HeaderClock.SIZE,true),mw=clockMark.length()==0?0:Math.max(textWidth("AM",HeaderClock.MARK_SIZE,true),textWidth("PM",HeaderClock.MARK_SIZE,true));
+        float k=HeaderClock.fit(dw,mw,HeaderClock.cell(clock12)),gap=mw>0?HeaderClock.GAP*k:0,x=HeaderClock.textLeft(dw*k+gap+mw*k,clock12);
         float base=HeaderClock.baseline(HeaderClock.SIZE*k);   // the digits in the middle of the buttons' height; the mark stands on the same line
         text(c,clockText,x,base,HeaderClock.SIZE*k,WHITE,true);
         if(mw>0)text(c,clockMark,x+dw*k+gap,base,HeaderClock.MARK_SIZE*k,WHITE,true);
