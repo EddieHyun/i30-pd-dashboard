@@ -3,6 +3,8 @@
 # Covers install, the same install again (skipped), a new release (installed), diagnostics (masked, read only),
 # uninstall (☆ put back), and the self-update against fakerelease.py (same version: quiet, tampered: refused, newer: replaced
 # and restarted, the other channel's newer one: ignored, offline: carries on). No network needed.
+# The ZIP layout: only "i30 PD 설치" at the top (the rest in files/), the launcher itself (Windows), and an installer of the old
+# flat layout (git: OLD below) updating itself from the same ZIP (Windows) or refusing it (mac).
 # The window installer: the -Gui/--gui status lines, the window's update, and on Windows (powershell.exe there) the gui.ps1
 # window itself, opened and driven by VN_GUI_* (install, ask no/yes, uninstall, update).
 # usage: bash run.sh win|mac|linux   (mac and linux both run 설치.command, with I30PD_OS set: this is Git Bash, neither)
@@ -20,7 +22,9 @@ python -X utf8 "$I/../../scripts/release.py" installers stable --label 2099-01-0
 python "$F/fakerelease.py" "$(cygpath -m "$R")" & RPID=$!; trap 'kill $RPID 2>/dev/null' EXIT
 for _ in $(seq 50); do [ -s "$R/port" ] && break; sleep 0.1; done
 export I30PD_API="http://127.0.0.1:$(cat "$R/port")"
-case $WHO in win) ZIP=i30pd-installer-windows.zip; MAIN=install.ps1 ;; mac) ZIP=i30pd-installer-mac.zip; MAIN=설치.command ;; *) ZIP=i30pd-installer-linux.zip; MAIN=install.sh ;; esac
+case $WHO in win) ZIP=i30pd-installer-windows.zip; MAIN=files/install.ps1; LAUNCH='i30 PD 설치.cmd' ;; mac) ZIP=i30pd-installer-mac.zip; MAIN=files/설치.command; LAUNCH='i30 PD 설치.command' ;;
+  *) ZIP=i30pd-installer-linux.zip; MAIN=install.sh ;; esac
+top(){ (cd "$F/kit" && ls -A | tr '\n' '|'); }   # what the user sees after unzipping
 kit(){ rm -rf "$F/kit"; python -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$(cygpath -m "$R/$1/$ZIP")" "$(cygpath -m "$F/kit")"; SCRIPT="$F/kit/$MAIN"; }
 apks(){ mkdir -p "$SRV"; python -c "
 import os,sys
@@ -36,7 +40,8 @@ fail(){ echo "FAIL[$WHO]: $1"; cat "$F/out.txt"; exit 1; }
 BASE="file:///$(cygpath -m "$SRV")"
 reset; apks
 if [ $WHO = win ]; then A=(-ApkBase "$BASE"); else A=(--apk-base "$BASE"); fi
-run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "1 install"
+FAKE_PUSH_SECS=3 run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "1 install"
+grep -q 'shell ls -l .*data/local/tmp/dashboard-i30pd-platform.apk' $F/calls.log && [ "$(grep -c '#] 100%' $F/out.txt)" -ge 4 ] || fail "1 progress bars (2 downloads, 2 pushes at 100 %)"
 run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && ! grep -q 'pm install' $F/calls.log && [ "$(grep -c '건너뜀' $F/out.txt)" = 2 ] || fail "2 same install skipped"
 apks; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "3 new release installs"
 if [ $WHO = win ]; then run -Diag; else run --diag; fi
@@ -63,6 +68,7 @@ if [ $WHO = win ]; then GD=-Diag; GB=(-ApkBase "$BASE"); else GD=--diag; GB=(--a
 reset; FAKE_ABSENT=2 rungui "${GB[@]}" < /dev/null
 [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c '^@@WAIT [0-9]* ' $F/out.txt)" -ge 2 ] && last | grep -q "^@@DONE ok 차 화면에 '내 앱'이 열립니다" \
   && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] && grep -q '^@@STEP ' $F/out.txt && ! grep -q 'Enter' $F/out.txt || fail "G1 gui install waits for the car, asks nothing"
+grep -q '^@@PROG 100 ① 전송 (USB)' $F/out.txt && grep -q '^@@PROG -1 ② 설치 (내비)' $F/out.txt && grep -q '^@@PROG off' $F/out.txt && ! grep -q '#]' $F/out.txt || fail "G1 gui progress lines (no console bar)"
 rungui $GD < /dev/null; GF="$(tr -d '\r' < $F/out.txt | sed -n 's/^@@FILE //p' | tail -1)"; [ $WHO = win ] && GF="$(cygpath -u "$GF")"
 [ "$(cat $F/rc)" = 0 ] && [ -f "$GF" ] && last | grep -q '^@@DONE ok 진단 기록' && ! grep -qE 'pm install|uninstall|push' $F/calls.log || fail "G2 gui diag names the file"
 rm -f "$GF"
@@ -94,6 +100,86 @@ elif command -v powershell.exe >/dev/null; then
   grep -q '^BANNER ok 삭제 완료' "$F/gui.txt" && grep -q '원래대로' "$F/gui.txt" && [ -z "$(ls $F/inst)" ] || { cat "$F/gui.txt"; fail "W5 window uninstall + ☆"; }
   echo "OK[$WHO]: gui protocol (wait, diag file); window (opens, install, ask no, ask yes, uninstall)"
 fi
+# USB 업데이트 메모리 (-UsbStick / --usb-stick): stand-in disks (fakedisks.py, never a real disk) and a bundle on the fake 'test'
+# release only. Internal, external-HDD and boot disks never listed; FAT32 copied onto (other files kept, old i30-update replaced);
+# not FAT32 formatted only after both yeses (Windows: diskpart, a big stick 32000 MB; mac: diskutil eraseDisk); -Yes never formats;
+# stable without a bundle, no stick, a tampered bundle refused. Linux: the checked folder in the home folder, no disk touched.
+DK="$F/disks"; export I30PD_DISKS="$(cygpath -m "$DK/disks.json")"
+python -X utf8 - "$(cygpath -m "$R/test/i30-usb-update.zip")" <<'PY'
+import hashlib, os, sys, zipfile
+apps = [("com.veloster.dashboard", "dashboard.apk", os.urandom(30000), "test-1129-abc1234"), ("com.veloster.carplayhub", "hub.apk", os.urandom(9000), "1.20")]
+m = "I30USB1\nrelease=test-1129-abc1234\nproduct=pd_kr\nsdk=17\nsigner=" + "0" * 64 + "\n" + "".join(
+    "app=%s,6,%d,%s,%s,%s\n" % (p, len(b), hashlib.sha256(b).hexdigest(), f, n) for p, f, b, n in apps)
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("i30-update/manifest.txt", m); z.writestr("i30-update/manifest.sig", os.urandom(256))
+    for p, f, b, n in apps: z.writestr("i30-update/" + f, b)
+PY
+disks(){ # [only internal] : a fresh stand-in disk list
+  rm -rf "$DK"; mkdir -p "$DK/stick3/i30-update"; echo keep > "$DK/stick3/keep.txt"; echo old > "$DK/stick3/i30-update/old.txt"
+  python -X utf8 - "$I30PD_DISKS" "$(cygpath -m "$DK")" "$1" <<'PY'
+import json, sys
+p, d, only = sys.argv[1], sys.argv[2], sys.argv[3] == "internal"
+G = 10 ** 9
+L = [dict(Number=0, Name="Samsung NVMe", Size=512 * G, Bus="NVMe", Media="Fixed hard disk media", Boot=True, System=True, Id="n0", Vols=[dict(Root="C:\\", Fs="NTFS", Free=G)])]
+if not only:
+    L += [dict(Number=1, Name="WinToGo Stick", Size=64 * G, Bus="USB", Media="Removable Media", Boot=True, System=True, MacSystem=True, Id="u1", Vols=[]),
+          dict(Number=2, Name="WD Passport", Size=1000 * G, Bus="USB", Media="External hard disk media", Boot=False, System=False, Id="u2", Vols=[dict(Root=d + "/hdd2", Fs="NTFS", Free=G)]),
+          dict(Number=3, Name="SanDisk Cruzer", Size=16 * G, Bus="USB", Media="Removable Media", Boot=False, System=False, Id="u3", Vols=[dict(Root=d + "/stick3", Fs="FAT32", Free=G)]),
+          dict(Number=4, Name="Kingston DT", Size=16 * G, Bus="USB", Media="Removable Media", Boot=False, System=False, Id="u4", Vols=[dict(Root=d + "/ntfs4", Fs="NTFS", Free=G)]),
+          dict(Number=5, Name="Samsung BAR", Size=64 * G, Bus="USB", Media="Removable Media", Boot=False, System=False, Id="u5", Vols=[dict(Root=d + "/exfat5", Fs="exFAT", Free=G)])]
+json.dump(L, open(p, "w", encoding="utf-8"))
+PY
+}
+usbrun(){ # channel, stdin = the answers
+  rm -f "$I30PD_DISKS.calls"
+  if [ $WHO = win ]; then I30PD_DISKPART="$FW\\diskpart.cmd" powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$I/install.ps1")" -Gui -UsbStick -Channel "$1"
+  else HOME="$F/home" I30PD_OS=$OSV I30PD_DISKUTIL="$F/diskutil" bash "$I/설치.command" --gui --usb-stick --channel "$1"; fi > "$F/out.txt" 2>&1; echo $? > "$F/rc"
+}
+calls(){ cat "$I30PD_DISKS.calls" 2>/dev/null; }
+formats(){ calls | grep -cE '^diskpart .*format fs=fat32|^diskutil eraseDisk'; }
+rm -rf "$F/usbref"; python -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$(cygpath -m "$R/test/i30-usb-update.zip")" "$(cygpath -m "$F/usbref")"
+same_ref(){ for f in manifest.txt manifest.sig dashboard.apk hub.apk; do cmp -s "$F/usbref/i30-update/$f" "$1/$f" || return 1; done; }
+if [ $WHO = linux ]; then
+  disks; usbrun test < /dev/null
+  [ "$(cat $F/rc)" = 0 ] && same_ref "$F/home/i30-usb-update/i30-update" && [ -z "$(calls)" ] && last | grep -q '^@@DONE ok .*FAT32 USB 메모리 맨 위에' || fail "S1 linux: the checked folder, no disk touched"
+else
+  disks; printf 'n\nn\nn\n' | usbrun test
+  L="$(tr -d '\r' < $F/out.txt | grep '^@@ASK 이 USB 메모리에')"
+  [ "$(cat $F/rc)" != 0 ] && [ "$(printf '%s\n' "$L" | grep -c .)" = 3 ] && printf '%s\n' "$L" | sed -n 1p | grep -q 'SanDisk Cruzer · 16.0 GB · .*FAT32' \
+    && printf '%s\n' "$L" | sed -n 2p | grep -q 'Kingston DT' && printf '%s\n' "$L" | sed -n 3p | grep -q 'Samsung BAR' \
+    && ! grep -qE 'NVMe|WD Passport|WinToGo' $F/out.txt && last | grep -q '^@@DONE fail 사용자 취소' && [ "$(formats)" = 0 ] || fail "S1 only removable USB sticks are listed"
+  disks; printf 'y\n' | usbrun test
+  [ "$(cat $F/rc)" = 0 ] && same_ref "$DK/stick3/i30-update" && [ -f "$DK/stick3/keep.txt" ] && [ ! -e "$DK/stick3/i30-update/old.txt" ] && [ "$(formats)" = 0 ] \
+    && grep -q '포맷하지 않고 복사만' $F/out.txt && grep -q '다시 읽어 SHA-256 확인함' $F/out.txt && grep -q '\[지금 설치\]' $F/out.txt && last | grep -q '^@@DONE ok USB 메모리(' || fail "S2 FAT32: copy only"
+  disks; printf 'n\ny\ny\ny\n' | usbrun test
+  [ "$(cat $F/rc)" = 0 ] && same_ref "$DK/vol4/i30-update" && [ "$(formats)" = 1 ] && grep -q '이 디스크의 모든 파일이 지워집니다' $F/out.txt \
+    && grep -q '^@@ASK 포맷할까요? .*Kingston DT · 16.0 GB · .*NTFS' $F/out.txt && grep -q '^@@ASK 정말 지울까요?' $F/out.txt \
+    && if [ $WHO = win ]; then calls | grep -q '^diskpart select disk 4 | clean | convert mbr noerr | create partition primary | format fs=fat32 quick label=I30UPDATE | assign'
+       else calls | grep -q '^diskutil eraseDisk FAT32 I30UPDATE MBRFormat /dev/disk4$'; fi || fail "S3 not FAT32: two yeses, then formatted and copied"
+  disks; printf 'n\nn\ny\ny\ny\n' | usbrun test
+  [ "$(cat $F/rc)" = 0 ] && same_ref "$DK/vol5/i30-update" && [ "$(formats)" = 1 ] \
+    && if [ $WHO = win ]; then calls | grep -q '^diskpart select disk 5 | .*create partition primary size=32000 |' && grep -q '앞쪽 32 GB만' $F/out.txt
+       else calls | grep -q '^diskutil eraseDisk FAT32 I30UPDATE MBRFormat /dev/disk5$'; fi || fail "S4 a 64 GB stick (Windows: the first 32000 MB)"
+  disks; printf 'n\ny\ny\nn\n' | usbrun test
+  [ "$(cat $F/rc)" != 0 ] && [ "$(formats)" = 0 ] && [ ! -e "$DK/vol4" ] && last | grep -q '^@@DONE fail 사용자 취소' || fail "S5 no to the second question: not formatted"
+  disks; if [ $WHO = win ]; then I30PD_DISKPART="$FW\\diskpart.cmd" run -UsbStick -Channel test; else I30PD_DISKUTIL="$F/diskutil" run --usb-stick --channel test; fi < /dev/null
+  [ "$(formats)" = 0 ] && same_ref "$DK/stick3/i30-update" || fail "S6 -Yes copies onto FAT32"
+  python -X utf8 -c "import json,sys; p=sys.argv[1]; L=json.load(open(p)); json.dump([d for d in L if d['Number']!=3],open(p,'w'))" "$I30PD_DISKS"
+  if [ $WHO = win ]; then I30PD_DISKPART="$FW\\diskpart.cmd" run -UsbStick -Channel test; else I30PD_DISKUTIL="$F/diskutil" run --usb-stick --channel test; fi < /dev/null
+  [ "$(cat $F/rc)" != 0 ] && [ "$(formats)" = 0 ] || fail "S6 -Yes never formats"
+  disks internal; usbrun test < /dev/null
+  [ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail USB 메모리를 찾지 못했습니다' && ! grep -q '^@@ASK' $F/out.txt || fail "S7 no USB stick"
+fi
+disks; usbrun stable < /dev/null
+[ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 안정화 버전에는 아직 USB 업데이트 파일' && ! grep -q '^@@ASK' $F/out.txt && [ -z "$(calls)" ] || fail "S8 stable without a bundle"
+touch "$R/test/i30-usb-update.zip.bad"; disks; usbrun test < /dev/null; rm -f "$R/test/i30-usb-update.zip.bad"
+[ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 받은 파일이 릴리스 정보(크기·SHA-256)와 다릅니다' && [ -z "$(calls)" ] || fail "S9 tampered bundle refused"
+if [ $WHO = win ] && command -v powershell.exe >/dev/null; then   # the window's [USB 메모리 만들기] (test channel picked, every answer yes)
+  disks; I30PD_DISKPART="$FW\\diskpart.cmd" VN_GUI_CHANNEL=test winrun usb y
+  grep -q '^BANNER ok USB 메모리(' "$F/gui.txt" && same_ref "$DK/stick3/i30-update" && [ "$(formats)" = 0 ] && ! grep -q 'USB 디버깅 끄기' "$F/gui.txt" || { cat "$F/gui.txt"; fail "W7 window USB stick"; }
+fi
+rm -rf "$DK" "$F/usbref" "$F/home/i30-usb-update"; rm -f "$R/test/i30-usb-update.zip"
+echo "OK[$WHO]: USB stick ($([ $WHO = linux ] && echo "linux: the checked folder, no disk touched" || echo "only removable sticks, FAT32 copy, two yeses then format, big stick, no to the 2nd, -Yes never formats, no stick"), no bundle, tampered)"
 # 시동 안내 1초 (BootFast): needs a real SystemUI capture, tools and a Java 11+ (BOOT_CAP, BOOT_TOOLS with
 # i30pd-consent-fast.jar, BOOT_JAVA); skipped without them (the capture is Hyundai code: never in the repo).
 if [ -n "$BOOT_CAP" ] && [ -d "$BOOT_CAP" ]; then
@@ -134,13 +220,75 @@ run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기' $F/out.txt || fail "
 run $CU; [ "$(cat $F/rc)" = 0 ] && ! grep -q '@@UPDATE' $F/out.txt || fail "U3 check-update quiet when current"
 kit orig; rungui $GU < /dev/null; OPEN="$(tr -d '\r' < $F/out.txt | sed -n 's/^@@OPEN //p')"
 [ "$(cat $F/rc)" = 0 ] && [ "$(ver)" = 2099-01-01 ] && last | grep -q '^@@DONE ok 새 설치기를 엽니다' || fail "U4 window update replaces the files"
-case $WHO in win) [ "$(basename "$(cygpath -u "$OPEN")")" = '창 설치기.cmd' ] ;; mac) [ "$OPEN" = "$F/kit/창 설치기.command" ] ;; *) [ -z "$OPEN" ] ;; esac || fail "U4 window update opens the new window installer ($OPEN)"
+case $WHO in win) [ "$(basename "$(cygpath -u "$OPEN")")" = 'i30 PD 설치.cmd' ] ;; mac) [ "$OPEN" = "$F/kit/i30 PD 설치.command" ] ;; *) [ -z "$OPEN" ] ;; esac || fail "U4 window update opens the new window installer ($OPEN)"
 rungui $GU < /dev/null; [ "$(cat $F/rc)" = 0 ] && last | grep -q '^@@DONE ok 이미 최신' && ! grep -q '^@@OPEN' $F/out.txt || fail "U5 window update when current"
 if [ $WHO = win ] && command -v powershell.exe >/dev/null; then   # the window's own [업데이트] run on an unzipped older kit
-  kit orig; GUIPS="$F/kit/gui.ps1" winrun update ''
-  grep -q '^BANNER ok 새 설치기를 엽니다' "$F/gui.txt" && grep -q '새 설치기: .*창 설치기.cmd' "$F/gui.txt" && [ "$(ver)" = 2099-01-01 ] || { cat "$F/gui.txt"; fail "W6 window update"; }
+  kit orig; GUIPS="$F/kit/files/gui.ps1" winrun update ''
+  grep -q '^BANNER ok 새 설치기를 엽니다' "$F/gui.txt" && grep -q '새 설치기: .*i30 PD 설치.cmd' "$F/gui.txt" && [ "$(ver)" = 2099-01-01 ] || { cat "$F/gui.txt"; fail "W6 window update"; }
 fi
 echo "OK[$WHO]: window update (tampered refused, check, quiet when current, replace + open, already current)"
+# the ZIP layout and the APKs a user put beside "i30 PD 설치". Windows also has install.ps1 · 설치.cmd at the top (only for old
+# installers updating themselves, below): the first run of the new installer deletes them.
+if [ $WHO = win ]; then TOP0="files|$LAUNCH|install.ps1|설치.cmd|"; else TOP0="files|$LAUNCH|"; fi
+if [ $WHO != linux ]; then
+  kit orig; [ "$(top)" = "$TOP0" ] || fail "L1 the ZIP top ($(top))"
+  reset; cp "$SRV"/*.apk "$F/kit/"
+  if [ $WHO = win ]; then I30PD_API=http://127.0.0.1:9 run -ApkBase file:///nowhere; else I30PD_API=http://127.0.0.1:9 run --apk-base file:///nowhere; fi
+  [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c '설치기 폴더에 있는 파일을 씁니다' $F/out.txt)" = 2 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "L2 APKs beside $LAUNCH are used"
+  rm -f "$F/kit"/*.apk; [ "$(top)" = "files|$LAUNCH|" ] || fail "L2 the first run leaves only $LAUNCH on top ($(top))"
+fi
+# Windows: the launcher itself (one cmd line, hidden), here with the window's smoke mode: it opens files\gui.ps1 and closes
+launch(){ rm -f "$F/gui.txt"; VN_GUI_SMOKE="$(cygpath -w "$F/gui.txt")" timeout 120 powershell.exe -NoProfile -Command \
+  "Start-Process -FilePath '$(cygpath -w "$F/kit/$1")' -Wait -WindowStyle Hidden" > "$F/out.txt" 2>&1; }
+if [ $WHO = win ] && command -v powershell.exe >/dev/null; then
+  kit orig; launch "$LAUNCH"; grep -q '설치기 20' "$F/gui.txt" || { cat "$F/out.txt"; fail "L3 the launcher opens files\\gui.ps1"; }
+  SCRIPT="$F/kit/$MAIN"; run $CU   # what the window runs as it opens (its smoke mode above does not)
+  [ "$(cat $F/rc)" = 0 ] && [ "$(top)" = "files|$LAUNCH|" ] || fail "L3 the window's first run leaves only $LAUNCH on top ($(top))"
+fi
+# an installer of the old flat layout (git: the last commit before the new layout) updating itself from this ZIP ($R/stable has
+# the newer one since test 8). Windows: console (it restarts the top install.ps1: files\ from its unzipped update, the top tidied,
+# goes on), through cmd (설치.cmd ends normally, exit code kept), window (the old window reopens and calls the top install.ps1:
+# that opens the new window and closes the old one). mac: the old one cannot take a folder: it says no and carries on.
+OLD=565c0ad021e4d1b42207088652f8583685c19be4   # full hash: a shallow clone (CI) can fetch only that
+git -C "$I" cat-file -e "$OLD^{commit}" 2>/dev/null || git -C "$I" fetch -q --depth 1 origin "$OLD" 2>/dev/null
+oldkit(){ # the folder a user unzipped from the old ZIP (flat), with a platform-tools the old installer downloaded there
+  rm -rf "$F/kit"; mkdir -p "$F/kit/platform-tools"; echo keep > "$F/kit/platform-tools/adb.txt"
+  if [ $WHO = win ]; then L='설치.cmd 설치.cmd 삭제.cmd 삭제.cmd 진단기록.cmd 진단기록.cmd install.ps1 install.ps1 창_설치기.cmd 창_설치기.cmd gui.ps1 gui.ps1'; SCRIPT="$F/kit/install.ps1"
+  else L='설치.command 설치.command 삭제.command 삭제.command 진단기록.command 진단기록.command 창_설치기.command mac/창_설치기.command gui.js mac/gui.js'; SCRIPT="$F/kit/설치.command"; fi
+  set -- $L; while [ $# -gt 1 ]; do git -C "$I" cat-file --filters "$OLD:i30pd_port/installer/${2//_/ }" > "$F/kit/${1//_/ }" || return 1; chmod +x "$F/kit/${1//_/ }"; shift 2; done
+}
+newtop(){ [ "$(top)" = "files|$LAUNCH|" ] && [ -f "$F/kit/files/platform-tools/adb.txt" ]; }
+nobatch(){ python -c "import sys; t=open(sys.argv[1],'rb').read(); sys.exit('배치 파일'.encode('cp949') in t or b'batch file' in t.lower())" "$(cygpath -m "$F/out.txt")"; }   # cmd writes the console code page
+if [ $WHO = linux ]; then :   # the linux ZIP keeps its flat layout: tests 6-11 above are the old-to-new case too
+elif ! oldkit; then echo "SKIP[$WHO]: old layout update (no git object $OLD)"
+elif [ $WHO = mac ]; then
+  OLDTOP="$(top)"; run $U
+  [ "$(cat $F/rc)" = 0 ] && grep -q '확인이 맞지 않아 쓰지 않습니다: ZIP에 설치.command 이 없음' $F/out.txt && grep -q '삭제 완료' $F/out.txt && [ "$(top)" = "$OLDTOP" ] \
+    || fail "M1 an old mac installer refuses the new ZIP, changes nothing and carries on"
+  run $CU; [ "$(cat $F/rc)" = 0 ] && ! grep -q '@@UPDATE' $F/out.txt || fail "M1 the old mac window offers no update"
+  echo "OK[$WHO]: layout (only $LAUNCH on top), APKs beside it, an old flat installer refuses the new ZIP and carries on (new download)"
+else
+  run $U; [ "$(cat $F/rc)" = 0 ] && grep -q '새 설치기가 나왔습니다: 2099-01-01' $F/out.txt && grep -q '설치기 파일을 files 폴더로 정리했습니다' $F/out.txt \
+    && grep -q '설치기 2099-01-01)' $F/out.txt && grep -q '삭제 완료' $F/out.txt && newtop && SCRIPT="$F/kit/$MAIN" && [ "$(ver)" = 2099-01-01 ] || { echo "top: $(top)"; fail "M1 old console installer: files from its update, top tidied, restarted"; }
+  run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기\|files 폴더로' $F/out.txt && newtop || fail "M2 after the move: no prompt, layout kept"
+  oldkit; rungui $GU < /dev/null; OPEN="$(tr -d '\r' < $F/out.txt | sed -n 's/^@@OPEN //p')"
+  [ "$(cat $F/rc)" = 0 ] && last | grep -q '^@@DONE ok 새 설치기를 엽니다' && [ -f "$F/kit/$LAUNCH" ] && [ "$(basename "$(cygpath -u "$OPEN")")" = '창 설치기.cmd' ] || fail "M3 old window update takes the ZIP ($OPEN)"
+  if command -v powershell.exe >/dev/null; then   # the old window reopened (no smoke mode: it calls -CheckUpdate): closed, the new one opened
+    newgui(){ powershell.exe -NoProfile -Command "@(Get-CimInstance Win32_Process | Where-Object { [string]\$_.CommandLine -like '*$(cygpath -w "$F/kit/files/gui.ps1")*' }).Count"; }
+    timeout 120 cmd.exe //c "$(cygpath -w "$F/kit/창 설치기.cmd")" > "$F/out.txt" 2>&1; echo $? > "$F/rc"   # as the old window opens it: cmd waits for the old window only
+    n=0; for _ in $(seq 40); do n="$(newgui | tr -d '\r')"; [ "$n" -ge 1 ] 2>/dev/null && break; sleep 0.5; done
+    powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { [string]\$_.CommandLine -like '*$(cygpath -w "$F/kit/files/gui.ps1")*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" > /dev/null 2>&1
+    [ "$(cat $F/rc)" != 124 ] && [ "$n" -ge 1 ] 2>/dev/null && newtop || { echo "top: $(top) rc $(cat $F/rc) new windows $n"; fail "M4 the reopened old window opens the new one and closes"; }
+  fi
+  SCRIPT="$F/kit/$MAIN"; run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기\|files 폴더로' $F/out.txt && grep -q '삭제 완료' $F/out.txt || fail "M5 after the window move"
+  # double-clicked: cmd runs the old 설치.cmd, which must end normally (pause, no 'batch file cannot be found', the exit code)
+  oldkit; cmd.exe //c "$(cygpath -w "$F/kit/설치.cmd")" -AdbPath "$FW\\adb.cmd" -Yes $U < /dev/null > "$F/out.txt" 2>&1; echo $? > "$F/rc"
+  [ "$(cat $F/rc)" = 0 ] && grep -q '설치기 파일을 files 폴더로 정리했습니다' $F/out.txt && grep -q '삭제 완료' $F/out.txt \
+    && nobatch && newtop || { echo "top: $(top)"; fail "M6 old 설치.cmd through cmd ends normally and removes itself"; }
+  oldkit; FAKE_GONE=1 cmd.exe //c "$(cygpath -w "$F/kit/삭제.cmd")" -AdbPath "$FW\\adb.cmd" -Yes < /dev/null > "$F/out.txt" 2>&1; echo $? > "$F/rc"
+  [ "$(cat $F/rc)" = 1 ] && nobatch && newtop || { echo "top: $(top)"; fail "M6 the installer's exit code comes back through cmd"; }
+  echo "OK[$WHO]: layout (only $LAUNCH on top after the first run), APKs beside it, old flat installer -> files (console, cmd, window)"
+fi
 SCRIPT=; rm -rf "$F/kit" "$R" "$F/gui.txt"
 # a local build (docker/build.ps1 -> build/apk; here -ApkDir): only the APKs in that folder are installed, nothing is fetched
 # (no -ApkBase, and the fake release folder is gone by now: a download or a release lookup would show in the output);
@@ -148,9 +296,9 @@ SCRIPT=; rm -rf "$F/kit" "$R" "$F/gui.txt"
 if [ $WHO = win ]; then
   reset; apks; L="$F/local"; rm -rf "$L"; mkdir -p "$L"; cp "$SRV/dashboard-i30pd-platform.apk" "$L/"
   run -ApkDir "$(cygpath -w "$L")"
-  [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 1 ] && grep -q 'dashboard-i30pd-platform.apk: 이 PC에서 빌드한 파일' $F/out.txt     && grep -q 'myapps-i30pd-platform.apk: 폴더에 없음' $F/out.txt && ! grep -qE '내려받|새 설치기|버전 정보를 받지' $F/out.txt || fail "L1 local build"
+  [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 1 ] && grep -q 'dashboard-i30pd-platform.apk: 이 PC에서 빌드한 파일' $F/out.txt     && grep -q 'myapps-i30pd-platform.apk: 폴더에 없음' $F/out.txt && ! grep -qE '내려받|새 설치기|버전 정보를 받지' $F/out.txt || fail "B1 local build"
   rm -f "$L"/*.apk; run -ApkDir "$(cygpath -w "$L")"
-  [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'pm install|push' $F/calls.log && grep -q 'build.ps1' $F/out.txt || fail "L2 local build with no APK"
+  [ "$(cat $F/rc)" != 0 ] && ! grep -qE 'pm install|push' $F/calls.log && grep -q 'build.ps1' $F/out.txt || fail "B2 local build with no APK"
   rm -rf "$L"
   echo "OK[$WHO]: local build (the folder's APKs only, nothing fetched; empty folder stops)"
 fi

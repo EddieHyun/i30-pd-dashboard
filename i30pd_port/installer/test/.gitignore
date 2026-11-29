@@ -10,3 +10,5 @@ rc
 diag_*.txt
 rel/
 kit/
+disks/
+usbref/

@@ -70,7 +70,7 @@ public final class NeonRenderer {
     private int paint;
     private float viewScale = 1, viewOffX, viewOffY;
     private final boolean korean = "ko".equals(com.veloster.i18n.UiText.language());   // the dashboard's language setting
-    public static final int HIT_NONE = 0, HIT_GEAR = 1, HIT_HUD = 2, HIT_DEMO = 3, HIT_CLOSE = 4, HIT_OUTSIDE = 5, HIT_PANEL = 6, HIT_CLOCK = 7, HIT_MEDIA = 8, HIT_TRIP = 9, HIT_EXIT = 10, HIT_THEME = 200, HIT_GEARMODE = 300;
+    public static final int HIT_NONE = 0, HIT_GEAR = 1, HIT_HUD = 2, HIT_DEMO = 3, HIT_CLOSE = 4, HIT_OUTSIDE = 5, HIT_PANEL = 6, HIT_CLOCK = 7, HIT_MEDIA = 8, HIT_TRIP = 9, HIT_EXIT = 10, HIT_IDLE = 11, HIT_THEME = 200, HIT_GEARMODE = 300;
     static final float PX0 = 170, PY0 = 24, PX1 = 630, PY1 = 414, GEAR_X = 766, GEAR_Y = 30, SWATCH_Y = 334;
     private final Typeface retro = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD_ITALIC);
 
@@ -123,6 +123,10 @@ public final class NeonRenderer {
     private boolean tripOn = true;
     /** Trip bar (time, distance) at the top on/off. */
     public void setTripOn(boolean on) { tripOn = on; }
+    /** 정차 중 움직임: off keeps the car still at a standstill (no one-pixel engine shake; upstream's showroom sweep is not in this fork). */
+    private boolean idleMotion = true;
+    public void setIdleMotion(boolean on) { idleMotion = on; }
+    public boolean idleMotion() { return idleMotion; }
     public boolean tripOn() { return tripOn; }
     /** Now playing card on/off. */
     public void setMediaOn(boolean on) { mediaOn = on; }
@@ -137,7 +141,11 @@ public final class NeonRenderer {
     public boolean clock() { return clockOn; }
 
     /** Inside the N dashboard: a back button left of the gear (shown with it) returns to the dashboard. */
-    static final float EXIT_X = GEAR_X, EXIT_Y = GEAR_Y + 56;   // under the gear, clear of the HUD numbers
+    static final float EXIT_X = GEAR_X, EXIT_DY = 56;   // under the gear, clear of the HUD numbers
+    /** The dashboard's header strip (52 of 480): inside the dashboard it shows with the gear (NeonView), so the gear and the
+     *  back button sit under it, clear of its home button. */
+    static final float HEADER_H = 52;
+    float gearY() { return GEAR_Y + (exitButton ? HEADER_H : 0); }
     private boolean exitButton;
     public void setExitButton(boolean on) { exitButton = on; }
     public void setUi(float gearAlpha, boolean panelOpen, int paint, boolean demo, int themeMode) {
@@ -166,14 +174,14 @@ public final class NeonRenderer {
     public int hit(float vx, float vy) {
         float x = (vx - viewOffX) / viewScale, y = (vy - viewOffY) / viewScale;
         if (!panelOpen) {
-            if (exitButton && gearAlpha > 0.05f && Math.abs(x - EXIT_X) < 30 && Math.abs(y - EXIT_Y) < 26) return HIT_EXIT;
-            return gearAlpha > 0.05f && Math.abs(x - GEAR_X) < 30 && Math.abs(y - GEAR_Y) < 30 ? HIT_GEAR : HIT_NONE;
+            if (exitButton && gearAlpha > 0.05f && Math.abs(x - EXIT_X) < 30 && Math.abs(y - gearY() - EXIT_DY) < 26) return HIT_EXIT;
+            return gearAlpha > 0.05f && Math.abs(x - GEAR_X) < 30 && Math.abs(y - gearY()) < 30 ? HIT_GEAR : HIT_NONE;
         }
         if (x < PX0 || x > PX1 || y < PY0 || y > PY1) return HIT_OUTSIDE;
         if (x > 584 && y < 80) return HIT_CLOSE;
         if (y >= 76 && y < 116) return x < 390 ? HIT_HUD : HIT_CLOCK;
         if (y >= 116 && y < 156) return x < 390 ? HIT_DEMO : HIT_MEDIA;
-        if (y >= 156 && y < 196) return x < 390 ? HIT_TRIP : HIT_PANEL;
+        if (y >= 156 && y < 196) return x < 390 ? HIT_TRIP : HIT_IDLE;
         if (y >= 196 && y < 236) {
             for (int i = 0; i < GEARS_KO.length; i++) if (x >= 330 + i * 94 && x < 330 + (i + 1) * 94) return HIT_GEARMODE + i;
             return HIT_PANEL;
@@ -208,6 +216,7 @@ public final class NeonRenderer {
         } else if (themeU < 1f) themeU = Math.min(1f, themeU + (s.now - lastNow) / 1800f);
         if (themeU >= 1f) themeFrom = themeTo;
         lastNow = s.now;
+        keepThemes(themeFrom, themeTo);
         float u = themeFrom == themeTo ? 0f : themeU;
         float glowLevel = mixed(Theme.GLOW), starLevel = mixed(Theme.STARS);
         road.render(s.distance * DriveModel.METRES_PER_UNIT, Theme.ROAD[themeFrom], Theme.ROAD[themeTo], u);
@@ -440,7 +449,7 @@ public final class NeonRenderer {
         float k = car.scale;
         float carW = car.cellW * k;
         // Idle: a one-pixel engine shake while stopped (not when parked).
-        float shake = s.stoppedFor > 0.3f && !s.parked ? (((int) (t * 18)) & 1) : 0;
+        float shake = idleMotion && s.stoppedFor > 0.3f && !s.parked ? (((int) (t * 18)) & 1) : 0;
         float bodyDy = Math.round(s.pitch * 3f + s.bob) + shake;
         float left = Math.round(cx - carW / 2), top = Math.round(CAR_Y - pt[9] * k + bodyDy);
         // Ground shadow and light spill toward the camera.
@@ -757,24 +766,26 @@ public final class NeonRenderer {
         float k = 4.5f;
         p.setStyle(Paint.Style.FILL);
         p.setColor(HUD_SHADOW); c.drawRect(bx - k - 1.5f, by - k - 1.5f, bx + k + 2.5f, by + k + 2.5f, p);
-        p.setColor(gear == DriveSignals.GEAR_NEUTRAL ? HUD_WHITE : HUD_YELLOW); c.drawRect(bx - k, by - k, bx + k, by + k, p);
-        p.setColor(gear == DriveSignals.GEAR_NEUTRAL ? 0xffb8c8d0 : HUD_ORANGE); c.drawRect(bx - k, by + 1, bx + k, by + k, p);
+        boolean idle = gear == DriveSignals.GEAR_NEUTRAL || gear == DriveSignals.GEAR_P || gear == DriveSignals.GEAR_D;   // no gear engaged in the H gate
+        p.setColor(idle ? HUD_WHITE : HUD_YELLOW); c.drawRect(bx - k, by - k, bx + k, by + k, p);
+        p.setColor(idle ? 0xffb8c8d0 : HUD_ORANGE); c.drawRect(bx - k, by + 1, bx + k, by + k, p);
         p.setColor(0xccffffff); c.drawRect(bx - k, by - k, bx + k, by - k + 2, p);
     }
 
     /**
      * DCT in the HUD style, like an automatic's selector and gear readout rather than a manual's H gate: a short
      * vertical gate (P R N D stacked, the lever's slot lit as a block beside its letter), and next to it one big pixel
-     * glyph — the gear number in drive (1..7), R or N otherwise, a dim dash before any gear. P is never lit (no park
-     * signal is decoded). (2026-11-27, the owner: an H shifter on an automatic looks wrong.)
+     * glyph — the gear number in drive (1..7), P / R / N / D otherwise (P and D only from the PD lever), a dim dash
+     * before any gear. (2026-11-27, the owner: an H shifter on an automatic looks wrong.)
      */
     private void drawDctGear(Canvas c, float right, float bottom, int gear) {
         boolean known = gear != DriveSignals.GEAR_UNKNOWN;
         boolean drive = gear >= 1 && gear <= 8;
-        int lit = !known ? -1 : gear == DriveSignals.GEAR_R ? 1 : gear == DriveSignals.GEAR_NEUTRAL ? 2 : drive ? 3 : -1;
+        int lit = !known ? -1 : gear == DriveSignals.GEAR_P ? 0 : gear == DriveSignals.GEAR_R ? 1 : gear == DriveSignals.GEAR_NEUTRAL ? 2
+            : drive || gear == DriveSignals.GEAR_D ? 3 : -1;
         // the big glyph
         float big = 6f, bigW = PixelFont.COLS * big, bigH = PixelFont.ROWS * big, bigTop = bottom - 4 - bigH;
-        String glyph = !known ? "-" : drive ? String.valueOf(gear) : gear == DriveSignals.GEAR_R ? "R" : gear == DriveSignals.GEAR_NEUTRAL ? "N" : "-";
+        String glyph = !known ? "-" : drive ? String.valueOf(gear) : lit >= 0 ? "PRND".substring(lit, lit + 1) : "-";
         boolean hot = known && glyph.charAt(0) != '-';
         pixelText(c, glyph, right - bigW, bigTop, big, hot ? HUD_YELLOW : 0x66b8c8d0, hot ? HUD_ORANGE : 0x66b8c8d0);
         // the gate: P R N D stacked, a cyan rail, the lit slot as a block on the rail
@@ -881,8 +892,8 @@ public final class NeonRenderer {
     private String t(String ko, String en) { return korean ? ko : en; }
 
     private void drawUi(Canvas c) {
-        if (!panelOpen && gearAlpha > 0.01f) drawGear(c, GEAR_X, GEAR_Y, gearAlpha);
-        if (exitButton && !panelOpen && gearAlpha > 0.01f) drawExit(c, EXIT_X, EXIT_Y, gearAlpha);
+        if (!panelOpen && gearAlpha > 0.01f) drawGear(c, GEAR_X, gearY(), gearAlpha);
+        if (exitButton && !panelOpen && gearAlpha > 0.01f) drawExit(c, EXIT_X, gearY() + EXIT_DY, gearAlpha);
         if (!panelOpen) return;
         p.setStyle(Paint.Style.FILL);
         p.setColor(0x66000000);
@@ -901,6 +912,7 @@ public final class NeonRenderer {
         toggle(c, PX0 + 24, 300, 136, t("데모 모드", "Demo mode"), demoOn);
         toggle(c, 404, 532, 136, t("음원 정보", "Now playing"), mediaOn);
         toggle(c, PX0 + 24, 300, 176, t("트립 정보", "Trip"), tripOn);
+        toggle(c, 404, 532, 176, t("정차 중 움직임", "Idle motion"), idleMotion);
         text.setTextAlign(Paint.Align.LEFT); text.setTextSize(15); text.setColor(0xffd8d0f0);
         c.drawText(t("기어 표시", "Gear"), PX0 + 24, 216, text);
         text.setTextSize(10); text.setColor(dctGuessed ? 0xffffd23f : 0xff8a82a8);
@@ -995,6 +1007,24 @@ public final class NeonRenderer {
             | ((int) (ag + (bg - ag) * t) << 8) | (int) (ab + (bb - ab) * t);
     }
 
+    /** Bakes the layers of the themes on screen (from, to) on first use and lets go of the others (the garbage collector
+     *  frees them; a display list may still hold last frame's). One theme's bake happens at a change of time of day. */
+    private void keepThemes(int a, int b) {
+        for (int th = 0; th < Theme.COUNT; th++) {
+            if (th == a || th == b) { if (skyT[th] == null) bakeTheme(th); }
+            else { skyT[th] = null; sunT[th] = null; coastT[th] = null; cityT[th] = null; }
+        }
+    }
+    private void bakeTheme(int th) {
+        float k = Math.max(1f, baked);
+        bakeTheme = th;
+        skyT[th] = layer(W, HY, k); bakeSky(canvas(skyT[th], W));
+        sunT[th] = layer(W, HY, k); bakeSun(canvas(sunT[th], W));
+        if (Theme.daylitProps(th)) { coastT[th] = layer(W, HY, k); bakeCoast(canvas(coastT[th], W)); }
+        else { cityT[th] = layer(W, HY, k); bakeCity(canvas(cityT[th], W)); }
+        bakeTheme = Theme.NIGHT;
+    }
+
     // ---------------------------------------------------------------- baking
     private static Bitmap layer(float w, float h, float scale) {
         return Bitmap.createBitmap(Math.max(1, (int) Math.ceil(w * scale)), Math.max(1, (int) Math.ceil(h * scale)), Bitmap.Config.ARGB_8888);
@@ -1011,13 +1041,9 @@ public final class NeonRenderer {
         float k = Math.max(1f, scale);
         // The scanline road renders at logical resolution (800 px wide on the head unit).
         road = new RoadRenderer((int) W, HY, H, CAR_Y);
-        for (int th = 0; th < Theme.COUNT; th++) {
-            bakeTheme = th;
-            skyT[th] = layer(W, HY, k); bakeSky(canvas(skyT[th], W));
-            sunT[th] = layer(W, HY, k); bakeSun(canvas(sunT[th], W));
-            if (Theme.daylitProps(th)) { coastT[th] = layer(W, HY, k); bakeCoast(canvas(coastT[th], W)); }
-            else { cityT[th] = layer(W, HY, k); bakeCity(canvas(cityT[th], W)); }
-        }
+        // The time-of-day layers (sky, sun, coast or city; 3 x 800 x 280 ARGB = 2.7 MB a theme) are baked when a theme is
+        // shown (bakeTheme): all four took 11 MB at once.
+        for (int th = 0; th < Theme.COUNT; th++) { skyT[th] = null; sunT[th] = null; coastT[th] = null; cityT[th] = null; }
         bakeTheme = Theme.NIGHT;
         palm = layer(220, 360, k); bakeCoastPalm(canvas(palm, 220));   // same palm shape as the coast, neon colours
         lamp = layer(70, 300, k); bakeLamp(canvas(lamp, 70));

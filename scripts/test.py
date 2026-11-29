@@ -20,7 +20,7 @@ def main():
     java = Path(found).resolve()
     javac = java.with_name("javac.exe" if os.name == "nt" else "javac")
     hub = ROOT / "apps/hub/src/com/veloster/carplayhub"
-    sources = [ROOT / "shared/src/com/veloster/vehicle/Telemetry.java",
+    sources = [ROOT / "shared/src/com/veloster/vehicle/Telemetry.java", ROOT / "shared/src/com/veloster/vehicle/Fmt.java",
                ROOT / "shared/src/com/veloster/vehicle/VehicleProfile.java",
                ROOT / "shared/src/com/veloster/vehicle/ShiftGuide.java",
                ROOT / "shared/src/com/veloster/vehicle/Dtc.java",
@@ -58,6 +58,10 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/ArcadeGame.java",
                ROOT / "shared/src/com/veloster/vehicle/SpeedCal.java",
                ROOT / "shared/src/com/veloster/vehicle/SettingsBackup.java",
+               ROOT / "shared/src/com/veloster/vehicle/MaintItems.java",
+               ROOT / "shared/src/com/veloster/vehicle/MaintLog.java",
+               ROOT / "shared/src/com/veloster/vehicle/MaintJudge.java",
+               ROOT / "shared/src/com/veloster/vehicle/MaintLayout.java",
                ROOT / "shared/src/com/veloster/vehicle/Glide.java",
                ROOT / "shared/src/com/veloster/vehicle/SoundYield.java",
                ROOT / "shared/src/com/veloster/vehicle/FontFile.java",
@@ -67,6 +71,8 @@ def main():
                ROOT / "shared/src/com/veloster/diagnostics/ErrorLog.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java"]
     sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "RebootRequest", "QuickEntryPolicy")]
+    # USB 업데이트 (from upstream bcc6141): the signed bundle manifest and the APK checks My Apps runs before installing.
+    sources += [hub / "usb/UsbBundle.java"]
     # 네온 드라이브 and 내 차 (ported from upstream): the signals, the model, the i30 sprite; the mesh reader and lamp state.
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
     sources += [neon / (name + ".java") for name in ("DriveSignals", "PdSignals", "DriveModel", "CarSprite", "Theme", "SolarClock", "PixelFont")]

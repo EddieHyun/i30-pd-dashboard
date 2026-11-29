@@ -25,13 +25,17 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private final Object lock = new Object();
     private final Camera camera = new Camera();
     private final float[] glow = new float[CarState.GROUPS];
+    /** Swing of each hinged part, degrees (CarState.hingeDeg); hinge points from the mesh. */
+    private final float[] hinge = new float[CarState.OPENINGS];
+    private final float[][] hingeAt = new float[CarModel.HINGES][3];
+    private final float[] hingeM = new float[16 * CarState.OPENINGS];
     private float wheelDeg, rollDeg, blur, bodyPitch, bodyRoll, distance;
     private int scene = CarScene.STUDIO;
     /** Backdrop panorama (sharp, behind the car) and a small blurred copy for the reflections; uploaded on the GL thread. */
     private Bitmap skyBmp, envBmp;
     private boolean skyUploaded;
     private int texSky, texEnv;
-    private final float[] bodyM = new float[16], spot = new float[4], spotW = new float[4];
+    private final float[] bodyM = new float[16], spot = new float[4], spotW = new float[4], spotN = new float[4];
     private final float[] paint = {0.20f, 0.44f, 0.71f};
     private boolean paintOn;
     private float paintGloss = 1f;
@@ -44,7 +48,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private Bitmap plateBmp;
     private boolean plateUploaded;
     private boolean uploaded;
-    private Program body, lamp, glass, floor, halo, rim, sky;
+    private Program body, lamp, glass, floor, halo, rim, sky, depth;
     private FloatBuffer quad;
     private int width = 800, height = 480;
     private final float[] proj = new float[16], view = new float[16], vp = new float[16], modelM = new float[16], mvp = new float[16], tmp = new float[16];
@@ -57,8 +61,18 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private static final float[] HALO_GAIN = {0, 0.75f, 0.25f, 0.45f, 0.8f, 0.9f, 0.9f, 0.5f, 0};
 
     // ---- state from the UI thread -----------------------------------------------------------------------------
-    void setModel(CarModel m, Bitmap base, Bitmap glowMap) { synchronized (lock) { model = m; lampBase = base; lampGlow = glowMap; uploaded = false; } }
-    void setState(CarState s) { synchronized (lock) { System.arraycopy(s.glow, 0, glow, 0, glow.length); wheelDeg = s.wheelDeg; rollDeg = s.rollDeg; blur = s.blur; bodyPitch = s.pitchDeg; bodyRoll = s.rollBodyDeg; distance = s.distanceM; } }
+    void setModel(CarModel m, Bitmap base, Bitmap glowMap) {
+        synchronized (lock) {
+            model = m; lampBase = base; lampGlow = glowMap; uploaded = false;
+            for (CarModel.Chunk c : m.chunks) if (c.motion == CarModel.HINGE) { hingeAt[c.corner][0] = c.px; hingeAt[c.corner][1] = c.py; hingeAt[c.corner][2] = c.pz; }
+        }
+    }
+    void setState(CarState s) {
+        synchronized (lock) {
+            System.arraycopy(s.glow, 0, glow, 0, glow.length); wheelDeg = s.wheelDeg; rollDeg = s.rollDeg; blur = s.blur; bodyPitch = s.pitchDeg; bodyRoll = s.rollBodyDeg; distance = s.distanceM;
+            for (int h = 0; h < CarState.OPENINGS; h++) hinge[h] = s.hingeDeg(h);
+        }
+    }
     void setPlate(Bitmap b) { synchronized (lock) { plateBmp = b; plateUploaded = false; } }
     void setScene(int s) { synchronized (lock) { scene = CarScene.valid(s); } }
     void setBackdrop(Bitmap sharp, Bitmap blurred) { synchronized (lock) { skyBmp = sharp; envBmp = blurred; skyUploaded = false; } }
@@ -77,13 +91,16 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         synchronized (lock) { uploaded = false; skyUploaded = false; plateUploaded = false; texSky = texEnv = texPlate = 0; }   // a new context: every buffer and texture is gone
         body = new Program(BODY_VS, BODY_FS); lamp = new Program(LAMP_VS, LAMP_FS); glass = new Program(BODY_VS, GLASS_FS);
         floor = new Program(FLOOR_VS, FLOOR_FS); halo = new Program(HALO_VS, HALO_FS); rim = new Program(RIM_VS, RIM_FS); sky = new Program(SKY_VS, SKY_FS);
+        depth = new Program(DEPTH_VS, DEPTH_FS);
         quad = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         quad.put(new float[] {-1, -1, 1, -1, -1, 1, 1, 1}); rewind(quad);
+        skyGrid = skyGrid();
         GLES20.glClearColor(CLEAR_R, CLEAR_G, CLEAR_B, 1);
     }
 
     @Override public void onSurfaceChanged(GL10 unused, int w, int h) {
         width = Math.max(1, w); height = Math.max(1, h);
+        android.util.Log.i("Car3D", "render size " + width + "x" + height);   // next to the frame times (page car3d)
         GLES20.glViewport(0, 0, width, height);
         Matrix.perspectiveM(proj, 0, 36f, width / (float) height, 0.3f, 60f);
     }
@@ -95,7 +112,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         CarModel m;
         synchronized (lock) {
             yaw = camera.yaw; pitch = camera.pitch; dist = camera.dist; wd = wheelDeg; roll = rollDeg; bl = blur; road = distance; sc = scene;
-            bodyMatrix(bodyPitch, bodyRoll); pOn = paintOn; pGloss = paintGloss;
+            bodyMatrix(bodyPitch, bodyRoll); hingeMatrices(); pOn = paintOn; pGloss = paintGloss;
             System.arraycopy(glow, 0, g, 0, g.length); System.arraycopy(paint, 0, pc, 0, 3);
             m = model;
             if (m != null && !uploaded) { upload(m, lampBase, lampGlow); uploaded = true; }
@@ -121,13 +138,21 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glActiveTexture(GLES20.GL_TEXTURE2); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texEnv);   // reflections, every program
         GLES20.glActiveTexture(GLES20.GL_TEXTURE3); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texSky);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-        drawSky();
-        drawFloor(g, sc, road);
-        if (m == null) return;
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glDepthFunc(GLES20.GL_LEQUAL);
+        if (m == null) { GLES20.glDepthMask(false); drawSky(); drawFloor(g, sc, road); GLES20.glDepthMask(true); return; }
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
+        // Depth first, colour off: the car is about three layers deep where it shows (far side, inner panels, cabin, engine
+        // bay; measured 2.5-3.0 on the emulator), and the shaded pass below drew each layer that came first in the mesh. With
+        // the depth laid down, only the nearest surface passes LEQUAL and runs the heavy shader: once a pixel, not three times.
+        GLES20.glColorMask(false, false, false, false);
+        depth.use();
+        for (int i = 0; i < m.chunks.length; i++) {
+            int pr = m.chunks[i].program;
+            if (pr == CarModel.BODY || pr == CarModel.LAMP || pr == CarModel.PLATE && texPlate != 0) drawChunk(depth, m, i, wd, roll);
+        }
+        GLES20.glColorMask(true, true, true, true);
         // Opaque body, then lamps.
         body.use();
         GLES20.glUniform3f(body.u("uEye"), eye[0], eye[1], eye[2]);
@@ -152,6 +177,11 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
             for (int i = 0; i < m.chunks.length; i++) if (m.chunks[i].program == CarModel.PLATE) drawChunk(lamp, m, i, wd, roll);
         }
+        // The backdrop and floor after the opaque car, depth-tested without writing: the pixels the car covers are never
+        // shaded (they were drawn and then overdrawn before, a third of the screen with the heaviest shaders).
+        GLES20.glDepthMask(false);
+        drawSky();
+        drawFloor(g, sc, road);
         // Glass: premultiplied blending, no depth writes.
         GLES20.glEnable(GLES20.GL_BLEND);
         if (bl > 0.01f) drawBlur(m, wd, bl);
@@ -225,10 +255,28 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         Matrix.translateM(bodyM, 0, 0, -0.42f, 0.075f);
     }
 
+    /** Per hinged part: the body matrix (or the door a mirror sits on), then the swing about its hinge (the part's vertices
+     *  are relative to the hinge). Parents come first in the HINGES order. */
+    private void hingeMatrices() {
+        for (int h = 0; h < CarState.OPENINGS; h++) {
+            int o = h * 16, parent = CarState.HINGE_PARENT[h];
+            if (parent < 0) {
+                System.arraycopy(bodyM, 0, hingeM, o, 16);
+                Matrix.translateM(hingeM, o, hingeAt[h][0], hingeAt[h][1], hingeAt[h][2]);
+            } else {   // the parent's matrix is relative to its own hinge
+                System.arraycopy(hingeM, parent * 16, hingeM, o, 16);
+                Matrix.translateM(hingeM, o, hingeAt[h][0] - hingeAt[parent][0], hingeAt[h][1] - hingeAt[parent][1], hingeAt[h][2] - hingeAt[parent][2]);
+            }
+            if (hinge[h] > 0.01f) Matrix.rotateM(hingeM, o, hinge[h], CarState.HINGE_AXIS[h][0], CarState.HINGE_AXIS[h][1], CarState.HINGE_AXIS[h][2]);
+        }
+    }
+
     private void drawChunk(Program p, CarModel m, int i, float wheel, float roll) {
         CarModel.Chunk c = m.chunks[i];
-        if (c.motion == CarModel.FIXED) System.arraycopy(bodyM, 0, modelM, 0, 16); else Matrix.setIdentityM(modelM, 0);
-        if (c.motion != CarModel.FIXED) {
+        if (c.motion == CarModel.HINGE) System.arraycopy(hingeM, c.corner * 16, modelM, 0, 16);
+        else if (c.motion == CarModel.FIXED) System.arraycopy(bodyM, 0, modelM, 0, 16);
+        else Matrix.setIdentityM(modelM, 0);
+        if (c.motion == CarModel.WHEEL || c.motion == CarModel.CALLIPER) {
             Matrix.translateM(modelM, 0, c.px, c.py, c.pz);
             if (c.corner == CarModel.FL || c.corner == CarModel.FR) Matrix.rotateM(modelM, 0, wheel, 0, 1, 0);
             if (c.motion == CarModel.WHEEL) Matrix.rotateM(modelM, 0, roll, 1, 0, 0);
@@ -262,18 +310,36 @@ final class CarRenderer implements GLSurfaceView.Renderer {
 
     /** The backdrop panorama over the whole screen: each pixel looks it up by its view direction (texture unit 3). */
     private void drawSky() {
-        GLES20.glDisable(GLES20.GL_DEPTH_TEST);
         GLES20.glDisable(GLES20.GL_BLEND);
         if (!Matrix.invertM(invVP, 0, vp, 0)) return;
         sky.use();
         GLES20.glUniformMatrix4fv(sky.u("uInvVP"), 1, false, invVP, 0);
         GLES20.glUniform3f(sky.u("uEye"), eye[0], eye[1], eye[2]);
+        GLES20.glUniform1f(sky.u("uYaw0"), (float) Math.atan2(-eye[0], -0.1f - eye[2]));   // azimuth the camera looks along
         GLES20.glUniform1i(sky.u("uSky"), 3);
-        quadDraw(sky);
+        int a = sky.a("aCorner");
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
+        GLES20.glEnableVertexAttribArray(a);
+        GLES20.glVertexAttribPointer(a, 2, GLES20.GL_FLOAT, false, 0, rewind(skyGrid));
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, SKY_COLS * SKY_ROWS * 6);
+        GLES20.glDisableVertexAttribArray(a);
+    }
+
+    /** The backdrop as a grid over the screen: the panorama coordinates are worked out per vertex (atan / asin), not per
+     *  pixel; across 58 degrees of view the mapping is smooth enough for a 20 x 12 grid. */
+    private static final int SKY_COLS = 20, SKY_ROWS = 12;
+    private FloatBuffer skyGrid;
+    private static FloatBuffer skyGrid() {
+        FloatBuffer b = ByteBuffer.allocateDirect(SKY_COLS * SKY_ROWS * 12 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        for (int r = 0; r < SKY_ROWS; r++) for (int c = 0; c < SKY_COLS; c++) {
+            float x0 = -1 + 2f * c / SKY_COLS, x1 = -1 + 2f * (c + 1) / SKY_COLS, y0 = -1 + 2f * r / SKY_ROWS, y1 = -1 + 2f * (r + 1) / SKY_ROWS;
+            b.put(new float[] {x0, y0, x1, y0, x0, y1, x0, y1, x1, y0, x1, y1});
+        }
+        rewind(b);
+        return b;
     }
 
     private void drawFloor(float[] g, int sc, float road) {
-        GLES20.glDisable(GLES20.GL_DEPTH_TEST);
         GLES20.glEnable(GLES20.GL_BLEND);   // the floor fades out into the panorama's own ground far away
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         floor.use();
@@ -328,11 +394,19 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             GLES20.glUniform3f(halo.u("uUp"), view[1] * stretch, view[5] * stretch, view[9] * stretch);
             float k = s.group < g.length ? g[s.group] * HALO_GAIN[s.group] : 0;
             if (k < 0.02f) continue;
-            spot[0] = s.x; spot[1] = s.y; spot[2] = s.z; spot[3] = 1;
-            Matrix.multiplyMV(spotW, 0, bodyM, 0, spot, 0);   // the lamps ride on the body
+            float nx = s.nx, ny = s.ny, nz = s.nz;
+            if (s.hinge >= 0 && s.hinge < CarState.OPENINGS) {   // a lamp on a door / hatch / mirror swings with it
+                spot[0] = s.x - hingeAt[s.hinge][0]; spot[1] = s.y - hingeAt[s.hinge][1]; spot[2] = s.z - hingeAt[s.hinge][2]; spot[3] = 1;
+                Matrix.multiplyMV(spotW, 0, hingeM, s.hinge * 16, spot, 0);
+                spot[0] = nx; spot[1] = ny; spot[2] = nz; spot[3] = 0;
+                Matrix.multiplyMV(spotN, 0, hingeM, s.hinge * 16, spot, 0); nx = spotN[0]; ny = spotN[1]; nz = spotN[2];
+            } else {
+                spot[0] = s.x; spot[1] = s.y; spot[2] = s.z; spot[3] = 1;
+                Matrix.multiplyMV(spotW, 0, bodyM, 0, spot, 0);   // the lamps ride on the body
+            }
             float sx = spotW[0], sy = pass == 1 ? -spotW[1] : spotW[1], sz = spotW[2];
             float vx = eye[0] - sx, vy = eye[1] - sy, vz = eye[2] - sz, vl = (float) Math.sqrt(vx * vx + vy * vy + vz * vz);
-            float facing = (vx * s.nx + vy * s.ny + vz * s.nz) / vl;   // halos only towards where the lamp shines
+            float facing = (vx * nx + vy * ny + vz * nz) / vl;   // halos only towards where the lamp shines
             facing = Math.max(0f, Math.min(1f, facing * 1.6f + 0.15f));
             if (facing <= 0.01f) continue;
             float size = s.radius * 1.2f + 0.07f, push = 0.12f;
@@ -363,8 +437,13 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     }
 
     // ---- shaders ---------------------------------------------------------------------------------------------------
+    /** The depth pass: the same position as BODY_VS / LAMP_VS (invariant in all three, so LEQUAL matches exactly). */
+    private static final String DEPTH_VS =
+        "invariant gl_Position; uniform mat4 uMVP; attribute vec3 aPos;\n" +
+        "void main(){ gl_Position=uMVP*vec4(aPos,1.0); }\n";
+    private static final String DEPTH_FS = "precision mediump float; void main(){ gl_FragColor=vec4(0.0); }\n";
     private static final String BODY_VS =
-        "uniform mat4 uMVP; uniform mat4 uModel; uniform vec3 uPaint; uniform float uPaintOn; uniform float uPaintGloss;\n" +
+        "invariant gl_Position; uniform mat4 uMVP; uniform mat4 uModel; uniform vec3 uPaint; uniform float uPaintOn; uniform float uPaintGloss;\n" +
         "attribute vec3 aPos; attribute vec3 aNrm; attribute float aGroup; attribute vec4 aCol;\n" +
         "varying vec3 vN; varying vec3 vW; varying vec4 vC;\n" +
         "void main(){ vW=(uModel*vec4(aPos,1.0)).xyz; vN=(uModel*vec4(aNrm,0.0)).xyz;\n" +
@@ -388,7 +467,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         " float diff=max(dot(n,uLight),0.0); float hemi=0.5+0.5*n.y;\n" +
         " vec3 r=reflect(-v,n);\n" +
         " vec3 sky=env(uEnv,r)*uEnvGain;\n" +
-        " float fres=0.06+0.94*pow(1.0-ndv,5.0);\n" +
+        " float q=1.0-ndv; float q2=q*q; float fres=0.06+0.94*q2*q2*q;\n" +   // x^5 by multiplying: pow is log2 + exp2 on the GPU
         " vec3 h=normalize(uLight+v); float spec=pow(max(dot(n,h),0.0),70.0);\n" +
         " vec3 lit=base*((0.14+0.32*hemi)*uAmbient+0.78*diff*uKey);\n" +
         " return lit*(1.0-gloss*0.2)+gloss*(sky*mix(0.12,1.0,fres)*0.8+uKey*spec*1.2);\n" +
@@ -397,17 +476,24 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         "precision mediump float;\n" + LIGHTING +
         "varying vec3 vN; varying vec3 vW; varying vec4 vC;\n" +
         "void main(){ vec3 n=normalize(vN); vec3 v=normalize(uEye-vW);\n" +
-        " gl_FragColor=vec4(shade(vC.rgb,vC.a,n,v),1.0); }\n";
+        // the back of a panel (inside an open door, bonnet or hatch, the roof seen through an opening): matte grey trim,
+        // with a soft fill so it is not black where the light does not reach; gloss 0 marks the inside the same way
+        // (trim, cabin, engine bay: scripts/car3d_model.py)
+        // (a back face by its normal turned from the eye, not gl_FrontFacing, which the emulator's GPU got wrong; -0.15 so
+        // a front face's smoothed normal at the outline does not count)
+        " float back=step(dot(n,v),-0.15); float fill=max(back,1.0-step(0.004,vC.a));\n" +
+        " vec3 base=mix(vC.rgb,vec3(0.24,0.24,0.25),back);\n" +
+        " gl_FragColor=vec4(shade(base,vC.a*(1.0-back),n,v)+base*0.5*fill*uAmbient,1.0); }\n";
     private static final String GLASS_FS =
         "precision mediump float;\n" + LIGHTING +
         "varying vec3 vN; varying vec3 vW; varying vec4 vC;\n" +
         "void main(){ vec3 n=normalize(vN); vec3 v=normalize(uEye-vW);\n" +
-        " float ndv=abs(dot(n,v)); float fres=0.05+0.95*pow(1.0-ndv,5.0);\n" +
+        " float q=1.0-abs(dot(n,v)); float q2=q*q; float fres=0.05+0.95*q2*q2*q;\n" +
         " vec3 refl=shade(vec3(0.0),1.0,n,v);\n" +
         " float a=clamp(vC.a+fres*0.35,0.0,1.0);\n" +
         " gl_FragColor=vec4(vC.rgb*vC.a+refl*0.6,a); }\n";
     private static final String LAMP_VS =
-        "uniform mat4 uMVP; uniform mat4 uModel; uniform float uGlow[9];\n" +
+        "invariant gl_Position; uniform mat4 uMVP; uniform mat4 uModel; uniform float uGlow[9];\n" +
         "attribute vec3 aPos; attribute vec3 aNrm; attribute float aGroup; attribute vec4 aCol; attribute vec2 aUV;\n" +
         "varying vec3 vN; varying vec3 vW; varying vec2 vUV; varying float vK; varying float vG;\n" +
         "void main(){ vW=(uModel*vec4(aPos,1.0)).xyz; vN=(uModel*vec4(aNrm,0.0)).xyz; vUV=aUV; vG=aGroup;\n" +
@@ -446,7 +532,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         "   float paint=0.85*dash*(line(p.x,1.85,0.12)+line(p.x,-1.85,0.12))+0.8*(line(p.x,5.6,0.15)+line(p.x,-5.6,0.15));\n" +
         "   f=mix(f,vec3(0.7,0.7,0.66),paint); refl*=(1.0-0.7*paint)*(0.75+0.5*fract(sin(dot(floor(p*1.7),vec2(7.1,3.7)))*9631.7)); }\n" +   // puddles
         " vec3 vd=normalize(vec3(p.x,0.0,p.y)-uEye);\n" +
-        " float fres=0.25+0.75*pow(1.0-abs(vd.y),3.0);\n" +
+        " float q=1.0-abs(vd.y); float fres=0.25+0.75*q*q*q;\n" +
         " float sh=length(vec2(p.x/1.0,(p.y+0.08)/2.15)); float shadow=mix(0.18,1.0,smoothstep(0.55,1.25,sh));\n" +
         " vec3 c=(f+env(uEnv,vec3(vd.x,-vd.y,vd.z))*refl*fres)*shadow;\n" +
         " float alpha=1.0-smoothstep(uScene>2.5?10.0:6.0,uScene>2.5?28.0:20.0,d);\n" +
@@ -461,13 +547,18 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         " if(uTurn.x>0.001) c+=amber*0.22*uTurn.x*(pool(p,vec2(0.85,2.05),0.6)+pool(p,vec2(0.75,-2.05),0.6)+pool(p,vec2(1.25,0.55),0.45));\n" +
         " if(uTurn.y>0.001) c+=amber*0.22*uTurn.y*(pool(p,vec2(-0.85,2.05),0.6)+pool(p,vec2(-0.75,-2.05),0.6)+pool(p,vec2(-1.25,0.55),0.45));\n" +
         " gl_FragColor=vec4(c,alpha); }\n";
+    /** Per vertex: the view direction to panorama u (unwrapped around the camera's own azimuth uYaw0, so it never jumps
+     *  across the seam inside the view; the texture repeats in u) and v. */
     private static final String SKY_VS =
-        "uniform mat4 uInvVP; uniform vec3 uEye; attribute vec2 aCorner; varying vec3 vDir;\n" +
-        "void main(){ vec4 q=uInvVP*vec4(aCorner,1.0,1.0); vDir=q.xyz/q.w-uEye; gl_Position=vec4(aCorner,0.999,1.0); }\n";
+        "uniform mat4 uInvVP; uniform vec3 uEye; uniform float uYaw0; attribute vec2 aCorner; varying vec2 vUV;\n" +
+        "void main(){ vec4 q=uInvVP*vec4(aCorner,1.0,1.0); vec3 d=normalize(q.xyz/q.w-uEye);\n" +
+        " float da=atan(d.x,d.z)-uYaw0; da-=6.2831853*floor((da+3.1415927)/6.2831853);\n" +
+        " float e=asin(clamp(d.y,-1.0,1.0))*57.29578;\n" +
+        " vUV=vec2((uYaw0+da)*0.159155+0.5,clamp((64.0-e)/80.0,0.004,0.996)); gl_Position=vec4(aCorner,0.999,1.0); }\n";
     private static final String SKY_FS =
-        "precision mediump float;\n" + ENV_LOOKUP +
-        "uniform sampler2D uSky; varying vec3 vDir;\n" +
-        "void main(){ gl_FragColor=vec4(env(uSky,normalize(vDir)),1.0); }\n";
+        "precision mediump float;\n" +
+        "uniform sampler2D uSky; varying vec2 vUV;\n" +
+        "void main(){ gl_FragColor=vec4(texture2D(uSky,vUV).rgb,1.0); }\n";
     /** The model's 19-inch rim with its lip (0.261 m); the disc sits just outside the rim's outer face (0.120 m from the hub). */
     private static final float RIM_RADIUS = 0.263f, RIM_FACE_X = 0.122f;
     private static final String RIM_VS =

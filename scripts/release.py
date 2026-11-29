@@ -12,15 +12,21 @@ first). It runs the host tests, builds and signs the dashboard APK, takes the ot
 creates the release and downloads the files from /releases/latest to compare their hashes.
 test: HEAD must be origin/beta. Replaces the dashboard APK of the `test` release, checks the stored digest, and edits
 the notes from the CURRENT GitHub text (other sessions edit them too): title and the stable version in the header.
+USB update bundle (both): i30-usb-update.zip is made from the release's dashboard APK and its My Apps APK (stable: the
+previous release's or --asset; test: the one on `test`) with usb-update-key.pem from KEY_DIR, and uploaded with them.
+Skipped, with a line saying so, when My Apps has no USB update (before 1.19) or the key is missing; then a stale bundle
+of an older dashboard is never left behind. A new My Apps uploaded to `test` by hand needs `release.py test --publish`
+again so the bundle carries it.
 Nothing outward-facing happens without --publish. Needs git, gh (logged in), JDK 17, Android build-tools.
 Overrides: JAVA_HOME, ANDROID_SDK, KEY_DIR (platform.pk8 + platform.x509.pem), RELEASE_ROOT (the checkout to release).
 
-  python scripts/release.py installers stable|test --out DIR   # the three PC installer ZIPs, nothing published
+  python scripts/release.py installers stable|test --out DIR   # the PC installer ZIPs, nothing published
   python scripts/release.py build --out DIR                    # host tests, build, sign, certificate check (CI); nothing published
 
-installers: builds i30pd-installer-windows/mac/linux.zip from i30pd_port/installer with the channel written into
-install.ps1 / 설치.command (the installer checks that same release for a newer installer of itself). Upload them to
-the stable release or to `test` with  gh release upload <tag> DIR/*.zip --clobber.
+installers: builds i30pd-installer-windows/mac/linux.zip (Windows and mac: "i30 PD 설치" at the top, the rest in files/)
+from i30pd_port/installer with the channel written into install.ps1 / 설치.command (the installer checks that same release
+for a newer installer of itself). Upload all three to the stable release (release.py stable --asset NAME=PATH for each) or
+to `test` with  gh release upload test DIR/*.zip --clobber.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
 from pathlib import Path
@@ -28,6 +34,8 @@ from pathlib import Path
 ROOT = Path(os.environ.get("RELEASE_ROOT") or Path(__file__).resolve().parents[1])   # RELEASE_ROOT: run it against another checkout
 REPO = "sung9155/i30-pd-dashboard"
 DASH = "dashboard-i30pd-platform.apk"
+HUB = "myapps-i30pd-platform.apk"
+BUNDLE = "i30-usb-update.zip"   # the USB update (docs/USB_UPDATE.md), made by scripts/usb_update.py
 CERT8 = "c8a2e9bc"   # the public AOSP platform test certificate
 IS_WIN = os.name == "nt"
 EXE, BAT = (".exe", ".bat") if IS_WIN else ("", "")
@@ -96,6 +104,31 @@ def build(t, out, name):
     return apk
 
 
+def has_usb_update(hub):
+    """My Apps with the USB update (1.19+) carries the class UsbBundle; the ones before it do not."""
+    with zipfile.ZipFile(hub) as z:
+        return any(b"Lcom/veloster/carplayhub/usb/UsbBundle;" in z.read(n) for n in z.namelist() if re.fullmatch(r"classes\d*\.dex", n))
+
+
+def usb_bundle(t, out, dash, hub):
+    """out/i30-usb-update.zip from this release's two APKs, or None (and why) when it cannot or should not be made."""
+    dst = out / BUNDLE
+    dst.unlink(missing_ok=True)   # the previous release's bundle (downloaded with the other assets) holds another dashboard
+    key = t["cert"].parent / "usb-update-key.pem"
+    if not Path(hub).is_file():
+        print(f"WARNING: no {HUB}: no USB update bundle")
+    elif not has_usb_update(hub):
+        print(f"== USB update bundle: skipped ({HUB} has no USB update)")
+    elif not key.is_file():
+        print(f"WARNING: no update key ({key}): the release goes out WITHOUT {BUNDLE}")
+    else:
+        print("== USB update bundle")
+        sh(sys.executable, "-X", "utf8", "scripts/usb_update.py", "--dashboard", dash, "--hub", hub, "--key", key, "--cert", t["cert"],
+           "--aapt2", t["aapt2"], "--out", dst)
+        return dst
+    return None
+
+
 def gh_json(*a):
     return json.loads(sh("gh", *a, "-R", REPO, capture=True))
 
@@ -124,6 +157,7 @@ def stable(a):
         shutil.copy(path, out / name)
         print("replaced", name)
     (out / DASH).write_bytes(apk.read_bytes())
+    usb_bundle(t, out, out / DASH, out / HUB)
     files = sorted(p for p in out.iterdir() if p.is_file())
     sign = [f"AOSP platform 테스트 키 V1, cert SHA-256 `{CERT8}…`."]
     for p in files:
@@ -162,14 +196,21 @@ def test(a):
     t = tools()
     out = Path(tempfile.mkdtemp(prefix="release-test-"))
     apk = build(t, out, "test-" + sh("git", "log", "-1", "--format=%cd-%h", "--date=format:%m%d", capture=True))   # test-1120-abc1234
+    sh("gh", "release", "download", "test", "-R", REPO, "-D", out, "--pattern", HUB, "--clobber")
+    bundle = usb_bundle(t, out, apk, out / HUB)
     if not a.publish:
-        print("Dry run. Add --publish to replace the test APK and refresh the notes.")
+        print("Dry run. Add --publish to replace the test APK" + (" and the USB update bundle" if bundle else "") + " and refresh the notes.")
         return
-    sh("gh", "release", "upload", "test", "-R", REPO, apk, "--clobber")
-    stored = {x["name"]: x for x in gh_json("release", "view", "test", "--json", "assets")["assets"]}[DASH]
-    if stored["digest"] != "sha256:" + sha(apk):
-        sys.exit("The stored test APK digest does not match the file uploaded.")
-    print("test APK replaced, digest matches")
+    sent = [apk] + ([bundle] if bundle else [])
+    sh("gh", "release", "upload", "test", "-R", REPO, *sent, "--clobber")
+    stored = {x["name"]: x for x in gh_json("release", "view", "test", "--json", "assets")["assets"]}
+    for p in sent:
+        if stored[p.name]["digest"] != "sha256:" + sha(p):
+            sys.exit(f"The stored test {p.name} digest does not match the file uploaded.")
+    if not bundle and BUNDLE in stored:   # a bundle of an older dashboard would offer it as an update
+        sh("gh", "release", "delete-asset", "test", BUNDLE, "-R", REPO, "-y")
+        print(f"removed the old {BUNDLE} from test")
+    print("test " + " and ".join(p.name for p in sent) + " replaced, digests match")
     cur = gh_json("release", "view", "test", "--json", "name,body")
     stable_tag = latest_tag()
     m = re.match(r"테스트 — (v\d+\.\d+\.\d+)(.*)", cur["name"])
@@ -197,15 +238,21 @@ def test(a):
 
 
 INST = ROOT / "i30pd_port/installer"
-ZIPS = {   # asset: (name in the ZIP, file in i30pd_port/installer, mode) — the layout of the ZIPs released so far
-    "i30pd-installer-windows.zip": [("설치.cmd", "설치.cmd", 0o777), ("삭제.cmd", "삭제.cmd", 0o777), ("진단기록.cmd", "진단기록.cmd", 0o777),
-                                    ("install.ps1", "install.ps1", 0o666), ("창 설치기.cmd", "창 설치기.cmd", 0o777), ("gui.ps1", "gui.ps1", 0o666),
-                                    ("알수없는장치_해결.pdf", "알수없는장치_해결.pdf", 0o666)],
-    "i30pd-installer-mac.zip": [("설치.command", "설치.command", 0o755), ("삭제.command", "삭제.command", 0o755),
-                                ("진단기록.command", "진단기록.command", 0o755),
-                                ("창 설치기.command", "mac/창 설치기.command", 0o755), ("gui.js", "mac/gui.js", 0o644)],
+WIN = [("i30 PD 설치.cmd", "win/i30 PD 설치.cmd", 0o777),
+       # install.ps1 and 설치.cmd at the top only for installers up to 2026-11-29 updating themselves: they want both there, copy
+       # only top-level files and restart the top install.ps1 (or reopen the old window, which calls it). That install.ps1 brings
+       # files/ over from their unzipped update and tidies the top; the first run of a new installer deletes the two.
+       ("install.ps1", "install.ps1", 0o666), ("설치.cmd", "설치.cmd", 0o777),
+       ("files/설치.cmd", "설치.cmd", 0o777), ("files/삭제.cmd", "삭제.cmd", 0o777),
+       ("files/진단기록.cmd", "진단기록.cmd", 0o777), ("files/install.ps1", "install.ps1", 0o666), ("files/gui.ps1", "gui.ps1", 0o666),
+       ("files/알수없는장치_해결.pdf", "알수없는장치_해결.pdf", 0o666)]
+MAC = [("i30 PD 설치.command", "mac/i30 PD 설치.command", 0o755), ("files/설치.command", "설치.command", 0o755),
+       ("files/삭제.command", "삭제.command", 0o755), ("files/진단기록.command", "진단기록.command", 0o755), ("files/gui.js", "mac/gui.js", 0o644)]
+ZIPS = {   # asset: (name in the ZIP, file in i30pd_port/installer, mode)
+    "i30pd-installer-windows.zip": WIN,   # "i30 PD 설치" at the top (and the two above), the rest in files/
+    "i30pd-installer-mac.zip": MAC,   # mac installers up to 2026-11-29 cannot take a folder (they cp each top entry): new download
     "i30pd-installer-linux.zip": [("install.sh", "설치.command", 0o755), ("uninstall.sh", "linux/uninstall.sh", 0o755),
-                                  ("diag.sh", "linux/diag.sh", 0o755)],
+                                  ("diag.sh", "linux/diag.sh", 0o755)],   # terminal users: flat as before
 }
 
 

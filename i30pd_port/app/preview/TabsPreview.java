@@ -69,7 +69,8 @@ public final class TabsPreview {
         rec.setPage(PitRenderer.PAGE_RECORDS);save(out,"4d_records",rec,model,now,false,false);
         {DriveStats d=rec.stats();float[] keep={d.maxLat,d.maxDecel,d.maxBoost,d.maxRpm,d.maxSpeed,d.maxClutchOdd,d.maxClutchEven};   // the car photo 2026-11-04: six cells, 6242 rpm ran into the next one
          d.maxLat=1.12f;d.maxDecel=1.08f;d.maxBoost=1.52f;d.maxRpm=6742;d.maxSpeed=236;d.maxClutchOdd=196;d.maxClutchEven=102;
-         save(out,"4d_records_full",rec,model,now,false,false);
+         d.brakeLastM=d.brakeBestM=36.4f;d.brakeLastS=2.71f;d.quarterLastS=d.quarterBestS=14.86f;d.quarterTrap=158;save(out,"4d_records_full",rec,model,now,false,false);
+         d.quarterRunning=true;d.quarterStart=now-6200;d.quarterDist=168;save(out,"4d_records_quarter_live",rec,model,now,false,false);d.quarterRunning=false;
          d.maxLat=keep[0];d.maxDecel=keep[1];d.maxBoost=keep[2];d.maxRpm=keep[3];d.maxSpeed=keep[4];d.maxClutchOdd=keep[5];d.maxClutchEven=keep[6];}
         model.obd(0x46,new byte[]{(byte)58},now);model.obd(0x2f,new byte[]{(byte)158},now);   // ambient 18 C, fuel 62 % (the replayed log has neither; the classic tiles show them)
         String[] layouts={"9a_cluster_classic","9b_cluster_retro","9c_cluster_rally","9d_cluster_taxi","9e_cluster_80s","9f_cluster_hud","9g_cluster_8bit","9g_cluster_8bit_chase",
@@ -195,7 +196,11 @@ public final class TabsPreview {
         com.veloster.i18n.UiText.configure("ko","ko");
         rec.setSettings(SettingsLayout.SOUND,"auto",-1,targets);rec.setOrder(null,80);save(out,"9_settings_sound_scrolled",rec,model,now,false,false);   // hints above and below
         rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.SOUND));save(out,"9_settings_sound_end",rec,model,now,false,false);   // the last rows
-        rec.setSettings(SettingsLayout.SCREENS,"auto",-1,targets);rec.setOrder(null,62);rec.setScreenDrag(2,250);save(out,"9_settings_screens_drag",rec,model,now,false,false);rec.setScreenDrag(-1,0);rec.setOrder(null,0);
+        rec.setSettings(SettingsLayout.SCREENS,"auto",-1,targets);rec.setOrder(null,62);rec.setScreenDrag(2,250);save(out,"9_settings_screens_drag",rec,model,now,false,false);rec.setScreenDrag(-1,0);
+        rec.setOrder(null,62*4.5f);save(out,"9_settings_screens_line",rec,model,now,false,false);   // the favourites line between the 7th and 8th screen
+        com.veloster.i18n.UiText.configure("en","en");save(out,"9_settings_screens_line_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.setOrder(null,0);
+        rec.setPicker(true,true,(1L<<9)|(1L<<13)|(1L<<20));rec.setOrder(null,SettingsLayout.maxScreenScroll());save(out,"9_settings_screens_off",rec,model,now,false,false);   // three screens off: under the 미사용 line at the bottom
+        com.veloster.i18n.UiText.configure("en","en");save(out,"9_settings_screens_off_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.setPicker(true,true,0);rec.setOrder(null,0);
         {   // the floating window (FloatPanel): shapes, cell counts and sizes over the 개요 page standing in for another app
             int[][] combos={{1,4,1},{1,4,3},{1,2,1},{1,1,2},{2,4,1},{2,2,0},{3,4,1},{3,2,2}};
             String[] cn={"card4","card4_xl","card2","card1_l","strip4","strip2_s","side4","side2_l"};FloatPanel.cells[2]=-1;
@@ -544,6 +549,29 @@ public final class TabsPreview {
              new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),pf,now+i*1000,null);
              ImageIO.write(img,"png",new File(out,tcn[i]+".png"));}
         }
+        {   // 정비 (screen 30): an in-memory store with a few records around the replay's odometer, each tab, Korean and English
+         final java.util.HashMap<String,String> mk=new java.util.HashMap<String,String>();
+         MaintItems.Store mst=new MaintItems.Store(){public String get(String k){String x=mk.get(k);return x==null?"":x;}public void put(String k,String x){mk.put(k,x);}};
+         int odo=Math.round(model.sample(Telemetry.ODOMETER,now).value),today=MaintItems.today();
+         MaintItems.Rec r=new MaintItems.Rec();r.km=odo-7660;r.date=MaintItems.addMonths(today,-5);MaintItems.save(mst,MaintItems.Id.OIL,r);
+         r=new MaintItems.Rec();r.km=odo-11200;r.date=MaintItems.addMonths(today,-13);MaintItems.save(mst,MaintItems.Id.CABIN,r);
+         r=new MaintItems.Rec();r.km=odo-3000;r.date=MaintItems.addMonths(today,-3);r.dot=2324;MaintItems.save(mst,MaintItems.Id.TIRE_REPLACE,r);
+         r=new MaintItems.Rec();r.date=MaintItems.addMonths(today,-40);MaintItems.save(mst,MaintItems.Id.BATTERY,r);
+         r=new MaintItems.Rec();r.km=odo-9500;MaintItems.save(mst,MaintItems.Id.TIRE_ROTATE,r);
+         r=new MaintItems.Rec();r.km=odo-37000;MaintItems.save(mst,MaintItems.Id.AIR,r);   // 3,000 of 40,000 km left: under 10 %, amber before the reminder's 1,000 km
+         r=new MaintItems.Rec();r.km=odo+900;MaintItems.save(mst,MaintItems.Id.SPARK,r);   // a record above the odometer
+         MaintItems.setFirstRegDate(mst,20180301);mst.put("maint_dtc_count","0");mst.put("maint_dtc_date",String.valueOf(today));
+         MaintenanceCluster.store=mst;
+         String[] mtn={"9v_maint_change","9v_maint_tires","9v_maint_status"};
+         for(int lang=0;lang<2;lang++)for(int i=0;i<3;i++){MaintenanceCluster.tab=i;if(lang==1)com.veloster.i18n.UiText.configure("en","en");
+             rec.setPage(ClusterPicker.page(ClusterPicker.MAINT));save(out,mtn[i]+(lang==1?"_en":""),rec,model,now+i*1000L+lang*5000L,false,false);}
+         com.veloster.i18n.UiText.configure("ko","ko");
+         // every 교환 item recorded: the cards shrink to one line
+         int k=0;for(MaintItems.Id id:MaintItems.Id.values())if(id.ordinal()<MaintItems.Id.TIRE_ROTATE.ordinal()&&MaintItems.load(mst,id).km<0){
+             r=new MaintItems.Rec();r.km=odo-2000-1500*k;r.date=MaintItems.addMonths(today,-1-k);MaintItems.save(mst,id,r);k++;}
+         MaintenanceCluster.tab=0;rec.setPage(ClusterPicker.page(ClusterPicker.MAINT));save(out,"9v_maint_full",rec,model,now+20000L,false,false);
+         MaintenanceCluster.store=null;MaintenanceCluster.tab=0;PitRenderer e=new PitRenderer();e.setSymmetric(true);e.setPage(ClusterPicker.page(ClusterPicker.MAINT));save(out,"9v_maint_empty",e,new Telemetry(),now,false,false);
+        }
         {   // 아날로그, 네온 (the screens after RPM): the replay through PitRenderer, set moments, and no data at all
          String[] mn={"9t_cluster_analog","9u_cluster_neon"};
          for(int i=0;i<2;i++){rec.setPage(PitRenderer.PAGE_TACHO+1+i);for(int f=0;f<6;f++)save(out,mn[i],rec,model,now+f*50L,false,false);}   // a few frames: the needles ease in
@@ -562,6 +590,12 @@ public final class TabsPreview {
                   new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,now+f*50L,null);}
               ImageIO.write(img,"png",new File(out,"9t_analog_style"+s+".png"));}
          AnalogCluster.style=0;
+         // 레트로 8종: every style
+         for(int s=0;s<RetroCluster.COUNT;s++){RetroCluster.style=s;RetroCluster k=new RetroCluster();BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+              Telemetry.Sample[] q=with(model,now,ix,new float[]{96,4300,4,55,0,0,0,0,90,0.8f,98});android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
+              new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,now,null);
+              ImageIO.write(img,"png",new File(out,"9v_retro8_style"+s+".png"));}
+         RetroCluster.style=0;
          rec.setPage(PitRenderer.PAGE_CLASSIC);
         }
         // 수동 screen (the Λ layout, 6MT): {gear, km/h, rpm, clutch, brake bar}; the race and performance pages turn the rpm green on a match

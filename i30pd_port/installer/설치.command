@@ -1,6 +1,7 @@
 #!/bin/bash
 # i30 PD 대시보드 설치 — macOS·리눅스(라즈베리파이 포함). 맥은 Finder에서 더블클릭, 리눅스는 터미널에서  bash install.sh
-# (리눅스 ZIP의 install.sh는 이 파일과 같다). 맥은  bash 설치.command 로도 된다.
+# (리눅스 ZIP의 install.sh는 이 파일과 같다). 맥 ZIP은 맨 위 "i30 PD 설치.command"(창) 하나, 이 파일은 그 옆 files/에 있고
+# bash files/설치.command 로도 된다(번호 메뉴). 리눅스 ZIP은 터미널로 쓰니 예전처럼 한 폴더(files/ 없음).
 # install.ps1(Windows)과 같은 일을 한다: adb 준비 → APK 준비 → 차 화면 안내 → 차(product:pd_kr) 연결 대기 →
 # 빌드 확인 → 두 앱 설치(서명 충돌 시 지우고 재설치) → '내 앱' 실행. 차가 아닌 기기에는 아무것도 하지 않는다.
 # 기본 macOS bash 3.2 에서 돌아가야 하므로 bash 4 기능(연관 배열 등)은 쓰지 않는다.
@@ -9,18 +10,24 @@
 # 테스트 인자: --adb <adb 경로>  --apk-base <URL>  --channel stable|test  --yes(확인 모두 예, 대기/프롬프트 생략, 안정화)  --uninstall(두 앱 삭제)
 #              --diag(설치하지 않고 진단 기록 파일만 만든다)
 #              --boot-fast(시동 안내 화면 10초 → 1초: 이 차의 순정 SystemUI를 이 PC에서 고쳐 설치) --boot-fast-remove(순정으로 되돌리기)
+#              --usb-stick(차에 꽂을 USB 업데이트 메모리 만들기: --channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 usb_stick)
 #              시험용: --java <java> --tool-dir <도구 폴더(받기 생략)>
 # 새 설치기: 시작할 때 이 설치기가 나온 릴리스(INSTALLER_CHANNEL: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
-#            묻고 이 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
+#            묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
 # 맥 창 설치기(mac/gui.js)용: --gui  번호·Enter를 묻지 않고(--channel이 없으면 안정화) 차를 스스로 기다리며, 줄 단위로 찍고 상태 줄을 낸다.
 #              @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(표준 입력에서 y/n 한 줄을 읽음)  @@FILE <경로>  @@DONE ok|fail <내용>
+#              @@PROG <0..100|-1> <안내>(진행 바, -1 = 얼마나 남았는지 모름)  @@PROG off
 #              새 설치기는 창의 [업데이트]가 맡는다: --check-update(더 새것이면 '@@UPDATE <버전>' 한 줄) · --gui --update(묻지 않고 바꾼 뒤
-#              '@@OPEN <새 창 설치기.command>'). --gui일 때 시작할 때의 새 설치기 확인은 건너뛴다.
+#              '@@OPEN <새 i30 PD 설치.command>'). --gui일 때 시작할 때의 새 설치기 확인은 건너뛴다.
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # ARGS: 새 설치기로 다시 시작할 때 그대로 넘긴다
+
+# 맥 ZIP 구조: 맨 위에 "i30 PD 설치.command" 하나, 나머지는 files/(이 파일이 있는 곳 = ROOT, 그 위 = TOP). 2026-11-29까지의 맥 설치기는
+# 스스로 업데이트할 때 ZIP 맨 위의 설치.command만 찾고 맨 위 항목을 하나씩 cp 하므로(폴더는 실패) 이 구조로 바뀌지 못한다: 새로 받아야 한다.
+TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-11-27c'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-11-29e'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -34,7 +41,7 @@ RELEASES='https://github.com/sung9155/i30-pd-dashboard/releases'
 API="${I30PD_API:-https://api.github.com/repos/sung9155/i30-pd-dashboard/releases}"; API="${API%/}"   # I30PD_API: 시험용
 APK_BASE=''
 APKS='dashboard-i30pd-platform.apk myapps-i30pd-platform.apk'
-ADB=''; YES=''; UNINSTALL=''; CHANNEL=''; DIAG=''; BOOT_FAST=''; BOOT_REMOVE=''; JAVA_PATH=''; TOOL_DIR=''; GUI=''; CHECK_UPDATE=''; UPDATE=''
+ADB=''; YES=''; UNINSTALL=''; CHANNEL=''; DIAG=''; BOOT_FAST=''; BOOT_REMOVE=''; JAVA_PATH=''; TOOL_DIR=''; GUI=''; CHECK_UPDATE=''; UPDATE=''; USB_STICK=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --adb) ADB="$2"; shift ;;
@@ -50,6 +57,7 @@ while [ $# -gt 0 ]; do
     --gui) GUI=1 ;;
     --check-update) CHECK_UPDATE=1 ;;
     --update) UPDATE=1 ;;
+    --usb-stick) USB_STICK=1 ;;
   esac
   shift
 done
@@ -116,20 +124,51 @@ mask() { S="$SERIAL" perl -pe 's/\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/<MA
 adb_() { local o; o="$("$ADB" "$@" 2>&1)"; printf '> adb %s\n%s\n' "$*" "$o" >> "$LOG"; printf '%s' "$o"; }
 # 오래 걸릴 수 있는 adb(전송·설치)는 제한 시간 안에서 돌리고 기다리는 동안 경과 초를 같은 줄에 찍는다:
 # 멈춘 화면의 스크린샷만 봐도 어느 단계에서 몇 초째 멈췄는지 보이게. 결과는 $OUT, 시간 초과면 return 1.
+# 진행 바: 콘솔은 영문·숫자만 든 줄을 \r로 고쳐 찍고(한글 줄을 다시 쓰면 2칸 글자가 깨진다), 창 설치기에는 @@PROG 줄을 낸다.
+BAR_ON=''
+bar() {
+  if [ -n "$GUI" ]; then printf '@@PROG %s %s\n' "$2" "$1"; return; fi
+  [ "$2" -lt 0 ] && return
+  local n=$(( ($2 > 100 ? 100 : $2) / 5 )) on off; on="$(printf '%*s' $n '' | tr ' ' '#')"; off="$(printf '%*s' $((20 - n)) '' | tr ' ' '-')"
+  printf '\r    \033[32m[%s%s] %3d%%\033[0m' "$on" "$off" "$2"; BAR_ON=1
+}
+bar_end() { if [ -n "$GUI" ]; then printf '@@PROG off\n'; elif [ -n "$BAR_ON" ]; then echo; BAR_ON=''; fi; }
+# 받기: curl의 진행 표시(-#, 표준 오류)에서 %를 읽어 진행 바로. 실패하면 curl의 오류 글을 로그에 남기고 1.
+fetch() {
+  local url="$1" dst="$2" what="$3" err="$LOGDIR/curl_err.txt" pid rc pc
+  curl -fL -# $SLOW -o "$dst" "$url" 2> "$err" & pid=$!
+  bar "$what" 0
+  while kill -0 $pid 2>/dev/null; do
+    sleep 0.5; pc="$(tr '\r' '\n' < "$err" | grep -o '[0-9][0-9.]*%' | tail -1 | cut -d. -f1 | tr -d '%')"
+    [ -n "$pc" ] && bar "$what" "$pc"
+  done
+  wait $pid; rc=$?
+  [ $rc = 0 ] && bar "$what" 100; bar_end
+  [ $rc = 0 ] || tr '\r' '\n' < "$err" | grep -v '#' >> "$LOG"
+  return $rc
+}
+# 전송 중: 차에 쌓인 파일 크기로 % (adb push는 화면이 아니면 진행을 찍지 않는다). 보내는 파일 = $p, 차 경로 = $remote (설치 반복문)
+push_pct() { local n; n="$("$ADB" -s "$SERIAL" shell ls -l "$remote" 2>/dev/null | grep -oE ' [0-9]+ +[0-9]{4}-[0-9]{2}-[0-9]{2}' | awk '{print $1}')"; [ -n "$n" ] && echo $(( n * 100 / $(wc -c < "$p") )); }
+# TICK=<명령>을 주면 1초마다 그 명령이 낸 %로 진행 바를 찍는다(초 대신).
 adb_wait() {
-  local sec="$1" what="$2" f="$LOGDIR/adb_out.txt" t=0 pid; shift 2
+  local sec="$1" what="$2" f="$LOGDIR/adb_out.txt" t=0 pid pc; shift 2
   log "> adb $*  (최대 ${sec}초)"
   "$ADB" "$@" > "$f" 2>&1 & pid=$!
   [ -n "$GUI" ] && printf '@@WAIT 0 %s
 ' "$what"
-  printf '  %s ' "$what"
+  if [ -n "$TICK" ]; then printf '  %s\n' "$what"; bar "$what" 0; else printf '  %s ' "$what"; fi   # 진행 바 앞에서 줄을 끝낸다
   while kill -0 $pid 2>/dev/null; do
-    sleep 1; t=$((t + 1)); [ $((t % 5)) -eq 0 ] && printf '\033[90m%ss\033[0m ' $t
+    sleep 1; t=$((t + 1))
+    if [ -n "$TICK" ]; then pc="$($TICK)"; [ -n "$pc" ] && bar "$what" $(( pc > 99 ? 99 : pc ))
+    elif [ $((t % 5)) -eq 0 ]; then printf '\033[90m%ss\033[0m ' $t; fi
     if [ $t -ge $sec ]; then
-      kill $pid 2>/dev/null; printf '\033[31m멈춤(%s초)\033[0m\n' $sec; log "  → ${sec}초 넘게 응답 없음, 중단"; OUT=''; return 1
+      kill $pid 2>/dev/null; [ -n "$TICK" ] && bar_end; printf '\033[31m멈춤(%s초)\033[0m\n' $sec; log "  → ${sec}초 넘게 응답 없음, 중단"; OUT=''; return 1
     fi
   done
-  wait $pid; OUT="$(cat "$f")"; printf '\033[90m(%s초)\033[0m\n' $t; log "$OUT  (${t}초)"; return 0
+  wait $pid; OUT="$(cat "$f")"
+  if [ -n "$TICK" ]; then bar "$what" 100; if [ -n "$GUI" ]; then bar_end; printf '    (%s초)\n' $t; else printf '  \033[90m(%s초)\033[0m\n' $t; BAR_ON=''; fi
+  else printf '\033[90m(%s초)\033[0m\n' $t; fi
+  log "$OUT  (${t}초)"; return 0
 }
 # 전송·설치가 멈췄을 때: 멈춘 곳과 할 일, 내비의 설치 로그 끝부분을 화면에 띄우고 끝낸다.
 stuck() {
@@ -142,7 +181,8 @@ stuck() {
 PM_HINT='내비가 설치를 끝내지 않았습니다. 차 화면에 확인 창이 떠 있으면 누르고, 없으면 시동을 껐다 켠 뒤 다시 실행하세요.'
 
 echo
-if [ -n "$UNINSTALL" ]; then echo "  i30 PD 대시보드 삭제   (설치기 $INSTALLER_VERSION)"
+if [ -n "$USB_STICK" ]; then echo "  i30 PD USB 업데이트 메모리 만들기   (설치기 $INSTALLER_VERSION)"
+elif [ -n "$UNINSTALL" ]; then echo "  i30 PD 대시보드 삭제   (설치기 $INSTALLER_VERSION)"
 elif [ -n "$DIAG" ]; then echo "  i30 PD 대시보드 진단 기록   (설치기 $INSTALLER_VERSION)"
 else echo "  i30 PD 대시보드 설치   (설치기 $INSTALLER_VERSION)"; fi
 echo '  ----------------------'
@@ -151,8 +191,9 @@ warn '책임은 본인에게 있습니다. 모든 작업은 정차 · 시동 켠
 note "기록: $LOG"
 
 # --- 새 설치기 (막지는 않는다) ------------------------------------------------------
-# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 ZIP(맥 -mac, 리눅스 -linux)을 받아, 릴리스 정보의 크기·SHA-256과 맞고
-# 풀어서 이 스크립트가 있을 때만 그 안의 INSTALLER_VERSION과 비교한다. 더 새것이면 묻고, 예면 이 폴더의 파일을 바꾸고 같은 인자로
+# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 ZIP(i30pd-installer-mac, 리눅스 i30pd-installer-linux)을 받아, 릴리스
+# 정보의 크기·SHA-256과 맞고 풀어서 이 스크립트(맥 files/설치.command, 리눅스 install.sh)가 있을 때만 그 안의 INSTALLER_VERSION과
+# 비교한다. 더 새것이면 묻고, 예면 ZIP을 푼 폴더(TOP)의 파일을 같은 자리에 바꾸고 같은 인자로
 # 다시 시작한다. 인터넷이 없거나 무엇이든 틀리면 지금 설치기로 계속한다(platform-tools·APK 등 다른 파일은 건드리지 않는다).
 sha_() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 asset_meta() {   # $1 = 릴리스 JSON, $2 = 자산 이름 → "크기 digest 주소" (맥은 기본 JavaScript, 그 밖은 python3; 못 읽으면 빈 줄)
@@ -170,7 +211,7 @@ self_update() {
   command -v curl >/dev/null || { skip_ 'curl이 없습니다.'; return 0; }
   local ch=안정화 which=latest main=install.sh asset=i30pd-installer-linux.zip up="$LOGDIR/update" meta v='' bad='' f n
   [ "$INSTALLER_CHANNEL" = test ] && { ch=테스트; which=tags/test; }
-  [ "$OS" = Darwin ] && { main=설치.command; asset=i30pd-installer-mac.zip; }
+  [ "$OS" = Darwin ] && { main=files/설치.command; asset=i30pd-installer-mac.zip; }
   rm -rf "$up"; mkdir -p "$up/new"
   curl -fsS --max-time 8 -H 'User-Agent: i30pd-installer' -o "$up/release.json" "$API/$which" 2>>"$LOG" || { log "새 설치기 확인 못 함($which)"; skip_ '새 설치기를 받지 못했습니다(인터넷 확인).'; return 0; }
   meta="$(asset_meta "$up/release.json" "$asset")"; [ -n "$meta" ] || { log "새 설치기 확인: 릴리스($which)에 $asset 없음(또는 읽지 못함)"; skip_ "릴리스($ch)에 $asset 이 없습니다."; return 0; }
@@ -189,18 +230,20 @@ self_update() {
   warn "새 설치기가 나왔습니다: $v ($ch, 지금 쓰는 것 $INSTALLER_VERSION)"
   [ -n "$UPDATE" ] || ask '새 설치기로 바꾸고 다시 시작할까요? (아니오: 지금 설치기로 계속)' || { log '새 설치기: 바꾸지 않음'; return 0; }
   # bash는 실행 중인 스크립트를 읽어 가며 돌아서 덮어쓰면 안 된다: 옆에 쓴 뒤 mv로 이름만 바꾼다(지금 도는 옛 파일은 끝까지 그대로).
-  for f in "$up/new"/*; do
-    n="$(basename "$f")"
-    { cp "$f" "$ROOT/.$n.new" && chmod +x "$ROOT/.$n.new" && mv -f "$ROOT/.$n.new" "$ROOT/$n"; } 2>>"$LOG" \
-      || { rm -f "$ROOT/.$n.new"; skip_ "새 설치기로 바꾸지 못했습니다($ROOT)."; warn "새 설치기로 바꾸지 못했습니다($ROOT). 지금 설치기로 계속합니다."; return 0; }
+  local IFS=$'\n'   # 이름에 빈칸이 있다("i30 PD 설치.command")
+  for n in $(cd "$up/new" && find . -type f | sed 's|^\./||'); do   # ZIP 안 자리 그대로(files/설치.command 등)
+    f="$TOP/$n"; t="$(dirname "$f")/.$(basename "$f").new"
+    { mkdir -p "$(dirname "$f")" && cp "$up/new/$n" "$t" && chmod +x "$t" && mv -f "$t" "$f"; } 2>>"$LOG" \
+      || { rm -f "$t"; skip_ "새 설치기로 바꾸지 못했습니다($TOP)."; warn "새 설치기로 바꾸지 못했습니다($TOP). 지금 설치기로 계속합니다."; return 0; }
   done
+  unset IFS
   if [ -n "$UPDATE" ]; then   # 창: 새 창 설치기를 열게 알리고 끝낸다(이 앱은 닫힌다)
-    ok "새 설치기($v)로 바꿨습니다."; [ -f "$ROOT/창 설치기.command" ] && printf '@@OPEN %s
-' "$ROOT/창 설치기.command"
+    ok "새 설치기($v)로 바꿨습니다."; [ -f "$TOP/i30 PD 설치.command" ] && printf '@@OPEN %s
+' "$TOP/i30 PD 설치.command"
     finish 0 '새 설치기를 엽니다.'
   fi
   ok "새 설치기($v)로 바꿨습니다. 다시 시작합니다."
-  I30PD_UPDATED=1 exec bash "$ROOT/$main" "${ARGS[@]}"
+  I30PD_UPDATED=1 exec bash "$TOP/$main" "${ARGS[@]}"
 }
 # 창의 [업데이트](--update): 무엇이든 틀리면 멈춰 창에 알린다. 창이 뜰 때의 확인(--check-update): 조용히 끝낸다.
 skip_() { [ -n "$UPDATE" ] && die "$1" 2; [ -n "$CHECK_UPDATE" ] && exit 0; return 0; }
@@ -208,37 +251,7 @@ self_update
 [ -n "$CHECK_UPDATE" ] && exit 0
 [ -n "$UPDATE" ] && { ok '이미 최신 설치기입니다.'; finish 0 '이미 최신 설치기입니다.'; }
 
-# --- adb 찾기/받기 ------------------------------------------------------------
-head_ '1) adb 준비'
-if [ -z "$ADB" ]; then
-  for c in "$ROOT/platform-tools/adb" "$ROOT/adb"; do [ -x "$c" ] && { ADB="$c"; break; }; done
-fi
-[ -z "$ADB" ] && ADB="$(command -v adb)"
-command -v curl >/dev/null || die 'curl이 없습니다. 리눅스는  sudo apt install curl  로 설치한 뒤 다시 실행하세요.' 2
 SLOW='--connect-timeout 15 --speed-limit 1000 --speed-time 30'   # 내려받기: 연결 15초, 30초 동안 1 KB/s도 안 오면 그만둔다(끊긴 인터넷에서 멈춘 듯 보이지 않게)
-if [ -z "$ADB" ] && [ -n "$PT_URL" ]; then
-  note 'adb(platform-tools)가 없습니다.'
-  ask 'Google 공식 주소에서 받을까요?' || die 'adb가 없어 중단합니다.' 2
-  note '내려받는 중...'
-  curl -fsSL $SLOW -o "$LOGDIR/platform-tools.zip" "$PT_URL" || die "다운로드 실패: $PT_URL
-인터넷 연결을 확인한 뒤 다시 실행하세요." 2
-  # unzip이 없는 리눅스도 있다: python3의 zipfile로 대신 푼다(그때는 실행 권한을 붙인다).
-  if command -v unzip >/dev/null; then unzip -qo "$LOGDIR/platform-tools.zip" -d "$ROOT" || die '압축 해제 실패' 2
-  else python3 -I -m zipfile -e "$LOGDIR/platform-tools.zip" "$ROOT" || die '압축 해제 실패 (unzip 또는 python3 필요)' 2
-       chmod +x "$ROOT/platform-tools/adb" 2>/dev/null; fi
-  ADB="$ROOT/platform-tools/adb"
-  [ -x "$ADB" ] || die 'adb를 준비하지 못했습니다.' 2
-elif [ -z "$ADB" ]; then
-  # ARM 리눅스(라즈베리파이 등): Google이 리눅스 ARM용 adb를 내지 않는다. 배포판 패키지는 USB 권한 규칙(udev)도 함께 깐다.
-  note "adb가 없습니다. 이 기기($(uname -m))용 adb는 배포판 패키지로 설치합니다."
-  command -v apt-get >/dev/null || die 'adb를 직접 설치한 뒤 다시 실행하세요(데비안·우분투·라즈베리파이 OS:  sudo apt install adb ).' 2
-  ask 'sudo apt-get install adb 로 설치할까요? (관리자 암호를 물을 수 있습니다)' || die 'adb가 없어 중단합니다.  sudo apt install adb  로 설치한 뒤 다시 실행하세요.' 2
-  sudo apt-get install -y adb >>"$LOG" 2>&1 || sudo apt-get install -y android-tools-adb >>"$LOG" 2>&1 || die 'adb 설치 실패. 기록 파일을 확인하세요.' 2
-  ADB="$(command -v adb)"; [ -n "$ADB" ] || die 'adb를 준비하지 못했습니다.' 2
-fi
-note "adb: $ADB"
-log "환경: $(os_name) / $(uname -m) / $("$ADB" version 2>&1 | head -1)"
-
 # --- 릴리스 정보: 고를 버전의 번호·날짜와 노트 요약 (install.ps1 NotesSummary, 휴대폰 앱 Flow.summary와 같은 규칙) ---
 # 첫 줄 = 화면용 제목, 나머지 = 노트 요약. 받지 못하면 아무것도 내지 않는다. JSON은 macOS 기본 JavaScript(osascript)로 읽는다.
 rel_info() {   # $1 = latest | tags/test, $2 = 1 이면 테스트
@@ -317,8 +330,13 @@ if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE" ] && [ -z "$APK_BASE" ]; then
       note '  3) 진단 기록 모으기 — 설치하지 않고, 문제를 알릴 때 보낼 파일만 만듭니다'
       note '  4) 시동 안내 화면 10초 → 1초 — 순정 시스템 화면(SystemUI)을 이 PC에서 고쳐 설치합니다 (내비 업데이트 전엔 5번으로 되돌리기)'
       note '  5) 시동 안내 화면 원래대로 — 4번을 되돌립니다'
+      note '  6) USB 업데이트 메모리 만들기 — 차에 꽂기만 하면 되는 USB 메모리를 만듭니다 (차에 내 앱 1.19 이상 필요)'
       read -r -p '번호를 입력하고 Enter [1] ' r
-      case "$(printf '%s' "$r" | tr -d ' ')" in 2) CHANNEL=test ;; 3) DIAG=1 ;; 4) BOOT_FAST=1 ;; 5) BOOT_REMOVE=1 ;; *) CHANNEL=stable ;; esac
+      case "$(printf '%s' "$r" | tr -d ' ')" in 2) CHANNEL=test ;; 3) DIAG=1 ;; 4) BOOT_FAST=1 ;; 5) BOOT_REMOVE=1 ;; 6) USB_STICK=1 ;; *) CHANNEL=stable ;; esac
+      if [ -n "$USB_STICK" ]; then
+        read -r -p "USB 메모리에 넣을 버전: 1) 안정화${REL_S:+ $(printf '%s\n' "$REL_S" | head -1)}  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)}  [1] " r
+        case "$(printf '%s' "$r" | tr -d ' ')" in 2) CHANNEL=test ;; *) CHANNEL=stable ;; esac
+      fi
     fi
   fi
   if [ -z "$DIAG$BOOT_FAST$BOOT_REMOVE" ]; then
@@ -327,16 +345,187 @@ if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE" ] && [ -z "$APK_BASE" ]; then
   fi
 fi
 
+# --- USB 업데이트 메모리 만들기 (--usb-stick): 차에 꽂을 USB 메모리. adb도 차 연결도 쓰지 않는다 (install.ps1 UsbStickMake와 같은 규칙) ---
+# 고른 채널 릴리스의 i30-usb-update.zip(release.py가 업데이트 키로 서명해 올림)을 받아 릴리스 정보의 크기·SHA-256과, 풀어서 manifest의
+# APK 크기·SHA-256을 확인한다(서명은 차의 '내 앱'이 확인). 맥: diskutil이 USB(BusProtocol)·이동식(RemovableMedia)·외장(Internal=false)이라고
+# 하고 시스템 디스크가 아닌 것에만 맨 위 i30-update 폴더로 넣는다. FAT32면 복사만(다른 파일은 두고 예전 i30-update만 바꿈). 아니면 이름·용량·
+# 형식을 보이고 두 번 확인받은 뒤 diskutil eraseDisk FAT32 I30UPDATE MBRFormat. 헤드유닛은 FAT32만 읽는다(i30 N 매뉴얼: NTFS·exFAT 안 됨).
+# --yes로는 절대 포맷하지 않는다. 리눅스: 디스크는 건드리지 않고 확인한 i30-update 폴더를 홈에 만들어 옮길 곳을 알려 준다.
+# 시험용: I30PD_DISKUTIL(가짜 diskutil).
+DISKUTIL="${I30PD_DISKUTIL:-diskutil}"
+plv() {   # $1 = 키: 표준 입력의 XML plist(diskutil -plist)에서 그 키의 첫 값(true/false/글자/숫자)
+  awk -v k="<key>$1</key>" 'f { sub(/^[ \t]+/, ""); if ($0 ~ /^<true\/>/) print "true"; else if ($0 ~ /^<false\/>/) print "false"; else { gsub(/<[^>]*>/, ""); print }; exit }
+    index($0, k) { f = 1 }'
+}
+usb_disks() {   # 이동식 USB 메모리만, 한 줄에 하나: diskN<탭>바이트<탭>이름. 내장·가상·시스템 디스크는 넣지 않는다.
+  local i sys d
+  i="$("$DISKUTIL" info -plist / 2>>"$LOG")"
+  sys=" $(printf '%s\n' "$i" | plv ParentWholeDisk) $(printf '%s\n' "$i" | plv APFSPhysicalStore | sed 's/s[0-9]*$//') "
+  for d in $("$DISKUTIL" list -plist 2>>"$LOG" | sed -n 's:.*<string>\(disk[0-9][0-9]*\)</string>.*:\1:p' | sort -u); do
+    case "$sys" in *" $d "*) continue ;; esac
+    i="$("$DISKUTIL" info -plist "$d" 2>>"$LOG")"
+    [ "$(printf '%s\n' "$i" | plv BusProtocol)" = USB ] && [ "$(printf '%s\n' "$i" | plv Internal)" = false ] || continue
+    { [ "$(printf '%s\n' "$i" | plv RemovableMedia)" = true ] || [ "$(printf '%s\n' "$i" | plv Removable)" = true ]; } || continue
+    [ "$(printf '%s\n' "$i" | plv VirtualOrPhysical)" = Virtual ] && continue
+    printf '%s\t%s\t%s\n' "$d" "$(printf '%s\n' "$i" | plv TotalSize)" "$(printf '%s\n' "$i" | plv MediaName)"
+  done
+}
+usb_fat() {   # $1 = diskN: FAT32 파티션이 있으면 USB_MNT에 마운트 위치를 두고 0. USB_FS = 지금 형식들(보여 주기용)
+  local p i fs mp; USB_FS=''; USB_MNT=''
+  for p in $("$DISKUTIL" list -plist "$1" 2>>"$LOG" | sed -n "s:.*<string>\($1s[0-9][0-9]*\)</string>.*:\1:p" | sort -u); do
+    i="$("$DISKUTIL" info -plist "$p" 2>>"$LOG")"; fs="$(printf '%s\n' "$i" | plv FilesystemPersonality)"; mp="$(printf '%s\n' "$i" | plv MountPoint)"
+    USB_FS="$USB_FS${USB_FS:+, }${fs:-형식 없음}"
+    case "$fs" in *FAT32*)
+      [ -z "$mp" ] && { "$DISKUTIL" mount "$p" >>"$LOG" 2>&1; mp="$("$DISKUTIL" info -plist "$p" 2>>"$LOG" | plv MountPoint)"; }
+      [ -n "$mp" ] && [ -d "$mp" ] && USB_MNT="$mp" ;;
+    esac
+  done
+  [ -n "$USB_FS" ] || USB_FS='형식 없음'
+  [ -n "$USB_MNT" ]
+}
+usb_files() {   # $1 = 받은 i30-update 폴더: manifest의 app= 줄마다 그 파일의 크기·SHA-256 → USB_FILES(넣을 파일), USB_NAMES
+  local m="$1/manifest.txt" l pkg len want file name
+  { [ -f "$m" ] && [ -f "$1/manifest.sig" ] && [ "$(wc -c < "$1/manifest.sig" | tr -d ' ')" = 256 ]; } || die '받은 USB 업데이트 파일에 manifest가 없습니다. 다시 해 보세요.' 2
+  [ "$(head -1 "$m")" = I30USB1 ] || die '받은 USB 업데이트 파일의 형식이 다릅니다. 새 설치기가 필요할 수 있습니다.' 2
+  USB_FILES='manifest.txt manifest.sig'; USB_NAMES=''
+  for l in $(grep '^app=' "$m"); do   # 줄에 띄어쓰기가 없다(형식: UsbBundle.java)
+    IFS=, read -r pkg _ len want file name <<EOF
+${l#app=}
+EOF
+    case "$file" in ''|*[!a-z0-9.-]*) die '받은 USB 업데이트 파일의 manifest가 이상합니다.' 2 ;; esac
+    { [ -f "$1/$file" ] && [ "$(wc -c < "$1/$file" | tr -d ' ')" = "$len" ] && [ "$(sha_ "$1/$file")" = "$want" ]; } \
+      || die "받은 USB 업데이트 파일의 $file 이(가) manifest와 다릅니다. 다시 해 보세요." 2
+    USB_FILES="$USB_FILES $file"
+    if [ "$pkg" = com.veloster.dashboard ]; then USB_NAMES="$USB_NAMES${USB_NAMES:+ · }대시보드 $name"; else USB_NAMES="$USB_NAMES${USB_NAMES:+ · }'내 앱' $name"; fi
+  done
+  [ "$USB_FILES" != 'manifest.txt manifest.sig' ] || die '받은 USB 업데이트 파일에 앱이 없습니다.' 2
+  note "들어 있는 것: $USB_NAMES"
+}
+usb_stick() {
+  local ch=안정화 which=latest dir="$LOGDIR/usb" src list row d size name t pick='' need=0 free f dst out tab
+  tab="$(printf '\t')"
+  [ "$CHANNEL" = test ] && { ch=테스트; which=tags/test; }
+  head_ "USB 업데이트 메모리 만들기 ($ch)"
+  note '차에 꽂을 USB 메모리에 업데이트 파일(i30-update 폴더)을 넣습니다. 차와 PC를 케이블로 잇지 않아도 됩니다.'
+  command -v curl >/dev/null || die 'curl이 없습니다. 리눅스는  sudo apt install curl  로 설치한 뒤 다시 실행하세요.' 2
+  rm -rf "$dir"; mkdir -p "$dir/x"
+  curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$dir/release.json" "$API/$which" 2>>"$LOG" || die '릴리스 정보를 받지 못했습니다(인터넷 확인).' 2
+  set -- $(asset_meta "$dir/release.json" i30-usb-update.zip)   # 크기 digest 주소
+  [ -n "$3" ] || die "$ch 버전에는 아직 USB 업데이트 파일(i30-usb-update.zip)이 없습니다.
+USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다. 다른 버전(안정화/테스트)을 골라 다시 하거나, 평소처럼 [설치]로 업데이트하세요." 2
+  fetch "$3" "$dir/i30-usb-update.zip" 'i30-usb-update.zip 받는 중' || die 'USB 업데이트 파일을 받지 못했습니다(인터넷 확인).' 2
+  { [ "$(wc -c < "$dir/i30-usb-update.zip" | tr -d ' ')" = "$1" ] && { [ "$2" = - ] || [ "$2" = "sha256:$(sha_ "$dir/i30-usb-update.zip")" ]; }; } \
+    || die '받은 파일이 릴리스 정보(크기·SHA-256)와 다릅니다. 다시 해 보세요.' 2
+  { if command -v unzip >/dev/null; then unzip -qo "$dir/i30-usb-update.zip" -d "$dir/x"; else python3 -I -m zipfile -e "$dir/i30-usb-update.zip" "$dir/x"; fi; } >>"$LOG" 2>&1 \
+    || die '받은 파일을 풀지 못했습니다(unzip 또는 python3 필요).' 2
+  src="$dir/x/i30-update"; usb_files "$src"
+  note "받음, 확인함 (SHA-256 $(sha_ "$dir/i30-usb-update.zip" | cut -c1-12)…)"
+  if [ "$OS" = Linux ]; then   # 리눅스: 디스크는 건드리지 않는다
+    out="$HOME/i30-usb-update"; rm -rf "$out/i30-update"; mkdir -p "$out" && cp -R "$src" "$out/" || die "$out 에 쓰지 못했습니다." 2
+    ok "만들었습니다: $out/i30-update"
+    note '이 i30-update 폴더를 FAT32로 포맷한 USB 메모리 맨 위에 복사하세요(exFAT·NTFS는 차가 읽지 못합니다). 안전하게 꺼낸 뒤 차에 꽂습니다.'
+    note "차: 시동을 켜고 정차한 상태에서 꽂고, 'USB 업데이트' 창이 뜨면 [설치] → [지금 설치]. 안 뜨면 '내 앱' → USB 업데이트."
+    finish 0 "$out/i30-update 를 만들었습니다. FAT32 USB 메모리 맨 위에 복사하세요."
+  fi
+
+  head_ 'USB 메모리 고르기'
+  list="$(usb_disks)"
+  [ -n "$list" ] || die 'USB 메모리를 찾지 못했습니다. USB 메모리를 이 맥에 꽂고 다시 하세요.
+(내장 디스크와 외장 하드·SSD는 실수로 지우지 않게 목록에 넣지 않습니다.)' 1
+  while [ -n "$list" ]; do   # 한 줄씩 (read 루프로 돌리면 ask가 답 대신 목록을 읽는다)
+    row="${list%%
+*}"; [ "$row" = "$list" ] && list='' || list="${list#*
+}"
+    d="${row%%"$tab"*}"; size="${row#*"$tab"}"; name="${size#*"$tab"}"; size="${size%%"$tab"*}"
+    usb_fat "$d"; t="$name · $(awk -v b="$size" 'BEGIN { printf "%.1f", b / 1e9 }') GB · $USB_FS"
+    printf '\033[1m%s\033[0m\n' "USB 메모리: $t"; log "USB 메모리: $d $t"
+    ask "이 USB 메모리에 만들까요? $t" && { pick="$d"; break; }
+  done
+  [ -n "$pick" ] || { warn '사용자 취소.'; finish 1; }
+  if [ -n "$USB_MNT" ]; then ok 'FAT32입니다: 포맷하지 않고 복사만 합니다(USB 메모리의 다른 파일은 그대로).'
+  else
+    warn "이 USB 메모리는 FAT32가 아닙니다: $t"
+    warn '차는 FAT32만 읽습니다. FAT32로 포맷(초기화)해야 합니다.'
+    printf '\033[31m%s\033[0m\n' '이 디스크의 모든 파일이 지워집니다.'; log '이 디스크의 모든 파일이 지워집니다.'
+    { [ -z "$YES" ] && ask "포맷할까요? 이 디스크의 모든 파일이 지워집니다: $t"; } || { warn '사용자 취소.'; finish 1; }
+    ask "정말 지울까요? 되돌릴 수 없습니다. 이 디스크의 모든 파일이 지워집니다: $t" || { warn '사용자 취소.'; finish 1; }
+    # 고른 뒤 다른 USB로 바뀌지 않았는지(뺐다 꽂으면 번호가 바뀐다) 포맷 바로 앞에서 다시 확인한다.
+    usb_disks | grep -qF "$row" || die 'USB 메모리가 빠졌거나 바뀌었습니다. 포맷하지 않았습니다. 다시 하세요.' 1
+    note '포맷하는 중...'; log "> diskutil eraseDisk FAT32 I30UPDATE MBRFormat /dev/$pick"
+    bar 'FAT32로 포맷하는 중' -1
+    "$DISKUTIL" eraseDisk FAT32 I30UPDATE MBRFormat "/dev/$pick" >>"$LOG" 2>&1 \
+      || { bar_end; die '포맷하지 못했습니다(diskutil). USB 메모리를 뺐다 꽂고 다시 하거나 다른 USB 메모리를 쓰세요.' 1; }
+    bar_end
+    usb_fat "$pick" || die '포맷은 끝났지만 새 드라이브가 보이지 않습니다. USB 메모리를 뺐다 꽂은 뒤 다시 하면 복사만 합니다.' 1
+    ok "FAT32로 포맷했습니다: $USB_MNT"
+  fi
+
+  head_ 'USB 메모리에 넣기'
+  for f in $USB_FILES; do need=$((need + $(wc -c < "$src/$f"))); done
+  free="$(df -Pk "$USB_MNT" 2>/dev/null | awk 'NR == 2 { print $4 }')"
+  [ -n "$free" ] && [ "$free" -lt $((need / 1024 + 1024)) ] && die "USB 메모리에 빈 공간이 모자랍니다(필요 $((need / 1048576 + 1)) MB). 파일을 지우거나 다른 USB 메모리를 쓰세요." 1
+  dst="$USB_MNT/i30-update"
+  bar 'USB 메모리에 쓰는 중' -1
+  # 맥: -X(확장 속성 빼기). 붙이면 FAT32에 ._ 파일이 따로 생긴다. (진짜 uname: 시험의 I30PD_OS=Darwin은 GNU cp라 -X가 없다)
+  ( rm -rf "$dst" && mkdir "$dst" && for f in $USB_FILES; do cp $([ "$(uname -s)" = Darwin ] && echo -X) "$src/$f" "$dst/$f" || exit 1; done ) 2>>"$LOG" \
+    || { bar_end; die "USB 메모리에 쓰지 못했습니다($dst)." 1; }
+  sync; bar_end
+  for f in $USB_FILES; do   # 쓴 것을 다시 읽어 확인
+    [ "$(sha_ "$dst/$f")" = "$(sha_ "$src/$f")" ] || die "USB 메모리에 쓴 $f 이(가) 받은 것과 다릅니다. USB 메모리가 망가졌을 수 있습니다. 다른 USB 메모리로 다시 하세요." 1
+  done
+  ok "넣었습니다: $dst (다시 읽어 SHA-256 확인함)"
+  note '이제:'
+  note '  1. Finder 옆 막대에서 USB 메모리 옆 ⏏(꺼내기)를 누른 뒤 뽑습니다.'
+  note '  2. 차: 시동을 켜고 정차한 상태에서 USB 메모리를 꽂습니다.'
+  note "  3. 'USB 업데이트' 창이 뜨면 [설치] → [지금 설치]. 안 뜨면 '내 앱' → USB 업데이트."
+  note "  (차에 '내 앱' 1.19 이상이 있어야 합니다. 없으면 먼저 [설치]로 한 번 설치하세요.)"
+  finish 0 "USB 메모리($USB_MNT)에 업데이트를 넣었습니다. 꺼낸 뒤 차에 꽂으세요."
+}
+
+[ -n "$USB_STICK" ] && usb_stick
+
+# --- adb 찾기/받기 ------------------------------------------------------------
+head_ '1) adb 준비'
+if [ -z "$ADB" ]; then
+  for c in "$ROOT/platform-tools/adb" "$ROOT/adb" "$TOP/platform-tools/adb" "$TOP/adb"; do [ -x "$c" ] && { ADB="$c"; break; }; done   # 사람이 맨 위에 둔 것도
+fi
+[ -z "$ADB" ] && ADB="$(command -v adb)"
+command -v curl >/dev/null || die 'curl이 없습니다. 리눅스는  sudo apt install curl  로 설치한 뒤 다시 실행하세요.' 2
+if [ -z "$ADB" ] && [ -n "$PT_URL" ]; then
+  note 'adb(platform-tools)가 없습니다.'
+  ask 'Google 공식 주소에서 받을까요?' || die 'adb가 없어 중단합니다.' 2
+  note '내려받는 중...'
+  curl -fsSL $SLOW -o "$LOGDIR/platform-tools.zip" "$PT_URL" || die "다운로드 실패: $PT_URL
+인터넷 연결을 확인한 뒤 다시 실행하세요." 2
+  # unzip이 없는 리눅스도 있다: python3의 zipfile로 대신 푼다(그때는 실행 권한을 붙인다).
+  if command -v unzip >/dev/null; then unzip -qo "$LOGDIR/platform-tools.zip" -d "$ROOT" || die '압축 해제 실패' 2
+  else python3 -I -m zipfile -e "$LOGDIR/platform-tools.zip" "$ROOT" || die '압축 해제 실패 (unzip 또는 python3 필요)' 2
+       chmod +x "$ROOT/platform-tools/adb" 2>/dev/null; fi
+  ADB="$ROOT/platform-tools/adb"
+  [ -x "$ADB" ] || die 'adb를 준비하지 못했습니다.' 2
+elif [ -z "$ADB" ]; then
+  # ARM 리눅스(라즈베리파이 등): Google이 리눅스 ARM용 adb를 내지 않는다. 배포판 패키지는 USB 권한 규칙(udev)도 함께 깐다.
+  note "adb가 없습니다. 이 기기($(uname -m))용 adb는 배포판 패키지로 설치합니다."
+  command -v apt-get >/dev/null || die 'adb를 직접 설치한 뒤 다시 실행하세요(데비안·우분투·라즈베리파이 OS:  sudo apt install adb ).' 2
+  ask 'sudo apt-get install adb 로 설치할까요? (관리자 암호를 물을 수 있습니다)' || die 'adb가 없어 중단합니다.  sudo apt install adb  로 설치한 뒤 다시 실행하세요.' 2
+  sudo apt-get install -y adb >>"$LOG" 2>&1 || sudo apt-get install -y android-tools-adb >>"$LOG" 2>&1 || die 'adb 설치 실패. 기록 파일을 확인하세요.' 2
+  ADB="$(command -v adb)"; [ -n "$ADB" ] || die 'adb를 준비하지 못했습니다.' 2
+fi
+note "adb: $ADB"
+log "환경: $(os_name) / $(uname -m) / $("$ADB" version 2>&1 | head -1)"
+
 # --- APK 준비 (폴더에 있으면 쓰고, 없으면 공개 레포에서 받기) -----------------
 NO_APPS="$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE"   # these modes install no app
 [ -z "$NO_APPS" ] && head_ '0) 앱 파일 준비'
+local_apk() { if [ -f "$TOP/$1" ]; then echo "$TOP/$1"; else echo "$ROOT/$1"; fi; }   # 'i30 PD 설치' 옆(또는 files/)에 둔 APK
 for apk in $([ -z "$NO_APPS" ] && echo $APKS); do
   # 브라우저로 받은 GitHub 페이지(HTML)가 .apk 이름으로 저장된 경우가 있어, 'PK'로 시작할 때만 폴더 것을 쓴다.
-  if [ -f "$ROOT/$apk" ] && [ "$(head -c 2 "$ROOT/$apk")" = 'PK' ]; then warn "$apk: 설치기 폴더에 있는 파일을 씁니다 (위에서 고른 버전과 상관없이 이 파일이 설치됩니다)"; continue; fi
-  [ -f "$ROOT/$apk" ] && warn "$apk: 폴더 파일이 APK가 아니라 무시하고 내려받습니다."
+  lp="$(local_apk $apk)"
+  if [ -f "$lp" ] && [ "$(head -c 2 "$lp")" = 'PK' ]; then warn "$apk: 설치기 폴더에 있는 파일을 씁니다 (위에서 고른 버전과 상관없이 이 파일이 설치됩니다)"; continue; fi
+  [ -f "$lp" ] && warn "$apk: 폴더 파일이 APK가 아니라 무시하고 내려받습니다."
   note "$apk: 폴더에 없어 내려받습니다..."
-  curl -fsSL $SLOW -o "$LOGDIR/$apk" "$APK_BASE/$apk" || die "APK 다운로드 실패: $APK_BASE/$apk
-인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 받은 APK 두 개를 $ME 옆에 두고 실행하면 됩니다." 2
+  fetch "$APK_BASE/$apk" "$LOGDIR/$apk" "$apk" || die "APK 다운로드 실패: $APK_BASE/$apk
+인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 받은 APK 두 개를 $([ "$TOP" = "$ROOT" ] && echo "$ME" || echo "'i30 PD 설치'") 옆에 두고 실행하면 됩니다." 2
   # APK(=ZIP)는 'PK'로 시작. 404 안내문 등이 저장된 경우를 거른다.
   [ "$(head -c 2 "$LOGDIR/$apk")" = 'PK' ] || die "받은 파일이 APK가 아닙니다($apk): $APK_BASE/$apk" 2
   note "$apk: 받음 ($(( $(wc -c < "$LOGDIR/$apk") / 1024 )) KB)"
@@ -398,7 +587,7 @@ while [ -z "$SERIAL" ]; do
     else warn '마지막 상태: 이 PC에 차가 adb 기기로 나타나지 않음 — Factory Test(0A 01/65 01/0A 02)·케이블·데이터 포트 확인'
          warn '가장 흔한 원인은 Factory Test 입력 실수입니다: 케이블을 빼고 0A 01 / 65 01 / 0A 02 를 띄어쓰기까지 정확히, 한 줄씩 SEND 한 뒤 다시 꽂으세요.'
          warn '같은 케이블로 다른 차는 된다면 이 차의 USB 포트·배선 쪽입니다(블루링크 없는 내비도 설치된 사례가 있습니다).'; fi
-    die "시간 초과($((limit * 5))초). 차를 찾지 못했습니다. 위 상태를 고친 뒤 $ME 를 다시 실행하세요." 1
+    die "시간 초과($((limit * 5))초). 차를 찾지 못했습니다. 위 상태를 고친 뒤 설치기를 다시 실행하세요." 1
   fi
   sleep 5
 done
@@ -636,7 +825,7 @@ head_ '4) 앱 설치'
 # adb install 대신 ① 전송(push) ② 설치(pm install) 두 단계로 나눠, 멈추면 USB 쪽인지 내비 쪽인지 바로 갈린다.
 PUSH_HINT='USB로 파일을 보내다 멈췄습니다. 케이블·포트를 바꾸고 Factory Test부터 다시 한 뒤 실행하세요.'
 for apk in $APKS; do
-  p="$ROOT/$apk"; [ "$(head -c 2 "$p" 2>/dev/null)" = 'PK' ] || p="$LOGDIR/$apk"; name="$(name_of $apk)"; remote="/data/local/tmp/$apk"
+  p="$(local_apk $apk)"; [ "$(head -c 2 "$p" 2>/dev/null)" = 'PK' ] || p="$LOGDIR/$apk"; name="$(name_of $apk)"; remote="/data/local/tmp/$apk"
   # 내비는 설치한 APK를 바이트 그대로 보관한다: 받아 와서 같으면 같은 버전이니 건너뛴다.
   have="$LOGDIR/installed_$apk"; rm -f "$have"
   pp="$(adb_ -s "$SERIAL" shell pm path "$(pkg_of $apk)" | tr -d '\r\n ')"; pp="${pp#package:}"
@@ -644,10 +833,12 @@ for apk in $APKS; do
     ok "$name: 이미 같은 버전이 설치돼 있습니다 — 건너뜀"; continue
   fi
   printf '%s (%s KB)\n' "$name" $(( $(wc -c < "$p") / 1024 )); log "$name"
-  adb_wait 60 '① 전송 (USB)' -s "$SERIAL" push "$p" "$remote" || stuck "$name ① 전송" "$PUSH_HINT"
+  TICK=push_pct adb_wait 60 '① 전송 (USB)' -s "$SERIAL" push "$p" "$remote" || stuck "$name ① 전송" "$PUSH_HINT"
   printf '%s' "$OUT" | grep -qiE 'error|failed|No such' && die "$name 전송 실패:
 $OUT" 1
-  adb_wait 120 '② 설치 (내비)' -s "$SERIAL" shell pm install -r "$remote" || stuck "$name ② 설치" "$PM_HINT"
+  bar '② 설치 (내비)' -1   # 창 설치기: 내비는 끝날 때까지 아무것도 알려 주지 않아 흐르는 막대
+  adb_wait 120 '② 설치 (내비)' -s "$SERIAL" shell pm install -r "$remote" || { bar_end; stuck "$name ② 설치" "$PM_HINT"; }
+  bar_end
   # Only a signature clash is fixed by uninstalling; any other failure (storage full, ...) must not remove the working app.
   if printf '%s' "$OUT" | grep -qE 'INCONSISTENT_CERTIFICATES|UPDATE_INCOMPATIBLE'; then
     warn "$name: 기존에 다른 서명으로 설치돼 있습니다."

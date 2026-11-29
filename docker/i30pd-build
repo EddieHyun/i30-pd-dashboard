@@ -37,7 +37,7 @@ done
 cd "$SRC"
 
 # The versionName the car shows (설정 → 진단, the installers) is each app's own, from its AndroidManifest.xml: this
-# fork's version lives there (dashboard v1.20.3 = the upstream's v1.20.2, which this fork sits on, + 1 patch). --version-name
+# fork's version lives there (dashboard v1.22.1 = the upstream's v1.22.0, which this fork sits on, + 1 patch). --version-name
 # (or VERSION_NAME) puts another name on the dashboard for one build. versionCode stays the manifest's either way.
 manifest_name(){ sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "apps/$1/AndroidManifest.xml" | head -n 1; }
 
