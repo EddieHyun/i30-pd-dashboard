@@ -60,8 +60,8 @@ public final class FloatPanel {
     static final int GAUGE=108;
     /** What a cell can show, in the order a tap on its settings row steps through, with the short name it shows. */
     public static final int[] CHOICES={Telemetry.BOOST,2,Telemetry.INTAKE,Telemetry.BAT_VOLTAGE,9,7,0,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL,
-        Telemetry.ENGINE_LOAD,10,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN,Telemetry.DPF_SOOT,Telemetry.DPF_TEMP};
-    public static final String[] CHOICE_NAMES={"부스트","냉각수","흡기","배터리","페달","속도","RPM","외기온","연료","엔진 부하","브레이크","클러치 홀수","클러치 짝수","DPF 포집","DPF 온도"};
+        Telemetry.ENGINE_LOAD,Telemetry.POWER,Telemetry.TORQUE,10,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN,Telemetry.DPF_SOOT,Telemetry.DPF_TEMP};
+    public static final String[] CHOICE_NAMES={"부스트","냉각수","흡기","배터리","페달","속도","RPM","외기온","연료","엔진 부하","출력","토크","브레이크","클러치 홀수","클러치 짝수","DPF 포집","DPF 온도"};
     /** -1 = automatic: boost, coolant, the four tyres (pressure, temperature beside it where there is room), both DCT clutches, then intake (diesel: DPF soot); a reading the car lacks gives its place to the next (resolve). */
     public static final int[] AUTO_PETROL={Telemetry.BOOST,2,FloatPanel.QUAD_P,FloatPanel.DCT2,Telemetry.INTAKE,Telemetry.ENGINE_LOAD,Telemetry.AVG_FUEL,Telemetry.RANGE},
         AUTO_DIESEL={Telemetry.BOOST,2,FloatPanel.QUAD_P,FloatPanel.DCT2,Telemetry.DPF_SOOT,Telemetry.ENGINE_LOAD,Telemetry.AVG_FUEL,Telemetry.RANGE};
