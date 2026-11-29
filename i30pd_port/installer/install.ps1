@@ -84,10 +84,27 @@ $ROOT = Split-Path -Parent $MyInvocation.MyCommand.Path
 if(Test-Path -LiteralPath (Join-Path $ROOT 'i30 PD 설치.cmd')){
   $files = Join-Path $ROOT 'files'
   New-Item -ItemType Directory -Force -Path $files | Out-Null
+  # 이 PowerShell을 연 cmd가 맨 위의 설치.cmd·삭제.cmd·진단기록.cmd 중 하나를 돌리는 중이면 그 파일은 옮기지 않는다: cmd는 이 PowerShell이
+  # 끝나면 같은 자리에서 다음 줄(echo. · pause)을 읽는다(옮기면 '배치 파일을 찾을 수 없습니다'와 종료 코드 1). files\에 복사만 하고 맨 끝에
+  # 자기를 지우는 줄을 붙인다: pause 뒤 (goto)로 배치에서 빠져나와 지우고, 설치기의 종료 코드를 그대로 돌려준다.
+  $running = $null
+  try {
+    $id = $PID
+    for($i = 0; $i -lt 6 -and $id; $i++){
+      $p = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop
+      if($p.Name -eq 'cmd.exe'){ $running = [string]$p.CommandLine; break }
+      $id = $p.ParentProcessId
+    }
+  } catch {}
   foreach($n in 'install.ps1','gui.ps1','설치.cmd','삭제.cmd','진단기록.cmd','알수없는장치_해결.pdf','platform-tools'){
     $s = Join-Path $ROOT $n; if(-not (Test-Path -LiteralPath $s)){ continue }
     $d = Join-Path $files $n; Remove-Item -Recurse -Force -LiteralPath $d -ErrorAction SilentlyContinue
-    Move-Item -LiteralPath $s -Destination $d -Force   # install.ps1은 다 읽어 둔 상태, 설치.cmd는 cmd가 이 PowerShell을 기다리는 중이라 옮겨도 된다
+    if($running -and $n -like '*.cmd' -and $running -like "*\$n*"){
+      Copy-Item -LiteralPath $s -Destination $d -Force
+      [IO.File]::AppendAllText($s, "`r`n(goto) 2>nul & del `"%~f0`" & cmd /c exit %errorlevel%`r`n")
+      continue
+    }
+    Move-Item -LiteralPath $s -Destination $d -Force   # install.ps1은 다 읽어 둔 상태라 옮겨도 된다
   }
   Remove-Item -Force -LiteralPath (Join-Path $ROOT '창 설치기.cmd') -ErrorAction SilentlyContinue
   if($Migrate){ exit 0 }
@@ -95,10 +112,7 @@ if(Test-Path -LiteralPath (Join-Path $ROOT 'i30 PD 설치.cmd')){
     Write-Host "설치기 파일을 files 폴더로 정리했습니다. 다음부터는 'i30 PD 설치'를 더블클릭하세요." -ForegroundColor Yellow
     $argv = @(); foreach($k in $Bound.Keys){ if($Bound[$k] -is [switch]){ if($Bound[$k]){ $argv += "-$k" } } else { $argv += "-$k"; $argv += [string]$Bound[$k] } }
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $files 'install.ps1') @argv
-    $rc = $LASTEXITCODE
-    # 이 창을 연 설치.cmd도 files\로 옮겨져 cmd가 그다음 줄(pause)을 읽지 못하고 창이 바로 닫힌다: 여기서 기다린다.
-    if(-not $Yes -and -not $Gui){ Write-Host ''; Read-Host '창을 닫으려면 Enter' | Out-Null }
-    exit $rc
+    exit $LASTEXITCODE
   }
 }
 if($Migrate){ exit 0 }

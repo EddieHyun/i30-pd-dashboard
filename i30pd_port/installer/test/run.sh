@@ -270,6 +270,15 @@ else
     [ "$(cat $F/rc)" = 2 ] && grep -q '맥 전용' $F/out.txt && newtop || { echo "top: $(top)"; fail "M4 the old launcher name moves everything"; }
   fi
   SCRIPT="$F/kit/$MAIN"; run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기\|files 폴더로' $F/out.txt && grep -q '삭제 완료' $F/out.txt || fail "M5 after the window move"
+  nobatch(){ python -c "import sys; t=open(sys.argv[1],'rb').read(); sys.exit('배치 파일'.encode('cp949') in t or b'batch file' in t.lower())" "$(cygpath -m "$F/out.txt")"; }   # cmd writes the console code page
+  if [ $WHO = win ]; then   # double-clicked: cmd runs the old 설치.cmd, which must end normally (pause, no 'batch file cannot be found', the code)
+    oldkit
+    rm -f "$F/calls.log"; cmd.exe //c "$(cygpath -w "$F/kit/설치.cmd")" -AdbPath "$FW\\adb.cmd" -Yes $U < /dev/null > "$F/out.txt" 2>&1; echo $? > "$F/rc"
+    [ "$(cat $F/rc)" = 0 ] && grep -q '설치기 파일을 files 폴더로 정리했습니다' $F/out.txt && grep -q '삭제 완료' $F/out.txt \
+      && nobatch && newtop || { echo "top: $(top)"; fail "M6 old 설치.cmd through cmd ends normally and removes itself"; }
+    oldkit; FAKE_GONE=1 cmd.exe //c "$(cygpath -w "$F/kit/삭제.cmd")" -AdbPath "$FW\\adb.cmd" -Yes < /dev/null > "$F/out.txt" 2>&1; echo $? > "$F/rc"
+    [ "$(cat $F/rc)" = 1 ] && nobatch && newtop || { echo "top: $(top)"; fail "M6 the installer's exit code comes back through cmd"; }
+  fi
   rm -f "$R/stable/$BRIDGE"
   echo "OK[$WHO]: layout (only $LAUNCH on top), APKs beside it, old flat installer -> bridge -> files (console, window)"
 fi

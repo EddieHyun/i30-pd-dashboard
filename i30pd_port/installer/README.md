@@ -25,11 +25,11 @@ i30pd-setup-windows.zip            i30pd-setup-mac.zip               i30pd-insta
 
 2026-11-29까지의 설치기는 모든 파일이 한 폴더였고, 스스로 업데이트할 때 **옛 이름**(`i30pd-installer-windows.zip`·`-mac.zip`)을 받아 **맨 위의** `install.ps1`·`설치.cmd`(맥 `설치.command`)가 있어야 쓰고, 맨 위 파일만 덮어쓴 뒤 콘솔은 그 자리의 `install.ps1`(`설치.command`)을, 창은 `창 설치기.cmd`(`.command`)를 연다. 그래서 릴리스에는 그 이름으로 **다리 ZIP**을 함께 올린다: 새 파일을 한 폴더에 펼치고 `창 설치기.*`(= `i30 PD 설치.*`와 같은 내용)를 더한 것.
 
-- 콘솔: 옛 설치기가 다리 ZIP을 덮고 맨 위의 새 `install.ps1`을 다시 시작한다 → 옆에 `i30 PD 설치.cmd`가 있으니 우리 파일과 `platform-tools`를 `files/`로 옮기고 `창 설치기.cmd`를 지운 뒤 `files\install.ps1`로 같은 인자로 이어 간다(맥은 옛 `i30 PD 설치.app`도 지운다: 옛 자리의 `설치.command`를 찾는 앱). Windows는 창을 연 `설치.cmd`도 옮겨져 cmd가 마지막 `pause`를 못 읽으므로 그 대신 "창을 닫으려면 Enter"를 묻는다(그 뒤 cmd가 "배치 파일을 찾을 수 없습니다" 한 줄을 내고 닫힌다).
+- 콘솔: 옛 설치기가 다리 ZIP을 덮고 맨 위의 새 `install.ps1`을 다시 시작한다 → 옆에 `i30 PD 설치.cmd`가 있으니 우리 파일과 `platform-tools`를 `files/`로 옮기고 `창 설치기.cmd`를 지운 뒤 `files\install.ps1`로 같은 인자로 이어 간다(맥은 옛 `i30 PD 설치.app`도 지운다: 옛 자리의 `설치.command`를 찾는 앱). Windows에서 창을 연 `설치.cmd`(또는 `삭제.cmd`·`진단기록.cmd`)는 cmd가 아직 돌리는 중이라 옮기지 않고(부모 cmd의 명령 줄로 알아냄) `files/`에 복사만 한 뒤 맨 끝에 `(goto) 2>nul & del "%~f0" & cmd /c exit %errorlevel%`를 붙인다: cmd는 원래대로 `echo.`·`pause`까지 읽고, 배치에서 빠져나와 자기를 지우며 설치기의 종료 코드를 그대로 돌려준다("배치 파일을 찾을 수 없습니다" 없음, 시험 M6).
 - 창: 옛 창이 다리 ZIP을 덮고 `창 설치기.cmd`(새 내용)를 연다 → `files\gui.ps1`이 없으니 `install.ps1 -Migrate`(맥 `설치.command --migrate`)로 옮긴 뒤 새 창을 연다. 한 줄짜리 .cmd라 실행 중에 지워져도 cmd가 다시 읽지 않는다.
 - 다리 ZIP을 사람이 직접 받아 풀어도 `i30 PD 설치`를 열면 같은 정리를 한다.
 - 새 구조 설치기는 새 이름(`i30pd-setup-windows.zip`·`-mac.zip`)만 보고, ZIP 안 자리 그대로(`files/install.ps1` 등) `TOP`에 바꾼다. 창의 [업데이트]는 `@@OPEN <TOP/i30 PD 설치.cmd>`.
-- 시험(`test/run.sh`, M1~M5): git의 마지막 옛 구조 커밋(`565c0ad`)에서 옛 설치기를 꺼내(없으면 `git fetch --depth 1`, 그래도 없으면 건너뜀) 콘솔·창 업데이트 뒤 맨 위가 `files`·`i30 PD 설치`뿐인지, `platform-tools`가 옮겨졌는지, 다음 실행이 조용한지 본다. Windows는 `i30 PD 설치.cmd`·`창 설치기.cmd`를 실제로 실행해(창 smoke) 새 창이 뜨는지도 본다.
+- 시험(`test/run.sh`, M1~M6): git의 마지막 옛 구조 커밋(`565c0ad`)에서 옛 설치기를 꺼내(없으면 `git fetch --depth 1`, 그래도 없으면 건너뜀) 콘솔·창 업데이트 뒤 맨 위가 `files`·`i30 PD 설치`뿐인지, `platform-tools`가 옮겨졌는지, 다음 실행이 조용한지 본다. Windows는 `i30 PD 설치.cmd`·`창 설치기.cmd`를 실제로 실행해(창 smoke) 새 창이 뜨는지도 본다.
 
 ## 왜 .exe 가 아니라 배치인가
 
