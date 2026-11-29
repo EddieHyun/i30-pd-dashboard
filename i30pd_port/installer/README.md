@@ -75,7 +75,7 @@ i30pd-installer-windows.zip             i30pd-installer-mac.zip           i30pd-
 
 차에 꽂기만 하면 되는 USB 메모리를 만든다([`docs/USB_UPDATE.md`](../../docs/USB_UPDATE.md)). adb·차 연결은 쓰지 않는다. 번호 메뉴는 6을 고른 뒤 버전(1 안정화 · 2 테스트)을 한 번 더 묻는다. `-UsbStick`일 때는 adb 준비보다 먼저 돈다(그래서 adb 준비 단계가 버전 고르기 뒤로 옮겨졌다).
 
-1. 고른 채널 릴리스(GitHub API `releases/latest` · `releases/tags/test`)에서 `i30-usb-update.zip`을 찾는다. 없으면(지금 정식) "이 버전에는 아직 없습니다 + 할 일"로 끝낸다(종료 코드 2). 받은 ZIP은 릴리스 정보의 크기·SHA-256과 맞아야 하고, 풀어서 `manifest.txt`의 `app=` 줄마다 그 APK의 크기·SHA-256이 맞아야 한다. 서명(`manifest.sig`)은 차의 '내 앱'이 확인한다(PC에는 공개키가 없어도 된다).
+1. 고른 채널 릴리스(GitHub API `releases/latest` · `releases/tags/test`)에서 `i30-usb-update.zip`을 찾는다. 없으면(v1.21.0 이하 정식) "이 버전에는 아직 없습니다 + 할 일"로 끝낸다(종료 코드 2). 받은 ZIP은 릴리스 정보의 크기·SHA-256과 맞아야 하고, 풀어서 `manifest.txt`의 `app=` 줄마다 그 APK의 크기·SHA-256이 맞아야 한다. 서명(`manifest.sig`)은 차의 '내 앱'이 확인한다(PC에는 공개키가 없어도 된다).
 2. **USB 메모리 고르기**: 이동식 USB 디스크만 보인다.
    - Windows: `Get-Disk`의 BusType `USB` + `Win32_DiskDrive.MediaType`이 `Removable Media` + `IsBoot`·`IsSystem`이 아님. 내장 디스크와 USB 외장 하드·SSD(`External hard disk media`·`Fixed`)는 목록에 없다.
    - 맥: `diskutil info -plist`의 `BusProtocol` = USB, `Internal` = false(외장), `RemovableMedia`(또는 `Removable`) = true, 가상 디스크 아님, `/`가 있는 디스크(그 APFS 물리 저장소 포함) 아님.
