@@ -123,7 +123,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-11-29e'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-11-29f'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -598,7 +598,7 @@ Head '2) 차 화면에서 먼저 (사람이 직접)'
 Note '  (1) 설정 → 시스템 정보 → 저장 공간 화면' Gray
 Note '  (2) 내용 영역 좌하단 모서리 5회 탭 → 우하단 모서리 1회 탭 (엔지니어 모드)' Gray
 Note '  (3) 암호 입력 → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  전송' Gray
-Note '  (4) USB 케이블 연결' Gray
+Note '  (4) USB A-A 데이터 케이블 연결 (C-C 케이블은 인식 안 됨)' Gray
 if(-not $Yes -and -not $Gui){ Read-Host '위 단계가 끝나고 USB를 연결했으면 Enter' | Out-Null }
 
 Head '3) 차 연결 확인'
@@ -672,7 +672,7 @@ while(-not $serial){
     Note '→ USB 장치 하나가 연결에 실패했습니다("알 수 없는 USB 장치(장치 설명자 요청 실패)").' Yellow
     Note '  가장 흔한 원인은 Factory Test 입력 실수입니다: 케이블을 빼고  0A 01 / 65 01 / 0A 02  를 띄어쓰기까지 정확히,' Yellow
     Note '  한 줄씩 지우고 입력해 SEND 한 뒤 다시 꽂으세요(실제 사례: 코드를 고쳐 입력하자 바로 설치됨).' Yellow
-    Note '  차라면 드라이버 문제가 아니라 연결 문제입니다. 케이블(데이터 지원, 성공 사례는 A-A)이나 PC 포트를 바꿔 보세요.' Yellow
+    Note '  차라면 드라이버 문제가 아니라 연결 문제입니다. 케이블(A-A 데이터 케이블, C-C는 안 됨)이나 PC 포트를 바꿔 보세요.' Yellow
     Note '  차 쪽도 확인: 음악 USB가 재생되는 데이터 포트인지, 폰(카플레이)을 빼고 재시동 후 Factory Test를 다시 했는지.' Yellow
     Note '  같은 케이블·PC로 다른 차는 된다면 이 차의 USB 포트·배선 쪽입니다(블루링크 없는 내비도 설치된 사례가 있습니다).' Yellow
     $hinted='cable'

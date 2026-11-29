@@ -279,7 +279,7 @@ function build() {
   label('1. 설정 → 시스템 정보 → 저장 공간 화면\n' +
     '2. 내용 영역 좌하단 모서리 5회 → 우하단 모서리 1회 탭(엔지니어 모드), 암호 0567\n' +
     '3. Diagnosis → Factory Test 에서 오른쪽 세 줄을 한 줄씩 입력하고 매번 SEND\n' +
-    '4. USB 케이블로 차와 이 맥을 연결한 뒤 아래 [설치] (USB-C 맥이면 USB-A 어댑터 필요)\n' +
+    '4. USB A-A 케이블로 차와 이 맥을 연결한 뒤 아래 [설치] (C-C는 안 됨, USB-C 맥은 어댑터)\n' +
     "    ('내 앱'이 있으면 '내 앱' → USB 디버깅 → ON 으로 2·3번 대신)", x, 655, 540, 105, 12, false);
   var codes = $.NSTextField.labelWithString('0A 01\n65 01\n0A 02');
   codes.frame = $.NSMakeRect(580, 690, 120, 70);

@@ -72,7 +72,7 @@ $sl = New-Object System.Windows.Forms.TableLayoutPanel; $sl.Dock = 'Fill'; $sl.A
 $stepText = Label ("1. 설정 → 시스템 정보 → 저장 공간 화면`n" +
   "2. 내용 영역 좌하단 모서리 5회 → 우하단 모서리 1회 탭(엔지니어 모드), 암호 0567`n" +
   "3. Diagnosis → Factory Test 에서 오른쪽 세 줄을 한 줄씩 입력하고 매번 SEND`n" +
-  "4. USB 케이블로 차와 이 PC를 연결한 뒤 아래 [설치]`n" +
+  "4. USB A-A 케이블로 차와 이 PC를 연결한 뒤 아래 [설치] (C-C 케이블은 안 됨)`n" +
   "   ('내 앱'이 있으면 '내 앱' → USB 디버깅 → ON 으로 2·3번 대신)")
 $stepText.MaximumSize = New-Object System.Drawing.Size(540, 0)
 $codes = New-Object System.Windows.Forms.TextBox
