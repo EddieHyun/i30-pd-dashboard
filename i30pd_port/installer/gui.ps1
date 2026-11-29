@@ -1,10 +1,10 @@
 ﻿<#
-  i30 PD 대시보드 창 설치기 — Windows. 사용자는 "창 설치기.cmd"를 더블클릭한다(원작 installer/gui.ps1을 옮겨 고친 것).
+  i30 PD 대시보드 창 설치기 — Windows. 사용자는 ZIP 맨 위의 "i30 PD 설치.cmd"를 더블클릭한다(이 파일은 그 옆 files 폴더, 원작 installer/gui.ps1을 옮겨 고친 것).
   창 하나(번호 입력·Enter 없음)에서 단추를 누르면 같은 폴더의 install.ps1을 -Gui로 숨은 창에서 돌리고 그 출력을 줄 단위로
-  기록 칸에 보여 준다. 설치 규칙은 모두 install.ps1에 있고 이 파일은 화면만 맡는다. 콘솔 설치기(설치.cmd 등)는 그대로 둔다.
+  기록 칸에 보여 준다. 설치 규칙은 모두 install.ps1에 있고 이 파일은 화면만 맡는다. 콘솔 설치기(files 폴더의 설치.cmd 등)는 그대로 둔다.
   콘솔 번호 → 단추: 1) 안정화·2) 테스트 = [받을 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추,
   삭제.cmd = [삭제], 6) = [USB 업데이트 메모리 만들기](-UsbStick, 고른 버전). 새 설치기: 창이 뜨면 install.ps1 -CheckUpdate를 숨은 창에서 돌려 '@@UPDATE <버전>'이 오면 [업데이트]를
-  보이고, 누르면 -Gui -Update가 이 폴더의 파일을 바꾼 뒤 '@@OPEN <새 창 설치기.cmd>'를 알린다. 이 창은 그것을 열고 닫힌다.
+  보이고, 누르면 -Gui -Update가 설치기 파일을 바꾼 뒤 '@@OPEN <새 i30 PD 설치.cmd>'를 알린다. 이 창은 그것을 열고 닫힌다.
   install.ps1 -Gui 상태 줄: @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(예/아니오 창 → y/n을 표준 입력으로)  @@FILE <경로>
                          @@PROG <0..100|-1> <안내>(진행 바, -1 = 흐르는 막대)  @@PROG off(숨김)
                          @@DONE ok|fail <내용>
@@ -137,7 +137,7 @@ Row $log 'Percent' 100
 $intro = "[설치]는 차(pd_kr)에만 두 앱을 설치합니다. 차가 아닌 기기에는 아무것도 하지 않습니다.`r`n" +
   "[진단 기록]은 차를 읽기만 해서 문제를 알릴 때 보낼 파일을 바탕화면에 만듭니다.`r`n" +
   "[USB 업데이트 메모리 만들기]는 차와 잇지 않고, 이 PC에 꽂은 USB 메모리에만 씁니다(내장·외장 하드는 목록에 없음).`r`n" +
-  "콘솔(번호 입력)이 편하면 같은 폴더의 설치.cmd를 쓰세요.`r`n"
+  "콘솔(번호 입력)이 편하면 files 폴더의 설치.cmd를 쓰세요.`r`n"
 $log.AppendText($intro)
 
 # --- 자식 프로세스 (install.ps1 -Gui) ---------------------------------------------
@@ -267,7 +267,7 @@ $removeBtn.Add_Click({
   if([System.Windows.Forms.MessageBox]::Show($form, $q, '삭제', 'YesNo', 'Warning') -eq 'Yes'){ Start-Run 'uninstall' }
 })
 $updateBtn.Add_Click({
-  $q = "새 설치기 $($script:newVersion)을(를) 받습니다.`n`n릴리스 정보의 크기·SHA-256으로 확인한 뒤 이 폴더의 설치기 파일을 바꾸고, 새 창 설치기를 열고 이 창은 닫습니다. 차에는 아무것도 하지 않습니다.`n`n받을까요?"
+  $q = "새 설치기 $($script:newVersion)을(를) 받습니다.`n`n릴리스 정보의 크기·SHA-256으로 확인한 뒤 설치기 파일을 바꾸고, 새 창 설치기를 열고 이 창은 닫습니다. 차에는 아무것도 하지 않습니다.`n`n받을까요?"
   if([System.Windows.Forms.MessageBox]::Show($form, $q, '업데이트', 'YesNo', 'Question') -eq 'Yes'){ Start-Run 'update' }
 })
 function Stop-Child(){ if($script:proc -and -not $script:proc.HasExited){ & taskkill.exe /T /F /PID $script:proc.Id *> $null } }

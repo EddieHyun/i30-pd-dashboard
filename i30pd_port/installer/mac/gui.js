@@ -1,11 +1,11 @@
-// i30 PD 대시보드 창 설치기 — macOS (원작 installer/mac/gui.js를 옮겨 고친 것). 같은 폴더의 "창 설치기.command"가 이 파일을
-// osacompile(JavaScript, stay-open)로 "i30 PD 설치.app"으로 만들어 연다. 앱은 자기 옆(설치기 폴더)의 설치.command를 --gui로 돌리고
+// i30 PD 대시보드 창 설치기 — macOS (원작 installer/mac/gui.js를 옮겨 고친 것). ZIP 맨 위의 "i30 PD 설치.command"가 files/의 이 파일을
+// osacompile(JavaScript, stay-open)로 맨 위에 "i30 PD 설치.app"으로 만들어 연다. 앱은 자기 옆 files/의 설치.command를 --gui로 돌리고
 // 출력을 줄 단위로 기록 칸에 보여 준다. 설치 규칙은 모두 설치.command에 있고 이 파일은 화면만 맡는다.
 // 콘솔 번호 → 단추: 1)·2) = [받을 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추, 삭제.command = [삭제],
 // 6) = [USB 업데이트 메모리 만들기](--usb-stick, 고른 버전).
 // 설치.command --gui 상태 줄: @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(NSAlert → y/n을 표준 입력으로)  @@FILE <경로>  @@DONE ok|fail <내용>
 // 새 설치기: 창이 뜨면 설치.command --check-update를 뒤에서 돌려 '@@UPDATE <버전>'이 오면 [업데이트]를 보인다. 누르면 --gui --update가
-// 이 폴더의 파일을 바꾸고 '@@OPEN <새 창 설치기.command>'를 알린다. 이 앱은 그것을 열고(앱을 새로 만든다) 끝난다.
+// 설치기 파일을 바꾸고 '@@OPEN <새 i30 PD 설치.command>'를 알린다. 이 앱은 그것을 열고(앱을 새로 만든다) 끝난다.
 // 시험용 환경 변수(원작과 같음, 맥에서만): VN_GUI_SMOKE=<파일>  창을 띄운 뒤 그 파일에 창 제목·버전 줄을 쓰고 끝낸다.
 //   VN_GUI_AUTORUN=install|uninstall|diag|bootfast|bootfastremove|update|usb  창이 뜨면 바로 그 단추를 누른다(대답은 VN_GUI_ANSWER=y|n, 없으면 n).
 //   VN_GUI_KIT=<설치기 폴더>  VN_GUI_ARGS=<설치.command에 덧붙일 인자, 띄어쓰기로 나눔>. 끝나면 VN_GUI_SMOKE 파일에 기록 칸 전체를 쓰고 끝낸다.
@@ -15,7 +15,7 @@ var USB_OFF = "USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니
 var env = $.NSProcessInfo.processInfo.environment;
 function getenv(k) { var v = env.objectForKey(k); return v.isNil() ? '' : ObjC.unwrap(v); }
 var fm = $.NSFileManager.defaultManager;
-var KIT = getenv('VN_GUI_KIT') || ObjC.unwrap($.NSBundle.mainBundle.bundlePath.stringByDeletingLastPathComponent);
+var KIT = getenv('VN_GUI_KIT') || ObjC.unwrap($.NSBundle.mainBundle.bundlePath.stringByDeletingLastPathComponent) + '/files';
 var SCRIPT = KIT + '/설치.command';
 var WORK = ObjC.unwrap($.NSHomeDirectory()) + '/Library/Logs/i30pd-installer';   // 설치.command의 기록 폴더
 var DEFAULTS = { install: "차 화면에 '내 앱'이 열립니다.", uninstall: '삭제했습니다.', diag: '진단 기록 파일을 만들었습니다([파일 보기]).',
@@ -31,7 +31,7 @@ var waitMsg = null, waitBase = 0, waitAt = 0, logText = '', lastSaid = '';
 
 function readVersion() {
   var s = $.NSString.stringWithContentsOfFileEncodingError(SCRIPT, $.NSUTF8StringEncoding, null);
-  if (s.isNil()) return '설치.command가 이 앱 옆에 없습니다. 앱을 설치기 폴더에 두고 "창 설치기.command"로 다시 여세요.';
+  if (s.isNil()) return '설치.command가 이 앱 옆 files 폴더에 없습니다. 앱을 설치기 폴더에 두고 "i30 PD 설치.command"로 다시 여세요.';
   s = ObjC.unwrap(s);
   var v = /^INSTALLER_VERSION='([^']+)'/m.exec(s), c = /^INSTALLER_CHANNEL='([^']+)'/m.exec(s);
   return '설치기 ' + (v ? v[1] : '?') + ' · ' + (c && c[1] === 'test' ? '테스트 채널(test 사전 배포에서 새 설치기를 찾습니다)' : '안정화 채널');
@@ -238,7 +238,7 @@ ObjC.registerSubclass({
     } },
     'doCancel:': { types: ['void', ['id']], implementation: function () { cancel(); } },
     'doUpdate:': { types: ['void', ['id']], implementation: function () {
-      if (confirm('새 설치기 ' + newVersion + '을(를) 받을까요?', '릴리스 정보의 크기·SHA-256으로 확인한 뒤 이 폴더의 설치기 파일을 바꾸고, 새 창 설치기를 열고 이 창은 닫습니다. 차에는 아무것도 하지 않습니다.', '받기')) start('update');
+      if (confirm('새 설치기 ' + newVersion + '을(를) 받을까요?', '릴리스 정보의 크기·SHA-256으로 확인한 뒤 설치기 파일을 바꾸고, 새 창 설치기를 열고 이 창은 닫습니다. 차에는 아무것도 하지 않습니다.', '받기')) start('update');
     } },
     'doChannel:': { types: ['void', ['id']], implementation: function () {} },
     'doCopy:': { types: ['void', ['id']], implementation: function () {
@@ -318,7 +318,7 @@ function build() {
   say('[설치]는 차(pd_kr)에만 두 앱을 설치합니다. 차가 아닌 기기에는 아무것도 하지 않습니다.');
   say('[진단 기록]은 차를 읽기만 해서 문제를 알릴 때 보낼 파일을 바탕화면에 만듭니다.');
   say('[USB 업데이트 메모리 만들기]는 차와 잇지 않고, 이 맥에 꽂은 USB 메모리에만 씁니다(내장·외장 하드는 목록에 없음).');
-  say('번호로 고르는 설치기가 편하면 같은 폴더의 설치.command를 쓰세요.');
+  say('번호로 고르는 설치기가 편하면 files 폴더의 설치.command를 쓰세요.');
   idle(true);
   win.center;
   win.makeKeyAndOrderFront(null);

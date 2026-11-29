@@ -20,12 +20,14 @@ again so the bundle carries it.
 Nothing outward-facing happens without --publish. Needs git, gh (logged in), JDK 17, Android build-tools.
 Overrides: JAVA_HOME, ANDROID_SDK, KEY_DIR (platform.pk8 + platform.x509.pem), RELEASE_ROOT (the checkout to release).
 
-  python scripts/release.py installers stable|test --out DIR   # the three PC installer ZIPs, nothing published
+  python scripts/release.py installers stable|test --out DIR   # the PC installer ZIPs, nothing published
   python scripts/release.py build --out DIR                    # host tests, build, sign, certificate check (CI); nothing published
 
-installers: builds i30pd-installer-windows/mac/linux.zip from i30pd_port/installer with the channel written into
-install.ps1 / 설치.command (the installer checks that same release for a newer installer of itself). Upload them to
-the stable release or to `test` with  gh release upload <tag> DIR/*.zip --clobber.
+installers: builds i30pd-setup-windows/mac.zip (only "i30 PD 설치" at the top, the rest in files/), i30pd-installer-linux.zip
+and the bridge ZIPs i30pd-installer-windows/mac.zip (the same files flat, for installers up to 2026-11-29 updating themselves)
+from i30pd_port/installer with the channel written into install.ps1 / 설치.command (the installer checks that same release
+for a newer installer of itself). Upload all five to the stable release (release.py stable --asset NAME=PATH for each) or
+to `test` with  gh release upload test DIR/*.zip --clobber.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
 from pathlib import Path
@@ -237,15 +239,27 @@ def test(a):
 
 
 INST = ROOT / "i30pd_port/installer"
-ZIPS = {   # asset: (name in the ZIP, file in i30pd_port/installer, mode) — the layout of the ZIPs released so far
-    "i30pd-installer-windows.zip": [("설치.cmd", "설치.cmd", 0o777), ("삭제.cmd", "삭제.cmd", 0o777), ("진단기록.cmd", "진단기록.cmd", 0o777),
-                                    ("install.ps1", "install.ps1", 0o666), ("창 설치기.cmd", "창 설치기.cmd", 0o777), ("gui.ps1", "gui.ps1", 0o666),
-                                    ("알수없는장치_해결.pdf", "알수없는장치_해결.pdf", 0o666)],
-    "i30pd-installer-mac.zip": [("설치.command", "설치.command", 0o755), ("삭제.command", "삭제.command", 0o755),
-                                ("진단기록.command", "진단기록.command", 0o755),
-                                ("창 설치기.command", "mac/창 설치기.command", 0o755), ("gui.js", "mac/gui.js", 0o644)],
+WIN = [("i30 PD 설치.cmd", "win/i30 PD 설치.cmd", 0o777), ("files/설치.cmd", "설치.cmd", 0o777), ("files/삭제.cmd", "삭제.cmd", 0o777),
+       ("files/진단기록.cmd", "진단기록.cmd", 0o777), ("files/install.ps1", "install.ps1", 0o666), ("files/gui.ps1", "gui.ps1", 0o666),
+       ("files/알수없는장치_해결.pdf", "알수없는장치_해결.pdf", 0o666)]
+MAC = [("i30 PD 설치.command", "mac/i30 PD 설치.command", 0o755), ("files/설치.command", "설치.command", 0o755),
+       ("files/삭제.command", "삭제.command", 0o755), ("files/진단기록.command", "진단기록.command", 0o755), ("files/gui.js", "mac/gui.js", 0o644)]
+
+
+def bridge(layout, old_window):
+    """The same files flat, plus the window launcher under its old name: installers up to 2026-11-29 update themselves from
+    this asset name, want install.ps1 / 설치.command at the top, copy only top-level files and then open the old window
+    launcher or restart the old main script. The new main script sees "i30 PD 설치" beside it and moves everything into files/."""
+    return [(n.rsplit("/", 1)[-1], src, mode) for n, src, mode in layout] + [(old_window, layout[0][1], layout[0][2])]
+
+
+ZIPS = {   # asset: (name in the ZIP, file in i30pd_port/installer, mode)
+    "i30pd-setup-windows.zip": WIN,   # only "i30 PD 설치" at the top, the rest in files/
+    "i30pd-setup-mac.zip": MAC,
     "i30pd-installer-linux.zip": [("install.sh", "설치.command", 0o755), ("uninstall.sh", "linux/uninstall.sh", 0o755),
-                                  ("diag.sh", "linux/diag.sh", 0o755)],
+                                  ("diag.sh", "linux/diag.sh", 0o755)],   # terminal users: flat as before (and old installers keep updating)
+    "i30pd-installer-windows.zip": bridge(WIN, "창 설치기.cmd"),   # bridge ZIPs: only for old installers updating themselves
+    "i30pd-installer-mac.zip": bridge(MAC, "창 설치기.command"),
 }
 
 
