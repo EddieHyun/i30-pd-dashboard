@@ -1,6 +1,7 @@
 #!/bin/bash
 # i30 PD 대시보드 설치 — macOS·리눅스(라즈베리파이 포함). 맥은 Finder에서 더블클릭, 리눅스는 터미널에서  bash install.sh
-# (리눅스 ZIP의 install.sh는 이 파일과 같다). 맥은  bash 설치.command 로도 된다.
+# (리눅스 ZIP의 install.sh는 이 파일과 같다). 맥 ZIP은 맨 위 "i30 PD 설치.command"(창) 하나, 이 파일은 그 옆 files/에 있고
+# bash files/설치.command 로도 된다(번호 메뉴). 리눅스 ZIP은 터미널로 쓰니 예전처럼 한 폴더(files/ 없음).
 # install.ps1(Windows)과 같은 일을 한다: adb 준비 → APK 준비 → 차 화면 안내 → 차(product:pd_kr) 연결 대기 →
 # 빌드 확인 → 두 앱 설치(서명 충돌 시 지우고 재설치) → '내 앱' 실행. 차가 아닌 기기에는 아무것도 하지 않는다.
 # 기본 macOS bash 3.2 에서 돌아가야 하므로 bash 4 기능(연관 배열 등)은 쓰지 않는다.
@@ -12,17 +13,40 @@
 #              --usb-stick(차에 꽂을 USB 업데이트 메모리 만들기: --channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 usb_stick)
 #              시험용: --java <java> --tool-dir <도구 폴더(받기 생략)>
 # 새 설치기: 시작할 때 이 설치기가 나온 릴리스(INSTALLER_CHANNEL: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
-#            묻고 이 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
+#            묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
+# --migrate: 옛 구조(모든 파일이 한 폴더)를 files/로 옮기기만 하고 끝낸다(아래 '옛 구조 정리', "i30 PD 설치.command"가 부른다).
 # 맥 창 설치기(mac/gui.js)용: --gui  번호·Enter를 묻지 않고(--channel이 없으면 안정화) 차를 스스로 기다리며, 줄 단위로 찍고 상태 줄을 낸다.
 #              @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(표준 입력에서 y/n 한 줄을 읽음)  @@FILE <경로>  @@DONE ok|fail <내용>
 #              @@PROG <0..100|-1> <안내>(진행 바, -1 = 얼마나 남았는지 모름)  @@PROG off
 #              새 설치기는 창의 [업데이트]가 맡는다: --check-update(더 새것이면 '@@UPDATE <버전>' 한 줄) · --gui --update(묻지 않고 바꾼 뒤
-#              '@@OPEN <새 창 설치기.command>'). --gui일 때 시작할 때의 새 설치기 확인은 건너뛴다.
+#              '@@OPEN <새 i30 PD 설치.command>'). --gui일 때 시작할 때의 새 설치기 확인은 건너뛴다.
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # ARGS: 새 설치기로 다시 시작할 때 그대로 넘긴다
+
+# --- 옛 구조 정리 (맥) -------------------------------------------------------------------------------------------------
+# 맥 ZIP 구조: 맨 위에 "i30 PD 설치.command" 하나, 나머지는 files/(이 파일이 있는 곳 = ROOT, 그 위 = TOP).
+# 2026-11-29까지의 설치기는 모든 파일을 한 폴더에 두었고, 스스로 업데이트할 때 옛 이름 ZIP(i30pd-installer-mac.zip)의 맨 위 설치.command만
+# 찾아 맨 위 파일만 덮어쓴다. 그래서 그 이름으로는 새 파일을 한 폴더에 펼친 '다리 ZIP'(+ 창 설치기.command = "i30 PD 설치.command"와 같은
+# 내용)을 낸다. 그것이 덮인 폴더에서 돌면(옆에 "i30 PD 설치.command"가 있으면) 우리 파일과 받아 둔 platform-tools를 files/로 옮기고 옛
+# 창 설치기.command와 옛 앱(옛 자리의 설치.command를 찾는다)을 지운 뒤 files/설치.command로 다시 시작한다. 사람이 둔 APK·adb는 두고 맨 위에서도 찾는다.
+# mv는 이름만 바꾸므로 지금 읽고 있는 이 파일도 끝까지 그대로 읽힌다.
+if [ -f "$ROOT/i30 PD 설치.command" ]; then
+  mkdir -p "$ROOT/files" || exit 1
+  for n in 설치.command 삭제.command 진단기록.command gui.js platform-tools; do
+    if [ -e "$ROOT/$n" ]; then rm -rf "$ROOT/files/$n"; mv -f "$ROOT/$n" "$ROOT/files/$n"; fi
+  done
+  rm -rf "$ROOT/창 설치기.command" "$ROOT/i30 PD 설치.app"
+  case " $* " in *' --migrate '*) exit 0 ;; esac
+  if [ -f "$ROOT/files/설치.command" ]; then
+    echo "설치기 파일을 files 폴더로 정리했습니다. 다음부터는 'i30 PD 설치'를 더블클릭하세요."
+    exec bash "$ROOT/files/설치.command" "$@"
+  fi
+fi
+case " $* " in *' --migrate '*) exit 0 ;; esac
+TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-11-29'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-11-29b'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -186,8 +210,9 @@ warn '책임은 본인에게 있습니다. 모든 작업은 정차 · 시동 켠
 note "기록: $LOG"
 
 # --- 새 설치기 (막지는 않는다) ------------------------------------------------------
-# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 ZIP(맥 -mac, 리눅스 -linux)을 받아, 릴리스 정보의 크기·SHA-256과 맞고
-# 풀어서 이 스크립트가 있을 때만 그 안의 INSTALLER_VERSION과 비교한다. 더 새것이면 묻고, 예면 이 폴더의 파일을 바꾸고 같은 인자로
+# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 ZIP(맥 i30pd-setup-mac, 리눅스 i30pd-installer-linux)을 받아, 릴리스
+# 정보의 크기·SHA-256과 맞고 풀어서 이 스크립트(맥 files/설치.command, 리눅스 install.sh)가 있을 때만 그 안의 INSTALLER_VERSION과
+# 비교한다. 더 새것이면 묻고, 예면 ZIP을 푼 폴더(TOP)의 파일을 같은 자리에 바꾸고 같은 인자로
 # 다시 시작한다. 인터넷이 없거나 무엇이든 틀리면 지금 설치기로 계속한다(platform-tools·APK 등 다른 파일은 건드리지 않는다).
 sha_() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 asset_meta() {   # $1 = 릴리스 JSON, $2 = 자산 이름 → "크기 digest 주소" (맥은 기본 JavaScript, 그 밖은 python3; 못 읽으면 빈 줄)
@@ -205,7 +230,7 @@ self_update() {
   command -v curl >/dev/null || { skip_ 'curl이 없습니다.'; return 0; }
   local ch=안정화 which=latest main=install.sh asset=i30pd-installer-linux.zip up="$LOGDIR/update" meta v='' bad='' f n
   [ "$INSTALLER_CHANNEL" = test ] && { ch=테스트; which=tags/test; }
-  [ "$OS" = Darwin ] && { main=설치.command; asset=i30pd-installer-mac.zip; }
+  [ "$OS" = Darwin ] && { main=files/설치.command; asset=i30pd-setup-mac.zip; }
   rm -rf "$up"; mkdir -p "$up/new"
   curl -fsS --max-time 8 -H 'User-Agent: i30pd-installer' -o "$up/release.json" "$API/$which" 2>>"$LOG" || { log "새 설치기 확인 못 함($which)"; skip_ '새 설치기를 받지 못했습니다(인터넷 확인).'; return 0; }
   meta="$(asset_meta "$up/release.json" "$asset")"; [ -n "$meta" ] || { log "새 설치기 확인: 릴리스($which)에 $asset 없음(또는 읽지 못함)"; skip_ "릴리스($ch)에 $asset 이 없습니다."; return 0; }
@@ -224,18 +249,20 @@ self_update() {
   warn "새 설치기가 나왔습니다: $v ($ch, 지금 쓰는 것 $INSTALLER_VERSION)"
   [ -n "$UPDATE" ] || ask '새 설치기로 바꾸고 다시 시작할까요? (아니오: 지금 설치기로 계속)' || { log '새 설치기: 바꾸지 않음'; return 0; }
   # bash는 실행 중인 스크립트를 읽어 가며 돌아서 덮어쓰면 안 된다: 옆에 쓴 뒤 mv로 이름만 바꾼다(지금 도는 옛 파일은 끝까지 그대로).
-  for f in "$up/new"/*; do
-    n="$(basename "$f")"
-    { cp "$f" "$ROOT/.$n.new" && chmod +x "$ROOT/.$n.new" && mv -f "$ROOT/.$n.new" "$ROOT/$n"; } 2>>"$LOG" \
-      || { rm -f "$ROOT/.$n.new"; skip_ "새 설치기로 바꾸지 못했습니다($ROOT)."; warn "새 설치기로 바꾸지 못했습니다($ROOT). 지금 설치기로 계속합니다."; return 0; }
+  local IFS=$'\n'   # 이름에 빈칸이 있다("i30 PD 설치.command")
+  for n in $(cd "$up/new" && find . -type f | sed 's|^\./||'); do   # ZIP 안 자리 그대로(files/설치.command 등)
+    f="$TOP/$n"; t="$(dirname "$f")/.$(basename "$f").new"
+    { mkdir -p "$(dirname "$f")" && cp "$up/new/$n" "$t" && chmod +x "$t" && mv -f "$t" "$f"; } 2>>"$LOG" \
+      || { rm -f "$t"; skip_ "새 설치기로 바꾸지 못했습니다($TOP)."; warn "새 설치기로 바꾸지 못했습니다($TOP). 지금 설치기로 계속합니다."; return 0; }
   done
+  unset IFS
   if [ -n "$UPDATE" ]; then   # 창: 새 창 설치기를 열게 알리고 끝낸다(이 앱은 닫힌다)
-    ok "새 설치기($v)로 바꿨습니다."; [ -f "$ROOT/창 설치기.command" ] && printf '@@OPEN %s
-' "$ROOT/창 설치기.command"
+    ok "새 설치기($v)로 바꿨습니다."; [ -f "$TOP/i30 PD 설치.command" ] && printf '@@OPEN %s
+' "$TOP/i30 PD 설치.command"
     finish 0 '새 설치기를 엽니다.'
   fi
   ok "새 설치기($v)로 바꿨습니다. 다시 시작합니다."
-  I30PD_UPDATED=1 exec bash "$ROOT/$main" "${ARGS[@]}"
+  I30PD_UPDATED=1 exec bash "$TOP/$main" "${ARGS[@]}"
 }
 # 창의 [업데이트](--update): 무엇이든 틀리면 멈춰 창에 알린다. 창이 뜰 때의 확인(--check-update): 조용히 끝낸다.
 skip_() { [ -n "$UPDATE" ] && die "$1" 2; [ -n "$CHECK_UPDATE" ] && exit 0; return 0; }
@@ -479,7 +506,7 @@ USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다
 # --- adb 찾기/받기 ------------------------------------------------------------
 head_ '1) adb 준비'
 if [ -z "$ADB" ]; then
-  for c in "$ROOT/platform-tools/adb" "$ROOT/adb"; do [ -x "$c" ] && { ADB="$c"; break; }; done
+  for c in "$ROOT/platform-tools/adb" "$ROOT/adb" "$TOP/platform-tools/adb" "$TOP/adb"; do [ -x "$c" ] && { ADB="$c"; break; }; done   # 사람이 맨 위에 둔 것도
 fi
 [ -z "$ADB" ] && ADB="$(command -v adb)"
 command -v curl >/dev/null || die 'curl이 없습니다. 리눅스는  sudo apt install curl  로 설치한 뒤 다시 실행하세요.' 2
@@ -509,13 +536,15 @@ log "환경: $(os_name) / $(uname -m) / $("$ADB" version 2>&1 | head -1)"
 # --- APK 준비 (폴더에 있으면 쓰고, 없으면 공개 레포에서 받기) -----------------
 NO_APPS="$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE"   # these modes install no app
 [ -z "$NO_APPS" ] && head_ '0) 앱 파일 준비'
+local_apk() { if [ -f "$TOP/$1" ]; then echo "$TOP/$1"; else echo "$ROOT/$1"; fi; }   # 'i30 PD 설치' 옆(또는 files/)에 둔 APK
 for apk in $([ -z "$NO_APPS" ] && echo $APKS); do
   # 브라우저로 받은 GitHub 페이지(HTML)가 .apk 이름으로 저장된 경우가 있어, 'PK'로 시작할 때만 폴더 것을 쓴다.
-  if [ -f "$ROOT/$apk" ] && [ "$(head -c 2 "$ROOT/$apk")" = 'PK' ]; then warn "$apk: 설치기 폴더에 있는 파일을 씁니다 (위에서 고른 버전과 상관없이 이 파일이 설치됩니다)"; continue; fi
-  [ -f "$ROOT/$apk" ] && warn "$apk: 폴더 파일이 APK가 아니라 무시하고 내려받습니다."
+  lp="$(local_apk $apk)"
+  if [ -f "$lp" ] && [ "$(head -c 2 "$lp")" = 'PK' ]; then warn "$apk: 설치기 폴더에 있는 파일을 씁니다 (위에서 고른 버전과 상관없이 이 파일이 설치됩니다)"; continue; fi
+  [ -f "$lp" ] && warn "$apk: 폴더 파일이 APK가 아니라 무시하고 내려받습니다."
   note "$apk: 폴더에 없어 내려받습니다..."
   fetch "$APK_BASE/$apk" "$LOGDIR/$apk" "$apk" || die "APK 다운로드 실패: $APK_BASE/$apk
-인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 받은 APK 두 개를 $ME 옆에 두고 실행하면 됩니다." 2
+인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 받은 APK 두 개를 $([ "$TOP" = "$ROOT" ] && echo "$ME" || echo "'i30 PD 설치'") 옆에 두고 실행하면 됩니다." 2
   # APK(=ZIP)는 'PK'로 시작. 404 안내문 등이 저장된 경우를 거른다.
   [ "$(head -c 2 "$LOGDIR/$apk")" = 'PK' ] || die "받은 파일이 APK가 아닙니다($apk): $APK_BASE/$apk" 2
   note "$apk: 받음 ($(( $(wc -c < "$LOGDIR/$apk") / 1024 )) KB)"
@@ -577,7 +606,7 @@ while [ -z "$SERIAL" ]; do
     else warn '마지막 상태: 이 PC에 차가 adb 기기로 나타나지 않음 — Factory Test(0A 01/65 01/0A 02)·케이블·데이터 포트 확인'
          warn '가장 흔한 원인은 Factory Test 입력 실수입니다: 케이블을 빼고 0A 01 / 65 01 / 0A 02 를 띄어쓰기까지 정확히, 한 줄씩 SEND 한 뒤 다시 꽂으세요.'
          warn '같은 케이블로 다른 차는 된다면 이 차의 USB 포트·배선 쪽입니다(블루링크 없는 내비도 설치된 사례가 있습니다).'; fi
-    die "시간 초과($((limit * 5))초). 차를 찾지 못했습니다. 위 상태를 고친 뒤 $ME 를 다시 실행하세요." 1
+    die "시간 초과($((limit * 5))초). 차를 찾지 못했습니다. 위 상태를 고친 뒤 설치기를 다시 실행하세요." 1
   fi
   sleep 5
 done
@@ -815,7 +844,7 @@ head_ '4) 앱 설치'
 # adb install 대신 ① 전송(push) ② 설치(pm install) 두 단계로 나눠, 멈추면 USB 쪽인지 내비 쪽인지 바로 갈린다.
 PUSH_HINT='USB로 파일을 보내다 멈췄습니다. 케이블·포트를 바꾸고 Factory Test부터 다시 한 뒤 실행하세요.'
 for apk in $APKS; do
-  p="$ROOT/$apk"; [ "$(head -c 2 "$p" 2>/dev/null)" = 'PK' ] || p="$LOGDIR/$apk"; name="$(name_of $apk)"; remote="/data/local/tmp/$apk"
+  p="$(local_apk $apk)"; [ "$(head -c 2 "$p" 2>/dev/null)" = 'PK' ] || p="$LOGDIR/$apk"; name="$(name_of $apk)"; remote="/data/local/tmp/$apk"
   # 내비는 설치한 APK를 바이트 그대로 보관한다: 받아 와서 같으면 같은 버전이니 건너뛴다.
   have="$LOGDIR/installed_$apk"; rm -f "$have"
   pp="$(adb_ -s "$SERIAL" shell pm path "$(pkg_of $apk)" | tr -d '\r\n ')"; pp="${pp#package:}"

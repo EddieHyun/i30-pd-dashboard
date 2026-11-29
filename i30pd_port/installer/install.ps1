@@ -1,5 +1,6 @@
 ﻿<#
-  i30 PD 대시보드 설치 — PowerShell. 사용자는 "설치.cmd"를 더블클릭한다(이 파일을 직접 열 필요 없음).
+  i30 PD 대시보드 설치 — PowerShell. 사용자는 ZIP 맨 위의 "i30 PD 설치.cmd"(창, gui.ps1)를 더블클릭한다. 이 파일과
+  번호 메뉴 "설치.cmd"·"삭제.cmd"·"진단기록.cmd"는 그 옆 files 폴더에 있다(이 파일을 직접 열 필요 없음).
   INSTALL.md 3~5단계(연결 확인 · 설치 · '내 앱' 실행)를 대신 한다. 1~2단계(엔지니어 모드 · Factory Test)는
   차 화면에서 사람이 해야 하므로 안내만 한다. 차(product:pd_kr)가 아닌 기기에는 아무것도 하지 않는다.
 
@@ -13,15 +14,16 @@
               -UsbStick(차에 꽂을 USB 업데이트 메모리 만들기: -Channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 UsbStickMake)
               시험용: -JavaPath <java.exe> -ToolDir <도구 폴더(받기 생략)>
   새 설치기: 시작할 때 이 설치기가 나온 릴리스($InstallerChannel: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
-             묻고 이 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
+             묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
+  -Migrate: 옛 구조(모든 파일이 한 폴더)를 files 폴더로 옮기기만 하고 끝낸다(아래 '옛 구조 정리', "i30 PD 설치.cmd"가 부른다).
   창 설치기(gui.ps1)용: -Gui  번호·Enter를 묻지 않고(-Channel이 없으면 안정화) 차를 스스로 기다리며, 줄 단위로 찍고 아래 상태 줄을 낸다.
               @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(표준 입력에서 y/n 한 줄을 읽음)  @@FILE <경로>  @@DONE ok|fail <내용>
               새 설치기는 창의 [업데이트]가 맡는다: -CheckUpdate(더 새것이면 '@@UPDATE <버전>' 한 줄) · -Gui -Update(묻지 않고 바꾼 뒤
-              '@@OPEN <새 창 설치기.cmd>'). -Gui일 때 시작할 때의 새 설치기 확인은 건너뛴다.
+              '@@OPEN <새 i30 PD 설치.cmd>'). -Gui일 때 시작할 때의 새 설치기 확인은 건너뛴다.
 #>
 param([string]$AdbPath, [string]$ApkBase, [string]$Channel, [switch]$Yes, [switch]$Uninstall, [switch]$Diag,
       [switch]$BootFast, [switch]$BootFastRemove, [string]$JavaPath, [string]$ToolDir, [switch]$UsbStick,
-      [switch]$Gui, [switch]$CheckUpdate, [switch]$Update)
+      [switch]$Gui, [switch]$CheckUpdate, [switch]$Update, [switch]$Migrate)
 
 # 'Continue' (not 'Stop'): adb writes its progress to stderr, and under 'Stop' a native
 # command's stderr turns into a terminating error (NativeCommandError) that aborts the
@@ -72,7 +74,36 @@ function Write-Host {
   foreach($part in ([string]$Object -split "`r?`n")){ foreach($l in (Fit $part)){ Microsoft.PowerShell.Utility\Write-Host $l @p } }
 }
 $ROOT = Split-Path -Parent $MyInvocation.MyCommand.Path
-$InstallerVersion = '2026-11-29'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+
+# --- 옛 구조 정리 ----------------------------------------------------------------------
+# ZIP 구조: 맨 위에 "i30 PD 설치.cmd" 하나, 나머지는 files\(이 파일이 있는 곳 = $ROOT, 그 위 = $TOP).
+# 2026-11-29까지의 설치기는 모든 파일을 한 폴더에 두었고, 스스로 업데이트할 때 옛 이름 ZIP(i30pd-installer-windows.zip)의 맨 위
+# install.ps1·설치.cmd만 찾아 맨 위 파일만 덮어쓴다. 그래서 그 이름으로는 새 파일을 한 폴더에 펼친 '다리 ZIP'(+ 창 설치기.cmd =
+# "i30 PD 설치.cmd"와 같은 내용)을 낸다. 그것이 덮인 폴더에서 돌면(옆에 "i30 PD 설치.cmd"가 있으면) 우리 파일과 받아 둔 platform-tools를
+# files\로 옮기고 옛 창 설치기.cmd를 지운 뒤 files\install.ps1로 다시 시작한다. 사람이 둔 APK·adb.exe는 두고 맨 위에서도 찾는다.
+if(Test-Path -LiteralPath (Join-Path $ROOT 'i30 PD 설치.cmd')){
+  $files = Join-Path $ROOT 'files'
+  New-Item -ItemType Directory -Force -Path $files | Out-Null
+  foreach($n in 'install.ps1','gui.ps1','설치.cmd','삭제.cmd','진단기록.cmd','알수없는장치_해결.pdf','platform-tools'){
+    $s = Join-Path $ROOT $n; if(-not (Test-Path -LiteralPath $s)){ continue }
+    $d = Join-Path $files $n; Remove-Item -Recurse -Force -LiteralPath $d -ErrorAction SilentlyContinue
+    Move-Item -LiteralPath $s -Destination $d -Force   # install.ps1은 다 읽어 둔 상태, 설치.cmd는 cmd가 이 PowerShell을 기다리는 중이라 옮겨도 된다
+  }
+  Remove-Item -Force -LiteralPath (Join-Path $ROOT '창 설치기.cmd') -ErrorAction SilentlyContinue
+  if($Migrate){ exit 0 }
+  if(Test-Path -LiteralPath (Join-Path $files 'install.ps1')){
+    Write-Host "설치기 파일을 files 폴더로 정리했습니다. 다음부터는 'i30 PD 설치'를 더블클릭하세요." -ForegroundColor Yellow
+    $argv = @(); foreach($k in $Bound.Keys){ if($Bound[$k] -is [switch]){ if($Bound[$k]){ $argv += "-$k" } } else { $argv += "-$k"; $argv += [string]$Bound[$k] } }
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $files 'install.ps1') @argv
+    $rc = $LASTEXITCODE
+    # 이 창을 연 설치.cmd도 files\로 옮겨져 cmd가 그다음 줄(pause)을 읽지 못하고 창이 바로 닫힌다: 여기서 기다린다.
+    if(-not $Yes -and -not $Gui){ Write-Host ''; Read-Host '창을 닫으려면 Enter' | Out-Null }
+    exit $rc
+  }
+}
+if($Migrate){ exit 0 }
+$TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
+$InstallerVersion = '2026-11-29b'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -225,8 +256,9 @@ Note '책임은 본인에게 있습니다. 모든 작업은 정차 · 시동 켠
 Note "기록: $Log" DarkGray
 
 # --- 새 설치기 (막지는 않는다) ------------------------------------------------------
-# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 Windows ZIP을 받아, 릴리스 정보의 크기·SHA-256과 맞고 풀어서
-# install.ps1·설치.cmd가 있을 때만 그 안의 $InstallerVersion과 비교한다. 더 새것이면 묻고, 예면 이 폴더의 파일을 바꾸고 같은 인자로
+# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 Windows ZIP(i30pd-setup-windows.zip)을 받아, 릴리스 정보의 크기·SHA-256과
+# 맞고 풀어서 files\install.ps1·설치.cmd가 있을 때만 그 안의 $InstallerVersion과 비교한다. 더 새것이면 묻고, 예면 ZIP을 푼 폴더($TOP)의
+# 파일을 같은 자리에 바꾸고 같은 인자로
 # 다시 시작한다. 인터넷이 없거나 무엇이든 틀리면 지금 설치기로 계속한다(platform-tools·APK 등 다른 파일은 건드리지 않는다).
 function SelfUpdate(){
   if($env:I30PD_UPDATED){ return }   # 방금 바꿔 다시 시작한 것
@@ -239,7 +271,7 @@ function SelfUpdate(){
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}   # TLS 1.2 on older Windows
     $which = $(if($InstallerChannel -eq 'test'){ 'tags/test' } else { 'latest' })
     $r = Invoke-WebRequest -Uri "$Api/$which" -UseBasicParsing -TimeoutSec 8 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
-    $a = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq 'i30pd-installer-windows.zip' })[0]
+    $a = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq 'i30pd-setup-windows.zip' })[0]
     if(-not $a){ Log "새 설치기 확인: 릴리스($which)에 Windows 설치기 ZIP 없음"; Skip "릴리스($ch)에 Windows 설치기 ZIP이 없습니다."; return }
     Remove-Item -Recurse -Force -LiteralPath $up -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $up | Out-Null
@@ -252,8 +284,8 @@ function SelfUpdate(){
     elseif($a.digest -and $a.digest -ne "sha256:$sha"){ $bad = "SHA-256이 릴리스 정보와 다름($sha)" }
     else {
       Expand-Archive -LiteralPath $zip -DestinationPath $dir -Force -ErrorAction Stop
-      $new = Join-Path $dir 'install.ps1'
-      if(-not (Test-Path -LiteralPath $new) -or -not (Test-Path -LiteralPath (Join-Path $dir '설치.cmd'))){ $bad = 'ZIP에 install.ps1·설치.cmd가 없음' }
+      $new = Join-Path $dir 'files\install.ps1'
+      if(-not (Test-Path -LiteralPath $new) -or -not (Test-Path -LiteralPath (Join-Path $dir 'files\설치.cmd'))){ $bad = 'ZIP에 files\install.ps1·설치.cmd가 없음' }
       elseif([IO.File]::ReadAllText($new) -match "InstallerVersion = '(\d{4}-\d\d-\d\d[^']*)'"){ $v = $Matches[1] }
       else { $bad = 'install.ps1에서 버전을 읽지 못함' }
     }
@@ -266,21 +298,23 @@ function SelfUpdate(){
   if(-not $Update -and -not (Ask '새 설치기로 바꾸고 다시 시작할까요? (아니오: 지금 설치기로 계속)')){ Log '새 설치기: 바꾸지 않음'; return }
   try {
     # 내용이 같은 파일은 건드리지 않는다: 설치.cmd는 cmd가 실행 중에도 다음 줄을 다시 읽는다. install.ps1은 이미 다 읽어 둔 상태라 바꿔도 된다.
-    foreach($f in (Get-ChildItem -LiteralPath $dir -File)){
-      $dst = Join-Path $ROOT $f.Name
+    $base = (Get-Item -LiteralPath $dir).FullName.TrimEnd('')
+    foreach($f in (Get-ChildItem -LiteralPath $dir -File -Recurse)){
+      $dst = Join-Path $TOP $f.FullName.Substring($base.Length + 1)   # ZIP 안 자리 그대로(files\install.ps1 등)
+      New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dst) | Out-Null
       if((Test-Path -LiteralPath $dst) -and (Get-FileHash -LiteralPath $dst).Hash -eq (Get-FileHash -LiteralPath $f.FullName).Hash){ continue }
       Copy-Item -LiteralPath $f.FullName -Destination $dst -Force -ErrorAction Stop
     }
   } catch { if($Update){ Die "새 설치기로 바꾸지 못했습니다($($_.Exception.Message))." 2 }; Note "새 설치기($v)로 바꾸지 못했습니다($($_.Exception.Message)). 지금 설치기로 계속합니다." Yellow; return }
   if($Update){   # 창: 새 창 설치기를 열게 알리고 끝낸다(이 창은 닫힌다)
     Note "새 설치기($v)로 바꿨습니다." Green
-    $w = Join-Path $ROOT '창 설치기.cmd'; if(Test-Path -LiteralPath $w){ Write-Host "@@OPEN $w" }
+    $w = Join-Path $TOP 'i30 PD 설치.cmd'; if(Test-Path -LiteralPath $w){ Write-Host "@@OPEN $w" }
     Done '새 설치기를 엽니다.'
   }
   Note "새 설치기($v)로 바꿨습니다. 다시 시작합니다." Green
   $env:I30PD_UPDATED = '1'
   $argv = @(); foreach($k in $Bound.Keys){ if($Bound[$k] -is [switch]){ if($Bound[$k]){ $argv += "-$k" } } else { $argv += "-$k"; $argv += [string]$Bound[$k] } }
-  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $ROOT 'install.ps1') @argv
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $TOP 'files\install.ps1') @argv
   exit $LASTEXITCODE
 }
 SelfUpdate
@@ -494,7 +528,7 @@ if($UsbStick){ UsbStickMake }
 Head '1) adb 준비'
 if($AdbPath){ $script:adbExe = $AdbPath }
 if(-not $script:adbExe){
-  foreach($c in @((Join-Path $ROOT 'platform-tools\adb.exe'), (Join-Path $ROOT 'adb.exe'))){
+  foreach($c in @((Join-Path $ROOT 'platform-tools\adb.exe'), (Join-Path $ROOT 'adb.exe'), (Join-Path $TOP 'platform-tools\adb.exe'), (Join-Path $TOP 'adb.exe'))){   # 사람이 맨 위에 둔 것도
     if(Test-Path $c){ $script:adbExe = $c; break }
   }
 }
@@ -519,7 +553,7 @@ Log ("환경: Windows $([Environment]::OSVersion.Version) / PowerShell $($PSVers
 $NoApps = $Uninstall -or $Diag -or $BootFast -or $BootFastRemove   # these modes install no app
 if(-not $NoApps){ Head '0) 앱 파일 준비' }
 foreach($app in $(if($NoApps){ @() } else { $Apps })){
-  $local = Join-Path $ROOT $app.apk
+  $local = Join-Path $TOP $app.apk; if(-not (Test-Path $local)){ $local = Join-Path $ROOT $app.apk }   # 'i30 PD 설치' 옆(또는 files)에 둔 APK
   # 브라우저로 받은 GitHub 페이지(HTML)가 .apk 이름으로 저장된 경우가 있어, 'PK'로 시작할 때만 폴더 것을 쓴다.
   $ok=$false; if(Test-Path $local){ $fs=[IO.File]::OpenRead($local); $mg=New-Object byte[] 2; [void]$fs.Read($mg,0,2); $fs.Close(); $ok=($mg[0] -eq 0x50 -and $mg[1] -eq 0x4B) }
   if((Test-Path $local) -and -not $ok){ Note "$($app.apk): 폴더 파일이 APK가 아니라 무시하고 내려받습니다." Yellow }
@@ -528,7 +562,7 @@ foreach($app in $(if($NoApps){ @() } else { $Apps })){
   Note "$($app.apk): 폴더에 없어 내려받습니다..." Gray
   try { Fetch $url $dst "$($app.apk) 받는 중" } catch {
     Die ("APK 다운로드 실패: $($app.apk)`n" +
-         "인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 받은 APK 두 개를 설치.cmd 옆에 두고 실행하면 됩니다.`n" +
+         "인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 받은 APK 두 개를 'i30 PD 설치' 옆에 두고 실행하면 됩니다.`n" +
          "$url`n$($_.Exception.Message)") 2
   }
   # APK(=ZIP)는 'PK'(0x50 0x4B)로 시작. 404 안내문 등이 저장된 경우를 거른다.
@@ -653,7 +687,7 @@ while(-not $serial){
       else { 'PC에 차가 전혀 나타나지 않음 — Factory Test(0A 01/65 01/0A 02)·케이블·포트 확인' }
     Note "마지막 상태: $why" Yellow
     if($script:badIds){ Note "  오류 장치: $script:badIds" DarkGray }
-    Die "시간 초과($($limit*5)초). 차를 찾지 못했습니다. 위 상태를 고친 뒤 설치.cmd를 다시 실행하세요." 1
+    Die "시간 초과($($limit*5)초). 차를 찾지 못했습니다. 위 상태를 고친 뒤 설치기를 다시 실행하세요." 1
   }
   Start-Sleep -Seconds 5
 }
