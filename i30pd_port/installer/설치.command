@@ -14,7 +14,6 @@
 #              시험용: --java <java> --tool-dir <도구 폴더(받기 생략)>
 # 새 설치기: 시작할 때 이 설치기가 나온 릴리스(INSTALLER_CHANNEL: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
 #            묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
-# --migrate: 옛 구조(모든 파일이 한 폴더)를 files/로 옮기기만 하고 끝낸다(아래 '옛 구조 정리', "i30 PD 설치.command"가 부른다).
 # 맥 창 설치기(mac/gui.js)용: --gui  번호·Enter를 묻지 않고(--channel이 없으면 안정화) 차를 스스로 기다리며, 줄 단위로 찍고 상태 줄을 낸다.
 #              @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(표준 입력에서 y/n 한 줄을 읽음)  @@FILE <경로>  @@DONE ok|fail <내용>
 #              @@PROG <0..100|-1> <안내>(진행 바, -1 = 얼마나 남았는지 모름)  @@PROG off
@@ -23,30 +22,12 @@
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # ARGS: 새 설치기로 다시 시작할 때 그대로 넘긴다
 
-# --- 옛 구조 정리 (맥) -------------------------------------------------------------------------------------------------
-# 맥 ZIP 구조: 맨 위에 "i30 PD 설치.command" 하나, 나머지는 files/(이 파일이 있는 곳 = ROOT, 그 위 = TOP).
-# 2026-11-29까지의 설치기는 모든 파일을 한 폴더에 두었고, 스스로 업데이트할 때 옛 이름 ZIP(i30pd-installer-mac.zip)의 맨 위 설치.command만
-# 찾아 맨 위 파일만 덮어쓴다. 그래서 그 이름으로는 새 파일을 한 폴더에 펼친 '다리 ZIP'(+ 창 설치기.command = "i30 PD 설치.command"와 같은
-# 내용)을 낸다. 그것이 덮인 폴더에서 돌면(옆에 "i30 PD 설치.command"가 있으면) 우리 파일과 받아 둔 platform-tools를 files/로 옮기고 옛
-# 창 설치기.command와 옛 앱(옛 자리의 설치.command를 찾는다)을 지운 뒤 files/설치.command로 다시 시작한다. 사람이 둔 APK·adb는 두고 맨 위에서도 찾는다.
-# mv는 이름만 바꾸므로 지금 읽고 있는 이 파일도 끝까지 그대로 읽힌다.
-if [ -f "$ROOT/i30 PD 설치.command" ]; then
-  mkdir -p "$ROOT/files" || exit 1
-  for n in 설치.command 삭제.command 진단기록.command gui.js platform-tools; do
-    if [ -e "$ROOT/$n" ]; then rm -rf "$ROOT/files/$n"; mv -f "$ROOT/$n" "$ROOT/files/$n"; fi
-  done
-  rm -rf "$ROOT/창 설치기.command" "$ROOT/i30 PD 설치.app"
-  case " $* " in *' --migrate '*) exit 0 ;; esac
-  if [ -f "$ROOT/files/설치.command" ]; then
-    echo "설치기 파일을 files 폴더로 정리했습니다. 다음부터는 'i30 PD 설치'를 더블클릭하세요."
-    exec bash "$ROOT/files/설치.command" "$@"
-  fi
-fi
-case " $* " in *' --migrate '*) exit 0 ;; esac
+# 맥 ZIP 구조: 맨 위에 "i30 PD 설치.command" 하나, 나머지는 files/(이 파일이 있는 곳 = ROOT, 그 위 = TOP). 2026-11-29까지의 맥 설치기는
+# 스스로 업데이트할 때 ZIP 맨 위의 설치.command만 찾고 맨 위 항목을 하나씩 cp 하므로(폴더는 실패) 이 구조로 바뀌지 못한다: 새로 받아야 한다.
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-11-29b'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-11-29c'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -210,7 +191,7 @@ warn '책임은 본인에게 있습니다. 모든 작업은 정차 · 시동 켠
 note "기록: $LOG"
 
 # --- 새 설치기 (막지는 않는다) ------------------------------------------------------
-# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 ZIP(맥 i30pd-setup-mac, 리눅스 i30pd-installer-linux)을 받아, 릴리스
+# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 ZIP(i30pd-installer-mac, 리눅스 i30pd-installer-linux)을 받아, 릴리스
 # 정보의 크기·SHA-256과 맞고 풀어서 이 스크립트(맥 files/설치.command, 리눅스 install.sh)가 있을 때만 그 안의 INSTALLER_VERSION과
 # 비교한다. 더 새것이면 묻고, 예면 ZIP을 푼 폴더(TOP)의 파일을 같은 자리에 바꾸고 같은 인자로
 # 다시 시작한다. 인터넷이 없거나 무엇이든 틀리면 지금 설치기로 계속한다(platform-tools·APK 등 다른 파일은 건드리지 않는다).
@@ -230,7 +211,7 @@ self_update() {
   command -v curl >/dev/null || { skip_ 'curl이 없습니다.'; return 0; }
   local ch=안정화 which=latest main=install.sh asset=i30pd-installer-linux.zip up="$LOGDIR/update" meta v='' bad='' f n
   [ "$INSTALLER_CHANNEL" = test ] && { ch=테스트; which=tags/test; }
-  [ "$OS" = Darwin ] && { main=files/설치.command; asset=i30pd-setup-mac.zip; }
+  [ "$OS" = Darwin ] && { main=files/설치.command; asset=i30pd-installer-mac.zip; }
   rm -rf "$up"; mkdir -p "$up/new"
   curl -fsS --max-time 8 -H 'User-Agent: i30pd-installer' -o "$up/release.json" "$API/$which" 2>>"$LOG" || { log "새 설치기 확인 못 함($which)"; skip_ '새 설치기를 받지 못했습니다(인터넷 확인).'; return 0; }
   meta="$(asset_meta "$up/release.json" "$asset")"; [ -n "$meta" ] || { log "새 설치기 확인: 릴리스($which)에 $asset 없음(또는 읽지 못함)"; skip_ "릴리스($ch)에 $asset 이 없습니다."; return 0; }

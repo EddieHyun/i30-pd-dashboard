@@ -15,7 +15,7 @@
               시험용: -JavaPath <java.exe> -ToolDir <도구 폴더(받기 생략)>
   새 설치기: 시작할 때 이 설치기가 나온 릴리스($InstallerChannel: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
              묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
-  -Migrate: 옛 구조(모든 파일이 한 폴더)를 files 폴더로 옮기기만 하고 끝낸다(아래 '옛 구조 정리', "i30 PD 설치.cmd"가 부른다).
+  -Migrate: 옛 구조(모든 파일이 한 폴더)를 files 폴더로 정리만 하고 끝낸다(아래 '옛 구조 정리', "i30 PD 설치.cmd"가 부른다).
   창 설치기(gui.ps1)용: -Gui  번호·Enter를 묻지 않고(-Channel이 없으면 안정화) 차를 스스로 기다리며, 줄 단위로 찍고 아래 상태 줄을 낸다.
               @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(표준 입력에서 y/n 한 줄을 읽음)  @@FILE <경로>  @@DONE ok|fail <내용>
               새 설치기는 창의 [업데이트]가 맡는다: -CheckUpdate(더 새것이면 '@@UPDATE <버전>' 한 줄) · -Gui -Update(묻지 않고 바꾼 뒤
@@ -76,39 +76,43 @@ function Write-Host {
 $ROOT = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 # --- 옛 구조 정리 ----------------------------------------------------------------------
-# ZIP 구조: 맨 위에 "i30 PD 설치.cmd" 하나, 나머지는 files\(이 파일이 있는 곳 = $ROOT, 그 위 = $TOP).
-# 2026-11-29까지의 설치기는 모든 파일을 한 폴더에 두었고, 스스로 업데이트할 때 옛 이름 ZIP(i30pd-installer-windows.zip)의 맨 위
-# install.ps1·설치.cmd만 찾아 맨 위 파일만 덮어쓴다. 그래서 그 이름으로는 새 파일을 한 폴더에 펼친 '다리 ZIP'(+ 창 설치기.cmd =
-# "i30 PD 설치.cmd"와 같은 내용)을 낸다. 그것이 덮인 폴더에서 돌면(옆에 "i30 PD 설치.cmd"가 있으면) 우리 파일과 받아 둔 platform-tools를
-# files\로 옮기고 옛 창 설치기.cmd를 지운 뒤 files\install.ps1로 다시 시작한다. 사람이 둔 APK·adb.exe는 두고 맨 위에서도 찾는다.
-if(Test-Path -LiteralPath (Join-Path $ROOT 'i30 PD 설치.cmd')){
-  $files = Join-Path $ROOT 'files'
-  New-Item -ItemType Directory -Force -Path $files | Out-Null
-  # 이 PowerShell을 연 cmd가 맨 위의 설치.cmd·삭제.cmd·진단기록.cmd 중 하나를 돌리는 중이면 그 파일은 옮기지 않는다: cmd는 이 PowerShell이
-  # 끝나면 같은 자리에서 다음 줄(echo. · pause)을 읽는다(옮기면 '배치 파일을 찾을 수 없습니다'와 종료 코드 1). files\에 복사만 하고 맨 끝에
-  # 자기를 지우는 줄을 붙인다: pause 뒤 (goto)로 배치에서 빠져나와 지우고, 설치기의 종료 코드를 그대로 돌려준다.
-  $running = $null
-  try {
-    $id = $PID
-    for($i = 0; $i -lt 6 -and $id; $i++){
-      $p = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop
-      if($p.Name -eq 'cmd.exe'){ $running = [string]$p.CommandLine; break }
-      $id = $p.ParentProcessId
-    }
-  } catch {}
-  foreach($n in 'install.ps1','gui.ps1','설치.cmd','삭제.cmd','진단기록.cmd','알수없는장치_해결.pdf','platform-tools'){
-    $s = Join-Path $ROOT $n; if(-not (Test-Path -LiteralPath $s)){ continue }
-    $d = Join-Path $files $n; Remove-Item -Recurse -Force -LiteralPath $d -ErrorAction SilentlyContinue
-    if($running -and $n -like '*.cmd' -and $running -like "*\$n*"){
-      Copy-Item -LiteralPath $s -Destination $d -Force
-      [IO.File]::AppendAllText($s, "`r`n(goto) 2>nul & del `"%~f0`" & cmd /c exit %errorlevel%`r`n")
-      continue
-    }
-    Move-Item -LiteralPath $s -Destination $d -Force   # install.ps1은 다 읽어 둔 상태라 옮겨도 된다
+# ZIP(i30pd-installer-windows.zip) 맨 위: "i30 PD 설치.cmd"(창), install.ps1·설치.cmd(옛 설치기 업데이트용), files\(이 파일이 있는 곳 = $ROOT,
+# 그 위 = $TOP). 2026-11-27b~11-29 설치기는 스스로 업데이트할 때 ZIP 전체를 %LOCALAPPDATA%\i30pd-installer\update\new에 풀지만 맨 위
+# install.ps1·설치.cmd가 있어야 쓰고 맨 위 파일만 덮어쓴 뒤, 콘솔은 맨 위 install.ps1을 다시 실행하고 창은 옛 창 설치기.cmd(옛 gui.ps1)를
+# 다시 연다(옛 창은 뜨자마자 맨 위 install.ps1 -CheckUpdate를 부른다). 그래서 맨 위 install.ps1(= 이 파일)은 옆에 "i30 PD 설치.cmd"가 있으면:
+#   1) update\new의 files\를 가져온다(그 install.ps1이 나와 같을 때만, 같은 릴리스) 2) 맨 위의 옛 파일·업데이트용 두 파일을 지우고 받아 둔
+#   platform-tools는 files\로 옮긴다 3) 옛 창이 부른 것이면 새 창("i30 PD 설치.cmd")을 열고 옛 창을 닫는다, 아니면 files\install.ps1로 이어 간다.
+# 맨 위 두 파일은 새 구조에서도 첫 실행 때 지운다(아래 $TOP 다음). 사람이 둔 APK·adb.exe는 두고 맨 위에서도 찾는다.
+# 돌고 있는 .cmd(설치.cmd 등)는 지우지 않는다: cmd는 이 PowerShell이 끝나면 같은 자리에서 다음 줄(echo. · pause)을 읽는다(지우면 '배치 파일을
+# 찾을 수 없습니다'와 종료 코드 1). 맨 끝에 자기를 지우는 줄을 붙여, pause 뒤 (goto)로 배치에서 빠져나와 지우고 종료 코드를 그대로 돌려준다.
+function Parents(){ $o = @(); try { $id = $PID; for($i = 0; $i -lt 6 -and $id; $i++){ $p = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop; if($i){ $o += $p }; $id = $p.ParentProcessId } } catch {}; return $o }
+function RemoveOurs($dir, $names){
+  $cmdLine = [string](@(Parents) | Where-Object { $_.Name -eq 'cmd.exe' } | Select-Object -First 1).CommandLine
+  foreach($n in $names){
+    $s = Join-Path $dir $n; if(-not (Test-Path -LiteralPath $s)){ continue }
+    if($n -like '*.cmd' -and $cmdLine -like "*\$n*"){ [IO.File]::AppendAllText($s, "`r`n(goto) 2>nul & del `"%~f0`" & cmd /c exit %errorlevel%`r`n"); continue }
+    Remove-Item -Recurse -Force -LiteralPath $s -ErrorAction SilentlyContinue
   }
-  Remove-Item -Force -LiteralPath (Join-Path $ROOT '창 설치기.cmd') -ErrorAction SilentlyContinue
-  if($Migrate){ exit 0 }
+}
+if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path $ROOT 'i30 PD 설치.cmd'))){
+  $files = Join-Path $ROOT 'files'; $new = Join-Path $env:LOCALAPPDATA 'i30pd-installer\update\new'
+  $me = $MyInvocation.MyCommand.Path
+  if((Test-Path -LiteralPath (Join-Path $new 'files\install.ps1')) -and (Test-Path -LiteralPath (Join-Path $new 'install.ps1')) -and
+     (Get-FileHash -LiteralPath (Join-Path $new 'install.ps1')).Hash -eq (Get-FileHash -LiteralPath $me).Hash){
+    New-Item -ItemType Directory -Force -Path $files | Out-Null
+    Copy-Item -Path (Join-Path $new 'files\*') -Destination $files -Recurse -Force
+  }
   if(Test-Path -LiteralPath (Join-Path $files 'install.ps1')){
+    $pt = Join-Path $ROOT 'platform-tools'
+    if(Test-Path -LiteralPath $pt){ Remove-Item -Recurse -Force -LiteralPath (Join-Path $files 'platform-tools') -ErrorAction SilentlyContinue; Move-Item -LiteralPath $pt -Destination $files -Force }
+    RemoveOurs $ROOT @('gui.ps1','삭제.cmd','진단기록.cmd','알수없는장치_해결.pdf','창 설치기.cmd','설치.cmd','install.ps1')   # install.ps1 = 나(다 읽어 둠)
+    if($Migrate){ exit 0 }
+    $oldWin = @(Parents | Where-Object { [string]$_.CommandLine -like '*gui.ps1*' })[0]
+    if($oldWin){   # 옛 창이 부른 것: 새 창을 열고 옛 창을 닫는다
+      Start-Process -FilePath (Join-Path $ROOT 'i30 PD 설치.cmd') -WorkingDirectory $ROOT
+      try { Stop-Process -Id $oldWin.ProcessId -Force -ErrorAction Stop } catch {}
+      exit 0
+    }
     Write-Host "설치기 파일을 files 폴더로 정리했습니다. 다음부터는 'i30 PD 설치'를 더블클릭하세요." -ForegroundColor Yellow
     $argv = @(); foreach($k in $Bound.Keys){ if($Bound[$k] -is [switch]){ if($Bound[$k]){ $argv += "-$k" } } else { $argv += "-$k"; $argv += [string]$Bound[$k] } }
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $files 'install.ps1') @argv
@@ -117,7 +121,8 @@ if(Test-Path -LiteralPath (Join-Path $ROOT 'i30 PD 설치.cmd')){
 }
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
-$InstallerVersion = '2026-11-29b'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd') }   # 옛 설치기 업데이트용 두 파일: 첫 실행 때 지운다
+$InstallerVersion = '2026-11-29c'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -270,7 +275,7 @@ Note '책임은 본인에게 있습니다. 모든 작업은 정차 · 시동 켠
 Note "기록: $Log" DarkGray
 
 # --- 새 설치기 (막지는 않는다) ------------------------------------------------------
-# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 Windows ZIP(i30pd-setup-windows.zip)을 받아, 릴리스 정보의 크기·SHA-256과
+# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 Windows ZIP(i30pd-installer-windows.zip)을 받아, 릴리스 정보의 크기·SHA-256과
 # 맞고 풀어서 files\install.ps1·설치.cmd가 있을 때만 그 안의 $InstallerVersion과 비교한다. 더 새것이면 묻고, 예면 ZIP을 푼 폴더($TOP)의
 # 파일을 같은 자리에 바꾸고 같은 인자로
 # 다시 시작한다. 인터넷이 없거나 무엇이든 틀리면 지금 설치기로 계속한다(platform-tools·APK 등 다른 파일은 건드리지 않는다).
@@ -285,7 +290,7 @@ function SelfUpdate(){
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}   # TLS 1.2 on older Windows
     $which = $(if($InstallerChannel -eq 'test'){ 'tags/test' } else { 'latest' })
     $r = Invoke-WebRequest -Uri "$Api/$which" -UseBasicParsing -TimeoutSec 8 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
-    $a = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq 'i30pd-setup-windows.zip' })[0]
+    $a = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq 'i30pd-installer-windows.zip' })[0]
     if(-not $a){ Log "새 설치기 확인: 릴리스($which)에 Windows 설치기 ZIP 없음"; Skip "릴리스($ch)에 Windows 설치기 ZIP이 없습니다."; return }
     Remove-Item -Recurse -Force -LiteralPath $up -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $up | Out-Null
@@ -314,7 +319,8 @@ function SelfUpdate(){
     # 내용이 같은 파일은 건드리지 않는다: 설치.cmd는 cmd가 실행 중에도 다음 줄을 다시 읽는다. install.ps1은 이미 다 읽어 둔 상태라 바꿔도 된다.
     $base = (Get-Item -LiteralPath $dir).FullName.TrimEnd('')
     foreach($f in (Get-ChildItem -LiteralPath $dir -File -Recurse)){
-      $dst = Join-Path $TOP $f.FullName.Substring($base.Length + 1)   # ZIP 안 자리 그대로(files\install.ps1 등)
+      $rel = $f.FullName.Substring($base.Length + 1); if($rel -eq 'install.ps1' -or $rel -eq '설치.cmd'){ continue }   # 맨 위 두 개는 옛 설치기 업데이트용
+      $dst = Join-Path $TOP $rel   # ZIP 안 자리 그대로(files\install.ps1 등)
       New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dst) | Out-Null
       if((Test-Path -LiteralPath $dst) -and (Get-FileHash -LiteralPath $dst).Hash -eq (Get-FileHash -LiteralPath $f.FullName).Hash){ continue }
       Copy-Item -LiteralPath $f.FullName -Destination $dst -Force -ErrorAction Stop

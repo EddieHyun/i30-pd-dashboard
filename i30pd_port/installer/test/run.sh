@@ -4,7 +4,7 @@
 # uninstall (☆ put back), and the self-update against fakerelease.py (same version: quiet, tampered: refused, newer: replaced
 # and restarted, the other channel's newer one: ignored, offline: carries on). No network needed.
 # The ZIP layout: only "i30 PD 설치" at the top (the rest in files/), the launcher itself (Windows), and an installer of the old
-# flat layout (git: OLD below) updating itself from the bridge ZIP and ending up in the new layout (console and window).
+# flat layout (git: OLD below) updating itself from the same ZIP (Windows) or refusing it (mac).
 # The window installer: the -Gui/--gui status lines, the window's update, and on Windows (powershell.exe there) the gui.ps1
 # window itself, opened and driven by VN_GUI_* (install, ask no/yes, uninstall, update).
 # usage: bash run.sh win|mac|linux   (mac and linux both run 설치.command, with I30PD_OS set: this is Git Bash, neither)
@@ -22,7 +22,7 @@ python -X utf8 "$I/../../scripts/release.py" installers stable --label 2099-01-0
 python "$F/fakerelease.py" "$(cygpath -m "$R")" & RPID=$!; trap 'kill $RPID 2>/dev/null' EXIT
 for _ in $(seq 50); do [ -s "$R/port" ] && break; sleep 0.1; done
 export I30PD_API="http://127.0.0.1:$(cat "$R/port")"
-case $WHO in win) ZIP=i30pd-setup-windows.zip; MAIN=files/install.ps1; LAUNCH='i30 PD 설치.cmd' ;; mac) ZIP=i30pd-setup-mac.zip; MAIN=files/설치.command; LAUNCH='i30 PD 설치.command' ;;
+case $WHO in win) ZIP=i30pd-installer-windows.zip; MAIN=files/install.ps1; LAUNCH='i30 PD 설치.cmd' ;; mac) ZIP=i30pd-installer-mac.zip; MAIN=files/설치.command; LAUNCH='i30 PD 설치.command' ;;
   *) ZIP=i30pd-installer-linux.zip; MAIN=install.sh ;; esac
 top(){ (cd "$F/kit" && ls -A | tr '\n' '|'); }   # what the user sees after unzipping
 kit(){ rm -rf "$F/kit"; python -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$(cygpath -m "$R/$1/$ZIP")" "$(cygpath -m "$F/kit")"; SCRIPT="$F/kit/$MAIN"; }
@@ -227,24 +227,29 @@ if [ $WHO = win ] && command -v powershell.exe >/dev/null; then   # the window's
   grep -q '^BANNER ok 새 설치기를 엽니다' "$F/gui.txt" && grep -q '새 설치기: .*i30 PD 설치.cmd' "$F/gui.txt" && [ "$(ver)" = 2099-01-01 ] || { cat "$F/gui.txt"; fail "W6 window update"; }
 fi
 echo "OK[$WHO]: window update (tampered refused, check, quiet when current, replace + open, already current)"
-# the ZIP layout and the APKs a user put beside "i30 PD 설치"
+# the ZIP layout and the APKs a user put beside "i30 PD 설치". Windows also has install.ps1 · 설치.cmd at the top (only for old
+# installers updating themselves, below): the first run of the new installer deletes them.
+if [ $WHO = win ]; then TOP0="files|$LAUNCH|install.ps1|설치.cmd|"; else TOP0="files|$LAUNCH|"; fi
 if [ $WHO != linux ]; then
-  kit orig; [ "$(top)" = "files|$LAUNCH|" ] || fail "L1 the ZIP has only $LAUNCH at the top ($(top))"
+  kit orig; [ "$(top)" = "$TOP0" ] || fail "L1 the ZIP top ($(top))"
   reset; cp "$SRV"/*.apk "$F/kit/"
   if [ $WHO = win ]; then I30PD_API=http://127.0.0.1:9 run -ApkBase file:///nowhere; else I30PD_API=http://127.0.0.1:9 run --apk-base file:///nowhere; fi
   [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c '설치기 폴더에 있는 파일을 씁니다' $F/out.txt)" = 2 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "L2 APKs beside $LAUNCH are used"
+  rm -f "$F/kit"/*.apk; [ "$(top)" = "files|$LAUNCH|" ] || fail "L2 the first run leaves only $LAUNCH on top ($(top))"
 fi
 # Windows: the launcher itself (one cmd line, hidden), here with the window's smoke mode: it opens files\gui.ps1 and closes
 launch(){ rm -f "$F/gui.txt"; VN_GUI_SMOKE="$(cygpath -w "$F/gui.txt")" timeout 120 powershell.exe -NoProfile -Command \
   "Start-Process -FilePath '$(cygpath -w "$F/kit/$1")' -Wait -WindowStyle Hidden" > "$F/out.txt" 2>&1; }
 if [ $WHO = win ] && command -v powershell.exe >/dev/null; then
   kit orig; launch "$LAUNCH"; grep -q '설치기 20' "$F/gui.txt" || { cat "$F/out.txt"; fail "L3 the launcher opens files\\gui.ps1"; }
+  SCRIPT="$F/kit/$MAIN"; run $CU   # what the window runs as it opens (its smoke mode above does not)
+  [ "$(cat $F/rc)" = 0 ] && [ "$(top)" = "files|$LAUNCH|" ] || fail "L3 the window's first run leaves only $LAUNCH on top ($(top))"
 fi
-# an installer of the old flat layout (git: the last commit before the new layout) updating itself from the bridge ZIP:
-# console (the old script restarts the new one: it moves everything into files\ and goes on) and window (the old window
-# opens the old window launcher's name: the bridge's copy of the launcher moves everything, then opens the new window).
-OLD=565c0ad021e4d1b42207088652f8583685c19be4;   # full hash: a shallow clone (CI) can fetch only that
- BRIDGE=i30pd-installer-$([ $WHO = win ] && echo windows || echo mac).zip
+# an installer of the old flat layout (git: the last commit before the new layout) updating itself from this ZIP ($R/stable has
+# the newer one since test 8). Windows: console (it restarts the top install.ps1: files\ from its unzipped update, the top tidied,
+# goes on), through cmd (설치.cmd ends normally, exit code kept), window (the old window reopens and calls the top install.ps1:
+# that opens the new window and closes the old one). mac: the old one cannot take a folder: it says no and carries on.
+OLD=565c0ad021e4d1b42207088652f8583685c19be4   # full hash: a shallow clone (CI) can fetch only that
 git -C "$I" cat-file -e "$OLD^{commit}" 2>/dev/null || git -C "$I" fetch -q --depth 1 origin "$OLD" 2>/dev/null
 oldkit(){ # the folder a user unzipped from the old ZIP (flat), with a platform-tools the old installer downloaded there
   rm -rf "$F/kit"; mkdir -p "$F/kit/platform-tools"; echo keep > "$F/kit/platform-tools/adb.txt"
@@ -252,35 +257,37 @@ oldkit(){ # the folder a user unzipped from the old ZIP (flat), with a platform-
   else L='설치.command 설치.command 삭제.command 삭제.command 진단기록.command 진단기록.command 창_설치기.command mac/창_설치기.command gui.js mac/gui.js'; SCRIPT="$F/kit/설치.command"; fi
   set -- $L; while [ $# -gt 1 ]; do git -C "$I" cat-file --filters "$OLD:i30pd_port/installer/${2//_/ }" > "$F/kit/${1//_/ }" || return 1; chmod +x "$F/kit/${1//_/ }"; shift 2; done
 }
-newtop(){ [ "$(top)" = "files|$LAUNCH|" ] && [ -f "$F/kit/files/platform-tools/adb.txt" ] && [ ! -e "$F/kit/i30 PD 설치.app" ]; }
-if [ $WHO = linux ]; then :   # the linux ZIP keeps its flat layout and name: tests 6-11 above are the old-to-new case too
+newtop(){ [ "$(top)" = "files|$LAUNCH|" ] && [ -f "$F/kit/files/platform-tools/adb.txt" ]; }
+nobatch(){ python -c "import sys; t=open(sys.argv[1],'rb').read(); sys.exit('배치 파일'.encode('cp949') in t or b'batch file' in t.lower())" "$(cygpath -m "$F/out.txt")"; }   # cmd writes the console code page
+if [ $WHO = linux ]; then :   # the linux ZIP keeps its flat layout: tests 6-11 above are the old-to-new case too
 elif ! oldkit; then echo "SKIP[$WHO]: old layout update (no git object $OLD)"
+elif [ $WHO = mac ]; then
+  OLDTOP="$(top)"; run $U
+  [ "$(cat $F/rc)" = 0 ] && grep -q '확인이 맞지 않아 쓰지 않습니다: ZIP에 설치.command 이 없음' $F/out.txt && grep -q '삭제 완료' $F/out.txt && [ "$(top)" = "$OLDTOP" ] \
+    || fail "M1 an old mac installer refuses the new ZIP, changes nothing and carries on"
+  run $CU; [ "$(cat $F/rc)" = 0 ] && ! grep -q '@@UPDATE' $F/out.txt || fail "M1 the old mac window offers no update"
+  echo "OK[$WHO]: layout (only $LAUNCH on top), APKs beside it, an old flat installer refuses the new ZIP and carries on (new download)"
 else
-  cp "$R/new/$BRIDGE" "$R/stable/$BRIDGE"
-  [ $WHO = mac ] && mkdir -p "$F/kit/i30 PD 설치.app"   # the old launcher made the app beside it: it looks for the old 설치.command
   run $U; [ "$(cat $F/rc)" = 0 ] && grep -q '새 설치기가 나왔습니다: 2099-01-01' $F/out.txt && grep -q '설치기 파일을 files 폴더로 정리했습니다' $F/out.txt \
-    && grep -q '설치기 2099-01-01)' $F/out.txt && grep -q '삭제 완료' $F/out.txt && newtop && SCRIPT="$F/kit/$MAIN" && [ "$(ver)" = 2099-01-01 ] || { echo "top: $(top)"; fail "M1 old console installer: bridge, moved into files, restarted"; }
+    && grep -q '설치기 2099-01-01)' $F/out.txt && grep -q '삭제 완료' $F/out.txt && newtop && SCRIPT="$F/kit/$MAIN" && [ "$(ver)" = 2099-01-01 ] || { echo "top: $(top)"; fail "M1 old console installer: files from its update, top tidied, restarted"; }
   run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기\|files 폴더로' $F/out.txt && newtop || fail "M2 after the move: no prompt, layout kept"
   oldkit; rungui $GU < /dev/null; OPEN="$(tr -d '\r' < $F/out.txt | sed -n 's/^@@OPEN //p')"
-  [ "$(cat $F/rc)" = 0 ] && last | grep -q '^@@DONE ok 새 설치기를 엽니다' && [ -f "$F/kit/$LAUNCH" ] || fail "M3 old window update takes the bridge"
-  if [ $WHO = win ]; then [ "$(basename "$(cygpath -u "$OPEN")")" = '창 설치기.cmd' ] || fail "M3 opens the old launcher name ($OPEN)"
-    if command -v powershell.exe >/dev/null; then launch '창 설치기.cmd'; grep -q '설치기 2099-01-01' "$F/gui.txt" && newtop || { echo "top: $(top)"; cat "$F/out.txt"; fail "M4 the old launcher name moves everything and opens the new window"; }; fi
-  else [ "$OPEN" = "$F/kit/창 설치기.command" ] || fail "M3 opens the old launcher name ($OPEN)"
-    bash "$OPEN" > "$F/out.txt" 2>&1; echo $? > "$F/rc"   # not a mac here: it moves everything, then stops before osacompile
-    [ "$(cat $F/rc)" = 2 ] && grep -q '맥 전용' $F/out.txt && newtop || { echo "top: $(top)"; fail "M4 the old launcher name moves everything"; }
+  [ "$(cat $F/rc)" = 0 ] && last | grep -q '^@@DONE ok 새 설치기를 엽니다' && [ -f "$F/kit/$LAUNCH" ] && [ "$(basename "$(cygpath -u "$OPEN")")" = '창 설치기.cmd' ] || fail "M3 old window update takes the ZIP ($OPEN)"
+  if command -v powershell.exe >/dev/null; then   # the old window reopened (no smoke mode: it calls -CheckUpdate): closed, the new one opened
+    newgui(){ powershell.exe -NoProfile -Command "@(Get-CimInstance Win32_Process | Where-Object { [string]\$_.CommandLine -like '*$(cygpath -w "$F/kit/files/gui.ps1")*' }).Count"; }
+    timeout 120 powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "$(cygpath -w "$F/kit/gui.ps1")" > "$F/out.txt" 2>&1; echo $? > "$F/rc"
+    n=0; for _ in $(seq 40); do n="$(newgui | tr -d '\r')"; [ "$n" -ge 1 ] 2>/dev/null && break; sleep 0.5; done
+    powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { [string]\$_.CommandLine -like '*$(cygpath -w "$F/kit/files/gui.ps1")*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" > /dev/null 2>&1
+    [ "$(cat $F/rc)" != 124 ] && [ "$n" -ge 1 ] 2>/dev/null && newtop || { echo "top: $(top) rc $(cat $F/rc) new windows $n"; fail "M4 the reopened old window opens the new one and closes"; }
   fi
   SCRIPT="$F/kit/$MAIN"; run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기\|files 폴더로' $F/out.txt && grep -q '삭제 완료' $F/out.txt || fail "M5 after the window move"
-  nobatch(){ python -c "import sys; t=open(sys.argv[1],'rb').read(); sys.exit('배치 파일'.encode('cp949') in t or b'batch file' in t.lower())" "$(cygpath -m "$F/out.txt")"; }   # cmd writes the console code page
-  if [ $WHO = win ]; then   # double-clicked: cmd runs the old 설치.cmd, which must end normally (pause, no 'batch file cannot be found', the code)
-    oldkit
-    rm -f "$F/calls.log"; cmd.exe //c "$(cygpath -w "$F/kit/설치.cmd")" -AdbPath "$FW\\adb.cmd" -Yes $U < /dev/null > "$F/out.txt" 2>&1; echo $? > "$F/rc"
-    [ "$(cat $F/rc)" = 0 ] && grep -q '설치기 파일을 files 폴더로 정리했습니다' $F/out.txt && grep -q '삭제 완료' $F/out.txt \
-      && nobatch && newtop || { echo "top: $(top)"; fail "M6 old 설치.cmd through cmd ends normally and removes itself"; }
-    oldkit; FAKE_GONE=1 cmd.exe //c "$(cygpath -w "$F/kit/삭제.cmd")" -AdbPath "$FW\\adb.cmd" -Yes < /dev/null > "$F/out.txt" 2>&1; echo $? > "$F/rc"
-    [ "$(cat $F/rc)" = 1 ] && nobatch && newtop || { echo "top: $(top)"; fail "M6 the installer's exit code comes back through cmd"; }
-  fi
-  rm -f "$R/stable/$BRIDGE"
-  echo "OK[$WHO]: layout (only $LAUNCH on top), APKs beside it, old flat installer -> bridge -> files (console, window)"
+  # double-clicked: cmd runs the old 설치.cmd, which must end normally (pause, no 'batch file cannot be found', the exit code)
+  oldkit; cmd.exe //c "$(cygpath -w "$F/kit/설치.cmd")" -AdbPath "$FW\\adb.cmd" -Yes $U < /dev/null > "$F/out.txt" 2>&1; echo $? > "$F/rc"
+  [ "$(cat $F/rc)" = 0 ] && grep -q '설치기 파일을 files 폴더로 정리했습니다' $F/out.txt && grep -q '삭제 완료' $F/out.txt \
+    && nobatch && newtop || { echo "top: $(top)"; fail "M6 old 설치.cmd through cmd ends normally and removes itself"; }
+  oldkit; FAKE_GONE=1 cmd.exe //c "$(cygpath -w "$F/kit/삭제.cmd")" -AdbPath "$FW\\adb.cmd" -Yes < /dev/null > "$F/out.txt" 2>&1; echo $? > "$F/rc"
+  [ "$(cat $F/rc)" = 1 ] && nobatch && newtop || { echo "top: $(top)"; fail "M6 the installer's exit code comes back through cmd"; }
+  echo "OK[$WHO]: layout (only $LAUNCH on top after the first run), APKs beside it, old flat installer -> files (console, cmd, window)"
 fi
 SCRIPT=; rm -rf "$F/kit" "$R" "$F/gui.txt"
 echo "OK[$WHO]: install, skip identical, new release, diag (masked, read only), uninstall + ☆, self-update (same, offline, other channel, tampered, newer)"
