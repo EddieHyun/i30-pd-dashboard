@@ -4,8 +4,8 @@ package com.veloster.vehicle;
  * The header's clock, at the bar's left end (where the logo was): "16:52", or "4:52 PM" (no leading zero; the mark much
  * smaller than the digits, on their baseline). Holding it changes between the two (VehicleDash keeps the choice). Its
  * cell runs from the bar's left end to the tab strip, as wide as the form needs, and the strip gives way to it
- * (HeaderTabs.clockCell, set by PitRenderer each frame); PitRenderer draws the text centred in the cell, shrinking it
- * when a wide font would not fit. No Android: host-tested.
+ * (HeaderTabs.clockCell, set by PitRenderer each frame); PitRenderer draws the 24-hour text centred in the cell and the
+ * 12-hour text against its right end (textLeft), shrinking it when a wide font would not fit. No Android: host-tested.
  */
 public final class HeaderClock {
     /** Free space either side of the text. */
@@ -15,7 +15,8 @@ public final class HeaderClock {
     private HeaderClock(){}
     /** The cell's width: "00:00" is about 70 px and "12:52 PM" about 96 px in the default bold face. The 24-hour cell
      *  leaves about 11 px either side (the strip keeps 542 of its 550 px), the 12-hour one about 8 px with a two-digit
-     *  hour and more with one ("9:28 PM"). Never less than PAD. */
+     *  hour; with a one-digit hour ("9:28 PM") the text ends at the same place (textLeft) and a digit's width more is
+     *  free on the left. Never less than PAD. */
     public static float cell(boolean twelve){return twelve?112:92;}
     /** Where the text's baseline goes so that digits of this size stand in the middle of the header's buttons (their
      *  centre, TOP + H / 2): digits and capitals are about 0.71 of the size tall in the unit's bold face, so half of that
@@ -24,6 +25,14 @@ public final class HeaderClock {
     /** The cell's right edge (the strip's left one, as HeaderTabs.clockCell last placed it) and its centre. */
     public static float right(){return HeaderTabs.LEFT;}
     public static float cx(){return right()/2;}
+    /** Free space kept between the 12-hour text and the tab strip: where a two-digit hour's text ended when it was
+     *  centred in the cell (about 94 px wide in the unit's Roboto Bold). */
+    public static final float RIGHT12=9;
+    /** The left edge of a text this wide (digits, gap and the mark's slot). 24-hour: centred in the cell. 12-hour: its
+     *  right end RIGHT12 short of the strip, so the colon, the minutes and the mark stay where they are and the hour's
+     *  first digit comes and goes on the left (centred, all of it moved 8 px at 10 and at 1 o'clock); never closer than
+     *  PAD to the left end (a face too wide for the cell was shrunk by fit, and then has PAD on both sides). */
+    public static float textLeft(float width,boolean twelve){return twelve?Math.max(PAD,right()-RIGHT12-width):cx()-width/2;}
     public static boolean hit(float x,float y){return x>=0&&x<right()&&y>=HeaderTabs.TOP&&y<=HeaderTabs.TOP+HeaderTabs.H;}
     /** "16:52" / "04:52" on the 24-hour clock (as before); "4:52" / "12:05" on the 12-hour one. */
     public static String digits(int hour,int minute,boolean twelve){
