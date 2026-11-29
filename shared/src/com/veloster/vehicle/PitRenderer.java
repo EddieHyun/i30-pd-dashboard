@@ -168,7 +168,7 @@ public final class PitRenderer {
     private String value(String prefix){int i=index(prefix);
         if(i==8){Telemetry.Sample sel=samples[Telemetry.GEAR_SELECTOR];return Telemetry.gearText(samples[8].valid?samples[8].value:Float.NaN,sel.valid?sel.value:Float.NaN,profile);}   // P / R / N like the other pages: a DCT's gear is not valid there
         if(i<0||i>=samples.length||!samples[i].valid)return "—";
-        return Telemetry.format(i==0||i==7||(i>=Telemetry.TPMS_FL&&i<=Telemetry.BAT_SOC)||i==Telemetry.STEERING_SPEED?"%.0f":i==11||i==12?"%+.2f":i==13?"%+.1f":i==17||i==Telemetry.BAT_VOLTAGE?"%.2f":"%.1f",Telemetry.displayValue(i,samples[i].value));}
+        return Telemetry.format(i==0||i==7||i==Telemetry.POWER||i==Telemetry.TORQUE||(i>=Telemetry.TPMS_FL&&i<=Telemetry.BAT_SOC)||i==Telemetry.STEERING_SPEED?"%.0f":i==11||i==12?"%+.2f":i==13?"%+.1f":i==17||i==Telemetry.BAT_VOLTAGE?"%.2f":"%.1f",Telemetry.displayValue(i,samples[i].value));}
     private float numeric(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].valid?Telemetry.displayValue(i,samples[i].value):0;}
     private boolean changed(String prefix){int i=index(prefix);return i>=0&&i<samples.length&&samples[i].changed;}
     // Signals past the PREFIX list (e.g. THROTTLE_POS) are read by index.
@@ -1122,7 +1122,14 @@ public final class PitRenderer {
         if(i==Telemetry.CLUTCH_ODD){clutchCard(c,x,y,w,overviewLayout.height(i));return;}
         if(i==Telemetry.DCT_LIFE_A_ODD){lifeCard(c,x,y,w,overviewLayout.height(i));return;}
         panel(c,x,y,w,overviewLayout.height(i),PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
-        if(i==Telemetry.TPMS_FL){
+        if(i==Telemetry.POWER){
+            fitted(c,UiText.t("출력 · 토크"),x+10,y+20,13,w-20,MUTED);
+            for(int n=0;n<2;n++){
+                float t=y+50+n*30;
+                text(c,value(PREFIX[i+n]),x+10,t,22,BLUE,true);
+                text(c,Telemetry.UNITS[i+n],x+w-10-36,t,11,MUTED,false);
+            }
+        }else if(i==Telemetry.TPMS_FL){
             fitted(c,UiText.t("타이어 공기압"),x+10,y+20,13,w-20,MUTED);
             String[] corners={"FL","FR","RL","RR"};
             for(int n=0;n<4;n++){

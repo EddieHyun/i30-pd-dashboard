@@ -450,6 +450,31 @@ public final class HscanPdTelemetryTest {
         check("유온".equals(Telemetry.LABELS[1])&&"OIL".equals(com.veloster.vehicle.Tiles.caption(1)),"labelled 유온 / OIL");
         check(com.veloster.vehicle.Tiles.level(1,125)==1&&com.veloster.vehicle.Tiles.level(1,105)==0&&com.veloster.vehicle.Tiles.level(2,105)==1,"oil warnings at 120 / 130, coolant's at 100 / 110");
         dzb.obd(Telemetry.DID_E001,e1,50100);check(Math.abs(dzb.sample(1,50100).value-90.58f)<.01f,"a diesel takes the ECU's oil too");
+        // Power / torque, the OEM N-mode formula: (EMS11 TQI_ACOR b1 - TQFR b5) % of EMS12 TQ_STND (mux 3, byte0 0xe3 on
+        // our 10/29 captures = 35 x 10 = 350 N·m). Frame: 2072 rpm (0x2060), ACOR 0xb8 71.875 %, TQFR 0x05 1.953 %.
+        Telemetry pw=new Telemetry();
+        byte[] ems11=b(0,0xb8,0x60,0x20,0xb6,0x05,33,0);
+        pw.hscanPd(0xc7,0x08,ems11,20000);check(!pw.sample(Telemetry.TORQUE,20000).valid&&!pw.sample(Telemetry.POWER,20000).valid,"no TQ_STND yet: no torque");
+        pw.hscanPd(0xc7,0x09,b(0x23,0xaf,0,0x0c,0x11,0,0,0x10),20010);pw.hscanPd(0xc7,0x08,ems11,20020);check(!pw.sample(Telemetry.TORQUE,20020).valid,"EMS12 mux 0 is not TQ_STND");
+        pw.hscanPd(0xc7,0x09,b(0xe3,0xaf,0,0x0c,0x11,0,0,0x10),20100);pw.hscanPd(0xc7,0x08,ems11,20200);
+        float tq=(float)((71.875-1.953125)*350/100);equal(pw,Telemetry.TORQUE,tq,20200);
+        equal(pw,Telemetry.POWER,(float)(tq*2072/716.2/9.81),20200);   // 244.7 N·m, 72.2 PS
+        pw.hscanPd(0xc7,0x09,b(0x63,0xaf,0,0x0c,0x11,0,0,0x10),21000);pw.hscanPd(0xc7,0x08,ems11,21100);equal(pw,Telemetry.TORQUE,tq,21100);   // mux 1 keeps it
+        pw.hscanPd(0xc7,0x08,ems11,23101);check(!pw.sample(Telemetry.TORQUE,23101).valid,"TQ_STND older than 3 s: torque withheld");
+        pw.hscanPd(0xc7,0x09,b(0xe3,0xaf,0,0x0c,0x11,0,0,0x10),24000);
+        pw.hscanPd(0xc7,0x08,b(0,0xb8,0,0,0xb6,0x05,0,0),24010);check(!pw.sample(Telemetry.TORQUE,24010).valid&&!pw.sample(Telemetry.POWER,24010).valid,"0 rpm hides torque and power");
+        pw.hscanPd(0xc7,0x08,b(0,0xb8,0x60,0x04,0xb6,0x05,0,0),24020);check(!pw.sample(Telemetry.TORQUE,24020).valid,"cranking (280 rpm) hides them");
+        pw.hscanPd(0xc7,0x08,b(0,0x0b,0x90,0x09,0x0b,0x0a,0,0),24030);equal(pw,Telemetry.TORQUE,0,24030);check(pw.sample(Telemetry.POWER,24030).value<0.2f,"idle 1.4 N·m reads 0 N·m (OEM 5.5 rule)");
+        pw.hscanPd(0xc7,0x08,b(0,0,0x40,0x1f,0,0x05,40,0),24040);equal(pw,Telemetry.TORQUE,0,24040);equal(pw,Telemetry.POWER,0,24040);   // fuel cut: never negative
+        pw.hscanPd(0xc7,0x08,b(0x80,0xb8,0x60,0x20,0xb6,0x05,33,0),24050);check(!pw.sample(Telemetry.TORQUE,24050).valid,"EMS11 F_SUB_TQI fault: withheld");
+        pw.hscanPd(0xc7,0x08,b(0,0xff,0x60,0x20,0xb6,0x05,33,0),24060);check(!pw.sample(Telemetry.TORQUE,24060).valid,"ACOR 255 = none");
+        pw.hscanPd(0xc7,0x09,b(0xff,0xaf,0,0x0c,0x11,0,0,0x10),24070);pw.hscanPd(0xc7,0x08,ems11,24080);check(!pw.sample(Telemetry.TORQUE,24080).valid,"TQ_STND 63 = none");
+        pw.hscanPd(0xc7,0x09,b(0xe8,0xaf,0,0x0c,0x11,0,0,0x10),24090);pw.hscanPd(0xc7,0x08,b(0,0xfe,0x40,0x2d,0xfe,0x10,77,0),24100);
+        equal(pw,Telemetry.TORQUE,(float)((254-16)*0.390625*400/100),24100);   // a diesel (400 N·m) at the byte's 99.2 % top: 372 N·m
+        pw.clear();check(!pw.sample(Telemetry.TORQUE,24200).seen,"clear forgets TQ_STND");
+        check(!Telemetry.noSource(Telemetry.POWER)&&!Telemetry.noSource(Telemetry.TORQUE),"power / torque offered on the PD");
+        com.veloster.vehicle.OverviewLayout ov=new com.veloster.vehicle.OverviewLayout();
+        check(ov.count()==20&&ov.grouped(Telemetry.POWER)&&ov.top(Telemetry.POWER)+ov.height(Telemetry.POWER)<=480,"overview: power + torque card fits the fourth row");
         System.out.println("PASS "+checks+" i30 PD HSCAN model checks");
     }
     private static byte[] hex(String h){String[] p=h.trim().split(" ");byte[] b=new byte[p.length];for(int i=0;i<p.length;i++)b[i]=(byte)Integer.parseInt(p[i],16);return b;}

@@ -114,10 +114,10 @@ final class RetroCluster extends ClusterKit {
     // ---- values -------------------------------------------------------------------------------------------------
     // i30 PD values (Telemetry): rpm, oil (ECU, when it answers) / water temperature, speed, gear (6MT / 7DCT text), throttle,
     // brake, G, ambient and intake temperature, boost, TPMS, TCS / ESC / ABS, the battery voltage and the turn lamps.
-    // The PD has no source for power, torque or battery charge (Telemetry.noSource): their slots show engine load (%),
-    // range (km) and fuel level (%) instead; on a car that does send them the upstream labels and values come back.
-    private static final boolean HAS_POWER=!Telemetry.noSource(Telemetry.POWER),HAS_TORQUE=!Telemetry.noSource(Telemetry.TORQUE),HAS_SOC=!Telemetry.noSource(Telemetry.BAT_SOC);
-    private static final String PW=HAS_POWER?"POWER":"LOAD",PU=HAS_POWER?"PS":"%";
+    // Power and torque are the OEM N-mode calculation from EMS11 / EMS12 (Telemetry.oemTorque). The PD has no battery
+    // charge (Telemetry.noSource): that slot shows the fuel level (%) instead; on a car that sends it the upstream label comes back.
+    private static final boolean HAS_SOC=!Telemetry.noSource(Telemetry.BAT_SOC);
+    private static final String PW="POWER",PU="PS";
     private boolean on(int i){float x=v(i);return !Float.isNaN(x)&&x>0;}
     private boolean shift(){float x=v(0);return !Float.isNaN(x)&&x>prof.redline-500;}
     private boolean tpmsLow(){for(int i=Telemetry.TPMS_FL;i<=Telemetry.TPMS_RR;i++){float x=v(i);if(!Float.isNaN(x)&&x<30)return true;}return false;}
@@ -129,7 +129,7 @@ final class RetroCluster extends ClusterKit {
     private static final String[] WARN={"SHIFT","ABS","TCS OFF","ESC OFF","TPMS"};
     private final boolean[] warnOn=new boolean[WARN.length];
     private boolean[] warn(){warnOn[0]=shift();warnOn[1]=on(Telemetry.ABS);warnOn[2]=on(Telemetry.TCS);warnOn[3]=on(Telemetry.ESC);warnOn[4]=tpmsLow();return warnOn;}
-    private String power(){float x=v(HAS_POWER?Telemetry.POWER:Telemetry.ENGINE_LOAD);return num(x,3);}
+    private String power(){float x=v(Telemetry.POWER);return num(x,3);}
     /** Turn lamps lit this frame (Telemetry.TURN_LEFT / TURN_RIGHT). */
     private boolean turnL,turnR;
     /** Turn arrows: tips at lx (pointing left) and rx (pointing right); the unlit pair in the glass layer (ghost). */
@@ -382,7 +382,7 @@ final class RetroCluster extends ClusterKit {
     // 3 LED 매트릭스: orange dot-matrix digits in a black window, rows of keys either side whose lamps light.
     private static final int L_O=0xffff7b1c,L_OG=0xff241106,L_R=0xffff3a2a,L_RG=0xff2a0a07,L_KT=0xff77716a,L_OL=0xff8a4414;
     private static final String[] L_LEFT={"TCS","ESC","ABS","TPMS","WATER","OIL","BATT","SHIFT","BRAKE","LAUNCH"};
-    private static final String[] L_RIGHT={"OIL","WATER","AIR","VOLT",HAS_SOC?"SOC":"FUEL","BOOST","OUT",HAS_POWER?"PS":"LOAD","THR","BRK"};
+    private static final String[] L_RIGHT={"OIL","WATER","AIR","VOLT",HAS_SOC?"SOC":"FUEL","BOOST","OUT","PS","THR","BRK"};
     private static float lkx(boolean right,int i){return (right?606:20)+(i%2)*90;}
     private static float lky(int i){return 66+(i/2)*56;}
     private void key0(Canvas c,float l,float t,String label){
@@ -414,13 +414,13 @@ final class RetroCluster extends ClusterKit {
         float vv=v(7),th=v(9);   // LAUNCH: standing (under 3 km/h) with the throttle past half
         boolean[] w={on(Telemetry.TCS),on(Telemetry.ESC),on(Telemetry.ABS),tpmsLow(),waterHot(),oilHot(),battLow(),shift(),braking(),!Float.isNaN(vv)&&vv<3&&!Float.isNaN(th)&&th>50};
         for(int i=0;i<10;i++)if(w[i]){float l=lkx(false,i),t=lky(i);round(c,l+30,t+31,l+54,t+36,2.5f,i==0||i==1||i==7||i==9?L_O:L_R);glowing=false;mono(c,L_LEFT[i],l+42,t+20,11,0xffe8ddd0,Paint.Align.CENTER);glowing=true;}
-        float[] val={v(1),v(2),v(Telemetry.INTAKE),v(Telemetry.BAT_VOLTAGE),v(HAS_SOC?Telemetry.BAT_SOC:Telemetry.FUEL_LEVEL),v(Telemetry.BOOST),v(Telemetry.AMBIENT),v(HAS_POWER?Telemetry.POWER:Telemetry.ENGINE_LOAD),v(9),v(10)};
+        float[] val={v(1),v(2),v(Telemetry.INTAKE),v(Telemetry.BAT_VOLTAGE),v(HAS_SOC?Telemetry.BAT_SOC:Telemetry.FUEL_LEVEL),v(Telemetry.BOOST),v(Telemetry.AMBIENT),v(Telemetry.POWER),v(9),v(10)};
         for(int i=0;i<10;i++){
             float x=val[i];String s=i==3||i==5?oneDec(x):Float.isNaN(x)?"--":Integer.toString(Math.round(x));
             mono(c,s,lkx(true,i)+42,lky(i)+41,16,L_O,Paint.Align.CENTER);
         }
-        float tq=v(HAS_TORQUE?Telemetry.TORQUE:Telemetry.RANGE);
-        dm(c,right((HAS_TORQUE?"TQ ":"RNG ")+(Float.isNaN(tq)?"---":Integer.toString(Math.round(tq)))+(HAS_TORQUE?" NM":" KM"),11),230,370,5,4,L_O,false);
+        float tq=v(Telemetry.TORQUE);
+        dm(c,right("TQ "+(Float.isNaN(tq)?"---":Integer.toString(Math.round(tq)))+" NM",11),230,370,5,4,L_O,false);
         String alarm=on(Telemetry.ABS)?"ABS":tpmsLow()?"TPMS LOW":waterHot()?"WATER HOT":oilHot()?"OIL HOT":battLow()?"BATT LOW":null;
         dm(c,right(alarm!=null?alarm:"BOOST "+oneDec(v(Telemetry.BOOST)),11),230,416,5,4,alarm!=null&&blink(now,1000)?L_R:L_O,false);
         float lat=v(11),lon=v(12);

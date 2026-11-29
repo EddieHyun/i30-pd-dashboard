@@ -3,10 +3,9 @@ package com.veloster.vehicle;
 /** Packet observations only. No CAN writes, preferences, simulation or Android dependency. */
 public final class Telemetry {
     public static final int STEERING=13,AMBIENT=14,POWER=15,TORQUE=16,BOOST=17;
-    /** Power and torque come only from the Veloster N head unit's N-mode service (its own calculation, or ours from its
-     *  inputs); an i30 PD has no such service, so they never get a value: not offered, not in a default layout, and a
-     *  saved choice of them falls back to the slot's default (owner, 2026-11-12). */
-    public static boolean noSource(int s){return s==POWER||s==TORQUE||s>=3&&s<=6||s==BAT_SOC||s==ELSD;}   // wheel speeds, battery SOC, e-LSD: only the Veloster N paths (hscanJsn, canFrame, wheels) fill them
+    /** Power and torque: on a Veloster N from its N-mode service, on an i30 PD the same OEM formula from EMS11 / EMS12
+     *  (hscanPd 0x08, oemTorque). */
+    public static boolean noSource(int s){return s>=3&&s<=6||s==BAT_SOC||s==ELSD;}   // wheel speeds, battery SOC, e-LSD: only the Veloster N paths (hscanJsn, canFrame, wheels) fill them
     public static final int TPMS_FL=18,TPMS_FR=19,TPMS_RL=20,TPMS_RR=21;
     public static final int TCS=22,ESC=23,ABS=24,BAT_SOC=25,BAT_VOLTAGE=26,STEERING_SPEED=27,ELSD=28;
     public static final int INTAKE=29,GEAR_SELECTOR=30,ODOMETER=31,ENGINE_LOAD=32,YAW=33,DRIVE_MODE=34,PARK_BRAKE=35;
@@ -135,6 +134,10 @@ public final class Telemetry {
     private boolean hscanSpeed;
     /** Latest EMS14 barometric pressure (hPa) from slot 0x0a; NaN until received. Boost is relative to it. */
     private float baroHpa=Float.NaN;
+    /** EMS12 TQ_STND (mux 3), N·m, and when it came; 0 = none yet. */
+    private float pdStdNm;private long pdStdAt=Long.MIN_VALUE/2;
+    /** TQ_STND rides every fourth EMS12 frame: in-car 1.04 s apart at p99, 1.06 s at most (four diesel drives, 11-05/06). */
+    private static final long PD_STD_MS=3000;
     /** For the diesel boost-scale check: the last EMS19 byte1 (-1 before one) and OBD MAP (01 0B, kPa, -1 before one). */
     private int boostByte=-1,mapKpa=-1;
     private final long[] counts=new long[LABELS.length];
@@ -244,7 +247,7 @@ public final class Telemetry {
     }
     public synchronized void clear() {
         speedUnit=-1; rearView=0; rawSpeed=0; hscanSpeed=false;
-        epoch++;ptValid=false;gfValid=false;stdSeen=false;lastComputedPt=-1;lastComputedGf=-1;
+        epoch++;ptValid=false;gfValid=false;stdSeen=false;pdStdNm=0;lastComputedPt=-1;lastComputedGf=-1;
         calculation.remove();
         observedPreviousRpm=-1;observedTorqueValid=false;
         sparkSeen=false;selectorSeen=false;leverAlive=false;emsGearSeen=false;rpmMax=0;zeroSpark=0;ambientHscan=false;
@@ -578,6 +581,18 @@ public final class Telemetry {
             int acor=b[1]&255,fr=b[5]&255;
             put(TORQUE_CORR,acor*0.390625f,acor<255,now);
             put(TORQUE_FRICTION,fr*0.390625f,fr<255,now);
+            // Power and torque the OEM N-mode way (oemTorque / oemPower, the same as beginComputed): TQI_ACOR - TQFR as a
+            // percentage of the ECU's standard torque, EMS12 TQ_STND below; the ECU sends it, so no engine constant here.
+            // Shown only with the engine turning (over 300 rpm, the OEM low-rpm rule: 0 rpm hides them) and none of EMS11's
+            // fault flags F_N_ENG / TQ_COR_STAT / F_SUB_TQI (mask 0xb2, opendbc; always 0 in our 10/29 and diesel logs).
+            // Under 5.5 N·m (idle, overrun fuel cut) torque reads 0 as on the OEM gauge, power never below 0.
+            // Limits: it is the ECU's own torque model, not a dyno; a remapped ECU reports what the map says. The byte tops
+            // out at 254 = 99.2 % (255 = none): a mapped 1.6 diesel sat there at 2,900-3,200 rpm (370-372 N·m of its 400),
+            // so a reading at the top is a floor. 10/29 petrol (ours): idle ~1 N·m, 245 N·m / 99 PS peak in town.
+            float rpm=n*0.25f;
+            boolean tqOk=n!=65535&&rpm>300&&acor<255&&fr<255&&pdStdNm>0&&now-pdStdAt<=PD_STD_MS&&(b[0]&0xb2)==0;
+            float tq=tqOk?oemTorque(acor*0.390625f,fr*0.390625f,pdStdNm):0;
+            put(TORQUE,tq<5.5f?0:tq,tqOk,now);put(POWER,oemPower(tq,rpm),tqOk,now);
         }else if(funcLow==0x0b&&b.length==8){
             // Intake air temperature: byte2 * 0.75 - 48 (EMS15 IntAirTemp / EMS_DCT12 IndAirTemp, bit 16).
             // Cross-checked across captures: 45C right after a lunchtime drive (heat soak), 28.5C on an
@@ -596,6 +611,9 @@ public final class Telemetry {
             // 63.8 -> 85.5 C over 15 min, 80-85 C driving (this byte was earlier misread as door lock).
             // PV_AV_CAN @48|8 *0.3906 % accelerator pedal: 0-58 % driving, r=0.90 with EMS11 TQI.
             int coolant=b[1]&255,pedal=b[6]&255;
+            // MUL_CODE @6|2 multiplexes byte 0; mux 3 is TQ_STND @0|6 x10 N·m, what EMS11's torque percentages are of
+            // (opendbc). In-car: 350 on our 1.6 T-GDI, 400 on a 1.6 diesel, never changing; 0 / 63 are no value.
+            if(((b[0]&255)>>6)==3){int std=b[0]&63;pdStdNm=std>0&&std<63?std*10:0;pdStdAt=now;}
             put(2,coolant*0.75f-48,coolant>0&&coolant<255,now);pdCoolantAt=now;
             // BRAKE_ACT @32|2: 1 released, 2 pressed. The engine ECU's brake-light switch, on every PD: our car 99.7 % with
             // TCS13 DriverBraking over a 10-min drive; a diesel DCT (three drives 2026-11-05, DriverBraking always 0)
@@ -810,6 +828,11 @@ public final class Telemetry {
             put(11+axis,value,status==0 && raw!=65535,now);
         }
     }
+    /** The OEM N-mode torque (onPowerTorqueTurboBoost): the ECU's corrected indicated torque less friction, both % of its
+     *  standard torque, N·m. Below 5.5 N·m the OEM shows 0. */
+    static float oemTorque(float acorPct,float frictionPct,float standardNm){return (acorPct-frictionPct)*standardNm/100;}
+    /** The OEM N-mode power, PS: N·m / 9.81 = kgf·m, x rpm / 716.2; never below 0. */
+    static float oemPower(float torqueNm,float rpm){return Math.max(0,(float)(torqueNm*((double)rpm/716.2/9.81)));}
     private void invalidateComputed(long now){for(int i=POWER;i<=BOOST;i++)put(i,0,false,now);}
     private static boolean close(float a,float b){return !Float.isNaN(a)&&!Float.isInfinite(a)&&Math.abs(a-b)<=Math.max(0.0001f,Math.abs(b)*0.00001f);}
     /** Called at the start of OEM calculation, capturing the actual input generation. */
@@ -818,8 +841,8 @@ public final class Telemetry {
         c.time=Math.min(ptTime,Math.min(gfTime,stdTime));
         c.valid=ptValid&&gfValid&&stdSeen&&close(rpm,inputRpm)&&close(tqi,inputTqi)&&close(acor,inputAcor)
             &&close(standard,inputStd)&&close(boost,inputBoost)&&close(ambient,inputAmbient);
-        float rawTorque=(acor-friction)*standard/100;
-        c.power=Math.max(0,(float)(rawTorque*((double)rpm/716.2/9.81)));
+        float rawTorque=oemTorque(acor,friction,standard);
+        c.power=oemPower(rawTorque,rpm);
         c.torque=rawTorque<5.5f?0:rawTorque;
         float pressure=(float)(((double)boost-1.333*ambient)/10);
         c.boost=pressure<5.5f?0:pressure;

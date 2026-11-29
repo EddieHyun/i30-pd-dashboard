@@ -1594,7 +1594,9 @@ public final class UiText {
         EN.put("최초 등록일","First registration");
         EN.put("축소","scaled down");
         EN.put("출구","Exit");
+        EN.put("출력","Power");
         EN.put("출력 (계산)","Power (calc.)");
+        EN.put("출력 · 토크","Power · torque");
         EN.put("출력 경로","Output route");
         EN.put("출발선 위치는 추정","Start / finish line estimated");
         EN.put("출발선을 지나면 1랩이 시작됩니다","Lap 1 starts at the start / finish line");
@@ -1695,6 +1697,7 @@ public final class UiText {
         EN.put("터보를 식히는 중이에요","Letting the turbo cool");
         EN.put("테마","Theme");
         EN.put("테마 따라","Theme");
+        EN.put("토크","Torque");
         EN.put("토크 (계산)","Torque (calc.)");
         EN.put("통과 속도","Trap speed");
         EN.put("통신 신호·메시지 이상","Communication signal / message fault");
