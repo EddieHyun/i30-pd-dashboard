@@ -275,7 +275,7 @@ else
   [ "$(cat $F/rc)" = 0 ] && last | grep -q '^@@DONE ok 새 설치기를 엽니다' && [ -f "$F/kit/$LAUNCH" ] && [ "$(basename "$(cygpath -u "$OPEN")")" = '창 설치기.cmd' ] || fail "M3 old window update takes the ZIP ($OPEN)"
   if command -v powershell.exe >/dev/null; then   # the old window reopened (no smoke mode: it calls -CheckUpdate): closed, the new one opened
     newgui(){ powershell.exe -NoProfile -Command "@(Get-CimInstance Win32_Process | Where-Object { [string]\$_.CommandLine -like '*$(cygpath -w "$F/kit/files/gui.ps1")*' }).Count"; }
-    timeout 120 powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "$(cygpath -w "$F/kit/gui.ps1")" > "$F/out.txt" 2>&1; echo $? > "$F/rc"
+    timeout 120 cmd.exe //c "$(cygpath -w "$F/kit/창 설치기.cmd")" > "$F/out.txt" 2>&1; echo $? > "$F/rc"   # as the old window opens it: cmd waits for the old window only
     n=0; for _ in $(seq 40); do n="$(newgui | tr -d '\r')"; [ "$n" -ge 1 ] 2>/dev/null && break; sleep 0.5; done
     powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { [string]\$_.CommandLine -like '*$(cygpath -w "$F/kit/files/gui.ps1")*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" > /dev/null 2>&1
     [ "$(cat $F/rc)" != 124 ] && [ "$n" -ge 1 ] 2>/dev/null && newtop || { echo "top: $(top) rc $(cat $F/rc) new windows $n"; fail "M4 the reopened old window opens the new one and closes"; }

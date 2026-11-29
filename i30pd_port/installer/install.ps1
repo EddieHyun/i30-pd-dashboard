@@ -88,9 +88,9 @@ $ROOT = Split-Path -Parent $MyInvocation.MyCommand.Path
 function Parents(){ $o = @(); try { $id = $PID; for($i = 0; $i -lt 6 -and $id; $i++){ $p = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction Stop; if($i){ $o += $p }; $id = $p.ParentProcessId } } catch {}; return $o }
 function RemoveOurs($dir, $names){
   $cmdLine = [string](@(Parents) | Where-Object { $_.Name -eq 'cmd.exe' } | Select-Object -First 1).CommandLine
-  foreach($n in $names){
+  foreach($n in $names){   # 자기 지우기 줄은 번호 메뉴만: 창 설치기.cmd는 한 줄 + exit /b라 돌고 있어도 지워도 된다(붙여도 읽지 않는다)
     $s = Join-Path $dir $n; if(-not (Test-Path -LiteralPath $s)){ continue }
-    if($n -like '*.cmd' -and $cmdLine -like "*\$n*"){ [IO.File]::AppendAllText($s, "`r`n(goto) 2>nul & del `"%~f0`" & cmd /c exit %errorlevel%`r`n"); continue }
+    if(@('설치.cmd','삭제.cmd','진단기록.cmd') -contains $n -and $cmdLine -like "*\$n*"){ [IO.File]::AppendAllText($s, "`r`n(goto) 2>nul & del `"%~f0`" & cmd /c exit %errorlevel%`r`n"); continue }
     Remove-Item -Recurse -Force -LiteralPath $s -ErrorAction SilentlyContinue
   }
 }
@@ -121,8 +121,8 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 }
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
-if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd') }   # 옛 설치기 업데이트용 두 파일: 첫 실행 때 지운다
-$InstallerVersion = '2026-11-29c'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
+$InstallerVersion = '2026-11-29d'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
