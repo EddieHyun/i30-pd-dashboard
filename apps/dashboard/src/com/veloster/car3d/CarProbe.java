@@ -1,0 +1,115 @@
+package com.veloster.car3d;
+
+import java.util.Locale;
+
+/**
+ * Measuring switches for the 내 차 screen on the head unit (2026-11-30: 74-81 ms a frame in the car, the depth pass did not
+ * help). Each is an `adb shell setprop debug.car3d.<name> <value>` read when the screen opens; unset = the normal screen.
+ *
+ *   scale   0.4..1   render size (default 0.8)
+ *   behind  0        the dashboard page under the 3D view stops drawing (default 1: it keeps its own frame rate)
+ *   hud     ms       the HUD text over the 3D view redrawn at most this often (default 0: with every car frame)
+ *   prepass 0        no depth pass
+ *   shade   1 / 0    1: no backdrop reflection; 0: flat colours (the car's fragment cost floor)
+ *   finish  0        no glFinish at the end of a frame (the time then is the CPU's part only; read the frame count)
+ *   cap     ms       at most one 3D frame per this many ms
+ *   cycle   1        steps through the CYCLE list by itself, STEP_MS each, and logs one "Car3D probe" line per step
+ *   run     1        draw continuously (as when driving) with no other switch; any switch or the cycle does it too, so a
+ *                    parked car is measured at the full frame rate
+ *
+ * The lines go to the VehicleDash tag like the 5 s status line, so the car Pi's capture keeps them.
+ */
+public final class CarProbe {
+    public static volatile float scale = -1;   // < 0: CarView.RENDER_SCALE
+    public static volatile boolean behind = true, prepass = true, finish = true;
+    public static volatile int shade = 2, hudMs, capMs;
+    /** Draw every loop (30 a second at most) although nothing moves: a probe is on. */
+    static volatile boolean spin;
+    /** Bumped on every change: the renderer logs the step that ended. */
+    static volatile int epoch;
+    static volatile String name = "set";
+    private static boolean cycle;
+    private static int step = -1;
+    private static long stepAt;
+    static final long STEP_MS = 12000;
+    /** name, scale, behind, hud ms, prepass, shade, finish, cap ms. The base first and last: drift between them is noise. */
+    static final Object[][] CYCLE = {
+        {"base", .8f, true, 0, true, 2, true, 0},
+        {"behind0", .8f, false, 0, true, 2, true, 0},
+        {"behind0+hud200", .8f, false, 200, true, 2, true, 0},
+        {"hud200", .8f, true, 200, true, 2, true, 0},
+        {"prepass0", .8f, true, 0, false, 2, true, 0},
+        {"shade1", .8f, true, 0, true, 1, true, 0},
+        {"shade0", .8f, true, 0, true, 0, true, 0},
+        {"scale0.5", .5f, true, 0, true, 2, true, 0},
+        {"scale1.0", 1f, true, 0, true, 2, true, 0},
+        {"finish0", .8f, true, 0, true, 2, false, 0},
+        {"all", .5f, false, 200, false, 1, true, 0},
+        {"base", .8f, true, 0, true, 2, true, 0},
+    };
+
+    private CarProbe() {}
+
+    /** The props, when the screen opens. */
+    static void load() {
+        cycle = "1".equals(prop("cycle"));
+        step = -1;
+        if (cycle) { spin = true; next(android.os.SystemClock.elapsedRealtime()); return; }
+        float s = num(prop("scale"), -1);
+        scale = s >= 0.4f && s <= 1f ? s : -1;
+        behind = !"0".equals(prop("behind"));
+        prepass = !"0".equals(prop("prepass"));
+        finish = !"0".equals(prop("finish"));
+        int sh = (int) num(prop("shade"), 2);
+        shade = sh >= 0 && sh <= 2 ? sh : 2;
+        hudMs = Math.max(0, (int) num(prop("hud"), 0));
+        capMs = Math.max(0, (int) num(prop("cap"), 0));
+        name = describe();
+        spin = !name.equals("base") || "1".equals(prop("run"));
+        epoch++;
+        if (!name.equals("base")) android.util.Log.i("VehicleDash", "Car3D probe set: " + name);
+    }
+
+    /** From the UI loop: the next cycle step when this one has run its time. */
+    static void tick(long now) { if (cycle && now - stepAt >= STEP_MS) next(now); }
+
+    /** Off the screen: everything back to normal (the dashboard draws again). */
+    static void reset() { cycle = false; spin = false; scale = -1; behind = prepass = finish = true; shade = 2; hudMs = capMs = 0; name = "set"; epoch++; }
+
+    private static void next(long now) {
+        step++;
+        if (step >= CYCLE.length) { reset(); spin = true; android.util.Log.i("VehicleDash", "Car3D probe: cycle done"); return; }   // one more frame logs the last step (CarRenderer.probe stops the spin)
+        Object[] c = CYCLE[step];
+        scale = (Float) c[1]; behind = (Boolean) c[2]; hudMs = (Integer) c[3]; prepass = (Boolean) c[4];
+        shade = (Integer) c[5]; finish = (Boolean) c[6]; capMs = (Integer) c[7];
+        name = (step + 1) + "/" + CYCLE.length + " " + c[0];
+        stepAt = now; epoch++;
+    }
+
+    private static String describe() {
+        StringBuilder b = new StringBuilder();
+        if (scale >= 0) b.append("scale").append(scale).append(' ');
+        if (!behind) b.append("behind0 ");
+        if (hudMs > 0) b.append("hud").append(hudMs).append(' ');
+        if (!prepass) b.append("prepass0 ");
+        if (shade != 2) b.append("shade").append(shade).append(' ');
+        if (!finish) b.append("finish0 ");
+        if (capMs > 0) b.append("cap").append(capMs).append(' ');
+        return b.length() == 0 ? "base" : b.toString().trim();
+    }
+
+    /** One step's result: average and worst frame (GL thread, start to end), frames, and the rate they came at. */
+    static void report(String step, int n, double sumMs, double maxMs, long spanNs, int w, int h) {
+        if (n < 3) return;
+        android.util.Log.i("VehicleDash", String.format(Locale.US, "Car3D probe %s: avg %.1f max %.1f ms, %d frames in %.1f s = %.1f/s, %dx%d",
+            step, sumMs / n, maxMs, n, spanNs / 1e9, n / (spanNs / 1e9), w, h));
+    }
+
+    private static String prop(String key) {
+        try {
+            return (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class, String.class).invoke(null, "debug.car3d." + key, "");
+        } catch (Exception e) { return ""; }
+    }
+
+    private static float num(String s, float dflt) { try { return Float.parseFloat(s); } catch (RuntimeException e) { return dflt; } }
+}
