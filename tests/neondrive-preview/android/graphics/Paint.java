@@ -22,8 +22,13 @@ public class Paint {
     public Shader setShader(Shader s) { shader = s; return s; }
     public void setTextSize(float s) { size = s; }
     public void setTypeface(Typeface t) { typeface = t; }
+    public Typeface getTypeface() { return typeface; }
+    public float getTextSize() { return size; }
+    public Align getTextAlign() { return align; }
+    public float getTextScaleX() { return 1; }
     public void setTextAlign(Align a) { align = a; }
     java.awt.Font font() { return new java.awt.Font(typeface.family, typeface.style & 3, 12).deriveFont(size); }
+    public float measureText(String s, int start, int end) { return measureText(s.substring(start, end)); }
     public float measureText(String s) { return (float) font().getStringBounds(s, new java.awt.font.FontRenderContext(null, true, true)).getWidth(); }
     void apply(java.awt.Graphics2D g) {
         float alpha = ((color >>> 24) & 255) / 255f;

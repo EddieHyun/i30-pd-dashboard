@@ -130,6 +130,6 @@ public final class PerformanceRenderer {
     /** Overview typeface (Typeface.DEFAULT) throughout. */
     private void text(Canvas c,String t,float x,float y,float size,int color,Paint.Align align){
         p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);
-        p.setTextAlign(align);c.drawText(t,x,y,p);p.setTextAlign(Paint.Align.LEFT);
+        p.setTextAlign(align);NumText.draw(c,t,x,y,p);p.setTextAlign(Paint.Align.LEFT);
     }
 }

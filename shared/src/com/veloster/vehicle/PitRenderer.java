@@ -837,7 +837,7 @@ public final class PitRenderer {
         paint.setColor(T(color));paint.setStrokeWidth(width);c.drawLine(x,y,x2,y2,paint);
     }
     private void text(Canvas c,String s,float x,float y,float size,int color,boolean bold){
-        paint.setColor(T(color));paint.setTextSize(size);paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);c.drawText(s,x,y,paint);
+        paint.setColor(T(color));paint.setTextSize(size);paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);NumText.draw(c,s,x,y,paint);
     }
     private void fitted(Canvas c,String s,float x,float y,float size,float width,int color){
         paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);

@@ -65,6 +65,7 @@ public class Canvas {
         if(was!=null)g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,was);
     }
     // Like Android's font fallback: Roboto for the glyphs it has, the CJK base font for the rest (Hangul).
+    public void drawText(String s,int start,int end,float x,float y,Paint p){drawText(s.substring(start,end),x,y,p);}
     public void drawText(String s,float x,float y,Paint p){
         apply(p);
         float w=measure(p,s),at=p.align==Paint.Align.CENTER?x-w/2:p.align==Paint.Align.RIGHT?x-w:x;

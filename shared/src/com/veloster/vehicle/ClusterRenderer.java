@@ -326,7 +326,7 @@ public final class ClusterRenderer {
     }
     private void text(Canvas c,String str,float x,float y,float size,int color,Paint.Align align,Typeface face,float scaleX,float skewX){
         p.setStyle(Paint.Style.FILL);p.setColor(col(color));p.setTypeface(face);p.setTextSize(size);p.setTextAlign(align);
-        p.setTextScaleX(scaleX);p.setTextSkewX(skewX);c.drawText(str,x,y,p);p.setTextScaleX(1);p.setTextSkewX(0);
+        p.setTextScaleX(scaleX);p.setTextSkewX(skewX);NumText.draw(c,str,x,y,p);p.setTextScaleX(1);p.setTextSkewX(0);
     }
     private static int mix(int a,int b,float t){
         int o=0xff000000;for(int sh=0;sh<24;sh+=8){int x=(a>>sh)&255,y=(b>>sh)&255;o|=Math.round(y+(x-y)*t)<<sh;}return o;

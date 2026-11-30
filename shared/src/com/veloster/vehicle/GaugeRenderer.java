@@ -14,7 +14,7 @@ public final class GaugeRenderer {
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);
     private static final int BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff8299a4,LINE=0xff293943;
-    private void text(Canvas c,String s,float x,float y,float size,int color){p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(Typeface.DEFAULT);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);c.drawText(s,x,y,p);}
+    private void text(Canvas c,String s,float x,float y,float size,int color){p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(Typeface.DEFAULT);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);NumText.draw(c,s,x,y,p);}
     /** Centered numeric readout with a fixed digit cell, so a narrow 1 does not make the whole value jitter as it changes. */
     private final RaceRenderer.Digits digitW=new RaceRenderer.Digits();
     private void number(Canvas c,String s,float cx,float y,float size,int color){
