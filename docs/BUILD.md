@@ -1,5 +1,7 @@
 # 공개 소스 빌드와 테스트
 
+> **[원작] 벨로스터 N 문서입니다.** 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)의 문서를 그대로 두었습니다(벨로스터 N 내비 `jsn_kr` 기준). 설치 스크립트 · APK · 메뉴 등록 절차는 i30 PD에 맞지 않을 수 있습니다. i30 PD 설치는 [`INSTALL.md`](../INSTALL.md), 화면 설명은 [`TABS.md`](../i30pd_port/app/TABS.md)를 보세요.
+
 ## 설치 파일과 빌드 결과 구분
 
 바로 설치할 파일은 `apks/`의 기존 서명된 배포본입니다. 아래 공개 빌더는 **서명 전 APK**까지만 만듭니다. 개인키·OEM SDK 구현·순정 APK·차량 로그가 필요하거나 포함되지 않으며 차량에 연결하지 않습니다.

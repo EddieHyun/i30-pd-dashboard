@@ -1,8 +1,10 @@
 # 내 앱 — 앱 실행과 내비 설정 바로가기
 
+> **[원작] 벨로스터 N 문서입니다.** 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)의 문서를 그대로 두었습니다(벨로스터 N 내비 `jsn_kr` 기준). 설치 스크립트 · APK · 메뉴 등록 절차는 i30 PD에 맞지 않을 수 있습니다. i30 PD 설치는 [`INSTALL.md`](../INSTALL.md), 화면 설명은 [`TABS.md`](../i30pd_port/app/TABS.md)를 보세요.
+
 한국어·영어 선택과 업데이트 변경점은 [언어 안내](LANGUAGES.md)를 참고하세요. 버튼 문구는 선택한 언어에 따라 표시됩니다.
 
-[English](MY_APPS.md) | **한국어** | [프로젝트](../README_ko.md)
+[English](MY_APPS.md) | **한국어** | [프로젝트](../README_veloster_ko.md)
 
 **내 앱**은 N 계기판·설치 앱·일부 내비 설정을 한곳에서 여는 별도 보조 앱입니다. 차량 값 수신 자체에 필요한 앱은 아니며 순정 홈을 교체하지 않습니다. 현재 사전 배포 버전은 **v10 / `1.9-i18n`**, 패키지는 `com.veloster.carplayhub`입니다. 초기 실험에서 남은 패키지 이름이며 무선 CarPlay 구현을 뜻하지 않습니다.
 

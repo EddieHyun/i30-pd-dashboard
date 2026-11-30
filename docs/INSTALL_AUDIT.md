@@ -1,5 +1,7 @@
 # Installation audit — 2026-10-26
 
+> **[원작] Original Veloster N document.** Kept as written in [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) (Veloster N head unit `jsn_kr`); its install scripts, APKs and menu steps may not fit the i30 PD. For the i30 PD see [`INSTALL.md`](../INSTALL.md) (Korean) and the [README](../README.md#english).
+
 Subsequent update: [Korean/English UI in v6/v10](LANGUAGES.md). This audit retains the v9 entry-fix history below.
 
 This audit responds to reports that installers could not find **My Apps** on the factory screen. It reviews the public package, source, historical vehicle records, and installation tooling. It is not a new vehicle session or a new compatibility claim.
