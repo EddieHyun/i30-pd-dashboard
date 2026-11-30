@@ -3,14 +3,15 @@ package com.veloster.car3d;
 import java.util.Locale;
 
 /**
- * Measuring switches for the 내 차 screen on the head unit (2026-11-30: 74-81 ms a frame in the car, the depth pass did not
- * help). Each is an `adb shell setprop debug.car3d.<name> <value>` read when the screen opens; unset = the normal screen.
+ * Measuring switches for the 내 차 screen on the head unit. The 11-30 car cycle (side view, old defaults 0.8 / depth pass /
+ * page behind / HUD every frame: 64 ms, 15 a second) fitted frame = about 35 ms fixed + 0.11 ms per 1000 rendered pixels;
+ * the depth pass cost 7 ms (vertices twice) and the page behind with the HUD 5-14 ms, so the defaults below. Each is an `adb shell setprop debug.car3d.<name> <value>` read when the screen opens; unset = the normal screen.
  *
- *   scale   0.4..1   render size (default 0.8)
+ *   scale   0.4..1   render size (default CarView.RENDER_SCALE 0.65; 0.8 before)
  *   behind  1        the dashboard page under the 3D view keeps drawing at its own rate (as before; default 0: it stops)
  *   hud     ms       the HUD over the 3D view redrawn at most this often; -1 with every car frame (as before); default 0:
  *                    when its status line changes, while touched, or every 0.5 s
- *   prepass 0        no depth pass
+ *   prepass 1        the depth pass (default 0: off; it made the car slower, not faster)
  *   shade   1 / 0    1: no backdrop reflection; 0: flat colours (the car's fragment cost floor)
  *   finish  0        no glFinish at the end of a frame (the time then is the CPU's part only; read the frame count)
  *   cap     ms       at most one 3D frame per this many ms
@@ -22,7 +23,7 @@ import java.util.Locale;
  */
 public final class CarProbe {
     public static volatile float scale = -1;   // < 0: CarView.RENDER_SCALE
-    public static volatile boolean behind = false, prepass = true, finish = true;
+    public static volatile boolean behind = false, prepass = false, finish = true;
     public static volatile int shade = 2, hudMs, capMs;
     /** Draw every loop (30 a second at most) although nothing moves: a probe is on. */
     static volatile boolean spin;
@@ -35,18 +36,18 @@ public final class CarProbe {
     static final long STEP_MS = 12000;
     /** name, scale, behind, hud ms, prepass, shade, finish, cap ms. The base first and last: drift between them is noise. */
     static final Object[][] CYCLE = {
-        {"base", .8f, false, 0, true, 2, true, 0},
-        {"old", .8f, true, -1, true, 2, true, 0},
-        {"behind1", .8f, true, 0, true, 2, true, 0},
-        {"hud-1", .8f, false, -1, true, 2, true, 0},
-        {"prepass0", .8f, false, 0, false, 2, true, 0},
-        {"shade1", .8f, false, 0, true, 1, true, 0},
-        {"shade0", .8f, false, 0, true, 0, true, 0},
-        {"scale0.5", .5f, false, 0, true, 2, true, 0},
-        {"scale1.0", 1f, false, 0, true, 2, true, 0},
-        {"finish0", .8f, false, 0, true, 2, false, 0},
-        {"all", .5f, false, 200, false, 1, true, 0},
-        {"base", .8f, false, 0, true, 2, true, 0},
+        {"base", CarView.RENDER_SCALE, false, 0, false, 2, true, 0},
+        {"old", .8f, true, -1, true, 2, true, 0},   // the defaults the 11-30 cycle measured
+        {"scale0.8", .8f, false, 0, false, 2, true, 0},
+        {"scale0.7", .7f, false, 0, false, 2, true, 0},
+        {"scale0.6", .6f, false, 0, false, 2, true, 0},
+        {"prepass1", CarView.RENDER_SCALE, false, 0, true, 2, true, 0},
+        {"behind1", CarView.RENDER_SCALE, true, 0, false, 2, true, 0},
+        {"hud-1", CarView.RENDER_SCALE, false, -1, false, 2, true, 0},
+        {"shade1", CarView.RENDER_SCALE, false, 0, false, 1, true, 0},
+        {"shade0", CarView.RENDER_SCALE, false, 0, false, 0, true, 0},
+        {"cap40", CarView.RENDER_SCALE, false, 0, false, 2, true, 40},
+        {"base", CarView.RENDER_SCALE, false, 0, false, 2, true, 0},
     };
 
     private CarProbe() {}
@@ -59,7 +60,7 @@ public final class CarProbe {
         float s = num(prop("scale"), -1);
         scale = s >= 0.4f && s <= 1f ? s : -1;
         behind = "1".equals(prop("behind"));
-        prepass = !"0".equals(prop("prepass"));
+        prepass = "1".equals(prop("prepass"));
         finish = !"0".equals(prop("finish"));
         int sh = (int) num(prop("shade"), 2);
         shade = sh >= 0 && sh <= 2 ? sh : 2;
@@ -75,7 +76,7 @@ public final class CarProbe {
     static void tick(long now) { if (cycle && now - stepAt >= STEP_MS) next(now); }
 
     /** Off the screen: everything back to normal (the dashboard draws again). */
-    static void reset() { cycle = false; spin = false; scale = -1; behind = false; prepass = finish = true; shade = 2; hudMs = capMs = 0; name = "set"; epoch++; }
+    static void reset() { cycle = false; spin = false; scale = -1; behind = prepass = false; finish = true; shade = 2; hudMs = capMs = 0; name = "set"; epoch++; }
 
     private static void next(long now) {
         step++;
@@ -92,7 +93,7 @@ public final class CarProbe {
         if (scale >= 0) b.append("scale").append(scale).append(' ');
         if (behind) b.append("behind1 ");
         if (hudMs != 0) b.append("hud").append(hudMs).append(' ');
-        if (!prepass) b.append("prepass0 ");
+        if (prepass) b.append("prepass1 ");
         if (shade != 2) b.append("shade").append(shade).append(' ');
         if (!finish) b.append("finish0 ");
         if (capMs > 0) b.append("cap").append(capMs).append(' ');
