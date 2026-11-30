@@ -1,5 +1,7 @@
 # 선택 사항: 순정 메뉴에 ‘내 앱’ 추가
 
+> **[원작] 벨로스터 N 문서입니다.** 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)의 문서를 그대로 두었습니다(벨로스터 N 내비 `jsn_kr` 기준). 설치 스크립트 · APK · 메뉴 등록 절차는 i30 PD에 맞지 않을 수 있습니다. i30 PD 설치는 [`INSTALL.md`](../INSTALL.md), 화면 설명은 [`TABS.md`](../i30pd_port/app/TABS.md)를 보세요.
+
 [English](MENU_ENTRY.md) | **한국어** | [설치 안내](INSTALL.md)
 
 **먼저 [내 앱 v9의 실행 바로가기](QUICK_ENTRY_ko.md)를 사용하세요.** 화면 가장자리 버튼·알림은 표준 Android 기능을 이용하며 순정 메뉴를 수정하지 않습니다. 아래는 기존 연구 차량에서 확인했던 **홈 → 전체 메뉴 2페이지 → 정보 → 내 앱** 경로를 만드는 고급 대안입니다. 모든 차량에 통하는 패치가 아닙니다.

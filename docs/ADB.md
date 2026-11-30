@@ -1,5 +1,7 @@
 # ADB 진입과 USB 연결
 
+> **[원작] 벨로스터 N 문서입니다.** 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)의 문서를 그대로 두었습니다(벨로스터 N 내비 `jsn_kr` 기준). 설치 스크립트 · APK · 메뉴 등록 절차는 i30 PD에 맞지 않을 수 있습니다. i30 PD 설치는 [`INSTALL.md`](../INSTALL.md), 화면 설명은 [`TABS.md`](../i30pd_port/app/TABS.md)를 보세요.
+
 [English](ADB_EN.md) | **한국어**
 
 ## 무엇까지 확인했나

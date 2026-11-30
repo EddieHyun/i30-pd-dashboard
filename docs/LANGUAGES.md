@@ -1,5 +1,7 @@
 # Korean and English UI
 
+> **[원작] Original Veloster N document.** Kept as written in [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) (Veloster N head unit `jsn_kr`); its install scripts, APKs and menu steps may not fit the i30 PD. For the i30 PD see [`INSTALL.md`](../INSTALL.md) (Korean) and the [README](../README.md#english).
+
 My Apps **v10** and N Dashboard **v6** support Korean and English. The default is **System**: Korean when the head-unit system language is Korean, English for all other system languages. This changes only our apps' display text; it does not change the vehicle/system language, numeric formatting, data decoding, units, or stored gauge/graph layouts.
 
 - **My Apps:** open **Language / 언어** in the top bar. Select System, 한국어, or English, then Save. An enabled edge button and notification refresh in the selected language.

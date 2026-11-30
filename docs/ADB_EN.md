@@ -1,5 +1,7 @@
 # ADB access and USB connection
 
+> **[원작] Original Veloster N document.** Kept as written in [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) (Veloster N head unit `jsn_kr`); its install scripts, APKs and menu steps may not fit the i30 PD. For the i30 PD see [`INSTALL.md`](../INSTALL.md) (Korean) and the [README](../README.md#english).
+
 **English** | [한국어](ADB.md)
 
 ## What has actually been established

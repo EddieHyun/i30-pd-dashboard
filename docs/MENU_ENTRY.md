@@ -1,5 +1,7 @@
 # Optional factory-menu entry — exact supported build only
 
+> **[원작] Original Veloster N document.** Kept as written in [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) (Veloster N head unit `jsn_kr`); its install scripts, APKs and menu steps may not fit the i30 PD. For the i30 PD see [`INSTALL.md`](../INSTALL.md) (Korean) and the [README](../README.md#english).
+
 **English** | [한국어](MENU_ENTRY_ko.md) | [Installation](INSTALL_EN.md)
 
 **Try [My Apps v9 Quick entry](QUICK_ENTRY.md) first.** Its floating button and notification use standard Android APIs and do not need OEM menu modifications. This advanced alternative recreates the factory **HOME → All menus → page 2 → Information → My Apps** route previously checked on the research vehicle. It is not a universal menu patch.

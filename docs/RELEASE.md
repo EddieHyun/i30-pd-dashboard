@@ -1,5 +1,7 @@
 # Current release: v2026.10.26-i18n — prerelease
 
+> **[원작] Original Veloster N document.** Kept as written in [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) (Veloster N head unit `jsn_kr`); its install scripts, APKs and menu steps may not fit the i30 PD. For the i30 PD see [`INSTALL.md`](../INSTALL.md) (Korean) and the [README](../README.md#english).
+
 My Apps **v10 / 1.9-i18n** and N Dashboard **v6 / 1.5-i18n** add Korean/English display text, system-language defaults, per-app saved selection, localized launcher labels, and live language refresh for the edge shortcut/notification. [Language guide](LANGUAGES.md).
 
 ADB entry and the single installation command are unchanged. The complete archive is `veloster-n-dashboard-v2026.10.26-i18n.zip`. Current source corresponds to v6/v10; the prior v5/v9 source is retained at `e02bc1f`. Older APKs and release archives remain unchanged.
