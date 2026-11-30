@@ -467,7 +467,7 @@ public final class PitRenderer {
     /** 설정 → 내비 (VehicleDash fills it from NaviPatchStatus / NaviPatchService and its own switches): the patch state
      *  (NaviPatchStatus order), the install in progress (step: a UiText key, detail: the failure), driving (설치 blocked),
      *  the OSD / HUD switches and the opacity index (SettingsLayout.NAVI_ALPHAS). */
-    public static final class NaviView{public int state=1,percent=-1,alpha;public String step="",detail="";public boolean busy,error,driving,osd=true,hud;}
+    public static final class NaviView{public int state=1,percent=-1,alpha;public String step="",detail="";public boolean busy,error,driving,osd,hud;}
     public NaviView navi=new NaviView();
     /** 진단 → USB 디버깅: the port's state (UsbDebugControl.status, read by VehicleDash when the pane opens and after a
      *  switch) and the start-up option (BootReceiver turns debugging on after a boot when it is set). */
