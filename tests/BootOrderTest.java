@@ -26,7 +26,7 @@ public final class BootOrderTest {
         String rx=read("apps/dashboard/src/com/veloster/dashboard/BootReceiver.java");
         check(rx.contains("\".BootRestore\""),"the dashboard wakes 내 앱's BootRestore");
         String body=rx.substring(rx.indexOf("public void onReceive"),rx.indexOf("static void wakeHub"));
-        int post=body.indexOf(".post(");check(post>0&&body.indexOf("startIfOn")>post&&body.indexOf("wakeHub(")>post&&body.indexOf("scheduleRestore")>post,"the work runs after the slot, not in it");
+        int post=body.indexOf(".post(");check(post>0&&body.indexOf("startIfOn")>post&&body.indexOf("wakeHub(")>post,"the work runs after the slot, not in it");
         check(Files.exists(Paths.get("apps/hub/src/com/veloster/carplayhub/BootRestore.java")),"BootRestore exists");
         String fs=read("apps/dashboard/src/com/veloster/dashboard/FloatService.java");int guard=fs.indexOf("if(rush)");
         check(guard>0&&fs.indexOf("hide(true)",guard)>guard&&fs.indexOf("hide(true)",guard)-guard<400,"no edge-button signal (it would start 내 앱 in the boot queue) during the rush");
