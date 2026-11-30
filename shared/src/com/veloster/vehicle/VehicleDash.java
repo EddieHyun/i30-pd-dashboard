@@ -687,6 +687,11 @@ public final class VehicleDash extends View implements Runnable {
             FloatPanel.count=FloatPanel.fitCount(FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape,FloatPanel.count);
             int scr=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);FloatPanel.screen=ClusterPicker.has(scr)?scr:ClusterPicker.OVERVIEW;FloatPanel.alpha=al>=0&&al<FloatPanel.ALPHA_NAMES.length?al:1;
             FloatPanel.shiftTarget=p.getInt("shift_target",0);   // the edge flashes at 설정 → RPM's shift point
+            {boolean on=p.getBoolean("shift_beep",false);SettingsLayout.floatBeep=on&&p.getBoolean("float_beep",false);   // the window's sounds (chimeTick, shiftTick) without the dashboard
+             floatBeepSound=Math.max(0,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("shift_beep_sound",0)));floatBeepVol=Math.max(0,Math.min(200,p.getInt("shift_beep_vol",70)));
+             floatDownScope=Math.max(0,Math.min(SettingsLayout.DOWN_SCOPES.length-1,p.getInt("downshift_scope",0)));
+             for(int k=0;k<3;k++)FLOAT_DOWNS[k]=Math.max(-1,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("downshift_sound_"+(k+1),SettingsLayout.DOWN_DEFAULT[k])));
+             SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));SpeedChime.kmh=p.getInt("speed_chime_kmh",0);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));}
             FloatPanel.corner=FloatPanel.CORNER_THEME;FloatPanel.color=FloatPanel.COLOR_THEME;   // the 모서리 / 색 rows are gone: the theme's (an earlier pick is ignored)
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
             for(int k=0;k<FloatPanel.MAX_CELLS;k++){int v=p.getInt("float_cell_"+k,-1);FloatPanel.cells[k]=FloatPanel.pseudo(v)||v>=0&&v<Telemetry.LABELS.length?v:-1;int g=p.getInt("float_graph_"+k,0);FloatPanel.graphs[k]=g>=0&&g<FloatPanel.GRAPH_NAMES.length?g:0;}}
@@ -725,22 +730,32 @@ public final class VehicleDash extends View implements Runnable {
     /** The floating window's tick: starts or stops the engine sound as soundWanted says (the dashboard's own loop may not run while
      *  it is stopped). Needs the dashboard to have been opened once since boot: the sound belongs to its view. */
     public static void soundTick(){VehicleDash d=current.get();if(d==null||d.sound==null)return;d.sound.play(d.soundWanted()?d.soundRoute:-1);}
-    public static void chimeTick(){
-        VehicleDash d=current.get();if(d==null||d.beep==null||SpeedChime.kmh<=0)return;
+    /** The floating window's sounds when there is no dashboard view: at boot the window starts first and the view (which held
+     *  the beep and its settings) is made only when the dashboard is opened, and it can be collected after its activity goes.
+     *  Before 2026-11-30 the 과속 차임 and 플로팅 중 변속 알림 stayed silent then ("소리가 대시보드를 한 번 켜야 난다").
+     *  Settings from loadFloat (the window's start, and each time the dashboard leaves the screen). */
+    private static ShiftBeep floatBeeper;private static final ShiftGuide.Beep FLOAT_EDGE=new ShiftGuide.Beep();private static final RevMatch.Cue FLOAT_DOWN=new RevMatch.Cue();private static final SpeedChime FLOAT_CHIME=new SpeedChime();
+    private static int floatBeepSound,floatBeepVol=70,floatDownScope;private static final int[] FLOAT_DOWNS=SettingsLayout.DOWN_DEFAULT.clone();
+    private static ShiftBeep beeper(android.content.Context c,VehicleDash d){if(d!=null&&d.beep!=null)return d.beep;if(floatBeeper==null)floatBeeper=new ShiftBeep(c);return floatBeeper;}
+    private static EngineSound mixPath(VehicleDash d){return d!=null&&d.soundOn&&d.soundRoute==0?d.sound:null;}
+    public static void chimeTick(android.content.Context c){
+        if(SpeedChime.kmh<=0)return;VehicleDash d=current.get();SpeedChime ch=d!=null?d.chime:FLOAT_CHIME;
         long now=SystemClock.elapsedRealtime();Telemetry.Sample sp=DATA.sample(7,now);
-        if(d.chime.due(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN,now)&&d.beep.playChime(d.soundOn&&d.soundRoute==0?d.sound:null,SpeedChime.sound,SettingsLayout.fxVol/100f))d.chime.rang(now);
+        if(ch.due(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN,now)&&beeper(c,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f))ch.rang(now);
     }
     /** The floating window's tick (FloatService): while the dashboard is away its onDraw does not run, so the shift beep and
      *  the downshift sounds are worked out here from the samples, with the same edges and settings (the 맞춤 소리 화면 scope
      *  against the screen last shown). Only with 플로팅 중 변속 알림 on. */
-    public static void shiftTick(){
-        VehicleDash d=current.get();if(d==null||d.beep==null||!SettingsLayout.floatBeep||d.resumed)return;
+    public static void shiftTick(android.content.Context c){
+        VehicleDash d=current.get();if(!SettingsLayout.floatBeep||d!=null&&d.resumed)return;
         long now=SystemClock.elapsedRealtime();Telemetry.Sample[] s=DATA.snapshot(now);VehicleProfile p=DATA.profile();
-        boolean scoped=SettingsLayout.downScreen(d.downScope,d.screen),clutch=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
-        EngineSound mix=d.soundOn&&d.soundRoute==0?d.sound:null;
-        if(d.beepEdge.fire(ShiftGuide.evaluate(s,d.shiftTarget,p).shift&&!(scoped&&clutch),now)&&d.beepOn)d.beep.play(mix,d.beepSound,d.beepVol/100f);
-        int dn=d.downCue.fire(scoped?RevMatch.downs(s,p):0,now);
-        if(dn>0&&d.downSounds[dn-1]>=0)d.beep.play(mix,d.downSounds[dn-1],d.beepVol/100f);
+        int scope=d!=null?d.downScope:floatDownScope,vol=d!=null?d.beepVol:floatBeepVol;int[] downs=d!=null?d.downSounds:FLOAT_DOWNS;
+        boolean scoped=SettingsLayout.downScreen(scope,d!=null?d.screen:FloatPanel.screen),clutch=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
+        ShiftBeep b=beeper(c,d);EngineSound mix=mixPath(d);
+        if((d!=null?d.beepEdge:FLOAT_EDGE).fire(ShiftGuide.evaluate(s,d!=null?d.shiftTarget:FloatPanel.shiftTarget,p).shift&&!(scoped&&clutch),now))   // floatBeep holds only with the beep on
+            {b.play(mix,d!=null?d.beepSound:floatBeepSound,vol/100f);android.util.Log.i("VehicleDash","Float shift beep"+(d==null?" (no dashboard view)":""));}
+        int dn=(d!=null?d.downCue:FLOAT_DOWN).fire(scoped?RevMatch.downs(s,p):0,now);
+        if(dn>0&&downs[dn-1]>=0)b.play(mix,downs[dn-1],vol/100f);
     }
     public static boolean diesel(){return DATA.profile().fuel==VehicleProfile.Fuel.DIESEL;}
     public static VehicleProfile profileNow(){return DATA.profile();}

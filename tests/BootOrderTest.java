@@ -30,6 +30,14 @@ public final class BootOrderTest {
         check(Files.exists(Paths.get("apps/hub/src/com/veloster/carplayhub/BootRestore.java")),"BootRestore exists");
         String fs=read("apps/dashboard/src/com/veloster/dashboard/FloatService.java");int guard=fs.indexOf("if(rush)");
         check(guard>0&&fs.indexOf("hide(true)",guard)>guard&&fs.indexOf("hide(true)",guard)-guard<400,"no edge-button signal (it would start 내 앱 in the boot queue) during the rush");
+
+        // the floating window's beeps from boot, before the dashboard is ever opened (2026-11-30): no dashboard view needed
+        String vd=read("shared/src/com/veloster/vehicle/VehicleDash.java");
+        for(String t:new String[]{"public static void shiftTick(","public static void chimeTick("}){int i=vd.indexOf(t);check(i>0,t);
+            String head=vd.substring(i,vd.indexOf("long now",i));check(!head.contains("d==null||"),t+" plays without the dashboard view");}
+        String lf=vd.substring(vd.indexOf("public static void loadFloat("),vd.indexOf("private static void saveFloat("));
+        check(lf.contains("\"float_beep\"")&&lf.contains("\"speed_chime_kmh\"")&&lf.contains("\"shift_beep_sound\""),"the window loads the beep settings itself");
+        check(read("apps/dashboard/src/com/veloster/dashboard/FloatService.java").contains("VehicleDash.shiftTick(this)"),"FloatService hands its context for the beep");
         System.out.println("PASS: BootOrderTest");
     }
 }
