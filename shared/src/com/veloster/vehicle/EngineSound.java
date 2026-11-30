@@ -39,6 +39,12 @@ final class EngineSound implements Runnable {
     private volatile int beepPos;
     private volatile float beepGain=1;
     EngineSound(Context context,Telemetry data){this.context=context;this.data=data;}
+    /** One per process (2026-11-30): the dashboard view and the floating window drive the same synth, so 엔진 사운드 = 항상
+     *  plays without the view and the two never play at once (play() is idempotent per route). Cheap until play() starts its thread. */
+    private static EngineSound one;
+    static synchronized EngineSound shared(Context c,Telemetry data){if(one==null)one=new EngineSound(c.getApplicationContext(),data);return one;}
+    /** The route playing (-1 = off). */
+    synchronized int route(){return route;}
     void volume(int percent){volume=Math.max(0,Math.min(200,percent))/100f;}   // up to 200 %: EngineSynth drives the extra into the soft clip
     /** Queue a beep to ride on the next blocks of the engine stream at gain g (0..2, above 1 clips harder). A new beep replaces one still playing. */
     void mixBeep(short[] pcm,float g){beepGain=Math.max(0,Math.min(2,g));beepPos=0;beepMix=pcm;}
