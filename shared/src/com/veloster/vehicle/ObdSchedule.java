@@ -25,12 +25,12 @@ public final class ObdSchedule {
         /** key is what the sink gets (a mode 01 PID, or Telemetry.DID_*); dropAfter = misses in a row that stop it, 0 = never. */
         public Poll(int ecu,byte[] req,int key,long every,int dropAfter){this.ecu=ecu;this.req=req;this.key=key;this.every=every;this.dropAfter=dropAfter;}
         public boolean active(){return dropAfter==0||misses<dropAfter;}
-        /** Dropped on timeouts alone (no reply, "none"): another tester (a DAG3) may hold the ECU, so it is tried again
-         *  once a RETRY_MS. A refusal (7F) from an ECU that never answered it means the ECU lacks it: it stays dropped. One
-         *  that has answered before is tried again too: a refusal there is another tester's reply on the shared channel
-         *  taken for ours (2026-11-27: a DID sweep on the same TCU dropped 01A4 and E001 for the whole drive, so the clutch
-         *  and oil temperatures went blank). */
-        public boolean retrying(){return !active()&&("none".equals(bad)||answered>0);}
+        /** A dropped request is always tried again: once a RETRY_MS, or three periods on if it has answered before (done()).
+         *  A refusal (7F) is not proof the ECU lacks it: on the shared diagnostic channel another tester's reply is taken for
+         *  ours (2026-11-27: the Pi's DID sweep dropped 01A4 / E001; the same morning's Bluelink remote start, boot mode
+         *  SMS_MESSAGE, left E001 "0/3 7F 22 31 off" and 01A4 "1/4 7F off" for the whole drive while a probe got 62 E0 01).
+         *  ponytail: an ECU that really lacks it (a petrol engine's DPF identifiers) costs one request a minute each. */
+        public boolean retrying(){return !active();}
         public int dropAfter(){return dropAfter;}
         public int misses(){return misses;}
     }
@@ -73,7 +73,7 @@ public final class ObdSchedule {
     /** A dropped request that has answered before is asked again after three of its periods (at least 3 s), not a minute:
      *  the ECU is there and was only busy. At a minute the 7DCT clutch temperatures went stale (60 s) and showed "-" after
      *  three missed replies in a row (an owner's record: 01A4 802/819, "none retry"). One that never answered (a 6MT has no
-     *  TCU, a DAG3 holding the engine) still waits RETRY_MS. */
+     *  TCU, a DAG3 holding the engine, another tester's refusal at a remote start) waits RETRY_MS. */
     public void done(Poll p,long now,boolean ok){p.misses=ok?0:p.misses+1;p.sent++;if(ok)p.answered++;
         p.due=now+(p.active()?(ok?p.every:missedEvery(p)):p.answered>0?Math.max(3000,p.every*3):RETRY_MS);}
     /** A slow value (fuel level, asked every 30 s) whose reply was missed is asked again in FAST_MS, not a period on: two
@@ -105,7 +105,7 @@ public final class ObdSchedule {
             for(int i=1;i<p.req.length;i++)b.append(String.format("%02X",p.req[i]&255));
             b.append(' ').append(p.answered).append('/').append(p.sent);
             if(p.answered<p.sent&&p.bad.length()>0)b.append(' ').append(p.bad);
-            if(!p.active())b.append(p.retrying()?" retry":" off");}
+            if(!p.active())b.append(" retry");}
         return b.toString();
     }
     /** Requests a second if every entry stays active. */
