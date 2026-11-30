@@ -342,6 +342,7 @@ public final class UiText {
         EN.put("구간 아래에서 가속하면 측정","starts when you accelerate through the range");
         EN.put("구간 진행 중","Stage running");
         EN.put("구성(코딩) 안 됨","Not configured (coded)");
+        EN.put("권한 없음","No permission");
         EN.put("그대로 표시","shown as usual");
         EN.put("그라파이트","Graphite");
         EN.put("그래프","Graphs");
@@ -617,6 +618,7 @@ public final class UiText {
         EN.put("루트 작업이 끝나지 않았습니다: ","The root step did not finish: ");
         EN.put("마리나 블루","Marina Blue");
         EN.put("마젠타","Magenta");
+        EN.put("마지막","Last");
         EN.put("마지막 교환 시점을 넣으면","and enter its last change:");
         EN.put("마지막 보충","Last top-up");
         EN.put("마지막 조회","Last read");
@@ -695,6 +697,7 @@ public final class UiText {
         EN.put("배터리 전압 낮음","Battery voltage low");
         EN.put("배터리 전압 높음","Battery voltage high");
         EN.put("배터리 전압 불안정","Battery voltage unstable");
+        EN.put("배터리 통계 자동 정리","Auto-clear battery stats");
         EN.put("배터리(시스템) 전압 이상","Battery (system) voltage fault");
         EN.put("백업 저장 실패. 무선 설정을 변경하지 않았습니다.","Backup could not be saved. Wireless settings were not changed.");
         EN.put("버스 오프","Bus off");
@@ -758,6 +761,7 @@ public final class UiText {
         EN.put("부스트 bar","Boost bar");
         EN.put("부스트 →","Boost →");
         EN.put("부정 출발","Red light");
+        EN.put("부팅 4분 뒤 순정 배터리 통계를 비웁니다","Empties the stock battery stats 4 min after boot");
         EN.put("부품 고장","Component failure");
         EN.put("부품 내부 고장","Component internal failure");
         EN.put("부하","Load");
@@ -853,6 +857,7 @@ public final class UiText {
         EN.put("샴페인","Champagne");
         EN.put("섀시 (제동 · 조향 · 서스펜션)","Chassis (brakes · steering · suspension)");
         EN.put("서명이 맞지 않습니다. 배포 파일을 다시 받아 USB에 넣으세요.","The signature does not match. Download the release files onto the stick again.");
+        EN.put("서비스 없음","No service");
         EN.put("서울","Seoul");
         EN.put("서킷","Circuit");
         EN.put("서킷 선택","Choose circuit");
@@ -1260,6 +1265,7 @@ public final class UiText {
         EN.put("음악","Music");
         EN.put("음악 띠","Music strip");
         EN.put("음악 제어 요청을 보낼 수 없습니다","Could not send the playback command");
+        EN.put("응답 없음","No reply");
         EN.put("응답 없음 (미장착일 수 있음)","no reply (may not be fitted)");
         EN.put("응답이 없습니다.","No answer.");
         EN.put("응답한 제어기가 없습니다. 시동을 켠 상태에서 다시 조회하세요.","No control unit answered. Turn the ignition on and read again.");

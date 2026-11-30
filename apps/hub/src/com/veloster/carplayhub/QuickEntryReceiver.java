@@ -13,6 +13,7 @@ public final class QuickEntryReceiver extends BroadcastReceiver {
             QuickEntryService.restore(context);
             StarKey.dashboard(context,false);   // ☆ toggle: a ☆ left on its stock function when the head unit went off is ours again
             ModeKey.start(context);             // MODE 버튼 → 계기판: left on, it listens again after boot
+            StatsReset.schedule(context);       // 배터리 통계 자동 정리: once a boot, a few minutes in
         }
         // consent skip hidden: ConsentSkip.onWake not sent (did not work in the car)
     }
