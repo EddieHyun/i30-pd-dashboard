@@ -24,7 +24,7 @@ public final class ObdScheduleTest {
         }
         check(nf>=110&&nf<=121,"fast value about once a second ("+nf+")");
         check(ns==4,"slow value every 30 s ("+ns+")");
-        check(!dct.active()&&dct.misses()==3,"three misses in a row drop a request");
+        check(!dct.active()&&dct.misses()>=3,"three misses in a row drop a request (then a retry a minute on)");
         check(t.untilNext(now)>=0,"the others stay scheduled");
 
         // a late request is sent once, then waits a full period (no catch-up burst)
@@ -38,7 +38,14 @@ public final class ObdScheduleTest {
         check(r.retrying()&&v.next(15999)==null&&v.next(16000)==r,"a refusal after an answer (another tester's reply taken for ours): asked again three periods later");
         {ObdSchedule.Poll n=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xED,0x03},0xED03,2000,3);ObdSchedule z=new ObdSchedule(n);
          n.bad="7F 22 31";z.done(n,0,false);z.done(n,2000,false);z.done(n,4000,false);
-         check(!n.active()&&!n.retrying()&&z.next(1000000)==null&&z.summary().endsWith("off"),"refused and never answered: the ECU lacks it, it stays off ("+z.summary()+")");}
+         check(!n.active()&&n.retrying()&&z.next(5000)==null&&z.next(64000)==n&&z.summary().endsWith("7F 22 31 retry"),"refused and never answered: still tried again a minute on, not off for the drive ("+z.summary()+")");}
+        // a Bluelink remote start (11-27 07:35, boot mode SMS_MESSAGE): another tester's 7F taken for ours from the first request,
+        // so E001 (oil) and 01A4 (clutch) never answered and went off for the whole drive. Now: refused, then a minute on it answers
+        {ObdSchedule.Poll e=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xE0,0x01},Telemetry.DID_E001,5000,3);ObdSchedule rs=new ObdSchedule(e);long t0=0;
+         e.bad="7F 22 31";for(int i=0;i<3;i++){check(rs.next(t0)==e,"remote start: asked at "+t0);rs.done(e,t0,false);t0+=5000;}
+         check(!e.active()&&rs.untilNext(10000)==ObdSchedule.RETRY_MS,"remote start: dropped, retry a minute on");
+         for(int i=0;i<5;i++){t0=10000+(i+1)*ObdSchedule.RETRY_MS;check(rs.next(t0-1)==null&&rs.next(t0)==e,"still refused, retry "+(i+1)+" a minute later");rs.done(e,t0,false);}
+         rs.done(e,t0+ObdSchedule.RETRY_MS,true);check(e.active()&&rs.untilNext(t0+ObdSchedule.RETRY_MS)==5000&&rs.summary().startsWith("E001 1/"),"answers once the car settles: back to its period ("+rs.summary()+")");}
         // timeouts alone (a DAG3 holding the engine) drop it to a retry a minute on; an answer brings it back
         ObdSchedule.Poll w=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xED,0x03},2,2000,3);ObdSchedule x=new ObdSchedule(w);
         w.bad="none";x.done(w,0,false);x.done(w,2000,false);x.done(w,4000,false);
