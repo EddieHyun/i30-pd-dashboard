@@ -34,7 +34,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     /** Backdrop panorama (sharp, behind the car) and a small blurred copy for the reflections; uploaded on the GL thread. */
     private Bitmap skyBmp, envBmp;
     private boolean skyUploaded;
-    private int texSky, texEnv;
+    private int texSky, texEnv, texEnvCube;
     private final float[] bodyM = new float[16], spot = new float[4], spotW = new float[4], spotN = new float[4];
     private final float[] paint = {0.20f, 0.44f, 0.71f};
     private boolean paintOn;
@@ -88,9 +88,9 @@ final class CarRenderer implements GLSurfaceView.Renderer {
 
     // ---- GL thread -----------------------------------------------------------------------------------------------
     @Override public void onSurfaceCreated(GL10 unused, EGLConfig config) {
-        synchronized (lock) { uploaded = false; skyUploaded = false; plateUploaded = false; texSky = texEnv = texPlate = 0; }   // a new context: every buffer and texture is gone
-        bodyV = new Program[3]; lampV = new Program[3]; glassV = new Program[3]; floorV = new Program[3];
-        select(2);
+        synchronized (lock) { uploaded = false; skyUploaded = false; plateUploaded = false; texSky = texEnv = texEnvCube = texPlate = 0; }   // a new context: every buffer and texture is gone
+        bodyV = new Program[4]; lampV = new Program[4]; glassV = new Program[4]; floorV = new Program[4];
+        select(CarProbe.DEFAULT_SHADE);
         halo = new Program(HALO_VS, HALO_FS); rim = new Program(RIM_VS, RIM_FS); sky = new Program(SKY_VS, SKY_FS);
         depth = new Program(DEPTH_VS, DEPTH_FS);
         quad = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
@@ -106,16 +106,37 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         Matrix.perspectiveM(proj, 0, 36f, width / (float) height, 0.3f, 60f);
     }
 
-    // ---- CarProbe: the shading levels (2 full, 1 no backdrop reflection, 0 flat colours), built when first asked for -------
+    // ---- CarProbe: the shading levels (3 cube-map reflection, 2 the panorama reflection before it, 1 no backdrop
+    // reflection, 0 flat colours), built when first asked for ------------------------------------------------------------
     private Program[] bodyV, lampV, glassV, floorV;
     private void select(int sh) {
         if (bodyV[sh] == null) {
-            bodyV[sh] = new Program(BODY_VS, sh == 0 ? FLAT_BODY_FS : sh == 1 ? noRefl(BODY_FS) : BODY_FS);
-            lampV[sh] = new Program(LAMP_VS, sh == 0 ? FLAT_LAMP_FS : sh == 1 ? noRefl(LAMP_FS) : LAMP_FS);
-            glassV[sh] = new Program(BODY_VS, sh == 0 ? FLAT_GLASS_FS : sh == 1 ? noRefl(GLASS_FS) : GLASS_FS);
-            floorV[sh] = new Program(FLOOR_VS, sh == 2 ? FLOOR_FS : noRefl(FLOOR_FS));
+            if (sh == 3) {
+                bodyV[3] = new Program(cubeVS(BODY_VS), cubeFS(BODY_FS)); lampV[3] = new Program(cubeVS(LAMP_VS), cubeFS(LAMP_FS));
+                glassV[3] = new Program(cubeVS(BODY_VS), cubeFS(GLASS_FS)); floorV[3] = new Program(FLOOR_VS, cubeFS(FLOOR_FS));
+            } else {
+                bodyV[sh] = new Program(BODY_VS, sh == 0 ? FLAT_BODY_FS : sh == 1 ? noRefl(BODY_FS) : BODY_FS);
+                lampV[sh] = new Program(LAMP_VS, sh == 0 ? FLAT_LAMP_FS : sh == 1 ? noRefl(LAMP_FS) : LAMP_FS);
+                glassV[sh] = new Program(BODY_VS, sh == 0 ? FLAT_GLASS_FS : sh == 1 ? noRefl(GLASS_FS) : GLASS_FS);
+                floorV[sh] = new Program(FLOOR_VS, sh == 2 ? FLOOR_FS : noRefl(FLOOR_FS));
+            }
         }
         body = bodyV[sh]; lamp = lampV[sh]; glass = glassV[sh]; floor = floorV[sh];
+    }
+    /** The reflected direction per vertex, not per pixel: reflect(point - eye, n) unnormalised is linear across a flat
+     *  face, so the interpolated vector is exact there (close on the smooth curved panels); the cube lookup needs no
+     *  normalising. uEyeV, not uEye: a uniform in both shaders must match in precision (highp here, mediump there). */
+    private static String cubeVS(String vs) {
+        return vs.replace("varying vec3 vN;", "uniform vec3 uEyeV; varying vec3 vR; varying vec3 vN;")
+            .replace(" gl_Position=uMVP*vec4(aPos,1.0); }", " vR=reflect(vW-uEyeV,normalize(vN)); gl_Position=uMVP*vec4(aPos,1.0); }");
+    }
+    /** The backdrop reflection from the cube map (texture unit 4): one lookup, no atan / asin per pixel (11-30 in the car the
+     *  panorama lookup cost about 12-20 ms a frame, shade1 vs base). The floor's direction stays per pixel. */
+    private static String cubeFS(String fs) {
+        return fs.replace("uniform sampler2D uEnv; uniform float uEnvGain;", "uniform samplerCube uEnvC; uniform float uEnvGain; varying vec3 vR;")
+            .replace(" vec3 sky=env(uEnv,r)*uEnvGain;", " vec3 sky=textureCube(uEnvC,vR).rgb*uEnvGain;")
+            .replace("uniform sampler2D uEnv; uniform float uRefl;", "uniform samplerCube uEnvC; uniform float uRefl;")
+            .replace("env(uEnv,vec3(vd.x,-vd.y,vd.z))", "textureCube(uEnvC,vec3(vd.x,-vd.y,vd.z)).rgb");
     }
     /** The backdrop reflection as a flat grey: no atan / asin / texture lookup per pixel. */
     private static String noRefl(String fs) {
@@ -129,7 +150,8 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private final com.veloster.neondrive.FrameStat stat = new com.veloster.neondrive.FrameStat("car3d");
     @Override public void onDrawFrame(GL10 unused) {
         long t0 = System.nanoTime();
-        if (CarProbe.shade != 2 || body != bodyV[2]) select(Math.max(0, Math.min(2, CarProbe.shade)));
+        int sh = Math.max(0, Math.min(3, CarProbe.shade));
+        if (body != bodyV[sh]) select(sh);
         float yaw, pitch, dist, wd, roll, pGloss, bl, road; int sc; boolean pOn; float[] g = new float[CarState.GROUPS]; float[] pc = new float[3];
         CarModel m;
         synchronized (lock) {
@@ -143,8 +165,8 @@ final class CarRenderer implements GLSurfaceView.Renderer {
                 texPlate = texture(plateBmp); plateUploaded = true;
             }
             if (skyBmp != null && !skyUploaded) {
-                if (texSky != 0) GLES20.glDeleteTextures(2, new int[] {texSky, texEnv}, 0);
-                texSky = panorama(skyBmp); texEnv = panorama(envBmp); skyUploaded = true;
+                if (texSky != 0) GLES20.glDeleteTextures(3, new int[] {texSky, texEnv, texEnvCube}, 0);
+                texSky = panorama(skyBmp); texEnv = panorama(envBmp); texEnvCube = cube(envBmp); skyUploaded = true;
             }
         }
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
@@ -159,6 +181,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glDisable(GLES20.GL_CULL_FACE);   // the model has double-sided parts; shaders flip back faces
         GLES20.glActiveTexture(GLES20.GL_TEXTURE2); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texEnv);   // reflections, every program
         GLES20.glActiveTexture(GLES20.GL_TEXTURE3); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texSky);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE4); GLES20.glBindTexture(GLES20.GL_TEXTURE_CUBE_MAP, texEnvCube);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glDepthFunc(GLES20.GL_LEQUAL);
@@ -182,6 +205,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         // Opaque body, then lamps.
         body.use();
         GLES20.glUniform3f(body.u("uEye"), eye[0], eye[1], eye[2]);
+        GLES20.glUniform3f(body.u("uEyeV"), eye[0], eye[1], eye[2]);
         env(body, sc);
         GLES20.glUniform3f(body.u("uPaint"), pc[0], pc[1], pc[2]);
         GLES20.glUniform1f(body.u("uPaintOn"), pOn ? 1f : 0f);
@@ -189,6 +213,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         for (int i = 0; i < m.chunks.length; i++) if (m.chunks[i].program == CarModel.BODY) drawChunk(body, m, i, wd, roll);
         lamp.use();
         GLES20.glUniform3f(lamp.u("uEye"), eye[0], eye[1], eye[2]);
+        GLES20.glUniform3f(lamp.u("uEyeV"), eye[0], eye[1], eye[2]);
         env(lamp, sc);
         GLES20.glUniform1fv(lamp.u("uGlow"), CarState.GROUPS, g, 0);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texBase);
@@ -215,6 +240,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(false);
         glass.use();
         GLES20.glUniform3f(glass.u("uEye"), eye[0], eye[1], eye[2]);
+        GLES20.glUniform3f(glass.u("uEyeV"), eye[0], eye[1], eye[2]);
         env(glass, sc);
         GLES20.glUniform3f(glass.u("uPaint"), pc[0], pc[1], pc[2]);
         GLES20.glUniform1f(glass.u("uPaintOn"), 0f);
@@ -288,6 +314,26 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         return t[0];
     }
 
+    /** The blurred panorama as a 128-texel cube map (0.7 deg a texel, as the 512-wide panorama); linear, no mipmaps (the
+     *  copy is blurred already). Built once per backdrop, about 0.1 M pixels on the CPU. */
+    static final int CUBE = 128;
+    private static int cube(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight(); int[] px = new int[w * h]; b.getPixels(px, 0, w, 0, 0, w, h);
+        int[] t = new int[1];
+        GLES20.glGenTextures(1, t, 0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_CUBE_MAP, t[0]);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_CUBE_MAP, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_CUBE_MAP, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_CUBE_MAP, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_CUBE_MAP, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        ByteBuffer buf = ByteBuffer.allocateDirect(CUBE * CUBE * 4).order(ByteOrder.nativeOrder());
+        for (int f = 0; f < 6; f++) {
+            rewind(buf); buf.put(CarScene.cubeFace(px, w, h, f, CUBE)); rewind(buf);
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, GLES20.GL_RGBA, CUBE, CUBE, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buf);
+        }
+        return t[0];
+    }
+
     /** Body on its springs: pitch / roll about a point between the axles at hub height; the wheels do not follow. */
     private void bodyMatrix(float pitch, float roll) {
         Matrix.setIdentityM(bodyM, 0);
@@ -343,7 +389,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private static void env(Program p, int sc) {
         GLES20.glUniform3f(p.u("uLight"), LIGHT[0], LIGHT[1], LIGHT[2]);
         v3(p, "uKey", CarScene.KEY[sc]); GLES20.glUniform1f(p.u("uAmbient"), CarScene.AMBIENT[sc]);
-        GLES20.glUniform1i(p.u("uEnv"), 2); GLES20.glUniform1f(p.u("uEnvGain"), CarScene.ENV_GAIN[sc]);
+        GLES20.glUniform1i(p.u("uEnv"), 2); GLES20.glUniform1i(p.u("uEnvC"), 4); GLES20.glUniform1f(p.u("uEnvGain"), CarScene.ENV_GAIN[sc]);
     }
 
     private static void v3(Program p, String name, float[] c) { GLES20.glUniform3f(p.u(name), c[0], c[1], c[2]); }
@@ -386,7 +432,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         floor.use();
         GLES20.glUniform3f(floor.u("uEye"), eye[0], eye[1], eye[2]);
-        GLES20.glUniform1i(floor.u("uEnv"), 2);
+        GLES20.glUniform1i(floor.u("uEnv"), 2); GLES20.glUniform1i(floor.u("uEnvC"), 4);
         GLES20.glUniform1f(floor.u("uRefl"), CarScene.FLOOR_REFLECT[sc]);
         GLES20.glUniformMatrix4fv(floor.u("uMVP"), 1, false, vp, 0);
         GLES20.glUniform1f(floor.u("uSize"), 30f);
