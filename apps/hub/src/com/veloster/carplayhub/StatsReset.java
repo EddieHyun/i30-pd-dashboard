@@ -17,7 +17,7 @@ import java.io.FileOutputStream;
 import java.io.FileReader;
 
 /**
- * 배터리 통계 자동 정리 (a switch in My Apps, default on). The head unit never resets the stock battery statistics (it is always
+ * 배터리 통계 자동 정리 (always on; My Apps shows the last run read-only, an old "on" pref from the 1.21–1.25 switch is ignored). The head unit never resets the stock battery statistics (it is always
  * "on battery"), so /data/system/batterystats.bin grows to 1.2 MB and system_server runs out of memory writing it when the
  * ignition goes off: all 14 system_server crashes in the car's dropbox are that (BatteryStatsImpl.commitPendingDataToDisk).
  * Once a boot, a few minutes in, this does what `dumpsys batteryinfo --reset --write` did in the car on 11-30 (1.2 MB → 1.7 KB):
@@ -30,17 +30,14 @@ public final class StatsReset extends BroadcastReceiver {
     private static boolean listening;
 
     static SharedPreferences prefs(Context c){return c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);}
-    static boolean on(Context c){return prefs(c).getBoolean("on",true);}
-    static void on(Context c,boolean on){prefs(c).edit().putBoolean("on",on).commit();}
     static String status(Context c){
         SharedPreferences p=prefs(c);long at=p.getLong("at",0);
         String when=at==0?null:new java.text.SimpleDateFormat("MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date(at));
-        return StatsResetPolicy.status(on(c),when,p.getString("why",""),p.getLong("before",-1),p.getLong("after",-1));
+        return StatsResetPolicy.status(when,p.getString("why",""),p.getLong("before",-1),p.getLong("after",-1));
     }
 
-    /** From the boot receiver: one alarm, AT_MS after boot. Switched on later in a boot, it runs from the next boot. */
+    /** From the boot receiver: one alarm, AT_MS after boot. */
     static void schedule(Context context){
-        if(!on(context))return;
         Context app=context.getApplicationContext();
         synchronized(StatsReset.class){   // ponytail: only while this process lives; a restarted process relies on sys.shutdown.requested
             if(!listening)try{
@@ -67,7 +64,7 @@ public final class StatsReset extends BroadcastReceiver {
     private static void reset(Context c){
         SharedPreferences p=prefs(c);String boot=bootId();
         boolean shutting=shuttingDown||property("sys.shutdown.requested").length()>0;
-        if(!StatsResetPolicy.due(on(c),boot,p.getString("boot",""),shutting)){Log.i(TAG,"skipped (off, done this boot or shutting down)");return;}
+        if(!StatsResetPolicy.due(boot,p.getString("boot",""),shutting)){Log.i(TAG,"skipped (done this boot or shutting down)");return;}
         long before=size();String why;
         try{why=StatsResetPolicy.outcome(dump(c));}catch(Throwable e){Log.w(TAG,"dump failed",e);why="응답 없음";}
         long after=size();

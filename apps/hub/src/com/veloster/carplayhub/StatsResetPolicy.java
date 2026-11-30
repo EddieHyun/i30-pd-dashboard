@@ -11,9 +11,9 @@ public final class StatsResetPolicy {
     public static final long MIN_WAIT_MS=30*1000L;
     public static long delay(long sinceBootMs){return Math.max(MIN_WAIT_MS,AT_MS-sinceBootMs);}
 
-    /** Switched on, not yet done in this boot (kernel boot id), not shutting down. An unreadable boot id ("") runs every time. */
-    public static boolean due(boolean on,String boot,String doneBoot,boolean shuttingDown){
-        return on&&!shuttingDown&&(boot.length()==0||!boot.equals(doneBoot));
+    /** Not yet done in this boot (kernel boot id), not shutting down. An unreadable boot id ("") runs every time. Always on (no switch). */
+    public static boolean due(String boot,String doneBoot,boolean shuttingDown){
+        return !shuttingDown&&(boot.length()==0||!boot.equals(doneBoot));
     }
 
     /** The service's reply to --reset --write: "" when the stats were reset, else the reason shown in the row (an en.json key). */
@@ -32,10 +32,9 @@ public final class StatsResetPolicy {
         return kb<1024?String.format(java.util.Locale.US,"%.1f KB",kb):String.format(java.util.Locale.US,"%.1f MB",kb/1024);
     }
 
-    /** The row: on/off, then the last run (when, the file size before → after, or why it failed). */
-    public static String status(boolean on,String when,String why,long before,long after){
-        String state=UiText.t(on?"켬":"끔");
-        if(when==null)return on?state+" · "+UiText.t("부팅 4분 뒤 순정 배터리 통계를 비웁니다"):state;
-        return state+" · "+UiText.t("마지막")+" "+when+" · "+(why.length()==0?size(before)+" → "+size(after):UiText.t(why));
+    /** The read-only line: the last run (when, the file size before → after, or why it failed), or what it will do. */
+    public static String status(String when,String why,long before,long after){
+        if(when==null)return UiText.t("부팅 4분 뒤 순정 배터리 통계를 비웁니다");
+        return UiText.t("마지막")+" "+when+" · "+(why.length()==0?size(before)+" → "+size(after):UiText.t(why));
     }
 }
