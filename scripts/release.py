@@ -90,7 +90,8 @@ def build(t, out, name):
     build_dir = ROOT / "build/dashboard"
     shutil.rmtree(build_dir, ignore_errors=True)
     sh(sys.executable, "-X", "utf8", "scripts/build.py", "dashboard", "--java", t["java"], "--android-jar", t["android"],
-       "--aapt2", t["aapt2"], "--r8-jar", t["d8"], "--out", build_dir, "--version-name", name)
+       "--aapt2", t["aapt2"], "--r8-jar", t["d8"], "--out", build_dir, "--version-name", name,
+       "--platform-key", t["pk8"], "--platform-cert", t["cert"])   # 내비 패치 signs the car's own patched navigation
     aligned = build_dir / "dashboard-aligned.apk"
     sh(t["zipalign"], "-f", "-p", "4", build_dir / "dashboard-UNSIGNED.apk", aligned)
     apk = out / DASH

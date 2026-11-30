@@ -60,6 +60,16 @@ This work is based on "hyundai i30 n" (https://sketchfab.com/3d-models/hyundai-i
 
 바꾼 점: 전조등 빛줄기·렌즈 플레어 판·테일램프 그림 판 제거, 앞뒤 번호판을 앱이 그리는 판으로(빈 판 또는 사용자가 넣은 글자, 앞 번호판 가장자리는 그릴 검정), 차체·타이어·휠 텍스처를 정점 색으로 굽기, 도장 면 표시(앱이 차량 색으로 칠함), 바퀴·캘리퍼 분리, 램프 분류(테일램프 렌즈를 잘게 나눔), 방향지시등·미등·보조 제동등 빛 색 바꿈. 램프·크롬 부품 텍스처만 그림으로 남겼습니다. 이 파일들은 MIT가 아니라 CC BY 4.0을 따르며 조건은 같은 폴더의 `LICENSE.txt`에 있고, 화면에도 모델 이름·작성자·라이선스를 표시합니다. 변환 스크립트 자체는 MIT입니다. 아케이드 화면과 같은 사정(게임에서 가져온 모델일 수 있음)이 있어 권리자가 요청하면 빼겠습니다. 비공식 모델이며 현대자동차가 만들거나 승인한 것이 아닙니다. 같은 폴더의 배경 파노라마 `bg_*.jpg`는 `scripts/car3d_backdrops.py`가 절차적으로 그린 것(사진·외부 그림 없음)으로 MIT입니다.
 
+## 내비 패치 (dexlib2)
+
+내비 패치(`com.veloster.navipatch`, 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) 76f968f·80e1dcc·9d73c74·6c8f2ee, MIT)는 차 안에서 순정 내비를 고칠 때 dexlib2 2.5.2(smali 프로젝트, Copyright (c) 2010 Ben Gruver 외, BSD 3-Clause, `third_party/dexlib2/LICENSE-smali.txt`)와 Guava 27.1-android·failureaccess 1.0.1(Copyright Google, Apache License 2.0, `third_party/dexlib2/LICENSE-apache-2.0.txt`)을 씁니다. jar는 고치지 않고 `third_party/dexlib2/`에 넣었으며, 빌드가 쓰는 부분만 계기판에 들어갑니다. 순정 내비 코드는 저장소·배포물에 들어가지 않고, 차에 있는 파일로 차 안에서 만듭니다.
+
+## 내비 알림 (OSD)·회전 (HUD)
+
+설정 → 내비의 알림·회전 카드(`NaviOsd`·`NaviOsdRequest`·`OsdArt`·`OsdSkin`·`NaviTurn`)는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) 32729a1·67b640f·0e8a0be(MIT)에서 가져와 i30 PD 화면 번호에 맞췄습니다. 회전 카드(`NaviHud`)는 원작 `NaviTurnCard` 대신 이 포크의 `Tbt`(클러스터 서비스 dump)에서 값을 받습니다.
+
+네온 드라이브·8비트·아케이드·LED 매트릭스 모양의 글자는 갈무리(Galmuri11 Bold 2.40.3)로 그립니다. Copyright © 2019–2025 Lee Minseo ([quiple/galmuri](https://github.com/quiple/galmuri), npm `galmuri`), SIL Open Font License 1.1. 글꼴 파일은 고치지 않고 `apps/dashboard/assets/pixel/`에 넣었으며 전문은 같은 폴더의 `OFL-Galmuri.txt`입니다.
+
 ## 이 레포에 넣지 않은 것
 
 - 현대자동차 순정 펌웨어, 순정 앱, 그 디컴파일 결과. 문서의 "PD 펌웨어 대조"는 공개된 펌웨어를 받아 확인한 사실(클래스·액티비티 이름 등)만 적은 것입니다.

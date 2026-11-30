@@ -329,6 +329,7 @@ public final class UiText {
         EN.put("공회전 회전수가 목표보다 높음","Idle speed higher than target");
         EN.put("과거 기록","History");
         EN.put("과속 차임","Speed chime");
+        EN.put("과속카메라 등 내비 알림을 계기판 모양으로 · 패치 필요 · 끄면 순정대로","Speed cameras and other alerts in the dashboard's look · needs the patch · off = factory");
         EN.put("과열","Overheated");
         EN.put("관성","Inertia");
         EN.put("광장","Square");
@@ -437,9 +438,14 @@ public final class UiText {
         EN.put("내부 고장","Internal failure");
         EN.put("내부 전자 회로 고장","Internal electronic circuit failure");
         EN.put("내비","Navi");
+        EN.put("내비 데이터 백업","Backing up navigation data");
+        EN.put("내비 데이터 백업 후 1~2분 · 내비가 잠시 다시 시작됨","Backs up the navigation data, 1-2 min · the navigation restarts briefly");
         EN.put("내비 빌드","Head unit build");
         EN.put("내비 시스템 공간이 부족합니다","Not enough system space on the head unit");
         EN.put("내비 안내·전화·음성인식 때 엔진 소리를 줄이거나 멈춤 · 통화는 늘 멈춤","Lower or stop the engine sound for prompts, calls and voice control · calls always stop it");
+        EN.put("내비 알림을 계기판으로 넘기는 순정 내비 수정 · 차에서 만듦","Changes the factory navigation to hand its alerts to the dashboard · made in the car");
+        EN.put("내비 패치","Navigation patch");
+        EN.put("내비 패치 작업이 진행 중입니다","The navigation patch is in progress");
         EN.put("내비 효과음 · 차에서 무음","Navi effects · silent in car");
         EN.put("내비게이션 시스템을 재시작합니다. 화면·음악·PC 연결이 잠시 끊깁니다. 정차 중에 사용하세요.","Restart the head unit. The display, music and PC connection will be interrupted briefly. Use while parked.");
         EN.put("내비게이션 재시작","Restart head unit");
@@ -490,7 +496,10 @@ public final class UiText {
         EN.put("눌러서 화면 고르기","Tap to choose a screen");
         EN.put("눌러서 확인","tap to check");
         EN.put("늦어진 정도로 추정합니다.","is estimated as retard.");
+        EN.put("다른 순정 파일로 만든 패치 · 다시 설치하세요","Made from other factory files · install again");
+        EN.put("다른 업데이트","Other update");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
+        EN.put("다시 설치","Reinstall");
         EN.put("다시 조회","Read again");
         EN.put("다시 확인","Check again");
         EN.put("다운","Down");
@@ -501,6 +510,7 @@ public final class UiText {
         EN.put("다음 안내","Next guidance");
         EN.put("다음 재시작 때 디버깅으로 켜짐 (OFF로 되돌리기)","Debugging turns on at the next restart (press OFF to undo)");
         EN.put("다음 정기검사일","Next inspection date");
+        EN.put("다음 회전·거리 카드 · 켜면 길안내 띠 대신 · 누르면 숨김","Next turn and distance card · replaces the guidance band · tap to hide");
         EN.put("다음에 이 길을 달리면 코너를 미리 불러요","Next time on this road, the corners are called ahead");
         EN.put("다이아 커팅","Diamond cut");
         EN.put("다이얼","Dial");
@@ -571,6 +581,8 @@ public final class UiText {
         EN.put("동승석 쪽 커튼 에어백 회로 접지 단락","Passenger-side curtain airbag circuit short to ground");
         EN.put("동승자","Passenger");
         EN.put("동전 소리","Coin sound");
+        EN.put("되돌리기","Restore");
+        EN.put("되돌리지 못했습니다","Could not restore");
         EN.put("두 번 · 길고 짧게","Long then short");
         EN.put("두 음 차임","Two-tone chime");
         EN.put("둥글게","Round");
@@ -611,6 +623,7 @@ public final class UiText {
         EN.put("레트로","Retro");
         EN.put("레트로 8종","Retro 8");
         EN.put("로즈","Rose");
+        EN.put("루트 권한 확인","Checking root access");
         EN.put("루트 권한으로 시스템 글꼴 설정(/system/etc/system_fonts.xml)을 바꾸며, 재부팅해야 반영됩니다. 처음 바꾸기 전 설정은 /data/local/tmp/vn-fonts에 보관됩니다.","This changes the system font settings (/system/etc/system_fonts.xml) as root and shows after a reboot. The settings from before the first change are kept in /data/local/tmp/vn-fonts.");
         EN.put("루트 도구 없음","no root tool");
         EN.put("루트 실행 도구(amossu)가 없습니다","The root tool (amossu) is missing");
@@ -769,6 +782,7 @@ public final class UiText {
         EN.put("부하율","LOAD");
         EN.put("분","min");
         EN.put("불러오는 중…","Loading…");
+        EN.put("불투명","Opaque");
         EN.put("브레이크","Brake");
         EN.put("브레이크 디스크 과열","Brake disc overheated");
         EN.put("브레이크 스위치","Brake switch");
@@ -847,6 +861,7 @@ public final class UiText {
         EN.put("상태 확인 실패: ","Status check failed: ");
         EN.put("상향등","High beam");
         EN.put("새 기기","New device");
+        EN.put("새 버전 있음","Update available");
         EN.put("새 업데이트가 있습니다","A new update is ready");
         EN.put("새로 시작","Start fresh");
         EN.put("새로고침","Refresh");
@@ -856,6 +871,7 @@ public final class UiText {
         EN.put("색감 고르기","Choose a look");
         EN.put("샴페인","Champagne");
         EN.put("섀시 (제동 · 조향 · 서스펜션)","Chassis (brakes · steering · suspension)");
+        EN.put("서명","Signing");
         EN.put("서명이 맞지 않습니다. 배포 파일을 다시 받아 USB에 넣으세요.","The signature does not match. Download the release files onto the stick again.");
         EN.put("서비스 없음","No service");
         EN.put("서울","Seoul");
@@ -877,13 +893,18 @@ public final class UiText {
         EN.put("설정된 글꼴","Set font");
         EN.put("설정으로 / Back","Back");
         EN.put("설치","Install");
+        EN.put("설치 (내비가 잠시 다시 시작됩니다)","Installing (the navigation restarts briefly)");
+        EN.put("설치 안 됨","Not installed");
         EN.put("설치 중…","Installing…");
         EN.put("설치 화면에서 [설치]를 누르세요.","Tap Install on the installer screen.");
         EN.put("설치가 끝나지 않았습니다. 다시 확인을 눌러 보세요.","The install did not finish. Tap Check again.");
         EN.put("설치된 기본 앱 중 외부 실행이 허용된 앱만 표시합니다.","Only installed system apps that allow external launch are shown.");
         EN.put("설치된 앱과 서명이 다릅니다. 설치기로 다시 설치하세요.","The installed app is signed differently. Reinstall it with the installer.");
+        EN.put("설치됨","Installed");
         EN.put("설치하는 동안 계기판과 내 앱이 잠시 닫힙니다.","The dashboard and My Apps close for a moment while installing.");
         EN.put("설치하는 중…","Installing…");
+        EN.put("설치하지 못했습니다","Could not install");
+        EN.put("설치했습니다","Installed");
         EN.put("성능 저하·작동 이상","Reduced performance / incorrect operation");
         EN.put("세로 단수","Gear column");
         EN.put("세로 띠","Column");
@@ -920,8 +941,13 @@ public final class UiText {
         EN.put("순정 · 앱에 포함된 글꼴 · 내비에 설치된 글꼴","Factory, in-app and installed fonts");
         EN.put("순정 글꼴 (Mobis · Roboto)","Factory fonts (Mobis · Roboto)");
         EN.put("순정 글꼴 파일이 없습니다: ","Factory font files are missing: ");
+        EN.put("순정 내비 고치는 중 (1~2분)","Patching the factory navigation (1-2 min)");
         EN.put("순정 내비 안내 중 모든 화면 위 · 끄면 WRC 칸에만","Over every screen while the stock navi guides · off: only in the WRC card");
+        EN.put("순정 내비 없음","No factory navigation");
+        EN.put("순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다.","Go back to the factory navigation? Only the patch is removed; the navigation data stays.");
+        EN.put("순정 내비를 찾지 못했습니다","Factory navigation not found");
         EN.put("순정도 이 앱이 쓴 것도 아닌 글꼴 설정이라 바꾸지 않습니다","The font settings are neither the factory ones nor this app's, so nothing is changed");
+        EN.put("순정이 아닌 내비 업데이트가 깔려 있음","A non-factory navigation update is installed");
         EN.put("숫자","Number");
         EN.put("숫자만","Number only");
         EN.put("스로틀","Throttle");
@@ -957,6 +983,7 @@ public final class UiText {
         EN.put("시동 직후","After start");
         EN.put("시스템","System");
         EN.put("시스템 남은 공간","System space free");
+        EN.put("시작합니다","Starting");
         EN.put("시험 접속정보 보기","Show test credentials");
         EN.put("시험 핫스팟 켜기","Test hotspot");
         EN.put("신스웨이브","Synthwave");
@@ -1004,8 +1031,10 @@ public final class UiText {
         EN.put("안드로이드 블루투스 어댑터가 없습니다.","No Android Bluetooth adapter is available.");
         EN.put("안드로이드 설정","Android settings");
         EN.put("안전벨트 장력 센서 고장","Seat belt tension sensor failure");
+        EN.put("알림 (OSD)","Alerts (OSD)");
         EN.put("알림 바로가기를 만들지 못했습니다. 서비스가 중지되었습니다.","Could not create the shortcut notification. The service has stopped.");
         EN.put("알림 채널 · 앞 스피커","Alert channel · front speakers");
+        EN.put("알림·회전 카드 · 누르면 바뀜","Alerts and turn card · tap to change");
         EN.put("알림만","Notification only");
         EN.put("알림만 / Notification only","Notification only");
         EN.put("알림음 음량","Beep volume");
@@ -1246,6 +1275,9 @@ public final class UiText {
         EN.put("원/L"," won/L");
         EN.put("원근 도로","Perspective road");
         EN.put("원래 화면","Previous screen");
+        EN.put("원래대로","Restore factory");
+        EN.put("원래대로 되돌렸습니다","Restored to factory");
+        EN.put("원래대로 되돌리는 중","Restoring factory");
         EN.put("원작","Original");
         EN.put("원형","Dial");
         EN.put("원형 RPM·다운시프트","Round rpm · downshift");
@@ -1278,10 +1310,12 @@ public final class UiText {
         EN.put("이 기기에서 재시작 기능을 사용할 수 없습니다.","Restart is unavailable on this device.");
         EN.put("이 길은 처음","New road");
         EN.put("이 길의 노트","Notes for this road");
+        EN.put("이 내비에는 쓸 수 없음","Not usable on this navigation");
         EN.put("이 내비에서는 글꼴을 바꾸지 않습니다","Fonts are not changed on this head unit");
         EN.put("이 내비에서는 앱이 스스로 삭제할 수 없습니다. PC 설치기나 휴대폰 설치 앱의 [삭제]를 쓰세요.","This head unit does not let the app remove itself. Use [Remove] in the PC installer or the phone installer.");
         EN.put("이 시스템에서 바로가기 서비스를 시작할 수 없습니다.","This system cannot start the shortcut service.");
         EN.put("이 제어기 고장코드 지우기","Clear this unit's trouble codes");
+        EN.put("이 차의 순정 내비를 고쳐 설치합니다. 내비 데이터를 먼저 백업하고, 설치하는 동안 내비가 잠시 다시 시작됩니다. 원래대로로 되돌릴 수 있습니다.","This patches and installs this car's factory navigation. Its data is backed up first, and the navigation restarts briefly while installing. Restore factory undoes it.");
         EN.put("이 항목의 교환 기록을 지웁니다.","Clears this item's record.");
         EN.put("이 헤드유닛용 업데이트가 아닙니다. i30 PD용 파일을 받으세요.","This update is for another head unit. Get the i30 PD files.");
         EN.put("이 화면에서 시작한 검색을 종료했습니다.","Stopped discovery started from this screen.");
@@ -1294,6 +1328,7 @@ public final class UiText {
         EN.put("이미 기기를 검색 중입니다.","Discovery is already running.");
         EN.put("이미 내비게이션 재시작을 요청했습니다.","A head-unit restart has already been requested.");
         EN.put("이미 설정된 글꼴입니다","This font is already set");
+        EN.put("이미 순정 내비입니다","Already the factory navigation");
         EN.put("이미 최신 버전입니다","Already up to date");
         EN.put("이미 페어링된 기기입니다. 실제 연결은 해당 앱에서 진행하세요.","Already paired. Use the relevant app to connect.");
         EN.put("이미 페어링된 기기입니다. 프로필 연결은 해당 앱에서 진행하세요.","Already paired. Connect the required profile from the relevant app.");
@@ -1481,6 +1516,8 @@ public final class UiText {
         EN.put("주행 기록","Drive records");
         EN.put("주행 모드","Drive mode");
         EN.put("주행 시간","Trip time");
+        EN.put("주행 중에는 설치할 수 없습니다","Cannot install while driving");
+        EN.put("주행 중에는 설치할 수 없음 · 정차 후","Not while driving · stop first");
         EN.put("주행·자세","Motion");
         EN.put("주행가능 ","Range ");
         EN.put("주행가능거리","Range");
@@ -1719,6 +1756,8 @@ public final class UiText {
         EN.put("파이어리 레드","Fiery Red");
         EN.put("판정 로직상 고장","Algorithm-based failure");
         EN.put("팝 빈도","Pop rate");
+        EN.put("패치 설치","Install patch");
+        EN.put("패치만 지우고 순정 내비로 · 내비 데이터는 그대로","Removes only the patch · navigation data stays");
         EN.put("팬텀 블랙","Phantom Black");
         EN.put("퍼포먼스","Perf");
         EN.put("퍼포먼스 블루","Performance Blue");
@@ -1801,6 +1840,7 @@ public final class UiText {
         EN.put("회"," times");
         EN.put("회로 간헐 불량","Circuit intermittent");
         EN.put("회전","Turn");
+        EN.put("회전 (HUD)","Turns (HUD)");
         EN.put("회전교차로","Roundabout");
         EN.put("횟수","drives");
         EN.put("횡가속","Lateral G");

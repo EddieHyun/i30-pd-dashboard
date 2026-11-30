@@ -83,14 +83,20 @@ def main():
     sources += [neon / (name + ".java") for name in ("DriveSignals", "PdSignals", "DriveModel", "CarSprite", "Theme", "SolarClock", "PixelFont")]
     sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarModel", "CarState", "CarScene", "CarPlate")]
     sources += sorted((ROOT / "i30pd_port/app/preview/android/graphics").glob("*.java"))   # CarPlate draws with the preview's Java2D stand-ins
+    # 내비 알림·회전 (from upstream 32729a1 0e8a0be): the OSD look per screen, the turn from the cluster dump, the OSD request
+    sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("OsdSkin", "NaviTurn")]
+    sources += [ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviOsdRequest.java"]
+    # 내비 패치 (from upstream 76f968f): the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
+    sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer")]
+    libs = os.pathsep.join(str(ROOT / "third_party/dexlib2" / n) for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar"))
     tests = sorted((ROOT / "tests").glob("*Test.java"))
     sources += tests
     with tempfile.TemporaryDirectory(prefix="vn-public-tests-") as temporary:
-        subprocess.run([str(javac), "-encoding", "UTF-8", "-d", temporary,
+        subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,
                         *map(str, sources)], check=True)
         for test in tests:
-            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
-            subprocess.run([str(java), "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
+            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard."}.get(test.stem, "") + test.stem   # tests of package-private classes
+            subprocess.run([str(java), "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
     print("PASS: " + str(len(tests)) + " synthetic host test programs. Vehicle operation is outside this scope.")
 
 

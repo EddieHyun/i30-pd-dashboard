@@ -18,6 +18,9 @@ public final class BootReceiver extends BroadcastReceiver {
             for(int k=0;k<com.veloster.vehicle.FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,-1);e.commit();}
         String a=intent==null?null:intent.getAction();
         if(Intent.ACTION_BOOT_COMPLETED.equals(a)||FLOAT_START.equals(a))FloatService.startIfOn(context);
+        // 내비 패치: a cold boot's package scan drops it (same versionCode as the factory copy); one delayed reinstall.
+        // Not on QUICKBOOT: that start does not scan, the patch is still there.
+        if(Intent.ACTION_BOOT_COMPLETED.equals(a))com.veloster.navipatch.NaviPatchService.scheduleRestore(context);
         if((Intent.ACTION_BOOT_COMPLETED.equals(a)||QUICKBOOT.equals(a))&&context.getSharedPreferences("pit_vehicle_ui",0).getBoolean(USB_AT_BOOT,false)){
             final Context app=context.getApplicationContext();final PendingResult done=goAsync();   // the Factory Test lines take ~2.4 s
             new Thread(new Runnable(){public void run(){

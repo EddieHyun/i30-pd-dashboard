@@ -6,15 +6,22 @@ package com.veloster.vehicle;
  */
 public final class SettingsLayout {
     /** Category order = the column top to bottom, in groups (a GROUP_GAP before each of GROUP_STARTS): 화면 · 주행 모드 · 플로팅 |
-     *  테마 · 차량 색 · 언어 · 글꼴 | RPM · 엔진 사운드 · 효과음 | 진단 | 완료. */
-    public static final int SCREENS=0,MODE=1,FLOAT=2,THEME=3,PAINT=4,LANG=5,FONT=6,RPM=7,SOUND=8,FX=9,DIAG=10,DONE=11;
-    public static final int[] GROUP_STARTS={THEME,RPM,DIAG,DONE};
+     *  테마 · 차량 색 · 언어 · 글꼴 | RPM · 엔진 사운드 · 효과음 | 내비 · 진단 | 완료. */
+    public static final int SCREENS=0,MODE=1,FLOAT=2,THEME=3,PAINT=4,LANG=5,FONT=6,RPM=7,SOUND=8,FX=9,NAVI=10,DIAG=11,DONE=12;
+    public static final int[] GROUP_STARTS={THEME,RPM,NAVI,DONE};
+    /** 내비 pane rows: the patch state (and the install's progress), 설치, 원래대로, then the two overlays and their opacity. */
+    public static final int NAVI_STATE=0,NAVI_INSTALL=1,NAVI_REMOVE=2,NAVI_OSD=3,NAVI_HUD=4,NAVI_ALPHA=5;
+    /** 내비 패치 states, NaviPatchStatus order: no navigation, not installed, installed, older, another update. */
+    public static final String[] NAVI_PATCH_STATES={"순정 내비 없음","설치 안 됨","설치됨","새 버전 있음","다른 업데이트"};
+    /** 내비 → 투명도 (the alerts and the turn card), opaque first: they are safety notices. Alpha per name. */
+    public static final String[] NAVI_ALPHA_NAMES={"불투명","진하게","보통","연하게"};
+    public static final int[] NAVI_ALPHAS={255,217,178,128};
     /** 플로팅 pane (its own layout, see the float* methods below): a preview of the window top left (a tap on a cell
      *  opens that cell's chooser), the on switch, 내 앱 button hiding and the chosen cell top right, then one row of
      *  buttons each for the shape, cell count and size, corners and colours. Every button sets its value directly. */
     public static final int FLOAT_STYLE=0,FLOAT_COUNT=1,FLOAT_SIZE=2,FLOAT_HIDE=3,FLOAT_CELL=4;
     /** Not a category: the screen chooser a mode row opens (every screen, then 원래 화면), under a title line. */
-    public static final int PICK=12;
+    public static final int PICK=13;
     /** RPM pane rows: RPM_SHIFT/RPM_RED and RPM_BEEP_VOL have − and + at the right (screenZone 1 and 2), the rest of the
      *  row resets it; RPM_BEEP is an on/off switch (the optional shift beep, ShiftBeep), RPM_BEEP_SOUND cycles its sound,
      *  RPM_BEEP_VOL is the beep volume in percent (the downshift sounds too). RPM_DOWN_SCOPE cycles DOWN_SCOPES, the
@@ -69,7 +76,7 @@ public final class SettingsLayout {
     /** Mode pane rows: the two switches, then one row per ClusterPicker.MODES. */
     public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=2,MODE_FIRST=3;   // MODE_TBT: 길안내 띠 on / off
     public static final float TITLE_H=30;
-    public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어","글꼴","RPM","엔진 사운드","효과음","진단","완료"};
+    public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어","글꼴","RPM","엔진 사운드","효과음","내비","진단","완료"};
     /** 차량 색 tiles by colour family, four to a family (two rows of the 2-column grid): white, silver, grey, black | the blues |
      *  red, orange, copper, brown | khaki, purple. Values are CarPaint indexes (its order stays: saved ids and the Arcade cars use it). */
     /** 차량 색 tiles after the paints: the 8-bit sky, 넓은 번호판 (3D), 좁은 번호판 (pixel cars). */
@@ -79,7 +86,7 @@ public final class SettingsLayout {
     public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","네이비","람보","그린","세이지","에메랄드","틸","네온","아이스","그라파이트","BMW","나이트","퍼플","마젠타","로즈","모노"};
     /** Language choices (LanguageSettings ids) and their names. */
     public static final String[] LANGS={"auto","ko","en"},LANG_NAMES={"시스템","한국어","English"};
-    public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=31,CAT_GAP=2,GROUP_GAP=4,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
+    public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=28,CAT_GAP=2,GROUP_GAP=4,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
     private SettingsLayout(){}
 
     public static float catTop(int i){int g=0;for(int s:GROUP_STARTS)if(i>=s)g++;return TOP+i*(CAT_H+CAT_GAP)+g*GROUP_GAP;}
@@ -93,7 +100,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.COUNT;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_BOOST+1:1;case FX:return FX_VOL+1;case LANG:return LANGS.length;case DIAG:return 7;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_BOOST+1:1;case FX:return FX_VOL+1;case LANG:return LANGS.length;case DIAG:return 7;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.COUNT+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
