@@ -354,7 +354,7 @@ public final class VehicleDash extends View implements Runnable {
         shiftTarget=a.getSharedPreferences("pit_vehicle_ui",0).getInt("shift_target",0);
         redline=a.getSharedPreferences("pit_vehicle_ui",0).getInt("redline",0);VehicleProfile.setRedline(redline);
         try{renderer.clock12=a.getSharedPreferences("pit_vehicle_ui",0).getBoolean("clock_12h",false);}catch(ClassCastException e){/* 24-hour, as before */}
-        sound=new EngineSound(a.getApplicationContext(),DATA);beep=new ShiftBeep(a);
+        sound=EngineSound.shared(a,DATA);beep=new ShiftBeep(a);
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);beepOn=p.getBoolean("shift_beep",false);SettingsLayout.floatBeep=beepOn&&p.getBoolean("float_beep",false);SettingsLayout.floatSound=p.getBoolean("engine_sound",false)&&p.getBoolean("float_sound",false);
             beepSound=Math.max(0,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("shift_beep_sound",0)));
             beepVol=Math.max(0,Math.min(200,p.getInt("shift_beep_vol",70)));SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));
@@ -705,6 +705,8 @@ public final class VehicleDash extends View implements Runnable {
              floatBeepSound=Math.max(0,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("shift_beep_sound",0)));floatBeepVol=Math.max(0,Math.min(200,p.getInt("shift_beep_vol",70)));
              floatDownScope=Math.max(0,Math.min(SettingsLayout.DOWN_SCOPES.length-1,p.getInt("downshift_scope",0)));
              for(int k=0;k<3;k++)FLOAT_DOWNS[k]=Math.max(-1,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("downshift_sound_"+(k+1),SettingsLayout.DOWN_DEFAULT[k])));
+             SettingsLayout.floatSound=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false)&&p.getBoolean("float_sound",false);   // 엔진 사운드 = 항상 (soundTick)
+             floatSoundRoute=Math.max(0,Math.min(SettingsLayout.SOUND_ROUTES.length-1,p.getInt("engine_sound_route",0)));floatSoundDirty=true;
              SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));SpeedChime.kmh=p.getInt("speed_chime_kmh",0);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));}
             FloatPanel.corner=FloatPanel.CORNER_THEME;FloatPanel.color=FloatPanel.COLOR_THEME;   // the 모서리 / 색 rows are gone: the theme's (an earlier pick is ignored)
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
@@ -742,8 +744,26 @@ public final class VehicleDash extends View implements Runnable {
     public static volatile boolean floatUp;
     private boolean soundWanted(){return soundOn&&(resumed&&getVisibility()==VISIBLE||floatUp&&SettingsLayout.floatSound&&!resumed);}
     /** The floating window's tick: starts or stops the engine sound as soundWanted says (the dashboard's own loop may not run while
-     *  it is stopped). Needs the dashboard to have been opened once since boot: the sound belongs to its view. */
-    public static void soundTick(){VehicleDash d=current.get();if(d==null||d.sound==null)return;d.sound.play(d.soundWanted()?d.soundRoute:-1);}
+     *  it is stopped). Without the view (boot, or the view collected) the window drives the shared synth itself, only with 엔진
+     *  사운드 = 항상, on the settings loadFloat read; FloatService calls this only after the boot rush (BootQuiet). */
+    public static void soundTick(android.content.Context c){
+        VehicleDash d=current.get();if(d!=null&&d.sound!=null){d.sound.play(d.soundWanted()?d.soundRoute:-1);return;}
+        boolean want=floatUp&&SettingsLayout.floatSound;if(!want&&floatEngine==null)return;   // never made: nothing to stop
+        if(floatEngine==null)floatEngine=EngineSound.shared(c,DATA);
+        if(want&&floatSoundDirty){floatSoundDirty=false;soundPrefs(c.getSharedPreferences("pit_vehicle_ui",0),floatEngine);}
+        floatEngine.play(want?floatSoundRoute:-1);
+    }
+    private static EngineSound floatEngine;private static volatile boolean floatSoundDirty=true;private static int floatSoundRoute;
+    /** The saved 엔진 사운드 choices onto the synth (the view's applySound, from the preferences). */
+    private static void soundPrefs(SharedPreferences p,EngineSound s){
+        try{int[] v=new int[SOUND_KEYS.length];for(int k=0;k<v.length;k++)v[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));
+            int b=SettingsLayout.SOUND_VOLUME;s.volume(v[0]);s.engineMix(v[SettingsLayout.SOUND_MIX-b]);
+            s.voice(Math.max(0,Math.min(EngineSynth.engines()-1,p.getInt("engine_sound_engine",0)%EngineSynth.engines())),Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0))));
+            s.trims(v[SettingsLayout.SOUND_POP-b],v[SettingsLayout.SOUND_TURBO-b],v[SettingsLayout.SOUND_BOV-b],v[SettingsLayout.SOUND_LEAD-b]);
+            EngineSound.fast=p.getBoolean("engine_sound_fast",false);EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
+            EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));}
+        catch(ClassCastException e){/* the synth's defaults */}
+    }
     /** The floating window's sounds when there is no dashboard view: at boot the window starts first and the view (which held
      *  the beep and its settings) is made only when the dashboard is opened, and it can be collected after its activity goes.
      *  Before 2026-11-30 the 과속 차임 and 플로팅 중 변속 알림 stayed silent then ("소리가 대시보드를 한 번 켜야 난다").
@@ -751,7 +771,7 @@ public final class VehicleDash extends View implements Runnable {
     private static ShiftBeep floatBeeper;private static final ShiftGuide.Beep FLOAT_EDGE=new ShiftGuide.Beep();private static final RevMatch.Cue FLOAT_DOWN=new RevMatch.Cue();private static final SpeedChime FLOAT_CHIME=new SpeedChime();
     private static int floatBeepSound,floatBeepVol=70,floatDownScope;private static final int[] FLOAT_DOWNS=SettingsLayout.DOWN_DEFAULT.clone();
     private static ShiftBeep beeper(android.content.Context c,VehicleDash d){if(d!=null&&d.beep!=null)return d.beep;if(floatBeeper==null)floatBeeper=new ShiftBeep(c);return floatBeeper;}
-    private static EngineSound mixPath(VehicleDash d){return d!=null&&d.soundOn&&d.soundRoute==0?d.sound:null;}
+    private static EngineSound mixPath(VehicleDash d){if(d==null)return floatEngine!=null&&floatEngine.route()==0?floatEngine:null;return d.soundOn&&d.soundRoute==0?d.sound:null;}
     public static void chimeTick(android.content.Context c){
         if(SpeedChime.kmh<=0)return;VehicleDash d=current.get();SpeedChime ch=d!=null?d.chime:FLOAT_CHIME;
         long now=SystemClock.elapsedRealtime();Telemetry.Sample sp=DATA.sample(7,now);

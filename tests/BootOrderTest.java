@@ -38,6 +38,10 @@ public final class BootOrderTest {
         String lf=vd.substring(vd.indexOf("public static void loadFloat("),vd.indexOf("private static void saveFloat("));
         check(lf.contains("\"float_beep\"")&&lf.contains("\"speed_chime_kmh\"")&&lf.contains("\"shift_beep_sound\""),"the window loads the beep settings itself");
         check(read("apps/dashboard/src/com/veloster/dashboard/FloatService.java").contains("VehicleDash.shiftTick(this)"),"FloatService hands its context for the beep");
+        // 엔진 사운드 = 항상 without the dashboard view: one shared synth, driven by the window only after the boot rush
+        check(vd.contains("EngineSound.shared(")&&!vd.contains("new EngineSound("),"the view and the window share one synth (never two at once)");
+        {int i=vd.indexOf("public static void soundTick(");check(i>0&&!vd.substring(i,vd.indexOf("floatEngine.play(",i)).contains("d==null||"),"soundTick plays without the dashboard view");}
+        check(read("apps/dashboard/src/com/veloster/dashboard/FloatService.java").contains("if(!rush)VehicleDash.soundTick(this)"),"the synth waits out the boot rush");
         System.out.println("PASS: BootOrderTest");
     }
 }
