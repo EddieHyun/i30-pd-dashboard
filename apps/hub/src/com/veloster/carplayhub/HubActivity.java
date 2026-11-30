@@ -223,9 +223,8 @@ public final class HubActivity extends Activity {
         final boolean modeHold=ModeKey.hold(this);
         settingRow(right,UiText.t("MODE 길게 → 내 앱"),UiText.t(!modeOn?"MODE 버튼 → 계기판을 켜야 동작합니다":modeHold?"켬":"끔"),modeOn&&modeHold,
             new Runnable(){public void run(){ModeKey.hold(HubActivity.this,!ModeKey.hold(HubActivity.this));render();}});
-        // 배터리 통계 자동 정리: the stock stats emptied once a boot (StatsReset); one tap, like any switch
-        settingRow(right,UiText.t("배터리 통계 자동 정리"),StatsReset.status(this),StatsReset.on(this),
-            new Runnable(){public void run(){StatsReset.on(HubActivity.this,!StatsReset.on(HubActivity.this));render();}});
+        // 배터리 통계 자동 정리: always on (StatsReset, once a boot); only its last run, read-only
+        TextView stats=label(UiText.t("배터리 통계 자동 정리")+" · "+StatsReset.status(this),14,MUT,false);stats.setPadding(18,10,18,0);right.addView(stats);
         TextView help=label(UiText.t("바로가기 버튼은 화면 가장자리에 늘 떠 있는 작은 버튼입니다. 짧게 누르면 계기판, 길게 누르면 내 앱이 열리고, 부팅 뒤에도 다시 나타납니다. 순정 홈에는 이 앱들이 나오지 않으니 처음 설치했다면 켜 두세요."),14,MUT,false);
         help.setLineSpacing(6,1);help.setPadding(18,14,18,14);help.setBackgroundDrawable(shape(0,LINE,12));
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=12;right.addView(help,hp);
