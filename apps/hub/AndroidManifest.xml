@@ -10,7 +10,6 @@
     <uses-permission android:name="android.permission.REBOOT" />
     <!-- 이 앱들 지우기: removes the dashboard and this app (signature|system: granted to the platform-signed build) -->
     <uses-permission android:name="android.permission.DELETE_PACKAGES" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- USB 업데이트 (UsbInstaller): granted to platform-signed apps; without it the system installer screen is used -->
@@ -26,11 +25,12 @@
         <service android:name="com.veloster.carplayhub.QuickEntryService" android:exported="false" />
         <receiver android:name="com.veloster.carplayhub.QuickEntryReceiver" android:exported="false">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+        <!-- After boot, started by the dashboard's BootReceiver (BOOT_TIME.md: 내 앱 had a 2.8 s slot in the boot broadcast's queue).
+             REBOOT is signature|system: both platform-signed apps hold it, nothing else can start this. -->
+        <service android:name="com.veloster.carplayhub.BootRestore" android:exported="true" android:permission="android.permission.REBOOT" />
         <!-- 배터리 통계 자동 정리: its alarm, a few minutes after boot (explicit intent only) -->
         <receiver android:name="com.veloster.carplayhub.StatsReset" android:exported="false" />
         <activity android:name="com.veloster.carplayhub.UsbUpdateActivity" android:exported="false" android:screenOrientation="landscape" android:launchMode="singleTask" />

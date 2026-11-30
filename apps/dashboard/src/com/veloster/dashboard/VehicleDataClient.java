@@ -125,6 +125,7 @@ final class VehicleDataClient implements Runnable {
             new com.veloster.vehicle.TmHscan.Sink(){public void value(int sig,float v,boolean ok){if(accepts(token))VehicleDash.tm(sig,v,ok);}},
             new com.veloster.vehicle.TmHscan.Gate(){public boolean open(){return accepts(token);}});
     }
+    boolean running(){return active;}
     synchronized void stop(){
         if(!active)return;active=false;generation++;handler.removeCallbacks(this);
         if(hscan!=null){hscan.stop();hscan=null;}
