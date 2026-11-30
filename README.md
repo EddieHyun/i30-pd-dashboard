@@ -27,7 +27,7 @@
 <table>
 <tr>
 <td width="50%"><img src="i30pd_port/app/screens/installer_window.png" alt="창 설치기"><br><b>창 설치기</b> (Windows, 테스트 채널) — 차에서 할 일, 받을 버전, 설치·삭제·진단 기록·USB 업데이트 메모리</td>
-<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.28</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트, 시동 끌 때 순정 시스템이 죽던 원인(배터리 통계) 자동 정리, 부팅 때 순정 방해 줄임 (에뮬레이터 화면)</td>
+<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.30</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트(USB 메모리가 꽂혔을 때만 확인), 시동 끌 때 순정 시스템이 죽던 원인(배터리 통계) 자동 정리, 부팅 때 순정 방해 줄임 (에뮬레이터 화면)</td>
 </tr>
 </table>
 
@@ -74,7 +74,7 @@
 </tr>
 </table>
 
-그 밖의 화면: 게이지 · 그래프 [원작], 퍼포먼스 · 레이스 · 쇼, 레트로 · 랠리 · 80년대 · HUD · 8비트 · G 원 · 야간 · 드래그 · 엔진 · 카세트 · 워프 · 서킷(국내 6곳 GPS 랩) · 내 차(i30 N 3D 모델, 램프·핸들 연동) [원작].
+그 밖의 화면: 게이지 · 그래프 [원작], 퍼포먼스 · 레이스 · 쇼, 레트로 · 랠리 · 80년대 · HUD · 8비트 · G 원 · 야간 · 드래그 · 엔진 · 카세트 · 워프 · 서킷(국내 6곳 GPS 랩) · 내 차(i30 N 3D 모델, 램프·핸들 연동, v1.25.0에서 반사를 가볍게 해 더 빨라짐) [원작].
 
 **테마 21가지** (설정 → 테마)
 
@@ -96,15 +96,12 @@
 
 - **설정 → 내비** [원작]: 내비 알림(OSD) · 회전 카드(HUD) · 내비 패치. **알림과 회전은 둘 다 기본 꺼짐**이고, **내비 패치는 자동으로 깔리지 않습니다** — 설정 → 내비 → `패치 설치`를 눌러야만, 정차 중에, 확인 창을 거쳐 이 차의 순정 내비 파일로 만들어 설치합니다(현대 코드는 배포물에 없음). 내비 소프트웨어 업데이트 전에는 설정 → 내비 → [원래대로]로 되돌리세요. 자세한 내용: [`docs/NAVI_PATCH_ko.md`](docs/NAVI_PATCH_ko.md).
 - **WRC 페이스노트 화면**, **순정 내비 길안내 띠**(설정 → 주행 모드 → `길안내 띠`, 기본 켬), **출퇴근 비교**(같은 출발 · 도착 주행을 자동으로 묶어 레이스 화면 아래 줄에 `ROUTE −0:45`).
-- **출력 · 토크 표시**: 엔진 ECU가 보내는 토크 비율과 기준 토크로 계산(순정 N 모드 식, 풀가속 최대값은 실차 미확인).
-- **'내 앱'**: USB 업데이트는 USB 메모리가 꽂혔을 때만 확인(1.22, [원작]).
-- 내 차 3D 측정 스위치(개발용, 화면은 같음).
 
 ## 표시되는 값
 
 | 분류 | 값 |
 |---|---|
-| 엔진 | RPM, 부스트(bar), 부하율, 스로틀 개도, 가속 페달, 점화 시기, 냉각수 · 흡기 온도, 보정 · 마찰 토크 |
+| 엔진 | RPM, 부스트(bar), 부하율, 스로틀 개도, 가속 페달, 점화 시기, 냉각수 · 흡기 온도, 보정 · 마찰 토크, 출력(PS) · 토크(N·m) |
 | 변속 | P/R/N/D, D에서 현재 단수, 수동 모드 M1~M7. 6단 수동은 RPM ÷ 속도로 계산한 단수(클러치를 밟는 동안 유지, 중립 N, 후진 R)와 계기판 변속 권장(`▲4`) |
 | 주행 | 속도, 횡G · 종G, 요레이트, 조향각 · 조향 속도 · 조향 토크 |
 | 제동 | 브레이크 압력, 브레이크 스위치, 전자식 주차 브레이크 |
@@ -116,6 +113,7 @@
 - **유온**: 이 엔진에는 오일 온도 센서 신호가 버스에 없어서, 엔진 ECU가 진단으로 주는 오일 온도(`22 E001`)를 씁니다. 받지 못하면 "—"로 두고 다른 값으로 채우지 않습니다.
 - **없는 값**: 미션오일 온도, 바퀴별 휠속, 뒷문 2개는 내비로 들어오는 데이터에 없습니다. 값이 없으면 지어내지 않고 "—"로 둡니다.
 - **N 모드 화면 값**: i30 PD(N 아님)에는 순정 N 모드 서비스가 없어서, 원작이 N 모드 서비스에서 받던 값 대신 위 차량 데이터에서 직접 계산합니다.
+- **출력 · 토크**: 엔진 ECU가 보내는 토크 비율과 기준 토크로 순정 N 모드와 같은 식으로 계산합니다(ECU의 토크 모델 값, 다이노 측정값 아님). 300 rpm 이하에서는 숨깁니다.
 
 ## 적용 조건
 
@@ -149,7 +147,7 @@
 
 MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 자료(opendbc, OBDb, 글꼴, 3D 모델 등), 상표, 이 레포에 넣지 않은 것은 [`NOTICE.md`](NOTICE.md)를 보세요.
 
-- 원작: [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) — 앱의 바탕, '내 앱', 글꼴 관리, 네온 드라이브, 내 차, 레트로 8종, 내비 알림 · 회전 카드 · 내비 패치(test), USB 마운트 검사(test).
+- 원작: [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) — 앱의 바탕, '내 앱', 글꼴 관리, 네온 드라이브, 내 차, 레트로 8종, 내비 알림 · 회전 카드 · 내비 패치(test), USB 마운트 검사.
 - 외부 기여: EddieHyun(PR #7~#9, 상단 바 시계 · MODE 버튼 · ☆ 원래 기능), icq4ever(PR #5 A–A 케이블 안내 · #6 신호 목록) — 고맙습니다.
 
 **출처 표기 부탁**: 이 레포를 포크하거나 코드 · 화면을 가져다 쓸 때는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)와 i30 PD 포팅 [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard)를 함께 밝혀 주세요(README, 배포 노트, 앱 정보 화면처럼 보이는 곳에). [`LICENSE`](LICENSE)의 두 저작권 표시는 MIT 조건이라 지우면 안 됩니다.
@@ -165,6 +163,6 @@ MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 �
 - **Install** (details in Korean: [`INSTALL.md`](INSTALL.md)): download `i30pd-installer-windows.zip` / `-mac.zip` / `-linux.zip` from the [latest release](https://github.com/sung9155/i30-pd-dashboard/releases/latest) (or `i30pd-installer-android.apk` for a phone with OTG), unzip and double-click **`i30 PD 설치`** at the top (on Windows the two old self-update files beside it are removed on its first run); the numbered menu, uninstall and diagnostics scripts are in `files`. Turn on USB debugging on the head unit (Engineer mode → Factory Test; it is off again after every ignition cycle, by design), connect a USB A–A data cable, press Install.
 - **Updates without a laptop**: the installer's *USB update stick* button writes an `i30-update` folder to a **FAT32** USB stick; plug it into the car and My Apps offers the update ([`docs/USB_UPDATE.md`](docs/USB_UPDATE.md)).
 - **Steering-wheel buttons** (My Apps, off by default): ☆ → dashboard (on the dashboard ☆ keeps its stock function), MODE → dashboard ↔ the app you pick (hold MODE → My Apps).
-- **Screens**: 33 in the test build (WRC rally pace notes added; overview, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM, Λ, synthwave, retro ×8 (tap right/left half for next/previous style), neon drive, my car 3D, service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
+- **Screens**: 33 in the test build (WRC rally pace notes added; overview, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM, Λ, synthwave, retro ×8 (tap right/left half for next/previous style), neon drive, my car 3D (lighter reflections since v1.25.0), service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Power (PS) and torque (N·m) computed the stock N-mode way from the engine ECU's torque values. Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
 - **Branches**: `main` = stable release (only what was verified in the car); `beta` = the `test` pre-release. Test-only now: navigation OSD / turn card / navigation patch from the original (all off by default; the patch installs only when you press its button), WRC pace notes, route guidance strip, commute comparison, power / torque.
 - Signal decoding: [`i30pd_port/HSCAN_DECODE.md`](i30pd_port/HSCAN_DECODE.md). License: MIT, see [`NOTICE.md`](NOTICE.md). If you fork or reuse it, please credit both [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) and [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) where people can see it, and keep both copyright lines in [`LICENSE`](LICENSE).
