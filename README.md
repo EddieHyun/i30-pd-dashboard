@@ -25,7 +25,7 @@
 <table>
 <tr>
 <td width="50%"><img src="i30pd_port/app/screens/installer_window.png" alt="창 설치기"><br><b>창 설치기</b> (Windows) — 차에서 할 일, 받을 버전, 설치·삭제·진단 기록·USB 업데이트 메모리</td>
-<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.23</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트 (에뮬레이터 화면)</td>
+<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.27</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트, 시동 끌 때 순정 시스템이 죽던 원인(배터리 통계) 자동 정리, 부팅 때 순정 방해 줄임 (에뮬레이터 화면)</td>
 </tr>
 </table>
 
@@ -48,7 +48,7 @@ v1.22.3 기준 화면은 **32개**입니다. 아래 그림은 PC에서 실제 �
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9u_cluster_neon.png" alt="신스웨이브"><br><b>신스웨이브</b> — 사이버펑크 네온</td>
-<td><img src="i30pd_port/app/screens/9v_retro8_style0.png" alt="레트로 8종"><br><b>레트로 8종</b> [원작] — 80년대 디지털 계기판 8가지</td>
+<td><img src="i30pd_port/app/screens/9v_retro8_style0.png" alt="레트로 8종"><br><b>레트로 8종</b> [원작] — 80년대 디지털 계기판 8가지, 오른쪽·왼쪽 절반을 눌러 다음·이전 스타일</td>
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/neon_drive.png" alt="네온 드라이브"><br><b>네온 드라이브</b> [원작] — 실제 속도·핸들·등화를 따라가는 도트 화면</td>
@@ -108,7 +108,7 @@ v1.22.3 기준 화면은 **32개**입니다. 아래 그림은 PC에서 실제 �
 ## 브랜치와 릴리스
 
 - `main` = 안정화, [Releases](https://github.com/sung9155/i30-pd-dashboard/releases)의 Latest. **실차에서 확인된 것만** 들어갑니다.
-- `beta` = 테스트 빌드, 태그 `test`의 사전 배포(실차 확인 전). 설치기에서 `테스트`를 고르면 받습니다. 지금 테스트에서 시험 중인 것: 원작의 내비 알림(OSD) · 회전 카드(HUD) · 내비 패치(모두 기본 꺼짐), WRC 페이스노트 화면, 순정 길안내 띠, 출퇴근 비교, 출력 · 토크 표시, 시동 끌 때 순정 배터리 통계 정리('내 앱' 1.21) 등. 내용은 [test 릴리스 노트](https://github.com/sung9155/i30-pd-dashboard/releases/tag/test)에 있습니다.
+- `beta` = 테스트 빌드, 태그 `test`의 사전 배포(실차 확인 전). 설치기에서 `테스트`를 고르면 받습니다. 지금 테스트에서 시험 중인 것: 원작의 내비 알림(OSD) · 회전 카드(HUD) · 내비 패치(모두 기본 꺼짐), WRC 페이스노트 화면, 순정 길안내 띠, 출퇴근 비교, 출력 · 토크 표시 등. 내용은 [test 릴리스 노트](https://github.com/sung9155/i30-pd-dashboard/releases/tag/test)에 있습니다.
 - v1.6.8까지의 예전 릴리스는 [i30-pd-dashboard-legacy](https://github.com/sung9155/i30-pd-dashboard-legacy/releases)에 있습니다.
 
 ## 직접 빌드
@@ -146,7 +146,8 @@ MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 �
 
 - **Install** (details in Korean: [`INSTALL.md`](INSTALL.md)): download `i30pd-installer-windows.zip` / `-mac.zip` / `-linux.zip` from the [latest release](https://github.com/sung9155/i30-pd-dashboard/releases/latest) (or `i30pd-installer-android.apk` for a phone with OTG), unzip and double-click **`i30 PD 설치`** at the top (on Windows the two old self-update files beside it are removed on its first run); the numbered menu, uninstall and diagnostics scripts are in `files`. Turn on USB debugging on the head unit (Engineer mode → Factory Test; it is off again after every ignition cycle, by design), connect a USB A–A data cable, press Install.
 - **Updates without a laptop**: the installer's *USB update stick* button writes an `i30-update` folder to a **FAT32** USB stick; plug it into the car and My Apps offers the update ([`docs/USB_UPDATE.md`](docs/USB_UPDATE.md)).
-- **Steering-wheel buttons** (My Apps 1.23, off by default): ☆ → dashboard (on the dashboard ☆ keeps its stock function), MODE → dashboard ↔ the app you pick (hold MODE → My Apps).
-- **Screens**: 32 in v1.22.3 (overview, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM, Λ, synthwave, retro ×8, neon drive, my car 3D, service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
+- **My Apps 1.27**: clears the stock battery statistics a few minutes after start-up (their save made the stock system crash when the engine was switched off), and keeps out of the stock boot queue.
+- **Steering-wheel buttons** (My Apps 1.23+, off by default): ☆ → dashboard (on the dashboard ☆ keeps its stock function), MODE → dashboard ↔ the app you pick (hold MODE → My Apps).
+- **Screens**: 32 in v1.22.3 (overview, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM, Λ, synthwave, retro ×8 (tap right/left half for next/previous style), neon drive, my car 3D, service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
 - **Branches**: `main` = stable release (only what was verified in the car); `beta` = the `test` pre-release.
 - Signal decoding: [`i30pd_port/HSCAN_DECODE.md`](i30pd_port/HSCAN_DECODE.md). License: MIT, see [`NOTICE.md`](NOTICE.md). If you fork or reuse it, please credit both [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) and [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) where people can see it, and keep both copyright lines in [`LICENSE`](LICENSE).
