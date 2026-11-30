@@ -94,7 +94,7 @@ public final class UiText {
         EN.put("5분","5 min");
         EN.put("80→120 km/h","80→120 km/h");
         EN.put("80년대","80s");
-        EN.put("80년대 · 눌러서 바꾸기","80s · tap to change");
+        EN.put("80년대 · 좌우를 눌러 바꾸기","80s · tap left / right to change");
         EN.put("80년대 디지털","80s digital");
         EN.put("8비트","8-bit");
         EN.put("8비트 게임","8-bit game");
