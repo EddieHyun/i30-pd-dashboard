@@ -93,9 +93,10 @@ final class CarView extends FrameLayout implements Runnable {
 
     void setExit(Runnable exit) { onExit = exit; }
 
-    /** The 3D view draws at 80 % of the screen in each direction (64 % of the pixels) and the display scales it up; the
-     *  HUD on top stays sharp. The GPU's per-pixel work (the backdrop, the floor, the car's reflections) is most of a frame. */
-    static final float RENDER_SCALE = 0.8f;
+    /** The 3D view draws at 65 % of the screen in each direction (42 % of the pixels) and the display scales it up; the
+     *  HUD on top stays sharp. In the car (11-30 cycle) a frame was about 35 ms fixed + 0.11 ms per 1000 pixels: 0.8 (64 %)
+     *  gave 15 a second, 0.65 with the depth pass off and the page behind stopped is to give 25-28 (CarProbe). */
+    static final float RENDER_SCALE = 0.65f;
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         appliedScale = -2; applyScale();

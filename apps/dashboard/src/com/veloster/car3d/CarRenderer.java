@@ -168,6 +168,8 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         // Depth first, colour off: the car is about three layers deep where it shows (far side, inner panels, cabin, engine
         // bay; measured 2.5-3.0 on the emulator), and the shaded pass below drew each layer that came first in the mesh. With
         // the depth laid down, only the nearest surface passes LEQUAL and runs the heavy shader: once a pixel, not three times.
+        // Off by default (`setprop debug.car3d.prepass 1`): in the car (11-30) the second vertex pass cost more than the
+        // overdraw it saved (64 -> 57 ms a frame without it).
         if (CarProbe.prepass) {
             GLES20.glColorMask(false, false, false, false);
             depth.use();
