@@ -9,7 +9,14 @@ package com.veloster.vehicle;
  * changes, so a drag can look past it. No Android: host-tested.
  */
 public final class HeaderTabs {
-    public static final float RIGHT=634,TOP=8,H=38,GAP=4,DRAG=8,GRAB=52;   // GRAB: a drag may start down to the body's edge
+    public static final float TOP=8,H=38,GAP=4,DRAG=8,GRAB=52;   // GRAB: a drag may start down to the body's edge
+    /** The strip's right edge: STRIP_R, or CHIP_W less while the navigation's next turn rides at its end (PitRenderer's
+     *  header chip, 2026-11-30); the tabs scroll as they do when they overflow. */
+    public static final float STRIP_R=634,CHIP_W=196;
+    public static float RIGHT=STRIP_R;
+    public static void chip(boolean on){RIGHT=on?STRIP_R-CHIP_W:STRIP_R;}
+    /** On the turn chip (only while it shows). */
+    public static boolean onChip(float x,float y){return RIGHT<STRIP_R&&x>=RIGHT&&x<=STRIP_R&&y>=TOP&&y<=TOP+H;}
     /** The strip's left edge, where the clock's cell (HeaderClock) ends. Not a constant: the cell is wider on the 12-hour
      *  clock and the strip gives way to it. As placed for the 24-hour clock until clockCell says otherwise. */
     public static float LEFT=92;
@@ -28,6 +35,7 @@ public final class HeaderTabs {
     private int current=-1;           // tab index of the current screen, or -1
     private float scroll,startScroll,downX,lastX,speed,flingV;   // speed: finger px/ms; flingV: scroll px/ms while coasting
     private long lastT,flingT;
+    private float snappedR=STRIP_R;   // the strip's right edge then: the turn chip coming or going brings it into view again
     private int snapped=-1,snappedAt=-1;   // screen whose tab was last brought into view, and where its tab was then
     private boolean tracking,dragging;
 
@@ -36,8 +44,8 @@ public final class HeaderTabs {
         ids=screenIds;w=widths;current=currentIndex;
         scrollTo(scroll);                      // clamp to the new content
         int cur=current>=0&&current<ids.length?ids[current]:-1;
-        if(cur>=0&&(cur!=snapped||current!=snappedAt)){   // a new current screen, or its tab moved (it left the favourites: now last): bring it fully into view, once
-            snapped=cur;snappedAt=current;flingV=0;
+        if(cur>=0&&(cur!=snapped||current!=snappedAt||RIGHT!=snappedR)){   // a new current screen, or its tab moved (it left the favourites: now last): bring it fully into view, once
+            snapped=cur;snappedAt=current;snappedR=RIGHT;flingV=0;
             float l=xRel(current),r=l+w[current];
             if(l<0)scrollTo(scroll+l);else if(r>RIGHT-LEFT)scrollTo(scroll+r-(RIGHT-LEFT));
         }

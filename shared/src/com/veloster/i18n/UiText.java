@@ -435,6 +435,7 @@ public final class UiText {
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
+        EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
         EN.put("내부 고장","Internal failure");
         EN.put("내부 전자 회로 고장","Internal electronic circuit failure");
         EN.put("내비","Navi");
@@ -510,7 +511,6 @@ public final class UiText {
         EN.put("다음 안내","Next guidance");
         EN.put("다음 재시작 때 디버깅으로 켜짐 (OFF로 되돌리기)","Debugging turns on at the next restart (press OFF to undo)");
         EN.put("다음 정기검사일","Next inspection date");
-        EN.put("다음 회전·거리 카드 · 켜면 길안내 띠 대신 · 누르면 숨김","Next turn and distance card · replaces the guidance band · tap to hide");
         EN.put("다음에 이 길을 달리면 코너를 미리 불러요","Next time on this road, the corners are called ahead");
         EN.put("다이아 커팅","Diamond cut");
         EN.put("다이얼","Dial");
@@ -942,7 +942,6 @@ public final class UiText {
         EN.put("순정 글꼴 (Mobis · Roboto)","Factory fonts (Mobis · Roboto)");
         EN.put("순정 글꼴 파일이 없습니다: ","Factory font files are missing: ");
         EN.put("순정 내비 고치는 중 (1~2분)","Patching the factory navigation (1-2 min)");
-        EN.put("순정 내비 안내 중 모든 화면 위 · 끄면 WRC 칸에만","Over every screen while the stock navi guides · off: only in the WRC card");
         EN.put("순정 내비 없음","No factory navigation");
         EN.put("순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다.","Go back to the factory navigation? Only the patch is removed; the navigation data stays.");
         EN.put("순정 내비를 찾지 못했습니다","Factory navigation not found");
@@ -1285,6 +1284,7 @@ public final class UiText {
         EN.put("원형 게이지는 링이 값을 따라 차오릅니다 (그래프 고르기 없음)","A round gauge fills its ring with the reading (no graph to choose)");
         EN.put("원형 게이지는 테마 색","Round gauges use the theme colours");
         EN.put("위","Top");
+        EN.put("위 줄에 다음 회전 · 300 m 앞부터 크게 · 끄면 WRC 칸에만","Next turn in the top bar · bigger from 300 m · off: only in the WRC card");
         EN.put("위치를 바꿀 칸","Choose a slot to swap");
         EN.put("유량(오일) 부족","Low fluid (oil) level");
         EN.put("유리 톡","Glass tap");

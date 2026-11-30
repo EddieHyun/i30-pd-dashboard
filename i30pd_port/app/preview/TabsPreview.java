@@ -51,7 +51,10 @@ public final class TabsPreview {
         {   // 길안내: the stock navigation's next turn as a band over the page, then opened big
          String d=String.join("\n","Navigation Cluster:","  TBT SubInfo:","    distance      = 12.4 METER","    minutes       = 21","",
              "  TBT Info:","    Display Type  = TURN","    Direction     = 270.0","    Distance      = 350.0 METER","","  DestName = 0xf4 0x00 0x8c 0xd6 0xac 0xc0 ","");
-         Tbt.set(Tbt.parse(d),now);save(out,"4c_race_tbt",rec,model,now,false,false);
+         Tbt.set(Tbt.parse(d),now);save(out,"4c_race_tbt",rec,model,now,false,false);   // 350 m: the header chip only
+         save(out,"1_overview_tbt",new PitRenderer(),model,now,false,false);
+         Tbt.set(Tbt.parse(d.replace("350.0 METER","120.0 METER")),now);save(out,"4c_race_tbt_near",rec,model,now,false,false);   // within 300 m: the band too
+         Tbt.set(Tbt.parse(d),now);
          PitRenderer tb=new PitRenderer();tb.setSymmetric(true);tb.setPage(PitRenderer.PAGE_RACE);tb.tbtBig=true;save(out,"4c_race_tbt_big",tb,model,now,false,false);
          Tbt.set(Tbt.NONE,now);}
         model.hscanPd(0xc7,0x1c,new byte[]{2,1,0,0},now);save(out,"4c_race_tcs_off",rec,model,now,false,false);   // stability switches: TCS off, then TCS and ESC off

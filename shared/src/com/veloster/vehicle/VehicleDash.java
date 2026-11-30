@@ -939,7 +939,7 @@ public final class VehicleDash extends View implements Runnable {
     /** Opens a screen from outside (the floating window's reminder): DashboardActivity's intent extra "screen". */
     // --- 설정 → 내비 (from upstream 76f968f 9d73c74 32729a1 0e8a0be; our settings rows) ---
     /** The navigation's OSDs on the dashboard (NaviOsd, needs the patched navigation) and the turn card (NaviHud, from the
-     *  cluster dump: no patch needed; on, it stands in for the 길안내 띠). Off, or the dashboard away: the stock OSD. */
+     *  cluster dump: no patch needed; over 내 차 and 네온 드라이브 only, the other pages have the header chip). Off, or the dashboard away: the stock OSD. */
     public static volatile boolean naviOsd,naviHud;   // both off until the owner switches them on (설정 → 내비)
     /** An index into SettingsLayout.NAVI_ALPHAS. */
     public static volatile int naviAlpha;

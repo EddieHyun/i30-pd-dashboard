@@ -260,6 +260,7 @@ public final class PitRenderer {
         // the screen on show rides at the end when it is not one), then the list of every screen, the gear and home.
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
         clock();HeaderTabs.clockCell(HeaderClock.cell(clock12));   // the clock's form first: the strip gives way to its cell
+        String chip=chipText(Tbt.current(frameTime));HeaderTabs.chip(chip!=null);   // the next turn at the strip's end: the tabs give way to it too
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];
         for(int i=0;i<shownTabs.length;i++){tabW[i]=tabWidth(UiText.t(ClusterPicker.NAMES[shownTabs[i]]));if(shownTabs[i]==cur)curTab=i;}
@@ -268,7 +269,7 @@ public final class PitRenderer {
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
         k=k*31+width;k=k*31+hh;k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
-        k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);
+        k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);k=k*31+(chip==null?0:chip.hashCode()+chipDeg);
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
         if(head==null||k!=headKey){
@@ -281,6 +282,7 @@ public final class PitRenderer {
             h.restore();
             if(header.moreLeft())arrow(h,HeaderTabs.LEFT+5,-1);
             if(header.moreRight())arrow(h,HeaderTabs.RIGHT-5,1);
+            if(chip!=null)drawChip(h,chip);
             listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
             headKey=k;
         }
@@ -369,7 +371,7 @@ public final class PitRenderer {
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow);break;}
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
                 case SettingsLayout.MODE:
-                    if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내 띠";sub="순정 내비 안내 중 모든 화면 위 · 끄면 WRC 칸에만";value=sel?"켬":"끔";}
+                    if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내 띠";sub="위 줄에 다음 회전 · 300 m 앞부터 크게 · 끄면 WRC 칸에만";value=sel?"켬":"끔";}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":"모드를 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
                     else{int k=i-SettingsLayout.MODE_FIRST;name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;sub="눌러서 화면 고르기";value=screenName(modeTargets[k]);}
@@ -420,7 +422,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.NAVI_OSD){sel=n.osd;name="알림 (OSD)";value=n.osd?"켬":"끔";
                         sub="과속카메라 등 내비 알림을 계기판 모양으로 · 패치 필요 · 끄면 순정대로";}
                     else if(i==SettingsLayout.NAVI_HUD){sel=n.hud;name="회전 (HUD)";value=n.hud?"켬":"끔";
-                        sub="다음 회전·거리 카드 · 켜면 길안내 띠 대신 · 누르면 숨김";}
+                        sub="내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김";}
                     else{name="투명도";sub="알림·회전 카드 · 누르면 바뀜";value=SettingsLayout.NAVI_ALPHA_NAMES[Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha))];}
                     break;}
                 default:if(i==1){sel=speedCalOn;name="실제 속도로 표시";value=speedCalOn?"켬":"끔";
@@ -893,7 +895,27 @@ public final class PitRenderer {
     public boolean tbtBig;private boolean tbtShown;
     static final float TBT_T=58,TBT_B=106;
     /** True when (x, y) is on the band, or anywhere on the page while it is open big. */
-    public boolean tbtHit(float x,float y){return tbtShown&&(tbtBig?y>52:y>=TBT_T&&y<=TBT_B&&x>=18&&x<=782);}
+    public boolean tbtHit(float x,float y){return HeaderTabs.onChip(x,y)||tbtShown&&(tbtBig?y>52:y>=TBT_T&&y<=TBT_B&&x>=18&&x<=782);}
+    /** 2026-11-30: the next turn lives in the header (a chip at the tab strip's end) and the band comes down over the page
+     *  only from NEAR_M before the turn; past it (the next turn further on) the chip alone again. Nothing in a corner of
+     *  the page any more: the card covered the race tab's steering panel. */
+    static final float NEAR_M=300;
+    private int chipDeg;
+    /** The chip's distance, or null for no chip (no turn announced, or 길안내 띠 off). Coarser than the band's 10 m so the
+     *  header bitmap is repainted every 50 m, not every poll (sets chipDeg, the arrow, for the header's key). */
+    private String chipText(Tbt.State s){
+        if(!tbtBand||!s.maneuver)return null;
+        float m=s.metres;chipDeg=Math.round(Tbt.arrow(s));
+        if(Float.isNaN(m)||m<=0)return "";
+        return m<=NEAR_M?Tbt.distance(m):m<1000?Math.round(m/50)*50+" m":Fmt.f("%.1f km",m/1000);   // near: as the band says it
+    }
+    private void drawChip(Canvas h,String dist){
+        float l=HeaderTabs.RIGHT+4,r=HeaderTabs.STRIP_R,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
+        panel(h,l,t,r-l,b-t,0xff0d2a38,BLUE);
+        arrow(h,l+22,(t+b)/2,13,chipDeg,WHITE);
+        String d=dist.length()>0?dist:"—";float w=textWidth(d,22,true),room=r-l-50;
+        text(h,d,l+44,b-11,w>room?22*room/w:22,WHITE,true);
+    }
     private final Path tbtArrow=arrowPath();
     /** An arrow pointing up, about 2 units tall, centred on the origin: built once, turned and scaled by the canvas. */
     private static Path arrowPath(){Path a=new Path();a.moveTo(0,-1);a.lineTo(.75f,-.15f);a.lineTo(.28f,-.15f);a.lineTo(.28f,1);a.lineTo(-.28f,1);a.lineTo(-.28f,-.15f);a.lineTo(-.75f,-.15f);a.close();return a;}
@@ -901,12 +923,12 @@ public final class PitRenderer {
         c.save();c.translate(x,y);c.rotate(deg);c.scale(size,size);paint.setStyle(Paint.Style.FILL);paint.setColor(T(color));c.drawPath(tbtArrow,paint);c.restore();}
     /** 설정 → 주행 모드 → 길안내 띠 (default on): off, no band and no big view; the WRC card still shows the guidance. */
     public static volatile boolean tbtBand=true;
-    /** NaviHud's turn card is on screen (설정 → 내비 → 회전 (HUD)). */
+    /** NaviHud's turn card is on screen (설정 → 내비 → 회전 (HUD)): only over 내 차 and 네온 드라이브 now, the pages with no header. */
     public static volatile boolean hudShowing;
     private void drawTbt(Canvas c,Tbt.State s){
         if(!tbtBand||hudShowing&&!tbtBig){tbtShown=false;tbtBig=false;return;}   // 설정 → 내비 → 회전 (HUD) on: the card stands in for the band
         if(!s.active)tbtBig=false;
-        tbtShown=s.maneuver||tbtBig&&s.active;if(!tbtShown)return;
+        tbtShown=s.maneuver&&s.metres>0&&s.metres<=NEAR_M||tbtBig&&s.active;if(!tbtShown)return;   // further off: the header chip only
         String dist=Tbt.distance(s.metres),left=(Float.isNaN(s.destKm)?"":Fmt.f("%.1f km",s.destKm))+(s.minutes>=0?" · "+s.minutes+UiText.t("분"):"");
         float deg=Tbt.arrow(s);
         if(!tbtBig){

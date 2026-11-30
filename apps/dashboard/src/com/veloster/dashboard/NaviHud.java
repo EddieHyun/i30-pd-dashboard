@@ -19,7 +19,8 @@ import com.veloster.vehicle.Tbt;
 import com.veloster.vehicle.VehicleDash;
 
 /**
- * 설정 → 내비 → 회전 (HUD): the next turn and its distance as a card in the look of the screen on show, bottom right
+ * 설정 → 내비 → 회전 (HUD): the next turn and its distance as a card over 내 차 (bottom right) and 네온 드라이브; the
+ * other pages show it in their header (PitRenderer chip and band). Before 2026-11-30 it was on every page, bottom right
  * (Neon Drive: its rally pace note, top centre). i30 PD port of upstream's NaviTurnCard (32729a1 67b640f 0e8a0be): the
  * values come from our Tbt (the cluster service's dump, TbtReader), not the patched navigation's broadcasts, so it
  * needs no patch. While it shows, the 길안내 띠 stays down (PitRenderer.hudShowing). A tap hides it until the next turn.
@@ -68,6 +69,9 @@ final class NaviHud extends View {
         if (s.label.equals(hiddenFor)) { hide(); return; }   // tapped away: back at the next turn
         hiddenFor = null;
         int screen = VehicleDash.shownScreen();
+        // 2026-11-30: the dashboard pages show the turn in their header (PitRenderer's chip, the band from 300 m): the card
+        // only over the full-screen views without a header, where it covered nothing (it hid the race tab's steering panel)
+        if (screen != ClusterPicker.NEON_DRIVE && screen != ClusterPicker.CAR3D) { hide(); return; }
         OsdSkin skin = OsdArt.skinNow();
         boolean rally = screen == ClusterPicker.NEON_DRIVE;
         String k = skin.key() + "|" + rally + "|" + t.code + "|" + t.angle + "|" + t.distanceText() + "|" + s.label;

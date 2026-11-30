@@ -61,6 +61,12 @@ public final class HeaderTabsTest {
         h.setTabs(ids,w,n-1);check(h.x(n-1)+w[n-1]<=HeaderTabs.RIGHT+0.5f,"the last tab stays in view in the narrower strip");
         HeaderTabs.clockCell(HeaderClock.cell(false));
         check(HeaderTabs.LEFT==left24,"back on the 24-hour clock the strip has its width again");
+        // the next turn's chip at the strip's end (2026-11-30): the strip gives way, the current tab stays in view, taps on the chip are not tabs
+        check(!HeaderTabs.onChip(HeaderTabs.STRIP_R-10,gy),"no chip, nothing to tap");
+        h.setTabs(ids,w,n-1);HeaderTabs.chip(true);h.setTabs(ids,w,n-1);   // same screen: the chip alone brings its tab back into view
+        check(HeaderTabs.RIGHT==HeaderTabs.STRIP_R-HeaderTabs.CHIP_W&&h.x(n-1)+w[n-1]<=HeaderTabs.RIGHT+0.5f,"with the chip the strip is narrower and the current tab still in view");
+        check(HeaderTabs.onChip(HeaderTabs.STRIP_R-10,gy)&&h.hit(HeaderTabs.STRIP_R-10,gy)==-1&&HeaderTabs.RIGHT<=HeaderTabs.LIST_L,"the chip is hit as the chip, not as a tab, left of the list button");
+        HeaderTabs.chip(false);check(HeaderTabs.RIGHT==HeaderTabs.STRIP_R,"no turn: the strip has its width again");
         System.out.println("PASS "+checks+" header tab checks");
     }
 }
