@@ -115,6 +115,28 @@ public class NaviPatchTest {
   int bk=sc.indexOf("tar -czf"),stop=sc.indexOf("VN_NOBACKUP; exit 1"),un=sc.indexOf("pm uninstall"),ex=sc.indexOf("tar -xzf"),own=sc.indexOf("chown -R"),ok=sc.indexOf("VN_RESTORED");
   check(bk>=0&&bk<stop&&stop<un&&un<ex&&ex<own&&own<ok,"remove script order: "+sc);
   check(sc.contains("readlink /data/data/com.mnsoft.navi/lib")&&sc.indexOf("readlink")<ex,"the lib link Android made is kept over the archive's");
+  // backups leave out what the navigation makes again; the engine (BIN) moves aside around the uninstall instead
+  String ex1=NaviPatcher.excludes("com.mnsoft.navi");
+  for(String x:new String[]{"BIN","cache","HippoLog","UserData/faultLog","UserData/KOR/TPEG"})check(ex1.contains(" --exclude=com.mnsoft.navi/"+x),"left out: "+x);
+  for(String x:new String[]{"databases","shared_prefs","UserData"})check(!ex1.contains("com.mnsoft.navi/"+x+" ")&&!ex1.endsWith("com.mnsoft.navi/"+x),"kept: "+x);
+  check(sc.indexOf("--exclude=com.mnsoft.navi/BIN")<stop,"the remove backup leaves BIN out too");
+  int aside=sc.indexOf("mv /data/data/com.mnsoft.navi/BIN /data/local/tmp/vn-navi-BIN"),back=sc.lastIndexOf("mv /data/local/tmp/vn-navi-BIN /data/data/com.mnsoft.navi/BIN");
+  check(stop<aside&&aside<un&&ex<back&&back<own,"BIN aside after the backup, before the uninstall; back after the extract, before chown: "+sc);
+  check(sc.indexOf("mv /data/local/tmp/vn-navi-BIN")>un&&sc.indexOf("mv /data/local/tmp/vn-navi-BIN")<ex,"BIN back as soon as the data dir exists again (and once more after the extract)");
+  check(NaviPatcher.backupCommand("p","/a.tgz").contains("rm -f /a.tgz"),"a failed archive is deleted");
+  // keep the two newest of ours (install and 원래대로 together), by the time in the name; other files never listed
+  List<String> old=NaviPatcher.oldBackups(new String[]{"navi-data-20261130-183304.tgz","navi-data-before-remove-20261201-090000.tgz","navi-data-before-restore.tgz",
+    "navi-data-20261202-100000.tgz","settings.txt","navi-data-20261129-000000.tgz.part","navi-data-20261203-080000.tgz"},2,"navi-data-20261203-080000.tgz");
+  check(old.equals(Arrays.asList("navi-data-before-remove-20261201-090000.tgz","navi-data-20261130-183304.tgz")),"all but the newest other and the one just written: "+old);
+  check(NaviPatcher.oldBackups(new String[]{"navi-data-20261130-183304.tgz","navi-data-20261202-100000.tgz"},2,"navi-data-20261202-100000.tgz").isEmpty()&&NaviPatcher.oldBackups(null,2,"x").isEmpty(),"nothing to delete under the limit");
+  List<String> clock=NaviPatcher.oldBackups(new String[]{"navi-data-20261130-183304.tgz","navi-data-before-remove-20261129-120000.tgz","navi-data-20261122-155050.tgz"},2,"navi-data-20261122-155050.tgz");
+  check(clock.equals(Collections.singletonList("navi-data-before-remove-20261129-120000.tgz")),"a clock behind the old names never deletes the new backup (emulator 2026-11-30): "+clock);
+  // 패치 설치 again: the kept patch only when every hash matches
+  Properties mk=new Properties();mk.setProperty("version",String.valueOf(NaviPatcher.VERSION));mk.setProperty("source_apk_sha256","a");mk.setProperty("source_odex_sha256","o");mk.setProperty("bridge_sha256","b");
+  check(NaviPatcher.canReuse(mk,"a","o","b"),"same files: reuse");
+  check(!NaviPatcher.canReuse(mk,"a","o2","b")&&!NaviPatcher.canReuse(mk,"a2","o","b")&&!NaviPatcher.canReuse(mk,"a","o","b2")&&!NaviPatcher.canReuse(mk,"","o","b"),"another odex, apk or bridge: patch again");
+  Properties older=(Properties)mk.clone();older.remove("bridge_sha256");check(!NaviPatcher.canReuse(older,"a","o","b"),"a patch from before bridge_sha256: patch again");
+  older=(Properties)mk.clone();older.setProperty("version",String.valueOf(NaviPatcher.VERSION-1));check(!NaviPatcher.canReuse(older,"a","o","b"),"an older patch version: patch again");
   System.out.println("PASS: navigation patch wrappers on stand-in classes ("+NaviPatcher.WRAPS.size()+"), refusals, V1 signature");
  }
 }

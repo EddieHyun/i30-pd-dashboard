@@ -3,7 +3,6 @@ package com.veloster.navipatch;
 import android.app.IntentService;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Environment;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -31,7 +30,7 @@ import java.util.zip.ZipFile;
  * NaviPatcher on the head unit's own files → V1 sign with the platform test key the factory navigation carries →
  * `pm install -r` (a system-app update in /data/app; /system stays as it is) → read back. Remove: `pm uninstall`
  * drops only the update, and Android keeps the data (same versionCode).
- * Progress goes to the shared preferences PREFS (multi-process) and the STATUS broadcast.
+ * Progress goes to the status file STATUS_FILE (read by the settings pane in the app process) and the STATUS broadcast.
  *
  * i30 PD: V141's package scan at every cold boot (this head unit has no quick boot: every ignition is one) drops an
  * update whose versionCode is not above the system copy's (the menu patch vanished that way, 2026-11-13). The patch
@@ -52,7 +51,7 @@ public final class NaviPatchService extends IntentService {
     static final long RESTORE_DELAY_MS = 3 * 60 * 1000;
     static final String KEPT = "navi-osd.apk";
     public static final String ACTION_STATUS = "com.veloster.dashboard.NAVI_PATCH_STATUS";
-    public static final String PREFS = "navi_patch", KEY_STEP = "step", KEY_DETAIL = "detail", KEY_BUSY = "busy", KEY_ERROR = "error",
+    public static final String KEY_STEP = "step", KEY_DETAIL = "detail", KEY_BUSY = "busy", KEY_ERROR = "error",
         KEY_PERCENT = "percent";
     /** The progress lines, the Korean UiText keys the settings pane translates. */
     public static final String[] STEPS = {"시작합니다", "루트 권한 확인", "내비 데이터 백업", "순정 내비 고치는 중 (1~2분)", "서명",
@@ -77,17 +76,72 @@ public final class NaviPatchService extends IntentService {
                 android.os.SystemClock.elapsedRealtime() + RESTORE_DELAY_MS, pi);
     }
 
-    @SuppressWarnings("deprecation")
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_MULTI_PROCESS); }
+    /**
+     * The progress for the settings pane (another process): one small properties file, written whole to a temporary
+     * file and renamed over (atomic). MODE_MULTI_PROCESS preferences did not hold: Android 4.2 reloads them in the
+     * reader on any change, and a read during the writer's commit finds the file half written or only the writer's
+     * .bak, and even renames that .bak back over the new file — an empty map, busy false: the pane showed '설치 안 됨'
+     * in the middle of an install (car 2026-11-30, the odex patch running).
+     */
+    static java.util.Properties status(Context c) {
+        java.util.Properties p = new java.util.Properties();
+        try {
+            InputStream in = new java.io.FileInputStream(new File(c.getFilesDir(), STATUS_FILE));
+            try { p.load(in); } finally { in.close(); }
+        } catch (IOException ignored) {
+            // never installed
+        }
+        return p;
+    }
+    static final String STATUS_FILE = "navi_patch.status", KEY_PID = "pid";
 
-    public static boolean busy(Context c) { return prefs(c).getBoolean(KEY_BUSY, false); }
-    public static String step(Context c) { return prefs(c).getString(KEY_STEP, ""); }
-    public static String detail(Context c) { return prefs(c).getString(KEY_DETAIL, ""); }
+    /**
+     * busy as written, and the :navipatch process that wrote it still there: a process killed mid-install (low memory:
+     * the emulator 2026-11-30) never writes busy=false, and the pane would wait for it for good.
+     */
+    static boolean died(java.util.Properties p) {
+        if (!"true".equals(p.getProperty(KEY_BUSY))) return false;
+        String pid = p.getProperty(KEY_PID, "");
+        return pid.length() > 0 && !new File("/proc/" + pid + "/cmdline").exists();
+    }
+    public static boolean busy(Context c) { java.util.Properties p = status(c); return "true".equals(p.getProperty(KEY_BUSY)) && !died(p); }
+    public static String step(Context c) { return status(c).getProperty(KEY_STEP, ""); }
+    public static String detail(Context c) {
+        java.util.Properties p = status(c);
+        return died(p) ? "작업이 중간에 끝났습니다 · 다시 눌러 주세요" : p.getProperty(KEY_DETAIL, "");
+    }
     /** 0..100 of the whole install while busy (-1 unknown). */
-    public static int percent(Context c) { return prefs(c).getInt(KEY_PERCENT, -1); }
+    public static int percent(Context c) {
+        try { return Integer.parseInt(status(c).getProperty(KEY_PERCENT, "-1")); } catch (NumberFormatException e) { return -1; }
+    }
+    public static boolean failed(Context c) { java.util.Properties p = status(c); return "true".equals(p.getProperty(KEY_ERROR)) || died(p); }
 
     private volatile int percent = -1;
     private long lastSent;
+    private String stepNow = "", detailNow = "";
+    private boolean busyNow, errorNow;
+
+    /** The whole status file anew, then the STATUS broadcast. */
+    private synchronized void publish() {
+        java.util.Properties p = new java.util.Properties();
+        p.setProperty(KEY_STEP, stepNow);
+        p.setProperty(KEY_DETAIL, detailNow);
+        p.setProperty(KEY_BUSY, String.valueOf(busyNow));
+        p.setProperty(KEY_ERROR, String.valueOf(errorNow));
+        p.setProperty(KEY_PERCENT, String.valueOf(percent));
+        p.setProperty(KEY_PID, String.valueOf(android.os.Process.myPid()));
+        File f = new File(getFilesDir(), STATUS_FILE), tmp = new File(getFilesDir(), STATUS_FILE + ".tmp");
+        try {
+            OutputStream o = new FileOutputStream(tmp);
+            try { p.store(o, null); } finally { o.close(); }
+            if (!tmp.renameTo(f)) android.util.Log.w("NaviPatch", "status rename failed");
+        } catch (IOException e) {
+            android.util.Log.w("NaviPatch", "status", e);
+        }
+        Intent i = new Intent(ACTION_STATUS);
+        i.setPackage(getPackageName());
+        sendBroadcast(i);
+    }
 
     /** The whole install in steps: root 0-2, backup 2-25, patch 25-85, sign 85-90, install 90-100. */
     private void progress(int value) {
@@ -96,12 +150,8 @@ public final class NaviPatchService extends IntentService {
         long now = android.os.SystemClock.elapsedRealtime();
         if (now - lastSent < 300 && percent < 100) return;   // the pane redraws a few times a second at most
         lastSent = now;
-        prefs(this).edit().putInt(KEY_PERCENT, percent).commit();
-        Intent i = new Intent(ACTION_STATUS);
-        i.setPackage(getPackageName());
-        sendBroadcast(i);
+        publish();
     }
-    public static boolean failed(Context c) { return prefs(c).getBoolean(KEY_ERROR, false); }
 
     @Override protected void onHandleIntent(Intent intent) {
         if (intent != null && ACTION_RESTORE.equals(intent.getAction())) {
@@ -109,8 +159,7 @@ public final class NaviPatchService extends IntentService {
             return;
         }
         boolean install = intent != null && ACTION_INSTALL.equals(intent.getAction());
-        percent = -1;
-        prefs(this).edit().putInt(KEY_PERCENT, 0).commit();
+        percent = 0;
         try {
             report("시작합니다", true, false);
             if (install) install(); else remove();
@@ -132,13 +181,19 @@ public final class NaviPatchService extends IntentService {
         if (bridge == null || key == null || cert == null) throw new IOException("이 계기판 빌드에는 내비 패치 파일이 없습니다");
 
         report("내비 데이터 백업", true, false);
-        File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
+        File dir = backupDir();
         File backup = new File(dir, "navi-data-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".tgz");
-        // progress from the archive's growth against about half the data's size (56 MB compressed to 27 MB on the car)
-        long expected = 0;
-        try { expected = Long.parseLong(root("busybox du -sk /data/data/" + NaviPatchStatus.PACKAGE).trim().split("\\s+")[0]) * 1024 / 2; } catch (RuntimeException ignored) {}
-        final long estimate = Math.max(1, expected);
+        // what the archive takes in (BACKUP_EXCLUDE left out), uncompressed: the room check, and the progress against
+        // about half of it (the car's data compressed 63.7 MB to 27.9 MB)
+        long raw = -1;
+        try {
+            raw = Long.parseLong(root("busybox tar -cf - -C /data/data" + NaviPatcher.excludes(NaviPatchStatus.PACKAGE) + " "
+                    + NaviPatchStatus.PACKAGE + " 2>/dev/null | busybox wc -c").trim().split("\\s+")[0]);   // stderr: root() merges it
+        } catch (RuntimeException ignored) {}
+        if (raw < 0) throw new IOException("내비 데이터 크기를 재지 못했습니다");
+        long need = raw + ROOM_MARGIN, free = dir.getUsableSpace();
+        if (free < need) throw new IOException("저장공간이 모자랍니다 · 필요 " + mb(need) + " MB, 남음 " + mb(free) + " MB · 설치하지 않았습니다");
+        final long estimate = Math.max(1, raw / 2);
         final File archive = backup;
         final boolean[] running = {true};
         Thread watch = new Thread(new Runnable() {
@@ -152,13 +207,24 @@ public final class NaviPatchService extends IntentService {
         watch.start();
         String out;
         try {
-            out = root("busybox tar -czf " + backup.getPath() + " -C /data/data " + NaviPatchStatus.PACKAGE + " && echo VN_OK");
+            out = root(NaviPatcher.backupCommand(NaviPatchStatus.PACKAGE, backup.getPath()) + " && echo VN_OK");
         } finally {
             running[0] = false;
             watch.interrupt();
         }
         if (!out.contains("VN_OK") || backup.length() < 64) throw new IOException("내비 데이터를 백업하지 못했습니다");
+        pruneBackups(dir, backup.getName());
         progress(25);
+
+        String apkSha = NaviPatchStatus.sha256(apk), odexSha = NaviPatchStatus.sha256(odex), bridgeSha = NaviPatchStatus.sha256(bridge);
+        File reuse = reusable(apkSha, odexSha, bridgeSha);
+        if (reuse != null) {   // made before from exactly these files (원래대로 keeps it as SPARE): no odex patch again (1.5 min on the car)
+            android.util.Log.i("NaviPatch", "install: reusing " + reuse.getName());
+            File kept = new File(getFilesDir(), KEPT);
+            if (!reuse.equals(kept) && !reuse.renameTo(kept)) throw new IOException("보관본을 옮기지 못했습니다");
+            installSigned(kept);
+            return;
+        }
 
         report("순정 내비 고치는 중 (1~2분)", true, false);
         byte[] dex = patchInDalvikvm(odex, bridge);
@@ -187,22 +253,63 @@ public final class NaviPatchService extends IntentService {
         ApkV1Signer.Entry manifest = entries.get("AndroidManifest.xml");   // one above the factory copy: survives the boot scan
         if (manifest == null) throw new IOException("AndroidManifest.xml 없음");
         entries.put("AndroidManifest.xml", new ApkV1Signer.Entry(NaviPatcher.withVersionCode(manifest.data, NaviPatcher.versionCode(manifest.data) + 1), manifest.method));
-        String marker = "version=" + NaviPatcher.VERSION + "\nsource_apk_sha256=" + NaviPatchStatus.sha256(apk)
-                + "\nsource_odex_sha256=" + NaviPatchStatus.sha256(odex) + "\nmade_by=com.veloster.dashboard\n";
+        String marker = "version=" + NaviPatcher.VERSION + "\nsource_apk_sha256=" + apkSha
+                + "\nsource_odex_sha256=" + odexSha + "\nbridge_sha256=" + bridgeSha + "\nmade_by=com.veloster.dashboard\n";
         entries.put(NaviPatchStatus.MARKER, new ApkV1Signer.Entry(marker.getBytes("UTF-8"), ZipEntry.DEFLATED));
         PrivateKey pk = KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(key));
         X509Certificate x = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(new java.io.ByteArrayInputStream(cert));
         File signed = new File(getFilesDir(), KEPT);   // kept for restore()
         OutputStream o = new FileOutputStream(signed);
         try { ApkV1Signer.sign(entries, pk, x, o); } finally { o.close(); }
+        installSigned(signed);
+    }
 
+    private void installSigned(File signed) throws IOException, InterruptedException {
         progress(90);
         report("설치 (내비가 잠시 다시 시작됩니다)", true, false);
-        out = pmInstall(signed);
+        String out = pmInstall(signed);
         if (!out.contains("Success")) { signed.delete(); throw new IOException("pm install: " + tail(out)); }
         NaviPatchStatus s = NaviPatchStatus.read(this);
         if (s.state != NaviPatchStatus.PATCHED) throw new IOException("설치 뒤 확인 실패 (" + s.path + ")");
         progress(100);
+    }
+
+    /** Room the install needs on top of the archive: the patch APK three times (kept, staged, /data/app), dalvik-cache, slack. */
+    static final long ROOM_MARGIN = 20L << 20;
+    /** Backups kept in vndashboard/ (install and 원래대로 together); older ones go once a new one is written. */
+    static final int KEEP_BACKUPS = 2;
+    /** 원래대로 keeps the patch here (KEPT is what restore() puts back after a cold boot, so not that name). */
+    static final String SPARE = "navi-osd-spare.apk";
+
+    private static long mb(long bytes) { return (bytes + (1 << 19)) >> 20; }
+
+    private static File backupDir() throws IOException {
+        File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
+        return dir;
+    }
+
+    /** After the new backup just: our older ones beyond KEEP_BACKUPS go (root wrote them). */
+    private static void pruneBackups(File dir, String just) {
+        for (String n : NaviPatcher.oldBackups(dir.list(), KEEP_BACKUPS, just)) {
+            try {
+                root("rm -f " + new File(dir, n).getPath());
+                android.util.Log.i("NaviPatch", "old backup deleted: " + n);
+            } catch (Exception e) {
+                android.util.Log.w("NaviPatch", "old backup " + n, e);
+            }
+        }
+    }
+
+    /** KEPT or SPARE when it was made from exactly these factory files with this build's bridge; else null. */
+    private File reusable(String apkSha, String odexSha, String bridgeSha) {
+        for (String name : new String[] {KEPT, SPARE}) {
+            File f = new File(getFilesDir(), name);
+            if (!f.isFile()) continue;
+            java.util.Properties p = NaviPatchStatus.marker(f);
+            if (p != null && NaviPatcher.canReuse(p, apkSha, odexSha, bridgeSha)) return f;
+        }
+        return null;
     }
 
     /**
@@ -300,19 +407,21 @@ public final class NaviPatchService extends IntentService {
      * update's path). The archive stays in vndashboard/ (navi-data-before-remove-*.tgz).
      */
     private String removeKeepingData() throws IOException, InterruptedException {
-        File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
+        File dir = backupDir();
         String b = new File(dir, "navi-data-before-remove-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".tgz").getPath();
         String out = root(NaviPatcher.removeScript(NaviPatchStatus.PACKAGE, b));
         android.util.Log.i("NaviPatch", "remove: " + tail(out));
         if (out.contains("VN_NOBACKUP")) throw new IOException("내비 데이터를 백업하지 못해 되돌리지 않았습니다");
+        pruneBackups(dir, new File(b).getName());
         if (!out.contains("VN_RESTORED")) throw new IOException("되돌렸지만 내비 데이터를 다시 넣지 못했습니다 · 백업: " + b);
         return out;
     }
 
 
     private void remove() throws Exception {
-        new File(getFilesDir(), KEPT).delete();   // 원래대로 also means: no restore after the next cold boot
+        File kept = new File(getFilesDir(), KEPT), spare = new File(getFilesDir(), SPARE);
+        spare.delete();   // 원래대로 also means: no restore after the next cold boot; the patch waits as SPARE for 패치 설치
+        if (kept.isFile() && !kept.renameTo(spare)) kept.delete();
         report("원래대로 되돌리는 중", true, false);
         if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu)가 동작하지 않습니다");
         progress(30);
@@ -325,10 +434,8 @@ public final class NaviPatchService extends IntentService {
     private void report(String step, boolean busy, boolean error) { report(step, "", busy, error); }
 
     private void report(String step, String detail, boolean busy, boolean error) {
-        prefs(this).edit().putString(KEY_STEP, step).putString(KEY_DETAIL, detail).putBoolean(KEY_BUSY, busy).putBoolean(KEY_ERROR, error).commit();
-        Intent i = new Intent(ACTION_STATUS);
-        i.setPackage(getPackageName());
-        sendBroadcast(i);
+        stepNow = step; detailNow = detail; busyNow = busy; errorNow = error;
+        publish();
     }
 
     private byte[] asset(String name) {

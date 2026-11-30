@@ -113,14 +113,74 @@ public final class NaviPatcher {
         throw new IllegalArgumentException("android:versionCode not found in the manifest");
     }
 
-    /** The shell lines of removeKeepingData (host-tested for their order: back up, uninstall, put back, own). */
+    /**
+     * What the backups leave out: what the navigation makes again by itself (car 2026-11-30: 63.7 MB of data, 56 MB of
+     * it these). BIN: the engine (libExSLNavi.so 48.8 MB), unpacked from the map SD card by NaviFileUtil.libCheckUpdate*
+     * whenever BIN's Navi_Version*.txt is missing or older (factory code; dated with the map update, not the firmware);
+     * 원래대로 moves it aside instead (removeScript). cache; HippoLog and UserData/faultLog: logs (the factory's own
+     * firmware-update backup skips HippoLog too); the KOR traffic caches (TPEG and others, refetched while driving).
+     * Kept: databases, shared_prefs, the rest of UserData (favourites, home, recent destinations, settings).
+     */
+    public static final String[] BACKUP_EXCLUDE = {"BIN", "cache", "HippoLog", "UserData/faultLog",
+        "UserData/KOR/traffic", "UserData/KOR/TPEG", "UserData/KOR/IPTPEG", "UserData/KOR/liveinfo"};
+
+    /**
+     * A patch made earlier (its marker) installs again as it is: same factory apk and odex, same patch version and the
+     * same bridge (this build's bridge.dex), every hash present.
+     */
+    public static boolean canReuse(java.util.Properties p, String apkSha, String odexSha, String bridgeSha) {
+        return apkSha.length() > 0 && odexSha.length() > 0 && bridgeSha.length() > 0
+            && apkSha.equals(p.getProperty("source_apk_sha256")) && odexSha.equals(p.getProperty("source_odex_sha256"))
+            && bridgeSha.equals(p.getProperty("bridge_sha256")) && String.valueOf(VERSION).equals(p.getProperty("version"));
+    }
+
+    /** busybox tar options leaving BACKUP_EXCLUDE out of an archive of /data/data/p (firmware busybox 1.31.1, emulator). */
+    public static String excludes(String p) {
+        StringBuilder s = new StringBuilder();
+        for (String x : BACKUP_EXCLUDE) s.append(" --exclude=").append(p).append('/').append(x);
+        return s.toString();
+    }
+
+    /** The navigation's data as a .tgz (without BACKUP_EXCLUDE); a failed archive is deleted. */
+    public static String backupCommand(String p, String archive) {
+        return "busybox tar -czf " + archive + " -C /data/data" + excludes(p) + " " + p + " || { rm -f " + archive + "; false; }";
+    }
+
+    /** Our backups: navi-data-YYYYMMDD-HHMMSS.tgz (install) and navi-data-before-remove-….tgz (원래대로). */
+    static final java.util.regex.Pattern BACKUP_NAME = java.util.regex.Pattern.compile("navi-data-(?:before-remove-)?(\\d{8}-\\d{6})\\.tgz");
+
+    /**
+     * The backup files to delete after just was written: just stays whatever its name says (a head unit clock behind
+     * the older names: the emulator's was), and the newest of the others by the time in the name up to keep in all.
+     * Other names are never listed.
+     */
+    public static List<String> oldBackups(String[] names, int keep, String just) {
+        List<String> ours = new java.util.ArrayList<String>();
+        if (names != null) for (String n : names) if (BACKUP_NAME.matcher(n).matches() && !n.equals(just)) ours.add(n);
+        Collections.sort(ours, new java.util.Comparator<String>() {
+            public int compare(String a, String b) { return stamp(b).compareTo(stamp(a)); }   // newest first
+        });
+        int others = Math.max(0, keep - 1);
+        return ours.size() <= others ? Collections.<String>emptyList() : ours.subList(others, ours.size());
+    }
+    private static String stamp(String n) { java.util.regex.Matcher m = BACKUP_NAME.matcher(n); m.matches(); return m.group(1); }
+
+    /**
+     * The shell lines of removeKeepingData (host-tested for their order: back up, uninstall, put back, own). BIN is not
+     * in the archive: it moves aside (same partition, no copy) before the uninstall wipes the data, and back after.
+     */
     public static String removeScript(String p, String archive) {
-        String d = "/data/data/" + p;
-        return "am force-stop " + p + "; busybox tar -czf " + archive + " -C /data/data " + p + " || { echo VN_NOBACKUP; exit 1; }; "
+        String d = "/data/data/" + p, k = "/data/local/tmp/vn-navi-BIN";
+        String binBack = "[ -d " + k + " ] && [ -d " + d + " ] && { rm -rf " + d + "/BIN; mv " + k + " " + d + "/BIN; }; ";
+        return "am force-stop " + p + "; " + backupCommand(p, archive) + " || { echo VN_NOBACKUP; exit 1; }; "
+            + "rm -rf " + k + "; [ -d " + d + "/BIN ] && mv " + d + "/BIN " + k + "; "
             + "pm uninstall " + p + "; "
+            + binBack
             + "U=$(dumpsys package " + p + " | busybox grep -o 'userId=[0-9]*' | busybox head -1 | busybox cut -d= -f2); "
             + "L=$(busybox readlink " + d + "/lib); "
-            + "[ -n \"$U\" ] && busybox tar -xzf " + archive + " -C /data/data && { "
+            + "R=0; [ -n \"$U\" ] && busybox tar -xzf " + archive + " -C /data/data && R=1; "
+            + binBack   // the data dir did not exist yet right after the uninstall
+            + "[ $R = 1 ] && { "
             + "if [ -n \"$L\" ]; then rm " + d + "/lib; ln -s \"$L\" " + d + "/lib; fi; "
             + "for x in " + d + "/*; do [ \"${x##*/}\" = lib ] || busybox chown -R $U:$U \"$x\"; done; "
             + "busybox chown $U:$U " + d + "; echo VN_RESTORED; }";
