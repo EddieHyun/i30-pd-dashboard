@@ -27,7 +27,7 @@
 <table>
 <tr>
 <td width="50%"><img src="i30pd_port/app/screens/installer_window.png" alt="창 설치기"><br><b>창 설치기</b> (Windows, 테스트 채널) — 차에서 할 일, 받을 버전, 설치·삭제·진단 기록·USB 업데이트 메모리</td>
-<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.24</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트 (에뮬레이터 화면)</td>
+<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.28</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트, 시동 끌 때 순정 시스템이 죽던 원인(배터리 통계) 자동 정리, 부팅 때 순정 방해 줄임 (에뮬레이터 화면)</td>
 </tr>
 </table>
 
@@ -50,7 +50,7 @@
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9u_cluster_neon.png" alt="신스웨이브"><br><b>신스웨이브</b> — 사이버펑크 네온</td>
-<td><img src="i30pd_port/app/screens/9v_retro8_style0.png" alt="레트로 8종"><br><b>레트로 8종</b> [원작] — 80년대 디지털 계기판 8가지</td>
+<td><img src="i30pd_port/app/screens/9v_retro8_style0.png" alt="레트로 8종"><br><b>레트로 8종</b> [원작] — 80년대 디지털 계기판 8가지, 오른쪽·왼쪽 절반을 눌러 다음·이전 스타일</td>
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/neon_drive.png" alt="네온 드라이브"><br><b>네온 드라이브</b> [원작] — 실제 속도·핸들·등화를 따라가는 도트 화면</td>
@@ -97,8 +97,7 @@
 - **설정 → 내비** [원작]: 내비 알림(OSD) · 회전 카드(HUD) · 내비 패치. **알림과 회전은 둘 다 기본 꺼짐**이고, **내비 패치는 자동으로 깔리지 않습니다** — 설정 → 내비 → `패치 설치`를 눌러야만, 정차 중에, 확인 창을 거쳐 이 차의 순정 내비 파일로 만들어 설치합니다(현대 코드는 배포물에 없음). 내비 소프트웨어 업데이트 전에는 설정 → 내비 → [원래대로]로 되돌리세요. 자세한 내용: [`docs/NAVI_PATCH_ko.md`](docs/NAVI_PATCH_ko.md).
 - **WRC 페이스노트 화면**, **순정 내비 길안내 띠**(설정 → 주행 모드 → `길안내 띠`, 기본 켬), **출퇴근 비교**(같은 출발 · 도착 주행을 자동으로 묶어 레이스 화면 아래 줄에 `ROUTE −0:45`).
 - **출력 · 토크 표시**: 엔진 ECU가 보내는 토크 비율과 기준 토크로 계산(순정 N 모드 식, 풀가속 최대값은 실차 미확인).
-- **'내 앱'**: 시동 끌 때 순정 배터리 통계가 커져 순정 시스템이 죽던 것을 부팅 4분 뒤 자동 정리(1.21), USB 업데이트는 USB 메모리가 꽂혔을 때만 확인(1.22, [원작]).
-- **레트로 8종** [원작]: 화면 오른쪽 절반 = 다음 스타일, 왼쪽 절반 = 이전 스타일.
+- **'내 앱'**: USB 업데이트는 USB 메모리가 꽂혔을 때만 확인(1.22, [원작]).
 - 내 차 3D 측정 스위치(개발용, 화면은 같음).
 
 ## 표시되는 값
@@ -166,6 +165,6 @@ MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 �
 - **Install** (details in Korean: [`INSTALL.md`](INSTALL.md)): download `i30pd-installer-windows.zip` / `-mac.zip` / `-linux.zip` from the [latest release](https://github.com/sung9155/i30-pd-dashboard/releases/latest) (or `i30pd-installer-android.apk` for a phone with OTG), unzip and double-click **`i30 PD 설치`** at the top (on Windows the two old self-update files beside it are removed on its first run); the numbered menu, uninstall and diagnostics scripts are in `files`. Turn on USB debugging on the head unit (Engineer mode → Factory Test; it is off again after every ignition cycle, by design), connect a USB A–A data cable, press Install.
 - **Updates without a laptop**: the installer's *USB update stick* button writes an `i30-update` folder to a **FAT32** USB stick; plug it into the car and My Apps offers the update ([`docs/USB_UPDATE.md`](docs/USB_UPDATE.md)).
 - **Steering-wheel buttons** (My Apps, off by default): ☆ → dashboard (on the dashboard ☆ keeps its stock function), MODE → dashboard ↔ the app you pick (hold MODE → My Apps).
-- **Screens**: 33 in the test build (WRC rally pace notes added; overview, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM, Λ, synthwave, retro ×8, neon drive, my car 3D, service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
+- **Screens**: 33 in the test build (WRC rally pace notes added; overview, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM, Λ, synthwave, retro ×8 (tap right/left half for next/previous style), neon drive, my car 3D, service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
 - **Branches**: `main` = stable release (only what was verified in the car); `beta` = the `test` pre-release. Test-only now: navigation OSD / turn card / navigation patch from the original (all off by default; the patch installs only when you press its button), WRC pace notes, route guidance strip, commute comparison, power / torque.
 - Signal decoding: [`i30pd_port/HSCAN_DECODE.md`](i30pd_port/HSCAN_DECODE.md). License: MIT, see [`NOTICE.md`](NOTICE.md). If you fork or reuse it, please credit both [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) and [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) where people can see it, and keep both copyright lines in [`LICENSE`](LICENSE).
