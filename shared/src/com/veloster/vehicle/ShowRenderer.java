@@ -239,10 +239,10 @@ public final class ShowRenderer {
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(LINE));c.drawRect(l+.5f,t+.5f,r-.5f,b-.5f,p);p.setStyle(Paint.Style.FILL);
     }
     private void text(Canvas c,String str,float x,float y,float size,int color,boolean bold){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);p.setTextSize(size);p.setTextAlign(Paint.Align.LEFT);c.drawText(str,x,y,p);
+        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);p.setTextSize(size);p.setTextAlign(Paint.Align.LEFT);NumText.draw(c,str,x,y,p);
     }
     private void text(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);p.setTextAlign(align);c.drawText(str,x,y,p);p.setTextAlign(Paint.Align.LEFT);
+        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);p.setTextAlign(align);NumText.draw(c,str,x,y,p);p.setTextAlign(Paint.Align.LEFT);
     }
     private static int withAlpha(int color,int alpha){return (color&0x00ffffff)|((alpha&0xff)<<24);}
 }

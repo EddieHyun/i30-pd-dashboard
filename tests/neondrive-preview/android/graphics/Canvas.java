@@ -38,6 +38,7 @@ public class Canvas {
     public void drawCircle(float x, float y, float rad, Paint p) { shape(new java.awt.geom.Ellipse2D.Float(x - rad, y - rad, rad * 2, rad * 2), p); }
     public void drawPath(Path path, Paint p) { shape(path.path, p); }
     public void drawLine(float a, float b, float c, float d, Paint p) { p.apply(g); g.draw(new java.awt.geom.Line2D.Float(a, b, c, d)); }
+    public void drawText(String s, int start, int end, float x, float y, Paint p) { drawText(s.substring(start, end), x, y, p); }
     public void drawText(String s, float x, float y, Paint p) {
         p.apply(g);
         float w = p.measureText(s);

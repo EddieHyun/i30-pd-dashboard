@@ -23,10 +23,12 @@ public class Paint {
     public void setTextAlign(Align a){align=a;}
     public Shader setShader(Shader s){shader=s;return s;}
     Font file;
-    public Typeface setTypeface(Typeface t){bold=t!=null&&t.bold;mono=t!=null&&t.mono;file=t==null?null:t.file;return t;}
+    Typeface face;public Typeface getTypeface(){return face;}public float getTextSize(){return size;}public Align getTextAlign(){return align;}public float getTextScaleX(){return scaleX;}
+    public Typeface setTypeface(Typeface t){face=t;bold=t!=null&&t.bold;mono=t!=null&&t.mono;file=t==null?null:t.file;return t;}
     public void setFakeBoldText(boolean v){}   // the 글꼴 preview's bold for a font without one: not drawn here
     public void setTextScaleX(float v){scaleX=v;}
     public void setTextSkewX(float v){skewX=v;}
+    public float measureText(String s,int start,int end){return measureText(s.substring(start,end));}
     public float measureText(String s){return Canvas.measure(this,s);}
     Font font(){return shaped(mono?new Font(Font.MONOSPACED,bold?Font.BOLD:Font.PLAIN,1).deriveFont(size):BASE.deriveFont(bold?Font.BOLD:Font.PLAIN,size));}
     /** Android's textScaleX / textSkewX as a glyph transform (negative skew leans right, as on Android). */

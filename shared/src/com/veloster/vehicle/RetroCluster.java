@@ -91,8 +91,8 @@ final class RetroCluster extends ClusterKit {
         if(glowing){
             int rgb=col(color)&0xffffff;p.setTypeface(face);p.setTextSize(size);p.setTextAlign(align);
             p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.ROUND);
-            p.setStrokeWidth(size*0.32f);p.setColor(rgb|HALO_OUT);c.drawText(str,x,y,p);
-            p.setStrokeWidth(size*0.14f);p.setColor(rgb|HALO_IN);c.drawText(str,x,y,p);
+            p.setStrokeWidth(size*0.32f);p.setColor(rgb|HALO_OUT);NumText.draw(c,str,x,y,p);
+            p.setStrokeWidth(size*0.14f);p.setColor(rgb|HALO_IN);NumText.draw(c,str,x,y,p);
             p.setStrokeJoin(Paint.Join.MITER);p.setStyle(Paint.Style.FILL);
         }
         super.text(c,str,x,y,size,color,align,face);

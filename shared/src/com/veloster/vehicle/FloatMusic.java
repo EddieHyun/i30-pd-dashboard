@@ -179,6 +179,6 @@ final class FloatMusic {
         int lo=0,hi=s.length();while(lo<hi){int m=(lo+hi+1)/2;if(width(s.substring(0,m)+"…",size,f)<=max)lo=m;else hi=m-1;}
         return lo==0?"…":s.substring(0,lo).trim()+"…";}
     private static void text(Canvas c,String s,float x,float y,float size,int color,Paint.Align a,Typeface face){
-        p.setStyle(Paint.Style.FILL);p.setTypeface(face);p.setTextSize(size);p.setTextAlign(a);p.setColor(color);c.drawText(s,x,y,p);}
+        p.setStyle(Paint.Style.FILL);p.setTypeface(face);p.setTextSize(size);p.setTextAlign(a);p.setColor(color);NumText.draw(c,s,x,y,p);}
     private static float width(String s,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return p.measureText(s);}
 }
