@@ -76,11 +76,23 @@ public final class NaviPatchStatus {
             } finally {
                 in.close();
             }
-            StringBuilder s = new StringBuilder();
-            for (byte x : d.digest()) s.append(Character.forDigit(x >> 4 & 15, 16)).append(Character.forDigit(x & 15, 16));
-            return s.toString();
+            return hex(d.digest());
         } catch (Exception e) {
             return "";
         }
+    }
+
+    static String sha256(byte[] data) {
+        try {
+            return hex(MessageDigest.getInstance("SHA-256").digest(data));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String hex(byte[] digest) {
+        StringBuilder s = new StringBuilder();
+        for (byte x : digest) s.append(Character.forDigit(x >> 4 & 15, 16)).append(Character.forDigit(x & 15, 16));
+        return s.toString();
     }
 }
