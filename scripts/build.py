@@ -27,6 +27,10 @@ def main():
     parser.add_argument("--java", default="java")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--version-name")
+    # dashboard: 내비 패치 signs the head unit's own patched navigation with the platform *test* key the factory
+    # navigation carries (public AOSP key, scripts/ci_keys.sh). Without it the build works and the patch refuses to run.
+    parser.add_argument("--platform-key", type=Path, help="AOSP platform.pk8 (dashboard, optional)")
+    parser.add_argument("--platform-cert", type=Path, help="AOSP platform.x509.pem (dashboard, optional)")
     args = parser.parse_args()
     subprocess.run([sys.executable, str(ROOT / "scripts/generate_translations.py"), "--check"], check=True)
     java = executable(args.java)
@@ -52,13 +56,17 @@ def main():
     shared = ROOT / "shared" / "src"
     sources = sorted((app / "src").rglob("*.java"))
     classpath = str(sdk)
+    # 내비 패치 (com.veloster.navipatch, from upstream 76f968f): dexlib2 deodexes and rewrites the head unit's own
+    # navigation on the car; only the parts it reaches enter the dex (scripts/navipatch-shrink.pro)
+    libs = [ROOT / "third_party/dexlib2" / n for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar")]         if args.app == "dashboard" else []
+    assets = {}
     if args.app == "dashboard":
         abi = out / "compile-only-abi"
         abi.mkdir()
         stubs = sorted((ROOT / "compile-stubs" / "src").rglob("*.java"))
         run("compile-abi", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
                             "-classpath", sdk, "-d", abi, *stubs])
-        classpath = os.pathsep.join((str(sdk), str(abi)))
+        classpath = os.pathsep.join([str(sdk), str(abi)] + [str(l) for l in libs])
         sources += sorted(shared.rglob("*.java"))   # with UsbDebugControl: 설정 → 진단 → USB 디버깅 (upstream 665642b did the same)
         # Neon Drive runs as a dashboard page (NeonDrivePage, fed from the dashboard's data); no standalone app here.
         sources += sorted((ROOT / "apps/neondrive/src").rglob("*.java"))
@@ -77,8 +85,37 @@ def main():
     with zipfile.ZipFile(jar, "w") as packed:
         for cls in sorted(classes.rglob("*.class")):
             packed.write(cls, cls.relative_to(classes).as_posix())
+    lib_inputs = []
+    if libs:
+        shrink = out / "navipatch-libs.jar"
+        run("navipatch-shrink", [java, "-cp", r8, "com.android.tools.r8.R8", "--classfile", "--lib", sdk,
+                                 "--output", shrink, "--pg-conf", ROOT / "scripts/navipatch-shrink.pro",
+                                 *sorted((classes / "com/veloster/navipatch").glob("*.class")), *libs])
+        kept = out / "navipatch-libs-only.jar"   # the app's own classes come from classes.jar, once
+        with zipfile.ZipFile(shrink) as src, zipfile.ZipFile(kept, "w") as dst:
+            for e in src.infolist():
+                if e.filename.endswith(".class") and not e.filename.startswith("com/veloster/"):
+                    dst.writestr(e, src.read(e))
+        lib_inputs = [kept]
     run("d8", [java, "-cp", r8, "com.android.tools.r8.D8", "--min-api", "17",
-               "--lib", sdk, "--output", out, jar])
+               "--lib", sdk, "--output", out, jar, *lib_inputs])
+    if args.app == "dashboard":
+        # VnOsdBridge: the code that goes into the patched navigation, compiled against declarations of the
+        # navigation's classes (never in any dex), shipped as an asset for NaviPatcher. No Hyundai code here.
+        bridge_root, bridge = app / "navi-bridge", out / "navi-bridge"
+        for d in ("stubs", "classes", "dex"):
+            (bridge / d).mkdir(parents=True)
+        run("bridge-stubs", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7", "-classpath", sdk,
+                             "-d", bridge / "stubs", *sorted((bridge_root / "stubs").rglob("*.java"))])
+        run("bridge-javac", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
+                             "-classpath", os.pathsep.join((str(sdk), str(bridge / "stubs"))), "-d", bridge / "classes",
+                             *sorted((bridge_root / "src").rglob("*.java"))])
+        run("bridge-d8", [java, "-cp", r8, "com.android.tools.r8.D8", "--min-api", "17", "--lib", sdk,
+                          "--classpath", bridge / "stubs", "--output", bridge / "dex", *sorted((bridge / "classes").rglob("*.class"))])
+        assets["assets/navipatch/bridge.dex"] = (bridge / "dex" / "classes.dex").read_bytes()
+        if args.platform_key and args.platform_cert:
+            assets["assets/navipatch/platform.pk8"] = args.platform_key.read_bytes()
+            assets["assets/navipatch/platform.x509.pem"] = args.platform_cert.read_bytes()
     dex = out / "classes.dex"
     if dex.read_bytes()[:8] != b"dex\n035\0":
         raise SystemExit("Unexpected DEX version; API17 requires DEX035")
@@ -100,6 +137,8 @@ def main():
         for entry in source.infolist():
             archive.writestr(entry, source.read(entry))
         archive.write(dex, "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
+        for name, data in assets.items():
+            archive.writestr(name, data, compress_type=zipfile.ZIP_DEFLATED)
     print("Created unsigned APK: " + str(target))
     print("Not installable as-is. See docs/BUILD.md for API17 signing and vehicle compatibility limits.")
 
