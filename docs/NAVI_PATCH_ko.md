@@ -32,10 +32,17 @@ adb shell "getprop ro.build.version.incremental; pm path com.mnsoft.navi; dumpsy
 1. 루트 확인(순정 `/system/bin/amossu`, `LD_LIBRARY_PATH` 붙여 실행).
 2. **내비 데이터 백업**: `/data/data/com.mnsoft.navi` 전체를 `busybox tar -czf`로
    `<내부 저장소>/vndashboard/navi-data-YYYYMMDD-HHMMSS.tgz`에 저장. 내부 저장소 = 안드로이드 `Environment.getExternalStorageDirectory()`(위 명령의 `$EXTERNAL_STORAGE`, 보통 `/mnt/sdcard`). 설치할 때마다 새 파일이 생기며 자동으로 지우지 않습니다.
-3. 별도 dalvikvm에서 순정 odex를 고침(실차 약 1분 반, 에뮬레이터 약 13분) → 플랫폼 시험 키로 서명 → `pm install -r`(내비가 한 번 다시 시작).
-4. 서명한 패치를 계기판 앱 안(`files/navi-osd.apk`)에 보관. **콜드 부팅** 때 V141 패키지 검사가 같은 versionCode의 업데이트를 지우므로(메뉴 패치 11-13과 같은 원인), 부팅 3분 뒤 한 번 보관본을 다시 설치합니다 — 순정 apk·odex 해시가 보관본을 만들 때와 같을 때만. 다르면(펌웨어 업데이트) 보관본을 지우고 아무것도 안 합니다.
+3. 별도 dalvikvm에서 순정 odex를 고침(실차 약 1분 반, 에뮬레이터 약 13분) → **versionCode를 순정 + 1로**(시동 안내 SystemUI·메뉴 패치와 같은 방법) → 플랫폼 시험 키로 서명 → `pm install -r`(내비가 한 번 다시 시작).
+4. 서명한 패치를 계기판 앱 안(`files/navi-osd.apk`)에 보관.
 
-`pm uninstall com.mnsoft.navi`([원래대로])는 업데이트만 지우고 순정으로 돌아가며, versionCode가 같아서 **내비 데이터는 남습니다**(에뮬레이터 확인). 그래서 보통은 복원이 필요 없습니다. 복원은 내비 데이터가 깨졌거나 사라졌을 때만.
+이 헤드유닛은 퀵부트가 꺼져 있어(`ro.QB.enable=0`) 시동마다 콜드 부팅이고, V141 패키지 검사는 순정보다 versionCode가 높지 않은 업데이트를 지웁니다. 패치는 순정 + 1이라 **부팅 검사에서 남습니다**(에뮬레이터: `ignored: updated version 2 better than this 1`). 시동마다 다시 설치하지 않습니다.
+
+부팅 3분 뒤 계기판이 한 번만 확인합니다(보관본이 있을 때만, 순정 apk·odex 해시 계산):
+- 패치가 깔려 있고 지금 순정 파일로 만든 것 → 아무것도 안 함.
+- 패치가 깔려 있는데 **순정 파일이 바뀜(펌웨어 업데이트)** → 옛 패치가 새 순정보다 우선하므로 데이터를 지키며 지움(아래 [원래대로]와 같은 방법), 보관본 삭제.
+- 패치가 없는데 순정 파일이 같음(누가 지움) → 보관본 다시 설치(안전망).
+
+**[원래대로]와 내비 데이터:** 패치가 순정보다 versionCode가 높으므로 `pm uninstall`은 버전을 내리는 것이고, 안드로이드는 이때 내비 데이터를 지웁니다(`-k`를 줘도 지움 — 에뮬레이터 확인). 그래서 계기판의 [원래대로]는 ① 데이터를 `vndashboard/navi-data-before-remove-*.tgz`로 백업 → ② `pm uninstall` → ③ 백업을 다시 풀고 내비 uid로 소유자를 맞춥니다(`lib` 링크는 안드로이드가 새로 만든 것을 유지). 백업이 안 되면 지우지 않습니다. **adb로 직접 `pm uninstall com.mnsoft.navi`를 하면 내비 데이터가 지워지니** 그때는 3절로 복원하세요.
 
 ## 3. 내비 데이터 복원 (필요할 때만)
 
@@ -57,8 +64,10 @@ P=com.mnsoft.navi; B=$1; U=$2
 busybox tar -tzf "$B" >/dev/null || { echo "BAD ARCHIVE, nothing changed"; exit 1; }
 am force-stop $P
 busybox tar -czf /mnt/sdcard/vndashboard/navi-data-before-restore.tgz -C /data/data $P   # 지금 상태도 남김
-for d in /data/data/$P/*; do [ "${d##*/}" = lib ] || rm -r "$d"; done                    # lib(링크)는 그대로
+L=$(busybox readlink /data/data/$P/lib)                                                   # 지금 lib 링크
+for d in /data/data/$P/*; do [ "${d##*/}" = lib ] || rm -r "$d"; done
 busybox tar -xzf "$B" -C /data/data || { echo "EXTRACT FAILED"; exit 1; }
+if [ -n "$L" ]; then rm /data/data/$P/lib; ln -s "$L" /data/data/$P/lib; fi               # 백업 속 링크는 패치 때 경로일 수 있음
 for d in /data/data/$P/*; do [ "${d##*/}" = lib ] || busybox chown -R $U:$U "$d"; done
 busybox chown $U:$U /data/data/$P
 ls -ln /data/data/$P; echo RESTORED
@@ -77,7 +86,7 @@ adb shell rm /data/local/tmp/navi-restore.sh
 - `EXTRACT FAILED`(공간 부족 등): 방금 만든 `navi-data-before-restore.tgz`로 같은 절차를 다시 실행하면 복원 직전 상태로 돌아갑니다.
 - 내비가 열리자마자 꺼짐: 소유자 확인 `ls -ln /data/data/com.mnsoft.navi` — `lib` 말고 전부 내비 uid여야 함. 아니면 위 `chown` 두 줄만 다시.
 - 그래도 안 되면 `pm clear com.mnsoft.navi`(내비 데이터 초기화, 지도는 SD에 있으므로 남음; 즐겨찾기 등은 사라짐) — 마지막 수단.
-- `lib` 링크 소유자가 0으로 바뀌는 것은 정상입니다(링크라 권한을 보지 않음).
+- `lib` 링크 소유자가 0으로 바뀌는 것은 정상입니다(링크라 권한을 보지 않음). 링크가 가리키는 곳은 스크립트가 복원 전 값으로 되돌립니다(패치 중 백업에는 `…/com.mnsoft.navi-1` 같은 업데이트 경로가 들어 있음 — 에뮬레이터에서 확인).
 
 ## 4. 실차 설치 시험 순서
 
@@ -90,8 +99,9 @@ adb shell rm /data/local/tmp/navi-restore.sh
 - [ ] 내비를 열어 지도·즐겨찾기 정상
 - [ ] 계기판을 띄운 채 안내 주행 → 과속카메라 알림이 계기판 모양으로 뜨는지 (설정 → 내비 → 알림 끄면 순정대로 뜨는지도)
 - [ ] 계기판을 뒤로 보내면 순정 알림이 뜨는지
-- [ ] 시동 끄고(완전히) 다시 켬 → 3분 안팎 뒤 설정 → 내비가 다시 '설치됨'(`pm path`도 `/data/app`)
-- [ ] [원래대로] → '설치 안 됨', `pm path`가 `/system/app`, 내비 즐겨찾기 그대로
+- [ ] `adb shell dumpsys package com.mnsoft.navi | grep versionCode` → 업데이트 쪽이 순정 + 1(2)
+- [ ] 시동 끄고(완전히) 다시 켬 → 부팅 직후부터 '설치됨'(`pm path`가 `/data/app`), 내비가 부팅 뒤 **다시 시작되지 않는지**(3분 지나도 안내가 끊기지 않음)
+- [ ] [원래대로] → '설치 안 됨', `pm path`가 `/system/app`, 내비 즐겨찾기 그대로, `vndashboard/navi-data-before-remove-*.tgz` 생김
 - [ ] (원하면) 다시 [패치 설치]
 
 ## 5. 내비·펌웨어 업데이트 전 — 반드시 [원래대로]
@@ -101,4 +111,4 @@ adb shell rm /data/local/tmp/navi-restore.sh
 - [ ] (시동 안내 건너뛰기 SystemUI 패치도 쓰고 있다면 그것도 `pm uninstall com.android.systemui`)
 - [ ] 업데이트 뒤 계기판 → 설정 → 내비에서 상태 확인. 새 펌웨어에서 다시 쓰려면 [패치 설치]를 새로(보관본은 해시가 달라 자동으로 지워짐)
 
-[원래대로]를 잊고 업데이트해도 새 순정 버전이 우선하고 보관본은 해시가 달라 다시 설치되지 않습니다. 다만 `/data/app`에 옛 패치 찌꺼기가 남을 수 있어 [원래대로]를 먼저 하는 것이 깔끔합니다.
+[원래대로]를 잊고 업데이트하면: 새 순정의 versionCode가 그대로 1이면 **옛 패치(2)가 새 순정보다 우선해 남습니다**(옛 내비 코드가 새 펌웨어 위에서 돎). 계기판이 부팅 3분 뒤 순정 해시가 바뀐 것을 보고 데이터를 지키며 패치를 지우지만, 그 전까지는 옛 내비가 돌고 새 프레임워크와 맞지 않으면 내비가 멈출 수 있습니다. 계기판을 지웠거나 열지 않는 설정이면 이 정리도 없습니다. 그래서 **업데이트 전 [원래대로]는 필수**입니다. (새 순정의 versionCode가 2 이상이면 순정이 이기고 패치는 자동으로 빠집니다.)

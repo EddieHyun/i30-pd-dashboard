@@ -79,6 +79,53 @@ public final class NaviPatcher {
         void progress(int percent);
     }
 
+    /**
+     * i30 PD: android:versionCode of a binary AndroidManifest.xml (the resource map names attribute 0x0101021b, the
+     * first start tag is the manifest), and a copy with it set to code (same length). The patch goes in one above the
+     * factory copy: V141's package scan at every cold boot drops an update whose version is not above /system's (this
+     * head unit has no quick boot, so every start is one), as the menu and SystemUI patches showed.
+     */
+    public static int versionCode(byte[] axml) { return versionAt(axml, -1, false); }
+    public static byte[] withVersionCode(byte[] axml, int code) { byte[] out = axml.clone(); versionAt(out, code, true); return out; }
+    private static int versionAt(byte[] b, int code, boolean write) {
+        java.nio.ByteBuffer q = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        int[] ids = new int[0];
+        for (int o = 8; o + 8 <= b.length; ) {
+            int type = q.getShort(o) & 0xffff, header = q.getShort(o + 2) & 0xffff, size = q.getInt(o + 4);
+            if (size <= 0) break;
+            if (type == 0x0180) {   // resource map: string index -> attribute id
+                ids = new int[(size - header) / 4];
+                for (int i = 0; i < ids.length; i++) ids[i] = q.getInt(o + header + 4 * i);
+            } else if (type == 0x0102) {   // the first start tag: the manifest
+                int start = q.getShort(o + 24) & 0xffff, attrSize = q.getShort(o + 26) & 0xffff, count = q.getShort(o + 28) & 0xffff;
+                for (int i = 0; i < count; i++) {
+                    int at = o + 16 + start + i * attrSize, name = q.getInt(at + 4);
+                    if (name >= 0 && name < ids.length && ids[name] == 0x0101021b) {
+                        int old = q.getInt(at + 16);
+                        if (write) q.putInt(at + 16, code);
+                        return old;
+                    }
+                }
+                break;
+            }
+            o += size;
+        }
+        throw new IllegalArgumentException("android:versionCode not found in the manifest");
+    }
+
+    /** The shell lines of removeKeepingData (host-tested for their order: back up, uninstall, put back, own). */
+    public static String removeScript(String p, String archive) {
+        String d = "/data/data/" + p;
+        return "am force-stop " + p + "; busybox tar -czf " + archive + " -C /data/data " + p + " || { echo VN_NOBACKUP; exit 1; }; "
+            + "pm uninstall " + p + "; "
+            + "U=$(dumpsys package " + p + " | busybox grep -o 'userId=[0-9]*' | busybox head -1 | busybox cut -d= -f2); "
+            + "L=$(busybox readlink " + d + "/lib); "
+            + "[ -n \"$U\" ] && busybox tar -xzf " + archive + " -C /data/data && { "
+            + "if [ -n \"$L\" ]; then rm " + d + "/lib; ln -s \"$L\" " + d + "/lib; fi; "
+            + "for x in " + d + "/*; do [ \"${x##*/}\" = lib ] || busybox chown -R $U:$U \"$x\"; done; "
+            + "busybox chown $U:$U " + d + "; echo VN_RESTORED; }";
+    }
+
     public static final class Result {
         public final byte[] dex;
         public final int classes, deodexedMethods;

@@ -28,6 +28,19 @@ public class NaviPatchTest {
   return new ImmutableMethod(cls,name,ps,"V",0x9,(Set<org.jf.dexlib2.iface.Annotation>)null,(Set<org.jf.dexlib2.HiddenApiRestriction>)null,new ImmutableMethodImplementation(params.length+1,code,null,null));
  }
  static byte[] dex(List<ClassDef> classes)throws IOException{DexPool pool=new DexPool(Opcodes.forApi(17));for(ClassDef c:classes)pool.internClass(c);MemoryDataStore m=new MemoryDataStore();pool.writeTo(m);return Arrays.copyOf(m.getData(),m.getSize());}
+ /** A binary manifest: an empty string pool, a resource map naming string 0 android:versionCode, then the start
+  *  tag with an unmapped attribute and android:versionCode = code. */
+ static byte[] axml(int code){
+  java.nio.ByteBuffer b=java.nio.ByteBuffer.allocate(8+28+12+76).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+  b.putShort((short)3).putShort((short)8).putInt(124);
+  b.putShort((short)1).putShort((short)28).putInt(28).putInt(0).putInt(0).putInt(0).putInt(0).putInt(0);
+  b.putShort((short)0x180).putShort((short)8).putInt(12).putInt(0x0101021b);
+  b.putShort((short)0x102).putShort((short)16).putInt(76).putInt(1).putInt(-1);
+  b.putInt(-1).putInt(9).putShort((short)20).putShort((short)20).putShort((short)2).putShort((short)0).putShort((short)0).putShort((short)0);
+  b.putInt(-1).putInt(5).putInt(-1).putShort((short)8).put((byte)0).put((byte)0x10).putInt(77);
+  b.putInt(-1).putInt(0).putInt(-1).putShort((short)8).put((byte)0).put((byte)0x10).putInt(code);
+  return b.array();
+ }
  public static void main(String[] a)throws Exception{
   // stand-ins for the four factory classes, each method body "const/4 v0, 7; return-void"
   Map<String,List<Method>> byClass=new LinkedHashMap<String,List<Method>>();
@@ -93,6 +106,15 @@ public class NaviPatchTest {
    Signature v=Signature.getInstance("SHA1withRSA");v.initVerify(cert.getPublicKey());v.update(z.get("META-INF/CERT.SF"));check(v.verify(sig),"signature verifies with the certificate");
    check(new String(ApkV1Signer.wrap("Name: "+new String(new char[100]).replace('\0','a')),"UTF-8").contains("\r\n "),"long manifest lines wrap at 72 bytes");
   }finally{try(java.util.stream.Stream<Path> w=Files.walk(tmp)){w.sorted(Comparator.reverseOrder()).forEach(p->p.toFile().delete());}}
+  // i30 PD: the patch one versionCode above the factory copy (the boot scan keeps it), same length, the source untouched
+  byte[] m=axml(1),m2=NaviPatcher.withVersionCode(m,2);
+  check(NaviPatcher.versionCode(m)==1&&NaviPatcher.versionCode(m2)==2&&m2.length==m.length&&NaviPatcher.versionCode(m)==1,"versionCode 1 -> 2 in place");
+  try{NaviPatcher.versionCode(new byte[]{3,0,8,0,8,0,0,0});check(false,"no manifest tag: refused");}catch(IllegalArgumentException expected){}
+  // 원래대로 keeps the data: back up, then uninstall (a downgrade wipes the data), then put back and own; no backup = no uninstall
+  String sc=NaviPatcher.removeScript("com.mnsoft.navi","/mnt/sdcard/vndashboard/x.tgz");
+  int bk=sc.indexOf("tar -czf"),stop=sc.indexOf("VN_NOBACKUP; exit 1"),un=sc.indexOf("pm uninstall"),ex=sc.indexOf("tar -xzf"),own=sc.indexOf("chown -R"),ok=sc.indexOf("VN_RESTORED");
+  check(bk>=0&&bk<stop&&stop<un&&un<ex&&ex<own&&own<ok,"remove script order: "+sc);
+  check(sc.contains("readlink /data/data/com.mnsoft.navi/lib")&&sc.indexOf("readlink")<ex,"the lib link Android made is kept over the archive's");
   System.out.println("PASS: navigation patch wrappers on stand-in classes ("+NaviPatcher.WRAPS.size()+"), refusals, V1 signature");
  }
 }

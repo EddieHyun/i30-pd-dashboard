@@ -33,11 +33,16 @@ import java.util.zip.ZipFile;
  * drops only the update, and Android keeps the data (same versionCode).
  * Progress goes to the shared preferences PREFS (multi-process) and the STATUS broadcast.
  *
- * i30 PD: the patch keeps the factory versionCode (1), and V141's package scan at a cold boot drops an update whose
- * version is not above the system copy's (the menu patch vanished that way, 2026-11-13) — the data stays. So the
- * signed patch is kept (KEPT) and ACTION_RESTORE reinstalls it once, a few minutes after a cold boot (BootReceiver →
- * scheduleRestore), only when it was made from the factory files still on /system; a firmware update makes it stale
- * and it is deleted. 원래대로 deletes it.
+ * i30 PD: V141's package scan at every cold boot (this head unit has no quick boot: every ignition is one) drops an
+ * update whose versionCode is not above the system copy's (the menu patch vanished that way, 2026-11-13). The patch
+ * therefore carries the factory versionCode + 1 (NaviPatcher.withVersionCode, as the SystemUI and menu patches do) and
+ * stays (emulator 2026-11-30: "ignored: updated version 2 better than this 1"). The price: going back to the factory
+ * copy is a downgrade, and Android then deletes the navigation's data even with `pm uninstall -k` (emulator) — so
+ * 원래대로 backs the data up, uninstalls and puts it back (removeKeepingData).
+ * After a cold boot (BootReceiver → scheduleRestore, one alarm, a few minutes in) ACTION_RESTORE checks once: a patch
+ * made from other factory files than /system holds now (a firmware update; the old patch would still win the scan) is
+ * removed the same way; a patch gone though the factory files are the same (something else removed it) comes back
+ * from the kept copy (KEPT). Otherwise nothing: no reinstall, no navigation restart.
  */
 public final class NaviPatchService extends IntentService {
     public static final String ACTION_INSTALL = "com.veloster.dashboard.NAVI_PATCH_INSTALL";
@@ -179,6 +184,9 @@ public final class NaviPatchService extends IntentService {
             z.close();
         }
         entries.put("classes.dex", new ApkV1Signer.Entry(dex, ZipEntry.DEFLATED));
+        ApkV1Signer.Entry manifest = entries.get("AndroidManifest.xml");   // one above the factory copy: survives the boot scan
+        if (manifest == null) throw new IOException("AndroidManifest.xml 없음");
+        entries.put("AndroidManifest.xml", new ApkV1Signer.Entry(NaviPatcher.withVersionCode(manifest.data, NaviPatcher.versionCode(manifest.data) + 1), manifest.method));
         String marker = "version=" + NaviPatcher.VERSION + "\nsource_apk_sha256=" + NaviPatchStatus.sha256(apk)
                 + "\nsource_odex_sha256=" + NaviPatchStatus.sha256(odex) + "\nmade_by=com.veloster.dashboard\n";
         entries.put(NaviPatchStatus.MARKER, new ApkV1Signer.Entry(marker.getBytes("UTF-8"), ZipEntry.DEFLATED));
@@ -260,25 +268,55 @@ public final class NaviPatchService extends IntentService {
     private void restore() throws Exception {
         File kept = new File(getFilesDir(), KEPT);
         if (!kept.isFile()) return;
+        String odexSha = NaviPatchStatus.sha256(new File(NaviPatchStatus.FACTORY_ODEX)), apkSha = NaviPatchStatus.sha256(new File(NaviPatchStatus.FACTORY_APK));
         NaviPatchStatus s = NaviPatchStatus.read(this);
-        if (s.state != NaviPatchStatus.NOT_PATCHED) { android.util.Log.i("NaviPatch", "restore: state " + s.state + ", nothing to do"); return; }
+        if (s.path != null && !s.path.startsWith("/system/")) {   // an update runs: ours, made from these factory files?
+            java.util.Properties on = NaviPatchStatus.marker(new File(s.path));
+            if (on == null || sameFactory(on, odexSha, apkSha)) { android.util.Log.i("NaviPatch", "restore: state " + s.state + ", nothing to do"); return; }
+            android.util.Log.w("NaviPatch", "restore: the factory navigation changed under the patch (firmware update): removing it");
+            kept.delete();
+            removeKeepingData();
+            return;
+        }
+        if (s.state != NaviPatchStatus.NOT_PATCHED) return;
         java.util.Properties p = NaviPatchStatus.marker(kept);
-        if (p == null || !p.getProperty("source_odex_sha256", "").equals(NaviPatchStatus.sha256(new File(NaviPatchStatus.FACTORY_ODEX)))
-                || !p.getProperty("source_apk_sha256", "").equals(NaviPatchStatus.sha256(new File(NaviPatchStatus.FACTORY_APK)))) {
+        if (p == null || !sameFactory(p, odexSha, apkSha)) {
             android.util.Log.i("NaviPatch", "restore: the factory navigation changed, the kept patch is stale");
             kept.delete();
             return;
         }
-        String out = pmInstall(kept);
+        String out = pmInstall(kept);   // the safety net: something removed the patch though /system is the same
         android.util.Log.i("NaviPatch", "restore: " + tail(out) + ", state " + NaviPatchStatus.read(this).state);
     }
+
+    static boolean sameFactory(java.util.Properties p, String odexSha, String apkSha) {
+        return odexSha.length() > 0 && p.getProperty("source_odex_sha256", "").equals(odexSha) && p.getProperty("source_apk_sha256", "").equals(apkSha);
+    }
+
+    /**
+     * pm uninstall of the patch with the navigation's data kept: the patch is one versionCode above the factory copy,
+     * so the uninstall is a downgrade and Android deletes the data (emulator 2026-11-30, `-k` too). Backs it up first,
+     * puts it back owned by the navigation's uid, and keeps the lib link Android just made (the archive's points at the
+     * update's path). The archive stays in vndashboard/ (navi-data-before-remove-*.tgz).
+     */
+    private String removeKeepingData() throws IOException, InterruptedException {
+        File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
+        String b = new File(dir, "navi-data-before-remove-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".tgz").getPath();
+        String out = root(NaviPatcher.removeScript(NaviPatchStatus.PACKAGE, b));
+        android.util.Log.i("NaviPatch", "remove: " + tail(out));
+        if (out.contains("VN_NOBACKUP")) throw new IOException("내비 데이터를 백업하지 못해 되돌리지 않았습니다");
+        if (!out.contains("VN_RESTORED")) throw new IOException("되돌렸지만 내비 데이터를 다시 넣지 못했습니다 · 백업: " + b);
+        return out;
+    }
+
 
     private void remove() throws Exception {
         new File(getFilesDir(), KEPT).delete();   // 원래대로 also means: no restore after the next cold boot
         report("원래대로 되돌리는 중", true, false);
         if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu)가 동작하지 않습니다");
         progress(30);
-        String out = root("pm uninstall " + NaviPatchStatus.PACKAGE);
+        String out = removeKeepingData();
         progress(100);
         NaviPatchStatus s = NaviPatchStatus.read(this);
         if (s.state != NaviPatchStatus.NOT_PATCHED) throw new IOException("pm uninstall: " + tail(out));
