@@ -1,4 +1,5 @@
 import com.veloster.carplayhub.StatsResetPolicy;
+import com.veloster.i18n.UiText;
 
 public final class StatsResetPolicyTest {
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
@@ -19,10 +20,12 @@ public final class StatsResetPolicyTest {
         check(StatsResetPolicy.outcome("").equals("응답 없음"),"empty reply");
         // the row
         check(StatsResetPolicy.size(1214804).equals("1.2 MB")&&StatsResetPolicy.size(1712).equals("1.7 KB")&&StatsResetPolicy.size(-1).equals("?")&&StatsResetPolicy.size(10).equals("10 B"),"sizes");
-        check(StatsResetPolicy.status(true,"11-30 08:23","",1214804,1712).equals("켬 · 마지막 11-30 08:23 · 1.2 MB → 1.7 KB"),StatsResetPolicy.status(true,"11-30 08:23","",1214804,1712));
-        check(StatsResetPolicy.status(true,"11-30 08:23","권한 없음",1214804,1214804).endsWith("· 권한 없음"),"failure reason shown");
-        check(StatsResetPolicy.status(false,null,"",-1,-1).equals("끔"),"off, never run");
-        check(StatsResetPolicy.status(true,null,"",-1,-1).startsWith("켬 · "),"on, not yet run");
+        // the row in whichever language UiText resolves to (the CI runs in English)
+        String row=StatsResetPolicy.status(true,"11-30 08:23","",1214804,1712);
+        check(row.equals(UiText.t("켬")+" · "+UiText.t("마지막")+" 11-30 08:23 · 1.2 MB → 1.7 KB"),row);
+        check(StatsResetPolicy.status(true,"11-30 08:23","권한 없음",1214804,1214804).endsWith("· "+UiText.t("권한 없음")),"failure reason shown");
+        check(StatsResetPolicy.status(false,null,"",-1,-1).equals(UiText.t("끔")),"off, never run");
+        check(StatsResetPolicy.status(true,null,"",-1,-1).startsWith(UiText.t("켬")+" · "),"on, not yet run");
         System.out.println("PASS: StatsResetPolicyTest");
     }
 }
