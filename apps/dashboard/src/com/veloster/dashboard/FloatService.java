@@ -71,10 +71,18 @@ public final class FloatService extends Service implements Runnable {
     public void onCreate(){
         super.onCreate();FloatPanel.dayNightReset();
         windows=(WindowManager)getSystemService(Context.WINDOW_SERVICE);
-        com.veloster.i18n.LanguageSettings.init(this);VehicleDash.fonts(this);wanted=true;client=VehicleDataClient.shared(this);client.start();   // already running when the dashboard handed it over: no gap, values kept
-        alive=true;Choreographer.getInstance().postFrameCallback(frame);
+        com.veloster.i18n.LanguageSettings.init(this);VehicleDash.fonts(this);wanted=true;client=VehicleDataClient.shared(this);
+        alive=true;
+        long hold=BootQuiet.holdMs(android.os.SystemClock.elapsedRealtime());
+        if(hold==0||client.running())settle.run();   // already running when the dashboard handed it over: no gap, values kept
+        else{rush=true;handler.post(slow);handler.postDelayed(settle,hold);android.util.Log.i("VehicleDash","Float: boot rush, OBD in "+hold/1000+" s");}
         VehicleDash.maintAttach(this);
     }
+    /** The boot rush (BootQuiet): one tick a second, the window up with blanks, OBD not started yet. */
+    private boolean rush;
+    private final Runnable slow=new Runnable(){public void run(){if(!alive)return;FloatService.this.run();handler.postDelayed(this,BootQuiet.SLOW_TICK_MS);}};
+    private final Runnable settle=new Runnable(){public void run(){
+        if(!alive)return;rush=false;handler.removeCallbacks(slow);android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);client.start();Choreographer.getInstance().postFrameCallback(frame);}};
     public int onStartCommand(Intent intent,int flags,int startId){
         VehicleDash.loadFloat(prefs());
         if(FloatPanel.shape==FloatPanel.OFF||DashboardActivity.resumed){stopSelf();return START_NOT_STICKY;}   // also when it is restarted with the dashboard up
@@ -99,7 +107,8 @@ public final class FloatService extends Service implements Runnable {
          if(maintPendingText!=null&&!DashboardActivity.resumed&&!VehicleDash.rearCamera()){maintBanner(maintPendingText);maintPendingText=null;com.veloster.vehicle.PitRenderer.maintBanner=null;}}   // never over the camera
         if(panel!=null){if(changed||FloatPanel.gliding(now0)){panel.invalidate();if(changed)mInval++;}   // drawn only when it would look different: nothing to composite over the navi at a steady reading
             long now=android.os.SystemClock.elapsedRealtime();
-            if(FloatPanel.hideButton&&(!hideSent||now-hideSentAt>=HIDE_REPEAT_MS)){hide(true);hideSentAt=now;}
+            if(rush){/* 내 앱 is woken at the end of the rush (its edge button too): a hide now would start its process in the boot queue */}
+            else if(FloatPanel.hideButton&&(!hideSent||now-hideSentAt>=HIDE_REPEAT_MS)){hide(true);hideSentAt=now;}
             else if(!FloatPanel.hideButton&&hideSent)hide(false);}
         long dt=System.nanoTime()-t0;mTickNs+=dt;mTickMax=Math.max(mTickMax,dt);mTicks++;
         if(now0-mLogAt>=1000){
@@ -186,7 +195,7 @@ public final class FloatService extends Service implements Runnable {
     public void onDestroy(){
         if(maintView!=null){try{windows.removeView(maintView);}catch(RuntimeException e){}maintView=null;}
         com.veloster.vehicle.MaintLog.flush();
-        alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacks(this);remove();VehicleDash.floatUp=false;VehicleDash.soundTick();   // the engine sound stops with the window (unless the dashboard is back)
+        alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacks(this);handler.removeCallbacks(slow);handler.removeCallbacks(settle);remove();VehicleDash.floatUp=false;VehicleDash.soundTick();   // the engine sound stops with the window (unless the dashboard is back)
         wanted=false;if(client!=null){if(!DashboardActivity.resumed)client.stop();client=null;}
         super.onDestroy();
     }

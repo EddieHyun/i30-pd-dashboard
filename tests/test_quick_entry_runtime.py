@@ -313,7 +313,7 @@ class QuickEntryRuntimeTests(unittest.TestCase):
         self.assertEqual(service.get(a + "exported"), "false")
         self.assertEqual(receiver.get(a + "exported"), "false")
         actions = {item.get(a + "name") for item in receiver.findall("intent-filter/action")}
-        self.assertEqual(actions, {"android.intent.action.BOOT_COMPLETED", "android.intent.action.MY_PACKAGE_REPLACED"})
+        self.assertEqual(actions, {"android.intent.action.MY_PACKAGE_REPLACED"})   # boot: the dashboard starts BootRestore
         self.assertFalse(app.findall("activity/intent-filter/category[@" + a + "name='android.intent.category.HOME']"))
 
 

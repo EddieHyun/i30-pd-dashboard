@@ -20,6 +20,9 @@
         <service android:name="com.veloster.dashboard.FloatService" android:exported="false" />
         <!-- 내비 패치 (from upstream 76f968f): rewrites the head unit's own navigation in its own process; the heavy part runs in a separate dalvikvm (NaviPatchMain) -->
         <service android:name="com.veloster.navipatch.NaviPatchService" android:exported="false" android:process=":navipatch" />
+        <!-- No priority: the stock CarPlay (DipoReceiver → DipoService) gets BOOT_COMPLETED before us; ahead of it our process start
+             (1.2-2.5 s in the car) would hold CarPlay back. onReceive only posts its work (BOOT_TIME.md 4장 1), and FloatService
+             holds OBD back until the boot rush is over (BootQuiet). -->
         <receiver android:name="com.veloster.dashboard.BootReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.QUICKBOOT_POWERON" /><action android:name="com.veloster.dashboard.FLOAT_START" /></intent-filter>
         </receiver>
