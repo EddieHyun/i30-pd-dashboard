@@ -389,6 +389,7 @@ public final class VehicleDash extends View implements Runnable {
         try{Weather.selectSky(a.getSharedPreferences("pit_vehicle_ui",0).getString("sky_8bit","auto"));}
         catch(ClassCastException e){Weather.selectSky("auto");}
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=p.getBoolean("tbt_band",true);speedCalOn=p.getBoolean("speed_cal",false);speedCal.restore(p.getFloat("speed_cal_ratio",Float.NaN),p.getInt("speed_cal_samples",0));modeScreen=p.getBoolean("mode_screen",false);
+            naviOsd=p.getBoolean("navi_osd",true);naviHud=p.getBoolean("navi_hud",false);naviAlpha=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=ClusterPicker.validTarget(p.getInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),ClusterPicker.MODE_DEFAULT[k]));}
         catch(ClassCastException e){/* Both options off for an incompatible saved value. */}
         try{
@@ -859,7 +860,8 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setModeOptions(modeColor,modeScreen);
         if(picker&&editing){renderer.setFloatEdit(floatEdit,floatSel,floatEditSig,floatEditGraph,floatEditTab);renderer.setSettings(settingsCat,LanguageSettings.selection(activity),pickSlot,modeTargets);renderer.setSound(soundOn,soundRoute,soundEngine,soundExhaust,soundVals);renderer.setBeep(beepOn,beepSound,beepVol,downSounds,downScope);
             if(settingsCat==SettingsLayout.FONT&&pickSlot<0){if(fontSnap==null&&!fontBusy&&!fontTried)fontScan();renderer.setFonts(fontView());}
-            if(settingsCat==SettingsLayout.DIAG&&SystemClock.elapsedRealtime()-usbReadAt>2000)usbRefresh();}   // the port can change under us (Factory Test, '내 앱')
+            if(settingsCat==SettingsLayout.DIAG&&SystemClock.elapsedRealtime()-usbReadAt>2000)usbRefresh();
+            if(settingsCat==SettingsLayout.NAVI&&pickSlot<0)naviRefresh(false);}   // the port can change under us (Factory Test, '내 앱')
         renderer.setLap(lap);
         renderer.setOverviewLayout(overviewLayout);
         long drawStart=System.nanoTime();
@@ -935,6 +937,51 @@ public final class VehicleDash extends View implements Runnable {
     /** The last trouble-code read's count (DtcDialog), for 정비's 상태 tab. */
     static void maintDtc(int count){MaintItems.Store st=maintStore;if(st==null)return;st.put("maint_dtc_count",String.valueOf(count));st.put("maint_dtc_date",String.valueOf(MaintItems.today()));}
     /** Opens a screen from outside (the floating window's reminder): DashboardActivity's intent extra "screen". */
+    // --- 설정 → 내비 (from upstream 76f968f 9d73c74 32729a1 0e8a0be; our settings rows) ---
+    /** The navigation's OSDs on the dashboard (NaviOsd, needs the patched navigation) and the turn card (NaviHud, from the
+     *  cluster dump: no patch needed; on, it stands in for the 길안내 띠). Off, or the dashboard away: the stock OSD. */
+    public static volatile boolean naviOsd=true,naviHud;
+    /** An index into SettingsLayout.NAVI_ALPHAS. */
+    public static volatile int naviAlpha;
+    public static int naviAlphaValue(){return SettingsLayout.NAVI_ALPHAS[Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,naviAlpha))];}
+    /** The screen on show (ClusterPicker number), -1 when the dashboard is away: the overlays take its look (OsdSkin). */
+    public static int shownScreen(){VehicleDash d=current.get();return d==null||!d.resumed||d.getVisibility()!=VISIBLE?-1:d.screen;}
+    /** 설정 is open: the turn card steps aside. */
+    public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&d.picker&&d.editing;}
+    private long naviReadAt;private boolean naviWasBusy;private int naviState=-1;
+    /** The pane's state: the service's progress every half second (shared preferences), the patch state (a hash of the
+     *  factory odex) only when the pane opens and when an install or removal ends. */
+    private void naviRefresh(boolean full){
+        long now=SystemClock.elapsedRealtime();if(!full&&now-naviReadAt<500)return;naviReadAt=now;
+        PitRenderer.NaviView n=renderer.navi;
+        try{boolean busy=com.veloster.navipatch.NaviPatchService.busy(activity);
+            if(full||naviState<0||naviWasBusy&&!busy)naviState=com.veloster.navipatch.NaviPatchStatus.read(activity).state;
+            naviWasBusy=busy;n.busy=busy;n.error=com.veloster.navipatch.NaviPatchService.failed(activity);n.percent=com.veloster.navipatch.NaviPatchService.percent(activity);
+            n.step=com.veloster.navipatch.NaviPatchService.step(activity);n.detail=com.veloster.navipatch.NaviPatchService.detail(activity);}
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","navi patch state: "+e);}
+        n.state=Math.max(0,naviState);n.osd=naviOsd;n.hud=naviHud;n.alpha=naviAlpha;n.driving=driving();
+    }
+    /** Moving (speed above 3 km/h): no navigation patch install or removal then. */
+    private boolean driving(){Telemetry.Sample sp=DATA.sample(7,SystemClock.elapsedRealtime());return sp.valid&&sp.value>3;}
+    private void naviTap(int i,SharedPreferences.Editor e){
+        if(i==SettingsLayout.NAVI_OSD){naviOsd=!naviOsd;e.putBoolean("navi_osd",naviOsd);}
+        else if(i==SettingsLayout.NAVI_HUD){naviHud=!naviHud;e.putBoolean("navi_hud",naviHud);}
+        else if(i==SettingsLayout.NAVI_ALPHA){naviAlpha=(naviAlpha+1)%SettingsLayout.NAVI_ALPHAS.length;e.putInt("navi_alpha",naviAlpha);}
+        else if(i==SettingsLayout.NAVI_INSTALL||i==SettingsLayout.NAVI_REMOVE){
+            final boolean install=i==SettingsLayout.NAVI_INSTALL;PitRenderer.NaviView n=renderer.navi;
+            if(n.busy){Toast.makeText(activity,UiText.t("내비 패치 작업이 진행 중입니다"),Toast.LENGTH_SHORT).show();return;}
+            if(install&&driving()){Toast.makeText(activity,UiText.t("주행 중에는 설치할 수 없습니다"),Toast.LENGTH_SHORT).show();return;}
+            if(install&&n.state==com.veloster.navipatch.NaviPatchStatus.NO_NAVI){Toast.makeText(activity,UiText.t("순정 내비를 찾지 못했습니다"),Toast.LENGTH_SHORT).show();return;}
+            if(!install&&n.state!=com.veloster.navipatch.NaviPatchStatus.PATCHED&&n.state!=com.veloster.navipatch.NaviPatchStatus.OUTDATED){Toast.makeText(activity,UiText.t("이미 순정 내비입니다"),Toast.LENGTH_SHORT).show();return;}
+            new android.app.AlertDialog.Builder(activity).setMessage(UiText.t(install
+                    ?"이 차의 순정 내비를 고쳐 설치합니다. 내비 데이터를 먼저 백업하고, 설치하는 동안 내비가 잠시 다시 시작됩니다. 원래대로로 되돌릴 수 있습니다."
+                    :"순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다."))
+                .setPositiveButton(UiText.t(install?"설치":"되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+                    if(install&&driving()){Toast.makeText(activity,UiText.t("주행 중에는 설치할 수 없습니다"),Toast.LENGTH_SHORT).show();return;}
+                    com.veloster.navipatch.NaviPatchService.start(activity,install);naviRefresh(true);invalidate();}})
+                .setNegativeButton(UiText.t("취소"),null).show();
+        }
+    }
     public static void openScreen(Activity a,int s){VehicleDash d=current.get();if(d==null||d.activity!=a||s<0||s>=ClusterPicker.COUNT)return;d.screen=s;d.picker=false;d.showCluster();d.invalidate();}
     /** A tap on 정비 asked for a dialog (MaintenanceCluster.pendingEdit / pendingAction). */
     private void maintPending(){
@@ -1016,7 +1063,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!tap)return true;
             if(HeaderTabs.home(x,y)&&HeaderTabs.home(downX,downY)){closeSettingsNow();return true;}   // 돌아가기 = 완료 here
             int k=SettingsLayout.cat(x,y);
-            if(floatEdit<0&&k>=0&&k==SettingsLayout.cat(downX,downY)){pickSlot=-1;if(k==SettingsLayout.DONE)closeSettingsNow();else{settingsCat=k;settingsScroll=0;}invalidate();return true;}
+            if(floatEdit<0&&k>=0&&k==SettingsLayout.cat(downX,downY)){pickSlot=-1;if(k==SettingsLayout.DONE)closeSettingsNow();else{settingsCat=k;settingsScroll=0;if(k==SettingsLayout.NAVI)naviRefresh(true);}invalidate();return true;}
             if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){   // the 화면 list: 맨 위로 and ▲▼ reorder (across both lines too), a tap elsewhere moves the row across the 미사용 line
                 int p=SettingsLayout.screenRow(y,settingsScroll);
                 if(p>=0&&p==SettingsLayout.screenRow(downY,settingsScroll)){
@@ -1057,6 +1104,7 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_TBT)PitRenderer.tbtBand=!PitRenderer.tbtBand;
                     else pickSlot=i-SettingsLayout.MODE_FIRST;
                     e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen).putBoolean("tbt_band",PitRenderer.tbtBand);break;
+                case SettingsLayout.NAVI:naviTap(i,e);break;
                 case SettingsLayout.LANG:
                     if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])&&entry!=null)entry.setText(UiText.t("N 계기판"));   // the OEM screen's entry button follows the language too
                     break;

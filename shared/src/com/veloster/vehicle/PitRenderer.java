@@ -409,6 +409,20 @@ public final class PitRenderer {
                     else{name="차임 소리";dim=SpeedChime.kmh<=0;sub="누를 때마다 다음 소리를 들려줌";value=SpeedChime.NAMES[SpeedChime.sound];}
                     break;
                 case SettingsLayout.LANG:sel=SettingsLayout.LANGS[i].equals(langSel);name=SettingsLayout.LANG_NAMES[i];break;
+                case SettingsLayout.NAVI:{NaviView n=navi;boolean patched=n.state==2||n.state==3;   // NaviPatchStatus: 2 PATCHED, 3 OUTDATED
+                    if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
+                        value=n.busy?Math.max(0,Math.min(100,n.percent))+" %":SettingsLayout.NAVI_PATCH_STATES[Math.max(0,Math.min(SettingsLayout.NAVI_PATCH_STATES.length-1,n.state))];
+                        sel=n.state==2&&!n.busy;
+                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+(n.detail.length()>44?n.detail.substring(0,43)+"…":n.detail):""):n.state==3?"다른 순정 파일로 만든 패치 · 다시 설치하세요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"내비 알림을 계기판으로 넘기는 순정 내비 수정 · 차에서 만듦";}
+                    else if(i==SettingsLayout.NAVI_INSTALL){name=patched?"다시 설치":"패치 설치";dim=n.busy||n.driving||n.state==0;
+                        sub=n.driving?"주행 중에는 설치할 수 없음 · 정차 후":"내비 데이터 백업 후 1~2분 · 내비가 잠시 다시 시작됨";}
+                    else if(i==SettingsLayout.NAVI_REMOVE){name="원래대로";dim=n.busy||!patched;sub="패치만 지우고 순정 내비로 · 내비 데이터는 그대로";}
+                    else if(i==SettingsLayout.NAVI_OSD){sel=n.osd;name="알림 (OSD)";value=n.osd?"켬":"끔";
+                        sub="과속카메라 등 내비 알림을 계기판 모양으로 · 패치 필요 · 끄면 순정대로";}
+                    else if(i==SettingsLayout.NAVI_HUD){sel=n.hud;name="회전 (HUD)";value=n.hud?"켬":"끔";
+                        sub="다음 회전·거리 카드 · 켜면 길안내 띠 대신 · 누르면 숨김";}
+                    else{name="투명도";sub="알림·회전 카드 · 누르면 바뀜";value=SettingsLayout.NAVI_ALPHA_NAMES[Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha))];}
+                    break;}
                 default:if(i==1){sel=speedCalOn;name="실제 속도로 표시";value=speedCalOn?"켬":"끔";
                         // plain words: how far the speedometer is off, not the ratio (speedometer = GPS / ratio)
                         if(Float.isNaN(speedCalRatio))sub=String.format(Locale.US,UiText.t("GPS로 속도계 오차 재는 중 · %d %%"),Math.min(99,speedCalSamples*100/SpeedCal.MIN_SAMPLES));
@@ -443,10 +457,18 @@ public final class PitRenderer {
             if(value!=null){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);String v=UiText.t(value);text(c,v,l+w-20-paint.measureText(v),t+h/2+7,18,sel||(cat==SettingsLayout.MODE&&i>=SettingsLayout.MODE_FIRST||cat==SettingsLayout.SOUND||cat==SettingsLayout.FX||cat==SettingsLayout.RPM)&&!dim?BLUE:MUTED,true);}
         }
         if(paneScroll){c.restore();drawScrollHint(c,settingsScroll,SettingsLayout.maxPaneScroll(cat));}
+        if(cat==SettingsLayout.NAVI&&navi.busy){   // the install as a bar along the state row's foot
+            float l=SettingsLayout.left(cat,0),t=SettingsLayout.top(cat,0)+h-7,r=l+w,k=Math.max(0,Math.min(100,navi.percent))/100f;
+            box(c,l+16,t,r-16,t+4,0xff20292d);box(c,l+16,t,l+16+(r-l-32)*k,t+4,BLUE);}
         if(cat==SettingsLayout.DIAG){   // who made it, under the rows: an APK passed on alone carries no README or LICENSE
             float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)+SettingsLayout.itemH(cat)+20;
             fitted(c,UiText.t("i30 PD 포팅")+" · sung9155 · github.com/sung9155/i30-pd-dashboard   "+UiText.t("원작")+" · reikop/veloster-n-dashboard",SettingsLayout.PANE_L+6,y,11,SettingsLayout.PANE_R-SettingsLayout.PANE_L-12,MUTED);}
     }
+    /** 설정 → 내비 (VehicleDash fills it from NaviPatchStatus / NaviPatchService and its own switches): the patch state
+     *  (NaviPatchStatus order), the install in progress (step: a UiText key, detail: the failure), driving (설치 blocked),
+     *  the OSD / HUD switches and the opacity index (SettingsLayout.NAVI_ALPHAS). */
+    public static final class NaviView{public int state=1,percent=-1,alpha;public String step="",detail="";public boolean busy,error,driving,osd=true,hud;}
+    public NaviView navi=new NaviView();
     /** 진단 → USB 디버깅: the port's state (UsbDebugControl.status, read by VehicleDash when the pane opens and after a
      *  switch) and the start-up option (BootReceiver turns debugging on after a boot when it is set). */
     public String usbStatus="";public boolean usbAtBoot;
@@ -879,8 +901,10 @@ public final class PitRenderer {
         c.save();c.translate(x,y);c.rotate(deg);c.scale(size,size);paint.setStyle(Paint.Style.FILL);paint.setColor(T(color));c.drawPath(tbtArrow,paint);c.restore();}
     /** 설정 → 주행 모드 → 길안내 띠 (default on): off, no band and no big view; the WRC card still shows the guidance. */
     public static volatile boolean tbtBand=true;
+    /** NaviHud's turn card is on screen (설정 → 내비 → 회전 (HUD)). */
+    public static volatile boolean hudShowing;
     private void drawTbt(Canvas c,Tbt.State s){
-        if(!tbtBand){tbtShown=false;tbtBig=false;return;}
+        if(!tbtBand||hudShowing&&!tbtBig){tbtShown=false;tbtBig=false;return;}   // 설정 → 내비 → 회전 (HUD) on: the card stands in for the band
         if(!s.active)tbtBig=false;
         tbtShown=s.maneuver||tbtBig&&s.active;if(!tbtShown)return;
         String dist=Tbt.distance(s.metres),left=(Float.isNaN(s.destKm)?"":Fmt.f("%.1f km",s.destKm))+(s.minutes>=0?" · "+s.minutes+UiText.t("분"):"");

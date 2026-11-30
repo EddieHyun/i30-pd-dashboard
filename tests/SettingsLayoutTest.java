@@ -103,9 +103,10 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.PICK>SettingsLayout.DONE,"the chooser is not a category");
         float step=SettingsLayout.CAT_H+SettingsLayout.CAT_GAP;
         check(SettingsLayout.catTop(1)-SettingsLayout.catTop(0)==step&&SettingsLayout.catTop(3)-SettingsLayout.catTop(2)==step+SettingsLayout.GROUP_GAP
-            &&SettingsLayout.catTop(SettingsLayout.RPM)-SettingsLayout.catTop(SettingsLayout.RPM-1)==step+SettingsLayout.GROUP_GAP&&SettingsLayout.catTop(SettingsLayout.DIAG)-SettingsLayout.catTop(SettingsLayout.DIAG-1)==step+SettingsLayout.GROUP_GAP
+            &&SettingsLayout.catTop(SettingsLayout.RPM)-SettingsLayout.catTop(SettingsLayout.RPM-1)==step+SettingsLayout.GROUP_GAP&&SettingsLayout.catTop(SettingsLayout.NAVI)-SettingsLayout.catTop(SettingsLayout.NAVI-1)==step+SettingsLayout.GROUP_GAP&&SettingsLayout.catTop(SettingsLayout.DIAG)-SettingsLayout.catTop(SettingsLayout.NAVI)==step
             &&SettingsLayout.catTop(SettingsLayout.FONT)-SettingsLayout.catTop(SettingsLayout.LANG)==step,"a gap before each group; 글꼴 in the 테마 group");
-        check(SettingsLayout.CAT_H>=31,"categories tall enough to tap (31 since 글꼴 made twelve rows)");
+        check(SettingsLayout.CAT_H>=28,"categories tall enough to tap (28 since 내비 made thirteen rows; 31 with twelve)");
+        check(SettingsLayout.count(SettingsLayout.NAVI)==SettingsLayout.NAVI_ALPHA+1&&SettingsLayout.NAVI_ALPHAS.length==SettingsLayout.NAVI_ALPHA_NAMES.length&&SettingsLayout.NAVI_ALPHAS[0]==255&&SettingsLayout.NAVI_PATCH_STATES.length==5&&SettingsLayout.CATS[SettingsLayout.NAVI].equals("내비"),"내비 pane: state, 설치, 원래대로, OSD, HUD, opacity (opaque first)");
         // 효과음: the four sounds that are not the engine
         check(SettingsLayout.count(SettingsLayout.FX)==5&&SettingsLayout.count(SettingsLayout.SOUND)==(SettingsLayout.ENGINE_SOUND?SettingsLayout.SOUND_BOOST+1:1)&&SettingsLayout.SOUND_FAST==SettingsLayout.SOUND_LEAD+1&&SettingsLayout.SOUND_BOOST==SettingsLayout.SOUND_YIELD+1&&SettingsLayout.SOUND_YIELD==SettingsLayout.SOUND_FAST+1,"effects pane, engine sound pane ends at 양보 and 속도 따라 키우기");
         // 차량 색 shown by colour family: every paint once
