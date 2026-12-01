@@ -32,17 +32,21 @@ public final class HeaderClock {
      *  centre, TOP + H / 2): digits and capitals are about 0.71 of the size tall in the unit's bold face, so half of that
      *  below the centre, on a whole pixel. The button labels follow the same rule (14 px: centre + 5). */
     public static float baseline(float size){return Math.round(HeaderTabs.TOP+HeaderTabs.H/2+size*0.356f);}
-    /** The cell's right edge (the strip's left one, as HeaderTabs.clockCell last placed it) and its centre. */
-    public static float right(){return HeaderTabs.LEFT;}
-    public static float cx(){return right()/2;}
+    /** The cell as HeaderTabs last placed it: from the bar's left end to the strip (clockCell), or, with the logo on, at
+     *  the strip's right end before the list button (logoLayout). Its edges and its centre. */
+    private static float L=0,R=92;
+    public static void place(float l,float r){L=l;R=r;}
+    public static float left(){return L;}
+    public static float right(){return R;}
+    public static float cx(){return (L+R)/2;}
     /** Free space kept between the 12-hour text and the tab strip. */
     public static final float RIGHT12=9;
     /** The left edge of a text this wide (digitsWidth, gap and the mark's slot). 24-hour: centred in the cell. 12-hour:
      *  its right end RIGHT12 short of the strip, so the colon, the minutes and the mark stay where they are and the
      *  hour's first digit comes and goes on the left (centred, all of it moved at 10 and at 1 o'clock); never closer
      *  than PAD to the left end (a face too wide for the cell was shrunk by fit, and then has PAD on both sides). */
-    public static float textLeft(float width,boolean twelve){return twelve?Math.max(PAD,right()-RIGHT12-width):cx()-width/2;}
-    public static boolean hit(float x,float y){return x>=0&&x<right()&&y>=HeaderTabs.TOP&&y<=HeaderTabs.TOP+HeaderTabs.H;}
+    public static float textLeft(float width,boolean twelve){return twelve?Math.max(L+PAD,R-RIGHT12-width):cx()-width/2;}
+    public static boolean hit(float x,float y){return x>=L&&x<R&&y>=HeaderTabs.TOP&&y<=HeaderTabs.TOP+HeaderTabs.H;}
     /** "16:52" / "04:52" on the 24-hour clock (as before); "4:52" / "12:05" on the 12-hour one. */
     public static String digits(int hour,int minute,boolean twelve){
         int h=twelve?(hour%12==0?12:hour%12):hour;

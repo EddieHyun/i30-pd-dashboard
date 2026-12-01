@@ -49,6 +49,11 @@ public final class TabsPreview {
         PitRenderer show=new PitRenderer();show.setSymmetric(true);show.setPage(PitRenderer.PAGE_SHOW);
         save(out,"4e_show",show,model,now,false,false);
         rec.setPage(PitRenderer.PAGE_RACE);save(out,"4c_race",rec,model,now,false,false);
+        {   // 설정 → 언어 · 단위 → 상단 바 로고: the "i30 PD" logo at the left end, the clock before the list button; 24- and 12-hour
+         PitRenderer.headerLogo=true;
+         for(boolean twelve:new boolean[]{false,true}){rec.clock12=twelve;save(out,"4c_race_logo"+(twelve?"_12h":""),rec,model,now,false,false);}
+         save(out,"1_overview_logo",new PitRenderer(),model,now,false,false);
+         rec.clock12=false;PitRenderer.headerLogo=false;}
         model.hscanPd(0xc7,0x1c,new byte[]{2,1,0,0},now);save(out,"4c_race_tcs_off",rec,model,now,false,false);   // stability switches: TCS off, then TCS and ESC off
         model.hscanPd(0xc7,0x1c,new byte[]{2,2,0,0},now);save(out,"4c_race_esc_off",rec,model,now,false,false);model.hscanPd(0xc7,0x1c,new byte[]{0,0,0,0},now);
         save(out,"4c_race_music",rec,model,now,false,true);   // race tab with the music panel toggled on

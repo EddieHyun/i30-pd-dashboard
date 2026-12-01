@@ -9,12 +9,20 @@ package com.veloster.vehicle;
  * changes, so a drag can look past it. No Android: host-tested.
  */
 public final class HeaderTabs {
-    public static final float RIGHT=634,TOP=8,H=38,GAP=4,DRAG=8,GRAB=52;   // GRAB: a drag may start down to the body's edge
+    public static final float TOP=8,H=38,GAP=4,DRAG=8,GRAB=52;   // GRAB: a drag may start down to the body's edge
+    /** The strip's right edge: STRIP_R, or left of the clock when the clock stands before the buttons (logoLayout). */
+    public static final float STRIP_R=634;
+    public static float RIGHT=STRIP_R;
     /** The strip's left edge, where the clock's cell (HeaderClock) ends. Not a constant: the cell is wider on the 12-hour
      *  clock and the strip gives way to it. As placed for the 24-hour clock until clockCell says otherwise. */
     public static float LEFT=92;
     /** The clock's cell runs from the bar's left end to the strip; PitRenderer sets its width each frame. */
-    public static void clockCell(float width){LEFT=width;}
+    public static void clockCell(float width){LEFT=width;RIGHT=STRIP_R;HeaderClock.place(0,width);}
+    /** The "i30 PD" logo's width at the bar's left end (설정 → 상단 바 로고; the strip began at 120 when it was there). */
+    public static final float LOGO_W=116;
+    /** With the logo: the strip from LOGO_W, the clock's cell (this wide) at its right end before the list button.
+     *  The strip is as wide as with the clock at the left plus the logo: LOGO_W less. */
+    public static void logoLayout(float clockCell){LEFT=LOGO_W;RIGHT=STRIP_R-clockCell;HeaderClock.place(RIGHT,STRIP_R+4);}
     /** Right of the strip, three buttons GEAR_W wide: the list of every screen, the gear (settings), home (the dashboard
      *  goes behind; it was the 돌아가기 text button). The clock is left of the strip, where the logo was. */
     public static final float LIST_L=642,GEAR_L=690,HOME_L=738,GEAR_W=44;

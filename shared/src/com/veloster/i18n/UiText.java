@@ -841,6 +841,7 @@ public final class UiText {
         EN.put("산소센서 히터 회로 이상 (촉매 뒤)","Oxygen sensor heater circuit malfunction (after catalyst)");
         EN.put("산소센서 히터 회로 이상 (촉매 앞)","Oxygen sensor heater circuit malfunction (before catalyst)");
         EN.put("산화촉매 앞 배기 온도","Exhaust temperature before the catalyst");
+        EN.put("상단 바 로고","Top bar logo");
         EN.put("상승 2음","Rising 2 tones");
         EN.put("상승 3음","Rising tones");
         EN.put("상태","Status");
@@ -1171,6 +1172,7 @@ public final class UiText {
         EN.put("왼쪽 ","Left ");
         EN.put("왼쪽 갈림길","Keep left");
         EN.put("왼쪽 고가","Overpass left");
+        EN.put("왼쪽 끝에 i30 PD · 켜면 시계는 오른쪽 버튼 앞으로","i30 PD at the left end · when on, the clock moves before the right-hand buttons");
         EN.put("왼쪽 뒤 바퀴속도 센서 단선·단락","Left rear wheel speed sensor open or short circuit");
         EN.put("왼쪽 뒤 바퀴속도 센서 범위·성능 이상 (간헐)","Left rear wheel speed sensor range/performance (intermittent)");
         EN.put("왼쪽 뒤 바퀴속도 센서 신호 없음·무효","Left rear wheel speed sensor no signal or invalid signal");
