@@ -464,6 +464,7 @@ public final class UiText {
         EN.put("냉각수온 센서 회로 높음","Coolant temperature sensor circuit high");
         EN.put("냉간 시동","Cold starts");
         EN.put("넓은 번호판 (3D)","Wide plate (3D)");
+        EN.put("넘는 동안 반복해서 울림 · 이름을 누르면 끔 / 105","Rings while over it · tap the name for off / 105");
         EN.put("네온","Neon");
         EN.put("네온 드라이브","Neon Drive");
         EN.put("네이비","Navy");
