@@ -43,7 +43,7 @@ hscan 슬롯 이름(EMS11, CLU11 …)은 공개 DBC(commaai/opendbc `hyundai_201
 | 58 | `CAT_TEMP` | 촉매 온도 | °C | OBD 01 `3C` | `(256A + B) / 10 − 40` | 가솔린 |
 | 59 | `ABS_LOAD` | 절대 부하 | % | OBD 01 `43` | `(256A + B) × 100 / 255` | |
 | 82 | `OIL_ECU` | 유온 (ECU 후보) | °C | OBD 22 `E001` | 1번과 같음 | 1번 유온과 같은 값. 확정 전에 따로 보던 칸 |
-| 78 | `MIL` | 엔진 경고등 | 켜짐 > 0 | TM `0x5` activeMILOnStatus | int | ✅ 블루링크 내비만 |
+| 78 | `MIL` | 엔진 경고등 | 켜짐 1 | OBD 01 PID 01 바이트 A bit7 (엔진 ECU), 두 번 연속 같은 값일 때만 바꿈 | bit | 전 차종 (TM `0x5` activeMILOnStatus는 ABS·TPMS·LKAS·연료 부족까지 합친 값이라 안 씀, 2026-12-01 1.4T 깜빡임) |
 | 79 | `ENGINE_RUNTIME` | 엔진 가동 시간 | 초 | TM `0xd` | long | ✅ 시동 후. 블루링크 내비만 |
 | 80 | `ENGINE_IDLE` | 공회전 시간 | 초 | TM `0xc` | long | ✅ 블루링크 내비만 |
 | 81 | `ENGINE_DRIVE` | 주행 시간 | 초 | TM `0xa` | long | ✅ 블루링크 내비만 |
