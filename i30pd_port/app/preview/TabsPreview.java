@@ -119,12 +119,10 @@ public final class TabsPreview {
         int[] tl={9,11,13,8,10,6,5};String[] tn={"night","engine","warp","gcircle","drag","8bit","hud"};
         for(int ti=0;ti<tl.length;ti++){rec.setPage(PitRenderer.PAGE_CLASSIC+tl[ti]);save(out,"z_theme_"+tn[ti]+"_copper",rec,model,now,false,false);}
         Theme.select(System.getProperty("preview.theme","n"));   // back to the theme this run renders in
-        String[] cats={"screens","mode","float","theme","paint","lang","font","rpm","sound","chime","fx","navi","diag"};   // settings (the gear), one shot per category, in SettingsLayout order
+        String[] cats={"screens","mode","float","theme","paint","lang","font","rpm","sound","fx","diag"};   // settings (the gear), one shot per category, in SettingsLayout order
         rec.setPicker(true,true,(1<<2)|(1<<7)|(1<<12)|(1<<20));rec.setModeOptions(true,false);rec.setSound(true,0,0,0,SettingsLayout.SOUND_DEFAULT);
         int[] targets={ClusterPicker.F1+2,ClusterPicker.GAUGES,-1};   // SPORT set to the race page, ECO to the gauges
         for(int k=0;k<cats.length;k++){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k],rec,model,now,false,false);}
-        SpeedChime.kmh=105;rec.setSettings(SettingsLayout.CHIME,"auto",-1,targets);save(out,"9_settings_chime_on",rec,model,now,false,false);
-        com.veloster.i18n.UiText.configure("en","en");save(out,"9_settings_chime_on_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");SpeedChime.kmh=0;
         PlatePixels.wide="12가 3456";PlatePixels.narrow="I30N";   // 차량 색 with both plates set by the owner
         rec.setSettings(SettingsLayout.PAINT,"auto",-1,targets);save(out,"9_settings_paint_plates",rec,model,now,false,false);PlatePixels.wide="";PlatePixels.narrow="";
         {   // 글꼴: the stock row, the ten fonts inside the app (each name in its own face), one picked; the next page; a refused head unit

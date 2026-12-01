@@ -6,9 +6,8 @@ package com.veloster.vehicle;
  */
 public final class SettingsLayout {
     /** Category order = the column top to bottom, in groups (a GROUP_GAP before each of GROUP_STARTS): 화면 · 주행 모드 · 플로팅 |
-     *  테마 · 차량 색 · 언어 · 글꼴 | RPM · 엔진 사운드 · 과속 차임 · 효과음 | 내비 · 진단 | 완료. 과속 차임 is its own category
-     *  since 2026-12-01 (the owner: the 킨콘 speed apart from the coin and cassette switches). */
-    public static final int SCREENS=0,MODE=1,FLOAT=2,THEME=3,PAINT=4,LANG=5,FONT=6,RPM=7,SOUND=8,CHIME=9,FX=10,NAVI=11,DIAG=12,DONE=13;
+     *  테마 · 차량 색 · 언어 · 글꼴 | RPM · 엔진 사운드 · 효과음 | 내비 · 진단 | 완료. */
+    public static final int SCREENS=0,MODE=1,FLOAT=2,THEME=3,PAINT=4,LANG=5,FONT=6,RPM=7,SOUND=8,FX=9,NAVI=10,DIAG=11,DONE=12;
     public static final int[] GROUP_STARTS={THEME,RPM,NAVI,DONE};
     /** 내비 pane rows: the patch state (and the install's progress), 설치, 원래대로, then the two overlays and their opacity. */
     public static final int NAVI_STATE=0,NAVI_INSTALL=1,NAVI_REMOVE=2,NAVI_OSD=3,NAVI_HUD=4,NAVI_ALPHA=5;
@@ -22,7 +21,7 @@ public final class SettingsLayout {
      *  buttons each for the shape, cell count and size, corners and colours. Every button sets its value directly. */
     public static final int FLOAT_STYLE=0,FLOAT_COUNT=1,FLOAT_SIZE=2,FLOAT_HIDE=3,FLOAT_CELL=4;
     /** Not a category: the screen chooser a mode row opens (every screen, then 원래 화면), under a title line. */
-    public static final int PICK=DONE+1;
+    public static final int PICK=13;
     /** RPM pane rows: RPM_SHIFT/RPM_RED and RPM_BEEP_VOL have − and + at the right (screenZone 1 and 2), the rest of the
      *  row resets it; RPM_BEEP is an on/off switch (the optional shift beep, ShiftBeep), RPM_BEEP_SOUND cycles its sound,
      *  RPM_BEEP_VOL is the beep volume in percent (the downshift sounds too). RPM_DOWN_SCOPE cycles DOWN_SCOPES, the
@@ -53,9 +52,7 @@ public final class SettingsLayout {
     /** 안내·통화 양보 (SoundYield.OFF, DUCK, STOP) and 속도 따라 키우기 (SoundYield.speedBoost levels 0..3). */
     public static final String[] SOUND_YIELDS={"끔","안내 때 줄이기","안내 때 멈추기"},SOUND_BOOSTS={"끔","약 (+3 dB)","중 (+6 dB)","강 (+9 dB)"};
     /** 효과음 pane rows: sounds that are not the engine (each its own switch, independent of ENGINE_SOUND). */
-    public static final int FX_CLICK=0,FX_COIN=1,FX_VOL=2;
-    /** 과속 차임 pane rows: the speed (끔, SpeedChime.MIN..MAX with − / +) and the sound (SpeedChime.NAMES); the volume stays 효과음 음량. */
-    public static final int CHIME_KMH=0,CHIME_SOUND=1;
+    public static final int FX_CLICK=0,FX_COIN=1,FX_CHIME=2,FX_CHIME_SOUND=3,FX_VOL=4;
     /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click and speed chime; the shift and downshift beeps keep RPM_BEEP_VOL. */
     public static volatile int fxVol=70;
     /** Rows SOUND_VOLUME..SOUND_LEAD have − and + (screenZone 1 and 2); the rest of the row puts the default back.
@@ -79,7 +76,7 @@ public final class SettingsLayout {
     /** Mode pane rows: the two switches, then one row per ClusterPicker.MODES. */
     public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=2,MODE_FIRST=3;   // MODE_TBT: 길안내 띠 on / off
     public static final float TITLE_H=30;
-    public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어 · 단위","글꼴","RPM","엔진 사운드","과속 차임","효과음","내비","진단","완료"};
+    public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어 · 단위","글꼴","RPM","엔진 사운드","효과음","내비","진단","완료"};
     /** 차량 색 tiles by colour family, four to a family (two rows of the 2-column grid): white, silver, grey, black | the blues |
      *  red, orange, copper, brown | khaki, purple. Values are CarPaint indexes (its order stays: saved ids and the Arcade cars use it). */
     /** 차량 색 tiles after the paints: the 8-bit sky, 넓은 번호판 (3D), 좁은 번호판 (pixel cars). */
@@ -93,21 +90,21 @@ public final class SettingsLayout {
     public static final int UNIT_SPEED=LANGS.length,UNIT_SPEED_RESET=UNIT_SPEED+1,UNIT_TORQUE=UNIT_SPEED+2;
     /** 진단, the most used first: trouble codes, the car / app status line, the hub app, then the developer switches. */
     public static final int DIAG_DTC=0,DIAG_STATUS=1,DIAG_HUB=2,DIAG_USB=3,DIAG_USB_BOOT=4;
-    public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=27,CAT_GAP=1,GROUP_GAP=4,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
+    public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=28,CAT_GAP=2,GROUP_GAP=4,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
     private SettingsLayout(){}
 
     public static float catTop(int i){int g=0;for(int s:GROUP_STARTS)if(i>=s)g++;return TOP+i*(CAT_H+CAT_GAP)+g*GROUP_GAP;}
     /** Category under the point, or -1. */
     public static int cat(float x,float y){
         if(x<CAT_L||x>CAT_L+CAT_W)return -1;
-        for(int i=0;i<CATS.length;i++){float t=catTop(i);if(y>=t&&y<t+CAT_H)return i;}
+        for(int i=0;i<CATS.length;i++){float t=catTop(i);if(y>=t&&y<=t+CAT_H)return i;}
         return -1;
     }
 
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.COUNT;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_BOOST+1:1;case FX:return FX_VOL+1;case CHIME:return CHIME_SOUND+1;case LANG:return UNIT_TORQUE+1;case DIAG:return DIAG_USB_BOOT+1;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_BOOST+1:1;case FX:return FX_VOL+1;case LANG:return UNIT_TORQUE+1;case DIAG:return DIAG_USB_BOOT+1;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.COUNT+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
