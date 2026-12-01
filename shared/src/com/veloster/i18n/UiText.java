@@ -464,6 +464,7 @@ public final class UiText {
         EN.put("냉각수온 센서 회로 높음","Coolant temperature sensor circuit high");
         EN.put("냉간 시동","Cold starts");
         EN.put("넓은 번호판 (3D)","Wide plate (3D)");
+        EN.put("넘는 동안 반복해서 울림 · 이름을 누르면 끔 / 105","Rings while over it · tap the name for off / 105");
         EN.put("네온","Neon");
         EN.put("네온 드라이브","Neon Drive");
         EN.put("네이비","Navy");
@@ -1598,6 +1599,7 @@ public final class UiText {
         EN.put("차속 센서 이상","Vehicle speed sensor malfunction");
         EN.put("차속 신호 이상","Vehicle speed signal fault");
         EN.put("차임 소리","Chime sound");
+        EN.put("차임 속도","Chime speed");
         EN.put("차체 자세 제어(VSM) CAN 신호 끊김","Stability control (VSM) CAN signal lost");
         EN.put("차체 자세 제어(VSM) 신호 이상","Stability control (VSM) signal fault");
         EN.put("차체 자세 제어기(ESC)에서 잘못된 데이터 수신","Invalid data received from stability control module (ESC)");

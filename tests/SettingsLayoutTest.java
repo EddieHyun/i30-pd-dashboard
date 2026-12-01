@@ -90,7 +90,7 @@ public final class SettingsLayoutTest {
         // groups: 화면 · 주행 모드 · 플로팅 | 테마 · 차량 색 · 언어 | RPM · 엔진 사운드 · 효과음 | 진단 | 완료, a gap between groups
         check(SettingsLayout.CATS[SettingsLayout.SCREENS].equals("화면")&&SettingsLayout.CATS[SettingsLayout.MODE].equals("주행 모드")&&SettingsLayout.CATS[SettingsLayout.FLOAT].equals("플로팅")
             &&SettingsLayout.CATS[SettingsLayout.THEME].equals("테마")&&SettingsLayout.CATS[SettingsLayout.PAINT].equals("차량 색")&&SettingsLayout.CATS[SettingsLayout.LANG].equals("언어 · 단위")
-            &&SettingsLayout.CATS[SettingsLayout.RPM].equals("RPM")&&SettingsLayout.CATS[SettingsLayout.SOUND].equals("엔진 사운드")&&SettingsLayout.CATS[SettingsLayout.FX].equals("효과음")
+            &&SettingsLayout.CATS[SettingsLayout.RPM].equals("RPM")&&SettingsLayout.CATS[SettingsLayout.SOUND].equals("엔진 사운드")&&SettingsLayout.CATS[SettingsLayout.FX].equals("효과음")&&SettingsLayout.CATS[SettingsLayout.CHIME].equals("과속 차임")&&SettingsLayout.CHIME==SettingsLayout.SOUND+1&&SettingsLayout.FX==SettingsLayout.CHIME+1
             &&SettingsLayout.CATS[SettingsLayout.DIAG].equals("진단")&&SettingsLayout.CATS[SettingsLayout.FONT].equals("글꼴"),"categories in their groups");
         // 글꼴 pane: every target inside the pane, tall enough, apart from the others, and hit by its own centre
         for(int t=SettingsLayout.FONT_UP;t<SettingsLayout.FONT_PICK+SettingsLayout.FONT_ROWS;t++){float[] b=SettingsLayout.fontBox(t);if(b==null)continue;
@@ -105,10 +105,10 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.catTop(1)-SettingsLayout.catTop(0)==step&&SettingsLayout.catTop(3)-SettingsLayout.catTop(2)==step+SettingsLayout.GROUP_GAP
             &&SettingsLayout.catTop(SettingsLayout.RPM)-SettingsLayout.catTop(SettingsLayout.RPM-1)==step+SettingsLayout.GROUP_GAP&&SettingsLayout.catTop(SettingsLayout.NAVI)-SettingsLayout.catTop(SettingsLayout.NAVI-1)==step+SettingsLayout.GROUP_GAP&&SettingsLayout.catTop(SettingsLayout.DIAG)-SettingsLayout.catTop(SettingsLayout.NAVI)==step
             &&SettingsLayout.catTop(SettingsLayout.FONT)-SettingsLayout.catTop(SettingsLayout.LANG)==step,"a gap before each group; 글꼴 in the 테마 group");
-        check(SettingsLayout.CAT_H>=28,"categories tall enough to tap (28 since 내비 made thirteen rows; 31 with twelve)");
+        check(SettingsLayout.CAT_H>=27&&SettingsLayout.CAT_H+SettingsLayout.CAT_GAP>=28,"categories tall enough to tap (27 + 1 px gap since 과속 차임 made fourteen rows; 28 with thirteen)");
         check(SettingsLayout.count(SettingsLayout.NAVI)==SettingsLayout.NAVI_ALPHA+1&&SettingsLayout.NAVI_ALPHAS.length==SettingsLayout.NAVI_ALPHA_NAMES.length&&SettingsLayout.NAVI_ALPHAS[0]==255&&SettingsLayout.NAVI_PATCH_STATES.length==5&&SettingsLayout.CATS[SettingsLayout.NAVI].equals("내비"),"내비 pane: state, 설치, 원래대로, OSD, HUD, opacity (opaque first)");
         // 효과음: the four sounds that are not the engine
-        check(SettingsLayout.count(SettingsLayout.FX)==5&&SettingsLayout.count(SettingsLayout.SOUND)==(SettingsLayout.ENGINE_SOUND?SettingsLayout.SOUND_BOOST+1:1)&&SettingsLayout.SOUND_FAST==SettingsLayout.SOUND_LEAD+1&&SettingsLayout.SOUND_BOOST==SettingsLayout.SOUND_YIELD+1&&SettingsLayout.SOUND_YIELD==SettingsLayout.SOUND_FAST+1,"effects pane, engine sound pane ends at 양보 and 속도 따라 키우기");
+        check(SettingsLayout.count(SettingsLayout.FX)==3&&SettingsLayout.count(SettingsLayout.CHIME)==2&&SettingsLayout.count(SettingsLayout.SOUND)==(SettingsLayout.ENGINE_SOUND?SettingsLayout.SOUND_BOOST+1:1)&&SettingsLayout.SOUND_FAST==SettingsLayout.SOUND_LEAD+1&&SettingsLayout.SOUND_BOOST==SettingsLayout.SOUND_YIELD+1&&SettingsLayout.SOUND_YIELD==SettingsLayout.SOUND_FAST+1,"effects pane (찰칵, 동전, 음량), 과속 차임 pane (속도, 소리), engine sound pane ends at 양보 and 속도 따라 키우기");
         // 차량 색 shown by colour family: every paint once
         {boolean[] seen=new boolean[CarPaint.IDS.length];check(SettingsLayout.PAINT_ORDER.length==CarPaint.IDS.length,"a slot per paint");
             for(int p:SettingsLayout.PAINT_ORDER){check(p>=0&&p<seen.length&&!seen[p],"paint "+p+" once");seen[p]=true;}
