@@ -69,9 +69,12 @@ public final class GaugeRenderer {
                 for(int tick=0;tick<=8;tick++){double a=Math.toRadians(150+30*tick);line(c,cx+(float)Math.cos(a)*54,cy+(float)Math.sin(a)*54,cx+(float)Math.cos(a)*60,cy+(float)Math.sin(a)*60,MUTED,1);}
                 if(ok){double a=Math.toRadians(150+240*f);line(c,cx,cy,cx+(float)Math.cos(a)*48,cy+(float)Math.sin(a)*48,WHITE,2);p.setStyle(Paint.Style.FILL);p.setColor(T(BLUE));c.drawCircle(cx,cy,4,p);}
                 text(c,axis(lo),cx-69,t+155,10,MUTED);text(c,axis(hi),cx+69,t+155,10,MUTED);
-                number(c,value,cx,t+163,29,WHITE);text(c,u,cx,t+181,12,MUTED);
+                Telemetry.Peak pk=Telemetry.peak(i);String mx=pk==null?null:pk.text(true,true);   // power / torque: the unit line carries this drive's peak, unit included
+                number(c,value,cx,t+163,29,WHITE);if(mx!=null)text(c,mx,cx,t+181,11,MUTED);else text(c,u,cx,t+181,12,MUTED);
             }else{
                 number(c,value,cx,t+103,48,WHITE);text(c,u,cx,t+129,17,MUTED);
+                Telemetry.Peak pk=Telemetry.peak(i);String mx=pk==null?null:pk.text(false,true);   // power / torque: this drive's peak under the name
+                if(mx!=null)text(c,mx,cx,t+45,12,MUTED);
                 if(style==1){p.setColor(T(LINE));c.drawRect(l+20,t+147,l+232,t+159,p);if(ok){p.setColor(T(BLUE));c.drawRect(l+20,t+147,l+20+212*f,t+159,p);}text(c,axis(lo),l+25,t+178,11,MUTED);text(c,axis(hi),l+226,t+178,11,MUTED);}
             }
             c.restoreToCount(cardSave);

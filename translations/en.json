@@ -761,6 +761,7 @@
   "직전 코너 최저 속도": "Last corner's lowest speed",
   "직전 코너 최대 횡가속": "Last corner's peak lateral G",
   "기본값으로 되돌리기": "Back to the default",
+  "최대값 지우기": "Clear the MAX",
   "뒤로": "Back",
   "%s 요금": "%s fare",
   "%s · 서울 요금": "%s · Seoul fare",

@@ -152,6 +152,8 @@ public final class ClusterRenderer {
         boolean tyre=sig>=Telemetry.TPMS_FL&&sig<=Telemetry.TPMS_RR;
         int bar=lv==2?D():lv==1?AMBER:tyre?(Float.isNaN(val)?TRACK:GREEN):hero;
         meter(c,l,t,rr,b,Tiles.caption(sig),Tiles.unit(sig),Tiles.text(sig,val),lv==2?D():lv==1&&!tyre?AMBER:WHITE,frac,bar,lv==2);
+        Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);
+        if(mx!=null)text(c,mx,l+10,t+37,10,MUTED,Paint.Align.LEFT,Typeface.DEFAULT,1,0);   // power / torque: this drive's peak under the name
     }
     /** Retro's bottom row: one value in a lit LCD box, red at the critical level. */
     private void retroTile(Canvas c,float[] r,int sig){
@@ -168,6 +170,8 @@ public final class ClusterRenderer {
         else if(sig==Tiles.DPF){int k=Tiles.dpfLead(v(Telemetry.DPF_SOOT),v(Telemetry.DPF_TRIGGER),v(Telemetry.DPF_DP));txt=Tiles.text(k,v(k));if(v(Telemetry.DPF_REGEN)>0)col=R_YELLOW;}
         else{float val=Tiles.value(sig,s,st);int lv=Tiles.level(sig,val);txt=Tiles.text(sig,val);col=lv==2?LCD_RED:lv==1?R_YELLOW:R_AMBER;}
         mono(c,txt,x+10,r[3]-16,txt.length()>7?26:36,col,Paint.Align.LEFT);
+        Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);
+        if(mx!=null)mono(c,mx,r[2]-10,r[1]+18,10,R_AMBER,Paint.Align.RIGHT);   // power / torque: this drive's peak opposite the name
     }
     /** Stepped rev curve: columns rise like a torque curve; lit up to the current rpm, red past the redline. */
     private void revCurve(Canvas c,float l,float t,float rr,float b){

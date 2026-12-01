@@ -1604,6 +1604,7 @@ public final class UiText {
         EN.put("최근 30초","Last 30 s");
         EN.put("최근 60초","Last 60 s");
         EN.put("최대 횡G","Max lat G");
+        EN.put("최대값 지우기","Clear the MAX");
         EN.put("최초 등록일","First registration");
         EN.put("축소","scaled down");
         EN.put("출구","Exit");
