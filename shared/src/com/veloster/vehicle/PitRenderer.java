@@ -420,6 +420,7 @@ public final class PitRenderer {
                 default:if(i==SettingsLayout.DIAG_HUB){name="'내 앱' 열기";sub="버튼 숨김: 내 앱 → 계기판에서 숨김";}
                     else if(i==SettingsLayout.DIAG_USB){boolean on=usbStatus.equals(UiText.t("설정: ON"));sel=on;name="USB 디버깅";value=on?"ON":"OFF";
                         sub=usbStatus+" · "+UiText.t("누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨");}
+                    else if(i==SettingsLayout.DIAG_CLEAR){name="시험 기록 지우기";sub="실차 시험 때 남은 trace·CSV·오류 로그 · 설정·기록·내비 백업은 그대로";}
                     else if(i==SettingsLayout.DIAG_USB_BOOT){sel=usbAtBoot;name="시동 때 USB 디버깅 켜기";value=usbAtBoot?"켬":"끔";sub="파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨";}
                     else if(i==SettingsLayout.DIAG_STATUS){   // what a "no values" report needs, on one row (not a button): app, detected car, CAN, OBD, the head unit's build
                         boolean can=samples[0].valid||samples[7].valid,obd=samples[Telemetry.FUEL_LEVEL].valid||samples[Telemetry.ABS_LOAD].valid||samples[Telemetry.CAT_TEMP].valid;

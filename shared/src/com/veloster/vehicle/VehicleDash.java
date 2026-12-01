@@ -445,6 +445,17 @@ public final class VehicleDash extends View implements Runnable {
     }
     // ---- 설정 백업 (SettingsBackup): a file on the head unit's storage, which 삭제 does not remove ----
     private static volatile String backupWritten;
+    /** 설정 → 진단 → 시험 기록 지우기: the size first, then only TestFiles' list (never settings.txt, the records or vndashboard/). */
+    private void clearTestFiles(){
+        final java.util.List<java.io.File> files=TestFiles.list(new java.io.File(android.os.Environment.getExternalStorageDirectory(),SettingsBackup.DIR),new java.io.File(activity.getFilesDir(),"diagnostics"));
+        if(files.isEmpty()){Toast.makeText(activity,UiText.t("지울 시험 기록이 없습니다."),Toast.LENGTH_SHORT).show();return;}
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("시험 기록 지우기"))
+            .setMessage(files.size()+" · "+TestFiles.mb(TestFiles.size(files))+"\n\n"+UiText.t("설정·정비·주행 기록과 내비 백업은 지우지 않습니다."))
+            .setPositiveButton(UiText.t("지우기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+                long freed=TestFiles.delete(files);android.util.Log.i("VehicleDash","test files deleted: "+freed+" B");
+                Toast.makeText(activity,UiText.t("지웠습니다")+" ("+TestFiles.mb(freed)+")",Toast.LENGTH_SHORT).show();}})
+            .setNegativeButton(UiText.t("취소"),null).show();
+    }
     private static java.io.File backupFile(){return new java.io.File(new java.io.File(android.os.Environment.getExternalStorageDirectory(),SettingsBackup.DIR),SettingsBackup.FILE);}
     /** Writes every preference file when something changed, off the main thread. Not before the restore question is
      *  settled (ASKED): a fresh install would overwrite the backup with its defaults. */
@@ -1130,6 +1141,7 @@ public final class VehicleDash extends View implements Runnable {
                 case SettingsLayout.DIAG:
                     if(i==SettingsLayout.DIAG_STATUS)break;   // the status row: nothing to tap
                     if(i==SettingsLayout.DIAG_USB){usbAsk();break;}
+                    if(i==SettingsLayout.DIAG_CLEAR){clearTestFiles();break;}
                     if(i==SettingsLayout.DIAG_USB_BOOT){renderer.usbAtBoot=!renderer.usbAtBoot;e.putBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,renderer.usbAtBoot);break;}
                     if(i==SettingsLayout.DIAG_HUB){   // the hub app ('내 앱'); a plain launch, nothing is changed
                         android.content.Intent hub=activity.getPackageManager().getLaunchIntentForPackage("com.veloster.carplayhub");

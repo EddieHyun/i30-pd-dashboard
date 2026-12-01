@@ -82,7 +82,7 @@ public final class SettingsLayout {
     /** 언어 · 단위: after the languages, how numbers are shown (moved from 진단; the saved keys are the same). */
     public static final int UNIT_SPEED=LANGS.length,UNIT_SPEED_RESET=UNIT_SPEED+1,UNIT_TORQUE=UNIT_SPEED+2;
     /** 진단, the most used first: trouble codes, the car / app status line, the hub app, then the developer switches. */
-    public static final int DIAG_DTC=0,DIAG_STATUS=1,DIAG_HUB=2,DIAG_USB=3,DIAG_USB_BOOT=4;
+    public static final int DIAG_DTC=0,DIAG_STATUS=1,DIAG_HUB=2,DIAG_USB=3,DIAG_USB_BOOT=4,DIAG_CLEAR=5;
     public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=31,CAT_GAP=2,GROUP_GAP=4,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
     private SettingsLayout(){}
 
@@ -97,7 +97,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_BOOST+1:1;case FX:return FX_VOL+1;case LANG:return UNIT_TORQUE+1;case DIAG:return DIAG_USB_BOOT+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_BOOST+1:1;case FX:return FX_VOL+1;case LANG:return UNIT_TORQUE+1;case DIAG:return DIAG_CLEAR+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
