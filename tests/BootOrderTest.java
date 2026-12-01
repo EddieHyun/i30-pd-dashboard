@@ -37,6 +37,7 @@ public final class BootOrderTest {
             String head=vd.substring(i,vd.indexOf("long now",i));check(!head.contains("d==null||"),t+" plays without the dashboard view");}
         String lf=vd.substring(vd.indexOf("public static void loadFloat("),vd.indexOf("private static void saveFloat("));
         check(lf.contains("\"float_beep\"")&&lf.contains("\"speed_chime_kmh\"")&&lf.contains("\"shift_beep_sound\""),"the window loads the beep settings itself");
+        check(lf.contains("SpeedChime.clean(p.getInt(\"speed_chime_kmh\"")&&lf.contains("Math.min(ShiftGuide.Beep.MAX_VOL,p.getInt(\"shift_beep_vol\""),"the window keeps the same ranges as the settings (chime 50-250 km/h, beep 300 %)");
         check(read("apps/dashboard/src/com/veloster/dashboard/FloatService.java").contains("VehicleDash.shiftTick(this)"),"FloatService hands its context for the beep");
         // 엔진 사운드 = 항상 without the dashboard view: one shared synth, driven by the window only after the boot rush
         check(vd.contains("EngineSound.shared(")&&!vd.contains("new EngineSound("),"the view and the window share one synth (never two at once)");
