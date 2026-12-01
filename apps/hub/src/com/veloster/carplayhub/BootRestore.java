@@ -15,7 +15,7 @@ public final class BootRestore extends Service {
         QuickEntryService.restore(context);
         StarKey.dashboard(context,false);   // ☆ toggle: a ☆ left on its stock function when the head unit went off is ours again
         ModeKey.start(context);             // MODE 버튼 → 계기판: left on, it listens again after boot
-        StatsReset.schedule(context);       // 배터리 통계 자동 정리: once a boot, a few minutes in
+        StatsReset.schedule(context);       // 배터리 통계 자동 정리: once a boot, 10 min in, only a big file
     }
     public IBinder onBind(Intent intent){return null;}
     public int onStartCommand(Intent intent,int flags,int startId){

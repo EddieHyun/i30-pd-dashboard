@@ -4,14 +4,19 @@ import com.veloster.i18n.UiText;
 public final class StatsResetPolicyTest {
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
     public static void main(String[] args){
-        // once a boot, a few minutes in
-        check(StatsResetPolicy.delay(20000)==StatsResetPolicy.AT_MS-20000,"boot broadcast at 20 s: run at 4 min");
+        // once a boot, 10 min in (out of the boot rush: 12-01 the 4-min reset meant 53 system_server GC pauses)
+        check(StatsResetPolicy.delay(20000)==StatsResetPolicy.AT_MS-20000,"boot broadcast at 20 s: run at 10 min");
+        check(StatsResetPolicy.AT_MS==10*60*1000L,"10 min");
         check(StatsResetPolicy.delay(3600000)==StatsResetPolicy.MIN_WAIT_MS,"late (QuickBoot, update): still a short wait");
         check(StatsResetPolicy.due("b1","",false),"first boot runs");
         check(!StatsResetPolicy.due("b1","b1",false),"same boot: once only");
         check(StatsResetPolicy.due("b2","b1",false),"next boot runs again");
         check(!StatsResetPolicy.due("b2","b1",true),"shutting down: never");
         check(StatsResetPolicy.due("","",false),"unreadable boot id: runs");
+        // only a big file: the reset itself costs system_server ~44 MB freed and taken back in ~40 GC pauses (11-30 18:23, 1.8 KB file)
+        check(!StatsResetPolicy.big(1852)&&!StatsResetPolicy.big(256*1024-1),"small file: left alone");
+        check(StatsResetPolicy.big(256*1024)&&StatsResetPolicy.big(1052668),"big file (12-01 morning 1.05 MB): reset");
+        check(StatsResetPolicy.big(-1),"size unknown: reset as before");
         // the service's reply (the car on 11-30 printed these two lines)
         check(StatsResetPolicy.outcome("Battery stats reset.\nBattery stats written.\n").isEmpty(),"reset");
         check(StatsResetPolicy.outcome("Permission Denial: can't dump BatteryStats from from pid=1, uid=10050 without permission android.permission.DUMP").equals("권한 없음"),"no DUMP");
@@ -23,7 +28,8 @@ public final class StatsResetPolicyTest {
         String row=StatsResetPolicy.status("11-30 08:23","",1214804,1712);
         check(row.equals(UiText.t("마지막")+" 11-30 08:23 · 1.2 MB → 1.7 KB"),row);
         check(StatsResetPolicy.status("11-30 08:23","권한 없음",1214804,1214804).endsWith("· "+UiText.t("권한 없음")),"failure reason shown");
-        check(StatsResetPolicy.status(null,"",-1,-1).equals(UiText.t("부팅 4분 뒤 순정 배터리 통계를 비웁니다")),"not yet run");
+        check(StatsResetPolicy.status(null,"",-1,-1).equals(UiText.t("부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다")),"not yet run");
+        check(StatsResetPolicy.status("12-01 17:53",StatsResetPolicy.SMALL,1852,1852).equals(UiText.t("마지막")+" 12-01 17:53 · 1.8 KB · "+UiText.t(StatsResetPolicy.SMALL)),"small: size and why");
         System.out.println("PASS: StatsResetPolicyTest");
     }
 }
