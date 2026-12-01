@@ -69,7 +69,7 @@ public final class SettingsLayout {
     /** Mode pane rows: the two switches, then one row per ClusterPicker.MODES. */
     public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2;
     public static final float TITLE_H=30;
-    public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어","글꼴","RPM","엔진 사운드","효과음","진단","완료"};
+    public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어 · 단위","글꼴","RPM","엔진 사운드","효과음","진단","완료"};
     /** 차량 색 tiles by colour family, four to a family (two rows of the 2-column grid): white, silver, grey, black | the blues |
      *  red, orange, copper, brown | khaki, purple. Values are CarPaint indexes (its order stays: saved ids and the Arcade cars use it). */
     /** 차량 색 tiles after the paints: the 8-bit sky, 넓은 번호판 (3D), 좁은 번호판 (pixel cars). */
@@ -79,6 +79,10 @@ public final class SettingsLayout {
     public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","네이비","람보","그린","세이지","에메랄드","틸","네온","아이스","그라파이트","BMW","나이트","퍼플","마젠타","로즈","모노"};
     /** Language choices (LanguageSettings ids) and their names. */
     public static final String[] LANGS={"auto","ko","en"},LANG_NAMES={"시스템","한국어","English"};
+    /** 언어 · 단위: after the languages, how numbers are shown (moved from 진단; the saved keys are the same). */
+    public static final int UNIT_SPEED=LANGS.length,UNIT_SPEED_RESET=UNIT_SPEED+1,UNIT_TORQUE=UNIT_SPEED+2;
+    /** 진단, the most used first: trouble codes, the car / app status line, the hub app, then the developer switches. */
+    public static final int DIAG_DTC=0,DIAG_STATUS=1,DIAG_HUB=2,DIAG_USB=3,DIAG_USB_BOOT=4;
     public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=31,CAT_GAP=2,GROUP_GAP=4,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
     private SettingsLayout(){}
 
@@ -93,7 +97,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_BOOST+1:1;case FX:return FX_VOL+1;case LANG:return LANGS.length;case DIAG:return 8;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_BOOST+1:1;case FX:return FX_VOL+1;case LANG:return UNIT_TORQUE+1;case DIAG:return DIAG_USB_BOOT+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
