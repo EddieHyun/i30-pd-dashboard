@@ -670,6 +670,7 @@ public final class VehicleDash extends View implements Runnable {
         SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();
     }
     public static void loadFloat(android.content.SharedPreferences p){
+        try{Telemetry.setTorqueUnit(p.getInt("torque_unit",0));}catch(ClassCastException e){Telemetry.setTorqueUnit(0);}   // here: the floating window (FloatService) loads only this
         try{int shape=p.getInt("float_shape",-1),size=p.getInt("float_size",1);
             if(shape<0){int old=p.getInt("float_style",0);shape=old==1||old==2?FloatPanel.CARD:old==3?FloatPanel.STRIP:old==4?FloatPanel.SIDE:FloatPanel.OFF;if(old==2)size=3;}   // the first test build's single choice
             FloatPanel.shape=shape>=FloatPanel.OFF&&shape<=FloatPanel.LAST_SHAPE?shape:FloatPanel.OFF;FloatPanel.size=Math.max(0,Math.min(FloatPanel.SIZES.length-1,size));
@@ -1127,6 +1128,7 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==1){speedCalOn=!speedCalOn;e.putBoolean("speed_cal",speedCalOn);break;}
                     if(i==2){speedCal.reset();e.remove("speed_cal_ratio").remove("speed_cal_samples");break;}
                     if(i==4)break;   // the status row: nothing to tap
+                    if(i==7){Telemetry.setTorqueUnit((Telemetry.torqueUnit+1)%Telemetry.TORQUE_UNITS.length);e.putInt("torque_unit",Telemetry.torqueUnit);break;}
                     if(i==5){usbAsk();break;}
                     if(i==6){renderer.usbAtBoot=!renderer.usbAtBoot;e.putBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,renderer.usbAtBoot);break;}
                     if(i==3){   // the hub app ('내 앱'); a plain launch, nothing is changed

@@ -1600,6 +1600,7 @@ public final class UiText {
         EN.put("출력 (계산)","Power (calc.)");
         EN.put("출력 · 토크","Power · torque");
         EN.put("출력 경로","Output route");
+        EN.put("출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜","Power · torque cells, gauges, graphs, floating · tap to change");
         EN.put("출발선 위치는 추정","Start / finish line estimated");
         EN.put("출발선을 지나면 1랩이 시작됩니다","Lap 1 starts at the start / finish line");
         EN.put("출발하면 시작","Starts when you move off");
@@ -1701,6 +1702,7 @@ public final class UiText {
         EN.put("테마 따라","Theme");
         EN.put("토크","Torque");
         EN.put("토크 (계산)","Torque (calc.)");
+        EN.put("토크 단위","Torque unit");
         EN.put("통과 속도","Trap speed");
         EN.put("통신 신호·메시지 이상","Communication signal / message fault");
         EN.put("투명도","Opacity");

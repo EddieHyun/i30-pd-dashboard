@@ -93,7 +93,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_BOOST+1:1;case FX:return FX_VOL+1;case LANG:return LANGS.length;case DIAG:return 7;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_BOOST+1:1;case FX:return FX_VOL+1;case LANG:return LANGS.length;case DIAG:return 8;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브

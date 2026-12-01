@@ -126,6 +126,7 @@ public final class Tiles {
     private static String fmt(int s){
         if(s==Telemetry.BOOST||s==11||s==12||s==CORNER_MAX_LAT)return "%+.2f";
         if(s==Telemetry.STEERING||s==Telemetry.STEER_TORQUE||s==Telemetry.YAW)return "%+.1f";
+        if(s==Telemetry.TORQUE)return Telemetry.torqueFormat();
         String u=s>=TIRES?unit(s):Telemetry.UNITS[s];
         if(s==10||s==Telemetry.DPF_SOOT||"V".equals(u)||"L/h".equals(u)||"km/L".equals(u)||"kPa".equals(u))return "%.1f";
         return "%.0f";

@@ -56,7 +56,16 @@ public final class Telemetry {
      *  is a poor test: another PD reads 1-2 bar with the foot off, and a held brake (auto hold) keeps pressure up. */
     public static final float BRAKING_BAR=3;
     public static boolean braking(float sw,float bar){return !Float.isNaN(sw)?sw>0:bar>BRAKING_BAR;}
-    public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*speedScale:raw;}
+    /** Engine torque (TORQUE) as shown, 설정 → 진단 → 토크 단위: 0 N·m (the default, as before), 1 kgf·m, 2 lb·ft. TORQUE stays
+     *  N·m inside (history, logs); displayValue converts and UNITS[TORQUE] follows, both set here only when the setting changes. */
+    public static final String[] TORQUE_UNITS={"N·m","kgf·m","lb·ft"};
+    public static final float NM_PER_KGFM=9.80665f,NM_PER_LBFT=1.35582f;
+    private static final float[] TORQUE_PER_NM={1,1/NM_PER_KGFM,1/NM_PER_LBFT};
+    public static volatile int torqueUnit;private static volatile float torqueScale=1;
+    public static void setTorqueUnit(int u){if(u<0||u>=TORQUE_UNITS.length)u=0;torqueUnit=u;torqueScale=TORQUE_PER_NM[u];UNITS[TORQUE]=TORQUE_UNITS[u];}
+    /** Torque digits: kgf·m keeps a decimal (24.9), N·m and lb·ft whole numbers. */
+    public static String torqueFormat(){return torqueUnit==1?"%.1f":"%.0f";}
+    public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*speedScale:signal==TORQUE?raw*torqueScale:raw;}
     /** String.format(Locale.US,f,x), but a value that rounds to zero loses its minus: idle boost -0.004 reads 0.00
      * (+0.00 under a '+' flag), not -0.00. */
     /** One formatted number (through the top-level Fmt, not java.util.Formatter), kept: most numbers on screen are formatted again every frame with the value unchanged, and
