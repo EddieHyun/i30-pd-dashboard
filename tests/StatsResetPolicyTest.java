@@ -25,11 +25,27 @@ public final class StatsResetPolicyTest {
         // the row
         check(StatsResetPolicy.size(1214804).equals("1.2 MB")&&StatsResetPolicy.size(1712).equals("1.7 KB")&&StatsResetPolicy.size(-1).equals("?")&&StatsResetPolicy.size(10).equals("10 B"),"sizes");
         // the row in whichever language UiText resolves to (the CI runs in English)
-        String row=StatsResetPolicy.status("11-30 08:23","",1214804,1712);
-        check(row.equals(UiText.t("마지막")+" 11-30 08:23 · 1.2 MB → 1.7 KB"),row);
-        check(StatsResetPolicy.status("11-30 08:23","권한 없음",1214804,1214804).endsWith("· "+UiText.t("권한 없음")),"failure reason shown");
-        check(StatsResetPolicy.status(null,"",-1,-1).equals(UiText.t("부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다")),"not yet run");
-        check(StatsResetPolicy.status("12-01 17:53",StatsResetPolicy.SMALL,1852,1852).equals(UiText.t("마지막")+" 12-01 17:53 · 1.8 KB · "+UiText.t(StatsResetPolicy.SMALL)),"small: size and why");
+        String row=StatsResetPolicy.status("11-30 08:23","",1214804,1214804,false);
+        check(row.equals(UiText.t("마지막")+" 11-30 08:23 · 1.2 MB → 1.2 MB · "+UiText.t("파일은 다음 저장 때 갱신")),row);
+        check(StatsResetPolicy.status("12-02 08:00","",1052668,14700000,true).endsWith("1.0 MB → 14.0 MB · "+UiText.t("커짐, 다음 부팅에 다시")),"grew row");
+        check(StatsResetPolicy.status("11-30 08:23","권한 없음",1214804,1214804,false).endsWith("· "+UiText.t("권한 없음")),"failure reason shown");
+        check(StatsResetPolicy.status(null,"",-1,-1,false).equals(UiText.t("정차 중 부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다")),"not yet run");
+        check(StatsResetPolicy.status("12-01 17:53",StatsResetPolicy.SMALL,1852,1852,false).equals(UiText.t("마지막")+" 12-01 17:53 · 1.8 KB · "+UiText.t(StatsResetPolicy.SMALL)),"small: size and why");
+        // stopped only: GPS fixes 1 Hz (elapsed ms, m/s); moving or unknown → not now
+        long[] t=new long[40];float[] v=new float[40];
+        for(int i=0;i<40;i++){t[i]=i*1000L;v[i]=0.2f;}
+        check(StatsResetPolicy.motion(t,v,35)==StatsResetPolicy.STILL,"35 s of ~0 m/s: stopped");
+        check(StatsResetPolicy.motion(t,v,25)==StatsResetPolicy.UNKNOWN,"only 24 s of fixes: unknown");
+        check(StatsResetPolicy.motion(t,v,5)==StatsResetPolicy.UNKNOWN&&StatsResetPolicy.motion(t,v,0)==StatsResetPolicy.UNKNOWN,"few or no fixes: unknown");
+        v[20]=8.3f;
+        check(StatsResetPolicy.motion(t,v,35)==StatsResetPolicy.MOVE,"one fast fix (30 km/h): moving");
+        check(StatsResetPolicy.motion(t,v,3)==StatsResetPolicy.STILL||StatsResetPolicy.motion(t,v,3)==StatsResetPolicy.UNKNOWN,"fast fix after the cut is not seen");
+        v[20]=0.2f;v[2]=StatsResetPolicy.STILL_MPS;
+        check(StatsResetPolicy.motion(t,v,35)==StatsResetPolicy.MOVE,"3 km/h and up: moving");
+        // the file grew after the reset (12-02: 1.0 MB → 14.7 MB): remembered, not asked again this boot
+        check(StatsResetPolicy.grew(1052668,14700000)&&!StatsResetPolicy.grew(1052668,1052668)&&!StatsResetPolicy.grew(1214804,1712)&&!StatsResetPolicy.grew(-1,500),"grew");
+        check(StatsResetPolicy.MAX_TRIES*StatsResetPolicy.RETRY_MS==30*60*1000L,"gives up after 30 min");
+        check(StatsResetPolicy.status("12-02 09:00",StatsResetPolicy.MOVING,1052668,-1,false).endsWith("· "+UiText.t("주행 중이라 미룸")),"moving row");
         System.out.println("PASS: StatsResetPolicyTest");
     }
 }

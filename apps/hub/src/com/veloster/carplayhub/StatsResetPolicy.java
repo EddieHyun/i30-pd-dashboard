@@ -18,6 +18,15 @@ public final class StatsResetPolicy {
     public static final long MIN_BYTES=256*1024L;
     /** The row's reason for a run that left a small file alone (an en.json key). */
     public static final String SMALL="작아서 그대로 둠";
+    /** Reasons for a run that gave up this boot (en.json keys): GPS says the car is moving, or gave no usable speed. */
+    public static final String MOVING="주행 중이라 미룸",NO_SPEED="차속 몰라 미룸";
+    /** Stopped = GPS speed under STILL_MPS (~3 km/h, GPS noise at rest is ~0.3) in every fix for STILL_MS, at least MIN_FIXES fixes. */
+    public static final long STILL_MS=30*1000L;
+    public static final float STILL_MPS=0.8f;
+    public static final int MIN_FIXES=10,STILL=0,MOVE=1,UNKNOWN=2;
+    /** Not stopped: ask again every RETRY_MS, MAX_TRIES times in all, then leave it to the next boot. */
+    public static final long RETRY_MS=5*60*1000L,CHECK_MS=60*1000L;
+    public static final int MAX_TRIES=6;
     public static long delay(long sinceBootMs){return Math.max(MIN_WAIT_MS,AT_MS-sinceBootMs);}
 
     /** Not yet done in this boot (kernel boot id), not shutting down. An unreadable boot id ("") runs every time. Always on (no switch). */
@@ -28,7 +37,16 @@ public final class StatsResetPolicy {
     /** Worth a reset: the file is big, or its size is unknown (−1, the old behaviour). */
     public static boolean big(long bytes){return bytes<0||bytes>=MIN_BYTES;}
 
-    /** The service's reply to --reset --write: "" when the stats were reset, else the reason shown in the row (an en.json key). */
+    /** GPS fixes (elapsed-ms, m/s) of the sampling window → STILL, MOVE (any fix fast), or UNKNOWN (too few fixes / too short: do nothing). */
+    public static int motion(long[] atMs,float[] mps,int n){
+        for(int i=0;i<n;i++)if(mps[i]>=STILL_MPS)return MOVE;
+        return n>=MIN_FIXES&&atMs[n-1]-atMs[0]>=STILL_MS?STILL:UNKNOWN;
+    }
+
+    /** The file got bigger than it was before the reset (checked CHECK_MS later): something refilled the stats, so not again this boot. */
+    public static boolean grew(long before,long after){return before>=0&&after>before;}
+
+    /** The service's reply to --reset: "" when the stats were reset, else the reason shown in the row (an en.json key). */
     public static String outcome(String reply){
         if(reply==null)return "서비스 없음";
         if(reply.contains("Battery stats reset."))return "";
@@ -45,9 +63,11 @@ public final class StatsResetPolicy {
     }
 
     /** The read-only line: the last run (when, the file size before → after, or why it failed), or what it will do. */
-    public static String status(String when,String why,long before,long after){
-        if(when==null)return UiText.t("부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다");
+    public static String status(String when,String why,long before,long after,boolean grew){
+        if(when==null)return UiText.t("정차 중 부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다");
         if(SMALL.equals(why))return UiText.t("마지막")+" "+when+" · "+size(before)+" · "+UiText.t(why);
-        return UiText.t("마지막")+" "+when+" · "+(why.length()==0?size(before)+" → "+size(after):UiText.t(why));
+        if(why.length()>0)return UiText.t("마지막")+" "+when+" · "+UiText.t(why);
+        // no --write: the file shrinks when the system next saves it (ignition off), so "after" is the size 1 min later, usually unchanged
+        return UiText.t("마지막")+" "+when+" · "+size(before)+" → "+size(after)+" · "+UiText.t(grew?"커짐, 다음 부팅에 다시":"파일은 다음 저장 때 갱신");
     }
 }

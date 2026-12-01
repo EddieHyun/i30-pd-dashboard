@@ -7,6 +7,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Bundle;
+import android.os.Looper;
 import android.os.IBinder;
 import android.os.SystemClock;
 import android.util.Log;
@@ -20,21 +25,25 @@ import java.io.FileReader;
  * 배터리 통계 자동 정리 (always on; My Apps shows the last run read-only, an old "on" pref from the 1.21–1.25 switch is ignored). The head unit never resets the stock battery statistics (it is always
  * "on battery"), so /data/system/batterystats.bin grows to 1.2 MB and system_server runs out of memory writing it when the
  * ignition goes off: all 14 system_server crashes in the car's dropbox are that (BatteryStatsImpl.commitPendingDataToDisk).
- * Once a boot, 10 minutes in and only when the file is over 256 KB (StatsResetPolicy: the reset itself makes system_server
- * free ~44 MB and take it back in ~40 stop-the-world GCs), this does what `dumpsys batteryinfo --reset --write` did in the car on 11-30 (1.2 MB → 1.7 KB):
- * the service's own dump call with those arguments, which needs android.permission.DUMP (granted to the platform-signed build).
+ * Once a boot, 10 minutes in, only when the file is over 256 KB (StatsResetPolicy: the reset itself makes system_server
+ * free ~44 MB and take it back in ~40 stop-the-world GCs) and only while the car stands still (GPS speed ~0 for 30 s; moving or
+ * unknown: ask again every 5 min, 6 times, then the next boot): the service's own dump call with --reset (needs android.permission.DUMP,
+ * granted to the platform-signed build). No --write: 12-02 07:37 in the car --reset --write left a 14.7 MB file (the stats refilled
+ * in memory right after the reset were what got written), so the emptied stats are saved by the system itself the next time it
+ * saves (ignition off). The file size is logged before and CHECK_MS after the reset; a file that grew is shown in the row.
  */
 public final class StatsReset extends BroadcastReceiver {
-    private static final String TAG="VNStatsReset",PREFS="stats_reset",ACTION="com.veloster.carplayhub.STATS_RESET";
+    private static final String TAG="VNStatsReset",PREFS="stats_reset",ACTION="com.veloster.carplayhub.STATS_RESET",CHECK="com.veloster.carplayhub.STATS_CHECK";
     private static final File FILE=new File("/data/system/batterystats.bin");
     private static volatile boolean shuttingDown;
     private static boolean listening;
+    private static int tries;   // ponytail: lives with the process; a restarted process may ask a few more times, still only this boot
 
     static SharedPreferences prefs(Context c){return c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);}
     static String status(Context c){
         SharedPreferences p=prefs(c);long at=p.getLong("at",0);
         String when=at==0?null:new java.text.SimpleDateFormat("MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date(at));
-        return StatsResetPolicy.status(when,p.getString("why",""),p.getLong("before",-1),p.getLong("after",-1));
+        return StatsResetPolicy.status(when,p.getString("why",""),p.getLong("before",-1),p.getLong("after",-1),p.getBoolean("grew",false));
     }
 
     /** From the boot receiver: one alarm, AT_MS after boot. */
@@ -46,19 +55,23 @@ public final class StatsReset extends BroadcastReceiver {
                 listening=true;
             }catch(RuntimeException e){Log.w(TAG,"shutdown signal unavailable",e);}
         }
+        alarm(app,ACTION,StatsResetPolicy.delay(SystemClock.elapsedRealtime()));
+    }
+
+    private static void alarm(Context app,String action,long inMs){
         try{
             AlarmManager alarms=(AlarmManager)app.getSystemService(Context.ALARM_SERVICE);
-            PendingIntent run=PendingIntent.getBroadcast(app,0,new Intent(app,StatsReset.class).setAction(ACTION),PendingIntent.FLAG_UPDATE_CURRENT);
-            long now=SystemClock.elapsedRealtime();
-            alarms.set(AlarmManager.ELAPSED_REALTIME,now+StatsResetPolicy.delay(now),run);
+            PendingIntent run=PendingIntent.getBroadcast(app,0,new Intent(app,StatsReset.class).setAction(action),PendingIntent.FLAG_UPDATE_CURRENT);
+            alarms.set(AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+inMs,run);
         }catch(RuntimeException e){Log.w(TAG,"not scheduled",e);}
     }
 
     public void onReceive(Context context,Intent intent){
-        if(intent==null||!ACTION.equals(intent.getAction()))return;
+        final String action=intent==null?null:intent.getAction();
+        if(!ACTION.equals(action)&&!CHECK.equals(action))return;
         final Context app=context.getApplicationContext();final PendingResult pending=goAsync();
         new Thread(new Runnable(){public void run(){
-            try{reset(app);}catch(Throwable e){Log.w(TAG,"failed",e);}finally{pending.finish();}
+            try{if(ACTION.equals(action))reset(app);else check(app);}catch(Throwable e){Log.w(TAG,"failed",e);}finally{pending.finish();}
         }},"vn-stats-reset").start();
     }
 
@@ -68,13 +81,48 @@ public final class StatsReset extends BroadcastReceiver {
         if(!StatsResetPolicy.due(boot,p.getString("boot",""),shutting)){Log.i(TAG,"skipped (done this boot or shutting down)");return;}
         long before=size();String why;
         if(!StatsResetPolicy.big(before))why=StatsResetPolicy.SMALL;   // the reset itself costs system_server ~40 GC pauses
-        else try{why=StatsResetPolicy.outcome(dump(c));}catch(Throwable e){Log.w(TAG,"dump failed",e);why="응답 없음";}
-        long after=size();
-        p.edit().putString("boot",boot).putLong("at",System.currentTimeMillis()).putString("why",why).putLong("before",before).putLong("after",after).commit();
-        Log.i(TAG,(why.length()==0?"reset":StatsResetPolicy.SMALL.equals(why)?"small, left alone":"not reset: "+why)+", batterystats.bin "+before+" -> "+after+" B");
+        else{
+            int m=motion(c);
+            if(m!=StatsResetPolicy.STILL){   // moving, or no speed: not now
+                if(++tries<StatsResetPolicy.MAX_TRIES){Log.i(TAG,(m==StatsResetPolicy.MOVE?"moving":"speed unknown")+", asking again in 5 min ("+tries+"), batterystats.bin "+before+" B");alarm(c,ACTION,StatsResetPolicy.RETRY_MS);return;}
+                why=m==StatsResetPolicy.MOVE?StatsResetPolicy.MOVING:StatsResetPolicy.NO_SPEED;   // gave up: next boot
+            }
+            else try{why=StatsResetPolicy.outcome(dump(c));}catch(Throwable e){Log.w(TAG,"dump failed",e);why="응답 없음";}
+        }
+        p.edit().putString("boot",boot).putLong("at",System.currentTimeMillis()).putString("why",why).putLong("before",before).putLong("after",-1).putBoolean("grew",false).commit();
+        Log.i(TAG,(why.length()==0?"reset":StatsResetPolicy.SMALL.equals(why)?"small, left alone":"not reset: "+why)+", batterystats.bin "+before+" B");
+        if(why.length()==0)alarm(c,CHECK,StatsResetPolicy.CHECK_MS);   // the size again a minute later
     }
 
-    /** batteryinfo (Android 4.2's name, the car's) or batterystats (4.4+): dump with --reset --write; its reply, or null. */
+    /** CHECK_MS after a reset: log the size and note a file that got bigger than before (not asked again this boot: "boot" is already set). */
+    private static synchronized void check(Context c){
+        SharedPreferences p=prefs(c);long before=p.getLong("before",-1),after=size();boolean grew=StatsResetPolicy.grew(before,after);
+        p.edit().putLong("after",after).putBoolean("grew",grew).commit();
+        Log.i(TAG,"batterystats.bin "+before+" -> "+after+" B 1 min after the reset"+(grew?" (GREW, next boot again)":""));
+    }
+
+    /** GPS speed over STILL_MS: STILL, MOVE or UNKNOWN (no fix, no permission, GPS off). Blocks ~35 s on the receiver's worker thread. */
+    private static int motion(Context c){
+        final long[] at=new long[64];final float[] mps=new float[64];final int[] n={0};
+        LocationListener l=new LocationListener(){
+            public void onLocationChanged(Location x){
+                if(!x.hasSpeed())return;
+                synchronized(n){if(n[0]<at.length){at[n[0]]=SystemClock.elapsedRealtime();mps[n[0]++]=x.getSpeed();}}
+            }
+            public void onStatusChanged(String p,int s,Bundle e){}
+            public void onProviderEnabled(String p){}
+            public void onProviderDisabled(String p){}
+        };
+        LocationManager lm=(LocationManager)c.getSystemService(Context.LOCATION_SERVICE);
+        try{
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000,0,l,Looper.getMainLooper());
+            Thread.sleep(StatsResetPolicy.STILL_MS+5000);
+        }catch(Exception e){Log.w(TAG,"no GPS speed",e);}
+        finally{try{lm.removeUpdates(l);}catch(RuntimeException ignored){}}
+        synchronized(n){return StatsResetPolicy.motion(at,mps,n[0]);}
+    }
+
+    /** batteryinfo (Android 4.2's name, the car's) or batterystats (4.4+): dump with --reset (no --write: the system saves the emptied stats itself); its reply, or null. */
     private static String dump(Context c)throws Exception{
         java.lang.reflect.Method get=Class.forName("android.os.ServiceManager").getMethod("getService",String.class);
         IBinder service=(IBinder)get.invoke(null,"batteryinfo");
@@ -82,7 +130,7 @@ public final class StatsReset extends BroadcastReceiver {
         if(service==null)return null;
         File out=new File(c.getCacheDir(),"stats_reset.txt");
         FileOutputStream o=new FileOutputStream(out);
-        try{service.dump(o.getFD(),new String[]{"--reset","--write"});}finally{o.close();}
+        try{service.dump(o.getFD(),new String[]{"--reset"});}finally{o.close();}
         byte[] reply=new byte[(int)Math.min(out.length(),4096)];
         FileInputStream in=new FileInputStream(out);
         try{int n=in.read(reply);return n<=0?"":new String(reply,0,n,"UTF-8");}finally{in.close();out.delete();}

@@ -775,7 +775,6 @@ public final class UiText {
         EN.put("부스트 bar","Boost bar");
         EN.put("부스트 →","Boost →");
         EN.put("부정 출발","Red light");
-        EN.put("부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다","Empties the stock battery stats 10 min after boot when over 256 KB");
         EN.put("부품 고장","Component failure");
         EN.put("부품 내부 고장","Component internal failure");
         EN.put("부하","Load");
@@ -1459,6 +1458,7 @@ public final class UiText {
         EN.put("정차 · 공회전 ","Stopped · idle ");
         EN.put("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다.","Check while parked. Opening this screen alone does not change wireless settings.");
         EN.put("정차 중","Stopped");
+        EN.put("정차 중 부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다","Empties the stock battery stats 10 min after boot when stopped and over 256 KB");
         EN.put("정차 중에만","Parked only");
         EN.put("정차 중에만 입력할 수 있습니다","Only while stopped");
         EN.put("정차 후 다음 운행","Stop for next trip");
@@ -1526,6 +1526,7 @@ public final class UiText {
         EN.put("주행 시간","Trip time");
         EN.put("주행 중에는 설치할 수 없습니다","Cannot install while driving");
         EN.put("주행 중에는 설치할 수 없음 · 정차 후","Not while driving · stop first");
+        EN.put("주행 중이라 미룸","moving, postponed");
         EN.put("주행·자세","Motion");
         EN.put("주행가능 ","Range ");
         EN.put("주행가능거리","Range");
@@ -1603,6 +1604,7 @@ public final class UiText {
         EN.put("차로 변경","Change lane");
         EN.put("차를 팔거나 넘기기 전에 쓰는 기능입니다.\n\n삭제되는 것:\n· i30 계기판 앱과 그 설정 · 기록\n· 내 앱과 그 설정\n\n되돌리는 것:\n· ☆ 버튼을 원래 기능으로\n· 화면 가장자리 바로가기 버튼 끄기\n\n다시 쓰려면 설치기로 새로 설치하면 됩니다.","For selling or handing over the car.\n\nRemoved:\n· the i30 dashboard app with its settings and records\n· My Apps with its settings\n\nPut back:\n· the ☆ button to its own function\n· the edge shortcut button turned off\n\nTo use them again, install with the installer.");
         EN.put("차속 · 공회전 제어 · 보조 입력","Vehicle speed · idle control · auxiliary inputs");
+        EN.put("차속 몰라 미룸","speed unknown, postponed");
         EN.put("차속 센서 범위·성능 이상","Vehicle speed sensor range/performance");
         EN.put("차속 센서 이상","Vehicle speed sensor malfunction");
         EN.put("차속 신호 이상","Vehicle speed signal fault");
@@ -1681,6 +1683,7 @@ public final class UiText {
         EN.put("캠 위치 센서 B(배기) 범위·성능 이상","Camshaft position sensor B (exhaust) range/performance");
         EN.put("캠 위치 센서 B(배기) 회로 이상","Camshaft position sensor B (exhaust) circuit malfunction");
         EN.put("캡슐","Pill");
+        EN.put("커짐, 다음 부팅에 다시","grew, again next boot");
         EN.put("켜기","Enable");
         EN.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Drag the edge button to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","When enabled, reboot restores only the shortcut, not the full app screen. Drag the edge button to move it.\n\nIf overlays are denied, the notification remains. If the factory UI also hides notifications, use another entry point. Force-stop may prevent restoration until My Apps is opened again.");
         EN.put("켜짐 (짧게 누르면 계기판)","On (short press opens the dashboard)");
@@ -1768,6 +1771,7 @@ public final class UiText {
         EN.put("파워트레인","Powertrain");
         EN.put("파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨","For a Pi or PC · while set, the USB CarPlay dongle stops working at every start");
         EN.put("파이어리 레드","Fiery Red");
+        EN.put("파일은 다음 저장 때 갱신","file shrinks at the next save");
         EN.put("판정 로직상 고장","Algorithm-based failure");
         EN.put("팝 빈도","Pop rate");
         EN.put("패치 설치","Install patch");
