@@ -14,14 +14,21 @@ public final class HeaderTabs {
      *  header chip, 2026-11-30); the tabs scroll as they do when they overflow. */
     public static final float STRIP_R=634,CHIP_W=196;
     public static float RIGHT=STRIP_R;
-    public static void chip(boolean on){RIGHT=on?STRIP_R-CHIP_W:STRIP_R;}
+    /** Where the strip and the chip end: STRIP_R, or left of the clock when the clock stands before the buttons. */
+    public static float END=STRIP_R;
+    public static void chip(boolean on){RIGHT=on?END-CHIP_W:END;}
     /** On the turn chip (only while it shows). */
-    public static boolean onChip(float x,float y){return RIGHT<STRIP_R&&x>=RIGHT&&x<=STRIP_R&&y>=TOP&&y<=TOP+H;}
+    public static boolean onChip(float x,float y){return RIGHT<END&&x>=RIGHT&&x<=END&&y>=TOP&&y<=TOP+H;}
     /** The strip's left edge, where the clock's cell (HeaderClock) ends. Not a constant: the cell is wider on the 12-hour
      *  clock and the strip gives way to it. As placed for the 24-hour clock until clockCell says otherwise. */
     public static float LEFT=92;
     /** The clock's cell runs from the bar's left end to the strip; PitRenderer sets its width each frame. */
-    public static void clockCell(float width){LEFT=width;}
+    public static void clockCell(float width){LEFT=width;END=STRIP_R;HeaderClock.place(0,width);}
+    /** The "i30 PD" logo's width at the bar's left end (설정 → 상단 바 로고; the strip began at 120 when it was there). */
+    public static final float LOGO_W=116;
+    /** With the logo: the strip from LOGO_W, the clock's cell (this wide) at its right end before the list button, the
+     *  turn chip left of the clock. The strip is as wide as with the clock at the left plus the logo: LOGO_W less. */
+    public static void logoLayout(float clockCell){LEFT=LOGO_W;END=STRIP_R-clockCell;HeaderClock.place(END,STRIP_R+4);}
     /** Right of the strip, three buttons GEAR_W wide: the list of every screen, the gear (settings), home (the dashboard
      *  goes behind; it was the 돌아가기 text button). The clock is left of the strip, where the logo was. */
     public static final float LIST_L=642,GEAR_L=690,HOME_L=738,GEAR_W=44;

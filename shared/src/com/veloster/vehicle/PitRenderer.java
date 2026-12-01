@@ -155,6 +155,14 @@ public final class PitRenderer {
         }
         if(mw>0)text(c,clockMark,x+dw*k+gap,base,HeaderClock.MARK_SIZE*k,WHITE,true);
     }
+    /** 설정 → 언어 · 단위 → 상단 바 로고 (default off, 2026-12-01): the old "i30 PD" logo back at the bar's left end, and
+     *  the clock moves to the strip's right end, before the list button, where it stood before 2026-11-28 (HeaderTabs.logoLayout). */
+    public static volatile boolean headerLogo;
+    /** The logo as it was drawn before 2026-11-28: two slanted bars, red and blue, and "i30 PD". */
+    private void drawLogo(Canvas h){
+        stroke(h,19,16,13,35,RED,4);stroke(h,27,16,21,35,BLUE,4);
+        text(h,"i30 PD",36,33,23,WHITE,true);
+    }
     public void setArtwork(Bitmap value){artwork=value;ClusterKit.artwork=value;}
     public void setGaugeLayout(GaugeLayout value){gaugeLayout=value;}
     public void setGraphLayout(GraphLayout value){graphLayout=value;}
@@ -259,7 +267,7 @@ public final class PitRenderer {
         // Header (2026-11-28): the clock where the logo was, the favourites as tabs (the screens above the settings' line;
         // the screen on show rides at the end when it is not one), then the list of every screen, the gear and home.
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
-        clock();HeaderTabs.clockCell(HeaderClock.cell(clock12));   // the clock's form first: the strip gives way to its cell
+        clock();float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell);else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
         String chip=chipText(Tbt.current(frameTime));HeaderTabs.chip(chip!=null);   // the next turn at the strip's end: the tabs give way to it too
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];
@@ -268,7 +276,7 @@ public final class PitRenderer {
         boolean gearOn=picker&&editing,listOn=picker&&!editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
+        k=k*31+width;k=k*31+hh;k=k*31+(headerLogo?1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);k=k*31+(chip==null?0:chip.hashCode()+chipDeg);
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -276,6 +284,7 @@ public final class PitRenderer {
             head=canvasBitmap(head,width,hh);Canvas h=new Canvas(head);h.scale(width/800f,hh/52f);
             box(h,0,0,800,52,0xff090b0c);box(h,18,51,782,52,LINE);
             if(Theme.current().mStripe){box(h,0,0,267,3,0xff5bc2e7);box(h,267,0,533,3,0xff1c69d4);box(h,533,0,800,3,0xffe22718);}  // BMW M stripe (not in the remap table)
+            if(headerLogo)drawLogo(h);
             drawClock(h);
             h.save();h.clipRect(HeaderTabs.LEFT,0,HeaderTabs.RIGHT,52);
             for(int i=0;i<header.count();i++)button(h,UiText.t(ClusterPicker.NAMES[header.screenAt(i)]),header.x(i),HeaderTabs.TOP,header.width(i),HeaderTabs.H,i==curTab,BLUE);
@@ -419,7 +428,8 @@ public final class PitRenderer {
                             sub=String.format(Locale.US,UiText.t(Math.abs(off)<0.05f?"속도계가 실제와 같음":off>0?"속도계가 실제보다 %.1f %% 높게 나옴":"속도계가 실제보다 %.1f %% 낮게 나옴"),Math.abs(off))
                                 +UiText.t(speedCalOn?" · 실제 속도로 표시 중":" · 켜면 실제 속도로 표시");}}
                     else if(i==SettingsLayout.UNIT_SPEED_RESET){name="속도 GPS 보정 값 초기화";sub="잰 값을 지우고 처음부터";dim=speedCalSamples==0;}
-                    else{name="토크 단위";sub="출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
+                    else if(i==SettingsLayout.UNIT_TORQUE){name="토크 단위";sub="출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
+                    else{sel=headerLogo;name="상단 바 로고";sub="왼쪽 끝에 i30 PD · 켜면 시계는 오른쪽 버튼 앞으로";value=headerLogo?"켬":"끔";}
                     break;
                 case SettingsLayout.NAVI:{NaviView n=navi;boolean patched=n.state==2||n.state==3;   // NaviPatchStatus: 2 PATCHED, 3 OUTDATED
                     if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
@@ -914,7 +924,7 @@ public final class PitRenderer {
         return m<=NEAR_M?Tbt.distance(m):m<1000?Math.round(m/50)*50+" m":Fmt.f("%.1f km",m/1000);   // near: as the band says it
     }
     private void drawChip(Canvas h,String dist){
-        float l=HeaderTabs.RIGHT+4,r=HeaderTabs.STRIP_R,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
+        float l=HeaderTabs.RIGHT+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
         panel(h,l,t,r-l,b-t,0xff0d2a38,BLUE);
         arrow(h,l+22,(t+b)/2,13,chipDeg,WHITE);
         String d=dist.length()>0?dist:"—";float w=textWidth(d,22,true),room=r-l-50;

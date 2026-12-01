@@ -67,6 +67,17 @@ public final class HeaderTabsTest {
         check(HeaderTabs.RIGHT==HeaderTabs.STRIP_R-HeaderTabs.CHIP_W&&h.x(n-1)+w[n-1]<=HeaderTabs.RIGHT+0.5f,"with the chip the strip is narrower and the current tab still in view");
         check(HeaderTabs.onChip(HeaderTabs.STRIP_R-10,gy)&&h.hit(HeaderTabs.STRIP_R-10,gy)==-1&&HeaderTabs.RIGHT<=HeaderTabs.LIST_L,"the chip is hit as the chip, not as a tab, left of the list button");
         HeaderTabs.chip(false);check(HeaderTabs.RIGHT==HeaderTabs.STRIP_R,"no turn: the strip has its width again");
+        // 설정 → 상단 바 로고 (2026-12-01): the logo at the left end, the clock's cell before the list button, the chip left of the clock
+        for(boolean twelve:new boolean[]{false,true}){float cell=HeaderClock.cell(twelve);
+            HeaderTabs.logoLayout(cell);HeaderTabs.chip(false);
+            check(HeaderTabs.LEFT==HeaderTabs.LOGO_W&&HeaderTabs.RIGHT==HeaderTabs.STRIP_R-cell&&HeaderClock.left()==HeaderTabs.RIGHT&&HeaderClock.right()<=HeaderTabs.LIST_L,"logo: the strip from the logo to the clock, the clock before the list button");
+            check(HeaderClock.hit(HeaderClock.cx(),gy)&&h.hit(HeaderClock.cx(),gy)==-1&&!HeaderClock.hit(HeaderTabs.LOGO_W/2,gy),"logo: the clock is held where it now stands, not over the logo");
+            float t=HeaderClock.digitsWidth(16.9f,8.4f)+(twelve?HeaderClock.GAP+22.3f:0),l=HeaderClock.textLeft(t,twelve);
+            check(l>=HeaderClock.left()+HeaderClock.PAD&&l+t<=HeaderClock.right()-HeaderClock.PAD,"logo: the clock text fits its cell");
+            HeaderTabs.chip(true);check(HeaderTabs.RIGHT==HeaderClock.left()-HeaderTabs.CHIP_W&&HeaderTabs.onChip(HeaderClock.left()-10,gy)&&!HeaderTabs.onChip(HeaderClock.cx(),gy),"logo: the chip ends where the clock begins");
+            h.setTabs(ids,w,n-1);check(h.x(n-1)+w[n-1]<=HeaderTabs.RIGHT+0.5f,"logo: the current tab still in view");
+            HeaderTabs.chip(false);}
+        HeaderTabs.clockCell(HeaderClock.cell(false));check(HeaderTabs.LEFT==left24&&HeaderClock.left()==0&&HeaderTabs.END==HeaderTabs.STRIP_R,"logo off: as before");
         System.out.println("PASS "+checks+" header tab checks");
     }
 }
