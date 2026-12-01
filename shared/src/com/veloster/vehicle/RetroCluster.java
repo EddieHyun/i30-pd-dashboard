@@ -118,6 +118,7 @@ final class RetroCluster extends ClusterKit {
     // charge (Telemetry.noSource): that slot shows the fuel level (%) instead; on a car that sends it the upstream label comes back.
     private static final boolean HAS_SOC=!Telemetry.noSource(Telemetry.BAT_SOC);
     private static final String PW="POWER",PU="PS";
+    private static final String[] RETRO_TQ={" NM"," KGM"," LBFT"};   // Telemetry.TORQUE_UNITS in the dot font (no · or lower case)
     private boolean on(int i){float x=v(i);return !Float.isNaN(x)&&x>0;}
     private boolean shift(){float x=v(0);return !Float.isNaN(x)&&x>prof.redline-500;}
     private boolean tpmsLow(){for(int i=Telemetry.TPMS_FL;i<=Telemetry.TPMS_RR;i++){float x=v(i);if(!Float.isNaN(x)&&x<30)return true;}return false;}
@@ -420,7 +421,7 @@ final class RetroCluster extends ClusterKit {
             mono(c,s,lkx(true,i)+42,lky(i)+41,16,L_O,Paint.Align.CENTER);
         }
         float tq=v(Telemetry.TORQUE);
-        dm(c,right("TQ "+(Float.isNaN(tq)?"---":Integer.toString(Math.round(tq)))+" NM",11),230,370,5,4,L_O,false);
+        dm(c,right("TQ "+(Float.isNaN(tq)?"---":Tiles.text(Telemetry.TORQUE,tq))+RETRO_TQ[Telemetry.torqueUnit],11),230,370,5,4,L_O,false);
         String alarm=on(Telemetry.ABS)?"ABS":tpmsLow()?"TPMS LOW":waterHot()?"WATER HOT":oilHot()?"OIL HOT":battLow()?"BATT LOW":null;
         dm(c,right(alarm!=null?alarm:"BOOST "+oneDec(v(Telemetry.BOOST)),11),230,416,5,4,alarm!=null&&blink(now,1000)?L_R:L_O,false);
         float lat=v(11),lon=v(12);
