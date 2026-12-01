@@ -1599,6 +1599,7 @@ public final class UiText {
         EN.put("차속 센서 이상","Vehicle speed sensor malfunction");
         EN.put("차속 신호 이상","Vehicle speed signal fault");
         EN.put("차임 소리","Chime sound");
+        EN.put("차임 속도","Chime speed");
         EN.put("차체 자세 제어(VSM) CAN 신호 끊김","Stability control (VSM) CAN signal lost");
         EN.put("차체 자세 제어(VSM) 신호 이상","Stability control (VSM) signal fault");
         EN.put("차체 자세 제어기(ESC)에서 잘못된 데이터 수신","Invalid data received from stability control module (ESC)");
