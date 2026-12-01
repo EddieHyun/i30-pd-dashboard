@@ -891,6 +891,7 @@ public final class UiText {
         EN.put("설정: ","Setting: ");
         EN.put("설정: OFF","Setting: OFF");
         EN.put("설정: ON","Setting: ON");
+        EN.put("설정·정비·주행 기록과 내비 백업은 지우지 않습니다.","Settings, maintenance and drive records and navi backups are not deleted.");
         EN.put("설정된 글꼴","Set font");
         EN.put("설정으로 / Back","Back");
         EN.put("설치","Install");
@@ -984,6 +985,7 @@ public final class UiText {
         EN.put("시스템","System");
         EN.put("시스템 남은 공간","System space free");
         EN.put("시작합니다","Starting");
+        EN.put("시험 기록 지우기","Clear test files");
         EN.put("시험 접속정보 보기","Show test credentials");
         EN.put("시험 핫스팟 켜기","Test hotspot");
         EN.put("신스웨이브","Synthwave");
@@ -1007,6 +1009,7 @@ public final class UiText {
         EN.put("신호 허용 범위 초과","Signal above allowable range");
         EN.put("실시간","Live");
         EN.put("실제 속도로 표시","Show the true speed");
+        EN.put("실차 시험 때 남은 trace·CSV·오류 로그 · 설정·기록·내비 백업은 그대로","Traces, CSVs and error logs left by car tests · settings, records and navi backups stay");
         EN.put("실행 가능한 기본 앱이 더 없습니다.","No other system apps are available to open.");
         EN.put("실행 가능한 액티비티가 없습니다: ","No launchable activity: ");
         EN.put("실행 바로가기 / Quick entry","Quick entry");
@@ -1568,6 +1571,8 @@ public final class UiText {
         EN.put("지연 보정","Latency compensation");
         EN.put("지우기","Clear");
         EN.put("지우기는 차가 멈춰 있을 때만 됩니다. 고장이 그대로면 코드는 다시 생깁니다. 에어백 코드는 정비소에서 지우세요.","Clearing works only while the car is standing. A fault that is still there sets its code again. Have airbag codes cleared at a workshop.");
+        EN.put("지울 시험 기록이 없습니다.","No test files to clear.");
+        EN.put("지웠습니다","Cleared");
         EN.put("지웠습니다. 다시 조회합니다.","Cleared. Reading again.");
         EN.put("직각","Square");
         EN.put("직렬 6기통 터보","Inline-6 turbo");

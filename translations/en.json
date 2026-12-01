@@ -1860,5 +1860,10 @@
   "원래대로 되돌리는 중": "Restoring factory",
   "원래대로 되돌렸습니다": "Restored to factory",
   "설치하지 못했습니다": "Could not install",
-  "되돌리지 못했습니다": "Could not restore"
+  "되돌리지 못했습니다": "Could not restore",
+  "시험 기록 지우기": "Clear test files",
+  "실차 시험 때 남은 trace·CSV·오류 로그 · 설정·기록·내비 백업은 그대로": "Traces, CSVs and error logs left by car tests · settings, records and navi backups stay",
+  "지울 시험 기록이 없습니다.": "No test files to clear.",
+  "설정·정비·주행 기록과 내비 백업은 지우지 않습니다.": "Settings, maintenance and drive records and navi backups are not deleted.",
+  "지웠습니다": "Cleared"
 }
