@@ -38,14 +38,15 @@ public final class HeaderTabs {
     private long lastT,flingT;
     private int snapped=-1,snappedAt=-1;   // screen whose tab was last brought into view, and where its tab was then
     private boolean tracking,dragging;
+    private float snappedW=STRIP_R-92;   // the strip's width then: the logo coming or going (or the 12-hour clock) brings it into view again (from beta 09120ad, chip left out)
 
     /** PitRenderer sets the shown screens, their widths and which one is current, each frame. */
     public void setTabs(int[] screenIds,float[] widths,int currentIndex){
         ids=screenIds;w=widths;current=currentIndex;
         scrollTo(scroll);                      // clamp to the new content
         int cur=current>=0&&current<ids.length?ids[current]:-1;
-        if(cur>=0&&(cur!=snapped||current!=snappedAt)){   // a new current screen, or its tab moved (it left the favourites: now last): bring it fully into view, once
-            snapped=cur;snappedAt=current;flingV=0;
+        if(cur>=0&&(cur!=snapped||current!=snappedAt||RIGHT-LEFT!=snappedW)){   // a new current screen, or its tab moved (it left the favourites: now last): bring it fully into view, once
+            snapped=cur;snappedAt=current;snappedW=RIGHT-LEFT;flingV=0;
             float l=xRel(current),r=l+w[current];
             if(l<0)scrollTo(scroll+l);else if(r>RIGHT-LEFT)scrollTo(scroll+r-(RIGHT-LEFT));
         }
