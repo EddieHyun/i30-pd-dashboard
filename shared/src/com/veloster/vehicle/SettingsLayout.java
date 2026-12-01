@@ -14,7 +14,7 @@ public final class SettingsLayout {
      *  buttons each for the shape, cell count and size, corners and colours. Every button sets its value directly. */
     public static final int FLOAT_STYLE=0,FLOAT_COUNT=1,FLOAT_SIZE=2,FLOAT_HIDE=3,FLOAT_CELL=4;
     /** Not a category: the screen chooser a mode row opens (every screen, then 원래 화면), under a title line. */
-    public static final int PICK=12;
+    public static final int PICK=DONE+1;
     /** RPM pane rows: RPM_SHIFT/RPM_RED and RPM_BEEP_VOL have − and + at the right (screenZone 1 and 2), the rest of the
      *  row resets it; RPM_BEEP is an on/off switch (the optional shift beep, ShiftBeep), RPM_BEEP_SOUND cycles its sound,
      *  RPM_BEEP_VOL is the beep volume in percent (the downshift sounds too). RPM_DOWN_SCOPE cycles DOWN_SCOPES, the

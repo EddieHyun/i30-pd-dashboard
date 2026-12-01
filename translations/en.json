@@ -938,6 +938,7 @@
   "과속 차임": "Speed chime",
   "정한 속도를 넘는 동안 반복해서 울림 (AE86 같은 옛 일본차) · 엔진 사운드와 별개": "Rings again and again while over the set speed (like the AE86 and other old Japanese cars) · separate from the engine sound",
   "차임 소리": "Chime sound",
+  "차임 속도": "Chime speed",
   "넘는 동안 반복해서 울림 · 이름을 누르면 끔 / 105": "Rings while over it · tap the name for off / 105",
   "누를 때마다 다음 소리를 들려줌": "Each tap plays the next sound",
   "AE86 킨콘": "AE86 ding-dong",
