@@ -1064,6 +1064,7 @@ public final class UiText {
         EN.put("약 (+3 dB)","Low (+3 dB)");
         EN.put("얇은 띠","Thin strip");
         EN.put("언어","Language");
+        EN.put("언어 · 단위","Lang. · units");
         EN.put("언어 설정을 저장하지 못했습니다.","Could not save the language setting.");
         EN.put("업데이트 완료","Update complete");
         EN.put("업데이트 파일이 손상됐습니다. 다시 받아 USB에 넣으세요.","The update files are damaged. Download them onto the stick again.");

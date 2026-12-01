@@ -410,7 +410,17 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.FX_VOL){name="효과음 음량";sub="− / + 로 조절 · 동전·카세트·차임 · 변속 알림음은 RPM 화면에서";}
                     else{name="차임 소리";dim=SpeedChime.kmh<=0;sub="누를 때마다 다음 소리를 들려줌";value=SpeedChime.NAMES[SpeedChime.sound];}
                     break;
-                case SettingsLayout.LANG:sel=SettingsLayout.LANGS[i].equals(langSel);name=SettingsLayout.LANG_NAMES[i];break;
+                case SettingsLayout.LANG:
+                    if(i<SettingsLayout.UNIT_SPEED){sel=SettingsLayout.LANGS[i].equals(langSel);name=SettingsLayout.LANG_NAMES[i];}
+                    else if(i==SettingsLayout.UNIT_SPEED){sel=speedCalOn;name="실제 속도로 표시";value=speedCalOn?"켬":"끔";
+                        // plain words: how far the speedometer is off, not the ratio (speedometer = GPS / ratio)
+                        if(Float.isNaN(speedCalRatio))sub=String.format(Locale.US,UiText.t("GPS로 속도계 오차 재는 중 · %d %%"),Math.min(99,speedCalSamples*100/SpeedCal.MIN_SAMPLES));
+                        else{float off=(1/speedCalRatio-1)*100;
+                            sub=String.format(Locale.US,UiText.t(Math.abs(off)<0.05f?"속도계가 실제와 같음":off>0?"속도계가 실제보다 %.1f %% 높게 나옴":"속도계가 실제보다 %.1f %% 낮게 나옴"),Math.abs(off))
+                                +UiText.t(speedCalOn?" · 실제 속도로 표시 중":" · 켜면 실제 속도로 표시");}}
+                    else if(i==SettingsLayout.UNIT_SPEED_RESET){name="속도 GPS 보정 값 초기화";sub="잰 값을 지우고 처음부터";dim=speedCalSamples==0;}
+                    else{name="토크 단위";sub="출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
+                    break;
                 case SettingsLayout.NAVI:{NaviView n=navi;boolean patched=n.state==2||n.state==3;   // NaviPatchStatus: 2 PATCHED, 3 OUTDATED
                     if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
                         value=n.busy?Math.max(0,Math.min(100,n.percent))+" %":SettingsLayout.NAVI_PATCH_STATES[Math.max(0,Math.min(SettingsLayout.NAVI_PATCH_STATES.length-1,n.state))];
@@ -425,23 +435,15 @@ public final class PitRenderer {
                         sub="내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김";}
                     else{name="투명도";sub="알림·회전 카드 · 누르면 바뀜";value=SettingsLayout.NAVI_ALPHA_NAMES[Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha))];}
                     break;}
-                default:if(i==1){sel=speedCalOn;name="실제 속도로 표시";value=speedCalOn?"켬":"끔";
-                        // plain words: how far the speedometer is off, not the ratio (speedometer = GPS / ratio)
-                        if(Float.isNaN(speedCalRatio))sub=String.format(Locale.US,UiText.t("GPS로 속도계 오차 재는 중 · %d %%"),Math.min(99,speedCalSamples*100/SpeedCal.MIN_SAMPLES));
-                        else{float off=(1/speedCalRatio-1)*100;
-                            sub=String.format(Locale.US,UiText.t(Math.abs(off)<0.05f?"속도계가 실제와 같음":off>0?"속도계가 실제보다 %.1f %% 높게 나옴":"속도계가 실제보다 %.1f %% 낮게 나옴"),Math.abs(off))
-                                +UiText.t(speedCalOn?" · 실제 속도로 표시 중":" · 켜면 실제 속도로 표시");}}
-                    else if(i==2){name="속도 GPS 보정 값 초기화";sub="잰 값을 지우고 처음부터";dim=speedCalSamples==0;}
-                    else if(i==3){name="'내 앱' 열기";sub="버튼 숨김: 내 앱 → 계기판에서 숨김";}
-                    else if(i==5){boolean on=usbStatus.equals(UiText.t("설정: ON"));sel=on;name="USB 디버깅";value=on?"ON":"OFF";
+                default:if(i==SettingsLayout.DIAG_HUB){name="'내 앱' 열기";sub="버튼 숨김: 내 앱 → 계기판에서 숨김";}
+                    else if(i==SettingsLayout.DIAG_USB){boolean on=usbStatus.equals(UiText.t("설정: ON"));sel=on;name="USB 디버깅";value=on?"ON":"OFF";
                         sub=usbStatus+" · "+UiText.t("누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨");}
-                    else if(i==7){name="토크 단위";sub="출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
-                    else if(i==6){sel=usbAtBoot;name="시동 때 USB 디버깅 켜기";value=usbAtBoot?"켬":"끔";sub="파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨";}
-                    else if(i==4){   // what a "no values" report needs, on one row (not a button): app, detected car, CAN, OBD, the head unit's build
+                    else if(i==SettingsLayout.DIAG_USB_BOOT){sel=usbAtBoot;name="시동 때 USB 디버깅 켜기";value=usbAtBoot?"켬":"끔";sub="파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨";}
+                    else if(i==SettingsLayout.DIAG_STATUS){   // what a "no values" report needs, on one row (not a button): app, detected car, CAN, OBD, the head unit's build
                         boolean can=samples[0].valid||samples[7].valid,obd=samples[Telemetry.FUEL_LEVEL].valid||samples[Telemetry.ABS_LOAD].valid||samples[Telemetry.CAT_TEMP].valid;
                         name=appVersion+" · "+UiText.t(profile.fuel==VehicleProfile.Fuel.DIESEL?"디젤":"가솔린")+" · "+UiText.t(profile.trans==VehicleProfile.Trans.MT?"수동 6단":"DCT");
                         sub=UiText.t(can?"CAN 수신 중":"CAN 수신 없음")+" · "+UiText.t(obd?"OBD 응답 있음":"OBD 응답 없음")+" · "+UiText.t("내비 빌드")+" "+android.os.Build.VERSION.INCREMENTAL;dim=!can;}
-                    else{name="고장코드 읽기";sub="엔진·변속기·제동·조향·에어백·바디 (읽기만)";}
+                    else{name="고장코드 읽기";sub="엔진·변속기·제동·조향·에어백·바디 (읽기만)";}   // DIAG_DTC
             }
             box(c,l,t,l+w,t+h,sel?0xff1c303b:dim?0xff08090a:0xff101315);
             if(sel){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
