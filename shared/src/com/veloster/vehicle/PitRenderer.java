@@ -1122,6 +1122,8 @@ public final class PitRenderer {
         boolean several=sig==Tiles.TIRES||sig==Tiles.CLUTCH||sig==Tiles.EXHAUST;   // a longer line starts right after the caption, clear of the unit
         text(c,txt,several?capX+85:valX,310,txt.length()>6&&size==22?18:size,lv==2?D():lv==1?AMBER:WHITE,true);
         if(sig!=Tiles.DPF)text(c,Tiles.unit(sig),unitX,310,11,MUTED,false);
+        Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);
+        if(mx!=null)fitted(c,mx,capX+60,309,10,valX-capX-66,MUTED);   // power / torque: this drive's peak between caption and value
     }
     /** 7DCT clutch temperatures (odd / even gears), Telemetry.clutchLevel colours; the card fills at red. */
     private void clutchCard(Canvas c,float x,float y,float w,float h){
@@ -1223,9 +1225,10 @@ public final class PitRenderer {
         if(i==Telemetry.POWER){
             fitted(c,UiText.t("출력 · 토크"),x+10,y+20,13,w-20,MUTED);
             for(int n=0;n<2;n++){
-                float t=y+50+n*30;
+                float t=y+45+n*32;
                 text(c,value(PREFIX[i+n]),x+10,t,22,BLUE,true);
                 text(c,Telemetry.UNITS[i+n],x+w-10-36,t,11,MUTED,false);
+                String mx=Telemetry.peak(i+n).text(true,true);if(mx!=null)fitted(c,mx,x+10,t+12,10,w-20,MUTED);   // this drive's peak; hold the card to clear it
             }
         }else if(i==Telemetry.TPMS_FL){
             fitted(c,UiText.t("타이어 공기압"),x+10,y+20,13,w-20,MUTED);

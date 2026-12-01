@@ -65,6 +65,43 @@ public final class Telemetry {
     public static void setTorqueUnit(int u){if(u<0||u>=TORQUE_UNITS.length)u=0;torqueUnit=u;torqueScale=TORQUE_PER_NM[u];UNITS[TORQUE]=TORQUE_UNITS[u];}
     /** Torque digits: kgf·m keeps a decimal (24.9), N·m and lb·ft whole numbers. */
     public static String torqueFormat(){return torqueUnit==1?"%.1f":"%.0f";}
+    /** This drive's highest power or torque (stored raw: PS, N·m) and the rpm it came at, for the MAX line on every power /
+     *  torque card. A one-frame spike does not count: a value counts only once it held (every sample at or above it) for
+     *  HOLD_MS, so the peak is the highest 0.3 s plateau. A hole (invalid sample, or GAP_MS without one) starts the hold over;
+     *  IDLE_MS without a valid sample (the engine was off) or a clock going back starts a new drive. Fed by put(); reset() is the
+     *  driver's (hold the overview card, or the tile list's 최대값 지우기). text() is built only when the peak or the torque unit changes. */
+    public static final class Peak {
+        static final long HOLD_MS=300,GAP_MS=500,IDLE_MS=600000;
+        private final int sig;private final long[] t=new long[32];private final float[] v=new float[32],r=new float[32];private int n;
+        private long lastAt=Long.MIN_VALUE;
+        public float value=Float.NaN,rpm=Float.NaN;
+        private int version;private final String[] memo=new String[4];private final int[] memoKey={-1,-1,-1,-1};
+        Peak(int s){sig=s;}
+        public synchronized void reset(){n=0;value=Float.NaN;rpm=Float.NaN;version++;}
+        synchronized void feed(float x,float rpmNow,long now){
+            if(lastAt!=Long.MIN_VALUE&&(now<lastAt||now-lastAt>IDLE_MS)){n=0;value=Float.NaN;rpm=Float.NaN;version++;lastAt=Long.MIN_VALUE;}
+            if(Float.isNaN(x)){n=0;return;}
+            if(n>0&&(now-t[n-1]>GAP_MS||now<t[n-1]))n=0;
+            lastAt=now;
+            int drop=0;while(n-drop>=2&&t[drop+1]<=now-HOLD_MS)drop++;   // keep the newest sample at or before the window start: it covers it
+            if(n==t.length)drop=Math.max(drop,1);
+            if(drop>0){System.arraycopy(t,drop,t,0,n-drop);System.arraycopy(v,drop,v,0,n-drop);System.arraycopy(r,drop,r,0,n-drop);n-=drop;}
+            t[n]=now;v[n]=x;r[n]=rpmNow;n++;
+            if(now-t[0]<HOLD_MS)return;
+            int m=0;for(int i=1;i<n;i++)if(v[i]<v[m])m=i;
+            if(Float.isNaN(value)||v[m]>value){value=v[m];rpm=r[m];version++;}
+        }
+        /** "MAX 207 PS @5820" (unit / rpm left out when asked), null before any peak. Same string object until it changes. */
+        public synchronized String text(boolean unit,boolean atRpm){
+            int f=(unit?1:0)|(atRpm?2:0),k=version*4+torqueUnit;
+            if(memoKey[f]!=k){memoKey[f]=k;
+                memo[f]=Float.isNaN(value)?null:"MAX "+Tiles.text(sig,displayValue(sig,value))+(unit?" "+UNITS[sig]:"")+(atRpm&&!Float.isNaN(rpm)?" @"+Math.round(rpm):"");}
+            return memo[f];
+        }
+    }
+    public static final Peak POWER_PEAK=new Peak(POWER),TORQUE_PEAK=new Peak(TORQUE);
+    /** The peak of a power or torque signal, null for any other. */
+    public static Peak peak(int s){return s==POWER?POWER_PEAK:s==TORQUE?TORQUE_PEAK:null;}
     public static float displayValue(int signal,float raw){return signal==STEERING?(raw==0?0:-raw):signal==7?raw*speedScale:signal==TORQUE?raw*torqueScale:raw;}
     /** String.format(Locale.US,f,x), but a value that rounds to zero loses its minus: idle boost -0.004 reads 0.00
      * (+0.00 under a '+' flag), not -0.00. */
@@ -193,6 +230,7 @@ public final class Telemetry {
         counts[i]++; values[i]=v; valid[i]=ok; seen[i]=true; times[i]=now;
         if(history[i]==null)history[i]=new History();
         history[i].add(v,ok,now);
+        if(i==POWER||i==TORQUE)peak(i).feed(ok?v:Float.NaN,valid[0]?values[0]:Float.NaN,now);
         if(ok){ if(i==SPARK)sparkSeen=true; else if(i==GEAR_SELECTOR&&v>0)selectorSeen=true; else if(i==0&&v>rpmMax)rpmMax=v; }
     }
     // Auto-detected powertrain variant: ignition timing -> petrol; a live shift lever -> DCT (its checksum byte cycles

@@ -296,6 +296,10 @@ public final class RaceRenderer {
         }
         float val=Tiles.value(sig,s,st);int lv=Tiles.level(sig,val);
         cell(c,Tiles.caption(sig),Tiles.text(sig,val),Tiles.unit(sig),l,t,rr,b,26,lv==2?D():lv==1?AMBER:WHITE);
+        Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);
+        if(mx!=null){p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);float room=rr-l-22-p.measureText(Tiles.caption(sig));p.setTextSize(10);
+            if(p.measureText(mx)>room)mx=pk.text(false,false);   // TORQUE leaves no room for the rpm
+            text(c,mx,rr-8,t+16,10,MUTED,Paint.Align.RIGHT);}   // power / torque: this drive's peak opposite the caption
     }
     /** 6MT clutch pedal (EMS12 CLU_ACK as received), left of the brake bar: pressed fills the cell in the accent. */
     private void clutch(Canvas c){

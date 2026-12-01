@@ -22,12 +22,15 @@ final class TilePicker {
     /** tiles: also the several-value entries (four tyres, both clutches, the DPF cell) and session statistics;
      *  reset: a first line that puts the default back. */
     void open(final String title,final VehicleProfile p,final boolean tiles,final boolean reset,final int current,final Pick pick){
-        final int[] gs=Tiles.groups(p,tiles);final int top=reset?1:0;int mine=Tiles.groupOf(current);
+        final int[] gs=Tiles.groups(p,tiles);final Telemetry.Peak peak=Telemetry.peak(current);   // power / torque: a line that clears this drive's MAX
+        final int clear=reset?1:0,top=clear+(peak!=null?1:0);int mine=Tiles.groupOf(current);
         String[] names=new String[gs.length+top];
         if(reset)names[0]=UiText.t("기본값으로 되돌리기");
+        if(peak!=null)names[clear]=UiText.t("최대값 지우기");
         for(int i=0;i<gs.length;i++)names[i+top]=UiText.t(Tiles.GROUPS[gs[i]])+(gs[i]==mine?"  ●":"");
         show(new AlertDialog.Builder(activity).setTitle(title)
             .setItems(names,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+                if(peak!=null&&w==clear){peak.reset();return;}
                 if(w<top){pick.pick(-1);return;}
                 group(title,p,tiles,reset,current,gs[w-top],pick);
             }}).setNegativeButton(UiText.t("닫기"),null));

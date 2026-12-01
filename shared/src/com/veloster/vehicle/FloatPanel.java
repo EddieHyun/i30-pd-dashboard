@@ -138,7 +138,9 @@ public final class FloatPanel {
     /** Where a reading's bar starts: the middle for a centred one, the left end otherwise. */
     static float zero(int sig){return centred(sig)?.5f:fmt(sig)==Telemetry.BOOST?VAC:0;}
     /** Cell k's highest reading so far, or NaN. */
-    static float peak(int k,int sig){return !still&&k>=0&&k<MAX_CELLS&&peakSig[k]==sig?peak[k]:Float.NaN;}
+    static float peak(int k,int sig){
+        Telemetry.Peak p=Telemetry.peak(sig);if(p!=null){float x=p.value;return still||Float.isNaN(x)?Float.NaN:Telemetry.displayValue(sig,x);}   // power / torque: the drive's held peak (spikes left out), as on the dashboard's cards
+        return !still&&k>=0&&k<MAX_CELLS&&peakSig[k]==sig?peak[k]:Float.NaN;}
     /** Drawing the settings' example window: no peaks (they belong to the real readings). */
     private static boolean still;
     /** A still picture is being drawn (the settings' previews): the 음악 line does not scroll there. */

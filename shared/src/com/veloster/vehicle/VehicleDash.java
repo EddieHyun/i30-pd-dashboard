@@ -294,6 +294,11 @@ public final class VehicleDash extends View implements Runnable {
     private final Runnable lapHold=new Runnable(){public void run(){
         if(touching&&!blocked&&getVisibility()==VISIBLE&&onLap(downX,downY)&&lap.hold(SystemClock.elapsedRealtime())){lapHeld=true;invalidate();}
     }};
+    /** Hold the overview's 출력 · 토크 card: this drive's power and torque MAX start over (a lifted finger or a move clears touching). */
+    private final Runnable peakHold=new Runnable(){public void run(){
+        if(touching&&!blocked&&!picker&&getVisibility()==VISIBLE&&overviewDown==Telemetry.POWER&&overviewLayout.hit(downX,downY)==Telemetry.POWER){
+            touching=false;Telemetry.POWER_PEAK.reset();Telemetry.TORQUE_PEAK.reset();invalidate();}
+    }};
     /** Hold the 에코 fare 1 s: a new trip. */
     private final Runnable ecoHold=new Runnable(){public void run(){
         EcoCluster.holding=false;
@@ -1065,6 +1070,7 @@ public final class VehicleDash extends View implements Runnable {
                 if(x>=sb[0]&&x<=sb[2]&&y>=sb[1]&&y<=sb[3])sliderDrag=SettingsLayout.F_SIZE;else if(x>=ab[0]&&x<=ab[2]&&y>=ab[1]&&y<=ab[3])sliderDrag=SettingsLayout.F_ALPHA;}
             removeCallbacks(lapHold);removeCallbacks(ecoHold);EcoCluster.holding=false;lapHeld=false;if(!blocked&&!picker&&onLap(x,y))postDelayed(lapHold,700);
             overviewDown=!cluster&&!gauges&&!graphs&&!symmetric&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
+            removeCallbacks(peakHold);if(!picker&&overviewDown==Telemetry.POWER)postDelayed(peakHold,600);
             if(!blocked&&!picker&&((gauges&&gaugeEditor.hit(x,y)>=0)||(graphs&&graphLayout.hit(x,y)>=0)))postDelayed(editHold,600);   // not under the screen list
             if(!blocked&&!picker&&tileLayout()>=0&&Tiles.hit(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             if(!blocked&&!picker&&renderer.ecoShown()&&EcoCluster.onFare(x,y)){EcoCluster.holding=true;postDelayed(ecoHold,1000);}
