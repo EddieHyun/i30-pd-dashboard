@@ -47,7 +47,7 @@ final class EngineSound implements Runnable {
     synchronized int route(){return route;}
     void volume(int percent){volume=Math.max(0,Math.min(200,percent))/100f;}   // up to 200 %: EngineSynth drives the extra into the soft clip
     /** Queue a beep to ride on the next blocks of the engine stream at gain g (0..2, above 1 clips harder). A new beep replaces one still playing. */
-    void mixBeep(short[] pcm,float g){beepGain=Math.max(0,Math.min(2,g));beepPos=0;beepMix=pcm;}
+    void mixBeep(short[] pcm,float g){beepGain=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g));beepPos=0;beepMix=pcm;}
     /** Engine and exhaust (EngineSynth tables), pop rate / turbo whistle / blow-off in percent of the voice's own, and
      *  the latency compensation in ms. Picked up by the audio thread on its next block. */
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
@@ -121,7 +121,7 @@ final class EngineSound implements Runnable {
                 short[] bm=beepMix;   // with 양보 on, a beep waits for the path (opened for it on the next block) and is dropped while a voice speaks
                 if(bm!=null&&yield!=null&&!open){if(yield.yielding(SystemClock.uptimeMillis()))beepMix=null;bm=null;}
                 if(bm!=null){int bp=beepPos;float bg=beepGain;
-                    for(int i=0;i<blk&&bp<bm.length;i++,bp++){float s=f[i]+(bm[bp]/32000f)*bg;f[i]=s>1?1:s<-1?-1:s;}
+                    for(int i=0;i<blk&&bp<bm.length;i++,bp++){f[i]=ShiftGuide.Beep.soft(f[i]+(bm[bp]/32000f)*bg);}
                     beepPos=bp;if(bp>=bm.length)beepMix=null;}
                 for(int i=0;i<blk;i++)pcm[i]=(short)Math.round(f[i]*32000);
                 // MODE_STREAM write blocks on a full buffer and paces the loop; a negative return is an error, not

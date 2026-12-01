@@ -20,6 +20,15 @@ public final class ShiftGuide {
             if(!edge||now-lastAt<MIN_GAP)return false;
             lastAt=now;return true;
         }
+        /** Shift beep volume ceiling in percent (RPM_BEEP_VOL; the owner asked for 300, 2026-12-01). */
+        public static final int MAX_VOL=300;
+        /** Soft limiter for a beep turned past 100 %: straight up to KNEE of full scale, then a tanh bend that never
+         *  passes 1, so 200-300 % gets louder (more of the wave sits near full scale) without the hard-clip crackle. */
+        public static final float KNEE=.6f;   // lower knee = less crackle, a little less loud (ShiftBeepTest prints both)
+        public static float soft(float x){
+            float a=Math.abs(x);if(a<=KNEE)return x;
+            float y=KNEE+(1-KNEE)*(float)Math.tanh((a-KNEE)/(1-KNEE));return x<0?-y:y;
+        }
     }
     public static Cue evaluate(Telemetry.Sample[] s,int target) { return evaluate(s,target,VehicleProfile.PETROL_DCT); }
     public static Cue evaluate(Telemetry.Sample[] s,int target,VehicleProfile p) {
