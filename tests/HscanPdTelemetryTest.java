@@ -1,4 +1,5 @@
 import com.veloster.vehicle.Telemetry;
+import com.veloster.vehicle.ObdSchedule;
 
 /** i30 PD hscan slot fixtures taken from in-car captures (2026-10-29); checks the documented decode only. */
 public final class HscanPdTelemetryTest {
@@ -343,6 +344,17 @@ public final class HscanPdTelemetryTest {
         t.obd(0x43,0x00,0x31,3403);check(Math.abs(t.sample(Telemetry.ABS_LOAD,3403).value-19.2f)<0.5f,"absolute load ~19%");
         t.obd(0x0b,new byte[]{0x67},3404);check(t.boostCheck(3404).startsWith("MAP 103 kPa"),"MAP 01 0B kept for the boost-scale line: "+t.boostCheck(3404));
         check(Telemetry.LABELS.length==Telemetry.UNITS.length&&Telemetry.LABELS.length==Telemetry.OIL_ECU+1,"label/unit tables cover the added signals");
+        // Engine lamp from OBD 01 PID 01 A bit 7 (the tm_hscan "MIL" is every ECU's warnings ORed and flickered on a 1.4T).
+        {Telemetry m=new Telemetry();check(!m.sample(Telemetry.MIL,1000).valid,"MIL unknown before any 01 01 reply");
+        m.obd(0x01,new byte[]{0x00,0x07,(byte)0xe5,0x00},1000);check(!m.sample(Telemetry.MIL,1000).valid,"one reply alone does not decide the MIL");
+        m.obd(0x01,new byte[]{0x00,0x07,(byte)0xe5,0x00},6000);check(m.sample(Telemetry.MIL,6000).valid&&m.sample(Telemetry.MIL,6000).value==0,"two off replies: MIL OK");
+        m.obd(0x01,new byte[]{(byte)0x81,0x07},11000);check(m.sample(Telemetry.MIL,11000).value==0,"one on reply between offs does not light it");
+        m.obd(0x01,new byte[]{0x00,0x07},16000);m.obd(0x01,new byte[]{(byte)0x81,0x07},21000);m.obd(0x01,new byte[]{0x00,0x07},26000);
+        check(m.sample(Telemetry.MIL,26000).value==0,"alternating replies keep the lamp steady");
+        m.obd(0x01,new byte[]{(byte)0x81,0x07},31000);m.obd(0x01,new byte[]{(byte)0x81,0x07},36000);check(m.sample(Telemetry.MIL,36000).value==1,"two on replies in a row light it");
+        check(!m.sample(Telemetry.MIL,36000+Telemetry.STALE_MS).valid,"no reply for STALE_MS: unknown (dark), not on");
+        byte[] q={0x01,0x01};check(!ObdSchedule.positive(new byte[]{0x7f,0x01,0x12},q)&&!ObdSchedule.positive(new byte[]{0x41,0x00,(byte)0xbe},q),"a refusal or another PID is no MIL answer");
+        check(ObdSchedule.standard().match(0x26,new byte[]{0x41,0x01,(byte)0x81,0,0,0})==null,"a transmission reply is not taken for the engine MIL");}
         // tm_hscan_service read-only values (telematics): engine warning lamp and the run / idle / drive seconds.
         t.tm(Telemetry.MIL,1,true,3420);check("WARN".equals(Telemetry.label(Telemetry.MIL,t.sample(Telemetry.MIL,3420).value)),"MIL WARN when lit");
         check("OK".equals(Telemetry.label(Telemetry.MIL,0))&&com.veloster.vehicle.Tiles.level(Telemetry.MIL,1)==2&&com.veloster.vehicle.Tiles.level(Telemetry.MIL,0)==0,"MIL OK / red when lit");

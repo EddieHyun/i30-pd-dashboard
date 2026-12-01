@@ -260,7 +260,7 @@ public final class Telemetry {
         calculation.remove();
         observedPreviousRpm=-1;observedTorqueValid=false;
         sparkSeen=false;selectorSeen=false;leverAlive=false;emsGearSeen=false;rpmMax=0;zeroSpark=0;ambientHscan=false;
-        leverCheck=-1;leverFrozen=0;mtCand=0;mtShown=0;mtCandAt=0;mtRatioMin=mtRatioMax=0;mtReverse=false;idleTarget=Float.NaN;idleKmh=0;clutchLast=-1;clutchToggled=false;mtStale=false;
+        leverCheck=-1;leverFrozen=0;mtCand=0;mtShown=0;mtCandAt=0;mtRatioMin=mtRatioMax=0;mtReverse=false;idleTarget=Float.NaN;idleKmh=0;clutchLast=-1;clutchToggled=false;mtStale=false;milSeen=false;
         for(int i=0;i<LABELS.length;i++) { counts[i]=0; valid[i]=false; changed[i]=false; seen[i]=false; history[i]=null; }
     }
     public synchronized Sample sample(int i, long now) {
@@ -299,8 +299,12 @@ public final class Telemetry {
      * after the PID. Standard SAE formulas; the engine ECU answered these in the 2026-11-02 probe. Ambient fills the
      * AMBIENT slot the OEM event never sets on PD.
      */
+    private boolean milSeen,milLast;
     public synchronized void obd(int pid,int a,int b,long now){
         switch(pid){
+            // monitor status, A bit 7 = MIL (SAE J1979). Shown only after two replies in a row agree, so one odd reply
+            // neither lights nor clears it; no reply for STALE_MS and it goes unknown (dark), never "on".
+            case 0x01: {boolean on=(a&0x80)!=0;if(milSeen&&on==milLast)put(MIL,on?1:0,true,now);milSeen=true;milLast=on;} break;
             case 0x46: if(!ambientHscan)put(AMBIENT,a-40,true,now); break;                  // ambient air temperature, A-40 °C
             case 0x2f: put(FUEL_LEVEL,a*100f/255,true,now); break;        // fuel tank level, A*100/255 %
             case 0x3c: put(CAT_TEMP,((a<<8|b)/10f)-40,true,now); break;   // catalyst temperature, (256A+B)/10-40 °C
