@@ -20,7 +20,8 @@ import java.io.FileReader;
  * 배터리 통계 자동 정리 (always on; My Apps shows the last run read-only, an old "on" pref from the 1.21–1.25 switch is ignored). The head unit never resets the stock battery statistics (it is always
  * "on battery"), so /data/system/batterystats.bin grows to 1.2 MB and system_server runs out of memory writing it when the
  * ignition goes off: all 14 system_server crashes in the car's dropbox are that (BatteryStatsImpl.commitPendingDataToDisk).
- * Once a boot, a few minutes in, this does what `dumpsys batteryinfo --reset --write` did in the car on 11-30 (1.2 MB → 1.7 KB):
+ * Once a boot, 10 minutes in and only when the file is over 256 KB (StatsResetPolicy: the reset itself makes system_server
+ * free ~44 MB and take it back in ~40 stop-the-world GCs), this does what `dumpsys batteryinfo --reset --write` did in the car on 11-30 (1.2 MB → 1.7 KB):
  * the service's own dump call with those arguments, which needs android.permission.DUMP (granted to the platform-signed build).
  */
 public final class StatsReset extends BroadcastReceiver {
@@ -61,15 +62,16 @@ public final class StatsReset extends BroadcastReceiver {
         }},"vn-stats-reset").start();
     }
 
-    private static void reset(Context c){
+    private static synchronized void reset(Context c){   // one at a time: two resets would mean two GC bursts
         SharedPreferences p=prefs(c);String boot=bootId();
         boolean shutting=shuttingDown||property("sys.shutdown.requested").length()>0;
         if(!StatsResetPolicy.due(boot,p.getString("boot",""),shutting)){Log.i(TAG,"skipped (done this boot or shutting down)");return;}
         long before=size();String why;
-        try{why=StatsResetPolicy.outcome(dump(c));}catch(Throwable e){Log.w(TAG,"dump failed",e);why="응답 없음";}
+        if(!StatsResetPolicy.big(before))why=StatsResetPolicy.SMALL;   // the reset itself costs system_server ~40 GC pauses
+        else try{why=StatsResetPolicy.outcome(dump(c));}catch(Throwable e){Log.w(TAG,"dump failed",e);why="응답 없음";}
         long after=size();
         p.edit().putString("boot",boot).putLong("at",System.currentTimeMillis()).putString("why",why).putLong("before",before).putLong("after",after).commit();
-        Log.i(TAG,(why.length()==0?"reset":"not reset: "+why)+", batterystats.bin "+before+" -> "+after+" B");
+        Log.i(TAG,(why.length()==0?"reset":StatsResetPolicy.SMALL.equals(why)?"small, left alone":"not reset: "+why)+", batterystats.bin "+before+" -> "+after+" B");
     }
 
     /** batteryinfo (Android 4.2's name, the car's) or batterystats (4.4+): dump with --reset --write; its reply, or null. */

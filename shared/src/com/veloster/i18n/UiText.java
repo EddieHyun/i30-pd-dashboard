@@ -775,7 +775,7 @@ public final class UiText {
         EN.put("부스트 bar","Boost bar");
         EN.put("부스트 →","Boost →");
         EN.put("부정 출발","Red light");
-        EN.put("부팅 4분 뒤 순정 배터리 통계를 비웁니다","Empties the stock battery stats 4 min after boot");
+        EN.put("부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다","Empties the stock battery stats 10 min after boot when over 256 KB");
         EN.put("부품 고장","Component failure");
         EN.put("부품 내부 고장","Component internal failure");
         EN.put("부하","Load");
@@ -1374,6 +1374,7 @@ public final class UiText {
         EN.put("작동 안 함","No operation");
         EN.put("작동기 고착","Actuator stuck");
         EN.put("작동기 미끄러짐","Actuator slipping");
+        EN.put("작아서 그대로 둠","small, left alone");
         EN.put("작업 중…","Working…");
         EN.put("작은 글씨: 지금 값 · ▲: 최고값 표시 · 이 차에 없는 값은 숨김","Small text: value now · ▲: shows the peak · values this car lacks are hidden");
         EN.put("작은 글씨는 지금 값 · 이 차에 없는 값은 뺌","Small text is the reading now · readings this car lacks are left out");
