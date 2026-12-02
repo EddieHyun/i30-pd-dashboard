@@ -133,7 +133,7 @@ abstract class ClusterKit {
     }
     protected void bold(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.DEFAULT_BOLD);}
     protected void mono(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.MONOSPACE);}
-    protected float width(String str,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return p.measureText(str);}
+    protected float width(String str,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return NumText.width(str,p);}   // as wide as text() draws it
     /** One line at x/baseline y inside width w; wider than that it flows (looping, with a gap) instead of ending in …. */
     protected void marquee(Canvas c,String str,float x,float y,float w,float size,int color,Typeface face,float pxPerSec){
         float tw=width(str,size,face);

@@ -18,7 +18,8 @@ public final class GraphRenderer {
     private static final int BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff8299a4,LINE=0xff293943;
     private void text(Canvas c,String s,float x,float y,float size,int color){p.setStyle(Paint.Style.FILL);p.setTypeface(Typeface.DEFAULT);p.setTextAlign(Paint.Align.LEFT);p.setTextSize(size);p.setColor(T(color));NumText.draw(c,s,x,y,p);}
     private void line(Canvas c,float x,float y,float xx,float yy,int color){p.setStyle(Paint.Style.STROKE);p.setColor(T(color));p.setStrokeWidth(1);c.drawLine(x,y,xx,yy,p);p.setStyle(Paint.Style.FILL);}
-    private static String number(int i,float value){return Telemetry.format(i==0||i==7||i>=3&&i<=6||i==8?"%.0f":i==11||i==12||i==17?"%+.2f":i==13?"%+.1f":"%.1f",value);}
+    private final GraphSpan[] spans=new GraphSpan[GraphLayout.SLOTS];
+    private static String number(int i,float value){return GraphSpan.number(i,value);}
     private static float span(int signal){return signal==0?100:signal==11||signal==12?0.1f:signal==17?0.1f:signal==13?10:2;}
     public void draw(Canvas c,Telemetry model,long now,GraphLayout layout){
         text(c,UiText.t("그래프를 길게 눌러 항목 변경"),22,72,13,MUTED);
@@ -39,6 +40,11 @@ public final class GraphRenderer {
         Telemetry.Series series=model.history(signal,now,layout.window());
         float lo=Float.POSITIVE_INFINITY,hi=Float.NEGATIVE_INFINITY;
         for(int i=0;i<series.size();i++)if(series.valid[i]){float v=Telemetry.displayValue(signal,series.values[i]);lo=Math.min(lo,v);hi=Math.max(hi,v);}
+        if(lo!=Float.POSITIVE_INFINITY){   // the window's own lowest and highest, before the plot is padded: small, right-aligned against the value, clear of the plot
+            if(spans[slot]==null)spans[slot]=new GraphSpan();
+            String mm=spans[slot].text(signal,lo,hi,Telemetry.UNITS[signal]);p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);
+            text(c,mm,604-NumText.width(mm,p),top+19,12,MUTED);
+        }
         if(lo==Float.POSITIVE_INFINITY){lo=GaugeRenderer.min(signal,Telemetry.UNITS[signal]);hi=GaugeRenderer.max(signal,Telemetry.UNITS[signal]);}
         else{if(signal==Telemetry.STEERING||signal==11||signal==12){lo=Math.min(lo,0);hi=Math.max(hi,0);}float pad=Math.max(span(signal)/2,(hi-lo)*0.12f);lo-=pad;hi+=pad;}
         final float left=82,right=766,plotTop=top+30,bottom=top+103;

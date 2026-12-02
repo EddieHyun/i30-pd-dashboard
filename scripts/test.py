@@ -30,6 +30,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/HeaderTabs.java",
                ROOT / "shared/src/com/veloster/vehicle/HeaderClock.java",
                ROOT / "shared/src/com/veloster/vehicle/NumText.java",
+               ROOT / "shared/src/com/veloster/vehicle/GraphSpan.java",
                ROOT / "shared/src/com/veloster/vehicle/ClusterPicker.java",
                ROOT / "shared/src/com/veloster/vehicle/SettingsLayout.java",
                ROOT / "shared/src/com/veloster/vehicle/SparkRetard.java",
@@ -97,7 +98,7 @@ def main():
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,
                         *map(str, sources)], check=True)
         for test in tests:
-            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
+            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
             subprocess.run([str(java), "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
     print("PASS: " + str(len(tests)) + " synthetic host test programs. Vehicle operation is outside this scope.")
 
