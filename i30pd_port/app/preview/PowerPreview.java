@@ -59,6 +59,9 @@ public final class PowerPreview {
         @Override public void drawCircle(float x,float y,float r,android.graphics.Paint p){shape++;super.drawCircle(x,y,r,p);}
         public String toString(){return "bitmap "+bmp+", text "+text+", line "+line+", shape "+shape+", path "+path;}
     }
+    /** A made-up 1.6 T-GDi torque curve for the synthetic run (N·m): plateau 2500-4500, 203 PS at 5600. */
+    static float synNm(float rpm){float[] r={1000,1500,2000,2500,3000,3900,4500,5000,5600,6000,6500,7000},k={15,22.5f,28.5f,31.2f,31.9f,32f,30.4f,28.4f,25.9f,24f,21.6f,19f};
+        for(int i=0;i<r.length-1;i++)if(rpm<=r[i+1]){float u=(rpm-r[i])/(r[i+1]-r[i]);return(k[i]+(k[i+1]-k[i])*u)*9.80665f*0.97f;}return k[k.length-1]*9.80665f;}
     static void save(File out,String name,BufferedImage i)throws Exception{ImageIO.write(i,"png",new File(out,name+".png"));}
     static BufferedImage scale(BufferedImage s,double f){
         BufferedImage o=new BufferedImage((int)(s.getWidth()*f),(int)(s.getHeight()*f),BufferedImage.TYPE_INT_RGB);Graphics2D g=o.createGraphics();
@@ -81,7 +84,7 @@ public final class PowerPreview {
         {float kmh=0,tms=0;int g=1;double v=0;long t0=clock[0];float shiftUntil=-1;
          while(v<135/3.6&&tms<14000){float kk=st.ratios.rpmIn(100,g)/100f;float rpm=Math.max(1500,(float)(v*3.6)*kk);
             if(shiftUntil>tms){v-=0.04*0.6;rpm=(float)(v*3.6)*st.ratios.rpmIn(100,g+1)/100f;syn.add(t0+(long)tms,rpm,0,0,(float)(v*3.6));tms+=40;continue;}
-            float nm=PowerCluster.refNm(Math.min(rpm,6900))*0.97f;float ps=nm*rpm/PowerCluster.PS_DIV;
+            float nm=synNm(Math.min(rpm,6900));float ps=nm*rpm/PowerCluster.PS_DIV;
             double f=nm*kk*0.37699*0.9,drag=0.5*1.2*0.65*v*v+190,acc=Math.min((f-drag)/1500.0,7.0);
             if(rpm>=6300&&g<7){g++;shiftUntil=tms+350;}
             syn.add(t0+(long)tms,rpm,nm,ps,(float)(v*3.6));v+=acc*0.04;tms+=40;}
@@ -117,11 +120,11 @@ public final class PowerPreview {
         save(out,"mini_float",fl);
 
         // ---- comparison sheet (4 proposals) ----
-        String[] ti={"1 실시간 다이노","2 단수별 견인력 지도","3 파워 밴드 바","4 풀가속 기록"};
+        String[] ti={"1 실시간 곡선","2 단수별 견인력 지도","3 파워 밴드 바","4 풀가속 기록"};
         BufferedImage sheet=new BufferedImage(1640,1070,BufferedImage.TYPE_INT_RGB);Graphics2D g=sheet.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);g.setColor(new Color(0x101417));g.fillRect(0,0,1640,1070);
         for(int i=0;i<4;i++){int x=20+(i%2)*810,y=80+(i/2)*500;caption(g,ti[i],x,y-10,22,new Color(0xe9eef1));g.drawImage(v[i],x,y,null);}
-        caption(g,"i30 PD 출력·토크 화면 시안 — 실차 12-01 로그 재생(207 PS @5820), 점선 = 오너 다이노표 202.6 PS / 32.2 kgf·m",20,30,20,new Color(0x5fe3e0));
+        caption(g,"i30 PD 출력·토크 화면 시안 — 실차 12-01 로그 재생(207 PS @5820), 이 차가 낸 값만 표시(다이노 기준선 없음)",20,30,20,new Color(0x5fe3e0));
         g.dispose();save(out,"sheet_4proposals",sheet);
 
         // ---- recommended combination sheet ----

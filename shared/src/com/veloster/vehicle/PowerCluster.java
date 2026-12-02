@@ -10,11 +10,11 @@ import android.graphics.Typeface;
  * 출력·토크 screen (proposal, not yet in ClusterPicker): what the engine makes at the rpm, speed and gear it is in now.
  * Four views under a tab strip (tap the strip), one data source (PowerCurve: the curve this car makes, learned while driving,
  * and the full-throttle runs):
- *   0 다이노    x = rpm: torque and power curves learned from hard pulls (dotted: the owner's dyno sheet), now = a dot on each.
+ *   0 다이노    x = rpm: torque and power curves learned from hard pulls (dotted: ), now = a dot on each.
  *   1 견인력    x = speed: wheel force per gear = torque x (rpm per km/h of the gear) x 0.377; where the next gear's curve
  *               crosses is the best shift speed; now = a dot. No tyre or ratio table needed: the gear's rpm per km/h carries both.
  *   2 파워밴드  the rpm bar coloured by torque, the torque and power bands (95 % of the peak) marked, now as % of the peaks.
- *   3 풀가속    a run recorded on its own (the pedal over 80 %): its curves against the best run and the dyno sheet, 0-100, 60-120.
+ *   3 풀가속    a run recorded on its own (the pedal over 80 %): its curves against the best run, 0-100, 60-120.
  * miniBand() is the one-line band for the floating window and the race screen.
  *
  * Built for the head unit: every curve, axis and bar is drawn once into a bitmap (again when the curve, the unit, the theme
@@ -24,22 +24,12 @@ import android.graphics.Typeface;
 final class PowerCluster extends ClusterKit {
     private static final float W=800,H=428;
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,TRACK=0xff17212a,FG=0xffe9eef1,MUT=0xff8b979d,
-        RED=0xffff3b30,GRN=0xff3ddc84,YEL=0xffffd23f,CYAN=0xff5fe3e0,GRID=0xff1a242b,REF=0xff9aa6ac,PSC=0xffffa83a;
+        RED=0xffff3b30,GRN=0xff3ddc84,YEL=0xffffd23f,CYAN=0xff5fe3e0,GRID=0xff1a242b,PSC=0xffffa83a;
     private static final int[] INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff};   // per gear, the 람다 / 타코 screens'
     { tintKey=CYAN;keep=new int[]{RED,GRN,YEL,PSC,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff}; }
     static final String[] TABS={"다이노","견인력","파워밴드","풀가속"};
 
-    /** The owner's dyno sheet: 202.6 PS @5600, 32.2 kgf·m @3870, boost 1.29 bar. Only those two points are measured; the rest
-     *  is a straight line between plausible nodes (a 1.6 T-GDi's plateau) that keeps both peaks where the sheet has them. */
-    static final float[] REF_RPM={1000,1500,2000,2500,3000,3870,4500,5000,5600,6000,6500,7000};
-    static final float[] REF_KGF={15,22.5f,28.5f,31.2f,31.9f,32.2f,30.4f,28.4f,25.9f,24.0f,21.6f,19.0f};
-    static final float NM_PER_KGFM=9.80665f,PS_DIV=7025f;   // PS = N·m x rpm / 7025 (the app's own: tq x rpm / 716.2 / 9.81)
-    static float refNm(float rpm){
-        if(rpm<=REF_RPM[0])return REF_KGF[0]*NM_PER_KGFM;
-        for(int i=0;i<REF_RPM.length-1;i++)if(rpm<=REF_RPM[i+1]){float u=(rpm-REF_RPM[i])/(REF_RPM[i+1]-REF_RPM[i]);return(REF_KGF[i]+(REF_KGF[i+1]-REF_KGF[i])*u)*NM_PER_KGFM;}
-        return REF_KGF[REF_KGF.length-1]*NM_PER_KGFM;
-    }
-    static float refPs(float rpm){return refNm(rpm)*rpm/PS_DIV;}
+    static final float PS_DIV=7025f;   // PS = N·m x rpm / 7025 (the app's own: tq x rpm / 716.2 / 9.81)
 
     final PowerCurve pc=new PowerCurve();
     int view;                                   // 0..3, the tab on show
@@ -66,20 +56,9 @@ final class PowerCluster extends ClusterKit {
     private String tqText(float nm){return Float.isNaN(nm)?"—":Telemetry.format(Telemetry.torqueFormat(),Telemetry.displayValue(Telemetry.TORQUE,nm));}
     private String tqUnit(){return Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
     private float tqDisp(float nm){return Telemetry.displayValue(Telemetry.TORQUE,nm);}
-    /** The curves in use: what this car made (smoothed), the dyno sheet where it has not been driven hard enough yet. */
-    /** The curves in use: what this car made (smoothed); where it has not been driven hard enough yet, the dyno sheet scaled by how
-     *  far this car's learned bins sit from it (median), so the two join. learnedOnly: just what was learned. */
-    private float[] tqCurve(boolean learnedOnly){return fill(PowerCurve.smooth(pc.tq),learnedOnly,false);}
-    private float[] psCurve(boolean learnedOnly){return fill(PowerCurve.smooth(pc.ps),learnedOnly,true);}
-    private static float[] fill(float[] l,boolean learnedOnly,boolean power){
-        if(learnedOnly)return l;
-        float[] q=new float[PowerCurve.N];int n=0;
-        for(int i=0;i<l.length;i++)if(l[i]>0){float r=PowerCurve.rpmOf(i),ref=power?refPs(r):refNm(r);if(ref>0)q[n++]=l[i]/ref;}
-        float scale=1;if(n>0){java.util.Arrays.sort(q,0,n);scale=q[n/2];}
-        float[] o=new float[PowerCurve.N];
-        for(int i=0;i<o.length;i++){float r=PowerCurve.rpmOf(i);o[i]=l[i]>0?l[i]:(r<=REF_RPM[REF_RPM.length-1]?(power?refPs(r):refNm(r))*scale:0);}
-        return o;
-    }
+    /** The curves in use: only what this car made (smoothed). Nobody has a dyno sheet to compare with, so there is no reference curve. */
+    private float[] tqCurve(boolean unused){return PowerCurve.smooth(pc.tq);}
+    private float[] psCurve(boolean unused){return PowerCurve.smooth(pc.ps);}
 
     @Override protected void draw(Canvas c){
         c.save();c.translate(0,52);
@@ -148,27 +127,16 @@ final class PowerCluster extends ClusterKit {
         for(int r=1000;r<=rpmMaxS;r+=1000){float x=xRpm(r);line(c,x,PT,x,PB,1,GRID);text(c,String.valueOf(r/1000),x,PB+20,14,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
         text(c,"x1000 rpm",(PL+PR)/2,PB+36,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT);
         text(c,tqUnit(),PL-8,PT-14,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,"PS",PR+8,PT-14,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);
-        // the dyno sheet: dotted
-        dotted(c,true,acc,tt,true);dotted(c,false,PSC,tt,true);
-        // this car: solid, only where it has been driven hard
+        // this car, only where it has been driven hard
         curve(c,tqCurve(true),true,acc,tt);curve(c,psCurve(true),false,PSC,tt);
         float[] pp=PowerCurve.peak(pc.ps),pt=PowerCurve.peak(pc.tq);   // the raw best bins: what the car made, not the smoothed line
         if(!Float.isNaN(pp[1])){marker(c,xRpm(pp[1]),yPs(pp[0],PS_TOP),Telemetry.format("%.0f",pp[0])+" PS",PSC);}
         if(!Float.isNaN(pt[1])){marker(c,xRpm(pt[1]),yTq(pt[0],tt),tqText(pt[0]),acc);}
         // legend
-        line(c,PL+10,PT+12,PL+34,PT+12,3,FG);text(c,t("이 차")+" · "+pc.bins()+t("구간"),PL+40,PT+17,13,FG,Paint.Align.LEFT,Typeface.DEFAULT);
-        for(int i=0;i<3;i++)line(c,PL+170+i*9,PT+12,PL+175+i*9,PT+12,3,REF);text(c,t("다이노표 202.6 PS · 32.2 kgf·m"),PL+204,PT+17,13,REF,Paint.Align.LEFT,Typeface.DEFAULT);
+        line(c,PL+10,PT+12,PL+34,PT+12,3,FG);text(c,t("이 차가 낸 값")+" · "+pc.bins()+t("구간")+(pc.bins()<8?"  "+t("— 풀가속을 하면 채워집니다"):""),PL+40,PT+17,13,FG,Paint.Align.LEFT,Typeface.DEFAULT);
         return b;
     }
     private void marker(Canvas c,float x,float y,String s,int col){dot(c,x,y,5,col);text(c,s,x,y-10,13,col,Paint.Align.CENTER,num());}
-    /** The dyno sheet as short dashes. */
-    private void dotted(Canvas c,boolean torque,int col,float tt,boolean dash){
-        float px=Float.NaN,py=0;int k=0;
-        for(float r=1000;r<=Math.min(rpmMaxS,7000);r+=100){
-            float x=xRpm(r),y=torque?yTq(refNm(r),tt):yPs(refPs(r),PS_TOP);
-            if(!Float.isNaN(px)&&(k++%3)!=2)line(c,px,py,x,y,2,mix(col,BG,.35f));
-            px=x;py=y;}
-    }
     private void curve(Canvas c,float[] a,boolean torque,int col,float tt){
         Path pa=new Path();boolean on=false;
         for(int i=0;i<PowerCurve.N;i++){
@@ -217,9 +185,9 @@ final class PowerCluster extends ClusterKit {
             for(int i=0;i<PowerCurve.N;i++){float r=PowerCurve.rpmOf(i);if(tq[i]<=0||r<1500||r>prof.redline)continue;
                 float x=TL+(r/kk)/vmax*(TR-TL),y=TB-clamp(force(tq[i],kk)/fmax,0,1)*(TB-TT);if(!on){pa.moveTo(x,y);on=true;}else pa.lineTo(x,y);}
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(col(INK[g]));c.drawPath(pa,p);p.setStyle(Paint.Style.FILL);
-            // gear number at the curve's start
-            float r0=Math.max(1500,PowerCurve.LO),x0=TL+(r0/kk)/vmax*(TR-TL),y0=TB-clamp(force(PowerCurve.at(tq,r0)>0?PowerCurve.at(tq,r0):refNm(r0),kk)/fmax,0,1)*(TB-TT);
-            dot(c,x0,y0,10,INK[g]);bold(c,String.valueOf(g),x0,y0+5,14,BG,Paint.Align.CENTER);}
+            // gear number at the curve's first point
+            for(int i=0;i<PowerCurve.N;i++){float r=PowerCurve.rpmOf(i);if(tq[i]<=0||r<1500||r>prof.redline)continue;
+                float x0=TL+(r/kk)/vmax*(TR-TL),y0=TB-clamp(force(tq[i],kk)/fmax,0,1)*(TB-TT);dot(c,x0,y0,10,INK[g]);bold(c,String.valueOf(g),x0,y0+5,14,BG,Paint.Align.CENTER);break;}}
         // best shift speeds: where the next gear pulls as hard as this one
         for(int g=1;g<top;g++){float ka=k(g),kb=k(g+1);if(ka==0||kb==0)continue;boolean found=false;
             for(float v2=10;v2<vmax;v2+=1){
@@ -319,10 +287,9 @@ final class PowerCluster extends ClusterKit {
         else if(b==null)text(c,t("풀가속하면 여기에 곡선과 기록이 쌓입니다"),x,230,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         PowerCurve.Run r=a!=null?a:b;
         if(r!=null){
-            float refP=refPs(r.peakPsRpm>0?r.peakPsRpm:5600);
-            float rel=r.peakPs/202.6f;
-            bold(c,t("다이노표 대비 출력"),x,350,13,acc,Paint.Align.LEFT);
-            text(c,Math.round(rel*100)+"%",x+240,372,40,rel>=1?GRN:FG,Paint.Align.RIGHT,num());
+            if(b!=null&&b!=r&&b.peakPs>0){float rel=r.peakPs/b.peakPs;
+                bold(c,t("최고 런 대비 출력"),x,350,13,acc,Paint.Align.LEFT);
+                text(c,Math.round(rel*100)+"%",x+240,372,40,rel>=1?GRN:FG,Paint.Align.RIGHT,num());}
         }
     }
     private void runLine(Canvas c,float x,float y,String title,PowerCurve.Run r,int acc,boolean big){
@@ -340,12 +307,7 @@ final class PowerCluster extends ClusterKit {
         float tt=tqTop();
         for(int k=0;k<=4;k++){float y=RB-(RB-RT)*k/4f;line(c,RL,y,RR,y,1,GRID);text(c,Telemetry.format("%.0f",tt*k/4f),RL-8,y+5,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,Telemetry.format("%.0f",PS_TOP*k/4f),RR+8,y+5,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);}
         for(int r=1000;r<=rpmMaxS;r+=1000){float x=RL+(r-1000)/(rpmMaxS-1000)*(RR-RL);line(c,x,RT,x,RB,1,GRID);text(c,String.valueOf(r/1000),x,RB+20,13,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
-        // dyno sheet (dots), best run (dim), this run (bright)
-        float px=Float.NaN,py=0,qx=Float.NaN,qy=0;int k=0;
-        for(float r=1000;r<=Math.min(rpmMaxS,7000);r+=100){
-            float x=RL+(r-1000)/(rpmMaxS-1000)*(RR-RL),y=RB-clamp(tqDisp(refNm(r))/tt,0,1)*(RB-RT),y2=RB-clamp(refPs(r)/PS_TOP,0,1)*(RB-RT);
-            if(!Float.isNaN(px)&&(k++%3)!=2){line(c,px,py,x,y,2,mix(acc,BG,.4f));line(c,qx,qy,x,y2,2,mix(PSC,BG,.4f));}
-            px=x;py=y;qx=x;qy=y2;}
+        // best run (dim), this run (bright)
         if(pc.best!=null&&pc.best!=a)runCurves(c,pc.best,true,acc,tt);
         if(a!=null)runCurves(c,a,false,acc,tt);
         text(c,"x1000 rpm",(RL+RR)/2,RB+36,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT);
