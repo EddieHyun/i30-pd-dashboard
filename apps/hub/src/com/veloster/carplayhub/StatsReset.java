@@ -28,9 +28,10 @@ import java.io.FileReader;
  * Once a boot, 10 minutes in, only when the file is over 256 KB (StatsResetPolicy: the reset itself makes system_server
  * free ~44 MB and take it back in ~40 stop-the-world GCs) and only while the car stands still (GPS speed ~0 for 30 s; moving or
  * unknown: ask again every 5 min, 6 times, then the next boot): the service's own dump call with --reset (needs android.permission.DUMP,
- * granted to the platform-signed build). No --write: 12-02 07:37 in the car --reset --write left a 14.7 MB file (the stats refilled
- * in memory right after the reset were what got written), so the emptied stats are saved by the system itself the next time it
- * saves (ignition off). The file size is logged before and CHECK_MS after the reset; a file that grew is shown in the row.
+ * granted to the platform-signed build). It must be --reset --write: --reset alone left the 1.05 MB file as it was (12-02 17:40
+ * stopped, 12-03 morning 1,050,608 B), only --write shrinks it (11-30, 12-01 stopped: 1.7-1.9 KB), but one --write while driving
+ * (12-02 07:37) wrote 14.7 MB: hence the standstill check. The file size is read right after the write and CHECK_MS later; a file that
+ * grew (StatsResetPolicy.grew) is shown in the row, and two such runs in a row make the feature rest for 3 boots.
  */
 public final class StatsReset extends BroadcastReceiver {
     private static final String TAG="VNStatsReset",PREFS="stats_reset",ACTION="com.veloster.carplayhub.STATS_RESET",CHECK="com.veloster.carplayhub.STATS_CHECK";
@@ -80,6 +81,11 @@ public final class StatsReset extends BroadcastReceiver {
         boolean shutting=shuttingDown||property("sys.shutdown.requested").length()>0;
         if(!StatsResetPolicy.due(boot,p.getString("boot",""),shutting)){Log.i(TAG,"skipped (done this boot or shutting down)");return;}
         long before=size();String why;
+        int rest=p.getInt("rest",0);
+        if(rest>0){   // two grown files in a row: sit out a few boots
+            p.edit().putInt("rest",rest-1).putString("boot",boot).putLong("at",System.currentTimeMillis()).putString("why",StatsResetPolicy.REST).putLong("before",before).putLong("after",-1).putBoolean("grew",false).commit();
+            Log.i(TAG,"resting, "+(rest-1)+" boots left, batterystats.bin "+before+" B");return;
+        }
         if(!StatsResetPolicy.big(before))why=StatsResetPolicy.SMALL;   // the reset itself costs system_server ~40 GC pauses
         else{
             int m=motion(c);
@@ -89,16 +95,19 @@ public final class StatsReset extends BroadcastReceiver {
             }
             else try{why=StatsResetPolicy.outcome(dump(c));}catch(Throwable e){Log.w(TAG,"dump failed",e);why="응답 없음";}
         }
-        p.edit().putString("boot",boot).putLong("at",System.currentTimeMillis()).putString("why",why).putLong("before",before).putLong("after",-1).putBoolean("grew",false).commit();
-        Log.i(TAG,(why.length()==0?"reset":StatsResetPolicy.SMALL.equals(why)?"small, left alone":"not reset: "+why)+", batterystats.bin "+before+" B");
+        long now=why.length()==0?size():-1;   // right after the write
+        p.edit().putString("boot",boot).putLong("at",System.currentTimeMillis()).putString("why",why).putLong("before",before).putLong("after",now).putBoolean("grew",StatsResetPolicy.grew(before,now)).commit();
+        Log.i(TAG,(why.length()==0?"reset":StatsResetPolicy.SMALL.equals(why)?"small, left alone":"not reset: "+why)+", batterystats.bin "+before+" -> "+now+" B");
         if(why.length()==0)alarm(c,CHECK,StatsResetPolicy.CHECK_MS);   // the size again a minute later
     }
 
-    /** CHECK_MS after a reset: log the size and note a file that got bigger than before (not asked again this boot: "boot" is already set). */
+    /** CHECK_MS after a reset: log the size; a file that grew (now or then) is noted and counted: 2 in a row = rest 3 boots. Not asked again this boot ("boot" is already set). */
     private static synchronized void check(Context c){
-        SharedPreferences p=prefs(c);long before=p.getLong("before",-1),after=size();boolean grew=StatsResetPolicy.grew(before,after);
-        p.edit().putLong("after",after).putBoolean("grew",grew).commit();
-        Log.i(TAG,"batterystats.bin "+before+" -> "+after+" B 1 min after the reset"+(grew?" (GREW, next boot again)":""));
+        SharedPreferences p=prefs(c);long before=p.getLong("before",-1),after=size();
+        boolean grew=p.getBoolean("grew",false)||StatsResetPolicy.grew(before,after);
+        int streak=StatsResetPolicy.streak(p.getInt("streak",0),grew),rest=StatsResetPolicy.rest(streak);
+        p.edit().putLong("after",after).putBoolean("grew",grew).putInt("streak",rest>0?0:streak).putInt("rest",rest).commit();
+        Log.i(TAG,"batterystats.bin "+before+" -> "+after+" B 1 min after the reset"+(grew?" (GREW, "+(rest>0?"resting "+rest+" boots":"next boot again")+")":""));
     }
 
     /** GPS speed over STILL_MS: STILL, MOVE or UNKNOWN (no fix, no permission, GPS off). Blocks ~35 s on the receiver's worker thread. */
@@ -122,7 +131,7 @@ public final class StatsReset extends BroadcastReceiver {
         synchronized(n){return StatsResetPolicy.motion(at,mps,n[0]);}
     }
 
-    /** batteryinfo (Android 4.2's name, the car's) or batterystats (4.4+): dump with --reset (no --write: the system saves the emptied stats itself); its reply, or null. */
+    /** batteryinfo (Android 4.2's name, the car's) or batterystats (4.4+): dump with --reset --write; its reply, or null. */
     private static String dump(Context c)throws Exception{
         java.lang.reflect.Method get=Class.forName("android.os.ServiceManager").getMethod("getService",String.class);
         IBinder service=(IBinder)get.invoke(null,"batteryinfo");
@@ -130,7 +139,7 @@ public final class StatsReset extends BroadcastReceiver {
         if(service==null)return null;
         File out=new File(c.getCacheDir(),"stats_reset.txt");
         FileOutputStream o=new FileOutputStream(out);
-        try{service.dump(o.getFD(),new String[]{"--reset"});}finally{o.close();}
+        try{service.dump(o.getFD(),new String[]{"--reset","--write"});}finally{o.close();}
         byte[] reply=new byte[(int)Math.min(out.length(),4096)];
         FileInputStream in=new FileInputStream(out);
         try{int n=in.read(reply);return n<=0?"":new String(reply,0,n,"UTF-8");}finally{in.close();out.delete();}

@@ -1458,6 +1458,7 @@ public final class UiText {
         EN.put("접지 단락 또는 단선","Short to ground or open circuit");
         EN.put("정기검사","Inspection");
         EN.put("정렬·조정 이상","Alignment / adjustment incorrect");
+        EN.put("정리됨","cleared");
         EN.put("정비","Service");
         EN.put("정비 기록","Service records");
         EN.put("정상","Normal");
@@ -1695,6 +1696,7 @@ public final class UiText {
         EN.put("캠 위치 센서 B(배기) 범위·성능 이상","Camshaft position sensor B (exhaust) range/performance");
         EN.put("캠 위치 센서 B(배기) 회로 이상","Camshaft position sensor B (exhaust) circuit malfunction");
         EN.put("캡슐","Pill");
+        EN.put("커져서 쉬는 중","grew twice, resting a few boots");
         EN.put("커짐, 다음 부팅에 다시","grew, again next boot");
         EN.put("켜기","Enable");
         EN.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Drag the edge button to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","When enabled, reboot restores only the shortcut, not the full app screen. Drag the edge button to move it.\n\nIf overlays are denied, the notification remains. If the factory UI also hides notifications, use another entry point. Force-stop may prevent restoration until My Apps is opened again.");
@@ -1785,7 +1787,6 @@ public final class UiText {
         EN.put("파워트레인","Powertrain");
         EN.put("파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨","For a Pi or PC · while set, the USB CarPlay dongle stops working at every start");
         EN.put("파이어리 레드","Fiery Red");
-        EN.put("파일은 다음 저장 때 갱신","file shrinks at the next save");
         EN.put("판정 로직상 고장","Algorithm-based failure");
         EN.put("팝 빈도","Pop rate");
         EN.put("패치 설치","Install patch");

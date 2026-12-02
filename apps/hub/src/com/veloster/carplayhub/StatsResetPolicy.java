@@ -19,6 +19,7 @@ public final class StatsResetPolicy {
     /** The row's reason for a run that left a small file alone (an en.json key). */
     public static final String SMALL="작아서 그대로 둠";
     /** Reasons for a run that gave up this boot (en.json keys): GPS says the car is moving, or gave no usable speed. */
+    public static final String REST="커져서 쉬는 중";
     public static final String MOVING="주행 중이라 미룸",NO_SPEED="차속 몰라 미룸";
     /** Stopped = GPS speed under STILL_MPS (~3 km/h, GPS noise at rest is ~0.3) in every fix for STILL_MS, at least MIN_FIXES fixes. */
     public static final long STILL_MS=30*1000L;
@@ -44,7 +45,13 @@ public final class StatsResetPolicy {
     }
 
     /** The file got bigger than it was before the reset (checked CHECK_MS later): something refilled the stats, so not again this boot. */
-    public static boolean grew(long before,long after){return before>=0&&after>before;}
+    public static boolean grew(long before,long after){return before>=0&&after>before&&(after>=2*before||after>GREW_BYTES);}
+    /** 12-02: one --write while driving gave 14.7 MB; after a stopped reset the file is ~2 KB, so 2x or over 2 MB is far from normal. */
+    public static final long GREW_BYTES=2*1024*1024L;
+    /** Grown files in a row (a run that did not grow starts again from 0); at GREW_RUNS the feature rests REST_BOOTS boots. */
+    public static final int GREW_RUNS=2,REST_BOOTS=3;
+    public static int streak(int streak,boolean grew){return grew?streak+1:0;}
+    public static int rest(int streak){return streak>=GREW_RUNS?REST_BOOTS:0;}
 
     /** The service's reply to --reset: "" when the stats were reset, else the reason shown in the row (an en.json key). */
     public static String outcome(String reply){
@@ -67,7 +74,7 @@ public final class StatsResetPolicy {
         if(when==null)return UiText.t("정차 중 부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다");
         if(SMALL.equals(why))return UiText.t("마지막")+" "+when+" · "+size(before)+" · "+UiText.t(why);
         if(why.length()>0)return UiText.t("마지막")+" "+when+" · "+UiText.t(why);
-        // no --write: the file shrinks when the system next saves it (ignition off), so "after" is the size 1 min later, usually unchanged
-        return UiText.t("마지막")+" "+when+" · "+size(before)+" → "+size(after)+" · "+UiText.t(grew?"커짐, 다음 부팅에 다시":"파일은 다음 저장 때 갱신");
+        // after = the size 1 min after the --write
+        return UiText.t("마지막")+" "+when+" · "+size(before)+" → "+size(after)+" · "+UiText.t(grew?"커짐, 다음 부팅에 다시":"정리됨");
     }
 }

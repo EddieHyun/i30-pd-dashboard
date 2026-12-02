@@ -25,8 +25,8 @@ public final class StatsResetPolicyTest {
         // the row
         check(StatsResetPolicy.size(1214804).equals("1.2 MB")&&StatsResetPolicy.size(1712).equals("1.7 KB")&&StatsResetPolicy.size(-1).equals("?")&&StatsResetPolicy.size(10).equals("10 B"),"sizes");
         // the row in whichever language UiText resolves to (the CI runs in English)
-        String row=StatsResetPolicy.status("11-30 08:23","",1214804,1214804,false);
-        check(row.equals(UiText.t("마지막")+" 11-30 08:23 · 1.2 MB → 1.2 MB · "+UiText.t("파일은 다음 저장 때 갱신")),row);
+        String row=StatsResetPolicy.status("11-30 08:23","",1214804,1712,false);
+        check(row.equals(UiText.t("마지막")+" 11-30 08:23 · 1.2 MB → 1.7 KB · "+UiText.t("정리됨")),row);
         check(StatsResetPolicy.status("12-02 08:00","",1052668,14700000,true).endsWith("1.0 MB → 14.0 MB · "+UiText.t("커짐, 다음 부팅에 다시")),"grew row");
         check(StatsResetPolicy.status("11-30 08:23","권한 없음",1214804,1214804,false).endsWith("· "+UiText.t("권한 없음")),"failure reason shown");
         check(StatsResetPolicy.status(null,"",-1,-1,false).equals(UiText.t("정차 중 부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다")),"not yet run");
@@ -44,6 +44,15 @@ public final class StatsResetPolicyTest {
         check(StatsResetPolicy.motion(t,v,35)==StatsResetPolicy.MOVE,"3 km/h and up: moving");
         // the file grew after the reset (12-02: 1.0 MB → 14.7 MB): remembered, not asked again this boot
         check(StatsResetPolicy.grew(1052668,14700000)&&!StatsResetPolicy.grew(1052668,1052668)&&!StatsResetPolicy.grew(1214804,1712)&&!StatsResetPolicy.grew(-1,500),"grew");
+        check(StatsResetPolicy.grew(500000,1000000)&&!StatsResetPolicy.grew(500000,999999),"2x grew, just under 2x (and under 2 MB) not");
+        check(StatsResetPolicy.grew(1900000,2*1024*1024+1)&&!StatsResetPolicy.grew(1900000,2*1024*1024),"over 2 MB grew");
+        // two grown runs in a row → rest 3 boots; one good run in between starts over
+        int st=StatsResetPolicy.streak(0,true);
+        check(st==1&&StatsResetPolicy.rest(st)==0,"first grown run: next boot again");
+        st=StatsResetPolicy.streak(st,true);
+        check(st==2&&StatsResetPolicy.rest(st)==3,"second in a row: rest 3 boots");
+        check(StatsResetPolicy.streak(1,false)==0&&StatsResetPolicy.rest(StatsResetPolicy.streak(StatsResetPolicy.streak(1,false),true))==0,"a good run resets the count");
+        check(StatsResetPolicy.status("12-03 09:00",StatsResetPolicy.REST,1052668,-1,false).endsWith("· "+UiText.t("커져서 쉬는 중")),"rest row");
         check(StatsResetPolicy.MAX_TRIES*StatsResetPolicy.RETRY_MS==30*60*1000L,"gives up after 30 min");
         check(StatsResetPolicy.status("12-02 09:00",StatsResetPolicy.MOVING,1052668,-1,false).endsWith("· "+UiText.t("주행 중이라 미룸")),"moving row");
         System.out.println("PASS: StatsResetPolicyTest");
