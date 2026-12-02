@@ -96,6 +96,7 @@ public final class PerformanceRenderer {
             r.set(x0,by,Math.min(xr,xred),by+16);c.drawRoundRect(r,3,3,p);p.setShader(null);
             if(xr>xred){p.setColor(T(RED));r.set(xred,by,xr,by+16);c.drawRoundRect(r,3,3,p);}
         }
+        PowerBand.marks(c,p,x0,x1,0,prof.maxRpm,by+19,3);
         // gear dots: topGear at the top (7 on the DCT, 6 on the 6MT), current gear lit.
         float gear=v(8),gx=CR-30,gt=T0+28,gb=B1-46;int top=prof.topGear;
         text(c,String.valueOf(top),gx,gt,13,TEXT,Paint.Align.CENTER);text(c,"1",gx,gb+22,13,TEXT,Paint.Align.CENTER);

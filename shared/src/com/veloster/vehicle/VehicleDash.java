@@ -405,7 +405,7 @@ public final class VehicleDash extends View implements Runnable {
         catch(ClassCastException e){PlatePixels.wide="";PlatePixels.narrow="";}
         try{Weather.selectSky(a.getSharedPreferences("pit_vehicle_ui",0).getString("sky_8bit","auto"));}
         catch(ClassCastException e){Weather.selectSky("auto");}
-        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=p.getBoolean("tbt_band",true);RaceRenderer.powerLine=p.getBoolean("power_line",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);speedCalOn=p.getBoolean("speed_cal",false);speedCal.restore(p.getFloat("speed_cal_ratio",Float.NaN),p.getInt("speed_cal_samples",0));modeScreen=p.getBoolean("mode_screen",false);
+        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=p.getBoolean("tbt_band",true);RaceRenderer.powerLine=p.getBoolean("power_line",false);PowerBand.onBars=p.getBoolean("power_bars",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);speedCalOn=p.getBoolean("speed_cal",false);speedCal.restore(p.getFloat("speed_cal_ratio",Float.NaN),p.getInt("speed_cal_samples",0));modeScreen=p.getBoolean("mode_screen",false);
             naviOsd=p.getBoolean("navi_osd",false);naviHud=p.getBoolean("navi_hud",false);naviAlpha=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=ClusterPicker.validTarget(p.getInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),ClusterPicker.MODE_DEFAULT[k]));}
         catch(ClassCastException e){/* Both options off for an incompatible saved value. */}
@@ -1184,8 +1184,9 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_SCREEN){modeScreen=!modeScreen;modeBack=-1;}
                     else if(i==SettingsLayout.MODE_TBT)PitRenderer.tbtBand=!PitRenderer.tbtBand;
                     else if(i==SettingsLayout.MODE_POWER)RaceRenderer.powerLine=!RaceRenderer.powerLine;
+                    else if(i==SettingsLayout.MODE_BARS)PowerBand.onBars=!PowerBand.onBars;
                     else pickSlot=i-SettingsLayout.MODE_FIRST;
-                    e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen).putBoolean("tbt_band",PitRenderer.tbtBand).putBoolean("power_line",RaceRenderer.powerLine);break;
+                    e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen).putBoolean("tbt_band",PitRenderer.tbtBand).putBoolean("power_line",RaceRenderer.powerLine).putBoolean("power_bars",PowerBand.onBars);break;
                 case SettingsLayout.NAVI:naviTap(i,e);break;
                 case SettingsLayout.LANG:
                     if(i==SettingsLayout.UNIT_SPEED){speedCalOn=!speedCalOn;e.putBoolean("speed_cal",speedCalOn);break;}

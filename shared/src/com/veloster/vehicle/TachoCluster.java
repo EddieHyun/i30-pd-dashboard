@@ -72,6 +72,7 @@ final class TachoCluster extends ClusterKit {
             if(tok[i])dot(c,px(d,R+13),py(d,R+13),16,0x553ddc84);
             dot(c,px(d,R+13),py(d,R+13),11,col);bold(c,String.valueOf(tg[i]),px(d,R+13),py(d,R+13)+6,17,BG,Paint.Align.CENTER);}
         if(!neutral&&moving&&g>=1&&g<prof.topGear){float u=RevMatch.rpmIn(prof,learned(),kmh,g+1);if(!Float.isNaN(u)&&u>=900){float d=ang(u);ring(c,px(d,R-18),py(d,R-18),7,2.5f,CYAN);}}
+        if(PowerBand.onBars){float[] z=PowerBand.zones();bandArc(c,z[0],z[1],R+4,acc);bandArc(c,z[2],z[3],R+9,PowerBand.PSC);}
         // 3 s peak, needle
         if(!Float.isNaN(rpm)&&(rpm>peak||now-peakAt>3000)){peak=rpm;peakAt=now;}
         if(peak>0){float d=ang(peak);line(c,px(d,R-30),py(d,R-30),px(d,R-4),py(d,R-4),3,acc);}
@@ -132,6 +133,11 @@ final class TachoCluster extends ClusterKit {
 
     // ---- the still parts, drawn once ----
     @Override void trim(){super.trim();face=recycle(face);faceKey="";}
+    /** RPM 바에 파워 밴드: one band (rpm a..b) as a 3 px arc at radius rr; nothing when not learned. */
+    private void bandArc(Canvas c,float a,float b,float rr,int col){
+        if(Float.isNaN(a)||b<=a)return;float d0=ang(a),d1=ang(b);if(d1<=d0)return;
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(Theme.current().map(col));arc.set(CX-rr,CY-rr,CX+rr,CY+rr);c.drawArc(arc,d0,d1-d0,false,p);p.setStyle(Paint.Style.FILL);
+    }
     private Bitmap buildFace(int acc){
         Bitmap b=bitmap((int)W,(int)H);Canvas c=new Canvas(b);
         fill(c,0,0,W,H,BG);

@@ -142,6 +142,7 @@ final class CircuitCluster extends ClusterKit {
         float top=prof.maxRpm,red=prof.redline,w=R-L;
         fill(c,L,352,R,362,LN);fill(c,L+w*red/top,352,R,362,0xff3a1a1e);
         if(!Float.isNaN(rpm))fill(c,L,352,L+w*clamp(rpm/top,0,1),362,rpm>=red?BAD:ACC);
+        PowerBand.marks(c,p,L,R,0,top,364,3);
         // top speed, this lap and the last
         text(c,t("최고 속도"),L,392,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);
         bold(c,fmt("%.0f",vmax)+" / "+fmt("%.0f",lastVmax)+" km/h",R,392,15,TX,Paint.Align.RIGHT);

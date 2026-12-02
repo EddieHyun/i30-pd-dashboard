@@ -48,6 +48,13 @@ public final class PowerCurveTest {
         check(PowerCurve.tabAt(0,600,300)==1&&PowerCurve.tabAt(3,600,300)==0&&PowerCurve.tabAt(0,100,300)==3&&PowerCurve.tabAt(2,100,300)==1&&PowerCurve.tabAt(1,399,300)==0&&PowerCurve.tabAt(1,400,300)==2,"right half = next tab, left half = previous, round the ends (400 is right)");
         check(PowerCurve.tabAt(0,600,30)==-1&&PowerCurve.tabAt(0,600,52+430)==-1,"the header and what is below the body are no tab taps");
         check(!PowerCurve.onBody(52+20)&&PowerCurve.onBody(52+60)&&!PowerCurve.onBody(20)&&PowerCurve.onBody(300),"a long press clears only from under the strip (never from the strip: a tab tap is no hold)");
+        // RPM 바에 파워 밴드: nothing learned = nothing drawn; the zones follow the curve and are the same array until it changes
+        PowerCurve zb=new PowerCurve();float[] z0=zb.zones();
+        check(Float.isNaN(z0[0])&&Float.isNaN(z0[2])&&zb.zones()==z0,"no curve: no bands, and a second frame reuses the result");
+        for(int k=1500;k<6500;k+=100){float nm=k<4500?270:270-(k-4500)*0.06f;zb.learn(k+50,nm,nm*(k+50)/7022f,95,85);}
+        float[] z1=zb.zones();
+        check(z1!=z0&&z1[0]<=1800&&z1[1]>=4500&&z1[1]<=4800,"torque band round the plateau: "+z1[0]+"-"+z1[1]);
+        check(z1[2]>z1[0]+1500&&z1[3]>z1[1]&&z1[2]<z1[3]&&zb.zones()==z1,"power band higher up: "+z1[2]+"-"+z1[3]);
         System.out.println("PowerCurveTest ok, "+checks+" checks");
     }
 }

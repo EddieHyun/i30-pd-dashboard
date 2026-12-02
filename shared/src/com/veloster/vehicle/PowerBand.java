@@ -41,6 +41,21 @@ final class PowerBand {
         c.drawBitmap(bmp,x,y,null);
         if(!Float.isNaN(rpm)&&rpm>=1000&&rpm<=mx){float cx=x+(rpm-1000)/(mx-1000)*w;p.setStyle(Paint.Style.FILL);p.setColor(Theme.current().map(FG));c.drawRect(cx-1.5f,y-3,cx+1.5f,y+h+3,p);}
     }
+    // ---- 설정 → 주행 모드 → RPM 바에 파워 밴드 (default off): two thin lines laid over the RPM bars of other screens ----
+    /** On: F1, 퍼포먼스, 쇼, 클래식, 랠리, 야간, 서킷, 신스웨이브 and RPM (타코) draw marks(...) / TachoCluster its arcs under their RPM bar. */
+    public static volatile boolean onBars;
+    static final int PSC=0xffffa83a;   // power: the 출력·토크 screen's orange; torque takes the accent
+    static float[] zones(){return PowerCurve.shared().zones();}
+    /** The marks on a straight bar (x0..x1 = rpm lo..hi): the torque band h tall at y, the power band right under it. Two
+     *  rects; nothing while the option is off or nothing is learned. The bar's own colours are not touched. */
+    static void marks(Canvas c,Paint p,float x0,float x1,float lo,float hi,float y,float h){
+        if(!onBars)return;float[] z=zones();
+        span(c,p,x0,x1,lo,hi,z[0],z[1],y,h,accent());span(c,p,x0,x1,lo,hi,z[2],z[3],y+h+1,h,PSC);
+    }
+    private static void span(Canvas c,Paint p,float x0,float x1,float lo,float hi,float a,float b,float y,float h,int col){
+        if(Float.isNaN(a))return;float f0=Math.max(0,Math.min(1,(a-lo)/(hi-lo))),f1=Math.max(0,Math.min(1,(b-lo)/(hi-lo)));if(f1<=f0)return;
+        p.setShader(null);p.setStyle(Paint.Style.FILL);p.setColor(Theme.current().map(col));c.drawRect(x0+(x1-x0)*f0,y,x0+(x1-x0)*f1,y+h,p);
+    }
     /** Frees the bitmap (the screen is left, the window is gone). */
     void trim(){if(bmp!=null&&!bmp.isRecycled())bmp.recycle();bmp=null;key="";}
 }

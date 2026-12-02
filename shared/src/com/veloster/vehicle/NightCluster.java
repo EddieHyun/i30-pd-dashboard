@@ -25,6 +25,7 @@ final class NightCluster extends ClusterKit {
         fill(c,x0,y,x1,y+3,0xff0d1114);
         fill(c,x0,y,x0+(x1-x0)*f,y+3,!Float.isNaN(rpm)&&rpm>prof.redline-1000?0xffa8742a:ACC);
         float rx=x0+(x1-x0)*prof.redline/prof.maxRpm;fill(c,rx,y-6,rx+2,y+9,0xff4a1d1a);
+        PowerBand.marks(c,p,x0,x1,0,prof.maxRpm,y+11,2);
         bold(c,fmt("%,.0f",rpm),x1,y-10,15,0xff3b464e,Paint.Align.RIGHT);
         arrow(c,48,1,v(Telemetry.TURN_LEFT)>0&&blink(now,800));arrow(c,752,-1,v(Telemetry.TURN_RIGHT)>0&&blink(now,800));
         // warning slot: dark unless something needs attention

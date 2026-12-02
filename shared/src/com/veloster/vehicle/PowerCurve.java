@@ -60,6 +60,15 @@ public final class PowerCurve {
         return new float[]{LO+l*STEP,LO+(h+1)*STEP};
     }
 
+    private int zVer=Integer.MIN_VALUE;private float[] zone;
+    /** RPM 바에 파워 밴드: {torque lo, hi, power lo, hi} rpm where the smoothed curve is at least 95 % of its peak, NaN when
+     *  nothing is learned. Worked out again only when the curve changed (version); a frame just reads it. */
+    public float[] zones(){
+        int v=version;float[] z=zone;
+        if(z==null||v!=zVer){float[] t=band(smooth(tq),.95f),w=band(smooth(ps),.95f);z=new float[]{t[0],t[1],w[0],w[1]};zone=z;zVer=v;}
+        return z;
+    }
+
     // ---- full-throttle runs ----
     public static final class Run {
         public final float[] rpm=new float[MAXPTS],nm=new float[MAXPTS],ps=new float[MAXPTS],kmh=new float[MAXPTS];final long[] ms=new long[MAXPTS];

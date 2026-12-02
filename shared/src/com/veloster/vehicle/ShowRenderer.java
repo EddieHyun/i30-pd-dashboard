@@ -98,6 +98,7 @@ public final class ShowRenderer {
         p.setStyle(Paint.Style.FILL);
         // baseline + rpm ticks
         p.setColor(T(LINE));p.setStrokeWidth(1);c.drawLine(gl,gb,gr,gb,p);
+        PowerBand.marks(c,p,gl,gr,0,prof.maxRpm,gb-8,3);
         int km=(int)(prof.maxRpm/1000f),stepk=km>6?2:1;
         for(int k=0;k<=km;k+=stepk){float x=gl+(gr-gl)*Math.min(1f,k*1000f/prof.maxRpm);c.drawLine(x,gb,x,gb+4,p);text(c,String.valueOf(k),x,gb+18,10,MUTED,Paint.Align.CENTER);}
         // moving dot on the curve

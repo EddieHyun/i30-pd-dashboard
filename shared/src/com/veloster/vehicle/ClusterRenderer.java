@@ -183,6 +183,7 @@ public final class ClusterRenderer {
             fill(c,l+i*w+1,b-h,l+(i+1)*w-1,b,col);
         }
         for(int g=1;g<=prof.topGear;g++)bigItalic(c,String.valueOf(g),l+(rr-l)*(g-.5f)/prof.topGear,t+10,13,hero,Paint.Align.CENTER);
+        PowerBand.marks(c,p,l,rr,0,prof.maxRpm,b+2,3);
     }
 
     // ---- Retro -----------------------------------------------------------------------------------------------
@@ -250,6 +251,7 @@ public final class ClusterRenderer {
         }
         if(!Float.isNaN(rpm)){float x=l+(rr-l)*Math.max(0,Math.min(1,rpm/prof.maxRpm));fill(c,x-2,56,x+2,98,0xffffffff);}
         frame(c,l,60,rr,94,fr);
+        PowerBand.marks(c,p,l,rr,0,prof.maxRpm,96,2.5f);
         // Speed | gear | boost, tyres | gear | temperatures, then four small boxes.
         frame(c,12,102,262,162,fr);wide(c,fmt("%.0f",v(7)),137,150,40,0xffffffff);
         frame(c,538,102,788,162,fr);wide(c,fmt("%.2f",v(Telemetry.BOOST)),663,150,36,0xffffffff);

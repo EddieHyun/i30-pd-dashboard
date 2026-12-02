@@ -184,6 +184,8 @@ public final class UiText {
         EN.put("RED ALERT · 급제동","RED ALERT · hard braking");
         EN.put("RPM","RPM");
         EN.put("RPM 막대","RPM bar");
+        EN.put("RPM 바 아래 얇은 선 · 파랑 = 최대 토크 95 %↑ · 주황 = 최대 출력 95 %↑","Thin lines under the RPM bar · blue = 95 %+ of peak torque · orange = 95 %+ of peak power");
+        EN.put("RPM 바에 파워 밴드","Power band on RPM bars");
         EN.put("SHIFT 경고 · 빨간 구간 · 이름을 누르면 기본값","SHIFT warnings · red zones · tap the name for the default");
         EN.put("TCS/ESC 끄기 스위치 이상","TCS/ESC off switch malfunction");
         EN.put("USB 디버깅","USB debugging");
