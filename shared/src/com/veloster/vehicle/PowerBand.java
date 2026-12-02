@@ -11,7 +11,7 @@ import android.graphics.Paint;
  * changes, at most every 500 ms while the curve grows); a frame adds the tick.
  */
 final class PowerBand {
-    static final int TRACK=0xff10181d,CELL=0xff0c1216,FG=0xffe9eef1,RED=0xffff3b30;
+    static final int TRACK=0xff10181d,CELL=0xff17212a,FG=0xffe9eef1,RED=0xffff3b30;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private Bitmap bmp;private String key="";private long at=Long.MIN_VALUE/2;
 

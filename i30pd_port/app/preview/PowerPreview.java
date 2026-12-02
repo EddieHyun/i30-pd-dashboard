@@ -26,12 +26,15 @@ public final class PowerPreview {
             for(int i=0;i<b.length;i++)b[i]=(byte)Integer.parseInt(hex.substring(i*2,i*2+2),16);
             if(b.length<12)continue;int c=b[9]&255,i=11;
             for(int q=0;q<c&&i+2<=b.length;q++){int f=b[i]&255,l=b[i+1]&255;if(i+2+l>b.length)break;byte[] p=new byte[l];System.arraycopy(b,i+2,p,0,l);m.hscanPd(0xc7,f,p,clock[0]);i+=2+l;}
-            Telemetry.Sample[] s=m.snapshot(clock[0]);st.update(s,clock[0]);PowerCurve.Run was=k.pc.last;k.background(s,clock[0]);
+            Telemetry.Sample[] s=m.snapshot(clock[0]);st.update(s,clock[0]);PowerCurve.Run was=k.pc.last;k.background(s,clock[0]);learnFrom(s,clock[0]);
             if(k.pc.last!=was&&LOGRUNS)System.out.println("run "+n+": "+k.pc.last.peakPs+" PS @"+k.pc.last.peakPsRpm+" start "+k.pc.last.startKmh+" km/h, "+k.pc.last.seconds()+" s, 0-100 "+k.pc.last.t0100+", 60-120 "+k.pc.last.t60120);
             clock[0]+=STEP;
         }
         return m;
     }
+    static float rv(Telemetry.Sample[] s,int i){return s[i].valid?s[i].value:Float.NaN;}
+    /** What VehicleDash.powerTick does in the app, from a snapshot. */
+    static void learnFrom(Telemetry.Sample[] s,long now){PowerCluster.learn(rv(s,0),rv(s,Telemetry.TORQUE),rv(s,Telemetry.POWER),rv(s,9),rv(s,Telemetry.ENGINE_LOAD),rv(s,7),now);}
     static List<String> read(String f)throws Exception{
         List<String> raw=new ArrayList<>();
         for(String line:Files.readAllLines(new File(f).toPath(),StandardCharsets.UTF_8))if(line.startsWith("RAW "))raw.add(line.substring(4).replace(" ","").trim());
@@ -62,6 +65,7 @@ public final class PowerPreview {
     /** A made-up 1.6 T-GDi torque curve for the synthetic run (N·m): plateau 2500-4500, 203 PS at 5600. */
     static float synNm(float rpm){float[] r={1000,1500,2000,2500,3000,3900,4500,5000,5600,6000,6500,7000},k={15,22.5f,28.5f,31.2f,31.9f,32f,30.4f,28.4f,25.9f,24f,21.6f,19f};
         for(int i=0;i<r.length-1;i++)if(rpm<=r[i+1]){float u=(rpm-r[i])/(r[i+1]-r[i]);return(k[i]+(k[i+1]-k[i])*u)*9.80665f*0.97f;}return k[k.length-1]*9.80665f;}
+    static void check(boolean b,String m){if(!b)throw new AssertionError(m);}
     static void save(File out,String name,BufferedImage i)throws Exception{ImageIO.write(i,"png",new File(out,name+".png"));}
     static BufferedImage scale(BufferedImage s,double f){
         BufferedImage o=new BufferedImage((int)(s.getWidth()*f),(int)(s.getHeight()*f),BufferedImage.TYPE_INT_RGB);Graphics2D g=o.createGraphics();
@@ -97,45 +101,45 @@ public final class PowerPreview {
         for(int i=0;i<4;i++){k.view=i;BufferedImage tmp=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);Count cc=new Count(tmp.createGraphics());
             k.frame(cc,live.snapshot(now),live,st,prof,now,null);cc=new Count(tmp.createGraphics());k.frame(cc,live.snapshot(now),live,st,prof,now+10,null);   // second frame: the cache is good
             System.out.println("steady frame view "+(i+1)+": "+cc);}
-        // run view with a run just finished: the sample after the pull, TQI back down, still a "last run"
-        // one-liners: race page + band row, floating strip
+        // ---- the real wiring: PitRenderer draws the page, the taps are VehicleDash's (clusterTap) ----
+        PowerCurve.shared().last=syn;
+        PitRenderer e=new PitRenderer();e.setSymmetric(true);e.setPage(ClusterPicker.page(ClusterPicker.POWER));
+        if(!e.powerShown())throw new AssertionError("the 출력·토크 page is not the power screen");
+        BufferedImage[] tab=new BufferedImage[4];
+        for(int i=0;i<4;i++){
+            for(int f=0;f<2;f++){tab[i]=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);e.draw(new android.graphics.Canvas(tab[i].createGraphics()),800,480,false,live,now+f*600,0,false,null);}
+            save(out,"p_tab"+(i+1),tab[i]);
+            if(!e.clusterTap(600,300))throw new AssertionError("a tap on the right half did not step the tab");   // next tab, 4th -> 1st
+        }
+        check(e.clusterTap(100,300),"left half taps");check(e.clusterTap(100,300),"left half taps");   // 1st -> 4th -> 3rd
+        e.clusterTap(16+194*1+50,52+20);   // the strip: tab 2
+        BufferedImage strip2=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);e.draw(new android.graphics.Canvas(strip2.createGraphics()),800,480,false,live,now+1200,0,false,null);
+        save(out,"p_tab_after_strip_tap",strip2);
+        // race page: the line off (as before) and on
         PitRenderer race=new PitRenderer();race.setSymmetric(true);race.setPage(PitRenderer.PAGE_RACE);
-        BufferedImage rimg=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);race.draw(new android.graphics.Canvas(rimg.createGraphics()),800,480,false,live,now,0,false,null);
-        BufferedImage rmix=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);{Graphics2D g=rmix.createGraphics();g.drawImage(rimg,0,0,null);g.dispose();}
-        {k.frame(new android.graphics.Canvas(rimg.createGraphics()),live.snapshot(now),live,st,prof,now,null);}   // keeps k's s/now current for miniBand
-        android.graphics.Canvas rc=new android.graphics.Canvas(rmix.createGraphics());
-        k.s=live.snapshot(now);k.now=now;k.prof=prof;
-        int bandY=Integer.getInteger("preview.bandY",432);
-        {Graphics2D g=rmix.createGraphics();g.setColor(new Color(0x06080a));g.fillRect(0,bandY-26,800,480-bandY+26);g.dispose();}
-        k.miniBand(rc,20,bandY,760,16);
-        {Graphics2D g=rmix.createGraphics();caption(g,"PS "+Math.round(k.v(Telemetry.POWER))+"  ·  "+Telemetry.format("%.1f",k.v(Telemetry.TORQUE))+" kgf·m",24,bandY-6,15,new Color(0xe9eef1));g.dispose();}
-        save(out,"mini_race",rmix);
-        BufferedImage fl=new BufferedImage(420,150,BufferedImage.TYPE_INT_RGB);{Graphics2D g=fl.createGraphics();g.setColor(new Color(0x20262b));g.fillRect(0,0,420,150);
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setColor(new Color(0x06080a));g.fillRoundRect(10,10,400,130,22,22);g.dispose();}
-        android.graphics.Canvas fc=new android.graphics.Canvas(fl.createGraphics());
-        k.miniBand(fc,24,96,372,14);
-        {Graphics2D g=fl.createGraphics();g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            caption(g,Math.round(k.v(Telemetry.POWER))+" PS",26,64,34,new Color(0xe9eef1));caption(g,Telemetry.format("%.1f",k.v(Telemetry.TORQUE))+" kgf·m",200,64,34,new Color(0xe9eef1));
-            caption(g,"밴드 안  "+Math.round(100*k.v(Telemetry.POWER)/207.3)+"% of peak",26,134,16,new Color(0x8b979d));g.dispose();}
-        save(out,"mini_float",fl);
+        BufferedImage roff=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB),ron=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+        RaceRenderer.powerLine=false;race.draw(new android.graphics.Canvas(roff.createGraphics()),800,480,false,live,now,0,false,null);save(out,"p_race_off",roff);
+        RaceRenderer.powerLine=true;race.draw(new android.graphics.Canvas(ron.createGraphics()),800,480,false,live,now,0,false,null);race.draw(new android.graphics.Canvas(ron.createGraphics()),800,480,false,live,now+700,0,false,null);save(out,"p_race_on",ron);
+        RaceRenderer.powerLine=false;
+        // floating window: the card with and without the strip
+        int shape0=FloatPanel.shape;boolean glide0=FloatPanel.glideOn;FloatPanel.glideOn=false;
+        BufferedImage[] fl=new BufferedImage[2];
+        for(int on=0;on<2;on++){FloatPanel.powerStrip=on==1;FloatPanel.shape=FloatPanel.CARD;int n=4,sz=1;
+            int w=FloatPanel.width(FloatPanel.CARD,n,sz),h=FloatPanel.height(FloatPanel.CARD,n,sz);
+            fl[on]=new BufferedImage(w+40,h+40,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g2=fl[on].createGraphics();g2.setColor(new Color(0x20262b));g2.fillRect(0,0,w+40,h+40);g2.translate(20,20);
+            Telemetry.Sample[] q=live.snapshot(now);FloatPanel.draw(new android.graphics.Canvas(g2),FloatPanel.CARD,n,sz,q,prof,now);FloatPanel.draw(new android.graphics.Canvas(g2),FloatPanel.CARD,n,sz,q,prof,now+700);
+            save(out,"p_float_"+(on==1?"on":"off"),fl[on]);}
+        FloatPanel.powerStrip=false;FloatPanel.shape=shape0;FloatPanel.glideOn=glide0;
+        System.out.println("float height "+FloatPanel.height(FloatPanel.CARD,4,1)+" -> with the strip "+(fl[1].getHeight()-40));
 
-        // ---- comparison sheet (4 proposals) ----
-        String[] ti={"1 실시간 곡선","2 단수별 견인력 지도","3 파워 밴드 바","4 풀가속 기록"};
-        BufferedImage sheet=new BufferedImage(1640,1070,BufferedImage.TYPE_INT_RGB);Graphics2D g=sheet.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);g.setColor(new Color(0x101417));g.fillRect(0,0,1640,1070);
-        for(int i=0;i<4;i++){int x=20+(i%2)*810,y=80+(i/2)*500;caption(g,ti[i],x,y-10,22,new Color(0xe9eef1));g.drawImage(v[i],x,y,null);}
-        caption(g,"i30 PD 출력·토크 화면 시안 — 실차 12-01 로그 재생(207 PS @5820), 이 차가 낸 값만 표시(다이노 기준선 없음)",20,30,20,new Color(0x5fe3e0));
-        g.dispose();save(out,"sheet_4proposals",sheet);
-
-        // ---- recommended combination sheet ----
-        BufferedImage rec=new BufferedImage(1640,1050,BufferedImage.TYPE_INT_RGB);g=rec.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);g.setColor(new Color(0x101417));g.fillRect(0,0,1640,1050);
-        caption(g,"추천 조합: [출력·토크] 새 화면(탭 = 다이노 · 견인력 · 파워밴드 · 풀가속)  +  파워 밴드 한 줄을 레이스·플로팅에",20,28,20,new Color(0x5fe3e0));
-        caption(g,"새 화면 첫 탭 = 다이노 (4안은 같은 화면 오른쪽 탭, 파워밴드 · 견인력도 탭)",20,70,18,new Color(0xe9eef1));g.drawImage(v[0],20,80,null);
-        caption(g,"같은 화면 · 풀가속 탭",840,70,18,new Color(0xe9eef1));g.drawImage(v[3],830,80,null);
-        caption(g,"레이스 화면 맨 아래 한 줄 (3안 축소판, 시안: THROTTLE·SPARK 줄 자리를 바꿔 넣음)",20,590,18,new Color(0xe9eef1));g.drawImage(scale(rmix,0.9),20,600,null);
-        caption(g,"플로팅 창 한 줄 (3안 축소판)",760,590,18,new Color(0xe9eef1));g.drawImage(fl,760,600,null);
-        caption(g,"견인력·파워밴드 탭도 같은 화면 안에",1200,590,18,new Color(0xe9eef1));g.drawImage(scale(v[1],0.45),1200,610,null);g.drawImage(scale(v[2],0.45),1200,820,null);
-        g.dispose();save(out,"sheet_recommended",rec);
+        // ---- one sheet: the four tabs, the race line off / on, the floating strip ----
+        BufferedImage sheet=new BufferedImage(1640,1530,BufferedImage.TYPE_INT_RGB);Graphics2D g=sheet.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);g.setColor(new Color(0x101417));g.fillRect(0,0,1640,1530);
+        caption(g,"출력·토크 (화면 33) — 실차 12-01 로그 재생(207 PS @5820), 이 차가 낸 값만, 다이노 기준선 없음 · 오른쪽 절반 탭 = 다음 탭",20,30,20,new Color(0x5fe3e0));
+        String[] ti={"1 다이노","2 견인력","3 파워밴드","4 풀가속"};
+        for(int i=0;i<4;i++){int x=20+(i%2)*810,y=80+(i/2)*500;caption(g,ti[i],x,y-10,20,new Color(0xe9eef1));g.drawImage(tab[i],x,y,null);}
+        caption(g,"레이스 화면 맨 아래 줄: 끔(기존) / 켬(설정 → 주행 모드 → 레이스 파워 밴드)",20,1090,20,new Color(0xe9eef1));
+        g.drawImage(scale(roff,0.98),20,1100,null);g.drawImage(scale(ron,0.98),830,1100,null);
+        g.dispose();save(out,"p_sheet",sheet);
     }
 }
