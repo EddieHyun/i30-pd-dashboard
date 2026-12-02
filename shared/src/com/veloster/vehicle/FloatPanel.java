@@ -524,7 +524,7 @@ public final class FloatPanel {
             c.drawLine(cx+(float)Math.cos(a)*in,cy+(float)Math.sin(a)*in,cx+(float)Math.cos(a)*o,cy+(float)Math.sin(a)*o,p);p.setStyle(Paint.Style.FILL);
             text(c,"▲ "+Tiles.text(fmt(sig),pk),cx,cy-ar*.42f,9*k,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
         String val=valText(LAST_Q,sig,v),unit=Telemetry.UNITS[fmt(sig)];float size=24*k,room=ar*1.5f;
-        p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);float vw=p.measureText(val);if(vw>room)size*=room/vw;
+        p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);float vw=NumText.width(val,p);if(vw>room)size*=room/vw;
         text(c,val,cx,cy+size*.36f,size,Float.isNaN(v)?MUT:col,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         if(unit!=null&&!unit.isEmpty())text(c,unit,cx,cy+size*.36f+13*k,10*k,MUT,Paint.Align.CENTER,Typeface.DEFAULT);
     }
@@ -573,5 +573,5 @@ public final class FloatPanel {
     private static void fill(Canvas c,float l,float tp,float rr,float bt,int color){p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawRect(l,tp,rr,bt,p);}
     private static void text(Canvas c,String s,float x,float y,float size,int color,Paint.Align a,Typeface face){
         p.setTypeface(face);p.setTextSize(size);p.setTextAlign(a);p.setColor(color);NumText.draw(c,s,x,y,p);}
-    private static float width(String s,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return p.measureText(s);}
+    private static float width(String s,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return NumText.width(s,p);}
 }

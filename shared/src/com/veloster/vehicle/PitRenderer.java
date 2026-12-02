@@ -448,10 +448,10 @@ public final class PitRenderer {
             else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,true);text(c,UiText.t(sub),tx,t+h/2+17,12,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
             if(cat==SettingsLayout.RPM&&(i<SettingsLayout.RPM_BEEP||i==SettingsLayout.RPM_BEEP_VOL)||cat==SettingsLayout.SOUND&&i>=SettingsLayout.SOUND_VOLUME&&i<=SettingsLayout.SOUND_LEAD||cat==SettingsLayout.FX&&(i==SettingsLayout.FX_VOL||i==SettingsLayout.FX_CHIME)){   // value, then − and +
                 float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+"%"):cat==SettingsLayout.SOUND?soundValue(i):i==SettingsLayout.RPM_BEEP_VOL?beepVol+"%":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
-                paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-paint.measureText(v),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too
+                paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-NumText.width(v,paint),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too
                 stepButton(c,"−",SettingsLayout.stepMinusL(),by,dim);stepButton(c,"+",SettingsLayout.stepPlusL(),by,dim);
             }
-            if(value!=null){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);String v=UiText.t(value);text(c,v,l+w-20-paint.measureText(v),t+h/2+7,18,sel||(cat==SettingsLayout.MODE&&i>=SettingsLayout.MODE_FIRST||cat==SettingsLayout.SOUND||cat==SettingsLayout.FX||cat==SettingsLayout.RPM)&&!dim?BLUE:MUTED,true);}
+            if(value!=null){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);String v=UiText.t(value);text(c,v,l+w-20-NumText.width(v,paint),t+h/2+7,18,sel||(cat==SettingsLayout.MODE&&i>=SettingsLayout.MODE_FIRST||cat==SettingsLayout.SOUND||cat==SettingsLayout.FX||cat==SettingsLayout.RPM)&&!dim?BLUE:MUTED,true);}
         }
         if(paneScroll){c.restore();drawScrollHint(c,settingsScroll,SettingsLayout.maxPaneScroll(cat));}
         if(cat==SettingsLayout.DIAG){   // who made it, under the rows: an APK passed on alone carries no README or LICENSE
@@ -852,7 +852,7 @@ public final class PitRenderer {
     }
     private void fitted(Canvas c,String s,float x,float y,float size,float width,int color){
         paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);
-        float measured=paint.measureText(s);
+        float measured=NumText.width(s,paint);
         text(c,s,x,y,measured>width?size*width/measured:size,color,false);
     }
     /** Left-aligned numeric readout with a fixed digit cell, so a narrow 1 in the middle does not shift the other digits (no jitter). */
@@ -976,7 +976,7 @@ public final class PitRenderer {
     }
     private void centered(Canvas c,String s,float x,float y,float size,int color,boolean bold){
         paint.setTextSize(size);paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
-        text(c,s,x-paint.measureText(s)/2,y,size,color,bold);
+        text(c,s,x-NumText.width(s,paint)/2,y,size,color,bold);   // the width draw() gives it: with the plain measureText a narrow 1 moved the whole centred number (F1 speed / rpm / gear)
     }
     /** Start-up welcome sweep, drawn on top of the live dashboard for t in 0..1 then gone: a dark cover that fades
      * out, an accent wipe left to right and the i30 PD badge easing in. Pure overlay; it never blocks the data. */
@@ -1060,7 +1060,7 @@ public final class PitRenderer {
         for(int k=0;k<2;k++){float v=clutchT(Telemetry.DCT_LIFE_A_ODD+k),ty=y+48+k*26;
             text(c,n[k],x+10,ty,12,MUTED,false);
             String s=Float.isNaN(v)?"—":Fmt.f("%.1f",v);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(17);
-            text(c,s,x+w-12-paint.measureText(s),ty,17,BLUE,true);}
+            text(c,s,x+w-12-NumText.width(s,paint),ty,17,BLUE,true);}
         boolean none=Float.isNaN(clutchT(Telemetry.DCT_LIFE_A_ODD))&&Float.isNaN(clutchT(Telemetry.DCT_LIFE_A_EVEN));
         text(c,UiText.t(none&&ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음":"잔량인지 확인 중 · 주행거리와 함께 알려 주세요"),x+10,y+88,9,MUTED,false);
     }
