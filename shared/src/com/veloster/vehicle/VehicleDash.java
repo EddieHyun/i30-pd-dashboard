@@ -299,6 +299,18 @@ public final class VehicleDash extends View implements Runnable {
         if(touching&&!blocked&&!picker&&getVisibility()==VISIBLE&&overviewDown==Telemetry.POWER&&overviewLayout.hit(downX,downY)==Telemetry.POWER){
             touching=false;Telemetry.POWER_PEAK.reset();Telemetry.TORQUE_PEAK.reset();invalidate();}
     }};
+    /** Hold the 출력·토크 screen 1 s (under its tab strip): ask whether to clear the learned curve and the best run. */
+    private final Runnable powerHold=new Runnable(){public void run(){
+        if(touching&&!blocked&&!picker&&getVisibility()==VISIBLE&&renderer.powerShown()&&PowerCluster.onBody(downY)){touching=false;powerAsk();invalidate();}
+    }};
+    /** 곡선·기록 지우기 (the screen's hold, 설정 → 진단): the curve and the runs, not the settings. */
+    private void powerAsk(){
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("출력·토크 곡선·기록 지우기"))
+            .setMessage(UiText.t("이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록을 지웁니다. 다시 달리면 채워집니다."))
+            .setPositiveButton(UiText.t("지우기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+                powerClear();Toast.makeText(activity,UiText.t("지웠습니다"),Toast.LENGTH_SHORT).show();invalidate();}})
+            .setNegativeButton(UiText.t("취소"),null).show();
+    }
     /** Hold the 에코 fare 1 s: a new trip. */
     private final Runnable ecoHold=new Runnable(){public void run(){
         EcoCluster.holding=false;
@@ -393,7 +405,7 @@ public final class VehicleDash extends View implements Runnable {
         catch(ClassCastException e){PlatePixels.wide="";PlatePixels.narrow="";}
         try{Weather.selectSky(a.getSharedPreferences("pit_vehicle_ui",0).getString("sky_8bit","auto"));}
         catch(ClassCastException e){Weather.selectSky("auto");}
-        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=p.getBoolean("tbt_band",true);PitRenderer.headerLogo=p.getBoolean("header_logo",false);speedCalOn=p.getBoolean("speed_cal",false);speedCal.restore(p.getFloat("speed_cal_ratio",Float.NaN),p.getInt("speed_cal_samples",0));modeScreen=p.getBoolean("mode_screen",false);
+        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=p.getBoolean("tbt_band",true);RaceRenderer.powerLine=p.getBoolean("power_line",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);speedCalOn=p.getBoolean("speed_cal",false);speedCal.restore(p.getFloat("speed_cal_ratio",Float.NaN),p.getInt("speed_cal_samples",0));modeScreen=p.getBoolean("mode_screen",false);
             naviOsd=p.getBoolean("navi_osd",false);naviHud=p.getBoolean("navi_hud",false);naviAlpha=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=ClusterPicker.validTarget(p.getInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),ClusterPicker.MODE_DEFAULT[k]));}
         catch(ClassCastException e){/* Both options off for an incompatible saved value. */}
@@ -682,6 +694,7 @@ public final class VehicleDash extends View implements Runnable {
         if(t<0||t!=SettingsLayout.floatHit(downX,downY,fw,fh,cr))return;
         if(t==SettingsLayout.F_ON){if(off)FloatPanel.shape=FloatPanel.lastShape;else{FloatPanel.lastShape=FloatPanel.shape;FloatPanel.shape=FloatPanel.OFF;}}
         else if(t==SettingsLayout.F_HIDE)FloatPanel.hideButton=!FloatPanel.hideButton;
+        else if(t==SettingsLayout.F_POWER)FloatPanel.powerStrip=!FloatPanel.powerStrip;
         else if(t==SettingsLayout.F_MUSIC){if(shape==FloatPanel.MUSIC)return;FloatPanel.musicStrip=!FloatPanel.musicStrip;}
         else if(t==SettingsLayout.F_SKIN||t==SettingsLayout.F_SKIN_DAY){if(FloatPanel.skin>=0&&!FloatPanel.round(shape))floatEdit=t==SettingsLayout.F_SKIN?SettingsLayout.SKIN_SHEET:SettingsLayout.SKIN_SHEET_DAY;return;}   // dim while 계기판 따라 is on, and for round gauges
         else if(t>=SettingsLayout.F_DN&&t<SettingsLayout.F_DN+SettingsLayout.F_DN_NAMES.length){if(FloatPanel.skin<0||FloatPanel.round(shape))return;FloatPanel.dn=t-SettingsLayout.F_DN;}   // 자동 / 낮 / 밤, dim like the looks
@@ -705,7 +718,7 @@ public final class VehicleDash extends View implements Runnable {
         try{int shape=p.getInt("float_shape",-1),size=p.getInt("float_size",1);
             if(shape<0){int old=p.getInt("float_style",0);shape=old==1||old==2?FloatPanel.CARD:old==3?FloatPanel.STRIP:old==4?FloatPanel.SIDE:FloatPanel.OFF;if(old==2)size=3;}   // the first test build's single choice
             FloatPanel.shape=shape>=FloatPanel.OFF&&shape<=FloatPanel.LAST_SHAPE?shape:FloatPanel.OFF;FloatPanel.size=Math.max(0,Math.min(FloatPanel.SIZES.length-1,size));
-            int n=p.getInt("float_count",4);FloatPanel.count=n>=1&&n<=FloatPanel.MAX_CELLS?n:4;FloatPanel.hideButton=p.getBoolean("float_hide_button",true);FloatPanel.musicStrip=p.getBoolean("float_music_strip",false);
+            int n=p.getInt("float_count",4);FloatPanel.count=n>=1&&n<=FloatPanel.MAX_CELLS?n:4;FloatPanel.hideButton=p.getBoolean("float_hide_button",true);FloatPanel.musicStrip=p.getBoolean("float_music_strip",false);FloatPanel.powerStrip=p.getBoolean("float_power_strip",false);
             int last=p.getInt("float_last_shape",FloatPanel.CARD);FloatPanel.lastShape=last>=FloatPanel.CARD&&last<=FloatPanel.LAST_SHAPE?last:FloatPanel.CARD;
             {int ef=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;if(!FloatPanel.fits(ef,FloatPanel.count))FloatPanel.count=FloatPanel.fitCount(ef,FloatPanel.count);}   // a count the shape takes (세로 띠 + RPM: 7)
             int cn=p.getInt("float_corner",0),co=p.getInt("float_color",0),al=p.getInt("float_alpha",1),skn=p.getInt("float_skin",FloatPanel.AUTO);
@@ -732,7 +745,7 @@ public final class VehicleDash extends View implements Runnable {
         catch(ClassCastException e){FloatPanel.shape=FloatPanel.OFF;}
     }
     private static void saveFloat(android.content.SharedPreferences.Editor e){
-        e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip).remove("float_style")
+        e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip).putBoolean("float_power_strip",FloatPanel.powerStrip).remove("float_style")
          .putInt("float_last_shape",FloatPanel.lastShape).putInt("float_corner",FloatPanel.corner).putInt("float_color",FloatPanel.color).putInt("float_alpha",FloatPanel.alpha).putInt("float_skin",FloatPanel.skin)
          .putInt("float_dn",FloatPanel.dn).putInt("float_skin_day",FloatPanel.skinDay).putInt("float_skin_night",FloatPanel.skinNight);
         for(int k=0;k<FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,FloatPanel.cells[k]).putInt("float_graph_"+k,FloatPanel.graphs[k]);}
@@ -743,6 +756,7 @@ public final class VehicleDash extends View implements Runnable {
     public static Telemetry.Sample[] floatSamples(int n){long now=SystemClock.elapsedRealtime();VehicleProfile prof=DATA.profile();
         for(int k=0;k<n;k++){int sig=FloatPanel.signal(k,prof);if(FloatPanel.quad(sig))for(int w=0;w<4;w++){int s=FloatPanel.quadSig(sig,w);FLOAT_Q[s]=DATA.sample(s,now);}else if(sig==FloatPanel.DCT2){FLOAT_Q[Telemetry.CLUTCH_ODD]=DATA.sample(Telemetry.CLUTCH_ODD,now);FLOAT_Q[Telemetry.CLUTCH_EVEN]=DATA.sample(Telemetry.CLUTCH_EVEN,now);}   // both clutches in one cell
             else if(sig>=0&&sig<FLOAT_Q.length)FLOAT_Q[sig]=DATA.sample(sig,now);}
+        if(FloatPanel.powerStrip){FLOAT_Q[Telemetry.POWER]=DATA.sample(Telemetry.POWER,now);FLOAT_Q[Telemetry.TORQUE]=DATA.sample(Telemetry.TORQUE,now);}
         FLOAT_Q[0]=DATA.sample(0,now);FLOAT_Q[8]=DATA.sample(8,now);FLOAT_Q[Telemetry.GEAR_SELECTOR]=DATA.sample(Telemetry.GEAR_SELECTOR,now);FLOAT_Q[Telemetry.HEAD_LAMP]=DATA.sample(Telemetry.HEAD_LAMP,now);return FLOAT_Q;}   // rpm and gear: the pill, 단수 중심 and 변속등 머리 show them; the headlamp: the day/night fallback
     /** 과속 차임 while the floating window is up (the dashboard's own frame does not run then). Needs the dashboard to have
      *  been opened once since boot: the sound path belongs to its view. */
@@ -839,7 +853,7 @@ public final class VehicleDash extends View implements Runnable {
         }catch(Throwable e){android.util.Log.w("VehicleDash","font "+name+": "+e);return null;}
     }
     protected void onAttachedToWindow() { super.onAttachedToWindow(); introStart=0; artwork.open();mediaReceiver.start(activity);Gps.start(activity);TbtReader.start(); post(this); }
-    protected void onDetachedFromWindow() { sound.play(-1);removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaReceiver.stop();artwork.close();Gps.stop();TbtReader.stop();super.onDetachedFromWindow(); }
+    protected void onDetachedFromWindow() { sound.play(-1);removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaReceiver.stop();artwork.close();Gps.stop();TbtReader.stop();super.onDetachedFromWindow(); }
     private boolean pickerSynced;
     public void run() {
         long delay=100;
@@ -962,11 +976,23 @@ public final class VehicleDash extends View implements Runnable {
         final SharedPreferences p=c.getApplicationContext().getSharedPreferences("pit_vehicle_ui",0);
         maintStore=new MaintItems.Store(){public String get(String k){return p.getString(k,"");}public void put(String k,String v){p.edit().putString(k,v).apply();}};
         MaintenanceCluster.store=maintStore;MaintLog.attach(maintStore);
+        PowerStore.load(p);powerPrefs=p;
     }
+    // ---- 출력·토크: the learning runs here, in both loops (the screen, the race page's line and the floating strip read the one PowerCurve) ----
+    private static volatile SharedPreferences powerPrefs;private static long powerAt=Long.MIN_VALUE;
+    private static float pv(int i,long now){Telemetry.Sample q=DATA.sample(i,now);return q!=null&&q.valid?q.value:Float.NaN;}
+    static void powerTick(long now){
+        SharedPreferences p=powerPrefs;if(p==null||now>=powerAt&&now-powerAt<25)return;powerAt=now;
+        PowerCluster.learn(pv(0,now),pv(Telemetry.TORQUE,now),pv(Telemetry.POWER,now),pv(9,now),pv(Telemetry.ENGINE_LOAD,now),pv(7,now),now);
+        PowerStore.maybeSave(p,now);
+    }
+    /** 곡선·기록 지우기 (설정 → 진단, or a hold on the 출력·토크 screen). */
+    static void powerClear(){SharedPreferences p=powerPrefs;if(p!=null)PowerStore.clear(p);else PowerCurve.shared().reset();}
     /** Both loops (this view's frames, the floating window's ticks): counts the drive, and once per start, after the first
      *  odometer, returns the reminder text for what is due (MaintJudge.due), else null. */
     private static long maintLastTick=Long.MIN_VALUE;
     public static String maintTick(){
+        powerTick(SystemClock.elapsedRealtime());
         MaintItems.Store st=maintStore;if(st==null)return null;
         long now=SystemClock.elapsedRealtime();
         if(maintLastTick!=Long.MIN_VALUE&&now>=maintLastTick&&now-maintLastTick<250)return null;   // MaintLog keeps 200 ms anyway: no snapshot per frame
@@ -1061,7 +1087,7 @@ public final class VehicleDash extends View implements Runnable {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
         if(neonPage!=null&&neonPage.view().getParent()!=null)neonPage.keepBar();   // a touch here came through 네온 드라이브's header gap
         if(event.getAction()==MotionEvent.ACTION_DOWN) {
-            removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);EcoCluster.holding=false;touching=true;downX=x;downY=y;lastMoveY=y;header.down(x,y);
+            removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;touching=true;downX=x;downY=y;lastMoveY=y;header.down(x,y);
             if(!blocked&&!picker&&header.onStrip(x,y))postDelayed(clusterHold,600);
             if(!blocked&&HeaderClock.hit(x,y))postDelayed(clockHold,600);
             gripRow=-1;dragRow=-1;sliderDrag=-1;removeCallbacks(dragTick);
@@ -1069,7 +1095,8 @@ public final class VehicleDash extends View implements Runnable {
                 if(gripRow>=0&&ClusterPicker.rows(order,hidden,fav)[gripRow]==ClusterPicker.OFF)gripRow=-1;}   // the 미사용 line stays put
             if(picker&&editing&&pickSlot<0&&floatEdit<0&&settingsCat==SettingsLayout.FLOAT){float[] sb=SettingsLayout.F_SIZE_BAR,ab=SettingsLayout.F_ALPHA_BAR;
                 if(x>=sb[0]&&x<=sb[2]&&y>=sb[1]&&y<=sb[3])sliderDrag=SettingsLayout.F_SIZE;else if(x>=ab[0]&&x<=ab[2]&&y>=ab[1]&&y<=ab[3])sliderDrag=SettingsLayout.F_ALPHA;}
-            removeCallbacks(lapHold);removeCallbacks(ecoHold);EcoCluster.holding=false;lapHeld=false;if(!blocked&&!picker&&onLap(x,y))postDelayed(lapHold,700);
+            removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;lapHeld=false;if(!blocked&&!picker&&onLap(x,y))postDelayed(lapHold,700);
+            if(!blocked&&!picker&&renderer.powerShown()&&PowerCluster.onBody(y))postDelayed(powerHold,1000);
             overviewDown=!cluster&&!gauges&&!graphs&&!symmetric&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
             removeCallbacks(peakHold);if(!picker&&overviewDown==Telemetry.POWER)postDelayed(peakHold,600);
             if(!blocked&&!picker&&((gauges&&gaugeEditor.hit(x,y)>=0)||(graphs&&graphLayout.hit(x,y)>=0)))postDelayed(editHold,600);   // not under the screen list
@@ -1089,11 +1116,11 @@ public final class VehicleDash extends View implements Runnable {
             if(Math.abs(y-downY)>=10)touching=false;   // a drag that scrolls is not a tap
             invalidate();return true;
         }
-        if(event.getAction()==MotionEvent.ACTION_MOVE&&header.move(x,y,event.getEventTime())){touching=false;removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);EcoCluster.holding=false;invalidate();return true;}
-        if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);EcoCluster.holding=false;}return true;}
-        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=false;gripRow=-1;dragRow=-1;sliderDrag=-1;removeCallbacks(dragTick);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);EcoCluster.holding=false;header.up();return true; }
+        if(event.getAction()==MotionEvent.ACTION_MOVE&&header.move(x,y,event.getEventTime())){touching=false;removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;invalidate();return true;}
+        if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;}return true;}
+        if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=false;gripRow=-1;dragRow=-1;sliderDrag=-1;removeCallbacks(dragTick);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;header.up();return true; }
         if(event.getAction()!=MotionEvent.ACTION_UP)return true;
-        removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);EcoCluster.holding=false;
+        removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;
         if(header.up(event.getEventTime())){touching=false;return true;}   // a strip scroll is never a tap
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
@@ -1156,8 +1183,9 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.MODE_COLOR)modeColor=!modeColor;
                     else if(i==SettingsLayout.MODE_SCREEN){modeScreen=!modeScreen;modeBack=-1;}
                     else if(i==SettingsLayout.MODE_TBT)PitRenderer.tbtBand=!PitRenderer.tbtBand;
+                    else if(i==SettingsLayout.MODE_POWER)RaceRenderer.powerLine=!RaceRenderer.powerLine;
                     else pickSlot=i-SettingsLayout.MODE_FIRST;
-                    e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen).putBoolean("tbt_band",PitRenderer.tbtBand);break;
+                    e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen).putBoolean("tbt_band",PitRenderer.tbtBand).putBoolean("power_line",RaceRenderer.powerLine);break;
                 case SettingsLayout.NAVI:naviTap(i,e);break;
                 case SettingsLayout.LANG:
                     if(i==SettingsLayout.UNIT_SPEED){speedCalOn=!speedCalOn;e.putBoolean("speed_cal",speedCalOn);break;}
@@ -1213,6 +1241,7 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.DIAG_STATUS)break;   // the status row: nothing to tap
                     if(i==SettingsLayout.DIAG_USB){usbAsk();break;}
                     if(i==SettingsLayout.DIAG_CLEAR){clearTestFiles();break;}
+                    if(i==SettingsLayout.DIAG_POWER){powerAsk();break;}
                     if(i==SettingsLayout.DIAG_USB_BOOT){renderer.usbAtBoot=!renderer.usbAtBoot;e.putBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,renderer.usbAtBoot);break;}
                     if(i==SettingsLayout.DIAG_HUB){   // the hub app ('내 앱'); a plain launch, nothing is changed
                         android.content.Intent hub=activity.getPackageManager().getLaunchIntentForPackage("com.veloster.carplayhub");

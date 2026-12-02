@@ -7,8 +7,8 @@ import android.graphics.Path;
 import android.graphics.Typeface;
 
 /**
- * 출력·토크 screen (proposal, not yet in ClusterPicker): what the engine makes at the rpm, speed and gear it is in now.
- * Four views under a tab strip (tap the strip), one data source (PowerCurve: the curve this car makes, learned while driving,
+ * 출력·토크 screen (ClusterPicker.POWER): what the engine makes at the rpm, speed and gear it is in now.
+ * Four views under a tab strip (tap a tab, or the right / left half of the screen for the next / previous one), one data source (PowerCurve: the curve this car makes, learned while driving,
  * and the full-throttle runs):
  *   0 다이노    x = rpm: torque and power curves learned from hard pulls (dotted: ), now = a dot on each.
  *   1 견인력    x = speed: wheel force per gear = torque x (rpm per km/h of the gear) x 0.377; where the next gear's curve
@@ -19,7 +19,8 @@ import android.graphics.Typeface;
  *
  * Built for the head unit: every curve, axis and bar is drawn once into a bitmap (again when the curve, the unit, the theme
  * or the language changes, and at most every 500 ms while it grows); a frame adds the cursor, the dots and the numbers.
- * The learning and the run recorder run in tick() (every frame, whichever screen shows). No glow, no dash effects.
+ * The learning and the run recorder run in learn(), called by VehicleDash.powerTick from both loops (the dashboard and the floating
+ * window), so whichever screen shows, the curve grows. No glow, no dash effects.
  */
 final class PowerCluster extends ClusterKit {
     private static final float W=800,H=428;
@@ -31,10 +32,10 @@ final class PowerCluster extends ClusterKit {
 
     static final float PS_DIV=7025f;   // PS = N·m x rpm / 7025 (the app's own: tq x rpm / 716.2 / 9.81)
 
-    final PowerCurve pc=new PowerCurve();
+    final PowerCurve pc=PowerCurve.shared();   // one curve for the screen, the race page's line and the floating strip
     int view;                                   // 0..3, the tab on show
     private final Bitmap[] plots=new Bitmap[4];private final String[] plotKeys={"","","",""};private final long[] plotAts=new long[4];   // one cached picture per view
-    private Bitmap mini;private String miniKey="";
+    private final PowerBand band=new PowerBand();
 
     private int accent(){int m=Theme.modeAccent();return m!=0?0xff000000|m:Theme.current().accent;}
     private static Typeface num(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}
@@ -42,15 +43,13 @@ final class PowerCluster extends ClusterKit {
     private float raw(int i){return i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)?s[i].value:Float.NaN;}
     private float rpmMax(){return (float)(Math.ceil((prof.redline+300)/1000f)*1000);}
 
-    @Override protected void tick(){
-        if(s==null||s.length<=Telemetry.ENGINE_LOAD)return;
-        float rpm=raw(0),nm=raw(Telemetry.TORQUE),ps=raw(Telemetry.POWER),ld=load(),kmh=raw(7),pedal=raw(9);
-        pc.learn(rpm,nm,ps,pedal,ld);pc.frame(now,rpm,nm,ps,pedal,kmh);
+    /** Every frame from VehicleDash.powerTick (>= 25 ms apart): raw N·m, PS, pedal %, TQI %, km/h; NaN = no value. */
+    static void learn(float rpm,float nm,float ps,float pedal,float ld,float kmh,long now){
+        PowerCurve c=PowerCurve.shared();c.learn(rpm,nm,ps,pedal,ld);c.frame(now,rpm,nm,ps,pedal,kmh);
     }
-    @Override boolean tap(float x,float y){
-        if(y<52+4||y>52+38)return false;
-        int i=(int)((x-16)/194);if(i<0||i>3||i==view)return false;view=i;return true;
-    }
+    private static final float TAB_W=PowerCurve.TAB_W;
+    @Override boolean tap(float x,float y){int i=PowerCurve.tabAt(view,x,y);if(i<0||i==view)return false;view=i;return true;}
+    static boolean onBody(float y){return PowerCurve.onBody(y);}
 
     // ---- units ----
     private String tqText(float nm){return Float.isNaN(nm)?"—":Telemetry.format(Telemetry.torqueFormat(),Telemetry.displayValue(Telemetry.TORQUE,nm));}
@@ -68,18 +67,25 @@ final class PowerCluster extends ClusterKit {
         tabs(c,acc);
         c.restore();
     }
+    private Bitmap strip;private String stripKey="";
     private void tabs(Canvas c,int acc){
-        for(int i=0;i<4;i++){float x=16+i*194;boolean on=i==view;
-            round(c,x,6,x+186,34,6,on?mix(acc,BG,.62f):CELL);outline(c,x,6,x+186,34,6,1,on?acc:EDGE);
-            if(i==3&&pc.recording())dot(c,x+16,20,5,blink(now,600)?RED:mix(RED,BG,.6f));
-            bold(c,t(TABS[i]),x+93,26,15,on?FG:MUT,Paint.Align.CENTER);}
+        String key=view+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language();
+        if(strip==null||strip.isRecycled()||!key.equals(stripKey)){
+            if(strip==null||strip.isRecycled())strip=bitmap((int)W,40);
+            Canvas m=new Canvas(strip);fill(m,0,0,W,40,BG);
+            for(int i=0;i<4;i++){float x=16+i*TAB_W;boolean on=i==view;
+                round(m,x,6,x+186,34,6,on?mix(acc,BG,.62f):CELL);outline(m,x,6,x+186,34,6,1,on?acc:EDGE);
+                bold(m,t(TABS[i]),x+93,26,15,on?FG:MUT,Paint.Align.CENTER);}
+            stripKey=key;}
+        c.drawBitmap(strip,0,0,null);
+        if(pc.recording())dot(c,16+3*TAB_W+16,20,5,blink(now,600)?RED:mix(RED,BG,.6f));   // the recording dot blinks over the cached strip
     }
     /** The view's picture when it is still good (same key), or when the key changed less than 500 ms ago (a growing curve); null = build it. */
     private Bitmap cached(int i,String key,long now){Bitmap b=plots[i];if(b==null)return null;if(key.equals(plotKeys[i])||now-plotAts[i]<500)return b;return null;}
     /** The view's picture is redrawn in place (the fill covers all of it): no new 1.4 MB bitmap every half second of a pull. */
     private Bitmap target(int i){Bitmap b=plots[i];return b!=null&&!b.isRecycled()?b:bitmap((int)W,(int)H);}
     private void store(int i,Bitmap b,String key,long now){if(plots[i]!=b)recycle(plots[i]);plots[i]=b;plotKeys[i]=key;plotAts[i]=now;}
-    @Override void trim(){super.trim();recycle(plots);for(int i=0;i<4;i++)plotKeys[i]="";mini=recycle(mini);miniKey="";}
+    @Override void trim(){super.trim();strip=recycle(strip);stripKey="";band.trim();recycle(plots);for(int i=0;i<4;i++)plotKeys[i]="";}
 
     // ---- shared readouts ----
     private void bigNumbers(Canvas c,float x,int acc){
@@ -249,23 +255,9 @@ final class PowerCluster extends ClusterKit {
         fill(c,bx(prof.redline),BY,BR,BY+3,RED);
         return b;
     }
-    private void bandBars(Canvas c,float l,float y,float r2,float h,float[] tq,float peak,int acc){
-        if(peak<=0)return;
-        for(int i=0;i<PowerCurve.N;i++){float rpm=PowerCurve.LO+i*PowerCurve.STEP;if(rpm+PowerCurve.STEP>rpmMaxS)break;if(tq[i]<=0)continue;
-            float f=clamp(tq[i]/peak,0,1);float x0=l+(rpm-1000)/(rpmMaxS-1000)*(r2-l),x1=l+(rpm+PowerCurve.STEP-1000)/(rpmMaxS-1000)*(r2-l);
-            fill(c,x0,y,x1+.5f,y+h,mix(0xff10181d,acc,(float)Math.pow(f,3.2)));}
-    }
-    /** The one-line band (floating window, race screen): the torque-coloured rpm bar, the rpm now, PS and torque beside it. */
-    void miniBand(Canvas c,float x,float y,float w,float h){
-        int acc=accent();rpmMaxS=rpmMax();
-        String key=pc.version+"/"+acc+"/"+Theme.current().id+"/"+(int)w+"x"+(int)h+"/"+prof.redline;
-        if(mini==null||!key.equals(miniKey)){mini=recycle(mini);mini=bitmap((int)w,(int)h);Canvas m=new Canvas(mini);
-            float[] tq=tqCurve(false);float pk=PowerCurve.peak(tq)[0];fill(m,0,0,w,h,CELL);bandBars(m,0,0,w,h,tq,pk,acc);
-            float[] bt=PowerCurve.band(tq,.95f);if(!Float.isNaN(bt[0]))fill(m,(bt[0]-1000)/(rpmMaxS-1000)*w,h-3,(bt[1]-1000)/(rpmMaxS-1000)*w,h,FG);
-            fill(m,(prof.redline-1000)/(rpmMaxS-1000)*w,0,w,2,RED);miniKey=key;}
-        c.drawBitmap(mini,x,y,null);
-        float rpm=v(0);if(!Float.isNaN(rpm)&&rpm>=1000&&rpm<=rpmMaxS){float cx=x+(rpm-1000)/(rpmMaxS-1000)*w;fill(c,cx-1.5f,y-3,cx+1.5f,y+h+3,FG);}
-    }
+    private void bandBars(Canvas c,float l,float y,float r2,float h,float[] tq,float peak,int acc){PowerBand.bars(c,p,l,y,r2,h,tq,peak,acc,rpmMaxS);}
+    /** The one-line band (the same as the race page's and the floating window's). */
+    void miniBand(Canvas c,float x,float y,float w,float h){band.draw(c,x,y,w,h,v(0),prof.redline,now);}
 
     // ---- 4. 풀가속 ----
     private static final float RL=62,RR=520,RT=84,RB=372;

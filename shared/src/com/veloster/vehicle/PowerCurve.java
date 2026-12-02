@@ -102,9 +102,23 @@ public final class PowerCurve {
         last=r;if(best==null||r.peakPs>best.peakPs){best=r;bestVersion++;}
     }
 
+    // ---- taps on the screen (here so the host tests reach them) ----
+    public static final int TABS=4;
+    static final float HEADER=52,STRIP_Y=4,STRIP_B=40,TAB_W=194,BODY_H=428;
+    /** The tab a tap at x, y (screen coordinates, 800 wide, the 52 px header above the body) lands on, or -1 for none: the strip picks
+     *  its own tab; anywhere else on the body the right half is the next tab and the left half the previous one, round the ends. */
+    public static int tabAt(int view,float x,float y){
+        float ty=y-HEADER;
+        if(ty>=STRIP_Y&&ty<=STRIP_B){int i=(int)((x-16)/TAB_W);return x<16||i>=TABS?-1:i;}
+        if(ty<0||ty>BODY_H)return -1;
+        return (view+(x<400?TABS-1:1))%TABS;
+    }
+    /** Under the strip: where a long press asks to clear the curve (the strip and the header stay plain taps). */
+    public static boolean onBody(float y){return y-HEADER>STRIP_B&&y-HEADER<=BODY_H;}
+
     // ---- saved form: one string for one preference key ----
     /** "1|tq|ps|best": tq and ps in tenths, comma separated; the best run keeps at most KEEP samples (rpm, N·m x10, PS x10, km/h x10, ms from the start). */
-    static final int KEEP=120;
+    public static final int KEEP=120;
     public synchronized String encode(){
         StringBuilder b=new StringBuilder("1|");
         for(int i=0;i<N;i++){if(i>0)b.append(',');b.append(Math.round(tq[i]*10));}

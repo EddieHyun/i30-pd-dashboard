@@ -381,6 +381,17 @@ public final class RaceRenderer {
     private static float clampG(float g){return Math.max(-1,Math.min(1,g/1.2f));}
     private static String clock(long ms){long sec=(ms+999)/1000;return Fmt.f("%d:%02d",sec/60,sec%60);}
     private static String run(int i){return Fmt.f("%.0f→%.0f",DriveStats.RUNS[i][0],DriveStats.RUNS[i][1]);}
+    /** 설정 → 주행 모드 → 레이스 파워 밴드 (default off): the bottom line shows the power band instead of BATT / RANGE / AVG / ODO. */
+    public static volatile boolean powerLine;
+    private final PowerBand pband=new PowerBand();
+    private void powerBand(Canvas c){
+        float rpm=v(0);pband.draw(c,L+10,458,330,12,rpm,prof.redline,now);
+        PowerCurve pc=PowerCurve.shared();float[] pp=PowerCurve.peak(pc.ps),pt=PowerCurve.peak(pc.tq);
+        float ps=v(Telemetry.POWER),nm=v(Telemetry.TORQUE);String u=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];
+        text(c,fmt("%.0f",ps)+" PS  "+fmt(Telemetry.torqueFormat(),nm)+" "+u,L+356,469,13,WHITE,Paint.Align.LEFT);
+        String mx=Float.isNaN(pp[1])?"MAX —":"MAX "+Fmt.f("%.0f",pp[0])+" PS @"+Fmt.f("%.0f",Math.round(pp[1]/100f)*100f)+"  "+Fmt.f(Telemetry.torqueFormat(),Telemetry.displayValue(Telemetry.TORQUE,pt[0]))+" "+u+" @"+Fmt.f("%.0f",Math.round(pt[1]/100f)*100f);
+        text(c,mx,R-10,469,12,MUTED,Paint.Align.RIGHT);
+    }
     private void trip(Canvas c){
         box(c,L,452,R,476,PANEL);
         float w=(R-L)/4,left=(L+R)/2;
@@ -397,6 +408,7 @@ public final class RaceRenderer {
         for(int i=0;i<3;i++)if(st.finishedAt[i]!=0&&now-st.finishedAt[i]<8000){boolean record=st.last[i]==st.best[i];
             text(c,run(i)+" km/h   "+Fmt.f("%.2f s",st.last[i])+"   BEST "+Fmt.f("%.2f",st.best[i])+(record?"   ★":""),
                 left,469,14,record?GREEN:WHITE,Paint.Align.CENTER);return;}
+        if(powerLine){powerBand(c);return;}   // the measuring and result banners above still win
         String[] item={"BATT "+fmt("%.1f",v(Telemetry.BAT_VOLTAGE))+"V","RANGE "+fmt("%.0f",v(Telemetry.RANGE))+"km",
             "AVG "+fmt("%.1f",v(Telemetry.AVG_FUEL))+"km/L","ODO "+fmt("%.0f",v(Telemetry.ODOMETER))+"km"};
         float cd=Commute.delta(now);   // frame time = elapsedRealtime, the clock Gps hands Commute

@@ -34,6 +34,20 @@ public final class PowerCurveTest {
         PowerCurve.Run r=p.last;check(r.peakPs==150&&r.n>300,"run keeps its peak and samples: "+r.n);
         for(int i=0;i<10;i++){p.frame(t,3000,250,100,95,50);t+=40;}for(int i=0;i<60;i++){p.frame(t,3000,0,0,0,50);t+=40;}
         check(p.last==r,"a 0.4 s blip is not a run, the last one is kept: "+p.last.peakPs+" vs "+ps);
+        // saved form: the curve and the best run survive encode -> decode; junk is refused and changes nothing
+        String enc=p.encode();PowerCurve q2=new PowerCurve();
+        check(q2.decode(enc)&&q2.best!=null&&Math.abs(q2.best.peakPs-p.best.peakPs)<0.1f&&Math.abs(q2.best.t0100-p.best.t0100)<0.01f&&q2.best.n<=PowerCurve.KEEP+1,"a saved best run reads back: "+q2.best.n+" points");
+        check(q2.bins()==p.bins()&&q2.bestVersion>0,"the curve reads back");
+        check(enc.length()<12000,"one preference stays small: "+enc.length());
+        PowerCurve q3=new PowerCurve();q3.learn(3000,250,100,90,80);int v0=q3.version;
+        check(!q3.decode("junk")&&!q3.decode("1|1,2|3|")&&!q3.decode("2|"+enc.substring(2))&&q3.version==v0&&q3.bins()==1,"junk is refused, nothing changed");
+        q3.reset();check(q3.bins()==0&&q3.best==null&&q3.last==null&&q3.version>v0&&q3.bestVersion>0,"곡선·기록 지우기 clears the curve and the runs");
+        PowerCurve e0=new PowerCurve();check(new PowerCurve().decode(e0.encode())&&!new PowerCurve().encode().contains(";"),"an empty curve round-trips");
+        // taps: the strip picks its tab, the halves step round the four tabs, the header and below the body are none
+        check(PowerCurve.tabAt(0,16+194*2+50,52+20)==2&&PowerCurve.tabAt(3,30,52+20)==0&&PowerCurve.tabAt(1,5,52+20)==-1&&PowerCurve.tabAt(1,16+194*4+4,52+20)==-1,"a tap on the strip picks its tab");
+        check(PowerCurve.tabAt(0,600,300)==1&&PowerCurve.tabAt(3,600,300)==0&&PowerCurve.tabAt(0,100,300)==3&&PowerCurve.tabAt(2,100,300)==1&&PowerCurve.tabAt(1,399,300)==0&&PowerCurve.tabAt(1,400,300)==2,"right half = next tab, left half = previous, round the ends (400 is right)");
+        check(PowerCurve.tabAt(0,600,30)==-1&&PowerCurve.tabAt(0,600,52+430)==-1,"the header and what is below the body are no tab taps");
+        check(!PowerCurve.onBody(52+20)&&PowerCurve.onBody(52+60)&&!PowerCurve.onBody(20)&&PowerCurve.onBody(300),"a long press clears only from under the strip (never from the strip: a tab tap is no hold)");
         System.out.println("PowerCurveTest ok, "+checks+" checks");
     }
 }

@@ -209,6 +209,7 @@ public final class UiText {
         EN.put("i30 PD 포팅","i30 PD port");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
         EN.put("Λ RPM·속도계","Λ rpm and speed");
+        EN.put("— 풀가속을 하면 채워집니다","— fills in as you pull hard");
         EN.put("− / + 로 조절 · 동전·카세트·차임 · 변속 알림음은 RPM 화면에서","Tap − / + · coin, cassette, chime · shift beeps are set on the RPM screen");
         EN.put("− / + 로 조절 · 한 번 들려줌","Adjust with − / + · plays it once");
         EN.put("−1분","-1 min");
@@ -216,6 +217,7 @@ public final class UiText {
         EN.put("−30초","-30 s");
         EN.put("−5분","-5 min");
         EN.put("▼ 아래에 더 있음","▼ More below");
+        EN.put("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)","○ Where neighbouring gear curves cross = best shift point (grey = none, shift at the redline)");
         EN.put("☆ 버튼 → 계기판","☆ button → Dashboard");
         EN.put("☆ 버튼 → 계기판을 켜야 동작합니다","Needs ☆ button → Dashboard on");
         EN.put("☆ 버튼 설정 실패: ","☆ button setting failed: ");
@@ -267,6 +269,7 @@ public final class UiText {
         EN.put("게이지 모양","Gauge style");
         EN.put("게이지를 길게 눌러 항목 · 모양 · 위치 편집","Hold a gauge to edit its signal, style or position");
         EN.put("게이트웨이와 통신 끊김","Lost communication with gateway");
+        EN.put("견인력","Traction");
         EN.put("경고","Warning");
         EN.put("경고등 꺼짐","Lamp off");
         EN.put("경고등 요청","Warning lamp requested");
@@ -338,8 +341,10 @@ public final class UiText {
         EN.put("교환 때 주행거리 km","Odometer at the change, km");
         EN.put("교환 주기","Intervals");
         EN.put("교환했어요","Changed it");
+        EN.put("구간","bins");
         EN.put("구간 시간","Stage time");
         EN.put("구간 아래에서 가속하면 측정","starts when you accelerate through the range");
+        EN.put("구동력 kN","Wheel force kN");
         EN.put("구성(코딩) 안 됨","Not configured (coded)");
         EN.put("권한 없음","No permission");
         EN.put("그대로 표시","shown as usual");
@@ -508,6 +513,7 @@ public final class UiText {
         EN.put("다음 안내","Next guidance");
         EN.put("다음 재시작 때 디버깅으로 켜짐 (OFF로 되돌리기)","Debugging turns on at the next restart (press OFF to undo)");
         EN.put("다음 정기검사일","Next inspection date");
+        EN.put("다이노","Dyno");
         EN.put("다이아 커팅","Diamond cut");
         EN.put("다이얼","Dial");
         EN.put("단","gear");
@@ -518,6 +524,7 @@ public final class UiText {
         EN.put("닫힌 채 고착","Stuck closed");
         EN.put("대구","Daegu");
         EN.put("대기","Waiting");
+        EN.put("대기 · 가속 페달 80 %↑로 자동 시작","Waiting · starts by itself at 80 %+ throttle");
         EN.put("대기(1회 감지)","Pending (detected once)");
         EN.put("대시보드 앱 삭제","Remove the dashboard apps");
         EN.put("대시보드 열기","Open the dashboard");
@@ -614,6 +621,8 @@ public final class UiText {
         EN.put("레이스","Race");
         EN.put("레이스 SHIFT ▲ · F1 LED · 이름을 누르면 기본값","Race SHIFT ▲ · F1 LEDs · tap the name for the default");
         EN.put("레이스 버저","Race buzzer");
+        EN.put("레이스 파워 밴드","Race power band");
+        EN.put("레이스 화면 맨 아래 줄을 파워 밴드로 · 배터리·주행가능거리 줄은 숨김","Bottom line of the race page shows the power band · hides battery / range line");
         EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
         EN.put("레트로 8종","Retro 8");
@@ -628,6 +637,7 @@ public final class UiText {
         EN.put("마젠타","Magenta");
         EN.put("마지막","Last");
         EN.put("마지막 교환 시점을 넣으면","and enter its last change:");
+        EN.put("마지막 런","Last run");
         EN.put("마지막 보충","Last top-up");
         EN.put("마지막 조회","Last read");
         EN.put("마찰 토크","Friction torque");
@@ -864,6 +874,7 @@ public final class UiText {
         EN.put("색","Colour");
         EN.put("색감","Look");
         EN.put("색감 고르기","Choose a look");
+        EN.put("색이 진할수록 토크가 큼 · 파란 띠 = 최대 토크의 95 %↑ · 주황 띠 = 최대 출력의 95 %↑","Darker = more torque · bar = 95 %+ of peak torque · orange bar = 95 %+ of peak power");
         EN.put("샴페인","Champagne");
         EN.put("섀시 (제동 · 조향 · 서스펜션)","Chassis (brakes · steering · suspension)");
         EN.put("서명","Signing");
@@ -1313,6 +1324,9 @@ public final class UiText {
         EN.put("이 내비에서는 앱이 스스로 삭제할 수 없습니다. PC 설치기나 휴대폰 설치 앱의 [삭제]를 쓰세요.","This head unit does not let the app remove itself. Use [Remove] in the PC installer or the phone installer.");
         EN.put("이 시스템에서 바로가기 서비스를 시작할 수 없습니다.","This system cannot start the shortcut service.");
         EN.put("이 제어기 고장코드 지우기","Clear this unit's trouble codes");
+        EN.put("이 차가 낸 값","What this car made");
+        EN.put("이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록 · 다시 달리면 채워짐","Curve learned from this car and the best full-throttle run · refills as you drive");
+        EN.put("이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록을 지웁니다. 다시 달리면 채워집니다.","Clears the curve learned from this car and the best full-throttle run. It refills as you drive.");
         EN.put("이 차의 순정 내비를 고쳐 설치합니다. 내비 데이터를 먼저 백업하고, 설치하는 동안 내비가 잠시 다시 시작됩니다. 원래대로로 되돌릴 수 있습니다.","This patches and installs this car's factory navigation. Its data is backed up first, and the navigation restarts briefly while installing. Restore factory undoes it.");
         EN.put("이 항목의 교환 기록을 지웁니다.","Clears this item's record.");
         EN.put("이 헤드유닛용 업데이트가 아닙니다. i30 PD용 파일을 받으세요.","This update is for another head unit. Get the i30 PD files.");
@@ -1333,6 +1347,7 @@ public final class UiText {
         EN.put("이번","This run");
         EN.put("이번 랩 / 지난 랩","this lap / last lap");
         EN.put("이번 주기 저압 경고","Low-pressure warnings this period");
+        EN.put("이번 주행","This drive");
         EN.put("이번 주행 연료비","Trip fuel cost");
         EN.put("이번 주행 초기화","Trip reset");
         EN.put("이벤트 후 신호 이상","Signal incorrect after event");
@@ -1547,6 +1562,7 @@ public final class UiText {
         EN.put("지각 추정","Est. retard");
         EN.put("지금","Now");
         EN.put("지금 G","G now");
+        EN.put("지금 런","Current run");
         EN.put("지금 모양에 입힌 모습 · 누르면 바로 적용","Shown on the current shape · a tap applies it");
         EN.put("지금 설치","Install now");
         EN.put("지금 속도","Speed now");
@@ -1623,6 +1639,8 @@ public final class UiText {
         EN.put("최고 대비","vs best");
         EN.put("최고 랩","Best");
         EN.put("최고 랩 대비","vs best lap");
+        EN.put("최고 런","Best run");
+        EN.put("최고 런 대비 출력","Power vs best run");
         EN.put("최고 부스트","Peak boost");
         EN.put("최고 부스트 순간","At peak boost");
         EN.put("최고 속도","Top speed");
@@ -1641,6 +1659,9 @@ public final class UiText {
         EN.put("출력 (계산)","Power (calc.)");
         EN.put("출력 · 토크","Power · torque");
         EN.put("출력 경로","Output route");
+        EN.put("출력·토크","Power · Torque");
+        EN.put("출력·토크 곡선 · 견인력 · 풀가속","Power / torque curve · traction · full-throttle runs");
+        EN.put("출력·토크 곡선·기록 지우기","Clear power curve and runs");
         EN.put("출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜","Power · torque cells, gauges, graphs, floating · tap to change");
         EN.put("출발선 위치는 추정","Start / finish line estimated");
         EN.put("출발선을 지나면 1랩이 시작됩니다","Lap 1 starts at the start / finish line");
@@ -1756,6 +1777,9 @@ public final class UiText {
         EN.put("틱틱","Double tick");
         EN.put("틸","Teal");
         EN.put("파랑","Blue");
+        EN.put("파워 밴드","Power band");
+        EN.put("파워 밴드 띠","Power band strip");
+        EN.put("파워밴드","Power band");
         EN.put("파워트레인","Powertrain");
         EN.put("파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨","For a Pi or PC · while set, the USB CarPlay dongle stops working at every start");
         EN.put("파이어리 레드","Fiery Red");
@@ -1791,6 +1815,8 @@ public final class UiText {
         EN.put("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요.","No installed apps to show. Reopen after installing an app or select one in Edit app list.");
         EN.put("표준 코드","standard code");
         EN.put("풀 배기 · 팝앤뱅","Straight pipe · pops");
+        EN.put("풀가속","Full throttle");
+        EN.put("풀가속하면 여기에 곡선과 기록이 쌓입니다","Pull hard and the curve and records build up here");
         EN.put("풀림","opens");
         EN.put("풀부하 기준","Full-load line");
         EN.put("풀부하에서 점화가 기준선보다","Spark later than the full-load line");
@@ -1803,6 +1829,7 @@ public final class UiText {
         EN.put("플로팅","Floating");
         EN.put("플로팅 버튼 숨기기","Hide the floating button");
         EN.put("플로팅 창","Floating window");
+        EN.put("피크 대비","vs peak");
         EN.put("하강 2음","Falling 2 tones");
         EN.put("하강 3음","Falling 3 tones");
         EN.put("하이브리드 구동","Hybrid propulsion");
