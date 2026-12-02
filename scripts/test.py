@@ -70,7 +70,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/SoundYield.java",
                ROOT / "shared/src/com/veloster/vehicle/Commute.java",
                ROOT / "shared/src/com/veloster/vehicle/Tbt.java",
-               ROOT / "shared/src/com/veloster/vehicle/PaceNote.java",
+               ROOT / "shared/src/com/veloster/vehicle/PowerCurve.java",
                ROOT / "shared/src/com/veloster/vehicle/FontFile.java",
                ROOT / "shared/src/com/veloster/vehicle/SystemFonts.java",
                ROOT / "shared/src/com/veloster/vehicle/BundledFonts.java",

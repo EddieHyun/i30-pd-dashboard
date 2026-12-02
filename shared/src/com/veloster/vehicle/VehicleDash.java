@@ -73,7 +73,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     private int[] order=ClusterPicker.defaultOrder();   // display order of the screens (header tabs, swipe, settings list)
     private float settingsScroll,lastMoveY;             // vertical scroll of the SCREENS list, and the last touch y for dragging it
-    private static String orderCsv(int[] o){StringBuilder s=new StringBuilder();for(int i=0;i<o.length;i++){if(i>0)s.append(',');s.append(o[i]);}return s.toString();}
+    private static String orderCsv(int[] o){o=ClusterPicker.saved(o);StringBuilder s=new StringBuilder();for(int i=0;i<o.length;i++){if(i>0)s.append(',');s.append(o[i]);}return s.toString();}
     private static int[] parseOrder(String s){if(s==null||s.length()==0)return null;String[] p=s.split(",");int[] o=new int[p.length];try{for(int i=0;i<p.length;i++)o[i]=Integer.parseInt(p[i].trim());}catch(NumberFormatException e){return null;}return o;}
     /** Screen per ClusterPicker.MODES slot (-1 = 원래 화면), and the slot being chosen in settings (-1 none). */
     private final int[] modeTargets=ClusterPicker.MODE_DEFAULT.clone();
@@ -400,21 +400,22 @@ public final class VehicleDash extends View implements Runnable {
         try{
             SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);
             int v=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);
-            screen=v>=0&&v<ClusterPicker.COUNT?v:ClusterPicker.OVERVIEW;
+            screen=ClusterPicker.has(v)?v:ClusterPicker.OVERVIEW;
             hidden=ClusterPicker.valid(ClusterPicker.mask(p.getInt("cluster_hidden",0),p.getInt("cluster_hidden_hi",0)));   // two ints: screens 0-31, then 32 and up
             int[] savedOrder=parseOrder(p.getString("cluster_order",null));int ov=p.getInt("cluster_order_v",0);
             order=ClusterPicker.validOrder(savedOrder);
             // The order is saved on every screen change, so every install has one. Before v3 a new default replaced it once;
-            // v3 -> v4 (정비 30, WRC 31) keeps the owner's order: WRC renumbered, 정비 after 택시.
+            // v3 -> v4 (정비 30) keeps the owner's order: 정비 after 택시 (a test build's WRC 30 -> 31, which this build drops).
             if(ov<ClusterPicker.ORDER_VERSION){
-                if(ov<3){screen=ClusterPicker.renumber(screen);hidden=ClusterPicker.valid(ClusterPicker.renumberMask(hidden));order=ClusterPicker.defaultOrder();}   // test builds before v3: WRC was 28
-                else{screen=ClusterPicker.renumber4(screen);hidden=ClusterPicker.valid(ClusterPicker.renumberMask4(hidden));order=ClusterPicker.validOrder(ClusterPicker.migrateOrder4(savedOrder));
-                    SharedPreferences.Editor me=p.edit();   // the drive-mode screens are screen numbers too (SPORT -> WRC stays WRC)
-                    for(int k=0;k<modeTargets.length;k++){modeTargets[k]=ClusterPicker.renumber4(modeTargets[k]);me.putInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),modeTargets[k]);}
+                if(ov<3)order=ClusterPicker.defaultOrder();
+                else{v=ClusterPicker.renumber4(v);screen=ClusterPicker.has(v)?v:ClusterPicker.OVERVIEW;hidden=ClusterPicker.valid(ClusterPicker.renumberMask4(p.getInt("cluster_hidden",0)));order=ClusterPicker.validOrder(ClusterPicker.migrateOrder4(savedOrder));
+                    SharedPreferences.Editor me=p.edit();   // the drive-mode screens are screen numbers too (a test build's SPORT -> WRC goes to 원래 화면)
+                    for(int k=0;k<modeTargets.length;k++){modeTargets[k]=ClusterPicker.validTarget(ClusterPicker.renumber4(modeTargets[k]));me.putInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),modeTargets[k]);}
                     me.apply();}
                 p.edit().putString("cluster_order",orderCsv(order)).putInt("cluster_order_v",ClusterPicker.ORDER_VERSION).putInt("cluster_screen",screen).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).apply();}
-            // The favourites line (2026-11-28): none saved = under the 7th screen switched on, of the order as it is now
-            fav=p.contains("cluster_fav")?ClusterPicker.validFav(p.getInt("cluster_fav",ClusterPicker.FAV_DEFAULT)):ClusterPicker.defaultFav(order,hidden);
+            // The favourites line (2026-11-28): none saved = under the 7th screen switched on, of the order as it is now; a test
+            // build's count may include its WRC (ClusterPicker.favOf)
+            fav=p.contains("cluster_fav")?ClusterPicker.favOf(savedOrder,p.getInt("cluster_fav",ClusterPicker.FAV_DEFAULT)):ClusterPicker.defaultFav(order,hidden);
         }catch(ClassCastException e){/* Open on Overview, everything shown, for an incompatible saved value. */}
         warmEco();
         applyScreen();
@@ -716,7 +717,7 @@ public final class VehicleDash extends View implements Runnable {
             FloatPanel.skinDay=dn[1]>=0&&dn[1]<FloatPanel.skinCount()?dn[1]:FloatSkin.WHITE;FloatPanel.skinNight=dn[2]>=0&&dn[2]<FloatPanel.skinCount()?dn[2]:0;
             FloatPanel.skin=skn<0||skn>=FloatPanel.skinCount()?FloatPanel.AUTO:0;   // -1 = 계기판 따라, 0 = the day / night looks
             FloatPanel.count=FloatPanel.fitCount(FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape,FloatPanel.count);
-            int scr=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);FloatPanel.screen=scr>=0&&scr<ClusterPicker.COUNT?scr:ClusterPicker.OVERVIEW;FloatPanel.alpha=al>=0&&al<FloatPanel.ALPHA_NAMES.length?al:1;
+            int scr=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);FloatPanel.screen=ClusterPicker.has(scr)?scr:ClusterPicker.OVERVIEW;FloatPanel.alpha=al>=0&&al<FloatPanel.ALPHA_NAMES.length?al:1;
             FloatPanel.shiftTarget=p.getInt("shift_target",0);   // the edge flashes at 설정 → RPM's shift point
             {boolean on=p.getBoolean("shift_beep",false);SettingsLayout.floatBeep=on&&p.getBoolean("float_beep",false);   // the window's sounds (chimeTick, shiftTick) without the dashboard
              floatBeepSound=Math.max(0,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("shift_beep_sound",0)));floatBeepVol=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL,p.getInt("shift_beep_vol",70)));
@@ -1034,7 +1035,7 @@ public final class VehicleDash extends View implements Runnable {
                 .setNegativeButton(UiText.t("취소"),null).show();
         }
     }
-    public static void openScreen(Activity a,int s){VehicleDash d=current.get();if(d==null||d.activity!=a||s<0||s>=ClusterPicker.COUNT)return;d.screen=s;d.picker=false;d.showCluster();d.invalidate();}
+    public static void openScreen(Activity a,int s){VehicleDash d=current.get();if(d==null||d.activity!=a||!ClusterPicker.has(s))return;d.screen=s;d.picker=false;d.showCluster();d.invalidate();}
     /** A tap on 정비 asked for a dialog (MaintenanceCluster.pendingEdit / pendingAction). */
     private void maintPending(){
         MaintItems.Id id=MaintenanceCluster.pendingEdit;int act=MaintenanceCluster.pendingAction;MaintenanceCluster.pendingEdit=null;MaintenanceCluster.pendingAction=0;
@@ -1141,7 +1142,7 @@ public final class VehicleDash extends View implements Runnable {
             if(i<0||i!=SettingsLayout.item(pane,downX,downY,paneSc))return true;
             SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();
             if(pickSlot>=0){   // chooser: a screen (or 원래 화면, the last tile) for that mode, then back to the mode rows
-                modeTargets[pickSlot]=i<ClusterPicker.COUNT?i:-1;modeBack=-1;
+                modeTargets[pickSlot]=ClusterPicker.nth(i);modeBack=-1;
                 e.putInt("mode_screen_"+ClusterPicker.MODE_NAMES[pickSlot].toLowerCase(java.util.Locale.US),modeTargets[pickSlot]);pickSlot=-1;
             }
             else switch(settingsCat){

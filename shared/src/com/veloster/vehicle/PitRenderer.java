@@ -42,12 +42,12 @@ public final class PitRenderer {
     private final LambdaCluster mtSport=new LambdaCluster();
     private final EcoCluster eco=new EcoCluster();
     private final TachoCluster tacho=new TachoCluster();
-    private final WrcCluster wrc=new WrcCluster();private final NeonCluster neon=new NeonCluster();
-    /** The screens after RPM, in ClusterPicker order (WRC, 아날로그, 신스웨이브): drawn here like 에코 and RPM. */
-    private final ClusterKit[] more={new AnalogCluster(),neon,wrc,new MaintenanceCluster(),new RetroCluster()};   // RetroCluster: 레트로 8종 (upstream 6289e95)
+    private final NeonCluster neon=new NeonCluster();
+    /** The screens after RPM, in ClusterPicker order (아날로그, 신스웨이브, 정비, 레트로 8종, 출력·토크): drawn here like 에코 and RPM. */
+    private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster()};   // RetroCluster: 레트로 8종 (upstream 6289e95)
     /** Background thread (VehicleDash): the screens that build a lot on first sight draw once off screen (ClusterKit.warm). */
     public void warm(int screen,VehicleProfile p,long now){if(screen==ClusterPicker.ARCADE)clusterRenderer.warm(screen-ClusterPicker.CLASSIC,p,now);else if(screen==ClusterPicker.NEON)neon.warm(p,now);}   // ClusterPicker order: 아날로그, 신스웨이브, WRC
-    private ClusterKit more(int pg){int s=pg+ClusterPicker.F1;return s==ClusterPicker.ANALOG?more[0]:s==ClusterPicker.NEON?more[1]:s==ClusterPicker.WRC?more[2]:s==ClusterPicker.MAINT?more[3]:s==ClusterPicker.RETRO8?more[4]:null;}
+    private ClusterKit more(int pg){int s=pg+ClusterPicker.F1;return s==ClusterPicker.ANALOG?more[0]:s==ClusterPicker.NEON?more[1]:s==ClusterPicker.MAINT?more[2]:s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.POWER?more[4]:null;}
     private final ShowRenderer showRenderer=new ShowRenderer();
     private final ClusterRenderer clusterRenderer=new ClusterRenderer();
     public static final int PAGE_PERFORMANCE=1,PAGE_RACE=2,PAGE_RECORDS=3,PAGE_SHOW=4,PAGE_CLASSIC=5,PAGE_RETRO=6,PAGE_RALLY=7;
@@ -202,7 +202,6 @@ public final class PitRenderer {
         frameTime=now;samples=model.snapshot(now);profile=model.profile();thModel=model;
         clusterRenderer.tick(samples,now);   // trip totals of the layouts count on every page
         eco.prof=profile;eco.background(samples,now);   // the 에코 trip too
-        wrc.background(samples,now);   // the WRC stage timer
         Glide.rpm(samples,now);   // what is drawn from here on: the trip counts above take the samples as they came
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
         shiftTarget=ShiftGuide.target(target,profile);
@@ -220,7 +219,7 @@ public final class PitRenderer {
         else if(symmetric&&page==PAGE_MANUAL){mtSport.shiftTarget=shiftTarget;mtSport.frame(c,samples,model,stats,profile,frameTime,null);}
         else if(symmetric&&page==PAGE_ECO)eco.frame(c,samples,model,stats,profile,frameTime,null);
         else if(symmetric&&page==PAGE_TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,model,stats,profile,frameTime,null);}
-        else if(symmetric&&more(page)!=null){wrc.shiftTarget=neon.shiftTarget=shiftTarget;more(page).frame(c,samples,model,stats,profile,frameTime,null);}
+        else if(symmetric&&more(page)!=null){neon.shiftTarget=shiftTarget;more(page).frame(c,samples,model,stats,profile,frameTime,null);}
         else if(symmetric&&isCluster(page))clusterRenderer.draw(c,page-PAGE_CLASSIC,samples,frameTime,stats,profile,model,music);
         else if(symmetric&&ownView(page))ownViewCard(c,page);
         else if(mediaPage)drawCombined(c);else if(cluster)drawCluster(c);else drawDashboard(c);
@@ -232,7 +231,7 @@ public final class PitRenderer {
             paint.setStyle(Paint.Style.FILL);
         }
         if(picker)drawPicker(c,screen(cluster));
-        else if(graphLayout==null&&gaugeLayout==null){if(page!=ClusterPicker.WRC-ClusterPicker.F1||tbtBig)drawTbt(c,Tbt.current(frameTime));else tbtShown=false;}   // the navigation's next turn, over every page (WRC: in its pace-note card)
+        else if(graphLayout==null&&gaugeLayout==null)drawTbt(c,Tbt.current(frameTime));   // the navigation's next turn, over every page
         else if(graphLayout==null&&!mediaPage && music!=null && music.notice && !showsMusic())drawMedia(c,true);
         if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown())drawArtworkToggle(c);
         {String mb=maintBanner;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
@@ -380,12 +379,12 @@ public final class PitRenderer {
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow);break;}
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
                 case SettingsLayout.MODE:
-                    if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내 띠";sub="위 줄에 다음 회전 · 300 m 앞부터 크게 · 끄면 WRC 칸에만";value=sel?"켬":"끔";}
+                    if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내 띠";sub="위 줄에 다음 회전 · 300 m 앞부터 크게";value=sel?"켬":"끔";}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":"모드를 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
                     else{int k=i-SettingsLayout.MODE_FIRST;name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;sub="눌러서 화면 고르기";value=screenName(modeTargets[k]);}
                     break;
-                case SettingsLayout.PICK:{int s=i<ClusterPicker.COUNT?i:-1;sel=modeTargets[pickSlot]==s;name=screenName(s);
+                case SettingsLayout.PICK:{int s=ClusterPicker.nth(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
                     if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용";}break;}
                 case SettingsLayout.RPM:
                     if(i==SettingsLayout.RPM_BEEP){sel=beepOn;name="변속 알림음";sub="변속 목표에서 울림 · 항상 = 플로팅 창에서도 · 맞춤 소리 화면에선 클러치 뗐을 때만";value=!beepOn?"끔":SettingsLayout.floatBeep?"항상":"계기판";break;}
@@ -838,7 +837,7 @@ public final class PitRenderer {
             else if(pg==PAGE_MANUAL)mtSport.frame(c,samples,thModel,stats,profile,frameTime,null);
             else if(pg==PAGE_ECO)eco.frame(c,samples,thModel,stats,profile,frameTime,null);
             else if(pg==PAGE_TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,thModel,stats,profile,frameTime,null);}
-            else if(more(pg)!=null){wrc.shiftTarget=neon.shiftTarget=shiftTarget;more(pg).frame(c,samples,thModel,stats,profile,frameTime,null);}
+            else if(more(pg)!=null){neon.shiftTarget=shiftTarget;more(pg).frame(c,samples,thModel,stats,profile,frameTime,null);}
             else if(isCluster(pg))clusterRenderer.draw(c,pg-PAGE_CLASSIC,samples,frameTime,stats,profile,thModel,null);
             else if(ownView(pg))ownViewCard(c,pg);
         }
@@ -935,7 +934,7 @@ public final class PitRenderer {
     private static Path arrowPath(){Path a=new Path();a.moveTo(0,-1);a.lineTo(.75f,-.15f);a.lineTo(.28f,-.15f);a.lineTo(.28f,1);a.lineTo(-.28f,1);a.lineTo(-.28f,-.15f);a.lineTo(-.75f,-.15f);a.close();return a;}
     private void arrow(Canvas c,float x,float y,float size,float deg,int color){
         c.save();c.translate(x,y);c.rotate(deg);c.scale(size,size);paint.setStyle(Paint.Style.FILL);paint.setColor(T(color));c.drawPath(tbtArrow,paint);c.restore();}
-    /** 설정 → 주행 모드 → 길안내 띠 (default on): off, no band and no big view; the WRC card still shows the guidance. */
+    /** 설정 → 주행 모드 → 길안내 띠 (default on): off, no band and no big view. */
     public static volatile boolean tbtBand=true;
     /** NaviHud's turn card is on screen (설정 → 내비 → 회전 (HUD)): only over 내 차 and 네온 드라이브 now, the pages with no header. */
     public static volatile boolean hudShowing;

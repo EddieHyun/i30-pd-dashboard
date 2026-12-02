@@ -14,10 +14,10 @@ public final class SettingsLayoutTest {
         for(int i=0;i<n;i++)check(SettingsLayout.cat(SettingsLayout.CAT_L+10,SettingsLayout.catTop(i)+10)==i,"category "+i+" hits itself");
         check(SettingsLayout.cat(SettingsLayout.PANE_L+10,SettingsLayout.TOP+10)==-1&&SettingsLayout.cat(SettingsLayout.CAT_L+10,SettingsLayout.catTop(1)-1)==-1,"pane and gaps are no category");
         check(SettingsLayout.THEME_NAMES.length==Theme.IDS.length,"a name per theme");
-        check(SettingsLayout.count(SettingsLayout.SCREENS)==ClusterPicker.COUNT&&SettingsLayout.count(SettingsLayout.PAINT)==CarPaint.IDS.length+3&&SettingsLayout.PAINT_SKY==CarPaint.IDS.length&&SettingsLayout.PAINT_NARROW_PLATE==SettingsLayout.PAINT_WIDE_PLATE+1&&SettingsLayout.PAINT_WIDE_PLATE==CarPaint.IDS.length+1,"every screen and paint listed, then the 8-bit sky and the two plates");
+        check(SettingsLayout.count(SettingsLayout.SCREENS)==ClusterPicker.LISTED&&SettingsLayout.count(SettingsLayout.PAINT)==CarPaint.IDS.length+3&&SettingsLayout.PAINT_SKY==CarPaint.IDS.length&&SettingsLayout.PAINT_NARROW_PLATE==SettingsLayout.PAINT_WIDE_PLATE+1&&SettingsLayout.PAINT_WIDE_PLATE==CarPaint.IDS.length+1,"every screen and paint listed, then the 8-bit sky and the two plates");
         check(SettingsLayout.count(SettingsLayout.DONE)==0&&SettingsLayout.item(SettingsLayout.DONE,400,200)==-1,"완료 has no pane");
         check(SettingsLayout.count(SettingsLayout.MODE)==SettingsLayout.MODE_FIRST+ClusterPicker.MODES.length,"a row per mode after the three switches");
-        check(SettingsLayout.count(SettingsLayout.PICK)==ClusterPicker.COUNT+1&&SettingsLayout.top(SettingsLayout.PICK,0)>=SettingsLayout.TOP+SettingsLayout.TITLE_H,"chooser: every screen and 원래 화면, under its title");
+        check(SettingsLayout.count(SettingsLayout.PICK)==ClusterPicker.LISTED+1&&SettingsLayout.top(SettingsLayout.PICK,0)>=SettingsLayout.TOP+SettingsLayout.TITLE_H,"chooser: every screen and 원래 화면, under its title");
         for(int cat=0;cat<=SettingsLayout.PICK;cat++){
             if(SettingsLayout.rowScroll(cat))continue;   // scrollable panes (사운드, RPM): checked below
             for(int i=0;i<SettingsLayout.count(cat);i++){
@@ -115,9 +115,9 @@ public final class SettingsLayoutTest {
             check(CarPaint.IDS[SettingsLayout.PAINT_ORDER[0]].equals("white")&&CarPaint.IDS[SettingsLayout.PAINT_ORDER[4]].equals("blue")&&CarPaint.IDS[SettingsLayout.PAINT_ORDER[8]].equals("red"),"white first, blues from 5, reds from 9");}
         // 화면 list: drag by the grip, drop rows clamp, auto-scroll at the edges
         check(SettingsLayout.onGrip(SettingsLayout.PANE_L+10)&&!SettingsLayout.onGrip(SettingsLayout.PANE_L+SettingsLayout.THUMB_W+2)&&!SettingsLayout.onGrip(SettingsLayout.PANE_L-4),"grip = the thumbnail column");
-        check(SettingsLayout.dropRow(SettingsLayout.TOP+1,0)==0&&SettingsLayout.dropRow(SettingsLayout.TOP-50,0)==0&&SettingsLayout.dropRow(SettingsLayout.BOTTOM+50,SettingsLayout.maxScreenScroll())==ClusterPicker.COUNT+1
+        check(SettingsLayout.dropRow(SettingsLayout.TOP+1,0)==0&&SettingsLayout.dropRow(SettingsLayout.TOP-50,0)==0&&SettingsLayout.dropRow(SettingsLayout.BOTTOM+50,SettingsLayout.maxScreenScroll())==ClusterPicker.LISTED+1
             &&SettingsLayout.dropRow(SettingsLayout.TOP+SettingsLayout.SCREEN_ROW_H*1.5f,0)==1,"drop rows clamp to the list");
-        check(SettingsLayout.screenRow(SettingsLayout.BOTTOM-1,SettingsLayout.maxScreenScroll())==ClusterPicker.COUNT+1,"the list has two rows more than screens: the favourites line and the 미사용 line");
+        check(SettingsLayout.screenRow(SettingsLayout.BOTTOM-1,SettingsLayout.maxScreenScroll())==ClusterPicker.LISTED+1,"the list has two rows more than screens: the favourites line and the 미사용 line");
         check(SettingsLayout.screenZone(SettingsLayout.topBtnL()+5)==3&&SettingsLayout.screenZone(SettingsLayout.upBtnL()+5)==1&&SettingsLayout.screenZone(SettingsLayout.downBtnL()+5)==2&&SettingsLayout.screenZone(SettingsLayout.topBtnL()-5)==0
             &&SettingsLayout.topBtnL()+SettingsLayout.SBTN_W<=SettingsLayout.upBtnL(),"맨 위로, ▲, ▼ side by side; the rest of the row is 사용 / 미사용");
         check(SettingsLayout.autoScroll(SettingsLayout.TOP+5)<0&&SettingsLayout.autoScroll(SettingsLayout.BOTTOM-5)>0&&SettingsLayout.autoScroll(260)==0,"auto-scroll near the edges only");

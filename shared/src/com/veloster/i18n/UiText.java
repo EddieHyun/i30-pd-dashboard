@@ -163,7 +163,6 @@ public final class UiText {
         EN.put("G 원","G circle");
         EN.put("G-볼 1.2g","G-ball 1.2g");
         EN.put("G-포스","G-force");
-        EN.put("GPS 기다리는 중","Waiting for GPS");
         EN.put("GPS 끊김","GPS lost");
         EN.put("GPS 랩 타이머","GPS lap timer");
         EN.put("GPS 신호를 기다리는 중","Waiting for GPS");
@@ -341,7 +340,6 @@ public final class UiText {
         EN.put("교환했어요","Changed it");
         EN.put("구간 시간","Stage time");
         EN.put("구간 아래에서 가속하면 측정","starts when you accelerate through the range");
-        EN.put("구간 진행 중","Stage running");
         EN.put("구성(코딩) 안 됨","Not configured (coded)");
         EN.put("권한 없음","No permission");
         EN.put("그대로 표시","shown as usual");
@@ -422,7 +420,6 @@ public final class UiText {
         EN.put("날짜를 yyyymmdd로 넣으세요","Enter the date as yyyymmdd");
         EN.put("남은 거리","Remaining");
         EN.put("남은 거리가 여기 보여요","what is left shows here");
-        EN.put("남은 코너 없음","No more corners");
         EN.put("남음","left");
         EN.put("낮","Day");
         EN.put("낮 색감 고르기","Choose the day look");
@@ -478,7 +475,6 @@ public final class UiText {
         EN.put("노크 센서 회로 이상","Knock sensor circuit malfunction");
         EN.put("노킹","Knock");
         EN.put("노킹 센서 값은 버스에 없어","No knock-sensor value on the bus:");
-        EN.put("노트 만드는 중","Making notes");
         EN.put("누르면 닫기 · 순정 내비 안내","Tap to close · stock navigation guidance");
         EN.put("누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨","Tap to switch · the USB CarPlay dongle does not work while it is on");
         EN.put("누르면 바로 바뀝니다 · 칸 값·스킨은 그대로","Applies at once · cells and skin stay");
@@ -512,7 +508,6 @@ public final class UiText {
         EN.put("다음 안내","Next guidance");
         EN.put("다음 재시작 때 디버깅으로 켜짐 (OFF로 되돌리기)","Debugging turns on at the next restart (press OFF to undo)");
         EN.put("다음 정기검사일","Next inspection date");
-        EN.put("다음에 이 길을 달리면 코너를 미리 불러요","Next time on this road, the corners are called ahead");
         EN.put("다이아 커팅","Diamond cut");
         EN.put("다이얼","Dial");
         EN.put("단","gear");
@@ -613,7 +608,6 @@ public final class UiText {
         EN.put("람다 · RPM · 레이스 · F1 · 퍼포먼스","Lambda · RPM · Race · F1 · Performance");
         EN.put("람보","Lambo");
         EN.put("랠리","Rally");
-        EN.put("랠리 페이스노트","Rally pace notes");
         EN.put("랩 타이머","Lap timer");
         EN.put("레드","Red");
         EN.put("레드라인","Redline");
@@ -1290,7 +1284,7 @@ public final class UiText {
         EN.put("원형 게이지는 링이 값을 따라 차오릅니다 (그래프 고르기 없음)","A round gauge fills its ring with the reading (no graph to choose)");
         EN.put("원형 게이지는 테마 색","Round gauges use the theme colours");
         EN.put("위","Top");
-        EN.put("위 줄에 다음 회전 · 300 m 앞부터 크게 · 끄면 WRC 칸에만","Next turn in the top bar · bigger from 300 m · off: only in the WRC card");
+        EN.put("위 줄에 다음 회전 · 300 m 앞부터 크게","Next turn in the top bar · bigger from 300 m");
         EN.put("위치를 바꿀 칸","Choose a slot to swap");
         EN.put("유량(오일) 부족","Low fluid (oil) level");
         EN.put("유리 톡","Glass tap");
@@ -1314,8 +1308,6 @@ public final class UiText {
         EN.put("이 글꼴을 열지 못했습니다","This font could not be opened");
         EN.put("이 기기는 페어링을 진행 중입니다.","This device is already pairing.");
         EN.put("이 기기에서 재시작 기능을 사용할 수 없습니다.","Restart is unavailable on this device.");
-        EN.put("이 길은 처음","New road");
-        EN.put("이 길의 노트","Notes for this road");
         EN.put("이 내비에는 쓸 수 없음","Not usable on this navigation");
         EN.put("이 내비에서는 글꼴을 바꾸지 않습니다","Fonts are not changed on this head unit");
         EN.put("이 내비에서는 앱이 스스로 삭제할 수 없습니다. PC 설치기나 휴대폰 설치 앱의 [삭제]를 쓰세요.","This head unit does not let the app remove itself. Use [Remove] in the PC installer or the phone installer.");
@@ -1566,10 +1558,8 @@ public final class UiText {
         EN.put("지금 화면의 글꼴과 같습니다","Same as the font on screen now");
         EN.put("지금은 연료를 안 씁니다","No fuel being used");
         EN.put("지난","Last");
-        EN.put("지난 구간","Last stage");
         EN.put("지난 뒤","Since");
         EN.put("지난 랩","Last");
-        EN.put("지난 코너","Last corners");
         EN.put("지남","Past");
         EN.put("지령 위치 도달 불가","Commanded position not reachable");
         EN.put("지연 보정","Latency compensation");
@@ -1654,7 +1644,6 @@ public final class UiText {
         EN.put("출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜","Power · torque cells, gauges, graphs, floating · tap to change");
         EN.put("출발선 위치는 추정","Start / finish line estimated");
         EN.put("출발선을 지나면 1랩이 시작됩니다","Lap 1 starts at the start / finish line");
-        EN.put("출발하면 시작","Starts when you move off");
         EN.put("출발하세요 · %d초","Go · %ds");
         EN.put("충남","Chungnam");
         EN.put("충돌 센서 회로 간 혼선","Short between impact sensor circuits");
@@ -1689,7 +1678,6 @@ public final class UiText {
         EN.put("켜짐 (짧게 누르면 계기판)","On (short press opens the dashboard)");
         EN.put("켬","On");
         EN.put("켬 (☆에 지정해 둔 원래 기능이 없습니다)","On (☆ had no function of its own)");
-        EN.put("코너 %d개","%d corners");
         EN.put("코드 없음","No codes");
         EN.put("코리아 인터내셔널 서킷","Korea International Circuit");
         EN.put("코치","Coach");
@@ -1793,7 +1781,6 @@ public final class UiText {
         EN.put("페어링된 기기가 없습니다.","No paired devices.");
         EN.put("페어링됨","Paired");
         EN.put("페어링을 요청했습니다. PIN 확인 창이 나타나면 차량 화면에서 확인하세요.","Pairing requested. Confirm the PIN on the head-unit screen if prompted.");
-        EN.put("페이스노트","Pace note");
         EN.put("페트병 2 L","2 L bottles");
         EN.put("편안하게 달리는 중이에요","Cruising comfortably");
         EN.put("평균","Avg");

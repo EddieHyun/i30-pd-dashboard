@@ -18,8 +18,11 @@ public final class PowerCurve {
     public static final long ON_MS=300,GAP_MS=1500,OFF_MS=1200;
     static final int MAXPTS=600;
 
+    /** The one curve of the app: the dashboard's screen, the race page's line and the floating window all read it, and either learns into it. */
+    private static final PowerCurve SHARED=new PowerCurve();
+    public static PowerCurve shared(){return SHARED;}
     public final float[] tq=new float[N],ps=new float[N];          // best per bin, 0 = never seen
-    public int version;                                            // counts changes of the curve (the drawn copy is rebuilt on it)
+    public int version,bestVersion;   // bestVersion: the best run changed (what PowerStore saves)                                            // counts changes of the curve (the drawn copy is rebuilt on it)
 
     /** One hard-pull sample: rpm, torque N·m, power PS (NaN allowed), TQI % (engine load). */
     public void learn(float rpm,float nm,float psv,float pedal,float load){
@@ -29,7 +32,8 @@ public final class PowerCurve {
         if(!Float.isNaN(psv)&&psv>ps[i]){ps[i]=psv;ch=true;}
         if(ch)version++;
     }
-    public void reset(){java.util.Arrays.fill(tq,0);java.util.Arrays.fill(ps,0);version++;}
+    /** 곡선·기록 지우기: the curve and every run. */
+    public void reset(){java.util.Arrays.fill(tq,0);java.util.Arrays.fill(ps,0);cur=last=best=null;onSince=lowSince=-1;version++;bestVersion++;}
     public int bins(){int n=0;for(int i=0;i<N;i++)if(tq[i]>0)n++;return n;}
     public static float rpmOf(int i){return LO+i*STEP+STEP/2f;}
     /** Smoothed copy (3 bins, empty bins skipped) of a curve; 0 where nothing is known within a bin of data. */
@@ -95,6 +99,37 @@ public final class PowerCurve {
     private void finish(){
         Run r=cur;cur=null;onSince=-1;lowSince=-1;
         if(r==null||r.n<10||r.seconds()<1.0f)return;   // a blip, not a pull
-        last=r;if(best==null||r.peakPs>best.peakPs)best=r;
+        last=r;if(best==null||r.peakPs>best.peakPs){best=r;bestVersion++;}
+    }
+
+    // ---- saved form: one string for one preference key ----
+    /** "1|tq|ps|best": tq and ps in tenths, comma separated; the best run keeps at most KEEP samples (rpm, N·m x10, PS x10, km/h x10, ms from the start). */
+    static final int KEEP=120;
+    public synchronized String encode(){
+        StringBuilder b=new StringBuilder("1|");
+        for(int i=0;i<N;i++){if(i>0)b.append(',');b.append(Math.round(tq[i]*10));}
+        b.append('|');for(int i=0;i<N;i++){if(i>0)b.append(',');b.append(Math.round(ps[i]*10));}
+        b.append('|');Run r=best;
+        if(r!=null){int n=Math.min(r.n,MAXPTS),step=(n+KEEP-1)/KEEP;
+            b.append(Math.round(r.peakPs*10)).append(',').append(Math.round(r.peakPsRpm)).append(',').append(Math.round(r.peakNm*10)).append(',').append(Math.round(r.peakNmRpm)).append(',')
+             .append(Float.isNaN(r.t0100)?-1:Math.round(r.t0100*100)).append(',').append(Float.isNaN(r.t60120)?-1:Math.round(r.t60120*100)).append(',').append(Float.isNaN(r.startKmh)?-1:Math.round(r.startKmh*10));
+            for(int i=0;i<n;i+=step)b.append(';').append(Math.round(r.rpm[i])).append(',').append(Math.round(r.nm[i]*10)).append(',').append(Math.round(r.ps[i]*10)).append(',').append(Float.isNaN(r.kmh[i])?-1:Math.round(r.kmh[i]*10)).append(',').append(r.ms[i]-r.ms[0]);}
+        return b.toString();
+    }
+    /** Reads encode()'s string; false (and nothing changed) when it is not one. */
+    public synchronized boolean decode(String s){
+        try{
+            String[] p=s.split("\\|",-1);if(p.length!=4||!p[0].equals("1"))return false;
+            String[] a=p[1].split(","),c=p[2].split(",");if(a.length!=N||c.length!=N)return false;
+            float[] t=new float[N],w=new float[N];for(int i=0;i<N;i++){t[i]=Integer.parseInt(a[i])/10f;w[i]=Integer.parseInt(c[i])/10f;if(t[i]<0||t[i]>2000||w[i]<0||w[i]>1000)return false;}
+            Run r=null;
+            if(p[3].length()>0){String[] q=p[3].split(";");String[] h=q[0].split(",");if(h.length!=7||q.length<2||q.length-1>MAXPTS)return false;
+                r=new Run();r.peakPs=Integer.parseInt(h[0])/10f;r.peakPsRpm=Integer.parseInt(h[1]);r.peakNm=Integer.parseInt(h[2])/10f;r.peakNmRpm=Integer.parseInt(h[3]);
+                int t1=Integer.parseInt(h[4]),t2=Integer.parseInt(h[5]),sk=Integer.parseInt(h[6]);r.t0100=t1<0?Float.NaN:t1/100f;r.t60120=t2<0?Float.NaN:t2/100f;r.startKmh=sk<0?Float.NaN:sk/10f;
+                for(int i=1;i<q.length;i++){String[] f=q[i].split(",");if(f.length!=5)return false;int k=i-1;
+                    r.rpm[k]=Integer.parseInt(f[0]);r.nm[k]=Integer.parseInt(f[1])/10f;r.ps[k]=Integer.parseInt(f[2])/10f;int kk=Integer.parseInt(f[3]);r.kmh[k]=kk<0?Float.NaN:kk/10f;r.ms[k]=Long.parseLong(f[4]);}
+                r.n=q.length-1;}
+            System.arraycopy(t,0,tq,0,N);System.arraycopy(w,0,ps,0,N);best=r;version++;bestVersion++;return true;
+        }catch(RuntimeException e){return false;}
     }
 }
