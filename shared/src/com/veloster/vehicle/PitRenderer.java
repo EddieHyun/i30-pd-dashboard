@@ -383,7 +383,8 @@ public final class PitRenderer {
                 case SettingsLayout.MODE:
                     if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내 띠";sub="위 줄에 다음 회전 · 300 m 앞부터 크게";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_POWER){sel=RaceRenderer.powerLine;name="레이스 파워 밴드";sub="레이스 화면 맨 아래 줄을 파워 밴드로 · 배터리·주행가능거리 줄은 숨김";value=sel?"켬":"끔";}
-                    else if(i==SettingsLayout.MODE_BARS){sel=PowerBand.onBars;name="RPM 바에 파워 밴드";sub="RPM 바 아래 얇은 선 · 파랑 = 최대 토크 95 %↑ · 주황 = 최대 출력 95 %↑";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_BARS){sel=PowerBand.onBars;name="RPM 바에 토크 농담";sub="배운 rpm별 토크로 RPM 바를 진하게·연하게 · 학습 30 %부터 보임";
+                        value=UiText.t(sel?"켬":"끔")+" · "+UiText.t("학습")+" "+PowerCurve.shared().shade(profile.redline).pct+" %";}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":"모드를 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
                     else{int k=i-SettingsLayout.MODE_FIRST;name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;sub="눌러서 화면 고르기";value=screenName(modeTargets[k]);}
@@ -1176,6 +1177,7 @@ public final class PitRenderer {
         float fraction=Math.max(0,Math.min(1,numeric(prefix)/maximum));
         for(int i=0;i<20;i++)box(c,x+148+i*10.6f,403,x+155+i*10.6f,421,fraction>i/20f?color:LINE);
     }
+    private final PowerBand.Strip f1Strip=new PowerBand.Strip();
     private void drawCluster(Canvas c){
         float rpm=Math.max(0,Math.min(profile.maxRpm,numeric("엔진 RPM")));
         text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",20,83,11,cue.shift?RED:MUTED,true);
@@ -1187,9 +1189,9 @@ public final class PitRenderer {
             paint.setColor(T(lit?color:0xff252a2c));c.drawCircle(x,79,10,paint);
             if(lit){paint.setColor(T(0x70ffffff));c.drawCircle(x-2,76,3,paint);}
         }
-        box(c,18,105,782,108,LINE);
-        if(rpm>0)box(c,18,105,18+764*rpm/profile.maxRpm,108,BLUE);
-        PowerBand.marks(c,paint,18,782,0,profile.maxRpm,110,3);
+        PowerCurve.Shade sh=PowerBand.active(profile.redline);   // RPM 바에 토크 농담: the same bar, shaded by the learned torque
+        if(sh!=null)f1Strip.draw(c,sh,18,105,782,108,profile.maxRpm,rpm,Float.MAX_VALUE,T(BLUE),T(LINE),0,0);
+        else{box(c,18,105,782,108,LINE);if(rpm>0)box(c,18,105,18+764*rpm/profile.maxRpm,108,BLUE);}
         // Central gear is the primary cue, like a single-seat race display.
         box(c,294,120,506,367,BLUE);
         centered(c,"E M S  G E A R",400,148,15,BG,true);

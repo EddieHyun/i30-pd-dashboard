@@ -4,6 +4,7 @@ import com.veloster.vehicle.PowerCurve;
 public final class PowerCurveTest {
     private static int checks;
     private static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
+    static float tqx(int k){return k<3000?150+(k-2000)*0.12f:k<4500?270:270-(k-4500)*0.06f;}   // 150 N·m at 2000 up to a 270 plateau
     static float tq(float rpm){return 300-Math.abs(rpm-3900)*0.06f;}   // a made-up curve peaking at 3900
     public static void main(String[] args){
         PowerCurve c=new PowerCurve();
@@ -40,7 +41,7 @@ public final class PowerCurveTest {
         check(q2.bins()==p.bins()&&q2.bestVersion>0,"the curve reads back");
         check(enc.length()<12000,"one preference stays small: "+enc.length());
         PowerCurve q3=new PowerCurve();q3.learn(3000,250,100,90,80);int v0=q3.version;
-        check(!q3.decode("junk")&&!q3.decode("1|1,2|3|")&&!q3.decode("2|"+enc.substring(2))&&q3.version==v0&&q3.bins()==1,"junk is refused, nothing changed");
+        check(!q3.decode("junk")&&!q3.decode("1|1,2|3|")&&!q3.decode("9|"+enc.substring(2))&&q3.version==v0&&q3.bins()==1,"junk is refused, nothing changed");
         q3.reset();check(q3.bins()==0&&q3.best==null&&q3.last==null&&q3.version>v0&&q3.bestVersion>0,"곡선·기록 지우기 clears the curve and the runs");
         PowerCurve e0=new PowerCurve();check(new PowerCurve().decode(e0.encode())&&!new PowerCurve().encode().contains(";"),"an empty curve round-trips");
         // taps: the strip picks its tab, the halves step round the four tabs, the header and below the body are none
@@ -48,13 +49,25 @@ public final class PowerCurveTest {
         check(PowerCurve.tabAt(0,600,300)==1&&PowerCurve.tabAt(3,600,300)==0&&PowerCurve.tabAt(0,100,300)==3&&PowerCurve.tabAt(2,100,300)==1&&PowerCurve.tabAt(1,399,300)==0&&PowerCurve.tabAt(1,400,300)==2,"right half = next tab, left half = previous, round the ends (400 is right)");
         check(PowerCurve.tabAt(0,600,30)==-1&&PowerCurve.tabAt(0,600,52+430)==-1,"the header and what is below the body are no tab taps");
         check(!PowerCurve.onBody(52+20)&&PowerCurve.onBody(52+60)&&!PowerCurve.onBody(20)&&PowerCurve.onBody(300),"a long press clears only from under the strip (never from the strip: a tab tap is no hold)");
-        // RPM 바에 파워 밴드: nothing learned = nothing drawn; the zones follow the curve and are the same array until it changes
-        PowerCurve zb=new PowerCurve();float[] z0=zb.zones();
-        check(Float.isNaN(z0[0])&&Float.isNaN(z0[2])&&zb.zones()==z0,"no curve: no bands, and a second frame reuses the result");
-        for(int k=1500;k<6500;k+=100){float nm=k<4500?270:270-(k-4500)*0.06f;zb.learn(k+50,nm,nm*(k+50)/7022f,95,85);}
-        float[] z1=zb.zones();
-        check(z1!=z0&&z1[0]<=1800&&z1[1]>=4500&&z1[1]<=4800,"torque band round the plateau: "+z1[0]+"-"+z1[1]);
-        check(z1[2]>z1[0]+1500&&z1[3]>z1[1]&&z1[2]<z1[3]&&zb.zones()==z1,"power band higher up: "+z1[2]+"-"+z1[3]);
+        // RPM 바에 토크 농담: counts per bin, nothing shown until 30 % of 2000..(redline - 500) is sure, then lit fades where torque is weak
+        PowerCurve zb=new PowerCurve();PowerCurve.Shade z0=zb.shade(6500);
+        check(!z0.shown&&z0.pct==0&&z0.lit(4000)==1&&z0.tint(4000)==0&&zb.shade(6500)==z0,"nothing learned: the bars as before, the same shade next frame");
+        for(int k=1500;k<6500;k+=100){float nm=tqx(k);zb.learn(k+50,nm,nm*(k+50)/7022f,95,85);}
+        PowerCurve.Shade z1=zb.shade(6500);
+        check(!z1.shown&&z1.lit(3000)==1&&z1.pct==0,"one pull: not sure yet, the bars as before");
+        zb.learn(3050,200,90,50,40);zb.learn(3050,200,90,95,30);check(zb.cnt[20]==1,"partial load and torque cuts are not counted: "+zb.cnt[20]);
+        for(int n=0;n<PowerCurve.CONF_N;n++)for(int k=2000;k<4000;k+=100)zb.learn(k+50,tqx(k),100,95,85);   // bins 2000..3900: 20 of the 40
+        PowerCurve.Shade z2=zb.shade(6500);
+        check(z2.shown&&z2.pct==50,"half learned: shown, "+z2.pct+" %");
+        check(z2.lit(3500)==1&&z2.tint(3500)==1,"full torque, sure: the bar's own colour, the track fully tinted");
+        check(z2.lit(2050)<0.5f&&z2.tint(2050)<0.25f,"weak torque (150 of 270), sure: faint lit, no tint: "+z2.lit(2050));
+        check(z2.lit(5000)==1&&z2.tint(5000)<=0.0625f,"a bin seen once: near the plain bar: "+z2.lit(5000)+" / "+z2.tint(5000));
+        zb.learn(3550,260,100,95,85);check(zb.shade(6500)==z2,"a sample that changes nothing shown keeps the same object (no rebuild)");
+        check(zb.learned(6500)==.5f,"learned share");
+        PowerCurve zc=new PowerCurve();check(zc.decode(zb.encode())&&java.util.Arrays.equals(zc.cnt,zb.cnt)&&zc.shade(6500).pct==50,"the counts are saved");
+        String v1="1|"+zb.encode().substring(2,zb.encode().lastIndexOf('|'));PowerCurve zd=new PowerCurve();
+        check(zd.decode(v1)&&zd.cnt[20]==PowerCurve.CONF_N/2&&zd.cnt[0]==0,"a curve saved before the counts reads half sure");
+        zb.reset();check(zb.cnt[20]==0&&!zb.shade(6500).shown,"곡선·기록 지우기 clears the counts");
         System.out.println("PowerCurveTest ok, "+checks+" checks");
     }
 }

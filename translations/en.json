@@ -1888,6 +1888,7 @@
   "풀가속": "Full throttle",
   "풀가속하면 여기에 곡선과 기록이 쌓입니다": "Pull hard and the curve and records build up here",
   "피크 대비": "vs peak",
-  "RPM 바에 파워 밴드": "Power band on RPM bars",
-  "RPM 바 아래 얇은 선 · 파랑 = 최대 토크 95 %↑ · 주황 = 최대 출력 95 %↑": "Thin lines under the RPM bar · blue = 95 %+ of peak torque · orange = 95 %+ of peak power"
+  "RPM 바에 토크 농담": "Torque shading on RPM bars",
+  "배운 rpm별 토크로 RPM 바를 진하게·연하게 · 학습 30 %부터 보임": "RPM bars darker where the learned torque is strong · shows from 30 % learned",
+  "학습": "learned"
 }

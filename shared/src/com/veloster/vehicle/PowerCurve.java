@@ -28,12 +28,13 @@ public final class PowerCurve {
     public void learn(float rpm,float nm,float psv,float pedal,float load){
         if(!(rpm>=LO&&rpm<LO+N*STEP)||Float.isNaN(nm)||Float.isNaN(pedal)||pedal<PEDAL_MIN||Float.isNaN(load)||load<LOAD_MIN)return;   // pedal down, engine delivering (a shift cut reads low)
         int i=(int)((rpm-LO)/STEP);boolean ch=false;
+        if(cnt[i]<255){cnt[i]++;if(cnt[i]<=CONF_N&&cnt[i]%(CONF_N/4)==0)confVersion++;}
         if(nm>tq[i]){tq[i]=nm;ch=true;}
         if(!Float.isNaN(psv)&&psv>ps[i]){ps[i]=psv;ch=true;}
         if(ch)version++;
     }
     /** 곡선·기록 지우기: the curve and every run. */
-    public void reset(){java.util.Arrays.fill(tq,0);java.util.Arrays.fill(ps,0);cur=last=best=null;onSince=lowSince=-1;version++;bestVersion++;}
+    public void reset(){java.util.Arrays.fill(tq,0);java.util.Arrays.fill(ps,0);java.util.Arrays.fill(cnt,0);confVersion++;cur=last=best=null;onSince=lowSince=-1;version++;bestVersion++;}
     public int bins(){int n=0;for(int i=0;i<N;i++)if(tq[i]>0)n++;return n;}
     public static float rpmOf(int i){return LO+i*STEP+STEP/2f;}
     /** Smoothed copy (3 bins, empty bins skipped) of a curve; 0 where nothing is known within a bin of data. */
@@ -60,14 +61,50 @@ public final class PowerCurve {
         return new float[]{LO+l*STEP,LO+(h+1)*STEP};
     }
 
-    private int zVer=Integer.MIN_VALUE;private float[] zone;
-    /** RPM 바에 파워 밴드: {torque lo, hi, power lo, hi} rpm where the smoothed curve is at least 95 % of its peak, NaN when
-     *  nothing is learned. Worked out again only when the curve changed (version); a frame just reads it. */
-    public float[] zones(){
-        int v=version;float[] z=zone;
-        if(z==null||v!=zVer){float[] t=band(smooth(tq),.95f),w=band(smooth(ps),.95f);z=new float[]{t[0],t[1],w[0],w[1]};zone=z;zVer=v;}
-        return z;
+    // ---- RPM 바에 토크 농담: how sure each bin is, and the shade the bars take from it ----
+    /** Full-load samples (learn() accepts one each 25 ms tick) for a bin to count as learned: about three pulls through its
+     *  100 rpm. Partial-load samples are not counted: the torque signal is (TQI_ACOR - TQFR) % x the ECU's standard torque, so
+     *  torque / TQI is that one constant at every rpm and says nothing about the curve. */
+    public static final int CONF_N=20;
+    /** The bars stay as they were until this share of 2000 rpm .. (redline - 500) is learned. */
+    public static final float SHOW_AT=.3f;
+    /** Torque at or under LOW of the peak is the faintest shade, FAINT of the bar's own colour. */
+    public static final float LOW=.5f,FAINT=.3f;
+    public final int[] cnt=new int[N];
+    /** Bumped when a bin's count reaches a quarter step of CONF_N (the shade can change). */
+    public int confVersion;
+    static int binOf(float rpm){return rpm>=LO&&rpm<LO+N*STEP?(int)((rpm-LO)/STEP):-1;}
+    /** Share (0..1) of the bins from 2000 rpm to 500 under the redline that have CONF_N samples. */
+    public float learned(float redline){
+        int a=(2000-LO)/STEP,b=Math.min(N,(int)((redline-500-LO)/STEP));if(b<=a)return 0;
+        int n=0;for(int i=a;i<b;i++)if(cnt[i]>=CONF_N)n++;return n/(float)(b-a);
     }
+    /** What the bars draw with: per bin, lit = how much of the bar's own colour a lit cell keeps (1 = as before, FAINT = the
+     *  weakest torque), tint = how far an unlit cell leans toward that colour (0 = as before). Both follow the bin's sureness
+     *  (count / CONF_N): a bin with few samples stays near the plain bar. shown is false (all 1 / 0) under SHOW_AT. */
+    public static final class Shade {
+        public final float[] lit=new float[N],tint=new float[N];public boolean shown;public int pct;
+        public float lit(float rpm){int i=binOf(rpm);return i<0?1:lit[i];}
+        public float tint(float rpm){int i=binOf(rpm);return i<0?0:tint[i];}
+        boolean same(Shade o){return o!=null&&o.shown==shown&&o.pct==pct&&java.util.Arrays.equals(o.lit,lit)&&java.util.Arrays.equals(o.tint,tint);}
+    }
+    private Shade shade;private int shV=Integer.MIN_VALUE,shC;private float shR;
+    /** The shade for a redline. Worked out again only when the curve or a count step changed, and handed back as the same object
+     *  unless a value moved by a 16th: screens rebuild their cached bars only when the object changes. */
+    public synchronized Shade shade(float redline){
+        if(shade!=null&&version==shV&&confVersion==shC&&redline==shR)return shade;
+        shV=version;shC=confVersion;shR=redline;
+        Shade s=new Shade();float l=learned(redline);s.pct=Math.round(l*100);s.shown=l>=SHOW_AT;
+        float[] t=smooth(tq);float pk=peak(t)[0];
+        for(int i=0;i<N;i++){
+            if(!s.shown||t[i]<=0||pk<=0){s.lit[i]=1;s.tint[i]=0;continue;}
+            float c=Math.min(1,cnt[i]/(float)CONF_N),k=Math.max(0,Math.min(1,(t[i]/pk-LOW)/(1-LOW)));
+            s.lit[i]=q(1-c*(1-(FAINT+(1-FAINT)*k)));s.tint[i]=q(c*k);
+        }
+        if(!s.same(shade))shade=s;
+        return shade;
+    }
+    private static float q(float x){return Math.round(x*16)/16f;}
 
     // ---- full-throttle runs ----
     public static final class Run {
@@ -126,10 +163,11 @@ public final class PowerCurve {
     public static boolean onBody(float y){return y-HEADER>STRIP_B&&y-HEADER<=BODY_H;}
 
     // ---- saved form: one string for one preference key ----
-    /** "1|tq|ps|best": tq and ps in tenths, comma separated; the best run keeps at most KEEP samples (rpm, N·m x10, PS x10, km/h x10, ms from the start). */
+    /** "2|tq|ps|best|cnt": tq and ps in tenths, comma separated, cnt the full-load samples per bin (RPM 바에 토크 농담; a "1|tq|ps|best"
+     *  from before them reads with CONF_N / 2 for each bin that has a value); the best run keeps at most KEEP samples (rpm, N·m x10, PS x10, km/h x10, ms from the start). */
     public static final int KEEP=120;
     public synchronized String encode(){
-        StringBuilder b=new StringBuilder("1|");
+        StringBuilder b=new StringBuilder("2|");
         for(int i=0;i<N;i++){if(i>0)b.append(',');b.append(Math.round(tq[i]*10));}
         b.append('|');for(int i=0;i<N;i++){if(i>0)b.append(',');b.append(Math.round(ps[i]*10));}
         b.append('|');Run r=best;
@@ -137,12 +175,13 @@ public final class PowerCurve {
             b.append(Math.round(r.peakPs*10)).append(',').append(Math.round(r.peakPsRpm)).append(',').append(Math.round(r.peakNm*10)).append(',').append(Math.round(r.peakNmRpm)).append(',')
              .append(Float.isNaN(r.t0100)?-1:Math.round(r.t0100*100)).append(',').append(Float.isNaN(r.t60120)?-1:Math.round(r.t60120*100)).append(',').append(Float.isNaN(r.startKmh)?-1:Math.round(r.startKmh*10));
             for(int i=0;i<n;i+=step)b.append(';').append(Math.round(r.rpm[i])).append(',').append(Math.round(r.nm[i]*10)).append(',').append(Math.round(r.ps[i]*10)).append(',').append(Float.isNaN(r.kmh[i])?-1:Math.round(r.kmh[i]*10)).append(',').append(r.ms[i]-r.ms[0]);}
+        b.append('|');for(int i=0;i<N;i++){if(i>0)b.append(',');b.append(cnt[i]);}
         return b.toString();
     }
     /** Reads encode()'s string; false (and nothing changed) when it is not one. */
     public synchronized boolean decode(String s){
         try{
-            String[] p=s.split("\\|",-1);if(p.length!=4||!p[0].equals("1"))return false;
+            String[] p=s.split("\\|",-1);boolean v2=p.length==5&&p[0].equals("2");if(!v2&&(p.length!=4||!p[0].equals("1")))return false;
             String[] a=p[1].split(","),c=p[2].split(",");if(a.length!=N||c.length!=N)return false;
             float[] t=new float[N],w=new float[N];for(int i=0;i<N;i++){t[i]=Integer.parseInt(a[i])/10f;w[i]=Integer.parseInt(c[i])/10f;if(t[i]<0||t[i]>2000||w[i]<0||w[i]>1000)return false;}
             Run r=null;
@@ -152,7 +191,10 @@ public final class PowerCurve {
                 for(int i=1;i<q.length;i++){String[] f=q[i].split(",");if(f.length!=5)return false;int k=i-1;
                     r.rpm[k]=Integer.parseInt(f[0]);r.nm[k]=Integer.parseInt(f[1])/10f;r.ps[k]=Integer.parseInt(f[2])/10f;int kk=Integer.parseInt(f[3]);r.kmh[k]=kk<0?Float.NaN:kk/10f;r.ms[k]=Long.parseLong(f[4]);}
                 r.n=q.length-1;}
-            System.arraycopy(t,0,tq,0,N);System.arraycopy(w,0,ps,0,N);best=r;version++;bestVersion++;return true;
+            int[] k=new int[N];
+            if(v2){String[] q=p[4].split(",");if(q.length!=N)return false;for(int i=0;i<N;i++){k[i]=Integer.parseInt(q[i]);if(k[i]<0||k[i]>255)return false;}}
+            else for(int i=0;i<N;i++)k[i]=t[i]>0?CONF_N/2:0;   // learned before the counts: half sure
+            System.arraycopy(t,0,tq,0,N);System.arraycopy(w,0,ps,0,N);System.arraycopy(k,0,cnt,0,N);best=r;version++;bestVersion++;confVersion++;return true;
         }catch(RuntimeException e){return false;}
     }
 }

@@ -17,6 +17,7 @@ import java.util.Locale;
  * not saved: the app starts on 자동.
  */
 final class CircuitCluster extends ClusterKit {
+    private final PowerBand.Strip strip=new PowerBand.Strip();   // RPM 바에 토크 농담
     private static final int TX=0xffe6f1f6,MU=0xff91a5ae,LN=0xff1d2326,TRACK=0xff3a4246,ACC=0xffa4d9ef,PANEL=0xff101315,EDGE=0xff303638,
         GOOD=0xff2fe06a,BAD=0xffff4059,AMBER=0xffffb84d;
     private static final float ML=14,MT=60,MR=470,MB=470,L=486,R=786;
@@ -140,9 +141,10 @@ final class CircuitCluster extends ClusterKit {
         text(c,"km/h",L+86,340,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);
         bold(c,gear(),R,340,38,ACC,Paint.Align.RIGHT);
         float top=prof.maxRpm,red=prof.redline,w=R-L;
-        fill(c,L,352,R,362,LN);fill(c,L+w*red/top,352,R,362,0xff3a1a1e);
-        if(!Float.isNaN(rpm))fill(c,L,352,L+w*clamp(rpm/top,0,1),362,rpm>=red?BAD:ACC);
-        PowerBand.marks(c,p,L,R,0,top,364,3);
+        PowerCurve.Shade sh=PowerBand.active(red);
+        if(sh!=null&&!(rpm>=red))strip.draw(c,sh,L,352,R,362,top,rpm,red,col(ACC),col(LN),col(BAD),col(0xff3a1a1e));   // RPM 바에 토크 농담
+        else{fill(c,L,352,R,362,LN);fill(c,L+w*red/top,352,R,362,0xff3a1a1e);
+            if(!Float.isNaN(rpm))fill(c,L,352,L+w*clamp(rpm/top,0,1),362,rpm>=red?BAD:ACC);}
         // top speed, this lap and the last
         text(c,t("최고 속도"),L,392,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);
         bold(c,fmt("%.0f",vmax)+" / "+fmt("%.0f",lastVmax)+" km/h",R,392,15,TX,Paint.Align.RIGHT);

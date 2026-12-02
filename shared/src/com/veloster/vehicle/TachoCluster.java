@@ -28,7 +28,7 @@ final class TachoCluster extends ClusterKit {
     private static final int[] INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff};
     { tintKey=CYAN;keep=new int[]{RED,BLUE,GRN,YEL,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff}; }   // other themes: cells, edges and cyan follow the accent
     private static final float[][] TL={{14,14},{170,14},{112,118},{14,118}},MID={{14,126},{112,126},{112,286},{14,286}},BL={{14,294},{112,294},{182,414},{14,414}};   // (182,414) lies on the same circle round the dial as (112,294), radius 301: with 170 the arc missed both corners (a notch at the top, a slanted bottom edge)
-    private Bitmap face;private String faceKey="";private final RectF arc=new RectF();
+    private Bitmap face;private String faceKey="";private PowerCurve.Shade shade;private final RectF arc=new RectF();
     private int lastGear;private float peak;private long peakAt;
     private final int[] tg=new int[4];private final float[] tr=new float[4];private final boolean[] tok=new boolean[4];
 
@@ -44,7 +44,8 @@ final class TachoCluster extends ClusterKit {
     @Override protected void draw(Canvas c){
         c.save();c.translate(0,52);
         int acc=accent();
-        String key=prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+(prof.trans==VehicleProfile.Trans.MT);
+        shade=PowerBand.active(prof.redline);   // RPM 바에 토크 농담
+        String key=System.identityHashCode(shade)+"/"+prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+(prof.trans==VehicleProfile.Trans.MT);
         if(face==null||!key.equals(faceKey)){face=buildFace(acc);faceKey=key;}
         c.drawBitmap(face,0,0,null);
         float rpm=v(0),kmh=v(7),raw=s[8].valid?s[8].value:Float.NaN;
@@ -72,7 +73,6 @@ final class TachoCluster extends ClusterKit {
             if(tok[i])dot(c,px(d,R+13),py(d,R+13),16,0x553ddc84);
             dot(c,px(d,R+13),py(d,R+13),11,col);bold(c,String.valueOf(tg[i]),px(d,R+13),py(d,R+13)+6,17,BG,Paint.Align.CENTER);}
         if(!neutral&&moving&&g>=1&&g<prof.topGear){float u=RevMatch.rpmIn(prof,learned(),kmh,g+1);if(!Float.isNaN(u)&&u>=900){float d=ang(u);ring(c,px(d,R-18),py(d,R-18),7,2.5f,CYAN);}}
-        if(PowerBand.onBars){float[] z=PowerBand.zones();bandArc(c,z[0],z[1],R+4,acc);bandArc(c,z[2],z[3],R+9,PowerBand.PSC);}
         // 3 s peak, needle
         if(!Float.isNaN(rpm)&&(rpm>peak||now-peakAt>3000)){peak=rpm;peakAt=now;}
         if(peak>0){float d=ang(peak);line(c,px(d,R-30),py(d,R-30),px(d,R-4),py(d,R-4),3,acc);}
@@ -133,11 +133,6 @@ final class TachoCluster extends ClusterKit {
 
     // ---- the still parts, drawn once ----
     @Override void trim(){super.trim();face=recycle(face);faceKey="";}
-    /** RPM 바에 파워 밴드: one band (rpm a..b) as a 3 px arc at radius rr; nothing when not learned. */
-    private void bandArc(Canvas c,float a,float b,float rr,int col){
-        if(Float.isNaN(a)||b<=a)return;float d0=ang(a),d1=ang(b);if(d1<=d0)return;
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(Theme.current().map(col));arc.set(CX-rr,CY-rr,CX+rr,CY+rr);c.drawArc(arc,d0,d1-d0,false,p);p.setStyle(Paint.Style.FILL);
-    }
     private Bitmap buildFace(int acc){
         Bitmap b=bitmap((int)W,(int)H);Canvas c=new Canvas(b);
         fill(c,0,0,W,H,BG);
@@ -150,9 +145,13 @@ final class TachoCluster extends ClusterKit {
         sectorCell(c,184,220,t("부스트"),acc);sectorCell(c,320,356,t("냉각수"),acc);sectorCell(c,140,176,t("흡기"),acc);sectorCell(c,4,40,t("부하"),acc);
         dot(c,CX,CY,R+18,0xff0b1014);ring(c,CX,CY,R+18,1.5f,0xff1c252b);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(10);p.setColor(0xd9ff3b30);r.set(CX-(R-8),CY-(R-8),CX+R-8,CY+R-8);
-        c.drawArc(r,ang(prof.redline),ang(prof.maxRpm)-ang(prof.redline),false,p);p.setStyle(Paint.Style.FILL);
+        c.drawArc(r,ang(prof.redline),ang(prof.maxRpm)-ang(prof.redline),false,p);
+        if(shade!=null)for(int i=0;i<PowerCurve.N;i++){float a0=PowerCurve.LO+i*PowerCurve.STEP;if(a0+PowerCurve.STEP>prof.redline)break;float g=shade.tint[i];if(g<=0)continue;
+            p.setColor(mix(acc,DIM,g));c.drawArc(r,ang(a0),ang(a0+PowerCurve.STEP)-ang(a0)+.4f,false,p);}   // the learned torque along the redline's ring
+        p.setStyle(Paint.Style.FILL);
         for(int k=0;k<=prof.maxRpm;k+=250){float d=ang(k);boolean maj=k%1000==0,mid=k%500==0;float r0=R-(maj?26:mid?18:13);
-            line(c,px(d,r0),py(d,r0),px(d,R-4),py(d,R-4),maj?3:mid?2:1.2f,k>=prof.redline?RED:maj?TICK:0xff6b7880);
+            int tc=maj?TICK:0xff6b7880;if(shade!=null&&k<prof.redline)tc=PowerBand.lit(shade,k+1,tc,0xff222b31);
+            line(c,px(d,r0),py(d,r0),px(d,R-4),py(d,R-4),maj?3:mid?2:1.2f,k>=prof.redline?RED:tc);
             if(maj)text(c,String.valueOf(k/1000),px(d,R-46),py(d,R-46)+10,28,k>=prof.redline?RED:FG,Paint.Align.CENTER,num());}
         float d=ang(shiftTarget);path.reset();path.moveTo(px(d,R+2),py(d,R+2));path.lineTo(px(d-2,R+14),py(d-2,R+14));path.lineTo(px(d+2,R+14),py(d+2,R+14));path.close();poly(c,acc);
         text(c,"x1000 rpm",CX,CY-94,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT);text(c,"km/h",CX,CY+190,13,MUT,Paint.Align.CENTER,Typeface.DEFAULT);

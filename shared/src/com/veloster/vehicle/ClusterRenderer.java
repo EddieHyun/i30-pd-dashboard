@@ -177,13 +177,27 @@ public final class ClusterRenderer {
     private void revCurve(Canvas c,float l,float t,float rr,float b){
         int n=48,hero=hero(),off=Theme.current().id.equals("n")?NIGHT:TRACK;
         float w=(rr-l)/n,rpm=v(0),lit=Float.isNaN(rpm)?0:rpm/prof.maxRpm,red=prof.redline/prof.maxRpm;
+        PowerCurve.Shade sh=PowerBand.active(prof.redline);   // RPM 바에 토크 농담: lit columns fade, unlit ones lean in, by the learned torque
         for(int i=0;i<n;i++){
-            float f=(i+1f)/n,h=(b-t-14)*Math.min(1f,(float)Math.pow(Math.min(1f,f/0.3f),0.7f))*0.85f+(b-t-14)*0.15f;
-            int col=f<=lit?(f>red?D():hero):off;
+            float f=(i+1f)/n,h=(b-t-14)*Math.min(1f,(float)Math.pow(Math.min(1f,f/0.3f),0.7f))*0.85f+(b-t-14)*0.15f,cr=(i+.5f)/n*prof.maxRpm;
+            int col=f<=lit?(f>red?D():sh==null?hero:PowerBand.lit(sh,cr,hero,off)):sh==null||f>red?off:PowerBand.unlit(sh,cr,off,hero);
             fill(c,l+i*w+1,b-h,l+(i+1)*w-1,b,col);
         }
         for(int g=1;g<=prof.topGear;g++)bigItalic(c,String.valueOf(g),l+(rr-l)*(g-.5f)/prof.topGear,t+10,13,hero,Paint.Align.CENTER);
-        PowerBand.marks(c,p,l,rr,0,prof.maxRpm,b+2,3);
+    }
+
+    /** RPM 바에 토크 농담 on 랠리: the cells drawn once per shade into a bitmap, each column faded toward black by the torque there. */
+    private android.graphics.Bitmap rally;private Object rallyAt;private String rallyKey="";
+    private void rallyBar(Canvas c,PowerCurve.Shade sh,int n,float l,float rr){
+        int w=Math.round(rr-l),h=34;String k=n+"/"+prof.maxRpm+"/"+Theme.current().id;
+        if(rally==null||rally.isRecycled()||rallyAt!=sh||!k.equals(rallyKey)){
+            if(rally!=null&&!rally.isRecycled())rally.recycle();rally=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);
+            Canvas m=new Canvas(rally);int from=0,cur=0;
+            for(int x=0;x<=w;x++){int k2=0;
+                if(x<w){int ci=Math.min(n-1,(int)(x*n/(float)w));k2=PowerBand.lit(sh,(x+.5f)/w*prof.maxRpm,col(mix(0xffee2222,0xff55ff22,n==1?0:ci/(n-1f))),0xff000000);}
+                if(x==0)cur=k2;else if(x==w||k2!=cur){p.setStyle(Paint.Style.FILL);p.setColor(cur);m.drawRect(from,0,x,h,p);from=x;cur=k2;}}
+            rallyAt=sh;rallyKey=k;}
+        c.drawBitmap(rally,l,60,null);
     }
 
     // ---- Retro -----------------------------------------------------------------------------------------------
@@ -245,13 +259,14 @@ public final class ClusterRenderer {
         int fr=Theme.current().id.equals("n")?0xffdddddd:Theme.current().accent;   // the white outlines take the theme's accent (N: white)
         // Rev bar: one cell per gear, green to red, white marker at the current rpm.
         int n=prof.topGear;float l=12,rr=788,w=(rr-l)/n,rpm=v(0);
+        PowerCurve.Shade sh=PowerBand.active(prof.redline);
+        if(sh!=null)rallyBar(c,sh,n,l,rr);
         for(int i=0;i<n;i++){
-            fill(c,l+i*w,60,l+(i+1)*w,94,mix(0xffee2222,0xff55ff22,n==1?0:i/(n-1f)));
+            if(sh==null)fill(c,l+i*w,60,l+(i+1)*w,94,mix(0xffee2222,0xff55ff22,n==1?0:i/(n-1f)));
             wide(c,String.valueOf(i+1),l+(i+.5f)*w,87,24,0xff111111);
         }
         if(!Float.isNaN(rpm)){float x=l+(rr-l)*Math.max(0,Math.min(1,rpm/prof.maxRpm));fill(c,x-2,56,x+2,98,0xffffffff);}
         frame(c,l,60,rr,94,fr);
-        PowerBand.marks(c,p,l,rr,0,prof.maxRpm,96,2.5f);
         // Speed | gear | boost, tyres | gear | temperatures, then four small boxes.
         frame(c,12,102,262,162,fr);wide(c,fmt("%.0f",v(7)),137,150,40,0xffffffff);
         frame(c,538,102,788,162,fr);wide(c,fmt("%.2f",v(Telemetry.BOOST)),663,150,36,0xffffffff);

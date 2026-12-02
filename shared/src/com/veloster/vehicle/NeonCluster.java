@@ -28,18 +28,20 @@ final class NeonCluster extends ClusterKit {
     private Bitmap face,bar;private String faceKey="";
 
     private static Typeface num(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}
+    private PowerCurve.Shade shade;
+    private float segRpm(int i){return (i+.5f)/SEGS*prof.maxRpm;}
     private int shiftSeg(){return Math.round(clamp(shiftTarget/prof.maxRpm,0,1)*SEGS);}
 
     @Override protected void draw(Canvas c){
         c.save();c.translate(0,52);
-        String key=prof.maxRpm+"/"+shiftTarget+"/"+com.veloster.i18n.UiText.language();
+        shade=PowerBand.active(prof.redline);   // RPM 바에 토크 농담
+        String key=prof.maxRpm+"/"+shiftTarget+"/"+com.veloster.i18n.UiText.language()+"/"+System.identityHashCode(shade);
         if(face==null||!key.equals(faceKey)){face=recycle(face);bar=recycle(bar);face=buildFace();bar=buildBar();faceKey=key;}
         c.drawBitmap(face,0,0,null);
         float rpm=v(0),kmh=v(7),boost=v(Telemetry.BOOST),cool=v(2),oil=v(Telemetry.OIL_ECU),pedal=v(9);
         // rpm bar: the lit part of the kept bar, whole segments only
         int lit=Float.isNaN(rpm)?0:Math.round(clamp(rpm/prof.maxRpm,0,1)*SEGS);
         if(lit>0){float w=lit*(SEG_W+SEG_GAP)+6;blit(c,bar,0,0,(int)w,(int)(BAR_B+12),BAR_L-6,BAR_T-6,BAR_L-6+(int)w,BAR_T-6+(int)(BAR_B+12));}
-        PowerBand.marks(c,p,BAR_L,BAR_R,0,prof.maxRpm,BAR_B+2,2.5f);
         text(c,Float.isNaN(rpm)?"—":Fmt.f("%,d",Math.round(rpm/10)*10),BAR_L,92,26,CYAN,Paint.Align.LEFT,num());
         // speed: plain white; yellow at the target; near it a small glitch (two thin slices nudged sideways) and SHIFT
         boolean valid=!Float.isNaN(rpm),near=valid&&rpm>=shiftTarget-300,at=valid&&rpm>=shiftTarget;
@@ -85,7 +87,7 @@ final class NeonCluster extends ClusterKit {
     /** The lit bar: cyan up to the shift target, magenta past it, each segment with a soft glow. */
     private Bitmap buildBar(){
         Bitmap b=bitmap(800,(int)(BAR_B+12));Canvas c=new Canvas(b);c.translate(6-BAR_L,6-BAR_T);int sh=shiftSeg();
-        for(int i=0;i<SEGS;i++){float l=BAR_L+i*(SEG_W+SEG_GAP);int col=i>=sh?MAG:CYAN;
+        for(int i=0;i<SEGS;i++){float l=BAR_L+i*(SEG_W+SEG_GAP);int col=i>=sh?MAG:shade==null?CYAN:PowerBand.lit(shade,segRpm(i),CYAN,DIM);
             fill(c,l-2,BAR_T-3,l+SEG_W+2,BAR_B+3,(col&0xffffff)|0x26000000);fill(c,l,BAR_T,l+SEG_W,BAR_B,col);}
         return b;
     }
@@ -112,7 +114,7 @@ final class NeonCluster extends ClusterKit {
         // scanlines over the whole face, very light
         for(int y=0;y<428;y+=3)fill(c,0,y,800,y+1,0x10000000);
         // rpm bar sockets and scale, the shift target marked
-        for(int i=0;i<SEGS;i++){float l=BAR_L+i*(SEG_W+SEG_GAP);fill(c,l,BAR_T,l+SEG_W,BAR_B,DIM);}
+        for(int i=0;i<SEGS;i++){float l=BAR_L+i*(SEG_W+SEG_GAP);fill(c,l,BAR_T,l+SEG_W,BAR_B,shade==null||i>=shiftSeg()?DIM:PowerBand.unlit(shade,segRpm(i),DIM,CYAN));}
         for(int k=0;k<=prof.maxRpm;k+=1000){float xx=BAR_L+(BAR_R-BAR_L)*k/prof.maxRpm;mono(c,String.valueOf(k/1000),Math.min(BAR_R-6,Math.max(BAR_L+6,xx)),BAR_B+18,12,MUT,Paint.Align.CENTER);}
         float st=BAR_L+(BAR_R-BAR_L)*clamp(shiftTarget/prof.maxRpm,0,1);neon(c,st,BAR_T-6,st,BAR_B+4,YEL);
         mono(c,"RPM",BAR_L+96,92,12,MUT,Paint.Align.LEFT);

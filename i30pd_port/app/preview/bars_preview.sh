@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: bars_preview.sh <this repo root> [raw log] [out dir] [position 0..1]   (RPM 바에 파워 밴드: each screen off / on, bars_sheet.png)
+# Usage: bars_preview.sh <this repo root> [raw log] [out dir] [position 0..1]   (RPM 바에 토크 농담: each screen at 0 / 50 / 100 % learned, bars_sheet.png)
 # Renders every dashboard tab from the real renderers + a real hscan log, through a Java2D android.graphics shim.
 # Layout check only: the real compile against android.jar happens in the app build (app/README.md).
 set -euo pipefail

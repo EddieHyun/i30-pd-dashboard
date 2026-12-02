@@ -8,6 +8,7 @@ import java.util.Locale;
 
 /** Night minimal: one dim speed number, a thin rpm line, the gear; warnings light their slot only while on. */
 final class NightCluster extends ClusterKit {
+    private final PowerBand.Strip strip=new PowerBand.Strip();   // RPM 바에 토크 농담
     private static final int SP=0xffa9b6be,DIM=0xff3a4248,ACC=0xffa4d9ef;   // accent is the N palette accent so the theme remaps it
     { themed=true; }   // the minimal night layout follows the theme's accent
 
@@ -22,10 +23,10 @@ final class NightCluster extends ClusterKit {
         bold(c,"km/h",400,386,18,0xff4b565e,Paint.Align.CENTER);
         bold(c,gear(),632,184,64,ACC,Paint.Align.CENTER);bold(c,"GEAR",632,206,13,0xff2f3a44,Paint.Align.CENTER);
         float x0=120,x1=680,y=424,f=Float.isNaN(rpm)?0:clamp(rpm/prof.maxRpm,0,1);
-        fill(c,x0,y,x1,y+3,0xff0d1114);
-        fill(c,x0,y,x0+(x1-x0)*f,y+3,!Float.isNaN(rpm)&&rpm>prof.redline-1000?0xffa8742a:ACC);
+        PowerCurve.Shade sh=PowerBand.active(prof.redline);boolean warm=!Float.isNaN(rpm)&&rpm>prof.redline-1000;
+        if(sh!=null&&!warm)strip.draw(c,sh,x0,y,x1,y+3,prof.maxRpm,rpm,Float.MAX_VALUE,col(ACC),col(0xff0d1114),0,0);   // RPM 바에 토크 농담
+        else{fill(c,x0,y,x1,y+3,0xff0d1114);fill(c,x0,y,x0+(x1-x0)*f,y+3,warm?0xffa8742a:ACC);}
         float rx=x0+(x1-x0)*prof.redline/prof.maxRpm;fill(c,rx,y-6,rx+2,y+9,0xff4a1d1a);
-        PowerBand.marks(c,p,x0,x1,0,prof.maxRpm,y+11,2);
         bold(c,fmt("%,.0f",rpm),x1,y-10,15,0xff3b464e,Paint.Align.RIGHT);
         arrow(c,48,1,v(Telemetry.TURN_LEFT)>0&&blink(now,800));arrow(c,752,-1,v(Telemetry.TURN_RIGHT)>0&&blink(now,800));
         // warning slot: dark unless something needs attention

@@ -78,6 +78,7 @@ public final class PerformanceRenderer {
         p.setTextSize(18);p.setTypeface(Typeface.DEFAULT);
         text(c,value,unitX-p.measureText(unit)-6,b-20,value.length()>6?34:value.length()>4?40:52,TEXT,Paint.Align.RIGHT);
     }
+    private final PowerBand.Strip strip=new PowerBand.Strip();
     private void rpmCard(Canvas c){
         card(c,"",CL,T0,CR,B1);
         float rpm=v(0),x0=CL+24,x1=CR-70,ty=T0+40;
@@ -88,15 +89,16 @@ public final class PerformanceRenderer {
             if(major&&i%lblEvery==0)text(c,String.valueOf(i/2),x,ty,15,red?RED:TEXT,Paint.Align.CENTER);
             p.setColor(T(red?RED:major?TEXT:MUTED));c.drawRect(x-(major?1.5f:1),ty+8,x+(major?1.5f:1),ty+(major?24:18),p);
         }
-        float by=ty+32;r.set(x0,by,x1,by+16);p.setColor(T(TRACK));c.drawRoundRect(r,3,3,p);
-        if(!Float.isNaN(rpm)){
+        float by=ty+32;PowerCurve.Shade sh=PowerBand.active(prof.redline);
+        if(sh!=null&&RevMatch.matched(s,prof)<=0)strip.draw(c,sh,x0,by,x1,by+16,prof.maxRpm,rpm,prof.redline,T(0xffe2e9ed),T(TRACK),T(RED),T(TRACK));   // RPM 바에 토크 농담
+        else{r.set(x0,by,x1,by+16);p.setColor(T(TRACK));c.drawRoundRect(r,3,3,p);}
+        if(!Float.isNaN(rpm)&&(sh==null||RevMatch.matched(s,prof)>0)){
             float f=Math.max(0,Math.min(1,rpm/prof.maxRpm)),xr=x0+(x1-x0)*f,xred=x0+(x1-x0)*prof.redline/prof.maxRpm;
             boolean match=RevMatch.matched(s,prof)>0;   // 6MT, clutch in: the blip is on a lower gear's rpm
             p.setShader(match?null:new LinearGradient(0,by,0,by+16,T(0xffffffff),T(0xffaebfc8),Shader.TileMode.CLAMP));if(match)p.setColor(T(0xff3ddc84));
             r.set(x0,by,Math.min(xr,xred),by+16);c.drawRoundRect(r,3,3,p);p.setShader(null);
             if(xr>xred){p.setColor(T(RED));r.set(xred,by,xr,by+16);c.drawRoundRect(r,3,3,p);}
         }
-        PowerBand.marks(c,p,x0,x1,0,prof.maxRpm,by+19,3);
         // gear dots: topGear at the top (7 on the DCT, 6 on the 6MT), current gear lit.
         float gear=v(8),gx=CR-30,gt=T0+28,gb=B1-46;int top=prof.topGear;
         text(c,String.valueOf(top),gx,gt,13,TEXT,Paint.Align.CENTER);text(c,"1",gx,gb+22,13,TEXT,Paint.Align.CENTER);

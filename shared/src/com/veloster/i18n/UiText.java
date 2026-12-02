@@ -184,8 +184,7 @@ public final class UiText {
         EN.put("RED ALERT · 급제동","RED ALERT · hard braking");
         EN.put("RPM","RPM");
         EN.put("RPM 막대","RPM bar");
-        EN.put("RPM 바 아래 얇은 선 · 파랑 = 최대 토크 95 %↑ · 주황 = 최대 출력 95 %↑","Thin lines under the RPM bar · blue = 95 %+ of peak torque · orange = 95 %+ of peak power");
-        EN.put("RPM 바에 파워 밴드","Power band on RPM bars");
+        EN.put("RPM 바에 토크 농담","Torque shading on RPM bars");
         EN.put("SHIFT 경고 · 빨간 구간 · 이름을 누르면 기본값","SHIFT warnings · red zones · tap the name for the default");
         EN.put("TCS/ESC 끄기 스위치 이상","TCS/ESC off switch malfunction");
         EN.put("USB 디버깅","USB debugging");
@@ -709,6 +708,7 @@ public final class UiText {
         EN.put("배기온 센서 회로 낮음","Exhaust gas temperature sensor circuit low");
         EN.put("배기온 센서 회로 높음","Exhaust gas temperature sensor circuit high");
         EN.put("배기온 센서 회로 이상","Exhaust gas temperature sensor circuit malfunction");
+        EN.put("배운 rpm별 토크로 RPM 바를 진하게·연하게 · 학습 30 %부터 보임","RPM bars darker where the learned torque is strong · shows from 30 % learned");
         EN.put("배치","Layout");
         EN.put("배치 고르기","Choose a layout");
         EN.put("배터리","Battery");
@@ -1835,6 +1835,7 @@ public final class UiText {
         EN.put("하강 2음","Falling 2 tones");
         EN.put("하강 3음","Falling 3 tones");
         EN.put("하이브리드 구동","Hybrid propulsion");
+        EN.put("학습","learned");
         EN.put("한 번 더 누르면 초기화","Tap again to reset");
         EN.put("한국어","Korean");
         EN.put("한글 없음","no Korean");

@@ -91,14 +91,15 @@ public final class ShowRenderer {
         p.setStyle(Paint.Style.FILL);p.setColor(T(0x22ff4a5e));c.drawRect(rx,gt,gr,gb,p);
         // area under the curve
         path.reset();path.moveTo(cx[0],gb);for(int i=0;i<=N;i++)path.lineTo(cx[i],cy[i]);path.lineTo(cx[N],gb);path.close();
-        p.setColor(T(withAlpha(accent,0x22)));c.drawPath(path.kept(),p);
+        PowerCurve.Shade sh=PowerBand.active(prof.redline);
+        if(sh==null){p.setColor(T(withAlpha(accent,0x22)));c.drawPath(path.kept(),p);}
+        else for(int i=0;i<N;i++){float rr=(i+.5f)/N*prof.maxRpm;p.setColor(T(withAlpha(accent,0x22+(int)(0x8c*sh.tint(rr)))));c.drawRect(cx[i],Math.max(cy[i],cy[i+1]),cx[i+1]+.5f,gb,p);}   // RPM 바에 토크 농담
         // curve line
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(T(withAlpha(accent,0xcc)));
         path.reset();path.moveTo(cx[0],cy[0]);for(int i=1;i<=N;i++)path.lineTo(cx[i],cy[i]);c.drawPath(path.kept(),p);
         p.setStyle(Paint.Style.FILL);
         // baseline + rpm ticks
         p.setColor(T(LINE));p.setStrokeWidth(1);c.drawLine(gl,gb,gr,gb,p);
-        PowerBand.marks(c,p,gl,gr,0,prof.maxRpm,gb-8,3);
         int km=(int)(prof.maxRpm/1000f),stepk=km>6?2:1;
         for(int k=0;k<=km;k+=stepk){float x=gl+(gr-gl)*Math.min(1f,k*1000f/prof.maxRpm);c.drawLine(x,gb,x,gb+4,p);text(c,String.valueOf(k),x,gb+18,10,MUTED,Paint.Align.CENTER);}
         // moving dot on the curve
