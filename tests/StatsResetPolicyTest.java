@@ -3,7 +3,20 @@ import com.veloster.i18n.UiText;
 
 public final class StatsResetPolicyTest {
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
-    public static void main(String[] args){
+    public static void main(String[] args)throws Exception{
+        // off (12-03: after our reset the stock system_server wrote the file back at 14.7 MB and 43 MB): no path may run it
+        check(!StatsResetPolicy.ENABLED,"배터리 통계 자동 정리 is off");
+        java.nio.file.Path hub=java.nio.file.Paths.get("apps/hub/src/com/veloster/carplayhub");
+        try(java.util.stream.Stream<java.nio.file.Path> files=java.nio.file.Files.walk(java.nio.file.Paths.get("apps"))){
+            for(java.nio.file.Path f:(Iterable<java.nio.file.Path>)files.filter(p->p.toString().endsWith(".java")&&!p.endsWith("StatsReset.java"))::iterator){
+                String s=new String(java.nio.file.Files.readAllBytes(f),"UTF-8");
+                check(!s.contains("StatsReset.schedule(")&&!s.contains("STATS_RESET")&&!s.contains("\"--reset\""),f+" runs or schedules the battery-stats reset");
+            }
+        }
+        String reset=new String(java.nio.file.Files.readAllBytes(hub.resolve("StatsReset.java")),"UTF-8").replace("\r","");
+        check(reset.contains("Context app=context.getApplicationContext();\n        if(!StatsResetPolicy.ENABLED){cancel(app);return;}"),"schedule() only cancels while off");
+        check(reset.contains("public void onReceive(Context context,Intent intent){\n        if(!StatsResetPolicy.ENABLED)return;"),"a leftover alarm does nothing while off");
+        check(!new String(java.nio.file.Files.readAllBytes(hub.resolve("HubActivity.java")),"UTF-8").contains("StatsReset.status("),"no row in My Apps");
         // once a boot, 10 min in (out of the boot rush: 12-01 the 4-min reset meant 53 system_server GC pauses)
         check(StatsResetPolicy.delay(20000)==StatsResetPolicy.AT_MS-20000,"boot broadcast at 20 s: run at 10 min");
         check(StatsResetPolicy.AT_MS==10*60*1000L,"10 min");

@@ -27,7 +27,7 @@
 <table>
 <tr>
 <td width="50%"><img src="i30pd_port/app/screens/installer_window.png" alt="창 설치기"><br><b>창 설치기</b> (Windows, 테스트 채널) — 차에서 할 일, 받을 버전, 설치·삭제·진단 기록·USB 업데이트 메모리</td>
-<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.35</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트(USB 메모리가 꽂혔을 때만 확인), 시동 끌 때 순정 시스템이 죽던 원인(배터리 통계) 자동 정리(부팅 10분 뒤, 정차 중이고 파일이 클 때만 — 부팅 직후 순정 멈칫 완화), 부팅 때 순정 방해 줄임 (에뮬레이터 화면)</td>
+<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.37</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트(USB 메모리가 꽂혔을 때만 확인), 부팅 때 순정 방해 줄임. 배터리 통계 자동 정리는 v1.26.4에서 멈춤(정리 뒤 순정이 파일을 더 크게 다시 씀) (에뮬레이터 화면)</td>
 </tr>
 </table>
 
