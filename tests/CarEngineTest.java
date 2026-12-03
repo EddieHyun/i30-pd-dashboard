@@ -39,7 +39,9 @@ public final class CarEngineTest {
         check(!fs.contains("Tick(this)")&&!fs.contains("maintTick"),"FloatService only draws (and shows the 정비 reminder)");
         check(dc.contains("VehicleDash.engine(context,true)")&&dc.contains("VehicleDash.engine(context,false)"),"the tick runs with the car data client");
         // 4단계: the screens and the window share the tick's snapshot while it is fresh, their own read otherwise (boot rush, previews)
-        check(CarEngine.fresh(t)&&!CarEngine.fresh(t+250)&&!CarEngine.fresh(t-1),"fresh for 200 ms after a tick");
+        check(CarEngine.fresh(t)&&CarEngine.fresh(t+900)&&!CarEngine.fresh(t+1100)&&!CarEngine.fresh(t-1),"the last tick is drawn for 1 s (a stall does not move the reads to main)");
+        check(CarEngine.afterFrame(50,40)==50&&CarEngine.afterFrame(50,300)==50&&CarEngine.afterFrame(50,1878)==1878&&CarEngine.afterFrame(1000,400)==1000,"a stalled frame (over 300 ms) delays the next by as long");
+        check(vd.contains("postDelayed(this,CarEngine.afterFrame(delay,lastFrameMs))")&&vd.contains("lastFrameMs=took/1e6f;"),"the dashboard's loop waits out a stalled frame");
         check(vd.contains("if(CarEngine.fresh(now))return CarEngine.state.samples;")&&read("shared/src/com/veloster/vehicle/GaugeRenderer.java").contains("CarEngine.state.samples.clone()"),"one snapshot a tick for the window and the gauges");
         check(!vd.contains("DATA.snapshot("),"no snapshot of its own in VehicleDash");
         System.out.println("PASS: CarEngineTest");

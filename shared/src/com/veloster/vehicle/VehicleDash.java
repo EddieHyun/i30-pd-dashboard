@@ -244,6 +244,7 @@ public final class VehicleDash extends View implements Runnable {
     static final float FRAME_SHARE=.25f;
     private long pace(long most){return Math.max(33,Math.min(most,(long)(drawCost/FRAME_SHARE)));}
     private int drawFrames;
+    private float lastFrameMs;   // the last frame alone (drawCost is smoothed): CarEngine.afterFrame
     private String drawStats(){
         String s=drawFrames==0?"":String.format(java.util.Locale.US," draw avg %.1f max %.1f ms over %d frames (page %d%s)",drawNs/1e6/drawFrames,drawMaxNs/1e6,drawFrames,page,symmetric?"":", tab");
         drawNs=drawMaxNs=0;drawFrames=0;return s;
@@ -809,7 +810,7 @@ public final class VehicleDash extends View implements Runnable {
     // the dashboard or the floating window, after the boot rush). 4단계: the snapshot and the judging on the "car-engine" thread
     // (engineTick, published as CarEngine.state); everything the screens share — records, totals, sounds, 정비, 출력·토크, the
     // speed calibration — on the main thread once per state (engineMain). An error in either is caught and logged; the tick
-    // goes on, and the screens keep the last state (or, after 200 ms without one, read the car on their own).
+    // goes on, and the screens keep the last state (the last one up to CarEngine.STALE_MS; older, read the car on their own).
     private static android.os.Handler engineLoop,mainLoop;private static android.content.Context engineCtx;private static volatile boolean engineOn;
     private static final java.util.concurrent.atomic.AtomicBoolean mainPending=new java.util.concurrent.atomic.AtomicBoolean();
     private static long engineNs,engineMaxNs,engineLogAt,mainNs,mainMaxNs;private static int engineTicks,mainRuns,errorsLogged,mainErrors;   // engine thread / main
@@ -967,7 +968,7 @@ public final class VehicleDash extends View implements Runnable {
                 android.util.Log.i("VehicleDash",(full?DATA.diagnostics(now):"status")+drawStats()+DATA.boostFit()+DATA.egt()+ObdLive.summary());
                 traceCheck(now); }
         }
-        postDelayed(this,delay);
+        postDelayed(this,CarEngine.afterFrame(delay,lastFrameMs));   // a stalled frame: wait it out before the next
     }
     /** Under 내 차 the page is not drawn (one empty frame, then none): it kept its own frame rate under the 3D view (the RPM
      *  page 20 a second in the car logs, 2026-11-28 / 30), which the head unit's one GPU played back and the compositor
@@ -1001,7 +1002,7 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setOverviewLayout(overviewLayout);
         long drawStart=System.nanoTime();
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
-        long took=System.nanoTime()-drawStart;drawNs+=took;drawMaxNs=Math.max(drawMaxNs,took);drawFrames++;drawCost+=(took/1e6f-drawCost)*.1f;
+        long took=System.nanoTime()-drawStart;drawNs+=took;drawMaxNs=Math.max(drawMaxNs,took);drawFrames++;lastFrameMs=took/1e6f;drawCost+=(lastFrameMs-drawCost)*.1f;
         if(introStart==0)introStart=now;
         long introEl=now-introStart;
         if(introEl<1500)renderer.drawIntro(c,introEl/1500f);

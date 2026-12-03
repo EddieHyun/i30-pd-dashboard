@@ -41,8 +41,18 @@ public final class CarEngine {
         try{CarState s=new CarState(now,seq+1,data.snapshot(now),data.profile(),target);seq=s.seq;state=s;return s;}
         catch(Throwable e){errors++;lastError=e;return state;}
     }
-    /** A tick ran in the last 200 ms: its snapshot and cue are what the screen draws. */
-    public static boolean fresh(long now){CarState s=state;return s!=null&&s.seq>0&&now>=s.at&&now-s.at<=200;}
+    /** How old the last tick may be and still be drawn. Until 2026-12-04 it was 200 ms: when the head unit stalls (system_server
+     *  GC, the stock GPS time fixes) the engine thread starves too, and every frame then read and judged the car on the main
+     *  thread, just when it had the least CPU. Now the last state is drawn up to 1 s; older (engine stopped) the screen reads. */
+    public static final long STALE_MS=1000;
+    /** A tick ran in the last STALE_MS: its snapshot and cue are what the screen draws. */
+    public static boolean fresh(long now){CarState s=state;return s!=null&&s.seq>0&&now>=s.at&&now-s.at<=STALE_MS;}
+    /** A frame that took this long means the device is stalled (the 07:42 ANR of 2026-12-04: a 1.9 s frame, then the main
+     *  thread stuck in eglSwapBuffers). */
+    public static final float STALL_MS=300;
+    /** The wait before the next frame: after a stalled frame at least as long as that frame took, so frames do not pile up
+     *  behind a stalled compositor; otherwise `delay` as it was. */
+    public static long afterFrame(long delay,float lastFrameMs){return lastFrameMs>STALL_MS?Math.max(delay,(long)lastFrameMs):delay;}
 
     // ---- the main thread's half (owner: main) ----
     /** The session's runs and records (the screens show them, 기록실 keeps them). */
