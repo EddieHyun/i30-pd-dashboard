@@ -642,29 +642,29 @@ public final class VehicleDash extends View implements Runnable {
     public static void regulation(boolean blocked){
         VehicleDash d=current.get();if(d!=null)regulation(d.activity,blocked);
     }
-    public static void ignition(boolean on) { DATA.clear(); }
-    public static void rpm(byte[] data) { DATA.rpm(data,SystemClock.elapsedRealtime()); }
-    public static void beginComputed(float rpm,float tqi,float acor,float standard,float boost,float ambient) { DATA.beginComputed(rpm,tqi,acor,standard,boost,ambient); }
-    public static void computed(float power,float torque,float boostKpa) { DATA.computed(power,torque,boostKpa); }
-    public static void calculateObserved(){DATA.calculateObserved(SystemClock.elapsedRealtime());}
-    public static void temperatures(byte[] data) { DATA.temperatures(data,SystemClock.elapsedRealtime()); }
-    public static void gforce(byte[] data) { DATA.gforce(data,SystemClock.elapsedRealtime()); }
-    public static void wheels(byte[] data) { DATA.wheels(data,SystemClock.elapsedRealtime()); }
-    public static void rearView(int data) { DATA.rearView(data); }
-    public static void units(byte[] data) { DATA.units(data,SystemClock.elapsedRealtime()); }
-    public static void speed(int data) { DATA.speed(data,SystemClock.elapsedRealtime()); }
-    public static void additional(byte[] data) { DATA.additional(data,SystemClock.elapsedRealtime()); }
-    public static void hscanJsn(int cid,int funcLow,byte[] data){DATA.hscanJsn(cid,funcLow,data,SystemClock.elapsedRealtime());}
-    public static void hscanJsn(int cid,int funcLow,byte[] data,long receivedAt){DATA.hscanJsn(cid,funcLow,data,receivedAt);}
-    public static void hscanPd(int cid,int funcLow,byte[] data,long receivedAt){DATA.hscanPd(cid,funcLow,data,receivedAt);}
+    public static void ignition(boolean on) { InputLog.put(SystemClock.elapsedRealtime(),InputLog.CLEAR,0,0,null,null);DATA.clear(); }
+    public static void rpm(byte[] data) { long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.RPM,0,0,null,data);DATA.rpm(data,t); }
+    public static void beginComputed(float rpm,float tqi,float acor,float standard,float boost,float ambient) { if(InputLog.on())InputLog.put(SystemClock.elapsedRealtime(),InputLog.BEGIN,0,0,new float[]{rpm,tqi,acor,standard,boost,ambient},null);DATA.beginComputed(rpm,tqi,acor,standard,boost,ambient); }
+    public static void computed(float power,float torque,float boostKpa) { if(InputLog.on())InputLog.put(SystemClock.elapsedRealtime(),InputLog.COMPUTED,0,0,new float[]{power,torque,boostKpa},null);DATA.computed(power,torque,boostKpa); }
+    public static void calculateObserved(){long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.OBSERVED,0,0,null,null);DATA.calculateObserved(t);}
+    public static void temperatures(byte[] data) { long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.TEMPS,0,0,null,data);DATA.temperatures(data,t); }
+    public static void gforce(byte[] data) { long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.GFORCE,0,0,null,data);DATA.gforce(data,t); }
+    public static void wheels(byte[] data) { long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.WHEELS,0,0,null,data);DATA.wheels(data,t); }
+    public static void rearView(int data) { InputLog.put(SystemClock.elapsedRealtime(),InputLog.REAR,data,0,null,null);DATA.rearView(data); }
+    public static void units(byte[] data) { long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.UNITS,0,0,null,data);DATA.units(data,t); }
+    public static void speed(int data) { long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.SPEED,data,0,null,null);DATA.speed(data,t); }
+    public static void additional(byte[] data) { long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.ADDITIONAL,0,0,null,data);DATA.additional(data,t); }
+    public static void hscanJsn(int cid,int funcLow,byte[] data){hscanJsn(cid,funcLow,data,SystemClock.elapsedRealtime());}
+    public static void hscanJsn(int cid,int funcLow,byte[] data,long receivedAt){InputLog.put(receivedAt,InputLog.JSN,cid,funcLow,null,data);DATA.hscanJsn(cid,funcLow,data,receivedAt);}
+    public static void hscanPd(int cid,int funcLow,byte[] data,long receivedAt){InputLog.put(receivedAt,InputLog.PD,cid,funcLow,null,data);DATA.hscanPd(cid,funcLow,data,receivedAt);}
     public static void obd(int pid,byte[] d){
-        long now=SystemClock.elapsedRealtime();DATA.obd(pid,d,now);
+        long now=SystemClock.elapsedRealtime();InputLog.put(now,InputLog.OBD,pid,0,null,d);DATA.obd(pid,d,now);
         // Diesel boost scale check (EMS19 byte1 x 20 hPa is fitted, not measured): MAP beside it every 4 s on a diesel.
         if(pid==0x0b&&now-mapLogAt>=4000&&DATA.profile().fuel==VehicleProfile.Fuel.DIESEL){mapLogAt=now;android.util.Log.i("VehicleDash","OBD "+DATA.boostCheck(now));}
     }
     private static long mapLogAt;
     /** tm_hscan_service poller (telematics, read only): one decoded signal value. */
-    public static void tm(int sig,float v,boolean ok){DATA.tm(sig,v,ok,SystemClock.elapsedRealtime());}
+    public static void tm(int sig,float v,boolean ok){long t=SystemClock.elapsedRealtime();if(InputLog.on())InputLog.put(t,InputLog.TM,sig,ok?1:0,new float[]{v},null);DATA.tm(sig,v,ok,t);}
     /** The floating window's choices from the dashboard's preferences (pit_vehicle_ui); FloatService reads the same. */
     /** A tap released on the 플로팅 pane (x, y; downX, downY where it went down). A button applies when the finger comes up
      *  on the same button it went down on; with the chooser open only the chooser answers, and 완료 applies its pick. */
@@ -817,8 +817,19 @@ public final class VehicleDash extends View implements Runnable {
         if(engineLoop==null)engineLoop=new android.os.Handler(android.os.Looper.getMainLooper());
         engineLoop.removeCallbacks(ENGINE);engineCtx=c.getApplicationContext();
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
+        inputLog(on);
         Gps.hold(engineCtx,ENGINE,on);
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
+    }
+    /** 데이터 엔진 5단계: the engine's inputs to /sdcard/i30pd_engine_in.bin while /sdcard/i30pd_engine_rec exists (adb shell touch;
+     *  looked at when the tick starts), rotated to .1.bin at InputLog.MAX. Off by default. */
+    private static void inputLog(boolean on){
+        java.io.File sd=android.os.Environment.getExternalStorageDirectory();
+        if(!on||!new java.io.File(sd,"i30pd_engine_rec").exists()){InputLog.close();return;}
+        if(InputLog.on())return;
+        try{java.io.File f=new java.io.File(sd,"i30pd_engine_in.bin");if(f.length()>=InputLog.MAX)f.renameTo(new java.io.File(sd,"i30pd_engine_in.1.bin"));
+            InputLog.open(new java.io.FileOutputStream(f,true));android.util.Log.i("VehicleDash","ENGINE input log on: "+f);}
+        catch(java.io.IOException e){android.util.Log.w("VehicleDash","ENGINE input log: "+e);}
     }
     /** 정비 reminder due while the dashboard was away: the floating window shows it (FloatService), once. */
     private static volatile String maintPending;
@@ -840,7 +851,8 @@ public final class VehicleDash extends View implements Runnable {
         String mt=maintTick();if(mt!=null&&away)maintPending=mt;
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,floatSamples(FloatPanel.count),DATA.profile(),now);   // the window's peaks and line graphs go on while it is down (its own tick records them when up)
         long took=System.nanoTime()-t0;engineNs+=took;engineMaxNs=Math.max(engineMaxNs,took);engineTicks++;
-        if(now-engineLogAt>=60000){if(engineLogAt>0)android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"ENGINE tick_ms=%.2f/%.2f ticks=%d",engineNs/1e6f/Math.max(1,engineTicks),engineMaxNs/1e6f,engineTicks));
+        if(now-engineLogAt>=60000){if(InputLog.full()){InputLog.close();inputLog(true);}   // rotate
+            if(engineLogAt>0)android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"ENGINE tick_ms=%.2f/%.2f ticks=%d",engineNs/1e6f/Math.max(1,engineTicks),engineMaxNs/1e6f,engineTicks));
             engineLogAt=now;engineNs=0;engineMaxNs=0;engineTicks=0;}
     }
     /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
