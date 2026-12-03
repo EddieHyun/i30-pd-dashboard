@@ -38,6 +38,10 @@ public final class CarEngineTest {
         check(!pr.contains("stats.update(")&&!pr.contains("ShiftGuide.evaluate("),"PitRenderer draws what the tick judged");
         check(!fs.contains("Tick(this)")&&!fs.contains("maintTick"),"FloatService only draws (and shows the 정비 reminder)");
         check(dc.contains("VehicleDash.engine(context,true)")&&dc.contains("VehicleDash.engine(context,false)"),"the tick runs with the car data client");
+        // 4단계: the screens and the window share the tick's snapshot while it is fresh, their own read otherwise (boot rush, previews)
+        check(CarEngine.fresh(t)&&!CarEngine.fresh(t+250)&&!CarEngine.fresh(t-1),"fresh for 200 ms after a tick");
+        check(vd.contains("if(CarEngine.fresh(now))return CarEngine.samples;")&&read("shared/src/com/veloster/vehicle/GaugeRenderer.java").contains("CarEngine.samples.clone()"),"one snapshot a tick for the window and the gauges");
+        check(!vd.contains("DATA.snapshot("),"no snapshot of its own in VehicleDash");
         System.out.println("PASS: CarEngineTest");
     }
     private static String read(String p)throws Exception{return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(p)),"UTF-8");}
