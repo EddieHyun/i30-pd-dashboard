@@ -19,7 +19,7 @@ import android.graphics.Typeface;
  *
  * Built for the head unit: every curve, axis and bar is drawn once into a bitmap (again when the curve, the unit, the theme
  * or the language changes, and at most every 500 ms while it grows); a frame adds the cursor, the dots and the numbers.
- * The learning and the run recorder run in learn(), called by VehicleDash.powerTick from both loops (the dashboard and the floating
+ * The learning and the run recorder run in learn(), called by VehicleDash.powerTick on CarEngine's tick (whatever is on screen: the dashboard or the floating
  * window), so whichever screen shows, the curve grows. No glow, no dash effects.
  */
 final class PowerCluster extends ClusterKit {

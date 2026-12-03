@@ -43,7 +43,7 @@ public final class VehicleDash extends View implements Runnable {
     /** Options: accent colour follows the drive mode; SPORT/ECO open their screen (ClusterPicker.onMode). */
     private boolean modeColor,modeScreen;
     /** GPS speed calibration (설정 → 진단): learned all the time, applied to the shown speed and the runs only when on. */
-    private final SpeedChime chime=new SpeedChime();private boolean speedCalOn;private final SpeedCal speedCal=new SpeedCal();private long speedCalSavedAt;private int speedCalSavedN;
+    private static long speedCalSavedAt;private static int speedCalSavedN=-1;   // the 과속 차임 and the speed calibration are CarEngine's
     private int lastMode=-1,modeBack=-1;
     /** Settings category open on the left of the gear's settings (SettingsLayout). */
     private int settingsCat=SettingsLayout.SCREENS;
@@ -251,10 +251,10 @@ public final class VehicleDash extends View implements Runnable {
     private long lastPolicyCheck;
     private boolean resumed;
     private long entryRequestUntil;
-    private int shiftTarget,redline;
+    private static int shiftTarget;private int redline;   // static: one copy for the engine tick, view or not
     /** Virtual engine sound (settings 사운드): on/off, EngineSound route, engine and exhaust, and the − / + values
      *  (SettingsLayout.SOUND_VOLUME on: volume, pop rate, turbo whistle, blow-off in %, latency compensation in ms). */
-    private boolean soundOn;private int soundRoute,soundEngine,soundExhaust;
+    private boolean soundOn;private static int soundRoute;private int soundEngine,soundExhaust;
     private final int[] soundVals=SettingsLayout.SOUND_DEFAULT.clone();
     private static final String[] SOUND_KEYS={"engine_sound_volume","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov","engine_sound_lead_ms",
         "engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"};
@@ -262,8 +262,9 @@ public final class VehicleDash extends View implements Runnable {
     private int soundVal(int row){return soundVals[row-SettingsLayout.SOUND_VOLUME];}
     private EngineSound sound;
     /** Optional shift beep (설정 → RPM → 변속 알림음, off by default). */
-    private final int[] downSounds=SettingsLayout.DOWN_DEFAULT.clone();private int downScope;private final RevMatch.Cue downCue=new RevMatch.Cue();
-    private ShiftBeep beep;private boolean beepOn;private int beepSound;private int beepVol=70;private final ShiftGuide.Beep beepEdge=new ShiftGuide.Beep();
+    // the shift beep and downshift settings: static, one copy (the view and loadFloat read them; the engine tick uses them)
+    private static final int[] downSounds=SettingsLayout.DOWN_DEFAULT.clone();private static int downScope;
+    private ShiftBeep beep;private static boolean beepOn;private static int beepSound;private static int beepVol=70;
     private float regenEnd=Float.NaN;   // odometer at the last DPF regeneration's end, saved when Telemetry moves it   // as saved, 0 = the profile's default
     private final java.util.concurrent.atomic.AtomicBoolean mediaPending=new java.util.concurrent.atomic.AtomicBoolean();
     private Button entry;
@@ -402,7 +403,7 @@ public final class VehicleDash extends View implements Runnable {
         catch(ClassCastException e){PlatePixels.wide="";PlatePixels.narrow="";}
         try{Weather.selectSky(a.getSharedPreferences("pit_vehicle_ui",0).getString("sky_8bit","auto"));}
         catch(ClassCastException e){Weather.selectSky("auto");}
-        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=p.getBoolean("tbt_band",true);RaceRenderer.powerLine=p.getBoolean("power_line",false);PowerBand.onBars=p.getBoolean("power_bars",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);speedCalOn=p.getBoolean("speed_cal",false);speedCal.restore(p.getFloat("speed_cal_ratio",Float.NaN),p.getInt("speed_cal_samples",0));modeScreen=p.getBoolean("mode_screen",false);
+        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=p.getBoolean("tbt_band",true);RaceRenderer.powerLine=p.getBoolean("power_line",false);PowerBand.onBars=p.getBoolean("power_bars",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);speedCalLoad(p);modeScreen=p.getBoolean("mode_screen",false);
             naviOsd=p.getBoolean("navi_osd",false);naviHud=p.getBoolean("navi_hud",false);naviAlpha=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=ClusterPicker.validTarget(p.getInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),ClusterPicker.MODE_DEFAULT[k]));}
         catch(ClassCastException e){/* Both options off for an incompatible saved value. */}
@@ -730,12 +731,12 @@ public final class VehicleDash extends View implements Runnable {
             FloatPanel.count=FloatPanel.fitCount(FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape,FloatPanel.count);
             int scr=p.getInt("cluster_screen",ClusterPicker.OVERVIEW);FloatPanel.screen=ClusterPicker.has(scr)?scr:ClusterPicker.OVERVIEW;FloatPanel.alpha=al>=0&&al<FloatPanel.ALPHA_NAMES.length?al:1;
             FloatPanel.shiftTarget=p.getInt("shift_target",0);   // the edge flashes at 설정 → RPM's shift point
-            {boolean on=p.getBoolean("shift_beep",false);SettingsLayout.floatBeep=on&&p.getBoolean("float_beep",false);   // the window's sounds (chimeTick, shiftTick) without the dashboard
-             floatBeepSound=Math.max(0,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("shift_beep_sound",0)));floatBeepVol=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL,p.getInt("shift_beep_vol",70)));
-             floatDownScope=Math.max(0,Math.min(SettingsLayout.DOWN_SCOPES.length-1,p.getInt("downshift_scope",0)));
-             for(int k=0;k<3;k++)FLOAT_DOWNS[k]=Math.max(-1,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("downshift_sound_"+(k+1),SettingsLayout.DOWN_DEFAULT[k])));
+            {beepOn=p.getBoolean("shift_beep",false);SettingsLayout.floatBeep=beepOn&&p.getBoolean("float_beep",false);   // the engine tick's sounds without the dashboard view (the same fields the view reads)
+             beepSound=Math.max(0,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("shift_beep_sound",0)));beepVol=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL,p.getInt("shift_beep_vol",70)));
+             downScope=Math.max(0,Math.min(SettingsLayout.DOWN_SCOPES.length-1,p.getInt("downshift_scope",0)));shiftTarget=p.getInt("shift_target",0);
+             for(int k=0;k<3;k++)downSounds[k]=Math.max(-1,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("downshift_sound_"+(k+1),SettingsLayout.DOWN_DEFAULT[k])));
              SettingsLayout.floatSound=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false)&&p.getBoolean("float_sound",false);   // 엔진 사운드 = 항상 (soundTick)
-             floatSoundRoute=Math.max(0,Math.min(SettingsLayout.SOUND_ROUTES.length-1,p.getInt("engine_sound_route",0)));floatSoundDirty=true;
+             soundRoute=Math.max(0,Math.min(SettingsLayout.SOUND_ROUTES.length-1,p.getInt("engine_sound_route",0)));floatSoundDirty=true;speedCalLoad(p);
              SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));}
             FloatPanel.corner=FloatPanel.CORNER_THEME;FloatPanel.color=FloatPanel.COLOR_THEME;   // the 모서리 / 색 rows are gone: the theme's (an earlier pick is ignored)
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
@@ -765,8 +766,6 @@ public final class VehicleDash extends View implements Runnable {
             else if(sig>=0&&sig<FLOAT_Q.length)FLOAT_Q[sig]=DATA.sample(sig,now);}
         if(FloatPanel.powerStrip){FLOAT_Q[Telemetry.POWER]=DATA.sample(Telemetry.POWER,now);FLOAT_Q[Telemetry.TORQUE]=DATA.sample(Telemetry.TORQUE,now);}
         FLOAT_Q[0]=DATA.sample(0,now);FLOAT_Q[8]=DATA.sample(8,now);FLOAT_Q[Telemetry.GEAR_SELECTOR]=DATA.sample(Telemetry.GEAR_SELECTOR,now);FLOAT_Q[Telemetry.HEAD_LAMP]=DATA.sample(Telemetry.HEAD_LAMP,now);return FLOAT_Q;}   // rpm and gear: the pill, 단수 중심 and 변속등 머리 show them; the headlamp: the day/night fallback
-    /** 과속 차임 while the floating window is up (the dashboard's own frame does not run then). Needs the dashboard to have
-     *  been opened once since boot: the sound path belongs to its view. */
     /** '내 앱' 계기판에서 숨김: while the dashboard is on screen it asks 내 앱 to hide its edge button (again every 20 s; 내 앱 brings
      *  it back by itself 75 s after the last ask), and to bring it back when it leaves. 내 앱 decides (its option, default off). */
     private boolean dashHideSent;private long dashHideAt;
@@ -782,17 +781,17 @@ public final class VehicleDash extends View implements Runnable {
     /** The floating window is up (FloatService): with 엔진 사운드 = 항상 the engine sound goes on while the dashboard is away. */
     public static volatile boolean floatUp;
     private boolean soundWanted(){return soundOn&&(resumed&&getVisibility()==VISIBLE||floatUp&&SettingsLayout.floatSound&&!resumed);}
-    /** The floating window's tick: starts or stops the engine sound as soundWanted says (the dashboard's own loop may not run while
-     *  it is stopped). Without the view (boot, or the view collected) the window drives the shared synth itself, only with 엔진
-     *  사운드 = 항상, on the settings loadFloat read; FloatService calls this only after the boot rush (BootQuiet). */
-    public static void soundTick(android.content.Context c){
-        VehicleDash d=current.get();if(d!=null&&d.sound!=null){d.sound.play(d.soundWanted()?d.soundRoute:-1);return;}
+    /** CarEngine's tick: starts or stops the engine sound as soundWanted says. Without the view (boot, or the view collected)
+     *  the shared synth goes on its own, only with 엔진 사운드 = 항상, on the settings loadFloat read. The tick starts with the
+     *  car data client, so after the boot rush (BootQuiet). */
+    private static void soundTick(android.content.Context c){
+        VehicleDash d=current.get();if(d!=null&&d.sound!=null){d.sound.play(d.soundWanted()?soundRoute:-1);return;}
         boolean want=floatUp&&SettingsLayout.floatSound;if(!want&&floatEngine==null)return;   // never made: nothing to stop
         if(floatEngine==null)floatEngine=EngineSound.shared(c,DATA);
         if(want&&floatSoundDirty){floatSoundDirty=false;soundPrefs(c.getSharedPreferences("pit_vehicle_ui",0),floatEngine);}
-        floatEngine.play(want?floatSoundRoute:-1);
+        floatEngine.play(want?soundRoute:-1);
     }
-    private static EngineSound floatEngine;private static volatile boolean floatSoundDirty=true;private static int floatSoundRoute;
+    private static EngineSound floatEngine;private static volatile boolean floatSoundDirty=true;
     /** The saved 엔진 사운드 choices onto the synth (the view's applySound, from the preferences). */
     private static void soundPrefs(SharedPreferences p,EngineSound s){
         try{int[] v=new int[SOUND_KEYS.length];for(int k=0;k<v.length;k++)v[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));
@@ -804,32 +803,50 @@ public final class VehicleDash extends View implements Runnable {
             EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));}
         catch(ClassCastException e){/* the synth's defaults */}
     }
-    /** The floating window's sounds when there is no dashboard view: at boot the window starts first and the view (which held
-     *  the beep and its settings) is made only when the dashboard is opened, and it can be collected after its activity goes.
-     *  Before 2026-11-30 the 과속 차임 and 플로팅 중 변속 알림 stayed silent then ("소리가 대시보드를 한 번 켜야 난다").
-     *  Settings from loadFloat (the window's start, and each time the dashboard leaves the screen). */
-    private static ShiftBeep floatBeeper;private static final ShiftGuide.Beep FLOAT_EDGE=new ShiftGuide.Beep();private static final RevMatch.Cue FLOAT_DOWN=new RevMatch.Cue();private static final SpeedChime FLOAT_CHIME=new SpeedChime();
-    private static int floatBeepSound,floatBeepVol=70,floatDownScope;private static final int[] FLOAT_DOWNS=SettingsLayout.DOWN_DEFAULT.clone();
+    /** The beep without a dashboard view (at boot the window starts first, and the view can be collected after its activity
+     *  goes: before 2026-11-30 the 과속 차임 and 플로팅 중 변속 알림 stayed silent then). */
+    private static ShiftBeep floatBeeper;
     private static ShiftBeep beeper(android.content.Context c,VehicleDash d){if(d!=null&&d.beep!=null)return d.beep;if(floatBeeper==null)floatBeeper=new ShiftBeep(c);return floatBeeper;}
-    private static EngineSound mixPath(VehicleDash d){if(d==null)return floatEngine!=null&&floatEngine.route()==0?floatEngine:null;return d.soundOn&&d.soundRoute==0?d.sound:null;}
-    public static void chimeTick(android.content.Context c){
-        if(SpeedChime.kmh<=0)return;VehicleDash d=current.get();SpeedChime ch=d!=null?d.chime:FLOAT_CHIME;
-        long now=SystemClock.elapsedRealtime();Telemetry.Sample sp=DATA.sample(7,now);
-        if(ch.due(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN,now)&&beeper(c,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f))ch.rang(now);
+    private static EngineSound mixPath(VehicleDash d){if(d==null)return floatEngine!=null&&floatEngine.route()==0?floatEngine:null;return d.soundOn&&soundRoute==0?d.sound:null;}
+    // ---- 데이터 엔진 1단계 (docs ARCH_SPLIT): CarEngine's tick on the main thread, 20 a second, while the car data client
+    // runs (VehicleDataClient.start / stop: the dashboard or the floating window, after the boot rush). It judges, records and
+    // decides the sounds whatever is on screen; here they are played, the speed calibration kept, 정비 and 출력·토크 counted.
+    private static android.os.Handler engineLoop;private static android.content.Context engineCtx;
+    private static long engineNs,engineMaxNs,engineLogAt;private static int engineTicks;
+    private static final Runnable ENGINE=new Runnable(){public void run(){engineTick();engineLoop.postDelayed(this,CarEngine.TICK_MS);}};
+    /** Starts or stops the tick (main thread). Stopping lets the engine sound go (soundTick). */
+    public static void engine(android.content.Context c,boolean on){
+        if(engineLoop==null)engineLoop=new android.os.Handler(android.os.Looper.getMainLooper());
+        engineLoop.removeCallbacks(ENGINE);engineCtx=c.getApplicationContext();
+        if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
+        android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
     }
-    /** The floating window's tick (FloatService): while the dashboard is away its onDraw does not run, so the shift beep and
-     *  the downshift sounds are worked out here from the samples, with the same edges and settings (the 맞춤 소리 화면 scope
-     *  against the screen last shown). Only with 플로팅 중 변속 알림 on. */
-    public static void shiftTick(android.content.Context c){
-        VehicleDash d=current.get();if(!SettingsLayout.floatBeep||d!=null&&d.resumed)return;
-        long now=SystemClock.elapsedRealtime();Telemetry.Sample[] s=DATA.snapshot(now);VehicleProfile p=DATA.profile();
-        int scope=d!=null?d.downScope:floatDownScope,vol=d!=null?d.beepVol:floatBeepVol;int[] downs=d!=null?d.downSounds:FLOAT_DOWNS;
-        boolean scoped=SettingsLayout.downScreen(scope,d!=null?d.screen:FloatPanel.screen),clutch=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
-        ShiftBeep b=beeper(c,d);EngineSound mix=mixPath(d);
-        if((d!=null?d.beepEdge:FLOAT_EDGE).fire(ShiftGuide.evaluate(s,d!=null?d.shiftTarget:FloatPanel.shiftTarget,p).shift&&!(scoped&&clutch),now))   // floatBeep holds only with the beep on
-            {b.play(mix,d!=null?d.beepSound:floatBeepSound,vol/100f);android.util.Log.i("VehicleDash","Float shift beep"+(d==null?" (no dashboard view)":""));}
-        int dn=(d!=null?d.downCue:FLOAT_DOWN).fire(scoped?RevMatch.downs(s,p):0,now);
-        if(dn>0&&downs[dn-1]>=0)b.play(mix,downs[dn-1],vol/100f);
+    /** 정비 reminder due while the dashboard was away: the floating window shows it (FloatService), once. */
+    private static volatile String maintPending;
+    public static String maintReminder(){String t=maintPending;maintPending=null;return t;}
+    private static void engineTick(){
+        long t0=System.nanoTime(),now=SystemClock.elapsedRealtime();VehicleDash d=current.get();
+        boolean shown=d!=null&&d.resumed&&d.getVisibility()==VISIBLE,away=d==null||!d.resumed;
+        CarEngine.tick(DATA,now,shiftTarget,downScope,d!=null?d.screen:FloatPanel.screen,downSounds);
+        // the shift beep and the downshift sounds: the dashboard up, or away with 플로팅 중 변속 알림 (floatBeep holds only with the beep on)
+        if(shown||away&&SettingsLayout.floatBeep){
+            if(CarEngine.beep&&beepOn){beeper(engineCtx,d).play(mixPath(d),beepSound,beepVol/100f);if(!shown)android.util.Log.i("VehicleDash","Float shift beep"+(d==null?" (no dashboard view)":""));}
+            if(CarEngine.downSound>=0)beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f);}
+        if(CarEngine.chimeDue&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f))CarEngine.chime.rang(now);   // 과속 차임
+        soundTick(engineCtx);
+        {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
+         if(!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
+             engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("speed_cal_ratio",r).putInt("speed_cal_samples",n).apply();}}
+        String mt=maintTick();if(mt!=null&&away)maintPending=mt;
+        if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,floatSamples(FloatPanel.count),DATA.profile(),now);   // the window's peaks and line graphs go on while it is down (its own tick records them when up)
+        long took=System.nanoTime()-t0;engineNs+=took;engineMaxNs=Math.max(engineMaxNs,took);engineTicks++;
+        if(now-engineLogAt>=60000){if(engineLogAt>0)android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"ENGINE tick_ms=%.2f/%.2f ticks=%d",engineNs/1e6f/Math.max(1,engineTicks),engineMaxNs/1e6f,engineTicks));
+            engineLogAt=now;engineNs=0;engineMaxNs=0;engineTicks=0;}
+    }
+    /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
+    private static void speedCalLoad(SharedPreferences p){
+        CarEngine.speedCalOn=p.getBoolean("speed_cal",false);
+        if(speedCalSavedN<0){speedCalSavedN=p.getInt("speed_cal_samples",0);CarEngine.speedCal.restore(p.getFloat("speed_cal_ratio",Float.NaN),speedCalSavedN);}
     }
     public static boolean diesel(){return DATA.profile().fuel==VehicleProfile.Fuel.DIESEL;}
     public static VehicleProfile profileNow(){return DATA.profile();}
@@ -869,7 +886,6 @@ public final class VehicleDash extends View implements Runnable {
         long tick=SystemClock.elapsedRealtime();
         if(resumed&&!standalone&&tick-lastPolicyCheck>=1000){lastPolicyCheck=tick;int status=RegulationState.read(activity);if(status>=0)policy(status==1,"service");}
         tryRequestedEntry();
-        sound.play(soundWanted()?soundRoute:-1);
         dashHide(tick);
         {int ck=EcoCluster.clink;if(ck!=0){EcoCluster.clink=0;   // a coin reaches the road on the 에코 screen (negative: its bounce)
             if(EcoCluster.coinSound&&EcoCluster.coins&&resumed&&getVisibility()==VISIBLE&&renderer.ecoShown()&&!picker)beep.playCoin(soundOn&&soundRoute==0?sound:null,Math.abs(ck),SettingsLayout.fxVol/100f*EcoCluster.clinkGain);}}
@@ -878,8 +894,7 @@ public final class VehicleDash extends View implements Runnable {
         if(getVisibility()==VISIBLE) {
             long now=SystemClock.elapsedRealtime();
             if(!behindHidden()){blankDrawn=false;invalidate();}
-            else if(!blankDrawn)invalidate();   // once: an empty page under 내 차, then no more frames of it
-            else{maintTick();if(FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,floatSamples(FloatPanel.count),DATA.profile(),now);}   // what onDraw counts goes on
+            else if(!blankDrawn)invalidate();   // once: an empty page under 내 차, then no more frames of it (CarEngine counts on)
             // the screen list and the settings stand still over a still page (settingsBackdrop): a touch redraws at once, a dragged
             // row has its own tick; 1 a second keeps the clock and the status rows. Previews being made go at 10 a second.
             if(picker)delay=renderer.previewsPending()?100:1000;
@@ -910,8 +925,6 @@ public final class VehicleDash extends View implements Runnable {
     private boolean blankDrawn;
     protected void onDraw(Canvas c) {
         long now=SystemClock.elapsedRealtime();
-        maintTick();
-        if(FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,floatSamples(FloatPanel.count),DATA.profile(),now);   // peaks and line graphs go on while the window is down
         if(behindHidden()){blankDrawn=true;return;}
         header.step(SystemClock.uptimeMillis());   // MotionEvent times are uptime
         MediaState.Snapshot track=mediaState.snapshot(now);artwork.request(track);FloatPanel.music(track,artwork.bitmap());   // the settings' preview shows the track too
@@ -920,13 +933,7 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setGraphLayout(graphs?graphLayout:null);
         renderer.setSymmetric(symmetric);
         renderer.setPage(page);
-        {Telemetry.Sample sp=DATA.sample(7,now),yw=DATA.sample(Telemetry.YAW,now),bs=DATA.sample(Telemetry.BRAKE_SWITCH,now),bp=DATA.sample(10,now);
-         boolean braking=Telemetry.braking(bs.valid?bs.value:Float.NaN,bp.valid?bp.value:Float.NaN);
-         speedCal.update(now,sp.valid&&sp.ageMs<=500?sp.value:Float.NaN,yw.valid?yw.value:Float.NaN,braking,GpsFix.seq,GpsFix.fresh()?GpsFix.speedKmh:Float.NaN,GpsFix.accuracy);
-         float r=speedCal.ratio();Telemetry.speedScale=speedCalOn&&!Float.isNaN(r)?r:1;
-         if(!Float.isNaN(r)&&speedCal.samples()!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=speedCal.samples();
-             activity.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("speed_cal_ratio",r).putInt("speed_cal_samples",speedCalSavedN).apply();}}
-        renderer.setSpeedCal(speedCalOn,speedCal.ratio(),speedCal.samples());
+        renderer.setSpeedCal(CarEngine.speedCalOn,CarEngine.speedCal.ratio(),CarEngine.speedCal.samples());
         Telemetry.Sample ms=DATA.sample(Telemetry.DRIVE_MODE,now);int mode=ms.valid?(int)ms.value:-1;
         Theme.mode(modeColor?mode:-1);
         if(mode!=lastMode){
@@ -943,14 +950,6 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setOverviewLayout(overviewLayout);
         long drawStart=System.nanoTime();
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
-        // the edge is tracked every frame; the beep only plays when switched on and the dashboard is up
-        // the downshift-sound screens keep the shift beep for the clutch out: a downshift blip often crosses the upshift target
-        boolean scoped=SettingsLayout.downScreen(downScope,screen);
-        boolean up=renderer.shiftCue()&&!(scoped&&renderer.clutchIn()),shown=resumed&&getVisibility()==VISIBLE;
-        if(beepEdge.fire(up,now)&&beepOn&&shown)beep.play(soundOn&&soundRoute==0?sound:null,beepSound,beepVol/100f);
-        int dn=downCue.fire(scoped?renderer.revMatchDowns():0,now);   // the blip landed on a gear's target: that gear's sound
-        if(dn>0&&downSounds[dn-1]>=0&&shown)beep.play(soundOn&&soundRoute==0?sound:null,downSounds[dn-1],beepVol/100f);
-        {Telemetry.Sample sp=DATA.sample(7,now);if(chime.due(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN,now)&&shown&&beep.playChime(soundOn&&soundRoute==0?sound:null,SpeedChime.sound,SettingsLayout.fxVol/100f))chime.rang(now);}   // 과속 차임
         long took=System.nanoTime()-drawStart;drawNs+=took;drawMaxNs=Math.max(drawMaxNs,took);drawFrames++;drawCost+=(took/1e6f-drawCost)*.1f;
         if(introStart==0)introStart=now;
         long introEl=now-introStart;
@@ -988,25 +987,25 @@ public final class VehicleDash extends View implements Runnable {
         MaintenanceCluster.store=maintStore;MaintLog.attach(maintStore);
         PowerStore.load(p);powerPrefs=p;
     }
-    // ---- 출력·토크: the learning runs here, in both loops (the screen, the race page's line and the floating strip read the one PowerCurve) ----
+    // ---- 출력·토크: the learning runs on CarEngine's tick (the screen, the race page's line and the floating strip read the one PowerCurve) ----
     private static volatile SharedPreferences powerPrefs;private static long powerAt=Long.MIN_VALUE;
-    private static float pv(int i,long now){Telemetry.Sample q=DATA.sample(i,now);return q!=null&&q.valid?q.value:Float.NaN;}
-    static void powerTick(long now){
+    private static float pv(int i,long now){Telemetry.Sample q=CarEngine.samples[i];return q!=null&&q.valid?q.value:Float.NaN;}   // the tick's snapshot
+    private static void powerTick(long now){
         SharedPreferences p=powerPrefs;if(p==null||now>=powerAt&&now-powerAt<25)return;powerAt=now;
         PowerCluster.learn(pv(0,now),pv(Telemetry.TORQUE,now),pv(Telemetry.POWER,now),pv(9,now),pv(Telemetry.ENGINE_LOAD,now),pv(7,now),now);
         PowerStore.maybeSave(p,now);
     }
     /** 곡선·기록 지우기 (설정 → 진단, or a hold on the 출력·토크 screen). */
     static void powerClear(){SharedPreferences p=powerPrefs;if(p!=null)PowerStore.clear(p);else PowerCurve.shared().reset();}
-    /** Both loops (this view's frames, the floating window's ticks): counts the drive, and once per start, after the first
-     *  odometer, returns the reminder text for what is due (MaintJudge.due), else null. */
+    /** CarEngine's tick: counts the drive, and once per start, after the first odometer, returns the reminder text for what is
+     *  due (MaintJudge.due), else null. */
     private static long maintLastTick=Long.MIN_VALUE;
-    public static String maintTick(){
+    private static String maintTick(){
         powerTick(SystemClock.elapsedRealtime());
         MaintItems.Store st=maintStore;if(st==null)return null;
         long now=SystemClock.elapsedRealtime();
         if(maintLastTick!=Long.MIN_VALUE&&now>=maintLastTick&&now-maintLastTick<250)return null;   // MaintLog keeps 200 ms anyway: no snapshot per frame
-        maintLastTick=now;Telemetry.Sample[] s=DATA.snapshot(now);MaintLog.tick(s,now,System.currentTimeMillis());
+        maintLastTick=now;Telemetry.Sample[] s=CarEngine.samples;MaintLog.tick(s,now,System.currentTimeMillis());
         int starts=MaintLog.total().starts;Telemetry.Sample odo=s[Telemetry.ODOMETER];
         if(starts==maintCheckedStarts||!odo.valid||!(odo.value>0))return null;
         maintCheckedStarts=starts;
@@ -1202,8 +1201,8 @@ public final class VehicleDash extends View implements Runnable {
                     e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen).putBoolean("tbt_band",PitRenderer.tbtBand).putBoolean("power_line",RaceRenderer.powerLine).putBoolean("power_bars",PowerBand.onBars);break;
                 case SettingsLayout.NAVI:naviTap(i,e);break;
                 case SettingsLayout.LANG:
-                    if(i==SettingsLayout.UNIT_SPEED){speedCalOn=!speedCalOn;e.putBoolean("speed_cal",speedCalOn);break;}
-                    if(i==SettingsLayout.UNIT_SPEED_RESET){speedCal.reset();e.remove("speed_cal_ratio").remove("speed_cal_samples");break;}
+                    if(i==SettingsLayout.UNIT_SPEED){CarEngine.speedCalOn=!CarEngine.speedCalOn;e.putBoolean("speed_cal",CarEngine.speedCalOn);break;}
+                    if(i==SettingsLayout.UNIT_SPEED_RESET){CarEngine.speedCal.reset();e.remove("speed_cal_ratio").remove("speed_cal_samples");break;}
                     if(i==SettingsLayout.HEADER_LOGO){PitRenderer.headerLogo=!PitRenderer.headerLogo;e.putBoolean("header_logo",PitRenderer.headerLogo);break;}
                     if(i==SettingsLayout.UNIT_TORQUE){Telemetry.setTorqueUnit((Telemetry.torqueUnit+1)%Telemetry.TORQUE_UNITS.length);e.putInt("torque_unit",Telemetry.torqueUnit);break;}
                     if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])&&entry!=null)entry.setText(UiText.t("N 계기판"));   // the OEM screen's entry button follows the language too

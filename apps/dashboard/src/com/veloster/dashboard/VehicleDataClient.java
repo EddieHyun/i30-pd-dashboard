@@ -43,7 +43,7 @@ final class VehicleDataClient implements Runnable {
     static synchronized VehicleDataClient shared(Context c){if(shared==null)shared=new VehicleDataClient(c.getApplicationContext());return shared;}
     /** Retry delay for services that are missing; doubles up to 30 s (the BCM service may not exist on the PD). */
     private long retryMs=2000;
-    synchronized void start(){if(active)return;active=true;generation++;ignition=false;VehicleDash.ignition(false);retryMs=2000;run();}
+    synchronized void start(){if(active)return;active=true;generation++;ignition=false;VehicleDash.ignition(false);retryMs=2000;run();VehicleDash.engine(context,true);}   // CarEngine's tick runs with the client, no sooner
     private boolean accepts(int token){return active&&token==generation&&(ignition||ignitionUnknown);}
     /** i30 PD has no BCM service: after the first miss, stop asking (the lookup runs on the UI thread). */
     private boolean bcmAbsent(){return ignitionUnknown&&"pd_kr".equals(android.os.Build.PRODUCT);}
@@ -132,6 +132,7 @@ final class VehicleDataClient implements Runnable {
         if(obd!=null){obd.stop();obd=null;}
         if(tm!=null){tm.stop();tm=null;}
         releaseNmode();releaseVehicle();releasePower();releaseRear();releaseVideo();retryMs=2000;
+        VehicleDash.engine(context,false);
     }
     // A registration that failed half way (manager made, listener not added) is undone here too, so a retry starts clean.
     private void releaseNmode(){NModeManager m=nmode;NModeListener l=nlistener;nmode=null;nlistener=null;

@@ -86,13 +86,6 @@ public final class PitRenderer {
     private boolean soundOn;private int soundRoute,soundEngine,soundExhaust;private int[] soundVals=SettingsLayout.SOUND_DEFAULT;
     private boolean beepOn;private int beepSound,beepVol=70,downScope;private int[] downSounds={-1,-1,-1};
     public void setBeep(boolean on,int sound,int vol,int[] downs,int scope){beepOn=on;beepSound=sound;beepVol=vol;downSounds=downs;downScope=scope;}
-    private int downs;private boolean clutchIn;
-    /** How many gears down the blip is matched to (RevMatch.downs), or 0; VehicleDash applies the screen scope. */
-    public int revMatchDowns(){return downs;}
-    /** A 6MT's clutch is in: on the downshift-sound screens the shift beep waits (a downshift blip crosses the target). */
-    public boolean clutchIn(){return clutchIn;}
-    /** The shift cue of the last frame (rpm at the target, moving, not top gear): the optional beep follows it. */
-    public boolean shiftCue(){return cue!=null&&cue.shift;}
     public void setSound(boolean on,int route,int engine,int exhaust,int[] vals){soundOn=on;soundRoute=route;soundEngine=engine;soundExhaust=exhaust;soundVals=vals;}
     /** − / + sound rows from SettingsLayout.SOUND_VOLUME on (the first line is the name, the tap on it the default). */
     private static final String[] SOUND_ROW_NAMES={"음량","엔진음","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이 (시험)","리미터 (시험)","변속 크랙 (시험)","다운시프트 버블 (시험)"},
@@ -115,8 +108,8 @@ public final class PitRenderer {
     private final HeaderTabs header=new HeaderTabs();
     /** The tab strip VehicleDash hit-tests and scrolls; the same instance draws it. */
     public HeaderTabs header(){return header;}
-    private final DriveStats stats=new DriveStats();
-    /** Session records, fed every frame whatever tab is shown. */
+    private final DriveStats stats=CarEngine.stats;   // the engine's: runs are recorded on its tick, whatever is drawn
+    /** Session records (CarEngine's, fed on its tick whatever is on screen). */
     public DriveStats stats(){return stats;}
     private boolean symmetric;
     private int page;
@@ -203,15 +196,15 @@ public final class PitRenderer {
     }
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
         mediaPage=cluster && media;raceMedia=media;music=track;
-        frameTime=now;samples=model.snapshot(now);profile=model.profile();thModel=model;
+        frameTime=now;thModel=model;
+        // the engine's tick (CarEngine) took the snapshot and judged it; without a fresh one (host previews) the judging alone
+        if(!CarEngine.fresh(now))CarEngine.judge(model.snapshot(now),model.profile(),target);
+        samples=CarEngine.samples.clone();profile=CarEngine.profile;   // a copy: Glide below changes the rpm in it
         clusterRenderer.tick(samples,now);   // trip totals of the layouts count on every page
         eco.prof=profile;eco.background(samples,now);   // the 에코 trip too
         Glide.rpm(samples,now);   // what is drawn from here on: the trip counts above take the samples as they came
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
-        shiftTarget=ShiftGuide.target(target,profile);
-        cue=ShiftGuide.evaluate(samples,shiftTarget,profile);stats.dct=profile.trans==VehicleProfile.Trans.DCT&&profile.fuel==VehicleProfile.Fuel.PETROL;stats.update(samples,now);
-        downs=RevMatch.downs(samples,profile);
-        clutchIn=profile.trans==VehicleProfile.Trans.MT&&samples[Telemetry.CLUTCH].valid&&samples[Telemetry.CLUTCH].value>0;
+        shiftTarget=CarEngine.shiftTarget;cue=CarEngine.cue;
         c.save();c.scale(width/800f,height/480f);
         boolean behind=picker;   // the screen list and the settings: the page under them is a still picture (settingsBackdrop)
         chrome(c,width,height,cluster,!behind);
@@ -914,7 +907,7 @@ public final class PitRenderer {
         paint.setColor(T(0xcc91a5ae));c.drawPath(shape.kept(),paint);
     }
     private static final int MAINT_AMBER=0xffffb84d;   // the 정비 reminder band
-    /** The reminder (VehicleDash.maintTick sets it; until 0 = not shown yet). Kept here, not in VehicleDash: this class draws on a PC too. */
+    /** The reminder (VehicleDash.maintTick on CarEngine's tick sets it; until 0 = not shown yet). Kept here, not in VehicleDash: this class draws on a PC too. */
     public static volatile String maintBanner;static volatile long maintBannerUntil;
     static final float BANNER_T=56,BANNER_B=98;
     private void box(Canvas c,float l,float t,float r,float b,int color){paint.setColor(T(color));c.drawRect(l,t,r,b,paint);}

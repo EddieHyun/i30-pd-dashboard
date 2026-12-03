@@ -29,7 +29,7 @@ public final class SettingsLayout {
      *  for a blip matched one, two or three gears down (cycles 끔 and BEEP_SOUNDS). */
     public static final int RPM_SHIFT=0,RPM_RED=1,RPM_BEEP=2,RPM_BEEP_SOUND=3,RPM_BEEP_VOL=4,RPM_DOWN_SCOPE=5,RPM_DOWN1=6;
     /** 변속 알림음's third step, 항상 (pref float_beep): the beep and the downshift sounds also while only the floating
-     *  window is up (VehicleDash.shiftTick). Set with the beep on; the row steps 끔 -> 계기판 -> 항상 -> 끔. */
+     *  window is up (CarEngine's tick, VehicleDash.engineTick). Set with the beep on; the row steps 끔 -> 계기판 -> 항상 -> 끔. */
     static volatile boolean floatBeep;
     /** 엔진 사운드 = 항상: it goes on while the floating window is up (the dashboard away), not only on the dashboard. */
     static volatile boolean floatSound;

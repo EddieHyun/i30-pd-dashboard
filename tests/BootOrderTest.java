@@ -33,16 +33,17 @@ public final class BootOrderTest {
 
         // the floating window's beeps from boot, before the dashboard is ever opened (2026-11-30): no dashboard view needed
         String vd=read("shared/src/com/veloster/vehicle/VehicleDash.java");
-        for(String t:new String[]{"public static void shiftTick(","public static void chimeTick("}){int i=vd.indexOf(t);check(i>0,t);
-            String head=vd.substring(i,vd.indexOf("long now",i));check(!head.contains("d==null||"),t+" plays without the dashboard view");}
+        {int i=vd.indexOf("private static void engineTick(");check(i>0,"engineTick");String tick=vd.substring(i,vd.indexOf("soundTick(engineCtx);",i));   // 데이터 엔진 1단계: the one tick plays them
+         check(tick.contains("beeper(engineCtx,d)")&&tick.contains("away=d==null||"),"the tick plays without the dashboard view");}
         String lf=vd.substring(vd.indexOf("public static void loadFloat("),vd.indexOf("private static void saveFloat("));
         check(lf.contains("\"float_beep\"")&&lf.contains("\"speed_chime_kmh\"")&&lf.contains("\"shift_beep_sound\""),"the window loads the beep settings itself");
         check(lf.contains("SpeedChime.clean(p.getInt(\"speed_chime_kmh\"")&&lf.contains("Math.min(ShiftGuide.Beep.MAX_VOL,p.getInt(\"shift_beep_vol\""),"the window keeps the same ranges as the settings (chime 50-250 km/h, beep 300 %)");
-        check(read("apps/dashboard/src/com/veloster/dashboard/FloatService.java").contains("VehicleDash.shiftTick(this)"),"FloatService hands its context for the beep");
         // 엔진 사운드 = 항상 without the dashboard view: one shared synth, driven by the window only after the boot rush
         check(vd.contains("EngineSound.shared(")&&!vd.contains("new EngineSound("),"the view and the window share one synth (never two at once)");
-        {int i=vd.indexOf("public static void soundTick(");check(i>0&&!vd.substring(i,vd.indexOf("floatEngine.play(",i)).contains("d==null||"),"soundTick plays without the dashboard view");}
-        check(read("apps/dashboard/src/com/veloster/dashboard/FloatService.java").contains("if(!rush)VehicleDash.soundTick(this)"),"the synth waits out the boot rush");
+        {int i=vd.indexOf("private static void soundTick(");check(i>0&&!vd.substring(i,vd.indexOf("floatEngine.play(",i)).contains("d==null||"),"soundTick plays without the dashboard view");}
+        {String fsv=read("apps/dashboard/src/com/veloster/dashboard/FloatService.java"),dc=read("apps/dashboard/src/com/veloster/dashboard/VehicleDataClient.java");   // the tick (and the synth) start with the car data client:
+         String settle=fsv.substring(fsv.indexOf("private final Runnable settle"),fsv.indexOf("public int onStartCommand"));   // the window starts it at the end of the rush
+         check(settle.contains("client.start()")&&!fsv.contains("soundTick")&&!fsv.contains("VehicleDash.engine(")&&dc.contains("run();VehicleDash.engine(context,true);"),"the tick and the synth wait out the boot rush");}
         System.out.println("PASS: BootOrderTest");
     }
 }
