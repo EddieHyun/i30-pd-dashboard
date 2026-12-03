@@ -16,6 +16,7 @@ public final class BootRestore extends Service {
         StarKey.dashboard(context,false);   // ☆ toggle: a ☆ left on its stock function when the head unit went off is ours again
         ModeKey.start(context);             // MODE 버튼 → 계기판: left on, it listens again after boot
         StatsReset.cancel(context);         // 배터리 통계 자동 정리 꺼짐 (12-03): only drops an alarm an older build left
+        StatsRepair.check(context);         // 손상된 순정 배터리 통계: header read only; a bad one is deleted at the next shutdown
     }
     public IBinder onBind(Intent intent){return null;}
     public int onStartCommand(Intent intent,int flags,int startId){

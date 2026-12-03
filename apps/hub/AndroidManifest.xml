@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.carplayhub" android:versionCode="38" android:versionName="1.37">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.veloster.carplayhub" android:versionCode="39" android:versionName="1.38">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
@@ -34,6 +34,11 @@
         <service android:name="com.veloster.carplayhub.BootRestore" android:exported="true" android:permission="android.permission.REBOOT" />
         <!-- 배터리 통계 자동 정리: its alarm, a few minutes after boot (explicit intent only) -->
         <receiver android:name="com.veloster.carplayhub.StatsReset" android:exported="false" />
+        <!-- 손상된 순정 배터리 통계 한 번만 정리 (StatsRepair): off until a boot check finds a bad header, then the stock shutdown
+             broadcast deletes the file after the stock shutdown write; the next boot turns it off again -->
+        <receiver android:name="com.veloster.carplayhub.StatsRepair" android:exported="false" android:enabled="false">
+            <intent-filter><action android:name="android.intent.action.ACTION_SHUTDOWN" /></intent-filter>
+        </receiver>
         <activity android:name="com.veloster.carplayhub.UsbUpdateActivity" android:exported="false" android:screenOrientation="landscape" android:launchMode="singleTask" />
         <!-- A USB stick mounted: offer its i30-update bundle when it is newer than the installed apps (UsbMountReceiver) -->
         <receiver android:name="com.veloster.carplayhub.UsbMountReceiver" android:exported="true">

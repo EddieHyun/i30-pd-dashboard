@@ -27,7 +27,7 @@
 <table>
 <tr>
 <td width="50%"><img src="i30pd_port/app/screens/installer_window.png" alt="창 설치기"><br><b>창 설치기</b> (Windows, 테스트 채널) — 차에서 할 일, 받을 버전, 설치·삭제·진단 기록·USB 업데이트 메모리</td>
-<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.37</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트(USB 메모리가 꽂혔을 때만 확인), 부팅 때 순정 방해 줄임. 배터리 통계 자동 정리는 v1.26.4에서 멈춤(정리 뒤 순정이 파일을 더 크게 다시 씀) (에뮬레이터 화면)</td>
+<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.38</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트(USB 메모리가 꽂혔을 때만 확인), 부팅 때 순정 방해 줄임. 배터리 통계 자동 정리는 v1.26.4에서 멈춤(정리 뒤 순정이 파일을 더 크게 다시 씀), 대신 손상된 순정 배터리 통계 파일(머리값 이상)만 시동 끌 때 한 번 지움 (에뮬레이터 화면)</td>
 </tr>
 </table>
 
