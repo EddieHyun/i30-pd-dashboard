@@ -12,7 +12,7 @@ public final class CarEngineTest {
     private static long t;private static int beeps;
     private static void step(Telemetry m,float kmh,float rpm,int screen){
         t+=50;m.tm(7,kmh,true,t);m.tm(0,rpm,true,t);m.tm(8,3,true,t);m.tm(12,kmh>0?.35f:0,true,t);
-        CarEngine.tick(m,t,0,0,screen,new int[]{-1,-1,-1});if(CarEngine.beep)beeps++;
+        CarEngine.step(m,t,0,0,screen,new int[]{-1,-1,-1});if(CarEngine.beep)beeps++;
     }
     public static void main(String[] args)throws Exception{
         final java.util.HashMap<String,String> saved=new java.util.HashMap<String,String>();
@@ -34,13 +34,13 @@ public final class CarEngineTest {
         String vd=read("shared/src/com/veloster/vehicle/VehicleDash.java"),pr=read("shared/src/com/veloster/vehicle/PitRenderer.java"),
             fs=read("apps/dashboard/src/com/veloster/dashboard/FloatService.java"),dc=read("apps/dashboard/src/com/veloster/dashboard/VehicleDataClient.java");
         check(!vd.contains("shiftTick")&&!vd.contains("chimeTick")&&!vd.contains("FLOAT_EDGE")&&!vd.contains("FLOAT_DOWNS")&&!vd.contains("floatBeepSound")&&!vd.contains("beepEdge"),"no second judging path in VehicleDash");
-        check(vd.contains("CarEngine.tick(DATA,")&&vd.indexOf("CarEngine.tick(")==vd.lastIndexOf("CarEngine.tick("),"VehicleDash runs the one tick");
+        check(vd.contains("CarEngine.tick(DATA,now,shiftTarget)")&&vd.indexOf("CarEngine.tick(")==vd.lastIndexOf("CarEngine.tick("),"VehicleDash runs the one tick");
         check(!pr.contains("stats.update(")&&!pr.contains("ShiftGuide.evaluate("),"PitRenderer draws what the tick judged");
         check(!fs.contains("Tick(this)")&&!fs.contains("maintTick"),"FloatService only draws (and shows the 정비 reminder)");
         check(dc.contains("VehicleDash.engine(context,true)")&&dc.contains("VehicleDash.engine(context,false)"),"the tick runs with the car data client");
         // 4단계: the screens and the window share the tick's snapshot while it is fresh, their own read otherwise (boot rush, previews)
         check(CarEngine.fresh(t)&&!CarEngine.fresh(t+250)&&!CarEngine.fresh(t-1),"fresh for 200 ms after a tick");
-        check(vd.contains("if(CarEngine.fresh(now))return CarEngine.samples;")&&read("shared/src/com/veloster/vehicle/GaugeRenderer.java").contains("CarEngine.samples.clone()"),"one snapshot a tick for the window and the gauges");
+        check(vd.contains("if(CarEngine.fresh(now))return CarEngine.state.samples;")&&read("shared/src/com/veloster/vehicle/GaugeRenderer.java").contains("CarEngine.state.samples.clone()"),"one snapshot a tick for the window and the gauges");
         check(!vd.contains("DATA.snapshot("),"no snapshot of its own in VehicleDash");
         System.out.println("PASS: CarEngineTest");
     }

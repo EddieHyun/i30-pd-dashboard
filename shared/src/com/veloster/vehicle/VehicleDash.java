@@ -251,7 +251,7 @@ public final class VehicleDash extends View implements Runnable {
     private long lastPolicyCheck;
     private boolean resumed;
     private long entryRequestUntil;
-    private static int shiftTarget;private int redline;   // static: one copy for the engine tick, view or not
+    private static volatile int shiftTarget;private int redline;   // static: one copy for the engine tick, view or not
     /** Virtual engine sound (settings 사운드): on/off, EngineSound route, engine and exhaust, and the − / + values
      *  (SettingsLayout.SOUND_VOLUME on: volume, pop rate, turbo whistle, blow-off in %, latency compensation in ms). */
     private boolean soundOn;private static int soundRoute;private int soundEngine,soundExhaust;
@@ -757,7 +757,7 @@ public final class VehicleDash extends View implements Runnable {
     private static final Telemetry.Sample[] FLOAT_Q=new Telemetry.Sample[Telemetry.LABELS.length];
     /** Only the signals the floating window's n cells show, in an array indexed by signal that is reused (main thread only). */
     public static Telemetry.Sample[] floatSamples(int n){long now=SystemClock.elapsedRealtime();
-        if(CarEngine.fresh(now))return CarEngine.samples;   // 데이터 엔진 4단계: the tick's snapshot (read only), not 3 × ~15 locked reads a window tick
+        if(CarEngine.fresh(now))return CarEngine.state.samples;   // 데이터 엔진 4단계: the tick's snapshot (read only), not 3 × ~15 locked reads a window tick
         VehicleProfile prof=DATA.profile();   // the boot rush (no tick yet): the cells' own signals
         for(int k=0;k<n;k++){int sig=FloatPanel.signal(k,prof);if(FloatPanel.quad(sig))for(int w=0;w<4;w++){int s=FloatPanel.quadSig(sig,w);FLOAT_Q[s]=DATA.sample(s,now);}else if(sig==FloatPanel.DCT2){FLOAT_Q[Telemetry.CLUTCH_ODD]=DATA.sample(Telemetry.CLUTCH_ODD,now);FLOAT_Q[Telemetry.CLUTCH_EVEN]=DATA.sample(Telemetry.CLUTCH_EVEN,now);}   // both clutches in one cell
             else if(sig>=0&&sig<FLOAT_Q.length)FLOAT_Q[sig]=DATA.sample(sig,now);}
@@ -805,17 +805,24 @@ public final class VehicleDash extends View implements Runnable {
     private static ShiftBeep floatBeeper;
     private static ShiftBeep beeper(android.content.Context c,VehicleDash d){if(d!=null&&d.beep!=null)return d.beep;if(floatBeeper==null)floatBeeper=new ShiftBeep(c);return floatBeeper;}
     private static EngineSound mixPath(VehicleDash d){if(d==null)return floatEngine!=null&&floatEngine.route()==0?floatEngine:null;return d.soundOn&&soundRoute==0?d.sound:null;}
-    // ---- 데이터 엔진 1단계 (docs ARCH_SPLIT): CarEngine's tick on the main thread, 20 a second, while the car data client
-    // runs (VehicleDataClient.start / stop: the dashboard or the floating window, after the boot rush). It judges, records and
-    // decides the sounds whatever is on screen; here they are played, the speed calibration kept, 정비 and 출력·토크 counted.
-    private static android.os.Handler engineLoop;private static android.content.Context engineCtx;
-    private static long engineNs,engineMaxNs,engineLogAt;private static int engineTicks;
-    private static final Runnable ENGINE=new Runnable(){public void run(){engineTick();engineLoop.postDelayed(this,CarEngine.TICK_MS);}};
+    // ---- 데이터 엔진 (docs ARCH_SPLIT): CarEngine's tick, 20 a second, while the car data client runs (VehicleDataClient.hold:
+    // the dashboard or the floating window, after the boot rush). 4단계: the snapshot and the judging on the "car-engine" thread
+    // (engineTick, published as CarEngine.state); everything the screens share — records, totals, sounds, 정비, 출력·토크, the
+    // speed calibration — on the main thread once per state (engineMain). An error in either is caught and logged; the tick
+    // goes on, and the screens keep the last state (or, after 200 ms without one, read the car on their own).
+    private static android.os.Handler engineLoop,mainLoop;private static android.content.Context engineCtx;private static volatile boolean engineOn;
+    private static final java.util.concurrent.atomic.AtomicBoolean mainPending=new java.util.concurrent.atomic.AtomicBoolean();
+    private static long engineNs,engineMaxNs,engineLogAt,mainNs,mainMaxNs;private static int engineTicks,mainRuns,errorsLogged,mainErrors;   // engine thread / main
+    private static final Runnable ENGINE=new Runnable(){public void run(){if(!engineOn)return;engineTick();engineLoop.postDelayed(this,CarEngine.TICK_MS);}};
+    private static final Runnable MAIN=new Runnable(){public void run(){mainPending.set(false);if(!engineOn)return;long t=System.nanoTime();
+        try{engineMain();}catch(Throwable e){if(mainErrors++%100==0)android.util.Log.e("VehicleDash","ENGINE main part failed ("+mainErrors+")",e);}
+        long took=System.nanoTime()-t;mainNs+=took;mainMaxNs=Math.max(mainMaxNs,took);mainRuns++;}};
     /** Starts or stops the tick (main thread) and GPS with it (circuit laps, the speed calibration, 택시 areas): whoever holds the
      *  car data, dashboard or floating window. Stopping lets the engine sound go (soundTick). */
     public static void engine(android.content.Context c,boolean on){
-        if(engineLoop==null)engineLoop=new android.os.Handler(android.os.Looper.getMainLooper());
-        engineLoop.removeCallbacks(ENGINE);engineCtx=c.getApplicationContext();
+        engineCtx=c.getApplicationContext();
+        if(engineLoop==null){android.os.HandlerThread t=new android.os.HandlerThread("car-engine");t.start();engineLoop=new android.os.Handler(t.getLooper());mainLoop=new android.os.Handler(android.os.Looper.getMainLooper());}   // made at the first start: after the boot rush
+        engineOn=on;engineLoop.removeCallbacks(ENGINE);
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
         inputLog(on);
         Gps.hold(engineCtx,ENGINE,on);
@@ -834,26 +841,38 @@ public final class VehicleDash extends View implements Runnable {
     /** 정비 reminder due while the dashboard was away: the floating window shows it (FloatService), once. */
     private static volatile String maintPending;
     public static String maintReminder(){String t=maintPending;maintPending=null;return t;}
+    /** The engine thread's half: snapshot, judging, publish; then the main thread's half once (coalesced: a busy main thread
+     *  takes the latest state, not a queue of them). */
     private static void engineTick(){
-        long t0=System.nanoTime(),now=SystemClock.elapsedRealtime();VehicleDash d=current.get();
-        boolean shown=d!=null&&d.resumed&&d.getVisibility()==VISIBLE,away=d==null||!d.resumed;
-        CarEngine.tick(DATA,now,shiftTarget,downScope,d!=null?d.screen:FloatPanel.screen,downSounds);
+        long t0=System.nanoTime(),now=SystemClock.elapsedRealtime();
+        CarEngine.tick(DATA,now,shiftTarget);
+        if(mainPending.compareAndSet(false,true))mainLoop.post(MAIN);
+        long took=System.nanoTime()-t0;engineNs+=took;engineMaxNs=Math.max(engineMaxNs,took);engineTicks++;
+        try{int er=CarEngine.errors;if(er!=errorsLogged&&(errorsLogged==0||now-engineLogAt>=60000)){errorsLogged=er;android.util.Log.e("VehicleDash","ENGINE tick failed ("+er+")",CarEngine.lastError);}
+            if(now-engineLogAt>=60000){if(InputLog.full()){InputLog.close();inputLog(true);}   // rotate
+                if(engineLogAt>0)android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"ENGINE tick_ms=%.2f/%.2f ticks=%d main_ms=%.2f/%.2f runs=%d errors=%d/%d",
+                    engineNs/1e6f/Math.max(1,engineTicks),engineMaxNs/1e6f,engineTicks,mainNs/1e6f/Math.max(1,mainRuns),mainMaxNs/1e6f,mainRuns,CarEngine.errors,mainErrors));
+                engineLogAt=now;engineNs=0;engineMaxNs=0;engineTicks=0;mainNs=0;mainMaxNs=0;mainRuns=0;}}
+        catch(Throwable e){android.util.Log.w("VehicleDash","ENGINE log: "+e);}
+    }
+    /** The main thread's half: the state's records and edges (CarEngine.onMain), the sounds, the totals, 정비, 출력·토크. */
+    private static void engineMain(){
+        VehicleDash d=current.get();
+        CarEngine.CarState st=CarEngine.state;
+        if(!CarEngine.onMain(st,downScope,d!=null?d.screen:FloatPanel.screen,downSounds))return;
+        long now=st.at;boolean shown=d!=null&&d.resumed&&d.getVisibility()==VISIBLE,away=d==null||!d.resumed;
         // the shift beep and the downshift sounds: the dashboard up, or away with 플로팅 중 변속 알림 (floatBeep holds only with the beep on)
         if(shown||away&&SettingsLayout.floatBeep){
             if(CarEngine.beep&&beepOn){beeper(engineCtx,d).play(mixPath(d),beepSound,beepVol/100f);if(!shown)android.util.Log.i("VehicleDash","Float shift beep"+(d==null?" (no dashboard view)":""));}
             if(CarEngine.downSound>=0)beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f);}
         if(CarEngine.chimeDue&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f))CarEngine.chime.rang(now);   // 과속 차임
-        ClusterRenderer.meters(CarEngine.samples,CarEngine.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
+        ClusterRenderer.meters(st.samples,st.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
         soundTick(engineCtx);
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
          if(!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("speed_cal_ratio",r).putInt("speed_cal_samples",n).apply();}}
-        String mt=maintTick();if(mt!=null&&away)maintPending=mt;
-        if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,floatSamples(FloatPanel.count),DATA.profile(),now);   // the window's peaks and line graphs go on while it is down (its own tick records them when up)
-        long took=System.nanoTime()-t0;engineNs+=took;engineMaxNs=Math.max(engineMaxNs,took);engineTicks++;
-        if(now-engineLogAt>=60000){if(InputLog.full()){InputLog.close();inputLog(true);}   // rotate
-            if(engineLogAt>0)android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"ENGINE tick_ms=%.2f/%.2f ticks=%d",engineNs/1e6f/Math.max(1,engineTicks),engineMaxNs/1e6f,engineTicks));
-            engineLogAt=now;engineNs=0;engineMaxNs=0;engineTicks=0;}
+        String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
+        if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's peaks and line graphs go on while it is down (its own tick records them when up)
     }
     /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
     private static void speedCalLoad(SharedPreferences p){
@@ -1001,10 +1020,10 @@ public final class VehicleDash extends View implements Runnable {
     }
     // ---- 출력·토크: the learning runs on CarEngine's tick (the screen, the race page's line and the floating strip read the one PowerCurve) ----
     private static volatile SharedPreferences powerPrefs;private static long powerAt=Long.MIN_VALUE;
-    private static float pv(int i,long now){Telemetry.Sample q=CarEngine.samples[i];return q!=null&&q.valid?q.value:Float.NaN;}   // the tick's snapshot
-    private static void powerTick(long now){
+    private static float pv(Telemetry.Sample[] s,int i){Telemetry.Sample q=s[i];return q!=null&&q.valid?q.value:Float.NaN;}   // the tick's snapshot
+    private static void powerTick(Telemetry.Sample[] s,long now){
         SharedPreferences p=powerPrefs;if(p==null||now>=powerAt&&now-powerAt<25)return;powerAt=now;
-        PowerCluster.learn(pv(0,now),pv(Telemetry.TORQUE,now),pv(Telemetry.POWER,now),pv(9,now),pv(Telemetry.ENGINE_LOAD,now),pv(7,now),now);
+        PowerCluster.learn(pv(s,0),pv(s,Telemetry.TORQUE),pv(s,Telemetry.POWER),pv(s,9),pv(s,Telemetry.ENGINE_LOAD),pv(s,7),now);
         PowerStore.maybeSave(p,now);
     }
     /** 곡선·기록 지우기 (설정 → 진단, or a hold on the 출력·토크 screen). */
@@ -1012,12 +1031,11 @@ public final class VehicleDash extends View implements Runnable {
     /** CarEngine's tick: counts the drive, and once per start, after the first odometer, returns the reminder text for what is
      *  due (MaintJudge.due), else null. */
     private static long maintLastTick=Long.MIN_VALUE;
-    private static String maintTick(){
-        powerTick(SystemClock.elapsedRealtime());
+    private static String maintTick(Telemetry.Sample[] s,long now){
+        powerTick(s,now);
         MaintItems.Store st=maintStore;if(st==null)return null;
-        long now=SystemClock.elapsedRealtime();
         if(maintLastTick!=Long.MIN_VALUE&&now>=maintLastTick&&now-maintLastTick<250)return null;   // MaintLog keeps 200 ms anyway: no snapshot per frame
-        maintLastTick=now;Telemetry.Sample[] s=CarEngine.samples;MaintLog.tick(s,now,System.currentTimeMillis());
+        maintLastTick=now;MaintLog.tick(s,now,System.currentTimeMillis());
         int starts=MaintLog.total().starts;Telemetry.Sample odo=s[Telemetry.ODOMETER];
         if(starts==maintCheckedStarts||!odo.valid||!(odo.value>0))return null;
         maintCheckedStarts=starts;

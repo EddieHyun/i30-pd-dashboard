@@ -16,7 +16,7 @@ public final class InputLogTest {
         Telemetry live=new Telemetry();int[] downs={-1,-1,-1};long t=500000,next=t;float v=0;
         InputLog.put(t,InputLog.CLEAR,0,0,null,null);live.clear();
         for(int i=0;i<500;i++){t+=37;   // inputs at their own pace, the tick at 50 ms
-            while(t>=next){CarEngine.tick(live,next,0,0,ClusterPicker.CAR3D,downs);next+=CarEngine.TICK_MS;}
+            while(t>=next){CarEngine.step(live,next,0,0,ClusterPicker.CAR3D,downs);next+=CarEngine.TICK_MS;}
             if(i>40)v=Math.min(130,v+.5f);
             float[][] in={{7,v},{0,v>0?3500:800},{8,3},{12,v>0&&v<130?.3f:0}};
             for(float[] x:in){InputLog.put(t,InputLog.TM,(int)x[0],1,new float[]{x[1]},null);live.tm((int)x[0],x[1],true,t);}

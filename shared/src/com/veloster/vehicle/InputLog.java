@@ -66,7 +66,7 @@ public final class InputLog {
         DataInputStream d=new DataInputStream(new java.io.BufferedInputStream(in));long next=Long.MIN_VALUE;int n=0;int[] downs={-1,-1,-1};
         for(Rec r;(r=read(d))!=null;n++){
             if(next==Long.MIN_VALUE)next=r.t;
-            while(r.t>=next){CarEngine.tick(m,next,0,0,screen,downs);next+=CarEngine.TICK_MS;}
+            while(r.t>=next){CarEngine.step(m,next,0,0,screen,downs);next+=CarEngine.TICK_MS;}
             apply(r,m);
         }
         return n;

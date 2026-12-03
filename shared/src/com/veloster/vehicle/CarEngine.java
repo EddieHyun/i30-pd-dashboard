@@ -1,37 +1,63 @@
 package com.veloster.vehicle;
 
-/** 데이터 엔진 1단계 (docs ARCH_SPLIT): the one tick that takes the snapshot and judges from it — the shift cue, the downshift
+/** 데이터 엔진 (docs ARCH_SPLIT): the one tick that takes the snapshot and judges from it — the shift cue, the downshift
  *  blips, 제로백·구간·기록실 (DriveStats), the 과속 차임 edge and the GPS speed calibration — whatever is on screen: the
  *  dashboard, 내 차 3D or only the floating window. Until 2026-12 this ran inside the dashboard's draw (nothing was recorded
  *  under 내 차 3D or with only the window up) and again in the window's own tick with its own edges and setting copies.
- *  Pure Java: VehicleDash runs it every TICK_MS on the main thread while the car data client runs, and plays what it decides.
- *  The screens read the results (PitRenderer.draw); main thread only. */
+ *
+ *  Two halves (4단계), each with one owning thread:
+ *  - tick() on the "car-engine" thread (VehicleDash.engineTick): the snapshot of Telemetry (its lock, the 83 samples made) and
+ *    the judging from it, published as one immutable CarState in the volatile `state`. Nothing else is touched there.
+ *  - onMain() on the main thread, once per published state (VehicleDash.engineMain): everything with state that the screens
+ *    also read or write — DriveStats, the speed calibration (Telemetry.speedScale), the sound edges and the chime, the circuit
+ *    lap's top speed; VehicleDash adds the 택시·에코 totals, the floating window's peaks, 정비, 출력·토크 and the sounds.
+ *  The screens read `state` (PitRenderer.draw, the floating window, the gauges) and copy its array before changing it (Glide).
+ *  Pure Java: the host tests run both halves (CarEngineTest, InputLog.replay). */
 public final class CarEngine {
     private CarEngine(){}
     public static final long TICK_MS=50;   // the car sends every 40-80 ms; the race screen and the floating window draw at 50 ms
+
+    /** One tick's snapshot and what was judged from it. Never changed once made; `samples` is read-only for everyone. */
+    public static final class CarState {
+        public final long at,seq;public final Telemetry.Sample[] samples;public final VehicleProfile profile;
+        public final ShiftGuide.Cue cue;public final int downs,shiftTarget;public final boolean clutchIn;
+        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target){
+            this.at=at;this.seq=seq;samples=s;profile=p;shiftTarget=ShiftGuide.target(target,p);
+            cue=ShiftGuide.evaluate(s,shiftTarget,p);downs=RevMatch.downs(s,p);
+            clutchIn=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
+        }
+    }
+    /** The last published tick (null before the first). */
+    public static volatile CarState state;
+    private static long seq;   // engine thread
+    /** Ticks that threw (caught: the tick goes on, the screens keep the last state or read on their own), and the last one. */
+    public static volatile int errors;public static volatile Throwable lastError;
+
+    /** The judging alone, not published: the screens' own when no tick is fresh (host previews, the boot rush, a stopped engine). */
+    public static CarState judge(Telemetry.Sample[] s,VehicleProfile p,int target,long now){return new CarState(now,0,s,p,target);}
+    /** The engine thread's half. target: 설정 → RPM's shift point (0 = the profile's). Returns the published state, or on an
+     *  error the last one (kept). */
+    public static CarState tick(Telemetry data,long now,int target){
+        try{CarState s=new CarState(now,seq+1,data.snapshot(now),data.profile(),target);seq=s.seq;state=s;return s;}
+        catch(Throwable e){errors++;lastError=e;return state;}
+    }
+    /** A tick ran in the last 200 ms: its snapshot and cue are what the screen draws. */
+    public static boolean fresh(long now){CarState s=state;return s!=null&&s.seq>0&&now>=s.at&&now-s.at<=200;}
+
+    // ---- the main thread's half (owner: main) ----
     /** The session's runs and records (the screens show them, 기록실 keeps them). */
     public static final DriveStats stats=new DriveStats();
     public static final SpeedChime chime=new SpeedChime();
-    public static final SpeedCal speedCal=new SpeedCal();public static boolean speedCalOn;
-    /** The last tick's snapshot and what was judged from it (the screens copy the array: Glide changes its rpm). */
-    public static Telemetry.Sample[] samples;public static VehicleProfile profile=VehicleProfile.PETROL_DCT;
-    public static ShiftGuide.Cue cue;public static int downs,shiftTarget;public static boolean clutchIn;
-    /** The sounds the last tick decided: the shift beep's edge, the downshift sound (-1 none), the speed chime due. */
+    public static final SpeedCal speedCal=new SpeedCal();public static volatile boolean speedCalOn;
+    /** The sounds the last onMain decided: the shift beep's edge, the downshift sound (-1 none), the speed chime due. */
     public static boolean beep,chimeDue;public static int downSound=-1;
-    private static long at;private static boolean ticked;
+    private static long lastSeq;
     private static final ShiftGuide.Beep BEEP=new ShiftGuide.Beep();private static final RevMatch.Cue DOWN=new RevMatch.Cue();
-
-    /** The judging without recording or sound edges: the tick's first half, and the screens' own when no tick is fresh
-     *  (host previews, a frame before the first tick). */
-    public static void judge(Telemetry.Sample[] s,VehicleProfile p,int target){
-        samples=s;profile=p;shiftTarget=ShiftGuide.target(target,p);
-        cue=ShiftGuide.evaluate(s,shiftTarget,p);downs=RevMatch.downs(s,p);
-        clutchIn=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
-    }
-    /** One tick. target: 설정 → RPM's shift point (0 = the profile's); downScope / screen: the 맞춤 소리 화면 scope against the
-     *  screen shown; downSounds: the sound per gear (-1 off). */
-    public static void tick(Telemetry data,long now,int target,int downScope,int screen,int[] downSounds){
-        judge(data.snapshot(now),data.profile(),target);at=now;ticked=true;
+    /** Once per published state (a state already seen does nothing and returns false). downScope / screen: the 맞춤 소리 화면
+     *  scope against the screen shown; downSounds: the sound per gear (-1 off). */
+    public static boolean onMain(CarState st,int downScope,int screen,int[] downSounds){
+        if(st==null||st.seq==lastSeq)return false;lastSeq=st.seq;
+        long now=st.at;Telemetry.Sample[] samples=st.samples;VehicleProfile profile=st.profile;
         Telemetry.Sample sp=samples[7];
         Telemetry.Sample yw=samples[Telemetry.YAW],bs=samples[Telemetry.BRAKE_SWITCH],bp=samples[10];
         speedCal.update(now,sp.valid&&sp.ageMs<=500?sp.value:Float.NaN,yw.valid?yw.value:Float.NaN,Telemetry.braking(bs.valid?bs.value:Float.NaN,bp.valid?bp.value:Float.NaN),
@@ -40,11 +66,12 @@ public final class CarEngine {
         stats.dct=profile.trans==VehicleProfile.Trans.DCT&&profile.fuel==VehicleProfile.Fuel.PETROL;stats.update(samples,now);
         // the downshift-sound screens keep the shift beep for the clutch out: a downshift blip often crosses the upshift target
         boolean scoped=SettingsLayout.downScreen(downScope,screen);
-        beep=BEEP.fire(cue.shift&&!(scoped&&clutchIn),now);
-        int dn=DOWN.fire(scoped?downs:0,now);downSound=dn>0?downSounds[dn-1]:-1;   // the blip landed on a gear's target
+        beep=BEEP.fire(st.cue.shift&&!(scoped&&st.clutchIn),now);
+        int dn=DOWN.fire(scoped?st.downs:0,now);downSound=dn>0?downSounds[dn-1]:-1;   // the blip landed on a gear's target
         CircuitTrack.NOW.speed(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN);   // a lap's top speed between fixes (the laps are timed in Gps.fix)
         chimeDue=chime.due(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN,now);   // rang() once it played
+        return true;
     }
-    /** A tick ran in the last 200 ms: its snapshot and cue are what the screen draws. */
-    public static boolean fresh(long now){return ticked&&now>=at&&now-at<=200;}
+    /** Both halves on one thread (host tests, InputLog.replay). */
+    public static void step(Telemetry data,long now,int target,int downScope,int screen,int[] downSounds){onMain(tick(data,now,target),downScope,screen,downSounds);}
 }
