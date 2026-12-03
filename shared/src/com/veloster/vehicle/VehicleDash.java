@@ -850,17 +850,19 @@ public final class VehicleDash extends View implements Runnable {
             if(!behindHidden()){blankDrawn=false;invalidate();}
             else if(!blankDrawn)invalidate();   // once: an empty page under 내 차, then no more frames of it
             else{maintTick();if(FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,floatSamples(FloatPanel.count),DATA.profile(),now);}   // what onDraw counts goes on
-            if(graphs)delay=250;
+            // the screen list and the settings stand still over a still page (settingsBackdrop): a touch redraws at once, a dragged
+            // row has its own tick; 1 a second keeps the clock and the status rows. Previews being made go at 10 a second.
+            if(picker)delay=renderer.previewsPending()?100:1000;
+            else if(graphs)delay=250;
             else if(symmetric&&page==PitRenderer.PAGE_PERFORMANCE&&lap.state()==LapTimer.RUNNING)delay=33;
             else if(symmetric&&page==PitRenderer.PAGE_ECO)delay=EcoCluster.animating||EcoCluster.holding?40:250;   // 25 frames a second while anything moves; still: 4
             else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MAINT))delay=250;   // 정비: rows worked out once a second, nothing moves (a tap redraws at once)
             else if(symmetric&&page==PitRenderer.PAGE_RECORDS)delay=100;   // the live run timer shows tenths; nothing else moves
             else if(symmetric&&page>=PitRenderer.PAGE_RACE)delay=pace(50);  // shift blink, upshift pop, live run timers
             else if(!(cluster&&media&&!gauges) && mediaState.snapshot(now).notice)delay=16;
-            else if(!picker)delay=pace(100);   // the tab pages: needles and bars (the screen list and the settings stand still)
+            else delay=pace(100);   // the tab pages: needles and bars
             if(introStart>0&&now-introStart<1500)delay=Math.min(delay,33);   // smooth the welcome sweep
             if(header.flinging())delay=16;   // a flicked tab strip coasts
-            if(picker&&editing&&settingsCat==SettingsLayout.FLOAT)delay=1000;   // 플로팅 settings: example values, nothing moves (a tap redraws at once)
             float re=DATA.dpfRegenEnd();
             if(Float.compare(re,regenEnd)!=0){regenEnd=re;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("dpf_regen_end_odo",re).apply();}
             // every 5 s the short line; the per-signal dump (about 3 KB) once a minute: at 5 s it filled the head unit's small

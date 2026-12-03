@@ -209,7 +209,7 @@ public final class PitRenderer {
         downs=RevMatch.downs(samples,profile);
         clutchIn=profile.trans==VehicleProfile.Trans.MT&&samples[Telemetry.CLUTCH].valid&&samples[Telemetry.CLUTCH].value>0;
         c.save();c.scale(width/800f,height/480f);
-        boolean behind=picker&&editing;   // the settings: the page under them is a still picture (settingsBackdrop)
+        boolean behind=picker;   // the screen list and the settings: the page under them is a still picture (settingsBackdrop)
         chrome(c,width,height,cluster,!behind);
         if(behind)settingsBackdrop(c,width,height,cluster,model,now,media);else{backdropKey=0;drawPage(c,cluster,model,now,media);}
         if(picker)drawPicker(c,screen(cluster));
@@ -247,11 +247,14 @@ public final class PitRenderer {
     }
     /** Under the settings (95 % dark) the page, the category column and the line beside it are one still bitmap, made when
      *  the settings open or the category, screen, theme or language changes: every scroll frame drew the whole page under
-     *  them again (전체 조망: 150 texts a frame) and the 4.2 GPU renderer filled the screen twice. */
+     *  them again (전체 조망: 150 texts a frame) and the 4.2 GPU renderer filled the screen twice. The screen list (90 % dark)
+     *  likewise: page, cover and its 6×6 tiles in one, made again when the order, hidden screens, favourites or screen change
+     *  (12-03: 140 texts a frame → the header's only, tests/render/ScreenListTest). */
     private Bitmap backdrop;private int backdropKey;
     private void settingsBackdrop(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,boolean media){
         int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(BLUE);k=k*31+T(WHITE);k=k*31+T(LINE);k=k*31+T(0xff1c303b);
-        k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+settingsCat;
+        k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+settingsCat;k=k*31+(editing?1:2);
+        if(!editing){k=k*31+java.util.Arrays.hashCode(order);k=k*31+(int)(hidden^hidden>>>32);k=k*31+fav;k=k*31+UiText.t(ClusterPicker.NAMES[0]).hashCode();}
         for(String cat:SettingsLayout.CATS)k=k*31+UiText.t(cat).hashCode();
         if(k==0)k=1;   // 0: none made (draw() clears it while the settings are shut, so they open over the page as it is then)
         int hh=Math.max(1,Math.round(height*52/480f));
@@ -259,7 +262,7 @@ public final class PitRenderer {
             backdrop=canvasBitmap(backdrop,width,Math.max(1,height-hh));Canvas b=new Canvas(backdrop);b.scale(width/800f,height/480f);b.translate(0,-52);
             cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);
             drawPage(b,cluster,model,now,media);
-            settingsColumn(b);
+            if(editing)settingsColumn(b);else pickerGrid(b,screen(cluster));
             backdropKey=k;
         }
         cellRect.set(0,52,800,480);c.drawBitmap(backdrop,null,cellRect,null);
@@ -354,8 +357,9 @@ public final class PitRenderer {
     /** Screen list (the header's list button, or a long press on the strip): 6 x 6 tiles of every screen switched on
      *  over a dimmed body, the current one outlined, a star on the favourites; 정비, 내 차 and 네온 드라이브 on a row of
      *  their own (ClusterPicker.grid). The gear opens settings instead. */
-    private void drawPicker(Canvas c,int cur){
-        if(editing){drawSettings(c);return;}
+    private void drawPicker(Canvas c,int cur){if(editing)drawSettings(c);}   // the screen list itself is in the still backdrop
+    /** The screen list's cover and 6×6 tiles (into settingsBackdrop). */
+    private void pickerGrid(Canvas c,int cur){
         box(c,0,52,800,480,0xe6040506);
         int[] list=ClusterPicker.grid(order,hidden);
         for(int i=0;i<list.length;i++){
@@ -814,6 +818,12 @@ public final class PitRenderer {
     private final GaugeLayout thGauge=new GaugeLayout();
     private final GraphLayout thGraph=new GraphLayout();
     private int thumbPaint=-1;private Theme thumbTheme;
+    /** Settings → 화면 is open and a preview of a row is still to be made (one a frame): the list wants frames until then. */
+    public boolean previewsPending(){
+        if(!picker||!editing||settingsCat!=SettingsLayout.SCREENS||pickSlot>=0||thModel==null)return false;
+        for(int s:ClusterPicker.rows(order,hidden,fav))if(s>=0&&s<thumbs.length&&thumbs[s]==null)return true;
+        return false;
+    }
     /** Previews still to be made this frame (drawScreenList); one made while scrolling stalled the frame 4 to 6 times over. */
     private int thumbBudget=1;
     /** Mini preview of a screen: the real layout rendered small, cached. Null if it could not be drawn. */
