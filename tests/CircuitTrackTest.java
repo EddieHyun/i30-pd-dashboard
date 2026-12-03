@@ -35,7 +35,9 @@ public final class CircuitTrackTest {
         String gps=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/Gps.java")),"UTF-8");
         check(gps.contains("CircuitTrack.NOW.fix(GpsFix.lat,GpsFix.lon,GpsFix.at)"),"each GPS fix times the laps");
         String fl=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/dashboard/src/com/veloster/dashboard/FloatService.java")),"UTF-8");
-        check(fl.contains("VehicleDash.floatGps(FloatService.this,true)")&&fl.contains("VehicleDash.floatGps(this,false)")&&fl.contains("VehicleDash.recordsAttach(this)"),"the floating window holds GPS and 기록실");
+        check(fl.contains("VehicleDataClient.hold(FloatService.this,FloatService.class,true)")&&fl.contains("VehicleDash.recordsAttach(this)"),"the floating window holds the car data (GPS with it) and 기록실");
+        String vd=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/VehicleDash.java")),"UTF-8");
+        check(vd.contains("Gps.hold(engineCtx,ENGINE,on)"),"GPS runs with the engine tick (데이터 엔진 2단계)");
         System.out.println("PASS: CircuitTrackTest");
     }
 }

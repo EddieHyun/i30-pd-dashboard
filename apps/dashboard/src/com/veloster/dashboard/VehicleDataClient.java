@@ -39,8 +39,17 @@ final class VehicleDataClient implements Runnable {
     private volatile VideoSetupListener dlistener;
     private VehicleDataClient(Context context){this.context=context;}
     private static VehicleDataClient shared;
-    /** The app's one client: the dashboard and the floating window hand it to each other without a stop in between. */
-    static synchronized VehicleDataClient shared(Context c){if(shared==null)shared=new VehicleDataClient(c.getApplicationContext());return shared;}
+    private static synchronized VehicleDataClient shared(Context c){if(shared==null)shared=new VehicleDataClient(c.getApplicationContext());return shared;}
+    /** 데이터 엔진 2단계: who needs the car data — the dashboard on screen, the floating window (after the boot rush, or at once
+     *  when the dashboard hands over) — in one place: the client, CarEngine's tick and GPS run while anyone holds them, so the
+     *  hand-over from the dashboard to the window has no stop in between. Main thread. */
+    private static final java.util.Set<Object> HOLDERS=new java.util.HashSet<Object>();
+    static void hold(Context c,Object who,boolean on){
+        if(on)HOLDERS.add(who);else HOLDERS.remove(who);
+        if(HOLDERS.isEmpty())shared(c).stop();else shared(c).start();
+    }
+    static boolean held(){return !HOLDERS.isEmpty();}
+    static boolean held(Object who){return HOLDERS.contains(who);}
     /** Retry delay for services that are missing; doubles up to 30 s (the BCM service may not exist on the PD). */
     private long retryMs=2000;
     synchronized void start(){if(active)return;active=true;generation++;ignition=false;VehicleDash.ignition(false);retryMs=2000;run();VehicleDash.engine(context,true);}   // CarEngine's tick runs with the client, no sooner

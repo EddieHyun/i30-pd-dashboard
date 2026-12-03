@@ -754,9 +754,6 @@ public final class VehicleDash extends View implements Runnable {
         Records.store(new Records.Store(){public String get(String k){return rp.getString(k,"");}
             public void put(String k,String l){rp.edit().putString(k,l).apply();}public void clear(){rp.edit().clear().apply();}});
     }
-    /** GPS for the floating window (Gps.hold): circuit laps are timed from fixes, with or without the dashboard. */
-    public static void floatGps(android.content.Context c,boolean on){Gps.hold(c.getApplicationContext(),FLOAT_GPS,on);}
-    private static final Object FLOAT_GPS=new Object();
     /** Every signal now, for the floating window (FloatService) while the dashboard is not on screen. */
     public static Telemetry.Sample[] snapshotNow(){return DATA.snapshot(SystemClock.elapsedRealtime());}
     private static final Telemetry.Sample[] FLOAT_Q=new Telemetry.Sample[Telemetry.LABELS.length];
@@ -814,11 +811,13 @@ public final class VehicleDash extends View implements Runnable {
     private static android.os.Handler engineLoop;private static android.content.Context engineCtx;
     private static long engineNs,engineMaxNs,engineLogAt;private static int engineTicks;
     private static final Runnable ENGINE=new Runnable(){public void run(){engineTick();engineLoop.postDelayed(this,CarEngine.TICK_MS);}};
-    /** Starts or stops the tick (main thread). Stopping lets the engine sound go (soundTick). */
+    /** Starts or stops the tick (main thread) and GPS with it (circuit laps, the speed calibration, 택시 areas): whoever holds the
+     *  car data, dashboard or floating window. Stopping lets the engine sound go (soundTick). */
     public static void engine(android.content.Context c,boolean on){
         if(engineLoop==null)engineLoop=new android.os.Handler(android.os.Looper.getMainLooper());
         engineLoop.removeCallbacks(ENGINE);engineCtx=c.getApplicationContext();
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
+        Gps.hold(engineCtx,ENGINE,on);
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
     }
     /** 정비 reminder due while the dashboard was away: the floating window shows it (FloatService), once. */
@@ -877,8 +876,8 @@ public final class VehicleDash extends View implements Runnable {
             return android.graphics.Typeface.createFromFile(f);
         }catch(Throwable e){android.util.Log.w("VehicleDash","font "+name+": "+e);return null;}
     }
-    protected void onAttachedToWindow() { super.onAttachedToWindow(); introStart=0; artwork.open();mediaReceiver.start(activity);Gps.hold(activity,this,true);TbtReader.start(); post(this); }
-    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaReceiver.stop();artwork.close();Gps.hold(activity,this,false);TbtReader.stop();super.onDetachedFromWindow(); }
+    protected void onAttachedToWindow() { super.onAttachedToWindow(); introStart=0; artwork.open();mediaReceiver.start(activity);TbtReader.start(); post(this); }
+    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaReceiver.stop();artwork.close();TbtReader.stop();super.onDetachedFromWindow(); }
     private boolean pickerSynced;
     public void run() {
         long delay=100;

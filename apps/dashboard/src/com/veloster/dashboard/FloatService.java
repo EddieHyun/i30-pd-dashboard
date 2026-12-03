@@ -48,7 +48,6 @@ public final class FloatService extends Service implements Runnable {
         Choreographer.getInstance().postFrameCallback(this);}};
     private String mDnSource;
     private final Handler handler=new Handler();
-    private VehicleDataClient client;
     private WindowManager windows;
     private View panel;
     private WindowManager.LayoutParams layout;
@@ -62,8 +61,9 @@ public final class FloatService extends Service implements Runnable {
         VehicleDash.loadFloat(c.getSharedPreferences("pit_vehicle_ui",0));
         if(DashboardActivity.resumed)return;   // boot's broadcast can come after the dashboard is already up
         if(FloatPanel.shape!=FloatPanel.OFF)try{wanted=c.startService(new Intent(c,FloatService.class))!=null;}catch(RuntimeException e){android.util.Log.w("VehicleDash","Floating window not started",e);}
+        if(wanted&&VehicleDataClient.held())VehicleDataClient.hold(c,FloatService.class,true);   // the dashboard hands over: no gap, values kept (at boot nobody holds yet: the rush first)
     }
-    /** The service is starting or up: it holds the shared car data client, so the dashboard leaves it running on its way out. */
+    /** The service is starting or up (the dashboard's onStop trims its screens then). */
     static volatile boolean wanted;
     static void stop(Context c){wanted=false;try{c.stopService(new Intent(c,FloatService.class));}catch(RuntimeException ignored){/* not running */}}
 
@@ -71,10 +71,10 @@ public final class FloatService extends Service implements Runnable {
     public void onCreate(){
         super.onCreate();FloatPanel.dayNightReset();
         windows=(WindowManager)getSystemService(Context.WINDOW_SERVICE);
-        com.veloster.i18n.LanguageSettings.init(this);VehicleDash.fonts(this);wanted=true;client=VehicleDataClient.shared(this);
+        com.veloster.i18n.LanguageSettings.init(this);VehicleDash.fonts(this);wanted=true;
         alive=true;
         long hold=BootQuiet.holdMs(android.os.SystemClock.elapsedRealtime());
-        if(hold==0||client.running())settle.run();   // already running when the dashboard handed it over: no gap, values kept
+        if(hold==0||VehicleDataClient.held(FloatService.class))settle.run();   // handed over by the dashboard (startIfOn): no gap, values kept
         else{rush=true;handler.post(slow);handler.postDelayed(settle,hold);android.util.Log.i("VehicleDash","Float: boot rush, OBD in "+hold/1000+" s");}
         VehicleDash.maintAttach(this);VehicleDash.recordsAttach(this);   // 기록실: circuit laps are kept with the window alone (GPS from settle)
     }
@@ -82,7 +82,7 @@ public final class FloatService extends Service implements Runnable {
     private boolean rush;
     private final Runnable slow=new Runnable(){public void run(){if(!alive)return;FloatService.this.run();handler.postDelayed(this,BootQuiet.SLOW_TICK_MS);}};
     private final Runnable settle=new Runnable(){public void run(){
-        if(!alive)return;rush=false;handler.removeCallbacks(slow);android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);client.start();VehicleDash.floatGps(FloatService.this,true);Choreographer.getInstance().postFrameCallback(frame);}};   // GPS (circuit laps) after the boot rush
+        if(!alive)return;rush=false;handler.removeCallbacks(slow);android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);VehicleDataClient.hold(FloatService.this,FloatService.class,true);Choreographer.getInstance().postFrameCallback(frame);}};   // the car data, the engine tick and GPS after the boot rush
     public int onStartCommand(Intent intent,int flags,int startId){
         VehicleDash.loadFloat(prefs());
         if(FloatPanel.shape==FloatPanel.OFF||DashboardActivity.resumed){stopSelf();return START_NOT_STICKY;}   // also when it is restarted with the dashboard up
@@ -195,8 +195,8 @@ public final class FloatService extends Service implements Runnable {
     public void onDestroy(){
         if(maintView!=null){try{windows.removeView(maintView);}catch(RuntimeException e){}maintView=null;}
         com.veloster.vehicle.MaintLog.flush();
-        alive=false;VehicleDash.floatGps(this,false);Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacks(this);handler.removeCallbacks(slow);handler.removeCallbacks(settle);remove();VehicleDash.floatUp=false;   // the engine sound stops with the window (the engine's next tick, or its stop with the client)
-        wanted=false;if(client!=null){if(!DashboardActivity.resumed)client.stop();client=null;}
+        alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacks(this);handler.removeCallbacks(slow);handler.removeCallbacks(settle);remove();VehicleDash.floatUp=false;   // the engine sound stops with the window (the engine's next tick, or its stop with the client)
+        wanted=false;VehicleDataClient.hold(this,FloatService.class,false);   // the dashboard's own hold keeps it running when it is back
         super.onDestroy();
     }
 }

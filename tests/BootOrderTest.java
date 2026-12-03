@@ -43,7 +43,10 @@ public final class BootOrderTest {
         {int i=vd.indexOf("private static void soundTick(");check(i>0&&!vd.substring(i,vd.indexOf("floatEngine.play(",i)).contains("d==null||"),"soundTick plays without the dashboard view");}
         {String fsv=read("apps/dashboard/src/com/veloster/dashboard/FloatService.java"),dc=read("apps/dashboard/src/com/veloster/dashboard/VehicleDataClient.java");   // the tick (and the synth) start with the car data client:
          String settle=fsv.substring(fsv.indexOf("private final Runnable settle"),fsv.indexOf("public int onStartCommand"));   // the window starts it at the end of the rush
-         check(settle.contains("client.start()")&&!fsv.contains("soundTick")&&!fsv.contains("VehicleDash.engine(")&&dc.contains("run();VehicleDash.engine(context,true);"),"the tick and the synth wait out the boot rush");}
+         check(settle.contains("VehicleDataClient.hold(FloatService.this,FloatService.class,true)")&&!fsv.contains("soundTick")&&!fsv.contains("VehicleDash.engine(")&&dc.contains("run();VehicleDash.engine(context,true);"),"the tick and the synth wait out the boot rush");}
+        {String act=read("apps/dashboard/src/com/veloster/dashboard/DashboardActivity.java");String pause=act.substring(act.indexOf("protected void onPause()"));   // 데이터 엔진 2단계: the hand-over
+         check(pause.indexOf("FloatService.startIfOn(this)")>=0&&pause.indexOf("FloatService.startIfOn(this)")<pause.indexOf("VehicleDataClient.hold(this,DashboardActivity.class,false)"),"the window takes its hold before the dashboard lets go");
+         check(!act.contains("client.st")&&!read("apps/dashboard/src/com/veloster/dashboard/FloatService.java").contains("client.st"),"only holds start and stop the car data");}
         System.out.println("PASS: BootOrderTest");
     }
 }
