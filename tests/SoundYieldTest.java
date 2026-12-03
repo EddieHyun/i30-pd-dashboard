@@ -8,6 +8,11 @@ public final class SoundYieldTest {
     private static boolean near(double a,double b){return Math.abs(a-b)<0.02;}
 
     public static void main(String[] args){
+        // dashboard -> floating window: no cut in the ~0.7 s before the window is up (car 2026-12-04), none without 항상 or the window
+        check(SoundYield.wanted(true,false,false,false,true,true,700),"handover gap: keeps playing");
+        check(!SoundYield.wanted(true,false,false,false,true,true,SoundYield.FLOAT_HANDOVER_MS),"window never came: stops");
+        check(!SoundYield.wanted(true,false,false,false,false,true,700)&&!SoundYield.wanted(true,false,false,false,true,false,700),"엔진 사운드 계기판만 or window 끔: stops at once");
+        check(SoundYield.wanted(true,false,false,true,true,true,60000)&&!SoundYield.wanted(false,true,true,false,true,true,0),"window up plays; sound off never");
         // duck: a navigation prompt lowers the sound to 30 % and keeps the path
         SoundYield y=new SoundYield(SoundYield.DUCK);long t=1000;
         check(y.tick(t,true,1)==SoundYield.ACT_CLOSE,"first tick cleans up");

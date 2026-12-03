@@ -590,7 +590,7 @@ public final class VehicleDash extends View implements Runnable {
     }}.start();}
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
-        d.resumed=false;d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
+        d.resumed=false;d.pausedAt=SystemClock.elapsedRealtime();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
         d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();d.mediaReceiver.stop();d.artwork.close();
         d.syncOverlay();
     }
@@ -778,7 +778,8 @@ public final class VehicleDash extends View implements Runnable {
     }
     /** The floating window is up (FloatService): with 엔진 사운드 = 항상 the engine sound goes on while the dashboard is away. */
     public static volatile boolean floatUp;
-    private boolean soundWanted(){return soundOn&&(resumed&&getVisibility()==VISIBLE||floatUp&&SettingsLayout.floatSound&&!resumed);}
+    private boolean soundWanted(){return SoundYield.wanted(soundOn,resumed&&getVisibility()==VISIBLE,resumed,floatUp,SettingsLayout.floatSound,FloatPanel.shape!=FloatPanel.OFF,SystemClock.elapsedRealtime()-pausedAt);}
+    private long pausedAt=-SoundYield.FLOAT_HANDOVER_MS;
     /** CarEngine's tick: starts or stops the engine sound as soundWanted says. Without the view (boot, or the view collected)
      *  the shared synth goes on its own, only with 엔진 사운드 = 항상, on the settings loadFloat read. The tick starts with the
      *  car data client, so after the boot rush (BootQuiet). */

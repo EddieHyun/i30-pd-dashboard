@@ -22,6 +22,12 @@ package com.veloster.vehicle;
  */
 final class SoundYield {
     static final int ACT_NONE=0,ACT_OPEN=1,ACT_CLOSE=2,ACT_REGRAB=3;
+    /** Leaving the dashboard for the floating window: the window comes up ~0.7 s after onPause (car 2026-12-04: endAudio
+     *  then startAudio, the sound cut once). With 엔진 사운드 = 항상 and the window switched on, the sound rides over that gap. */
+    static final long FLOAT_HANDOVER_MS=2000;
+    /** VehicleDash.soundWanted: on = 엔진 사운드, shown = the dashboard in view, floatOn = the window's shape is not 끔. */
+    static boolean wanted(boolean on,boolean shown,boolean resumed,boolean floatUp,boolean floatSound,boolean floatOn,long sincePause){
+        return on&&(shown||!resumed&&floatSound&&(floatUp||floatOn&&sincePause>=0&&sincePause<FLOAT_HANDOVER_MS));}
     static final int OURS=0,FOREIGN_START=1,FOREIGN_END=2,RESTORE=3;
     static final long SHARED_EXPIRY_MS=5000,FADE_MS=120,HOLDOFF_MS=500,RAMP_MS=200,EXPIRY_MS=60000,SILENCE_CLOSE_MS=2000;
     static final long REGRAB_WAIT_MS=100,REGRAB_RAMP_MS=50,REGRAB_GUARD_MS=1500,RETRY_MS=1000,RETRY_MAX_MS=30000;
