@@ -106,8 +106,10 @@ public final class ObdLive {
      *  log the first reply of each kind (ECU + first three bytes) once, up to 40 kinds, so a record shows who else asks. */
     private void passive(int ecu,byte[] r){
         ObdSchedule s=current;Sink k=sink;
-        if(r==null||r.length<2||(r[0]&255)==0x7f)return;
+        if(r==null||r.length<2)return;
         ObdSchedule.Poll p=s==null?null:s.match(ecu,r);
+        if(p==null||p.key!=Telemetry.DID_E001)ObdSchedule.otherTesterAt=System.currentTimeMillis();   // not the N Mode feeder's oil ask
+        if((r[0]&255)==0x7f)return;
         // The stock N Mode app's feeder asks E001 (oil) itself when it hears no one else ask it: its replies are not a tester
         // holding the engine, so they do not count towards the listen-only spell (a DAG3 asks other blocks too).
         if(p==null||p.key!=Telemetry.DID_E001)noteForeign(ecu);
@@ -217,21 +219,22 @@ public final class ObdLive {
             svc.transact(3,in,out,0);out.readException();
         }catch(Throwable e){return null;}
         finally{in.recycle();out.recycle();}
-        long end=System.currentTimeMillis()+waitMs;
+        long end=System.currentTimeMillis()+waitMs;List<byte[]> heard=new ArrayList<byte[]>();
         synchronized(lock){
             try{
                 while(true){
                     while(!replies.isEmpty()){
                         byte[] a=replies.remove(0);
+                        if(positive(a,req))return a;
                         // a positive reply to another request (a dongle's, on the same ECU): use it, keep waiting for ours
-                        if(a.length>=1&&(a[0]&255)==sid+0x40){if(positive(a,req))return a;passive(ecu,a);continue;}
-                        if(a.length>=3&&(a[0]&255)==0x7f&&(a[1]&255)==sid){if((a[2]&255)==0x78)continue;return a;}   // 78: still working, keep waiting
+                        if(a.length>=1&&(a[0]&255)==sid+0x40){passive(ecu,a);continue;}
+                        heard.add(a);   // a refusal may be another tester's (a HUD's): keep waiting for ours, ObdSchedule.pick
                     }
                     long left=end-System.currentTimeMillis();
-                    if(left<=0)return null;
+                    if(left<=0)return ObdSchedule.pick(heard,req);
                     lock.wait(left);
                 }
-            }catch(InterruptedException e){return null;}
+            }catch(InterruptedException e){return ObdSchedule.pick(heard,req);}
             finally{expectEcu=-1;}
         }
     }

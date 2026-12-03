@@ -74,6 +74,12 @@ public final class ObdScheduleTest {
         check(cl!=null&&cl.key==com.veloster.vehicle.Telemetry.DID_CLUTCH,"a dongle's 62 01 A4 from the TCU is our clutch request");
         check(m.match(0x27,new byte[]{0x41,0x0b,0x7d}).key==0x0b&&m.match(0x27,new byte[]{0x41,0x10,0x08})==null,"41 0B is ours (MAP), 41 10 (MAF) is not");
         check(m.match(0x26,new byte[]{0x41,0x0b,0x7d})==null&&m.match(0x27,new byte[]{0x62,(byte)0xED,0x01,0})==null&&m.match(0x27,new byte[]{0x7f,0x22,0x31})==null,"another ECU, an unknown identifier, a refusal: none");
+        // another tester's refusal (a HUD / the Pi's sweep: 7F 22 31, no identifier) arrives before our multi-frame 62 01 A5
+        {byte[] req={0x22,1,(byte)0xA5},nrc={0x7f,0x22,0x31},pend={0x7f,0x22,0x78},pos={0x62,1,(byte)0xA5,3,(byte)0xCB},
+             odd={0x62,1,(byte)0xA4,0},kwp={0x7f,0x21,0x11};
+         check(ObdSchedule.pick(java.util.Arrays.asList(nrc,pos),req)==pos,"a positive reply after a foreign 7F wins");
+         check(ObdSchedule.pick(java.util.Arrays.asList(nrc,pend),req)==nrc,"only a refusal: the refusal (78 pending is not one)");
+         check(ObdSchedule.pick(java.util.Arrays.asList(odd,kwp,pend),req)==null,"another DID's reply, another service's 7F, pending: no answer");}
         System.out.println("PASS "+checks+" OBD schedule checks");
     }
 }

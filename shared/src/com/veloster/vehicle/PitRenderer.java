@@ -1142,6 +1142,7 @@ public final class PitRenderer {
             text(c,n[k],x+10,ty,12,hot?BG:MUTED,false);
             text(c,Float.isNaN(t[k])?"—":Telemetry.format("%.0f",t[k]),x+70,ty,22,hot?BG:lv==1?AMBER:BLUE,true);}
         text(c,"°C",x+w-28,y+88,11,hot?BG:MUTED,false);
+        if(Float.isNaN(t[0])&&Float.isNaN(t[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
     }
     /** The TCU 22 01A5 pair for owners to check against a scanner or their mileage: odd / even, 1 decimal, not yet called the clutch life. */
     private void lifeCard(Canvas c,float x,float y,float w,float h){
@@ -1152,7 +1153,8 @@ public final class PitRenderer {
             text(c,n[k],x+10,ty,12,MUTED,false);
             String s=Float.isNaN(v)?"—":Fmt.f("%.1f",v);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(17);
             text(c,s,x+w-12-NumText.width(s,paint),ty,17,BLUE,true);}
-        text(c,UiText.t("잔량인지 확인 중 · 주행거리와 함께 알려 주세요"),x+10,y+88,9,MUTED,false);
+        boolean none=Float.isNaN(clutchT(Telemetry.DCT_LIFE_A_ODD))&&Float.isNaN(clutchT(Telemetry.DCT_LIFE_A_EVEN));
+        text(c,UiText.t(none&&ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음":"잔량인지 확인 중 · 주행거리와 함께 알려 주세요"),x+10,y+88,9,MUTED,false);
     }
     private float clutchT(int i){Telemetry.Sample k=samples[i];return k.valid?k.value:Float.NaN;}
     /** F1 brake card: the clutch temperatures where a 6MT shows its clutch switch; filled at red, nothing before the TCU answers. */
