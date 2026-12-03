@@ -25,7 +25,7 @@
 <table>
 <tr>
 <td width="50%"><img src="i30pd_port/app/screens/installer_window.png" alt="창 설치기"><br><b>창 설치기</b> (Windows) — 차에서 할 일, 받을 버전, 설치·삭제·진단 기록·USB 업데이트 메모리</td>
-<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.32</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트(USB 메모리가 꽂혔을 때만 확인), 시동 끌 때 순정 시스템이 죽던 원인(배터리 통계) 자동 정리(부팅 10분 뒤, 파일이 클 때만 — 부팅 직후 순정 멈칫 완화), 부팅 때 순정 방해 줄임 (에뮬레이터 화면)</td>
+<td width="50%"><img src="i30pd_port/app/screens/myapps_home.png" alt="내 앱"><br><b>'내 앱' 1.36</b> [원작] — 계기판 열기, 바로가기 버튼, ☆ 버튼 · 계기판에서는 ☆ 원래 기능, MODE 버튼, USB 디버깅, USB 업데이트(USB 메모리가 꽂혔을 때만 확인), 부팅 때 순정 방해 줄임. 배터리 통계 자동 정리는 v1.26.4에서 멈춤(정리 뒤 순정이 파일을 더 크게 다시 씀) (에뮬레이터 화면)</td>
 </tr>
 </table>
 
@@ -147,7 +147,7 @@ MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 �
 
 - **Install** (details in Korean: [`INSTALL.md`](INSTALL.md)): download `i30pd-installer-windows.zip` / `-mac.zip` / `-linux.zip` from the [latest release](https://github.com/sung9155/i30-pd-dashboard/releases/latest) (or `i30pd-installer-android.apk` for a phone with OTG), unzip and double-click **`i30 PD 설치`** at the top (on Windows the two old self-update files beside it are removed on its first run); the numbered menu, uninstall and diagnostics scripts are in `files`. Turn on USB debugging on the head unit (Engineer mode → Factory Test; it is off again after every ignition cycle, by design), connect a USB A–A data cable, press Install.
 - **Updates without a laptop**: the installer's *USB update stick* button writes an `i30-update` folder to a **FAT32** USB stick; plug it into the car and My Apps offers the update ([`docs/USB_UPDATE.md`](docs/USB_UPDATE.md)).
-- **My Apps 1.32**: checks for a USB update only when a USB stick is actually mounted; clears the stock battery statistics 10 minutes after start-up, only when the file has grown (256 KB+) (their save made the stock system crash when the engine was switched off), and keeps out of the stock boot queue.
+- **My Apps 1.36**: checks for a USB update only when a USB stick is actually mounted and keeps out of the stock boot queue. The automatic battery-statistics clean-up is stopped since v1.26.4: after a clean-up the stock system wrote the file back even bigger.
 - **Steering-wheel buttons** (My Apps 1.23+, off by default): ☆ → dashboard (on the dashboard ☆ keeps its stock function), MODE → dashboard ↔ the app you pick (hold MODE → My Apps).
 - **Screens**: 32 in v1.22.3 (overview, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM, Λ, synthwave, retro ×8 (tap right/left half for next/previous style), neon drive, my car 3D (lighter reflections since v1.25.0), service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Since v1.26.3 F1 numbers no longer jump sideways when a narrow 1 appears, graph cards show the visible window's min / max, and power / torque cards show this drive's max. Shift beep up to 300 %, speed chime 50–250 km/h, torque unit (N·m / kgf·m / lb·ft) and an optional header logo in Settings. Power (PS) and torque computed the stock N-mode way from the engine ECU's torque values. Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
 - **Branches**: `main` = stable release (only what was verified in the car); `beta` = the `test` pre-release.

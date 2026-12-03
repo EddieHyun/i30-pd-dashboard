@@ -6,6 +6,12 @@ import com.veloster.i18n.UiText;
 public final class StatsResetPolicy {
     private StatsResetPolicy(){}
     /**
+     * Off (12-03): right after our --reset --write took the file from 1 MB to 1.8 KB, the stock system_server wrote it
+     * back at 14.7 MB (12-02) and 43 MB (12-03). The reset made the stock statistics bigger, so nothing runs it:
+     * BootRestore no longer schedules it, a leftover alarm does nothing, and the row in My Apps is gone.
+     */
+    public static final boolean ENABLED=false;
+    /**
      * Since boot. Every reset frees ~44 MB of system_server heap that the stock build then takes back 1 MB at a time,
      * each step a 0.5–1.6 s stop-the-world GC — even when the file was only 1.8 KB (11-30 18:23). At 4 min, still in
      * the boot rush, that was 20–53 such pauses (12-01 evening 41.7 s of 135 s, settings ANR); at 6 min 47 s (11-30 08:23)

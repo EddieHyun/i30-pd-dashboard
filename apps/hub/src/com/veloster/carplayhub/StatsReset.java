@@ -40,6 +40,7 @@ public final class StatsReset extends BroadcastReceiver {
     /** From the boot receiver: one alarm, AT_MS after boot. */
     static void schedule(Context context){
         Context app=context.getApplicationContext();
+        if(!StatsResetPolicy.ENABLED){cancel(app);return;}
         synchronized(StatsReset.class){   // ponytail: only while this process lives; a restarted process relies on sys.shutdown.requested
             if(!listening)try{
                 app.registerReceiver(new BroadcastReceiver(){public void onReceive(Context c,Intent i){shuttingDown=true;}},new IntentFilter(Intent.ACTION_SHUTDOWN));
@@ -54,7 +55,15 @@ public final class StatsReset extends BroadcastReceiver {
         }catch(RuntimeException e){Log.w(TAG,"not scheduled",e);}
     }
 
+    /** Off: drop an alarm an older build set before this update (alarms outlive an app update). */
+    static void cancel(Context context){
+        Context app=context.getApplicationContext();
+        try{((AlarmManager)app.getSystemService(Context.ALARM_SERVICE)).cancel(PendingIntent.getBroadcast(app,0,new Intent(app,StatsReset.class).setAction(ACTION),PendingIntent.FLAG_UPDATE_CURRENT));}
+        catch(RuntimeException e){Log.w(TAG,"not cancelled",e);}
+    }
+
     public void onReceive(Context context,Intent intent){
+        if(!StatsResetPolicy.ENABLED)return;   // off (StatsResetPolicy.ENABLED): never --reset --write, nor the check
         if(intent==null||!ACTION.equals(intent.getAction()))return;
         final Context app=context.getApplicationContext();final PendingResult pending=goAsync();
         new Thread(new Runnable(){public void run(){
