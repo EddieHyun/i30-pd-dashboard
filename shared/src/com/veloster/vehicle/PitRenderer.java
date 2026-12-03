@@ -209,7 +209,21 @@ public final class PitRenderer {
         downs=RevMatch.downs(samples,profile);
         clutchIn=profile.trans==VehicleProfile.Trans.MT&&samples[Telemetry.CLUTCH].valid&&samples[Telemetry.CLUTCH].value>0;
         c.save();c.scale(width/800f,height/480f);
-        chrome(c,width,height,cluster);
+        boolean behind=picker&&editing;   // the settings: the page under them is a still picture (settingsBackdrop)
+        chrome(c,width,height,cluster,!behind);
+        if(behind)settingsBackdrop(c,width,height,cluster,model,now,media);else{backdropKey=0;drawPage(c,cluster,model,now,media);}
+        if(picker)drawPicker(c,screen(cluster));
+        else if(graphLayout==null&&!mediaPage && music!=null && music.notice && !showsMusic())drawMedia(c,true);
+        if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown())drawArtworkToggle(c);
+        {String mb=maintBanner;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
+         if(mb!=null&&maintBannerUntil==0&&!picker&&!model.rearCamera()&&!ownView(page))maintBannerUntil=frameTime+6000;
+         if(!picker&&mb!=null&&frameTime<maintBannerUntil){
+            box(c,16,BANNER_T,784,BANNER_B,0xf00b0f12);box(c,16,BANNER_T,22,BANNER_B,MAINT_AMBER);
+            text(c,mb,34,BANNER_T+28,19,MAINT_AMBER,true);}}
+        c.restore();
+    }
+    /** The page on show (no header): the body of draw(), and of the settings' still backdrop. */
+    private void drawPage(Canvas c,boolean cluster,Telemetry model,long now,boolean media){
         if(graphLayout!=null)graphRenderer.draw(c,model,now,graphLayout);
         else if(gaugeLayout!=null)gaugeRenderer.draw(c,model,now,gaugeLayout);
         else if(symmetric&&page==PAGE_PERFORMANCE)performanceRenderer.draw(c,samples,lap,now,profile);
@@ -230,15 +244,25 @@ public final class PitRenderer {
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);paint.setColor(T(RED));c.drawRect(3,55,797,478,paint);
             paint.setStyle(Paint.Style.FILL);
         }
-        if(picker)drawPicker(c,screen(cluster));
-        else if(graphLayout==null&&!mediaPage && music!=null && music.notice && !showsMusic())drawMedia(c,true);
-        if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown())drawArtworkToggle(c);
-        {String mb=maintBanner;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
-         if(mb!=null&&maintBannerUntil==0&&!picker&&!model.rearCamera()&&!ownView(page))maintBannerUntil=frameTime+6000;
-         if(!picker&&mb!=null&&frameTime<maintBannerUntil){
-            box(c,16,BANNER_T,784,BANNER_B,0xf00b0f12);box(c,16,BANNER_T,22,BANNER_B,MAINT_AMBER);
-            text(c,mb,34,BANNER_T+28,19,MAINT_AMBER,true);}}
-        c.restore();
+    }
+    /** Under the settings (95 % dark) the page, the category column and the line beside it are one still bitmap, made when
+     *  the settings open or the category, screen, theme or language changes: every scroll frame drew the whole page under
+     *  them again (전체 조망: 150 texts a frame) and the 4.2 GPU renderer filled the screen twice. */
+    private Bitmap backdrop;private int backdropKey;
+    private void settingsBackdrop(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,boolean media){
+        int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(BLUE);k=k*31+T(WHITE);k=k*31+T(LINE);k=k*31+T(0xff1c303b);
+        k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+settingsCat;
+        for(String cat:SettingsLayout.CATS)k=k*31+UiText.t(cat).hashCode();
+        if(k==0)k=1;   // 0: none made (draw() clears it while the settings are shut, so they open over the page as it is then)
+        int hh=Math.max(1,Math.round(height*52/480f));
+        if(backdrop==null||k!=backdropKey){
+            backdrop=canvasBitmap(backdrop,width,Math.max(1,height-hh));Canvas b=new Canvas(backdrop);b.scale(width/800f,height/480f);b.translate(0,-52);
+            cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);
+            drawPage(b,cluster,model,now,media);
+            settingsColumn(b);
+            backdropKey=k;
+        }
+        cellRect.set(0,52,800,480);c.drawBitmap(backdrop,null,cellRect,null);
     }
     // Page background and header strip, painted into two bitmaps and repainted only when they change. On Android 4.2's
     // GPU renderer each drawPath (every chamfered tab and its outline: ~50 a frame) is rasterised on the UI thread every
@@ -248,12 +272,12 @@ public final class PitRenderer {
     private Bitmap body,head;private int bodyKey,headKey;
     /** The dashboard went out of sight: the page and header bitmaps, the screen list's previews and every screen's kept
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
-    public void trim(){body=ClusterKit.recycle(body);head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();}   // mtSport and the kept shapes too (upstream db3dc11)
+    public void trim(){body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){
         if(old!=null&&old.getWidth()==w&&old.getHeight()==h){old.eraseColor(0);return old;}
         return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
     }
-    private void chrome(Canvas c,int width,int height,boolean cluster){
+    private void chrome(Canvas c,int width,int height,boolean cluster,boolean page){
         int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(0xff111315);k=k*31+width;k=k*31+height;
         if(body==null||k!=bodyKey){
             body=canvasBitmap(body,width,height);Canvas b=new Canvas(body);b.scale(width/800f,height/480f);
@@ -261,7 +285,7 @@ public final class PitRenderer {
             for(int y=56;y<480;y+=8)stroke(b,0,y,800,y,0x063f4948,1);
             bodyKey=k;
         }
-        cellRect.set(0,0,800,480);c.drawBitmap(body,null,cellRect,null);
+        if(page){cellRect.set(0,0,800,480);c.drawBitmap(body,null,cellRect,null);}   // under the settings: in their backdrop
         // Header (2026-11-28): the clock where the logo was, the favourites as tabs (the screens above the settings' line;
         // the screen on show rides at the end when it is not one), then the list of every screen, the gear and home.
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
@@ -316,8 +340,8 @@ public final class PitRenderer {
      *  a path at its own size and stretches it under a canvas scale: a unit star would blur). */
     private void star(Canvas c,float cx,float cy,float r,int color){
         paint.setStyle(Paint.Style.FILL);paint.setColor(T(color));shape.reset();
-        for(int i=0;i<10;i++){double a=-Math.PI/2+i*Math.PI/5;float q=i%2==0?r:r*0.42f,x=cx+(float)Math.cos(a)*q,y=cy+(float)Math.sin(a)*q;if(i==0)shape.moveTo(x,y);else shape.lineTo(x,y);}
-        shape.close();c.drawPath(shape.kept(),paint);
+        for(int i=0;i<10;i++){double a=-Math.PI/2+i*Math.PI/5;float q=i%2==0?r:r*0.42f,x=(float)Math.cos(a)*q,y=(float)Math.sin(a)*q;if(i==0)shape.moveTo(x,y);else shape.lineTo(x,y);}
+        shape.close();at(c,shape.kept(),cx,cy);
     }
     /** Gear (HeaderTabs.GEAR_L): opens the settings; lit while they are open. */
     private void gearButton(Canvas c,boolean on){
@@ -344,8 +368,8 @@ public final class PitRenderer {
             centered(c,UiText.t(ClusterPicker.DESC[s]),l+w/2,t+49,11,MUTED,false);
         }
     }
-    /** Settings (the gear): categories on the left, the open category's choices on the right, the chosen ones outlined. */
-    private void drawSettings(Canvas c){
+    /** The settings' dark cover, their categories on the left and the line beside them (in the still backdrop). */
+    private void settingsColumn(Canvas c){
         box(c,0,52,800,480,0xf2040506);
         for(int i=0;i<SettingsLayout.CATS.length;i++){
             float l=SettingsLayout.CAT_L,t=SettingsLayout.catTop(i);boolean on=i==settingsCat,done=i==SettingsLayout.DONE;
@@ -356,6 +380,9 @@ public final class PitRenderer {
             text(c,UiText.t(SettingsLayout.CATS[i]),l+16,t+SettingsLayout.CAT_H/2+7,18,on?BLUE:WHITE,true);
         }
         box(c,SettingsLayout.PANE_L-8,SettingsLayout.TOP,SettingsLayout.PANE_L-7,SettingsLayout.BOTTOM,LINE);
+    }
+    /** Settings (the gear): categories on the left (settingsColumn), the open category's choices on the right, the chosen ones outlined. */
+    private void drawSettings(Canvas c){
         if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){drawScreenList(c);return;}
         if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){drawFloatPane(c);return;}
         if(settingsCat==SettingsLayout.FONT&&pickSlot<0){drawFontPane(c);return;}
@@ -695,6 +722,7 @@ public final class PitRenderer {
         int[] ord=ClusterPicker.rows(order,hidden,fav);rowFav=ClusterPicker.favOf(ord);   // the screens in use with the favourites line, the 미사용 line, the screens switched off
         float L=SettingsLayout.PANE_L,R=SettingsLayout.PANE_R,rh=SettingsLayout.SCREEN_ROW_H,top=SettingsLayout.TOP,bot=SettingsLayout.BOTTOM;
         boolean drag=dragRow>=0&&dragRow<ord.length;
+        thumbBudget=1;   // one preview made a frame: each is a whole screen drawn small
         c.save();c.clipRect(L-6,top,800,bot);
         for(int p=0;p<ord.length;p++){
             float t=top+p*rh-settingsScroll;
@@ -707,6 +735,7 @@ public final class PitRenderer {
             box(c,L,ly-2,R,ly+1,BLUE);   // where it lands
             screenRow(c,dragRow,ord.length,ord[dragRow],dragY-rh/2,8,true);}
         c.restore();
+        for(int s:ord)if(thumbBudget<=0)break;else if(s>=0)thumb(s);   // a frame with none to make makes the next one down the list (the list redraws 10 a second)
         drawScrollHint(c,settingsScroll,SettingsLayout.maxScreenScroll());
     }
     /** The favourites line, a row like the screens (dragged by its grip, ▲▼): above it the header strip's screens, below
@@ -732,14 +761,14 @@ public final class PitRenderer {
     }
     private void tri(Canvas c,float cx,float cy,boolean up,int color){
         paint.setStyle(Paint.Style.FILL);paint.setColor(T(color));shape.reset();
-        if(up){shape.moveTo(cx,cy-6);shape.lineTo(cx-7,cy+5);shape.lineTo(cx+7,cy+5);}else{shape.moveTo(cx,cy+6);shape.lineTo(cx-7,cy-5);shape.lineTo(cx+7,cy-5);}
-        shape.close();c.drawPath(shape.kept(),paint);
+        if(up){shape.moveTo(0,-6);shape.lineTo(-7,5);shape.lineTo(7,5);}else{shape.moveTo(0,6);shape.lineTo(-7,-5);shape.lineTo(7,-5);}
+        shape.close();at(c,shape.kept(),cx,cy);
     }
     /** 맨 위로: a bar over an up arrow. */
     private void topBtn(Canvas c,float x,float y,boolean on){
         float w=SettingsLayout.SBTN_W;box(c,x,y,x+w,y+w,on?0xff16232b:0xff0c0e10);
         float cx=x+w/2,cy=y+w/2;int ink=on?BLUE:0xff2a3036;box(c,cx-8,cy-10,cx+8,cy-7,ink);
-        paint.setStyle(Paint.Style.FILL);paint.setColor(T(ink));shape.reset();shape.moveTo(cx,cy-4);shape.lineTo(cx-8,cy+8);shape.lineTo(cx+8,cy+8);shape.close();c.drawPath(shape.kept(),paint);
+        paint.setStyle(Paint.Style.FILL);paint.setColor(T(ink));shape.reset();shape.moveTo(0,-4);shape.lineTo(-8,8);shape.lineTo(8,8);shape.close();at(c,shape.kept(),cx,cy);
     }
     /** One 화면 row at y t (shifted dx): grip, mini preview, name (a star when above the favourites line) and description,
      *  사용/미사용, 맨 위로, ▲▼. lifted = being dragged. */
@@ -770,10 +799,13 @@ public final class PitRenderer {
         float w=SettingsLayout.SBTN_W;box(c,x,y,x+w,y+w,on?0xff16232b:0xff0c0e10);
         float cx=x+w/2,cy=y+w/2;paint.setColor(T(on?BLUE:0xff2a3036));
         shape.reset();
-        if(up){shape.moveTo(cx,cy-7);shape.lineTo(cx-8,cy+5);shape.lineTo(cx+8,cy+5);}
-        else{shape.moveTo(cx,cy+7);shape.lineTo(cx-8,cy-5);shape.lineTo(cx+8,cy-5);}
-        shape.close();c.drawPath(shape.kept(),paint);
+        if(up){shape.moveTo(0,-7);shape.lineTo(-8,5);shape.lineTo(8,5);}
+        else{shape.moveTo(0,7);shape.lineTo(-8,-5);shape.lineTo(8,-5);}
+        shape.close();at(c,shape.kept(),cx,cy);
     }
+    /** A kept shape built round (0, 0) drawn at x, y: a row that scrolls moves it without a new shape (KeyPath hashes the
+     *  points, so one built at the row's y was a new path, rasterised again, every scroll frame). */
+    private void at(Canvas c,Path p,float x,float y){c.save();c.translate(x,y);c.drawPath(p,paint);c.restore();}
     // Mini previews for the screen list: each layout rendered once at thumbnail size and cached, rebuilt when the
     // car paint or theme changes (so the 8-bit and themed previews stay right).
     private static final int TW=96,TH=54;
@@ -782,11 +814,13 @@ public final class PitRenderer {
     private final GaugeLayout thGauge=new GaugeLayout();
     private final GraphLayout thGraph=new GraphLayout();
     private int thumbPaint=-1;private Theme thumbTheme;
+    /** Previews still to be made this frame (drawScreenList); one made while scrolling stalled the frame 4 to 6 times over. */
+    private int thumbBudget=1;
     /** Mini preview of a screen: the real layout rendered small, cached. Null if it could not be drawn. */
     private Bitmap thumb(int s){
         if(s<0||s>=thumbs.length||thModel==null)return null;
         if(thumbPaint!=CarPaint.index()||thumbTheme!=Theme.current()){for(int i=0;i<thumbs.length;i++)thumbs[i]=null;thumbPaint=CarPaint.index();thumbTheme=Theme.current();}
-        if(thumbs[s]==null){
+        if(thumbs[s]==null&&thumbBudget>0){thumbBudget--;
             try{
                 Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.ARGB_8888);
                 Canvas tc=new Canvas(b);tc.drawColor(T(BG));
