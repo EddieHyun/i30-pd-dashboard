@@ -45,6 +45,8 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/Circuits.java",
                ROOT / "shared/src/com/veloster/vehicle/TrackPath.java",
                ROOT / "shared/src/com/veloster/vehicle/CircuitData.java",
+               ROOT / "shared/src/com/veloster/vehicle/CircuitTrack.java",
+               ROOT / "shared/src/com/veloster/vehicle/GpsFix.java",
                ROOT / "shared/src/com/veloster/vehicle/CarPaint.java",
                ROOT / "shared/src/com/veloster/vehicle/RoadJolt.java",
                ROOT / "shared/src/com/veloster/vehicle/Weather.java",
@@ -89,7 +91,7 @@ def main():
         subprocess.run([str(javac), "-encoding", "UTF-8", "-d", temporary,
                         *map(str, sources)], check=True)
         for test in tests:
-            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "PowerPeakTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
+            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "PowerPeakTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
             subprocess.run([str(java), "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
     # Renderer tests (tests/render): PitRenderer and every screen it draws, against the preview's Java2D stand-ins and stubs,
     # the way i30pd_port/app/preview/preview.sh builds them (-sourcepath finds the renderers).

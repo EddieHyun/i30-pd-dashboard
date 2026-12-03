@@ -457,7 +457,7 @@ public final class TabsPreview {
         for(int ci=0;ci<Circuits.count();ci++)circuit(out,"9o_circuit_"+Circuits.id(ci),ci,model,now);
         {   // in Seoul: 자동 shows the nearest circuit and how far; then the list, nearest first
             BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
-            CircuitCluster k=new CircuitCluster();k.feed(37.5663,126.9779,0);
+            CircuitCluster k=new CircuitCluster();CircuitTrack.NOW.fix(37.5663,126.9779,0);
             GpsFix.lat=37.5663;GpsFix.lon=126.9779;GpsFix.accuracy=6;GpsFix.at=System.nanoTime()/1000000;
             k.frame(c,model.snapshot(now),model,new DriveStats(),VehicleProfile.PETROL_DCT,now,null);ImageIO.write(img,"png",new File(out,"9o_circuit_seoul.png"));
             k.tap(100,80);k.frame(c,model.snapshot(now),model,new DriveStats(),VehicleProfile.PETROL_DCT,now,null);ImageIO.write(img,"png",new File(out,"9o_circuit_list.png"));
@@ -679,12 +679,12 @@ public final class TabsPreview {
         android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
         CircuitCluster k=new CircuitCluster();
         int n=Circuits.points(ci);double t=0,want=33.3,s=0,next=0;double[] at=Circuits.point(ci,n-3);
-        k.feed(at[0],at[1],0);   // just before the line
+        CircuitTrack.NOW.fix(at[0],at[1],0);   // just before the line
         for(int lap=0;lap<3;lap++)for(int i=0;i<n;i++){
             if(lap==2&&i>n*0.45)break;
             double[] a=Circuits.point(ci,i),b=Circuits.point(ci,(i+1)%n);
             double kx=111320*Math.cos(Math.toRadians(a[0])),len=Math.hypot((b[1]-a[1])*kx,(b[0]-a[0])*110540),v=lap==1?want*1.03:want;
-            for(double d=next;d<len;d+=v){double f=d/len;t+=1000;k.feed(a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1]),(long)t);next=d+v-len;}
+            for(double d=next;d<len;d+=v){double f=d/len;t+=1000;CircuitTrack.NOW.fix(a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1]),(long)t);next=d+v-len;}
             if(next<0)next=0;
         }
         GpsFix.lat=at[0];GpsFix.lon=at[1];GpsFix.accuracy=4;GpsFix.at=System.nanoTime()/1000000;   // fresh, without a new fix (seq) for the cluster to take
