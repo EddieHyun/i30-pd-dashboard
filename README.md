@@ -68,7 +68,7 @@ v1.22.3 기준 화면은 **32개**입니다. 아래 그림은 PC에서 실제 �
 </tr>
 </table>
 
-그 밖의 화면: 게이지 · 그래프 [원작], 퍼포먼스 · 레이스 · 쇼, 레트로 · 랠리 · 80년대 · HUD · 8비트 · G 원 · 야간 · 드래그 · 엔진 · 카세트 · 워프 · 서킷(국내 6곳 GPS 랩) · 내 차(i30 N 3D 모델, 램프·핸들 연동, v1.25.0에서 반사를 가볍게 해 더 빨라짐) [원작].
+그 밖의 화면: 게이지 · 그래프 [원작](카드마다 보이는 구간의 최소 · 최대, v1.26.3), 퍼포먼스 · 레이스 · 쇼, 레트로 · 랠리 · 80년대 · HUD · 8비트 · G 원 · 야간 · 드래그 · 엔진 · 카세트 · 워프 · 서킷(국내 6곳 GPS 랩) · 내 차(i30 N 3D 모델, 램프·핸들 연동, v1.25.0에서 반사를 가볍게 해 더 빨라짐) [원작].
 
 **테마 21가지** (설정 → 테마)
 
@@ -100,7 +100,7 @@ v1.22.3 기준 화면은 **32개**입니다. 아래 그림은 PC에서 실제 �
 - **유온**: 이 엔진에는 오일 온도 센서 신호가 버스에 없어서, 엔진 ECU가 진단으로 주는 오일 온도(`22 E001`)를 씁니다. 받지 못하면 "—"로 두고 다른 값으로 채우지 않습니다.
 - **없는 값**: 미션오일 온도, 바퀴별 휠속, 뒷문 2개는 내비로 들어오는 데이터에 없습니다. 값이 없으면 지어내지 않고 "—"로 둡니다.
 - **N 모드 화면 값**: i30 PD(N 아님)에는 순정 N 모드 서비스가 없어서, 원작이 N 모드 서비스에서 받던 값 대신 위 차량 데이터에서 직접 계산합니다.
-- **출력 · 토크**: 엔진 ECU가 보내는 토크 비율과 기준 토크로 순정 N 모드와 같은 식으로 계산합니다(ECU의 토크 모델 값, 다이노 측정값 아님). 300 rpm 이하에서는 숨깁니다.
+- **출력 · 토크**: 엔진 ECU가 보내는 토크 비율과 기준 토크로 순정 N 모드와 같은 식으로 계산합니다(ECU의 토크 모델 값, 다이노 측정값 아님). 300 rpm 이하에서는 숨깁니다. 출력 · 토크 카드에는 이번 주행의 최대값(`MAX … @rpm`)도 나옵니다(v1.26.3).
 
 ## 적용 조건
 
@@ -109,7 +109,7 @@ v1.22.3 기준 화면은 **32개**입니다. 아래 그림은 PC에서 실제 �
 ## 브랜치와 릴리스
 
 - `main` = 안정화, [Releases](https://github.com/sung9155/i30-pd-dashboard/releases)의 Latest. **실차에서 확인된 것만** 들어갑니다.
-- `beta` = 테스트 빌드, 태그 `test`의 사전 배포(실차 확인 전). 설치기에서 `테스트`를 고르면 받습니다. 지금 테스트에서 시험 중인 것: 원작의 내비 알림(OSD) · 회전 카드(HUD) · 내비 패치(모두 기본 꺼짐), WRC 페이스노트 화면, 순정 길안내 띠, 출퇴근 비교 등. 내용은 [test 릴리스 노트](https://github.com/sung9155/i30-pd-dashboard/releases/tag/test)에 있습니다.
+- `beta` = 테스트 빌드, 태그 `test`의 사전 배포(실차 확인 전). 설치기에서 `테스트`를 고르면 받습니다. 지금 테스트에서 시험 중인 것: 원작의 내비 알림(OSD) · 회전 카드(HUD) · 내비 패치(모두 기본 꺼짐), WRC 페이스노트 화면, 순정 길안내 띠 등. 내용은 [test 릴리스 노트](https://github.com/sung9155/i30-pd-dashboard/releases/tag/test)에 있습니다.
 - v1.6.8까지의 예전 릴리스는 [i30-pd-dashboard-legacy](https://github.com/sung9155/i30-pd-dashboard-legacy/releases)에 있습니다.
 
 ## 직접 빌드
@@ -149,6 +149,6 @@ MIT. 원작의 저작권 표시를 함께 담았습니다. 출처, 함께 쓴 �
 - **Updates without a laptop**: the installer's *USB update stick* button writes an `i30-update` folder to a **FAT32** USB stick; plug it into the car and My Apps offers the update ([`docs/USB_UPDATE.md`](docs/USB_UPDATE.md)).
 - **My Apps 1.32**: checks for a USB update only when a USB stick is actually mounted; clears the stock battery statistics 10 minutes after start-up, only when the file has grown (256 KB+) (their save made the stock system crash when the engine was switched off), and keeps out of the stock boot queue.
 - **Steering-wheel buttons** (My Apps 1.23+, off by default): ☆ → dashboard (on the dashboard ☆ keeps its stock function), MODE → dashboard ↔ the app you pick (hold MODE → My Apps).
-- **Screens**: 32 in v1.22.3 (overview, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM, Λ, synthwave, retro ×8 (tap right/left half for next/previous style), neon drive, my car 3D (lighter reflections since v1.25.0), service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Shift beep up to 300 %, speed chime 50–250 km/h, torque unit (N·m / kgf·m / lb·ft) and an optional header logo in Settings. Power (PS) and torque computed the stock N-mode way from the engine ECU's torque values. Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
+- **Screens**: 32 in v1.22.3 (overview, gauges, graphs, F1, performance, race, records, show, classic, analog, RPM, Λ, synthwave, retro ×8 (tap right/left half for next/previous style), neon drive, my car 3D (lighter reflections since v1.25.0), service, eco, taxi, arcade, circuit and more), 21 themes, a floating window over the navigation, engine-sound synthesis (off by default). Since v1.26.3 F1 numbers no longer jump sideways when a narrow 1 appears, graph cards show the visible window's min / max, and power / torque cards show this drive's max. Shift beep up to 300 %, speed chime 50–250 km/h, torque unit (N·m / kgf·m / lb·ft) and an optional header logo in Settings. Power (PS) and torque computed the stock N-mode way from the engine ECU's torque values. Screen notes (Korean): [`TABS.md`](i30pd_port/app/TABS.md).
 - **Branches**: `main` = stable release (only what was verified in the car); `beta` = the `test` pre-release.
 - Signal decoding: [`i30pd_port/HSCAN_DECODE.md`](i30pd_port/HSCAN_DECODE.md). License: MIT, see [`NOTICE.md`](NOTICE.md). If you fork or reuse it, please credit both [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) and [sung9155/i30-pd-dashboard](https://github.com/sung9155/i30-pd-dashboard) where people can see it, and keep both copyright lines in [`LICENSE`](LICENSE).
