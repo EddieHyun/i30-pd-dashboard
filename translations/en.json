@@ -228,6 +228,8 @@
   "DCT 잔량 후보 (확인용)": "DCT life candidates (to check)",
   "DCT 값 확인용 (01A5)": "DCT value to check (01A5)",
   "잔량인지 확인 중 · 주행거리와 함께 알려 주세요": "Is it clutch life? Report it with your mileage",
+  "다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음": "Another OBD device (a HUD?) may block the reading",
+  "다른 OBD 장치와 겹침?": "Another OBD device?",
   "홀 · 짝, % (아직 어느 쪽인지 모름)": "odd · even, % (which pair is real: unknown)",
   "앞 왼쪽 타이어 온도": "Front-left tyre temperature",
   "앞 오른쪽 타이어 온도": "Front-right tyre temperature",

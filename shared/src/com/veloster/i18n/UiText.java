@@ -491,6 +491,8 @@ public final class UiText {
         EN.put("눌러서 화면 고르기","Tap to choose a screen");
         EN.put("눌러서 확인","tap to check");
         EN.put("늦어진 정도로 추정합니다.","is estimated as retard.");
+        EN.put("다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음","Another OBD device (a HUD?) may block the reading");
+        EN.put("다른 OBD 장치와 겹침?","Another OBD device?");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
         EN.put("다시 조회","Read again");
         EN.put("다시 확인","Check again");

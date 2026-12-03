@@ -100,6 +100,22 @@ public final class ObdSchedule {
         for(int i=1;i<req.length;i++)if(r[i]!=req[i])return false;
         return true;
     }
+    /** What answers req among the replies heard from its ECU so far: the positive one, else the last refusal (7F sid,
+     *  not 78 pending), else null. A refusal alone does not end the wait: on the shared diagnostic channel another tester's
+     *  single-frame 7F (a HUD dongle or the Pi's DID sweep asking what the TCU lacks) arrives before our own multi-frame
+     *  reply, and UDS 7F 22 31 carries no identifier to tell them apart (2026-11-27, our car: 01A4, which our TCU answers,
+     *  went "19/35 7F 22 31" during the Pi sweep; a 7DCT owner: both DCT cards blank with an OBD HUD plugged in).
+     *  ponytail: a real refusal now costs the whole reply window (1.2 s for mode 22), once a minute per refused request. */
+    public static byte[] pick(java.util.List<byte[]> heard,byte[] req){
+        int sid=req[0]&255;byte[] refused=null;
+        for(byte[] a:heard){if(positive(a,req))return a;
+            if(a!=null&&a.length>=3&&(a[0]&255)==0x7f&&(a[1]&255)==sid&&(a[2]&255)!=0x78)refused=a;}
+        return refused;
+    }
+    /** When a reply we did not ask for last came in (another tester on the diagnostic channel: a HUD, a DAG3, a scan tool):
+     *  the DCT cards say so while they have no value. */
+    public static volatile long otherTesterAt=Long.MIN_VALUE/2;
+    public static boolean otherTester(long now){return now-otherTesterAt<30000;}
     public String summary(){
         StringBuilder b=new StringBuilder();
         for(Poll p:polls){if(b.length()>0)b.append(", ");
