@@ -832,6 +832,7 @@ public final class VehicleDash extends View implements Runnable {
             if(CarEngine.beep&&beepOn){beeper(engineCtx,d).play(mixPath(d),beepSound,beepVol/100f);if(!shown)android.util.Log.i("VehicleDash","Float shift beep"+(d==null?" (no dashboard view)":""));}
             if(CarEngine.downSound>=0)beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f);}
         if(CarEngine.chimeDue&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f))CarEngine.chime.rang(now);   // 과속 차임
+        ClusterRenderer.meters(CarEngine.samples,CarEngine.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
         soundTick(engineCtx);
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
          if(!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;

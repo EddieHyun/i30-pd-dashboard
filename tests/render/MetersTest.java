@@ -1,0 +1,20 @@
+package com.veloster.vehicle;
+
+/** 데이터 엔진 3단계: the running totals (택시 fare and km, VFD·워프 trip km, 에코 trip) count on CarEngine's tick alone —
+ *  ClusterRenderer.meters with no screen drawn (only the floating window up, 내 차 3D, no dashboard view) — and drawing
+ *  a screen adds nothing of its own. */
+public final class MetersTest {
+    private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    private static float f(Object o,String name)throws Exception{java.lang.reflect.Field x=o instanceof Class?((Class<?>)o).getDeclaredField(name):o.getClass().getDeclaredField(name);x.setAccessible(true);return ((Number)x.get(o instanceof Class?null:o)).floatValue();}
+    public static void main(String[] args)throws Exception{
+        Telemetry m=new Telemetry();long t=100000;
+        for(int i=0;i<=1200;i++){t+=50;m.tm(7,60,true,t);m.tm(Telemetry.FUEL_RATE,6,true,t);   // 60 s at 60 km/h, 6 L/h
+            ClusterRenderer.meters(m.snapshot(t),VehicleProfile.PETROL_DCT,t);}
+        float taxi=f(ClusterRenderer.TAXI,"km"),vfd=f(ClusterRenderer.VFD,"tripKm"),warp=f(ClusterRenderer.WARP,"dist"),eco=f(EcoCluster.class,"km");
+        check(Math.abs(taxi-1)<.02f&&Math.abs(vfd-1)<.02f&&Math.abs(warp-1)<.02f&&Math.abs(eco-1)<.02f,"1 km on the tick alone: taxi "+taxi+" vfd "+vfd+" warp "+warp+" eco "+eco);
+        String pr=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/PitRenderer.java")),"UTF-8"),
+            cr=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/ClusterRenderer.java")),"UTF-8");
+        check(!pr.contains("eco.background(")&&!pr.contains("clusterRenderer.tick(")&&!cr.contains("].background("),"the frame does not count (the engine does)");
+        System.out.println("PASS MetersTest: taxi "+taxi+" km, eco "+eco+" km without a frame");
+    }
+}

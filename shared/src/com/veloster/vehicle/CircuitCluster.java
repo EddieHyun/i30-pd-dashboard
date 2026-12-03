@@ -30,7 +30,6 @@ final class CircuitCluster extends ClusterKit {
     private static final float ROW=44,LIST_T=MT+58;
     { themed=true; }
 
-    @Override protected void tick(){run.speed(v(7));}   // the top speed between fixes; the laps are timed in Gps.fix
     /**
      * Where to draw the car now: moved on from the last fix at the speed between the last two, for up to LEAD_MS, along
      * the track (it keeps to the corners); off a circuit in a straight line. A slower car shows a small step back when

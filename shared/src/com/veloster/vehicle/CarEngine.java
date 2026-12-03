@@ -42,6 +42,7 @@ public final class CarEngine {
         boolean scoped=SettingsLayout.downScreen(downScope,screen);
         beep=BEEP.fire(cue.shift&&!(scoped&&clutchIn),now);
         int dn=DOWN.fire(scoped?downs:0,now);downSound=dn>0?downSounds[dn-1]:-1;   // the blip landed on a gear's target
+        CircuitTrack.NOW.speed(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN);   // a lap's top speed between fixes (the laps are timed in Gps.fix)
         chimeDue=chime.due(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN,now);   // rang() once it played
     }
     /** A tick ran in the last 200 ms: its snapshot and cue are what the screen draws. */

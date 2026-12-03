@@ -40,7 +40,7 @@ public final class PitRenderer {
     private final RaceRenderer raceRenderer=new RaceRenderer();
     private final RaceRenderer.Digits digitW=new RaceRenderer.Digits();   // fittedNumber: digit widths per size
     private final LambdaCluster mtSport=new LambdaCluster();
-    private final EcoCluster eco=new EcoCluster();
+    private final EcoCluster eco=ClusterRenderer.ECO;   // the engine's (its trip counts on CarEngine's tick)
     private final TachoCluster tacho=new TachoCluster();
     private final NeonCluster neon=new NeonCluster();
     /** The screens after RPM, in ClusterPicker order (아날로그, 신스웨이브, 정비, 레트로 8종, 출력·토크): drawn here like 에코 and RPM. */
@@ -198,11 +198,9 @@ public final class PitRenderer {
         mediaPage=cluster && media;raceMedia=media;music=track;
         frameTime=now;thModel=model;
         // the engine's tick (CarEngine) took the snapshot and judged it; without a fresh one (host previews) the judging alone
-        if(!CarEngine.fresh(now))CarEngine.judge(model.snapshot(now),model.profile(),target);
+        if(!CarEngine.fresh(now)){CarEngine.judge(model.snapshot(now),model.profile(),target);ClusterRenderer.meters(CarEngine.samples,CarEngine.profile,now);}
         samples=CarEngine.samples.clone();profile=CarEngine.profile;   // a copy: Glide below changes the rpm in it
-        clusterRenderer.tick(samples,now);   // trip totals of the layouts count on every page
-        eco.prof=profile;eco.background(samples,now);   // the 에코 trip too
-        Glide.rpm(samples,now);   // what is drawn from here on: the trip counts above take the samples as they came
+        Glide.rpm(samples,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
         shiftTarget=CarEngine.shiftTarget;cue=CarEngine.cue;
         c.save();c.scale(width/800f,height/480f);
