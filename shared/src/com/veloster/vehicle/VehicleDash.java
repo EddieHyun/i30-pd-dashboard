@@ -824,9 +824,29 @@ public final class VehicleDash extends View implements Runnable {
         if(engineLoop==null){android.os.HandlerThread t=new android.os.HandlerThread("car-engine");t.start();engineLoop=new android.os.Handler(t.getLooper());mainLoop=new android.os.Handler(android.os.Looper.getMainLooper());}   // made at the first start: after the boot rush
         engineOn=on;engineLoop.removeCallbacks(ENGINE);
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
-        inputLog(on);
+        inputLog(on);outlet(on);
         Gps.hold(engineCtx,ENGINE,on);
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
+    }
+    /** 데이터 엔진 6단계: CarOutlet on the local socket "i30pd_engine" while /sdcard/i30pd_engine_out exists (looked at when the
+     *  tick starts; off by default). The Pi or a phone reads it through `adb forward tcp:7310 localabstract:i30pd_engine`. */
+    private static android.net.LocalServerSocket outletServer;private static volatile int outletClients;
+    private static void outlet(boolean on){
+        boolean want=on&&new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_engine_out").exists();
+        if(want==(outletServer!=null))return;
+        if(!want){CarOutlet.open=false;android.net.LocalServerSocket ss=outletServer;outletServer=null;
+            try{new android.net.LocalSocket().connect(new android.net.LocalSocketAddress(CarOutlet.NAME));}catch(java.io.IOException e){/* wakes accept() (close alone does not on 4.2) */}
+            try{ss.close();}catch(java.io.IOException e){}android.util.Log.i("VehicleDash","ENGINE outlet off");return;}
+        try{final android.net.LocalServerSocket ss=new android.net.LocalServerSocket(CarOutlet.NAME);outletServer=ss;CarOutlet.open=true;
+            new Thread("car-outlet"){public void run(){
+                while(CarOutlet.open){
+                    try{final android.net.LocalSocket c=ss.accept();
+                        if(!CarOutlet.open||outletClients>=CarOutlet.MAX_CLIENTS){c.close();continue;}
+                        outletClients++;new Thread("car-outlet-client"){public void run(){try{CarOutlet.stream(c.getOutputStream());}catch(java.io.IOException e){/* gone */}finally{outletClients--;try{c.close();}catch(java.io.IOException e){}}}}.start();}
+                    catch(java.io.IOException e){if(!CarOutlet.open)return;}}
+            }}.start();
+            android.util.Log.i("VehicleDash","ENGINE outlet on: localabstract:"+CarOutlet.NAME);}
+        catch(java.io.IOException e){outletServer=null;CarOutlet.open=false;android.util.Log.w("VehicleDash","ENGINE outlet: "+e);}
     }
     /** 데이터 엔진 5단계: the engine's inputs to /sdcard/i30pd_engine_in.bin while /sdcard/i30pd_engine_rec exists (adb shell touch;
      *  looked at when the tick starts), rotated to .1.bin at InputLog.MAX. Off by default. */
