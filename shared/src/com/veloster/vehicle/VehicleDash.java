@@ -353,9 +353,7 @@ public final class VehicleDash extends View implements Runnable {
     private VehicleDash(Activity a) { super(a); activity=a; artwork=new ArtworkLoader(a,this);
         gaugeEditor=new GaugeEditor(a,gaugeLayout,new Runnable(){public void run(){invalidate();}});
         tilePicker=new TilePicker(a);
-        {final SharedPreferences rp=a.getApplicationContext().getSharedPreferences("pit_vehicle_records",0);   // 기록실
-         Records.store(new Records.Store(){public String get(String k){return rp.getString(k,"");}
-             public void put(String k,String l){rp.edit().putString(k,l).apply();}public void clear(){rp.edit().clear().apply();}});}
+        recordsAttach(a);   // 기록실
         maintAttach(a);
         try{renderer.appVersion=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}catch(Exception e){/* the status row shows no name */}
         {SharedPreferences tp=a.getSharedPreferences("pit_vehicle_ui",0);   // the tiles' picks (Tiles), -1 = default
@@ -749,6 +747,15 @@ public final class VehicleDash extends View implements Runnable {
          .putInt("float_last_shape",FloatPanel.lastShape).putInt("float_corner",FloatPanel.corner).putInt("float_color",FloatPanel.color).putInt("float_alpha",FloatPanel.alpha).putInt("float_skin",FloatPanel.skin)
          .putInt("float_dn",FloatPanel.dn).putInt("float_skin_day",FloatPanel.skinDay).putInt("float_skin_night",FloatPanel.skinNight);
         for(int k=0;k<FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,FloatPanel.cells[k]).putInt("float_graph_"+k,FloatPanel.graphs[k]);}
+    /** 기록실's store (the app's preferences): the view sets it, and the floating window when it starts without one (laps are kept from Gps). */
+    public static void recordsAttach(android.content.Context c){
+        final SharedPreferences rp=c.getApplicationContext().getSharedPreferences("pit_vehicle_records",0);
+        Records.store(new Records.Store(){public String get(String k){return rp.getString(k,"");}
+            public void put(String k,String l){rp.edit().putString(k,l).apply();}public void clear(){rp.edit().clear().apply();}});
+    }
+    /** GPS for the floating window (Gps.hold): circuit laps are timed from fixes, with or without the dashboard. */
+    public static void floatGps(android.content.Context c,boolean on){Gps.hold(c.getApplicationContext(),FLOAT_GPS,on);}
+    private static final Object FLOAT_GPS=new Object();
     /** Every signal now, for the floating window (FloatService) while the dashboard is not on screen. */
     public static Telemetry.Sample[] snapshotNow(){return DATA.snapshot(SystemClock.elapsedRealtime());}
     private static final Telemetry.Sample[] FLOAT_Q=new Telemetry.Sample[Telemetry.LABELS.length];
@@ -853,8 +860,8 @@ public final class VehicleDash extends View implements Runnable {
             return android.graphics.Typeface.createFromFile(f);
         }catch(Throwable e){android.util.Log.w("VehicleDash","font "+name+": "+e);return null;}
     }
-    protected void onAttachedToWindow() { super.onAttachedToWindow(); introStart=0; artwork.open();mediaReceiver.start(activity);Gps.start(activity);TbtReader.start(); post(this); }
-    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaReceiver.stop();artwork.close();Gps.stop();TbtReader.stop();super.onDetachedFromWindow(); }
+    protected void onAttachedToWindow() { super.onAttachedToWindow(); introStart=0; artwork.open();mediaReceiver.start(activity);Gps.hold(activity,this,true);TbtReader.start(); post(this); }
+    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaReceiver.stop();artwork.close();Gps.hold(activity,this,false);TbtReader.stop();super.onDetachedFromWindow(); }
     private boolean pickerSynced;
     public void run() {
         long delay=100;
