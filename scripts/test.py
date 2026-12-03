@@ -69,7 +69,6 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/MaintLayout.java",
                ROOT / "shared/src/com/veloster/vehicle/Glide.java",
                ROOT / "shared/src/com/veloster/vehicle/SoundYield.java",
-               ROOT / "shared/src/com/veloster/vehicle/Commute.java",
                ROOT / "shared/src/com/veloster/vehicle/Tbt.java",
                ROOT / "shared/src/com/veloster/vehicle/PowerCurve.java",
                ROOT / "shared/src/com/veloster/vehicle/FontFile.java",
