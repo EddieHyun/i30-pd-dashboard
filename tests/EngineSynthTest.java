@@ -50,6 +50,26 @@ public final class EngineSynthTest {
         for(int i=0;i<6;i++){s.set(step?4500+i*10:6500-i*40,pedal,.8);s.render(x,0,512,1);for(float v:x)e+=v*v;}
         return e;
     }
+    /** 시험 effects: a drive script (rpm, pedal, gear per 512-block) rendered; returns the summed energy. fx = {limiter,
+     *  crack, bubble, popLen}; full = the 5-argument set (gear, dct), else the old 3-argument one. */
+    private static double drive(int engine,double[] fx,boolean full,boolean dct,double[][] script,float[] keep){
+        EngineSynth s=new EngineSynth(EngineSynth.RATE,EngineSynth.voice(engine,0));s.limiterVol=fx[0];s.crackVol=fx[1];s.bubbleVol=fx[2];s.popLen=fx[3];
+        float[] x=new float[512];double e=0;int at=0;lastSynth=s;
+        for(double[] r:script){if(full)s.set(r[0],r[1],r[2],(int)r[3],dct);else s.set(r[0],r[1],r[2]);s.render(x,0,512,1);
+            for(float v:x){e+=v*v;if(keep!=null&&at<keep.length)keep[at++]=v;}}
+        return e;
+    }
+    static EngineSynth lastSynth;
+    /** A pull in 3rd to 5600, an upshift (one CAN step down and the DCT gear up), a lift, then two downshifts off the pedal. */
+    private static double[][] script(){
+        java.util.ArrayList<double[]> r=new java.util.ArrayList<>();
+        for(int i=0;i<60;i++)r.add(new double[]{3000+i*44,.9,.9,3});
+        r.add(new double[]{5640,.9,1,4});for(int i=0;i<30;i++)r.add(new double[]{4300+i*25,.9,1,4});
+        for(int i=0;i<40;i++)r.add(new double[]{5000-i*20,0,-.5,4});
+        for(int k=0;k<2;k++){r.add(new double[]{4800,0,-.5,3-k});for(int i=0;i<20;i++)r.add(new double[]{4800-i*30,0,-.5,3-k});}
+        return r.toArray(new double[0][]);
+    }
+    private static final double[] OFF={0,0,0,1};
     /** Energy over a 1.5 s lift from 4500 rpm with the given pop rate. */
     private static double overrun(int engine,double pops){
         EngineSynth s=new EngineSynth(EngineSynth.RATE,EngineSynth.voice(engine,0));s.popRate=pops;s.bovVol=0;float[] x=new float[512];double e=0;
@@ -130,6 +150,35 @@ public final class EngineSynthTest {
         float[] dz=run(new EngineSynth(EngineSynth.RATE,EngineSynth.voice(10,0)),850,0,0,2),pz=run(new EngineSynth(EngineSynth.RATE,EngineSynth.voice(0,0)),850,0,0,2);
         check(power(dz,2600)/rms(dz)>3*power(pz,2600)/rms(pz),"diesel clatter");
         check(overrun(10,1)==overrun(10,0)&&overrun(5,1)>overrun(5,0),"diesel never pops (the hot hatch does)");
+        // 시험 effects (2026-12-03), off by default: with all of them off the sound is sample for sample what it was, gears or not.
+        for(int eng:new int[]{0,5}){float[] fa=new float[200000],fb=new float[200000];
+            drive(eng,OFF,false,false,script(),fa);drive(eng,OFF,true,true,script(),fb);
+            check(java.util.Arrays.equals(fa,fb),"fx off = the old sound, engine "+eng);}
+        {double[][] sc=script();
+            // upshift crack on a DCT: once per shift (the gear signal and the rpm drop are the same shift); louder than without
+            float[] po=new float[sc.length*512],pc=new float[sc.length*512];double offE=drive(0,OFF,true,true,sc,po);drive(0,new double[]{0,1,0,1},true,true,sc,pc);
+            double[] win=new double[2];for(int k=60*512;k<63*512;k++){win[0]+=po[k]*po[k];double d=pc[k]-po[k];win[1]+=d*d;}
+            check(win[1]>win[0]*.3,"DCT upshift crack changes the shift window: "+win[1]+" vs "+win[0]);check(lastSynth.shiftCracks==1,"one crack per upshift: "+lastSynth.shiftCracks);
+            // 6MT: the rpm drop is the cue, once
+            drive(0,new double[]{0,1,0,1},true,false,sc,null);check(lastSynth.shiftCracks==1,"6MT crack once: "+lastSynth.shiftCracks);
+            // a brap engine on a DCT: the brap, not brap + crack
+            drive(5,new double[]{0,1,0,1},true,true,sc,null);check(lastSynth.shiftCracks==1,"hot hatch: one brap, no crack on top: "+lastSynth.shiftCracks);
+            // downshift bubble: two downshifts off the pedal add pops
+            double bub=drive(0,new double[]{0,0,1,1},true,true,sc,null);check(bub>offE,"downshift bubble: "+bub+" vs "+offE);
+            // pop window: longer burble on a lift
+            check(drive(0,new double[]{0,0,0,2},true,true,sc,null)>offE,"longer pop window, more burble");}
+        {   // limiter: at the redline under load the cut chops the sound; under it nothing changes
+            double[][] red=new double[60][],low=new double[60][];for(int i=0;i<60;i++){red[i]=new double[]{6450,1,1,3};low[i]=new double[]{5000,1,1,3};}
+            float[] la=new float[30000],lb=new float[30000];drive(0,OFF,true,true,red,la);drive(0,new double[]{1,0,0,1},true,true,red,lb);
+            check(!java.util.Arrays.equals(la,lb),"limiter cuts at the redline");
+            float[] c=new float[30000],d=new float[30000];drive(0,OFF,true,true,low,c);drive(0,new double[]{1,0,0,1},true,true,low,d);
+            check(java.util.Arrays.equals(c,d),"no limiter below it");}
+        {   // REV 미리 듣기: held, the virtual engine climbs and shifts up, never past the redline; let go, back to idle in 1st
+            com.veloster.vehicle.RevPreview r=new com.veloster.vehicle.RevPreview();double max=0;int top=0;
+            for(int i=0;i<8*86;i++){r.step(512.0/EngineSynth.RATE,true,6500);max=Math.max(max,r.rpm);top=Math.max(top,r.gear);}
+            check(top>=3&&max<=6500&&r.pedal>.55,"REV climbs and shifts: gear "+top+" max "+max);
+            for(int i=0;i<15*86;i++)r.step(512.0/EngineSynth.RATE,false,6500);
+            check(r.gear==1&&r.rpm<800&&r.pedal<.01,"REV let go: idle in 1st ("+r.gear+", "+r.rpm+")");}
         System.out.println("PASS "+checks+" engine synth checks; lag "+Math.round(plain[0])+" -> "+Math.round(comp[0])+" rpm");
     }
 }

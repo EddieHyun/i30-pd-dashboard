@@ -56,6 +56,11 @@ final class EngineSound implements Runnable {
     private volatile double engineMix=1;
     /** 엔진음 in percent: the engine itself against the turbo whistle and blow-off (0 = only those). */
     void engineMix(int percent){engineMix=Math.max(0,Math.min(100,percent))/100.0;}
+    /** 시험 effects in percent (0 = off): limiter, upshift crack, downshift bubble; the pop window in percent (100 = as before). */
+    private volatile double limiterVol,crackVol,bubbleVol,popLen=1;
+    void trialFx(int limiterPercent,int crackPercent,int bubblePercent,int popLenPercent){limiterVol=limiterPercent/100.0;crackVol=crackPercent/100.0;bubbleVol=bubblePercent/100.0;popLen=popLenPercent/100.0;}
+    /** True while REV 미리 듣기 drives the sound (the settings dim nothing on it; for the log and tests). */
+    static volatile boolean revActive;
     void trims(int popPercent,int turboPercent,int bovPercent,int leadMs){popRate=popPercent/100.0;turboVol=turboPercent/100.0;bovVol=bovPercent/100.0;lead=leadMs/1000.0;}
 
     /** Idempotent. route -1 stops. A new route stops the old thread first, so its endAudio never closes the new path. */
@@ -87,6 +92,7 @@ final class EngineSound implements Runnable {
             track.play();
             android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+ROUTE_STREAM[r]+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B ahead "+aheadMs+" ms");
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);float[] f=new float[blk];short[] pcm=new short[blk];int flames=0;
+            RevPreview rev=new RevPreview();boolean revOn=false;
             long cost=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             while(thread==Thread.currentThread()){
                 long now=SystemClock.elapsedRealtime();EngineSynth.voiced=volume>0;
@@ -96,16 +102,29 @@ final class EngineSound implements Runnable {
                 boolean reverse=selector.valid&&(int)selector.value==1||gear.valid&&(int)gear.value==14;   // DCT lever R, or 6MT reverse
                 boolean live=rpm.valid&&rpm.ageMs<=1000&&!reverse;
                 Telemetry.Sample speed=data.sample(7,now);
+                VehicleProfile prof=data.profile();
+                // REV 미리 듣기: only standing still on the car's own speed (the dashboard's, never the navi's); moving, or the
+                // button let go and the virtual engine back at idle, hands straight back to the real values.
+                boolean still=speed.valid&&speed.ageMs<=2000&&speed.value<0.5;
+                if(!still)RevPreview.held=false;
+                boolean revHeld=RevPreview.held&&volume>0;
+                if(revHeld&&!revOn){rev.reset();rev.rpm=live?Math.max(RevPreview.IDLE,rpm.value):RevPreview.IDLE;revOn=true;}
+                if(revOn){rev.step(blk/(double)EngineSynth.RATE,revHeld,prof.redline);if(!still||!revHeld&&rev.gear==1&&rev.rpm<RevPreview.IDLE+150)revOn=false;}
+                revActive=revOn;
                 float vol=volume*(float)SoundYield.speedBoost(boostLevel,speed.valid?speed.value:Double.NaN);
                 long t0=android.os.Debug.threadCpuTimeNanos();
-                {synth.set(live?rpm.value:Double.NaN,pedal.valid?pedal.value/100.0:0,boost.valid?boost.value:0);
+                synth.limiterVol=limiterVol;synth.crackVol=crackVol;synth.bubbleVol=bubbleVol;synth.popLen=popLen;synth.redline=prof.redline;
+                if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true);
+                else{boolean dct=prof.trans==VehicleProfile.Trans.DCT;
+                    synth.set(live?rpm.value:Double.NaN,pedal.valid?pedal.value/100.0:0,boost.valid?boost.value:0,gear.valid?(int)gear.value:-1,dct);}
+                {
                     if(voice!=playing){playing=voice;synth.use(playing);}
                     synth.popRate=popRate;synth.turboVol=turboVol;synth.bovVol=bovVol;synth.lead=lead;synth.engineVol=engineMix;
                     synth.render(f,0,blk,vol);}
                 cost+=android.os.Debug.threadCpuTimeNanos()-t0;
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
                     long up=SystemClock.uptimeMillis();
-                    if(router!=null){int act=yield.tick(up,live&&volume>0||beepMix!=null,lastGain);
+                    if(router!=null){int act=yield.tick(up,(live||revOn)&&volume>0||beepMix!=null,lastGain);
                         if(act==SoundYield.ACT_OPEN||act==SoundYield.ACT_REGRAB){yield.ownStartCalled(up);boolean ok=micomStart(router,micom);
                             if(act==SoundYield.ACT_OPEN)yield.openResult(ok,up);else yield.regrabResult(ok,up);open=ok;
                             android.util.Log.i("VehicleDash","Engine sound: "+(act==SoundYield.ACT_OPEN?"open":"regrab")+" "+ok);}

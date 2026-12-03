@@ -154,6 +154,15 @@ public final class EngineSynth {
     private double rpm,pedal,boost,targetRpm,targetPedal,targetBoost,master;
     private double phase,whistlePhase,wobblePhase;   // phase = half-order phase: 2*pi per 720 degrees of crank
     private int firing=-1;
+    /** 시험 effects (2026-12-03), all 0 = off so the sound is exactly as before: the rev limiter's ignition cut (rpm at
+     *  LIMIT_AT of the redline under load), an upshift crack (a DCT's gear going up; a 6MT keeps the rpm-drop test the
+     *  brap uses), a downshift bubble (a gear down off the pedal), each at 0..2 of its designed loudness; and the overrun
+     *  pop window as a multiple of the exhaust's own (1 = as before). Our own rules and synthesis (the pops below). */
+    public volatile double limiterVol,crackVol,bubbleVol,popLen=1;
+    /** The redline the limiter sits at (VehicleProfile.redline), rpm. */
+    public volatile double redline=6500;
+    static final double LIMIT_AT=.985,LIMIT_PEDAL=.35,LIMIT_CUT=.045,LIMIT_RUN=.035,SHIFT_HOLD=.4;
+    private boolean limiting;private double limitT,shiftHold,bubbleT,bubbleLen;private int lastGear,crackN,crackWait;
     private double pulse,blowoff,liftTimer,lastPedal,peakBoost,brapT,flutterPhase,flutLp1,flutLp2,clatterEnv,clatLp;
     private double hp,hpIn,blowLp,blowBp;
     private int popT=-1;
@@ -202,8 +211,15 @@ public final class EngineSynth {
     private double noise(){int s=seed;s^=s<<13;s^=s>>>17;s^=s<<5;seed=s;return (seed&0xffffff)/8388608.0-1;}
 
     /** NaN rpm (engine off, stale data, reverse) fades to silence; pedal 0..1; boost in bar (negative = vacuum). */
-    public void set(double rpm,double pedal,double boost){
+    public void set(double rpm,double pedal,double boost){set(rpm,pedal,boost,-1,false);}
+    /** As set(rpm, pedal, boost), with the gear (1..7, anything else = unknown) and whether it is a DCT's own gear signal
+     *  (an upshift there is the crack's cue; a 6MT's gear is worked out from rpm and speed, too late for it). */
+    public void set(double rpm,double pedal,double boost,int gear,boolean dct){
         running=!Double.isNaN(rpm)&&rpm>300;
+        double pd0=Double.isNaN(pedal)?0:Math.max(0,Math.min(1,pedal));
+        int g=gear>=1&&gear<=7?gear:0;boolean up=false,down=false;
+        if(running&&g>0&&lastGear>0){up=g>lastGear;down=g<lastGear;}
+        if(g>0||!running)lastGear=g;
         if(running){
             targetRpm=rpm;
             if(rpm!=lastRaw){   // a new CAN sample (held values repeat between frames)
@@ -211,18 +227,29 @@ public final class EngineSynth {
                     // A step faster than 5000 rpm/s is a gear change or a clutch event, not a trend: hold it.
                     double sl=(rpm-lastRaw)/sinceNew;
                     slope=Math.abs(sl)*rate>5000?0:sl;interval=sinceNew;
-                    if(-sl*rate>5000&&lastPedal>.5&&lastRaw>3000&&p.brap>0)brapT=.12;   // a flat-out upshift: ignition cut
+                    boolean drop=-sl*rate>5000&&lastPedal>.5&&lastRaw>3000;
+                    if(drop&&p.brap>0&&shiftHold<=0){brapT=.12;shiftCracks++;}   // a flat-out upshift: ignition cut
+                    if(drop&&!dct&&crackVol>0&&p.brap<=0&&shiftHold<=0)crack();   // 6MT: the same rpm drop is the upshift
                 }
                 lastRaw=rpm;sinceNew=0;
             }
         }else{lastRaw=Double.NaN;slope=0;}
         double pd=Double.isNaN(pedal)?0:Math.max(0,Math.min(1,pedal)),b=Double.isNaN(boost)?0:boost;
         if(lastPedal-pd>.25&&Math.max(b,peakBoost)>.3)blowoff=Math.min(1,Math.max(b,peakBoost));
-        if(lastPedal>.2&&pd<.05)liftTimer=p.popWindow;
+        if(lastPedal>.2&&pd<.05)liftTimer=p.popWindow*popLen;
+        if(crackVol>0&&up){   // (off: nothing here, so the sound stays sample for sample what it was)
+            if(dct&&lastPedal>.3&&shiftHold<=0){if(p.brap>0){brapT=.12;shiftCracks++;}else crack();}   // a DCT upshift under load: once, brap or crack
+            if(brapT>0||crackN>0)shiftHold=SHIFT_HOLD;}   // the rpm drop that follows is the same shift
+        if(down&&bubbleVol>0&&pd0<=.2&&rpm/redline>=.35&&bubbleT<=0){double n=Math.min(1,rpm/redline);
+            if(noise()*.5+.5<.2+.45*n){bubbleLen=.12+.25*n;bubbleT=bubbleLen;}}   // not every downshift: likelier high up
+        limiting=limiterVol>0&&running&&rpm/redline>=LIMIT_AT&&pd0>LIMIT_PEDAL;
         peakBoost=Math.max(b,peakBoost*.9);
         lastPedal=pd;targetPedal=pd;targetBoost=b;
     }
 
+    /** Upshift cracks and braps started (tests: one per shift, never two). */
+    public int shiftCracks;
+    private void crack(){crackN=2;crackWait=0;shiftHold=SHIFT_HOLD;shiftCracks++;}
     /** Fills out[off..off+n) with -1..1 samples at the given master volume (0 = silent, 1 = as designed, up to 2 louder:
      *  at or below 1 the finished sound is scaled, above 1 it is driven harder into the soft clip so it gets louder and
      *  more saturated without ever leaving -1..1 — no hard clipping). */
@@ -236,6 +263,11 @@ public final class EngineSynth {
         for(int m=0;m<16;m++)amp[m]=(P.coast[m]+(P.full[m]-P.coast[m])*load)*(m>=5?lift:1);
         double flowK=1+.6*P.camLift*cam,cut=brapT>0?.35:1;   // the ignition cut drops the engine itself under the brap
         liftTimer=Math.max(0,liftTimer-dt);flameHold=Math.max(0,flameHold-dt);brapT=Math.max(0,brapT-dt);
+        shiftHold=Math.max(0,shiftHold-dt);bubbleT=Math.max(0,bubbleT-dt);
+        boolean cutNow=false;   // the limiter: cut LIMIT_CUT s, run LIMIT_RUN s, while it holds
+        if(limiting){limitT+=dt;double cyc=LIMIT_CUT+LIMIT_RUN;cutNow=limitT%cyc<LIMIT_CUT;}else limitT=0;
+        if(cutNow||crackN>0)cut=Math.min(cut,crackN>0?.15:.4);
+        double lv=Math.min(2,limiterVol),cv=Math.min(2,crackVol),uv=Math.min(2,bubbleVol);
         for(int i=0;i<n;i++){
             if(leadN>0&&running&&!Double.isNaN(lastRaw)){   // predicted rpm, never more than 400 rpm from the last sample
                 double ahead=Math.min(sinceNew+leadN,leadN+1.5*interval);
@@ -250,15 +282,22 @@ public final class EngineSynth {
             int fire;
             if(P.firePos==null)fire=(int)Math.floor(phase*nc/(2*Math.PI));
             else{double fr=phase/(2*Math.PI);fire=0;while(fire+1<nc&&fr>=P.firePos[fire+1])fire++;}
+            if(crackWait>0)crackWait--;
             if(fire!=firing){
                 firing=fire;
+                if(crackN>0&&crackWait<=0&&master>.3){   // upshift crack: two sharp cracks ~30 ms apart
+                    popT0=P.popT0*(crackN==2?1.1:.9);popA=(3.2-.8*(2-crackN))*cv;popB=1.9;popTau=.03;popT=0;crackN--;crackWait=(int)(.03*rate);}
+                else if(cutNow&&fire%2==0&&master>.3&&noise()>-.2){   // limiter: unburnt charge cracking in the cut, smaller than a crack
+                    popT0=P.popT0*(.85+.15*noise());popA=(.9+.2*noise())*lv;popB=2.1;popTau=.015;popT=0;}
+                else if(bubbleT>0&&pedal<.25&&master>.3&&noise()>.1){   // downshift bubble: a short burble fading over its length
+                    double fade=bubbleT/bubbleLen;popT0=P.popT0*(1+.25*noise());popA=(.5+.35*fade)*uv;popB=1.8+.4*noise();popTau=.012;popT=0;}
                 pulse=P.cyl[fire%nc]*(1+P.jitter*noise());
                 if(P.clatter>0)clatterEnv=1;
                 if(brapT>0&&fire%2==0&&master>.3&&popRate>0){   // brap: every other firing in the cut cracks in the exhaust (a short volley); the 팝 trim scales it
                     popT0=P.popT0*(.6+.2*noise());popA=(1.1+.2*noise())*P.brap*Math.min(1.5,popRate);popB=1.8+.4*noise();popTau=.02;popT=0;}
                 // Overrun burble: a firing-locked, random subset of thuds gives the "du-du-du" that slows with the rpm.
                 if(liftTimer>0&&pedal<.05&&rpm>P.popRpm&&noise()>popC){
-                    boolean big=noise()>1-2*P.popBig;double fade=.45+.55*Math.min(1,liftTimer/P.popWindow);
+                    boolean big=noise()>1-2*P.popBig;double fade=.45+.55*Math.min(1,liftTimer/(P.popWindow*popLen));
                     popT0=P.popT0*(big?.7:1+.2*noise());
                     popA=(big?1.3:.75+.2*noise())*fade;
                     popB=1.8+.4*noise();popTau=big?.03:.012;popT=0;

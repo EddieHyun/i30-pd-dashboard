@@ -95,11 +95,13 @@ public final class PitRenderer {
     public boolean shiftCue(){return cue!=null&&cue.shift;}
     public void setSound(boolean on,int route,int engine,int exhaust,int[] vals){soundOn=on;soundRoute=route;soundEngine=engine;soundExhaust=exhaust;soundVals=vals;}
     /** − / + sound rows from SettingsLayout.SOUND_VOLUME on (the first line is the name, the tap on it the default). */
-    private static final String[] SOUND_ROW_NAMES={"음량","엔진음","팝 빈도","터보 휘슬","블로오프","지연 보정"},
-        SOUND_ROW_SUBS={null,"0 %면 터보 휘슬 · 블로오프만",null,null,null,null};
+    private static final String[] SOUND_ROW_NAMES={"음량","엔진음","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이 (시험)","리미터 (시험)","변속 크랙 (시험)","다운시프트 버블 (시험)"},
+        SOUND_ROW_SUBS={null,"0 %면 터보 휘슬 · 블로오프만",null,null,null,null,"페달 뗀 뒤 팝이 이어지는 시간 · 100 %가 원래","레드라인에서 점화 컷 · 0 %면 끔","올림 변속 순간 크랙 · 0 %면 끔","내림 변속 때 짧은 팝 · 0 %면 끔"};
     private String soundValue(int row){
         int v=soundVals[row-SettingsLayout.SOUND_VOLUME];
-        return row==SettingsLayout.SOUND_LEAD?(v==0?UiText.t("끔"):v+" ms"):v+" %";
+        if(row==SettingsLayout.SOUND_LEAD)return v==0?UiText.t("끔"):v+" ms";
+        if(row>=SettingsLayout.SOUND_LIMITER&&v==0)return UiText.t("끔");
+        return v+" %";
     }
     private static String screenName(int s){return s>=0&&s<ClusterPicker.COUNT?ClusterPicker.NAMES[s]:"원래 화면";}
     /** False when the shown layout draws its own track controls (the corner album-art button is hidden). */
@@ -412,6 +414,8 @@ public final class PitRenderer {
                         sub="내비 안내·전화·음성인식 때 엔진 소리를 줄이거나 멈춤 · 통화는 늘 멈춤";value=SettingsLayout.SOUND_YIELDS[m];}
                     else if(i==SettingsLayout.SOUND_BOOST){int b=EngineSound.boostLevel;sel=b>0;name="속도 따라 키우기";dim=!soundOn;
                         sub="40 km/h부터 110 km/h까지 바람·노면 소음만큼 크게";value=SettingsLayout.SOUND_BOOSTS[b];}
+                    else if(i==SettingsLayout.SOUND_REV){boolean on=RevPreview.held;sel=on;name="REV 미리 듣기 (시험)";dim=!soundOn;
+                        sub="정차 중 누르고 있으면 가상 가속 · 떼면 감속 · 움직이면 꺼짐";value=on?"REV":"누르고 있기";}
                     else{name=SOUND_ROW_NAMES[i-SettingsLayout.SOUND_VOLUME];sub=SOUND_ROW_SUBS[i-SettingsLayout.SOUND_VOLUME];
                         boolean noTurbo=(i==SettingsLayout.SOUND_TURBO||i==SettingsLayout.SOUND_BOV)&&!SettingsLayout.SOUND_HAS_TURBO[soundEngine];
                         dim=!soundOn||noTurbo;}
@@ -470,7 +474,7 @@ public final class PitRenderer {
             int ink=dim?MUTED:sel?BLUE:WHITE;
             if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,ns,ink,true);
             else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,true);text(c,UiText.t(sub),tx,t+h/2+17,12,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
-            if(cat==SettingsLayout.RPM&&(i<SettingsLayout.RPM_BEEP||i==SettingsLayout.RPM_BEEP_VOL)||cat==SettingsLayout.SOUND&&i>=SettingsLayout.SOUND_VOLUME&&i<=SettingsLayout.SOUND_LEAD||cat==SettingsLayout.FX&&(i==SettingsLayout.FX_VOL||i==SettingsLayout.FX_CHIME)){   // value, then − and +
+            if(cat==SettingsLayout.RPM&&(i<SettingsLayout.RPM_BEEP||i==SettingsLayout.RPM_BEEP_VOL)||cat==SettingsLayout.SOUND&&i>=SettingsLayout.SOUND_VOLUME&&i<=SettingsLayout.SOUND_STEP_LAST||cat==SettingsLayout.FX&&(i==SettingsLayout.FX_VOL||i==SettingsLayout.FX_CHIME)){   // value, then − and +
                 float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+"%"):cat==SettingsLayout.SOUND?soundValue(i):i==SettingsLayout.RPM_BEEP_VOL?beepVol+"%":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-NumText.width(v,paint),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too
                 stepButton(c,"−",SettingsLayout.stepMinusL(),by,dim);stepButton(c,"+",SettingsLayout.stepPlusL(),by,dim);

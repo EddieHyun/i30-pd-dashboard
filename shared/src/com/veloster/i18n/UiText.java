@@ -182,6 +182,7 @@ public final class UiText {
         EN.put("PC·파이를 adb로 연결하는 모드로 바꿉니다. 켜 있는 동안 USB 카플레이 동글은 안 됩니다. 시동을 껐다 켜면 꺼집니다.","Switches the port to adb for a PC or Pi. The USB CarPlay dongle does not work while it is on. Turning the ignition off and on turns it off.");
         EN.put("R · 부스트","R · boost");
         EN.put("RED ALERT · 급제동","RED ALERT · hard braking");
+        EN.put("REV 미리 듣기 (시험)","REV preview (trial)");
         EN.put("RPM","RPM");
         EN.put("RPM 막대","RPM bar");
         EN.put("RPM 바에 토크 농담","Torque shading on RPM bars");
@@ -439,6 +440,7 @@ public final class UiText {
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
         EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
+        EN.put("내림 변속 때 짧은 팝 · 0 %면 끔","Short pops as you shift down · 0 % = off");
         EN.put("내부 고장","Internal failure");
         EN.put("내부 전자 회로 고장","Internal electronic circuit failure");
         EN.put("내비","Navi");
@@ -481,6 +483,7 @@ public final class UiText {
         EN.put("노크 센서 회로 이상","Knock sensor circuit malfunction");
         EN.put("노킹","Knock");
         EN.put("노킹 센서 값은 버스에 없어","No knock-sensor value on the bus:");
+        EN.put("누르고 있기","Hold");
         EN.put("누르면 닫기 · 순정 내비 안내","Tap to close · stock navigation guidance");
         EN.put("누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨","Tap to switch · the USB CarPlay dongle does not work while it is on");
         EN.put("누르면 바로 바뀝니다 · 칸 값·스킨은 그대로","Applies at once · cells and skin stay");
@@ -510,6 +513,7 @@ public final class UiText {
         EN.put("다시 확인","Check again");
         EN.put("다운","Down");
         EN.put("다운시프트 맞춤 소리가 나는 화면 · 누르면 바뀜","Where the downshift match sounds play · tap to change");
+        EN.put("다운시프트 버블 (시험)","Downshift burble (trial)");
         EN.put("다음","Next");
         EN.put("다음 100원까지 %.0f m","%.0f m to the next 100 won");
         EN.put("다음 교환","Next change");
@@ -621,6 +625,7 @@ public final class UiText {
         EN.put("랩 타이머","Lap timer");
         EN.put("레드","Red");
         EN.put("레드라인","Redline");
+        EN.put("레드라인에서 점화 컷 · 0 %면 끔","Ignition cut at the redline · 0 % = off");
         EN.put("레이스","Race");
         EN.put("레이스 SHIFT ▲ · F1 LED · 이름을 누르면 기본값","Race SHIFT ▲ · F1 LEDs · tap the name for the default");
         EN.put("레이스 버저","Race buzzer");
@@ -636,6 +641,7 @@ public final class UiText {
         EN.put("루트 실행 도구(amossu)가 없습니다","The root tool (amossu) is missing");
         EN.put("루트 실행 도구(amossu)를 읽지 못했습니다","Could not read the root tool (amossu)");
         EN.put("루트 작업이 끝나지 않았습니다: ","The root step did not finish: ");
+        EN.put("리미터 (시험)","Rev limiter (trial)");
         EN.put("마리나 블루","Marina Blue");
         EN.put("마젠타","Magenta");
         EN.put("마지막","Last");
@@ -741,6 +747,7 @@ public final class UiText {
         EN.put("변속 목표에서 울림 · 맞춤 소리 화면에선 클러치를 뗐을 때만","At the shift target · on match-sound screens only with the clutch out");
         EN.put("변속 목표에서 울림 · 항상 = 플로팅 창에서도 · 맞춤 소리 화면에선 클러치 뗐을 때만","At the shift target · Always = with the floating window too · match-sound screens: clutch out");
         EN.put("변속 알림음","Shift beep");
+        EN.put("변속 크랙 (시험)","Shift crack (trial)");
         EN.put("변속 표시·음악","Shift lights, music");
         EN.put("변속·구동","Transmission");
         EN.put("변속기","Transmission");
@@ -1199,6 +1206,7 @@ public final class UiText {
         EN.put("오일 온도","Oil temperature");
         EN.put("옥타브 위로","Up an octave");
         EN.put("온도","Temperatures");
+        EN.put("올림 변속 순간 크랙 · 0 %면 끔","A crack as you shift up · 0 % = off");
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
         EN.put("완료","Done");
@@ -1470,6 +1478,7 @@ public final class UiText {
         EN.put("정차 · 공회전 ","Stopped · idle ");
         EN.put("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다.","Check while parked. Opening this screen alone does not change wireless settings.");
         EN.put("정차 중","Stopped");
+        EN.put("정차 중 누르고 있으면 가상 가속 · 떼면 감속 · 움직이면 꺼짐","Hold while stopped to rev a virtual engine · let go to slow · off once moving");
         EN.put("정차 중 부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다","Empties the stock battery stats 10 min after boot when stopped and over 256 KB");
         EN.put("정차 중에만","Parked only");
         EN.put("정차 중에만 입력할 수 있습니다","Only while stopped");
@@ -1791,6 +1800,7 @@ public final class UiText {
         EN.put("파이어리 레드","Fiery Red");
         EN.put("판정 로직상 고장","Algorithm-based failure");
         EN.put("팝 빈도","Pop rate");
+        EN.put("팝 연발 길이 (시험)","Pop burst length (trial)");
         EN.put("패치 설치","Install patch");
         EN.put("패치만 지우고 순정 내비로 · 내비 데이터는 그대로","Removes only the patch · navigation data stays");
         EN.put("팬텀 블랙","Phantom Black");
@@ -1801,6 +1811,7 @@ public final class UiText {
         EN.put("펄스 부족","Too few pulses");
         EN.put("페달","Pedal");
         EN.put("페달 50% 이하로 충분합니다","Under 50 % pedal is enough");
+        EN.put("페달 뗀 뒤 팝이 이어지는 시간 · 100 %가 원래","How long pops go on after a lift · 100 % = as before");
         EN.put("페리","Ferry");
         EN.put("페어링","Pair");
         EN.put("페어링 요청 실패: ","Pairing request failed: ");
