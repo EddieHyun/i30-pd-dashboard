@@ -482,8 +482,8 @@ final class PixelCluster extends ClusterKit {
         else if(phase==DayPhase.DAY){px(c,122,14,10,10,0xfffff2a8);px(c,120,16,14,6,0xfffff2a8);}
         else for(int dy=-16;dy<=0;dy++){if(dy>-8&&dy%3==0)continue;float w=(float)Math.sqrt(256-dy*dy);px(c,100-w,hz-4+dy,w*2,1,dy<-9?0xffffd27a:0xffff8a5c);}
         final int ph=phase;
-        if(hillStrip[ph]==null||hillStrip[ph].getHeight()!=(chase?15:26))hillStrip[ph]=bake(400,15,new Art(){public void paint(Canvas b){
-            for(int x=0;x<400;x++){int h=6+(int)Math.round(5*Math.sin(x*TAU*3/400)+3*Math.sin(x*TAU*7/400));px(b,x,15-h,1,h,MOUNT_FAR[ph]);}}});
+        if(hillStrip[ph]==null||hillStrip[ph].getHeight()!=(chase?15:26)){recycle(hillStrip[ph]);hillStrip[ph]=bake(400,15,new Art(){public void paint(Canvas b){
+            for(int x=0;x<400;x++){int h=6+(int)Math.round(5*Math.sin(x*TAU*3/400)+3*Math.sin(x*TAU*7/400));px(b,x,15-h,1,h,MOUNT_FAR[ph]);}}});}
         strip(c,hillStrip[ph],bgX*0.4f,hz-15);
         Bitmap sk=skyline(0.6f);strip(c,sk,bgX,hz-sk.getHeight());
         float[] rowX=new float[bottom+1],rowW=new float[bottom+1];
@@ -534,7 +534,7 @@ final class PixelCluster extends ClusterKit {
     /** The Arcade car from behind, turned into the bend: one of ArcadeCarFrames' 13 yaws, painted for its lamps and
      * the CarPaint, kept in a small cache (frame x lamp state; about 13 KB each). */
     private final java.util.LinkedHashMap<Integer,Bitmap> arcadeCar=new java.util.LinkedHashMap<Integer,Bitmap>(32,0.75f,true){
-        @Override protected boolean removeEldestEntry(java.util.Map.Entry<Integer,Bitmap> e){return size()>24;}};   // ponytail: 24 ~ 320 KB, a turn's worth of frames in two lamp states
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<Integer,Bitmap> e){if(size()<=24)return false;recycle(e.getValue());return true;}};   // ponytail: 24 ~ 320 KB, a turn's worth of frames in two lamp states
     private void rear(Canvas c,float lat,float bump,boolean brake,boolean left,boolean right,float boost,float rpm){
         float ox=76+Math.round(sway),oy=68+Math.round(bump)+(!Float.isNaN(rpm)&&rpm>prof.redline-1000?(int)Math.round(Math.sin(now/25.0)):0);
         px(c,ox-3,oy+37,55,3,0xff1d1d24);   // shadow: one solid dark tone

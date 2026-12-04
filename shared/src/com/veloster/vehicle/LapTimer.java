@@ -41,5 +41,5 @@ public final class LapTimer {
         return Fmt.f("%d:%02d.%02d",cs/6000,cs/100%60,cs%100);
     }
     /** +0.42 / -1.05 seconds. */
-    public static String formatDelta(long ms){return (ms<0?"-":"+")+Fmt.f("%d.%02d",Math.abs(ms)/1000,Math.abs(ms)/10%100);}
+    public static String formatDelta(long ms){return (ms<=-10?"-":"+")+Fmt.f("%d.%02d",Math.abs(ms)/1000,Math.abs(ms)/10%100);}
 }
