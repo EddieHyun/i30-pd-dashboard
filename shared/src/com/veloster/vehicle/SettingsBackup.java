@@ -60,7 +60,7 @@ public final class SettingsBackup {
 
     // ---- the file ------------------------------------------------------------------------------------------------
     /** Writes text to f through a temporary file: the old backup stays whole until the new one is complete. */
-    public static void write(java.io.File f,String text) throws java.io.IOException {
+    public static synchronized void write(java.io.File f,String text) throws java.io.IOException {   // one at a time: two saves share the .tmp, and the loser of the rename deleted the good file
         java.io.File tmp=new java.io.File(f.getPath()+".tmp"),dir=f.getParentFile();
         if(dir.mkdirs()){dir.setReadable(true,false);dir.setWritable(true,false);dir.setExecutable(true,false);}   // open to every app id: a reinstalled app may get another id (storage that keeps owners)
         java.io.FileOutputStream out=new java.io.FileOutputStream(tmp);

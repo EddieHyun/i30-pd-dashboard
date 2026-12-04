@@ -26,6 +26,12 @@ public final class ObdLive {
     public interface Gate { boolean open(); }
     /** DtcReader raises this while it reads trouble codes; the poller pauses so the two never share the channel. */
     public static volatile boolean diagBusy;
+    /** A request of ours is in flight (DtcReader waits for it to end before it sends its own). */
+    static volatile boolean asking;
+    /** Our last request that timed out: its reply, arriving late, is ours and not another tester's. */
+    private volatile int lateEcu=-1;private volatile byte[] lateReq;private volatile long lateUntil;private static final long LATE_MS=3000;
+    private boolean late(int ecu,byte[] r){byte[] q=lateReq;if(q==null||ecu!=lateEcu||System.currentTimeMillis()>=lateUntil)return false;
+        boolean ours=positive(r,q)||r.length>=2&&(r[0]&255)==0x7f&&(r[1]&255)==(q[0]&255);if(ours)lateReq=null;return ours;}
 
     private static final String SERVICE="com.hkmc.micom.hscanmicomservice";
     private static final String SIFACE="com.hkmc.hscan.IHscanMicomService";
@@ -107,12 +113,12 @@ public final class ObdLive {
     private void passive(int ecu,byte[] r){
         ObdSchedule s=current;Sink k=sink;
         if(r==null||r.length<2)return;
-        ObdSchedule.Poll p=s==null?null:s.match(ecu,r);
-        if(p==null||p.key!=Telemetry.DID_E001)ObdSchedule.otherTesterAt=System.currentTimeMillis();   // not the N Mode feeder's oil ask
+        ObdSchedule.Poll p=s==null?null:s.match(ecu,r);boolean own=late(ecu,r);
+        if(!own&&(p==null||p.key!=Telemetry.DID_E001))ObdSchedule.otherTesterAt=System.currentTimeMillis();   // not the N Mode feeder's oil ask
         if((r[0]&255)==0x7f)return;
         // The stock N Mode app's feeder asks E001 (oil) itself when it hears no one else ask it: its replies are not a tester
         // holding the engine, so they do not count towards the listen-only spell (a DAG3 asks other blocks too).
-        if(p==null||p.key!=Telemetry.DID_E001)noteForeign(ecu);
+        if(!own&&(p==null||p.key!=Telemetry.DID_E001))noteForeign(ecu);
         keepRaw(ecu,r);
         if(p!=null&&k!=null){byte[] d=new byte[r.length-p.req.length];System.arraycopy(r,p.req.length,d,0,d.length);k.value(p.key,d);passive++;return;}
         StringBuilder head=new StringBuilder(String.format("%02X",ecu));for(int i=0;i<Math.min(3,r.length);i++)head.append(String.format(" %02X",r[i]&255));
@@ -149,7 +155,7 @@ public final class ObdLive {
                 else if(now>=nextProbe&&rounds<PROBE_ROUNDS){probe(svc,++rounds);nextProbe=now+PROBE_EVERY;continue;}
                 float rpm=VehicleDash.now(0),ped=VehicleDash.now(9);
                 if(ped>=BURST_PEDAL||rpm>=BURST_RPM)burstUntil=now+BURST_HOLD;
-                if(now<burstUntil&&now>=nextBurst&&burstLines<BURST_MAX&&!listening(now)){burst(svc);nextBurst=now+BURST_EVERY;continue;}
+                if(now<burstUntil&&now>=nextBurst&&burstLines<BURST_MAX&&!listening(now)){burst(svc);long end=System.currentTimeMillis();nextBurst=end+Math.max(BURST_EVERY,2*(end-now));continue;}   // from its end, and two thirds of the time to the schedule: one burst takes longer than BURST_EVERY, so counted from its start the next was always due and nothing scheduled (clutch, oil, catalyst) was asked while driving hard
                 ObdSchedule.Poll p=sched.next(now);
                 if(p==null){long w=sched.untilNext(now);nap(w<0?1000:Math.min(w,500));continue;}
                 if(p.ecu==EMS&&listening(now)){sched.skip(p,now);continue;}   // another tester holds the engine: listen, ask the rest
@@ -210,6 +216,7 @@ public final class ObdLive {
     private byte[] askRaw(IBinder svc,int ecu,byte[] req,long waitMs){
         int sid=req[0]&255;
         synchronized(lock){replies.clear();expectEcu=ecu;}
+        asking=true;
         Parcel in=Parcel.obtain(),out=Parcel.obtain();
         try{
             in.writeInterfaceToken(SIFACE);
@@ -217,7 +224,7 @@ public final class ObdLive {
             in.writeByte((byte)0x40);in.writeByte((byte)(0x80|ecu));
             in.writeByteArray(req);
             svc.transact(3,in,out,0);out.readException();
-        }catch(Throwable e){return null;}
+        }catch(Throwable e){asking=false;return null;}
         finally{in.recycle();out.recycle();}
         long end=System.currentTimeMillis()+waitMs;List<byte[]> heard=new ArrayList<byte[]>();
         synchronized(lock){
@@ -231,11 +238,11 @@ public final class ObdLive {
                         heard.add(a);   // a refusal may be another tester's (a HUD's): keep waiting for ours, ObdSchedule.pick
                     }
                     long left=end-System.currentTimeMillis();
-                    if(left<=0)return ObdSchedule.pick(heard,req);
+                    if(left<=0){byte[] got=ObdSchedule.pick(heard,req);if(got==null){lateEcu=ecu;lateReq=req;lateUntil=System.currentTimeMillis()+LATE_MS;}return got;}
                     lock.wait(left);
                 }
             }catch(InterruptedException e){return ObdSchedule.pick(heard,req);}
-            finally{expectEcu=-1;}
+            finally{expectEcu=-1;asking=false;}
         }
     }
 

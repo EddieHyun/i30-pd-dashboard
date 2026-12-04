@@ -12,7 +12,9 @@ public final class GpsFix {
     /** Counts fixes, so a reader can take each one once (CircuitCluster). */
     public static volatile int seq;
     public static void set(double latitude,double longitude,float acc){set(latitude,longitude,acc,Float.NaN);}
-    public static void set(double latitude,double longitude,float acc,float kmh){lat=latitude;lon=longitude;accuracy=acc;speedKmh=kmh;at=Math.max(1,System.nanoTime()/1000000);seq++;}
+    public static void set(double latitude,double longitude,float acc,float kmh){set(latitude,longitude,acc,kmh,System.nanoTime()/1000000);}
+    /** atMs: System.nanoTime in ms when the fix arrived (Gps takes it on its own thread). */
+    public static void set(double latitude,double longitude,float acc,float kmh,long atMs){lat=latitude;lon=longitude;accuracy=acc;speedKmh=kmh;at=Math.max(1,atMs);seq++;}
     public static boolean any(){return at>0;}
     /** Fresh enough to place the car (the receiver sends about one a second). */
     public static boolean fresh(){long t=at;return t>0&&System.nanoTime()/1000000-t<5000;}

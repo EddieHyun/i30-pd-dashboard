@@ -61,8 +61,9 @@ public final class MaintJudge {
         if(today<CLOCK_FLOOR)return out;
         for(Map.Entry<MaintItems.Id,MaintItems.Left> e:lefts.entrySet()){
             MaintItems.Id id=e.getKey();Band b=band(id,e.getValue());int was=num(s.get(key(id,"band"))),told=num(s.get(key(id,"told")));
-            boolean tell=b!=Band.NONE&&(b.ordinal()!=was||b==Band.OVERDUE&&told>0&&MaintItems.daysBetween(told,today)>=7);
-            if(b.ordinal()!=was)s.put(key(id,"band"),String.valueOf(b.ordinal()));
+            // the band told only rises until a record (recorded): 자동 judging severe on one start and normal on the next moved it down and up, and each rise told again
+            boolean tell=b.ordinal()>was||b==Band.OVERDUE&&told>0&&MaintItems.daysBetween(told,today)>=7;
+            if(b.ordinal()>was)s.put(key(id,"band"),String.valueOf(b.ordinal()));
             if(tell){s.put(key(id,"told"),String.valueOf(today));out.add(id);}
         }
         return out;

@@ -45,7 +45,7 @@ public final class DtcReader {
     private int expectEcu=-1;
 
     /** Reads every ECU in turn on the calling (background) thread. Throws only when the service itself is missing. */
-    public static List<Result> readAll(Progress progress) throws Exception {
+    public static synchronized List<Result> readAll(Progress progress) throws Exception {   // one read at a time: the first to end would let the poller back in under the second
         IBinder svc=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);
         if(svc==null)throw new IllegalStateException(SERVICE+" not found");
         DtcReader r=new DtcReader();
@@ -54,6 +54,7 @@ public final class DtcReader {
         List<Result> out=new ArrayList<Result>();
         ObdLive.diagBusy=true;        // pause the live OBD poller while a trouble-code read owns the channel
         try{
+            for(int i=0;i<30&&ObdLive.asking;i++)Thread.sleep(50);   // the poller sees the flag at its loop's top: let the request it has in flight end first
             for(Object[] e:ECUS){
                 String name=(String)e[0];int ecu=(Integer)e[1];
                 if(progress!=null)progress.step(name);

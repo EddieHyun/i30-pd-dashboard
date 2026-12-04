@@ -44,8 +44,8 @@ final class DragCluster extends ClusterKit {
             if(Float.isNaN(cur[2])&&v>=100)cur[2]=e;
             if(Float.isNaN(cur[3])&&dist>=201){cur[3]=e;cur[4]=v;}
             if(e<=12&&curveN<200){curveT[curveN]=e;curveV[curveN]=v;curveN++;}
-            if(e>20)finish();
         }
+        if(launchAt>=0&&e>20)finish();   // also with no speed coming in: the run must end and the key work again
         fill(c,0,52,800,480,0xff0a0a0b);
         // tree
         // tree, shortened so the key fits below it, away from the header tabs and big enough to hit while stopped

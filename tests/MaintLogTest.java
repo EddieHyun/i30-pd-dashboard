@@ -107,6 +107,12 @@ public final class MaintLogTest {
         wall-=3600000;run(s(2000,60),30,false);check(MaintLog.sinceOil().starts==1,"clock set an hour back mid-drive: same start ("+MaintLog.sinceOil().starts+")");
         MaintLog.flush();MaintLog.attach(STORE);wall+=600000;now+=600000;run(s(2000,60),30,false);
         check(MaintLog.sinceOil().starts==2,"the app back 10 min later: a new start");
+        reset();run(s(2000,60,Telemetry.TPMS_FL,29),3,false);
+        check(MaintLog.sinceOil().tpmsLow==0,"a tyre already low when the app starts is not a new warning");
+        MaintLog.flush();MaintLog.attach(STORE);run(s(2000,60,Telemetry.TPMS_FL,29),3,false);check(MaintLog.sinceOil().tpmsLow==0,"nor on every start after it");
+        run(s(2000,60,Telemetry.TPMS_FL,34),1,false);run(s(2000,60,Telemetry.TPMS_FL,29),1,false);check(MaintLog.sinceOil().tpmsLow==1,"falling under the limit while watched: one warning");
+        run(s(2000,60,Telemetry.TPMS_FL,30.5f),1,false);run(s(2000,60,Telemetry.TPMS_FL,29.5f),1,false);check(MaintLog.sinceOil().tpmsLow==1,"a wobble around the limit is the same warning");
+        run(s(2000,60,Telemetry.TPMS_FL,34),1,false);run(s(2000,60,Telemetry.TPMS_FL,29),1,false);check(MaintLog.sinceOil().tpmsLow==2,"pumped up and low again: a second one");
         System.out.println("PASS "+n+" maintenance log checks");
     }
 }

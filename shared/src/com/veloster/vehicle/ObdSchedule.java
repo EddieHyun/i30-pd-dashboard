@@ -76,7 +76,7 @@ public final class ObdSchedule {
      *  three missed replies in a row (an owner's record: 01A4 802/819, "none retry"). One that never answered (a 6MT has no
      *  TCU, a DAG3 holding the engine, another tester's refusal at a remote start) waits RETRY_MS. */
     public void done(Poll p,long now,boolean ok){p.misses=ok?0:p.misses+1;p.sent++;if(ok)p.answered++;
-        p.due=now+(p.active()?(ok?p.every:missedEvery(p)):p.answered>0?Math.max(3000,p.every*3):RETRY_MS);}
+        p.due=now+(p.active()?(ok?p.every:missedEvery(p)):p.answered>0?Math.min(RETRY_MS,Math.max(3000,p.every*3)):RETRY_MS);}
     /** A slow value (fuel level, asked every 30 s) whose reply was missed is asked again in FAST_MS, not a period on: two
      *  misses at 30 s let it pass STALE_MS (60 s) and show "-" (owners of 1.6T and 1.4T petrol cars, 2026-11-12), and at start
      *  it would wait a period for a first value. Back to its period on an answer. One that has never answered gets FAST_TRIES

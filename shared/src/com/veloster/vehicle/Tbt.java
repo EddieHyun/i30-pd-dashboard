@@ -34,7 +34,7 @@ public final class Tbt {
         String nav=section(dump,"Navigation Cluster:");if(nav==null)return NONE;
         String info=section(nav,"TBT Info:"),sub=section(nav,"TBT SubInfo:");
         String type=field(info,"Display Type");if(type==null)return NONE;
-        float dir=num(field(info,"Direction")),dist=num(field(info,"Distance")),dkm=num(field(sub,"distance"));int min=(int)num(field(sub,"minutes"));
+        float dir=num(field(info,"Direction")),dist=num(field(info,"Distance")),dkm=num(field(sub,"distance"));float mf=num(field(sub,"minutes"));int min=Float.isNaN(mf)?-1:(int)mf;
         if(!Float.isNaN(dist)&&dist<100&&dist!=Math.floor(dist))dist*=1000;   // a fraction below 100: km, like the SubInfo
         // Farther from a maneuver the navi sends a "projection icon" (64 and up), which the firmware's DisplayType table
         // lacks: dumpsys prints "Unknown display type(0x5b)" (seen on the car 2026-11-27 at 600 / 800 m, Distance in metres,

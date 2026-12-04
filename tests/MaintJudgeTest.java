@@ -49,6 +49,14 @@ public final class MaintJudgeTest {
         l.put(Id.OIL,left(900,10));check(MaintJudge.due(l,s,20260619).isEmpty(),"still soon: quiet");
         l.put(Id.OIL,left(900,4000));l.put(Id.AIR,left(30000,-5));check(MaintJudge.due(l,s,20150101).isEmpty(),"date gone back: nothing told");
         l.put(Id.OIL,left(900,10));l.put(Id.AIR,left(30000,Integer.MIN_VALUE));check(MaintJudge.due(l,s,20260620).isEmpty(),"date right again: the band was not forgotten");
+        {final java.util.HashMap<String,String> m2=new java.util.HashMap<String,String>();
+         MaintItems.Store s2=new MaintItems.Store(){public String get(String k){String x=m2.get(k);return x==null?"":x;}public void put(String k,String x){m2.put(k,x);}};
+         EnumMap<Id,MaintItems.Left> l2=new EnumMap<Id,MaintItems.Left>(Id.class);l2.put(Id.OIL,left(-20,90));
+         check(MaintJudge.due(l2,s2,20260701).contains(Id.OIL),"overdue under the severe interval: told");
+         l2.put(Id.OIL,left(4980,90));check(MaintJudge.due(l2,s2,20260702).isEmpty(),"the next start judges normal: nothing due");
+         l2.put(Id.OIL,left(-20,90));check(MaintJudge.due(l2,s2,20260703).isEmpty(),"severe again two days later: not told again before the 7 days");
+         check(MaintJudge.due(l2,s2,20260708).contains(Id.OIL),"7 days after it was told: again");
+         l2.put(Id.OIL,left(900,90));check(MaintJudge.due(l2,s2,20260709).isEmpty(),"back to soon without a record: quiet");}
         System.out.println("PASS "+n+" maintenance judge checks");
     }
 }

@@ -136,10 +136,12 @@ public final class ClusterPicker {
     /** A saved order repaired to a permutation of 0..COUNT-1 (the default when it is missing or malformed). An order saved
      *  before screens were added keeps its arrangement, with the new screens after it. */
     public static int[] validOrder(int[] o){
-        if(o!=null&&o.length<COUNT){   // the screens it lacks after it, in number order (an old order: the newer screens)
+        // a whole order passes through uncopied: the header asks on every frame (LISTED is COUNT-1 since WRC left, so "shorter than COUNT" was always true)
+        boolean wrc=false;if(o!=null)for(int s:o)if(s==TEST_WRC)wrc=true;
+        if(wrc){int[] w=new int[o.length];int k=0;for(int s:o)if(s!=TEST_WRC)w[k++]=s;o=java.util.Arrays.copyOf(w,k);}   // a test build's WRC
+        if(o!=null&&o.length<LISTED){   // the screens it lacks after it, in number order (an old order: the newer screens)
             boolean[] in=new boolean[COUNT];for(int s:o)if(s>=0&&s<COUNT)in[s]=true;
             int[] w=java.util.Arrays.copyOf(o,COUNT);int k=o.length;for(int i=0;i<COUNT&&k<COUNT;i++)if(!in[i]&&i!=TEST_WRC)w[k++]=i;o=java.util.Arrays.copyOf(w,k);}
-        if(o!=null){int[] w=new int[o.length];int k=0;for(int s:o)if(s!=TEST_WRC)w[k++]=s;o=java.util.Arrays.copyOf(w,k);}   // a test build's WRC
         if(o==null||o.length!=LISTED)return defaultOrder();
         boolean[] seen=new boolean[COUNT];
         for(int s:o){if(!has(s)||seen[s])return defaultOrder();seen[s]=true;}

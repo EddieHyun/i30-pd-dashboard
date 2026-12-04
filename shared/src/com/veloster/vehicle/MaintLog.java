@@ -54,14 +54,15 @@ public final class MaintLog {
     private static boolean startJudged;
     private static boolean coolantSeen,moved,startVSeen;
     private static float prevOdd=Float.NaN,prevEven=Float.NaN,prevRegen=Float.NaN;
-    private static final boolean[] tireLow=new boolean[4];
+    private static final boolean[] tireLow=new boolean[4],tireSeen=new boolean[4];
+    static final float LOW_TIRE_CLEAR=2;   // psi over the limit before a low tyre counts as pumped up again
 
     public static synchronized void attach(MaintItems.Store s){
         store=s;saved=s==null?"":s.get("maint_log");String[] all=saved.split("\\|",-1);
         boolean one=all.length==3;   // else the three keys of the first test build (2026-11-28)
         since=s==null?new Usage():Usage.decode(one?all[0]:s.get("maint_since_oil"));total=s==null?new Usage():Usage.decode(one?all[1]:s.get("maint_total"));
         lastTick=Long.MIN_VALUE;lastSave=Long.MIN_VALUE;lastRpmNow=Long.MIN_VALUE;restFresh=false;restSince=-1;startedAt=-1;coolantSeen=true;moved=false;startVSeen=true;
-        prevOdd=prevEven=prevRegen=Float.NaN;java.util.Arrays.fill(tireLow,false);
+        prevOdd=prevEven=prevRegen=Float.NaN;java.util.Arrays.fill(tireLow,false);java.util.Arrays.fill(tireSeen,false);
         String[] o=s==null?new String[0]:(one?all[2]:s.get("maint_open")).split(",");
         lastRpmWall=0;startMark=Double.NaN;startAmbient=Float.NaN;startOdo=lastOdo=Float.NaN;startJudged=false;
         try{if(o.length>=3){lastRpmWall=Long.parseLong(o[0]);startMark=Double.parseDouble(o[1]);startAmbient=Float.parseFloat(o[2]);}
@@ -108,8 +109,9 @@ public final class MaintLog {
         float amb=val(s,Telemetry.AMBIENT);if(eng&&Float.isNaN(startAmbient)&&!Float.isNaN(amb))startAmbient=amb;
         prevOdd=clutch(val(s,Telemetry.CLUTCH_ODD),prevOdd);prevEven=clutch(val(s,Telemetry.CLUTCH_EVEN),prevEven);
         float regen=val(s,Telemetry.DPF_REGEN);if(!Float.isNaN(regen)){if(regen>0&&!(prevRegen>0)&&!Float.isNaN(prevRegen)){since.dpfRegens++;total.dpfRegens++;}prevRegen=regen;}
-        for(int i=0;i<4;i++){float p=val(s,Telemetry.TPMS_FL+i);if(Float.isNaN(p))continue;boolean low=p<LOW_TIRE_PSI;
-            if(low&&!tireLow[i]){since.tpmsLow++;total.tpmsLow++;}tireLow[i]=low;}
+        for(int i=0;i<4;i++){float p=val(s,Telemetry.TPMS_FL+i);if(Float.isNaN(p))continue;
+            if(!tireSeen[i]){tireSeen[i]=true;tireLow[i]=p<LOW_TIRE_PSI;continue;}   // the first reading after a start: where it stands, not a new warning (one soft tyre counted at every start)
+            if(!tireLow[i]&&p<LOW_TIRE_PSI){tireLow[i]=true;since.tpmsLow++;total.tpmsLow++;}else if(tireLow[i]&&p>=LOW_TIRE_PSI+LOW_TIRE_CLEAR)tireLow[i]=false;}
         float volt=val(s,Telemetry.BAT_VOLTAGE);
         if(!Float.isNaN(rpm)&&rpm<=0){if(restSince<0)restSince=now;if(!Float.isNaN(volt)&&now-restSince>=REST_MS){since.restV=volt;total.restV=volt;restFresh=true;}}
         else if(eng&&restSince>=0){restSince=-1;}

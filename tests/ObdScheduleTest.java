@@ -36,6 +36,9 @@ public final class ObdScheduleTest {
         r.bad="7F 22 31";v.done(r,6000,false);v.done(r,8000,false);v.done(r,10000,false);
         check(v.summary().equals("01A4 1/6 7F 22 31 retry"),"summary: answered/sent, last bad reply; refused after answering: tried again ("+v.summary()+")");
         check(r.retrying()&&v.next(15999)==null&&v.next(16000)==r,"a refusal after an answer (another tester's reply taken for ours): asked again three periods later");
+        {ObdSchedule.Poll sl=new ObdSchedule.Poll(0x26,new byte[]{0x22,1,(byte)0xA5},2,30000,3);ObdSchedule w=new ObdSchedule(sl);   // a 30 s request that answered, then missed three times
+         w.done(sl,0,true);w.done(sl,30000,false);w.done(sl,40000,false);w.done(sl,50000,false);
+         check(sl.retrying()&&w.untilNext(50000)<=ObdSchedule.RETRY_MS,"a slow request that answered before waits no longer than one that never did ("+w.untilNext(50000)+")");}
         {ObdSchedule.Poll n=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xED,0x03},0xED03,2000,3);ObdSchedule z=new ObdSchedule(n);
          n.bad="7F 22 31";z.done(n,0,false);z.done(n,2000,false);z.done(n,4000,false);
          check(!n.active()&&n.retrying()&&z.next(5000)==null&&z.next(64000)==n&&z.summary().endsWith("7F 22 31 retry"),"refused and never answered: still tried again a minute on, not off for the drive ("+z.summary()+")");}

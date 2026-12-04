@@ -37,6 +37,7 @@ public final class TbtTest {
         Tbt.State unk=Tbt.parse(dump("Unknown display type(0x55)","0.0","400.0","2.9","1",company));
         check(unk.active&&unk.label.equals("다음 안내")&&Tbt.arrow(unk)==0,"an icon we can't name: guidance, straight arrow");
         check(!Tbt.parse(dump("Unknown display type(0x5b)","0.0","0.0","0.0","0","")).active,"domestic code without a distance: none");
+        check(Tbt.parse(dump("TURN","270.0","300.0","12.0","",company)).minutes<0,"no minutes sent: none shown, not 0");
         check(Tbt.parse("garbage").active==false&&Tbt.parse(null)==Tbt.NONE,"unreadable text");
         Tbt.set(left,1000);check(Tbt.current(2000)==left&&Tbt.current(1000+7000)==Tbt.NONE,"a stale reading drops");
         System.out.println("PASS "+checks+" guidance checks");
