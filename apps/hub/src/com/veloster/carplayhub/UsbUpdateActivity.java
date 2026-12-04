@@ -41,6 +41,8 @@ public final class UsbUpdateActivity extends Activity {
     private View barOn, barOff; private TextView barText;
     /** Fallback (silent install refused): the apps still to hand to the system installer, one per return here. */
     private int fallbackNext = -1;
+    /** Fallback: the next app's copy is being made and checked (a worker); onResume must not start another meanwhile. */
+    private boolean staging;
     /** The mount point the screen was opened for (null: the usual ones), kept for 다시 확인. */
     private String root;
 
@@ -59,7 +61,7 @@ public final class UsbUpdateActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (fallbackNext >= 0 && state == HANDOFF) nextFallback();   // back from the system installer: the next app, or the result
+        if (fallbackNext >= 0 && state == HANDOFF && !staging) nextFallback();   // back from the system installer: the next app, or the result
     }
 
     @Override public void onBackPressed() { if (state != RUN) super.onBackPressed(); }   // not in the middle of an install
@@ -226,17 +228,31 @@ public final class UsbUpdateActivity extends Activity {
         state = FAIL; note = advice(String.valueOf(e.getMessage())); detail = reason(e.getMessage()); render();
     }
 
-    /** Hands the next app (dashboard first) to the system installer; after the last, rescans to show what is left. */
+    /** Hands the next app (dashboard first) to the system installer; after the last, rescans to show what is left.
+     *  The copy off the stick and its check take seconds: on a worker, the installer screen opened from the UI thread. */
     private void nextFallback() {
-        if (offer == null || fallbackNext >= offer.apps.size()) { fallbackNext = -1; scan(null); return; }
-        UsbBundle.App a = offer.apps.get(fallbackNext++);
-        try {
-            head = t("설치 화면에서 [설치]를 누르세요."); note = label(a.packageName); pkg = new String[0]; render();
-            startActivity(installer.installerIntent(offer, a));
-        } catch (Exception e) {
-            com.veloster.diagnostics.ErrorLog.record("usb_update_installer", e);
-            fallbackNext = -1; state = FAIL; note = advice(String.valueOf(e.getMessage())); detail = reason(e.getMessage()); render();
-        }
+        UsbInstaller.clean(this);   // back from the system installer (or before the first): the copy handed over is done with
+        if (offer == null || fallbackNext >= offer.apps.size()) { fallbackNext = -1; scan(root); return; }
+        final UsbInstaller.Offer o = offer; final UsbBundle.App a = o.apps.get(fallbackNext++);
+        head = t("설치 화면에서 [설치]를 누르세요."); note = label(a.packageName); pkg = new String[0]; render();
+        staging = true;
+        new Thread(new Runnable() { public void run() {
+            Intent made = null; Exception failed = null;
+            try { made = installer.installerIntent(o, a); } catch (Exception e) { failed = e; }
+            final Intent intent = made; final Exception error = failed;
+            runOnUiThread(new Runnable() { public void run() {
+                staging = false;
+                if (isFinishing()) { UsbInstaller.clean(UsbUpdateActivity.this); return; }   // the screen was closed meanwhile: no installer screen out of nowhere
+                try {
+                    if (error != null) throw error;
+                    startActivity(intent);
+                } catch (Exception e) {
+                    com.veloster.diagnostics.ErrorLog.record("usb_update_installer", e);
+                    UsbInstaller.clean(UsbUpdateActivity.this);
+                    fallbackNext = -1; state = FAIL; note = advice(String.valueOf(e.getMessage())); detail = reason(e.getMessage()); render();
+                }
+            }});
+        }}, "usb-update-handoff").start();
     }
 
     private void openDashboard() {
