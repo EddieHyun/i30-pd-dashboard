@@ -398,13 +398,13 @@ public final class HscanPdTelemetryTest {
         byte[] q=java.util.Arrays.copyOfRange(r,3,r.length);q[5+4*2]=(byte)(50+31);q[5+4*3]=(byte)(50+32);Telemetry y=new Telemetry();y.obd(Telemetry.DID_TIRE,q,3436);
         check(y.sample(Telemetry.TIRE_TEMP_RR,3436).value==31&&y.sample(Telemetry.TIRE_TEMP_RL,3436).value==32,"the third wheel is the rear right, the fourth the rear left");
         k.obd(Telemetry.DID_TIRE,new byte[10],3437);check(k.sample(Telemetry.TIRE_TEMP_FL,3437).value==20,"a short reply leaves them alone");}
-        // TCU 22 01A5 (our car, 2026-11-12, 104,000 km): data bytes 20..23 03 CB 03 CA -> 97.1 / 97.0, the value owners check
-        {Telemetry k=new Telemetry();byte[] r=hex("62 01 A5 FF F0 00 00 00 36 00 36 00 CC FF 30 00 0C 00 0C 00 02 00 01 03 CB 03 CA 01 08");
-            k.obd(Telemetry.DID_TCU_LIFE,java.util.Arrays.copyOfRange(r,3,r.length),3438);
-            check(Math.abs(k.sample(Telemetry.DCT_LIFE_A_ODD,3438).value-97.1f)<0.01f&&Math.abs(k.sample(Telemetry.DCT_LIFE_A_EVEN,3438).value-97.0f)<0.01f
-                &&!k.sample(Telemetry.DCT_LIFE_B_ODD,3438).valid,"DCT 01A5 pair 97.1 / 97.0, B slots unused");
-            Telemetry z=new Telemetry();z.obd(Telemetry.DID_TCU_LIFE,new byte[10],3439);check(!z.sample(Telemetry.DCT_LIFE_A_ODD,3439).valid,"a short reply is not read");
-            byte[] f=new byte[26];f[20]=f[21]=f[22]=f[23]=(byte)0xFF;z.obd(Telemetry.DID_TCU_LIFE,f,3440);check(!z.sample(Telemetry.DCT_LIFE_A_ODD,3440).valid,"FF FF is withheld");}
+        // TCU 22 01A7 (our car, 2026-11-12, 104,000 km, 55 data bytes): the clutch life candidates shown side by side
+        {byte[] r=hex("62 01 A7 FF FF FF E0 02 00 D2 FF 2B FF 30 00 00 00 00 00 00 00 00 FF 2B 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 36 24 00 AB 00 AB 03 E0 05 2E FF 83 FF 83 03 5A 01 7E");
+            Telemetry k=new Telemetry();k.obd(Telemetry.DID_TCU_LIFE,java.util.Arrays.copyOfRange(r,3,r.length),3438);
+            String[] c=Telemetry.dctCand;
+            check(c!=null&&c.length==4&&c[0].equals("99.2 / 85.8")&&c[1].equals("132.6 / 38.2")&&c[2].equals("82.4")&&c[3].equals("03E0 052E FF83 FF83 035A 017E"),
+                "DCT 01A7 candidates: "+java.util.Arrays.toString(c));
+            check(Telemetry.dctCandidates(new byte[10])==null,"a short reply gives no candidates");}
         // Hyundai diesel DPF block 22 ED03 (OBDb layout): 35 -> 15.1 kPa, 58 -> 372 C upstream, 123 400 m since the regeneration
         {Telemetry k=new Telemetry();byte[] e=new byte[56];e[36]=35;e[38]=58;e[45]=0;e[46]=1;e[47]=(byte)0xE2;e[48]=0x08;
         k.obd(Telemetry.DID_DPF,e,3440);

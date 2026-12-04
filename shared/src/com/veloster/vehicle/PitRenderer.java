@@ -1190,14 +1190,13 @@ public final class PitRenderer {
     /** The TCU 22 01A5 pair for owners to check against a scanner or their mileage: odd / even, 1 decimal, not yet called the clutch life. */
     private void lifeCard(Canvas c,float x,float y,float w,float h){
         panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
-        fitted(c,UiText.t("DCT 값 확인용 (01A5)"),x+10,y+20,13,w-20,MUTED);
-        String[] n={UiText.t("홀수단"),UiText.t("짝수단")};
-        for(int k=0;k<2;k++){float v=clutchT(Telemetry.DCT_LIFE_A_ODD+k),ty=y+48+k*26;
-            text(c,n[k],x+10,ty,12,MUTED,false);
-            String s=Float.isNaN(v)?"—":Fmt.f("%.1f",v);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(17);
-            text(c,s,x+w-12-NumText.width(s,paint),ty,17,BLUE,true);}
-        boolean none=Float.isNaN(clutchT(Telemetry.DCT_LIFE_A_ODD))&&Float.isNaN(clutchT(Telemetry.DCT_LIFE_A_EVEN));
-        text(c,UiText.t(none&&ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음":"잔량인지 확인 중 · 주행거리와 함께 알려 주세요"),x+10,y+88,9,MUTED,false);
+        fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+20,13,w-20,MUTED);   // owners report the number nearest their scanner
+        long t=System.currentTimeMillis();String[] v=t-Telemetry.dctAt<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank
+        for(int k=0;k<3;k++){float ty=y+40+k*17;text(c,String.valueOf(k+1),x+10,ty,11,MUTED,true);
+            String s=v==null?"—":v[k];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(14);
+            text(c,s,x+w-12-NumText.width(s,paint),ty,14,BLUE,true);}
+        if(v!=null)fitted(c,v[3],x+10,y+90,8,w-20,MUTED);   // the raw words: a photo of the card settles any other formula
+        else text(c,UiText.t(ObdSchedule.otherTester(t)?"다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음":"값을 기다리는 중"),x+10,y+90,9,MUTED,false);
     }
     private float clutchT(int i){Telemetry.Sample k=samples[i];return k.valid?k.value:Float.NaN;}
     /** F1 brake card: the clutch temperatures where a 6MT shows its clutch switch; filled at red, nothing before the TCU answers. */

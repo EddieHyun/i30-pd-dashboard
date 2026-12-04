@@ -120,6 +120,7 @@ public final class UiText {
         EN.put("DCT 01A5 홀수단","DCT 01A5, odd gears");
         EN.put("DCT 값 확인용 (01A5)","DCT value to check (01A5)");
         EN.put("DCT 오일","DCT oil");
+        EN.put("DCT 잔량 후보","DCT clutch life?");
         EN.put("DCT 잔량 후보 (확인용)","DCT life candidates (to check)");
         EN.put("DCT 잔량 후보 A 짝수단","DCT clutch life candidate A, even gears");
         EN.put("DCT 잔량 후보 A 홀수단","DCT clutch life candidate A, odd gears");
@@ -250,6 +251,7 @@ public final class UiText {
         EN.put("갈림길","Fork");
         EN.put("감시 회로(워치독) 오류","Monitoring circuit (watchdog) error");
         EN.put("값·그래프 바꾸기","Change reading and graph");
+        EN.put("값을 기다리는 중","Waiting for a value");
         EN.put("강 (+9 dB)","High (+9 dB)");
         EN.put("강원","Gangwon");
         EN.put("강제 재시작","Restart head unit");

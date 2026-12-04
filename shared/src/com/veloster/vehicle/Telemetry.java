@@ -25,7 +25,18 @@ public final class Telemetry {
      *  so this is the ECU's own figure, shown apart from OIL/CLT (coolant) until one drive settles it. */
     public static final int OIL_ECU=82;
     public static final int DID_E001=0xE001;
-    public static final int DID_TCU_LIFE=0x1A5;
+    public static final int DID_TCU_LIFE=0x1A7;
+    /** The candidates from the last TCU 22 01A7 reply and when it came (made once per reply, not per frame). */
+    public static volatile String[] dctCand;public static volatile long dctAt;
+    /** Clutch life candidates from a TCU 22 01A7 reply, side by side for owners to match against a scanner (01A5 was not it,
+     *  2026-12-04): 1 = u16 at 43 / 51, 2 = u16 at 45 / 53 (each /10), 3 = byte 6 / 2.55, 4 = the raw words 43..54 for a photo.
+     *  Our car, 104,000 km: 99.2 / 85.8, 132.6 / 38.2, 82.4. Null when the reply is too short. */
+    public static String[] dctCandidates(byte[] d){
+        if(d==null||d.length<55)return null;
+        StringBuilder h=new StringBuilder();for(int i=43;i<55;i+=2){if(i>43)h.append(' ');h.append(String.format(java.util.Locale.US,"%04X",u16(d,i)));}
+        return new String[]{format("%.1f",u16(d,43)/10f)+" / "+format("%.1f",u16(d,51)/10f),format("%.1f",u16(d,45)/10f)+" / "+format("%.1f",u16(d,53)/10f),
+            format("%.1f",(d[6]&255)/2.55f),h.toString()};
+    }
     public static final int EGT_CAT=69;   // diesel exhaust temperature before the oxidation catalyst (ED03 [37]); DPF_TEMP is before the DPF   // diesel soot load, g: 22 ED1D (Kia Ceed CD 2018, the PD's sibling, in OBDb)
     public static final int CLUTCH_ODD=66,CLUTCH_EVEN=67;   // 7DCT clutch temperatures: #1 odd gears (1 3 5 7), #2 even gears (2 4 6 R); TCU 22 01A4
     /** DCT clutch heat for every screen: 0 normal, 1 warm (amber), 2 hot (red, the cell fills).
@@ -383,7 +394,7 @@ public final class Telemetry {
             // V1 / V2 read as percent after /100 are 52.29 / 48.27 and 62.53 / 63.63 (odd / even assumed). Only a reply with that header is read.
             // TCU 62 01 A5 (26 data bytes; ours: FF F0 00 00 00 36 00 36 00 CC FF 30 00 0C 00 0C 00 02 00 01 03 CB 03 CA 01 08): bytes 20..23 as
             // two u16 / 10, a close pair under 100.0 (97.1 / 97.0 at 104,000 km). Shown as a value to check, not yet as the clutch life.
-            case DID_TCU_LIFE: if(n>=24){int o=u16(d,20),e=u16(d,22);put(DCT_LIFE_A_ODD,o/10f,o<=1000,now);put(DCT_LIFE_A_EVEN,e/10f,e<=1000,now);} break;
+            case DID_TCU_LIFE: if(n>=55){dctCand=dctCandidates(d);dctAt=now;} break;   // 01A7: the card shows these
             case DID_TIRE: if(n>=20)for(int w=0;w<4;w++){int raw=d[5+4*w]&255;put(TIRE_TEMP_FL+(w<2?w:5-w),raw-50f,raw>0&&raw<255,now);} break;   // bytes FL FR RR RL
             // EMS 62 E0 01 (51 B), whole-reply byte [37] = data byte 34: the oil temperature the Veloster N / i30 N gauges read
             // (x0.7435 - 49.2 °C; CN7 x0.75 - 48). Ours climbed 0x78 -> 0xBC over 15 min from cold (40 -> 91 °C, i30pd_port/OBD_PROBE.md),
