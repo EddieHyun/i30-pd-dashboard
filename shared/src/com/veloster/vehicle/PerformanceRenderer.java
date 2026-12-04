@@ -64,9 +64,19 @@ public final class PerformanceRenderer {
         int[] col={TEXT,BLUE,d==Long.MIN_VALUE?TEXT:d<0?GREEN:RED};
         for(int i=0;i<3;i++){float y=t+38+i*34;text(c,lab[i],mid+14,y,14,MUTED,Paint.Align.LEFT);text(c,val[i],rr-14,y,22,col[i],Paint.Align.RIGHT);}
     }
+    /** A vertical gradient from y t to b, kept by those and its two colours (after the theme): the page asks for the same
+     *  five every frame (card() made a new shader each time, about eight a frame). A new theme's set pushes the old out. */
+    private Shader grad(float t,float b,int c0,int c1){
+        for(int i=0;i<gradN;i++)if(gradT[i]==t&&gradB[i]==b&&gradC0[i]==c0&&gradC1[i]==c1)return grads[i];
+        if(gradN==grads.length)gradN=0;
+        gradT[gradN]=t;gradB[gradN]=b;gradC0[gradN]=c0;gradC1[gradN]=c1;
+        return grads[gradN++]=new LinearGradient(0,t,0,b,c0,c1,Shader.TileMode.CLAMP);
+    }
+    private final LinearGradient[] grads=new LinearGradient[8];private final float[] gradT=new float[8],gradB=new float[8];
+    private final int[] gradC0=new int[8],gradC1=new int[8];private int gradN;
     /** Glass card: top-lit vertical gradient, 1 px edge, caption top-left. */
     private void card(Canvas c,String caption,float l,float t,float rr,float b){
-        p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,t,0,b,T(0xff1d262d),T(0xff0b0f12),Shader.TileMode.CLAMP));
+        p.setStyle(Paint.Style.FILL);p.setShader(grad(t,b,T(0xff1d262d),T(0xff0b0f12)));
         r.set(l,t,rr,b);c.drawRoundRect(r,6,6,p);p.setShader(null);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(EDGE));c.drawRoundRect(r,6,6,p);p.setStyle(Paint.Style.FILL);
         text(c,caption,l+14,t+26,15,TEXT,Paint.Align.LEFT);
@@ -95,7 +105,7 @@ public final class PerformanceRenderer {
         if(!Float.isNaN(rpm)&&(sh==null||RevMatch.matched(s,prof)>0)){
             float f=Math.max(0,Math.min(1,rpm/prof.maxRpm)),xr=x0+(x1-x0)*f,xred=x0+(x1-x0)*prof.redline/prof.maxRpm;
             boolean match=RevMatch.matched(s,prof)>0;   // 6MT, clutch in: the blip is on a lower gear's rpm
-            p.setShader(match?null:new LinearGradient(0,by,0,by+16,T(0xffffffff),T(0xffaebfc8),Shader.TileMode.CLAMP));if(match)p.setColor(T(0xff3ddc84));
+            p.setShader(match?null:grad(by,by+16,T(0xffffffff),T(0xffaebfc8)));if(match)p.setColor(T(0xff3ddc84));
             r.set(x0,by,Math.min(xr,xred),by+16);c.drawRoundRect(r,3,3,p);p.setShader(null);
             if(xr>xred){p.setColor(T(RED));r.set(xred,by,xr,by+16);c.drawRoundRect(r,3,3,p);}
         }
