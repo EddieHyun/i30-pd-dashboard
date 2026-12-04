@@ -60,7 +60,7 @@ public final class CarEngine {
     public static final SpeedChime chime=new SpeedChime();
     public static final SpeedCal speedCal=new SpeedCal();public static volatile boolean speedCalOn;
     /** The sounds the last onMain decided: the shift beep's edge, the downshift sound (-1 none), the speed chime due. */
-    public static boolean beep,chimeDue;public static int downSound=-1;
+    public static boolean beep,chimeDue;public static int downSound=-1,downGear;
     private static long lastSeq;
     private static final ShiftGuide.Beep BEEP=new ShiftGuide.Beep();private static final RevMatch.Cue DOWN=new RevMatch.Cue();
     /** Once per published state (a state already seen does nothing and returns false). downScope / screen: the 맞춤 소리 화면
@@ -77,7 +77,7 @@ public final class CarEngine {
         // the downshift-sound screens keep the shift beep for the clutch out: a downshift blip often crosses the upshift target
         boolean scoped=SettingsLayout.downScreen(downScope,screen);
         beep=BEEP.fire(st.cue.shift&&!(scoped&&st.clutchIn),now);
-        int dn=DOWN.fire(scoped?st.downs:0,now);downSound=dn>0?downSounds[dn-1]:-1;   // the blip landed on a gear's target
+        int dn=DOWN.fire(scoped?st.downs:0,now);downGear=dn;downSound=dn>0?downSounds[dn-1]:-1;   // the blip landed on a gear's target
         CircuitTrack.NOW.speed(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN);   // a lap's top speed between fixes (the laps are timed in Gps.fix)
         chimeDue=chime.due(sp.valid?Telemetry.displayValue(7,sp.value):Float.NaN,now);   // rang() once it played
         return true;

@@ -872,10 +872,19 @@ public final class VehicleDash extends View implements Runnable {
         long took=System.nanoTime()-t0;engineNs+=took;engineMaxNs=Math.max(engineMaxNs,took);engineTicks++;
         try{int er=CarEngine.errors;if(er!=errorsLogged&&(errorsLogged==0||now-engineLogAt>=60000)){errorsLogged=er;android.util.Log.e("VehicleDash","ENGINE tick failed ("+er+")",CarEngine.lastError);}
             if(now-engineLogAt>=60000){if(InputLog.full()){InputLog.close();inputLog(true);}   // rotate
-                if(engineLogAt>0)android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"ENGINE tick_ms=%.2f/%.2f ticks=%d main_ms=%.2f/%.2f runs=%d errors=%d/%d",
-                    engineNs/1e6f/Math.max(1,engineTicks),engineMaxNs/1e6f,engineTicks,mainNs/1e6f/Math.max(1,mainRuns),mainMaxNs/1e6f,mainRuns,CarEngine.errors,mainErrors));
-                engineLogAt=now;engineNs=0;engineMaxNs=0;engineTicks=0;mainNs=0;mainMaxNs=0;mainRuns=0;}}
+                if(engineLogAt>0)android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"ENGINE tick_ms=%.2f/%.2f ticks=%d main_ms=%.2f/%.2f runs=%d errors=%d/%d sounds=%d/%d/%d",
+                    engineNs/1e6f/Math.max(1,engineTicks),engineMaxNs/1e6f,engineTicks,mainNs/1e6f/Math.max(1,mainRuns),mainMaxNs/1e6f,mainRuns,CarEngine.errors,mainErrors,beepsRung,downsRung,chimesRung));
+                engineLogAt=now;engineNs=0;engineMaxNs=0;engineTicks=0;mainNs=0;mainMaxNs=0;mainRuns=0;beepsRung=0;downsRung=0;chimesRung=0;}}
         catch(Throwable e){android.util.Log.w("VehicleDash","ENGINE log: "+e);}
+    }
+    /** Sounds rung since the last ENGINE line (main thread writes, engine thread reads: a count off by one is fine). */
+    private static volatile int beepsRung,downsRung,chimesRung;
+    /** One line per sound actually started (the cues have their own gaps: 1.5 s beep, 0.8 s downshift, chime once per crossing):
+     *  the only trace a beep leaves, 12-04 the car test could not tell from the log whether they rang. */
+    private static void soundLog(String what,CarEngine.CarState st,VehicleDash d,boolean shown){
+        Telemetry.Sample g=st.samples[8],v=st.samples[7],r=st.samples[0];
+        android.util.Log.i("VehicleDash","SOUND "+what+": gear "+(g.valid?String.valueOf((int)g.value):"-")+", "+(v.valid?String.valueOf(Math.round(v.value)):"-")+" km/h, "
+            +(r.valid?String.valueOf(Math.round(r.value)):"-")+" rpm, via "+(shown?"dashboard":d==null?"float (no dashboard view)":"float"));
     }
     /** The main thread's half: the state's records and edges (CarEngine.onMain), the sounds, the totals, 정비, 출력·토크. */
     private static void engineMain(){
@@ -885,9 +894,9 @@ public final class VehicleDash extends View implements Runnable {
         long now=st.at;boolean shown=d!=null&&d.resumed&&d.getVisibility()==VISIBLE,away=d==null||!d.resumed;
         // the shift beep and the downshift sounds: the dashboard up, or away with 플로팅 중 변속 알림 (floatBeep holds only with the beep on)
         if(shown||away&&SettingsLayout.floatBeep){
-            if(CarEngine.beep&&beepOn){beeper(engineCtx,d).play(mixPath(d),beepSound,beepVol/100f);if(!shown)android.util.Log.i("VehicleDash","Float shift beep"+(d==null?" (no dashboard view)":""));}
-            if(CarEngine.downSound>=0)beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f);}
-        if(CarEngine.chimeDue&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f))CarEngine.chime.rang(now);   // 과속 차임
+            if(CarEngine.beep&&beepOn&&beeper(engineCtx,d).play(mixPath(d),beepSound,beepVol/100f)){beepsRung++;soundLog("shift beep",st,d,shown);}
+            if(CarEngine.downSound>=0&&beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f)){downsRung++;soundLog("downshift to "+CarEngine.downGear,st,d,shown);}}
+        if(CarEngine.chimeDue&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         ClusterRenderer.meters(st.samples,st.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
         soundTick(engineCtx);
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();

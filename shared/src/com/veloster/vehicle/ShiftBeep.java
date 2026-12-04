@@ -50,12 +50,12 @@ final class ShiftBeep implements Runnable {
 
     /** Plays a beep at volume vol (0..1). onPath = the engine sound that holds the alarm path: the beep is then mixed
      *  into its stream, the one way it is heard over the engine sound (the single alarm path carries only one track).
-     *  Otherwise the beep opens the alarm path itself on its own track. Does nothing if its own-track beep is still playing. */
-    void play(EngineSound onPath,int sound,float vol){
+     *  Otherwise the beep opens the alarm path itself on its own track. Does nothing (false) if its own-track beep is still playing. */
+    boolean play(EngineSound onPath,int sound,float vol){
         int s=Math.max(0,Math.min(SOUNDS.length-1,sound));
-        if(onPath!=null){onPath.mixBeep(pcmMix(s),vol);return;}
-        if(busy)return;
-        busy=true;this.sound=s;this.own=pcm(s);this.vol=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,vol));new Thread(this,"shift-beep").start();
+        if(onPath!=null){onPath.mixBeep(pcmMix(s),vol);return true;}
+        if(busy)return false;
+        busy=true;this.sound=s;this.own=pcm(s);this.vol=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,vol));new Thread(this,"shift-beep").start();return true;
     }
     /** A coin hitting the road on the 에코 screen: 10, 100 or 500 won, light to heavy. Same paths as play(); a clink
      *  while the last own-track one still sounds is dropped (at most about three a second). */
