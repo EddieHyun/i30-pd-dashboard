@@ -223,14 +223,14 @@ final class PixelCluster extends ClusterKit {
      *  obstacle flies off. */
     private static final long SHAKE_MS=350,FLASH_MS=70,BLINK_MS=900,FLY_MS=600;
     @Override protected void draw(Canvas c){
-        if(paint!=CarPaint.index()){paint=CarPaint.index();int[] b=CarPaint.body();B=b[0];BH=b[1];BD=b[2];BS=b[3];Arrays.fill(sideCar,null);arcadeCar.clear();}
+        if(paint!=CarPaint.index()){paint=CarPaint.index();int[] b=CarPaint.body();B=b[0];BH=b[1];BD=b[2];BS=b[3];recycle(sideCar);recycle(arcadeCar);}
         float v=v(7),rpm=v(0),boost=v(Telemetry.BOOST),fuel=v(Telemetry.FUEL_RATE),lat=v(11),lon=v(12);
         float dt=last==0||now-last>2000?0:(now-last)/1000f;last=now;frameDt=dt;
         Calendar cal=wallClock();
         phase=DayPhase.of(cal.get(Calendar.MONTH)+1,cal.get(Calendar.HOUR_OF_DAY)*60+cal.get(Calendar.MINUTE));lamps=v(Telemetry.HEAD_LAMP)>0;tail=v(Telemetry.TAIL_LAMP)>0;high=v(Telemetry.HIGH_BEAM)>0;
         wx=WEATHER.update(now,v(Telemetry.WIPER),v(Telemetry.AMBIENT),lamps,phase==DayPhase.DAY);
         if(wx!=remapWx||phase!=remapPh){remapWx=wx;remapPh=phase;remap=remapFor(wx,phase);}
-        if(!Arrays.equals(remap,bakedRemap)){bakedRemap=remap;Arrays.fill(cityStrip,null);Arrays.fill(cityChase,null);Arrays.fill(hillStrip,null);}
+        if(!Arrays.equals(remap,bakedRemap)){bakedRemap=remap;recycle(cityStrip);recycle(cityChase);recycle(hillStrip);}
         float vk=Float.isNaN(v)?0:v,la=Float.isNaN(lat)?0:lat;
         float dm=v(Telemetry.DRIVE_MODE);mode=Float.isNaN(dm)?-1:(int)dm;
         if(mode>=0&&mode!=lastMode){if(lastMode>=0)modeAt=now;lastMode=mode;}

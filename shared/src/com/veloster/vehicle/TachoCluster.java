@@ -28,7 +28,7 @@ final class TachoCluster extends ClusterKit {
     private static final int[] INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff};
     { tintKey=CYAN;keep=new int[]{RED,BLUE,GRN,YEL,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff}; }   // other themes: cells, edges and cyan follow the accent
     private static final float[][] TL={{14,14},{170,14},{112,118},{14,118}},MID={{14,126},{112,126},{112,286},{14,286}},BL={{14,294},{112,294},{182,414},{14,414}};   // (182,414) lies on the same circle round the dial as (112,294), radius 301: with 170 the arc missed both corners (a notch at the top, a slanted bottom edge)
-    private Bitmap face;private String faceKey="";private PowerCurve.Shade shade;private final RectF arc=new RectF();
+    private Bitmap face;private String faceKey="";private PowerCurve.Shade shade,faceShade;private long faceAt;private final RectF arc=new RectF();
     private int lastGear;private float peak;private long peakAt;
     private final int[] tg=new int[4];private final float[] tr=new float[4];private final boolean[] tok=new boolean[4];
 
@@ -45,8 +45,10 @@ final class TachoCluster extends ClusterKit {
         c.save();c.translate(0,52);
         int acc=accent();
         shade=PowerBand.active(prof.redline);   // RPM 바에 토크 농담
-        String key=System.identityHashCode(shade)+"/"+prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+(prof.trans==VehicleProfile.Trans.MT);
-        if(face==null||!key.equals(faceKey)){face=buildFace(acc);faceKey=key;}
+        String key=prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+(prof.trans==VehicleProfile.Trans.MT);
+        // The face follows the shade too, but a shade that keeps changing (the curve learning on a pull) redraws it at most
+        // every 500 ms; the old 1.4 MB picture is freed before the new one is made.
+        if(face==null||!key.equals(faceKey)||shade!=faceShade&&(now-faceAt>=500||now<faceAt)){face=recycle(face);face=buildFace(acc);faceKey=key;faceShade=shade;faceAt=now;}
         c.drawBitmap(face,0,0,null);
         float rpm=v(0),kmh=v(7),raw=s[8].valid?s[8].value:Float.NaN;
         boolean mt=prof.trans==VehicleProfile.Trans.MT,moving=!Float.isNaN(kmh)&&kmh>=10;
@@ -132,7 +134,7 @@ final class TachoCluster extends ClusterKit {
     }
 
     // ---- the still parts, drawn once ----
-    @Override void trim(){super.trim();face=recycle(face);faceKey="";}
+    @Override void trim(){super.trim();face=recycle(face);faceKey="";faceShade=null;}
     private Bitmap buildFace(int acc){
         Bitmap b=bitmap((int)W,(int)H);Canvas c=new Canvas(b);
         fill(c,0,0,W,H,BG);

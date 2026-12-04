@@ -24,7 +24,7 @@ final class TaxiCluster extends ClusterKit {
     private void leds(){
         int a=Theme.current().accent;
         if(a==ledFor)return;
-        ledFor=a;java.util.Arrays.fill(horseBmp,null);   // the horse stamps carry the LED colour
+        ledFor=a;recycle(horseBmp);   // the horse stamps carry the LED colour
         RED=a;RED_OFF=dim(a,0.17f);WIN_BG=dim(a,0.03f);WIN_EDGE=dim(a,0.23f);LBL=dim(a,0.55f);HINT=dim(a,0.64f);WON=a;HORSE_BG=dim(a,0.07f);
         AMB=a;AMB_OFF=dim(a,0.15f);CELL_BG=dim(a,0.03f);ALBL=dim(a,0.55f);ALT=dim(a,0.78f);RADIO_BG=dim(a,0.07f);RADIO_EDGE=dim(a,0.23f);
     }
