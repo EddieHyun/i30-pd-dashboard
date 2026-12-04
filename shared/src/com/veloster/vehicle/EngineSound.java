@@ -34,20 +34,24 @@ final class EngineSound implements Runnable {
     private int route=-1;
     /** A one-shot beep (ShiftBeep.pcmMix, already at EngineSynth.RATE, mono) mixed into the stream so a shift beep is
      *  heard over the engine sound: the car's single alarm path carries only one AudioTrack, so a second one is masked
-     *  by this stream. beepPos is set before beepMix so the audio thread never reads a stale position. */
-    private volatile short[] beepMix;
-    private volatile int beepPos;
-    private volatile float beepGain=1;
+     *  by this stream. One object per beep: a new beep can never be continued or cleared with the old one's position. */
+    private static final class Beep{final short[] pcm;final float gain;int pos;Beep(short[] p,float g){pcm=p;gain=g;}}   // pos: the audio thread's alone
+    private final java.util.concurrent.atomic.AtomicReference<Beep> beep=new java.util.concurrent.atomic.AtomicReference<Beep>();
+    /** The thread ended by itself (AudioTrack refused, a write error): route() says off, so a beep takes its own track,
+     *  and play() tries again RETRY_MS on (soundTick calls it 20 times a second). */
+    private volatile boolean dead;private volatile long diedAt;private static final long RETRY_MS=3000;
+    /** The micom path this stream holds open (-1 = none): ShiftBeep's own track must not close it under us when its beep ends. */
+    static volatile int pathType=-1;
     EngineSound(Context context,Telemetry data){this.context=context;this.data=data;}
     /** One per process (2026-11-30): the dashboard view and the floating window drive the same synth, so 엔진 사운드 = 항상
      *  plays without the view and the two never play at once (play() is idempotent per route). Cheap until play() starts its thread. */
     private static EngineSound one;
     static synchronized EngineSound shared(Context c,Telemetry data){if(one==null)one=new EngineSound(c.getApplicationContext(),data);return one;}
     /** The route playing (-1 = off). */
-    synchronized int route(){return route;}
+    synchronized int route(){return dead?-1:route;}
     void volume(int percent){volume=Math.max(0,Math.min(200,percent))/100f;}   // up to 200 %: EngineSynth drives the extra into the soft clip
     /** Queue a beep to ride on the next blocks of the engine stream at gain g (0..2, above 1 clips harder). A new beep replaces one still playing. */
-    void mixBeep(short[] pcm,float g){beepGain=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g));beepPos=0;beepMix=pcm;}
+    void mixBeep(short[] pcm,float g){beep.set(new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g))));}
     /** Engine and exhaust (EngineSynth tables), pop rate / turbo whistle / blow-off in percent of the voice's own, and
      *  the latency compensation in ms. Picked up by the audio thread on its next block. */
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
@@ -65,6 +69,7 @@ final class EngineSound implements Runnable {
 
     /** Idempotent. route -1 stops. A new route stops the old thread first, so its endAudio never closes the new path. */
     synchronized void play(int r){
+        if(dead){if(r>=0&&SystemClock.uptimeMillis()-diedAt<RETRY_MS)return;dead=false;thread=null;route=-1;}
         if(r==route)return;
         Thread old=thread;thread=null;
         if(old!=null){old.interrupt();try{old.join(500);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
@@ -87,7 +92,7 @@ final class EngineSound implements Runnable {
                 bytes,AudioTrack.MODE_STREAM);
             if(track.getState()!=AudioTrack.STATE_INITIALIZED){android.util.Log.w("VehicleDash","Engine sound: AudioTrack not initialised, stream "+ROUTE_STREAM[r]);return;}
             if(yield!=null){ears=MicomListener.register(yield,micom);if(ears==null)yield=null;}   // no listener: as with 양보 off
-            if(yield==null){if(micom>=0)router=startMicom(context,micom);}
+            if(yield==null){if(micom>=0){router=startMicom(context,micom);if(router!=null)pathType=micom;}}
             else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}   // no path to manage: only the gain follows the voices
             track.play();
             android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+ROUTE_STREAM[r]+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B ahead "+aheadMs+" ms");
@@ -124,12 +129,12 @@ final class EngineSound implements Runnable {
                 cost+=android.os.Debug.threadCpuTimeNanos()-t0;
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
                     long up=SystemClock.uptimeMillis();
-                    if(router!=null){int act=yield.tick(up,(live||revOn)&&volume>0||beepMix!=null,lastGain);
+                    if(router!=null){int act=yield.tick(up,(live||revOn)&&volume>0||beep.get()!=null,lastGain);
                         if(act==SoundYield.ACT_OPEN||act==SoundYield.ACT_REGRAB){yield.ownStartCalled(up);boolean ok=micomStart(router,micom);
-                            if(act==SoundYield.ACT_OPEN)yield.openResult(ok,up);else yield.regrabResult(ok,up);open=ok;
+                            if(act==SoundYield.ACT_OPEN)yield.openResult(ok,up);else yield.regrabResult(ok,up);open=ok;if(ok)pathType=micom;
                             android.util.Log.i("VehicleDash","Engine sound: "+(act==SoundYield.ACT_OPEN?"open":"regrab")+" "+ok);}
                         else if(act==SoundYield.ACT_CLOSE){
-                            if(open&&!yield.skipEnd(up)){yield.ownEndCalled(up);endMicom(router,micom);}
+                            pathType=-1;if(open&&!yield.skipEnd(up)){yield.ownEndCalled(up);endMicom(router,micom);}
                             if(open)android.util.Log.i("VehicleDash","Engine sound: closed, voices "+yield.activeSources(up));
                             open=false;}}
                     double g=open?yield.gain(up):0,g0=lastGain;lastGain=g;   // closed: silent, so nothing leaks into a voice's channel
@@ -137,11 +142,11 @@ final class EngineSound implements Runnable {
                 }
                 if((made+=blk)>=30*EngineSynth.RATE){android.util.Log.i("VehicleDash","Engine sound: "+cost/1000000*EngineSynth.RATE/made+" ms of CPU per s of sound, rpm "+(rpm.valid?(int)rpm.value:-1));cost=0;made=0;}
                 if(synth.flames!=flames){flames=synth.flames;if(volume>0)EngineSynth.flameAt=now+aheadMs;}
-                short[] bm=beepMix;   // with 양보 on, a beep waits for the path (opened for it on the next block) and is dropped while a voice speaks
-                if(bm!=null&&yield!=null&&!open){if(yield.yielding(SystemClock.uptimeMillis()))beepMix=null;bm=null;}
-                if(bm!=null){int bp=beepPos;float bg=beepGain;
-                    for(int i=0;i<blk&&bp<bm.length;i++,bp++){f[i]=ShiftGuide.Beep.soft(f[i]+(bm[bp]/32000f)*bg);}
-                    beepPos=bp;if(bp>=bm.length)beepMix=null;}
+                Beep bm=beep.get();   // with 양보 on, a beep waits for the path (opened for it on the next block) and is dropped while a voice speaks
+                if(bm!=null&&yield!=null&&!open){if(yield.yielding(SystemClock.uptimeMillis()))beep.compareAndSet(bm,null);bm=null;}
+                if(bm!=null){int bp=bm.pos;float bg=bm.gain;short[] bq=bm.pcm;
+                    for(int i=0;i<blk&&bp<bq.length;i++,bp++){f[i]=ShiftGuide.Beep.soft(f[i]+(bq[bp]/32000f)*bg);}
+                    bm.pos=bp;if(bp>=bq.length)beep.compareAndSet(bm,null);}
                 for(int i=0;i<blk;i++)pcm[i]=(short)Math.round(f[i]*32000);
                 // MODE_STREAM write blocks on a full buffer and paces the loop; a negative return is an error, not
                 // back-pressure, so stop rather than spin the CPU rewriting a dead track.
@@ -150,7 +155,8 @@ final class EngineSound implements Runnable {
             }
         }catch(RuntimeException e){android.util.Log.e("VehicleDash","Engine sound stopped",e);}
         finally{
-            EngineSynth.voiced=false;
+            EngineSynth.voiced=false;pathType=-1;
+            if(thread==Thread.currentThread()){diedAt=SystemClock.uptimeMillis();dead=true;android.util.Log.w("VehicleDash","Engine sound: the thread ended by itself, again in "+RETRY_MS+" ms");}
             if(track!=null){try{track.stop();}catch(IllegalStateException ignored){/* never started */}track.release();}
             if(ears!=null)ears.unregister();
             if(router!=null&&(yield==null||open&&!yield.skipEnd(SystemClock.uptimeMillis())))endMicom(router,micom);

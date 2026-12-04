@@ -24,7 +24,7 @@ public final class CarEngineThreadTest {
             CarEngine.CarState st=CarEngine.state;if(st==null)continue;reads++;
             check(st.seq>=lastSeq,"a state went back: "+st.seq+" after "+lastSeq);lastSeq=st.seq;
             Telemetry.Sample first=st.samples[0],speed=st.samples[7];
-            Telemetry.Sample[] mine=st.samples.clone();Glide.rpm(mine,st.at);   // the screens' copy, changed
+            Telemetry.Sample[] mine=st.samples.clone();Glide.rpm(mine,st.at,st.at);   // the screens' copy, changed
             if(CarEngine.onMain(st,1,ClusterPicker.OVERVIEW,downs))mains++;
             float g=CarEngine.stats.maxSpeed;check(!Float.isInfinite(g),"stats read");
             check(st.samples[0]==first&&st.samples[7]==speed&&st.cue!=null,"a published state is never changed");

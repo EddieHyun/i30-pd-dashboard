@@ -183,7 +183,7 @@ final class ShiftBeep implements Runnable {
         catch(RuntimeException e){android.util.Log.w("VehicleDash","Shift beep failed",e);}
         finally{
             if(track!=null){try{track.stop();}catch(IllegalStateException ignored){/* never started */}track.release();}
-            if(router!=null)EngineSound.endMicom(router,MICOM_ALARM);
+            if(router!=null&&EngineSound.pathType!=MICOM_ALARM)EngineSound.endMicom(router,MICOM_ALARM);   // not while the engine sound, started meanwhile, holds the same path
             busy=false;
         }
     }

@@ -27,9 +27,12 @@ public final class Glide {
 
     private static final Glide RPM=new Glide();
     /** The rpm of a frame's snapshot, moved to where the engine is by now. One dashboard, one state. */
-    static void rpm(Telemetry.Sample[] s,long now){
+    /** snapAt: when the snapshot was taken (the engine's tick, CarState.at) - the sample's age counts from there, so
+     *  the same sample has the same arrival on every frame that draws it (2026-12-04: counted from the frame's time
+     *  it moved with each frame and the trend was thrown away on the second one). */
+    public static void rpm(Telemetry.Sample[] s,long snapAt,long now){
         Telemetry.Sample r=s[0];
         if(!r.valid||r.ageMs==Long.MAX_VALUE){RPM.reset();return;}
-        s[0]=new Telemetry.Sample(RPM.value(r.value,now-r.ageMs,now),true,r.changed,r.seen,r.stale,r.ageMs);
+        s[0]=new Telemetry.Sample(RPM.value(r.value,snapAt-r.ageMs,now),true,r.changed,r.seen,r.stale,r.ageMs);
     }
 }

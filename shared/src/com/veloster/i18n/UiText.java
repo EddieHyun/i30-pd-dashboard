@@ -990,6 +990,7 @@ public final class UiText {
         EN.put("시간 그래프","Values over time");
         EN.put("시간 요금 · %d초당 100원","Time fare · 100 won per %d s");
         EN.put("시간 초과 · 취소됨","Timed out · disarmed");
+        EN.put("시계가 아직 맞지 않습니다. 날짜를 직접 넣어 주세요","The clock is not set yet. Enter the date by hand");
         EN.put("시계외","out of area");
         EN.put("시계외 %d%%","out of area %d%%");
         EN.put("시계외 없음","no out-of-area rate");

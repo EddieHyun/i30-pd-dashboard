@@ -18,6 +18,10 @@ public final class GlideTest {
         check(near(g.value(3900,160,200),3850),"falling: ahead downwards");
         g.reset();
         check(near(g.value(2000,500,540),2000),"after a reset: one sample again");
+        // the dashboard: one snapshot (taken by the engine's tick at 1000, the rpm then 20 ms old) drawn on two frames
+        com.veloster.vehicle.Telemetry.Sample[] a={new com.veloster.vehicle.Telemetry.Sample(2000,true,false,true,false,20)},b={new com.veloster.vehicle.Telemetry.Sample(2100,true,false,true,false,20)},b2=b.clone();
+        Glide.rpm(a,1000,1000);Glide.rpm(b,1080,1090);float first=b[0].value;Glide.rpm(b2,1080,1107);
+        check(first>2100&&b2[0].value>first,"the same sample on the next frame keeps its trend ("+first+" then "+b2[0].value+")");
         System.out.println("PASS "+checks+" glide checks");
     }
 }

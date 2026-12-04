@@ -30,6 +30,7 @@ final class MaintDialogs {
     /** Changed today, at the odometer now (a date only for the items kept by date when the odometer is not in yet). */
     private static void today(Activity a,MaintItems.Store s,MaintItems.Id id,float odo,Runnable after){
         boolean dateOnly=id==MaintItems.Id.BRAKE_FLUID||id==MaintItems.Id.WIPER||id==MaintItems.Id.TIRE_AIR||id==MaintItems.Id.BATTERY;
+        if(MaintItems.today()<MaintJudge.CLOCK_FLOOR){Toast.makeText(a,UiText.t("시계가 아직 맞지 않습니다. 날짜를 직접 넣어 주세요"),Toast.LENGTH_LONG).show();return;}   // a record dated before the clock was set reads as years overdue once it is
         if(Float.isNaN(odo)&&!dateOnly){Toast.makeText(a,UiText.t("오도미터를 아직 받지 못했습니다"),Toast.LENGTH_SHORT).show();return;}
         int km=Float.isNaN(odo)?-1:Math.round(odo);MaintItems.Rec r=MaintItems.load(s,id);r.km=km;r.date=MaintItems.today();
         if(id==MaintItems.Id.TIRE_REPLACE){dotDialog(a,s,r,id,after);return;}

@@ -14,13 +14,14 @@ public final class DashboardActivity extends Activity {
     private NaviOsd naviOsd;private NaviHud naviHud;
     protected void onCreate(Bundle saved){
         super.onCreate(saved);
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);   // BootReceiver lowered the main thread for the boot rush: the set-up below must not run at that
         LanguageSettings.init(this);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,WindowManager.LayoutParams.FLAG_FULLSCREEN);
         setContentView(new FrameLayout(this));
         VehicleDash.attachStandalone(this);
         naviHud=NaviHud.attach(this);naviOsd=NaviOsd.attach(this);naviHud.follow(naviOsd);   // light views: a receiver and a timer only while on screen
-        VehicleDash.openScreen(this,getIntent().getIntExtra("screen",-1));   // the floating window's 정비 reminder
+        if(saved==null)VehicleDash.openScreen(this,getIntent().getIntExtra("screen",-1));   // the floating window's 정비 reminder; not again when the activity is made anew from its saved state
     }
     // the car data is held (VehicleDataClient.hold) while on screen; the floating window takes its own hold on the way out
     // (FloatService.startIfOn) before this one goes, so nothing is cleared or asked twice

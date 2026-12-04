@@ -1766,6 +1766,7 @@
   "주기 바꾸기": "Change interval",
   "이 항목의 교환 기록을 지웁니다.": "Clears this item's record.",
   "오도미터를 아직 받지 못했습니다": "No odometer yet",
+  "시계가 아직 맞지 않습니다. 날짜를 직접 넣어 주세요": "The clock is not set yet. Enter the date by hand",
   "교환 때 주행거리 km": "Odometer at the change, km",
   "DOT 4자리 (주·연, 예 2324)": "DOT 4 digits (week, year, e.g. 2324)",
   "날짜 (yyyymmdd)": "Date (yyyymmdd)",
