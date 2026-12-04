@@ -27,7 +27,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-04'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-12-04b'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -739,8 +739,20 @@ $BOOT_TOOLS
 EOF_TOOLS
   BJ="$TD/$BUILDER_JAR"
   if [ -z "$TOOL_DIR" ]; then   # our builder: from the public release (stable first, then the test pre-release)
-    rm -f "$BJ"
-    curl -fsSL -o "$BJ" "$RELEASES/latest/download/$BUILDER_JAR" 2>>"$LOG" || curl -fsSL -o "$BJ" "$RELEASES/download/test/$BUILDER_JAR" 2>>"$LOG" || rm -f "$BJ"
+    # 받은 빌더는 이 PC에서 돌리는 코드다: 그 릴리스 정보(GitHub API)의 크기·SHA-256과 같을 때만 쓴다(위 새 설치기 확인과 같은 방법).
+    # 릴리스 정보를 못 받았거나 digest가 없어도 쓰지 않는다.
+    rm -f "$BJ"; bmeta=''
+    for bw in latest tags/test; do
+      if [ "$bw" = latest ]; then bu="$RELEASES/latest/download/$BUILDER_JAR"; else bu="$RELEASES/download/test/$BUILDER_JAR"; fi
+      curl -fsSL -o "$BJ" "$bu" 2>>"$LOG" || { rm -f "$BJ"; continue; }
+      curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$CF/release.json" "$API/$bw" 2>>"$LOG" && bmeta="$(asset_meta "$CF/release.json" "$BUILDER_JAR")"
+      break
+    done
+    [ -f "$BJ" ] || bdie "빌더($BUILDER_JAR)를 받지 못했습니다. $RELEASES" 2
+    set -- $bmeta   # 크기 digest 주소
+    { [ -n "$2" ] && [ "$2" != - ] && [ "$(wc -c < "$BJ" | tr -d ' ')" = "$1" ] && [ "$2" = "sha256:$(sha_ "$BJ")" ]; } \
+      || { log "빌더 확인 실패($bw): 릴리스 정보 '$bmeta', 받은 파일 $(wc -c < "$BJ" | tr -d ' ') B sha256:$(sha_ "$BJ")"; rm -f "$BJ"
+           bdie "빌더($BUILDER_JAR)가 릴리스 정보(크기·SHA-256)와 맞는지 확인하지 못해 쓰지 않습니다. 다시 실행해 보세요." 2; }
   fi
   [ "$(head -c 2 "$BJ" 2>/dev/null)" = 'PK' ] || bdie "빌더($BUILDER_JAR)를 받지 못했습니다. $RELEASES" 2
 
