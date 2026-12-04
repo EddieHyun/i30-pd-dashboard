@@ -58,7 +58,8 @@ final class VfdCluster extends ClusterKit {
         boolean turbo=!Float.isNaN(boost)&&boost>0.4f;
         if(turbo)round(c,434,430,504,452,4,AMB);else outline(c,434,430,504,452,4,1,AMB_GHOST);
         text(c,"TURBO",469,447,15,turbo?0xff1a0e00:AMB_GHOST,Paint.Align.CENTER,android.graphics.Typeface.DEFAULT_BOLD);
-        seg7(c,Float.isNaN(boost)?"---":(boost<0?"-":" ")+Fmt.f("%.1f",Math.abs(boost)),584,428,24,ON,GHOST,false);
+        String bs=Float.isNaN(boost)?"---":Fmt.f("%.1f",boost);   // the minus of the rounded number: -0.04 bar reads " 0.0", not "-0.0"
+        seg7(c,bs.charAt(0)=='-'?bs:" "+bs,584,428,24,ON,GHOST,false);
         float odo=v(Telemetry.ODOMETER);
         seg7(c,fmt("%.0f",odo).replace("—","------"),764,384,22,ON,GHOST,false);mono(c,"ODO",612,400,12,DIM,Paint.Align.LEFT);
         seg7(c,st==null?"---.-":Fmt.f("%.1f",trip()),764,412,22,ON,GHOST,false);mono(c,"TRIP",612,428,12,DIM,Paint.Align.LEFT);

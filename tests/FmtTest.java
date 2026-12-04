@@ -2,7 +2,8 @@ import com.veloster.vehicle.Fmt;
 import java.util.Locale;
 import java.util.Random;
 
-/** Fmt matches String.format(Locale.US, …) on the dashboard's formats, apart from rare last-digit ties. */
+/** Fmt matches String.format(Locale.US, …) on the dashboard's formats, apart from rare last-digit ties and the minus of a
+ *  value that prints as zero ("-0.0" is "0.0" here). */
 public final class FmtTest {
     public static void main(String[] a) {
         String[] f1 = {"%.0f", "%.1f", "%.2f", "%.3f", "%+.1f", "%+.2f", "%.2f g", " / %.1f bar", "GPS ±%.0f m", "PEAK %.2f g", "%.0f km/h", "%5.1f", "%-6.1f|", "%06.2f"};
@@ -13,6 +14,7 @@ public final class FmtTest {
             float v = (float) ((r.nextDouble() - 0.5) * Math.pow(10, r.nextInt(6)));
             for (String f : f1) {
                 String want = String.format(Locale.US, f, v), got = Fmt.f(f, v); n++;
+                if (minusZero(want)) want = String.format(Locale.US, f, 0f);   // every digit zero: no minus, as zero itself prints
                 if (!want.equals(got)) {
                     // only a tie at the last digit may differ (Formatter rounds the shortest decimal digits)
                     int p = f.contains(".3") ? 3 : f.contains(".2") ? 2 : f.contains(".1") ? 1 : 0;
@@ -30,11 +32,20 @@ public final class FmtTest {
         }
         check(Fmt.f("%d:%02d", 5, 7).equals("5:07") && Fmt.f("%d:%02d:%02d", 1, 2, 3).equals("1:02:03") && Fmt.f("%.0f→%.0f", 0, 100).equals("0→100"), "several values");
         check(Fmt.f("%.1f", Float.NaN).equals("NaN") && Fmt.f("%.0f", Double.POSITIVE_INFINITY).equals("Infinity"), "non-finite falls back");
-        check(Fmt.f("%.1f", -0.04).equals(String.format(Locale.US, "%.1f", -0.04)), "negative rounding to zero keeps its sign as Formatter does");
+        // a negative that rounds to zero prints as zero does: no "-0.0" boost, no "-0" coolant
+        same(Fmt.f("%.1f", -0.04), "0.0"); same(Fmt.f("%.0f", -0.4), "0"); same(Fmt.f("%.2f", -0.004), "0.00"); same(Fmt.f("%.1f", -0.0), "0.0");
+        same(Fmt.f("%+.2f", -0.001), "+0.00"); same(Fmt.f("%+.1f", -0.04), "+0.0"); same(Fmt.f("%+.0f", -0.2), "+0");
+        same(Fmt.f("%5.1f", -0.04), "  0.0"); same(Fmt.f("%06.2f", -0.001), "000.00"); same(Fmt.f("%-6.1f|", -0.04), "0.0   |");
+        same(Fmt.f("%.2f bar", -0.001), "0.00 bar"); same(Fmt.f("%d", -0.0), "0"); same(Fmt.f("%+d", -0.0), "+0");
+        same(Fmt.f("%.1f / %.1f", -0.04, -0.06), "0.0 / -0.1");
+        same(Fmt.f("%+.2f", -0.05), "-0.05"); same(Fmt.f("%.1f", -0.05), "-0.1"); same(Fmt.f("%.0f", -0.5), "-1"); same(Fmt.f("%.1f", -10.04), "-10.0");   // real negatives keep theirs
         check(Fmt.f("%,d %s".substring(0, 3), 1234).equals("1,234"), "grouping");
         check(Fmt.f("% d", 5).equals(String.format(Locale.US, "% d", 5)), "a space flag falls back to Formatter");
         check(Fmt.f("100%% %.0f", 3).equals("100% 3"), "percent sign");
         System.out.println("PASS " + n + " format checks (" + ties + " last-digit ties)");
     }
     static void check(boolean v, String m) { if (!v) throw new AssertionError(m); }
+    static void same(String got, String want) { if (!want.equals(got)) throw new AssertionError("\"" + got + "\" should be \"" + want + "\""); }
+    /** A minus in front of nothing but zeros. */
+    static boolean minusZero(String s) { if (s.indexOf('-') < 0) return false; for (int i = 0; i < s.length(); i++) if (s.charAt(i) >= '1' && s.charAt(i) <= '9') return false; return true; }
 }
