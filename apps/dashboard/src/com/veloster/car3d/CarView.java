@@ -144,7 +144,7 @@ final class CarView extends FrameLayout implements Runnable {
                 renderer.setModel(m, base, glow);
                 loaded = true;
                 android.util.Log.i("Car3D", "mesh " + m.chunks.length + " chunks, " + m.triangles + " triangles");
-            } catch (Exception e) {
+            } catch (Throwable e) {   // an OutOfMemoryError too: the message, not a dead app
                 failure = UiText.t("3D 모델을 불러오지 못했습니다");
                 com.veloster.diagnostics.ErrorLog.record("car3d_load", e);
                 android.util.Log.e("Car3D", "model load failed", e);
@@ -162,7 +162,7 @@ final class CarView extends FrameLayout implements Runnable {
                 Bitmap sharp = bitmap(app, CarScene.FILES[which]), small = sharp;
                 while (small.getWidth() > 512) small = Bitmap.createScaledBitmap(small, small.getWidth() / 2, small.getHeight() / 2, true);
                 if (which == scene) { renderer.setScene(which); renderer.setBackdrop(sharp, small); }
-            } catch (Exception e) {
+            } catch (Throwable e) {   // out of memory decoding the panorama: the backdrop stays as it was
                 com.veloster.diagnostics.ErrorLog.record("car3d_backdrop", e);
                 android.util.Log.e("Car3D", "backdrop load failed", e);
             }
@@ -226,14 +226,25 @@ final class CarView extends FrameLayout implements Runnable {
         // compositor blends it over the 3D surface). Redrawn when its status line changes, while touched, or every 0.5 s
         // (anything else that changes it invalidates it itself); it was every loop, 30 a second.
         int hm = CarProbe.hudMs;
-        String st = hm == 0 ? hud.status() : null;
-        if (hm < 0 || touchDown || (hm == 0 ? !st.equals(lastStatus) || now - lastHud >= 500 : now - lastHud >= hm)) { hud.invalidate(); lastHud = now; lastStatus = st; }
+        long st = hm == 0 ? statusKey() : 0;
+        if (hm < 0 || touchDown || (hm == 0 ? st != lastStatus || now - lastHud >= 500 : now - lastHud >= hm)) { hud.invalidate(); lastHud = now; lastStatus = st; }
         postDelayed(this, changed || touchDown ? FRAME_MS : IDLE_MS);
     }
 
     private long lastRender, lastHud;
-    private String lastStatus;
+    private long lastStatus = -1;
     private boolean pendingRender;
+
+    /** The numbers hud.status() prints, rounded as it prints them, in one value: the loop compares this each tick instead of
+     *  formatting the line twice (the HUD formats it when it draws). The signs are in it for "-0.00" / "+0.00". */
+    private long statusKey() {
+        boolean noG = Float.isNaN(gLong) || Float.isNaN(gLat);
+        long k = (state.live ? 1 : 0) | (noG ? 2 : 0) | (Float.isNaN(state.steerDeg) ? 4 : 0) | (Float.isNaN(state.speedKmh) ? 8 : 0) | (gLong < 0 ? 16 : 0) | (gLat < 0 ? 32 : 0);
+        k = k << 11 | (noG ? 0 : Math.round(gLong * 100) & 2047); k = k << 11 | (noG ? 0 : Math.round(gLat * 100) & 2047);
+        if (!state.live) return k;   // steering, wheels and speed are on the line only with the car's signals
+        k = k << 12 | (Math.round(state.steerDeg) & 4095); k = k << 12 | (Math.round(state.wheelDeg * 10) & 4095);
+        return k << 12 | (Math.round(state.speedKmh) & 4095);
+    }
 
     private boolean stateChanged() {
         boolean c = state.wheelDeg != lastWheel || state.rollDeg != lastRoll;
@@ -248,13 +259,13 @@ final class CarView extends FrameLayout implements Runnable {
     /** The renderer behind a guard: a GPU or shader failure shows a message instead of taking the dashboard down. */
     private final class Safe implements GLSurfaceView.Renderer {
         private boolean broken;
-        @Override public void onSurfaceCreated(GL10 g, EGLConfig c) { if (!broken) try { renderer.onSurfaceCreated(g, c); } catch (RuntimeException e) { fail(e); } }
-        @Override public void onSurfaceChanged(GL10 g, int w, int h) { if (!broken) try { renderer.onSurfaceChanged(g, w, h); } catch (RuntimeException e) { fail(e); } }
+        @Override public void onSurfaceCreated(GL10 g, EGLConfig c) { if (!broken) try { renderer.onSurfaceCreated(g, c); } catch (Throwable e) { fail(e); } }
+        @Override public void onSurfaceChanged(GL10 g, int w, int h) { if (!broken) try { renderer.onSurfaceChanged(g, w, h); } catch (Throwable e) { fail(e); } }
         @Override public void onDrawFrame(GL10 g) {
             if (broken) { android.opengl.GLES20.glClearColor(0.035f, 0.04f, 0.055f, 1); android.opengl.GLES20.glClear(android.opengl.GLES20.GL_COLOR_BUFFER_BIT); return; }
-            try { renderer.onDrawFrame(g); } catch (RuntimeException e) { fail(e); }
+            try { renderer.onDrawFrame(g); } catch (Throwable e) { fail(e); }
         }
-        private void fail(RuntimeException e) {
+        private void fail(Throwable e) {   // Throwable: an OutOfMemoryError on an upload is a message too
             broken = true;
             failure = UiText.t("3D 화면을 그릴 수 없습니다");
             com.veloster.diagnostics.ErrorLog.record("car3d_gl", e);
