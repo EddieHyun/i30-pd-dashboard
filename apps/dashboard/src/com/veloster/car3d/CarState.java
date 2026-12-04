@@ -67,7 +67,7 @@ public final class CarState {
     private long last = Long.MIN_VALUE, testStart = Long.MIN_VALUE;
     /** Body on its springs: pitch (deg, positive = nose down) and roll (deg, positive = left side up), wheels stay put. */
     public float pitchDeg, rollBodyDeg;
-    private float pitchVel, rollVel;
+    private float pitchVel, rollVel, pitchTo, rollTo;   // spring speed; where the G puts the body (the spring's targets)
     /** G driving the body this frame (longitudinal: + accelerating, - braking; lateral: + = cornering left), 0 when unknown. */
     public float longG, latG;
     /** Flip if the car's lateral G sensor turns out to read + in right-hand bends (sign unverified on the car). */
@@ -155,8 +155,8 @@ public final class CarState {
     private void suspension(float gLong, float gLat, float dt) {
         longG = clamp(Float.isNaN(gLong) ? 0f : gLong, -1.5f, 1.5f);
         latG = clamp(Float.isNaN(gLat) ? 0f : gLat * LAT_SIGN, -1.5f, 1.5f);
-        float pt = clamp(-longG * PITCH_PER_G, -MAX_PITCH, MAX_PITCH);   // braking: nose down
-        float rt = clamp(latG * ROLL_PER_G, -MAX_ROLL, MAX_ROLL);        // turning left leans the body right: left side up
+        float pt = pitchTo = clamp(-longG * PITCH_PER_G, -MAX_PITCH, MAX_PITCH);   // braking: nose down
+        float rt = rollTo = clamp(latG * ROLL_PER_G, -MAX_ROLL, MAX_ROLL);        // turning left leans the body right: left side up
         // Damped spring in 10 ms steps (stable even at the 5 Hz idle tick).
         for (float left = dt; left > 1e-4f; left -= 0.01f) {
             float h = Math.min(0.01f, left);
@@ -170,7 +170,7 @@ public final class CarState {
     public boolean animating() {
         if (leftActive || rightActive || Math.abs(speedKmh) > 0.1f) return true;
         for (int h = 0; h < OPENINGS; h++) if (open[h] != (openTarget[h] ? 1f : 0f)) return true;
-        if (Math.abs(pitchVel) > 0.02f || Math.abs(rollVel) > 0.02f || Math.abs(longG) > 0.01f || Math.abs(latG) > 0.01f) return true;
+        if (Math.abs(pitchVel) > 0.02f || Math.abs(rollVel) > 0.02f || Math.abs(pitchTo - pitchDeg) > 0.01f || Math.abs(rollTo - rollBodyDeg) > 0.01f) return true;   // the body not at rest yet (a steady G, parked on a slope, is rest)
         for (int g = 0; g < GROUPS; g++) if (Math.abs(glow[g] - target[g]) > 0.002f) return true;
         float want = Float.isNaN(steerDeg) ? 0f : clamp(-steerDeg / STEER_RATIO, -MAX_WHEEL_DEG, MAX_WHEEL_DEG);
         return Math.abs(want - wheelDeg) > 0.01f;

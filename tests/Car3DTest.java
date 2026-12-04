@@ -177,6 +177,16 @@ public class Car3DTest {
         check(Math.abs(parked.pitchDeg) < 0.01f && Math.abs(parked.rollBodyDeg) < 0.01f, "test buttons never tilt the body, only the G sensor does");
         for (int i = 0; i < 60; i++) parked.update(null, 0, tp += 33);
         check(Math.abs(parked.pitchDeg) < 0.2f, "released: settles back level");
+        // parked on a slope: a steady G tilts the body once, then nothing moves and the view may idle
+        CarState slope = new CarState(); long tl = 120_000;
+        slope.update(null, 0f, 0f, 0, tl);
+        slope.update(null, 0.05f, 0.03f, 0, tl += 33);
+        check(slope.animating(), "the G changed: the body is on its way to the new angle");
+        for (int i = 0; i < 150; i++) slope.update(null, 0.05f, 0.03f, 0, tl += 33);
+        check(Math.abs(slope.pitchDeg + 0.05f * CarState.PITCH_PER_G) < 0.01f && Math.abs(slope.rollBodyDeg - 0.03f * CarState.ROLL_PER_G) < 0.01f, "steady G: the body rests at its angle " + slope.pitchDeg + " / " + slope.rollBodyDeg);
+        check(!slope.animating(), "steady G (parked on a slope): settled, not animating");
+        slope.update(null, -0.4f, 0.03f, 0, tl += 33);
+        check(slope.animating(), "braking: moving again");
         float r0 = live.rollDeg; live.update(sig.snapshot(t0 + 600), 0, t0 + 600);
         float dr = ((live.rollDeg - r0) % 360 + 360) % 360;
         check(Math.abs(dr - CarState.ROLL_CAP_DPS * 0.1f) < 1f, "the drawn wheel turns at the capped rate when fast");
