@@ -8,8 +8,8 @@
 
 stable: run it on a checkout whose HEAD is origin/main plus the commits to release (cherry-pick or fast-forward
 first). It runs the host tests, builds and signs the dashboard APK, takes the other assets from the latest release
-(or from --asset NAME=PATH), and with --publish pushes HEAD to main, tags the next version (or --version vX.Y.Z),
-creates the release and downloads the files from /releases/latest to compare their hashes.
+(or from --asset NAME=PATH), and with --publish tags the next version (or --version vX.Y.Z), pushes HEAD to main and
+the tag in one atomic push, creates the release and downloads the files from /releases/latest to compare their hashes.
 test: HEAD must be origin/beta. Replaces the dashboard APK of the `test` release, checks the stored digest, and edits
 the notes from the CURRENT GitHub text (other sessions edit them too): title and the stable version in the header.
 USB update bundle (both): i30-usb-update.zip is made from the release's dashboard APK and its My Apps APK (stable: the
@@ -36,7 +36,8 @@ REPO = "sung9155/i30-pd-dashboard"
 DASH = "dashboard-i30pd-platform.apk"
 HUB = "myapps-i30pd-platform.apk"
 BUNDLE = "i30-usb-update.zip"   # the USB update (docs/USB_UPDATE.md), made by scripts/usb_update.py
-CERT8 = "c8a2e9bc"   # the public AOSP platform test certificate
+CERT = "c8a2e9bccf597c2fb6dc66bee293fc13f2fc47ec77bc6b2b0d52c11f51192ab8"   # the public AOSP platform test certificate (SHA-256)
+CERT8 = CERT[:8]   # as the notes show it
 IS_WIN = os.name == "nt"
 EXE, BAT = (".exe", ".bat") if IS_WIN else ("", "")
 
@@ -81,6 +82,15 @@ def preflight(branch_ref):
     print("HEAD", sh("git", "log", "--oneline", "-1", capture=True))
 
 
+def check_signer(t, apk):
+    """Stop unless the APK verifies and its one signer is the platform certificate: the whole SHA-256, not a part of it."""
+    sh(t["apksigner"], "verify", apk)
+    certs = sh(t["apksigner"], "verify", "--print-certs", apk, capture=True)
+    found = [d.replace(":", "") for d in re.findall(r"^signer #\d+ certificate sha-256 digest: *([0-9a-f:]+)\s*$", certs.lower(), re.M)]
+    if found != [CERT]:
+        sys.exit(f"{Path(apk).name} is not signed with the expected platform certificate ({CERT8}…): " + (", ".join(found) or "no signer found"))
+
+
 def build(t, out, name):
     env = dict(os.environ, JAVA_HOME=str(t["java"].parents[1]))
     os.environ.update(env)
@@ -96,10 +106,7 @@ def build(t, out, name):
     apk = out / DASH
     sh(t["apksigner"], "sign", "--key", t["pk8"], "--cert", t["cert"], "--v1-signing-enabled", "true", "--v2-signing-enabled", "false",
        "--v3-signing-enabled", "false", "--min-sdk-version", "17", "--out", apk, aligned)
-    sh(t["apksigner"], "verify", apk)
-    certs = sh(t["apksigner"], "verify", "--print-certs", apk, capture=True)
-    if CERT8 not in certs.replace(":", "").lower():
-        sys.exit("The APK is not signed with the expected platform certificate (" + CERT8 + "…).")
+    check_signer(t, apk)
     print(f"{DASH}: {apk.stat().st_size:,} B  sha256 {sha(apk)}")
     return apk
 
@@ -123,6 +130,7 @@ def usb_bundle(t, out, dash, hub):
         print(f"WARNING: no update key ({key}): the release goes out WITHOUT {BUNDLE}")
     else:
         print("== USB update bundle")
+        check_signer(t, hub)   # My Apps comes from a release (or --asset), not from this build: the same certificate as the dashboard, or no bundle
         sh(sys.executable, "-X", "utf8", "scripts/usb_update.py", "--dashboard", dash, "--hub", hub, "--key", key, "--cert", t["cert"],
            "--aapt2", t["aapt2"], "--out", dst)
         return dst
@@ -175,9 +183,10 @@ def stable(a):
     if not a.publish:
         print("Dry run. Add --publish to push main, tag, release and verify.")
         return
-    sh("git", "push", "origin", "HEAD:refs/heads/main")
     sh("git", "tag", ver)
-    sh("git", "push", "origin", ver)
+    if sh("git", "push", "--atomic", "origin", "HEAD:refs/heads/main", "refs/tags/" + ver, check=False):   # main and the tag together, or neither
+        sh("git", "tag", "-d", ver)   # so the same command can run again
+        sys.exit(f"FAILED: git push of main and {ver}; nothing was published.")
     sh("gh", "release", "create", ver, "-R", REPO, "--verify-tag", "--latest", "--title", title, "--notes-file", notes_path, *files)
     print("== verify /releases/latest/download")
     bad = 0
