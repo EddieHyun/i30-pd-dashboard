@@ -628,13 +628,15 @@ public final class NeonRenderer {
      * the items do not shift as the numbers change. Sits right of the clock.
      */
     private void drawTripBar(Canvas c, DriveModel.State s) {
-        long secs = (long) (s.tripMs / 1000);
-        String time = secs >= 3600 ? (secs / 3600) + ":" + two((secs / 60) % 60) + ":" + two(secs % 60) : (secs / 60) + ":" + two(secs % 60);
-        String dist = String.format(java.util.Locale.US, "%.1f", s.tripKm);
-        String[] labels = {"TIME", "DIST"};
-        String[] values = {time, dist};
-        int[] tones = {HUD_PINK, HUD_CYAN};
-        float[] slot = {150, 140};
+        long secs = (long) (s.tripMs / 1000), km100 = (long) (s.tripKm * 100);
+        if (secs != tripSecs || km100 != tripKm100) {   // the texts once a second (or when the distance moved), not every 33 ms frame
+            tripSecs = secs; tripKm100 = km100;
+            tripValues[0] = secs >= 3600 ? (secs / 3600) + ":" + two((secs / 60) % 60) + ":" + two(secs % 60) : (secs / 60) + ":" + two(secs % 60);
+            tripValues[1] = String.format(java.util.Locale.US, "%.1f", s.tripKm);
+        }
+        String[] labels = TRIP_LABELS, values = tripValues;
+        int[] tones = TRIP_TONES;
+        float[] slot = TRIP_SLOT;
         float lc = 1.8f, vc = 2.4f, y = 16, x = W - 20;
         for (float w : slot) x -= w;
         x -= (slot.length - 1) * 14;
@@ -660,6 +662,12 @@ public final class NeonRenderer {
     // ---------------------------------------------------------------- arcade HUD
     static final int HUD_YELLOW = 0xffffe24a, HUD_ORANGE = 0xffff8a1e, HUD_PINK = 0xffff5fb8, HUD_CYAN = 0xff4ff2ff,
         HUD_WHITE = 0xfffff8ec, HUD_SHADOW = 0xcc12061e;
+    // the trip bar's fixed labels, colours and slot widths; its two texts, kept until the second or the distance changes
+    private static final String[] TRIP_LABELS = {"TIME", "DIST"};
+    private static final int[] TRIP_TONES = {HUD_PINK, HUD_CYAN};
+    private static final float[] TRIP_SLOT = {150, 140};
+    private final String[] tripValues = {"", ""};
+    private long tripSecs = Long.MIN_VALUE, tripKm100 = Long.MIN_VALUE;
 
     /**
      * Draws s in the 5x7 pixel font with its top-left at (x, y), cell px per font pixel. The upper rows use `top`,

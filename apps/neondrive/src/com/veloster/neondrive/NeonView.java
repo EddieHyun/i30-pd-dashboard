@@ -31,9 +31,11 @@ final class NeonView extends View implements Runnable {
     private int paint = -1, themeMode;
     private boolean clockOn;
     private long clockSecond = Long.MIN_VALUE;
+    /** Local time of day in minutes (the day / night theme), worked out with the clock once a second, not with a new Calendar every frame. */
+    private double nowMin;
     private static final String[] DAY_KO = {"일", "월", "화", "수", "목", "금", "토"}, DAY_EN = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
 
-    /** Formats the clock once a second, following the system 12/24-hour setting and language. */
+    /** Formats the clock (and sets nowMin) once a second, following the system 12/24-hour setting and language. */
     private void updateClock() {
         long wall = System.currentTimeMillis();
         if (wall / 1000 == clockSecond && clockOn == renderer.clock()) return;
@@ -43,6 +45,7 @@ final class NeonView extends View implements Runnable {
         boolean h24 = android.text.format.DateFormat.is24HourFormat(getContext());
         boolean ko = "ko".equals(com.veloster.i18n.UiText.language());
         int h = cal.get(java.util.Calendar.HOUR_OF_DAY), m = cal.get(java.util.Calendar.MINUTE);
+        nowMin = h * 60 + m + cal.get(java.util.Calendar.SECOND) / 60.0;
         String suffix = "";
         if (!h24) { suffix = h < 12 ? (ko ? "오전" : "AM") : (ko ? "오후" : "PM"); h = h % 12 == 0 ? 12 : h % 12; }
         String time = String.format(java.util.Locale.US, h24 ? "%02d:%02d" : "%d:%02d", h, m);
@@ -220,9 +223,7 @@ final class NeonView extends View implements Runnable {
         if (artwork != null) artwork.request(track);
         renderer.setMedia(track.title, track.artist, track.hasProgress() ? track.progress() : -1f, artwork == null ? null : artwork.bitmap());
         updateSun();
-        updateClock();
-        java.util.Calendar local = java.util.Calendar.getInstance();
-        double nowMin = local.get(java.util.Calendar.HOUR_OF_DAY) * 60 + local.get(java.util.Calendar.MINUTE) + local.get(java.util.Calendar.SECOND) / 60.0;
+        updateClock();   // nowMin too
         renderer.setTheme(Theme.resolve(themeMode, nowMin, sunriseMin, sunsetMin));
         float top = barBottom(gear);
         if (top > 0) { canvas.save(); canvas.clipRect(0, top, getWidth(), getHeight()); }   // the dashboard's header shows above
