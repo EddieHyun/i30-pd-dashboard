@@ -1188,11 +1188,14 @@ public final class PitRenderer {
         if(Float.isNaN(t[0])&&Float.isNaN(t[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
     }
     /** The TCU 22 01A5 pair for owners to check against a scanner or their mileage: odd / even, 1 decimal, not yet called the clutch life. */
+    /** Candidate names: never reused (A·B were the 22 01A6 pairs dropped in v1.17.10; 1·2·3 were shown for a day on 2026-12-04),
+     *  so an owner's "C" means one thing. The next new candidate is F. */
+    private static final String[] DCT_NAMES={"C","D","E"};
     private void lifeCard(Canvas c,float x,float y,float w,float h){
         panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
         fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+20,13,w-20,MUTED);   // owners report the number nearest their scanner
         long t=System.currentTimeMillis();String[] v=t-Telemetry.dctAt<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank
-        for(int k=0;k<3;k++){float ty=y+40+k*17;text(c,String.valueOf(k+1),x+10,ty,11,MUTED,true);
+        for(int k=0;k<3;k++){float ty=y+40+k*17;text(c,DCT_NAMES[k],x+10,ty,11,MUTED,true);
             String s=v==null?"—":v[k];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(14);
             text(c,s,x+w-12-NumText.width(s,paint),ty,14,BLUE,true);}
         if(v!=null)fitted(c,v[3],x+10,y+90,8,w-20,MUTED);   // the raw words: a photo of the card settles any other formula
