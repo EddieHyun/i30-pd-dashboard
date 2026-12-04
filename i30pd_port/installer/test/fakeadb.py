@@ -2,6 +2,7 @@ import sys,os,shutil,time
 # Fake adb for the PC installers (see run.sh). State next to this file: star.txt (☆ action), inst/<pkg>.apk (installed), tmp/ (pushed).
 # FAKE_STUCK=1: the ☆ reset call is accepted but changes nothing. FAKE_ABSENT=n: the first n 'devices' calls see no car.
 # FAKE_GONE=1: the cable comes out before the uninstall (uninstall and pm path answer with adb's error).
+# FAKE_NAVI=patched: the dashboard's navigation patch is on (com.mnsoft.navi under /data/app, else the stock /system/app one).
 # FAKE_CAP=<dir>: the car's /system/app/HKMC_SystemUI.* and /system/framework/*.odex (a capture, for 시동 안내 1초);
 # inst/com.android.systemui.apk = the SystemUI update is installed (versionCode 18), else the stock one (17).
 # FAKE_BUILD=<build>: another navi build (the installer asks whether to go on).
@@ -45,6 +46,7 @@ elif a[0]=='shell':
         if os.environ.get('FAKE_STUCK')!='1':open(st,'w').write(c[-1])
         print("Result: Parcel(00000000 00000001   '........')")
     elif c[:3]==['pm','path','com.android.systemui']:print('package:%s\r'%('/data/app/com.android.systemui-1.apk' if os.path.exists(SUI) else '/system/app/HKMC_SystemUI.apk'))
+    elif c[:3]==['pm','path','com.mnsoft.navi']:print('package:%s\r'%('/data/app/com.mnsoft.navi-1.apk' if os.environ.get('FAKE_NAVI')=='patched' else '/system/app/HKMC_Navi_ExSL.apk'))
     elif c[:2]==['pm','path']:
         if os.path.exists(os.path.join(inst,c[2]+'.apk')):print('package:/data/app/%s-1.apk\r'%c[2])
     elif c[:3]==['pm','install','-r']:shutil.copy(os.path.join(tmp,os.path.basename(c[3])),os.path.join(inst,PKG(c[3])+'.apk'));print('\tpkg: %s\r\nSuccess\r'%c[3])

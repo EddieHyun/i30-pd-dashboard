@@ -46,7 +46,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-11-28";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-04";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -56,6 +56,7 @@ final class Flow {
             {"myapps-i30pd-platform.apk", "com.veloster.carplayhub", "'내 앱'"}};
     /** '내 앱' points the ☆ button here (persist.sys.key.custom); with the app gone ☆ would do nothing. */
     static final String STAR = "com.veloster.carplayhub.STAR_KEY", STAR_NONE = "com.mobis.intent.action.CUSTOM_SHORTCUT";
+    static final String NAVI = "com.mnsoft.navi";   // the stock navigation; the dashboard's 내비 패치 installs over it
     /** Only these properties: a full getprop has the serial and Bluetooth addresses. */
     static final String[] PROPS = {"ro.product.name", "ro.product.device", "ro.build.product", "ro.build.version.incremental",
             "ro.build.fingerprint", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config", "persist.sys.dipo.state", "persist.sys.key.custom"};
@@ -115,6 +116,11 @@ final class Flow {
 
             if (mode == Mode.UNINSTALL) {
                 ui.say("\n■ 앱 삭제");
+                // The dashboard's 내비 패치 puts the patched navigation under /data/app (the stock one is in /system/app), and only
+                // the dashboard can put it back (원래대로): with the patch still on, nothing is removed.
+                if (adb.shell("pm path " + NAVI, 30_000).contains("package:/data/app/"))
+                    throw new Stop("내비 패치가 설치돼 있습니다. 차 화면에서 계기판 → 설정 → 내비 → 원래대로 를 먼저 한 뒤 다시 삭제하세요.\n"
+                            + "지금은 아무것도 지우지 않았습니다.");
                 if (prop(adb, "persist.sys.key.custom").equals(STAR)) {
                     // IModeManager.setCustomKey (transaction 34): the same call '내 앱' makes, no permission on the service side.
                     adb.shell("service call com.hkmc.micom.mode 34 s16 " + STAR_NONE, 15_000);

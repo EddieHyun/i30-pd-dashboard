@@ -3,7 +3,8 @@ header magic, byte-sum checksum, 4 KB payloads, the RSA token signature and the 
 Connection n plays scenario n: 1 new key (pubkey + prompt), 2 known key (signature) and a signature
 clash on the dashboard, 3 uninstall, 4 a navi that is not pd_kr, 5 install, 6 the same install again
 (pm path + RECV return what is installed), 7 diagnostics (log lines with a MAC, a phone number, a mail
-address), 8 install from a cached APK, 9-10 a drive recording that drops (9) and goes on after the reconnect (10).
+address), 8 install from a cached APK, 9-10 a drive recording that drops (9) and goes on after the reconnect (10),
+11 uninstall with the dashboard's navigation patch still on (pm path com.mnsoft.navi under /data/app).
 Installed packages carry over between connections.
 usage: fake_adbd.py PORT LOG SERVER_DIR"""
 import os, socket, struct, sys, base64
@@ -96,6 +97,7 @@ def session(s, no):
                     failed_once = True; out = 'Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]'
                 else: out = '\tpkg: %s\r\nSuccess' % p; installed[PKG(p)] = files[p]
             elif c.startswith('pm uninstall '): out = 'Success'; installed.pop(c[13:], None)
+            elif c == 'pm path com.mnsoft.navi': out = 'package:/data/app/com.mnsoft.navi-1.apk' if no == 11 else 'package:/system/app/HKMC_Navi_ExSL.apk'
             elif c.startswith('pm path '): out = 'package:/data/app/%s-1.apk' % c[8:] if c[8:] in installed else ''
             elif c.startswith('dumpsys package '):
                 out = ('Packages:\r\n  Package [%s] (41a0):\r\n    codePath=/data/app/%s-1.apk\r\n    versionCode=10 targetSdk=17\r\n    versionName=1.9\r\n'

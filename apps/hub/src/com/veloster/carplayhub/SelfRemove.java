@@ -23,12 +23,18 @@ import com.veloster.i18n.UiText;
  * where that is refused, the system's own uninstall screen opens for each app instead.
  */
 final class SelfRemove {
-    static final String DASHBOARD="com.veloster.dashboard";
+    static final String DASHBOARD="com.veloster.dashboard",NAVI="com.mnsoft.navi";
     static final long HOLD_MS=3000;
     private SelfRemove(){}
 
-    /** Step 1: what will go. */
+    /** Step 1: what will go. Not while the dashboard's 내비 패치 is on: only the dashboard can put the stock navigation back. */
     static void ask(final Activity a){
+        if(naviPatched(a)){
+            new AlertDialog.Builder(a).setTitle(UiText.t("대시보드 앱 삭제"))
+                .setMessage(UiText.t("내비 패치가 설치돼 있습니다.\n\n먼저 계기판 → 설정 → 내비 → 원래대로 를 한 뒤 다시 삭제하세요.\n지금은 아무것도 지우지 않았습니다."))
+                .setPositiveButton(UiText.t("확인"),null).show();
+            return;
+        }
         new AlertDialog.Builder(a).setTitle(UiText.t("대시보드 앱 삭제"))
             .setMessage(UiText.t("차를 팔거나 넘기기 전에 쓰는 기능입니다.\n\n삭제되는 것:\n· i30 계기판 앱과 그 설정 · 기록\n· 내 앱과 그 설정\n\n되돌리는 것:\n· ☆ 버튼을 원래 기능으로\n· 화면 가장자리 바로가기 버튼 끄기\n\n다시 쓰려면 설치기로 새로 설치하면 됩니다."))
             .setPositiveButton(UiText.t("계속"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){hold(a);}})
@@ -85,6 +91,11 @@ final class SelfRemove {
         }},"vn-self-remove").start();
     }
 
+    /** The navigation runs from /data/app: the dashboard's patch (the stock one is under /system/app). No navigation at all: false. */
+    static boolean naviPatched(Context c){
+        try{String p=c.getPackageManager().getApplicationInfo(NAVI,0).sourceDir;return p!=null&&p.startsWith("/data/app/");}
+        catch(PackageManager.NameNotFoundException e){return false;}
+    }
     static boolean installed(Context c,String pkg){
         try{c.getPackageManager().getPackageInfo(pkg,0);return true;}catch(PackageManager.NameNotFoundException e){return false;}
     }

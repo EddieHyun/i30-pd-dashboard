@@ -452,6 +452,7 @@ public final class UiText {
         EN.put("내비 알림을 계기판으로 넘기는 순정 내비 수정 · 차에서 만듦","Changes the factory navigation to hand its alerts to the dashboard · made in the car");
         EN.put("내비 패치","Navigation patch");
         EN.put("내비 패치 작업이 진행 중입니다","The navigation patch is in progress");
+        EN.put("내비 패치가 설치돼 있습니다.\n\n먼저 계기판 → 설정 → 내비 → 원래대로 를 한 뒤 다시 삭제하세요.\n지금은 아무것도 지우지 않았습니다.","The navigation patch is installed.\n\nFirst use Dashboard → Settings → Navi → Restore factory, then remove again.\nNothing has been removed.");
         EN.put("내비 효과음 · 차에서 무음","Navi effects · silent in car");
         EN.put("내비게이션 시스템을 재시작합니다. 화면·음악·PC 연결이 잠시 끊깁니다. 정차 중에 사용하세요.","Restart the head unit. The display, music and PC connection will be interrupted briefly. Use while parked.");
         EN.put("내비게이션 재시작","Restart head unit");

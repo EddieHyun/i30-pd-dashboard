@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Phone installer without a phone or a car: Flow + Adb on the desktop JDK against fake_adbd.py.
 # Covers new-key prompt, known-key signature, signature clash reinstall, uninstall (☆ put back), a non-pd_kr navi,
-# skipping an identical install, the masked diagnostics file, and installing from the kept APKs when the download fails.
+# skipping an identical install, the masked diagnostics file, installing from the kept APKs when the download fails,
+# and an uninstall that stops while the navigation patch is still on.
 set -euo pipefail
 cd "$(dirname "$0")"
 T=$(mktemp -d); trap 'kill $FAKE 2>/dev/null; rm -rf "$T"' EXIT
@@ -32,6 +33,8 @@ run diag 7 || fail "7 diagnostics"
 BASE="file:///nowhere/download" run install 8 || fail "8 kept APKs"
 printf 'DEX-JAR' > "$T/key/hscandump.jar"
 run record 9 || fail "9-10 drive recording"
+set +e; run uninstall 11; rc=$?; set -e
+[ $rc -eq 3 ] || fail "11 uninstall with the navi patch on should stop (rc=$rc)"
 
 L="$T/fake.log"
 grep -q 'FAKE ERROR' "$L" && fail "fake adbd rejected something"
@@ -70,4 +73,7 @@ assert t.index('# DROP') < t.index('conn10 0000'), 'drop marked between the part
 " "$Z" || fail "9-10 zip content"
 grep -q '다시 연결합니다' "$T/out9.txt" && grep -q '주행 기록을 만들었습니다' "$T/out9.txt" || fail "9-10 messages"
 [ ! -f "${Z%.zip}.txt" ] || fail "9 text left next to the zip"
-echo "OK: phone installer flow (9 scenarios)"
+c 3 | grep -q 'pm path com.mnsoft.navi' || fail "3 uninstall looks at the navi first (stock: goes on)"
+c 11 | grep -q 'pm path com.mnsoft.navi' && ! c 11 | grep -qE 'pm uninstall|service call' || fail "11 the navi patch is on: nothing may be removed"
+grep -q '내비 → 원래대로' "$T/out11.txt" && ! grep -qE '삭제 완료|순정 상태' "$T/out11.txt" || fail "11 says what to do first, never 삭제 완료"
+echo "OK: phone installer flow (10 scenarios)"

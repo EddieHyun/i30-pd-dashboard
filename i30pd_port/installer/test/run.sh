@@ -52,6 +52,9 @@ grep -q 'persist.sys.key.custom: com.veloster.carplayhub.STAR_KEY' "$D" && grep 
 ! grep -qE '00:1A:7D|1234-5678|kim@example|FAKE123' "$D" && ! grep -qF "$([ $WHO = win ] && cygpath -w "$USERPROFILE" || echo "$F/home")" "$D" && grep -q '<MAC>' "$D" && grep -q '<전화번호>' "$D" && grep -q '<메일>' "$D" && grep -q '<기기번호>' "$D" || { cp "$D" "$F/diag_$WHO.txt"; fail "4 diag masking"; }
 [ "$(grep -c 'draw avg' "$D")" -le 1500 ] || fail "4 log capped"
 cp "$D" "$F/diag_$WHO.txt"; rm -f "$D"
+if [ $WHO = win ]; then FAKE_NAVI=patched run -Uninstall; else FAKE_NAVI=patched run --uninstall; fi   # 내비 패치 still on: stops before anything is removed
+[ "$(cat $F/rc)" != 0 ] && grep -q '내비 → 원래대로' $F/out.txt && ! grep -qE '삭제 완료|순정 상태' $F/out.txt && grep -q 'pm path com.mnsoft.navi' $F/calls.log || fail "5 uninstall with the navi patch on: says what to do first"
+! grep -qE 'uninstall|service call' $F/calls.log && [ "$(ls $F/inst | wc -l | tr -d ' ')" = 2 ] && grep -q STAR_KEY $F/star.txt || fail "5 uninstall with the navi patch on: nothing removed, ☆ stays"
 if [ $WHO = win ]; then FAKE_GONE=1 run -Uninstall; else FAKE_GONE=1 run --uninstall; fi   # cable out mid-way: not "삭제 완료"
 [ "$(cat $F/rc)" != 0 ] && grep -q '연결이 끊긴' $F/out.txt && ! grep -q '삭제 완료' $F/out.txt || fail "5 uninstall with the car gone"
 echo com.veloster.carplayhub.STAR_KEY > "$F/star.txt"
