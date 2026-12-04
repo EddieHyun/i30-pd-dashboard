@@ -24,7 +24,7 @@ import com.veloster.i18n.UiText;
  */
 final class SelfRemove {
     static final String DASHBOARD="com.veloster.dashboard",NAVI="com.mnsoft.navi";
-    static final long HOLD_MS=3000;
+    static final long HOLD_MS=3000,SELF_MS=20000;   // SELF_MS: how long My Apps' own removal may take before the 삭제하는 중 dialog gives up (the dashboard gets 20 s too)
     private SelfRemove(){}
 
     /** Step 1: what will go. Not while the dashboard's 내비 패치 is on: only the dashboard can put the stock navigation back. */
@@ -68,7 +68,8 @@ final class SelfRemove {
         dialog.show();
     }
 
-    /** Puts things back, removes the dashboard (waiting for it to go), then removes this app. */
+    /** Puts things back, removes the dashboard (waiting for it to go), then removes this app only when the dashboard is really gone.
+     *  Whatever does not go within its time ends at the system's uninstall screens, so the 삭제하는 중 dialog never stays for good. */
     private static void remove(final Activity a){
         final Context c=a.getApplicationContext();
         final AlertDialog progress=new AlertDialog.Builder(a).setTitle(UiText.t("삭제하는 중")).setMessage(UiText.t("잠시 기다리세요. 끝나면 이 화면이 닫힙니다.")).setCancelable(false).create();
@@ -81,12 +82,16 @@ final class SelfRemove {
                 silent=delete(c,DASHBOARD);
                 for(int i=0;silent&&i<100&&installed(c,DASHBOARD);i++)SystemClock.sleep(200);   // up to 20 s
             }
-            final boolean ok=silent;
+            final boolean ok=silent&&!installed(c,DASHBOARD);   // delete() true = the call was taken, not that the package went
             a.runOnUiThread(new Runnable(){public void run(){
-                if(ok&&delete(c,c.getPackageName()))return;   // the process ends as the package goes
-                progress.dismiss();   // refused: the system's own uninstall screens, the dashboard first
-                if(installed(c,DASHBOARD))uninstallScreen(a,DASHBOARD);
-                uninstallScreen(a,c.getPackageName());
+                Runnable screens=new Runnable(){public void run(){   // refused or not done: the system's own uninstall screens, the dashboard first
+                    if(a.isFinishing())return;   // the screen was left meanwhile: its dialog went with it
+                    try{progress.dismiss();}catch(RuntimeException e){Log.w("VNCarPlayHub","remove: progress already gone",e);}
+                    if(installed(c,DASHBOARD))uninstallScreen(a,DASHBOARD);
+                    uninstallScreen(a,c.getPackageName());
+                }};
+                if(ok&&delete(c,c.getPackageName()))new Handler().postDelayed(screens,SELF_MS);   // the process ends as the package goes; still here then: it did not
+                else screens.run();
             }});
         }},"vn-self-remove").start();
     }
