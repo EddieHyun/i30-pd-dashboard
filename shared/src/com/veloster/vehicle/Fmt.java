@@ -6,6 +6,7 @@ package com.veloster.vehicle;
  * dashboard made dozens of them a frame. Handles literal text, %% and %[flags][width][.precision] with conversions
  * f, d and x and the flags + 0 , - (a space flag or anything else falls back to String.format). Rounding is half up at
  * the last digit (Formatter rounds the decimal digits of the value, so a tie like 0.125 can differ in the last place).
+ * A negative value that rounds to zero prints as zero does: "0.0" and "+0.00", where Formatter writes "-0.0" and "-0.00".
  * Formats are parsed once and kept. No Android: host-tested (FmtTest).
  */
 public final class Fmt {
@@ -87,7 +88,7 @@ public final class Fmt {
             whole = (long) av;
             if (s.conv == 'x' && neg) return false;
         }
-        if (s.conv == 'd' && whole == 0) neg = false;   // %d of -0
+        if (whole == 0 && frac == 0) neg = false;   // every digit printed is zero: no "-0.0" ("+0.0" under the + flag), no "-0"
         // digits of the whole part, right to left, with grouping
         int n = 0;
         if (s.conv == 'x') { do { DIG[n++] = Character.forDigit((int) (whole & 15), 16); whole >>>= 4; } while (whole != 0); }
