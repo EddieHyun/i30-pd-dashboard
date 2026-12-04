@@ -148,11 +148,12 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private int probeEpoch = -1, probeN, probeW, probeH; private double probeSum, probeMax; private long probeSince; private String probeName = "";
 
     private final com.veloster.neondrive.FrameStat stat = new com.veloster.neondrive.FrameStat("car3d");
+    private final float[] glowNow = new float[CarState.GROUPS], paintNow = new float[3];   // this frame's copies (GL thread only), kept: no arrays per frame
     @Override public void onDrawFrame(GL10 unused) {
         long t0 = System.nanoTime();
         int sh = Math.max(0, Math.min(3, CarProbe.shade));
         if (body != bodyV[sh]) select(sh);
-        float yaw, pitch, dist, wd, roll, pGloss, bl, road; int sc; boolean pOn; float[] g = new float[CarState.GROUPS]; float[] pc = new float[3];
+        float yaw, pitch, dist, wd, roll, pGloss, bl, road; int sc; boolean pOn; float[] g = glowNow, pc = paintNow;
         CarModel m;
         synchronized (lock) {
             yaw = camera.yaw; pitch = camera.pitch; dist = camera.dist; wd = wheelDeg; roll = rollDeg; bl = blur; road = distance; sc = scene;
@@ -674,7 +675,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     /** A linked program with cached locations. */
     private static final class Program {
         final int id;
-        private final java.util.HashMap<String, Integer> loc = new java.util.HashMap<String, Integer>();
+        private final java.util.HashMap<String, Integer> loc = new java.util.HashMap<String, Integer>(), aloc = new java.util.HashMap<String, Integer>();   // uniforms, attributes
         private final java.util.ArrayList<Integer> enabled = new java.util.ArrayList<Integer>();
 
         Program(String vs, String fs) {
@@ -696,8 +697,8 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         }
 
         int a(String name) {
-            Integer l = loc.get("@" + name);
-            if (l == null) { l = GLES20.glGetAttribLocation(id, name); loc.put("@" + name, l); }
+            Integer l = aloc.get(name);   // its own map: no key string built per call (about 140 a frame)
+            if (l == null) { l = GLES20.glGetAttribLocation(id, name); aloc.put(name, l); }
             return l;
         }
 
@@ -709,7 +710,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             enabled.add(l);
         }
 
-        void disableAttribs() { for (int l : enabled) GLES20.glDisableVertexAttribArray(l); enabled.clear(); }
+        void disableAttribs() { for (int i = 0, n = enabled.size(); i < n; i++) GLES20.glDisableVertexAttribArray(enabled.get(i)); enabled.clear(); }   // by index: no iterator per chunk
 
         private static int shader(int type, String src) {
             int s = GLES20.glCreateShader(type);
