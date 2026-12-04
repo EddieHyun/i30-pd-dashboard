@@ -123,7 +123,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-11-29e'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-12-05'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -841,9 +841,25 @@ if($BootFast){
   }
   $bj = Join-Path $td $BuilderJar
   if(-not $ToolDir){   # our builder: from the public release (stable first, then the test pre-release)
-    Remove-Item -Force -LiteralPath $bj -ErrorAction SilentlyContinue
-    foreach($u in "$Releases/latest/download/$BuilderJar","$Releases/download/test/$BuilderJar"){
-      try { Invoke-WebRequest -Uri $u -OutFile $bj -UseBasicParsing -ErrorAction Stop; break } catch { Log "빌더 받기 실패: $u $($_.Exception.Message)" } }
+    # 받은 빌더는 이 PC에서 돌리는 코드다: 그 릴리스 정보(GitHub API)의 크기·SHA-256과 같을 때만 쓴다(위 새 설치기 확인과 같은 방법).
+    # 릴리스 정보를 못 받았거나 digest가 없어도 쓰지 않는다.
+    Remove-Item -Force -LiteralPath $bj -ErrorAction SilentlyContinue; $ba = $null
+    foreach($w in 'latest','tags/test'){
+      $u = $(if($w -eq 'latest'){ "$Releases/latest/download/$BuilderJar" } else { "$Releases/download/test/$BuilderJar" })
+      try { Invoke-WebRequest -Uri $u -OutFile $bj -UseBasicParsing -ErrorAction Stop }
+      catch { Log "빌더 받기 실패: $u $($_.Exception.Message)"; Remove-Item -Force -LiteralPath $bj -ErrorAction SilentlyContinue; continue }
+      try {
+        $r = Invoke-WebRequest -Uri "$Api/$w" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
+        $ba = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq $BuilderJar })[0]
+      } catch { Log "빌더 릴리스 정보 받기 실패($w): $($_.Exception.Message)" }
+      break
+    }
+    if(Test-Path -LiteralPath $bj){
+      $len = (Get-Item -LiteralPath $bj).Length; $sha = Sha $bj
+      if(-not $ba -or -not $ba.digest -or $len -ne [int64]$ba.size -or $ba.digest -ne "sha256:$sha"){
+        Log "빌더 확인 실패: 릴리스 정보 $($ba.size) B $($ba.digest), 받은 파일 $len B sha256:$sha"; Remove-Item -Force -LiteralPath $bj
+        BDie "빌더($BuilderJar)가 릴리스 정보(크기·SHA-256)와 맞는지 확인하지 못해 쓰지 않습니다. 다시 실행해 보세요." 2 }
+    }
   }
   $ok = $false; if(Test-Path $bj){ $fs=[IO.File]::OpenRead($bj); $mg=New-Object byte[] 2; [void]$fs.Read($mg,0,2); $fs.Close(); $ok=($mg[0] -eq 0x50 -and $mg[1] -eq 0x4B) }
   if(-not $ok){ BDie "빌더($BuilderJar)를 받지 못했습니다. $Releases" 2 }
