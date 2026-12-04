@@ -402,9 +402,11 @@ public final class HscanPdTelemetryTest {
         {byte[] r=hex("62 01 A7 FF FF FF E0 02 00 D2 FF 2B FF 30 00 00 00 00 00 00 00 00 FF 2B 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 36 24 00 AB 00 AB 03 E0 05 2E FF 83 FF 83 03 5A 01 7E");
             Telemetry k=new Telemetry();k.obd(Telemetry.DID_TCU_LIFE,java.util.Arrays.copyOfRange(r,3,r.length),3438);
             String[] c=Telemetry.dctCand;
-            check(c!=null&&c.length==4&&c[0].equals("99.2 / 85.8")&&c[1].equals("132.6 / 38.2")&&c[2].equals("82.4")&&c[3].equals("03E0 052E FF83 FF83 035A 017E"),
+            check(c!=null&&c.length==4&&c[0].equals("99.2 / 85.8")&&c[1].equals("78.7 / 79.2")&&c[2].equals("43.0 / 48.0")&&c[3].equals("FF2B FF30 03E0 052E 035A 017E"),
                 "DCT 01A7 candidates: "+java.util.Arrays.toString(c));
-            check(Telemetry.dctCandidates(new byte[10])==null,"a short reply gives no candidates");}
+            check(Telemetry.dctCandidates(new byte[10])==null,"a short reply gives no candidates");
+            byte[] q=java.util.Arrays.copyOfRange(r,3,r.length);q[43]=0x04;q[44]=0x00;   // 102.4: over 100 is no clutch life
+            check(Telemetry.dctCandidates(q)[0].equals("— / 85.8"),"a value over 100 shows a dash: "+Telemetry.dctCandidates(q)[0]);}
         // Hyundai diesel DPF block 22 ED03 (OBDb layout): 35 -> 15.1 kPa, 58 -> 372 C upstream, 123 400 m since the regeneration
         {Telemetry k=new Telemetry();byte[] e=new byte[56];e[36]=35;e[38]=58;e[45]=0;e[46]=1;e[47]=(byte)0xE2;e[48]=0x08;
         k.obd(Telemetry.DID_DPF,e,3440);
