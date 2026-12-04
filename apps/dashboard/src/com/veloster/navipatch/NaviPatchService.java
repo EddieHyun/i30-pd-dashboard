@@ -413,6 +413,7 @@ public final class NaviPatchService extends IntentService {
         android.util.Log.i("NaviPatch", "remove: " + tail(out));
         if (out.contains("VN_NOBACKUP")) throw new IOException("내비 데이터를 백업하지 못해 되돌리지 않았습니다");
         pruneBackups(dir, new File(b).getName());
+        if (out.contains("VN_CHANGED")) throw new IOException("되돌렸지만 백업 파일이 그사이 바뀌어 내비 데이터를 다시 넣지 않았습니다 · 백업: " + b);
         if (!out.contains("VN_RESTORED")) throw new IOException("되돌렸지만 내비 데이터를 다시 넣지 못했습니다 · 백업: " + b);
         return out;
     }

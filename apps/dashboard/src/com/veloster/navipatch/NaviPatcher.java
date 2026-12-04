@@ -168,17 +168,22 @@ public final class NaviPatcher {
     /**
      * The shell lines of removeKeepingData (host-tested for their order: back up, uninstall, put back, own). BIN is not
      * in the archive: it moves aside (same partition, no copy) before the uninstall wipes the data, and back after.
+     * The archive waits on shared storage (any app may write there) while the uninstall runs, and root extracts it:
+     * its SHA-256 is taken right after writing and must be the same right before the extract, else VN_CHANGED and no
+     * extract. A busybox without sha256sum gives two empty sums: the extract goes on as before (V141's has it).
      */
     public static String removeScript(String p, String archive) {
         String d = "/data/data/" + p, k = "/data/local/tmp/vn-navi-BIN";
         String binBack = "[ -d " + k + " ] && [ -d " + d + " ] && { rm -rf " + d + "/BIN; mv " + k + " " + d + "/BIN; }; ";
+        String sum = "$(busybox sha256sum " + archive + " | busybox cut -d' ' -f1)";
         return "am force-stop " + p + "; " + backupCommand(p, archive) + " || { echo VN_NOBACKUP; exit 1; }; "
+            + "S=" + sum + "; "
             + "rm -rf " + k + "; [ -d " + d + "/BIN ] && mv " + d + "/BIN " + k + "; "
             + "pm uninstall " + p + "; "
             + binBack
             + "U=$(dumpsys package " + p + " | busybox grep -o 'userId=[0-9]*' | busybox head -1 | busybox cut -d= -f2); "
             + "L=$(busybox readlink " + d + "/lib); "
-            + "R=0; [ -n \"$U\" ] && busybox tar -xzf " + archive + " -C /data/data && R=1; "
+            + "R=0; [ -n \"$U\" ] && { [ \"" + sum + "\" = \"$S\" ] || { echo VN_CHANGED; false; }; } && busybox tar -xzf " + archive + " -C /data/data && R=1; "
             + binBack   // the data dir did not exist yet right after the uninstall
             + "[ $R = 1 ] && { "
             + "if [ -n \"$L\" ]; then rm " + d + "/lib; ln -s \"$L\" " + d + "/lib; fi; "
