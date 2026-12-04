@@ -15,16 +15,19 @@ import java.io.File;
  * the same by hand.
  */
 public final class UsbMountReceiver extends BroadcastReceiver {
-    /** The mounted volume's directory: only a MEDIA_MOUNTED file: URI whose canonical path is a storage mount point
-     *  (under /mnt or /storage, no ".."); anything else is ignored (from upstream dc129be). */
+    /** The mounted volume's directory: only a MEDIA_MOUNTED file: URI whose path (as given, or resolved) is one of the
+     *  USB mount points My Apps reads anyway (UsbInstaller.ROOTS), and then that entry itself; anything else under /mnt or
+     *  /storage (the map card, the internal storage) is ignored (from upstream dc129be, narrowed). */
     static String mountRoot(Intent intent) {
         if (intent == null || !Intent.ACTION_MEDIA_MOUNTED.equals(intent.getAction())) return null;
         Uri data = intent.getData();
         if (data == null || !"file".equals(data.getScheme()) || data.getPath() == null) return null;
         String path = data.getPath();
         if (path.contains("..")) return null;
+        String given = new File(path).getPath();   // no trailing slash
         try { path = new File(path).getCanonicalPath(); } catch (java.io.IOException e) { return null; }
-        return path.startsWith("/mnt/") || path.startsWith("/storage/") ? path : null;
+        for (String r : UsbInstaller.ROOTS) if (r.equals(path) || r.equals(given)) return r;
+        return null;
     }
     @Override public void onReceive(final Context context, Intent intent) {
         final String root = mountRoot(intent);
