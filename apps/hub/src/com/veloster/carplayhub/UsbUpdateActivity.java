@@ -101,6 +101,7 @@ public final class UsbUpdateActivity extends Activity {
         if (error.contains("made for")) return t("이 헤드유닛용 업데이트가 아닙니다. i30 PD용 파일을 받으세요.");
         if (error.contains("signed differently") || error.contains("installed signer")) return t("설치된 앱과 서명이 다릅니다. 설치기로 다시 설치하세요.");
         if (error.contains("did not finish")) return t("설치가 끝나지 않았습니다. 다시 확인을 눌러 보세요.");
+        if (error.contains("failed: code")) return t("내비가 설치를 거절했습니다. 다시 확인을 눌러 보세요.");   // the package manager's own code is in the small print
         if (error.contains("signature") || error.contains("signer") || error.contains("format") || error.contains("manifest") || error.contains("ASCII") || error.contains("field"))
             return t("서명이 맞지 않습니다. 배포 파일을 다시 받아 USB에 넣으세요.");
         return t("업데이트 파일이 손상됐습니다. 다시 받아 USB에 넣으세요.");

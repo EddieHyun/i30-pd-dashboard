@@ -140,18 +140,53 @@ public final class UsbInstaller {
     }
 
     private void silent(File f) throws Exception {
-        Class<?> observer = Class.forName("android.content.pm.IPackageInstallObserver");
+        Class<?> observer = Class.forName(OBSERVER);
         PackageManager pm = context.getPackageManager();
+        installCode = 0;
+        Object told = null;
+        try { told = installObserver(observer); } catch (RuntimeException e) { android.util.Log.w("VNCarPlayHub", "usb update: no install observer, polling only", e); }
         try {
             pm.getClass().getMethod("installPackage", Uri.class, observer, int.class, String.class)
-                .invoke(pm, Uri.fromFile(f), null, INSTALL_REPLACE_EXISTING, context.getPackageName());
+                .invoke(pm, Uri.fromFile(f), told, INSTALL_REPLACE_EXISTING, context.getPackageName());
         } catch (java.lang.reflect.InvocationTargetException e) {
             Throwable c = e.getCause(); if (c instanceof Exception) throw (Exception) c; throw e;
         }
     }
 
-    /** Installed = the asked versionCode under the asked name (the name is what changes between this build's releases). */
-    private boolean waitFor(String name, int version, String versionName, long timeoutMs, Meter meter, long base, long bytes) {
+    private static final String OBSERVER = "android.content.pm.IPackageInstallObserver";
+    /** What the package manager told the observer about the install silent() started: 0 nothing yet, 1 INSTALL_SUCCEEDED,
+     *  anything else its failure code (PackageManager.INSTALL_FAILED_*, negative). */
+    private volatile int installCode;
+
+    /**
+     * An IPackageInstallObserver (hidden AIDL, so no stub class to extend): a Binder that answers its one call,
+     * packageInstalled(String packageName, int returnCode) = transaction 1, behind a proxy of the interface whose
+     * asBinder() is that Binder (the package manager sends observer.asBinder() across). A rejected install then fails at
+     * once with its code instead of after waitFor's three minutes.
+     */
+    private Object installObserver(Class<?> type) {
+        final android.os.Binder binder = new android.os.Binder() {
+            @Override protected boolean onTransact(int code, android.os.Parcel data, android.os.Parcel reply, int flags) throws android.os.RemoteException {
+                if (code != 1) return super.onTransact(code, data, reply, flags);
+                data.enforceInterface(OBSERVER); data.readString(); installCode = data.readInt();
+                return true;
+            }
+        };
+        return java.lang.reflect.Proxy.newProxyInstance(UsbInstaller.class.getClassLoader(), new Class<?>[] {type}, new java.lang.reflect.InvocationHandler() {
+            public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] args) {
+                String n = m.getName();
+                if (n.equals("asBinder")) return binder;
+                if (n.equals("packageInstalled")) { installCode = (Integer) args[1]; return null; }   // a call in this process, should one come
+                if (n.equals("hashCode")) return System.identityHashCode(proxy);
+                if (n.equals("equals")) return proxy == args[0];
+                return n.equals("toString") ? "usb update install observer" : null;
+            }
+        });
+    }
+
+    /** Installed = the asked versionCode under the asked name (the name is what changes between this build's releases).
+     *  Stops at once, with the code, when the package manager says the install failed; success is still what is installed. */
+    private boolean waitFor(String name, int version, String versionName, long timeoutMs, Meter meter, long base, long bytes) throws IOException {
         long start = SystemClock.elapsedRealtime(), until = start + timeoutMs;
         // ponytail: the package manager tells nothing until it is done; the bar creeps on an estimate (5 s + 1 s per 2 MB)
         // and stops at 90 % of this app's share, so it never claims done early.
@@ -160,6 +195,8 @@ public final class UsbInstaller {
             meter.at(base + (long) (bytes * Math.min(0.9, (SystemClock.elapsedRealtime() - start) / expect)));
             PackageInfo p = installedInfo(name);
             if (p != null && p.versionCode == version && versionName.equals(p.versionName)) return true;
+            int code = installCode;
+            if (code != 0 && code != 1) throw new IOException("install of " + name + " failed: code " + code);
             SystemClock.sleep(500);
         }
         return false;
