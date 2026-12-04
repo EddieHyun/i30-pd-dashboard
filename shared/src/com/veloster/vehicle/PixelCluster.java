@@ -245,7 +245,7 @@ final class PixelCluster extends ClusterKit {
             else if(ped<5&&liftArmed){liftArmed=false;if(!Float.isNaN(rpm)&&rpm>2500){liftAt=now;liftPops=0;nextPop=now+150+(long)(Math.random()*350);}}
             if(now-liftAt<1300&&liftPops<2&&now>=nextPop){popAt=now;liftPops++;nextPop=Math.random()<.35?now+500+(long)(Math.random()*400):Long.MAX_VALUE;}
         }
-        String g=gear();if(!g.equals(lastGear)){if(!lastGear.isEmpty())shiftAt=now;lastGear=g;}
+        String g=gear();if(!g.equals(lastGear)){if(!lastGear.isEmpty()&&!"—".equals(lastGear)&&!"—".equals(g))shiftAt=now;lastGear=g;}   // "—" (no data) is no gear: the first reading, or losing the signal, is not a shift
         boolean brake=v(10)>5,left=v(Telemetry.TURN_LEFT)>0,right=v(Telemetry.TURN_RIGHT)>0;   // the bits blink with the real lamps
         if(chase){
             float steer=v(Telemetry.STEERING);
