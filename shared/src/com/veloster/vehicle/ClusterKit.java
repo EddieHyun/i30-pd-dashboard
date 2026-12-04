@@ -99,6 +99,16 @@ abstract class ClusterKit {
     /** DCT manual gate ("M3"): layouts with a one-digit gear slot draw the digit there and a small M beside it. */
     protected static boolean manualGate(String g){return g.length()>1&&g.charAt(0)=='M';}
     protected static boolean blink(long now,long period){return now%period<period/2;}
+    /** The wall clock for this screen's clock text / time of day: one Calendar kept and set again only when the second
+     *  changes (a new Calendar every frame was garbage for the collector). UI thread only: call it from draw() (a frame is
+     *  serialised per screen, so warm()'s background frame is covered); do not keep or change what it returns. */
+    protected java.util.Calendar wallClock(){
+        long sec=System.currentTimeMillis()/1000;
+        if(wall==null)wall=java.util.Calendar.getInstance();
+        if(sec!=wallSec){wallSec=sec;wall.setTimeZone(java.util.TimeZone.getDefault());wall.setTimeInMillis(sec*1000);}   // the zone too, as getInstance() did
+        return wall;
+    }
+    private java.util.Calendar wall;private long wallSec=-1;
 
     protected void fill(Canvas c,float l,float t,float rr,float b,int color){p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawRect(l,t,rr,b,p);}
     protected void round(Canvas c,float l,float t,float rr,float b,float rad,int color){p.setStyle(Paint.Style.FILL);p.setColor(col(color));r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);}

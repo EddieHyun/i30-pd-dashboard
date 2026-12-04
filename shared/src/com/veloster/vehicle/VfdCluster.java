@@ -62,7 +62,7 @@ final class VfdCluster extends ClusterKit {
         float odo=v(Telemetry.ODOMETER);
         seg7(c,fmt("%.0f",odo).replace("—","------"),764,384,22,ON,GHOST,false);mono(c,"ODO",612,400,12,DIM,Paint.Align.LEFT);
         seg7(c,st==null?"---.-":Fmt.f("%.1f",trip()),764,412,22,ON,GHOST,false);mono(c,"TRIP",612,428,12,DIM,Paint.Align.LEFT);
-        Calendar k=Calendar.getInstance();
+        Calendar k=wallClock();
         seg7(c,Fmt.f("%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),764,438,18,AMB,AMB_GHOST,false);
     }
     private float tripKm;

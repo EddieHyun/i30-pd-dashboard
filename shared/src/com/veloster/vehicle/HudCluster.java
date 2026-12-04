@@ -57,7 +57,7 @@ final class HudCluster extends ClusterKit {
         float co=v(Telemetry.CLUTCH_ODD),ce=v(Telemetry.CLUTCH_EVEN);   // 7DCT clutch odd / even, once the TCU answers; blinks from amber up
         if(!(Float.isNaN(co)&&Float.isNaN(ce))&&(Math.max(Telemetry.clutchLevel(co),Telemetry.clutchLevel(ce))==0||blink(now,400))){
             mono(c,"CLU",576,214,14,GD,Paint.Align.RIGHT);mono(c,fmt("%.0f",co)+"/"+fmt("%.0f",ce)+"C",636,214,16,G,Paint.Align.RIGHT);}
-        Calendar k=Calendar.getInstance();
+        Calendar k=wallClock();
         mono(c,Fmt.f("%02d:%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE),k.get(Calendar.SECOND)),740,470,15,GD,Paint.Align.RIGHT);
         mono(c,"ODO "+fmt("%.0f",v(Telemetry.ODOMETER)),60,470,15,GD,Paint.Align.LEFT);
         if(!Float.isNaN(rpm)&&rpm>prof.redline-500&&blink(now,400)){outline(c,CX-52,184,CX+52,214,0,2.5f,G);mono(c,"SHIFT",CX,206,22,G,Paint.Align.CENTER);}

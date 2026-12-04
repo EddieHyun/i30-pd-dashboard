@@ -58,7 +58,7 @@ final class EngineCluster extends ClusterKit {
         mono(c,"SPD",710,342,16,CY,Paint.Align.CENTER);outline(c,652,352,770,402,0,2,WH);
         mono(c,Float.isNaN(spd)?"---":Fmt.f("%03d",Math.round(spd)),760,392,36,WH,Paint.Align.RIGHT);
         mono(c,"FUEL",574,444,16,CY,Paint.Align.LEFT);mono(c,fmt("%.0f",v(Telemetry.RANGE))+" KM",786,444,20,WH,Paint.Align.RIGHT);
-        Calendar k=Calendar.getInstance();
+        Calendar k=wallClock();
         mono(c,"TIME",574,470,16,CY,Paint.Align.LEFT);
         mono(c,Fmt.f("%02d:%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE),k.get(Calendar.SECOND)),786,470,20,GR,Paint.Align.RIGHT);
     }

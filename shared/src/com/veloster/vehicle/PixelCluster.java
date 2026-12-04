@@ -226,7 +226,7 @@ final class PixelCluster extends ClusterKit {
         if(paint!=CarPaint.index()){paint=CarPaint.index();int[] b=CarPaint.body();B=b[0];BH=b[1];BD=b[2];BS=b[3];Arrays.fill(sideCar,null);arcadeCar.clear();}
         float v=v(7),rpm=v(0),boost=v(Telemetry.BOOST),fuel=v(Telemetry.FUEL_RATE),lat=v(11),lon=v(12);
         float dt=last==0||now-last>2000?0:(now-last)/1000f;last=now;frameDt=dt;
-        Calendar cal=Calendar.getInstance();
+        Calendar cal=wallClock();
         phase=DayPhase.of(cal.get(Calendar.MONTH)+1,cal.get(Calendar.HOUR_OF_DAY)*60+cal.get(Calendar.MINUTE));lamps=v(Telemetry.HEAD_LAMP)>0;tail=v(Telemetry.TAIL_LAMP)>0;high=v(Telemetry.HIGH_BEAM)>0;
         wx=WEATHER.update(now,v(Telemetry.WIPER),v(Telemetry.AMBIENT),lamps,phase==DayPhase.DAY);
         if(wx!=remapWx||phase!=remapPh){remapWx=wx;remapPh=phase;remap=remapFor(wx,phase);}
@@ -663,7 +663,7 @@ final class PixelCluster extends ClusterKit {
         float odo=v(Telemetry.ODOMETER);
         sh(c,"SCORE",780,82,13,W,Paint.Align.RIGHT);sh(c,Float.isNaN(odo)?"-------":Fmt.f("%07d",(int)odo),780,104,18,Y,Paint.Align.RIGHT);
         sh(c,Fmt.f("COIN x%03d",coins),780,128,13,Y,Paint.Align.RIGHT);
-        Calendar k=Calendar.getInstance();sh(c,Fmt.f("TIME %02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),780,150,13,W,Paint.Align.RIGHT);
+        Calendar k=wallClock();sh(c,Fmt.f("TIME %02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),780,150,13,W,Paint.Align.RIGHT);
         boolean hot=!Float.isNaN(boost)&&boost>0.4f;
         int tb=Float.isNaN(boost)?0:Math.round(clamp((boost+0.7f)/(boostTop()+0.7f),0,1)*12);
         float ty=chase?436:168;

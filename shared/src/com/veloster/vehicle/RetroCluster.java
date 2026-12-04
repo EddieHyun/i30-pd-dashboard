@@ -165,7 +165,7 @@ final class RetroCluster extends ClusterKit {
         if(one)seg7(c,g,x,y,h,col,0,false);else bold(c,g,x-h*0.25f,y+h*0.8f,h*0.6f,col,Paint.Align.CENTER);
         if(m)mono(c,"M",x+4,y+h*0.3f,h*0.26f,col,Paint.Align.LEFT);
     }
-    private String clock(){Calendar k=Calendar.getInstance();int h=k.get(Calendar.HOUR_OF_DAY),m=k.get(Calendar.MINUTE);return (h<10?"0":"")+h+":"+(m<10?"0":"")+m;}
+    private String clock(){Calendar k=wallClock();int h=k.get(Calendar.HOUR_OF_DAY),m=k.get(Calendar.MINUTE);return (h<10?"0":"")+h+":"+(m<10?"0":"")+m;}
 
     // ---- shared shapes ------------------------------------------------------------------------------------------
     /** Ring segment: a straight bar w wide on the radius at deg (clockwise from 12 o'clock), masked to the ring between r1
