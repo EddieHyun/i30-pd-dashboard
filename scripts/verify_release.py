@@ -16,7 +16,9 @@ def require(ok, message):
 
 def main():
     manifest = json.loads((ROOT / "release.json").read_text(encoding="utf-8"))
-    for entry in manifest["apks"]:
+    apks = manifest.get("apks")
+    require(isinstance(apks, list) and apks, "release.json lists no APKs: nothing was checked")
+    for entry in apks:
         name = entry["file"]
         path = (ROOT / name).resolve()
         require(ROOT in path.parents, "Path outside release: " + name)
