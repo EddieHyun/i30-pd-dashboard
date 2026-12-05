@@ -102,6 +102,7 @@ public final class PerformanceRenderer {
         float by=ty+32;PowerCurve.Shade sh=PowerBand.active(prof.redline);
         if(sh!=null&&RevMatch.matched(s,prof)<=0)strip.draw(c,sh,x0,by,x1,by+16,prof.maxRpm,rpm,prof.redline,T(0xffe2e9ed),T(TRACK),T(RED),T(TRACK));   // RPM 바에 토크 농담
         else{r.set(x0,by,x1,by+16);p.setColor(T(TRACK));c.drawRoundRect(r,3,3,p);}
+        {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,x0,by+32,11,MUTED,Paint.Align.LEFT);}
         if(!Float.isNaN(rpm)&&(sh==null||RevMatch.matched(s,prof)>0)){
             float f=Math.max(0,Math.min(1,rpm/prof.maxRpm)),xr=x0+(x1-x0)*f,xred=x0+(x1-x0)*prof.redline/prof.maxRpm;
             boolean match=RevMatch.matched(s,prof)>0;   // 6MT, clutch in: the blip is on a lower gear's rpm

@@ -122,6 +122,7 @@ final class PowerCluster extends ClusterKit {
             if(!Float.isNaN(nm)){dot(c,x,yTq(nm,tqTop()),8,acc);ring(c,x,yTq(nm,tqTop()),8,2,BG);}
             if(!Float.isNaN(ps)){dot(c,x,yPs(ps,PS_TOP),8,PSC);ring(c,x,yPs(ps,PS_TOP),8,2,BG);}}
         bigNumbers(c,590,acc);
+        String ln=PowerBand.learning(prof.redline);if(ln!=null)text(c,ln,PR-8,PT+17,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);   // under 100 %: how far the curve is
     }
     private Bitmap buildDyno(int acc){
         Bitmap b=target(0);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);
@@ -174,6 +175,7 @@ final class PowerCluster extends ClusterKit {
             int g=(int)(Float.isNaN(raw(8))?0:raw(8));int col=g>=1&&g<=7?INK[g]:FG;
             line(c,x,TT,x,TB,1.5f,mix(FG,BG,.6f));dot(c,x,y,9,col);ring(c,x,y,9,2,BG);
             String s2=Telemetry.format("%.1f",f)+" kN";text(c,s2,Math.min(x+14,TR-60),Math.max(y-12,TT+16),16,col,Paint.Align.LEFT,num());}
+        String ln=PowerBand.learning(prof.redline);if(ln!=null)text(c,ln,TR-8,TT+17,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
     private static final float TL=64,TR=772,TT=56,TB=372;
     private float tractionVmax(){float kt=0;for(int g=prof.topGear;g>=1&&kt==0;g--)kt=k(g);if(kt==0)return 240;return nice(prof.redline/kt,new float[]{120,160,200,220,240,260,280,300});}
@@ -243,7 +245,7 @@ final class PowerCluster extends ClusterKit {
     private Bitmap buildBand(int acc){
         Bitmap b=target(2);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);
         float[] tq=tqCurve(false),psc=psCurve(false);float[] tp=PowerCurve.peak(tq),pp=PowerCurve.peak(psc);
-        bold(c,t("파워 밴드")+"  ·  "+t("학습")+" "+pc.shade(prof.redline).pct+" %",16,62,15,acc,Paint.Align.LEFT);   // RPM 바에 토크 농담 shows from 30 %
+        String ln=PowerBand.learning(prof.redline);bold(c,t("파워 밴드")+(ln==null?"":"  ·  "+ln),16,62,15,acc,Paint.Align.LEFT);   // the % only under 100 %
         text(c,t("색이 진할수록 토크가 큼 · 파란 띠 = 최대 토크의 95 %↑ · 주황 띠 = 최대 출력의 95 %↑"),784,62,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
         fill(c,BL-4,BY-4,BR+4,BY+BH+4,CELL);
         bandBars(c,BL,BY,BR,BH,tq,tp[0],acc);

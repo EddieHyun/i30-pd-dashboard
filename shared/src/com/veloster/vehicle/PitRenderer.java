@@ -1296,6 +1296,7 @@ public final class PitRenderer {
         PowerCurve.Shade sh=PowerBand.active(profile.redline);   // RPM 바에 토크 농담: the same bar, shaded by the learned torque
         if(sh!=null)f1Strip.draw(c,sh,18,105,782,108,profile.maxRpm,rpm,Float.MAX_VALUE,T(BLUE),T(LINE),0,0);
         else{box(c,18,105,782,108,LINE);if(rpm>0)box(c,18,105,18+764*rpm/profile.maxRpm,108,BLUE);}
+        {String ln=PowerBand.barsNote(profile.redline);if(ln!=null)text(c,ln,18,124,11,MUTED,false);}   // under 100 %: why the bar is plain / how far it is
         // Central gear is the primary cue, like a single-seat race display.
         box(c,294,120,506,367,BLUE);
         centered(c,"E M S  G E A R",400,148,15,BG,true);

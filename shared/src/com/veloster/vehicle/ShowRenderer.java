@@ -94,6 +94,7 @@ public final class ShowRenderer {
         PowerCurve.Shade sh=PowerBand.active(prof.redline);
         if(sh==null){p.setColor(T(withAlpha(accent,0x22)));c.drawPath(path.kept(),p);}
         else for(int i=0;i<N;i++){float rr=(i+.5f)/N*prof.maxRpm;p.setColor(T(withAlpha(accent,0x22+(int)(0x8c*sh.tint(rr)))));c.drawRect(cx[i],Math.max(cy[i],cy[i+1]),cx[i+1]+.5f,gb,p);}   // RPM 바에 토크 농담
+        {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,gl,gb+34,10,MUTED,Paint.Align.LEFT);}
         // curve line
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(T(withAlpha(accent,0xcc)));
         path.reset();path.moveTo(cx[0],cy[0]);for(int i=1;i<=N;i++)path.lineTo(cx[i],cy[i]);c.drawPath(path.kept(),p);
