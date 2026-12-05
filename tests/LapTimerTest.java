@@ -17,6 +17,7 @@ public final class LapTimerTest {
         l.hold(302000);l.hold(303000);check(l.state()==LapTimer.IDLE&&l.laps==0&&l.best==-1,"hold twice: stopped, then cleared");
         check(LapTimer.format(83456).equals("1:23.45")&&LapTimer.format(-1).equals("—")&&LapTimer.format(605000).equals("10:05.00"),"m:ss.cc");
         check(LapTimer.formatDelta(-5000).equals("-5.00")&&LapTimer.formatDelta(420).equals("+0.42"),"delta format");
+        check(LapTimer.formatDelta(-4).equals("+0.00")&&LapTimer.formatDelta(-10).equals("-0.01"),"a delta that prints as zero has no minus: "+LapTimer.formatDelta(-4));
         System.out.println("PASS "+checks+" lap timer checks");
     }
 }
