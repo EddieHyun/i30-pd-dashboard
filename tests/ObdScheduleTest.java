@@ -17,6 +17,24 @@ public final class ObdScheduleTest {
         check(ObdSchedule.gapAfter(5)==ObdSchedule.GAP_MS&&ObdSchedule.gapAfter(37)>ObdSchedule.GAP_MS
             &&ObdSchedule.gapAfter(104)>ObdSchedule.gapAfter(37),"a longer reply waits longer");
 
+        // 2026-12-05: a petrol asks 0B every 10 s and 00 once a minute (a diesel as before), and never more requests than before
+        {ObdSchedule pe=ObdSchedule.standard(),di=ObdSchedule.standard();di.diesel=true;
+         ObdSchedule.Poll b=null,z=null;for(ObdSchedule.Poll p:pe.polls()){if(p.key==0x0b)b=p;if(p.key==0x00&&p.req[0]==1)z=p;}
+         check(pe.period(b)==10000&&di.period(b)==2000&&pe.period(z)==60000&&di.period(z)==10000,"0B / 00 periods: petrol 10 s / 60 s, diesel 2 s / 10 s");
+         check(pe.perSecond()<di.perSecond(),"a petrol asks less ("+pe.perSecond()+" < "+di.perSecond()+")");
+         // all due at once: load 43 and the clutch 01A4 go first, whatever their due time
+         ObdSchedule.Poll first=pe.next(0);pe.done(first,0,true);ObdSchedule.Poll second=pe.next(0);
+         check((first.key==0x43||first.key==Telemetry.DID_CLUTCH)&&(second.key==0x43||second.key==Telemetry.DID_CLUTCH)&&first!=second,"43 and 01A4 first ("+first.key+","+second.key+")");
+         // the car's pace (2026-12-05: one request at a time, each waits its reply; mode 01 ~80 ms, mode 22 ~150 ms, then gapAfter):
+         // 43 and 01A4 about every second (were 1.33 s), the slow ones still asked, about 3 requests a second as before
+         ObdSchedule car=ObdSchedule.standard();int n43=0,nCl=0,nE001=0,n0b=0,tot=0;long t=0;
+         while(t<300000){ObdSchedule.Poll p=car.next(t);if(p==null){long w=car.untilNext(t);t+=w<0?1000:Math.min(w,500);continue;}
+             long sent=t;t+=(p.req[0]==1?80:150)+ObdSchedule.gapAfter(p.req[0]==1?4:40);tot++;
+             if(p.key==0x43)n43++;if(p.key==Telemetry.DID_CLUTCH)nCl++;if(p.key==Telemetry.DID_E001)nE001++;if(p.key==0x0b)n0b++;
+             boolean ok=!(p.dropAfter()>0&&p.ecu==0x27&&p.key!=Telemetry.DID_E001&&p.key!=0x0b&&p.key!=Telemetry.DID_DPF2);car.done(p,sent,t,ok);}
+         check(n43>=270&&nCl>=270,"43 / 01A4 near once a second ("+n43+", "+nCl+" in 300 s)");
+         check(nE001>=50&&n0b>=25&&n0b<=31,"the slow ones go on (E001 "+nE001+", 0B "+n0b+")");
+         check(tot<=300*3.2,"about 3 requests a second, as the car did before ("+tot/300.0+")");}
         ObdSchedule.Poll fast=new ObdSchedule.Poll(0x27,new byte[]{1,0x43},0x43,1000,0);
         ObdSchedule.Poll slow=new ObdSchedule.Poll(0x27,new byte[]{1,0x46},0x46,30000,0);
         ObdSchedule.Poll dct=new ObdSchedule.Poll(0x26,new byte[]{0x22,1,(byte)0xA4},Telemetry.DID_CLUTCH,2000,3);

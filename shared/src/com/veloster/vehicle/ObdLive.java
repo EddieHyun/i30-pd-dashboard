@@ -150,6 +150,7 @@ public final class ObdLive {
         try{
             while(running){
                 if(diagBusy||gate==null||!gate.open()){nap(500);continue;}
+                sched.diesel=VehicleDash.profileNow().fuel==VehicleProfile.Fuel.DIESEL;
                 long now=System.currentTimeMillis();
                 if(nextProbe<0)nextProbe=now+PROBE_FIRST;
                 else if(now>=nextProbe&&rounds<PROBE_ROUNDS){probe(svc,++rounds);nextProbe=now+PROBE_EVERY;continue;}
@@ -159,6 +160,7 @@ public final class ObdLive {
                 ObdSchedule.Poll p=sched.next(now);
                 if(p==null){long w=sched.untilNext(now);nap(w<0?1000:Math.min(w,500));continue;}
                 if(p.ecu==EMS&&listening(now)){sched.skip(p,now);continue;}   // another tester holds the engine: listen, ask the rest
+                long sentAt=System.currentTimeMillis();
                 byte[] r=askRaw(svc,p.ecu,p.req,p.req[0]==0x01?REPLY_MS:SLOW_REPLY_MS);
                 if(sched.silent(r!=null)){   // nothing heard for a while (the engine restarted under a live app): register again
                     try{call(svc,2,listener,token);}catch(Throwable e){}
@@ -168,7 +170,7 @@ public final class ObdLive {
                 boolean ok=positive(r,p.req);
                 if(p.dropAfter()>0&&p.ecu==EMS)dpfLog(p,r,ok);   // the diesel-only PIDs
                 if(!ok){StringBuilder x=new StringBuilder();if(r!=null)for(int i=0;i<Math.min(3,r.length);i++)x.append(i==0?"":" ").append(String.format("%02X",r[i]&255));p.bad=r==null?"none":x.toString();}
-                sched.done(p,System.currentTimeMillis(),ok);
+                sched.done(p,sentAt,System.currentTimeMillis(),ok);
                 if(ok){byte[] d=new byte[r.length-p.req.length];System.arraycopy(r,p.req.length,d,0,d.length);sink.value(p.key,d);}
                 nap(ObdSchedule.gapAfter(r==null?0:r.length));
             }
