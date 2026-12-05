@@ -185,7 +185,7 @@ public final class PitRenderer {
         text(c,UiText.t("가속 · 스로틀"),x,420,11,MUTED,true);
         fitted(c,valueAt(9)+" / "+valueAt(Telemetry.THROTTLE_POS)+" %",x+66,422,18,width-66,WHITE);
         box(c,x,432,x+width,438,LINE);
-        float fraction=Math.max(0,Math.min(1,numericAt(9)/100));
+        float fraction=Math.max(0,Math.min(1,Glide.bar(9,numericAt(9))/100));
         if(fraction>0)box(c,x,432,x+width*fraction,438,BLUE);
     }
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now){
@@ -201,7 +201,7 @@ public final class PitRenderer {
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         if(st==null){st=CarEngine.judge(model.snapshot(now),model.profile(),target,now);ClusterRenderer.meters(st.samples,st.profile,now);}
         samples=st.samples.clone();profile=st.profile;   // a copy: Glide below changes the rpm in it
-        Glide.rpm(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
+        Glide.rpm(samples,st.at,now);Glide.bars(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
         shiftTarget=st.shiftTarget;cue=st.cue;
         c.save();c.scale(width/800f,height/480f);
@@ -1152,7 +1152,7 @@ public final class PitRenderer {
         text(c,UiText.t("스로틀")+" "+valueAt(Telemetry.THROTTLE_POS)+"%",x+232,396,10,MUTED,true);
         fitted(c,valueAt(9),x+14,423,25,85,WHITE);
         text(c,"%",x+105,422,11,MUTED,false);
-        float fraction=Math.max(0,Math.min(1,numericAt(9)/100));
+        float fraction=Math.max(0,Math.min(1,Glide.bar(9,numericAt(9))/100));
         for(int i=0;i<20;i++)box(c,x+148+i*10.6f,403,x+155+i*10.6f,421,fraction>i/20f?BLUE:LINE);
     }
     /** One of F1's two lines under speed and rpm: caption, value, unit; several-value entries in a smaller line. */
@@ -1315,7 +1315,7 @@ public final class PitRenderer {
         float lo=GaugeRenderer.min(i,Telemetry.UNITS[i]),hi=GaugeRenderer.max(i,Telemetry.UNITS[i]);
         // Unsupported gears keep the existing dash and have no gauge position.
         boolean position=ok&&(i!=8||(samples[i].value>=1&&samples[i].value<=7));
-        float f=position?Math.max(0,Math.min(1,(Telemetry.displayValue(i,samples[i].value)-lo)/(hi-lo))):0;
+        float f=position?Math.max(0,Math.min(1,(Glide.bar(i,Telemetry.displayValue(i,samples[i].value))-lo)/(hi-lo))):0;   // the bar glides (Glide.bar), the number does not
         if(style==2){
             fittedNumber(c,number,x+10,y+(head?61:63),head?(i==0?35:38):32,w-20,color);
         }else if(style==1){
