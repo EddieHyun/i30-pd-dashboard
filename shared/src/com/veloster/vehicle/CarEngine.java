@@ -17,6 +17,25 @@ public final class CarEngine {
     private CarEngine(){}
     public static final long TICK_MS=50;   // the car sends every 40-80 ms; the race screen and the floating window draw at 50 ms
 
+    /** When the tick runs (2026-12-05): as the car's data arrives, not on a 50 ms timer. The head unit hands hscan on as one block
+     *  of every signal about every 81 ms (740 a minute in the car log), so a 50 ms timer ticked 20 times a second for 12 new
+     *  values and a value waited ~25 ms on average for the next tick. Now a decoded block asks for a tick (arrive), never two
+     *  closer than MIN_GAP_MS (a block split over two socket reads asks twice), and without any block (no hscan: engine off,
+     *  another car, the host) a fallback ticks every FALLBACK_MS, inside STALE_MS so the screens keep drawing the state.
+     *  Pure Java and thread safe: arrive() on the hscan decoder thread, ticked() and the fallback on the engine thread. */
+    public static final class Pace {
+        public static final long MIN_GAP_MS=30,FALLBACK_MS=900;
+        private long last=Long.MIN_VALUE/2;private boolean pending;
+        /** A block arrived at now: the delay before the tick to post, or -1 when one is already on its way. */
+        public synchronized long arrive(long now){if(pending)return -1;pending=true;return Math.max(0,last+MIN_GAP_MS-now);}
+        /** A tick ran at now (whichever asked for it). */
+        public synchronized void ticked(long now){pending=false;last=now;}
+        /** The fallback's turn at now: whether it ticks (nothing ticked for FALLBACK_MS). */
+        public synchronized boolean fallbackDue(long now){return now-last>=FALLBACK_MS;}
+        /** How long the fallback waits from now for its next look. */
+        public synchronized long fallbackDelay(long now){return Math.max(1,Math.min(FALLBACK_MS,last+FALLBACK_MS-now));}
+    }
+
     /** One tick's snapshot and what was judged from it. Never changed once made; `samples` is read-only for everyone. */
     public static final class CarState {
         public final long at,seq;public final Telemetry.Sample[] samples;public final VehicleProfile profile;

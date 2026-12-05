@@ -8,6 +8,10 @@ package com.veloster.vehicle;
 public final class CarEngineThreadTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static volatile Throwable failed;static volatile boolean stop;
+    /** A tick posted with a delay: an arrived block's, or the fallback's next look. */
+    static final class Due implements java.util.concurrent.Delayed{final long at;final boolean arrived;Due(long d,boolean a){at=System.currentTimeMillis()+d;arrived=a;}
+        public long getDelay(java.util.concurrent.TimeUnit u){return u.convert(at-System.currentTimeMillis(),java.util.concurrent.TimeUnit.MILLISECONDS);}
+        public int compareTo(java.util.concurrent.Delayed o){return Long.compare(at,((Due)o).at);}}
     public static void main(String[] args)throws Exception{
         final Telemetry m=new Telemetry();final long t0=1000000;
         final java.util.concurrent.atomic.AtomicLong clock=new java.util.concurrent.atomic.AtomicLong(t0);
@@ -44,6 +48,24 @@ public final class CarEngineThreadTest {
         for(String x:new String[]{"stats","meters(","FloatPanel","beeper(","soundTick(","maintTick(","speedCal","CircuitTrack","current.get()","onMain("})
             check(!half.contains(x),"the engine thread does not touch "+x);
         check(vd.contains("new android.os.HandlerThread(\"car-engine\")")&&vd.contains("private static volatile int shiftTarget"),"its own thread; the setting it reads is volatile");
+        // 2026-12-05, CarEngine.Pace across threads: a decoder thread asks for ticks as blocks arrive, the engine thread runs them
+        // (a queue standing in for its Handler) and the fallback; then the blocks stop and the fallback alone keeps ticking
+        {final CarEngine.Pace pace=new CarEngine.Pace();final java.util.concurrent.DelayQueue<Due> q=new java.util.concurrent.DelayQueue<Due>();
+         final java.util.concurrent.atomic.AtomicInteger asked=new java.util.concurrent.atomic.AtomicInteger(),arrivedTicks=new java.util.concurrent.atomic.AtomicInteger(),fallbackTicks=new java.util.concurrent.atomic.AtomicInteger();
+         final long[] minGap={Long.MAX_VALUE};final long[] lastTick={-1};stop=false;final long blocksEnd=System.currentTimeMillis()+1500;
+         Thread dec=new Thread("n-hscan-decode"){public void run(){while(System.currentTimeMillis()<blocksEnd){long d=pace.arrive(System.currentTimeMillis());if(d>=0){asked.incrementAndGet();q.add(new Due(d,true));}
+             try{Thread.sleep(3);}catch(InterruptedException e){return;}}}};   // a block every few ms: far faster than the car
+         Thread eng=new Thread("car-engine"){public void run(){q.add(new Due(0,false));
+             while(!stop){Due d;try{d=q.poll(50,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(InterruptedException e){return;}if(d==null)continue;long now=System.currentTimeMillis();
+                 boolean tick=d.arrived||pace.fallbackDue(now);
+                 if(tick){pace.ticked(now);CarEngine.tick(m,now,0);if(lastTick[0]>=0)minGap[0]=Math.min(minGap[0],now-lastTick[0]);lastTick[0]=now;(d.arrived?arrivedTicks:fallbackTicks).incrementAndGet();}
+                 if(!d.arrived)q.add(new Due(pace.fallbackDelay(System.currentTimeMillis()),false));}}};
+         dec.setUncaughtExceptionHandler(h);eng.setUncaughtExceptionHandler(h);eng.start();dec.start();dec.join();
+         int afterBlocks=fallbackTicks.get();Thread.sleep(2900);stop=true;eng.join();
+         if(failed!=null)throw new AssertionError("a thread failed",failed);
+         check(arrivedTicks.get()==asked.get()&&asked.get()>=20&&asked.get()<=1500/CarEngine.Pace.MIN_GAP_MS+2,"one tick per ask, asks capped by MIN_GAP_MS ("+asked.get()+")");
+         check(minGap[0]>=CarEngine.Pace.MIN_GAP_MS-2||afterBlocks>0,"ticks never closer than MIN_GAP_MS ("+minGap[0]+" ms)");
+         int fb=fallbackTicks.get()-afterBlocks;check(fb>=2&&fb<=4,"no blocks: the fallback ticks about every 0.9 s ("+fb+" in 2.9 s)");}
         System.out.println("PASS: CarEngineThreadTest ("+ticks[0]+" ticks, "+reads+" reads, "+mains+" main halves)");
     }
 }
