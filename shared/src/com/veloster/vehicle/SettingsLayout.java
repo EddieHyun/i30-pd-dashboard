@@ -84,7 +84,10 @@ public final class SettingsLayout {
     public static final boolean NAVI_ON=true;
     /** Whether category i is in the column (내비 only with NAVI_ON). */
     public static boolean shown(int i){return NAVI_ON||i!=NAVI;}
-    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=NAVI_ON?2:-1,MODE_POWER=MODE_SCREEN+(NAVI_ON?2:1),MODE_BARS=MODE_POWER+1,MODE_FIRST=MODE_BARS+1;   // MODE_TBT: 길안내 띠 on / off; MODE_POWER: 레이스 화면 아래 줄 = 파워 밴드; MODE_BARS: RPM 바에 토크 농담
+    /** 출력·토크 화면(33)·RPM 바 토크 농담·파워 밴드(레이스 줄·플로팅 띠): 정식(main)은 false로 셋을 숨김 — 화면 33은 없는 번호(번호는 beta와 같음),
+     *  설정 줄·진단 '곡선 지우기'·플로팅 띠 칸이 빠지고, 학습도 안 돎. 저장된 설정·곡선은 무시. beta·test는 true. */
+    public static final boolean POWER_ON=true;
+    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=NAVI_ON?2:-1,MODE_POWER=POWER_ON?MODE_SCREEN+(NAVI_ON?2:1):-1,MODE_BARS=POWER_ON?MODE_POWER+1:-1,MODE_FIRST=MODE_SCREEN+(NAVI_ON?2:1)+(POWER_ON?2:0);   // MODE_TBT: 길안내 띠 on / off; MODE_POWER: 레이스 화면 아래 줄 = 파워 밴드; MODE_BARS: RPM 바에 토크 농담
     public static final float TITLE_H=30;
     public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어 · 단위","글꼴","RPM","엔진 사운드","효과음","내비","진단","완료"};
     /** 차량 색 tiles by colour family, four to a family (two rows of the 2-column grid): white, silver, grey, black | the blues |
@@ -114,7 +117,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_REV+1:1;case FX:return FX_VOL+1;case LANG:return HEADER_LOGO+1;case DIAG:return DIAG_POWER+1;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_REV+1:1;case FX:return FX_VOL+1;case LANG:return HEADER_LOGO+1;case DIAG:return POWER_ON?DIAG_POWER+1:DIAG_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
@@ -251,7 +254,7 @@ public final class SettingsLayout {
     }
     /** The same for any window w x h whose cells are these rectangles (FloatPanel.cellRects). */
     public static int floatHit(float x,float y,float w,float h,float[][] cells){
-        for(int t:F_TARGETS){float[] b=floatBox(t);if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3])return t;}
+        for(int t:F_TARGETS){if(t==F_POWER&&!POWER_ON)continue;float[] b=floatBox(t);if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3])return t;}
         float k=floatPreviewScale(w,h),px=floatPreviewX(w,h),py=floatPreviewY(w,h),lx=(x-px)/k,ly=(y-py)/k;
         for(int i=0;i<cells.length;i++){float[] b=cells[i];if(lx>=b[0]&&lx<b[2]&&ly>=b[1]&&ly<b[3])return F_CELL+i;}
         return -1;
