@@ -49,6 +49,10 @@ final class PowerBand {
     static final float TINT=.28f;
     /** The shade for the RPM bars, or null: the option is off or under SHOW_AT is learned, and the bar draws as it always did. */
     static PowerCurve.Shade active(float redline){if(!onBars)return null;PowerCurve.Shade s=PowerCurve.shared().shade(redline);return s.shown?s:null;}
+    /** "학습 N %" while the curve (PowerCurve.learned, the 파워밴드 tab's %) is under 100 %, else null: the curve screens say how far it is. */
+    static String learning(float redline){int n=PowerCurve.shared().shade(redline).pct;return n<100?com.veloster.i18n.UiText.t("학습")+" "+n+" %":null;}
+    /** The RPM bars' line: "토크 농담 학습 N %" while 토크 농담 is on and under 100 % (under 30 % the bar is plain: this says why), else null. */
+    static String barsNote(float redline){if(!onBars)return null;int n=PowerCurve.shared().shade(redline).pct;return n<100?com.veloster.i18n.UiText.t("토크 농담 학습")+" "+n+" %":null;}
     /** A lit cell at rpm: col, faded toward bg where this engine makes less torque. */
     static int lit(PowerCurve.Shade s,float rpm,int col,int bg){float f=s.lit(rpm);return f>=1?col:ClusterKit.mix(col,bg,f);}
     /** An unlit cell at rpm: track, leaning toward col where the torque is strong. */

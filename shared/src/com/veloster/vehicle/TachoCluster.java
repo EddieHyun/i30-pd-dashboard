@@ -50,6 +50,7 @@ final class TachoCluster extends ClusterKit {
         // every 500 ms; the old 1.4 MB picture is freed before the new one is made.
         if(face==null||!key.equals(faceKey)||shade!=faceShade&&(now-faceAt>=500||now<faceAt)){face=recycle(face);face=buildFace(acc);faceKey=key;faceShade=shade;faceAt=now;}
         c.drawBitmap(face,0,0,null);
+        {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,CX,CY+212,11,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
         float rpm=v(0),kmh=v(7),raw=s[8].valid?s[8].value:Float.NaN;
         boolean mt=prof.trans==VehicleProfile.Trans.MT,moving=!Float.isNaN(kmh)&&kmh>=10;
         int g=Float.isNaN(raw)?-1:(int)raw;

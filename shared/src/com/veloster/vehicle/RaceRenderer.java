@@ -442,6 +442,7 @@ public final class RaceRenderer {
         text(c,fmt("%.0f",ps)+" PS  "+fmt(Telemetry.torqueFormat(),nm)+" "+u,L+356,469,13,WHITE,Paint.Align.LEFT);
         String mx=Float.isNaN(pp[1])?"MAX —":"MAX "+Fmt.f("%.0f",pp[0])+" PS @"+Fmt.f("%.0f",Math.round(pp[1]/100f)*100f)+"  "+Fmt.f(Telemetry.torqueFormat(),Telemetry.displayValue(Telemetry.TORQUE,pt[0]))+" "+u+" @"+Fmt.f("%.0f",Math.round(pt[1]/100f)*100f);
         text(c,mx,R-10,469,12,MUTED,Paint.Align.RIGHT);
+        String ln=PowerBand.learning(prof.redline);if(ln!=null){p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);text(c,ln,R-22-p.measureText(mx),469,11,MUTED,Paint.Align.RIGHT);}   // under 100 %: how far the curve is
     }
     private void trip(Canvas c){
         if(sp())box(c,L,452,R,476,PANEL);

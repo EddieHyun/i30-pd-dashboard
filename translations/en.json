@@ -1905,6 +1905,7 @@
   "RPM 바에 토크 농담": "Torque shading on RPM bars",
   "배운 rpm별 토크로 RPM 바를 진하게·연하게 · 학습 30 %부터 보임": "RPM bars darker where the learned torque is strong · shows from 30 % learned",
   "학습": "learned",
+  "토크 농담 학습": "torque shade learned",
   "DCT 잔량 후보": "DCT clutch life?",
   "값을 기다리는 중": "Waiting for a value"
 }

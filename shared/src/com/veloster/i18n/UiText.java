@@ -1781,6 +1781,7 @@ public final class UiText {
         EN.put("테마 따라","Theme");
         EN.put("토크","Torque");
         EN.put("토크 (계산)","Torque (calc.)");
+        EN.put("토크 농담 학습","torque shade learned");
         EN.put("토크 단위","Torque unit");
         EN.put("통과 속도","Trap speed");
         EN.put("통신 신호·메시지 이상","Communication signal / message fault");

@@ -38,6 +38,7 @@ final class NeonCluster extends ClusterKit {
         String key=prof.maxRpm+"/"+shiftTarget+"/"+com.veloster.i18n.UiText.language()+"/"+System.identityHashCode(shade);
         if(face==null||!key.equals(faceKey)){face=recycle(face);bar=recycle(bar);face=buildFace();bar=buildBar();faceKey=key;}
         c.drawBitmap(face,0,0,null);
+        {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,BAR_R,BAR_B+44,11,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);}
         float rpm=v(0),kmh=v(7),boost=v(Telemetry.BOOST),cool=v(2),oil=v(Telemetry.OIL_ECU),pedal=v(9);
         // rpm bar: the lit part of the kept bar, whole segments only
         int lit=Float.isNaN(rpm)?0:Math.round(clamp(rpm/prof.maxRpm,0,1)*SEGS);
