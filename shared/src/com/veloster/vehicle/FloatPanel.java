@@ -82,6 +82,8 @@ public final class FloatPanel {
     /** The shape the 켬 switch brings back (the window was switched off from it). */
     public static volatile int lastShape=CARD;
     public static volatile boolean hideButton=true;
+    /** One way back to the dashboard stays: the window off keeps 내 앱's edge button (it is hidden only while the window is up). */
+    public static void keepWayBack(){if(shape==OFF)hideButton=false;}
     public static final int[] cells={-1,-1,-1,-1,-1,-1,-1};
     /** Each cell's graph: a bar under the value, the last 30 s as a line, a row of lit segments (LED), or the number alone. */
     public static final int BAR=0,LINE=1,LED=2,NUM=3;
