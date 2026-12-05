@@ -404,8 +404,8 @@ public final class VehicleDash extends View implements Runnable {
         catch(ClassCastException e){PlatePixels.wide="";PlatePixels.narrow="";}
         try{Weather.selectSky(a.getSharedPreferences("pit_vehicle_ui",0).getString("sky_8bit","auto"));}
         catch(ClassCastException e){Weather.selectSky("auto");}
-        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=p.getBoolean("tbt_band",true);RaceRenderer.powerLine=p.getBoolean("power_line",false);PowerBand.onBars=p.getBoolean("power_bars",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);speedCalLoad(p);modeScreen=p.getBoolean("mode_screen",false);
-            naviOsd=p.getBoolean("navi_osd",false);naviHud=p.getBoolean("navi_hud",false);naviAlpha=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
+        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=SettingsLayout.NAVI_ON&&p.getBoolean("tbt_band",true);RaceRenderer.powerLine=p.getBoolean("power_line",false);PowerBand.onBars=p.getBoolean("power_bars",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);speedCalLoad(p);modeScreen=p.getBoolean("mode_screen",false);
+            naviOsd=SettingsLayout.NAVI_ON&&p.getBoolean("navi_osd",false);naviHud=SettingsLayout.NAVI_ON&&p.getBoolean("navi_hud",false);naviAlpha=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=ClusterPicker.validTarget(p.getInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),ClusterPicker.MODE_DEFAULT[k]));}
         catch(ClassCastException e){/* Both options off for an incompatible saved value. */}
         try{

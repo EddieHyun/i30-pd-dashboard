@@ -19,6 +19,7 @@ final class TbtReader {
     private TbtReader(){}
 
     static synchronized void start(){
+        if(!SettingsLayout.NAVI_ON)return;   // 정식: 길안내 없음, the cluster dump is not read
         if(thread!=null)return;
         Thread t=new Thread("tbt"){public void run(){
             IBinder b=null;int fails=0;boolean logged=false;

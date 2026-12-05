@@ -79,7 +79,12 @@ public final class SettingsLayout {
      *  this firmware and are kept for other head units. */
     public static final String[] SOUND_ROUTES={"알림 채널 · 앞 스피커","내비 효과음 · 차에서 무음","미디어 소스 · 차에서 무음","안드로이드 기본 · 차에서 무음"};
     /** Mode pane rows: the two switches, then one row per ClusterPicker.MODES. */
-    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=2,MODE_POWER=3,MODE_BARS=4,MODE_FIRST=5;   // MODE_TBT: 길안내 띠 on / off; MODE_POWER: 레이스 화면 아래 줄 = 파워 밴드; MODE_BARS: RPM 바에 토크 농담
+    /** 내비 칸(OSD·HUD·패치)과 길안내(띠·칩): test 전용, 실차 미확인. 정식(main)은 false로 둘을 숨김 — 칸은 목록에서, 길안내 띠 줄은
+     *  주행 모드에서 빠지고 길안내는 읽지도 그리지도 않음. beta·test는 true. */
+    public static final boolean NAVI_ON=true;
+    /** Whether category i is in the column (내비 only with NAVI_ON). */
+    public static boolean shown(int i){return NAVI_ON||i!=NAVI;}
+    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=NAVI_ON?2:-1,MODE_POWER=MODE_SCREEN+(NAVI_ON?2:1),MODE_BARS=MODE_POWER+1,MODE_FIRST=MODE_BARS+1;   // MODE_TBT: 길안내 띠 on / off; MODE_POWER: 레이스 화면 아래 줄 = 파워 밴드; MODE_BARS: RPM 바에 토크 농담
     public static final float TITLE_H=30;
     public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어 · 단위","글꼴","RPM","엔진 사운드","효과음","내비","진단","완료"};
     /** 차량 색 tiles by colour family, four to a family (two rows of the 2-column grid): white, silver, grey, black | the blues |
@@ -98,11 +103,11 @@ public final class SettingsLayout {
     public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=28,CAT_GAP=2,GROUP_GAP=4,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
     private SettingsLayout(){}
 
-    public static float catTop(int i){int g=0;for(int s:GROUP_STARTS)if(i>=s)g++;return TOP+i*(CAT_H+CAT_GAP)+g*GROUP_GAP;}
+    public static float catTop(int i){int g=0;for(int s:GROUP_STARTS)if(i>=s)g++;return TOP+(i-(!NAVI_ON&&i>NAVI?1:0))*(CAT_H+CAT_GAP)+g*GROUP_GAP;}   // without 내비, 진단 opens its group
     /** Category under the point, or -1. */
     public static int cat(float x,float y){
         if(x<CAT_L||x>CAT_L+CAT_W)return -1;
-        for(int i=0;i<CATS.length;i++){float t=catTop(i);if(y>=t&&y<=t+CAT_H)return i;}
+        for(int i=0;i<CATS.length;i++){if(!shown(i))continue;float t=catTop(i);if(y>=t&&y<=t+CAT_H)return i;}
         return -1;
     }
 

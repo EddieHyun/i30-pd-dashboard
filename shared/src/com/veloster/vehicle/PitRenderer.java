@@ -377,7 +377,7 @@ public final class PitRenderer {
     /** The settings' dark cover, their categories on the left and the line beside them (in the still backdrop). */
     private void settingsColumn(Canvas c){
         box(c,0,52,800,480,0xf2040506);
-        for(int i=0;i<SettingsLayout.CATS.length;i++){
+        for(int i=0;i<SettingsLayout.CATS.length;i++){if(!SettingsLayout.shown(i))continue;
             float l=SettingsLayout.CAT_L,t=SettingsLayout.catTop(i);boolean on=i==settingsCat,done=i==SettingsLayout.DONE;
             if(done){box(c,l,t,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H,BLUE);   // 완료: filled, not a menu item
                 centered(c,UiText.t(SettingsLayout.CATS[i]),l+SettingsLayout.CAT_W/2,t+SettingsLayout.CAT_H/2+7,18,DARK_INK,true);continue;}

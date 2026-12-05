@@ -11,7 +11,8 @@ public final class SettingsLayoutTest {
         int n=SettingsLayout.CATS.length;
         check(SettingsLayout.CATS[SettingsLayout.DONE].equals("완료")&&SettingsLayout.DONE==n-1,"완료 last");
         check(SettingsLayout.catTop(n-1)+SettingsLayout.CAT_H<=SettingsLayout.BOTTOM,"categories fit the height");
-        for(int i=0;i<n;i++)check(SettingsLayout.cat(SettingsLayout.CAT_L+10,SettingsLayout.catTop(i)+10)==i,"category "+i+" hits itself");
+        for(int i=0;i<n;i++)if(SettingsLayout.shown(i))check(SettingsLayout.cat(SettingsLayout.CAT_L+10,SettingsLayout.catTop(i)+10)==i,"category "+i+" hits itself");
+        check(SettingsLayout.NAVI_ON||SettingsLayout.MODE_TBT<0&&SettingsLayout.MODE_POWER==2&&SettingsLayout.catTop(SettingsLayout.DIAG)==SettingsLayout.catTop(SettingsLayout.NAVI),"stable: 내비 and 길안내 띠 hidden, 진단 moves up");
         check(SettingsLayout.cat(SettingsLayout.PANE_L+10,SettingsLayout.TOP+10)==-1&&SettingsLayout.cat(SettingsLayout.CAT_L+10,SettingsLayout.catTop(1)-1)==-1,"pane and gaps are no category");
         check(SettingsLayout.THEME_NAMES.length==Theme.IDS.length,"a name per theme");
         check(SettingsLayout.count(SettingsLayout.SCREENS)==ClusterPicker.LISTED&&SettingsLayout.count(SettingsLayout.PAINT)==CarPaint.IDS.length+3&&SettingsLayout.PAINT_SKY==CarPaint.IDS.length&&SettingsLayout.PAINT_NARROW_PLATE==SettingsLayout.PAINT_WIDE_PLATE+1&&SettingsLayout.PAINT_WIDE_PLATE==CarPaint.IDS.length+1,"every screen and paint listed, then the 8-bit sky and the two plates");
@@ -103,7 +104,7 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.PICK>SettingsLayout.DONE,"the chooser is not a category");
         float step=SettingsLayout.CAT_H+SettingsLayout.CAT_GAP;
         check(SettingsLayout.catTop(1)-SettingsLayout.catTop(0)==step&&SettingsLayout.catTop(3)-SettingsLayout.catTop(2)==step+SettingsLayout.GROUP_GAP
-            &&SettingsLayout.catTop(SettingsLayout.RPM)-SettingsLayout.catTop(SettingsLayout.RPM-1)==step+SettingsLayout.GROUP_GAP&&SettingsLayout.catTop(SettingsLayout.NAVI)-SettingsLayout.catTop(SettingsLayout.NAVI-1)==step+SettingsLayout.GROUP_GAP&&SettingsLayout.catTop(SettingsLayout.DIAG)-SettingsLayout.catTop(SettingsLayout.NAVI)==step
+            &&SettingsLayout.catTop(SettingsLayout.RPM)-SettingsLayout.catTop(SettingsLayout.RPM-1)==step+SettingsLayout.GROUP_GAP&&(!SettingsLayout.NAVI_ON||SettingsLayout.catTop(SettingsLayout.NAVI)-SettingsLayout.catTop(SettingsLayout.NAVI-1)==step+SettingsLayout.GROUP_GAP&&SettingsLayout.catTop(SettingsLayout.DIAG)-SettingsLayout.catTop(SettingsLayout.NAVI)==step)
             &&SettingsLayout.catTop(SettingsLayout.FONT)-SettingsLayout.catTop(SettingsLayout.LANG)==step,"a gap before each group; 글꼴 in the 테마 group");
         check(SettingsLayout.CAT_H>=28,"categories tall enough to tap (28 since 내비 made thirteen rows; 31 with twelve)");
         check(SettingsLayout.count(SettingsLayout.NAVI)==SettingsLayout.NAVI_ALPHA+1&&SettingsLayout.NAVI_ALPHAS.length==SettingsLayout.NAVI_ALPHA_NAMES.length&&SettingsLayout.NAVI_ALPHAS[0]==255&&SettingsLayout.NAVI_PATCH_STATES.length==5&&SettingsLayout.CATS[SettingsLayout.NAVI].equals("내비"),"내비 pane: state, 설치, 원래대로, OSD, HUD, opacity (opaque first)");
