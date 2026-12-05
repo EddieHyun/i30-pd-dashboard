@@ -839,6 +839,7 @@ public final class VehicleDash extends View implements Runnable {
         engineOn=on;engineLoop.removeCallbacks(ENGINE);engineLoop.removeCallbacks(ARRIVED);PACE.ticked(Long.MIN_VALUE/2);   // pending cleared: a stopped engine dropped its queued tick
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
         inputLog(on);outlet(on);
+        if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
         Gps.hold(engineCtx,ENGINE,on);
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
     }

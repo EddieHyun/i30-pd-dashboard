@@ -206,8 +206,10 @@ public final class PitRenderer {
         shiftTarget=st.shiftTarget;cue=st.cue;
         c.save();c.scale(width/800f,height/480f);
         boolean behind=picker;   // the screen list and the settings: the page under them is a still picture (settingsBackdrop)
-        chrome(c,width,height,cluster,!behind);
-        if(behind)settingsBackdrop(c,width,height,cluster,model,now,media);else{backdropKey=0;drawPage(c,cluster,model,now,media);}
+        this.cluster=cluster;int still=behind||mediaPage?0:stillPage(media);
+        chrome(c,width,height,cluster,!behind&&still==0);   // a still page carries the background in its bitmap
+        if(behind)settingsBackdrop(c,width,height,cluster,model,now,media);
+        else{backdropKey=0;if(still!=0)drawStill(c,width,height,still,cluster,model,now,media);else drawPage(c,cluster,model,now,media);}
         if(picker){tbtShown=false;drawPicker(c,screen(cluster));}
         else{   // the track notice, then the navigation's next turn over every page but 게이지 and 그래프 (2026-12-04: in one else-if chain the turn's branch hid the notice everywhere but on 게이지)
             if(graphLayout==null&&!mediaPage && music!=null && music.notice && !showsMusic())drawMedia(c,true);
@@ -222,6 +224,52 @@ public final class PitRenderer {
             text(c,mb,34,BANNER_T+28,19,MAINT_AMBER,true);}}
         c.restore();
     }
+    // ---- still pages (2026-12-05): the race page draws what does not move (panels, captions, units, unlit blocks) once into
+    // a bitmap with the background, made again when its key changes (theme, profile, tiles, size, font), and each frame only
+    // what moves over it. Car logs: the race page drew 26 ms a frame (15 fps by the pace rule), ~250 draw calls of which half
+    // never change. trim() lets it go.
+    private Bitmap stillBmp;private int stillKey;
+    /** Which page keeps a still layer now (0 = none, drawn whole): the race page without its music panel. */
+    /** Off while /sdcard/i30pd_nostill exists (looked at when the car data starts, VehicleDash.engine): the car's A/B. */
+    public static volatile boolean stillOn=true;
+    private boolean cluster;   // the last draw's
+    private int stillPage(boolean media){
+        if(!stillOn||graphLayout!=null||gaugeLayout!=null)return 0;
+        if(!symmetric)return media||cluster?0:3;   // 전체 조망 (drawDashboard)
+        if(page==PAGE_RACE&&!media)return 1;
+        if(page==PAGE_CLASSIC)return 2;   // 클래식 (ClusterRenderer layout 0)
+        return 0;
+    }
+    private void drawStill(Canvas c,int width,int height,int which,boolean cluster,Telemetry model,long now,boolean media){
+        float odd=samples[Telemetry.CLUTCH_ODD].valid?samples[Telemetry.CLUTCH_ODD].value:Float.NaN,even=samples[Telemetry.CLUTCH_EVEN].valid?samples[Telemetry.CLUTCH_EVEN].value:Float.NaN;
+        int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+System.identityHashCode(Theme.current());
+        k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):overviewKey());
+        if(k==0)k=1;
+        if(stillBmp==null||k!=stillKey){
+            stillBmp=canvasBitmap(stillBmp,width,height);Canvas b=new Canvas(stillBmp);b.scale(width/800f,height/480f);
+            cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);
+            layer(RaceRenderer.STILL);try{drawPage(b,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
+            stillKey=k;
+        }
+        cellRect.set(0,0,800,480);c.drawBitmap(stillBmp,null,cellRect,null);
+        layer(RaceRenderer.LIVE);try{drawPage(c,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
+    }
+    /** What 전체 조망's still layer depends on: each card's place, style and title, the profile, the face and colours. */
+    private int overviewKey(){
+        String[] names={"SPEED / km/h","ENGINE / rpm","EMS GEAR","ACCEL / %","BRAKE / bar"};
+        int k=profile.trans.ordinal();k=k*31+System.identityHashCode(Typeface.DEFAULT);
+        for(int slot=0;slot<overviewLayout.count();slot++){int i=overviewLayout.signalAt(slot);k=k*31+i;
+            if(overviewLayout.grouped(i))continue;boolean head=overviewLayout.headline(i);k=k*31+overviewLayout.style(i)+(head?100:0);
+            k=k*31+Float.floatToIntBits(overviewLayout.left(i)+3*overviewLayout.top(i)+7*overviewLayout.width(i)+11*overviewLayout.height(i));
+            k=k*31+(head?names[slot]:UiText.t(Telemetry.LABELS[i])).hashCode()+Telemetry.UNITS[i].hashCode();}
+        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);
+        return k;
+    }
+    private boolean spP(){return stillLayer!=RaceRenderer.LIVE;}
+    private boolean lpP(){return stillLayer!=RaceRenderer.STILL;}
+    /** The pass under way (RaceRenderer.ALL / STILL / LIVE), for every renderer that keeps layers. */
+    private int stillLayer;
+    private void layer(int l){stillLayer=l;raceRenderer.layer=l;clusterRenderer.layer=l;}
     /** The page on show (no header): the body of draw(), and of the settings' still backdrop. */
     private void drawPage(Canvas c,boolean cluster,Telemetry model,long now,boolean media){
         if(graphLayout!=null)graphRenderer.draw(c,model,now,graphLayout);
@@ -239,7 +287,7 @@ public final class PitRenderer {
         else if(mediaPage)drawCombined(c);else if(cluster)drawCluster(c);else drawDashboard(c);
         // Pages without their own shift light (performance, show, every cluster layout) get the race tab's cue from the same
         // shift target: the page edge blinks red (100 ms, as on the race tab).
-        if(graphLayout==null&&gaugeLayout==null&&symmetric&&cue.shift&&(page==PAGE_PERFORMANCE||page==PAGE_SHOW||isCluster(page))
+        if(stillLayer!=RaceRenderer.STILL&&graphLayout==null&&gaugeLayout==null&&symmetric&&cue.shift&&(page==PAGE_PERFORMANCE||page==PAGE_SHOW||isCluster(page))
             &&(frameTime/100)%2==0){
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);paint.setColor(T(RED));c.drawRect(3,55,797,478,paint);
             paint.setStyle(Paint.Style.FILL);
@@ -275,7 +323,7 @@ public final class PitRenderer {
     private Bitmap body,head;private int bodyKey,headKey;
     /** The dashboard went out of sight: the page and header bitmaps, the screen list's previews and every screen's kept
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
-    public void trim(){sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();}   // mtSport and the kept shapes too (upstream db3dc11)
+    public void trim(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){
         if(old!=null&&old.getWidth()==w&&old.getHeight()==h){old.eraseColor(0);return old;}
         return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
@@ -1269,7 +1317,7 @@ public final class PitRenderer {
         for(int slot=0;slot<overviewLayout.count();slot++){
             int i=overviewLayout.signalAt(slot);boolean head=overviewLayout.headline(i);
             if((i==Telemetry.CLUTCH_ODD||i==Telemetry.DCT_LIFE_A_ODD)&&profile.trans==VehicleProfile.Trans.MT)continue;   // a 6MT has no clutch temperatures: the slot stays empty
-            if(overviewLayout.grouped(i))groupCard(c,i);else overviewCard(c,i,head?names[slot]:UiText.t(Telemetry.LABELS[i]));
+            if(overviewLayout.grouped(i)){if(lpP())groupCard(c,i);}else overviewCard(c,i,head?names[slot]:UiText.t(Telemetry.LABELS[i]));   // grouped cards: whole, live
         }
     }
     private void groupCard(Canvas c,int i){
@@ -1309,8 +1357,15 @@ public final class PitRenderer {
         float x=overviewLayout.left(i),y=overviewLayout.top(i),w=overviewLayout.width(i),h=overviewLayout.height(i);
         boolean head=overviewLayout.headline(i),ok=samples[i].valid&&!Float.isNaN(samples[i].value)&&!Float.isInfinite(samples[i].value);
         int style=overviewLayout.style(i),color=samples[i].changed?0xffe9f7ff:BLUE;
-        panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,head&&i==0?RED:BLUE);
-        fitted(c,title,x+10,y+(head?18:22),head?11:13,w-20,MUTED);
+        if(spP()){panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,head&&i==0?RED:BLUE);
+            fitted(c,title,x+10,y+(head?18:22),head?11:13,w-20,MUTED);}
+        if(stillLayer==RaceRenderer.STILL){   // the empty track or arc and the unit; what moves comes live over them
+            if(style==1){float t=y+(head?59:64);box(c,x+10,t,x+w-10,t+7,LINE);}
+            else if(style!=2){float cx=x+32,cy=y+(head?46:56),radius=head?17:23;paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(head?3:4);paint.setColor(T(LINE));
+                c.drawArc(new RectF(cx-radius,cy-radius,cx+radius,cy+radius),150,240,false,paint);paint.setStyle(Paint.Style.FILL);}
+            if(!head)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
+            return;}
+        boolean live=stillLayer==RaceRenderer.LIVE;
         String number=ok||i==8?value(PREFIX[i]):"—";   // the gear card: P / R / N come from the selector while the gear itself is not valid
         float lo=GaugeRenderer.min(i,Telemetry.UNITS[i]),hi=GaugeRenderer.max(i,Telemetry.UNITS[i]);
         // Unsupported gears keep the existing dash and have no gauge position.
@@ -1321,17 +1376,17 @@ public final class PitRenderer {
         }else if(style==1){
             fittedNumber(c,number,x+10,y+(head?48:54),head?28:29,w-20,color);
             float t=y+(head?59:64),b=t+7;
-            box(c,x+10,t,x+w-10,b,LINE);if(position)box(c,x+10,t,x+10+(w-20)*f,b,BLUE);
+            if(!live)box(c,x+10,t,x+w-10,b,LINE);if(position)box(c,x+10,t,x+10+(w-20)*f,b,BLUE);
             if(lo<0){float zero=x+10+(w-20)*(-lo)/(hi-lo);stroke(c,zero,t-2,zero,b+2,MUTED,1);}
         }else{
             float cx=x+32,cy=y+(head?46:56),radius=head?17:23;
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(head?3:4);paint.setColor(T(LINE));
-            RectF arc=new RectF(cx-radius,cy-radius,cx+radius,cy+radius);c.drawArc(arc,150,240,false,paint);
+            RectF arc=new RectF(cx-radius,cy-radius,cx+radius,cy+radius);if(!live)c.drawArc(arc,150,240,false,paint);
             if(position){paint.setColor(T(BLUE));c.drawArc(arc,150,KeyPath.arc(240*f),false,paint);}
             paint.setStyle(Paint.Style.FILL);
             if(position){double angle=Math.toRadians(150+240*f);stroke(c,cx,cy,cx+(float)Math.cos(angle)*(radius-6),cy+(float)Math.sin(angle)*(radius-6),WHITE,1.5f);paint.setColor(T(BLUE));c.drawCircle(cx,cy,2,paint);}
             fittedNumber(c,number,x+58,y+(head?54:66),head?26:28,w-68,color);
         }
-        if(!head)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
+        if(!head&&!live)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
     }
 }

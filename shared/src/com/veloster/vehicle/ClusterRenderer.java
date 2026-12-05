@@ -58,12 +58,28 @@ public final class ClusterRenderer {
     public boolean ownsMediaToggle(int layout){return layout>=3&&layout-3<extra.length&&extra[layout-3]!=null&&extra[layout-3].ownsMediaToggle();}
     /** Body tap on layout (ClusterPicker index); true when the layout used it. */
     public boolean tap(int layout,float x,float y){return layout>=3&&layout-3<extra.length&&extra[layout-3]!=null&&extra[layout-3].tap(x,y);}
+    // ---- still layer (2026-12-05, as RaceRenderer): the 클래식 layout draws what does not move (background, tile panels, names,
+    // units, empty tracks, unlit rpm columns, the gear numbers over them, the bottom captions) once into PitRenderer's bitmap
+    // (STILL), and each frame only what moves (LIVE). Only layout 0 knows the layers; the others always draw ALL.
+    public static final int ALL=0,STILL=1,LIVE=2;
+    public int layer;
+    private boolean sp(){return layer!=LIVE;}
+    private boolean lp(){return layer!=STILL;}
+    /** What the 클래식 still layer depends on besides the theme: the profile's gears and range, the tiles, the torque shading. */
+    public int stillKey(VehicleProfile profile){
+        int k=profile.trans.ordinal()*7+profile.fuel.ordinal();k=k*31+profile.topGear;k=k*31+Float.floatToIntBits(profile.maxRpm);k=k*31+Float.floatToIntBits(profile.redline);
+        k=k*31+(PowerBand.active(profile.redline)!=null?1:0);k=k*31+System.identityHashCode(Typeface.DEFAULT_BOLD);k=k*31+hero();
+        for(int i=0;i<Tiles.RECTS[Tiles.CLASSIC].length;i++){int sig=Tiles.signal(Tiles.CLASSIC,i,profile);k=k*31+sig;if(sig>=0)k=k*31+Tiles.caption(sig).hashCode()+Tiles.unit(sig).hashCode();}
+        int[] cs={BG,PANEL,LINE,TRACK,MUTED,WHITE,NIGHT};for(int x:cs)k=k*31+col(x);
+        return k;
+    }
     public void draw(Canvas c,int layout,Telemetry.Sample[] samples,long frameTime,DriveStats stats,VehicleProfile profile,Telemetry model,MediaState.Snapshot music){
         s=samples;now=frameTime;st=stats;if(profile!=null)prof=profile;
         float gv=v(8);int gi=Float.isNaN(gv)?0:(int)gv;
         if(gi>=1&&gi<=7){if(lastGear>0&&gi!=lastGear)popAt=now;lastGear=gi;}
         fixedPalette=layout==1;
-        fill(c,0,52,800,480,fixedPalette?R_BG:BG);
+        if(layout!=0)layer=ALL;
+        if(sp())fill(c,0,52,800,480,fixedPalette?R_BG:BG);
         if(layout>=3&&layout-3<extra.length&&extra[layout-3]!=null){
             extra[layout-3].frame(c,samples,model,stats,profile,frameTime,music);
         }
@@ -74,15 +90,16 @@ public final class ClusterRenderer {
     private void classic(Canvas c){
         int[] sig={Telemetry.WIPER,Telemetry.PARK_BRAKE,Telemetry.DOOR_DRIVER,Telemetry.DOOR_PASSENGER,Telemetry.TRUNK,Telemetry.HOOD};
         String[] name={"WIPER","PARK","DOOR L","DOOR R","TRUNK","HOOD"};
-        lamps(c,sig,name,56,72,true);
+        if(lp())lamps(c,sig,name,56,72,true);   // lit or dim, each cell moves
         revCurve(c,12,78,788,128);
         int hero=hero();
         // Four tiles each side, hold one to pick what it shows (Tiles): by default coolant / intake / boost / accel on the
         // left, the four tyres in one tile, ambient, fuel and the DCT clutches (a 6MT: engine load) on the right.
         for(int i=0;i<Tiles.RECTS[Tiles.CLASSIC].length;i++)classicTile(c,Tiles.RECTS[Tiles.CLASSIC][i],Tiles.signal(Tiles.CLASSIC,i,prof),hero);
         // Centre: speed | rpm, gear, drive mode (and the 6MT shift hint).
-        bigItalic(c,fmt("%.0f",v(7)),335,170,34,hero,Paint.Align.CENTER);text(c,"km/h",335,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
-        bigItalic(c,fmt("%.0f",v(0)),465,170,34,WHITE,Paint.Align.CENTER);text(c,"rpm",465,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
+        if(lp())bigItalic(c,fmt("%.0f",v(7)),335,170,34,hero,Paint.Align.CENTER);if(sp())text(c,"km/h",335,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
+        if(lp())bigItalic(c,fmt("%.0f",v(0)),465,170,34,WHITE,Paint.Align.CENTER);if(sp())text(c,"rpm",465,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
+        if(!lp()){bottomStill(c);return;}
         gearNumeral(c,400,350,180,hero);
         float mode=v(Telemetry.DRIVE_MODE);String hint=Telemetry.shiftHint(v(Telemetry.SHIFT_HINT));
         String m=Float.isNaN(mode)?"—":Telemetry.driveModeLabel((int)mode);
@@ -92,20 +109,31 @@ public final class ClusterRenderer {
         String[] bl={"BATT","FUEL","AVG","RANGE","ODO","LAT G"};
         String[] bv={fmt("%.1f",v(Telemetry.BAT_VOLTAGE))+"V",fmt("%.1f",v(Telemetry.FUEL_RATE))+"L/h",fmt("%.1f",v(Telemetry.AVG_FUEL))+"km/L",
             fmt("%.0f",v(Telemetry.RANGE))+"km",fmt("%.0f",v(Telemetry.ODOMETER))+"km",fmt("%.2f",Float.isNaN(lat)?Float.NaN:Math.abs(lat))};
-        fill(c,12,394,788,395,LINE);
-        for(int i=0;i<6;i++){float x=12+776*(i+.5f)/6;
-            text(c,bl[i],x,409,10,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);bigItalic(c,bv[i],x,428,16,WHITE,Paint.Align.CENTER);}
+        if(layer==ALL){fill(c,12,394,788,395,LINE);
+            for(int i=0;i<6;i++){float x=12+776*(i+.5f)/6;
+                text(c,bl[i],x,409,10,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);bigItalic(c,bv[i],x,428,16,WHITE,Paint.Align.CENTER);}}
+        else for(int i=0;i<6;i++)bigItalic(c,bv[i],12+776*(i+.5f)/6,428,16,WHITE,Paint.Align.CENTER);   // live: the values over bottomStill's captions
         warnings(c,436,472);
+    }
+    private static final String[] BOTTOM={"BATT","FUEL","AVG","RANGE","ODO","LAT G"};
+    /** 클래식's bottom line, still: the rule and the six captions. */
+    private void bottomStill(Canvas c){
+        fill(c,12,394,788,395,LINE);
+        for(int i=0;i<6;i++)text(c,BOTTOM[i],12+776*(i+.5f)/6,409,10,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
     }
     /** Classic's own colour: the community gauge's yellow in N, the theme accent everywhere else. */
     private static int hero(){return Theme.current().id.equals("n")?YELLOW:Theme.current().accent;}
     /** Label + unit on top, big value, thin bar (0..1) at the bottom; ring marks a warning. */
     private void meter(Canvas c,float l,float t,float rr,float b,String name,String unit,String value,int valueCol,float frac,int barCol,boolean ring){
+        if(layer==LIVE){bigItalic(c,value,rr-10,b-30,value.length()>4?30:38,valueCol,Paint.Align.RIGHT);   // over the still panel, name, unit and track
+            if(!Float.isNaN(frac))fill(c,l+10,b-16,l+10+(rr-l-20)*Math.max(0,Math.min(1,frac)),b-11,barCol);
+            if(ring)ThemeShapes.ring(c,p,l,t,rr,b);return;}
         if(!ThemeShapes.cell(c,p,path,r,l,t,rr,b,col(PANEL),col(LINE))){
             fill(c,l,t,rr,b,PANEL);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(LINE));c.drawRect(l+.5f,t+.5f,rr-.5f,b-.5f,p);p.setStyle(Paint.Style.FILL);
         }
         text(c,name,l+10,t+20,12,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD,1,0);
         text(c,unit,rr-10,t+20,11,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD,1,0);
+        if(layer==STILL){fill(c,l+10,b-16,rr-10,b-11,TRACK);return;}
         bigItalic(c,value,rr-10,b-30,value.length()>4?30:38,valueCol,Paint.Align.RIGHT);
         fill(c,l+10,b-16,rr-10,b-11,TRACK);
         if(!Float.isNaN(frac))fill(c,l+10,b-16,l+10+(rr-l-20)*Math.max(0,Math.min(1,frac)),b-11,barCol);
@@ -119,6 +147,8 @@ public final class ClusterRenderer {
     }
     private void classicTile(Canvas c,float[] r,int sig,int hero){
         float l=r[0],t=r[1],rr=r[2],b=r[3];
+        if(layer!=ALL&&(sig==Tiles.TIRES||sig==Tiles.CLUTCH||sig==Tiles.EXHAUST||sig==Tiles.DPF)){   // several values, a filling cell: whole, live
+            if(layer==STILL)return;int keep=layer;layer=ALL;try{classicTile(c,r,sig,hero);}finally{layer=keep;}return;}
         if(sig==Tiles.TIRES){   // the four tyres in one tile: FL FR over RL RR, each coloured by its own pressure
             meter(c,l,t,rr,b,"TPMS","psi","",WHITE,Float.NaN,hero,false);boolean crit=false;
             for(int k=0;k<4;k++){float val=v(Telemetry.TPMS_FL+k);int lv=Tiles.level(Telemetry.TPMS_FL+k,val);crit|=lv==2;
@@ -155,7 +185,7 @@ public final class ClusterRenderer {
         boolean tyre=sig>=Telemetry.TPMS_FL&&sig<=Telemetry.TPMS_RR;
         int bar=lv==2?D():lv==1?AMBER:tyre?(Float.isNaN(val)?TRACK:GREEN):hero;
         meter(c,l,t,rr,b,Tiles.caption(sig),Tiles.unit(sig),Tiles.text(sig,val),lv==2?D():lv==1&&!tyre?AMBER:WHITE,frac,bar,lv==2);
-        Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);
+        Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null||!lp()?null:pk.text(false,true);
         if(mx!=null)text(c,mx,l+10,t+37,10,MUTED,Paint.Align.LEFT,Typeface.DEFAULT,1,0);   // power / torque: this drive's peak under the name
     }
     /** Retro's bottom row: one value in a lit LCD box, red at the critical level. */
@@ -184,9 +214,11 @@ public final class ClusterRenderer {
         for(int i=0;i<n;i++){
             float f=(i+1f)/n,h=(b-t-14)*Math.min(1f,(float)Math.pow(Math.min(1f,f/0.3f),0.7f))*0.85f+(b-t-14)*0.15f,cr=(i+.5f)/n*prof.maxRpm;
             int col=f<=lit?(f>red?D():sh==null?hero:PowerBand.lit(sh,cr,hero,off)):sh==null||f>red?off:PowerBand.unlit(sh,cr,off,hero);
+            if(layer==STILL)col=sh==null?off:col;else if(layer==LIVE&&sh==null&&col==off)continue;   // still: the dark columns (shaded: all, live); live: the lit ones
+            if(layer==STILL&&sh!=null)continue;
             fill(c,l+i*w+1,b-h,l+(i+1)*w-1,b,col);
         }
-        for(int g=1;g<=prof.topGear;g++)bigItalic(c,String.valueOf(g),l+(rr-l)*(g-.5f)/prof.topGear,t+10,13,hero,Paint.Align.CENTER);
+        if(sp())for(int g=1;g<=prof.topGear;g++)bigItalic(c,String.valueOf(g),l+(rr-l)*(g-.5f)/prof.topGear,t+10,13,hero,Paint.Align.CENTER);
     }
 
     /** RPM 바에 토크 농담 on 랠리: the cells drawn once per shade into a bitmap, each column faded toward black by the torque there. */
