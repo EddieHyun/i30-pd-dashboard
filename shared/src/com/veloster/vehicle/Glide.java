@@ -25,6 +25,25 @@ public final class Glide {
     }
     public void reset(){last=Float.NaN;slope=0;}
 
+    // ---- bars and needles (2026-12-05): speed, boost and the accelerator pedal also move ~12 times a second; their bar or
+    // needle is drawn where the value is by now, their number stays the sample as it came (an in-between value never shown) ----
+    private static final int[] BARS={7,9,Telemetry.BOOST};
+    private static final Glide[] BAR_GLIDE={new Glide(),new Glide(),new Glide()};
+    private static final float[] barRaw=new float[3],barNow=new float[3];
+    /** Once a frame, beside rpm(): where each bar's signal is by now. */
+    public static void bars(Telemetry.Sample[] s,long snapAt,long now){
+        for(int k=0;k<BARS.length;k++){int i=BARS[k];Telemetry.Sample r=i<s.length?s[i]:null;
+            if(r==null||!r.valid||r.ageMs==Long.MAX_VALUE||Float.isNaN(r.value)){BAR_GLIDE[k].reset();barRaw[k]=barNow[k]=Float.NaN;continue;}
+            barRaw[k]=r.value;float g=BAR_GLIDE[k].value(r.value,snapAt-r.ageMs,now);barNow[k]=i==Telemetry.BOOST?g:Math.max(0,i==9?Math.min(100,g):g);}
+    }
+    /** A bar's or needle's position for signal sig whose shown value is v (Telemetry.displayValue of this frame's sample):
+     *  the glided value in the same units; anything else (another signal, a value not from this frame) as it is. */
+    public static float bar(int sig,float v){
+        for(int k=0;k<BARS.length;k++)if(BARS[k]==sig){
+            float r=barRaw[k];if(Float.isNaN(r)||Float.isNaN(v)||Telemetry.displayValue(sig,r)!=v)return v;
+            return Telemetry.displayValue(sig,barNow[k]);}
+        return v;
+    }
     private static final Glide RPM=new Glide();
     /** The rpm of a frame's snapshot, moved to where the engine is by now. One dashboard, one state. */
     /** snapAt: when the snapshot was taken (the engine's tick, CarState.at) - the sample's age counts from there, so

@@ -65,7 +65,7 @@ public final class RaceRenderer {
         // SPEED and ACCEL stay full in both modes so they mirror RPM and BRAKE on the left (symmetric pairs).
         cell(c,"SPEED",fmt("%.0f",v(7)),"km/h",RC,TOP,R,184,48,WHITE);
         text(c,mediaOn?"✕":"♪",R-10,TOP+16,12,mediaOn?WHITE:MUTED,Paint.Align.RIGHT);   // tap the SPEED cell to toggle the music panel
-        bar(c,"ACCEL "+fmt("%.0f",pedal)+" %","FUEL "+fmt("%.1f",v(Telemetry.FUEL_RATE))+" L/h",RC,R,pedal/100,BLUE,false);
+        bar(c,"ACCEL "+fmt("%.0f",pedal)+" %","FUEL "+fmt("%.1f",v(Telemetry.FUEL_RATE))+" L/h",RC,R,Glide.bar(9,pedal)/100,BLUE,false);   // the bar glides, the number does not
         if(mediaOn)mediaPanel(c);         // music fills the TPMS/steering area; those two go compact inside it
         else{tires(c);steering(c);}
         trip(c);
@@ -209,7 +209,7 @@ public final class RaceRenderer {
         float top=st==null?DriveStats.boostTop(Float.NaN):st.boostTop(),span=top+.8f;
         float x0=L+8,x1=LC-8,y=256,zero=x0+(x1-x0)*.8f/span;
         p.setColor(T(TRACK));c.drawRect(x0,y,x1,y+8,p);
-        if(!Float.isNaN(boost)){float x=x0+(x1-x0)*Math.max(0,Math.min(1,(boost+.8f)/span));
+        if(!Float.isNaN(boost)){float x=x0+(x1-x0)*Math.max(0,Math.min(1,(Glide.bar(Telemetry.BOOST,boost)+.8f)/span));   // the bar glides, the number does not
             p.setColor(T(boost>=top*0.8f?RED:boost>=0?BLUE:MUTED));c.drawRect(Math.min(zero,x),y,Math.max(zero,x),y+8,p);}
         p.setColor(T(WHITE));c.drawRect(zero-1,y-3,zero+1,y+11,p);
     }

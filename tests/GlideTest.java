@@ -22,6 +22,16 @@ public final class GlideTest {
         com.veloster.vehicle.Telemetry.Sample[] a={new com.veloster.vehicle.Telemetry.Sample(2000,true,false,true,false,20)},b={new com.veloster.vehicle.Telemetry.Sample(2100,true,false,true,false,20)},b2=b.clone();
         Glide.rpm(a,1000,1000);Glide.rpm(b,1080,1090);float first=b[0].value;Glide.rpm(b2,1080,1107);
         check(first>2100&&b2[0].value>first,"the same sample on the next frame keeps its trend ("+first+" then "+b2[0].value+")");
+        // bars (2026-12-05): speed, pedal and boost bars glide, their numbers do not; another signal or another value as it is
+        {com.veloster.vehicle.Telemetry.Sample[] s=new com.veloster.vehicle.Telemetry.Sample[20],t=new com.veloster.vehicle.Telemetry.Sample[20];
+         for(int i=0;i<20;i++){s[i]=new com.veloster.vehicle.Telemetry.Sample(10,true,false,true,false,0);t[i]=new com.veloster.vehicle.Telemetry.Sample(i==9?0:20,true,false,true,false,0);}
+         Glide.bars(s,1000,1000);Glide.bars(t,1080,1120);
+         check(near(Glide.bar(7,20),25),"speed bar half an interval ahead ("+Glide.bar(7,20)+")");
+         check(near(Glide.bar(7,21),21),"not this frame's speed: as it is");
+         check(near(Glide.bar(2,20),20),"coolant has no bar glide");
+         check(near(Glide.bar(9,0),0),"pedal falling to 0: never below 0 ("+Glide.bar(9,0)+")");
+         check(near(Glide.bar(com.veloster.vehicle.Telemetry.BOOST,20),25),"boost bar glides too");
+         check(Float.isNaN(Glide.bar(7,Float.NaN)),"no value: none");}
         System.out.println("PASS "+checks+" glide checks");
     }
 }
