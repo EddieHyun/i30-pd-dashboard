@@ -81,7 +81,7 @@ public final class SettingsLayout {
     /** Mode pane rows: the two switches, then one row per ClusterPicker.MODES. */
     /** 내비 칸(OSD·HUD·패치)과 길안내(띠·칩): test 전용, 실차 미확인. 정식(main)은 false로 둘을 숨김 — 칸은 목록에서, 길안내 띠 줄은
      *  주행 모드에서 빠지고 길안내는 읽지도 그리지도 않음. beta·test는 true. */
-    public static final boolean NAVI_ON=true;
+    public static final boolean NAVI_ON=false;
     /** Whether category i is in the column (내비 only with NAVI_ON). */
     public static boolean shown(int i){return NAVI_ON||i!=NAVI;}
     public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=NAVI_ON?2:-1,MODE_POWER=MODE_SCREEN+(NAVI_ON?2:1),MODE_BARS=MODE_POWER+1,MODE_FIRST=MODE_BARS+1;   // MODE_TBT: 길안내 띠 on / off; MODE_POWER: 레이스 화면 아래 줄 = 파워 밴드; MODE_BARS: RPM 바에 토크 농담
