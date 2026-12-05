@@ -12,7 +12,8 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.CATS[SettingsLayout.DONE].equals("완료")&&SettingsLayout.DONE==n-1,"완료 last");
         check(SettingsLayout.catTop(n-1)+SettingsLayout.CAT_H<=SettingsLayout.BOTTOM,"categories fit the height");
         for(int i=0;i<n;i++)if(SettingsLayout.shown(i))check(SettingsLayout.cat(SettingsLayout.CAT_L+10,SettingsLayout.catTop(i)+10)==i,"category "+i+" hits itself");
-        check(SettingsLayout.NAVI_ON||SettingsLayout.MODE_TBT<0&&SettingsLayout.MODE_POWER==2&&SettingsLayout.catTop(SettingsLayout.DIAG)==SettingsLayout.catTop(SettingsLayout.NAVI),"stable: 내비 and 길안내 띠 hidden, 진단 moves up");
+        check(SettingsLayout.NAVI_ON||SettingsLayout.MODE_TBT<0&&(SettingsLayout.POWER_ON?SettingsLayout.MODE_POWER==2:SettingsLayout.MODE_FIRST==2)&&SettingsLayout.catTop(SettingsLayout.DIAG)==SettingsLayout.catTop(SettingsLayout.NAVI),"stable: 내비 and 길안내 띠 hidden, 진단 moves up");
+        check(SettingsLayout.POWER_ON||SettingsLayout.MODE_POWER<0&&SettingsLayout.MODE_BARS<0&&SettingsLayout.count(SettingsLayout.DIAG)==SettingsLayout.DIAG_POWER&&SettingsLayout.floatHit(SettingsLayout.floatBox(SettingsLayout.F_POWER)[0]+5,SettingsLayout.floatBox(SettingsLayout.F_POWER)[1]+5,2,2,40,30)!=SettingsLayout.F_POWER,"stable: 파워 밴드·토크 농담 줄, 곡선 지우기, 플로팅 파워 밴드 띠 hidden");
         check(SettingsLayout.cat(SettingsLayout.PANE_L+10,SettingsLayout.TOP+10)==-1&&SettingsLayout.cat(SettingsLayout.CAT_L+10,SettingsLayout.catTop(1)-1)==-1,"pane and gaps are no category");
         check(SettingsLayout.THEME_NAMES.length==Theme.IDS.length,"a name per theme");
         check(SettingsLayout.count(SettingsLayout.SCREENS)==ClusterPicker.LISTED&&SettingsLayout.count(SettingsLayout.PAINT)==CarPaint.IDS.length+3&&SettingsLayout.PAINT_SKY==CarPaint.IDS.length&&SettingsLayout.PAINT_NARROW_PLATE==SettingsLayout.PAINT_WIDE_PLATE+1&&SettingsLayout.PAINT_WIDE_PLATE==CarPaint.IDS.length+1,"every screen and paint listed, then the 8-bit sky and the two plates");
@@ -54,7 +55,7 @@ public final class SettingsLayoutTest {
                 if(ft[a]==SettingsLayout.F_EDIT&&ft[c]>SettingsLayout.F_EDIT||ft[c]==SettingsLayout.F_EDIT)continue;
                 check(b[2]<=o[0]||o[2]<=b[0]||b[3]<=o[1]||o[3]<=b[1],"float buttons "+ft[a]+" and "+ft[c]+" do not overlap");}
             float cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
-            check(SettingsLayout.floatHit(cx,cy,2,2,124,64)==ft[a],"a tap in the middle of "+ft[a]+" hits it");}
+            if(ft[a]!=SettingsLayout.F_POWER||SettingsLayout.POWER_ON)check(SettingsLayout.floatHit(cx,cy,2,2,124,64)==ft[a],"a tap in the middle of "+ft[a]+" hits it");}
         {float w=2*124,h=2*64,k=SettingsLayout.floatPreviewScale(w,h),x=SettingsLayout.floatPreviewX(w,h),y=SettingsLayout.floatPreviewY(w,h);
             check(k>1&&x>=SettingsLayout.FW_L&&x+w*k<=SettingsLayout.FW_R&&y+h*k<=SettingsLayout.FW_B-SettingsLayout.FW_CAPTION,"a 2 x 2 card at 보통 is shown larger than real, inside the well");
             check(SettingsLayout.floatPreviewScale(20,10)==2,"a tiny window at most twice its size");
