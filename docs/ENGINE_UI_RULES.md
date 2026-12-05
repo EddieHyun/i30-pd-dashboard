@@ -1,0 +1,146 @@
+# 데이터 엔진 · 화면 원칙 (이 레포를 고칠 때 지킬 것)
+
+사람이든 에이전트든 **코드를 고치기 전에 이 문서를 읽고 따른다.** 원칙을 바꾸려면 owner 승인을 먼저 받고 **이 문서부터** 고친 뒤 코드를 고친다.
+설계 상세와 단계별 이력은 [ARCH_SPLIT.md](ARCH_SPLIT.md)에 있다. 기준: `beta` 2026-12-05.
+
+각 원칙: **규칙** · 왜(근거) · 어기면 · 확인.
+
+## 목차
+1. [데이터 흐름](#1-데이터-흐름)
+2. [데이터 속도](#2-데이터-속도)
+3. [그리기](#3-그리기)
+4. [순정 우선](#4-순정-우선)
+5. [정식 · test](#5-정식--test)
+6. [검증](#6-검증)
+7. [로그 계약](#7-로그-계약)
+
+---
+
+## 1. 데이터 흐름
+
+```
+수집(VehicleDataClient.hold 한 곳) → Telemetry
+  → CarEngine.tick (car-engine 스레드: 스냅샷·판정만, 불변 CarState 발행)
+  → VehicleDash.engineMain (메인: 기록·소리·누적·정비·출력 학습)
+  → 화면(PitRenderer·FloatPanel·게이지): CarEngine.state만 읽고 그림
+```
+
+**1-1. 수집 시작·중지는 `VehicleDataClient.hold(who, on)` 한 곳.** 화면 수명(View attach 등)에 묶지 않는다.
+- 왜: TBT·GPS가 View attach에 묶여 플로팅에선 안 돌았다(ARCH_SPLIT E7). 계기판↔플로팅이 client를 서로 넘기던 구조가 끊김을 만들었다.
+- 어기면: 플로팅만 켠 상태·내 차 3D에서 값이 안 들어옴.
+- 확인: 로그 `ENGINE start/stop`이 hold 주인 변화와 같이 나오는지.
+
+**1-2. 판정은 `CarEngine.tick`(car-engine 스레드), 불변 `CarState`로만 내놓는다.** tick 안에서는 Telemetry 스냅샷과 판정 말고 아무것도 만지지 않는다.
+- 왜: 12-03까지 `Telemetry.snapshot`(Sample 83개 할당)을 그리기·플로팅·정비가 따로 불러 초당 수천 개 할당 + hscan 해석 스레드와 잠금 다툼(E8).
+- 어기면: GC 멈춤, 잠금 다툼, 스레드 경합 버그.
+- 확인: `CarEngineTest`·`CarEngineThreadTest` PASS, `ENGINE tick_ms` 평균 1~2 ms대 유지.
+
+**1-3. 기록·소리·누적은 메인 소유(`engineMain`, 상태 하나에 한 번).** 엔진 스레드에서 DriveStats·소리·prefs를 만지지 않는다. 스레드를 섞지 않는다.
+- 왜: 4단계(12-03)에서 정한 경계. 화면도 같은 객체를 메인에서 읽는다.
+- 어기면: 경합(기록 깨짐, 소리 두 번).
+- 확인: 새 상태 필드는 `CarEngine.CarState`(final) 또는 메인 전용 필드에만.
+
+**1-4. 화면 그리기(`draw`/`onDraw`/`FloatPanel`) 안에서 `Telemetry` 직접 읽기·판정·기록·소리 금지.** `CarEngine.state`만 읽는다. 바꿔야 하면 배열을 복사해서(Glide처럼).
+- 왜: 제로백·택시 미터·변속음이 그리기 안에 있어서 계기판이 안 그려지면(플로팅만, 내 차 3D) 멈췄다(E1·E2·E5). 11-30 "대시보드를 한 번 켜야 소리가 난다"(E3).
+- 어기면: 화면을 안 보면 기능이 멈추는 버그가 다시 생김.
+- 확인: 리뷰 때 diff에서 렌더러 쪽 `DATA.`/`snapshot(`/`sample(`/`Records`/`ShiftBeep` 호출 검색.
+
+**1-5. 새 기능의 계산은 엔진(tick) 또는 메인(engineMain) 쪽에. 화면이 안 보여도 돌아야 하는 것은 반드시 엔진 경로.** 화면은 결과만 그린다.
+- 왜: 서킷 랩(12-03 `CircuitTrack`으로 이동)·택시 미터가 같은 버그였다.
+- 확인: 호스트 시험에서 화면 없이 tick → 결과가 남는지(`CarEngineTest` 방식).
+
+**1-6. 틱은 값 도착(hscan 덩어리) 때 + 대체 타이머. 화면은 `STALE_MS`(1 s)까지 마지막 상태를 그린다.** `CarEngine.Pace`: 도착 틱 사이 최소 30 ms(`MIN_GAP_MS`), 값이 없으면 0.9 s(`FALLBACK_MS`) 대체 틱.
+- 왜: 50 ms 타이머는 81 ms 데이터에 대해 틱 20/s 중 12번만 새 값이고, 값→화면 평균 ~25 ms 지연(12-05 검토).
+- 어기면: 대체 틱이 STALE_MS를 넘으면 화면이 직접 읽기 경로로 떨어짐.
+- 확인: `ENGINE ... ticks=` 분당 ≈ 740(시동 중), 엔진 꺼짐 때 ≈ 67.
+
+## 2. 데이터 속도
+
+**2-1. hscan은 초당 12.3회(81 ms)가 상한. 틱·그리기 주기를 줄여 "빠르게" 만들려 하지 말 것.**
+- 왜: 마이컴이 CAN을 모아 한 덩어리로 넘긴다. 12-05 실측 신호 0 수신 741회/분. 앱이 바꿀 수 없음.
+- 어기면: 새 값 없이 CPU만 씀.
+- 부드러움이 필요하면 바늘·막대만 보간(3-6).
+- 확인: 1분 진단 줄 `0:N` 증가 ≈ 740/분.
+
+**2-2. OBD는 응답 대기가 상한. 간격(`ObdSchedule.GAP_MS`) 단축·요청 수 증가 금지. 빠르게 할 건 우선순위로.**
+- 왜: 한 번에 하나씩 묻고 답을 기다려 실제 2~3 req/s(예산 10 req/s). 마이컴 채널은 블루링크·진단과 공유. 12-05 무응답 연속(`SILENT_MAX`) 재등록 사례, HUD·다그 등 진단기와 충돌(12-03 7F 오인).
+- 하는 법: 게이지 값(0x43 부하, 01A4 클러치)은 `FIRST_MS` 우선, 휘발유에서 불필요한 것은 `petrolEvery`로 늦춤(12-05).
+- 새 OBD 항목은 **예산 안에서**: 느린 주기(≥5 s)로 넣고, 넣은 만큼 다른 것을 늦춘다. `ObdScheduleTest` 예산 시험 통과.
+- 확인: `| obd` 항목별 `ok/sent` 5분 차이로 실제 주기, `OBD 15 requests unanswered: listener ...` 줄 0.
+
+## 3. 그리기
+
+**3-1. 프레임 주기 = `pace(most) = max(33, min(most, drawCost / FRAME_SHARE))`, `FRAME_SHARE = 0.25`. 올리지 않는다.**
+- 왜: 메인 스레드 CPU는 순정 CarPlay·내비와 나눠 쓴다. 12-04 07:42 system_server GC 막힘 + 계기판 CPU 49 %에서 eglSwapBuffers ANR(실차 로그 2026-12-04).
+- 어기면: CarPlay·내비 렉, ANR.
+- 확인: `status draw avg X max Y ms over N frames` — N/5가 fps.
+
+**3-2. fps는 그리기 비용을 줄여서 올린다.** 레이스 26 ms → 15 fps, 클래식 28 ms → 14 fps(12-05 실측 중앙값). 그리기가 반이 되면 같은 규칙에서 fps가 두 배.
+
+**3-3. 안 움직이는 부분은 비트맵 한 장(정적 캐시).** 예: `PitRenderer.drawStill`(레이스·클래식·전체 조망), `PowerBand`, FloatPanel STAT/DYN 층.
+- 키(테마·색·프로필·칸·크기·글꼴)가 바뀌면 다시 굽고, `trim()`에서 버린다.
+- 왜: 레이스는 프레임당 ~250 호출 중 반이 안 바뀜.
+- 어기면: 키 빠짐 → 테마 바꿔도 옛 그림, trim 빠짐 → 메모리 누수.
+- 확인: 미리보기 전후 PNG 동일(6-2), `/sdcard/i30pd_nostill`로 실차 A/B.
+
+**3-4. 그리기 중 할당 금지, 비트맵은 재사용(`canvasBitmap`·`Crossfade`처럼 크기 바뀔 때만 새로).**
+- 왜: 4.2 Dalvik GC가 프레임을 멈춤. 12-04 할당 3.7 MB/분.
+- 확인: logcat `GC_FOR_ALLOC` 계기판 pid 빈도, `dalvikvm` freed/분 전후.
+
+**3-5. 화면 목록 미리보기는 프레임당 하나(`thumbBudget = 1`).** 미리보기 하나가 화면 하나를 통째로 그린다.
+
+**3-6. 플로팅은 바뀔 때만 다시 그린다.** 예외는 글라이드·색 전환 중(`GLIDE_FRAME_MS` 30 ms). 틱 50 ms(vsync 맞춤).
+- 왜: 매 vsync 그리기는 초당 ~50장, 틱 간격이 130 ms로 늘어남(FloatService 주석). 12-05 평균 17 fps는 의도된 값, 값이 안 바뀌면 0 fps가 정상.
+- 확인: `FLOAT fps= redraw= gap_ms=` — gap_ms 100 넘는 줄 비율이 늘면 안 됨.
+
+**3-7. 보간(`Glide`)은 바늘·막대에만, 숫자는 원값.** `Glide.rpm`, `Glide.bars`/`Glide.bar`(속도·페달·부스트).
+- 왜: 보간값을 숫자로 쓰면 실제로 없던 값이 보인다. fps가 12 근처인 무거운 화면은 이득 없음.
+- 확인: `GlideTest`.
+
+**3-8. 색 전환(테마·주야간)은 `Crossfade` 한 곳.** 화면마다 따로 페이드를 만들지 않는다. `/sdcard/i30pd_nofade`로 끔.
+- 확인: `CrossfadeTest`.
+
+**3-9. 무거운 그리기 뒤엔 다음 프레임을 미룬다(`CarEngine.afterFrame`, 300 ms 초과 시).** 막힘 때 eglSwapBuffers에 프레임이 쌓이지 않게.
+
+## 4. 순정 우선
+
+**4-1. 부팅 때 순정 CarPlay(Dipo)보다 앞서지 않는다.** 부팅 수신기 우선순위 올리기 금지, 무거운 시작은 `BootQuiet`·FloatService 부팅 러시 뒤로. 엔진 스레드도 첫 hold 때(러시 뒤) 만든다.
+- 왜: owner 결정(11-30). 12-04·12-05 부팅 로그에서 Dipo가 계기판보다 먼저 = 정상.
+- 확인: `BootOrderTest`, 실차 부팅 로그 수신기 pid 순서.
+
+**4-2. 주행 중 금지: 화면 전환·설정 조작·재부팅·큰 dumpsys(batteryinfo 등).** 차속은 계기판 OBD 차속으로만 판단(내비 logcat `speed(0)`은 믿지 않음). 설치(adb install)는 주행 중 허용, 설치 뒤 계기판 화면은 띄우지 않고 플로팅만 다시 켬.
+- 왜: 11-30 큰 dumpsys로 system_server 14초 멈춤 → 순정 BT 튕김. 11-30 내비 speed(0) 믿고 주행 중 화면 전환 사고.
+- 앱 코드도 같다: 주기 작업에서 `dumpsys`·system_server 무거운 호출을 하지 않는다.
+
+**4-3. 순정 시스템 앱 수정(SystemUI·내비 패치·메뉴 APK 등)은 일반 사용자 배포에 넣지 않는다.** owner 차 직접 적용·test 전용 도구로만.
+
+**4-4. 차 값을 브로드캐스트로 돌리지 않는다.** system_server 힙에 남는다(system_server 힙 비대 사례). 외부 출구는 `CarOutlet`(로컬 소켓, 기본 꺼짐).
+
+## 5. 정식 · test
+
+**5-1. 새 것은 `beta` → test 배포가 먼저.** 정식(`main`)엔 실차에서 검증된 것만. 예외는 owner가 명시적으로 허락할 때만(예: 12-04 서킷).
+**5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1).
+**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·nofade·float_noglide·engine_rec·engine_out). 새 빌드 없이 비교하기 위해. 기본은 새 동작.
+
+## 6. 검증
+
+| 바꾼 것 | 반드시 할 것 |
+|---|---|
+| 모든 코드 | `python scripts/test.py` 전부 PASS (CI도 beta·main push마다 돎) |
+| 그리기 | `i30pd_port/app/preview/preview.sh`(·`power_preview.sh`·`bars_preview.sh`)로 **전후 PNG 비교**, 의도한 화면 외 차이 없음 |
+| 성능 | 에뮬레이터에서 `status draw`·`FLOAT`·`ENGINE` 줄 수치 **전후**를 표로 |
+| 실차 확인용 | 커밋·보고에 "실차에서 볼 로그 줄" 표를 남김(아래 7) |
+
+## 7. 로그 계약
+
+아래 줄은 실차 진단(파이 bglog·`carpi`·로그 요약 스크립트)의 근거다. **형식(키 이름·순서·단위)을 바꾸면 이 문서와 읽는 도구를 같은 커밋에서 고친다.** 새 키는 끝에 붙인다.
+
+| 줄 (tag `VehicleDash`) | 어디서 | 보는 것 | 지금 기준(2026-12-05) |
+|---|---|---|---|
+| `status` 또는 1분 전체 진단 줄 `... draw avg X max Y ms over N frames (page P[, tab])` | VehicleDash 5 s | 화면별 그리기 ms, fps = N/5 | 가벼운 화면 28~29 fps, 레이스·클래식 14~16 |
+| `FLOAT fps= ticks= redraw= draw_ms= tick_ms= gap_ms= ...` | FloatService 1 s | 플로팅 fps·다시 그림 비율 | 평균 17 fps, draw 8~12 ms |
+| `ENGINE tick_ms=avg/max ticks= main_ms=avg/max runs= errors=a/b sounds=x/y/z` | VehicleDash 1분 | 엔진 비용·오류·소리 횟수 | tick 평균 0.7~2.4 ms, 최대 ≤460 ms, errors 0/0 |
+| `ENGINE start/stop`, `ENGINE outlet ...`, `ENGINE input log ...` | engine() | hold·출구·입력 기록 | — |
+| `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임 | — |
+| `... \| obd <항목별 ok/sent ...>` | 1분 진단 줄 | OBD 실제 주기·무응답 | 0x43·01A4 ≈ 1 s |
+| `OBD 15 requests unanswered: listener ...` | ObdLive | 마이컴 무응답 | 0이어야 함 |
