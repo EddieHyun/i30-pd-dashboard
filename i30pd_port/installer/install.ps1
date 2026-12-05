@@ -899,6 +899,11 @@ if($build -eq $LowBuild){
 # --- 삭제 모드 --------------------------------------------------------------
 if($Uninstall){
   Head '앱 삭제'
+  # 계기판의 내비 패치가 깔려 있으면 고친 내비가 /data/app에 있다(순정은 /system/app). 되돌리기(원래대로)는 계기판만 할 수 있어,
+  # 패치가 남아 있으면 아무것도 지우지 않고 멈춘다. 내비를 못 찾거나 답이 없으면 그대로 진행한다(아래에서 연결 끊김을 잡는다).
+  if(([string](Adb '-s' $serial 'shell' 'pm' 'path' 'com.mnsoft.navi') -replace '\s','') -match '^package:/data/app/'){
+    Die ("내비 패치가 설치돼 있습니다. 차 화면에서 계기판 → 설정 → 내비 → 원래대로 를 먼저 한 뒤 다시 삭제하세요.`n" +
+         "지금은 아무것도 지우지 않았습니다.") 1 }
   # '내 앱'이 ☆ 버튼을 계기판으로 돌려 놨으면 순정 "없음"으로 되돌린다(앱이 사라지면 ☆가 아무것도 안 하게 됨).
   # IModeManager.setCustomKey(트랜잭션 34): '내 앱'과 같은 호출, 서비스 쪽 권한 검사 없음.
   if($pv['persist.sys.key.custom'] -eq 'com.veloster.carplayhub.STAR_KEY'){
