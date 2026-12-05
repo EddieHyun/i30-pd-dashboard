@@ -813,7 +813,7 @@ public final class VehicleDash extends View implements Runnable {
     /** The engine stream a beep rides on, or null for its own track: by what plays, not by the setting (2026-12-04: with
      *  엔진 사운드 = 계기판 and the floating window up the stream is stopped, and every beep and chime went into it unheard). */
     private static EngineSound mixPath(VehicleDash d){EngineSound s=d!=null?d.sound:floatEngine;return s!=null&&s.route()==0?s:null;}
-    // ---- 데이터 엔진 (docs ARCH_SPLIT): CarEngine's tick, 20 a second, while the car data client runs (VehicleDataClient.hold:
+    // ---- 데이터 엔진 (docs ARCH_SPLIT): CarEngine's tick, once per hscan block (~12 a second, CarEngine.Pace; a 0.9 s fallback), while the car data client runs (VehicleDataClient.hold:
     // the dashboard or the floating window, after the boot rush). 4단계: the snapshot and the judging on the "car-engine" thread
     // (engineTick, published as CarEngine.state); everything the screens share — records, totals, sounds, 정비, 출력·토크, the
     // speed calibration — on the main thread once per state (engineMain). An error in either is caught and logged; the tick
@@ -821,7 +821,13 @@ public final class VehicleDash extends View implements Runnable {
     private static android.os.Handler engineLoop,mainLoop;private static android.content.Context engineCtx;private static volatile boolean engineOn;
     private static final java.util.concurrent.atomic.AtomicBoolean mainPending=new java.util.concurrent.atomic.AtomicBoolean();
     private static long engineNs,engineMaxNs,engineLogAt,mainNs,mainMaxNs;private static int engineTicks,mainRuns,errorsLogged,mainErrors;   // engine thread / main
-    private static final Runnable ENGINE=new Runnable(){public void run(){if(!engineOn)return;engineTick();engineLoop.postDelayed(this,CarEngine.TICK_MS);}};
+    /** The tick runs as hscan blocks arrive (ARRIVED, CarEngine.Pace); ENGINE is the fallback when none comes for 0.9 s. */
+    static final CarEngine.Pace PACE=new CarEngine.Pace();
+    private static final Runnable ARRIVED=new Runnable(){public void run(){if(engineOn)engineTick();}};
+    private static final Runnable ENGINE=new Runnable(){public void run(){if(!engineOn)return;long now=SystemClock.elapsedRealtime();
+        if(PACE.fallbackDue(now))engineTick();engineLoop.postDelayed(this,PACE.fallbackDelay(SystemClock.elapsedRealtime()));}};
+    /** An hscan block was decoded (HscanDataClient, its decoder thread): the engine ticks on it. */
+    public static void hscanArrived(){android.os.Handler h=engineLoop;if(!engineOn||h==null)return;long d=PACE.arrive(SystemClock.elapsedRealtime());if(d>=0)h.postDelayed(ARRIVED,d);}
     private static final Runnable MAIN=new Runnable(){public void run(){mainPending.set(false);if(!engineOn)return;long t=System.nanoTime();
         try{engineMain();}catch(Throwable e){if(mainErrors++%100==0)android.util.Log.e("VehicleDash","ENGINE main part failed ("+mainErrors+")",e);}
         long took=System.nanoTime()-t;mainNs+=took;mainMaxNs=Math.max(mainMaxNs,took);mainRuns++;}};
@@ -830,7 +836,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void engine(android.content.Context c,boolean on){
         engineCtx=c.getApplicationContext();
         if(engineLoop==null){android.os.HandlerThread t=new android.os.HandlerThread("car-engine");t.start();engineLoop=new android.os.Handler(t.getLooper());mainLoop=new android.os.Handler(android.os.Looper.getMainLooper());}   // made at the first start: after the boot rush
-        engineOn=on;engineLoop.removeCallbacks(ENGINE);
+        engineOn=on;engineLoop.removeCallbacks(ENGINE);engineLoop.removeCallbacks(ARRIVED);PACE.ticked(Long.MIN_VALUE/2);   // pending cleared: a stopped engine dropped its queued tick
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
         inputLog(on);outlet(on);
         Gps.hold(engineCtx,ENGINE,on);
@@ -873,7 +879,7 @@ public final class VehicleDash extends View implements Runnable {
      *  takes the latest state, not a queue of them). */
     private static void engineTick(){
         long t0=System.nanoTime(),now=SystemClock.elapsedRealtime();
-        CarEngine.tick(DATA,now,shiftTarget);
+        PACE.ticked(now);CarEngine.tick(DATA,now,shiftTarget);
         if(mainPending.compareAndSet(false,true))mainLoop.post(MAIN);
         long took=System.nanoTime()-t0;engineNs+=took;engineMaxNs=Math.max(engineMaxNs,took);engineTicks++;
         try{int er=CarEngine.errors;if(er!=errorsLogged&&(errorsLogged==0||now-engineLogAt>=60000)){errorsLogged=er;android.util.Log.e("VehicleDash","ENGINE tick failed ("+er+")",CarEngine.lastError);}

@@ -118,11 +118,12 @@ final class HscanDataClient {
             return "Try again".equals(m) || "Resource temporarily unavailable".equals(m);
         }
 
+        private boolean delivered;   // decoder thread: a record of the chunk being parsed reached the model
         private void decode() {
             HscanFrameDecoder parser = new HscanFrameDecoder(new HscanFrameDecoder.Sink() {
                 public void record(int function, byte[] data, long receivedAt) {
                     synchronized (delivery) {
-                        if (active && gate.accepts()) VehicleDash.hscanPd(0xc7, function, data, receivedAt);
+                        if (active && gate.accepts()) { VehicleDash.hscanPd(0xc7, function, data, receivedAt); delivered = true; }
                     }
                 }
             });
@@ -138,7 +139,7 @@ final class HscanDataClient {
                     if (chunk.sequence != previous + 1) parser.reset();
                     previous = chunk.sequence;
                     // One bad frame must not end the process (an uncaught exception in any thread kills the app).
-                    try { parser.accept(chunk.bytes, 0, chunk.bytes.length, chunk.time); }
+                    try { delivered = false; parser.accept(chunk.bytes, 0, chunk.bytes.length, chunk.time); if (delivered) VehicleDash.hscanArrived(); }   // the engine ticks on the block (CarEngine.Pace)
                     catch (RuntimeException badFrame) { android.util.Log.w("VehicleDash", "hscan frame dropped", badFrame); parser.reset(); }
                 }
             } catch (InterruptedException stopped) {

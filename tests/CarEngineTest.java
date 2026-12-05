@@ -44,6 +44,19 @@ public final class CarEngineTest {
         check(vd.contains("postDelayed(this,CarEngine.afterFrame(delay,lastFrameMs))")&&vd.contains("lastFrameMs=took/1e6f;"),"the dashboard's loop waits out a stalled frame");
         check(vd.contains("if(CarEngine.fresh(now))return CarEngine.state.samples;")&&read("shared/src/com/veloster/vehicle/GaugeRenderer.java").contains("st!=null?st.samples.clone():data.snapshot(now)"),"one snapshot a tick for the window and the gauges");
         check(!vd.contains("DATA.snapshot("),"no snapshot of its own in VehicleDash");
+        // 2026-12-05: the tick runs as hscan blocks arrive (CarEngine.Pace), a fallback when none comes
+        {CarEngine.Pace p=new CarEngine.Pace();
+         check(p.arrive(1000)==0&&p.arrive(1001)==-1,"a block asks for a tick now; one already on its way is not asked twice");
+         p.ticked(1002);check(p.arrive(1010)==22,"never two ticks closer than MIN_GAP_MS (a block split over two reads): "+p.arrive(1010));
+         p.ticked(1032);
+         check(!p.fallbackDue(1032+CarEngine.Pace.FALLBACK_MS-1)&&p.fallbackDue(1032+CarEngine.Pace.FALLBACK_MS),"the fallback ticks only after FALLBACK_MS without a tick");
+         check(p.fallbackDelay(1100)==1032+CarEngine.Pace.FALLBACK_MS-1100&&p.fallbackDelay(5000)==1,"the fallback looks again when its time is due");
+         check(CarEngine.Pace.FALLBACK_MS<CarEngine.STALE_MS,"a fallback tick keeps the state fresh for the screens");
+         int ticks=0;long last=-1;CarEngine.Pace q=new CarEngine.Pace();   // the car: a block every 81 ms for a minute
+         for(long now=0;now<60000;now+=81){long d=q.arrive(now);if(d>=0){q.ticked(now+d);ticks++;check(last<0||now+d-last>=CarEngine.Pace.MIN_GAP_MS,"gap");last=now+d;}}
+         check(ticks>=735&&ticks<=742,"about 740 ticks a minute, one per block ("+ticks+")");
+         check(vd.contains("PACE.ticked(now);CarEngine.tick(DATA,now,shiftTarget);")&&vd.contains("if(PACE.fallbackDue(now))engineTick();")
+             &&read("apps/dashboard/src/com/veloster/dashboard/HscanDataClient.java").contains("if (delivered) VehicleDash.hscanArrived();"),"wired: the block asks, the engine thread ticks, the fallback goes on");}
         System.out.println("PASS: CarEngineTest");
     }
     private static String read(String p)throws Exception{return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(p)),"UTF-8");}
