@@ -163,7 +163,7 @@ public final class RaceRenderer {
             text(c,caption,l+8,t+16,12,MUTED,Paint.Align.LEFT);
             text(c,unit,rr-8,b-10,12,MUTED,Paint.Align.RIGHT);}
         if(!lp())return;
-        p.setTextSize(12);float uw=p.measureText(unit);
+        p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);float uw=p.measureText(unit);   // the face text() drew the unit in: in LIVE the unit was not drawn and the paint still held the last value's face
         float room=rr-14-uw-(l+8),w=rwidth(value,size);   // six record cells are ~123 px: 6242 or +1.52 at 38 px ran into the next cell
         rnumber(c,value,rr-14-uw,b-10,w>room?size*room/w:size,color);
         if(color==D())ThemeShapes.ring(c,p,l,t,rr,b);
