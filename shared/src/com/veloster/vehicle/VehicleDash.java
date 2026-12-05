@@ -1042,6 +1042,14 @@ public final class VehicleDash extends View implements Runnable {
         if(introStart==0)introStart=now;
         long introEl=now-introStart;
         if(introEl<1500)renderer.drawIntro(c,introEl/1500f);
+        if(!fadeCapture&&fade.draw(c,now))postInvalidateOnAnimation();
+    }
+    /** A theme change fades (Crossfade): this frame in the old colours, once into the one bitmap, then 0.5 s over the new. */
+    private final Crossfade fade=new Crossfade();private boolean fadeCapture;
+    private void fadeFrom(){
+        Canvas bc=fade.begin(getWidth(),getHeight());if(bc==null)return;
+        fadeCapture=true;try{onDraw(bc);}finally{fadeCapture=false;}
+        fade.start(SystemClock.elapsedRealtime());invalidate();
     }
     private void requestMedia(final int command){
         if(blocked||!mediaPending.compareAndSet(false,true))return;
@@ -1275,7 +1283,7 @@ public final class VehicleDash extends View implements Runnable {
             }
             else switch(settingsCat){
                 case SettingsLayout.SCREENS:hidden=ClusterPicker.toggle(hidden,i);showCluster();break;
-                case SettingsLayout.THEME:Theme.select(Theme.IDS[i]);e.putString("theme",Theme.current().id);break;
+                case SettingsLayout.THEME:if(!Theme.IDS[i].equals(Theme.current().id))fadeFrom();Theme.select(Theme.IDS[i]);e.putString("theme",Theme.current().id);break;
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){Weather.nextSky();e.putString("sky_8bit",Weather.skyId());break;}   // the sky tile cycles 자동 -> 맑음 -> 흐림
                     if(i>CarPaint.IDS.length){plateDialog(activity,i==SettingsLayout.PAINT_WIDE_PLATE,new Runnable(){public void run(){invalidate();}});break;}   // the two plate rows

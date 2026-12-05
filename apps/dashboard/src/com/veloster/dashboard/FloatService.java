@@ -44,9 +44,19 @@ public final class FloatService extends Service implements Runnable {
         if(!alive)return;
         long now=android.os.SystemClock.elapsedRealtime();
         if(now-mLastTick>=TICK_MS)run();
-        else if(panel!=null&&now-mGlideAt>=GLIDE_FRAME_MS&&FloatPanel.gliding(now)){mGlideAt=now;panel.invalidate();}   // a bar on its way: about 30 frames a second until it lands
+        else if(panel!=null&&now-mGlideAt>=GLIDE_FRAME_MS&&(FloatPanel.gliding(now)||fade.running(now))){mGlideAt=now;panel.invalidate();}   // a bar on its way: about 30 frames a second until it lands
         Choreographer.getInstance().postFrameCallback(this);}};
     private String mDnSource;
+    /** The day / night look's change fades (Crossfade): the old look is drawn once more, into the one bitmap, with the held
+     *  state put back for that draw; the window is redrawn ~30 times a second until the fade ends (the glide's pace), then only on change. */
+    private final com.veloster.vehicle.Crossfade fade=new com.veloster.vehicle.Crossfade();
+    private void fadeFrom(long now){
+        Canvas bc=fade.begin(panel.getWidth(),panel.getHeight());if(bc==null)return;
+        com.veloster.vehicle.DayNight.HOLD.night=!com.veloster.vehicle.DayNight.HOLD.night;   // the look before this tick's flip
+        try{FloatPanel.drawStill(bc,FloatPanel.shape,FloatPanel.count,FloatPanel.size,VehicleDash.floatSamples(FloatPanel.count),VehicleDash.profileNow(),now);}
+        finally{com.veloster.vehicle.DayNight.HOLD.night=!com.veloster.vehicle.DayNight.HOLD.night;}
+        fade.start(now);
+    }
     private final Handler handler=new Handler();
     private WindowManager windows;
     private View panel;
@@ -100,12 +110,13 @@ public final class FloatService extends Service implements Runnable {
         boolean music=panel!=null&&FloatPanel.musicShown();if(music!=musicOn){musicOn=music;VehicleDash.floatMusic(this,music);}
         if(music)FloatPanel.music(VehicleDash.floatTrack(),VehicleDash.floatArtwork());
         int lookBefore=FloatPanel.skinNow();FloatPanel.dayNight(VehicleDash.floatSamples(FloatPanel.count),android.os.SystemClock.elapsedRealtime());boolean flipped=FloatPanel.skinNow()!=lookBefore;   // dusk, headlamps or the stock screen mode: redraw only when the look in use differs
+        if(flipped&&panel!=null)fadeFrom(now0);   // the old look over the new one for 0.5 s (Crossfade)
         boolean changed=flipped|(FloatPanel.shape!=FloatPanel.OFF&&FloatPanel.tick(FloatPanel.count,FloatPanel.size,VehicleDash.floatSamples(FloatPanel.count),VehicleDash.profileNow(),android.os.SystemClock.elapsedRealtime()));
         String ds=FloatPanel.dnSource;if(ds!=null&&!ds.equals(mDnSource)){mDnSource=ds;android.util.Log.i("NDashboard","Float day/night source: "+ds+" night="+com.veloster.vehicle.DayNight.HOLD.night);}
         VehicleDash.floatUp=panel!=null;   // the sounds, 정비 and 출력·토크 are CarEngine's tick (VehicleDash.engine), started with the client after the boot rush
         {String mt=VehicleDash.maintReminder();if(mt!=null&&!DashboardActivity.resumed)maintPendingText=mt;   // 정비: the reminder over the navi,
          if(maintPendingText!=null&&!DashboardActivity.resumed&&!VehicleDash.rearCamera()){maintBanner(maintPendingText);maintPendingText=null;com.veloster.vehicle.PitRenderer.maintBanner=null;}}   // never over the camera
-        if(panel!=null){if(changed||FloatPanel.gliding(now0)){panel.invalidate();if(changed)mInval++;}   // drawn only when it would look different: nothing to composite over the navi at a steady reading
+        if(panel!=null){if(changed||FloatPanel.gliding(now0)||fade.running(now0)){panel.invalidate();if(changed)mInval++;}   // drawn only when it would look different: nothing to composite over the navi at a steady reading
             long now=android.os.SystemClock.elapsedRealtime();
             if(rush){/* 내 앱 is woken at the end of the rush (its edge button too): a hide now would start its process in the boot queue */}
             else if(FloatPanel.hideButton&&(!hideSent||now-hideSentAt>=HIDE_REPEAT_MS)){hide(true);hideSentAt=now;}
@@ -126,7 +137,7 @@ public final class FloatService extends Service implements Runnable {
         layout.gravity=Gravity.TOP|Gravity.LEFT;
         layout.x=prefs().getInt("float_x_"+at,FloatPanel.defaultX(shape,n,size));layout.y=prefs().getInt("float_y_"+at,FloatPanel.defaultY(shape,n,size));layout.x=Math.max(0,Math.min(800-w,layout.x));layout.y=Math.max(0,Math.min(480-h,layout.y));   // a saved place from a smaller window stays on screen
         final View v=new View(this){protected void onDraw(Canvas c){long t=System.nanoTime();
-            FloatPanel.draw(c,shape,n,size,VehicleDash.floatSamples(n),VehicleDash.profileNow(),android.os.SystemClock.elapsedRealtime());
+            long now=android.os.SystemClock.elapsedRealtime();FloatPanel.draw(c,shape,n,size,VehicleDash.floatSamples(n),VehicleDash.profileNow(),now);fade.draw(c,now);
             long d=System.nanoTime()-t;mDraws++;mDrawNs+=d;mDrawMax=Math.max(mDrawMax,d);mHwCanvas=c.isHardwareAccelerated();}};
         v.setOnTouchListener(new View.OnTouchListener(){
             float downX,downY;int startX,startY;boolean moved,held;

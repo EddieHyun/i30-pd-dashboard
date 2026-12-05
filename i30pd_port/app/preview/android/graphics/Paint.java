@@ -14,6 +14,7 @@ public class Paint {
     public static final int ANTI_ALIAS_FLAG=1,FILTER_BITMAP_FLAG=2;
     public Paint(int flags){this.flags=flags;}
     public void setColor(int c){color=c;}
+    public void setAlpha(int a){color=(color&0xffffff)|((a&255)<<24);}
     public void setStyle(Style s){style=s;}
     public void setStrokeWidth(float w){width=w;}
     public void setStrokeCap(Cap c){cap=c;}
