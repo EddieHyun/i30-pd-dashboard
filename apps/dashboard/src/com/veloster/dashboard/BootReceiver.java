@@ -11,13 +11,13 @@ public final class BootReceiver extends BroadcastReceiver {
     static final String FLOAT_START="com.veloster.dashboard.FLOAT_START";
     /** 설정 → 진단 → 시동 때 USB 디버깅 켜기 (default off: debugging takes the port from the CarPlay dongle). */
     public static final String USB_AT_BOOT="usb_debug_at_boot";
-    private static final String QUICKBOOT="android.intent.action.QUICKBOOT_POWERON";
+    private static final String QUICKBOOT="android.intent.action.QUICKBOOT_POWERON",REPLACED="android.intent.action.MY_PACKAGE_REPLACED";
     public void onReceive(Context context,Intent intent){
         if(intent!=null&&FLOAT_START.equals(intent.getAction())&&intent.getBooleanExtra("reset_cells",false)){   // --ez reset_cells true: every cell back to 자동
             android.content.SharedPreferences.Editor e=context.getSharedPreferences("pit_vehicle_ui",0).edit();
             for(int k=0;k<com.veloster.vehicle.FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,-1);e.commit();}
         String a=intent==null?null:intent.getAction();
-        final boolean boot=Intent.ACTION_BOOT_COMPLETED.equals(a)||QUICKBOOT.equals(a),floatOn=Intent.ACTION_BOOT_COMPLETED.equals(a)||FLOAT_START.equals(a);
+        final boolean boot=Intent.ACTION_BOOT_COMPLETED.equals(a)||QUICKBOOT.equals(a),floatOn=Intent.ACTION_BOOT_COMPLETED.equals(a)||FLOAT_START.equals(a)||REPLACED.equals(a);   // an update kills the window and nothing else brought it back (QUICKBOOT keeps the process)
         final boolean cold=Intent.ACTION_BOOT_COMPLETED.equals(a);
         if(boot||floatOn){   // returns at once: the boot broadcast goes to one receiver at a time, and the stock SYSTEM_READY, navi start,
             final Context app=context.getApplicationContext();   // Bluetooth (BTCM_INIT_COMPLETED, CarPlay's too) wait behind it (BOOT_TIME.md)
