@@ -37,6 +37,22 @@ public final class RaceRenderer {
     private MediaState.Snapshot music;
     private Bitmap artwork;
 
+    // ---- still layer (2026-12-05): PitRenderer draws what does not move (panels, captions, units, empty bar blocks, the G grid)
+    // once into a bitmap (STILL), then each frame only what moves over it (LIVE); ALL draws both as before. An element whose
+    // background moves (a lit status block, a hot clutch cell, the gear box, DPF) is drawn whole in LIVE (forceLive).
+    public static final int ALL=0,STILL=1,LIVE=2;
+    public int layer;private boolean forceLive;
+    /** The still part of an element is drawn now. */
+    private boolean sp(){return layer==ALL||(layer==STILL)!=forceLive;}
+    /** The moving part of an element is drawn now. */
+    private boolean lp(){return layer!=STILL;}
+    /** What the still layer depends on besides the theme (PitRenderer adds it): the layout the profile and the tiles pick. */
+    public int stillKey(VehicleProfile profile,boolean dctTemps){
+        int k=profile.trans.ordinal()*7+profile.fuel.ordinal();k=k*31+(dctTemps?1:0);k=k*31+System.identityHashCode(Typeface.DEFAULT);
+        for(int i=0;i<Tiles.RECTS[Tiles.RACE].length;i++){int sig=Tiles.signal(Tiles.RACE,i,profile);k=k*31+sig;if(sig>=0)k=k*31+Tiles.caption(sig).hashCode()+Tiles.unit(sig).hashCode();}
+        int[] col={PANEL,LINE,TRACK,MUTED,WHITE,BLUE,BG};for(int x:col)k=k*31+T(x);
+        return k;
+    }
     private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
     private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
 
@@ -54,21 +70,28 @@ public final class RaceRenderer {
         boolean mt=prof.trans==VehicleProfile.Trans.MT;
         // 7DCT: both clutch temperatures (odd / even gears) in the same place, once the TCU answers (nothing moves before that).
         float odd=v(Telemetry.CLUTCH_ODD),even=v(Telemetry.CLUTCH_EVEN);boolean dct=!mt&&!(Float.isNaN(odd)&&Float.isNaN(even));
-        if(mt)clutch(c);else if(dct)clutchTemps(c,odd,even);
+        if(lp()){if(mt)clutch(c);else if(dct)clutchTemps(c,odd,even);}   // their cell fills when pressed / hot
         bar(c,"BRAKE",fmt("%.1f",brake)+" bar",mt||dct?L+76:L,LC,brake/100,RED,true);
         boost(c,boost);
         // Four tiles, hold one to pick what it shows (Tiles): coolant, intake, throttle and spark by default (a diesel: the DPF).
         for(int i=0;i<Tiles.RECTS[Tiles.RACE].length;i++)raceTile(c,Tiles.RECTS[Tiles.RACE][i],Tiles.signal(Tiles.RACE,i,prof));
         gear(c);gforce(c);
-        // Shift point reached: the whole page edge blinks with the bar and the gear box.
-        if(cue.shift&&blink()){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setColor(T(RED));c.drawRect(3,55,797,478,p);p.setStyle(Paint.Style.FILL);}
         // SPEED and ACCEL stay full in both modes so they mirror RPM and BRAKE on the left (symmetric pairs).
         cell(c,"SPEED",fmt("%.0f",v(7)),"km/h",RC,TOP,R,184,48,WHITE);
-        text(c,mediaOn?"✕":"♪",R-10,TOP+16,12,mediaOn?WHITE:MUTED,Paint.Align.RIGHT);   // tap the SPEED cell to toggle the music panel
+        if(sp())text(c,mediaOn?"✕":"♪",R-10,TOP+16,12,mediaOn?WHITE:MUTED,Paint.Align.RIGHT);   // tap the SPEED cell to toggle the music panel
         bar(c,"ACCEL "+fmt("%.0f",pedal)+" %","FUEL "+fmt("%.1f",v(Telemetry.FUEL_RATE))+" L/h",RC,R,Glide.bar(9,pedal)/100,BLUE,false);   // the bar glides, the number does not
-        if(mediaOn)mediaPanel(c);         // music fills the TPMS/steering area; those two go compact inside it
+        if(mediaOn){if(lp())mediaPanel(c);}         // music fills the TPMS/steering area; those two go compact inside it (PitRenderer keeps no still layer with it)
         else{tires(c);steering(c);}
         trip(c);
+        // Shift point reached: the whole page edge blinks with the bar and the gear box. Last (2026-12-05: it was under the trip
+        // line's box, which a still page draws under it; on top in both, the edge's bottom row is red again)
+        if(lp()&&cue.shift&&blink()){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setColor(T(RED));c.drawRect(3,55,797,478,p);p.setStyle(Paint.Style.FILL);}
+    }
+    /** box() for a panel that is PANEL at rest and `fill` when lit: the panel still, the lit fill over it live. */
+    private void panelBox(Canvas c,float l,float t,float rr,float b,int fill){
+        if(layer==ALL||forceLive){if(sp()||lp())box(c,l,t,rr,b,fill);}
+        else if(layer==STILL)box(c,l,t,rr,b,PANEL);
+        else if(fill!=PANEL)box(c,l,t,rr,b,fill);
     }
     /** Dedicated race + music layout for the right column: speed/accel/TPMS/steering kept compact on top, a
      * now-playing panel (cover, track, progress, prev/play/next) below. Left and centre stay as the normal race
@@ -136,9 +159,10 @@ public final class RaceRenderer {
         if(!split)text(c,fmt("%.0f",tp)+" °C",l+8,t+52,13,Float.isNaN(tp)?MUTED:ink,Paint.Align.LEFT);   // the EXHAUST tile has it
     }
     private void cell(Canvas c,String caption,String value,String unit,float l,float t,float rr,float b,float size,int color){
-        box(c,l,t,rr,b,PANEL);
-        text(c,caption,l+8,t+16,12,MUTED,Paint.Align.LEFT);
-        text(c,unit,rr-8,b-10,12,MUTED,Paint.Align.RIGHT);
+        if(sp()){box(c,l,t,rr,b,PANEL);
+            text(c,caption,l+8,t+16,12,MUTED,Paint.Align.LEFT);
+            text(c,unit,rr-8,b-10,12,MUTED,Paint.Align.RIGHT);}
+        if(!lp())return;
         p.setTextSize(12);float uw=p.measureText(unit);
         float room=rr-14-uw-(l+8),w=rwidth(value,size);   // six record cells are ~123 px: 6242 or +1.52 at 38 px ran into the next cell
         rnumber(c,value,rr-14-uw,b-10,w>room?size*room/w:size,color);
@@ -147,11 +171,12 @@ public final class RaceRenderer {
     /** Bar cell (188..228) under RPM/speed: caption left, reading right, a 30-block bar (F1 pedal style).
      * fromRight fills right to left (brake), mirroring the accelerator across the gear column. */
     private void bar(Canvas c,String caption,String reading,float l,float rr,float fraction,int color,boolean fromRight){
-        box(c,l,188,rr,228,PANEL);
-        text(c,caption,l+8,204,12,MUTED,Paint.Align.LEFT);
-        text(c,reading,rr-8,204,12,WHITE,Paint.Align.RIGHT);
+        if(sp())box(c,l,188,rr,228,PANEL);
+        if(lp()){text(c,caption,l+8,204,12,MUTED,Paint.Align.LEFT);   // the accelerator's caption carries its reading
+            text(c,reading,rr-8,204,12,WHITE,Paint.Align.RIGHT);}
         int n=30,lit=Float.isNaN(fraction)?0:Math.round(Math.max(0,Math.min(1,fraction))*n);float w=(rr-l-16-2*(n-1))/n;
-        for(int k=0;k<n;k++){p.setColor(T((fromRight?n-1-k:k)<lit?color:TRACK));c.drawRect(l+8+k*(w+2),210,l+8+k*(w+2)+w,222,p);}
+        for(int k=0;k<n;k++){boolean on=(fromRight?n-1-k:k)<lit;if(layer==STILL?false:layer==LIVE?!on:false)continue;   // still: every block unlit; live: the lit ones
+            p.setColor(T(on&&layer!=STILL?color:TRACK));c.drawRect(l+8+k*(w+2),210,l+8+k*(w+2)+w,222,p);}
     }
     /** Body/lamp strip between the turn arrows: grey caption when idle, a coloured block when the state is active. What changes
      *  while driving first (drive mode, the stability switches, brake, park brake, wiper), then what only changes parked (doors,
@@ -173,11 +198,13 @@ public final class RaceRenderer {
         for(int i=0;i<n;i++){
             float l=sl+i*(w+4),x=val[i];
             int fill=i==0?(x==1?RED:x==3?GREEN:0):!Float.isNaN(x)&&x>0?on[i]:0;
-            box(c,l,56,l+w,80,fill!=0?fill:PANEL);if(fill==D())ThemeShapes.ring(c,p,l,56,l+w,80);
+            panelBox(c,l,56,l+w,80,fill!=0?fill:PANEL);if(lp()&&fill==D())ThemeShapes.ring(c,p,l,56,l+w,80);
+            if(!lp())continue;
             if(i==mil){MilLamp.draw(c,l+w/2,68,18,fill!=0?BG:Float.isNaN(x)?0xff4a5860:MUTED);continue;}
             float size=12;p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);while(size>9&&p.measureText(name[i])>w-6){size-=.5f;p.setTextSize(size);}   // WIPER HIGH in a tenth of the strip
             text(c,name[i],l+w/2,73,size,fill!=0?BG:Float.isNaN(x)?0xff4a5860:MUTED,Paint.Align.CENTER);
         }
+        if(!lp())return;
         turnArrow(c,L,L+aw,true,now-turnLeftAt<900);
         turnArrow(c,R-aw,R,false,now-turnRightAt<900);
     }
@@ -199,21 +226,23 @@ public final class RaceRenderer {
     private void shiftBar(Canvas c){
         int n=40,half=n/2,lit=Math.round(cue.leds/15f*half);float w=(R-L-2*(n-1))/n;
         for(int i=0;i<n;i++){int d=i<half?i:n-1-i;
-            p.setColor(T(cue.shift?(blink()?BLUE:TRACK):d<lit?(d<8?GREEN:d<15?AMBER:RED):TRACK));
+            int col=layer==STILL?TRACK:cue.shift?(blink()?BLUE:TRACK):d<lit?(d<8?GREEN:d<15?AMBER:RED):TRACK;if(layer==LIVE&&col==TRACK)continue;   // still: all dark; live: the lit ones
+            p.setColor(T(col));
             c.drawRect(L+i*(w+2),86,L+i*(w+2)+w,98,p);}
     }
     private void boost(Canvas c,float boost){
         cell(c,"BOOST",fmt("%+.2f",boost),"bar",L,232,LC,316,36,WHITE);
-        text(c,"MAX "+fmt("%+.2f",st.maxBoost),LC-8,248,12,MUTED,Paint.Align.RIGHT);
+        if(lp())text(c,"MAX "+fmt("%+.2f",st.maxBoost),LC-8,248,12,MUTED,Paint.Align.RIGHT);
         // -0.8 bar up to the boost top (1.5, wider on a tuned car), lit from 0 toward the value.
         float top=st==null?DriveStats.boostTop(Float.NaN):st.boostTop(),span=top+.8f;
         float x0=L+8,x1=LC-8,y=256,zero=x0+(x1-x0)*.8f/span;
-        p.setColor(T(TRACK));c.drawRect(x0,y,x1,y+8,p);
-        if(!Float.isNaN(boost)){float x=x0+(x1-x0)*Math.max(0,Math.min(1,(Glide.bar(Telemetry.BOOST,boost)+.8f)/span));   // the bar glides, the number does not
+        if(sp()){p.setColor(T(TRACK));c.drawRect(x0,y,x1,y+8,p);}
+        if(lp()&&!Float.isNaN(boost)){float x=x0+(x1-x0)*Math.max(0,Math.min(1,(Glide.bar(Telemetry.BOOST,boost)+.8f)/span));   // the bar glides, the number does not
             p.setColor(T(boost>=top*0.8f?RED:boost>=0?BLUE:MUTED));c.drawRect(Math.min(zero,x),y,Math.max(zero,x),y+8,p);}
-        p.setColor(T(WHITE));c.drawRect(zero-1,y-3,zero+1,y+11,p);
+        if(lp()){p.setColor(T(WHITE));c.drawRect(zero-1,y-3,zero+1,y+11,p);}   // live, over the bar (drawn twice its soft edges would darken)
     }
     private void gear(Canvas c){
+        if(!lp())return;   // its box blinks and pops: all of it moves
         // Upshift pop: the box flashes white and the numeral shrinks back to size over POP_MS.
         float pop=Math.max(0,1-(now-popAt)/(float)POP_MS);
         int fill=cue.shift?(blink()?RED:BLUE):BLUE;
@@ -236,11 +265,12 @@ public final class RaceRenderer {
         text(c,note,(CL+CR)/2,324,cue.shift?16:14,ecuHint?WHITE:cue.shift?BG:cool>0||st.warmUp?Theme.current().readableOn(T(BLUE),D()):BG,Paint.Align.CENTER);
     }
     private void gforce(Canvas c){
-        box(c,CL,336,CR,BOT,PANEL);
         float gx=v(11),gy=v(12);boolean ok=!Float.isNaN(gx)&&!Float.isNaN(gy);
         float cx=CL+52,cy=(336+BOT)/2f,rad=42;
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(LINE));c.drawCircle(cx,cy,rad,p);c.drawCircle(cx,cy,rad/2,p);
-        c.drawLine(cx-rad,cy,cx+rad,cy,p);c.drawLine(cx,cy-rad,cx,cy+rad,p);p.setStyle(Paint.Style.FILL);
+        if(sp()){box(c,CL,336,CR,BOT,PANEL);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(LINE));c.drawCircle(cx,cy,rad,p);c.drawCircle(cx,cy,rad/2,p);
+            c.drawLine(cx-rad,cy,cx+rad,cy,p);c.drawLine(cx,cy-rad,cx,cy+rad,p);p.setStyle(Paint.Style.FILL);}
+        if(!lp())return;
         // Session peak G as a ring, then the last ~2 s of points fading in toward the live dot.
         if(!Float.isNaN(st.maxG)&&st.maxG>0.05f){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(T(0x99ff4059));
             c.drawCircle(cx,cy,Math.min(1,st.maxG/1.2f)*rad,p);p.setStyle(Paint.Style.FILL);}
@@ -255,10 +285,11 @@ public final class RaceRenderer {
     /** TPMS grid: four tyres around a body outline, pressure at each corner, amber/red when low. The cell ends at 316
      * like BOOST on the left, so the right column's seams line up with the left one's. */
     private void tires(Canvas c){
-        box(c,RC,232,R,STEER_TOP-4,PANEL);
-        text(c,"TPMS",RC+8,248,12,MUTED,Paint.Align.LEFT);text(c,"psi",R-8,248,12,MUTED,Paint.Align.RIGHT);
         float cx=(RC+R)/2,cy=(232+STEER_TOP-4)/2f+6,bw=34,bh=54,tw=16,th=22;
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(T(MUTED));r.set(cx-bw/2,cy-bh/2,cx+bw/2,cy+bh/2);c.drawRoundRect(r,8,8,p);p.setStyle(Paint.Style.FILL);
+        if(sp()){box(c,RC,232,R,STEER_TOP-4,PANEL);
+            text(c,"TPMS",RC+8,248,12,MUTED,Paint.Align.LEFT);text(c,"psi",R-8,248,12,MUTED,Paint.Align.RIGHT);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(T(MUTED));r.set(cx-bw/2,cy-bh/2,cx+bw/2,cy+bh/2);c.drawRoundRect(r,8,8,p);p.setStyle(Paint.Style.FILL);}
+        if(!lp())return;
         int[] sig={Telemetry.TPMS_FL,Telemetry.TPMS_FR,Telemetry.TPMS_RL,Telemetry.TPMS_RR};
         for(int i=0;i<4;i++){
             boolean right=i%2==1,rear=i>=2;float val=v(sig[i]);
@@ -278,7 +309,8 @@ public final class RaceRenderer {
     }
     private void raceTile(Canvas c,float[] r,int sig){
         float l=r[0],t=r[1],rr=r[2],b=r[3];
-        if(sig==Tiles.DPF){dpf(c,l,t,rr,b);return;}
+        if(sig==Tiles.DPF){if(lp()){forceLive=true;dpf(c,l,t,rr,b);forceLive=false;}return;}   // its caption and colour follow the regeneration
+        if((sig==Tiles.TIRES||sig==Tiles.CLUTCH||sig==Tiles.EXHAUST)&&!lp())return;   // drawn whole, live: the cell fills when hot
         if(sig==Tiles.TIRES||sig==Tiles.CLUTCH||sig==Tiles.EXHAUST){   // several values: two lines under the caption
             boolean tyres=sig==Tiles.TIRES,egt=sig==Tiles.EXHAUST;float o=v(Telemetry.CLUTCH_ODD),e=v(Telemetry.CLUTCH_EVEN);
             boolean hot=!tyres&&!egt&&(Telemetry.clutchLevel(o)==2||Telemetry.clutchLevel(e)==2);
@@ -296,7 +328,7 @@ public final class RaceRenderer {
         }
         float val=Tiles.value(sig,s,st);int lv=Tiles.level(sig,val);
         cell(c,Tiles.caption(sig),Tiles.text(sig,val),Tiles.unit(sig),l,t,rr,b,26,lv==2?D():lv==1?AMBER:WHITE);
-        Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);
+        Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null||!lp()?null:pk.text(false,true);
         if(mx!=null){p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);float room=rr-l-22-p.measureText(Tiles.caption(sig));p.setTextSize(10);
             if(p.measureText(mx)>room)mx=pk.text(false,false);   // TORQUE leaves no room for the rpm
             text(c,mx,rr-8,t+16,10,MUTED,Paint.Align.RIGHT);}   // power / torque: this drive's peak opposite the caption
@@ -324,12 +356,21 @@ public final class RaceRenderer {
      * (right = clockwise, as Telemetry.displayValue shows it), a centre-zero bar, the angle, and the SAS steering speed
      * and MDPS driver torque in their own boxes. */
     private void steering(Canvas c){
-        box(c,RC,STEER_TOP,R,BOT,PANEL);
         float angle=v(Telemetry.STEERING);
+        float bl=RC+118,br=R-8,mid=(bl+br)/2,by=STEER_TOP+10;
+        if(layer==STILL){box(c,RC,STEER_TOP,R,BOT,PANEL);   // still: the cell, its captions and empty tracks
+            text(c,"STEER",RC+8,STEER_TOP+16,12,MUTED,Paint.Align.LEFT);
+            p.setColor(T(TRACK));c.drawRect(bl,by,br,by+6,p);
+            text(c,"°",R-8,STEER_TOP+62,14,MUTED,Paint.Align.RIGHT);
+            box(c,bl,STEER_TOP+74,mid-2,BOT-8,TRACK);box(c,mid+2,STEER_TOP+74,br,BOT-8,TRACK);
+            text(c,"RATE",bl+6,STEER_TOP+88,11,MUTED,Paint.Align.LEFT);text(c,"°/s",mid-8,BOT-14,11,MUTED,Paint.Align.RIGHT);
+            text(c,"TORQUE",mid+8,STEER_TOP+88,11,MUTED,Paint.Align.LEFT);text(c,"Nm",br-6,BOT-14,11,MUTED,Paint.Align.RIGHT);
+            return;}   // the zero mark is drawn live, over the bar (drawn twice its soft edges would darken)
+        if(layer!=ALL){steeringLive(c,angle,bl,br,mid,by);return;}
+        box(c,RC,STEER_TOP,R,BOT,PANEL);
         wheel(c,RC+58,(STEER_TOP+BOT)/2f+4,44,Float.isNaN(angle)?0:angle);
         text(c,"STEER",RC+8,STEER_TOP+16,12,MUTED,Paint.Align.LEFT);
         // Centre-zero bar to +-540 deg: past half a turn the wheel icon alone cannot show which way.
-        float bl=RC+118,br=R-8,mid=(bl+br)/2,by=STEER_TOP+10;
         p.setColor(T(TRACK));c.drawRect(bl,by,br,by+6,p);
         if(!Float.isNaN(angle)){float x=mid+(br-mid)*Math.max(-1,Math.min(1,angle/540f));p.setColor(T(BLUE));c.drawRect(Math.min(mid,x),by,Math.max(mid,x),by+6,p);}
         p.setColor(T(WHITE));c.drawRect(mid-1,by-3,mid+1,by+9,p);
@@ -340,6 +381,16 @@ public final class RaceRenderer {
         String rate=fmt("%.0f",v(Telemetry.STEERING_SPEED)),torque=fmt("%+.1f",v(Telemetry.STEER_TORQUE));
         text(c,rate,mid-28,BOT-14,fit(rate,22,mid-28-(bl+5)),WHITE,Paint.Align.RIGHT);
         text(c,"TORQUE",mid+8,STEER_TOP+88,11,MUTED,Paint.Align.LEFT);text(c,"Nm",br-6,BOT-14,11,MUTED,Paint.Align.RIGHT);
+        text(c,torque,br-28,BOT-14,fit(torque,22,br-28-(mid+7)),WHITE,Paint.Align.RIGHT);
+    }
+    /** The steering cell's moving part over its still one: the wheel, the bar, the angle, rate and torque. */
+    private void steeringLive(Canvas c,float angle,float bl,float br,float mid,float by){
+        wheel(c,RC+58,(STEER_TOP+BOT)/2f+4,44,Float.isNaN(angle)?0:angle);
+        if(!Float.isNaN(angle)){float x=mid+(br-mid)*Math.max(-1,Math.min(1,angle/540f));p.setColor(T(BLUE));c.drawRect(Math.min(mid,x),by,Math.max(mid,x),by+6,p);}
+        p.setColor(T(WHITE));c.drawRect(mid-1,by-3,mid+1,by+9,p);
+        text(c,fmt("%+.1f",angle),R-20,STEER_TOP+62,40,WHITE,Paint.Align.RIGHT);
+        String rate=fmt("%.0f",v(Telemetry.STEERING_SPEED)),torque=fmt("%+.1f",v(Telemetry.STEER_TORQUE));
+        text(c,rate,mid-28,BOT-14,fit(rate,22,mid-28-(bl+5)),WHITE,Paint.Align.RIGHT);
         text(c,torque,br-28,BOT-14,fit(torque,22,br-28-(mid+7)),WHITE,Paint.Align.RIGHT);
     }
     /** Text size at most size that keeps s within width (a 4-digit -1016 °/s or +12.7 Nm in the steer cells). */
@@ -393,7 +444,8 @@ public final class RaceRenderer {
         text(c,mx,R-10,469,12,MUTED,Paint.Align.RIGHT);
     }
     private void trip(Canvas c){
-        box(c,L,452,R,476,PANEL);
+        if(sp())box(c,L,452,R,476,PANEL);
+        if(!lp())return;
         float w=(R-L)/4,left=(L+R)/2;
         for(int i=0;i<3;i++)if(st.running[i]){
             text(c,run(i)+" km/h   "+Fmt.f("%.1f s",(now-st.runStart[i])/1000f)+"   MEASURING",left,469,14,AMBER,Paint.Align.CENTER);return;}
