@@ -129,6 +129,8 @@
 
 이 레포를 받아 바로 빌드 · 서명합니다. 원작 대비 바뀐 내용은 `git diff 2be141b`로 볼 수 있습니다. 절차는 [`i30pd_port/app/README.md`](i30pd_port/app/README.md)의 "빌드"와 "내 앱" 절, 도구 설치는 [`i30pd_port/SETUP_laptop.md`](i30pd_port/SETUP_laptop.md), 릴리스 만들기는 `scripts/release.py`에 있습니다.
 
+코드를 고칠 때는 [`docs/ENGINE_UI_RULES.md`](docs/ENGINE_UI_RULES.md)(데이터 엔진 · 화면 원칙)를 먼저 읽고 따르세요.
+
 ## 레포 구성
 
 | 경로 | 내용 |
