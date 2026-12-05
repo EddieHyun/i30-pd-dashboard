@@ -160,6 +160,11 @@ public final class ObdLive {
                 if(p==null){long w=sched.untilNext(now);nap(w<0?1000:Math.min(w,500));continue;}
                 if(p.ecu==EMS&&listening(now)){sched.skip(p,now);continue;}   // another tester holds the engine: listen, ask the rest
                 byte[] r=askRaw(svc,p.ecu,p.req,p.req[0]==0x01?REPLY_MS:SLOW_REPLY_MS);
+                if(sched.silent(r!=null)){   // nothing heard for a while (the engine restarted under a live app): register again
+                    try{call(svc,2,listener,token);}catch(Throwable e){}
+                    IBinder again=null;try{again=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);if(again!=null)call(again,1,listener,token);}catch(Throwable e){again=null;}
+                    if(again!=null)svc=again;
+                    android.util.Log.i("VehicleDash","OBD "+ObdSchedule.SILENT_MAX+" requests unanswered: listener registered again"+(again!=null?"":" (service missing, kept the old one)"));}
                 boolean ok=positive(r,p.req);
                 if(p.dropAfter()>0&&p.ecu==EMS)dpfLog(p,r,ok);   // the diesel-only PIDs
                 if(!ok){StringBuilder x=new StringBuilder();if(r!=null)for(int i=0;i<Math.min(3,r.length);i++)x.append(i==0?"":" ").append(String.format("%02X",r[i]&255));p.bad=r==null?"none":x.toString();}

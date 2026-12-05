@@ -6,6 +6,12 @@ public final class ObdScheduleTest {
     private static void check(boolean ok,String what){checks++;if(!ok)throw new AssertionError(what);}
     public static void main(String[] args){
         ObdSchedule s=ObdSchedule.standard();
+        // 2026-12-05: the engine restarted under a live app and nothing answered again; SILENT_MAX silent requests ask for a re-register
+        {ObdSchedule z=ObdSchedule.standard();boolean fired=false;
+         for(int i=1;i<ObdSchedule.SILENT_MAX;i++)fired|=z.silent(false);
+         check(!fired&&!z.silent(true),"a reply resets the silence");
+         for(int i=1;i<ObdSchedule.SILENT_MAX;i++)check(!z.silent(false),"not yet "+i);
+         check(z.silent(false),"SILENT_MAX in a row: register again");check(!z.silent(false),"then counted afresh");}
         check(s.perSecond()<=ObdSchedule.BUDGET,"the live table fits the request budget ("+s.perSecond()+"/s)");
         for(ObdSchedule.Poll p:s.polls())check(p.every>=1000,"nothing is asked more than once a second");
         check(ObdSchedule.gapAfter(5)==ObdSchedule.GAP_MS&&ObdSchedule.gapAfter(37)>ObdSchedule.GAP_MS

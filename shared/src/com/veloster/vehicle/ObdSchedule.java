@@ -83,6 +83,14 @@ public final class ObdSchedule {
      *  quick tries, then its period: an engine without it (the diesel's 01 2F) is not asked every 5 s for the whole drive. */
     static final long SLOW_MS=30000,FAST_MS=5000;static final int FAST_TRIES=10;
     private static long missedEvery(Poll p){return p.every>=SLOW_MS&&(p.answered>0||p.misses<=FAST_TRIES)?FAST_MS:p.every;}
+    /** Requests in a row with no reply at all (not even a refusal) after which ObdLive takes the service again and registers its
+     *  listener anew. 2026-12-05, our car: the engine off for a minute and on again without the head unit restarting (the app lived
+     *  on), and from then on every request of every ECU went unanswered for the rest of the drive (43 1086/1428, E001 258/317), so
+     *  the oil, catalyst and clutch cells stayed "—". ~15 requests is ~20 s; a car where one ECU never answers still hears the others,
+     *  which resets the count. ponytail: a re-registration is the only remedy tried; if it is not enough, the poller restarts next. */
+    public static final int SILENT_MAX=15;private int silent;
+    /** After each request: whether anything came back. True once SILENT_MAX in a row heard nothing (then counted afresh). */
+    public boolean silent(boolean heard){silent=heard?0:silent+1;if(silent<SILENT_MAX)return false;silent=0;return true;}
     /** Not sent this time (another tester holds the ECU): due again a period on, no miss counted. */
     public void skip(Poll p,long now){p.due=now+p.every;}
     /** Every request's tally on one short line ("ED1D 0/3 7F 22 31 off, 43 40/40, ..."): the 5 s diagnostics line
