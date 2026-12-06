@@ -102,7 +102,7 @@ public final class SettingsLayout {
     /** 언어 · 단위: after the languages, how numbers are shown (moved from 진단; the saved keys are the same). */
     public static final int UNIT_SPEED=LANGS.length,UNIT_SPEED_RESET=UNIT_SPEED+1,UNIT_TORQUE=UNIT_SPEED+2,UNIT_RPM=UNIT_SPEED+3,HEADER_LOGO=UNIT_SPEED+4;   // HEADER_LOGO: 상단 바 로고 (PitRenderer.headerLogo)
     /** 진단, the most used first: trouble codes, the car / app status line, the hub app, then the developer switches. */
-    public static final int DIAG_DTC=0,DIAG_STATUS=1,DIAG_HUB=2,DIAG_USB=3,DIAG_USB_BOOT=4,DIAG_CLEAR=5,DIAG_POWER=6;   // DIAG_POWER: 출력·토크 곡선·기록 지우기
+    public static final int DIAG_DTC=0,DIAG_STATUS=1,DIAG_HUB=2,DIAG_USB=3,DIAG_USB_BOOT=4,DIAG_CLEAR=5,DIAG_BACKUP=6,DIAG_POWER=7;   // DIAG_POWER: 출력·토크 곡선·기록 지우기 (last: POWER_ON hides it)
     public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=28,CAT_GAP=2,GROUP_GAP=4,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
     private SettingsLayout(){}
 

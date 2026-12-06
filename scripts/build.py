@@ -72,6 +72,7 @@ def main():
         sources += sorted((ROOT / "apps/neondrive/src").rglob("*.java"))
     else:
         sources.append(shared / "com/veloster/vehicle/UsbDebugControl.java")
+        sources.append(shared / "com/veloster/vehicle/SettingsBackup.java")   # USB_ROOTS: My Apps' USB update
         sources += sorted((shared / "com/veloster/i18n").rglob("*.java"))
         sources += sorted((shared / "com/veloster/diagnostics").rglob("*.java"))
     # The file lists go through an argument file and a jar: on Windows the command line has a 32 KB limit, which the

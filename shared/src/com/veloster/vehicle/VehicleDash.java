@@ -554,15 +554,85 @@ public final class VehicleDash extends View implements Runnable {
             .setMessage(String.format(UiText.t("전에 쓰던 화면 배치 · 테마 · 플로팅 창 설정입니다. %s 저장"),when))
             .setPositiveButton(UiText.t("설정 되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 if(!backupRestore(activity)){Toast.makeText(activity,UiText.t("저장해 둔 설정을 읽지 못했습니다."),Toast.LENGTH_LONG).show();return;}
-                // everything read its settings at start: a new process reads the restored ones
-                android.content.Intent again=activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
-                ((android.app.AlarmManager)activity.getSystemService(android.content.Context.ALARM_SERVICE)).set(android.app.AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+500,
-                    android.app.PendingIntent.getActivity(activity,0,again,android.app.PendingIntent.FLAG_CANCEL_CURRENT));
-                activity.finish();System.exit(0);
+                restartApp();
             }})
             .setNegativeButton(UiText.t("새로 시작"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 p.edit().putBoolean(SettingsBackup.ASKED,true).apply();
             }}).show();
+    }
+    /** Everything read its settings at start: a new process reads the restored ones. */
+    private void restartApp(){
+        android.content.Intent again=activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
+        ((android.app.AlarmManager)activity.getSystemService(android.content.Context.ALARM_SERVICE)).set(android.app.AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+500,
+            android.app.PendingIntent.getActivity(activity,0,again,android.app.PendingIntent.FLAG_CANCEL_CURRENT));
+        activity.finish();System.exit(0);
+    }
+    // ---- 설정 → 진단 → 설정 내보내기 · 가져오기 (USB): SettingsBackup.toJson / imported, one file at the stick's root ----
+    /** The first mounted USB stick (listed in /proc/mounts: an unmounted /storage/usb0 is an empty folder on the system). */
+    private static java.io.File usbRoot(){
+        String mounts="";try{mounts=SettingsBackup.read(new java.io.File("/proc/mounts"));}catch(Exception e){/* none read: none found */}
+        for(String r:SettingsBackup.USB_ROOTS)if(mounts.contains(" "+r+" ")&&new java.io.File(r).isDirectory())return new java.io.File(r);
+        return null;
+    }
+    private java.util.Map<String,java.util.Map<String,?>> usbPrefs(){
+        java.util.Map<String,java.util.Map<String,?>> all=new java.util.TreeMap<String,java.util.Map<String,?>>();
+        for(String f:SettingsBackup.USB_PREFS){java.util.Map<String,?> m=activity.getSharedPreferences(f,0).getAll();if(!m.isEmpty())all.put(f,m);}
+        return all;
+    }
+    private void toastUi(final String text){activity.runOnUiThread(new Runnable(){public void run(){Toast.makeText(activity,text,Toast.LENGTH_LONG).show();}});}
+    /** One 진단 row (a ninth would make the rows too short to tap): the two ways, named, in a dialog. */
+    private void usbBackupAsk(){
+        if(driving()){Toast.makeText(activity,UiText.t("주행 중에는 할 수 없습니다 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("설정 백업 (USB)"))
+            .setMessage(UiText.t("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32")+"\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 넣지 않습니다"))
+            .setPositiveButton(UiText.t("설정 가져오기 (USB)"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbImport();}})
+            .setNeutralButton(UiText.t("설정 내보내기 (USB)"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbExport();}})
+            .setNegativeButton(UiText.t("취소"),null).show();
+    }
+    private void usbExport(){
+        if(driving()){Toast.makeText(activity,UiText.t("주행 중에는 할 수 없습니다 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
+        final String json=SettingsBackup.toJson(renderer.appVersion,new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date()),usbPrefs());
+        new Thread(new Runnable(){public void run(){
+            java.io.File root=usbRoot();
+            if(root==null){toastUi(UiText.t("USB 메모리를 찾지 못했습니다 (FAT32)"));return;}
+            try{SettingsBackup.write(new java.io.File(root,SettingsBackup.USB_FILE),json);toastUi(UiText.t("USB에 저장했습니다")+": "+SettingsBackup.USB_FILE);
+                android.util.Log.i("VehicleDash","settings export: "+root+" "+json.length()+" B");}
+            catch(Exception e){android.util.Log.w("VehicleDash","settings export: "+e);toastUi(UiText.t("USB에 쓰지 못했습니다"));}
+        }},"settings-export").start();
+    }
+    private void usbImport(){
+        if(driving()){Toast.makeText(activity,UiText.t("주행 중에는 할 수 없습니다 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
+        new Thread(new Runnable(){public void run(){
+            java.io.File root=usbRoot(),f=root==null?null:new java.io.File(root,SettingsBackup.USB_FILE);
+            if(f==null||!f.isFile()){toastUi(UiText.t(root==null?"USB 메모리를 찾지 못했습니다 (FAT32)":"USB에 i30pd_settings.json이 없습니다"));return;}
+            final java.util.Map<String,Object> json;
+            try{if(f.length()>1<<20)throw new IllegalArgumentException("too big");json=SettingsBackup.parseJson(SettingsBackup.read(f));SettingsBackup.imported(json,new java.util.TreeMap<String,java.util.Map<String,?>>());}
+            catch(Exception e){android.util.Log.w("VehicleDash","settings import: "+e);toastUi(UiText.t("설정 파일을 읽지 못했습니다"));return;}
+            activity.runOnUiThread(new Runnable(){public void run(){usbImportAsk(json);}});
+        }},"settings-import").start();
+    }
+    /** What changes, then the question; on yes the files are written and the app starts again (it read them at start). */
+    private void usbImportAsk(java.util.Map<String,Object> json){
+        final java.util.Map<String,java.util.Map<String,?>> cur=usbPrefs();
+        final java.util.Map<String,java.util.Map<String,Object>> after=SettingsBackup.imported(json,cur);
+        String what=SettingsBackup.changes(cur,after);
+        if(what.isEmpty()){Toast.makeText(activity,UiText.t("지금 설정과 같습니다"),Toast.LENGTH_SHORT).show();return;}
+        StringBuilder groups=new StringBuilder();for(String g:what.substring(0,what.lastIndexOf(" (")).split(", "))groups.append(groups.length()>0?", ":"").append(UiText.t(g));
+        String v=SettingsBackup.version(json),saved=json.get("saved") instanceof String?(String)json.get("saved"):"";
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("설정 가져오기 (USB)"))
+            .setMessage((v.isEmpty()?"":UiText.t("앱")+" "+v+(saved.isEmpty()?"":" · "+saved)+"\n\n")
+                +UiText.t("바뀌는 것")+": "+groups+what.substring(what.lastIndexOf(" ("))+"\n\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 그대로 · 앱이 다시 시작됩니다"))
+            .setPositiveButton(UiText.t("가져오기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+                if(driving()){Toast.makeText(activity,UiText.t("주행 중에는 할 수 없습니다 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
+                for(java.util.Map.Entry<String,java.util.Map<String,Object>> f:after.entrySet()){
+                    SharedPreferences.Editor ed=activity.getSharedPreferences(f.getKey(),0).edit().clear();
+                    for(java.util.Map.Entry<String,Object> e:f.getValue().entrySet()){Object o=e.getValue();
+                        if(o instanceof Integer)ed.putInt(e.getKey(),(Integer)o);else if(o instanceof Boolean)ed.putBoolean(e.getKey(),(Boolean)o);
+                        else if(o instanceof Float)ed.putFloat(e.getKey(),(Float)o);else if(o instanceof Long)ed.putLong(e.getKey(),(Long)o);else ed.putString(e.getKey(),(String)o);}
+                    ed.commit();}
+                android.util.Log.i("VehicleDash","settings import: "+SettingsBackup.changes(cur,after));
+                restartApp();}})
+            .setNegativeButton(UiText.t("취소"),null).show();
     }
     /** Eco's big bitmaps on a background thread, so the first Eco frame does not build them. */
     private boolean ecoHidden(){return (hidden&(1L<<ClusterPicker.ECO))!=0;}
@@ -1354,6 +1424,7 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.DIAG_STATUS)break;   // the status row: nothing to tap
                     if(i==SettingsLayout.DIAG_USB){usbAsk();break;}
                     if(i==SettingsLayout.DIAG_CLEAR){clearTestFiles();break;}
+                    if(i==SettingsLayout.DIAG_BACKUP){usbBackupAsk();break;}
                     if(i==SettingsLayout.DIAG_POWER){powerAsk();break;}
                     if(i==SettingsLayout.DIAG_USB_BOOT){renderer.usbAtBoot=!renderer.usbAtBoot;e.putBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,renderer.usbAtBoot);break;}
                     if(i==SettingsLayout.DIAG_HUB){   // the hub app ('내 앱'); a plain launch, nothing is changed
