@@ -22,6 +22,16 @@ public class Car3DTest {
     }
 
     public static void main(String[] args) throws Exception {
+        // the header strip over the 3D view (CarMenu, 2026-12-06)
+        com.veloster.car3d.CarMenu menu = new com.veloster.car3d.CarMenu();
+        menu.dock(true); menu.show(1000);
+        check(menu.shown(4999) && !menu.shown(5000), "4 s on a visit");
+        menu.keep(4000); check(menu.shown(7999) && !menu.shown(8000), "a touch on the strip starts the 4 s again");
+        check(!menu.tapEmpty(5000, true) && !menu.shown(5000), "a tap while it shows: strip and test buttons away");
+        menu.keep(5100); check(!menu.shown(5100), "keep does not bring a hidden strip back");
+        check(menu.tapEmpty(6000, false) && menu.shown(9999) && !menu.shown(10000), "a tap: strip 4 s and the test buttons");
+        com.veloster.car3d.CarMenu alone = new com.veloster.car3d.CarMenu(); alone.show(0);
+        check(!alone.shown(1) && alone.tapEmpty(1, false) && !alone.tapEmpty(2, true) && !alone.shown(2), "standalone: no strip, a tap toggles the test buttons");
         byte[] data = Files.readAllBytes(Paths.get(System.getProperty("vn.root", "."), "apps/dashboard/assets/car3d/i30n.bin"));
         CarModel m = CarModel.parse(data);
         check(m.triangles > 20000 && m.triangles < 125000, "triangle budget for the head unit: " + m.triangles);

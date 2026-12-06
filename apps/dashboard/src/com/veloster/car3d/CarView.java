@@ -58,6 +58,12 @@ final class CarView extends FrameLayout implements Runnable {
     private long lastFrame = Long.MIN_VALUE;
     /** Test buttons: hidden until a tap on the screen. The backdrop list is open. */
     private boolean chipsShown, sceneOpen;
+    /** Inside the dashboard, its header strip (VehicleDash keeps the bitmap, PitRenderer.headerStrip) over the top: CarMenu. */
+    private final CarMenu menu = new CarMenu();
+    static final float STRIP_H = 52;   // of 480, as on every other screen
+    private boolean menuDrawn;
+    private Bitmap strip;
+    private int stripVersion = -1;
     private int scene;
     // camera and its fling
     private float yaw, pitch, dist, yawVel, pitchVel;
@@ -91,7 +97,22 @@ final class CarView extends FrameLayout implements Runnable {
         load(context.getApplicationContext());
     }
 
-    void setExit(Runnable exit) { onExit = exit; }
+    void setExit(Runnable exit) { onExit = exit; menu.dock(exit != null); }
+
+    boolean menuShown(long now) { return menu.shown(now); }
+    void showMenu(long now) { menu.show(now); syncMenu(now); }
+    /** A finger on the strip (the dashboard has it) or a button: the 4 s start again. */
+    void keepMenu() { menu.keep(SystemClock.elapsedRealtime()); }
+    /** The strip's bitmap from the dashboard; the HUD redraws only when it was repainted (version) and shows. */
+    void setStrip(Bitmap b, int version) {
+        if (b == strip && version == stripVersion) return;
+        strip = b; stripVersion = version;
+        if (menuShown(SystemClock.elapsedRealtime())) hud.invalidate();
+    }
+    /** The HUD redraws when the strip comes or goes (the loop checks each pass). */
+    private void syncMenu(long now) { boolean m = menuShown(now); if (m != menuDrawn) { menuDrawn = m; hud.invalidate(); } }
+    /** The top controls move down under the strip while it shows. */
+    private float topShift() { return menuDrawn ? STRIP_H : 0; }
 
     /** The 3D view draws at 65 % of the screen in each direction (42 % of the pixels) and the display scales it up; the
      *  HUD on top stays sharp. In the car (11-30 cycle) a frame was about 35 ms fixed + 0.11 ms per 1000 pixels: 0.8 (64 %)
@@ -227,6 +248,8 @@ final class CarView extends FrameLayout implements Runnable {
         // (anything else that changes it invalidates it itself); it was every loop, 30 a second.
         int hm = CarProbe.hudMs;
         long st = hm == 0 ? statusKey() : 0;
+        if (!loaded) menu.keep(now);   // the visit's 4 s count from when the car shows
+        syncMenu(now);
         if (hm < 0 || touchDown || (hm == 0 ? st != lastStatus || now - lastHud >= 500 : now - lastHud >= hm)) { hud.invalidate(); lastHud = now; lastStatus = st; }
         postDelayed(this, changed || touchDown ? FRAME_MS : IDLE_MS);
     }
@@ -305,8 +328,10 @@ final class CarView extends FrameLayout implements Runnable {
             float s = getWidth() / 800f;
             c.save(); c.scale(s, getHeight() / 480f);
             // scrims so the text reads over a bright sky / floor
-            p.setShader(top); c.drawRect(0, 0, 800, 90, p);
             if (chipsShown) { p.setShader(bottom); c.drawRect(0, 320, 800, 480, p); }
+            float sh = topShift();
+            c.save(); c.translate(0, sh);
+            p.setShader(top); c.drawRect(0, 0, 800, 90, p);
             p.setShader(null);
             // back + title
             panel(c, BACK_L, BACK_T, BACK_W, BACK_H, false);
@@ -331,12 +356,14 @@ final class CarView extends FrameLayout implements Runnable {
             p.setColor(CarPaint.color(paint)); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(EDGE); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p); p.setStyle(Paint.Style.FILL);
             text(c, UiText.t("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0"), 72, 69, 12, MUTED, Paint.Align.LEFT);   // CC BY credit (assets/car3d/LICENSE.txt)
+            c.restore();
+            if (sh > 0 && strip != null && !strip.isRecycled()) { r.set(0, 0, 800, STRIP_H); c.drawBitmap(strip, null, r, null); }   // recycled: the dashboard trimmed it, back on its next pass
             // message (loading / failure)
             String msg = failure != null ? failure : !loaded ? UiText.t("불러오는 중…") : null;
             if (msg != null) text(c, msg, 400, 250, 18, failure != null ? RED : MUTED, Paint.Align.CENTER);
             // chips
             if (chipsShown) { for (int i = 0; i < CHIP_TESTS.length; i++) chip(c, i); for (int i = 0; i < OPEN_TESTS.length; i++) openChip(c, i); }
-            if (sceneOpen) scenes(c);
+            if (sceneOpen) { c.save(); c.translate(0, sh); scenes(c); c.restore(); }
             c.restore();
         }
 
@@ -364,7 +391,7 @@ final class CarView extends FrameLayout implements Runnable {
 
         private String status() {
             String g = Float.isNaN(gLong) || Float.isNaN(gLat) ? "" : String.format(java.util.Locale.US, " · G %+.2f / %+.2f", gLong, gLat);
-            if (!state.live) return (feedAvailable ? UiText.t("차량 신호 없음 · 화면을 누르면 시험 버튼") : UiText.t("미리보기 · 화면을 누르면 시험 버튼")) + g;
+            if (!state.live) return (feedAvailable ? UiText.t("차량 신호 없음 · 누르면 메뉴·시험 버튼") : UiText.t("미리보기 · 화면을 누르면 시험 버튼")) + g;
             StringBuilder b = new StringBuilder(UiText.t("실시간"));
             if (!Float.isNaN(state.steerDeg)) b.append(" · ").append(UiText.t("핸들")).append(' ').append(signed(state.steerDeg)).append('°');
             b.append(" · ").append(UiText.t("앞바퀴")).append(' ').append(String.format(java.util.Locale.US, "%+.1f°", -state.wheelDeg));
@@ -449,6 +476,7 @@ final class CarView extends FrameLayout implements Runnable {
         long now = SystemClock.elapsedRealtime();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                if (menuDrawn && e.getY() / sy < STRIP_H) return false;   // the header strip: the dashboard behind takes it
                 touchDown = true; dragging = false; pinching = false; yawVel = pitchVel = 0;
                 lastX = downX = e.getX(); lastY = downY = e.getY(); downAt = now;
                 removeCallbacks(this); post(this);
@@ -491,13 +519,17 @@ final class CarView extends FrameLayout implements Runnable {
 
     private static float spread(MotionEvent e) { return (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1)); }
 
-    private boolean onControl(float x, float y) {
+    private boolean onControl(float x, float yc) {
+        float y = yc - topShift();
+        if (chipsShown && yc >= OPEN_Y - 4) return true;
         if (sceneOpen && x >= BGL_L && x <= BGL_R && y >= PAL_T && y <= PAL_T + 12 + CarScene.COUNT * PAL_ROW) return true;
         if (x >= BG_X - 4 && x <= BG_X + BG_W + 4 && y >= PLATE_T - 4 && y <= PLATE_T + VIEW_H + 4) return true;
-        return chipsShown && y >= OPEN_Y - 4 || (y <= VIEW_T + VIEW_H + 4 && (x <= BACK_L + BACK_W + 4 || x >= BG_X - 4));
+        return (y <= VIEW_T + VIEW_H + 4 && (x <= BACK_L + BACK_W + 4 || x >= BG_X - 4));
     }
 
-    private void tap(float x, float y, long now) {
+    private void tap(float x, float yc, long now) {
+        keepMenu();   // any tap on a button keeps the strip up
+        float y = yc - topShift();   // the top controls sit under the strip while it shows
         if (sceneOpen) {   // pick a backdrop, or tap anywhere else to close the list
             sceneOpen = false;
             if (x >= BGL_L && x <= BGL_R) for (int i = 0; i < CarScene.COUNT; i++) {
@@ -521,12 +553,12 @@ final class CarView extends FrameLayout implements Runnable {
             if (x >= vx && x <= vx + VIEW_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) { yaw = VIEWS[i][0]; pitch = VIEWS[i][1]; dist = VIEWS[i][2]; gl.requestRender(); return; }   // redraw now: with no car signal nothing else asks for a frame
         }
         if (Math.hypot(x - SWATCH_X, y - SWATCH_Y) <= SWATCH_R + 8) return;   // the colour is the dashboard's (설정 → 차 색)
-        if (chipsShown && y >= OPEN_Y && y <= OPEN_Y + CHIP_H) {
-            for (int i = 0; i < OPEN_TESTS.length; i++) if (x >= openX(i) && x <= openX(i) + openW()) { tests ^= OPEN_TESTS[i]; return; }
+        if (chipsShown && yc >= OPEN_Y && yc <= OPEN_Y + CHIP_H) {
+            for (int i = 0; i < OPEN_TESTS.length; i++) if (xIn(x, openX(i), openW())) { tests ^= OPEN_TESTS[i]; return; }
             return;
         }
-        if (chipsShown && y >= CHIP_Y && y <= CHIP_Y + CHIP_H) {
-            for (int i = 0; i < CHIP_TESTS.length; i++) if (x >= chipX(i) && x <= chipX(i) + chipW()) {
+        if (chipsShown && yc >= CHIP_Y && yc <= CHIP_Y + CHIP_H) {
+            for (int i = 0; i < CHIP_TESTS.length; i++) if (xIn(x, chipX(i), chipW())) {
                 int t = CHIP_TESTS[i];
                 tests ^= t;
                 if ((tests & t) != 0) {   // one turn signal at a time, like the stalk
@@ -537,8 +569,12 @@ final class CarView extends FrameLayout implements Runnable {
             }
             return;
         }
-        chipsShown = !chipsShown;   // a tap on the car / empty screen shows or hides the test buttons
+        // A tap on the car / empty screen: the strip (4 s) and the test buttons, or, while the strip shows, both away.
+        // Standalone (no dashboard, no strip) it shows / hides the test buttons.
+        chipsShown = menu.tapEmpty(now, chipsShown);
+        syncMenu(now);
     }
+    private static boolean xIn(float x, float l, float w) { return x >= l && x <= l + w; }
 
     /** Test buttons are for this visit only. */
     void clearTests() { tests = 0; }

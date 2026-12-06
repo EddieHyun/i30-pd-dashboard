@@ -204,7 +204,8 @@ public final class VehicleDash extends View implements Runnable {
             if(pdSignals==null)pdSignals=new com.veloster.neondrive.PdSignals(DATA);
             // 네온 드라이브 shows the header strip through a gap (NeonView): its list and gear open here, so the page goes down
             // while the list or the settings are open and comes back when they close (run: pickerSynced).
-            boolean car=up&&screen==ClusterPicker.CAR3D,neon=up&&screen==ClusterPicker.NEON_DRIVE&&!picker;
+            // 내 차 too (2026-12-06): the list or the gear from its header strip opened behind the 3D view; it is let go and built again.
+            boolean car=up&&screen==ClusterPicker.CAR3D&&!picker,neon=up&&screen==ClusterPicker.NEON_DRIVE&&!picker;
             if(car&&carPage==null)carPage=new com.veloster.car3d.CarPage(activity,pdSignals,exitOverlay);
             if(neon&&neonPage==null)neonPage=new com.veloster.neondrive.NeonDrivePage(activity,pdSignals,exitOverlay,mediaState);   // the dashboard's now-playing state: the playing track shows at once
             // A page whose screen was left is let go (upstream db3dc11): detached, 내 차's GL thread ends and its context, mesh,
@@ -986,6 +987,13 @@ public final class VehicleDash extends View implements Runnable {
             else delay=pace(100);   // the tab pages: needles and bars
             if(introStart>0&&now-introStart<1500)delay=Math.min(delay,33);   // smooth the welcome sweep
             if(header.flinging())delay=16;   // a flicked tab strip coasts
+            if(behindHidden()&&carPage.menuShown()){   // 내 차 shows the header strip over its 3D view: its bitmap, repainted only when it changes
+                header.step(SystemClock.uptimeMillis());   // onDraw (which steps it) is not run under 내 차
+                renderer.setGaugeLayout(gauges?gaugeLayout:null);renderer.setGraphLayout(graphs?graphLayout:null);renderer.setSymmetric(symmetric);renderer.setPage(page);   // nor its setters: the lit tab is 내 차's
+                renderer.setPicker(picker,editing,hidden);renderer.setOrder(order,settingsScroll);renderer.setFav(fav);
+                carPage.setStrip(renderer.headerStrip(getWidth(),getHeight(),cluster,now),renderer.headVersion());
+                delay=header.flinging()||touching?16:Math.min(delay,250);   // a finger scrolling the tabs: follow it
+            }
             float re=DATA.dpfRegenEnd();
             if(Float.compare(re,regenEnd)!=0){regenEnd=re;activity.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("dpf_regen_end_odo",re).apply();}
             // every 5 s the short line; the per-signal dump (about 3 KB) once a minute: at 5 s it filled the head unit's small
@@ -1173,6 +1181,7 @@ public final class VehicleDash extends View implements Runnable {
     public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
         if(neonPage!=null&&neonPage.view().getParent()!=null)neonPage.keepBar();   // a touch here came through 네온 드라이브's header gap
+        if(carPage!=null&&carPage.view().getParent()!=null)carPage.keepMenu();   // ... or 내 차's header strip
         if(event.getAction()==MotionEvent.ACTION_DOWN) {
             removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;touching=true;downX=x;downY=y;lastMoveY=y;header.down(x,y);
             if(!blocked&&!picker&&header.onStrip(x,y))postDelayed(clusterHold,600);
