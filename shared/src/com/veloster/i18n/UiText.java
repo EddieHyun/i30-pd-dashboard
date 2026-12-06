@@ -1639,7 +1639,7 @@ public final class UiText {
         EN.put("차량 계산값","From the car");
         EN.put("차량 색","Car colour");
         EN.put("차량 속도","Vehicle speed");
-        EN.put("차량 신호 없음 · 화면을 누르면 시험 버튼","No car signal · tap for test buttons");
+        EN.put("차량 신호 없음 · 누르면 메뉴·시험 버튼","No car signal · tap for the menu and test buttons");
         EN.put("차량 정보를 기다리는 중이에요","Waiting for the car");
         EN.put("차량 표시 상태를 확인하지 못했습니다. N 계기판 버튼으로 다시 열어주세요.","Could not confirm vehicle display status. Try the N Dashboard button again.");
         EN.put("차로 변경","Change lane");

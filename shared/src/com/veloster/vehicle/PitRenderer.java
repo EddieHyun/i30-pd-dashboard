@@ -338,6 +338,15 @@ public final class PitRenderer {
             bodyKey=k;
         }
         if(page){cellRect.set(0,0,800,480);c.drawBitmap(body,null,cellRect,null);}   // under the settings: in their backdrop
+        paintHead(width,height,cluster);
+        cellRect.set(0,0,800,52);c.drawBitmap(head,null,cellRect,null);
+    }
+    /** 내 차 is a GL view over this page (VehicleDash.syncOverlay), which hides the strip: its HUD draws this bitmap of it for a
+     *  few seconds after a tap. Repainted only when the strip changes (headVersion counts the repaints). UI thread. */
+    public Bitmap headerStrip(int width,int height,boolean cluster,long now){frameTime=now;paintHead(width,height,cluster);return head;}
+    public int headVersion(){return headVersion;}
+    private int headVersion;
+    private void paintHead(int width,int height,boolean cluster){int k;
         // Header (2026-11-28): the clock where the logo was, the favourites as tabs (the screens above the settings' line;
         // the screen on show rides at the end when it is not one), then the list of every screen, the gear and home.
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
@@ -367,9 +376,8 @@ public final class PitRenderer {
             if(header.moreRight())arrow(h,HeaderTabs.RIGHT-5,1);
             if(chip!=null)drawChip(h,chip);
             listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
-            headKey=k;
+            headKey=k;headVersion++;
         }
-        cellRect.set(0,0,800,52);c.drawBitmap(head,null,cellRect,null);
     }
     /** Screen now showing (ClusterPicker index). */
     private int screen(boolean cluster){

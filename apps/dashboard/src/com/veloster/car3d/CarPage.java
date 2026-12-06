@@ -19,7 +19,14 @@ public final class CarPage {
 
     public View view() { return view; }
 
-    public void start() { if (running) return; running = true; view.resume(); }
+    /** Each visit opens with the dashboard's header strip for 4 s: a tap brings it back. */
+    public void start() { if (running) return; running = true; view.resume(); view.showMenu(android.os.SystemClock.elapsedRealtime()); }
+
+    /** The header strip shows over the 3D view now: the dashboard keeps its bitmap fresh (setStrip) only then. */
+    public boolean menuShown() { return view.menuShown(android.os.SystemClock.elapsedRealtime()); }
+    public void setStrip(android.graphics.Bitmap strip, int version) { view.setStrip(strip, version); }
+    /** A touch on the strip (the dashboard took it) keeps it up. */
+    public void keepMenu() { view.keepMenu(); }
 
     public void stop() { if (!running) return; running = false; view.pause(); view.clearTests(); }
 }
