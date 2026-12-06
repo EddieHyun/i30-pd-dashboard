@@ -94,7 +94,7 @@ final class CassetteCluster extends ClusterKit {
         String sp=Float.isNaN(spd)?"---":String.valueOf(Math.round(spd));while(sp.length()<3)sp=" "+sp;
         seg7(c,sp,662,378,52,VF,VF_OFF,false);
         bold(c,"km/h",672,428,13,VF,Paint.Align.LEFT);
-        bold(c,gear(),774,402,22,VF,Paint.Align.RIGHT);bold(c,fmt("%,.0f",rpm)+" rpm",774,428,14,VF,Paint.Align.RIGHT);
+        bold(c,gear(),774,402,22,VF,Paint.Align.RIGHT);bold(c,fmt("%,.0f",RpmText.step(rpm))+" rpm",774,428,14,VF,Paint.Align.RIGHT);
         bold(c,playing?"AUTO REVERSE · PLAY":"AUTO REVERSE · STOP",552,462,11,0xff3a9a78,Paint.Align.LEFT);
     }
     /** A key press drives the media (VehicleDash reads keyCmd) and makes the only click. */

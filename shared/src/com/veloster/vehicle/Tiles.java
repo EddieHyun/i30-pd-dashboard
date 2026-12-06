@@ -111,6 +111,7 @@ public final class Tiles {
     }
     public static String text(int s,float v){
         if(Float.isNaN(v))return "—";
+        if(s==0)v=RpmText.step(v);   // 설정 → 언어 · 단위 → RPM 숫자 단위
         if(s<TIRES){String w=Telemetry.label(s,v);if(w!=null)return w;}
         return Telemetry.format(fmt(s),v);
     }
@@ -119,6 +120,7 @@ public final class Tiles {
      *  change test runs 20 times a second, and String.format on Dalvik allocates and is slow. */
     public static long textKey(int s,float v){
         if(Float.isNaN(v))return Long.MIN_VALUE;
+        if(s==0)v=RpmText.step(v);
         if(s<TIRES){String w=Telemetry.label(s,v);if(w!=null)return w.hashCode();}   // a word (gear, ON / OFF): constants, hash cached
         String f=fmt(s);int d=Math.max(0,Math.min(3,f.charAt(f.length()-2)-'0'));
         return Math.round((double)v*POW10[d]);   // in double, as Formatter rounds the float's exact value (101.405f is 101.40499..): -0.004 and 0.004 both read "0" (Telemetry.format drops the minus) and both round to 0 here

@@ -27,7 +27,7 @@ final class NightCluster extends ClusterKit {
         if(sh!=null&&!warm)strip.draw(c,sh,x0,y,x1,y+3,prof.maxRpm,rpm,Float.MAX_VALUE,col(ACC),col(0xff0d1114),0,0);   // RPM 바에 토크 농담
         else{fill(c,x0,y,x1,y+3,0xff0d1114);fill(c,x0,y,x0+(x1-x0)*f,y+3,warm?0xffa8742a:ACC);}
         float rx=x0+(x1-x0)*prof.redline/prof.maxRpm;fill(c,rx,y-6,rx+2,y+9,0xff4a1d1a);
-        bold(c,fmt("%,.0f",rpm),x1,y-10,15,0xff3b464e,Paint.Align.RIGHT);
+        bold(c,fmt("%,.0f",RpmText.step(rpm)),x1,y-10,15,0xff3b464e,Paint.Align.RIGHT);
         {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,x0,y-10,12,0xff3b464e,Paint.Align.LEFT,Typeface.DEFAULT);}
         arrow(c,48,1,v(Telemetry.TURN_LEFT)>0&&blink(now,800));arrow(c,752,-1,v(Telemetry.TURN_RIGHT)>0&&blink(now,800));
         // warning slot: dark unless something needs attention

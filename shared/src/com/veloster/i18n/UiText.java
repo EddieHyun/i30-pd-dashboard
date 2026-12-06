@@ -188,6 +188,7 @@ public final class UiText {
         EN.put("RPM","RPM");
         EN.put("RPM 막대","RPM bar");
         EN.put("RPM 바에 토크 농담","Torque shading on RPM bars");
+        EN.put("RPM 숫자 단위","RPM number step");
         EN.put("SHIFT 경고 · 빨간 구간 · 이름을 누르면 기본값","SHIFT warnings · red zones · tap the name for the default");
         EN.put("TCS/ESC 끄기 스위치 이상","TCS/ESC off switch malfunction");
         EN.put("USB 디버깅","USB debugging");
@@ -681,6 +682,7 @@ public final class UiText {
         EN.put("모든 값 한눈에","Every value at a glance");
         EN.put("모든 게이지의 항목과 모양을 초기화합니다.","Reset all gauge signals and styles to their defaults.");
         EN.put("모든 화면","Every screen");
+        EN.put("모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜","RPM numbers on every screen and floating · needles and bars unchanged · tap to change");
         EN.put("모서리","Corners");
         EN.put("모양","Shape");
         EN.put("모양 고르기","Choose a layout");

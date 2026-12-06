@@ -65,7 +65,7 @@ public final class RaceRenderer {
         float rpm=v(0),boost=v(Telemetry.BOOST);
         float brake=v(10),pedal=v(9);
         int matched=RevMatch.matched(s,prof);   // 6MT, clutch in: the blip sits on a lower gear's rpm
-        cell(c,"RPM",fmt("%.0f",rpm),"rpm",L,TOP,LC,184,48,matched>0?GREEN:!Float.isNaN(rpm)&&rpm>=prof.redline?RED:WHITE);
+        cell(c,"RPM",fmt("%.0f",RpmText.step(rpm)),"rpm",L,TOP,LC,184,48,matched>0?GREEN:!Float.isNaN(rpm)&&rpm>=prof.redline?RED:WHITE);
         // 6MT: the clutch sits left of the brake, in pedal order (clutch | brake | gear | accel).
         boolean mt=prof.trans==VehicleProfile.Trans.MT;
         // 7DCT: both clutch temperatures (odd / even gears) in the same place, once the TCU answers (nothing moves before that).
@@ -440,7 +440,7 @@ public final class RaceRenderer {
         PowerCurve pc=PowerCurve.shared();float[] pp=PowerCurve.peak(pc.ps),pt=PowerCurve.peak(pc.tq);
         float ps=v(Telemetry.POWER),nm=v(Telemetry.TORQUE);String u=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];
         text(c,fmt("%.0f",ps)+" PS  "+fmt(Telemetry.torqueFormat(),nm)+" "+u,L+356,469,13,WHITE,Paint.Align.LEFT);
-        String mx=Float.isNaN(pp[1])?"MAX —":"MAX "+Fmt.f("%.0f",pp[0])+" PS @"+Fmt.f("%.0f",Math.round(pp[1]/100f)*100f)+"  "+Fmt.f(Telemetry.torqueFormat(),Telemetry.displayValue(Telemetry.TORQUE,pt[0]))+" "+u+" @"+Fmt.f("%.0f",Math.round(pt[1]/100f)*100f);
+        String mx=Float.isNaN(pp[1])?"MAX —":"MAX "+Fmt.f("%.0f",pp[0])+" PS @"+Fmt.f("%.0f",RpmText.step(pp[1]))+"  "+Fmt.f(Telemetry.torqueFormat(),Telemetry.displayValue(Telemetry.TORQUE,pt[0]))+" "+u+" @"+Fmt.f("%.0f",RpmText.step(pt[1]));
         text(c,mx,R-10,469,12,MUTED,Paint.Align.RIGHT);
         String ln=PowerBand.learning(prof.redline);if(ln!=null){p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);text(c,ln,R-22-p.measureText(mx),469,11,MUTED,Paint.Align.RIGHT);}   // under 100 %: how far the curve is
     }
@@ -492,7 +492,7 @@ public final class RaceRenderer {
             text(c,live?"MEASURING":hint,l+10,242,11,live?AMBER:MUTED,Paint.Align.LEFT);
         }
         String[] name={"MAX LAT G","MAX DECEL","MAX BOOST","MAX RPM","MAX SPEED"};
-        String[] val={fmt("%.2f",st.maxLat),fmt("%.2f",st.maxDecel),fmt("%+.2f",st.maxBoost),fmt("%.0f",st.maxRpm),fmt("%.0f",st.maxSpeed)};
+        String[] val={fmt("%.2f",st.maxLat),fmt("%.2f",st.maxDecel),fmt("%+.2f",st.maxBoost),fmt("%.0f",RpmText.step(st.maxRpm)),fmt("%.0f",st.maxSpeed)};
         String[] unit={"g","g","bar","rpm","km/h"};
         // 7DCT: a sixth cell with the session's hottest odd / even clutch, once the TCU has answered (5 cells otherwise)
         boolean ct=!Float.isNaN(st.maxClutchOdd)||!Float.isNaN(st.maxClutchEven);int n=ct?6:5;

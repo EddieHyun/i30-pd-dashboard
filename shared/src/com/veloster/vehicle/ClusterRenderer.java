@@ -98,7 +98,7 @@ public final class ClusterRenderer {
         for(int i=0;i<Tiles.RECTS[Tiles.CLASSIC].length;i++)classicTile(c,Tiles.RECTS[Tiles.CLASSIC][i],Tiles.signal(Tiles.CLASSIC,i,prof),hero);
         // Centre: speed | rpm, gear, drive mode (and the 6MT shift hint).
         if(lp())bigItalic(c,fmt("%.0f",v(7)),335,170,34,hero,Paint.Align.CENTER);if(sp())text(c,"km/h",335,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
-        if(lp())bigItalic(c,fmt("%.0f",v(0)),465,170,34,WHITE,Paint.Align.CENTER);if(sp())text(c,"rpm",465,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
+        if(lp())bigItalic(c,fmt("%.0f",RpmText.step(v(0))),465,170,34,WHITE,Paint.Align.CENTER);if(sp())text(c,"rpm",465,188,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
         if(!lp()){bottomStill(c);return;}
         gearNumeral(c,400,350,180,hero);
         float mode=v(Telemetry.DRIVE_MODE);String hint=Telemetry.shiftHint(v(Telemetry.SHIFT_HINT));
@@ -321,7 +321,7 @@ public final class ClusterRenderer {
         wide(c,fmt("%.0f",v(2)),606,290,44,temp(v(2),100,110));wide(c,fmt("%.0f",v(Telemetry.INTAKE)),722,290,44,temp(v(Telemetry.INTAKE),60,80));
         float mode=v(Telemetry.DRIVE_MODE);
         frame(c,12,364,262,428,fr);wide(c,Float.isNaN(mode)?"—":Telemetry.driveModeLabel((int)mode),137,408,26,0xffffffff);
-        frame(c,270,364,396,428,0xff22dddd);wide(c,fmt("%.0f",rpm),333,406,22,0xffffffff);
+        frame(c,270,364,396,428,0xff22dddd);wide(c,fmt("%.0f",RpmText.step(rpm)),333,406,22,0xffffffff);
         frame(c,404,364,530,428,0xffee7722);wide(c,fmt("%.0f",v(Telemetry.RANGE)),467,406,22,0xffffffff);
         frame(c,538,364,788,428,fr);wide(c,fmt("%.0f",v(9))+"%",663,408,28,0xffffffff);
         warnings(c,436,472);

@@ -25,10 +25,11 @@ public final class PowerPeakTest {
         p.reset();check(Float.isNaN(p.value)&&p.text(true,true)==null,"reset clears");
         Telemetry.Peak q=new Telemetry.Peak(Telemetry.TORQUE);
         for(int i=0;i<7;i++)q.feed(288.3f,4555,t+=50);
-        check("MAX 288 N·m @4555".equals(q.text(true,true)),q.text(true,true));
+        check("MAX 288 N·m @4560".equals(q.text(true,true)),q.text(true,true));   // the rpm in RpmText steps (default 10)
+        RpmText.set(1);check("MAX 288 N·m @4555".equals(q.text(true,true)),"follows the rpm step: "+q.text(true,true));
         Telemetry.setTorqueUnit(1);
         check("MAX 29.4 kgf·m @4555".equals(q.text(true,true)),"follows the torque unit: "+q.text(true,true));
-        Telemetry.setTorqueUnit(0);
+        Telemetry.setTorqueUnit(0);RpmText.set(RpmText.DEFAULT);
         check(Telemetry.peak(Telemetry.POWER)==Telemetry.POWER_PEAK&&Telemetry.peak(Telemetry.TORQUE)==Telemetry.TORQUE_PEAK&&Telemetry.peak(0)==null,"peak(sig)");
         System.out.println("PASS power / torque peak checks");
     }
