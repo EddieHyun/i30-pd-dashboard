@@ -1953,5 +1953,13 @@
   "기타": "Other",
   "설정 백업 (USB)": "Settings backup (USB)",
   "내보내기 · 가져오기 · USB의 i30pd_settings.json (FAT32) · 기록은 그대로": "Export · import · i30pd_settings.json on USB (FAT32) · records kept",
-  "기록 · 정비 · 배운 출력 곡선은 넣지 않습니다": "Records, maintenance and the learned power curve are not included"
+  "기록 · 정비 · 배운 출력 곡선은 넣지 않습니다": "Records, maintenance and the learned power curve are not included",
+  "알 수 없음": "unknown",
+  "정식": "release",
+  "로그 저장": "Save log",
+  "저장 시각": "Saved at",
+  "USB 메모리를 찾지 못했거나 쓸 수 없습니다. USB 메모리(FAT32)를 꽂고 다시 누르세요.": "No writable USB stick found. Plug in a USB stick (FAT32) and press again.",
+  "저장했습니다: ": "Saved: ",
+  "USB 메모리를 빼서 문의할 때 이 파일을 보내 주세요. 연락처·메시지·위치 좌표는 지웠습니다.": "Take out the USB stick and send this file with your question. Contacts, messages and location coordinates were removed.",
+  "로그 저장 실패: ": "Log save failed: "
 }

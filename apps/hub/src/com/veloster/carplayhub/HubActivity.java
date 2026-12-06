@@ -114,6 +114,9 @@ public final class HubActivity extends Activity {
         pill(bar,"Language / 언어",150,new Runnable(){public void run(){LanguageSettings.show(HubActivity.this,new Runnable(){public void run(){render();QuickEntryService.restore(HubActivity.this);}});}});
         pill(bar,UiText.t("닫기"),90,new Runnable(){public void run(){finish();}});
         root.addView(bar,new LinearLayout.LayoutParams(-1,48));
+        // 문의용 상태 한 줄: one photo of this screen tells which builds and what is changed
+        if(home){TextView line=label(SupportLog.status(versionOf(SupportLog.DASHBOARD),versionOf(getPackageName()),StockChanges.count(this),prop("sys.usb.config")),13,MUT,false);
+            line.setSingleLine(true);line.setEllipsize(android.text.TextUtils.TruncateAt.END);root.addView(line);}
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this); content.setOrientation(1); scroll.addView(content);
         if(home){   // two columns: launch and tools on the left (scrolls), settings on the right
@@ -215,6 +218,7 @@ public final class HubActivity extends Activity {
         card(tools,UiText.t("엔지니어링"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){openEngineering();}});
         LinearLayout tools2=new LinearLayout(this);content.addView(tools2);   // a second row of two, so 강제 재시작 stays on screen without scrolling
         card(tools2,UiText.t("USB 업데이트"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){startActivity(new Intent(HubActivity.this,UsbUpdateActivity.class));}});
+        card(tools2,UiText.t("로그 저장"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){saveLog();}});
         card(tools2,UiText.t("강제 재시작"),0,RED,RED,46,1,new Runnable(){public void run(){confirmReboot();}});
         if(count==0)text(UiText.t("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요."));
         heading(right,UiText.t("설정"));
@@ -436,6 +440,51 @@ public final class HubActivity extends Activity {
             final String answer=on?result:result+usbAtBootNote();usbBusy=false;
             runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-usb-mode").start();
+    }
+    private String versionOf(String name){try{return getPackageManager().getPackageInfo(name,0).versionName;}catch(Exception e){return null;}}
+    private static String prop(String key){
+        try{return (String)Class.forName("android.os.SystemProperties").getMethod("get",String.class,String.class).invoke(null,key,"");}catch(Exception e){return "";}
+    }
+    private volatile boolean logBusy;
+    /** 로그 저장: the status, the versions and our two apps' recent logcat (SupportLog filters and masks) to the USB stick.
+     *  logcat -d only (no dumpsys: a big dumpsys once stalled system_server and dropped Bluetooth). */
+    private void saveLog(){
+        if(logBusy)return;logBusy=true;
+        final String head=SupportLog.status(versionOf(SupportLog.DASHBOARD),versionOf(getPackageName()),StockChanges.count(this),prop("sys.usb.config"));
+        new Thread(new Runnable(){public void run(){String result;
+            try{
+                java.util.Date now=new java.util.Date();
+                Set<String> pids=new HashSet<String>();
+                android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(Context.ACTIVITY_SERVICE);
+                List<android.app.ActivityManager.RunningAppProcessInfo> running=am==null?null:am.getRunningAppProcesses();
+                if(running!=null)for(android.app.ActivityManager.RunningAppProcessInfo p:running)
+                    if(p.processName.startsWith(SupportLog.DASHBOARD)||p.processName.startsWith(getPackageName()))pids.add(String.valueOf(p.pid));
+                java.util.ArrayDeque<String> lines=new java.util.ArrayDeque<String>();
+                Process logcat=new ProcessBuilder("logcat","-d","-v","threadtime").redirectErrorStream(true).start();
+                try{java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(logcat.getInputStream(),"UTF-8"));
+                    for(String l;(l=in.readLine())!=null;){
+                        if(!SupportLog.ours(l,pids))continue;l=SupportLog.scrub(l);if(l==null)continue;
+                        lines.addLast(l);if(lines.size()>SupportLog.MAX_LINES)lines.removeFirst();
+                    }
+                }finally{logcat.destroy();}
+                StringBuilder b=new StringBuilder();
+                b.append(UiText.t("저장 시각")).append(": ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",java.util.Locale.US).format(now)).append('\n')
+                 .append(head).append('\n').append("Android ").append(android.os.Build.VERSION.RELEASE).append(" / ").append(android.os.Build.DISPLAY).append('\n')
+                 .append("logcat: ").append(lines.size()).append(" lines\n\n");
+                for(String l:lines)b.append(l).append('\n');
+                File saved=null;
+                for(String root:com.veloster.carplayhub.usb.UsbInstaller.ROOTS){
+                    File dir=new File(root);if(!dir.isDirectory())continue;
+                    File f=new File(dir,SupportLog.fileName(now));
+                    try{FileOutputStream out=new FileOutputStream(f);try{out.write(b.toString().getBytes("UTF-8"));out.getFD().sync();}finally{out.close();}saved=f;break;}
+                    catch(java.io.IOException e){Log.w(TAG,"log save: "+root+" not writable");}
+                }
+                result=saved==null?UiText.t("USB 메모리를 찾지 못했거나 쓸 수 없습니다. USB 메모리(FAT32)를 꽂고 다시 누르세요.")
+                    :UiText.t("저장했습니다: ")+saved.getPath()+"\n"+UiText.t("USB 메모리를 빼서 문의할 때 이 파일을 보내 주세요. 연락처·메시지·위치 좌표는 지웠습니다.");
+            }catch(Exception e){result=UiText.t("로그 저장 실패: ")+e.getClass().getSimpleName();}
+            final String answer=result;logBusy=false;
+            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
+        }},"vn-log-save").start();
     }
     /** 바꾼 순정 설정: each OEM setting this app changes, read live, with a button to put it back (StockChanges). */
     private void stockPage(){
