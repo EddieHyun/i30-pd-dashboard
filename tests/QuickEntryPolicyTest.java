@@ -70,6 +70,7 @@ public final class QuickEntryPolicyTest {
         }
         check(Boolean.TRUE.equals(QuickEntryPolicy.usbChanged("iap2","debug",false)),"PD: a saved debug boot is a change");
         check(Boolean.FALSE.equals(QuickEntryPolicy.usbChanged("iap2","debug",true)),"ium: setSystem switched at once, no pending boot");
+        check(QuickEntryPolicy.restoredOnRemove("star")&&!QuickEntryPolicy.restoredOnRemove("usb")&&!QuickEntryPolicy.restoredOnRemove("hotspot"),"removal puts back ☆ only, never USB debugging");
         System.out.println("PASS: quick-entry opt-in restore, lock/screen visibility, drag bounds, rotation position, star key restore and toggle, MODE key list check and press, USB change reading");
     }
 }

@@ -16,6 +16,8 @@ final class StockChanges {
     private StockChanges(){}
 
     abstract static class Change {
+        /** star, usb, hotspot: QuickEntryPolicy.restoredOnRemove decides what 대시보드 앱 삭제 puts back. */
+        abstract String key();
         abstract String name();
         /** TRUE changed, FALSE stock, null could not read. */
         abstract Boolean changed(Context c);
@@ -27,6 +29,7 @@ final class StockChanges {
     }
 
     static final Change STAR=new Change(){
+        String key(){return "star";}
         String name(){return UiText.t("☆ 버튼");}
         // ours, or lent: on the dashboard ☆ holds its stock function only until the dashboard leaves (StarKey toggle)
         Boolean changed(Context c){try{return QuickEntryPolicy.STAR_ACTION.equals(StarKey.get(c))||StarKey.lent(c);}catch(Exception e){return null;}}
@@ -34,6 +37,7 @@ final class StockChanges {
         boolean restore(Context c)throws Exception{return StarKey.set(c,false);}   // only when ☆ is still ours
     };
     static final Change USB=new Change(){
+        String key(){return "usb";}
         String name(){return UiText.t("USB 디버깅");}
         Boolean changed(Context c){
             try{return QuickEntryPolicy.usbChanged(prop("sys.usb.config"),prop("persist.sys.dipo.state"),UsbDebugControl.immediate());}
@@ -43,6 +47,7 @@ final class StockChanges {
         boolean restore(Context c)throws Exception{return UsbDebugControl.request(c,false);}
     };
     static final Change HOTSPOT=new Change(){
+        String key(){return "hotspot";}
         String name(){return UiText.t("시험 핫스팟");}
         Boolean changed(Context c){return c.getSharedPreferences("radio_trial",Context.MODE_PRIVATE).contains("backup");}
         String state(Context c){return Boolean.TRUE.equals(changed(c))?UiText.t("기존 무선 설정 백업이 남아 있음 (복구 필요)"):UiText.t("변경 없음");}
@@ -53,9 +58,9 @@ final class StockChanges {
 
     static int count(Context c){int n=0;for(Change x:ALL)if(Boolean.TRUE.equals(x.changed(c)))n++;return n;}
 
-    /** 대시보드 앱 삭제: every automatic change still in place goes back. */
+    /** 대시보드 앱 삭제: what QuickEntryPolicy.restoredOnRemove names goes back if still changed (not USB debugging: owner 12-06). */
     static void restoreAll(Context c){
-        for(Change x:ALL)if(x.automatic()&&Boolean.TRUE.equals(x.changed(c))){
+        for(Change x:ALL)if(x.automatic()&&QuickEntryPolicy.restoredOnRemove(x.key())&&Boolean.TRUE.equals(x.changed(c))){
             try{if(!x.restore(c))Log.w("VNCarPlayHub","remove: "+x.name()+" refused");}
             catch(Exception e){Log.w("VNCarPlayHub","remove: "+x.name()+" not restored",e);}
         }

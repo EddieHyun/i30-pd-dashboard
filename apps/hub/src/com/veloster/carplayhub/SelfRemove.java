@@ -77,7 +77,7 @@ final class SelfRemove {
         final AlertDialog progress=new AlertDialog.Builder(a).setTitle(UiText.t("삭제하는 중")).setMessage(UiText.t("잠시 기다리세요. 끝나면 이 화면이 닫힙니다.")).setCancelable(false).create();
         progress.show();
         new Thread(new Runnable(){public void run(){
-            StockChanges.restoreAll(c);   // ☆, USB debugging: whatever is still changed
+            StockChanges.restoreAll(c);   // ☆ if still changed; USB debugging stays (owner 12-06)
             try{QuickEntryService.apply(c,QuickEntryPolicy.OFF);}catch(RuntimeException e){Log.w("VNCarPlayHub","remove: shortcut not turned off",e);}
             boolean silent=true;
             if(installed(c,DASHBOARD)){

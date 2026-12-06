@@ -89,6 +89,9 @@ public final class QuickEntryPolicy {
     }
     /** USB debugging away from stock: the port runs adb now, or (PD, no ium) an older build saved a debug boot.
      *  null when neither property could be read. Same reading as UsbDebugControl.status(). */
+    /** 대시보드 앱 삭제 puts back ☆ only. USB debugging stays as it is (owner 12-06: a PC or Pi may be on it); the hotspot needs its own screen.
+     *  바꾼 순정 설정's [되돌리기] still restores each one. */
+    public static boolean restoredOnRemove(String key){return "star".equals(key);}
     public static Boolean usbChanged(String usbConfig,String dipoState,boolean immediate){
         if(usbConfig!=null&&usbConfig.contains("adb"))return Boolean.TRUE;
         if(!immediate&&"debug".equals(dipoState))return Boolean.TRUE;

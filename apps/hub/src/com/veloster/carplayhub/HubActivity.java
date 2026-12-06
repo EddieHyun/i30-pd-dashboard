@@ -154,13 +154,15 @@ public final class HubActivity extends Activity {
         t.addView(l,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,76,1);if(row.getChildCount()>0)p.leftMargin=8;row.addView(t,p);}
     /** A setting on the right: name, its state under it, an ON / OFF mark; a tap opens its dialog. */
-    private void settingRow(LinearLayout parent,String name,String value,boolean on,Runnable action){
+    private void settingRow(LinearLayout parent,String name,String value,boolean on,Runnable action){settingRow(parent,name,value,on,action,true);}
+    /** pill false: a row that opens a page, not a switch (바꾼 순정 설정): the value line only, no ON/OFF. */
+    private void settingRow(LinearLayout parent,String name,String value,boolean on,Runnable action,boolean pill){
         LinearLayout r=new LinearLayout(this);r.setGravity(android.view.Gravity.CENTER_VERTICAL);r.setPadding(18,10,16,10);r.setBackgroundDrawable(look(CARD,0,12));tap(r,action);
         LinearLayout c=new LinearLayout(this);c.setOrientation(1);
         c.addView(label(name,18,TXT,true));TextView v=label(value,14,on?ON:MUT,false);v.setPadding(0,4,0,0);c.addView(v);
         r.addView(c,new LinearLayout.LayoutParams(0,-2,1));
         TextView m=label(on?"ON":"OFF",13,on?BG:MUT,true);m.setGravity(android.view.Gravity.CENTER);m.setBackgroundDrawable(shape(on?ON:0,on?0:LINE,15));
-        r.addView(m,new LinearLayout.LayoutParams(60,30));
+        if(pill)r.addView(m,new LinearLayout.LayoutParams(60,30));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;parent.addView(r,p);}
     private void add(LinearLayout parent, String title, final Runnable action) {
         TextView button = Look.button(this, title);boolean row=parent.getOrientation()==0;
@@ -237,7 +239,7 @@ public final class HubActivity extends Activity {
         help.setLineSpacing(6,1);help.setPadding(18,14,18,14);help.setBackgroundDrawable(shape(0,LINE,12));
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=12;right.addView(help,hp);
         int changed=StockChanges.count(this);
-        settingRow(right,UiText.t("바꾼 순정 설정"),changed==0?UiText.t("모두 순정 그대로"):changed+UiText.t("개 바뀜 · 눌러서 확인"),changed>0,new Runnable(){public void run(){page="stock";render();}});
+        settingRow(right,UiText.t("바꾼 순정 설정"),changed==0?UiText.t("모두 순정 그대로"):changed+UiText.t("개 바뀜 · 눌러서 확인"),changed>0,new Runnable(){public void run(){page="stock";render();}},false);
         // 차를 넘기기 전: dashboard and My Apps removed, ☆ and the edge button put back; two steps, the second a 3 s hold (SelfRemove)
         card(right,UiText.t("대시보드 앱 삭제"),0,LINE,MUT,40,0,new Runnable(){public void run(){SelfRemove.ask(HubActivity.this);}});
         // ponytail: 시동 안내 화면 건너뛰기 hidden (did not confirm the notice in the car); consentSkip() and ConsentSkip kept to retry
