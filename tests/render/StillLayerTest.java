@@ -5,7 +5,7 @@ import java.awt.image.BufferedImage;
 
 /** Still pages (2026-12-05): a page drawn over its still bitmap looks as it does drawn whole, in every cell shape (cut, hex,
  *  round), quiet and busy (lit status blocks, shift lights, a hot clutch, a door open), across theme changes (the key makes
- *  it again), after trim(); only the soft edges of a lit block or rpm column over its unlit one may differ (up to ~25 of 255 levels, one pixel row). */
+ *  it again), after trim(); the whole screen, header (clock, tabs, buttons) included, is compared and the header must match exactly; only the soft edges of a lit block or rpm column over its unlit one may differ (up to ~25 of 255 levels, one pixel row). */
 public final class StillLayerTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static BufferedImage draw(PitRenderer p,Telemetry m,long now){
@@ -28,9 +28,10 @@ public final class StillLayerTest {
                 Theme.select(th);t+=1000;busy(m,t,s==1);
                 PitRenderer.stillOn=true;BufferedImage x=draw(still,m,t);PitRenderer.stillOn=false;BufferedImage y=draw(whole,m,t);PitRenderer.stillOn=true;
                 String dump=System.getProperty("still.dump");if(dump!=null)try{javax.imageio.ImageIO.write(x,"png",new java.io.File(dump,pg+"_"+th+s+"_still.png"));javax.imageio.ImageIO.write(y,"png",new java.io.File(dump,pg+"_"+th+s+"_whole.png"));}catch(java.io.IOException e){throw new RuntimeException(e);}
-                frames++;int n=0;
-                for(int j=52;j<480;j++)for(int i=0;i<800;i++){int p=x.getRGB(i,j),q=y.getRGB(i,j);if(p==q)continue;n++;
+                frames++;int n=0,top=0;
+                for(int j=0;j<480;j++)for(int i=0;i<800;i++){int p=x.getRGB(i,j),q=y.getRGB(i,j);if(p==q)continue;n++;if(j<52)top++;
                     for(int sh=0;sh<24;sh+=8)worst=Math.max(worst,Math.abs(((p>>sh)&255)-((q>>sh)&255)));}
+                check(top==0,"page "+pg+" theme "+th+(s==1?" busy":" quiet")+": header differs in "+top+" px");   // 2026-12-06: the still bitmap covered the header
                 diffs+=n;System.out.println("  page "+pg+" "+th+(s==1?" busy":" quiet")+": "+n+" px, up to "+worst);check(n<3000&&worst<=32,"page "+pg+" theme "+th+(s==1?" busy":" quiet")+": "+n+" px differ, up to "+worst);
                 if(th.equals("lambo")&&s==1)still.trim();   // the next draw makes it again
             }}
