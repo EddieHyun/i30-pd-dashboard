@@ -79,7 +79,17 @@ public final class HubActivity extends Activity {
         showIntent(getIntent());
     }
     protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); showIntent(intent); }
-    protected void onResume() { super.onResume(); LanguageSettings.init(this); QuickEntryService.observe(quickEntryStatus); StarKey.dashboard(this,false); ModeKey.dashboard(false); ModeKey.start(this); if(prefs!=null && !busy)render(); }   // StarKey: My Apps in front = the dashboard is not on screen
+    protected void onResume() { super.onResume(); LanguageSettings.init(this); QuickEntryService.observe(quickEntryStatus); StarKey.dashboard(this,false); ModeKey.dashboard(false); ModeKey.start(this); if(prefs!=null && !busy)render();
+        StockChanges.usbAtBoot(this,new StockChanges.Answer(){public void answer(int on){
+            boolean news=on!=usbAtBoot;usbAtBoot=on;if(news&&!isFinishing()&&!busy&&"stock".equals(page))render();}});
+    }
+    /** The dashboard's 시동 때 USB 디버깅 켜기: 1 on, 0 off, -1 unknown (no dashboard, or one without the query). Asked on every resume. */
+    private int usbAtBoot = -1;
+    /** Said wherever USB debugging is switched off: the dashboard's own setting turns it back on at the next start. */
+    private String usbAtBootNote(){
+        return usbAtBoot==1?"\n\n"+UiText.t("계기판 설정의 '시동 때 USB 디버깅 켜기'가 켜져 있어 다음 시동 때 다시 켜집니다. 계속 끄려면 계기판 → 설정 → 진단에서 끄세요."):"";
+    }
+    // onResume's StarKey.dashboard(false): My Apps in front = the dashboard is not on screen
     protected void onPause(){
         QuickEntryService.unobserve(quickEntryStatus);
         if(bluetoothPanel!=null)bluetoothPanel.stop();
@@ -117,7 +127,7 @@ public final class HubActivity extends Activity {
             appsPage(right);return;
         }
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
-        if ("radio".equals(page)) radioPage(); else if("android".equals(page)) androidAppsPage(); else if("bluetooth".equals(page))bluetoothPanel.show(content);
+        if ("radio".equals(page)) radioPage(); else if("android".equals(page)) androidAppsPage(); else if("stock".equals(page)) stockPage(); else if("bluetooth".equals(page))bluetoothPanel.show(content);
     }
     // ---- look: dark cards, one accent; sizes in px for the 800 x 480 head unit ----
     private static final int BG=Look.BG,CARD=Look.CARD,LINE=Look.LINE,TXT=Look.TXT,MUT=Look.MUT,ACC=Look.ACC,ON=Look.ON,RED=Look.RED;
@@ -226,6 +236,8 @@ public final class HubActivity extends Activity {
         TextView help=label(UiText.t("바로가기 버튼은 화면 가장자리에 늘 떠 있는 작은 버튼입니다. 짧게 누르면 계기판, 길게 누르면 내 앱이 열리고, 부팅 뒤에도 다시 나타납니다. 순정 홈에는 이 앱들이 나오지 않으니 처음 설치했다면 켜 두세요."),14,MUT,false);
         help.setLineSpacing(6,1);help.setPadding(18,14,18,14);help.setBackgroundDrawable(shape(0,LINE,12));
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=12;right.addView(help,hp);
+        int changed=StockChanges.count(this);
+        settingRow(right,UiText.t("바꾼 순정 설정"),changed==0?UiText.t("모두 순정 그대로"):changed+UiText.t("개 바뀜 · 눌러서 확인"),changed>0,new Runnable(){public void run(){page="stock";render();}});
         // 차를 넘기기 전: dashboard and My Apps removed, ☆ and the edge button put back; two steps, the second a 3 s hold (SelfRemove)
         card(right,UiText.t("대시보드 앱 삭제"),0,LINE,MUT,40,0,new Runnable(){public void run(){SelfRemove.ask(HubActivity.this);}});
         // ponytail: 시동 안내 화면 건너뛰기 hidden (did not confirm the notice in the car); consentSkip() and ConsentSkip kept to retry
@@ -383,7 +395,7 @@ public final class HubActivity extends Activity {
     }
     private void usbDebug(){
         new AlertDialog.Builder(this).setTitle(UiText.t("USB 디버깅"))
-            .setMessage(UsbDebugControl.status()+UiText.t("\nON: PC 연결용 USB 디버깅 모드\nOFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.\n개발자 설정의 일반 USB 토글과는 별개입니다."))
+            .setMessage(UsbDebugControl.status()+UiText.t("\nON: PC 연결용 USB 디버깅 모드\nOFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.\n개발자 설정의 일반 USB 토글과는 별개입니다.")+usbAtBootNote())
             .setPositiveButton("ON",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestUsb(true);}})
             .setNegativeButton("OFF",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestUsb(false);}})
             .setNeutralButton(UiText.t("닫기"),null).show();
@@ -419,9 +431,33 @@ public final class HubActivity extends Activity {
                     :on?UiText.t("USB 디버깅 ON 명령을 보냈습니다(엔지니어 모드 Factory Test와 같은 명령). 몇 초 뒤 PC를 연결하세요. 내비게이션을 재시작하면 일반 USB(CarPlay)로 돌아갑니다.")
                     :UiText.t("USB 디버깅 OFF 명령을 보냈습니다(엔지니어 모드 Factory Test 0A 01 → 65 00 → 0A 02와 같은 명령). PC 연결이 끊기지 않으면 시동을 다시 거세요.");}
             catch(Exception e){result=UiText.t("USB 모드 전환 실패: ")+e.getClass().getSimpleName();}
-            final String answer=result;usbBusy=false;
-            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}});
+            final String answer=on?result:result+usbAtBootNote();usbBusy=false;
+            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-usb-mode").start();
+    }
+    /** 바꾼 순정 설정: each OEM setting this app changes, read live, with a button to put it back (StockChanges). */
+    private void stockPage(){
+        text(UiText.t("이 앱이 바꿀 수 있는 순정 설정입니다. 상태는 지금 실제 값을 읽은 것입니다. [되돌리기]는 순정 값으로 돌려놓습니다."));
+        for(final StockChanges.Change change:StockChanges.ALL){
+            heading(content,change.name());
+            Boolean on=change.changed(this);
+            String note=change.state(this);
+            if(change==StockChanges.USB)note+=usbAtBootNote();
+            text(note);
+            if(!Boolean.TRUE.equals(on))continue;
+            if(!change.automatic()){add(content,UiText.t("복구 화면 열기"),new Runnable(){public void run(){page="radio";render();}});continue;}
+            add(content,UiText.t("되돌리기"),new Runnable(){public void run(){restoreStock(change);}});
+        }
+    }
+    private void restoreStock(final StockChanges.Change change){
+        if(busy)return;busy=true;
+        new Thread(new Runnable(){public void run(){String result;
+            try{result=change.restore(HubActivity.this)?UiText.t("순정 값으로 되돌렸습니다."):UiText.t("되돌리기 요청이 거부되었습니다.");}
+            catch(Exception e){result=UiText.t("되돌리기 실패: ")+e.getClass().getSimpleName();}
+            if(change==StockChanges.USB)result+=usbAtBootNote();
+            final String answer=result;
+            runOnUiThread(new Runnable(){public void run(){busy=false;if(!isFinishing()){render();new AlertDialog.Builder(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}}});
+        }},"vn-stock-restore").start();
     }
     private void radioPage() {
         text(UiText.t("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다."));

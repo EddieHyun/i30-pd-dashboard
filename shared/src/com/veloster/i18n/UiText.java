@@ -41,6 +41,7 @@ public final class UiText {
         EN.put("'내 앱' 열기","Open 'My Apps'");
         EN.put("'내 앱'을 열지 못했습니다.","Could not open 'My Apps'.");
         EN.put("'내 앱'이 설치돼 있지 않습니다.","'My Apps' is not installed.");
+        EN.put("'시동 때 USB 디버깅 켜기'가 켜져 있어 다음 시동 때 다시 켜집니다. 계속 끄려면 그 칸도 끄세요.","'USB debugging at start-up' is on, so it comes back on at the next start. To keep it off, switch that row off too.");
         EN.put(", 상세 설명 없음)",", no detailed description)");
         EN.put(". 백업이 남아 있으면 원상복구하세요.",". Restore the original settings if a backup remains.");
         EN.put("0 %면 터보 휘슬 · 블로오프만","At 0 % only the turbo whistle and blow-off");
@@ -221,6 +222,7 @@ public final class UiText {
         EN.put("−5분","-5 min");
         EN.put("▼ 아래에 더 있음","▼ More below");
         EN.put("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)","○ Where neighbouring gear curves cross = best shift point (grey = none, shift at the redline)");
+        EN.put("☆ 버튼","☆ button");
         EN.put("☆ 버튼 → 계기판","☆ button → Dashboard");
         EN.put("☆ 버튼 → 계기판을 켜야 동작합니다","Needs ☆ button → Dashboard on");
         EN.put("☆ 버튼 설정 실패: ","☆ button setting failed: ");
@@ -256,6 +258,7 @@ public final class UiText {
         EN.put("강원","Gangwon");
         EN.put("강제 재시작","Restart head unit");
         EN.put("개"," full");
+        EN.put("개 바뀜 · 눌러서 확인"," changed · tap to see");
         EN.put("개발자 설정","Developer options");
         EN.put("개월"," mo");
         EN.put("개월마다 (0 = 기간 없음)","Every months (0 = none)");
@@ -291,6 +294,7 @@ public final class UiText {
         EN.put("계기판 따라","Follow the screen");
         EN.put("계기판 따라 = 지금 계기판 화면의 스킨 (스킨이 없는 화면은 기본)","Follow the screen = the skin of the dashboard screen (Default where it has none)");
         EN.put("계기판 따라: 지금 계기판 화면과 같은 스킨","Follow the screen: the same skin as the dashboard screen");
+        EN.put("계기판 설정의 '시동 때 USB 디버깅 켜기'가 켜져 있어 다음 시동 때 다시 켜집니다. 계속 끄려면 계기판 → 설정 → 진단에서 끄세요.","The dashboard's 'USB debugging at start-up' is on, so it comes back on at the next start. To keep it off, switch that off in Dashboard → Settings → Diagnostics.");
         EN.put("계기판 신호 이상","Instrument cluster signal fault");
         EN.put("계기판 열기","Open the dashboard");
         EN.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","Open dashboard; long-press for My Apps; drag to move");
@@ -408,6 +412,7 @@ public final class UiText {
         EN.put("기존 AP 설정과 Wi-Fi 상태를 백업한 뒤 VN-CarPlay 핫스팟을 요청합니다. Wi-Fi 접속이 끊길 수 있습니다. 정차 중에만 진행하세요.","Back up the AP configuration and Wi-Fi state, then request a VN-CarPlay hotspot. Wi-Fi may disconnect. Proceed only while parked.");
         EN.put("기존 AP 설정과 Wi-Fi 상태를 읽어 원상복구를 확인했습니다.","Read back and verified the original AP settings and Wi-Fi state.");
         EN.put("기존 Wi-Fi 상태 복원 확인 실패. 백업 보존.","Could not verify restoration of the original Wi-Fi state. Backup retained.");
+        EN.put("기존 무선 설정 백업이 남아 있음 (복구 필요)","A backup of the earlier wireless settings is still here (restore needed)");
         EN.put("기존 무선 설정으로 복구","Restore wireless settings");
         EN.put("기존 설정 복구","Restore original settings");
         EN.put("기존 핫스팟 설정을 읽지 못했습니다. 백업 불가로 변경하지 않았습니다.","Could not read the existing hotspot configuration. No backup or changes were made.");
@@ -596,6 +601,8 @@ public final class UiText {
         EN.put("동승자","Passenger");
         EN.put("동전 소리","Coin sound");
         EN.put("되돌리기","Restore");
+        EN.put("되돌리기 실패: ","Restore failed: ");
+        EN.put("되돌리기 요청이 거부되었습니다.","The restore request was refused.");
         EN.put("되돌리지 못했습니다","Could not restore");
         EN.put("두 번 · 길고 짧게","Long then short");
         EN.put("두 음 차임","Two-tone chime");
@@ -667,6 +674,7 @@ public final class UiText {
         EN.put("메시지 카운터 이상","Message counter incorrect");
         EN.put("명조","serif");
         EN.put("모노","Mono");
+        EN.put("모두 순정 그대로","All factory settings unchanged");
         EN.put("모드 색","Mode colour");
         EN.put("모드 화면","Mode screen");
         EN.put("모드를 바꾸면 아래 화면으로","Changing mode opens the screen below");
@@ -695,6 +703,7 @@ public final class UiText {
         EN.put("미리보기 · 화면을 누르면 시험 버튼","Preview · tap for test buttons");
         EN.put("미사용","Off");
         EN.put("미사용 · 상단 바와 목록에 안 나옴","Not in use · not on the bar or the list");
+        EN.put("바꾼 순정 설정","Changed factory settings");
         EN.put("바디 (BCM)","Body (BCM)");
         EN.put("바디 (에어백 · 공조 · 편의장치)","Body (airbags · climate control · convenience features)");
         EN.put("바디 제어기(BCM)와 통신 끊김","Lost communication with body control module (BCM)");
@@ -743,6 +752,7 @@ public final class UiText {
         EN.put("범위","Range");
         EN.put("벨트 프리텐셔너 6회 작동","Seat belt pretensioner activated 6 times");
         EN.put("벨트 프리텐셔너만 작동한 충돌 기록","Crash recorded with only the seat belt pretensioners activated");
+        EN.put("변경 없음","Unchanged");
         EN.put("변속 권장","Shift hint");
         EN.put("변속 레버","Shift lever");
         EN.put("변속 레버 위치 센서 회로 이상","Shift lever position sensor circuit malfunction");
@@ -780,6 +790,7 @@ public final class UiText {
         EN.put("보통","Normal");
         EN.put("보호 시간 초과","Protection time exceeded");
         EN.put("복구","Restore");
+        EN.put("복구 화면 열기","Open the restore screen");
         EN.put("복구 후 AP 꺼짐 상태 재확인 실패. 백업 보존.","Could not reconfirm AP off after restoration. Backup retained.");
         EN.put("복구할 시험 백업이 없습니다. 변경하지 않았습니다.","No test backup to restore. No changes were made.");
         EN.put("복사한 글꼴 파일이 원본과 다릅니다: ","The copied font file differs from the original: ");
@@ -961,6 +972,7 @@ public final class UiText {
         EN.put("순정 MODE 목록에 소스가 있어 동작하지 않습니다","Not working: the stock MODE list has sources in it");
         EN.put("순정 MODE 버튼 목록에 소스가 등록돼 있어 켤 수 없습니다. 순정 설정의 MODE 버튼 설정에서 모두 해제한 뒤 다시 켜세요.","It cannot be turned on: the stock MODE button list has sources in it. Clear them all in the stock MODE button setting, then turn this on again.");
         EN.put("순정 · 앱에 포함된 글꼴 · 내비에 설치된 글꼴","Factory, in-app and installed fonts");
+        EN.put("순정 값으로 되돌렸습니다.","Put back to the factory value.");
         EN.put("순정 글꼴 (Mobis · Roboto)","Factory fonts (Mobis · Roboto)");
         EN.put("순정 글꼴 파일이 없습니다: ","Factory font files are missing: ");
         EN.put("순정 내비 고치는 중 (1~2분)","Patching the factory navigation (1-2 min)");
@@ -1008,6 +1020,7 @@ public final class UiText {
         EN.put("시작합니다","Starting");
         EN.put("시험 기록 지우기","Clear test files");
         EN.put("시험 접속정보 보기","Show test credentials");
+        EN.put("시험 핫스팟","Trial hotspot");
         EN.put("시험 핫스팟 켜기","Test hotspot");
         EN.put("신스웨이브","Synthwave");
         EN.put("신호 계산 오류","Signal calculation error");
@@ -1340,6 +1353,7 @@ public final class UiText {
         EN.put("이 내비에서는 글꼴을 바꾸지 않습니다","Fonts are not changed on this head unit");
         EN.put("이 내비에서는 앱이 스스로 삭제할 수 없습니다. PC 설치기나 휴대폰 설치 앱의 [삭제]를 쓰세요.","This head unit does not let the app remove itself. Use [Remove] in the PC installer or the phone installer.");
         EN.put("이 시스템에서 바로가기 서비스를 시작할 수 없습니다.","This system cannot start the shortcut service.");
+        EN.put("이 앱이 바꿀 수 있는 순정 설정입니다. 상태는 지금 실제 값을 읽은 것입니다. [되돌리기]는 순정 값으로 돌려놓습니다.","Factory settings this app can change. Each state is the live value read now. [Restore] puts the factory value back.");
         EN.put("이 제어기 고장코드 지우기","Clear this unit's trouble codes");
         EN.put("이 차가 낸 값","What this car made");
         EN.put("이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록 · 다시 달리면 채워짐","Curve learned from this car and the best full-throttle run · refills as you drive");
@@ -1534,6 +1548,7 @@ public final class UiText {
         EN.put("주변 기기 검색을 누르고 연결할 기기를 페어링 모드로 켜주세요.","Tap Find nearby devices and put the device into pairing mode.");
         EN.put("주변 기기를 검색합니다.","Searching for nearby devices.");
         EN.put("주의","caution");
+        EN.put("주의: 시험 핫스팟의 기존 무선 설정 백업이 남아 있습니다. 삭제하기 전에 [바꾼 순정 설정]에서 먼저 복구하세요.","Note: the trial hotspot's backup of the earlier wireless settings is still here. Restore it first in [Changed factory settings] before removing.");
         EN.put("주인공 + 목록","Hero + list");
         EN.put("주차","Park");
         EN.put("주차 브레이크","Parking brake");

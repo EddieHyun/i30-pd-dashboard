@@ -62,6 +62,14 @@ public final class QuickEntryPolicyTest {
         check(QuickEntryPolicy.modeOpens(true,false,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(true,false,true)==QuickEntryPolicy.MODE_APP,"held with the option off: as a short press");
         check(QuickEntryPolicy.modeOpens(false,true,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(false,true,true)==QuickEntryPolicy.MODE_APP&&QuickEntryPolicy.modeOpens(false,false,true)==QuickEntryPolicy.MODE_APP,"short: the dashboard, or the picked app from the dashboard, whatever the option");
         check(QuickEntryPolicy.modeProjection("com.daudio.app.dipo")&&QuickEntryPolicy.modeProjection("com.example.AndroidAuto")&&!QuickEntryPolicy.modeProjection("com.android.settings")&&!QuickEntryPolicy.modeProjection(null),"phone projection apps by name");
-        System.out.println("PASS: quick-entry opt-in restore, lock/screen visibility, drag bounds, rotation position, star key restore and toggle, MODE key list check and press");
+        // 바꾼 순정 설정: USB debugging read from the two properties; unreadable is unknown, not stock
+        for(boolean ium:new boolean[]{false,true}){
+            check(Boolean.TRUE.equals(QuickEntryPolicy.usbChanged("iap2,adb","",ium)),"adb on the port is a change");
+            check(Boolean.FALSE.equals(QuickEntryPolicy.usbChanged("iap2","",ium)),"normal port is stock");
+            check(QuickEntryPolicy.usbChanged("","",ium)==null&&QuickEntryPolicy.usbChanged(null,null,ium)==null,"unreadable is unknown, not stock");
+        }
+        check(Boolean.TRUE.equals(QuickEntryPolicy.usbChanged("iap2","debug",false)),"PD: a saved debug boot is a change");
+        check(Boolean.FALSE.equals(QuickEntryPolicy.usbChanged("iap2","debug",true)),"ium: setSystem switched at once, no pending boot");
+        System.out.println("PASS: quick-entry opt-in restore, lock/screen visibility, drag bounds, rotation position, star key restore and toggle, MODE key list check and press, USB change reading");
     }
 }

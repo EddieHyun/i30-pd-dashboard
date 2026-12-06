@@ -35,8 +35,10 @@ final class SelfRemove {
                 .setPositiveButton(UiText.t("확인"),null).show();
             return;
         }
+        // the hotspot backup cannot go back from here (it needs the radio code in HubActivity), and removing this app loses it
+        String pending=Boolean.TRUE.equals(StockChanges.HOTSPOT.changed(a))?"\n\n"+UiText.t("주의: 시험 핫스팟의 기존 무선 설정 백업이 남아 있습니다. 삭제하기 전에 [바꾼 순정 설정]에서 먼저 복구하세요."):"";
         new AlertDialog.Builder(a).setTitle(UiText.t("대시보드 앱 삭제"))
-            .setMessage(UiText.t("차를 팔거나 넘기기 전에 쓰는 기능입니다.\n\n삭제되는 것:\n· i30 계기판 앱과 그 설정 · 기록\n· 내 앱과 그 설정\n\n되돌리는 것:\n· ☆ 버튼을 원래 기능으로\n· 화면 가장자리 바로가기 버튼 끄기\n\n다시 쓰려면 설치기로 새로 설치하면 됩니다."))
+            .setMessage(UiText.t("차를 팔거나 넘기기 전에 쓰는 기능입니다.\n\n삭제되는 것:\n· i30 계기판 앱과 그 설정 · 기록\n· 내 앱과 그 설정\n\n되돌리는 것:\n· ☆ 버튼을 원래 기능으로\n· 화면 가장자리 바로가기 버튼 끄기\n\n다시 쓰려면 설치기로 새로 설치하면 됩니다.")+pending)
             .setPositiveButton(UiText.t("계속"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){hold(a);}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
@@ -75,7 +77,7 @@ final class SelfRemove {
         final AlertDialog progress=new AlertDialog.Builder(a).setTitle(UiText.t("삭제하는 중")).setMessage(UiText.t("잠시 기다리세요. 끝나면 이 화면이 닫힙니다.")).setCancelable(false).create();
         progress.show();
         new Thread(new Runnable(){public void run(){
-            try{StarKey.set(c,false);}catch(Exception e){Log.w("VNCarPlayHub","remove: star key not restored",e);}
+            StockChanges.restoreAll(c);   // ☆, USB debugging: whatever is still changed
             try{QuickEntryService.apply(c,QuickEntryPolicy.OFF);}catch(RuntimeException e){Log.w("VNCarPlayHub","remove: shortcut not turned off",e);}
             boolean silent=true;
             if(installed(c,DASHBOARD)){

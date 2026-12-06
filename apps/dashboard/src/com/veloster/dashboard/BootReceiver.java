@@ -13,6 +13,9 @@ public final class BootReceiver extends BroadcastReceiver {
     public static final String USB_AT_BOOT="usb_debug_at_boot";
     private static final String QUICKBOOT="android.intent.action.QUICKBOOT_POWERON",REPLACED="android.intent.action.MY_PACKAGE_REPLACED";
     public void onReceive(Context context,Intent intent){
+        if(intent!=null&&com.veloster.vehicle.UsbDebugControl.AT_BOOT_QUERY.equals(intent.getAction())){
+            if(isOrderedBroadcast())setResultCode(context.getSharedPreferences("pit_vehicle_ui",0).getBoolean(USB_AT_BOOT,false)?1:0);
+            return;}
         if(intent!=null&&FLOAT_START.equals(intent.getAction())&&intent.getBooleanExtra("reset_cells",false)){   // --ez reset_cells true: every cell back to 자동
             android.content.SharedPreferences.Editor e=context.getSharedPreferences("pit_vehicle_ui",0).edit();
             for(int k=0;k<com.veloster.vehicle.FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,-1);e.commit();}

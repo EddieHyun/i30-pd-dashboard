@@ -66,7 +66,8 @@ public final class StarKey extends BroadcastReceiver {
     private static Object manager(Context context)throws Exception{   // the OEM keeps the first Context in a singleton
         return Class.forName("com.hkmc.mode.ModeManager").getConstructor(Context.class).newInstance(context.getApplicationContext());
     }
-    private static String get(Context context)throws Exception{
+    static boolean lent(Context context){return prefs(context).getBoolean("lent",false);}
+    static String get(Context context)throws Exception{
         Object manager=manager(context);return (String)manager.getClass().getMethod("getCustomKey").invoke(manager);
     }
     private static boolean put(Context context,String action)throws Exception{

@@ -56,7 +56,8 @@ public final class VehicleDash extends View implements Runnable {
         if(usbBusy)return;usbRefresh();
         final boolean on=!renderer.usbStatus.equals(UiText.t("설정: ON"));
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("USB 디버깅")+" "+(on?"ON":"OFF"))
-            .setMessage(UiText.t(on?"PC·파이를 adb로 연결하는 모드로 바꿉니다. 켜 있는 동안 USB 카플레이 동글은 안 됩니다. 시동을 껐다 켜면 꺼집니다.":"일반 USB 모드로 돌아갑니다. 연결된 PC·파이는 끊깁니다."))
+            .setMessage(UiText.t(on?"PC·파이를 adb로 연결하는 모드로 바꿉니다. 켜 있는 동안 USB 카플레이 동글은 안 됩니다. 시동을 껐다 켜면 꺼집니다.":"일반 USB 모드로 돌아갑니다. 연결된 PC·파이는 끊깁니다.")
+                +(!on&&renderer.usbAtBoot?"\n\n"+UiText.t("'시동 때 USB 디버깅 켜기'가 켜져 있어 다음 시동 때 다시 켜집니다. 계속 끄려면 그 칸도 끄세요."):""))
             .setPositiveButton(on?"ON":"OFF",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbSend(on);}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
