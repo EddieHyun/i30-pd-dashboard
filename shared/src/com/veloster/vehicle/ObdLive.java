@@ -170,7 +170,7 @@ public final class ObdLive {
                 boolean ok=positive(r,p.req);
                 if(p.dropAfter()>0&&p.ecu==EMS)dpfLog(p,r,ok);   // the diesel-only PIDs
                 if(!ok){StringBuilder x=new StringBuilder();if(r!=null)for(int i=0;i<Math.min(3,r.length);i++)x.append(i==0?"":" ").append(String.format("%02X",r[i]&255));p.bad=r==null?"none":x.toString();}
-                sched.done(p,sentAt,System.currentTimeMillis(),ok);
+                sched.done(p,sentAt,System.currentTimeMillis(),ok,ObdSchedule.refusedNrc(r,p.req));
                 if(ok){byte[] d=new byte[r.length-p.req.length];System.arraycopy(r,p.req.length,d,0,d.length);sink.value(p.key,d);}
                 nap(ObdSchedule.gapAfter(r==null?0:r.length));
             }

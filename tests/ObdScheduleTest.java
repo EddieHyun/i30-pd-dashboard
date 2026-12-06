@@ -82,6 +82,30 @@ public final class ObdScheduleTest {
          for(long w2:want){check(ds.untilNext(dt)==w2,"never answered: rests "+w2/1000+" s ("+ds.untilNext(dt)+")");dt+=w2;check(ds.next(dt)==d,"asked again");ds.done(d,dt,false);}
          check(ds.summary(dt+30000).endsWith("none retry 90s"),"status shows the rest left ("+ds.summary(dt+30000)+")");
          dt+=ObdSchedule.RETRY_MAX_MS;ds.done(d,dt,true);check(d.active()&&ds.untilNext(dt)==2000&&!ds.summary(dt).contains("retry"),"answered: back to every 2 s at once");}
+        // 2026-12-06 (owner): our petrol refuses ED03 / ED1D (7F 22 31) and 2103 (7F 21 11) whatever is plugged in: after the three that
+        // drop it and the retry a minute on, not asked again this run; silence, busy, pending and a refusal after an answer never do this
+        {byte[] ed03={0x22,(byte)0xED,0x03},kwp={0x21,0x03};
+         check(ObdSchedule.refusedNrc(new byte[]{0x7f,0x22,0x31},ed03)==0x31&&ObdSchedule.refusedNrc(new byte[]{0x7f,0x21,0x11},kwp)==0x11
+             &&ObdSchedule.refusedNrc(new byte[]{0x7f,0x22,0x12},ed03)==0x12,"11 / 12 / 31 mean unsupported");
+         check(ObdSchedule.refusedNrc(new byte[]{0x7f,0x22,0x78},ed03)==0&&ObdSchedule.refusedNrc(new byte[]{0x7f,0x22,0x21},ed03)==0
+             &&ObdSchedule.refusedNrc(new byte[]{0x7f,0x21,0x31},ed03)==0&&ObdSchedule.refusedNrc(null,ed03)==0
+             &&ObdSchedule.refusedNrc(new byte[]{0x62,(byte)0xED,0x03,1},ed03)==0,"pending, busy, another service's 7F, none, a positive: passing");
+         ObdSchedule.Poll un=new ObdSchedule.Poll(0x27,ed03,0xED03,2000,3);ObdSchedule uns=new ObdSchedule(un);long unt=0;un.bad="7F 22 31";
+         for(int i=0;i<3;i++){uns.done(un,unt,unt,false,0x31);unt+=2000;}unt-=2000;
+         check(un.retrying()&&un.unsupported==0&&uns.untilNext(unt)==ObdSchedule.RETRY_MS,"three refusals: rests a minute first (a foreign 7F at a remote start must last that long)");
+         unt+=ObdSchedule.RETRY_MS;check(uns.next(unt)==un,"asked once more");uns.done(un,unt,unt,false,0x31);
+         check(un.unsupported==0x31&&!un.active()&&!un.retrying()&&uns.next(unt+3600000)==null&&uns.untilNext(unt)==-1,"refused again: not asked for the rest of the run");
+         check(uns.summary(unt).equals("ED03 0/4 7F 22 31 unsupported 31"),"status: unsupported 31 ("+uns.summary(unt)+")");
+         check(new ObdSchedule(new ObdSchedule.Poll(0x27,ed03,0xED03,2000,3)).polls()[0].active(),"a new run (next start) asks again");
+         ObdSchedule.Poll b=new ObdSchedule.Poll(0x27,ed03,0xED03,2000,3);ObdSchedule bs=new ObdSchedule(b);
+         for(int i=0;i<20;i++)bs.done(b,i*60000L,i*60000L,false,i%2==0?0x31:0);
+         check(b.unsupported==0&&b.retrying(),"refusals broken by silence / busy: not in a row, keeps retrying");
+         ObdSchedule.Poll a=new ObdSchedule.Poll(0x26,new byte[]{0x22,1,(byte)0xA4},Telemetry.DID_CLUTCH,1000,3);ObdSchedule as=new ObdSchedule(a);
+         as.done(a,0,0,true,0);for(int i=1;i<20;i++)as.done(a,i*60000L,i*60000L,false,0x31);
+         check(a.unsupported==0&&a.retrying(),"answered before: a 7F is another tester's (the Pi sweep 11-27), keeps retrying");
+         ObdSchedule.Poll o=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xE0,0x01},Telemetry.DID_E001,5000,3);ObdSchedule os=new ObdSchedule(o);
+         long ot=1000000;ObdSchedule.otherTesterAt=ot;for(int i=0;i<10;i++)os.done(o,ot+i,ot+i,false,0x31);ObdSchedule.otherTesterAt=Long.MIN_VALUE/2;
+         check(o.unsupported==0&&o.retrying(),"another tester heard: its 7F may be taken for ours, keeps retrying");}
         // timeouts alone (a DAG3 holding the engine) drop it to a retry a minute on; an answer brings it back
         ObdSchedule.Poll w=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xED,0x03},2,2000,3);ObdSchedule x=new ObdSchedule(w);
         w.bad="none";x.done(w,0,false);x.done(w,2000,false);x.done(w,4000,false);
