@@ -69,7 +69,7 @@ public final class ObdLive {
     private volatile boolean running;
     private static volatile ObdSchedule current;
     /** The live requests' tally for the diagnostics line; empty before the poller starts (or off the PD). */
-    public static String summary(){ObdSchedule s=current;if(s==null)return "";StringBuilder b=new StringBuilder(" | obd ").append(s.summary());
+    public static String summary(){ObdSchedule s=current;if(s==null)return "";StringBuilder b=new StringBuilder(" | obd ").append(s.summary(System.currentTimeMillis()));
         if(passive>0)b.append(" | passive ").append(passive);
         if(listening(System.currentTimeMillis()))b.append(" | listen");
         synchronized(RAW){if(!RAW.isEmpty()){java.util.List<String> keys=new java.util.ArrayList<String>(RAW.keySet());   // two raw blocks a line, in turn

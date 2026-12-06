@@ -58,25 +58,34 @@ public final class ObdScheduleTest {
         ObdSchedule.Poll r=new ObdSchedule.Poll(0x26,new byte[]{0x22,1,(byte)0xA4},1,2000,3);ObdSchedule v=new ObdSchedule(r);
         v.done(r,0,false);v.done(r,2000,false);v.done(r,4000,true);check(r.active()&&r.misses()==0,"an answer resets the miss count");
         r.bad="7F 22 31";v.done(r,6000,false);v.done(r,8000,false);v.done(r,10000,false);
-        check(v.summary().equals("01A4 1/6 7F 22 31 retry"),"summary: answered/sent, last bad reply; refused after answering: tried again ("+v.summary()+")");
+        check(v.summary(10000).equals("01A4 1/6 7F 22 31 retry 6s"),"summary: answered/sent, last bad reply; refused after answering: tried again ("+v.summary(10000)+")");
         check(r.retrying()&&v.next(15999)==null&&v.next(16000)==r,"a refusal after an answer (another tester's reply taken for ours): asked again three periods later");
         {ObdSchedule.Poll sl=new ObdSchedule.Poll(0x26,new byte[]{0x22,1,(byte)0xA5},2,30000,3);ObdSchedule w=new ObdSchedule(sl);   // a 30 s request that answered, then missed three times
          w.done(sl,0,true);w.done(sl,30000,false);w.done(sl,40000,false);w.done(sl,50000,false);
          check(sl.retrying()&&w.untilNext(50000)<=ObdSchedule.RETRY_MS,"a slow request that answered before waits no longer than one that never did ("+w.untilNext(50000)+")");}
         {ObdSchedule.Poll n=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xED,0x03},0xED03,2000,3);ObdSchedule z=new ObdSchedule(n);
          n.bad="7F 22 31";z.done(n,0,false);z.done(n,2000,false);z.done(n,4000,false);
-         check(!n.active()&&n.retrying()&&z.next(5000)==null&&z.next(64000)==n&&z.summary().endsWith("7F 22 31 retry"),"refused and never answered: still tried again a minute on, not off for the drive ("+z.summary()+")");}
+         check(!n.active()&&n.retrying()&&z.next(5000)==null&&z.next(64000)==n&&z.summary(5000).endsWith("7F 22 31 retry 59s"),"refused and never answered: still tried again a minute on, not off for the drive ("+z.summary(5000)+")");}
         // a Bluelink remote start (11-27 07:35, boot mode SMS_MESSAGE): another tester's 7F taken for ours from the first request,
         // so E001 (oil) and 01A4 (clutch) never answered and went off for the whole drive. Now: refused, then a minute on it answers
         {ObdSchedule.Poll e=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xE0,0x01},Telemetry.DID_E001,5000,3);ObdSchedule rs=new ObdSchedule(e);long t0=0;
          e.bad="7F 22 31";for(int i=0;i<3;i++){check(rs.next(t0)==e,"remote start: asked at "+t0);rs.done(e,t0,false);t0+=5000;}
          check(!e.active()&&rs.untilNext(10000)==ObdSchedule.RETRY_MS,"remote start: dropped, retry a minute on");
-         for(int i=0;i<5;i++){t0=10000+(i+1)*ObdSchedule.RETRY_MS;check(rs.next(t0-1)==null&&rs.next(t0)==e,"still refused, retry "+(i+1)+" a minute later");rs.done(e,t0,false);}
-         rs.done(e,t0+ObdSchedule.RETRY_MS,true);check(e.active()&&rs.untilNext(t0+ObdSchedule.RETRY_MS)==5000&&rs.summary().startsWith("E001 1/"),"answers once the car settles: back to its period ("+rs.summary()+")");}
+         t0=10000;for(int i=0;i<5;i++){long rest=i==0?ObdSchedule.RETRY_MS:ObdSchedule.RETRY_MAX_MS;t0+=rest;
+             check(rs.next(t0-1)==null&&rs.next(t0)==e,"still refused, retry "+(i+1)+" "+rest/1000+" s later");rs.done(e,t0,false);}
+         t0+=ObdSchedule.RETRY_MAX_MS;rs.done(e,t0,true);check(e.active()&&rs.untilNext(t0)==5000&&rs.summary(0).startsWith("E001 1/"),"answers once the car settles: back to its period ("+rs.summary(0)+")");}
+        // 2026-12-06 (owner): never answered (a petrol's ED03, 12-05 0/26): rests 60 s, then 2 min at most, never off;
+        // a HUD pulled out mid-drive: the first answer brings it back to its period at once
+        {ObdSchedule.Poll d=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xED,0x03},0xED03,2000,3);ObdSchedule ds=new ObdSchedule(d);long dt=0;
+         d.bad="none";for(int i=0;i<3;i++){ds.done(d,dt,false);dt+=2000;}dt-=2000;
+         long[] want={60000,120000,120000,120000};
+         for(long w2:want){check(ds.untilNext(dt)==w2,"never answered: rests "+w2/1000+" s ("+ds.untilNext(dt)+")");dt+=w2;check(ds.next(dt)==d,"asked again");ds.done(d,dt,false);}
+         check(ds.summary(dt+30000).endsWith("none retry 90s"),"status shows the rest left ("+ds.summary(dt+30000)+")");
+         dt+=ObdSchedule.RETRY_MAX_MS;ds.done(d,dt,true);check(d.active()&&ds.untilNext(dt)==2000&&!ds.summary(dt).contains("retry"),"answered: back to every 2 s at once");}
         // timeouts alone (a DAG3 holding the engine) drop it to a retry a minute on; an answer brings it back
         ObdSchedule.Poll w=new ObdSchedule.Poll(0x27,new byte[]{0x22,(byte)0xED,0x03},2,2000,3);ObdSchedule x=new ObdSchedule(w);
         w.bad="none";x.done(w,0,false);x.done(w,2000,false);x.done(w,4000,false);
-        check(!w.active()&&w.retrying()&&x.next(5000)==null&&x.next(64000)==w&&x.summary().endsWith("none retry"),"timeouts: tried again a minute later ("+x.summary()+")");
+        check(!w.active()&&w.retrying()&&x.next(5000)==null&&x.next(64000)==w&&x.summary(5000).endsWith("none retry 59s"),"timeouts: tried again a minute later ("+x.summary(5000)+")");
         x.done(w,64000,true);check(w.active()&&x.untilNext(64000)==2000,"an answer brings it back");
         x.skip(w,70000);check(w.misses()==0&&x.untilNext(70000)==2000,"skipped while another tester asks: no miss");
         // a slow value (fuel level, 30 s): a miss is asked again in 5 s, an answer goes back to 30 s; never answered: 10 quick tries

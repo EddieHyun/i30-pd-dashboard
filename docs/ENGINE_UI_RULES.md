@@ -65,6 +65,7 @@
 **2-2. OBD는 응답 대기가 상한. 간격(`ObdSchedule.GAP_MS`) 단축·요청 수 증가 금지. 빠르게 할 건 우선순위로.**
 - 왜: 한 번에 하나씩 묻고 답을 기다려 실제 2~3 req/s(예산 10 req/s). 마이컴 채널은 블루링크·진단과 공유. 12-05 무응답 연속(`SILENT_MAX`) 재등록 사례, HUD·다그 등 진단기와 충돌(12-03 7F 오인).
 - 하는 법: 게이지 값(0x43 부하, 01A4 클러치)은 `FIRST_MS` 우선, 휘발유에서 불필요한 것은 `petrolEvery`로 늦춤(12-05).
+- 한 번도 답이 없던 값은 3회 실패 뒤 60초, 그다음 2분마다(`ObdSchedule.restMs`, 상한 `RETRY_MAX_MS`) 다시 묻고, 첫 응답에 원래 주기로 돌아온다. 아예 끄지 않는다(HUD·다그를 뽑으면 다시 보여야 함, owner 12-06). 답하던 값은 3초~1분 재시도 그대로.
 - 새 OBD 항목은 **예산 안에서**: 느린 주기(≥5 s)로 넣고, 넣은 만큼 다른 것을 늦춘다. `ObdScheduleTest` 예산 시험 통과.
 - 확인: `| obd` 항목별 `ok/sent` 5분 차이로 실제 주기, `OBD 15 requests unanswered: listener ...` 줄 0.
 
@@ -142,5 +143,5 @@
 | `ENGINE tick_ms=avg/max ticks= main_ms=avg/max runs= errors=a/b sounds=x/y/z` | VehicleDash 1분 | 엔진 비용·오류·소리 횟수 | tick 평균 0.7~2.4 ms, 최대 ≤460 ms, errors 0/0 |
 | `ENGINE start/stop`, `ENGINE outlet ...`, `ENGINE input log ...` | engine() | hold·출구·입력 기록 | — |
 | `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임 | — |
-| `... \| obd <항목별 ok/sent ...>` | 1분 진단 줄 | OBD 실제 주기·무응답 | 0x43·01A4 ≈ 1 s |
+| `... \| obd <항목별 ok/sent [마지막 나쁜 답] [retry Ns]>` | 5 s status·1분 진단 줄 | OBD 실제 주기·무응답, `retry Ns` = 쉬는 중인 값과 다음 재시도까지 남은 초 | 0x43·01A4 ≈ 1 s |
 | `OBD 15 requests unanswered: listener ...` | ObdLive | 마이컴 무응답 | 0이어야 함 |
