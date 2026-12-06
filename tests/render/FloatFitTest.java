@@ -29,9 +29,6 @@ public final class FloatFitTest {
                 DayNight.HOLD.night=night==1;FloatPanel.dn=night==1?DayNight.NIGHT:DayNight.DAY;FloatPanel.skinDay=sk;FloatPanel.skinNight=sk;FloatPanel.shape=sh;FloatPanel.count=n;
                 W=FloatPanel.width(sh,n,size);H=FloatPanel.height(sh,n,size);K=FloatPanel.SIZES[size];
                 where="shape "+sh+"/skin "+sk+"/"+n+"/size"+size+(night==1?"/night":"/day");
-                {int s0=FloatPanel.size;FloatPanel.size=size;int H=FloatPanel.height(sh,n,size),y=FloatPanel.clampY(FloatPanel.defaultY(sh,n,size),H);FloatPanel.size=s0;   // the app draws at its own size (VCAP·VRPM are screen-high at any size)   // 12-06: the capsule's top sat under the 55 px status bar
-                 if((y<FloatPanel.TOP||(H<=480-FloatPanel.TOP||sh==FloatPanel.VCAP||sh==FloatPanel.VRPM)&&y+H>480)&&bad++<20)log.append(where).append(" under the status bar or off screen: y ").append(y).append(" h ").append(H).append('\n');
-                 check(FloatPanel.clampY(0,(int)Math.min(H,480-FloatPanel.TOP))==FloatPanel.TOP,"a drag to the top stops below the status bar");}
                 BufferedImage img=new BufferedImage(Math.max(1,(int)W),Math.max(1,(int)H),BufferedImage.TYPE_INT_ARGB);
                 FloatPanel.drawStill(new Canvas(img.createGraphics()),sh,n,size,q,VehicleProfile.PETROL_DCT,1000);n0++;}}}
         finally{Canvas.textHook=null;}

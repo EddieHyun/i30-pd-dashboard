@@ -254,12 +254,7 @@ public final class FloatPanel {
     /** Where the window starts (screen 800 × 480, below the 52 px status bar): the card and the side column top right, the strip bottom middle. */
     private static boolean bottom(int s){return s==STRIP||s==PILL||s==SHIFT||s==TICK;}
     public static int defaultX(int shape,int n,int size){return bottom(shape)?(800-width(shape,n,size))/2:800-width(shape,n,size)-8;}
-    public static int defaultY(int shape,int n,int size){return shape==VRPM||shape==VCAP?TOP+(480-TOP-height(shape,n,size))/2:bottom(shape)?480-height(shape,n,size)-10:62;}
-    /** The stock status bar's height (car capture 12-06: 55 px). The window is TYPE_PHONE, under the status bar, so its top never goes above this:
-     *  on 홈·내 앱 the capsule's top was hidden there. Over the full-screen navi this leaves a strip unused, the price of one rule for both. */
-    public static final int TOP=56;
-    /** A saved or dragged y kept on screen and below the status bar. */
-    public static int clampY(int y,int h){return Math.max(TOP,Math.min(480-h,y));}
+    public static int defaultY(int shape,int n,int size){return shape==VRPM||shape==VCAP?(480-height(shape,n,size))/2:bottom(shape)?480-height(shape,n,size)-10:62;}
     /** The next cell count after the current one (1, 2, 4, 1 ...). */
     public static int nextCount(int n){return n>=4?1:n>=2?4:2;}
     /** The signal cell k shows: its choice, or the automatic one when it has none or this car lacks it (a DPF value on a

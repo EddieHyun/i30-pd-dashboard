@@ -28,9 +28,9 @@ final class FloatLayouts extends ClusterKit {
     static float[] musicBox(int shape,int n){
         if(shape!=VCAP)return rect(shape,n,6);
         float R=vcRow(n);return new float[]{0,VC_TOP+(n-3)*R,VC_COL,VC_TOP+(n-1)*R};}
-    /** VRPM fills the screen's height below the status bar (416 of its 480 px, at any size; 472 before 12-06 sat under the status bar): six rows up to VR_ROW high, then a box at least VR_BOX high
+    /** VRPM fills the screen's height (472 of its 480 px, at any size): six rows up to VR_ROW high, then a box at least VR_BOX high
      *  for the rest: the track while one plays (with 음악 띠 on; FloatMusic.box, drawn by FloatPanel each frame), else the seventh reading. */
-    private static final int VR_SCREEN=480-FloatPanel.TOP-8,VR_BOX=90;
+    private static final int VR_SCREEN=472,VR_BOX=90;
     /** The box shows the track (FloatPanel sets it before each draw). */
     static volatile boolean vrMusic;
     static float vrH(){return VR_SCREEN/FloatPanel.sizeK();}
