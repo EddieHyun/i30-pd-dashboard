@@ -123,7 +123,7 @@ final class EcoCluster extends ClusterKit {
     // ---- centre: speed, gear, rpm; the number; the pedal ----
     private void centre(Canvas c,int acc,float kmh,float lph,boolean known,boolean cut,boolean idle){
         String g=gear();boolean num=g.length()==1&&Character.isDigit(g.charAt(0));
-        box(c,C_L,fmt("%.0f",kmh),"km/h",acc);box(c,C_L+90,g,num?t("단"):"",acc);box(c,C_L+180,fmt("%.0f",v(0)),"rpm",acc);
+        box(c,C_L,fmt("%.0f",kmh),"km/h",acc);box(c,C_L+90,g,num?t("단"):"",acc);box(c,C_L+180,fmt("%.0f",RpmText.step(v(0))),"rpm",acc);
         float avg=litres>0.002f?km/litres:Float.NaN,kml=wF>1e-6f?wD/wF:Float.POSITIVE_INFINITY;
         String big;int col;
         if(!known){big="—";col=MUT;}

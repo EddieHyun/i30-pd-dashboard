@@ -719,6 +719,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     public static void loadFloat(android.content.SharedPreferences p){
         try{Telemetry.setTorqueUnit(p.getInt("torque_unit",0));}catch(ClassCastException e){Telemetry.setTorqueUnit(0);}   // here: the floating window (FloatService) loads only this
+        try{RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));}catch(ClassCastException e){RpmText.set(RpmText.DEFAULT);}   // 설정 → RPM 숫자 단위, the floating window too
         try{int shape=p.getInt("float_shape",-1),size=p.getInt("float_size",1);
             if(shape<0){int old=p.getInt("float_style",0);shape=old==1||old==2?FloatPanel.CARD:old==3?FloatPanel.STRIP:old==4?FloatPanel.SIDE:FloatPanel.OFF;if(old==2)size=3;}   // the first test build's single choice
             FloatPanel.shape=shape>=FloatPanel.OFF&&shape<=FloatPanel.LAST_SHAPE?shape:FloatPanel.OFF;FloatPanel.size=Math.max(0,Math.min(FloatPanel.SIZES.length-1,size));
@@ -1293,6 +1294,7 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.UNIT_SPEED_RESET){CarEngine.speedCal.reset();e.remove("speed_cal_ratio").remove("speed_cal_samples");break;}
                     if(i==SettingsLayout.HEADER_LOGO){PitRenderer.headerLogo=!PitRenderer.headerLogo;e.putBoolean("header_logo",PitRenderer.headerLogo);break;}
                     if(i==SettingsLayout.UNIT_TORQUE){Telemetry.setTorqueUnit((Telemetry.torqueUnit+1)%Telemetry.TORQUE_UNITS.length);e.putInt("torque_unit",Telemetry.torqueUnit);break;}
+                    if(i==SettingsLayout.UNIT_RPM){RpmText.set(RpmText.next());e.putInt("rpm_step",RpmText.step);break;}
                     if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])&&entry!=null)entry.setText(UiText.t("N 계기판"));   // the OEM screen's entry button follows the language too
                     break;
                 case SettingsLayout.RPM:{   // − / + step 100 rpm; the rest of the row puts the default back

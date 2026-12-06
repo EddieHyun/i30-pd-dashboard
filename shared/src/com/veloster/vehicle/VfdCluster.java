@@ -37,7 +37,7 @@ final class VfdCluster extends ClusterKit {
         }
         for(int k=1;k<=8;k++)mono(c,String.valueOf(k),336+(k*5-1)*11+4,336,14,k*1000>prof.redline?0xffb03a2c:DIM,Paint.Align.CENTER);
         mono(c,"RPM",340,190,14,DIM,Paint.Align.LEFT);   // above the low end of the tach, clear of the tall bars
-        seg7(c,Float.isNaN(rpm)?"----":Fmt.f("%4d",Math.round(rpm/10f)*10),520,198,30,ON,GHOST,false);
+        seg7(c,Float.isNaN(rpm)?"----":Fmt.f("%4d",RpmText.step(rpm)),520,198,30,ON,GHOST,false);
         mono(c,"x1000",776,334+18,12,DIM,Paint.Align.RIGHT);
         // bottom boxes
         box(c,24,140,"FUEL");box(c,172,140,"TEMP");box(c,320,96,"GEAR");box(c,424,170,"BOOST");box(c,602,174,"ODO . TRIP");

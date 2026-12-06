@@ -55,7 +55,7 @@ final class LambdaCluster extends ClusterKit {
         lambda(c,LCX,Float.isNaN(rpm)?0:rpm/prof.maxRpm,prof.redline/prof.maxRpm,rc,matched>0||shift);
         for(int k=1;k*1000<=prof.maxRpm;k++)scale(c,LCX,k*1000/prof.maxRpm,String.valueOf(k),k*1000>=prof.redline?RED:WH);
         gears(c,rpm,s[7].valid?s[7].value:Float.NaN,gear,shown,mt,matched);   // the car's speed: ratios are learned against it
-        bold(c,fmt("%.0f",rpm),LCX,BOT+4,20,matched>0?GREEN:WH,Paint.Align.CENTER);mono(c,"x1000 rpm",LCX,BOT+22,11,GREY,Paint.Align.CENTER);
+        bold(c,fmt("%.0f",RpmText.step(rpm)),LCX,BOT+4,20,matched>0?GREEN:WH,Paint.Align.CENTER);mono(c,"x1000 rpm",LCX,BOT+22,11,GREY,Paint.Align.CENTER);
         lambda(c,RCX,Float.isNaN(kmh)?0:kmh/SPEED_MAX,2,GREEN,false);
         for(int k=20;k<=SPEED_MAX;k+=40)scale(c,RCX,k/SPEED_MAX,String.valueOf(k),WH);
         lamps(c,kmh,shown,mt);
@@ -195,7 +195,7 @@ final class LambdaCluster extends ClusterKit {
         mono(c,"LAST SHIFT",cx,344,11,GREY,Paint.Align.CENTER);
         if(sh!=null){bold(c,sh.from+" > "+sh.to,cx,376,26,WH,Paint.Align.CENTER);
             if(sh.heelToe)mono(c,"H/T",cx,394,12,OR,Paint.Align.CENTER);
-            stat(c,414,"REV",Float.isNaN(sh.revErr)?"—":Fmt.f("%+,d rpm",Math.round(sh.revErr)));
+            stat(c,414,"REV",Float.isNaN(sh.revErr)?"—":Fmt.f("%+,d rpm",RpmText.step(sh.revErr)));
             stat(c,432,mt?"CLUTCH":"SYNC",Float.isNaN(sh.timeS)?"—":Fmt.f("%.2f s",sh.timeS));
             stat(c,450,"JOLT",Float.isNaN(sh.jolt)?"—":Fmt.f("%.2f G",sh.jolt));}
     }

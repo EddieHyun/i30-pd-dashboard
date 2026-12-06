@@ -106,9 +106,9 @@ public final class Telemetry {
         }
         /** "MAX 207 PS @5820" (unit / rpm left out when asked), null before any peak. Same string object until it changes. */
         public synchronized String text(boolean unit,boolean atRpm){
-            int f=(unit?1:0)|(atRpm?2:0),k=version*4+torqueUnit;
+            int f=(unit?1:0)|(atRpm?2:0),k=(version*4+torqueUnit)*64+RpmText.step;
             if(memoKey[f]!=k){memoKey[f]=k;
-                memo[f]=Float.isNaN(value)?null:"MAX "+Tiles.text(sig,displayValue(sig,value))+(unit?" "+UNITS[sig]:"")+(atRpm&&!Float.isNaN(rpm)?" @"+Math.round(rpm):"");}
+                memo[f]=Float.isNaN(value)?null:"MAX "+Tiles.text(sig,displayValue(sig,value))+(unit?" "+UNITS[sig]:"")+(atRpm&&!Float.isNaN(rpm)?" @"+Math.round(RpmText.step(rpm)):"");}
             return memo[f];
         }
     }

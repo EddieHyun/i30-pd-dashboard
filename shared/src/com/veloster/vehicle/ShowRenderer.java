@@ -80,7 +80,7 @@ public final class ShowRenderer {
         panel(c,l,t,r,b);
         text(c,"POWERBAND",l+16,t+24,13,MUTED,true);
         float rpm=v(0);
-        text(c,Float.isNaN(rpm)?"—":Fmt.f("%.0f",rpm),r-16,t+26,20,WHITE,Paint.Align.RIGHT);
+        text(c,Float.isNaN(rpm)?"—":Fmt.f("%.0f",RpmText.step(rpm)),r-16,t+26,20,WHITE,Paint.Align.RIGHT);
         text(c,"rpm",r-16,t+42,11,MUTED,Paint.Align.RIGHT);
         float gl=l+20,gr=r-20,gt=t+70,gb=b-52;                  // curve plot box
         // stylised 1.6 T-GDI torque feel: rises, broad plateau, tapers past the power peak.

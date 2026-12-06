@@ -43,7 +43,7 @@ final class NeonCluster extends ClusterKit {
         // rpm bar: the lit part of the kept bar, whole segments only
         int lit=Float.isNaN(rpm)?0:Math.round(clamp(rpm/prof.maxRpm,0,1)*SEGS);
         if(lit>0){float w=lit*(SEG_W+SEG_GAP)+6;blit(c,bar,0,0,(int)w,(int)(BAR_B+12),BAR_L-6,BAR_T-6,BAR_L-6+(int)w,BAR_T-6+(int)(BAR_B+12));}
-        text(c,Float.isNaN(rpm)?"—":Fmt.f("%,d",Math.round(rpm/10)*10),BAR_L,92,26,CYAN,Paint.Align.LEFT,num());
+        text(c,Float.isNaN(rpm)?"—":Fmt.f("%,d",RpmText.step(rpm)),BAR_L,92,26,CYAN,Paint.Align.LEFT,num());
         // speed: plain white; yellow at the target; near it a small glitch (two thin slices nudged sideways) and SHIFT
         boolean valid=!Float.isNaN(rpm),near=valid&&rpm>=shiftTarget-300,at=valid&&rpm>=shiftTarget;
         String sp=fmt("%.0f",kmh);float sx=400,sy=258,ss=150;

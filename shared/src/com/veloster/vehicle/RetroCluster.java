@@ -282,7 +282,7 @@ final class RetroCluster extends ClusterKit {
         seg7(c,power(),330,392,16,P_G,0,false);
         for(int i=0;i<48;i++){float r=(i+1)*max/48;if(Float.isNaN(rpm)||rpm<r-max/96)break;float x=podBarX(i),h=podBarH(i);fill(c,x,246-h,x+4.6f,246,zone(r,P_G,P_A,P_R));}
         gearSeg(c,486,298,84,P_A);
-        seg7(c,num(Float.isNaN(rpm)?rpm:Math.round(rpm/10f)*10,4),760,298,46,P_G,0,false);
+        seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),760,298,46,P_G,0,false);
         n=lit(v(Telemetry.BOOST),-0.7f,boostTop(),16);for(int i=0;i<n;i++)fill(c,600+i*10,372,608+i*10,386,i>=13?P_A:P_G);
     }
 
@@ -331,7 +331,7 @@ final class RetroCluster extends ClusterKit {
         int nt=0;while(nt<40&&!Float.isNaN(rpm)&&rpm>=(nt+1)*max/40-max/80)nt++;
         glowStart(A_TX,A_CY,84,106);for(int i=0;i<nt;i++)glowSeg(c,arcDeg(i,40),6.5f,zone((i+1)*max/40,A_C,A_O,A_R));glowEnd(c);
         for(int i=0;i<nt;i++)ringLit(c,A_TX,A_CY,84,106,arcDeg(i,40),6.5f,zone((i+1)*max/40,A_C,A_O,A_R));
-        seg7(c,num(Float.isNaN(rpm)?rpm:Math.round(rpm/10f)*10,4),A_TX+44,A_CY-46,30,A_C,0,false);
+        seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),A_TX+44,A_CY-46,30,A_C,0,false);
         seg7(c,power(),A_TX+22,A_CY+14,18,A_C,0,false);
         gearSeg(c,414,A_CY+40,56,A_O);
         for(int g=0;g<4;g++){
@@ -407,7 +407,7 @@ final class RetroCluster extends ClusterKit {
     private void led(Canvas c){
         float v=v(7),rpm=v(0),max=rpmMax();
         dm(c,num(v,3),236,84,13,10,L_O,false);
-        dm(c,num(Float.isNaN(rpm)?rpm:Math.round(rpm/10f)*10,4),236,198,6,4.6f,L_O,false);
+        dm(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),236,198,6,4.6f,L_O,false);
         String g=gear();if(g.length()>1&&manualGate(g))g=g.substring(1);dm(c,g.length()==1?g:"-",500,190,9,7,L_O,false);
         for(int i=0;i<44;i++){float r=(i+1)*max/44;if(Float.isNaN(rpm)||rpm<r-max/88)break;fill(c,236+i*8,284,242+i*8,300,r>prof.redline?L_R:L_O);}
         dm(c,clock(),236,312,2.6f,2,L_O,false);
@@ -505,7 +505,7 @@ final class RetroCluster extends ClusterKit {
         float v=v(7),rpm=v(0),max=rpmMax(),cool=v(2),oil=v(1);
         for(int k=0;k<R_N;k++){float r=(k+1)*max/R_N;if(Float.isNaN(rpm)||rpm<r-max/(2*R_N))break;rung(c,k,zone(r,R_G,R_A,R_R));}
         seg7(c,num(v,3),346,340,58,R_G,0,false);
-        seg7(c,num(Float.isNaN(rpm)?rpm:Math.round(rpm/10f)*10,4),60,362,24,R_G,0,true);
+        seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),60,362,24,R_G,0,true);
         gearSeg(c,528,346,58,R_A);
         turns(c,56,546,82,11,R_G,false);
         // STOP: something to stop for: water past 115 °C, oil past 140 °C, ABS warning
@@ -561,7 +561,7 @@ final class RetroCluster extends ClusterKit {
         seg7(c,power(),520,302,20,T_A,0,false);
         float b=v(Telemetry.BOOST);seg7(c,Float.isNaN(b)?"--.-":right(oneDec(clamp(b,-9.9f,9.9f)),4),520,350,20,T_A,0,false);
         for(int i=0;i<T_N;i++){float r=(i+1)*max/T_N;if(Float.isNaN(rpm)||rpm<r-max/(2*T_N))break;tSeg(c,i,zone(r,T_Y,T_A,T_R));}
-        seg7(c,num(Float.isNaN(rpm)?rpm:Math.round(rpm/10f)*10,4),766,340,28,T_A,0,false);
+        seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),766,340,28,T_A,0,false);
         turns(c,30,770,72,11,T_A,false);
         boolean[] w=warn();for(int i=0;i<w.length;i++)if(w[i])bold(c,WARN[i],220+i*90,78,13,i==1?T_R:T_A,Paint.Align.CENTER);
         seg7(c,clock(),536,406,24,T_A,0,false);
@@ -602,7 +602,7 @@ final class RetroCluster extends ClusterKit {
         for(int i=0;i<nr;i++)ringLit(c,C_RX,C_CY,120,142,cDeg(i),6,(i+1)*max/C_N>prof.redline?C_R:C_Y);
         seg7(c,num(v,3),C_LX+46,C_CY-22,50,C_G,0,false);
         n=lit(v(Telemetry.BOOST),-0.7f,boostTop(),10);for(int i=0;i<n;i++)fill(c,C_LX-50+i*10,C_CY+80,C_LX-42+i*10,C_CY+94,i>=8?C_R:C_Y);
-        seg7(c,num(Float.isNaN(rpm)?rpm:Math.round(rpm/10f)*10,4),C_RX+52,C_CY-46,32,C_G,0,false);
+        seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),C_RX+52,C_CY-46,32,C_G,0,false);
         gearSeg(c,C_RX+12,C_CY+16,50,C_Y);
         int nt=lit(v(2),40,130,16),no=lit(v(1),40,150,16);
         for(int i=0;i<16;i++){if(i<nt)fill(c,374,404-i*16-11,392,404-i*16,i>=13?C_R:C_G);if(i<no)fill(c,408,404-i*16-11,426,404-i*16,i>=13?C_R:C_G);}

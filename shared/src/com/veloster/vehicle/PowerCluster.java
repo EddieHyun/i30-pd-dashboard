@@ -222,14 +222,14 @@ final class PowerCluster extends ClusterKit {
     private float bx(float rpm){return BL+(rpm-1000)/(rpmMaxS-1000)*(BR-BL);}
     private void band(Canvas c,int acc){
         rpmMaxS=rpmMax();
-        String key=pc.version+"/"+pc.confVersion+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.redline+"/"+Telemetry.torqueUnit;
+        String key=pc.version+"/"+pc.confVersion+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.redline+"/"+Telemetry.torqueUnit+"/"+RpmText.step;
         Bitmap plot=cached(2,key,now);if(plot==null){plot=buildBand(acc);store(2,plot,key,now);}
         c.drawBitmap(plot,0,0,null);
         float rpm=v(0),ps=v(Telemetry.POWER),nm=raw(Telemetry.TORQUE);
         if(!Float.isNaN(rpm)&&rpm>=1000&&rpm<=rpmMaxS){float x=bx(rpm);
             path.reset();path.moveTo(x,BY+BH+4);path.lineTo(x-8,BY+BH+18);path.lineTo(x+8,BY+BH+18);path.close();poly(c,FG);
             line(c,x,BY-6,x,BY+BH,3,FG);
-            text(c,Telemetry.format("%,d",Math.round(rpm/10)*10),clamp(x,60,W-60),BY+BH+38,20,FG,Paint.Align.CENTER,num());}
+            text(c,Telemetry.format("%,d",RpmText.step(rpm)),clamp(x,60,W-60),BY+BH+38,20,FG,Paint.Align.CENTER,num());}
         float[] tq=tqCurve(false),psc=psCurve(false);float tpk=PowerCurve.peak(tq)[0],ppk=PowerCurve.peak(psc)[0];
         card(c,16,254,t("출력"),Float.isNaN(ps)?"—":Telemetry.format("%.0f",ps),"PS",ppk>0&&!Float.isNaN(ps)?ps/ppk:Float.NaN,PSC);
         card(c,408,254,t("토크"),tqText(nm),tqUnit(),tpk>0&&!Float.isNaN(nm)?nm/tpk:Float.NaN,acc);
@@ -251,8 +251,8 @@ final class PowerCluster extends ClusterKit {
         bandBars(c,BL,BY,BR,BH,tq,tp[0],acc);
         for(int r=1000;r<=rpmMaxS;r+=1000){float x=bx(r);line(c,x,BY+BH,x,BY+BH+(r%2000==0?6:3),1,MUT);if(r%2000==0||r<=2000)text(c,String.valueOf(r/1000),x,BY+BH+(r%2000==0?20:18),13,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
         float[] bt=PowerCurve.band(tq,.95f),bp=PowerCurve.band(psc,.95f);
-        if(!Float.isNaN(bt[0])){fill(c,bx(bt[0]),BY-12,bx(bt[1]),BY-6,acc);bold(c,tqText(tp[0])+" "+tqUnit()+" @"+Math.round(tp[1]/10)*10,(bx(bt[0])+bx(bt[1]))/2,BY-18,14,acc,Paint.Align.CENTER);}
-        if(!Float.isNaN(bp[0])){fill(c,bx(bp[0]),BY+BH+50,bx(bp[1]),BY+BH+56,PSC);bold(c,Telemetry.format("%.0f",pp[0])+" PS @"+Math.round(pp[1]/10)*10,(bx(bp[0])+bx(bp[1]))/2,BY+BH+72,14,PSC,Paint.Align.CENTER);}
+        if(!Float.isNaN(bt[0])){fill(c,bx(bt[0]),BY-12,bx(bt[1]),BY-6,acc);bold(c,tqText(tp[0])+" "+tqUnit()+" @"+Math.round(RpmText.step(tp[1])),(bx(bt[0])+bx(bt[1]))/2,BY-18,14,acc,Paint.Align.CENTER);}
+        if(!Float.isNaN(bp[0])){fill(c,bx(bp[0]),BY+BH+50,bx(bp[1]),BY+BH+56,PSC);bold(c,Telemetry.format("%.0f",pp[0])+" PS @"+Math.round(RpmText.step(pp[1])),(bx(bp[0])+bx(bp[1]))/2,BY+BH+72,14,PSC,Paint.Align.CENTER);}
         // redline
         fill(c,bx(prof.redline),BY,BR,BY+3,RED);
         return b;
@@ -290,8 +290,8 @@ final class PowerCluster extends ClusterKit {
         round(c,x,y,x+240,y+(big?132:128),8,CELL);outline(c,x,y,x+240,y+(big?132:128),8,1,EDGE);
         bold(c,title,x+12,y+22,13,acc,Paint.Align.LEFT);
         if(r==null){text(c,"—",x+12,y+70,36,MUT,Paint.Align.LEFT,num());return;}
-        text(c,Telemetry.format("%.0f",r.peakPs),x+12,y+70,44,FG,Paint.Align.LEFT,num());text(c,"PS @"+Math.round(r.peakPsRpm/10)*10,x+14+width(Telemetry.format("%.0f",r.peakPs),44,num()),y+70,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
-        text(c,tqText(r.peakNm)+" "+tqUnit()+" @"+Math.round(r.peakNmRpm/10)*10,x+12,y+94,15,FG,Paint.Align.LEFT,num());
+        text(c,Telemetry.format("%.0f",r.peakPs),x+12,y+70,44,FG,Paint.Align.LEFT,num());text(c,"PS @"+Math.round(RpmText.step(r.peakPsRpm)),x+14+width(Telemetry.format("%.0f",r.peakPs),44,num()),y+70,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,tqText(r.peakNm)+" "+tqUnit()+" @"+Math.round(RpmText.step(r.peakNmRpm)),x+12,y+94,15,FG,Paint.Align.LEFT,num());
         String t1=Float.isNaN(r.t0100)?"—":Telemetry.format("%.1f",r.t0100),t2=Float.isNaN(r.t60120)?"—":Telemetry.format("%.1f",r.t60120);
         text(c,"0-100  "+t1+" s",x+12,y+118,15,Float.isNaN(r.t0100)?MUT:FG,Paint.Align.LEFT,num());text(c,"60-120  "+t2+" s",x+236,y+118,15,Float.isNaN(r.t60120)?MUT:FG,Paint.Align.RIGHT,num());
     }

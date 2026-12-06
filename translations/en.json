@@ -835,6 +835,8 @@
   "수동(6MT) 전용 화면": "For the 6-speed manual only",
   "언어 · 단위": "Lang. · units",
   "토크 단위": "Torque unit",
+  "RPM 숫자 단위": "RPM number step",
+  "모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜": "RPM numbers on every screen and floating · needles and bars unchanged · tap to change",
   "상단 바 로고": "Top bar logo",
   "왼쪽 끝에 i30 PD · 켜면 시계는 오른쪽 버튼 앞으로": "i30 PD at the left end · when on, the clock moves before the right-hand buttons",
   "출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜": "Power · torque cells, gauges, graphs, floating · tap to change",

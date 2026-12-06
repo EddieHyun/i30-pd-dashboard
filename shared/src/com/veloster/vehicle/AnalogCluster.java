@@ -85,7 +85,7 @@ final class AnalogCluster extends ClusterKit {
         boolean hot=!Float.isNaN(cool)&&cool>=HOT;
         String g=gear();if(manualGate(g))g=g.substring(1);
         String odoText=Float.isNaN(odo)?"——————":Fmt.f("%06d",Math.max(0,Math.min(999999,(long)odo)));
-        String rpmText=Float.isNaN(rpm)?"—":Fmt.f("%,d",Math.round(rpm/10)*10);
+        String rpmText=Float.isNaN(rpm)?"—":Fmt.f("%,d",RpmText.step(rpm));
         float redA=-SPAN+2*SPAN*prof.redline/rpmTop(),hotA=-SMALL_SPAN+2*SMALL_SPAN*(HOT-T_MIN)/(T_MAX-T_MIN);
         switch(lk){
             case DIGITAL:
