@@ -66,9 +66,13 @@ public class Canvas {
     }
     // Like Android's font fallback: Roboto for the glyphs it has, the CJK base font for the rest (Hangul).
     public void drawText(String s,int start,int end,float x,float y,Paint p){drawText(s.substring(start,end),x,y,p);}
+    /** Test hook: each drawText as (text, {left, right, baseline, size}) in the target's pixels (FloatFitTest). */
+    public static java.util.function.BiConsumer<String,float[]> textHook;
     public void drawText(String s,float x,float y,Paint p){
         apply(p);
         float w=measure(p,s),at=p.align==Paint.Align.CENTER?x-w/2:p.align==Paint.Align.RIGHT?x-w:x;
+        if(textHook!=null&&!s.isEmpty()){AffineTransform t=g.getTransform();double sx=t.getScaleX();
+            textHook.accept(s,new float[]{(float)(at*sx+t.getTranslateX()),(float)((at+w)*sx+t.getTranslateX()),(float)(y*t.getScaleY()+t.getTranslateY()),(float)(p.size*sx)});}
         for(int i=0,j;i<s.length();i=j){Font f=fontFor(p,s.charAt(i));
             for(j=i+1;j<s.length()&&fontFor(p,s.charAt(j)).equals(f);j++);
             g.setFont(f);g.drawString(s.substring(i,j),at,y);at+=width(f,s.substring(i,j));}
