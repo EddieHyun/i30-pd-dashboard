@@ -168,6 +168,9 @@ final class LambdaCluster extends ClusterKit {
         String t=text==null?name:text;float w=LAMP_W,h=28,l=RCX-w/2,size=16;f=clamp(f,0,1);while(size>10&&width(t,size,faceBold())>w-12)size--;
         outline(c,l,y-h/2,l+w,y+h/2,h/2,1.2f,LINE_);bold(c,t,RCX,y+size*0.36f,size,GREY,Paint.Align.CENTER);
         if(f>0){c.save();c.clipRect(l,y-h/2,l+w*f,y+h/2);round(c,l,y-h/2,l+w,y+h/2,h/2,col);bold(c,t,RCX,y+size*0.36f,size,INK,Paint.Align.CENTER);c.restore();}
+        if(f>0&&f<1){   // part filled: the fill's edge cut through the digits (dark on one side, grey on the other); white with a dark rim reads over both
+            float ty=y+size*0.36f;for(int k=0;k<4;k++)bold(c,t,RCX+(k==0?-1:k==1?1:0),ty+(k==2?-1:k==3?1:0),size,INK,Paint.Align.CENTER);
+            bold(c,t,RCX,ty,size,WH,Paint.Align.CENTER);}
     }
     private void lamp(Canvas c,float y,String name,boolean on,int col){
         float w=LAMP_W,h=28,size=16;while(size>10&&width(name,size,faceBold())>w-16)size--;

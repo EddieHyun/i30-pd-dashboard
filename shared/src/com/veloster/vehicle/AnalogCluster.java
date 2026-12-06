@@ -116,8 +116,8 @@ final class AnalogCluster extends ClusterKit {
             default:
                 text(c,odoText,SX,BY+90,22,DRUM_FG,Paint.Align.CENTER,Typeface.MONOSPACE);
                 text(c,g,SMX,BY+18,44,DRUM_FG,Paint.Align.CENTER,num());
-                text(c,fmt("%+.2f",boost),SMX,BOY+39,14,NUM,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
-                text(c,"OIL "+fmt("%.0f",oil),SMX,TMY+39,13,NUM,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+                text(c,fmt("%+.2f",boost),SMX,BOY+46,14,NUM,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+                text(c,"OIL "+fmt("%.0f",oil),SMX,TMY+46,13,NUM,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
                 if(Float.isNaN(kmh))bold(c,"—",SX,BY+56,26,NUM,Paint.Align.CENTER);
                 if(Float.isNaN(rpm))bold(c,"—",TX,BY+56,26,NUM,Paint.Align.CENTER);
                 // needles, each with a soft shadow below it
@@ -308,11 +308,11 @@ final class AnalogCluster extends ClusterKit {
         // boost: -1 .. top, ticks every 0.5 bar
         for(float k=-1;k<=bt+0.01f;k+=0.5f){float d=-SMALL_SPAN+2*SMALL_SPAN*(k+1)/(bt+1);boolean maj=Math.abs(k-Math.round(k))<0.01f;tick(c,SMX,BOY,SR-3,maj?9:5,d,maj?2:1,TICK);
             if(maj)text(c,String.valueOf(Math.round(k)),px(SMX,SR-18,d),py(BOY,SR-18,d)+5,12,NUM,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
-        bold(c,t("부스트"),SMX,BOY+23,11,NUM,Paint.Align.CENTER);
+        bold(c,t("부스트"),SMX,BOY+31,11,NUM,Paint.Align.CENTER);
         // coolant: C .. H, red from 110 °C
         for(int k=(int)T_MIN;k<=T_MAX;k+=10){float d=-SMALL_SPAN+2*SMALL_SPAN*(k-T_MIN)/(T_MAX-T_MIN);tick(c,SMX,TMY,SR-3,k%30==10?9:5,d,1.5f,k>=HOT?RED_ZONE:TICK);}
         bold(c,"C",px(SMX,SR-18,-SMALL_SPAN),py(TMY,SR-18,-SMALL_SPAN)+5,13,NUM,Paint.Align.CENTER);bold(c,"H",px(SMX,SR-18,SMALL_SPAN),py(TMY,SR-18,SMALL_SPAN)+5,13,RED_ZONE,Paint.Align.CENTER);
-        bold(c,t("냉각수"),SMX,TMY+23,11,NUM,Paint.Align.CENTER);
+        bold(c,t("냉각수"),SMX,TMY+31,11,NUM,Paint.Align.CENTER);
         dot(c,LAMP_X,LAMP_Y,15,0xff9a9a9a);dot(c,LAMP_X,LAMP_Y,12,0xff2a1a12);bold(c,"H",LAMP_X,LAMP_Y+5,13,0xff5a3a2a,Paint.Align.CENTER);   // the overheat lamp, dark until 110 °C
         return b;
     }

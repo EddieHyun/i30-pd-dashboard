@@ -27,7 +27,8 @@ final class HudCluster extends ClusterKit {
             else for(float x=-88;x<-40;x+=12){segR(c,x,y,Math.min(x+7,-40),y,roll,2);segR(c,Math.max(40,-x-7),y,-x,y,roll,2);}   // dashed below the horizon
             segR(c,-88,y+tick,-88,y,roll,2);segR(c,88,y,88,y+tick,roll,2);
             String lbl=(k>0?"+":"-")+Fmt.f("%.1f",Math.abs(k)*0.2f);
-            mono(c,lbl,rx(-96,y,roll),ry(-96,y,roll)+5,14,G,Paint.Align.RIGHT);mono(c,lbl,rx(96,y,roll),ry(96,y,roll)+5,14,G,Paint.Align.LEFT);
+            float lx=rx(-96,y,roll),rxx=rx(96,y,roll);   // a label the clip would cut in half (banked) is left out, not shown as ".8"
+            float lw=width(lbl,14,android.graphics.Typeface.MONOSPACE);if(lx-lw>=260)mono(c,lbl,lx,ry(-96,y,roll)+5,14,G,Paint.Align.RIGHT);if(rxx+lw<=540)mono(c,lbl,rxx,ry(96,y,roll)+5,14,G,Paint.Align.LEFT);
         }
         c.restore();
         // bank arc and pointer
@@ -50,7 +51,7 @@ final class HudCluster extends ClusterKit {
         // text blocks
         float mode=v(Telemetry.DRIVE_MODE);
         String[][] tl={{"MODE",Float.isNaN(mode)?"—":Telemetry.driveModeLabel((int)mode)},{"GEAR",gear()},{"THR",fmt("%.0f",pedal)+"%"},{"BST",fmt("%+.2f",boost)}};
-        for(int i=0;i<4;i++){mono(c,tl[i][0],168,126+i*22,14,GD,Paint.Align.LEFT);mono(c,tl[i][1],208,126+i*22,16,G,Paint.Align.LEFT);}
+        for(int i=0;i<4;i++){mono(c,tl[i][0],164,126+i*22,13,GD,Paint.Align.LEFT);mono(c,tl[i][1],200,126+i*22,15,G,Paint.Align.LEFT);}
         float gsum=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
         String[][] tr={{"G",fmt("%.2f",gsum)},{"BRK",fmt("%.0f",brake)+" bar"},{"STR",Float.isNaN(steer)?"—":(steer>0?"R":"L")+Math.abs(Math.round(steer))},{"TMP",fmt("%.0f",cool)+"C"}};
         for(int i=0;i<4;i++){mono(c,tr[i][0],576,126+i*22,14,GD,Paint.Align.RIGHT);mono(c,tr[i][1],636,126+i*22,16,G,Paint.Align.RIGHT);}
@@ -88,6 +89,6 @@ final class HudCluster extends ClusterKit {
         path.close();poly(c,0xff000000);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(col(G));c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);
         mono(c,Float.isNaN(val)?"—":String.valueOf(Math.round(side>0?RpmText.step(val):val)),bx+bw/2,mid+8,21,G,Paint.Align.CENTER);
-        mono(c,label,x+w/2,top-8,15,G,Paint.Align.CENTER);
+        mono(c,label,x+w/2,top-14,15,G,Paint.Align.CENTER);   // up off the tape's top number
     }
 }

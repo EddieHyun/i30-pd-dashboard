@@ -94,7 +94,7 @@ final class CassetteCluster extends ClusterKit {
         String sp=Float.isNaN(spd)?"---":String.valueOf(Math.round(spd));while(sp.length()<3)sp=" "+sp;
         seg7(c,sp,662,378,52,VF,VF_OFF,false);
         bold(c,"km/h",672,428,13,VF,Paint.Align.LEFT);
-        bold(c,gear(),774,402,22,VF,Paint.Align.RIGHT);bold(c,fmt("%,.0f",RpmText.step(rpm))+" rpm",774,428,14,VF,Paint.Align.RIGHT);
+        bold(c,gear(),774,402,22,VF,Paint.Align.RIGHT);bold(c,fmt("%,.0f",RpmText.step(rpm))+" rpm",774,462,13,VF,Paint.Align.RIGHT);   // bottom row: beside km/h it ran into it
         bold(c,playing?"AUTO REVERSE · PLAY":"AUTO REVERSE · STOP",552,462,11,0xff3a9a78,Paint.Align.LEFT);
     }
     /** A key press drives the media (VehicleDash reads keyCmd) and makes the only click. */
@@ -136,7 +136,7 @@ final class CassetteCluster extends ClusterKit {
             float ly=py(cy,rad+18,d);if(ly>y+14)bold(c,l[i],px(cx,rad+18,d),ly+4,11,col,Paint.Align.CENTER);}
         text(c,"VU",cx,y+80,18,0xff3a3122,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         bold(c,label,x+16,y+102,12,0xff3a3122,Paint.Align.LEFT);bold(c,sub,x+228,y+102,12,0xff3a3122,Paint.Align.RIGHT);
-        c.save();c.clipRect(x+8,y+8,x+236,y+110);
+        c.save();c.clipRect(x+8,y+8,x+236,y+90);   // the needle stops above the label row (it ran through "+1.10 / 1.5 bar")
         float d=-50+clamp(n,0,1.02f)*100;line(c,cx,cy,px(cx,rad+4,d),py(cy,rad+4,d),1.6f,0xff111111);
         c.restore();
         dot(c,x+226,y+18,4,n>0.72f?0xffff3a2a:0xff4a1a14);
