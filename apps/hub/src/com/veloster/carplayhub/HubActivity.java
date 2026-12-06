@@ -104,6 +104,9 @@ public final class HubActivity extends Activity {
         pill(bar,"Language / 언어",150,new Runnable(){public void run(){LanguageSettings.show(HubActivity.this,new Runnable(){public void run(){render();QuickEntryService.restore(HubActivity.this);}});}});
         pill(bar,UiText.t("닫기"),90,new Runnable(){public void run(){finish();}});
         root.addView(bar,new LinearLayout.LayoutParams(-1,48));
+        // 문의용 상태 한 줄: one photo of this screen tells which builds and what is changed
+        if(home){TextView line=label(SupportLog.status(versionOf(SupportLog.DASHBOARD),versionOf(getPackageName()),prop("sys.usb.config")),13,MUT,false);
+            line.setSingleLine(true);line.setEllipsize(android.text.TextUtils.TruncateAt.END);root.addView(line);}
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this); content.setOrientation(1); scroll.addView(content);
         if(home){   // two columns: launch and tools on the left (scrolls), settings on the right
@@ -422,6 +425,10 @@ public final class HubActivity extends Activity {
             final String answer=result;usbBusy=false;
             runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-usb-mode").start();
+    }
+    private String versionOf(String name){try{return getPackageManager().getPackageInfo(name,0).versionName;}catch(Exception e){return null;}}
+    private static String prop(String key){
+        try{return (String)Class.forName("android.os.SystemProperties").getMethod("get",String.class,String.class).invoke(null,key,"");}catch(Exception e){return "";}
     }
     private void radioPage() {
         text(UiText.t("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다."));

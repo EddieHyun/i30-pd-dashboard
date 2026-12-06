@@ -198,6 +198,8 @@ public final class UiText {
         EN.put("USB 디버깅 ON 명령을 보냈습니다(엔지니어 모드 Factory Test와 같은 명령). 몇 초 뒤 PC를 연결하세요. 내비게이션을 재시작하면 일반 USB(CarPlay)로 돌아갑니다.","USB debugging ON sent (the same command as Engineer Mode Factory Test). Connect the PC in a few seconds. Restarting the head unit returns to normal USB (CarPlay).");
         EN.put("USB 디버깅 · 시동 안내 건너뛰기 · 블루투스 등","USB debugging · skip the start-up notice · Bluetooth and more");
         EN.put("USB 메모리 맨 위에 i30-update 폴더를 넣고 다시 꽂으세요.","Put the i30-update folder at the top of a USB stick and plug it in again.");
+        EN.put("USB 메모리를 빼서 문의할 때 이 파일을 보내 주세요. 연락처·메시지·위치 좌표는 지웠습니다.","Take out the USB stick and send this file with your question. Contacts, messages and location coordinates were removed.");
+        EN.put("USB 메모리를 찾지 못했거나 쓸 수 없습니다. USB 메모리(FAT32)를 꽂고 다시 누르세요.","No writable USB stick found. Plug in a USB stick (FAT32) and press again.");
         EN.put("USB 메모리를 확인하는 중…","Checking USB sticks…");
         EN.put("USB 모드 전환 실패: ","USB mode request failed: ");
         EN.put("USB 모드 전환 요청이 거부되었습니다.","The USB mode request was denied.");
@@ -642,6 +644,8 @@ public final class UiText {
         EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
         EN.put("레트로 8종","Retro 8");
+        EN.put("로그 저장","Save log");
+        EN.put("로그 저장 실패: ","Log save failed: ");
         EN.put("로즈","Rose");
         EN.put("루트 권한 확인","Checking root access");
         EN.put("루트 권한으로 시스템 글꼴 설정(/system/etc/system_fonts.xml)을 바꾸며, 재부팅해야 반영됩니다. 처음 바꾸기 전 설정은 /data/local/tmp/vn-fonts에 보관됩니다.","This changes the system font settings (/system/etc/system_fonts.xml) as root and shows after a reboot. The settings from before the first change are kept in /data/local/tmp/vn-fonts.");
@@ -1060,6 +1064,7 @@ public final class UiText {
         EN.put("안드로이드 블루투스 어댑터가 없습니다.","No Android Bluetooth adapter is available.");
         EN.put("안드로이드 설정","Android settings");
         EN.put("안전벨트 장력 센서 고장","Seat belt tension sensor failure");
+        EN.put("알 수 없음","unknown");
         EN.put("알림 (OSD)","Alerts (OSD)");
         EN.put("알림 바로가기를 만들지 못했습니다. 서비스가 중지되었습니다.","Could not create the shortcut notification. The service has stopped.");
         EN.put("알림 채널 · 앞 스피커","Alert channel · front speakers");
@@ -1428,12 +1433,14 @@ public final class UiText {
         EN.put("저속 시간","Slow time");
         EN.put("저장","Save");
         EN.put("저장 / Save","Save");
+        EN.put("저장 시각","Saved at");
         EN.put("저장공간","Storage");
         EN.put("저장된 고장코드가 없습니다.","No stored trouble codes.");
         EN.put("저장된 고장코드를 모두 지웁니다.","Clears all stored trouble codes.");
         EN.put("저장된 기록을 모두 지울까요?","Clear all kept records?");
         EN.put("저장해 둔 설정을 읽지 못했습니다.","Could not read the saved settings.");
         EN.put("저장해 둔 설정이 있습니다","Saved settings found");
+        EN.put("저장했습니다: ","Saved: ");
         EN.put("저항 낮음","Resistance low");
         EN.put("저항 높음","Resistance high");
         EN.put("저항 범위 벗어남","Resistance out of range");
@@ -1482,6 +1489,7 @@ public final class UiText {
         EN.put("정비 기록","Service records");
         EN.put("정상","Normal");
         EN.put("정속 주행","Steady cruise");
+        EN.put("정식","release");
         EN.put("정지","Stops");
         EN.put("정지 유지 · 곧 트리 시작","Hold still · tree starting");
         EN.put("정지에서 출발","Launch from a stop");

@@ -1914,5 +1914,7 @@
   "달리면서 가속": "Accelerate",
   "100에서 급제동": "Brake hard from 100",
   "측정하는 중": "MEASURING",
-  "BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실": "BEST and MAX are this drive's · tap a run for the kept records"
+  "BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실": "BEST and MAX are this drive's · tap a run for the kept records",
+  "알 수 없음": "unknown",
+  "정식": "release"
 }
