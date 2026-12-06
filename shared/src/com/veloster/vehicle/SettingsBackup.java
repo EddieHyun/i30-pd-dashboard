@@ -73,4 +73,147 @@ public final class SettingsBackup {
         java.io.DataInputStream in=new java.io.DataInputStream(new java.io.FileInputStream(f));try{in.readFully(b);}finally{in.close();}
         return new String(b,"UTF-8");
     }
+
+    // ---- 설정 내보내기 · 가져오기 (USB): one readable JSON file at the stick's root --------------------------------------
+    /** Where the head unit mounts USB sticks: /storage/usb0 on the PD (seen in the car's boot records). Not /storage/sdcard1,
+     *  which is the navigation map card here. My Apps' USB update reads the same list (UsbInstaller.ROOTS). */
+    public static final String[] USB_ROOTS={"/storage/usb0","/storage/usb1","/storage/usb2","/storage/usb3","/mnt/usb","/mnt/usb0","/mnt/usb_storage"};
+    public static final String USB_FILE="i30pd_settings.json",APP="i30pd-dashboard";
+    /** The preference files that hold settings. Not 기록실 (pit_vehicle_records) nor the font state (vn_fonts: this unit's files). */
+    public static final String[] USB_PREFS={"pit_vehicle_ui","nmode_vehicle_gauges","nmode_vehicle_graphs","ui_language","car3d","neon_drive"};
+    /** Kept out of the file and left as they are on import: records and what this car taught the app (power curve, speed
+     *  calibration, DPF regen odometer), 정비 기록, the restore question, the stock-changing USB switch, the last location. */
+    public static boolean setting(String file,String key){
+        if(file.equals("neon_drive"))return !key.equals("lat")&&!key.equals("lon");
+        if(!file.equals("pit_vehicle_ui"))return true;
+        return !key.startsWith("maint_")&&!key.startsWith("speed_cal_")&&!key.equals(ASKED)&&!key.equals("power_curve")
+            &&!key.equals("dpf_regen_end_odo")&&!key.equals("usb_debug_at_boot");
+    }
+    private static boolean known(String file){for(String f:USB_PREFS)if(f.equals(file))return true;return false;}
+
+    /** The settings as JSON: the app and its version first, then one object per preference file (keys in order). */
+    public static String toJson(String version,String saved,Map<String,? extends Map<String,?>> files){
+        StringBuilder b=new StringBuilder("{\n  \"app\": ").append(q(APP)).append(",\n  \"version\": ").append(q(version))
+            .append(",\n  \"saved\": ").append(q(saved)).append(",\n  \"settings\": {");
+        String fs="";
+        for(String f:USB_PREFS){Map<String,?> m=files.get(f);if(m==null)continue;
+            b.append(fs).append("\n    ").append(q(f)).append(": {");fs=",";String ks="";
+            for(Map.Entry<String,?> e:new TreeMap<String,Object>(m).entrySet()){Object v=e.getValue();
+                if(!setting(f,e.getKey())||line(f,e.getKey(),v)==null)continue;
+                String j=v instanceof String?q((String)v):v instanceof Float&&(((Float)v).isNaN()||((Float)v).isInfinite())?"null":String.valueOf(v);   // a float always prints a '.' or 'E': it reads back as a float
+                b.append(ks).append("\n      ").append(q(e.getKey())).append(": ").append(j);ks=",";}
+            b.append(ks.isEmpty()?"}":"\n    }");}
+        return b.append(fs.isEmpty()?"}":"\n  }").append("\n}\n").toString();
+    }
+    /** A JSON file's object, or an IllegalArgumentException when it is not JSON. Integers read as Integer (Long when larger),
+     *  numbers with '.' or 'e' as Float, null as null; arrays read as lists (nothing of ours has one: a later version's key). */
+    @SuppressWarnings("unchecked")
+    public static Map<String,Object> parseJson(String text){
+        Object[] r=new Object[1];int i=value(text,skip(text,0),r);
+        if(skip(text,i)!=text.length()||!(r[0] instanceof Map))throw new IllegalArgumentException("not a JSON object");
+        return (Map<String,Object>)r[0];
+    }
+    /** The app version the file names, or "" (a hand-made file). */
+    public static String version(Map<String,Object> json){Object v=json.get("version");return v instanceof String?(String)v:"";}
+    /** The preference files after an import: each known file's settings become the file's values (a key the file lacks goes
+     *  back to its default, one the app does not know is ignored); records and learned values stay as they are. A value of
+     *  another type than the one in use is converted when it can be (7 for a float), else skipped. One way back to the
+     *  dashboard stays: the floating window off never comes with 내 앱's button hidden (FloatPanel.keepWayBack). */
+    @SuppressWarnings("unchecked")
+    public static Map<String,Map<String,Object>> imported(Map<String,Object> json,Map<String,? extends Map<String,?>> current){
+        Object s=json.get("settings");if(!(s instanceof Map))throw new IllegalArgumentException("no settings");
+        Map<String,Object> in=(Map<String,Object>)s;Map<String,Map<String,Object>> out=new TreeMap<String,Map<String,Object>>();
+        for(String f:USB_PREFS){
+            Map<String,?> cur=current.get(f);Object o=in.get(f);
+            if(cur==null&&!(o instanceof Map))continue;
+            Map<String,Object> m=new TreeMap<String,Object>();
+            if(cur!=null)for(Map.Entry<String,?> e:cur.entrySet())if(!setting(f,e.getKey()))m.put(e.getKey(),e.getValue());
+            if(o instanceof Map)for(Map.Entry<String,Object> e:((Map<String,Object>)o).entrySet()){
+                if(!setting(f,e.getKey()))continue;
+                Object v=coerce(e.getValue(),cur==null?null:cur.get(e.getKey()));if(v!=null)m.put(e.getKey(),v);}
+            out.put(f,m);}
+        Map<String,Object> ui=out.get("pit_vehicle_ui");
+        if(ui!=null){Object shape=ui.get("float_shape");if(!(shape instanceof Integer)||(Integer)shape==0)ui.put("float_hide_button",false);}   // 0 = FloatPanel.OFF, also the default
+        return out;
+    }
+    private static Object coerce(Object v,Object cur){
+        if(!(v instanceof Integer||v instanceof Long||v instanceof Float||v instanceof Boolean||v instanceof String))return null;   // null, lists, objects
+        if(cur==null||cur.getClass()==v.getClass())return v;   // ponytail: a key absent here keeps the file's type (no Long key exists yet)
+        if(cur instanceof Float&&(v instanceof Integer||v instanceof Long))return ((Number)v).floatValue();
+        if(cur instanceof Long&&v instanceof Integer)return ((Integer)v).longValue();
+        return null;
+    }
+    /** What an import changes, for the question before it: the groups touched (by name) and how many values. */
+    public static String changes(Map<String,? extends Map<String,?>> current,Map<String,Map<String,Object>> after){
+        java.util.LinkedHashSet<String> groups=new java.util.LinkedHashSet<String>();int n=0;
+        for(Map.Entry<String,Map<String,Object>> f:after.entrySet()){
+            Map<String,?> cur=current.get(f.getKey());if(cur==null)cur=new TreeMap<String,Object>();
+            java.util.TreeSet<String> keys=new java.util.TreeSet<String>(f.getValue().keySet());keys.addAll(cur.keySet());
+            for(String k:keys){Object a=cur.get(k),b=f.getValue().get(k);if(a==null?b==null:a.equals(b))continue;n++;groups.add(group(f.getKey(),k));}}
+        if(n==0)return "";
+        StringBuilder b=new StringBuilder();for(String g:groups)b.append(b.length()>0?", ":"").append(g);
+        return b.append(" (").append(n).append(")").toString();
+    }
+    /** The 설정 group a value belongs to, as the settings screen names it. */
+    static String group(String file,String k){
+        if(file.equals("nmode_vehicle_gauges")||file.equals("nmode_vehicle_graphs"))return "칸 구성";
+        if(file.equals("ui_language")||k.equals("language")||k.equals("torque_unit")||k.equals("rpm_step")||k.equals("clock_12h"))return "언어 · 단위";
+        if(file.equals("car3d")||k.startsWith("car3d_"))return "내 차 3D";
+        if(file.equals("neon_drive"))return "네온 드라이브";
+        if(k.startsWith("float_"))return "플로팅 창";
+        if(k.startsWith("cluster_"))return "화면 배치 · 순서";
+        if(k.startsWith("mode_"))return "주행 모드";
+        if(k.startsWith("tile_")||k.startsWith("overview_style_"))return "칸 구성";
+        if(k.equals("theme")||k.equals("car_paint")||k.equals("sky_8bit")||k.startsWith("plate_")||k.startsWith("analog_")||k.startsWith("retro_"))return "테마 · 색";
+        if(k.startsWith("engine_sound"))return "엔진 사운드";
+        if(k.startsWith("shift_")||k.startsWith("downshift_")||k.startsWith("lambda_")||k.equals("redline")||k.equals("shift_target"))return "변속 알림";
+        if(k.startsWith("speed_chime")||k.equals("fx_vol")||k.equals("cassette_click")||k.startsWith("eco_coin"))return "효과음 · 차임";
+        if(k.equals("header_logo"))return "로고";
+        if(k.startsWith("navi_"))return "내비";
+        return "기타";
+    }
+
+    // ---- a small JSON reader (Android 4.2's org.json is not on the host test path) -------------------------------------
+    private static String q(String s){
+        StringBuilder b=new StringBuilder("\"");
+        for(int i=0;i<s.length();i++){char c=s.charAt(i);
+            if(c=='"'||c=='\\')b.append('\\').append(c);else if(c=='\n')b.append("\\n");else if(c=='\r')b.append("\\r");else if(c=='\t')b.append("\\t");
+            else if(c<0x20)b.append(String.format("\\u%04x",(int)c));else b.append(c);}
+        return b.append('"').toString();
+    }
+    private static int skip(String s,int i){while(i<s.length()&&Character.isWhitespace(s.charAt(i)))i++;return i;}
+    private static IllegalArgumentException bad(int i){return new IllegalArgumentException("JSON error at "+i);}
+    private static int value(String s,int i,Object[] r){
+        if(i>=s.length())throw bad(i);char c=s.charAt(i);
+        if(c=='{'){Map<String,Object> m=new TreeMap<String,Object>();i=skip(s,i+1);
+            if(i<s.length()&&s.charAt(i)=='}'){r[0]=m;return i+1;}
+            while(true){if(i>=s.length()||s.charAt(i)!='"')throw bad(i);
+                i=string(s,i,r);String k=(String)r[0];i=skip(s,i);if(i>=s.length()||s.charAt(i)!=':')throw bad(i);
+                i=value(s,skip(s,i+1),r);m.put(k,r[0]);i=skip(s,i);
+                if(i<s.length()&&s.charAt(i)==','){i=skip(s,i+1);continue;}
+                if(i<s.length()&&s.charAt(i)=='}'){r[0]=m;return i+1;}throw bad(i);}}
+        if(c=='['){java.util.List<Object> l=new java.util.ArrayList<Object>();i=skip(s,i+1);
+            if(i<s.length()&&s.charAt(i)==']'){r[0]=l;return i+1;}
+            while(true){i=value(s,i,r);l.add(r[0]);i=skip(s,i);
+                if(i<s.length()&&s.charAt(i)==','){i=skip(s,i+1);continue;}
+                if(i<s.length()&&s.charAt(i)==']'){r[0]=l;return i+1;}throw bad(i);}}
+        if(c=='"')return string(s,i,r);
+        for(String w:new String[]{"true","false","null"})if(s.startsWith(w,i)){r[0]=w.equals("null")?null:Boolean.valueOf(w);return i+w.length();}
+        int e=i;while(e<s.length()&&"+-0123456789.eE".indexOf(s.charAt(e))>=0)e++;
+        String n=s.substring(i,e);if(n.isEmpty())throw bad(i);
+        try{if(n.indexOf('.')<0&&n.indexOf('e')<0&&n.indexOf('E')<0){long v=Long.parseLong(n);r[0]=v==(int)v?(Object)Integer.valueOf((int)v):(Object)Long.valueOf(v);}
+            else r[0]=Float.valueOf(n);}catch(NumberFormatException x){throw bad(i);}
+        return e;
+    }
+    private static int string(String s,int i,Object[] r){
+        StringBuilder b=new StringBuilder();i++;
+        while(i<s.length()){char c=s.charAt(i++);
+            if(c=='"'){r[0]=b.toString();return i;}
+            if(c!='\\'){b.append(c);continue;}
+            if(i>=s.length())break;char n=s.charAt(i++);
+            switch(n){case 'n':b.append('\n');break;case 't':b.append('\t');break;case 'r':b.append('\r');break;case 'b':b.append('\b');break;case 'f':b.append('\f');break;
+                case 'u':if(i+4>s.length())throw bad(i);try{b.append((char)Integer.parseInt(s.substring(i,i+4),16));}catch(NumberFormatException x){throw bad(i);}i+=4;break;
+                default:b.append(n);}}
+        throw bad(i);
+    }
 }

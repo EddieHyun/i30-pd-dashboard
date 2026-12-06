@@ -27,9 +27,8 @@ import java.util.List;
  * replacing itself ends this process (MY_PACKAGE_REPLACED then reports it).
  */
 public final class UsbInstaller {
-    /** Where the head unit mounts USB sticks: /storage/usb0 on the PD (seen in the car's boot records). Not /storage/sdcard1,
-     *  which is the navigation map card here. */
-    public static final String[] ROOTS = {"/storage/usb0", "/storage/usb1", "/storage/usb2", "/storage/usb3", "/mnt/usb", "/mnt/usb0", "/mnt/usb_storage"};
+    /** Where the head unit mounts USB sticks (one list with the dashboard's 설정 내보내기 · 가져오기). */
+    public static final String[] ROOTS = com.veloster.vehicle.SettingsBackup.USB_ROOTS;
     public static final String PREFS = "usb_update";
     private static final int INSTALL_REPLACE_EXISTING = 2;
 

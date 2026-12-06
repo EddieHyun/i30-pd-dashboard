@@ -199,11 +199,15 @@ public final class UiText {
         EN.put("USB 디버깅 ON 명령을 보냈습니다(엔지니어 모드 Factory Test와 같은 명령). 몇 초 뒤 PC를 연결하세요. 내비게이션을 재시작하면 일반 USB(CarPlay)로 돌아갑니다.","USB debugging ON sent (the same command as Engineer Mode Factory Test). Connect the PC in a few seconds. Restarting the head unit returns to normal USB (CarPlay).");
         EN.put("USB 디버깅 · 시동 안내 건너뛰기 · 블루투스 등","USB debugging · skip the start-up notice · Bluetooth and more");
         EN.put("USB 메모리 맨 위에 i30-update 폴더를 넣고 다시 꽂으세요.","Put the i30-update folder at the top of a USB stick and plug it in again.");
+        EN.put("USB 메모리를 찾지 못했습니다 (FAT32)","No USB stick found (FAT32)");
         EN.put("USB 메모리를 확인하는 중…","Checking USB sticks…");
         EN.put("USB 모드 전환 실패: ","USB mode request failed: ");
         EN.put("USB 모드 전환 요청이 거부되었습니다.","The USB mode request was denied.");
         EN.put("USB 업데이트","USB update");
+        EN.put("USB에 i30pd_settings.json이 없습니다","No i30pd_settings.json on the USB stick");
         EN.put("USB에 든 버전","Version on the stick");
+        EN.put("USB에 쓰지 못했습니다","Could not write to USB");
+        EN.put("USB에 저장했습니다","Saved to USB");
         EN.put("USB에서 i30-update 폴더를 찾지 못했습니다","No i30-update folder found on the USB stick");
         EN.put("V6 트윈터보","V6 twin-turbo");
         EN.put("V8 크로스플레인","V8 cross-plane");
@@ -249,6 +253,7 @@ public final class UiText {
         EN.put("가장자리 버튼 + 알림","Floating + notification");
         EN.put("가장자리 버튼 + 알림 / Floating + notification","Floating + notification");
         EN.put("가장자리 버튼을 표시할 수 없어 알림 바로가기를 유지합니다. 시스템의 다른 앱 위 표시 권한을 확인하세요.","The floating button could not be shown. The notification remains. Check permission to display over other apps.");
+        EN.put("가져오기","Import");
         EN.put("가혹","Severe");
         EN.put("가혹 (비포장 · 견인 · 영업용 등)","Severe (unpaved, towing, commercial …)");
         EN.put("가혹 근거","Severe-use evidence");
@@ -388,6 +393,8 @@ public final class UiText {
         EN.put("기기 페어링","Pair device");
         EN.put("기기 페어링 상태를 확인할 수 없습니다.","The pairing state could not be verified.");
         EN.put("기록","Records");
+        EN.put("기록 · 정비 · 배운 출력 곡선은 그대로 · 앱이 다시 시작됩니다","Records, maintenance and the learned power curve are kept · the app restarts");
+        EN.put("기록 · 정비 · 배운 출력 곡선은 넣지 않습니다","Records, maintenance and the learned power curve are not included");
         EN.put("기록 · 측정","Records · readings");
         EN.put("기록 없음 · 눌러서 입력","No record · tap to enter");
         EN.put("기록 중","Recording");
@@ -420,6 +427,7 @@ public final class UiText {
         EN.put("기존 설정 복구","Restore original settings");
         EN.put("기존 핫스팟 설정을 읽지 못했습니다. 백업 불가로 변경하지 않았습니다.","Could not read the existing hotspot configuration. No backup or changes were made.");
         EN.put("기존 핫스팟이 이미 켜져 있습니다. 설정을 변경하지 않았습니다.","The existing hotspot is already on. No settings were changed.");
+        EN.put("기타","Other");
         EN.put("긴 비프","Long beep");
         EN.put("길게","long");
         EN.put("길안내 띠","Guidance band");
@@ -449,8 +457,10 @@ public final class UiText {
         EN.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","Open My Apps; drag to move");
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
+        EN.put("내 차 3D","My car 3D");
         EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
         EN.put("내림 변속 때 짧은 팝 · 0 %면 끔","Short pops as you shift down · 0 % = off");
+        EN.put("내보내기 · 가져오기 · USB의 i30pd_settings.json (FAT32) · 기록은 그대로","Export · import · i30pd_settings.json on USB (FAT32) · records kept");
         EN.put("내부 고장","Internal failure");
         EN.put("내부 전자 회로 고장","Internal electronic circuit failure");
         EN.put("내비","Navi");
@@ -649,6 +659,7 @@ public final class UiText {
         EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
         EN.put("레트로 8종","Retro 8");
+        EN.put("로고","Logo");
         EN.put("로즈","Rose");
         EN.put("루트 권한 확인","Checking root access");
         EN.put("루트 권한으로 시스템 글꼴 설정(/system/etc/system_fonts.xml)을 바꾸며, 재부팅해야 반영됩니다. 처음 바꾸기 전 설정은 /data/local/tmp/vn-fonts에 보관됩니다.","This changes the system font settings (/system/etc/system_fonts.xml) as root and shows after a reboot. The settings from before the first change are kept in /data/local/tmp/vn-fonts.");
@@ -709,6 +720,7 @@ public final class UiText {
         EN.put("미사용","Off");
         EN.put("미사용 · 상단 바와 목록에 안 나옴","Not in use · not on the bar or the list");
         EN.put("바꾼 순정 설정","Changed factory settings");
+        EN.put("바뀌는 것","Changes");
         EN.put("바디 (BCM)","Body (BCM)");
         EN.put("바디 (에어백 · 공조 · 편의장치)","Body (airbags · climate control · convenience features)");
         EN.put("바디 제어기(BCM)와 통신 끊김","Lost communication with body control module (BCM)");
@@ -765,6 +777,7 @@ public final class UiText {
         EN.put("변속 목표에서 깜빡일 때 울림 · 앞 스피커","Sounds with the shift flash · front speakers");
         EN.put("변속 목표에서 울림 · 맞춤 소리 화면에선 클러치를 뗐을 때만","At the shift target · on match-sound screens only with the clutch out");
         EN.put("변속 목표에서 울림 · 항상 = 플로팅 창에서도 · 맞춤 소리 화면에선 클러치 뗐을 때만","At the shift target · Always = with the floating window too · match-sound screens: clutch out");
+        EN.put("변속 알림","Shift alert");
         EN.put("변속 알림음","Shift beep");
         EN.put("변속 크랙 (시험)","Shift crack (trial)");
         EN.put("변속 표시·음악","Shift lights, music");
@@ -921,9 +934,13 @@ public final class UiText {
         EN.put("선택한 칸 · %d번","Chosen cell · %d");
         EN.put("설명 / Help","Help");
         EN.put("설정","Settings");
+        EN.put("설정 가져오기 (USB)","Import settings (USB)");
+        EN.put("설정 내보내기 (USB)","Export settings (USB)");
         EN.put("설정 되돌리기","Restore settings");
+        EN.put("설정 백업 (USB)","Settings backup (USB)");
         EN.put("설정 복원 확인. 백업 표시 삭제 실패로 다음 실행 때 재확인 필요.","Settings restoration verified, but the backup marker could not be cleared. Check again next time.");
         EN.put("설정 상태 확인 불가","Setting unavailable");
+        EN.put("설정 파일을 읽지 못했습니다","Could not read the settings file");
         EN.put("설정: ","Setting: ");
         EN.put("설정: OFF","Setting: OFF");
         EN.put("설정: ON","Setting: ON");
@@ -1572,6 +1589,7 @@ public final class UiText {
         EN.put("주행 시간","Trip time");
         EN.put("주행 중에는 설치할 수 없습니다","Cannot install while driving");
         EN.put("주행 중에는 설치할 수 없음 · 정차 후","Not while driving · stop first");
+        EN.put("주행 중에는 할 수 없습니다 · 정차 후","Not while driving · stop first");
         EN.put("주행 중이라 미룸","moving, postponed");
         EN.put("주행·자세","Motion");
         EN.put("주행가능 ","Range ");
@@ -1603,6 +1621,7 @@ public final class UiText {
         EN.put("지금 G","G now");
         EN.put("지금 런","Current run");
         EN.put("지금 모양에 입힌 모습 · 누르면 바로 적용","Shown on the current shape · a tap applies it");
+        EN.put("지금 설정과 같습니다","Same as the current settings");
         EN.put("지금 설치","Install now");
         EN.put("지금 속도","Speed now");
         EN.put("지금 연비 ","Now ");
@@ -1724,6 +1743,7 @@ public final class UiText {
         EN.put("카키","Khaki");
         EN.put("칸"," cells");
         EN.put("칸 값 바꾸기","Change value");
+        EN.put("칸 구성","Tiles");
         EN.put("칸 막대","Segments");
         EN.put("칸 수","Cells");
         EN.put("칸을 누르면 값 바꾸기","Tap a cell to change its value");
@@ -1800,6 +1820,7 @@ public final class UiText {
         EN.put("터보·연료","Turbo · fuel");
         EN.put("터보를 식히는 중이에요","Letting the turbo cool");
         EN.put("테마","Theme");
+        EN.put("테마 · 색","Theme · colour");
         EN.put("테마 따라","Theme");
         EN.put("토크","Torque");
         EN.put("토크 (계산)","Torque (calc.)");
@@ -1902,6 +1923,8 @@ public final class UiText {
         EN.put("홀 · 짝, % (아직 어느 쪽인지 모름)","odd · even, % (which pair is real: unknown)");
         EN.put("홀수단","Odd");
         EN.put("화면","Screens");
+        EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
+        EN.put("화면 배치 · 순서","Screens · order");
         EN.put("화면 잠금 상태를 추적할 수 없어 알림만 표시합니다.","Screen lock state cannot be tracked. Only the notification is shown.");
         EN.put("화이트","White");
         EN.put("확대","scaled up");
@@ -1919,6 +1942,7 @@ public final class UiText {
         EN.put("회전교차로","Roundabout");
         EN.put("횡가속","Lateral G");
         EN.put("효과음","Effects");
+        EN.put("효과음 · 차임","Sound effects · chime");
         EN.put("효과음 음량","Effects volume");
         EN.put("후드","Hood");
         EN.put("후드 열림","Hood open");
