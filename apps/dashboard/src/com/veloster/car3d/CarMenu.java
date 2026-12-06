@@ -7,19 +7,22 @@ package com.veloster.car3d;
  */
 public final class CarMenu {
     public static final long SHOW_MS = 4000;
-    private boolean docked;
+    private boolean docked, chips;
     private long until;
 
     public void dock(boolean on) { docked = on; if (!on) until = 0; }
     public boolean shown(long now) { return docked && now < until; }
-    public void show(long now) { if (docked) until = now + SHOW_MS; }
+    /** The test buttons: docked, they go with the strip's 4 s (12-06 car: they stayed after the strip went). */
+    public boolean chips(long now) { return chips && (!docked || shown(now)); }
+    /** Entering the page: the strip only. */
+    public void show(long now) { chips = false; if (docked) until = now + SHOW_MS; }
     public void keep(long now) { if (shown(now)) until = now + SHOW_MS; }
 
-    /** A tap on the car / empty screen (not a drag): the test buttons' new state. */
-    public boolean tapEmpty(long now, boolean chips) {
-        if (!docked) return !chips;
-        if (shown(now)) { until = 0; return false; }
-        until = now + SHOW_MS;
-        return true;
+    /** A tap on the car / empty screen (not a drag). */
+    public void tapEmpty(long now) {
+        if (!docked) { chips = !chips; return; }
+        boolean was = shown(now);
+        until = was ? 0 : now + SHOW_MS;
+        chips = !was;
     }
 }

@@ -110,7 +110,10 @@ final class CarView extends FrameLayout implements Runnable {
         if (menuShown(SystemClock.elapsedRealtime())) hud.invalidate();
     }
     /** The HUD redraws when the strip comes or goes (the loop checks each pass). */
-    private void syncMenu(long now) { boolean m = menuShown(now); if (m != menuDrawn) { menuDrawn = m; hud.invalidate(); } }
+    private void syncMenu(long now) {
+        boolean m = menuShown(now), ch = menu.chips(now);
+        if (m != menuDrawn || ch != chipsShown) { menuDrawn = m; chipsShown = ch; hud.invalidate(); }
+    }
     /** The top controls move down under the strip while it shows. */
     private float topShift() { return menuDrawn ? STRIP_H : 0; }
 
@@ -248,7 +251,7 @@ final class CarView extends FrameLayout implements Runnable {
         // (anything else that changes it invalidates it itself); it was every loop, 30 a second.
         int hm = CarProbe.hudMs;
         long st = hm == 0 ? statusKey() : 0;
-        if (!loaded) menu.keep(now);   // the visit's 4 s count from when the car shows
+        if (!loaded || touchDown) menu.keep(now);   // the visit's 4 s count from when the car shows; a finger down holds it
         syncMenu(now);
         if (hm < 0 || touchDown || (hm == 0 ? st != lastStatus || now - lastHud >= 500 : now - lastHud >= hm)) { hud.invalidate(); lastHud = now; lastStatus = st; }
         postDelayed(this, changed || touchDown ? FRAME_MS : IDLE_MS);
@@ -339,7 +342,11 @@ final class CarView extends FrameLayout implements Runnable {
             c.drawLine(BACK_L + 28, BACK_T + 10, BACK_L + 19, BACK_T + 20, p); c.drawLine(BACK_L + 19, BACK_T + 20, BACK_L + 28, BACK_T + 30, p);
             p.setStyle(Paint.Style.FILL);
             text(c, UiText.t("내 차"), 72, 32, 22, WHITE, Paint.Align.LEFT);
-            text(c, status(), 72, 52, 13, state.live ? BLUE : SUB, Paint.Align.LEFT);   // SUB, not MUTED: grey on the bright softbox behind barely read
+            String sub = status(), credit = UiText.t("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0");
+            // a soft dark backing under the two small lines: they barely read over the sunset backdrop (12-06 car)
+            p.setTextSize(13); float bw = p.measureText(sub); p.setTextSize(12); bw = Math.max(bw, p.measureText(credit));
+            p.setColor(0x73000000); r.set(66, 40, 72 + bw + 6, 74); c.drawRoundRect(r, 6, 6, p);
+            text(c, sub, 72, 52, 13, state.live ? BLUE : SUB, Paint.Align.LEFT);   // SUB, not MUTED: grey on the bright softbox behind barely read
             // backdrop
             panel(c, BG_X, VIEW_T, BG_W, VIEW_H, sceneOpen);
             text(c, UiText.t("배경"), BG_X + BG_W / 2, VIEW_T + 26, 15, WHITE, Paint.Align.CENTER);
@@ -355,7 +362,7 @@ final class CarView extends FrameLayout implements Runnable {
             p.setColor(PANEL); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p);
             p.setColor(CarPaint.color(paint)); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(EDGE); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p); p.setStyle(Paint.Style.FILL);
-            text(c, UiText.t("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0"), 72, 69, 12, MUTED, Paint.Align.LEFT);   // CC BY credit (assets/car3d/LICENSE.txt)
+            text(c, credit, 72, 69, 12, MUTED, Paint.Align.LEFT);   // CC BY credit (assets/car3d/LICENSE.txt)
             c.restore();
             if (sh > 0 && strip != null && !strip.isRecycled()) { r.set(0, 0, 800, STRIP_H); c.drawBitmap(strip, null, r, null); }   // recycled: the dashboard trimmed it, back on its next pass
             // message (loading / failure)
@@ -529,6 +536,7 @@ final class CarView extends FrameLayout implements Runnable {
 
     private void tap(float x, float yc, long now) {
         keepMenu();   // any tap on a button keeps the strip up
+        syncMenu(now);   // the 4 s may have run out since the last loop pass: no tap on a button that just went
         float y = yc - topShift();   // the top controls sit under the strip while it shows
         if (sceneOpen) {   // pick a backdrop, or tap anywhere else to close the list
             sceneOpen = false;
@@ -571,7 +579,7 @@ final class CarView extends FrameLayout implements Runnable {
         }
         // A tap on the car / empty screen: the strip (4 s) and the test buttons, or, while the strip shows, both away.
         // Standalone (no dashboard, no strip) it shows / hides the test buttons.
-        chipsShown = menu.tapEmpty(now, chipsShown);
+        menu.tapEmpty(now);
         syncMenu(now);
     }
     private static boolean xIn(float x, float l, float w) { return x >= l && x <= l + w; }
