@@ -28,7 +28,8 @@ final class HudCluster extends ClusterKit {
             segR(c,-88,y+tick,-88,y,roll,2);segR(c,88,y,88,y+tick,roll,2);
             String lbl=(k>0?"+":"-")+Fmt.f("%.1f",Math.abs(k)*0.2f);
             float lx=rx(-96,y,roll),rxx=rx(96,y,roll);   // a label the clip would cut in half (banked) is left out, not shown as ".8"
-            float lw=width(lbl,14,android.graphics.Typeface.MONOSPACE);if(lx-lw>=260)mono(c,lbl,lx,ry(-96,y,roll)+5,14,G,Paint.Align.RIGHT);if(rxx+lw<=540)mono(c,lbl,rxx,ry(96,y,roll)+5,14,G,Paint.Align.LEFT);
+            float lw=width(lbl,14,android.graphics.Typeface.MONOSPACE),ly=ry(-96,y,roll),ryy=ry(96,y,roll);   // and one the top/bottom edge would cut (car 12-06: a "-0.6" sliver at 402)
+            if(lx-lw>=260&&ly-6>=98&&ly+8<=402)mono(c,lbl,lx,ly+5,14,G,Paint.Align.RIGHT);if(rxx+lw<=540&&ryy-6>=98&&ryy+8<=402)mono(c,lbl,rxx,ryy+5,14,G,Paint.Align.LEFT);
         }
         c.restore();
         // bank arc and pointer
@@ -54,16 +55,19 @@ final class HudCluster extends ClusterKit {
         for(int i=0;i<4;i++){mono(c,tl[i][0],164,126+i*22,13,GD,Paint.Align.LEFT);mono(c,tl[i][1],200,126+i*22,15,G,Paint.Align.LEFT);}
         float gsum=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
         String[][] tr={{"G",fmt("%.2f",gsum)},{"BRK",fmt("%.0f",brake)+" bar"},{"STR",Float.isNaN(steer)?"—":(steer>0?"R":"L")+Math.abs(Math.round(steer))},{"TMP",fmt("%.0f",cool)+"C"}};
-        for(int i=0;i<4;i++){mono(c,tr[i][0],576,126+i*22,14,GD,Paint.Align.RIGHT);mono(c,tr[i][1],636,126+i*22,16,G,Paint.Align.RIGHT);}
+        for(int i=0;i<4;i++)rightPair(c,tr[i][0],tr[i][1],126+i*22);
         float co=v(Telemetry.CLUTCH_ODD),ce=v(Telemetry.CLUTCH_EVEN);   // 7DCT clutch odd / even, once the TCU answers; blinks from amber up
         if(!(Float.isNaN(co)&&Float.isNaN(ce))&&(Math.max(Telemetry.clutchLevel(co),Telemetry.clutchLevel(ce))==0||blink(now,400))){
-            mono(c,"CLU",576,214,14,GD,Paint.Align.RIGHT);mono(c,fmt("%.0f",co)+"/"+fmt("%.0f",ce)+"C",636,214,16,G,Paint.Align.RIGHT);}
+            rightPair(c,"CLU",fmt("%.0f",co)+"/"+fmt("%.0f",ce)+"C",214);}
         Calendar k=wallClock();
         mono(c,Fmt.f("%02d:%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE),k.get(Calendar.SECOND)),740,470,15,GD,Paint.Align.RIGHT);
         mono(c,"ODO "+fmt("%.0f",v(Telemetry.ODOMETER)),60,470,15,GD,Paint.Align.LEFT);
         if(!Float.isNaN(rpm)&&rpm>prof.redline-500&&blink(now,400)){outline(c,CX-52,184,CX+52,214,0,2.5f,G);mono(c,"SHIFT",CX,206,22,G,Paint.Align.CENTER);}
         if(!Float.isNaN(brake)&&brake>35)mono(c,"BRAKE "+fmt("%.2f",lon)+" G",CX,334,18,G,Paint.Align.CENTER);
     }
+    /** Right block row: value right-aligned at 636, label at 576 or pushed left of a long value ("100/98C" ran into CLU, car 12-06). */
+    private void rightPair(Canvas c,String label,String value,float y){
+        mono(c,label,Math.min(576,636-width(value,16,android.graphics.Typeface.MONOSPACE)-6),y,14,GD,Paint.Align.RIGHT);mono(c,value,636,y,16,G,Paint.Align.RIGHT);}
     private static float rx(float x,float y,double a){return CX+(float)(x*Math.cos(a)-y*Math.sin(a));}
     private static float ry(float x,float y,double a){return CY+(float)(x*Math.sin(a)+y*Math.cos(a));}
     private void segR(Canvas c,float x1,float y1,float x2,float y2,double a,float w){line(c,rx(x1,y1,a),ry(x1,y1,a),rx(x2,y2,a),ry(x2,y2,a),w,G);}
