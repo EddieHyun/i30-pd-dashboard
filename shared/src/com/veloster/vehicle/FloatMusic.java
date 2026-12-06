@@ -53,8 +53,8 @@ final class FloatMusic {
         switch(skin){
             case FloatSkin.RACE:sInk=0xfff2f6f8;sMut=0xff8fa0a8;sAcc=acc;sTrack=0xff26323a;return;
             case FloatSkin.F1:sInk=0xffffffff;sMut=0xff8fa0a8;sAcc=0xff2fe06a;sTrack=0xff1d2428;sPad=false;sBar=0;return;
-            case FloatSkin.RETRO:sInk=0xffffb347;sMut=0xffc46a1c;sAcc=0xffff9a2e;sTrack=0xff2a1606;sFace=Typeface.MONOSPACE;return;
-            case FloatSkin.VFD:sInk=0xff5ef2d2;sMut=0xb35ef2d2;sAcc=0xff5ef2d2;sTrack=0x1a5ef2d2;return;
+            case FloatSkin.RETRO:sInk=0xffffb347;sMut=0xffe8913a;sAcc=0xffff9a2e;sTrack=0xff2a1606;sFace=Typeface.MONOSPACE;return;
+            case FloatSkin.VFD:sInk=0xff5ef2d2;sMut=0xe65ef2d2;sAcc=0xff5ef2d2;sTrack=0x1a5ef2d2;return;
             case FloatSkin.HUD:sInk=0xff62ff8a;sMut=0xff62ff8a;sAcc=0xff62ff8a;sTrack=0x5562ff8a;sFace=Typeface.MONOSPACE;sShadow=true;sBar=2;return;   // no body: a dark copy under the green
             case FloatSkin.PIXEL:sInk=0xffffffff;sMut=0xffffd84a;sAcc=0xff3ddc5a;sTrack=0xff2a2a2a;return;
             case FloatSkin.VU:sInk=0xff3a3226;sMut=0xff6b5f4a;sAcc=0xffc8302a;sTrack=0x403a3226;sBar=0;return;   // dark ink on the ivory plate
@@ -123,7 +123,7 @@ final class FloatMusic {
         else{p.setStyle(Paint.Style.FILL);p.setColor(sTrack);c.drawRoundRect(r,8*k,8*k,p);say(c,"♪",10*k+a/2,10*k+a*.68f,a*.5f,sAcc,Paint.Align.CENTER,sFace);}
         if(on){say(c,fit(t.title.isEmpty()?t.artist:t.title,15*k,sFace,right-x),x,27*k,15*k,sInk,Paint.Align.LEFT,sFace);
             if(!t.title.isEmpty())say(c,fit(t.artist,11*k,sFace,right-x),x,42*k,11*k,sMut,Paint.Align.LEFT,sFace);}
-        else say(c,fit(com.veloster.i18n.UiText.t("재생 중인 곡 없음"),13*k,sFace,right-x),x,30*k,13*k,sMut,Paint.Align.LEFT,sFace);
+        else say(c,fit(com.veloster.i18n.UiText.t("재생 중인 곡 없음"),11*k,sFace,right-x),x,30*k,11*k,sMut,Paint.Align.LEFT,sFace);   // small: the readings below are what counts
         bar(c,x,50*k,right,3*k,progress(t));
         p.setColor(sTrack);c.drawRect(x,62*k,right,62*k+1,p);
         // the right column first (the gear, and the small value under it), so the large value knows the room it has left of it
@@ -133,17 +133,17 @@ final class FloatMusic {
         for(int j=Math.min(n,2)-1;j>=0;j--){int sig=sigs[j];float v=FloatPanel.value(q,sig);if(rec)FloatPanel.record(first+j,sig,v,now);
             int f=FloatPanel.fmt(sig),lv=Tiles.level(f,v),col=FloatSkin.warn(lv,sInk,FloatSkin.light(FloatPanel.skinNow()));
             String val=FloatPanel.valText(q,sig,v),unit=Telemetry.UNITS[f]==null?"":Telemetry.UNITS[f];
-            if(j==0){say(c,FloatPanel.label(sig),x,76*k,10*k,sMut,Paint.Align.LEFT,sFace);
+            if(j==0){say(c,FloatPanel.label(sig),x,76*k,11*k,sMut,Paint.Align.LEFT,sFace);
                 float pk=FloatPanel.peak(first+j,sig);   // the peak (최고값) after the name, clear of the gear's column, where it fits
-                if(!Float.isNaN(pk)){String ps="▲ "+Tiles.text(f,pk);float lx=x+width(FloatPanel.label(sig),10*k,sFace)+8*k;
+                if(!Float.isNaN(pk)){String ps="▲ "+Tiles.text(f,pk);float lx=x+width(FloatPanel.label(sig),11*k,sFace)+8*k;
                     if(lx+width(ps,9*k,sFace)<=right-side-8*k)say(c,ps,lx,76*k,9*k,sMut,Paint.Align.LEFT,sFace);}
                 // 26 down to 14 until value and unit end 8 short of the right column: -0.65 bar beside 1561 rpm ran into it
                 float uw=unit.isEmpty()?0:3*k+width(unit,10*k,sFace),room=right-side-8*k-x,size=26*k;
                 while(size>14*k&&width(val,size,sFace)+uw>room)size-=k;
                 float vw=width(val,size,sFace);say(c,val,x,h-12*k,size,Float.isNaN(v)?sMut:col,Paint.Align.LEFT,sFace);
                 say(c,unit,x+vw+3*k,h-12*k,10*k,sMut,Paint.Align.LEFT,sFace);}
-            else{String s=fit(val+(unit.isEmpty()?"":" "+unit),11*k,sFace,62*k);side=Math.max(side,width(s,11*k,sFace));
-                say(c,s,right,h-12*k,11*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,sFace);}}
+            else{String s=fit(val+(unit.isEmpty()?"":" "+unit),13*k,sFace,62*k);side=Math.max(side,width(s,13*k,sFace));
+                say(c,s,right,h-12*k,13*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,sFace);}}
     }
     /** 세로 띠 + RPM's box under its rows while a track plays (l,t,rt,b in the window; FloatPanel draws it each frame over the body):
      *  the art as large as the box leaves room for, the play state and time beside it when there is room, then the title (scrolling
