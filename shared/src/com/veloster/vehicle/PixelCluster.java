@@ -667,6 +667,11 @@ final class PixelCluster extends ClusterKit {
         boolean hot=!Float.isNaN(boost)&&boost>0.4f;
         int tb=Float.isNaN(boost)?0:Math.round(clamp((boost+0.7f)/(boostTop()+0.7f),0,1)*12);
         float ty=chase?436:168;
+        if(chase){   // chase view: black plates under the turbo and speed readouts, so they sit apart from the car and the kerbs
+            String bs=Float.isNaN(boost)?"-.-BAR":Fmt.f("%+.1fBAR",Math.abs(boost)<0.05f?0f:boost),sp0=Float.isNaN(v)?"---":Fmt.f("%03d",Math.round(v));
+            float lw=Math.max(146+fontWidth(bs,11),20+fontWidth("TURBO",13))+8;
+            fill(c,12,414,lw,468,0xff000000);outline(c,13,415,lw-1,467,0,2,W);
+            float rl=720-fontWidth(sp0,36)-10;fill(c,rl,420,788,472,0xff000000);outline(c,rl+1,421,787,471,0,2,W);}
         sh(c,"TURBO",20,ty,13,hot?(blink(now,300)?0xffff8a3a:Y):0xff7a7a8a);
         float bx=chase?20:84,by=chase?ty+8:ty-12;
         for(int i=0;i<12;i++){fill(c,bx+i*10,by,bx+9+i*10,by+14,0xff000000);fill(c,bx+1+i*10,by+1,bx+8+i*10,by+13,i<tb?(i>8?0xffff8a3a:0xff3ad8ff):0xff2a2a3a);}

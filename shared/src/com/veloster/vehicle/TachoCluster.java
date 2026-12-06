@@ -83,7 +83,8 @@ final class TachoCluster extends ClusterKit {
             c.save();c.rotate(d,CX,CY);path.reset();path.moveTo(CX+84,CY-5);path.lineTo(CX+R-6,CY-1.6f);path.lineTo(CX+R-6,CY+1.6f);path.lineTo(CX+84,CY+5);path.close();poly(c,nc);c.restore();}
         // hub
         dot(c,CX,CY,82,0xff070b0e);ring(c,CX,CY,82,match?4:2,match?GRN:mix(acc,BG,.55f));
-        if(mt)bold(c,"C",CX,CY-50,16,clutch?YEL:0xff26313a,Paint.Align.CENTER);
+        text(c,"x1000 rpm",CX,CY-64,11,MUT,Paint.Align.CENTER,Typeface.DEFAULT);   // the scale's unit at the hub's top: outside it the needle swept over it
+        if(mt)bold(c,"C",CX,CY-47,16,clutch?YEL:0xff26313a,Paint.Align.CENTER);
         String gs=neutral||g==0&&mt?"N":gear();if(manualGate(gs))gs=gs.substring(1);
         text(c,gs,CX,CY+22,84,match?GRN:flash&&on?BLUE:FG,Paint.Align.CENTER,num());
         text(c,Float.isNaN(rpm)?"—":Fmt.f("%,d",RpmText.step(rpm)),CX,CY+58,26,!Float.isNaN(rpm)&&rpm>=prof.redline?RED:FG,Paint.Align.CENTER,num());
@@ -157,7 +158,7 @@ final class TachoCluster extends ClusterKit {
             line(c,px(d,r0),py(d,r0),px(d,R-4),py(d,R-4),maj?3:mid?2:1.2f,k>=prof.redline?RED:tc);
             if(maj)text(c,String.valueOf(k/1000),px(d,R-46),py(d,R-46)+10,28,k>=prof.redline?RED:FG,Paint.Align.CENTER,num());}
         float d=ang(shiftTarget);path.reset();path.moveTo(px(d,R+2),py(d,R+2));path.lineTo(px(d-2,R+14),py(d-2,R+14));path.lineTo(px(d+2,R+14),py(d+2,R+14));path.close();poly(c,acc);
-        text(c,"x1000 rpm",CX,CY-94,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT);text(c,"km/h",CX,CY+190,13,MUT,Paint.Align.CENTER,Typeface.DEFAULT);
+        text(c,"km/h",CX,CY+190,13,MUT,Paint.Align.CENTER,Typeface.DEFAULT);
         return b;
     }
     private void cell(Canvas c,float[][] pts,boolean mirror,boolean curve){

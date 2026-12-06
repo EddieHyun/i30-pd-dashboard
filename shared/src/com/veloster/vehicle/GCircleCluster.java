@@ -21,7 +21,9 @@ final class GCircleCluster extends ClusterKit {
             text(c,Fmt.f("%.2f",g),CX+R*g*0.707f+4,CY-R*g*0.707f-4,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);}
         line(c,CX-R,CY,CX+R,CY,1,LN);line(c,CX,CY-R,CX,CY+R,1,LN);
         bold(c,t("제동"),CX,72,13,MU,Paint.Align.CENTER);bold(c,t("가속"),CX,476,13,MU,Paint.Align.CENTER);   // braking (-lon) up
-        bold(c,t("오른쪽"),CX-R-8,CY+4,13,MU,Paint.Align.RIGHT);bold(c,t("왼쪽"),CX+R+8,CY+4,13,MU,Paint.Align.LEFT);   // the dot goes where the body is thrown: a left turn (+lat) right
+        // the dot goes where the body is thrown (a left turn, +lat, right; braking up): the sides name the turn that puts it there,
+        // inside the rim so a longer English word fits ("왼쪽/오른쪽" there read as the side, the wrong way round)
+        bold(c,t("우회전"),CX-R+8,CY-8,13,MU,Paint.Align.LEFT);bold(c,t("좌회전"),CX+R-8,CY-8,13,MU,Paint.Align.RIGHT);
         // tail: last 4 s of history, older segments fainter, colour by strength
         Telemetry.Series hl=model==null?null:model.history(11,now,4000),ho=model==null?null:model.history(12,now,4000);
         if(hl!=null&&ho!=null){
@@ -36,9 +38,12 @@ final class GCircleCluster extends ClusterKit {
             if(!Float.isNaN(px)&&!Float.isNaN(lat)&&!Float.isNaN(lon))line(c,px,py,CX+lat*pin*R,CY+lon*pin*R,6,heat((float)Math.hypot(lat,lon)));
         }
         if(!Float.isNaN(lat)&&!Float.isNaN(lon))peaks(lat,lon);
-        mark(c,0,pkAcc,"+"+f2(pkAcc),8,16,Paint.Align.LEFT);mark(c,0,pkBrk,f2(pkBrk),8,-6,Paint.Align.LEFT);
-        mark(c,pkL,0,f2(pkL),0,-10,Paint.Align.CENTER);mark(c,pkR,0,f2(Math.abs(pkR)),0,-10,Paint.Align.CENTER);
-        if(!Float.isNaN(lat)&&!Float.isNaN(lon)){float x=CX+lat*pin*R,y=CY+lon*pin*R;dot(c,x,y,9,0xffffffff);ring(c,x,y,15,2,ACC);}
+        // peak labels on the side away from the live dot, so the dot never sits on a number
+        boolean live=!Float.isNaN(lat)&&!Float.isNaN(lon);float lx=live?CX+lat*pin*R:CX,ly=live?CY+lon*pin*R:CY;
+        boolean dotRight=lx>CX,dotBelow=ly>CY;
+        mark(c,0,pkAcc,"+"+f2(pkAcc),dotRight?-8:8,16,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);mark(c,0,pkBrk,f2(pkBrk),dotRight?-8:8,-6,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);
+        mark(c,pkL,0,f2(pkL),0,dotBelow?-10:22,Paint.Align.CENTER);mark(c,pkR,0,f2(Math.abs(pkR)),0,dotBelow?-10:22,Paint.Align.CENTER);
+        if(live){dot(c,lx,ly,9,0xffffffff);ring(c,lx,ly,15,2,ACC);}
         // right panel
         float x0=490,g=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
         bold(c,t("합성 G"),x0,88,13,MU,Paint.Align.LEFT);
@@ -52,7 +57,7 @@ final class GCircleCluster extends ClusterKit {
         bar(c,258,t("조향각"),Float.isNaN(steer)?Float.NaN:steer/360,Float.isNaN(steer)?"—":(steer>0?t("오른쪽 "):steer<0?t("왼쪽 "):"")+Math.abs(Math.round(steer))+"°",ACC,true);
         bar(c,296,t("요레이트"),Float.isNaN(yaw)?Float.NaN:yaw/40,fmt("%.1f",Float.isNaN(yaw)?Float.NaN:Math.abs(yaw))+" °/s",PEAK,true);
         bold(c,t("세션 최대"),x0,342,13,MU,Paint.Align.LEFT);
-        String[] l={t("가속"),t("제동"),t("왼쪽"),t("오른쪽")};float[] pv={pkAcc,Math.abs(pkBrk),pkL,Math.abs(pkR)};
+        String[] l={t("가속"),t("제동"),t("좌회전"),t("우회전")};float[] pv={pkAcc,Math.abs(pkBrk),pkL,Math.abs(pkR)};
         for(int i=0;i<4;i++){float x=x0+(i%2)*152,y=354+(i/2)*56;round(c,x,y,x+146,y+50,6,PANEL);outline(c,x,y,x+146,y+50,6,1,RING);
             bold(c,l[i],x+10,y+20,12,MU,Paint.Align.LEFT);bold(c,f2(pv[i])+" g",x+136,y+40,26,TX,Paint.Align.RIGHT);}
     }

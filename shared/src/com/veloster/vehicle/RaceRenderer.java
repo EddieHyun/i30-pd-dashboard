@@ -474,13 +474,13 @@ public final class RaceRenderer {
         for(int i=0;i<5;i++){
             float l=L+i*(w+8),rr=l+w;boolean live;String title,best,all,big,unit,sub,hint;
             if(i<3){live=st.running[i];title=run(i);best=fmt("%.2f",st.best[i]);all=fmt("%.2f",Records.best(Records.runKey(i)));
-                big=fmt(live?"%.1f":"%.2f",live?(now-st.runStart[i])/1000f:st.last[i]);unit="s";sub="";hint=i==0?"Launch from a stop":"Accelerate";}
+                big=fmt(live?"%.1f":"%.2f",live?(now-st.runStart[i])/1000f:st.last[i]);unit="s";sub="";hint=com.veloster.i18n.UiText.t(i==0?"정지에서 출발":"달리면서 가속");}
             else if(i==3){live=st.brakeRunning;title="100→0";best=fmt("%.1f",st.brakeBestM);all=fmt("%.1f",Records.best(Records.BRAKE));
                 big=live?fmt("%.1f",(now-st.brakeStart)/1000f):fmt("%.1f",st.brakeLastM);unit=live?"s":"m";
-                sub=live||Float.isNaN(st.brakeLastS)?"":fmt("%.2f",st.brakeLastS)+" s";hint="Brake hard from 100";}
+                sub=live||Float.isNaN(st.brakeLastS)?"":fmt("%.2f",st.brakeLastS)+" s";hint=com.veloster.i18n.UiText.t("100에서 급제동");}
             else{live=st.quarterRunning;title="400 m";best=fmt("%.2f",st.quarterBestS);all=fmt("%.2f",Records.best(Records.QUARTER));
                 big=fmt(live?"%.1f":"%.2f",live?(now-st.quarterStart)/1000f:st.quarterLastS);unit="s";
-                sub=live?fmt("%.0f",st.quarterDist)+" m":Float.isNaN(st.quarterTrap)?"":fmt("%.0f",st.quarterTrap)+" km/h";hint="Launch from a stop";}
+                sub=live?fmt("%.0f",st.quarterDist)+" m":Float.isNaN(st.quarterTrap)?"":fmt("%.0f",st.quarterTrap)+" km/h";hint=com.veloster.i18n.UiText.t("정지에서 출발");}
             boolean has=!best.equals("—");
             box(c,l,60,rr,250,PANEL);
             text(c,title+(i<4?" km/h":""),l+10,82,14,MUTED,Paint.Align.LEFT);
@@ -489,7 +489,7 @@ public final class RaceRenderer {
             text(c,unit,rr-10,200,14,MUTED,Paint.Align.RIGHT);
             text(c,big,rr-26,200,fit(big,50,w-46),live?AMBER:WHITE,Paint.Align.RIGHT);
             if(!sub.isEmpty())text(c,sub,rr-10,222,13,live?AMBER:MUTED,Paint.Align.RIGHT);
-            text(c,live?"MEASURING":hint,l+10,242,11,live?AMBER:MUTED,Paint.Align.LEFT);
+            text(c,live?com.veloster.i18n.UiText.t("측정하는 중"):hint,l+10,242,11,live?AMBER:MUTED,Paint.Align.LEFT);
         }
         String[] name={"MAX LAT G","MAX DECEL","MAX BOOST","MAX RPM","MAX SPEED"};
         String[] val={fmt("%.2f",st.maxLat),fmt("%.2f",st.maxDecel),fmt("%+.2f",st.maxBoost),fmt("%.0f",RpmText.step(st.maxRpm)),fmt("%.0f",st.maxSpeed)};
@@ -497,13 +497,13 @@ public final class RaceRenderer {
         // 7DCT: a sixth cell with the session's hottest odd / even clutch, once the TCU has answered (5 cells otherwise)
         boolean ct=!Float.isNaN(st.maxClutchOdd)||!Float.isNaN(st.maxClutchEven);int n=ct?6:5;
         float w5=(R-L-8*(n-1))/n;
-        for(int i=0;i<5;i++)cell(c,name[i],val[i],unit[i],L+i*(w5+8),258,L+i*(w5+8)+w5,468,n==6?38:44,WHITE);
+        for(int i=0;i<5;i++)cell(c,name[i],val[i],unit[i],L+i*(w5+8),258,L+i*(w5+8)+w5,458,n==6?38:44,WHITE);
         if(ct){float l=L+5*(w5+8),rr=l+w5;
             boolean hot=Telemetry.clutchLevel(st.maxClutchOdd)==2||Telemetry.clutchLevel(st.maxClutchEven)==2;
-            box(c,l,258,rr,468,hot?D():PANEL);
+            box(c,l,258,rr,458,hot?D():PANEL);
             text(c,"MAX CLUTCH",l+12,282,13,hot?BG:MUTED,Paint.Align.LEFT);
-            maxClutch(c,"ODD",st.maxClutchOdd,l,rr,390,hot);maxClutch(c,"EVEN",st.maxClutchEven,l,rr,446,hot);}
-        text(c,"BEST and MAX are this drive's · tap a run for the kept records (기록실)",R,478,10,MUTED,Paint.Align.RIGHT);
+            maxClutch(c,"ODD",st.maxClutchOdd,l,rr,384,hot);maxClutch(c,"EVEN",st.maxClutchEven,l,rr,438,hot);}
+        text(c,com.veloster.i18n.UiText.t("BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실"),R,473,12,MUTED,Paint.Align.RIGHT);   // off the screen's edge (was 478 of 480)
     }
     private void maxClutch(Canvas c,String name,float t,float l,float rr,float y,boolean filled){
         int lv=Telemetry.clutchLevel(t),ink=filled?BG:Float.isNaN(t)?MUTED:lv==1?AMBER:WHITE;

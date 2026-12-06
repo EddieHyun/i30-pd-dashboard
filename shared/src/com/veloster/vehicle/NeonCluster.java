@@ -22,7 +22,7 @@ import java.util.Locale;
  */
 final class NeonCluster extends ClusterKit {
     int shiftTarget=6000;   // set by PitRenderer from 설정 → RPM
-    private static final int BG=0xff07020f,MAG=0xffff2bd6,CYAN=0xff19f0ff,YEL=0xfff5ff3b,PURP=0xff7a2cff,FG=0xfff2f6ff,MUT=0xff8f7cb0,DIM=0xff1a1030;
+    private static final int BG=0xff07020f,MAG=0xffff2bd6,CYAN=0xff19f0ff,YEL=0xfff5ff3b,PURP=0xff7a2cff,FG=0xfff2f6ff,MUT=0xff8f7cb0,DIM=0xff1a1030,LBL=0xffc6b8e8;
     private static final int SEGS=48;private static final float BAR_L=24,BAR_R=776,BAR_T=18,BAR_B=34,SEG_GAP=3,SEG_W=(BAR_R-BAR_L-SEG_GAP*(SEGS-1))/SEGS;
     private static final float HOT=110,HORIZON=318;
     private Bitmap face,bar;private String faceKey="";
@@ -124,10 +124,10 @@ final class NeonCluster extends ClusterKit {
         brackets(c,236,118,564,290,22,CYAN);mono(c,"KM/H",400,310,14,CYAN,Paint.Align.CENTER);
         // the bottom row's boxes: dark glass over the grid, a thin cyan top edge
         for(int i=0;i<TILE_LABEL.length;i++){float l=tileL(i);fill(c,l,TILE_T,l+TILE_W,TILE_B,0xd80a0318);neon(c,l,TILE_T,l+TILE_W,TILE_T,i==1?MAG:CYAN);
-            mono(c,TILE_LABEL[i],l+12,TILE_T+22,12,MUT,Paint.Align.LEFT);}
+            mono(c,TILE_LABEL[i],l+12,TILE_T+22,13,LBL,Paint.Align.LEFT);}
         // readout labels
         String[] lab={"BOOST  bar","WATER  °C","OIL  °C","THROTTLE  %"};
-        for(int i=0;i<4;i++)mono(c,lab[i],618,120+i*48,12,MUT,Paint.Align.LEFT);
+        for(int i=0;i<4;i++)mono(c,lab[i],618,120+i*48,14,LBL,Paint.Align.LEFT);   // brighter than MUT: over the dark sky 12 px MUT barely read
         return b;
     }
 }

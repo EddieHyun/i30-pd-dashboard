@@ -69,10 +69,11 @@ final class EngineCluster extends ClusterKit {
         if(ok){p.setStyle(Paint.Style.FILL);p.setColor(GY);c.drawArc(r,180,KeyPath.arc(210*f),true,p);}
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(WH);c.drawArc(r,180,210,false,p);p.setStyle(Paint.Style.FILL);
         mark(c,cx,cy,rad,(amb-min)/(max-min),AM);mark(c,cx,cy,rad,(red-min)/(max-min),RD);
+        // the readout under the hub, in the dial's open lower side (at the top right it covered the arc); the needle over it
+        fill(c,cx-40,cy+8,cx+40,cy+36,0xff000000);outline(c,cx-40,cy+8,cx+40,cy+36,0,1.5f,col);
+        mono(c,txt,cx+34,cy+30,22,col,Paint.Align.RIGHT);
         if(ok){double a=Math.toRadians(180+210*f);line(c,cx,cy,cx+(float)Math.cos(a)*(rad-2),cy+(float)Math.sin(a)*(rad-2),3,col);}
-        fill(c,cx+4,cy-32,cx+90,cy-2,0xff000000);outline(c,cx+4,cy-32,cx+90,cy-2,0,1.5f,col);
-        mono(c,txt,cx+84,cy-9,22,col,Paint.Align.RIGHT);
-        mono(c,label,cx-12,cy+30,18,CY,Paint.Align.CENTER);text(c,t(sub),cx-12,cy+48,12,SUB,Paint.Align.CENTER,android.graphics.Typeface.DEFAULT);
+        mono(c,label,cx,cy+60,18,CY,Paint.Align.CENTER);text(c,t(sub),cx,cy+77,12,SUB,Paint.Align.CENTER,android.graphics.Typeface.DEFAULT);
     }
     private void mark(Canvas c,float cx,float cy,float rad,float f,int color){
         double a=Math.toRadians(180+210*clamp(f,0,1));float co=(float)Math.cos(a),si=(float)Math.sin(a);
