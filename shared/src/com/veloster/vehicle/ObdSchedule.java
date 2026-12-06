@@ -23,18 +23,20 @@ public final class ObdSchedule {
          *  or tells little (00): asked less there, so the fast ones get the channel. Equal to `every` for the rest. */
         public final long petrolEvery;
         long due;int misses;
+        /** Permanent refusals in a row (refusedNrc), and the NRC once it counts as unsupported: not asked again this run. */
+        int refused;public int unsupported;
         /** For the diagnostics line: requests sent, positive answers, the last bad reply ("none" = timeout, else its first bytes). */
         int sent,answered;public String bad="";
         /** key is what the sink gets (a mode 01 PID, or Telemetry.DID_*); dropAfter = misses in a row that stop it, 0 = never. */
         public Poll(int ecu,byte[] req,int key,long every,int dropAfter){this(ecu,req,key,every,dropAfter,every);}
         public Poll(int ecu,byte[] req,int key,long every,int dropAfter,long petrolEvery){this.ecu=ecu;this.req=req;this.key=key;this.every=every;this.dropAfter=dropAfter;this.petrolEvery=petrolEvery;}
-        public boolean active(){return dropAfter==0||misses<dropAfter;}
+        public boolean active(){return unsupported==0&&(dropAfter==0||misses<dropAfter);}
         /** A dropped request is always tried again: once a RETRY_MS, or three periods on if it has answered before (done()).
          *  A refusal (7F) is not proof the ECU lacks it: on the shared diagnostic channel another tester's reply is taken for
          *  ours (2026-11-27: the Pi's DID sweep dropped 01A4 / E001; the same morning's Bluelink remote start, boot mode
          *  SMS_MESSAGE, left E001 "0/3 7F 22 31 off" and 01A4 "1/4 7F off" for the whole drive while a probe got 62 E0 01).
          *  ponytail: an ECU that really lacks it (a petrol engine's DPF identifiers) costs one request a minute each. */
-        public boolean retrying(){return !active();}
+        public boolean retrying(){return unsupported==0&&!active();}
         public int dropAfter(){return dropAfter;}
         public int misses(){return misses;}
     }
@@ -96,7 +98,17 @@ public final class ObdSchedule {
     /** sent: when the request went out. A FIRST_MS request answered counts its period from there, the rest from the answer:
      *  counted from the answer, each period also took the reply and the request ahead of it (~0.3 s), so 43 came every 1.33 s
      *  (2026-12-05, the car and the host simulation alike). */
-    public void done(Poll p,long sent,long now,boolean ok){p.misses=ok?0:p.misses+1;p.sent++;if(ok)p.answered++;
+    public void done(Poll p,long sent,long now,boolean ok){done(p,sent,now,ok,0);}
+    /** nrc: refusedNrc of the reply (0 for anything else). REFUSED_MAX permanent refusals in a row of a request that never
+     *  answered, with no other tester heard, and it is unsupported for this run: not asked again until the app starts anew
+     *  (another car, an ECU update). Owner, 2026-12-06: our petrol says 7F 22 31 to ED03 / ED1D and 7F 21 11 to 2103 whatever is
+     *  plugged in. REFUSED_MAX = the three that drop it plus the first retry a minute on, so a foreign 7F at a remote start
+     *  (11-27) has to last a minute too. Silence is never this: a HUD may be holding the channel (restMs). */
+    static final int REFUSED_MAX=4;
+    public void done(Poll p,long sent,long now,boolean ok,int nrc){
+        p.refused=!ok&&nrc!=0&&p.answered==0&&!otherTester(now)?p.refused+1:0;
+        if(p.refused>=REFUSED_MAX)p.unsupported=nrc;
+        p.misses=ok?0:p.misses+1;p.sent++;if(ok)p.answered++;
         long e=period(p);if(ok&&e<=FIRST_MS&&sent<=now)now=Math.max(sent,now-e/2);p.due=now+(p.active()?(ok?e:missedEvery(p,e)):p.answered>0?Math.min(RETRY_MS,Math.max(3000,e*3)):restMs(p));}
     /** A slow value (fuel level, asked every 30 s) whose reply was missed is asked again in FAST_MS, not a period on: two
      *  misses at 30 s let it pass STALE_MS (60 s) and show "-" (owners of 1.6T and 1.4T petrol cars, 2026-11-12), and at start
@@ -135,6 +147,12 @@ public final class ObdSchedule {
      *  reply, and UDS 7F 22 31 carries no identifier to tell them apart (2026-11-27, our car: 01A4, which our TCU answers,
      *  went "19/35 7F 22 31" during the Pi sweep; a 7DCT owner: both DCT cards blank with an OBD HUD plugged in).
      *  ponytail: a real refusal now costs the whole reply window (1.2 s for mode 22), once a minute per refused request. */
+    /** The NRC of a refusal that means this ECU lacks req (11 service / 12 sub-function not supported, 31 out of range), else 0.
+     *  Busy (21), pending (78) and the rest are passing. */
+    public static int refusedNrc(byte[] r,byte[] req){
+        if(r==null||r.length<3||(r[0]&255)!=0x7f||(r[1]&255)!=(req[0]&255))return 0;
+        int n=r[2]&255;return n==0x11||n==0x12||n==0x31?n:0;
+    }
     public static byte[] pick(java.util.List<byte[]> heard,byte[] req){
         int sid=req[0]&255;byte[] refused=null;
         for(byte[] a:heard){if(positive(a,req))return a;
@@ -152,7 +170,8 @@ public final class ObdSchedule {
             for(int i=1;i<p.req.length;i++)b.append(String.format("%02X",p.req[i]&255));
             b.append(' ').append(p.answered).append('/').append(p.sent);
             if(p.answered<p.sent&&p.bad.length()>0)b.append(' ').append(p.bad);
-            if(!p.active())b.append(" retry ").append(Math.max(0,(p.due-now+999)/1000)).append('s');}
+            if(p.unsupported!=0)b.append(String.format(" unsupported %02X",p.unsupported));
+            else if(!p.active())b.append(" retry ").append(Math.max(0,(p.due-now+999)/1000)).append('s');}
         return b.toString();
     }
     /** Requests a second if every entry stays active. */
