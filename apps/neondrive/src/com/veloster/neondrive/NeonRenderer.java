@@ -886,8 +886,13 @@ public final class NeonRenderer {
             if (PixelFont.supports(clockSuffix)) pixelText(c, clockSuffix, x + w + 8, y + 14, 2f, HUD_PINK, HUD_PINK);
             else shadowText(c, clockSuffix, x + w + 8, y + 26, 14, HUD_PINK);
         }
-        if (PixelFont.supports(clockDate)) pixelText(c, clockDate, x, y + 36, 2f, HUD_PINK, HUD_PINK);
-        else shadowText(c, clockDate, x, y + 48, 13, HUD_PINK);
+        // the date in white over a dark shadow: pink 13 px was lost on the day sky and clouds
+        if (PixelFont.supports(clockDate)) pixelText(c, clockDate, x, y + 36, 2f, HUD_WHITE, HUD_PINK);
+        else {   // a dark rim all round, not only the drop shadow: white over a white cloud still reads
+            text.setTextAlign(Paint.Align.LEFT); text.setTextSize(15); text.setColor(HUD_SHADOW);
+            for (int k = 0; k < 4; k++) c.drawText(clockDate, x + (k == 0 ? -1.5f : k == 1 ? 1.5f : 0), y + 50 + (k == 2 ? -1.5f : k == 3 ? 1.5f : 0), text);
+            shadowText(c, clockDate, x, y + 50, 15, HUD_WHITE);
+        }
     }
 
     private void shadowText(Canvas c, String s, float x, float y, float size, int color) {

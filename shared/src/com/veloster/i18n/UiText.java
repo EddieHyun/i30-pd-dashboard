@@ -47,6 +47,7 @@ public final class UiText {
         EN.put("0→100 km/h","0→100 km/h");
         EN.put("0→100 재는 중!","Timing 0-100!");
         EN.put("1.6 터보 4기통","1.6 turbo I4");
+        EN.put("100에서 급제동","Brake hard from 100");
         EN.put("1단 기어비 불일치","Incorrect 1st gear ratio");
         EN.put("1단 아래 맞춤 소리","Sound: matched 1 gear down");
         EN.put("1번 실린더 실화 감지","Cylinder 1 misfire detected");
@@ -109,6 +110,7 @@ public final class UiText {
         EN.put("AMG 스피드웨이","AMG Speedway");
         EN.put("AP 상태 13 확인. IP 주소와 iPhone의 SSID 검색을 다음으로 확인하세요.","AP state 13 confirmed. Next check the IP address and whether the iPhone sees the SSID.");
         EN.put("Asta Sans (Pleos · 42dot)","Asta Sans (Pleos · 42dot)");
+        EN.put("BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실","BEST and MAX are this drive's · tap a run for the kept records");
         EN.put("CAN 수신 없음","No CAN data");
         EN.put("CAN 수신 중","CAN receiving");
         EN.put("CAN 통신 버스 오프","CAN communication bus off");
@@ -534,6 +536,7 @@ public final class UiText {
         EN.put("단수 중심","Gear centre");
         EN.put("닫기","Close");
         EN.put("닫힌 채 고착","Stuck closed");
+        EN.put("달리면서 가속","Accelerate");
         EN.put("대구","Daegu");
         EN.put("대기","Waiting");
         EN.put("대기 · 가속 페달 80 %↑로 자동 시작","Waiting · starts by itself at 80 %+ throttle");
@@ -1481,6 +1484,7 @@ public final class UiText {
         EN.put("정속 주행","Steady cruise");
         EN.put("정지","Stops");
         EN.put("정지 유지 · 곧 트리 시작","Hold still · tree starting");
+        EN.put("정지에서 출발","Launch from a stop");
         EN.put("정차 · 공회전 ","Stopped · idle ");
         EN.put("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다.","Check while parked. Opening this screen alone does not change wireless settings.");
         EN.put("정차 중","Stopped");
@@ -1695,6 +1699,7 @@ public final class UiText {
         EN.put("측정 준비를 누르세요","Tap Arm to start");
         EN.put("측정 중","timing");
         EN.put("측정 중 · 버튼","Timing");
+        EN.put("측정하는 중","MEASURING");
         EN.put("카드","Card");
         EN.put("카세트","Cassette");
         EN.put("카세트 VU","Cassette VU");

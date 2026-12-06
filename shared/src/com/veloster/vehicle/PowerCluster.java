@@ -104,7 +104,7 @@ final class PowerCluster extends ClusterKit {
     private void label(Canvas c,String s,float x,float y,int acc){bold(c,s,x,y,13,acc,Paint.Align.LEFT);}
 
     // ---- 1. 다이노 ----
-    private static final float PL=62,PR=520,PT=56,PB=372;
+    private static final float PL=62,PR=520,PT=66,PB=372;   // PT: the axis units above the top row clear the tab strip (0..40)
     private float xRpm(float rpm){return PL+(rpm-1000)/(rpmMaxS-1000)*(PR-PL);}
     private float rpmMaxS=7000;
     private float yTq(float nm,float top){return PB-clamp(tqDisp(nm)/top,0,1.02f)*(PB-PT);}
@@ -122,7 +122,7 @@ final class PowerCluster extends ClusterKit {
             if(!Float.isNaN(nm)){dot(c,x,yTq(nm,tqTop()),8,acc);ring(c,x,yTq(nm,tqTop()),8,2,BG);}
             if(!Float.isNaN(ps)){dot(c,x,yPs(ps,PS_TOP),8,PSC);ring(c,x,yPs(ps,PS_TOP),8,2,BG);}}
         bigNumbers(c,590,acc);
-        String ln=PowerBand.learning(prof.redline);if(ln!=null)text(c,ln,PR-8,PT+17,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);   // under 100 %: how far the curve is
+        String ln=PowerBand.learning(prof.redline);if(ln!=null)text(c,ln,PL+10,PT+37,13,MUT,Paint.Align.LEFT,Typeface.DEFAULT);   // under 100 %: how far the curve is, under the legend (top right is where the PS peak label sits)
     }
     private Bitmap buildDyno(int acc){
         Bitmap b=target(0);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);
@@ -133,7 +133,7 @@ final class PowerCluster extends ClusterKit {
             text(c,Telemetry.format("%.0f",PS_TOP*k/5f),PR+8,y+5,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);}
         for(int r=1000;r<=rpmMaxS;r+=1000){float x=xRpm(r);line(c,x,PT,x,PB,1,GRID);text(c,String.valueOf(r/1000),x,PB+20,14,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
         text(c,"x1000 rpm",(PL+PR)/2,PB+36,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT);
-        text(c,tqUnit(),PL-8,PT-14,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,"PS",PR+8,PT-14,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,tqUnit(),PL-8,PT-12,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,"PS",PR+8,PT-12,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);
         // this car, only where it has been driven hard
         curve(c,tqCurve(true),true,acc,tt);curve(c,psCurve(true),false,PSC,tt);
         float[] pp=PowerCurve.peak(pc.ps),pt=PowerCurve.peak(pc.tq);   // the raw best bins: what the car made, not the smoothed line

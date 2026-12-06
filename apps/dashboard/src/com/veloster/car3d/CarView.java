@@ -298,7 +298,7 @@ final class CarView extends FrameLayout implements Runnable {
     }
 
     // ---- HUD -----------------------------------------------------------------------------------------------------
-    private static final int WHITE = 0xffffffff, MUTED = 0xff8d97a8, BLUE = 0xff4aa3ff, PANEL = 0xb0101620, EDGE = 0x40ffffff;
+    private static final int WHITE = 0xffffffff, MUTED = 0xff8d97a8, SUB = 0xffc9d0db, BLUE = 0xff4aa3ff, PANEL = 0xb0101620, EDGE = 0x40ffffff;
     private static final int AMBER = 0xffffa41a, RED = 0xffff3b30, TAILC = 0xffff6a4d, HEADC = 0xffd6e8ff, REVC = 0xfff2f2f2;
     private static final float CHIP_Y = 420, CHIP_H = 46, CHIP_GAP = 8, CHIP_L = 12;
     private static final float BACK_L = 12, BACK_T = 10, BACK_W = 48, BACK_H = 40;
@@ -320,7 +320,7 @@ final class CarView extends FrameLayout implements Runnable {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
         private final Path path = new Path();
-        private final android.graphics.LinearGradient top = new android.graphics.LinearGradient(0, 0, 0, 90, 0x99000000, 0x00000000, android.graphics.Shader.TileMode.CLAMP);
+        private final android.graphics.LinearGradient top = new android.graphics.LinearGradient(0, 0, 0, 100, 0xbb000000, 0x00000000, android.graphics.Shader.TileMode.CLAMP);
         private final android.graphics.LinearGradient bottom = new android.graphics.LinearGradient(0, 380, 0, 480, 0x00000000, 0x88000000, android.graphics.Shader.TileMode.CLAMP);
         Hud(Context c) { super(c); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); }
 
@@ -339,7 +339,7 @@ final class CarView extends FrameLayout implements Runnable {
             c.drawLine(BACK_L + 28, BACK_T + 10, BACK_L + 19, BACK_T + 20, p); c.drawLine(BACK_L + 19, BACK_T + 20, BACK_L + 28, BACK_T + 30, p);
             p.setStyle(Paint.Style.FILL);
             text(c, UiText.t("내 차"), 72, 32, 22, WHITE, Paint.Align.LEFT);
-            text(c, status(), 72, 52, 13, state.live ? BLUE : MUTED, Paint.Align.LEFT);
+            text(c, status(), 72, 52, 13, state.live ? BLUE : SUB, Paint.Align.LEFT);   // SUB, not MUTED: grey on the bright softbox behind barely read
             // backdrop
             panel(c, BG_X, VIEW_T, BG_W, VIEW_H, sceneOpen);
             text(c, UiText.t("배경"), BG_X + BG_W / 2, VIEW_T + 26, 15, WHITE, Paint.Align.CENTER);

@@ -61,10 +61,10 @@ final class VfdCluster extends ClusterKit {
         String bs=Float.isNaN(boost)?"---":Fmt.f("%.1f",boost);   // the minus of the rounded number: -0.04 bar reads " 0.0", not "-0.0"
         seg7(c,bs.charAt(0)=='-'?bs:" "+bs,584,428,24,ON,GHOST,false);
         float odo=v(Telemetry.ODOMETER);
-        seg7(c,fmt("%.0f",odo).replace("—","------"),764,384,22,ON,GHOST,false);mono(c,"ODO",612,400,12,DIM,Paint.Align.LEFT);
-        seg7(c,st==null?"---.-":Fmt.f("%.1f",trip()),764,412,22,ON,GHOST,false);mono(c,"TRIP",612,428,12,DIM,Paint.Align.LEFT);
+        seg7(c,fmt("%.0f",odo).replace("—","------"),764,388,22,ON,GHOST,false);mono(c,"ODO",612,404,12,DIM,Paint.Align.LEFT);
+        seg7(c,st==null?"---.-":Fmt.f("%.1f",trip()),764,420,22,ON,GHOST,false);mono(c,"TRIP",612,436,12,DIM,Paint.Align.LEFT);
         Calendar k=wallClock();
-        seg7(c,Fmt.f("%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),764,438,18,AMB,AMB_GHOST,false);
+        seg7(c,Fmt.f("%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),764,364,14,AMB,AMB_GHOST,false);   // the clock in the box's title row: under TRIP it crowded the bottom edge
     }
     private float tripKm;
     private long tripAt;

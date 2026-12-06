@@ -157,7 +157,6 @@ public final class ShowRenderer {
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(major?3:2);p.setColor(T(major?WHITE:MUTED));
             c.drawLine(cx+c1*(rad-12),cy+s1*(rad-12),cx+c1*(rad+2),cy+s1*(rad+2),p);
             p.setStyle(Paint.Style.FILL);
-            text(c,(bl>0?"+":"")+Fmt.f("%.1f",bl),cx+c1*(rad-30),cy+s1*(rad-30)+4,11,major?WHITE:MUTED,Paint.Align.CENTER);
         }
         // peak-hold needle
         if(peakBoost!=Float.NEGATIVE_INFINITY){
@@ -174,6 +173,14 @@ public final class ShowRenderer {
             c.drawLine(cx,cy,nx,ny,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
         }
         p.setColor(T(PANEL));c.drawCircle(cx,cy,20,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(T(accent));c.drawCircle(cx,cy,20,p);p.setStyle(Paint.Style.FILL);
+        // tick labels last, on a panel-coloured rim: the needle passes under them instead of hiding them (+1.0 at 1.1 bar)
+        for(float bl=BMIN;bl<=bmax+0.01f;bl+=0.5f){
+            float ang=(float)Math.toRadians(A0+SW*((bl-BMIN)/(bmax-BMIN)));
+            float lx=cx+(float)Math.cos(ang)*(rad-30),ly=cy+(float)Math.sin(ang)*(rad-30)+4;
+            boolean major=Math.abs(bl)<0.01f||Math.abs(bl-bmax)<0.01f||Math.abs(bl-BMIN)<0.01f;String s=(bl>0?"+":"")+Fmt.f("%.1f",bl);
+            for(int k=0;k<4;k++)text(c,s,lx+(k==0?-1.5f:k==1?1.5f:0),ly+(k==2?-1.5f:k==3?1.5f:0),11,PANEL,Paint.Align.CENTER);
+            text(c,s,lx,ly,11,major?WHITE:MUTED,Paint.Align.CENTER);
+        }
         // numeric readout
         // numeric readout below the arc's end labels (-1.0 and the top), which it overlapped at cy + 0.62 rad
         text(c,fmt("%+.2f",boost),cx,cy+rad*0.83f,40,WHITE,Paint.Align.CENTER);

@@ -1909,5 +1909,10 @@
   "학습": "learned",
   "토크 농담 학습": "torque shade learned",
   "DCT 잔량 후보": "DCT clutch life?",
-  "값을 기다리는 중": "Waiting for a value"
+  "값을 기다리는 중": "Waiting for a value",
+  "정지에서 출발": "Launch from a stop",
+  "달리면서 가속": "Accelerate",
+  "100에서 급제동": "Brake hard from 100",
+  "측정하는 중": "MEASURING",
+  "BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실": "BEST and MAX are this drive's · tap a run for the kept records"
 }

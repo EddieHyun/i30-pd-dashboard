@@ -281,7 +281,7 @@ public final class ClusterRenderer {
     private void lcdBox(Canvas c,float l,float t,float rr,float b){
         fill(c,l,t,rr,b,CELL);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(FRAME));c.drawRect(l+.5f,t+.5f,rr-.5f,b-.5f,p);p.setStyle(Paint.Style.FILL);
     }
-    private void lcdLabel(Canvas c,String str,float x,float y){text(c,str,x,y,10,0xffff5a3a,Paint.Align.LEFT,Typeface.MONOSPACE,1,0);}
+    private void lcdLabel(Canvas c,String str,float x,float y){text(c,str,x,y,13,0xffff8f60,Paint.Align.LEFT,Typeface.MONOSPACE,1,0);}   // 10 px dim red was hard to read (12-06 preview)
     private void mono(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.MONOSPACE,1,-0.2f);}
     /** Segmented vertical bar, filled bottom-up to fraction 0..1. */
     private void segBar(Canvas c,float l,float t,float rr,float b,float fraction){
