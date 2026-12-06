@@ -111,6 +111,9 @@ public final class FloatPanel {
     public static volatile int dn=DayNight.NIGHT,skinDay=FloatSkin.WHITE,skinNight=0;
     /** The day look is in use now (DayNight.HOLD: the car's day / night, held). */
     public static boolean dayNow(){return DayNight.pick(dn,DayNight.HOLD.night);}
+    /** The car's day (light around, a bright map under the window), whatever look the 낮/밤 setting picked: the see-through skins
+     *  (HUD, 야간) get a darker body then and the plain window's edge a lighter line at night. */
+    static boolean carDay(){return !DayNight.HOLD.night;}
     /** The skin drawn now. */
     public static int skinNow(){if(skin<0)return FloatSkin.forScreen(screen);int s=dayNow()?skinDay:skinNight;return s<0||s>=FloatSkin.NAMES.length?0:s;}
     /** Picks look s for the side in use now (day or night) and stops following the screen. */
@@ -214,7 +217,7 @@ public final class FloatPanel {
     /** The shown text of a value as an int for the change hash (Tiles.textKey), no string built. */
     private static int key(int sig,float v){long k=Tiles.textKey(fmt(sig),v);return (int)(k^(k>>>32));}
     public static boolean tick(int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
-        int h=17;h=h*31+skinNow();h=h*31+alpha;h=h*31+color;h=h*31+corner;h=h*31+Theme.current().id.hashCode();
+        int h=17;h=h*31+skinNow();h=h*31+(carDay()?1:0);h=h*31+alpha;h=h*31+color;h=h*31+corner;h=h*31+Theme.current().id.hashCode();
         for(int i=0;i<n;i++){int sig=signal(i,prof);float v=value(q,sig),f=frac(sig,v);record(i,sig,v,now);
             h=h*31+sig;h=h*31+key(sig,v);if(sig==DCT2)h=h*31+valText(q,sig,v).hashCode();h=h*31+Tiles.level(fmt(sig),v);h=h*31+graphs[i];
             h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*cellW(CARD,size)));
@@ -305,7 +308,9 @@ public final class FloatPanel {
     // over the last SHIFT_SPAN rpm before the shift point (설정 → RPM), then flashes the dots' blue at it -----------------------------
     /** 설정 → RPM's shift point as saved (0 = the powertrain's default); read with the window's other choices. */
     public static volatile int shiftTarget;
-    static final int SHIFT_SPAN=1000,SHIFT_YEL=0xffffd23f,SHIFT_RED=0xffff3b30,SHIFT_FLASH=0xff4aa8ff;
+    /** SHIFT_FLASH: the flash at the shift point, a warning orange (was the dots' blue, which read as the theme's edge), apart from
+     *  the warming red and the coolant warning's red text. */
+    static final int SHIFT_SPAN=1000,SHIFT_YEL=0xffffd23f,SHIFT_RED=0xffff3b30,SHIFT_FLASH=0xffff7a00;
     /** How near the shift point: 0..1 over the last SHIFT_SPAN rpm, 1 or more at it; NaN below that, or with no gear above. */
     static float shiftLevel(Telemetry.Sample[] q,VehicleProfile prof){
         if(prof==null||q==null||q.length<9)return Float.NaN;Telemetry.Sample rm=q[0],gm=q[8];
@@ -320,9 +325,9 @@ public final class FloatPanel {
      *  then GLOW rings inside it fading out, so the window looks lit from its rim (rings, not a gradient: the same on the car and host). */
     private static void shiftEdge(Canvas c,int shape,float w,float h,float k,float f,long now){
         int col;float a;
-        if(f>=1){if(!flashOn(now))return;col=SHIFT_FLASH;a=1;}
+        boolean fl=f>=1;if(fl){if(!flashOn(now))return;col=SHIFT_FLASH;a=1;}
         else{float t=Math.max(0,Math.min(1,f));col=mix(SHIFT_YEL,SHIFT_RED,t);a=.3f+.7f*t;}
-        float sw=3*k,rad=shape==PILL?h/2:shape==VCAP?w/2:cornerShape()==1?10*k:4*k;
+        float sw=(fl?4:3)*k,rad=shape==PILL?h/2:shape==VCAP?w/2:cornerShape()==1?10*k:4*k;
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(sw);p.setColor(withAlpha(col,a));r.set(sw/2,sw/2,w-sw/2,h-sw/2);c.drawRoundRect(r,rad,rad,p);
         final int GLOW=6;float rw=2*k;p.setStrokeWidth(rw);
@@ -354,6 +359,7 @@ public final class FloatPanel {
         Theme th=color==COLOR_THEME?Theme.current():null;
         BG=m(th,0xd805070a)&0xffffff|ALPHAS[Math.max(0,Math.min(ALPHAS.length-1,alpha))]<<24;EDGE=m(th,0xff3a4650);DIV=m(th,0x993a4650);TXT=m(th,0xfff2f6f8);MUT=m(th,0xff8fa0a8);TRACK=m(th,0xff2a343b);
         ACC=color==COLOR_WHITE?0xffe8eef2:m(th,0xff5bc8f5);
+        if(!carDay())EDGE=mix(EDGE,0xffffffff,.3f);   // a dark map at night: the edge a step lighter so the window keeps its outline
     }
     private static int m(Theme th,int c){return th==null?c:th.map(c);}
     /** The corner drawn: 0 square, 1 round, 2 four cut corners, 3 the N cut (top right and bottom left). */
@@ -377,11 +383,19 @@ public final class FloatPanel {
     private static final FloatSkin.Cell[] LCELLS={new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell(),new FloatSkin.Cell()};
     /** A cell's texts and scale positions for a skin or a layout. */
     private static void fillCell(FloatSkin.Cell d,int i,int sig,float v,int g,boolean first){float pk=peak(i,sig);
-        d.name=label(sig);d.en=com.veloster.i18n.UiText.en(name(sig)).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;   // skins in Korean too; only the 8-bit font keeps English
+        d.name=label(sig);d.en=com.veloster.i18n.UiText.en(name(sig)).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=FloatSkin.shortEn(d.en);   // skins in Korean too; only the 8-bit font keeps English
         d.val=valText(LAST_Q,sig,v);String u=Telemetry.UNITS[fmt(sig)];d.unit=u==null?"":u;d.f=glide(i,frac(sig,v));d.lv=Tiles.level(fmt(sig),v);
         d.zero=zero(sig);d.pk=Float.isNaN(pk)?null:Tiles.text(fmt(sig),pk);d.pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
         d.first=first;d.bar=g!=NUM;d.quad=null;
-        if(quad(sig)){quadTexts(LAST_Q,sig);System.arraycopy(QV,0,d.q4,0,4);System.arraycopy(QL,0,d.l4,0,4);System.arraycopy(QT,0,d.t4,0,4);d.quad=d.q4;d.val=QV[0]+" "+QV[1]+" · "+QV[2]+" "+QV[3];d.f=Float.NaN;d.lv=0;}}
+        if(quad(sig)){quadTexts(LAST_Q,sig);System.arraycopy(QV,0,d.q4,0,4);System.arraycopy(QL,0,d.l4,0,4);System.arraycopy(QT,0,d.t4,0,4);d.quad=d.q4;d.val=QV[0]+" "+QV[1]+" · "+QV[2]+" "+QV[3];d.f=Float.NaN;d.lv=0;
+            int w=quadWorst(LAST_Q,sig);if(w<0){d.qmin="—";d.qmW=-1;d.qf=Float.NaN;d.qlv=0;}
+            else{if(d.qmW!=w||!QV[w].equals(d.qmV)){d.qmW=w;d.qmV=QV[w];d.qmin=WHEELS[w]+" "+QV[w];}d.qf=glide(i,frac(sig,v));d.qlv=QL[w];}}}
+    static final String[] WHEELS={"FL","FR","RL","RR"};
+    /** The wheel a 4-wheel cell's value is (the lowest pressure, the highest temperature), -1 for none yet. */
+    static int quadWorst(Telemetry.Sample[] q,int sig){int b=-1;float r=0;
+        for(int w=0;w<4;w++){Telemetry.Sample m=q[quadSig(sig,w)];if(m==null||!m.valid||Float.isNaN(m.value))continue;float v=m.value;
+            if(b<0||(sig==QUAD_P?v<r:v>r)){b=w;r=v;}}
+        return b;}
     /** Draws the window (shape, n cells, size) at 0,0 from the samples (index = signal). */
     private static VehicleProfile gearProf;
     /** The gear as the dashboard pages show it (P / R / N from the selector, M4 in the manual gate), "-" for none. */
@@ -446,7 +460,7 @@ public final class FloatPanel {
         // partial redraw: what does not move is drawn once into a bitmap, again when anything it shows changes: the shape, count, size,
         // look, alpha, theme, language, or a cell's reading, graph, mode (a value or none yet, a peak or none, a line with history) or warning
         FloatLayouts.vrMusic=vrMusic(shape);
-        int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+skinNow();key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();
+        int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+skinNow();key=key*31+(carDay()?1:0);key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);key=key*31+sig;key=key*31+gs[j];key=key*31+label(sig).hashCode();
             key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(Float.isNaN(peak(i,sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*Tiles.level(fmt(sig),v);}
         int bw=Math.max(1,width(shape,n,size)),bh=Math.max(1,bodyH(shape,n,size));
@@ -459,7 +473,9 @@ public final class FloatPanel {
     }
     private static void parts(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
         int cols=cols(shape,n),rows=rows(shape,n),cw=cellW(shape,size),ch=cellH(shape,size),w=cols*cw,h=rows*ch;float k=SIZES[clampSize(size)];
-        if(round(shape)){   // no window body: each reading is its own disc
+        if(round(shape)){   // no window body: each reading is its own disc, in the skin's colours
+            int gk=skinNow();if(gk==FloatSkin.PLAIN){GC[0]=BG;GC[1]=EDGE;GC[2]=TXT;GC[3]=MUT;GC[4]=TRACK;GC[5]=ACC;}else FloatLayouts.skinColours(gk,alphaF(),GC);
+            GL=gk==FloatSkin.WHITE||gk==FloatSkin.VU;
             for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,v,now);
                 gauge(c,(j%cols)*cw,(j/cols)*ch,cw,k,sig,v,peak(i,sig),i);}
             return;}
@@ -487,7 +503,7 @@ public final class FloatPanel {
             if(!dy()){if(barred){float bl=x+8*k,br=x+cw-8*k,bt=y+ch-9*k,bb=bt+4*k;p.setColor(TRACK);r.set(bl,bt,br,bb);c.drawRoundRect(r,2*k,2*k,p);}continue;}
             String unit=Telemetry.UNITS[fmt(sig)],val=valText(q,sig,v);float f=g==LINE||g==NUM?frac(sig,v):glide(i,frac(sig,v));
             float pk=peak(i,sig),pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
-            if(quad(sig)){quadTexts(q,sig);text(c,unit0(sig),x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);quad(c,x,y,cw,ch,k,TXT,DIV,Typeface.DEFAULT_BOLD);continue;}   // the unit where the peak would be
+            if(quad(sig)){quadTexts(q,sig);text(c,unit0(sig),x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);quad(c,x,y,cw,ch,k,TXT,MUT,Typeface.DEFAULT_BOLD);continue;}   // the car's lines muted, not the faint divider   // the unit where the peak would be
             if(!Float.isNaN(pk)&&g!=LINE){String ps="▲ "+Tiles.text(fmt(sig),pk);   // the peak, small, top right (left out when the name leaves no room)
                 if(width(label(sig),12*k,Typeface.DEFAULT_BOLD)+width(ps,10*k,Typeface.DEFAULT)+20*k<=cw)text(c,ps,x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);}
             if(Float.isNaN(f)||g==NUM||g==LINE&&!drawn(i,sig)){   // nothing to graph (no value yet, or the line has no history): the value alone, large, in the middle
@@ -521,33 +537,35 @@ public final class FloatPanel {
     }
     /** A round gauge in the d x d square at x,y: a dark disc, a 270 degree ring open at the bottom (filled from zero, so
      *  boost below zero fills the other way), the value in the middle, its unit under it and its name in the gap. */
+    /** The round gauge's colours this frame (body, edge, ink, muted, track, accent) and whether its body is light (darker warnings). */
+    private static final int[] GC=new int[6];private static boolean GL;
     private static void gauge(Canvas c,float x,float y,float d,float k,int sig,float v,float pk,int slot){
         float cx=x+d/2,cy=y+d/2,rad=d/2-2*k,sw=7*k,ar=rad-sw/2-4*k;
-        if(quad(sig)){if(st()){p.setStyle(Paint.Style.FILL);p.setColor(BG);c.drawCircle(cx,cy,rad,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(EDGE);c.drawCircle(cx,cy,rad-.5f,p);p.setStyle(Paint.Style.FILL);
-                p.setColor(DIV);c.drawRect(cx-.5f,cy-d*.2f,cx+.5f,cy+d*.2f,p);text(c,label(sig),cx,cy+ar*.84f,10*k,MUT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
+        if(quad(sig)){if(st()){p.setStyle(Paint.Style.FILL);p.setColor(GC[0]);c.drawCircle(cx,cy,rad,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(GC[1]);c.drawCircle(cx,cy,rad-.5f,p);p.setStyle(Paint.Style.FILL);
+                p.setColor(GC[3]&0xffffff|0x99000000);c.drawRect(cx-.5f,cy-d*.2f,cx+.5f,cy+d*.2f,p);text(c,label(sig),cx,cy+ar*.84f,10*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
             if(!dy())return;quadTexts(LAST_Q,sig);float s2=Math.min(15*k,d*.14f);
-            for(int w=0;w<4;w++)text(c,QV[w],cx+(w%2==0?-1:1)*d*.2f,cy+(w<2?-d*.06f:d*.16f),s2,QL[w]==2?HOT:QL[w]==1?WARM:TXT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+            for(int w=0;w<4;w++)text(c,QV[w],cx+(w%2==0?-1:1)*d*.2f,cy+(w<2?-d*.06f:d*.16f),s2,FloatSkin.warn(QL[w],GC[2],GL),Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
             return;}
-        int lv=Tiles.level(fmt(sig),v),col=lv==2?HOT:lv==1?WARM:TXT;float f=glide(slot,frac(sig,v));
+        int lv=Tiles.level(fmt(sig),v),col=FloatSkin.warn(lv,GC[2],GL);float f=glide(slot,frac(sig,v));
         r.set(cx-ar,cy-ar,cx+ar,cy+ar);
-        if(st()){p.setStyle(Paint.Style.FILL);p.setColor(BG);c.drawCircle(cx,cy,rad,p);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(EDGE);c.drawCircle(cx,cy,rad-.5f,p);
-            p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(TRACK);c.drawArc(r,135,270,false,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
-            text(c,label(sig),cx,cy+ar*.84f,11*k,MUT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}   // in the ring's open gap, clear of the disc edge
+        if(st()){p.setStyle(Paint.Style.FILL);p.setColor(GC[0]);c.drawCircle(cx,cy,rad,p);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(GC[1]);c.drawCircle(cx,cy,rad-.5f,p);
+            p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(GC[4]);c.drawArc(r,135,270,false,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
+            text(c,label(sig),cx,cy+ar*.84f,11*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}   // in the ring's open gap, clear of the disc edge
         if(!dy())return;
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);
         if(!Float.isNaN(f)){f=Math.max(0,Math.min(1,f));float zero=zero(sig),a=Math.min(zero,f),b=Math.max(zero,f);
-            p.setColor(lv==2?HOT:lv==1?WARM:ACC);c.drawArc(r,KeyPath.arc(135+270*a),KeyPath.arc(Math.max(1,270*(b-a))),false,p);}
+            p.setColor(lv>0?col:GC[5]);c.drawArc(r,KeyPath.arc(135+270*a),KeyPath.arc(Math.max(1,270*(b-a))),false,p);}
         p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
         float pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
         if(!Float.isNaN(pf)){double a=Math.toRadians(135+270*Math.max(0,Math.min(1,pf)));float o=ar+sw/2+1*k,in=ar-sw/2-1*k;   // the peak: a white tick across the ring
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*k);p.setColor(0xffffffff);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*k);p.setColor(GC[2]);
             c.drawLine(cx+(float)Math.cos(a)*in,cy+(float)Math.sin(a)*in,cx+(float)Math.cos(a)*o,cy+(float)Math.sin(a)*o,p);p.setStyle(Paint.Style.FILL);
-            text(c,"▲ "+Tiles.text(fmt(sig),pk),cx,cy-ar*.42f,9*k,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
+            text(c,"▲ "+Tiles.text(fmt(sig),pk),cx,cy-ar*.42f,9*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT);}
         String val=valText(LAST_Q,sig,v),unit=Telemetry.UNITS[fmt(sig)];float size=24*k,room=ar*1.5f;
         p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);float vw=NumText.width(val,p);if(vw>room)size*=room/vw;
-        text(c,val,cx,cy+size*.36f,size,Float.isNaN(v)?MUT:col,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
-        if(unit!=null&&!unit.isEmpty())text(c,unit,cx,cy+size*.36f+13*k,10*k,MUT,Paint.Align.CENTER,Typeface.DEFAULT);
+        text(c,val,cx,cy+size*.36f,size,Float.isNaN(v)?GC[3]:col,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        if(unit!=null&&!unit.isEmpty())text(c,unit,cx,cy+size*.36f+13*k,10*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT);
     }
     /** Cell k's line graph has at least two samples with a place on the scale. */
     private static boolean drawn(int k,int sig){int n=histN[k],ok=0;if(histSig[k]!=sig)return false;
