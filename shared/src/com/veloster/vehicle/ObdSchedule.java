@@ -60,7 +60,11 @@ public final class ObdSchedule {
     }
     private static Poll pid(int pid,long every,int dropAfter){return new Poll(EMS,new byte[]{0x01,(byte)pid},pid,every,dropAfter);}
     private final Poll[] polls;
-    public static final long RETRY_MS=60000;
+    public static final long RETRY_MS=60000,RETRY_MAX_MS=120000;
+    /** One that has never answered rests RETRY_MS after its drop, then twice that, at most RETRY_MAX_MS (owner, 2026-12-06): a petrol
+     *  car's six diesel requests (7A 7C 8B ED03 2103 ED1D, 12-05: 0/26 each) waited ~4.5 s of replies a minute. Not off for good:
+     *  a HUD or DAG3 pulled out mid-drive gives the channel back, and the first answer brings it to its period at once. */
+    static long restMs(Poll p){long w=RETRY_MS;for(int k=p.dropAfter;k<p.misses&&w<RETRY_MAX_MS;k++)w*=2;return Math.min(w,RETRY_MAX_MS);}
     /** The engine is a diesel (ObdLive sets it from the profile each turn): the petrol-only longer periods do not apply. */
     public volatile boolean diesel;
     /** A request's period on this engine. */
@@ -87,13 +91,13 @@ public final class ObdSchedule {
     /** A dropped request that has answered before is asked again after three of its periods (at least 3 s), not a minute:
      *  the ECU is there and was only busy. At a minute the 7DCT clutch temperatures went stale (60 s) and showed "-" after
      *  three missed replies in a row (an owner's record: 01A4 802/819, "none retry"). One that never answered (a 6MT has no
-     *  TCU, a DAG3 holding the engine, another tester's refusal at a remote start) waits RETRY_MS. */
+     *  TCU, a DAG3 holding the engine, another tester's refusal at a remote start) rests restMs: 60 s, then 2 min. */
     public void done(Poll p,long now,boolean ok){done(p,now,now,ok);}
     /** sent: when the request went out. A FIRST_MS request answered counts its period from there, the rest from the answer:
      *  counted from the answer, each period also took the reply and the request ahead of it (~0.3 s), so 43 came every 1.33 s
      *  (2026-12-05, the car and the host simulation alike). */
     public void done(Poll p,long sent,long now,boolean ok){p.misses=ok?0:p.misses+1;p.sent++;if(ok)p.answered++;
-        long e=period(p);if(ok&&e<=FIRST_MS&&sent<=now)now=Math.max(sent,now-e/2);p.due=now+(p.active()?(ok?e:missedEvery(p,e)):p.answered>0?Math.min(RETRY_MS,Math.max(3000,e*3)):RETRY_MS);}
+        long e=period(p);if(ok&&e<=FIRST_MS&&sent<=now)now=Math.max(sent,now-e/2);p.due=now+(p.active()?(ok?e:missedEvery(p,e)):p.answered>0?Math.min(RETRY_MS,Math.max(3000,e*3)):restMs(p));}
     /** A slow value (fuel level, asked every 30 s) whose reply was missed is asked again in FAST_MS, not a period on: two
      *  misses at 30 s let it pass STALE_MS (60 s) and show "-" (owners of 1.6T and 1.4T petrol cars, 2026-11-12), and at start
      *  it would wait a period for a first value. Back to its period on an answer. One that has never answered gets FAST_TRIES
@@ -141,13 +145,14 @@ public final class ObdSchedule {
      *  the DCT cards say so while they have no value. */
     public static volatile long otherTesterAt=Long.MIN_VALUE/2;
     public static boolean otherTester(long now){return now-otherTesterAt<30000;}
-    public String summary(){
+    /** now: the same clock as done(); a request resting between retries shows how long it still rests ("ED03 0/26 none retry 45s"). */
+    public String summary(long now){
         StringBuilder b=new StringBuilder();
         for(Poll p:polls){if(b.length()>0)b.append(", ");
             for(int i=1;i<p.req.length;i++)b.append(String.format("%02X",p.req[i]&255));
             b.append(' ').append(p.answered).append('/').append(p.sent);
             if(p.answered<p.sent&&p.bad.length()>0)b.append(' ').append(p.bad);
-            if(!p.active())b.append(" retry");}
+            if(!p.active())b.append(" retry ").append(Math.max(0,(p.due-now+999)/1000)).append('s');}
         return b.toString();
     }
     /** Requests a second if every entry stays active. */
