@@ -251,7 +251,8 @@ public final class PitRenderer {
             layer(RaceRenderer.STILL);try{drawPage(b,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
             stillKey=k;
         }
-        cellRect.set(0,0,800,480);c.drawBitmap(stillBmp,null,cellRect,null);
+        // below the header only (2026-12-06): chrome() drew the header first, and the whole bitmap (its background) covered it
+        c.save();c.clipRect(0,52,800,480);cellRect.set(0,0,800,480);c.drawBitmap(stillBmp,null,cellRect,null);c.restore();
         layer(RaceRenderer.LIVE);try{drawPage(c,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
     }
     /** What 전체 조망's still layer depends on: each card's place, style and title, the profile, the face and colours. */
