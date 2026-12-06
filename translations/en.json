@@ -1924,5 +1924,13 @@
   "순정 값으로 되돌렸습니다.": "Put back to the factory value.",
   "되돌리기 요청이 거부되었습니다.": "The restore request was refused.",
   "되돌리기 실패: ": "Restore failed: ",
-  "'시동 때 USB 디버깅 켜기'가 켜져 있어 다음 시동 때 다시 켜집니다. 계속 끄려면 그 칸도 끄세요.": "'USB debugging at start-up' is on, so it comes back on at the next start. To keep it off, switch that row off too."
+  "'시동 때 USB 디버깅 켜기'가 켜져 있어 다음 시동 때 다시 켜집니다. 계속 끄려면 그 칸도 끄세요.": "'USB debugging at start-up' is on, so it comes back on at the next start. To keep it off, switch that row off too.",
+  "알 수 없음": "unknown",
+  "정식": "release",
+  "로그 저장": "Save log",
+  "저장 시각": "Saved at",
+  "USB 메모리를 찾지 못했거나 쓸 수 없습니다. USB 메모리(FAT32)를 꽂고 다시 누르세요.": "No writable USB stick found. Plug in a USB stick (FAT32) and press again.",
+  "저장했습니다: ": "Saved: ",
+  "USB 메모리를 빼서 문의할 때 이 파일을 보내 주세요. 연락처·메시지·위치 좌표는 지웠습니다.": "Take out the USB stick and send this file with your question. Contacts, messages and location coordinates were removed.",
+  "로그 저장 실패: ": "Log save failed: "
 }
