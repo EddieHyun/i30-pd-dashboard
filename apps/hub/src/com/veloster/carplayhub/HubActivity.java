@@ -79,7 +79,12 @@ public final class HubActivity extends Activity {
         showIntent(getIntent());
     }
     protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); showIntent(intent); }
-    protected void onResume() { super.onResume(); LanguageSettings.init(this); QuickEntryService.observe(quickEntryStatus); StarKey.dashboard(this,false); ModeKey.dashboard(false); ModeKey.start(this); if(prefs!=null && !busy)render();
+    /** adb/USB install while My Apps stays in front: no pause/resume, so the status line kept the old dashboard version (car 12-06). */
+    private final android.content.BroadcastReceiver packages=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){
+        if(!isFinishing()&&prefs!=null&&!busy)render();}};
+    protected void onResume() { super.onResume(); LanguageSettings.init(this);
+        android.content.IntentFilter pf=new android.content.IntentFilter(Intent.ACTION_PACKAGE_ADDED);pf.addAction(Intent.ACTION_PACKAGE_REPLACED);pf.addAction(Intent.ACTION_PACKAGE_REMOVED);pf.addDataScheme("package");
+        registerReceiver(packages,pf); QuickEntryService.observe(quickEntryStatus); StarKey.dashboard(this,false); ModeKey.dashboard(false); ModeKey.start(this); if(prefs!=null && !busy)render();
         StockChanges.usbAtBoot(this,new StockChanges.Answer(){public void answer(int on){
             boolean news=on!=usbAtBoot;usbAtBoot=on;if(news&&!isFinishing()&&!busy&&"stock".equals(page))render();}});
     }
@@ -91,6 +96,7 @@ public final class HubActivity extends Activity {
     }
     // onResume's StarKey.dashboard(false): My Apps in front = the dashboard is not on screen
     protected void onPause(){
+        try{unregisterReceiver(packages);}catch(IllegalArgumentException e){}
         QuickEntryService.unobserve(quickEntryStatus);
         if(bluetoothPanel!=null)bluetoothPanel.stop();
         if(rebootRequest!=null)rebootRequest.cancel();

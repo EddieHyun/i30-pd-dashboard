@@ -20,7 +20,7 @@ final class HudCluster extends ClusterKit {
         fill(c,0,52,800,480,0xff020604);
         double roll=-la*0.55;float pitch=lo*170;
         // ladder (rotated by hand: no canvas rotation in this code base)
-        c.save();c.clipRect(262,98,538,428);
+        c.save();c.clipRect(262,98,538,402);   // above the YAW label (top ~404) and pointer: the -0.6 row at 426 ran into them (car 12-06)
         segR(c,-200,pitch,-40,pitch,roll,2);segR(c,40,pitch,200,pitch,roll,2);
         for(int k=-4;k<=4;k++){if(k==0)continue;float y=pitch-k*52,tick=k<0?-8:8;
             if(k>0){segR(c,-88,y,-40,y,roll,2);segR(c,40,y,88,y,roll,2);}
