@@ -23,6 +23,14 @@ public final class DriveStatsTest {
         check(Math.abs(d.last[2]-3.2f)<0.05f,"80-120 time "+d.last[2]);
         check(d.best[0]==d.last[0],"first run is the best");
         check(Math.abs(d.maxSpeed-130)<0.01f&&Math.abs(d.maxRpm-3000)<0.01f&&Math.abs(d.maxBoost-0.3f)<0.01f,"peaks");
+        // Car 12-06 17:48: a town launch (53 km/h at 20.5 s, 372 m at 33.3 s, top 77): 0-100 and 400 m start together; at 20.5 s
+        // both run (레이스 shows the 0-100 line first), at 33.3 s 0-100 gave up at RUN_LIMIT_MS (30 s) and 400 m alone runs (기록 shows 0-100 "—").
+        {DriveStats tw=new DriveStats();long tt=0;for(;tt<=1000;tt+=80)step(tw,tt,0,800,0,0);
+         boolean at20=false,at33=false;long t0=tt;
+         for(;tt<t0+36000;tt+=80){float sec=(tt-t0)/1000f,kmh=Math.min(77,sec*2.6f);step(tw,tt,kmh,1500,0,0.1f);
+             if(!at20&&sec>=20.5f){at20=true;check(tw.running[0]&&tw.quarterRunning,"20.5 s: 0-100 and 400 m both measuring");}
+             if(!at33&&sec>=33.3f){at33=true;check(!tw.running[0]&&Float.isNaN(tw.last[0])&&tw.quarterRunning,"33.3 s: 0-100 gave up (no result), 400 m still measuring");}}
+         check(at20&&at33,"town launch checked");}
         // 100-0 at a steady 1 g from 110 km/h (-2.825 km/h per 80 ms step): v^2/2a = 39.3 m in 2.83 s from 100 km/h.
         DriveStats bk=new DriveStats();long tb=0;
         for(int i=0;i<20;i++){tb+=80;step(bk,tb,110,3000,0,0);}
