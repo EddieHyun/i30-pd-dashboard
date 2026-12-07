@@ -56,14 +56,14 @@ public final class VehicleDash extends View implements Runnable {
         if(usbBusy)return;usbRefresh();
         final boolean on=!renderer.usbStatus.equals(UiText.t("설정: ON"));
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("USB 디버깅")+" "+(on?"ON":"OFF"))
-            .setMessage(UiText.t(on?"PC·파이를 adb로 연결하는 모드로 바꿉니다. 켜 있는 동안 USB 카플레이 동글은 안 됩니다. 시동을 껐다 켜면 꺼집니다.":"일반 USB 모드로 돌아갑니다. 연결된 PC·파이는 끊깁니다."))
+            .setMessage(UiText.t(on?"PC·파이 adb 연결 모드 · 켜는 동안 USB 카플레이 동글 안 됨 · 시동 끄면 꺼짐":"일반 USB 모드로 · PC·파이 연결 끊김"))
             .setPositiveButton(on?"ON":"OFF",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbSend(on);}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     private void usbSend(final boolean on){
         usbBusy=true;
         new Thread(new Runnable(){public void run(){String r;
-            try{r=UsbDebugControl.request(activity,on)?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료. 실제 PC 연결은 별도로 확인하세요."):UiText.t("USB 모드 전환 요청이 거부되었습니다.");}
+            try{r=UsbDebugControl.request(activity,on)?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료. 실제 PC 연결은 별도로 확인하세요."):UiText.t("USB 모드 전환 거부됨");}
             catch(Exception ex){r=UiText.t("USB 모드 전환 실패: ")+ex.getClass().getSimpleName();}
             catch(LinkageError ex){r=UiText.t("USB 모드 전환 실패: ")+ex.getClass().getSimpleName();}
             final String answer=r;
@@ -120,7 +120,7 @@ public final class VehicleDash extends View implements Runnable {
                     int pick=result.current>=0?result.current:0;
                     for(int i=0;i<result.entries.size();i++)if(result.entries.get(i).key().equals(wasKey))pick=i;
                     fontSnap=result;fontPick=result.entries.isEmpty()?-1:pick;fontReveal();fontLoadPicked();
-                }else if(!activity.isFinishing())Toast.makeText(activity,UiText.t("글꼴 목록을 읽지 못했습니다"),Toast.LENGTH_SHORT).show();
+                }else if(!activity.isFinishing())Toast.makeText(activity,UiText.t("글꼴 목록 읽기 실패"),Toast.LENGTH_SHORT).show();
                 invalidate();}});
         }},"vn-font-scan").start();
     }
@@ -146,17 +146,17 @@ public final class VehicleDash extends View implements Runnable {
         if(a==SettingsLayout.FONT_DOWN){if(fontTop+SettingsLayout.FONT_ROWS<n)fontTop+=SettingsLayout.FONT_ROWS;return;}
         if(a>=SettingsLayout.FONT_PICK){int k=fontTop+a-SettingsLayout.FONT_PICK;if(k<n){fontPick=k;fontLoadPicked();}return;}
         if(fontBusy){Toast.makeText(activity,UiText.t("작업 중…"),Toast.LENGTH_SHORT).show();return;}
-        if(a==SettingsLayout.FONT_REBOOT){fontRebootAsk(UiText.t("내비를 재부팅할까요? 화면·음악·PC 연결이 잠시 끊깁니다."));return;}
+        if(a==SettingsLayout.FONT_REBOOT){fontRebootAsk(UiText.t("내비 재부팅? 화면·음악·PC 연결 잠시 끊김"));return;}
         if(a!=SettingsLayout.FONT_APPLY)return;
         if(fontPick<0||fontPick>=n){Toast.makeText(activity,UiText.t("왼쪽에서 글꼴을 고르세요"),Toast.LENGTH_SHORT).show();return;}
-        if(fontSnap.refusal!=null){new android.app.AlertDialog.Builder(activity).setMessage(UiText.t("이 내비에서는 글꼴을 바꾸지 않습니다")+"\n\n"+fontSnap.refusal).setPositiveButton(UiText.t("확인"),null).show();return;}
+        if(fontSnap.refusal!=null){new android.app.AlertDialog.Builder(activity).setMessage(UiText.t("이 내비는 글꼴 변경 안 함")+"\n\n"+fontSnap.refusal).setPositiveButton(UiText.t("확인"),null).show();return;}
         final FontManager.Entry e=fontSnap.entries.get(fontPick);
-        if(!e.usable){Toast.makeText(activity,UiText.t("이 글꼴은 적용할 수 없습니다"),Toast.LENGTH_SHORT).show();return;}
-        if(fontPick==fontSnap.current){Toast.makeText(activity,UiText.t("이미 설정된 글꼴입니다"),Toast.LENGTH_SHORT).show();return;}
+        if(!e.usable){Toast.makeText(activity,UiText.t("적용할 수 없는 글꼴"),Toast.LENGTH_SHORT).show();return;}
+        if(fontPick==fontSnap.current){Toast.makeText(activity,UiText.t("이미 설정된 글꼴"),Toast.LENGTH_SHORT).show();return;}
         StringBuilder m=new StringBuilder(e.name).append(UiText.t(" 글꼴을 내비 기본 글꼴로 바꿉니다."))
             .append("\n\n").append(UiText.t("루트 권한으로 시스템 글꼴 설정(/system/etc/system_fonts.xml)을 바꾸며, 재부팅해야 반영됩니다. 처음 바꾸기 전 설정은 /data/local/tmp/vn-fonts에 보관됩니다."));
-        if(!e.stock()&&!e.hangul())m.append("\n\n").append(UiText.t("이 글꼴은 한글이 모자라 빠진 글자는 기존 대체 글꼴로 보입니다."));
-        if(e.variable())m.append("\n\n").append(UiText.t("가변 글꼴은 기본 굵기 하나만 쓰입니다."));
+        if(!e.stock()&&!e.hangul())m.append("\n\n").append(UiText.t("한글 부족 · 빠진 글자는 대체 글꼴로"));
+        if(e.variable())m.append("\n\n").append(UiText.t("가변 글꼴 · 기본 굵기만"));
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("글꼴 적용")).setMessage(m.toString())
             .setPositiveButton(UiText.t("적용"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){fontApply(e);}})
             .setNegativeButton(UiText.t("취소"),null).show();
@@ -180,7 +180,7 @@ public final class VehicleDash extends View implements Runnable {
                     try{fonts().reboot();}
                     catch(final RuntimeException x){android.util.Log.w("VehicleDash","reboot",x);
                         activity.runOnUiThread(new Runnable(){public void run(){if(!activity.isFinishing())new android.app.AlertDialog.Builder(activity)
-                            .setMessage(UiText.t("재부팅하지 못했습니다: ")+x.getClass().getSimpleName()+"\n"+UiText.t("'내 앱' → 강제 재시작으로 재부팅하세요."))
+                            .setMessage(UiText.t("재부팅하지 못했습니다: ")+x.getClass().getSimpleName()+"\n"+UiText.t("'내 앱' → 강제 재시작으로 재부팅"))
                             .setPositiveButton(UiText.t("확인"),null).show();}});}
                 }},"vn-reboot").start();}})
             .setNegativeButton(UiText.t("나중에"),null).show();
@@ -310,9 +310,9 @@ public final class VehicleDash extends View implements Runnable {
     /** 곡선·기록 지우기 (the screen's hold, 설정 → 진단): the curve and the runs, not the settings. */
     private void powerAsk(){
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("출력·토크 곡선·기록 지우기"))
-            .setMessage(UiText.t("이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록을 지웁니다. 다시 달리면 채워집니다."))
+            .setMessage(UiText.t("이 차로 배운 곡선·최고 풀가속 기록 지우기"))
             .setPositiveButton(UiText.t("지우기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
-                powerClear();Toast.makeText(activity,UiText.t("지웠습니다"),Toast.LENGTH_SHORT).show();invalidate();}})
+                powerClear();Toast.makeText(activity,UiText.t("지움"),Toast.LENGTH_SHORT).show();invalidate();}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     /** Hold the 에코 fare 1 s: a new trip. */
@@ -483,12 +483,12 @@ public final class VehicleDash extends View implements Runnable {
     /** 설정 → 진단 → 시험 기록 지우기: the size first, then only TestFiles' list (never settings.txt, the records or vndashboard/). */
     private void clearTestFiles(){
         final java.util.List<java.io.File> files=TestFiles.list(new java.io.File(android.os.Environment.getExternalStorageDirectory(),SettingsBackup.DIR),new java.io.File(activity.getFilesDir(),"diagnostics"));
-        if(files.isEmpty()){Toast.makeText(activity,UiText.t("지울 시험 기록이 없습니다."),Toast.LENGTH_SHORT).show();return;}
+        if(files.isEmpty()){Toast.makeText(activity,UiText.t("지울 시험 기록 없음"),Toast.LENGTH_SHORT).show();return;}
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("시험 기록 지우기"))
-            .setMessage(files.size()+" · "+TestFiles.mb(TestFiles.size(files))+"\n\n"+UiText.t("설정·정비·주행 기록과 내비 백업은 지우지 않습니다."))
+            .setMessage(files.size()+" · "+TestFiles.mb(TestFiles.size(files))+"\n\n"+UiText.t("설정·정비·주행 기록·내비 백업은 유지"))
             .setPositiveButton(UiText.t("지우기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 long freed=TestFiles.delete(files);android.util.Log.i("VehicleDash","test files deleted: "+freed+" B");
-                Toast.makeText(activity,UiText.t("지웠습니다")+" ("+TestFiles.mb(freed)+")",Toast.LENGTH_SHORT).show();}})
+                Toast.makeText(activity,UiText.t("지움")+" ("+TestFiles.mb(freed)+")",Toast.LENGTH_SHORT).show();}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     private static java.io.File backupFile(){return new java.io.File(new java.io.File(android.os.Environment.getExternalStorageDirectory(),SettingsBackup.DIR),SettingsBackup.FILE);}
@@ -549,10 +549,10 @@ public final class VehicleDash extends View implements Runnable {
         long at=0;try{java.io.File f=backupFile();if(f.isFile()&&f.length()>0)at=f.lastModified();}catch(RuntimeException e){/* no storage: nothing to ask */}
         if(at==0){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();return;}
         String when=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date(at));
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("저장해 둔 설정이 있습니다"))
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("저장해 둔 설정 있음"))
             .setMessage(String.format(UiText.t("전에 쓰던 화면 배치 · 테마 · 플로팅 창 설정입니다. %s 저장"),when))
             .setPositiveButton(UiText.t("설정 되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
-                if(!backupRestore(activity)){Toast.makeText(activity,UiText.t("저장해 둔 설정을 읽지 못했습니다."),Toast.LENGTH_LONG).show();return;}
+                if(!backupRestore(activity)){Toast.makeText(activity,UiText.t("저장해 둔 설정 읽기 실패"),Toast.LENGTH_LONG).show();return;}
                 // everything read its settings at start: a new process reads the restored ones
                 android.content.Intent again=activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
                 ((android.app.AlarmManager)activity.getSystemService(android.content.Context.ALARM_SERVICE)).set(android.app.AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+500,
@@ -618,8 +618,8 @@ public final class VehicleDash extends View implements Runnable {
     private void tryRequestedEntry(){
         if(entryRequestUntil==0||!resumed)return;
         int state=RegulationState.read(activity);
-        if(state==1){entryRequestUntil=0;policy(true,"entry-service");Toast.makeText(activity,UiText.t("현재 차량 표시 제한으로 N 계기판을 열 수 없습니다."),Toast.LENGTH_SHORT).show();return;}
-        if(SystemClock.elapsedRealtime()>=entryRequestUntil){entryRequestUntil=0;Toast.makeText(activity,UiText.t("차량 표시 상태를 확인하지 못했습니다. N 계기판 버튼으로 다시 열어주세요."),Toast.LENGTH_SHORT).show();return;}
+        if(state==1){entryRequestUntil=0;policy(true,"entry-service");Toast.makeText(activity,UiText.t("차량 표시 제한 · 계기판 열 수 없음"),Toast.LENGTH_SHORT).show();return;}
+        if(SystemClock.elapsedRealtime()>=entryRequestUntil){entryRequestUntil=0;Toast.makeText(activity,UiText.t("차량 표시 상태 확인 실패 · 계기판 버튼으로 다시"),Toast.LENGTH_SHORT).show();return;}
         if(state==0){entryRequestUntil=0;policy(false,"entry-service");showDashboard();}
     }
     public static void hide(Activity a) {
@@ -1064,8 +1064,8 @@ public final class VehicleDash extends View implements Runnable {
                     :command==4?MediaControl.key(activity,displayedMode,86)    // KEYCODE_MEDIA_STOP
                     :command==5?MediaControl.key(activity,displayedMode,91)    // KEYCODE_MUTE (the car's mute: BT has no pause)
                     :MediaControl.toggle(activity,displayedMode,displayed.playState);   // 0: play/pause toggle (race panel)
-                if(!ok)error=UiText.t("현재 재생 소스에서 음악을 제어할 수 없습니다");}
-            catch(Exception e){android.util.Log.e("VehicleDash","Media control unavailable",e);error=UiText.t("음악 제어 요청을 보낼 수 없습니다");}
+                if(!ok)error=UiText.t("이 소스는 음악 제어 불가");}
+            catch(Exception e){android.util.Log.e("VehicleDash","Media control unavailable",e);error=UiText.t("음악 제어 요청 실패");}
             final String message=error;
             activity.runOnUiThread(new Runnable(){public void run(){
                 mediaPending.set(false);
@@ -1153,15 +1153,15 @@ public final class VehicleDash extends View implements Runnable {
         else if(i==SettingsLayout.NAVI_ALPHA){naviAlpha=(naviAlpha+1)%SettingsLayout.NAVI_ALPHAS.length;e.putInt("navi_alpha",naviAlpha);}
         else if(i==SettingsLayout.NAVI_INSTALL||i==SettingsLayout.NAVI_REMOVE){
             final boolean install=i==SettingsLayout.NAVI_INSTALL;PitRenderer.NaviView n=renderer.navi;
-            if(n.busy){Toast.makeText(activity,UiText.t("내비 패치 작업이 진행 중입니다"),Toast.LENGTH_SHORT).show();return;}
-            if(install&&driving()){Toast.makeText(activity,UiText.t("주행 중에는 설치할 수 없습니다"),Toast.LENGTH_SHORT).show();return;}
-            if(install&&n.state==com.veloster.navipatch.NaviPatchStatus.NO_NAVI){Toast.makeText(activity,UiText.t("순정 내비를 찾지 못했습니다"),Toast.LENGTH_SHORT).show();return;}
-            if(!install&&n.state!=com.veloster.navipatch.NaviPatchStatus.PATCHED&&n.state!=com.veloster.navipatch.NaviPatchStatus.OUTDATED){Toast.makeText(activity,UiText.t("이미 순정 내비입니다"),Toast.LENGTH_SHORT).show();return;}
+            if(n.busy){Toast.makeText(activity,UiText.t("내비 패치 작업 중"),Toast.LENGTH_SHORT).show();return;}
+            if(install&&driving()){Toast.makeText(activity,UiText.t("주행 중 설치 불가"),Toast.LENGTH_SHORT).show();return;}
+            if(install&&n.state==com.veloster.navipatch.NaviPatchStatus.NO_NAVI){Toast.makeText(activity,UiText.t("순정 내비 없음"),Toast.LENGTH_SHORT).show();return;}
+            if(!install&&n.state!=com.veloster.navipatch.NaviPatchStatus.PATCHED&&n.state!=com.veloster.navipatch.NaviPatchStatus.OUTDATED){Toast.makeText(activity,UiText.t("이미 순정 내비"),Toast.LENGTH_SHORT).show();return;}
             new android.app.AlertDialog.Builder(activity).setMessage(UiText.t(install
-                    ?"이 차의 순정 내비를 고쳐 설치합니다. 내비 데이터를 먼저 백업하고, 설치하는 동안 내비가 잠시 다시 시작됩니다. 원래대로로 되돌릴 수 있습니다."
-                    :"순정 내비로 되돌릴까요? 패치만 지우고 내비 데이터는 그대로 둡니다."))
+                    ?"순정 내비 고쳐 설치 · 내비 데이터 먼저 백업 · 내비 잠시 재시작 · 원래대로 가능"
+                    :"순정 내비로 되돌리기? 패치만 지움 · 데이터 유지"))
                 .setPositiveButton(UiText.t(install?"설치":"되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
-                    if(install&&driving()){Toast.makeText(activity,UiText.t("주행 중에는 설치할 수 없습니다"),Toast.LENGTH_SHORT).show();return;}
+                    if(install&&driving()){Toast.makeText(activity,UiText.t("주행 중 설치 불가"),Toast.LENGTH_SHORT).show();return;}
                     com.veloster.navipatch.NaviPatchService.start(activity,install);naviRefresh(true);invalidate();}})
                 .setNegativeButton(UiText.t("취소"),null).show();
         }
@@ -1358,8 +1358,8 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.DIAG_USB_BOOT){renderer.usbAtBoot=!renderer.usbAtBoot;e.putBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,renderer.usbAtBoot);break;}
                     if(i==SettingsLayout.DIAG_HUB){   // the hub app ('내 앱'); a plain launch, nothing is changed
                         android.content.Intent hub=activity.getPackageManager().getLaunchIntentForPackage("com.veloster.carplayhub");
-                        if(hub==null)Toast.makeText(activity,UiText.t("'내 앱'이 설치돼 있지 않습니다."),Toast.LENGTH_SHORT).show();
-                        else try{activity.startActivity(hub);}catch(RuntimeException ex){Toast.makeText(activity,UiText.t("'내 앱'을 열지 못했습니다."),Toast.LENGTH_SHORT).show();}
+                        if(hub==null)Toast.makeText(activity,UiText.t("'내 앱' 미설치"),Toast.LENGTH_SHORT).show();
+                        else try{activity.startActivity(hub);}catch(RuntimeException ex){Toast.makeText(activity,UiText.t("'내 앱' 열기 실패"),Toast.LENGTH_SHORT).show();}
                         break;}
                     DtcDialog.show(activity);break;   // read-only trouble codes
             }

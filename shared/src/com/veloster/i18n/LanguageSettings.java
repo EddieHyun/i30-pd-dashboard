@@ -32,7 +32,7 @@ public final class LanguageSettings {
             }).setPositiveButton(UiText.t("저장"),new DialogInterface.OnClickListener(){
                 public void onClick(DialogInterface dialog,int which){
                     if(save(activity,modes[selected[0]])){if(changed!=null)changed.run();}
-                    else new AlertDialog.Builder(activity).setMessage(UiText.t("언어 설정을 저장하지 못했습니다.")).setPositiveButton(UiText.t("확인"),null).show();
+                    else new AlertDialog.Builder(activity).setMessage(UiText.t("언어 설정 저장 실패")).setPositiveButton(UiText.t("확인"),null).show();
                 }
             }).setNegativeButton(UiText.t("취소"),null).show();
     }

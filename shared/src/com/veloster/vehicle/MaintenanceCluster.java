@@ -13,7 +13,7 @@ import java.util.Locale;
  * 정비 (screen 30): three tabs — 교환 (service items with km / time left), 타이어 (rotation, replacement with the DOT age,
  * air, alignment, the four pressures), 상태 (trouble codes and lamp, battery, inspection, first registration, clutch, DPF,
  * and what 자동 judged from). 2026-11-28 look (MaintLayout): a big card on the left — the item to see to first with a
- * "교환했어요" button, the tyre pressures around a car, the trouble codes — and on the right cards two to a row (icon,
+ * "교환함" button, the tyre pressures around a car, the trouble codes — and on the right cards two to a row (icon,
  * what is left, a bar) over "+ item" chips for what has no record yet. A tap asks VehicleDash for a dialog (pendingEdit /
  * pendingAction): input is Android dialogs, parked only. Worked out once a second, drawn four times a second.
  * Colours: the theme's accent while fine, amber from 10 % left or once the reminder would speak (MaintJudge.band), the
@@ -115,7 +115,7 @@ final class MaintenanceCluster extends ClusterKit {
         float L=MaintLayout.HERO_L,T=MaintLayout.TOP,R=MaintLayout.HERO_R,B=MaintLayout.BOTTOM,w=R-L-32;Row h=pg.hero;
         if(h==null){round(c,L,T,R,B,14,PANEL);text(c,t("정비 기록"),L+16,T+26,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
             dot(c,L+44,T+70,28,TRACK);icon(c,I_CHECK,L+44,T+70,13,SOFT);
-            fit(c,t("아직 기록이 없어요"),L+16,T+134,w,22,WHITE,Paint.Align.LEFT,true);
+            fit(c,t("기록 없음"),L+16,T+134,w,22,WHITE,Paint.Align.LEFT,true);
             String[] ln={"오른쪽 항목을 눌러","마지막 교환 시점을 넣으면","남은 거리가 여기 보여요"};
             for(int i=0;i<ln.length;i++)fit(c,t(ln[i]),L+16,T+166+i*22,w,14,SOFT,Paint.Align.LEFT,false);
             return;}
@@ -185,7 +185,7 @@ final class MaintenanceCluster extends ClusterKit {
         Collections.sort(items,new Comparator<Row>(){public int compare(Row a,Row b){return Float.compare(key(a),key(b));}});
         split(p,items);
         if(!p.cards.isEmpty()){p.hero=p.cards.remove(0);int st=p.hero.state;
-            p.heroHead=t(st==PAST?"지금 챙길 것":st==SOON?"곧 챙길 것":"다음 교환");p.button=t("교환했어요");p.caption=t("오늘 · 지금 주행거리로 기록");}
+            p.heroHead=t(st==PAST?"지금 챙길 것":st==SOON?"곧 챙길 것":"다음 교환");p.button=t("교환함");p.caption=t("오늘 · 지금 주행거리로 기록");}
         p.cardsHead=t("급한 순서");finish(p,0);
 
         p=reset(1);   // 타이어

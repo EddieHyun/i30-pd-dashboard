@@ -68,7 +68,7 @@ final class DragCluster extends ClusterKit {
         bold(c,state,x0,86,18,launchAt>=0?(foul?RD:GR):staged?AM:armed?TX:MU,Paint.Align.LEFT);
         String big=launchAt>=0?Fmt.f("%.3f",e):!Float.isNaN(best[2])?Fmt.f("%.3f",best[2]):null;
         if(big!=null)bold(c,big,x0,160,84,TX,Paint.Align.LEFT);
-        else text(c,t("아직 기록이 없어요"),x0+4,156,22,MU,Paint.Align.LEFT,Typeface.DEFAULT);   // no best yet: a quiet line, not a big dash
+        else text(c,t("기록 없음"),x0+4,156,22,MU,Paint.Align.LEFT,Typeface.DEFAULT);   // no best yet: a quiet line, not a big dash
         bold(c,launchAt>=0?t("경과 초"):t("최고 0→100 km/h 초"),x0+4,182,13,MU,Paint.Align.LEFT);
         bold(c,fmt("%.0f",v)+" km/h · "+gear(),790,160,30,ACC,Paint.Align.RIGHT);
         float co=v(Telemetry.CLUTCH_ODD),ce=v(Telemetry.CLUTCH_EVEN);   // 7DCT: clutch heat between runs (the run itself shows its distance here)

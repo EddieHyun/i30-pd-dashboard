@@ -97,7 +97,7 @@ public final class QuickEntryService extends Service {
         if(!prefs(context).edit().putInt("mode",selected).putString("error","").commit())return false;
         if(selected==QuickEntryPolicy.OFF){
             try{context.stopService(new Intent(context,QuickEntryService.class));return true;}
-            catch(RuntimeException e){error(context,"바로가기 서비스 종료 요청에 실패했습니다.");return false;}
+            catch(RuntimeException e){error(context,"바로가기 종료 실패");return false;}
         }
         return restore(context);
     }
@@ -110,8 +110,8 @@ public final class QuickEntryService extends Service {
             return true;
         }catch(Exception e){
             com.veloster.diagnostics.ErrorLog.record("shortcut_start",e);Log.e("VNQuickEntry","Shortcut service start failed",e);
-            error(context,"바로가기 시작 실패. 내 앱을 다시 열어 설정을 확인하세요.");return false;
-        }catch(LinkageError e){error(context,"이 시스템에서 바로가기 서비스를 시작할 수 없습니다.");return false;}
+            error(context,"바로가기 시작 실패 · 내 앱에서 설정 확인");return false;
+        }catch(LinkageError e){error(context,"바로가기 서비스 시작 불가");return false;}
     }
     public void onCreate(){
         super.onCreate();LanguageSettings.init(this);prefs=prefs(this);windows=(WindowManager)getSystemService(WINDOW_SERVICE);
@@ -126,11 +126,11 @@ public final class QuickEntryService extends Service {
         if(!QuickEntryPolicy.restore(mode(this))){stopForeground(true);stopSelf();return START_NOT_STICKY;}
         overlayFailed=false;error(this,"");
         try{startForeground(NOTICE,notification());}
-        catch(Exception e){com.veloster.diagnostics.ErrorLog.record("shortcut_notification",e);Log.e("VNQuickEntry","Notification unavailable",e);error(this,"알림 바로가기를 만들지 못했습니다. 서비스가 중지되었습니다.");stopSelf();return START_NOT_STICKY;}
+        catch(Exception e){com.veloster.diagnostics.ErrorLog.record("shortcut_notification",e);Log.e("VNQuickEntry","Notification unavailable",e);error(this,"알림 바로가기 실패 · 서비스 중지");stopSelf();return START_NOT_STICKY;}
         if(!registered){
             IntentFilter filter=new IntentFilter();filter.addAction(Intent.ACTION_SCREEN_OFF);filter.addAction(Intent.ACTION_SCREEN_ON);filter.addAction(Intent.ACTION_USER_PRESENT);filter.addAction(OEM_SCREEN_OFF);filter.addAction(OEM_SCREEN_ON);
             try{registerReceiver(screen,filter);registered=true;}
-            catch(RuntimeException e){error(this,"화면 잠금 상태를 추적할 수 없어 알림만 표시합니다.");overlayFailed=true;}
+            catch(RuntimeException e){error(this,"화면 잠금 추적 불가 · 알림만");overlayFailed=true;}
         }
         if(!floatRegistered){try{registerReceiver(floatWindow,new IntentFilter(HIDE_ACTION));floatRegistered=true;}catch(RuntimeException e){Log.w("VNQuickEntry","Floating window signal unavailable",e);}}
         refreshOverlay();return START_STICKY;
@@ -190,7 +190,7 @@ public final class QuickEntryService extends Service {
                 if(!unlockedScreen())return;
                 // i30 PD: the edge button opens the dashboard itself; My Apps stays in the notification (and is the fallback).
                 try{startActivity(dashboardIntent());}catch(RuntimeException e){
-                    try{startActivity(hubIntent());}catch(RuntimeException again){error(QuickEntryService.this,"앱 화면을 열지 못했습니다. 알림에서 다시 시도하세요.");}
+                    try{startActivity(hubIntent());}catch(RuntimeException again){error(QuickEntryService.this,"앱 화면 열기 실패 · 알림에서 다시");}
                 }
             }});
             created.setOnTouchListener(new View.OnTouchListener(){
@@ -200,7 +200,7 @@ public final class QuickEntryService extends Service {
                 final Runnable openHub=new Runnable(){public void run(){
                     longPressed=true;
                     if(!unlockedScreen())return;
-                    try{startActivity(hubIntent());}catch(RuntimeException e){error(QuickEntryService.this,"앱 화면을 열지 못했습니다. 알림에서 다시 시도하세요.");}
+                    try{startActivity(hubIntent());}catch(RuntimeException e){error(QuickEntryService.this,"앱 화면 열기 실패 · 알림에서 다시");}
                 }};
                 public boolean onTouch(View view,MotionEvent event){
                     if(layout==null||button!=created)return false;
@@ -232,12 +232,12 @@ public final class QuickEntryService extends Service {
             created.postDelayed(fade,FADE_DELAY);   // opaque on appear, then fade so it stops distracting
         }catch(RuntimeException e){
             com.veloster.diagnostics.ErrorLog.record("shortcut_overlay",e);Log.w("VNQuickEntry","Overlay unavailable; retaining notification",e);removeOverlay();overlayFailed=true;
-            error(this,"가장자리 버튼을 표시할 수 없어 알림 바로가기를 유지합니다. 시스템의 다른 앱 위 표시 권한을 확인하세요.");
+            error(this,"가장자리 버튼 불가 · 알림만 (다른 앱 위 표시 권한)");
         }
     }
     private void updateOverlay(){
         try{if(button!=null)windows.updateViewLayout(button,layout);}
-        catch(RuntimeException e){removeOverlay();overlayFailed=true;error(this,"버튼 위치를 갱신하지 못해 알림만 유지합니다.");}
+        catch(RuntimeException e){removeOverlay();overlayFailed=true;error(this,"버튼 위치 갱신 실패 · 알림만");}
     }
     private void removeOverlay(){
         View old=button;button=null;

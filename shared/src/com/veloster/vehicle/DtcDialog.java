@@ -38,7 +38,7 @@ public final class DtcDialog {
                     if(!dialog.isShowing())return;
                     list.removeAllViews();
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                    if(done==null){line(a,list,UiText.t("진단 서비스에 연결하지 못했습니다.")+"\n"+failed,15,0xffff8a80,false);return;}
+                    if(done==null){line(a,list,UiText.t("진단 서비스 연결 실패")+"\n"+failed,15,0xffff8a80,false);return;}
                     render(a,list,done);
                 }});
             }},"DtcRead").start();
@@ -54,8 +54,8 @@ public final class DtcDialog {
         int total=0,answered=0;
         for(DtcReader.Result r:results)if(r.codes!=null){total+=r.codes.size();answered++;}
         if(answered>0)VehicleDash.maintDtc(total);   // 정비's 상태 tab shows the last read
-        if(answered==0)line(a,list,UiText.t("응답한 제어기가 없습니다. 시동을 켠 상태에서 다시 조회하세요."),17,0xffff8a80,true);
-        else line(a,list,total==0?UiText.t("저장된 고장코드가 없습니다."):UiText.t("고장코드")+" "+total,17,total==0?0xff69f0ae:0xffffd54f,true);
+        if(answered==0)line(a,list,UiText.t("응답한 제어기 없음 · 시동 켜고 다시"),17,0xffff8a80,true);
+        else line(a,list,total==0?UiText.t("저장된 고장코드 없음"):UiText.t("고장코드")+" "+total,17,total==0?0xff69f0ae:0xffffd54f,true);
         for(DtcReader.Result r:results){
             String head=UiText.t(r.ecu)+" — "+(r.codes!=null?(r.codes.isEmpty()?UiText.t("없음"):r.codes.size()+""):UiText.t(r.error)+(r.detail==null?"":" ("+r.detail+")"));
             line(a,list,head,15,0xff90a4ae,true).setPadding(0,dp(a,14),0,dp(a,4));
@@ -69,7 +69,7 @@ public final class DtcDialog {
                 line(a,list,d.description()+(ftb==null?"":" — "+ftb),15,0xffcfd8dc,false);
             }
         }
-        line(a,list,UiText.t("읽기만 합니다. 고장코드 삭제는 정비소 진단기로 하세요."),13,0xff78909c,false).setPadding(0,dp(a,16),0,0);
+        line(a,list,UiText.t("읽기 전용 · 삭제는 정비소 진단기로"),13,0xff78909c,false).setPadding(0,dp(a,16),0,0);
     }
     private static int dp(Activity a,int v){return (int)(v*a.getResources().getDisplayMetrics().density);}
     private static TextView line(Activity a,LinearLayout list,String text,int sp,int color,boolean bold){

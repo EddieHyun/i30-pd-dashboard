@@ -156,11 +156,11 @@ public final class FontManager {
             if(f==null)f=extract(e.bundled,stage);
             if(f.stock()){List<String> m=missingStock();if(!m.isEmpty())throw new IOException(UiText.t("순정 글꼴 파일이 없습니다: ")+m);}
             else{
-                if(e.bundled==null&&e.regular==null)throw new IOException(UiText.t("이 글꼴을 미리보기로 열지 못했습니다"));
+                if(e.bundled==null&&e.regular==null)throw new IOException(UiText.t("미리보기 열기 실패"));
                 for(FontFile x:f.files())if(!new File(x.path).isFile())throw new IOException(UiText.t("글꼴 파일이 없어졌습니다: ")+x.path);
             }
             String xmlNow=text(new File(SystemFonts.XML));
-            if(xmlNow==null)throw new IOException(UiText.t("현재 글꼴 설정을 읽지 못했습니다"));
+            if(xmlNow==null)throw new IOException(UiText.t("현재 글꼴 설정 읽기 실패"));
             Set<String> keep=new HashSet<String>(SystemFonts.referenced(xmlNow));
             for(String n:prefs().getString("boot_files","").split("\n"))if(n.length()>0)keep.add(n);
             List<String> ours=new ArrayList<String>();String[] names=new File(SystemFonts.FONTS).list();
@@ -168,32 +168,32 @@ public final class FontManager {
             SystemFonts.Plan plan=SystemFonts.plan(f,keep,ours);
             long free=free();
             if(free>=0&&plan.copyBytes+512*1024>free)
-                throw new IOException(UiText.t("내비 시스템 공간이 부족합니다")+String.format(Locale.US," (%.1f / %.1f MB)",plan.copyBytes/1048576.0,free/1048576.0));
+                throw new IOException(UiText.t("내비 시스템 공간 부족")+String.format(Locale.US," (%.1f / %.1f MB)",plan.copyBytes/1048576.0,free/1048576.0));
             File xml=new File(dir,"system_fonts.xml"),restore=new File(dir,"restore.sh"),script=new File(dir,"apply.sh");
             write(xml,plan.xml);write(restore,SystemFonts.restoreScript());
             write(script,SystemFonts.script(plan,xml.getPath(),restore.getPath()));
             String out=root(script.getPath());
             if(!out.contains(SystemFonts.OK))throw new IOException(UiText.t("루트 작업이 끝나지 않았습니다: ")+tail(out));
             // read back: the XML and every copied file
-            if(!plan.xml.equals(text(new File(SystemFonts.XML))))throw new IOException(UiText.t("글꼴 설정을 다시 읽어 보니 다릅니다"));
+            if(!plan.xml.equals(text(new File(SystemFonts.XML))))throw new IOException(UiText.t("다시 읽은 글꼴 설정이 다름"));
             for(String[] c:plan.copies)if(!sha256(new File(c[0])).equals(sha256(new File(SystemFonts.FONTS,c[1]))))
                 throw new IOException(UiText.t("복사한 글꼴 파일이 원본과 다릅니다: ")+c[1]);
             prefs().edit().putString("applied_boot",bootId()).putString("applied_name",e.name).commit();
             appendLog(dir,"applied "+e.name+" files="+plan.required+" removed="+plan.remove);
-            return e.name+UiText.t(" 글꼴로 바꿨습니다. 재부팅해야 화면에 반영됩니다.");
+            return e.name+UiText.t(" 글꼴로 바꿈 · 재부팅 뒤 반영");
         }finally{delete(stage);}
     }
     /** i30 PD port: why this head unit must not be changed, or null. Not the PD (Build.PRODUCT), no amossu or one whose
      *  SHA-256 is not in SystemFonts.AMOSSU_SHA, or a system_fonts.xml that is neither the factory list nor ours: the
      *  change is refused rather than guessed. */
     static String refusal(String xml){
-        if(!SystemFonts.PD_PRODUCT.equals(android.os.Build.PRODUCT))return UiText.t("i30 PD 내비에서만 바꿉니다")+" ("+android.os.Build.PRODUCT+")";
+        if(!SystemFonts.PD_PRODUCT.equals(android.os.Build.PRODUCT))return UiText.t("i30 PD 내비 전용")+" ("+android.os.Build.PRODUCT+")";
         File su=new File(AMOSSU);
         if(!su.isFile())return UiText.t("루트 실행 도구(amossu)가 없습니다");
         String sha;try{sha=sha256(su);}catch(IOException x){return UiText.t("루트 실행 도구(amossu)를 읽지 못했습니다");}
         if(!java.util.Arrays.asList(SystemFonts.AMOSSU_SHA).contains(sha))return UiText.t("확인하지 않은 amossu입니다")+" ("+sha.substring(0,12)+"…)";
-        if(xml==null)return UiText.t("현재 글꼴 설정을 읽지 못했습니다");
-        if(!SystemFonts.knownXml(xml))return UiText.t("순정도 이 앱이 쓴 것도 아닌 글꼴 설정이라 바꾸지 않습니다");
+        if(xml==null)return UiText.t("현재 글꼴 설정 읽기 실패");
+        if(!SystemFonts.knownXml(xml))return UiText.t("순정·이 앱 것이 아닌 글꼴 설정 · 안 바꿈");
         return null;
     }
     /** The bundled font as the files a manual install left in /system/fonts (its aliases), or null when they are not all there. */

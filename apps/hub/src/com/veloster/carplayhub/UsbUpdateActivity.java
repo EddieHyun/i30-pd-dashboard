@@ -85,11 +85,11 @@ public final class UsbUpdateActivity extends Activity {
         } else {
             state = NONE; pkg = new String[0];
             if (installer.lastError != null) {
-                head = t("이 USB 업데이트는 쓸 수 없습니다"); note = advice(installer.lastError); detail = reason(installer.lastError);
+                head = t("쓸 수 없는 USB 업데이트"); note = advice(installer.lastError); detail = reason(installer.lastError);
             } else if (installer.current != null) {
-                head = t("이미 최신 버전입니다"); note = t("USB에 든 버전") + ": " + installer.current;
+                head = t("이미 최신"); note = t("USB에 든 버전") + ": " + installer.current;
             } else {
-                head = t("USB에서 i30-update 폴더를 찾지 못했습니다"); note = t("USB 메모리 맨 위에 i30-update 폴더를 넣고 다시 꽂으세요.");
+                head = t("USB에 i30-update 폴더 없음"); note = t("USB 맨 위에 i30-update 폴더 · 다시 꽂기");
             }
         }
         render();
@@ -98,13 +98,13 @@ public final class UsbUpdateActivity extends Activity {
     /** What to do about a bundle or an install that was refused, from the installer's reason (UsbBundle.require). */
     private static String advice(String error) {
         if (error == null) return "";
-        if (error.contains("made for")) return t("이 헤드유닛용 업데이트가 아닙니다. i30 PD용 파일을 받으세요.");
-        if (error.contains("signed differently") || error.contains("installed signer")) return t("설치된 앱과 서명이 다릅니다. 설치기로 다시 설치하세요.");
-        if (error.contains("did not finish")) return t("설치가 끝나지 않았습니다. 다시 확인을 눌러 보세요.");
-        if (error.contains("failed: code")) return t("내비가 설치를 거절했습니다. 다시 확인을 눌러 보세요.");   // the package manager's own code is in the small print
+        if (error.contains("made for")) return t("이 헤드유닛용 아님 · i30 PD용 파일 필요");
+        if (error.contains("signed differently") || error.contains("installed signer")) return t("설치된 앱과 서명 다름 · 설치기로 다시 설치");
+        if (error.contains("did not finish")) return t("설치 안 끝남 · 다시 확인");
+        if (error.contains("failed: code")) return t("내비가 설치 거절 · 다시 확인");   // the package manager's own code is in the small print
         if (error.contains("signature") || error.contains("signer") || error.contains("format") || error.contains("manifest") || error.contains("ASCII") || error.contains("field"))
-            return t("서명이 맞지 않습니다. 배포 파일을 다시 받아 USB에 넣으세요.");
-        return t("업데이트 파일이 손상됐습니다. 다시 받아 USB에 넣으세요.");
+            return t("서명 불일치 · 배포 파일 다시 받기");
+        return t("업데이트 파일 손상 · 다시 받기");
     }
 
     private static String reason(String error) { return error == null ? "" : error.replace("USB update rejected: ", ""); }
@@ -127,11 +127,11 @@ public final class UsbUpdateActivity extends Activity {
         int ink = Look.TXT;
         switch (state) {
             case SCAN: h = t("USB 메모리를 확인하는 중…"); break;
-            case OFFER: h = t("새 업데이트가 있습니다"); n = t("설치하는 동안 계기판과 내 앱이 잠시 닫힙니다."); break;
-            case CONFIRM: h = t("업데이트를 설치할까요?"); n = t("설치하는 동안 계기판과 내 앱이 잠시 닫힙니다."); break;
-            case RUN: h = t("설치하는 중…"); n = t("끝날 때까지 시동을 끄거나 USB를 빼지 마세요."); break;
+            case OFFER: h = t("새 업데이트"); n = t("설치 중 계기판·내 앱 잠시 닫힘"); break;
+            case CONFIRM: h = t("업데이트를 설치할까요?"); n = t("설치 중 계기판·내 앱 잠시 닫힘"); break;
+            case RUN: h = t("설치하는 중…"); n = t("끝날 때까지 시동·USB 유지"); break;
             case DONE: h = t("업데이트 완료"); ink = Look.ON; break;
-            case FAIL: h = t("업데이트하지 못했습니다"); n = note; ink = Look.RED; break;
+            case FAIL: h = t("업데이트 실패"); n = note; ink = Look.RED; break;
             default: h = head; n = note;
         }
         card.addView(Look.label(this, h, 28, ink, true));
@@ -235,7 +235,7 @@ public final class UsbUpdateActivity extends Activity {
         UsbInstaller.clean(this);   // back from the system installer (or before the first): the copy handed over is done with
         if (offer == null || fallbackNext >= offer.apps.size()) { fallbackNext = -1; scan(root); return; }
         final UsbInstaller.Offer o = offer; final UsbBundle.App a = o.apps.get(fallbackNext++);
-        head = t("설치 화면에서 [설치]를 누르세요."); note = label(a.packageName); pkg = new String[0]; render();
+        head = t("설치 화면에서 [설치]"); note = label(a.packageName); pkg = new String[0]; render();
         staging = true;
         new Thread(new Runnable() { public void run() {
             Intent made = null; Exception failed = null;

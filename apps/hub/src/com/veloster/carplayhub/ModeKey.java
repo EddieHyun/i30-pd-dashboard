@@ -65,7 +65,7 @@ public final class ModeKey extends BroadcastReceiver {
     /** For the switch's row: off, what MODE goes between, or why it does not work now. list: list(context) read by the caller. */
     static String status(Context context,boolean on,int[] list){
         if(!on)return UiText.t("꺼짐");
-        if(QuickEntryPolicy.modeListBlocks(list))return UiText.t("순정 MODE 목록에 소스가 있어 동작하지 않습니다");
+        if(QuickEntryPolicy.modeListBlocks(list))return UiText.t("순정 MODE 목록에 소스 있음 · 동작 안 함");
         return UiText.t("계기판")+" ↔ "+label(context,app(context))+(list==null?" ("+UiText.t("확인 불가")+")":"");
     }
     /** Registers the running receiver once per process while the switch is on: from My Apps, the 바로가기 버튼 service

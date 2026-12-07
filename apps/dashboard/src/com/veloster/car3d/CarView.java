@@ -169,7 +169,7 @@ final class CarView extends FrameLayout implements Runnable {
                 loaded = true;
                 android.util.Log.i("Car3D", "mesh " + m.chunks.length + " chunks, " + m.triangles + " triangles");
             } catch (Throwable e) {   // an OutOfMemoryError too: the message, not a dead app
-                failure = UiText.t("3D 모델을 불러오지 못했습니다");
+                failure = UiText.t("3D 모델 불러오기 실패");
                 com.veloster.diagnostics.ErrorLog.record("car3d_load", e);
                 android.util.Log.e("Car3D", "model load failed", e);
             }
@@ -293,7 +293,7 @@ final class CarView extends FrameLayout implements Runnable {
         }
         private void fail(Throwable e) {   // Throwable: an OutOfMemoryError on an upload is a message too
             broken = true;
-            failure = UiText.t("3D 화면을 그릴 수 없습니다");
+            failure = UiText.t("3D 화면 그리기 불가");
             com.veloster.diagnostics.ErrorLog.record("car3d_gl", e);
             android.util.Log.e("Car3D", "GL failure", e);
             post(new Runnable() { public void run() { hud.invalidate(); } });

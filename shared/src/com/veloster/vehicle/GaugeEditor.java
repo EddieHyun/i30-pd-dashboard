@@ -52,5 +52,5 @@ public final class GaugeEditor {
         String[] names=new String[layout.count()];for(int i=0;i<names.length;i++)names[i]=(i+1)+UiText.t("번 · ")+UiText.t(Telemetry.LABELS[layout.signal(i)]);
         show(new AlertDialog.Builder(activity).setTitle(UiText.t("위치를 바꿀 칸")).setItems(names,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){layout.swap(slot,n);save();}}).setNegativeButton(UiText.t("취소"),null));
     }
-    private void reset(){show(new AlertDialog.Builder(activity).setTitle(UiText.t("기본 배치로 복원")).setMessage(UiText.t("모든 게이지의 항목과 모양을 초기화합니다.")).setPositiveButton(UiText.t("복원"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){layout.reset();save();}}).setNegativeButton(UiText.t("취소"),null));}
+    private void reset(){show(new AlertDialog.Builder(activity).setTitle(UiText.t("기본 배치로 복원")).setMessage(UiText.t("모든 게이지 항목·모양 초기화")).setPositiveButton(UiText.t("복원"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){layout.reset();save();}}).setNegativeButton(UiText.t("취소"),null));}
 }

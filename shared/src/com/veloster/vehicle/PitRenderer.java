@@ -607,14 +607,14 @@ public final class PitRenderer {
             faceText(c,(cur?"● ":"")+f.names[k],f.faces[k],false,L+12,t+22,17,rw,ok?(sel?WHITE:0xffc9d6dc):MUTED);
             fitted(c,f.details[k],L+12,t+39,11,rw,cur?BLUE:MUTED);
         }
-        if(!f.scanned)text(c,UiText.t(f.busy?"글꼴을 찾는 중…":"새로고침을 누르면 글꼴을 찾습니다"),L+12,SettingsLayout.TOP+30,14,MUTED,false);
+        if(!f.scanned)text(c,UiText.t(f.busy?"글꼴을 찾는 중…":"새로고침 → 글꼴 찾기"),L+12,SettingsLayout.TOP+30,14,MUTED,false);
         boolean up=f.top>0,down=f.top+SettingsLayout.FONT_ROWS<n;
         chip(c,SettingsLayout.fontBox(SettingsLayout.FONT_UP),"▲",null,false,!up);
         chip(c,SettingsLayout.fontBox(SettingsLayout.FONT_DOWN),"▼",null,false,!down);
         chip(c,SettingsLayout.fontBox(SettingsLayout.FONT_SCAN),UiText.t("새로고침"),null,false,f.busy);
         float hy=SettingsLayout.FB_T+SettingsLayout.FB_H;
         fitted(c,UiText.t("순정 · 앱에 포함된 글꼴 · 내비에 설치된 글꼴"),L+2,hy+20,11,R-L-4,MUTED);
-        fitted(c,UiText.t("적용하면 재부팅 뒤에 화면에 반영됩니다"),L+2,hy+38,11,R-L-4,MUTED);
+        fitted(c,UiText.t("적용 → 재부팅 뒤 반영"),L+2,hy+38,11,R-L-4,MUTED);
         // the preview of the picked row, in its own regular and bold
         float PL=SettingsLayout.FP_L,PR=SettingsLayout.PANE_R,top=SettingsLayout.TOP+2,pw=PR-PL-20;
         panel(c,PL,top,PR-PL,SettingsLayout.FP_B-top,0xff0b0f12,LINE);
@@ -622,7 +622,7 @@ public final class PitRenderer {
         boolean picked=f.pick>=0&&f.pick<n;float mid=(PL+PR)/2,my=(top+SettingsLayout.FP_B)/2+5;
         if(!picked)centered(c,UiText.t("왼쪽에서 글꼴을 고르세요"),mid,my,14,MUTED,false);
         else if(f.loading)centered(c,UiText.t("불러오는 중…"),mid,my,14,MUTED,false);
-        else if(f.regular==null)centered(c,UiText.t("이 글꼴을 열지 못했습니다"),mid,my,14,MUTED,false);
+        else if(f.regular==null)centered(c,UiText.t("글꼴 열기 실패"),mid,my,14,MUTED,false);
         else{float y=top+56;
             for(int i=0;i<FONT_SAMPLE.length;i++){boolean bold=i==1;
                 faceText(c,FONT_SAMPLE[i],bold&&f.bold!=null?f.bold:f.regular,bold&&f.bold==null,PL+10,y,FONT_SAMPLE_SIZE[i],pw,WHITE);y+=FONT_SAMPLE_SIZE[i]+22;}
@@ -632,7 +632,7 @@ public final class PitRenderer {
         panel(c,PL,st,PR-PL,SettingsLayout.FS_B-st,PANEL,LINE);
         if(f.scanned){
             fitted(c,UiText.t("설정된 글꼴")+"  "+f.currentName,PL+10,st+24,13,pw-60,WHITE);
-            fitted(c,UiText.t(f.pending?"재부팅하면 화면에 반영됩니다":"지금 화면의 글꼴과 같습니다"),PL+10,st+48,12,pw,f.pending?AMBER:MUTED);
+            fitted(c,UiText.t(f.pending?"재부팅 뒤 반영":"지금 글꼴과 같음"),PL+10,st+48,12,pw,f.pending?AMBER:MUTED);
             String line=f.refusal!=null?f.refusal:f.free>=0?String.format(Locale.US,UiText.t("시스템 남은 공간")+" %.1f MB",f.free/1048576.0):"";
             fitted(c,line,PL+10,st+72,11,pw,f.refusal!=null?AMBER:MUTED);
         }
