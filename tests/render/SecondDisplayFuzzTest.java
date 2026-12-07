@@ -64,6 +64,16 @@ public final class SecondDisplayFuzzTest {
             check(CarOutlet.command(CarOutlet.readLine(in,buf)).equals("{\"pong\":7}"),"the next line read");
             check(CarOutlet.readLine(in,buf)==null,"a too-long tail at the end: gone");}
         catch(java.io.IOException x){throw new AssertionError(x);}
+        // two phones, both numbering from 1: each answer goes back to the phone that asked, with its own id
+        CarOutlet.editCmds.clear();CarOutlet.replies.clear();
+        CarOutlet.Client p1=new CarOutlet.Client(),p2=new CarOutlet.Client();
+        CarOutlet.command("{\"cmd\":\"edit\",\"id\":1,\"at\":5,\"maint\":\"oil\",\"km\":51000,\"date\":0,\"every_km\":-1,\"every_mo\":-1,\"dot\":0}",p1);
+        CarOutlet.command("{\"cmd\":\"edit\",\"id\":1,\"at\":6,\"maint\":\"air\",\"km\":51000,\"date\":0,\"every_km\":-1,\"every_mo\":-1,\"dot\":0}",p2);
+        for(String l;(l=CarOutlet.editCmds.poll())!=null;)CarOutlet.reply(RemoteEdits.edit(l,car));
+        String r1=p1.q.poll(),r2=p2.q.poll();
+        check(r1!=null&&r1.contains("\"id\":1,")&&r1.contains("엔진오일")&&p1.q.isEmpty(),"phone 1's answer: "+r1);
+        check(r2!=null&&r2.contains("\"id\":1,")&&r2.contains("에어클리너")&&p2.q.isEmpty(),"phone 2's answer: "+r2);
+        check(CarOutlet.replies.isEmpty(),"nothing left for whoever comes first");
         cfg.merge(null,true);cfg.apply(true,"n",true);Theme.select("n");com.veloster.i18n.UiText.configure("ko","ko");   // what the next test expects
         System.out.println("PASS SecondDisplayFuzzTest: "+fed+" broken lines to the phone, "+cmdN+" to the car, no throw, back on the next good line");
     }

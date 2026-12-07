@@ -65,9 +65,26 @@ public final class CarOutlet {
     private static volatile String maint;private static volatile int maintSeq;
     public static void maint(String line){if(line!=null&&!line.equals(maint)){maint=line;maintSeq++;}}
     public static final java.util.concurrent.ConcurrentLinkedQueue<String> editCmds=new java.util.concurrent.ConcurrentLinkedQueue<String>();
-    /** Lines for the client, from the main thread (the edits' answers). ponytail: one queue, the first client takes them (one phone). */
+    /** Answers no client is known for (an edit without a number id): the first client takes them. */
     public static final java.util.concurrent.ConcurrentLinkedQueue<String> replies=new java.util.concurrent.ConcurrentLinkedQueue<String>();
-    public static void reply(String line){if(line!=null&&replies.size()<64)replies.add(line);}
+    /** One connected client's answers. */
+    static final class Client{final java.util.concurrent.ConcurrentLinkedQueue<String> q=new java.util.concurrent.ConcurrentLinkedQueue<String>();}
+    /** An edit's id as RemoteEdits sees it (unique on this head unit) -> {the client, the id it sent}: two phones may both
+     *  number from 1, and each answer (also the later "applied") goes back only to the phone that asked, with its own id.
+     *  The newest 256 are kept. */
+    private static final java.util.Map<Integer,Object[]> routes=new java.util.LinkedHashMap<Integer,Object[]>(){
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<Integer,Object[]> e){return size()>256;}};
+    private static int nextId=1;
+    private static final java.util.regex.Pattern ID=java.util.regex.Pattern.compile("\"id\"\\s*:\\s*(-?\\d+)");
+    /** An answer from the main thread (RemoteEdits): to the client that sent the edit, with its id. */
+    public static void reply(String line){
+        if(line==null)return;
+        java.util.regex.Matcher m=ID.matcher(line);Object[] r=null;
+        if(m.find())synchronized(routes){try{r=routes.get(Integer.valueOf(m.group(1)));}catch(NumberFormatException e){r=null;}}
+        if(r==null){if(replies.size()<64)replies.add(line);return;}
+        java.util.concurrent.ConcurrentLinkedQueue<String> q=((Client)r[0]).q;
+        if(q.size()<64)q.add(line.substring(0,m.start(1))+r[1]+line.substring(m.end(1)));
+    }
     public static final String[] SYNC={"theme","mode_color","car_paint","sky_8bit","torque_unit","rpm_step","clock_12h","header_logo",
         "shift_target","redline","analog_look","retro_style","lambda_down_always","eco_l100","eco_coins","speed_cal","speed_cal_ratio",
         "speed_cal_samples","language"};
@@ -101,7 +118,8 @@ public final class CarOutlet {
     /** A command from the client (one JSON line) and the line to send back, or null. {"cmd":"ping","t":x} -> {"pong":x}
      *  (the client's round trip); {"cmd":"rec","on":true|false} -> {"ack":"rec","on":..} and remoteRec (the phone keeps its
      *  own recording; nothing on the head unit acts on it yet). Anything else: null. */
-    public static String command(String line){
+    public static String command(String line){return command(line,null);}
+    static String command(String line,Client from){
         if(line==null)return null;
         java.util.regex.Matcher m=java.util.regex.Pattern.compile("\"cmd\"\\s*:\\s*\"(\\w+)\"").matcher(line);if(!m.find())return null;
         String c=m.group(1);
@@ -110,6 +128,8 @@ public final class CarOutlet {
             if(!a.find()||taxiCmds.size()>=4)return "{\"ack\":\"taxi\",\"ok\":false}";
             taxiCmds.add(a.group(1));return "{\"ack\":\"taxi\",\"a\":\""+a.group(1)+"\"}";}
         if(c.equals("edit")){if(editCmds.size()>=32)return "{\"ack\":\"edit\",\"id\":-1,\"state\":\"refused\",\"what\":\"\",\"why\":\"요청 과다\"}";
+            if(from!=null){java.util.regex.Matcher i=ID.matcher(line);
+                if(i.find())synchronized(routes){int id=nextId++;if(nextId>1000000000)nextId=1;routes.put(id,new Object[]{from,i.group(1)});line=line.substring(0,i.start(1))+id+line.substring(i.end(1));}}
             editCmds.add(line);return null;}   // answered from the main thread (reply)
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
@@ -130,10 +150,10 @@ public final class CarOutlet {
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
         int ts=-1,ms=-1;
-        Thread rx=null;
+        Thread rx=null;final Client me=new Client();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
-                while((l=readLine(r,buf))!=null){String a=command(l);if(a!=null)send(out,a);}}
+                while((l=readLine(r,buf))!=null){String a=command(l,me);if(a!=null)send(out,a);}}
             catch(IOException e){/* the client went away: the writer finds out on its next line */}}};rx.setDaemon(true);rx.start();}
         try{
             long sent=-1,last=System.currentTimeMillis();
@@ -142,6 +162,7 @@ public final class CarOutlet {
                 if(cfgSeq!=cs){cs=cfgSeq;java.util.Map<String,Object> m=cfg;String l=cfgLine(m,sentCfg);sentCfg=m;if(l!=null)send(out,l);}   // a settings change: what differs only
                 if(taxiSeq!=ts){ts=taxiSeq;String l=taxi;if(l!=null)send(out,l);}   // the meter: what the head unit counted
                 if(maintSeq!=ms){ms=maintSeq;String l=maint;if(l!=null)send(out,l);}   // 정비 records and change times
+                for(String r;(r=me.q.poll())!=null;)send(out,r);
                 for(String r;(r=replies.poll())!=null;)send(out,r);
                 if(s!=null&&s.seq!=sent){sent=s.seq;send(out,json(s));last=now;}
                 else if(now-last>=1000){send(out,"{\"hb\":"+(s==null?0:s.at)+"}");last=now;}   // the client tells a quiet engine from a lost link
