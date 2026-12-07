@@ -23,7 +23,7 @@ import java.util.Map;
 public final class PhoneGamesTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] a)throws Exception{
-        smooth();gate();lap();store();games();resume();pages();replay();
+        smooth();gate();lap();store();games();resume();care();pages();replay();
         System.out.println("PASS: PhoneGamesTest");
     }
 
@@ -125,6 +125,29 @@ public final class PhoneGamesTest {
         check(late.drive==null&&late.last!=null&&late.store.drives.size()==1&&late.store.drives.get(0).cells==late.last.cells,"an hour later: kept as a finished drive");
         check(!new File(dir,"cur.json").exists(),"and the kept one is gone");
         java.nio.file.Files.write(new File(dir,"cur.json").toPath(),"{bad".getBytes(StandardCharsets.UTF_8));check(new Games(dir,0,0).drive==null,"a broken one is ignored");
+    }
+    /** 차 아끼기, each badge earned, missed and not shown. */
+    static int[] careRun(double[][] rows){   // {seconds, rpm, kmh, oil, load, clutch, regen}
+        com.i30pd.seconddisplay.CarCare k=new com.i30pd.seconddisplay.CarCare();long t=0;
+        for(double[] r:rows)for(int i=0;i<r[0]*10;i++){t+=100;k.feed(t,r[1],r[2],r[3],r[4],r[5],r[5],r[6]);}
+        return k.result();
+    }
+    static void care()throws Exception{
+        double N=Double.NaN;int W=com.i30pd.seconddisplay.CarCare.WARM,C=com.i30pd.seconddisplay.CarCare.COOL,K=com.i30pd.seconddisplay.CarCare.CLUTCH,R=com.i30pd.seconddisplay.CarCare.REGEN,I=com.i30pd.seconddisplay.CarCare.IDLE;
+        int[] r=careRun(new double[][]{{120,2200,40,45,40,120,N},{300,2500,60,80,50,150,N},{90,1500,30,85,20,140,N},{70,0,0,85,0,130,N}});
+        check(r[W]==1&&r[C]==1&&r[K]==1&&r[R]==-1&&r[I]==1,"gentle: warm, cool, clutch, idle earned; no regen shown: "+java.util.Arrays.toString(r));
+        r=careRun(new double[][]{{60,3600,50,45,70,200,1},{300,2500,60,80,50,150,1},{120,1500,0,85,50,140,1},{10,0,0,85,0,130,1}});
+        check(r[W]==0&&r[C]==0&&r[K]==0&&r[R]==0&&r[I]==0,"hard: all missed: "+java.util.Arrays.toString(r));
+        r=careRun(new double[][]{{400,2000,50,N,N,N,N}});
+        check(r[W]==-1&&r[C]==-1&&r[K]==-1&&r[R]==-1&&r[I]==1,"no oil, load, clutch, regen sent: hidden; engine never stopped: no 식히고 끄기: "+java.util.Arrays.toString(r));
+        r=careRun(new double[][]{{200,2000,50,90,30,N,1},{100,2000,50,90,30,N,0},{5,0,0,90,0,N,0}});
+        check(r[W]==-1&&r[R]==1&&r[I]==-1,"warm start: no 예열; regen finished; under 5 minutes: no 공회전: "+java.util.Arrays.toString(r));
+        check(com.i30pd.seconddisplay.CarCare.title(new int[]{12,3,15,0,9})==K&&com.i30pd.seconddisplay.CarCare.title(new int[]{9,0,0,0,0})==-1,"title: most earned at 10+");
+        File dir=Files.createTempDirectory("games").toFile();Games g=new Games(dir,0,0);long t=0;
+        for(int i=0;i<3000;i++){t+=100;Map<String,Double> m=line(i<200?0:50,3,4,0,1800);m.put("유온 (ECU 후보)",40+i*.02);m.put("엔진 부하",25.0);g.feed(m,false,t,t);}
+        for(int i=0;i<700;i++){t+=100;Map<String,Double> m=line(0,0,0,0,0);m.put("유온 (ECU 후보)",95.0);m.put("엔진 부하",0.0);g.feed(m,false,t,t);}
+        check(g.drive==null&&g.lastCare!=null&&g.lastCare[W]==1&&g.lastCare[C]==1&&g.store.earned[W]==1,"a drive keeps its badges: "+java.util.Arrays.toString(g.lastCare));
+        GameStore back=new GameStore(dir);check(back.earned[W]==1&&back.earned[C]==1&&back.drives.get(0).care[W]==1&&back.drives.get(0).care[K]==-1,"badges read back");
     }
     static void pages(){
         com.i30pd.seconddisplay.Pages p=com.i30pd.seconddisplay.Pages.defaults();int n=p.land.size();

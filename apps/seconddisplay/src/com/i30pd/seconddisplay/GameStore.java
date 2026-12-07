@@ -19,10 +19,15 @@ public final class GameStore {
     /** One finished drive. */
     public static final class Drive{
         public long at;public double km;public int rings,cells,best;public int[] breaks=new int[SmoothCombo.NAMES.length];
+        /** 차 아끼기 this drive (CarCare.result: 1 earned, 0 missed, -1 not shown). */
+        public int[] care=none();
         public int pct(){return cells==0?0:(int)Math.round(rings*100.0/cells);}
     }
     public final List<Drive> drives=new ArrayList<Drive>();
     public int bestCombo;
+    /** 차 아끼기: times each badge was earned, all drives. */
+    public final int[] earned=new int[CarCare.N];
+    static int[] none(){int[] r=new int[CarCare.N];java.util.Arrays.fill(r,-1);return r;}
     /** Circuit id to its best laps (ms, fastest first). */
     public final Map<String,List<Long>> laps=new java.util.TreeMap<String,List<Long>>();
     private final File dir;
@@ -30,9 +35,11 @@ public final class GameStore {
     public GameStore(File dir){this.dir=dir;load();}
 
     /** A drive ended: kept when it counted at least one cell. True when it set a new best combo. */
-    public boolean add(SmoothCombo s,long wallMs){
+    public boolean add(SmoothCombo s,long wallMs){return add(s,wallMs,null);}
+    public boolean add(SmoothCombo s,long wallMs,int[] care){
         if(s.cells==0)return false;
         Drive d=new Drive();d.at=wallMs;d.km=s.km();d.rings=s.rings;d.cells=s.cells;d.best=s.best;d.breaks=s.counts();
+        if(care!=null){d.care=care.clone();for(int i=0;i<CarCare.N;i++)if(care[i]==1)earned[i]++;}
         drives.add(d);while(drives.size()>DRIVES)drives.remove(0);
         boolean top=s.best>bestCombo;bestCombo=Math.max(bestCombo,s.best);
         save("smooth.json",smoothJson());return top;
@@ -63,14 +70,17 @@ public final class GameStore {
     }
 
     String smoothJson(){
-        StringBuilder b=new StringBuilder("{\"v\":1,\"best\":").append(bestCombo).append(",\"drives\":[");
+        StringBuilder b=new StringBuilder("{\"v\":1,\"best\":").append(bestCombo).append(",\"earned\":").append(list(earned)).append(",\"drives\":[");
         for(int i=0;i<drives.size();i++){Drive d=drives.get(i);if(i>0)b.append(',');
             b.append("\n {\"at\":").append(d.at).append(",\"km\":").append(String.format(Locale.US,"%.2f",d.km)).append(",\"rings\":").append(d.rings)
              .append(",\"cells\":").append(d.cells).append(",\"best\":").append(d.best).append(",\"breaks\":[");
             for(int k=0;k<d.breaks.length;k++){if(k>0)b.append(',');b.append(d.breaks[k]);}
-            b.append("]}");}
+            b.append("],\"care\":").append(list(d.care)).append('}');}
         return b.append("\n]}\n").toString();
     }
+    static String list(int[] a){StringBuilder b=new StringBuilder("[");for(int i=0;i<a.length;i++){if(i>0)b.append(',');b.append(a[i]);}return b.append(']').toString();}
+    @SuppressWarnings("unchecked")
+    static void ints(Object o,int[] into){if(o instanceof List){List<Object> l=(List<Object>)o;for(int k=0;k<Math.min(l.size(),into.length);k++)into[k]=num(l.get(k));}}
     String lapJson(){
         StringBuilder b=new StringBuilder("{\"v\":1,\"laps\":{");boolean first=true;
         for(Map.Entry<String,List<Long>> e:laps.entrySet()){if(!first)b.append(',');first=false;b.append("\n ").append(Pages.q(e.getKey())).append(":").append(e.getValue().toString().replace(" ",""));}
@@ -79,11 +89,11 @@ public final class GameStore {
     @SuppressWarnings("unchecked")
     private void load(){
         try{Map<String,Object> j=SettingsBackup.parseJson(read(new File(dir,"smooth.json")));
-            bestCombo=num(j.get("best"));
+            bestCombo=num(j.get("best"));ints(j.get("earned"),earned);
             if(j.get("drives") instanceof List)for(Object o:(List<Object>)j.get("drives"))if(o instanceof Map){Map<String,Object> m=(Map<String,Object>)o;Drive d=new Drive();
                 d.at=(long)dbl(m.get("at"));d.km=dbl(m.get("km"));d.rings=num(m.get("rings"));d.cells=num(m.get("cells"));d.best=num(m.get("best"));
                 if(m.get("breaks") instanceof List){List<Object> l=(List<Object>)m.get("breaks");for(int k=0;k<Math.min(l.size(),d.breaks.length);k++)d.breaks[k]=num(l.get(k));}
-                drives.add(d);}}
+                ints(m.get("care"),d.care);drives.add(d);}}
         catch(IOException|RuntimeException e){/* none yet, or broken: empty */}
         try{Map<String,Object> j=SettingsBackup.parseJson(read(new File(dir,"lap.json")));
             if(j.get("laps") instanceof Map)for(Map.Entry<String,Object> e:((Map<String,Object>)j.get("laps")).entrySet())if(e.getValue() instanceof List){

@@ -29,7 +29,7 @@ public final class PhoneGamesRenderTest {
         states.put("smooth_drive",drive);long driveAt=now;
         Games stop=new Games(dir);long sn=0;for(int i=0;i<1800;i++){sn+=100;stop.feed(line(i<1700?50:0,3,i<1700?4:0,0,1800,i==900?40:0,i%300==10?.3:.04),false,sn,0);}
         states.put("smooth_stop",stop);
-        Games ended=new Games(dir);long en=0;for(int i=0;i<1500;i++){en+=100;ended.feed(line(48,3,4,0,1700,0,.06),false,en,0);}for(int i=0;i<620;i++){en+=100;ended.feed(line(0,0,0,0,0,0,0),false,en,0);}
+        Games ended=new Games(dir);long en=0;for(int i=0;i<4000;i++){en+=100;Map<String,Double> m=line(i<100?0:48,3,4,0,1700,0,.06);m.put("유온 (ECU 후보)",40+i*.015);m.put("엔진 부하",i>3000?20.0:45.0);m.put("DCT 홀수단 클러치 온도",120.0);ended.feed(m,false,en,0);}for(int i=0;i<620;i++){en+=100;Map<String,Double> m=line(0,0,0,0,0,0,0);m.put("엔진 부하",0.0);ended.feed(m,false,en,0);}
         states.put("smooth_result",ended);
         states.put("smooth_empty",new Games(java.nio.file.Files.createTempDirectory("none").toFile()));
         // 서킷: ready (태백), playing 20 s in with a ghost, a new record, over

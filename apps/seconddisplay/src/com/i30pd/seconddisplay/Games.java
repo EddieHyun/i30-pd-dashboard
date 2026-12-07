@@ -21,6 +21,8 @@ public final class Games {
     public final LapGame lap=new LapGame();
     /** The drive being scored (null between drives), and the one that ended in this run (its breaks in detail). */
     public SmoothCombo drive,last;
+    /** 차 아끼기 from the engine's start (null while it is off), and the result of the drive that ended in this run. */
+    public CarCare care;public int[] lastCare;
     public boolean lastBest;
     /** The lap that just ended: its place in the top 5 (-1 none). */
     public int place=-1;
@@ -42,6 +44,9 @@ public final class Games {
     public synchronized void feed(Map<String,Double> v,boolean manual,long now,long wall){
         lastAt=now;this.manual=manual;
         kmh=val(v,"차량 속도");sel=val(v,"변속 레버");gear=val(v,"EMS 기어");park=val(v,"주차 브레이크");rpm=val(v,"엔진 회전수");
+        if(care==null&&rpm>0)care=new CarCare();
+        if(care!=null)care.feed(now,rpm,kmh,oil(v),val(v,"엔진 부하"),val(v,"DCT 홀수단 클러치 온도"),val(v,"DCT 짝수단 클러치 온도"),val(v,"DPF 재생"));
+        if(drive==null&&!(rpm>0))care=null;   // the engine stopped before the car moved: nothing to judge
         if(drive==null&&kmh>=SmoothCombo.MIN_KMH){drive=new SmoothCombo(now);keptCells=0;}
         if(drive==null)return;
         drive.feed(now,kmh,val(v,"횡가속"),val(v,"종가속"),val(v,"브레이크 압력"),val(v,"가속 페달"));
@@ -51,7 +56,9 @@ public final class Games {
     }
     /** Nothing came for a minute: the drive ends (call now and then; the screen does). */
     public synchronized void tick(long now,long wall){if(drive!=null&&lastAt>0&&now-lastAt>=END_MS)finish(wall);}
-    private void finish(long wall){lastBest=store.add(drive,wall);store.drop();last=drive;drive=null;quiet=0;keptCells=0;}
+    /** The ECU's oil temperature where the car sends it, else the sensor's (a 1.4 / 1.6 without one: none). */
+    static double oil(Map<String,Double> v){double o=val(v,"유온 (ECU 후보)");return Double.isNaN(o)?val(v,"유온"):o;}
+    private void finish(long wall){lastCare=care==null?null:care.result();care=null;lastBest=store.add(drive,wall,lastCare);store.drop();last=drive;drive=null;quiet=0;keptCells=0;}
 
     public boolean fresh(long now){return ParkGate.fresh(lastAt,now);}
     /** 0 km/h with fresh values: the 매끄러움 page takes touches. */

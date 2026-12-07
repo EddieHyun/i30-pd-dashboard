@@ -35,10 +35,10 @@ public final class GameView {
     private void smooth(Canvas c,Games g,int w,int h,Telemetry.Sample[] q,Telemetry model,VehicleProfile prof,long now){
         SmoothCombo d=g.drive;
         if(d!=null&&!g.still(now)){driving(c,g,d,w,h,q,model,prof,now);return;}
-        if(d!=null){summary(c,g,w,h,"이번 주행 · 정차",d.pct(),d.best,d.rings,d.cells,d.km(),d,null);return;}
-        if(g.last!=null){SmoothCombo l=g.last;summary(c,g,w,h,g.lastBest?"지난 주행 · 최고 콤보":"지난 주행",l.pct(),l.best,l.rings,l.cells,l.km(),l,null);return;}
+        if(d!=null){summary(c,g,w,h,"이번 주행 · 정차",d.pct(),d.best,d.rings,d.cells,d.km(),d,null,g.care==null?null:g.care.result());return;}
+        if(g.last!=null){SmoothCombo l=g.last;summary(c,g,w,h,g.lastBest?"지난 주행 · 최고 콤보":"지난 주행",l.pct(),l.best,l.rings,l.cells,l.km(),l,null,g.lastCare);return;}
         GameStore.Drive s=g.store.drives.isEmpty()?null:g.store.drives.get(g.store.drives.size()-1);
-        if(s!=null){summary(c,g,w,h,"지난 주행",s.pct(),s.best,s.rings,s.cells,s.km,null,s);return;}
+        if(s!=null){summary(c,g,w,h,"지난 주행",s.pct(),s.best,s.rings,s.cells,s.km,null,s,s.care);return;}
         sceneBox(c,0,0,w,h,q,model,prof,now);
         plate(c,w/2f,h/2f,"주행 시작 시 자동",22*u,W);
     }
@@ -93,13 +93,16 @@ public final class GameView {
         px.setColor(gg<SmoothCombo.G_MAX?GREEN:RED);c.drawRect(x-s,y-s,x+s,y+s,px);
     }
     /** 0 km/h or the drive's end: the score, the best combo, rings, distance, the breaks, the last seven drives. */
-    private void summary(Canvas c,Games g,int w,int h,String title,int pct,int best,int rings,int cells,double km,SmoothCombo live,GameStore.Drive kept){
+    private void summary(Canvas c,Games g,int w,int h,String title,int pct,int best,int rings,int cells,double km,SmoothCombo live,GameStore.Drive kept,int[] care){
         boolean port=h>w;float m=u*6;
         // panels: score | stats, breaks | history (portrait: stacked)
         float[] A,S,B,H;
         if(port){float y1=h*.38f,y2=h*.52f,y3=h*.74f;A=new float[]{m,m,w-m,y1};S=new float[]{m,y1+m,w-m,y2};B=new float[]{m,y2+m,w-m,y3};H=new float[]{m,y3+m,w-m,h-m};}
         else{float xm=w*.52f,y1=h*.70f,y2=h*.5f;A=new float[]{m,m,xm-m/2,y1};S=new float[]{m,y1+m,xm-m/2,h-m};B=new float[]{xm+m/2,m,w-m,y2};H=new float[]{xm+m/2,y2+m,w-m,h-m};}
-        for(float[] r0:new float[][]{A,S,B,H})panel(c,r0[0],r0[1],r0[2],r0[3]);
+        boolean anyCare=false;if(care!=null)for(int x:care)if(x>=0)anyCare=true;
+        float[] C=null;if(anyCare){float mid=(B[0]+B[2])/2;C=new float[]{mid+m/2,B[1],B[2],B[3]};B=new float[]{B[0],B[1],mid-m/2,B[3]};}
+        for(float[] r0:new float[][]{A,S,B,H,C})if(r0!=null)panel(c,r0[0],r0[1],r0[2],r0[3]);
+        if(C!=null)care(c,g,care,C);
         text(c,title,A[0]+u*14,A[1]+u*32,20*u,MUTED,Paint.Align.LEFT);
         float aw=A[2]-A[0],ah=A[3]-A[1],cx=(A[0]+A[2])/2;
         String n=pct+"%";float f=Math.min(Math.max(1,(int)(ah*.42f/7)),aw*.8f/(n.length()*6));
@@ -116,6 +119,17 @@ public final class GameView {
         else for(int k=0;k<cnt.length&&lines<4&&ly<B[3]-u*6;k++)if(cnt[k]>0){text(c,SmoothCombo.NAMES[k],B[0]+u*14,ly,20*u,W,Paint.Align.LEFT);text(c,cnt[k]+"회",B[2]-u*14,ly,20*u,Y,Paint.Align.RIGHT);ly+=lh;lines++;}
         if(lines==0)text(c,"없음",(B[0]+B[2])/2,(B[1]+B[3])/2+u*14,22*u,GREEN,Paint.Align.CENTER);
         history(c,g,H[0],H[1],H[2],H[3]);
+    }
+    /** 차 아끼기: the badges this drive judged (a lit block earned, a dark one missed), each one's total, and the title. */
+    private void care(Canvas c,Games g,int[] care,float[] C){
+        int t=com.i30pd.seconddisplay.CarCare.title(g.store.earned);
+        text(c,t>=0?"칭호 · "+com.i30pd.seconddisplay.CarCare.NAMES[t]:"차 아끼기",C[0]+u*14,C[1]+u*30,18*u,t>=0?Y:MUTED,Paint.Align.LEFT);
+        int n=0;for(int x:care)if(x>=0)n++;
+        float lh=Math.max(u*24,Math.min(u*40,(C[3]-C[1]-u*46)/Math.max(1,n))),y=C[1]+u*44+lh*.75f,s=u*7;
+        for(int i=0;i<care.length;i++){if(care[i]<0||y>C[3]-u*4)continue;
+            px.setColor(care[i]==1?GREEN:DIM);c.drawRect(C[0]+u*14,y-u*7-s,C[0]+u*14+2*s,y-u*7+s,px);
+            text(c,com.i30pd.seconddisplay.CarCare.NAMES[i],C[0]+u*36,y,18*u,care[i]==1?W:MUTED,Paint.Align.LEFT);
+            text(c,g.store.earned[i]+"회",C[2]-u*14,y,18*u,Y,Paint.Align.RIGHT);y+=lh;}
     }
     private void stat(Canvas c,float x,float y,String label,String v){
         text(c,v,x,y,30*u,W,Paint.Align.CENTER);text(c,label,x,y+u*28,16*u,MUTED,Paint.Align.CENTER);
@@ -236,7 +250,7 @@ public final class GameView {
      *  align 0 left, 1 centre, 2 right. */
     private void pix(Canvas c,String s,float x,float y,float f,int col,int align){
         f=Math.max(1,Math.round(f));float w=s.length()*6*f-f,x0=Math.round(align==1?x-w/2:align==2?x-w:x),top=Math.round(y-7*f);
-        for(int pass=0;pass<2;pass++){px.setColor(pass==0?BG:col);float o=pass==0?f:0;
+        for(int pass=0;pass<2;pass++){px.setColor(pass==0?BG:col);float o=pass==0?Math.max(1,Math.round(Math.min(f,u*2))):0;
             for(int i=0;i<s.length();i++){int g=PixelCluster.glyph(s.charAt(i));if(g==0)continue;
                 for(int rr=0;rr<7;rr++){int bits=PixelCluster.FONT_BITS[g*7+rr];for(int k=0;k<5;k++)if((bits&(16>>k))!=0){float xx=x0+(i*6+k)*f+o,yy=top+rr*f+o;c.drawRect(xx,yy,xx+f,yy+f,px);}}}}
     }
