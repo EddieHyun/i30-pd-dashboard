@@ -1,0 +1,130 @@
+package com.veloster.vehicle;
+
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+
+/** 세컨드 디스플레이 상단바, the dashboard header's look (PitRenderer.paintHead: its 0xff090b0c strip and line under it, the
+ *  cut-corner buttons, the lit tab's underline, the bold white clock, the "i30 PD" logo) fitted to a phone: as tall as the
+ *  header is on the car (52 of 480) but never under a thumb (48 dp), clear of a notch or hole (the safe insets), and on a
+ *  narrow screen it drops pieces by priority (speed and the link's state last, then the rate, then the rest) instead of
+ *  clipping. Numbers draw at fixed digit width (ClusterKit.text → NumText). Units are dp. */
+public final class PhoneBar extends ClusterKit {
+    /** What the bar shows; Board fills it each frame. link: 0 연결됨, 1 재생, 2 재연결 중, 3 끊김. quality 0..4 (signal bars). */
+    public static final class Info {
+        public int link=3,quality,hz;public long ms=-1;public float speed=Float.NaN;
+        public String method="",unit="km/h",gear="",clock="",page="";public boolean editing,logo,rec;
+    }
+    public static final String[] STATE={"연결됨","재생","재연결 중","끊김"};
+    /** Pieces, in drawing order; PRI: lower stays longer. */
+    public static final int LOGO=0,LINK=1,SIGNAL=2,METHOD=3,HZ=4,MS=5,REC=6,PAGE=7,GEAR=8,SPEED=9,CLOCK=10,MENU=11,N=12;
+    static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,0};
+    // the dashboard header's colours (PitRenderer), remapped by the theme
+    static final int BAR=0xff090b0c,BTN=0xff111415,BTN_ON=0xff233b46,LINE=0xff303638,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,RED=0xffff4059,
+        OK=0xff2fe06a,AMBER=0xffffb020,REPLAY=0xff29b6f6;
+    static final float PAD=8,GAP=8;
+    private static final PhoneBar P=new PhoneBar();
+    { themed=true; }
+    private Info in;private float H;
+    /** Last layout, dp from the bar's left: each piece's left and width (width 0: not shown). */
+    public final float[] x=new float[N],wd=new float[N];
+
+    /** The bar's height in dp for a screen whose short side is shortDp: the header's 52 / 480, at least a thumb's 48. */
+    public static float height(float shortDp){return Math.max(48,Math.min(64,shortDp*52/480));}
+    @Override protected void draw(Canvas c){}
+
+    /** Lays the pieces out on a bar w dp wide with l / r dp kept free at the sides (a notch); returns the layout. */
+    public static PhoneBar layout(Info in,float w,float h,float l,float r){
+        synchronized(P){P.in=in;P.H=h;P.place(w,l,r);return P;}
+    }
+    /** The bar into canvas pixels: dp px per dp, top: the inset above it (a hole in the screen), l / r: the side insets, px. */
+    public static void draw(Canvas c,float w,float h,float dp,float top,float l,float r,Info in,long now){
+        synchronized(P){P.in=in;P.now=now;P.H=height(Math.min(w,h)/dp);
+            c.save();c.scale(dp,dp);
+            P.fill(c,0,0,w/dp,top/dp+P.H,BAR);
+            c.translate(0,top/dp);P.place(w/dp,l/dp,r/dp);P.paint(c,w/dp);c.restore();}
+    }
+    /** The bar's whole height in px. */
+    public static float px(float w,float h,float dp,float top){return top+height(Math.min(w,h)/dp)*dp;}
+    /** Hidden bar: a lost link still shows, a small chip in the corner (the connected one shows nothing). */
+    public static void hidden(Canvas c,float dp,float top,float l,Info in,long now){
+        if(in.link<2)return;
+        synchronized(P){P.in=in;P.now=now;P.H=48;c.save();c.scale(dp,dp);c.translate(l/dp+PAD,top/dp+6);
+            float w=P.linkW();P.round(c,0,0,w,30,6,0xe6090b0c);P.outline(c,0,0,w,30,6,1.5f,P.linkCol());P.linkChip(c,0,0,30);c.restore();}
+    }
+    /** The menu button (or 완료) in px, for the tap. */
+    public static boolean menuAt(float px,float py,float w,float dp,float top){
+        synchronized(P){return P.wd[MENU]>0&&px>=P.x[MENU]*dp-4*dp&&py<=top+P.H*dp;}
+    }
+
+    private float place(float w,float l,float r){
+        for(int i=0;i<N;i++)wd[i]=need(i);
+        float avail=w-l-r-2*PAD;
+        while(total()>avail){int drop=-1;for(int i=0;i<N;i++)if(wd[i]>0&&PRI[i]>0&&(drop<0||PRI[i]>=PRI[drop]))drop=i;if(drop<0)break;wd[drop]=0;}
+        float a=l+PAD;for(int i=0;i<=REC;i++)if(wd[i]>0){x[i]=a;a+=wd[i]+GAP;}
+        float b=w-r-PAD;for(int i=MENU;i>=GEAR;i--)if(wd[i]>0){b-=wd[i];x[i]=b;b-=GAP;}
+        if(wd[PAGE]>0){float m=(w-wd[PAGE])/2;x[PAGE]=Math.max(a,Math.min(m,b-wd[PAGE]));}
+        return a;
+    }
+    private float total(){float t=0;int n=0;for(float v:wd)if(v>0){t+=v;n++;}return t+Math.max(0,n-1)*GAP;}
+    private float linkW(){return 12+8+6+width(t(STATE[in.link]),14,Typeface.DEFAULT_BOLD)+12;}
+    private float need(int i){
+        switch(i){
+            case LOGO:return in.logo?100:0;
+            case LINK:return linkW();
+            case SIGNAL:return in.link==1?0:22;
+            case METHOD:return in.method.isEmpty()?0:width(t(in.method),13,Typeface.DEFAULT);
+            case HZ:return width("88",18,Typeface.DEFAULT_BOLD)+4+width("Hz",12,Typeface.DEFAULT);
+            case MS:return width("888",18,Typeface.DEFAULT_BOLD)+4+width("ms",12,Typeface.DEFAULT);
+            case REC:return in.rec?width("● REC",13,Typeface.DEFAULT_BOLD):0;
+            case PAGE:return in.page.isEmpty()?0:width(t(in.page),15,Typeface.DEFAULT_BOLD)+28;
+            case GEAR:return in.gear.isEmpty()?0:Math.max(H-12,width("M8",18,Typeface.DEFAULT_BOLD)+16);
+            case SPEED:return width("888",24,Typeface.DEFAULT_BOLD)+4+width(in.unit,12,Typeface.DEFAULT);
+            case CLOCK:return in.clock.isEmpty()?0:width("88:88",18,Typeface.DEFAULT_BOLD);
+            default:return in.editing?72:44;
+        }
+    }
+    private int linkCol(){return in.link==0?OK:in.link==1?REPLAY:in.link==2?AMBER:danger();}
+
+    private void paint(Canvas c,float w){
+        float t=6,b=H-6,cy=H/2,base=cy+6;
+        line(c,PAD,H-0.5f,w-PAD,H-0.5f,1,LINE);
+        if(wd[LOGO]>0){float k=(H-12)/38f,lx=x[LOGO];line(c,lx+6*k,t+8*k,lx,t+27*k,4,RED);line(c,lx+14*k,t+8*k,lx+8*k,t+27*k,4,BLUE);
+            bold(c,"i30 PD",lx+23*k,t+25*k,23*k,WHITE,Paint.Align.LEFT);}
+        if(wd[LINK]>0){button(c,x[LINK],t,wd[LINK],b-t,false);linkChip(c,x[LINK],t,b);}
+        if(wd[SIGNAL]>0){float sx=x[SIGNAL];int col=in.link==0?OK:in.link==2?AMBER:danger();
+            for(int k=0;k<4;k++){float bh=6+k*4;fill(c,sx+k*5.5f,cy+9-bh,sx+k*5.5f+3.5f,cy+9,k<in.quality?col:0xff2a3033);}}
+        if(wd[METHOD]>0)text(c,t(in.method),x[METHOD],base-1,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        if(wd[HZ]>0)unit(c,x[HZ]+wd[HZ],base,String.valueOf(in.hz),"Hz",18,in.link==0||in.link==1?WHITE:MUTED);
+        if(wd[MS]>0)unit(c,x[MS]+wd[MS],base,in.ms<0?"—":String.valueOf(Math.min(999,in.ms)),"ms",18,in.ms>300?AMBER:WHITE);
+        if(wd[REC]>0)text(c,"● REC",x[REC],base-1,13,danger(),Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        if(wd[PAGE]>0){button(c,x[PAGE],t,wd[PAGE],b-t,true);text(c,t(in.page),x[PAGE]+wd[PAGE]/2,base,15,BLUE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
+        if(wd[GEAR]>0){button(c,x[GEAR],t,wd[GEAR],b-t,false);bold(c,in.gear,x[GEAR]+wd[GEAR]/2,base+1,18,WHITE,Paint.Align.CENTER);}
+        if(wd[SPEED]>0)unit(c,x[SPEED]+wd[SPEED],base+2,fmt("%.0f",in.speed),in.unit,24,WHITE);
+        if(wd[CLOCK]>0)bold(c,in.clock,x[CLOCK]+wd[CLOCK],base+1,18,WHITE,Paint.Align.RIGHT);
+        if(wd[MENU]>0){float mx=x[MENU],mw=wd[MENU];
+            if(in.editing){button(c,mx,t,mw,b-t,true);text(c,t("완료"),mx+mw/2,base,15,BLUE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
+            else{button(c,mx,t,mw,b-t,false);float ccx=mx+mw/2;   // the header's list button: nine squares
+                for(int i=0;i<9;i++){float l=ccx-10+(i%3)*8,tt=cy-11+(i/3)*8;fill(c,l,tt,l+5,tt+5,MUTED);}}}
+    }
+    /** The state chip's inside: the coloured dot (blinking while it reconnects) and the word. */
+    private void linkChip(Canvas c,float l,float t,float b){
+        float cy=(t+b)/2;int col=linkCol();
+        if(in.link!=2||blink(now,1000))dot(c,l+12+4,cy,4.5f,col);else ring(c,l+12+4,cy,4,1.5f,col);
+        text(c,t(STATE[in.link]),l+12+8+6,cy+5,14,in.link==0?WHITE:col,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+    }
+    /** A number right-aligned at r with its unit after it (the number's slot sized by need()). */
+    private void unit(Canvas c,float r,float base,String v,String u,float size,int color){
+        float uw=width(u,12,Typeface.DEFAULT);
+        text(c,u,r,base,12,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+        bold(c,v,r-uw-4,base,size,color,Paint.Align.RIGHT);
+    }
+    /** The header's button: the cut corners (top right, bottom left), lit with the accent underline. */
+    private void button(Canvas c,float l,float t,float w,float h,boolean on){
+        float k=Math.min(10,h*0.28f);
+        path.reset();path.moveTo(l,t);path.lineTo(l+w-k,t);path.lineTo(l+w,t+k);path.lineTo(l+w,t+h);path.lineTo(l+k,t+h);path.lineTo(l,t+h-k);path.close();
+        p.setStyle(Paint.Style.FILL);p.setColor(col(on?BTN_ON:BTN));c.drawPath(path.kept(),p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(on?BLUE:LINE));c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);
+        if(on)fill(c,l+9,t+h-3,l+w-9,t+h-1,BLUE);
+    }
+}

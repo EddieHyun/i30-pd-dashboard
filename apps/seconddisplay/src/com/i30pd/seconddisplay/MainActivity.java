@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
     final com.veloster.vehicle.RemoteConfig cfg=new com.veloster.vehicle.RemoteConfig();
     Transport transport;
     volatile Transport.Link link;
-    volatile String status="";volatile long lastAt,rtt=-1;volatile int lines;volatile boolean shiftHu;
+    volatile String status="";volatile long lastAt,rtt=-1,maxGap;volatile boolean everLinked;String method="블루투스";volatile int lines;volatile boolean shiftHu;
     volatile Map<String,Double> values=new HashMap<String,Double>();
     volatile boolean alive=true;
     // replay
@@ -64,7 +64,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
         prefs=getSharedPreferences("sd",0);
-        {String lo=getIntent().getStringExtra("local");transport=lo!=null?local(lo):new BtTransport();}
+        {String lo=getIntent().getStringExtra("local");transport=lo!=null?local(lo):new BtTransport();if(lo!=null)method="시험 소켓";}
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
         pages=loadPages();
         Intent in=getIntent();
@@ -179,7 +179,7 @@ public final class MainActivity extends Activity {
         while(alive){
             Transport.Link l=null;
             try{status="";
-                l=transport.open();link=l;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
+                l=transport.open();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
                 if(prefs.getBoolean("auto_rec",true))startRec();
                 final Transport.Link lk=l;
                 new Thread("bt-ping"){public void run(){while(link==lk){try{lk.send(Frame.ping(SystemClock.uptimeMillis()));}catch(IOException e){return;}SystemClock.sleep(2000);}}}.start();
@@ -213,7 +213,7 @@ public final class MainActivity extends Activity {
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
             values=frame.values;shiftHu="true".equals(frame.fields.get("shift"));warnings();
             for(String k:graphKeys){Trace t=traces.get(k);if(t==null){t=new Trace();traces.put(k,t);}Double d=values.get(k);t.add(now,d==null?Double.NaN:d);}}
-        if(frame.kind!=Frame.NONE){lastAt=now;lines++;}
+        if(frame.kind!=Frame.NONE){if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;}
     }
     /** Tiles that just went over their limit beep (once, 2 s apart at most), on any page. */
     private void warnings(){

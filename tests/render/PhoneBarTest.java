@@ -1,0 +1,43 @@
+package com.veloster.vehicle;
+
+import java.awt.image.BufferedImage;
+
+/** 세컨드 디스플레이 상단바 (PhoneBar) from a narrow portrait phone to a tablet, with and without a notch at the sides: every
+ *  piece inside the safe area, none over another, nothing clipped; the speed, the link's state and the menu always there;
+ *  pieces go by priority (speed · state > rate > the rest). -Dbar.out=<dir> keeps the pictures. */
+public final class PhoneBarTest {
+    private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    public static void main(String[] a)throws Exception{
+        com.veloster.i18n.UiText.configure("ko","ko");
+        String out=System.getProperty("bar.out");
+        PhoneBar.Info in=new PhoneBar.Info();
+        in.link=0;in.method="블루투스";in.quality=4;in.hz=20;in.ms=34;in.speed=87;in.gear="D4";in.clock="22:35";in.page="성능";in.logo=true;in.rec=true;
+        float[] widths={280,320,360,411,480,640,731,850,1000,1280};int all=0;
+        for(int link=0;link<4;link++)for(float w:widths)for(float side:new float[]{0,32}){if(side>0&&w<600)continue;   // a notch at the sides: landscape only
+            in.link=link;in.speed=link<2?87:Float.NaN;
+            float h=PhoneBar.height(Math.min(w,w>600?411:w)),l=side,r=side;
+            PhoneBar b=PhoneBar.layout(in,w,h,l,r);String at=w+"dp link "+link+" side "+side;
+            check(b.wd[PhoneBar.SPEED]>0&&b.wd[PhoneBar.LINK]>0&&b.wd[PhoneBar.MENU]>0,at+": speed, state and menu always");
+            float last=-1;Integer prev=null;
+            Integer[] order=new Integer[PhoneBar.N];for(int i=0;i<PhoneBar.N;i++)order[i]=i;
+            java.util.Arrays.sort(order,(p,q)->Float.compare(b.x[p],b.x[q]));
+            for(int i:order){if(b.wd[i]<=0)continue;
+                check(b.x[i]>=l+PhoneBar.PAD-.01f&&b.x[i]+b.wd[i]<=w-r-PhoneBar.PAD+.01f,at+": piece "+i+" inside the safe area");
+                check(b.x[i]>=last-.01f,at+": piece "+i+" over "+prev);last=b.x[i]+b.wd[i];prev=i;}
+            for(int i=0;i<PhoneBar.N;i++)if(b.wd[i]>0)for(int j=0;j<PhoneBar.N;j++)
+                if(PhoneBar.PRI[j]<PhoneBar.PRI[i]&&b.wd[j]==0&&!(j==PhoneBar.GEAR&&in.gear.isEmpty())&&!(j==PhoneBar.SIGNAL&&link==1))check(false,at+": "+i+" kept but "+j+" (before it) dropped");
+            all++;
+            if(out!=null&&side==0){float dp=2.625f;int pw=Math.round(w*dp),ph=Math.round(h*dp);
+                BufferedImage img=new BufferedImage(pw,ph,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                PhoneBar.draw(new android.graphics.Canvas(g),pw,w>600?411*dp:ph*20,dp,0,0,0,in,1000);
+                new java.io.File(out).mkdirs();javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"bar_"+link+"_"+(int)w+".png"));}
+        }
+        in.link=0;PhoneBar b=PhoneBar.layout(in,411,48,0,0);
+        check(b.wd[PhoneBar.HZ]>0&&b.wd[PhoneBar.MS]>0,"a 411 dp portrait phone keeps the rate and the delay");
+        b=PhoneBar.layout(in,280,48,0,0);check(b.wd[PhoneBar.HZ]==0||b.wd[PhoneBar.SPEED]>0,"the rate goes before the speed");
+        b=PhoneBar.layout(in,731,48,0,0);check(b.wd[PhoneBar.CLOCK]>0&&b.wd[PhoneBar.GEAR]>0&&b.wd[PhoneBar.PAGE]>0,"landscape: gear, clock, page name");
+        check(PhoneBar.height(411)==48&&PhoneBar.height(800)>48,"a thumb's 48 dp, taller on a tablet");
+        System.out.println("PASS PhoneBarTest: "+all+" widths x states x notches");
+    }
+}

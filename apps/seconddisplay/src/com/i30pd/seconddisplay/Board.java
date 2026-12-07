@@ -84,7 +84,7 @@ final class Board extends View {
     }
     private void paint(Canvas c,int w,int h){
         long now=SystemClock.uptimeMillis();
-        if(now-rateAt>=1000){rate=a.lines-lastLines;lastLines=a.lines;rateAt=now;a.night(a.night());}
+        if(now-rateAt>=1000){rate=a.lines-lastLines;lastLines=a.lines;rateAt=now;gaps[2]=gaps[1];gaps[1]=gaps[0];gaps[0]=Math.max(a.maxGap,a.lastAt>0?now-a.lastAt:0);a.maxGap=0;a.night(a.night());}
         Pages.Page pg=a.current();float b=bar();
         c.save();
         try{
@@ -236,61 +236,62 @@ final class Board extends View {
     static String fmt0(double v){String s=String.format(Locale.US,"%.0f",v);return s.equals("-0")?"0":s;}
     static String fmt(double v){double x=Math.abs(v);String s=String.format(Locale.US,x>=100?"%.0f":x>=10?"%.1f":"%.2f",v);return s.matches("-0[.0]*")?s.substring(1):s;}
 
-    // ---- 상단바: one line for the state, the page and the menu, over the page; hides after a while ----
+    // ---- 상단바 (PhoneBar: the dashboard header's look): over the page, hides after a while; a lost link stays in the corner ----
     /** Until when the bar shows (a tap, a page change, the connection coming or going), and the connection last seen. */
     private long barUntil=Long.MAX_VALUE;private int linkSeen=-1;
     static final long BAR_MS=4000;
     private boolean autoHide(){return a.prefs.getBoolean("bar_hide",true);}
     /** The room the pages leave for the bar: none while it hides by itself (it is drawn over the page then). */
-    private float bar(){return autoHide()?0:barH();}
-    private float barH(){return 30*dp;}
+    private float bar(){return autoHide()?0:com.veloster.vehicle.PhoneBar.px(getWidth(),getHeight(),dp,safe[1]);}
     void showBar(){barUntil=SystemClock.uptimeMillis()+BAR_MS;invalidate();}
     private boolean barShown(long now){return !autoHide()||editing||now<barUntil;}
-    /** 0 connected and fresh, 1 replay, 2 connected but nothing coming, 3 no head unit. */
-    private int link(){return a.replayFile!=null?1:a.link!=null&&a.fresh()?0:a.link!=null?2:3;}
-    private static final int[] LINK_COL={0xff66bb6a,0xff29b6f6,0xffffa726,0xffef5350};
-    private static final String[] LINK_SHORT={"연결됨","재생","수신 없음","연결 끊김"};
+    /** 0 연결됨, 1 재생, 2 재연결 중 (dropped a moment ago, or open with nothing coming), 3 끊김. */
+    private int link(long now){
+        if(a.replayFile!=null)return 1;
+        if(a.link!=null)return a.fresh()?0:a.lastAt>0&&now-a.lastAt<15000||a.lastAt==0?2:3;
+        return a.everLinked&&a.lastAt>0&&now-a.lastAt<15000?2:3;
+    }
+    /** A notch or hole: left, top, right px kept clear (Android 9+). */
+    private final float[] safe=new float[3];
+    private void insets(){
+        safe[0]=safe[1]=safe[2]=0;
+        if(android.os.Build.VERSION.SDK_INT>=28){android.view.WindowInsets wi=getRootWindowInsets();android.view.DisplayCutout dc=wi==null?null:wi.getDisplayCutout();
+            if(dc!=null){safe[0]=dc.getSafeInsetLeft();safe[1]=dc.getSafeInsetTop();safe[2]=dc.getSafeInsetRight();}}
+    }
     private String pageName(){Pages.Page pg=a.current();
         if(pg.type==Pages.DASH)return pg.screen>=0&&pg.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[pg.screen]:"계기판";
         if(pg.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(2,pg.screen))];
         return pg.type==Pages.FLOAT?"플로팅":pg.name!=null&&!pg.name.isEmpty()?pg.name:"칸";}
-    private void chrome(Canvas c,int w,int h,long now){
-        int lk=link();if(lk!=linkSeen){if(linkSeen>=0)barUntil=now+BAR_MS;linkSeen=lk;}   // came or went: show it again
-        if(barUntil==Long.MAX_VALUE)barUntil=now+BAR_MS;
-        boolean show=barShown(now);
-        if(!show){p.setColor(LINK_COL[lk]);c.drawCircle(9*dp,9*dp,4*dp,p);return;}   // hidden: the connection's dot stays
-        float bh=barH(),cy=bh/2,base=cy+5*dp;
-        p.setColor(0xff0b0f13);c.drawRect(0,0,w,bh,p);p.setTypeface(Typeface.DEFAULT);   // opaque: the page under it does not show through the text
-        p.setColor(LINK_COL[lk]);c.drawCircle(14*dp,cy,5*dp,p);
-        float menuL=w-44*dp,x=26*dp;
-        // the middle: the page's name and the time
+    private final com.veloster.vehicle.PhoneBar.Info info=new com.veloster.vehicle.PhoneBar.Info();
+    private final long[] gaps=new long[3];
+    private void fillInfo(long now){
+        com.veloster.vehicle.PhoneBar.Info in=info;int lk=link(now);in.link=lk;
+        in.method=lk==1?"재생 파일":a.method;in.hz=lk==0||lk==1?rate:0;in.ms=lk==0&&a.rtt>=0?a.rtt/2:-1;
+        long g=Math.max(gaps[0],Math.max(gaps[1],gaps[2]));in.quality=lk!=0?0:g<150?4:g<300?3:g<700?2:1;
+        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
+        Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
+        boolean live=lk<=1&&a.fresh();
+        in.speed=live?val(q,7):Float.NaN;in.unit=Telemetry.UNITS[7];
+        String gr=live?Telemetry.gearText(val(q,8),val(q,Telemetry.GEAR_SELECTOR),prof):null;in.gear=gr==null||gr.startsWith("—")||gr.equals("-")?"":gr;
         java.util.Calendar cal=java.util.Calendar.getInstance();int hh=cal.get(java.util.Calendar.HOUR_OF_DAY),mm=cal.get(java.util.Calendar.MINUTE);
-        String mid=pageName()+"  "+(a.cfg.clock12?((hh+11)%12+1)+":"+(mm<10?"0":"")+mm:(hh<10?"0":"")+hh+":"+(mm<10?"0":"")+mm);
-        p.setTextSize(15*dp);p.setTypeface(Typeface.DEFAULT_BOLD);float mw=p.measureText(mid);
-        float midL=Math.max(w/2f-mw/2,x+p.measureText("  ")+60*dp);
-        // the left: the state, the long one when it fits, the short one when not
-        p.setTextSize(13*dp);p.setTypeface(Typeface.DEFAULT);String st=a.statusText(),sh=LINK_SHORT[lk];
-        String left=p.measureText(st)<=midL-x-10*dp?st:sh;
-        if(p.measureText(left)>midL-x-10*dp){left="";midL=x;}
-        p.setTextAlign(Paint.Align.LEFT);p.setColor(LINK_COL[lk]);c.drawText(left,x,base,p);
-        if(midL+mw>menuL-8*dp){midL=x+p.measureText(left)+10*dp;mid=pageName();p.setTextSize(15*dp);p.setTypeface(Typeface.DEFAULT_BOLD);mw=p.measureText(mid);}
-        p.setTextSize(15*dp);p.setTypeface(Typeface.DEFAULT_BOLD);p.setColor(0xffeceff1);c.drawText(ellipsize(mid,menuL-8*dp-midL),midL,base,p);p.setTypeface(Typeface.DEFAULT);
-        // the right: how the lines come, when there is room
-        long age=a.lastAt==0?-1:now-a.lastAt;
-        String q=(age<0?"":(age<1000?age+" ms":age/1000+" 초")+" 전 · ")+rate+"줄/초"+(a.rtt>=0?" · 지연 "+a.rtt/2+" ms":"")+(a.recorder.on()?" · ● 기록":"");
-        p.setTextSize(12*dp);p.setTextAlign(Paint.Align.RIGHT);p.setColor(0xffb0bec5);
-        if(p.measureText(q)<menuL-8*dp-(midL+mw+12*dp))c.drawText(q,menuL-8*dp,base,p);
-        else if(a.recorder.on()&&p.measureText("● 기록")<menuL-8*dp-(midL+mw+12*dp)){p.setColor(0xffef5350);c.drawText("● 기록",menuL-8*dp,base,p);}
-        float cx=w-22*dp,rad=11*dp;
-        if(editing){p.setColor(0xff29b6f6);r.set(w-76*dp,cy-12*dp,w-6*dp,cy+12*dp);c.drawRoundRect(r,12*dp,12*dp,p);
-            p.setColor(0xff000000);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(14*dp);c.drawText("완료",w-41*dp,cy+5*dp,p);}
-        else{p.setColor(0xff37474f);c.drawCircle(cx,cy,rad,p);p.setColor(0xffffffff);p.setStrokeWidth(2*dp);
-            for(int i=-1;i<=1;i++)c.drawLine(cx-5*dp,cy+i*4*dp,cx+5*dp,cy+i*4*dp,p);}
-        int n=a.list().size();if(n>1&&!editing){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.page();
-            for(int i=0;i<n;i++){p.setColor(i==pg?0xffffffff:0x60ffffff);c.drawCircle(x0+i*gap,h-8*dp,(i==pg?4:3)*dp,p);}}
-        if(autoHide()&&!editing)postInvalidateDelayed(Math.max(16,barUntil-now));
+        in.clock=(a.cfg.clock12?String.valueOf((hh+11)%12+1):(hh<10?"0":"")+hh)+":"+(mm<10?"0":"")+mm;
+        in.page=pageName();in.editing=editing;in.logo=com.veloster.vehicle.PitRenderer.headerLogo;in.rec=a.recorder.on();
     }
-    private boolean menuHit(float x,float y){return barShown(SystemClock.uptimeMillis())&&x>getWidth()-(editing?80:44)*dp&&y<barH()+8*dp;}
+    private static float val(Telemetry.Sample[] q,int i){return q!=null&&i<q.length&&q[i].valid&&!Float.isNaN(q[i].value)?Telemetry.displayValue(i,q[i].value):Float.NaN;}
+    private void chrome(Canvas c,int w,int h,long now){
+        insets();
+        int lk=link(now);if(lk!=linkSeen){if(linkSeen>=0)barUntil=now+BAR_MS;linkSeen=lk;}   // came or went: show it again
+        if(barUntil==Long.MAX_VALUE)barUntil=now+BAR_MS;
+        fillInfo(now);
+        boolean show=barShown(now);
+        if(!show)com.veloster.vehicle.PhoneBar.hidden(c,dp,safe[1],safe[0],info,now);
+        else{com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);
+            int n=a.list().size();if(n>1&&!editing){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.page();
+                for(int i=0;i<n;i++){p.setColor(i==pg?0xffffffff:0x60ffffff);c.drawCircle(x0+i*gap,h-8*dp,(i==pg?4:3)*dp,p);}}}
+        if(autoHide()&&!editing&&show)postInvalidateDelayed(Math.max(16,barUntil-now));
+        else if(!show&&lk==2)postInvalidateDelayed(500);   // the reconnecting dot blinks
+    }
+    private boolean menuHit(float x,float y){return barShown(SystemClock.uptimeMillis())&&com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
 
     // ---- touch ----
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
