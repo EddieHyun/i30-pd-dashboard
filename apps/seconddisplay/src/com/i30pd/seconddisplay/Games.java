@@ -127,6 +127,7 @@ public final class Games {
     public synchronized boolean touch(int game,int action,float x,float y,float w,long now){
         if(game==SMOOTH)return !still(now);   // nothing to press, only locked while moving
         if(!parked(now))return true;
+        if(y<0)return false;   // the top bar (y is under it): its menu stays reachable mid-game; a 콘 피하기 run took every touch as steering
         if(game==CONES){
             if(conesPlaying){coneSteer=action==UP||action==CANCEL?0:x<w/2?-1:1;return true;}
             int b=hit(x,y);if(action==DOWN){downBtn=b;return false;}

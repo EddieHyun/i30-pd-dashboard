@@ -162,6 +162,9 @@ public final class PhoneGamesTest {
         g.conesPlaying=true;g.touch(Games.CONES,Games.DOWN,100,500,1000,1000);check(g.coneSteer==-1,"left half");
         g.touch(Games.CONES,Games.MOVE,900,500,1000,1000);check(g.coneSteer==1,"right half");
         g.touch(Games.CONES,Games.UP,900,500,1000,1000);check(g.coneSteer==0,"let go");
+        g.touch(Games.CONES,Games.DOWN,100,500,1000,1000);
+        check(!g.touch(Games.CONES,Games.DOWN,950,-20,1000,1000)&&!g.touch(Games.CONES,Games.UP,950,-20,1000,1000)&&g.coneSteer==-1,"mid-run, the top bar's menu is not steering");
+        g.touch(Games.CONES,Games.UP,100,500,1000,1000);
         g.feed(line(3,3,1,0,1200),false,1100,0);
         check(g.conesFrame(1100)&&!g.conesPlaying&&!g.coneWant,"moving: shut");check("움직임 · 기록 안 함".equals(g.notice(1100)),g.notice(1100));
         check(g.touch(Games.CONES,Games.DOWN,200,150,1000,1100),"moving: touch eaten");

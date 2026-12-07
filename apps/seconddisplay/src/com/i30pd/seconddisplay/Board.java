@@ -122,7 +122,8 @@ final class Board extends View {
             int key=pg.screen*31+bw*7+bh;
             if(recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){
                 Canvas pc=pic.beginRecording(bw,bh);
-                renderer(pg.screen).draw(pc,bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);pic.endRecording();
+                try{renderer(pg.screen).draw(pc,bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);}
+                finally{pic.endRecording();}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
                 recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
             if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
             if(gone)c.saveLayer(null,greyPaint);
