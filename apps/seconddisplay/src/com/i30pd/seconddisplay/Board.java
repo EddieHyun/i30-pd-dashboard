@@ -51,7 +51,9 @@ final class Board extends View {
         pageChanged();
     }
     /** A new page or screen: the others let their bitmaps go. */
-    void pageChanged(){Pages.Page pg=a.current();
+    /** When the page last changed: the page dots show for 2 s after, then fade (they never sit on the tiles' edges). */
+    private long dotsAt=SystemClock.uptimeMillis();
+    void pageChanged(){Pages.Page pg=a.current();dotsAt=SystemClock.uptimeMillis();
         for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
         if(pg.type!=Pages.GAME)gameView.trim();gameAt=0;
@@ -311,8 +313,9 @@ final class Board extends View {
     private void chrome(Canvas c,int w,int h,long now){
         fillInfo(now);
         com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);
-        int n=a.list().size();if(n>1&&!editing){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.page();
-            for(int i=0;i<n;i++){p.setColor(i==pg?0xffffffff:0x60ffffff);c.drawCircle(x0+i*gap,h-8*dp,(i==pg?4:3)*dp,p);}}
+        int n=a.list().size();float fade=1-Math.max(0,Math.min(1,(now-dotsAt-2000)/500f));
+        if(n>1&&!editing&&fade>0){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.page();
+            for(int i=0;i<n;i++){p.setColor(i==pg?0xffffff|Math.round(255*fade)<<24:0xffffff|Math.round(0x60*fade)<<24);c.drawCircle(x0+i*gap,h-8*dp,(i==pg?4:3)*dp,p);}}
     }
     private boolean menuHit(float x,float y){return com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
 
