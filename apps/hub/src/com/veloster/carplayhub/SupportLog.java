@@ -43,8 +43,14 @@ final class SupportLog {
     /** logcat -v threadtime: "12-06 15:30:12.345  1234  1250 I Tag: text" (pid = third field). */
     static boolean ours(String line,Set<String> pids){
         if(line.contains("com.veloster."))return true;   // crashes and ActivityManager start / died lines of our apps
-        String[] f=line.trim().split("\\s+",4);
-        return f.length>=3&&pids.contains(f[2]);
+        // the third field by index, no split: logcat -d gives tens of thousands of lines (12-07 car: 31 GCs while saving)
+        int i=0,n=line.length();
+        for(int f=0;f<2;f++){while(i<n&&line.charAt(i)<=' ')i++;while(i<n&&line.charAt(i)>' ')i++;}
+        while(i<n&&line.charAt(i)<=' ')i++;
+        int e=i;while(e<n&&line.charAt(e)>' ')e++;
+        if(e==i)return false;
+        for(String p:pids)if(p.length()==e-i&&line.regionMatches(i,p,0,e-i))return true;
+        return false;
     }
 
     private static final Pattern PRIVATE_TAG=Pattern.compile("(?i)\\s[VDIWEF]\\s+[^:]*(pbap|phonebook|contact|calllog|sms|mms|bluetoothmap|message)[^:]*:");

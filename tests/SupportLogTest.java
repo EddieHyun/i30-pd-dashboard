@@ -24,6 +24,8 @@ public final class SupportLogTest {
         check((SupportLog.ours("12-06 15:30:12.345  1234  1250 I VehicleDash: status draw avg 12",pids)),"our pid");
         check(!(SupportLog.ours("12-06 15:30:12.345   999  1250 I Navi: speed(0)",pids)),"other pid");
         check((SupportLog.ours("12-06 15:30:12.345   400   410 I ActivityManager: Process com.veloster.dashboard (pid 1234) has died",pids)),"crash line");
+        check(!SupportLog.ours("12-06 15:30:12.345  12345  1250 I X: y",pids)&&!SupportLog.ours("12-06 15:30:12.345  123  1250 I X: y",pids),"whole pid only");
+        check(!SupportLog.ours("",pids)&&!SupportLog.ours("--------- beginning of /dev/log/main",pids)&&SupportLog.ours("  12-06 15:30:12.345 1234 1 I X: y",pids),"short lines, leading space");
         // private data: masked, timestamps and ordinary numbers kept
         String s=SupportLog.scrub("12-06 15:30:12.345  1234  1250 I VehicleDash: fix 37.56651,126.97801 call 010-1234-5678 mail a.b@x.co bt 00:1A:7D:DA:71:13 rpm 2450.5");
         check(s.startsWith("12-06 15:30:12.345  1234  1250 I VehicleDash:"),"timestamp kept: "+s);

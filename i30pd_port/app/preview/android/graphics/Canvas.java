@@ -53,7 +53,9 @@ public class Canvas {
     public void drawArc(RectF r,float start,float sweep,boolean center,Paint p){
         shape(new Arc2D.Float(r.left,r.top,r.right-r.left,r.bottom-r.top,-start,-sweep,center?Arc2D.PIE:Arc2D.OPEN),p);}
     /** Draws into a Bitmap (the layouts' pixel-art caches). */
-    public Canvas(Bitmap b){this(b.img.createGraphics());}
+    /** Canvases made over a bitmap (a cache baked): FadeBakeTest counts them. */
+    public static int bitmapCanvases;
+    public Canvas(Bitmap b){this(b.img.createGraphics());bitmapCanvases++;}
     // Pixel art: nearest neighbour unless the paint asks for filtering. Album art (no image) draws nothing.
     public void drawBitmap(Bitmap b,Object src,RectF dst,Paint p){if(b!=null&&b.isRecycled())throw new RuntimeException("Canvas: trying to use a recycled bitmap");
         if(b==null||b.img==null)return;

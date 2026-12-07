@@ -16,7 +16,7 @@ STUBS = {
 "android/content/SharedPreferences.java": '''package android.content;
 public interface SharedPreferences {
  int getInt(String k,int d); String getString(String k,String d); float getFloat(String k,float d); boolean getBoolean(String k,boolean d);
- Editor edit(); interface Editor {Editor putInt(String k,int v);Editor putString(String k,String v);Editor putFloat(String k,float v);Editor putBoolean(String k,boolean v);boolean commit();}
+ Editor edit(); interface Editor {Editor putInt(String k,int v);Editor putString(String k,String v);Editor putFloat(String k,float v);Editor putBoolean(String k,boolean v);boolean commit();void apply();}
 }''',
 "android/content/MemoryPreferences.java": '''package android.content;
 import java.util.HashMap;
@@ -28,7 +28,7 @@ public final class MemoryPreferences implements SharedPreferences, SharedPrefere
  public boolean getBoolean(String k,boolean d){return values.containsKey(k)?(Boolean)values.get(k):d;}
  public Editor edit(){return this;} public Editor putInt(String k,int v){values.put(k,v);return this;}
  public Editor putString(String k,String v){values.put(k,v);return this;}public Editor putFloat(String k,float v){values.put(k,v);return this;}
- public Editor putBoolean(String k,boolean v){values.put(k,v);return this;}public boolean commit(){return !fail;}
+ public Editor putBoolean(String k,boolean v){values.put(k,v);return this;}public boolean commit(){return !fail;}public void apply(){}
 }''',
 "android/content/Intent.java": '''package android.content;
 public class Intent {
@@ -40,8 +40,11 @@ public class Intent {
  public Intent setAction(String a){action=a;return this;}public String getAction(){return action;}
  public Intent addFlags(int f){flags|=f;return this;}
  public String packageName,className;public Intent setClassName(String p,String c){packageName=p;className=c;return this;}
+ public final java.util.HashMap<String,Object> extras=new java.util.HashMap<String,Object>();
+ public Intent putExtra(String k,String v){extras.put(k,v);return this;}public Intent putExtra(String k,boolean v){extras.put(k,v);return this;}
+ public String getStringExtra(String k){return (String)extras.get(k);}public boolean getBooleanExtra(String k,boolean d){Object v=extras.get(k);return v==null?d:(Boolean)v;}
 }''',
-"android/content/IntentFilter.java": '''package android.content;public class IntentFilter {public void addAction(String a){}}''',
+"android/content/IntentFilter.java": '''package android.content;public class IntentFilter {public IntentFilter(){}public IntentFilter(String a){}public void addAction(String a){}}''',
 "android/content/BroadcastReceiver.java": '''package android.content;public abstract class BroadcastReceiver {public abstract void onReceive(Context c,Intent i);}''',
 "android/content/ComponentName.java": '''package android.content;public class ComponentName {}''',
 "android/content/Context.java": '''package android.content;
@@ -60,7 +63,7 @@ public class Context {
  public ComponentName startForegroundService(Intent i){env.foregroundStarts++;return startService(i);}
  public boolean stopService(Intent i){env.stops++;if(env.running!=null)env.running.onDestroy();return true;}
  public void startActivity(Intent i){env.activities++;env.lastActivity=i;}
- public Intent registerReceiver(BroadcastReceiver r,IntentFilter f){if(env.failRegister)throw new SecurityException("denied");env.receiver=r;return null;}
+ public Intent registerReceiver(BroadcastReceiver r,IntentFilter f){if(env.failRegister)throw new SecurityException("denied");if(env.receiver==null)env.receiver=r;return null;}   // the screen receiver registers first; the floating window signal after it
  public void unregisterReceiver(BroadcastReceiver r){env.unregisters++;if(env.receiver==r)env.receiver=null;}
 }''',
 "android/content/DialogInterface.java": '''package android.content;public interface DialogInterface {interface OnClickListener {void onClick(DialogInterface d,int n);}}''',
@@ -113,9 +116,13 @@ public class PendingIntent {public static final int FLAG_UPDATE_CURRENT=0x800000
  public interface OnClickListener {void onClick(View v);}public interface OnTouchListener {boolean onTouch(View v,MotionEvent e);}
  public OnClickListener click;public OnTouchListener touch;public void setOnClickListener(OnClickListener l){click=l;}
  public void setOnTouchListener(OnTouchListener l){touch=l;}public boolean performClick(){if(click!=null)click.onClick(this);return true;}
- public void setContentDescription(CharSequence s){}
+ public void setContentDescription(CharSequence s){description=s;}
  public boolean postDelayed(Runnable r,long d){return true;}public boolean removeCallbacks(Runnable r){return true;}
  public void setAlpha(float a){}
+ public View(){} public View(android.content.Context c){}
+ protected void onDraw(android.graphics.Canvas c){} public int getWidth(){return 48;} public int getHeight(){return 48;}
+ boolean pressed;public void setPressed(boolean p){pressed=p;} public boolean isPressed(){return pressed;} public void invalidate(){}
+ public CharSequence description;
 }''',
 "android/view/ViewConfiguration.java": '''package android.view;import android.content.Context;public class ViewConfiguration {public static ViewConfiguration get(Context c){return new ViewConfiguration();}public int getScaledTouchSlop(){return 8;}}''',
 "android/view/WindowManager.java": '''package android.view;import android.util.DisplayMetrics;
@@ -137,6 +144,14 @@ public class Button extends View {public String label;public Button(Context c){}
  public void setPadding(int a,int b,int c,int d){}public void setMinWidth(int i){}public void setMinimumWidth(int i){}public void setMinHeight(int i){}public void setMinimumHeight(int i){}
 }''',
 "android/R.java": '''package android;public class R {public static class drawable {public static final int ic_menu_view=1,ic_menu_close_clear_cancel=2;}}''',
+"android/graphics/Canvas.java": '''package android.graphics;public class Canvas {}''',
+"android/os/Handler.java": '''package android.os;public class Handler {public boolean postDelayed(Runnable r,long d){return true;}public boolean post(Runnable r){return true;}public void removeCallbacks(Runnable r){}}''',
+"android/os/SystemClock.java": '''package android.os;public class SystemClock {public static long elapsedRealtime(){return System.nanoTime()/1000000;}}''',
+"com/veloster/diagnostics/ErrorLog.java": '''package com.veloster.diagnostics;public class ErrorLog {public static void record(String what,Throwable e){}}''',
+"com/veloster/carplayhub/ModeKey.java": '''package com.veloster.carplayhub;public class ModeKey {static void start(android.content.Context c){}}''',
+"com/veloster/carplayhub/DashBadge.java": '''package com.veloster.carplayhub;public class DashBadge {static void draw(android.graphics.Canvas c,float s,boolean pressed){}}''',
+# the quick-entry part of BootRestore.run (the rest restores ☆, MODE and battery stats, out of this harness)
+"com/veloster/carplayhub/BootRestore.java": '''package com.veloster.carplayhub;public class BootRestore {static void run(android.content.Context c){QuickEntryService.restore(c);}}''',
 "com/veloster/carplayhub/HubActivity.java": '''package com.veloster.carplayhub;public class HubActivity {}''',
 }
 HARNESS = r'''
@@ -154,11 +169,11 @@ public final class QuickEntryRuntimeHarness {
   mode(9);r.onReceive(c,new Intent(Intent.ACTION_BOOT_COMPLETED));check(Context.env.starts==0,"corrupt mode not enabled");
   mode(2);r.onReceive(c,new Intent("external.ENABLE"));check(Context.env.starts==0,"unrelated broadcast ignored");
  }
- static void enabledBoot(){
+ static void enabledBoot(){   // after boot the dashboard's BootReceiver starts BootRestore: this receiver holds no boot slot (BOOT_TIME.md)
   Context c=reset();mode(2);QuickEntryReceiver r=new QuickEntryReceiver();r.onReceive(c,new Intent(Intent.ACTION_BOOT_COMPLETED));
-  check(Context.env.starts==1&&Context.env.activities==0,"boot restores service only");
+  check(Context.env.starts==0&&Context.env.activities==0,"no boot work in this receiver");
+  r.onReceive(c,new Intent("android.intent.action.MY_PACKAGE_REPLACED"));check(Context.env.starts==1&&Context.env.activities==0,"upgrade restores service only");
   check(Context.env.lastStarted.component==QuickEntryService.class,"explicit service component");
-  r.onReceive(c,new Intent("android.intent.action.MY_PACKAGE_REPLACED"));check(Context.env.starts==2&&Context.env.activities==0,"upgrade restores service only");
  }
  static void unknownStartCannotEnable(){
   reset();QuickEntryService s=new QuickEntryService();s.onCreate();int result=s.onStartCommand(new Intent("external.ENABLE"),0,1);
@@ -243,14 +258,14 @@ public final class QuickEntryRuntimeHarness {
  }
  static void languageRefresh(){
   Context c=reset();QuickEntryService s=start(2);
-  check("계기판".equals(((android.widget.Button)Context.env.windows.view).label),"Korean overlay");
+  check(Context.env.windows.view.description.toString().startsWith("계기판 열기"),"Korean overlay");
   com.veloster.i18n.LanguageSettings.save(c,"en");s.onStartCommand(null,0,2);
-  check("Dash".equals(((android.widget.Button)Context.env.windows.view).label),"existing overlay rebuilt in English");
-  Context.env.prefs.edit().putString("error","바로가기 서비스 종료 요청에 실패했습니다.").commit();
-  check(QuickEntryService.status(c).contains("Could not request"),"persisted error key translated at display");
+  check(Context.env.windows.view.description.toString().startsWith("Open dashboard"),"existing overlay rebuilt in English");
+  Context.env.prefs.edit().putString("error","바로가기 종료 실패").commit();
+  check(QuickEntryService.status(c).contains("Could not stop quick entry"),"persisted error key translated at display");
   check(Context.env.windows.adds-Context.env.windows.removes==1,"language refresh leaves exactly one overlay");
   com.veloster.i18n.LanguageSettings.save(c,"ko");s.onStartCommand(null,0,3);
-  check("계기판".equals(((android.widget.Button)Context.env.windows.view).label),"Korean switch back");s.onDestroy();
+  check(Context.env.windows.view.description.toString().startsWith("계기판 열기"),"Korean switch back");s.onDestroy();
  }
  public static void main(String[] args){
   java.util.Locale.setDefault(java.util.Locale.KOREAN);
@@ -296,7 +311,7 @@ class QuickEntryRuntimeTests(unittest.TestCase):
             sources.extend(production / (name + ".java") for name in ("QuickEntryPolicy", "QuickEntryService", "QuickEntryReceiver", "ConsentSkip"))
             classes = base / "classes"
             classes.mkdir()
-            compiled = subprocess.run([javac, "-encoding", "UTF-8", "-source", "7", "-target", "7", "-d", str(classes),
+            compiled = subprocess.run([javac, "-encoding", "UTF-8", "--release", "8", "-Xlint:-options", "-d", str(classes),   # 7 is gone from JDK 20+; the app build (d8, API17) checks the language level
                                        *map(str, sources)], capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             ran = subprocess.run([java, "-cp", str(classes), "com.veloster.carplayhub.QuickEntryRuntimeHarness"],

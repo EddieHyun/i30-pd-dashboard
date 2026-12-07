@@ -30,7 +30,7 @@ class TranslationTests(unittest.TestCase):
         self.assertTrue(set(korean) <= set(catalog))
 
     def test_launcher_labels_have_system_locale_resources(self):
-        for app, english, korean in (("hub", "My Apps", "내 앱"), ("dashboard", "N Dashboard", "N 계기판")):
+        for app, english, korean in (("hub", "My Apps", "내 앱"), ("dashboard", "i30 Dashboard", "i30 계기판")):
             base = ROOT / "apps" / app
             manifest = ET.parse(base / "AndroidManifest.xml").getroot()
             self.assertEqual(manifest.find("application").get("{http://schemas.android.com/apk/res/android}label"), "@string/app_name")
