@@ -41,45 +41,43 @@ public final class GameView {
         plate(c,w/2f,h/2f,"주행 시작 시 자동",22*u,W);
     }
     private void driving(Canvas c,Games g,SmoothCombo d,int w,int h,Telemetry.Sample[] q,Telemetry model,VehicleProfile prof,long now){
-        boolean port=h>w;
-        if(port){
-            float hc=h*.22f,hs=Math.min(w*428f/800,h*.36f),hk=h*.12f,y2=hc+hs,y3=y2+hk;
-            combo(c,d,0,0,w,hc);
+        float m=u*6;
+        if(h>w){
+            float hc=h*.22f,hs=Math.min(w*428f/800,h*.36f),hk=h*.12f,y2=hc+hs,y3=y2+hk,half=w/2f;
+            panel(c,m,m,w-m,hc-m);combo(c,d,m,m,w-m,hc-m);
             sceneBox(c,0,hc,w,y2,q,model,prof,now);
-            cells(c,d,u*12,y2+u*8,w-u*12,y3-u*8,10);
-            float hb=h-y3,half=w/2f;
-            gCircle(c,d,half/2,y3+hb/2,Math.min(half,hb)*.38f);
-            ring(c,d,half,y3,w,h);
+            panel(c,m,y2+m,w-m,y3);cells(c,d,m,y2+m,w-m,y3,10);
+            panel(c,m,y3+m,half-m/2,h-m);gCircle(c,d,(m+half)/2,(y3+h)/2,Math.min(half-2*m,h-y3-2*m)*.4f);
+            panel(c,half+m/2,y3+m,w-m,h-m);ring(c,d,half,y3+m,w-m,h-m-u*40);
         }else{
-            float ws=Math.min(w*.58f,h*800f/428);
+            float ws=Math.min(w*.58f,h*800f/428),x0=ws+m,mid=(x0+w-m)/2;
             sceneBox(c,0,0,ws,h,q,model,prof,now);
-            float cw=w-ws;
-            combo(c,d,ws,0,w,h*.36f);
-            cells(c,d,ws+u*10,h*.38f,w-u*10,h*.62f,5);
-            float yb=h*.64f;gCircle(c,d,ws+cw*.27f,yb+(h-yb)/2,Math.min(cw*.25f,(h-yb)*.42f));
-            ring(c,d,ws+cw*.5f,yb,w,h);
+            panel(c,x0,m,w-m,h*.36f);combo(c,d,x0,m,w-m,h*.36f);
+            panel(c,x0,h*.36f+m,w-m,h*.62f);cells(c,d,x0,h*.36f+m,w-m,h*.62f,5);
+            float yb=h*.62f+m;
+            panel(c,x0,yb,mid-m/2,h-m);gCircle(c,d,(x0+mid)/2,(yb+h-m)/2,Math.min(mid-x0,h-m-yb)*.4f);
+            panel(c,mid+m/2,yb,w-m,h-m);ring(c,d,mid,yb,w-m,h-m-u*40);
         }
         chip(c,w,h,g.fresh(now)?"터치 잠김":"연결 끊김");
     }
     private void combo(Canvas c,SmoothCombo d,float l,float t,float rr,float b){
-        float hh=b-t,f=Math.max(1,(int)(hh*.5f/7)),lf=Math.max(1,(int)(hh*.16f/7));
-        pix(c,"COMBO",(l+rr)/2,t+hh*.08f+7*lf,lf,Y,1);
+        float hh=b-t,f=Math.max(1,(int)(hh*.5f/7)),lf=Math.max(1,(int)(hh*.14f/7));
+        pix(c,"COMBO",(l+rr)/2,t+hh*.10f+7*lf,lf,Y,1);
         String n="x"+d.combo;f=Math.min(f,(rr-l)*.9f/(n.length()*6));
-        pix(c,n,(l+rr)/2,t+hh*.30f+7*f,f,d.combo>0?W:MUTED,1);
+        pix(c,n,(l+rr)/2,t+hh*.34f+7*f,f,d.combo>0?W:MUTED,1);
     }
     /** This kilometre's 10 cells (green ring, red missed, dark to come), in rows of perRow. */
     private void cells(Canvas c,SmoothCombo d,float l,float t,float rr,float b,int perRow){
-        box(c,l,t,rr,b);
-        int rows=10/perRow,done=d.kmDone();float gx=u*6,cw=(rr-l-gx*(perRow+1))/perRow,ch=(b-t-gx*(rows+1))/rows,s=Math.min(cw,ch);
+        int rows=10/perRow,done=d.kmDone();float gx=u*8,cw=(rr-l-gx*(perRow+1))/perRow,ch=(b-t-gx*(rows+1))/rows,s=Math.min(cw,ch);
         float ox=l+(rr-l-(s*perRow+gx*(perRow-1)))/2,oy=t+(b-t-(s*rows+gx*(rows-1)))/2;
         for(int i=0;i<10;i++){int k=i<done?d.km[i]:0;px.setColor(k==1?GREEN:k==2?RED:DIM);
             float x=ox+(i%perRow)*(s+gx),y=oy+(i/perRow)*(s+gx);c.drawRect(x,y,x+s,y+s,px);}
     }
     private void ring(Canvas c,SmoothCombo d,float l,float t,float rr,float b){
-        float hh=b-t,lf=Math.max(1,(int)(hh*.1f/7)),f=Math.max(1,(int)(hh*.26f/7));
+        float hh=b-t,lf=Math.max(1,(int)(hh*.08f/7)),f=Math.max(1,(int)(hh*.3f/7));
         String n=String.valueOf(d.rings);f=Math.min(f,(rr-l)*.85f/(n.length()*6));
-        float cy=t+hh*.42f;
-        pix(c,"RING",(l+rr)/2,cy-7*f*.6f-lf*2,lf,MUTED,1);
+        float cy=t+hh*.5f;
+        pix(c,"RING",(l+rr)/2,cy-7*f*.5f-lf*3,lf,MUTED,1);
         pix(c,n,(l+rr)/2,cy+7*f*.6f,f,W,1);
     }
     /** G now inside the 0.25 ring (the smooth zone), a square block like the HUD's. */
@@ -94,32 +92,35 @@ public final class GameView {
     }
     /** 0 km/h or the drive's end: the score, the best combo, rings, distance, the breaks, the last seven drives. */
     private void summary(Canvas c,Games g,int w,int h,String title,int pct,int best,int rings,int cells,double km,SmoothCombo live,GameStore.Drive kept){
-        boolean port=h>w;
-        float aw=port?w:w*.5f,ah=port?h*.52f:h;
-        text(c,title,u*16,u*34,20*u,MUTED,Paint.Align.LEFT);
-        String n=pct+"%";float f=Math.min(Math.max(1,(int)(ah*.36f/7)),aw*.8f/(n.length()*6));
-        pix(c,n,aw/2,ah*.20f+7*f,f,W,1);
-        text(c,"매끄러움",aw/2,ah*.20f+7*f+u*34,20*u,MUTED,Paint.Align.CENTER);
-        float sy=ah*.80f,cw=aw/3;
-        stat(c,cw*.5f,sy,"최고 콤보",String.valueOf(best));stat(c,cw*1.5f,sy,"링",rings+"/"+cells);stat(c,cw*2.5f,sy,"km",String.format(java.util.Locale.US,"%.1f",km));
-        float l=port?0:aw,t=port?ah:0,rw=port?w:w-aw,rh=port?h-ah:h;
-        float bh=rh*.52f;
-        box(c,l+u*12,t+u*8,l+rw-u*12,t+bh-u*4);
-        text(c,"끊김",l+u*26,t+u*38,18*u,MUTED,Paint.Align.LEFT);
-        int[] cnt=live!=null?live.counts():kept.breaks;int lines=0;float ly=t+u*70,lh=Math.max(u*28,(bh-u*80)/4);
-        if(live!=null)for(int i=live.breaks.size()-1;i>=0&&lines<4&&ly<t+bh-u*14;i--,lines++,ly+=lh){SmoothCombo.Break b=live.breaks.get(i);
-            text(c,SmoothCombo.NAMES[b.kind],l+u*26,ly,20*u,W,Paint.Align.LEFT);
-            text(c,String.format(java.util.Locale.US,b.kind==SmoothCombo.BRAKE||b.kind==SmoothCombo.PEDAL?"%.0f %s":"%.2f %s",b.val,SmoothCombo.UNITS[b.kind]),l+rw-u*26,ly,20*u,Y,Paint.Align.RIGHT);}
-        else for(int k=0;k<cnt.length&&lines<4;k++)if(cnt[k]>0){text(c,SmoothCombo.NAMES[k],l+u*26,ly,20*u,W,Paint.Align.LEFT);text(c,cnt[k]+"회",l+rw-u*26,ly,20*u,Y,Paint.Align.RIGHT);ly+=lh;lines++;}
-        if(lines==0)text(c,"없음",l+rw/2,t+bh/2+u*10,22*u,GREEN,Paint.Align.CENTER);
-        history(c,g,l+u*12,t+bh+u*4,l+rw-u*12,t+rh-u*12);
+        boolean port=h>w;float m=u*6;
+        // panels: score | stats, breaks | history (portrait: stacked)
+        float[] A,S,B,H;
+        if(port){float y1=h*.38f,y2=h*.52f,y3=h*.74f;A=new float[]{m,m,w-m,y1};S=new float[]{m,y1+m,w-m,y2};B=new float[]{m,y2+m,w-m,y3};H=new float[]{m,y3+m,w-m,h-m};}
+        else{float xm=w*.52f,y1=h*.70f,y2=h*.5f;A=new float[]{m,m,xm-m/2,y1};S=new float[]{m,y1+m,xm-m/2,h-m};B=new float[]{xm+m/2,m,w-m,y2};H=new float[]{xm+m/2,y2+m,w-m,h-m};}
+        for(float[] r0:new float[][]{A,S,B,H})panel(c,r0[0],r0[1],r0[2],r0[3]);
+        text(c,title,A[0]+u*14,A[1]+u*32,20*u,MUTED,Paint.Align.LEFT);
+        float aw=A[2]-A[0],ah=A[3]-A[1],cx=(A[0]+A[2])/2;
+        String n=pct+"%";float f=Math.min(Math.max(1,(int)(ah*.42f/7)),aw*.8f/(n.length()*6));
+        float base=A[1]+u*44+(ah-u*44-7*f-u*34)/2+7*f;
+        pix(c,n,cx,base,f,W,1);
+        text(c,"매끄러움",cx,base+u*30,20*u,MUTED,Paint.Align.CENTER);
+        float sw=(S[2]-S[0])/3,sy=(S[1]+S[3])/2;
+        stat(c,S[0]+sw*.5f,sy,"최고 콤보",String.valueOf(best));stat(c,S[0]+sw*1.5f,sy,"링",rings+"/"+cells);stat(c,S[0]+sw*2.5f,sy,"km",String.format(java.util.Locale.US,"%.1f",km));
+        text(c,"끊김",B[0]+u*14,B[1]+u*30,18*u,MUTED,Paint.Align.LEFT);
+        int[] cnt=live!=null?live.counts():kept.breaks;int lines=0;float lh=Math.max(u*26,(B[3]-B[1]-u*46)/4),ly=B[1]+u*44+lh*.75f;
+        if(live!=null)for(int i=live.breaks.size()-1;i>=0&&lines<4&&ly<B[3]-u*6;i--,lines++,ly+=lh){SmoothCombo.Break b=live.breaks.get(i);
+            text(c,SmoothCombo.NAMES[b.kind],B[0]+u*14,ly,20*u,W,Paint.Align.LEFT);
+            text(c,String.format(java.util.Locale.US,b.kind==SmoothCombo.BRAKE||b.kind==SmoothCombo.PEDAL?"%.0f %s":"%.2f %s",b.val,SmoothCombo.UNITS[b.kind]),B[2]-u*14,ly,20*u,Y,Paint.Align.RIGHT);}
+        else for(int k=0;k<cnt.length&&lines<4&&ly<B[3]-u*6;k++)if(cnt[k]>0){text(c,SmoothCombo.NAMES[k],B[0]+u*14,ly,20*u,W,Paint.Align.LEFT);text(c,cnt[k]+"회",B[2]-u*14,ly,20*u,Y,Paint.Align.RIGHT);ly+=lh;lines++;}
+        if(lines==0)text(c,"없음",(B[0]+B[2])/2,(B[1]+B[3])/2+u*14,22*u,GREEN,Paint.Align.CENTER);
+        history(c,g,H[0],H[1],H[2],H[3]);
     }
     private void stat(Canvas c,float x,float y,String label,String v){
         text(c,v,x,y,30*u,W,Paint.Align.CENTER);text(c,label,x,y+u*28,16*u,MUTED,Paint.Align.CENTER);
     }
     /** The last seven drives' score, oldest left. */
     private void history(Canvas c,Games g,float l,float t,float rr,float b){
-        box(c,l,t,rr,b);text(c,"지난 7번",l+u*14,t+u*30,18*u,MUTED,Paint.Align.LEFT);
+        text(c,"지난 7번",l+u*14,t+u*30,18*u,MUTED,Paint.Align.LEFT);
         java.util.List<GameStore.Drive> ds=g.store.drives;int n=Math.min(7,ds.size());if(n==0)return;
         float top=t+u*44,bot=b-u*30,slot=(rr-l-u*20)/7,bw=slot*.6f;
         for(int i=0;i<n;i++){GameStore.Drive d=ds.get(ds.size()-n+i);float x=l+u*10+slot*i+(slot-bw)/2,y=bot-(bot-top)*d.pct()/100f;
@@ -150,7 +151,7 @@ public final class GameView {
         else lines=new String[]{L.name(),Circuits.lengthM(L.track)+" m","시작"};
         float pw=Math.min((ar-al)*.8f,u*330),ph=u*150;
         float[] cb={cx-pw/2,cy-ph/2,cx+pw/2,cy+ph/2};g.btn[Games.B_CENTER]=cb;
-        r.set(cb[0],cb[1],cb[2],cb[3]);px.setColor(BG);c.drawRect(r,px);frame(c,cb);
+        px.setColor(BG);c.drawRect(cb[0],cb[1],cb[2],cb[3],px);frame(c,cb);
         if(L.state==LapGame.DONE)pix(c,lines[0],cx,cb[1]+u*52,4*u,col,1);else text(c,lines[0],cx,cb[1]+u*46,26*u,W,Paint.Align.CENTER);
         text(c,lines[1],cx,cb[1]+u*84,20*u,L.state==LapGame.DONE?col:MUTED,Paint.Align.CENTER);
         px.setColor(GREEN);c.drawRect(cb[0]+u*10,cb[3]-u*52,cb[2]-u*10,cb[3]-u*10,px);
@@ -162,12 +163,16 @@ public final class GameView {
         px.setColor(0xff3f8a3f);c.drawRect(l,t,rr,b,px);
         float st=Math.max(4,u*12);px.setColor(0xff368a3b);for(float y=t;y<b;y+=st*2)c.drawRect(l,y,rr,Math.min(b,y+st),px);
         double m=LapGame.WALL+12,bx0=L.minX-m,by1=L.maxY+m,bwid=L.maxX-L.minX+2*m,bhei=L.maxY-L.minY+2*m;
-        float sc=(float)Math.min((rr-l)/bwid,(b-t)/bhei),ox=(float)(l+((rr-l)-bwid*sc)/2),oy=(float)(t+((b-t)-bhei*sc)/2);
+        float aw=rr-l,ah=b-t;boolean turn=Math.min(ah/bwid,aw/bhei)>Math.min(aw/bwid,ah/bhei)*1.15f;   // a wide track on a tall area (or the other way): turned a quarter
+        if(turn){float x=aw;aw=ah;ah=x;}
+        float sc=(float)Math.min(aw/bwid,ah/bhei),ox=(float)(-bwid*sc/2),oy=(float)(-bhei*sc/2);
         bake(L,bx0,by1,bwid,bhei);
+        c.save();c.translate((l+rr)/2,(t+b)/2);if(turn)c.rotate(90);
         r.set(ox,oy,ox+(float)(bwid*sc),oy+(float)(bhei*sc));c.drawBitmap(trackBmp,null,r,px);
         float[] gh=L.ghostAt();
         if(gh!=null&&g(L))car(c,ox+(float)((gh[0]-bx0)*sc),oy+(float)((by1-gh[1])*sc),L.hd,sc,true);
         car(c,ox+(float)((L.x-bx0)*sc),oy+(float)((by1-L.y)*sc),L.hd,sc,false);
+        c.restore();
     }
     private static boolean g(LapGame L){return L.state==LapGame.PLAY||L.state==LapGame.COUNT;}
     private static final float ART=4;   // track units a pixel
@@ -185,7 +190,7 @@ public final class GameView {
     }
     /** The car from above: body in the car's paint, dark glass; the ghost as an outline. */
     private void car(Canvas c,float x,float y,double hd,float sc,boolean ghost){
-        float len=Math.max(14*sc,u*16),wid=len*.5f;int[] body=CarPaint.body();
+        float len=Math.max(14*sc,u*22),wid=len*.5f;int[] body=CarPaint.body();
         c.save();c.translate(x,y);c.rotate((float)-Math.toDegrees(hd));
         if(ghost){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(2,u*2));p.setColor(0xffa8d4f4);c.drawRect(-len/2,-wid/2,len/2,wid/2,p);p.setStyle(Paint.Style.FILL);}
         else{px.setColor(BG);c.drawRect(-len/2-2,-wid/2-2,len/2+2,wid/2+2,px);px.setColor(body[0]);c.drawRect(-len/2,-wid/2,len/2,wid/2,px);
@@ -216,6 +221,8 @@ public final class GameView {
         float m=u*8;float[] q={b[0]+m,b[1]+m,b[2]-m,b[3]-m};px.setColor(held?0xff3a3a44:0xff1c1c24);c.drawRect(q[0],q[1],q[2],q[3],px);frame(c,q);
         text(c,s,(q[0]+q[2])/2,(q[1]+q[3])/2+u*12,(s.length()>2?24:44)*u,W,Paint.Align.CENTER);
     }
+    /** A filled panel with a one-step darker border (opaque). */
+    private void panel(Canvas c,float l,float t,float rr,float b){px.setColor(0xff2e3440);c.drawRect(l,t,rr,b,px);float k=Math.max(2,Math.round(u*2));px.setColor(BOX);c.drawRect(l+k,t+k,rr-k,b-k,px);}
     private void box(Canvas c,float l,float t,float rr,float b){px.setColor(BOX);c.drawRect(l,t,rr,b,px);frame(c,new float[]{l,t,rr,b});}
     /** The 8-bit border: two pixels white, opaque. */
     private void frame(Canvas c,float[] b){float k=Math.max(2,Math.round(u*2));px.setColor(W);
@@ -226,7 +233,7 @@ public final class GameView {
     /** The dashboard's 5 x 7 pixel font (PixelCluster), f screen px a font pixel, a one-pixel black shadow; baseline y;
      *  align 0 left, 1 centre, 2 right. */
     private void pix(Canvas c,String s,float x,float y,float f,int col,int align){
-        f=Math.max(1,Math.round(f));float w=s.length()*6*f-f,x0=align==1?x-w/2:align==2?x-w:x,top=y-7*f;
+        f=Math.max(1,Math.round(f));float w=s.length()*6*f-f,x0=Math.round(align==1?x-w/2:align==2?x-w:x),top=Math.round(y-7*f);
         for(int pass=0;pass<2;pass++){px.setColor(pass==0?BG:col);float o=pass==0?f:0;
             for(int i=0;i<s.length();i++){int g=PixelCluster.glyph(s.charAt(i));if(g==0)continue;
                 for(int rr=0;rr<7;rr++){int bits=PixelCluster.FONT_BITS[g*7+rr];for(int k=0;k<5;k++)if((bits&(16>>k))!=0){float xx=x0+(i*6+k)*f+o,yy=top+rr*f+o;c.drawRect(xx,yy,xx+f,yy+f,px);}}}}
