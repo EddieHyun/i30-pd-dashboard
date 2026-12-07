@@ -45,7 +45,7 @@ public final class CarOutlet {
     /** Protocol version in the hello line. 2 (2026-12-07): {"hello":2,..} first, then {"labels":[..]} (the key list), state
      *  lines, {"hb":at} after a second without one, and commands from the client (command). Receivers skip lines they do not
      *  know (the Pi's bt_engine_rx.py keeps every line as it is). */
-    public static final int PROTO=4;
+    public static final int PROTO=5;
     /** 3 (2026-12-07): after the labels {"cfg":CFG,"full":true,"v":{..}}, the dashboard settings that change how a screen
      *  looks (synced()), all of them once; then {"cfg":CFG,"v":{..}} with only what changed (null: gone back to its default),
      *  when one changes. Never per frame. */
@@ -59,6 +59,15 @@ public final class CarOutlet {
     public static void taxi(String line){if(line!=null&&!line.equals(taxi)){taxi=line;taxiSeq++;}}
     /** Presses from clients, for the main thread (VehicleDash.engineMain); a few at most. */
     public static final java.util.concurrent.ConcurrentLinkedQueue<String> taxiCmds=new java.util.concurrent.ConcurrentLinkedQueue<String>();
+    /** 5 (2026-12-07): {"maint":1,..} the car's 정비 records, odometer and change times (RemoteEdits.line): once after the
+     *  taxi line, then when they change. Command {"cmd":"edit",..}: an edit made on the phone (editCmds, done on the main
+     *  thread by RemoteEdits); its answer {"ack":"edit",..} comes back through reply(). */
+    private static volatile String maint;private static volatile int maintSeq;
+    public static void maint(String line){if(line!=null&&!line.equals(maint)){maint=line;maintSeq++;}}
+    public static final java.util.concurrent.ConcurrentLinkedQueue<String> editCmds=new java.util.concurrent.ConcurrentLinkedQueue<String>();
+    /** Lines for the client, from the main thread (the edits' answers). ponytail: one queue, the first client takes them (one phone). */
+    public static final java.util.concurrent.ConcurrentLinkedQueue<String> replies=new java.util.concurrent.ConcurrentLinkedQueue<String>();
+    public static void reply(String line){if(line!=null&&replies.size()<64)replies.add(line);}
     public static final String[] SYNC={"theme","mode_color","car_paint","sky_8bit","torque_unit","rpm_step","clock_12h","header_logo",
         "shift_target","redline","analog_look","retro_style","lambda_down_always","eco_l100","eco_coins","speed_cal","speed_cal_ratio",
         "speed_cal_samples","language"};
@@ -100,6 +109,8 @@ public final class CarOutlet {
         if(c.equals("taxi")){java.util.regex.Matcher a=java.util.regex.Pattern.compile("\"a\"\\s*:\\s*\"(button|receipt)\"").matcher(line);
             if(!a.find()||taxiCmds.size()>=4)return "{\"ack\":\"taxi\",\"ok\":false}";
             taxiCmds.add(a.group(1));return "{\"ack\":\"taxi\",\"a\":\""+a.group(1)+"\"}";}
+        if(c.equals("edit")){if(editCmds.size()>=32)return "{\"ack\":\"edit\",\"id\":-1,\"state\":\"refused\",\"what\":\"\",\"why\":\"한꺼번에 너무 많음\"}";
+            editCmds.add(line);return null;}   // answered from the main thread (reply)
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
     }
@@ -111,7 +122,7 @@ public final class CarOutlet {
     public static void stream(final java.io.InputStream in,final OutputStream out,boolean bt)throws IOException{
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
-        int ts=-1;
+        int ts=-1,ms=-1;
         Thread rx=null;
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;
@@ -123,6 +134,8 @@ public final class CarOutlet {
                 CarEngine.CarState s=CarEngine.state;long now=System.currentTimeMillis();
                 if(cfgSeq!=cs){cs=cfgSeq;java.util.Map<String,Object> m=cfg;String l=cfgLine(m,sentCfg);sentCfg=m;if(l!=null)send(out,l);}   // a settings change: what differs only
                 if(taxiSeq!=ts){ts=taxiSeq;String l=taxi;if(l!=null)send(out,l);}   // the meter: what the head unit counted
+                if(maintSeq!=ms){ms=maintSeq;String l=maint;if(l!=null)send(out,l);}   // 정비 records and change times
+                for(String r;(r=replies.poll())!=null;)send(out,r);
                 if(s!=null&&s.seq!=sent){sent=s.seq;send(out,json(s));last=now;}
                 else if(now-last>=1000){send(out,"{\"hb\":"+(s==null?0:s.at)+"}");last=now;}   // the client tells a quiet engine from a lost link
                 try{Thread.sleep(1000/HZ);}catch(InterruptedException e){return;}

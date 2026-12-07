@@ -997,7 +997,7 @@ public final class VehicleDash extends View implements Runnable {
             if(CarEngine.downSound>=0&&beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f)){downsRung++;soundLog("downshift to "+CarEngine.downGear,st,d,shown);}}
         if(CarEngine.chimeDue&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         ClusterRenderer.meters(st.samples,st.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
-        if(CarOutlet.open||CarOutlet.btOpen)taxiOut(now);
+        if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);}
         soundTick(engineCtx);
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
          if(!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
@@ -1012,6 +1012,39 @@ public final class VehicleDash extends View implements Runnable {
         for(String a;(a=CarOutlet.taxiCmds.poll())!=null;)ClusterRenderer.TAXI.press(a);
         int s=ClusterRenderer.TAXI.status();
         if(s!=taxiStatus||now-taxiAt>=1000||now<taxiAt){taxiStatus=s;taxiAt=now;CarOutlet.taxi(ClusterRenderer.TAXI.line());}
+    }
+    // ---- 세컨드 디스플레이 편집 (RemoteEdits, protocol 5): the phone's 정비 and settings edits, on this thread like a tap ----
+    private static long editsLineAt=Long.MIN_VALUE;
+    private static Telemetry.Sample[] editS;   // the tick's snapshot
+    private static final RemoteEdits.Car EDIT_CAR=new RemoteEdits.Car(){
+        public float speed(){Telemetry.Sample[] s=editS;Telemetry.Sample q=s==null?null:s[7];return q!=null&&q.valid?q.value:Float.NaN;}
+        public float odo(){Telemetry.Sample[] s=editS;Telemetry.Sample q=s==null?null:s[Telemetry.ODOMETER];return q!=null&&q.valid&&q.value>0?q.value:Float.NaN;}
+        public int today(){return MaintItems.today();}
+        public long now(){return System.currentTimeMillis();}
+        public MaintItems.Store store(){return maintStore;}
+        public Object pref(String k){return engineCtx.getSharedPreferences("pit_vehicle_ui",0).getAll().get(k);}
+        public long prefAt(String k){return engineCtx.getSharedPreferences(SYNC_AT,0).getLong(k,0);}
+        public void apply(java.util.Map<String,Object> v,java.util.Map<String,Long> at){
+            SharedPreferences.Editor e=engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit(),ea=engineCtx.getSharedPreferences(SYNC_AT,0).edit();
+            for(java.util.Map.Entry<String,Object> x:v.entrySet()){Object o=x.getValue();String k=x.getKey();
+                if(o instanceof Integer)e.putInt(k,(Integer)o);else if(o instanceof Boolean)e.putBoolean(k,(Boolean)o);else if(o instanceof Float)e.putFloat(k,(Float)o);else e.putString(k,String.valueOf(o));
+                ea.putLong(k,at.get(k));}
+            applyingRemote=true;try{e.commit();ea.commit();}finally{applyingRemote=false;}
+            final VehicleDash d=current.get();
+            if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){d.restartApp();}},1500);   // the dashboard reads its settings at start (as the USB import); the answers go out first
+        }
+        public void notice(String text){PitRenderer.maintBanner=text;PitRenderer.maintBannerUntil=0;
+            engineCtx.getSharedPreferences(SYNC_AT,0).edit().putString(NOTICE,text).apply();}   // shown again after the restart (maintAttach)
+    };
+    static final String SYNC_AT="remote_sync_at",NOTICE="notice";
+    private static volatile boolean applyingRemote;
+    /** The phone's edits, then the settings waiting for 0 km/h, then (every 2 s at most, only when it differs) the records line. */
+    static void editsOut(Telemetry.Sample[] s,long now){
+        if(maintStore==null)return;
+        editS=s;
+        for(String l;(l=CarOutlet.editCmds.poll())!=null;)CarOutlet.reply(RemoteEdits.edit(l,EDIT_CAR));
+        for(String l:RemoteEdits.tick(EDIT_CAR))CarOutlet.reply(l);
+        if(now-editsLineAt>=2000||now<editsLineAt){editsLineAt=now;CarOutlet.maint(RemoteEdits.line(EDIT_CAR,CarOutlet.SYNC));}
     }
     /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
     private static void speedCalLoad(SharedPreferences p){
@@ -1168,12 +1201,18 @@ public final class VehicleDash extends View implements Runnable {
     // ---- 정비 (screen 30): records in pit_vehicle_ui behind maint_* keys (the settings backup carries them), usage counted
     // from this loop and the floating window's (MaintLog counts a drive once), a reminder once per start.
     private static volatile MaintItems.Store maintStore;
+    private static SharedPreferences.OnSharedPreferenceChangeListener syncStamp;   // held: the callback is weak
     private static int maintCheckedStarts=-1;
     public static void maintAttach(android.content.Context c){
         if(maintStore!=null)return;
         final SharedPreferences p=c.getApplicationContext().getSharedPreferences("pit_vehicle_ui",0);
         maintStore=new MaintItems.Store(){public String get(String k){return p.getString(k,"");}public void put(String k,String v){p.edit().putString(k,v).apply();}};
         MaintenanceCluster.store=maintStore;MaintLog.attach(maintStore);
+        final SharedPreferences at=c.getApplicationContext().getSharedPreferences(SYNC_AT,0);
+        syncStamp=new SharedPreferences.OnSharedPreferenceChangeListener(){public void onSharedPreferenceChanged(SharedPreferences q,String k){
+            if(!applyingRemote&&CarOutlet.synced(k))at.edit().putLong(k,System.currentTimeMillis()).apply();}};   // the later edit wins (RemoteEdits): the car's own changes are stamped too
+        p.registerOnSharedPreferenceChangeListener(syncStamp);
+        String n=at.getString(NOTICE,null);if(n!=null){PitRenderer.maintBanner=n;PitRenderer.maintBannerUntil=0;at.edit().remove(NOTICE).apply();}
         if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;}   // 정식: no learning, a saved curve is left alone
     }
     // ---- 출력·토크: the learning runs on CarEngine's tick (the screen, the race page's line and the floating strip read the one PowerCurve) ----
