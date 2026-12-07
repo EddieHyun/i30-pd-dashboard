@@ -11,12 +11,12 @@ public final class UiText {
     private static final Map<String,String> KO=new HashMap<String,String>();
     private static volatile String language=resolve("auto",Locale.getDefault().getLanguage());
     static {
-        EN.put("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요.","\n\nCheck AP state and IP assignment separately in status and on the iPhone.");
+        EN.put("\n\nAP·IP는 상태와 iPhone에서 따로 확인","\n\nCheck AP and IP in the status and on the iPhone");
+        EN.put("\n\nMODE 버튼 → 계기판 ↔ 고른 앱(폰 프로젝션)\n순정 MODE 목록이 비어 있어야 함\n켜 둔 동안 MODE 길게 → 순정 설정 화면 안 열림(순정 설정 메뉴에서)\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음","\n\nMODE button → dashboard ↔ the chosen app (phone projection)\nThe stock MODE list must be empty\nWhile on, a long MODE press does not open the stock MODE screen (use the stock settings menu)\nAfter a force-stop of 'My Apps', open it again");
+        EN.put("\n\n☆ 짧게 → 계기판 · 끄면 원래 기능\n☆ 길게(순정 설정)로 풀리면 여기서 다시 켜기\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음","\n\n☆ short press → dashboard · off = its own function\nIf a long ☆ press (stock settings) unlinks it, turn it on here\nAfter a force-stop of 'My Apps', open it again");
+        EN.put("\n\n시동 안내·동의 화면 자동 [확인]\n매 시동마다: 바로가기(가장자리 버튼·알림) 켜 두기 · 끄면 내비 완전 재시작 때만","\n\nStart-up notice auto [OK]\nEvery start: keep quick entry (edge button or notification) on · otherwise only on a full navi restart");
         EN.put("\n\n이 기기와 페어링할까요?","\n\nPair with this device?");
-        EN.put("\n\n켜면 ☆(사용자 버튼)을 짧게 눌러 계기판을 엽니다. 끄면 원래 기능으로 되돌립니다.\n☆를 길게 눌러 순정 설정 화면을 열면 연결이 풀립니다. 그때는 여기서 다시 켜세요.\n'내 앱'을 강제 종료하면 다시 열 때까지 ☆가 동작하지 않을 수 있습니다.","\n\nWhen on, a short press of ☆ (user button) opens the dashboard. Off puts back the previous function.\nLong-pressing ☆ opens the stock settings screen, which releases it; switch it on here again.\nIf My Apps is force-stopped, ☆ may do nothing until My Apps is opened again.");
-        EN.put("\n\n켜면 내비가 켜질 때 나오는 안내 및 동의 화면을 '내 앱'이 바로 [확인]합니다. 직접 확인 버튼을 누른 것과 같습니다.\n시동을 걸 때마다 동작하려면 실행 바로가기(가장자리 버튼 또는 알림)를 켜 두세요. 꺼져 있으면 내비가 완전히 다시 켜질 때만 동작합니다.","\n\nWhen on, My Apps confirms the notice and consent screen shown when the head unit starts, the same as pressing its confirm button.\nTo act on every ignition, keep Quick entry (edge button or notification) on. Without it, it only acts when the head unit fully restarts.");
-        EN.put("\n\n켜면 운전대 MODE 버튼으로 계기판과 고른 앱(폰 프로젝션)을 오갑니다. 다른 화면에서 누르면 계기판이, 계기판에서 누르면 그 앱이 열립니다.\n순정 설정의 MODE 버튼 목록이 비어 있어야 합니다. 소스가 등록돼 있으면 순정 소스 전환이 됩니다.\n켜 둔 동안은 MODE를 길게 눌러도 순정 MODE 버튼 설정 화면이 열리지 않습니다. 그 화면은 순정 설정 메뉴에서 여세요.\n'내 앱'을 강제 종료하면 다시 열 때까지 동작하지 않을 수 있습니다.","\n\nWhen on, the steering wheel's MODE button goes between the dashboard and the app you pick (phone projection). On any other screen it opens the dashboard; on the dashboard it opens that app.\nThe MODE button list in the stock settings has to be empty. With sources in it, MODE changes the stock source instead.\nWhile this is on, holding MODE does not open the stock MODE button setting screen. Open that screen from the stock settings menu.\nIf My Apps is force-stopped, this may not work until it is opened again.");
-        EN.put("\nON: PC 연결용 USB 디버깅 모드\nOFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.\n개발자 설정의 일반 USB 토글과는 별개입니다.","\nON: USB debugging mode for a PC connection\nOFF: normal USB mode; the PC connection may disconnect.\nThis is separate from the standard Android developer toggle.");
+        EN.put("\nON: PC용 USB 디버깅\nOFF: 일반 USB · PC 연결 끊길 수 있음\n개발자 설정 USB 토글과 별개","\nON: USB debugging for a PC\nOFF: normal USB · the PC may disconnect\nSeparate from the developer USB toggle");
         EN.put("\n비밀번호: ","\nPassword: ");
         EN.put(" L/h 지금"," L/h now");
         EN.put(" L/h를 씁니다"," L/h in use");
@@ -111,6 +111,7 @@ public final class UiText {
         EN.put("AE86 킨콘","AE86 ding-dong");
         EN.put("AMG 스피드웨이","AMG Speedway");
         EN.put("AP 상태 13 확인. IP 주소와 iPhone의 SSID 검색을 다음으로 확인하세요.","AP state 13 confirmed. Next check the IP address and whether the iPhone sees the SSID.");
+        EN.put("AP·Wi-Fi 설정 백업 뒤 VN-CarPlay 핫스팟 요청 · Wi-Fi 끊길 수 있음 · 정차 중에만","Backs up AP and Wi-Fi, then asks for the VN-CarPlay hotspot · Wi-Fi may drop · parked only");
         EN.put("Asta Sans (Pleos · 42dot)","Asta Sans (Pleos · 42dot)");
         EN.put("BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실","BEST and MAX are this drive's · tap a run for the kept records");
         EN.put("CAN 수신 없음","No CAN data");
@@ -155,7 +156,7 @@ public final class UiText {
         EN.put("DPF 포집","DPF soot");
         EN.put("DPF 포집량","DPF soot");
         EN.put("DPF 효율 저하 (기준 미달)","DPF efficiency low (below threshold)");
-        EN.put("DiPlay 연결을 먼저 종료하세요. 시험 AP를 끄고 백업한 AP 설정과 Wi-Fi 켜짐 상태를 복원합니다.","Disconnect DiPlay first. The test AP will be turned off and the backed-up AP settings and Wi-Fi state restored.");
+        EN.put("DiPlay 연결 먼저 종료 · 시험 AP 끄고 백업한 AP·Wi-Fi 복원","Close DiPlay first · test AP off, backed-up AP and Wi-Fi restored");
         EN.put("DiPlay와 iPhone에 입력","Enter in DiPlay and iPhone");
         EN.put("ECO 초록 · SPORT 주황","ECO green · SPORT orange");
         EN.put("EGR 센서 회로 낮음","EGR sensor circuit low");
@@ -196,8 +197,8 @@ public final class UiText {
         EN.put("TCS/ESC 끄기 스위치 이상","TCS/ESC off switch malfunction");
         EN.put("USB 디버깅","USB debugging");
         EN.put("USB 디버깅 ","USB debugging ");
-        EN.put("USB 디버깅 OFF 명령을 보냈습니다(엔지니어 모드 Factory Test 0A 01 → 65 00 → 0A 02와 같은 명령). PC 연결이 끊기지 않으면 시동을 다시 거세요.","USB debugging OFF sent (the same command as Engineer Mode Factory Test 0A 01 → 65 00 → 0A 02). If the PC stays connected, restart the engine.");
-        EN.put("USB 디버깅 ON 명령을 보냈습니다(엔지니어 모드 Factory Test와 같은 명령). 몇 초 뒤 PC를 연결하세요. 내비게이션을 재시작하면 일반 USB(CarPlay)로 돌아갑니다.","USB debugging ON sent (the same command as Engineer Mode Factory Test). Connect the PC in a few seconds. Restarting the head unit returns to normal USB (CarPlay).");
+        EN.put("USB 디버깅 OFF 보냄(Factory Test 0A 01 → 65 00 → 0A 02) · 안 끊기면 시동 다시","USB debugging OFF sent (Factory Test 0A 01 → 65 00 → 0A 02) · if the PC stays, restart the engine");
+        EN.put("USB 디버깅 ON 보냄(Factory Test와 같은 명령) · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)","USB debugging ON sent (as Factory Test) · connect the PC in a few seconds · a navi restart returns to normal USB (CarPlay)");
         EN.put("USB 디버깅 · 시동 안내 건너뛰기 · 블루투스 등","USB debugging · skip the start-up notice · Bluetooth and more");
         EN.put("USB 맨 위에 i30-update 폴더 · 다시 꽂기","i30-update folder at the USB root · plug in again");
         EN.put("USB 메모리(FAT32) 없음 · 꽂고 다시","No writable USB stick (FAT32) · plug in and retry");
@@ -256,6 +257,7 @@ public final class UiText {
         EN.put("가장자리 버튼 + 알림","Floating + notification");
         EN.put("가장자리 버튼 + 알림 / Floating + notification","Floating + notification");
         EN.put("가장자리 버튼 불가 · 알림만 (다른 앱 위 표시 권한)","Edge button unavailable · notification only (overlay permission)");
+        EN.put("가장자리 작은 버튼 · 짧게 = 계기판, 길게 = 내 앱 · 부팅 뒤에도 표시\n순정 홈에 없는 앱이라 처음엔 켜 두기","Small edge button · short = dashboard, long = My Apps · stays after a reboot\nThe stock home lacks these apps: keep it on at first");
         EN.put("가져오기","Import");
         EN.put("가혹","Severe");
         EN.put("가혹 (비포장 · 견인 · 영업용 등)","Severe (unpaved, towing, commercial …)");
@@ -421,7 +423,6 @@ public final class UiText {
         EN.put("기존 AP 설정 복원 요청 실패. 백업 보존.","Could not request restoration of the original AP settings. Backup retained.");
         EN.put("기존 AP 설정 읽기 검증 실패. 백업 보존.","Could not verify the restored AP settings. Backup retained.");
         EN.put("기존 AP 설정과 Wi-Fi 꺼짐 상태는 복구했습니다. AP 드라이버 실패 상태14가 남아 백업을 유지합니다. 다음 정상 시작 후 복구를 다시 확인하세요.","Original AP settings and Wi-Fi off state restored. AP driver failure state 14 remains, so the backup is retained. Check restoration after the next normal startup.");
-        EN.put("기존 AP 설정과 Wi-Fi 상태를 백업한 뒤 VN-CarPlay 핫스팟을 요청합니다. Wi-Fi 접속이 끊길 수 있습니다. 정차 중에만 진행하세요.","Back up the AP configuration and Wi-Fi state, then request a VN-CarPlay hotspot. Wi-Fi may disconnect. Proceed only while parked.");
         EN.put("기존 AP 설정과 Wi-Fi 상태를 읽어 원상복구를 확인했습니다.","Read back and verified the original AP settings and Wi-Fi state.");
         EN.put("기존 Wi-Fi 상태 복원 확인 실패. 백업 보존.","Could not verify restoration of the original Wi-Fi state. Backup retained.");
         EN.put("기존 무선 설정 백업이 남아 있음 (복구 필요)","A backup of the earlier wireless settings is still here (restore needed)");
@@ -475,8 +476,8 @@ public final class UiText {
         EN.put("내비 재부팅? 화면·음악·PC 연결 잠시 끊김","Reboot the navi? Screen, music and PC drop briefly");
         EN.put("내비 재시작 · 화면·음악·PC 연결 잠시 끊김 · 정차 중에","Restart the navi · screen, music and PC drop briefly · when parked");
         EN.put("내비 패치","Navigation patch");
+        EN.put("내비 패치 설치됨\n\n계기판 → 설정 → 내비 → 원래대로 뒤 다시 삭제\n아무것도 안 지움","Navi patch installed\n\nDashboard → Settings → Navi → Restore, then remove again\nNothing removed");
         EN.put("내비 패치 작업 중","Navi patch in progress");
-        EN.put("내비 패치가 설치돼 있습니다.\n\n먼저 계기판 → 설정 → 내비 → 원래대로 를 한 뒤 다시 삭제하세요.\n지금은 아무것도 지우지 않았습니다.","The navigation patch is installed.\n\nFirst use Dashboard → Settings → Navi → Restore factory, then remove again.\nNothing has been removed.");
         EN.put("내비 효과음 · 차에서 무음","Navi effects · silent in car");
         EN.put("내비가 설치 거절 · 다시 확인","Navi refused the install · check again");
         EN.put("내비게이션 재시작","Restart head unit");
@@ -667,11 +668,11 @@ public final class UiText {
         EN.put("로그 저장 실패: ","Log save failed: ");
         EN.put("로즈","Rose");
         EN.put("루트 권한 확인","Checking root access");
-        EN.put("루트 권한으로 시스템 글꼴 설정(/system/etc/system_fonts.xml)을 바꾸며, 재부팅해야 반영됩니다. 처음 바꾸기 전 설정은 /data/local/tmp/vn-fonts에 보관됩니다.","This changes the system font settings (/system/etc/system_fonts.xml) as root and shows after a reboot. The settings from before the first change are kept in /data/local/tmp/vn-fonts.");
         EN.put("루트 도구 없음","no root tool");
         EN.put("루트 실행 도구(amossu)가 없습니다","The root tool (amossu) is missing");
         EN.put("루트 실행 도구(amossu)를 읽지 못했습니다","Could not read the root tool (amossu)");
         EN.put("루트 작업이 끝나지 않았습니다: ","The root step did not finish: ");
+        EN.put("루트로 시스템 글꼴 설정 변경 · 재부팅 뒤 반영 · 원래 설정은 /data/local/tmp/vn-fonts에 보관","Changes the system font settings as root · applies after a reboot · originals kept in /data/local/tmp/vn-fonts");
         EN.put("리미터 (시험)","Rev limiter (trial)");
         EN.put("마리나 블루","Marina Blue");
         EN.put("마젠타","Magenta");
@@ -735,7 +736,6 @@ public final class UiText {
         EN.put("바로가기 끄기","Turn shortcut off");
         EN.put("바로가기 버튼","Shortcut button");
         EN.put("바로가기 버튼 필요","Needs the quick-entry button");
-        EN.put("바로가기 버튼은 화면 가장자리에 늘 떠 있는 작은 버튼입니다. 짧게 누르면 계기판, 길게 누르면 내 앱이 열리고, 부팅 뒤에도 다시 나타납니다. 순정 홈에는 이 앱들이 나오지 않으니 처음 설치했다면 켜 두세요.","The shortcut button is a small button that stays on the screen edge. A short tap opens the dashboard, a long press opens My Apps, and it comes back after a reboot. The factory home screen does not list these apps, so turn it on after the first installation.");
         EN.put("바로가기 서비스 시작 불가","Quick entry service unavailable");
         EN.put("바로가기 시작 실패 · 내 앱에서 설정 확인","Quick entry failed to start · check My Apps");
         EN.put("바로가기 시작 실패 · 설정·권한 확인","Quick entry failed · check settings and permissions");
@@ -832,6 +832,7 @@ public final class UiText {
         EN.put("부스트 bar","Boost bar");
         EN.put("부스트 →","Boost →");
         EN.put("부정 출발","Red light");
+        EN.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","After a reboot only the shortcut returns · drag to move\nNo overlay permission → notification only\nAfter a force-stop, open My Apps to restore");
         EN.put("부품 고장","Component failure");
         EN.put("부품 내부 고장","Component internal failure");
         EN.put("부하","Load");
@@ -1050,6 +1051,7 @@ public final class UiText {
         EN.put("시스템 남은 공간","System space free");
         EN.put("시작","Starting");
         EN.put("시험 기록 지우기","Clear test files");
+        EN.put("시험 백업 없음 · 핫스팟 접속정보는 차량 설정에서","No test backup · hotspot details in car settings");
         EN.put("시험 접속정보 보기","Show test credentials");
         EN.put("시험 핫스팟","Trial hotspot");
         EN.put("시험 핫스팟 켜기","Test hotspot");
@@ -1487,7 +1489,6 @@ public final class UiText {
         EN.put("전압 낮음","Voltage low");
         EN.put("전압 높음","Voltage high");
         EN.put("전압 범위 벗어남","Voltage out of range");
-        EN.put("전에 쓰던 화면 배치 · 테마 · 플로팅 창 설정입니다. %s 저장","Earlier screens, theme, floating window. Saved %s");
         EN.put("전원 단락 또는 단선","Short to power or open circuit");
         EN.put("전원(배터리) 단락","Short to power (battery)");
         EN.put("전자 부저","Electronic buzzer");
@@ -1519,10 +1520,10 @@ public final class UiText {
         EN.put("정지 유지 · 곧 트리 시작","Hold still · tree starting");
         EN.put("정지에서 출발","Launch from a stop");
         EN.put("정차 · 공회전 ","Stopped · idle ");
-        EN.put("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다.","Check while parked. Opening this screen alone does not change wireless settings.");
         EN.put("정차 중","Stopped");
         EN.put("정차 중 누르고 있으면 가상 가속 · 떼면 감속 · 움직이면 꺼짐","Hold while stopped to rev a virtual engine · let go to slow · off once moving");
         EN.put("정차 중 부팅 10분 뒤 256 KB가 넘으면 순정 배터리 통계를 비웁니다","Empties the stock battery stats 10 min after boot when stopped and over 256 KB");
+        EN.put("정차 중에 · 여는 것만으론 무선 설정 안 바뀜","When parked · opening this changes nothing");
         EN.put("정차 중에만","Parked only");
         EN.put("정차 중에만 입력","Parked only");
         EN.put("정차 후 다음 운행","Stop for next trip");
@@ -1572,7 +1573,7 @@ public final class UiText {
         EN.put("주변 기기 검색 · 기기를 페어링 모드로","Scan nearby · put the device in pairing mode");
         EN.put("주변 기기 검색 중","Searching for nearby devices");
         EN.put("주의","caution");
-        EN.put("주의: 시험 핫스팟의 기존 무선 설정 백업이 남아 있습니다. 삭제하기 전에 [바꾼 순정 설정]에서 먼저 복구하세요.","Note: the trial hotspot's backup of the earlier wireless settings is still here. Restore it first in [Changed factory settings] before removing.");
+        EN.put("주의: 시험 핫스팟 백업 남음 · 삭제 전 [바꾼 순정 설정]에서 복구","Note: test hotspot backup left · restore it in [Changed stock settings] first");
         EN.put("주인공 + 목록","Hero + list");
         EN.put("주차","Park");
         EN.put("주차 브레이크","Parking brake");
@@ -1668,7 +1669,7 @@ public final class UiText {
         EN.put("차량 표시 상태 확인 실패 · 계기판 버튼으로 다시","Display state unknown · reopen with the dashboard button");
         EN.put("차량 표시 제한 · 계기판 열 수 없음","Display limited by the car · dashboard unavailable");
         EN.put("차로 변경","Change lane");
-        EN.put("차를 팔거나 넘기기 전에 쓰는 기능입니다.\n\n삭제되는 것:\n· i30 계기판 앱과 그 설정 · 기록\n· 내 앱과 그 설정\n\n되돌리는 것:\n· ☆ 버튼을 원래 기능으로\n· 화면 가장자리 바로가기 버튼 끄기\n\n다시 쓰려면 설치기로 새로 설치하면 됩니다.","For selling or handing over the car.\n\nRemoved:\n· the i30 dashboard app with its settings and records\n· My Apps with its settings\n\nPut back:\n· the ☆ button to its own function\n· the edge shortcut button turned off\n\nTo use them again, install with the installer.");
+        EN.put("차를 팔거나 넘기기 전에\n\n삭제:\n· i30 계기판 앱과 설정 · 기록\n· 내 앱과 설정\n\n되돌림:\n· ☆ 버튼 원래 기능\n· 가장자리 바로가기 버튼 끔\n\n다시 쓰려면 설치기로 설치","Before selling or handing over the car\n\nRemoved:\n· the i30 dashboard app, its settings and records\n· My Apps and its settings\n\nPut back:\n· the ☆ button's own function\n· the edge shortcut button off\n\nTo use again, install with the installer");
         EN.put("차속 · 공회전 제어 · 보조 입력","Vehicle speed · idle control · auxiliary inputs");
         EN.put("차속 몰라 미룸","speed unknown, postponed");
         EN.put("차속 센서 범위·성능 이상","Vehicle speed sensor range/performance");
@@ -1758,7 +1759,6 @@ public final class UiText {
         EN.put("커져서 쉬는 중","grew twice, resting a few boots");
         EN.put("커짐, 다음 부팅에 다시","grew, again next boot");
         EN.put("켜기","Enable");
-        EN.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Drag the edge button to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","When enabled, reboot restores only the shortcut, not the full app screen. Drag the edge button to move it.\n\nIf overlays are denied, the notification remains. If the factory UI also hides notifications, use another entry point. Force-stop may prevent restoration until My Apps is opened again.");
         EN.put("켜짐 (짧게 누르면 계기판)","On (short press opens the dashboard)");
         EN.put("켬","On");
         EN.put("켬 (☆ 원래 기능 없음)","On (☆ had no function)");
@@ -1930,6 +1930,7 @@ public final class UiText {
         EN.put("화면","Screens");
         EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
         EN.put("화면 배치 · 순서","Screens · order");
+        EN.put("화면 배치 · 테마 · 플로팅 창 · %s 저장","Screens · theme · floating window · saved %s");
         EN.put("화면 잠금 추적 불가 · 알림만","Lock state unknown · notification only");
         EN.put("화이트","White");
         EN.put("확대","scaled up");
@@ -1938,7 +1939,6 @@ public final class UiText {
         EN.put("확인 중…","Checking…");
         EN.put("확인하지 않은 amossu입니다","An amossu this app has not checked");
         EN.put("확정","Confirmed");
-        EN.put("활성 시험 백업이 없습니다. 기존 핫스팟 접속정보는 차량 설정에서 확인하세요.","No active test backup. Check existing hotspot credentials in the vehicle settings.");
         EN.put("활성화 안 됨","Not activated");
         EN.put("회"," times");
         EN.put("회로 간헐 불량","Circuit intermittent");
@@ -1975,6 +1975,7 @@ public final class UiText {
         KO.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경");
         KO.put("내 앱 / My Apps","내 앱");
         KO.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","내 앱 열기 · 끌어서 위치 변경");
+        KO.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨");
         KO.put("사용 안 함 / Off","사용 안 함");
         KO.put("설명 / Help","설명");
         KO.put("설정으로 / Back","설정으로");
@@ -1984,7 +1985,6 @@ public final class UiText {
         KO.put("저장 / Save","저장");
         KO.put("취소 / Cancel","취소");
         KO.put("측정 중 · 버튼","측정 중");
-        KO.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Drag the edge button to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.");
     }
     private UiText() {}
     public static String selection(String selected){return "ko".equals(selected)||"en".equals(selected)?selected:"auto";}

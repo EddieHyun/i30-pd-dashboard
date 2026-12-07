@@ -245,7 +245,7 @@ public final class HubActivity extends Activity {
         final boolean modeHold=ModeKey.hold(this);
         settingRow(right,UiText.t("MODE 길게 → 내 앱"),UiText.t(!modeOn?"MODE 버튼 → 계기판 필요":modeHold?"켬":"끔"),modeOn&&modeHold,
             new Runnable(){public void run(){ModeKey.hold(HubActivity.this,!ModeKey.hold(HubActivity.this));render();}});
-        TextView help=label(UiText.t("바로가기 버튼은 화면 가장자리에 늘 떠 있는 작은 버튼입니다. 짧게 누르면 계기판, 길게 누르면 내 앱이 열리고, 부팅 뒤에도 다시 나타납니다. 순정 홈에는 이 앱들이 나오지 않으니 처음 설치했다면 켜 두세요."),14,MUT,false);
+        TextView help=label(UiText.t("가장자리 작은 버튼 · 짧게 = 계기판, 길게 = 내 앱 · 부팅 뒤에도 표시\n순정 홈에 없는 앱이라 처음엔 켜 두기"),14,MUT,false);
         help.setLineSpacing(6,1);help.setPadding(18,14,18,14);help.setBackgroundDrawable(shape(0,LINE,12));
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=12;right.addView(help,hp);
         int changed=StockChanges.count(this);
@@ -268,7 +268,7 @@ public final class HubActivity extends Activity {
                 if(!accepted)new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패 · 설정·권한 확인")).setPositiveButton(UiText.t("확인"),null).show();
             }}).setNegativeButton(UiText.t("취소 / Cancel"),null)
             .setNeutralButton(UiText.t("설명 / Help"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
-                new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Drag the edge button to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again."))
+                new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨"))
                     .setPositiveButton(UiText.t("설정으로 / Back"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){quickEntry();}}).show();
             }}).show();
     }
@@ -276,7 +276,7 @@ public final class HubActivity extends Activity {
     private void hideOnDash(){QuickEntryService.hideOnDash(this,!QuickEntryService.hideOnDash(this));render();}   // one tap, like any switch
     private void starKey(){
         new AlertDialog.Builder(this).setTitle(UiText.t("☆ 버튼 → 계기판"))
-            .setMessage(UiText.t("현재: ")+StarKey.status(this)+UiText.t("\n\n켜면 ☆(사용자 버튼)을 짧게 눌러 계기판을 엽니다. 끄면 원래 기능으로 되돌립니다.\n☆를 길게 눌러 순정 설정 화면을 열면 연결이 풀립니다. 그때는 여기서 다시 켜세요.\n'내 앱'을 강제 종료하면 다시 열 때까지 ☆가 동작하지 않을 수 있습니다."))
+            .setMessage(UiText.t("현재: ")+StarKey.status(this)+UiText.t("\n\n☆ 짧게 → 계기판 · 끄면 원래 기능\n☆ 길게(순정 설정)로 풀리면 여기서 다시 켜기\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음"))
             .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestStar(true);}})
             .setNegativeButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestStar(false);}})
             .setNeutralButton(UiText.t("취소"),null).show();
@@ -285,7 +285,7 @@ public final class HubActivity extends Activity {
     private void modeKey(){
         final boolean on=ModeKey.on(this);
         new AlertDialog.Builder(this).setTitle(UiText.t("MODE 버튼 → 계기판"))
-            .setMessage(UiText.t("현재: ")+ModeKey.status(this,on,on?ModeKey.list(this):null)+UiText.t("\n\n켜면 운전대 MODE 버튼으로 계기판과 고른 앱(폰 프로젝션)을 오갑니다. 다른 화면에서 누르면 계기판이, 계기판에서 누르면 그 앱이 열립니다.\n순정 설정의 MODE 버튼 목록이 비어 있어야 합니다. 소스가 등록돼 있으면 순정 소스 전환이 됩니다.\n켜 둔 동안은 MODE를 길게 눌러도 순정 MODE 버튼 설정 화면이 열리지 않습니다. 그 화면은 순정 설정 메뉴에서 여세요.\n'내 앱'을 강제 종료하면 다시 열 때까지 동작하지 않을 수 있습니다."))
+            .setMessage(UiText.t("현재: ")+ModeKey.status(this,on,on?ModeKey.list(this):null)+UiText.t("\n\nMODE 버튼 → 계기판 ↔ 고른 앱(폰 프로젝션)\n순정 MODE 목록이 비어 있어야 함\n켜 둔 동안 MODE 길게 → 순정 설정 화면 안 열림(순정 설정 메뉴에서)\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음"))
             .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestModeKey();}})
             .setNegativeButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){ModeKey.set(HubActivity.this,false,ModeKey.app(HubActivity.this));render();}})
             .setNeutralButton(UiText.t("취소"),null).show();
@@ -319,7 +319,7 @@ public final class HubActivity extends Activity {
     }
     private void consentSkip(){
         new AlertDialog.Builder(this).setTitle(UiText.t("시동 안내 화면 건너뛰기"))
-            .setMessage(UiText.t("현재: ")+(ConsentSkip.enabled(this)?UiText.t("자동 확인"):UiText.t("그대로 표시"))+UiText.t("\n\n켜면 내비가 켜질 때 나오는 안내 및 동의 화면을 '내 앱'이 바로 [확인]합니다. 직접 확인 버튼을 누른 것과 같습니다.\n시동을 걸 때마다 동작하려면 실행 바로가기(가장자리 버튼 또는 알림)를 켜 두세요. 꺼져 있으면 내비가 완전히 다시 켜질 때만 동작합니다."))
+            .setMessage(UiText.t("현재: ")+(ConsentSkip.enabled(this)?UiText.t("자동 확인"):UiText.t("그대로 표시"))+UiText.t("\n\n시동 안내·동의 화면 자동 [확인]\n매 시동마다: 바로가기(가장자리 버튼·알림) 켜 두기 · 끄면 내비 완전 재시작 때만"))
             .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){ConsentSkip.set(HubActivity.this,true);render();}})
             .setNegativeButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){ConsentSkip.set(HubActivity.this,false);render();}})
             .setNeutralButton(UiText.t("취소"),null).show();
@@ -407,7 +407,7 @@ public final class HubActivity extends Activity {
     }
     private void usbDebug(){
         new AlertDialog.Builder(this).setTitle(UiText.t("USB 디버깅"))
-            .setMessage(UsbDebugControl.status()+UiText.t("\nON: PC 연결용 USB 디버깅 모드\nOFF: 일반 USB 모드로 복귀하며 PC 연결이 끊길 수 있습니다.\n개발자 설정의 일반 USB 토글과는 별개입니다.")+usbAtBootNote())
+            .setMessage(UsbDebugControl.status()+UiText.t("\nON: PC용 USB 디버깅\nOFF: 일반 USB · PC 연결 끊길 수 있음\n개발자 설정 USB 토글과 별개")+usbAtBootNote())
             .setPositiveButton("ON",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestUsb(true);}})
             .setNegativeButton("OFF",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestUsb(false);}})
             .setNeutralButton(UiText.t("닫기"),null).show();
@@ -440,8 +440,8 @@ public final class HubActivity extends Activity {
             try{boolean now=UsbDebugControl.immediate();
                 result=!UsbDebugControl.request(HubActivity.this,on)?UiText.t("USB 모드 전환 거부됨")
                     :now?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료. 실제 PC 연결은 별도로 확인하세요.")
-                    :on?UiText.t("USB 디버깅 ON 명령을 보냈습니다(엔지니어 모드 Factory Test와 같은 명령). 몇 초 뒤 PC를 연결하세요. 내비게이션을 재시작하면 일반 USB(CarPlay)로 돌아갑니다.")
-                    :UiText.t("USB 디버깅 OFF 명령을 보냈습니다(엔지니어 모드 Factory Test 0A 01 → 65 00 → 0A 02와 같은 명령). PC 연결이 끊기지 않으면 시동을 다시 거세요.");}
+                    :on?UiText.t("USB 디버깅 ON 보냄(Factory Test와 같은 명령) · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)")
+                    :UiText.t("USB 디버깅 OFF 보냄(Factory Test 0A 01 → 65 00 → 0A 02) · 안 끊기면 시동 다시");}
             catch(Exception e){result=UiText.t("USB 모드 전환 실패: ")+e.getClass().getSimpleName();}
             final String answer=on?result:result+usbAtBootNote();usbBusy=false;
             runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
@@ -521,7 +521,7 @@ public final class HubActivity extends Activity {
         }},"vn-stock-restore").start();
     }
     private void radioPage() {
-        text(UiText.t("정차 상태에서 확인하세요. 이 화면을 여는 것만으로 무선 설정은 바뀌지 않습니다."));
+        text(UiText.t("정차 중에 · 여는 것만으론 무선 설정 안 바뀜"));
         status = Look.note(this, ""); content.addView(status);
         add(content,UiText.t("상태 새로 확인"),new Runnable(){public void run(){inspect();}});
         add(content,UiText.t("시험 핫스팟 켜기"),new Runnable(){public void run(){confirm(true);}});
@@ -531,7 +531,7 @@ public final class HubActivity extends Activity {
     }
     private void confirm(final boolean start) {
         new AlertDialog.Builder(this).setTitle(start?UiText.t("시험 핫스팟 켜기"):UiText.t("기존 설정 복구"))
-            .setMessage(start?UiText.t("기존 AP 설정과 Wi-Fi 상태를 백업한 뒤 VN-CarPlay 핫스팟을 요청합니다. Wi-Fi 접속이 끊길 수 있습니다. 정차 중에만 진행하세요."):UiText.t("DiPlay 연결을 먼저 종료하세요. 시험 AP를 끄고 백업한 AP 설정과 Wi-Fi 켜짐 상태를 복원합니다."))
+            .setMessage(start?UiText.t("AP·Wi-Fi 설정 백업 뒤 VN-CarPlay 핫스팟 요청 · Wi-Fi 끊길 수 있음 · 정차 중에만"):UiText.t("DiPlay 연결 먼저 종료 · 시험 AP 끄고 백업한 AP·Wi-Fi 복원"))
             .setPositiveButton(start?UiText.t("켜기"):UiText.t("복구"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){operate(start);}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
@@ -598,9 +598,9 @@ public final class HubActivity extends Activity {
     }
     private void credentials() {
         String p=prefs.getString("trial_password",null);
-        if(p==null || !prefs.contains("backup")){text(UiText.t("활성 시험 백업이 없습니다. 기존 핫스팟 접속정보는 차량 설정에서 확인하세요."));return;}
+        if(p==null || !prefs.contains("backup")){text(UiText.t("시험 백업 없음 · 핫스팟 접속정보는 차량 설정에서"));return;}
         new AlertDialog.Builder(this).setTitle(UiText.t("DiPlay와 iPhone에 입력"))
-            .setMessage("SSID: "+trialSsid+UiText.t("\n비밀번호: ")+p+UiText.t("\n\nAP 켜짐·IP 할당은 상태와 실제 iPhone에서 따로 확인하세요."))
+            .setMessage("SSID: "+trialSsid+UiText.t("\n비밀번호: ")+p+UiText.t("\n\nAP·IP는 상태와 iPhone에서 따로 확인"))
             .setPositiveButton(UiText.t("닫기"),null).show();
     }
     private void inspect() {
