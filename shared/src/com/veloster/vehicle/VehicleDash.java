@@ -912,10 +912,22 @@ public final class VehicleDash extends View implements Runnable {
         if(engineLoop==null){android.os.HandlerThread t=new android.os.HandlerThread("car-engine");t.start();engineLoop=new android.os.Handler(t.getLooper());mainLoop=new android.os.Handler(android.os.Looper.getMainLooper());}   // made at the first start: after the boot rush
         engineOn=on;engineLoop.removeCallbacks(ENGINE);engineLoop.removeCallbacks(ARRIVED);PACE.ticked(Long.MIN_VALUE/2);   // pending cleared: a stopped engine dropped its queued tick
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
-        inputLog(on);outlet(on);CarBtOut.set(on);
+        inputLog(on);outlet(on);CarBtOut.set(on);cfgWatch(engineCtx,on&&(CarOutlet.open||CarOutlet.btOpen));
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
         Gps.hold(engineCtx,ENGINE,on);
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
+    }
+    /** While an outlet is up: the screen settings a second display follows (CarOutlet.config), read once and then only from
+     *  the preferences' change callbacks (main thread, at a settings save), never polled. Held here: the callback is weak. */
+    private static android.content.SharedPreferences.OnSharedPreferenceChangeListener cfgWatch;
+    private static void cfgWatch(final android.content.Context c,boolean on){
+        final SharedPreferences ui=c.getSharedPreferences("pit_vehicle_ui",0),lang=c.getSharedPreferences("ui_language",0);
+        if(on==(cfgWatch!=null))return;
+        if(!on){ui.unregisterOnSharedPreferenceChangeListener(cfgWatch);lang.unregisterOnSharedPreferenceChangeListener(cfgWatch);cfgWatch=null;return;}
+        cfgWatch=new android.content.SharedPreferences.OnSharedPreferenceChangeListener(){public void onSharedPreferenceChanged(SharedPreferences p,String k){
+            if(p==lang||CarOutlet.synced(k))CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));}};
+        ui.registerOnSharedPreferenceChangeListener(cfgWatch);lang.registerOnSharedPreferenceChangeListener(cfgWatch);
+        CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));
     }
     /** 데이터 엔진 6단계: CarOutlet on the local socket "i30pd_engine" while /sdcard/i30pd_engine_out exists (looked at when the
      *  tick starts; off by default). The Pi or a phone reads it through `adb forward tcp:7310 localabstract:i30pd_engine`. */

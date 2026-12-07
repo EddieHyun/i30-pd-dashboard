@@ -16,8 +16,8 @@ public final class CarOutletTest {
         Thread.sleep(250);CarEngine.tick(m,1050,0);Thread.sleep(250);CarOutlet.open=false;c.join(2000);
         check(!c.isAlive(),"the client loop ends when the outlet closes");
         String[] all=out.toString("UTF-8").split("\n");
-        check(all.length==4&&all[0].startsWith("{\"hello\":"+CarOutlet.PROTO+","),"hello, labels and two states, each once: "+all.length);
-        String[] lines=java.util.Arrays.copyOfRange(all,1,all.length);
+        check(all.length==5&&all[0].startsWith("{\"hello\":"+CarOutlet.PROTO+",")&&all[2].startsWith("{\"cfg\":1,\"full\":true,"),"hello, labels, the settings, two states, each once: "+all.length);
+        String[] lines={all[1],all[3],all[4]};
         check(lines[0].startsWith("{\"labels\":[")&&lines[0].contains("\""+Telemetry.LABELS[7].replace("\"","\\\"")+"\""),"labels first");
         check(lines[1].contains("\"seq\":1,")&&lines[2].contains("\"seq\":2,"),"the states in order");
         String v=lines[2].substring(lines[2].indexOf("\"v\":[")+5,lines[2].length()-2);String[] f=v.split(",");
