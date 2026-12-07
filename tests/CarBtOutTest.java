@@ -11,6 +11,7 @@ public final class CarBtOutTest {
         check(t!=null&&t[0].equals("B8:27:EB:80:30:90")&&t[1].equals("7"),"address upper-cased, channel kept");
         t=CarOutlet.btTarget(" B8:27:EB:80:30:90");check(t!=null&&t[1].equals("22"),"default channel 22");
         check(CarOutlet.btTarget("B8:27:EB:80:30:90 99")[1].equals("22")&&CarOutlet.btTarget("B8:27:EB:80:30:90 x")[1].equals("22"),"bad channel -> 22");
+        check(CarOutlet.btTarget("b8:27:eb:80:30:90 SDP")[1].equals("0"),"sdp -> 0 (by UUID)");
         check(CarOutlet.btTarget("")==null&&CarOutlet.btTarget(null)==null&&CarOutlet.btTarget("pi")==null,"no address, off");
         final Telemetry m=new Telemetry();m.tm(0,3000,true,1000);CarEngine.tick(m,1000,0);
         final java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();

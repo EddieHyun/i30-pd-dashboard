@@ -12,6 +12,7 @@ import android.bluetooth.BluetoothSocket;
 public final class CarBtOut {
     private CarBtOut(){}
     public static final String FLAG="i30pd_bt_out";
+    static final java.util.UUID SPP=java.util.UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private static volatile Thread thread;private static volatile BluetoothSocket sock;
 
     static synchronized void set(boolean on){
@@ -25,7 +26,7 @@ public final class CarBtOut {
             Thread th=thread;thread=null;if(th!=null)th.interrupt();android.util.Log.i("VehicleDash","BTOUT off");return;}
         final String mac=t[0];final int ch=Integer.parseInt(t[1]);CarOutlet.btOpen=true;
         thread=new Thread("car-bt-out"){public void run(){loop(mac,ch);}};thread.start();
-        android.util.Log.i("VehicleDash","BTOUT on: "+mac+" ch "+ch);
+        android.util.Log.i("VehicleDash","BTOUT on: "+mac+(ch==0?" sdp":" ch "+ch));
     }
 
     private static void loop(String mac,int ch){
@@ -37,7 +38,8 @@ public final class CarBtOut {
                 if(ad==null||!ad.isEnabled())throw new java.io.IOException("bluetooth off");
                 BluetoothDevice d=ad.getRemoteDevice(mac);
                 if(d.getBondState()!=BluetoothDevice.BOND_BONDED)throw new java.io.IOException("not paired (stock 신규 기기 추가)");
-                s=(BluetoothSocket)d.getClass().getMethod("createRfcommSocket",int.class).invoke(d,ch);   // hidden on API 17: fixed channel, no SDP
+                s=ch==0?d.createRfcommSocketToServiceRecord(SPP)   // "sdp": an Android receiver, its channel from SDP
+                    :(BluetoothSocket)d.getClass().getMethod("createRfcommSocket",int.class).invoke(d,ch);   // hidden on API 17: fixed channel, no SDP
                 sock=s;s.connect();
                 android.util.Log.i("VehicleDash","BTOUT connected "+mac+" in "+(System.currentTimeMillis()-t0)+" ms");wait=5000;
                 CarOutlet.stream(s.getOutputStream(),true);

@@ -20,7 +20,7 @@ def executable(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("app", choices=("dashboard", "hub"))
+    parser.add_argument("app", choices=("dashboard", "hub", "seconddisplay"))
     parser.add_argument("--android-jar", required=True, type=Path)
     parser.add_argument("--r8-jar", required=True, type=Path)
     parser.add_argument("--aapt2", required=True)
@@ -70,7 +70,7 @@ def main():
         sources += sorted(shared.rglob("*.java"))   # with UsbDebugControl: 설정 → 진단 → USB 디버깅 (upstream 665642b did the same)
         # Neon Drive runs as a dashboard page (NeonDrivePage, fed from the dashboard's data); no standalone app here.
         sources += sorted((ROOT / "apps/neondrive/src").rglob("*.java"))
-    else:
+    elif args.app == "hub":
         sources.append(shared / "com/veloster/vehicle/UsbDebugControl.java")
         sources.append(shared / "com/veloster/vehicle/SettingsBackup.java")   # USB_ROOTS: My Apps' USB update
         sources += sorted((shared / "com/veloster/i18n").rglob("*.java"))
@@ -132,7 +132,9 @@ def main():
     # the diagnostics can tell which build is on the car. versionCode stays: the head unit refuses a lower one on reinstall.
     named = ["--version-name", args.version_name, "--replace-version"] if args.version_name else []
     run("manifest", [aapt2, "link", "-I", sdk, "--manifest", app / "AndroidManifest.xml", *resources, *named,
-                     "--min-sdk-version", "17", "--target-sdk-version", "17", "-o", out / "base.apk"])
+                     "--min-sdk-version", "17",
+                     # seconddisplay runs on a phone: Android 14 refuses targetSdk under 23; 28 keeps BLUETOOTH an install-time grant
+                     "--target-sdk-version", "28" if args.app == "seconddisplay" else "17", "-o", out / "base.apk"])
     target = out / (args.app + "-UNSIGNED.apk")
     with zipfile.ZipFile(out / "base.apk") as source, zipfile.ZipFile(target, "w") as archive:
         for entry in source.infolist():

@@ -32,11 +32,13 @@ public final class CarOutlet {
     public static volatile boolean btOpen;
     public static final int BT_CH=22;
     /** CarBtOut: address and channel from the first line of /sdcard/i30pd_bt_out ("B8:27:EB:80:30:90 22"), null when it
-     *  holds no address. A missing or bad channel is BT_CH. */
+     *  holds no address. A missing or bad channel is BT_CH. "sdp" in place of the channel is channel 0: connect by the SPP
+     *  UUID through SDP (an Android receiver, apps/seconddisplay, whose channel the system picks). */
     public static String[] btTarget(String line){
         if(line==null)return null;String[] p=line.trim().split("\\s+");
         if(!p[0].matches("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}"))return null;
-        int ch=BT_CH;if(p.length>1)try{ch=Integer.parseInt(p[1]);}catch(NumberFormatException e){/* default */}
+        int ch=BT_CH;if(p.length>1&&p[1].equalsIgnoreCase("sdp"))return new String[]{p[0].toUpperCase(java.util.Locale.US),"0"};
+        if(p.length>1)try{ch=Integer.parseInt(p[1]);}catch(NumberFormatException e){/* default */}
         if(ch<1||ch>30)ch=BT_CH;
         return new String[]{p[0].toUpperCase(java.util.Locale.US),String.valueOf(ch)};
     }
