@@ -217,7 +217,7 @@ public final class FloatPanel {
     /** The shown text of a value as an int for the change hash (Tiles.textKey), no string built. */
     private static int key(int sig,float v){long k=Tiles.textKey(fmt(sig),v);return (int)(k^(k>>>32));}
     public static boolean tick(int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
-        int h=17;h=h*31+skinNow();h=h*31+(carDay()?1:0);h=h*31+alpha;h=h*31+color;h=h*31+corner;h=h*31+Theme.current().id.hashCode();
+        int h=17;h=h*31+skinNow();h=h*31+(carDay()?1:0);h=h*31+alpha;h=h*31+color;h=h*31+corner;h=h*31+Theme.current().id.hashCode();h=h*31+Theme.modeAccent();
         for(int i=0;i<n;i++){int sig=signal(i,prof);float v=value(q,sig),f=frac(sig,v);record(i,sig,v,now);
             h=h*31+sig;h=h*31+key(sig,v);if(sig==DCT2)h=h*31+valText(q,sig,v).hashCode();h=h*31+Tiles.level(fmt(sig),v);h=h*31+graphs[i];
             h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*cellW(CARD,size)));
@@ -460,7 +460,7 @@ public final class FloatPanel {
         // partial redraw: what does not move is drawn once into a bitmap, again when anything it shows changes: the shape, count, size,
         // look, alpha, theme, language, or a cell's reading, graph, mode (a value or none yet, a peak or none, a line with history) or warning
         FloatLayouts.vrMusic=vrMusic(shape);
-        int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+skinNow();key=key*31+(carDay()?1:0);key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();
+        int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+skinNow();key=key*31+(carDay()?1:0);key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();key=key*31+Theme.modeAccent();
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);key=key*31+sig;key=key*31+gs[j];key=key*31+label(sig).hashCode();
             key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(Float.isNaN(peak(i,sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*Tiles.level(fmt(sig),v);}
         int bw=Math.max(1,width(shape,n,size)),bh=Math.max(1,bodyH(shape,n,size));

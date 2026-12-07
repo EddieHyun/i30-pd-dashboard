@@ -41,7 +41,7 @@ public final class VehicleDash extends View implements Runnable {
     /** Screen list open (long press on the Cluster tab), and its edit mode where a tile tap shows or hides it. */
     private boolean picker,editing;
     /** Options: accent colour follows the drive mode; SPORT/ECO open their screen (ClusterPicker.onMode). */
-    private boolean modeColor,modeScreen;
+    private static volatile boolean modeColor;private boolean modeScreen;
     /** GPS speed calibration (설정 → 진단): learned all the time, applied to the shown speed and the runs only when on. */
     private static long speedCalSavedAt;private static int speedCalSavedN=-1;   // the 과속 차임 and the speed calibration are CarEngine's
     private int lastMode=-1,modeBack=-1;
@@ -748,6 +748,7 @@ public final class VehicleDash extends View implements Runnable {
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
             for(int k=0;k<FloatPanel.MAX_CELLS;k++){int v=p.getInt("float_cell_"+k,-1);FloatPanel.cells[k]=FloatPanel.pseudo(v)||v>=0&&v<Telemetry.LABELS.length?v:-1;int g=p.getInt("float_graph_"+k,0);FloatPanel.graphs[k]=g>=0&&g<FloatPanel.GRAPH_NAMES.length?g:0;}}
         catch(ClassCastException e){FloatPanel.shape=FloatPanel.OFF;}
+        try{modeColor=p.getBoolean("mode_color",false);}catch(ClassCastException e){modeColor=false;}   // 모드 색 on the floating window too (modeLook)
         FloatPanel.keepWayBack();
     }
     private static void saveFloat(android.content.SharedPreferences.Editor e){
@@ -1023,11 +1024,12 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setPage(page);
         renderer.setSpeedCal(CarEngine.speedCalOn,CarEngine.speedCal.ratio(),CarEngine.speedCal.samples());
         Telemetry.Sample ms=DATA.sample(Telemetry.DRIVE_MODE,now);int mode=ms.valid?(int)ms.value:-1;
-        Theme.mode(modeColor?mode:-1);
+        if(!fadeCapture)modeLook(ms);
         if(mode!=lastMode){
             if(modeScreen&&!picker){int[] st=ClusterPicker.onMode(lastMode,mode,screen,modeBack,hidden,modeTargets);modeBack=st[1];if(st[0]!=screen){screen=st[0];showCluster();}}
             lastMode=mode;
         }
+        if(!fadeCapture)fade.look(getWidth(),getHeight(),false,now,fadeOld);   // 테마 or 모드 색 changed: the old look fades out (Crossfade)
         renderer.setPicker(picker,editing,hidden);renderer.setOrder(order,settingsScroll);renderer.setFav(fav);renderer.setScreenDrag(dragRow,dragY);
         renderer.setModeOptions(modeColor,modeScreen);
         if(picker&&editing){renderer.setFloatEdit(floatEdit,floatSel,floatEditSig,floatEditGraph,floatEditTab);renderer.setSettings(settingsCat,LanguageSettings.selection(activity),pickSlot,modeTargets);renderer.setSound(soundOn,soundRoute,soundEngine,soundExhaust,soundVals);renderer.setBeep(beepOn,beepSound,beepVol,downSounds,downScope);
@@ -1044,13 +1046,12 @@ public final class VehicleDash extends View implements Runnable {
         if(introEl<1500)renderer.drawIntro(c,introEl/1500f);
         if(!fadeCapture&&fade.draw(c,now))postInvalidateOnAnimation();
     }
-    /** A theme change fades (Crossfade): this frame in the old colours, once into the one bitmap, then 0.5 s over the new. */
+    /** A colour change fades (Crossfade.look): this frame in the old colours, once into the one bitmap, then 0.5 s over the new. */
     private final Crossfade fade=new Crossfade();private boolean fadeCapture;
-    private void fadeFrom(){
-        Canvas bc=fade.begin(getWidth(),getHeight());if(bc==null)return;
-        fadeCapture=true;try{onDraw(bc);}finally{fadeCapture=false;}
-        fade.start(SystemClock.elapsedRealtime());invalidate();
-    }
+    private final Crossfade.Old fadeOld=new Crossfade.Old(){public void draw(Canvas bc){fadeCapture=true;try{onDraw(bc);}finally{fadeCapture=false;}}};
+    /** 모드 색: the drive mode's accent over the theme, from the one sample (the dashboard's frame, the floating window's tick). */
+    public static void modeLook(Telemetry.Sample s){Theme.mode(modeColor&&s!=null&&s.valid?(int)s.value:-1);}
+    public static void modeLook(Telemetry.Sample[] q){modeLook(q!=null&&q.length>Telemetry.DRIVE_MODE?q[Telemetry.DRIVE_MODE]:null);}
     private void requestMedia(final int command){
         if(blocked||!mediaPending.compareAndSet(false,true))return;
         final MediaState.Snapshot displayed=mediaState.snapshot(SystemClock.elapsedRealtime());
@@ -1283,7 +1284,7 @@ public final class VehicleDash extends View implements Runnable {
             }
             else switch(settingsCat){
                 case SettingsLayout.SCREENS:hidden=ClusterPicker.toggle(hidden,i);showCluster();break;
-                case SettingsLayout.THEME:if(!Theme.IDS[i].equals(Theme.current().id))fadeFrom();Theme.select(Theme.IDS[i]);e.putString("theme",Theme.current().id);break;
+                case SettingsLayout.THEME:Theme.select(Theme.IDS[i]);e.putString("theme",Theme.current().id);break;
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){Weather.nextSky();e.putString("sky_8bit",Weather.skyId());break;}   // the sky tile cycles 자동 -> 맑음 -> 흐림
                     if(i>CarPaint.IDS.length){plateDialog(activity,i==SettingsLayout.PAINT_WIDE_PLATE,new Runnable(){public void run(){invalidate();}});break;}   // the two plate rows
