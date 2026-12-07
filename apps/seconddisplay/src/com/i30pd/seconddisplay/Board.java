@@ -90,7 +90,7 @@ final class Board extends View {
         try{
             if(pg.type==Pages.FREE)free(c,pg,w,h);
             else{c.translate(0,b);   // the status line keeps its own band over 계기판 and 플로팅 pages
-                if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else floating(c,pg,w,Math.round(h-b),now);}
+                if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);else floating(c,pg,w,Math.round(h-b),now);}
         }catch(RuntimeException e){p.setColor(0xffff5252);p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText("그리기 오류: "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
         finally{c.restore();}
         if(night&&pg.type==Pages.FREE&&a.prefs.getBoolean("dim",false))c.drawColor(0x40000000);
@@ -132,6 +132,13 @@ final class Board extends View {
             if(b==null)return;
             if(a.link==null){a.toast("연결 끊김 · 보내지 않음");return;}
             a.send(Frame.taxi(b));return;}
+    }
+    // ---- 주행 · 성능 · 상태: the phone's own pages, drawn for this shape ----
+    private void phone(Canvas c,Pages.Page pg,int w,int h,long now){
+        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
+        Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
+        com.veloster.vehicle.PhonePage.shiftTarget=a.cfg.shiftTarget;
+        com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,h,q,a.remote.model,prof,now);
     }
     // ---- 플로팅 ----
     private void floating(Canvas c,Pages.Page pg,int w,int h,long now){
@@ -245,6 +252,7 @@ final class Board extends View {
     private static final String[] LINK_SHORT={"연결됨","재생","수신 없음","연결 끊김"};
     private String pageName(){Pages.Page pg=a.current();
         if(pg.type==Pages.DASH)return pg.screen>=0&&pg.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[pg.screen]:"계기판";
+        if(pg.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(2,pg.screen))];
         return pg.type==Pages.FLOAT?"플로팅":pg.name!=null&&!pg.name.isEmpty()?pg.name:"칸";}
     private void chrome(Canvas c,int w,int h,long now){
         int lk=link();if(lk!=linkSeen){if(linkSeen>=0)barUntil=now+BAR_MS;linkSeen=lk;}   // came or went: show it again

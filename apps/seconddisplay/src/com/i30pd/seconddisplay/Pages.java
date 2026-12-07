@@ -13,7 +13,7 @@ import java.util.Map;
  *  the gear; one tile drawer serves both sets, only the placement differs. Saved, exported and imported as JSON.
  *  Plain Java: host-tested. */
 public final class Pages {
-    public static final int DASH=0,FLOAT=1,FREE=2;
+    public static final int DASH=0,FLOAT=1,FREE=2,PHONE=3;   // PHONE: 주행 · 성능 · 상태 (PhonePage), screen = which
     public static final int LAND_COLS=12,LAND_ROWS=6,PORT_COLS=6,PORT_ROWS=12;
     public static int cols(boolean portrait){return portrait?PORT_COLS:LAND_COLS;}
     public static int rows(boolean portrait){return portrait?PORT_ROWS:LAND_ROWS;}
@@ -88,10 +88,8 @@ public final class Pages {
     public final List<Page> land=new ArrayList<Page>(),port=new ArrayList<Page>();
     public List<Page> of(boolean portrait){return portrait?port:land;}
 
-    private static Tile t(int kind,String key,String name,int x,int y,int w,int h){Tile t=new Tile();t.kind=kind;t.key=key;t.name=name;t.x=x;t.y=y;t.w=w;t.h=h;return t;}
-    private static Tile warn(Tile t,double hi,double lo){t.hi=hi;t.lo=lo;return t;}
-    private static Page free(String name,Tile... ts){Page p=new Page();p.type=FREE;p.name=name;for(Tile t:ts)p.tiles.add(t);return p;}
     private static final double N=Double.NaN;
+    public static Page phone(int k){Page d=new Page();d.type=PHONE;d.screen=k;return d;}
     private static Page dash(int screen,float[]... rows){Page d=new Page();d.type=DASH;d.screen=screen;d.rows=rows;return d;}
     /** 전체 조망's 20 cards (5 x 4 at 155 x 104 units), three to a row. */
     private static float[][] overview(){
@@ -101,28 +99,14 @@ public final class Pages {
             r[i/3]=row;}
         return r;
     }
-    /** First run. Landscape: 주행 tiles, 그래프, the dashboard's 레이스 · F1 · 클래식 · 전체 조망 · RPM, the floating card. Portrait (its own
-     *  designs for a tall screen): 기본, 주행, 그래프 tiles, then the dashboard's 전체 조망 · F1 · 레이스 · 클래식 re-stacked
-     *  from the same drawing (cut()). */
+    /** First run, both sets: the phone's own 주행 · 성능 · 상태 (PhonePage), then the dashboard's screens placed for the
+     *  shape (cut()): landscape 레이스 · F1 · 클래식 · 택시 · 전체 조망 and the floating card, portrait 전체 조망 · F1 · 레이스 ·
+     *  클래식 · 택시. */
     public static Pages defaults(){
         Pages p=new Pages();
-        p.land.add(free("주행",t(NUM,"차량 속도","속도",0,0,3,3),t(NUM,"엔진 회전수","RPM",3,0,3,3),t(NUM,"부스트 (계산)","부스트",6,0,3,3),warn(t(NUM,"냉각수 온도","수온",9,0,3,3),110,N),
-            warn(t(NUM,"유온 (ECU 후보)","유온",0,3,3,3),130,N),t(NUM,"흡기 온도","흡기온",3,3,3,3),warn(t(NUM,"DCT 홀수단 클러치 온도","클러치 홀",6,3,3,3),150,N),warn(t(NUM,"배터리 전압","배터리",9,3,3,3),N,11.8)));
-        p.land.add(free("그래프",t(GRAPH,"엔진 회전수","RPM",0,0,8,2),t(GRAPH,"부스트 (계산)","부스트",0,2,8,2),t(GRAPH,"차량 속도","속도",0,4,8,2),
-            t(GEAR,"","단수",8,0,4,3),warn(t(NUM,"냉각수 온도","수온",8,3,2,3),110,N),t(NUM,"흡기 온도","흡기온",10,3,2,3)));
+        for(int k=0;k<3;k++){p.land.add(phone(k));p.port.add(phone(k));}
         for(int s:new int[]{5,3,8,ClusterPicker.TAXI,0})p.land.add(dash(s,landRows(s)));
         Page fl=new Page();fl.type=FLOAT;fl.shape=1;p.land.add(fl);
-        p.port.add(free("기본",t(NUM,"차량 속도","속도",0,0,4,3),t(GEAR,"","단수",4,0,2,3),t(BAR,"엔진 회전수","RPM",0,3,6,1),
-            t(NUM,"부스트 (계산)","부스트",0,4,3,2),warn(t(NUM,"냉각수 온도","수온",3,4,3,2),110,N),
-            warn(t(NUM,"유온 (ECU 후보)","유온",0,6,3,2),130,N),t(NUM,"흡기 온도","흡기온",3,6,3,2),
-            warn(t(NUM,"배터리 전압","배터리",0,8,3,2),N,11.8),warn(t(NUM,"연료 잔량","연료",3,8,3,2),N,10),
-            t(NUM,"외기 온도","외기온",0,10,3,2),t(NUM,"주행가능거리","주행가능",3,10,3,2)));
-        p.port.add(free("주행",t(GEAR,"","단수",0,0,2,3),t(NUM,"차량 속도","속도",2,0,4,3),
-            t(BAR,"엔진 회전수","RPM",0,3,6,1),t(BAR,"가속 페달","가속",0,4,6,1),t(BAR,"브레이크 압력","브레이크",0,5,6,1),t(BAR,"부스트 (계산)","부스트",0,6,6,1),
-            t(NUM,"횡가속","횡 G",0,7,2,2),t(NUM,"종가속","종 G",2,7,2,2),t(NUM,"조향각","조향",4,7,2,2),
-            t(NUM,"토크 (계산)","토크",0,9,3,3),warn(t(NUM,"DCT 홀수단 클러치 온도","클러치 홀",3,9,3,3),150,N)));
-        p.port.add(free("그래프",t(GRAPH,"엔진 회전수","RPM",0,0,6,3),t(GRAPH,"차량 속도","속도",0,3,6,3),t(GRAPH,"부스트 (계산)","부스트",0,6,6,3),
-            warn(t(NUM,"냉각수 온도","수온",0,9,2,3),110,N),warn(t(NUM,"유온 (ECU 후보)","유온",2,9,2,3),130,N),t(NUM,"흡기 온도","흡기온",4,9,2,3)));
         for(int s:new int[]{0,3,5,8,ClusterPicker.TAXI})p.port.add(dash(s,portRows(s)));
         return p;
     }
@@ -189,8 +173,8 @@ public final class Pages {
     private static void set(StringBuilder b,List<Page> l){
         b.append('[');
         for(int i=0;i<l.size();i++){Page p=l.get(i);if(i>0)b.append(',');
-            b.append("\n {\"type\":\"").append(p.type==DASH?"dash":p.type==FLOAT?"float":"free").append("\",\"name\":").append(q(p.name));
-            if(p.type==DASH)b.append(",\"screen\":").append(p.screen);
+            b.append("\n {\"type\":\"").append(p.type==DASH?"dash":p.type==FLOAT?"float":p.type==PHONE?"phone":"free").append("\",\"name\":").append(q(p.name));
+            if(p.type==DASH||p.type==PHONE)b.append(",\"screen\":").append(p.screen);
             if(p.type==DASH&&p.rows!=null){b.append(",\"rows\":[");
                 for(int j=0;j<p.rows.length;j++){if(j>0)b.append(',');b.append('[');for(int k=0;k<p.rows[j].length;k++){if(k>0)b.append(',');b.append(n(p.rows[j][k]));}b.append(']');}
                 b.append(']');}
@@ -218,13 +202,21 @@ public final class Pages {
         Pages out=new Pages(),def=defaults();
         if(!pages(j.get("land"),out.land,false))out.land.addAll(def.land);
         if(!pages(j.get("port"),out.port,true))out.port.addAll(def.port);
+        redo(out.land);redo(out.port);
         return out;
+    }
+    /** Saved before 주행 · 성능 · 상태 (2026-12-07): the old first-run tile pages (기본 · 주행 · 그래프) go, the new three come
+     *  first. A set that has one of the new pages is left as it is. */
+    static void redo(List<Page> set){
+        for(Page p:set)if(p.type==PHONE)return;
+        for(java.util.Iterator<Page> i=set.iterator();i.hasNext();){Page p=i.next();if(p.type==FREE&&(p.name.equals("기본")||p.name.equals("주행")||p.name.equals("그래프")))i.remove();}
+        for(int k=2;k>=0;k--)set.add(0,phone(k));
     }
     @SuppressWarnings("unchecked")
     private static boolean pages(Object ps,List<Page> out,boolean portrait){
         if(!(ps instanceof List))return false;
         for(Object o:(List<Object>)ps){if(!(o instanceof Map))continue;Map<String,Object> m=(Map<String,Object>)o;Page p=new Page();
-            String t=String.valueOf(m.get("type"));p.type=t.equals("free")?FREE:t.equals("float")?FLOAT:DASH;
+            String t=String.valueOf(m.get("type"));p.type=t.equals("free")?FREE:t.equals("float")?FLOAT:t.equals("phone")?PHONE:DASH;
             p.name=str(m.get("name"));p.screen=num(m.get("screen"),8);p.shape=num(m.get("shape"),1);
             if(p.type==DASH&&m.get("rows") instanceof List){List<float[]> rs=new ArrayList<float[]>();
                 for(Object r:(List<Object>)m.get("rows"))if(r instanceof List&&((List<Object>)r).size()>=5){List<Object> l=(List<Object>)r;float[] f=new float[1+(l.size()-1)/4*4];

@@ -283,6 +283,7 @@ public final class MainActivity extends Activity {
         prefs.edit().putInt("page_land",pageAt[0]).putInt("page_port",pageAt[1]).apply();}
 
     static String pageName(Pages.Page p){
+        if(p.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(2,p.screen))];
         if(p.type==Pages.FREE)return "칸 배치"+(p.name.isEmpty()?"":" · "+p.name);
         if(p.type==Pages.FLOAT)return "플로팅 · "+FloatPanel.SHAPE_NAMES[Math.max(0,Math.min(FloatPanel.SHAPE_NAMES.length-1,p.shape))];
         return "계기판 · "+(p.screen>=0&&p.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[p.screen]:"?");
@@ -316,19 +317,20 @@ public final class MainActivity extends Activity {
         final List<Pages.Page> l=list();final List<String> items=new ArrayList<String>();
         for(int i=0;i<l.size();i++)items.add((i==page()?"▶ ":"   ")+(i+1)+". "+pageName(l.get(i)));
         final int n=l.size();
-        items.add("＋ 칸 배치 페이지 (빈 것)");items.add("＋ 계기판 화면");items.add("＋ 플로팅 모양");items.add("내보내기 (가로·세로 모두, 공유)");items.add("가져오기 (클립보드)");items.add("가져오기 (파일)");items.add(setName()+" 페이지 처음 상태로");
+        items.add("＋ 칸 배치 페이지 (빈 것)");items.add("＋ 계기판 화면");items.add("＋ 주행 · 성능 · 상태");items.add("＋ 플로팅 모양");items.add("내보내기 (가로·세로 모두, 공유)");items.add("가져오기 (클립보드)");items.add("가져오기 (파일)");items.add(setName()+" 페이지 처음 상태로");
         dlg(setName()+" 페이지 "+n+"개 · 돌리면 "+(portrait?"가로":"세로")+" 목록").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             if(w<n){pageActions(w);return;}
             switch(w-n){
                 case 0:{Pages.Page p=new Pages.Page();p.type=Pages.FREE;p.name="새 페이지";add(p);board.editing=true;break;}
                 case 1:pickScreen(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=s;p.rows=Pages.rowsFor(s,portrait);add(p);}});break;
-                case 2:pickShape(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.FLOAT;p.shape=s;add(p);}});break;
-                case 3:exportPages();break;
-                case 4:{ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+                case 2:choose("페이지",com.veloster.vehicle.PhonePage.NAMES,new Pick(){public void picked(int s){add(Pages.phone(s));}});break;
+                case 3:pickShape(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.FLOAT;p.shape=s;add(p);}});break;
+                case 4:exportPages();break;
+                case 5:{ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
                     CharSequence t=cm.hasPrimaryClip()&&cm.getPrimaryClip().getItemCount()>0?cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this):null;importPages(t==null?"":t.toString());break;}
-                case 5:{Intent i=new Intent("android.intent.action.OPEN_DOCUMENT").addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                case 6:{Intent i=new Intent("android.intent.action.OPEN_DOCUMENT").addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                     try{startActivityForResult(i,1);}catch(RuntimeException e){toast("파일 고르기 없음");}break;}
-                case 6:dlg(setName()+" 처음 상태로").setMessage(setName()+" 페이지를 처음 것으로 되돌립니다. 다른 방향 목록은 그대로입니다.").setPositiveButton("되돌리기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
+                case 7:dlg(setName()+" 처음 상태로").setMessage(setName()+" 페이지를 처음 것으로 되돌립니다. 다른 방향 목록은 그대로입니다.").setPositiveButton("되돌리기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
                     List<Pages.Page> cur=list();cur.clear();cur.addAll(Pages.defaults().of(portrait));go(0);savePages();}}).setNegativeButton("취소",null).show();break;
                 default:break;
             }}}).show();

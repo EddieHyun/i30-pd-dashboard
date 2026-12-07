@@ -47,16 +47,20 @@ public final class SecondDisplayTest {
 
     static void pages(){
         Pages p=Pages.defaults();
-        check(p.land.size()==8&&p.land.get(0).type==Pages.FREE&&p.land.get(2).screen==5&&p.port.size()==8,"defaults: 8 landscape, 8 portrait");
+        check(p.land.size()==9&&p.port.size()==8,"defaults: 9 landscape, 8 portrait");
+        for(int k=0;k<3;k++)check(p.land.get(k).type==Pages.PHONE&&p.land.get(k).screen==k&&p.port.get(k).type==Pages.PHONE&&p.port.get(k).screen==k,"주행 · 성능 · 상태 first");
+        check(p.land.get(3).screen==5&&p.land.get(8).type==Pages.FLOAT,"then the dashboard's, the floating card last");
+        for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))check(pg.type!=Pages.FREE,"no tile page by default");
         cuts(p);
-        for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))for(Pages.Tile t:pg.tiles){
-            check(t.x>=0&&t.y>=0&&t.x+t.w<=Pages.cols(port)&&t.y+t.h<=Pages.rows(port),pg.name+": inside its grid");
-            java.util.List<Pages.Tile> others=new java.util.ArrayList<Pages.Tile>(pg.tiles);others.remove(t);
-            check(Pages.set(others,t,t.x,t.y,t.w,t.h,Pages.cols(port),Pages.rows(port)),pg.name+": "+t.title()+" overlaps nothing");}
-        String[] pn={"기본","주행","그래프"};for(int i=0;i<3;i++)check(p.port.get(i).name.equals(pn[i]),"portrait "+pn[i]);
-        check(p.graphKeys().contains("엔진 회전수")&&p.graphKeys().contains("부스트 (계산)")&&!p.graphKeys().contains("냉각수 온도"),"graph keys");
         for(int s:Pages.dashScreens())check(s!=1&&s!=2&&s!=28&&s!=29&&s!=31,"no 게이지·그래프·own views: "+s);
-        Pages.Page f=p.land.get(0);List<Pages.Tile> ts=f.tiles;int n=ts.size();
+        // the tile pages a user makes
+        Pages u=Pages.parse("{\"land\":[{\"type\":\"free\",\"name\":\"내 칸\",\"tiles\":[{\"key\":\"차량 속도\",\"x\":0,\"y\":0,\"w\":3,\"h\":3},{\"key\":\"엔진 회전수\",\"x\":3,\"y\":0,\"w\":3,\"h\":3},"
+            +"{\"key\":\"부스트 (계산)\",\"kind\":\"graph\",\"x\":6,\"y\":0,\"w\":6,\"h\":3},{\"key\":\"냉각수 온도\",\"x\":0,\"y\":3,\"w\":6,\"h\":3,\"hi\":110},{\"key\":\"배터리 전압\",\"x\":6,\"y\":3,\"w\":6,\"h\":3,\"lo\":11.8}]},"
+            +"{\"type\":\"phone\",\"screen\":1}],\"port\":[{\"type\":\"free\",\"tiles\":[{\"key\":\"엔진 회전수\",\"kind\":\"bar\",\"x\":0,\"y\":0,\"w\":6,\"h\":1}]}]}");
+        check(u.land.size()==2&&u.land.get(1).type==Pages.PHONE&&u.land.get(1).screen==1,"a set with a new page is kept as it is");
+        check(u.port.size()==4&&u.port.get(0).type==Pages.PHONE&&u.port.get(3).type==Pages.FREE,"a set without: the three first, the user's tile page kept");
+        check(u.graphKeys().contains("부스트 (계산)"),"graph keys");
+        Pages.Page f=u.land.get(0);List<Pages.Tile> ts=f.tiles;int n=ts.size();
         Pages.Tile t=ts.get(0);
         check(!Pages.set(ts,t,3,0,3,3,12,6),"moving onto another tile is refused");
         check(t.x==0&&t.y==0,"refused leaves it");
@@ -64,19 +68,20 @@ public final class SecondDisplayTest {
         check(Pages.set(ts,t,-5,-9,2,2,12,6)&&t.x==0&&t.y==0&&t.h==2,"clamped into the grid");
         Pages.set(ts,t,0,0,3,3,12,6);
         check(Pages.place(ts,12,6,3,3)==null&&ts.size()==n,"full grid: nowhere");
-        Pages.Tile last=ts.remove(ts.size()-1);Pages.Tile a=Pages.place(ts,12,6,2,2);check(a!=null&&a.x==9&&a.y==3,"the freed spot");ts.remove(a);ts.add(last);
-        check(t.warn(null)==0&&f.tiles.get(3).warn(111.0)==1&&f.tiles.get(3).warn(90.0)==0&&f.tiles.get(7).warn(11.5)==-1,"warn above / below");
-        Pages.Tile bar=p.port.get(0).tiles.get(2);check(bar.kind==Pages.BAR&&bar.scale()[1]==7000,"rpm bar 0..7000");
+        check(t.warn(null)==0&&f.tiles.get(3).warn(111.0)==1&&f.tiles.get(3).warn(90.0)==0&&f.tiles.get(4).warn(11.5)==-1,"warn above / below");
+        Pages.Tile bar=u.port.get(3).tiles.get(0);check(bar.kind==Pages.BAR&&bar.scale()[1]==7000,"rpm bar 0..7000");
         bar.max=6500;check(bar.scale()[1]==6500,"own scale");
-        Pages.move(p.land,0,2);check(p.land.get(2)==f,"reorder");
+        Pages.move(p.land,0,2);check(p.land.get(2).screen==0&&p.land.get(2).type==Pages.PHONE,"reorder");
         f.tiles.get(1).name="이름 \"따옴표\"";
-        Pages q=Pages.parse(p.toJson());
-        check(q.toJson().equals(p.toJson()),"JSON round trip:\n"+p.toJson()+"\n"+q.toJson());
-        check(q.port.get(0).tiles.get(2).max==6500&&q.port.get(0).tiles.get(1).kind==Pages.GEAR&&Math.abs(q.land.get(2).tiles.get(7).lo-11.8)<1e-4,"kinds, scales and limits kept");
+        Pages q=Pages.parse(u.toJson());
+        check(q.toJson().equals(u.toJson()),"JSON round trip:\n"+u.toJson()+"\n"+q.toJson());
+        check(q.port.get(3).tiles.get(0).max==6500&&q.land.get(0).tiles.get(2).kind==Pages.GRAPH&&Math.abs(q.land.get(0).tiles.get(4).lo-11.8)<1e-4,"kinds, scales and limits kept");
+        Pages old=Pages.parse("{\"land\":[{\"type\":\"free\",\"name\":\"주행\",\"tiles\":[]},{\"type\":\"free\",\"name\":\"그래프\",\"tiles\":[]},{\"type\":\"dash\",\"screen\":5}]}");
+        check(old.land.size()==4&&old.land.get(0).type==Pages.PHONE&&old.land.get(3).screen==5,"the old first-run 주행 · 그래프 tile pages replaced by the new three");
         boolean bad=false;try{Pages.parse("{\"x\":1}");}catch(IllegalArgumentException e){bad=true;}check(bad,"not ours: refused");
         bad=false;try{Pages.parse("not json");}catch(IllegalArgumentException e){bad=true;}check(bad,"not JSON: refused");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"free\",\"tiles\":[{\"key\":\"a\",\"x\":0,\"y\":0,\"w\":4,\"h\":4},{\"key\":\"b\",\"x\":1,\"y\":1,\"w\":2,\"h\":2},{\"key\":\"c\",\"kind\":\"what\",\"x\":0,\"y\":11,\"w\":9,\"h\":1}]}]}");
-        check(o.port.get(0).tiles.size()==2&&o.port.get(0).tiles.get(1).w==6&&o.land.size()==8,"overlap dropped, too wide clamped to the portrait grid, unknown kind a number, missing landscape set = default");
+        check(o.port.get(3).tiles.size()==2&&o.port.get(3).tiles.get(1).w==6&&o.land.size()==9,"overlap dropped, too wide clamped to the portrait grid, unknown kind a number, missing landscape set = default");
         Trace tr=new Trace();long[] tt=new long[Trace.N];float[] tv=new float[Trace.N];
         for(int i=0;i<1500;i++)tr.add(i*100L,i);
         int k=tr.copy(149900,tt,tv);check(k==601&&tt[0]==89900&&tv[k-1]==1499,"trace: the last minute, oldest first ("+k+")");
@@ -105,7 +110,7 @@ public final class SecondDisplayTest {
         w=Pages.cut(null,1920,1080);check(Math.abs(w.get(2)[7]-1080)<.01&&Math.abs(w.get(2)[4]-60)<.01&&w.get(1)[6]==1920,"whole on 16:9: full height, the sides from its own edge band");
         Pages q=Pages.parse(p.toJson());check(q.port.get(4).rows.length==7&&q.port.get(4).rows[1][0]==.7f,"rows kept in JSON");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"dash\",\"screen\":3,\"rows\":[[1,0,0,\"x\",10,5],[0,1,1,1,1],[1,2]]}]}");
-        check(o.port.get(0).rows.length==1&&o.port.get(0).rows[0].length==5&&o.port.get(0).rows[0][3]==0,"bad rows: a stray number dropped, share 0 or too short skipped");
+        check(o.port.get(3).rows.length==1&&o.port.get(3).rows[0].length==5&&o.port.get(3).rows[0][3]==0,"bad rows: a stray number dropped, share 0 or too short skipped");
     }
     static void recorder()throws Exception{
         File dir=java.nio.file.Files.createTempDirectory("sd-rec").toFile();
