@@ -154,7 +154,7 @@ public final class VehicleDash extends View implements Runnable {
         if(!e.usable){Toast.makeText(activity,UiText.t("적용할 수 없는 글꼴"),Toast.LENGTH_SHORT).show();return;}
         if(fontPick==fontSnap.current){Toast.makeText(activity,UiText.t("이미 설정된 글꼴"),Toast.LENGTH_SHORT).show();return;}
         StringBuilder m=new StringBuilder(e.name).append(UiText.t(" 글꼴을 내비 기본 글꼴로 바꿉니다."))
-            .append("\n\n").append(UiText.t("루트 권한으로 시스템 글꼴 설정(/system/etc/system_fonts.xml)을 바꾸며, 재부팅해야 반영됩니다. 처음 바꾸기 전 설정은 /data/local/tmp/vn-fonts에 보관됩니다."));
+            .append("\n\n").append(UiText.t("루트로 시스템 글꼴 설정 변경 · 재부팅 뒤 반영 · 원래 설정은 /data/local/tmp/vn-fonts에 보관"));
         if(!e.stock()&&!e.hangul())m.append("\n\n").append(UiText.t("한글 부족 · 빠진 글자는 대체 글꼴로"));
         if(e.variable())m.append("\n\n").append(UiText.t("가변 글꼴 · 기본 굵기만"));
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("글꼴 적용")).setMessage(m.toString())
@@ -550,7 +550,7 @@ public final class VehicleDash extends View implements Runnable {
         if(at==0){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();return;}
         String when=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date(at));
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("저장해 둔 설정 있음"))
-            .setMessage(String.format(UiText.t("전에 쓰던 화면 배치 · 테마 · 플로팅 창 설정입니다. %s 저장"),when))
+            .setMessage(String.format(UiText.t("화면 배치 · 테마 · 플로팅 창 · %s 저장"),when))
             .setPositiveButton(UiText.t("설정 되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 if(!backupRestore(activity)){Toast.makeText(activity,UiText.t("저장해 둔 설정 읽기 실패"),Toast.LENGTH_LONG).show();return;}
                 // everything read its settings at start: a new process reads the restored ones
