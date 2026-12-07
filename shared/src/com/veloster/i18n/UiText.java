@@ -662,6 +662,7 @@ public final class UiText {
         EN.put("레트로","Retro");
         EN.put("레트로 8종","Retro 8");
         EN.put("로고","Logo");
+        EN.put("로그 모으는 중…","Collecting log…");
         EN.put("로그 저장","Save log");
         EN.put("로그 저장 실패: ","Log save failed: ");
         EN.put("로즈","Rose");
