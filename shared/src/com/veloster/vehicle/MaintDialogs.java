@@ -19,7 +19,7 @@ final class MaintDialogs {
     static boolean parked(Telemetry.Sample sp){return !sp.valid||Float.isNaN(sp.value)||sp.value<1;}
     static boolean refuse(Activity a,Telemetry.Sample sp){
         if(parked(sp))return false;
-        Toast.makeText(a,UiText.t("정차 중에만 입력할 수 있습니다"),Toast.LENGTH_SHORT).show();return true;}
+        Toast.makeText(a,UiText.t("정차 중에만 입력"),Toast.LENGTH_SHORT).show();return true;}
 
     /** 정비's big card button (교환했어요): asks once, then records it as the list's 오늘 교환함 does. */
     static void done(final Activity a,final MaintItems.Store s,final MaintItems.Id id,final float odo,final Runnable after){
@@ -30,8 +30,8 @@ final class MaintDialogs {
     /** Changed today, at the odometer now (a date only for the items kept by date when the odometer is not in yet). */
     private static void today(Activity a,MaintItems.Store s,MaintItems.Id id,float odo,Runnable after){
         boolean dateOnly=id==MaintItems.Id.BRAKE_FLUID||id==MaintItems.Id.WIPER||id==MaintItems.Id.TIRE_AIR||id==MaintItems.Id.BATTERY;
-        if(MaintItems.today()<MaintJudge.CLOCK_FLOOR){Toast.makeText(a,UiText.t("시계가 아직 맞지 않습니다. 날짜를 직접 넣어 주세요"),Toast.LENGTH_LONG).show();return;}   // a record dated before the clock was set reads as years overdue once it is
-        if(Float.isNaN(odo)&&!dateOnly){Toast.makeText(a,UiText.t("오도미터를 아직 받지 못했습니다"),Toast.LENGTH_SHORT).show();return;}
+        if(MaintItems.today()<MaintJudge.CLOCK_FLOOR){Toast.makeText(a,UiText.t("시계 안 맞음 · 날짜 직접 입력"),Toast.LENGTH_LONG).show();return;}   // a record dated before the clock was set reads as years overdue once it is
+        if(Float.isNaN(odo)&&!dateOnly){Toast.makeText(a,UiText.t("오도미터 아직 없음"),Toast.LENGTH_SHORT).show();return;}
         int km=Float.isNaN(odo)?-1:Math.round(odo);MaintItems.Rec r=MaintItems.load(s,id);r.km=km;r.date=MaintItems.today();
         if(id==MaintItems.Id.TIRE_REPLACE){dotDialog(a,s,r,id,after);return;}
         record(s,id,r);after.run();
@@ -44,7 +44,7 @@ final class MaintDialogs {
             if(w==0)today(a,s,id,odo,after);
             else if(w==1)enter(a,s,id,odo,after);
             else if(w==2)interval(a,s,id,severe,after);
-            else new AlertDialog.Builder(a).setMessage(UiText.t("이 항목의 교환 기록을 지웁니다.")).setNegativeButton(UiText.t("취소"),null)
+            else new AlertDialog.Builder(a).setMessage(UiText.t("이 항목 교환 기록 지우기")).setNegativeButton(UiText.t("취소"),null)
                 .setPositiveButton(UiText.t("지우기"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d2,int w2){
                     MaintItems.Rec r=MaintItems.load(s,id);r.km=-1;r.date=0;r.dot=0;MaintItems.save(s,id,r);MaintJudge.recorded(s,id);after.run();}}).show();
         }}).show();
@@ -74,8 +74,8 @@ final class MaintDialogs {
             .setPositiveButton(UiText.t("확인"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 MaintItems.Rec r=MaintItems.load(s,id);r.km=parseInt(km.getText().toString(),-1);r.date=MaintItems.parseDate(date.getText().toString());
                 if(id==MaintItems.Id.TIRE_REPLACE){int v=dot(a,dot);if(v<0)return;r.dot=v;}
-                if(MaintItems.kmAhead(r.km,odo)){Toast.makeText(a,UiText.t("지금 주행거리보다 큽니다")+String.format(Locale.US," (%,d km)",Math.round(odo)),Toast.LENGTH_SHORT).show();return;}
-                if(r.km<0&&r.date<=0){Toast.makeText(a,UiText.t("주행거리나 날짜 중 하나는 넣어야 합니다"),Toast.LENGTH_SHORT).show();return;}
+                if(MaintItems.kmAhead(r.km,odo)){Toast.makeText(a,UiText.t("지금 주행거리보다 큼")+String.format(Locale.US," (%,d km)",Math.round(odo)),Toast.LENGTH_SHORT).show();return;}
+                if(r.km<0&&r.date<=0){Toast.makeText(a,UiText.t("주행거리나 날짜 중 하나 필요"),Toast.LENGTH_SHORT).show();return;}
                 record(s,id,r);after.run();}}).show();
     }
     private static void dotDialog(final Activity a,final MaintItems.Store s,final MaintItems.Rec r,final MaintItems.Id id,final Runnable after){
@@ -105,7 +105,7 @@ final class MaintDialogs {
         final EditText date=num(a,"yyyymmdd",ymd(cur));
         new AlertDialog.Builder(a).setTitle(title).setView(column(a,UiText.t("날짜 (yyyymmdd)"),date)).setNegativeButton(UiText.t("취소"),null)
             .setPositiveButton(UiText.t("확인"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
-                int v=MaintItems.parseDate(date.getText().toString());if(v==0){Toast.makeText(a,UiText.t("날짜를 yyyymmdd로 넣으세요"),Toast.LENGTH_SHORT).show();return;}sink.set(v);}}).show();
+                int v=MaintItems.parseDate(date.getText().toString());if(v==0){Toast.makeText(a,UiText.t("날짜는 yyyymmdd"),Toast.LENGTH_SHORT).show();return;}sink.set(v);}}).show();
     }
     static void mode(final Activity a,final MaintItems.Store s,String verdict,final Runnable after){
         String[] modes={UiText.t("자동 (주행 기록으로 판단)"),UiText.t("일반"),UiText.t("가혹 (비포장 · 견인 · 영업용 등)")};

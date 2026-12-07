@@ -54,8 +54,8 @@ public final class NaviPatchService extends IntentService {
     public static final String KEY_STEP = "step", KEY_DETAIL = "detail", KEY_BUSY = "busy", KEY_ERROR = "error",
         KEY_PERCENT = "percent";
     /** The progress lines, the Korean UiText keys the settings pane translates. */
-    public static final String[] STEPS = {"시작합니다", "루트 권한 확인", "내비 데이터 백업", "순정 내비 고치는 중 (1~2분)", "서명",
-        "설치 (내비가 잠시 다시 시작됩니다)", "설치했습니다", "원래대로 되돌리는 중", "원래대로 되돌렸습니다", "설치하지 못했습니다", "되돌리지 못했습니다"};
+    public static final String[] STEPS = {"시작", "루트 권한 확인", "내비 데이터 백업", "순정 내비 고치는 중 (1~2분)", "서명",
+        "설치 (내비 잠시 재시작)", "설치 완료", "원래대로 되돌리는 중", "원래대로 되돌림", "설치 실패", "되돌리기 실패"};
     static final String STAGED = "/data/local/tmp/vn-navi-osd.apk";
     static final String ASSETS = "navipatch/";
 
@@ -161,13 +161,13 @@ public final class NaviPatchService extends IntentService {
         boolean install = intent != null && ACTION_INSTALL.equals(intent.getAction());
         percent = 0;
         try {
-            report("시작합니다", true, false);
+            report("시작", true, false);
             if (install) install(); else remove();
-            report(install ? "설치했습니다" : "원래대로 되돌렸습니다", false, false);
+            report(install ? "설치 완료" : "원래대로 되돌림", false, false);
         } catch (Throwable t) {
             android.util.Log.e("NaviPatch", "failed", t);
             String m = t.getMessage();
-            report(install ? "설치하지 못했습니다" : "되돌리지 못했습니다", m == null ? t.getClass().getSimpleName() : m, false, true);
+            report(install ? "설치 실패" : "되돌리기 실패", m == null ? t.getClass().getSimpleName() : m, false, true);
         }
     }
 
@@ -266,7 +266,7 @@ public final class NaviPatchService extends IntentService {
 
     private void installSigned(File signed) throws IOException, InterruptedException {
         progress(90);
-        report("설치 (내비가 잠시 다시 시작됩니다)", true, false);
+        report("설치 (내비 잠시 재시작)", true, false);
         String out = pmInstall(signed);
         if (!out.contains("Success")) { signed.delete(); throw new IOException("pm install: " + tail(out)); }
         NaviPatchStatus s = NaviPatchStatus.read(this);

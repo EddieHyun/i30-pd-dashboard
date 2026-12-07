@@ -47,7 +47,7 @@ final class SelfRemove {
     private static void hold(final Activity a){
         final Handler h=new Handler();
         LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(24,20,24,8);
-        TextView note=Look.label(a,UiText.t("빨간 버튼을 3초 동안 누르고 있으면 삭제합니다. 중간에 떼면 취소됩니다."),16,Look.TXT,false);
+        TextView note=Look.label(a,UiText.t("빨간 버튼 3초 누르면 삭제 · 떼면 취소"),16,Look.TXT,false);
         box.addView(note);
         final TextView red=Look.label(a,UiText.t("눌러서 삭제"),22,0xffffffff,true);
         red.setGravity(Gravity.CENTER);red.setBackgroundColor(Look.RED);
@@ -58,7 +58,7 @@ final class SelfRemove {
             if(down[0]==0)return;
             long left=HOLD_MS-(SystemClock.elapsedRealtime()-down[0]);
             if(left<=0){down[0]=0;dialog.dismiss();remove(a);return;}
-            red.setText(UiText.t("계속 누르세요")+"  "+(left/1000+1));h.postDelayed(this,100);
+            red.setText(UiText.t("계속 누르기")+"  "+(left/1000+1));h.postDelayed(this,100);
         }};
         red.setOnTouchListener(new View.OnTouchListener(){public boolean onTouch(View v,MotionEvent e){
             int act=e.getAction();
@@ -74,7 +74,7 @@ final class SelfRemove {
      *  Whatever does not go within its time ends at the system's uninstall screens, so the 삭제하는 중 dialog never stays for good. */
     private static void remove(final Activity a){
         final Context c=a.getApplicationContext();
-        final AlertDialog progress=new AlertDialog.Builder(a).setTitle(UiText.t("삭제하는 중")).setMessage(UiText.t("잠시 기다리세요. 끝나면 이 화면이 닫힙니다.")).setCancelable(false).create();
+        final AlertDialog progress=new AlertDialog.Builder(a).setTitle(UiText.t("삭제하는 중")).setMessage(UiText.t("처리 중 · 끝나면 닫힘")).setCancelable(false).create();
         progress.show();
         new Thread(new Runnable(){public void run(){
             StockChanges.restoreAll(c);   // ☆ if still changed; USB debugging stays (owner 12-06)
@@ -117,6 +117,6 @@ final class SelfRemove {
     private static void uninstallScreen(Activity a,String pkg){
         try{a.startActivity(new Intent(Intent.ACTION_DELETE,Uri.parse("package:"+pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
         catch(RuntimeException e){Log.w("VNCarPlayHub","remove: uninstall screen unavailable",e);
-            new AlertDialog.Builder(a).setMessage(UiText.t("이 내비에서는 앱이 스스로 삭제할 수 없습니다. PC 설치기나 휴대폰 설치 앱의 [삭제]를 쓰세요.")).setPositiveButton(UiText.t("확인"),null).show();}
+            new AlertDialog.Builder(a).setMessage(UiText.t("자체 삭제 불가 · PC 설치기나 휴대폰 설치 앱의 [삭제]로")).setPositiveButton(UiText.t("확인"),null).show();}
     }
 }

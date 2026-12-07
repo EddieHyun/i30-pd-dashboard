@@ -92,7 +92,7 @@ public final class HubActivity extends Activity {
     private int usbAtBoot = -1;
     /** Said wherever USB debugging is switched off: the dashboard's own setting turns it back on at the next start. */
     private String usbAtBootNote(){
-        return usbAtBoot==1?"\n\n"+UiText.t("계기판 설정의 '시동 때 USB 디버깅 켜기'가 켜져 있어 다음 시동 때 다시 켜집니다. 계속 끄려면 계기판 → 설정 → 진단에서 끄세요."):"";
+        return usbAtBoot==1?"\n\n"+UiText.t("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 계기판 → 설정 → 진단에서 끄기"):"";
     }
     // onResume's StarKey.dashboard(false): My Apps in front = the dashboard is not on screen
     protected void onPause(){
@@ -226,24 +226,24 @@ public final class HubActivity extends Activity {
         card(tools2,UiText.t("USB 업데이트"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){startActivity(new Intent(HubActivity.this,UsbUpdateActivity.class));}});
         card(tools2,UiText.t("로그 저장"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){saveLog();}});
         card(tools2,UiText.t("강제 재시작"),0,RED,RED,46,1,new Runnable(){public void run(){confirmReboot();}});
-        if(count==0)text(UiText.t("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요."));
+        if(count==0)text(UiText.t("표시할 앱 없음 · 목록 편집에서 선택"));
         heading(right,UiText.t("설정"));
         int mode=QuickEntryService.mode(this);
         settingRow(right,UiText.t("바로가기 버튼"),QuickEntryService.status(this),mode!=QuickEntryPolicy.OFF,new Runnable(){public void run(){quickEntry();}});
         final boolean hod=QuickEntryService.hideOnDash(this),button=mode==QuickEntryPolicy.FLOATING;   // only the edge button can step aside
-        settingRow(right,UiText.t("계기판에서 숨김"),UiText.t(!button?"바로가기 버튼을 켜야 동작합니다":hod?"켬":"끔"),hod&&button,new Runnable(){public void run(){hideOnDash();}});
+        settingRow(right,UiText.t("계기판에서 숨김"),UiText.t(!button?"바로가기 버튼 필요":hod?"켬":"끔"),hod&&button,new Runnable(){public void run(){hideOnDash();}});
         String star=StarKey.status(this);
         final boolean starOn=!star.equals(UiText.t("꺼짐"))&&!star.equals(UiText.t("확인 불가")),starToggle=StarKey.toggle(this);
         settingRow(right,UiText.t("☆ 버튼 → 계기판"),star,starOn,new Runnable(){public void run(){starKey();}});
         // ☆ toggle: with the dashboard on screen ☆ does the stock function it had before; one tap, like 계기판에서 숨김
-        settingRow(right,UiText.t("계기판에서는 ☆ 원래 기능"),UiText.t(!starOn?"☆ 버튼 → 계기판을 켜야 동작합니다":!starToggle?"끔":StarKey.lendable(this)?"켬":"켬 (☆에 지정해 둔 원래 기능이 없습니다)"),starOn&&starToggle,
+        settingRow(right,UiText.t("계기판에서는 ☆ 원래 기능"),UiText.t(!starOn?"☆ 버튼 → 계기판 필요":!starToggle?"끔":StarKey.lendable(this)?"켬":"켬 (☆ 원래 기능 없음)"),starOn&&starToggle,
             new Runnable(){public void run(){StarKey.toggle(HubActivity.this,!StarKey.toggle(HubActivity.this));render();}});
         // MODE (steering wheel) goes between the dashboard and one picked app; needs the stock MODE list empty (read here, shown in the row)
         final boolean modeOn=ModeKey.on(this);final int[] modeList=modeOn?ModeKey.list(this):null;
         settingRow(right,UiText.t("MODE 버튼 → 계기판"),ModeKey.status(this,modeOn,modeList),modeOn&&!QuickEntryPolicy.modeListBlocks(modeList),new Runnable(){public void run(){modeKey();}});
         // a held MODE opens My Apps instead; one tap, like 계기판에서는 ☆ 원래 기능
         final boolean modeHold=ModeKey.hold(this);
-        settingRow(right,UiText.t("MODE 길게 → 내 앱"),UiText.t(!modeOn?"MODE 버튼 → 계기판을 켜야 동작합니다":modeHold?"켬":"끔"),modeOn&&modeHold,
+        settingRow(right,UiText.t("MODE 길게 → 내 앱"),UiText.t(!modeOn?"MODE 버튼 → 계기판 필요":modeHold?"켬":"끔"),modeOn&&modeHold,
             new Runnable(){public void run(){ModeKey.hold(HubActivity.this,!ModeKey.hold(HubActivity.this));render();}});
         TextView help=label(UiText.t("바로가기 버튼은 화면 가장자리에 늘 떠 있는 작은 버튼입니다. 짧게 누르면 계기판, 길게 누르면 내 앱이 열리고, 부팅 뒤에도 다시 나타납니다. 순정 홈에는 이 앱들이 나오지 않으니 처음 설치했다면 켜 두세요."),14,MUT,false);
         help.setLineSpacing(6,1);help.setPadding(18,14,18,14);help.setBackgroundDrawable(shape(0,LINE,12));
@@ -265,7 +265,7 @@ public final class HubActivity extends Activity {
             })
             .setPositiveButton(UiText.t("저장 / Save"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
                 boolean accepted=QuickEntryService.apply(HubActivity.this,modes[selected[0]]);render();
-                if(!accepted)new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패. 설정 상태와 시스템 권한을 확인하세요.")).setPositiveButton(UiText.t("확인"),null).show();
+                if(!accepted)new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패 · 설정·권한 확인")).setPositiveButton(UiText.t("확인"),null).show();
             }}).setNegativeButton(UiText.t("취소 / Cancel"),null)
             .setNeutralButton(UiText.t("설명 / Help"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
                 new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Drag the edge button to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again."))
@@ -296,13 +296,13 @@ public final class HubActivity extends Activity {
     private void requestModeKey(){
         int[] list=ModeKey.list(this);
         if(QuickEntryPolicy.modeListBlocks(list)){
-            new AlertDialog.Builder(this).setMessage(UiText.t("순정 MODE 버튼 목록에 소스가 등록돼 있어 켤 수 없습니다. 순정 설정의 MODE 버튼 설정에서 모두 해제한 뒤 다시 켜세요.")+"\n\n"+QuickEntryPolicy.modeNames(list))
+            new AlertDialog.Builder(this).setMessage(UiText.t("순정 MODE 목록에 소스 있음 · 순정 설정에서 모두 해제 뒤 켜기")+"\n\n"+QuickEntryPolicy.modeNames(list))
                 .setPositiveButton(UiText.t("확인"),null).show();
             return;
         }
         final List<ResolveInfo> apps=new ArrayList<ResolveInfo>();
         for(ResolveInfo item:launchable())if(!"com.veloster.dashboard".equals(item.activityInfo.packageName))apps.add(item);
-        if(apps.isEmpty()){fail(UiText.t("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요."));return;}
+        if(apps.isEmpty()){fail(UiText.t("표시할 앱 없음 · 목록 편집에서 선택"));return;}
         String[] names=new String[apps.size()];String current=ModeKey.app(this);int picked=-1,projection=-1;
         for(int i=0;i<names.length;i++){
             String name=apps.get(i).activityInfo.packageName;
@@ -326,8 +326,8 @@ public final class HubActivity extends Activity {
     }
     private void requestStar(boolean on){
         String result;
-        try{result=StarKey.set(this,on)?(on?UiText.t("이제 ☆ 버튼을 짧게 누르면 계기판이 열립니다."):UiText.t("☆ 버튼을 원래 기능으로 되돌렸습니다."))
-            :UiText.t("☆ 버튼 설정이 적용되지 않았습니다. 이 내비는 지원하지 않을 수 있습니다.");}
+        try{result=StarKey.set(this,on)?(on?UiText.t("☆ 짧게 → 계기판"):UiText.t("☆ 원래 기능으로 되돌림"))
+            :UiText.t("☆ 설정 안 됨 · 이 내비 미지원일 수 있음");}
         catch(Exception e){result=UiText.t("☆ 버튼 설정 실패: ")+e.getClass().getSimpleName();}
         render();
         new AlertDialog.Builder(this).setMessage(result).setPositiveButton(UiText.t("확인"),null).show();
@@ -402,8 +402,8 @@ public final class HubActivity extends Activity {
                 open(new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(info.activityInfo.packageName,info.activityInfo.name)),info.loadLabel(getPackageManager()).toString());
             }});
         }
-        if(count==0)text(UiText.t("실행 가능한 기본 앱이 더 없습니다."));
-        text(UiText.t("설치된 기본 앱 중 외부 실행이 허용된 앱만 표시합니다."));
+        if(count==0)text(UiText.t("실행 가능한 기본 앱 없음"));
+        text(UiText.t("외부 실행 허용된 기본 앱만"));
     }
     private void usbDebug(){
         new AlertDialog.Builder(this).setTitle(UiText.t("USB 디버깅"))
@@ -415,9 +415,9 @@ public final class HubActivity extends Activity {
     private void confirmReboot(){
         if(rebootDialog!=null)return;
         final long ticket=rebootRequest.arm();
-        if(ticket<0){fail(UiText.t("이미 내비게이션 재시작을 요청했습니다."));return;}
+        if(ticket<0){fail(UiText.t("재시작 이미 요청됨"));return;}
         rebootDialog=new AlertDialog.Builder(this).setTitle(UiText.t("내비게이션 재시작"))
-            .setMessage(UiText.t("내비게이션 시스템을 재시작합니다. 화면·음악·PC 연결이 잠시 끊깁니다. 정차 중에 사용하세요."))
+            .setMessage(UiText.t("내비 재시작 · 화면·음악·PC 연결 잠시 끊김 · 정차 중에"))
             .setPositiveButton(UiText.t("재시작"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestReboot(ticket);}})
             .setNegativeButton(UiText.t("취소"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){rebootRequest.cancel();}}).create();
         rebootDialog.setOnCancelListener(new android.content.DialogInterface.OnCancelListener(){public void onCancel(android.content.DialogInterface d){rebootRequest.cancel();}});
@@ -427,9 +427,9 @@ public final class HubActivity extends Activity {
     private void requestReboot(final long ticket){
         new Thread(new Runnable(){public void run(){
             String result;
-            try{result=rebootRequest.request(ticket)?UiText.t("내비게이션 재시작 요청을 전달했습니다."):UiText.t("재시작 요청이 취소되었습니다.");}
+            try{result=rebootRequest.request(ticket)?UiText.t("재시작 요청 보냄"):UiText.t("재시작 취소됨");}
             catch(Exception e){Log.e(TAG,"Reboot request failed",e);result=UiText.t("재시작 요청 실패: ")+e.getClass().getSimpleName();}
-            catch(LinkageError e){Log.e(TAG,"Reboot API unavailable",e);result=UiText.t("이 기기에서 재시작 기능을 사용할 수 없습니다.");}
+            catch(LinkageError e){Log.e(TAG,"Reboot API unavailable",e);result=UiText.t("재시작 사용 불가");}
             final String answer=result;
             runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-reboot-request").start();
@@ -438,7 +438,7 @@ public final class HubActivity extends Activity {
         if(usbBusy)return;usbBusy=true;
         new Thread(new Runnable(){public void run(){String result;
             try{boolean now=UsbDebugControl.immediate();
-                result=!UsbDebugControl.request(HubActivity.this,on)?UiText.t("USB 모드 전환 요청이 거부되었습니다.")
+                result=!UsbDebugControl.request(HubActivity.this,on)?UiText.t("USB 모드 전환 거부됨")
                     :now?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료. 실제 PC 연결은 별도로 확인하세요.")
                     :on?UiText.t("USB 디버깅 ON 명령을 보냈습니다(엔지니어 모드 Factory Test와 같은 명령). 몇 초 뒤 PC를 연결하세요. 내비게이션을 재시작하면 일반 USB(CarPlay)로 돌아갑니다.")
                     :UiText.t("USB 디버깅 OFF 명령을 보냈습니다(엔지니어 모드 Factory Test 0A 01 → 65 00 → 0A 02와 같은 명령). PC 연결이 끊기지 않으면 시동을 다시 거세요.");}
@@ -488,8 +488,8 @@ public final class HubActivity extends Activity {
                  .append("logcat: ").append(lines.size()).append(" lines\n\n");
                 for(String l:lines)b.append(l).append('\n');
                 try{out.write(b.toString().getBytes("UTF-8"));out.getFD().sync();}finally{out.close();out=null;}
-                result=UiText.t("저장했습니다: ")+saved.getPath()+"\n"+UiText.t("USB 메모리를 빼서 문의할 때 이 파일을 보내 주세요. 연락처·메시지·위치 좌표는 지웠습니다.");
-            }catch(java.io.FileNotFoundException e){result=UiText.t("USB 메모리를 찾지 못했거나 쓸 수 없습니다. USB 메모리(FAT32)를 꽂고 다시 누르세요.");}
+                result=UiText.t("저장했습니다: ")+saved.getPath()+"\n"+UiText.t("문의 때 이 파일 첨부 · 연락처·메시지·위치 좌표 지움");
+            }catch(java.io.FileNotFoundException e){result=UiText.t("USB 메모리(FAT32) 없음 · 꽂고 다시");}
             catch(Exception e){result=UiText.t("로그 저장 실패: ")+e.getClass().getSimpleName();
                 if(out!=null){try{out.close();}catch(java.io.IOException ignored){}saved.delete();}}
             final String answer=result;logBusy=false;
@@ -498,7 +498,7 @@ public final class HubActivity extends Activity {
     }
     /** 바꾼 순정 설정: each OEM setting this app changes, read live, with a button to put it back (StockChanges). */
     private void stockPage(){
-        text(UiText.t("이 앱이 바꿀 수 있는 순정 설정입니다. 상태는 지금 실제 값을 읽은 것입니다. [되돌리기]는 순정 값으로 돌려놓습니다."));
+        text(UiText.t("바꿀 수 있는 순정 설정 · 지금 실제 값 · [되돌리기] = 순정 값"));
         for(final StockChanges.Change change:StockChanges.ALL){
             heading(content,change.name());
             Boolean on=change.changed(this);
@@ -513,7 +513,7 @@ public final class HubActivity extends Activity {
     private void restoreStock(final StockChanges.Change change){
         if(busy)return;busy=true;
         new Thread(new Runnable(){public void run(){String result;
-            try{result=change.restore(HubActivity.this)?UiText.t("순정 값으로 되돌렸습니다."):UiText.t("되돌리기 요청이 거부되었습니다.");}
+            try{result=change.restore(HubActivity.this)?UiText.t("순정 값으로 되돌림"):UiText.t("되돌리기 거부됨");}
             catch(Exception e){result=UiText.t("되돌리기 실패: ")+e.getClass().getSimpleName();}
             if(change==StockChanges.USB)result+=usbAtBootNote();
             final String answer=result;
@@ -572,7 +572,7 @@ public final class HubActivity extends Activity {
     };
     private final RadioTrial.Clock clock = new RadioTrial.Clock(){public long now(){return SystemClock.elapsedRealtime();}public void sleep(long n)throws Exception{Thread.sleep(n);}};
     private void operate(final boolean start) {
-        if(busy){status.setText(UiText.t("처리 중입니다. 완료될 때까지 기다려 주세요."));return;} busy=true;
+        if(busy){status.setText(UiText.t("처리 중"));return;} busy=true;
         new Thread(new Runnable(){public void run(){
             String result;
             try {

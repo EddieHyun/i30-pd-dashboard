@@ -278,7 +278,7 @@ final class PowerCluster extends ClusterKit {
         float x=548;PowerCurve.Run b=pc.best;
         runLine(c,x,60,rec?t("지금 런"):t("마지막 런"),a,acc,true);
         if(b!=null&&b!=a)runLine(c,x,200,t("최고 런"),b,acc,false);
-        else if(b==null)text(c,t("풀가속하면 여기에 곡선과 기록이 쌓입니다"),x,230,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
+        else if(b==null)text(c,t("풀가속 → 곡선·기록 쌓임"),x,230,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         PowerCurve.Run r=a!=null?a:b;
         if(r!=null){
             if(b!=null&&b!=r&&b.peakPs>0){float rel=r.peakPs/b.peakPs;
