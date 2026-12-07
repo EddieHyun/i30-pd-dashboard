@@ -1,0 +1,126 @@
+import com.i30pd.seconddisplay.Frame;
+import com.i30pd.seconddisplay.Pages;
+import com.i30pd.seconddisplay.Recorder;
+import com.i30pd.seconddisplay.Trace;
+import com.veloster.vehicle.CarEngine;
+import com.veloster.vehicle.CarOutlet;
+import com.veloster.vehicle.RemoteState;
+import com.veloster.vehicle.Telemetry;
+import com.veloster.vehicle.VehicleProfile;
+import java.io.File;
+import java.util.List;
+
+/** apps/seconddisplay: the adapter (sender's JSON -> Telemetry + CarEngine.state), the pages' editing and JSON, the drive
+ *  recordings (prune, CSV). */
+public final class SecondDisplayTest {
+    private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    public static void main(String[] args)throws Exception{
+        adapter();pages();recorder();
+        System.out.println("PASS: SecondDisplayTest");
+    }
+
+    /** The head unit's own lines (CarOutlet) through Frame into RemoteState give back the same values and profile. */
+    static void adapter(){
+        Telemetry car=new Telemetry();long t=5000;
+        car.tm(0,3210,true,t);car.tm(7,88,true,t);car.tm(Telemetry.STEERING,12.5f,true,t);car.tm(Telemetry.TORQUE,200,true,t);car.tm(2,96,true,t);car.tm(1,0,false,t);
+        Telemetry.setTorqueUnit(1);   // the head unit shows kgf·m
+        CarEngine.CarState s=CarEngine.tick(car,t,0);
+        String labels=CarOutlet.labels().replace("]}",",\"새 값\"]}"),state=CarOutlet.json(s).replace("]}",",7.5]}");
+        float sentTorque=Telemetry.displayValue(Telemetry.TORQUE,200);
+        Telemetry.setTorqueUnit(0);CarEngine.state=null;   // the phone starts in N·m; the hello tells it
+        Frame f=new Frame();RemoteState r=new RemoteState();
+        f.feed(CarOutlet.hello().replace("\"torque\":0","\"torque\":1"));check(f.torque==1,"hello torque");RemoteState.torque(f.torque);
+        f.feed(labels);r.labels(f.labels());check(r.unknown.size()==1&&r.unknown.get(0).equals("새 값"),"unknown key listed: "+r.unknown);
+        check(f.feed(state),"state");
+        long now=900000;CarEngine.CarState got=r.apply(f.values,f.fields.get("fuel"),f.fields.get("trans"),now);
+        check(CarEngine.state==got&&CarEngine.fresh(now)&&got.seq==1,"published as the engine's state");
+        check(got.samples[0].valid&&got.samples[0].value==3210&&got.samples[7].value==88&&got.samples[2].value==96,"rpm, speed, coolant");
+        check(got.samples[Telemetry.STEERING].value==12.5f,"steering back to the stored sign: "+got.samples[Telemetry.STEERING].value);
+        check(Math.abs(Telemetry.displayValue(Telemetry.TORQUE,got.samples[Telemetry.TORQUE].value)-sentTorque)<1e-3,"torque shows as sent");
+        check(!got.samples[1].valid&&!got.samples[3].valid,"null and never-sent values are not valid");
+        check(got.profile==s.profile&&f.values.get("새 값")==7.5,"profile from the line; the unknown value kept");
+        java.util.Map<String,Double> none=new java.util.HashMap<String,Double>();
+        check(!r.apply(none,"DIESEL","MT",now+100).samples[0].valid&&CarEngine.state.profile.fuel==VehicleProfile.Fuel.DIESEL,"a value gone is not valid; diesel MT");
+        check(r.apply(none,null,"X",now+200).profile==VehicleProfile.PETROL_DCT,"an unknown profile falls back");
+        Telemetry.setTorqueUnit(0);
+    }
+
+    static void pages(){
+        Pages p=Pages.defaults();
+        check(p.land.size()==8&&p.land.get(0).type==Pages.FREE&&p.land.get(2).screen==5&&p.port.size()==7,"defaults: 8 landscape, 7 portrait");
+        cuts(p);
+        for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))for(Pages.Tile t:pg.tiles){
+            check(t.x>=0&&t.y>=0&&t.x+t.w<=Pages.cols(port)&&t.y+t.h<=Pages.rows(port),pg.name+": inside its grid");
+            java.util.List<Pages.Tile> others=new java.util.ArrayList<Pages.Tile>(pg.tiles);others.remove(t);
+            check(Pages.set(others,t,t.x,t.y,t.w,t.h,Pages.cols(port),Pages.rows(port)),pg.name+": "+t.title()+" overlaps nothing");}
+        String[] pn={"기본","주행","그래프"};for(int i=0;i<3;i++)check(p.port.get(i).name.equals(pn[i]),"portrait "+pn[i]);
+        check(p.graphKeys().contains("엔진 회전수")&&p.graphKeys().contains("부스트 (계산)")&&!p.graphKeys().contains("냉각수 온도"),"graph keys");
+        for(int s:Pages.dashScreens())check(s!=1&&s!=2&&s!=28&&s!=29&&s!=31,"no 게이지·그래프·own views: "+s);
+        Pages.Page f=p.land.get(0);List<Pages.Tile> ts=f.tiles;int n=ts.size();
+        Pages.Tile t=ts.get(0);
+        check(!Pages.set(ts,t,3,0,3,3,12,6),"moving onto another tile is refused");
+        check(t.x==0&&t.y==0,"refused leaves it");
+        check(Pages.set(ts,t,0,0,2,3,12,6)&&t.w==2,"shrink");
+        check(Pages.set(ts,t,-5,-9,2,2,12,6)&&t.x==0&&t.y==0&&t.h==2,"clamped into the grid");
+        Pages.set(ts,t,0,0,3,3,12,6);
+        check(Pages.place(ts,12,6,3,3)==null&&ts.size()==n,"full grid: nowhere");
+        Pages.Tile last=ts.remove(ts.size()-1);Pages.Tile a=Pages.place(ts,12,6,2,2);check(a!=null&&a.x==9&&a.y==3,"the freed spot");ts.remove(a);ts.add(last);
+        check(t.warn(null)==0&&f.tiles.get(3).warn(111.0)==1&&f.tiles.get(3).warn(90.0)==0&&f.tiles.get(7).warn(11.5)==-1,"warn above / below");
+        Pages.Tile bar=p.port.get(0).tiles.get(2);check(bar.kind==Pages.BAR&&bar.scale()[1]==7000,"rpm bar 0..7000");
+        bar.max=6500;check(bar.scale()[1]==6500,"own scale");
+        Pages.move(p.land,0,2);check(p.land.get(2)==f,"reorder");
+        f.tiles.get(1).name="이름 \"따옴표\"";
+        Pages q=Pages.parse(p.toJson());
+        check(q.toJson().equals(p.toJson()),"JSON round trip:\n"+p.toJson()+"\n"+q.toJson());
+        check(q.port.get(0).tiles.get(2).max==6500&&q.port.get(0).tiles.get(1).kind==Pages.GEAR&&Math.abs(q.land.get(2).tiles.get(7).lo-11.8)<1e-4,"kinds, scales and limits kept");
+        boolean bad=false;try{Pages.parse("{\"x\":1}");}catch(IllegalArgumentException e){bad=true;}check(bad,"not ours: refused");
+        bad=false;try{Pages.parse("not json");}catch(IllegalArgumentException e){bad=true;}check(bad,"not JSON: refused");
+        Pages o=Pages.parse("{\"port\":[{\"type\":\"free\",\"tiles\":[{\"key\":\"a\",\"x\":0,\"y\":0,\"w\":4,\"h\":4},{\"key\":\"b\",\"x\":1,\"y\":1,\"w\":2,\"h\":2},{\"key\":\"c\",\"kind\":\"what\",\"x\":0,\"y\":11,\"w\":9,\"h\":1}]}]}");
+        check(o.port.get(0).tiles.size()==2&&o.port.get(0).tiles.get(1).w==6&&o.land.size()==8,"overlap dropped, too wide clamped to the portrait grid, unknown kind a number, missing landscape set = default");
+        Trace tr=new Trace();long[] tt=new long[Trace.N];float[] tv=new float[Trace.N];
+        for(int i=0;i<1500;i++)tr.add(i*100L,i);
+        int k=tr.copy(149900,tt,tv);check(k==601&&tt[0]==89900&&tv[k-1]==1499,"trace: the last minute, oldest first ("+k+")");
+        tr.add(150000,Double.NaN);k=tr.copy(150000,tt,tv);check(Float.isNaN(tv[k-1]),"a gap stays a gap");
+    }
+    /** Portrait 계기판 pages: every piece from inside the car screen, placed inside the phone (portrait and a short one),
+     *  none over another; the JSON keeps them. */
+    static void cuts(Pages p){
+        int n=0;
+        for(Pages.Page pg:p.port)if(pg.rows!=null){n++;
+            check(Pages.portraitRows(pg.screen)!=null,"placement found by screen "+pg.screen);
+            for(float[] wh:new float[][]{{1080,1800},{720,1100},{1080,700}}){List<float[]> ps=Pages.cut(pg.rows,wh[0],wh[1]);check(!ps.isEmpty(),"pieces");
+                for(int i=0;i<ps.size();i++){float[] o=ps.get(i);
+                    check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,pg.screen+": piece inside the car screen "+java.util.Arrays.toString(o));
+                    check(o[4]>=-.5f&&o[5]>=-.5f&&o[4]+o[6]<=wh[0]+.5f&&o[5]+o[7]<=wh[1]+.5f,pg.screen+": inside the phone "+java.util.Arrays.toString(o));
+                    check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,"not stretched");
+                    for(int j=0;j<i;j++){float[] q=ps.get(j);check(!(o[4]+.5f<q[4]+q[6]&&q[4]+.5f<o[4]+o[6]&&o[5]+.5f<q[5]+q[7]&&q[5]+.5f<o[5]+o[7]),pg.screen+": pieces "+i+","+j+" overlap");}}}}
+        check(n==4&&Pages.portraitRows(25)==null,"전체 조망 · F1 · 레이스 · 클래식 placed; others whole");
+        check(Pages.cut(new float[][]{{1,0,0,800,480}},1080,1800).get(0)[7]==648,"one whole row: 5:3 at full width");
+        Pages q=Pages.parse(p.toJson());check(q.port.get(4).rows.length==6&&q.port.get(4).rows[1][0]==.7f,"rows kept in JSON");
+        Pages o=Pages.parse("{\"port\":[{\"type\":\"dash\",\"screen\":3,\"rows\":[[1,0,0,\"x\",10,5],[0,1,1,1,1],[1,2]]}]}");
+        check(o.port.get(0).rows.length==1&&o.port.get(0).rows[0].length==5&&o.port.get(0).rows[0][3]==0,"bad rows: a stray number dropped, share 0 or too short skipped");
+    }
+    static void recorder()throws Exception{
+        File dir=java.nio.file.Files.createTempDirectory("sd-rec").toFile();
+        Recorder r=new Recorder(dir);long t0=1796636480000L;
+        r.start(t0);File first=r.current();
+        r.line(t0,CarOutlet.hello());r.line(t0+1,"{\"labels\":[\"엔진 회전수\",\"차량 속도\",\"a,b\"]}");
+        r.line(t0+100,"{\"seq\":1,\"shift\":false,\"v\":[700.0,null,1]}");r.line(t0+1100,"{\"hb\":5}");r.line(t0+1600,"{\"seq\":2,\"shift\":true,\"v\":[6500.5,12.0,2]}");
+        r.stop();
+        check(first.getName().endsWith(".jsonl")&&first.getName().startsWith("drive_"),"name: "+first.getName());
+        long[] sp=Recorder.span(first);check(sp[1]-sp[0]==1600&&sp[2]==5,"span "+java.util.Arrays.toString(sp));
+        check(Recorder.describe(first).contains("1초"),"describe: "+Recorder.describe(first));
+        java.io.StringWriter w=new java.io.StringWriter();int rows=Recorder.toCsv(first,w);
+        String[] l=w.toString().split("\r\n");
+        check(rows==2&&l.length==3,"CSV rows: "+w);
+        check(l[0].equals("time_ms,t_s,shift,엔진 회전수,차량 속도,\"a,b\""),"header: "+l[0]);
+        check(l[1].equals((t0+100)+",0.000,0,700.0,,1.0")&&l[2].equals((t0+1600)+",1.500,1,6500.5,12.0,2.0"),"rows: "+l[1]+" | "+l[2]);
+        r.start(t0+86400000L);File second=r.current();r.line(t0,"{\"hb\":1}");r.stop();
+        check(Recorder.list(dir).get(0).equals(second),"newest first");
+        check(first.setLastModified(System.currentTimeMillis()-40L*86400000L),"age the first");
+        check(Recorder.prune(dir,0,30L*86400000L,System.currentTimeMillis(),null)==1&&!first.exists()&&second.exists(),"older than 30 days goes");
+        r.start(t0+2*86400000L);File third=r.current();for(int i=0;i<200;i++)r.line(t0,"{\"hb\":1234567890}");r.stop();
+        check(Recorder.prune(dir,third.length(),0,System.currentTimeMillis(),null)==1&&third.exists()&&!second.exists(),"over the size: the oldest goes");
+        check(Recorder.prune(dir,1,0,System.currentTimeMillis(),third)==0&&third.exists(),"never the one being written");
+    }
+}

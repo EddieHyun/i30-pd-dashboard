@@ -87,7 +87,9 @@ def main():
     sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "RebootRequest", "QuickEntryPolicy", "StatsResetPolicy", "StatsHeader", "SupportLog")]
     # USB 업데이트 (from upstream bcc6141): the signed bundle manifest and the APK checks My Apps runs before installing.
     sources += [hub / "usb/UsbBundle.java"]
-    sources += [ROOT / "apps/seconddisplay/src/com/i30pd/seconddisplay/Frame.java"]   # 세컨드 디스플레이: the outlet line parser
+    # 세컨드 디스플레이: the outlet line parser, the pages, the drive recordings and the adapter to the dashboard's renderers
+    sd = ROOT / "apps/seconddisplay/src"
+    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Recorder", "Trace")] + [sd / "com/veloster/vehicle/RemoteState.java"]
     # 네온 드라이브 and 내 차 (ported from upstream): the signals, the model, the i30 sprite; the mesh reader and lamp state.
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
     sources += [neon / (name + ".java") for name in ("DriveSignals", "PdSignals", "DriveModel", "CarSprite", "Theme", "SolarClock", "PixelFont")]
@@ -112,7 +114,7 @@ def main():
     preview = ROOT / "i30pd_port/app/preview"
     render = sorted((ROOT / "tests/render").glob("*Test.java"))
     with tempfile.TemporaryDirectory(prefix="vn-render-tests-") as temporary:
-        subprocess.run([str(javac), "-encoding", "UTF-8", "-proc:none", "-nowarn", "-sourcepath", str(ROOT / "shared/src"), "-d", temporary,
+        subprocess.run([str(javac), "-encoding", "UTF-8", "-proc:none", "-nowarn", "-sourcepath", os.pathsep.join((str(ROOT / "shared/src"), str(ROOT / "apps/seconddisplay/src"))), "-d", temporary,
                         *map(str, sorted((preview / "android/graphics").glob("*.java")) + sorted((preview / "stubs").glob("*.java"))
                              + [ROOT / "shared/src/com/veloster/vehicle/PitRenderer.java"] + render)], check=True)
         for test in render:

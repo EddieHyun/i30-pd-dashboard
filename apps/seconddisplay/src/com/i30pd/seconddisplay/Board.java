@@ -1,0 +1,249 @@
+package com.i30pd.seconddisplay;
+
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.os.SystemClock;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.view.View;
+import com.veloster.vehicle.CarEngine;
+import com.veloster.vehicle.ClusterPicker;
+import com.veloster.vehicle.FloatPanel;
+import com.veloster.vehicle.PitRenderer;
+import com.veloster.vehicle.Telemetry;
+import com.veloster.vehicle.VehicleProfile;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** The pages on screen. Landscape and portrait each show their own set (Pages.of): turning the phone switches set, the
+ *  page shown in each is kept. 계기판 pages: the dashboard's own PitRenderer, 800 x 480 kept in proportion; 플로팅: FloatPanel;
+ *  칸 배치: the grid, every tile drawn by tile() whichever set it is in (number, bar, last-minute graph, gear). Then the
+ *  shift flash, the status line, page dots and the menu button. Swipe for the next page; 칸 편집 drags tiles (the corner
+ *  dot resizes). ~30 frames a second while shown. */
+final class Board extends View {
+    final MainActivity a;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final RectF r=new RectF(),q=new RectF();final Path path=new Path();
+    final Map<Integer,PitRenderer> renderers=new HashMap<Integer,PitRenderer>();
+    boolean editing,night,nightSet;
+    private final GestureDetector gestures;private final float dp;
+    private int rate,lastLines;private long rateAt;
+    private final long[] gt=new long[Trace.N];private final float[] gv=new float[Trace.N];
+
+    Board(MainActivity a){
+        super(a);this.a=a;dp=getResources().getDisplayMetrics().density;setBackgroundColor(0xff000000);
+        gestures=new GestureDetector(a,new GestureDetector.SimpleOnGestureListener(){
+            @Override public boolean onDown(MotionEvent e){return true;}
+            @Override public boolean onFling(MotionEvent e1,MotionEvent e2,float vx,float vy){
+                if(e1==null||Math.abs(vx)<Math.abs(vy)*1.5f||Math.abs(e2.getX()-e1.getX())<getWidth()/8f)return false;
+                Board.this.a.go(Board.this.a.page()+(vx<0?1:-1));return true;}
+            @Override public boolean onSingleTapUp(MotionEvent e){if(menuHit(e.getX(),e.getY()))Board.this.a.menu();return true;}
+            @Override public void onLongPress(MotionEvent e){Board.this.a.menu();}
+        });
+    }
+    boolean portrait(){return a.portrait;}
+    /** Turned: the other set comes up on its own page (configChanges keeps the activity and everything in it). */
+    @Override protected void onSizeChanged(int w,int h,int ow,int oh){
+        boolean port=h>w;if(port!=a.portrait){a.portrait=port;editing=false;}
+        pageChanged();
+    }
+    /** A new page or screen: the others let their bitmaps go. */
+    void pageChanged(){Pages.Page pg=a.current();
+        for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
+        if(pg.type!=Pages.DASH||pg.rows==null){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
+        invalidate();}
+    PitRenderer renderer(int s){
+        PitRenderer x=renderers.get(s);if(x==null){x=new PitRenderer();renderers.put(s,x);}
+        boolean sym=s>ClusterPicker.F1;x.setSymmetric(sym);x.setPage(sym?ClusterPicker.page(s):0);return x;
+    }
+
+    @Override protected void onDraw(Canvas c){
+        int w=getWidth(),h=getHeight();long now=SystemClock.uptimeMillis();
+        if(now-rateAt>=1000){rate=a.lines-lastLines;lastLines=a.lines;rateAt=now;a.night(a.night());}
+        Pages.Page pg=a.current();float b=bar();
+        c.save();
+        try{
+            if(pg.type==Pages.FREE)free(c,pg,w,h);
+            else{c.translate(0,b);   // the status line keeps its own band over 계기판 and 플로팅 pages
+                if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else floating(c,pg,w,Math.round(h-b),now);}
+        }catch(RuntimeException e){p.setColor(0xffff5252);p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText("그리기 오류: "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
+        finally{c.restore();}
+        if(night&&pg.type==Pages.FREE)c.drawColor(0x40000000);
+        if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88ff1744);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(0xffff1744);c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
+        chrome(c,w,h,now);
+        postInvalidateDelayed(33);
+    }
+
+    // ---- 계기판: the car's screen at 5:3, side bars in landscape, bars above and below in portrait ----
+    private android.graphics.Bitmap cutBmp;private final Paint cutPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
+        if(pg.rows!=null){cut(c,pg,w,h,now);return;}
+        float dw=w,dh=w*0.6f;if(dh>h){dh=h;dw=h/0.6f;}
+        float x=(w-dw)/2,y=(h-dh)/2;
+        c.save();c.translate(x,y);c.clipRect(0,0,dw,dh);
+        renderer(pg.screen).draw(c,Math.round(dw),Math.round(dh),pg.screen==ClusterPicker.F1,a.remote.model,now);
+        c.restore();
+    }
+    /** A page in its own placement: the car screen drawn once (PitRenderer, the dashboard's own code) at the largest
+     *  piece's scale into a bitmap, then each piece copied to its place (Pages.cut). */
+    private void cut(Canvas c,Pages.Page pg,int w,int h,long now){
+        java.util.List<float[]> ps=Pages.cut(pg.rows,w,h);float k=0;
+        for(float[] o:ps)k=Math.max(k,o[6]/o[2]);
+        int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
+        if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
+        renderer(pg.screen).draw(new Canvas(cutBmp),bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now);
+        c.drawBitmap(cutBmp,new android.graphics.Rect(bw-2,bh-2,bw-1,bh-1),new android.graphics.RectF(0,0,w,h),null);   // the screen's own background corner
+        for(float[] o:ps)c.drawBitmap(cutBmp,new android.graphics.Rect(Math.round(o[0]*k),Math.round(o[1]*k),Math.round((o[0]+o[2])*k),Math.round((o[1]+o[3])*k)),new android.graphics.RectF(o[4],o[5],o[4]+o[6],o[5]+o[7]),cutPaint);
+    }
+    // ---- 플로팅 ----
+    private void floating(Canvas c,Pages.Page pg,int w,int h,long now){
+        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
+        Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
+        int shape=pg.shape,n=FloatPanel.fitCount(shape,4);
+        float fw=FloatPanel.width(shape,n,1),fh=FloatPanel.height(shape,n,1);if(fw<=0||fh<=0)return;
+        float k=Math.min(w*0.94f/fw,h*0.8f/fh);
+        c.save();c.translate((w-fw*k)/2,(h-fh*k)/2);c.scale(k,k);FloatPanel.draw(c,shape,n,1,q,prof,now);c.restore();
+    }
+    // ---- 칸 배치 ----
+    float cellW,cellH,top;
+    private void free(Canvas c,Pages.Page pg,int w,int h){
+        boolean port=portrait();int cols=Pages.cols(port),rows=Pages.rows(port);
+        top=bar();cellW=w/(float)cols;cellH=(h-top-(editing?22*dp:0))/rows;
+        if(editing){p.setColor(0xff1e2a33);p.setStrokeWidth(1);
+            for(int i=0;i<=cols;i++)c.drawLine(i*cellW,top,i*cellW,top+rows*cellH,p);for(int j=0;j<=rows;j++)c.drawLine(0,top+j*cellH,w,top+j*cellH,p);}
+        Map<String,Double> v=a.values;boolean fresh=a.fresh();long now=SystemClock.uptimeMillis();
+        List<Pages.Tile> ts=pg.tiles;
+        for(int i=0;i<ts.size();i++){Pages.Tile t=ts.get(i);float m=3*dp;
+            r.set(t.x*cellW+m,top+t.y*cellH+m,(t.x+t.w)*cellW-m,top+(t.y+t.h)*cellH-m);
+            tile(c,t,r,v,fresh,now);
+            if(t==drag){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*dp);p.setColor(0xff29b6f6);c.drawRoundRect(r,8*dp,8*dp,p);p.setStyle(Paint.Style.FILL);}
+            if(editing){p.setColor(0xff29b6f6);c.drawCircle(r.right-6*dp,r.bottom-6*dp,7*dp,p);}
+        }
+        if(editing){p.setTextAlign(Paint.Align.CENTER);p.setTextSize(13*dp);p.setColor(0xff80cbc4);
+            c.drawText("빈 곳 = 칸 추가 · 끌기 = 옮기기 · 파란 점 = 크기 · 칸 누르기 = 값·모양·경고",w/2f,h-7*dp,p);}
+    }
+    /** One tile in rect b (both sets draw with this). */
+    private void tile(Canvas c,Pages.Tile t,RectF b,Map<String,Double> v,boolean fresh,long now){
+        Double d=t.kind==Pages.GEAR?null:v.get(t.key);int warn=t.warn(d);
+        float rad=8*dp;p.setColor(warn>0?0xffb71c1c:warn<0?0xff0d47a1:0xff151a1e);c.drawRoundRect(b,rad,rad,p);
+        int idx=index(t.key);String unit=t.kind==Pages.GEAR||idx<0?"":Telemetry.UNITS[idx];
+        float lab=Math.min(Math.min(b.height()*0.3f,18*dp),b.height()/2.4f),pad=8*dp;
+        p.setTypeface(Typeface.DEFAULT);p.setTextSize(lab);p.setColor(warn!=0?0xffffffff:0xff9aa4ab);
+        p.setTextAlign(Paint.Align.RIGHT);c.drawText(unit,b.right-pad,b.top+lab*1.2f,p);
+        p.setTextAlign(Paint.Align.LEFT);c.drawText(ellipsize(t.title(),b.width()-2*pad-p.measureText(unit)-4*dp),b.left+pad,b.top+lab*1.2f,p);
+        int fg=!fresh?0xff616161:0xffffffff;
+        if(t.kind==Pages.BAR){
+            String txt=d==null?"—":text(idx,d);
+            float ty=b.top+lab*1.2f;p.setTypeface(Typeface.DEFAULT_BOLD);p.setColor(fg);p.setTextSize(lab*1.15f);p.setTextAlign(Paint.Align.RIGHT);
+            float uw=unit.isEmpty()?0:p.measureText(unit)+6*dp;c.drawText(txt,b.right-pad-uw,ty,p);p.setTypeface(Typeface.DEFAULT);
+            double[] sc=t.scale();float f=d==null?0:(float)Math.max(0,Math.min(1,(d-sc[0])/(sc[1]-sc[0])));
+            float bt=Math.max(ty+lab*0.4f,b.top+lab*1.6f),bb=b.bottom-pad*0.8f;if(bb-bt<4*dp)bt=bb-4*dp;
+            q.set(b.left+pad,bt,b.right-pad,bb);p.setColor(0xff263238);c.drawRoundRect(q,4*dp,4*dp,p);
+            boolean shift=t.key.equals(Telemetry.LABELS[0])&&a.shiftNow();
+            p.setColor(!fresh?0xff455a64:shift||warn>0?0xffff1744:warn<0?0xff448aff:f>0.85f?0xffffc400:0xff29b6f6);
+            if(f>0){q.right=q.left+q.width()*f;c.drawRoundRect(q,4*dp,4*dp,p);}
+            return;
+        }
+        if(t.kind==Pages.GRAPH){
+            Trace tr=a.traces.get(t.key);int n=tr==null?0:tr.copy(now,gt,gv);
+            String txt=d==null?"—":text(idx,d);
+            p.setTypeface(Typeface.DEFAULT_BOLD);p.setColor(fg);p.setTextSize(lab*1.6f);p.setTextAlign(Paint.Align.RIGHT);
+            c.drawText(txt,b.right-pad,b.top+lab*1.2f+lab*1.8f,p);p.setTypeface(Typeface.DEFAULT);
+            float gl=b.left+pad,gr=b.right-pad,gtop=b.top+lab*3.4f,gb=b.bottom-pad;if(gb-gtop<8*dp)gtop=gb-8*dp;
+            double lo=t.min,hi=t.max;
+            if(Double.isNaN(lo)||Double.isNaN(hi)){double mn=Double.MAX_VALUE,mx=-Double.MAX_VALUE;for(int i=0;i<n;i++)if(!Float.isNaN(gv[i])){mn=Math.min(mn,gv[i]);mx=Math.max(mx,gv[i]);}
+                double[] us=Pages.range(t.key);if(mn>mx){mn=us[0];mx=us[1];}double pd=Math.max((mx-mn)*0.1,(us[1]-us[0])*0.02);/* a flat line still gets a readable scale */if(Double.isNaN(lo))lo=mn-pd;if(Double.isNaN(hi))hi=mx+pd;}
+            p.setColor(0xff263238);p.setStrokeWidth(1);c.drawLine(gl,gb,gr,gb,p);c.drawLine(gl,gtop,gr,gtop,p);
+            p.setTextSize(lab*0.7f);p.setColor(0xff78909c);p.setTextAlign(Paint.Align.LEFT);c.drawText(fmt(hi),gl+2*dp,gtop+lab*0.75f,p);c.drawText(fmt(lo),gl+2*dp,gb-3*dp,p);
+            p.setTextAlign(Paint.Align.RIGHT);c.drawText("60초",gr,gb-3*dp,p);
+            if(!Double.isNaN(t.hi)&&t.hi>lo&&t.hi<hi){p.setColor(0x80ff1744);float y=(float)(gb-(t.hi-lo)/(hi-lo)*(gb-gtop));c.drawLine(gl,y,gr,y,p);}
+            path.reset();boolean pen=false;
+            for(int i=0;i<n;i++){if(Float.isNaN(gv[i])){pen=false;continue;}
+                float x=gr-(now-gt[i])*(gr-gl)/Trace.SPAN_MS,y=(float)(gb-(gv[i]-lo)/(hi-lo)*(gb-gtop));y=Math.max(gtop,Math.min(gb,y));
+                if(pen)path.lineTo(x,y);else path.moveTo(x,y);pen=true;}
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.5f*dp);p.setColor(!fresh?0xff546e7a:warn>0?0xffff5252:0xff29b6f6);c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
+            return;
+        }
+        String txt=t.kind==Pages.GEAR?gear(v):d==null?"—":text(idx,d);
+        p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextAlign(Paint.Align.CENTER);p.setColor(t.kind==Pages.GEAR&&fresh?0xff29b6f6:fg);
+        float room=b.height()-lab*1.6f-pad,size=Math.min(Math.min(room*0.9f,(b.width()-2*pad)/Math.max(0.6f,p.measureText(txt)/Math.max(1,p.getTextSize()))),180*dp);
+        p.setTextSize(Math.max(8,size));c.drawText(txt,b.centerX(),b.bottom-pad*0.6f-(room-size)/2-size*0.1f,p);p.setTypeface(Typeface.DEFAULT);
+    }
+    private String ellipsize(String s,float room){if(room<=0)return "";if(p.measureText(s)<=room)return s;while(s.length()>1&&p.measureText(s+"…")>room)s=s.substring(0,s.length()-1);return s+"…";}
+    private static final Map<String,Integer> IDX=new HashMap<String,Integer>();
+    static{for(int i=0;i<Telemetry.LABELS.length;i++)IDX.put(Telemetry.LABELS[i],i);}
+    static int index(String key){Integer i=IDX.get(key);return i==null?-1:i;}
+    /** The dashboard's own text for state values (gear, TCS ON/OFF, ...), else the number. */
+    static String text(int idx,double v){
+        if(idx>=0){String s=Telemetry.label(idx,(float)v);if(s!=null)return s;
+            String u=Telemetry.UNITS[idx];if(u.equals("rpm")||u.equals("km/h")||u.equals("%")||u.equals("km")||u.equals("°C"))return fmt0(v);}
+        return fmt(v);
+    }
+    /** EMS gear 1..7 when driving, else the lever (P R N D M), as the dashboard shows it. */
+    static String gear(Map<String,Double> v){
+        Double g=v.get(Telemetry.LABELS[8]),l=v.get(Telemetry.LABELS[Telemetry.GEAR_SELECTOR]);
+        if(g!=null&&g>=1&&g<=7)return String.valueOf(Math.round(g));
+        if(l!=null){String s=Telemetry.selectorLabel((int)Math.round(l));if(s!=null&&!s.equals("—"))return s;}
+        return g!=null?Telemetry.gearLabel((int)Math.round(g)):"—";
+    }
+    static String fmt0(double v){String s=String.format(Locale.US,"%.0f",v);return s.equals("-0")?"0":s;}
+    static String fmt(double v){double x=Math.abs(v);String s=String.format(Locale.US,x>=100?"%.0f":x>=10?"%.1f":"%.2f",v);return s.matches("-0[.0]*")?s.substring(1):s;}
+
+    // ---- 상태 줄 · 점 · 메뉴 ----
+    private float bar(){return a.prefs.getBoolean("status",true)?26*dp:0;}
+    private void chrome(Canvas c,int w,int h,long now){
+        float bh=bar();
+        if(bh>0){
+            p.setColor(0xd0000000);c.drawRect(0,0,w,bh,p);
+            long age=a.lastAt==0?-1:now-a.lastAt;boolean fresh=age>=0&&age<2000;
+            p.setTextSize((portrait()?11:13)*dp);p.setTextAlign(Paint.Align.LEFT);p.setColor(fresh?0xff66bb6a:0xffffa726);p.setTypeface(Typeface.DEFAULT);
+            String q=(age<0?"수신 없음":(age<1000?age+" ms":age/1000+" 초")+" 전")+" · "+rate+"줄/초"+(a.rtt>=0?" · 지연 "+a.rtt/2+" ms":"")+(a.recorder.on()?" · ● 기록":"");
+            float qw=p.measureText(q);
+            c.drawText(ellipsize("● "+a.statusText(),w-46*dp-qw-12*dp-8*dp),8*dp,bh-8*dp,p);
+            p.setTextAlign(Paint.Align.RIGHT);p.setColor(0xffb0bec5);c.drawText(q,w-46*dp,bh-8*dp,p);
+        }
+        float cx=w-22*dp,cy=bh>0?bh/2:22*dp,rad=11*dp;
+        if(editing){p.setColor(0xff29b6f6);r.set(w-76*dp,cy-12*dp,w-6*dp,cy+12*dp);c.drawRoundRect(r,12*dp,12*dp,p);
+            p.setColor(0xff000000);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(14*dp);c.drawText("완료",w-41*dp,cy+5*dp,p);}
+        else{p.setColor(0xff37474f);c.drawCircle(cx,cy,rad,p);p.setColor(0xffffffff);p.setStrokeWidth(2*dp);
+            for(int i=-1;i<=1;i++)c.drawLine(cx-5*dp,cy+i*4*dp,cx+5*dp,cy+i*4*dp,p);}
+        int n=a.list().size();if(n>1&&!editing){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.page();
+            for(int i=0;i<n;i++){p.setColor(i==pg?0xffffffff:0x60ffffff);c.drawCircle(x0+i*gap,h-8*dp,(i==pg?4:3)*dp,p);}}
+    }
+    private boolean menuHit(float x,float y){float bh=bar(),cy=bh>0?bh/2:22*dp;return x>getWidth()-(editing?80:44)*dp&&y<cy+22*dp;}
+
+    // ---- touch ----
+    private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
+    @Override public boolean onTouchEvent(MotionEvent e){
+        Pages.Page pg=a.current();
+        if(!editing||pg.type!=Pages.FREE){if(editing&&pg.type!=Pages.FREE)editing=false;return gestures.onTouchEvent(e);}
+        List<Pages.Tile> ts=pg.tiles;boolean port=portrait();int cols=Pages.cols(port),rows=Pages.rows(port);
+        float x=e.getX(),y=e.getY();
+        switch(e.getActionMasked()){
+            case MotionEvent.ACTION_DOWN:
+                downX=x;downY=y;moved=false;drag=null;
+                if(menuHit(x,y)){editing=false;a.savePages();return true;}
+                for(Pages.Tile t:ts){float l=t.x*cellW,tp=top+t.y*cellH,rr=l+t.w*cellW,b=tp+t.h*cellH;
+                    if(x>=l&&x<=rr&&y>=tp&&y<=b){drag=t;resize=Math.hypot(x-rr,y-b)<28*dp;ox=t.x;oy=t.y;ow=t.w;oh=t.h;break;}}
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if(Math.hypot(x-downX,y-downY)>10*dp)moved=true;
+                if(drag!=null&&moved){int dx=Math.round((x-downX)/cellW),dy=Math.round((y-downY)/cellH);
+                    if(resize)Pages.set(ts,drag,ox,oy,ow+dx,oh+dy,cols,rows);else Pages.set(ts,drag,ox+dx,oy+dy,ow,oh,cols,rows);}
+                return true;
+            case MotionEvent.ACTION_UP:
+                Pages.Tile t=drag;drag=null;
+                if(moved){a.savePages();return true;}
+                if(t!=null){a.tileDialog(pg,t,false);return true;}
+                if(y>top&&y<top+rows*cellH){int cx=(int)(x/cellW),cy=(int)((y-top)/cellH);
+                    Pages.Tile nt=new Pages.Tile();boolean ok=false;
+                    for(int[] s:new int[][]{{3,2},{2,2},{2,1},{1,1}})if(Pages.set(ts,nt,cx,cy,s[0],s[1],cols,rows)){ok=true;break;}
+                    if(ok){ts.add(nt);a.tileDialog(pg,nt,true);}}
+                return true;
+            default:return true;
+        }
+    }
+}
