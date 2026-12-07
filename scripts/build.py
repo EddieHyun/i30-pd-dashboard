@@ -27,6 +27,7 @@ def main():
     parser.add_argument("--java", default="java")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--version-name")
+    parser.add_argument("--test", action="store_true", help="seconddisplay: debuggable, so its test extras (local, replay, shot..) are read")
     # dashboard: 내비 패치 signs the head unit's own patched navigation with the platform *test* key the factory
     # navigation carries (public AOSP key, scripts/ci_keys.sh). Without it the build works and the patch refuses to run.
     parser.add_argument("--platform-key", type=Path, help="AOSP platform.pk8 (dashboard, optional)")
@@ -141,6 +142,7 @@ def main():
     # --version-name: the release's own name (v1.16.1, test-1120-abc1234) in place of the manifest's, so the installers and
     # the diagnostics can tell which build is on the car. versionCode stays: the head unit refuses a lower one on reinstall.
     named = ["--version-name", args.version_name, "--replace-version"] if args.version_name else []
+    named += ["--debug-mode"] if args.test else []   # a release build leaves them out: the activity is exported
     run("manifest", [aapt2, "link", "-I", sdk, "--manifest", app / "AndroidManifest.xml", *resources, *named,
                      "--min-sdk-version", "17",
                      # seconddisplay runs on a phone: Android 14 refuses targetSdk under 23 (15: under 24); 25 keeps BLUETOOTH an

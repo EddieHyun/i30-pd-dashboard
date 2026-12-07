@@ -52,6 +52,9 @@ public final class Games {
     private int keptCells;
 
     private static double val(Map<String,Double> m,String k){Double d=m.get(k);return d==null?Double.NaN:d;}
+    /** Manual or not, as the car says ("trans":"MT"/"DCT"); the phone's own guess only when the line has none (Telemetry.profile
+     *  took a DCT for MT after 2000 rpm in P, and the gate then opened on the hand brake in D). */
+    public static boolean manual(String trans,boolean guess){return trans==null?guess:"MT".equals(trans);}
     /** One state line (the outlet's values by label). */
     public synchronized void feed(Map<String,Double> v,boolean manual,long now,long wall){
         lastAt=now;this.manual=manual;values=v;

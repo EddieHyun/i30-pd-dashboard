@@ -68,6 +68,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
+        testPath(getIntent());
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         {String lo=getIntent().getStringExtra("local");transport=lo!=null?local(lo):new BtTransport();if(lo!=null)method="시험 소켓";}
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
@@ -96,12 +97,16 @@ public final class MainActivity extends Activity {
             replay(f,in.getFloatExtra("speed",1));}
         feed(in);shots(in);open(in);
     }
+    /** The extras below are the PC's test path (scripts: local socket, replay, shots, pages). The activity is exported (the
+     *  launcher), so a release build drops them all: another app could otherwise point it at its own socket as the car. Only
+     *  a build made with build.py --test (debuggable) reads them. */
+    private void testPath(Intent in){if((getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)==0)in.replaceExtras((Bundle)null);}
     /** --es feed name: the lines of files/name handed in as if the head unit sent them (a cfg line, say): the test path for
      *  what a replay does not carry. */
     private void feed(Intent in){
         String f=in.getStringExtra("feed");if(f==null)return;
         try{BufferedReader r=new BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(new File(getExternalFilesDir(null),f)),"UTF-8"));
-            try{String l;while((l=r.readLine())!=null)handle(l,false);}finally{r.close();}}
+            try{String l;while((l=r.readLine())!=null)handle(l,true);}finally{r.close();}}
         catch(IOException e){Log.w(TAG,"feed "+f,e);}
     }
     /** --es open edits | maint:oil (the test path's way into the edit screens). */
@@ -121,7 +126,7 @@ public final class MainActivity extends Activity {
     }
     /** The test path again on a running display: page, orientation, shift rpm, edit, replay. */
     @Override protected void onNewIntent(Intent in){
-        super.onNewIntent(in);
+        super.onNewIntent(in);testPath(in);
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
@@ -216,22 +221,24 @@ public final class MainActivity extends Activity {
         long now=SystemClock.uptimeMillis();
         if(record&&recorder.on())recorder.line(System.currentTimeMillis(),line);
         boolean state=frame.feed(line);
-        switch(frame.kind){
+        if(!record&&Frame.liveOnly(frame.kind))state=false;   // a replay: what the car keeps or decides (its settings, curve, meter,
+        // records, answers) is not this car now, and it never feeds the games (their stop gate and scores are the connected car's)
+        else switch(frame.kind){
             case Frame.LABELS:remote.labels(frame.labels());break;
             case Frame.HELLO:RemoteState.torque(frame.torque);break;
             case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
             case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
                 runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);prefs.edit().putString("car_cfg",cfg.line()).apply();applyCfg();editsChanged();}});break;}
             case Frame.POWER:if(frame.power!=null)com.veloster.vehicle.PowerCurve.shared().decode(frame.power);break;   // the car's learned curve: 학습 %, RPM bar shades, MAX
-            case Frame.MAINT:if(record){final Map<String,Object> v=frame.maint;runOnUiThread(new Runnable(){public void run(){edits.car(v);sendEdits();editsChanged();}});}break;   // live only: a replay's line is not this car now
-            case Frame.ACK:{final Map<String,Object> v=frame.ack;if(record&&v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
+            case Frame.MAINT:{final Map<String,Object> v=frame.maint;runOnUiThread(new Runnable(){public void run(){edits.car(v);sendEdits();editsChanged();}});break;}
+            case Frame.ACK:{final Map<String,Object> v=frame.ack;if(v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
                 int n=edits.results.size();String top=n>0?edits.results.get(0):null;edits.ack(v);saveEdits();
                 if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
-            games.feed(frame.values,remote.model.profile().trans==com.veloster.vehicle.VehicleProfile.Trans.MT,now,System.currentTimeMillis());
+            if(record)games.feed(frame.values,Games.manual(frame.fields.get("trans"),remote.model.profile().trans==com.veloster.vehicle.VehicleProfile.Trans.MT),now,System.currentTimeMillis());
             values=frame.values;shiftHu="true".equals(frame.fields.get("shift"));warnings();
             for(String k:graphKeys){Trace t=traces.get(k);if(t==null){t=new Trace();traces.put(k,t);}Double d=values.get(k);t.add(now,d==null?Double.NaN:d);}}
         if(frame.kind!=Frame.NONE){if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;}
