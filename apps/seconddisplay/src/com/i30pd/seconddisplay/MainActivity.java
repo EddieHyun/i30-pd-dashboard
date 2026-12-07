@@ -96,12 +96,12 @@ public final class MainActivity extends Activity {
             try{String l;while((l=r.readLine())!=null)handle(l,false);}finally{r.close();}}
         catch(IOException e){Log.w(TAG,"feed "+f,e);}
     }
-    /** --es shot 1080x2400,2400x1080: each page of the set that shape shows, drawn off screen, into files/shots (a second
+    /** --es shot 1080x2400,2400x1080@2.75 (@: the density that phone has; this one's when left out): each page of the set that shape shows, drawn off screen, into files/shots (a second
      *  in, so the replay has filled the values). */
     private void shots(Intent in){
         final String sh=in.getStringExtra("shot");if(sh==null)return;
         board.postDelayed(new Runnable(){public void run(){
-            for(String s:sh.split(",")){String[] p=s.trim().split("x");try{board.shot(Integer.parseInt(p[0]),Integer.parseInt(p[1]),new File(getExternalFilesDir(null),"shots"));}catch(RuntimeException e){Log.w(TAG,"shot "+s,e);}}
+            for(String s:sh.split(",")){String[] p=s.trim().split("[x@]");try{board.shot(Integer.parseInt(p[0]),Integer.parseInt(p[1]),p.length>2?Float.parseFloat(p[2]):0,new File(getExternalFilesDir(null),"shots"));}catch(RuntimeException e){Log.w(TAG,"shot "+s,e);}}
             Log.i(TAG,"shots done");}},3000);
     }
     /** The test path again on a running display: page, orientation, shift rpm, edit, replay. */
@@ -423,7 +423,7 @@ public final class MainActivity extends Activity {
     }
 
     void settings(){
-        final String[] keys={"follow_look","follow_units","night","dim","night_level","orient","keep_on","autostart","shift_rpm","sound","auto_rec","rec_mb","rec_days","theme","status"};
+        final String[] keys={"follow_look","follow_units","night","dim","night_level","orient","keep_on","autostart","shift_rpm","sound","auto_rec","rec_mb","rec_days","theme","bar_hide"};
         String[] items=new String[keys.length];
         String n=prefs.getString("night","auto"),o=prefs.getString("orient","auto");int sr=prefs.getInt("shift_rpm",0);
         boolean got=!cfg.car.isEmpty();
@@ -441,7 +441,7 @@ public final class MainActivity extends Activity {
         items[11]="기록 용량 한도: "+prefs.getInt("rec_mb",500)+" MB";
         items[12]="기록 보관: "+(prefs.getInt("rec_days",30)==0?"기간 없음":prefs.getInt("rec_days",30)+"일");
         items[13]="이 기기 테마 (따로 정할 때): "+prefs.getString("theme","n");
-        items[14]="상태 줄: "+onOff(prefs.getBoolean("status",true));
+        items[14]="상단바: "+(prefs.getBoolean("bar_hide",true)?"4초 뒤 숨김 (누르면 다시 보임)":"늘 보이기");
         dlg("설정").setItems(items,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             String k=keys[w];SharedPreferences.Editor e=prefs.edit();
             if(k.equals("night"))cycle("night",new String[]{"auto","day","night"});
@@ -453,7 +453,7 @@ public final class MainActivity extends Activity {
             else if(k.equals("rec_days")){final int[] dd={7,30,90,365,0};choose("기록 보관",new String[]{"7일","30일","90일","1년","기간 없음"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();}});return;}
             else if(k.equals("theme")){choose("이 기기 테마",Theme.IDS,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();}});return;}
             else if(k.equals("night_level")){level();return;}
-            else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.equals("status")||k.startsWith("follow_");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();
+            else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.equals("bar_hide")||k.startsWith("follow_");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();
                 if(k.startsWith("follow_"))applyCfg();}
             board.nightSet=false;applyScreen();settings();
         }}).show();

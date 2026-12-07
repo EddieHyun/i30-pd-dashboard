@@ -47,7 +47,7 @@ public final class SecondDisplayTest {
 
     static void pages(){
         Pages p=Pages.defaults();
-        check(p.land.size()==9&&p.land.get(0).type==Pages.FREE&&p.land.get(2).screen==5&&p.port.size()==8,"defaults: 9 landscape, 8 portrait");
+        check(p.land.size()==8&&p.land.get(0).type==Pages.FREE&&p.land.get(2).screen==5&&p.port.size()==8,"defaults: 8 landscape, 8 portrait");
         cuts(p);
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))for(Pages.Tile t:pg.tiles){
             check(t.x>=0&&t.y>=0&&t.x+t.w<=Pages.cols(port)&&t.y+t.h<=Pages.rows(port),pg.name+": inside its grid");
@@ -76,7 +76,7 @@ public final class SecondDisplayTest {
         boolean bad=false;try{Pages.parse("{\"x\":1}");}catch(IllegalArgumentException e){bad=true;}check(bad,"not ours: refused");
         bad=false;try{Pages.parse("not json");}catch(IllegalArgumentException e){bad=true;}check(bad,"not JSON: refused");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"free\",\"tiles\":[{\"key\":\"a\",\"x\":0,\"y\":0,\"w\":4,\"h\":4},{\"key\":\"b\",\"x\":1,\"y\":1,\"w\":2,\"h\":2},{\"key\":\"c\",\"kind\":\"what\",\"x\":0,\"y\":11,\"w\":9,\"h\":1}]}]}");
-        check(o.port.get(0).tiles.size()==2&&o.port.get(0).tiles.get(1).w==6&&o.land.size()==9,"overlap dropped, too wide clamped to the portrait grid, unknown kind a number, missing landscape set = default");
+        check(o.port.get(0).tiles.size()==2&&o.port.get(0).tiles.get(1).w==6&&o.land.size()==8,"overlap dropped, too wide clamped to the portrait grid, unknown kind a number, missing landscape set = default");
         Trace tr=new Trace();long[] tt=new long[Trace.N];float[] tv=new float[Trace.N];
         for(int i=0;i<1500;i++)tr.add(i*100L,i);
         int k=tr.copy(149900,tt,tv);check(k==601&&tt[0]==89900&&tv[k-1]==1499,"trace: the last minute, oldest first ("+k+")");
@@ -103,7 +103,7 @@ public final class SecondDisplayTest {
         check(n==10&&Pages.rowsFor(25,true)==null&&Pages.rowsFor(25,false)==null,"전체 조망 · F1 · 레이스 · 클래식 · 택시 placed both ways; others whole");
         List<float[]> w=Pages.cut(null,1080,648);check(w.size()==3&&w.get(2)[4]==0&&w.get(2)[5]==0&&Math.abs(w.get(2)[7]-648)<.01,"whole at 5:3: exactly the screen");
         w=Pages.cut(null,1920,1080);check(Math.abs(w.get(2)[7]-1080)<.01&&Math.abs(w.get(2)[4]-60)<.01&&w.get(1)[6]==1920,"whole on 16:9: full height, the sides from its own edge band");
-        Pages q=Pages.parse(p.toJson());check(q.port.get(4).rows.length==6&&q.port.get(4).rows[1][0]==.7f,"rows kept in JSON");
+        Pages q=Pages.parse(p.toJson());check(q.port.get(4).rows.length==7&&q.port.get(4).rows[1][0]==.7f,"rows kept in JSON");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"dash\",\"screen\":3,\"rows\":[[1,0,0,\"x\",10,5],[0,1,1,1,1],[1,2]]}]}");
         check(o.port.get(0).rows.length==1&&o.port.get(0).rows[0].length==5&&o.port.get(0).rows[0][3]==0,"bad rows: a stray number dropped, share 0 or too short skipped");
     }

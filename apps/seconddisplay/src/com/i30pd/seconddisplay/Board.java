@@ -29,7 +29,7 @@ final class Board extends View {
     final MainActivity a;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final RectF r=new RectF(),q=new RectF();final Path path=new Path();
     final Map<Integer,PitRenderer> renderers=new HashMap<Integer,PitRenderer>();
     boolean editing,night,nightSet;
-    private final GestureDetector gestures;private final float dp;
+    private final GestureDetector gestures;private float dp;
     private int rate,lastLines;private long rateAt;
     private final long[] gt=new long[Trace.N];private final float[] gv=new float[Trace.N];
 
@@ -40,7 +40,7 @@ final class Board extends View {
             @Override public boolean onFling(MotionEvent e1,MotionEvent e2,float vx,float vy){
                 if(e1==null||Math.abs(vx)<Math.abs(vy)*1.5f||Math.abs(e2.getX()-e1.getX())<getWidth()/8f)return false;
                 Board.this.a.go(Board.this.a.page()+(vx<0?1:-1));return true;}
-            @Override public boolean onSingleTapUp(MotionEvent e){if(menuHit(e.getX(),e.getY()))Board.this.a.menu();else taxiTap(e.getX(),e.getY());return true;}
+            @Override public boolean onSingleTapUp(MotionEvent e){if(menuHit(e.getX(),e.getY()))Board.this.a.menu();else{taxiTap(e.getX(),e.getY());showBar();}return true;}
             @Override public void onLongPress(MotionEvent e){Board.this.a.menu();}
         });
     }
@@ -54,7 +54,7 @@ final class Board extends View {
     void pageChanged(){Pages.Page pg=a.current();
         for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
-        invalidate();}
+        showBar();}
     PitRenderer renderer(int s){
         PitRenderer x=renderers.get(s);if(x==null){x=new PitRenderer();renderers.put(s,x);}
         boolean sym=s>ClusterPicker.F1;x.setSymmetric(sym);x.setPage(sym?ClusterPicker.page(s):0);
@@ -72,14 +72,15 @@ final class Board extends View {
     }
     /** The test path's look at another phone shape (MainActivity "shot"): every page of the set that shape shows, drawn
      *  off screen by the same code, as PNGs. */
-    void shot(int w,int h,java.io.File dir){
+    void shot(int w,int h,float density,java.io.File dir){
+        float d0=dp;if(density>0)dp=density;long bu=barUntil;barUntil=0;   // the bar hidden: the page as it stays
         boolean was=a.portrait,ed=editing;int at=a.pageAt[h>w?1:0];a.portrait=h>w;editing=false;dir.mkdirs();
         try{for(int i=0;i<a.list().size();i++){a.pageAt[h>w?1:0]=i;
             android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);c.drawColor(0xff000000);paint(c,w,h);
             java.io.FileOutputStream o=null;try{o=new java.io.FileOutputStream(new java.io.File(dir,(h>w?"port":"land")+"_"+i+"_"+w+"x"+h+".png"));b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,o);}
             catch(java.io.IOException e){android.util.Log.w(MainActivity.TAG,"shot",e);}finally{if(o!=null)try{o.close();}catch(java.io.IOException e){}}
             b.recycle();}}
-        finally{a.pageAt[h>w?1:0]=at;a.portrait=was;editing=ed;pageChanged();}
+        finally{a.pageAt[h>w?1:0]=at;a.portrait=was;editing=ed;dp=d0;barUntil=bu;pageChanged();}
     }
     private void paint(Canvas c,int w,int h){
         long now=SystemClock.uptimeMillis();
@@ -136,8 +137,10 @@ final class Board extends View {
     private void floating(Canvas c,Pages.Page pg,int w,int h,long now){
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
-        int shape=pg.shape,n=FloatPanel.fitCount(shape,4);
-        float fw=FloatPanel.width(shape,n,1),fh=FloatPanel.height(shape,n,1);if(fw<=0||fh<=0)return;
+        int shape=pg.shape,n=0;float fw=0,fh=0,best=-1;
+        for(int m:FloatPanel.counts(shape)){float mw=FloatPanel.width(shape,m,1),mh=FloatPanel.height(shape,m,1);if(mw<=0||mh<=0)continue;
+            float k=Math.min(w/mw,h/mh),cover=k*mw*k*mh;if(cover>best*1.02f){best=cover;n=m;fw=mw;fh=mh;}}   // the count that covers the most of this shape
+        if(n==0)return;
         float k=Math.min(w/fw,h/fh);   // edge to edge on the shorter way
         c.save();c.translate((w-fw*k)/2,(h-fh*k)/2);c.scale(k,k);FloatPanel.draw(c,shape,n,1,q,prof,now);c.restore();
     }
@@ -226,28 +229,60 @@ final class Board extends View {
     static String fmt0(double v){String s=String.format(Locale.US,"%.0f",v);return s.equals("-0")?"0":s;}
     static String fmt(double v){double x=Math.abs(v);String s=String.format(Locale.US,x>=100?"%.0f":x>=10?"%.1f":"%.2f",v);return s.matches("-0[.0]*")?s.substring(1):s;}
 
-    // ---- 상태 줄 · 점 · 메뉴 ----
-    private float bar(){return a.prefs.getBoolean("status",true)?26*dp:0;}
+    // ---- 상단바: one line for the state, the page and the menu, over the page; hides after a while ----
+    /** Until when the bar shows (a tap, a page change, the connection coming or going), and the connection last seen. */
+    private long barUntil=Long.MAX_VALUE;private int linkSeen=-1;
+    static final long BAR_MS=4000;
+    private boolean autoHide(){return a.prefs.getBoolean("bar_hide",true);}
+    /** The room the pages leave for the bar: none while it hides by itself (it is drawn over the page then). */
+    private float bar(){return autoHide()?0:barH();}
+    private float barH(){return 30*dp;}
+    void showBar(){barUntil=SystemClock.uptimeMillis()+BAR_MS;invalidate();}
+    private boolean barShown(long now){return !autoHide()||editing||now<barUntil;}
+    /** 0 connected and fresh, 1 replay, 2 connected but nothing coming, 3 no head unit. */
+    private int link(){return a.replayFile!=null?1:a.link!=null&&a.fresh()?0:a.link!=null?2:3;}
+    private static final int[] LINK_COL={0xff66bb6a,0xff29b6f6,0xffffa726,0xffef5350};
+    private static final String[] LINK_SHORT={"연결됨","재생","수신 없음","연결 끊김"};
+    private String pageName(){Pages.Page pg=a.current();
+        if(pg.type==Pages.DASH)return pg.screen>=0&&pg.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[pg.screen]:"계기판";
+        return pg.type==Pages.FLOAT?"플로팅":pg.name!=null&&!pg.name.isEmpty()?pg.name:"칸";}
     private void chrome(Canvas c,int w,int h,long now){
-        float bh=bar();
-        if(bh>0){
-            p.setColor(0xd0000000);c.drawRect(0,0,w,bh,p);
-            long age=a.lastAt==0?-1:now-a.lastAt;boolean fresh=age>=0&&age<2000;
-            p.setTextSize((portrait()?11:13)*dp);p.setTextAlign(Paint.Align.LEFT);p.setColor(fresh?0xff66bb6a:0xffffa726);p.setTypeface(Typeface.DEFAULT);
-            String q=(age<0?"수신 없음":(age<1000?age+" ms":age/1000+" 초")+" 전")+" · "+rate+"줄/초"+(a.rtt>=0?" · 지연 "+a.rtt/2+" ms":"")+(a.recorder.on()?" · ● 기록":"");
-            float qw=p.measureText(q);
-            c.drawText(ellipsize("● "+a.statusText(),w-46*dp-qw-12*dp-8*dp),8*dp,bh-8*dp,p);
-            p.setTextAlign(Paint.Align.RIGHT);p.setColor(0xffb0bec5);c.drawText(q,w-46*dp,bh-8*dp,p);
-        }
-        float cx=w-22*dp,cy=bh>0?bh/2:22*dp,rad=11*dp;
+        int lk=link();if(lk!=linkSeen){if(linkSeen>=0)barUntil=now+BAR_MS;linkSeen=lk;}   // came or went: show it again
+        if(barUntil==Long.MAX_VALUE)barUntil=now+BAR_MS;
+        boolean show=barShown(now);
+        if(!show){p.setColor(LINK_COL[lk]);c.drawCircle(9*dp,9*dp,4*dp,p);return;}   // hidden: the connection's dot stays
+        float bh=barH(),cy=bh/2,base=cy+5*dp;
+        p.setColor(0xe0000000);c.drawRect(0,0,w,bh,p);p.setTypeface(Typeface.DEFAULT);
+        p.setColor(LINK_COL[lk]);c.drawCircle(14*dp,cy,5*dp,p);
+        float menuL=w-44*dp,x=26*dp;
+        // the middle: the page's name and the time
+        java.util.Calendar cal=java.util.Calendar.getInstance();int hh=cal.get(java.util.Calendar.HOUR_OF_DAY),mm=cal.get(java.util.Calendar.MINUTE);
+        String mid=pageName()+"  "+(a.cfg.clock12?((hh+11)%12+1)+":"+(mm<10?"0":"")+mm:(hh<10?"0":"")+hh+":"+(mm<10?"0":"")+mm);
+        p.setTextSize(15*dp);p.setTypeface(Typeface.DEFAULT_BOLD);float mw=p.measureText(mid);
+        float midL=Math.max(w/2f-mw/2,x+p.measureText("  ")+60*dp);
+        // the left: the state, the long one when it fits, the short one when not
+        p.setTextSize(13*dp);p.setTypeface(Typeface.DEFAULT);String st=a.statusText(),sh=LINK_SHORT[lk];
+        String left=p.measureText(st)<=midL-x-10*dp?st:sh;
+        if(p.measureText(left)>midL-x-10*dp){left="";midL=x;}
+        p.setTextAlign(Paint.Align.LEFT);p.setColor(LINK_COL[lk]);c.drawText(left,x,base,p);
+        if(midL+mw>menuL-8*dp){midL=x+p.measureText(left)+10*dp;mid=pageName();p.setTextSize(15*dp);p.setTypeface(Typeface.DEFAULT_BOLD);mw=p.measureText(mid);}
+        p.setTextSize(15*dp);p.setTypeface(Typeface.DEFAULT_BOLD);p.setColor(0xffeceff1);c.drawText(ellipsize(mid,menuL-8*dp-midL),midL,base,p);p.setTypeface(Typeface.DEFAULT);
+        // the right: how the lines come, when there is room
+        long age=a.lastAt==0?-1:now-a.lastAt;
+        String q=(age<0?"":(age<1000?age+" ms":age/1000+" 초")+" 전 · ")+rate+"줄/초"+(a.rtt>=0?" · 지연 "+a.rtt/2+" ms":"")+(a.recorder.on()?" · ● 기록":"");
+        p.setTextSize(12*dp);p.setTextAlign(Paint.Align.RIGHT);p.setColor(0xffb0bec5);
+        if(p.measureText(q)<menuL-8*dp-(midL+mw+12*dp))c.drawText(q,menuL-8*dp,base,p);
+        else if(a.recorder.on()&&p.measureText("● 기록")<menuL-8*dp-(midL+mw+12*dp)){p.setColor(0xffef5350);c.drawText("● 기록",menuL-8*dp,base,p);}
+        float cx=w-22*dp,rad=11*dp;
         if(editing){p.setColor(0xff29b6f6);r.set(w-76*dp,cy-12*dp,w-6*dp,cy+12*dp);c.drawRoundRect(r,12*dp,12*dp,p);
             p.setColor(0xff000000);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(14*dp);c.drawText("완료",w-41*dp,cy+5*dp,p);}
         else{p.setColor(0xff37474f);c.drawCircle(cx,cy,rad,p);p.setColor(0xffffffff);p.setStrokeWidth(2*dp);
             for(int i=-1;i<=1;i++)c.drawLine(cx-5*dp,cy+i*4*dp,cx+5*dp,cy+i*4*dp,p);}
         int n=a.list().size();if(n>1&&!editing){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.page();
             for(int i=0;i<n;i++){p.setColor(i==pg?0xffffffff:0x60ffffff);c.drawCircle(x0+i*gap,h-8*dp,(i==pg?4:3)*dp,p);}}
+        if(autoHide()&&!editing)postInvalidateDelayed(Math.max(16,barUntil-now));
     }
-    private boolean menuHit(float x,float y){float bh=bar(),cy=bh>0?bh/2:22*dp;return x>getWidth()-(editing?80:44)*dp&&y<cy+22*dp;}
+    private boolean menuHit(float x,float y){return barShown(SystemClock.uptimeMillis())&&x>getWidth()-(editing?80:44)*dp&&y<barH()+8*dp;}
 
     // ---- touch ----
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
