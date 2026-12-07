@@ -69,7 +69,8 @@ public final class Frame {
         fields(line.substring(0,v));
         values=out;kind=STATE;return true;
     }
-    private void fields(String s){Matcher m=FIELD.matcher(s);while(m.find())fields.put(m.group(1),m.group(2).replace("\"",""));}
+    private void fields(String s){fields.clear();Matcher m=FIELD.matcher(s);   // this line's only: no stale "shift", no growth from noise
+        while(m.find())fields.put(m.group(1),m.group(2).replace("\"",""));}
     private int num(String k,int d){try{return Integer.parseInt(fields.get(k));}catch(RuntimeException e){return d;}}
 
     /** A command line for the sender (CarOutlet.command). */

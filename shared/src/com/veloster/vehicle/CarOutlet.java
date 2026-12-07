@@ -109,10 +109,17 @@ public final class CarOutlet {
         if(c.equals("taxi")){java.util.regex.Matcher a=java.util.regex.Pattern.compile("\"a\"\\s*:\\s*\"(button|receipt)\"").matcher(line);
             if(!a.find()||taxiCmds.size()>=4)return "{\"ack\":\"taxi\",\"ok\":false}";
             taxiCmds.add(a.group(1));return "{\"ack\":\"taxi\",\"a\":\""+a.group(1)+"\"}";}
-        if(c.equals("edit")){if(editCmds.size()>=32)return "{\"ack\":\"edit\",\"id\":-1,\"state\":\"refused\",\"what\":\"\",\"why\":\"한꺼번에 너무 많음\"}";
+        if(c.equals("edit")){if(editCmds.size()>=32)return "{\"ack\":\"edit\",\"id\":-1,\"state\":\"refused\",\"what\":\"\",\"why\":\"요청 과다\"}";
             editCmds.add(line);return null;}   // answered from the main thread (reply)
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
+    }
+    /** readLine with a cap: a client's line over 16 KB is dropped whole ("", not a command), so a client that never sends
+     *  a newline cannot grow the head unit's memory. null at the end of the stream. */
+    static String readLine(java.io.Reader r,StringBuilder b)throws IOException{
+        b.setLength(0);boolean over=false;int c;
+        while((c=r.read())>=0){if(c=='\n')return over?"":b.toString();if(c=='\r')continue;if(b.length()<16384)b.append((char)c);else over=true;}
+        return b.length()>0&&!over?b.toString():null;
     }
     /** The client asked for a recording (command "rec"). */
     public static volatile boolean remoteRec;
@@ -125,8 +132,8 @@ public final class CarOutlet {
         int ts=-1,ms=-1;
         Thread rx=null;
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
-            try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;
-                while((l=r.readLine())!=null){String a=command(l);if(a!=null)send(out,a);}}
+            try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
+                while((l=readLine(r,buf))!=null){String a=command(l);if(a!=null)send(out,a);}}
             catch(IOException e){/* the client went away: the writer finds out on its next line */}}};rx.setDaemon(true);rx.start();}
         try{
             long sent=-1,last=System.currentTimeMillis();
