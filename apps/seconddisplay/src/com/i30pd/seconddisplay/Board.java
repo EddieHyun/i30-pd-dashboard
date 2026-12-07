@@ -167,7 +167,7 @@ final class Board extends View {
             if(editing){p.setColor(0xff29b6f6);c.drawCircle(r.right-6*dp,r.bottom-6*dp,7*dp,p);}
         }
         if(editing){p.setTextAlign(Paint.Align.CENTER);p.setTextSize(13*dp);p.setColor(0xff80cbc4);
-            c.drawText("빈 곳 = 칸 추가 · 끌기 = 옮기기 · 파란 점 = 크기 · 칸 누르기 = 값·모양·경고",w/2f,h-7*dp,p);}
+            c.drawText("빈 곳: 추가 · 끌기: 이동 · 파란 점: 크기 · 누르기: 편집",w/2f,h-7*dp,p);}
     }
     /** One tile in rect b (both sets draw with this). */
     private void tile(Canvas c,Pages.Tile t,RectF b,Map<String,Double> v,boolean fresh,long now){

@@ -31,9 +31,11 @@ public final class Edits {
             +",\"every_km\":"+everyKm+",\"every_mo\":"+everyMo+",\"dot\":"+dot+"}",at);
     }
     /** A setting edit (Boolean, Integer, Float or String). */
-    public Edit setting(String key,Object v,long at){
+    public Edit setting(String key,Object v,long at){return setting(key,v,at,key);}
+    /** what: the setting's name as the list shows it. */
+    public Edit setting(String key,Object v,long at,String what){
         String j=v instanceof String?"\""+((String)v).replace("\\","\\\\").replace("\"","\\\"")+"\"":String.valueOf(v);
-        return add("key:"+key,key,"{\"cmd\":\"edit\",\"id\":%d,\"at\":"+at+",\"key\":\""+key+"\",\"v\":"+j+"}",at);
+        return add("key:"+key,what,"{\"cmd\":\"edit\",\"id\":%d,\"at\":"+at+",\"key\":\""+key+"\",\"v\":"+j+"}",at);
     }
     private Edit add(String slot,String what,String fmt,long at){
         for(Iterator<Edit> i=pending.iterator();i.hasNext();){Edit e=i.next();if(slot.equals(slotOf(e)))i.remove();}   // the newer edit replaces the waiting one
@@ -57,10 +59,10 @@ public final class Edits {
         Object o=a.get("id");if(!(o instanceof Number))return;int id=((Number)o).intValue();
         String state=String.valueOf(a.get("state")),why=a.get("why") instanceof String?(String)a.get("why"):"";
         for(Iterator<Edit> i=pending.iterator();i.hasNext();){Edit e=i.next();if(e.id!=id)continue;
-            if(state.equals("waiting")){e.waiting=true;result(e.what+": 차가 멈추면 적용 (주행 중)");return;}
+            if(state.equals("waiting")){e.waiting=true;result(e.what+": 정차 시 적용");return;}
             i.remove();
-            result(e.what+": "+(state.equals("saved")?"차에 저장됨 · 폰 값 (더 나중 수정)":state.equals("applied")?"차에 적용됨 · 폰 값 (더 나중 수정)"
-                :state.equals("older")?"차 값 유지 · 차에서 더 나중에 고침":"거절 · "+why));
+            result(e.what+": "+(state.equals("saved")?"저장됨 · 폰 값":state.equals("applied")?"적용됨 · 폰 값"
+                :state.equals("older")?"차 값 유지 · 차 수정이 최신":"거절 · "+why));
             return;}
     }
     private void result(String s){results.add(0,s);while(results.size()>8)results.remove(results.size()-1);}
