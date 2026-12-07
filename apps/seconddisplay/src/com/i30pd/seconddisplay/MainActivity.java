@@ -399,7 +399,7 @@ public final class MainActivity extends Activity {
         final List<Pages.Page> l=list();final List<String> items=new ArrayList<String>();
         for(int i=0;i<l.size();i++)items.add((i==page()?"▶ ":"   ")+(i+1)+". "+pageName(l.get(i)));
         final int n=l.size();
-        items.add("＋ 칸 배치 페이지 (빈 것)");items.add("＋ 계기판 화면");items.add("＋ 주행 · 성능 · 상태");items.add("＋ 플로팅 모양");items.add("내보내기 (공유)");items.add("가져오기 (클립보드)");items.add("가져오기 (파일)");items.add(setName()+" 페이지 처음 상태로");items.add("＋ 게임");
+        items.add("＋ 빈 칸 페이지");items.add("＋ 계기판 화면");items.add("＋ 주행 · 성능 · 상태");items.add("＋ 플로팅 모양");items.add("내보내기 (공유)");items.add("가져오기 (클립보드)");items.add("가져오기 (파일)");items.add(setName()+" 페이지 처음 상태로");items.add("＋ 게임");
         dlg(setName()+" 페이지 "+n+"개 · 돌리면 "+(portrait?"가로":"세로")+" 목록").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             if(w<n){pageActions(w);return;}
             switch(w-n){
@@ -512,25 +512,25 @@ public final class MainActivity extends Activity {
         String[] items=new String[keys.length];
         String n=prefs.getString("night","auto"),o=prefs.getString("orient","auto");int sr=prefs.getInt("shift_rpm",0);
         boolean got=!cfg.car.isEmpty();
-        items[0]="색 · 테마: "+(prefs.getBoolean("follow_look",true)?"차량 설정 따르기":"이 기기에서 따로 정하기")+(got?"":" (아직 받은 설정 없음)");
-        items[1]="단위 · 표시 (언어 · RPM 단위 · 시계 · 변속 목표 · 칸 구성 등): "+(prefs.getBoolean("follow_units",true)?"차량 설정 따르기":"이 기기에서 따로 정하기");
-        items[2]="밤 판단: "+(n.equals("auto")?"자동 (미등 · 저녁 7시~아침 7시)":n.equals("day")?"항상 낮":"항상 밤");
+        items[0]="색 · 테마: "+(prefs.getBoolean("follow_look",true)?"차 설정 따름":"이 기기 설정")+(got?"":" (받은 설정 없음)");
+        items[1]="단위 · 표시: "+(prefs.getBoolean("follow_units",true)?"차 설정 따름":"이 기기 설정");
+        items[2]="밤 판단: "+(n.equals("auto")?"자동 (미등 · 19~7시)":n.equals("day")?"항상 낮":"항상 밤");
         items[3]="밤에 화면 어둡게: "+onOff(prefs.getBoolean("dim",false));
         items[4]="밤 밝기: "+prefs.getInt("night_level",30)+" %";
         items[5]="화면 방향: "+(o.equals("auto")?"자동":o.equals("land")?"가로 고정":"세로 고정");
         items[6]="화면 켜짐 유지: "+onOff(prefs.getBoolean("keep_on",true));
-        items[7]="충전하면 자동 실행: "+onOff(prefs.getBoolean("autostart",false));
-        items[8]="변속 램프: "+(sr<0?"끔":sr==0?"헤드유닛 판정 따름":sr+" rpm 이상");
+        items[7]="충전 시 자동 실행: "+onOff(prefs.getBoolean("autostart",false));
+        items[8]="변속 램프: "+(sr<0?"끔":sr==0?"차 판정":sr+" rpm 이상");
         items[9]="경고 소리: "+onOff(prefs.getBoolean("sound",true));
-        items[10]="연결되면 자동 기록: "+onOff(prefs.getBoolean("auto_rec",true));
+        items[10]="연결 시 자동 기록: "+onOff(prefs.getBoolean("auto_rec",true));
         items[11]="기록 용량 한도: "+prefs.getInt("rec_mb",500)+" MB";
         items[12]="기록 보관: "+(prefs.getInt("rec_days",30)==0?"기간 없음":prefs.getInt("rec_days",30)+"일");
-        items[13]="이 기기 테마 (따로 정할 때): "+prefs.getString("theme","n");
+        items[13]="이 기기 테마: "+prefs.getString("theme","n");
         dlg("설정").setItems(items,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             String k=keys[w];SharedPreferences.Editor e=prefs.edit();
             if(k.equals("night"))cycle("night",new String[]{"auto","day","night"});
             else if(k.equals("orient"))cycle("orient",new String[]{"auto","land","port"});
-            else if(k.equals("shift_rpm")){choose("변속 램프",new String[]{"끔","헤드유닛 판정 따름","4500","5000","5500","6000","6500","직접 입력"},new Pick(){public void picked(int v){
+            else if(k.equals("shift_rpm")){choose("변속 램프",new String[]{"끔","차 판정","4500","5000","5500","6000","6500","직접 입력"},new Pick(){public void picked(int v){
                 if(v==7){text("변속 램프 rpm",String.valueOf(Math.max(0,prefs.getInt("shift_rpm",0))),true,new Text(){public void done(String s){try{prefs.edit().putInt("shift_rpm",Integer.parseInt(s)).apply();}catch(NumberFormatException x){toast("숫자만");}}});return;}
                 prefs.edit().putInt("shift_rpm",v==0?-1:v==1?0:4000+500*(v-1)).apply();}});return;}
             else if(k.equals("rec_mb")){final int[] mb={100,200,500,1000,2000};choose("기록 용량 한도",new String[]{"100 MB","200 MB","500 MB","1000 MB","2000 MB"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();}});return;}
@@ -568,14 +568,14 @@ public final class MainActivity extends Activity {
         final EditText name=new EditText(this);name.setHint("이름 · 빈칸 기본");name.setText(t.name);name.setSingleLine();
         final EditText min=new EditText(this);min.setHint("최소 · 빈칸 자동");num(min,t.min);
         final EditText max=new EditText(this);max.setHint("최대 · 빈칸 자동");num(max,t.max);
-        final EditText hi=new EditText(this);hi.setHint("경고: 이 값 이상 (비우면 없음)");num(hi,t.hi);
-        final EditText lo=new EditText(this);lo.setHint("경고: 이 값 이하 (비우면 없음)");num(lo,t.lo);
+        final EditText hi=new EditText(this);hi.setHint("경고 ≥ · 빈칸 없음");num(hi,t.hi);
+        final EditText lo=new EditText(this);lo.setHint("경고 ≤ · 빈칸 없음");num(lo,t.lo);
         final CheckBox snd=new CheckBox(this);snd.setText("경고 때 소리");snd.setChecked(t.sound);
         for(View v:new View[]{key,kind,name,min,max,hi,lo,snd})l.addView(v);
         android.widget.ScrollView sv=new android.widget.ScrollView(this);sv.addView(l);
         final String[] chosen={t.key};final int[] look={t.kind};
-        final Runnable show=new Runnable(){public void run(){key.setText("값: "+(look[0]==Pages.GEAR?"(단수: EMS 기어 · 변속 레버)":chosen[0].isEmpty()?"(누르면 고르기)":chosen[0]));
-            kind.setText("모양: "+Pages.KIND_NAMES[look[0]]+"  (누르면 바꾸기)");}};show.run();
+        final Runnable show=new Runnable(){public void run(){key.setText("값: "+(look[0]==Pages.GEAR?"(단수)":chosen[0].isEmpty()?"선택 ›":chosen[0]));
+            kind.setText("모양: "+Pages.KIND_NAMES[look[0]]+"  ›");}};show.run();
         key.setOnClickListener(new View.OnClickListener(){public void onClick(View v){pickValue(new Text(){public void done(String s){chosen[0]=s;show.run();}});}});
         kind.setOnClickListener(new View.OnClickListener(){public void onClick(View v){dlg("모양").setItems(Pages.KIND_NAMES,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){look[0]=w;show.run();}}).show();}});
         final List<Pages.Tile> ts=p.tiles;

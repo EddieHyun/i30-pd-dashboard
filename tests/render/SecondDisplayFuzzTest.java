@@ -64,6 +64,7 @@ public final class SecondDisplayFuzzTest {
             check(CarOutlet.command(CarOutlet.readLine(in,buf)).equals("{\"pong\":7}"),"the next line read");
             check(CarOutlet.readLine(in,buf)==null,"a too-long tail at the end: gone");}
         catch(java.io.IOException x){throw new AssertionError(x);}
+        cfg.merge(null,true);cfg.apply(true,"n",true);Theme.select("n");com.veloster.i18n.UiText.configure("ko","ko");   // what the next test expects
         System.out.println("PASS SecondDisplayFuzzTest: "+fed+" broken lines to the phone, "+cmdN+" to the car, no throw, back on the next good line");
     }
     @SuppressWarnings("unchecked")
@@ -72,7 +73,7 @@ public final class SecondDisplayFuzzTest {
             boolean state=f.feed(s);
             if(state){rs.apply(f.values,f.fields.get("fuel"),f.fields.get("trans"),1000);return;}
             switch(f.kind){
-                case Frame.CFG:cfg.merge(f.cfg,f.cfgFull);break;
+                case Frame.CFG:cfg.merge(f.cfg,f.cfgFull);cfg.apply(true,"n",true);break;
                 case Frame.TAXI:RemoteConfig.taxi(f.taxi);break;
                 case Frame.MAINT:e.car(f.maint);e.odo();for(MaintItems.Id it:MaintItems.Id.values())e.carRec(it);e.due();break;
                 case Frame.ACK:{Map<String,Object> v=f.ack;if(v!=null&&"edit".equals(v.get("ack")))e.ack(v);break;}
