@@ -186,6 +186,8 @@ final class PixelCluster extends ClusterKit {
     private String lastGear="";
 
     PixelCluster(boolean chase){this.chase=chase;}
+    /** false: the scene only (the phone's game page draws its own numbers over it): no HUD, music box or 앞차 피하기. */
+    boolean hud=true;
     /** 앞차 피하기 (Arcade view only); parkedNow: speed 0 in P / park brake this frame (the HUD's hint). */
     final ArcadeGame game=new ArcadeGame(7);
     private boolean parkedNow;
@@ -250,7 +252,7 @@ final class PixelCluster extends ClusterKit {
         if(chase){
             float steer=v(Telemetry.STEERING);
             parkedNow=!Float.isNaN(v)&&v<1&&("P".equals(g)||prof.trans==VehicleProfile.Trans.MT&&v(Telemetry.PARK_BRAKE)>0);
-            game.update(now,dt,parkedNow,Telemetry.braking(v(Telemetry.BRAKE_SWITCH),v(10)),v(10),steer);   // v(): the shown angle, right positive
+            game.update(now,dt,parkedNow&&hud,Telemetry.braking(v(Telemetry.BRAKE_SWITCH),v(10)),v(10),steer);   // v(): the shown angle, right positive
             if(game.on()){scroll=game.pos;curve+=(game.curve*1.3f-curve)*Math.min(1,dt*2.2f);bgX+=curve*game.kmh()*dt*0.05f;}   // the game's road: it bends by itself, the skyline turns only with it
             else{scroll+=vk*dt*0.06f;
             float turn=Float.isNaN(steer)?0:Math.max(-1.3f,Math.min(1.3f,-steer/110f));   // the road bends with the steering wheel (steer left -> road curves left), not lateral G
@@ -271,6 +273,7 @@ final class PixelCluster extends ClusterKit {
             if(game.on()&&hit>=0&&hit<FLASH_MS)fill(c,0,52,800,480,0xd8ffffff);   // and the screen flashes white for a moment
         }
         else{scroll+=vk*dt*1.4f;sideScene(c,vk,brake,left,boost,rpm);}
+        if(!hud)return;
         hud(c,g,rpm,boost,v);
         musicNotes(c,vk);
         if(musicPanel())drawMusic(c);

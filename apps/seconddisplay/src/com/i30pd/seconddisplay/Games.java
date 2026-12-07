@@ -1,0 +1,83 @@
+package com.i30pd.seconddisplay;
+
+import java.io.File;
+import java.util.Map;
+
+/** The phone's games and what the app touches of them: feed() with every state line (on any page, so a drive keeps
+ *  scoring while another page shows), the lap page's frame and the taps. Speed, lever and park brake come from the car's
+ *  own values only. Locked: the screen and the line thread both go through this object. Plain Java: host-tested. */
+public final class Games {
+    public static final int SMOOTH=0,LAP=1;
+    public static final String[] NAMES={"매끄러움 콤보","서킷 한 바퀴"};
+    /** A drive ends after this long with the engine off or nothing coming. */
+    public static final long END_MS=60000,NOTICE_MS=3000;
+    /** Touch actions (MotionEvent's numbers). */
+    public static final int DOWN=0,UP=1,MOVE=2,CANCEL=3;
+    /** Tap areas the view lays out each frame (screen px under the bar): left, centre, right. */
+    public static final int B_LEFT=0,B_CENTER=1,B_RIGHT=2;
+    public final float[][] btn=new float[3][];
+
+    public final GameStore store;
+    public final LapGame lap=new LapGame();
+    /** The drive being scored (null between drives), and the one that ended in this run (its breaks in detail). */
+    public SmoothCombo drive,last;
+    public boolean lastBest;
+    /** The lap that just ended: its place in the top 5 (-1 none). */
+    public int place=-1;
+    public long lastAt;public double kmh=Double.NaN,sel=Double.NaN,gear=Double.NaN,park=Double.NaN,rpm=Double.NaN;public boolean manual;
+    public String notice;public long noticeAt;
+    private long quiet;private boolean saved;private int downBtn=-1;
+
+    public Games(File dir){store=new GameStore(dir);lap.ghost=store.ghost(lap.id());}
+
+    private static double val(Map<String,Double> m,String k){Double d=m.get(k);return d==null?Double.NaN:d;}
+    /** One state line (the outlet's values by label). */
+    public synchronized void feed(Map<String,Double> v,boolean manual,long now,long wall){
+        lastAt=now;this.manual=manual;
+        kmh=val(v,"차량 속도");sel=val(v,"변속 레버");gear=val(v,"EMS 기어");park=val(v,"주차 브레이크");rpm=val(v,"엔진 회전수");
+        if(drive==null&&kmh>=SmoothCombo.MIN_KMH)drive=new SmoothCombo(now);
+        if(drive==null)return;
+        drive.feed(now,kmh,val(v,"횡가속"),val(v,"종가속"),val(v,"브레이크 압력"),val(v,"가속 페달"));
+        if(rpm>0)quiet=0;else if(quiet==0)quiet=now;
+        if(quiet>0&&now-quiet>=END_MS)finish(wall);
+    }
+    /** Nothing came for a minute: the drive ends (call now and then; the screen does). */
+    public synchronized void tick(long now,long wall){if(drive!=null&&lastAt>0&&now-lastAt>=END_MS)finish(wall);}
+    private void finish(long wall){lastBest=store.add(drive,wall);last=drive;drive=null;quiet=0;}
+
+    public boolean fresh(long now){return ParkGate.fresh(lastAt,now);}
+    /** 0 km/h with fresh values: the 매끄러움 page takes touches. */
+    public boolean still(long now){return ParkGate.still(lastAt,now,kmh);}
+    /** P (6MT: park brake) and 0 km/h with fresh values: the lap game may run. */
+    public boolean parked(long now){return ParkGate.open(lastAt,now,kmh,sel,gear,park,manual);}
+    public boolean playing(){return lap.state==LapGame.COUNT||lap.state==LapGame.PLAY;}
+
+    /** The lap page, each frame: plays dt seconds on, keeps a finished lap. True: the gate is shut, leave the page (a run in
+     *  progress is thrown away, unrecorded). */
+    public synchronized boolean lapFrame(long now,double dt){
+        if(!parked(now)){
+            if(playing()){lap.abort();say("움직임 · 기록 안 함",now);}else say("P · 정차 시만",now);
+            return true;}
+        lap.advance(dt);
+        if(lap.state==LapGame.DONE&&!saved){saved=true;place=store.lap(lap.id(),lap.ms,lap.run());if(place==0)lap.ghost=lap.run();}
+        return false;
+    }
+    void say(String s,long now){notice=s;noticeAt=now;}
+    /** The notice line while it lasts, else null. */
+    public synchronized String notice(long now){return notice!=null&&now-noticeAt<NOTICE_MS?notice:null;}
+
+    /** A touch on a game page (x, y under the bar; w its width). True: used or dropped (locked); false: the page's swipe. */
+    public synchronized boolean touch(int game,int action,float x,float y,float w,long now){
+        if(game==SMOOTH)return !still(now);   // nothing to press, only locked while moving
+        if(!parked(now))return true;
+        if(playing()){lap.steer=action==UP||action==CANCEL?0:x<w/2?-1:1;return true;}
+        int b=hit(x,y);
+        if(action==DOWN){downBtn=b;return false;}
+        if(action!=UP||b<0||b!=downBtn)return false;
+        downBtn=-1;
+        if(b==B_CENTER){lap.start();saved=false;place=-1;}
+        else{lap.select(lap.track+(b==B_LEFT?-1:1));lap.ghost=store.ghost(lap.id());place=-1;}
+        return true;
+    }
+    private int hit(float x,float y){for(int i=0;i<btn.length;i++){float[] r=btn[i];if(r!=null&&x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3])return i;}return -1;}
+}
