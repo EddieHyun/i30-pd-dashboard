@@ -1023,12 +1023,18 @@ public final class VehicleDash extends View implements Runnable {
         public long now(){return System.currentTimeMillis();}
         public MaintItems.Store store(){return maintStore;}
         public Object pref(String k){return engineCtx.getSharedPreferences("pit_vehicle_ui",0).getAll().get(k);}
-        public long prefAt(String k){return engineCtx.getSharedPreferences(SYNC_AT,0).getLong(k,0);}
+        /** When the car's value last changed. The listener (maintAttach) stamps changes while the dashboard runs; a change
+         *  made without it (the floating window, an import, an older version) shows as a value that differs from the last
+         *  one seen ("v:" + key) and is stamped now (later than it was: the car's value is favoured). */
+        public long prefAt(String k){SharedPreferences a=engineCtx.getSharedPreferences(SYNC_AT,0);String cur=String.valueOf(pref(k)),was=a.getString("v:"+k,null);
+            if(was!=null&&!was.equals(cur)){long t=System.currentTimeMillis();a.edit().putLong(k,t).putString("v:"+k,cur).apply();return t;}
+            if(was==null)a.edit().putString("v:"+k,cur).apply();
+            return a.getLong(k,0);}
         public void apply(java.util.Map<String,Object> v,java.util.Map<String,Long> at){
             SharedPreferences.Editor e=engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit(),ea=engineCtx.getSharedPreferences(SYNC_AT,0).edit();
             for(java.util.Map.Entry<String,Object> x:v.entrySet()){Object o=x.getValue();String k=x.getKey();
                 if(o instanceof Integer)e.putInt(k,(Integer)o);else if(o instanceof Boolean)e.putBoolean(k,(Boolean)o);else if(o instanceof Float)e.putFloat(k,(Float)o);else e.putString(k,String.valueOf(o));
-                ea.putLong(k,at.get(k));}
+                ea.putLong(k,at.get(k));ea.putString("v:"+k,String.valueOf(o));}
             applyingRemote=true;try{e.commit();ea.commit();}finally{applyingRemote=false;}
             final VehicleDash d=current.get();
             if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){d.restartApp();}},1500);   // the dashboard reads its settings at start (as the USB import); the answers go out first
@@ -1210,7 +1216,7 @@ public final class VehicleDash extends View implements Runnable {
         MaintenanceCluster.store=maintStore;MaintLog.attach(maintStore);
         final SharedPreferences at=c.getApplicationContext().getSharedPreferences(SYNC_AT,0);
         syncStamp=new SharedPreferences.OnSharedPreferenceChangeListener(){public void onSharedPreferenceChanged(SharedPreferences q,String k){
-            if(!applyingRemote&&CarOutlet.synced(k))at.edit().putLong(k,System.currentTimeMillis()).apply();}};   // the later edit wins (RemoteEdits): the car's own changes are stamped too
+            if(!applyingRemote&&CarOutlet.synced(k))at.edit().putLong(k,System.currentTimeMillis()).putString("v:"+k,String.valueOf(q.getAll().get(k))).apply();}};   // the later edit wins (RemoteEdits): the car's own changes are stamped too
         p.registerOnSharedPreferenceChangeListener(syncStamp);
         String n=at.getString(NOTICE,null);if(n!=null){PitRenderer.maintBanner=n;PitRenderer.maintBannerUntil=0;at.edit().remove(NOTICE).apply();}
         if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;}   // 정식: no learning, a saved curve is left alone
