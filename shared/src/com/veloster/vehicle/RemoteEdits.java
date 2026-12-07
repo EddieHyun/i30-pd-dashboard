@@ -60,7 +60,7 @@ public final class RemoteEdits {
         Map<String,Object> v=new TreeMap<String,Object>(waiting);Map<String,Long> a=new TreeMap<String,Long>(waitingAt);
         for(Map.Entry<String,Integer> e:waitingId.entrySet())out.add(ack(e.getValue(),"applied",e.getKey(),""));
         waiting.clear();waitingAt.clear();waitingId.clear();
-        car.notice("폰 설정 적용: "+join(v.keySet()));
+        car.notice("폰 설정 적용 · "+v.size()+"개");
         car.apply(v,a);
         return out;
     }
@@ -123,5 +123,4 @@ public final class RemoteEdits {
         return "{\"ack\":\"edit\",\"id\":"+id+",\"state\":\""+state+"\",\"what\":\""+esc(what)+"\""+(why.isEmpty()?"":",\"why\":\""+esc(why)+"\"")+"}";}
     private static String esc(String s){return s.replace("\\","\\\\").replace("\"","\\\"");}
     private static int i(Object o,int d){return o instanceof Integer?(Integer)o:o instanceof Long?(int)(long)(Long)o:d;}
-    private static String join(java.util.Collection<String> c){StringBuilder b=new StringBuilder();for(String s:c)b.append(b.length()>0?", ":"").append(s);return b.toString();}
 }
