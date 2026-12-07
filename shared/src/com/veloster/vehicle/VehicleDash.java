@@ -560,6 +560,21 @@ public final class VehicleDash extends View implements Runnable {
                 p.edit().putBoolean(SettingsBackup.ASKED,true).apply();
             }}).show();
     }
+    /** The phone's settings (RemoteEdits, CarOutlet.SYNC) in place, read as the start reads them; the kept bitmaps go so
+     *  every screen draws in the new look (a theme change fades, Crossfade). An unreadable value: the restart as before. */
+    private void applySynced(){
+        SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);
+        try{Theme.select(p.getString("theme","n"));CarPaint.select(p.getString("car_paint","blue"));Weather.selectSky(p.getString("sky_8bit","auto"));
+            modeColor=p.getBoolean("mode_color",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);
+            Telemetry.setTorqueUnit(p.getInt("torque_unit",0));RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));renderer.clock12=p.getBoolean("clock_12h",false);
+            shiftTarget=p.getInt("shift_target",0);redline=p.getInt("redline",0);VehicleProfile.setRedline(redline);FloatPanel.shiftTarget=shiftTarget;
+            AnalogCluster.style=p.getInt("analog_look",0);RetroCluster.style=RetroCluster.validStyle(p.getInt("retro_style",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
+            EcoCluster.l100=p.getBoolean("eco_l100",false);EcoCluster.coins=p.getBoolean("eco_coins",false);speedCalLoad(p);
+            for(int i=0;i<Telemetry.LABELS.length;i++)try{overviewLayout.style(i,p.getInt("overview_style_"+i,2));}catch(IllegalArgumentException e){/* kept */}
+            for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
+        catch(ClassCastException e){restartApp();return;}
+        renderer.trim();invalidate();
+    }
     /** Everything read its settings at start: a new process reads the restored ones. */
     private void restartApp(){
         android.content.Intent again=activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
@@ -1036,8 +1051,8 @@ public final class VehicleDash extends View implements Runnable {
                 if(o instanceof Integer)e.putInt(k,(Integer)o);else if(o instanceof Boolean)e.putBoolean(k,(Boolean)o);else if(o instanceof Float)e.putFloat(k,(Float)o);else e.putString(k,String.valueOf(o));
                 ea.putLong(k,at.get(k));ea.putString("v:"+k,String.valueOf(o));}
             applyingRemote=true;try{e.commit();ea.commit();}finally{applyingRemote=false;}
-            final VehicleDash d=current.get();
-            if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){d.restartApp();}},1500);   // the dashboard reads its settings at start (as the USB import); the answers go out first
+            final VehicleDash d=current.get();final boolean lang=v.containsKey("language");
+            if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){if(lang)d.restartApp();else d.applySynced();}},lang?1500:0);   // language: every string is read at start (as the USB import); the answers go out first
         }
         public void notice(String text){PitRenderer.maintBanner=text;PitRenderer.maintBannerUntil=0;
             engineCtx.getSharedPreferences(SYNC_AT,0).edit().putString(NOTICE,text).apply();}   // shown again after the restart (maintAttach)
