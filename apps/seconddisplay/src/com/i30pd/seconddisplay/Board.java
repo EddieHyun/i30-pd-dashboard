@@ -152,14 +152,14 @@ final class Board extends View {
         a.games.tick(now,System.currentTimeMillis());
         if(pg.screen==Games.LAP){double dt=gameAt>0?(now-gameAt)/1000.0:0;gameAt=now;
             if(a.games.lapFrame(now,dt)&&!shooting)post(new Runnable(){public void run(){leave();}});}
-        else gameAt=0;
+        else{gameAt=0;if(pg.screen==Games.CONES&&a.games.conesFrame(now)&&!shooting)post(new Runnable(){public void run(){leave();}});}
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
         gameView.draw(c,a.games,pg.screen,w,h,q,a.remote.model,prof,now);
     }
     /** The lap game shut (moving, not in P, values gone): back to the last other page (or the first one that is not a game). */
     private void leave(){
-        Pages.Page pg=a.current();if(pg.type!=Pages.GAME||pg.screen!=Games.LAP)return;
+        Pages.Page pg=a.current();if(pg.type!=Pages.GAME||pg.screen==Games.SMOOTH)return;
         List<Pages.Page> l=a.list();int to=plain[a.portrait?1:0];
         if(to<0||to>=l.size()||l.get(to).type==Pages.GAME){to=-1;for(int i=0;i<l.size();i++)if(l.get(i).type!=Pages.GAME){to=i;break;}}
         if(to>=0)a.go(to);
@@ -278,7 +278,7 @@ final class Board extends View {
     }
     private String pageName(){Pages.Page pg=a.current();
         if(pg.type==Pages.DASH)return pg.screen>=0&&pg.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[pg.screen]:"계기판";
-        if(pg.type==Pages.GAME)return Games.NAMES[Math.max(0,Math.min(1,pg.screen))];
+        if(pg.type==Pages.GAME)return Games.NAMES[Math.max(0,Math.min(Games.NAMES.length-1,pg.screen))];
         if(pg.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(2,pg.screen))];
         return pg.type==Pages.FLOAT?"플로팅":pg.name!=null&&!pg.name.isEmpty()?pg.name:"칸";}
     private final com.veloster.vehicle.PhoneBar.Info info=new com.veloster.vehicle.PhoneBar.Info();

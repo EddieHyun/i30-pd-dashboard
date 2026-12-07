@@ -55,6 +55,16 @@ public final class GameStore {
         if(at==0&&path!=null){StringBuilder b=new StringBuilder();for(int i=0;i<path.length;i++){if(i>0)b.append(i%2==0?';':',');b.append(Math.round(path[i]*10)/10f);}save("lap_"+id+".ghost",b.toString());}
         return at;
     }
+    /** The other games' bests (scores.json): name to score. */
+    public final Map<String,Double> scores=new java.util.TreeMap<String,Double>();
+    /** A finished game's score: true when it is the new best (higher is better unless lower). */
+    public boolean score(String name,double v,boolean lower){
+        Double b=scores.get(name);if(b!=null&&(lower?v>=b:v<=b))return false;
+        scores.put(name,v);StringBuilder t=new StringBuilder("{\"v\":1");
+        for(Map.Entry<String,Double> e:scores.entrySet())t.append(",").append(Pages.q(e.getKey())).append(":").append(String.format(Locale.US,"%.3f",e.getValue()));
+        save("scores.json",t.append("}\n").toString());return true;
+    }
+    public double score(String name){Double b=scores.get(name);return b==null?Double.NaN:b;}
     /** The drive under way, kept each time a cell ends (an app killed mid-drive loses at most a cell). */
     public void keep(SmoothCombo s,long wall){save("cur.json",s.json(wall));}
     public void drop(){new File(dir,"cur.json").delete();}
@@ -95,6 +105,8 @@ public final class GameStore {
                 if(m.get("breaks") instanceof List){List<Object> l=(List<Object>)m.get("breaks");for(int k=0;k<Math.min(l.size(),d.breaks.length);k++)d.breaks[k]=num(l.get(k));}
                 ints(m.get("care"),d.care);drives.add(d);}}
         catch(IOException|RuntimeException e){/* none yet, or broken: empty */}
+        try{for(Map.Entry<String,Object> e:SettingsBackup.parseJson(read(new File(dir,"scores.json"))).entrySet())if(e.getValue() instanceof Number&&!e.getKey().equals("v"))scores.put(e.getKey(),((Number)e.getValue()).doubleValue());}
+        catch(IOException|RuntimeException e){/* none yet */}
         try{Map<String,Object> j=SettingsBackup.parseJson(read(new File(dir,"lap.json")));
             if(j.get("laps") instanceof Map)for(Map.Entry<String,Object> e:((Map<String,Object>)j.get("laps")).entrySet())if(e.getValue() instanceof List){
                 List<Long> l=new ArrayList<Long>();for(Object o:(List<Object>)e.getValue())if(o instanceof Number)l.add(((Number)o).longValue());

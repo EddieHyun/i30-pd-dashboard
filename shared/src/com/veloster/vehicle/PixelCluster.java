@@ -188,6 +188,9 @@ final class PixelCluster extends ClusterKit {
     PixelCluster(boolean chase){this.chase=chase;}
     /** false: the scene only (the phone's game page draws its own numbers over it): no HUD, music box or 앞차 피하기. */
     boolean hud=true;
+    /** The phone's 콘 피하기 (GameView) plays this scene's game by touch instead of the car's pedal and wheel: padWheel the wheel
+     *  (±90, NaN: not the phone's game), padParked its gate, padGo the start (held like the brake for the countdown). */
+    float padWheel=Float.NaN;boolean padParked,padGo;
     /** 앞차 피하기 (Arcade view only); parkedNow: speed 0 in P / park brake this frame (the HUD's hint). */
     final ArcadeGame game=new ArcadeGame(7);
     private boolean parkedNow;
@@ -252,6 +255,7 @@ final class PixelCluster extends ClusterKit {
         if(chase){
             float steer=v(Telemetry.STEERING);
             parkedNow=!Float.isNaN(v)&&v<1&&("P".equals(g)||prof.trans==VehicleProfile.Trans.MT&&v(Telemetry.PARK_BRAKE)>0);
+            if(!Float.isNaN(padWheel))game.update(now,dt,padParked,padGo,0,padWheel);else
             game.update(now,dt,parkedNow&&hud,Telemetry.braking(v(Telemetry.BRAKE_SWITCH),v(10)),v(10),steer);   // v(): the shown angle, right positive
             if(game.on()){scroll=game.pos;curve+=(game.curve*1.3f-curve)*Math.min(1,dt*2.2f);bgX+=curve*game.kmh()*dt*0.05f;}   // the game's road: it bends by itself, the skyline turns only with it
             else{scroll+=vk*dt*0.06f;
@@ -547,7 +551,7 @@ final class PixelCluster extends ClusterKit {
             if(left)dither(c,ox-7,oy+10,7,6,0xff8a5a10);if(right)dither(c,ox+49,oy+10,7,6,0xff8a5a10);}
         // lat here is the eased road bend (the same value the road uses, so both turn together); the car yaws 20 times
         // that into the bend (30 deg wheel -> 4 deg, 90 -> 16, max 24)
-        float sa=v(Telemetry.STEERING);   // the game: the car leans with the wheel (to 90 deg), the way the mock-up was approved
+        float sa=Float.isNaN(padWheel)?v(Telemetry.STEERING):padWheel;   // the game: the car leans with the wheel (to 90 deg), the way the mock-up was approved
         final int fi=game.on()?6-Math.round(clamp(Float.isNaN(sa)?0:sa/90f,-1,1)*6):ArcadeCarFrames.frameFor(-lat*20);final boolean b0=brake,l0=left,r0=right,lp=tail||lamps;
         int key=fi|(brake?32:0)|(left?64:0)|(right?128:0)|(lp?256:0);Bitmap car=arcadeCar.get(key);
         if(car==null){car=bake(ArcadeCarFrames.W,ArcadeCarFrames.H,new Art(){public void paint(Canvas b){arcadeArt(b,fi,b0,l0,r0,lp);}});arcadeCar.put(key,car);}

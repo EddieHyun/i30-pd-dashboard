@@ -16,7 +16,7 @@ import com.i30pd.seconddisplay.SmoothCombo;
  *  Games holds; the only thing it decides is where the tap areas are (Games.btn). */
 public final class GameView {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG),px=new Paint(0);private final RectF r=new RectF();
-    private final PixelCluster scene=new PixelCluster(true);{scene.hud=false;}
+    private final PixelCluster scene=new PixelCluster(true),road=new PixelCluster(true);{scene.hud=false;road.hud=false;road.padWheel=0;}
     private Bitmap sceneBmp,trackBmp;private Canvas sceneCanvas;private final android.graphics.Rect src=new android.graphics.Rect();private int trackOf=-1;
     static final int BG=0xff000000,W=0xffffffff,Y=0xffffd84a,GREEN=0xff4ad66d,RED=0xffff3b3b,DIM=0xff2a2a3a,MUTED=0xff9a9aaa,BOX=0xff101218;
     private float u;
@@ -25,7 +25,7 @@ public final class GameView {
     public void draw(Canvas c,Games g,int game,int w,int h,Telemetry.Sample[] q,Telemetry model,VehicleProfile prof,long now){
         u=Math.min(w,h)/480f;
         px.setColor(BG);c.drawRect(0,0,w,h,px);
-        synchronized(g){if(game==Games.SMOOTH)smooth(c,g,w,h,q,model,prof,now);else lap(c,g,w,h,now);}
+        synchronized(g){if(game==Games.SMOOTH)smooth(c,g,w,h,q,model,prof,now);else if(game==Games.CONES)cones(c,g,w,h,q,model,prof,now);else lap(c,g,w,h,now);}
     }
     /** A short line over any page for a few seconds (the lap game shut). */
     public void notice(Canvas c,int w,int h,String s){u=Math.min(w,h)/480f;plate(c,w/2f,h*.5f,s,24*u,Y);}
@@ -39,7 +39,7 @@ public final class GameView {
         if(g.last!=null){SmoothCombo l=g.last;summary(c,g,w,h,g.lastBest?"지난 주행 · 최고 콤보":"지난 주행",l.pct(),l.best,l.rings,l.cells,l.km(),l,null,g.lastCare);return;}
         GameStore.Drive s=g.store.drives.isEmpty()?null:g.store.drives.get(g.store.drives.size()-1);
         if(s!=null){summary(c,g,w,h,"지난 주행",s.pct(),s.best,s.rings,s.cells,s.km,null,s,s.care);return;}
-        sceneBox(c,0,0,w,h,q,model,prof,now);
+        sceneBox(c,scene,0,0,w,h,q,model,prof,now);
         plate(c,w/2f,h/2f,"주행 시작 시 자동",22*u,W);
     }
     private void driving(Canvas c,Games g,SmoothCombo d,int w,int h,Telemetry.Sample[] q,Telemetry model,VehicleProfile prof,long now){
@@ -47,13 +47,13 @@ public final class GameView {
         if(h>w){
             float hc=h*.22f,hs=Math.min(w*428f/800,h*.36f),hk=h*.12f,y2=hc+hs,y3=y2+hk,half=w/2f;
             panel(c,m,m,w-m,hc-m);combo(c,d,m,m,w-m,hc-m);
-            sceneBox(c,0,hc,w,y2,q,model,prof,now);
+            sceneBox(c,scene,0,hc,w,y2,q,model,prof,now);
             panel(c,m,y2+m,w-m,y3);cells(c,d,m,y2+m,w-m,y3,10);
             panel(c,m,y3+m,half-m/2,h-m);gCircle(c,d,(m+half)/2,(y3+h)/2,Math.min(half-2*m,h-y3-2*m)*.4f);
             panel(c,half+m/2,y3+m,w-m,h-m);ring(c,d,half,y3+m,w-m,h-m-u*40);
         }else{
             float ws=Math.min(w*.58f,h*800f/428),x0=ws+m,mid=(x0+w-m)/2;
-            sceneBox(c,0,0,ws,h,q,model,prof,now);
+            sceneBox(c,scene,0,0,ws,h,q,model,prof,now);
             panel(c,x0,m,w-m,h*.36f);combo(c,d,x0,m,w-m,h*.36f);
             panel(c,x0,h*.36f+m,w-m,h*.62f);cells(c,d,x0,h*.36f+m,w-m,h*.62f,5);
             float yb=h*.62f+m;
@@ -144,6 +144,37 @@ public final class GameView {
             text(c,String.valueOf(d.pct()),x+bw/2,bot+u*22,15*u,W,Paint.Align.CENTER);}
     }
 
+    // ---- 콘 피하기: the dashboard's 장애물 피하기 (ArcadeGame in PixelCluster), played by touch ----
+    private void cones(Canvas c,Games g,int w,int h,Telemetry.Sample[] q,Telemetry model,VehicleProfile prof,long now){
+        ArcadeGame G=road.game;boolean port=h>w,parked=g.parked(now);
+        if(!parked&&G.state!=ArcadeGame.IDLE)G.state=ArcadeGame.IDLE;   // shut: the run is dropped
+        int was=G.state;
+        road.padParked=parked;road.padWheel=g.coneSteer*90f;road.padGo=g.coneWant&&(G.state==ArcadeGame.IDLE||G.state==ArcadeGame.COUNT||G.state==ArcadeGame.OVER);
+        float bw=port?w/2f:w*.15f,bh=port?h*.2f:h,al=port?0:bw,ar=port?w:w-bw,ab=port?h-bh:h;
+        sceneBox(c,road,al,0,ar,ab,q,model,prof,now);
+        if(G.state==ArcadeGame.PLAY)g.coneWant=false;
+        if(was!=ArcadeGame.OVER&&G.state==ArcadeGame.OVER)g.conesOver(G.dist);
+        g.conesPlaying=G.state==ArcadeGame.PLAY||G.state==ArcadeGame.COUNT;
+        boolean play=G.state==ArcadeGame.PLAY;
+        float[] lb=port?new float[]{0,h-bh,w/2f,h}:new float[]{0,0,bw,h},rb=port?new float[]{w/2f,h-bh,w,h}:new float[]{w-bw,0,w,h};
+        g.btn[Games.B_LEFT]=null;g.btn[Games.B_RIGHT]=null;
+        button(c,lb,"◀",play&&g.coneSteer<0);button(c,rb,"▶",play&&g.coneSteer>0);
+        px.setColor(BOX);c.drawRect(al,0,ar,u*84,px);   // the HUD strip: the moon and stars never under the numbers
+        for(int i=0;i<3;i++){px.setColor(i<G.hp||G.state!=ArcadeGame.PLAY?RED:DIM);float x=al+u*14+i*u*26;c.drawRect(x,u*12,x+u*18,u*28,px);}
+        pix(c,String.format(java.util.Locale.US,"%.2fKM",G.on()?G.dist:0),al+u*14,u*70,4*u,W,0);
+        double best=g.store.score("cones");
+        pix(c,"BEST",ar-u*14,u*30,2*u,Y,2);pix(c,Double.isNaN(best)?"-.--KM":String.format(java.util.Locale.US,"%.2fKM",best),ar-u*14,u*70,4*u,Y,2);
+        float cx=(al+ar)/2,cy=ab/2;
+        if(G.state==ArcadeGame.COUNT){pix(c,String.valueOf(G.count(now)),cx,cy+14*u,8*u,Y,1);g.btn[Games.B_CENTER]=null;return;}
+        if(play){g.btn[Games.B_CENTER]=null;if(now-G.hitAt<900)pix(c,"CRASH!",cx,cy,6*u,RED,1);return;}
+        boolean over=G.state==ArcadeGame.OVER||!Double.isNaN(g.coneLast);
+        float pw=Math.min((ar-al)*.8f,u*330),ph=u*150;float[] cb={cx-pw/2,cy-ph/2,cx+pw/2,cy+ph/2};g.btn[Games.B_CENTER]=cb;
+        px.setColor(BG);c.drawRect(cb[0],cb[1],cb[2],cb[3],px);frame(c,cb);
+        if(over){pix(c,String.format(java.util.Locale.US,"%.2fKM",g.coneLast),cx,cb[1]+u*52,4*u,g.coneBest?Y:W,1);text(c,g.coneBest?"새 기록":"끝",cx,cb[1]+u*84,20*u,g.coneBest?Y:MUTED,Paint.Align.CENTER);}
+        else{text(c,"콘 피하기",cx,cb[1]+u*46,26*u,W,Paint.Align.CENTER);text(c,"◀ ▶ 피하기",cx,cb[1]+u*84,20*u,MUTED,Paint.Align.CENTER);}
+        px.setColor(g.coneWant?DIM:GREEN);c.drawRect(cb[0]+u*10,cb[3]-u*52,cb[2]-u*10,cb[3]-u*10,px);
+        text(c,over?"한 판 더":"시작",cx,cb[3]-u*22,24*u,g.coneWant?W:BG,Paint.Align.CENTER);
+    }
     // ---- 서킷 한 바퀴 ----
     private void lap(Canvas c,Games g,int w,int h,long now){
         LapGame L=g.lap;boolean port=h>w,play=g.playing();
@@ -216,7 +247,7 @@ public final class GameView {
 
     // ---- shared bits ----
     /** The Arcade scene (no HUD) covering the box: cropped to its shape, never stretched. */
-    private void sceneBox(Canvas c,float l,float t,float rr,float b,Telemetry.Sample[] q,Telemetry model,VehicleProfile prof,long now){
+    private void sceneBox(Canvas c,PixelCluster scene,float l,float t,float rr,float b,Telemetry.Sample[] q,Telemetry model,VehicleProfile prof,long now){
         if(q==null||q.length<Telemetry.LABELS.length)return;
         if(sceneBmp==null){sceneBmp=Bitmap.createBitmap(800,480,Bitmap.Config.ARGB_8888);sceneCanvas=new Canvas(sceneBmp);}
         scene.frame(sceneCanvas,q,model,null,prof,now,null);

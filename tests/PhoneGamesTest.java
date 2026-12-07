@@ -23,7 +23,7 @@ import java.util.Map;
 public final class PhoneGamesTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] a)throws Exception{
-        smooth();gate();lap();store();games();resume();care();pages();replay();
+        smooth();gate();lap();store();games();resume();care();cones();pages();replay();
         System.out.println("PASS: PhoneGamesTest");
     }
 
@@ -148,6 +148,23 @@ public final class PhoneGamesTest {
         for(int i=0;i<700;i++){t+=100;Map<String,Double> m=line(0,0,0,0,0);m.put("유온 (ECU 후보)",95.0);m.put("엔진 부하",0.0);g.feed(m,false,t,t);}
         check(g.drive==null&&g.lastCare!=null&&g.lastCare[W]==1&&g.lastCare[C]==1&&g.store.earned[W]==1,"a drive keeps its badges: "+java.util.Arrays.toString(g.lastCare));
         GameStore back=new GameStore(dir);check(back.earned[W]==1&&back.earned[C]==1&&back.drives.get(0).care[W]==1&&back.drives.get(0).care[K]==-1,"badges read back");
+    }
+    /** 콘 피하기: start by a tap, steer by halves while a run is on, the gate drops it, the best kept in scores.json. */
+    static void cones()throws Exception{
+        java.io.File dir=java.nio.file.Files.createTempDirectory("cones").toFile();
+        Games g=new Games(dir);g.feed(line(0,0,0,0,800),false,1000,0);
+        g.btn[Games.B_CENTER]=new float[]{100,100,300,200};
+        check(!g.conesFrame(1000),"parked: open");
+        g.touch(Games.CONES,Games.DOWN,200,150,1000,1000);g.touch(Games.CONES,Games.UP,200,150,1000,1000);check(g.coneWant,"tap: start asked");
+        g.conesPlaying=true;g.touch(Games.CONES,Games.DOWN,100,500,1000,1000);check(g.coneSteer==-1,"left half");
+        g.touch(Games.CONES,Games.MOVE,900,500,1000,1000);check(g.coneSteer==1,"right half");
+        g.touch(Games.CONES,Games.UP,900,500,1000,1000);check(g.coneSteer==0,"let go");
+        g.feed(line(3,3,1,0,1200),false,1100,0);
+        check(g.conesFrame(1100)&&!g.conesPlaying&&!g.coneWant,"moving: shut");check("움직임 · 기록 안 함".equals(g.notice(1100)),g.notice(1100));
+        check(g.touch(Games.CONES,Games.DOWN,200,150,1000,1100),"moving: touch eaten");
+        g.conesOver(1.5);check(g.coneBest,"first run: best");g.conesOver(1.0);check(!g.coneBest,"shorter: not");
+        check(new Games(dir).store.score("cones")==1.5,"kept");
+        System.out.println("cones ok");
     }
     static void pages(){
         com.i30pd.seconddisplay.Pages p=com.i30pd.seconddisplay.Pages.defaults();int n=p.land.size();

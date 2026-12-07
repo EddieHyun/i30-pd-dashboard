@@ -37,21 +37,29 @@ public final class PhoneGamesRenderTest {
         Games play=parked(dir,3);play.lap.ghost=lapOnce(play.lap);play.lap.start();bot(play.lap,20*60);states.put("lap_play",play);
         Games done=parked(dir,0);done.lap.start();bot(done.lap,200*60);done.lapFrame(1000,0);states.put("lap_done",done);
         Games over=parked(dir,1);over.lap.start();for(int i=0;i<60*60&&over.lap.state!=LapGame.OVER;i++){over.lap.steer=1;over.lap.advance(1/60.0);}states.put("lap_over",over);
+        // 콘 피하기: ready, a run 6 s in (tapped start, steering right), and after a run (a new best)
+        states.put("cones_ready",parked(dir,0));
+        Games cp=parked(dir,0);cp.coneWant=true;states.put("cones_play",cp);
+        Games co=parked(dir,0);co.conesOver(1.234);states.put("cones_over",co);
         check(done.lap.state==LapGame.DONE&&done.place==0,"the bot's lap is the new record: "+done.place);
         check(over.lap.state==LapGame.OVER,"over");
         int shots=0;
         for(int[] z:SIZES){int w=z[0],h=z[1];boolean port=h>w;
             for(Map.Entry<String,Games> e:states.entrySet()){
-                Games g=e.getValue();boolean lap=e.getKey().startsWith("lap");long at=lap?1000:e.getKey().equals("smooth_drive")?driveAt:e.getKey().equals("smooth_stop")?sn:e.getKey().equals("smooth_result")?en:0;
+                Games g=e.getValue();boolean lap=e.getKey().startsWith("lap"),cone=e.getKey().startsWith("cones");long at=lap||cone?1000:e.getKey().equals("smooth_drive")?driveAt:e.getKey().equals("smooth_stop")?sn:e.getKey().equals("smooth_result")?en:0;
                 BufferedImage img=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D gr=img.createGraphics();
                 gr.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);gr.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 android.graphics.Canvas c=new android.graphics.Canvas(gr);
                 float bar=PhoneBar.px(w,h,DP,0);
-                c.save();c.translate(0,bar);GameView v=new GameView();v.draw(c,g,lap?Games.LAP:Games.SMOOTH,w,Math.round(h-bar),q,car,prof,at);c.restore();
-                PhoneBar.Info in=new PhoneBar.Info();in.link=0;in.method="블루투스";in.quality=4;in.hz=10;in.ms=30;in.speed=lap?0:e.getKey().equals("smooth_drive")?62:0;in.gear=lap?"P":"D4";in.clock="23:58";in.page=Games.NAMES[lap?1:0];in.logo=true;
+                c.save();c.translate(0,bar);GameView v=new GameView();int game=cone?Games.CONES:lap?Games.LAP:Games.SMOOTH;
+                if(e.getKey().equals("cones_play")){g.coneWant=true;g.coneSteer=0;for(long f=1000;f<7000;f+=50){g.feed(line(0,0,0,0,800,0,0),false,f,0);if(f>5500)g.coneSteer=1;
+                    v.draw(new android.graphics.Canvas(new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB).createGraphics()),g,game,w,Math.round(h-bar),q,car,prof,f);}
+                    at=7000;check(g.conesPlaying,"cones: a run under way after the countdown");}
+                v.draw(c,g,game,w,Math.round(h-bar),q,car,prof,at);c.restore();
+                PhoneBar.Info in=new PhoneBar.Info();in.link=0;in.method="블루투스";in.quality=4;in.hz=10;in.ms=30;in.speed=lap?0:e.getKey().equals("smooth_drive")?62:0;in.gear=lap?"P":"D4";in.clock="23:58";in.page=Games.NAMES[game];in.logo=true;
                 PhoneBar.draw(c,w,h,DP,0,0,0,in,1000);
                 edges(img,Math.round(bar),e.getKey()+" "+w+"x"+h);
-                if(lap&&!g.playing())for(float[] b:g.btn)if(b!=null)check(b[0]>=0&&b[1]>=0&&b[2]<=w&&b[3]<=h-bar+1,e.getKey()+": tap area inside the page");
+                if((lap&&!g.playing())||(cone&&!g.conesPlaying))for(float[] b:g.btn)if(b!=null)check(b[0]>=0&&b[1]>=0&&b[2]<=w&&b[3]<=h-bar+1,e.getKey()+": tap area inside the page");
                 if(out!=null)javax.imageio.ImageIO.write(img,"png",new java.io.File(out,(port?"port_":"land_")+e.getKey()+"_"+w+"x"+h+".png"));
                 shots++;}
         }

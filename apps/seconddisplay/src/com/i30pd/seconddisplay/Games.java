@@ -7,8 +7,8 @@ import java.util.Map;
  *  scoring while another page shows), the lap page's frame and the taps. Speed, lever and park brake come from the car's
  *  own values only. Locked: the screen and the line thread both go through this object. Plain Java: host-tested. */
 public final class Games {
-    public static final int SMOOTH=0,LAP=1;
-    public static final String[] NAMES={"매끄러움 콤보","서킷 한 바퀴"};
+    public static final int SMOOTH=0,LAP=1,CONES=2;
+    public static final String[] NAMES={"매끄러움 콤보","서킷 한 바퀴","콘 피하기"};
     /** A drive ends after this long with the engine off or nothing coming. */
     public static final long END_MS=60000,NOTICE_MS=3000;
     /** Touch actions (MotionEvent's numbers). */
@@ -28,6 +28,9 @@ public final class Games {
     public int place=-1;
     public long lastAt;public double kmh=Double.NaN,sel=Double.NaN,gear=Double.NaN,park=Double.NaN,rpm=Double.NaN;public boolean manual;
     public String notice;public long noticeAt;
+    /** 콘 피하기 (the dashboard's ArcadeGame, drawn by GameView): the wheel by touch (-1, 0, 1), the start asked, the view's
+     *  report that a run is under way, and the last run's distance and whether it was a best. */
+    public int coneSteer;public boolean coneWant,conesPlaying,coneBest;public double coneLast=Double.NaN;
     private long quiet;private boolean saved;private int downBtn=-1;
 
     public Games(File dir){this(dir,System.currentTimeMillis(),0);}
@@ -77,6 +80,13 @@ public final class Games {
         if(lap.state==LapGame.DONE&&!saved){saved=true;place=store.lap(lap.id(),lap.ms,lap.run());if(place==0)lap.ghost=lap.run();}
         return false;
     }
+    /** The 콘 피하기 page each frame: true when the gate is shut (the view drops the run; nothing recorded). */
+    public synchronized boolean conesFrame(long now){
+        if(parked(now))return false;
+        say(conesPlaying?"움직임 · 기록 안 함":"P · 정차 시만",now);conesPlaying=false;coneWant=false;coneSteer=0;return true;
+    }
+    /** A run ended (the view saw GAME OVER): km driven. */
+    public synchronized void conesOver(double km){coneLast=km;coneBest=store.score("cones",km,false);conesPlaying=false;}
     void say(String s,long now){notice=s;noticeAt=now;}
     /** The notice line while it lasts, else null. */
     public synchronized String notice(long now){return notice!=null&&now-noticeAt<NOTICE_MS?notice:null;}
@@ -85,6 +95,11 @@ public final class Games {
     public synchronized boolean touch(int game,int action,float x,float y,float w,long now){
         if(game==SMOOTH)return !still(now);   // nothing to press, only locked while moving
         if(!parked(now))return true;
+        if(game==CONES){
+            if(conesPlaying){coneSteer=action==UP||action==CANCEL?0:x<w/2?-1:1;return true;}
+            int b=hit(x,y);if(action==DOWN){downBtn=b;return false;}
+            if(action==UP&&b==B_CENTER&&downBtn==B_CENTER){downBtn=-1;coneWant=true;return true;}
+            return false;}
         if(playing()){lap.steer=action==UP||action==CANCEL?0:x<w/2?-1:1;return true;}
         int b=hit(x,y);
         if(action==DOWN){downBtn=b;return false;}

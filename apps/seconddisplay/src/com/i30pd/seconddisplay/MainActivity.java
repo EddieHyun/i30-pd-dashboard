@@ -301,7 +301,7 @@ public final class MainActivity extends Activity {
 
     static String pageName(Pages.Page p){
         if(p.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(2,p.screen))];
-        if(p.type==Pages.GAME)return "게임 · "+Games.NAMES[Math.max(0,Math.min(1,p.screen))];
+        if(p.type==Pages.GAME)return "게임 · "+Games.NAMES[Math.max(0,Math.min(Games.NAMES.length-1,p.screen))];
         if(p.type==Pages.FREE)return "칸 배치"+(p.name.isEmpty()?"":" · "+p.name);
         if(p.type==Pages.FLOAT)return "플로팅 · "+FloatPanel.SHAPE_NAMES[Math.max(0,Math.min(FloatPanel.SHAPE_NAMES.length-1,p.shape))];
         return "계기판 · "+(p.screen>=0&&p.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[p.screen]:"?");
