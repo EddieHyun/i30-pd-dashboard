@@ -57,10 +57,19 @@ final class Board extends View {
         invalidate();}
     PitRenderer renderer(int s){
         PitRenderer x=renderers.get(s);if(x==null){x=new PitRenderer();renderers.put(s,x);}
-        boolean sym=s>ClusterPicker.F1;x.setSymmetric(sym);x.setPage(sym?ClusterPicker.page(s):0);return x;
+        boolean sym=s>ClusterPicker.F1;x.setSymmetric(sym);x.setPage(sym?ClusterPicker.page(s):0);
+        x.clock12=a.cfg.clock12;x.setSpeedCal(a.cfg.speedCal,a.cfg.speedCalRatio,a.cfg.speedCalSamples);x.setOverviewLayout(a.cfg.overview);return x;   // the car's settings (RemoteConfig)
     }
 
-    @Override protected void onDraw(Canvas c){paint(c,getWidth(),getHeight());postInvalidateDelayed(33);}
+    /** A colour change (the car's 테마 or 모드 색 coming in) fades over 0.5 s like the dashboard's (Crossfade.look). */
+    private final com.veloster.vehicle.Crossfade fade=new com.veloster.vehicle.Crossfade();
+    @Override protected void onDraw(Canvas c){
+        final int w=getWidth(),h=getHeight();long now=SystemClock.uptimeMillis();
+        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
+        a.cfg.mode(st!=null?st.samples[Telemetry.DRIVE_MODE]:null);
+        fade.look(w,h,false,now,new com.veloster.vehicle.Crossfade.Old(){public void draw(Canvas o){paint(o,w,h);}});
+        paint(c,w,h);fade.draw(c,now);postInvalidateDelayed(33);
+    }
     /** The test path's look at another phone shape (MainActivity "shot"): every page of the set that shape shows, drawn
      *  off screen by the same code, as PNGs. */
     void shot(int w,int h,java.io.File dir){
@@ -83,7 +92,7 @@ final class Board extends View {
                 if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else floating(c,pg,w,Math.round(h-b),now);}
         }catch(RuntimeException e){p.setColor(0xffff5252);p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText("그리기 오류: "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
         finally{c.restore();}
-        if(night&&pg.type==Pages.FREE)c.drawColor(0x40000000);
+        if(night&&pg.type==Pages.FREE&&a.prefs.getBoolean("dim",false))c.drawColor(0x40000000);
         if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88ff1744);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(0xffff1744);c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
         chrome(c,w,h,now);
     }
@@ -97,7 +106,7 @@ final class Board extends View {
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
-        renderer(pg.screen).draw(new Canvas(cutBmp),bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now);
+        renderer(pg.screen).draw(new Canvas(cutBmp),bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);
         for(float[] o:ps){int x0=Math.min(bw-1,Math.round(o[0]*k)),y0=Math.min(bh-1,Math.round(o[1]*k));
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
             c.drawBitmap(cutBmp,src,dst,o[8]>0?cutPaint:null);}

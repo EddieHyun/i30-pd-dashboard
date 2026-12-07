@@ -43,6 +43,8 @@ import java.util.Map;
 public final class MainActivity extends Activity {
     static final String TAG="SecondDisplay";
     final Frame frame=new Frame();final RemoteState remote=new RemoteState();
+    /** The head unit's screen settings (cfg lines), kept in prefs "car_cfg"; main thread only. */
+    final com.veloster.vehicle.RemoteConfig cfg=new com.veloster.vehicle.RemoteConfig();
     final Transport transport=new BtTransport();
     volatile Transport.Link link;
     volatile String status="";volatile long lastAt,rtt=-1;volatile int lines;volatile boolean shiftHu;
@@ -68,8 +70,10 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
+        if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
         pageAt[0]=prefs.getInt("page_land",0);pageAt[1]=prefs.getInt("page_port",0);pageExtra(in);graphKeys=pages.graphKeys();
-        Theme.select(prefs.getString("theme","n"));
+        {String kept=prefs.getString("car_cfg",null);if(kept!=null){Frame f=new Frame();f.feed(kept);if(f.kind==Frame.CFG)cfg.merge(f.cfg,true);}}   // the last ones, while the head unit is away
+        applyCfg();
         try{tone=new ToneGenerator(AudioManager.STREAM_MUSIC,90);}catch(RuntimeException e){tone=null;}
         // a mounted display: over the lock screen and switching the screen on when it starts (charger, the head unit)
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
@@ -81,7 +85,15 @@ public final class MainActivity extends Activity {
         String r=in.getStringExtra("replay");
         if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
             replay(f,in.getFloatExtra("speed",1));}
-        shots(in);
+        feed(in);shots(in);
+    }
+    /** --es feed name: the lines of files/name handed in as if the head unit sent them (a cfg line, say): the test path for
+     *  what a replay does not carry. */
+    private void feed(Intent in){
+        String f=in.getStringExtra("feed");if(f==null)return;
+        try{BufferedReader r=new BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(new File(getExternalFilesDir(null),f)),"UTF-8"));
+            try{String l;while((l=r.readLine())!=null)handle(l,false);}finally{r.close();}}
+        catch(IOException e){Log.w(TAG,"feed "+f,e);}
     }
     /** --es shot 1080x2400,2400x1080: each page of the set that shape shows, drawn off screen, into files/shots (a second
      *  in, so the replay has filled the values). */
@@ -97,11 +109,12 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
+        if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
         pageExtra(in);board.pageChanged();
         if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
         String r=in.getStringExtra("replay");if(r!=null)replay(new File(recDir,r),in.getFloatExtra("speed",1));
         board.nightSet=false;applyScreen();
-        shots(in);
+        feed(in);shots(in);
     }
     /** --ei page N: in the set --es orient names, else the one shown. */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");
@@ -127,10 +140,27 @@ public final class MainActivity extends Activity {
         if(t!=null)return t>0;
         int h=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);return h>=19||h<7;
     }
+    /** The window's brightness is the phone's own (BRIGHTNESS_OVERRIDE_NONE) unless 밤에 어둡게 is on (off by default) and it
+     *  is night: then it slides to night_level over DIM_MS, and back to the phone's level before letting go. Before
+     *  2026-12-07 the night (19:00-07:00 by default) set 15 % at once, so the app opened dark in the evening. */
+    static final long DIM_MS=1500;
+    private android.animation.ValueAnimator dimAnim;private float dimNow=-1;   // -1: not overriding
     void night(boolean on){
         if(on==nightShown&&board.nightSet)return;nightShown=on;board.nightSet=true;board.night=on;
-        WindowManager.LayoutParams lp=getWindow().getAttributes();lp.screenBrightness=on?prefs.getInt("night_level",15)/100f:WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;getWindow().setAttributes(lp);
+        final boolean dim=on&&prefs.getBoolean("dim",false);
+        if(dimAnim!=null){dimAnim.cancel();dimAnim=null;}
+        if(!dim&&dimNow<0)return;   // nothing held: the phone's own brightness stays
+        float sys=systemLevel(),to=dim?Math.max(1,prefs.getInt("night_level",30))/100f:sys,from=dimNow<0?sys:dimNow;
+        final android.animation.ValueAnimator va=android.animation.ValueAnimator.ofFloat(from,to);va.setDuration(DIM_MS);dimAnim=va;
+        va.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener(){public void onAnimationUpdate(android.animation.ValueAnimator x){brightness((Float)x.getAnimatedValue());}});
+        va.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator x){if(dimAnim==va&&!dim){dimAnim=null;brightness(-1);}}});
+        va.start();
     }
+    private void brightness(float v){dimNow=v;WindowManager.LayoutParams lp=getWindow().getAttributes();lp.screenBrightness=v<0?WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE:v;getWindow().setAttributes(lp);}
+    /** The phone's brightness setting as 0..1 (read only), where a dim starts from and returns to. */
+    private float systemLevel(){try{return Math.max(0.02f,android.provider.Settings.System.getInt(getContentResolver(),android.provider.Settings.System.SCREEN_BRIGHTNESS)/255f);}catch(android.provider.Settings.SettingNotFoundException e){return 0.5f;}}
+    /** The car's screen settings or this phone's own, by the two 차량 설정 따르기 switches. */
+    void applyCfg(){cfg.apply(prefs.getBoolean("follow_look",true),prefs.getString("theme","n"),prefs.getBoolean("follow_units",true));if(board!=null)board.pageChanged();}
 
     // ---- lines in ----
     void linkLoop(){
@@ -163,6 +193,8 @@ public final class MainActivity extends Activity {
             case Frame.LABELS:remote.labels(frame.labels());break;
             case Frame.HELLO:RemoteState.torque(frame.torque);break;
             case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
+            case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
+                runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);prefs.edit().putString("car_cfg",cfg.line()).apply();applyCfg();}});break;}
             default:break;
         }
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
@@ -378,21 +410,25 @@ public final class MainActivity extends Activity {
     }
 
     void settings(){
-        final String[] keys={"night","orient","keep_on","autostart","shift_rpm","sound","auto_rec","rec_mb","rec_days","theme","status","night_level"};
+        final String[] keys={"follow_look","follow_units","night","dim","night_level","orient","keep_on","autostart","shift_rpm","sound","auto_rec","rec_mb","rec_days","theme","status"};
         String[] items=new String[keys.length];
         String n=prefs.getString("night","auto"),o=prefs.getString("orient","auto");int sr=prefs.getInt("shift_rpm",0);
-        items[0]="밤 모드: "+(n.equals("auto")?"자동 (미등 · 저녁 7시~아침 7시)":n.equals("day")?"항상 낮":"항상 밤");
-        items[1]="화면 방향: "+(o.equals("auto")?"자동":o.equals("land")?"가로 고정":"세로 고정");
-        items[2]="화면 켜짐 유지: "+onOff(prefs.getBoolean("keep_on",true));
-        items[3]="충전하면 자동 실행: "+onOff(prefs.getBoolean("autostart",false));
-        items[4]="변속 램프: "+(sr<0?"끔":sr==0?"헤드유닛 판정 따름":sr+" rpm 이상");
-        items[5]="경고 소리: "+onOff(prefs.getBoolean("sound",true));
-        items[6]="연결되면 자동 기록: "+onOff(prefs.getBoolean("auto_rec",true));
-        items[7]="기록 용량 한도: "+prefs.getInt("rec_mb",500)+" MB";
-        items[8]="기록 보관: "+(prefs.getInt("rec_days",30)==0?"기간 없음":prefs.getInt("rec_days",30)+"일");
-        items[9]="테마 (계기판 화면): "+prefs.getString("theme","n");
-        items[10]="상태 줄: "+onOff(prefs.getBoolean("status",true));
-        items[11]="밤 밝기: "+prefs.getInt("night_level",15)+" %";
+        boolean got=!cfg.car.isEmpty();
+        items[0]="색 · 테마: "+(prefs.getBoolean("follow_look",true)?"차량 설정 따르기":"이 기기에서 따로 정하기")+(got?"":" (아직 받은 설정 없음)");
+        items[1]="단위 · 표시 (언어 · RPM 단위 · 시계 · 변속 목표 · 칸 구성 등): "+(prefs.getBoolean("follow_units",true)?"차량 설정 따르기":"이 기기에서 따로 정하기");
+        items[2]="밤 판단: "+(n.equals("auto")?"자동 (미등 · 저녁 7시~아침 7시)":n.equals("day")?"항상 낮":"항상 밤");
+        items[3]="밤에 화면 어둡게: "+onOff(prefs.getBoolean("dim",false));
+        items[4]="밤 밝기: "+prefs.getInt("night_level",30)+" %";
+        items[5]="화면 방향: "+(o.equals("auto")?"자동":o.equals("land")?"가로 고정":"세로 고정");
+        items[6]="화면 켜짐 유지: "+onOff(prefs.getBoolean("keep_on",true));
+        items[7]="충전하면 자동 실행: "+onOff(prefs.getBoolean("autostart",false));
+        items[8]="변속 램프: "+(sr<0?"끔":sr==0?"헤드유닛 판정 따름":sr+" rpm 이상");
+        items[9]="경고 소리: "+onOff(prefs.getBoolean("sound",true));
+        items[10]="연결되면 자동 기록: "+onOff(prefs.getBoolean("auto_rec",true));
+        items[11]="기록 용량 한도: "+prefs.getInt("rec_mb",500)+" MB";
+        items[12]="기록 보관: "+(prefs.getInt("rec_days",30)==0?"기간 없음":prefs.getInt("rec_days",30)+"일");
+        items[13]="이 기기 테마 (따로 정할 때): "+prefs.getString("theme","n");
+        items[14]="상태 줄: "+onOff(prefs.getBoolean("status",true));
         dlg("설정").setItems(items,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             String k=keys[w];SharedPreferences.Editor e=prefs.edit();
             if(k.equals("night"))cycle("night",new String[]{"auto","day","night"});
@@ -402,11 +438,23 @@ public final class MainActivity extends Activity {
                 prefs.edit().putInt("shift_rpm",v==0?-1:v==1?0:4000+500*(v-1)).apply();}});return;}
             else if(k.equals("rec_mb")){final int[] mb={100,200,500,1000,2000};choose("기록 용량 한도",new String[]{"100 MB","200 MB","500 MB","1000 MB","2000 MB"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();}});return;}
             else if(k.equals("rec_days")){final int[] dd={7,30,90,365,0};choose("기록 보관",new String[]{"7일","30일","90일","1년","기간 없음"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();}});return;}
-            else if(k.equals("theme")){choose("테마",Theme.IDS,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();Theme.select(Theme.IDS[v]);board.pageChanged();}});return;}
-            else if(k.equals("night_level")){final int[] lv={5,10,15,25,40};choose("밤 밝기",new String[]{"5 %","10 %","15 %","25 %","40 %"},new Pick(){public void picked(int v){prefs.edit().putInt("night_level",lv[v]).apply();board.nightSet=false;}});return;}
-            else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.equals("status");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();}
+            else if(k.equals("theme")){choose("이 기기 테마",Theme.IDS,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();}});return;}
+            else if(k.equals("night_level")){level();return;}
+            else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.equals("status")||k.startsWith("follow_");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();
+                if(k.startsWith("follow_"))applyCfg();}
             board.nightSet=false;applyScreen();settings();
         }}).show();
+    }
+    /** 밤 밝기: a slider, 5..100 %; shown at once while it moves when the screen is dimmed now. */
+    private void level(){
+        final android.widget.SeekBar sb=new android.widget.SeekBar(this);sb.setMax(95);sb.setProgress(Math.max(0,prefs.getInt("night_level",30)-5));
+        final TextView tv=new TextView(this);tv.setTextSize(18);tv.setPadding(40,30,40,0);tv.setText(prefs.getInt("night_level",30)+" %");
+        LinearLayout ll=new LinearLayout(this);ll.setOrientation(LinearLayout.VERTICAL);ll.addView(tv);ll.addView(sb);sb.setPadding(40,30,40,30);
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(android.widget.SeekBar s,int p,boolean u){tv.setText((p+5)+" %");prefs.edit().putInt("night_level",p+5).apply();if(dimNow>=0&&dimAnim==null)brightness((p+5)/100f);}
+            public void onStartTrackingTouch(android.widget.SeekBar s){}
+            public void onStopTrackingTouch(android.widget.SeekBar s){}});
+        dlg("밤 밝기").setView(ll).setPositiveButton("확인",null).show();
     }
     private static String onOff(boolean b){return b?"켬":"끔";}
     private void cycle(String k,String[] v){String c=prefs.getString(k,v[0]);int i=0;for(int j=0;j<v.length;j++)if(v[j].equals(c))i=j;prefs.edit().putString(k,v[(i+1)%v.length]).apply();}

@@ -27,6 +27,28 @@ public final class SecondDisplayRenderTest {
         for(int sh:FloatPanel.FORMS){int n=FloatPanel.fitCount(sh,4);int w=FloatPanel.width(sh,n,1),h=FloatPanel.height(sh,n,1);
             BufferedImage img=new BufferedImage(Math.max(1,w),Math.max(1,h),BufferedImage.TYPE_INT_RGB);
             FloatPanel.draw(new Canvas(img.createGraphics()),sh,n,1,CarEngine.state.samples,CarEngine.state.profile,now);drawn++;}
+        config();
         System.out.println("PASS SecondDisplayRenderTest ("+drawn+" pictures)");
+    }
+    /** The head unit's cfg lines (CarOutlet) through Frame into RemoteConfig: all, then a change, a key gone back to its default;
+     *  each group followed or this phone's own; the kept line reads back the same. */
+    static void config(){
+        java.util.Map<String,Object> ui=new java.util.TreeMap<String,Object>();
+        ui.put("theme","navy");ui.put("car_paint","red");ui.put("rpm_step",50);ui.put("clock_12h",true);ui.put("shift_target",5500);ui.put("tile_race_1",4);ui.put("mode_color",true);
+        com.i30pd.seconddisplay.Frame f=new com.i30pd.seconddisplay.Frame();com.veloster.vehicle.RemoteConfig c=new com.veloster.vehicle.RemoteConfig();
+        f.feed("123 "+com.veloster.vehicle.CarOutlet.cfgLine(ui,null));check(f.kind==com.i30pd.seconddisplay.Frame.CFG&&f.cfgFull,"a full cfg line");c.merge(f.cfg,f.cfgFull);
+        c.apply(true,"n",true);
+        check(com.veloster.vehicle.Theme.current().id.equals("navy")&&com.veloster.vehicle.CarPaint.id().equals("red")&&c.modeColor,"look followed");
+        check(com.veloster.vehicle.RpmText.step==50&&c.clock12&&c.shiftTarget==5500&&com.veloster.vehicle.Tiles.picked[1][1]==4,"units and tiles followed");
+        java.util.Map<String,Object> now=new java.util.TreeMap<String,Object>(ui);now.remove("rpm_step");now.put("theme","red");
+        f.feed(com.veloster.vehicle.CarOutlet.cfgLine(now,ui));check(f.kind==com.i30pd.seconddisplay.Frame.CFG&&!f.cfgFull&&f.cfg.containsKey("rpm_step")&&f.cfg.get("rpm_step")==null,"a change line: gone is null");
+        c.merge(f.cfg,false);c.apply(true,"n",true);
+        check(com.veloster.vehicle.Theme.current().id.equals("red")&&com.veloster.vehicle.RpmText.step==com.veloster.vehicle.RpmText.DEFAULT&&c.shiftTarget==5500,"changed theme, rpm step back to default, the rest kept");
+        c.apply(false,"teal",false);
+        check(com.veloster.vehicle.Theme.current().id.equals("teal")&&!c.clock12&&c.shiftTarget==0&&com.veloster.vehicle.Tiles.picked[1][1]==-1&&!c.modeColor,"this phone's own: its theme, the rest default");
+        com.i30pd.seconddisplay.Frame g=new com.i30pd.seconddisplay.Frame();g.feed(c.line());com.veloster.vehicle.RemoteConfig d=new com.veloster.vehicle.RemoteConfig();d.merge(g.cfg,g.cfgFull);
+        check(d.car.equals(c.car)&&g.cfgFull,"kept line reads back: "+c.line());
+        check(!f.feed("{\"cfg\":1,\"v\":[1]}")&&f.kind==com.i30pd.seconddisplay.Frame.NONE,"a cfg line without values is skipped");
+        c.apply(true,"n",true);com.veloster.vehicle.Theme.select("n");com.veloster.vehicle.Tiles.picked[1][1]=-1;com.veloster.vehicle.RpmText.set(com.veloster.vehicle.RpmText.DEFAULT);
     }
 }

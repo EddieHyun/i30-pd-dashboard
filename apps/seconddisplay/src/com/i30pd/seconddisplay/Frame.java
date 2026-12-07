@@ -12,7 +12,9 @@ import java.util.regex.Pattern;
 public final class Frame {
     private static final Pattern STR=Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""),
         FIELD=Pattern.compile("\"(\\w+)\":(\"[^\"]*\"|true|false|-?[0-9.eE+-]+)");
-    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6;
+    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7;
+    /** The last cfg line's values (null in it: back to the default) and whether it was the whole set. */
+    public Map<String,Object> cfg;public boolean cfgFull;
     private String[] labels;
     /** Values by label of the last state line; null until labels and a state line came. */
     public Map<String,Double> values;
@@ -39,6 +41,11 @@ public final class Frame {
         if(line.startsWith("{\"hb\":")){kind=HEARTBEAT;return false;}
         if(line.startsWith("{\"pong\":")){fields(line);try{pong=Long.parseLong(fields.get("pong"));}catch(NumberFormatException e){pong=-1;}kind=PONG;return false;}
         if(line.startsWith("{\"ack\":")){fields(line);kind=ACK;return false;}
+        if(line.startsWith("{\"cfg\":")){   // protocol 3: the dashboard's screen settings, all ("full") or what changed
+            try{Map<String,Object> j=com.veloster.vehicle.SettingsBackup.parseJson(line);Object v=j.get("v");
+                if(v instanceof Map){@SuppressWarnings("unchecked") Map<String,Object> m=(Map<String,Object>)v;cfg=m;cfgFull=Boolean.TRUE.equals(j.get("full"));kind=CFG;}}
+            catch(RuntimeException e){/* a broken line: skipped */}
+            return false;}
         int v=line.indexOf("\"v\":[");
         if(labels==null||v<0)return false;
         int e=line.indexOf(']',v);if(e<0)return false;

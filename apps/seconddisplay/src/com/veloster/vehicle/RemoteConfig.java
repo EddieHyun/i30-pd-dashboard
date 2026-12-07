@@ -1,0 +1,48 @@
+package com.veloster.vehicle;
+
+import com.veloster.i18n.UiText;
+import java.util.Collections;
+import java.util.Map;
+import java.util.TreeMap;
+
+/** The head unit's screen settings (CarOutlet cfg lines) put where the shared drawing reads them, as VehicleDash does on the
+ *  car. Two groups the phone can follow or not: look (테마, 모드 색, 차 색, 8비트 하늘) and units · display (the rest). The
+ *  last settings received are kept (line(), saved by the app) and used while the head unit is away. The torque unit is not
+ *  here: the hello carries it and the values are decoded with it (RemoteState.torque). In this package for the drawing's
+ *  package-private switches. Plain Java: host-tested. */
+public final class RemoteConfig {
+    /** What the head unit sent last (its keys, CarOutlet.SYNC). */
+    public final Map<String,Object> car=new TreeMap<String,Object>();
+    public boolean modeColor,clock12,speedCal;public int shiftTarget,speedCalSamples;public float speedCalRatio=Float.NaN;
+    public final OverviewLayout overview=new OverviewLayout();
+
+    /** A cfg line's values: all (full) or only what changed (null: back to its default). */
+    public void merge(Map<String,Object> v,boolean full){
+        if(full)car.clear();
+        if(v!=null)for(Map.Entry<String,Object> e:v.entrySet())if(e.getValue()==null)car.remove(e.getKey());else car.put(e.getKey(),e.getValue());
+    }
+    /** The kept settings as one cfg line (CarOutlet's own format), for the app to save. */
+    public String line(){return CarOutlet.cfgLine(car,null);}
+
+    /** look / units: the car's, or this phone's own (its theme; the rest at the dashboard's defaults). */
+    public void apply(boolean look,String ownTheme,boolean units){
+        Map<String,Object> l=look?car:Collections.<String,Object>emptyMap(),u=units?car:Collections.<String,Object>emptyMap();
+        Theme.select(look&&car.get("theme") instanceof String?(String)car.get("theme"):ownTheme);
+        CarPaint.select(s(l,"car_paint","blue"));Weather.selectSky(s(l,"sky_8bit","auto"));modeColor=b(l,"mode_color");
+        RpmText.set(i(u,"rpm_step",RpmText.DEFAULT));clock12=b(u,"clock_12h");PitRenderer.headerLogo=b(u,"header_logo");
+        shiftTarget=i(u,"shift_target",0);FloatPanel.shiftTarget=shiftTarget;VehicleProfile.setRedline(i(u,"redline",0));
+        AnalogCluster.style=i(u,"analog_look",0);RetroCluster.style=RetroCluster.validStyle(i(u,"retro_style",0));
+        LambdaCluster.downAlways=b(u,"lambda_down_always");EcoCluster.l100=b(u,"eco_l100");EcoCluster.coins=b(u,"eco_coins");
+        speedCal=b(u,"speed_cal");speedCalSamples=i(u,"speed_cal_samples",0);
+        Object r=u.get("speed_cal_ratio");speedCalRatio=r instanceof Number?((Number)r).floatValue():Float.NaN;
+        UiText.configure(UiText.selection(s(u,"language","auto")),java.util.Locale.getDefault().getLanguage());
+        for(int k=0;k<Telemetry.LABELS.length;k++){int st=i(u,"overview_style_"+k,2);try{overview.style(k,st<0||st>2?2:st);}catch(IllegalArgumentException e){/* not a card */}}
+        for(int k=0;k<Tiles.KEYS.length;k++)for(int j=0;j<Tiles.picked[k].length;j++)Tiles.picked[k][j]=i(u,Tiles.key(k,j),-1);
+    }
+    /** Each frame: 모드 색 (the drive mode's accent) when the car's 모드 색 is on, as VehicleDash.modeLook. */
+    public void mode(Telemetry.Sample s){Theme.mode(modeColor&&s!=null&&s.valid?(int)s.value:-1);}
+
+    private static String s(Map<String,Object> m,String k,String d){Object v=m.get(k);return v instanceof String?(String)v:d;}
+    private static boolean b(Map<String,Object> m,String k){return Boolean.TRUE.equals(m.get(k));}
+    private static int i(Map<String,Object> m,String k,int d){Object v=m.get(k);return v instanceof Number?((Number)v).intValue():d;}
+}
