@@ -47,22 +47,43 @@ public final class Pages {
     public static final class Page {
         public int type=DASH,screen=8,shape=1;public String name="";
         public List<Tile> tiles=new ArrayList<Tile>();
-        /** A 계기판 page in its own placement (null: the whole car screen at 5:3). Rows top to bottom, each
+        /** A 계기판 page in its own placement (null: the whole car screen, WHOLE). Rows top to bottom, each
          *  {share of the width, x,y,w,h, x,y,w,h, ...}: pieces of the car screen (800 x 480 units, the same PitRenderer
          *  drawing) side by side filling that share. Only the placement is the phone's; the drawing is the dashboard's. */
         public float[][] rows;
     }
-    /** Where each piece goes on a w x h screen: {src x,y,w,h, dst x,y,w,h}. Rows taller than the screen shrink together;
-     *  centred. */
+    /** The car screen whole, one piece: what a page without its own placement shows. */
+    public static final float[][] WHOLE={{1,0,0,800,480}};
+    /** How a placement fills a w x h screen of any shape, nothing stretched on one axis: {src x,y,w,h, dst x,y,w,h, piece}.
+     *  Rows grow (a row narrower than the width widens first) or shrink together to the height; what is left goes into even
+     *  gaps, between rows and between a row's pieces. Fills come first (piece 0): the screen's background corner under all,
+     *  then each row's band from the car screen's own left edge at its first piece's height (the header's or the page's
+     *  background), pieces top-aligned,
+     *  so no strip is left empty; the pieces (1) go over them. */
     public static List<float[]> cut(float[][] rows,float w,float h){
-        List<float[]> out=new ArrayList<float[]>();float y=0;
-        for(float[] r:rows){float sw=0,sh=0;for(int i=1;i+3<r.length;i+=4){sw+=r[i+2];sh=Math.max(sh,r[i+3]);}
-            if(sw<=0)continue;float k=w*r[0]/sw,x=(w-sw*k)/2;
-            for(int i=1;i+3<r.length;i+=4){out.add(new float[]{r[i],r[i+1],r[i+2],r[i+3],x,y,r[i+2]*k,r[i+3]*k});x+=r[i+2]*k;}
-            y+=sh*k;}
-        float f=y>h?h/y:1,top=(h-y*f)/2;
-        for(float[] o:out){o[4]=w/2+(o[4]-w/2)*f;o[5]=top+o[5]*f;o[6]*=f;o[7]*=f;}
+        if(rows==null)rows=WHOLE;
+        int n=rows.length;float[] sw=new float[n],sh=new float[n],y0=new float[n],k=new float[n];
+        for(int r=0;r<n;r++){for(int i=1;i+3<rows[r].length;i+=4){sw[r]+=rows[r][i+2];sh[r]=Math.max(sh[r],rows[r][i+3]);}if(rows[r].length>4)y0[r]=rows[r][2];}
+        float t=1,tmax=1;for(int r=0;r<n;r++)if(rows[r][0]>0)tmax=Math.max(tmax,1/rows[r][0]);
+        float tall=tall(rows,sw,sh,w,1,k);
+        if(tall>h){for(int r=0;r<n;r++)k[r]*=h/tall;}
+        else if(tall(rows,sw,sh,w,tmax,k)<=h)t=tmax;
+        else{float lo=1,hi=tmax;for(int i=0;i<30;i++){t=(lo+hi)/2;if(tall(rows,sw,sh,w,t,k)>h)hi=t;else lo=t;}t=lo;tall(rows,sw,sh,w,t,k);}
+        float used=0;int live=0;for(int r=0;r<n;r++)if(sw[r]>0){used+=sh[r]*k[r];live++;}
+        float gap=live>1?Math.max(0,h-used)/(live-1):0,y=live>1?0:Math.max(0,h-used)/2;
+        List<float[]> out=new ArrayList<float[]>(),pieces=new ArrayList<float[]>();
+        out.add(new float[]{799,479,1,1,0,0,w,h,0});
+        for(int r=0;r<n;r++){if(sw[r]<=0)continue;float[] row=rows[r];int m=(row.length-1)/4;
+            float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1?0:left/2,gx=m>1?left/(m-1):0;
+            out.add(new float[]{0,y0[r],1,sh[r],0,y,w,rh,0});
+            for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r],row[i+3]*k[r],1});x+=row[i+2]*k[r]+gx;}
+            y+=rh+gap;}
+        out.addAll(pieces);
         return out;
+    }
+    /** The rows' height when a share s grows to min(1, s*t); each row's scale into k. */
+    private static float tall(float[][] rows,float[] sw,float[] sh,float w,float t,float[] k){
+        float y=0;for(int r=0;r<rows.length;r++){if(sw[r]<=0){k[r]=0;continue;}k[r]=w*Math.min(1,rows[r][0]*t)/sw[r];y+=sh[r]*k[r];}return y;
     }
     public final List<Page> land=new ArrayList<Page>(),port=new ArrayList<Page>();
     public List<Page> of(boolean portrait){return portrait?port:land;}
@@ -89,7 +110,7 @@ public final class Pages {
             warn(t(NUM,"유온 (ECU 후보)","유온",0,3,3,3),130,N),t(NUM,"흡기 온도","흡기온",3,3,3,3),warn(t(NUM,"DCT 홀수단 클러치 온도","클러치 홀",6,3,3,3),150,N),warn(t(NUM,"배터리 전압","배터리",9,3,3,3),N,11.8)));
         p.land.add(free("그래프",t(GRAPH,"엔진 회전수","RPM",0,0,8,2),t(GRAPH,"부스트 (계산)","부스트",0,2,8,2),t(GRAPH,"차량 속도","속도",0,4,8,2),
             t(GEAR,"","단수",8,0,4,3),warn(t(NUM,"냉각수 온도","수온",8,3,2,3),110,N),t(NUM,"흡기 온도","흡기온",10,3,2,3)));
-        for(int s:new int[]{5,3,8,0,25}){Page d=new Page();d.type=DASH;d.screen=s;p.land.add(d);}
+        for(int s:new int[]{5,3,8,0,25})p.land.add(dash(s,landRows(s)));
         Page fl=new Page();fl.type=FLOAT;fl.shape=1;p.land.add(fl);
         p.port.add(free("기본",t(NUM,"차량 속도","속도",0,0,4,3),t(GEAR,"","단수",4,0,2,3),t(BAR,"엔진 회전수","RPM",0,3,6,1),
             t(NUM,"부스트 (계산)","부스트",0,4,3,2),warn(t(NUM,"냉각수 온도","수온",3,4,3,2),110,N),
@@ -102,16 +123,31 @@ public final class Pages {
             t(NUM,"토크 (계산)","토크",0,9,3,3),warn(t(NUM,"DCT 홀수단 클러치 온도","클러치 홀",3,9,3,3),150,N)));
         p.port.add(free("그래프",t(GRAPH,"엔진 회전수","RPM",0,0,6,3),t(GRAPH,"차량 속도","속도",0,3,6,3),t(GRAPH,"부스트 (계산)","부스트",0,6,6,3),
             warn(t(NUM,"냉각수 온도","수온",0,9,2,3),110,N),warn(t(NUM,"유온 (ECU 후보)","유온",2,9,2,3),130,N),t(NUM,"흡기 온도","흡기온",4,9,2,3)));
-        p.port.add(dash(0,overview()));
-        p.port.add(dash(3,new float[]{1,0,56,800,58},new float[]{.7f,288,116,224,256},new float[]{1,10,116,274,248,516,116,274,248},
-            new float[]{1,10,370,394,64},new float[]{1,398,370,394,64},new float[]{1,0,434,800,46}));
-        p.port.add(dash(5,new float[]{1,0,54,800,46},new float[]{1,10,102,294,348,304,102,192,348},new float[]{.6f,498,102,292,348},new float[]{1,0,450,800,30}));
-        p.port.add(dash(8,new float[]{1,0,54,800,76},new float[]{.8f,266,136,268,256},new float[]{1,10,136,256,256,534,136,256,256},new float[]{1,0,392,800,84}));
+        for(int s:new int[]{0,3,5,8})p.port.add(dash(s,portRows(s)));
         return p;
     }
 
-    /** A screen's own portrait placement, or null (the whole screen) for one not made yet. */
-    public static float[][] portraitRows(int screen){for(Page p:defaults().port)if(p.type==DASH&&p.screen==screen)return p.rows;return null;}
+    /** A screen's own placement for the set (null: WHOLE): the dashboard's panels as they are, only placed for the shape.
+     *  Landscape: header, the panel columns spread apart on a wider phone, the bottom. Portrait: re-stacked. */
+    public static float[][] rowsFor(int screen,boolean portrait){return portrait?portRows(screen):landRows(screen);}
+    private static float[][] landRows(int s){
+        switch(s){
+            case 0:{float[][] r=new float[5][];r[0]=new float[]{1,0,0,800,56};
+                for(int q=0;q<4;q++){r[q+1]=new float[21];r[q+1][0]=1;for(int c=0;c<5;c++){r[q+1][1+4*c]=14+155*c;r[q+1][2+4*c]=56+104*q;r[q+1][3+4*c]=155;r[q+1][4+4*c]=104;}}
+                return r;}
+            case 3:return new float[][]{{1,0,0,800,116},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62},{1,0,434,400,46,400,434,400,46}};
+            case 5:return new float[][]{{1,0,0,800,102},{1,0,102,304,348,304,102,192,348,496,102,304,348},{1,0,450,800,30}};
+            case 8:return new float[][]{{1,0,0,800,134},{1,0,134,266,258,266,134,268,258,534,134,266,258},{1,0,392,800,88}};
+            default:return null;}
+    }
+    private static float[][] portRows(int s){
+        switch(s){
+            case 0:return overview();
+            case 3:return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64},{1,398,370,394,64},{1,0,434,800,46}};
+            case 5:return new float[][]{{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,0,450,800,30}};
+            case 8:return new float[][]{{1,0,54,800,76},{.8f,266,136,268,256},{1,10,136,256,256,534,136,256,256},{1,0,392,800,84}};
+            default:return null;}
+    }
     /** The dashboard screens a page can show: every PitRenderer page (not 게이지·그래프, which need the car's own
      *  layouts, nor 내 차 · 네온 드라이브, their own views). */
     public static List<Integer> dashScreens(){

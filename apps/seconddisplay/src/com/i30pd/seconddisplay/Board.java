@@ -53,15 +53,27 @@ final class Board extends View {
     /** A new page or screen: the others let their bitmaps go. */
     void pageChanged(){Pages.Page pg=a.current();
         for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
-        if(pg.type!=Pages.DASH||pg.rows==null){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
+        if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
         invalidate();}
     PitRenderer renderer(int s){
         PitRenderer x=renderers.get(s);if(x==null){x=new PitRenderer();renderers.put(s,x);}
         boolean sym=s>ClusterPicker.F1;x.setSymmetric(sym);x.setPage(sym?ClusterPicker.page(s):0);return x;
     }
 
-    @Override protected void onDraw(Canvas c){
-        int w=getWidth(),h=getHeight();long now=SystemClock.uptimeMillis();
+    @Override protected void onDraw(Canvas c){paint(c,getWidth(),getHeight());postInvalidateDelayed(33);}
+    /** The test path's look at another phone shape (MainActivity "shot"): every page of the set that shape shows, drawn
+     *  off screen by the same code, as PNGs. */
+    void shot(int w,int h,java.io.File dir){
+        boolean was=a.portrait,ed=editing;int at=a.pageAt[h>w?1:0];a.portrait=h>w;editing=false;dir.mkdirs();
+        try{for(int i=0;i<a.list().size();i++){a.pageAt[h>w?1:0]=i;
+            android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);c.drawColor(0xff000000);paint(c,w,h);
+            java.io.FileOutputStream o=null;try{o=new java.io.FileOutputStream(new java.io.File(dir,(h>w?"port":"land")+"_"+i+"_"+w+"x"+h+".png"));b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,o);}
+            catch(java.io.IOException e){android.util.Log.w(MainActivity.TAG,"shot",e);}finally{if(o!=null)try{o.close();}catch(java.io.IOException e){}}
+            b.recycle();}}
+        finally{a.pageAt[h>w?1:0]=at;a.portrait=was;editing=ed;pageChanged();}
+    }
+    private void paint(Canvas c,int w,int h){
+        long now=SystemClock.uptimeMillis();
         if(now-rateAt>=1000){rate=a.lines-lastLines;lastLines=a.lines;rateAt=now;a.night(a.night());}
         Pages.Page pg=a.current();float b=bar();
         c.save();
@@ -74,29 +86,21 @@ final class Board extends View {
         if(night&&pg.type==Pages.FREE)c.drawColor(0x40000000);
         if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88ff1744);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(0xffff1744);c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
         chrome(c,w,h,now);
-        postInvalidateDelayed(33);
     }
 
-    // ---- 계기판: the car's screen at 5:3, side bars in landscape, bars above and below in portrait ----
+    // ---- 계기판: the car's screen drawn by its own code (PitRenderer) once into a bitmap, its pieces placed to fill the phone ----
     private android.graphics.Bitmap cutBmp;private final Paint cutPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final android.graphics.Rect src=new android.graphics.Rect();private final android.graphics.RectF dst=new android.graphics.RectF();
+    /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
-        if(pg.rows!=null){cut(c,pg,w,h,now);return;}
-        float dw=w,dh=w*0.6f;if(dh>h){dh=h;dw=h/0.6f;}
-        float x=(w-dw)/2,y=(h-dh)/2;
-        c.save();c.translate(x,y);c.clipRect(0,0,dw,dh);
-        renderer(pg.screen).draw(c,Math.round(dw),Math.round(dh),pg.screen==ClusterPicker.F1,a.remote.model,now);
-        c.restore();
-    }
-    /** A page in its own placement: the car screen drawn once (PitRenderer, the dashboard's own code) at the largest
-     *  piece's scale into a bitmap, then each piece copied to its place (Pages.cut). */
-    private void cut(Canvas c,Pages.Page pg,int w,int h,long now){
         java.util.List<float[]> ps=Pages.cut(pg.rows,w,h);float k=0;
-        for(float[] o:ps)k=Math.max(k,o[6]/o[2]);
+        for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
         renderer(pg.screen).draw(new Canvas(cutBmp),bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now);
-        c.drawBitmap(cutBmp,new android.graphics.Rect(bw-2,bh-2,bw-1,bh-1),new android.graphics.RectF(0,0,w,h),null);   // the screen's own background corner
-        for(float[] o:ps)c.drawBitmap(cutBmp,new android.graphics.Rect(Math.round(o[0]*k),Math.round(o[1]*k),Math.round((o[0]+o[2])*k),Math.round((o[1]+o[3])*k)),new android.graphics.RectF(o[4],o[5],o[4]+o[6],o[5]+o[7]),cutPaint);
+        for(float[] o:ps){int x0=Math.min(bw-1,Math.round(o[0]*k)),y0=Math.min(bh-1,Math.round(o[1]*k));
+            src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
+            c.drawBitmap(cutBmp,src,dst,o[8]>0?cutPaint:null);}
     }
     // ---- 플로팅 ----
     private void floating(Canvas c,Pages.Page pg,int w,int h,long now){
@@ -104,7 +108,7 @@ final class Board extends View {
         Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
         int shape=pg.shape,n=FloatPanel.fitCount(shape,4);
         float fw=FloatPanel.width(shape,n,1),fh=FloatPanel.height(shape,n,1);if(fw<=0||fh<=0)return;
-        float k=Math.min(w*0.94f/fw,h*0.8f/fh);
+        float k=Math.min(w/fw,h/fh);   // edge to edge on the shorter way
         c.save();c.translate((w-fw*k)/2,(h-fh*k)/2);c.scale(k,k);FloatPanel.draw(c,shape,n,1,q,prof,now);c.restore();
     }
     // ---- 칸 배치 ----

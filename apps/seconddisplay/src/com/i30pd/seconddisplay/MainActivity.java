@@ -73,6 +73,7 @@ public final class MainActivity extends Activity {
         try{tone=new ToneGenerator(AudioManager.STREAM_MUSIC,90);}catch(RuntimeException e){tone=null;}
         // a mounted display: over the lock screen and switching the screen on when it starts (charger, the head unit)
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams lp=getWindow().getAttributes();lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(lp);}   // a notch or hole: drawn under too
         board=new Board(this);setContentView(board);
         board.editing=in.getBooleanExtra("edit",false);
         applyScreen();
@@ -80,6 +81,15 @@ public final class MainActivity extends Activity {
         String r=in.getStringExtra("replay");
         if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
             replay(f,in.getFloatExtra("speed",1));}
+        shots(in);
+    }
+    /** --es shot 1080x2400,2400x1080: each page of the set that shape shows, drawn off screen, into files/shots (a second
+     *  in, so the replay has filled the values). */
+    private void shots(Intent in){
+        final String sh=in.getStringExtra("shot");if(sh==null)return;
+        board.postDelayed(new Runnable(){public void run(){
+            for(String s:sh.split(",")){String[] p=s.trim().split("x");try{board.shot(Integer.parseInt(p[0]),Integer.parseInt(p[1]),new File(getExternalFilesDir(null),"shots"));}catch(RuntimeException e){Log.w(TAG,"shot "+s,e);}}
+            Log.i(TAG,"shots done");}},3000);
     }
     /** The test path again on a running display: page, orientation, shift rpm, edit, replay. */
     @Override protected void onNewIntent(Intent in){
@@ -91,6 +101,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
         String r=in.getStringExtra("replay");if(r!=null)replay(new File(recDir,r),in.getFloatExtra("speed",1));
         board.nightSet=false;applyScreen();
+        shots(in);
     }
     /** --ei page N: in the set --es orient names, else the one shown. */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");
@@ -265,7 +276,7 @@ public final class MainActivity extends Activity {
             if(w<n){pageActions(w);return;}
             switch(w-n){
                 case 0:{Pages.Page p=new Pages.Page();p.type=Pages.FREE;p.name="새 페이지";add(p);board.editing=true;break;}
-                case 1:pickScreen(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=s;p.rows=portrait?Pages.portraitRows(s):null;add(p);}});break;
+                case 1:pickScreen(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=s;p.rows=Pages.rowsFor(s,portrait);add(p);}});break;
                 case 2:pickShape(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.FLOAT;p.shape=s;add(p);}});break;
                 case 3:exportPages();break;
                 case 4:{ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
@@ -290,7 +301,7 @@ public final class MainActivity extends Activity {
             else if(a.startsWith("앞으로")){Pages.move(l,i,i-1);go(Math.max(0,i-1));savePages();}
             else if(a.startsWith("뒤로")){Pages.move(l,i,i+1);go(Math.min(l.size()-1,i+1));savePages();}
             else if(a.equals("이름 바꾸기"))text("이름",p.name,false,new Text(){public void done(String s){p.name=s;savePages();}});
-            else if(a.equals("화면 바꾸기"))pickScreen(new Pick(){public void picked(int s){p.screen=s;p.rows=portrait?Pages.portraitRows(s):null;board.pageChanged();savePages();}});
+            else if(a.equals("화면 바꾸기"))pickScreen(new Pick(){public void picked(int s){p.screen=s;p.rows=Pages.rowsFor(s,portrait);board.pageChanged();savePages();}});
             else if(a.equals("모양 바꾸기"))pickShape(new Pick(){public void picked(int s){p.shape=s;savePages();}});
             else if(a.equals("삭제")){if(l.size()<=1){toast("페이지는 하나 이상");return;}l.remove(i);go(Math.min(page(),l.size()-1));savePages();}
         }}).show();

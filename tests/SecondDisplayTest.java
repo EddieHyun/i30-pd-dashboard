@@ -82,20 +82,27 @@ public final class SecondDisplayTest {
         int k=tr.copy(149900,tt,tv);check(k==601&&tt[0]==89900&&tv[k-1]==1499,"trace: the last minute, oldest first ("+k+")");
         tr.add(150000,Double.NaN);k=tr.copy(150000,tt,tv);check(Float.isNaN(tv[k-1]),"a gap stays a gap");
     }
-    /** Portrait 계기판 pages: every piece from inside the car screen, placed inside the phone (portrait and a short one),
-     *  none over another; the JSON keeps them. */
+    /** 계기판 pages on any phone shape: every piece from inside the car screen, inside the phone, not stretched, none over
+     *  another; with two rows or more the pieces reach every edge (the rest is even gaps over filled bands); JSON keeps them. */
     static void cuts(Pages p){
-        int n=0;
-        for(Pages.Page pg:p.port)if(pg.rows!=null){n++;
-            check(Pages.portraitRows(pg.screen)!=null,"placement found by screen "+pg.screen);
-            for(float[] wh:new float[][]{{1080,1800},{720,1100},{1080,700}}){List<float[]> ps=Pages.cut(pg.rows,wh[0],wh[1]);check(!ps.isEmpty(),"pieces");
+        int n=0;float[][] shapes={{1080,1920},{1080,2160},{1080,2400},{720,1100},{1920,1080},{2160,1080},{2400,1080},{1080,700}};
+        for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))if(pg.type==Pages.DASH){
+            check(pg.rows==Pages.rowsFor(pg.screen,port)||java.util.Arrays.deepEquals(pg.rows,Pages.rowsFor(pg.screen,port)),"placement by screen "+pg.screen);
+            if(pg.rows!=null)n++;
+            for(float[] wh:shapes){List<float[]> ps=Pages.cut(pg.rows,wh[0],wh[1]);String at=pg.screen+(port?" port ":" land ")+(int)wh[0]+"x"+(int)wh[1];
+                float l=1e9f,r=-1,t=1e9f,bt=-1;int pc=0;
+                check(ps.get(0)[8]==0&&ps.get(0)[6]==wh[0]&&ps.get(0)[7]==wh[1],at+": the background under all");
                 for(int i=0;i<ps.size();i++){float[] o=ps.get(i);
-                    check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,pg.screen+": piece inside the car screen "+java.util.Arrays.toString(o));
-                    check(o[4]>=-.5f&&o[5]>=-.5f&&o[4]+o[6]<=wh[0]+.5f&&o[5]+o[7]<=wh[1]+.5f,pg.screen+": inside the phone "+java.util.Arrays.toString(o));
-                    check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,"not stretched");
-                    for(int j=0;j<i;j++){float[] q=ps.get(j);check(!(o[4]+.5f<q[4]+q[6]&&q[4]+.5f<o[4]+o[6]&&o[5]+.5f<q[5]+q[7]&&q[5]+.5f<o[5]+o[7]),pg.screen+": pieces "+i+","+j+" overlap");}}}}
-        check(n==4&&Pages.portraitRows(25)==null,"전체 조망 · F1 · 레이스 · 클래식 placed; others whole");
-        check(Pages.cut(new float[][]{{1,0,0,800,480}},1080,1800).get(0)[7]==648,"one whole row: 5:3 at full width");
+                    check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen "+java.util.Arrays.toString(o));
+                    check(o[4]>=-.5f&&o[5]>=-.5f&&o[4]+o[6]<=wh[0]+.5f&&o[5]+o[7]<=wh[1]+.5f,at+": inside the phone "+java.util.Arrays.toString(o));
+                    if(o[8]==0)continue;pc++;
+                    check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,at+": not stretched");
+                    l=Math.min(l,o[4]);r=Math.max(r,o[4]+o[6]);t=Math.min(t,o[5]);bt=Math.max(bt,o[5]+o[7]);
+                    for(int j=0;j<i;j++){float[] q=ps.get(j);if(q[8]==0)continue;check(!(o[4]+.5f<q[4]+q[6]&&q[4]+.5f<o[4]+o[6]&&o[5]+.5f<q[5]+q[7]&&q[5]+.5f<o[5]+o[7]),at+": pieces "+i+","+j+" overlap");}}
+                if(pg.rows!=null)check(l<1&&r>wh[0]-1&&t<1&&bt>wh[1]-1,at+": edge to edge "+l+" "+r+" "+t+" "+bt);}}
+        check(n==8&&Pages.rowsFor(25,true)==null&&Pages.rowsFor(25,false)==null,"전체 조망 · F1 · 레이스 · 클래식 placed both ways; others whole");
+        List<float[]> w=Pages.cut(null,1080,648);check(w.size()==3&&w.get(2)[4]==0&&w.get(2)[5]==0&&Math.abs(w.get(2)[7]-648)<.01,"whole at 5:3: exactly the screen");
+        w=Pages.cut(null,1920,1080);check(Math.abs(w.get(2)[7]-1080)<.01&&Math.abs(w.get(2)[4]-60)<.01&&w.get(1)[6]==1920,"whole on 16:9: full height, the sides from its own edge band");
         Pages q=Pages.parse(p.toJson());check(q.port.get(4).rows.length==6&&q.port.get(4).rows[1][0]==.7f,"rows kept in JSON");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"dash\",\"screen\":3,\"rows\":[[1,0,0,\"x\",10,5],[0,1,1,1,1],[1,2]]}]}");
         check(o.port.get(0).rows.length==1&&o.port.get(0).rows[0].length==5&&o.port.get(0).rows[0][3]==0,"bad rows: a stray number dropped, share 0 or too short skipped");
