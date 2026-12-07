@@ -1,0 +1,36 @@
+package com.i30pd.seconddisplay;
+
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothServerSocket;
+import android.bluetooth.BluetoothSocket;
+import java.io.IOException;
+import java.util.UUID;
+
+/** Waits as an RFCOMM server under the SPP UUID: the head unit's /sdcard/i30pd_bt_out reads "<phone MAC> sdp" (CarBtOut
+ *  finds the channel through SDP). The phone is paired with the head unit beforehand (stock 신규 기기 추가). Bluetooth off:
+ *  waits for it to come on, never switches it on itself. */
+final class BtTransport implements Transport {
+    static final UUID SPP=UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+    private volatile BluetoothServerSocket server;private volatile BluetoothSocket sock;private volatile boolean closed;
+    private volatile String waiting="블루투스 확인 중";
+
+    public Link open()throws IOException,InterruptedException{
+        closed=false;
+        while(!closed){
+            BluetoothAdapter ad=BluetoothAdapter.getDefaultAdapter();
+            if(ad==null){waiting="블루투스 없음";Thread.sleep(5000);continue;}
+            if(!ad.isEnabled()){waiting="블루투스 꺼짐 · 켜지면 대기";Thread.sleep(2000);continue;}
+            waiting="대기 중 · "+ad.getName();
+            BluetoothServerSocket s=ad.listenUsingRfcommWithServiceRecord("i30pd",SPP);server=s;
+            try{final BluetoothSocket c=s.accept();sock=c;
+                String n=c.getRemoteDevice().getName();
+                return new Link(c.getInputStream(),c.getOutputStream(),n!=null?n:c.getRemoteDevice().getAddress(),c);}
+            finally{server=null;try{s.close();}catch(IOException e){/* closed */}}
+        }
+        throw new InterruptedException("closed");
+    }
+    public void close(){closed=true;
+        try{BluetoothServerSocket s=server;if(s!=null)s.close();}catch(IOException e){/* gone */}
+        try{BluetoothSocket c=sock;if(c!=null)c.close();}catch(IOException e){/* gone */}}
+    public String waiting(){return waiting;}
+}

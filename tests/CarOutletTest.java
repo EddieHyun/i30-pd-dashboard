@@ -2,7 +2,7 @@ import com.veloster.vehicle.CarEngine;
 import com.veloster.vehicle.CarOutlet;
 import com.veloster.vehicle.Telemetry;
 
-/** 데이터 엔진 6단계: the outlet's lines — labels first, then each new published state once, values in label order (null when
+/** 데이터 엔진 6단계: the outlet's lines — hello, labels, then each new published state once, values in label order (null when
  *  not valid); the client loop ends when the outlet closes. Off by default, on a local socket (no INTERNET permission). */
 public final class CarOutletTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
@@ -15,8 +15,9 @@ public final class CarOutletTest {
         Thread c=new Thread(){public void run(){try{CarOutlet.stream(out);}catch(java.io.IOException e){throw new RuntimeException(e);}}};c.start();
         Thread.sleep(250);CarEngine.tick(m,1050,0);Thread.sleep(250);CarOutlet.open=false;c.join(2000);
         check(!c.isAlive(),"the client loop ends when the outlet closes");
-        String[] lines=out.toString("UTF-8").split("\n");
-        check(lines.length==3,"labels and two states, each once: "+lines.length);
+        String[] all=out.toString("UTF-8").split("\n");
+        check(all.length==4&&all[0].startsWith("{\"hello\":"+CarOutlet.PROTO+","),"hello, labels and two states, each once: "+all.length);
+        String[] lines=java.util.Arrays.copyOfRange(all,1,all.length);
         check(lines[0].startsWith("{\"labels\":[")&&lines[0].contains("\""+Telemetry.LABELS[7].replace("\"","\\\"")+"\""),"labels first");
         check(lines[1].contains("\"seq\":1,")&&lines[2].contains("\"seq\":2,"),"the states in order");
         String v=lines[2].substring(lines[2].indexOf("\"v\":[")+5,lines[2].length()-2);String[] f=v.split(",");

@@ -60,13 +60,14 @@ def main():
     # navigation on the car; only the parts it reaches enter the dex (scripts/navipatch-shrink.pro)
     libs = [ROOT / "third_party/dexlib2" / n for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar")]         if args.app == "dashboard" else []
     assets = {}
-    if args.app == "dashboard":
+    if args.app in ("dashboard", "seconddisplay"):
         abi = out / "compile-only-abi"
         abi.mkdir()
         stubs = sorted((ROOT / "compile-stubs" / "src").rglob("*.java"))
         run("compile-abi", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
                             "-classpath", sdk, "-d", abi, *stubs])
         classpath = os.pathsep.join([str(sdk), str(abi)] + [str(l) for l in libs])
+    if args.app == "dashboard":
         sources += sorted(shared.rglob("*.java"))   # with UsbDebugControl: 설정 → 진단 → USB 디버깅 (upstream 665642b did the same)
         # Neon Drive runs as a dashboard page (NeonDrivePage, fed from the dashboard's data); no standalone app here.
         sources += sorted((ROOT / "apps/neondrive/src").rglob("*.java"))
@@ -79,8 +80,11 @@ def main():
     # dashboard's sources and classes passed once the shared tree grew.
     listing = out / "sources.txt"
     listing.write_text("".join('"' + p.as_posix() + '"\n' for p in sources), encoding="utf-8")
+    # seconddisplay (a phone app) draws with the dashboard's own renderers: javac takes from shared/ only the classes its
+    # sources reach (PitRenderer, FloatPanel and what they use), so the head unit's services never enter the phone's dex.
+    found = ["-sourcepath", str(shared)] if args.app == "seconddisplay" else []
     run("javac", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
-                  "-classpath", classpath, "-d", classes, "@" + str(listing)])
+                  "-classpath", classpath, *found, "-d", classes, "@" + str(listing)])
     # Only app classes enter D8; compile-only OEM declarations never enter the APK.
     jar = out / "classes.jar"
     with zipfile.ZipFile(jar, "w") as packed:
@@ -133,8 +137,9 @@ def main():
     named = ["--version-name", args.version_name, "--replace-version"] if args.version_name else []
     run("manifest", [aapt2, "link", "-I", sdk, "--manifest", app / "AndroidManifest.xml", *resources, *named,
                      "--min-sdk-version", "17",
-                     # seconddisplay runs on a phone: Android 14 refuses targetSdk under 23; 28 keeps BLUETOOTH an install-time grant
-                     "--target-sdk-version", "28" if args.app == "seconddisplay" else "17", "-o", out / "base.apk"])
+                     # seconddisplay runs on a phone: Android 14 refuses targetSdk under 23 (15: under 24); 25 keeps BLUETOOTH an
+                     # install-time grant and the manifest's POWER_CONNECTED receiver (implicit broadcasts end at 26)
+                     "--target-sdk-version", "25" if args.app == "seconddisplay" else "17", "-o", out / "base.apk"])
     target = out / (args.app + "-UNSIGNED.apk")
     with zipfile.ZipFile(out / "base.apk") as source, zipfile.ZipFile(target, "w") as archive:
         for entry in source.infolist():

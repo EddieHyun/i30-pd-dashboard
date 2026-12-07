@@ -1,0 +1,45 @@
+package com.veloster.vehicle;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** 세컨드 디스플레이: the one place the received values become what the dashboard's renderers read. Each state line goes
+ *  into a phone-side Telemetry (by label) and a CarEngine.CarState with the sender's profile is published as
+ *  CarEngine.state, so PitRenderer and FloatPanel draw the phone's pages from the same code as the car's. In this package
+ *  for CarState's constructor; the dashboard's own code is unchanged. Plain Java: host-tested. One thread calls apply. */
+public final class RemoteState {
+    private static final Map<String,Integer> INDEX=new HashMap<String,Integer>();
+    static{for(int i=0;i<Telemetry.LABELS.length;i++)INDEX.put(Telemetry.LABELS[i],i);}
+    public final Telemetry model=new Telemetry();
+    private long seq;
+    /** The labels the sender has that this app does not (a newer head unit): shown as 기타 값. */
+    public final List<String> unknown=new ArrayList<String>();
+    private static final int[] NO_DOWN={-1,-1,-1,-1,-1,-1,-1,-1};
+
+    /** The sender's key list (its labels line). */
+    public void labels(String[] l){unknown.clear();if(l!=null)for(String s:l)if(!INDEX.containsKey(s))unknown.add(s);}
+    /** The sender's torque unit (its hello): the numbers come in it, and the screens then label them the same. */
+    public static void torque(int unit){Telemetry.setTorqueUnit(unit);}
+
+    /** One state line: values by label (absent = not valid), the sender's fuel and trans ("PETROL"/"DCT"), now on the clock
+     *  the screens draw with. Publishes and returns the state. */
+    public CarEngine.CarState apply(Map<String,Double> v,String fuel,String trans,long now){
+        for(int i=0;i<Telemetry.LABELS.length;i++){Double d=v.get(Telemetry.LABELS[i]);
+            model.tm(i,d==null?0:raw(i,d.floatValue()),d!=null,now);}
+        CarEngine.CarState s=new CarEngine.CarState(now,++seq,model.snapshot(now),profile(fuel,trans),0);
+        CarEngine.state=s;CarEngine.onMain(s,0,-1,NO_DOWN);   // 기록·트립 pages read CarEngine.stats; nothing plays a sound here
+        return s;
+    }
+    /** The outlet sends Telemetry.displayValue; back to what the Telemetry holds (the phone's speed scale is 1). */
+    static float raw(int i,float shown){
+        if(i==Telemetry.STEERING)return shown==0?0:-shown;
+        if(i==Telemetry.TORQUE){float k=Telemetry.displayValue(Telemetry.TORQUE,1);return k==0?shown:shown/k;}
+        return shown;
+    }
+    static VehicleProfile profile(String fuel,String trans){
+        try{return VehicleProfile.of(VehicleProfile.Fuel.valueOf(fuel),VehicleProfile.Trans.valueOf(trans));}
+        catch(RuntimeException e){return VehicleProfile.PETROL_DCT;}   // null or a name this build does not know
+    }
+}

@@ -5,25 +5,40 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The dashboard's outlet lines (CarOutlet): {"labels":[..]} once, then {"seq":..,"shift":..,"v":[..]} with the values in
- *  labels order (null when not valid). Plain Java so the host tests run it. Not thread-safe: one reader thread feeds it. */
+/** The dashboard's outlet lines (CarOutlet, protocol 2): {"hello":2,..}, {"labels":[..]} (the key list), then
+ *  {"seq":..,"shift":..,"v":[..]} with the values in labels order (null when not valid), {"hb":at} after a quiet second,
+ *  {"pong":t} / {"ack":..} answering our commands. Protocol 1 senders (no hello, no heartbeat) read the same. Lines it does
+ *  not know are skipped. Plain Java so the host tests run it. Not thread-safe: one reader thread feeds it. */
 public final class Frame {
     private static final Pattern STR=Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""),
         FIELD=Pattern.compile("\"(\\w+)\":(\"[^\"]*\"|true|false|-?[0-9.eE+-]+)");
+    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6;
     private String[] labels;
     /** Values by label of the last state line; null until labels and a state line came. */
     public Map<String,Double> values;
-    /** seq, at, fuel, trans, shift, leds, downs of the last state line, as text. */
+    /** seq, at, fuel, trans, shift, leds, downs of the last state line, as text; hello's and ack's fields too. */
     public final Map<String,String> fields=new HashMap<String,String>();
+    /** What the last line was (NONE: not ours). */
+    public int kind;
+    /** The sender's protocol (1 until a hello says more), its torque unit (Telemetry.setTorqueUnit), the last pong's t. */
+    public int proto=1,torque;public long pong=-1;
 
-    /** One line; false when it is neither (garbage, or a state line before any labels). A recording's "<ms> " prefix is skipped. */
+    public String[] labels(){return labels;}
+
+    /** One line; false unless it was a state line (garbage, a state line before any labels, the other kinds: see kind).
+     *  A recording's "<ms> " prefix is skipped. */
     public boolean feed(String line){
+        kind=NONE;
         if(line==null)return false;int b=line.indexOf('{');if(b<0)return false;line=line.substring(b).trim();
         if(line.startsWith("{\"labels\":[")){
             java.util.ArrayList<String> l=new java.util.ArrayList<String>();Matcher m=STR.matcher(line.substring(10));
             while(m.find())l.add(m.group(1).replace("\\\"","\"").replace("\\\\","\\"));
-            labels=l.toArray(new String[0]);return true;
+            labels=l.toArray(new String[0]);kind=LABELS;return false;
         }
+        if(line.startsWith("{\"hello\":")){fields(line);proto=num("hello",1);torque=num("torque",0);kind=HELLO;return false;}
+        if(line.startsWith("{\"hb\":")){kind=HEARTBEAT;return false;}
+        if(line.startsWith("{\"pong\":")){fields(line);try{pong=Long.parseLong(fields.get("pong"));}catch(NumberFormatException e){pong=-1;}kind=PONG;return false;}
+        if(line.startsWith("{\"ack\":")){fields(line);kind=ACK;return false;}
         int v=line.indexOf("\"v\":[");
         if(labels==null||v<0)return false;
         int e=line.indexOf(']',v);if(e<0)return false;
@@ -33,8 +48,13 @@ public final class Frame {
             String s=p[i].trim();if(s.isEmpty()||s.equals("null"))continue;
             try{out.put(labels[i],Double.valueOf(s));}catch(NumberFormatException x){/* skip one bad value */}
         }
-        Matcher m=FIELD.matcher(line.substring(0,v));
-        while(m.find())fields.put(m.group(1),m.group(2).replace("\"",""));
-        values=out;return true;
+        fields(line.substring(0,v));
+        values=out;kind=STATE;return true;
     }
+    private void fields(String s){Matcher m=FIELD.matcher(s);while(m.find())fields.put(m.group(1),m.group(2).replace("\"",""));}
+    private int num(String k,int d){try{return Integer.parseInt(fields.get(k));}catch(RuntimeException e){return d;}}
+
+    /** A command line for the sender (CarOutlet.command). */
+    public static String ping(long t){return "{\"cmd\":\"ping\",\"t\":"+t+"}";}
+    public static String rec(boolean on){return "{\"cmd\":\"rec\",\"on\":"+on+"}";}
 }
