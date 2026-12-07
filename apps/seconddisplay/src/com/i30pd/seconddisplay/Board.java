@@ -252,7 +252,7 @@ final class Board extends View {
         boolean show=barShown(now);
         if(!show){p.setColor(LINK_COL[lk]);c.drawCircle(9*dp,9*dp,4*dp,p);return;}   // hidden: the connection's dot stays
         float bh=barH(),cy=bh/2,base=cy+5*dp;
-        p.setColor(0xe0000000);c.drawRect(0,0,w,bh,p);p.setTypeface(Typeface.DEFAULT);
+        p.setColor(0xff0b0f13);c.drawRect(0,0,w,bh,p);p.setTypeface(Typeface.DEFAULT);   // opaque: the page under it does not show through the text
         p.setColor(LINK_COL[lk]);c.drawCircle(14*dp,cy,5*dp,p);
         float menuL=w-44*dp,x=26*dp;
         // the middle: the page's name and the time
