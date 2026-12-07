@@ -53,7 +53,7 @@ final class Board extends View {
     /** A new page or screen: the others let their bitmaps go. */
     /** When the page last changed: the page dots show for 2 s after, then fade (they never sit on the tiles' edges). */
     private long dotsAt=SystemClock.uptimeMillis();
-    void pageChanged(){Pages.Page pg=a.current();dotsAt=SystemClock.uptimeMillis();
+    void pageChanged(){Pages.Page pg=a.current();dotsAt=SystemClock.uptimeMillis();recDirty=true;
         for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
         if(pg.type!=Pages.GAME)gameView.trim();gameAt=0;
@@ -71,8 +71,9 @@ final class Board extends View {
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         a.cfg.mode(st!=null?st.samples[Telemetry.DRIVE_MODE]:null);
         fade.look(w,h,false,now,new com.veloster.vehicle.Crossfade.Old(){public void draw(Canvas o){paint(o,w,h);}});
-        paint(c,w,h);fade.draw(c,now);postInvalidateDelayed(33);
+        paint(c,w,h);fade.draw(c,now);removeCallbacks(nextFrame);removeCallbacks(draw);postOnAnimation(nextFrame);   // every 2nd vsync, one chain: an extra invalidate() (page change) started a second chain (40-60 fps), and a 33 ms delay past a vsync became 50 ms (20 fps)
     }
+    private final Runnable draw=new Runnable(){public void run(){invalidate();}},nextFrame=new Runnable(){public void run(){postOnAnimation(draw);}};   // vsync +1 skips, +2 draws
     /** The test path's look at another phone shape (MainActivity "shot"): every page of the set that shape shows, drawn
      *  off screen by the same code, as PNGs. */
     void shot(int w,int h,float density,java.io.File dir){
@@ -104,7 +105,8 @@ final class Board extends View {
     }
 
     // ---- 계기판: the car's screen drawn by its own code (PitRenderer) once into a bitmap, its pieces placed to fill the phone ----
-    private android.graphics.Bitmap cutBmp;private final android.graphics.Picture pic=new android.graphics.Picture();private final Paint cutPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private android.graphics.Bitmap cutBmp;private final android.graphics.Picture pic=new android.graphics.Picture();
+    private final android.graphics.Rect clipTmp=new android.graphics.Rect();private boolean recDirty=true;private int recKey,recLines;private long recAt;private final Paint cutPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final android.graphics.Rect src=new android.graphics.Rect();private final android.graphics.RectF dst=new android.graphics.RectF();
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
@@ -115,12 +117,20 @@ final class Board extends View {
         if(android.os.Build.VERSION.SDK_INT>=23){
             // Recorded, not rasterised: a 1858 x 1115 software bitmap redrawn each frame was 65 ms a frame and +55 MB on a Mi A1
             // (soak 2026-12-07, 전체 조망 세로). Each piece replays the recording clipped and scaled, on the GPU.
-            Canvas pc=pic.beginRecording(bw,bh);
-            renderer(pg.screen).draw(pc,bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);pic.endRecording();
+            // Recorded again only on a new line, or every 100 ms for what moves on its own (blinks, the clock): the car's screen
+            // costs 28-37 ms a frame on a Mi A1 (its shared renderer); the frames between replay the last recording.
+            int key=pg.screen*31+bw*7+bh;
+            if(recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){
+                Canvas pc=pic.beginRecording(bw,bh);
+                renderer(pg.screen).draw(pc,bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);pic.endRecording();
+                recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
             if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
             if(gone)c.saveLayer(null,greyPaint);
-            for(float[] o:ps){c.save();dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);c.clipRect(dst);c.translate(o[4],o[5]);
-                c.scale(o[6]/(o[2]*k),o[7]/(o[3]*k));c.translate(-o[0]*k,-o[1]*k);c.drawPicture(pic);c.restore();}
+            for(int i=0;i<ps.size();i++){float[] o=ps.get(i);c.save();dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);c.clipRect(dst);
+                if(o[8]==0)for(int j=i+1;j<ps.size();j++){float[] q=ps.get(j);   // a fill under later pieces: only where they leave it (the GPU filled the screen ~3x over)
+                    if(android.os.Build.VERSION.SDK_INT>=26)c.clipOutRect(q[4],q[5],q[4]+q[6],q[5]+q[7]);else c.clipRect(q[4],q[5],q[4]+q[6],q[5]+q[7],android.graphics.Region.Op.DIFFERENCE);}
+                if(c.getClipBounds(clipTmp)){c.translate(o[4],o[5]);
+                c.scale(o[6]/(o[2]*k),o[7]/(o[3]*k));c.translate(-o[0]*k,-o[1]*k);c.drawPicture(pic);}c.restore();}
             if(gone)c.restore();
         }else{
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
