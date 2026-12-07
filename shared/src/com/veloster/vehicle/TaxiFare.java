@@ -23,6 +23,10 @@ public final class TaxiFare {
     /** A new trip on the same table. */
     public void start(float sur){start(tariff,sur);}
     public TaxiTariff tariff(){return tariff;}
+    float meters(){return meters;}
+    float won(){return won;}
+    /** The phone (CarOutlet taxi line): the head unit's own numbers put back as they are, nothing recomputed. */
+    void restore(TaxiTariff t,float m,int du,int tu,int dw,int tw,float w){tariff=t;meters=m;distUnits=du;timeUnits=tu;distWon=dw;timeWon=tw;won=w;}
     /** dtSec at kmh (NaN: no reading, nothing counts). */
     public void add(float kmh,float dtSec,float sur){
         if(Float.isNaN(kmh)||dtSec<=0)return;

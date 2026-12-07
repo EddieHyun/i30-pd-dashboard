@@ -47,7 +47,7 @@ public final class SecondDisplayTest {
 
     static void pages(){
         Pages p=Pages.defaults();
-        check(p.land.size()==8&&p.land.get(0).type==Pages.FREE&&p.land.get(2).screen==5&&p.port.size()==7,"defaults: 8 landscape, 7 portrait");
+        check(p.land.size()==9&&p.land.get(0).type==Pages.FREE&&p.land.get(2).screen==5&&p.port.size()==8,"defaults: 9 landscape, 8 portrait");
         cuts(p);
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))for(Pages.Tile t:pg.tiles){
             check(t.x>=0&&t.y>=0&&t.x+t.w<=Pages.cols(port)&&t.y+t.h<=Pages.rows(port),pg.name+": inside its grid");
@@ -76,14 +76,14 @@ public final class SecondDisplayTest {
         boolean bad=false;try{Pages.parse("{\"x\":1}");}catch(IllegalArgumentException e){bad=true;}check(bad,"not ours: refused");
         bad=false;try{Pages.parse("not json");}catch(IllegalArgumentException e){bad=true;}check(bad,"not JSON: refused");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"free\",\"tiles\":[{\"key\":\"a\",\"x\":0,\"y\":0,\"w\":4,\"h\":4},{\"key\":\"b\",\"x\":1,\"y\":1,\"w\":2,\"h\":2},{\"key\":\"c\",\"kind\":\"what\",\"x\":0,\"y\":11,\"w\":9,\"h\":1}]}]}");
-        check(o.port.get(0).tiles.size()==2&&o.port.get(0).tiles.get(1).w==6&&o.land.size()==8,"overlap dropped, too wide clamped to the portrait grid, unknown kind a number, missing landscape set = default");
+        check(o.port.get(0).tiles.size()==2&&o.port.get(0).tiles.get(1).w==6&&o.land.size()==9,"overlap dropped, too wide clamped to the portrait grid, unknown kind a number, missing landscape set = default");
         Trace tr=new Trace();long[] tt=new long[Trace.N];float[] tv=new float[Trace.N];
         for(int i=0;i<1500;i++)tr.add(i*100L,i);
         int k=tr.copy(149900,tt,tv);check(k==601&&tt[0]==89900&&tv[k-1]==1499,"trace: the last minute, oldest first ("+k+")");
         tr.add(150000,Double.NaN);k=tr.copy(150000,tt,tv);check(Float.isNaN(tv[k-1]),"a gap stays a gap");
     }
     /** 계기판 pages on any phone shape: every piece from inside the car screen, inside the phone, not stretched, none over
-     *  another; with two rows or more the pieces reach every edge (the rest is even gaps over filled bands); JSON keeps them. */
+     *  another; with two rows or more the pieces reach every edge on the set's own way round (the rest is even gaps over filled bands); JSON keeps them. */
     static void cuts(Pages p){
         int n=0;float[][] shapes={{1080,1920},{1080,2160},{1080,2400},{720,1100},{1920,1080},{2160,1080},{2400,1080},{1080,700}};
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))if(pg.type==Pages.DASH){
@@ -99,8 +99,8 @@ public final class SecondDisplayTest {
                     check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,at+": not stretched");
                     l=Math.min(l,o[4]);r=Math.max(r,o[4]+o[6]);t=Math.min(t,o[5]);bt=Math.max(bt,o[5]+o[7]);
                     for(int j=0;j<i;j++){float[] q=ps.get(j);if(q[8]==0)continue;check(!(o[4]+.5f<q[4]+q[6]&&q[4]+.5f<o[4]+o[6]&&o[5]+.5f<q[5]+q[7]&&q[5]+.5f<o[5]+o[7]),at+": pieces "+i+","+j+" overlap");}}
-                if(pg.rows!=null)check(l<1&&r>wh[0]-1&&t<1&&bt>wh[1]-1,at+": edge to edge "+l+" "+r+" "+t+" "+bt);}}
-        check(n==8&&Pages.rowsFor(25,true)==null&&Pages.rowsFor(25,false)==null,"전체 조망 · F1 · 레이스 · 클래식 placed both ways; others whole");
+                if(pg.rows!=null&&(wh[1]>wh[0])==port)check(l<1&&r>wh[0]-1&&t<1&&bt>wh[1]-1,at+": edge to edge "+l+" "+r+" "+t+" "+bt);}}
+        check(n==10&&Pages.rowsFor(25,true)==null&&Pages.rowsFor(25,false)==null,"전체 조망 · F1 · 레이스 · 클래식 · 택시 placed both ways; others whole");
         List<float[]> w=Pages.cut(null,1080,648);check(w.size()==3&&w.get(2)[4]==0&&w.get(2)[5]==0&&Math.abs(w.get(2)[7]-648)<.01,"whole at 5:3: exactly the screen");
         w=Pages.cut(null,1920,1080);check(Math.abs(w.get(2)[7]-1080)<.01&&Math.abs(w.get(2)[4]-60)<.01&&w.get(1)[6]==1920,"whole on 16:9: full height, the sides from its own edge band");
         Pages q=Pages.parse(p.toJson());check(q.port.get(4).rows.length==6&&q.port.get(4).rows[1][0]==.7f,"rows kept in JSON");

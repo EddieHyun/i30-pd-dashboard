@@ -40,7 +40,7 @@ final class Board extends View {
             @Override public boolean onFling(MotionEvent e1,MotionEvent e2,float vx,float vy){
                 if(e1==null||Math.abs(vx)<Math.abs(vy)*1.5f||Math.abs(e2.getX()-e1.getX())<getWidth()/8f)return false;
                 Board.this.a.go(Board.this.a.page()+(vx<0?1:-1));return true;}
-            @Override public boolean onSingleTapUp(MotionEvent e){if(menuHit(e.getX(),e.getY()))Board.this.a.menu();return true;}
+            @Override public boolean onSingleTapUp(MotionEvent e){if(menuHit(e.getX(),e.getY()))Board.this.a.menu();else taxiTap(e.getX(),e.getY());return true;}
             @Override public void onLongPress(MotionEvent e){Board.this.a.menu();}
         });
     }
@@ -102,14 +102,35 @@ final class Board extends View {
     private final android.graphics.Rect src=new android.graphics.Rect();private final android.graphics.RectF dst=new android.graphics.RectF();
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
-        java.util.List<float[]> ps=Pages.cut(pg.rows,w,h);float k=0;
+        java.util.List<float[]> ps=Pages.cut(pg.rows,w,h);cutNow=ps;cutTop=bar();float k=0;
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
         renderer(pg.screen).draw(new Canvas(cutBmp),bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);
+        boolean gone=pg.screen==ClusterPicker.TAXI&&!a.fresh();   // the meter with the head unit away: its last numbers, grey
         for(float[] o:ps){int x0=Math.min(bw-1,Math.round(o[0]*k)),y0=Math.min(bh-1,Math.round(o[1]*k));
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
-            c.drawBitmap(cutBmp,src,dst,o[8]>0?cutPaint:null);}
+            c.drawBitmap(cutBmp,src,dst,gone?greyPaint:o[8]>0?cutPaint:null);}
+        if(gone){p.setTextSize(22*dp);p.setTextAlign(Paint.Align.CENTER);float tw=p.measureText("연결 끊김")/2+18*dp,cy=34*dp;
+            p.setColor(0xd0202020);c.drawRoundRect(w/2f-tw,cy-24*dp,w/2f+tw,cy+16*dp,10*dp,10*dp,p);p.setColor(0xffe0e0e0);c.drawText("연결 끊김",w/2f,cy+4*dp,p);}
+    }
+    private final Paint greyPaint=grey();
+    private static Paint grey(){Paint g=new Paint(Paint.FILTER_BITMAP_FLAG);android.graphics.ColorMatrix m=new android.graphics.ColorMatrix();m.setSaturation(0);
+        android.graphics.ColorMatrix d=new android.graphics.ColorMatrix();d.setScale(.6f,.6f,.6f,1);m.postConcat(d);g.setColorFilter(new android.graphics.ColorMatrixColorFilter(m));return g;}
+    /** The last 계기판 placement (pieces and the status band above them), to map a tap back onto the car's screen. */
+    private java.util.List<float[]> cutNow;private float cutTop;
+    /** A tap on the 택시 page: the meter's 운행 button or its receipt, sent to the head unit, which presses it (the phone
+     *  never counts). Away: nothing is sent. */
+    private void taxiTap(float x,float y){
+        Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
+        if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.TAXI||ps==null)return;
+        y-=cutTop;
+        for(float[] o:ps)if(o[8]>0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7]){
+            float sx=o[0]+(x-o[4])*o[2]/o[6],sy=o[1]+(y-o[5])*o[3]/o[7];
+            String b=sx>=34&&sx<=268&&sy>=388&&sy<=450?"button":sx>=538&&sx<=784&&sy>=64&&sy<=452?"receipt":null;   // TaxiCluster.tap's places
+            if(b==null)return;
+            if(a.link==null){a.toast("연결 끊김 · 보내지 않음");return;}
+            a.send(Frame.taxi(b));return;}
     }
     // ---- 플로팅 ----
     private void floating(Canvas c,Pages.Page pg,int w,int h,long now){

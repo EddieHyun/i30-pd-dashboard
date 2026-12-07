@@ -22,13 +22,18 @@ public final class CarBtOutTest {
         java.util.Map<String,Object> ui=new java.util.HashMap<String,Object>();ui.put("theme","red");ui.put("torque_unit",1);ui.put("float_x",5);
         CarOutlet.config(ui,"ko");Thread.sleep(150);CarOutlet.config(ui,"ko");Thread.sleep(150);   // the same again: nothing sent
 ui.put("theme","navy");ui.put("tile_race_0",3);CarOutlet.config(ui,"ko");
-        cmd.write("{\"cmd\":\"ping\",\"t\":42}\n{\"cmd\":\"rec\",\"on\":true}\n{\"cmd\":\"what\"}\n".getBytes("UTF-8"));cmd.flush();
+        CarOutlet.taxi("{\"taxi\":1,\"fare\":4800}");Thread.sleep(150);CarOutlet.taxi("{\"taxi\":1,\"fare\":4800}");Thread.sleep(150);CarOutlet.taxi("{\"taxi\":1,\"fare\":4900}");
+        cmd.write("{\"cmd\":\"ping\",\"t\":42}\n{\"cmd\":\"rec\",\"on\":true}\n{\"cmd\":\"what\"}\n{\"cmd\":\"taxi\",\"a\":\"button\"}\n{\"cmd\":\"taxi\",\"a\":\"rm -rf\"}\n".getBytes("UTF-8"));cmd.flush();
         Thread.sleep(1300);check(CarOutlet.remoteRec,"rec command");CarOutlet.btOpen=false;c.join(2000);
         check(!c.isAlive(),"ends when btOpen goes false");
         String[] lines=out.toString("UTF-8").split("\n");
-        check(lines.length>=5&&lines[0].startsWith("{\"hello\":3,")&&lines[1].startsWith("{\"labels\":[")&&lines[2].startsWith("{\"cfg\":")&&lines[3].startsWith("{\"seq\":"),"hello, labels, the settings, the state: "+java.util.Arrays.toString(lines));
+        check(lines.length>=5&&lines[0].startsWith("{\"hello\":4,")&&lines[1].startsWith("{\"labels\":[")&&lines[2].startsWith("{\"cfg\":")&&lines[3].startsWith("{\"seq\":"),"hello, labels, the settings, the state: "+java.util.Arrays.toString(lines));
         String all=out.toString("UTF-8");
         check(all.contains("{\"pong\":42}")&&all.contains("{\"ack\":\"rec\",\"on\":true}")&&all.contains("{\"hb\":1000}"),"pong, ack and a heartbeat after a quiet second: "+all.substring(all.indexOf("{\"seq")));
+        int taxis=0;for(String l:lines)if(l.startsWith("{\"taxi\":"))taxis++;
+        check(taxis==2&&all.contains("{\"taxi\":1,\"fare\":4900}"),"taxi meter: sent when it changes only: "+taxis);
+        check(all.contains("{\"ack\":\"taxi\",\"a\":\"button\"}")&&all.contains("{\"ack\":\"taxi\",\"ok\":false}")&&"button".equals(CarOutlet.taxiCmds.poll())&&CarOutlet.taxiCmds.isEmpty(),
+            "taxi press queued for the main thread, an unknown one refused");
         int cfgs=0;for(String l:lines)if(l.startsWith("{\"cfg\":"))cfgs++;
         check(cfgs==3&&all.contains("{\"cfg\":1,\"v\":{\"language\":\"ko\",\"theme\":\"red\",\"torque_unit\":1}}")&&all.contains("{\"cfg\":1,\"v\":{\"theme\":\"navy\",\"tile_race_0\":3}}")&&!all.contains("float_x"),
             "settings: all once, then only what changed, unsynced keys never: "+all.substring(0,Math.min(all.length(),600)));

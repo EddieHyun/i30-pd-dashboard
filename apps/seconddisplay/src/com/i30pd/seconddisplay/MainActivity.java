@@ -45,7 +45,7 @@ public final class MainActivity extends Activity {
     final Frame frame=new Frame();final RemoteState remote=new RemoteState();
     /** The head unit's screen settings (cfg lines), kept in prefs "car_cfg"; main thread only. */
     final com.veloster.vehicle.RemoteConfig cfg=new com.veloster.vehicle.RemoteConfig();
-    final Transport transport=new BtTransport();
+    Transport transport;
     volatile Transport.Link link;
     volatile String status="";volatile long lastAt,rtt=-1;volatile int lines;volatile boolean shiftHu;
     volatile Map<String,Double> values=new HashMap<String,Double>();
@@ -64,6 +64,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
         prefs=getSharedPreferences("sd",0);
+        {String lo=getIntent().getStringExtra("local");transport=lo!=null?local(lo):new BtTransport();}
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
         pages=loadPages();
         Intent in=getIntent();
@@ -116,6 +117,17 @@ public final class MainActivity extends Activity {
         board.nightSet=false;applyScreen();
         feed(in);shots(in);
     }
+    /** --es local name: the test path's sender on a local socket instead of Bluetooth (on the PC: adb reverse
+     *  localabstract:name tcp:port, and a sender listening there). */
+    private static Transport local(final String name){return new Transport(){
+        private volatile android.net.LocalSocket s;private volatile boolean closed;
+        public Transport.Link open()throws IOException,InterruptedException{
+            while(!closed){android.net.LocalSocket x=new android.net.LocalSocket();
+                try{x.connect(new android.net.LocalSocketAddress(name));s=x;return new Transport.Link(x.getInputStream(),x.getOutputStream(),"시험 "+name,x);}
+                catch(IOException e){x.close();Thread.sleep(2000);}}
+            throw new InterruptedException();}
+        public void close(){closed=true;android.net.LocalSocket x=s;if(x!=null)try{x.close();}catch(IOException e){/* gone */}}
+        public String waiting(){return "시험 송신기 기다림 · "+name;}};}
     /** --ei page N: in the set --es orient names, else the one shown. */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");
         pageAt["port".equals(o)?1:"land".equals(o)?0:portrait?1:0]=in.getIntExtra("page",0);}
@@ -195,6 +207,7 @@ public final class MainActivity extends Activity {
             case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
             case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
                 runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);prefs.edit().putString("car_cfg",cfg.line()).apply();applyCfg();}});break;}
+            case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);

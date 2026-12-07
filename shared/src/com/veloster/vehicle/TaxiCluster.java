@@ -95,6 +95,7 @@ final class TaxiCluster extends ClusterKit {
         if(o==outside)flip=0;else if(++flip>=FLIP){outside=o;flip=0;}
     }
     @Override protected void tick(){
+        if(remote)return;   // a phone: the head unit's numbers only (restore)
         float v=s[7].valid?s[7].value:Float.NaN;   // the car's own speed: the fare distance is not GPS-calibrated
         long dt=last==0?0:now-last;last=now;
         if(hour<0||now-hourAt>=1000){hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);hourAt=now;place();}
@@ -113,7 +114,7 @@ final class TaxiCluster extends ClusterKit {
         String r=t(tariff.region);
         if(tariff.borrowed)r=String.format(t("%s · 서울 요금"),r);else r=String.format(t("%s 요금"),r);
         if(hired&&outside)r+=" · "+t("시계외");
-        if(!GpsFix.any())r+=" · "+t("GPS 없음");
+        if(!(remote?gpsSeen:GpsFix.any()))r+=" · "+t("GPS 없음");
         return r;
     }
     @Override protected void draw(Canvas c){
@@ -235,5 +236,31 @@ final class TaxiCluster extends ClusterKit {
         return false;
     }
     private static String mmss(float sec){int s=(int)sec;return Fmt.f("%02d:%02d",s/60,s%60);}
+
+    // ---- the phone (apps/seconddisplay) over CarOutlet: the head unit counts, the phone shows its numbers ----
+    /** Shown on a phone: the numbers come from restore, the GPS label from there too. */
+    private boolean remote,gpsSeen;
+    /** The bits that go out at once when they change (CarOutlet.taxi), the rest at most once a second. */
+    int status(){return (hired?1:0)|(ended?2:0)|(waitStop?4:0)|(outside?8:0);}
+    /** The meter as one line: "fare" and "sur" for a reader that only wants the total, the rest to put it back (restore). */
+    String line(){
+        return new StringBuilder(300).append("{\"taxi\":1,\"fare\":").append(fare.total()).append(",\"sur\":").append(fare.surcharge())
+            .append(",\"hired\":").append(hired).append(",\"ended\":").append(ended).append(",\"wait\":").append(waitStop).append(",\"out\":").append(outside)
+            .append(",\"gps\":").append(GpsFix.any()).append(",\"hour\":").append(hour).append(",\"region\":\"").append(tariff.region)
+            .append("\",\"km\":").append(km).append(",\"trip\":").append(tripSec).append(",\"slow\":").append(slowSec)
+            .append(",\"m\":").append(fare.meters()).append(",\"du\":").append(fare.distUnits).append(",\"tu\":").append(fare.timeUnits)
+            .append(",\"dw\":").append(fare.distWon).append(",\"tw\":").append(fare.timeWon).append(",\"won\":").append(fare.won()).append('}').toString();
+    }
+    /** A line's values (SettingsBackup.parseJson of line()) on the phone. Never ticks there: nothing is counted twice. */
+    void restore(java.util.Map<String,Object> v){
+        remote=true;hired=b(v,"hired");ended=b(v,"ended");waitStop=b(v,"wait");outside=b(v,"out");gpsSeen=b(v,"gps");hour=(int)n(v,"hour",-1);
+        Object r=v.get("region");tariff=TaxiTariff.of(r instanceof String?(String)r:"서울");
+        km=n(v,"km",0);tripSec=n(v,"trip",0);slowSec=n(v,"slow",0);
+        fare.restore(tariff,n(v,"m",0),(int)n(v,"du",0),(int)n(v,"tu",0),(int)n(v,"dw",0),(int)n(v,"tw",0),n(v,"won",tariff.base));
+    }
+    private static boolean b(java.util.Map<String,Object> m,String k){return Boolean.TRUE.equals(m.get(k));}
+    private static float n(java.util.Map<String,Object> m,String k,float d){Object o=m.get(k);return o instanceof Number?((Number)o).floatValue():d;}
+    /** A press sent from the phone (CarOutlet command "taxi"), on the main thread: the same tap as on the screen. */
+    boolean press(String a){return "button".equals(a)?tap(150,420):"receipt".equals(a)&&tap(660,250);}
 
 }

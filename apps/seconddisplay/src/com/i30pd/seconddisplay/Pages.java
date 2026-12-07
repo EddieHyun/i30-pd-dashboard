@@ -110,7 +110,7 @@ public final class Pages {
             warn(t(NUM,"유온 (ECU 후보)","유온",0,3,3,3),130,N),t(NUM,"흡기 온도","흡기온",3,3,3,3),warn(t(NUM,"DCT 홀수단 클러치 온도","클러치 홀",6,3,3,3),150,N),warn(t(NUM,"배터리 전압","배터리",9,3,3,3),N,11.8)));
         p.land.add(free("그래프",t(GRAPH,"엔진 회전수","RPM",0,0,8,2),t(GRAPH,"부스트 (계산)","부스트",0,2,8,2),t(GRAPH,"차량 속도","속도",0,4,8,2),
             t(GEAR,"","단수",8,0,4,3),warn(t(NUM,"냉각수 온도","수온",8,3,2,3),110,N),t(NUM,"흡기 온도","흡기온",10,3,2,3)));
-        for(int s:new int[]{5,3,8,0,25})p.land.add(dash(s,landRows(s)));
+        for(int s:new int[]{5,3,8,ClusterPicker.TAXI,0,25})p.land.add(dash(s,landRows(s)));
         Page fl=new Page();fl.type=FLOAT;fl.shape=1;p.land.add(fl);
         p.port.add(free("기본",t(NUM,"차량 속도","속도",0,0,4,3),t(GEAR,"","단수",4,0,2,3),t(BAR,"엔진 회전수","RPM",0,3,6,1),
             t(NUM,"부스트 (계산)","부스트",0,4,3,2),warn(t(NUM,"냉각수 온도","수온",3,4,3,2),110,N),
@@ -123,7 +123,7 @@ public final class Pages {
             t(NUM,"토크 (계산)","토크",0,9,3,3),warn(t(NUM,"DCT 홀수단 클러치 온도","클러치 홀",3,9,3,3),150,N)));
         p.port.add(free("그래프",t(GRAPH,"엔진 회전수","RPM",0,0,6,3),t(GRAPH,"차량 속도","속도",0,3,6,3),t(GRAPH,"부스트 (계산)","부스트",0,6,6,3),
             warn(t(NUM,"냉각수 온도","수온",0,9,2,3),110,N),warn(t(NUM,"유온 (ECU 후보)","유온",2,9,2,3),130,N),t(NUM,"흡기 온도","흡기온",4,9,2,3)));
-        for(int s:new int[]{0,3,5,8})p.port.add(dash(s,portRows(s)));
+        for(int s:new int[]{0,3,5,8,ClusterPicker.TAXI})p.port.add(dash(s,portRows(s)));
         return p;
     }
 
@@ -138,6 +138,7 @@ public final class Pages {
             case 3:return new float[][]{{1,0,0,800,116},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62},{1,0,434,400,46,400,434,400,46}};
             case 5:return new float[][]{{1,0,0,800,102},{1,0,102,304,348,304,102,192,348,496,102,304,348},{1,0,450,800,30}};
             case 8:return new float[][]{{1,0,0,800,134},{1,0,134,266,258,266,134,268,258,534,134,266,258},{1,0,392,800,88}};
+            case ClusterPicker.TAXI:return new float[][]{{1,0,0,800,52},{1,0,52,530,428,530,52,270,428}};   // the meter, the radio / receipt
             default:return null;}
     }
     private static float[][] portRows(int s){
@@ -146,6 +147,7 @@ public final class Pages {
             case 3:return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64},{1,398,370,394,64},{1,0,434,800,46}};
             case 5:return new float[][]{{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,0,450,800,30}};
             case 8:return new float[][]{{1,0,54,800,76},{.8f,266,136,268,256},{1,10,136,256,256,534,136,256,256},{1,0,392,800,84}};
+            case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,56,260,404}};   // the meter over the radio / receipt
             default:return null;}
     }
     /** The dashboard screens a page can show: every PitRenderer page (not 게이지·그래프, which need the car's own
