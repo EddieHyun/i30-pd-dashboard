@@ -40,7 +40,9 @@ public final class CarBtOut {
                 if(d.getBondState()!=BluetoothDevice.BOND_BONDED)throw new java.io.IOException("not paired (stock 신규 기기 추가)");
                 s=ch==0?d.createRfcommSocketToServiceRecord(SPP)   // "sdp": an Android receiver, its channel from SDP
                     :(BluetoothSocket)d.getClass().getMethod("createRfcommSocket",int.class).invoke(d,ch);   // hidden on API 17: fixed channel, no SDP
-                sock=s;s.connect();
+                sock=s;if(Thread.currentThread()!=thread)throw new java.io.IOException("replaced");   // off (or off→on) came before sock=s:
+                // its close missed this socket, so this old thread stops here, not a second stream beside the new one
+                s.connect();
                 android.util.Log.i("VehicleDash","BTOUT connected "+mac+" in "+(System.currentTimeMillis()-t0)+" ms");wait=5000;
                 CarOutlet.stream(s.getInputStream(),s.getOutputStream(),true);
             }catch(Throwable e){

@@ -154,7 +154,7 @@ public final class CarOutlet {
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
         int ts=-1,ms=-1,ps=-1;
-        Thread rx=null;final Client me=new Client();
+        Thread rx=null;final Client me=new Client();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
                 while((l=readLine(r,buf))!=null){String a=command(l,me);if(a!=null)send(out,a);}}
@@ -173,7 +173,9 @@ public final class CarOutlet {
                 else if(now-last>=1000){send(out,"{\"hb\":"+(s==null?0:s.at)+"}");last=now;}   // the client tells a quiet engine from a lost link
                 try{Thread.sleep(1000/HZ);}catch(InterruptedException e){return;}
             }
-        }finally{if(rx!=null)rx.interrupt();}
+        }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();}
     }
+    /** Clients streaming now: the lines only they read (records, meter, curve) are not built while none is. */
+    public static final java.util.concurrent.atomic.AtomicInteger clients=new java.util.concurrent.atomic.AtomicInteger();
     private static void send(OutputStream out,String line)throws IOException{byte[] b=(line+"\n").getBytes("UTF-8");synchronized(out){out.write(b);out.flush();}}
 }

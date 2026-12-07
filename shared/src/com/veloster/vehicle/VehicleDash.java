@@ -1026,10 +1026,11 @@ public final class VehicleDash extends View implements Runnable {
     static void taxiOut(long now){
         for(String a;(a=CarOutlet.taxiCmds.poll())!=null;)ClusterRenderer.TAXI.press(a);
         int s=ClusterRenderer.TAXI.status();
+        if(CarOutlet.clients.get()==0){taxiStatus=-1;return;}   // nobody reads it: not built (the next client gets one at once)
         if(s!=taxiStatus||now-taxiAt>=1000||now<taxiAt){taxiStatus=s;taxiAt=now;CarOutlet.taxi(ClusterRenderer.TAXI.line());}
     }
     // ---- 세컨드 디스플레이 편집 (RemoteEdits, protocol 5): the phone's 정비 and settings edits, on this thread like a tap ----
-    private static long editsLineAt=Long.MIN_VALUE;
+    private static long editsLineAt=Long.MIN_VALUE/2;   // /2: now-it stays positive (MIN_VALUE wrapped, and the first line waited)
     private static Telemetry.Sample[] editS;   // the tick's snapshot
     private static final RemoteEdits.Car EDIT_CAR=new RemoteEdits.Car(){
         public float speed(){Telemetry.Sample[] s=editS;Telemetry.Sample q=s==null?null:s[7];return q!=null&&q.valid?q.value:Float.NaN;}
@@ -1065,6 +1066,7 @@ public final class VehicleDash extends View implements Runnable {
         editS=s;
         for(String l;(l=CarOutlet.editCmds.poll())!=null;)CarOutlet.reply(RemoteEdits.edit(l,EDIT_CAR));
         for(String l:RemoteEdits.tick(EDIT_CAR))CarOutlet.reply(l);
+        if(CarOutlet.clients.get()==0){editsLineAt=Long.MIN_VALUE/2;return;}   // no phone: the 19 settings are not read every 2 s
         if(now-editsLineAt>=2000||now<editsLineAt){editsLineAt=now;CarOutlet.maint(RemoteEdits.line(EDIT_CAR,CarOutlet.SYNC));}
     }
     /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
@@ -1245,7 +1247,8 @@ public final class VehicleDash extends View implements Runnable {
         PowerCluster.learn(pv(s,0),pv(s,Telemetry.TORQUE),pv(s,Telemetry.POWER),pv(s,9),pv(s,Telemetry.ENGINE_LOAD),pv(s,7),now);
         PowerStore.maybeSave(p,now);
         PowerCurve c=PowerCurve.shared();int v=c.version*31+c.bestVersion*7+c.confVersion;
-        if(v!=powerSent&&now-powerSentAt>=10000){powerSent=v;powerSentAt=now;CarOutlet.power(c.encode());}   // to the phone, at most every 10 s
+        if(CarOutlet.clients.get()==0)powerSent=0;   // no phone: not encoded; the next one gets it at once
+        else if(v!=powerSent&&now-powerSentAt>=10000){powerSent=v;powerSentAt=now;CarOutlet.power(c.encode());}   // to the phone, at most every 10 s
     }
     /** 곡선·기록 지우기 (설정 → 진단, or a hold on the 출력·토크 screen). */
     static void powerClear(){SharedPreferences p=powerPrefs;if(p!=null)PowerStore.clear(p);else PowerCurve.shared().reset();}
