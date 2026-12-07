@@ -99,19 +99,31 @@ final class Board extends View {
     }
 
     // ---- 계기판: the car's screen drawn by its own code (PitRenderer) once into a bitmap, its pieces placed to fill the phone ----
-    private android.graphics.Bitmap cutBmp;private final Paint cutPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private android.graphics.Bitmap cutBmp;private final android.graphics.Picture pic=new android.graphics.Picture();private final Paint cutPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final android.graphics.Rect src=new android.graphics.Rect();private final android.graphics.RectF dst=new android.graphics.RectF();
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
         java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h),w,h);cutNow=ps;cutTop=bar();float k=0;
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
+        boolean gone=pg.screen==ClusterPicker.TAXI&&!a.fresh();   // the meter with the head unit away: its last numbers, grey
+        if(android.os.Build.VERSION.SDK_INT>=23){
+            // Recorded, not rasterised: a 1858 x 1115 software bitmap redrawn each frame was 65 ms a frame and +55 MB on a Mi A1
+            // (soak 2026-12-07, 전체 조망 세로). Each piece replays the recording clipped and scaled, on the GPU.
+            Canvas pc=pic.beginRecording(bw,bh);
+            renderer(pg.screen).draw(pc,bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);pic.endRecording();
+            if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
+            if(gone)c.saveLayer(null,greyPaint);
+            for(float[] o:ps){c.save();dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);c.clipRect(dst);c.translate(o[4],o[5]);
+                c.scale(o[6]/(o[2]*k),o[7]/(o[3]*k));c.translate(-o[0]*k,-o[1]*k);c.drawPicture(pic);c.restore();}
+            if(gone)c.restore();
+        }else{
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
         renderer(pg.screen).draw(new Canvas(cutBmp),bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);
-        boolean gone=pg.screen==ClusterPicker.TAXI&&!a.fresh();   // the meter with the head unit away: its last numbers, grey
         for(float[] o:ps){int x0=Math.min(bw-1,Math.round(o[0]*k)),y0=Math.min(bh-1,Math.round(o[1]*k));
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
             c.drawBitmap(cutBmp,src,dst,gone?greyPaint:o[8]>0?cutPaint:null);}
+        }
         if(gone){p.setTextSize(22*dp);p.setTextAlign(Paint.Align.CENTER);float tw=p.measureText("연결 끊김")/2+18*dp,cy=34*dp;
             p.setColor(0xd0202020);c.drawRoundRect(w/2f-tw,cy-24*dp,w/2f+tw,cy+16*dp,10*dp,10*dp,p);p.setColor(0xffe0e0e0);c.drawText("연결 끊김",w/2f,cy+4*dp,p);}
     }
