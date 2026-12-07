@@ -12,13 +12,15 @@ import java.util.regex.Pattern;
 public final class Frame {
     private static final Pattern STR=Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""),
         FIELD=Pattern.compile("\"(\\w+)\":(\"[^\"]*\"|true|false|-?[0-9.eE+-]+)");
-    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9;
+    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9,POWER=10;
     /** The last cfg line's values (null in it: back to the default) and whether it was the whole set. */
     public Map<String,Object> cfg;public boolean cfgFull;
     /** The last taxi line's values (protocol 4: the head unit's meter, TaxiCluster.line). */
     public Map<String,Object> taxi;
     /** Protocol 5: the last {"maint"} line (the car's 정비 records, odometer, change times) and the last ack line as JSON. */
     public Map<String,Object> maint,ack;
+    /** The last {"power"} line's curve (PowerCurve.encode()): the car's learned 출력·토크. */
+    public String power;
     private String[] labels;
     /** Values by label of the last state line; null until labels and a state line came. */
     public Map<String,Double> values;
@@ -43,6 +45,7 @@ public final class Frame {
         }
         if(line.startsWith("{\"hello\":")){fields(line);proto=num("hello",1);torque=num("torque",0);kind=HELLO;return false;}
         if(line.startsWith("{\"hb\":")){kind=HEARTBEAT;return false;}
+        if(line.startsWith("{\"power\":")){fields(line);power=fields.get("c");kind=POWER;return false;}
         if(line.startsWith("{\"pong\":")){fields(line);try{pong=Long.parseLong(fields.get("pong"));}catch(NumberFormatException e){pong=-1;}kind=PONG;return false;}
         if(line.startsWith("{\"ack\":")){fields(line);try{ack=com.veloster.vehicle.SettingsBackup.parseJson(line);}catch(RuntimeException e){ack=null;}kind=ACK;return false;}
         if(line.startsWith("{\"maint\":")){

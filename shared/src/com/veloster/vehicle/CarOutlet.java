@@ -64,6 +64,10 @@ public final class CarOutlet {
      *  thread by RemoteEdits); its answer {"ack":"edit",..} comes back through reply(). */
     private static volatile String maint;private static volatile int maintSeq;
     public static void maint(String line){if(line!=null&&!line.equals(maint)){maint=line;maintSeq++;}}
+    /** {"power":1,"c":"<PowerCurve.encode()>"}: the learned 출력·토크 curve (its 학습 %, the RPM bars' shades, the MAX run),
+     *  once on connecting, then when it changes. A phone that does not know the line skips it (no protocol bump). */
+    private static volatile String power;private static volatile int powerSeq;
+    public static void power(String encoded){String l=encoded==null?null:"{\"power\":1,\"c\":\""+encoded+"\"}";if(l!=null&&!l.equals(power)){power=l;powerSeq++;}}
     public static final java.util.concurrent.ConcurrentLinkedQueue<String> editCmds=new java.util.concurrent.ConcurrentLinkedQueue<String>();
     /** Answers no client is known for (an edit without a number id): the first client takes them. */
     public static final java.util.concurrent.ConcurrentLinkedQueue<String> replies=new java.util.concurrent.ConcurrentLinkedQueue<String>();
@@ -149,7 +153,7 @@ public final class CarOutlet {
     public static void stream(final java.io.InputStream in,final OutputStream out,boolean bt)throws IOException{
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
-        int ts=-1,ms=-1;
+        int ts=-1,ms=-1,ps=-1;
         Thread rx=null;final Client me=new Client();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
@@ -162,6 +166,7 @@ public final class CarOutlet {
                 if(cfgSeq!=cs){cs=cfgSeq;java.util.Map<String,Object> m=cfg;String l=cfgLine(m,sentCfg);sentCfg=m;if(l!=null)send(out,l);}   // a settings change: what differs only
                 if(taxiSeq!=ts){ts=taxiSeq;String l=taxi;if(l!=null)send(out,l);}   // the meter: what the head unit counted
                 if(maintSeq!=ms){ms=maintSeq;String l=maint;if(l!=null)send(out,l);}   // 정비 records and change times
+                if(powerSeq!=ps){ps=powerSeq;String l=power;if(l!=null)send(out,l);}   // the learned curve
                 for(String r;(r=me.q.poll())!=null;)send(out,r);
                 for(String r;(r=replies.poll())!=null;)send(out,r);
                 if(s!=null&&s.seq!=sent){sent=s.seq;send(out,json(s));last=now;}

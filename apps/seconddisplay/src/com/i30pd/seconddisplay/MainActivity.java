@@ -222,6 +222,7 @@ public final class MainActivity extends Activity {
             case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
             case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
                 runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);prefs.edit().putString("car_cfg",cfg.line()).apply();applyCfg();editsChanged();}});break;}
+            case Frame.POWER:if(frame.power!=null)com.veloster.vehicle.PowerCurve.shared().decode(frame.power);break;   // the car's learned curve: 학습 %, RPM bar shades, MAX
             case Frame.MAINT:if(record){final Map<String,Object> v=frame.maint;runOnUiThread(new Runnable(){public void run(){edits.car(v);sendEdits();editsChanged();}});}break;   // live only: a replay's line is not this car now
             case Frame.ACK:{final Map<String,Object> v=frame.ack;if(record&&v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
                 int n=edits.results.size();String top=n>0?edits.results.get(0):null;edits.ack(v);saveEdits();

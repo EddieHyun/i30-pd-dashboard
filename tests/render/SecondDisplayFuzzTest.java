@@ -17,7 +17,7 @@ public final class SecondDisplayFuzzTest {
         "{\"taxi\":1,\"fare\":17100,\"sur\":4200,\"hired\":true,\"ended\":false,\"km\":3.2,\"region\":\"seoul\"}",
         "{\"maint\":1,\"odo\":52000,\"today\":20261207,\"items\":{\"oil\":{\"km\":40000,\"date\":20250115,\"every_km\":8000,\"every_mo\":12,\"dot\":0,\"at\":5}},\"at\":{\"theme\":9}}",
         "{\"ack\":\"edit\",\"id\":1,\"state\":\"refused\",\"what\":\"엔진오일\",\"why\":\"날짜 오류\"}",
-        "{\"ack\":\"edit\",\"id\":2,\"state\":\"waiting\",\"what\":\"theme\"}"};
+        "{\"ack\":\"edit\",\"id\":2,\"state\":\"waiting\",\"what\":\"theme\"}","{\"power\":1,\"c\":\""+PowerCurve.shared().encode()+"\"}"};
     public static void main(String[] a){
         com.veloster.i18n.UiText.configure("ko","ko");
         Frame f=new Frame();RemoteState rs=new RemoteState();RemoteConfig cfg=new RemoteConfig();Edits e=new Edits();
@@ -64,6 +64,10 @@ public final class SecondDisplayFuzzTest {
             check(CarOutlet.command(CarOutlet.readLine(in,buf)).equals("{\"pong\":7}"),"the next line read");
             check(CarOutlet.readLine(in,buf)==null,"a too-long tail at the end: gone");}
         catch(java.io.IOException x){throw new AssertionError(x);}
+        // the car's learned curve comes through whole
+        String enc=PowerCurve.shared().encode();
+        check(!f.feed("{\"power\":1,\"c\":\""+enc+"\"}")&&f.kind==Frame.POWER&&enc.equals(f.power)&&PowerCurve.shared().decode(f.power),"the power line: "+f.power);
+        PowerCurve.shared().reset();
         // two phones, both numbering from 1: each answer goes back to the phone that asked, with its own id
         CarOutlet.editCmds.clear();CarOutlet.replies.clear();
         CarOutlet.Client p1=new CarOutlet.Client(),p2=new CarOutlet.Client();
@@ -86,6 +90,7 @@ public final class SecondDisplayFuzzTest {
                 case Frame.CFG:cfg.merge(f.cfg,f.cfgFull);cfg.apply(true,"n",true);break;
                 case Frame.TAXI:RemoteConfig.taxi(f.taxi);break;
                 case Frame.MAINT:e.car(f.maint);e.odo();for(MaintItems.Id it:MaintItems.Id.values())e.carRec(it);e.due();break;
+                case Frame.POWER:if(f.power!=null)PowerCurve.shared().decode(f.power);break;
                 case Frame.ACK:{Map<String,Object> v=f.ack;if(v!=null&&"edit".equals(v.get("ack")))e.ack(v);break;}
                 default:
             }

@@ -1219,15 +1219,18 @@ public final class VehicleDash extends View implements Runnable {
             if(!applyingRemote&&CarOutlet.synced(k))at.edit().putLong(k,System.currentTimeMillis()).putString("v:"+k,String.valueOf(q.getAll().get(k))).apply();}};   // the later edit wins (RemoteEdits): the car's own changes are stamped too
         p.registerOnSharedPreferenceChangeListener(syncStamp);
         String n=at.getString(NOTICE,null);if(n!=null){PitRenderer.maintBanner=n;PitRenderer.maintBannerUntil=0;at.edit().remove(NOTICE).apply();}
-        if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;}   // 정식: no learning, a saved curve is left alone
+        if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;CarOutlet.power(PowerCurve.shared().encode());}   // 정식: no learning, a saved curve is left alone
     }
     // ---- 출력·토크: the learning runs on CarEngine's tick (the screen, the race page's line and the floating strip read the one PowerCurve) ----
+    private static int powerSent;private static long powerSentAt=Long.MIN_VALUE/2;
     private static volatile SharedPreferences powerPrefs;private static long powerAt=Long.MIN_VALUE;
     private static float pv(Telemetry.Sample[] s,int i){Telemetry.Sample q=s[i];return q!=null&&q.valid?q.value:Float.NaN;}   // the tick's snapshot
     private static void powerTick(Telemetry.Sample[] s,long now){
         SharedPreferences p=powerPrefs;if(p==null||now>=powerAt&&now-powerAt<25)return;powerAt=now;
         PowerCluster.learn(pv(s,0),pv(s,Telemetry.TORQUE),pv(s,Telemetry.POWER),pv(s,9),pv(s,Telemetry.ENGINE_LOAD),pv(s,7),now);
         PowerStore.maybeSave(p,now);
+        PowerCurve c=PowerCurve.shared();int v=c.version*31+c.bestVersion*7+c.confVersion;
+        if(v!=powerSent&&now-powerSentAt>=10000){powerSent=v;powerSentAt=now;CarOutlet.power(c.encode());}   // to the phone, at most every 10 s
     }
     /** 곡선·기록 지우기 (설정 → 진단, or a hold on the 출력·토크 screen). */
     static void powerClear(){SharedPreferences p=powerPrefs;if(p!=null)PowerStore.clear(p);else PowerCurve.shared().reset();}
