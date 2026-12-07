@@ -150,9 +150,8 @@ final class Board extends View {
     private Pages.Page pg0(){return a.current();}
     private void game(Canvas c,Pages.Page pg,int w,int h,long now){
         a.games.tick(now,System.currentTimeMillis());
-        if(pg.screen==Games.LAP){double dt=gameAt>0?(now-gameAt)/1000.0:0;gameAt=now;
-            if(a.games.lapFrame(now,dt)&&!shooting)post(new Runnable(){public void run(){leave();}});}
-        else{gameAt=0;if(pg.screen==Games.CONES&&a.games.conesFrame(now)&&!shooting)post(new Runnable(){public void run(){leave();}});}
+        double dt=gameAt>0?Math.min(0.1,(now-gameAt)/1000.0):0;gameAt=now;   // a page come back to: no jump
+        if(pg.screen!=Games.SMOOTH&&a.games.frame(pg.screen,now,dt)&&!shooting)post(new Runnable(){public void run(){leave();}});
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
         gameView.draw(c,a.games,pg.screen,w,h,q,a.remote.model,prof,now);

@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import com.i30pd.seconddisplay.GameStore;
 import com.i30pd.seconddisplay.Games;
 import com.i30pd.seconddisplay.LapGame;
+import com.i30pd.seconddisplay.PitGame;
 import com.i30pd.seconddisplay.SmoothCombo;
 
 /** The two game pages, laid out for any phone shape under the top bar, edge to edge: 매끄러움 콤보 over the Arcade scene
@@ -25,7 +26,7 @@ public final class GameView {
     public void draw(Canvas c,Games g,int game,int w,int h,Telemetry.Sample[] q,Telemetry model,VehicleProfile prof,long now){
         u=Math.min(w,h)/480f;
         px.setColor(BG);c.drawRect(0,0,w,h,px);
-        synchronized(g){if(game==Games.SMOOTH)smooth(c,g,w,h,q,model,prof,now);else if(game==Games.CONES)cones(c,g,w,h,q,model,prof,now);else lap(c,g,w,h,now);}
+        synchronized(g){if(game==Games.SMOOTH)smooth(c,g,w,h,q,model,prof,now);else if(game==Games.CONES)cones(c,g,w,h,q,model,prof,now);else if(game==Games.PIT)pit(c,g,w,h);else lap(c,g,w,h,now);}
     }
     /** A short line over any page for a few seconds (the lap game shut). */
     public void notice(Canvas c,int w,int h,String s){u=Math.min(w,h)/480f;plate(c,w/2f,h*.5f,s,24*u,Y);}
@@ -174,6 +175,49 @@ public final class GameView {
         else{text(c,"콘 피하기",cx,cb[1]+u*46,26*u,W,Paint.Align.CENTER);text(c,"◀ ▶ 피하기",cx,cb[1]+u*84,20*u,MUTED,Paint.Align.CENTER);}
         px.setColor(g.coneWant?DIM:GREEN);c.drawRect(cb[0]+u*10,cb[3]-u*52,cb[2]-u*10,cb[3]-u*10,px);
         text(c,over?"한 판 더":"시작",cx,cb[3]-u*22,24*u,g.coneWant?W:BG,Paint.Align.CENTER);
+    }
+    // ---- 핏스톱: the car from above (four tyres) and one gauge; a tap anywhere stops the needle ----
+    private void pit(Canvas c,Games g,int w,int h){
+        PitGame P=g.pit;boolean port=h>w,play=P.state==PitGame.PLAY;java.util.Locale L=java.util.Locale.US;
+        px.setColor(0xff1a1d26);c.drawRect(0,0,w,h,px);   // the pit floor
+        float hud=u*84;px.setColor(BOX);c.drawRect(0,0,w,hud,px);
+        pix(c,String.format(L,"%.1fs",P.state==PitGame.READY?0:P.t),u*14,u*70,4*u,P.state==PitGame.OVER?RED:W,0);
+        double best=g.store.score("pit");pix(c,"BEST",w-u*14,u*30,2*u,Y,2);pix(c,Double.isNaN(best)?"--.-s":String.format(L,"%.1fs",best),w-u*14,u*70,4*u,Y,2);
+        // the car (top view) and its tyres
+        float cl,ct,cr,cb;if(port){cl=0;ct=hud;cr=w;cb=hud+(h-hud)*.55f;}else{cl=0;ct=hud;cr=w*.45f;cb=h;}
+        float ccx=(cl+cr)/2,ccy=(ct+cb)/2,bh=Math.min((cb-ct)*.8f,(cr-cl)*1.1f),bw=bh*.5f;
+        px.setColor(0xff8a93a6);c.drawRect(ccx-bw/2,ccy-bh/2,ccx+bw/2,ccy+bh/2,px);
+        px.setColor(0xff2a3446);c.drawRect(ccx-bw*.38f,ccy-bh*.22f,ccx+bw*.38f,ccy+bh*.02f,px);c.drawRect(ccx-bw*.38f,ccy+bh*.22f,ccx+bw*.38f,ccy+bh*.36f,px);
+        float tw=bw*.26f,th=bh*.2f;
+        for(int i=0;i<4;i++){float x=i%2==0?ccx-bw/2-tw*.6f:ccx+bw/2-tw*.4f,y=i<2?ccy-bh*.32f:ccy+bh*.12f;
+            boolean now=P.wheel()==i,done=!Double.isNaN(P.set[i])&&P.state!=PitGame.READY;
+            px.setColor(now?Y:done?GREEN:0xff111111);c.drawRect(x,y,x+tw,y+th,px);
+            String v=done?String.format(L,"%.0f",P.set[i]):P.state==PitGame.READY?(Double.isNaN(g.psi[i])?"--":String.format(L,"%.0f",g.psi[i])):String.format(L,"%.0f",P.start[i]);
+            boolean left=i%2==0;pix(c,PitGame.WHEELS[i],left?x-u*8:x+tw+u*8,y+th*.45f,2*u,now?Y:MUTED,left?2:0);
+            pix(c,v,left?x-u*8:x+tw+u*8,y+th*.45f+u*26,3*u,done?GREEN:W,left?2:0);}
+        // the gauge: LO..HI, the target band, the needle
+        float gl,gt,gr,gb;if(port){gl=u*24;gt=cb+u*10;gr=w-u*24;gb=h-u*20;}else{gl=w*.47f;gt=hud+u*20;gr=w-u*24;gb=h-u*20;}
+        float bt=(gt+gb)/2-u*22,bb=(gt+gb)/2+u*22;boolean end=P.state!=PitGame.READY&&!play;
+        float sx=(float)((gr-gl)/(PitGame.HI-PitGame.LO));
+        if(!end){px.setColor(DIM);c.drawRect(gl,bt,gr,bb,px);
+        px.setColor(GREEN);c.drawRect(gl+(float)(PitGame.TARGET-PitGame.BAND-PitGame.LO)*sx,bt,gl+(float)(PitGame.TARGET+PitGame.BAND-PitGame.LO)*sx,bb,px);
+        frame(c,new float[]{gl,bt,gr,bb});
+        for(int k=(int)PitGame.LO;k<=PitGame.HI;k+=4){float x=gl+(k-(float)PitGame.LO)*sx;pix(c,String.valueOf(k),x,bb+u*30,2*u,MUTED,1);}}
+        if(play){float x=gl+(float)(P.needle-PitGame.LO)*sx;px.setColor(W);c.drawRect(x-u*3,bt-u*16,x+u*3,bb+u*4,px);
+            boolean in=Math.abs(P.needle-PitGame.TARGET)<=PitGame.BAND;float lw=u*4*6*6;pix(c,String.format(L,"%.0fPSI",P.needle),Math.max(gl+lw/2,Math.min(gr-lw/2,x)),bt-u*24,4*u,in?GREEN:W,1);
+            text(c,"탭 · 멈춤",(gl+gr)/2,gb-u*4,20*u,MUTED,Paint.Align.CENTER);g.btn[Games.B_CENTER]=null;return;}
+        if(!end)pix(c,String.format(L,"%.0f PSI",PitGame.TARGET),gl+(float)(PitGame.TARGET-PitGame.LO)*sx,bt-u*24,3*u,GREEN,1);
+        // ready / done / over: the box with the button
+        float cx=port?w/2f:(gl+gr)/2,cy=(gt+gb)/2;   // over the gauge: the car and its tyres stay in view
+        int low=P.low();
+        float pw=Math.min((port?w:gr-gl)*.8f,u*330),ph=u*150+(end&&low>=0?u*30:0);float[] cb2={cx-pw/2,cy-ph/2,cx+pw/2,cy+ph/2};g.btn[Games.B_CENTER]=cb2;
+        px.setColor(BG);c.drawRect(cb2[0],cb2[1],cb2[2],cb2[3],px);frame(c,cb2);
+        if(P.state==PitGame.DONE){pix(c,String.format(L,"%.1fs",P.t),cx,cb2[1]+u*52,4*u,g.pitBest?Y:W,1);text(c,g.pitBest?"새 기록":"끝",cx,cb2[1]+u*84,20*u,g.pitBest?Y:MUTED,Paint.Align.CENTER);}
+        else if(P.state==PitGame.OVER){pix(c,"TIME UP",cx,cb2[1]+u*52,4*u,RED,1);text(c,P.at+"/4",cx,cb2[1]+u*84,20*u,MUTED,Paint.Align.CENTER);}
+        else{text(c,"핏스톱",cx,cb2[1]+u*46,26*u,W,Paint.Align.CENTER);text(c,String.format(L,"%.0f psi · 30초",PitGame.TARGET),cx,cb2[1]+u*84,20*u,MUTED,Paint.Align.CENTER);}
+        if(end&&low>=0)text(c,String.format(L,"실제 %s %.0f psi · 점검",PitGame.WHEELS[low],P.psi[low]),cx,cb2[1]+u*114,20*u,RED,Paint.Align.CENTER);
+        px.setColor(GREEN);c.drawRect(cb2[0]+u*10,cb2[3]-u*52,cb2[2]-u*10,cb2[3]-u*10,px);
+        text(c,end?"한 판 더":"시작",cx,cb2[3]-u*22,24*u,BG,Paint.Align.CENTER);
     }
     // ---- 서킷 한 바퀴 ----
     private void lap(Canvas c,Games g,int w,int h,long now){

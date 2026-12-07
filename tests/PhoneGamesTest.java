@@ -2,6 +2,7 @@ import com.i30pd.seconddisplay.Frame;
 import com.i30pd.seconddisplay.GameStore;
 import com.i30pd.seconddisplay.Games;
 import com.i30pd.seconddisplay.LapGame;
+import com.i30pd.seconddisplay.PitGame;
 import com.i30pd.seconddisplay.ParkGate;
 import com.i30pd.seconddisplay.Recorder;
 import com.i30pd.seconddisplay.SmoothCombo;
@@ -23,7 +24,7 @@ import java.util.Map;
 public final class PhoneGamesTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] a)throws Exception{
-        smooth();gate();lap();store();games();resume();care();cones();pages();replay();
+        smooth();gate();lap();store();games();resume();care();cones();pit();pages();replay();
         System.out.println("PASS: PhoneGamesTest");
     }
 
@@ -165,6 +166,25 @@ public final class PhoneGamesTest {
         g.conesOver(1.5);check(g.coneBest,"first run: best");g.conesOver(1.0);check(!g.coneBest,"shorter: not");
         check(new Games(dir).store.score("cones")==1.5,"kept");
         System.out.println("cones ok");
+    }
+    /** 핏스톱: lowest tyre first, a miss sends the needle back, four sets end it, the gate drops a stop, 30 s is over. */
+    static void pit()throws Exception{
+        PitGame P=new PitGame();P.start(new double[]{34,28,Double.NaN,33});
+        check(P.wheel()==1&&P.needle==28,"lowest real first: "+P.wheel());check(P.order[1]==2&&P.order[2]==3&&P.order[3]==0,"then 30 (no TPMS), 33, 34");
+        check(!P.tap()&&P.misses==1,"28 psi: a miss");
+        for(int w=0;w<4;w++){int n=0;while(Math.abs(P.needle-PitGame.TARGET)>PitGame.BAND*.5&&n++<2000)P.advance(1/60.0);check(P.tap(),"in the band");}
+        check(P.state==PitGame.DONE&&P.t<PitGame.LIMIT,"done in "+P.t);check(P.low()==1,"FR 28 psi: check it");
+        PitGame Q=new PitGame();Q.start(new double[]{36,36,36,36});for(int i=0;i<40*60;i++)Q.advance(1/60.0);
+        check(Q.state==PitGame.OVER&&Q.low()==-1,"time up, no low tyre");
+        java.util.Map<String,Double> m=line(0,0,0,0,800);m.put("앞 왼쪽 공기압",31.0);
+        Games g=new Games(java.nio.file.Files.createTempDirectory("pit").toFile());g.feed(m,false,1000,0);
+        g.btn[Games.B_CENTER]=new float[]{0,0,100,100};g.touch(Games.PIT,Games.DOWN,50,50,500,1000);g.touch(Games.PIT,Games.UP,50,50,500,1000);
+        check(g.pit.state==PitGame.PLAY&&g.pit.psi[0]==31,"start from the car's pressures");
+        for(int w=0;w<4;w++){int n=0;while(Math.abs(g.pit.needle-PitGame.TARGET)>.5&&n++<2000){g.pit.advance(1/60.0);}g.touch(Games.PIT,Games.DOWN,400,400,500,1000);}
+        check(!g.frame(Games.PIT,1000,0)&&g.pitBest&&g.store.score("pit")==g.pit.t,"kept as the best");
+        g.pit.start(g.psi);g.feed(line(4,3,1,0,1200),false,1100,0);
+        check(g.frame(Games.PIT,1100,.016)&&g.pit.state==PitGame.READY,"moving: dropped");
+        System.out.println("pit ok");
     }
     static void pages(){
         com.i30pd.seconddisplay.Pages p=com.i30pd.seconddisplay.Pages.defaults();int n=p.land.size();
