@@ -57,6 +57,8 @@ public final class MainActivity extends Activity {
     volatile File replayFile;volatile float replaySpeed=1;volatile boolean replayLoop=true;Thread replayer;
     Recorder recorder;File recDir;
     Pages pages;SharedPreferences prefs;Board board;
+    /** 폰 게임 (Games): fed every state line whatever page shows. */
+    Games games;
     /** The page shown in each set (0 landscape, 1 portrait); which set is up follows the screen (Board.onSizeChanged). */
     final int[] pageAt=new int[2];volatile boolean portrait;
     /** Graph tiles' last minute, by key (the line thread writes, the screen reads). */
@@ -69,7 +71,7 @@ public final class MainActivity extends Activity {
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         {String lo=getIntent().getStringExtra("local");transport=lo!=null?local(lo):new BtTransport();if(lo!=null)method="시험 소켓";}
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
-        pages=loadPages();
+        pages=loadPages();games=new Games(new File(getFilesDir(),"games"));
         Intent in=getIntent();
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
@@ -218,6 +220,7 @@ public final class MainActivity extends Activity {
             default:break;
         }
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
+            games.feed(frame.values,remote.model.profile().trans==com.veloster.vehicle.VehicleProfile.Trans.MT,now,System.currentTimeMillis());
             values=frame.values;shiftHu="true".equals(frame.fields.get("shift"));warnings();
             for(String k:graphKeys){Trace t=traces.get(k);if(t==null){t=new Trace();traces.put(k,t);}Double d=values.get(k);t.add(now,d==null?Double.NaN:d);}}
         if(frame.kind!=Frame.NONE){if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;}
@@ -291,6 +294,7 @@ public final class MainActivity extends Activity {
 
     static String pageName(Pages.Page p){
         if(p.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(2,p.screen))];
+        if(p.type==Pages.GAME)return "게임 · "+Games.NAMES[Math.max(0,Math.min(1,p.screen))];
         if(p.type==Pages.FREE)return "칸 배치"+(p.name.isEmpty()?"":" · "+p.name);
         if(p.type==Pages.FLOAT)return "플로팅 · "+FloatPanel.SHAPE_NAMES[Math.max(0,Math.min(FloatPanel.SHAPE_NAMES.length-1,p.shape))];
         return "계기판 · "+(p.screen>=0&&p.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[p.screen]:"?");
@@ -388,7 +392,7 @@ public final class MainActivity extends Activity {
         final List<Pages.Page> l=list();final List<String> items=new ArrayList<String>();
         for(int i=0;i<l.size();i++)items.add((i==page()?"▶ ":"   ")+(i+1)+". "+pageName(l.get(i)));
         final int n=l.size();
-        items.add("＋ 칸 배치 페이지 (빈 것)");items.add("＋ 계기판 화면");items.add("＋ 주행 · 성능 · 상태");items.add("＋ 플로팅 모양");items.add("내보내기 (가로·세로 모두, 공유)");items.add("가져오기 (클립보드)");items.add("가져오기 (파일)");items.add(setName()+" 페이지 처음 상태로");
+        items.add("＋ 칸 배치 페이지 (빈 것)");items.add("＋ 계기판 화면");items.add("＋ 주행 · 성능 · 상태");items.add("＋ 플로팅 모양");items.add("내보내기 (가로·세로 모두, 공유)");items.add("가져오기 (클립보드)");items.add("가져오기 (파일)");items.add(setName()+" 페이지 처음 상태로");items.add("＋ 게임");
         dlg(setName()+" 페이지 "+n+"개 · 돌리면 "+(portrait?"가로":"세로")+" 목록").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             if(w<n){pageActions(w);return;}
             switch(w-n){
@@ -403,6 +407,7 @@ public final class MainActivity extends Activity {
                     try{startActivityForResult(i,1);}catch(RuntimeException e){toast("파일 고르기 없음");}break;}
                 case 7:dlg(setName()+" 처음 상태로").setMessage(setName()+" 페이지를 처음 것으로 되돌립니다. 다른 방향 목록은 그대로입니다.").setPositiveButton("되돌리기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
                     List<Pages.Page> cur=list();cur.clear();cur.addAll(Pages.defaults().of(portrait));go(0);savePages();}}).setNegativeButton("취소",null).show();break;
+                case 8:choose("게임",Games.NAMES,new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.GAME;p.screen=s;add(p);}});break;
                 default:break;
             }}}).show();
     }

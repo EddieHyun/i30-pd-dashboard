@@ -27,6 +27,8 @@ public final class GameView {
         px.setColor(BG);c.drawRect(0,0,w,h,px);
         synchronized(g){if(game==Games.SMOOTH)smooth(c,g,w,h,q,model,prof,now);else lap(c,g,w,h,now);}
     }
+    /** A short line over any page for a few seconds (the lap game shut). */
+    public void notice(Canvas c,int w,int h,String s){u=Math.min(w,h)/480f;plate(c,w/2f,h*.5f,s,24*u,Y);}
     public void trim(){if(sceneBmp!=null)sceneBmp.recycle();sceneBmp=null;sceneCanvas=null;if(trackBmp!=null)trackBmp.recycle();trackBmp=null;trackOf=-1;}
 
     // ---- 매끄러움 콤보 ----

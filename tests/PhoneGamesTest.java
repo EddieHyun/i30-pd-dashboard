@@ -23,7 +23,7 @@ import java.util.Map;
 public final class PhoneGamesTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] a)throws Exception{
-        smooth();gate();lap();store();games();replay();
+        smooth();gate();lap();store();games();pages();replay();
         System.out.println("PASS: PhoneGamesTest");
     }
 
@@ -112,6 +112,13 @@ public final class PhoneGamesTest {
         check(new GameStore(dir).drives.isEmpty(),"a broken file reads as empty");
     }
 
+    static void pages(){
+        com.i30pd.seconddisplay.Pages p=com.i30pd.seconddisplay.Pages.defaults();int n=p.land.size();
+        com.i30pd.seconddisplay.Pages.Page g=new com.i30pd.seconddisplay.Pages.Page();g.type=com.i30pd.seconddisplay.Pages.GAME;g.screen=Games.LAP;p.land.add(g);
+        String j=p.toJson();check(j.contains("\"type\":\"game\""),"saved as game");
+        com.i30pd.seconddisplay.Pages r=com.i30pd.seconddisplay.Pages.parse(j);
+        check(r.land.size()==n+1&&r.land.get(n).type==com.i30pd.seconddisplay.Pages.GAME&&r.land.get(n).screen==Games.LAP,"a game page reads back");
+    }
     static Map<String,Double> line(double kmh,double sel,double gear,double park,double rpm){
         Map<String,Double> m=new HashMap<String,Double>();m.put("차량 속도",kmh);m.put("변속 레버",sel);m.put("EMS 기어",gear);m.put("주차 브레이크",park);m.put("엔진 회전수",rpm);
         m.put("횡가속",0.02);m.put("종가속",0.01);m.put("브레이크 압력",0.0);m.put("가속 페달",10.0);return m;
