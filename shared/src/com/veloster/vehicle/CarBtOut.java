@@ -8,7 +8,7 @@ import android.bluetooth.BluetoothSocket;
  *  On while /sdcard/i30pd_bt_out exists when the tick starts; the file holds the receiver's address and, optionally,
  *  the RFCOMM channel: "B8:27:EB:80:30:90 22". The receiver must be paired through the stock 신규 기기 추가 screen
  *  (an app's createBond is refused by the stock stack, 2026-12-07). Sends the same lines as the local outlet
- *  ({"labels":..} then one state line, at most CarOutlet.HZ a second). Reconnects with a back-off of 5..30 s. */
+ *  (hello, {"labels":..}, one state line at most CarOutlet.HZ a second, a heartbeat; commands back: CarOutlet.command). Reconnects with a back-off of 5..30 s. */
 public final class CarBtOut {
     private CarBtOut(){}
     public static final String FLAG="i30pd_bt_out";
@@ -42,7 +42,7 @@ public final class CarBtOut {
                     :(BluetoothSocket)d.getClass().getMethod("createRfcommSocket",int.class).invoke(d,ch);   // hidden on API 17: fixed channel, no SDP
                 sock=s;s.connect();
                 android.util.Log.i("VehicleDash","BTOUT connected "+mac+" in "+(System.currentTimeMillis()-t0)+" ms");wait=5000;
-                CarOutlet.stream(s.getOutputStream(),true);
+                CarOutlet.stream(s.getInputStream(),s.getOutputStream(),true);
             }catch(Throwable e){
                 Throwable c=e instanceof java.lang.reflect.InvocationTargetException&&e.getCause()!=null?e.getCause():e;
                 if(CarOutlet.btOpen)android.util.Log.i("VehicleDash","BTOUT "+c+" (after "+(System.currentTimeMillis()-t0)+" ms), retry in "+wait/1000+" s");
