@@ -75,6 +75,9 @@ public final class SecondDisplayTest {
         f.tiles.get(1).name="이름 \"따옴표\"";
         Pages q=Pages.parse(u.toJson());
         check(q.toJson().equals(u.toJson()),"JSON round trip:\n"+u.toJson()+"\n"+q.toJson());
+        Pages tx=Pages.parse("{\"land\":[{\"type\":\"dash\",\"screen\":"+com.veloster.vehicle.ClusterPicker.TAXI+",\"rows\":[[1,0,52,530,244,530,52,270,236],[1,0,296,530,184,530,288,270,184]]}]}");
+        Pages.Page txp=null;for(Pages.Page pp:tx.land)if(pp.type==Pages.DASH)txp=pp;
+        check(txp!=null&&java.util.Arrays.deepEquals(txp.rows,Pages.rowsFor(com.veloster.vehicle.ClusterPicker.TAXI,false)),"old taxi cut migrated: "+(txp==null?"none":java.util.Arrays.deepToString(txp.rows)));
         check(q.port.get(3).tiles.get(0).max==6500&&q.land.get(0).tiles.get(2).kind==Pages.GRAPH&&Math.abs(q.land.get(0).tiles.get(4).lo-11.8)<1e-4,"kinds, scales and limits kept");
         Pages old=Pages.parse("{\"land\":[{\"type\":\"free\",\"name\":\"주행\",\"tiles\":[]},{\"type\":\"free\",\"name\":\"그래프\",\"tiles\":[]},{\"type\":\"dash\",\"screen\":5}]}");
         check(old.land.size()==4&&old.land.get(0).type==Pages.PHONE&&old.land.get(3).screen==5,"the old first-run 주행 · 그래프 tile pages replaced by the new three");

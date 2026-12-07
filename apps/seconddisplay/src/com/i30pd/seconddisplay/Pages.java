@@ -75,11 +75,14 @@ public final class Pages {
         float gap=live>1?Math.max(0,h-used)/(live-1):0,y=live>1?0:Math.max(0,h-used)/2;
         List<float[]> out=new ArrayList<float[]>(),pieces=new ArrayList<float[]>();
         out.add(new float[]{799,479,1,1,0,0,w,h,0});
+        float[] ry=new float[n];for(int r=0;r<n;r++){if(sw[r]<=0)continue;ry[r]=y;y+=sh[r]*k[r]+gap;}
+        float top=0;   // each row's band also covers half the gap to its neighbours (a tall phone: no dark strip between rows)
         for(int r=0;r<n;r++){if(sw[r]<=0)continue;float[] row=rows[r];int m=(row.length-1)/4;
-            float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1?0:left/2,gx=m>1?left/(m-1):0;
-            out.add(new float[]{0,y0[r],1,sh[r],0,y,w,rh,0});
-            for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r],row[i+3]*k[r],1});x+=row[i+2]*k[r]+gx;}
-            y+=rh+gap;}
+            float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1?0:left/2,gx=m>1?left/(m-1):0;y=ry[r];
+            int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:Math.max(h,y+rh);
+            float st=Math.max(0,y0[r]+sh[r]*(top-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
+            out.add(new float[]{0,st,1,Math.max(1,sb-st),0,top,w,bot-top,0});top=bot;
+            for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r],row[i+3]*k[r],1});x+=row[i+2]*k[r]+gx;}}
         out.addAll(pieces);
         return out;
     }
@@ -128,6 +131,8 @@ public final class Pages {
             return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64,398,370,394,64},{1,0,434,400,46,400,434,400,46}};
         return pg.rows;
     }
+    /** 택시 landscape as first saved (the meter cut at 296, the radio at 288: a dark line between): replaced on load. */
+    static final float[][] TAXI_OLD={{1,0,52,530,244,530,52,270,236},{1,0,296,530,184,530,288,270,184}};
     private static float[][] landRows(int s){
         switch(s){
             case 0:{float[][] r=new float[4][];
@@ -136,7 +141,7 @@ public final class Pages {
             case 3:return new float[][]{{1,0,52,800,64},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62},{1,0,434,400,46,400,434,400,46}};
             case 5:return new float[][]{{1,0,52,800,50},{1,0,102,304,348,304,102,192,348,496,102,304,348},{1,0,450,800,30}};
             case 8:return new float[][]{{1,0,52,800,82},{1,0,134,266,258,266,134,268,258,534,134,266,258},{1,0,392,800,88}};
-            case ClusterPicker.TAXI:return new float[][]{{1,0,52,530,244,530,52,270,236},{1,0,296,530,184,530,288,270,184}};   // the meter | radio / receipt in two rows (fare window | cells and button; the receipt cut above 합계), so a tall phone spreads them instead of banding
+            case ClusterPicker.TAXI:return new float[][]{{1,0,52,530,232,530,52,270,232},{1,0,284,530,196,530,284,270,196}};   // the meter | radio / receipt in two rows (fare window | cells and button; the receipt cut above 합계), so a tall phone spreads them instead of banding
             default:return null;}
     }
     private static float[][] portRows(int s){
@@ -234,7 +239,8 @@ public final class Pages {
             if(p.type==DASH&&m.get("rows") instanceof List){List<float[]> rs=new ArrayList<float[]>();
                 for(Object r:(List<Object>)m.get("rows"))if(r instanceof List&&((List<Object>)r).size()>=5){List<Object> l=(List<Object>)r;float[] f=new float[1+(l.size()-1)/4*4];
                     for(int k=0;k<f.length;k++){float v=(float)dbl(l.get(k));f[k]=Float.isNaN(v)?0:Math.max(0,v);}if(f[0]>0)rs.add(f);}
-                if(!rs.isEmpty())p.rows=rs.toArray(new float[0][]);}
+                if(!rs.isEmpty())p.rows=rs.toArray(new float[0][]);
+                if(p.screen==ClusterPicker.TAXI&&java.util.Arrays.deepEquals(p.rows,TAXI_OLD))p.rows=landRows(ClusterPicker.TAXI);}   // saved before the one cut line
             if(p.type==FREE&&m.get("tiles") instanceof List)for(Object e:(List<Object>)m.get("tiles")){if(!(e instanceof Map))continue;Map<String,Object> tm=(Map<String,Object>)e;Tile x=new Tile();
                 x.key=str(tm.get("key"));x.name=str(tm.get("name"));x.hi=dbl(tm.get("hi"));x.lo=dbl(tm.get("lo"));x.min=dbl(tm.get("min"));x.max=dbl(tm.get("max"));x.sound=!Boolean.FALSE.equals(tm.get("sound"));
                 x.kind=Math.max(0,java.util.Arrays.asList(KINDS).indexOf(str(tm.get("kind"))));
