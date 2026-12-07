@@ -202,7 +202,7 @@ public final class MainActivity extends Activity {
                 while(alive&&(line=r.readLine())!=null)handle(line,true);
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
-            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);runOnUiThread(new Runnable(){public void run(){edits.offline();}});}
+            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
             if(alive){status="";rtt=-1;SystemClock.sleep(500);}
         }
     }
@@ -221,11 +221,11 @@ public final class MainActivity extends Activity {
             case Frame.HELLO:RemoteState.torque(frame.torque);break;
             case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
             case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
-                runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);prefs.edit().putString("car_cfg",cfg.line()).apply();applyCfg();}});break;}
-            case Frame.MAINT:if(record){final Map<String,Object> v=frame.maint;runOnUiThread(new Runnable(){public void run(){edits.car(v);sendEdits();}});}break;   // live only: a replay's line is not this car now
+                runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);prefs.edit().putString("car_cfg",cfg.line()).apply();applyCfg();editsChanged();}});break;}
+            case Frame.MAINT:if(record){final Map<String,Object> v=frame.maint;runOnUiThread(new Runnable(){public void run(){edits.car(v);sendEdits();editsChanged();}});}break;   // live only: a replay's line is not this car now
             case Frame.ACK:{final Map<String,Object> v=frame.ack;if(record&&v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
                 int n=edits.results.size();String top=n>0?edits.results.get(0):null;edits.ack(v);saveEdits();
-                if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));}});break;}
+                if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
@@ -348,9 +348,13 @@ public final class MainActivity extends Activity {
             items.add("정비 · "+com.veloster.vehicle.MaintItems.label(it)+" — "+recText(r));acts.add(new Runnable(){public void run(){maintDialog(it);}});}
         for(int i=0;i<EDIT_KEYS.length;i++){final int k=i;Object v=cfg.car.get(EDIT_KEYS[i]);
             items.add("설정 · "+EDIT_NAMES[i]+" — "+(v==null?"기본":v instanceof Boolean?((Boolean)v?"켬":"끔"):String.valueOf(v)));acts.add(new Runnable(){public void run(){settingDialog(k);}});}
-        dlg("정비 기록 · 설정 편집").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();else editsMenu();}})
+        if(editsDlg!=null&&editsDlg.isShowing())editsDlg.dismiss();
+        editsDlg=dlg("정비 기록 · 설정 편집").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){editsDlg=null;Runnable r=acts.get(w);if(r!=null)r.run();else editsMenu();}})
             .setNegativeButton("닫기",null).show();
     }
+    /** The open 정비 기록 · 설정 편집 list, redrawn when the car answers or sends its values (null: not open). */
+    private android.app.AlertDialog editsDlg;
+    private void editsChanged(){if(editsDlg!=null&&editsDlg.isShowing())editsMenu();}
     static String recText(com.veloster.vehicle.MaintItems.Rec r){
         if(r==null||!r.any()&&r.dot<=0)return "기록 없음";
         StringBuilder b=new StringBuilder();if(r.km>=0)b.append(String.format(Locale.US,"%,d km",r.km));
