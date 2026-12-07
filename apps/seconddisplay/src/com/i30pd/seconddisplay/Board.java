@@ -54,6 +54,7 @@ final class Board extends View {
     void pageChanged(){Pages.Page pg=a.current();
         for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
+        if(pg.type!=Pages.GAME)gameView.trim();gameAt=0;
         invalidate();}
     PitRenderer renderer(int s){
         PitRenderer x=renderers.get(s);if(x==null){x=new PitRenderer();renderers.put(s,x);}
@@ -74,27 +75,29 @@ final class Board extends View {
      *  off screen by the same code, as PNGs. */
     void shot(int w,int h,float density,java.io.File dir){
         float d0=dp;if(density>0)dp=density;
-        boolean was=a.portrait,ed=editing;int at=a.pageAt[h>w?1:0];a.portrait=h>w;editing=false;dir.mkdirs();
+        shooting=true;boolean was=a.portrait,ed=editing;int at=a.pageAt[h>w?1:0];a.portrait=h>w;editing=false;dir.mkdirs();
         try{for(int i=0;i<a.list().size();i++){a.pageAt[h>w?1:0]=i;
             android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);c.drawColor(0xff000000);paint(c,w,h);
             java.io.FileOutputStream o=null;try{o=new java.io.FileOutputStream(new java.io.File(dir,(h>w?"port":"land")+"_"+i+"_"+w+"x"+h+".png"));b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,o);}
             catch(java.io.IOException e){android.util.Log.w(MainActivity.TAG,"shot",e);}finally{if(o!=null)try{o.close();}catch(java.io.IOException e){}}
             b.recycle();}}
-        finally{a.pageAt[h>w?1:0]=at;a.portrait=was;editing=ed;dp=d0;pageChanged();}
+        finally{shooting=false;a.pageAt[h>w?1:0]=at;a.portrait=was;editing=ed;dp=d0;pageChanged();}
     }
     private void paint(Canvas c,int w,int h){
         long now=SystemClock.uptimeMillis();
         if(now-rateAt>=1000){rate=a.lines-lastLines;lastLines=a.lines;rateAt=now;gaps[2]=gaps[1];gaps[1]=gaps[0];gaps[0]=Math.max(a.maxGap,a.lastAt>0?now-a.lastAt:0);a.maxGap=0;a.night(a.night());}
+        if(pg0().type!=Pages.GAME)plain[a.portrait?1:0]=a.page();
         insets();barPx=com.veloster.vehicle.PhoneBar.px(w,h,dp,safe[1]);Pages.Page pg=a.current();float b=bar();
         c.save();
         try{
             if(pg.type==Pages.FREE)free(c,pg,w,h);
             else{c.translate(0,b);   // the status line keeps its own band over 계기판 and 플로팅 pages
-                if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);else floating(c,pg,w,Math.round(h-b),now);}
+                if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.GAME)game(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);else floating(c,pg,w,Math.round(h-b),now);}
         }catch(RuntimeException e){p.setColor(0xffff5252);p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText("그리기 오류: "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
         finally{c.restore();}
         if(night&&pg.type==Pages.FREE&&a.prefs.getBoolean("dim",false))c.drawColor(0x40000000);
         if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88ff1744);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(0xffff1744);c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
+        String note=a.games.notice(now);if(note!=null)gameView.notice(c,w,h,note);
         chrome(c,w,h,now);
     }
 
@@ -151,6 +154,26 @@ final class Board extends View {
         Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
         com.veloster.vehicle.PhonePage.shiftTarget=a.cfg.shiftTarget;
         com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,h,q,a.remote.model,prof,now);
+    }
+    // ---- 게임 (Games, GameView) ----
+    private final com.veloster.vehicle.GameView gameView=new com.veloster.vehicle.GameView();private long gameAt;private boolean shooting;
+    /** The last page that was not a game, each set: where a shut lap game goes back to. */
+    private final int[] plain={-1,-1};
+    private Pages.Page pg0(){return a.current();}
+    private void game(Canvas c,Pages.Page pg,int w,int h,long now){
+        a.games.tick(now,System.currentTimeMillis());
+        double dt=gameAt>0?Math.min(0.1,(now-gameAt)/1000.0):0;gameAt=now;   // a page come back to: no jump
+        if(pg.screen!=Games.SMOOTH&&a.games.frame(pg.screen,now,dt)&&!shooting)post(new Runnable(){public void run(){leave();}});
+        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
+        Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
+        gameView.draw(c,a.games,pg.screen,w,h,q,a.remote.model,prof,now);
+    }
+    /** The lap game shut (moving, not in P, values gone): back to the last other page (or the first one that is not a game). */
+    private void leave(){
+        Pages.Page pg=a.current();if(pg.type!=Pages.GAME||pg.screen==Games.SMOOTH)return;
+        List<Pages.Page> l=a.list();int to=plain[a.portrait?1:0];
+        if(to<0||to>=l.size()||l.get(to).type==Pages.GAME){to=-1;for(int i=0;i<l.size();i++)if(l.get(i).type!=Pages.GAME){to=i;break;}}
+        if(to>=0)a.go(to);
     }
     // ---- 플로팅 ----
     private void floating(Canvas c,Pages.Page pg,int w,int h,long now){
@@ -266,6 +289,7 @@ final class Board extends View {
     }
     private String pageName(){Pages.Page pg=a.current();
         if(pg.type==Pages.DASH)return pg.screen>=0&&pg.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[pg.screen]:"계기판";
+        if(pg.type==Pages.GAME)return Games.NAMES[Math.max(0,Math.min(Games.NAMES.length-1,pg.screen))];
         if(pg.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(2,pg.screen))];
         return pg.type==Pages.FLOAT?"플로팅":pg.name!=null&&!pg.name.isEmpty()?pg.name:"칸";}
     private final com.veloster.vehicle.PhoneBar.Info info=new com.veloster.vehicle.PhoneBar.Info();
@@ -296,6 +320,7 @@ final class Board extends View {
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
     @Override public boolean onTouchEvent(MotionEvent e){
         Pages.Page pg=a.current();
+        if(pg.type==Pages.GAME&&!editing&&a.games.touch(pg.screen,e.getActionMasked(),e.getX(),e.getY()-bar(),getWidth(),SystemClock.uptimeMillis()))return true;   // locked while moving, or the game's own tap
         if(!editing||pg.type!=Pages.FREE){if(editing&&pg.type!=Pages.FREE)editing=false;return gestures.onTouchEvent(e);}
         List<Pages.Tile> ts=pg.tiles;boolean port=portrait();int cols=Pages.cols(port),rows=Pages.rows(port);
         float x=e.getX(),y=e.getY();
