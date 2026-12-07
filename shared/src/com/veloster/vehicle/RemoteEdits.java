@@ -65,7 +65,8 @@ public final class RemoteEdits {
         return out;
     }
     public static boolean pending(){return !waiting.isEmpty();}
-    static boolean parked(float kmh){return Float.isNaN(kmh)||kmh<1;}   // as 정비's manual entry (MaintDialogs.parked)
+    static boolean parked(float kmh){return Float.isNaN(kmh)||kmh<1;}   // as 정비's manual entry (MaintDialogs.parked): no speed signal
+    // (ACC, the engine off) counts as stopped, or an edit made then would wait for ever; these settings only change the look
 
     // ---- 정비 ----
     private static String maint(int id,long at,String item,Map<String,Object> m,Car car){
@@ -83,7 +84,7 @@ public final class RemoteEdits {
         if(ek>500000||em>240)return ack(id,"refused",what,"주기 초과");
         MaintItems.Rec r=new MaintItems.Rec();   // merge: what the phone left empty keeps the car's
         r.km=km>=0?km:cur.km;r.date=date>0?date:cur.date;r.everyKm=ek>=0?ek:cur.everyKm;r.everyMo=em>=0?em:cur.everyMo;r.dot=dot>0?dot:cur.dot;
-        MaintItems.save(st,it,r);st.put(atKey(it),String.valueOf(at));
+        MaintItems.save(st,it,r);MaintJudge.recorded(st,it);st.put(atKey(it),String.valueOf(at));   // as manual entry: the reminders start over
         car.notice(com.veloster.i18n.UiText.t("폰 정비 기록: ")+com.veloster.i18n.UiText.t(what));
         return ack(id,"saved",what,"");
     }
@@ -95,13 +96,21 @@ public final class RemoteEdits {
         if(!editable(k))return ack(id,"refused",k,"폰 편집 불가");
         if(car.prefAt(k)>at)return ack(id,"older",k,"차 수정이 최신");
         Object cur=car.pref(k),val=v;
-        if(cur instanceof Float&&(v instanceof Integer||v instanceof Long))val=((Number)v).floatValue();
-        if(val==null||!(val instanceof Integer||val instanceof Float||val instanceof Boolean||val instanceof String)||cur!=null&&cur.getClass()!=val.getClass())
-            return ack(id,"refused",k,"형식 오류");
+        if(val==null||val.getClass()!=type(k))return ack(id,"refused",k,"형식 오류");   // by the key, not the car's value: a key never set
+        // took anything, and the dashboard's getInt then threw at every start
+        if(at>0&&car.prefAt(k)==at&&val.equals(cur))return ack(id,"applied",k,"");   // the same edit again (its answer was lost with
+        // the link, the phone resent it): already in, not applied twice
         if(k.equals("theme")&&!known(Theme.IDS,(String)val))return ack(id,"refused",k,"모르는 테마");
         if(val instanceof Integer&&((Integer)val<-1||(Integer)val>20000))return ack(id,"refused",k,"범위 밖");
         waiting.put(k,val);waitingAt.put(k,at);waitingId.put(k,id);
         return parked(car.speed())?null:ack(id,"waiting",k,"정차 시 적용");   // null: tick() applies it this same moment
+    }
+    /** The type each synced setting is stored as (what VehicleDash reads it with). */
+    static Class<?> type(String k){
+        if(k.equals("theme")||k.equals("car_paint")||k.equals("sky_8bit"))return String.class;
+        if(k.equals("torque_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
+            ||k.equals("retro_style")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
+        return Boolean.class;   // mode_color, clock_12h, header_logo, lambda_down_always, eco_l100, eco_coins, speed_cal
     }
     private static boolean known(String[] ids,String s){for(String x:ids)if(x.equals(s))return true;return false;}
 
@@ -121,6 +130,8 @@ public final class RemoteEdits {
 
     static String ack(int id,String state,String what,String why){
         return "{\"ack\":\"edit\",\"id\":"+id+",\"state\":\""+state+"\",\"what\":\""+esc(what)+"\""+(why.isEmpty()?"":",\"why\":\""+esc(why)+"\"")+"}";}
-    private static String esc(String s){return s.replace("\\","\\\\").replace("\"","\\\"");}
+    private static String esc(String s){StringBuilder b=new StringBuilder();
+        for(char c:s.toCharArray()){if(c=='\\'||c=='"')b.append('\\').append(c);else if(c<0x20)b.append(String.format(Locale.US,"\\u%04x",(int)c));else b.append(c);}
+        return b.toString();}   // a control character in a name would split the reply line
     private static int i(Object o,int d){return o instanceof Integer?(Integer)o:o instanceof Long?(int)(long)(Long)o:d;}
 }

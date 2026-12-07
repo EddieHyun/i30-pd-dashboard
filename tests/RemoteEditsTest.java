@@ -73,6 +73,23 @@ public final class RemoteEditsTest {
         // a setting the car changed later wins
         car.at.put("theme",9000L);
         check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":23,\"at\":5000,\"key\":\"theme\",\"v\":\"n\"}",car)).equals("older")&&"red".equals(car.prefs.get("theme")),"car's later theme stays");
+        // review 2026-12-08: a phone record starts the reminders over, as manual entry does (MaintJudge.recorded)
+        car.st.put("maint_air_band","2");car.st.put("maint_air_told","20261101");
+        check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":40,\"at\":6000,\"maint\":\"air\",\"km\":51000}",car)).equals("saved")
+            &&"0".equals(car.st.get("maint_air_band"))&&"0".equals(car.st.get("maint_air_told")),"reminder band reset: "+car.st.get("maint_air_band"));
+        // a key the car never set: its type is the key's, not anything (a String redline threw at every dashboard start)
+        check(car.pref("redline")==null&&state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":41,\"at\":6000,\"key\":\"redline\",\"v\":\"x\"}",car)).equals("refused"),"redline as text");
+        check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":42,\"at\":6000,\"key\":\"shift_target\",\"v\":true}",car)).equals("refused"),"shift_target as yes/no");
+        check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":43,\"at\":6000,\"key\":\"tile_race_0\",\"v\":1.5}",car)).equals("refused"),"a tile as a fraction");
+
+        check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":44,\"at\":6000,\"key\":\"car_paint\",\"v\":7}",car)).equals("refused"),"a never-set text setting as a number: refused, no throw");
+        int before=car.applies;
+        check(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":45,\"at\":6000,\"key\":\"redline\",\"v\":6500}",car)==null&&state(RemoteEdits.tick(car).get(0)).equals("applied")&&car.applies==before+1,"redline as a number goes in");
+        // the same edit again (its answer lost with the link, the phone resent it): answered, not applied twice
+        check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":45,\"at\":6000,\"key\":\"redline\",\"v\":6500}",car)).equals("applied")&&RemoteEdits.tick(car).isEmpty()&&car.applies==before+1,"resent: not again");
+        // a name with a line break stays on one answer line
+        String nl=RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":46,\"at\":6000,\"maint\":\"wa\\nrp\"}",car);
+        check(nl.indexOf('\n')<0&&state(nl).equals("refused"),"one line: "+nl);
         // the line the phone reads first
         Map<String,Object> m=SettingsBackup.parseJson(RemoteEdits.line(car,CarOutlet.SYNC));
         @SuppressWarnings("unchecked") Map<String,Object> items=(Map<String,Object>)m.get("items"),oil=(Map<String,Object>)items.get("oil");
