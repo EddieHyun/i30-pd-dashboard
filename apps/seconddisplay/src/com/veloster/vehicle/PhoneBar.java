@@ -30,7 +30,7 @@ public final class PhoneBar extends ClusterKit {
     public final float[] x=new float[N],wd=new float[N];
 
     /** The bar's height in dp for a screen whose short side is shortDp: the header's 52 / 480, at least a thumb's 48. */
-    public static float height(float shortDp){return Math.max(48,Math.min(64,shortDp*52/480));}
+    public static float height(float shortDp){return com.i30pd.seconddisplay.Pages.barDp(shortDp);}
     @Override protected void draw(Canvas c){}
 
     /** Lays the pieces out on a bar w dp wide with l / r dp kept free at the sides (a notch); returns the layout. */
@@ -46,12 +46,6 @@ public final class PhoneBar extends ClusterKit {
     }
     /** The bar's whole height in px. */
     public static float px(float w,float h,float dp,float top){return top+height(Math.min(w,h)/dp)*dp;}
-    /** Hidden bar: a lost link still shows, a small chip in the corner (the connected one shows nothing). */
-    public static void hidden(Canvas c,float dp,float top,float l,Info in,long now){
-        if(in.link<2)return;
-        synchronized(P){P.in=in;P.now=now;P.H=48;c.save();c.scale(dp,dp);c.translate(l/dp+PAD,top/dp+6);
-            float w=P.linkW();P.round(c,0,0,w,30,6,0xe6090b0c);P.outline(c,0,0,w,30,6,1.5f,P.linkCol());P.linkChip(c,0,0,30);c.restore();}
-    }
     /** The menu button (or 완료) in px, for the tap. */
     public static boolean menuAt(float px,float py,float w,float dp,float top){
         synchronized(P){return P.wd[MENU]>0&&px>=P.x[MENU]*dp-4*dp&&py<=top+P.H*dp;}

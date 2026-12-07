@@ -40,7 +40,7 @@ final class Board extends View {
             @Override public boolean onFling(MotionEvent e1,MotionEvent e2,float vx,float vy){
                 if(e1==null||Math.abs(vx)<Math.abs(vy)*1.5f||Math.abs(e2.getX()-e1.getX())<getWidth()/8f)return false;
                 Board.this.a.go(Board.this.a.page()+(vx<0?1:-1));return true;}
-            @Override public boolean onSingleTapUp(MotionEvent e){if(menuHit(e.getX(),e.getY()))Board.this.a.menu();else{taxiTap(e.getX(),e.getY());showBar();}return true;}
+            @Override public boolean onSingleTapUp(MotionEvent e){if(menuHit(e.getX(),e.getY()))Board.this.a.menu();else{taxiTap(e.getX(),e.getY());}return true;}
             @Override public void onLongPress(MotionEvent e){Board.this.a.menu();}
         });
     }
@@ -54,7 +54,7 @@ final class Board extends View {
     void pageChanged(){Pages.Page pg=a.current();
         for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
-        showBar();}
+        invalidate();}
     PitRenderer renderer(int s){
         PitRenderer x=renderers.get(s);if(x==null){x=new PitRenderer();renderers.put(s,x);}
         boolean sym=s>ClusterPicker.F1;x.setSymmetric(sym);x.setPage(sym?ClusterPicker.page(s):0);
@@ -73,19 +73,19 @@ final class Board extends View {
     /** The test path's look at another phone shape (MainActivity "shot"): every page of the set that shape shows, drawn
      *  off screen by the same code, as PNGs. */
     void shot(int w,int h,float density,java.io.File dir){
-        float d0=dp;if(density>0)dp=density;long bu=barUntil;barUntil=0;   // the bar hidden: the page as it stays
+        float d0=dp;if(density>0)dp=density;
         boolean was=a.portrait,ed=editing;int at=a.pageAt[h>w?1:0];a.portrait=h>w;editing=false;dir.mkdirs();
         try{for(int i=0;i<a.list().size();i++){a.pageAt[h>w?1:0]=i;
             android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);c.drawColor(0xff000000);paint(c,w,h);
             java.io.FileOutputStream o=null;try{o=new java.io.FileOutputStream(new java.io.File(dir,(h>w?"port":"land")+"_"+i+"_"+w+"x"+h+".png"));b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,o);}
             catch(java.io.IOException e){android.util.Log.w(MainActivity.TAG,"shot",e);}finally{if(o!=null)try{o.close();}catch(java.io.IOException e){}}
             b.recycle();}}
-        finally{a.pageAt[h>w?1:0]=at;a.portrait=was;editing=ed;dp=d0;barUntil=bu;pageChanged();}
+        finally{a.pageAt[h>w?1:0]=at;a.portrait=was;editing=ed;dp=d0;pageChanged();}
     }
     private void paint(Canvas c,int w,int h){
         long now=SystemClock.uptimeMillis();
         if(now-rateAt>=1000){rate=a.lines-lastLines;lastLines=a.lines;rateAt=now;gaps[2]=gaps[1];gaps[1]=gaps[0];gaps[0]=Math.max(a.maxGap,a.lastAt>0?now-a.lastAt:0);a.maxGap=0;a.night(a.night());}
-        Pages.Page pg=a.current();float b=bar();
+        insets();barPx=com.veloster.vehicle.PhoneBar.px(w,h,dp,safe[1]);Pages.Page pg=a.current();float b=bar();
         c.save();
         try{
             if(pg.type==Pages.FREE)free(c,pg,w,h);
@@ -103,7 +103,7 @@ final class Board extends View {
     private final android.graphics.Rect src=new android.graphics.Rect();private final android.graphics.RectF dst=new android.graphics.RectF();
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
-        java.util.List<float[]> ps=Pages.cut(pg.rows,w,h);cutNow=ps;cutTop=bar();float k=0;
+        java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h),w,h);cutNow=ps;cutTop=bar();float k=0;
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
@@ -236,15 +236,9 @@ final class Board extends View {
     static String fmt0(double v){String s=String.format(Locale.US,"%.0f",v);return s.equals("-0")?"0":s;}
     static String fmt(double v){double x=Math.abs(v);String s=String.format(Locale.US,x>=100?"%.0f":x>=10?"%.1f":"%.2f",v);return s.matches("-0[.0]*")?s.substring(1):s;}
 
-    // ---- 상단바 (PhoneBar: the dashboard header's look): over the page, hides after a while; a lost link stays in the corner ----
-    /** Until when the bar shows (a tap, a page change, the connection coming or going), and the connection last seen. */
-    private long barUntil=Long.MAX_VALUE;private int linkSeen=-1;
-    static final long BAR_MS=4000;
-    private boolean autoHide(){return a.prefs.getBoolean("bar_hide",true);}
-    /** The room the pages leave for the bar: none while it hides by itself (it is drawn over the page then). */
-    private float bar(){return autoHide()?0:com.veloster.vehicle.PhoneBar.px(getWidth(),getHeight(),dp,safe[1]);}
-    void showBar(){barUntil=SystemClock.uptimeMillis()+BAR_MS;invalidate();}
-    private boolean barShown(long now){return !autoHide()||editing||now<barUntil;}
+    // ---- 상단바 (PhoneBar: the dashboard header's look), fixed above the page ----
+    /** The room the pages leave for the bar: always there (owner 2026-12-07: fixed, never hides). */
+    private float bar(){return barPx;}private float barPx;
     /** 0 연결됨, 1 재생, 2 재연결 중 (dropped a moment ago, or open with nothing coming), 3 끊김. */
     private int link(long now){
         if(a.replayFile!=null)return 1;
@@ -279,19 +273,12 @@ final class Board extends View {
     }
     private static float val(Telemetry.Sample[] q,int i){return q!=null&&i<q.length&&q[i].valid&&!Float.isNaN(q[i].value)?Telemetry.displayValue(i,q[i].value):Float.NaN;}
     private void chrome(Canvas c,int w,int h,long now){
-        insets();
-        int lk=link(now);if(lk!=linkSeen){if(linkSeen>=0)barUntil=now+BAR_MS;linkSeen=lk;}   // came or went: show it again
-        if(barUntil==Long.MAX_VALUE)barUntil=now+BAR_MS;
         fillInfo(now);
-        boolean show=barShown(now);
-        if(!show)com.veloster.vehicle.PhoneBar.hidden(c,dp,safe[1],safe[0],info,now);
-        else{com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);
-            int n=a.list().size();if(n>1&&!editing){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.page();
-                for(int i=0;i<n;i++){p.setColor(i==pg?0xffffffff:0x60ffffff);c.drawCircle(x0+i*gap,h-8*dp,(i==pg?4:3)*dp,p);}}}
-        if(autoHide()&&!editing&&show)postInvalidateDelayed(Math.max(16,barUntil-now));
-        else if(!show&&lk==2)postInvalidateDelayed(500);   // the reconnecting dot blinks
+        com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);
+        int n=a.list().size();if(n>1&&!editing){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.page();
+            for(int i=0;i<n;i++){p.setColor(i==pg?0xffffffff:0x60ffffff);c.drawCircle(x0+i*gap,h-8*dp,(i==pg?4:3)*dp,p);}}
     }
-    private boolean menuHit(float x,float y){return barShown(SystemClock.uptimeMillis())&&com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
+    private boolean menuHit(float x,float y){return com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
 
     // ---- touch ----
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;

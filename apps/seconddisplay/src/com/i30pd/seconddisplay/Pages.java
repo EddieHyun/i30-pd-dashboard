@@ -60,6 +60,8 @@ public final class Pages {
      *  then each row's band from the car screen's own left edge at its first piece's height (the header's or the page's
      *  background), pieces top-aligned,
      *  so no strip is left empty; the pieces (1) go over them. */
+    /** 상단바 height in dp (PhoneBar, fixed above every page): the car header's 52 of 480 of the short side, at least a thumb's 48, at most 64. */
+    public static float barDp(float shortDp){return Math.max(48,Math.min(64,shortDp*52/480));}
     public static List<float[]> cut(float[][] rows,float w,float h){
         if(rows==null)rows=WHOLE;
         int n=rows.length;float[] sw=new float[n],sh=new float[n],y0=new float[n],k=new float[n];
@@ -115,6 +117,17 @@ public final class Pages {
      *  Without the dashboard's header (clock and tabs): the phone's own bar has the page and the time. Landscape: the panel
      *  columns spread apart on a wider phone. Portrait: re-stacked. */
     public static float[][] rowsFor(int screen,boolean portrait){return portrait?portRows(screen):landRows(screen);}
+    /** The placement for a w x h area: the page's own, but a first-run landscape F1 on a screen wider than 2.1 : 1 (19.5:9 and
+     *  up, under the fixed 상단바) puts its two bottom strip rows side by side, so the rows are as wide as the screen and the
+     *  pieces do not part; a portrait F1 under 1.7 : 1 pairs its strips the same way. 택시 on 19.5:9 and up keeps gaps
+     *  of 18 to 26 % between the meter and the receipt (its 5:3 pieces cannot grow wider without stretching). */
+    public static float[][] fit(Page pg,float w,float h){
+        if(w>h*2.1f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,landRows(pg.screen)))
+            return new float[][]{{1,0,52,800,64},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62,0,434,400,46,400,434,400,46}};
+        if(h>w&&h<w*1.7f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,portRows(pg.screen)))   // a tablet, or a phone's short area under the bar
+            return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64,398,370,394,64},{1,0,434,400,46,400,434,400,46}};
+        return pg.rows;
+    }
     private static float[][] landRows(int s){
         switch(s){
             case 0:{float[][] r=new float[4][];

@@ -2,7 +2,7 @@
 
 Empty space shows as runs of repeated columns or rows (the stretched background fill, or a plain panel). For each capture:
 the run touching each edge (an edge band) and the longest inner run (a gap between pieces), as % of the width or height.
-An edge band over 2 % or an inner gap over GAP % fails. The status band at the top (--top-dp) and the page dots at the
+An edge band over 2 % or an inner gap over GAP % fails. The fixed 상단바 at the top (its height, or --top-dp) and the page dots at the
 bottom centre are left out. Prints a table (markdown) and exits 1 when something fails.
 
     python scripts/seconddisplay_fill_audit.py DIR [--top-dp 26] [--gap 8] [--names land=주행,...]
@@ -43,7 +43,8 @@ def audit(path, top_dp, gap):
     im = np.asarray(Image.open(path).convert("RGB")).astype(np.int16)
     h, w, _ = im.shape
     d = density(w, h)
-    top = int(round(top_dp * d))
+    short_dp = min(w, h) / d
+    top = int(round((top_dp if top_dp >= 0 else max(48, min(64, short_dp * 52 / 480))) * d))   # the fixed 상단바 (Pages.barDp)
     body = im[top:]
     bh = body.shape[0]
     # the page dots: the bottom 16 dp, the middle 200 dp
@@ -64,7 +65,7 @@ def audit(path, top_dp, gap):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dir")
-    ap.add_argument("--top-dp", type=float, default=0)
+    ap.add_argument("--top-dp", type=float, default=-1)   # -1: the 상단바's own height
     ap.add_argument("--gap", type=float, default=8)
     ap.add_argument("--names", default="")
     a = ap.parse_args()

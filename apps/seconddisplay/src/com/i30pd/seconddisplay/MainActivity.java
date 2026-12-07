@@ -425,7 +425,7 @@ public final class MainActivity extends Activity {
     }
 
     void settings(){
-        final String[] keys={"follow_look","follow_units","night","dim","night_level","orient","keep_on","autostart","shift_rpm","sound","auto_rec","rec_mb","rec_days","theme","bar_hide"};
+        final String[] keys={"follow_look","follow_units","night","dim","night_level","orient","keep_on","autostart","shift_rpm","sound","auto_rec","rec_mb","rec_days","theme"};
         String[] items=new String[keys.length];
         String n=prefs.getString("night","auto"),o=prefs.getString("orient","auto");int sr=prefs.getInt("shift_rpm",0);
         boolean got=!cfg.car.isEmpty();
@@ -443,7 +443,6 @@ public final class MainActivity extends Activity {
         items[11]="기록 용량 한도: "+prefs.getInt("rec_mb",500)+" MB";
         items[12]="기록 보관: "+(prefs.getInt("rec_days",30)==0?"기간 없음":prefs.getInt("rec_days",30)+"일");
         items[13]="이 기기 테마 (따로 정할 때): "+prefs.getString("theme","n");
-        items[14]="상단바: "+(prefs.getBoolean("bar_hide",true)?"4초 뒤 숨김 (누르면 다시 보임)":"늘 보이기");
         dlg("설정").setItems(items,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             String k=keys[w];SharedPreferences.Editor e=prefs.edit();
             if(k.equals("night"))cycle("night",new String[]{"auto","day","night"});
@@ -455,7 +454,7 @@ public final class MainActivity extends Activity {
             else if(k.equals("rec_days")){final int[] dd={7,30,90,365,0};choose("기록 보관",new String[]{"7일","30일","90일","1년","기간 없음"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();}});return;}
             else if(k.equals("theme")){choose("이 기기 테마",Theme.IDS,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();}});return;}
             else if(k.equals("night_level")){level();return;}
-            else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.equals("bar_hide")||k.startsWith("follow_");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();
+            else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.startsWith("follow_");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();
                 if(k.startsWith("follow_"))applyCfg();}
             board.nightSet=false;applyScreen();settings();
         }}).show();

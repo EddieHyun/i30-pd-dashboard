@@ -28,7 +28,7 @@ public final class PhonePage extends ClusterKit {
     // the N palette (Theme remaps it); green and amber are the semantic ok / caution colours, never remapped
     static final int BG=0xff040506,PANEL=0xff101315,PANEL2=0xff142129,LINE=0xff294653,TRACK=0xff1d2326,TEXT=0xffe1edf2,MUTED=0xff91a5ae,
         ACC=0xffa4d9ef,ACC_DIM=0xff233b46,RED=0xffff4059,OK=0xff2fe06a,AMBER=0xffffb020;
-    static final float G=10;   // the gutter between panels
+    static final float G=8;    // the gutter between panels
     private boolean land(){return W>=H;}
 
     @Override protected void draw(Canvas c){
