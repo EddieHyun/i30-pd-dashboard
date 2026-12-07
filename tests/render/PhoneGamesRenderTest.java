@@ -46,17 +46,24 @@ public final class PhoneGamesRenderTest {
         Games pp=parked(dir,0);System.arraycopy(pr.psi,0,pp.psi,0,4);pp.pit.start(pp.psi);for(int k=0;k<2;k++){while(Math.abs(pp.pit.needle-35)>.4)pp.pit.advance(1/60.0);pp.pit.tap();}for(int i=0;i<40;i++)pp.pit.advance(1/60.0);states.put("pit_play",pp);
         Games pd=parked(dir,0);System.arraycopy(pr.psi,0,pd.psi,0,4);pd.pit.start(pd.psi);for(int k=0;k<4;k++){while(Math.abs(pd.pit.needle-35)>.4)pd.pit.advance(1/60.0);pd.touch(Games.PIT,Games.DOWN,10,10,100,1000);}states.put("pit_done",pd);
         Games po=parked(dir,0);po.pit.start(po.psi);for(int i=0;i<40*60;i++)po.pit.advance(1/60.0);states.put("pit_over",po);
+        // 주차 맞추기 (내 차's mesh from the dashboard's asset): ready, backing in with the wheel turned and a drag, done, a crash
+        GameView.syncBake=true;com.veloster.car3d.CarModel mesh=com.veloster.car3d.CarModel.read(new java.io.FileInputStream("apps/dashboard/assets/car3d/i30n.bin"));
+        Games kr=parked(dir,0);kr.model=mesh;states.put("park_ready",kr);
+        Games kp=parked(dir,0);kp.model=mesh;kp.parking.start();kp.parking.x=1.2;kp.parking.y=5.4;kp.parking.hd=Math.toRadians(125);kp.parking.steer=-.8;kp.parking.pedal=-.4;kp.dragX=500;kp.dragY=600;kp.dragNowX=420;kp.dragNowY=660;kp.values.put("좌 방향지시등",1.0);states.put("park_play",kp);
+        Games kd=parked(dir,0);kd.model=mesh;kd.parking.start();kd.parking.x=.06;kd.parking.y=2.6;kd.parking.hd=Math.toRadians(91.5);for(int i=0;i<90;i++)kd.frame(Games.PARK,1000,1/60.0);states.put("park_done",kd);
+        Games ko=parked(dir,0);ko.model=mesh;ko.parking.start();ko.parking.pedal=1;for(int i=0;i<60*20&&ko.parking.state==com.i30pd.seconddisplay.ParkGame.PLAY;i++)ko.parking.advance(1/60.0);states.put("park_over",ko);
+        check(kd.parking.state==com.i30pd.seconddisplay.ParkGame.DONE&&kd.parkBest,"park done, a best");
         check(done.lap.state==LapGame.DONE&&done.place==0,"the bot's lap is the new record: "+done.place);
         check(over.lap.state==LapGame.OVER,"over");
         int shots=0;
         for(int[] z:SIZES){int w=z[0],h=z[1];boolean port=h>w;
             for(Map.Entry<String,Games> e:states.entrySet()){
-                Games g=e.getValue();boolean lap=e.getKey().startsWith("lap"),cone=e.getKey().startsWith("cones"),pit=e.getKey().startsWith("pit");long at=lap||cone||pit?1000:e.getKey().equals("smooth_drive")?driveAt:e.getKey().equals("smooth_stop")?sn:e.getKey().equals("smooth_result")?en:0;
+                Games g=e.getValue();boolean lap=e.getKey().startsWith("lap"),cone=e.getKey().startsWith("cones"),pit=e.getKey().startsWith("pit"),park=e.getKey().startsWith("park");long at=lap||cone||pit||park?1000:e.getKey().equals("smooth_drive")?driveAt:e.getKey().equals("smooth_stop")?sn:e.getKey().equals("smooth_result")?en:0;
                 BufferedImage img=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D gr=img.createGraphics();
                 gr.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);gr.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 android.graphics.Canvas c=new android.graphics.Canvas(gr);
                 float bar=PhoneBar.px(w,h,DP,0);
-                c.save();c.translate(0,bar);GameView v=new GameView();int game=pit?Games.PIT:cone?Games.CONES:lap?Games.LAP:Games.SMOOTH;
+                c.save();c.translate(0,bar);GameView v=new GameView();int game=park?Games.PARK:pit?Games.PIT:cone?Games.CONES:lap?Games.LAP:Games.SMOOTH;
                 if(e.getKey().equals("cones_play")){g.coneWant=true;g.coneSteer=0;for(long f=1000;f<7000;f+=50){g.feed(line(0,0,0,0,800,0,0),false,f,0);if(f>5500)g.coneSteer=1;
                     v.draw(new android.graphics.Canvas(new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB).createGraphics()),g,game,w,Math.round(h-bar),q,car,prof,f);}
                     at=7000;check(g.conesPlaying,"cones: a run under way after the countdown");}
@@ -64,7 +71,7 @@ public final class PhoneGamesRenderTest {
                 PhoneBar.Info in=new PhoneBar.Info();in.link=0;in.method="블루투스";in.quality=4;in.hz=10;in.ms=30;in.speed=lap?0:e.getKey().equals("smooth_drive")?62:0;in.gear=lap?"P":"D4";in.clock="23:58";in.page=Games.NAMES[game];in.logo=true;
                 PhoneBar.draw(c,w,h,DP,0,0,0,in,1000);
                 edges(img,Math.round(bar),e.getKey()+" "+w+"x"+h);
-                if((lap&&!g.playing())||(cone&&!g.conesPlaying)||(pit&&g.pit.state!=com.i30pd.seconddisplay.PitGame.PLAY))for(float[] b:g.btn)if(b!=null)check(b[0]>=0&&b[1]>=0&&b[2]<=w&&b[3]<=h-bar+1,e.getKey()+": tap area inside the page");
+                if((lap&&!g.playing())||(cone&&!g.conesPlaying)||(pit&&g.pit.state!=com.i30pd.seconddisplay.PitGame.PLAY)||(park&&g.parking.state!=com.i30pd.seconddisplay.ParkGame.PLAY))for(float[] b:g.btn)if(b!=null)check(b[0]>=0&&b[1]>=0&&b[2]<=w&&b[3]<=h-bar+1,e.getKey()+": tap area inside the page");
                 if(out!=null)javax.imageio.ImageIO.write(img,"png",new java.io.File(out,(port?"port_":"land_")+e.getKey()+"_"+w+"x"+h+".png"));
                 shots++;}
         }

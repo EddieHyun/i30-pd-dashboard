@@ -90,11 +90,13 @@ def main():
     sources += [hub / "usb/UsbBundle.java"]
     # 세컨드 디스플레이: the outlet line parser, the pages, the drive recordings and the adapter to the dashboard's renderers
     sd = ROOT / "apps/seconddisplay/src"
-    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Recorder", "Trace", "Edits", "SmoothCombo", "ParkGate", "LapGame", "GameStore", "Games", "CarCare", "PitGame")] + [sd / "com/veloster/vehicle/RemoteState.java"]
+    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Recorder", "Trace", "Edits", "SmoothCombo", "ParkGate", "LapGame", "GameStore", "Games", "CarCare", "PitGame", "ParkGame", "CarFeed")] + [sd / "com/veloster/vehicle/RemoteState.java"]
     # 네온 드라이브 and 내 차 (ported from upstream): the signals, the model, the i30 sprite; the mesh reader and lamp state.
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
-    sources += [neon / (name + ".java") for name in ("DriveSignals", "PdSignals", "DriveModel", "CarSprite", "Theme", "SolarClock", "PixelFont")]
-    sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarModel", "CarState", "CarScene", "CarPlate", "CarMenu")]
+    sources += [neon / (name + ".java") for name in ("PdSignals", "DriveModel", "CarSprite", "Theme", "SolarClock", "PixelFont")]
+    sources += [ROOT / "apps/dashboard/src/com/veloster/car3d" / (name + ".java") for name in ("CarScene", "CarPlate", "CarMenu")]
+    # moved to shared/ so the phone's 주차 game reads the same mesh and lamp state (the dashboard compiles all of shared/)
+    sources += [ROOT / "shared/src/com/veloster" / n for n in ("car3d/CarModel.java", "car3d/CarState.java", "neondrive/DriveSignals.java")]
     sources += sorted((ROOT / "i30pd_port/app/preview/android/graphics").glob("*.java"))   # CarPlate draws with the preview's Java2D stand-ins
     # 내비 알림·회전 (from upstream 32729a1 0e8a0be): the OSD look per screen, the turn from the cluster dump, the OSD request
     sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("OsdSkin", "NaviTurn")]

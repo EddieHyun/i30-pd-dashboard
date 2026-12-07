@@ -7,8 +7,8 @@ import java.util.Map;
  *  scoring while another page shows), the lap page's frame and the taps. Speed, lever and park brake come from the car's
  *  own values only. Locked: the screen and the line thread both go through this object. Plain Java: host-tested. */
 public final class Games {
-    public static final int SMOOTH=0,LAP=1,CONES=2,PIT=3;
-    public static final String[] NAMES={"매끄러움 콤보","서킷 한 바퀴","콘 피하기","핏스톱"};
+    public static final int SMOOTH=0,LAP=1,CONES=2,PIT=3,PARK=4;
+    public static final String[] NAMES={"매끄러움 콤보","서킷 한 바퀴","콘 피하기","핏스톱","주차 맞추기"};
     /** A drive ends after this long with the engine off or nothing coming. */
     public static final long END_MS=60000,NOTICE_MS=3000;
     /** Touch actions (MotionEvent's numbers). */
@@ -21,6 +21,12 @@ public final class Games {
     public final LapGame lap=new LapGame();
     /** 핏스톱, the four pressures last sent (FL FR RL RR), and the stop that just ended: a best or not. */
     public final PitGame pit=new PitGame();public final double[] psi={Double.NaN,Double.NaN,Double.NaN,Double.NaN};public boolean pitBest;
+    /** 주차 맞추기: the game, the 3D car's state from the car's values (lamps, doors) with the game's wheel and speed on top,
+     *  the mesh (loaded by the app off the screen thread; null until then), the drag (its start and where it is), a best. */
+    public final ParkGame parking=new ParkGame();public final CarFeed car=new CarFeed();public volatile com.veloster.car3d.CarModel model;
+    public float dragX=Float.NaN,dragY,dragNowX,dragNowY;public boolean parkBest;
+    /** The last values (the lamps and doors the 3D car shows). */
+    public Map<String,Double> values;
     static final String[] PSI={"앞 왼쪽 공기압","앞 오른쪽 공기압","뒤 왼쪽 공기압","뒤 오른쪽 공기압"};
     /** The drive being scored (null between drives), and the one that ended in this run (its breaks in detail). */
     public SmoothCombo drive,last;
@@ -48,7 +54,7 @@ public final class Games {
     private static double val(Map<String,Double> m,String k){Double d=m.get(k);return d==null?Double.NaN:d;}
     /** One state line (the outlet's values by label). */
     public synchronized void feed(Map<String,Double> v,boolean manual,long now,long wall){
-        lastAt=now;this.manual=manual;
+        lastAt=now;this.manual=manual;values=v;
         kmh=val(v,"차량 속도");sel=val(v,"변속 레버");gear=val(v,"EMS 기어");park=val(v,"주차 브레이크");rpm=val(v,"엔진 회전수");
         for(int i=0;i<4;i++){double p=val(v,PSI[i]);if(!Double.isNaN(p))psi[i]=p;}
         if(care==null&&rpm>0)care=new CarCare();
@@ -86,12 +92,21 @@ public final class Games {
     }
     /** A parked game's page each frame (dt seconds since the last): true when its gate is shut, leave the page. */
     public synchronized boolean frame(int game,long now,double dt){
-        return game==LAP?lapFrame(now,dt):game==CONES?conesFrame(now):game==PIT&&pitFrame(now,dt);
+        return game==LAP?lapFrame(now,dt):game==CONES?conesFrame(now):game==PIT?pitFrame(now,dt):game==PARK&&parkFrame(now,dt);
     }
     /** The 핏스톱 page each frame: as lapFrame. */
     public synchronized boolean pitFrame(long now,double dt){
         if(!parked(now)){if(pit.state==PitGame.PLAY){pit.state=PitGame.READY;say("움직임 · 기록 안 함",now);}else say("P · 정차 시만",now);return true;}
         pit.advance(dt);
+        return false;
+    }
+    /** The 주차 page each frame: as lapFrame; the 3D car's lamps and doors follow the car, its wheel and speed the game. */
+    public synchronized boolean parkFrame(long now,double dt){
+        if(!parked(now)){if(parking.state==ParkGame.PLAY){parking.state=ParkGame.READY;say("움직임 · 기록 안 함",now);}else say("P · 정차 시만",now);dragX=Float.NaN;return true;}
+        int was=parking.state;parking.advance(dt);
+        if(was==ParkGame.PLAY&&parking.state==ParkGame.DONE)parkBest=store.score("park",parking.score,false);
+        if(parking.state!=ParkGame.PLAY)dragX=Float.NaN;
+        car.drive(values,fresh(now),parking.wheel(),parking.state==ParkGame.PLAY?parking.v:0,parking.state==ParkGame.PLAY&&Math.abs(parking.pedal)<.05,now);
         return false;
     }
     /** The 콘 피하기 page each frame: true when the gate is shut (the view drops the run; nothing recorded). */
@@ -113,6 +128,14 @@ public final class Games {
             if(conesPlaying){coneSteer=action==UP||action==CANCEL?0:x<w/2?-1:1;return true;}
             int b=hit(x,y);if(action==DOWN){downBtn=b;return false;}
             if(action==UP&&b==B_CENTER&&downBtn==B_CENTER){downBtn=-1;coneWant=true;return true;}
+            return false;}
+        if(game==PARK){
+            if(parking.state==ParkGame.PLAY){   // a drag from where the finger went down: sideways the wheel, up forward, down back
+                if(action==DOWN){dragX=x;dragY=y;}
+                if(action==UP||action==CANCEL||Float.isNaN(dragX)){dragX=Float.NaN;parking.steer=0;parking.pedal=0;return true;}
+                float r=w*.18f;dragNowX=x;dragNowY=y;parking.steer=Math.max(-1,Math.min(1,(x-dragX)/r));parking.pedal=Math.max(-1,Math.min(1,(dragY-y)/r));return true;}
+            int b=hit(x,y);if(action==DOWN){downBtn=b;return false;}
+            if(action==UP&&b==B_CENTER&&downBtn==B_CENTER){downBtn=-1;parking.start();parkBest=false;return true;}
             return false;}
         if(game==PIT){
             if(pit.state==PitGame.PLAY){if(action==DOWN&&pit.tap()&&pit.state==PitGame.DONE)pitBest=store.score("pit",pit.t,true);return true;}

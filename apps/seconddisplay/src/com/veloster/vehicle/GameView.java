@@ -9,6 +9,7 @@ import com.i30pd.seconddisplay.GameStore;
 import com.i30pd.seconddisplay.Games;
 import com.i30pd.seconddisplay.LapGame;
 import com.i30pd.seconddisplay.PitGame;
+import com.i30pd.seconddisplay.ParkGame;
 import com.i30pd.seconddisplay.SmoothCombo;
 
 /** The two game pages, laid out for any phone shape under the top bar, edge to edge: 매끄러움 콤보 over the Arcade scene
@@ -26,7 +27,7 @@ public final class GameView {
     public void draw(Canvas c,Games g,int game,int w,int h,Telemetry.Sample[] q,Telemetry model,VehicleProfile prof,long now){
         u=Math.min(w,h)/480f;
         px.setColor(BG);c.drawRect(0,0,w,h,px);
-        synchronized(g){if(game==Games.SMOOTH)smooth(c,g,w,h,q,model,prof,now);else if(game==Games.CONES)cones(c,g,w,h,q,model,prof,now);else if(game==Games.PIT)pit(c,g,w,h);else lap(c,g,w,h,now);}
+        synchronized(g){if(game==Games.SMOOTH)smooth(c,g,w,h,q,model,prof,now);else if(game==Games.CONES)cones(c,g,w,h,q,model,prof,now);else if(game==Games.PIT)pit(c,g,w,h);else if(game==Games.PARK)park(c,g,w,h,now);else lap(c,g,w,h,now);}
     }
     /** A short line over any page for a few seconds (the lap game shut). */
     public void notice(Canvas c,int w,int h,String s){u=Math.min(w,h)/480f;plate(c,w/2f,h*.5f,s,24*u,Y);}
@@ -219,6 +220,90 @@ public final class GameView {
         px.setColor(GREEN);c.drawRect(cb2[0]+u*10,cb2[3]-u*52,cb2[2]-u*10,cb2[3]-u*10,px);
         text(c,end?"한 판 더":"시작",cx,cb2[3]-u*22,24*u,BG,Paint.Align.CENTER);
     }
+    // ---- 주차 맞추기: the lot from above, 내 차 (the 3D mesh drawn from above, TopCar) and two parked cars ----
+    /** The cars' pictures: mine (paint, doors) and the parked ones (grey); baked off the screen thread, true: on this one
+     *  (host tests). */
+    public static boolean syncBake;
+    private volatile TopCar mine,other;private volatile Bitmap mineBmp,otherBmp;private volatile int mineKey=-1;private volatile boolean baking;
+    private int litKey=-1;
+    private void bakeCars(final Games g,final float ppm){
+        final com.veloster.car3d.CarModel m=g.model;if(m==null)return;
+        final int doors=com.i30pd.seconddisplay.CarFeed.doors(g.values),paint=CarPaint.index(),key=doors*1000+paint*40+Math.round(ppm/8);
+        if(key==mineKey||baking)return;baking=true;
+        Runnable job=new Runnable(){public void run(){
+            try{com.veloster.car3d.CarState st=new com.veloster.car3d.CarState();st.update(null,doors,0);
+                TopCar a=TopCar.bake(m,ppm,paint==0?0:CarPaint.color(paint),st),b=other!=null&&Math.abs(other.ppm-ppm)<1?other:TopCar.bake(m,ppm,0xff5d6f86,null);
+                Bitmap ba=Bitmap.createBitmap(a.w,a.h,Bitmap.Config.ARGB_8888);ba.setPixels(a.argb,0,a.w,0,0,a.w,a.h);
+                Bitmap bb=otherBmp!=null&&b==other?otherBmp:Bitmap.createBitmap(b.w,b.h,Bitmap.Config.ARGB_8888);if(b!=other)bb.setPixels(b.argb,0,b.w,0,0,b.w,b.h);
+                mine=a;mineBmp=ba;other=b;otherBmp=bb;mineKey=key;litKey=-1;}
+            finally{baking=false;}}};
+        if(syncBake)job.run();else new Thread(job,"top-car").start();
+    }
+    private void park(Canvas c,Games g,int w,int h,long now){
+        ParkGame P=g.parking;boolean port=h>w,play=P.state==ParkGame.PLAY;java.util.Locale L=java.util.Locale.US;
+        px.setColor(0xff2b2e34);c.drawRect(0,0,w,h,px);
+        float hud=u*84;
+        // world metres to screen: landscape +x right, +y up; portrait +x up, +y left (a turn, not a mirror)
+        float ww=(float)(ParkGame.X1-ParkGame.X0),wh=(float)(ParkGame.Y1+1.2),aw=port?h-hud:w,ah=port?w:h-hud,s=Math.min(aw/ww,ah/wh)*.97f;
+        float midX=(float)((ParkGame.X0+ParkGame.X1)/2),midY=(float)(ParkGame.Y1/2-.3),cu=w/2f,cv=hud+(h-hud)/2f;
+        float exu=port?0:s,exv=port?-s:0,eyu=port?-s:0,eyv=port?0:-s,ou=cu-midX*exu-midY*eyu,ov=cv-midX*exv-midY*eyv;
+        float[] q=new float[8];
+        // the kerb behind the bays, the wall across the aisle
+        quad(c,q,ou,ov,exu,exv,eyu,eyv,ParkGame.X0-2,-3,ParkGame.X1+2,0,0xff5a5e66);
+        quad(c,q,ou,ov,exu,exv,eyu,eyv,ParkGame.X0-2,ParkGame.Y1,ParkGame.X1+2,ParkGame.Y1+3,0xff15171b);
+        // bay lines
+        for(double x=-ParkGame.BAY_W/2-ParkGame.BAY_W*4;x<=ParkGame.X1;x+=ParkGame.BAY_W)quad(c,q,ou,ov,exu,exv,eyu,eyv,x-.06,0,x+.06,ParkGame.BAY_D,0xffe8e8e8);
+        boolean in=P.inBay();int bay=P.state==ParkGame.DONE?GREEN:in&&play?GREEN:Y;
+        double b=ParkGame.BAY_W/2-.15;float t=.1f;
+        quad(c,q,ou,ov,exu,exv,eyu,eyv,-b,.15,b,.15+t,bay);quad(c,q,ou,ov,exu,exv,eyu,eyv,-b,.15,-b+t,ParkGame.BAY_D-.15,bay);quad(c,q,ou,ov,exu,exv,eyu,eyv,b-t,.15,b,ParkGame.BAY_D-.15,bay);
+        float ppm=Math.max(20,Math.min(160,s*1.5f));bakeCars(g,ppm);
+        TopCar me=mine,ot=other;Bitmap mb=mineBmp,ob=otherBmp;
+        float rot=port?-90:0;
+        if(ot!=null&&ob!=null)for(double x:ParkGame.PARKED)car(c,ot,ob,ou+(float)x*exu+(float)(ParkGame.BAY_D/2)*eyu,ov+(float)x*exv+(float)(ParkGame.BAY_D/2)*eyv,rot+90,s,0);
+        float mu=ou+(float)P.x*exu+(float)P.y*eyu,mv=ov+(float)P.x*exv+(float)P.y*eyv;
+        if(me!=null&&mb!=null){
+            int lk=0;for(int k=1;k<=7;k++)lk=lk*3+Math.round(g.car.state.glow[k]*2);
+            if(lk!=litKey&&me.light(g.car.state.glow)){mb.setPixels(me.argb,0,me.w,0,0,me.w,me.h);}litKey=lk;
+            car(c,me,mb,mu,mv,rot-(float)Math.toDegrees(P.hd),s,(float)-Math.toDegrees(P.wheel()));}
+        else{px.setColor(W);float r=s*.9f;c.drawRect(mu-r,mv-r,mu+r,mv+r,px);}   // the mesh still loading
+        // HUD: time left, best
+        px.setColor(BOX);c.drawRect(0,0,w,hud,px);
+        pix(c,String.format(L,"%.1fs",P.state==ParkGame.READY?ParkGame.LIMIT:ParkGame.LIMIT-P.t),u*14,u*70,4*u,P.state==ParkGame.OVER&&P.why==0?RED:W,0);
+        double best=g.store.score("park");pix(c,"BEST",w-u*14,u*30,2*u,Y,2);pix(c,Double.isNaN(best)?"--":String.valueOf(Math.round(best)),w-u*14,u*70,4*u,Y,2);
+        if(play){g.btn[Games.B_CENTER]=null;
+            if(!Float.isNaN(g.dragX)){float r=w*.18f;px.setColor(W);ring(c,g.dragX,g.dragY+hud*0,r);px.setColor(Y);c.drawRect(g.dragNowX-u*14,g.dragNowY-u*14,g.dragNowX+u*14,g.dragNowY+u*14,px);}
+            else text(c,"끌기 · 핸들 · 앞뒤",w/2f,h-u*24,20*u,MUTED,Paint.Align.CENTER);
+            if(in)text(c,"멈추면 끝",w/2f,hud+u*40,22*u,GREEN,Paint.Align.CENTER);
+            return;}
+        float cx=w/2f,cy=port?hud+(h-hud)*.3f:hud+(h-hud)*.45f;
+        float pw=Math.min(w*.8f,u*360),ph=u*150+(P.state==ParkGame.DONE?u*30:0);float[] cb={cx-pw/2,cy-ph/2,cx+pw/2,cy+ph/2};g.btn[Games.B_CENTER]=cb;
+        px.setColor(BG);c.drawRect(cb[0],cb[1],cb[2],cb[3],px);frame(c,cb);
+        if(P.state==ParkGame.DONE){pix(c,String.valueOf(P.score),cx,cb[1]+u*56,6*u,g.parkBest?Y:W,1);
+            text(c,(g.parkBest?"새 기록 · ":"")+(P.noseIn?"전면":"후면"),cx,cb[1]+u*88,20*u,g.parkBest?Y:MUTED,Paint.Align.CENTER);
+            text(c,String.format(L,"각도 %.1f° · 중앙 %.2f m",P.angle,P.offset),cx,cb[1]+u*116,20*u,W,Paint.Align.CENTER);}
+        else if(P.state==ParkGame.OVER){pix(c,P.why==1?"CRASH":"TIME UP",cx,cb[1]+u*52,4*u,RED,1);text(c,P.why==1?"충돌":"시간 끝",cx,cb[1]+u*84,20*u,MUTED,Paint.Align.CENTER);}
+        else{text(c,"주차 맞추기",cx,cb[1]+u*46,26*u,W,Paint.Align.CENTER);text(c,"끌기 · 핸들 · 앞뒤",cx,cb[1]+u*84,20*u,MUTED,Paint.Align.CENTER);}
+        px.setColor(GREEN);c.drawRect(cb[0]+u*10,cb[3]-u*52,cb[2]-u*10,cb[3]-u*10,px);
+        text(c,P.state==ParkGame.READY?"시작":"한 판 더",cx,cb[3]-u*22,24*u,BG,Paint.Align.CENTER);
+    }
+    private final android.graphics.Path poly=new android.graphics.Path();
+    /** A world rectangle (x0,y0)-(x1,y1) on screen. */
+    private void quad(Canvas c,float[] q,float ou,float ov,float exu,float exv,float eyu,float eyv,double x0,double y0,double x1,double y1,int col){
+        double[][] k={{x0,y0},{x1,y0},{x1,y1},{x0,y1}};poly.reset();
+        for(int i=0;i<4;i++){float a=ou+(float)k[i][0]*exu+(float)k[i][1]*eyu,b=ov+(float)k[i][0]*exv+(float)k[i][1]*eyv;if(i==0)poly.moveTo(a,b);else poly.lineTo(a,b);}
+        poly.close();px.setColor(col);c.drawPath(poly,px);
+    }
+    private void ring(Canvas c,float x,float y,float r){float k=Math.max(2,Math.round(u*3));px.setStyle(Paint.Style.STROKE);px.setStrokeWidth(k);c.drawCircle(x,y,r,px);px.setStyle(Paint.Style.FILL);}
+    private final RectF dst=new RectF();
+    /** A car picture centred at (x, y) turned deg (clockwise, nose right at 0), s px a metre; front wheels turned wheel deg. */
+    private void car(Canvas c,TopCar t,Bitmap b,float x,float y,float deg,float s,float wheel){
+        float k=s/t.ppm;c.save();c.translate(x,y);c.rotate(deg);
+        px.setColor(0xff0c0c0c);
+        for(int i=0;i<4;i++){float[] W4=t.wheels;float wu=(W4[i*4]-t.cu)*k,wv=(W4[i*4+1]-t.cv)*k,rl=W4[i*4+2]*k,rw=W4[i*4+3]*k;
+            if(i<2){c.save();c.rotate(wheel,wu,wv);c.drawRect(wu-rl,wv-rw,wu+rl,wv+rw,px);c.restore();}else c.drawRect(wu-rl,wv-rw,wu+rl,wv+rw,px);}
+        dst.set(-t.cu*k,-t.cv*k,(t.w-t.cu)*k,(t.h-t.cv)*k);c.drawBitmap(b,(android.graphics.Rect)null,dst,bmpPaint);c.restore();
+    }
+    private final Paint bmpPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     // ---- 서킷 한 바퀴 ----
     private void lap(Canvas c,Games g,int w,int h,long now){
         LapGame L=g.lap;boolean port=h>w,play=g.playing();

@@ -72,6 +72,9 @@ public final class MainActivity extends Activity {
         {String lo=getIntent().getStringExtra("local");transport=lo!=null?local(lo):new BtTransport();if(lo!=null)method="시험 소켓";}
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
         pages=loadPages();games=new Games(new File(getFilesDir(),"games"),System.currentTimeMillis(),SystemClock.uptimeMillis());
+        new Thread("car-mesh"){public void run(){   // 주차 맞추기: 내 차's mesh (the dashboard's car3d asset), off the screen thread
+            try{java.io.InputStream in=getAssets().open("car3d/i30n.bin");try{games.model=com.veloster.car3d.CarModel.read(in);}finally{in.close();}}
+            catch(java.io.IOException|RuntimeException e){/* no mesh: the game draws a plain box */}}}.start();
         Intent in=getIntent();
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();

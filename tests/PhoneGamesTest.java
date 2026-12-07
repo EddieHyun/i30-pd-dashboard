@@ -3,6 +3,8 @@ import com.i30pd.seconddisplay.GameStore;
 import com.i30pd.seconddisplay.Games;
 import com.i30pd.seconddisplay.LapGame;
 import com.i30pd.seconddisplay.PitGame;
+import com.i30pd.seconddisplay.ParkGame;
+import com.i30pd.seconddisplay.CarFeed;
 import com.i30pd.seconddisplay.ParkGate;
 import com.i30pd.seconddisplay.Recorder;
 import com.i30pd.seconddisplay.SmoothCombo;
@@ -24,7 +26,7 @@ import java.util.Map;
 public final class PhoneGamesTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] a)throws Exception{
-        smooth();gate();lap();store();games();resume();care();cones();pit();pages();replay();
+        smooth();gate();lap();store();games();resume();care();cones();pit();park();pages();replay();
         System.out.println("PASS: PhoneGamesTest");
     }
 
@@ -185,6 +187,40 @@ public final class PhoneGamesTest {
         g.pit.start(g.psi);g.feed(line(4,3,1,0,1200),false,1100,0);
         check(g.frame(Games.PIT,1100,.016)&&g.pit.state==PitGame.READY,"moving: dropped");
         System.out.println("pit ok");
+    }
+    /** 주차 맞추기: square in the bay scores 100, off by 2° and 10 cm 86; a wall or a parked car ends it; time up; a drive
+     *  from the start into the bay exists (the game can be won); the drag; the gate; the 3D car's state from the values. */
+    static void park()throws Exception{
+        ParkGame P=new ParkGame();
+        P.start();P.x=0;P.y=2.5;P.hd=Math.PI/2;for(int i=0;i<90;i++)P.advance(1/60.0);
+        check(P.state==ParkGame.DONE&&P.score==100&&!P.noseIn,"square, tail in: "+P.score);
+        P.start();P.x=.1;P.y=2.5;P.hd=Math.toRadians(272);for(int i=0;i<90;i++)P.advance(1/60.0);
+        check(P.state==ParkGame.DONE&&P.score==86&&P.noseIn,"2° and 10 cm off, nose in: "+P.score+" "+P.angle+" "+P.offset);
+        P.start();P.pedal=1;for(int i=0;i<60*20&&P.state==ParkGame.PLAY;i++)P.advance(1/60.0);check(P.state==ParkGame.OVER&&P.why==1,"the end wall");
+        P.start();P.x=2.5;P.y=6.0;P.hd=Math.toRadians(270);P.pedal=1;for(int i=0;i<60*5&&P.state==ParkGame.PLAY;i++)P.advance(1/60.0);check(P.state==ParkGame.OVER&&P.why==1,"a parked car");
+        P.start();for(int i=0;i<61*60;i++)P.advance(1/60.0);check(P.state==ParkGame.OVER&&P.why==0,"time up");
+        int won=-1,best=0;
+        for(double st=.6;st<=1.001;st+=.05)for(double turn=-6;turn<=0;turn+=.05){P.start();P.pedal=.6;int stage=0;   // one sweep right, nose in
+            for(int i=0;i<60*60&&P.state==ParkGame.PLAY;i++){
+                if(stage==0&&P.x>=turn){stage=1;P.steer=st;}
+                if(stage==1&&Math.toDegrees(P.hd)<=-90+1){stage=2;P.steer=0;}
+                if(stage==2&&P.y<=ParkGame.LEN/2+.6){stage=3;P.pedal=0;}
+                P.advance(1/60.0);}
+            if(P.state==ParkGame.DONE&&P.score>best){best=P.score;won=(int)Math.round(turn*10);}}
+        check(best>=70,"a drive from the start into the bay: best "+best+" turning at x "+won/10.0);
+        java.util.Map<String,Double> m=line(0,0,0,0,800);m.put("좌 방향지시등",1.0);m.put("운전석 문",1.0);m.put("미등",1.0);
+        Games g=new Games(java.nio.file.Files.createTempDirectory("park").toFile());g.feed(m,false,1000,0);
+        g.btn[Games.B_CENTER]=new float[]{0,0,100,100};g.touch(Games.PARK,Games.DOWN,50,50,1000,1000);g.touch(Games.PARK,Games.UP,50,50,1000,1000);
+        check(g.parking.state==ParkGame.PLAY,"tap: start");
+        g.touch(Games.PARK,Games.DOWN,500,500,1000,1000);g.touch(Games.PARK,Games.MOVE,590,410,1000,1000);check(g.parking.steer==.5&&g.parking.pedal==.5,"drag: "+g.parking.steer+" "+g.parking.pedal);
+        g.touch(Games.PARK,Games.UP,590,410,1000,1000);check(g.parking.steer==0&&g.parking.pedal==0,"let go: stop");
+        check(!g.frame(Games.PARK,1000,.016),"parked: open");
+        CarFeed f=g.car;check(f.state.leftActive&&f.state.tail&&f.state.open[com.veloster.car3d.CarModel.DOOR_FL]==1,"the car's lamps and door on the 3D car");
+        g.touch(Games.PARK,Games.DOWN,500,500,1000,1000);g.touch(Games.PARK,Games.MOVE,500,700,1000,1000);for(int i=0;i<60;i++)g.frame(Games.PARK,1000,1/60.0);
+        check(g.parking.v<0&&f.state.reverse,"backing: reversing lamps");
+        g.feed(line(4,3,1,0,1200),false,1100,0);check(g.frame(Games.PARK,1100,.016)&&g.parking.state==ParkGame.READY,"moving: dropped");
+        m.put("변속 레버",1.0);CarFeed r=new CarFeed();r.update(m,true,0);check(r.state.reverse,"R on the lever: reversing lamps");
+        System.out.println("park ok (bot best "+best+" turning at x "+won/10.0+")");
     }
     static void pages(){
         com.i30pd.seconddisplay.Pages p=com.i30pd.seconddisplay.Pages.defaults();int n=p.land.size();
