@@ -9,6 +9,9 @@ import android.graphics.Paint;
  * once in a bitmap (begin, then the caller draws the old look into the canvas it returns, then start), and drawn over the
  * new look with its alpha going 255 -> 0 in MS. One bitmap per window, made again only when the size changes (no new
  * allocation per change: GC on 4.2). Off while /sdcard/i30pd_nofade exists (looked at on begin).
+ * look() is the one place that notices a change (테마, 모드 색 = the drive mode's accent, and for the floating window the car's
+ * day / night): each window calls it before a frame, so no caller tracks what changed (2026-12-07: 모드 색 and the floating
+ * window did not fade, only the settings' theme pick did).
  */
 public final class Crossfade {
     public static final long MS=500;
@@ -34,6 +37,22 @@ public final class Crossfade {
         int a=alpha(now-startAt);
         if(a<=0){startAt=-1;return false;}
         paint.setAlpha(a);c.drawBitmap(bmp,0,0,paint);return true;
+    }
+    /** Draws the old look into the canvas given (the window's own frame, as before the change). */
+    public interface Old{void draw(Canvas c);}
+    private boolean seen;private Theme seenTheme;private int seenMode,seenAccent;private boolean seenNight;
+    /** Before a frame: when the theme, the drive-mode accent or (night: the window follows the car's day / night) DayNight.HOLD
+     *  differ from the last call's, old draws once with those put back, and that fades out over the new for MS. The first call
+     *  only remembers; w or h 0 (no window) remembers without a fade. True when a fade started (the caller redraws). */
+    public boolean look(int w,int h,boolean night,long now,Old old){
+        Theme t=Theme.current();int m=Theme.modeCode(),a=Theme.modeAccent();boolean live=DayNight.HOLD.night,n=night&&live;
+        boolean was=seen;Theme pt=seenTheme;int pm=seenMode;boolean pn=seenNight;
+        boolean same=t==pt&&a==seenAccent&&n==pn;seen=true;seenTheme=t;seenMode=m;seenAccent=a;seenNight=n;
+        if(!was||same)return false;
+        Canvas bc=begin(w,h);if(bc==null)return false;
+        Theme.select(pt.id);Theme.mode(pm);if(night)DayNight.HOLD.night=pn;
+        try{old.draw(bc);}finally{Theme.select(t.id);Theme.mode(m);DayNight.HOLD.night=live;}
+        start(now);return true;
     }
     private static boolean off(){return new java.io.File("/sdcard/"+OFF_FLAG).exists();}
 }

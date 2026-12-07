@@ -80,11 +80,13 @@ public final class Theme {
     private static volatile Theme current=ALL[0];
     /** Drive-mode accent (option): ECO green, SPORT red-orange over any theme's accent; 0 = the theme's own. */
     private static final int ECO_ACCENT=0x6fe39a,ECO_DIM=0x103a22,SPORT_ACCENT=0xff5a36,SPORT_DIM=0x3a160c;
-    private static volatile int modeAccent,modeDim;
+    private static volatile int modeAccent,modeDim,modeCode=-1;
     /** CLU13 drive mode code (0 NORMAL, 1 SPORT, 3 ECO), or -1 to drop the mode accent. */
     /** The drive mode's accent (0xRRGGBB, SPORT red / ECO green) while 모드 색 is on, else 0. */
     public static int modeAccent(){return modeAccent;}
-    public static void mode(int code){modeAccent=code==3?ECO_ACCENT:code==1?SPORT_ACCENT:0;modeDim=code==3?ECO_DIM:code==1?SPORT_DIM:0;}
+    /** The code last given to mode (Crossfade puts it back to draw the old look). */
+    public static int modeCode(){return modeCode;}
+    public static void mode(int code){modeCode=code;modeAccent=code==3?ECO_ACCENT:code==1?SPORT_ACCENT:0;modeDim=code==3?ECO_DIM:code==1?SPORT_DIM:0;}
 
     public static Theme current(){return current;}
     /** Unknown or null ids fall back to N (a corrupt saved preference must still open). */
