@@ -18,6 +18,7 @@ import com.i30pd.seconddisplay.SmoothCombo;
  *  Games holds; the only thing it decides is where the tap areas are (Games.btn). */
 public final class GameView {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG),px=new Paint(0);private final RectF r=new RectF();
+    { px.setFilterBitmap(false); }   // 8-bit art scaled up stays square pixels (Android 9+ filters by default)
     private final PixelCluster scene=new PixelCluster(true),road=new PixelCluster(true);{scene.hud=false;road.hud=false;road.padWheel=0;}
     private Bitmap sceneBmp,trackBmp;private Canvas sceneCanvas;private final android.graphics.Rect src=new android.graphics.Rect();private int trackOf=-1;
     static final int BG=0xff000000,W=0xffffffff,Y=0xffffd84a,GREEN=0xff4ad66d,RED=0xffff3b3b,DIM=0xff2a2a3a,MUTED=0xff9a9aaa,BOX=0xff101218;
