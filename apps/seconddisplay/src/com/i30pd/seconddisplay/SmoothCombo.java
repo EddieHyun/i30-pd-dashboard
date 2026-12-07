@@ -86,6 +86,29 @@ public final class SmoothCombo {
     }
     /** Cells finished this kilometre (0..10; 10 shows as a full row until the next one starts). */
     public int kmDone(){return cells==0?0:cells%10==0?10:cells%10;}
+    /** Kept while driving (GameStore.keep) and read back after a restart: the totals, this kilometre and the breaks; wall is
+     *  when it was kept. The cell under way and the rate windows start over. */
+    public long wall;
+    public String json(long wall){
+        StringBuilder b=new StringBuilder("{\"v\":1,\"wall\":").append(wall).append(",\"rings\":").append(rings).append(",\"cells\":").append(cells)
+            .append(",\"combo\":").append(combo).append(",\"best\":").append(best).append(",\"counted\":").append(String.format(java.util.Locale.US,"%.1f",counted)).append(",\"km\":[");
+        for(int i=0;i<10;i++){if(i>0)b.append(',');b.append(km[i]);}
+        b.append("],\"breaks\":[");
+        for(int i=0;i<breaks.size();i++){Break k=breaks.get(i);if(i>0)b.append(',');b.append('[').append(k.kind).append(',').append(String.format(java.util.Locale.US,"%.3f",k.val)).append(',').append(k.combo).append(']');}
+        return b.append("]}\n").toString();
+    }
+    /** From json(); null when it is not one. */
+    @SuppressWarnings("unchecked")
+    public static SmoothCombo of(java.util.Map<String,Object> m,long now){
+        if(m==null||!(m.get("cells") instanceof Number))return null;
+        SmoothCombo s=new SmoothCombo(now);s.wall=n(m.get("wall"));s.rings=(int)n(m.get("rings"));s.cells=(int)n(m.get("cells"));s.combo=(int)n(m.get("combo"));s.best=(int)n(m.get("best"));
+        s.counted=m.get("counted") instanceof Number?((Number)m.get("counted")).doubleValue():0;
+        if(m.get("km") instanceof List){List<Object> l=(List<Object>)m.get("km");for(int i=0;i<Math.min(10,l.size());i++)s.km[i]=(int)n(l.get(i));}
+        if(m.get("breaks") instanceof List)for(Object o:(List<Object>)m.get("breaks"))if(o instanceof List&&((List<Object>)o).size()>=3){List<Object> l=(List<Object>)o;
+            int k=(int)n(l.get(0));if(k>=0&&k<NAMES.length)s.breaks.add(new Break(k,((Number)l.get(1)).doubleValue(),(int)n(l.get(2))));}
+        return s;
+    }
+    private static long n(Object o){return o instanceof Number?((Number)o).longValue():0;}
     /** How many breaks of each kind. */
     public int[] counts(){int[] c=new int[NAMES.length];for(Break b:breaks)c[b.kind]++;return c;}
 }

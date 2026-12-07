@@ -28,22 +28,30 @@ public final class Games {
     public String notice;public long noticeAt;
     private long quiet;private boolean saved;private int downBtn=-1;
 
-    public Games(File dir){store=new GameStore(dir);lap.ghost=store.ghost(lap.id());}
+    public Games(File dir){this(dir,System.currentTimeMillis(),0);}
+    /** A drive kept less than a minute ago (the app was killed or restarted mid-drive) goes on; an older one is finished. */
+    public Games(File dir,long wall,long now){
+        store=new GameStore(dir);lap.ghost=store.ghost(lap.id());
+        SmoothCombo k=store.kept(now);
+        if(k!=null){if(wall-k.wall<END_MS&&wall>=k.wall){drive=k;keptCells=k.cells;}else{lastBest=store.add(k,k.wall);last=k;store.drop();}}
+    }
+    private int keptCells;
 
     private static double val(Map<String,Double> m,String k){Double d=m.get(k);return d==null?Double.NaN:d;}
     /** One state line (the outlet's values by label). */
     public synchronized void feed(Map<String,Double> v,boolean manual,long now,long wall){
         lastAt=now;this.manual=manual;
         kmh=val(v,"차량 속도");sel=val(v,"변속 레버");gear=val(v,"EMS 기어");park=val(v,"주차 브레이크");rpm=val(v,"엔진 회전수");
-        if(drive==null&&kmh>=SmoothCombo.MIN_KMH)drive=new SmoothCombo(now);
+        if(drive==null&&kmh>=SmoothCombo.MIN_KMH){drive=new SmoothCombo(now);keptCells=0;}
         if(drive==null)return;
         drive.feed(now,kmh,val(v,"횡가속"),val(v,"종가속"),val(v,"브레이크 압력"),val(v,"가속 페달"));
+        if(drive.cells!=keptCells){keptCells=drive.cells;store.keep(drive,wall);}   // only when a cell ends
         if(rpm>0)quiet=0;else if(quiet==0)quiet=now;
         if(quiet>0&&now-quiet>=END_MS)finish(wall);
     }
     /** Nothing came for a minute: the drive ends (call now and then; the screen does). */
     public synchronized void tick(long now,long wall){if(drive!=null&&lastAt>0&&now-lastAt>=END_MS)finish(wall);}
-    private void finish(long wall){lastBest=store.add(drive,wall);last=drive;drive=null;quiet=0;}
+    private void finish(long wall){lastBest=store.add(drive,wall);store.drop();last=drive;drive=null;quiet=0;keptCells=0;}
 
     public boolean fresh(long now){return ParkGate.fresh(lastAt,now);}
     /** 0 km/h with fresh values: the 매끄러움 page takes touches. */

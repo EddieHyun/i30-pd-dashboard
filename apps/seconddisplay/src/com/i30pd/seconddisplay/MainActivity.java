@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         {String lo=getIntent().getStringExtra("local");transport=lo!=null?local(lo):new BtTransport();if(lo!=null)method="시험 소켓";}
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
-        pages=loadPages();games=new Games(new File(getFilesDir(),"games"));
+        pages=loadPages();games=new Games(new File(getFilesDir(),"games"),System.currentTimeMillis(),SystemClock.uptimeMillis());
         Intent in=getIntent();
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();

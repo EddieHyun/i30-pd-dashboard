@@ -48,6 +48,13 @@ public final class GameStore {
         if(at==0&&path!=null){StringBuilder b=new StringBuilder();for(int i=0;i<path.length;i++){if(i>0)b.append(i%2==0?';':',');b.append(Math.round(path[i]*10)/10f);}save("lap_"+id+".ghost",b.toString());}
         return at;
     }
+    /** The drive under way, kept each time a cell ends (an app killed mid-drive loses at most a cell). */
+    public void keep(SmoothCombo s,long wall){save("cur.json",s.json(wall));}
+    public void drop(){new File(dir,"cur.json").delete();}
+    /** The kept drive, or null. */
+    public SmoothCombo kept(long now){
+        try{return SmoothCombo.of(SettingsBackup.parseJson(read(new File(dir,"cur.json"))),now);}catch(IOException|RuntimeException e){return null;}
+    }
     public long best(String id){List<Long> l=laps.get(id);return l==null||l.isEmpty()?0:l.get(0);}
     public float[] ghost(String id){
         try{String t=read(new File(dir,"lap_"+id+".ghost")).trim();if(t.isEmpty())return null;

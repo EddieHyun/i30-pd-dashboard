@@ -23,7 +23,7 @@ import java.util.Map;
 public final class PhoneGamesTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] a)throws Exception{
-        smooth();gate();lap();store();games();pages();replay();
+        smooth();gate();lap();store();games();resume();pages();replay();
         System.out.println("PASS: PhoneGamesTest");
     }
 
@@ -112,6 +112,20 @@ public final class PhoneGamesTest {
         check(new GameStore(dir).drives.isEmpty(),"a broken file reads as empty");
     }
 
+    /** Killed mid-drive: back within a minute, the same drive goes on; later, it is kept as finished. */
+    static void resume()throws Exception{
+        File dir=Files.createTempDirectory("games").toFile();Games g=new Games(dir,1000,0);long t=0;
+        for(int i=0;i<600;i++){t+=100;g.feed(line(60,3,4,0,2000),false,t,100000+t);}
+        int cells=g.drive.cells,rings=g.drive.rings,best=g.drive.best;check(cells>=9&&new File(dir,"cur.json").isFile(),"kept while driving");
+        Games back=new Games(dir,100000+t+20000,5);
+        check(back.drive!=null&&back.drive.cells==cells&&back.drive.rings==rings&&back.drive.best==best&&back.store.drives.isEmpty(),"20 s later: the same drive goes on");
+        long u=0;for(int i=0;i<200;i++){u+=100;back.feed(line(60,3,4,0,2000),false,u,200000+u);}
+        check(back.drive.cells>cells,"and keeps counting: "+back.drive.cells);
+        Games late=new Games(dir,200000+u+3600000,0);
+        check(late.drive==null&&late.last!=null&&late.store.drives.size()==1&&late.store.drives.get(0).cells==late.last.cells,"an hour later: kept as a finished drive");
+        check(!new File(dir,"cur.json").exists(),"and the kept one is gone");
+        java.nio.file.Files.write(new File(dir,"cur.json").toPath(),"{bad".getBytes(StandardCharsets.UTF_8));check(new Games(dir,0,0).drive==null,"a broken one is ignored");
+    }
     static void pages(){
         com.i30pd.seconddisplay.Pages p=com.i30pd.seconddisplay.Pages.defaults();int n=p.land.size();
         com.i30pd.seconddisplay.Pages.Page g=new com.i30pd.seconddisplay.Pages.Page();g.type=com.i30pd.seconddisplay.Pages.GAME;g.screen=Games.LAP;p.land.add(g);
