@@ -51,7 +51,7 @@ public final class RemoteEdits {
         int id=i(m.get("id"),-1);long at=m.get("at") instanceof Number?((Number)m.get("at")).longValue():0;
         if(m.get("maint") instanceof String)return maint(id,at,(String)m.get("maint"),m,car);
         if(m.get("key") instanceof String)return setting(id,at,(String)m.get("key"),m.get("v"),car);
-        return ack(id,"refused","","무엇을 바꿀지 없음");
+        return ack(id,"refused","","대상 없음");
     }
     /** At 0 km/h the waiting settings go in; the replies for them (empty while moving or when none wait). */
     public static List<String> tick(Car car){
@@ -60,7 +60,7 @@ public final class RemoteEdits {
         Map<String,Object> v=new TreeMap<String,Object>(waiting);Map<String,Long> a=new TreeMap<String,Long>(waitingAt);
         for(Map.Entry<String,Integer> e:waitingId.entrySet())out.add(ack(e.getValue(),"applied",e.getKey(),""));
         waiting.clear();waitingAt.clear();waitingId.clear();
-        car.notice("폰에서 받은 설정 적용: "+join(v.keySet()));
+        car.notice("폰 설정 적용: "+join(v.keySet()));
         car.apply(v,a);
         return out;
     }
@@ -70,21 +70,21 @@ public final class RemoteEdits {
     // ---- 정비 ----
     private static String maint(int id,long at,String item,Map<String,Object> m,Car car){
         MaintItems.Id it=null;for(MaintItems.Id x:MaintItems.Id.values())if(x.name().toLowerCase(Locale.US).equals(item))it=x;
-        if(it==null)return ack(id,"refused",item,"모르는 정비 항목");
+        if(it==null)return ack(id,"refused",item,"모르는 항목");
         String what=MaintItems.label(it);
         MaintItems.Store st=car.store();MaintItems.Rec cur=MaintItems.load(st,it);long carAt=maintAt(st,it);
-        if(carAt>at)return ack(id,"older",what,"차에서 더 나중에 고침");
+        if(carAt>at)return ack(id,"older",what,"차 수정이 최신");
         int km=i(m.get("km"),-1),date=i(m.get("date"),0),ek=i(m.get("every_km"),-1),em=i(m.get("every_mo"),-1),dot=i(m.get("dot"),0),today=car.today();
         if(km<-1||ek<-1||em<-1||dot<0||date<0)return ack(id,"refused",what,"음수 값");
-        if(MaintItems.kmAhead(km,car.odo()))return ack(id,"refused",what,String.format(Locale.US,"%,d km가 계기판 %,d km보다 큼",km,Math.round(car.odo())));
-        if(date>0&&(MaintItems.parseDate(String.valueOf(date))!=date))return ack(id,"refused",what,"날짜가 맞지 않음");
-        if(date>today&&it!=MaintItems.Id.INSPECTION)return ack(id,"refused",what,"아직 오지 않은 날짜");   // 정기검사 is a due date
-        if(dot>0&&MaintItems.dotAgeMonths(dot,today)<0)return ack(id,"refused",what,"DOT 번호가 맞지 않음 (주·연 4자리)");
-        if(ek>500000||em>240)return ack(id,"refused",what,"주기가 너무 김");
+        if(MaintItems.kmAhead(km,car.odo()))return ack(id,"refused",what,String.format(Locale.US,"계기판(%2$,d km)보다 큼: %1$,d km",km,Math.round(car.odo())));
+        if(date>0&&(MaintItems.parseDate(String.valueOf(date))!=date))return ack(id,"refused",what,"날짜 오류");
+        if(date>today&&it!=MaintItems.Id.INSPECTION)return ack(id,"refused",what,"미래 날짜");   // 정기검사 is a due date
+        if(dot>0&&MaintItems.dotAgeMonths(dot,today)<0)return ack(id,"refused",what,"DOT 오류 · 주·연 4자리");
+        if(ek>500000||em>240)return ack(id,"refused",what,"주기 초과");
         MaintItems.Rec r=new MaintItems.Rec();   // merge: what the phone left empty keeps the car's
         r.km=km>=0?km:cur.km;r.date=date>0?date:cur.date;r.everyKm=ek>=0?ek:cur.everyKm;r.everyMo=em>=0?em:cur.everyMo;r.dot=dot>0?dot:cur.dot;
         MaintItems.save(st,it,r);st.put(atKey(it),String.valueOf(at));
-        car.notice("폰에서 받은 정비 기록: "+what);
+        car.notice("폰 정비 기록: "+what);
         return ack(id,"saved",what,"");
     }
     static String atKey(MaintItems.Id it){return "maint_"+it.name().toLowerCase(Locale.US)+"_at";}
@@ -92,16 +92,16 @@ public final class RemoteEdits {
 
     // ---- 설정 ----
     private static String setting(int id,long at,String k,Object v,Car car){
-        if(!editable(k))return ack(id,"refused",k,"폰에서 바꿀 수 없는 설정");
-        if(car.prefAt(k)>at)return ack(id,"older",k,"차에서 더 나중에 고침");
+        if(!editable(k))return ack(id,"refused",k,"폰 편집 불가");
+        if(car.prefAt(k)>at)return ack(id,"older",k,"차 수정이 최신");
         Object cur=car.pref(k),val=v;
         if(cur instanceof Float&&(v instanceof Integer||v instanceof Long))val=((Number)v).floatValue();
         if(val==null||!(val instanceof Integer||val instanceof Float||val instanceof Boolean||val instanceof String)||cur!=null&&cur.getClass()!=val.getClass())
-            return ack(id,"refused",k,"값의 형식이 다름");
+            return ack(id,"refused",k,"형식 오류");
         if(k.equals("theme")&&!known(Theme.IDS,(String)val))return ack(id,"refused",k,"모르는 테마");
         if(val instanceof Integer&&((Integer)val<-1||(Integer)val>20000))return ack(id,"refused",k,"범위 밖");
         waiting.put(k,val);waitingAt.put(k,at);waitingId.put(k,id);
-        return parked(car.speed())?null:ack(id,"waiting",k,"정차하면 적용");   // null: tick() applies it this same moment
+        return parked(car.speed())?null:ack(id,"waiting",k,"정차 시 적용");   // null: tick() applies it this same moment
     }
     private static boolean known(String[] ids,String s){for(String x:ids)if(x.equals(s))return true;return false;}
 
