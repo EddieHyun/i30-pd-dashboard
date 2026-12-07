@@ -457,9 +457,18 @@ public final class HubActivity extends Activity {
     private void saveLog(){
         if(logBusy)return;logBusy=true;
         final String head=SupportLog.status(versionOf(SupportLog.DASHBOARD),versionOf(getPackageName()),StockChanges.count(this),prop("sys.usb.config"));
-        new Thread(new Runnable(){public void run(){String result;
+        new Thread(new Runnable(){public void run(){String result;FileOutputStream out=null;File saved=null;
             try{
                 java.util.Date now=new java.util.Date();
+                // USB first: with no writable stick, answer at once instead of reading logcat for ~18 s (12-07 car test).
+                for(String root:com.veloster.carplayhub.usb.UsbInstaller.ROOTS){
+                    File dir=new File(root);if(!dir.isDirectory())continue;
+                    File f=new File(dir,SupportLog.fileName(now));
+                    try{out=new FileOutputStream(f);saved=f;break;}
+                    catch(java.io.IOException e){Log.w(TAG,"log save: "+root+" not writable");}
+                }
+                if(out==null)throw new java.io.FileNotFoundException("no usb");
+                runOnUiThread(new Runnable(){public void run(){android.widget.Toast.makeText(HubActivity.this,UiText.t("로그 모으는 중…"),android.widget.Toast.LENGTH_SHORT).show();}});
                 Set<String> pids=new HashSet<String>();
                 android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(Context.ACTIVITY_SERVICE);
                 List<android.app.ActivityManager.RunningAppProcessInfo> running=am==null?null:am.getRunningAppProcesses();
@@ -478,16 +487,11 @@ public final class HubActivity extends Activity {
                  .append(head).append('\n').append("Android ").append(android.os.Build.VERSION.RELEASE).append(" / ").append(android.os.Build.DISPLAY).append('\n')
                  .append("logcat: ").append(lines.size()).append(" lines\n\n");
                 for(String l:lines)b.append(l).append('\n');
-                File saved=null;
-                for(String root:com.veloster.carplayhub.usb.UsbInstaller.ROOTS){
-                    File dir=new File(root);if(!dir.isDirectory())continue;
-                    File f=new File(dir,SupportLog.fileName(now));
-                    try{FileOutputStream out=new FileOutputStream(f);try{out.write(b.toString().getBytes("UTF-8"));out.getFD().sync();}finally{out.close();}saved=f;break;}
-                    catch(java.io.IOException e){Log.w(TAG,"log save: "+root+" not writable");}
-                }
-                result=saved==null?UiText.t("USB 메모리를 찾지 못했거나 쓸 수 없습니다. USB 메모리(FAT32)를 꽂고 다시 누르세요.")
-                    :UiText.t("저장했습니다: ")+saved.getPath()+"\n"+UiText.t("USB 메모리를 빼서 문의할 때 이 파일을 보내 주세요. 연락처·메시지·위치 좌표는 지웠습니다.");
-            }catch(Exception e){result=UiText.t("로그 저장 실패: ")+e.getClass().getSimpleName();}
+                try{out.write(b.toString().getBytes("UTF-8"));out.getFD().sync();}finally{out.close();out=null;}
+                result=UiText.t("저장했습니다: ")+saved.getPath()+"\n"+UiText.t("USB 메모리를 빼서 문의할 때 이 파일을 보내 주세요. 연락처·메시지·위치 좌표는 지웠습니다.");
+            }catch(java.io.FileNotFoundException e){result=UiText.t("USB 메모리를 찾지 못했거나 쓸 수 없습니다. USB 메모리(FAT32)를 꽂고 다시 누르세요.");}
+            catch(Exception e){result=UiText.t("로그 저장 실패: ")+e.getClass().getSimpleName();
+                if(out!=null){try{out.close();}catch(java.io.IOException ignored){}saved.delete();}}
             final String answer=result;logBusy=false;
             runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-log-save").start();

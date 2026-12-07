@@ -1961,5 +1961,6 @@
   "USB 메모리를 찾지 못했거나 쓸 수 없습니다. USB 메모리(FAT32)를 꽂고 다시 누르세요.": "No writable USB stick found. Plug in a USB stick (FAT32) and press again.",
   "저장했습니다: ": "Saved: ",
   "USB 메모리를 빼서 문의할 때 이 파일을 보내 주세요. 연락처·메시지·위치 좌표는 지웠습니다.": "Take out the USB stick and send this file with your question. Contacts, messages and location coordinates were removed.",
-  "로그 저장 실패: ": "Log save failed: "
+  "로그 저장 실패: ": "Log save failed: ",
+  "로그 모으는 중…": "Collecting log…"
 }
