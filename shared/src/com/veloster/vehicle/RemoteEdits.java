@@ -60,7 +60,7 @@ public final class RemoteEdits {
         Map<String,Object> v=new TreeMap<String,Object>(waiting);Map<String,Long> a=new TreeMap<String,Long>(waitingAt);
         for(Map.Entry<String,Integer> e:waitingId.entrySet())out.add(ack(e.getValue(),"applied",e.getKey(),""));
         waiting.clear();waitingAt.clear();waitingId.clear();
-        car.notice("폰 설정 적용 · "+v.size()+"개");
+        car.notice(String.format(Locale.US,com.veloster.i18n.UiText.t("폰 설정 적용 · %d개"),v.size()));
         car.apply(v,a);
         return out;
     }
@@ -84,7 +84,7 @@ public final class RemoteEdits {
         MaintItems.Rec r=new MaintItems.Rec();   // merge: what the phone left empty keeps the car's
         r.km=km>=0?km:cur.km;r.date=date>0?date:cur.date;r.everyKm=ek>=0?ek:cur.everyKm;r.everyMo=em>=0?em:cur.everyMo;r.dot=dot>0?dot:cur.dot;
         MaintItems.save(st,it,r);st.put(atKey(it),String.valueOf(at));
-        car.notice("폰 정비 기록: "+what);
+        car.notice(com.veloster.i18n.UiText.t("폰 정비 기록: ")+com.veloster.i18n.UiText.t(what));
         return ack(id,"saved",what,"");
     }
     static String atKey(MaintItems.Id it){return "maint_"+it.name().toLowerCase(Locale.US)+"_at";}

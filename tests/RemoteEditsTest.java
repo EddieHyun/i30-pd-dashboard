@@ -34,6 +34,10 @@ public final class RemoteEditsTest {
         check(now.km==50000&&now.date==20261201&&now.everyKm==8000,"merged: the phone's km and date, the car's interval kept");
         check(car.notice!=null&&car.notice.contains("엔진오일"),"the dashboard's notice line: "+car.notice);
         check(car.st.get("maint_oil_at").equals("2000"),"the edit's time kept for the next conflict");
+        com.veloster.i18n.UiText.configure("en","en");
+        RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":90,\"at\":2000,\"maint\":\"oil\",\"km\":50000}",car);
+        check(car.notice.startsWith("Phone service record: ")&&!car.notice.contains("엔진"),"the notice in English: "+car.notice);
+        com.veloster.i18n.UiText.configure("ko","ko");
         // conflict: an edit made before the car's own last change loses, the car's value stays
         l=RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":2,\"at\":1500,\"maint\":\"oil\",\"km\":45000}",car);
         check(state(l).equals("older")&&MaintItems.load(car.store(),MaintItems.Id.OIL).km==50000,"older edit: the car wins: "+l);

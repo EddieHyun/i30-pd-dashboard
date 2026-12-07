@@ -1881,6 +1881,8 @@ public final class UiText {
         EN.put("평균","Avg");
         EN.put("평균 연비","Avg economy");
         EN.put("포천 레이스웨이","Pocheon Raceway");
+        EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
+        EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폴라 화이트","Polar White");
         EN.put("표시 항목","Signal");
         EN.put("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요.","No installed apps to show. Reopen after installing an app or select one in Edit app list.");
