@@ -165,7 +165,7 @@ public final class PitRenderer {
         text(h,"i30 PD",36,33,23,WHITE,true);
     }
     /** The N emblem, traced from the badge (820 x 335 there, 1 = its height here): the shadow, the white N, the red slit in its
-     *  dark outline. Shadow in MUTED, not the badge's black: on the dark bar black is gone. Built once; the header is a cached bitmap. */
+     *  dark outline (always red, not themed). Shadow in MUTED, not the badge's black: on the dark bar black is gone. Built once; the header is a cached bitmap. */
     private static final float N_H=30,N_W=N_H*820/335f;
     private static final Path[] N_LOGO=nLogo();
     private static Path[] nLogo(){
@@ -182,7 +182,7 @@ public final class PitRenderer {
     private void drawN(Canvas h){
         int[] col={MUTED,WHITE,0xff090b0c,RED};
         h.save();h.translate((HeaderTabs.LOGO_W-N_W)/2,(52-N_H)/2);h.scale(N_H,N_H);
-        for(int i=0;i<N_LOGO.length;i++){paint.setColor(T(col[i]));h.drawPath(N_LOGO[i],paint);}
+        for(int i=0;i<N_LOGO.length;i++){paint.setColor(i==3?RED:T(col[i]));h.drawPath(N_LOGO[i],paint);}   // the slit stays red in every theme (owner 12-08)
         h.restore();
     }
     public void setArtwork(Bitmap value){artwork=value;ClusterKit.artwork=value;}
