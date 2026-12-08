@@ -21,7 +21,10 @@ public final class GameView {
     { px.setFilterBitmap(false); }   // 8-bit art scaled up stays square pixels (Android 9+ filters by default)
     private final PixelCluster scene=new PixelCluster(true),road=new PixelCluster(true);{scene.hud=false;road.hud=false;road.padWheel=0;}
     private Bitmap sceneBmp,trackBmp;private Canvas sceneCanvas;private final android.graphics.Rect src=new android.graphics.Rect();private int trackOf=-1;
-    static final int BG=0xff000000,W=0xffffffff,Y=0xffffd84a,GREEN=0xff4ad66d,RED=0xffff3b3b,DIM=0xff2a2a3a,MUTED=0xff9a9aaa,BOX=0xff101218;
+    // the 8-bit dashboard's inks (PixelCluster) and the dashboard's palette (PitRenderer, RaceRenderer) for the text and boxes;
+    // text(), pix() and panel() pass them through the theme (yellow, green, red: semantic, left as they are)
+    static final int BG=0xff000000,W=PixelCluster.W,Y=PixelCluster.Y,GREEN=RaceRenderer.GREEN,RED=PixelCluster.N_RED,DIM=RaceRenderer.TRACK,MUTED=PitRenderer.MUTED,BOX=PitRenderer.PANEL;
+    private static int T(int c){return Theme.current().map(c);}
     private float u;
 
     /** One game page into w x h (the area under the bar). */
@@ -75,7 +78,7 @@ public final class GameView {
     private void cells(Canvas c,SmoothCombo d,float l,float t,float rr,float b,int perRow){
         int rows=10/perRow,done=d.kmDone();float gx=u*8,cw=(rr-l-gx*(perRow+1))/perRow,ch=(b-t-gx*(rows+1))/rows,s=Math.min(cw,ch);
         float ox=l+(rr-l-(s*perRow+gx*(perRow-1)))/2,oy=t+(b-t-(s*rows+gx*(rows-1)))/2;
-        for(int i=0;i<10;i++){int k=i<done?d.km[i]:0;px.setColor(k==1?GREEN:k==2?RED:DIM);
+        for(int i=0;i<10;i++){int k=i<done?d.km[i]:0;px.setColor(k==1?GREEN:k==2?RED:T(DIM));
             float x=ox+(i%perRow)*(s+gx),y=oy+(i/perRow)*(s+gx);c.drawRect(x,y,x+s,y+s,px);}
     }
     private void ring(Canvas c,SmoothCombo d,float l,float t,float rr,float b){
@@ -130,7 +133,7 @@ public final class GameView {
         int n=0;for(int x:care)if(x>=0)n++;
         float lh=Math.max(u*24,Math.min(u*40,(C[3]-C[1]-u*46)/Math.max(1,n))),y=C[1]+u*44+lh*.75f,s=u*7;
         for(int i=0;i<care.length;i++){if(care[i]<0||y>C[3]-u*4)continue;
-            px.setColor(care[i]==1?GREEN:DIM);c.drawRect(C[0]+u*14,y-u*7-s,C[0]+u*14+2*s,y-u*7+s,px);
+            px.setColor(care[i]==1?GREEN:T(DIM));c.drawRect(C[0]+u*14,y-u*7-s,C[0]+u*14+2*s,y-u*7+s,px);
             text(c,com.i30pd.seconddisplay.CarCare.NAMES[i],C[0]+u*36,y,18*u,care[i]==1?W:MUTED,Paint.Align.LEFT);
             text(c,g.store.earned[i]+"회",C[2]-u*14,y,18*u,Y,Paint.Align.RIGHT);y+=lh;}
     }
@@ -143,7 +146,7 @@ public final class GameView {
         java.util.List<GameStore.Drive> ds=g.store.drives;int n=Math.min(7,ds.size());if(n==0)return;
         float top=t+u*44,bot=b-u*30,slot=(rr-l-u*20)/7,bw=slot*.6f;
         for(int i=0;i<n;i++){GameStore.Drive d=ds.get(ds.size()-n+i);float x=l+u*10+slot*i+(slot-bw)/2,y=bot-(bot-top)*d.pct()/100f;
-            px.setColor(i==n-1?GREEN:0xff3ad8ff);c.drawRect(x,Math.min(bot-2,y),x+bw,bot,px);
+            px.setColor(i==n-1?GREEN:T(PitRenderer.BLUE));c.drawRect(x,Math.min(bot-2,y),x+bw,bot,px);
             text(c,String.valueOf(d.pct()),x+bw/2,bot+u*22,15*u,W,Paint.Align.CENTER);}
     }
 
@@ -162,8 +165,8 @@ public final class GameView {
         float[] lb=port?new float[]{0,h-bh,w/2f,h}:new float[]{0,0,bw,h},rb=port?new float[]{w/2f,h-bh,w,h}:new float[]{w-bw,0,w,h};
         g.btn[Games.B_LEFT]=null;g.btn[Games.B_RIGHT]=null;
         button(c,lb,"◀",play&&g.coneSteer<0);button(c,rb,"▶",play&&g.coneSteer>0);
-        px.setColor(BOX);c.drawRect(al,0,ar,u*84,px);   // the HUD strip: the moon and stars never under the numbers
-        for(int i=0;i<3;i++){px.setColor(i<G.hp||G.state!=ArcadeGame.PLAY?RED:DIM);float x=al+u*14+i*u*26;c.drawRect(x,u*12,x+u*18,u*28,px);}
+        px.setColor(T(BOX));c.drawRect(al,0,ar,u*84,px);   // the HUD strip: the moon and stars never under the numbers
+        for(int i=0;i<3;i++){px.setColor(i<G.hp||G.state!=ArcadeGame.PLAY?RED:T(DIM));float x=al+u*14+i*u*26;c.drawRect(x,u*12,x+u*18,u*28,px);}
         pix(c,String.format(java.util.Locale.US,"%.2fKM",G.on()?G.dist:0),al+u*14,u*70,4*u,W,0);
         double best=g.store.score("cones");
         pix(c,"BEST",ar-u*14,u*30,2*u,Y,2);pix(c,Double.isNaN(best)?"-.--KM":String.format(java.util.Locale.US,"%.2fKM",best),ar-u*14,u*70,4*u,Y,2);
@@ -182,7 +185,7 @@ public final class GameView {
     private void pit(Canvas c,Games g,int w,int h){
         PitGame P=g.pit;boolean port=h>w,play=P.state==PitGame.PLAY;java.util.Locale L=java.util.Locale.US;
         px.setColor(0xff1a1d26);c.drawRect(0,0,w,h,px);   // the pit floor
-        float hud=u*84;px.setColor(BOX);c.drawRect(0,0,w,hud,px);
+        float hud=u*84;px.setColor(T(BOX));c.drawRect(0,0,w,hud,px);
         pix(c,String.format(L,"%.1fs",P.state==PitGame.READY?0:P.t),u*14,u*70,4*u,P.state==PitGame.OVER?RED:W,0);
         double best=g.store.score("pit");pix(c,"BEST",w-u*14,u*30,2*u,Y,2);pix(c,Double.isNaN(best)?"--.-s":String.format(L,"%.1fs",best),w-u*14,u*70,4*u,Y,2);
         // the car (top view) and its tyres
@@ -201,7 +204,7 @@ public final class GameView {
         float gl,gt,gr,gb;if(port){gl=u*24;gt=cb+u*10;gr=w-u*24;gb=h-u*20;}else{gl=w*.47f;gt=hud+u*20;gr=w-u*24;gb=h-u*20;}
         float bt=(gt+gb)/2-u*22,bb=(gt+gb)/2+u*22;boolean end=P.state!=PitGame.READY&&!play;
         float sx=(float)((gr-gl)/(PitGame.HI-PitGame.LO));
-        if(!end){px.setColor(DIM);c.drawRect(gl,bt,gr,bb,px);
+        if(!end){px.setColor(T(DIM));c.drawRect(gl,bt,gr,bb,px);
         px.setColor(GREEN);c.drawRect(gl+(float)(PitGame.TARGET-PitGame.BAND-PitGame.LO)*sx,bt,gl+(float)(PitGame.TARGET+PitGame.BAND-PitGame.LO)*sx,bb,px);
         frame(c,new float[]{gl,bt,gr,bb});
         for(int k=(int)PitGame.LO;k<=PitGame.HI;k+=4){float x=gl+(k-(float)PitGame.LO)*sx;pix(c,String.valueOf(k),x,bb+u*30,2*u,MUTED,1);}}
@@ -268,7 +271,7 @@ public final class GameView {
             car(c,me,mb,mu,mv,rot-(float)Math.toDegrees(P.hd),s,(float)-Math.toDegrees(P.wheel()));}
         else{px.setColor(W);float r=s*.9f;c.drawRect(mu-r,mv-r,mu+r,mv+r,px);}   // the mesh still loading
         // HUD: time left, best
-        px.setColor(BOX);c.drawRect(0,0,w,hud,px);
+        px.setColor(T(BOX));c.drawRect(0,0,w,hud,px);
         pix(c,String.format(L,"%.1fs",P.state==ParkGame.READY?ParkGame.LIMIT:ParkGame.LIMIT-P.t),u*14,u*70,4*u,P.state==ParkGame.OVER&&P.why==0?RED:W,0);
         double best=g.store.score("park");pix(c,"BEST",w-u*14,u*30,2*u,Y,2);pix(c,Double.isNaN(best)?"--":String.valueOf(Math.round(best)),w-u*14,u*70,4*u,Y,2);
         if(play){g.btn[Games.B_CENTER]=null;
@@ -317,7 +320,7 @@ public final class GameView {
         // corners: lap time and hearts, best
         long best=g.store.best(L.id());
         pix(c,"LAP",al+u*14,at+u*30,2*u,MUTED,0);pix(c,clock(L.ms),al+u*14,at+u*70,4*u,W,0);
-        for(int i=0;i<LapGame.HEARTS;i++){px.setColor(i<LapGame.HEARTS-L.walls?RED:DIM);float x=al+u*14+i*u*26;c.drawRect(x,at+u*82,x+u*18,at+u*98,px);}
+        for(int i=0;i<LapGame.HEARTS;i++){px.setColor(i<LapGame.HEARTS-L.walls?RED:T(DIM));float x=al+u*14+i*u*26;c.drawRect(x,at+u*82,x+u*18,at+u*98,px);}
         pix(c,"BEST",ar-u*14,at+u*30,2*u,Y,2);pix(c,best>0?clock(best):"-:--.-",ar-u*14,at+u*70,4*u,Y,2);
         float cx=(al+ar)/2,cy=(at+ab)/2;
         if(L.state==LapGame.COUNT)pix(c,String.valueOf((L.count+999)/1000),cx,cy+14*u,8*u,Y,1);
@@ -399,19 +402,19 @@ public final class GameView {
         text(c,s,(q[0]+q[2])/2,(q[1]+q[3])/2+u*12,(s.length()>2?24:44)*u,W,Paint.Align.CENTER);
     }
     /** A filled panel with a one-step darker border (opaque). */
-    private void panel(Canvas c,float l,float t,float rr,float b){px.setColor(0xff2e3440);c.drawRect(l,t,rr,b,px);float k=Math.max(2,Math.round(u*2));px.setColor(BOX);c.drawRect(l+k,t+k,rr-k,b-k,px);}
-    private void box(Canvas c,float l,float t,float rr,float b){px.setColor(BOX);c.drawRect(l,t,rr,b,px);frame(c,new float[]{l,t,rr,b});}
+    private void panel(Canvas c,float l,float t,float rr,float b){px.setColor(T(PitRenderer.LINE));c.drawRect(l,t,rr,b,px);float k=Math.max(2,Math.round(u*2));px.setColor(T(BOX));c.drawRect(l+k,t+k,rr-k,b-k,px);}
+    private void box(Canvas c,float l,float t,float rr,float b){px.setColor(T(BOX));c.drawRect(l,t,rr,b,px);frame(c,new float[]{l,t,rr,b});}
     /** The 8-bit border: two pixels white, opaque. */
     private void frame(Canvas c,float[] b){float k=Math.max(2,Math.round(u*2));px.setColor(W);
         c.drawRect(b[0],b[1],b[2],b[1]+k,px);c.drawRect(b[0],b[3]-k,b[2],b[3],px);c.drawRect(b[0],b[1],b[0]+k,b[3],px);c.drawRect(b[2]-k,b[1],b[2],b[3],px);}
     private void text(Canvas c,String s,float x,float y,float size,int col,Paint.Align a){
-        if(s==null||s.isEmpty())return;p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);p.setColor(col);p.setTextAlign(a);c.drawText(PhoneText.tr(s),x,y,p);
+        if(s==null||s.isEmpty())return;p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);p.setColor(T(col));p.setTextAlign(a);NumText.draw(c,PhoneText.tr(s),x,y,p);
     }
     /** The dashboard's 5 x 7 pixel font (PixelCluster), f screen px a font pixel, a one-pixel black shadow; baseline y;
      *  align 0 left, 1 centre, 2 right. */
     private void pix(Canvas c,String s,float x,float y,float f,int col,int align){
         f=Math.max(1,Math.round(f));float w=s.length()*6*f-f,x0=Math.round(align==1?x-w/2:align==2?x-w:x),top=Math.round(y-7*f);
-        for(int pass=0;pass<2;pass++){px.setColor(pass==0?BG:col);float o=pass==0?Math.max(1,Math.round(Math.min(f,u*2))):0;
+        for(int pass=0;pass<2;pass++){px.setColor(pass==0?BG:T(col));float o=pass==0?Math.max(1,Math.round(Math.min(f,u*2))):0;
             for(int i=0;i<s.length();i++){int g=PixelCluster.glyph(s.charAt(i));if(g==0)continue;
                 for(int rr=0;rr<7;rr++){int bits=PixelCluster.FONT_BITS[g*7+rr];for(int k=0;k<5;k++)if((bits&(16>>k))!=0){float xx=x0+(i*6+k)*f+o,yy=top+rr*f+o;c.drawRect(xx,yy,xx+f,yy+f,px);}}}}
     }

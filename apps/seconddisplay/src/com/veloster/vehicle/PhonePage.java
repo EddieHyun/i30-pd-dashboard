@@ -25,9 +25,10 @@ public final class PhonePage extends ClusterKit {
             c.save();c.scale(k,k);P.draw(c);c.restore();}
     }
 
-    // the N palette (Theme remaps it); green and amber are the semantic ok / caution colours, never remapped
-    static final int BG=0xff040506,PANEL=0xff101315,PANEL2=0xff142129,LINE=0xff294653,TRACK=0xff1d2326,TEXT=0xffe1edf2,MUTED=0xff91a5ae,
-        ACC=0xffa4d9ef,ACC_DIM=0xff233b46,RED=0xffff4059,OK=0xff2fe06a,AMBER=0xffffb020;
+    // the dashboard's N palette (PitRenderer, RaceRenderer; Theme remaps it); green and amber are the semantic ok / caution
+    // colours, never remapped. PANEL2 / ACC_DIM: Theme's PANEL and ACCENT_DIM roles (the car body, its glass).
+    static final int BG=PitRenderer.BG,PANEL=PitRenderer.PANEL,PANEL2=0xff142129,LINE=PitRenderer.LINE,TRACK=RaceRenderer.TRACK,TEXT=PitRenderer.WHITE,
+        MUTED=PitRenderer.MUTED,ACC=PitRenderer.BLUE,ACC_DIM=0xff233b46,RED=PitRenderer.RED,OK=RaceRenderer.GREEN,AMBER=PitRenderer.AMBER;
     static final float G=8;    // the gutter between panels
     private boolean land(){return W>=H;}
 
@@ -71,8 +72,7 @@ public final class PhonePage extends ClusterKit {
     }
     // ---- pieces ----
     private void panel(Canvas c,float l,float t,float r,float b,String label,int warn){
-        round(c,l,t,r,b,12,PANEL);
-        outline(c,l,t,r,b,12,warn==2?4:1.5f,warn==2?danger():warn==1?AMBER:LINE);
+        SpareCell.panel(c,p,path,this.r,l,t,r,b,col(PANEL),warn==2?danger():col(warn==1?AMBER:LINE),warn==2?3:warn==1?2:1);   // the dashboard's cell, the theme's shape
         if(label!=null)text(c,t(label),l+16,t+30,20,warn==2?danger():MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
     }
     /** The largest size template fits in w x h (the template, not the value: the size never jumps). */

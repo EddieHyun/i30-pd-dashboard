@@ -89,7 +89,7 @@ public final class CarOutlet {
         java.util.concurrent.ConcurrentLinkedQueue<String> q=((Client)r[0]).q;
         if(q.size()<64)q.add(line.substring(0,m.start(1))+r[1]+line.substring(m.end(1)));
     }
-    public static final String[] SYNC={"theme","mode_color","car_paint","sky_8bit","torque_unit","rpm_step","clock_12h","header_logo",
+    public static final String[] SYNC={"theme","mode_color","car_paint","sky_8bit","torque_unit","rpm_step","clock_12h","header_logo","header_logo_n",
         "shift_target","redline","analog_look","retro_style","lambda_down_always","eco_l100","eco_coins","speed_cal","speed_cal_ratio",
         "speed_cal_samples","language"};
     public static final String[] SYNC_PREFIX={"overview_style_","tile_"};

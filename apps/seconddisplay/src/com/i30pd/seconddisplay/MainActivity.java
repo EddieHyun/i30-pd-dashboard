@@ -95,7 +95,7 @@ public final class MainActivity extends Activity {
         String r=in.getStringExtra("replay");
         if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
             replay(f,in.getFloatExtra("speed",1));}
-        feed(in);shots(in);open(in);
+        feed(in);shots(in);open(in);viewshot(in);
     }
     /** The extras below are the PC's test path (scripts: local socket, replay, shots, pages). The activity is exported (the
      *  launcher), so a release build drops them all: another app could otherwise point it at its own socket as the car. Only
@@ -109,11 +109,25 @@ public final class MainActivity extends Activity {
             try{String l;while((l=r.readLine())!=null)handle(l,true);}finally{r.close();}}
         catch(IOException e){Log.w(TAG,"feed "+f,e);}
     }
-    /** --es open edits | settings | menu | pages | maint:oil (the test path's way into the edit screens). */
+    /** --es viewshot name: the screen as it is (the page, the open dialog over it, centred) into files/shots/name.png, 2.5 s in:
+     *  the test path's screenshot where screencap gives nothing (the API 24 emulator). */
+    private void viewshot(Intent in){
+        final String n=in.getStringExtra("viewshot");if(n==null)return;
+        board.postDelayed(new Runnable(){public void run(){
+            View root=getWindow().getDecorView();android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(root.getWidth(),root.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c=new android.graphics.Canvas(b);root.draw(c);
+            if(Sheet.last!=null&&Sheet.last.isShowing()){View v=Sheet.last.getWindow().getDecorView();c.drawColor(0x99000000);
+                c.save();c.translate((root.getWidth()-v.getWidth())/2f,(root.getHeight()-v.getHeight())/2f);v.draw(c);c.restore();}
+            File d=new File(getExternalFilesDir(null),"shots");d.mkdirs();java.io.FileOutputStream o=null;
+            try{o=new java.io.FileOutputStream(new File(d,n+".png"));b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,o);}catch(IOException e){Log.w(TAG,"viewshot",e);}
+            finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
+            Log.i(TAG,"viewshot done");}},2500);
+    }
+    /** --es open edits | settings | menu | pages | level | tile | maint:oil (the test path's way into the edit screens). */
     private void open(Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         board.postDelayed(new Runnable(){public void run(){
-            if(o.equals("edits"))editsMenu();else if(o.equals("settings"))settings();else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();
+            if(o.equals("edits"))editsMenu();else if(o.equals("settings"))settings();else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es shot 1080x2400,2400x1080@2.75 (@: the density that phone has; this one's when left out): each page of the set that shape shows, drawn off screen, into files/shots (a second
@@ -135,7 +149,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
         String r=in.getStringExtra("replay");if(r!=null)replay(new File(recDir,r),in.getFloatExtra("speed",1));
         board.nightSet=false;applyScreen();
-        feed(in);shots(in);open(in);
+        feed(in);shots(in);open(in);viewshot(in);
     }
     /** --es local name: the test path's sender on a local socket instead of Bluetooth (on the PC: adb reverse
      *  localabstract:name tcp:port, and a sender listening there). */

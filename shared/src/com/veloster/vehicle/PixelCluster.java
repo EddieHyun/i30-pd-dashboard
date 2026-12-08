@@ -26,7 +26,7 @@ import java.util.Locale;
  * road runs on its own, cones, drums and barricades stand in three lanes and the steering wheel dodges them; any roll ends it.
  */
 final class PixelCluster extends ClusterKit {
-    private static final int K=0xff17191d,K2=0xff2a2d33,SV=0xffc9ced4,
+    static final int K=0xff17191d,K2=0xff2a2d33,SV=0xffc9ced4,   // package: the phone app's game pages (GameView) share them
         Y=0xffffd84a,W=0xffffffff,AMBER=0xffffb020,N_RED=0xffe0312f;
     /** Body, highlight, dark side and shadow line of the CarPaint in use (paint = its index; -1 before the first frame). */
     private int B,BH,BD,BS,paint=-1;

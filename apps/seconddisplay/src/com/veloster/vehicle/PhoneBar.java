@@ -5,7 +5,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 
 /** 세컨드 디스플레이 상단바, the dashboard header's look (PitRenderer.paintHead: its 0xff090b0c strip and line under it, the
- *  cut-corner buttons, the lit tab's underline, the bold white clock, the "i30 PD" logo) fitted to a phone: as tall as the
+ *  cut-corner buttons, the lit tab's underline, the bold white clock, the "i30 PD" or N logo) fitted to a phone: as tall as the
  *  header is on the car (52 of 480) but never under a thumb (48 dp), clear of a notch or hole (the safe insets), and on a
  *  narrow screen it drops pieces by priority (speed and the link's state last, then the rate, then the rest) instead of
  *  clipping. Numbers draw at fixed digit width (ClusterKit.text → NumText). Units are dp. */
@@ -13,7 +13,7 @@ public final class PhoneBar extends ClusterKit {
     /** What the bar shows; Board fills it each frame. link: 0 연결됨, 1 재생, 2 재연결 중, 3 끊김. quality 0..4 (signal bars). */
     public static final class Info {
         public int link=3,quality,hz;public long ms=-1;public float speed=Float.NaN;
-        public String method="",unit="km/h",gear="",clock="",page="";public boolean editing,logo,rec;
+        public String method="",unit="km/h",gear="",clock="",page="";public boolean editing,logo,logoN,rec;
     }
     public static final String[] STATE={"연결됨","재생 중","재연결 중","끊김"};   // 재생 중: "재생" alone is the DPF regeneration in the catalog (Regens)
     /** Pieces, in drawing order; PRI: lower stays longer. */
@@ -64,7 +64,7 @@ public final class PhoneBar extends ClusterKit {
     private float linkW(){return 12+8+6+width(t(STATE[in.link]),14,Typeface.DEFAULT_BOLD)+12;}
     private float need(int i){
         switch(i){
-            case LOGO:return in.logo?100:0;
+            case LOGO:return !in.logo?0:in.logoN?(H-12)*PitRenderer.N_ASPECT:100;
             case LINK:return linkW();
             case SIGNAL:return in.link==1?0:22;
             case METHOD:return in.method.isEmpty()?0:width(t(in.method),13,Typeface.DEFAULT);
@@ -83,7 +83,8 @@ public final class PhoneBar extends ClusterKit {
     private void paint(Canvas c,float w){
         float t=6,b=H-6,cy=H/2,base=cy+6;
         line(c,PAD,H-0.5f,w-PAD,H-0.5f,1,LINE);
-        if(wd[LOGO]>0){float k=(H-12)/38f,lx=x[LOGO];line(c,lx+6*k,t+8*k,lx,t+27*k,4,RED);line(c,lx+14*k,t+8*k,lx+8*k,t+27*k,4,BLUE);
+        if(wd[LOGO]>0&&in.logoN){p.setStyle(Paint.Style.FILL);PitRenderer.drawN(c,p,x[LOGO],t,H-12);}   // the dashboard header's N (설정 → 상단 바 로고 → N)
+        else if(wd[LOGO]>0){float k=(H-12)/38f,lx=x[LOGO];line(c,lx+6*k,t+8*k,lx,t+27*k,4,RED);line(c,lx+14*k,t+8*k,lx+8*k,t+27*k,4,BLUE);
             bold(c,"i30 PD",lx+23*k,t+25*k,23*k,WHITE,Paint.Align.LEFT);}
         if(wd[LINK]>0){button(c,x[LINK],t,wd[LINK],b-t,false);linkChip(c,x[LINK],t,b);}
         if(wd[SIGNAL]>0){float sx=x[SIGNAL];int col=in.link==0?OK:in.link==2?AMBER:danger();

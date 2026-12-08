@@ -12,7 +12,9 @@ import android.view.View;
 import com.veloster.vehicle.CarEngine;
 import com.veloster.vehicle.ClusterPicker;
 import com.veloster.vehicle.FloatPanel;
+import com.veloster.vehicle.NumText;
 import com.veloster.vehicle.PitRenderer;
+import com.veloster.vehicle.SpareCell;
 import com.veloster.vehicle.Telemetry;
 import com.veloster.vehicle.Tiles;
 import com.veloster.vehicle.VehicleProfile;
@@ -29,6 +31,14 @@ import java.util.Map;
 final class Board extends View {
     final MainActivity a;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final RectF r=new RectF(),q=new RectF();final Path path=new Path();
     final Map<Integer,PitRenderer> renderers=new HashMap<Integer,PitRenderer>();
+    // the dashboard's palette (PitRenderer, RaceRenderer), through the theme: every piece the phone draws itself uses these
+    private static final int BG=PitRenderer.BG,PANEL=PitRenderer.PANEL,LINE=PitRenderer.LINE,TRACK=com.veloster.vehicle.RaceRenderer.TRACK,
+        BLUE=PitRenderer.BLUE,WHITE=PitRenderer.WHITE,MUTED=PitRenderer.MUTED,AMBER=PitRenderer.AMBER;
+    private static int T(int c){return com.veloster.vehicle.Theme.current().map(c);}
+    private static int D(){return com.veloster.vehicle.Theme.current().danger;}
+    /** The dashboard's cell in px rect b: SpareCell.panel at dp scale (its 12 cut = 12 dp). */
+    private void cell(Canvas c,RectF b,int edge,int width){
+        c.save();c.scale(dp,dp);SpareCell.panel(c,p,path,q,b.left/dp,b.top/dp,b.right/dp,b.bottom/dp,T(PANEL),edge,width);c.restore();}
     boolean editing,night,nightSet;
     private final GestureDetector gestures;private float dp;
     private int rate,lastLines;private long rateAt;
@@ -98,10 +108,10 @@ final class Board extends View {
             if(pg.type==Pages.FREE)free(c,pg,w,h);
             else{c.translate(0,b);   // the status line keeps its own band over 계기판 and 플로팅 pages
                 if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.GAME)game(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);else floating(c,pg,w,Math.round(h-b),now);}
-        }catch(RuntimeException e){p.setColor(0xffff5252);p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText(com.veloster.vehicle.PhoneText.tr("그리기 오류")+": "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
+        }catch(RuntimeException e){p.setColor(D());p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText(com.veloster.vehicle.PhoneText.tr("그리기 오류")+": "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
         finally{c.restore();}
         if(night&&pg.type==Pages.FREE&&a.prefs.getBoolean("dim",false))c.drawColor(0x40000000);
-        if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88ff1744);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(0xffff1744);c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
+        if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88000000|D()&0xffffff);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(D());c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
         String note=a.games.notice(now);if(note!=null)gameView.notice(c,w,h,note);
         chrome(c,w,h,now);
     }
@@ -144,7 +154,7 @@ final class Board extends View {
         }
         spareTiles(c,ps,pg,w,now,gone);
         if(gone){p.setTextSize(22*dp);p.setTextAlign(Paint.Align.CENTER);float tw=p.measureText(com.veloster.vehicle.PhoneText.tr("연결 끊김"))/2+18*dp,cy=34*dp;
-            p.setColor(0xd0202020);c.drawRoundRect(w/2f-tw,cy-24*dp,w/2f+tw,cy+16*dp,10*dp,10*dp,p);p.setColor(0xffe0e0e0);c.drawText(com.veloster.vehicle.PhoneText.tr("연결 끊김"),w/2f,cy+4*dp,p);}
+            q.set(w/2f-tw,cy-24*dp,w/2f+tw,cy+16*dp);r.set(q);cell(c,r,T(LINE),1);p.setTextSize(22*dp);p.setTextAlign(Paint.Align.CENTER);p.setColor(T(WHITE));c.drawText(com.veloster.vehicle.PhoneText.tr("연결 끊김"),w/2f,cy+4*dp,p);}
     }
     /** The band a placement leaves at a row's right (Pages.spare) holds more values (Pages.SPARE), each the layout's own tile:
      *  its renderer draws the tile with another value (Tiles.picked swapped while it records, a renderer per batch so their
@@ -251,69 +261,72 @@ final class Board extends View {
     private void free(Canvas c,Pages.Page pg,int w,int h){
         boolean port=portrait();int cols=Pages.cols(port),rows=Pages.rows(port);
         top=bar();cellW=w/(float)cols;cellH=(h-top-(editing?22*dp:0))/rows;
-        if(editing){p.setColor(0xff1e2a33);p.setStrokeWidth(1);
+        c.drawColor(T(BG));   // the dashboard's background under the tiles
+        if(editing){p.setColor(T(LINE));p.setStrokeWidth(1);
             for(int i=0;i<=cols;i++)c.drawLine(i*cellW,top,i*cellW,top+rows*cellH,p);for(int j=0;j<=rows;j++)c.drawLine(0,top+j*cellH,w,top+j*cellH,p);}
         Map<String,Double> v=a.values;boolean fresh=a.fresh();long now=SystemClock.uptimeMillis();
         List<Pages.Tile> ts=pg.tiles;
         for(int i=0;i<ts.size();i++){Pages.Tile t=ts.get(i);float m=3*dp;
             r.set(t.x*cellW+m,top+t.y*cellH+m,(t.x+t.w)*cellW-m,top+(t.y+t.h)*cellH-m);
             tile(c,t,r,v,fresh,now);
-            if(t==drag){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*dp);p.setColor(0xff29b6f6);c.drawRoundRect(r,8*dp,8*dp,p);p.setStyle(Paint.Style.FILL);}
-            if(editing){p.setColor(0xff29b6f6);c.drawCircle(r.right-6*dp,r.bottom-6*dp,7*dp,p);}
+            if(t==drag)cell(c,r,T(BLUE),3);   // dragged: the chosen row's 3 px accent edge, in the tile's shape
+            if(editing){p.setColor(T(BLUE));c.drawCircle(r.right-6*dp,r.bottom-6*dp,7*dp,p);}
         }
-        if(editing){p.setTextAlign(Paint.Align.CENTER);p.setTextSize(13*dp);p.setColor(0xff80cbc4);
+        if(editing){p.setTextAlign(Paint.Align.CENTER);p.setTextSize(13*dp);p.setColor(T(MUTED));
             c.drawText(com.veloster.vehicle.PhoneText.tr("빈 곳: 추가 · 끌기: 이동 · 파란 점: 크기 · 누르기: 편집"),w/2f,h-7*dp,p);}
     }
-    /** One tile in rect b (both sets draw with this). */
+    /** One tile in rect b (both sets draw with this): the dashboard's cell (the theme's shape, PANEL, LINE edge; a warning
+     *  edges it in the danger colour, under its low mark in amber), the name and unit MUTED, the number bold at fixed digit
+     *  width (NumText), bars and the graph in the accent, amber near the top, the danger colour over the mark. */
     private void tile(Canvas c,Pages.Tile t,RectF b,Map<String,Double> v,boolean fresh,long now){
-        Double d=t.kind==Pages.GEAR?null:v.get(t.key);int warn=t.warn(d);
-        float rad=8*dp;p.setColor(warn>0?0xffb71c1c:warn<0?0xff0d47a1:0xff151a1e);c.drawRoundRect(b,rad,rad,p);
+        Double d=t.kind==Pages.GEAR?null:v.get(t.key);int warn=t.warn(d),wc=warn>0?D():T(AMBER);
+        cell(c,b,warn!=0?wc:T(LINE),warn!=0?2:1);
         int idx=index(t.key);String unit=t.kind==Pages.GEAR||idx<0?"":Telemetry.UNITS[idx];
         float lab=Math.min(Math.min(b.height()*0.3f,18*dp),b.height()/2.4f),pad=8*dp;
-        p.setTypeface(Typeface.DEFAULT);p.setTextSize(lab);p.setColor(warn!=0?0xffffffff:0xff9aa4ab);
+        p.setTypeface(Typeface.DEFAULT);p.setTextSize(lab);p.setColor(warn!=0?wc:T(MUTED));
         String name=com.veloster.i18n.UiText.t(t.title());float nm=p.measureText(name),full=b.width()-2*pad;
         boolean down=t.kind==Pages.NUM&&!unit.isEmpty()&&nm+p.measureText(unit)+4*dp>full;   // a narrow number tile: its unit goes after the value, the name keeps the line
         if(!down){p.setTextAlign(Paint.Align.RIGHT);c.drawText(unit,b.right-pad,b.top+lab*1.2f,p);}
         float nroom=down?full:full-p.measureText(unit)-4*dp;
         if(nm>nroom&&nroom>0)p.setTextSize(Math.max(lab*0.75f,lab*nroom/nm));   // a narrow tile shrinks its name a little before cutting it
         p.setTextAlign(Paint.Align.LEFT);c.drawText(ellipsize(name,nroom),b.left+pad,b.top+lab*1.2f,p);p.setTextSize(lab);
-        int fg=!fresh?0xff616161:0xffffffff;
+        int fg=!fresh?T(MUTED):warn!=0?wc:T(WHITE);
         if(t.kind==Pages.BAR){
             String txt=d==null?"—":text(idx,d);
             float ty=b.top+lab*1.2f;p.setTypeface(Typeface.DEFAULT_BOLD);p.setColor(fg);p.setTextSize(lab*1.15f);p.setTextAlign(Paint.Align.RIGHT);
-            float uw=unit.isEmpty()?0:p.measureText(unit)+6*dp;c.drawText(txt,b.right-pad-uw,ty,p);p.setTypeface(Typeface.DEFAULT);
+            float uw=unit.isEmpty()?0:p.measureText(unit)+6*dp;NumText.draw(c,txt,b.right-pad-uw,ty,p);p.setTypeface(Typeface.DEFAULT);
             double[] sc=t.scale();float f=d==null?0:(float)Math.max(0,Math.min(1,(d-sc[0])/(sc[1]-sc[0])));
             float bt=Math.max(ty+lab*0.4f,b.top+lab*1.6f),bb=b.bottom-pad*0.8f;if(bb-bt<4*dp)bt=bb-4*dp;
-            q.set(b.left+pad,bt,b.right-pad,bb);p.setColor(0xff263238);c.drawRoundRect(q,4*dp,4*dp,p);
+            p.setColor(T(TRACK));c.drawRect(b.left+pad,bt,b.right-pad,bb,p);   // the dashboard's bars: square, on the track colour
             boolean shift=t.key.equals(Telemetry.LABELS[0])&&a.shiftNow();
-            p.setColor(!fresh?0xff455a64:shift||warn>0?0xffff1744:warn<0?0xff448aff:f>0.85f?0xffffc400:0xff29b6f6);
-            if(f>0){q.right=q.left+q.width()*f;c.drawRoundRect(q,4*dp,4*dp,p);}
+            p.setColor(!fresh?T(MUTED):shift||warn>0?D():warn<0||f>0.85f?T(AMBER):T(BLUE));
+            if(f>0)c.drawRect(b.left+pad,bt,b.left+pad+(b.width()-2*pad)*f,bb,p);
             return;
         }
         if(t.kind==Pages.GRAPH){
             Trace tr=a.traces.get(t.key);int n=tr==null?0:tr.copy(now,gt,gv);
             String txt=d==null?"—":text(idx,d);
             p.setTypeface(Typeface.DEFAULT_BOLD);p.setColor(fg);p.setTextSize(lab*1.6f);p.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(txt,b.right-pad,b.top+lab*1.2f+lab*1.8f,p);p.setTypeface(Typeface.DEFAULT);
+            NumText.draw(c,txt,b.right-pad,b.top+lab*1.2f+lab*1.8f,p);p.setTypeface(Typeface.DEFAULT);
             float gl=b.left+pad,gr=b.right-pad,gtop=b.top+lab*3.4f,gb=b.bottom-pad;if(gb-gtop<8*dp)gtop=gb-8*dp;
             double lo=t.min,hi=t.max;
             if(Double.isNaN(lo)||Double.isNaN(hi)){double mn=Double.MAX_VALUE,mx=-Double.MAX_VALUE;for(int i=0;i<n;i++)if(!Float.isNaN(gv[i])){mn=Math.min(mn,gv[i]);mx=Math.max(mx,gv[i]);}
                 double[] us=Pages.range(t.key);if(mn>mx){mn=us[0];mx=us[1];}double pd=Math.max((mx-mn)*0.1,(us[1]-us[0])*0.02);/* a flat line still gets a readable scale */if(Double.isNaN(lo))lo=mn-pd;if(Double.isNaN(hi))hi=mx+pd;}
-            p.setColor(0xff263238);p.setStrokeWidth(1);c.drawLine(gl,gb,gr,gb,p);c.drawLine(gl,gtop,gr,gtop,p);
-            p.setTextSize(lab*0.7f);p.setColor(0xff78909c);p.setTextAlign(Paint.Align.LEFT);c.drawText(fmt(hi),gl+2*dp,gtop+lab*0.75f,p);c.drawText(fmt(lo),gl+2*dp,gb-3*dp,p);
+            p.setColor(T(LINE));p.setStrokeWidth(1);c.drawLine(gl,gb,gr,gb,p);c.drawLine(gl,gtop,gr,gtop,p);
+            p.setTextSize(lab*0.7f);p.setColor(T(MUTED));p.setTextAlign(Paint.Align.LEFT);NumText.draw(c,fmt(hi),gl+2*dp,gtop+lab*0.75f,p);NumText.draw(c,fmt(lo),gl+2*dp,gb-3*dp,p);
             p.setTextAlign(Paint.Align.RIGHT);c.drawText(com.veloster.vehicle.PhoneText.tr("60초"),gr,gb-3*dp,p);
-            if(!Double.isNaN(t.hi)&&t.hi>lo&&t.hi<hi){p.setColor(0x80ff1744);float y=(float)(gb-(t.hi-lo)/(hi-lo)*(gb-gtop));c.drawLine(gl,y,gr,y,p);}
+            if(!Double.isNaN(t.hi)&&t.hi>lo&&t.hi<hi){p.setColor(0x80000000|D()&0xffffff);float y=(float)(gb-(t.hi-lo)/(hi-lo)*(gb-gtop));c.drawLine(gl,y,gr,y,p);}
             path.reset();boolean pen=false;
             for(int i=0;i<n;i++){if(Float.isNaN(gv[i])){pen=false;continue;}
                 float x=gr-(now-gt[i])*(gr-gl)/Trace.SPAN_MS,y=(float)(gb-(gv[i]-lo)/(hi-lo)*(gb-gtop));y=Math.max(gtop,Math.min(gb,y));
                 if(pen)path.lineTo(x,y);else path.moveTo(x,y);pen=true;}
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.5f*dp);p.setColor(!fresh?0xff546e7a:warn>0?0xffff5252:0xff29b6f6);c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.5f*dp);p.setColor(!fresh?T(MUTED):warn>0?D():T(BLUE));c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
             return;
         }
         String txt=t.kind==Pages.GEAR?gear(v):d==null?"—":text(idx,d)+(down?unit:"");
-        p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextAlign(Paint.Align.CENTER);p.setColor(t.kind==Pages.GEAR&&fresh?0xff29b6f6:fg);
-        float room=b.height()-lab*1.6f-pad,size=Math.min(Math.min(room*0.9f,(b.width()-2*pad)/Math.max(0.6f,p.measureText(txt)/Math.max(1,p.getTextSize()))),180*dp);
-        p.setTextSize(Math.max(8,size));c.drawText(txt,b.centerX(),b.bottom-pad*0.6f-(room-size)/2-size*0.1f,p);p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextAlign(Paint.Align.CENTER);p.setColor(t.kind==Pages.GEAR&&fresh?T(BLUE):fg);
+        float room=b.height()-lab*1.6f-pad,size=Math.min(Math.min(room*0.9f,(b.width()-2*pad)/Math.max(0.6f,NumText.width(txt,p)/Math.max(1,p.getTextSize()))),180*dp);
+        p.setTextSize(Math.max(8,size));NumText.draw(c,txt,b.centerX(),b.bottom-pad*0.6f-(room-size)/2-size*0.1f,p);p.setTypeface(Typeface.DEFAULT);
     }
     private String ellipsize(String s,float room){if(room<=0)return "";if(p.measureText(s)<=room)return s;while(s.length()>1&&p.measureText(s+"…")>room)s=s.substring(0,s.length()-1);return s+"…";}
     private static final Map<String,Integer> IDX=new HashMap<String,Integer>();
@@ -370,7 +383,7 @@ final class Board extends View {
         String gr=live?Telemetry.gearText(val(q,8),val(q,Telemetry.GEAR_SELECTOR),prof):null;in.gear=gr==null||gr.startsWith("—")||gr.equals("-")?"":gr;
         java.util.Calendar cal=java.util.Calendar.getInstance();int hh=cal.get(java.util.Calendar.HOUR_OF_DAY),mm=cal.get(java.util.Calendar.MINUTE);
         in.clock=(a.cfg.clock12?String.valueOf((hh+11)%12+1):(hh<10?"0":"")+hh)+":"+(mm<10?"0":"")+mm;
-        in.page=pageName();in.editing=editing;in.logo=com.veloster.vehicle.PitRenderer.headerLogo;in.rec=a.recorder.on();
+        in.page=pageName();in.editing=editing;in.logo=com.veloster.vehicle.PitRenderer.headerLogo;in.logoN=com.veloster.vehicle.PitRenderer.headerLogoN;in.rec=a.recorder.on();
     }
     private static float val(Telemetry.Sample[] q,int i){return q!=null&&i<q.length&&q[i].valid&&!Float.isNaN(q[i].value)?Telemetry.displayValue(i,q[i].value):Float.NaN;}
     private void chrome(Canvas c,int w,int h,long now){
