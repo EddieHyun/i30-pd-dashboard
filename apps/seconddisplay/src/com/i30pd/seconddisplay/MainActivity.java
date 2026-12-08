@@ -364,7 +364,7 @@ public final class MainActivity extends Activity {
         if(link!=null){toast("연결 중 · 데모 안 됨");return;}
         stopReplay();replayFile=DEMO;replaySpeed=1;
         replayer=new Thread("demo"){public void run(){DemoDrive d=new DemoDrive();handle(DemoDrive.labels(),false);long t0=SystemClock.uptimeMillis();
-            while(alive&&replayFile==DEMO){handle(d.line((SystemClock.uptimeMillis()-t0)/1000.0),false);SystemClock.sleep(100);}}};
+            for(long due=t0;alive&&replayFile==DEMO;){handle(d.line((SystemClock.uptimeMillis()-t0)/1000.0),false);due+=81;SystemClock.sleep(Math.max(0,due-SystemClock.uptimeMillis()));}}};   // the car's pace: one line a hscan chunk (81 ms, ~12 Hz)
         replayer.start();
     }
     void stopReplay(){replayFile=null;Thread t=replayer;replayer=null;if(t!=null)t.interrupt();}

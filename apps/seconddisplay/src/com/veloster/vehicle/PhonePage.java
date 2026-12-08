@@ -21,7 +21,9 @@ public final class PhonePage extends ClusterKit {
     public static void draw(Canvas c,int kind,int w,int h,Telemetry.Sample[] s,Telemetry m,VehicleProfile prof,long now){
         if(s==null||s.length<Telemetry.LABELS.length)return;
         float k=Math.min(w,h)/480f;
-        synchronized(P){P.kind=kind;P.W=w/k;P.H=h/k;P.s=s;P.model=m;P.st=CarEngine.stats;if(prof!=null)P.prof=prof;P.now=now;
+        CarEngine.CarState st=CarEngine.state;long at=st!=null&&st.samples==s?st.at:now;   // the samples' ages count from the state's time
+        synchronized(P){Glide.bars(s,at,now);float g=Glide.rpm(s[0],at,now);P.rpmBar=Float.isNaN(g)?Float.NaN:Telemetry.displayValue(0,g);   // needles and bars glide (~12 lines a second, 30 fps), numbers do not
+            P.kind=kind;P.W=w/k;P.H=h/k;P.s=s;P.model=m;P.st=CarEngine.stats;if(prof!=null)P.prof=prof;P.now=now;
             c.save();c.scale(k,k);P.draw(c);c.restore();}
     }
 
@@ -31,6 +33,7 @@ public final class PhonePage extends ClusterKit {
         MUTED=PitRenderer.MUTED,ACC=PitRenderer.BLUE,ACC_DIM=0xff233b46,RED=PitRenderer.RED,OK=RaceRenderer.GREEN,AMBER=PitRenderer.AMBER;
     static final float G=8;    // the gutter between panels
     private boolean land(){return W>=H;}
+    private float rpmBar;
 
     @Override protected void draw(Canvas c){
         fill(c,0,0,W,H,BG);
@@ -111,7 +114,8 @@ public final class PhonePage extends ClusterKit {
         this.r.set(cx-ring,cy-ring,cx+ring,cy+ring);
         p.setColor(col(TRACK));c.drawArc(this.r,135,270,false,p);
         p.setColor(col(0xff5a1a22));c.drawArc(this.r,135+270*red/max,270-270*red/max,false,p);
-        if(!Float.isNaN(rpm)){float f=clamp(rpm/max,0,1);p.setColor(col(rpm>=tgt?RED:rpm>=tgt-1000?AMBER:ACC));c.drawArc(this.r,135,270*f,false,p);}
+        float rg=Float.isNaN(rpm)?rpm:rpmBar;   // the arc glides, the number below does not
+        if(!Float.isNaN(rg)){float f=clamp(rg/max,0,1);p.setColor(col(rg>=tgt?RED:rg>=tgt-1000?AMBER:ACC));c.drawArc(this.r,135,270*f,false,p);}
         p.setStyle(Paint.Style.FILL);
         for(int k=0;k<=max;k+=500){float d=-135+270*k/max;boolean major=k%1000==0;
             line(c,px(cx,R*(major?0.66f:0.71f),d),py(cy,R*(major?0.66f:0.71f),d),px(cx,R*0.77f,d),py(cy,R*0.77f,d),major?3:1.5f,k>=red?RED:MUTED);
@@ -135,7 +139,7 @@ public final class PhonePage extends ClusterKit {
         panel(c,l,t,r,b,null,0);
         float m=(t+b)/2,x=l+16,w=r-16-x;
         float th=v(9),br=v(10);
-        pedal(c,t("가속"),fmt("%.0f",th)+" %",x,w,r,t,m-4,Float.isNaN(th)?0:th/100,OK);
+        pedal(c,t("가속"),fmt("%.0f",th)+" %",x,w,r,t,m-4,Float.isNaN(th)?0:Glide.bar(9,th)/100,OK);
         pedal(c,t("브레이크"),fmt("%.1f",br)+" bar",x,w,r,m,b-8,Float.isNaN(br)?0:br/80,RED);
     }
     /** One pedal in t..b: the name and value on a line, the bar under it (a short panel shrinks the text, never overlaps it). */
@@ -153,7 +157,7 @@ public final class PhonePage extends ClusterKit {
         number(c,fmt("%.2f",v),"-0.00","bar",l+16,t+40,r-16,b-bh-20,TEXT);
         float x0=l+16,x1=r-16,z=x0+(x1-x0)/(top+1);   // -1 .. top, the zero marked
         fill(c,x0,b-bh-10,x1,b-10,TRACK);
-        if(!Float.isNaN(v)){float x=x0+(x1-x0)*clamp((v+1)/(top+1),0,1);fill(c,Math.min(z,x),b-bh-10,Math.max(z,x),b-10,v>0?ACC:MUTED);}
+        if(!Float.isNaN(v)){float gv=Glide.bar(Telemetry.BOOST,v),x=x0+(x1-x0)*clamp((gv+1)/(top+1),0,1);fill(c,Math.min(z,x),b-bh-10,Math.max(z,x),b-10,v>0?ACC:MUTED);}
         line(c,z,b-bh-16,z,b-4,2,TEXT);
         if(!Float.isNaN(mx)){float x=x0+(x1-x0)*clamp((mx+1)/(top+1),0,1);line(c,x,b-bh-16,x,b-4,3,RED);}
     }
@@ -177,7 +181,7 @@ public final class PhonePage extends ClusterKit {
         float cx=(l+r)/2,cy=(t+b)/2+(b-t)*0.08f,R=Math.min((r-l)*0.42f,(b-t-40)*0.45f),span=top+1;
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(R*0.12f);this.r.set(cx-R,cy-R,cx+R,cy+R);
         p.setColor(col(TRACK));c.drawArc(this.r,150,240,false,p);
-        if(!Float.isNaN(v)){float z=150+240*(1/span),a=150+240*clamp((v+1)/span,0,1);p.setColor(col(v>0?ACC:MUTED));c.drawArc(this.r,Math.min(z,a),Math.abs(a-z),false,p);}
+        if(!Float.isNaN(v)){float z=150+240*(1/span),a=150+240*clamp((Glide.bar(Telemetry.BOOST,v)+1)/span,0,1);p.setColor(col(v>0?ACC:MUTED));c.drawArc(this.r,Math.min(z,a),Math.abs(a-z),false,p);}
         p.setStyle(Paint.Style.FILL);
         for(float k=-1;k<=top+.001f;k+=0.5f){float d=-120+240*(k+1)/span;boolean whole=Math.abs(k-Math.round(k))<.01f;
             line(c,px(cx,R*0.72f,d),py(cy,R*0.72f,d),px(cx,R*0.82f,d),py(cy,R*0.82f,d),whole?3:1.5f,MUTED);
