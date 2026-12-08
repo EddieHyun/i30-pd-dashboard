@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.util.UUID;
 
 /** Waits as an RFCOMM server under the SPP UUID: the head unit's /sdcard/i30pd_bt_out reads "<phone MAC> sdp" (CarBtOut
- *  finds the channel through SDP). The phone is paired with the head unit beforehand (stock 신규 기기 추가). Bluetooth off:
+ *  finds the channel through SDP). The phone is paired with the head unit beforehand (this app's 차에 연결: the phone searches, picks i30, the car confirms). Bluetooth off:
  *  waits for it to come on, never switches it on itself. */
 final class BtTransport implements Transport {
     static final UUID SPP=UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
