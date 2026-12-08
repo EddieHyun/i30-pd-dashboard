@@ -12,6 +12,7 @@
               -Diag(설치하지 않고 진단 기록 파일만 만든다)
               -BootFast(시동 안내 화면 10초 → 1초: 이 차의 순정 SystemUI를 이 PC에서 고쳐 설치) -BootFastRemove(순정으로 되돌리기)
               -UsbStick(차에 꽂을 USB 업데이트 메모리 만들기: -Channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 UsbStickMake)
+              -Launch dash|hub(설치된 계기판·'내 앱'을 차 화면에 띄우기만: 아이콘·바로가기가 사라졌을 때. 아래 $LaunchApps)
               시험용: -JavaPath <java.exe> -ToolDir <도구 폴더(받기 생략)>
   새 설치기: 시작할 때 이 설치기가 나온 릴리스($InstallerChannel: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
              묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
@@ -23,7 +24,8 @@
 #>
 param([string]$AdbPath, [string]$ApkBase, [string]$Channel, [switch]$Yes, [switch]$Uninstall, [switch]$Diag,
       [switch]$BootFast, [switch]$BootFastRemove, [string]$JavaPath, [string]$ToolDir, [switch]$UsbStick,
-      [switch]$Gui, [switch]$CheckUpdate, [switch]$Update, [switch]$Migrate)
+      [switch]$Gui, [switch]$CheckUpdate, [switch]$Update, [switch]$Migrate,
+      [string]$Launch)   # no [ValidateSet]: GetNewClosure (the push progress) re-checks it and an empty -Launch fails there
 
 # 'Continue' (not 'Stop'): adb writes its progress to stderr, and under 'Stop' a native
 # command's stderr turns into a terminating error (NativeCommandError) that aborts the
@@ -123,7 +125,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-12-04b'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-12-08'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -139,6 +141,10 @@ $Apps = @(
   [pscustomobject]@{ apk='dashboard-i30pd-platform.apk'; pkg='com.veloster.dashboard'; name='대시보드' },
   [pscustomobject]@{ apk='myapps-i30pd-platform.apk';   pkg='com.veloster.carplayhub'; name="'내 앱'" }
 )
+# -Launch: 띄울 앱의 시작 화면(두 앱 매니페스트의 MAIN/LAUNCHER). 계기판은 열리면 플로팅을 닫고(onResume) 나가면 켜 둔 플로팅을
+# 다시 띄운다(onPause FloatService.startIfOn) — 그냥 띄우면 플로팅 설정은 그대로다. 전체 메뉴 아이콘은 넣지 않는다(owner 12-05).
+$LaunchApps = @{ dash = @('com.veloster.dashboard', '.DashboardActivity', '계기판'); hub = @('com.veloster.carplayhub', '.HubActivity', "'내 앱'") }
+function LaunchArgs([string]$w){ $a = $LaunchApps[$w]; return @('shell', 'am', 'start', '-n', "$($a[0])/$($a[1])") }
 $script:adbExe = $null
 # --- 시동 안내 화면 1초 (SystemUI 패치) -------------------------------------------------------------------------
 # 순정 SystemUI는 현대 코드라 고친 APK를 배포하지 않는다. 이 PC가 이 차의 원본을 받아, 해시가 확인된 빌드일 때만 그 자리에서
@@ -251,7 +257,9 @@ function AdbWait([int]$sec,[string]$what,[string[]]$a,[scriptblock]$tick){
       Write-Host "멈춤(${sec}초)" -ForegroundColor Red; Log "  → ${sec}초 넘게 응답 없음, 중단"; return $null
     }
   }
-  $o = [string](Get-Content -Raw $out -ErrorAction SilentlyContinue) + [string](Get-Content -Raw $err -ErrorAction SilentlyContinue)
+  # "$(...)": an empty file gives '' here, not $null ([string](Get-Content) of an empty file stays $null, so a quiet answer
+  # such as 'pm path' of a missing app read as "no answer" — the uninstall said "연결이 끊긴 것 같습니다" for an app that was not there)
+  $o = "$(Get-Content -Raw $out -ErrorAction SilentlyContinue)$(Get-Content -Raw $err -ErrorAction SilentlyContinue)"
   $s = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1)
   if($tick){ Bar $what 100; if($Gui){ BarEnd; Write-Host "    (${s}초)" -ForegroundColor DarkGray } else { Write-Host "  (${s}초)" -ForegroundColor DarkGray; $script:barOn = $false } }
   else { Write-Host "(${s}초)" -ForegroundColor DarkGray }
@@ -382,7 +390,7 @@ function ShowNotes($rel,[string]$url){
 }
 
 # --- 버전 고르기 (-ApkBase 를 주면 그 주소를 그대로 쓴다) ---------------------
-if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove -and -not $ApkBase){   # -UsbStick: 고른 버전의 노트도 보인다
+if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove -and -not $Launch -and -not $ApkBase){   # -UsbStick: 고른 버전의 노트도 보인다
   $Rel = @{ stable = (ReleaseInfo 'latest' $false); test = (ReleaseInfo 'tags/test' $true) }
   if($Channel -ne 'stable' -and $Channel -ne 'test'){
     if($Yes -or $Gui){ $Channel = 'stable' } else {
@@ -393,8 +401,10 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
       Note '  4) 시동 안내 화면 10초 → 1초 — 순정 시스템 화면(SystemUI)을 이 PC에서 고쳐 설치합니다 (내비 업데이트 전엔 5번으로 되돌리기)' Gray
       Note '  5) 시동 안내 화면 원래대로 — 4번을 되돌립니다' Gray
       Note '  6) USB 업데이트 메모리 만들기 — 차에 꽂기만 하면 되는 USB 메모리를 만듭니다 (차에 내 앱 1.19 이상 필요)' Gray
+      Note '  7) 계기판 띄우기 · 8) 내 앱 띄우기 — 아이콘이 사라졌을 때' Gray
       $r = (Read-Host '번호를 입력하고 Enter [1]').Trim()
-      if($r -eq '3'){ $Diag = $true } elseif($r -eq '4'){ $BootFast = $true } elseif($r -eq '5'){ $BootFastRemove = $true }
+      if($r -eq '7'){ $Launch = 'dash' } elseif($r -eq '8'){ $Launch = 'hub' }
+      elseif($r -eq '3'){ $Diag = $true } elseif($r -eq '4'){ $BootFast = $true } elseif($r -eq '5'){ $BootFastRemove = $true }
       elseif($r -eq '6'){
         $UsbStick = $true
         $r = (Read-Host ('USB 메모리에 넣을 버전: 1) 안정화' + $(if($Rel.stable){ " $($Rel.stable.title)" }) + '  2) 테스트' + $(if($Rel.test){ " $($Rel.test.title)" }) + '  [1]')).Trim()
@@ -403,7 +413,7 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
       else { $Channel = $(if($r -eq '2'){ 'test' } else { 'stable' }) }
     }
   }
-  if(-not $Diag -and -not $BootFast -and -not $BootFastRemove){
+  if(-not $Diag -and -not $BootFast -and -not $BootFastRemove -and -not $Launch){
     $ApkBase = $(if($Channel -eq 'test'){ "$Releases/download/test" } else { "$Releases/latest/download" })
     if($Channel -eq 'test'){ Note '버전: 테스트 (실차 검증 전)' Yellow } else { Note '버전: 안정화' Green }
     ShowNotes $Rel[$Channel] $(if($Channel -eq 'test'){ "$Releases/tag/test" } else { "$Releases/latest" })
@@ -571,7 +581,7 @@ Note "adb: $script:adbExe" DarkGray
 Log ("환경: Windows $([Environment]::OSVersion.Version) / PowerShell $($PSVersionTable.PSVersion) / " + ((& $script:adbExe version 2>&1 | Select-Object -First 1) -join ''))
 
 # --- APK 준비 (폴더에 있으면 쓰고, 없으면 공개 레포에서 받기) -----------------
-$NoApps = $Uninstall -or $Diag -or $BootFast -or $BootFastRemove   # these modes install no app
+$NoApps = $Uninstall -or $Diag -or $BootFast -or $BootFastRemove -or $Launch   # these modes install no app
 if(-not $NoApps){ Head '0) 앱 파일 준비' }
 foreach($app in $(if($NoApps){ @() } else { $Apps })){
   $local = Join-Path $TOP $app.apk; if(-not (Test-Path $local)){ $local = Join-Path $ROOT $app.apk }   # 'i30 PD 설치' 옆(또는 files)에 둔 APK
@@ -760,6 +770,20 @@ if($Diag){
   Note '문제를 알릴 때 이 파일을 보내 주세요. 증상(언제, 어떤 화면에서, 무엇이)도 함께 알려 주세요.' White
   if($Gui){ Write-Host "@@FILE $out" } elseif(-not $Yes){ Start-Process explorer.exe "/select,`"$out`"" }
   UsbOffNote; Done '진단 기록 파일을 만들었습니다([파일 보기]).'
+}
+# --- 앱 띄우기: 설치된 앱의 시작 화면만 연다(아무것도 설치·삭제하지 않음) ---------------------------------------
+if($Launch){
+  $a = $LaunchApps[$Launch]; if(-not $a){ Die '-Launch dash|hub' 2 }
+  Head "$($a[2]) 띄우기"
+  $p = AdbWait 30 '설치 확인' @('-s', $serial, 'shell', 'pm', 'path', $a[0])
+  if($null -ne $p -and $p.Trim() -eq ''){ Note '설치 안 됨 · 먼저 설치' Yellow; if($Gui){ Write-Host '@@DONE fail 설치 안 됨 · 먼저 설치' }; exit 1 }
+  if($null -eq $p -or $p -notmatch 'package:'){ Die "차 응답 없음 · 케이블 확인`n$("$p".Trim())" 1 }   # adb error or no answer: not "not installed"
+  $o = AdbWait 30 '띄우는 중' (@('-s', $serial) + (LaunchArgs $Launch))
+  if($null -eq $o -or $o -match 'Error'){ Die "띄우지 못함`n$("$o".Trim())" 1 }
+  Note "$($a[2]) 열림" Green
+  if($Launch -eq 'dash'){ Note '나가면 플로팅 다시 표시(켜 둔 경우)' Gray }
+  Note "아이콘 다시: '내 앱' → 바로가기 버튼 → 버튼 + 알림" Gray
+  Done "$($a[2]) 열림"
 }
 # --- 시동 안내 화면 1초: 되돌리기 · 설치 (위 $SysUiKnown 설명 참고) -----------------------------------------
 function SysUiPath(){ ((Adb '-s' $serial 'shell' 'pm' 'path' 'com.android.systemui') -replace '\s','') -replace '^package:','' }

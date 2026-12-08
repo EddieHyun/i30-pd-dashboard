@@ -44,6 +44,9 @@ FAKE_PUSH_SECS=3 run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm insta
 grep -q 'shell ls -l .*data/local/tmp/dashboard-i30pd-platform.apk' $F/calls.log && [ "$(grep -c '#] 100%' $F/out.txt)" -ge 4 ] || fail "1 progress bars (2 downloads, 2 pushes at 100 %)"
 run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && ! grep -q 'pm install' $F/calls.log && [ "$(grep -c '건너뜀' $F/out.txt)" = 2 ] || fail "2 same install skipped"
 apks; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "3 new release installs"
+# 앱 띄우기 (-Launch / --launch): the installed app's start activity only, nothing installed or removed
+if [ $WHO = win ]; then run -Launch dash; else run --launch dash; fi
+[ "$(cat $F/rc)" = 0 ] && grep -q 'shell am start -n com.veloster.dashboard/.DashboardActivity' $F/calls.log && ! grep -qE 'pm install|uninstall|push|service call' $F/calls.log   && grep -q '계기판 열림' $F/out.txt && grep -q "아이콘 다시: '내 앱'" $F/out.txt || fail "L1 launch the dashboard"
 if [ $WHO = win ]; then run -Diag; else run --diag; fi
 D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygpath -u "$D")"   # the line can wrap at a space (long OneDrive desktop path)
 [ "$(cat $F/rc)" = 0 ] && [ -f "$D" ] || fail "4 diag file ($D)"
@@ -60,6 +63,8 @@ if [ $WHO = win ]; then FAKE_GONE=1 run -Uninstall; else FAKE_GONE=1 run --unins
 echo com.veloster.carplayhub.STAR_KEY > "$F/star.txt"
 if [ $WHO = win ]; then run -Uninstall; else run --uninstall; fi
 [ "$(cat $F/rc)" = 0 ] && grep -q '원래대로' $F/out.txt && [ -z "$(ls $F/inst)" ] || fail "5 uninstall + ☆"
+if [ $WHO = win ]; then run -Launch hub; else run --launch hub; fi
+[ "$(cat $F/rc)" != 0 ] && grep -q '설치 안 됨 · 먼저 설치' $F/out.txt && ! grep -q 'am start' $F/calls.log || fail "L2 launch of an app that is not there"
 # window installer: the -Gui/--gui protocol (no number, no Enter, status lines, @@ASK answered on stdin) and, on Windows, the window
 rungui(){ # stdin = the answers
   rm -f "$F/calls.log"
@@ -99,9 +104,13 @@ elif command -v powershell.exe >/dev/null; then
   grep -q '그래도 계속할까요? → 아니오' "$F/gui.txt" && grep -q '^BANNER fail 사용자 취소' "$F/gui.txt" && ! grep -q 'pm install' $F/calls.log || { cat "$F/gui.txt"; fail "W3 window ask no"; }
   FAKE_BUILD=eng.vmadmin.20990101.000000 winrun install y
   grep -q '그래도 계속할까요? → 예' "$F/gui.txt" && grep -q '^BANNER ok' "$F/gui.txt" && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || { cat "$F/gui.txt"; fail "W4 window ask yes"; }
+  winrun launchdash ''
+  grep -q '^BANNER ok 계기판 열림' "$F/gui.txt" && grep -q 'DashboardActivity' $F/calls.log || { cat "$F/gui.txt"; fail "WL1 window launch"; }
   winrun uninstall n
   grep -q '^BANNER ok 삭제 완료' "$F/gui.txt" && grep -q '원래대로' "$F/gui.txt" && [ -z "$(ls $F/inst)" ] || { cat "$F/gui.txt"; fail "W5 window uninstall + ☆"; }
-  echo "OK[$WHO]: gui protocol (wait, diag file); window (opens, install, ask no, ask yes, uninstall)"
+  winrun launchhub ''
+  grep -q '^BANNER fail 설치 안 됨 · 먼저 설치' "$F/gui.txt" && ! grep -q 'am start' $F/calls.log || { cat "$F/gui.txt"; fail "WL2 window launch, not installed"; }
+  echo "OK[$WHO]: gui protocol (wait, diag file); window (opens, install, ask no, ask yes, launch, uninstall)"
 fi
 # USB 업데이트 메모리 (-UsbStick / --usb-stick): stand-in disks (fakedisks.py, never a real disk) and a bundle on the fake 'test'
 # release only. Internal, external-HDD and boot disks never listed; FAT32 copied onto (other files kept, old i30-update replaced);

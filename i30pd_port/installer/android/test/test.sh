@@ -35,6 +35,10 @@ printf 'DEX-JAR' > "$T/key/hscandump.jar"
 run record 9 || fail "9-10 drive recording"
 set +e; run uninstall 11; rc=$?; set -e
 [ $rc -eq 3 ] || fail "11 uninstall with the navi patch on should stop (rc=$rc)"
+run launch_dash 12 || fail "12 launch the dashboard"
+run uninstall 13 || fail "13 uninstall"
+set +e; run launch_hub 14; rc=$?; set -e
+[ $rc -eq 3 ] || fail "14 launch of a removed app should stop (rc=$rc)"
 
 L="$T/fake.log"
 grep -q 'FAKE ERROR' "$L" && fail "fake adbd rejected something"
@@ -76,4 +80,7 @@ grep -q '다시 연결합니다' "$T/out9.txt" && grep -q '주행 기록을 만�
 c 3 | grep -q 'pm path com.mnsoft.navi' || fail "3 uninstall looks at the navi first (stock: goes on)"
 c 11 | grep -q 'pm path com.mnsoft.navi' && ! c 11 | grep -qE 'pm uninstall|service call' || fail "11 the navi patch is on: nothing may be removed"
 grep -q '내비 → 원래대로' "$T/out11.txt" && ! grep -qE '삭제 완료|순정 상태' "$T/out11.txt" || fail "11 says what to do first, never 삭제 완료"
-echo "OK: phone installer flow (10 scenarios)"
+c 12 | grep -qxF 'shell am start -n com.veloster.dashboard/.DashboardActivity' || fail "12 starts the dashboard's activity"
+! c 12 | grep -qE '^push |pm install|pm uninstall|service call' && grep -q '계기판 열림' "$T/out12.txt" && grep -q '플로팅' "$T/out12.txt" && grep -q "아이콘 다시: '내 앱'" "$T/out12.txt" || fail "12 launch changes nothing and says how to get the icon back"
+grep -qx 'STOP 설치 안 됨 · 먼저 설치' "$T/out14.txt" && ! c 14 | grep -q 'am start' || fail "14 not installed: short stop, nothing started"
+echo "OK: phone installer flow (13 scenarios)"

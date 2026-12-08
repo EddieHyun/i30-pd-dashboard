@@ -62,6 +62,7 @@ i30pd-installer-windows.zip             i30pd-installer-mac.zip           i30pd-
 | 번호 4) · 5) 시동 안내 화면 | [시동 안내 화면 (고급)]의 [4번: 10초 → 1초] · [5번: 원래대로] (`-BootFast` · `-BootFastRemove`) |
 | `삭제.cmd` | [삭제] (`-Uninstall`). 창에서는 잘못 누르기 쉬워 한 번 먼저 묻는다 |
 | 번호 6) USB 업데이트 메모리 | [USB 업데이트 메모리 만들기] (`-UsbStick -Channel …`, 아래 절). USB 메모리마다 `@@ASK`로 묻는다 |
+| 번호 7) · 8) 앱 띄우기 | [계기판 띄우기] · [내 앱 띄우기] (`-Launch dash|hub`, 맥·리눅스 `--launch`). 설치된 앱의 시작 화면만 `am start -n com.veloster.dashboard/.DashboardActivity` · `com.veloster.carplayhub/.HubActivity`로 연다(설치·삭제 없음). 없으면 `설치 안 됨 · 먼저 설치`. 플로팅은 계기판이 열리면 닫히고 나가면 켜 둔 대로 다시 뜬다(앱 쪽 그대로). 전체 메뉴 아이콘은 넣지 않는다(12-05) |
 | 그 밖의 [Y/n] 질문 | 설치기가 `@@ASK`를 내면 예/아니오 창(바로 앞에 찍힌 안내 줄을 함께 보여 줌) |
 | 시작할 때 새 설치기 묻기 | 창이 뜰 때 `-CheckUpdate`가 `@@UPDATE <버전>`을 내면 [업데이트] 단추 → `-Gui -Update`가 설치기 파일을 바꾸고 `@@OPEN <새 i30 PD 설치>` → 창이 그것을 열고 닫힌다 |
 
@@ -209,6 +210,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -AdbPath <가짜
 - `-Yes`: 확인 모두 '예', 대기/프롬프트 생략, 끝나면 종료 코드 반환.
 - `-Uninstall`: 두 앱 삭제.
 - `-Diag`: 진단 기록 파일만 만든다(차에는 쓰지 않음).
+- `-Launch dash|hub`: 설치된 계기판·'내 앱'을 차 화면에 띄우기만 한다(아이콘·바로가기가 사라졌을 때).
 - 종료 코드: 0 = 성공, 1 = 취소/설치 실패, 2 = ADB/APK 없음.
 - `I30PD_API`(환경 변수): 릴리스 API 주소를 바꾼다. `test/run.sh`는 `test/fakerelease.py`(가짜 릴리스 서버)에 붙여 업데이트를 시험한다: 같은 버전이면 조용함, 인터넷 없음이면 계속, 다른 채널의 새 설치기는 안 봄, SHA-256이 다르면 쓰지 않고 계속, 새 설치기면 바꾸고 다시 시작.
 

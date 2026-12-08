@@ -27,7 +27,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-04b'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-12-08'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -41,7 +41,7 @@ RELEASES='https://github.com/sung9155/i30-pd-dashboard/releases'
 API="${I30PD_API:-https://api.github.com/repos/sung9155/i30-pd-dashboard/releases}"; API="${API%/}"   # I30PD_API: 시험용
 APK_BASE=''
 APKS='dashboard-i30pd-platform.apk myapps-i30pd-platform.apk'
-ADB=''; YES=''; UNINSTALL=''; CHANNEL=''; DIAG=''; BOOT_FAST=''; BOOT_REMOVE=''; JAVA_PATH=''; TOOL_DIR=''; GUI=''; CHECK_UPDATE=''; UPDATE=''; USB_STICK=''
+ADB=''; YES=''; UNINSTALL=''; CHANNEL=''; DIAG=''; BOOT_FAST=''; BOOT_REMOVE=''; JAVA_PATH=''; TOOL_DIR=''; GUI=''; CHECK_UPDATE=''; UPDATE=''; USB_STICK=''; LAUNCH=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --adb) ADB="$2"; shift ;;
@@ -58,9 +58,11 @@ while [ $# -gt 0 ]; do
     --check-update) CHECK_UPDATE=1 ;;
     --update) UPDATE=1 ;;
     --usb-stick) USB_STICK=1 ;;
+    --launch) LAUNCH="$2"; shift ;;   # dash|hub: 설치된 앱을 차 화면에 띄우기만(아이콘·바로가기가 사라졌을 때)
   esac
   shift
 done
+case "$LAUNCH" in dash|hub|'') ;; *) echo '--launch dash|hub'; exit 2 ;; esac
 
 # --- 시동 안내 화면 1초 (SystemUI 패치) -------------------------------------------------------------------------
 # 순정 SystemUI는 현대 코드라 고친 APK를 배포하지 않는다. 이 PC가 이 차의 원본을 받아, 해시가 확인된 빌드일 때만 그 자리에서
@@ -320,7 +322,7 @@ show_notes() {   # $1 = rel_info 결과, $2 = 전체 노트 주소
 }
 
 # --- 버전 고르기 --------------------------------------------------------------
-if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE" ] && [ -z "$APK_BASE" ]; then
+if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE$LAUNCH" ] && [ -z "$APK_BASE" ]; then
   REL_S="$(rel_info latest 0)"; REL_T="$(rel_info tags/test 1)"
   if [ "$CHANNEL" != stable ] && [ "$CHANNEL" != test ]; then
     if [ -n "$YES$GUI" ]; then CHANNEL=stable; else
@@ -331,15 +333,16 @@ if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE" ] && [ -z "$APK_BASE" ]; then
       note '  4) 시동 안내 화면 10초 → 1초 — 순정 시스템 화면(SystemUI)을 이 PC에서 고쳐 설치합니다 (내비 업데이트 전엔 5번으로 되돌리기)'
       note '  5) 시동 안내 화면 원래대로 — 4번을 되돌립니다'
       note '  6) USB 업데이트 메모리 만들기 — 차에 꽂기만 하면 되는 USB 메모리를 만듭니다 (차에 내 앱 1.19 이상 필요)'
+      note '  7) 계기판 띄우기 · 8) 내 앱 띄우기 — 아이콘이 사라졌을 때'
       read -r -p '번호를 입력하고 Enter [1] ' r
-      case "$(printf '%s' "$r" | tr -d ' ')" in 2) CHANNEL=test ;; 3) DIAG=1 ;; 4) BOOT_FAST=1 ;; 5) BOOT_REMOVE=1 ;; 6) USB_STICK=1 ;; *) CHANNEL=stable ;; esac
+      case "$(printf '%s' "$r" | tr -d ' ')" in 7) LAUNCH=dash ;; 8) LAUNCH=hub ;; 2) CHANNEL=test ;; 3) DIAG=1 ;; 4) BOOT_FAST=1 ;; 5) BOOT_REMOVE=1 ;; 6) USB_STICK=1 ;; *) CHANNEL=stable ;; esac
       if [ -n "$USB_STICK" ]; then
         read -r -p "USB 메모리에 넣을 버전: 1) 안정화${REL_S:+ $(printf '%s\n' "$REL_S" | head -1)}  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)}  [1] " r
         case "$(printf '%s' "$r" | tr -d ' ')" in 2) CHANNEL=test ;; *) CHANNEL=stable ;; esac
       fi
     fi
   fi
-  if [ -z "$DIAG$BOOT_FAST$BOOT_REMOVE" ]; then
+  if [ -z "$DIAG$BOOT_FAST$BOOT_REMOVE$LAUNCH" ]; then
     if [ "$CHANNEL" = test ]; then APK_BASE="$RELEASES/download/test"; note '버전: 테스트 (실차 검증 전)'; show_notes "$REL_T" "$RELEASES/tag/test"
     else APK_BASE="$RELEASES/latest/download"; note '버전: 안정화'; show_notes "$REL_S" "$RELEASES/latest"; fi
   fi
@@ -515,7 +518,7 @@ note "adb: $ADB"
 log "환경: $(os_name) / $(uname -m) / $("$ADB" version 2>&1 | head -1)"
 
 # --- APK 준비 (폴더에 있으면 쓰고, 없으면 공개 레포에서 받기) -----------------
-NO_APPS="$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE"   # these modes install no app
+NO_APPS="$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE$LAUNCH"   # these modes install no app
 [ -z "$NO_APPS" ] && head_ '0) 앱 파일 준비'
 local_apk() { if [ -f "$TOP/$1" ]; then echo "$TOP/$1"; else echo "$ROOT/$1"; fi; }   # 'i30 PD 설치' 옆(또는 files/)에 둔 APK
 for apk in $([ -z "$NO_APPS" ] && echo $APKS); do
@@ -655,6 +658,28 @@ if [ -n "$DIAG" ]; then
   if [ -n "$GUI" ]; then printf '@@FILE %s
 ' "$out"; elif [ -z "$YES" ]; then reveal "$out"; fi
   usb_off; finish 0 '진단 기록 파일을 만들었습니다([파일 보기]).'
+fi
+# --- 앱 띄우기: 설치된 앱의 시작 화면만 연다(아무것도 설치·삭제하지 않음) ---------------------------------------
+# 띄울 앱의 시작 화면: 두 앱 매니페스트의 MAIN/LAUNCHER(install.ps1 $LaunchApps와 같음). 계기판은 열리면 플로팅을 닫고 나가면 켜 둔
+# 플로팅을 다시 띄운다(DashboardActivity onResume/onPause) — 그냥 띄우면 된다. 전체 메뉴 아이콘은 넣지 않는다(owner 12-05).
+if [ -n "$LAUNCH" ]; then
+  if [ "$LAUNCH" = dash ]; then LAUNCH_PKG=com.veloster.dashboard; LAUNCH_CMP=$LAUNCH_PKG/.DashboardActivity; LAUNCH_NAME='계기판'
+  else LAUNCH_PKG=com.veloster.carplayhub; LAUNCH_CMP=$LAUNCH_PKG/.HubActivity; LAUNCH_NAME="'내 앱'"; fi
+  head_ "$LAUNCH_NAME 띄우기"
+  adb_wait 30 '설치 확인' -s "$SERIAL" shell pm path "$LAUNCH_PKG" || die '차 응답 없음 · 케이블 확인' 1
+  case "$OUT" in
+    *package:*) ;;
+    *[![:space:]]*) die "차 응답 없음 · 케이블 확인
+$OUT" 1 ;;   # an adb error, not "not installed"
+    *) warn '설치 안 됨 · 먼저 설치'; finish 1 '설치 안 됨 · 먼저 설치' ;;
+  esac
+  adb_wait 30 '띄우는 중' -s "$SERIAL" shell am start -n "$LAUNCH_CMP" || die '띄우지 못함' 1
+  case "$OUT" in *Error*) die "띄우지 못함
+$OUT" 1 ;; esac
+  ok "$LAUNCH_NAME 열림"
+  [ "$LAUNCH" = dash ] && note '나가면 플로팅 다시 표시(켜 둔 경우)'
+  note "아이콘 다시: '내 앱' → 바로가기 버튼 → 버튼 + 알림"
+  finish 0 "$LAUNCH_NAME 열림"
 fi
 # --- 시동 안내 화면 1초: 되돌리기 · 설치 (위 SYSUI_KNOWN 설명 참고) -----------------------------------------
 sysui_path() { adb_ -s "$SERIAL" shell pm path com.android.systemui | tr -d '\r\n ' | sed 's/^package://'; }

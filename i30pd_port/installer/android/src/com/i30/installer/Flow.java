@@ -41,12 +41,12 @@ final class Flow {
         default boolean cancelled() { return false; }
     }
     interface Car { Adb.Transport waitCar(Ui ui) throws Exception; }
-    enum Mode { INSTALL, UNINSTALL, DIAG, RECORD }
+    enum Mode { INSTALL, UNINSTALL, DIAG, RECORD, LAUNCH_DASH, LAUNCH_HUB }
 
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-04";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-08";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -54,6 +54,14 @@ final class Flow {
     static final String[][] APPS = {
             {"dashboard-i30pd-platform.apk", "com.veloster.dashboard", "대시보드"},
             {"myapps-i30pd-platform.apk", "com.veloster.carplayhub", "'내 앱'"}};
+    /** [앱 띄우기]: each app's MAIN/LAUNCHER activity (the manifests), for when its icon or shortcut is gone. The dashboard closes the
+     *  floating window while it is up and brings it back when left (DashboardActivity onResume/onPause), so a plain start keeps it.
+     *  No full-menu icon is put in from here (owner 12-05). */
+    static final String[][] LAUNCH = {
+            {"com.veloster.dashboard", ".DashboardActivity", "계기판"},
+            {"com.veloster.carplayhub", ".HubActivity", "'내 앱'"}};
+    static String launchCmd(int app) { return "am start -n " + LAUNCH[app][0] + "/" + LAUNCH[app][1]; }
+    static final String NOT_INSTALLED = "설치 안 됨 · 먼저 설치";
     /** '내 앱' points the ☆ button here (persist.sys.key.custom); with the app gone ☆ would do nothing. */
     static final String STAR = "com.veloster.carplayhub.STAR_KEY", STAR_NONE = "com.mobis.intent.action.CUSTOM_SHORTCUT";
     static final String NAVI = "com.mnsoft.navi";   // the stock navigation; the dashboard's 내비 패치 installs over it
@@ -107,6 +115,7 @@ final class Flow {
             String build = prop(adb, "ro.build.version.incremental");
             if (mode == Mode.DIAG) return diag(adb, dir, ui);
             if (mode == Mode.RECORD) return record(adb, dir, car, ui);
+            if (mode == Mode.LAUNCH_DASH || mode == Mode.LAUNCH_HUB) { launch(adb, mode == Mode.LAUNCH_DASH ? 0 : 1, ui); return null; }
             if (mode != Mode.UNINSTALL && !build.isEmpty() && !build.equals(VERIFIED_BUILD) && !build.equals(LOW_BUILD) && !build.equals(OLD_BUILD)
                     && !ui.ask("검증된 빌드(" + VERIFIED_BUILD + ")와 다릅니다. 값이 틀릴 수 있습니다. 그래도 계속할까요?"))
                 throw new Stop("사용자 취소.");
@@ -140,7 +149,7 @@ final class Flow {
                 ui.say("\n■ 앱 설치");
                 for (int i = 0; i < APPS.length; i++) install(adb, APPS[i], apk[i], ui);
                 ui.say("지금 차에 깔린 버전: " + versions(adb));
-                adb.shell("am start -n com.veloster.carplayhub/.HubActivity", 30_000);
+                adb.shell(launchCmd(1), 30_000);
                 ui.say("\n완료! 차 화면 '내 앱'에서  바로가기 버튼 → 버튼 + 알림 → 저장  을 고르면");
                 ui.say("가장자리 '계기판' 버튼으로 대시보드가 열립니다.");
             }
@@ -149,6 +158,18 @@ final class Flow {
             adb.close();
         }
         return null;
+    }
+
+    /** Opens an installed app on the car screen; installs or changes nothing. adb.shell throws on a lost link, so an empty pm path is "not there". */
+    static void launch(Adb adb, int app, Ui ui) throws Exception {
+        String[] a = LAUNCH[app];
+        ui.say("\n■ " + a[2] + " 띄우기");
+        if (!adb.shell("pm path " + a[0], 30_000).contains("package:")) throw new Stop(NOT_INSTALLED);
+        String o = adb.shell(launchCmd(app), 30_000);
+        if (o.contains("Error")) throw new Stop("띄우지 못함\n" + o.trim());
+        ui.say(a[2] + " 열림");
+        if (app == 0) ui.say("나가면 플로팅 다시 표시(켜 둔 경우)");
+        ui.say("아이콘 다시: '내 앱' → 바로가기 버튼 → 버튼 + 알림");
     }
 
     /** USB, adb auth, and pd_kr only. The link is closed again when any of it fails. */
