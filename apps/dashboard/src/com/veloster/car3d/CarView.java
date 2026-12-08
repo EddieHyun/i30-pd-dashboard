@@ -77,9 +77,12 @@ final class CarView extends FrameLayout implements Runnable {
         super(context);
         this.signals = signals; this.feedAvailable = feedAvailable;
         prefs = context.getSharedPreferences(PREFS, 0);
-        yaw = prefs.getFloat("yaw", DEFAULT_YAW); pitch = prefs.getFloat("pitch", DEFAULT_PITCH); dist = prefs.getFloat("dist", DEFAULT_DIST);
+        // another type under a key (a hand-edited USB import: SettingsBackup keeps the file's type for a key never saved here) threw on every open
+        try { yaw = prefs.getFloat("yaw", DEFAULT_YAW); pitch = prefs.getFloat("pitch", DEFAULT_PITCH); dist = prefs.getFloat("dist", DEFAULT_DIST); }
+        catch (ClassCastException e) { yaw = DEFAULT_YAW; pitch = DEFAULT_PITCH; dist = DEFAULT_DIST; }
         applyPaint();
-        scene = CarScene.valid(prefs.getInt("scene", CarScene.STUDIO));
+        int sc; try { sc = prefs.getInt("scene", CarScene.STUDIO); } catch (ClassCastException e) { sc = CarScene.STUDIO; }
+        scene = CarScene.valid(sc);
         renderer.setScene(scene);
         loadBackdrop(context.getApplicationContext(), scene);
         renderer.setCamera(yaw, pitch, dist);

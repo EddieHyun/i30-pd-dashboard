@@ -65,6 +65,7 @@ final class NeonView extends View implements Runnable {
         this.signals = signals;
         model.setFeedAvailable(feedAvailable);
         SharedPreferences prefs = context.getSharedPreferences(PREFS, 0);
+        try {   // another type under a key (a hand-edited USB import keeps the file's type for a key never saved here) threw on every open: the rest stays default
         renderer.setHud(prefs.getBoolean("hud", true));
         clockOn = prefs.getBoolean("clock", true);
         model.setDemoForced(prefs.getBoolean("demo", false));
@@ -75,6 +76,7 @@ final class NeonView extends View implements Runnable {
         renderer.setIdleMotion(prefs.getBoolean("idle_motion", true));
         // v16 stored 0 auto / 1 day / 2 night; the five-way setting uses "tod" (0 auto, 1 morning, 2 day, 3 sunset, 4 night).
         themeMode = Math.max(0, Math.min(Theme.MODE_KO.length - 1, prefs.getInt("tod", Theme.MODE_AUTO)));
+        } catch (ClassCastException e) { android.util.Log.w("NeonDrive", "settings: " + e); }
         if (prefs.contains("lat") && prefs.contains("lon")) {
             lat = prefs.getFloat("lat", (float) lat); lon = prefs.getFloat("lon", (float) lon); locationSource = 1;
         }

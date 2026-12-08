@@ -369,8 +369,9 @@ public final class VehicleDash extends View implements Runnable {
         }catch(IllegalArgumentException e){/* Retain default for an invalid saved style. */}
         catch(ClassCastException e){/* Retain default for incompatible preferences. */}
         // Kept as saved (0 = never set); the renderer and the -/+ buttons resolve it with the detected powertrain.
-        shiftTarget=a.getSharedPreferences("pit_vehicle_ui",0).getInt("shift_target",0);
-        redline=a.getSharedPreferences("pit_vehicle_ui",0).getInt("redline",0);VehicleProfile.setRedline(redline);
+        // in try (2026-12-08): a USB import or backup can hold another type for a key never saved here, and these threw at every start
+        try{shiftTarget=a.getSharedPreferences("pit_vehicle_ui",0).getInt("shift_target",0);}catch(ClassCastException e){shiftTarget=0;}
+        try{redline=a.getSharedPreferences("pit_vehicle_ui",0).getInt("redline",0);}catch(ClassCastException e){redline=0;}VehicleProfile.setRedline(redline);
         try{renderer.clock12=a.getSharedPreferences("pit_vehicle_ui",0).getBoolean("clock_12h",false);}catch(ClassCastException e){/* 24-hour, as before */}
         sound=EngineSound.shared(a,DATA);beep=new ShiftBeep(a);
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);beepOn=p.getBoolean("shift_beep",false);SettingsLayout.floatBeep=beepOn&&p.getBoolean("float_beep",false);SettingsLayout.floatSound=p.getBoolean("engine_sound",false)&&p.getBoolean("float_sound",false);
@@ -919,7 +920,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     /** 데이터 엔진 6단계: CarOutlet on the local socket "i30pd_engine" while /sdcard/i30pd_engine_out exists (looked at when the
      *  tick starts; off by default). The Pi or a phone reads it through `adb forward tcp:7310 localabstract:i30pd_engine`. */
-    private static android.net.LocalServerSocket outletServer;private static volatile int outletClients;
+    private static android.net.LocalServerSocket outletServer;private static final java.util.concurrent.atomic.AtomicInteger outletClients=new java.util.concurrent.atomic.AtomicInteger();   // ++/-- from several client threads
     private static void outlet(boolean on){
         boolean want=on&&new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_engine_out").exists();
         if(want==(outletServer!=null))return;
@@ -930,8 +931,8 @@ public final class VehicleDash extends View implements Runnable {
             new Thread("car-outlet"){public void run(){
                 while(CarOutlet.open){
                     try{final android.net.LocalSocket c=ss.accept();
-                        if(!CarOutlet.open||outletClients>=CarOutlet.MAX_CLIENTS){c.close();continue;}
-                        outletClients++;new Thread("car-outlet-client"){public void run(){try{CarOutlet.stream(c.getOutputStream());}catch(java.io.IOException e){/* gone */}finally{outletClients--;try{c.close();}catch(java.io.IOException e){}}}}.start();}
+                        if(!CarOutlet.open||outletClients.get()>=CarOutlet.MAX_CLIENTS){c.close();continue;}
+                        outletClients.incrementAndGet();new Thread("car-outlet-client"){public void run(){try{CarOutlet.stream(c.getOutputStream());}catch(java.io.IOException e){/* gone */}finally{outletClients.decrementAndGet();try{c.close();}catch(java.io.IOException e){}}}}.start();}
                     catch(java.io.IOException e){if(!CarOutlet.open)return;}}
             }}.start();
             android.util.Log.i("VehicleDash","ENGINE outlet on: localabstract:"+CarOutlet.NAME);}
@@ -1156,7 +1157,7 @@ public final class VehicleDash extends View implements Runnable {
         if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;}   // 정식: no learning, a saved curve is left alone
     }
     // ---- 출력·토크: the learning runs on CarEngine's tick (the screen, the race page's line and the floating strip read the one PowerCurve) ----
-    private static volatile SharedPreferences powerPrefs;private static long powerAt=Long.MIN_VALUE;
+    private static volatile SharedPreferences powerPrefs;private static long powerAt=Long.MIN_VALUE/2;   // /2: now-powerAt stays positive (MIN_VALUE wrapped: <25 held for ever, the learning never ran)
     private static float pv(Telemetry.Sample[] s,int i){Telemetry.Sample q=s[i];return q!=null&&q.valid?q.value:Float.NaN;}   // the tick's snapshot
     private static void powerTick(Telemetry.Sample[] s,long now){
         SharedPreferences p=powerPrefs;if(p==null||now>=powerAt&&now-powerAt<25)return;powerAt=now;
