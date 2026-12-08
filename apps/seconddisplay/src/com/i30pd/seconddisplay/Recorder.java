@@ -54,6 +54,20 @@ public final class Recorder {
         try{String l;while((l=r.readLine())!=null){long t=time(l);if(t<0)continue;if(n++==0)first=t;last=t;}}finally{r.close();}
         return new long[]{first,last,n};
     }
+    /** First and last time (ms) from the file's head and tail only: the list shows many files of tens of MB (a span() of each
+     *  read them all on the UI thread, 12-09). {0,0} when there is none. */
+    public static long[] ends(File f)throws IOException{
+        java.io.RandomAccessFile r=new java.io.RandomAccessFile(f,"r");
+        try{long len=r.length();if(len==0)return new long[2];
+            byte[] h=new byte[(int)Math.min(24,len)];r.readFully(h);long first=Math.max(0,time(new String(h,"ISO-8859-1")));
+            long last=-1,pos=len;
+            while(pos>0&&last<0){long from=Math.max(0,pos-65536);byte[] b=new byte[(int)(pos-from)];r.seek(from);r.readFully(b);
+                for(int i=b.length-1;i>=-1&&last<0;i--){if(i>=0&&b[i]!=10)continue;if(i<0&&from>0)break;int st=i+1;if(st>=b.length)continue;
+                    long t=time(new String(b,st,Math.min(b.length-st,24),"ISO-8859-1"));if(t>0)last=t;}
+                pos=from;}
+            return new long[]{first,Math.max(first,last)};}
+        finally{r.close();}
+    }
     /** The "<ms> " prefix, or -1. */
     public static long time(String l){int s=l.indexOf(' ');if(s<=0)return -1;try{return Long.parseLong(l.substring(0,s));}catch(NumberFormatException e){return -1;}}
     static BufferedReader reader(File f)throws IOException{return new BufferedReader(new InputStreamReader(new FileInputStream(f),"UTF-8"));}
@@ -79,7 +93,7 @@ public final class Recorder {
     /** For the list: "12-07 18:41 · 1분 15초 · 397 KB". */
     public static String describe(File f){
         String n=f.getName();String when=n.length()>=20?n.substring(10,12)+"-"+n.substring(12,14)+" "+n.substring(15,17)+":"+n.substring(17,19):n;
-        long[] s;try{s=span(f);}catch(IOException e){s=new long[3];}
+        long[] s;try{s=ends(f);}catch(IOException e){s=new long[2];}
         long sec=(s[1]-s[0])/1000;
         return when+" · "+(sec>=60?sec/60+"분 "+sec%60+"초":sec+"초")+" · "+Math.max(1,f.length()/1024)+" KB";
     }

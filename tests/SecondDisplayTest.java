@@ -131,6 +131,7 @@ public final class SecondDisplayTest {
         check(first.getName().endsWith(".jsonl")&&first.getName().startsWith("drive_"),"name: "+first.getName());
         long[] sp=Recorder.span(first);check(sp[1]-sp[0]==1600&&sp[2]==5,"span "+java.util.Arrays.toString(sp));
         check(Recorder.describe(first).contains("1초"),"describe: "+Recorder.describe(first));
+        {long[] e=Recorder.ends(first);check(e[0]==sp[0]&&e[1]==sp[1],"ends from head and tail = span: "+java.util.Arrays.toString(e));}
         java.io.StringWriter w=new java.io.StringWriter();int rows=Recorder.toCsv(first,w);
         String[] l=w.toString().split("\r\n");
         check(rows==2&&l.length==3,"CSV rows: "+w);
