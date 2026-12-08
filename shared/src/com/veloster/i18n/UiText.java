@@ -30,6 +30,7 @@ public final class UiText {
         EN.put(" 전환 요청 완료. 실제 PC 연결은 별도로 확인하세요."," change requested. Verify the actual PC connection separately.");
         EN.put(" 화면이 없거나 현재 앱에서 실행할 수 없습니다."," is unavailable or cannot be opened by this app.");
         EN.put("%,d원","%,d won");
+        EN.put("%d개 보냄 · 정차 시 적용","%d sent · applied when stopped");
         EN.put("%d번 칸","Cell %d");
         EN.put("%d번 칸 값","Cell %d value");
         EN.put("%d번 칸에 띄울 값","Cell %d shows");
@@ -590,6 +591,7 @@ public final class UiText {
         EN.put("다시 확인","Check again");
         EN.put("다운","Down");
         EN.put("다운시프트 맞춤 소리가 나는 화면 · 누르면 바뀜","Where the downshift match sounds play · tap to change");
+        EN.put("다운시프트 버블","Downshift bubble");
         EN.put("다운시프트 버블 (시험)","Downshift burble (trial)");
         EN.put("다음","Next");
         EN.put("다음 100원까지 %.0f m","%.0f m to the next 100 won");
@@ -732,6 +734,7 @@ public final class UiText {
         EN.put("루트 실행 도구(amossu)가 없습니다","The root tool (amossu) is missing");
         EN.put("루트 실행 도구(amossu)를 읽지 못했습니다","Could not read the root tool (amossu)");
         EN.put("루트 작업이 끝나지 않았습니다: ","The root step did not finish: ");
+        EN.put("리미터","Limiter");
         EN.put("리미터 (시험)","Rev limiter (trial)");
         EN.put("리포트","Report");
         EN.put("링","Ring");
@@ -788,11 +791,15 @@ public final class UiText {
         EN.put("미디어 소스 · 차에서 무음","Media source · silent in car");
         EN.put("미러 접기","Fold mirrors");
         EN.put("미리 발을 떼면 더 아낍니다","Lift off earlier to save more");
+        EN.put("미리듣기","Preview");
+        EN.put("미리듣기 — ▶","Preview — ▶");
         EN.put("미리보기","Preview");
         EN.put("미리보기 · 칸을 누르면 값 고르기","Preview · tap a cell to choose its reading");
         EN.put("미리보기 · 화면을 누르면 시험 버튼","Preview · tap for test buttons");
         EN.put("미사용","Off");
         EN.put("미사용 · 상단 바와 목록에 안 나옴","Not in use · not on the bar or the list");
+        EN.put("바꾼 값으로 폰에서 재생","Plays on the phone with your changes");
+        EN.put("바꾼 것","changed");
         EN.put("바꾼 순정 설정","Changed factory settings");
         EN.put("바뀌는 것","Changes");
         EN.put("바뀐 값 없음","No changes");
@@ -866,6 +873,7 @@ public final class UiText {
         EN.put("변속 목표에서 울림 · 항상 = 플로팅 창에서도 · 맞춤 소리 화면에선 클러치 뗐을 때만","At the shift target · Always = with the floating window too · match-sound screens: clutch out");
         EN.put("변속 알림","Shift alert");
         EN.put("변속 알림음","Shift beep");
+        EN.put("변속 크랙","Shift crack");
         EN.put("변속 크랙 (시험)","Shift crack (trial)");
         EN.put("변속 표시·음악","Shift lights, music");
         EN.put("변속·구동","Transmission");
@@ -924,6 +932,7 @@ public final class UiText {
         EN.put("불러오는 중…","Loading…");
         EN.put("불투명","Opaque");
         EN.put("브레이크","Brake");
+        EN.put("브레이크 (누르고 있기)","Brake (hold)");
         EN.put("브레이크 디스크 과열","Brake disc overheated");
         EN.put("브레이크 스위치","Brake switch");
         EN.put("브레이크 스위치 A/B 신호 불일치","Brake switch A/B signal mismatch");
@@ -960,6 +969,7 @@ public final class UiText {
         EN.put("빈칸 기본","blank = default");
         EN.put("빈칸 없음","blank = none");
         EN.put("빈칸 자동","blank = auto");
+        EN.put("빠른 반응","Fast response");
         EN.put("빠른 상승 4음","Quick rising 4 tones");
         EN.put("빠름","Fast");
         EN.put("빠름: 소리가 덜 늦음 · 화면이 느려질 때 소리가 끊기면 보통으로","Fast: less sound delay · if the sound breaks up when the screen slows down, go back to Normal");
@@ -1084,12 +1094,16 @@ public final class UiText {
         EN.put("센서 기준 전압 A 회로 이상","Sensor reference voltage A circuit malfunction");
         EN.put("센서 기준 전압 B 회로 이상","Sensor reference voltage B circuit malfunction");
         EN.put("센서 전원 전압 이상 (조향: 토크 센서 전원)","Sensor supply voltage fault (steering: torque sensor supply)");
+        EN.put("소리","Sound");
+        EN.put("소리 · 미리듣기","Sound · preview");
         EN.put("소리 반응 속도","Sound response");
+        EN.put("소리 안 됨","No sound");
         EN.put("소모품 · 교환 주기","Wear items · intervals");
         EN.put("속도","Speed");
         EN.put("속도 GPS 보정 값 초기화","Reset the GPS speed correction");
         EN.put("속도 km/h","Speed km/h");
         EN.put("속도 따라 키우기","Louder with speed");
+        EN.put("속도 차임","Speed chime");
         EN.put("속도계가 실제보다 %.1f %% 낮게 나옴","The speedometer reads %.1f %% low");
         EN.put("속도계가 실제보다 %.1f %% 높게 나옴","The speedometer reads %.1f %% high");
         EN.put("속도계가 실제와 같음","The speedometer reads true");
@@ -1221,6 +1235,7 @@ public final class UiText {
         EN.put("알림·회전 카드 · 누르면 바뀜","Alerts and turn card · tap to change");
         EN.put("알림만","Notification only");
         EN.put("알림만 / Notification only","Notification only");
+        EN.put("알림음 소리","Beep sound");
         EN.put("알림음 음량","Beep volume");
         EN.put("알림음 종류","Beep sound");
         EN.put("앞","Front");
@@ -1234,6 +1249,7 @@ public final class UiText {
         EN.put("앞바퀴","Front wheels");
         EN.put("앞오","FR");
         EN.put("앞왼","FL");
+        EN.put("액셀","Throttle");
         EN.put("앰버","Amber");
         EN.put("앰버 트리플","Amber triple");
         EN.put("앱","Apps");
@@ -1850,6 +1866,8 @@ public final class UiText {
         EN.put("차 값 받는 중","Receiving car values");
         EN.put("차 값 받음","Car values in");
         EN.put("차 값 없음","No car values");
+        EN.put("차 값 없음 · 기본값에서 시작","No car values · from defaults");
+        EN.put("차 값에서 시작","From the car's values");
         EN.put("차 따름","Follow car");
         EN.put("차 블루투스 → 신규 기기 추가","Car Bluetooth → Add new device");
         EN.put("차 상태","Car status");
@@ -1865,6 +1883,7 @@ public final class UiText {
         EN.put("차량 정보를 기다리는 중이에요","Waiting for the car");
         EN.put("차량 표시 상태를 확인하지 못했습니다. N 계기판 버튼으로 다시 열어주세요.","Could not confirm vehicle display status. Try the N Dashboard button again.");
         EN.put("차로 변경","Change lane");
+        EN.put("차로 보내기","Send to car");
         EN.put("차를 팔거나 넘기기 전에 쓰는 기능입니다.\n\n삭제되는 것:\n· i30 계기판 앱과 그 설정 · 기록\n· 내 앱과 그 설정\n\n되돌리는 것:\n· ☆ 버튼을 원래 기능으로\n· 화면 가장자리 바로가기 버튼 끄기\n\n다시 쓰려면 설치기로 새로 설치하면 됩니다.","For selling or handing over the car.\n\nRemoved:\n· the i30 dashboard app with its settings and records\n· My Apps with its settings\n\nPut back:\n· the ☆ button to its own function\n· the edge shortcut button turned off\n\nTo use them again, install with the installer.");
         EN.put("차속 · 공회전 제어 · 보조 입력","Vehicle speed · idle control · auxiliary inputs");
         EN.put("차속 몰라 미룸","speed unknown, postponed");
@@ -2076,6 +2095,7 @@ public final class UiText {
         EN.put("판","Rev");
         EN.put("판정 로직상 고장","Algorithm-based failure");
         EN.put("팝 빈도","Pop rate");
+        EN.put("팝 연발 길이","Pop run length");
         EN.put("팝 연발 길이 (시험)","Pop burst length (trial)");
         EN.put("패치 설치","Install patch");
         EN.put("패치만 지우고 순정 내비로 · 내비 데이터는 그대로","Removes only the patch · navigation data stays");
@@ -2149,6 +2169,7 @@ public final class UiText {
         EN.put("핫스팟 끄기 확인 실패. 백업을 보존했습니다. 다시 복구하세요.","Could not confirm hotspot shutdown. Backup retained; retry restoration.");
         EN.put("핫스팟 요청 실패/시간 초과. 성공으로 판정하지 않습니다. 원상복구하세요.","Hotspot request failed or timed out. Success is not confirmed; restore the original settings.");
         EN.put("항상","Always");
+        EN.put("항상 (플로팅에서도)","Always (floating too)");
         EN.put("항상 = 플로팅 창에서도","Always = in the floating window too");
         EN.put("핸들","Steering");
         EN.put("현대 전용 코드","Hyundai-specific code");

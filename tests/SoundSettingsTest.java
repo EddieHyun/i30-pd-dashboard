@@ -1,0 +1,67 @@
+import com.i30pd.seconddisplay.SoundPreview;
+import com.veloster.vehicle.CarOutlet;
+import com.veloster.vehicle.EngineSynth;
+import com.veloster.vehicle.RemoteEdits;
+import com.veloster.vehicle.SettingsBackup;
+import com.veloster.vehicle.SettingsLayout;
+import com.veloster.vehicle.SoundSettings;
+import com.veloster.vehicle.SpeedChime;
+import java.util.HashMap;
+import java.util.Map;
+
+/** 소리 설정 from the phone: the dashboard's keys and ranges (SettingsLayout, SpeedChime, the shift beep's 300 %), the car
+ *  takes them through RemoteEdits (types, ranges, at 0 km/h), and 미리듣기's pedal / brake / gear turn into synth input. */
+public final class SoundSettingsTest {
+    private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    public static void main(String[] a){
+        // keys and ranges = the dashboard's
+        check(SoundSettings.ENGINE.length==18&&SoundSettings.FX.length==6,"18 engine rows, 6 효과음 rows");
+        for(int k=0;k<SoundSettings.SOUND_KEYS.length;k++){SoundSettings.Row r=SoundSettings.row(SoundSettings.SOUND_KEYS[k]);
+            check(r.min==SettingsLayout.SOUND_MIN[k]&&r.max==SettingsLayout.SOUND_MAX[k]&&r.step==SettingsLayout.SOUND_STEP[k]&&r.def==SettingsLayout.SOUND_DEFAULT[k],"range of "+r.key);}
+        check(SoundSettings.row("engine_sound_engine").names.length==EngineSynth.engines()&&SoundSettings.row("engine_sound_exhaust").names.length==EngineSynth.exhausts(),"engines / exhausts");
+        check(SoundSettings.row("engine_sound_route").names==SettingsLayout.SOUND_ROUTES&&SoundSettings.row("engine_sound_yield").names==SettingsLayout.SOUND_YIELDS&&SoundSettings.row("engine_sound_boost").names==SettingsLayout.SOUND_BOOSTS,"route / yield / boost");
+        check(SoundSettings.row("speed_chime_kmh").max==250&&SpeedChime.MAX==250,"speed chime up to 250 km/h");
+        check(SoundSettings.row("shift_beep_vol").max==300,"shift beep up to 300 %");
+        check(SoundSettings.row("speed_chime_kmh").ok(0)&&SoundSettings.row("speed_chime_kmh").ok(105)&&!SoundSettings.row("speed_chime_kmh").ok(30)&&!SoundSettings.row("speed_chime_kmh").ok(255),"chime: off or 50..250");
+        for(SoundSettings.Row r:SoundSettings.ENGINE)check(CarOutlet.synced(r.key),"synced: "+r.key);
+        for(SoundSettings.Row r:SoundSettings.FX)check(CarOutlet.synced(r.key),"synced: "+r.key);
+        check(SoundSettings.get(new HashMap<String,Object>(),SoundSettings.row("engine_sound_volume"))==70,"missing: the default");
+
+        // the car: right type and range waits for 0 km/h, the rest refused
+        RemoteEditsTest.Car car=new RemoteEditsTest.Car();car.speed=50;
+        check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":1,\"at\":5000,\"key\":\"engine_sound_volume\",\"v\":150}",car)).equals("waiting"),"volume waits while driving");
+        check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":2,\"at\":5000,\"key\":\"engine_sound\",\"v\":true}",car)).equals("waiting"),"switch waits");
+        check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":3,\"at\":5000,\"key\":\"engine_sound_volume\",\"v\":250}",car)).equals("refused"),"over 200 % refused");
+        check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":4,\"at\":5000,\"key\":\"shift_beep_vol\",\"v\":300}",car)).equals("waiting"),"beep 300 % taken");
+        check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":5,\"at\":5000,\"key\":\"engine_sound_engine\",\"v\":99}",car)).equals("refused"),"unknown engine refused");
+        check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":6,\"at\":5000,\"key\":\"engine_sound\",\"v\":1}",car)).equals("refused"),"a switch as a number refused");
+        check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":7,\"at\":5000,\"key\":\"speed_chime_kmh\",\"v\":250}",car)).equals("waiting"),"chime 250 taken");
+        check(RemoteEdits.tick(car).isEmpty()&&car.applies==0,"not while moving");
+        car.speed=0;check(RemoteEdits.tick(car).size()==4&&car.applies==1,"at 0 km/h all four together");
+        check(Integer.valueOf(150).equals(car.prefs.get("engine_sound_volume"))&&Boolean.TRUE.equals(car.prefs.get("engine_sound")),"stored as the dashboard reads them");
+
+        // the synth takes the values as the dashboard's soundPrefs
+        Map<String,Object> m=new HashMap<String,Object>();m.put("engine_sound_volume",120);m.put("engine_sound_mix",40);m.put("engine_sound_lead_ms",50);m.put("engine_sound_limiter",80);
+        EngineSynth s=new EngineSynth();double vol=SoundSettings.apply(m,s);
+        check(vol==1.2&&s.engineVol==.4&&s.lead==.05&&s.limiterVol==.8&&s.popRate==1,"volume, mix, lead, limiter, defaults");
+
+        // 미리듣기: N revs freely, flat out to the redline; in gear the speed builds, the brake stops it; lift = vacuum
+        SoundPreview p=new SoundPreview();
+        p.pedal=100;for(int i=0;i<60;i++)p.step(.05);
+        check(p.rpm>p.redline*.985&&p.kmh==0,"N flat out: on the limiter, standing: "+p.rpm);
+        check(p.synthGear()==-1&&p.synthPedal()==1,"N: no gear for the synth");
+        p.pedal=0;for(int i=0;i<60;i++)p.step(.05);check(p.rpm<1200&&p.boost<-.3,"let go: idle, vacuum "+p.rpm+" "+p.boost);
+        p.gear=1;p.pedal=80;for(int i=0;i<40;i++)p.step(.05);
+        check(p.kmh>10&&Math.abs(p.rpm-Math.max(p.kmh*118,750+.8*2200))<1,"1st: speed and rpm "+p.kmh+" "+p.rpm);
+        check(p.boost>0,"boost under load "+p.boost);
+        double r1=p.rpm;p.gear=2;p.step(.05);check(p.rpm<r1&&p.synthGear()==2,"upshift: the rpm drops");
+        p.pedal=0;p.brake=true;for(int i=0;i<100;i++)p.step(.05);check(p.kmh==0,"the brake stops it");
+        p.gear=6;p.pedal=100;p.brake=false;p.kmh=280;p.step(.05);check(p.rpm<=p.redline*1.01,"the rpm never past the cut");
+        // and the synth makes sound from it (the phone's player: set, then render)
+        EngineSynth sy=new EngineSynth();double v=SoundSettings.apply(new HashMap<String,Object>(),sy);float[] f=new float[512];double peak=0;
+        SoundPreview q=new SoundPreview();q.gear=0;q.pedal=60;
+        for(int i=0;i<40;i++){q.step(512.0/EngineSynth.RATE);sy.set(q.rpm,q.synthPedal(),q.boost,q.synthGear(),true);sy.render(f,0,512,v);}
+        for(float x:f)peak=Math.max(peak,Math.abs(x));check(peak>.01&&peak<=1,"the preview is heard: peak "+peak);
+        System.out.println("PASS SoundSettingsTest: dashboard keys and ranges, car takes them at 0 km/h, preview to synth input");
+    }
+}
