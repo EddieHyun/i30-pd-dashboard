@@ -279,7 +279,7 @@ public final class MainActivity extends Activity {
                 if(prefs.getBoolean("auto_rec",true))startRec();
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
-                new Thread("bt-ping"){public void run(){while(link==lk){try{lk.send(Frame.ping(SystemClock.uptimeMillis()));}catch(IOException e){return;}SystemClock.sleep(2000);
+                new Thread("bt-ping"){public void run(){while(link==lk){send(Frame.ping(SystemClock.uptimeMillis()));SystemClock.sleep(2000);   // through tx: a car that stops reading blocks the write there, not this silence check
                     long q=SystemClock.uptimeMillis();if(link==lk&&q-at>DEAD_MS&&q-lastAt>DEAD_MS){Log.i(TAG,"silent, closing");lk.close();return;}}}}.start();   // the car sends hb each second: a link silent 5 s is dead, close it so the next accept takes the car back (review 2 의심 1)
                 BufferedReader r=new BufferedReader(new java.io.InputStreamReader(l.in,"UTF-8"));String line;StringBuilder lb=new StringBuilder();
                 while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
@@ -361,7 +361,7 @@ public final class MainActivity extends Activity {
     /** One thread for the commands, so they reach the car in the order made (a thread each could swap REC on / off or two
      *  edits, 2026-12-09). */
     private final java.util.concurrent.ExecutorService tx=java.util.concurrent.Executors.newSingleThreadExecutor();
-    void send(String cmd){final Transport.Link l=link;final String c=cmd;if(l!=null)tx.execute(new Runnable(){public void run(){try{l.send(c);}catch(IOException e){/* the reader sees the drop */}}});}
+    void send(String cmd){final Transport.Link l=link;final String c=cmd;if(l!=null)try{tx.execute(new Runnable(){public void run(){try{l.send(c);}catch(IOException e){/* the reader sees the drop */}}});}catch(java.util.concurrent.RejectedExecutionException e){/* closing (onDestroy) */}}
 
     void replay(final File f,float speed){
         if(link!=null){toast("연결 중 · 재생 안 됨");return;}
