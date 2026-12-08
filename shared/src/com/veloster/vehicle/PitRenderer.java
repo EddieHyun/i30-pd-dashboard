@@ -155,10 +155,35 @@ public final class PitRenderer {
     /** 설정 → 언어 · 단위 → 상단 바 로고 (default off, 2026-12-01): the old "i30 PD" logo back at the bar's left end, and
      *  the clock moves to the strip's right end, before the list button, where it stood before 2026-11-28 (HeaderTabs.logoLayout). */
     public static volatile boolean headerLogo;
+    /** With headerLogo: the Hyundai N emblem instead of "i30 PD" (2026-12-08; 끔 -> i30 PD -> N). Saved as its own
+     *  "header_logo_n", so "header_logo" alone still means i30 PD to an older build and to the phone app. */
+    public static volatile boolean headerLogoN;
     /** The logo as it was drawn before 2026-11-28: two slanted bars, red and blue, and "i30 PD". */
     private void drawLogo(Canvas h){
+        if(headerLogoN){drawN(h);return;}
         stroke(h,19,16,13,35,RED,4);stroke(h,27,16,21,35,BLUE,4);
         text(h,"i30 PD",36,33,23,WHITE,true);
+    }
+    /** The N emblem, traced from the badge (820 x 335 there, 1 = its height here): the shadow, the white N, the red slit in its
+     *  dark outline. Shadow in MUTED, not the badge's black: on the dark bar black is gone. Built once; the header is a cached bitmap. */
+    private static final float N_H=30,N_W=N_H*820/335f;
+    private static final Path[] N_LOGO=nLogo();
+    private static Path[] nLogo(){
+        int[][] p={
+            {868,167,970,167,828,472,638,472,585,460,557,450,538,440,510,420,487,400,465,380,440,360,424,350,403,340,380,338,375,318,450,335,700,330,760,250},   // shadow
+            {295,175,360,175,415,190,451,210,486,240,520,280,548,310,560,316,628,170,680,170,690,137,862,137,711,465,640,465,592,450,567,440,535,420,511,400,490,380,
+             468,360,445,340,432,330,414,320,395,315,375,320,369,330,310,463,162,463},   // white N
+            {628,170,692,170,628,318,612,336,588,333,566,328,566,312},   // outline round the slit
+            {636,176,683,176,620,312,608,328,588,326,572,322,574,310}};  // red slit
+        Path[] r=new Path[p.length];
+        for(int i=0;i<p.length;i++){Path a=new Path();for(int j=0;j<p[i].length;j+=2){float x=(p[i][j]-150)/335f,y=(p[i][j+1]-137)/335f;if(j==0)a.moveTo(x,y);else a.lineTo(x,y);}a.close();r[i]=a;}
+        return r;
+    }
+    private void drawN(Canvas h){
+        int[] col={MUTED,WHITE,0xff090b0c,RED};
+        h.save();h.translate((HeaderTabs.LOGO_W-N_W)/2,(52-N_H)/2);h.scale(N_H,N_H);
+        for(int i=0;i<N_LOGO.length;i++){paint.setColor(T(col[i]));h.drawPath(N_LOGO[i],paint);}
+        h.restore();
     }
     public void setArtwork(Bitmap value){artwork=value;ClusterKit.artwork=value;}
     public void setGaugeLayout(GaugeLayout value){gaugeLayout=value;}
@@ -359,7 +384,7 @@ public final class PitRenderer {
         boolean gearOn=picker&&editing,listOn=picker&&!editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+(headerLogo?1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
+        k=k*31+width;k=k*31+hh;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -521,7 +546,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.UNIT_SPEED_RESET){name="속도 GPS 보정 값 초기화";sub="잰 값을 지우고 처음부터";dim=speedCalSamples==0;}
                     else if(i==SettingsLayout.UNIT_TORQUE){name="토크 단위";sub="출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
                     else if(i==SettingsLayout.UNIT_RPM){name="RPM 숫자 단위";sub="모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜";value=RpmText.step+" rpm";}
-                    else{sel=headerLogo;name="상단 바 로고";sub="왼쪽 끝에 i30 PD · 켜면 시계는 오른쪽 버튼 앞으로";value=headerLogo?"켬":"끔";}
+                    else{sel=headerLogo;name="상단 바 로고";sub="끔 · i30 PD · N · 켜면 시계는 오른쪽 버튼 앞으로";value=!headerLogo?"끔":headerLogoN?"N":"i30 PD";}
                     break;
                 case SettingsLayout.NAVI:{NaviView n=navi;boolean patched=n.state==2||n.state==3;   // NaviPatchStatus: 2 PATCHED, 3 OUTDATED
                     if(i==SettingsLayout.NAVI_STATE){name="내비 패치";

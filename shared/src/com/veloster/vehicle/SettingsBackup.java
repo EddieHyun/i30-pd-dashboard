@@ -168,7 +168,7 @@ public final class SettingsBackup {
         if(k.startsWith("engine_sound"))return "엔진 사운드";
         if(k.startsWith("shift_")||k.startsWith("downshift_")||k.startsWith("lambda_")||k.equals("redline")||k.equals("shift_target"))return "변속 알림";
         if(k.startsWith("speed_chime")||k.equals("fx_vol")||k.equals("cassette_click")||k.startsWith("eco_coin"))return "효과음 · 차임";
-        if(k.equals("header_logo"))return "로고";
+        if(k.startsWith("header_logo"))return "로고";
         if(k.startsWith("navi_"))return "내비";
         return "기타";
     }
