@@ -489,6 +489,7 @@ public final class UiText {
         EN.put("꺼짐","Off");
         EN.put("꺼짐 · 켤 때 이 모양","Off · this shape when on");
         EN.put("끄기","Disable");
+        EN.put("끊긴 뒤 삭제","delete after the link ends");
         EN.put("끊김","Disconnected");
         EN.put("끌기","Drag");
         EN.put("끔","Off");

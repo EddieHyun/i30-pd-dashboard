@@ -630,6 +630,7 @@ public final class MainActivity extends Activity {
         dlg(Recorder.describe(f)).setItems(new String[]{"재생 1×","재생 2×","재생 4×","CSV 내보내기 (공유)","삭제"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             if(w<3)replay(f,w==0?1:w==1?2:4);
             else if(w==3)csv(f);
+            else if(f.equals(recorder.current())&&recorder.on())toast("기록 중 · 끊긴 뒤 삭제");   // deleted while written: the writes go on into nothing, the space held till the link ends
             else dlg("삭제").setMessage(f.getName()).setPositiveButton("삭제",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d2,int x){if(!f.delete())toast("못 지움");}}).setNegativeButton("취소",null).show();
         }}).show();
     }

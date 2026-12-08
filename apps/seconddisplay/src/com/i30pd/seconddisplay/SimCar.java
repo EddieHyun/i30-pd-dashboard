@@ -63,7 +63,7 @@ final class SimCar {
             public void put(String k,String v){synchronized(maint){maint.put(k,v);}}};}
         public Object pref(String k){synchronized(prefs){return prefs.get(k);}}
         public long prefAt(String k){synchronized(prefs){Long t=prefAt.get(k);return t==null?0:t;}}
-        public void apply(Map<String,Object> v,Map<String,Long> at){synchronized(prefs){prefs.putAll(v);prefAt.putAll(at);}cfgSeq++;}
+        public void apply(Map<String,Object> v,Map<String,Long> at){synchronized(prefs){prefs.putAll(v);prefAt.putAll(at);}cfgSeq++;android.util.Log.i("SimCar","apply "+v);}
         public void notice(String text){android.util.Log.i("SimCar","notice: "+text);}
         public String backupJson(){Map<String,Map<String,?>> f=new TreeMap<String,Map<String,?>>();synchronized(prefs){f.put("pit_vehicle_ui",new TreeMap<String,Object>(prefs));}
             return SettingsBackup.toJson("sim","2026-12-09 00:00",f);}
@@ -85,7 +85,7 @@ final class SimCar {
             if(m.equals("drop")&&now-t0>20000){android.util.Log.i("SimCar","drop");return;}
             if(m.equals("off"))return;
             taxi.presses();
-            for(String l;(l=cmds.poll())!=null;){String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(a!=null)send(out,a);}
+            for(String l;(l=cmds.poll())!=null;){String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(l.contains("\"edit\""))android.util.Log.i("SimCar","edit "+(l.length()>300?l.substring(0,300)+"…":l)+" -> "+a);if(a!=null)send(out,a);}
             for(String a:RemoteEdits.tick(CAR))send(out,a);
             if(cfgSeq!=cs){cs=cfgSeq;Map<String,Object> c=cfg();String l=CarOutlet.cfgLine(c,sent);sent=c;if(l!=null)send(out,l);}
             if(now-lastMaint>=2000){lastMaint=now;String l=RemoteEdits.line(CAR,CarOutlet.SYNC);if(l!=null&&!l.equals(lastMaintLine)){lastMaintLine=l;send(out,l);}}
