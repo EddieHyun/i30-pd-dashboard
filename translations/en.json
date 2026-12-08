@@ -497,7 +497,7 @@
   "정차하면 트리가 켜집니다": "Stop to light the tree",
   "제동": "Braking",
   "좋습니다": "Good",
-  "주행": "Hired",
+  "주행": "Drive",
   "주행 0.1 km": "distance 0.1 km",
   "주행 거리 km": "Distance km",
   "주행가능 ": "Range ",
@@ -2166,5 +2166,6 @@
   "세로 배치": "Portrait layout",
   "가져옴": "Imported",
   "가로 페이지": "Landscape pages",
-  "세로 페이지": "Portrait pages"
+  "세로 페이지": "Portrait pages",
+  "주행 / Taxi hired": "Hired"
 }

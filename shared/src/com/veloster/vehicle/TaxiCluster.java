@@ -130,7 +130,7 @@ final class TaxiCluster extends ClusterKit {
         text(c,"KOREA DIGITAL TAXIMETER",34,88,12,0xff5d5d63,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
         bold(c,areaLabel(),502,88,12,hired&&outside?0xffffb020:0xff8a8a90,Paint.Align.RIGHT);
         // lamps
-        String[] ln={t("빈차"),t("주행"),t("할증"),t("예약"),t("호출")};boolean[] on={!hired,hired,sur>0,false,false};int[] lc={0xffff3b2f,0xff2fe06a,0xffffb020,0xff3fa2ff,0xffff3b2f};
+        String[] ln={t("빈차"),t("주행 / Taxi hired"),t("할증"),t("예약"),t("호출")};boolean[] on={!hired,hired,sur>0,false,false};int[] lc={0xffff3b2f,0xff2fe06a,0xffffb020,0xff3fa2ff,0xffff3b2f};
         for(int i=0;i<5;i++){float x=34+i*94;round(c,x,98,x+84,128,5,on[i]?lc[i]:0xff1a1a1c);bold(c,ln[i],x+42,119,16,on[i]?0xff111111:0xff4a4a50,Paint.Align.CENTER);}
         // fare window: horse + fare
         round(c,34,140,502,290,8,WIN_BG);outline(c,34,140,502,290,8,1.5f,WIN_EDGE);

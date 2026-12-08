@@ -217,7 +217,7 @@ public final class PhonePage extends ClusterKit {
     private void tpms(Canvas c,float l,float t,float r,float b){
         int[] ps={Telemetry.TPMS_FL,Telemetry.TPMS_FR,Telemetry.TPMS_RL,Telemetry.TPMS_RR},ts={Telemetry.TIRE_TEMP_FL,Telemetry.TIRE_TEMP_FR,Telemetry.TIRE_TEMP_RL,Telemetry.TIRE_TEMP_RR};
         int worst=0;for(int i:ps)worst=Math.max(worst,warn(i,v(i)));
-        panel(c,l,t,r,b,"타이어 · "+Telemetry.UNITS[Telemetry.TPMS_FL],worst);
+        panel(c,l,t,r,b,t("타이어")+" · "+Telemetry.UNITS[Telemetry.TPMS_FL],worst);   // the name alone: "타이어 · psi" is no key
         float cx=(l+r)/2,cy=(t+b)/2+12,ch=Math.min(b-t-80,(r-l)*0.9f),cw=ch*0.42f;
         round(c,cx-cw/2,cy-ch/2,cx+cw/2,cy+ch/2,cw*0.3f,PANEL2);outline(c,cx-cw/2,cy-ch/2,cx+cw/2,cy+ch/2,cw*0.3f,2,LINE);
         round(c,cx-cw*0.36f,cy-ch*0.24f,cx+cw*0.36f,cy-ch*0.06f,8,ACC_DIM);   // windscreen

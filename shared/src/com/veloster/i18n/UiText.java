@@ -1731,7 +1731,8 @@ public final class UiText {
         EN.put("주파수 높음","Frequency high");
         EN.put("주파수 이상","Frequency incorrect");
         EN.put("주파수·PWM 신호 이상","Frequency / PWM signal fault");
-        EN.put("주행","Hired");
+        EN.put("주행","Drive");
+        EN.put("주행 / Taxi hired","Hired");
         EN.put("주행 0.1 km","distance 0.1 km");
         EN.put("주행 · 성능 · 상태","Drive · performance · status");
         EN.put("주행 가능","Range");
@@ -2190,6 +2191,7 @@ public final class UiText {
         KO.put("알림만 / Notification only","알림만");
         KO.put("운행 종료 · 버튼","운행 종료");
         KO.put("저장 / Save","저장");
+        KO.put("주행 / Taxi hired","주행");
         KO.put("취소 / Cancel","취소");
         KO.put("측정 중 · 버튼","측정 중");
         KO.put("켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.\n\nWhen enabled, reboot restores only the shortcut. Drag the edge button to move it. If overlays are denied, a notification remains. If the factory UI hides notifications too, use a separate menu entry. Force-stop may block restoration until My Apps is opened again.","켜면 재부팅 뒤에도 작은 바로가기만 복원합니다. 앱 화면은 자동으로 열지 않습니다. 가장자리 버튼은 끌어서 옮길 수 있습니다.\n\n시스템이 다른 앱 위 표시를 허용하지 않으면 알림만 유지합니다. 순정 화면에서 알림을 열 수 없는 경우에는 별도 메뉴 진입점이 필요합니다. 강제 종료하면 직접 앱을 다시 열 때까지 자동 복원이 중지될 수 있습니다.");
