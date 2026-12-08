@@ -69,7 +69,7 @@ public final class Frame {
         Map<String,Double> out=new HashMap<String,Double>();
         for(int i=0;i<p.length&&i<labels.length;i++){
             String s=p[i].trim();if(s.isEmpty()||s.equals("null"))continue;
-            try{out.put(labels[i],Double.valueOf(s));}catch(NumberFormatException x){/* skip one bad value */}
+            try{double d=Double.parseDouble(s);if(!Double.isNaN(d)&&!Double.isInfinite(d))out.put(labels[i],d);}catch(NumberFormatException x){/* skip one bad value */}   // NaN / 1e309: no value (a 1e309 rpm made 주행's MAX 2147483647, 12-09)
         }
         fields(line.substring(0,v));
         values=out;kind=STATE;return true;

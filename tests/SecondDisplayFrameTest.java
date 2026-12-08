@@ -17,6 +17,7 @@ public final class SecondDisplayFrameTest {
         check(!f.feed("{\"ack\":\"rec\",\"on\":true}")&&f.kind==Frame.ACK,"ack");
         check(!f.feed("{\"later\":1}")&&f.kind==Frame.NONE&&!f.feed("garbage")&&!f.feed(null)&&f.values.get("엔진 회전수")==705.0,"unknown lines keep the last values");
         check(Frame.ping(5).equals("{\"cmd\":\"ping\",\"t\":5}")&&Frame.rec(false).equals("{\"cmd\":\"rec\",\"on\":false}"),"commands");
+        check(f.feed("{\"seq\":8884,\"v\":[1e309,NaN,-1e309,3]}")&&!f.values.containsKey("엔진 회전수")&&!f.values.containsKey("유온")&&!f.values.containsKey("차량 속도")&&f.values.get("a \"q\"")==3.0,"non-finite values dropped: "+f.values);
         System.out.println("PASS: SecondDisplayFrameTest");
     }
 }
