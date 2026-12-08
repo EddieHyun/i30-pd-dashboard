@@ -15,7 +15,7 @@ public final class PhoneBar extends ClusterKit {
         public int link=3,quality,hz;public long ms=-1;public float speed=Float.NaN;
         public String method="",unit="km/h",gear="",clock="",page="";public boolean editing,logo,rec;
     }
-    public static final String[] STATE={"연결됨","재생","재연결 중","끊김"};
+    public static final String[] STATE={"연결됨","재생 중","재연결 중","끊김"};   // 재생 중: "재생" alone is the DPF regeneration in the catalog (Regens)
     /** Pieces, in drawing order; PRI: lower stays longer. */
     public static final int LOGO=0,LINK=1,SIGNAL=2,METHOD=3,HZ=4,MS=5,REC=6,PAGE=7,GEAR=8,SPEED=9,CLOCK=10,MENU=11,N=12;
     static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,0};

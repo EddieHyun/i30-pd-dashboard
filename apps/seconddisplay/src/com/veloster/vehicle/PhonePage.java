@@ -135,12 +135,15 @@ public final class PhonePage extends ClusterKit {
         panel(c,l,t,r,b,null,0);
         float m=(t+b)/2,x=l+16,w=r-16-x;
         float th=v(9),br=v(10);
-        text(c,t("가속"),x,t+(m-t)*0.5f+8,20,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        text(c,fmt("%.0f",th)+" %",r-16,t+(m-t)*0.5f+8,22,TEXT,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
-        segbar(c,x,t+(m-t)*0.62f,x+w,m-4,Float.isNaN(th)?0:th/100,30,OK);
-        text(c,t("브레이크"),x,m+(b-m)*0.5f+4,20,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        text(c,fmt("%.1f",br)+" bar",r-16,m+(b-m)*0.5f+4,22,TEXT,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
-        segbar(c,x,m+(b-m)*0.62f,x+w,b-12,Float.isNaN(br)?0:br/80,30,RED);
+        pedal(c,t("가속"),fmt("%.0f",th)+" %",x,w,r,t,m-4,Float.isNaN(th)?0:th/100,OK);
+        pedal(c,t("브레이크"),fmt("%.1f",br)+" bar",x,w,r,m,b-8,Float.isNaN(br)?0:br/80,RED);
+    }
+    /** One pedal in t..b: the name and value on a line, the bar under it (a short panel shrinks the text, never overlaps it). */
+    private void pedal(Canvas c,String name,String value,float x,float w,float r,float t,float b,float f,int color){
+        float h=b-t,s=Math.max(11,Math.min(20,h*0.42f)),base=t+6+s,bt=Math.min(b-4,base+Math.max(4,h*0.1f));
+        text(c,name,x,base,s,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        text(c,value,r-16,base,s*1.1f,TEXT,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+        segbar(c,x,bt,x+w,b,f,30,color);
     }
     private void boostPanel(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,"부스트",0);

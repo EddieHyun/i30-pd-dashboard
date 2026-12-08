@@ -1,7 +1,6 @@
 package com.i30pd.seconddisplay;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -109,11 +108,11 @@ public final class MainActivity extends Activity {
             try{String l;while((l=r.readLine())!=null)handle(l,true);}finally{r.close();}}
         catch(IOException e){Log.w(TAG,"feed "+f,e);}
     }
-    /** --es open edits | maint:oil (the test path's way into the edit screens). */
+    /** --es open edits | settings | menu | pages | maint:oil (the test path's way into the edit screens). */
     private void open(Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         board.postDelayed(new Runnable(){public void run(){
-            if(o.equals("edits"))editsMenu();
+            if(o.equals("edits"))editsMenu();else if(o.equals("settings"))settings();else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es shot 1080x2400,2400x1080@2.75 (@: the density that phone has; this one's when left out): each page of the set that shape shows, drawn off screen, into files/shots (a second
@@ -320,7 +319,8 @@ public final class MainActivity extends Activity {
     String setName(){return portrait?"세로":"가로";}
 
     // ---- dialogs ----
-    AlertDialog.Builder dlg(String title){return new AlertDialog.Builder(this,AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle(title);}
+    /** Every dialog in the dashboard settings' look (Sheet). */
+    Sheet dlg(String title){return new Sheet(this,title);}
     void toast(final String s){runOnUiThread(new Runnable(){public void run(){Toast.makeText(MainActivity.this,s,Toast.LENGTH_LONG).show();}});}
 
     void menu(){
@@ -351,17 +351,19 @@ public final class MainActivity extends Activity {
         items.add("ⓘ "+head);acts.add(null);
         for(final Edits.Edit e:edits.pending){items.add("⇡ 보낼 것: "+e.what+(e.waiting?" · 정차 시 적용":e.sent?" · 보냄":""));acts.add(null);}
         for(String r:edits.results){items.add("· "+r);acts.add(null);}
+        items.add("## 정비");acts.add(null);
         for(final com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.shown(remote.model.profile())){
             com.veloster.vehicle.MaintItems.Rec r=edits.carRec(it);
-            items.add("정비 · "+com.veloster.vehicle.MaintItems.label(it)+" — "+recText(r));acts.add(new Runnable(){public void run(){maintDialog(it);}});}
+            items.add(com.veloster.vehicle.MaintItems.label(it)+" — "+recText(r));acts.add(new Runnable(){public void run(){maintDialog(it);}});}
+        items.add("## 차 설정");acts.add(null);
         for(int i=0;i<EDIT_KEYS.length;i++){final int k=i;Object v=cfg.car.get(EDIT_KEYS[i]);
-            items.add("설정 · "+EDIT_NAMES[i]+" — "+(v==null?"기본":v instanceof Boolean?((Boolean)v?"켬":"끔"):String.valueOf(v)));acts.add(new Runnable(){public void run(){settingDialog(k);}});}
+            items.add(EDIT_NAMES[i]+" — "+(v==null?"기본":v instanceof Boolean?((Boolean)v?"켬":"끔"):String.valueOf(v)));acts.add(new Runnable(){public void run(){settingDialog(k);}});}
         if(editsDlg!=null&&editsDlg.isShowing())editsDlg.dismiss();
         editsDlg=dlg("정비 기록 · 설정 편집").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){editsDlg=null;Runnable r=acts.get(w);if(r!=null)r.run();else editsMenu();}})
             .setNegativeButton("닫기",null).show();
     }
     /** The open 정비 기록 · 설정 편집 list, redrawn when the car answers or sends its values (null: not open). */
-    private android.app.AlertDialog editsDlg;
+    private android.app.Dialog editsDlg;
     private void editsChanged(){if(editsDlg!=null&&editsDlg.isShowing())editsMenu();}
     static String recText(com.veloster.vehicle.MaintItems.Rec r){
         if(r==null||!r.any()&&r.dot<=0)return "기록 없음";
@@ -522,41 +524,51 @@ public final class MainActivity extends Activity {
         dlg("모든 값").setView(s).setPositiveButton("닫기",null).show();
     }
 
+    /** 설정, in groups like the dashboard's (heading rows "## "): 화면 · 밤 · 알림 · 연결 · 기록. A row that does nothing in the
+     *  current state is left out (이 기기 테마 while the car's colours are followed, 밤 밝기 with 밤에 어둡게 off). */
     void settings(){
-        final String[] keys={"follow_look","follow_units","night","dim","night_level","orient","keep_on","autostart","shift_rpm","sound","auto_rec","rec_mb","rec_days","theme"};
-        String[] items=new String[keys.length];
+        final List<String> items=new ArrayList<String>(),keys=new ArrayList<String>();
         String n=prefs.getString("night","auto"),o=prefs.getString("orient","auto");int sr=prefs.getInt("shift_rpm",0);
-        boolean got=!cfg.car.isEmpty();
-        items[0]="색 · 테마: "+(prefs.getBoolean("follow_look",true)?"차 설정 따름":"이 기기 설정")+(got?"":" (받은 설정 없음)");
-        items[1]="단위 · 표시: "+(prefs.getBoolean("follow_units",true)?"차 설정 따름":"이 기기 설정");
-        items[2]="밤 판단: "+(n.equals("auto")?"자동 (미등 · 19~7시)":n.equals("day")?"항상 낮":"항상 밤");
-        items[3]="밤에 화면 어둡게: "+onOff(prefs.getBoolean("dim",false));
-        items[4]="밤 밝기: "+prefs.getInt("night_level",30)+" %";
-        items[5]="화면 방향: "+(o.equals("auto")?"자동":o.equals("land")?"가로 고정":"세로 고정");
-        items[6]="화면 켜짐 유지: "+onOff(prefs.getBoolean("keep_on",true));
-        items[7]="충전 시 자동 실행: "+onOff(prefs.getBoolean("autostart",false));
-        items[8]="변속 램프: "+(sr<0?"끔":sr==0?"차 판정":sr+" rpm 이상");
-        items[9]="경고 소리: "+onOff(prefs.getBoolean("sound",true));
-        items[10]="연결 시 자동 기록: "+onOff(prefs.getBoolean("auto_rec",true));
-        items[11]="기록 용량 한도: "+prefs.getInt("rec_mb",500)+" MB";
-        items[12]="기록 보관: "+(prefs.getInt("rec_days",30)==0?"기간 없음":prefs.getInt("rec_days",30)+"일");
-        items[13]="이 기기 테마: "+prefs.getString("theme","n");
-        dlg("설정").setItems(items,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
-            String k=keys[w];SharedPreferences.Editor e=prefs.edit();
+        boolean got=!cfg.car.isEmpty(),look=prefs.getBoolean("follow_look",true);
+        head(items,keys,"화면");
+        row(items,keys,"follow_look","색 · 테마: "+(look?(got?"차 따름":"차 따름 · 받은 것 없음"):"이 폰"));
+        if(!look)row(items,keys,"theme","이 폰 테마: "+themeName(prefs.getString("theme","n")));
+        row(items,keys,"follow_units","단위: "+(prefs.getBoolean("follow_units",true)?"차 따름":"이 폰"));
+        row(items,keys,"orient","화면 방향: "+(o.equals("auto")?"자동":o.equals("land")?"가로":"세로"));
+        row(items,keys,"keep_on","화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)));
+        head(items,keys,"밤");
+        row(items,keys,"night","밤 판단: "+(n.equals("auto")?"자동":n.equals("day")?"늘 낮":"늘 밤"));
+        row(items,keys,"dim","밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)));
+        if(prefs.getBoolean("dim",false))row(items,keys,"night_level","밤 밝기: "+prefs.getInt("night_level",30)+" %");
+        head(items,keys,"알림");
+        row(items,keys,"shift_rpm","변속 램프: "+(sr<0?"끔":sr==0?"차 판정":sr+" rpm"));
+        row(items,keys,"sound","경고음: "+onOff(prefs.getBoolean("sound",true)));
+        head(items,keys,"연결 · 기록");
+        row(items,keys,"autostart","충전 때 실행: "+onOff(prefs.getBoolean("autostart",false)));
+        row(items,keys,"auto_rec","연결 때 기록: "+onOff(prefs.getBoolean("auto_rec",true)));
+        row(items,keys,"rec_mb","기록 용량: "+prefs.getInt("rec_mb",500)+" MB");
+        row(items,keys,"rec_days","기록 보관: "+(prefs.getInt("rec_days",30)==0?"무기한":prefs.getInt("rec_days",30)+"일"));
+        dlg("설정").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+            String k=keys.get(w);if(k==null){settings();return;}SharedPreferences.Editor e=prefs.edit();
             if(k.equals("night"))cycle("night",new String[]{"auto","day","night"});
             else if(k.equals("orient"))cycle("orient",new String[]{"auto","land","port"});
             else if(k.equals("shift_rpm")){choose("변속 램프",new String[]{"끔","차 판정","4500","5000","5500","6000","6500","직접 입력"},new Pick(){public void picked(int v){
-                if(v==7){text("변속 램프 rpm",String.valueOf(Math.max(0,prefs.getInt("shift_rpm",0))),true,new Text(){public void done(String s){try{prefs.edit().putInt("shift_rpm",Integer.parseInt(s)).apply();}catch(NumberFormatException x){toast("숫자만");}}});return;}
-                prefs.edit().putInt("shift_rpm",v==0?-1:v==1?0:4000+500*(v-1)).apply();}});return;}
-            else if(k.equals("rec_mb")){final int[] mb={100,200,500,1000,2000};choose("기록 용량 한도",new String[]{"100 MB","200 MB","500 MB","1000 MB","2000 MB"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();}});return;}
-            else if(k.equals("rec_days")){final int[] dd={7,30,90,365,0};choose("기록 보관",new String[]{"7일","30일","90일","1년","기간 없음"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();}});return;}
-            else if(k.equals("theme")){choose("이 기기 테마",Theme.IDS,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();}});return;}
+                if(v==7){text("변속 램프 rpm",String.valueOf(Math.max(0,prefs.getInt("shift_rpm",0))),true,new Text(){public void done(String s){try{prefs.edit().putInt("shift_rpm",Integer.parseInt(s)).apply();}catch(NumberFormatException x){toast("숫자만");}settings();}});return;}
+                prefs.edit().putInt("shift_rpm",v==0?-1:v==1?0:4000+500*(v-1)).apply();settings();}});return;}
+            else if(k.equals("rec_mb")){final int[] mb={100,200,500,1000,2000};choose("기록 용량",new String[]{"100 MB","200 MB","500 MB","1000 MB","2000 MB"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();settings();}});return;}
+            else if(k.equals("rec_days")){final int[] dd={7,30,90,365,0};choose("기록 보관",new String[]{"7일","30일","90일","1년","무기한"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();settings();}});return;}
+            else if(k.equals("theme")){String[] nm=new String[Theme.IDS.length];for(int i=0;i<nm.length;i++)nm[i]=(Theme.IDS[i].equals(prefs.getString("theme","n"))?"▶ ":"")+themeName(Theme.IDS[i]);
+                choose("이 폰 테마",nm,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();settings();}});return;}
             else if(k.equals("night_level")){level();return;}
             else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.startsWith("follow_");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();
                 if(k.startsWith("follow_"))applyCfg();}
             board.nightSet=false;applyScreen();settings();
-        }}).show();
+        }}).setPositiveButton("완료",null).show();
     }
+    private static void head(List<String> items,List<String> keys,String s){items.add("## "+s);keys.add(null);}
+    private static void row(List<String> items,List<String> keys,String key,String s){items.add(s);keys.add(key);}
+    /** The dashboard's name for a theme id (SettingsLayout.THEME_NAMES, Theme.IDS order). */
+    static String themeName(String id){for(int i=0;i<Theme.IDS.length&&i<com.veloster.vehicle.SettingsLayout.THEME_NAMES.length;i++)if(Theme.IDS[i].equals(id))return com.veloster.vehicle.SettingsLayout.THEME_NAMES[i];return id;}
     /** 밤 밝기: a slider, 5..100 %; shown at once while it moves when the screen is dimmed now. */
     private void level(){
         final android.widget.SeekBar sb=new android.widget.SeekBar(this);sb.setMax(95);sb.setProgress(Math.max(0,prefs.getInt("night_level",30)-5));
