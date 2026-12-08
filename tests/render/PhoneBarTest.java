@@ -11,12 +11,12 @@ public final class PhoneBarTest {
         com.veloster.i18n.UiText.configure("ko","ko");
         String out=System.getProperty("bar.out");
         PhoneBar.Info in=new PhoneBar.Info();
-        in.link=0;in.method="블루투스";in.quality=4;in.hz=20;in.ms=34;in.speed=87;in.gear="D4";in.clock="22:35";in.page="성능";in.logo=true;in.rec=true;
+        in.link=0;in.method="블루투스";in.quality=4;in.hz=20;in.ms=34;in.speed=87;in.gear="D4";in.clock="22:35";in.page="성능";in.logo=true;in.rec=true;in.charging=true;
         float[] widths={280,320,360,411,480,640,731,850,1000,1280};int all=0;
-        for(int link=0;link<4;link++)for(float w:widths)for(float side:new float[]{0,32}){if(side>0&&w<600)continue;   // a notch at the sides: landscape only
-            in.link=link;in.speed=link<2?87:Float.NaN;
+        for(int bat:new int[]{-1,85})for(int link=0;link<4;link++)for(float w:widths)for(float side:new float[]{0,32}){if(side>0&&w<600)continue;   // a notch at the sides: landscape only
+            in.link=link;in.speed=link<2?87:Float.NaN;in.batt=bat;
             float h=PhoneBar.height(Math.min(w,w>600?411:w)),l=side,r=side;
-            PhoneBar b=PhoneBar.layout(in,w,h,l,r);String at=w+"dp link "+link+" side "+side;
+            PhoneBar b=PhoneBar.layout(in,w,h,l,r);String at=w+"dp link "+link+" side "+side+" battery "+bat;
             check(b.wd[PhoneBar.SPEED]>0&&b.wd[PhoneBar.LINK]>0&&b.wd[PhoneBar.MENU]>0,at+": speed, state and menu always");
             float last=-1;Integer prev=null;
             Integer[] order=new Integer[PhoneBar.N];for(int i=0;i<PhoneBar.N;i++)order[i]=i;
@@ -24,15 +24,31 @@ public final class PhoneBarTest {
             for(int i:order){if(b.wd[i]<=0)continue;
                 check(b.x[i]>=l+PhoneBar.PAD-.01f&&b.x[i]+b.wd[i]<=w-r-PhoneBar.PAD+.01f,at+": piece "+i+" inside the safe area");
                 check(b.x[i]>=last-.01f,at+": piece "+i+" over "+prev);last=b.x[i]+b.wd[i];prev=i;}
-            for(int i=0;i<PhoneBar.N;i++)if(b.wd[i]>0)for(int j=0;j<PhoneBar.N;j++)
+            if(bat<0)for(int i=0;i<PhoneBar.N;i++)if(b.wd[i]>0)for(int j=0;j<PhoneBar.N;j++)
                 if(PhoneBar.PRI[j]<PhoneBar.PRI[i]&&b.wd[j]==0&&!(j==PhoneBar.GEAR&&in.gear.isEmpty())&&!(j==PhoneBar.SIGNAL&&link==1))check(false,at+": "+i+" kept but "+j+" (before it) dropped");
             all++;
-            if(out!=null&&side==0){float dp=2.625f;int pw=Math.round(w*dp),ph=Math.round(h*dp);
+            if(out!=null&&side==0&&bat<0){float dp=2.625f;int pw=Math.round(w*dp),ph=Math.round(h*dp);
                 BufferedImage img=new BufferedImage(pw,ph,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
                 g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 PhoneBar.draw(new android.graphics.Canvas(g),pw,w>600?411*dp:ph*20,dp,0,0,0,in,1000);
                 new java.io.File(out).mkdirs();javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"bar_"+link+"_"+(int)w+".png"));}
         }
+        // the battery never pushes out another piece (owner 2026-12-08): every width, with and without it, the same pieces shown
+        for(float w:widths)for(int link=0;link<4;link++){in.link=link;float h=PhoneBar.height(Math.min(w,w>600?411:w));
+            in.batt=-1;PhoneBar b0=PhoneBar.layout(in,w,h,0,0);float[] w0=b0.wd.clone();in.batt=85;PhoneBar b1=PhoneBar.layout(in,w,h,0,0);
+            for(int i=0;i<PhoneBar.N;i++)if(b1.tight==0?!PhoneBar.SPARE[i]&&i!=PhoneBar.BATT&&i!=PhoneBar.BPCT:i==PhoneBar.LINK||i==PhoneBar.SPEED||i==PhoneBar.MENU||i==PhoneBar.SET||i==PhoneBar.LOGO)check((w0[i]>0)==(b1.wd[i]>0),w+"dp link "+link+": the battery pushed out piece "+i+" "+java.util.Arrays.toString(w0)+" / "+java.util.Arrays.toString(b1.wd)+" tight "+b1.tight);
+            check(b1.wd[PhoneBar.BPCT]==0||b1.wd[PhoneBar.BATT]>0,w+"dp: the percent only with the icon");}
+        in.link=0;in.batt=85;in.speed=87;
+        for(float w:new float[]{320,360,393,411,640,731,850,914}){PhoneBar bb=PhoneBar.layout(in,w,48,0,0);StringBuilder sb=new StringBuilder();for(int i=0;i<PhoneBar.N;i++)sb.append(bb.wd[i]>0?Math.round(bb.wd[i])+" ":"- ");System.out.println("battery at "+w+" dp: "+sb+" tight "+bb.tight);}
+        for(float w:new float[]{300,320,340,360,393,411})for(int link=0;link<4;link++){in.link=link;PhoneBar bb=PhoneBar.layout(in,w,48,0,0);   // owner 2026-12-08: Mi A1 portrait is 360 dp
+            check(bb.wd[PhoneBar.BATT]>0&&bb.wd[PhoneBar.LINK]>0&&bb.wd[PhoneBar.SPEED]>0&&bb.wd[PhoneBar.MENU]>0&&bb.wd[PhoneBar.SET]>0,w+" dp link "+link+": the battery, link, speed and both buttons");}
+        in.link=0;check(PhoneBar.layout(in,411,48,0,0).tight==0,"411 dp: nothing squeezed");
+        check(PhoneBar.layout(in,731,48,0,0).wd[PhoneBar.BATT]>0&&PhoneBar.layout(in,914,48,0,0).wd[PhoneBar.BPCT]>0,"landscape 16:9 the icon, 20:9 with the percent");
+        if(out!=null)for(int[] v:new int[][]{{85,1},{62,0},{9,0}})for(float w:new float[]{320,360,411,731,914}){in.batt=v[0];in.charging=v[1]!=0;float dp=2.625f,hh=PhoneBar.height(Math.min(w,w>600?411:w));
+            int pw=Math.round(w*dp),ph=Math.round(hh*dp);BufferedImage img=new BufferedImage(pw,ph,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            PhoneBar.draw(new android.graphics.Canvas(g),pw,w>600?411*dp:ph*20,dp,0,0,0,in,1000);javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"batt_"+v[0]+(v[1]!=0?"c":"")+"_"+(int)w+".png"));}
+        in.batt=85;in.charging=true;
         in.link=0;PhoneBar b=PhoneBar.layout(in,411,48,0,0);
         check(b.wd[PhoneBar.HZ]>0&&b.wd[PhoneBar.SET]>0&&b.wd[PhoneBar.MENU]>0,"a 411 dp portrait phone keeps the rate, ☷ and ⚙ (the delay gives way to the gear, owner 2026-12-08)");
         b=PhoneBar.layout(in,280,48,0,0);check(b.wd[PhoneBar.HZ]==0||b.wd[PhoneBar.SPEED]>0,"the rate goes before the speed");

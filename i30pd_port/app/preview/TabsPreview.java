@@ -131,6 +131,8 @@ public final class TabsPreview {
         rec.setPicker(true,true,(1<<2)|(1<<7)|(1<<12)|(1<<20));rec.setModeOptions(true,false);rec.setSound(true,0,0,0,SettingsLayout.SOUND_DEFAULT);
         int[] targets={ClusterPicker.F1+2,ClusterPicker.GAUGES,-1};   // SPORT set to the race page, ECO to the gauges
         for(int k=0;k<cats.length;k++){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k],rec,model,now,false,false);}
+        rec.btOutName="Mi A1";rec.btOutState="연결됨";rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_phone",rec,model,now,false,false);   // 진단 → 폰 연결, a phone chosen
+        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_phone_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.btOutName=null;rec.btOutState="";
         SpeedChime.kmh=105;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_chime_on",rec,model,now,false,false);SpeedChime.kmh=0;
         PlatePixels.wide="12가 3456";PlatePixels.narrow="I30N";   // 차량 색 with both plates set by the owner
         rec.setSettings(SettingsLayout.PAINT,"auto",-1,targets);save(out,"9_settings_paint_plates",rec,model,now,false,false);PlatePixels.wide="";PlatePixels.narrow="";

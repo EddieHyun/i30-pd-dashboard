@@ -245,6 +245,11 @@ public final class UiText {
         EN.put("−2분30초","-2m30s");
         EN.put("−30초","-30 s");
         EN.put("−5분","-5 min");
+        EN.put("ⓘ PIN 창: 양쪽 같은 값","ⓘ PIN box: same value on both");
+        EN.put("ⓘ 이 폰","ⓘ This phone");
+        EN.put("ⓘ 차 '신규 기기 추가' → 이 폰 선택 → 양쪽 숫자 확인","ⓘ Car 'Add new device' → this phone → same number on both");
+        EN.put("ⓘ 차 설정 → 진단 → 폰 연결 → 이 폰","ⓘ Car settings → Diagnostics → Phone link → this phone");
+        EN.put("ⓘ 차 확인 창: 내비·플로팅에 가려질 수 있음","ⓘ Car confirm box: may hide under navi or floating window");
         EN.put("▼ 아래에 더 있음","▼ More below");
         EN.put("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)","○ Where neighbouring gear curves cross = best shift point (grey = none, shift at the redline)");
         EN.put("☆ 버튼","☆ button");
@@ -306,6 +311,7 @@ public final class UiText {
         EN.put("검색 종료","Stop discovery");
         EN.put("검색 종료 실패","Could not stop discovery");
         EN.put("검색 종료 확인 실패","Could not confirm the scan stopped");
+        EN.put("검색 허용 거절됨","Visibility refused");
         EN.put("검색된 기기","Discovered devices");
         EN.put("게이지","Gauges");
         EN.put("게이지 ","Gauge ");
@@ -480,6 +486,7 @@ public final class UiText {
         EN.put("길안내 띠","Guidance band");
         EN.put("꺼져 있음","Off");
         EN.put("꺼짐","Off");
+        EN.put("꺼짐 · 켤 때 이 모양","Off · this shape when on");
         EN.put("끄기","Disable");
         EN.put("끊김","Disconnected");
         EN.put("끌기","Drag");
@@ -968,6 +975,8 @@ public final class UiText {
         EN.put("브레이크액","Brake fluid");
         EN.put("블로오프","Blow-off");
         EN.put("블루투스","Bluetooth");
+        EN.put("블루투스 권한 없음","No Bluetooth permission");
+        EN.put("블루투스 권한 없음 · 폰 설정 → 앱 → 권한","No Bluetooth permission · Phone settings → Apps → Permissions");
         EN.put("블루투스 권한 확인 불가","Bluetooth permission unknown");
         EN.put("블루투스 기기 검색·페어링","Bluetooth discovery and pairing");
         EN.put("블루투스 꺼짐","Bluetooth off");
@@ -975,6 +984,7 @@ public final class UiText {
         EN.put("블루투스 어댑터 없음","No Bluetooth adapter");
         EN.put("블루투스 없음","No Bluetooth");
         EN.put("블루투스 연결 설정","Bluetooth settings");
+        EN.put("블루투스 켜기 거절됨","Bluetooth on refused");
         EN.put("블루투스 켜짐","Bluetooth is on");
         EN.put("블루투스 확인 중","Checking Bluetooth");
         EN.put("비상","Hazard");
@@ -1389,6 +1399,7 @@ public final class UiText {
         EN.put("예: I30N · 비우면 i30 PD","e.g. I30N · empty = i30 PD");
         EN.put("예상","PREDICTED");
         EN.put("예상치 못한 작동","Unexpected operation");
+        EN.put("예시 값","Sample values");
         EN.put("예약","Booked");
         EN.put("예열 지킴이","Warm-up guard");
         EN.put("예열 플러그 제어 모듈 회로 이상","Glow plug control module circuit malfunction");
@@ -1630,6 +1641,7 @@ public final class UiText {
         EN.put("재생 중인 곡 없음","No track playing");
         EN.put("재생 파일","Replay file");
         EN.put("재생 파일 없음","No replay file");
+        EN.put("재시도 중","Retrying");
         EN.put("재시작","Restart");
         EN.put("재시작 사용 불가","Restart unavailable");
         EN.put("재시작 요청 보냄","Restart requested");
@@ -1875,6 +1887,7 @@ public final class UiText {
         EN.put("짧은 펄스 · 낮게","Short pulse · low");
         EN.put("차","Car");
         EN.put("차 i30pd_bt_out ← BT 주소","Car i30pd_bt_out ← BT address");
+        EN.put("차 값","Car values");
         EN.put("차 값 받는 중","Receiving car values");
         EN.put("차 값 받음","Car values in");
         EN.put("차 값 없음","No car values");
@@ -1887,7 +1900,9 @@ public final class UiText {
         EN.put("차 설정 받는 중","Getting the car's settings");
         EN.put("차 설정 백업","Car settings backup");
         EN.put("차 설정 백업 저장","Car settings backed up");
+        EN.put("차 설정 전체 · 기록·정비 빼고","All car settings · no records or service");
         EN.put("차 아끼기","Car care");
+        EN.put("차 찾는 중","Car search");
         EN.put("차 판정","Car decides");
         EN.put("차가 멈춘 것을 확인하지 못했습니다. 정차한 뒤 다시 누르세요.","Could not see the car standing. Stop, then tap again.");
         EN.put("차고","Garage");
@@ -1907,6 +1922,7 @@ public final class UiText {
         EN.put("차속 센서 이상","Vehicle speed sensor malfunction");
         EN.put("차속 신호 이상","Vehicle speed signal fault");
         EN.put("차에 되돌리기","Restore to car");
+        EN.put("차에 연결","Connect to car");
         EN.put("차임 소리","Chime sound");
         EN.put("차임 속도","Chime speed");
         EN.put("차체 자세 제어(VSM) CAN 신호 끊김","Stability control (VSM) CAN signal lost");
@@ -1989,6 +2005,7 @@ public final class UiText {
         EN.put("카세트 화면의 건반: 재생·일시정지는 철컥, 곡 넘김은 딸깍 · 엔진 사운드와 별개","Cassette screen keys: play and pause latch with a clunk, a track skip clicks · separate from the engine sound");
         EN.put("카키","Khaki");
         EN.put("칸"," cells");
+        EN.put("칸 %d","Cell %d");
         EN.put("칸 1","Cell 1");
         EN.put("칸 1 모양","Cell 1 style");
         EN.put("칸 2","Cell 2");
@@ -2003,6 +2020,7 @@ public final class UiText {
         EN.put("칸 6 모양","Cell 6 style");
         EN.put("칸 7","Cell 7");
         EN.put("칸 7 모양","Cell 7 style");
+        EN.put("칸 값","Cell values");
         EN.put("칸 값 바꾸기","Change value");
         EN.put("칸 구성","Tiles");
         EN.put("칸 막대","Segments");
@@ -2013,6 +2031,7 @@ public final class UiText {
         EN.put("칸 편집","Edit tiles");
         EN.put("칸 편집 안내","Edit tiles");
         EN.put("칸을 누르면 값 바꾸기","Tap a cell to change its value");
+        EN.put("칸을 누르면 고르기","Tap a cell to pick");
         EN.put("캠 위치 센서 A(흡기) 범위·성능 이상","Camshaft position sensor A (intake) range/performance");
         EN.put("캠 위치 센서 A(흡기) 회로 이상","Camshaft position sensor A (intake) circuit malfunction");
         EN.put("캠 위치 센서 B(배기) 범위·성능 이상","Camshaft position sensor B (exhaust) range/performance");
@@ -2142,6 +2161,7 @@ public final class UiText {
         EN.put("페리","Ferry");
         EN.put("페어링","Pair");
         EN.put("페어링 상태 확인 불가","Pairing state unknown");
+        EN.put("페어링 안 됨","Not paired");
         EN.put("페어링 요청 · PIN 창은 차량 화면에서 확인","Pairing requested · confirm the PIN on the car screen");
         EN.put("페어링 요청 거부됨","Pairing refused");
         EN.put("페어링 요청 실패: ","Pairing request failed: ");
@@ -2149,6 +2169,8 @@ public final class UiText {
         EN.put("페어링 진행 중","Pairing in progress");
         EN.put("페어링된 기기","Paired devices");
         EN.put("페어링된 기기 없음","No paired devices");
+        EN.put("페어링된 폰 고르기 · 세컨드 디스플레이 앱","Pick a paired phone · Second display app");
+        EN.put("페어링된 폰 없음 · 순정 '신규 기기 추가'로 먼저","No paired phone · pair in stock 'Add new device' first");
         EN.put("페어링됨","Paired");
         EN.put("페어링만 · 연결은 각 앱에서","Pairing only · connect in each app");
         EN.put("페이지","Pages");
@@ -2164,6 +2186,7 @@ public final class UiText {
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
         EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
+        EN.put("폰 연결","Phone link");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");
         EN.put("폴라 화이트","Polar White");
@@ -2237,6 +2260,7 @@ public final class UiText {
         EN.put("확인","OK");
         EN.put("확인 불가","Unknown");
         EN.put("확인 실패","Check failed");
+        EN.put("확인 중","Checking");
         EN.put("확인 중…","Checking…");
         EN.put("확인하지 않은 amossu입니다","An amossu this app has not checked");
         EN.put("확정","Confirmed");

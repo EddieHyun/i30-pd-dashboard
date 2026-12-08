@@ -50,7 +50,30 @@ public final class VehicleDash extends View implements Runnable {
     // ---- 진단 → USB 디버깅: '내 앱''s switch (UsbDebugControl) in the dashboard, and the start-up option (BootReceiver) ----
     private long usbReadAt=Long.MIN_VALUE/2;private boolean usbBusy;
     private void usbRefresh(){usbReadAt=SystemClock.elapsedRealtime();renderer.usbStatus=UsbDebugControl.status();
-        renderer.usbAtBoot=activity.getSharedPreferences("pit_vehicle_ui",0).getBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,false);}
+        renderer.usbAtBoot=activity.getSharedPreferences("pit_vehicle_ui",0).getBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,false);
+        String mac=CarBtOut.chosen();renderer.btOutName=mac==null?null:btName(mac);
+        renderer.btOutState=mac==null?"":CarBtOut.connected?"연결됨":CarBtOut.running()?"재시도 중":"대기";}
+    private static void btOutChoose(String mac){CarBtOut.choose(mac);if(engineOn&&engineCtx!=null)cfgWatch(engineCtx,CarOutlet.open||CarOutlet.btOpen);}
+    /** A paired device's name, else its address. */
+    private static String btName(String mac){
+        try{android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();String n=ad==null?null:ad.getRemoteDevice(mac).getName();return n==null||n.length()==0?mac:n;}
+        catch(RuntimeException e){return mac;}
+    }
+    /** 진단 → 폰 연결: the paired devices (the stock 신규 기기 추가 pairs them), then 끄기. Written to /sdcard/i30pd_bt_out at once. */
+    private void phoneAsk(){
+        android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+        final java.util.List<String> macs=new java.util.ArrayList<String>();java.util.List<String> names=new java.util.ArrayList<String>();
+        String cur=CarBtOut.chosen();
+        if(ad!=null&&ad.isEnabled())for(android.bluetooth.BluetoothDevice d:ad.getBondedDevices()){
+            macs.add(d.getAddress());String n=d.getName();names.add((d.getAddress().equalsIgnoreCase(cur)?"✓ ":"")+(n==null||n.length()==0?d.getAddress():n)+"  "+d.getAddress());}
+        android.app.AlertDialog.Builder b=new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("폰 연결"));
+        if(macs.isEmpty())b.setMessage(UiText.t(ad==null||!ad.isEnabled()?"블루투스 꺼짐":"페어링된 폰 없음 · 순정 '신규 기기 추가'로 먼저"));
+        else b.setItems(names.toArray(new String[0]),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+            btOutChoose(macs.get(w));usbRefresh();invalidate();}});
+        if(cur!=null)b.setNeutralButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+            btOutChoose(null);usbRefresh();invalidate();}});
+        b.setNegativeButton(UiText.t("취소"),null).show();
+    }
     /** Asks first both ways: ON takes the USB port from the CarPlay dongle, OFF can cut a PC or Pi off. */
     private void usbAsk(){
         if(usbBusy)return;usbRefresh();
@@ -1526,6 +1549,7 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.DIAG_CLEAR){clearTestFiles();break;}
                     if(i==SettingsLayout.DIAG_BACKUP){usbBackupAsk();break;}
                     if(i==SettingsLayout.DIAG_POWER){powerAsk();break;}
+                    if(i==SettingsLayout.DIAG_PHONE){phoneAsk();break;}
                     if(i==SettingsLayout.DIAG_USB_BOOT){renderer.usbAtBoot=!renderer.usbAtBoot;e.putBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,renderer.usbAtBoot);break;}
                     if(i==SettingsLayout.DIAG_HUB){   // the hub app ('내 앱'); a plain launch, nothing is changed
                         android.content.Intent hub=activity.getPackageManager().getLaunchIntentForPackage("com.veloster.carplayhub");

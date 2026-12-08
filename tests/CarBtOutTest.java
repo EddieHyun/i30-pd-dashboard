@@ -12,6 +12,14 @@ public final class CarBtOutTest {
         t=CarOutlet.btTarget(" B8:27:EB:80:30:90");check(t!=null&&t[1].equals("22"),"default channel 22");
         check(CarOutlet.btTarget("B8:27:EB:80:30:90 99")[1].equals("22")&&CarOutlet.btTarget("B8:27:EB:80:30:90 x")[1].equals("22"),"bad channel -> 22");
         check(CarOutlet.btTarget("b8:27:eb:80:30:90 SDP")[1].equals("0"),"sdp -> 0 (by UUID)");
+        java.io.File ff=java.io.File.createTempFile("bt_out",null);   // 설정 → 진단 → 폰 연결: "<MAC> sdp", 끄기 deletes
+        CarOutlet.btWrite(ff,"aa:bb:cc:dd:ee:01");
+        t=CarOutlet.btTarget(new String(java.nio.file.Files.readAllBytes(ff.toPath()),"UTF-8"));
+        check(t!=null&&t[0].equals("AA:BB:CC:DD:EE:01")&&t[1].equals("0"),"chosen phone -> sdp line");
+        CarOutlet.btWrite(ff,null);check(!ff.exists(),"끄기 removes the file");
+        CarOutlet.btWrite(ff,null);check(!ff.exists(),"끄기 twice: fine");
+        boolean bad=false;try{CarOutlet.btWrite(ff,"phone");}catch(IllegalArgumentException e){bad=true;}
+        check(bad&&!ff.exists(),"not an address: refused, nothing written");
         check(CarOutlet.btTarget("")==null&&CarOutlet.btTarget(null)==null&&CarOutlet.btTarget("pi")==null,"no address, off");
         final Telemetry m=new Telemetry();m.tm(0,3000,true,1000);CarEngine.tick(m,1000,0);
         final java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();

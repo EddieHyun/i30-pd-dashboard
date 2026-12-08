@@ -398,6 +398,7 @@ final class Board extends View {
         java.util.Calendar cal=java.util.Calendar.getInstance();int hh=cal.get(java.util.Calendar.HOUR_OF_DAY),mm=cal.get(java.util.Calendar.MINUTE);
         in.clock=(a.cfg.clock12?String.valueOf((hh+11)%12+1):(hh<10?"0":"")+hh)+":"+(mm<10?"0":"")+mm;
         in.page=pageName();in.editing=editing;in.logo=com.veloster.vehicle.PitRenderer.headerLogo;in.logoN=com.veloster.vehicle.PitRenderer.headerLogoN;in.rec=a.recorder.on();
+        in.batt=a.batt;in.charging=a.charging;
     }
     private static float val(Telemetry.Sample[] q,int i){return q!=null&&i<q.length&&q[i].valid&&!Float.isNaN(q[i].value)?Telemetry.displayValue(i,q[i].value):Float.NaN;}
     private void chrome(Canvas c,int w,int h,long now){

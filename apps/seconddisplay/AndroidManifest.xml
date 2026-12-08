@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.i30pd.seconddisplay" android:versionCode="6" android:versionName="0.6">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.i30pd.seconddisplay" android:versionCode="11" android:versionName="0.11">
     <!-- targetSdk 25 (scripts/build.py): BLUETOOTH is granted at install time (no runtime prompt, also on Android 12+), and the
          POWER_CONNECTED receiver below still gets the broadcast (manifest receivers for it end at targetSdk 26) -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
