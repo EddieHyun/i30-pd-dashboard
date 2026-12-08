@@ -1,0 +1,85 @@
+package com.i30pd.seconddisplay;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** The dashboard's outlet lines (CarOutlet, protocol 2): {"hello":2,..}, {"labels":[..]} (the key list), then
+ *  {"seq":..,"shift":..,"v":[..]} with the values in labels order (null when not valid), {"hb":at} after a quiet second,
+ *  {"pong":t} / {"ack":..} answering our commands. Protocol 1 senders (no hello, no heartbeat) read the same. Lines it does
+ *  not know are skipped. Plain Java so the host tests run it. Not thread-safe: one reader thread feeds it. */
+public final class Frame {
+    private static final Pattern STR=Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""),
+        FIELD=Pattern.compile("\"(\\w+)\":(\"[^\"]*\"|true|false|-?[0-9.eE+-]+)");
+    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9,POWER=10;
+    /** What only a live line may change: the car's settings, curve, meter, records and answers (a replay of an old drive is not this car now). */
+    public static boolean liveOnly(int kind){return kind==CFG||kind==POWER||kind==TAXI||kind==MAINT||kind==ACK;}
+    /** The last cfg line's values (null in it: back to the default) and whether it was the whole set. */
+    public Map<String,Object> cfg;public boolean cfgFull;
+    /** The last taxi line's values (protocol 4: the head unit's meter, TaxiCluster.line). */
+    public Map<String,Object> taxi;
+    /** Protocol 5: the last {"maint"} line (the car's 정비 records, odometer, change times) and the last ack line as JSON. */
+    public Map<String,Object> maint,ack;
+    /** The last {"power"} line's curve (PowerCurve.encode()): the car's learned 출력·토크. */
+    public String power;
+    private String[] labels;
+    /** Values by label of the last state line; null until labels and a state line came. */
+    public Map<String,Double> values;
+    /** seq, at, fuel, trans, shift, leds, downs of the last state line, as text; hello's and ack's fields too. */
+    public final Map<String,String> fields=new HashMap<String,String>();
+    /** What the last line was (NONE: not ours). */
+    public int kind;
+    /** The sender's protocol (1 until a hello says more), its torque unit (Telemetry.setTorqueUnit), the last pong's t. */
+    public int proto=1,torque;public long pong=-1;
+
+    public String[] labels(){return labels;}
+
+    /** One line; false unless it was a state line (garbage, a state line before any labels, the other kinds: see kind).
+     *  A recording's "<ms> " prefix is skipped. */
+    public boolean feed(String line){
+        kind=NONE;
+        if(line==null)return false;int b=line.indexOf('{');if(b<0)return false;line=line.substring(b).trim();
+        if(line.startsWith("{\"labels\":[")){
+            java.util.ArrayList<String> l=new java.util.ArrayList<String>();Matcher m=STR.matcher(line.substring(10));
+            while(m.find())l.add(m.group(1).replace("\\\"","\"").replace("\\\\","\\"));
+            labels=l.toArray(new String[0]);kind=LABELS;return false;
+        }
+        if(line.startsWith("{\"hello\":")){fields(line);proto=num("hello",1);torque=num("torque",0);kind=HELLO;return false;}
+        if(line.startsWith("{\"hb\":")){kind=HEARTBEAT;return false;}
+        if(line.startsWith("{\"power\":")){fields(line);power=fields.get("c");kind=POWER;return false;}
+        if(line.startsWith("{\"pong\":")){fields(line);try{pong=Long.parseLong(fields.get("pong"));}catch(NumberFormatException e){pong=-1;}kind=PONG;return false;}
+        if(line.startsWith("{\"ack\":")){fields(line);try{ack=com.veloster.vehicle.SettingsBackup.parseJson(line);}catch(RuntimeException e){ack=null;}kind=ACK;return false;}
+        if(line.startsWith("{\"maint\":")){
+            try{maint=com.veloster.vehicle.SettingsBackup.parseJson(line);kind=MAINT;}catch(RuntimeException e){/* a broken line: skipped */}
+            return false;}
+        if(line.startsWith("{\"cfg\":")){   // protocol 3: the dashboard's screen settings, all ("full") or what changed
+            try{Map<String,Object> j=com.veloster.vehicle.SettingsBackup.parseJson(line);Object v=j.get("v");
+                if(v instanceof Map){@SuppressWarnings("unchecked") Map<String,Object> m=(Map<String,Object>)v;cfg=m;cfgFull=Boolean.TRUE.equals(j.get("full"));kind=CFG;}}
+            catch(RuntimeException e){/* a broken line: skipped */}
+            return false;}
+        if(line.startsWith("{\"taxi\":")){
+            try{Map<String,Object> j=com.veloster.vehicle.SettingsBackup.parseJson(line);if(j!=null){taxi=j;kind=TAXI;}}
+            catch(RuntimeException e){/* a broken line: skipped */}
+            return false;}
+        int v=line.indexOf("\"v\":[");
+        if(labels==null||v<0)return false;
+        int e=line.indexOf(']',v);if(e<0)return false;
+        String[] p=line.substring(v+5,e).split(",");
+        Map<String,Double> out=new HashMap<String,Double>();
+        for(int i=0;i<p.length&&i<labels.length;i++){
+            String s=p[i].trim();if(s.isEmpty()||s.equals("null"))continue;
+            try{out.put(labels[i],Double.valueOf(s));}catch(NumberFormatException x){/* skip one bad value */}
+        }
+        fields(line.substring(0,v));
+        values=out;kind=STATE;return true;
+    }
+    private void fields(String s){fields.clear();Matcher m=FIELD.matcher(s);   // this line's only: no stale "shift", no growth from noise
+        while(m.find())fields.put(m.group(1),m.group(2).replace("\"",""));}
+    private int num(String k,int d){try{return Integer.parseInt(fields.get(k));}catch(RuntimeException e){return d;}}
+
+    /** A command line for the sender (CarOutlet.command). */
+    public static String ping(long t){return "{\"cmd\":\"ping\",\"t\":"+t+"}";}
+    public static String taxi(String a){return "{\"cmd\":\"taxi\",\"a\":\""+a+"\"}";}
+    public static String rec(boolean on){return "{\"cmd\":\"rec\",\"on\":"+on+"}";}
+}

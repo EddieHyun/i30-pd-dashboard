@@ -17,7 +17,7 @@ public final class ClusterPicker {
         "비행기 엔진 계기판","카세트 데크","우주선 워프","GPS 랩 타이머","Λ RPM·속도계","연비·연료비","원형 RPM·다운시프트",
         "크롬 원형 바늘","사이버펑크 네온","3D 모델·램프·핸들 연동","도트 드라이브 화면","소모품 · 교환 주기","","80년대 · 좌우를 눌러 바꾸기","출력·토크 곡선 · 견인력 · 풀가속"};
     public static final String[] DESC=java.util.Arrays.copyOf(ALL_DESC,NAMES.length);
-    public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NEON=27,MAINT=30,RETRO8=32,POWER=33,COUNT=NAMES.length,COLS=6,SLOTS=36;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
+    public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,TAXI=11,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NEON=27,MAINT=30,RETRO8=32,POWER=33,COUNT=NAMES.length,COLS=6,SLOTS=36;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
     /** Screens that are their own Android views over the dashboard (VehicleDash.syncOverlay), not PitRenderer pages. */
     public static final int CAR3D=28,NEON_DRIVE=29;   // 2026-11-27: 내 차 and 네온 드라이브 before WRC, so the stable release (without WRC) has the same numbers
     /** WRC's number on the test build. This build has no WRC: a test build's saved order, mask or screen may hold it, and

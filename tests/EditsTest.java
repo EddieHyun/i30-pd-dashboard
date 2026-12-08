@@ -1,0 +1,47 @@
+import com.i30pd.seconddisplay.Edits;
+import com.i30pd.seconddisplay.Frame;
+import com.veloster.vehicle.CarOutlet;
+import com.veloster.vehicle.MaintItems;
+import com.veloster.vehicle.RemoteEdits;
+import java.util.List;
+
+/** 폰에서 편집 → 차 (Edits ↔ RemoteEdits through Frame): edits made away wait as 보낼 것 and survive a restart; on a
+ *  connection nothing goes before the car's values; the newer edit of an item replaces the waiting one; a setting waits
+ *  while driving and is applied when the car stops; the car's later change wins; a refusal comes back with its reason. */
+public final class EditsTest {
+    private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    public static void main(String[] a){
+        RemoteEditsTest.Car car=new RemoteEditsTest.Car();car.speed=50;
+        Edits e=new Edits();Frame f=new Frame();
+        // away from the car
+        e.maint(MaintItems.Id.OIL,51000,20261201,-1,-1,0,1000);
+        e.maint(MaintItems.Id.OIL,51500,20261202,-1,-1,0,1100);   // typed again: replaces
+        e.maint(MaintItems.Id.AIR,60000,0,-1,-1,0,1200);           // above the odometer: the car refuses it
+        e.setting("theme","red",1300);
+        check(e.pending.size()==3,"three waiting (the newer oil replaced the older)");
+        Edits back=new Edits();back.load(e.save());check(back.pending.size()==3&&back.pending.get(0).line.equals(e.pending.get(0).line),"kept across a restart");
+        e=back;
+        check(e.due().isEmpty(),"connected but no car values yet: nothing goes");
+        // the car's values first
+        check(f.feed(""+RemoteEdits.line(car,CarOutlet.SYNC))==false&&f.kind==Frame.MAINT,"the maint line parsed");
+        e.car(f.maint);check(e.odo()==52000,"the car's odometer");
+        List<String> out=e.due();check(out.size()==3&&e.due().isEmpty(),"then each once");
+        for(String l:out){String ack=RemoteEdits.edit(l,car);if(ack!=null){f.feed(ack);check(f.kind==Frame.ACK,"ack parsed");e.ack(f.ack);}}
+        check(MaintItems.load(car.store(),MaintItems.Id.OIL).km==51500,"the newer oil edit saved");
+        check(e.pending.size()==1&&e.pending.get(0).waiting,"the theme waits (driving)");
+        check(e.results.get(0).startsWith("theme")&&e.results.get(1).contains("거절")&&e.results.get(1).contains("계기판"),"results: "+e.results);
+        // the link drops, comes back: the waiting one goes again; the car stops and applies it
+        e.offline();check(e.due().isEmpty(),"away again: nothing");
+        f.feed(RemoteEdits.line(car,CarOutlet.SYNC));e.car(f.maint);out=e.due();check(out.size()==1,"the waiting theme again");
+        String ack=RemoteEdits.edit(out.get(0),car);f.feed(ack);e.ack(f.ack);
+        car.speed=0;for(String l:RemoteEdits.tick(car)){f.feed(l);e.ack(f.ack);}
+        check(e.pending.isEmpty()&&"red".equals(car.prefs.get("theme"))&&e.results.get(0).contains("적용됨"),"applied when stopped: "+e.results);
+        // the car changed it later: its value stays, one line says so
+        car.at.put("clock_12h",5000L);e.setting("clock_12h",true,4000);
+        f.feed(RemoteEdits.line(car,CarOutlet.SYNC));e.car(f.maint);
+        for(String l:e.due()){f.feed(RemoteEdits.edit(l,car));e.ack(f.ack);}
+        check(e.pending.isEmpty()&&e.results.get(0).contains("차 값 유지"),"car later: "+e.results.get(0));
+        check(e.carRec(MaintItems.Id.OIL).km==51500,"the car's record as the phone shows it");
+        System.out.println("PASS EditsTest: away queue, values first, replace, wait, reconnect, car later, refusal");
+    }
+}

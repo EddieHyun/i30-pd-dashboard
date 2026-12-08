@@ -259,8 +259,7 @@ public final class VehicleDash extends View implements Runnable {
      *  (SettingsLayout.SOUND_VOLUME on: volume, pop rate, turbo whistle, blow-off in %, latency compensation in ms). */
     private boolean soundOn;private static int soundRoute;private int soundEngine,soundExhaust;
     private final int[] soundVals=SettingsLayout.SOUND_DEFAULT.clone();
-    private static final String[] SOUND_KEYS={"engine_sound_volume","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov","engine_sound_lead_ms",
-        "engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"};
+    private static final String[] SOUND_KEYS=SoundSettings.SOUND_KEYS;
     /** The − / + value of a 사운드 row (SettingsLayout.SOUND_VOLUME..SOUND_LEAD). */
     private int soundVal(int row){return soundVals[row-SettingsLayout.SOUND_VOLUME];}
     private EngineSound sound;
@@ -561,6 +560,21 @@ public final class VehicleDash extends View implements Runnable {
                 p.edit().putBoolean(SettingsBackup.ASKED,true).apply();
             }}).show();
     }
+    /** The phone's settings (RemoteEdits, CarOutlet.SYNC) in place, read as the start reads them; the kept bitmaps go so
+     *  every screen draws in the new look (a theme change fades, Crossfade). An unreadable value: the restart as before. */
+    private void applySynced(){
+        SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);
+        try{Theme.select(p.getString("theme","n"));CarPaint.select(p.getString("car_paint","blue"));Weather.selectSky(p.getString("sky_8bit","auto"));
+            modeColor=p.getBoolean("mode_color",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);
+            Telemetry.setTorqueUnit(p.getInt("torque_unit",0));RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));renderer.clock12=p.getBoolean("clock_12h",false);
+            shiftTarget=p.getInt("shift_target",0);redline=p.getInt("redline",0);VehicleProfile.setRedline(redline);FloatPanel.shiftTarget=shiftTarget;
+            AnalogCluster.style=p.getInt("analog_look",0);RetroCluster.style=RetroCluster.validStyle(p.getInt("retro_style",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
+            EcoCluster.l100=p.getBoolean("eco_l100",false);EcoCluster.coins=p.getBoolean("eco_coins",false);speedCalLoad(p);
+            for(int i=0;i<Telemetry.LABELS.length;i++)try{overviewLayout.style(i,p.getInt("overview_style_"+i,2));}catch(IllegalArgumentException e){/* kept */}
+            for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
+        catch(ClassCastException e){restartApp();return;}
+        renderer.trim();invalidate();
+    }
     /** Everything read its settings at start: a new process reads the restored ones. */
     private void restartApp(){
         com.veloster.dashboard.BootReceiver.reportWayBack(activity);   // a restored or imported floating window off: 내 앱 may need its edge button
@@ -576,11 +590,7 @@ public final class VehicleDash extends View implements Runnable {
         for(String r:SettingsBackup.USB_ROOTS)if(mounts.contains(" "+r+" ")&&new java.io.File(r).isDirectory())return new java.io.File(r);
         return null;
     }
-    private java.util.Map<String,java.util.Map<String,?>> usbPrefs(){
-        java.util.Map<String,java.util.Map<String,?>> all=new java.util.TreeMap<String,java.util.Map<String,?>>();
-        for(String f:SettingsBackup.USB_PREFS){java.util.Map<String,?> m=activity.getSharedPreferences(f,0).getAll();if(!m.isEmpty())all.put(f,m);}
-        return all;
-    }
+    private java.util.Map<String,java.util.Map<String,?>> usbPrefs(){return prefFiles(activity);}
     private void toastUi(final String text){activity.runOnUiThread(new Runnable(){public void run(){Toast.makeText(activity,text,Toast.LENGTH_LONG).show();}});}
     /** One 진단 row (a ninth would make the rows too short to tap): the two ways, named, in a dialog. */
     private void usbBackupAsk(){
@@ -626,15 +636,24 @@ public final class VehicleDash extends View implements Runnable {
                 +UiText.t("바뀌는 것")+": "+groups+what.substring(what.lastIndexOf(" ("))+"\n\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 그대로 · 앱이 다시 시작됩니다"))
             .setPositiveButton(UiText.t("가져오기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 if(driving()){Toast.makeText(activity,UiText.t("주행 중에는 할 수 없습니다 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
-                for(java.util.Map.Entry<String,java.util.Map<String,Object>> f:after.entrySet()){
-                    SharedPreferences.Editor ed=activity.getSharedPreferences(f.getKey(),0).edit().clear();
-                    for(java.util.Map.Entry<String,Object> e:f.getValue().entrySet()){Object o=e.getValue();
-                        if(o instanceof Integer)ed.putInt(e.getKey(),(Integer)o);else if(o instanceof Boolean)ed.putBoolean(e.getKey(),(Boolean)o);
-                        else if(o instanceof Float)ed.putFloat(e.getKey(),(Float)o);else if(o instanceof Long)ed.putLong(e.getKey(),(Long)o);else ed.putString(e.getKey(),(String)o);}
-                    ed.commit();}
+                importFiles(activity,after);
                 android.util.Log.i("VehicleDash","settings import: "+SettingsBackup.changes(cur,after));
                 restartApp();}})
             .setNegativeButton(UiText.t("취소"),null).show();
+    }
+    /** The imported preference files written (each cleared first): the USB import and the phone's 되돌리기. */
+    static void importFiles(android.content.Context c,java.util.Map<String,java.util.Map<String,Object>> after){
+        for(java.util.Map.Entry<String,java.util.Map<String,Object>> f:after.entrySet()){
+            SharedPreferences.Editor ed=c.getSharedPreferences(f.getKey(),0).edit().clear();
+            for(java.util.Map.Entry<String,Object> e:f.getValue().entrySet()){Object o=e.getValue();
+                if(o instanceof Integer)ed.putInt(e.getKey(),(Integer)o);else if(o instanceof Boolean)ed.putBoolean(e.getKey(),(Boolean)o);
+                else if(o instanceof Float)ed.putFloat(e.getKey(),(Float)o);else if(o instanceof Long)ed.putLong(e.getKey(),(Long)o);else ed.putString(e.getKey(),(String)o);}
+            ed.commit();}
+    }
+    static java.util.Map<String,java.util.Map<String,?>> prefFiles(android.content.Context c){
+        java.util.Map<String,java.util.Map<String,?>> all=new java.util.TreeMap<String,java.util.Map<String,?>>();
+        for(String f:SettingsBackup.USB_PREFS){java.util.Map<String,?> m=c.getSharedPreferences(f,0).getAll();if(!m.isEmpty())all.put(f,m);}
+        return all;
     }
     /** Eco's big bitmaps on a background thread, so the first Eco frame does not build them. */
     private boolean ecoHidden(){return (hidden&(1L<<ClusterPicker.ECO))!=0;}
@@ -914,10 +933,22 @@ public final class VehicleDash extends View implements Runnable {
         if(engineLoop==null){android.os.HandlerThread t=new android.os.HandlerThread("car-engine");t.start();engineLoop=new android.os.Handler(t.getLooper());mainLoop=new android.os.Handler(android.os.Looper.getMainLooper());}   // made at the first start: after the boot rush
         engineOn=on;engineLoop.removeCallbacks(ENGINE);engineLoop.removeCallbacks(ARRIVED);PACE.ticked(Long.MIN_VALUE/2);   // pending cleared: a stopped engine dropped its queued tick
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
-        inputLog(on);outlet(on);
+        inputLog(on);outlet(on);CarBtOut.set(on);cfgWatch(engineCtx,on&&(CarOutlet.open||CarOutlet.btOpen));
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
         Gps.hold(engineCtx,ENGINE,on);
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
+    }
+    /** While an outlet is up: the screen settings a second display follows (CarOutlet.config), read once and then only from
+     *  the preferences' change callbacks (main thread, at a settings save), never polled. Held here: the callback is weak. */
+    private static android.content.SharedPreferences.OnSharedPreferenceChangeListener cfgWatch;
+    private static void cfgWatch(final android.content.Context c,boolean on){
+        final SharedPreferences ui=c.getSharedPreferences("pit_vehicle_ui",0),lang=c.getSharedPreferences("ui_language",0);
+        if(on==(cfgWatch!=null))return;
+        if(!on){ui.unregisterOnSharedPreferenceChangeListener(cfgWatch);lang.unregisterOnSharedPreferenceChangeListener(cfgWatch);cfgWatch=null;return;}
+        cfgWatch=new android.content.SharedPreferences.OnSharedPreferenceChangeListener(){public void onSharedPreferenceChanged(SharedPreferences p,String k){
+            if(p==lang||CarOutlet.synced(k))CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));}};
+        ui.registerOnSharedPreferenceChangeListener(cfgWatch);lang.registerOnSharedPreferenceChangeListener(cfgWatch);
+        CarOutlet.config(ui.getAll(),com.veloster.i18n.LanguageSettings.selection(c));
     }
     /** 데이터 엔진 6단계: CarOutlet on the local socket "i30pd_engine" while /sdcard/i30pd_engine_out exists (looked at when the
      *  tick starts; off by default). The Pi or a phone reads it through `adb forward tcp:7310 localabstract:i30pd_engine`. */
@@ -987,12 +1018,67 @@ public final class VehicleDash extends View implements Runnable {
             if(CarEngine.downSound>=0&&beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f)){downsRung++;soundLog("downshift to "+CarEngine.downGear,st,d,shown);}}
         if(CarEngine.chimeDue&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         ClusterRenderer.meters(st.samples,st.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
+        if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);}
         soundTick(engineCtx);
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
          if(!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("speed_cal_ratio",r).putInt("speed_cal_samples",n).apply();}}
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's peaks and line graphs go on while it is down (its own tick records them when up)
+    }
+    private static int taxiStatus=-1;private static long taxiAt;
+    /** The outlet's taxi meter: the phone's presses (a tap on the 운행 button or the receipt), then the meter's line, at once
+     *  when 운행·종료 changed and at most once a second otherwise (CarOutlet.taxi). Main thread, like the screen's taps. */
+    static void taxiOut(long now){
+        for(String a;(a=CarOutlet.taxiCmds.poll())!=null;)ClusterRenderer.TAXI.press(a);
+        int s=ClusterRenderer.TAXI.status();
+        if(CarOutlet.clients.get()==0){taxiStatus=-1;return;}   // nobody reads it: not built (the next client gets one at once)
+        if(s!=taxiStatus||now-taxiAt>=1000||now<taxiAt){taxiStatus=s;taxiAt=now;CarOutlet.taxi(ClusterRenderer.TAXI.line());}
+    }
+    // ---- 세컨드 디스플레이 편집 (RemoteEdits, protocol 5): the phone's 정비 and settings edits, on this thread like a tap ----
+    private static long editsLineAt=Long.MIN_VALUE/2;   // /2: now-it stays positive (MIN_VALUE wrapped, and the first line waited)
+    private static Telemetry.Sample[] editS;   // the tick's snapshot
+    private static final RemoteEdits.Car EDIT_CAR=new RemoteEdits.Car(){
+        public float speed(){Telemetry.Sample[] s=editS;Telemetry.Sample q=s==null?null:s[7];return q!=null&&q.valid?q.value:Float.NaN;}
+        public float odo(){Telemetry.Sample[] s=editS;Telemetry.Sample q=s==null?null:s[Telemetry.ODOMETER];return q!=null&&q.valid&&q.value>0?q.value:Float.NaN;}
+        public int today(){return MaintItems.today();}
+        public long now(){return System.currentTimeMillis();}
+        public MaintItems.Store store(){return maintStore;}
+        public Object pref(String k){return engineCtx.getSharedPreferences("pit_vehicle_ui",0).getAll().get(k);}
+        /** When the car's value last changed. The listener (maintAttach) stamps changes while the dashboard runs; a change
+         *  made without it (the floating window, an import, an older version) shows as a value that differs from the last
+         *  one seen ("v:" + key) and is stamped now (later than it was: the car's value is favoured). */
+        public long prefAt(String k){SharedPreferences a=engineCtx.getSharedPreferences(SYNC_AT,0);String cur=String.valueOf(pref(k)),was=a.getString("v:"+k,null);
+            if(was!=null&&!was.equals(cur)){long t=System.currentTimeMillis();a.edit().putLong(k,t).putString("v:"+k,cur).apply();return t;}
+            if(was==null)a.edit().putString("v:"+k,cur).apply();
+            return a.getLong(k,0);}
+        public void apply(java.util.Map<String,Object> v,java.util.Map<String,Long> at){
+            SharedPreferences.Editor e=engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit(),ea=engineCtx.getSharedPreferences(SYNC_AT,0).edit();
+            for(java.util.Map.Entry<String,Object> x:v.entrySet()){Object o=x.getValue();String k=x.getKey();
+                if(o instanceof Integer)e.putInt(k,(Integer)o);else if(o instanceof Boolean)e.putBoolean(k,(Boolean)o);else if(o instanceof Float)e.putFloat(k,(Float)o);else e.putString(k,String.valueOf(o));
+                ea.putLong(k,at.get(k));ea.putString("v:"+k,String.valueOf(o));}
+            applyingRemote=true;try{e.commit();ea.commit();}finally{applyingRemote=false;}
+            final VehicleDash d=current.get();final boolean lang=v.containsKey("language");boolean snd=false;for(String k:v.keySet())snd|=SoundSettings.remote(k)!=null;final boolean again=lang||snd;
+            if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){if(again)d.restartApp();else d.applySynced();}},again?1500:0);   // 소리: read with the view (as the language)   // language: every string is read at start (as the USB import); the answers go out first
+        }
+        public String backupJson(){String v="";try{v=engineCtx.getPackageManager().getPackageInfo(engineCtx.getPackageName(),0).versionName;}catch(Exception e){/* "" */}
+            return SettingsBackup.toJson(v,new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date()),prefFiles(engineCtx));}
+        public void restore(java.util.Map<String,Object> json){   // as the USB import: the files, then the app again (the answer goes out first)
+            importFiles(engineCtx,SettingsBackup.imported(json,prefFiles(engineCtx)));android.util.Log.i("VehicleDash","settings restore from the phone");
+            final VehicleDash d=current.get();if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){d.restartApp();}},1500);}
+        public void notice(String text){PitRenderer.maintBanner=text;PitRenderer.maintBannerUntil=0;
+            engineCtx.getSharedPreferences(SYNC_AT,0).edit().putString(NOTICE,text).apply();}   // shown again after the restart (maintAttach)
+    };
+    static final String SYNC_AT="remote_sync_at",NOTICE="notice";
+    private static volatile boolean applyingRemote;
+    /** The phone's edits, then the settings waiting for 0 km/h, then (every 2 s at most, only when it differs) the records line. */
+    static void editsOut(Telemetry.Sample[] s,long now){
+        if(maintStore==null)return;
+        editS=s;
+        for(String l;(l=CarOutlet.editCmds.poll())!=null;)CarOutlet.reply(RemoteEdits.edit(l,EDIT_CAR));
+        for(String l:RemoteEdits.tick(EDIT_CAR))CarOutlet.reply(l);
+        if(CarOutlet.clients.get()==0){editsLineAt=Long.MIN_VALUE/2;return;}   // no phone: the 19 settings are not read every 2 s
+        if(now-editsLineAt>=2000||now<editsLineAt){editsLineAt=now;CarOutlet.maint(RemoteEdits.line(EDIT_CAR,CarOutlet.SYNC));}
     }
     /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
     private static void speedCalLoad(SharedPreferences p){
@@ -1149,21 +1235,31 @@ public final class VehicleDash extends View implements Runnable {
     // ---- 정비 (screen 30): records in pit_vehicle_ui behind maint_* keys (the settings backup carries them), usage counted
     // from this loop and the floating window's (MaintLog counts a drive once), a reminder once per start.
     private static volatile MaintItems.Store maintStore;
+    private static SharedPreferences.OnSharedPreferenceChangeListener syncStamp;   // held: the callback is weak
     private static int maintCheckedStarts=-1;
     public static void maintAttach(android.content.Context c){
         if(maintStore!=null)return;
         final SharedPreferences p=c.getApplicationContext().getSharedPreferences("pit_vehicle_ui",0);
         maintStore=new MaintItems.Store(){public String get(String k){return p.getString(k,"");}public void put(String k,String v){p.edit().putString(k,v).apply();}};
         MaintenanceCluster.store=maintStore;MaintLog.attach(maintStore);
-        if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;}   // 정식: no learning, a saved curve is left alone
+        final SharedPreferences at=c.getApplicationContext().getSharedPreferences(SYNC_AT,0);
+        syncStamp=new SharedPreferences.OnSharedPreferenceChangeListener(){public void onSharedPreferenceChanged(SharedPreferences q,String k){
+            if(!applyingRemote&&CarOutlet.synced(k))at.edit().putLong(k,System.currentTimeMillis()).putString("v:"+k,String.valueOf(q.getAll().get(k))).apply();}};   // the later edit wins (RemoteEdits): the car's own changes are stamped too
+        p.registerOnSharedPreferenceChangeListener(syncStamp);
+        String n=at.getString(NOTICE,null);if(n!=null){PitRenderer.maintBanner=n;PitRenderer.maintBannerUntil=0;at.edit().remove(NOTICE).apply();}
+        if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;CarOutlet.power(PowerCurve.shared().encode());}   // 정식: no learning, a saved curve is left alone
     }
     // ---- 출력·토크: the learning runs on CarEngine's tick (the screen, the race page's line and the floating strip read the one PowerCurve) ----
+    private static int powerSent;private static long powerSentAt=Long.MIN_VALUE/2;
     private static volatile SharedPreferences powerPrefs;private static long powerAt=Long.MIN_VALUE/2;   // /2: now-powerAt stays positive (MIN_VALUE wrapped: <25 held for ever, the learning never ran)
     private static float pv(Telemetry.Sample[] s,int i){Telemetry.Sample q=s[i];return q!=null&&q.valid?q.value:Float.NaN;}   // the tick's snapshot
     private static void powerTick(Telemetry.Sample[] s,long now){
         SharedPreferences p=powerPrefs;if(p==null||now>=powerAt&&now-powerAt<25)return;powerAt=now;
         PowerCluster.learn(pv(s,0),pv(s,Telemetry.TORQUE),pv(s,Telemetry.POWER),pv(s,9),pv(s,Telemetry.ENGINE_LOAD),pv(s,7),now);
         PowerStore.maybeSave(p,now);
+        PowerCurve c=PowerCurve.shared();int v=c.version*31+c.bestVersion*7+c.confVersion;
+        if(CarOutlet.clients.get()==0)powerSent=0;   // no phone: not encoded; the next one gets it at once
+        else if(v!=powerSent&&now-powerSentAt>=10000){powerSent=v;powerSentAt=now;CarOutlet.power(c.encode());}   // to the phone, at most every 10 s
     }
     /** 곡선·기록 지우기 (설정 → 진단, or a hold on the 출력·토크 screen). */
     static void powerClear(){SharedPreferences p=powerPrefs;if(p!=null)PowerStore.clear(p);else PowerCurve.shared().reset();}

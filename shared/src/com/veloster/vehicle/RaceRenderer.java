@@ -22,7 +22,7 @@ public final class RaceRenderer {
     private final RectF r=new RectF();
     private final KeyPath path=new KeyPath();private final Path cellPath=new Path();
     private final RectF cellRect=new RectF();
-    private static final int PANEL=0xff101315,LINE=0xff303638,TRACK=0xff1d2326,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,
+    public static final int PANEL=0xff101315,LINE=0xff303638,TRACK=0xff1d2326,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,
         RED=0xffff4059,AMBER=0xffffb84d,GREEN=0xff3ddc84,BG=0xff040506;
     private static final float TIRE_LOW=30,TIRE_CRIT=26;
     private static final long BLINK_MS=100,POP_MS=150,TURN_MS=350;

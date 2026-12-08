@@ -76,7 +76,8 @@ public final class MaintItems {
         r.everyMo=num(s.get(key(id,"every_mo")),-1);r.dot=num(s.get(key(id,"dot")),0);return r;}
     public static void save(Store s,Id id,Rec r){
         s.put(key(id,"km"),String.valueOf(r.km));s.put(key(id,"date"),String.valueOf(r.date));s.put(key(id,"every_km"),String.valueOf(r.everyKm));
-        s.put(key(id,"every_mo"),String.valueOf(r.everyMo));s.put(key(id,"dot"),String.valueOf(r.dot));}
+        s.put(key(id,"every_mo"),String.valueOf(r.everyMo));s.put(key(id,"dot"),String.valueOf(r.dot));
+        s.put(key(id,"at"),String.valueOf(System.currentTimeMillis()));}   // when it changed: the phone's edit made before this loses (RemoteEdits)
     public static int firstRegDate(Store s){return s==null?0:num(s.get("maint_first_reg"),0);}
     public static void setFirstRegDate(Store s,int yyyymmdd){s.put("maint_first_reg",String.valueOf(yyyymmdd));}
 

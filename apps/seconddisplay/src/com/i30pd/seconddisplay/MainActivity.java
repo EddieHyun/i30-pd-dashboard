@@ -1,0 +1,832 @@
+package com.i30pd.seconddisplay;
+
+import android.app.Activity;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.text.InputType;
+import android.util.Log;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import com.veloster.vehicle.ClusterPicker;
+import com.veloster.vehicle.RemoteState;
+import com.veloster.vehicle.Telemetry;
+import com.veloster.vehicle.Theme;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** 세컨드 디스플레이: the dashboard's CarBtOut lines on a phone. Pages swiped left/right (Pages: the dashboard's own screens
+ *  through PitRenderer, floating shapes, free tiles with an editor), shift lamp and per-value warnings, every drive kept
+ *  (Recorder) and played back, night dimming, screen kept on, landscape and portrait (state kept: configChanges).
+ *  Test path: --es replay <file in files/rec or files/> [--ef speed 2] [--ei page N] [--es orient land|port] [--ei shiftrpm R]
+ *  [--ez edit true] [--es night auto|day|night] plays the file in a loop instead of waiting for the head unit. */
+public final class MainActivity extends Activity {
+    static final String TAG="SecondDisplay";
+    final Frame frame=new Frame();final RemoteState remote=new RemoteState();
+    /** The head unit's screen settings (cfg lines), kept in prefs "car_cfg"; main thread only. */
+    final com.veloster.vehicle.RemoteConfig cfg=new com.veloster.vehicle.RemoteConfig();
+    /** 정비 기록 · 설정 edited here, waiting to go to the car (Edits). UI thread. */
+    final Edits edits=new Edits();
+    final SoundSheet sound=new SoundSheet(this,false),floatSet=new SoundSheet(this,true);   // 소리 설정 · 미리듣기, 플로팅 설정 · 미리보기
+    Transport transport;
+    volatile Transport.Link link;
+    volatile String status="";volatile long lastAt,rtt=-1,maxGap;volatile boolean everLinked;String method="블루투스";volatile int lines;volatile boolean shiftHu;
+    volatile Map<String,Double> values=new HashMap<String,Double>();
+    volatile boolean alive=true;
+    // replay
+    volatile File replayFile;volatile float replaySpeed=1;volatile boolean replayLoop=true;Thread replayer;
+    Recorder recorder;File recDir;
+    Pages pages;SharedPreferences prefs;Board board;
+    /** 폰 게임 (Games): fed every state line whatever page shows. */
+    Games games;
+    /** The page shown in each set (0 landscape, 1 portrait); which set is up follows the screen (Board.onSizeChanged). */
+    final int[] pageAt=new int[2];volatile boolean portrait;
+    /** Graph tiles' last minute, by key (the line thread writes, the screen reads). */
+    final java.util.concurrent.ConcurrentHashMap<String,Trace> traces=new java.util.concurrent.ConcurrentHashMap<String,Trace>();
+    volatile java.util.Set<String> graphKeys=new java.util.HashSet<String>();
+    /** 주행 리포트 (DriveLog) and 마지막 차 상태 (LastCar): fed by the connected car's lines only. */
+    DriveLog driveLog;LastCar lastCar=new LastCar();private long lastSaved;private volatile DriveLog.Trip selTrip;
+    /** The lines come from the test path (local socket, --es feed): not this car's drives. */
+    volatile boolean test;
+    /** Opened on 리포트 because no car was there (the page it left, each set): the car's first line goes back. */
+    private int[] beforeReport;
+    ToneGenerator tone;final Map<Pages.Tile,Integer> warned=new java.util.concurrent.ConcurrentHashMap<Pages.Tile,Integer>();   // the line thread beeps, the tile editor removes (review 2 낮음 4)
+   long beepAt;
+
+    @Override protected void onCreate(Bundle b){
+        super.onCreate(b);
+        testPath(getIntent());
+        prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
+        {String lo=getIntent().getStringExtra("local");transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method="시험 소켓";test=true;}}
+        driveLog=new DriveLog(new File(getFilesDir(),"trips"),System.currentTimeMillis());lastCar=LastCar.load(prefs.getString("last_car",null));
+        new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());}}.start();
+        recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
+        pages=loadPages();games=new Games(new File(getFilesDir(),"games"),System.currentTimeMillis(),SystemClock.uptimeMillis());
+        new Thread("car-mesh"){public void run(){   // 주차 맞추기: 내 차's mesh (the dashboard's car3d asset), off the screen thread
+            try{java.io.InputStream in=getAssets().open("car3d/i30n.bin");try{games.model=com.veloster.car3d.CarModel.read(in);}finally{in.close();}}
+            catch(java.io.IOException|RuntimeException e){/* no mesh: the game draws a plain box */}}}.start();
+        Intent in=getIntent();
+        if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
+        if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
+        if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
+        if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
+        if(!prefs.getBoolean("report_added",false)){Pages.addReport(pages.land);Pages.addReport(pages.port);prefs.edit().putBoolean("report_added",true).apply();savePages();}
+        pageAt[0]=prefs.getInt("page_land",0);pageAt[1]=prefs.getInt("page_port",0);pageExtra(in);graphKeys=pages.graphKeys();
+        if(!in.hasExtra("page")&&in.getStringExtra("replay")==null)reportFirst();
+        reportFrom(in);
+        {String kept=prefs.getString("car_cfg",null);if(kept!=null){Frame f=new Frame();f.feed(kept);if(f.kind==Frame.CFG)cfg.merge(f.cfg,true);}}   // the last ones, while the head unit is away
+        applyCfg();
+        try{tone=new ToneGenerator(AudioManager.STREAM_MUSIC,90);}catch(RuntimeException e){tone=null;}
+        // a mounted display: over the lock screen and switching the screen on when it starts (charger, the head unit)
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams lp=getWindow().getAttributes();lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(lp);}   // a notch or hole: drawn under too
+        board=new Board(this);setContentView(board);
+        board.editing=in.getBooleanExtra("edit",false);
+        applyScreen();
+        new Thread("bt-link"){public void run(){linkLoop();}}.start();
+        String r=in.getStringExtra("replay");
+        if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
+            replay(f,in.getFloatExtra("speed",1));}
+        feed(in);shots(in);open(in);viewshot(in);
+        updateIntent(in);checkUpdate(false,true);
+    }
+    /** The extras below are the PC's test path (scripts: local socket, replay, shots, pages). The activity is exported (the
+     *  launcher), so a release build drops them all: another app could otherwise point it at its own socket as the car. Only
+     *  a build made with build.py --test (debuggable) reads them. */
+    private void testPath(Intent in){if((getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)==0)in.replaceExtras((Bundle)null);}
+    /** --es feed name: the lines of files/name handed in as if the head unit sent them (a cfg line, say): the test path for
+     *  what a replay does not carry. */
+    private void feed(Intent in){
+        String f=in.getStringExtra("feed");if(f==null)return;test=true;
+        try{BufferedReader r=new BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(new File(getExternalFilesDir(null),f)),"UTF-8"));
+            try{String l;while((l=r.readLine())!=null)handle(l,true);}finally{r.close();}}
+        catch(IOException e){Log.w(TAG,"feed "+f,e);}
+    }
+    /** --es viewshot name: the screen as it is (the page, the open dialog over it, centred) into files/shots/name.png, 2.5 s in:
+     *  the test path's screenshot where screencap gives nothing (the API 24 emulator). */
+    private void viewshot(Intent in){
+        final String n=in.getStringExtra("viewshot");if(n==null)return;final int after=in.getIntExtra("viewshot_s",0);   // --ei viewshot_s: that many seconds in (a demo drive under way)
+        board.postDelayed(new Runnable(){public void run(){
+            View root=getWindow().getDecorView();android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(root.getWidth(),root.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c=new android.graphics.Canvas(b);root.draw(c);
+            if(Sheet.last!=null&&Sheet.last.isShowing()){View v=Sheet.last.getWindow().getDecorView();c.drawColor(0x99000000);
+                c.save();c.translate((root.getWidth()-v.getWidth())/2f,(root.getHeight()-v.getHeight())/2f);v.draw(c);c.restore();}
+            File d=new File(getExternalFilesDir(null),"shots");d.mkdirs();java.io.FileOutputStream o=null;
+            try{o=new java.io.FileOutputStream(new File(d,n+".png"));b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,o);}catch(IOException e){Log.w(TAG,"viewshot",e);}
+            finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
+            Log.i(TAG,"viewshot done");}},after>0?after*1000L:2500);
+    }
+    /** --es open edits | settings | menu | pages | level | list (the page grid) | demo | sound | tile | maint:oil (the test path's way into the edit screens). */
+    private void open(Intent in){
+        final String o=in.getStringExtra("open");if(o==null)return;
+        board.postDelayed(new Runnable(){public void run(){
+            if(o.equals("edits"))editsMenu();else if(o.equals("settings"))settings();else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("floatlook"))floatSet.look();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
+    }
+    /** --es shot 1080x2400,2400x1080@2.75 (@: the density that phone has; this one's when left out): each page of the set that shape shows, drawn off screen, into files/shots (a second
+     *  in, so the replay has filled the values). */
+    private void shots(Intent in){
+        final String sh=in.getStringExtra("shot");if(sh==null)return;
+        board.postDelayed(new Runnable(){public void run(){
+            for(String s:sh.split(",")){String[] p=s.trim().split("[x@]");try{board.shot(Integer.parseInt(p[0]),Integer.parseInt(p[1]),p.length>2?Float.parseFloat(p[2]):0,new File(getExternalFilesDir(null),"shots"));}catch(RuntimeException e){Log.w(TAG,"shot "+s,e);}}
+            Log.i(TAG,"shots done");}},3000);
+    }
+    /** The test path again on a running display: page, orientation, shift rpm, edit, replay. */
+    @Override protected void onNewIntent(Intent in){
+        super.onNewIntent(in);testPath(in);
+        if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
+        if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
+        if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
+        if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
+        pageExtra(in);board.pageChanged();
+        if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
+        String r=in.getStringExtra("replay");if(r!=null)replay(new File(recDir,r),in.getFloatExtra("speed",1));
+        board.nightSet=false;applyScreen();
+        feed(in);shots(in);open(in);viewshot(in);
+        updateIntent(in);
+    }
+    /** --es local name: the test path's sender on a local socket instead of Bluetooth (on the PC: adb reverse
+     *  localabstract:name tcp:port, and a sender listening there). */
+    private static Transport local(final String name){return new Transport(){
+        private volatile android.net.LocalSocket s;private volatile boolean closed;
+        public Transport.Link open()throws IOException,InterruptedException{
+            while(!closed){android.net.LocalSocket x=new android.net.LocalSocket();
+                try{x.connect(new android.net.LocalSocketAddress(name));s=x;return new Transport.Link(x.getInputStream(),x.getOutputStream(),"시험 "+name,x);}
+                catch(IOException e){x.close();Thread.sleep(2000);}}
+            throw new InterruptedException();}
+        public void close(){closed=true;android.net.LocalSocket x=s;if(x!=null)try{x.close();}catch(IOException e){/* gone */}}
+        public String waiting(){return "시험 송신기 기다림 · "+name;}};}
+    /** --ei page N: in the set --es orient names, else the one shown. */
+    private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");
+        pageAt["port".equals(o)?1:"land".equals(o)?0:portrait?1:0]=in.getIntExtra("page",0);}
+    @Override protected void onResume(){super.onResume();immersive();keep.run();}
+    @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
+    void immersive(){board.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
+    /** 차 없이 열면 리포트부터 (마지막 차 상태와 주행 기록): each set on its 리포트 page; the car's first line goes back. */
+    private void reportFirst(){
+        int[] was={pageAt[0],pageAt[1]};boolean any=false;
+        for(int set=0;set<2;set++){List<Pages.Page> l=pages.of(set==1);for(int i=0;i<l.size();i++){Pages.Page p=l.get(i);if(p.type==Pages.PHONE&&p.screen==Pages.REPORT){pageAt[set]=i;any=true;break;}}}
+        if(any)beforeReport=was;
+    }
+    /** --es report_from <recording in files/rec>: the test path's report from a real drive (DriveLog.fromRecording) into the
+     *  drives, as if it had been driven connected. */
+    private void reportFrom(Intent in){
+        String r=in.getStringExtra("report_from");if(r==null)return;
+        try{for(String one:r.split(",")){File f=new File(recDir,one);List<DriveLog.Trip> l=DriveLog.fromRecording(f,driveLog);if(!l.isEmpty())selTrip=l.get(l.size()-1);Log.i(TAG,"report_from "+one+": "+l.size());
+                BufferedReader br=Recorder.reader(f);Frame fr=new Frame();try{String s;while((s=br.readLine())!=null)if(fr.feed(s))lastCar.feed(fr.values,Recorder.time(s));}finally{br.close();}}   // its last values as 마지막 차 상태
+            saveLast();}
+        catch(IOException e){Log.w(TAG,"report_from",e);}
+    }
+    /** The 리포트 page's inputs (Board, each frame). */
+    void reportIn(com.veloster.vehicle.ReportPage.In r){
+        List<DriveLog.Trip> l=driveLog.trips;DriveLog.Trip s=selTrip;if(s==null||!l.contains(s))s=l.isEmpty()?null:l.get(0);
+        r.trips=l;r.sel=driveLog.graph(s);r.car=lastCar;r.live=link!=null&&fresh()&&replayFile==null&&!test;r.driving=driveLog.driving();r.wall=System.currentTimeMillis();
+    }
+    void selectTrip(DriveLog.Trip t){selTrip=t;}
+    private void tripDone(final DriveLog.Trip t){if(t==null)return;selTrip=t;Log.i(TAG,"drive kept: "+String.format(Locale.US,"%.1f km",t.km));
+        toast(String.format(Locale.US,"주행 리포트 · %.1f km",t.km));}
+    private void saveLast(){lastSaved=System.currentTimeMillis();prefs.edit().putString("last_car",lastCar.save()).apply();}
+    @Override protected void onDestroy(){alive=false;transport.close();stopReplay();recorder.stop();if(tone!=null)tone.release();super.onDestroy();}
+
+    /** Orientation, screen-on and night brightness from the settings. */
+    void applyScreen(){
+        String o=prefs.getString("orient","auto");
+        setRequestedOrientation(o.equals("land")?ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:o.equals("port")?ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT:ActivityInfo.SCREEN_ORIENTATION_USER);
+        keepOn();
+        night(night());
+    }
+    /** 화면 켜 두기: while the car talks, a replay runs, or within 5 min of the last line (or of the start); the engine off
+     *  and the phone left in its holder, the screen sleeps (review 2 보통 1: it stayed on all night). Checked each 30 s. */
+    static final long KEEP_MS=300000,DEAD_MS=5000;private final long startAt=SystemClock.uptimeMillis();
+    private final Runnable keep=new Runnable(){public void run(){keepOn();tripDone(driveLog.tick(System.currentTimeMillis()));checkUpdate(false,false);board.removeCallbacks(this);board.postDelayed(this,30000);}};
+    void keepOn(){long now=SystemClock.uptimeMillis();
+        boolean on=prefs.getBoolean("keep_on",true)&&(link!=null||replayFile!=null||now-Math.max(lastAt,startAt)<KEEP_MS);
+        if(on)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
+    private boolean nightShown;
+    /** 밤 모드: 자동 = the tail lamps when the car sends them, else 19:00 to 07:00. */
+    boolean night(){
+        String m=prefs.getString("night","auto");if(m.equals("day"))return false;if(m.equals("night"))return true;
+        Double t=values.get(Telemetry.LABELS[Telemetry.TAIL_LAMP]);if(t==null)t=values.get(Telemetry.LABELS[Telemetry.HEAD_LAMP]);
+        if(t!=null)return t>0;
+        int h=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);return h>=19||h<7;
+    }
+    /** The window's brightness is the phone's own (BRIGHTNESS_OVERRIDE_NONE) unless 밤에 어둡게 is on (off by default) and it
+     *  is night: then it slides to night_level over DIM_MS, and back to the phone's level before letting go. Before
+     *  2026-12-07 the night (19:00-07:00 by default) set 15 % at once, so the app opened dark in the evening. */
+    static final long DIM_MS=1500;
+    private android.animation.ValueAnimator dimAnim;private float dimNow=-1;   // -1: not overriding
+    void night(boolean on){
+        if(on==nightShown&&board.nightSet)return;nightShown=on;board.nightSet=true;board.night=on;
+        final boolean dim=on&&prefs.getBoolean("dim",false);
+        if(dimAnim!=null){dimAnim.cancel();dimAnim=null;}
+        if(!dim&&dimNow<0)return;   // nothing held: the phone's own brightness stays
+        float sys=systemLevel(),to=dim?Math.max(1,prefs.getInt("night_level",30))/100f:sys,from=dimNow<0?sys:dimNow;
+        final android.animation.ValueAnimator va=android.animation.ValueAnimator.ofFloat(from,to);va.setDuration(DIM_MS);dimAnim=va;
+        va.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener(){public void onAnimationUpdate(android.animation.ValueAnimator x){brightness((Float)x.getAnimatedValue());}});
+        va.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator x){if(dimAnim==va&&!dim){dimAnim=null;brightness(-1);}}});
+        va.start();
+    }
+    private void brightness(float v){dimNow=v;WindowManager.LayoutParams lp=getWindow().getAttributes();lp.screenBrightness=v<0?WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE:v;getWindow().setAttributes(lp);}
+    /** The phone's brightness setting as 0..1 (read only), where a dim starts from and returns to. */
+    private float systemLevel(){try{return Math.max(0.02f,android.provider.Settings.System.getInt(getContentResolver(),android.provider.Settings.System.SCREEN_BRIGHTNESS)/255f);}catch(android.provider.Settings.SettingNotFoundException e){return 0.5f;}}
+    /** The car's screen settings or this phone's own, by the two 차량 설정 따르기 switches. */
+    void applyCfg(){cfg.apply(prefs.getBoolean("follow_look",true),prefs.getString("theme","n"),prefs.getBoolean("follow_units",true));if(board!=null)board.pageChanged();}
+
+    // ---- lines in ----
+    void linkLoop(){
+        while(alive){
+            Transport.Link l=null;
+            try{status="";
+                l=transport.open();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
+                if(prefs.getBoolean("auto_rec",true))startRec();
+                final Transport.Link lk=l;
+                final long at=SystemClock.uptimeMillis();
+                new Thread("bt-ping"){public void run(){while(link==lk){try{lk.send(Frame.ping(SystemClock.uptimeMillis()));}catch(IOException e){return;}SystemClock.sleep(2000);
+                    long q=SystemClock.uptimeMillis();if(link==lk&&q-at>DEAD_MS&&q-lastAt>DEAD_MS){Log.i(TAG,"silent, closing");lk.close();return;}}}}.start();   // the car sends hb each second: a link silent 5 s is dead, close it so the next accept takes the car back (review 2 의심 1)
+                BufferedReader r=new BufferedReader(new java.io.InputStreamReader(l.in,"UTF-8"));String line;
+                while(alive&&(line=r.readLine())!=null)handle(line,true);
+            }catch(InterruptedException e){return;}
+            catch(IOException e){Log.i(TAG,"dropped: "+e);}
+            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
+            if(alive){status="";rtt=-1;SystemClock.sleep(500);}
+        }
+    }
+    /** The status line's left part. */
+    String statusText(){
+        File f=replayFile;if(f==DEMO)return "데모 주행";if(f!=null)return "재생 "+replaySpeed+"× · "+f.getName();
+        String s=status;return link==null&&s.isEmpty()?transport.waiting():s;
+    }
+    /** One line from the head unit or a replay (record: keep it in the drive file). */
+    synchronized void handle(String line,boolean record){
+        long now=SystemClock.uptimeMillis();
+        if(record&&recorder.on())recorder.line(System.currentTimeMillis(),line);
+        if(record&&replayFile!=null)stopReplay();   // the car is here: a replay's key list would remap its values (review 2 보통 3)
+        if(record)games.tick(now,System.currentTimeMillis());   // a drive ends on a 60 s gap even when no game page drew it: the next day's lines started a new one onto the last (review 2 보통 2)
+        boolean state=frame.feed(line);
+        if(!record&&Frame.liveOnly(frame.kind))state=false;   // a replay: what the car keeps or decides (its settings, curve, meter,
+        // records, answers) is not this car now, and it never feeds the games (their stop gate and scores are the connected car's)
+        else switch(frame.kind){
+            case Frame.LABELS:remote.labels(frame.labels());break;
+            case Frame.HELLO:RemoteState.torque(frame.torque);break;
+            case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
+            case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
+                runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);prefs.edit().putString("car_cfg",cfg.line()).apply();applyCfg();editsChanged();}});break;}
+            case Frame.POWER:if(frame.power!=null)com.veloster.vehicle.PowerCurve.shared().decode(frame.power);break;   // the car's learned curve: 학습 %, RPM bar shades, MAX
+            case Frame.MAINT:{final Map<String,Object> v=frame.maint;runOnUiThread(new Runnable(){public void run(){edits.car(v);sendEdits();editsChanged();
+                if(!test){lastCar.maint(edits,remote.model.profile(),com.veloster.vehicle.MaintItems.today());saveLast();}}});break;}
+            case Frame.ACK:{final Map<String,Object> v=frame.ack;
+                if(v!=null&&"backup".equals(v.get("state"))){final String j=BackupStore.extract(line);runOnUiThread(new Runnable(){public void run(){backupIn(j);}});break;}
+                if(v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
+                int n=edits.results.size();String top=n>0?edits.results.get(0):null;edits.ack(v);saveEdits();
+                if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
+            case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
+            default:break;
+        }
+        if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
+            if(record)games.feed(frame.values,Games.manual(frame.fields.get("trans"),remote.model.profile().trans==com.veloster.vehicle.VehicleProfile.Trans.MT),now,System.currentTimeMillis());
+            if(DriveLog.live(record,test)){long wall=System.currentTimeMillis();   // the car's own drive: never a replay, the demo or the test path
+                tripDone(driveLog.feed(frame.values,wall));
+                if(lastCar.feed(frame.values,wall)&&wall-lastSaved>10000)saveLast();
+                if(beforeReport!=null){final int[] b=beforeReport;beforeReport=null;runOnUiThread(new Runnable(){public void run(){
+                    Pages.Page p=current();if(p.type==Pages.PHONE&&p.screen==Pages.REPORT){pageAt[0]=b[0];pageAt[1]=b[1];board.pageChanged();}}});}}
+            values=frame.values;shiftHu="true".equals(frame.fields.get("shift"));warnings();
+            for(String k:graphKeys){Trace t=traces.get(k);if(t==null){t=new Trace();traces.put(k,t);}Double d=values.get(k);t.add(now,d==null?Double.NaN:d);}}
+        if(frame.kind!=Frame.NONE){if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;}
+    }
+    /** Tiles that just went over their limit beep (once, 2 s apart at most), on any page. */
+    private void warnings(){
+        if(!prefs.getBoolean("sound",true)||tone==null)return;
+        boolean beep=false;
+        try{for(int set=0;set<2;set++)for(Pages.Page p:pages.of(set==1))if(p.type==Pages.FREE)for(Pages.Tile t:p.tiles){
+            int w=t.warn(values.get(t.key));Integer was=warned.put(t,w);
+            if(w!=0&&(was==null||was!=w)&&t.sound)beep=true;}}
+        catch(java.util.ConcurrentModificationException e){return;}   // the editor changed a page this moment: the next line looks again
+        long now=SystemClock.uptimeMillis();
+        if(beep&&now-beepAt>2000){beepAt=now;tone.startTone(ToneGenerator.TONE_PROP_BEEP2,300);}
+    }
+    /** Shift lamp: 설정's rpm when set, else the head unit's own judgement. */
+    boolean shiftNow(){
+        int r=prefs.getInt("shift_rpm",0);if(r<0)return false;
+        if(r==0)return shiftHu&&fresh();
+        Double v=values.get(Telemetry.LABELS[0]);return v!=null&&v>=r&&fresh();
+    }
+    boolean fresh(){return lastAt>0&&SystemClock.uptimeMillis()-lastAt<2000;}
+
+    // ---- recording ----
+    void startRec(){
+        try{recorder.start(System.currentTimeMillis());
+            Recorder.prune(recDir,prefs.getInt("rec_mb",500)*1048576L,prefs.getInt("rec_days",30)*86400000L,System.currentTimeMillis(),recorder.current());
+            send(Frame.rec(true));}
+        catch(IOException e){toast("기록 못 함: "+e.getMessage());}
+    }
+    void stopRec(boolean cmd){recorder.stop();if(cmd)send(Frame.rec(false));}
+    void send(String cmd){final Transport.Link l=link;final String c=cmd;if(l!=null)new Thread("bt-cmd"){public void run(){try{l.send(c);}catch(IOException e){/* the reader sees the drop */}}}.start();}
+
+    void replay(final File f,float speed){
+        if(link!=null){toast("연결 중 · 재생 안 됨");return;}
+        stopReplay();replayFile=f;replaySpeed=speed;
+        replayer=new Thread("replay"){public void run(){
+            while(alive&&replayFile==f){
+                try{BufferedReader r=Recorder.reader(f);
+                    try{String l;long prev=-1;
+                        while(alive&&replayFile==f&&(l=r.readLine())!=null){long t=Recorder.time(l);
+                            if(t>0&&prev>0&&t>prev)SystemClock.sleep(Math.min(2000,(long)((t-prev)/replaySpeed)));else if(t<0)SystemClock.sleep((long)(100/replaySpeed));
+                            if(t>0)prev=t;handle(l,false);}}
+                    finally{r.close();}}
+                catch(IOException e){status="재생 파일 없음 · "+f;SystemClock.sleep(2000);}
+                if(!replayLoop)break;
+            }}};
+        replayer.start();
+    }
+    // ---- 데모 주행 (DemoDrive): played as a replay, so nothing of it is kept ----
+    static final File DEMO=new File("demo");
+    boolean demoOn(){return replayFile==DEMO;}
+    void demo(){
+        if(link!=null){toast("연결 중 · 데모 안 됨");return;}
+        stopReplay();replayFile=DEMO;replaySpeed=1;
+        replayer=new Thread("demo"){public void run(){DemoDrive d=new DemoDrive();handle(DemoDrive.labels(),false);long t0=SystemClock.uptimeMillis();
+            for(long due=t0;alive&&replayFile==DEMO;){handle(d.line((SystemClock.uptimeMillis()-t0)/1000.0),false);due+=81;SystemClock.sleep(Math.max(0,due-SystemClock.uptimeMillis()));}}};   // the car's pace: one line a hscan chunk (81 ms, ~12 Hz)
+        replayer.start();
+    }
+    void stopReplay(){replayFile=null;Thread t=replayer;replayer=null;if(t!=null)t.interrupt();}
+
+    // ---- pages ----
+    File pagesFile(){return new File(getFilesDir(),"pages.json");}
+    Pages loadPages(){
+        try{return Pages.parse(read(pagesFile()));}catch(Exception e){return Pages.defaults();}
+    }
+    void savePages(){
+        try{java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(pagesFile()),"UTF-8");try{w.write(pages.toJson());}finally{w.close();}}
+        catch(IOException e){toast("저장 못 함: "+e.getMessage());}
+        graphKeys=pages.graphKeys();
+        prefs.edit().putInt("page_land",pageAt[0]).putInt("page_port",pageAt[1]).apply();
+    }
+    static String read(File f)throws IOException{
+        StringBuilder b=new StringBuilder();BufferedReader r=Recorder.reader(f);try{String l;while((l=r.readLine())!=null)b.append(l).append('\n');}finally{r.close();}return b.toString();
+    }
+    /** The set the screen shows now. */
+    List<Pages.Page> list(){return pages.of(portrait);}
+    int page(){return Math.max(0,Math.min(list().size()-1,pageAt[portrait?1:0]));}
+    Pages.Page current(){return list().get(page());}
+    void go(int p){int n=list().size();if(n==0)return;pageAt[portrait?1:0]=((p%n)+n)%n;board.pageChanged();
+        prefs.edit().putInt("page_land",pageAt[0]).putInt("page_port",pageAt[1]).apply();}
+
+    static String pageName(Pages.Page p){
+        if(p.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(com.veloster.vehicle.PhonePage.NAMES.length-1,p.screen))];
+        if(p.type==Pages.GAME)return "게임 · "+Games.NAMES[Math.max(0,Math.min(Games.NAMES.length-1,p.screen))];
+        if(p.type==Pages.FREE)return "칸 배치"+(p.name.isEmpty()?"":" · "+p.name);
+        return "계기판 · "+(p.screen>=0&&p.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[p.screen]:"?");
+    }
+    String setName(){return portrait?"세로":"가로";}
+
+    // ---- dialogs ----
+    /** Every dialog in the dashboard settings' look (Sheet). */
+    Sheet dlg(String title){return new Sheet(this,title);}
+    void toast(final String s){runOnUiThread(new Runnable(){public void run(){Toast.makeText(MainActivity.this,com.veloster.vehicle.PhoneText.tr(s),Toast.LENGTH_LONG).show();}});}
+
+    void menu(){
+        final Pages.Page p=current();
+        final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
+        if(p.type==Pages.FREE){items.add("칸 편집");acts.add(new Runnable(){public void run(){board.editing=true;}});}   // pages: the top bar's ☷ (Board.listOpen)
+        items.add("## 기록");acts.add(null);
+        items.add(recorder.on()?"기록 끝내기":"기록 시작");acts.add(new Runnable(){public void run(){if(recorder.on())stopRec(true);else startRec();}});
+        items.add("기록 목록");acts.add(new Runnable(){public void run(){records();}});
+        items.add(demoOn()?"데모 멈춤":"데모 주행");acts.add(new Runnable(){public void run(){if(demoOn())stopReplay();else demo();}});
+        if(replayFile!=null&&!demoOn()){items.add("재생 멈춤");acts.add(new Runnable(){public void run(){stopReplay();}});
+            items.add("재생 속도: "+replaySpeed+"×");acts.add(new Runnable(){public void run(){speedMenu();}});}
+        items.add("## 차");acts.add(null);
+        {int n=edits.pending.size();items.add(n>0?"정비 · 차 설정: 보낼 것 "+n:"정비 · 차 설정");acts.add(new Runnable(){public void run(){editsMenu();}});}
+        items.add("소리 · 미리듣기");acts.add(new Runnable(){public void run(){sound.open();}});
+        items.add("플로팅 · 미리보기");acts.add(new Runnable(){public void run(){floatSet.open();}});
+        items.add("차 설정 백업");acts.add(new Runnable(){public void run(){backups();}});
+        items.add("모든 값");acts.add(new Runnable(){public void run(){allValues();}});
+        items.add("## 앱");acts.add(null);
+        {final Update.Info u=newUpdate();if(u!=null){items.add("새 판 "+u.name);acts.add(new Runnable(){public void run(){updateDialog();}});}}
+        items.add("설정");acts.add(new Runnable(){public void run(){settings();}});
+        dlg((page()+1)+". "+pageName(p)).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
+    }
+    // ---- 차 설정 백업 (BackupStore; the car's RemoteEdits backup / restore) ----
+    File backupDir(){return new File(getExternalFilesDir(null),"backups");}
+    private boolean backupWanted;
+    void backups(){
+        final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
+        items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("화면 · 플로팅 · 단위 · 소리 설정 전체 · 기록 · 정비 빼고"));acts.add(null);
+        items.add(link!=null?"지금 백업 받기":"지금 백업 받기 — 연결 안 됨");acts.add(new Runnable(){public void run(){
+            if(link==null){toast("연결 안 됨");backups();return;}backupWanted=true;send("{\"cmd\":\"edit\",\"id\":0,\"backup\":true}");toast("차 설정 받는 중");}});
+        final List<File> fs=BackupStore.list(backupDir());
+        items.add("## "+com.veloster.vehicle.PhoneText.tr("백업")+" "+fs.size());acts.add(null);
+        for(final File f:fs){items.add(BackupStore.when(f)+" — "+(f.length()/1024+1)+" KB");acts.add(new Runnable(){public void run(){backupActions(f);}});}
+        dlg("차 설정 백업").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();else backups();}})
+            .setNegativeButton("닫기",null).show();
+    }
+    /** The car's answer: kept (newest first); null: it did not check. */
+    void backupIn(String json){
+        if(!backupWanted)return;backupWanted=false;
+        if(json==null){toast("백업 형식 오류");return;}
+        try{BackupStore.save(backupDir(),json,System.currentTimeMillis());toast("차 설정 백업 저장");backups();}catch(IOException e){toast("저장 못 함");}
+    }
+    void backupActions(final File f){
+        choose(BackupStore.when(f),new String[]{"차에 되돌리기","공유","삭제"},new Pick(){public void picked(int v){
+            if(v==2){if(!f.delete())toast("삭제 못 함");backups();return;}
+            String json;try{json=com.veloster.vehicle.SettingsBackup.read(f);}catch(IOException e){toast("읽지 못함");return;}
+            if(v==1){try{File dir=new File(getExternalFilesDir(null),"export");dir.mkdirs();File out=new File(dir,f.getName());com.veloster.vehicle.SettingsBackup.write(out,json);
+                    Uri u=Uri.parse("content://"+ShareProvider.AUTH+"/export/"+out.getName());
+                    startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),com.veloster.vehicle.PhoneText.tr("공유")));}
+                catch(IOException e){toast("공유 못 함");}return;}
+            final String j=json;String why=BackupStore.check(j);if(why!=null){toast(why);return;}
+            dlg("차에 되돌리기").setMessage(com.veloster.vehicle.PhoneText.tr("이 백업으로 차 설정을 바꿈 · 정차 시 적용 · 앱 다시 시작")+"\n"+BackupStore.when(f))
+                .setPositiveButton("되돌리기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+                    edits.restore(j,System.currentTimeMillis(),"설정 되돌리기");saveEdits();if(link!=null)sendEdits();toast(link!=null?"보냄 · 정차 시 적용":"연결 시 전송");}})
+                .setNegativeButton("취소",null).show();}});
+    }
+    // ---- 정비 기록 · 설정 편집 (Edits → the head unit's RemoteEdits) ----
+    void saveEdits(){prefs.edit().putString("edits",edits.save()).apply();}
+    /** The waiting edits go once the car's values came (Edits.due). */
+    void sendEdits(){for(String l:edits.due())send(l);saveEdits();}
+    /** Settings the phone edits: what the car's screens follow (CarOutlet.SYNC), the ones a phone can sensibly pick. */
+    static final String[] EDIT_KEYS={"theme","clock_12h","header_logo","mode_color","shift_target","redline","eco_coins"};
+    static final String[] EDIT_NAMES={"테마","시계 12시간","상단 바 로고","주행 모드 색","변속 목표 rpm (0 자동)","레드존 rpm (0 자동)","에코 동전"};
+    void editsMenu(){
+        final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
+        float odo=edits.odo();
+        String head=edits.car!=null?"차 값 받음"+(Float.isNaN(odo)?"":String.format(Locale.US," · 계기판 %,d km",Math.round(odo))):link!=null?"차 값 받는 중":"연결 끊김 · 연결 시 전송";
+        items.add("ⓘ "+head);acts.add(null);
+        for(final Edits.Edit e:edits.pending){items.add("⇡ 보낼 것: "+e.what+(e.waiting?" · 정차 시 적용":e.sent?" · 보냄":""));acts.add(null);}
+        for(String r:edits.results){items.add("· "+r);acts.add(null);}
+        items.add("## 정비");acts.add(null);
+        for(final com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.shown(remote.model.profile())){
+            com.veloster.vehicle.MaintItems.Rec r=edits.carRec(it);
+            items.add(com.veloster.vehicle.MaintItems.label(it)+" — "+recText(r));acts.add(new Runnable(){public void run(){maintDialog(it);}});}
+        items.add("## 차 설정");acts.add(null);
+        for(int i=0;i<EDIT_KEYS.length;i++){final int k=i;Object v=cfg.car.get(EDIT_KEYS[i]);
+            items.add(EDIT_NAMES[i]+" — "+(v==null?"기본":v instanceof Boolean?((Boolean)v?"켬":"끔"):String.valueOf(v)));acts.add(new Runnable(){public void run(){settingDialog(k);}});}
+        if(editsDlg!=null&&editsDlg.isShowing())editsDlg.dismiss();
+        editsDlg=dlg("정비 기록 · 설정 편집").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){editsDlg=null;Runnable r=acts.get(w);if(r!=null)r.run();else editsMenu();}})
+            .setNegativeButton("닫기",null).show();
+    }
+    /** The open 정비 기록 · 설정 편집 list, redrawn when the car answers or sends its values (null: not open). */
+    private android.app.Dialog editsDlg;
+    private void editsChanged(){if(editsDlg!=null&&editsDlg.isShowing())editsMenu();}
+    static String recText(com.veloster.vehicle.MaintItems.Rec r){
+        if(r==null||!r.any()&&r.dot<=0)return "기록 없음";
+        StringBuilder b=new StringBuilder();if(r.km>=0)b.append(String.format(Locale.US,"%,d km",r.km));
+        if(r.date>0)b.append(b.length()>0?" · ":"").append(r.date/10000).append('-').append(String.format(Locale.US,"%02d-%02d",r.date/100%100,r.date%100));
+        if(r.dot>0)b.append(b.length()>0?" · ":"").append("DOT ").append(String.format(Locale.US,"%04d",r.dot));
+        return b.toString();
+    }
+    /** One record: what was typed only (empty keeps the car's); checked here too as the car checks it. */
+    void maintDialog(final com.veloster.vehicle.MaintItems.Id it){
+        com.veloster.vehicle.MaintItems.Rec r=edits.carRec(it);
+        android.widget.LinearLayout box=new android.widget.LinearLayout(this);box.setOrientation(android.widget.LinearLayout.VERTICAL);int pad=(int)(16*getResources().getDisplayMetrics().density);box.setPadding(pad,pad/2,pad,0);
+        final android.widget.EditText km=field(box,"교환 · 점검 km",r!=null&&r.km>=0?String.valueOf(r.km):"",true),date=field(box,"날짜 2026-12-01",r!=null&&r.date>0?recText(dateOnly(r)):"",false);
+        final android.widget.EditText dot=it==com.veloster.vehicle.MaintItems.Id.TIRE_REPLACE?field(box,"DOT 주·연 (1224)",r!=null&&r.dot>0?String.format(Locale.US,"%04d",r.dot):"",true):null;
+        final android.widget.EditText ek=field(box,"주기 km · 빈칸 기본",r!=null&&r.everyKm>=0?String.valueOf(r.everyKm):"",true),em=field(box,"주기 개월 · 빈칸 기본",r!=null&&r.everyMo>=0?String.valueOf(r.everyMo):"",true);
+        dlg(com.veloster.vehicle.MaintItems.label(it)).setView(box).setPositiveButton("저장",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+            int k=num(km,-1),dt=date.getText().length()==0?0:com.veloster.vehicle.MaintItems.parseDate(date.getText().toString()),dd=dot==null?0:num(dot,0);
+            if(date.getText().length()>0&&dt==0){toast("날짜 오류");return;}
+            if(com.veloster.vehicle.MaintItems.kmAhead(k,edits.odo())){toast(String.format(Locale.US,"계기판(%2$,d km)보다 큼: %1$,d km",k,Math.round(edits.odo())));return;}
+            if(dd>0&&com.veloster.vehicle.MaintItems.dotAgeMonths(dd,com.veloster.vehicle.MaintItems.today())<0){toast("DOT 오류 · 주·연 4자리");return;}
+            if(k<0&&dt==0&&dd==0&&ek.getText().length()==0&&em.getText().length()==0){toast("바뀐 값 없음");return;}
+            edits.maint(it,k,dt,num(ek,-1),num(em,-1),dd,System.currentTimeMillis());saveEdits();if(link!=null)sendEdits();editsMenu();}})
+            .setNegativeButton("취소",null).show();
+    }
+    private static com.veloster.vehicle.MaintItems.Rec dateOnly(com.veloster.vehicle.MaintItems.Rec r){com.veloster.vehicle.MaintItems.Rec d=new com.veloster.vehicle.MaintItems.Rec();d.date=r.date;return d;}
+    private android.widget.EditText field(android.widget.LinearLayout box,String hint,String v,boolean number){
+        android.widget.EditText t=new android.widget.EditText(this);t.setHint(hint);t.setText(v);t.setSingleLine(true);
+        if(number)t.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);box.addView(t);return t;}
+    private static int num(android.widget.EditText t,int d){try{return t.getText().length()==0?d:Integer.parseInt(t.getText().toString().trim());}catch(NumberFormatException e){return d;}}
+    void settingDialog(final int i){
+        final String k=EDIT_KEYS[i];Object v=cfg.car.get(k);
+        if(k.equals("theme")){final String[] ids=com.veloster.vehicle.Theme.IDS;
+            dlg(EDIT_NAMES[i]).setItems(ids,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){queueSetting(i,ids[w]);}}).show();return;}
+        if(k.equals("shift_target")||k.equals("redline")){final android.widget.LinearLayout box=new android.widget.LinearLayout(this);int pad=(int)(16*getResources().getDisplayMetrics().density);box.setPadding(pad,pad/2,pad,0);
+            final android.widget.EditText t=field(box,"rpm",v instanceof Number?String.valueOf(((Number)v).intValue()):"0",true);
+            dlg(EDIT_NAMES[i]).setView(box).setPositiveButton("저장",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+                int r=num(t,-2);if(r<0||r>9000){toast("0 ~ 9000 rpm");return;}queueSetting(i,r);}}).setNegativeButton("취소",null).show();return;}
+        final boolean on=Boolean.TRUE.equals(v);
+        dlg(EDIT_NAMES[i]).setItems(new String[]{"켬","끔"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){queueSetting(i,w==0);}}).show();
+    }
+    void queueSetting(int i,Object v){edits.setting(EDIT_KEYS[i],v,System.currentTimeMillis(),EDIT_NAMES[i]);saveEdits();if(link!=null)sendEdits();editsMenu();}
+
+    void speedMenu(){
+        final float[] sp={0.5f,1,2,4,8};
+        dlg("재생 속도").setItems(new String[]{"0.5×","1×","2×","4×","8×"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){replaySpeed=sp[w];}}).show();
+    }
+
+    /** The set shown now (가로 or 세로): its pages, adding, export / import of both sets. */
+    void pagesMenu(){
+        final List<Pages.Page> l=list();final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
+        items.add("## "+setName()+" 페이지: "+l.size());acts.add(null);
+        for(int i=0;i<l.size();i++){final int k=i;items.add((i==page()?"▶ ":"")+(i+1)+". "+pageName(l.get(i)));acts.add(new Runnable(){public void run(){pageActions(k);}});}
+        items.add("## 추가");acts.add(null);
+        items.add("계기판 화면");acts.add(new Runnable(){public void run(){pickScreen(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=s;p.rows=Pages.rowsFor(s,portrait);add(p);}});}});
+        items.add("주행 · 성능 · 상태");acts.add(new Runnable(){public void run(){choose("페이지",com.veloster.vehicle.PhonePage.NAMES,new Pick(){public void picked(int s){add(Pages.phone(s));}});}});
+        items.add("빈 칸 페이지");acts.add(new Runnable(){public void run(){Pages.Page p=new Pages.Page();p.type=Pages.FREE;p.name="새 페이지";add(p);board.editing=true;}});
+        items.add("게임");acts.add(new Runnable(){public void run(){choose("게임",Games.NAMES,new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.GAME;p.screen=s;add(p);}});}});
+        items.add("## 백업");acts.add(null);
+        items.add("내보내기");acts.add(new Runnable(){public void run(){exportPages();}});
+        items.add("가져오기 · 클립보드");acts.add(new Runnable(){public void run(){ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+            CharSequence t=cm.hasPrimaryClip()&&cm.getPrimaryClip().getItemCount()>0?cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this):null;importPages(t==null?"":t.toString());}});
+        items.add("가져오기 · 파일");acts.add(new Runnable(){public void run(){Intent i=new Intent("android.intent.action.OPEN_DOCUMENT").addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            try{startActivityForResult(i,1);}catch(RuntimeException e){toast("파일 고르기 없음");}}});
+        items.add("처음 상태로");acts.add(new Runnable(){public void run(){dlg(setName()+" 처음 상태로").setMessage(setName()+" 페이지만 · 다른 방향 그대로").setPositiveButton("되돌리기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
+            List<Pages.Page> cur=list();cur.clear();cur.addAll(Pages.defaults().of(portrait));go(0);savePages();}}).setNegativeButton("취소",null).show();}});
+        dlg(setName()+" 페이지").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
+    }
+    void add(Pages.Page p){list().add(p);go(list().size()-1);savePages();}
+    void pageActions(final int i){
+        final List<Pages.Page> l=list();final Pages.Page p=l.get(i);
+        List<String> o=new ArrayList<String>();o.add("이 페이지로");o.add("앞으로 (←)");o.add("뒤로 (→)");o.add("이름 바꾸기");
+        if(p.type==Pages.DASH)o.add("화면 바꾸기");
+        o.add("삭제");
+        final String[] it=o.toArray(new String[0]);
+        dlg((i+1)+". "+pageName(p)).setItems(it,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String a=it[w];
+            if(a.equals("이 페이지로"))go(i);
+            else if(a.startsWith("앞으로")){Pages.move(l,i,i-1);go(Math.max(0,i-1));savePages();}
+            else if(a.startsWith("뒤로")){Pages.move(l,i,i+1);go(Math.min(l.size()-1,i+1));savePages();}
+            else if(a.equals("이름 바꾸기"))text("이름",p.name,false,new Text(){public void done(String s){p.name=s;savePages();}});
+            else if(a.equals("화면 바꾸기"))pickScreen(new Pick(){public void picked(int s){p.screen=s;p.rows=Pages.rowsFor(s,portrait);board.pageChanged();savePages();}});
+            else if(a.equals("삭제")){if(l.size()<=1){toast("페이지는 하나 이상");return;}l.remove(i);go(Math.min(page(),l.size()-1));savePages();}
+        }}).show();
+    }
+    interface Pick{void picked(int v);}
+    interface Text{void done(String s);}
+    void pickScreen(final Pick k){
+        final List<Integer> s=Pages.dashScreens();String[] names=new String[s.size()];
+        for(int i=0;i<names.length;i++){int v=s.get(i);names[i]=v+". "+ClusterPicker.NAMES[v]+" — "+ClusterPicker.DESC[v];}
+        dlg("계기판 화면").setItems(names,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.picked(s.get(w));}}).show();
+    }
+    void text(String title,String now,boolean number,final Text k){
+        final EditText e=new EditText(this);e.setText(now);e.setSingleLine();if(number)e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);
+        dlg(title).setView(e).setPositiveButton("확인",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.done(e.getText().toString().trim());}}).setNegativeButton("취소",null).show();
+    }
+    void exportPages(){
+        String j=pages.toJson();
+        try{File f=new File(getExternalFilesDir(null),"pages_export.json");java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(f),"UTF-8");try{w.write(j);}finally{w.close();}}catch(IOException e){/* the share still carries it */}
+        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 세컨드 디스플레이 페이지").putExtra(Intent.EXTRA_TEXT,j),"페이지 내보내기"));
+    }
+    void importPages(String text){
+        try{Pages p=Pages.parse(text);pages=p;pageAt[0]=pageAt[1]=0;go(0);savePages();toast("가져옴: 가로 "+p.land.size()+" · 세로 "+p.port.size());}
+        catch(RuntimeException e){toast("페이지 JSON 아님");}
+    }
+    @Override protected void onActivityResult(int req,int res,Intent data){
+        if(req==1&&res==RESULT_OK&&data!=null&&data.getData()!=null){
+            try{java.io.InputStream in=getContentResolver().openInputStream(data.getData());
+                java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
+                try{while((n=in.read(buf))>0)b.write(buf,0,n);}finally{in.close();}
+                importPages(b.toString("UTF-8"));}
+            catch(IOException e){toast("읽지 못함");}
+        }
+    }
+
+    void records(){
+        final List<File> l=Recorder.list(recDir);
+        if(l.isEmpty()){toast("기록 없음 ("+recDir+")");return;}
+        String[] n=new String[l.size()];for(int i=0;i<n.length;i++)n[i]=Recorder.describe(l.get(i))+(l.get(i).equals(recorder.current())&&recorder.on()?" · 기록 중":"");
+        dlg("주행 기록: "+l.size()).setItems(n,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){recordActions(l.get(w));}}).show();
+    }
+    void recordActions(final File f){
+        dlg(Recorder.describe(f)).setItems(new String[]{"재생 1×","재생 2×","재생 4×","CSV 내보내기 (공유)","삭제"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+            if(w<3)replay(f,w==0?1:w==1?2:4);
+            else if(w==3)csv(f);
+            else dlg("삭제").setMessage(f.getName()).setPositiveButton("삭제",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d2,int x){if(!f.delete())toast("못 지움");}}).setNegativeButton("취소",null).show();
+        }}).show();
+    }
+    void csv(final File f){
+        new Thread("csv"){public void run(){
+            try{File dir=new File(getExternalFilesDir(null),"export");dir.mkdirs();File out=new File(dir,f.getName().replace(".jsonl",".csv"));
+                java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(out),"UTF-8");int rows;
+                try{w.write('﻿');rows=Recorder.toCsv(f,w);}finally{w.close();}   // BOM: spreadsheets read the Korean headers as UTF-8
+                final Uri u=Uri.parse("content://"+ShareProvider.AUTH+"/export/"+out.getName());final int r=rows;
+                runOnUiThread(new Runnable(){public void run(){
+                    Intent i=new Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i,"CSV "+r+"줄 공유"));}});}
+            catch(IOException e){toast("CSV 못 만듦: "+e.getMessage());}
+        }}.start();
+    }
+    void allValues(){
+        Map<String,Double> v=values;StringBuilder b=new StringBuilder();
+        for(int i=0;i<Telemetry.LABELS.length;i++){Double d=v.get(Telemetry.LABELS[i]);if(d!=null)b.append(Telemetry.LABELS[i]).append(" = ").append(Board.text(i,d)).append(' ').append(Telemetry.UNITS[i]).append('\n');}
+        List<String> u=new ArrayList<String>(remote.unknown);
+        b.append("\n기타 값 (앱 미지원): ").append(u.size()).append("\n");
+        for(String k:u){Double d=v.get(k);b.append(k).append(" = ").append(d==null?"—":Board.fmt(d)).append('\n');}
+        b.append("\n규약: ").append(frame.proto).append(" · 키: ").append(frame.labels()==null?0:frame.labels().length);
+        TextView t=new TextView(this);t.setText(b);t.setPadding(40,20,40,20);t.setTextIsSelectable(true);
+        android.widget.ScrollView s=new android.widget.ScrollView(this);s.addView(t);
+        dlg("모든 값").setView(s).setPositiveButton("닫기",null).show();
+    }
+
+    /** 설정, in groups like the dashboard's (heading rows "## "): 화면 · 밤 · 알림 · 연결 · 기록. A row that does nothing in the
+     *  current state is left out (이 기기 테마 while the car's colours are followed, 밤 밝기 with 밤에 어둡게 off). */
+    void settings(){
+        final List<String> items=new ArrayList<String>(),keys=new ArrayList<String>();
+        String n=prefs.getString("night","auto"),o=prefs.getString("orient","auto");int sr=prefs.getInt("shift_rpm",0);
+        boolean got=!cfg.car.isEmpty(),look=prefs.getBoolean("follow_look",true);
+        head(items,keys,"화면");
+        row(items,keys,"follow_look","색 · 테마: "+(look?(got?"차 따름":"차 따름 · 받은 것 없음"):"이 폰"));
+        if(!look)row(items,keys,"theme","이 폰 테마: "+themeName(prefs.getString("theme","n")));
+        row(items,keys,"follow_units","단위: "+(prefs.getBoolean("follow_units",true)?"차 따름":"이 폰"));
+        row(items,keys,"orient","화면 방향: "+(o.equals("auto")?"자동":o.equals("land")?"가로":"세로"));
+        row(items,keys,"keep_on","화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)));
+        head(items,keys,"밤");
+        row(items,keys,"night","밤 판단: "+(n.equals("auto")?"자동":n.equals("day")?"늘 낮":"늘 밤"));
+        row(items,keys,"dim","밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)));
+        if(prefs.getBoolean("dim",false))row(items,keys,"night_level","밤 밝기: "+prefs.getInt("night_level",30)+" %");
+        head(items,keys,"알림");
+        row(items,keys,"shift_rpm","변속 램프: "+(sr<0?"끔":sr==0?"차 판정":sr+" rpm"));
+        row(items,keys,"sound","경고음: "+onOff(prefs.getBoolean("sound",true)));
+        head(items,keys,"연결 · 기록");
+        row(items,keys,"guide","연결 안내");
+        if(android.os.Build.VERSION.SDK_INT<29)row(items,keys,"autostart","충전 때 실행: "+onOff(prefs.getBoolean("autostart",false)));   // Android 10+ refuses an activity from the background receiver (review 2 낮음 2)
+        row(items,keys,"auto_rec","연결 때 기록: "+onOff(prefs.getBoolean("auto_rec",true)));
+        row(items,keys,"rec_mb","기록 용량: "+prefs.getInt("rec_mb",500)+" MB");
+        row(items,keys,"rec_days","기록 보관: "+(prefs.getInt("rec_days",30)==0?"무기한":prefs.getInt("rec_days",30)+"일"));
+        head(items,keys,"업데이트");
+        row(items,keys,null,"ⓘ 현재 판 "+myName());
+        {Update.Info u=newUpdate();if(u!=null)row(items,keys,"upd_new","새 판: "+u.name);}
+        row(items,keys,"upd_auto","새 판 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)));
+        row(items,keys,"upd_check","지금 확인");
+        dlg("설정").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+            String k=keys.get(w);if(k==null){settings();return;}SharedPreferences.Editor e=prefs.edit();
+            if(k.equals("night"))cycle("night",new String[]{"auto","day","night"});
+            else if(k.equals("orient"))cycle("orient",new String[]{"auto","land","port"});
+            else if(k.equals("shift_rpm")){choose("변속 램프",new String[]{"끔","차 판정","4500","5000","5500","6000","6500","직접 입력"},new Pick(){public void picked(int v){
+                if(v==7){text("변속 램프 rpm",String.valueOf(Math.max(0,prefs.getInt("shift_rpm",0))),true,new Text(){public void done(String s){try{prefs.edit().putInt("shift_rpm",Integer.parseInt(s)).apply();}catch(NumberFormatException x){toast("숫자만");}settings();}});return;}
+                prefs.edit().putInt("shift_rpm",v==0?-1:v==1?0:4000+500*(v-1)).apply();settings();}});return;}
+            else if(k.equals("rec_mb")){final int[] mb={100,200,500,1000,2000};choose("기록 용량",new String[]{"100 MB","200 MB","500 MB","1000 MB","2000 MB"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();settings();}});return;}
+            else if(k.equals("rec_days")){final int[] dd={7,30,90,365,0};choose("기록 보관",new String[]{"7일","30일","90일","1년","무기한"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();settings();}});return;}
+            else if(k.equals("theme")){String[] nm=new String[Theme.IDS.length];for(int i=0;i<nm.length;i++)nm[i]=(Theme.IDS[i].equals(prefs.getString("theme","n"))?"▶ ":"")+themeName(Theme.IDS[i]);
+                choose("이 폰 테마",nm,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();settings();}});return;}
+            else if(k.equals("night_level")){level();return;}
+            else if(k.equals("guide")){guide();return;}
+            else if(k.equals("upd_new")){updateDialog();return;}
+            else if(k.equals("upd_check")){checkUpdate(true,false);return;}
+            else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.equals("upd_auto")||k.startsWith("follow_");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();
+                if(k.startsWith("follow_"))applyCfg();}
+            board.nightSet=false;applyScreen();settings();
+        }}).setPositiveButton("완료",null).show();
+    }
+    /** 연결 안내: this phone's Bluetooth name and address (what the car's i30pd_bt_out takes), the car paired or not, the steps. */
+    void guide(){
+        android.bluetooth.BluetoothAdapter ba=android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+        String name=null,addr=null;java.util.List<String> paired=new ArrayList<String>();
+        try{if(ba!=null){name=ba.getName();addr=ba.getAddress();for(android.bluetooth.BluetoothDevice d:ba.getBondedDevices())paired.add(d.getName()==null?d.getAddress():d.getName());}}catch(RuntimeException e){/* no permission */}
+        if(addr==null||addr.startsWith("02:00:00")){String sa=android.provider.Settings.Secure.getString(getContentResolver(),"bluetooth_address");if(sa!=null&&!sa.startsWith("02:00:00"))addr=sa;}   // Android 6+ hides it from getAddress
+        if(addr!=null&&addr.startsWith("02:00:00"))addr=null;
+        final String mac=addr;
+        String[] st={"연결됨","재생 중","재연결 중","끊김"};
+        List<String> it=new ArrayList<String>();
+        it.add("## 이 폰");it.add("BT 이름: "+(name==null?"—":name));it.add(mac!=null?"BT 주소: "+mac:"BT 주소: 폰 설정 → 휴대전화 정보");
+        it.add("## 차");it.add("상태: "+st[Math.max(0,Math.min(3,board.linkNow()))]);
+        if(paired.isEmpty())it.add("짝 맺은 기기: 없음");else for(String d:paired)it.add("· "+d);
+        it.add("## 순서");it.add("· 1. 차 블루투스 → 신규 기기 추가");it.add("· 2. 차 i30pd_bt_out ← BT 주소");it.add("· 3. 이 앱 켜 두기");
+        final int at=2;
+        dlg("연결 안내").setItems(it.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+            if(w==at&&mac!=null){((ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE)).setText(mac);toast("복사됨");}
+            guide();}}).setPositiveButton("완료",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){settings();}}).show();
+    }
+    // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
+    static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
+    private volatile boolean checking;private android.app.Dialog updDlg;
+    int myCode(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}catch(Exception e){return 0;}}
+    String myName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "?";}}
+    /** The last phone.json seen, when it is newer than this build (null: none). */
+    Update.Info newUpdate(){
+        String sha=prefs.getString("upd_sha",null),apk=prefs.getString("upd_apk",null);if(sha==null||apk==null)return null;
+        Update.Info u=new Update.Info(prefs.getInt("upd_code",0),prefs.getString("upd_name","?"),sha,apk);return Update.newer(myCode(),u)?u:null;}
+    boolean driving(){return Update.driving(fresh(),values.get(Telemetry.LABELS[7]));}
+    private boolean online(){try{android.net.NetworkInfo n=((android.net.ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();return n!=null&&n.isConnected();}catch(RuntimeException e){return true;}}
+    /** One small GET of phone.json: at the start and once a day with 자동 확인 on and a network up, failures quiet; 지금 확인
+     *  (manual) always, and says what it found. */
+    void checkUpdate(final boolean manual,boolean start){
+        long now=System.currentTimeMillis();
+        if(!manual&&(!prefs.getBoolean("upd_auto",true)||!start&&now-prefs.getLong("upd_at",0)<DAY_MS||!online()))return;
+        if(checking)return;checking=true;prefs.edit().putLong("upd_at",now).apply();
+        new Thread("upd-check"){public void run(){
+            try{final Update.Info u=Update.parse(Update.get(Update.INFO_URL,16384));if(u==null)throw new java.io.IOException("phone.json");
+                prefs.edit().putInt("upd_code",u.code).putString("upd_name",u.name).putString("upd_sha",u.sha).putString("upd_apk",u.apk).apply();
+                runOnUiThread(new Runnable(){public void run(){
+                    boolean fresh=Update.newer(myCode(),u);
+                    if(fresh&&prefs.getInt("upd_noted",0)<u.code){prefs.edit().putInt("upd_noted",u.code).apply();notifyUpdate("새 판 "+u.name,"누르면 설치");}
+                    if(manual){toast(fresh?"새 판 "+u.name:"최신 판");settings();}}});}
+            catch(java.io.IOException|RuntimeException e){Log.i(TAG,"update check: "+e);if(manual)toast("확인 실패");}
+            finally{checking=false;}}}.start();
+    }
+    /** One notification; a tap opens the app's 새 판 dialog (an action, not an extra: a release build drops extras). */
+    void notifyUpdate(String title,String text){
+        try{Intent i=new Intent(this,MainActivity.class).setAction(ACT_UPDATE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            android.app.PendingIntent pi=android.app.PendingIntent.getActivity(this,0,i,android.app.PendingIntent.FLAG_UPDATE_CURRENT|(android.os.Build.VERSION.SDK_INT>=23?android.app.PendingIntent.FLAG_IMMUTABLE:0));
+            android.app.Notification n=new android.app.Notification.Builder(this).setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle(com.veloster.vehicle.PhoneText.tr(title)).setContentText(com.veloster.vehicle.PhoneText.tr(text)).setContentIntent(pi).setAutoCancel(true).build();
+            ((android.app.NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE)).notify(1,n);}
+        catch(RuntimeException e){Log.w(TAG,"notify: "+e);}
+    }
+    private void updateIntent(Intent in){if(ACT_UPDATE.equals(in.getAction()))board.postDelayed(new Runnable(){public void run(){updateDialog();}},500);}
+    File updateFile(Update.Info u){File d=new File(getExternalFilesDir(null),"update");d.mkdirs();return new File(d,u.apk);}
+    /** 새 판: 받기 (progress) → sha256 check → the installer screen; driving, only a notification. */
+    void updateDialog(){
+        final Update.Info u=newUpdate();if(u==null){toast("최신 판");return;}
+        if(updDlg!=null&&updDlg.isShowing())return;
+        final File f=updateFile(u);
+        if(driving()){notifyUpdate("새 판 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
+        try{if(f.isFile()&&Update.keep(f,u.sha)){install(f);return;}}catch(java.io.IOException e){/* fetch it again */}
+        final TextView tv=new TextView(this);int pad=(int)(16*getResources().getDisplayMetrics().density);tv.setPadding(pad/4,pad,pad/4,pad);tv.setTextSize(16);tv.setText("받는 중");
+        final boolean[] cancel={false};
+        updDlg=dlg("새 판 "+u.name).setView(tv).setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){cancel[0]=true;}}).show();
+        new Thread("upd-get"){public void run(){
+            boolean ok=false;String why="받기 실패";
+            try{ok=Update.download(u,f,new Update.Progress(){public void at(final int p){runOnUiThread(new Runnable(){public void run(){
+                tv.setText(com.veloster.vehicle.PhoneText.tr("받는 중")+(p>=0?" "+p+" %":""));}});}});if(!ok)why="파일 확인 실패";}
+            catch(java.io.IOException|RuntimeException e){Log.i(TAG,"update get: "+e);f.delete();}
+            final boolean done=ok;final String w=why;
+            runOnUiThread(new Runnable(){public void run(){
+                if(updDlg!=null&&updDlg.isShowing())updDlg.dismiss();updDlg=null;if(cancel[0])return;
+                if(!done){dlg(w).setMessage("새 판 "+u.name).setPositiveButton("다시 시도",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){updateDialog();}}).setNegativeButton("닫기",null).show();return;}
+                if(driving()){notifyUpdate("새 판 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
+                install(f);}});}}.start();
+    }
+    /** The package installer: a content URI (Android 7+: a file URI throws at targetSdk 24+), a file URI before. */
+    void install(File f){
+        Uri u=android.os.Build.VERSION.SDK_INT>=24?Uri.parse("content://"+ShareProvider.AUTH+"/update/"+f.getName()):Uri.fromFile(f);
+        try{startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u,ShareProvider.APK).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK));}
+        catch(RuntimeException e){toast("설치 화면 없음");}
+    }
+    private static void head(List<String> items,List<String> keys,String s){items.add("## "+s);keys.add(null);}
+    private static void row(List<String> items,List<String> keys,String key,String s){items.add(s);keys.add(key);}
+    /** The dashboard's name for a theme id (SettingsLayout.THEME_NAMES, Theme.IDS order). */
+    static String themeName(String id){for(int i=0;i<Theme.IDS.length&&i<com.veloster.vehicle.SettingsLayout.THEME_NAMES.length;i++)if(Theme.IDS[i].equals(id))return com.veloster.vehicle.SettingsLayout.THEME_NAMES[i];return id;}
+    /** 밤 밝기: a slider, 5..100 %; shown at once while it moves when the screen is dimmed now. */
+    private void level(){
+        final android.widget.SeekBar sb=new android.widget.SeekBar(this);sb.setMax(95);sb.setProgress(Math.max(0,prefs.getInt("night_level",30)-5));
+        final TextView tv=new TextView(this);tv.setTextSize(18);tv.setPadding(40,30,40,0);tv.setText(prefs.getInt("night_level",30)+" %");
+        LinearLayout ll=new LinearLayout(this);ll.setOrientation(LinearLayout.VERTICAL);ll.addView(tv);ll.addView(sb);sb.setPadding(40,30,40,30);
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(android.widget.SeekBar s,int p,boolean u){tv.setText((p+5)+" %");prefs.edit().putInt("night_level",p+5).apply();if(dimNow>=0&&dimAnim==null)brightness((p+5)/100f);}
+            public void onStartTrackingTouch(android.widget.SeekBar s){}
+            public void onStopTrackingTouch(android.widget.SeekBar s){}});
+        dlg("밤 밝기").setView(ll).setPositiveButton("확인",null).show();
+    }
+    private static String onOff(boolean b){return b?"켬":"끔";}
+    private void cycle(String k,String[] v){String c=prefs.getString(k,v[0]);int i=0;for(int j=0;j<v.length;j++)if(v[j].equals(c))i=j;prefs.edit().putString(k,v[(i+1)%v.length]).apply();}
+    void choose(String title,String[] items,final Pick k){
+        dlg(title).setItems(items,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.picked(w);board.nightSet=false;applyScreen();}}).show();
+    }
+
+    /** 칸 편집: value, name, warning limits, sound, delete. */
+    /** 칸 편집: value, look (number, bar, graph, gear), name, scale, warning limits, sound, delete. */
+    void tileDialog(final Pages.Page p,final Pages.Tile t,final boolean fresh){
+        LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(48,16,48,0);
+        final TextView key=new TextView(this);key.setTextSize(18);key.setPadding(0,16,0,16);
+        final TextView kind=new TextView(this);kind.setTextSize(18);kind.setPadding(0,16,0,16);
+        final EditText name=new EditText(this);name.setHint("이름 · 빈칸 기본");name.setText(t.name);name.setSingleLine();
+        final EditText min=new EditText(this);min.setHint("최소 · 빈칸 자동");num(min,t.min);
+        final EditText max=new EditText(this);max.setHint("최대 · 빈칸 자동");num(max,t.max);
+        final EditText hi=new EditText(this);hi.setHint("경고 ≥ · 빈칸 없음");num(hi,t.hi);
+        final EditText lo=new EditText(this);lo.setHint("경고 ≤ · 빈칸 없음");num(lo,t.lo);
+        final CheckBox snd=new CheckBox(this);snd.setText("경고 때 소리");snd.setChecked(t.sound);
+        for(View v:new View[]{key,kind,name,min,max,hi,lo,snd})l.addView(v);
+        android.widget.ScrollView sv=new android.widget.ScrollView(this);sv.addView(l);
+        final String[] chosen={t.key};final int[] look={t.kind};
+        final Runnable show=new Runnable(){public void run(){key.setText("값: "+(look[0]==Pages.GEAR?"(단수)":chosen[0].isEmpty()?"선택 ›":chosen[0]));
+            kind.setText("모양: "+Pages.KIND_NAMES[look[0]]+"  ›");}};show.run();
+        key.setOnClickListener(new View.OnClickListener(){public void onClick(View v){pickValue(new Text(){public void done(String s){chosen[0]=s;show.run();}});}});
+        kind.setOnClickListener(new View.OnClickListener(){public void onClick(View v){dlg("모양").setItems(Pages.KIND_NAMES,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){look[0]=w;show.run();}}).show();}});
+        final List<Pages.Tile> ts=p.tiles;
+        dlg((fresh?"칸 추가":"칸 편집")+" · "+setName()+" 배치").setView(sv)
+            .setPositiveButton("확인",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+                t.key=chosen[0];t.kind=look[0];t.name=name.getText().toString().trim();t.min=dbl(min);t.max=dbl(max);t.hi=dbl(hi);t.lo=dbl(lo);t.sound=snd.isChecked();warned.remove(t);
+                if(t.key.isEmpty()&&t.kind!=Pages.GEAR)ts.remove(t);savePages();}})
+            .setNeutralButton("칸 삭제",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){ts.remove(t);savePages();}})
+            .setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(fresh)ts.remove(t);}}).show();
+        if(fresh&&t.key.isEmpty())key.performClick();
+    }
+    private static void num(EditText e,double v){e.setSingleLine();e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);if(!Double.isNaN(v))e.setText(Board.fmt(v));}
+    private static double dbl(EditText e){try{return Double.parseDouble(e.getText().toString().trim());}catch(NumberFormatException x){return Double.NaN;}}
+    /** Every value: the ones coming in first (with their value now), then the rest, then 기타 값. */
+    void pickValue(final Text k){
+        Map<String,Double> v=values;final List<String> keys=new ArrayList<String>();List<String> shown=new ArrayList<String>();
+        for(int pass=0;pass<2;pass++)for(int i=0;i<Telemetry.LABELS.length;i++){String s=Telemetry.LABELS[i];Double d=v.get(s);
+            if((pass==0)!=(d!=null))continue;keys.add(s);shown.add(s+": "+(d!=null?Board.text(i,d)+" "+Telemetry.UNITS[i]:"—"));}
+        for(String s:remote.unknown){keys.add(s);Double d=v.get(s);shown.add("기타 · "+s+(d!=null?"  = "+Board.fmt(d):""));}
+        dlg("값 고르기").setItems(shown.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.done(keys.get(w));}}).show();
+    }
+}

@@ -1,0 +1,85 @@
+package com.i30pd.seconddisplay;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** 주행 기록: every received line kept as "<wall ms> <line>" (the Pi's bt_engine_rx.py format), one file a connection,
+ *  drive_yyyyMMdd_HHmmss.jsonl; old files go past a size or age limit; CSV out. Plain Java: host-tested. */
+public final class Recorder {
+    private final File dir;private Writer w;private File cur;
+    public Recorder(File dir){this.dir=dir;}
+    public synchronized boolean on(){return w!=null;}
+    public synchronized File current(){return cur;}
+    public synchronized void start(long wallMs)throws IOException{
+        stop();dir.mkdirs();
+        cur=new File(dir,new java.text.SimpleDateFormat("'drive_'yyyyMMdd_HHmmss'.jsonl'",Locale.US).format(new java.util.Date(wallMs)));
+        w=new OutputStreamWriter(new FileOutputStream(cur,true),"UTF-8");
+    }
+    public synchronized void line(long wallMs,String line){
+        if(w==null)return;
+        try{w.write(wallMs+" "+line+"\n");}catch(IOException e){stop();}   // the storage went away: stop quietly
+    }
+    public synchronized void stop(){if(w!=null)try{w.close();}catch(IOException e){/* gone */}w=null;}
+
+    /** The recordings, newest first. */
+    public static List<File> list(File dir){
+        File[] f=dir.listFiles();if(f==null)return new ArrayList<File>();
+        List<File> out=new ArrayList<File>();for(File x:f)if(x.isFile()&&x.getName().endsWith(".jsonl"))out.add(x);
+        java.util.Collections.sort(out,new Comparator<File>(){public int compare(File a,File b){return b.getName().compareTo(a.getName());}});
+        return out;
+    }
+    /** Deletes the oldest past maxBytes in all or older than maxAgeMs (0: no limit), never keep (the one being written).
+     *  Returns how many went. */
+    public static int prune(File dir,long maxBytes,long maxAgeMs,long now,File keep){
+        List<File> l=list(dir);long total=0;int gone=0;
+        for(File f:l){boolean old=maxAgeMs>0&&now-f.lastModified()>maxAgeMs;total+=f.length();
+            if(!f.equals(keep)&&(old||maxBytes>0&&total>maxBytes)&&f.delete())gone++;}
+        return gone;
+    }
+    /** First and last time in the file (ms) and its lines; {0,0,0} when empty. */
+    public static long[] span(File f)throws IOException{
+        long first=0,last=0,n=0;BufferedReader r=reader(f);
+        try{String l;while((l=r.readLine())!=null){long t=time(l);if(t<0)continue;if(n++==0)first=t;last=t;}}finally{r.close();}
+        return new long[]{first,last,n};
+    }
+    /** The "<ms> " prefix, or -1. */
+    public static long time(String l){int s=l.indexOf(' ');if(s<=0)return -1;try{return Long.parseLong(l.substring(0,s));}catch(NumberFormatException e){return -1;}}
+    static BufferedReader reader(File f)throws IOException{return new BufferedReader(new InputStreamReader(new FileInputStream(f),"UTF-8"));}
+
+    /** The state lines as CSV: time_ms, seconds from the start, shift, then a column per label (the file's labels line; a
+     *  later labels line restarts nothing, its new labels just fill the same named columns). Returns the rows. */
+    public static int toCsv(File in,Writer out)throws IOException{
+        BufferedReader r=reader(in);Frame f=new Frame();String[] cols=null;int rows=0;long t0=-1;
+        try{String l;
+            while((l=r.readLine())!=null){boolean state=f.feed(l);
+                if(cols==null&&f.labels()!=null){cols=f.labels();StringBuilder h=new StringBuilder("time_ms,t_s,shift");for(String c:cols)h.append(',').append(csv(c));out.write(h.append("\r\n").toString());}
+                if(!state||cols==null)continue;
+                long t=time(l);if(t0<0)t0=t;
+                StringBuilder b=new StringBuilder().append(t).append(',').append(String.format(Locale.US,"%.3f",(t-t0)/1000.0)).append(',').append("true".equals(f.fields.get("shift"))?1:0);
+                Map<String,Double> v=f.values;
+                for(String c:cols){Double d=v.get(c);b.append(',');if(d!=null)b.append(d);}
+                out.write(b.append("\r\n").toString());rows++;}
+        }finally{r.close();}
+        out.flush();return rows;
+    }
+    private static String csv(String s){return s.contains(",")||s.contains("\"")?"\""+s.replace("\"","\"\"")+"\"":s;}
+
+    /** For the list: "12-07 18:41 · 1분 15초 · 397 KB". */
+    public static String describe(File f){
+        String n=f.getName();String when=n.length()>=20?n.substring(10,12)+"-"+n.substring(12,14)+" "+n.substring(15,17)+":"+n.substring(17,19):n;
+        long[] s;try{s=span(f);}catch(IOException e){s=new long[3];}
+        long sec=(s[1]-s[0])/1000;
+        return when+" · "+(sec>=60?sec/60+"분 "+sec%60+"초":sec+"초")+" · "+Math.max(1,f.length()/1024)+" KB";
+    }
+}

@@ -1,0 +1,47 @@
+import com.veloster.vehicle.CarEngine;
+import com.veloster.vehicle.CarOutlet;
+import com.veloster.vehicle.Telemetry;
+
+/** CarOutlet over Bluetooth (CarBtOut): the flag file's address/channel line, and the stream loop that ends with btOpen
+ *  without touching the local outlet's switch. */
+public final class CarBtOutTest {
+    private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    public static void main(String[] args)throws Exception{
+        String[] t=CarOutlet.btTarget("b8:27:eb:80:30:90 7\n");
+        check(t!=null&&t[0].equals("B8:27:EB:80:30:90")&&t[1].equals("7"),"address upper-cased, channel kept");
+        t=CarOutlet.btTarget(" B8:27:EB:80:30:90");check(t!=null&&t[1].equals("22"),"default channel 22");
+        check(CarOutlet.btTarget("B8:27:EB:80:30:90 99")[1].equals("22")&&CarOutlet.btTarget("B8:27:EB:80:30:90 x")[1].equals("22"),"bad channel -> 22");
+        check(CarOutlet.btTarget("b8:27:eb:80:30:90 SDP")[1].equals("0"),"sdp -> 0 (by UUID)");
+        check(CarOutlet.btTarget("")==null&&CarOutlet.btTarget(null)==null&&CarOutlet.btTarget("pi")==null,"no address, off");
+        final Telemetry m=new Telemetry();m.tm(0,3000,true,1000);CarEngine.tick(m,1000,0);
+        final java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+        CarOutlet.open=false;CarOutlet.btOpen=true;
+        final java.io.PipedOutputStream cmd=new java.io.PipedOutputStream();final java.io.PipedInputStream cmdIn=new java.io.PipedInputStream(cmd);
+        Thread c=new Thread(){public void run(){try{CarOutlet.stream(cmdIn,out,true);}catch(java.io.IOException e){throw new RuntimeException(e);}}};c.start();
+        Thread.sleep(250);check(c.isAlive(),"runs on btOpen alone");
+        java.util.Map<String,Object> ui=new java.util.HashMap<String,Object>();ui.put("theme","red");ui.put("torque_unit",1);ui.put("float_x",5);
+        CarOutlet.config(ui,"ko");Thread.sleep(150);CarOutlet.config(ui,"ko");Thread.sleep(150);   // the same again: nothing sent
+ui.put("theme","navy");ui.put("tile_race_0",3);CarOutlet.config(ui,"ko");
+        CarOutlet.taxi("{\"taxi\":1,\"fare\":4800}");Thread.sleep(150);CarOutlet.taxi("{\"taxi\":1,\"fare\":4800}");Thread.sleep(150);CarOutlet.taxi("{\"taxi\":1,\"fare\":4900}");
+        cmd.write("{\"cmd\":\"ping\",\"t\":42}\n{\"cmd\":\"rec\",\"on\":true}\n{\"cmd\":\"what\"}\n{\"cmd\":\"taxi\",\"a\":\"button\"}\n{\"cmd\":\"taxi\",\"a\":\"rm -rf\"}\n".getBytes("UTF-8"));cmd.flush();
+        Thread.sleep(1300);check(CarOutlet.remoteRec,"rec command");CarOutlet.btOpen=false;c.join(2000);
+        check(!c.isAlive(),"ends when btOpen goes false");
+        String[] lines=out.toString("UTF-8").split("\n");
+        check(lines.length>=5&&lines[0].startsWith("{\"hello\":5,")&&lines[1].startsWith("{\"labels\":[")&&lines[2].startsWith("{\"cfg\":")&&lines[3].startsWith("{\"seq\":"),"hello, labels, the settings, the state: "+java.util.Arrays.toString(lines));
+        String all=out.toString("UTF-8");
+        check(all.contains("{\"pong\":42}")&&all.contains("{\"ack\":\"rec\",\"on\":true}")&&all.contains("{\"hb\":1000}"),"pong, ack and a heartbeat after a quiet second: "+all.substring(all.indexOf("{\"seq")));
+        int taxis=0;for(String l:lines)if(l.startsWith("{\"taxi\":"))taxis++;
+        check(taxis==2&&all.contains("{\"taxi\":1,\"fare\":4900}"),"taxi meter: sent when it changes only: "+taxis);
+        check(all.contains("{\"ack\":\"taxi\",\"a\":\"button\"}")&&all.contains("{\"ack\":\"taxi\",\"ok\":false}")&&"button".equals(CarOutlet.taxiCmds.poll())&&CarOutlet.taxiCmds.isEmpty(),
+            "taxi press queued for the main thread, an unknown one refused");
+        int cfgs=0;for(String l:lines)if(l.startsWith("{\"cfg\":"))cfgs++;
+        check(cfgs==3&&all.contains("{\"cfg\":1,\"v\":{\"language\":\"ko\",\"theme\":\"red\",\"torque_unit\":1}}")&&all.contains("{\"cfg\":1,\"v\":{\"theme\":\"navy\",\"tile_race_0\":3}}")&&!all.contains("float_x"),
+            "settings: all once, then only what changed, unsynced keys never: "+all.substring(0,Math.min(all.length(),600)));
+        java.util.Map<String,Object> a=new java.util.TreeMap<String,Object>(),b=new java.util.TreeMap<String,Object>();a.put("x","q\"\\");a.put("r",1.5f);b.put("r",1.5f);b.put("gone",true);
+        check(CarOutlet.cfgLine(a,b).equals("{\"cfg\":1,\"v\":{\"gone\":null,\"x\":\"q\\\"\\\\\"}}")&&CarOutlet.cfgLine(b,b)==null,"cfg diff: removed is null, quotes escaped: "+CarOutlet.cfgLine(a,b));
+        check(CarOutlet.command("{\"cmd\":\"rec\",\"on\":false}").equals("{\"ack\":\"rec\",\"on\":false}")&&!CarOutlet.remoteRec&&CarOutlet.command("{\"seq\":1}")==null&&CarOutlet.command(null)==null,"commands");
+        String mf=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/dashboard/AndroidManifest.xml")),"UTF-8");
+        check(mf.contains("android.permission.BLUETOOTH\"")&&!mf.contains("BLUETOOTH_ADMIN")&&!mf.contains("android.permission.INTERNET"),"BLUETOOTH only");
+        System.out.println("PASS: CarBtOutTest");
+    }
+}

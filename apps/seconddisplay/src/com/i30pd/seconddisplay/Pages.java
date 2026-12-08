@@ -1,0 +1,331 @@
+package com.i30pd.seconddisplay;
+
+import com.veloster.vehicle.ClusterPicker;
+import com.veloster.vehicle.SettingsBackup;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** The phone's pages, two sets: landscape and portrait (turning the phone shows the other set; each keeps its own page).
+ *  A page is a dashboard screen (ClusterPicker number, drawn by PitRenderer), (FLOAT: a floating shape, no longer offered: dropped when read), or
+ *  tiles on a grid: landscape 12 x 6 cells, portrait 6 x 12. A tile is a number, a bar, a graph over the last minute or
+ *  the gear; one tile drawer serves both sets, only the placement differs. Saved, exported and imported as JSON.
+ *  Plain Java: host-tested. */
+public final class Pages {
+    public static final int DASH=0,FLOAT=1,FREE=2,PHONE=3,GAME=4;
+    /** PhonePage.REPORT (kept here too: this class runs in the host tests without the drawing). */
+    public static final int REPORT=3;   // GAME: screen = Games.SMOOTH / LAP   // PHONE: 주행 · 성능 · 상태 (PhonePage), screen = which
+    public static final int LAND_COLS=12,LAND_ROWS=6,PORT_COLS=6,PORT_ROWS=12;
+    public static int cols(boolean portrait){return portrait?PORT_COLS:LAND_COLS;}
+    public static int rows(boolean portrait){return portrait?PORT_ROWS:LAND_ROWS;}
+    /** Tile kinds. */
+    public static final int NUM=0,BAR=1,GRAPH=2,GEAR=3;
+    public static final String[] KINDS={"num","bar","graph","gear"},KIND_NAMES={"숫자","막대","그래프 (1분)","단수"};
+
+    public static final class Tile {
+        /** The value's label in the outlet (Telemetry.LABELS, or a newer head unit's); GEAR ignores it. */
+        public String key="",name="";public int kind=NUM,x,y,w=3,h=2;
+        /** Warn at or over hi, at or under lo (NaN: none); sound: beep when it starts. */
+        public double hi=Double.NaN,lo=Double.NaN;public boolean sound=true;
+        /** A bar's or graph's scale (NaN: the value's usual range, range()). */
+        public double min=Double.NaN,max=Double.NaN;
+        /** 1 over hi, -1 under lo, 0 fine or no value. */
+        public int warn(Double v){if(v==null||v.isNaN())return 0;if(!Double.isNaN(hi)&&v>=hi)return 1;if(!Double.isNaN(lo)&&v<=lo)return -1;return 0;}
+        public String title(){return name!=null&&!name.isEmpty()?name:kind==GEAR?"단수":key;}
+        public double[] scale(){double[] r=range(key);return new double[]{Double.isNaN(min)?r[0]:min,Double.isNaN(max)?r[1]:max};}
+    }
+    /** A bar's usual range for a value. */
+    public static double[] range(String key){
+        if(key.equals("엔진 회전수"))return new double[]{0,7000};
+        if(key.equals("차량 속도"))return new double[]{0,240};
+        if(key.startsWith("부스트"))return new double[]{-1,2};
+        if(key.equals("브레이크 압력"))return new double[]{0,80};
+        if(key.equals("횡가속")||key.equals("종가속"))return new double[]{-1.2,1.2};
+        if(key.contains("온도")||key.startsWith("유온"))return new double[]{0,150};
+        if(key.equals("배터리 전압"))return new double[]{10,16};
+        return new double[]{0,100};
+    }
+    public static final class Page {
+        public int type=DASH,screen=8,shape=1;public String name="";
+        public List<Tile> tiles=new ArrayList<Tile>();
+        /** A 계기판 page in its own placement (null: the whole car screen, WHOLE). Rows top to bottom, each
+         *  {share of the width, x,y,w,h, x,y,w,h, ...}: pieces of the car screen (800 x 480 units, the same PitRenderer
+         *  drawing) side by side filling that share. Only the placement is the phone's; the drawing is the dashboard's. */
+        public float[][] rows;
+    }
+    /** The car screen whole, one piece: what a page without its own placement shows. */
+    public static final float[][] WHOLE={{1,0,0,800,480}};
+    /** How a placement fills a w x h screen of any shape, nothing stretched on one axis: {src x,y,w,h, dst x,y,w,h, piece}.
+     *  Rows grow (a row narrower than the width widens first) or shrink together to the height; what is left goes into even
+     *  gaps, between rows and between a row's pieces. Fills come first (piece 0): the screen's background corner under all,
+     *  then each row's band from the car screen's own left edge at its first piece's height (the header's or the page's
+     *  background), pieces top-aligned,
+     *  so no strip is left empty; the pieces (1) go over them. */
+    /** 상단바 height in dp (PhoneBar, fixed above every page): the car header's 52 of 480 of the short side, at least a thumb's 48, at most 64. */
+    public static float barDp(float shortDp){return Math.max(48,Math.min(64,shortDp*52/480));}
+    public static List<float[]> cut(float[][] rows,float w,float h){return cut(rows,w,h,Float.MAX_VALUE,null);}
+    /** As cut(rows, w, h) with Board's spare tiles: a row's pieces sit at the left, and the width left over goes to one band at
+     *  the right when at least spare px (Board fills it with value tiles, spare()); narrower, the pieces widen to the edge
+     *  instead (owner 2026-12-08: the cells together at one side, tiles only at the right, never narrow tiles on both sides).
+     *  tile {w, h}: the spare tile, car px (tileSize); a row too short for one spare wide widens its cells too. */
+    public static List<float[]> cut(float[][] rows,float w,float h,float spare,float[] tile){
+        if(rows==null)rows=WHOLE;
+        int n=rows.length;float[] sw=new float[n],sh=new float[n],y0=new float[n],k=new float[n];
+        for(int r=0;r<n;r++){for(int i=1;i+3<rows[r].length;i+=4){sw[r]+=rows[r][i+2];sh[r]=Math.max(sh[r],rows[r][i+3]);}if(rows[r].length>4)y0[r]=rows[r][2];}
+        float t=1,tmax=1;for(int r=0;r<n;r++)if(rows[r][0]>0)tmax=Math.max(tmax,1/rows[r][0]);
+        float tall=tall(rows,sw,sh,w,1,k);
+        if(tall>h){for(int r=0;r<n;r++)k[r]*=h/tall;}
+        else if(tall(rows,sw,sh,w,tmax,k)<=h)t=tmax;
+        else{float lo=1,hi=tmax;for(int i=0;i<30;i++){t=(lo+hi)/2;if(tall(rows,sw,sh,w,t,k)>h)hi=t;else lo=t;}t=lo;tall(rows,sw,sh,w,t,k);}
+        float used=0;int live=0;for(int r=0;r<n;r++)if(sw[r]>0){used+=sh[r]*k[r];live++;}
+        boolean top=spare<Float.MAX_VALUE&&live==1;   // one row (a page without its own placement): at the top, the height left below for tiles (spare())
+        float gap=live>1?Math.max(0,h-used)/(live-1):0,y=live>1||top?0:Math.max(0,h-used)/2;
+        List<float[]> out=new ArrayList<float[]>(),pieces=new ArrayList<float[]>();
+        out.add(new float[]{799,479,1,1,0,0,w,h,0});
+        float[] ry=new float[n];for(int r=0;r<n;r++){if(sw[r]<=0)continue;ry[r]=y;y+=sh[r]*k[r]+gap;}
+        float topY=0;   // each row's band also covers half the gap to its neighbours (a tall phone: no dark strip between rows)
+        for(int r=0;r<n;r++){if(sw[r]<=0)continue;float[] row=rows[r];int m=(row.length-1)/4;
+            float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1?0:left/2,gx=m>1?left/(m-1):0;y=ry[r];
+            float sx=1;if(spare<Float.MAX_VALUE){x=0;gx=0;if(left>0&&(left<spare||tile[0]*rh/(tile[1]+SPARE_GAP)<spare||rh<(tile[1]+SPARE_GAP)*k[r]*0.75f))sx=w/(sw[r]*k[r]);}   // a strip row (a header, a bottom line): no tile as tall as its cells   // left, the band at the right; too narrow for a tile: wider cells
+            int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:top?y+rh:Math.max(h,y+rh);
+            float st=Math.max(0,y0[r]+sh[r]*(topY-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
+            out.add(new float[]{0,st,1,Math.max(1,sb-st),0,topY,w,bot-topY,0});topY=bot;
+            for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r]*sx,row[i+3]*k[r],1});x+=row[i+2]*k[r]*sx+gx;}}
+        out.addAll(pieces);
+        return out;
+    }
+    /** The side bands a placement leaves (a row narrower than the screen, or a gap inside a row), each {x, y, w, h, scale} in
+     *  screen px (scale: the row's pieces' px per car px), at least minW wide: Board puts extra value tiles there (SPARE). */
+    public static List<float[]> spare(List<float[]> cut,float w,float minW){
+        java.util.TreeMap<Float,List<float[]>> rows=new java.util.TreeMap<Float,List<float[]>>();
+        for(float[] o:cut){if(o[8]==0)continue;List<float[]> r=rows.get(o[5]);if(r==null)rows.put(o[5],r=new ArrayList<float[]>());r.add(o);}
+        List<float[]> out=new ArrayList<float[]>();
+        for(Map.Entry<Float,List<float[]>> e:rows.entrySet()){List<float[]> r=e.getValue();float y=e.getKey(),h=0,x=0;
+            java.util.Collections.sort(r,new java.util.Comparator<float[]>(){public int compare(float[] p,float[] q){return Float.compare(p[4],q[4]);}});
+            float sc=0;for(float[] o:r){h=Math.max(h,o[7]);sc=Math.max(sc,o[7]/o[3]);}
+            for(float[] o:r){if(o[4]-x>=minW)out.add(new float[]{x,y,o[4]-x,h,sc});x=o[4]+o[6];}
+            if(w-x>=minW)out.add(new float[]{x,y,w-x,h,sc});}
+        float h=cut.get(0)[7],b=0,sc=1;for(float[] o:cut)if(o[8]!=0){b=Math.max(b,o[5]+o[7]);sc=o[7]/o[3];}
+        if(rows.size()==1&&h-b>=minW)out.add(new float[]{0,b,w,h-b,sc});   // a one-row page at the top: the height below
+        return out;
+    }
+    /** What the spare bands show, in order, a layout's own values skipped: values the dashboard screens mostly leave out. */
+    public static final int[] SPARE={com.veloster.vehicle.Telemetry.OIL_ECU,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.ENGINE_LOAD,
+        com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.CAT_TEMP,com.veloster.vehicle.Telemetry.YAW,
+        com.veloster.vehicle.Telemetry.FUEL_RATE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.THROTTLE_POS,
+        com.veloster.vehicle.Telemetry.INTAKE,2,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.SPARK,
+        com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.STEERING_SPEED,com.veloster.vehicle.Telemetry.STEERING,11,12,
+        0,7,1,9,10,com.veloster.vehicle.Telemetry.POWER,com.veloster.vehicle.Telemetry.TORQUE,18,19,20,21,3,4,5,6,com.veloster.vehicle.Telemetry.STEER_TORQUE,com.veloster.vehicle.Telemetry.ABS_LOAD};   // more than a band takes: what a page shows is skipped
+    /** The narrowest band that takes spare tiles, dp: a tile narrower is hard to read; a narrower leftover widens the row's cells. */
+    public static final float SPARE_MIN_DP=88;
+    /** The narrowest spare tile, dp (the fill audit fails one under 80). */
+    public static final float TILE_MIN_DP=84;
+    /** Values a screen already shows outside its tiles: the spare tiles leave them out. */
+    public static boolean shown(int screen,int sig){
+        int[] l;
+        if(screen==0){com.veloster.vehicle.OverviewLayout o=new com.veloster.vehicle.OverviewLayout();for(int i=0;i<o.count();i++)if(o.signalAt(i)==sig)return true;return false;}
+        else if(screen==ClusterPicker.F1)l=new int[]{0,7,2,com.veloster.vehicle.Telemetry.INTAKE};
+        else if(tileLayout(screen)==com.veloster.vehicle.Tiles.RACE)l=new int[]{com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,
+            com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.FUEL_RATE,0,7,
+            com.veloster.vehicle.Telemetry.STEERING,com.veloster.vehicle.Telemetry.STEERING_SPEED,com.veloster.vehicle.Telemetry.STEER_TORQUE,11,12,9,10,18,19,20,21};   // the bottom line, the boost, accel, brake, steer, G and TPMS cells
+        else if(tileLayout(screen)==com.veloster.vehicle.Tiles.CLASSIC)l=new int[]{com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.FUEL_RATE,com.veloster.vehicle.Telemetry.AVG_FUEL,
+            com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.ODOMETER,0,7};   // the bottom line
+        else return false;
+        for(int x:l)if(x==sig)return true;return false;
+    }
+    /** The Tiles layout a screen's spare tiles copy (its renderer draws them, Board), or -1: SpareCell (전체 조망's card). */
+    public static int tileLayout(int screen){
+        if(screen==ClusterPicker.F1)return com.veloster.vehicle.Tiles.F1;
+        if(screen<=ClusterPicker.F1)return -1;
+        switch(ClusterPicker.page(screen)){case 2:return com.veloster.vehicle.Tiles.RACE;case 5:return com.veloster.vehicle.Tiles.CLASSIC;case 6:return com.veloster.vehicle.Tiles.RETRO;default:return -1;}   // PitRenderer.PAGE_RACE, _CLASSIC, _RETRO
+    }
+    /** A spare tile's size on the car's screen, px: the layout's own tile, or SpareCell's card. */
+    public static float[] tileSize(int layout){
+        if(layout<0)return new float[]{CARD_W,CARD_H};
+        float[] r=com.veloster.vehicle.Tiles.RECTS[layout][0];return new float[]{r[2]-r[0],r[3]-r[1]};
+    }
+    /** The tiles a spare band {x, y, w, h, scale} takes, {x, y, scale} each (a tile is tw x th car px at scale): as many columns and
+     *  rows as come nearest the row's own scale (the page's cells' size); one uniform scale fills the band's width or height,
+     *  the rest spread as even gaps. Never squashed: the tile keeps its shape. */
+    public static List<float[]> spareGrid(float[] band,float tw,float th,float minW){
+        float g=SPARE_GAP,cw=tw+g,ch=th+g;int cols=Math.max(1,Math.min(Math.round(band[2]/(cw*band[4])),(int)(band[2]*tw/(cw*minW))));float s=band[2]/(cols*cw);   // about the row's own size, none narrower than minW px
+        int rows=Math.max(1,Math.round(band[3]/(ch*s)));s=Math.min(s,band[3]/(rows*ch));
+        float px=band[2]/cols,py=band[3]/rows;List<float[]> out=new ArrayList<float[]>();
+        for(int j=0;j<rows;j++)for(int i=0;i<cols;i++)out.add(new float[]{band[0]+i*px+(px-tw*s)/2,band[1]+j*py+(py-th*s)/2,s});
+        return out;
+    }
+    /** SpareCell's card, car px: 전체 조망's (OverviewLayout.width, height). */
+    public static final float CARD_W=147,CARD_H=98;
+    /** The gap around a spare tile, car px (the layouts' own tiles sit about 4 px apart). */
+    static final float SPARE_GAP=6;
+    /** The rows' height when a share s grows to min(1, s*t); each row's scale into k. */
+    private static float tall(float[][] rows,float[] sw,float[] sh,float w,float t,float[] k){
+        float y=0;for(int r=0;r<rows.length;r++){if(sw[r]<=0){k[r]=0;continue;}k[r]=w*Math.min(1,rows[r][0]*t)/sw[r];y+=sh[r]*k[r];}return y;
+    }
+    public final List<Page> land=new ArrayList<Page>(),port=new ArrayList<Page>();
+    public List<Page> of(boolean portrait){return portrait?port:land;}
+
+    private static final double N=Double.NaN;
+    public static Page phone(int k){Page d=new Page();d.type=PHONE;d.screen=k;return d;}
+    private static Page dash(int screen,float[]... rows){Page d=new Page();d.type=DASH;d.screen=screen;d.rows=rows;return d;}
+    /** 전체 조망's 20 cards (5 x 4 at 155 x 104 units), three to a row. */
+    private static float[][] overview(){
+        float[][] r=new float[7][];
+        for(int i=0;i<20;i+=3){int n=Math.min(3,20-i);float[] row=new float[1+4*n];row[0]=1;   // the short last row too: its cards grow
+            for(int j=0;j<n;j++){int c=(i+j)%5,q=(i+j)/5;row[1+4*j]=14+155*c;row[2+4*j]=56+104*q;row[3+4*j]=155;row[4+4*j]=104;}
+            r[i/3]=row;}
+        return r;
+    }
+    /** First run, both sets: the phone's own 주행 · 성능 · 상태 (PhonePage), then the dashboard's screens placed for the
+     *  shape (cut()): landscape 레이스 · F1 · 클래식 · 택시 · 전체 조망 and the floating card, portrait 전체 조망 · F1 · 레이스 ·
+     *  클래식 · 택시. */
+    public static Pages defaults(){
+        Pages p=new Pages();
+        for(int k=0;k<4;k++){p.land.add(phone(k));p.port.add(phone(k));}   // 3: 리포트 (2026-12-08)
+        for(int s:new int[]{5,3,8,ClusterPicker.TAXI,0})p.land.add(dash(s,landRows(s)));
+        for(int s:new int[]{0,3,5,8,ClusterPicker.TAXI})p.port.add(dash(s,portRows(s)));
+        return p;
+    }
+
+    /** A screen's own placement for the set (null: WHOLE): the dashboard's panels as they are, only placed for the shape.
+     *  Without the dashboard's header (clock and tabs): the phone's own bar has the page and the time. Landscape: the panel
+     *  columns spread apart on a wider phone. Portrait: re-stacked. */
+    public static float[][] rowsFor(int screen,boolean portrait){return portrait?portRows(screen):landRows(screen);}
+    /** The placement for a w x h area: the page's own, but a first-run landscape F1 on a screen wider than 2.1 : 1 (19.5:9 and
+     *  up, under the fixed 상단바) puts its two bottom strip rows side by side, so the rows are as wide as the screen and the
+     *  pieces do not part; a portrait F1 under 1.7 : 1 pairs its strips the same way. 택시 on 19.5:9 and up keeps gaps
+     *  of 18 to 26 % between the meter and the receipt (its 5:3 pieces cannot grow wider without stretching). */
+    public static float[][] fit(Page pg,float w,float h){
+        if(w>h*2.1f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,landRows(pg.screen)))
+            return new float[][]{{1,0,52,800,64},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62,0,434,400,46,400,434,400,46}};
+        if(h>w&&h<w*1.7f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,portRows(pg.screen)))   // a tablet, or a phone's short area under the bar
+            return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64,398,370,394,64},{1,0,434,400,46,400,434,400,46}};
+        return pg.rows;
+    }
+    /** 택시 landscape as first saved (the meter cut at 296, the radio at 288: a dark line between): replaced on load. */
+    static final float[][] TAXI_OLD={{1,0,52,530,244,530,52,270,236},{1,0,296,530,184,530,288,270,184}};
+    private static float[][] landRows(int s){
+        switch(s){
+            case 0:{float[][] r=new float[4][];
+                for(int q=0;q<4;q++){r[q]=new float[21];r[q][0]=1;for(int c=0;c<5;c++){r[q][1+4*c]=14+155*c;r[q][2+4*c]=56+104*q;r[q][3+4*c]=155;r[q][4+4*c]=104;}}
+                return r;}
+            case 3:return new float[][]{{1,0,52,800,64},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62},{1,0,434,400,46,400,434,400,46}};
+            case 5:return new float[][]{{1,0,52,800,50},{1,0,102,304,348,304,102,192,348,496,102,304,348},{1,0,450,800,30}};
+            case 8:return new float[][]{{1,0,52,800,82},{1,0,134,266,258,266,134,268,258,534,134,266,258},{1,0,392,800,88}};
+            case ClusterPicker.TAXI:return new float[][]{{1,0,52,530,232,530,52,270,232},{1,0,284,530,196,530,284,270,196}};   // the meter | radio / receipt in two rows (fare window | cells and button; the receipt cut above 합계), so a tall phone spreads them instead of banding
+            default:return null;}
+    }
+    private static float[][] portRows(int s){
+        switch(s){
+            case 0:return overview();
+            case 3:return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64},{1,398,370,394,64},{1,0,434,400,46},{1,400,434,400,46}};
+            case 5:return new float[][]{{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,10,450,390,30,776,450,14,30},{1,10,450,14,30,400,450,390,30}};   // the bottom line (one box, 12..788) in two: each half closed by the box's other end, both from x 10 like the cells above
+            case 8:return new float[][]{{1,0,54,800,76},{.8f,266,136,268,256},{1,10,136,256,256,534,136,256,256},{1,0,392,400,84},{1,400,392,400,84}};
+            case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,56,260,404}};   // the meter over the radio / receipt
+            default:return null;}
+    }
+    /** The dashboard screens a page can show: every PitRenderer page (not 게이지·그래프, which need the car's own
+     *  layouts, nor 내 차 · 네온 드라이브, their own views). */
+    public static List<Integer> dashScreens(){
+        List<Integer> l=new ArrayList<Integer>();
+        for(int s=0;s<ClusterPicker.COUNT;s++)if(ClusterPicker.has(s)&&s!=ClusterPicker.GAUGES&&s!=ClusterPicker.GRAPHS&&s!=ClusterPicker.CAR3D&&s!=ClusterPicker.NEON_DRIVE&&!ClusterPicker.NAMES[s].isEmpty())l.add(s);
+        return l;
+    }
+    /** A tile of w x h where it first fits (row by row), added, or null when the grid is full. */
+    public static Tile place(List<Tile> tiles,int cols,int rows,int w,int h){
+        for(int y=0;y+h<=rows;y++)for(int x=0;x+w<=cols;x++)if(free(tiles,null,x,y,w,h)){Tile t=new Tile();t.x=x;t.y=y;t.w=w;t.h=h;tiles.add(t);return t;}
+        return null;
+    }
+    static boolean free(List<Tile> tiles,Tile skip,int x,int y,int w,int h){
+        for(Tile o:tiles)if(o!=skip&&x<o.x+o.w&&o.x<x+w&&y<o.y+o.h&&o.y<y+h)return false;return true;
+    }
+    /** Move or resize within the grid; refused (false, unchanged) when it would cover another tile. */
+    public static boolean set(List<Tile> tiles,Tile t,int x,int y,int w,int h,int cols,int rows){
+        w=Math.max(1,Math.min(cols,w));h=Math.max(1,Math.min(rows,h));x=Math.max(0,Math.min(cols-w,x));y=Math.max(0,Math.min(rows-h,y));
+        if(!free(tiles,t,x,y,w,h))return false;
+        t.x=x;t.y=y;t.w=w;t.h=h;return true;
+    }
+    public static void move(List<Page> l,int from,int to){if(from<0||to<0||from>=l.size()||to>=l.size())return;l.add(to,l.remove(from));}
+    /** Every key a graph tile draws (the history kept for them). */
+    public java.util.Set<String> graphKeys(){
+        java.util.Set<String> s=new java.util.HashSet<String>();
+        for(List<Page> l:new List[]{land,port})for(Object o:l){Page p=(Page)o;for(Tile t:p.tiles)if(t.kind==GRAPH)s.add(t.key);}
+        return s;
+    }
+
+    // ---- JSON ----
+    public String toJson(){
+        StringBuilder b=new StringBuilder("{\"app\":\"i30pd-seconddisplay\",\"v\":2,\"land\":");
+        set(b,land);b.append(",\"port\":");set(b,port);
+        return b.append("\n}\n").toString();
+    }
+    private static void set(StringBuilder b,List<Page> l){
+        b.append('[');
+        for(int i=0;i<l.size();i++){Page p=l.get(i);if(i>0)b.append(',');
+            b.append("\n {\"type\":\"").append(p.type==DASH?"dash":p.type==FLOAT?"float":p.type==PHONE?"phone":p.type==GAME?"game":"free").append("\",\"name\":").append(q(p.name));
+            if(p.type==DASH||p.type==PHONE||p.type==GAME)b.append(",\"screen\":").append(p.screen);
+            if(p.type==DASH&&p.rows!=null){b.append(",\"rows\":[");
+                for(int j=0;j<p.rows.length;j++){if(j>0)b.append(',');b.append('[');for(int k=0;k<p.rows[j].length;k++){if(k>0)b.append(',');b.append(n(p.rows[j][k]));}b.append(']');}
+                b.append(']');}
+            if(p.type==FLOAT)b.append(",\"shape\":").append(p.shape);
+            if(p.type==FREE){b.append(",\"tiles\":[");
+                for(int j=0;j<p.tiles.size();j++){Tile t=p.tiles.get(j);if(j>0)b.append(',');
+                    b.append("\n  {\"kind\":\"").append(KINDS[t.kind]).append("\",\"key\":").append(q(t.key)).append(",\"name\":").append(q(t.name))
+                     .append(",\"x\":").append(t.x).append(",\"y\":").append(t.y).append(",\"w\":").append(t.w).append(",\"h\":").append(t.h)
+                     .append(",\"hi\":").append(n(t.hi)).append(",\"lo\":").append(n(t.lo)).append(",\"min\":").append(n(t.min)).append(",\"max\":").append(n(t.max))
+                     .append(",\"sound\":").append(t.sound).append('}');}
+                b.append(']');}
+            b.append('}');}
+        b.append(']');
+    }
+    private static String n(double d){return Double.isNaN(d)?"null":String.format(Locale.US,"%.4f",d).replaceAll("0+$","").replaceAll("\\.$",".0");}
+    static String q(String s){
+        StringBuilder b=new StringBuilder("\"");
+        for(char c:(s==null?"":s).toCharArray()){if(c=='"'||c=='\\')b.append('\\').append(c);else if(c<0x20)b.append(String.format("\\u%04x",(int)c));else b.append(c);}
+        return b.append('"').toString();
+    }
+    /** IllegalArgumentException when it is not our JSON (nothing is replaced then). A set the file lacks is the default's. */
+    public static Pages parse(String text){
+        Map<String,Object> j=SettingsBackup.parseJson(text);
+        if(!(j.get("land") instanceof List)&&!(j.get("port") instanceof List))throw new IllegalArgumentException("no pages");
+        Pages out=new Pages(),def=defaults();
+        if(!pages(j.get("land"),out.land,false))out.land.addAll(def.land);
+        if(!pages(j.get("port"),out.port,true))out.port.addAll(def.port);
+        redo(out.land);redo(out.port);
+        return out;
+    }
+    /** Saved before 주행 · 성능 · 상태 (2026-12-07): the old first-run tile pages (기본 · 주행 · 그래프) go, the new three come
+     *  first. A set that has one of the new pages is left as it is. */
+    static void redo(List<Page> set){
+        for(Page p:set)if(p.type==PHONE)return;
+        for(java.util.Iterator<Page> i=set.iterator();i.hasNext();){Page p=i.next();if(p.type==FREE&&(p.name.equals("기본")||p.name.equals("주행")||p.name.equals("그래프")))i.remove();}
+        for(int k=2;k>=0;k--)set.add(0,phone(k));
+    }
+    /** 리포트 (2026-12-08) into a set saved before it: after the phone's own pages. False when it was there. */
+    public static boolean addReport(List<Page> set){
+        int at=0;for(int i=0;i<set.size();i++){Page p=set.get(i);if(p.type==PHONE){if(p.screen==REPORT)return false;at=i+1;}}
+        set.add(at,phone(REPORT));return true;
+    }
+    @SuppressWarnings("unchecked")
+    private static boolean pages(Object ps,List<Page> out,boolean portrait){
+        if(!(ps instanceof List))return false;
+        for(Object o:(List<Object>)ps){if(!(o instanceof Map))continue;Map<String,Object> m=(Map<String,Object>)o;Page p=new Page();
+            String t=String.valueOf(m.get("type"));p.type=t.equals("free")?FREE:t.equals("float")?FLOAT:t.equals("phone")?PHONE:t.equals("game")?GAME:DASH;
+            p.name=str(m.get("name"));p.screen=num(m.get("screen"),8);p.shape=num(m.get("shape"),1);
+            if(p.type==DASH&&m.get("rows") instanceof List){List<float[]> rs=new ArrayList<float[]>();
+                for(Object r:(List<Object>)m.get("rows"))if(r instanceof List&&((List<Object>)r).size()>=5){List<Object> l=(List<Object>)r;float[] f=new float[1+(l.size()-1)/4*4];
+                    for(int k=0;k<f.length;k++){float v=(float)dbl(l.get(k));f[k]=Float.isNaN(v)?0:Math.max(0,v);}if(f[0]>0)rs.add(f);}
+                if(!rs.isEmpty())p.rows=rs.toArray(new float[0][]);
+                if(p.screen==ClusterPicker.TAXI&&java.util.Arrays.deepEquals(p.rows,TAXI_OLD))p.rows=landRows(ClusterPicker.TAXI);}   // saved before the one cut line
+            if(p.type==FREE&&m.get("tiles") instanceof List)for(Object e:(List<Object>)m.get("tiles")){if(!(e instanceof Map))continue;Map<String,Object> tm=(Map<String,Object>)e;Tile x=new Tile();
+                x.key=str(tm.get("key"));x.name=str(tm.get("name"));x.hi=dbl(tm.get("hi"));x.lo=dbl(tm.get("lo"));x.min=dbl(tm.get("min"));x.max=dbl(tm.get("max"));x.sound=!Boolean.FALSE.equals(tm.get("sound"));
+                x.kind=Math.max(0,java.util.Arrays.asList(KINDS).indexOf(str(tm.get("kind"))));
+                if(set(p.tiles,x,num(tm.get("x"),0),num(tm.get("y"),0),num(tm.get("w"),3),num(tm.get("h"),2),cols(portrait),rows(portrait)))p.tiles.add(x);}   // an overlapping one is dropped
+            if(p.type!=FLOAT)out.add(p);}   // 플로팅 left the phone app (owner 2026-12-08): a saved or imported one is dropped quietly
+        return !out.isEmpty();
+    }
+    private static String str(Object o){return o==null?"":String.valueOf(o);}
+    private static int num(Object o,int d){return o instanceof Number?((Number)o).intValue():d;}
+    private static double dbl(Object o){return o instanceof Number?((Number)o).doubleValue():Double.NaN;}
+}

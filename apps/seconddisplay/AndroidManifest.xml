@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.i30pd.seconddisplay" android:versionCode="6" android:versionName="0.6">
+    <!-- targetSdk 25 (scripts/build.py): BLUETOOTH is granted at install time (no runtime prompt, also on Android 12+), and the
+         POWER_CONNECTED receiver below still gets the broadcast (manifest receivers for it end at targetSdk 26) -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <!-- 업데이트 (Update): phone.json and the APK from the phone-test release, the installer screen, its notification -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
+    <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:largeHeap="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <activity android:name="com.i30pd.seconddisplay.MainActivity" android:exported="true"
+                  android:launchMode="singleTask" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+        <receiver android:name="com.i30pd.seconddisplay.PowerReceiver" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.ACTION_POWER_CONNECTED" /></intent-filter>
+        </receiver>
+        <provider android:name="com.i30pd.seconddisplay.ShareProvider" android:authorities="com.i30pd.seconddisplay.files"
+                  android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>

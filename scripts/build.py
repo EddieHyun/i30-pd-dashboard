@@ -20,13 +20,14 @@ def executable(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("app", choices=("dashboard", "hub"))
+    parser.add_argument("app", choices=("dashboard", "hub", "seconddisplay"))
     parser.add_argument("--android-jar", required=True, type=Path)
     parser.add_argument("--r8-jar", required=True, type=Path)
     parser.add_argument("--aapt2", required=True)
     parser.add_argument("--java", default="java")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--version-name")
+    parser.add_argument("--test", action="store_true", help="seconddisplay: debuggable, so its test extras (local, replay, shot..) are read")
     # dashboard: 내비 패치 signs the head unit's own patched navigation with the platform *test* key the factory
     # navigation carries (public AOSP key, scripts/ci_keys.sh). Without it the build works and the patch refuses to run.
     parser.add_argument("--platform-key", type=Path, help="AOSP platform.pk8 (dashboard, optional)")
@@ -60,17 +61,18 @@ def main():
     # navigation on the car; only the parts it reaches enter the dex (scripts/navipatch-shrink.pro)
     libs = [ROOT / "third_party/dexlib2" / n for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar")]         if args.app == "dashboard" else []
     assets = {}
-    if args.app == "dashboard":
+    if args.app in ("dashboard", "seconddisplay"):
         abi = out / "compile-only-abi"
         abi.mkdir()
         stubs = sorted((ROOT / "compile-stubs" / "src").rglob("*.java"))
         run("compile-abi", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
                             "-classpath", sdk, "-d", abi, *stubs])
         classpath = os.pathsep.join([str(sdk), str(abi)] + [str(l) for l in libs])
+    if args.app == "dashboard":
         sources += sorted(shared.rglob("*.java"))   # with UsbDebugControl: 설정 → 진단 → USB 디버깅 (upstream 665642b did the same)
         # Neon Drive runs as a dashboard page (NeonDrivePage, fed from the dashboard's data); no standalone app here.
         sources += sorted((ROOT / "apps/neondrive/src").rglob("*.java"))
-    else:
+    elif args.app == "hub":
         sources.append(shared / "com/veloster/vehicle/UsbDebugControl.java")
         sources.append(shared / "com/veloster/vehicle/SettingsBackup.java")   # USB_ROOTS: My Apps' USB update
         sources += sorted((shared / "com/veloster/i18n").rglob("*.java"))
@@ -79,8 +81,11 @@ def main():
     # dashboard's sources and classes passed once the shared tree grew.
     listing = out / "sources.txt"
     listing.write_text("".join('"' + p.as_posix() + '"\n' for p in sources), encoding="utf-8")
+    # seconddisplay (a phone app) draws with the dashboard's own renderers: javac takes from shared/ only the classes its
+    # sources reach (PitRenderer, FloatPanel and what they use), so the head unit's services never enter the phone's dex.
+    found = ["-sourcepath", str(shared)] if args.app == "seconddisplay" else []
     run("javac", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
-                  "-classpath", classpath, "-d", classes, "@" + str(listing)])
+                  "-classpath", classpath, *found, "-d", classes, "@" + str(listing)])
     # Only app classes enter D8; compile-only OEM declarations never enter the APK.
     jar = out / "classes.jar"
     with zipfile.ZipFile(jar, "w") as packed:
@@ -128,11 +133,21 @@ def main():
         resources = ["--auto-add-overlay", "-R", out / "resources.zip"]
     if (app / "assets").is_dir():   # dashboard: the fonts offered in 설정 → 글꼴 (BundledFonts), 내 차's 3D car (car3d)
         resources += ["-A", app / "assets"]
+    if args.app == "seconddisplay":   # 주차 맞추기 draws 내 차 from above: the dashboard's mesh and its licence, nothing else
+        phone_assets = out / "assets" / "car3d"
+        phone_assets.mkdir(parents=True)
+        for name in ("i30n.bin", "LICENSE.txt"):
+            shutil.copyfile(ROOT / "apps/dashboard/assets/car3d" / name, phone_assets / name)
+        resources += ["-A", out / "assets"]
     # --version-name: the release's own name (v1.16.1, test-1120-abc1234) in place of the manifest's, so the installers and
     # the diagnostics can tell which build is on the car. versionCode stays: the head unit refuses a lower one on reinstall.
     named = ["--version-name", args.version_name, "--replace-version"] if args.version_name else []
+    named += ["--debug-mode"] if args.test else []   # a release build leaves them out: the activity is exported
     run("manifest", [aapt2, "link", "-I", sdk, "--manifest", app / "AndroidManifest.xml", *resources, *named,
-                     "--min-sdk-version", "17", "--target-sdk-version", "17", "-o", out / "base.apk"])
+                     "--min-sdk-version", "17",
+                     # seconddisplay runs on a phone: Android 14 refuses targetSdk under 23 (15: under 24); 25 keeps BLUETOOTH an
+                     # install-time grant and the manifest's POWER_CONNECTED receiver (implicit broadcasts end at 26)
+                     "--target-sdk-version", "25" if args.app == "seconddisplay" else "17", "-o", out / "base.apk"])
     target = out / (args.app + "-UNSIGNED.apk")
     with zipfile.ZipFile(out / "base.apk") as source, zipfile.ZipFile(target, "w") as archive:
         for entry in source.infolist():

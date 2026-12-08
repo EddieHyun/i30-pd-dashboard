@@ -25,7 +25,8 @@ public final class PitRenderer {
         return background;
     }
     private final android.graphics.RectF cellRect=new android.graphics.RectF();
-    private static final int BG=0xff040506,PANEL=0xff101315,LINE=0xff303638,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,RED=0xffff4059,AMBER=0xffffb84d;
+    /** The N palette (Theme.map remaps it); public for the phone app's own pieces (Board, Sheet, PhonePage). */
+    public static final int BG=0xff040506,PANEL=0xff101315,LINE=0xff303638,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,RED=0xffff4059,AMBER=0xffffb84d;
     private Telemetry.Sample[] samples;
     private int shiftTarget;
     private long frameTime,floatPaneAt=-100000;
@@ -179,12 +180,15 @@ public final class PitRenderer {
         for(int i=0;i<p.length;i++){Path a=new Path();for(int j=0;j<p[i].length;j+=2){float x=(p[i][j]-150)/335f,y=(p[i][j+1]-137)/335f;if(j==0)a.moveTo(x,y);else a.lineTo(x,y);}a.close();r[i]=a;}
         return r;
     }
-    private void drawN(Canvas h){
+    private void drawN(Canvas h){drawN(h,paint,(HeaderTabs.LOGO_W-N_W)/2,(52-N_H)/2,N_H);}
+    /** The N emblem with its left top at x, y, hh high (N_W/N_H wide per height): the header's, and the phone app's bar (PhoneBar). */
+    static void drawN(Canvas h,Paint paint,float x,float y,float hh){
         int[] col={MUTED,WHITE,0xff090b0c,RED};
-        h.save();h.translate((HeaderTabs.LOGO_W-N_W)/2,(52-N_H)/2);h.scale(N_H,N_H);
-        for(int i=0;i<N_LOGO.length;i++){paint.setColor(i==3?RED:T(col[i]));h.drawPath(N_LOGO[i],paint);}   // the slit stays red in every theme (owner 12-08)
+        h.save();h.translate(x,y);h.scale(hh,hh);
+        for(int i=0;i<N_LOGO.length;i++){paint.setColor(i==3?RED:T(col[i]));h.drawPath(N_LOGO[i],paint);}
         h.restore();
-    }
+    }   // the slit stays red in every theme (owner 12-08)
+    static final float N_ASPECT=N_W/N_H;
     public void setArtwork(Bitmap value){artwork=value;ClusterKit.artwork=value;}
     public void setGaugeLayout(GaugeLayout value){gaugeLayout=value;}
     public void setGraphLayout(GraphLayout value){graphLayout=value;}

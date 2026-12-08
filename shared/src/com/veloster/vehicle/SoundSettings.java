@@ -1,0 +1,69 @@
+package com.veloster.vehicle;
+
+/**
+ * 소리 설정 (엔진 사운드 · 효과음) the phone may set on the car (RemoteEdits), one row each: the dashboard's own key,
+ * stored type and range, taken from SettingsLayout / SpeedChime / ShiftGuide so they never drift apart. Kind:
+ * BOOL a switch, CHOICE an index into names, RANGE min..max in step. No Android: host-tested.
+ */
+public final class SoundSettings {
+    private SoundSettings(){}
+    public static final int BOOL=0,CHOICE=1,RANGE=2;
+    public static final class Row {
+        public final String key,name,unit;public final int kind,min,max,step,def;public final String[] names;
+        /** A CHOICE's stored values when they are not 0..names-1 (FloatSettings: -1 자동, signal numbers); null: the index. */
+        public int[] vals;
+        Row(String key,String name,int kind,int min,int max,int step,int def,String[] names,String unit){
+            this.key=key;this.name=name;this.kind=kind;this.min=min;this.max=max;this.step=step;this.def=def;this.names=names;this.unit=unit;}
+        /** A value made valid (as the dashboard clamps what it reads). */
+        public int clamp(int v){if(kind==BOOL)return v!=0?1:0;if(vals!=null)return index(v)>=0?v:def;if(key.equals("speed_chime_kmh"))return SpeedChime.clean(v);return Math.max(min,Math.min(max,v));}
+        public boolean ok(Object v){
+            if(kind==BOOL)return v instanceof Boolean;
+            if(!(v instanceof Integer))return false;int i=(Integer)v;if(vals!=null)return index(i)>=0;
+            return key.equals("speed_chime_kmh")?i==SpeedChime.clean(i):i>=min&&i<=max;
+        }
+        /** A CHOICE's i-th value and a value's place in names (-1: none). */
+        public int value(int i){return vals==null?i:vals[i];}
+        public int index(int v){if(vals==null)return v>=0&&v<names.length?v:-1;for(int i=0;i<vals.length;i++)if(vals[i]==v)return i;return -1;}
+    }
+    private static Row b(String k,String n){return new Row(k,n,BOOL,0,1,1,0,null,"");}
+    private static Row c(String k,String n,String[] names){return new Row(k,n,CHOICE,0,names.length-1,1,0,names,"");}
+    private static Row r(String k,String n,int min,int max,int step,int def,String unit){return new Row(k,n,RANGE,min,max,step,def,null,unit);}
+    /** The 10 − / + rows of the 사운드 pane: VehicleDash.SOUND_KEYS order, SettingsLayout.SOUND_MIN..DEFAULT. */
+    public static final String[] SOUND_KEYS={"engine_sound_volume","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov","engine_sound_lead_ms",
+        "engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"};
+    static final String[] SOUND_NAMES={"음량","엔진음","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이","리미터","변속 크랙","다운시프트 버블"};
+    public static final Row[] ENGINE,FX;
+    static{
+        Row[] e=new Row[8+SOUND_KEYS.length];int n=0;
+        e[n++]=b("engine_sound","엔진 사운드");e[n++]=b("float_sound","항상 (플로팅에서도)");
+        e[n++]=c("engine_sound_engine","엔진",SettingsLayout.SOUND_ENGINES);e[n++]=c("engine_sound_exhaust","배기",SettingsLayout.SOUND_EXHAUSTS);
+        for(int k=0;k<SOUND_KEYS.length;k++)e[n++]=r(SOUND_KEYS[k],SOUND_NAMES[k],SettingsLayout.SOUND_MIN[k],SettingsLayout.SOUND_MAX[k],SettingsLayout.SOUND_STEP[k],SettingsLayout.SOUND_DEFAULT[k],k==5?"ms":"%");
+        e[n++]=b("engine_sound_fast","빠른 반응");e[n++]=c("engine_sound_route","출력 경로",SettingsLayout.SOUND_ROUTES);
+        e[n++]=c("engine_sound_yield","안내·통화 양보",SettingsLayout.SOUND_YIELDS);e[n++]=c("engine_sound_boost","속도 따라 키우기",SettingsLayout.SOUND_BOOSTS);
+        ENGINE=e;
+        FX=new Row[]{r("speed_chime_kmh","속도 차임",0,SpeedChime.MAX,SpeedChime.STEP,0,"km/h"),c("speed_chime_sound","차임 소리",SpeedChime.NAMES),
+            r("fx_vol","효과음 음량",0,200,10,70,"%"),b("shift_beep","변속 알림음"),c("shift_beep_sound","알림음 소리",SettingsLayout.BEEP_SOUNDS),
+            r("shift_beep_vol","알림음 음량",0,ShiftGuide.Beep.MAX_VOL,10,70,"%")};
+    }
+    /** A setting the phone may send: 소리 or 플로팅 (FloatSettings). */
+    public static Row remote(String key){Row r=row(key);return r!=null?r:FloatSettings.row(key);}
+    public static Row row(String key){
+        if(key==null)return null;for(Row x:ENGINE)if(x.key.equals(key))return x;for(Row x:FX)if(x.key.equals(key))return x;return null;
+    }
+    /** A stored value as an int (Boolean: 1 / 0; missing or wrong type: the row's default). */
+    public static int get(java.util.Map<String,Object> m,Row r){
+        Object v=m==null?null:m.get(r.key);
+        if(r.kind==BOOL)return v instanceof Boolean?((Boolean)v?1:0):r.def;
+        return v instanceof Number?r.clamp(((Number)v).intValue()):r.def;   // a choice's value, not its place (Row.index)
+    }
+    /** The value as the dashboard stores it. */
+    public static Object box(Row r,int v){return r.kind==BOOL?(Object)Boolean.valueOf(v!=0):(Object)Integer.valueOf(r.clamp(v));}
+    /** The values onto a synth, as VehicleDash.soundPrefs puts them on EngineSound (the volume returned: render() takes it). */
+    public static double apply(java.util.Map<String,Object> m,EngineSynth s){
+        int[] v=new int[SOUND_KEYS.length];for(int k=0;k<v.length;k++)v[k]=get(m,row(SOUND_KEYS[k]));
+        s.use(EngineSynth.voice(get(m,row("engine_sound_engine")),get(m,row("engine_sound_exhaust"))));
+        s.engineVol=v[1]/100.0;s.popRate=v[2]/100.0;s.turboVol=v[3]/100.0;s.bovVol=v[4]/100.0;s.lead=v[5]/1000.0;
+        s.popLen=v[6]/100.0;s.limiterVol=v[7]/100.0;s.crackVol=v[8]/100.0;s.bubbleVol=v[9]/100.0;
+        return v[0]/100.0;
+    }
+}

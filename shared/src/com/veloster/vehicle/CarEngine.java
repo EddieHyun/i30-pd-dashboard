@@ -57,7 +57,7 @@ public final class CarEngine {
     /** The engine thread's half. target: 설정 → RPM's shift point (0 = the profile's). Returns the published state, or on an
      *  error the last one (kept). */
     public static CarState tick(Telemetry data,long now,int target){
-        try{CarState s=new CarState(now,seq+1,data.snapshot(now),data.profile(),target);seq=s.seq;state=s;return s;}
+        try{CarState s=new CarState(now,seq+1,data.snapshot(now),data.profile(),target);seq=s.seq;state=s;CarOutlet.kick();return s;}
         catch(Throwable e){errors++;lastError=e;return state;}
     }
     /** How old the last tick may be and still be drawn. Until 2026-12-04 it was 200 ms: when the head unit stalls (system_server

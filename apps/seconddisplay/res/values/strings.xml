@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 홈 화면 아이콘 밑 이름: 여기 한 곳만 바꾸면 됨 (후보: i30 보조화면 · i30 짝화면 · 계기판 2) -->
+    <string name="app_name">i30 보조화면</string>
+</resources>

@@ -1,0 +1,155 @@
+package com.i30pd.seconddisplay;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.DialogInterface;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.StateListDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import com.veloster.vehicle.PitRenderer;
+
+/** Every dialog of the phone app in the dashboard settings' look (PitRenderer.drawSettings / settingsColumn): the 0xf2040506
+ *  cover, rows as 0xff101315 boxes (a chosen one 0xff1c303b with the accent outline), bold white names, muted values or
+ *  the accent when on, the header's cut-corner buttons (PhoneBar), the accent-filled one for the main action like the
+ *  dashboard's 완료. Colours go through the current Theme like the dashboard's. Same calls as AlertDialog.Builder, so every
+ *  dialog changes in one place (MainActivity.dlg).
+ *  Row text: "name: value" or "name — value" puts the value at the right; "▶ " marks the chosen row; "ⓘ " and "· " rows are
+ *  notes (no box); "## name" is a group heading. */
+public final class Sheet {
+    // the dashboard settings' colours: PitRenderer's palette; COVER (its 0xf2 cover), PANEL_ON (the chosen row) and DARK_INK
+    // (완료's ink) are PitRenderer.drawSettings' own literals
+    static final int COVER=0xf2000000|(PitRenderer.BG&0xffffff),PANEL=PitRenderer.PANEL,PANEL_ON=0xff1c303b,LINE=PitRenderer.LINE,BLUE=PitRenderer.BLUE,
+        WHITE=PitRenderer.WHITE,MUTED=PitRenderer.MUTED,TRACK=com.veloster.vehicle.RaceRenderer.TRACK,DARK_INK=0xff04121a;
+    static int col(int c){return com.veloster.vehicle.Theme.current().map(c);}
+
+    private final Activity a;private final float dp;private String title,message;private View view;
+    private String[] items;private DialogInterface.OnClickListener itemsTap;
+    private final String[] btnText=new String[3];private final DialogInterface.OnClickListener[] btnTap=new DialogInterface.OnClickListener[3];
+    /** The dialog shown last (MainActivity's test path draws it: --es viewshot). */
+    static Dialog last;
+    Sheet(Activity a,String title){this.a=a;this.title=title;dp=a.getResources().getDisplayMetrics().density;}
+    Sheet setTitle(String t){title=t;return this;}
+    Sheet setMessage(String m){message=m;return this;}
+    Sheet setView(View v){view=v;return this;}
+    Sheet setItems(String[] it,DialogInterface.OnClickListener l){items=it;itemsTap=l;return this;}
+    Sheet setPositiveButton(String t,DialogInterface.OnClickListener l){btnText[2]=t;btnTap[2]=l;return this;}
+    Sheet setNegativeButton(String t,DialogInterface.OnClickListener l){btnText[0]=t;btnTap[0]=l;return this;}
+    Sheet setNeutralButton(String t,DialogInterface.OnClickListener l){btnText[1]=t;btnTap[1]=l;return this;}
+
+    private int px(float v){return Math.round(v*dp);}
+    private TextView label(String s,float sp,int color,boolean bold){
+        TextView t=new TextView(a);t.setText(com.veloster.vehicle.PhoneText.tr(s));t.setTextSize(TypedValue.COMPLEX_UNIT_SP,sp);t.setTextColor(col(color));
+        if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);t.setIncludeFontPadding(false);return t;}
+
+    Dialog show(){
+        final Dialog d=new Dialog(a,android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        LinearLayout root=new LinearLayout(a);root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundDrawable(new Box(col(COVER),col(LINE),false,false));root.setPadding(px(16),px(14),px(16),px(12));
+        if(title!=null){TextView t=label(title,17,BLUE,true);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setPadding(0,0,0,px(10));root.addView(t);
+            View line=new View(a);line.setBackgroundColor(col(LINE));root.addView(line,new LinearLayout.LayoutParams(-1,Math.max(1,px(1))));}
+        LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(0,px(8),0,px(4));
+        if(message!=null){TextView m=label(message,15,WHITE,false);m.setLineSpacing(px(3),1);m.setPadding(0,px(4),0,px(8));body.addView(m);}
+        if(items!=null)for(int i=0;i<items.length;i++)body.addView(row(d,items[i],i));
+        if(view!=null){style(view);body.addView(view);}
+        ScrollView sv=new ScrollView(a);sv.addView(body);sv.setFillViewport(false);
+        root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout btns=new LinearLayout(a);btns.setOrientation(LinearLayout.HORIZONTAL);btns.setGravity(Gravity.END);btns.setPadding(0,px(8),0,0);
+        for(final int k:new int[]{1,0,2})if(btnText[k]!=null){
+            final int which=k==2?DialogInterface.BUTTON_POSITIVE:k==0?DialogInterface.BUTTON_NEGATIVE:DialogInterface.BUTTON_NEUTRAL;
+            boolean main=k==2;TextView b=label(btnText[k],15,main?DARK_INK:WHITE,true);b.setGravity(Gravity.CENTER);
+            b.setBackgroundDrawable(press(new Box(col(main?BLUE:PANEL),col(main?BLUE:LINE),false,false),new Box(col(main?WHITE:PANEL_ON),col(BLUE),false,false)));   // square like the settings column's 완료
+            b.setPadding(px(18),0,px(18),0);b.setMinWidth(px(72));
+            b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){d.dismiss();if(btnTap[k]!=null)btnTap[k].onClick(d,which);}});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,px(44));lp.leftMargin=px(8);btns.addView(b,lp);}
+        if(btns.getChildCount()>0)root.addView(btns);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(root);d.setCanceledOnTouchOutside(true);
+        Window w=d.getWindow();w.setBackgroundDrawable(new ColorDrawable(0));
+        w.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);   // the page shows over the lock screen (MainActivity): its dialogs too, not behind it
+        android.util.DisplayMetrics m=a.getResources().getDisplayMetrics();
+        w.setLayout(Math.min(m.widthPixels-px(24),px(560)),-2);
+        d.show();last=d;
+        // tall lists: at most 90 % of the screen, the list scrolls inside
+        root.measure(View.MeasureSpec.makeMeasureSpec(Math.min(m.widthPixels-px(24),px(560)),View.MeasureSpec.EXACTLY),View.MeasureSpec.UNSPECIFIED);
+        if(root.getMeasuredHeight()>m.heightPixels*0.9f)w.setLayout(Math.min(m.widthPixels-px(24),px(560)),Math.round(m.heightPixels*0.9f));
+        return d;
+    }
+    /** One row: a heading, a note, or a box with the name left and its value right. */
+    private View row(final Dialog d,String s,final int i){
+        if(s.startsWith("## ")){TextView h=label(s.substring(3),13,MUTED,true);h.setPadding(px(2),px(i==0?2:14),0,px(6));return h;}
+        boolean note=s.startsWith("ⓘ ")||s.startsWith("· ");
+        boolean on=s.startsWith("▶ ");if(on)s=s.substring(2);else if(s.startsWith("   "))s=s.substring(3);
+        String name=s,value=null;int cut=s.indexOf(": ");int dash=s.indexOf(" — ");
+        if(!note&&dash>0&&(cut<0||dash<cut)){name=s.substring(0,dash);value=s.substring(dash+3);}
+        else if(!note&&cut>0){name=s.substring(0,cut);value=s.substring(cut+2);}
+        boolean lit=on||"켬".equals(value);
+        LinearLayout r=new LinearLayout(a);r.setOrientation(LinearLayout.HORIZONTAL);r.setGravity(Gravity.CENTER_VERTICAL);r.setMinimumHeight(px(note?32:48));
+        r.setPadding(px(note?2:14),px(6),px(14),px(6));
+        TextView n=label(name,note?14:16,note?MUTED:on?BLUE:WHITE,!note);n.setLineSpacing(px(2),1);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));
+        if(value!=null){TextView v=label(value,16,lit?BLUE:MUTED,true);v.setGravity(Gravity.END);v.setPadding(px(10),0,0,0);v.setMaxWidth(px(220));r.addView(v);}
+        if(!note){r.setBackgroundDrawable(press(new Box(col(on?PANEL_ON:PANEL),on?col(BLUE):0,false,on),new Box(col(PANEL_ON),col(BLUE),false,true)));}
+        r.setOnClickListener(new View.OnClickListener(){public void onClick(View v){d.dismiss();if(itemsTap!=null)itemsTap.onClick(d,i);}});
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=px(note?0:6);r.setLayoutParams(lp);return r;
+    }
+    /** Inputs inside a dialog's own view, in the same colours. */
+    private void style(View v){
+        if(v instanceof TextView){TextView t=(TextView)v;t.setText(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getText())));if(t.getHint()!=null)t.setHint(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getHint())));}
+        if(v instanceof EditText){EditText e=(EditText)v;e.setTextColor(col(WHITE));e.setHintTextColor(col(MUTED));e.setTextSize(TypedValue.COMPLEX_UNIT_SP,16);
+            e.setBackgroundDrawable(press(new Under(col(LINE)),new Under(col(BLUE)),android.R.attr.state_focused));e.setPadding(px(4),px(12),px(4),px(10));}
+        else if(v instanceof CheckBox){CheckBox c=(CheckBox)v;   // the dashboard's on / off: the row lit (3 dp accent edge), no tick box
+            c.setButtonDrawable(new ColorDrawable(0));c.setTextColor(col(WHITE));c.setTextSize(TypedValue.COMPLEX_UNIT_SP,16);c.setTypeface(Typeface.DEFAULT_BOLD);
+            c.setBackgroundDrawable(press(new Box(col(PANEL),0,false,false),new Box(col(PANEL_ON),col(BLUE),false,true),android.R.attr.state_checked));
+            c.setPadding(px(14),px(12),px(14),px(12));c.setMinHeight(px(48));}
+        else if(v instanceof SeekBar){SeekBar s=(SeekBar)v;   // drawn like the dashboard's bars: square, the track colour, the accent
+            android.graphics.drawable.GradientDrawable tr=new android.graphics.drawable.GradientDrawable(),on=new android.graphics.drawable.GradientDrawable(),th=new android.graphics.drawable.GradientDrawable();
+            tr.setColor(col(TRACK));on.setColor(col(BLUE));th.setColor(col(WHITE));th.setSize(px(8),px(24));
+            android.graphics.drawable.LayerDrawable l=new android.graphics.drawable.LayerDrawable(new Drawable[]{tr,new android.graphics.drawable.ClipDrawable(on,Gravity.LEFT,android.graphics.drawable.ClipDrawable.HORIZONTAL)});
+            l.setId(0,android.R.id.background);l.setId(1,android.R.id.progress);s.setProgressDrawable(l);s.setThumb(th);s.setMinimumHeight(px(32));}
+        else if(v instanceof TextView){TextView t=(TextView)v;if(t.getCurrentTextColor()!=col(BLUE))t.setTextColor(col(WHITE));}
+        if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)style(((ViewGroup)v).getChildAt(i));
+    }
+    private static Drawable press(Drawable up,Drawable down){return press(up,down,android.R.attr.state_pressed);}
+    private static Drawable press(Drawable up,Drawable down,int state){StateListDrawable s=new StateListDrawable();s.addState(new int[]{state},down);s.addState(new int[0],up);return s;}
+
+    /** The dashboard's box: a fill, a 1 dp edge (0: none), the header button's cut corners (top right, bottom left), and the
+     *  chosen row's 3 dp accent outline. */
+    final class Box extends Drawable {
+        final int fill,edge;final boolean cut,thick;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final Path path=new Path();
+        Box(int fill,int edge,boolean cut,boolean thick){this.fill=fill;this.edge=edge;this.cut=cut;this.thick=thick;}
+        @Override public void draw(Canvas c){
+            android.graphics.Rect b=getBounds();float l=b.left,t=b.top,r=b.right,bt=b.bottom,k=cut?Math.min(10*dp,(bt-t)*0.28f):0;
+            path.reset();path.moveTo(l,t);path.lineTo(r-k,t);path.lineTo(r,t+k);path.lineTo(r,bt);path.lineTo(l+k,bt);path.lineTo(l,bt-k);path.close();
+            p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawPath(path,p);
+            if(edge!=0){float sw=thick?3*dp:Math.max(1,dp);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setColor(edge);
+                c.save();c.clipRect(b);
+                if(thick){c.drawRect(l+sw/2,t+sw/2,r-sw/2,bt-sw/2,p);}else c.drawPath(path,p);c.restore();}
+        }
+        @Override public void setAlpha(int x){}
+        @Override public void setColorFilter(ColorFilter f){}
+        @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
+    /** An input's underline (accent while focused). */
+    final class Under extends Drawable {
+        final int color;final Paint p=new Paint();Under(int color){this.color=color;}
+        @Override public void draw(Canvas c){android.graphics.Rect b=getBounds();p.setColor(color);c.drawRect(b.left,b.bottom-Math.max(1,2*dp),b.right,b.bottom,p);}
+        @Override public void setAlpha(int x){}
+        @Override public void setColorFilter(ColorFilter f){}
+        @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
+}
