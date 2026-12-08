@@ -17,19 +17,32 @@ import java.util.TreeMap;
  *  with the car. Commands are answered by the car's own code: CarOutlet.command (ping, rec, taxi) and RemoteEdits
  *  (settings, 정비, 백업, 되돌리기; settings wait for 0 km/h as in the car). State lines: DemoDrive (the outlet's line format).
  *  MODE (--es sim again switches it live): normal 12 Hz, slow 2 Hz, fast 30 Hz, hb (heartbeat only), junk (broken lines,
- *  NaN, out of range values mixed in), drop (the link closes every 20 s), park (0 km/h, idle). */
+ *  NaN, out of range values mixed in), drop (the link closes every 20 s), park (0 km/h, idle), rec (normal, but the app keeps
+ *  it as the car's drive: 주행 리포트, 마지막 차 상태), off (the car gone: no socket at all, as the head unit switched off).
+ *  The 택시 meter counts here (SimTaxi) and goes out as the car's taxi line. */
 final class SimCar {
     static final String SOCK="i30pd_sim";
     static volatile String mode="normal";
     private static Thread server;
+    private static final com.veloster.vehicle.SimTaxi taxi=new com.veloster.vehicle.SimTaxi();
+    static boolean off(){return "off".equals(mode);}
+    /** A new mode; off: the server socket goes (a connect wakes its accept, closing it unbinds the name: the app's connect fails). */
+    static void mode(String m){mode=m;android.util.Log.i("SimCar","mode "+m);
+        if(off())new Thread("sim-car-wake"){public void run(){android.net.LocalSocket x=new android.net.LocalSocket();
+            try{x.connect(new android.net.LocalSocketAddress(SOCK));}catch(IOException e){/* not listening */}finally{try{x.close();}catch(IOException e){/* gone */}}}}.start();}
 
     static synchronized void start(){
         if(server!=null)return;
         server=new Thread("sim-car"){public void run(){
-            try{android.net.LocalServerSocket ss=new android.net.LocalServerSocket(SOCK);
-                while(true){final android.net.LocalSocket s=ss.accept();
-                    new Thread("sim-car-link"){public void run(){try{serve(s);}catch(Exception e){android.util.Log.i("SimCar","link end: "+e);}finally{try{s.close();}catch(IOException x){/* gone */}}}}.start();}}
-            catch(IOException e){android.util.Log.w("SimCar","server",e);}}};
+            while(true){
+                if(off()){android.os.SystemClock.sleep(300);continue;}
+                android.net.LocalServerSocket ss=null;
+                try{ss=new android.net.LocalServerSocket(SOCK);
+                    while(!off()){final android.net.LocalSocket s=ss.accept();if(off()){s.close();break;}
+                        new Thread("sim-car-link"){public void run(){try{serve(s);}catch(Exception e){android.util.Log.i("SimCar","link end: "+e);}finally{try{s.close();}catch(IOException x){/* gone */}}}}.start();}}
+                catch(IOException e){android.util.Log.w("SimCar","server",e);android.os.SystemClock.sleep(1000);}
+                finally{if(ss!=null)try{ss.close();}catch(IOException e){/* gone */}}
+            }}};
         server.setDaemon(true);server.start();
     }
 
@@ -70,6 +83,8 @@ final class SimCar {
         while(true){
             String m=mode;long now=System.currentTimeMillis();
             if(m.equals("drop")&&now-t0>20000){android.util.Log.i("SimCar","drop");return;}
+            if(m.equals("off"))return;
+            taxi.presses();
             for(String l;(l=cmds.poll())!=null;){String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(a!=null)send(out,a);}
             for(String a:RemoteEdits.tick(CAR))send(out,a);
             if(cfgSeq!=cs){cs=cfgSeq;Map<String,Object> c=cfg();String l=CarOutlet.cfgLine(c,sent);sent=c;if(l!=null)send(out,l);}
@@ -78,7 +93,7 @@ final class SimCar {
             if(!m.equals("hb")&&now-lastState>=gap){lastState=now;
                 boolean pk=m.equals("park");DemoDrive d=pk?parked:demo;String line=d.line(pk?5:(now-t0)/1000.0);kmh=d.kmh();odo=d.odo();   // park: its own drive held at 5 s (0 km/h), not the moving one frozen
                 if(m.equals("junk")&&++n%7==0)line=junk(line,rnd);
-                send(out,line);lastHb=now;}
+                send(out,line);lastHb=now;String tl=taxi.feed(kmh,now);if(tl!=null)send(out,tl);}
             else if(now-lastHb>=1000){lastHb=now;send(out,"{\"hb\":"+(now-t0)+"}");}
             Thread.sleep(10);
         }

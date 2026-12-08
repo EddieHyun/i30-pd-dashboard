@@ -78,8 +78,8 @@ public final class MainActivity extends Activity {
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
-            if(sim!=null){SimCar.mode=sim;SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
-            transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=true;}}
+            if(sim!=null){SimCar.mode(sim);SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
+            transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         driveLog=new DriveLog(new File(getFilesDir(),"trips"),System.currentTimeMillis());lastCar=LastCar.load(prefs.getString("last_car",null));
         new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());}}.start();
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
@@ -159,7 +159,7 @@ public final class MainActivity extends Activity {
     /** The test path again on a running display: page, orientation, shift rpm, edit, replay. */
     @Override protected void onNewIntent(Intent in){
         super.onNewIntent(in);testPath(in);
-        {String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode=sm;Log.i(TAG,"sim mode "+sm);}}
+        {String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode(sm);if(!sm.equals("off"))test=!sm.equals("rec");Log.i(TAG,"sim mode "+sm+" test="+test);}}
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
@@ -223,7 +223,7 @@ public final class MainActivity extends Activity {
         batt=lv<0||sc<=0?-1:Math.round(lv*100f/sc);charging=st==android.os.BatteryManager.BATTERY_STATUS_CHARGING||st==android.os.BatteryManager.BATTERY_STATUS_FULL;
         if(board!=null)board.invalidate();
     }
-    @Override protected void onDestroy(){try{unregisterReceiver(battery);unregisterReceiver(btWatch);}catch(IllegalArgumentException e){/* never registered */}alive=false;transport.close();stopReplay();recorder.stop();if(tone!=null)tone.release();super.onDestroy();}
+    @Override protected void onDestroy(){try{unregisterReceiver(battery);unregisterReceiver(btWatch);}catch(IllegalArgumentException e){/* never registered */}alive=false;transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
 
     /** Orientation, screen-on and night brightness from the settings. */
     void applyScreen(){
@@ -281,8 +281,8 @@ public final class MainActivity extends Activity {
                 final long at=SystemClock.uptimeMillis();
                 new Thread("bt-ping"){public void run(){while(link==lk){try{lk.send(Frame.ping(SystemClock.uptimeMillis()));}catch(IOException e){return;}SystemClock.sleep(2000);
                     long q=SystemClock.uptimeMillis();if(link==lk&&q-at>DEAD_MS&&q-lastAt>DEAD_MS){Log.i(TAG,"silent, closing");lk.close();return;}}}}.start();   // the car sends hb each second: a link silent 5 s is dead, close it so the next accept takes the car back (review 2 의심 1)
-                BufferedReader r=new BufferedReader(new java.io.InputStreamReader(l.in,"UTF-8"));String line;
-                while(alive&&(line=r.readLine())!=null)handle(line,true);
+                BufferedReader r=new BufferedReader(new java.io.InputStreamReader(l.in,"UTF-8"));String line;StringBuilder lb=new StringBuilder();
+                while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
             finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
@@ -358,7 +358,10 @@ public final class MainActivity extends Activity {
         catch(IOException e){toast("기록 못 함: "+e.getMessage());}
     }
     void stopRec(boolean cmd){recorder.stop();if(cmd)send(Frame.rec(false));}
-    void send(String cmd){final Transport.Link l=link;final String c=cmd;if(l!=null)new Thread("bt-cmd"){public void run(){try{l.send(c);}catch(IOException e){/* the reader sees the drop */}}}.start();}
+    /** One thread for the commands, so they reach the car in the order made (a thread each could swap REC on / off or two
+     *  edits, 2026-12-09). */
+    private final java.util.concurrent.ExecutorService tx=java.util.concurrent.Executors.newSingleThreadExecutor();
+    void send(String cmd){final Transport.Link l=link;final String c=cmd;if(l!=null)tx.execute(new Runnable(){public void run(){try{l.send(c);}catch(IOException e){/* the reader sees the drop */}}});}
 
     void replay(final File f,float speed){
         if(link!=null){toast("연결 중 · 재생 안 됨");return;}
