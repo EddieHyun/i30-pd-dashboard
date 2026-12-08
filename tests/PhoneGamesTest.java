@@ -250,6 +250,8 @@ public final class PhoneGamesTest {
         check(g.store.laps.isEmpty(),"nothing recorded");
         check(g.touch(Games.LAP,Games.UP,50,50,400,now)&&g.lap.state==LapGame.READY,"moving: taps dropped");
         check(g.touch(Games.SMOOTH,Games.DOWN,50,50,400,now),"매끄러움 while moving: touches dropped");
+        check(!g.touch(Games.SMOOTH,Games.DOWN,50,-20,400,now),"매끄러움 while moving: the top bar's menu still opens");
+        check(!g.touch(Games.SMOOTH,Games.DOWN,50,50,400,now+5000)&&!g.touch(Games.SMOOTH,Games.UP,50,50,400,now+5000),"매끄러움 with no car values (at home, a replay, engine off): swipes and the menu reach the page, it can be left");
         now+=100;g.feed(line(0,3,0,0,800),false,now,0);check(!g.touch(Games.SMOOTH,Games.DOWN,50,50,400,now)&&!g.parked(now),"0 km/h in D: 매끄러움 takes touches, the lap game stays shut");
         check(g.lapFrame(now+2000,0),"values stopped: shut");
         // a drive: starts moving, ends a minute after the engine stops

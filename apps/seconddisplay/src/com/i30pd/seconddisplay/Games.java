@@ -125,9 +125,9 @@ public final class Games {
 
     /** A touch on a game page (x, y under the bar; w its width). True: used or dropped (locked); false: the page's swipe. */
     public synchronized boolean touch(int game,int action,float x,float y,float w,long now){
-        if(game==SMOOTH)return !still(now);   // nothing to press, only locked while moving
+        if(y<0)return false;   // the top bar (y is under it): its menu stays reachable, moving or mid-game (other pages' menus are too); a 콘 피하기 run took every touch as steering
+        if(game==SMOOTH)return fresh(now)&&!still(now);   // nothing to press, locked only while the car's values say it moves: with none (at home, a replay, the engine off) it took every touch and the page could not be left (review 2 중대 1)
         if(!parked(now))return true;
-        if(y<0)return false;   // the top bar (y is under it): its menu stays reachable mid-game; a 콘 피하기 run took every touch as steering
         if(game==CONES){
             if(conesPlaying){coneSteer=action==UP||action==CANCEL?0:x<w/2?-1:1;return true;}
             int b=hit(x,y);if(action==DOWN){downBtn=b;return false;}
