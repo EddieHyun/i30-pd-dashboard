@@ -588,11 +588,7 @@ public final class VehicleDash extends View implements Runnable {
         for(String r:SettingsBackup.USB_ROOTS)if(mounts.contains(" "+r+" ")&&new java.io.File(r).isDirectory())return new java.io.File(r);
         return null;
     }
-    private java.util.Map<String,java.util.Map<String,?>> usbPrefs(){
-        java.util.Map<String,java.util.Map<String,?>> all=new java.util.TreeMap<String,java.util.Map<String,?>>();
-        for(String f:SettingsBackup.USB_PREFS){java.util.Map<String,?> m=activity.getSharedPreferences(f,0).getAll();if(!m.isEmpty())all.put(f,m);}
-        return all;
-    }
+    private java.util.Map<String,java.util.Map<String,?>> usbPrefs(){return prefFiles(activity);}
     private void toastUi(final String text){activity.runOnUiThread(new Runnable(){public void run(){Toast.makeText(activity,text,Toast.LENGTH_LONG).show();}});}
     /** One 진단 row (a ninth would make the rows too short to tap): the two ways, named, in a dialog. */
     private void usbBackupAsk(){
@@ -638,15 +634,24 @@ public final class VehicleDash extends View implements Runnable {
                 +UiText.t("바뀌는 것")+": "+groups+what.substring(what.lastIndexOf(" ("))+"\n\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 그대로 · 앱이 다시 시작됩니다"))
             .setPositiveButton(UiText.t("가져오기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 if(driving()){Toast.makeText(activity,UiText.t("주행 중에는 할 수 없습니다 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
-                for(java.util.Map.Entry<String,java.util.Map<String,Object>> f:after.entrySet()){
-                    SharedPreferences.Editor ed=activity.getSharedPreferences(f.getKey(),0).edit().clear();
-                    for(java.util.Map.Entry<String,Object> e:f.getValue().entrySet()){Object o=e.getValue();
-                        if(o instanceof Integer)ed.putInt(e.getKey(),(Integer)o);else if(o instanceof Boolean)ed.putBoolean(e.getKey(),(Boolean)o);
-                        else if(o instanceof Float)ed.putFloat(e.getKey(),(Float)o);else if(o instanceof Long)ed.putLong(e.getKey(),(Long)o);else ed.putString(e.getKey(),(String)o);}
-                    ed.commit();}
+                importFiles(activity,after);
                 android.util.Log.i("VehicleDash","settings import: "+SettingsBackup.changes(cur,after));
                 restartApp();}})
             .setNegativeButton(UiText.t("취소"),null).show();
+    }
+    /** The imported preference files written (each cleared first): the USB import and the phone's 되돌리기. */
+    static void importFiles(android.content.Context c,java.util.Map<String,java.util.Map<String,Object>> after){
+        for(java.util.Map.Entry<String,java.util.Map<String,Object>> f:after.entrySet()){
+            SharedPreferences.Editor ed=c.getSharedPreferences(f.getKey(),0).edit().clear();
+            for(java.util.Map.Entry<String,Object> e:f.getValue().entrySet()){Object o=e.getValue();
+                if(o instanceof Integer)ed.putInt(e.getKey(),(Integer)o);else if(o instanceof Boolean)ed.putBoolean(e.getKey(),(Boolean)o);
+                else if(o instanceof Float)ed.putFloat(e.getKey(),(Float)o);else if(o instanceof Long)ed.putLong(e.getKey(),(Long)o);else ed.putString(e.getKey(),(String)o);}
+            ed.commit();}
+    }
+    static java.util.Map<String,java.util.Map<String,?>> prefFiles(android.content.Context c){
+        java.util.Map<String,java.util.Map<String,?>> all=new java.util.TreeMap<String,java.util.Map<String,?>>();
+        for(String f:SettingsBackup.USB_PREFS){java.util.Map<String,?> m=c.getSharedPreferences(f,0).getAll();if(!m.isEmpty())all.put(f,m);}
+        return all;
     }
     /** Eco's big bitmaps on a background thread, so the first Eco frame does not build them. */
     private boolean ecoHidden(){return (hidden&(1L<<ClusterPicker.ECO))!=0;}
@@ -1051,9 +1056,14 @@ public final class VehicleDash extends View implements Runnable {
                 if(o instanceof Integer)e.putInt(k,(Integer)o);else if(o instanceof Boolean)e.putBoolean(k,(Boolean)o);else if(o instanceof Float)e.putFloat(k,(Float)o);else e.putString(k,String.valueOf(o));
                 ea.putLong(k,at.get(k));ea.putString("v:"+k,String.valueOf(o));}
             applyingRemote=true;try{e.commit();ea.commit();}finally{applyingRemote=false;}
-            final VehicleDash d=current.get();final boolean lang=v.containsKey("language");boolean snd=false;for(String k:v.keySet())snd|=SoundSettings.row(k)!=null;final boolean again=lang||snd;
+            final VehicleDash d=current.get();final boolean lang=v.containsKey("language");boolean snd=false;for(String k:v.keySet())snd|=SoundSettings.remote(k)!=null;final boolean again=lang||snd;
             if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){if(again)d.restartApp();else d.applySynced();}},again?1500:0);   // 소리: read with the view (as the language)   // language: every string is read at start (as the USB import); the answers go out first
         }
+        public String backupJson(){String v="";try{v=engineCtx.getPackageManager().getPackageInfo(engineCtx.getPackageName(),0).versionName;}catch(Exception e){/* "" */}
+            return SettingsBackup.toJson(v,new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date()),prefFiles(engineCtx));}
+        public void restore(java.util.Map<String,Object> json){   // as the USB import: the files, then the app again (the answer goes out first)
+            importFiles(engineCtx,SettingsBackup.imported(json,prefFiles(engineCtx)));android.util.Log.i("VehicleDash","settings restore from the phone");
+            final VehicleDash d=current.get();if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){d.restartApp();}},1500);}
         public void notice(String text){PitRenderer.maintBanner=text;PitRenderer.maintBannerUntil=0;
             engineCtx.getSharedPreferences(SYNC_AT,0).edit().putString(NOTICE,text).apply();}   // shown again after the restart (maintAttach)
     };

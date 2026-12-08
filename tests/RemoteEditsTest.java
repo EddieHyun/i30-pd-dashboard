@@ -19,6 +19,9 @@ public final class RemoteEditsTest {
         public long prefAt(String k){Long a=at.get(k);return a==null?0:a;}
         public void apply(Map<String,Object> v,Map<String,Long> a){applies++;prefs.putAll(v);at.putAll(a);}
         public void notice(String t){notice=t;}
+        Map<String,Object> restored;
+        public String backupJson(){return SettingsBackup.toJson("t","2026-12-08 10:00",java.util.Collections.<String,Map<String,?>>singletonMap("pit_vehicle_ui",prefs));}
+        public void restore(Map<String,Object> j){restored=j;}
     }
     static Map<String,Object> ack(String l){check(l!=null,"an answer");Map<String,Object> m=SettingsBackup.parseJson(l);check("edit".equals(m.get("ack")),"an edit answer: "+l);return m;}
     static String state(String l){return (String)ack(l).get("state");}
@@ -54,7 +57,7 @@ public final class RemoteEditsTest {
         check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":8,\"at\":3000,\"maint\":\"wiper\",\"date\":20261341}",car)).equals("refused"),"not a date");
         check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":9,\"at\":3000,\"maint\":\"warp\"}",car)).equals("refused"),"unknown item");
         check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":10,\"at\":3000,\"key\":\"speed_cal_ratio\",\"v\":1.1}",car)).equals("refused"),"learned values stay the car's");
-        check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":11,\"at\":3000,\"key\":\"float_size\",\"v\":3}",car)).equals("refused"),"not a synced setting");
+        check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":11,\"at\":3000,\"key\":\"cluster_screen\",\"v\":3}",car)).equals("refused"),"not a synced setting");
         check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":12,\"at\":3000,\"key\":\"theme\",\"v\":\"warp\"}",car)).equals("refused"),"unknown theme");
         car.prefs.put("clock_12h",false);
         check(state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":13,\"at\":3000,\"key\":\"clock_12h\",\"v\":7}",car)).equals("refused"),"wrong type");

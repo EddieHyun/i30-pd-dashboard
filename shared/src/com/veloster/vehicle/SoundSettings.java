@@ -10,15 +10,20 @@ public final class SoundSettings {
     public static final int BOOL=0,CHOICE=1,RANGE=2;
     public static final class Row {
         public final String key,name,unit;public final int kind,min,max,step,def;public final String[] names;
+        /** A CHOICE's stored values when they are not 0..names-1 (FloatSettings: -1 자동, signal numbers); null: the index. */
+        public int[] vals;
         Row(String key,String name,int kind,int min,int max,int step,int def,String[] names,String unit){
             this.key=key;this.name=name;this.kind=kind;this.min=min;this.max=max;this.step=step;this.def=def;this.names=names;this.unit=unit;}
         /** A value made valid (as the dashboard clamps what it reads). */
-        public int clamp(int v){if(kind==BOOL)return v!=0?1:0;if(key.equals("speed_chime_kmh"))return SpeedChime.clean(v);return Math.max(min,Math.min(max,v));}
+        public int clamp(int v){if(kind==BOOL)return v!=0?1:0;if(vals!=null)return index(v)>=0?v:def;if(key.equals("speed_chime_kmh"))return SpeedChime.clean(v);return Math.max(min,Math.min(max,v));}
         public boolean ok(Object v){
             if(kind==BOOL)return v instanceof Boolean;
-            if(!(v instanceof Integer))return false;int i=(Integer)v;
+            if(!(v instanceof Integer))return false;int i=(Integer)v;if(vals!=null)return index(i)>=0;
             return key.equals("speed_chime_kmh")?i==SpeedChime.clean(i):i>=min&&i<=max;
         }
+        /** A CHOICE's i-th value and a value's place in names (-1: none). */
+        public int value(int i){return vals==null?i:vals[i];}
+        public int index(int v){if(vals==null)return v>=0&&v<names.length?v:-1;for(int i=0;i<vals.length;i++)if(vals[i]==v)return i;return -1;}
     }
     private static Row b(String k,String n){return new Row(k,n,BOOL,0,1,1,0,null,"");}
     private static Row c(String k,String n,String[] names){return new Row(k,n,CHOICE,0,names.length-1,1,0,names,"");}
@@ -40,6 +45,8 @@ public final class SoundSettings {
             r("fx_vol","효과음 음량",0,200,10,70,"%"),b("shift_beep","변속 알림음"),c("shift_beep_sound","알림음 소리",SettingsLayout.BEEP_SOUNDS),
             r("shift_beep_vol","알림음 음량",0,ShiftGuide.Beep.MAX_VOL,10,70,"%")};
     }
+    /** A setting the phone may send: 소리 or 플로팅 (FloatSettings). */
+    public static Row remote(String key){Row r=row(key);return r!=null?r:FloatSettings.row(key);}
     public static Row row(String key){
         if(key==null)return null;for(Row x:ENGINE)if(x.key.equals(key))return x;for(Row x:FX)if(x.key.equals(key))return x;return null;
     }
@@ -47,7 +54,7 @@ public final class SoundSettings {
     public static int get(java.util.Map<String,Object> m,Row r){
         Object v=m==null?null:m.get(r.key);
         if(r.kind==BOOL)return v instanceof Boolean?((Boolean)v?1:0):r.def;
-        return v instanceof Number?r.clamp(((Number)v).intValue()):r.def;
+        return v instanceof Number?r.clamp(((Number)v).intValue()):r.def;   // a choice's value, not its place (Row.index)
     }
     /** The value as the dashboard stores it. */
     public static Object box(Row r,int v){return r.kind==BOOL?(Object)Boolean.valueOf(v!=0):(Object)Integer.valueOf(r.clamp(v));}

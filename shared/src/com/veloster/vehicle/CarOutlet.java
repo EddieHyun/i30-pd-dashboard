@@ -95,7 +95,7 @@ public final class CarOutlet {
     public static final String[] SYNC_PREFIX={"overview_style_","tile_"};
     public static boolean synced(String k){
         if(k==null)return false;for(String x:SYNC)if(x.equals(k))return true;for(String x:SYNC_PREFIX)if(k.startsWith(x))return true;
-        return SoundSettings.row(k)!=null;   // 소리 설정 (the phone's 소리 sheet)
+        return SoundSettings.remote(k)!=null;   // 소리 · 플로팅 설정 (the phone's sheets)
     }
     private static volatile java.util.Map<String,Object> cfg=java.util.Collections.emptyMap();private static volatile int cfgSeq;
     /** VehicleDash, once when the outlet starts and then on a settings change (no polling): the synced values out of

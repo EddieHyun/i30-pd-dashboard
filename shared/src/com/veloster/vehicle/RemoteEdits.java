@@ -36,6 +36,10 @@ public final class RemoteEdits {
         void apply(Map<String,Object> values,Map<String,Long> at);
         /** One line on the dashboard: what came from the phone. */
         void notice(String text);
+        /** 차 설정 백업: every setting as the USB export writes it (SettingsBackup.toJson). */
+        String backupJson();
+        /** 되돌리기: a backup imported as the USB import does (files written, the app started again). */
+        void restore(Map<String,Object> json);
     }
     /** Settings the phone may not set: what the car learned (the speed calibration's numbers) and the language (another file). */
     static boolean editable(String k){return CarOutlet.synced(k)&&!k.equals("speed_cal_ratio")&&!k.equals("speed_cal_samples")&&!k.equals("language");}
@@ -45,17 +49,23 @@ public final class RemoteEdits {
     private static final Map<String,Integer> waitingId=new TreeMap<String,Integer>();
 
     /** One edit line; the reply line. */
+    @SuppressWarnings("unchecked")
     public static String edit(String line,Car car){
         Map<String,Object> m;
         try{m=SettingsBackup.parseJson(line);}catch(IllegalArgumentException e){return ack(-1,"refused","","JSON 아님");}
         int id=i(m.get("id"),-1);long at=m.get("at") instanceof Number?((Number)m.get("at")).longValue():0;
         if(m.get("maint") instanceof String)return maint(id,at,(String)m.get("maint"),m,car);
         if(m.get("key") instanceof String)return setting(id,at,(String)m.get("key"),m.get("v"),car);
+        if(Boolean.TRUE.equals(m.get("backup")))return "{\"ack\":\"edit\",\"id\":"+id+",\"state\":\"backup\",\"what\":\"\",\"why\":\"\",\"backup\":"
+            +car.backupJson().replace("\r","").replace("\n","")+"}";   // one line (its strings hold no raw line break)
+        if(m.get("restore") instanceof Map)return restore(id,(Map<String,Object>)m.get("restore"),car);
         return ack(id,"refused","","대상 없음");
     }
     /** At 0 km/h the waiting settings go in; the replies for them (empty while moving or when none wait). */
     public static List<String> tick(Car car){
         List<String> out=new ArrayList<String>();
+        if(restoring!=null&&parked(car.speed())){Map<String,Object> j=restoring;restoring=null;out.add(ack(restoringId,"applied","설정 되돌리기",""));
+            car.notice(com.veloster.i18n.UiText.t("폰 설정 되돌리기"));car.restore(j);return out;}   // the app starts again: the rest waits for that
         if(waiting.isEmpty()||!parked(car.speed()))return out;
         Map<String,Object> v=new TreeMap<String,Object>(waiting);Map<String,Long> a=new TreeMap<String,Long>(waitingAt);
         for(Map.Entry<String,Integer> e:waitingId.entrySet())out.add(ack(e.getValue(),"applied",e.getKey(),""));
@@ -64,7 +74,14 @@ public final class RemoteEdits {
         car.apply(v,a);
         return out;
     }
-    public static boolean pending(){return !waiting.isEmpty();}
+    public static boolean pending(){return !waiting.isEmpty()||restoring!=null;}
+    private static Map<String,Object> restoring;private static int restoringId;
+    /** 되돌리기: checked as the USB import checks a file (a settings object; unknown keys are ignored there), then at 0 km/h. */
+    private static String restore(int id,Map<String,Object> json,Car car){
+        try{SettingsBackup.imported(json,new TreeMap<String,Map<String,?>>());}catch(IllegalArgumentException e){return ack(id,"refused","설정 되돌리기","형식 오류");}
+        restoring=json;restoringId=id;
+        return parked(car.speed())?null:ack(id,"waiting","설정 되돌리기","정차 시 적용");
+    }
     static boolean parked(float kmh){return Float.isNaN(kmh)||kmh<1;}   // as 정비's manual entry (MaintDialogs.parked): no speed signal
     // (ACC, the engine off) counts as stopped, or an edit made then would wait for ever; these settings only change the look
 
@@ -101,14 +118,14 @@ public final class RemoteEdits {
         if(at>0&&car.prefAt(k)==at&&val.equals(cur))return ack(id,"applied",k,"");   // the same edit again (its answer was lost with
         // the link, the phone resent it): already in, not applied twice
         if(k.equals("theme")&&!known(Theme.IDS,(String)val))return ack(id,"refused",k,"모르는 테마");
-        {SoundSettings.Row sr=SoundSettings.row(k);if(sr!=null&&!sr.ok(val))return ack(id,"refused",k,"범위 밖");}   // the dashboard's own range
+        {SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null&&!sr.ok(val))return ack(id,"refused",k,"범위 밖");}   // the dashboard's own range
         if(val instanceof Integer&&((Integer)val<-1||(Integer)val>20000))return ack(id,"refused",k,"범위 밖");
         waiting.put(k,val);waitingAt.put(k,at);waitingId.put(k,id);
         return parked(car.speed())?null:ack(id,"waiting",k,"정차 시 적용");   // null: tick() applies it this same moment
     }
     /** The type each synced setting is stored as (what VehicleDash reads it with). */
     static Class<?> type(String k){
-        SoundSettings.Row sr=SoundSettings.row(k);if(sr!=null)return sr.kind==SoundSettings.BOOL?Boolean.class:Integer.class;
+        SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null)return sr.kind==SoundSettings.BOOL?Boolean.class:Integer.class;
         if(k.equals("theme")||k.equals("car_paint")||k.equals("sky_8bit"))return String.class;
         if(k.equals("torque_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
             ||k.equals("retro_style")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;

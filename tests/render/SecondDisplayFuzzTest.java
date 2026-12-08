@@ -48,7 +48,7 @@ public final class SecondDisplayFuzzTest {
             public float speed(){return 0;}public float odo(){return 52000;}public int today(){return 20261207;}public long now(){return 0;}
             public MaintItems.Store store(){return new MaintItems.Store(){public String get(String k){String v=st.get(k);return v==null?"":v;}public void put(String k,String v){st.put(k,v);}};}
             public Object pref(String k){return null;}public long prefAt(String k){return 0;}
-            public void apply(Map<String,Object> v,Map<String,Long> at){}public void notice(String t){}};
+            public void apply(Map<String,Object> v,Map<String,Long> at){}public void notice(String t){}public String backupJson(){return "{}";}public void restore(Map<String,Object> j){}};
         int cmdN=0;
         for(int n=0;n<20000;n++){char[] c=cmds[r.nextInt(cmds.length)].toCharArray();String set="{}[]\":,0-9.ex\\ 한";
             for(int j=1+r.nextInt(3);j>0;j--)c[r.nextInt(c.length)]=set.charAt(r.nextInt(set.length()));
