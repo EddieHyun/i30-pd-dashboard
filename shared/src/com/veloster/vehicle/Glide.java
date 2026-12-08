@@ -50,8 +50,12 @@ public final class Glide {
      *  the same sample has the same arrival on every frame that draws it (2026-12-04: counted from the frame's time
      *  it moved with each frame and the trend was thrown away on the second one). */
     public static void rpm(Telemetry.Sample[] s,long snapAt,long now){
-        Telemetry.Sample r=s[0];
-        if(!r.valid||r.ageMs==Long.MAX_VALUE){RPM.reset();return;}
-        s[0]=new Telemetry.Sample(RPM.value(r.value,snapAt-r.ageMs,now),true,r.changed,r.seen,r.stale,r.ageMs);
+        Telemetry.Sample r=s[0];float v=rpm(r,snapAt,now);
+        if(!Float.isNaN(v))s[0]=new Telemetry.Sample(v,true,r.changed,r.seen,r.stale,r.ageMs);
+    }
+    /** The same, the value alone (no copy of the snapshot): NaN when the rpm is not valid. The phone's dial (2026-12-08). */
+    public static float rpm(Telemetry.Sample r,long snapAt,long now){
+        if(!r.valid||r.ageMs==Long.MAX_VALUE){RPM.reset();return Float.NaN;}
+        return RPM.value(r.value,snapAt-r.ageMs,now);
     }
 }

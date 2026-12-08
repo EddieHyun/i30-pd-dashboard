@@ -5,7 +5,8 @@ import java.io.OutputStream;
 
 /** 데이터 엔진 6단계: an outlet for screens outside the head unit (the car Pi, or a phone, over adb:
  *  `adb forward tcp:7310 localabstract:i30pd_engine`, then read lines from 127.0.0.1:7310). Each client gets
- *  {"labels":[...]} and then CarEngine.state as one JSON line, at most HZ a second and only when it changed.
+ *  {"labels":[...]} and then CarEngine.state as one JSON line, each new one as the engine publishes it (kick: ~12 a second,
+ *  the hscan rate, never more) and only when it changed; the other lines are looked at every 1000/HZ ms.
  *  Off unless /sdcard/i30pd_engine_out exists when the tick starts; the socket (a local one: the app needs no INTERNET
  *  permission, nothing listens on the network) is VehicleDash.outlet's. Reads the published state only. */
 public final class CarOutlet {
@@ -172,10 +173,15 @@ public final class CarOutlet {
                 for(String r;(r=replies.poll())!=null;)send(out,r);
                 if(s!=null&&s.seq!=sent){sent=s.seq;send(out,json(s));last=now;}
                 else if(now-last>=1000){send(out,"{\"hb\":"+(s==null?0:s.at)+"}");last=now;}   // the client tells a quiet engine from a lost link
-                try{Thread.sleep(1000/HZ);}catch(InterruptedException e){return;}
+                synchronized(WAKE){CarEngine.CarState n=CarEngine.state;   // asleep until the next state (kick) or 1000/HZ ms for the rest and the heartbeat
+                    if(n==null||n.seq==sent)try{WAKE.wait(1000/HZ);}catch(InterruptedException e){return;}}
             }
         }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();}
     }
+    private static final Object WAKE=new Object();
+    /** The engine published a state: the clients send it now, not on their next 100 ms look (2026-12-08: a 10 Hz poll of a
+     *  12.3 Hz source dropped ~2 a second, added ~50 ms on average and sent at uneven gaps). Cheap with no client. */
+    static void kick(){if(clients.get()>0)synchronized(WAKE){WAKE.notifyAll();}}
     /** Clients streaming now: the lines only they read (records, meter, curve) are not built while none is. */
     public static final java.util.concurrent.atomic.AtomicInteger clients=new java.util.concurrent.atomic.AtomicInteger();
     private static void send(OutputStream out,String line)throws IOException{byte[] b=(line+"\n").getBytes("UTF-8");synchronized(out){out.write(b);out.flush();}}
