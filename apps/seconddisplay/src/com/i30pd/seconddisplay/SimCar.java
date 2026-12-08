@@ -37,7 +37,7 @@ final class SimCar {
     private static final Map<String,Object> prefs=new TreeMap<String,Object>();
     private static final Map<String,Long> prefAt=new TreeMap<String,Long>();
     private static final Map<String,String> maint=new TreeMap<String,String>();
-    private static final DemoDrive demo=new DemoDrive();
+    private static final DemoDrive demo=new DemoDrive(),parked=new DemoDrive();
     private static volatile double kmh,odo=23456.7;
     static{prefs.put("theme","n");prefs.put("torque_unit",0);prefs.put("float_on",true);}
     private static final RemoteEdits.Car CAR=new RemoteEdits.Car(){
@@ -76,7 +76,7 @@ final class SimCar {
             if(now-lastMaint>=2000){lastMaint=now;String l=RemoteEdits.line(CAR,CarOutlet.SYNC);if(l!=null&&!l.equals(lastMaintLine)){lastMaintLine=l;send(out,l);}}
             long gap=m.equals("slow")?500:m.equals("fast")?33:81;
             if(!m.equals("hb")&&now-lastState>=gap){lastState=now;
-                double t=m.equals("park")?5:(now-t0)/1000.0;String line=demo.line(t);kmh=demo.kmh();odo=demo.odo();
+                boolean pk=m.equals("park");DemoDrive d=pk?parked:demo;String line=d.line(pk?5:(now-t0)/1000.0);kmh=d.kmh();odo=d.odo();   // park: its own drive held at 5 s (0 km/h), not the moving one frozen
                 if(m.equals("junk")&&++n%7==0)line=junk(line,rnd);
                 send(out,line);lastHb=now;}
             else if(now-lastHb>=1000){lastHb=now;send(out,"{\"hb\":"+(now-t0)+"}");}
