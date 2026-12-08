@@ -24,6 +24,7 @@ final class BtTransport implements Transport {
             if(!ad.isEnabled()){waiting="블루투스 꺼짐 · 켜지면 대기";Thread.sleep(2000);continue;}
             waiting="대기 중 · "+ad.getName();
             BluetoothServerSocket s=ad.listenUsingRfcommWithServiceRecord("i30pd",SPP);server=s;
+            if(closed){server=null;s.close();break;}   // close() came between listen and server=s: accept would wait for ever
             try{final BluetoothSocket c=s.accept();sock=c;peer=c.getRemoteDevice().getAddress();
                 String n=c.getRemoteDevice().getName();
                 return new Link(c.getInputStream(),c.getOutputStream(),n!=null?n:c.getRemoteDevice().getAddress(),c);}
