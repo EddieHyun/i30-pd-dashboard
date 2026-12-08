@@ -18,6 +18,16 @@ public final class QuickEntryPolicy {
     }
     public static boolean right(int x,int width,int size){return x+size/2>=width/2;}
     public static int edge(boolean right,int width,int size){return right?Math.max(0,width-size):0;}
+    // ---- 돌아갈 길 (owner 12-08) ----
+    /** After an install, an update or a settings restore / import: with every way back to the apps off (the dashboard's floating
+     *  window, this app's edge button or notice, ☆ → 계기판, MODE → 계기판) the edge button is switched on. Only then: whatever
+     *  the user has on is left as it is, and nothing is ever switched off here. The one place this is decided. */
+    public static boolean wayBackNeeded(boolean floatOn,int quickMode,boolean star,boolean modeKey){
+        return !floatOn&&mode(quickMode)==OFF&&!star&&!modeKey;
+    }
+    /** dashboard → 내 앱: its floating window setting (extra float_on), sent on its update, after a settings restore / import, and
+     *  when asked. 내 앱 → dashboard (also the PC installer, adb): ask for it. */
+    public static final String WAY_BACK="com.veloster.carplayhub.WAY_BACK",WAY_BACK_ASK="com.veloster.dashboard.WAY_BACK_ASK";
     // ---- MODE 버튼 → 계기판 (ModeKey) ----
     /** The dashboard says it is on screen every 20 s: a little longer without it and it is taken as gone (killed while showing). */
     public static final long MODE_SHOWN_FOR=25000;

@@ -563,6 +563,7 @@ public final class VehicleDash extends View implements Runnable {
     }
     /** Everything read its settings at start: a new process reads the restored ones. */
     private void restartApp(){
+        com.veloster.dashboard.BootReceiver.reportWayBack(activity);   // a restored or imported floating window off: 내 앱 may need its edge button
         android.content.Intent again=activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
         ((android.app.AlarmManager)activity.getSystemService(android.content.Context.ALARM_SERVICE)).set(android.app.AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+500,
             android.app.PendingIntent.getActivity(activity,0,again,android.app.PendingIntent.FLAG_CANCEL_CURRENT));

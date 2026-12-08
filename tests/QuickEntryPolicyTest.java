@@ -71,6 +71,14 @@ public final class QuickEntryPolicyTest {
         check(Boolean.TRUE.equals(QuickEntryPolicy.usbChanged("iap2","debug",false)),"PD: a saved debug boot is a change");
         check(Boolean.FALSE.equals(QuickEntryPolicy.usbChanged("iap2","debug",true)),"ium: setSystem switched at once, no pending boot");
         check(QuickEntryPolicy.restoredOnRemove("star")&&!QuickEntryPolicy.restoredOnRemove("usb")&&!QuickEntryPolicy.restoredOnRemove("hotspot"),"removal puts back ☆ only, never USB debugging");
-        System.out.println("PASS: quick-entry opt-in restore, lock/screen visibility, drag bounds, rotation position, star key restore and toggle, MODE key list check and press, USB change reading");
+        // 돌아갈 길 (owner 12-08): every off combination of the floating window, the shortcut (off / notice / button), ☆ and MODE;
+        // the edge button is switched on only when all of them are off
+        int on=0;
+        for(boolean fl:new boolean[]{false,true})for(int q:new int[]{QuickEntryPolicy.OFF,QuickEntryPolicy.NOTIFICATION,QuickEntryPolicy.FLOATING,7})
+            for(boolean st:new boolean[]{false,true})for(boolean md:new boolean[]{false,true}){
+                boolean need=QuickEntryPolicy.wayBackNeeded(fl,q,st,md);if(need)on++;
+                check(need==(!fl&&(q==QuickEntryPolicy.OFF||q==7)&&!st&&!md),"way back: floating "+fl+", shortcut "+q+", star "+st+", mode "+md);}
+        check(on==2,"only all-off turns the button on (an unknown shortcut value reads as off)");
+        System.out.println("PASS: quick-entry opt-in restore, lock/screen visibility, drag bounds, rotation position, star key restore and toggle, MODE key list check and press, USB change reading, way back");
     }
 }

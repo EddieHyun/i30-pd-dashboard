@@ -62,6 +62,10 @@ final class Flow {
             {"com.veloster.carplayhub", ".HubActivity", "'내 앱'"}};
     static String launchCmd(int app) { return "am start -n " + LAUNCH[app][0] + "/" + LAUNCH[app][1]; }
     static final String NOT_INSTALLED = "설치 안 됨 · 먼저 설치";
+    /** 돌아갈 길 after an install: the dashboard tells 내 앱 whether its floating window is on, and with that, the edge button, ☆ and
+     *  MODE all off, 내 앱 switches the edge button on (decided in the app: QuickEntryPolicy.wayBackNeeded). A first install gets no
+     *  update broadcast, so it is asked here. -f 32: also to an app never opened (stopped). */
+    static final String WAY_BACK_ASK = "am broadcast -f 32 -n com.veloster.dashboard/.BootReceiver -a com.veloster.dashboard.WAY_BACK_ASK";
     /** '내 앱' points the ☆ button here (persist.sys.key.custom); with the app gone ☆ would do nothing. */
     static final String STAR = "com.veloster.carplayhub.STAR_KEY", STAR_NONE = "com.mobis.intent.action.CUSTOM_SHORTCUT";
     static final String NAVI = "com.mnsoft.navi";   // the stock navigation; the dashboard's 내비 패치 installs over it
@@ -150,6 +154,7 @@ final class Flow {
                 for (int i = 0; i < APPS.length; i++) install(adb, APPS[i], apk[i], ui);
                 ui.say("지금 차에 깔린 버전: " + versions(adb));
                 adb.shell(launchCmd(1), 30_000);
+                adb.shell(WAY_BACK_ASK, 30_000);
                 ui.say("\n완료! 차 화면 '내 앱'에서  바로가기 버튼 → 버튼 + 알림 → 저장  을 고르면");
                 ui.say("가장자리 '계기판' 버튼으로 대시보드가 열립니다.");
             }

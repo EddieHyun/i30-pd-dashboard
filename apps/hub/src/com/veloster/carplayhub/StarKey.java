@@ -25,10 +25,28 @@ public final class StarKey extends BroadcastReceiver {
         ModeKey.start(context);   // MODE 버튼 → 계기판: a process brought back by the dashboard's signal listens again
         if(QuickEntryPolicy.STAR_ACTION.equals(action)){
             try{context.startActivity(QuickEntryService.dashboardIntent());}catch(RuntimeException e){Log.w("VNCarPlayHub","star key: dashboard not opened",e);}
+        }else if(QuickEntryPolicy.WAY_BACK.equals(action)&&intent.hasExtra("float_on")){
+            wayBack(context,intent.getBooleanExtra("float_on",true));
         }else if(QuickEntryService.HIDE_ACTION.equals(action)&&"dashboard".equals(intent.getStringExtra("from"))){
             dashboard(context,intent.getBooleanExtra("hide",false));
             ModeKey.dashboard(intent.getBooleanExtra("hide",false));   // MODE 버튼 → 계기판: on the dashboard MODE opens the picked app
         }
+    }
+    /** 돌아갈 길: the dashboard said whether its floating window is on (QuickEntryPolicy.wayBackNeeded decides). */
+    static void wayBack(Context context,boolean floatOn){
+        boolean star=on(context),mode=ModeKey.on(context);int quick=QuickEntryService.mode(context);
+        boolean need=QuickEntryPolicy.wayBackNeeded(floatOn,quick,star,mode);
+        Log.i("VNCarPlayHub","way back: floating "+(floatOn?"on":"off")+", shortcut "+quick+", star "+star+", mode "+mode+(need?" -> edge button on":" -> as it is"));
+        if(need)QuickEntryService.apply(context,QuickEntryPolicy.FLOATING);
+    }
+    /** After this app's install or update: asks the dashboard for its floating window (its answer comes to this receiver);
+     *  without a dashboard, the edge button is the only way back. A way back of our own on: nothing to ask. */
+    static void askWayBack(Context context){
+        if(!QuickEntryPolicy.wayBackNeeded(false,QuickEntryService.mode(context),on(context),ModeKey.on(context)))return;
+        try{context.getPackageManager().getPackageInfo("com.veloster.dashboard",0);}
+        catch(android.content.pm.PackageManager.NameNotFoundException e){wayBack(context,false);return;}
+        context.sendBroadcast(new Intent(QuickEntryPolicy.WAY_BACK_ASK).setClassName("com.veloster.dashboard","com.veloster.dashboard.BootReceiver")
+            .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES));   // a dashboard installed and never opened is "stopped"; an older one ignores it
     }
     private static SharedPreferences prefs(Context context){return context.getSharedPreferences("star_key",Context.MODE_PRIVATE);}
     static boolean toggle(Context context){return prefs(context).getBoolean("toggle",false);}
@@ -67,6 +85,8 @@ public final class StarKey extends BroadcastReceiver {
         return Class.forName("com.hkmc.mode.ModeManager").getConstructor(Context.class).newInstance(context.getApplicationContext());
     }
     static boolean lent(Context context){return prefs(context).getBoolean("lent",false);}
+    /** ☆ → 계기판 is on (☆ ours now, or lent back to its stock function while the dashboard shows). Unreadable: off. */
+    static boolean on(Context context){try{return lent(context)||QuickEntryPolicy.STAR_ACTION.equals(get(context));}catch(Exception e){return false;}}
     static String get(Context context)throws Exception{
         Object manager=manager(context);return (String)manager.getClass().getMethod("getCustomKey").invoke(manager);
     }

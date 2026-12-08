@@ -153,6 +153,7 @@ public class Button extends View {public String label;public Button(Context c){}
 # the quick-entry part of BootRestore.run (the rest restores ☆, MODE and battery stats, out of this harness)
 "com/veloster/carplayhub/BootRestore.java": '''package com.veloster.carplayhub;public class BootRestore {static void run(android.content.Context c){QuickEntryService.restore(c);}}''',
 "com/veloster/carplayhub/HubActivity.java": '''package com.veloster.carplayhub;public class HubActivity {}''',
+"com/veloster/carplayhub/StarKey.java": '''package com.veloster.carplayhub;public class StarKey {static void askWayBack(android.content.Context c){}}''',
 }
 HARNESS = r'''
 package com.veloster.carplayhub;

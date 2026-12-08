@@ -900,6 +900,8 @@ ok "지금 차에 깔린 버전: $(versions)"
 # --- '내 앱' 실행 -----------------------------------------------------------
 head_ "5) '내 앱' 실행"
 adb_ -s "$SERIAL" shell am start -n com.veloster.carplayhub/.HubActivity >/dev/null
+# 돌아갈 길(install.ps1과 같음): 플로팅·바로가기·☆·MODE가 모두 꺼져 있으면 '내 앱'이 바로가기 버튼을 켠다. -f 32 = 한 번도 안 연 앱에도.
+adb_ -s "$SERIAL" shell am broadcast -f 32 -n com.veloster.dashboard/.BootReceiver -a com.veloster.dashboard.WAY_BACK_ASK >/dev/null
 echo
 ok "완료! 차 화면 '내 앱'에서  바로가기 버튼 → 버튼 + 알림 → 저장  을 고르면"
 ok "노트북 없이 가장자리 '계기판' 버튼으로 대시보드가 열립니다."
