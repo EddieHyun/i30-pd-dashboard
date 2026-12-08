@@ -168,7 +168,7 @@ public final class PhonePage extends ClusterKit {
         float g=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
         bold(c,fmt("%.2f",g),r-16,t+34,26,TEXT,Paint.Align.RIGHT);
         if(!Float.isNaN(mg))text(c,"MAX "+fmt("%.2f",mg),r-16,b-14,18,AMBER,Paint.Align.RIGHT,Typeface.DEFAULT);
-        text(c,"횡 "+fmt("%+.2f",lat)+"   종 "+fmt("%+.2f",lon),l+16,b-14,18,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,t("횡")+" "+fmt("%+.2f",lat)+"   "+t("종")+" "+fmt("%+.2f",lon),l+16,b-14,18,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
     }
     /** A 240° boost dial, -1 .. the scale's top, the zero and the MAX marked. */
     private void boostDial(Canvas c,float l,float t,float r,float b){
@@ -190,6 +190,7 @@ public final class PhonePage extends ClusterKit {
     /** 출력 / 토크: the value now, big, and its MAX line (Telemetry.Peak: "MAX 207 PS @5820"). */
     private void peakPanel(Canvas c,float l,float t,float r,float b,int sig,String label){
         panel(c,l,t,r,b,label,0);
+        String ln=PowerBand.learning(prof.redline);if(ln!=null)text(c,ln,r-16,t+30,18,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);   // under 100 %: how far the car's curve is (the dashboard's 출력·토크 screen too)
         String mx=Telemetry.peak(sig).text(true,true);
         String ml=mx!=null?mx:"MAX —";float ms=Math.min(Math.min(24,(b-t)*0.12f),(r-l-32)/Math.max(.01f,width(ml,1,Typeface.DEFAULT_BOLD)));
         number(c,fmt("%.0f",v(sig)),"888",Telemetry.UNITS[sig],l+16,t+40,r-16,b-ms-22,TEXT);

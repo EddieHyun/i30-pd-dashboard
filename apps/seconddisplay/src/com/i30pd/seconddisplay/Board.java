@@ -98,7 +98,7 @@ final class Board extends View {
             if(pg.type==Pages.FREE)free(c,pg,w,h);
             else{c.translate(0,b);   // the status line keeps its own band over 계기판 and 플로팅 pages
                 if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.GAME)game(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);else floating(c,pg,w,Math.round(h-b),now);}
-        }catch(RuntimeException e){p.setColor(0xffff5252);p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText("그리기 오류: "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
+        }catch(RuntimeException e){p.setColor(0xffff5252);p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText(com.veloster.vehicle.PhoneText.tr("그리기 오류")+": "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
         finally{c.restore();}
         if(night&&pg.type==Pages.FREE&&a.prefs.getBoolean("dim",false))c.drawColor(0x40000000);
         if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88ff1744);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(0xffff1744);c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
@@ -143,8 +143,8 @@ final class Board extends View {
             c.drawBitmap(cutBmp,src,dst,gone?greyPaint:o[8]>0?cutPaint:null);}
         }
         spareTiles(c,ps,pg,w,now,gone);
-        if(gone){p.setTextSize(22*dp);p.setTextAlign(Paint.Align.CENTER);float tw=p.measureText("연결 끊김")/2+18*dp,cy=34*dp;
-            p.setColor(0xd0202020);c.drawRoundRect(w/2f-tw,cy-24*dp,w/2f+tw,cy+16*dp,10*dp,10*dp,p);p.setColor(0xffe0e0e0);c.drawText("연결 끊김",w/2f,cy+4*dp,p);}
+        if(gone){p.setTextSize(22*dp);p.setTextAlign(Paint.Align.CENTER);float tw=p.measureText(com.veloster.vehicle.PhoneText.tr("연결 끊김"))/2+18*dp,cy=34*dp;
+            p.setColor(0xd0202020);c.drawRoundRect(w/2f-tw,cy-24*dp,w/2f+tw,cy+16*dp,10*dp,10*dp,p);p.setColor(0xffe0e0e0);c.drawText(com.veloster.vehicle.PhoneText.tr("연결 끊김"),w/2f,cy+4*dp,p);}
     }
     /** The band a placement leaves at a row's right (Pages.spare) holds more values (Pages.SPARE), each the layout's own tile:
      *  its renderer draws the tile with another value (Tiles.picked swapped while it records, a renderer per batch so their
@@ -156,14 +156,15 @@ final class Board extends View {
     private int spareKey;private long spareAt;private int spareLines;
     private void spareTiles(Canvas c,java.util.List<float[]> ps,Pages.Page pg,int w,long now,boolean gone){
         java.util.List<float[]> cells=new java.util.ArrayList<float[]>();int lay=Pages.tileLayout(pg.screen);float[] ts=Pages.tileSize(lay);
-        for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp))cells.addAll(Pages.spareGrid(b,ts[0],ts[1]));
+        for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp))cells.addAll(Pages.spareGrid(b,ts[0],ts[1],Pages.TILE_MIN_DP*dp));
         if(cells.isEmpty())return;
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
         int[] sig=new int[cells.size()];int n=0;
-        for(int s:Pages.SPARE){if(n==sig.length)break;boolean own=false;   // what the layout already shows stays out
+        for(int s:Pages.SPARE){if(n==sig.length)break;boolean own=Pages.shown(pg.screen,s);   // what the layout already shows stays out
             if(lay>=0){if(!Tiles.available(s,prof))continue;for(int i=0;i<Tiles.RECTS[lay].length;i++)own|=Tiles.signal(lay,i,prof)==s;}
             if(!own)sig[n++]=s;}
+        p.setColor(com.veloster.vehicle.Theme.current().map(0xff040506));for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp))c.drawRect(b[0],b[1],b[0]+b[2],b[1]+b[3],p);   // the band under the tiles: the dashboard's background, not the stretched edge column
         if(gone)c.saveLayer(null,greyPaint);
         try{
         if(lay<0){for(int i=0;i<n;i++){float[] o=cells.get(i);c.save();c.translate(o[0],o[1]);c.scale(o[2],o[2]);
@@ -261,7 +262,7 @@ final class Board extends View {
             if(editing){p.setColor(0xff29b6f6);c.drawCircle(r.right-6*dp,r.bottom-6*dp,7*dp,p);}
         }
         if(editing){p.setTextAlign(Paint.Align.CENTER);p.setTextSize(13*dp);p.setColor(0xff80cbc4);
-            c.drawText("빈 곳: 추가 · 끌기: 이동 · 파란 점: 크기 · 누르기: 편집",w/2f,h-7*dp,p);}
+            c.drawText(com.veloster.vehicle.PhoneText.tr("빈 곳: 추가 · 끌기: 이동 · 파란 점: 크기 · 누르기: 편집"),w/2f,h-7*dp,p);}
     }
     /** One tile in rect b (both sets draw with this). */
     private void tile(Canvas c,Pages.Tile t,RectF b,Map<String,Double> v,boolean fresh,long now){
@@ -300,7 +301,7 @@ final class Board extends View {
                 double[] us=Pages.range(t.key);if(mn>mx){mn=us[0];mx=us[1];}double pd=Math.max((mx-mn)*0.1,(us[1]-us[0])*0.02);/* a flat line still gets a readable scale */if(Double.isNaN(lo))lo=mn-pd;if(Double.isNaN(hi))hi=mx+pd;}
             p.setColor(0xff263238);p.setStrokeWidth(1);c.drawLine(gl,gb,gr,gb,p);c.drawLine(gl,gtop,gr,gtop,p);
             p.setTextSize(lab*0.7f);p.setColor(0xff78909c);p.setTextAlign(Paint.Align.LEFT);c.drawText(fmt(hi),gl+2*dp,gtop+lab*0.75f,p);c.drawText(fmt(lo),gl+2*dp,gb-3*dp,p);
-            p.setTextAlign(Paint.Align.RIGHT);c.drawText("60초",gr,gb-3*dp,p);
+            p.setTextAlign(Paint.Align.RIGHT);c.drawText(com.veloster.vehicle.PhoneText.tr("60초"),gr,gb-3*dp,p);
             if(!Double.isNaN(t.hi)&&t.hi>lo&&t.hi<hi){p.setColor(0x80ff1744);float y=(float)(gb-(t.hi-lo)/(hi-lo)*(gb-gtop));c.drawLine(gl,y,gr,y,p);}
             path.reset();boolean pen=false;
             for(int i=0;i<n;i++){if(Float.isNaN(gv[i])){pen=false;continue;}
@@ -338,6 +339,7 @@ final class Board extends View {
     /** The room the pages leave for the bar: always there (owner 2026-12-07: fixed, never hides). */
     private float bar(){return barPx;}private float barPx;
     /** 0 연결됨, 1 재생, 2 재연결 중 (dropped a moment ago, or open with nothing coming), 3 끊김. */
+    int linkNow(){return link(SystemClock.uptimeMillis());}
     private int link(long now){
         if(a.replayFile!=null)return 1;
         if(a.link!=null)return a.fresh()?0:a.lastAt>0&&now-a.lastAt<15000||a.lastAt==0?2:3;

@@ -32,7 +32,7 @@ import android.widget.TextView;
  *  dialog changes in one place (MainActivity.dlg).
  *  Row text: "name: value" or "name — value" puts the value at the right; "▶ " marks the chosen row; "ⓘ " and "· " rows are
  *  notes (no box); "## name" is a group heading. */
-final class Sheet {
+public final class Sheet {
     static final int COVER=0xf2040506,PANEL=0xff101315,PANEL_ON=0xff1c303b,LINE=0xff303638,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,DARK_INK=0xff04121a;
     static int col(int c){return com.veloster.vehicle.Theme.current().map(c);}
 
@@ -50,7 +50,7 @@ final class Sheet {
 
     private int px(float v){return Math.round(v*dp);}
     private TextView label(String s,float sp,int color,boolean bold){
-        TextView t=new TextView(a);t.setText(s);t.setTextSize(TypedValue.COMPLEX_UNIT_SP,sp);t.setTextColor(col(color));
+        TextView t=new TextView(a);t.setText(com.veloster.vehicle.PhoneText.tr(s));t.setTextSize(TypedValue.COMPLEX_UNIT_SP,sp);t.setTextColor(col(color));
         if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);t.setIncludeFontPadding(false);return t;}
 
     Dialog show(){
@@ -104,6 +104,7 @@ final class Sheet {
     }
     /** Inputs inside a dialog's own view, in the same colours. */
     private void style(View v){
+        if(v instanceof TextView){TextView t=(TextView)v;t.setText(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getText())));if(t.getHint()!=null)t.setHint(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getHint())));}
         if(v instanceof EditText){EditText e=(EditText)v;e.setTextColor(col(WHITE));e.setHintTextColor(col(MUTED));e.setTextSize(TypedValue.COMPLEX_UNIT_SP,16);
             e.setBackgroundDrawable(press(new Under(col(LINE)),new Under(col(BLUE)),android.R.attr.state_focused));e.setPadding(px(4),px(12),px(4),px(10));}
         else if(v instanceof CheckBox){CheckBox c=(CheckBox)v;c.setTextColor(col(WHITE));c.setTextSize(TypedValue.COMPLEX_UNIT_SP,16);

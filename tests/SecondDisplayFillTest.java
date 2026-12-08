@@ -27,8 +27,8 @@ public final class SecondDisplayFillTest {
         // each row on its own: its empty spans (sides, between pieces) that Board's spare tiles do not take (under SPARE_MIN_DP)
         float side=0;java.util.List<float[]> spare=Pages.spare(ps,w,spareMin);
         float tile=Float.MAX_VALUE,wide=0;float[] ts=Pages.tileSize(Pages.tileLayout(screen));
-        for(float[] q:spare){l=Math.min(l,q[0]);r=Math.max(r,q[0]+q[2]);   // a spare band holds value tiles: it reaches the edge
-            for(float[] o:Pages.spareGrid(q,ts[0],ts[1])){tile=Math.min(tile,ts[0]*o[2]/d);k=Math.min(k,o[2]);}}   // and their text counts in the smallest
+        for(float[] q:spare){l=Math.min(l,q[0]);r=Math.max(r,q[0]+q[2]);b=Math.max(b,q[1]+q[3]);   // a spare band holds value tiles: it reaches the edge
+            for(float[] o:Pages.spareGrid(q,ts[0],ts[1],Pages.TILE_MIN_DP*d)){tile=Math.min(tile,ts[0]*o[2]/d);k=Math.min(k,o[2]);}}   // and their text counts in the smallest
         for(float[] o:ps)if(o[8]>0)wide=Math.max(wide,100*((o[6]/o[2])/(o[7]/o[3])-1));
         for(java.util.List<float[]> row:byRow.values()){java.util.List<float[]> rr=new java.util.ArrayList<float[]>(row);
             java.util.Collections.sort(rr,new java.util.Comparator<float[]>(){public int compare(float[] p,float[] q){return Float.compare(p[4],q[4]);}});
@@ -39,9 +39,11 @@ public final class SecondDisplayFillTest {
     static float unfilled(float x0,float x1,float y,java.util.List<float[]> spare){
         if(x1-x0<1)return 0;for(float[] s:spare)if(s[1]==y&&s[0]<=x0+0.5f&&s[0]+s[2]>=x1-0.5f)return 0;return x1-x0;
     }
+    static java.util.List<Pages.Page> concat(java.util.List<Pages.Page> a,java.util.List<Pages.Page> b){java.util.List<Pages.Page> l=new java.util.ArrayList<Pages.Page>(a);l.addAll(b);return l;}
     public static void main(String[] a){
         Pages p=Pages.defaults();boolean all=Boolean.getBoolean("fill.table");int n=0,bad=0;StringBuilder out=new StringBuilder();
-        for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port)){
+        java.util.List<Pages.Page> whole=new java.util.ArrayList<Pages.Page>();for(int s:Pages.dashScreens())if(Pages.rowsFor(s,true)==null){Pages.Page q=new Pages.Page();q.type=Pages.DASH;q.screen=s;whole.add(q);}
+        for(boolean port:new boolean[]{false,true})for(Pages.Page pg:concat(p.of(port),whole)){
             if(pg.type!=Pages.DASH)continue;   // 주행 · 성능 · 상태 (PhonePage) fill by their own layout: their gutter is checked on the shots
             for(float[] s:SHAPES){float w=port?s[0]:s[1],h=port?s[1]:s[0];h-=Pages.barDp(Math.min(w,h)/s[2])*s[2];float[] m=audit(Pages.fit(pg,w,h),pg.screen,w,h,s[2]);n++;   // under the fixed 상단바
                 String why=(m[0]>EDGE?"L ":"")+(m[1]>EDGE?"R ":"")+(m[2]>EDGE?"T ":"")+(m[3]>EDGE?"B ":"")+(m[4]>GAP?"gapX ":"")+(m[5]>GAP?"gapY ":"")+(m[6]<MIN_DP?"text ":"")+(m[8]>=Pages.SPARE_MIN_DP?"side ":"")+(m[9]>0&&m[9]<TILE_DP?"narrow ":"")+(m[10]>STRETCH?"wide ":"");   // an empty band a value tile fits in and none was put

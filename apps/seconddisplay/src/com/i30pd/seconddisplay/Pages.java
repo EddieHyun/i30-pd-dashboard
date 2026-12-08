@@ -77,17 +77,18 @@ public final class Pages {
         else if(tall(rows,sw,sh,w,tmax,k)<=h)t=tmax;
         else{float lo=1,hi=tmax;for(int i=0;i<30;i++){t=(lo+hi)/2;if(tall(rows,sw,sh,w,t,k)>h)hi=t;else lo=t;}t=lo;tall(rows,sw,sh,w,t,k);}
         float used=0;int live=0;for(int r=0;r<n;r++)if(sw[r]>0){used+=sh[r]*k[r];live++;}
-        float gap=live>1?Math.max(0,h-used)/(live-1):0,y=live>1?0:Math.max(0,h-used)/2;
+        boolean top=spare<Float.MAX_VALUE&&live==1;   // one row (a page without its own placement): at the top, the height left below for tiles (spare())
+        float gap=live>1?Math.max(0,h-used)/(live-1):0,y=live>1||top?0:Math.max(0,h-used)/2;
         List<float[]> out=new ArrayList<float[]>(),pieces=new ArrayList<float[]>();
         out.add(new float[]{799,479,1,1,0,0,w,h,0});
         float[] ry=new float[n];for(int r=0;r<n;r++){if(sw[r]<=0)continue;ry[r]=y;y+=sh[r]*k[r]+gap;}
-        float top=0;   // each row's band also covers half the gap to its neighbours (a tall phone: no dark strip between rows)
+        float topY=0;   // each row's band also covers half the gap to its neighbours (a tall phone: no dark strip between rows)
         for(int r=0;r<n;r++){if(sw[r]<=0)continue;float[] row=rows[r];int m=(row.length-1)/4;
             float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1?0:left/2,gx=m>1?left/(m-1):0;y=ry[r];
             float sx=1;if(spare<Float.MAX_VALUE){x=0;gx=0;if(left>0&&(left<spare||tile[0]*rh/(tile[1]+SPARE_GAP)<spare||rh<(tile[1]+SPARE_GAP)*k[r]*0.75f))sx=w/(sw[r]*k[r]);}   // a strip row (a header, a bottom line): no tile as tall as its cells   // left, the band at the right; too narrow for a tile: wider cells
-            int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:Math.max(h,y+rh);
-            float st=Math.max(0,y0[r]+sh[r]*(top-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
-            out.add(new float[]{0,st,1,Math.max(1,sb-st),0,top,w,bot-top,0});top=bot;
+            int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:top?y+rh:Math.max(h,y+rh);
+            float st=Math.max(0,y0[r]+sh[r]*(topY-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
+            out.add(new float[]{0,st,1,Math.max(1,sb-st),0,topY,w,bot-topY,0});topY=bot;
             for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r]*sx,row[i+3]*k[r],1});x+=row[i+2]*k[r]*sx+gx;}}
         out.addAll(pieces);
         return out;
@@ -103,15 +104,34 @@ public final class Pages {
             float sc=0;for(float[] o:r){h=Math.max(h,o[7]);sc=Math.max(sc,o[7]/o[3]);}
             for(float[] o:r){if(o[4]-x>=minW)out.add(new float[]{x,y,o[4]-x,h,sc});x=o[4]+o[6];}
             if(w-x>=minW)out.add(new float[]{x,y,w-x,h,sc});}
+        float h=cut.get(0)[7],b=0,sc=1;for(float[] o:cut)if(o[8]!=0){b=Math.max(b,o[5]+o[7]);sc=o[7]/o[3];}
+        if(rows.size()==1&&h-b>=minW)out.add(new float[]{0,b,w,h-b,sc});   // a one-row page at the top: the height below
         return out;
     }
     /** What the spare bands show, in order, a layout's own values skipped: values the dashboard screens mostly leave out. */
     public static final int[] SPARE={com.veloster.vehicle.Telemetry.OIL_ECU,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.ENGINE_LOAD,
         com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.CAT_TEMP,com.veloster.vehicle.Telemetry.YAW,
         com.veloster.vehicle.Telemetry.FUEL_RATE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.THROTTLE_POS,
-        com.veloster.vehicle.Telemetry.INTAKE,2,com.veloster.vehicle.Telemetry.BOOST};
+        com.veloster.vehicle.Telemetry.INTAKE,2,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.SPARK,
+        com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.STEERING_SPEED,com.veloster.vehicle.Telemetry.STEERING,11,12,
+        0,7,1,9,10,com.veloster.vehicle.Telemetry.POWER,com.veloster.vehicle.Telemetry.TORQUE,18,19,20,21,3,4,5,6,com.veloster.vehicle.Telemetry.STEER_TORQUE,com.veloster.vehicle.Telemetry.ABS_LOAD};   // more than a band takes: what a page shows is skipped
     /** The narrowest band that takes spare tiles, dp: a tile narrower is hard to read; a narrower leftover widens the row's cells. */
     public static final float SPARE_MIN_DP=88;
+    /** The narrowest spare tile, dp (the fill audit fails one under 80). */
+    public static final float TILE_MIN_DP=84;
+    /** Values a screen already shows outside its tiles: the spare tiles leave them out. */
+    public static boolean shown(int screen,int sig){
+        int[] l;
+        if(screen==0){com.veloster.vehicle.OverviewLayout o=new com.veloster.vehicle.OverviewLayout();for(int i=0;i<o.count();i++)if(o.signalAt(i)==sig)return true;return false;}
+        else if(screen==ClusterPicker.F1)l=new int[]{0,7,2,com.veloster.vehicle.Telemetry.INTAKE};
+        else if(tileLayout(screen)==com.veloster.vehicle.Tiles.RACE)l=new int[]{com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,
+            com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.FUEL_RATE,0,7,
+            com.veloster.vehicle.Telemetry.STEERING,com.veloster.vehicle.Telemetry.STEERING_SPEED,com.veloster.vehicle.Telemetry.STEER_TORQUE,11,12,9,10,18,19,20,21};   // the bottom line, the boost, accel, brake, steer, G and TPMS cells
+        else if(tileLayout(screen)==com.veloster.vehicle.Tiles.CLASSIC)l=new int[]{com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.FUEL_RATE,com.veloster.vehicle.Telemetry.AVG_FUEL,
+            com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.ODOMETER,0,7};   // the bottom line
+        else return false;
+        for(int x:l)if(x==sig)return true;return false;
+    }
     /** The Tiles layout a screen's spare tiles copy (its renderer draws them, Board), or -1: SpareCell (전체 조망's card). */
     public static int tileLayout(int screen){
         if(screen==ClusterPicker.F1)return com.veloster.vehicle.Tiles.F1;
@@ -126,8 +146,8 @@ public final class Pages {
     /** The tiles a spare band {x, y, w, h, scale} takes, {x, y, scale} each (a tile is tw x th car px at scale): as many columns and
      *  rows as come nearest the row's own scale (the page's cells' size); one uniform scale fills the band's width or height,
      *  the rest spread as even gaps. Never squashed: the tile keeps its shape. */
-    public static List<float[]> spareGrid(float[] band,float tw,float th){
-        float g=SPARE_GAP,cw=tw+g,ch=th+g;int cols=Math.max(1,Math.round(band[2]/(cw*band[4])));float s=band[2]/(cols*cw);   // about the row's own size
+    public static List<float[]> spareGrid(float[] band,float tw,float th,float minW){
+        float g=SPARE_GAP,cw=tw+g,ch=th+g;int cols=Math.max(1,Math.min(Math.round(band[2]/(cw*band[4])),(int)(band[2]*tw/(cw*minW))));float s=band[2]/(cols*cw);   // about the row's own size, none narrower than minW px
         int rows=Math.max(1,Math.round(band[3]/(ch*s)));s=Math.min(s,band[3]/(rows*ch));
         float px=band[2]/cols,py=band[3]/rows;List<float[]> out=new ArrayList<float[]>();
         for(int j=0;j<rows;j++)for(int i=0;i<cols;i++)out.add(new float[]{band[0]+i*px+(px-tw*s)/2,band[1]+j*py+(py-th*s)/2,s});
@@ -199,7 +219,7 @@ public final class Pages {
         switch(s){
             case 0:return overview();
             case 3:return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64},{1,398,370,394,64},{1,0,434,400,46},{1,400,434,400,46}};
-            case 5:return new float[][]{{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,0,450,400,30},{1,400,450,400,30}};
+            case 5:return new float[][]{{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,10,450,390,30,776,450,14,30},{1,10,450,14,30,400,450,390,30}};   // the bottom line (one box, 12..788) in two: each half closed by the box's other end, both from x 10 like the cells above
             case 8:return new float[][]{{1,0,54,800,76},{.8f,266,136,268,256},{1,10,136,256,256,534,136,256,256},{1,0,392,400,84},{1,400,392,400,84}};
             case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,56,260,404}};   // the meter over the radio / receipt
             default:return null;}

@@ -405,7 +405,7 @@ public final class GameView {
     private void frame(Canvas c,float[] b){float k=Math.max(2,Math.round(u*2));px.setColor(W);
         c.drawRect(b[0],b[1],b[2],b[1]+k,px);c.drawRect(b[0],b[3]-k,b[2],b[3],px);c.drawRect(b[0],b[1],b[0]+k,b[3],px);c.drawRect(b[2]-k,b[1],b[2],b[3],px);}
     private void text(Canvas c,String s,float x,float y,float size,int col,Paint.Align a){
-        if(s==null||s.isEmpty())return;p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);p.setColor(col);p.setTextAlign(a);c.drawText(s,x,y,p);
+        if(s==null||s.isEmpty())return;p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);p.setColor(col);p.setTextAlign(a);c.drawText(PhoneText.tr(s),x,y,p);
     }
     /** The dashboard's 5 x 7 pixel font (PixelCluster), f screen px a font pixel, a one-pixel black shadow; baseline y;
      *  align 0 left, 1 centre, 2 right. */
