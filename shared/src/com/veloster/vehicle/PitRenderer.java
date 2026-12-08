@@ -302,7 +302,7 @@ public final class PitRenderer {
     private Bitmap backdrop;private int backdropKey;
     private void settingsBackdrop(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,boolean media){
         int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(BLUE);k=k*31+T(WHITE);k=k*31+T(LINE);k=k*31+T(0xff1c303b);
-        k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+settingsCat;k=k*31+(editing?1:2);
+        k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+(editing?1:2);   // not settingsCat: a tab change redrew the whole page under it (car 12-07 theme tab 215 ms); the lit tab is drawn live (catCell)
         if(!editing){k=k*31+java.util.Arrays.hashCode(order);k=k*31+(int)(hidden^hidden>>>32);k=k*31+fav;k=k*31+UiText.t(ClusterPicker.NAMES[0]).hashCode();}
         for(String cat:SettingsLayout.CATS)k=k*31+UiText.t(cat).hashCode();
         if(k==0)k=1;   // 0: none made (draw() clears it while the settings are shut, so they open over the page as it is then)
@@ -315,6 +315,7 @@ public final class PitRenderer {
             backdropKey=k;
         }
         cellRect.set(0,52,800,480);c.drawBitmap(backdrop,null,cellRect,null);
+        if(editing&&settingsCat!=SettingsLayout.DONE&&SettingsLayout.shown(settingsCat))catCell(c,settingsCat,true);
     }
     // Page background and header strip, painted into two bitmaps and repainted only when they change. On Android 4.2's
     // GPU renderer each drawPath (every chamfered tab and its outline: ~50 a frame) is rasterised on the UI thread every
@@ -435,14 +436,19 @@ public final class PitRenderer {
     private void settingsColumn(Canvas c){
         box(c,0,52,800,480,0xf2040506);
         for(int i=0;i<SettingsLayout.CATS.length;i++){if(!SettingsLayout.shown(i))continue;
-            float l=SettingsLayout.CAT_L,t=SettingsLayout.catTop(i);boolean on=i==settingsCat,done=i==SettingsLayout.DONE;
+            float l=SettingsLayout.CAT_L,t=SettingsLayout.catTop(i);boolean done=i==SettingsLayout.DONE;
             if(done){box(c,l,t,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H,BLUE);   // 완료: filled, not a menu item
                 centered(c,UiText.t(SettingsLayout.CATS[i]),l+SettingsLayout.CAT_W/2,t+SettingsLayout.CAT_H/2+7,18,DARK_INK,true);continue;}
-            box(c,l,t,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H,on?0xff1c303b:0xff101315);
-            if(on)box(c,l,t,l+4,t+SettingsLayout.CAT_H,BLUE);
-            text(c,UiText.t(SettingsLayout.CATS[i]),l+16,t+SettingsLayout.CAT_H/2+7,18,on?BLUE:WHITE,true);
+            catCell(c,i,false);
         }
         box(c,SettingsLayout.PANE_L-8,SettingsLayout.TOP,SettingsLayout.PANE_L-7,SettingsLayout.BOTTOM,LINE);
+    }
+    /** One category on the left: lit (the open one, drawn over the backdrop each frame) or plain (in the backdrop). */
+    private void catCell(Canvas c,int i,boolean on){
+        float l=SettingsLayout.CAT_L,t=SettingsLayout.catTop(i);
+        box(c,l,t,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H,on?0xff1c303b:0xff101315);
+        if(on)box(c,l,t,l+4,t+SettingsLayout.CAT_H,BLUE);
+        text(c,UiText.t(SettingsLayout.CATS[i]),l+16,t+SettingsLayout.CAT_H/2+7,18,on?BLUE:WHITE,true);
     }
     /** Settings (the gear): categories on the left (settingsColumn), the open category's choices on the right, the chosen ones outlined. */
     private void drawSettings(Canvas c){
@@ -1252,7 +1258,8 @@ public final class PitRenderer {
     private void lifeCard(Canvas c,float x,float y,float w,float h){
         panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
         fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+20,13,w-20,MUTED);   // owners report the number nearest their scanner
-        long t=System.currentTimeMillis();String[] v=t-Telemetry.dctAt<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank
+        long t=System.currentTimeMillis();   // ObdSchedule's clock (otherTester)
+        String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07: against wall time it was always stale, so 01A7 3/3 showed "—")
         for(int k=0;k<3;k++){float ty=y+40+k*17;text(c,DCT_NAMES[k],x+10,ty,11,MUTED,true);
             String s=v==null?"—":v[k];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(14);
             text(c,s,x+w-12-NumText.width(s,paint),ty,14,BLUE,true);}
