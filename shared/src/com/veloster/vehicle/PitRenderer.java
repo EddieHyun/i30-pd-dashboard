@@ -575,6 +575,8 @@ public final class PitRenderer {
                 default:if(i==SettingsLayout.DIAG_HUB){name="'내 앱' 열기";sub="버튼 숨김: 내 앱 → 계기판에서 숨김";}
                     else if(i==SettingsLayout.DIAG_USB){boolean on=usbStatus.equals(UiText.t("설정: ON"));sel=on;name="USB 디버깅";value=on?"ON":"OFF";
                         sub=usbStatus+" · "+UiText.t("누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨");}
+                    else if(i==SettingsLayout.DIAG_PHONE){sel=btOutName!=null;name="폰 연결";value=btOutName==null?"끔":btOutName;
+                        sub=btOutName==null?"페어링된 폰 고르기 · 세컨드 디스플레이 앱":btOutState;}
                     else if(i==SettingsLayout.DIAG_POWER){name="출력·토크 곡선·기록 지우기";sub="이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록 · 다시 달리면 채워짐";}
                     else if(i==SettingsLayout.DIAG_BACKUP){name="설정 백업 (USB)";sub="내보내기 · 가져오기 · USB의 i30pd_settings.json (FAT32) · 기록은 그대로";}
                     else if(i==SettingsLayout.DIAG_CLEAR){name="시험 기록 지우기";sub="실차 시험 때 남은 trace·CSV·오류 로그 · 설정·기록·내비 백업은 그대로";}
@@ -617,6 +619,8 @@ public final class PitRenderer {
     /** 진단 → USB 디버깅: the port's state (UsbDebugControl.status, read by VehicleDash when the pane opens and after a
      *  switch) and the start-up option (BootReceiver turns debugging on after a boot when it is set). */
     public String usbStatus="";public boolean usbAtBoot;
+    /** 진단 → 폰 연결: the chosen phone's name (null = 끔) and 연결됨 / 재시도 중 (VehicleDash.usbRefresh). */
+    public String btOutName,btOutState="";
     // --- 글꼴 pane (VehicleDash fills FontView from FontManager; drawn here only) ---
     /** The rows (names and details already in the display language), each row's own regular typeface when loaded, the set
      *  row (current), the picked row and its regular / bold for the preview, the first row shown, and the state lines. */

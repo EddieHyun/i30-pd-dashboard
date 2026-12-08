@@ -13,6 +13,8 @@ final class BtTransport implements Transport {
     static final UUID SPP=UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private volatile BluetoothServerSocket server;private volatile BluetoothSocket sock;private volatile boolean closed;
     private volatile String waiting="블루투스 확인 중";
+    /** The car's address, once it connected. */
+    volatile String peer;
 
     public Link open()throws IOException,InterruptedException{
         closed=false;
@@ -22,7 +24,7 @@ final class BtTransport implements Transport {
             if(!ad.isEnabled()){waiting="블루투스 꺼짐 · 켜지면 대기";Thread.sleep(2000);continue;}
             waiting="대기 중 · "+ad.getName();
             BluetoothServerSocket s=ad.listenUsingRfcommWithServiceRecord("i30pd",SPP);server=s;
-            try{final BluetoothSocket c=s.accept();sock=c;
+            try{final BluetoothSocket c=s.accept();sock=c;peer=c.getRemoteDevice().getAddress();
                 String n=c.getRemoteDevice().getName();
                 return new Link(c.getInputStream(),c.getOutputStream(),n!=null?n:c.getRemoteDevice().getAddress(),c);}
             finally{server=null;try{s.close();}catch(IOException e){/* closed */}}

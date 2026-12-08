@@ -43,6 +43,12 @@ public final class CarOutlet {
         if(ch<1||ch>30)ch=BT_CH;
         return new String[]{p[0].toUpperCase(java.util.Locale.US),String.valueOf(ch)};
     }
+    /** CarBtOut.choose (설정 → 진단 → 폰 연결): the flag file for a chosen phone, "<MAC> sdp", or no file (null = 끄기). */
+    public static void btWrite(java.io.File f,String mac)throws java.io.IOException{
+        if(mac==null){if(f.exists()&&!f.delete())throw new java.io.IOException("delete "+f);return;}
+        if(btTarget(mac)==null)throw new IllegalArgumentException(mac);
+        java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(f),"UTF-8");try{w.write(mac.toUpperCase(java.util.Locale.US)+" sdp\n");}finally{w.close();}
+    }
     /** Protocol version in the hello line. 2 (2026-12-07): {"hello":2,..} first, then {"labels":[..]} (the key list), state
      *  lines, {"hb":at} after a second without one, and commands from the client (command). Receivers skip lines they do not
      *  know (the Pi's bt_engine_rx.py keeps every line as it is). */

@@ -2273,5 +2273,21 @@
   "CSV 내보내기 (공유)": "Export CSV (share)",
   "못 지움": "Not deleted",
   "확인 중": "Checking",
-  "차 설정 전체 · 기록·정비 빼고": "All car settings · no records or service"
+  "차 설정 전체 · 기록·정비 빼고": "All car settings · no records or service",
+  "폰 연결": "Phone link",
+  "페어링된 폰 고르기 · 세컨드 디스플레이 앱": "Pick a paired phone · Second display app",
+  "재시도 중": "Retrying",
+  "페어링된 폰 없음 · 순정 '신규 기기 추가'로 먼저": "No paired phone · pair in stock 'Add new device' first",
+  "차에 연결": "Connect to car",
+  "차 찾는 중": "Car search",
+  "페어링 안 됨": "Not paired",
+  "블루투스 권한 없음": "No Bluetooth permission",
+  "ⓘ 차 설정 → 진단 → 폰 연결 → 이 폰": "ⓘ Car settings → Diagnostics → Phone link → this phone",
+  "ⓘ 차 '신규 기기 추가' → 이 폰 선택 → 양쪽 숫자 확인": "ⓘ Car 'Add new device' → this phone → same number on both",
+  "ⓘ PIN 창: 양쪽 같은 값": "ⓘ PIN box: same value on both",
+  "ⓘ 차 확인 창: 내비·플로팅에 가려질 수 있음": "ⓘ Car confirm box: may hide under navi or floating window",
+  "블루투스 권한 없음 · 폰 설정 → 앱 → 권한": "No Bluetooth permission · Phone settings → Apps → Permissions",
+  "블루투스 켜기 거절됨": "Bluetooth on refused",
+  "검색 허용 거절됨": "Visibility refused",
+  "ⓘ 이 폰": "ⓘ This phone"
 }
