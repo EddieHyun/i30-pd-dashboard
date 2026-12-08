@@ -93,7 +93,8 @@ public final class DriveLog {
             double fr=val(v,"순간 연료소모");if(!Double.isNaN(fr)&&fr>=0){cur.fuelL+=fr*dt/3600000.0;cur.fuelKm+=dk;}}
         cur.maxRpm=max(cur.maxRpm,rpm);cur.maxBoost=max(cur.maxBoost,val(v,"부스트 (계산)"));cur.maxCool=max(cur.maxCool,val(v,"냉각수 온도"));cur.maxOil=max(cur.maxOil,Games.oil(v));
         sc.feed(wall,kmh,val(v,"횡가속"),val(v,"종가속"),val(v,"브레이크 압력"),val(v,"가속 페달"));
-        int b=(int)((wall-cur.start)/BUCKET_MS);while(pts.size()<=b)pts.add(new double[4]);double[] p=pts.get(b);
+        int b=(int)Math.max(0,(wall-cur.start)/BUCKET_MS);   // the clock set back mid-drive (a time sync): pts.get(-1) threw on the reader thread (12-09)
+        while(pts.size()<=b)pts.add(new double[4]);double[] p=pts.get(b);
         if(!Double.isNaN(kmh)){p[0]+=kmh;p[1]++;}if(!Double.isNaN(rpm)){p[2]+=rpm;p[3]++;}
         if(wall-savedAt>=SAVE_MS){savedAt=wall;keep();}
         return done;
