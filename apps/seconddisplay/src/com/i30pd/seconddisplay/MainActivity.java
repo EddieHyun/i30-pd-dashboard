@@ -338,7 +338,7 @@ public final class MainActivity extends Activity {
         try{for(int set=0;set<2;set++)for(Pages.Page p:pages.of(set==1))if(p.type==Pages.FREE)for(Pages.Tile t:p.tiles){
             int w=t.warn(values.get(t.key));Integer was=warned.put(t,w);
             if(w!=0&&(was==null||was!=w)&&t.sound)beep=true;}}
-        catch(java.util.ConcurrentModificationException e){return;}   // the editor changed a page this moment: the next line looks again
+        catch(java.util.ConcurrentModificationException|java.util.NoSuchElementException e){return;}   // the editor changed a page this moment (the reader can see it half done): the next line looks again
         long now=SystemClock.uptimeMillis();
         if(beep&&now-beepAt>2000){beepAt=now;tone.startTone(ToneGenerator.TONE_PROP_BEEP2,300);}
     }
