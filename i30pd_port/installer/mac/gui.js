@@ -2,12 +2,12 @@
 // osacompile(JavaScript, stay-open)로 맨 위에 "i30 PD 설치.app"으로 만들어 연다. 앱은 자기 옆 files/의 설치.command를 --gui로 돌리고
 // 출력을 줄 단위로 기록 칸에 보여 준다. 설치 규칙은 모두 설치.command에 있고 이 파일은 화면만 맡는다.
 // 콘솔 번호 → 단추: 1)·2) = [받을 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추, 삭제.command = [삭제],
-// 6) = [USB 업데이트 메모리 만들기](--usb-stick, 고른 버전).
+// 6) = [USB 업데이트 메모리 만들기](--usb-stick, 고른 버전), 7)·8) = [계기판 띄우기]·[내 앱 띄우기](--launch dash|hub).
 // 설치.command --gui 상태 줄: @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(NSAlert → y/n을 표준 입력으로)  @@FILE <경로>  @@DONE ok|fail <내용>
 // 새 설치기: 창이 뜨면 설치.command --check-update를 뒤에서 돌려 '@@UPDATE <버전>'이 오면 [업데이트]를 보인다. 누르면 --gui --update가
 // 설치기 파일을 바꾸고 '@@OPEN <새 i30 PD 설치.command>'를 알린다. 이 앱은 그것을 열고(앱을 새로 만든다) 끝난다.
 // 시험용 환경 변수(원작과 같음, 맥에서만): VN_GUI_SMOKE=<파일>  창을 띄운 뒤 그 파일에 창 제목·버전 줄을 쓰고 끝낸다.
-//   VN_GUI_AUTORUN=install|uninstall|diag|bootfast|bootfastremove|update|usb  창이 뜨면 바로 그 단추를 누른다(대답은 VN_GUI_ANSWER=y|n, 없으면 n).
+//   VN_GUI_AUTORUN=install|uninstall|diag|bootfast|bootfastremove|update|usb|launchdash|launchhub  창이 뜨면 바로 그 단추를 누른다(대답은 VN_GUI_ANSWER=y|n, 없으면 n).
 //   VN_GUI_KIT=<설치기 폴더>  VN_GUI_ARGS=<설치.command에 덧붙일 인자, 띄어쓰기로 나눔>. 끝나면 VN_GUI_SMOKE 파일에 기록 칸 전체를 쓰고 끝낸다.
 ObjC.import('Cocoa');
 
@@ -20,9 +20,9 @@ var SCRIPT = KIT + '/설치.command';
 var WORK = ObjC.unwrap($.NSHomeDirectory()) + '/Library/Logs/i30pd-installer';   // 설치.command의 기록 폴더
 var DEFAULTS = { install: "차 화면에 '내 앱'이 열립니다.", uninstall: '삭제했습니다.', diag: '진단 기록 파일을 만들었습니다([파일 보기]).',
   bootfast: '시동 안내 화면 1초를 설치했습니다.', bootfastremove: '시동 안내 화면을 원래대로 했습니다.', update: '이미 최신 설치기입니다.',
-  usb: 'USB 메모리에 업데이트를 넣었습니다. 꺼낸 뒤 차에 꽂으세요.' };
+  usb: 'USB 메모리에 업데이트를 넣었습니다. 꺼낸 뒤 차에 꽂으세요.', launchdash: '계기판 열림', launchhub: "'내 앱' 열림" };
 var ARGS = { install: [], uninstall: ['--uninstall'], diag: ['--diag'], bootfast: ['--boot-fast'], bootfastremove: ['--boot-fast-remove'], update: ['--update'],
-  usb: ['--usb-stick'] };
+  usb: ['--usb-stick'], launchdash: ['--launch', 'dash'], launchhub: ['--launch', 'hub'] };
 
 var win, logView, statusLabel, bannerLabel, versionLabel, buttons = {}, fileBtn, copyBtn, updateBtn, radioStable, radioTest, target, timer;
 var checkTask = null, checkOut = '', newVersion = '', openPath = '';
@@ -64,7 +64,7 @@ function say(m) {
   logView.scrollRangeToVisible($.NSMakeRange(logView.string.length, 0));
 }
 function idle(on) {
-  ['install', 'uninstall', 'diag', 'bootfast', 'bootfastremove', 'usb'].forEach(function (k) { buttons[k].enabled = on; });
+  ['install', 'uninstall', 'diag', 'bootfast', 'bootfastremove', 'usb', 'launchdash', 'launchhub'].forEach(function (k) { buttons[k].enabled = on; });
   radioStable.enabled = on; radioTest.enabled = on;
   if (updateBtn) updateBtn.enabled = on;
   buttons.cancel.enabled = !on;
@@ -73,8 +73,10 @@ function finish(ok, msg) {
   if (done) return;
   done = true; waitMsg = null; statusLabel.stringValue = '';
   bannerLabel.textColor = ok ? $.NSColor.systemGreenColor : $.NSColor.systemRedColor;
-  bannerLabel.stringValue = (ok ? '완료했습니다. ' + msg : '중단했습니다: ' + msg + '\n기록 칸 내용과 기록 파일을 함께 보내 주시면 원인을 볼 수 있습니다.') +
-    (mode === 'update' || mode === 'usb' ? '' : '\n' + USB_OFF);
+  var launch = mode.indexOf('launch') === 0;   // 앱 띄우기: 짧게(설치 안 됨은 보낼 것 없음, USB 디버깅은 계속 쓰게 둔다)
+  bannerLabel.stringValue = (ok ? '완료했습니다. ' + msg : launch && msg.indexOf('설치 안 됨') === 0 ? msg
+    : '중단했습니다: ' + msg + '\n기록 칸 내용과 기록 파일을 함께 보내 주시면 원인을 볼 수 있습니다.') +
+    (mode === 'update' || mode === 'usb' || launch ? '' : '\n' + USB_OFF);
   idle(true);
   var smoke = getenv('VN_GUI_SMOKE');
   if (smoke && getenv('VN_GUI_AUTORUN')) {
@@ -230,7 +232,9 @@ ObjC.registerSubclass({
     // 4번: 설치.command가 차를 확인한 뒤 '진행할까요?'를 묻는다(콘솔과 같음). 5번: 묻지 않는다(콘솔과 같음).
     'doBootFast:': { types: ['void', ['id']], implementation: function () { start('bootfast'); } },
     'doBootRemove:': { types: ['void', ['id']], implementation: function () { start('bootfastremove'); } },
-    'doUsb:': { types: ['void', ['id']], implementation: function () { start('usb'); } },   // 설치.command가 USB 메모리마다 이름·용량·형식을 보이고 묻는다
+    'doUsb:': { types: ['void', ['id']], implementation: function () { start('usb'); } },
+    'doLaunchDash:': { types: ['void', ['id']], implementation: function () { start('launchdash'); } },
+    'doLaunchHub:': { types: ['void', ['id']], implementation: function () { start('launchhub'); } },   // 설치.command가 USB 메모리마다 이름·용량·형식을 보이고 묻는다
     'doUninstall:': { types: ['void', ['id']], implementation: function () {
       // 콘솔 삭제.command는 묻지 않지만, 창에서는 잘못 누르기 쉬워 한 번 묻는다.
       if (confirm('두 앱을 지울까요?', "차에서 대시보드와 '내 앱', 그 설정을 지웁니다.\n\n☆ 버튼을 계기판으로 써 왔다면 원래대로(없음) 되돌립니다. " +
@@ -309,8 +313,12 @@ function build() {
   buttons.usb = button('USB 업데이트 메모리 만들기', 'doUsb:', x, 30, 230);
   label("위에서 고른 버전을 USB 메모리에 넣습니다(FAT32가 아니면 두 번 묻고 포맷). 차에 '내 앱' 1.19 이상 필요.\n" +
     "차에서: 시동 켜고 정차 → USB 메모리 꽂기 → [설치] → [지금 설치] (안 뜨면 '내 앱' → USB 업데이트)", x + 240, 20, w - 240, 56, 11, false);
+  // 앱 띄우기 (콘솔 7·8번): 아이콘·바로가기가 사라졌을 때 설치된 앱을 차 화면에 연다
+  buttons.launchdash = button('계기판 띄우기', 'doLaunchDash:', x, 86, 150);
+  buttons.launchhub = button('내 앱 띄우기', 'doLaunchHub:', x + 160, 86, 150);
+  label('아이콘이 사라졌을 때', x + 320, 92, w - 320, 20, 11, false);
   var sv = $.NSTextView.scrollableTextView;
-  sv.frame = $.NSMakeRect(x, 85, w, 250);
+  sv.frame = $.NSMakeRect(x, 125, w, 210);
   logView = sv.documentView;
   logView.editable = false;
   logView.font = $.NSFont.monospacedSystemFontOfSizeWeight(11, 0);

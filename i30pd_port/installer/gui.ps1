@@ -3,13 +3,13 @@
   창 하나(번호 입력·Enter 없음)에서 단추를 누르면 같은 폴더의 install.ps1을 -Gui로 숨은 창에서 돌리고 그 출력을 줄 단위로
   기록 칸에 보여 준다. 설치 규칙은 모두 install.ps1에 있고 이 파일은 화면만 맡는다. 콘솔 설치기(files 폴더의 설치.cmd 등)는 그대로 둔다.
   콘솔 번호 → 단추: 1) 안정화·2) 테스트 = [받을 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추,
-  삭제.cmd = [삭제], 6) = [USB 업데이트 메모리 만들기](-UsbStick, 고른 버전). 새 설치기: 창이 뜨면 install.ps1 -CheckUpdate를 숨은 창에서 돌려 '@@UPDATE <버전>'이 오면 [업데이트]를
+  삭제.cmd = [삭제], 6) = [USB 업데이트 메모리 만들기](-UsbStick, 고른 버전), 7)·8) = [계기판 띄우기]·[내 앱 띄우기](-Launch dash|hub). 새 설치기: 창이 뜨면 install.ps1 -CheckUpdate를 숨은 창에서 돌려 '@@UPDATE <버전>'이 오면 [업데이트]를
   보이고, 누르면 -Gui -Update가 설치기 파일을 바꾼 뒤 '@@OPEN <새 i30 PD 설치.cmd>'를 알린다. 이 창은 그것을 열고 닫힌다.
   install.ps1 -Gui 상태 줄: @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(예/아니오 창 → y/n을 표준 입력으로)  @@FILE <경로>
                          @@PROG <0..100|-1> <안내>(진행 바, -1 = 흐르는 막대)  @@PROG off(숨김)
                          @@DONE ok|fail <내용>
   시험용 환경 변수(test/run.sh win): VN_GUI_SMOKE=<파일>  창이 뜨면 제목·버전 줄·기록 칸 높이를 그 파일에 쓰고 닫는다.
-    VN_GUI_AUTORUN=install|uninstall|diag|bootfast|bootfastremove|update|usb  창이 뜨면 바로 그 단추를 누른다(확인 창 없이).
+    VN_GUI_AUTORUN=install|uninstall|diag|bootfast|bootfastremove|update|usb|launchdash|launchhub  창이 뜨면 바로 그 단추를 누른다(확인 창 없이).
     VN_GUI_CHANNEL=test  [받을 버전]을 테스트로.
     VN_GUI_ANSWER=y|n  @@ASK에 창 대신 이 답(없으면 n).  VN_GUI_ARGS  install.ps1에 덧붙일 인자(가짜 adb 등).
     AUTORUN이 끝나면 VN_GUI_SMOKE 파일에 기록 칸 전체와 'BANNER ok|fail <내용>'을 쓰고 닫는다.
@@ -111,6 +111,15 @@ $usbText.MaximumSize = New-Object System.Drawing.Size(490, 0); $usbText.Margin =
 $usbFlow.Controls.Add($usbText)
 Row $usbFlow
 
+# 앱 띄우기 (콘솔 7·8번): 아이콘·바로가기가 사라졌을 때 설치된 앱을 차 화면에 연다. 상자 없이 한 줄(기록 칸 높이, 위 USB 줄과 같은 이유)
+$launchFlow = New-Flow
+$dashBtn = Btn $launchFlow '계기판 띄우기' 150; $dashBtn.Height = 34
+$hubBtn = Btn $launchFlow '내 앱 띄우기' 150; $hubBtn.Height = 34
+$launchText = Label '아이콘이 사라졌을 때' (New-Object System.Drawing.Font('Malgun Gothic', 9))
+$launchText.Margin = New-Object System.Windows.Forms.Padding(6, 10, 0, 0)
+$launchFlow.Controls.Add($launchText)
+Row $launchFlow
+
 # 시동 안내 화면 (콘솔 4·5번)
 $adv = New-Box '시동 안내 화면 (고급, 콘솔 설치기 4·5번)'
 $al = New-Object System.Windows.Forms.TableLayoutPanel; $al.Dock = 'Fill'; $al.AutoSize = $true; $al.ColumnCount = 1
@@ -137,6 +146,7 @@ Row $log 'Percent' 100
 $intro = "[설치]는 차(pd_kr)에만 두 앱을 설치합니다. 차가 아닌 기기에는 아무것도 하지 않습니다.`r`n" +
   "[진단 기록]은 차를 읽기만 해서 문제를 알릴 때 보낼 파일을 바탕화면에 만듭니다.`r`n" +
   "[USB 업데이트 메모리 만들기]는 차와 잇지 않고, 이 PC에 꽂은 USB 메모리에만 씁니다(내장·외장 하드는 목록에 없음).`r`n" +
+  "[계기판 띄우기]·[내 앱 띄우기]는 설치된 앱을 차 화면에 열기만 합니다(아이콘이 사라졌을 때).`r`n" +
   "콘솔(번호 입력)이 편하면 files 폴더의 설치.cmd를 쓰세요.`r`n"
 $log.AppendText($intro)
 
@@ -147,13 +157,14 @@ $script:mode = ''; $script:openPath = $null
 $PS = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 
 function Say([string]$m){ $log.AppendText($m + "`r`n") }
-function Idle([bool]$on){ foreach($b in $installBtn, $removeBtn, $diagBtn, $updateBtn, $fastBtn, $stockBtn, $usbBtn, $stable, $test){ $b.Enabled = $on }; $cancelBtn.Enabled = -not $on }
+function Idle([bool]$on){ foreach($b in $installBtn, $removeBtn, $diagBtn, $updateBtn, $fastBtn, $stockBtn, $usbBtn, $dashBtn, $hubBtn, $stable, $test){ $b.Enabled = $on }; $cancelBtn.Enabled = -not $on }
 function Finish([bool]$ok, [string]$msg){
   if($script:done){ return }; $script:done = $true
   $status.Text = ''; $script:waitMsg = $null; $bar.Visible = $false
   $banner.BackColor = $(if($ok){ [System.Drawing.Color]::FromArgb(210, 245, 220) } else { [System.Drawing.Color]::FromArgb(250, 215, 210) })
-  $banner.Text = $(if($ok){ "완료했습니다. $msg" } else { "중단했습니다: $msg`n기록 칸 내용과 기록 파일을 함께 보내 주시면 원인을 볼 수 있습니다." }) +
-    $(if($script:mode -ne 'update' -and $script:mode -ne 'usb'){ "`n$UsbOff" } else { '' })
+  $launch = $script:mode -like 'launch*'   # 앱 띄우기: 짧게(설치 안 됨은 고장이 아니라 보낼 것 없음, USB 디버깅은 계속 쓸 수 있게 둔다)
+  $banner.Text = $(if($ok){ "완료했습니다. $msg" } elseif($launch -and $msg -like '설치 안 됨*'){ $msg } else { "중단했습니다: $msg`n기록 칸 내용과 기록 파일을 함께 보내 주시면 원인을 볼 수 있습니다." }) +
+    $(if($script:mode -ne 'update' -and $script:mode -ne 'usb' -and -not $launch){ "`n$UsbOff" } else { '' })
   $banner.Visible = $true
   Idle $true
   if($Smoke -and $Auto){ [IO.File]::WriteAllText($Smoke, $log.Text + "`r`nBANNER $(if($ok){ 'ok' } else { 'fail' }) $msg`r`n", (New-Object Text.UTF8Encoding $false)); $form.Close(); return }
@@ -164,7 +175,7 @@ function Finish([bool]$ok, [string]$msg){
 }
 $Defaults = @{ install = "차 화면에 '내 앱'이 열립니다."; uninstall = '삭제했습니다.'; diag = '진단 기록 파일을 만들었습니다([파일 보기]).'
                bootfast = '시동 안내 화면 1초를 설치했습니다.'; bootfastremove = '시동 안내 화면을 원래대로 했습니다.'; update = '이미 최신 설치기입니다.'
-               usb = 'USB 메모리에 업데이트를 넣었습니다. 안전하게 꺼낸 뒤 차에 꽂으세요.' }
+               usb = 'USB 메모리에 업데이트를 넣었습니다. 안전하게 꺼낸 뒤 차에 꽂으세요.'; launchdash = '계기판 열림'; launchhub = "'내 앱' 열림" }
 function Answer([string]$a){
   # ASCII 바이트로 직접 쓴다: StandardInput(StreamWriter)은 콘솔 입력 인코딩이 UTF-8이면 첫 쓰기에 BOM을 붙인다(원작 a2f08a1).
   try { $b = [Text.Encoding]::ASCII.GetBytes("$a`r`n"); $script:proc.StandardInput.BaseStream.Write($b, 0, $b.Length); $script:proc.StandardInput.BaseStream.Flush() } catch {}
@@ -204,7 +215,8 @@ function Start-Run([string]$mode){
   $fileBtn.Visible = $false; $banner.Visible = $false; $copy.Text = '복사'; $log.Clear(); Idle $false
   $ch = " -Channel $(if($test.Checked){ 'test' } else { 'stable' })"
   $extra = @{ install = $ch; uninstall = ' -Uninstall'; diag = ' -Diag'
-              bootfast = ' -BootFast'; bootfastremove = ' -BootFastRemove'; update = ' -Update'; usb = " -UsbStick$ch" }[$mode]
+              bootfast = ' -BootFast'; bootfastremove = ' -BootFastRemove'; update = ' -Update'; usb = " -UsbStick$ch"
+              launchdash = ' -Launch dash'; launchhub = ' -Launch hub' }[$mode]
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $PS
   $psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Script`" -Gui$extra $env:VN_GUI_ARGS"
@@ -259,7 +271,9 @@ $installBtn.Add_Click({ Start-Run 'install' })
 $diagBtn.Add_Click({ Start-Run 'diag' })
 $fastBtn.Add_Click({ Start-Run 'bootfast' })      # 설치기가 차를 확인한 뒤 '진행할까요?'를 묻는다(콘솔과 같음)
 $stockBtn.Add_Click({ Start-Run 'bootfastremove' })
-$usbBtn.Add_Click({ Start-Run 'usb' })   # 설치기가 USB 메모리마다 이름·용량·형식을 보이고 묻는다
+$usbBtn.Add_Click({ Start-Run 'usb' })
+$dashBtn.Add_Click({ Start-Run 'launchdash' })
+$hubBtn.Add_Click({ Start-Run 'launchhub' })   # 설치기가 USB 메모리마다 이름·용량·형식을 보이고 묻는다
 $removeBtn.Add_Click({
   # 콘솔 삭제.cmd는 묻지 않지만, 창에서는 잘못 누르기 쉬워 한 번 묻는다.
   $q = "차에서 대시보드와 '내 앱', 그 설정을 지웁니다.`n`n☆ 버튼을 계기판으로 써 왔다면 원래대로(없음) 되돌립니다. " +

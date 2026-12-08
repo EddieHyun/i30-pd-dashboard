@@ -45,7 +45,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             TEXT = 0xffe8eef0;
     private TextView log;
     private ScrollView scroll;
-    private TextView installBtn, removeBtn, diagBtn, recordBtn, cancelBtn, refreshBtn, updateBtn;
+    private TextView installBtn, removeBtn, launchBtn, diagBtn, recordBtn, cancelBtn, refreshBtn, updateBtn;
     private TextView waitLine;
     private TextView barLabel;
     private android.widget.ProgressBar bar;
@@ -173,6 +173,9 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         removeBtn = button(buttons, "삭제", BG, TEXT, LINE, v -> new android.app.AlertDialog.Builder(this)
                 .setMessage("차에서 i30 계기판과 '내 앱', 그 설정을 지웁니다.")
                 .setPositiveButton("삭제", (d, w) -> start(Flow.Mode.UNINSTALL)).setNegativeButton("취소", null).show());
+        launchBtn = button(buttons, "앱 띄우기", BG, TEXT, LINE, v -> new android.app.AlertDialog.Builder(this)
+                .setTitle("앱 띄우기 · 아이콘이 사라졌을 때")
+                .setItems(new String[]{"계기판", "내 앱"}, (d, w) -> start(w == 0 ? Flow.Mode.LAUNCH_DASH : Flow.Mode.LAUNCH_HUB)).show());
         cancelBtn = button(buttons, "취소", BG, TEXT, LINE, v -> { cancel.set(true); on(cancelBtn, false); say(recording ? "\n기록을 마무리하는 중..." : "\n취소하는 중..."); });
         root.addView(buttons, lp(-1, dp(42), 0, dp(8)));
         LinearLayout report = new LinearLayout(this);
@@ -362,6 +365,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 if (diag != null) share(diag);
             } catch (Exception e) {
                 if (cancel.get()) say("\n취소했습니다. 설치 중이었다면 차에서는 그 단계가 끝날 수 있습니다. 다시 실행하면 이어서 맞춥니다.");
+                else if (Flow.NOT_INSTALLED.equals(e.getMessage())) say("\n" + e.getMessage());   // nothing broke: no "send the log"
                 else if (e instanceof Flow.Stop) say("\n중단: " + e.getMessage() + "\n[공유]로 이 화면의 기록을 보낼 수 있습니다.");
                 else say("\n오류: " + e + "\n[공유]로 이 화면의 기록을 보내 알려 주세요.");
             }
@@ -377,7 +381,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     /** on: idle (everything but 취소); off: a run is under way (only 취소). */
     private void enable(boolean on) {
         busy = !on;
-        for (View v : new View[]{installBtn, removeBtn, diagBtn, recordBtn, updateBtn, stableCard, testCard}) on(v, on);
+        for (View v : new View[]{installBtn, removeBtn, launchBtn, diagBtn, recordBtn, updateBtn, stableCard, testCard}) on(v, on);
         on(cancelBtn, !on);
         if (on) cancelBtn.setText("취소");
     }
