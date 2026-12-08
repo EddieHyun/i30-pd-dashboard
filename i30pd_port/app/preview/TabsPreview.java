@@ -65,7 +65,7 @@ public final class TabsPreview {
          for(boolean twelve:new boolean[]{false,true}){rec.clock12=twelve;String n="4c_race_logo"+(twelve?"_12h":"");
              save(out,n,rec,model,now,false,false);Tbt.set(Tbt.parse(d),now);save(out,n+"_tbt",rec,model,now,false,false);Tbt.set(Tbt.NONE,now);}
          save(out,"1_overview_logo",new PitRenderer(),model,now,false,false);
-         rec.clock12=false;PitRenderer.headerLogo=false;}
+         rec.clock12=false;PitRenderer.headerLogoN=true;save(out,"4c_race_logo_n",rec,model,now,false,false);save(out,"1_overview_logo_n",new PitRenderer(),model,now,false,false);PitRenderer.headerLogoN=false;PitRenderer.headerLogo=false;}   // 끔 -> i30 PD -> N
         model.hscanPd(0xc7,0x1c,new byte[]{2,1,0,0},now);save(out,"4c_race_tcs_off",rec,model,now,false,false);   // stability switches: TCS off, then TCS and ESC off
         model.hscanPd(0xc7,0x1c,new byte[]{2,2,0,0},now);save(out,"4c_race_esc_off",rec,model,now,false,false);model.hscanPd(0xc7,0x1c,new byte[]{0,0,0,0},now);
         save(out,"4c_race_music",rec,model,now,false,true);   // race tab with the music panel toggled on

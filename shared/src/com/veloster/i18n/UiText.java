@@ -424,6 +424,7 @@ public final class UiText {
         EN.put("꺼짐","Off");
         EN.put("끄기","Disable");
         EN.put("끔","Off");
+        EN.put("끔 · i30 PD · N · 켜면 시계는 오른쪽 버튼 앞으로","Off · i30 PD · N · when on, the clock moves before the right-hand buttons");
         EN.put("끝날 때까지 시동·USB 유지","Keep the engine on and the USB in until done");
         EN.put("나눔손글씨 붓","Nanum Brush Script");
         EN.put("나눔손글씨 펜","Nanum Pen Script");
@@ -1234,7 +1235,6 @@ public final class UiText {
         EN.put("왼쪽 ","Left ");
         EN.put("왼쪽 갈림길","Keep left");
         EN.put("왼쪽 고가","Overpass left");
-        EN.put("왼쪽 끝에 i30 PD · 켜면 시계는 오른쪽 버튼 앞으로","i30 PD at the left end · when on, the clock moves before the right-hand buttons");
         EN.put("왼쪽 뒤 바퀴속도 센서 단선·단락","Left rear wheel speed sensor open or short circuit");
         EN.put("왼쪽 뒤 바퀴속도 센서 범위·성능 이상 (간헐)","Left rear wheel speed sensor range/performance (intermittent)");
         EN.put("왼쪽 뒤 바퀴속도 센서 신호 없음·무효","Left rear wheel speed sensor no signal or invalid signal");
