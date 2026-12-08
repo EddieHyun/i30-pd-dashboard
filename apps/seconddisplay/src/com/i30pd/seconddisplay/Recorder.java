@@ -45,7 +45,7 @@ public final class Recorder {
     public static int prune(File dir,long maxBytes,long maxAgeMs,long now,File keep){
         List<File> l=list(dir);long total=0;int gone=0;
         for(File f:l){boolean old=maxAgeMs>0&&now-f.lastModified()>maxAgeMs;total+=f.length();
-            if(!f.equals(keep)&&(old||maxBytes>0&&total>maxBytes)&&f.delete())gone++;}
+            if(!f.equals(keep)&&(old||f.length()==0||maxBytes>0&&total>maxBytes)&&f.delete())gone++;}   // 0 bytes: left by links that dropped at once (before stop() deleted them)
         return gone;
     }
     /** First and last time in the file (ms) and its lines; {0,0,0} when empty. */

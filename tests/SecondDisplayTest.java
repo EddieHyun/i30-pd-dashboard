@@ -145,5 +145,6 @@ public final class SecondDisplayTest {
         check(Recorder.prune(dir,third.length(),0,System.currentTimeMillis(),null)==1&&third.exists()&&!second.exists(),"over the size: the oldest goes");
         check(Recorder.prune(dir,1,0,System.currentTimeMillis(),third)==0&&third.exists(),"never the one being written");
         r.start(t0+3*86400000L);File empty=r.current();r.stop();check(!empty.exists()&&third.exists(),"a link that dropped at once leaves no 0-byte file");
+        File zero=new File(dir,"drive_20200101_000000.jsonl");zero.createNewFile();check(Recorder.prune(dir,0,0,System.currentTimeMillis(),null)==1&&!zero.exists()&&third.exists(),"old 0-byte files go at the next prune");
     }
 }
