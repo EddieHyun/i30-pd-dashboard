@@ -14,6 +14,7 @@ import com.veloster.vehicle.ClusterPicker;
 import com.veloster.vehicle.FloatPanel;
 import com.veloster.vehicle.PitRenderer;
 import com.veloster.vehicle.Telemetry;
+import com.veloster.vehicle.Tiles;
 import com.veloster.vehicle.VehicleProfile;
 import java.util.HashMap;
 import java.util.List;
@@ -55,6 +56,7 @@ final class Board extends View {
     private long dotsAt=SystemClock.uptimeMillis();
     void pageChanged(){Pages.Page pg=a.current();dotsAt=SystemClock.uptimeMillis();recDirty=true;
         for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
+        for(PitRenderer r:spareR)r.trim();spareKey=0;
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
         if(pg.type!=Pages.GAME)gameView.trim();gameAt=0;
         invalidate();}
@@ -110,7 +112,7 @@ final class Board extends View {
     private final android.graphics.Rect src=new android.graphics.Rect();private final android.graphics.RectF dst=new android.graphics.RectF();
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
-        java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h),w,h);cutNow=ps;cutTop=bar();float k=0;
+        java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
         boolean gone=pg.screen==ClusterPicker.TAXI&&!a.fresh();   // the meter with the head unit away: its last numbers, grey
@@ -140,8 +142,52 @@ final class Board extends View {
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
             c.drawBitmap(cutBmp,src,dst,gone?greyPaint:o[8]>0?cutPaint:null);}
         }
+        spareTiles(c,ps,pg,w,now,gone);
         if(gone){p.setTextSize(22*dp);p.setTextAlign(Paint.Align.CENTER);float tw=p.measureText("연결 끊김")/2+18*dp,cy=34*dp;
             p.setColor(0xd0202020);c.drawRoundRect(w/2f-tw,cy-24*dp,w/2f+tw,cy+16*dp,10*dp,10*dp,p);p.setColor(0xffe0e0e0);c.drawText("연결 끊김",w/2f,cy+4*dp,p);}
+    }
+    /** The band a placement leaves at a row's right (Pages.spare) holds more values (Pages.SPARE), each the layout's own tile:
+     *  its renderer draws the tile with another value (Tiles.picked swapped while it records, a renderer per batch so their
+     *  caches keep), and the tile is replayed there at one scale; pages without tiles get 전체 조망's card (SpareCell). */
+    private final java.util.ArrayList<PitRenderer> spareR=new java.util.ArrayList<PitRenderer>();
+    private final java.util.ArrayList<android.graphics.Picture> sparePic=new java.util.ArrayList<android.graphics.Picture>();
+    private final java.util.ArrayList<android.graphics.Bitmap> spareBmp=new java.util.ArrayList<android.graphics.Bitmap>();
+    private final com.veloster.vehicle.SpareCell spareCell=new com.veloster.vehicle.SpareCell();
+    private int spareKey;private long spareAt;private int spareLines;
+    private void spareTiles(Canvas c,java.util.List<float[]> ps,Pages.Page pg,int w,long now,boolean gone){
+        java.util.List<float[]> cells=new java.util.ArrayList<float[]>();int lay=Pages.tileLayout(pg.screen);float[] ts=Pages.tileSize(lay);
+        for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp))cells.addAll(Pages.spareGrid(b,ts[0],ts[1]));
+        if(cells.isEmpty())return;
+        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
+        Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
+        int[] sig=new int[cells.size()];int n=0;
+        for(int s:Pages.SPARE){if(n==sig.length)break;boolean own=false;   // what the layout already shows stays out
+            if(lay>=0){if(!Tiles.available(s,prof))continue;for(int i=0;i<Tiles.RECTS[lay].length;i++)own|=Tiles.signal(lay,i,prof)==s;}
+            if(!own)sig[n++]=s;}
+        if(gone)c.saveLayer(null,greyPaint);
+        try{
+        if(lay<0){for(int i=0;i<n;i++){float[] o=cells.get(i);c.save();c.translate(o[0],o[1]);c.scale(o[2],o[2]);
+                spareCell.draw(c,sig[i],Tiles.value(sig[i],q,null));c.restore();}return;}
+        float[][] rects=Tiles.RECTS[lay];int per=rects.length,batches=(n+per-1)/per;float k=0;for(int i=0;i<n;i++)k=Math.max(k,cells.get(i)[2]);
+        int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
+        int key=java.util.Arrays.hashCode(java.util.Arrays.copyOf(sig,n))*31+pg.screen*7+bw;boolean pic=android.os.Build.VERSION.SDK_INT>=23;
+        if(key!=spareKey||a.lines!=spareLines||now-spareAt>=100||now<spareAt){
+            int[] keep=Tiles.picked[lay].clone();
+            try{for(int b=0;b<batches;b++){
+                    for(int i=0;i<per;i++)Tiles.picked[lay][i]=b*per+i<n?sig[b*per+i]:keep[i];
+                    while(spareR.size()<=b){spareR.add(new PitRenderer());sparePic.add(new android.graphics.Picture());spareBmp.add(null);}
+                    PitRenderer r=spareR.get(b);boolean sym=pg.screen>ClusterPicker.F1;r.setSymmetric(sym);r.setPage(sym?ClusterPicker.page(pg.screen):0);r.clock12=a.cfg.clock12;
+                    if(pic){Canvas pc=sparePic.get(b).beginRecording(bw,bh);
+                        try{r.draw(pc,bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);}finally{sparePic.get(b).endRecording();}}
+                    else{android.graphics.Bitmap bm=spareBmp.get(b);if(bm==null||bm.getWidth()!=bw||bm.getHeight()!=bh){if(bm!=null)bm.recycle();spareBmp.set(b,bm=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888));}
+                        r.draw(new Canvas(bm),bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);}}}
+            finally{System.arraycopy(keep,0,Tiles.picked[lay],0,per);}   // the page's own tiles keep the car's choices
+            spareKey=key;spareLines=a.lines;spareAt=now;}
+        for(int i=0;i<n;i++){float[] o=cells.get(i),t=rects[i%per];float s=o[2];
+            dst.set(o[0],o[1],o[0]+(t[2]-t[0])*s,o[1]+(t[3]-t[1])*s);
+            if(pic){c.save();c.clipRect(dst);c.translate(o[0],o[1]);c.scale(s/k,s/k);c.translate(-t[0]*k,-t[1]*k);c.drawPicture(sparePic.get(i/per));c.restore();}
+            else{src.set(Math.round(t[0]*k),Math.round(t[1]*k),Math.round(t[2]*k),Math.round(t[3]*k));c.drawBitmap(spareBmp.get(i/per),src,dst,cutPaint);}}
+        }finally{if(gone)c.restore();}
     }
     private final Paint greyPaint=grey();
     private static Paint grey(){Paint g=new Paint(Paint.FILTER_BITMAP_FLAG);android.graphics.ColorMatrix m=new android.graphics.ColorMatrix();m.setSaturation(0);
@@ -224,8 +270,12 @@ final class Board extends View {
         int idx=index(t.key);String unit=t.kind==Pages.GEAR||idx<0?"":Telemetry.UNITS[idx];
         float lab=Math.min(Math.min(b.height()*0.3f,18*dp),b.height()/2.4f),pad=8*dp;
         p.setTypeface(Typeface.DEFAULT);p.setTextSize(lab);p.setColor(warn!=0?0xffffffff:0xff9aa4ab);
-        p.setTextAlign(Paint.Align.RIGHT);c.drawText(unit,b.right-pad,b.top+lab*1.2f,p);
-        p.setTextAlign(Paint.Align.LEFT);c.drawText(ellipsize(t.title(),b.width()-2*pad-p.measureText(unit)-4*dp),b.left+pad,b.top+lab*1.2f,p);
+        String name=com.veloster.i18n.UiText.t(t.title());float nm=p.measureText(name),full=b.width()-2*pad;
+        boolean down=t.kind==Pages.NUM&&!unit.isEmpty()&&nm+p.measureText(unit)+4*dp>full;   // a narrow number tile: its unit goes after the value, the name keeps the line
+        if(!down){p.setTextAlign(Paint.Align.RIGHT);c.drawText(unit,b.right-pad,b.top+lab*1.2f,p);}
+        float nroom=down?full:full-p.measureText(unit)-4*dp;
+        if(nm>nroom&&nroom>0)p.setTextSize(Math.max(lab*0.75f,lab*nroom/nm));   // a narrow tile shrinks its name a little before cutting it
+        p.setTextAlign(Paint.Align.LEFT);c.drawText(ellipsize(name,nroom),b.left+pad,b.top+lab*1.2f,p);p.setTextSize(lab);
         int fg=!fresh?0xff616161:0xffffffff;
         if(t.kind==Pages.BAR){
             String txt=d==null?"—":text(idx,d);
@@ -259,7 +309,7 @@ final class Board extends View {
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.5f*dp);p.setColor(!fresh?0xff546e7a:warn>0?0xffff5252:0xff29b6f6);c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
             return;
         }
-        String txt=t.kind==Pages.GEAR?gear(v):d==null?"—":text(idx,d);
+        String txt=t.kind==Pages.GEAR?gear(v):d==null?"—":text(idx,d)+(down?unit:"");
         p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextAlign(Paint.Align.CENTER);p.setColor(t.kind==Pages.GEAR&&fresh?0xff29b6f6:fg);
         float room=b.height()-lab*1.6f-pad,size=Math.min(Math.min(room*0.9f,(b.width()-2*pad)/Math.max(0.6f,p.measureText(txt)/Math.max(1,p.getTextSize()))),180*dp);
         p.setTextSize(Math.max(8,size));c.drawText(txt,b.centerX(),b.bottom-pad*0.6f-(room-size)/2-size*0.1f,p);p.setTypeface(Typeface.DEFAULT);

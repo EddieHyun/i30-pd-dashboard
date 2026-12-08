@@ -192,6 +192,7 @@ public final class UiText {
         EN.put("RPM 바에 토크 농담","Torque shading on RPM bars");
         EN.put("RPM 숫자 단위","RPM number step");
         EN.put("SHIFT 경고 · 빨간 구간 · 이름을 누르면 기본값","SHIFT warnings · red zones · tap the name for the default");
+        EN.put("SOC","SOC");
         EN.put("TCS/ESC 끄기 스위치 이상","TCS/ESC off switch malfunction");
         EN.put("USB 디버깅","USB debugging");
         EN.put("USB 디버깅 ","USB debugging ");
@@ -1206,6 +1207,7 @@ public final class UiText {
         EN.put("연료 펌프 제어 회로 낮음","Fuel pump control circuit low");
         EN.put("연료 펌프 제어 회로 높음","Fuel pump control circuit high");
         EN.put("연료 펌프 제어 회로 단선","Fuel pump control circuit open");
+        EN.put("연료소모","Fuel rate");
         EN.put("연료필터","Fuel filter");
         EN.put("연비·연료비","Economy · fuel cost");
         EN.put("연타 · 5번","Rapid · 5 taps");
@@ -1490,6 +1492,7 @@ public final class UiText {
         EN.put("전방 충돌 기록 (에어백 1단 전개) — 에어백 제어기 교환 필요","Frontal crash recorded (airbag stage 1 deployed) — airbag control unit must be replaced");
         EN.put("전방 충돌 기록 (에어백 전체 전개) — 에어백 제어기 교환 필요","Frontal crash recorded (airbag fully deployed) — airbag control unit must be replaced");
         EN.put("전북","Jeonbuk");
+        EN.put("전압","Volt");
         EN.put("전압 낮음","Voltage low");
         EN.put("전압 높음","Voltage high");
         EN.put("전압 범위 벗어남","Voltage out of range");
@@ -1693,6 +1696,7 @@ public final class UiText {
         EN.put("체크섬 오류","Checksum error");
         EN.put("초","s");
         EN.put("초기화","Reset");
+        EN.put("촉매","Cat");
         EN.put("촉매 뒤 연료 보정 농후","Post-catalyst fuel trim too rich");
         EN.put("촉매 뒤 연료 보정 희박","Post-catalyst fuel trim too lean");
         EN.put("촉매 온도","Catalyst temp");

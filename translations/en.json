@@ -1963,5 +1963,9 @@
   "USB 메모리를 빼서 문의할 때 이 파일을 보내 주세요. 연락처·메시지·위치 좌표는 지웠습니다.": "Take out the USB stick and send this file with your question. Contacts, messages and location coordinates were removed.",
   "로그 저장 실패: ": "Log save failed: ",
   "폰 설정 적용 · %d개": "Phone settings applied · %d",
-  "폰 정비 기록: ": "Phone service record: "
+  "폰 정비 기록: ": "Phone service record: ",
+  "촉매": "Cat",
+  "전압": "Volt",
+  "연료소모": "Fuel rate",
+  "SOC": "SOC"
 }

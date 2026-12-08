@@ -62,7 +62,12 @@ public final class Pages {
      *  so no strip is left empty; the pieces (1) go over them. */
     /** 상단바 height in dp (PhoneBar, fixed above every page): the car header's 52 of 480 of the short side, at least a thumb's 48, at most 64. */
     public static float barDp(float shortDp){return Math.max(48,Math.min(64,shortDp*52/480));}
-    public static List<float[]> cut(float[][] rows,float w,float h){
+    public static List<float[]> cut(float[][] rows,float w,float h){return cut(rows,w,h,Float.MAX_VALUE,null);}
+    /** As cut(rows, w, h) with Board's spare tiles: a row's pieces sit at the left, and the width left over goes to one band at
+     *  the right when at least spare px (Board fills it with value tiles, spare()); narrower, the pieces widen to the edge
+     *  instead (owner 2026-12-08: the cells together at one side, tiles only at the right, never narrow tiles on both sides).
+     *  tile {w, h}: the spare tile, car px (tileSize); a row too short for one spare wide widens its cells too. */
+    public static List<float[]> cut(float[][] rows,float w,float h,float spare,float[] tile){
         if(rows==null)rows=WHOLE;
         int n=rows.length;float[] sw=new float[n],sh=new float[n],y0=new float[n],k=new float[n];
         for(int r=0;r<n;r++){for(int i=1;i+3<rows[r].length;i+=4){sw[r]+=rows[r][i+2];sh[r]=Math.max(sh[r],rows[r][i+3]);}if(rows[r].length>4)y0[r]=rows[r][2];}
@@ -79,13 +84,59 @@ public final class Pages {
         float top=0;   // each row's band also covers half the gap to its neighbours (a tall phone: no dark strip between rows)
         for(int r=0;r<n;r++){if(sw[r]<=0)continue;float[] row=rows[r];int m=(row.length-1)/4;
             float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1?0:left/2,gx=m>1?left/(m-1):0;y=ry[r];
+            float sx=1;if(spare<Float.MAX_VALUE){x=0;gx=0;if(left>0&&(left<spare||tile[0]*rh/(tile[1]+SPARE_GAP)<spare||rh<(tile[1]+SPARE_GAP)*k[r]*0.75f))sx=w/(sw[r]*k[r]);}   // a strip row (a header, a bottom line): no tile as tall as its cells   // left, the band at the right; too narrow for a tile: wider cells
             int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:Math.max(h,y+rh);
             float st=Math.max(0,y0[r]+sh[r]*(top-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
             out.add(new float[]{0,st,1,Math.max(1,sb-st),0,top,w,bot-top,0});top=bot;
-            for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r],row[i+3]*k[r],1});x+=row[i+2]*k[r]+gx;}}
+            for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r]*sx,row[i+3]*k[r],1});x+=row[i+2]*k[r]*sx+gx;}}
         out.addAll(pieces);
         return out;
     }
+    /** The side bands a placement leaves (a row narrower than the screen, or a gap inside a row), each {x, y, w, h, scale} in
+     *  screen px (scale: the row's pieces' px per car px), at least minW wide: Board puts extra value tiles there (SPARE). */
+    public static List<float[]> spare(List<float[]> cut,float w,float minW){
+        java.util.TreeMap<Float,List<float[]>> rows=new java.util.TreeMap<Float,List<float[]>>();
+        for(float[] o:cut){if(o[8]==0)continue;List<float[]> r=rows.get(o[5]);if(r==null)rows.put(o[5],r=new ArrayList<float[]>());r.add(o);}
+        List<float[]> out=new ArrayList<float[]>();
+        for(Map.Entry<Float,List<float[]>> e:rows.entrySet()){List<float[]> r=e.getValue();float y=e.getKey(),h=0,x=0;
+            java.util.Collections.sort(r,new java.util.Comparator<float[]>(){public int compare(float[] p,float[] q){return Float.compare(p[4],q[4]);}});
+            float sc=0;for(float[] o:r){h=Math.max(h,o[7]);sc=Math.max(sc,o[7]/o[3]);}
+            for(float[] o:r){if(o[4]-x>=minW)out.add(new float[]{x,y,o[4]-x,h,sc});x=o[4]+o[6];}
+            if(w-x>=minW)out.add(new float[]{x,y,w-x,h,sc});}
+        return out;
+    }
+    /** What the spare bands show, in order, a layout's own values skipped: values the dashboard screens mostly leave out. */
+    public static final int[] SPARE={com.veloster.vehicle.Telemetry.OIL_ECU,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.ENGINE_LOAD,
+        com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.CAT_TEMP,com.veloster.vehicle.Telemetry.YAW,
+        com.veloster.vehicle.Telemetry.FUEL_RATE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.THROTTLE_POS,
+        com.veloster.vehicle.Telemetry.INTAKE,2,com.veloster.vehicle.Telemetry.BOOST};
+    /** The narrowest band that takes spare tiles, dp: a tile narrower is hard to read; a narrower leftover widens the row's cells. */
+    public static final float SPARE_MIN_DP=88;
+    /** The Tiles layout a screen's spare tiles copy (its renderer draws them, Board), or -1: SpareCell (전체 조망's card). */
+    public static int tileLayout(int screen){
+        if(screen==ClusterPicker.F1)return com.veloster.vehicle.Tiles.F1;
+        if(screen<=ClusterPicker.F1)return -1;
+        switch(ClusterPicker.page(screen)){case 2:return com.veloster.vehicle.Tiles.RACE;case 5:return com.veloster.vehicle.Tiles.CLASSIC;case 6:return com.veloster.vehicle.Tiles.RETRO;default:return -1;}   // PitRenderer.PAGE_RACE, _CLASSIC, _RETRO
+    }
+    /** A spare tile's size on the car's screen, px: the layout's own tile, or SpareCell's card. */
+    public static float[] tileSize(int layout){
+        if(layout<0)return new float[]{CARD_W,CARD_H};
+        float[] r=com.veloster.vehicle.Tiles.RECTS[layout][0];return new float[]{r[2]-r[0],r[3]-r[1]};
+    }
+    /** The tiles a spare band {x, y, w, h, scale} takes, {x, y, scale} each (a tile is tw x th car px at scale): as many columns and
+     *  rows as come nearest the row's own scale (the page's cells' size); one uniform scale fills the band's width or height,
+     *  the rest spread as even gaps. Never squashed: the tile keeps its shape. */
+    public static List<float[]> spareGrid(float[] band,float tw,float th){
+        float g=SPARE_GAP,cw=tw+g,ch=th+g;int cols=Math.max(1,Math.round(band[2]/(cw*band[4])));float s=band[2]/(cols*cw);   // about the row's own size
+        int rows=Math.max(1,Math.round(band[3]/(ch*s)));s=Math.min(s,band[3]/(rows*ch));
+        float px=band[2]/cols,py=band[3]/rows;List<float[]> out=new ArrayList<float[]>();
+        for(int j=0;j<rows;j++)for(int i=0;i<cols;i++)out.add(new float[]{band[0]+i*px+(px-tw*s)/2,band[1]+j*py+(py-th*s)/2,s});
+        return out;
+    }
+    /** SpareCell's card, car px: 전체 조망's (OverviewLayout.width, height). */
+    public static final float CARD_W=147,CARD_H=98;
+    /** The gap around a spare tile, car px (the layouts' own tiles sit about 4 px apart). */
+    static final float SPARE_GAP=6;
     /** The rows' height when a share s grows to min(1, s*t); each row's scale into k. */
     private static float tall(float[][] rows,float[] sw,float[] sh,float w,float t,float[] k){
         float y=0;for(int r=0;r<rows.length;r++){if(sw[r]<=0){k[r]=0;continue;}k[r]=w*Math.min(1,rows[r][0]*t)/sw[r];y+=sh[r]*k[r];}return y;
