@@ -143,5 +143,6 @@ public final class SecondDisplayTest {
         r.start(t0+2*86400000L);File third=r.current();for(int i=0;i<200;i++)r.line(t0,"{\"hb\":1234567890}");r.stop();
         check(Recorder.prune(dir,third.length(),0,System.currentTimeMillis(),null)==1&&third.exists()&&!second.exists(),"over the size: the oldest goes");
         check(Recorder.prune(dir,1,0,System.currentTimeMillis(),third)==0&&third.exists(),"never the one being written");
+        r.start(t0+3*86400000L);File empty=r.current();r.stop();check(!empty.exists()&&third.exists(),"a link that dropped at once leaves no 0-byte file");
     }
 }

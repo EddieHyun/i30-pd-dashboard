@@ -30,7 +30,8 @@ public final class Recorder {
         if(w==null)return;
         try{w.write(wallMs+" "+line+"\n");}catch(IOException e){stop();}   // the storage went away: stop quietly
     }
-    public synchronized void stop(){if(w!=null)try{w.close();}catch(IOException e){/* gone */}w=null;}
+    /** Ends the file; one that got no line goes (a link that dropped at once left a 0-byte file each time, 12-09). */
+    public synchronized void stop(){if(w!=null)try{w.close();}catch(IOException e){/* gone */}w=null;if(cur!=null&&cur.length()==0&&cur.delete())cur=null;}
 
     /** The recordings, newest first. */
     public static List<File> list(File dir){
