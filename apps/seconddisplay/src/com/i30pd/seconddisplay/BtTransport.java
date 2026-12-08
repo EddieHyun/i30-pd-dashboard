@@ -27,7 +27,8 @@ final class BtTransport implements Transport {
             if(closed){server=null;s.close();break;}   // close() came between listen and server=s: accept would wait for ever
             try{final BluetoothSocket c=s.accept();sock=c;peer=c.getRemoteDevice().getAddress();
                 String n=c.getRemoteDevice().getName();
-                return new Link(c.getInputStream(),c.getOutputStream(),n!=null?n:c.getRemoteDevice().getAddress(),c);}
+                try{return new Link(c.getInputStream(),c.getOutputStream(),n!=null?n:c.getRemoteDevice().getAddress(),c);}
+                catch(IOException e){sock=null;try{c.close();}catch(IOException x){/* gone */}throw e;}}
             finally{server=null;try{s.close();}catch(IOException e){/* closed */}}
         }
         throw new InterruptedException("closed");
