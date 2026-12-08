@@ -1,0 +1,100 @@
+package com.i30pd.seconddisplay;
+
+import com.veloster.vehicle.CarOutlet;
+import com.veloster.vehicle.MaintItems;
+import com.veloster.vehicle.RemoteEdits;
+import com.veloster.vehicle.SettingsBackup;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+
+/** 가짜 차 (test path only: a debuggable build's --es sim MODE; MainActivity.testPath drops it from a release): the head
+ *  unit's outlet on a local socket in the phone, so the app's own transport (local), line parser and command path run as
+ *  with the car. Commands are answered by the car's own code: CarOutlet.command (ping, rec, taxi) and RemoteEdits
+ *  (settings, 정비, 백업, 되돌리기; settings wait for 0 km/h as in the car). State lines: DemoDrive (the outlet's line format).
+ *  MODE (--es sim again switches it live): normal 12 Hz, slow 2 Hz, fast 30 Hz, hb (heartbeat only), junk (broken lines,
+ *  NaN, out of range values mixed in), drop (the link closes every 20 s), park (0 km/h, idle). */
+final class SimCar {
+    static final String SOCK="i30pd_sim";
+    static volatile String mode="normal";
+    private static Thread server;
+
+    static synchronized void start(){
+        if(server!=null)return;
+        server=new Thread("sim-car"){public void run(){
+            try{android.net.LocalServerSocket ss=new android.net.LocalServerSocket(SOCK);
+                while(true){final android.net.LocalSocket s=ss.accept();
+                    new Thread("sim-car-link"){public void run(){try{serve(s);}catch(Exception e){android.util.Log.i("SimCar","link end: "+e);}finally{try{s.close();}catch(IOException x){/* gone */}}}}.start();}}
+            catch(IOException e){android.util.Log.w("SimCar","server",e);}}};
+        server.setDaemon(true);server.start();
+    }
+
+    /** The car's settings and records, in memory. */
+    private static final Map<String,Object> prefs=new TreeMap<String,Object>();
+    private static final Map<String,Long> prefAt=new TreeMap<String,Long>();
+    private static final Map<String,String> maint=new TreeMap<String,String>();
+    private static final DemoDrive demo=new DemoDrive();
+    private static volatile double kmh,odo=23456.7;
+    static{prefs.put("theme","n");prefs.put("torque_unit",0);prefs.put("float_on",true);}
+    private static final RemoteEdits.Car CAR=new RemoteEdits.Car(){
+        public float speed(){return (float)kmh;}
+        public float odo(){return (float)odo;}
+        public int today(){return MaintItems.today();}
+        public long now(){return System.currentTimeMillis();}
+        public MaintItems.Store store(){return new MaintItems.Store(){
+            public String get(String k){synchronized(maint){return maint.get(k);}}
+            public void put(String k,String v){synchronized(maint){maint.put(k,v);}}};}
+        public Object pref(String k){synchronized(prefs){return prefs.get(k);}}
+        public long prefAt(String k){synchronized(prefs){Long t=prefAt.get(k);return t==null?0:t;}}
+        public void apply(Map<String,Object> v,Map<String,Long> at){synchronized(prefs){prefs.putAll(v);prefAt.putAll(at);}cfgSeq++;}
+        public void notice(String text){android.util.Log.i("SimCar","notice: "+text);}
+        public String backupJson(){Map<String,Map<String,?>> f=new TreeMap<String,Map<String,?>>();synchronized(prefs){f.put("pit_vehicle_ui",new TreeMap<String,Object>(prefs));}
+            return SettingsBackup.toJson("sim","2026-12-09 00:00",f);}
+        public void restore(Map<String,Object> json){android.util.Log.i("SimCar","restore "+json.keySet());}
+    };
+    private static volatile int cfgSeq;
+
+    private static void serve(android.net.LocalSocket s)throws Exception{
+        final OutputStream out=s.getOutputStream();
+        final java.util.concurrent.ConcurrentLinkedQueue<String> cmds=new java.util.concurrent.ConcurrentLinkedQueue<String>();
+        final BufferedReader r=new BufferedReader(new InputStreamReader(s.getInputStream(),"UTF-8"));
+        Thread rx=new Thread("sim-car-cmd"){public void run(){try{String l;while((l=r.readLine())!=null)cmds.add(l);}catch(IOException e){/* closed */}}};rx.setDaemon(true);rx.start();
+        send(out,CarOutlet.hello());send(out,DemoDrive.labels());
+        Map<String,Object> sent=cfg();send(out,CarOutlet.cfgLine(sent,null));int cs=cfgSeq;
+        long t0=System.currentTimeMillis(),lastState=0,lastHb=0,lastMaint=0;String lastMaintLine=null;int n=0;
+        java.util.Random rnd=new java.util.Random(7);
+        while(true){
+            String m=mode;long now=System.currentTimeMillis();
+            if(m.equals("drop")&&now-t0>20000){android.util.Log.i("SimCar","drop");return;}
+            for(String l;(l=cmds.poll())!=null;){String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(a!=null)send(out,a);}
+            for(String a:RemoteEdits.tick(CAR))send(out,a);
+            if(cfgSeq!=cs){cs=cfgSeq;Map<String,Object> c=cfg();String l=CarOutlet.cfgLine(c,sent);sent=c;if(l!=null)send(out,l);}
+            if(now-lastMaint>=2000){lastMaint=now;String l=RemoteEdits.line(CAR,CarOutlet.SYNC);if(l!=null&&!l.equals(lastMaintLine)){lastMaintLine=l;send(out,l);}}
+            long gap=m.equals("slow")?500:m.equals("fast")?33:81;
+            if(!m.equals("hb")&&now-lastState>=gap){lastState=now;
+                double t=m.equals("park")?5:(now-t0)/1000.0;String line=demo.line(t);kmh=demo.kmh();odo=demo.odo();
+                if(m.equals("junk")&&++n%7==0)line=junk(line,rnd);
+                send(out,line);lastHb=now;}
+            else if(now-lastHb>=1000){lastHb=now;send(out,"{\"hb\":"+(now-t0)+"}");}
+            Thread.sleep(10);
+        }
+    }
+    private static Map<String,Object> cfg(){synchronized(prefs){Map<String,Object> m=new TreeMap<String,Object>();
+        for(Map.Entry<String,Object> e:prefs.entrySet())if(CarOutlet.synced(e.getKey()))m.put(e.getKey(),e.getValue());m.put("language","auto");return m;}}
+    /** A broken line, one of: cut short, not JSON, NaN / huge / negative values, a value list too short or too long. */
+    private static String junk(String l,java.util.Random r){
+        switch(r.nextInt(6)){
+            case 0:return l.substring(0,l.length()/2);
+            case 1:return "garbage \u0000\u00ff{{";
+            case 2:return l.replaceFirst("\"v\":\\[[^,]*","\"v\":[NaN");
+            case 3:return l.replaceFirst("\"v\":\\[[^,]*","\"v\":[1e309").replace(",12.000,",",-99999,");
+            case 4:return l.replaceFirst("\"v\":\\[.*\\]","\"v\":[1,2]");
+            default:return l.replace("]}",",1,2,3,4,5,6,7,8,9]}");
+        }
+    }
+    private static void send(OutputStream out,String line)throws IOException{byte[] b=(line+"\n").getBytes("UTF-8");synchronized(out){out.write(b);out.flush();}}
+}

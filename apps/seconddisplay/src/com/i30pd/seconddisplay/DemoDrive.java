@@ -13,6 +13,8 @@ public final class DemoDrive {
     private static final double[] RPM_PER_KMH={0,118,70,45,33,27,23,20};
     private int gear=1;private double kmh,odo=23456.7,cool=72,oil=70,fuel=63;private long seq;private double prevT=-1;
 
+    /** km/h and odometer now (SimCar: 0 km/h lets the phone's settings go in). */
+    double kmh(){return kmh;}double odo(){return odo;}
     /** The labels line (Telemetry.LABELS: the dashboard's own keys). */
     public static String labels(){StringBuilder b=new StringBuilder("{\"labels\":[");
         for(int i=0;i<Telemetry.LABELS.length;i++){if(i>0)b.append(',');b.append('"').append(Telemetry.LABELS[i]).append('"');}return b.append("]}").toString();}

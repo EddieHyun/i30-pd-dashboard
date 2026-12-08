@@ -77,7 +77,9 @@ public final class MainActivity extends Activity {
         testPath(getIntent());
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
-        {String lo=getIntent().getStringExtra("local");transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method="시험 소켓";test=true;}}
+        {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
+            if(sim!=null){SimCar.mode=sim;SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
+            transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=true;}}
         driveLog=new DriveLog(new File(getFilesDir(),"trips"),System.currentTimeMillis());lastCar=LastCar.load(prefs.getString("last_car",null));
         new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());}}.start();
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
@@ -157,6 +159,7 @@ public final class MainActivity extends Activity {
     /** The test path again on a running display: page, orientation, shift rpm, edit, replay. */
     @Override protected void onNewIntent(Intent in){
         super.onNewIntent(in);testPath(in);
+        {String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode=sm;Log.i(TAG,"sim mode "+sm);}}
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
@@ -743,7 +746,7 @@ public final class MainActivity extends Activity {
         android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();
         if(ad==null)return "블루투스 없음";
         try{if(!ad.isEnabled())return "블루투스 꺼짐";
-            if(link!=null&&!test)return "연결됨 · "+hz+" Hz";
+            if(link!=null)return "연결됨 · "+hz+" Hz";
             long left=(findUntil-SystemClock.uptimeMillis()+999)/1000;
             if(left>0)return "차 찾는 중 · "+left+" s";
             String car=car();boolean bonded=car!=null&&ad.getRemoteDevice(car).getBondState()==android.bluetooth.BluetoothDevice.BOND_BONDED;
