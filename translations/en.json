@@ -2167,5 +2167,20 @@
   "가져옴": "Imported",
   "가로 페이지": "Landscape pages",
   "세로 페이지": "Portrait pages",
-  "주행 / Taxi hired": "Hired"
+  "주행 / Taxi hired": "Hired",
+  "다시 시도": "Retry",
+  "업데이트": "Update",
+  "받는 중": "Downloading",
+  "받기 실패": "Download failed",
+  "파일 확인 실패": "File check failed",
+  "최신 판": "Up to date",
+  "확인 실패": "Check failed",
+  "설치 화면 없음": "No installer",
+  "새 판": "New version",
+  "현재 판": "Current version",
+  "지금 확인": "Check now",
+  "누르면 설치": "Tap to install",
+  "정차 후 설치": "Install when stopped",
+  "주행 중": "Driving",
+  "새 판 자동 확인": "Auto check"
 }

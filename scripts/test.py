@@ -90,7 +90,7 @@ def main():
     sources += [hub / "usb/UsbBundle.java"]
     # 세컨드 디스플레이: the outlet line parser, the pages, the drive recordings and the adapter to the dashboard's renderers
     sd = ROOT / "apps/seconddisplay/src"
-    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Recorder", "Trace", "Edits", "SmoothCombo", "ParkGate", "LapGame", "GameStore", "Games", "CarCare", "PitGame", "ParkGame", "CarFeed")] + [sd / "com/veloster/vehicle" / n for n in ("RemoteState.java", "PhoneText.java")]
+    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Recorder", "Trace", "Edits", "SmoothCombo", "ParkGate", "LapGame", "GameStore", "Games", "CarCare", "PitGame", "ParkGame", "CarFeed", "Update")] + [sd / "com/veloster/vehicle" / n for n in ("RemoteState.java", "PhoneText.java")]
     # 네온 드라이브 and 내 차 (ported from upstream): the signals, the model, the i30 sprite; the mesh reader and lamp state.
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
     sources += [neon / (name + ".java") for name in ("PdSignals", "DriveModel", "CarSprite", "Theme", "SolarClock", "PixelFont")]
@@ -110,7 +110,7 @@ def main():
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,
                         *map(str, sources)], check=True)
         for test in tests:
-            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub."}.get(test.stem, "") + test.stem   # tests of package-private classes
+            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "PhoneUpdateTest": "com.i30pd.seconddisplay."}.get(test.stem, "") + test.stem   # tests of package-private classes
             subprocess.run([str(java), "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
     # Renderer tests (tests/render): PitRenderer and every screen it draws, against the preview's Java2D stand-ins and stubs,
     # the way i30pd_port/app/preview/preview.sh builds them (-sourcepath finds the renderers).

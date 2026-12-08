@@ -563,6 +563,7 @@ public final class UiText {
         EN.put("누르면 바로 적용","Applies at once");
         EN.put("누르면 바로 적용 · 칸 수는 모양에 맞춰집니다","A tap applies it · the cell count follows the shape");
         EN.put("누르면 배기구 보기","Tap: tailpipe view");
+        EN.put("누르면 설치","Tap to install");
         EN.put("누르면 음악으로","Tap for music");
         EN.put("누르면 페트병 보기","Tap: bottle view");
         EN.put("누를 때마다 다음 소리를 들려줌","Each tap plays the next sound");
@@ -583,6 +584,7 @@ public final class UiText {
         EN.put("다른 업데이트","Other update");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
         EN.put("다시 설치","Reinstall");
+        EN.put("다시 시도","Retry");
         EN.put("다시 조회","Read again");
         EN.put("다시 확인","Check again");
         EN.put("다운","Down");
@@ -801,6 +803,8 @@ public final class UiText {
         EN.put("바로가기: ","Shortcut: ");
         EN.put("반원 계기","Half dial");
         EN.put("반응 시간","Reaction");
+        EN.put("받기 실패","Download failed");
+        EN.put("받는 중","Downloading");
         EN.put("받은 것 없음","None received");
         EN.put("밤","Night");
         EN.put("밤 밝기","Night brightness");
@@ -1000,6 +1004,8 @@ public final class UiText {
         EN.put("새 기록","New record");
         EN.put("새 버전 있음","Update available");
         EN.put("새 업데이트가 있습니다","A new update is ready");
+        EN.put("새 판","New version");
+        EN.put("새 판 자동 확인","Auto check");
         EN.put("새 페이지","New page");
         EN.put("새로 시작","Start fresh");
         EN.put("새로고침","Refresh");
@@ -1043,6 +1049,7 @@ public final class UiText {
         EN.put("설치 (내비가 잠시 다시 시작됩니다)","Installing (the navigation restarts briefly)");
         EN.put("설치 안 됨","Not installed");
         EN.put("설치 중…","Installing…");
+        EN.put("설치 화면 없음","No installer");
         EN.put("설치 화면에서 [설치]를 누르세요.","Tap Install on the installer screen.");
         EN.put("설치가 끝나지 않았습니다. 다시 확인을 눌러 보세요.","The install did not finish. Tap Check again.");
         EN.put("설치된 기본 앱 중 외부 실행이 허용된 앱만 표시합니다.","Only installed system apps that allow external launch are shown.");
@@ -1235,6 +1242,7 @@ public final class UiText {
         EN.put("언어","Language");
         EN.put("언어 · 단위","Lang. · units");
         EN.put("언어 설정을 저장하지 못했습니다.","Could not save the language setting.");
+        EN.put("업데이트","Update");
         EN.put("업데이트 완료","Update complete");
         EN.put("업데이트 파일이 손상됐습니다. 다시 받아 USB에 넣으세요.","The update files are damaged. Download them onto the stick again.");
         EN.put("업데이트를 설치할까요?","Install the update?");
@@ -1668,6 +1676,7 @@ public final class UiText {
         EN.put("정차 중에만","Parked only");
         EN.put("정차 중에만 입력할 수 있습니다","Only while stopped");
         EN.put("정차 후 다음 운행","Stop for next trip");
+        EN.put("정차 후 설치","Install when stopped");
         EN.put("정차 후 출발하면 측정","starts when you pull away from a stop");
         EN.put("정차하면 트리가 켜집니다","Stop to light the tree");
         EN.put("정한 속도를 넘는 동안 반복해서 울림 (AE86 같은 옛 일본차) · 엔진 사운드와 별개","Rings again and again while over the set speed (like the AE86 and other old Japanese cars) · separate from the engine sound");
@@ -1743,6 +1752,7 @@ public final class UiText {
         EN.put("주행 모드 색","Drive mode colour");
         EN.put("주행 시간","Trip time");
         EN.put("주행 시작 시 자동","Starts with the drive");
+        EN.put("주행 중","Driving");
         EN.put("주행 중에는 설치할 수 없습니다","Cannot install while driving");
         EN.put("주행 중에는 설치할 수 없음 · 정차 후","Not while driving · stop first");
         EN.put("주행 중에는 할 수 없습니다 · 정차 후","Not while driving · stop first");
@@ -1788,6 +1798,7 @@ public final class UiText {
         EN.put("지금 주행거리보다 큽니다","Above the odometer now");
         EN.put("지금 챙길 것","Due now");
         EN.put("지금 화면의 글꼴과 같습니다","Same as the font on screen now");
+        EN.put("지금 확인","Check now");
         EN.put("지금은 연료를 안 씁니다","No fuel being used");
         EN.put("지난","Last");
         EN.put("지난 7번","Last 7");
@@ -1886,6 +1897,7 @@ public final class UiText {
         EN.put("최대 횡G","Max lat G");
         EN.put("최대값 지우기","Clear the MAX");
         EN.put("최소","Min");
+        EN.put("최신 판","Up to date");
         EN.put("최초 등록일","First registration");
         EN.put("추가","Add");
         EN.put("축소","scaled down");
@@ -2044,6 +2056,7 @@ public final class UiText {
         EN.put("파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨","For a Pi or PC · while set, the USB CarPlay dongle stops working at every start");
         EN.put("파이어리 레드","Fiery Red");
         EN.put("파일","File");
+        EN.put("파일 확인 실패","File check failed");
         EN.put("판","Rev");
         EN.put("판정 로직상 고장","Algorithm-based failure");
         EN.put("팝 빈도","Pop rate");
@@ -2128,6 +2141,7 @@ public final class UiText {
         EN.put("현재 기어","Current gear");
         EN.put("현재 재생 소스에서 음악을 제어할 수 없습니다","Playback control is unavailable for this source");
         EN.put("현재 차량 표시 제한으로 N 계기판을 열 수 없습니다.","N Dashboard is unavailable under the current vehicle display restriction.");
+        EN.put("현재 판","Current version");
         EN.put("현재: ","Now: ");
         EN.put("호출","Call");
         EN.put("홀 · 짝, % (아직 어느 쪽인지 모름)","odd · even, % (which pair is real: unknown)");
@@ -2142,6 +2156,7 @@ public final class UiText {
         EN.put("확대","scaled up");
         EN.put("확인","OK");
         EN.put("확인 불가","Unknown");
+        EN.put("확인 실패","Check failed");
         EN.put("확인 중…","Checking…");
         EN.put("확인하지 않은 amossu입니다","An amossu this app has not checked");
         EN.put("확정","Confirmed");

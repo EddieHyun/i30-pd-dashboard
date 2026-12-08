@@ -96,6 +96,7 @@ public final class MainActivity extends Activity {
         if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
             replay(f,in.getFloatExtra("speed",1));}
         feed(in);shots(in);open(in);viewshot(in);
+        updateIntent(in);checkUpdate(false,true);
     }
     /** The extras below are the PC's test path (scripts: local socket, replay, shots, pages). The activity is exported (the
      *  launcher), so a release build drops them all: another app could otherwise point it at its own socket as the car. Only
@@ -150,6 +151,7 @@ public final class MainActivity extends Activity {
         String r=in.getStringExtra("replay");if(r!=null)replay(new File(recDir,r),in.getFloatExtra("speed",1));
         board.nightSet=false;applyScreen();
         feed(in);shots(in);open(in);viewshot(in);
+        updateIntent(in);
     }
     /** --es local name: the test path's sender on a local socket instead of Bluetooth (on the PC: adb reverse
      *  localabstract:name tcp:port, and a sender listening there). */
@@ -180,7 +182,7 @@ public final class MainActivity extends Activity {
     /** 화면 켜 두기: while the car talks, a replay runs, or within 5 min of the last line (or of the start); the engine off
      *  and the phone left in its holder, the screen sleeps (review 2 보통 1: it stayed on all night). Checked each 30 s. */
     static final long KEEP_MS=300000,DEAD_MS=5000;private final long startAt=SystemClock.uptimeMillis();
-    private final Runnable keep=new Runnable(){public void run(){keepOn();board.removeCallbacks(this);board.postDelayed(this,30000);}};
+    private final Runnable keep=new Runnable(){public void run(){keepOn();checkUpdate(false,false);board.removeCallbacks(this);board.postDelayed(this,30000);}};
     void keepOn(){long now=SystemClock.uptimeMillis();
         boolean on=prefs.getBoolean("keep_on",true)&&(link!=null||replayFile!=null||now-Math.max(lastAt,startAt)<KEEP_MS);
         if(on)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
@@ -364,6 +366,7 @@ public final class MainActivity extends Activity {
         {int n=edits.pending.size();items.add(n>0?"정비 · 차 설정: 보낼 것 "+n:"정비 · 차 설정");acts.add(new Runnable(){public void run(){editsMenu();}});}
         items.add("모든 값");acts.add(new Runnable(){public void run(){allValues();}});
         items.add("## 앱");acts.add(null);
+        {final Update.Info u=newUpdate();if(u!=null){items.add("새 판 "+u.name);acts.add(new Runnable(){public void run(){updateDialog();}});}}
         items.add("설정");acts.add(new Runnable(){public void run(){settings();}});
         dlg((page()+1)+". "+pageName(p)).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
     }
@@ -576,6 +579,11 @@ public final class MainActivity extends Activity {
         row(items,keys,"auto_rec","연결 때 기록: "+onOff(prefs.getBoolean("auto_rec",true)));
         row(items,keys,"rec_mb","기록 용량: "+prefs.getInt("rec_mb",500)+" MB");
         row(items,keys,"rec_days","기록 보관: "+(prefs.getInt("rec_days",30)==0?"무기한":prefs.getInt("rec_days",30)+"일"));
+        head(items,keys,"업데이트");
+        row(items,keys,null,"ⓘ 현재 판 "+myName());
+        {Update.Info u=newUpdate();if(u!=null)row(items,keys,"upd_new","새 판: "+u.name);}
+        row(items,keys,"upd_auto","새 판 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)));
+        row(items,keys,"upd_check","지금 확인");
         dlg("설정").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             String k=keys.get(w);if(k==null){settings();return;}SharedPreferences.Editor e=prefs.edit();
             if(k.equals("night"))cycle("night",new String[]{"auto","day","night"});
@@ -589,7 +597,9 @@ public final class MainActivity extends Activity {
                 choose("이 폰 테마",nm,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();settings();}});return;}
             else if(k.equals("night_level")){level();return;}
             else if(k.equals("guide")){guide();return;}
-            else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.startsWith("follow_");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();
+            else if(k.equals("upd_new")){updateDialog();return;}
+            else if(k.equals("upd_check")){checkUpdate(true,false);return;}
+            else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.equals("upd_auto")||k.startsWith("follow_");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();
                 if(k.startsWith("follow_"))applyCfg();}
             board.nightSet=false;applyScreen();settings();
         }}).setPositiveButton("완료",null).show();
@@ -612,6 +622,72 @@ public final class MainActivity extends Activity {
         dlg("연결 안내").setItems(it.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             if(w==at&&mac!=null){((ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE)).setText(mac);toast("복사됨");}
             guide();}}).setPositiveButton("완료",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){settings();}}).show();
+    }
+    // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
+    static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
+    private volatile boolean checking;private android.app.Dialog updDlg;
+    int myCode(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}catch(Exception e){return 0;}}
+    String myName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "?";}}
+    /** The last phone.json seen, when it is newer than this build (null: none). */
+    Update.Info newUpdate(){
+        String sha=prefs.getString("upd_sha",null),apk=prefs.getString("upd_apk",null);if(sha==null||apk==null)return null;
+        Update.Info u=new Update.Info(prefs.getInt("upd_code",0),prefs.getString("upd_name","?"),sha,apk);return Update.newer(myCode(),u)?u:null;}
+    boolean driving(){return Update.driving(fresh(),values.get(Telemetry.LABELS[7]));}
+    private boolean online(){try{android.net.NetworkInfo n=((android.net.ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();return n!=null&&n.isConnected();}catch(RuntimeException e){return true;}}
+    /** One small GET of phone.json: at the start and once a day with 자동 확인 on and a network up, failures quiet; 지금 확인
+     *  (manual) always, and says what it found. */
+    void checkUpdate(final boolean manual,boolean start){
+        long now=System.currentTimeMillis();
+        if(!manual&&(!prefs.getBoolean("upd_auto",true)||!start&&now-prefs.getLong("upd_at",0)<DAY_MS||!online()))return;
+        if(checking)return;checking=true;prefs.edit().putLong("upd_at",now).apply();
+        new Thread("upd-check"){public void run(){
+            try{final Update.Info u=Update.parse(Update.get(Update.INFO_URL,16384));if(u==null)throw new java.io.IOException("phone.json");
+                prefs.edit().putInt("upd_code",u.code).putString("upd_name",u.name).putString("upd_sha",u.sha).putString("upd_apk",u.apk).apply();
+                runOnUiThread(new Runnable(){public void run(){
+                    boolean fresh=Update.newer(myCode(),u);
+                    if(fresh&&prefs.getInt("upd_noted",0)<u.code){prefs.edit().putInt("upd_noted",u.code).apply();notifyUpdate("새 판 "+u.name,"누르면 설치");}
+                    if(manual){toast(fresh?"새 판 "+u.name:"최신 판");settings();}}});}
+            catch(java.io.IOException|RuntimeException e){Log.i(TAG,"update check: "+e);if(manual)toast("확인 실패");}
+            finally{checking=false;}}}.start();
+    }
+    /** One notification; a tap opens the app's 새 판 dialog (an action, not an extra: a release build drops extras). */
+    void notifyUpdate(String title,String text){
+        try{Intent i=new Intent(this,MainActivity.class).setAction(ACT_UPDATE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            android.app.PendingIntent pi=android.app.PendingIntent.getActivity(this,0,i,android.app.PendingIntent.FLAG_UPDATE_CURRENT|(android.os.Build.VERSION.SDK_INT>=23?android.app.PendingIntent.FLAG_IMMUTABLE:0));
+            android.app.Notification n=new android.app.Notification.Builder(this).setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle(com.veloster.vehicle.PhoneText.tr(title)).setContentText(com.veloster.vehicle.PhoneText.tr(text)).setContentIntent(pi).setAutoCancel(true).build();
+            ((android.app.NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE)).notify(1,n);}
+        catch(RuntimeException e){Log.w(TAG,"notify: "+e);}
+    }
+    private void updateIntent(Intent in){if(ACT_UPDATE.equals(in.getAction()))board.postDelayed(new Runnable(){public void run(){updateDialog();}},500);}
+    File updateFile(Update.Info u){File d=new File(getExternalFilesDir(null),"update");d.mkdirs();return new File(d,u.apk);}
+    /** 새 판: 받기 (progress) → sha256 check → the installer screen; driving, only a notification. */
+    void updateDialog(){
+        final Update.Info u=newUpdate();if(u==null){toast("최신 판");return;}
+        if(updDlg!=null&&updDlg.isShowing())return;
+        final File f=updateFile(u);
+        if(driving()){notifyUpdate("새 판 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
+        try{if(f.isFile()&&Update.keep(f,u.sha)){install(f);return;}}catch(java.io.IOException e){/* fetch it again */}
+        final TextView tv=new TextView(this);int pad=(int)(16*getResources().getDisplayMetrics().density);tv.setPadding(pad/4,pad,pad/4,pad);tv.setTextSize(16);tv.setText("받는 중");
+        final boolean[] cancel={false};
+        updDlg=dlg("새 판 "+u.name).setView(tv).setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){cancel[0]=true;}}).show();
+        new Thread("upd-get"){public void run(){
+            boolean ok=false;String why="받기 실패";
+            try{ok=Update.download(u,f,new Update.Progress(){public void at(final int p){runOnUiThread(new Runnable(){public void run(){
+                tv.setText(com.veloster.vehicle.PhoneText.tr("받는 중")+(p>=0?" "+p+" %":""));}});}});if(!ok)why="파일 확인 실패";}
+            catch(java.io.IOException|RuntimeException e){Log.i(TAG,"update get: "+e);f.delete();}
+            final boolean done=ok;final String w=why;
+            runOnUiThread(new Runnable(){public void run(){
+                if(updDlg!=null&&updDlg.isShowing())updDlg.dismiss();updDlg=null;if(cancel[0])return;
+                if(!done){dlg(w).setMessage("새 판 "+u.name).setPositiveButton("다시 시도",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){updateDialog();}}).setNegativeButton("닫기",null).show();return;}
+                if(driving()){notifyUpdate("새 판 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
+                install(f);}});}}.start();
+    }
+    /** The package installer: a content URI (Android 7+: a file URI throws at targetSdk 24+), a file URI before. */
+    void install(File f){
+        Uri u=android.os.Build.VERSION.SDK_INT>=24?Uri.parse("content://"+ShareProvider.AUTH+"/update/"+f.getName()):Uri.fromFile(f);
+        try{startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u,ShareProvider.APK).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK));}
+        catch(RuntimeException e){toast("설치 화면 없음");}
     }
     private static void head(List<String> items,List<String> keys,String s){items.add("## "+s);keys.add(null);}
     private static void row(List<String> items,List<String> keys,String key,String s){items.add(s);keys.add(key);}
