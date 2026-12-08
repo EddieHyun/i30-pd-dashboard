@@ -130,6 +130,7 @@ public final class UiText {
         EN.put("CAN 하드웨어 이상 (센서 채널)","CAN hardware malfunction (sensor channel)");
         EN.put("CH1 횡G 0.2 g/div","CH1 lat G 0.2 g/div");
         EN.put("CH2 종G 0.2 g/div","CH2 long G 0.2 g/div");
+        EN.put("CSV 내보내기 (공유)","Export CSV (share)");
         EN.put("DCT 01A5 짝수단","DCT 01A5, even gears");
         EN.put("DCT 01A5 홀수단","DCT 01A5, odd gears");
         EN.put("DCT 값 확인용 (01A5)","DCT value to check (01A5)");
@@ -233,6 +234,7 @@ public final class UiText {
         EN.put("e-LSD 수치","e-LSD value");
         EN.put("i30 PD 내비에서만 바꿉니다","Changed only on the i30 PD head unit");
         EN.put("i30 PD 포팅","i30 PD port");
+        EN.put("i30 세컨드 디스플레이 페이지","i30 second display page");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
         EN.put("Λ RPM·속도계","Λ rpm and speed");
         EN.put("— 풀가속을 하면 채워집니다","— fills in as you pull hard");
@@ -361,6 +363,8 @@ public final class UiText {
         EN.put("공기유량센서(MAF) 범위·성능 이상","Mass air flow (MAF) sensor range/performance");
         EN.put("공기유량센서(MAF) 회로 낮음","Mass air flow (MAF) sensor circuit low");
         EN.put("공기유량센서(MAF) 회로 높음","Mass air flow (MAF) sensor circuit high");
+        EN.put("공유","Share");
+        EN.put("공유 못 함","Not shared");
         EN.put("공장 출고 설정","Factory setting");
         EN.put("공조 제어기와 통신 끊김","Lost communication with climate control module");
         EN.put("공짜 주행","Free distance");
@@ -496,7 +500,10 @@ public final class UiText {
         EN.put("남은 거리가 여기 보여요","what is left shows here");
         EN.put("남음","left");
         EN.put("낮","Day");
+        EN.put("낮 색","Day look");
         EN.put("낮 색감 고르기","Choose the day look");
+        EN.put("낮·밤","Day · night");
+        EN.put("낮·밤 색","Day / night looks");
         EN.put("낮은 차임","Low chime");
         EN.put("낮은 톤","Low tone");
         EN.put("내 앱","My Apps");
@@ -540,6 +547,7 @@ public final class UiText {
         EN.put("냉각수온 센서 회로 낮음","Coolant temperature sensor circuit low");
         EN.put("냉각수온 센서 회로 높음","Coolant temperature sensor circuit high");
         EN.put("냉간 시동","Cold starts");
+        EN.put("너무 큼","Too big");
         EN.put("넓은 번호판 (3D)","Wide plate (3D)");
         EN.put("넘는 동안 반복해서 울림 · 이름을 누르면 끔 / 105","Rings while over it · tap the name for off / 105");
         EN.put("네온","Neon");
@@ -783,6 +791,7 @@ public final class UiText {
         EN.put("목적지 왼쪽","Destination on the left");
         EN.put("목표 ","Target ");
         EN.put("못 만듦","Failed");
+        EN.put("못 지움","Not deleted");
         EN.put("무기한","Forever");
         EN.put("문 열림","Door open");
         EN.put("미니멀","Minimal");
@@ -796,8 +805,10 @@ public final class UiText {
         EN.put("미리보기","Preview");
         EN.put("미리보기 · 칸을 누르면 값 고르기","Preview · tap a cell to choose its reading");
         EN.put("미리보기 · 화면을 누르면 시험 버튼","Preview · tap for test buttons");
+        EN.put("미리보기 — ▶","Preview — ▶");
         EN.put("미사용","Off");
         EN.put("미사용 · 상단 바와 목록에 안 나옴","Not in use · not on the bar or the list");
+        EN.put("바꾼 값 · 받은 값으로 그림","Your changes · drawn with live values");
         EN.put("바꾼 값으로 폰에서 재생","Plays on the phone with your changes");
         EN.put("바꾼 것","changed");
         EN.put("바꾼 순정 설정","Changed factory settings");
@@ -822,6 +833,7 @@ public final class UiText {
         EN.put("받은 것 없음","None received");
         EN.put("밤","Night");
         EN.put("밤 밝기","Night brightness");
+        EN.put("밤 색","Night look");
         EN.put("밤 색감 고르기","Choose the night look");
         EN.put("밤 판단","Night");
         EN.put("밤에 어둡게","Dim at night");
@@ -849,6 +861,7 @@ public final class UiText {
         EN.put("배터리(시스템) 전압 이상","Battery (system) voltage fault");
         EN.put("백업","Backup");
         EN.put("백업 저장 실패. 무선 설정을 변경하지 않았습니다.","Backup could not be saved. Wireless settings were not changed.");
+        EN.put("백업 형식 오류","Backup format error");
         EN.put("버스 오프","Bus off");
         EN.put("버튼 + 알림","Button + notification");
         EN.put("버튼 숨김: 내 앱 → 계기판에서 숨김","Hide the button: My Apps → Hide on the dashboard");
@@ -900,6 +913,7 @@ public final class UiText {
         EN.put("보내지 않음","Not sent");
         EN.put("보낼 것","To send");
         EN.put("보냄","Sent");
+        EN.put("보냄 · 정차 시 적용","Sent · applied when stopped");
         EN.put("보정 토크","Corrected torque");
         EN.put("보정값 메모리 오류","Calibration memory error");
         EN.put("보정값 없음","Missing calibration");
@@ -990,6 +1004,8 @@ public final class UiText {
         EN.put("사용 연료","Fuel used");
         EN.put("사운드","Sound");
         EN.put("사이버펑크 네온","Cyberpunk neon");
+        EN.put("삭제","Delete");
+        EN.put("삭제 못 함","Not deleted");
         EN.put("삭제하는 중","Removing");
         EN.put("산소센서 신호 농후 쪽 고착 (촉매 앞)","Oxygen sensor signal stuck rich (before catalyst)");
         EN.put("산소센서 신호 없음 (촉매 뒤)","Oxygen sensor no signal (after catalyst)");
@@ -1326,6 +1342,7 @@ public final class UiText {
         EN.put("연결 끊김","Disconnected");
         EN.put("연결 때 기록","Record on connect");
         EN.put("연결 시 전송","Sent on connect");
+        EN.put("연결 안 됨","Not connected");
         EN.put("연결 안내","Connection guide");
         EN.put("연결 점검","Connections");
         EN.put("연결 중","Connected");
@@ -1531,6 +1548,7 @@ public final class UiText {
         EN.put("이 내비에는 쓸 수 없음","Not usable on this navigation");
         EN.put("이 내비에서는 글꼴을 바꾸지 않습니다","Fonts are not changed on this head unit");
         EN.put("이 내비에서는 앱이 스스로 삭제할 수 없습니다. PC 설치기나 휴대폰 설치 앱의 [삭제]를 쓰세요.","This head unit does not let the app remove itself. Use [Remove] in the PC installer or the phone installer.");
+        EN.put("이 백업으로 차 설정을 바꿈 · 정차 시 적용 · 앱 다시 시작","The car's settings become this backup · when stopped · the app restarts");
         EN.put("이 시스템에서 바로가기 서비스를 시작할 수 없습니다.","This system cannot start the shortcut service.");
         EN.put("이 앱 켜 두기","Keep this app open");
         EN.put("이 앱이 바꿀 수 있는 순정 설정입니다. 상태는 지금 실제 값을 읽은 것입니다. [되돌리기]는 순정 값으로 돌려놓습니다.","Factory settings this app can change. Each state is the live value read now. [Restore] puts the factory value back.");
@@ -1586,6 +1604,7 @@ public final class UiText {
         EN.put("일시정지","Paused");
         EN.put("읽기 거부","refused");
         EN.put("읽기만 합니다. 고장코드 삭제는 정비소 진단기로 하세요.","Read only. Clear codes with a workshop scan tool.");
+        EN.put("읽지 못함","Not read");
         EN.put("잎 1개 = 20점","1 leaf = 20 points");
         EN.put("자동","Auto");
         EN.put("자동 (주행 기록으로 판단)","Auto (from driving)");
@@ -1821,6 +1840,8 @@ public final class UiText {
         EN.put("지금 G","G now");
         EN.put("지금 런","Current run");
         EN.put("지금 모양에 입힌 모습 · 누르면 바로 적용","Shown on the current shape · a tap applies it");
+        EN.put("지금 백업 받기","Back up now");
+        EN.put("지금 백업 받기 — 연결 안 됨","Back up now — not connected");
         EN.put("지금 설정과 같습니다","Same as the current settings");
         EN.put("지금 설치","Install now");
         EN.put("지금 속도","Speed now");
@@ -1872,6 +1893,9 @@ public final class UiText {
         EN.put("차 블루투스 → 신규 기기 추가","Car Bluetooth → Add new device");
         EN.put("차 상태","Car status");
         EN.put("차 설정","Car settings");
+        EN.put("차 설정 받는 중","Getting the car's settings");
+        EN.put("차 설정 백업","Car settings backup");
+        EN.put("차 설정 백업 저장","Car settings backed up");
         EN.put("차 아끼기","Car care");
         EN.put("차 판정","Car decides");
         EN.put("차가 멈춘 것을 확인하지 못했습니다. 정차한 뒤 다시 누르세요.","Could not see the car standing. Stop, then tap again.");
@@ -1890,6 +1914,7 @@ public final class UiText {
         EN.put("차속 센서 범위·성능 이상","Vehicle speed sensor range/performance");
         EN.put("차속 센서 이상","Vehicle speed sensor malfunction");
         EN.put("차속 신호 이상","Vehicle speed signal fault");
+        EN.put("차에 되돌리기","Restore to car");
         EN.put("차임 소리","Chime sound");
         EN.put("차임 속도","Chime speed");
         EN.put("차체 자세 제어(VSM) CAN 신호 끊김","Stability control (VSM) CAN signal lost");
@@ -1971,6 +1996,20 @@ public final class UiText {
         EN.put("카세트 화면의 건반: 재생·일시정지는 철컥, 곡 넘김은 딸깍 · 엔진 사운드와 별개","Cassette screen keys: play and pause latch with a clunk, a track skip clicks · separate from the engine sound");
         EN.put("카키","Khaki");
         EN.put("칸"," cells");
+        EN.put("칸 1","Cell 1");
+        EN.put("칸 1 모양","Cell 1 style");
+        EN.put("칸 2","Cell 2");
+        EN.put("칸 2 모양","Cell 2 style");
+        EN.put("칸 3","Cell 3");
+        EN.put("칸 3 모양","Cell 3 style");
+        EN.put("칸 4","Cell 4");
+        EN.put("칸 4 모양","Cell 4 style");
+        EN.put("칸 5","Cell 5");
+        EN.put("칸 5 모양","Cell 5 style");
+        EN.put("칸 6","Cell 6");
+        EN.put("칸 6 모양","Cell 6 style");
+        EN.put("칸 7","Cell 7");
+        EN.put("칸 7 모양","Cell 7 style");
         EN.put("칸 값 바꾸기","Change value");
         EN.put("칸 구성","Tiles");
         EN.put("칸 막대","Segments");
@@ -2118,7 +2157,9 @@ public final class UiText {
         EN.put("페어링됨","Paired");
         EN.put("페어링을 요청했습니다. PIN 확인 창이 나타나면 차량 화면에서 확인하세요.","Pairing requested. Confirm the PIN on the head-unit screen if prompted.");
         EN.put("페이지","Pages");
+        EN.put("페이지 JSON 아님","Not a page JSON");
         EN.put("페이지 관리","Manage pages");
+        EN.put("페이지 내보내기","Export page");
         EN.put("페트병 2 L","2 L bottles");
         EN.put("편안하게 달리는 중이에요","Cruising comfortably");
         EN.put("편집","Edit");
@@ -2126,6 +2167,7 @@ public final class UiText {
         EN.put("평균 연비","Avg economy");
         EN.put("포천 레이스웨이","Pocheon Raceway");
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
+        EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");
@@ -2146,6 +2188,9 @@ public final class UiText {
         EN.put("프리텐다드 (Pretendard)","Pretendard");
         EN.put("플래티넘 실버","Platinum Silver");
         EN.put("플로팅","Floating");
+        EN.put("플로팅 · 미리보기","Floating · preview");
+        EN.put("플로팅 끔 + 버튼 숨김은 안 됨 · 하나는 켜 두기","Floating off + button hidden not allowed · keep one on");
+        EN.put("플로팅 끔 · 켤 때 이 모양","Floating off · this shape when on");
         EN.put("플로팅 모양","Floating shape");
         EN.put("플로팅 버튼 숨기기","Hide the floating button");
         EN.put("플로팅 창","Floating window");
@@ -2181,10 +2226,12 @@ public final class UiText {
         EN.put("현재 차량 표시 제한으로 N 계기판을 열 수 없습니다.","N Dashboard is unavailable under the current vehicle display restriction.");
         EN.put("현재 판","Current version");
         EN.put("현재: ","Now: ");
+        EN.put("형식 오류","Bad format");
         EN.put("호출","Call");
         EN.put("홀 · 짝, % (아직 어느 쪽인지 모름)","odd · even, % (which pair is real: unknown)");
         EN.put("홀수단","Odd");
         EN.put("화면","Screens");
+        EN.put("화면 · 플로팅 · 단위 · 소리 설정 전체 · 기록 · 정비 빼고","All screen · floating · unit · sound settings · no records or service");
         EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
         EN.put("화면 방향","Orientation");
         EN.put("화면 배치 · 순서","Screens · order");

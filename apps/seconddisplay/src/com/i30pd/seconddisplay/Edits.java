@@ -37,11 +37,17 @@ public final class Edits {
         String j=v instanceof String?"\""+((String)v).replace("\\","\\\\").replace("\"","\\\"")+"\"":String.valueOf(v);
         return add("key:"+key,what,"{\"cmd\":\"edit\",\"id\":%d,\"at\":"+at+",\"key\":\""+key+"\",\"v\":"+j+"}",at);
     }
+    /** 차 설정 되돌리기: a whole backup (SettingsBackup JSON, one line) for the car to import at 0 km/h. */
+    public Edit restore(String json,long at,String what){
+        return add("restore",what,"{\"cmd\":\"edit\",\"id\":%d,\"at\":"+at+",\"restore\":"+oneLine(json).replace("%","%%")+"}",at);
+    }
+    /** JSON without its line breaks (strings in it never hold a raw one). */
+    public static String oneLine(String json){return json.replace("\r","").replace("\n","");}
     private Edit add(String slot,String what,String fmt,long at){
         for(Iterator<Edit> i=pending.iterator();i.hasNext();){Edit e=i.next();if(slot.equals(slotOf(e)))i.remove();}   // the newer edit replaces the waiting one
         Edit e=new Edit();e.id=nextId++;e.at=at;e.what=what;e.line=String.format(Locale.US,fmt,e.id);pending.add(e);return e;
     }
-    private static String slotOf(Edit e){int m=e.line.indexOf("\"maint\":\"");if(m>=0)return "maint:"+e.line.substring(m+9,e.line.indexOf('"',m+9));
+    private static String slotOf(Edit e){if(e.line.contains("\"restore\":"))return "restore";int m=e.line.indexOf("\"maint\":\"");if(m>=0)return "maint:"+e.line.substring(m+9,e.line.indexOf('"',m+9));
         int k=e.line.indexOf("\"key\":\"");return k<0?"":"key:"+e.line.substring(k+7,e.line.indexOf('"',k+7));}
 
     /** The car's values came (a {"maint"} line): the waiting edits may go now. */
