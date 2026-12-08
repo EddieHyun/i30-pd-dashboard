@@ -150,14 +150,25 @@ final class TaxiCluster extends ClusterKit {
         // distance / time / slow time
         String[] lab={t("주행 거리 km"),t("주행 시간"),t("저속 시간")};
         String[] val={Fmt.f("%.2f",km),mmss(tripSec),mmss(slowSec)};
-        for(int i=0;i<3;i++){float x=34+i*158;round(c,x,302,x+148,374,6,CELL_BG);text(c,lab[i],x+10,320,12,ALBL,Paint.Align.LEFT,Typeface.DEFAULT);
-            seg7(c,val[i],x+138,330,34,AMB,AMB_OFF,false);}
+        for(int i=0;i<3;i++)cell(c,34+i*158,302,148,72,lab[i],val[i]);
         // one button, labelled by state: start (vacant), end (hired), or a note while an ended trip still rolls
         // A raised meter key: dark recess, shadow lip, face, a highlight along the top edge, and a lamp in the state's colour.
         key(c,34,386,268,452,hired?t("운행 종료 · 버튼"):waitStop?t("정차 후 다음 운행"):t("운행 시작"),26,hired?KEY_RED:waitStop?KEY_GREY:KEY_GREEN,0);
         text(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),282,414,13,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
         text(c,String.format(Locale.US,t("심야 %s시 최대 %d%%"),tariff.nightHours(),tariff.nightMax())+" · "+(tariff.out>0?Fmt.f(t("시계외 %d%%"),tariff.out):t("시계외 없음")),282,438,13,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
         if(ended)receipt(c,total,v);else radio(c);
+    }
+    /** One readout cell of the meter (주행 거리 · 시간 · 저속 시간): the tinted box, the label, the seven-segment value
+     *  right-aligned. The phone's extra cells on its 택시 page draw this too (spare). */
+    void cell(Canvas c,float x,float y,float w,float h,String label,String value){cell(c,x,y,w,h,label,value,12);}
+    private void cell(Canvas c,float x,float y,float w,float h,String label,String value,float ls){
+        leds();round(c,x,y,x+w,y+h,6,CELL_BG);text(c,label,x+10,y+18,ls,ALBL,Paint.Align.LEFT,Typeface.DEFAULT);
+        seg7(c,value,x+w-10,y+28,h-38,AMB,AMB_OFF,false);
+    }
+    /** A cell in the meter's frame (draw(): the bezel, its dark face), w x h: the phone's 택시 page extra values. */
+    void spare(Canvas c,float w,float h,String label,String value){
+        round(c,0,0,w,h,14,0xff1d1d20);round(c,5,5,w-5,h-5,10,0xff0c0c0d);float m=width(label,12,Typeface.DEFAULT),room=w-40;
+        cell(c,10,10,w-20,h-20,label,value,m>room?Math.max(9,12*room/m):12);   // a long label shrinks to the cell
     }
     /** Taxi dash radio: source, play state, title over two lines, artist, progress, in the meter's amber. */
     private void radio(Canvas c){

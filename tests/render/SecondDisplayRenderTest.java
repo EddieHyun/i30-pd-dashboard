@@ -24,9 +24,6 @@ public final class SecondDisplayRenderTest {
             BufferedImage img=new BufferedImage(z[0],z[1],BufferedImage.TYPE_INT_RGB);
             p.draw(new Canvas(img.createGraphics()),z[0],z[1],s==ClusterPicker.F1,r.model,now);drawn++;
             if(out!=null&&z[0]==1920)javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"dash_"+s+".png"));}
-        for(int sh:FloatPanel.FORMS){int n=FloatPanel.fitCount(sh,4);int w=FloatPanel.width(sh,n,1),h=FloatPanel.height(sh,n,1);
-            BufferedImage img=new BufferedImage(Math.max(1,w),Math.max(1,h),BufferedImage.TYPE_INT_RGB);
-            FloatPanel.draw(new Canvas(img.createGraphics()),sh,n,1,CarEngine.state.samples,CarEngine.state.profile,now);drawn++;}
         config();
         System.out.println("PASS SecondDisplayRenderTest ("+drawn+" pictures)");
     }

@@ -13,12 +13,12 @@ public final class PhoneBar extends ClusterKit {
     /** What the bar shows; Board fills it each frame. link: 0 연결됨, 1 재생, 2 재연결 중, 3 끊김. quality 0..4 (signal bars). */
     public static final class Info {
         public int link=3,quality,hz;public long ms=-1;public float speed=Float.NaN;
-        public String method="",unit="km/h",gear="",clock="",page="";public boolean editing,logo,logoN,rec;
+        public String method="",unit="km/h",gear="",clock="",page="";public boolean editing,logo,logoN,rec,listOn;
     }
     public static final String[] STATE={"연결됨","재생 중","재연결 중","끊김"};   // 재생 중: "재생" alone is the DPF regeneration in the catalog (Regens)
     /** Pieces, in drawing order; PRI: lower stays longer. */
-    public static final int LOGO=0,LINK=1,SIGNAL=2,METHOD=3,HZ=4,MS=5,REC=6,PAGE=7,GEAR=8,SPEED=9,CLOCK=10,MENU=11,N=12;
-    static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,0};
+    public static final int LOGO=0,LINK=1,SIGNAL=2,METHOD=3,HZ=4,MS=5,REC=6,PAGE=7,GEAR=8,SPEED=9,CLOCK=10,MENU=11,SET=12,N=13;
+    static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,0,1};   // MENU: the page list (☷), SET: the gear (⚙), as the dashboard header; a very narrow bar drops the gear (a long press opens the same menu)
     // the dashboard header's colours (PitRenderer), remapped by the theme
     static final int BAR=0xff090b0c,BTN=0xff111415,BTN_ON=0xff233b46,LINE=0xff303638,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,RED=0xffff4059,
         OK=0xff2fe06a,AMBER=0xffffb020,REPLAY=0xff29b6f6;
@@ -46,9 +46,13 @@ public final class PhoneBar extends ClusterKit {
     }
     /** The bar's whole height in px. */
     public static float px(float w,float h,float dp,float top){return top+height(Math.min(w,h)/dp)*dp;}
-    /** The menu button (or 완료) in px, for the tap. */
+    /** The page list button (or 완료 while editing) in px, for the tap. */
     public static boolean menuAt(float px,float py,float w,float dp,float top){
-        synchronized(P){return P.wd[MENU]>0&&px>=P.x[MENU]*dp-4*dp&&py<=top+P.H*dp;}
+        synchronized(P){return P.wd[MENU]>0&&px>=P.x[MENU]*dp-4*dp&&px<(P.wd[SET]>0?P.x[SET]-GAP/2:Float.MAX_VALUE/dp)*dp&&py<=top+P.H*dp;}
+    }
+    /** The gear (settings) in px, for the tap. */
+    public static boolean gearAt(float px,float py,float w,float dp,float top){
+        synchronized(P){return P.wd[SET]>0&&px>=(P.x[SET]-GAP/2)*dp&&py<=top+P.H*dp;}
     }
 
     private float place(float w,float l,float r){
@@ -56,7 +60,7 @@ public final class PhoneBar extends ClusterKit {
         float avail=w-l-r-2*PAD;
         while(total()>avail){int drop=-1;for(int i=0;i<N;i++)if(wd[i]>0&&PRI[i]>0&&(drop<0||PRI[i]>=PRI[drop]))drop=i;if(drop<0)break;wd[drop]=0;}
         float a=l+PAD;for(int i=0;i<=REC;i++)if(wd[i]>0){x[i]=a;a+=wd[i]+GAP;}
-        float b=w-r-PAD;for(int i=MENU;i>=GEAR;i--)if(wd[i]>0){b-=wd[i];x[i]=b;b-=GAP;}
+        float b=w-r-PAD;for(int i=SET;i>=GEAR;i--)if(wd[i]>0){b-=wd[i];x[i]=b;b-=GAP;}
         if(wd[PAGE]>0){float m=(w-wd[PAGE])/2;x[PAGE]=Math.max(a,Math.min(m,b-wd[PAGE]));}
         return a;
     }
@@ -75,6 +79,7 @@ public final class PhoneBar extends ClusterKit {
             case GEAR:return in.gear.isEmpty()?0:Math.max(H-12,width("M8",18,Typeface.DEFAULT_BOLD)+16);
             case SPEED:return width("888",24,Typeface.DEFAULT_BOLD)+4+width(in.unit,12,Typeface.DEFAULT);
             case CLOCK:return in.clock.isEmpty()?0:width("88:88",18,Typeface.DEFAULT_BOLD);
+            case SET:return in.editing?0:44;
             default:return in.editing?72:44;
         }
     }
@@ -99,8 +104,11 @@ public final class PhoneBar extends ClusterKit {
         if(wd[CLOCK]>0)bold(c,in.clock,x[CLOCK]+wd[CLOCK],base+1,18,WHITE,Paint.Align.RIGHT);
         if(wd[MENU]>0){float mx=x[MENU],mw=wd[MENU];
             if(in.editing){button(c,mx,t,mw,b-t,true);text(c,t("완료"),mx+mw/2,base,15,BLUE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
-            else{button(c,mx,t,mw,b-t,false);float ccx=mx+mw/2;   // the header's list button: nine squares
-                for(int i=0;i<9;i++){float l=ccx-10+(i%3)*8,tt=cy-11+(i/3)*8;fill(c,l,tt,l+5,tt+5,MUTED);}}}
+            else{button(c,mx,t,mw,b-t,in.listOn);float ccx=mx+mw/2;   // the header's list button: nine squares
+                for(int i=0;i<9;i++){float l=ccx-10+(i%3)*8,tt=cy-11+(i/3)*8;fill(c,l,tt,l+5,tt+5,in.listOn?BLUE:MUTED);}}}
+        if(wd[SET]>0){float gx=x[SET],gw=wd[SET],ccx=gx+gw/2;button(c,gx,t,gw,b-t,false);   // the dashboard header's gear (PitRenderer.gearButton)
+            for(int i=0;i<8;i++){double a=i*Math.PI/4;line(c,ccx+(float)Math.cos(a)*6,cy+(float)Math.sin(a)*6,ccx+(float)Math.cos(a)*11,cy+(float)Math.sin(a)*11,4,MUTED);}
+            dot(c,ccx,cy,8,MUTED);dot(c,ccx,cy,3.5f,BTN);}
     }
     /** The state chip's inside: the coloured dot (blinking while it reconnects) and the word. */
     private void linkChip(Canvas c,float l,float t,float b){

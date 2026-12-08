@@ -23,6 +23,15 @@ public final class SpareCell {
         fit(c,Tiles.text(sig,value),10,63,32,W-20,BLUE,Typeface.DEFAULT_BOLD);
         fit(c,Telemetry.UNITS[sig],10,85,11,W-20,MUTED,Typeface.DEFAULT);
     }
+    private static TaxiCluster taxi;
+    /** 택시 page: the meter's own readout cell in its frame (TaxiCluster.spare), not 전체 조망's card (owner 2026-12-08). */
+    public void taxi(Canvas c,int sig,float value){
+        if(taxi==null)taxi=new TaxiCluster();
+        String v=Tiles.text(sig,value).replace('—','-').replaceAll("[^0-9.: -]","");if(v.isEmpty())v="-";
+        String l=UiText.t(Telemetry.LABELS[sig]).replaceAll("\\s*\\(.*",""),u=Telemetry.UNITS[sig],s=u.isEmpty()?l:l+" "+u;
+        if(s.length()*6.5f>W-40)s=l;   // ponytail: char-count guess; the unit goes first, (…) always, TaxiCluster.spare shrinks the rest
+        taxi.spare(c,W,H,s,v);
+    }
     /** The dashboard's cell (PitRenderer.panel) for every value box the phone draws itself (자유 배치 tiles, 주행 · 성능 · 상태,
      *  the cover boxes): the theme's shape (ThemeShapes.cell; N: the 12 px cut corners), fill and edge already themed. A wider
      *  edge (a warning) repeats the cell inset a pixel at a time, so it keeps the shape. Car px: the caller scales. */

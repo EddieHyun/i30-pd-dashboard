@@ -11,8 +11,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import com.veloster.vehicle.CarEngine;
 import com.veloster.vehicle.ClusterPicker;
-import com.veloster.vehicle.FloatPanel;
 import com.veloster.vehicle.NumText;
+import com.veloster.vehicle.PageGrid;
 import com.veloster.vehicle.PitRenderer;
 import com.veloster.vehicle.SpareCell;
 import com.veloster.vehicle.Telemetry;
@@ -24,7 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** The pages on screen. Landscape and portrait each show their own set (Pages.of): turning the phone switches set, the
- *  page shown in each is kept. 계기판 pages: the dashboard's own PitRenderer, 800 x 480 kept in proportion; 플로팅: FloatPanel;
+ *  page shown in each is kept. 계기판 pages: the dashboard's own PitRenderer, 800 x 480 kept in proportion;
  *  칸 배치: the grid, every tile drawn by tile() whichever set it is in (number, bar, last-minute graph, gear). Then the
  *  shift flash, the status line, page dots and the menu button. Swipe for the next page; 칸 편집 drags tiles (the corner
  *  dot resizes). ~30 frames a second while shown. */
@@ -39,7 +39,7 @@ final class Board extends View {
     /** The dashboard's cell in px rect b: SpareCell.panel at dp scale (its 12 cut = 12 dp). */
     private void cell(Canvas c,RectF b,int edge,int width){
         c.save();c.scale(dp,dp);SpareCell.panel(c,p,path,q,b.left/dp,b.top/dp,b.right/dp,b.bottom/dp,T(PANEL),edge,width);c.restore();}
-    boolean editing,night,nightSet;
+    boolean editing,night,nightSet,listOpen;
     private final GestureDetector gestures;private float dp;
     private int rate,lastLines;private long rateAt;
     private final long[] gt=new long[Trace.N];private final float[] gv=new float[Trace.N];
@@ -49,10 +49,18 @@ final class Board extends View {
         gestures=new GestureDetector(a,new GestureDetector.SimpleOnGestureListener(){
             @Override public boolean onDown(MotionEvent e){return true;}
             @Override public boolean onFling(MotionEvent e1,MotionEvent e2,float vx,float vy){
+                if(listOpen||scrolling)return false;
                 if(e1==null||Math.abs(vx)<Math.abs(vy)*1.5f||Math.abs(e2.getX()-e1.getX())<getWidth()/8f)return false;
                 Board.this.a.go(Board.this.a.page()+(vx<0?1:-1));return true;}
-            @Override public boolean onSingleTapUp(MotionEvent e){if(menuHit(e.getX(),e.getY()))Board.this.a.menu();else{taxiTap(e.getX(),e.getY());}return true;}
-            @Override public void onLongPress(MotionEvent e){Board.this.a.menu();}
+            @Override public boolean onSingleTapUp(MotionEvent e){float x=e.getX(),y=e.getY();
+                if(gearHit(x,y)){listOpen=false;Board.this.a.menu();}
+                else if(menuHit(x,y))listOpen=!listOpen;   // ☷: the page list, as the dashboard header's
+                else if(listOpen){int i=PageGrid.hit(x,y-bar());listOpen=false;if(i==Board.this.a.list().size())Board.this.a.pagesMenu();else if(i>=0)Board.this.a.go(i);}
+                else if(!reportTap(x,y))taxiTap(x,y);
+                invalidate();return true;}
+            @Override public void onLongPress(MotionEvent e){
+                if(listOpen){int i=PageGrid.hit(e.getX(),e.getY()-bar());if(i>=0&&i<Board.this.a.list().size()){listOpen=false;Board.this.a.pageActions(i);}return;}
+                Board.this.a.menu();}
         });
     }
     boolean portrait(){return a.portrait;}
@@ -106,13 +114,16 @@ final class Board extends View {
         c.save();
         try{
             if(pg.type==Pages.FREE)free(c,pg,w,h);
-            else{c.translate(0,b);   // the status line keeps its own band over 계기판 and 플로팅 pages
-                if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.GAME)game(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);else floating(c,pg,w,Math.round(h-b),now);}
+            else{c.translate(0,b);   // the status line keeps its own band over 계기판 and the phone pages
+                if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.GAME)game(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);}
         }catch(RuntimeException e){p.setColor(D());p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText(com.veloster.vehicle.PhoneText.tr("그리기 오류")+": "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
         finally{c.restore();}
         if(night&&pg.type==Pages.FREE&&a.prefs.getBoolean("dim",false))c.drawColor(0x40000000);
         if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88000000|D()&0xffffff);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(D());c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
         String note=a.games.notice(now);if(note!=null)gameView.notice(c,w,h,note);
+        if(listOpen&&!editing&&!shooting){c.save();c.translate(0,b);List<Pages.Page> l=a.list();String[] n=new String[l.size()],k=new String[l.size()];
+            for(int i=0;i<n.length;i++){n[i]=pageName(l.get(i));k[i]=kind(l.get(i));}
+            PageGrid.draw(c,w,h-b,dp,n,k,a.page());c.restore();}
         chrome(c,w,h,now);
     }
 
@@ -174,11 +185,12 @@ final class Board extends View {
         for(int s:Pages.SPARE){if(n==sig.length)break;boolean own=Pages.shown(pg.screen,s);   // what the layout already shows stays out
             if(lay>=0){if(!Tiles.available(s,prof))continue;for(int i=0;i<Tiles.RECTS[lay].length;i++)own|=Tiles.signal(lay,i,prof)==s;}
             if(!own)sig[n++]=s;}
-        p.setColor(com.veloster.vehicle.Theme.current().map(0xff040506));for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp))c.drawRect(b[0],b[1],b[0]+b[2],b[1]+b[3],p);   // the band under the tiles: the dashboard's background, not the stretched edge column
+        boolean taxi=pg.screen==ClusterPicker.TAXI;
+        p.setColor(taxi?0xff14110e:com.veloster.vehicle.Theme.current().map(0xff040506));for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp))c.drawRect(b[0],b[1],b[0]+b[2],b[1]+b[3],p);   // the band under the tiles: the dashboard's background, not the stretched edge column
         if(gone)c.saveLayer(null,greyPaint);
         try{
         if(lay<0){for(int i=0;i<n;i++){float[] o=cells.get(i);c.save();c.translate(o[0],o[1]);c.scale(o[2],o[2]);
-                spareCell.draw(c,sig[i],Tiles.value(sig[i],q,null));c.restore();}return;}
+                if(taxi)spareCell.taxi(c,sig[i],Tiles.value(sig[i],q,null));else spareCell.draw(c,sig[i],Tiles.value(sig[i],q,null));c.restore();}return;}
         float[][] rects=Tiles.RECTS[lay];int per=rects.length,batches=(n+per-1)/per;float k=0;for(int i=0;i<n;i++)k=Math.max(k,cells.get(i)[2]);
         int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
         int key=java.util.Arrays.hashCode(java.util.Arrays.copyOf(sig,n))*31+pg.screen*7+bw;boolean pic=android.os.Build.VERSION.SDK_INT>=23;
@@ -222,9 +234,19 @@ final class Board extends View {
     private void phone(Canvas c,Pages.Page pg,int w,int h,long now){
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
+        if(pg.screen==com.veloster.vehicle.PhonePage.REPORT){a.reportIn(report);com.veloster.vehicle.ReportPage.draw(c,w,h,report);return;}
         com.veloster.vehicle.PhonePage.shiftTarget=a.cfg.shiftTarget;
         com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,h,q,a.remote.model,prof,now);
     }
+    /** 리포트: what it shows (MainActivity.reportIn fills it), its rows for a tap, the list's scroll. */
+    final com.veloster.vehicle.ReportPage.In report=new com.veloster.vehicle.ReportPage.In();
+    private boolean onReport(){Pages.Page pg=a.current();return pg.type==Pages.PHONE&&pg.screen==com.veloster.vehicle.PhonePage.REPORT&&!editing;}
+    /** A tap on a drive in the list: its report. */
+    private boolean reportTap(float x,float y){
+        if(!onReport())return false;y-=bar();
+        for(int i=0;i<report.rows.size();i++){float[] r=report.rows.get(i);if(x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3]){a.selectTrip(report.rowTrip.get(i));return true;}}
+        return false;}
+    private boolean scrolling;private float scrollY0,scroll0;
     // ---- 게임 (Games, GameView) ----
     private final com.veloster.vehicle.GameView gameView=new com.veloster.vehicle.GameView();private long gameAt;private boolean shooting;
     /** The last page that was not a game, each set: where a shut lap game goes back to. */
@@ -244,17 +266,6 @@ final class Board extends View {
         List<Pages.Page> l=a.list();int to=plain[a.portrait?1:0];
         if(to<0||to>=l.size()||l.get(to).type==Pages.GAME){to=-1;for(int i=0;i<l.size();i++)if(l.get(i).type!=Pages.GAME){to=i;break;}}
         if(to>=0)a.go(to);
-    }
-    // ---- 플로팅 ----
-    private void floating(Canvas c,Pages.Page pg,int w,int h,long now){
-        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
-        Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
-        int shape=pg.shape,n=0;float fw=0,fh=0,best=-1;
-        for(int m:FloatPanel.counts(shape)){float mw=FloatPanel.width(shape,m,1),mh=FloatPanel.height(shape,m,1);if(mw<=0||mh<=0)continue;
-            float k=Math.min(w/mw,h/mh),cover=k*mw*k*mh;if(cover>best*1.02f){best=cover;n=m;fw=mw;fh=mh;}}   // the count that covers the most of this shape
-        if(n==0)return;
-        float k=Math.min(w/fw,h/fh);   // edge to edge on the shorter way
-        c.save();c.translate((w-fw*k)/2,(h-fh*k)/2);c.scale(k,k);FloatPanel.draw(c,shape,n,1,q,prof,now);c.restore();
     }
     // ---- 칸 배치 ----
     float cellW,cellH,top;
@@ -365,16 +376,19 @@ final class Board extends View {
         if(android.os.Build.VERSION.SDK_INT>=28){android.view.WindowInsets wi=getRootWindowInsets();android.view.DisplayCutout dc=wi==null?null:wi.getDisplayCutout();
             if(dc!=null){safe[0]=dc.getSafeInsetLeft();safe[1]=dc.getSafeInsetTop();safe[2]=dc.getSafeInsetRight();}}
     }
-    private String pageName(){Pages.Page pg=a.current();
+    /** A page's kind for its tile in the page list. */
+    private static String kind(Pages.Page pg){return pg.type==Pages.DASH?"계기판":pg.type==Pages.GAME?"게임":pg.type==Pages.PHONE?"폰 화면":"칸 배치";}
+    private String pageName(){return pageName(a.current());}
+    private static String pageName(Pages.Page pg){
         if(pg.type==Pages.DASH)return pg.screen>=0&&pg.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[pg.screen]:"계기판";
         if(pg.type==Pages.GAME)return Games.NAMES[Math.max(0,Math.min(Games.NAMES.length-1,pg.screen))];
-        if(pg.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(2,pg.screen))];
-        return pg.type==Pages.FLOAT?"플로팅":pg.name!=null&&!pg.name.isEmpty()?pg.name:"칸";}
+        if(pg.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(com.veloster.vehicle.PhonePage.NAMES.length-1,pg.screen))];
+        return pg.name!=null&&!pg.name.isEmpty()?pg.name:"칸";}
     private final com.veloster.vehicle.PhoneBar.Info info=new com.veloster.vehicle.PhoneBar.Info();
     private final long[] gaps=new long[3];
     private void fillInfo(long now){
         com.veloster.vehicle.PhoneBar.Info in=info;int lk=link(now);in.link=lk;
-        in.method=lk==1?"재생 파일":a.method;in.hz=lk==0||lk==1?rate:0;in.ms=lk==0&&a.rtt>=0?a.rtt/2:-1;
+        in.method=lk==1?(a.demoOn()?"데모":"재생 파일"):a.method;in.listOn=listOpen;in.hz=lk==0||lk==1?rate:0;in.ms=lk==0&&a.rtt>=0?a.rtt/2:-1;
         long g=Math.max(gaps[0],Math.max(gaps[1],gaps[2]));in.quality=lk!=0?0:g<150?4:g<300?3:g<700?2:1;
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
@@ -394,12 +408,19 @@ final class Board extends View {
             for(int i=0;i<n;i++){p.setColor(i==pg?0xffffff|Math.round(255*fade)<<24:0xffffff|Math.round(0x60*fade)<<24);c.drawCircle(x0+i*gap,h-8*dp,(i==pg?4:3)*dp,p);}}
     }
     private boolean menuHit(float x,float y){return com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
+    private boolean gearHit(float x,float y){return !editing&&com.veloster.vehicle.PhoneBar.gearAt(x,y,getWidth(),dp,safe[1]);}
 
     // ---- touch ----
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
     @Override public boolean onTouchEvent(MotionEvent e){
         Pages.Page pg=a.current();
         if(pg.type==Pages.GAME&&!editing&&a.games.touch(pg.screen,e.getActionMasked(),e.getX(),e.getY()-bar(),getWidth(),SystemClock.uptimeMillis()))return true;   // locked while moving, or the game's own tap
+        if(onReport()&&!listOpen){float y=e.getY()-bar();float[] L=report.list;   // the drive list scrolls up and down; sideways still turns the page
+            switch(e.getActionMasked()){
+                case MotionEvent.ACTION_DOWN:scrolling=false;scrollY0=e.getY();scroll0=report.scroll;break;
+                case MotionEvent.ACTION_MOVE:if(!scrolling&&Math.abs(e.getY()-scrollY0)>12*dp&&e.getX()>=L[0]&&e.getX()<=L[2]&&y>=L[1]-200*dp&&y<=L[3])scrolling=true;
+                    if(scrolling){report.scroll=scroll0-(e.getY()-scrollY0)*report.unit;invalidate();return true;}break;
+                default:if(scrolling){scrolling=false;return true;}break;}}
         if(!editing||pg.type!=Pages.FREE){if(editing&&pg.type!=Pages.FREE)editing=false;return gestures.onTouchEvent(e);}
         List<Pages.Tile> ts=pg.tiles;boolean port=portrait();int cols=Pages.cols(port),rows=Pages.rows(port);
         float x=e.getX(),y=e.getY();

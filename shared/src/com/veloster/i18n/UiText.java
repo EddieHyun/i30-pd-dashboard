@@ -556,6 +556,7 @@ public final class UiText {
         EN.put("노킹 센서 값은 버스에 없어","No knock-sensor value on the bus:");
         EN.put("누르고 있기","Hold");
         EN.put("누르기","Tap");
+        EN.put("누르기: 이동 · 길게: 편집","Tap: go · Hold: edit");
         EN.put("누르면 닫기 · 순정 내비 안내","Tap to close · stock navigation guidance");
         EN.put("누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨","Tap to switch · the USB CarPlay dongle does not work while it is on");
         EN.put("누르면 바로 바뀝니다 · 칸 값·스킨은 그대로","Applies at once · cells and skin stay");
@@ -617,6 +618,10 @@ public final class UiText {
         EN.put("대시보드 열기","Open the dashboard");
         EN.put("대전","Daejeon");
         EN.put("대칭","Sym");
+        EN.put("데모","Demo");
+        EN.put("데모 멈춤","Stop demo");
+        EN.put("데모 안 됨","no demo");
+        EN.put("데모 주행","Demo drive");
         EN.put("데미타스 브라운","Demitasse Brown");
         EN.put("데이터 메모리 오류","Data memory error");
         EN.put("도구","Tools");
@@ -728,6 +733,7 @@ public final class UiText {
         EN.put("루트 실행 도구(amossu)를 읽지 못했습니다","Could not read the root tool (amossu)");
         EN.put("루트 작업이 끝나지 않았습니다: ","The root step did not finish: ");
         EN.put("리미터 (시험)","Rev limiter (trial)");
+        EN.put("리포트","Report");
         EN.put("링","Ring");
         EN.put("마리나 블루","Marina Blue");
         EN.put("마젠타","Magenta");
@@ -805,12 +811,14 @@ public final class UiText {
         EN.put("반응 시간","Reaction");
         EN.put("받기 실패","Download failed");
         EN.put("받는 중","Downloading");
+        EN.put("받은 값 없음","Nothing received");
         EN.put("받은 것 없음","None received");
         EN.put("밤","Night");
         EN.put("밤 밝기","Night brightness");
         EN.put("밤 색감 고르기","Choose the night look");
         EN.put("밤 판단","Night");
         EN.put("밤에 어둡게","Dim at night");
+        EN.put("방금","Just now");
         EN.put("방금 0→100 기록이 나왔어요!","A new 0-100 time!");
         EN.put("배경","Scene");
         EN.put("배기","Exhaust");
@@ -912,6 +920,7 @@ public final class UiText {
         EN.put("부하 %","Load %");
         EN.put("부하율","LOAD");
         EN.put("분","min");
+        EN.put("분 전"," min ago");
         EN.put("불러오는 중…","Loading…");
         EN.put("불투명","Opaque");
         EN.put("브레이크","Brake");
@@ -1133,6 +1142,7 @@ public final class UiText {
         EN.put("시간 그래프","Values over time");
         EN.put("시간 끝","Time up");
         EN.put("시간 요금 · %d초당 100원","Time fare · 100 won per %d s");
+        EN.put("시간 전"," h ago");
         EN.put("시간 초과 · 취소됨","Timed out · disarmed");
         EN.put("시계 12시간","12-hour clock");
         EN.put("시계가 아직 맞지 않습니다. 날짜를 직접 넣어 주세요","The clock is not set yet. Enter the date by hand");
@@ -1303,6 +1313,7 @@ public final class UiText {
         EN.put("연결 안내","Connection guide");
         EN.put("연결 점검","Connections");
         EN.put("연결 중","Connected");
+        EN.put("연결 후 주행하면 생김","Appears after a connected drive");
         EN.put("연결됨","Connected");
         EN.put("연료","Fuel");
         EN.put("연료 L/h","Fuel L/h");
@@ -1328,6 +1339,7 @@ public final class UiText {
         EN.put("연료 펌프 제어 회로 단선","Fuel pump control circuit open");
         EN.put("연료소모","Fuel rate");
         EN.put("연료필터","Fuel filter");
+        EN.put("연비","Economy");
         EN.put("연비·연료비","Economy · fuel cost");
         EN.put("연타 · 5번","Rapid · 5 taps");
         EN.put("연하게","Light");
@@ -1532,7 +1544,9 @@ public final class UiText {
         EN.put("이미 페어링된 기기입니다. 실제 연결은 해당 앱에서 진행하세요.","Already paired. Use the relevant app to connect.");
         EN.put("이미 페어링된 기기입니다. 프로필 연결은 해당 앱에서 진행하세요.","Already paired. Connect the required profile from the relevant app.");
         EN.put("이번","This run");
+        EN.put("이번 달","This month");
         EN.put("이번 랩 / 지난 랩","this lap / last lap");
+        EN.put("이번 주","This week");
         EN.put("이번 주기 저압 경고","Low-pressure warnings this period");
         EN.put("이번 주행","This drive");
         EN.put("이번 주행 연료비","Trip fuel cost");
@@ -1547,6 +1561,7 @@ public final class UiText {
         EN.put("인텐스 블루","Intense Blue");
         EN.put("인텐스 카퍼","Intense Copper");
         EN.put("일"," d");
+        EN.put("일 전"," d ago");
         EN.put("일반","Normal");
         EN.put("일반 USB 모드로 돌아갑니다. 연결된 PC·파이는 끊깁니다.","Returns to normal USB mode. A connected PC or Pi is cut off.");
         EN.put("일반 블루투스(Classic)를 사용합니다. BLE 검색과 GPS 데이터 수신 기능은 포함하지 않습니다.","Uses Classic Bluetooth. BLE discovery and GPS data reception are not included.");
@@ -1748,6 +1763,7 @@ public final class UiText {
         EN.put("주행 가능 · 평균","Range · average");
         EN.put("주행 거리 km","Distance km");
         EN.put("주행 기록","Drive records");
+        EN.put("주행 리포트","Drive report");
         EN.put("주행 모드","Drive mode");
         EN.put("주행 모드 색","Drive mode colour");
         EN.put("주행 시간","Trip time");
@@ -2092,6 +2108,7 @@ public final class UiText {
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
         EN.put("폰 정비 기록: ","Phone service record: ");
+        EN.put("폰 화면","Phone page");
         EN.put("폴라 화이트","Polar White");
         EN.put("표시 항목","Signal");
         EN.put("표시할 설치 앱이 없습니다. 앱 설치 뒤 다시 열거나 목록 편집에서 선택하세요.","No installed apps to show. Reopen after installing an app or select one in Edit app list.");
@@ -2195,6 +2212,7 @@ public final class UiText {
         EN.put("흰 네모 숫자","White boxed numbers");
         EN.put("흰색","White");
         EN.put("힘껏 가속하는 중!","Full acceleration!");
+        EN.put("＋ 추가","＋ Add");
         KO.put("가장자리 버튼 + 알림 / Floating + notification","가장자리 버튼 + 알림");
         KO.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경");
         KO.put("내 앱 / My Apps","내 앱");

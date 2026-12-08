@@ -34,7 +34,7 @@ public final class PhoneBarTest {
                 new java.io.File(out).mkdirs();javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"bar_"+link+"_"+(int)w+".png"));}
         }
         in.link=0;PhoneBar b=PhoneBar.layout(in,411,48,0,0);
-        check(b.wd[PhoneBar.HZ]>0&&b.wd[PhoneBar.MS]>0,"a 411 dp portrait phone keeps the rate and the delay");
+        check(b.wd[PhoneBar.HZ]>0&&b.wd[PhoneBar.SET]>0&&b.wd[PhoneBar.MENU]>0,"a 411 dp portrait phone keeps the rate, ☷ and ⚙ (the delay gives way to the gear, owner 2026-12-08)");
         b=PhoneBar.layout(in,280,48,0,0);check(b.wd[PhoneBar.HZ]==0||b.wd[PhoneBar.SPEED]>0,"the rate goes before the speed");
         b=PhoneBar.layout(in,731,48,0,0);check(b.wd[PhoneBar.CLOCK]>0&&b.wd[PhoneBar.GEAR]>0&&b.wd[PhoneBar.PAGE]>0,"landscape: gear, clock, page name");
         check(PhoneBar.height(411)==48&&PhoneBar.height(800)>48,"a thumb's 48 dp, taller on a tablet");

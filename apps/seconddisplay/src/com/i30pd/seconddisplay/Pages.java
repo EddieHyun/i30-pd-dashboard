@@ -8,12 +8,14 @@ import java.util.Locale;
 import java.util.Map;
 
 /** The phone's pages, two sets: landscape and portrait (turning the phone shows the other set; each keeps its own page).
- *  A page is a dashboard screen (ClusterPicker number, drawn by PitRenderer), a floating-window shape (FloatPanel), or
+ *  A page is a dashboard screen (ClusterPicker number, drawn by PitRenderer), (FLOAT: a floating shape, no longer offered: dropped when read), or
  *  tiles on a grid: landscape 12 x 6 cells, portrait 6 x 12. A tile is a number, a bar, a graph over the last minute or
  *  the gear; one tile drawer serves both sets, only the placement differs. Saved, exported and imported as JSON.
  *  Plain Java: host-tested. */
 public final class Pages {
-    public static final int DASH=0,FLOAT=1,FREE=2,PHONE=3,GAME=4;   // GAME: screen = Games.SMOOTH / LAP   // PHONE: 주행 · 성능 · 상태 (PhonePage), screen = which
+    public static final int DASH=0,FLOAT=1,FREE=2,PHONE=3,GAME=4;
+    /** PhonePage.REPORT (kept here too: this class runs in the host tests without the drawing). */
+    public static final int REPORT=3;   // GAME: screen = Games.SMOOTH / LAP   // PHONE: 주행 · 성능 · 상태 (PhonePage), screen = which
     public static final int LAND_COLS=12,LAND_ROWS=6,PORT_COLS=6,PORT_ROWS=12;
     public static int cols(boolean portrait){return portrait?PORT_COLS:LAND_COLS;}
     public static int rows(boolean portrait){return portrait?PORT_ROWS:LAND_ROWS;}
@@ -180,9 +182,8 @@ public final class Pages {
      *  클래식 · 택시. */
     public static Pages defaults(){
         Pages p=new Pages();
-        for(int k=0;k<3;k++){p.land.add(phone(k));p.port.add(phone(k));}
+        for(int k=0;k<4;k++){p.land.add(phone(k));p.port.add(phone(k));}   // 3: 리포트 (2026-12-08)
         for(int s:new int[]{5,3,8,ClusterPicker.TAXI,0})p.land.add(dash(s,landRows(s)));
-        Page fl=new Page();fl.type=FLOAT;fl.shape=1;p.land.add(fl);
         for(int s:new int[]{0,3,5,8,ClusterPicker.TAXI})p.port.add(dash(s,portRows(s)));
         return p;
     }
@@ -301,6 +302,11 @@ public final class Pages {
         for(java.util.Iterator<Page> i=set.iterator();i.hasNext();){Page p=i.next();if(p.type==FREE&&(p.name.equals("기본")||p.name.equals("주행")||p.name.equals("그래프")))i.remove();}
         for(int k=2;k>=0;k--)set.add(0,phone(k));
     }
+    /** 리포트 (2026-12-08) into a set saved before it: after the phone's own pages. False when it was there. */
+    public static boolean addReport(List<Page> set){
+        int at=0;for(int i=0;i<set.size();i++){Page p=set.get(i);if(p.type==PHONE){if(p.screen==REPORT)return false;at=i+1;}}
+        set.add(at,phone(REPORT));return true;
+    }
     @SuppressWarnings("unchecked")
     private static boolean pages(Object ps,List<Page> out,boolean portrait){
         if(!(ps instanceof List))return false;
@@ -316,7 +322,7 @@ public final class Pages {
                 x.key=str(tm.get("key"));x.name=str(tm.get("name"));x.hi=dbl(tm.get("hi"));x.lo=dbl(tm.get("lo"));x.min=dbl(tm.get("min"));x.max=dbl(tm.get("max"));x.sound=!Boolean.FALSE.equals(tm.get("sound"));
                 x.kind=Math.max(0,java.util.Arrays.asList(KINDS).indexOf(str(tm.get("kind"))));
                 if(set(p.tiles,x,num(tm.get("x"),0),num(tm.get("y"),0),num(tm.get("w"),3),num(tm.get("h"),2),cols(portrait),rows(portrait)))p.tiles.add(x);}   // an overlapping one is dropped
-            out.add(p);}
+            if(p.type!=FLOAT)out.add(p);}   // 플로팅 left the phone app (owner 2026-12-08): a saved or imported one is dropped quietly
         return !out.isEmpty();
     }
     private static String str(Object o){return o==null?"":String.valueOf(o);}

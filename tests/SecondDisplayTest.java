@@ -47,9 +47,15 @@ public final class SecondDisplayTest {
 
     static void pages(){
         Pages p=Pages.defaults();
-        check(p.land.size()==9&&p.port.size()==8,"defaults: 9 landscape, 8 portrait");
-        for(int k=0;k<3;k++)check(p.land.get(k).type==Pages.PHONE&&p.land.get(k).screen==k&&p.port.get(k).type==Pages.PHONE&&p.port.get(k).screen==k,"주행 · 성능 · 상태 first");
-        check(p.land.get(3).screen==5&&p.land.get(8).type==Pages.FLOAT,"then the dashboard's, the floating card last");
+        check(p.land.size()==9&&p.port.size()==9,"defaults: 9 landscape, 9 portrait");
+        for(int k=0;k<4;k++)check(p.land.get(k).type==Pages.PHONE&&p.land.get(k).screen==k&&p.port.get(k).type==Pages.PHONE&&p.port.get(k).screen==k,"주행 · 성능 · 상태 · 리포트 first");
+        check(p.land.get(4).screen==5&&p.land.get(4).type==Pages.DASH,"then the dashboard's");
+        for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))check(pg.type!=Pages.FLOAT,"no floating page (owner 2026-12-08)");
+        // a set saved with a floating page: dropped quietly when read, the rest kept; 리포트 added once after the phone's pages
+        Pages flo=Pages.parse("{\"land\":[{\"type\":\"phone\",\"screen\":0},{\"type\":\"float\",\"shape\":1},{\"type\":\"dash\",\"screen\":5}],\"port\":[{\"type\":\"float\",\"shape\":2}]}");
+        check(flo.land.size()==2&&flo.land.get(1).type==Pages.DASH,"floating dropped from a saved set: "+flo.land.size());
+        check(!flo.port.isEmpty()&&flo.port.get(0).type!=Pages.FLOAT,"a set of only a floating page falls back to the defaults");
+        check(Pages.addReport(flo.land)&&flo.land.get(1).type==Pages.PHONE&&flo.land.get(1).screen==Pages.REPORT&&!Pages.addReport(flo.land),"리포트 added once, after the phone pages");
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))check(pg.type!=Pages.FREE,"no tile page by default");
         cuts(p);
         for(int s:Pages.dashScreens())check(s!=1&&s!=2&&s!=28&&s!=29&&s!=31,"no 게이지·그래프·own views: "+s);
@@ -111,7 +117,7 @@ public final class SecondDisplayTest {
         check(n==10&&Pages.rowsFor(25,true)==null&&Pages.rowsFor(25,false)==null,"전체 조망 · F1 · 레이스 · 클래식 · 택시 placed both ways; others whole");
         List<float[]> w=Pages.cut(null,1080,648);check(w.size()==3&&w.get(2)[4]==0&&w.get(2)[5]==0&&Math.abs(w.get(2)[7]-648)<.01,"whole at 5:3: exactly the screen");
         w=Pages.cut(null,1920,1080);check(Math.abs(w.get(2)[7]-1080)<.01&&Math.abs(w.get(2)[4]-60)<.01&&w.get(1)[6]==1920,"whole on 16:9: full height, the sides from its own edge band");
-        Pages q=Pages.parse(p.toJson());check(q.port.get(4).rows.length==7&&q.port.get(4).rows[1][0]==.7f,"rows kept in JSON");
+        Pages q=Pages.parse(p.toJson());check(q.port.get(5).rows.length==7&&q.port.get(5).rows[1][0]==.7f,"rows kept in JSON");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"dash\",\"screen\":3,\"rows\":[[1,0,0,\"x\",10,5],[0,1,1,1,1],[1,2]]}]}");
         check(o.port.get(3).rows.length==1&&o.port.get(3).rows[0].length==5&&o.port.get(3).rows[0][3]==0,"bad rows: a stray number dropped, share 0 or too short skipped");
     }

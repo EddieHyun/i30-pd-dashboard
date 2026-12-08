@@ -9,8 +9,8 @@ import android.graphics.Typeface;
  *  G circle, MAX lines from Telemetry.Peak and DriveStats) laid out for the phone's own shape, any ratio, edge to edge: drawn
  *  in units where the short side is 480. Draws the published state only (CarEngine.state, CarEngine.stats). */
 public final class PhonePage extends ClusterKit {
-    public static final int DRIVE=0,PERF=1,STATUS=2;
-    public static final String[] NAMES={"주행","성능","상태"};
+    public static final int DRIVE=0,PERF=1,STATUS=2,REPORT=3;   // REPORT: ReportPage (Board draws it)
+    public static final String[] NAMES={"주행","성능","상태","리포트"};
     /** The car's 변속 목표 rpm (RemoteConfig), 0: the redline. */
     public static int shiftTarget;
     private static final PhonePage P=new PhonePage();
