@@ -67,8 +67,8 @@ final class FloatPane {
         if(FloatSettings.row("float_power_strip")!=null)c.addView(new Toggle("파워 밴드 띠"){boolean on(){return get("float_power_strip")!=0;}void flip(){put("float_power_strip",on()?0:1);}});
         heading(c,"색감");
         c.addView(new Toggle("계기판 따라"){boolean on(){return get("float_skin")<0;}void flip(){put("float_skin",on()?0:-1);}});
-        c.addView(new Chips(3,0){String[] names(){return FloatSettings.row("float_dn").names;}int value(){return get("float_skin")<0?-1:get("float_dn");}boolean dim(){return get("float_skin")<0||FloatPanel.round(shape());}void pick(int i){if(!dim())put("float_dn",i);}});
-        c.addView(skinRow("float_skin_day","낮 색"));c.addView(skinRow("float_skin_night","밤 색"));
+        c.addView(new Chips(3,0){String[] names(){return FloatSettings.row("float_dn").names;}int value(){return get("float_skin")<0?-1:get("float_dn");}boolean dim(){return get("float_skin")<0||FloatPanel.round(shape());}void pick(int i){if(!dim()){side=-1;put("float_dn",i);}}});
+        swatches(c,"float_skin_day","낮 색",com.veloster.vehicle.DayNight.DAY);swatches(c,"float_skin_night","밤 색",com.veloster.vehicle.DayNight.NIGHT);
         heading(c,"칸 값");
         cells=new LinearLayout(a);cells.setOrientation(LinearLayout.VERTICAL);c.addView(cells);fillCells();
         scroll=new ScrollView(a);scroll.addView(c);
@@ -82,13 +82,19 @@ final class FloatPane {
         return root;
     }
     private void heading(LinearLayout c,String t){c.addView(look.row("## "+t,null,false));}
-    private View skinRow(final String key,final String name){
-        final LinearLayout box=new LinearLayout(a);
-        Runnable r=new Runnable(){String was;public void run(){
-            SoundSettings.Row row=FloatSettings.row(key);int v=SoundSettings.get(d(),row);boolean dim=get("float_skin")<0||FloatPanel.round(shape());
-            String t=(dim?"· ":"")+name+" — "+SoundSheet.value(row,v);if(t.equals(was))return;was=t;box.removeAllViews();
-            box.addView(look.row(t,dim?null:new View.OnClickListener(){public void onClick(View x){s.edit(FloatSettings.row(key));}},false),new LinearLayout.LayoutParams(-1,-2));}};
-        syncs.add(r);return box;
+    /** The side (DayNight.DAY / NIGHT) whose look was picked last: the preview shows that side; -1: as now (자동 / 낮 / 밤). */
+    private int side=-1;
+    /** 낮 색 / 밤 색 as swatches: the window in its shape now, drawn in each look; dimmed while 계기판 따라 or 원형 게이지. */
+    private void swatches(LinearLayout c,final String key,final String name,final int dn){
+        c.addView(look.row("## "+name,null,false));
+        c.addView(new Pics(FloatSettings.row(key).names.length,96,80){
+            int sel(){return get(key);}
+            String name(int i){return FloatSettings.row(key).names[i];}
+            boolean dim(){return get("float_skin")<0||FloatPanel.round(shape());}
+            void pic(Canvas g,int i,float w,float h){SoundSheet.onPanel(d());FloatPanel.skin=0;FloatPanel.dn=dn;if(dn==com.veloster.vehicle.DayNight.DAY)FloatPanel.skinDay=i;else FloatPanel.skinNight=i;
+                int f=shape();window(g,f,FloatPanel.fitCount(f,get("float_count")),1,w,h,1f,FloatPanel.example());SoundSheet.onPanel(d());}
+            int key(){return shape()*31+lookKey();}
+            void tap(int i){side=dn;put(key,i);}});
     }
     /** The cells: each drawn as the window draws it, a tap picks it; under them its value and graph. */
     private int cellsFor=-1;
@@ -137,7 +143,7 @@ final class FloatPane {
         @Override protected void onDraw(Canvas g){
             int w=getWidth(),h=getHeight();p.setStyle(Paint.Style.FILL);p.setColor(col(0xff0b0f12));g.drawRect(0,0,w,h,p);
             p.setColor(col(Sheet.LINE));g.drawRect(0,h-Math.max(1,dp),w,h,p);g.drawRect(w-Math.max(1,dp),0,w,h,p);
-            SoundSheet.onPanel(d());int f=shape(),n=FloatPanel.count,sz=FloatPanel.size;boolean live=a.fresh();
+            SoundSheet.onPanel(d());if(side>=0&&FloatPanel.skin>=0)FloatPanel.dn=side;int f=shape(),n=FloatPanel.count,sz=FloatPanel.size;boolean live=a.fresh();
             float fw=FloatPanel.width(f,n,sz),fh=FloatPanel.height(f,n,sz),aw=w-px(24),ah=h-px(48);
             if(fw>0&&fh>0){k=Math.min(1.4f*dp,Math.min(aw/fw,ah/fh));ox=(w-fw*k)/2;oy=px(12)+(ah-fh*k)/2;
                 g.save();g.translate(ox,oy);g.scale(k,k);
@@ -147,7 +153,7 @@ final class FloatPane {
                 else{float[][] cr=FloatPanel.cellRects(f,n,sz);if(cell<cr.length){float[] r=cr[cell];p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*dp);p.setColor(col(Sheet.BLUE));
                     if(FloatPanel.round(f))g.drawCircle(ox+(r[0]+r[2])/2*k,oy+(r[1]+r[3])/2*k,(r[2]-r[0])/2*k,p);else g.drawRect(ox+r[0]*k+dp,oy+r[1]*k+dp,ox+r[2]*k-dp,oy+r[3]*k-dp,p);p.setStyle(Paint.Style.FILL);}}}
             boolean off=get("float_shape")==FloatPanel.OFF;   // off: dimmed, and the line under it says so
-            text(g,off?tr("꺼짐 · 켤 때 이 모양"):tr(live?"차 값":"예시 값")+" · "+tr("칸을 누르면 고르기"),px(12),h-px(12),12,off?Sheet.WHITE:Sheet.MUTED,Paint.Align.LEFT);
+            text(g,off?tr("꺼짐 · 켤 때 이 모양"):tr(live?"차 값":"예시 값")+(side>=0&&FloatPanel.skin>=0?" · "+tr(side==com.veloster.vehicle.DayNight.DAY?"낮 색":"밤 색"):"")+" · "+tr("칸을 누르면 고르기"),px(12),h-px(12),12,off?Sheet.WHITE:Sheet.MUTED,Paint.Align.LEFT);
             if(live)postInvalidateDelayed(250);   // the car's readings move; the example stays still
         }
         @Override public boolean onTouchEvent(MotionEvent e){
@@ -229,7 +235,8 @@ final class FloatPane {
         final int n,minW,tileH;Bitmap bmp;int bmpKey;
         Pics(int n,int minW,int tileH){this.n=n;this.minW=minW;this.tileH=tileH;setLayoutParams(lp(-2));}
         abstract int sel();abstract String name(int i);abstract void pic(Canvas g,int i,float w,float h);abstract int key();abstract void tap(int i);
-        int state(){return sel()*1000003+key();}
+        boolean dim(){return false;}
+        int state(){return (sel()*1000003+key())*2+(dim()?1:0);}
         int cols(int w){return Math.max(1,(int)(w/(minW*dp)));}
         @Override protected void onMeasure(int ws,int hs){int w=View.MeasureSpec.getSize(ws),c=cols(w),rows=(n+c-1)/c;setMeasuredDimension(w,Math.round(rows*(tileH+6)*dp));}
         @Override protected void onDraw(Canvas g){
@@ -239,11 +246,12 @@ final class FloatPane {
                 for(int i=0;i<n;i++){float l=(i%cs)*(cw+6*dp),t=(i/cs)*(tileH+6)*dp;boolean on=i==s;box(c,l,t,l+cw,t+tileH*dp,on,false);
                     text(c,tr(name(i)),l+8*dp,t+17*dp,12,on?Sheet.BLUE:Sheet.MUTED,true,Paint.Align.LEFT,cw-14*dp);
                     c.save();c.translate(l+6*dp,t+22*dp);c.clipRect(0,0,cw-12*dp,(tileH-28)*dp);pic(c,i,cw-12*dp,(tileH-28)*dp);c.restore();}
+                if(dim()){p.setStyle(Paint.Style.FILL);p.setColor(0xb0000000|col(0xff040506)&0xffffff);c.drawRect(0,0,w,h,p);}   // not in use now: seen, not picked
                 bmpKey=key;}
             g.drawBitmap(bmp,0,0,null);}
         @Override public boolean onTouchEvent(MotionEvent e){
             if(e.getActionMasked()==MotionEvent.ACTION_UP){int cs=cols(getWidth());float cw=(getWidth()-(cs-1)*6*dp)/cs;
-                int i=(int)(e.getY()/((tileH+6)*dp))*cs+(int)(e.getX()/(cw+6*dp));if(i>=0&&i<n)tap(i);}
+                int i=(int)(e.getY()/((tileH+6)*dp))*cs+(int)(e.getX()/(cw+6*dp));if(i>=0&&i<n&&!dim())tap(i);}
             return true;}
         @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();if(bmp!=null){bmp.recycle();bmp=null;}}
     }

@@ -36,13 +36,15 @@ public final class PhoneBarTest {
         // the battery never pushes out another piece (owner 2026-12-08): every width, with and without it, the same pieces shown
         for(float w:widths)for(int link=0;link<4;link++){in.link=link;float h=PhoneBar.height(Math.min(w,w>600?411:w));
             in.batt=-1;PhoneBar b0=PhoneBar.layout(in,w,h,0,0);float[] w0=b0.wd.clone();in.batt=85;PhoneBar b1=PhoneBar.layout(in,w,h,0,0);
-            for(int i=0;i<PhoneBar.N;i++)if(!PhoneBar.SPARE[i]&&i!=PhoneBar.BATT&&i!=PhoneBar.BPCT)check(w0[i]==b1.wd[i],w+"dp: the battery pushed out piece "+i);
+            for(int i=0;i<PhoneBar.N;i++)if(b1.tight==0?!PhoneBar.SPARE[i]&&i!=PhoneBar.BATT&&i!=PhoneBar.BPCT:i==PhoneBar.LINK||i==PhoneBar.SPEED||i==PhoneBar.MENU||i==PhoneBar.SET||i==PhoneBar.LOGO)check((w0[i]>0)==(b1.wd[i]>0),w+"dp link "+link+": the battery pushed out piece "+i+" "+java.util.Arrays.toString(w0)+" / "+java.util.Arrays.toString(b1.wd)+" tight "+b1.tight);
             check(b1.wd[PhoneBar.BPCT]==0||b1.wd[PhoneBar.BATT]>0,w+"dp: the percent only with the icon");}
-        in.link=0;in.batt=85;
-        for(float w:new float[]{360,393,411,640,731,850,914}){PhoneBar bb=PhoneBar.layout(in,w,48,0,0);StringBuilder sb=new StringBuilder();for(int i=0;i<PhoneBar.N;i++)sb.append(bb.wd[i]>0?Math.round(bb.wd[i])+" ":"- ");System.out.println("battery at "+w+" dp: "+sb);}
-        check(PhoneBar.layout(in,393,48,0,0).wd[PhoneBar.BATT]>0&&PhoneBar.layout(in,411,48,0,0).wd[PhoneBar.BATT]>0,"portrait (393, 411 dp): the icon; 360 dp has no room for it");
+        in.link=0;in.batt=85;in.speed=87;
+        for(float w:new float[]{320,360,393,411,640,731,850,914}){PhoneBar bb=PhoneBar.layout(in,w,48,0,0);StringBuilder sb=new StringBuilder();for(int i=0;i<PhoneBar.N;i++)sb.append(bb.wd[i]>0?Math.round(bb.wd[i])+" ":"- ");System.out.println("battery at "+w+" dp: "+sb+" tight "+bb.tight);}
+        for(float w:new float[]{300,320,340,360,393,411})for(int link=0;link<4;link++){in.link=link;PhoneBar bb=PhoneBar.layout(in,w,48,0,0);   // owner 2026-12-08: Mi A1 portrait is 360 dp
+            check(bb.wd[PhoneBar.BATT]>0&&bb.wd[PhoneBar.LINK]>0&&bb.wd[PhoneBar.SPEED]>0&&bb.wd[PhoneBar.MENU]>0&&bb.wd[PhoneBar.SET]>0,w+" dp link "+link+": the battery, link, speed and both buttons");}
+        in.link=0;check(PhoneBar.layout(in,411,48,0,0).tight==0,"411 dp: nothing squeezed");
         check(PhoneBar.layout(in,731,48,0,0).wd[PhoneBar.BATT]>0&&PhoneBar.layout(in,914,48,0,0).wd[PhoneBar.BPCT]>0,"landscape 16:9 the icon, 20:9 with the percent");
-        if(out!=null)for(int[] v:new int[][]{{85,1},{62,0},{9,0}})for(float w:new float[]{411,731,914}){in.batt=v[0];in.charging=v[1]!=0;float dp=2.625f,hh=PhoneBar.height(Math.min(w,w>600?411:w));
+        if(out!=null)for(int[] v:new int[][]{{85,1},{62,0},{9,0}})for(float w:new float[]{320,360,411,731,914}){in.batt=v[0];in.charging=v[1]!=0;float dp=2.625f,hh=PhoneBar.height(Math.min(w,w>600?411:w));
             int pw=Math.round(w*dp),ph=Math.round(hh*dp);BufferedImage img=new BufferedImage(pw,ph,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
             g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             PhoneBar.draw(new android.graphics.Canvas(g),pw,w>600?411*dp:ph*20,dp,0,0,0,in,1000);javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"batt_"+v[0]+(v[1]!=0?"c":"")+"_"+(int)w+".png"));}

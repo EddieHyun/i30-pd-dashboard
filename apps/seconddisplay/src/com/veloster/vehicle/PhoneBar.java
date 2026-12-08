@@ -60,20 +60,33 @@ public final class PhoneBar extends ClusterKit {
         synchronized(P){return P.wd[SET]>0&&px>=(P.x[SET]-GAP/2)*dp&&py<=top+P.H*dp;}
     }
 
+    /** How much the bar squeezed to fit the battery (owner 2026-12-08: the charging state always shows, even on a 360 dp
+     *  portrait phone): 0 none, 1 gaps 4 dp, 2 + the Hz unit gone (and the rate may go), 3 + km/h small, 4 + km/h gone (and the signal bars may go). Only when the battery
+     *  icon does not fit otherwise; the link, the speed's digits and the buttons stay as they are. */
+    int tight;
+    private float gap(){return tight>0?4:GAP;}
+    private String hzUnit(){return tight>=2?"":"Hz";}
+    private float speedUnit(){return tight>=4?0:tight==3?9:12;}
+    /** What the battery may push out: SPARE, squeezed also the rate (its unit gone first), at the last step the signal bars. */
+    private boolean spare(int i){return SPARE[i]||tight>=2&&i==HZ||tight>=4&&i==SIGNAL;}
     private float place(float w,float l,float r){
+        for(tight=0;tight<=4;tight++){float a=place1(w,l,r);if(in.batt<0||wd[BATT]>0)return a;}
+        tight=0;return place1(w,l,r);   // no room even squeezed (under ~250 dp): the bar as without the battery
+    }
+    private float place1(float w,float l,float r){
         for(int i=0;i<N;i++)wd[i]=need(i);
         float avail=w-l-r-2*PAD,bw=wd[BATT],pw=wd[BPCT];wd[BATT]=wd[BPCT]=0;
         while(total()>avail){int drop=-1;for(int i=0;i<N;i++)if(wd[i]>0&&PRI[i]>0&&(drop<0||PRI[i]>=PRI[drop]))drop=i;if(drop<0)break;wd[drop]=0;}
         if(bw>0){float[] was=wd.clone();wd[BATT]=bw;
-            while(total()>avail){int drop=-1;for(int i=0;i<N;i++)if(wd[i]>0&&SPARE[i]&&(drop<0||PRI[i]>=PRI[drop]))drop=i;if(drop<0)break;wd[drop]=0;}
+            while(total()>avail){int drop=-1;for(int i=0;i<N;i++)if(wd[i]>0&&spare(i)&&(drop<0||PRI[i]>=PRI[drop]))drop=i;if(drop<0)break;wd[drop]=0;}
             if(total()>avail)System.arraycopy(was,0,wd,0,N);
             else{wd[BPCT]=pw;if(total()>avail)wd[BPCT]=0;}}
-        float a=l+PAD;for(int i=0;i<=REC;i++)if(wd[i]>0){x[i]=a;a+=wd[i]+GAP;}
-        float b=w-r-PAD;for(int i=SET;i>=GEAR;i--)if(wd[i]>0){b-=wd[i];x[i]=b;b-=GAP;}
+        float a=l+PAD;for(int i=0;i<=REC;i++)if(wd[i]>0){x[i]=a;a+=wd[i]+gap();}
+        float b=w-r-PAD;for(int i=SET;i>=GEAR;i--)if(wd[i]>0){b-=wd[i];x[i]=b;b-=gap();}
         if(wd[PAGE]>0){float m=(w-wd[PAGE])/2;x[PAGE]=Math.max(a,Math.min(m,b-wd[PAGE]));}
         return a;
     }
-    private float total(){float t=0;int n=0;for(float v:wd)if(v>0){t+=v;n++;}return t+Math.max(0,n-1)*GAP;}
+    private float total(){float t=0;int n=0;for(float v:wd)if(v>0){t+=v;n++;}return t+Math.max(0,n-1)*gap();}
     private float linkW(){return 12+8+6+width(t(STATE[in.link]),14,Typeface.DEFAULT_BOLD)+12;}
     private float need(int i){
         switch(i){
@@ -81,15 +94,15 @@ public final class PhoneBar extends ClusterKit {
             case LINK:return linkW();
             case SIGNAL:return in.link==1?0:22;
             case METHOD:return in.method.isEmpty()?0:width(t(in.method),13,Typeface.DEFAULT);
-            case HZ:return width("88",18,Typeface.DEFAULT_BOLD)+4+width("Hz",12,Typeface.DEFAULT);
+            case HZ:return width("88",18,Typeface.DEFAULT_BOLD)+(hzUnit().isEmpty()?0:4+width("Hz",12,Typeface.DEFAULT));
             case MS:return width("888",18,Typeface.DEFAULT_BOLD)+4+width("ms",12,Typeface.DEFAULT);
             case REC:return in.rec?width("● REC",13,Typeface.DEFAULT_BOLD):0;
             case PAGE:return in.page.isEmpty()?0:width(t(in.page),15,Typeface.DEFAULT_BOLD)+28;
             case GEAR:return in.gear.isEmpty()?0:Math.max(H-12,width("M8",18,Typeface.DEFAULT_BOLD)+16);
-            case SPEED:return width("888",24,Typeface.DEFAULT_BOLD)+4+width(in.unit,12,Typeface.DEFAULT);
+            case SPEED:return width("888",24,Typeface.DEFAULT_BOLD)+(speedUnit()==0?0:4+width(in.unit,speedUnit(),Typeface.DEFAULT));
             case CLOCK:return in.clock.isEmpty()?0:width("88:88",18,Typeface.DEFAULT_BOLD);
             case BATT:return in.batt<0?0:24;
-            case BPCT:return in.batt<0?0:width("100",15,Typeface.DEFAULT_BOLD)+2+width("%",11,Typeface.DEFAULT)-GAP+3;   // pulled to the icon (its GAP less 3)
+            case BPCT:return in.batt<0?0:width("100",15,Typeface.DEFAULT_BOLD)+2+width("%",11,Typeface.DEFAULT)-gap()+3;   // pulled to the icon (its gap less 3)
             case SET:return in.editing?0:44;
             default:return in.editing?72:44;
         }
@@ -106,12 +119,12 @@ public final class PhoneBar extends ClusterKit {
         if(wd[SIGNAL]>0){float sx=x[SIGNAL];int col=in.link==0?OK:in.link==2?AMBER:danger();
             for(int k=0;k<4;k++){float bh=6+k*4;fill(c,sx+k*5.5f,cy+9-bh,sx+k*5.5f+3.5f,cy+9,k<in.quality?col:0xff2a3033);}}
         if(wd[METHOD]>0)text(c,t(in.method),x[METHOD],base-1,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
-        if(wd[HZ]>0)unit(c,x[HZ]+wd[HZ],base,String.valueOf(in.hz),"Hz",18,in.link==0||in.link==1?WHITE:MUTED);
-        if(wd[MS]>0)unit(c,x[MS]+wd[MS],base,in.ms<0?"—":String.valueOf(Math.min(999,in.ms)),"ms",18,in.ms>300?AMBER:WHITE);
+        if(wd[HZ]>0)unit(c,x[HZ]+wd[HZ],base,String.valueOf(in.hz),hzUnit(),12,18,in.link==0||in.link==1?WHITE:MUTED);
+        if(wd[MS]>0)unit(c,x[MS]+wd[MS],base,in.ms<0?"—":String.valueOf(Math.min(999,in.ms)),"ms",12,18,in.ms>300?AMBER:WHITE);
         if(wd[REC]>0)text(c,"● REC",x[REC],base-1,13,danger(),Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
         if(wd[PAGE]>0){button(c,x[PAGE],t,wd[PAGE],b-t,true);text(c,t(in.page),x[PAGE]+wd[PAGE]/2,base,15,BLUE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
         if(wd[GEAR]>0){button(c,x[GEAR],t,wd[GEAR],b-t,false);bold(c,in.gear,x[GEAR]+wd[GEAR]/2,base+1,18,WHITE,Paint.Align.CENTER);}
-        if(wd[SPEED]>0)unit(c,x[SPEED]+wd[SPEED],base+2,fmt("%.0f",in.speed),in.unit,24,WHITE);
+        if(wd[SPEED]>0)unit(c,x[SPEED]+wd[SPEED],base+2,fmt("%.0f",in.speed),speedUnit()==0?"":in.unit,speedUnit(),24,WHITE);
         if(wd[CLOCK]>0)bold(c,in.clock,x[CLOCK]+wd[CLOCK],base+1,18,WHITE,Paint.Align.RIGHT);
         if(wd[BATT]>0)battery(c,x[BATT],cy);
         if(wd[BPCT]>0){float r=x[BPCT]+wd[BPCT];text(c,"%",r,base,11,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);bold(c,String.valueOf(in.batt),r-width("%",11,Typeface.DEFAULT)-2,base,15,low()?danger():WHITE,Paint.Align.RIGHT);}
@@ -140,10 +153,11 @@ public final class PhoneBar extends ClusterKit {
         if(in.link!=2||blink(now,1000))dot(c,l+12+4,cy,4.5f,col);else ring(c,l+12+4,cy,4,1.5f,col);
         text(c,t(STATE[in.link]),l+12+8+6,cy+5,14,in.link==0?WHITE:col,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
     }
-    /** A number right-aligned at r with its unit after it (the number's slot sized by need()). */
-    private void unit(Canvas c,float r,float base,String v,String u,float size,int color){
-        float uw=width(u,12,Typeface.DEFAULT);
-        text(c,u,r,base,12,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+    /** A number right-aligned at r with its unit (us sp) after it (the number's slot sized by need()). */
+    private void unit(Canvas c,float r,float base,String v,String u,float us,float size,int color){
+        if(u.isEmpty()){bold(c,v,r,base,size,color,Paint.Align.RIGHT);return;}   // squeezed (tight): the number alone
+        float uw=width(u,us,Typeface.DEFAULT);
+        text(c,u,r,base,us,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         bold(c,v,r-uw-4,base,size,color,Paint.Align.RIGHT);
     }
     /** The header's button: the cut corners (top right, bottom left), lit with the accent underline. */
