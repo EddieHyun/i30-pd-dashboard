@@ -498,6 +498,7 @@ public final class UiText {
         EN.put("끔","Off");
         EN.put("끔 · i30 PD · N · 켜면 시계는 오른쪽 버튼 앞으로","Off · i30 PD · N · when on, the clock moves before the right-hand buttons");
         EN.put("끝","End");
+        EN.put("끝난 뒤 삭제","delete after it ends");
         EN.put("끝날 때까지 시동·USB 유지","Keep the engine on and the USB in until done");
         EN.put("나눔손글씨 붓","Nanum Brush Script");
         EN.put("나눔손글씨 펜","Nanum Pen Script");
@@ -1567,6 +1568,7 @@ public final class UiText {
         EN.put("이 소스는 음악 제어 불가","This source has no music control");
         EN.put("이 앱 켜 두기","Keep this app open");
         EN.put("이 제어기 고장코드 지우기","Clear this unit's trouble codes");
+        EN.put("이 주행 지우기","Delete this drive");
         EN.put("이 차가 낸 값","What this car made");
         EN.put("이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록 · 다시 달리면 채워짐","Curve learned from this car and the best full-throttle run · refills as you drive");
         EN.put("이 차로 배운 곡선·최고 풀가속 기록 지우기","Clear the learned curve and best full-throttle runs");

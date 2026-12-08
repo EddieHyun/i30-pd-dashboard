@@ -56,6 +56,15 @@ public final class DriveLogTest {
         {DriveLog c0=new DriveLog(Files.createTempDirectory("trips").toFile(),t0);long w=drive(c0,t0,30,60,2000,d2);
          w=drive(c0,w-60000,30,60,2000,d2);check(c0.driving(),"clock back a minute: still driving");
          DriveLog.Trip k=c0.tick(w+DriveLog.JOIN_MS+1);check(k!=null&&Math.abs(k.km-1.0)<0.05,"both minutes counted: "+(k==null?0:k.km));}
+        // 리포트 → hold → 지우기: that drive's summary and graph go, the others stay; one not in the list (under way): no
+        {File dd=Files.createTempDirectory("trips").toFile();DriveLog k=new DriveLog(dd,t0);
+         long w=drive(k,t0,60,60,2000,d2);k.tick(w+DriveLog.JOIN_MS+1);w+=10*DriveLog.JOIN_MS;w=drive(k,w,60,60,2000,d2);k.tick(w+DriveLog.JOIN_MS+1);
+         check(k.trips.size()==2,"two drives: "+k.trips.size());DriveLog.Trip old=k.trips.get(1),young=k.trips.get(0);
+         check(new File(dd,"g_"+old.start+".json").exists(),"its graph file");
+         check(k.delete(old)&&k.trips.size()==1&&k.trips.get(0)==young&&!new File(dd,"g_"+old.start+".json").exists(),"deleted with its graph");
+         check(new DriveLog(dd,w).trips.size()==1,"gone after a restart too");
+         check(!k.delete(old)&&!k.delete(null),"not twice");
+         drive(k,w+10*DriveLog.JOIN_MS,30,60,2000,d2);check(k.driving()&&k.trips.size()==1,"the drive under way is not in the list");}
         // replay, demo and the test path never feed it
         check(DriveLog.live(true,false)&&!DriveLog.live(false,false)&&!DriveLog.live(true,true),"only the connected car's lines");
         // old ones go

@@ -24,6 +24,11 @@ public final class Glide {
         return slope==0||ahead<=0||ahead>2.5f*interval?v:v+slope*Math.min(ahead,interval);
     }
     public void reset(){last=Float.NaN;slope=0;}
+    /** Still moving at now: a trend under way, inside its interval (past it value() returns the sample itself). */
+    boolean moving(long now){long d=now-at;return slope!=0&&!Float.isNaN(last)&&d>=0&&d<interval;}
+    /** Any needle or bar still between samples (the rpm, speed, pedal, boost glides): a screen that draws only when
+     *  something changes keeps drawing while this is true (the phone's Board, owner 12-09). */
+    public static boolean anyMoving(long now){if(RPM.moving(now))return true;for(Glide x:BAR_GLIDE)if(x.moving(now))return true;return false;}
 
     // ---- bars and needles (2026-12-05): speed, boost and the accelerator pedal also move ~12 times a second; their bar or
     // needle is drawn where the value is by now, their number stays the sample as it came (an in-between value never shown) ----
