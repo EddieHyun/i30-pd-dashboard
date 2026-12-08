@@ -138,6 +138,7 @@ public class Button extends View {public String label;public Button(Context c){}
 }''',
 "android/R.java": '''package android;public class R {public static class drawable {public static final int ic_menu_view=1,ic_menu_close_clear_cancel=2;}}''',
 "com/veloster/carplayhub/HubActivity.java": '''package com.veloster.carplayhub;public class HubActivity {}''',
+"com/veloster/carplayhub/StarKey.java": '''package com.veloster.carplayhub;public class StarKey {static void askWayBack(android.content.Context c){}}''',
 }
 HARNESS = r'''
 package com.veloster.carplayhub;

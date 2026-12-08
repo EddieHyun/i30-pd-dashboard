@@ -62,6 +62,14 @@ public final class QuickEntryPolicyTest {
         check(QuickEntryPolicy.modeOpens(true,false,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(true,false,true)==QuickEntryPolicy.MODE_APP,"held with the option off: as a short press");
         check(QuickEntryPolicy.modeOpens(false,true,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(false,true,true)==QuickEntryPolicy.MODE_APP&&QuickEntryPolicy.modeOpens(false,false,true)==QuickEntryPolicy.MODE_APP,"short: the dashboard, or the picked app from the dashboard, whatever the option");
         check(QuickEntryPolicy.modeProjection("com.daudio.app.dipo")&&QuickEntryPolicy.modeProjection("com.example.AndroidAuto")&&!QuickEntryPolicy.modeProjection("com.android.settings")&&!QuickEntryPolicy.modeProjection(null),"phone projection apps by name");
-        System.out.println("PASS: quick-entry opt-in restore, lock/screen visibility, drag bounds, rotation position, star key restore and toggle, MODE key list check and press");
+        // 돌아갈 길 (owner 12-08): every off combination of the floating window, the shortcut (off / notice / button), ☆ and MODE;
+        // the edge button is switched on only when all of them are off
+        int on=0;
+        for(boolean fl:new boolean[]{false,true})for(int q:new int[]{QuickEntryPolicy.OFF,QuickEntryPolicy.NOTIFICATION,QuickEntryPolicy.FLOATING,7})
+            for(boolean st:new boolean[]{false,true})for(boolean md:new boolean[]{false,true}){
+                boolean need=QuickEntryPolicy.wayBackNeeded(fl,q,st,md);if(need)on++;
+                check(need==(!fl&&(q==QuickEntryPolicy.OFF||q==7)&&!st&&!md),"way back: floating "+fl+", shortcut "+q+", star "+st+", mode "+md);}
+        check(on==2,"only all-off turns the button on (an unknown shortcut value reads as off)");
+        System.out.println("PASS: quick-entry opt-in restore, lock/screen visibility, drag bounds, rotation position, star key restore and toggle, MODE key list check and press, way back");
     }
 }

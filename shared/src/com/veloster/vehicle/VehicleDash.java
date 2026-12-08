@@ -554,6 +554,7 @@ public final class VehicleDash extends View implements Runnable {
             .setPositiveButton(UiText.t("설정 되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 if(!backupRestore(activity)){Toast.makeText(activity,UiText.t("저장해 둔 설정 읽기 실패"),Toast.LENGTH_LONG).show();return;}
                 // everything read its settings at start: a new process reads the restored ones
+                com.veloster.dashboard.BootReceiver.reportWayBack(activity);   // a restored floating window off: 내 앱 may need its edge button
                 android.content.Intent again=activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
                 ((android.app.AlarmManager)activity.getSystemService(android.content.Context.ALARM_SERVICE)).set(android.app.AlarmManager.ELAPSED_REALTIME,SystemClock.elapsedRealtime()+500,
                     android.app.PendingIntent.getActivity(activity,0,again,android.app.PendingIntent.FLAG_CANCEL_CURRENT));

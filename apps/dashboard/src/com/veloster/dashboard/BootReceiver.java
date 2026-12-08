@@ -11,12 +11,14 @@ public final class BootReceiver extends BroadcastReceiver {
     static final String FLOAT_START="com.veloster.dashboard.FLOAT_START";
     /** 설정 → 진단 → 시동 때 USB 디버깅 켜기 (default off: debugging takes the port from the CarPlay dongle). */
     public static final String USB_AT_BOOT="usb_debug_at_boot";
-    private static final String QUICKBOOT="android.intent.action.QUICKBOOT_POWERON",REPLACED="android.intent.action.MY_PACKAGE_REPLACED";
+    private static final String QUICKBOOT="android.intent.action.QUICKBOOT_POWERON",REPLACED="android.intent.action.MY_PACKAGE_REPLACED",
+        WAY_BACK_ASK="com.veloster.dashboard.WAY_BACK_ASK";   // = 내 앱 QuickEntryPolicy.WAY_BACK_ASK
     public void onReceive(Context context,Intent intent){
         if(intent!=null&&FLOAT_START.equals(intent.getAction())&&intent.getBooleanExtra("reset_cells",false)){   // --ez reset_cells true: every cell back to 자동
             android.content.SharedPreferences.Editor e=context.getSharedPreferences("pit_vehicle_ui",0).edit();
             for(int k=0;k<com.veloster.vehicle.FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,-1);e.commit();}
-        String a=intent==null?null:intent.getAction();
+        final String a=intent==null?null:intent.getAction();
+        if(WAY_BACK_ASK.equals(a)){reportWayBack(context);return;}   // 돌아갈 길: 내 앱 or the installer asks
         final boolean boot=Intent.ACTION_BOOT_COMPLETED.equals(a)||QUICKBOOT.equals(a),floatOn=Intent.ACTION_BOOT_COMPLETED.equals(a)||FLOAT_START.equals(a)||REPLACED.equals(a);   // an update kills the window and nothing else brought it back (QUICKBOOT keeps the process)
         final boolean cold=Intent.ACTION_BOOT_COMPLETED.equals(a);
         if(boot||floatOn){   // returns at once: the boot broadcast goes to one receiver at a time, and the stock SYSTEM_READY, navi start,
@@ -25,6 +27,7 @@ public final class BootReceiver extends BroadcastReceiver {
                 // SYSTEM_READY, Bluetooth and navi start right behind this queue: our set-up yields the CPU to them (the emulator: in step with stock receivers it doubled their time)
                 if(BootQuiet.holdMs(android.os.SystemClock.elapsedRealtime())>0)android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
                 if(floatOn)FloatService.startIfOn(app);   // FloatService puts the priority back when the rush is over
+                if(REPLACED.equals(a))reportWayBack(app);   // 돌아갈 길 after an update
                 if(boot)wakeHub(app);
                 // 내비 패치: a cold boot's package scan drops it (same versionCode as the factory copy); one delayed reinstall.
                 // Not on QUICKBOOT: that start does not scan, the patch is still there.
@@ -36,6 +39,20 @@ public final class BootReceiver extends BroadcastReceiver {
                 catch(Exception e){android.util.Log.w("VehicleDash","USB debugging at start-up failed: "+e);}
                 catch(LinkageError e){android.util.Log.w("VehicleDash","USB debugging at start-up failed: "+e);}
                 finally{done.finish();}}},"usb-at-boot").start();}
+    }
+    /** 돌아갈 길 (owner 12-08): tells 내 앱 whether the floating window is on; 내 앱 decides (QuickEntryPolicy.wayBackNeeded) and switches
+     *  its edge button on when nothing else leads back. Sent on this app's update, when asked (WAY_BACK_ASK: 내 앱 after its own update,
+     *  the PC installer after an install), and before the restart that follows a settings restore / import (VehicleDash.restartApp).
+     *  Reads the preference itself: VehicleDash's class set-up is seconds, too much for a receiver. */
+    public static void reportWayBack(Context c){
+        try{c.sendBroadcast(new Intent("com.veloster.carplayhub.WAY_BACK").setPackage(FloatService.HUB)
+            .putExtra("float_on",floatOn(c.getSharedPreferences("pit_vehicle_ui",0))).addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES));}   // 내 앱 never opened yet is "stopped"
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","way back not sent: "+e);}
+    }
+    /** The floating window switch as VehicleDash.loadFloat reads it (the first test build's float_style 1-4 = on, a damaged value = off). */
+    static boolean floatOn(android.content.SharedPreferences p){
+        try{int s=p.getInt("float_shape",-1);if(s<0){int old=p.getInt("float_style",0);return old>=1&&old<=4;}return s>com.veloster.vehicle.FloatPanel.OFF&&s<=com.veloster.vehicle.FloatPanel.LAST_SHAPE;}
+        catch(ClassCastException e){return false;}
     }
     /** 내 앱's boot work (edge button, ☆ / MODE keys, battery stats alarm), whether the floating window is on or off: 내 앱 has no
      *  boot receiver of its own, so its process is no longer made inside the boot queue, and it is started when the boot rush is
