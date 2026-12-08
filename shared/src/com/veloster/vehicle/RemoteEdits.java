@@ -101,12 +101,14 @@ public final class RemoteEdits {
         if(at>0&&car.prefAt(k)==at&&val.equals(cur))return ack(id,"applied",k,"");   // the same edit again (its answer was lost with
         // the link, the phone resent it): already in, not applied twice
         if(k.equals("theme")&&!known(Theme.IDS,(String)val))return ack(id,"refused",k,"모르는 테마");
+        {SoundSettings.Row sr=SoundSettings.row(k);if(sr!=null&&!sr.ok(val))return ack(id,"refused",k,"범위 밖");}   // the dashboard's own range
         if(val instanceof Integer&&((Integer)val<-1||(Integer)val>20000))return ack(id,"refused",k,"범위 밖");
         waiting.put(k,val);waitingAt.put(k,at);waitingId.put(k,id);
         return parked(car.speed())?null:ack(id,"waiting",k,"정차 시 적용");   // null: tick() applies it this same moment
     }
     /** The type each synced setting is stored as (what VehicleDash reads it with). */
     static Class<?> type(String k){
+        SoundSettings.Row sr=SoundSettings.row(k);if(sr!=null)return sr.kind==SoundSettings.BOOL?Boolean.class:Integer.class;
         if(k.equals("theme")||k.equals("car_paint")||k.equals("sky_8bit"))return String.class;
         if(k.equals("torque_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
             ||k.equals("retro_style")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;

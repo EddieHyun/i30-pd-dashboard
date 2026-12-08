@@ -259,8 +259,7 @@ public final class VehicleDash extends View implements Runnable {
      *  (SettingsLayout.SOUND_VOLUME on: volume, pop rate, turbo whistle, blow-off in %, latency compensation in ms). */
     private boolean soundOn;private static int soundRoute;private int soundEngine,soundExhaust;
     private final int[] soundVals=SettingsLayout.SOUND_DEFAULT.clone();
-    private static final String[] SOUND_KEYS={"engine_sound_volume","engine_sound_mix","engine_sound_pop","engine_sound_turbo","engine_sound_bov","engine_sound_lead_ms",
-        "engine_sound_pop_len","engine_sound_limiter","engine_sound_crack","engine_sound_bubble"};
+    private static final String[] SOUND_KEYS=SoundSettings.SOUND_KEYS;
     /** The − / + value of a 사운드 row (SettingsLayout.SOUND_VOLUME..SOUND_LEAD). */
     private int soundVal(int row){return soundVals[row-SettingsLayout.SOUND_VOLUME];}
     private EngineSound sound;
@@ -1052,8 +1051,8 @@ public final class VehicleDash extends View implements Runnable {
                 if(o instanceof Integer)e.putInt(k,(Integer)o);else if(o instanceof Boolean)e.putBoolean(k,(Boolean)o);else if(o instanceof Float)e.putFloat(k,(Float)o);else e.putString(k,String.valueOf(o));
                 ea.putLong(k,at.get(k));ea.putString("v:"+k,String.valueOf(o));}
             applyingRemote=true;try{e.commit();ea.commit();}finally{applyingRemote=false;}
-            final VehicleDash d=current.get();final boolean lang=v.containsKey("language");
-            if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){if(lang)d.restartApp();else d.applySynced();}},lang?1500:0);   // language: every string is read at start (as the USB import); the answers go out first
+            final VehicleDash d=current.get();final boolean lang=v.containsKey("language");boolean snd=false;for(String k:v.keySet())snd|=SoundSettings.row(k)!=null;final boolean again=lang||snd;
+            if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){if(again)d.restartApp();else d.applySynced();}},again?1500:0);   // 소리: read with the view (as the language)   // language: every string is read at start (as the USB import); the answers go out first
         }
         public void notice(String text){PitRenderer.maintBanner=text;PitRenderer.maintBannerUntil=0;
             engineCtx.getSharedPreferences(SYNC_AT,0).edit().putString(NOTICE,text).apply();}   // shown again after the restart (maintAttach)
