@@ -169,10 +169,23 @@ public final class DriveLog {
         File[] fs=dir.listFiles();if(fs!=null)for(File f:fs){String n=f.getName();   // a graph whose summary is gone
             if(n.startsWith("g_")&&n.endsWith(".json"))try{if(wall-Long.parseLong(n.substring(2,n.length()-5))>KEEP_MS)f.delete();}catch(NumberFormatException e){/* not ours */}}
         if(gone==0)return 0;
+        return rewrite(keep)?gone:0;
+    }
+    /** 리포트 → a drive held → 지우기 (owner 12-09): its summary and graph go. Only a finished drive of the list (the one
+     *  under way is not in it). Returns whether it went. */
+    public synchronized boolean delete(Trip t){
+        if(t==null||!trips.contains(t))return false;
+        List<Trip> keep=new ArrayList<Trip>();for(Trip x:trips)if(x!=t)keep.add(x);Collections.reverse(keep);   // the same objects: a selection stays
+        if(!rewrite(keep))return false;
+        new File(dir,"g_"+t.start+".json").delete();
+        return true;
+    }
+    /** trips.jsonl becomes keep (oldest first), through a temp file; the list follows (newest first). */
+    private boolean rewrite(List<Trip> keep){
         StringBuilder b=new StringBuilder();for(Trip t:keep)b.append(t.summary()).append('\n');
-        try{File tmp=new File(dir,"trips.tmp");write(tmp,b.toString(),false);File f=new File(dir,"trips.jsonl");f.delete();tmp.renameTo(f);}catch(IOException e){return 0;}
-        Collections.reverse(keep);trips=keep;
-        return gone;
+        try{File tmp=new File(dir,"trips.tmp");write(tmp,b.toString(),false);File f=new File(dir,"trips.jsonl");f.delete();if(!tmp.renameTo(f))return false;}catch(IOException e){return false;}
+        List<Trip> l=new ArrayList<Trip>(keep);Collections.reverse(l);trips=l;
+        return true;
     }
     /** The graph of a drive from the list (loaded once). */
     public synchronized Trip graph(Trip t){

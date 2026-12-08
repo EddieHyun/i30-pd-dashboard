@@ -104,7 +104,7 @@ public final class MainActivity extends Activity {
         battery(registerReceiver(battery,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)));   // sticky: the level now, then each change
         btWatch();
         if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams lp=getWindow().getAttributes();lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(lp);}   // a notch or hole: drawn under too
-        board=new Board(this);setContentView(board);
+        board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);board.frameLog=getIntent().getBooleanExtra("frame_log",false);setContentView(board);
         board.editing=in.getBooleanExtra("edit",false);
         applyScreen();
         new Thread("bt-link"){public void run(){linkLoop();}}.start();
@@ -210,6 +210,13 @@ public final class MainActivity extends Activity {
         r.trips=l;r.sel=driveLog.graph(s);r.car=lastCar;r.live=link!=null&&fresh()&&replayFile==null&&!test;r.driving=driveLog.driving();r.wall=System.currentTimeMillis();
     }
     void selectTrip(DriveLog.Trip t){selTrip=t;}
+    /** 리포트 list → hold a drive → one confirm → gone (owner 12-09). The drive under way is not in the list. */
+    void deleteTrip(final DriveLog.Trip t){
+        if(!driveLog.trips.contains(t)){toast("주행 중 · 끝난 뒤 삭제");return;}
+        dlg("이 주행 지우기").setMessage(new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t.start))+String.format(Locale.US," · %.1f km",t.km))
+            .setPositiveButton("지우기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+                new Thread("trip-delete"){public void run(){boolean ok=driveLog.delete(t);if(ok&&selTrip==t)selTrip=null;toast(ok?"지움":"못 지움");}}.start();}})
+            .setNegativeButton("취소",null).show();}
     private void tripDone(final DriveLog.Trip t){if(t==null)return;selTrip=t;Log.i(TAG,"drive kept: "+String.format(Locale.US,"%.1f km",t.km));
         toast(String.format(Locale.US,"주행 리포트 · %.1f km",t.km));}
     private void saveLast(){lastSaved=System.currentTimeMillis();prefs.edit().putString("last_car",lastCar.save()).apply();}
@@ -223,7 +230,9 @@ public final class MainActivity extends Activity {
         batt=lv<0||sc<=0?-1:Math.round(lv*100f/sc);charging=st==android.os.BatteryManager.BATTERY_STATUS_CHARGING||st==android.os.BatteryManager.BATTERY_STATUS_FULL;
         if(board!=null)board.invalidate();
     }
-    @Override protected void onDestroy(){try{unregisterReceiver(battery);unregisterReceiver(btWatch);}catch(IllegalArgumentException e){/* never registered */}alive=false;transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
+    @Override protected void onDestroy(){try{unregisterReceiver(battery);unregisterReceiver(btWatch);}catch(IllegalArgumentException e){/* never registered */}
+        if(scanning)try{android.bluetooth.BluetoothAdapter.getDefaultAdapter().cancelDiscovery();}catch(RuntimeException e){/* gone */}   // a search left running slows the link
+        alive=false;transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
 
     /** Orientation, screen-on and night brightness from the settings. */
     void applyScreen(){
@@ -329,7 +338,7 @@ public final class MainActivity extends Activity {
                     Pages.Page p=current();if(p.type==Pages.PHONE&&p.screen==Pages.REPORT){pageAt[0]=b[0];pageAt[1]=b[1];board.pageChanged();}}});}}
             values=frame.values;shiftHu="true".equals(frame.fields.get("shift"));warnings();
             for(String k:graphKeys){Trace t=traces.get(k);if(t==null){t=new Trace();traces.put(k,t);}Double d=values.get(k);t.add(now,d==null?Double.NaN:d);}}
-        if(frame.kind!=Frame.NONE){if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;}
+        if(frame.kind!=Frame.NONE){if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;if(board!=null)board.wake();}
     }
     /** Tiles that just went over their limit beep (once, 2 s apart at most), on any page. */
     private void warnings(){
@@ -610,7 +619,6 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
         if(req==REQ_BT_ON){if(res==RESULT_OK)connectCar();else toast("블루투스 켜기 거절됨");connectChanged();return;}
-        if(req==REQ_FIND){if(res==RESULT_CANCELED)toast("검색 허용 거절됨");else findUntil=SystemClock.uptimeMillis()+res*1000L;connectChanged();return;}
         if(req==1&&res==RESULT_OK&&data!=null&&data.getData()!=null){
             try{java.io.InputStream in=getContentResolver().openInputStream(data.getData());
                 java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
@@ -718,74 +726,127 @@ public final class MainActivity extends Activity {
     private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
     private Runnable toggle(final String k,final boolean def){return new Runnable(){public void run(){prefs.edit().putBoolean(k,!prefs.getBoolean(k,def)).apply();
         if(k.startsWith("follow_"))applyCfg();settingsChanged();if(k.equals("follow_look"))screen.restyle();}};}
-    // ---- 차에 연결 (2026-12-08): this phone findable 120 s for the car's stock 신규 기기 추가; the state from Bluetooth
-    //      broadcasts (no polling), a 1 s tick only for the countdown and Hz while this group is open ----
-    static final int REQ_BT_ON=2,REQ_FIND=3;
-    /** --es btstate off|find|paired|on|none: that state shown (the test path's captures; the emulator has no Bluetooth). */
+    // ---- 차에 연결 (12-09 owner: the phone finds the car): Bluetooth on (asked) → this phone searches (startDiscovery,
+    //      ACTION_FOUND) → the car (CarPick: "i30" …, bonded ones too) on top → tap: createBond here → the car's confirm
+    //      window → 페어링됨 → 차 설정 → 폰 연결 (the car's CarBtOut connects to BtTransport, unchanged). State from
+    //      Bluetooth broadcasts (no polling); a 1 s tick only for Hz while this group is open ----
+    static final int REQ_BT_ON=2,REQ_PERM=4;
+    /** --es btstate off|find|found|pairing|fail|nofind|paired|on|none: that state shown (captures; the emulator has no Bluetooth). */
     private String fakeBt;
-    private long findUntil;private volatile boolean aclCar;private int hz,hzLines;private boolean ticking;
-    /** The car's address (prefs car_bt): bonded while this phone was findable, or the last car that connected. */
+    private volatile boolean aclCar;private int hz,hzLines;private boolean ticking;
+    private boolean scanning,choosing;private String bonding,pairNote;
+    private final java.util.LinkedHashMap<String,String> found=new java.util.LinkedHashMap<String,String>();   // address → name, this search
+    /** The car's address (prefs car_bt): picked and bonded here, or the last car that connected. */
     private String car(){return prefs.getString("car_bt",null);}
     final android.content.BroadcastReceiver btWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){
         String a=i.getAction();android.bluetooth.BluetoothDevice d=i.getParcelableExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE);
         String addr=d==null?null:d.getAddress(),car=car();
-        if(android.bluetooth.BluetoothAdapter.ACTION_SCAN_MODE_CHANGED.equals(a)&&i.getIntExtra(android.bluetooth.BluetoothAdapter.EXTRA_SCAN_MODE,0)!=android.bluetooth.BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE)findUntil=0;
-        if(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED.equals(a))aclCar=false;
+        if(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED.equals(a)){aclCar=false;scanning=false;bonding=null;}
+        if(android.bluetooth.BluetoothDevice.ACTION_FOUND.equals(a)&&addr!=null&&scanning){String n=i.getStringExtra(android.bluetooth.BluetoothDevice.EXTRA_NAME);
+            if(n==null)try{n=d.getName();}catch(RuntimeException e){/* no permission */}
+            if(n!=null||!found.containsKey(addr))found.put(addr,n==null?addr:n);}
+        if(android.bluetooth.BluetoothAdapter.ACTION_DISCOVERY_FINISHED.equals(a)&&scanning){scanning=false;if(CarPick.cars(found.values())==0)pairNote="못 찾음";}
         if(android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(a)&&addr!=null){int st=i.getIntExtra(android.bluetooth.BluetoothDevice.EXTRA_BOND_STATE,0);
-            if(st==android.bluetooth.BluetoothDevice.BOND_BONDED&&findUntil>SystemClock.uptimeMillis()){prefs.edit().putString("car_bt",addr).apply();findUntil=0;}
+            if(addr.equals(bonding)&&st==android.bluetooth.BluetoothDevice.BOND_BONDED){prefs.edit().putString("car_bt",addr).apply();bonding=null;choosing=false;pairNote=null;}
+            else if(addr.equals(bonding)&&st==android.bluetooth.BluetoothDevice.BOND_NONE){bonding=null;pairNote="페어링 실패";}
             else if(st==android.bluetooth.BluetoothDevice.BOND_NONE&&addr.equals(car)){prefs.edit().remove("car_bt").apply();aclCar=false;}}
         if(addr!=null&&addr.equals(car)){if(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED.equals(a))aclCar=true;else if(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(a))aclCar=false;}
         connectChanged();}};
     void btWatch(){android.content.IntentFilter f=new android.content.IntentFilter();
-        for(String a:new String[]{android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED,android.bluetooth.BluetoothAdapter.ACTION_SCAN_MODE_CHANGED,android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED,
-            android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED,android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED})f.addAction(a);
+        for(String a:new String[]{android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED,android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED,
+            android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED,android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED,
+            android.bluetooth.BluetoothDevice.ACTION_FOUND,android.bluetooth.BluetoothAdapter.ACTION_DISCOVERY_FINISHED})f.addAction(a);
         registerReceiver(btWatch,f);}
     private boolean connectOpen(){return screen!=null&&screen.open()&&screen.group==3;}
     void connectChanged(){if(connectOpen())screen.refresh();}
     private final Runnable connTick=new Runnable(){public void run(){int l=lines;hz=Math.max(0,l-hzLines);hzLines=l;
         if(!connectOpen()){ticking=false;return;}screen.refresh();board.postDelayed(this,1000);}};
-    /** One line: 블루투스 꺼짐 / 차 찾는 중 (s left) / 페어링됨 / 연결 중 / 연결됨 (Hz). */
+    private boolean carBonded(android.bluetooth.BluetoothAdapter ad){String car=car();return car!=null&&ad.getRemoteDevice(car).getBondState()==android.bluetooth.BluetoothDevice.BOND_BONDED;}
+    /** One line: 블루투스 꺼짐 / 차 찾는 중 / 페어링 중 / 페어링 실패 / 못 찾음 / 페어링됨 / 연결 중 / 연결됨 (Hz) / 페어링 안 됨. */
     String connectState(){
-        if(fakeBt!=null)return fakeBt.equals("off")?"블루투스 꺼짐":fakeBt.equals("find")?"차 찾는 중 · 87 s":fakeBt.equals("paired")?"페어링됨":fakeBt.equals("on")?"연결됨 · 12 Hz":"페어링 안 됨";
+        if(fakeBt!=null)return CarPick.fakeState(fakeBt);
         android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();
         if(ad==null)return "블루투스 없음";
         try{if(!ad.isEnabled())return "블루투스 꺼짐";
             if(link!=null)return "연결됨 · "+hz+" Hz";
-            long left=(findUntil-SystemClock.uptimeMillis()+999)/1000;
-            if(left>0)return "차 찾는 중 · "+left+" s";
-            String car=car();boolean bonded=car!=null&&ad.getRemoteDevice(car).getBondState()==android.bluetooth.BluetoothDevice.BOND_BONDED;
-            return bonded?(aclCar?"연결 중":"페어링됨"):"페어링 안 됨";}
+            if(bonding!=null)return "페어링 중";
+            if(!choosing&&carBonded(ad))return aclCar?"연결 중":"페어링됨";
+            if(scanning)return "차 찾는 중";
+            return pairNote!=null?pairNote:"페어링 안 됨";}
         catch(RuntimeException e){return "블루투스 권한 없음";}   // SecurityException: a phone that withholds Bluetooth
     }
-    /** 연결 · 기록's first rows: the button with the state, the steps, this phone's name and address. */
+    /** 연결 · 기록's first rows: the button with the state, then by state the devices found, the steps, this phone. */
     private void connectRows(List<String> it,List<Runnable> ac){
         if(!ticking){ticking=true;hzLines=lines;board.postDelayed(connTick,1000);}
-        String st=connectState();boolean on=st.startsWith("연결됨");
-        put(it,ac,(st.startsWith("차 찾는 중")?"▶ ":"")+"차에 연결: "+st,on?null:new Runnable(){public void run(){connectCar();}});
+        String st=connectState();boolean on=st.startsWith("연결됨"),paired=st.equals("페어링됨")||st.equals("연결 중"),busy=st.equals("차 찾는 중")||st.equals("페어링 중");
+        put(it,ac,(busy?"▶ ":"")+"차에 연결: "+st,on||paired||busy?null:new Runnable(){public void run(){connectCar();}});
         if(on)return;
         android.bluetooth.BluetoothAdapter ba=android.bluetooth.BluetoothAdapter.getDefaultAdapter();String name=null,addr=null;
         try{if(ba!=null){name=ba.getName();addr=ba.getAddress();}}catch(RuntimeException e){/* no permission */}
         if(addr==null||addr.startsWith("02:00:00")){String sa=android.provider.Settings.Secure.getString(getContentResolver(),"bluetooth_address");if(sa!=null&&!sa.startsWith("02:00:00"))addr=sa;}   // Android 6+ hides it from getAddress
         if(addr!=null&&addr.startsWith("02:00:00"))addr=null;
         if(fakeBt!=null&&name==null){name=android.os.Build.MODEL;addr="5C:AB:12:34:56:78";}
-        String mac=addr;
-        if(st.equals("페어링됨")||st.equals("연결 중")){
-            put(it,ac,"ⓘ 차 설정 → 진단 → 폰 연결 → 이 폰",null);
-            put(it,ac,"ⓘ 이 폰: "+(name==null?"—":name)+" · "+(mac!=null?mac:"폰 설정 → 휴대전화 정보"),null);
-        }else{
-            put(it,ac,"ⓘ 차 '신규 기기 추가' → 이 폰 선택 → 양쪽 숫자 확인",null);
-            put(it,ac,"ⓘ PIN 창: 양쪽 같은 값",null);
-            put(it,ac,"ⓘ 차 확인 창: 내비·플로팅에 가려질 수 있음",null);
-            put(it,ac,"ⓘ 이 폰: "+(name==null?"—":name),null);
-        }
+        if(paired){
+            put(it,ac,"ⓘ 다음: 차 설정 → 진단 → 폰 연결 → 이 폰",null);
+            put(it,ac,"ⓘ 이 폰: "+(name==null?"—":name)+(addr!=null?" · "+addr:""),null);
+            put(it,ac,"다시 고르기",new Runnable(){public void run(){choosing=true;pairNote=null;connectCar();}});
+            return;}
+        if(st.equals("페어링 중")){
+            put(it,ac,"ⓘ 차 화면 확인 창 누르기",null);
+            put(it,ac,"ⓘ 내비·플로팅에 가려질 수 있음",null);
+            return;}
+        java.util.Map<String,String> list=fakeBt!=null?CarPick.fakeFound(fakeBt):found;
+        for(final String a:CarPick.order(list)){final String n=list.get(a);
+            put(it,ac,(CarPick.isCar(n)?"★ ":"")+n,new Runnable(){public void run(){pick(a);}});}
+        if(st.equals("못 찾음"))put(it,ac,"ⓘ 차 블루투스 켜짐 확인 · 다시 검색",null);
+        else if(st.equals("페어링 실패"))put(it,ac,"ⓘ 차 확인 창을 못 눌렀으면 다시",null);
+        put(it,ac,"ⓘ 폰 검색 → i30 고르기 → 차 확인 창 → 차 설정 폰 연결",null);
+        put(it,ac,"ⓘ 이 폰: "+(name==null?"—":name),null);
     }
-    /** 차에 연결: Bluetooth on first (asked), then findable for 120 s. Refused: a short note. */
+    /** 차에 연결 / 다시 고르기: Bluetooth on first (asked), the scan permission (asked), then a search. */
     void connectCar(){
+        if(fakeBt!=null)return;
         android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();
         if(ad==null){toast("블루투스 없음");return;}
-        try{if(!ad.isEnabled())startActivityForResult(new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE),REQ_BT_ON);
-            else startActivityForResult(new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).putExtra(android.bluetooth.BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION,120),REQ_FIND);}
+        try{if(!ad.isEnabled()){startActivityForResult(new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE),REQ_BT_ON);return;}
+            String[] need=scanPerms();if(need.length>0){requestPermissions(need,REQ_PERM);return;}
+            if(!locationOn())toast("위치 꺼짐 · 검색이 비어 나올 수 있음");
+            found.clear();pairNote=null;
+            for(android.bluetooth.BluetoothDevice d:ad.getBondedDevices()){String n=d.getName();if(CarPick.isCar(n))found.put(d.getAddress(),n);}   // a car paired before: on the list at once
+            ad.cancelDiscovery();scanning=ad.startDiscovery();if(!scanning)pairNote="검색 실패";}
         catch(RuntimeException e){toast("블루투스 권한 없음 · 폰 설정 → 앱 → 권한");}
+        connectChanged();
+    }
+    /** What the search still needs: Android 12+ at targetSdk 31+ asks 근처 기기 (BLUETOOTH_SCAN neverForLocation,
+     *  BLUETOOTH_CONNECT); below that (this app's targetSdk 25 on any Android 6+) discovery needs a location permission. */
+    private String[] scanPerms(){
+        if(android.os.Build.VERSION.SDK_INT<23)return new String[0];
+        boolean nearby=android.os.Build.VERSION.SDK_INT>=31&&getApplicationInfo().targetSdkVersion>=31;
+        String[] want=nearby?new String[]{"android.permission.BLUETOOTH_SCAN","android.permission.BLUETOOTH_CONNECT"}
+            :new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION};
+        List<String> out=new ArrayList<String>();
+        for(String p:want)if(checkSelfPermission(p)!=android.content.pm.PackageManager.PERMISSION_GRANTED)out.add(p);
+        if(!nearby&&out.size()<want.length)return new String[0];   // either location permission is enough (approximate is granted alone)
+        return out.toArray(new String[0]);
+    }
+    private boolean locationOn(){
+        if(android.os.Build.VERSION.SDK_INT<28)return true;
+        try{return ((android.location.LocationManager)getSystemService(Context.LOCATION_SERVICE)).isLocationEnabled();}catch(RuntimeException e){return true;}
+    }
+    @Override public void onRequestPermissionsResult(int req,String[] p,int[] r){
+        if(req!=REQ_PERM)return;
+        if(scanPerms().length==0)connectCar();else{toast("권한 거절됨 · 검색 불가");connectChanged();}
+    }
+    /** A device from the list: already bonded → it is the car; else pair from this phone (the car shows a confirm window). */
+    void pick(String addr){
+        if(fakeBt!=null)return;
+        android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();if(ad==null)return;
+        try{ad.cancelDiscovery();scanning=false;android.bluetooth.BluetoothDevice d=ad.getRemoteDevice(addr);
+            if(d.getBondState()==android.bluetooth.BluetoothDevice.BOND_BONDED){prefs.edit().putString("car_bt",addr).apply();choosing=false;pairNote=null;}
+            else if(android.os.Build.VERSION.SDK_INT<19){toast("폰 설정 → 블루투스에서 페어링");}
+            else{pairNote=null;bonding=addr;if(!d.createBond()){bonding=null;pairNote="페어링 실패";}}}
+        catch(RuntimeException e){bonding=null;pairNote="페어링 실패";}
+        connectChanged();
     }
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;

@@ -59,7 +59,7 @@ public final class VehicleDash extends View implements Runnable {
         try{android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();String n=ad==null?null:ad.getRemoteDevice(mac).getName();return n==null||n.length()==0?mac:n;}
         catch(RuntimeException e){return mac;}
     }
-    /** 진단 → 폰 연결: the paired devices (the stock 신규 기기 추가 pairs them), then 끄기. Written to /sdcard/i30pd_bt_out at once. */
+    /** 진단 → 폰 연결: the paired devices (the phone app 차에 연결 pairs from the phone: search → i30 → the car confirm box), then 끄기. Written to /sdcard/i30pd_bt_out at once. */
     private void phoneAsk(){
         android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();
         final java.util.List<String> macs=new java.util.ArrayList<String>();java.util.List<String> names=new java.util.ArrayList<String>();
@@ -67,7 +67,7 @@ public final class VehicleDash extends View implements Runnable {
         if(ad!=null&&ad.isEnabled())for(android.bluetooth.BluetoothDevice d:ad.getBondedDevices()){
             macs.add(d.getAddress());String n=d.getName();names.add((d.getAddress().equalsIgnoreCase(cur)?"✓ ":"")+(n==null||n.length()==0?d.getAddress():n)+"  "+d.getAddress());}
         android.app.AlertDialog.Builder b=new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("폰 연결"));
-        if(macs.isEmpty())b.setMessage(UiText.t(ad==null||!ad.isEnabled()?"블루투스 꺼짐":"페어링된 폰 없음 · 순정 '신규 기기 추가'로 먼저"));
+        if(macs.isEmpty())b.setMessage(UiText.t(ad==null||!ad.isEnabled()?"블루투스 꺼짐":"페어링된 폰 없음 · 폰 앱 [차에 연결]로 먼저"));
         else b.setItems(names.toArray(new String[0]),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
             btOutChoose(macs.get(w));usbRefresh();invalidate();}});
         if(cur!=null)b.setNeutralButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
