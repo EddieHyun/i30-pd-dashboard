@@ -82,4 +82,18 @@ public final class Frame {
     public static String ping(long t){return "{\"cmd\":\"ping\",\"t\":"+t+"}";}
     public static String taxi(String a){return "{\"cmd\":\"taxi\",\"a\":\""+a+"\"}";}
     public static String rec(boolean on){return "{\"cmd\":\"rec\",\"on\":"+on+"}";}
+    /** Longest line taken (chars): a backup reply is tens of KB; past this a line is skipped whole. */
+    public static final int MAX_LINE=1<<20;
+    /** BufferedReader.readLine with a ceiling: a line over max comes back "" (nothing to show), so a stream without a newline
+     *  cannot fill the memory. "\r" at the end goes. Null at the end of the stream. */
+    public static String readLine(java.io.Reader r,StringBuilder b,int max)throws java.io.IOException{
+        b.setLength(0);boolean over=false;int c;
+        while((c=r.read())!=-1){
+            if(c=='\n'){if(over)return "";int n=b.length();if(n>0&&b.charAt(n-1)=='\r')b.setLength(n-1);return b.toString();}
+            if(over)continue;
+            if(b.length()>=max){over=true;b.setLength(0);continue;}
+            b.append((char)c);
+        }
+        return over||b.length()==0?null:b.toString();
+    }
 }
