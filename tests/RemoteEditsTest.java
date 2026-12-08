@@ -26,6 +26,8 @@ public final class RemoteEditsTest {
     static Map<String,Object> ack(String l){check(l!=null,"an answer");Map<String,Object> m=SettingsBackup.parseJson(l);check("edit".equals(m.get("ack")),"an edit answer: "+l);return m;}
     static String state(String l){return (String)ack(l).get("state");}
     public static void main(String[] a){
+        StringBuilder deep=new StringBuilder("{\"cfg\":");for(int i=0;i<50000;i++)deep.append('[');
+        try{SettingsBackup.parseJson(deep.toString());check(false,"too deep: refused");}catch(IllegalArgumentException e){/* refused, no StackOverflowError */}
         Car car=new Car();
         // 정비: saved at once, even while driving; the empty fields keep the car's (nothing deleted)
         car.speed=60;

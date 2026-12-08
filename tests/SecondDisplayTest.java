@@ -131,6 +131,7 @@ public final class SecondDisplayTest {
         check(first.getName().endsWith(".jsonl")&&first.getName().startsWith("drive_"),"name: "+first.getName());
         long[] sp=Recorder.span(first);check(sp[1]-sp[0]==1600&&sp[2]==5,"span "+java.util.Arrays.toString(sp));
         check(Recorder.describe(first).contains("1초"),"describe: "+Recorder.describe(first));
+        {long[] e=Recorder.ends(first);check(e[0]==sp[0]&&e[1]==sp[1],"ends from head and tail = span: "+java.util.Arrays.toString(e));}
         java.io.StringWriter w=new java.io.StringWriter();int rows=Recorder.toCsv(first,w);
         String[] l=w.toString().split("\r\n");
         check(rows==2&&l.length==3,"CSV rows: "+w);
@@ -143,5 +144,7 @@ public final class SecondDisplayTest {
         r.start(t0+2*86400000L);File third=r.current();for(int i=0;i<200;i++)r.line(t0,"{\"hb\":1234567890}");r.stop();
         check(Recorder.prune(dir,third.length(),0,System.currentTimeMillis(),null)==1&&third.exists()&&!second.exists(),"over the size: the oldest goes");
         check(Recorder.prune(dir,1,0,System.currentTimeMillis(),third)==0&&third.exists(),"never the one being written");
+        r.start(t0+3*86400000L);File empty=r.current();r.stop();check(!empty.exists()&&third.exists(),"a link that dropped at once leaves no 0-byte file");
+        File zero=new File(dir,"drive_20200101_000000.jsonl");zero.createNewFile();check(Recorder.prune(dir,0,0,System.currentTimeMillis(),null)==1&&!zero.exists()&&third.exists(),"old 0-byte files go at the next prune");
     }
 }

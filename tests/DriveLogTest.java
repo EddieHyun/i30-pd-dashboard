@@ -52,6 +52,10 @@ public final class DriveLogTest {
         m=drive(a2,m+60000,300,60,2000,d2);DriveLog.Trip z=a2.tick(m+DriveLog.JOIN_MS+1);check(z!=null&&z.km>10-60*DriveLog.SAVE_MS/3600000.0-0.05&&z.km<10.1,"both halves in one drive, less the unsaved last seconds (SAVE_MS): "+(z==null?0:z.km));
         DriveLog a3=new DriveLog(dir,m);drive(a3,m,300,60,2000,d2);DriveLog a4=new DriveLog(dir,m+300000+DriveLog.JOIN_MS+5000);
         check(!a4.driving()&&a4.trips.get(0).km>4.4,"restarted too late: that drive is finished and kept");
+        // the phone's clock set back mid-drive (a time sync): the drive goes on, nothing throws
+        {DriveLog c0=new DriveLog(Files.createTempDirectory("trips").toFile(),t0);long w=drive(c0,t0,30,60,2000,d2);
+         w=drive(c0,w-60000,30,60,2000,d2);check(c0.driving(),"clock back a minute: still driving");
+         DriveLog.Trip k=c0.tick(w+DriveLog.JOIN_MS+1);check(k!=null&&Math.abs(k.km-1.0)<0.05,"both minutes counted: "+(k==null?0:k.km));}
         // replay, demo and the test path never feed it
         check(DriveLog.live(true,false)&&!DriveLog.live(false,false)&&!DriveLog.live(true,true),"only the connected car's lines");
         // old ones go

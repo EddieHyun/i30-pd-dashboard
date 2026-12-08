@@ -69,7 +69,7 @@ public final class Frame {
         Map<String,Double> out=new HashMap<String,Double>();
         for(int i=0;i<p.length&&i<labels.length;i++){
             String s=p[i].trim();if(s.isEmpty()||s.equals("null"))continue;
-            try{out.put(labels[i],Double.valueOf(s));}catch(NumberFormatException x){/* skip one bad value */}
+            try{double d=Double.parseDouble(s);if(!Double.isNaN(d)&&!Double.isInfinite(d))out.put(labels[i],d);}catch(NumberFormatException x){/* skip one bad value */}   // NaN / 1e309: no value (a 1e309 rpm made 주행's MAX 2147483647, 12-09)
         }
         fields(line.substring(0,v));
         values=out;kind=STATE;return true;
@@ -82,4 +82,18 @@ public final class Frame {
     public static String ping(long t){return "{\"cmd\":\"ping\",\"t\":"+t+"}";}
     public static String taxi(String a){return "{\"cmd\":\"taxi\",\"a\":\""+a+"\"}";}
     public static String rec(boolean on){return "{\"cmd\":\"rec\",\"on\":"+on+"}";}
+    /** Longest line taken (chars): a backup reply is tens of KB; past this a line is skipped whole. */
+    public static final int MAX_LINE=1<<20;
+    /** BufferedReader.readLine with a ceiling: a line over max comes back "" (nothing to show), so a stream without a newline
+     *  cannot fill the memory. "\r" at the end goes. Null at the end of the stream. */
+    public static String readLine(java.io.Reader r,StringBuilder b,int max)throws java.io.IOException{
+        b.setLength(0);boolean over=false;int c;
+        while((c=r.read())!=-1){
+            if(c=='\n'){if(over)return "";int n=b.length();if(n>0&&b.charAt(n-1)=='\r')b.setLength(n-1);return b.toString();}
+            if(over)continue;
+            if(b.length()>=max){over=true;b.setLength(0);continue;}
+            b.append((char)c);
+        }
+        return over||b.length()==0?null:b.toString();
+    }
 }

@@ -283,6 +283,7 @@ public final class UiText {
         EN.put("가장자리 작은 버튼 · 짧게 = 계기판, 길게 = 내 앱 · 부팅 뒤에도 표시\n순정 홈에 없는 앱이라 처음엔 켜 두기","Small edge button · short = dashboard, long = My Apps · stays after a reboot\nThe stock home lacks these apps: keep it on at first");
         EN.put("가져오기","Import");
         EN.put("가져옴","Imported");
+        EN.put("가짜 차","Simulated car");
         EN.put("가혹","Severe");
         EN.put("가혹 (비포장 · 견인 · 영업용 등)","Severe (unpaved, towing, commercial …)");
         EN.put("가혹 근거","Severe-use evidence");
@@ -488,6 +489,7 @@ public final class UiText {
         EN.put("꺼짐","Off");
         EN.put("꺼짐 · 켤 때 이 모양","Off · this shape when on");
         EN.put("끄기","Disable");
+        EN.put("끊긴 뒤 삭제","delete after the link ends");
         EN.put("끊김","Disconnected");
         EN.put("끌기","Drag");
         EN.put("끔","Off");

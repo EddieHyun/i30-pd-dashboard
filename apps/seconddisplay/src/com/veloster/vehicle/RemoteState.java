@@ -15,11 +15,11 @@ public final class RemoteState {
     public final Telemetry model=new Telemetry();
     private long seq;
     /** The labels the sender has that this app does not (a newer head unit): shown as 기타 값. */
-    public final List<String> unknown=new ArrayList<String>();
+    public volatile List<String> unknown=new ArrayList<String>();   // replaced, never changed: the UI thread walks it while a labels line comes (12-09)
     private static final int[] NO_DOWN={-1,-1,-1,-1,-1,-1,-1,-1};
 
     /** The sender's key list (its labels line). */
-    public void labels(String[] l){unknown.clear();if(l!=null)for(String s:l)if(!INDEX.containsKey(s))unknown.add(s);}
+    public void labels(String[] l){List<String> u=new ArrayList<String>();if(l!=null)for(String s:l)if(!INDEX.containsKey(s))u.add(s);unknown=u;}
     /** The sender's torque unit (its hello): the numbers come in it, and the screens then label them the same. */
     public static void torque(int unit){Telemetry.setTorqueUnit(unit);}
 

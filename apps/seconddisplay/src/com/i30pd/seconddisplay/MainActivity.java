@@ -77,7 +77,9 @@ public final class MainActivity extends Activity {
         testPath(getIntent());
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
-        {String lo=getIntent().getStringExtra("local");transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method="시험 소켓";test=true;}}
+        {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
+            if(sim!=null){SimCar.mode(sim);SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
+            transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         driveLog=new DriveLog(new File(getFilesDir(),"trips"),System.currentTimeMillis());lastCar=LastCar.load(prefs.getString("last_car",null));
         new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());}}.start();
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
@@ -157,6 +159,7 @@ public final class MainActivity extends Activity {
     /** The test path again on a running display: page, orientation, shift rpm, edit, replay. */
     @Override protected void onNewIntent(Intent in){
         super.onNewIntent(in);testPath(in);
+        {String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode(sm);if(!sm.equals("off"))test=!sm.equals("rec");Log.i(TAG,"sim mode "+sm+" test="+test);}}
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
@@ -220,7 +223,7 @@ public final class MainActivity extends Activity {
         batt=lv<0||sc<=0?-1:Math.round(lv*100f/sc);charging=st==android.os.BatteryManager.BATTERY_STATUS_CHARGING||st==android.os.BatteryManager.BATTERY_STATUS_FULL;
         if(board!=null)board.invalidate();
     }
-    @Override protected void onDestroy(){try{unregisterReceiver(battery);unregisterReceiver(btWatch);}catch(IllegalArgumentException e){/* never registered */}alive=false;transport.close();stopReplay();recorder.stop();if(tone!=null)tone.release();super.onDestroy();}
+    @Override protected void onDestroy(){try{unregisterReceiver(battery);unregisterReceiver(btWatch);}catch(IllegalArgumentException e){/* never registered */}alive=false;transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
 
     /** Orientation, screen-on and night brightness from the settings. */
     void applyScreen(){
@@ -276,10 +279,10 @@ public final class MainActivity extends Activity {
                 if(prefs.getBoolean("auto_rec",true))startRec();
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
-                new Thread("bt-ping"){public void run(){while(link==lk){try{lk.send(Frame.ping(SystemClock.uptimeMillis()));}catch(IOException e){return;}SystemClock.sleep(2000);
+                new Thread("bt-ping"){public void run(){while(link==lk){send(Frame.ping(SystemClock.uptimeMillis()));SystemClock.sleep(2000);   // through tx: a car that stops reading blocks the write there, not this silence check
                     long q=SystemClock.uptimeMillis();if(link==lk&&q-at>DEAD_MS&&q-lastAt>DEAD_MS){Log.i(TAG,"silent, closing");lk.close();return;}}}}.start();   // the car sends hb each second: a link silent 5 s is dead, close it so the next accept takes the car back (review 2 의심 1)
-                BufferedReader r=new BufferedReader(new java.io.InputStreamReader(l.in,"UTF-8"));String line;
-                while(alive&&(line=r.readLine())!=null)handle(line,true);
+                BufferedReader r=new BufferedReader(new java.io.InputStreamReader(l.in,"UTF-8"));String line;StringBuilder lb=new StringBuilder();
+                while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
             finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
@@ -335,7 +338,7 @@ public final class MainActivity extends Activity {
         try{for(int set=0;set<2;set++)for(Pages.Page p:pages.of(set==1))if(p.type==Pages.FREE)for(Pages.Tile t:p.tiles){
             int w=t.warn(values.get(t.key));Integer was=warned.put(t,w);
             if(w!=0&&(was==null||was!=w)&&t.sound)beep=true;}}
-        catch(java.util.ConcurrentModificationException e){return;}   // the editor changed a page this moment: the next line looks again
+        catch(java.util.ConcurrentModificationException|java.util.NoSuchElementException e){return;}   // the editor changed a page this moment (the reader can see it half done): the next line looks again
         long now=SystemClock.uptimeMillis();
         if(beep&&now-beepAt>2000){beepAt=now;tone.startTone(ToneGenerator.TONE_PROP_BEEP2,300);}
     }
@@ -355,7 +358,10 @@ public final class MainActivity extends Activity {
         catch(IOException e){toast("기록 못 함: "+e.getMessage());}
     }
     void stopRec(boolean cmd){recorder.stop();if(cmd)send(Frame.rec(false));}
-    void send(String cmd){final Transport.Link l=link;final String c=cmd;if(l!=null)new Thread("bt-cmd"){public void run(){try{l.send(c);}catch(IOException e){/* the reader sees the drop */}}}.start();}
+    /** One thread for the commands, so they reach the car in the order made (a thread each could swap REC on / off or two
+     *  edits, 2026-12-09). */
+    private final java.util.concurrent.ExecutorService tx=java.util.concurrent.Executors.newSingleThreadExecutor();
+    void send(String cmd){final Transport.Link l=link;final String c=cmd;if(l!=null)try{tx.execute(new Runnable(){public void run(){try{l.send(c);}catch(IOException e){/* the reader sees the drop */}}});}catch(java.util.concurrent.RejectedExecutionException e){/* closing (onDestroy) */}}
 
     void replay(final File f,float speed){
         if(link!=null){toast("연결 중 · 재생 안 됨");return;}
@@ -624,6 +630,7 @@ public final class MainActivity extends Activity {
         dlg(Recorder.describe(f)).setItems(new String[]{"재생 1×","재생 2×","재생 4×","CSV 내보내기 (공유)","삭제"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             if(w<3)replay(f,w==0?1:w==1?2:4);
             else if(w==3)csv(f);
+            else if(f.equals(recorder.current())&&recorder.on())toast("기록 중 · 끊긴 뒤 삭제");   // deleted while written: the writes go on into nothing, the space held till the link ends
             else dlg("삭제").setMessage(f.getName()).setPositiveButton("삭제",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d2,int x){if(!f.delete())toast("못 지움");}}).setNegativeButton("취소",null).show();
         }}).show();
     }
@@ -743,7 +750,7 @@ public final class MainActivity extends Activity {
         android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();
         if(ad==null)return "블루투스 없음";
         try{if(!ad.isEnabled())return "블루투스 꺼짐";
-            if(link!=null&&!test)return "연결됨 · "+hz+" Hz";
+            if(link!=null)return "연결됨 · "+hz+" Hz";
             long left=(findUntil-SystemClock.uptimeMillis()+999)/1000;
             if(left>0)return "차 찾는 중 · "+left+" s";
             String car=car();boolean bonded=car!=null&&ad.getRemoteDevice(car).getBondState()==android.bluetooth.BluetoothDevice.BOND_BONDED;
@@ -782,7 +789,7 @@ public final class MainActivity extends Activity {
     }
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
-    private volatile boolean checking;private android.app.Dialog updDlg;
+    private volatile boolean checking;private android.app.Dialog updDlg;private Thread updGet;
     int myCode(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}catch(Exception e){return 0;}}
     String myName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "?";}}
     /** The last phone.json seen, when it is newer than this build (null: none). */
@@ -823,23 +830,25 @@ public final class MainActivity extends Activity {
     void updateDialog(){
         final Update.Info u=newUpdate();if(u==null){toast("최신 판");return;}
         if(updDlg!=null&&updDlg.isShowing())return;
+        if(updGet!=null&&updGet.isAlive()){toast("받는 중");return;}   // one download at a time: two wrote the same file (12-09)
         final File f=updateFile(u);
         if(driving()){notifyUpdate("새 판 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
         try{if(f.isFile()&&Update.keep(f,u.sha)){install(f);return;}}catch(java.io.IOException e){/* fetch it again */}
         final TextView tv=new TextView(this);int pad=(int)(16*getResources().getDisplayMetrics().density);tv.setPadding(pad/4,pad,pad/4,pad);tv.setTextSize(16);tv.setText("받는 중");
         final boolean[] cancel={false};
-        updDlg=dlg("새 판 "+u.name).setView(tv).setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){cancel[0]=true;}}).show();
-        new Thread("upd-get"){public void run(){
+        final android.app.Dialog mine=updDlg=dlg("새 판 "+u.name).setView(tv).setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){cancel[0]=true;}}).show();
+        updGet=new Thread("upd-get"){public void run(){
             boolean ok=false;String why="받기 실패";
-            try{ok=Update.download(u,f,new Update.Progress(){public void at(final int p){runOnUiThread(new Runnable(){public void run(){
+            try{ok=Update.download(u,f,new Update.Progress(){public void at(final int p){if(cancel[0])throw new IllegalStateException("cancelled");   // 취소 stops the download, not only the install
+                runOnUiThread(new Runnable(){public void run(){
                 tv.setText(com.veloster.vehicle.PhoneText.tr("받는 중")+(p>=0?" "+p+" %":""));}});}});if(!ok)why="파일 확인 실패";}
             catch(java.io.IOException|RuntimeException e){Log.i(TAG,"update get: "+e);f.delete();}
             final boolean done=ok;final String w=why;
             runOnUiThread(new Runnable(){public void run(){
-                if(updDlg!=null&&updDlg.isShowing())updDlg.dismiss();updDlg=null;if(cancel[0])return;
+                if(mine.isShowing())mine.dismiss();if(updDlg==mine)updDlg=null;if(cancel[0])return;
                 if(!done){dlg(w).setMessage("새 판 "+u.name).setPositiveButton("다시 시도",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){updateDialog();}}).setNegativeButton("닫기",null).show();return;}
                 if(driving()){notifyUpdate("새 판 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
-                install(f);}});}}.start();
+                install(f);}});}};updGet.start();
     }
     /** The package installer: a content URI (Android 7+: a file URI throws at targetSdk 24+), a file URI before. */
     void install(File f){

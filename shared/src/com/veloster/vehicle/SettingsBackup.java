@@ -109,7 +109,7 @@ public final class SettingsBackup {
      *  numbers with '.' or 'e' as Float, null as null; arrays read as lists (nothing of ours has one: a later version's key). */
     @SuppressWarnings("unchecked")
     public static Map<String,Object> parseJson(String text){
-        Object[] r=new Object[1];int i=value(text,skip(text,0),r);
+        Object[] r=new Object[1];int i=value(text,skip(text,0),r,0);
         if(skip(text,i)!=text.length()||!(r[0] instanceof Map))throw new IllegalArgumentException("not a JSON object");
         return (Map<String,Object>)r[0];
     }
@@ -183,18 +183,19 @@ public final class SettingsBackup {
     }
     private static int skip(String s,int i){while(i<s.length()&&Character.isWhitespace(s.charAt(i)))i++;return i;}
     private static IllegalArgumentException bad(int i){return new IllegalArgumentException("JSON error at "+i);}
-    private static int value(String s,int i,Object[] r){
-        if(i>=s.length())throw bad(i);char c=s.charAt(i);
+    private static int value(String s,int i,Object[] r,int depth){
+        if(i>=s.length()||depth>64)throw bad(i);   // depth: 50,000 "[" in one line overflowed the stack (an Error, past every catch) and killed the app (12-09)char c=s.charAt(i);
+        char c=s.charAt(i);
         if(c=='{'){Map<String,Object> m=new TreeMap<String,Object>();i=skip(s,i+1);
             if(i<s.length()&&s.charAt(i)=='}'){r[0]=m;return i+1;}
             while(true){if(i>=s.length()||s.charAt(i)!='"')throw bad(i);
                 i=string(s,i,r);String k=(String)r[0];i=skip(s,i);if(i>=s.length()||s.charAt(i)!=':')throw bad(i);
-                i=value(s,skip(s,i+1),r);m.put(k,r[0]);i=skip(s,i);
+                i=value(s,skip(s,i+1),r,depth+1);m.put(k,r[0]);i=skip(s,i);
                 if(i<s.length()&&s.charAt(i)==','){i=skip(s,i+1);continue;}
                 if(i<s.length()&&s.charAt(i)=='}'){r[0]=m;return i+1;}throw bad(i);}}
         if(c=='['){java.util.List<Object> l=new java.util.ArrayList<Object>();i=skip(s,i+1);
             if(i<s.length()&&s.charAt(i)==']'){r[0]=l;return i+1;}
-            while(true){i=value(s,i,r);l.add(r[0]);i=skip(s,i);
+            while(true){i=value(s,i,r,depth+1);l.add(r[0]);i=skip(s,i);
                 if(i<s.length()&&s.charAt(i)==','){i=skip(s,i+1);continue;}
                 if(i<s.length()&&s.charAt(i)==']'){r[0]=l;return i+1;}throw bad(i);}}
         if(c=='"')return string(s,i,r);
