@@ -2,6 +2,14 @@
     <!-- targetSdk 25 (scripts/build.py): BLUETOOTH is granted at install time (no runtime prompt, also on Android 12+), and the
          POWER_CONNECTED receiver below still gets the broadcast (manifest receivers for it end at targetSdk 26) -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
+    <!-- 차에 연결 (12-09): this phone searches for the car and pairs (startDiscovery, createBond). At targetSdk 25 that is
+         BLUETOOTH_ADMIN (install time) and a location permission asked at run time; the Android 12 근처 기기 pair is declared
+         for a later targetSdk 31 (never used for location) -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- 업데이트 (Update): phone.json and the APK from the phone-test release, the installer screen, its notification -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

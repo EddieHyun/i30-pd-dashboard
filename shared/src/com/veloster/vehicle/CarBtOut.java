@@ -6,7 +6,7 @@ import android.bluetooth.BluetoothSocket;
 
 /** CarOutlet over Bluetooth serial (RFCOMM) to a paired receiver (the car Pi, later a display box), no USB needed.
  *  On while /sdcard/i30pd_bt_out exists when the tick starts; the file holds the receiver's address and, optionally,
- *  the RFCOMM channel: "B8:27:EB:80:30:90 22". The receiver must be paired through the stock 신규 기기 추가 screen
+ *  the RFCOMM channel: "B8:27:EB:80:30:90 22". The receiver must be paired first (the phone app 차에 연결 searches and pairs; the stock 신규 기기 추가 screen also works)
  *  (an app's createBond is refused by the stock stack, 2026-12-07). Sends the same lines as the local outlet
  *  (hello, {"labels":..}, one state line at most CarOutlet.HZ a second, a heartbeat; commands back: CarOutlet.command). Reconnects with a back-off of 5..30 s. */
 public final class CarBtOut {
@@ -58,7 +58,7 @@ public final class CarBtOut {
                 BluetoothAdapter ad=BluetoothAdapter.getDefaultAdapter();
                 if(ad==null||!ad.isEnabled())throw new java.io.IOException("bluetooth off");
                 BluetoothDevice d=ad.getRemoteDevice(mac);
-                if(d.getBondState()!=BluetoothDevice.BOND_BONDED)throw new java.io.IOException("not paired (stock 신규 기기 추가)");
+                if(d.getBondState()!=BluetoothDevice.BOND_BONDED)throw new java.io.IOException("not paired (phone app 차에 연결)");
                 s=ch==0?d.createRfcommSocketToServiceRecord(SPP)   // "sdp": an Android receiver, its channel from SDP
                     :(BluetoothSocket)d.getClass().getMethod("createRfcommSocket",int.class).invoke(d,ch);   // hidden on API 17: fixed channel, no SDP
                 sock=s;if(Thread.currentThread()!=thread)throw new java.io.IOException("replaced");   // off (or off→on) came before sock=s:

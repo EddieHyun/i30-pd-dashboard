@@ -245,11 +245,13 @@ public final class UiText {
         EN.put("−2분30초","-2m30s");
         EN.put("−30초","-30 s");
         EN.put("−5분","-5 min");
-        EN.put("ⓘ PIN 창: 양쪽 같은 값","ⓘ PIN box: same value on both");
+        EN.put("ⓘ 내비·플로팅에 가려질 수 있음","ⓘ It may hide under the navi or floating window");
+        EN.put("ⓘ 다음: 차 설정 → 진단 → 폰 연결 → 이 폰","ⓘ Next: car settings → Diagnostics → Phone link → this phone");
         EN.put("ⓘ 이 폰","ⓘ This phone");
-        EN.put("ⓘ 차 '신규 기기 추가' → 이 폰 선택 → 양쪽 숫자 확인","ⓘ Car 'Add new device' → this phone → same number on both");
-        EN.put("ⓘ 차 설정 → 진단 → 폰 연결 → 이 폰","ⓘ Car settings → Diagnostics → Phone link → this phone");
-        EN.put("ⓘ 차 확인 창: 내비·플로팅에 가려질 수 있음","ⓘ Car confirm box: may hide under navi or floating window");
+        EN.put("ⓘ 차 블루투스 켜짐 확인 · 다시 검색","ⓘ Check the car's Bluetooth is on · search again");
+        EN.put("ⓘ 차 화면 확인 창 누르기","ⓘ Tap the confirm box on the car screen");
+        EN.put("ⓘ 차 확인 창을 못 눌렀으면 다시","ⓘ Missed the car's confirm box: try again");
+        EN.put("ⓘ 폰 검색 → i30 고르기 → 차 확인 창 → 차 설정 폰 연결","ⓘ Phone search → pick i30 → car confirm box → car settings Phone link");
         EN.put("▼ 아래에 더 있음","▼ More below");
         EN.put("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)","○ Where neighbouring gear curves cross = best shift point (grey = none, shift at the redline)");
         EN.put("☆ 버튼","☆ button");
@@ -307,12 +309,12 @@ public final class UiText {
         EN.put("거리  ","Dist  ");
         EN.put("거리 %d m × ","Distance %d m × ");
         EN.put("건너뛰기","Skip");
+        EN.put("검색 실패","Search failed");
         EN.put("검색 요청 거부됨","Scan refused");
         EN.put("검색 요청 실패: ","Discovery request failed: ");
         EN.put("검색 종료","Stop discovery");
         EN.put("검색 종료 실패","Could not stop discovery");
         EN.put("검색 종료 확인 실패","Could not confirm the scan stopped");
-        EN.put("검색 허용 거절됨","Visibility refused");
         EN.put("검색된 기기","Discovered devices");
         EN.put("게이지","Gauges");
         EN.put("게이지 ","Gauge ");
@@ -404,6 +406,7 @@ public final class UiText {
         EN.put("구간 아래에서 가속하면 측정","starts when you accelerate through the range");
         EN.put("구동력 kN","Wheel force kN");
         EN.put("구성(코딩) 안 됨","Not configured (coded)");
+        EN.put("권한 거절됨 · 검색 불가","Permission refused · no search");
         EN.put("권한 없음","No permission");
         EN.put("규약","Protocol");
         EN.put("그대로 표시","shown as usual");
@@ -601,6 +604,7 @@ public final class UiText {
         EN.put("다른 순정 파일로 만든 패치 · 다시 설치하세요","Made from other factory files · install again");
         EN.put("다른 업데이트","Other update");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
+        EN.put("다시 고르기","Choose again");
         EN.put("다시 설치","Reinstall");
         EN.put("다시 시도","Retry");
         EN.put("다시 읽은 글꼴 설정이 다름","The font settings read back differently");
@@ -802,6 +806,7 @@ public final class UiText {
         EN.put("목표 ","Target ");
         EN.put("못 만듦","Failed");
         EN.put("못 지움","Not deleted");
+        EN.put("못 찾음","Car not found");
         EN.put("무기한","Forever");
         EN.put("문 열림","Door open");
         EN.put("문의 때 이 파일 첨부 · 연락처·메시지·위치 좌표 지움","Attach this file when asking · contacts, messages and locations removed");
@@ -1539,6 +1544,7 @@ public final class UiText {
         EN.put("원형 게이지는 테마 색","Round gauges use the theme colours");
         EN.put("위","Top");
         EN.put("위 줄에 다음 회전 · 300 m 앞부터 크게","Next turn in the top bar · bigger from 300 m");
+        EN.put("위치 꺼짐 · 검색이 비어 나올 수 있음","Location off · the search may find nothing");
         EN.put("위치를 바꿀 칸","Choose a slot to swap");
         EN.put("유량(오일) 부족","Low fluid (oil) level");
         EN.put("유리 톡","Glass tap");
@@ -1896,7 +1902,6 @@ public final class UiText {
         EN.put("차 값 없음 · 기본값에서 시작","No car values · from defaults");
         EN.put("차 값에서 시작","From the car's values");
         EN.put("차 따름","Follow car");
-        EN.put("차 블루투스 → 신규 기기 추가","Car Bluetooth → Add new device");
         EN.put("차 상태","Car status");
         EN.put("차 설정","Car settings");
         EN.put("차 설정 받는 중","Getting the car's settings");
@@ -1904,7 +1909,7 @@ public final class UiText {
         EN.put("차 설정 백업 저장","Car settings backed up");
         EN.put("차 설정 전체 · 기록·정비 빼고","All car settings · no records or service");
         EN.put("차 아끼기","Car care");
-        EN.put("차 찾는 중","Car search");
+        EN.put("차 찾는 중","Searching for the car");
         EN.put("차 판정","Car decides");
         EN.put("차가 멈춘 것을 확인하지 못했습니다. 정차한 뒤 다시 누르세요.","Could not see the car standing. Stop, then tap again.");
         EN.put("차고","Garage");
@@ -2163,6 +2168,7 @@ public final class UiText {
         EN.put("페리","Ferry");
         EN.put("페어링","Pair");
         EN.put("페어링 상태 확인 불가","Pairing state unknown");
+        EN.put("페어링 실패","Pairing failed");
         EN.put("페어링 안 됨","Not paired");
         EN.put("페어링 요청 · PIN 창은 차량 화면에서 확인","Pairing requested · confirm the PIN on the car screen");
         EN.put("페어링 요청 거부됨","Pairing refused");
@@ -2172,7 +2178,7 @@ public final class UiText {
         EN.put("페어링된 기기","Paired devices");
         EN.put("페어링된 기기 없음","No paired devices");
         EN.put("페어링된 폰 고르기 · 세컨드 디스플레이 앱","Pick a paired phone · Second display app");
-        EN.put("페어링된 폰 없음 · 순정 '신규 기기 추가'로 먼저","No paired phone · pair in stock 'Add new device' first");
+        EN.put("페어링된 폰 없음 · 폰 앱 [차에 연결]로 먼저","No paired phone · pair with the phone app's Connect to car first");
         EN.put("페어링됨","Paired");
         EN.put("페어링만 · 연결은 각 앱에서","Pairing only · connect in each app");
         EN.put("페이지","Pages");
@@ -2185,6 +2191,7 @@ public final class UiText {
         EN.put("평균","Avg");
         EN.put("평균 연비","Avg economy");
         EN.put("포천 레이스웨이","Pocheon Raceway");
+        EN.put("폰 설정 → 블루투스에서 페어링","Pair in phone settings → Bluetooth");
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
         EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
