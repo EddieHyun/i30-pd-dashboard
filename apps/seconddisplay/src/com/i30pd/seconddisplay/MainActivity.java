@@ -104,7 +104,7 @@ public final class MainActivity extends Activity {
         battery(registerReceiver(battery,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)));   // sticky: the level now, then each change
         btWatch();
         if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams lp=getWindow().getAttributes();lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(lp);}   // a notch or hole: drawn under too
-        board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);setContentView(board);
+        board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);board.frameLog=getIntent().getBooleanExtra("frame_log",false);setContentView(board);
         board.editing=in.getBooleanExtra("edit",false);
         applyScreen();
         new Thread("bt-link"){public void run(){linkLoop();}}.start();
@@ -213,7 +213,7 @@ public final class MainActivity extends Activity {
     /** 리포트 list → hold a drive → one confirm → gone (owner 12-09). The drive under way is not in the list. */
     void deleteTrip(final DriveLog.Trip t){
         if(!driveLog.trips.contains(t)){toast("주행 중 · 끝난 뒤 삭제");return;}
-        dlg("이 주행 지우기").setMessage(new java.text.SimpleDateFormat("M/d HH:mm",Locale.US).format(new java.util.Date(t.start))+String.format(Locale.US," · %.1f km",t.km))
+        dlg("이 주행 지우기").setMessage(new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t.start))+String.format(Locale.US," · %.1f km",t.km))
             .setPositiveButton("지우기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 new Thread("trip-delete"){public void run(){boolean ok=driveLog.delete(t);if(ok&&selTrip==t)selTrip=null;toast(ok?"지움":"못 지움");}}.start();}})
             .setNegativeButton("취소",null).show();}

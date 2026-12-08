@@ -102,8 +102,12 @@ final class Board extends View {
     private int drawnLines=-1;private volatile boolean asleep;
     private boolean busy(long now){
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
-        return line||com.veloster.vehicle.Glide.anyMoving(now)||pg0().type==Pages.GAME||fade.running(now)||a.shiftNow()||now-dotsAt<2600||a.games.notice(now)!=null||alwaysDraw;
+        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(pg0().type==Pages.GAME?4:0)|(fade.running(now)?8:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(a.games.notice(now)!=null?64:0)|(alwaysDraw?128:0);
+        frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll);frames=0;whyAll=0;frameAt=now;}
+        return why!=0;
     }
+    /** --ez frame_log true (debug): frames drawn and why, each 10 s (logcat sdframes), for the before/after numbers. */
+    boolean frameLog;private int frames,whyAll;private long frameAt;
     /** A car line came (MainActivity.handle, the reader thread): a sleeping board draws at the next vsync. */
     void wake(){if(asleep){asleep=false;post(wakeNow);}}
     private final Runnable wakeNow=new Runnable(){public void run(){removeCallbacks(draw);invalidate();}};
