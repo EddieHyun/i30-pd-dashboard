@@ -56,10 +56,14 @@ final class SoundSheet {
         return v+" "+r.unit;
     }
 
-    void open(){
-        final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
-        Map<String,Object> d=draft();int n=changed().size();
-        items.add("ⓘ "+tr(a.cfg.car.isEmpty()?"차 값 없음 · 기본값에서 시작":"차 값에서 시작")+(n>0?" · "+tr("바꾼 것")+" "+n:""));acts.add(null);
+    /** 설정's 소리 or 플로팅 group (SettingsScreen); open again after a change: only the changed rows redraw. */
+    void open(){a.settings(floating?SettingsScreen.FLOAT:SettingsScreen.SOUND);}
+    /** The group's rows: where it starts from, 보내기 · 되돌리기 (always there: a first change does not move the rows), the values. */
+    void rows(List<String> items,List<Runnable> acts){
+        Map<String,Object> d=draft();final int n=changed().size();
+        items.add("ⓘ "+tr(a.cfg.car.isEmpty()?"차 값 없음 · 기본값에서 시작":"차 값에서 시작"));acts.add(null);
+        items.add((n>0?"▶ ":"")+"차로 보내기: "+(n>0?String.valueOf(n):"없음"));acts.add(new Runnable(){public void run(){if(n>0){send();open();}}});
+        items.add("되돌리기");acts.add(new Runnable(){public void run(){if(n>0){draft=null;open();}}});
         items.add(floating?"미리보기 — ▶":"미리듣기 — ▶");acts.add(new Runnable(){public void run(){if(floating)look();else preview();}});
         if(floating){int cnt=SoundSettings.get(d,FloatSettings.row("float_count"));
             for(SoundSettings.Row r:FloatSettings.ROWS){int k=r.key.startsWith("float_cell_")||r.key.startsWith("float_graph_")?r.key.charAt(r.key.length()-1)-'0':-1;
@@ -70,10 +74,6 @@ final class SoundSheet {
             for(SoundSettings.Row r:SoundSettings.ENGINE)row(items,acts,r,d);
             items.add("## 효과음");acts.add(null);
             for(SoundSettings.Row r:SoundSettings.FX)row(items,acts,r,d);}
-        Sheet s=a.dlg(floating?"플로팅":"소리").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){Runnable r=acts.get(w);if(r!=null)r.run();else open();}});
-        if(n>0){s.setPositiveButton("차로 보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){send();}});
-            s.setNeutralButton("되돌리기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){draft=null;open();}});}
-        s.setNegativeButton("닫기",null).show();
     }
     private void row(List<String> items,List<Runnable> acts,final SoundSettings.Row r,Map<String,Object> d){
         int v=SoundSettings.get(d,r);boolean ch=v!=SoundSettings.get(car(),r);

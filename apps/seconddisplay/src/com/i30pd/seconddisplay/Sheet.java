@@ -53,8 +53,8 @@ public final class Sheet {
     Sheet setNegativeButton(String t,DialogInterface.OnClickListener l){btnText[0]=t;btnTap[0]=l;return this;}
     Sheet setNeutralButton(String t,DialogInterface.OnClickListener l){btnText[1]=t;btnTap[1]=l;return this;}
 
-    private int px(float v){return Math.round(v*dp);}
-    private TextView label(String s,float sp,int color,boolean bold){
+    int px(float v){return Math.round(v*dp);}
+    TextView label(String s,float sp,int color,boolean bold){
         TextView t=new TextView(a);t.setText(com.veloster.vehicle.PhoneText.tr(s));t.setTextSize(TypedValue.COMPLEX_UNIT_SP,sp);t.setTextColor(col(color));
         if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);t.setIncludeFontPadding(false);return t;}
 
@@ -66,7 +66,7 @@ public final class Sheet {
             View line=new View(a);line.setBackgroundColor(col(LINE));root.addView(line,new LinearLayout.LayoutParams(-1,Math.max(1,px(1))));}
         LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(0,px(8),0,px(4));
         if(message!=null){TextView m=label(message,15,WHITE,false);m.setLineSpacing(px(3),1);m.setPadding(0,px(4),0,px(8));body.addView(m);}
-        if(items!=null)for(int i=0;i<items.length;i++)body.addView(row(d,items[i],i));
+        if(items!=null)for(int i=0;i<items.length;i++){final int k=i;body.addView(row(items[i],new View.OnClickListener(){public void onClick(View v){d.dismiss();if(itemsTap!=null)itemsTap.onClick(d,k);}},i==0));}
         if(view!=null){style(view);body.addView(view);}
         ScrollView sv=new ScrollView(a);sv.addView(body);sv.setFillViewport(false);
         root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
@@ -90,9 +90,9 @@ public final class Sheet {
         if(root.getMeasuredHeight()>m.heightPixels*0.9f)w.setLayout(Math.min(m.widthPixels-px(24),px(560)),Math.round(m.heightPixels*0.9f));
         return d;
     }
-    /** One row: a heading, a note, or a box with the name left and its value right. */
-    private View row(final Dialog d,String s,final int i){
-        if(s.startsWith("## ")){TextView h=label(s.substring(3),13,MUTED,true);h.setPadding(px(2),px(i==0?2:14),0,px(6));return h;}
+    /** One row: a heading, a note, or a box with the name left and its value right (also the 설정 screen's rows). */
+    View row(String s,View.OnClickListener tap,boolean first){
+        if(s.startsWith("## ")){TextView h=label(s.substring(3),13,MUTED,true);h.setPadding(px(2),px(first?2:14),0,px(6));return h;}
         boolean note=s.startsWith("ⓘ ")||s.startsWith("· ");
         boolean on=s.startsWith("▶ ");if(on)s=s.substring(2);else if(s.startsWith("   "))s=s.substring(3);
         String name=s,value=null;int cut=s.indexOf(": ");int dash=s.indexOf(" — ");
@@ -104,7 +104,7 @@ public final class Sheet {
         TextView n=label(name,note?14:16,note?MUTED:on?BLUE:WHITE,!note);n.setLineSpacing(px(2),1);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));
         if(value!=null){TextView v=label(value,16,lit?BLUE:MUTED,true);v.setGravity(Gravity.END);v.setPadding(px(10),0,0,0);v.setMaxWidth(px(220));r.addView(v);}
         if(!note){r.setBackgroundDrawable(press(new Box(col(on?PANEL_ON:PANEL),on?col(BLUE):0,false,on),new Box(col(PANEL_ON),col(BLUE),false,true)));}
-        r.setOnClickListener(new View.OnClickListener(){public void onClick(View v){d.dismiss();if(itemsTap!=null)itemsTap.onClick(d,i);}});
+        r.setOnClickListener(tap);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=px(note?0:6);r.setLayoutParams(lp);return r;
     }
     /** Inputs inside a dialog's own view, in the same colours. */
@@ -124,7 +124,7 @@ public final class Sheet {
         else if(v instanceof TextView){TextView t=(TextView)v;if(t.getCurrentTextColor()!=col(BLUE))t.setTextColor(col(WHITE));}
         if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)style(((ViewGroup)v).getChildAt(i));
     }
-    private static Drawable press(Drawable up,Drawable down){return press(up,down,android.R.attr.state_pressed);}
+    static Drawable press(Drawable up,Drawable down){return press(up,down,android.R.attr.state_pressed);}
     private static Drawable press(Drawable up,Drawable down,int state){StateListDrawable s=new StateListDrawable();s.addState(new int[]{state},down);s.addState(new int[0],up);return s;}
 
     /** The dashboard's box: a fill, a 1 dp edge (0: none), the header button's cut corners (top right, bottom left), and the

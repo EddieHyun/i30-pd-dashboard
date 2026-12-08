@@ -1,0 +1,140 @@
+package com.i30pd.seconddisplay;
+
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.Drawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
+
+/** 설정, the whole screen in the activity's own window (immersive, no margins, as the pages): the dashboard settings'
+ *  look (PitRenderer.settingsColumn / catCell: the categories as 0xff101315 cells, the open one 0xff1c303b with a 4 dp
+ *  accent edge, a line before the pane; the rows are Sheet's) under a header like the page bar (PhoneBar's strip, its
+ *  cut-corner button). Landscape: the groups on the left, the open group's rows on the right. Portrait: the groups as a
+ *  list; a tap opens one, back (the header's or the phone's) returns to the list. Turning keeps the group and its scroll.
+ *  A change (refresh) replaces only the rows whose text changed; a row added or gone rebuilds the pane at the same scroll. */
+final class SettingsScreen extends FrameLayout {
+    /** A group's rows in Sheet's row text ("## " heading, "ⓘ " note, "name: value", "▶ " lit) and what a tap does (null: none). */
+    interface Rows{void rows(int group,List<String> items,List<Runnable> acts);}
+    static final String[] NAMES={"화면","밤","알림","연결 · 기록","소리","플로팅","백업","업데이트"};
+    static final int SOUND=4,FLOAT=5,BACKUP=6,UPDATE=7;
+    private final MainActivity a;private final Rows src;private final Sheet look;private final float dp;
+    /** The open group; portrait: list = the group list shown instead of it. */
+    int group;boolean list=true;
+    private boolean land,built;
+    private ScrollView pane;private LinearLayout rows;private List<String> shown=new ArrayList<String>();private List<Runnable> acts=new ArrayList<Runnable>();
+    private final int[] scroll=new int[NAMES.length];
+
+    SettingsScreen(MainActivity a,Rows src){super(a);this.a=a;this.src=src;look=new Sheet(a,null);dp=a.getResources().getDisplayMetrics().density;
+        setClickable(true);   // taps stop here, not on the page under it
+    }
+    private static int col(int c){return Sheet.col(c);}
+
+    boolean open(){return getVisibility()==VISIBLE&&getParent()!=null;}
+    /** Shows group g (portrait: inside it), or the list in portrait when g < 0. */
+    void show(int g){
+        keep();
+        if(g>=0){group=g;list=false;}else list=true;
+        setVisibility(VISIBLE);a.board.setVisibility(INVISIBLE);build();   // the page under it stops drawing (its frame chain lives in onDraw) and comes back on close
+    }
+    /** Back: portrait inside a group → the list; else closes. false: not open. */
+    boolean back(){
+        if(!open())return false;
+        if(!land&&!list){keep();list=true;build();return true;}
+        keep();setVisibility(GONE);a.board.setVisibility(VISIBLE);return true;
+    }
+    /** Colours changed (테마): everything again, same group and scroll. */
+    void restyle(){if(open()){keep();build();}}
+    private void keep(){if(pane!=null&&rows!=null)scroll[group]=pane.getScrollY();}
+
+    @Override protected void onSizeChanged(int w,int h,int ow,int oh){
+        super.onSizeChanged(w,h,ow,oh);
+        final boolean nowLand=w>=h;
+        if(nowLand!=land||!built)post(new Runnable(){public void run(){keep();if(land&&!nowLand&&built)list=false;build();}});   // turned: the group seen stays open, at its scroll
+    }
+
+    private void build(){
+        int w=getWidth()>0?getWidth():getResources().getDisplayMetrics().widthPixels,h=getHeight()>0?getHeight():getResources().getDisplayMetrics().heightPixels;
+        land=w>=h;built=getWidth()>0;
+        removeAllViews();pane=null;rows=null;
+        setBackgroundColor(col(0xff000000|Sheet.COVER));
+        int sl=0,st=0,sr=0;   // a notch or hole kept clear, as the page bar (Board.insets)
+        if(android.os.Build.VERSION.SDK_INT>=28){android.view.WindowInsets wi=getRootWindowInsets();android.view.DisplayCutout dc=wi==null?null:wi.getDisplayCutout();
+            if(dc!=null){sl=dc.getSafeInsetLeft();st=dc.getSafeInsetTop();sr=dc.getSafeInsetRight();}}
+        LinearLayout root=new LinearLayout(a);root.setOrientation(LinearLayout.VERTICAL);
+        // header: the page bar's strip, ‹ as its cut-corner button, the title
+        int barH=Math.round(Pages.barDp(Math.min(w,h)/dp)*dp);
+        LinearLayout head=new LinearLayout(a);head.setOrientation(LinearLayout.HORIZONTAL);head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setBackgroundColor(col(0xff090b0c));head.setPadding(sl+look.px(8),st,sr+look.px(8),0);
+        TextView bk=look.label("‹",24,Sheet.WHITE,true);bk.setGravity(Gravity.CENTER);
+        bk.setBackgroundDrawable(Sheet.press(look.new Box(col(0xff111415),col(Sheet.LINE),true,false),look.new Box(col(Sheet.PANEL_ON),col(Sheet.BLUE),true,false)));
+        bk.setOnClickListener(new OnClickListener(){public void onClick(View v){back();}});bk.setContentDescription(com.veloster.vehicle.PhoneText.tr("뒤로"));
+        head.addView(bk,new LinearLayout.LayoutParams(look.px(56),barH-look.px(12)));
+        TextView title=look.label(!land&&!list?NAMES[group]:"설정",19,Sheet.BLUE,true);title.setSingleLine(true);title.setPadding(look.px(14),0,0,0);
+        head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        root.addView(head,new LinearLayout.LayoutParams(-1,st+barH));
+        root.addView(line(),new LinearLayout.LayoutParams(-1,Math.max(1,look.px(1))));
+        View body;
+        if(land){LinearLayout b=new LinearLayout(a);b.setOrientation(LinearLayout.HORIZONTAL);b.setPadding(sl,0,sr,0);
+            b.addView(tabs(true),new LinearLayout.LayoutParams(look.px(240),-1));
+            b.addView(line(),new LinearLayout.LayoutParams(Math.max(1,look.px(1)),-1));
+            b.addView(pane(),new LinearLayout.LayoutParams(0,-1,1));body=b;}
+        else body=list?tabs(false):pane();
+        if(!land)body.setPadding(sl,0,sr,0);
+        root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        addView(root,new LayoutParams(-1,-1));
+    }
+    private View line(){View v=new View(a);v.setBackgroundColor(col(Sheet.LINE));return v;}
+    /** The groups as the dashboard's categories; landscape: the open one lit. */
+    private View tabs(final boolean land){
+        LinearLayout l=new LinearLayout(a);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(look.px(12),look.px(12),look.px(12),look.px(12));
+        for(int i=0;i<NAMES.length;i++){final int g=i;boolean on=land&&i==group;
+            LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.HORIZONTAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(16),0,look.px(14),0);
+            TextView n=look.label(NAMES[i],18,on?Sheet.BLUE:Sheet.WHITE,true);n.setSingleLine(true);c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
+            if(!land)c.addView(look.label("›",20,Sheet.MUTED,true));
+            c.setBackgroundDrawable(Sheet.press(new Cat(on),new Cat(true)));
+            c.setOnClickListener(new OnClickListener(){public void onClick(View v){if(g!=group||!land)show(g);}});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,look.px(52));lp.bottomMargin=look.px(6);l.addView(c,lp);}
+        final ScrollView s=new ScrollView(a);s.addView(l);
+        if(land){final View on=l.getChildAt(group);s.post(new Runnable(){public void run(){s.scrollTo(0,Math.max(0,on.getTop()-(s.getHeight()-on.getHeight())/2));}});}   // the open group in view
+        return s;
+    }
+    private View pane(){
+        pane=new ScrollView(a);rows=new LinearLayout(a);rows.setOrientation(LinearLayout.VERTICAL);rows.setPadding(look.px(14),look.px(12),look.px(14),look.px(16));
+        pane.addView(rows);
+        List<String> it=new ArrayList<String>();List<Runnable> ac=new ArrayList<Runnable>();src.rows(group,it,ac);fill(it,ac);
+        final int y=scroll[group];final ScrollView p=pane;p.post(new Runnable(){public void run(){p.scrollTo(0,y);}});
+        return pane;
+    }
+    private void fill(List<String> it,List<Runnable> ac){rows.removeAllViews();acts=ac;shown=it;for(int i=0;i<it.size();i++)rows.addView(row(it.get(i),i));}
+    private View row(String s,final int i){
+        View.OnClickListener tap=acts.get(i)==null?null:new OnClickListener(){public void onClick(View v){Runnable r=i<acts.size()?acts.get(i):null;if(r!=null)r.run();}};
+        View v=look.row(s,tap,i==0);if(tap==null)v.setClickable(false);return v;
+    }
+    /** The open group's rows again: only those whose text changed are replaced; the scroll stays. */
+    void refresh(){
+        if(!open()||rows==null)return;
+        List<String> it=new ArrayList<String>();List<Runnable> ac=new ArrayList<Runnable>();src.rows(group,it,ac);
+        if(it.size()!=shown.size()){final int y=pane.getScrollY();fill(it,ac);final ScrollView p=pane;p.post(new Runnable(){public void run(){p.scrollTo(0,y);}});return;}
+        List<String> old=shown;acts=ac;shown=it;
+        for(int i=0;i<it.size();i++)if(!it.get(i).equals(old.get(i))){rows.removeViewAt(i);rows.addView(row(it.get(i),i),i);}
+    }
+
+    /** A category cell (PitRenderer.catCell): the plain fill, or the lit one with its 4 dp accent edge on the left. */
+    private final class Cat extends Drawable {
+        final boolean on;final Paint p=new Paint();Cat(boolean on){this.on=on;}
+        @Override public void draw(Canvas c){android.graphics.Rect b=getBounds();
+            p.setColor(col(on?Sheet.PANEL_ON:Sheet.PANEL));c.drawRect(b,p);
+            if(on){p.setColor(col(Sheet.BLUE));c.drawRect(b.left,b.top,b.left+4*dp,b.bottom,p);}}
+        @Override public void setAlpha(int x){}
+        @Override public void setColorFilter(ColorFilter f){}
+        @Override public int getOpacity(){return PixelFormat.OPAQUE;}
+    }
+}

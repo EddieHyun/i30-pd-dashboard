@@ -124,8 +124,9 @@ public final class MainActivity extends Activity {
     /** --es viewshot name: the screen as it is (the page, the open dialog over it, centred) into files/shots/name.png, 2.5 s in:
      *  the test path's screenshot where screencap gives nothing (the API 24 emulator). */
     private void viewshot(Intent in){
-        final String n=in.getStringExtra("viewshot");if(n==null)return;final int after=in.getIntExtra("viewshot_s",0);   // --ei viewshot_s: that many seconds in (a demo drive under way)
-        board.postDelayed(new Runnable(){public void run(){
+        final String n0=in.getStringExtra("viewshot");if(n0==null)return;final int after=in.getIntExtra("viewshot_s",0);   // --ei viewshot_s: that many seconds in (a demo drive under way)
+        final int every=in.getIntExtra("viewshot_every",0);   // --ei viewshot_every S: again each S seconds as name_1, name_2.. (before / after a tap)
+        board.postDelayed(new Runnable(){int k;public void run(){final String n=every>0?n0+"_"+(++k):n0;if(every>0)board.postDelayed(this,every*1000L);
             View root=getWindow().getDecorView();android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(root.getWidth(),root.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
             android.graphics.Canvas c=new android.graphics.Canvas(b);root.draw(c);
             if(Sheet.last!=null&&Sheet.last.isShowing()){View v=Sheet.last.getWindow().getDecorView();c.drawColor(0x99000000);
@@ -135,11 +136,11 @@ public final class MainActivity extends Activity {
             finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
             Log.i(TAG,"viewshot done");}},after>0?after*1000L:2500);
     }
-    /** --es open edits | settings | menu | pages | level | list (the page grid) | demo | sound | tile | maint:oil (the test path's way into the edit screens). */
+    /** --es open edits | settings | settings:N (that group) | menu | pages | level | list (the page grid) | demo | sound | tile | maint:oil (the test path's way into the edit screens). */
     private void open(Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         board.postDelayed(new Runnable(){public void run(){
-            if(o.equals("edits"))editsMenu();else if(o.equals("settings"))settings();else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("floatlook"))floatSet.look();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))editsMenu();else if(o.equals("settings"))settings();else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("floatlook"))floatSet.look();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es shot 1080x2400,2400x1080@2.75 (@: the density that phone has; this one's when left out): each page of the set that shape shows, drawn off screen, into files/shots (a second
@@ -180,7 +181,8 @@ public final class MainActivity extends Activity {
         pageAt["port".equals(o)?1:"land".equals(o)?0:portrait?1:0]=in.getIntExtra("page",0);}
     @Override protected void onResume(){super.onResume();immersive();keep.run();}
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
-    void immersive(){board.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
+    void immersive(){getWindow().getDecorView().setSystemUiVisibility(   // the window, not the page: 설정 hides the page (SettingsScreen)
+        View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
     /** 차 없이 열면 리포트부터 (마지막 차 상태와 주행 기록): each set on its 리포트 page; the car's first line goes back. */
     private void reportFirst(){
         int[] was={pageAt[0],pageAt[1]};boolean any=false;
@@ -415,9 +417,9 @@ public final class MainActivity extends Activity {
             items.add("재생 속도: "+replaySpeed+"×");acts.add(new Runnable(){public void run(){speedMenu();}});}
         items.add("## 차");acts.add(null);
         {int n=edits.pending.size();items.add(n>0?"정비 · 차 설정: 보낼 것 "+n:"정비 · 차 설정");acts.add(new Runnable(){public void run(){editsMenu();}});}
-        items.add("소리 · 미리듣기");acts.add(new Runnable(){public void run(){sound.open();}});
-        items.add("플로팅 · 미리보기");acts.add(new Runnable(){public void run(){floatSet.open();}});
-        items.add("차 설정 백업");acts.add(new Runnable(){public void run(){backups();}});
+        items.add("소리 · 미리듣기");acts.add(new Runnable(){public void run(){settings(SettingsScreen.SOUND);}});
+        items.add("플로팅 · 미리보기");acts.add(new Runnable(){public void run(){settings(SettingsScreen.FLOAT);}});
+        items.add("차 설정 백업");acts.add(new Runnable(){public void run(){settings(SettingsScreen.BACKUP);}});
         items.add("모든 값");acts.add(new Runnable(){public void run(){allValues();}});
         items.add("## 앱");acts.add(null);
         {final Update.Info u=newUpdate();if(u!=null){items.add("새 판 "+u.name);acts.add(new Runnable(){public void run(){updateDialog();}});}}
@@ -427,22 +429,20 @@ public final class MainActivity extends Activity {
     // ---- 차 설정 백업 (BackupStore; the car's RemoteEdits backup / restore) ----
     File backupDir(){return new File(getExternalFilesDir(null),"backups");}
     private boolean backupWanted;
-    void backups(){
-        final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
-        items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("화면 · 플로팅 · 단위 · 소리 설정 전체 · 기록 · 정비 빼고"));acts.add(null);
+    void backups(){settings(SettingsScreen.BACKUP);}
+    private void backupRows(List<String> items,List<Runnable> acts){
+        items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("차 설정 전체 · 기록·정비 빼고"));acts.add(null);
         items.add(link!=null?"지금 백업 받기":"지금 백업 받기 — 연결 안 됨");acts.add(new Runnable(){public void run(){
-            if(link==null){toast("연결 안 됨");backups();return;}backupWanted=true;send("{\"cmd\":\"edit\",\"id\":0,\"backup\":true}");toast("차 설정 받는 중");}});
+            if(link==null){toast("연결 안 됨");return;}backupWanted=true;send("{\"cmd\":\"edit\",\"id\":0,\"backup\":true}");toast("차 설정 받는 중");}});
         final List<File> fs=BackupStore.list(backupDir());
         items.add("## "+com.veloster.vehicle.PhoneText.tr("백업")+" "+fs.size());acts.add(null);
         for(final File f:fs){items.add(BackupStore.when(f)+" — "+(f.length()/1024+1)+" KB");acts.add(new Runnable(){public void run(){backupActions(f);}});}
-        dlg("차 설정 백업").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();else backups();}})
-            .setNegativeButton("닫기",null).show();
     }
     /** The car's answer: kept (newest first); null: it did not check. */
     void backupIn(String json){
         if(!backupWanted)return;backupWanted=false;
         if(json==null){toast("백업 형식 오류");return;}
-        try{BackupStore.save(backupDir(),json,System.currentTimeMillis());toast("차 설정 백업 저장");backups();}catch(IOException e){toast("저장 못 함");}
+        try{BackupStore.save(backupDir(),json,System.currentTimeMillis());toast("차 설정 백업 저장");if(screen!=null)screen.refresh();}catch(IOException e){toast("저장 못 함");}
     }
     void backupActions(final File f){
         choose(BackupStore.when(f),new String[]{"차에 되돌리기","공유","삭제"},new Pick(){public void picked(int v){
@@ -635,56 +635,66 @@ public final class MainActivity extends Activity {
         dlg("모든 값").setView(s).setPositiveButton("닫기",null).show();
     }
 
-    /** 설정, in groups like the dashboard's (heading rows "## "): 화면 · 밤 · 알림 · 연결 · 기록. A row that does nothing in the
-     *  current state is left out (이 기기 테마 while the car's colours are followed, 밤 밝기 with 밤에 어둡게 off). */
-    void settings(){
-        final List<String> items=new ArrayList<String>(),keys=new ArrayList<String>();
-        String n=prefs.getString("night","auto"),o=prefs.getString("orient","auto");int sr=prefs.getInt("shift_rpm",0);
-        boolean got=!cfg.car.isEmpty(),look=prefs.getBoolean("follow_look",true);
-        head(items,keys,"화면");
-        row(items,keys,"follow_look","색 · 테마: "+(look?(got?"차 따름":"차 따름 · 받은 것 없음"):"이 폰"));
-        if(!look)row(items,keys,"theme","이 폰 테마: "+themeName(prefs.getString("theme","n")));
-        row(items,keys,"follow_units","단위: "+(prefs.getBoolean("follow_units",true)?"차 따름":"이 폰"));
-        row(items,keys,"orient","화면 방향: "+(o.equals("auto")?"자동":o.equals("land")?"가로":"세로"));
-        row(items,keys,"keep_on","화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)));
-        head(items,keys,"밤");
-        row(items,keys,"night","밤 판단: "+(n.equals("auto")?"자동":n.equals("day")?"늘 낮":"늘 밤"));
-        row(items,keys,"dim","밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)));
-        if(prefs.getBoolean("dim",false))row(items,keys,"night_level","밤 밝기: "+prefs.getInt("night_level",30)+" %");
-        head(items,keys,"알림");
-        row(items,keys,"shift_rpm","변속 램프: "+(sr<0?"끔":sr==0?"차 판정":sr+" rpm"));
-        row(items,keys,"sound","경고음: "+onOff(prefs.getBoolean("sound",true)));
-        head(items,keys,"연결 · 기록");
-        row(items,keys,"guide","연결 안내");
-        if(android.os.Build.VERSION.SDK_INT<29)row(items,keys,"autostart","충전 때 실행: "+onOff(prefs.getBoolean("autostart",false)));   // Android 10+ refuses an activity from the background receiver (review 2 낮음 2)
-        row(items,keys,"auto_rec","연결 때 기록: "+onOff(prefs.getBoolean("auto_rec",true)));
-        row(items,keys,"rec_mb","기록 용량: "+prefs.getInt("rec_mb",500)+" MB");
-        row(items,keys,"rec_days","기록 보관: "+(prefs.getInt("rec_days",30)==0?"무기한":prefs.getInt("rec_days",30)+"일"));
-        head(items,keys,"업데이트");
-        row(items,keys,null,"ⓘ 현재 판 "+myName());
-        {Update.Info u=newUpdate();if(u!=null)row(items,keys,"upd_new","새 판: "+u.name);}
-        row(items,keys,"upd_auto","새 판 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)));
-        row(items,keys,"upd_check","지금 확인");
-        dlg("설정").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
-            String k=keys.get(w);if(k==null){settings();return;}SharedPreferences.Editor e=prefs.edit();
-            if(k.equals("night"))cycle("night",new String[]{"auto","day","night"});
-            else if(k.equals("orient"))cycle("orient",new String[]{"auto","land","port"});
-            else if(k.equals("shift_rpm")){choose("변속 램프",new String[]{"끔","차 판정","4500","5000","5500","6000","6500","직접 입력"},new Pick(){public void picked(int v){
-                if(v==7){text("변속 램프 rpm",String.valueOf(Math.max(0,prefs.getInt("shift_rpm",0))),true,new Text(){public void done(String s){try{prefs.edit().putInt("shift_rpm",Integer.parseInt(s)).apply();}catch(NumberFormatException x){toast("숫자만");}settings();}});return;}
-                prefs.edit().putInt("shift_rpm",v==0?-1:v==1?0:4000+500*(v-1)).apply();settings();}});return;}
-            else if(k.equals("rec_mb")){final int[] mb={100,200,500,1000,2000};choose("기록 용량",new String[]{"100 MB","200 MB","500 MB","1000 MB","2000 MB"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();settings();}});return;}
-            else if(k.equals("rec_days")){final int[] dd={7,30,90,365,0};choose("기록 보관",new String[]{"7일","30일","90일","1년","무기한"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();settings();}});return;}
-            else if(k.equals("theme")){String[] nm=new String[Theme.IDS.length];for(int i=0;i<nm.length;i++)nm[i]=(Theme.IDS[i].equals(prefs.getString("theme","n"))?"▶ ":"")+themeName(Theme.IDS[i]);
-                choose("이 폰 테마",nm,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();settings();}});return;}
-            else if(k.equals("night_level")){level();return;}
-            else if(k.equals("guide")){guide();return;}
-            else if(k.equals("upd_new")){updateDialog();return;}
-            else if(k.equals("upd_check")){checkUpdate(true,false);return;}
-            else{boolean def=k.equals("keep_on")||k.equals("sound")||k.equals("auto_rec")||k.equals("upd_auto")||k.startsWith("follow_");e.putBoolean(k,!prefs.getBoolean(k,def)).apply();
-                if(k.startsWith("follow_"))applyCfg();}
-            board.nightSet=false;applyScreen();settings();
-        }}).setPositiveButton("완료",null).show();
+    /** 설정 (SettingsScreen): the whole screen, the dashboard settings' groups. null until first opened. */
+    SettingsScreen screen;
+    /** 새 판's row: what the last 지금 확인 said (null: not pressed yet). */
+    private String updState;
+    void settings(){settings(-1);}
+    /** Opens 설정 (g: that group; -1: the group list), or, when that group is already open, redraws its changed rows. */
+    void settings(int g){
+        if(screen==null){screen=new SettingsScreen(this,new SettingsScreen.Rows(){public void rows(int g,List<String> it,List<Runnable> ac){settingsRows(g,it,ac);}});
+            screen.setVisibility(View.GONE);addContentView(screen,new android.view.ViewGroup.LayoutParams(-1,-1));}
+        if(screen.open()&&(g<0||g==screen.group)){screen.refresh();return;}
+        screen.show(g);
     }
+    /** A setting changed: the screen's state again, and the rows whose text changed (no reload: the group and scroll stay). */
+    void settingsChanged(){board.nightSet=false;applyScreen();if(screen!=null)screen.refresh();}
+    @Override public void onBackPressed(){if(screen!=null&&screen.back())return;super.onBackPressed();}
+    /** One group's rows. A row that does nothing in the current state is left out (이 폰 테마 while the car's colours are
+     *  followed, 밤 밝기 with 밤에 어둡게 off). */
+    private void settingsRows(int g,List<String> it,List<Runnable> ac){
+        switch(g){
+            case 0:{boolean got=!cfg.car.isEmpty(),look=prefs.getBoolean("follow_look",true);String o=prefs.getString("orient","auto");
+                put(it,ac,"색 · 테마: "+(look?(got?"차 따름":"차 따름 · 받은 것 없음"):"이 폰"),toggle("follow_look",true));
+                if(!look)put(it,ac,"이 폰 테마: "+themeName(prefs.getString("theme","n")),new Runnable(){public void run(){
+                    String[] nm=new String[Theme.IDS.length];for(int i=0;i<nm.length;i++)nm[i]=(Theme.IDS[i].equals(prefs.getString("theme","n"))?"▶ ":"")+themeName(Theme.IDS[i]);
+                    choose("이 폰 테마",nm,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();settingsChanged();screen.restyle();}});}});
+                put(it,ac,"단위: "+(prefs.getBoolean("follow_units",true)?"차 따름":"이 폰"),toggle("follow_units",true));
+                put(it,ac,"화면 방향: "+(o.equals("auto")?"자동":o.equals("land")?"가로":"세로"),new Runnable(){public void run(){cycle("orient",new String[]{"auto","land","port"});settingsChanged();}});
+                put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));break;}
+            case 1:{String n=prefs.getString("night","auto");
+                put(it,ac,"밤 판단: "+(n.equals("auto")?"자동":n.equals("day")?"늘 낮":"늘 밤"),new Runnable(){public void run(){cycle("night",new String[]{"auto","day","night"});settingsChanged();}});
+                put(it,ac,"밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)),toggle("dim",false));
+                if(prefs.getBoolean("dim",false))put(it,ac,"밤 밝기: "+prefs.getInt("night_level",30)+" %",new Runnable(){public void run(){level();}});break;}
+            case 2:{int sr=prefs.getInt("shift_rpm",0);
+                put(it,ac,"변속 램프: "+(sr<0?"끔":sr==0?"차 판정":sr+" rpm"),new Runnable(){public void run(){
+                    choose("변속 램프",new String[]{"끔","차 판정","4500","5000","5500","6000","6500","직접 입력"},new Pick(){public void picked(int v){
+                        if(v==7){text("변속 램프 rpm",String.valueOf(Math.max(0,prefs.getInt("shift_rpm",0))),true,new Text(){public void done(String s){try{prefs.edit().putInt("shift_rpm",Integer.parseInt(s)).apply();}catch(NumberFormatException x){toast("숫자만");}settingsChanged();}});return;}
+                        prefs.edit().putInt("shift_rpm",v==0?-1:v==1?0:4000+500*(v-1)).apply();settingsChanged();}});}});
+                put(it,ac,"경고음: "+onOff(prefs.getBoolean("sound",true)),toggle("sound",true));break;}
+            case 3:
+                put(it,ac,"연결 안내",new Runnable(){public void run(){guide();}});
+                if(android.os.Build.VERSION.SDK_INT<29)put(it,ac,"충전 때 실행: "+onOff(prefs.getBoolean("autostart",false)),toggle("autostart",false));   // Android 10+ refuses an activity from the background receiver (review 2 낮음 2)
+                put(it,ac,"연결 때 기록: "+onOff(prefs.getBoolean("auto_rec",true)),toggle("auto_rec",true));
+                put(it,ac,"기록 용량: "+prefs.getInt("rec_mb",500)+" MB",new Runnable(){public void run(){final int[] mb={100,200,500,1000,2000};
+                    choose("기록 용량",new String[]{"100 MB","200 MB","500 MB","1000 MB","2000 MB"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();settingsChanged();}});}});
+                put(it,ac,"기록 보관: "+(prefs.getInt("rec_days",30)==0?"무기한":prefs.getInt("rec_days",30)+"일"),new Runnable(){public void run(){final int[] dd={7,30,90,365,0};
+                    choose("기록 보관",new String[]{"7일","30일","90일","1년","무기한"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();settingsChanged();}});}});break;
+            case SettingsScreen.SOUND:sound.rows(it,ac);break;
+            case SettingsScreen.FLOAT:floatSet.rows(it,ac);break;
+            case SettingsScreen.BACKUP:backupRows(it,ac);break;
+            case SettingsScreen.UPDATE:{final Update.Info u=newUpdate();
+                put(it,ac,"ⓘ 현재 판 "+myName(),null);
+                // one row, its value the state: a check changes this text only (2026-12-08: it reopened 설정 at the top)
+                put(it,ac,u!=null?"▶ 새 판: "+u.name:"새 판: "+(updState!=null?updState:prefs.getInt("upd_code",0)>0?"최신 판":"지금 확인"),new Runnable(){public void run(){
+                    if(newUpdate()!=null){updateDialog();return;}
+                    updState="확인 중";screen.refresh();checkUpdate(true,false);}});   // a check under way already (the start's): its answer fills the row
+                put(it,ac,"새 판 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));break;}
+        }
+    }
+    private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
+    private Runnable toggle(final String k,final boolean def){return new Runnable(){public void run(){prefs.edit().putBoolean(k,!prefs.getBoolean(k,def)).apply();
+        if(k.startsWith("follow_"))applyCfg();settingsChanged();if(k.equals("follow_look"))screen.restyle();}};}
     /** 연결 안내: this phone's Bluetooth name and address (what the car's i30pd_bt_out takes), the car paired or not, the steps. */
     void guide(){
         android.bluetooth.BluetoothAdapter ba=android.bluetooth.BluetoothAdapter.getDefaultAdapter();
@@ -702,7 +712,7 @@ public final class MainActivity extends Activity {
         final int at=2;
         dlg("연결 안내").setItems(it.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             if(w==at&&mac!=null){((ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE)).setText(mac);toast("복사됨");}
-            guide();}}).setPositiveButton("완료",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){settings();}}).show();
+            guide();}}).setPositiveButton("완료",null).show();
     }
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
@@ -727,8 +737,9 @@ public final class MainActivity extends Activity {
                 runOnUiThread(new Runnable(){public void run(){
                     boolean fresh=Update.newer(myCode(),u);
                     if(fresh&&prefs.getInt("upd_noted",0)<u.code){prefs.edit().putInt("upd_noted",u.code).apply();notifyUpdate("새 판 "+u.name,"누르면 설치");}
-                    if(manual){toast(fresh?"새 판 "+u.name:"최신 판");settings();}}});}
-            catch(java.io.IOException|RuntimeException e){Log.i(TAG,"update check: "+e);if(manual)toast("확인 실패");}
+                    updState="최신 판";if(screen!=null)screen.refresh();}});}   // newer: the row shows it (newUpdate)
+            catch(java.io.IOException|RuntimeException e){Log.i(TAG,"update check: "+e);
+                runOnUiThread(new Runnable(){public void run(){if("확인 중".equals(updState))updState="확인 실패";if(screen!=null)screen.refresh();}});}
             finally{checking=false;}}}.start();
     }
     /** One notification; a tap opens the app's 새 판 dialog (an action, not an extra: a release build drops extras). */
@@ -770,8 +781,6 @@ public final class MainActivity extends Activity {
         try{startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u,ShareProvider.APK).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK));}
         catch(RuntimeException e){toast("설치 화면 없음");}
     }
-    private static void head(List<String> items,List<String> keys,String s){items.add("## "+s);keys.add(null);}
-    private static void row(List<String> items,List<String> keys,String key,String s){items.add(s);keys.add(key);}
     /** The dashboard's name for a theme id (SettingsLayout.THEME_NAMES, Theme.IDS order). */
     static String themeName(String id){for(int i=0;i<Theme.IDS.length&&i<com.veloster.vehicle.SettingsLayout.THEME_NAMES.length;i++)if(Theme.IDS[i].equals(id))return com.veloster.vehicle.SettingsLayout.THEME_NAMES[i];return id;}
     /** 밤 밝기: a slider, 5..100 %; shown at once while it moves when the screen is dimmed now. */
@@ -783,7 +792,7 @@ public final class MainActivity extends Activity {
             public void onProgressChanged(android.widget.SeekBar s,int p,boolean u){tv.setText((p+5)+" %");prefs.edit().putInt("night_level",p+5).apply();if(dimNow>=0&&dimAnim==null)brightness((p+5)/100f);}
             public void onStartTrackingTouch(android.widget.SeekBar s){}
             public void onStopTrackingTouch(android.widget.SeekBar s){}});
-        dlg("밤 밝기").setView(ll).setPositiveButton("확인",null).show();
+        dlg("밤 밝기").setView(ll).setPositiveButton("확인",null).show().setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface d){if(screen!=null)screen.refresh();}});
     }
     private static String onOff(boolean b){return b?"켬":"끔";}
     private void cycle(String k,String[] v){String c=prefs.getString(k,v[0]);int i=0;for(int j=0;j<v.length;j++)if(v[j].equals(c))i=j;prefs.edit().putString(k,v[(i+1)%v.length]).apply();}

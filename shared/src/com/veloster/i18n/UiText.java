@@ -1887,6 +1887,7 @@ public final class UiText {
         EN.put("차 설정 받는 중","Getting the car's settings");
         EN.put("차 설정 백업","Car settings backup");
         EN.put("차 설정 백업 저장","Car settings backed up");
+        EN.put("차 설정 전체 · 기록·정비 빼고","All car settings · no records or service");
         EN.put("차 아끼기","Car care");
         EN.put("차 판정","Car decides");
         EN.put("차가 멈춘 것을 확인하지 못했습니다. 정차한 뒤 다시 누르세요.","Could not see the car standing. Stop, then tap again.");
@@ -2237,6 +2238,7 @@ public final class UiText {
         EN.put("확인","OK");
         EN.put("확인 불가","Unknown");
         EN.put("확인 실패","Check failed");
+        EN.put("확인 중","Checking");
         EN.put("확인 중…","Checking…");
         EN.put("확인하지 않은 amossu입니다","An amossu this app has not checked");
         EN.put("확정","Confirmed");

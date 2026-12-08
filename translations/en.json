@@ -2265,5 +2265,7 @@
   "페이지 내보내기": "Export page",
   "페이지 JSON 아님": "Not a page JSON",
   "CSV 내보내기 (공유)": "Export CSV (share)",
-  "못 지움": "Not deleted"
+  "못 지움": "Not deleted",
+  "확인 중": "Checking",
+  "차 설정 전체 · 기록·정비 빼고": "All car settings · no records or service"
 }
