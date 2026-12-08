@@ -789,7 +789,7 @@ public final class MainActivity extends Activity {
     }
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
-    private volatile boolean checking;private android.app.Dialog updDlg;
+    private volatile boolean checking;private android.app.Dialog updDlg;private Thread updGet;
     int myCode(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}catch(Exception e){return 0;}}
     String myName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "?";}}
     /** The last phone.json seen, when it is newer than this build (null: none). */
@@ -830,23 +830,25 @@ public final class MainActivity extends Activity {
     void updateDialog(){
         final Update.Info u=newUpdate();if(u==null){toast("최신 판");return;}
         if(updDlg!=null&&updDlg.isShowing())return;
+        if(updGet!=null&&updGet.isAlive()){toast("받는 중");return;}   // one download at a time: two wrote the same file (12-09)
         final File f=updateFile(u);
         if(driving()){notifyUpdate("새 판 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
         try{if(f.isFile()&&Update.keep(f,u.sha)){install(f);return;}}catch(java.io.IOException e){/* fetch it again */}
         final TextView tv=new TextView(this);int pad=(int)(16*getResources().getDisplayMetrics().density);tv.setPadding(pad/4,pad,pad/4,pad);tv.setTextSize(16);tv.setText("받는 중");
         final boolean[] cancel={false};
-        updDlg=dlg("새 판 "+u.name).setView(tv).setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){cancel[0]=true;}}).show();
-        new Thread("upd-get"){public void run(){
+        final android.app.Dialog mine=updDlg=dlg("새 판 "+u.name).setView(tv).setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){cancel[0]=true;}}).show();
+        updGet=new Thread("upd-get"){public void run(){
             boolean ok=false;String why="받기 실패";
-            try{ok=Update.download(u,f,new Update.Progress(){public void at(final int p){runOnUiThread(new Runnable(){public void run(){
+            try{ok=Update.download(u,f,new Update.Progress(){public void at(final int p){if(cancel[0])throw new IllegalStateException("cancelled");   // 취소 stops the download, not only the install
+                runOnUiThread(new Runnable(){public void run(){
                 tv.setText(com.veloster.vehicle.PhoneText.tr("받는 중")+(p>=0?" "+p+" %":""));}});}});if(!ok)why="파일 확인 실패";}
             catch(java.io.IOException|RuntimeException e){Log.i(TAG,"update get: "+e);f.delete();}
             final boolean done=ok;final String w=why;
             runOnUiThread(new Runnable(){public void run(){
-                if(updDlg!=null&&updDlg.isShowing())updDlg.dismiss();updDlg=null;if(cancel[0])return;
+                if(mine.isShowing())mine.dismiss();if(updDlg==mine)updDlg=null;if(cancel[0])return;
                 if(!done){dlg(w).setMessage("새 판 "+u.name).setPositiveButton("다시 시도",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){updateDialog();}}).setNegativeButton("닫기",null).show();return;}
                 if(driving()){notifyUpdate("새 판 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
-                install(f);}});}}.start();
+                install(f);}});}};updGet.start();
     }
     /** The package installer: a content URI (Android 7+: a file URI throws at targetSdk 24+), a file URI before. */
     void install(File f){
