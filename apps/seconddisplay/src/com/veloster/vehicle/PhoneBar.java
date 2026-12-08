@@ -14,11 +14,16 @@ public final class PhoneBar extends ClusterKit {
     public static final class Info {
         public int link=3,quality,hz;public long ms=-1;public float speed=Float.NaN;
         public String method="",unit="km/h",gear="",clock="",page="";public boolean editing,logo,logoN,rec,listOn;
+        /** The phone's battery (ACTION_BATTERY_CHANGED): percent, -1 unknown (not shown); charging: on a charger. */
+        public int batt=-1;public boolean charging;
     }
     public static final String[] STATE={"연결됨","재생 중","재연결 중","끊김"};   // 재생 중: "재생" alone is the DPF regeneration in the catalog (Regens)
     /** Pieces, in drawing order; PRI: lower stays longer. */
-    public static final int LOGO=0,LINK=1,SIGNAL=2,METHOD=3,HZ=4,MS=5,REC=6,PAGE=7,GEAR=8,SPEED=9,CLOCK=10,MENU=11,SET=12,N=13;
-    static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,0,1};   // MENU: the page list (☷), SET: the gear (⚙), as the dashboard header; a very narrow bar drops the gear (a long press opens the same menu)
+    public static final int LOGO=0,LINK=1,SIGNAL=2,METHOD=3,HZ=4,MS=5,REC=6,PAGE=7,GEAR=8,SPEED=9,CLOCK=10,BATT=11,BPCT=12,MENU=13,SET=14,N=15;
+    static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,9,10,0,1};
+    /** What the battery icon may push out, by PRI (owner 2026-12-08: never the logo, the link and its bars, the rate, the
+     *  speed or the buttons). Its percent only goes into room left: a narrow bar shows the icon, a wide one adds the %. */
+    static final boolean[] SPARE={false,false,false,true,false,true,true,true,true,false,true,false,false,false,false};   // MENU: the page list (☷), SET: the gear (⚙), as the dashboard header; a very narrow bar drops the gear (a long press opens the same menu)
     // the dashboard header's colours (PitRenderer), remapped by the theme
     static final int BAR=0xff090b0c,BTN=0xff111415,BTN_ON=0xff233b46,LINE=0xff303638,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,RED=0xffff4059,
         OK=0xff2fe06a,AMBER=0xffffb020,REPLAY=0xff29b6f6;
@@ -57,8 +62,12 @@ public final class PhoneBar extends ClusterKit {
 
     private float place(float w,float l,float r){
         for(int i=0;i<N;i++)wd[i]=need(i);
-        float avail=w-l-r-2*PAD;
+        float avail=w-l-r-2*PAD,bw=wd[BATT],pw=wd[BPCT];wd[BATT]=wd[BPCT]=0;
         while(total()>avail){int drop=-1;for(int i=0;i<N;i++)if(wd[i]>0&&PRI[i]>0&&(drop<0||PRI[i]>=PRI[drop]))drop=i;if(drop<0)break;wd[drop]=0;}
+        if(bw>0){float[] was=wd.clone();wd[BATT]=bw;
+            while(total()>avail){int drop=-1;for(int i=0;i<N;i++)if(wd[i]>0&&SPARE[i]&&(drop<0||PRI[i]>=PRI[drop]))drop=i;if(drop<0)break;wd[drop]=0;}
+            if(total()>avail)System.arraycopy(was,0,wd,0,N);
+            else{wd[BPCT]=pw;if(total()>avail)wd[BPCT]=0;}}
         float a=l+PAD;for(int i=0;i<=REC;i++)if(wd[i]>0){x[i]=a;a+=wd[i]+GAP;}
         float b=w-r-PAD;for(int i=SET;i>=GEAR;i--)if(wd[i]>0){b-=wd[i];x[i]=b;b-=GAP;}
         if(wd[PAGE]>0){float m=(w-wd[PAGE])/2;x[PAGE]=Math.max(a,Math.min(m,b-wd[PAGE]));}
@@ -79,6 +88,8 @@ public final class PhoneBar extends ClusterKit {
             case GEAR:return in.gear.isEmpty()?0:Math.max(H-12,width("M8",18,Typeface.DEFAULT_BOLD)+16);
             case SPEED:return width("888",24,Typeface.DEFAULT_BOLD)+4+width(in.unit,12,Typeface.DEFAULT);
             case CLOCK:return in.clock.isEmpty()?0:width("88:88",18,Typeface.DEFAULT_BOLD);
+            case BATT:return in.batt<0?0:24;
+            case BPCT:return in.batt<0?0:width("100",15,Typeface.DEFAULT_BOLD)+2+width("%",11,Typeface.DEFAULT)-GAP+3;   // pulled to the icon (its GAP less 3)
             case SET:return in.editing?0:44;
             default:return in.editing?72:44;
         }
@@ -102,6 +113,8 @@ public final class PhoneBar extends ClusterKit {
         if(wd[GEAR]>0){button(c,x[GEAR],t,wd[GEAR],b-t,false);bold(c,in.gear,x[GEAR]+wd[GEAR]/2,base+1,18,WHITE,Paint.Align.CENTER);}
         if(wd[SPEED]>0)unit(c,x[SPEED]+wd[SPEED],base+2,fmt("%.0f",in.speed),in.unit,24,WHITE);
         if(wd[CLOCK]>0)bold(c,in.clock,x[CLOCK]+wd[CLOCK],base+1,18,WHITE,Paint.Align.RIGHT);
+        if(wd[BATT]>0)battery(c,x[BATT],cy);
+        if(wd[BPCT]>0){float r=x[BPCT]+wd[BPCT];text(c,"%",r,base,11,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);bold(c,String.valueOf(in.batt),r-width("%",11,Typeface.DEFAULT)-2,base,15,low()?danger():WHITE,Paint.Align.RIGHT);}
         if(wd[MENU]>0){float mx=x[MENU],mw=wd[MENU];
             if(in.editing){button(c,mx,t,mw,b-t,true);text(c,t("완료"),mx+mw/2,base,15,BLUE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
             else{button(c,mx,t,mw,b-t,in.listOn);float ccx=mx+mw/2;   // the header's list button: nine squares
@@ -109,6 +122,17 @@ public final class PhoneBar extends ClusterKit {
         if(wd[SET]>0){float gx=x[SET],gw=wd[SET],ccx=gx+gw/2;button(c,gx,t,gw,b-t,false);   // the dashboard header's gear (PitRenderer.gearButton)
             for(int i=0;i<8;i++){double a=i*Math.PI/4;line(c,ccx+(float)Math.cos(a)*6,cy+(float)Math.sin(a)*6,ccx+(float)Math.cos(a)*11,cy+(float)Math.sin(a)*11,4,MUTED);}
             dot(c,ccx,cy,8,MUTED);dot(c,ccx,cy,3.5f,BTN);}
+    }
+    /** Under 15 % and not charging: the warning colour. */
+    private boolean low(){return in.batt>=0&&in.batt<15&&!in.charging;}
+    /** The battery: an outline with its nub, filled to the level (green on a charger with a bolt over it, the warning colour when low). */
+    private void battery(Canvas c,float l,float cy){
+        float bl=l+1,bt=cy-6,br=l+21,bb=cy+6;int ink=in.charging?OK:low()?danger():WHITE;
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(col(low()?danger():MUTED));c.drawRect(bl,bt,br,bb,p);p.setStyle(Paint.Style.FILL);
+        fill(c,br+.5f,cy-2.5f,br+2.5f,cy+2.5f,low()?danger():MUTED);
+        float lv=Math.max(0,Math.min(100,in.batt))/100f;fill(c,bl+2,bt+2,bl+2+(br-bl-4)*Math.max(.08f,lv),bb-2,ink);
+        if(in.charging){path.reset();float m=(bl+br)/2;path.moveTo(m+1.5f,bt-2.5f);path.lineTo(m-4,cy+1);path.lineTo(m,cy+1);path.lineTo(m-1.5f,bb+2.5f);path.lineTo(m+4,cy-1);path.lineTo(m,cy-1);path.close();
+            p.setColor(col(BAR));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);p.setColor(col(WHITE));c.drawPath(path.kept(),p);}
     }
     /** The state chip's inside: the coloured dot (blinking while it reconnects) and the word. */
     private void linkChip(Canvas c,float l,float t,float b){

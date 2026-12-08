@@ -25,8 +25,8 @@ import java.util.TreeMap;
  * 소리 설정 (menu → 차 → 소리): the car's engine sound and 효과음 settings (SoundSettings: the dashboard's keys and ranges),
  * changed here as a draft, heard on the phone (미리듣기: the shared EngineSynth driven by SoundPreview's pedal, brake and
  * gear), then sent as RemoteEdits (the car applies them at 0 km/h). 차에서 듣기 is not here yet: phone only.
- * floating: the same for 플로팅 설정 (FloatSettings), 미리보기 = FloatPanel drawn with the draft; the window off and 내 앱's
- * button hidden together is refused here (the owner's rule).
+ * floating: the same draft for 플로팅 설정 (FloatSettings), shown by FloatPane (the window drawn with the draft over its
+ * controls); the window off and 내 앱's button hidden together is refused here (the owner's rule).
  */
 final class SoundSheet {
     private final MainActivity a;
@@ -38,6 +38,7 @@ final class SoundSheet {
 
     /** The car's values; 플로팅: 모양 끔 shows 버튼 숨김 끔, as the dashboard's keepWayBack (its default is 끔 + 숨김 켬). */
     private Map<String,Object> car(){if(!floating)return a.cfg.car;Map<String,Object> m=new TreeMap<String,Object>(a.cfg.car);FloatSettings.keepWayBack(m);return m;}
+    Map<String,Object> draftMap(){return draft();}
     private Map<String,Object> draft(){
         if(draft==null){draft=new TreeMap<String,Object>();for(SoundSettings.Row r:all())draft.put(r.key,SoundSettings.box(r,SoundSettings.get(car(),r)));}
         return draft;
@@ -60,27 +61,27 @@ final class SoundSheet {
     void open(){a.settings(floating?SettingsScreen.FLOAT:SettingsScreen.SOUND);}
     /** The group's rows: where it starts from, 보내기 · 되돌리기 (always there: a first change does not move the rows), the values. */
     void rows(List<String> items,List<Runnable> acts){
-        Map<String,Object> d=draft();final int n=changed().size();
+        headRows(items,acts);Map<String,Object> d=draft();
+        items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
+        items.add("## 엔진 사운드");acts.add(null);
+        for(SoundSettings.Row r:SoundSettings.ENGINE)row(items,acts,r,d);
+        items.add("## 효과음");acts.add(null);
+        for(SoundSettings.Row r:SoundSettings.FX)row(items,acts,r,d);
+    }
+    /** The rows over either group: where it starts from, 보내기 · 되돌리기 (always there: a first change does not move the rows).
+     *  플로팅 shows these over its own controls (FloatPane). */
+    void headRows(List<String> items,List<Runnable> acts){
+        final int n=changed().size();
         items.add("ⓘ "+tr(a.cfg.car.isEmpty()?"차 값 없음 · 기본값에서 시작":"차 값에서 시작"));acts.add(null);
         items.add((n>0?"▶ ":"")+"차로 보내기: "+(n>0?String.valueOf(n):"없음"));acts.add(new Runnable(){public void run(){if(n>0){send();open();}}});
         items.add("되돌리기");acts.add(new Runnable(){public void run(){if(n>0){draft=null;open();}}});
-        items.add(floating?"미리보기 — ▶":"미리듣기 — ▶");acts.add(new Runnable(){public void run(){if(floating)look();else preview();}});
-        if(floating){int cnt=SoundSettings.get(d,FloatSettings.row("float_count"));
-            for(SoundSettings.Row r:FloatSettings.ROWS){int k=r.key.startsWith("float_cell_")||r.key.startsWith("float_graph_")?r.key.charAt(r.key.length()-1)-'0':-1;
-                if(k<0)row(items,acts,r,d);}
-            items.add("## 칸");acts.add(null);
-            for(int k=0;k<cnt;k++){row(items,acts,FloatSettings.row("float_cell_"+k),d);row(items,acts,FloatSettings.row("float_graph_"+k),d);}}
-        else{items.add("## 엔진 사운드");acts.add(null);
-            for(SoundSettings.Row r:SoundSettings.ENGINE)row(items,acts,r,d);
-            items.add("## 효과음");acts.add(null);
-            for(SoundSettings.Row r:SoundSettings.FX)row(items,acts,r,d);}
     }
     private void row(List<String> items,List<Runnable> acts,final SoundSettings.Row r,Map<String,Object> d){
         int v=SoundSettings.get(d,r);boolean ch=v!=SoundSettings.get(car(),r);
         items.add((ch?"▶ ":"")+r.name+" — "+value(r,v));   // ▶: changed, not sent (the row lit); Sheet translates each side
         acts.add(new Runnable(){public void run(){edit(r);}});
     }
-    private void edit(final SoundSettings.Row r){
+    void edit(final SoundSettings.Row r){
         final Map<String,Object> d=draft();int v=SoundSettings.get(d,r);
         if(r.kind==SoundSettings.BOOL){put(r,v!=0?0:1);open();return;}
         final List<Integer> vals=new ArrayList<Integer>();
@@ -92,7 +93,7 @@ final class SoundSheet {
         a.choose(r.name,names,new MainActivity.Pick(){public void picked(int i){put(r,vals.get(i));open();}});
     }
     /** A draft value; 플로팅: never the window off with 내 앱's button hidden (put back, said why). */
-    private void put(SoundSettings.Row r,int v){
+    void put(SoundSettings.Row r,int v){
         Map<String,Object> d=draft();
         if(!floating){d.put(r.key,SoundSettings.box(r,v));return;}
         if(!FloatSettings.put(d,r,v))a.toast("플로팅 끔 + 버튼 숨김은 안 됨 · 하나는 켜 두기");
@@ -118,24 +119,6 @@ final class SoundSheet {
         for(int k=0;k<FloatSettings.MAX_CELLS;k++){FloatPanel.cells[k]=SoundSettings.get(d,FloatSettings.row("float_cell_"+k));FloatPanel.graphs[k]=SoundSettings.get(d,FloatSettings.row("float_graph_"+k));}
         int ef=FloatPanel.lastShape;FloatPanel.count=FloatPanel.fitCount(ef,SoundSettings.get(d,FloatSettings.row("float_count")));
     }
-    void look(){
-        final Map<String,Object> d=new TreeMap<String,Object>(draft());onPanel(d);
-        final float dp=a.getResources().getDisplayMetrics().density;
-        View v=new View(a){
-            @Override protected void onDraw(android.graphics.Canvas c){
-                long now=android.os.SystemClock.elapsedRealtime();onPanel(d);
-                int shape=FloatPanel.lastShape,n=FloatPanel.count;float fw=FloatPanel.width(shape,n,FloatPanel.size),fh=FloatPanel.height(shape,n,FloatPanel.size);
-                if(fw>0&&fh>0){float k=Math.min(1.6f*dp,Math.min(getWidth()/fw,getHeight()/fh));   // the car's px to the phone, kept in proportion
-                    c.save();c.translate((getWidth()-fw*k)/2,(getHeight()-fh*k)/2);c.scale(k,k);
-                    FloatPanel.draw(c,shape,n,FloatPanel.size,a.remote.model.snapshot(now),a.remote.model.profile(),now);c.restore();}
-                postInvalidateDelayed(200);}};
-        LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
-        box.addView(v,new LinearLayout.LayoutParams(-1,(int)(260*dp)));
-        TextView note=new TextView(a);note.setTextSize(13);note.setPadding(0,(int)(8*dp),0,0);
-        note.setText(SoundSettings.get(d,FloatSettings.row("float_shape"))==0?tr("플로팅 끔 · 켤 때 이 모양"):tr("바꾼 값 · 받은 값으로 그림"));box.addView(note);
-        a.dlg("미리보기").setView(box).setNegativeButton("닫기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){open();}}).show();
-    }
-
     // ---- 미리듣기 ----
     private volatile Thread player;
     private final SoundPreview pv=new SoundPreview();

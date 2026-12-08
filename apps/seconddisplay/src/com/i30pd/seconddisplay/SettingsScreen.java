@@ -52,7 +52,7 @@ final class SettingsScreen extends FrameLayout {
     }
     /** Colours changed (테마): everything again, same group and scroll. */
     void restyle(){if(open()){keep();build();}}
-    private void keep(){if(pane!=null&&rows!=null)scroll[group]=pane.getScrollY();}
+    private void keep(){if(pane!=null)scroll[group]=pane.getScrollY();}
 
     @Override protected void onSizeChanged(int w,int h,int ow,int oh){
         super.onSizeChanged(w,h,ow,oh);
@@ -106,7 +106,10 @@ final class SettingsScreen extends FrameLayout {
         if(land){final View on=l.getChildAt(group);s.post(new Runnable(){public void run(){s.scrollTo(0,Math.max(0,on.getTop()-(s.getHeight()-on.getHeight())/2));}});}   // the open group in view
         return s;
     }
+    private FloatPane floatPane;
     private View pane(){
+        if(group==FLOAT){if(floatPane==null)floatPane=new FloatPane(a,a.floatSet);View v=floatPane.build(land);pane=floatPane.scroll();rows=null;   // 플로팅: the window over its controls
+            final int y=scroll[group];final ScrollView p=pane;p.post(new Runnable(){public void run(){p.scrollTo(0,y);}});return v;}
         pane=new ScrollView(a);rows=new LinearLayout(a);rows.setOrientation(LinearLayout.VERTICAL);rows.setPadding(look.px(14),look.px(12),look.px(14),look.px(16));
         pane.addView(rows);
         List<String> it=new ArrayList<String>();List<Runnable> ac=new ArrayList<Runnable>();src.rows(group,it,ac);fill(it,ac);
@@ -120,6 +123,7 @@ final class SettingsScreen extends FrameLayout {
     }
     /** The open group's rows again: only those whose text changed are replaced; the scroll stays. */
     void refresh(){
+        if(open()&&group==FLOAT&&floatPane!=null&&rows==null){floatPane.sync();return;}
         if(!open()||rows==null)return;
         List<String> it=new ArrayList<String>();List<Runnable> ac=new ArrayList<Runnable>();src.rows(group,it,ac);
         if(it.size()!=shown.size()){final int y=pane.getScrollY();fill(it,ac);final ScrollView p=pane;p.post(new Runnable(){public void run(){p.scrollTo(0,y);}});return;}

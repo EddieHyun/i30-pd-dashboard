@@ -480,6 +480,7 @@ public final class UiText {
         EN.put("길안내 띠","Guidance band");
         EN.put("꺼져 있음","Off");
         EN.put("꺼짐","Off");
+        EN.put("꺼짐 · 켤 때 이 모양","Off · this shape when on");
         EN.put("끄기","Disable");
         EN.put("끊김","Disconnected");
         EN.put("끌기","Drag");
@@ -1389,6 +1390,7 @@ public final class UiText {
         EN.put("예: I30N · 비우면 i30 PD","e.g. I30N · empty = i30 PD");
         EN.put("예상","PREDICTED");
         EN.put("예상치 못한 작동","Unexpected operation");
+        EN.put("예시 값","Sample values");
         EN.put("예약","Booked");
         EN.put("예열 지킴이","Warm-up guard");
         EN.put("예열 플러그 제어 모듈 회로 이상","Glow plug control module circuit malfunction");
@@ -1875,6 +1877,7 @@ public final class UiText {
         EN.put("짧은 펄스 · 낮게","Short pulse · low");
         EN.put("차","Car");
         EN.put("차 i30pd_bt_out ← BT 주소","Car i30pd_bt_out ← BT address");
+        EN.put("차 값","Car values");
         EN.put("차 값 받는 중","Receiving car values");
         EN.put("차 값 받음","Car values in");
         EN.put("차 값 없음","No car values");
@@ -1990,6 +1993,7 @@ public final class UiText {
         EN.put("카세트 화면의 건반: 재생·일시정지는 철컥, 곡 넘김은 딸깍 · 엔진 사운드와 별개","Cassette screen keys: play and pause latch with a clunk, a track skip clicks · separate from the engine sound");
         EN.put("카키","Khaki");
         EN.put("칸"," cells");
+        EN.put("칸 %d","Cell %d");
         EN.put("칸 1","Cell 1");
         EN.put("칸 1 모양","Cell 1 style");
         EN.put("칸 2","Cell 2");
@@ -2004,6 +2008,7 @@ public final class UiText {
         EN.put("칸 6 모양","Cell 6 style");
         EN.put("칸 7","Cell 7");
         EN.put("칸 7 모양","Cell 7 style");
+        EN.put("칸 값","Cell values");
         EN.put("칸 값 바꾸기","Change value");
         EN.put("칸 구성","Tiles");
         EN.put("칸 막대","Segments");
@@ -2014,6 +2019,7 @@ public final class UiText {
         EN.put("칸 편집","Edit tiles");
         EN.put("칸 편집 안내","Edit tiles");
         EN.put("칸을 누르면 값 바꾸기","Tap a cell to change its value");
+        EN.put("칸을 누르면 고르기","Tap a cell to pick");
         EN.put("캠 위치 센서 A(흡기) 범위·성능 이상","Camshaft position sensor A (intake) range/performance");
         EN.put("캠 위치 센서 A(흡기) 회로 이상","Camshaft position sensor A (intake) circuit malfunction");
         EN.put("캠 위치 센서 B(배기) 범위·성능 이상","Camshaft position sensor B (exhaust) range/performance");
