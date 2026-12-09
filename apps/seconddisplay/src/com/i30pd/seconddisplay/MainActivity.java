@@ -679,7 +679,7 @@ public final class MainActivity extends Activity {
     void exportPages(){
         String j=pages.toJson();
         try{File f=new File(getExternalFilesDir(null),"pages_export.json");java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(f),"UTF-8");try{w.write(j);}finally{w.close();}}catch(IOException e){/* the share still carries it */}
-        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 세컨드 디스플레이 페이지").putExtra(Intent.EXTRA_TEXT,j),"페이지 내보내기"));
+        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 보조화면 페이지").putExtra(Intent.EXTRA_TEXT,j),"페이지 내보내기"));
     }
     void importPages(String text){
         try{Pages p=Pages.parse(text);pages=p;pageAt[0]=pageAt[1]=0;go(0);savePages();toast("가져오기 완료: 가로 "+p.land.size()+" · 세로 "+p.port.size());}
@@ -783,7 +783,7 @@ public final class MainActivity extends Activity {
                 put(it,ac,"기록 보관 기간: "+(prefs.getInt("rec_days",30)==0?"무기한":prefs.getInt("rec_days",30)+"일"),new Runnable(){public void run(){final int[] dd={7,30,90,365,0};
                     choose("기록 보관 기간",new String[]{"7일","30일","90일","1년","무기한"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();settingsChanged();}});}});
                 {int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this));
-                    put(it,ac,"문제 알리기"+(n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
+                    put(it,ac,"문제 신고"+(n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
                     if(w>0)put(it,ac,"ⓘ 전송 대기 "+w+" · 인터넷 연결 시 전송",null);}
                 break;
             case SettingsScreen.SOUND:sound.rows(it,ac);break;
@@ -791,7 +791,7 @@ public final class MainActivity extends Activity {
             case SettingsScreen.BACKUP:backupRows(it,ac);break;
             case SettingsScreen.UPDATE:{final Update.Info u=newUpdate();
                 carUp.rows(it,ac);   // the car's first: its order line on top of the screen (owner 12-09)
-                put(it,ac,"## 폰 앱 업데이트",null);
+                put(it,ac,"## i30 보조화면 업데이트",null);
                 put(it,ac,"ⓘ 현재 버전 "+myName(),null);
                 put(it,ac,"업데이트 내역",new Runnable(){public void run(){List<Changes.Entry> r=Changes.recent(news(Changes.PHONE));if(r.isEmpty())toast("업데이트 내역 없음");else newsDialog("업데이트 내역 · "+myName(),r);}});
                 // one row, its value the state: a check changes this text only (2026-12-08: it reopened 설정 at the top)

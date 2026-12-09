@@ -246,8 +246,10 @@ public final class UiText {
         EN.put("e-LSD 수치","e-LSD value");
         EN.put("i30 PD 내비 전용","i30 PD navi only");
         EN.put("i30 PD 포팅","i30 PD port");
-        EN.put("i30 세컨드 디스플레이 페이지","i30 second display page");
-        EN.put("i30 폰 앱 기록","i30 phone app record");
+        EN.put("i30 보조화면","i30 Second Display");
+        EN.put("i30 보조화면 기록","i30 Second Display record");
+        EN.put("i30 보조화면 업데이트","i30 Second Display update");
+        EN.put("i30 보조화면 페이지","i30 Second Display page");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
         EN.put("sha256 다름","sha256 differs");
         EN.put("Λ RPM·속도계","Λ rpm and speed");
@@ -325,8 +327,8 @@ public final class UiText {
         EN.put("거리","Distance");
         EN.put("거리  ","Dist  ");
         EN.put("거리 %d m × ","Distance %d m × ");
-        EN.put("거절","Refused");
-        EN.put("거절 ·","Refused ·");
+        EN.put("거부","Refused");
+        EN.put("거부 ·","Refused ·");
         EN.put("건너뛰기","Skip");
         EN.put("검색 실패","Search failed");
         EN.put("검색 요청 거부됨","Scan refused");
@@ -846,7 +848,7 @@ public final class UiText {
         EN.put("묶음 깨짐","Bundle damaged");
         EN.put("문 열림","Door open");
         EN.put("문의 때 이 파일 첨부 · 연락처·메시지·위치 좌표 지움","Attach this file when asking · contacts, messages and locations removed");
-        EN.put("문제 알리기","Report a problem");
+        EN.put("문제 신고","Report a problem");
         EN.put("미니멀","Minimal");
         EN.put("미드나이트 퍼플","Midnight Purple");
         EN.put("미등","Position lamps");
@@ -1814,7 +1816,7 @@ public final class UiText {
         EN.put("정비 기록","Service records");
         EN.put("정상","Normal");
         EN.put("정속 주행","Steady cruise");
-        EN.put("정식","release");
+        EN.put("정식","Stable");
         EN.put("정지","Stops");
         EN.put("정지 유지 · 곧 트리 시작","Hold still · tree starting");
         EN.put("정지에서 출발","Launch from a stop");
@@ -2292,8 +2294,8 @@ public final class UiText {
         EN.put("페어링 진행 중","Pairing in progress");
         EN.put("페어링된 기기","Paired devices");
         EN.put("페어링된 기기 없음","No paired devices");
-        EN.put("페어링된 폰 고르기 · 세컨드 디스플레이 앱","Pick a paired phone · Second display app");
-        EN.put("페어링된 폰 없음 · 폰 앱 [차에 연결]로 먼저","No paired phone · pair with the phone app's Connect to car first");
+        EN.put("페어링된 폰 고르기 · i30 보조화면","Pick a paired phone · i30 Second Display");
+        EN.put("페어링된 폰 없음 · i30 보조화면 [차에 연결]로 먼저","No paired phone · pair with i30 Second Display's Connect to car first");
         EN.put("페어링됨","Paired");
         EN.put("페어링만 · 연결은 각 앱에서","Pairing only · connect in each app");
         EN.put("페이지","Pages");
@@ -2312,8 +2314,6 @@ public final class UiText {
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
         EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
-        EN.put("폰 앱","Phone app");
-        EN.put("폰 앱 업데이트","Phone app update");
         EN.put("폰 연결","Phone link");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");

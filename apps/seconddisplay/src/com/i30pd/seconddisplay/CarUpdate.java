@@ -218,7 +218,7 @@ final class CarUpdate {
     private Map<String,String> answer(long ms)throws IOException,InterruptedException{
         Map<String,String> r=in.poll(ms,TimeUnit.MILLISECONDS);
         if(r==null)throw new IOException("응답 없음");
-        if("fail".equals(r.get("up")))throw new Refused(r.get("why")==null?"거절":r.get("why"));
+        if("fail".equals(r.get("up")))throw new Refused(r.get("why")==null?"거부":r.get("why"));
         return r;
     }
     static long num(Map<String,String> r,String k){try{return Long.parseLong(r.get(k));}catch(RuntimeException e){return 0;}}

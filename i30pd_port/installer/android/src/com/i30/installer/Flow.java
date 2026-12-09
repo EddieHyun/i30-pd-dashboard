@@ -46,7 +46,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-09.2";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-09.3";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -307,7 +307,7 @@ final class Flow {
         b.append("\n[기록: ").append(LOG_TAGS).append("]\n").append(tail(adb.shell("logcat -d -v time -s " + LOG_TAGS, 60_000), 3000));
         b.append(errorRecords(adb));
         File pr = new File(dir, "phone_result.txt");
-        b.append("\n[폰 앱 받기]\n").append(pr.isFile() ? new String(Files.readAllBytes(pr.toPath()), StandardCharsets.UTF_8) : "안 함").append('\n');
+        b.append("\n[i30 보조화면 받기]\n").append(pr.isFile() ? new String(Files.readAllBytes(pr.toPath()), StandardCharsets.UTF_8) : "안 함").append('\n');
         ui.waiting(null);
         File out = new File(new File(dir, "diag"), "i30pd_diag_" + stamp("yyyyMMdd_HHmmss") + ".txt");
         if (!out.getParentFile().isDirectory() && !out.getParentFile().mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
@@ -487,10 +487,10 @@ final class Flow {
             Matcher code = Pattern.compile("\"versionCode\"\\s*:\\s*(\\d+)").matcher(json);
             String name = field(json, "versionName", 0), sha = field(json, "sha256", 0), apk = field(json, "apk", 0);
             if (!code.find() || sha == null || !sha.matches("[0-9a-fA-F]{64}") || !PHONE_APK.equals(apk)) {
-                result = "phone.json 형식 오류"; throw new Stop("폰 앱 정보 오류 · 잠시 뒤 다시");
+                result = "phone.json 형식 오류"; throw new Stop("i30 보조화면 정보 오류 · 잠시 뒤 다시");
             }
             long want = Long.parseLong(code.group(1));
-            ui.say("폰 앱: 깔린 " + (installed < 0 ? "없음" : installedName) + " · 받을 " + name);
+            ui.say("i30 보조화면: 깔린 " + (installed < 0 ? "없음" : installedName) + " · 받을 " + name);
             if (installed >= want) { result = "최신 " + name; ui.say("최신"); return null; }
             File cache = new File(dir, "update");   // DiagProvider serves update/ to the system installer
             if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");

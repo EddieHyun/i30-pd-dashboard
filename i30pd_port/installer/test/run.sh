@@ -185,7 +185,7 @@ else
   [ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail USB 메모리를 찾지 못했습니다' && ! grep -q '^@@ASK' $F/out.txt || fail "S7 no USB stick"
 fi
 disks; usbrun stable < /dev/null
-[ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 안정화 버전에는 아직 USB 업데이트 파일' && ! grep -q '^@@ASK' $F/out.txt && [ -z "$(calls)" ] || fail "S8 stable without a bundle"
+[ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 정식 버전에는 아직 USB 업데이트 파일' && ! grep -q '^@@ASK' $F/out.txt && [ -z "$(calls)" ] || fail "S8 stable without a bundle"
 touch "$R/test/i30-usb-update.zip.bad"; disks; usbrun test < /dev/null; rm -f "$R/test/i30-usb-update.zip.bad"
 [ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 받은 파일이 릴리스 정보(크기·SHA-256)와 다릅니다' && [ -z "$(calls)" ] || fail "S9 tampered bundle refused"
 if [ $WHO = win ] && command -v powershell.exe >/dev/null; then   # the window's [USB 메모리 만들기] (test channel picked, every answer yes)
@@ -259,7 +259,7 @@ run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기' $F/out.txt && [ "$(v
 kit orig; echo keep > "$F/kit/platform-tools.txt"; touch "$R/stable/$ZIP.bad"
 run $U; [ "$(cat $F/rc)" = 0 ] && grep -q '확인이 맞지 않아 쓰지 않습니다: SHA-256' $F/out.txt && [ "$(ver)" = "$CUR" ] && grep -q '삭제 완료' $F/out.txt || fail "9 tampered download refused"
 if [ $WHO = win ]; then CU=-CheckUpdate; GU=-Update; else CU=--check-update; GU=--update; fi
-rungui $GU < /dev/null; [ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 받은 새 설치기(안정화)의 확인이 맞지 않아' && [ "$(ver)" = "$CUR" ] || fail "U1 tampered window update refused"
+rungui $GU < /dev/null; [ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 받은 새 설치기(정식)의 확인이 맞지 않아' && [ "$(ver)" = "$CUR" ] || fail "U1 tampered window update refused"
 rm -f "$R/stable/$ZIP.bad"
 run $CU; [ "$(cat $F/rc)" = 0 ] && grep -q '^@@UPDATE 2099-01-01' $F/out.txt && [ "$(ver)" = "$CUR" ] || fail "U2 check-update names the newer installer, changes nothing"
 run $U; [ "$(cat $F/rc)" = 0 ] && grep -q '새 설치기가 나왔습니다: 2099-01-01' $F/out.txt && grep -q '다시 시작합니다' $F/out.txt && [ "$(ver)" = 2099-01-01 ] \
