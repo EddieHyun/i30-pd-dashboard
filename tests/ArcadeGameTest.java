@@ -26,6 +26,8 @@ public final class ArcadeGameTest {
         check(h.state==ArcadeGame.OVER&&h.best>0,"three hits: over, the distance kept as best");
         v=run(h,v,2000,true,false,0,0);v=run(h,v,100,true,true,30,0);check(h.state==ArcadeGame.COUNT,"over: let go and hold again counts down");
         v=run(h,v,40,false,true,30,0);check(h.state==ArcadeGame.IDLE&&!h.on(),"rolling: straight back to the plain view");
+        // the phone (RemoteState) shows the Arcade screen without the game
+        new RemoteState();ArcadeGame ph=new ArcadeGame(4);run(ph,0,4000,true,true,30,0);check(ph.state==ArcadeGame.IDLE&&!ph.on(),"the phone: parked, brake held, no game");ArcadeGame.enabled=true;
         System.out.println("PASS "+checks+" arcade game checks");
     }
 }

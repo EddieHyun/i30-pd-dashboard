@@ -32,6 +32,8 @@ final class ArcadeGame {
     /** The obstacle last hit, for the crash effect: its kind, lane, how far ahead it stood, and which way it was knocked
      *  (-1 left, +1 right: away from the side of the car that hit it). */
     int flyKind,flyLane,flyDir=1;float flyD;
+    /** false on the phone (RemoteState; owner 2026-12-09: no games there): its Arcade page never starts the game. */
+    static boolean enabled=true;
     private final Random rnd;
     ArcadeGame(long seed){rnd=new Random(seed);}
 
@@ -43,7 +45,7 @@ final class ArcadeGame {
     /** Every frame. parked: speed 0 in P / park brake; braking: the brake switch or pressure; bar: pressure (bar);
      *  wheel: steering in degrees, right positive. */
     void update(long now,float dt,boolean parked,boolean braking,float bar,float wheel){
-        if(!parked){state=IDLE;return;}
+        if(!parked||!enabled){state=IDLE;return;}
         switch(state){
             case IDLE:if(braking){state=COUNT;at=now;}return;
             case COUNT:if(!braking){state=IDLE;return;}if(now-at>=COUNT_MS)start(now);return;

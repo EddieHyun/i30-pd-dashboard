@@ -77,7 +77,6 @@ final class Board extends View {
         for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
         for(PitRenderer r:spareR)r.trim();spareKey=0;
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
-        if(pg.type!=Pages.GAME)gameView.trim();gameAt=0;
         invalidate();}
     PitRenderer renderer(int s){
         PitRenderer x=renderers.get(s);if(x==null){x=new PitRenderer();renderers.put(s,x);}
@@ -98,11 +97,11 @@ final class Board extends View {
     }
     private final Runnable draw=new Runnable(){public void run(){invalidate();}},nextFrame=new Runnable(){public void run(){postOnAnimation(draw);}};   // vsync +1 skips, +2 draws
     /** Draws only while something changes (owner 12-09: it drew 30 fps always, ~75 % of a core on a Mi A1): a car line
-     *  since the last frame, a needle or bar still gliding, a game, a colour fade, the shift flash, the page dots fading. */
+     *  since the last frame, a needle or bar still gliding, a colour fade, the shift flash, the page dots fading. */
     private int drawnLines=-1;private volatile boolean asleep;
     private boolean busy(long now){
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
-        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(pg0().type==Pages.GAME?4:0)|(fade.running(now)?8:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(a.games.notice(now)!=null?64:0)|(alwaysDraw?128:0);
+        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0);
         frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll);frames=0;whyAll=0;frameAt=now;}
         return why!=0;
     }
@@ -128,7 +127,6 @@ final class Board extends View {
     private void paint(Canvas c,int w,int h){
         long now=SystemClock.uptimeMillis();
         if(now-rateAt>=1000){rate=a.lines-lastLines;lastLines=a.lines;rateAt=now;gaps[2]=gaps[1];gaps[1]=gaps[0];gaps[0]=Math.max(a.maxGap,a.lastAt>0?now-a.lastAt:0);a.maxGap=0;a.night(a.night());}
-        if(pg0().type!=Pages.GAME)plain[a.portrait?1:0]=a.page();
         insets();barPx=com.veloster.vehicle.PhoneBar.px(w,h,dp,safe[1]);Pages.Page pg=a.current();float b=bar();
         boolean gone=away(pg);   // owner 12-09: every page of the car's values, away: grey + 연결 끊김 (was the taxi meter only)
         if(gone)c.saveLayer(null,greyPaint);
@@ -136,13 +134,12 @@ final class Board extends View {
         try{
             if(pg.type==Pages.FREE)free(c,pg,w,h);
             else{c.translate(0,b);   // the status line keeps its own band over 계기판 and the phone pages
-                if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.GAME)game(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);}
+                if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);}
         }catch(RuntimeException e){p.setColor(D());p.setTextSize(14*dp);p.setTextAlign(Paint.Align.LEFT);c.drawText(com.veloster.vehicle.PhoneText.tr("그리기 오류")+": "+e,8*dp,h/2f,p);android.util.Log.w(MainActivity.TAG,"draw",e);}
         finally{c.restore();if(gone)c.restore();}
         if(gone)awayLabel(c,w,b);   // under the status band on every page
         if(night&&pg.type==Pages.FREE&&a.prefs.getBoolean("dim",false))c.drawColor(0x40000000);
         if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88000000|D()&0xffffff);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(D());c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
-        String note=a.games.notice(now);if(note!=null)gameView.notice(c,w,h,note);
         if(listOpen&&!editing&&!shooting){c.save();c.translate(0,b);List<Pages.Page> l=a.list();String[] n=new String[l.size()],k=new String[l.size()];
             for(int i=0;i<n.length;i++){n[i]=pageName(l.get(i));k[i]=kind(l.get(i));}
             PageGrid.draw(c,w,h-b,dp,n,k,a.page());c.restore();}
@@ -227,7 +224,7 @@ final class Board extends View {
             else{src.set(Math.round(t[0]*k),Math.round(t[1]*k),Math.round(t[2]*k),Math.round(t[3]*k));c.drawBitmap(spareBmp.get(i/per),src,dst,cutPaint);}}
     }
     /** The car's values with the car away (no line for 2 s, a replay included): 계기판, the phone's own 주행 · 성능 · 상태
-     *  and the free pages. 리포트 (kept drives) and the games (their own away screens) draw as they are. */
+     *  and the free pages. 리포트 (kept drives) draws as it is. */
     private boolean away(Pages.Page pg){
         if(a.fresh()||editing||shooting)return false;
         return pg.type==Pages.DASH||pg.type==Pages.FREE||pg.type==Pages.PHONE&&pg.screen!=com.veloster.vehicle.PhonePage.REPORT;
@@ -272,26 +269,7 @@ final class Board extends View {
         for(int i=0;i<report.rows.size();i++){float[] r=report.rows.get(i);if(x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3])return report.rowTrip.get(i);}
         return null;}
     private boolean scrolling;private float scrollY0,scroll0;
-    // ---- 게임 (Games, GameView) ----
-    private final com.veloster.vehicle.GameView gameView=new com.veloster.vehicle.GameView();private long gameAt;private boolean shooting;
-    /** The last page that was not a game, each set: where a shut lap game goes back to. */
-    private final int[] plain={-1,-1};
-    private Pages.Page pg0(){return a.current();}
-    private void game(Canvas c,Pages.Page pg,int w,int h,long now){
-        a.games.tick(now,System.currentTimeMillis());
-        double dt=gameAt>0?Math.min(0.1,(now-gameAt)/1000.0):0;gameAt=now;   // a page come back to: no jump
-        if(pg.screen!=Games.SMOOTH&&a.games.frame(pg.screen,now,dt)&&!shooting)post(new Runnable(){public void run(){leave();}});
-        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
-        Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
-        gameView.draw(c,a.games,pg.screen,w,h,q,a.remote.model,prof,now);
-    }
-    /** The lap game shut (moving, not in P, values gone): back to the last other page (or the first one that is not a game). */
-    private void leave(){
-        Pages.Page pg=a.current();if(pg.type!=Pages.GAME||pg.screen==Games.SMOOTH)return;
-        List<Pages.Page> l=a.list();int to=plain[a.portrait?1:0];
-        if(to<0||to>=l.size()||l.get(to).type==Pages.GAME){to=-1;for(int i=0;i<l.size();i++)if(l.get(i).type!=Pages.GAME){to=i;break;}}
-        if(to>=0)a.go(to);
-    }
+    private boolean shooting;
     // ---- 칸 배치 ----
     float cellW,cellH,top;
     private void free(Canvas c,Pages.Page pg,int w,int h){
@@ -402,11 +380,10 @@ final class Board extends View {
             if(dc!=null){safe[0]=dc.getSafeInsetLeft();safe[1]=dc.getSafeInsetTop();safe[2]=dc.getSafeInsetRight();}}
     }
     /** A page's kind for its tile in the page list. */
-    private static String kind(Pages.Page pg){return pg.type==Pages.DASH?"계기판":pg.type==Pages.GAME?"게임":pg.type==Pages.PHONE?"폰 화면":"칸 배치";}
+    private static String kind(Pages.Page pg){return pg.type==Pages.DASH?"계기판":pg.type==Pages.PHONE?"폰 화면":"칸 배치";}
     private String pageName(){return pageName(a.current());}
     private static String pageName(Pages.Page pg){
         if(pg.type==Pages.DASH)return pg.screen>=0&&pg.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[pg.screen]:"계기판";
-        if(pg.type==Pages.GAME)return Games.NAMES[Math.max(0,Math.min(Games.NAMES.length-1,pg.screen))];
         if(pg.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(com.veloster.vehicle.PhonePage.NAMES.length-1,pg.screen))];
         return pg.name!=null&&!pg.name.isEmpty()?pg.name:"칸";}
     private final com.veloster.vehicle.PhoneBar.Info info=new com.veloster.vehicle.PhoneBar.Info();
@@ -441,7 +418,6 @@ final class Board extends View {
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
     @Override public boolean onTouchEvent(MotionEvent e){
         Pages.Page pg=a.current();
-        if(pg.type==Pages.GAME&&!editing&&a.games.touch(pg.screen,e.getActionMasked(),e.getX(),e.getY()-bar(),getWidth(),SystemClock.uptimeMillis()))return true;   // locked while moving, or the game's own tap
         if(onReport()&&!listOpen){float y=e.getY()-bar();float[] L=report.list;   // the drive list scrolls up and down; sideways still turns the page
             switch(e.getActionMasked()){
                 case MotionEvent.ACTION_DOWN:scrolling=false;scrollY0=e.getY();scroll0=report.scroll;break;

@@ -68,8 +68,9 @@ public final class FloatService extends Service implements Runnable {
     /** The media receiver is held for the window (VehicleDash.floatMusic). */
     private boolean musicOn;
 
-    /** Starts the window if it is switched on (the dashboard just left the screen, or the head unit booted). */
-    static void startIfOn(Context c){
+    /** Starts the window if it is switched on (the dashboard just left the screen, the head unit booted, or the phone changed
+     *  the 플로팅 settings: VehicleDash's RemoteEdits.Car.apply). A window already up takes the new values on its next tick (run). */
+    public static void startIfOn(Context c){
         VehicleDash.loadFloat(c.getSharedPreferences("pit_vehicle_ui",0));
         if(DashboardActivity.resumed)return;   // boot's broadcast can come after the dashboard is already up
         if(FloatPanel.shape!=FloatPanel.OFF)try{wanted=c.startService(new Intent(c,FloatService.class))!=null;}catch(RuntimeException e){android.util.Log.w("VehicleDash","Floating window not started",e);}

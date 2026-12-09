@@ -47,6 +47,10 @@ public final class BootOrderTest {
         {String act=read("apps/dashboard/src/com/veloster/dashboard/DashboardActivity.java");String pause=act.substring(act.indexOf("protected void onPause()"));   // 데이터 엔진 2단계: the hand-over
          check(pause.indexOf("FloatService.startIfOn(this)")>=0&&pause.indexOf("FloatService.startIfOn(this)")<pause.indexOf("VehicleDataClient.hold(this,DashboardActivity.class,false)"),"the window takes its hold before the dashboard lets go");
          check(!act.contains("client.st")&&!read("apps/dashboard/src/com/veloster/dashboard/FloatService.java").contains("client.st"),"only holds start and stop the car data");}
+        // the phone's settings (RemoteEdits) reach the window without the dashboard view (2026-12-09: saved, read only at the next start)
+        {int i=vd.indexOf("public void apply(java.util.Map<String,Object> v");check(i>0,"EDIT_CAR.apply");String ap=vd.substring(i,vd.indexOf("public String backupJson()",i));
+         int st=ap.indexOf("FloatService.startIfOn(engineCtx)");check(st>ap.indexOf("e.commit()")&&st<ap.indexOf("current.get()"),"the window reads the phone's settings after they are saved, view or not");
+         check(ap.contains("SoundSettings.row(k)!=null")&&!ap.contains("SoundSettings.remote(k)"),"a 플로팅 setting from the phone does not start the app again");}
         System.out.println("PASS: BootOrderTest");
     }
 }

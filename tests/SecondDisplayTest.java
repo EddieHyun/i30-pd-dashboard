@@ -55,6 +55,10 @@ public final class SecondDisplayTest {
         Pages flo=Pages.parse("{\"land\":[{\"type\":\"phone\",\"screen\":0},{\"type\":\"float\",\"shape\":1},{\"type\":\"dash\",\"screen\":5}],\"port\":[{\"type\":\"float\",\"shape\":2}]}");
         check(flo.land.size()==2&&flo.land.get(1).type==Pages.DASH,"floating dropped from a saved set: "+flo.land.size());
         check(!flo.port.isEmpty()&&flo.port.get(0).type!=Pages.FLOAT,"a set of only a floating page falls back to the defaults");
+        // the games left the app (owner 2026-12-09): a set saved with game pages reads without them, and is written without
+        Pages gm=Pages.parse("{\"land\":[{\"type\":\"game\",\"name\":\"\",\"screen\":0},{\"type\":\"phone\",\"screen\":0},{\"type\":\"game\",\"screen\":4},{\"type\":\"dash\",\"screen\":5}],\"port\":[{\"type\":\"game\",\"screen\":2}]}");
+        check(gm.land.size()==2&&gm.land.get(0).type==Pages.PHONE&&gm.land.get(1).type==Pages.DASH&&gm.land.get(1).screen==5,"game pages dropped from a saved set: "+gm.land.size());
+        check(gm.port.size()==Pages.defaults().port.size()&&!gm.toJson().contains("game"),"a set of only game pages falls back to the defaults");
         check(Pages.addReport(flo.land)&&flo.land.get(1).type==Pages.PHONE&&flo.land.get(1).screen==Pages.REPORT&&!Pages.addReport(flo.land),"리포트 added once, after the phone pages");
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))check(pg.type!=Pages.FREE,"no tile page by default");
         cuts(p);
