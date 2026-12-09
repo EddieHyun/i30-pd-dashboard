@@ -45,11 +45,11 @@ public final class FloatPanel {
     public static void music(MediaState.Snapshot track,android.graphics.Bitmap art){FloatMusic.track=track;FloatMusic.art=art;}
     /** 파워 밴드 띠: the one-line power band under the window (under the 음악 띠 when both are on), the same shapes as the 음악 띠. */
     public static volatile boolean powerStrip;
-    static final int PSTRIP_H=26;
+    static final int PSTRIP_H=26;private static final Paint PSTRIP_P=new Paint(Paint.ANTI_ALIAS_FLAG);   // reused each frame: colour, size and alignment are set each time
     private static final PowerBand BAND=new PowerBand();
     private static boolean pstrip(int s){return powerStrip&&s>OFF&&!musical(s)&&s!=VRPM&&s!=VCAP;}
     private static void powerStripDraw(Canvas c,float w,float y,float k,Telemetry.Sample[] q,VehicleProfile prof,long now){
-        float h=PSTRIP_H*k;Paint pt=new Paint(Paint.ANTI_ALIAS_FLAG);
+        float h=PSTRIP_H*k;Paint pt=PSTRIP_P;
         float rpm=q[0]!=null&&q[0].valid?q[0].value:Float.NaN;
         BAND.draw(c,6*k,y+(h-12*k)/2,w*0.56f,12*k,rpm,prof==null?6500:prof.redline,now);
         Telemetry.Sample ps=q.length>Telemetry.POWER?q[Telemetry.POWER]:null;
