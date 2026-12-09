@@ -11,6 +11,7 @@
 #              --diag(설치하지 않고 진단 기록 파일만 만든다)
 #              --boot-fast(시동 안내 화면 10초 → 1초: 이 차의 순정 SystemUI를 이 PC에서 고쳐 설치) --boot-fast-remove(순정으로 되돌리기)
 #              --usb-stick(차에 꽂을 USB 업데이트 메모리 만들기: --channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 usb_stick)
+#              --fonts(글꼴 팩도 넣기: 묻지 않고 예. 설치는 차 /sdcard, --usb-stick은 USB 메모리. 아래 font_get)
 #              시험용: --java <java> --tool-dir <도구 폴더(받기 생략)>
 # 새 설치기: 시작할 때 이 설치기가 나온 릴리스(INSTALLER_CHANNEL: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
 #            묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
@@ -27,7 +28,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-08'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-12-09'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -41,7 +42,7 @@ RELEASES='https://github.com/sung9155/i30-pd-dashboard/releases'
 API="${I30PD_API:-https://api.github.com/repos/sung9155/i30-pd-dashboard/releases}"; API="${API%/}"   # I30PD_API: 시험용
 APK_BASE=''
 APKS='dashboard-i30pd-platform.apk myapps-i30pd-platform.apk'
-ADB=''; YES=''; UNINSTALL=''; CHANNEL=''; DIAG=''; BOOT_FAST=''; BOOT_REMOVE=''; JAVA_PATH=''; TOOL_DIR=''; GUI=''; CHECK_UPDATE=''; UPDATE=''; USB_STICK=''; LAUNCH=''
+ADB=''; YES=''; UNINSTALL=''; CHANNEL=''; DIAG=''; BOOT_FAST=''; BOOT_REMOVE=''; JAVA_PATH=''; TOOL_DIR=''; GUI=''; CHECK_UPDATE=''; UPDATE=''; USB_STICK=''; FONTS=''; LAUNCH=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --adb) ADB="$2"; shift ;;
@@ -58,6 +59,7 @@ while [ $# -gt 0 ]; do
     --check-update) CHECK_UPDATE=1 ;;
     --update) UPDATE=1 ;;
     --usb-stick) USB_STICK=1 ;;
+    --fonts) FONTS=1 ;;
     --launch) LAUNCH="$2"; shift ;;   # dash|hub: 설치된 앱을 차 화면에 띄우기만(아이콘·바로가기가 사라졌을 때)
   esac
   shift
@@ -404,6 +406,66 @@ EOF
   [ "$USB_FILES" != 'manifest.txt manifest.sig' ] || die '받은 USB 업데이트 파일에 앱이 없습니다.' 2
   note "들어 있는 것: $USB_NAMES"
 }
+# --- 글꼴 팩 (선택, 기본 안 넣음, owner 2026-12-09) — install.ps1 FontPack*과 같은 규칙 ------------------------------------
+# 고른 채널 릴리스의 i30pd-fonts.zip을 받아 크기·SHA-256을 릴리스 정보와, 푼 파일을 안의 SHA256SUMS와 맞춘다. 차는
+# /sdcard/i30dashboard/fonts/, USB 메모리는 맨 위 i30dashboard/fonts/. 같은 파일은 건너뛴다. 못 받거나 틀리면 알리고 넘어간다.
+FONT_ASK='글꼴 팩도 넣을까요? (추가 글꼴 8종, 약 13 MB)'
+ask_no() {   # 기본 아니오: Enter·--yes = 아니오
+  [ -n "$GUI" ] && { ask "$1"; return; }
+  [ -n "$YES" ] && { log "$1 → 아니오(--yes)"; return 1; }
+  read -r -p "$1 [y/N] " r; case "$r" in [Yy]*) return 0 ;; *) return 1 ;; esac; }
+FP_SRC=''; FP_FILES=''
+font_get() {
+  local which=latest dir="$LOGDIR/fonts" l h f
+  head_ '글꼴 팩'
+  [ "$CHANNEL" = test ] && which=tags/test
+  rm -rf "$dir"; mkdir -p "$dir/x"
+  curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$dir/release.json" "$API/$which" 2>>"$LOG" \
+    || { warn '글꼴 팩: 릴리스 정보를 받지 못해 건너뜁니다.'; return 1; }
+  set -- $(asset_meta "$dir/release.json" i30pd-fonts.zip)   # 크기 digest 주소
+  { [ -n "$3" ] && [ "$2" != - ]; } || { warn '글꼴 팩: 이 버전에는 없어 건너뜁니다.'; return 1; }
+  fetch "$3" "$dir/f.zip" '글꼴 팩 받는 중' || { warn '글꼴 팩: 받지 못해 건너뜁니다.'; return 1; }
+  { [ "$(wc -c < "$dir/f.zip" | tr -d ' ')" = "$1" ] && [ "$2" = "sha256:$(sha_ "$dir/f.zip")" ]; } \
+    || { warn '글꼴 팩: 받은 파일이 릴리스 정보와 달라 건너뜁니다.'; return 1; }
+  { if command -v unzip >/dev/null; then unzip -qo "$dir/f.zip" -d "$dir/x"; else python3 -I -m zipfile -e "$dir/f.zip" "$dir/x"; fi; } >>"$LOG" 2>&1 \
+    || { warn '글꼴 팩: 풀지 못해 건너뜁니다.'; return 1; }
+  FP_SRC="$dir/x/i30dashboard/fonts"; FP_FILES=''
+  [ -f "$FP_SRC/SHA256SUMS" ] || { warn '글꼴 팩: 안의 SHA256SUMS가 없어 건너뜁니다.'; return 1; }
+  while read -r h f; do
+    [ -n "$f" ] || continue
+    [ -f "$FP_SRC/$f" ] && [ "$(sha_ "$FP_SRC/$f")" = "$h" ] || { warn '글꼴 팩: 안의 파일이 SHA256SUMS와 달라 건너뜁니다.'; return 1; }
+    FP_FILES="$FP_FILES $f"
+  done < "$FP_SRC/SHA256SUMS"
+  [ -n "$FP_FILES" ] || { warn '글꼴 팩: 비어 있어 건너뜁니다.'; return 1; }
+  FP_FILES="$FP_FILES SHA256SUMS"
+  note "글꼴 팩 받음, 확인함 (SHA-256 $(sha_ "$dir/f.zip" | cut -c1-12)…)"
+}
+font_usb() {   # $1 = USB 메모리(리눅스: 만든 폴더) 맨 위
+  local dst="$1/i30dashboard/fonts" n=0 skip=0 f
+  font_get || return 0
+  mkdir -p "$dst" 2>>"$LOG" || { warn "글꼴 팩: $dst 에 쓰지 못했습니다. 업데이트 파일은 그대로입니다."; return 0; }
+  for f in $FP_FILES; do
+    if [ -f "$dst/$f" ] && [ "$(sha_ "$dst/$f")" = "$(sha_ "$FP_SRC/$f")" ]; then skip=$((skip + 1)); continue; fi
+    { cp $([ "$(uname -s)" = Darwin ] && echo -X) "$FP_SRC/$f" "$dst/$f" 2>>"$LOG" && [ "$(sha_ "$dst/$f")" = "$(sha_ "$FP_SRC/$f")" ]; } \
+      || { warn "글꼴 팩: $f 를 쓰지 못했습니다. 업데이트 파일은 그대로입니다."; return 0; }
+    n=$((n + 1))
+  done
+  sync; ok "글꼴 팩: $dst (새로 $n · 이미 있음 $skip)"
+}
+font_car() {
+  local remote=/sdcard/i30dashboard/fonts n=0 skip=0 f have
+  font_get || return 0
+  have="$(adb_ -s "$SERIAL" shell ls -l "$remote/" | tr -d '\r' | sed -nE 's/.* ([0-9]+) +[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} (.+)$/\2 \1/p')"
+  for f in $FP_FILES; do
+    # ponytail: 크기만 비교(차에 sha256sum 없음), 다른 내용은 앱이 SHA-256으로 거름
+    printf '%s\n' "$have" | grep -qxF "$f $(wc -c < "$FP_SRC/$f" | tr -d ' ')" && { skip=$((skip + 1)); continue; }
+    adb_wait 60 "글꼴 팩 전송 $f" -s "$SERIAL" push "$FP_SRC/$f" "$remote/$f" && ! printf '%s' "$OUT" | grep -qiE 'error|failed|No such' \
+      || { warn "글꼴 팩: $f 전송 실패. 앱은 그대로 씁니다."; return 0; }
+    n=$((n + 1))
+  done
+  ok "글꼴 팩: 차 $remote (새로 $n · 이미 있음 $skip). 계기판 → 설정 → 글꼴에서 고르세요."
+}
+
 usb_stick() {
   local ch=안정화 which=latest dir="$LOGDIR/usb" src list row d size name t pick='' need=0 free f dst out tab
   tab="$(printf '\t')"
@@ -426,6 +488,7 @@ USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다
   if [ "$OS" = Linux ]; then   # 리눅스: 디스크는 건드리지 않는다
     out="$HOME/i30-usb-update"; rm -rf "$out/i30-update"; mkdir -p "$out" && cp -R "$src" "$out/" || die "$out 에 쓰지 못했습니다." 2
     ok "만들었습니다: $out/i30-update"
+    { [ -n "$FONTS" ] || ask_no "$FONT_ASK"; } && font_usb "$out"
     note '이 i30-update 폴더를 FAT32로 포맷한 USB 메모리 맨 위에 복사하세요(exFAT·NTFS는 차가 읽지 못합니다). 안전하게 꺼낸 뒤 차에 꽂습니다.'
     note "차: 시동을 켜고 정차한 상태에서 꽂고, 'USB 업데이트' 창이 뜨면 [설치] → [지금 설치]. 안 뜨면 '내 앱' → USB 업데이트."
     finish 0 "$out/i30-update 를 만들었습니다. FAT32 USB 메모리 맨 위에 복사하세요."
@@ -477,6 +540,7 @@ USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다
     [ "$(sha_ "$dst/$f")" = "$(sha_ "$src/$f")" ] || die "USB 메모리에 쓴 $f 이(가) 받은 것과 다릅니다. USB 메모리가 망가졌을 수 있습니다. 다른 USB 메모리로 다시 하세요." 1
   done
   ok "넣었습니다: $dst (다시 읽어 SHA-256 확인함)"
+  { [ -n "$FONTS" ] || ask_no "$FONT_ASK"; } && font_usb "$USB_MNT"
   note '이제:'
   note '  1. Finder 옆 막대에서 USB 메모리 옆 ⏏(꺼내기)를 누른 뒤 뽑습니다.'
   note '  2. 차: 시동을 켜고 정차한 상태에서 USB 메모리를 꽂습니다.'
@@ -896,6 +960,7 @@ $OUT" 1
 $res" 1
 done
 ok "지금 차에 깔린 버전: $(versions)"
+{ [ -n "$FONTS" ] || ask_no "$FONT_ASK"; } && font_car
 
 # --- '내 앱' 실행 -----------------------------------------------------------
 head_ "5) '내 앱' 실행"

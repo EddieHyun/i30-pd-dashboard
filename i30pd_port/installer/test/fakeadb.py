@@ -8,6 +8,7 @@ import sys,os,shutil,time
 # FAKE_BUILD=<build>: another navi build (the installer asks whether to go on).
 # FAKE_PUSH_SECS=<s>: a push takes this long, the file growing in four parts (the progress bar reads it with ls -l).
 d=os.path.dirname(os.path.abspath(__file__));st=os.path.join(d,'star.txt');a=sys.argv[1:]
+SD=lambda r:os.path.join(d,'sd',*r.replace('\\','/').split('sdcard/',1)[1].split('/'))   # /sdcard/... (Git Bash may put its own folder in front)
 inst=os.path.join(d,'inst');tmp=os.path.join(d,'tmp');os.makedirs(inst,exist_ok=True);os.makedirs(tmp,exist_ok=True)
 open(os.path.join(d,'calls.log'),'a',encoding='utf-8').write(' '.join(a)+'\n')
 if a and a[0]=='-s':a=a[2:]
@@ -23,6 +24,8 @@ elif a[0]=='uninstall':
     f=os.path.join(inst,a[1]+'.apk')
     if os.path.exists(f):os.remove(f)
     print('Success')
+elif a[0]=='push' and 'sdcard/' in a[2].replace('\\','/'):   # the font pack: kept in sd/
+    f=SD(a[2]);os.makedirs(os.path.dirname(f),exist_ok=True);shutil.copy(a[1],f);print('1 file pushed')
 elif a[0]=='push':
     data=open(a[1],'rb').read();secs=float(os.environ.get('FAKE_PUSH_SECS','0'))
     with open(os.path.join(tmp,os.path.basename(a[2])),'wb') as o:
@@ -51,6 +54,9 @@ elif a[0]=='shell':
         if os.path.exists(os.path.join(inst,c[2]+'.apk')):print('package:/data/app/%s-1.apk\r'%c[2])
     elif c[:3]==['pm','install','-r']:shutil.copy(os.path.join(tmp,os.path.basename(c[3])),os.path.join(inst,PKG(c[3])+'.apk'));print('\tpkg: %s\r\nSuccess\r'%c[3])
     elif c[:2]==['rm','-f']:pass
+    elif c[:2]==['ls','-l'] and 'sdcard/' in c[2].replace('\\','/'):
+        f=SD(c[2])
+        for n in sorted(os.listdir(f)) if os.path.isdir(f) else []:print('-rw-rw-r-- root     sdcard_rw %d 2026-12-09 10:00 %s\r'%(os.path.getsize(os.path.join(f,n)),n))
     elif c[:2]==['ls','-l']:   # toolbox ls on the car: mode owner group size date time name
         f=os.path.join(tmp,os.path.basename(c[2].replace('\\','/')))
         if os.path.exists(f):print('-rw-rw-rw- shell    shell    %d 2026-11-28 16:20 %s\r'%(os.path.getsize(f),os.path.basename(f)))

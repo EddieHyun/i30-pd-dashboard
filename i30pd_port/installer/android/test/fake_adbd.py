@@ -14,6 +14,7 @@ SHA1_INFO = bytes([0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0
 port, logpath, server = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 known = []
 installed = {}   # package -> APK bytes, across connections
+sd = {}   # /sdcard/... -> bytes (the font pack), across connections
 PKG = lambda p: 'com.veloster.dashboard' if 'dashboard' in p else 'com.veloster.carplayhub'
 LOGCAT = ('11-02 16:18:22.123 I/VehicleDash( 812): draw avg 9.1 ms\n'
           '11-02 16:18:23.000 I/VNCarPlayHub( 901): bt peer 00:1A:7D:DA:71:13 name Galaxy 010-1234-5678 kim@example.com\n'
@@ -102,6 +103,8 @@ def session(s, no):
             elif c.startswith('dumpsys package '):
                 out = ('Packages:\r\n  Package [%s] (41a0):\r\n    codePath=/data/app/%s-1.apk\r\n    versionCode=10 targetSdk=17\r\n    versionName=1.9\r\n'
                        '    firstInstallTime=2026-11-02 16:00:00\r\n    lastUpdateTime=2026-11-02 16:10:00\r\n' % (c[16:], c[16:])) if c[16:] in installed else ''
+            elif c.startswith('ls -l /sdcard/'):   # toolbox ls of a folder: mode owner group size date time name
+                out = '\r\n'.join('-rw-rw-r-- root     sdcard_rw %d 2026-12-09 10:00 %s' % (len(b), p[len(c) - 6:]) for p, b in sorted(sd.items()) if p.startswith(c[6:]))
             elif c == 'date': out = 'Mon Nov  2 16:20:00 KST 2026'
             elif c == 'run-as com.veloster.dashboard cat files/diagnostics/errors.log': out = 'VN-ERROR 1 1794880000000 rear_view\r\ntype java.lang.IllegalStateException\r\n at com.hkmc.pgs.PgsManager._init_:12\r\n'
             elif c.startswith('run-as com.veloster.carplayhub '): out = "run-as: Package 'com.veloster.carplayhub' is unknown"
@@ -144,6 +147,7 @@ def session(s, no):
                 if len(buf) < i + 8: continue   # not all here yet
                 assert buf[i:i + 4] == b'DONE', 'sync stream'
                 files[path] = data; log('push %s %d' % (path, len(data)))
+                if path.startswith('/sdcard/'): sd[path] = data
                 send(s, WRTE, rid, local, b'OKAY\0\0\0\0'); buf = b''
 
 srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

@@ -6,7 +6,7 @@
 
 원작과 같은 글꼴 10종을 고를 수 있습니다. 모두 현대 한글 11,172자를 담고 있고 파일은 고치지 않았습니다(부산단디체·이서윤체는 파일 이름만 영문으로 바꿈).
 
-**2026-12-09부터 APK에는 Asta Sans·프리텐다드 2종만**(APK 안 약 4 MB) 들어 있고, 나머지 8종은 **글꼴 팩** `i30pd-fonts.zip`(릴리스 파일, 약 13 MB, `SHA256SUMS` 포함)으로 따로 받습니다(owner 결정, 블루투스 업데이트를 가볍게). 글꼴 팩 ZIP을 USB 메모리 맨 위에 풀면 `i30dashboard/fonts/`가 생기고, USB를 꽂은 채 설정 → 글꼴에서 고르면 같은 SHA-256을 확인한 뒤 설치합니다(내비 저장공간의 `i30dashboard/fonts/`도 찾음). 팩이 없으면 그 줄은 `글꼴 팩 필요`로 흐리게 나옵니다. 이미 `/system/fonts`에 설치해 쓰던 글꼴은 업데이트 뒤에도, 팩 없이도 그대로 쓰고 다시 고를 수 있습니다. 저장소에서는 `fontpack/fonts/`에 있고 `python scripts/fontpack.py --out DIR`이 ZIP을 만듭니다(`release.py`가 test·정식 릴리스에 올림).
+**2026-12-09부터 APK에는 Asta Sans·프리텐다드 2종만**(APK 안 약 4 MB) 들어 있고, 나머지 8종은 **글꼴 팩** `i30pd-fonts.zip`(릴리스 파일, 약 13 MB, `SHA256SUMS` 포함)으로 따로 받습니다(owner 결정, 블루투스 업데이트를 가볍게). 글꼴 팩 ZIP을 USB 메모리 맨 위에 풀면 `i30dashboard/fonts/`가 생기고, USB를 꽂은 채 설정 → 글꼴에서 고르면 같은 SHA-256을 확인한 뒤 설치합니다(내비 저장공간의 `i30dashboard/fonts/`도 찾음). 팩이 없으면 그 줄은 `글꼴 팩 필요`로 흐리게 나옵니다. 이미 `/system/fonts`에 설치해 쓰던 글꼴은 업데이트 뒤에도, 팩 없이도 그대로 쓰고 다시 고를 수 있습니다. PC·휴대폰 설치기와 USB 업데이트 메모리 만들기가 "글꼴 팩도 넣을까요?"(기본 아니오)에 [예]면 받아 확인한 뒤 내비 저장공간·USB 메모리의 `i30dashboard/fonts/`에 넣어 줍니다([설치기](../i30pd_port/installer/README.md#글꼴-팩-선택-기본-안-넣음-owner-2026-12-09)). 저장소에서는 `fontpack/fonts/`에 있고 `python scripts/fontpack.py --out DIR`이 ZIP을 만듭니다(`release.py`가 test·정식 릴리스에 올림).
 
 | 글꼴 | 종류 | 굵기 | 크기 | 만든 곳 · 라이선스 |
 | --- | --- | --- | --- | --- |

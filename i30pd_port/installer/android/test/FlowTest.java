@@ -13,7 +13,8 @@ public class FlowTest {
         int port = Integer.parseInt(a[0]);
         Flow.Ui ui = new Flow.Ui() {
             public void say(String m) { System.out.println(m); }
-            public boolean ask(String q) { System.out.println("ASK " + q); return true; }
+            public boolean ask(String q) {   // yes to all, but the font pack only with -Dfonts=y (its default is no)
+                System.out.println("ASK " + q); return !q.equals(Flow.FONT_ASK) || "y".equals(System.getProperty("fonts")); }
             public void progress(String l, int p) { if (p == 100 || p == -1) System.out.println("PROGRESS " + p + " " + l); }
         };
         try {

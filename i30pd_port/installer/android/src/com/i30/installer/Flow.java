@@ -46,7 +46,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-09";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-09.1";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -102,9 +102,11 @@ final class Flow {
     /** want: the chosen release's title for the "받을 버전" line, or null. */
     static File run(String base, String want, Mode mode, File dir, Car car, Ui ui) throws Exception {
         File[] apk = new File[APPS.length];
+        File fonts = null;
         if (mode == Mode.INSTALL) {
             ui.say("■ 앱 파일 받기");
             for (int i = 0; i < APPS.length; i++) apk[i] = fetch(base, APPS[i][0], dir, ui);
+            if (ui.ask(FONT_ASK)) fonts = fontPack(base.endsWith("/download/test"), dir, ui);
         }
 
         ui.say("\n■ 차 화면에서 먼저 (직접)");
@@ -153,6 +155,7 @@ final class Flow {
                 ui.say("\n■ 앱 설치");
                 for (int i = 0; i < APPS.length; i++) install(adb, APPS[i], apk[i], ui);
                 ui.say("지금 차에 깔린 버전: " + versions(adb));
+                if (fonts != null) pushFonts(adb, fonts, ui);
                 adb.shell(launchCmd(1), 30_000);
                 adb.shell(WAY_BACK_ASK, 30_000);
                 ui.say("\n완료! 차 화면 '내 앱'에서  바로가기 버튼 → 버튼 + 알림 → 저장  을 고르면");
@@ -406,6 +409,70 @@ final class Flow {
         try (InputStream in = new FileInputStream(dst)) { if (in.read(magic) != 2) magic[0] = 0; }
         if (magic[0] != 'P' || magic[1] != 'K') throw new Stop("받은 파일이 APK가 아닙니다: " + url);
         ui.say(url.substring(url.lastIndexOf('/') + 1) + ": 받음 (" + dst.length() / 1024 + " KB)");
+    }
+
+    /** 글꼴 팩 (owner 2026-12-09, default no): the extra fonts that are not in the dashboard APK (설정 → 글꼴 '글꼴 팩 필요'). The
+     *  channel's i30pd-fonts.zip (scripts/fontpack.py), its sha256 checked against the release's asset digest, unzipped, and each
+     *  file against the pack's SHA256SUMS. Returns the folder, or null after saying why: it never stops the install. */
+    static final String FONT_ASK = "글꼴 팩도 넣을까요? (추가 글꼴 8종, 약 13 MB)", FONT_ZIP = "i30pd-fonts.zip",
+            FONT_PREFIX = "i30dashboard/fonts/", FONT_DIR = "/sdcard/" + FONT_PREFIX;
+    /** The release API; the desktop test points it at a folder (-Di30pd.api=file:///...). */
+    static String api() { return System.getProperty("i30pd.api", API); }
+    static File fontPack(boolean test, File dir, Ui ui) throws Exception {
+        ui.say("■ 글꼴 팩 받기");
+        File zip = new File(dir, FONT_ZIP), out = new File(dir, "fonts");
+        try {
+            String json = get(api() + (test ? "tags/test" : "latest"), 15_000);
+            int at = json.indexOf("\"" + FONT_ZIP + "\"");
+            String digest = at < 0 ? null : field(json, "digest", at), url = at < 0 ? null : field(json, "browser_download_url", at);
+            if (digest == null || !digest.matches("sha256:[0-9a-f]{64}") || url == null) { ui.say("글꼴 팩: 이 버전에는 없어 건너뜁니다"); return null; }
+            download(url, zip, ui);
+            if (!sha256(zip).equals(digest.substring(7))) { ui.say("글꼴 팩: 받은 파일이 릴리스 정보와 달라 건너뜁니다"); return null; }
+            File[] old = out.listFiles();
+            if (old != null) for (File f : old) if (!f.delete()) throw new IOException("지우지 못함 " + f);
+            if (!out.isDirectory() && !out.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
+            try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new FileInputStream(zip))) {
+                for (java.util.zip.ZipEntry e; (e = z.getNextEntry()) != null; ) {
+                    String n = e.getName().startsWith(FONT_PREFIX) ? e.getName().substring(FONT_PREFIX.length()) : "";
+                    if (!n.matches("[\\w.-]+") || n.startsWith(".")) continue;   // only plain names in that folder
+                    Files.copy(z, new File(out, n).toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+            File sums = new File(out, "SHA256SUMS");
+            int ok = 0;
+            for (String l : sums.isFile() ? Files.readAllLines(sums.toPath(), StandardCharsets.UTF_8) : java.util.Collections.<String>emptyList()) {
+                Matcher m = Pattern.compile("([0-9a-f]{64})  (.+)").matcher(l.trim());
+                if (!m.matches()) continue;
+                File f = new File(out, m.group(2));
+                if (!f.isFile() || !sha256(f).equals(m.group(1))) { ok = 0; break; }
+                ok++;
+            }
+            if (ok == 0) { ui.say("글꼴 팩: 안의 파일이 SHA256SUMS와 달라 건너뜁니다"); return null; }
+            ui.say("글꼴 팩: 받음, 확인함 (" + ok + "개)");
+            return out;
+        } catch (Exception e) {
+            if (ui.cancelled()) throw e;
+            ui.say("글꼴 팩: 받지 못해 건너뜁니다 (" + e.getMessage().split("\n")[0] + ")");
+            return null;
+        } finally { if (!zip.delete()) zip.deleteOnExit(); }
+    }
+    /** Pushes the checked pack to FONT_DIR; a file the car already has at the same size is skipped. ponytail: size only (no
+     *  sha256sum on the car); the dashboard checks every font's SHA-256 before it installs one. */
+    static void pushFonts(Adb adb, File src, Ui ui) throws Exception {
+        ui.say("\n■ 글꼴 팩");
+        java.util.Map<String, Long> have = new java.util.HashMap<>();
+        Matcher m = Pattern.compile("\\s(\\d+)\\s+\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d (\\S+)\\s*$", Pattern.MULTILINE).matcher(adb.shell("ls -l " + FONT_DIR, 15_000));
+        while (m.find()) have.put(m.group(2), Long.parseLong(m.group(1)));
+        File[] fs = src.listFiles();
+        Arrays.sort(fs);
+        int n = 0, skip = 0;
+        for (File f : fs) {
+            if (have.containsKey(f.getName()) && have.get(f.getName()) == f.length()) { skip++; continue; }
+            try { adb.push(f, FONT_DIR + f.getName(), 60_000, p -> ui.progress("글꼴 팩 전송", p)); }
+            catch (IOException e) { if (ui.cancelled()) throw e; ui.say("글꼴 팩: " + f.getName() + " 전송 실패. 앱은 그대로 씁니다"); return; }
+            n++;
+        }
+        ui.say("글꼴 팩: 차 " + FONT_DIR + " (새로 " + n + " · 이미 있음 " + skip + "). 계기판 → 설정 → 글꼴");
     }
 
     /** [폰 앱 설치]: the phone app (apps/seconddisplay). Test: the phone-test pre-release (docs/PHONE_RELEASE.md); stable only once

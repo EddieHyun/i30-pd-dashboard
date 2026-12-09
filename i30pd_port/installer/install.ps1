@@ -13,6 +13,7 @@
               -BootFast(시동 안내 화면 10초 → 1초: 이 차의 순정 SystemUI를 이 PC에서 고쳐 설치) -BootFastRemove(순정으로 되돌리기)
               -UsbStick(차에 꽂을 USB 업데이트 메모리 만들기: -Channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 UsbStickMake)
               -Launch dash|hub(설치된 계기판·'내 앱'을 차 화면에 띄우기만: 아이콘·바로가기가 사라졌을 때. 아래 $LaunchApps)
+              -Fonts(글꼴 팩도 넣기: 묻지 않고 예. 설치는 차 /sdcard, -UsbStick은 USB 메모리. 아래 FontPackGet)
               시험용: -JavaPath <java.exe> -ToolDir <도구 폴더(받기 생략)>
   새 설치기: 시작할 때 이 설치기가 나온 릴리스($InstallerChannel: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
              묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
@@ -23,7 +24,7 @@
               '@@OPEN <새 i30 PD 설치.cmd>'). -Gui일 때 시작할 때의 새 설치기 확인은 건너뛴다.
 #>
 param([string]$AdbPath, [string]$ApkBase, [string]$Channel, [switch]$Yes, [switch]$Uninstall, [switch]$Diag,
-      [switch]$BootFast, [switch]$BootFastRemove, [string]$JavaPath, [string]$ToolDir, [switch]$UsbStick,
+      [switch]$BootFast, [switch]$BootFastRemove, [string]$JavaPath, [string]$ToolDir, [switch]$UsbStick, [switch]$Fonts,
       [switch]$Gui, [switch]$CheckUpdate, [switch]$Update, [switch]$Migrate,
       [string]$Launch)   # no [ValidateSet]: GetNewClosure (the push progress) re-checks it and an empty -Launch fails there
 
@@ -125,7 +126,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-12-08'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-12-09'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -420,6 +421,72 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
   }
 }
 
+# --- 글꼴 팩 (선택, 기본 안 넣음, owner 2026-12-09) ------------------------------------------------------------------------
+# 앱에 없는 추가 글꼴 8종(설정 → 글꼴의 '글꼴 팩 필요'). 고른 채널 릴리스의 i30pd-fonts.zip(scripts/fontpack.py)을 받아 크기·SHA-256을
+# 릴리스 정보와, 푼 파일을 안의 SHA256SUMS와 맞춰 본다. 차는 /sdcard/i30dashboard/fonts/, USB 메모리는 맨 위 i30dashboard\fonts\.
+# 이미 같은 파일이 있으면 건너뛴다. 못 받거나 안 맞으면 알리고 넘어간다(설치·업데이트는 그대로 끝남). 앱이 설치 전에 다시 SHA-256을 본다.
+$FontAsk = '글꼴 팩도 넣을까요? (추가 글꼴 8종, 약 13 MB)'
+function AskNo($m){   # 기본 아니오: Enter·-Yes = 아니오
+  if($Gui){ return (Ask $m) }
+  if($Yes){ Log "$m → 아니오(-Yes)"; return $false }; $r = Read-Host "$m [y/N]"; return ($r -match '^[Yy]') }
+function FontPackGet(){
+  Head '글꼴 팩'
+  $which = $(if($Channel -eq 'test'){ 'tags/test' } else { 'latest' })
+  $dir = Join-Path $LogDir 'fonts'; Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  try {
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}
+    $r = Invoke-WebRequest -Uri "$Api/$which" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
+    $a = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq 'i30pd-fonts.zip' })[0]
+  } catch { Note "글꼴 팩: 릴리스 정보를 받지 못해 건너뜁니다($($_.Exception.Message))." Yellow; return $null }
+  if(-not $a -or -not $a.digest){ Note '글꼴 팩: 이 버전에는 없어 건너뜁니다.' Yellow; return $null }
+  $zip = Join-Path $dir 'i30pd-fonts.zip'
+  try { Fetch $a.browser_download_url $zip '글꼴 팩 받는 중' } catch { Note "글꼴 팩: 받지 못해 건너뜁니다($($_.Exception.Message))." Yellow; return $null }
+  $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
+  if((Get-Item -LiteralPath $zip).Length -ne [int64]$a.size -or $a.digest -ne "sha256:$sha"){ Note '글꼴 팩: 받은 파일이 릴리스 정보와 달라 건너뜁니다.' Yellow; return $null }
+  try { Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $dir 'x') -Force -ErrorAction Stop } catch { Note "글꼴 팩: 풀지 못해 건너뜁니다." Yellow; return $null }
+  $src = Join-Path $dir 'x\i30dashboard\fonts'; $sums = Join-Path $src 'SHA256SUMS'; $files = @()
+  if(Test-Path -LiteralPath $sums){
+    foreach($l in [IO.File]::ReadAllLines($sums)){
+      if($l -notmatch '^([0-9a-f]{64})  (.+)$'){ continue }
+      $f = Join-Path $src $Matches[2]
+      if(-not (Test-Path -LiteralPath $f) -or (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower() -ne $Matches[1]){ $files = @(); break }
+      $files += $Matches[2]
+    }
+  }
+  if(-not $files.Count){ Note '글꼴 팩: 안의 파일이 SHA256SUMS와 달라 건너뜁니다.' Yellow; return $null }
+  Note "글꼴 팩 받음, 확인함 (SHA-256 $($sha.Substring(0, 12))…)" DarkGray
+  return [pscustomobject]@{ src = $src; files = @($files) + 'SHA256SUMS' }
+}
+function FontPackUsb([string]$root){
+  $fp = FontPackGet; if(-not $fp){ return }
+  $dst = Join-Path $root 'i30dashboard\fonts'; $n = 0; $skip = 0
+  try {
+    New-Item -ItemType Directory -Force -Path $dst -ErrorAction Stop | Out-Null
+    foreach($f in $fp.files){
+      $s = Join-Path $fp.src $f; $d = Join-Path $dst $f; $h = (Get-FileHash -LiteralPath $s -Algorithm SHA256).Hash
+      if((Test-Path -LiteralPath $d) -and (Get-FileHash -LiteralPath $d -Algorithm SHA256).Hash -eq $h){ $skip++; continue }
+      Copy-Item -LiteralPath $s -Destination $d -Force -ErrorAction Stop
+      if((Get-FileHash -LiteralPath $d -Algorithm SHA256).Hash -ne $h){ throw "$f 이(가) 받은 것과 다름" }
+      $n++
+    }
+  } catch { Note "글꼴 팩: USB 메모리에 쓰지 못했습니다($($_.Exception.Message)). 업데이트 파일은 그대로입니다." Yellow; return }
+  Note "글꼴 팩: $dst (새로 $n · 이미 있음 $skip)" Green
+}
+function FontPackCar(){
+  $fp = FontPackGet; if(-not $fp){ return }
+  $remote = '/sdcard/i30dashboard/fonts'; $have = @{}
+  foreach($l in ((Adb '-s' $serial 'shell' 'ls' '-l' "$remote/") -split "`n")){ if($l -match '\s(\d+)\s+\d{4}-\d\d-\d\d \d\d:\d\d (.+?)\s*$'){ $have[$Matches[2]] = [int64]$Matches[1] } }
+  $n = 0; $skip = 0
+  foreach($f in $fp.files){
+    $s = Join-Path $fp.src $f
+    if($have[$f] -eq (Get-Item -LiteralPath $s).Length){ $skip++; continue }   # ponytail: 크기만 비교(차에 sha256sum 없음), 다른 내용은 앱이 SHA-256으로 거름
+    $o = AdbWait 60 "글꼴 팩 전송 $f" @('-s',$serial,'push',$s,"$remote/$f")
+    if($null -eq $o -or $o -match 'error|failed|No such'){ Note "글꼴 팩: $f 전송 실패. 앱은 그대로 씁니다. $("$o".Trim())" Yellow; return }
+    $n++
+  }
+  Note "글꼴 팩: 차 $remote (새로 $n · 이미 있음 $skip). 계기판 → 설정 → 글꼴에서 고르세요." Green
+}
+
 # --- USB 업데이트 메모리 만들기 (-UsbStick): 차에 꽂을 USB 메모리. adb도 차 연결도 쓰지 않는다 ------------------------------
 # 고른 채널 릴리스의 i30-usb-update.zip(release.py가 업데이트 키로 서명해 올림)을 받아 릴리스 정보의 크기·SHA-256과, 풀어서 manifest의
 # APK 크기·SHA-256을 확인한다(서명은 차의 '내 앱'이 확인). 이동식 USB 디스크(BusType USB + Removable Media, 부팅·시스템 디스크 아님)에만
@@ -545,6 +612,7 @@ function UsbStickMake(){
       Die "USB 메모리에 쓴 $f 이(가) 받은 것과 다릅니다. USB 메모리가 망가졌을 수 있습니다. 다른 USB 메모리로 다시 하세요." 1 }
   }
   Note "넣었습니다: $dst (다시 읽어 SHA-256 확인함)" Green
+  if($Fonts -or (AskNo $FontAsk)){ FontPackUsb $vol.Root }
   Note '이제:' White
   Note '  1. 작업 표시줄의 USB 아이콘 → 꺼내기(안전하게 제거)를 한 뒤 USB 메모리를 뽑습니다.' White
   Note '  2. 차: 시동을 켜고 정차한 상태에서 USB 메모리를 꽂습니다.' White
@@ -1001,6 +1069,7 @@ foreach($app in $Apps){
   else { Die "$($app.name) 설치 실패:`n$($o.Trim())" 1 }
 }
 Note "지금 차에 깔린 버전: $(Versions)" Green
+if($Fonts -or (AskNo $FontAsk)){ FontPackCar }
 
 # --- '내 앱' 실행 -----------------------------------------------------------
 Head "5) '내 앱' 실행"
