@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1209o] 2026-12-09
+문구 정리: 긴 안내 문장 → 짧은 말 (32곳) | Wording: long sentences → short phrases (32 places)
+영어: 기록 없음 = No records yet (드래그 · 정비) | English: "No records yet" on Drag and Maintenance
+업데이트 내역 · 앱 정보 창: 출발하면 닫힘 | Update history, About: close when the car moves
+언어 바꾸면 글꼴 목록도 그 언어로 | Font list follows a language change
+플로팅 큰 값: 단위 글자 아래 막대 겹침 고침 | Floating big value: unit letters over the bar fixed
+
 [car test-1209n] 2026-12-09
 설정 → 내비: 내비 패치가 하는 일 · 주의 안내 | Settings → Navi: what the patch does, a warning
 패치 설치: 경고 창 · 빨간 버튼 3초 누르기 | Install patch: a warning, then hold the red button 3 s
