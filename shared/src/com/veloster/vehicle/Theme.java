@@ -103,6 +103,16 @@ public final class Theme {
     public static double contrast(int a,int b){double x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
     private static double lum(int c){return 0.2126*ch(c>>16)+0.7152*ch(c>>8)+0.0722*ch(c);}
     private static double ch(int v){double s=(v&255)/255.0;return s<=0.03928?s/12.92:Math.pow((s+0.055)/1.055,2.4);}
+    /** c as text on bg: as is when it reads (contrast >= min), else blended toward white (a dark bg) or black (a light one)
+     *  in tenths until it does. The lyrics' line now in the accent (owner 12-10): a dark accent (와인, 나이트) gets lighter. */
+    public static int readable(int c,int bg,double min){
+        if(contrast(c,bg)>=min)return c;
+        int to=lum(bg)<.18?0xffffff:0;
+        for(int i=1;i<=10;i++){float f=i/10f;int out=0;
+            for(int sh=16;sh>=0;sh-=8){int a=(c>>sh)&255,b=(to>>sh)&255;out|=Math.round(a+(b-a)*f)<<sh;}
+            out|=c&0xff000000;if(contrast(out,bg)>=min)return out;}
+        return (c&0xff000000)|to;
+    }
     /** want, unless it would not read on fill (contrast < 3): then black or white, whichever reads. N is left as is. */
     public int readableOn(int fill,int want){
         if(keys==null||contrast(want,fill)>=3)return want;

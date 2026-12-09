@@ -2462,5 +2462,7 @@
   "보내기 실패": "Send failed",
   "블루투스 전송 · 정차 시 차 화면에서 확인": "Bluetooth transfer · confirm on car when parked",
   "차에 연결 → 차에 설치 → 차 화면 확인": "Connect → Install → Confirm on car",
-  "연결 시 재전송": "resent when connected"
+  "연결 시 재전송": "resent when connected",
+  "가사 글씨": "Lyrics size",
+  "음악 화면 가사 크기 · 누르면 다음 크기": "Music screen lyrics size · tap for the next"
 }

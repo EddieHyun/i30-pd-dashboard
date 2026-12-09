@@ -4,46 +4,81 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 
 /**
- * Synced lyrics laid out round the line sung now, for the 음악 screen (MusicCluster) and the floating 가사 shape (FloatMusic):
- * the line now large and centred in the room, the lines before and after it smaller above and below for as many as fit. A
- * long line breaks onto a second line (at the last space that fits, else between characters) and only a third line's worth
- * is cut with …: the same rule in both places. The lines' breaks are kept per track and the placing per line sung, so a frame
- * that changes nothing measures and allocates nothing (ENGINE_UI_RULES 3-4). One per renderer, UI thread only.
+ * Synced lyrics laid out round the line sung now, for the 음악 screen (MusicCluster), the floating 가사 shape (FloatMusic) and
+ * the phone app's 음악 screen: the line now large and centred in the room, the lines before and after it smaller above and
+ * below for as many as fit. A long line breaks onto a second line (at the last space that fits, else between characters);
+ * one too long for two lines is never cut (owner 12-10): that line alone gets smaller, from the 가사 글씨 step's size down to
+ * FLOOR of it (not under the caller's min), and at the floor takes as many lines as it needs, the lines around it moving
+ * aside. Only a line now longer than the whole room at the floor ends its last row in … (a rap verse in one LRC line on a
+ * small floating window). The lines' breaks and sizes are kept per track and the placing per line sung, so a frame that
+ * changes nothing measures and allocates nothing (ENGINE_UI_RULES 3-4). One per renderer, UI thread only.
  */
 final class LyricLayout {
     static final int MAX=24;
+    /** 가사 글씨 (owner 12-10): 작게 · 보통 · 크게 · 아주 크게 (FloatSettings.SIZES), a factor on both sizes, so the line heights and
+     *  gaps (made from the sizes) and the breaks follow; 보통 = the sizes before (음악 24 / 15 px, 플로팅 17 / 12 at size k). */
+    static final float[] SCALE={.8f,1f,1.25f,1.5f};
+    static float scale(int step){return SCALE[Math.max(0,Math.min(SCALE.length-1,step))];}
+    /** A stored step in range (a bad one: 보통). */
+    static int clean(int step){return step>=0&&step<SCALE.length?step:1;}
+    /** A long line shrinks to no less than this share of its size (owner 12-10: smaller, not cut), in steps of STEP of it. */
+    static final float FLOOR=.7f,STEP=.05f;
     /** The placed lines: text, baseline y, size, tier (0 the line now, 1 the lines next to it, 2 further). */
     final String[] text=new String[MAX];final float[] y=new float[MAX],size=new float[MAX];final int[] tier=new int[MAX];int n;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private Lrc of;private String[][] wrapNow,wrapOther;
-    private int at=Integer.MIN_VALUE;private float kTop,kBot,kW,kNow,kOther;private Typeface kFaceNow,kFace;
+    private Lrc of;private String[][] wrapNow,wrapOther;private float[] fitNow,fitOther;
+    private int at=Integer.MIN_VALUE;private float kTop,kBot,kW,kNow,kOther,kMin;private Typeface kFaceNow,kFace;
 
     /** Lays out lyrics l with line i sung (-1 before the first) between top and bottom, w wide: the line now at sizeNow in
-     *  faceNow, the rest at size in face. The same arguments as last time: nothing done. */
-    void place(Lrc l,int i,float top,float bottom,float w,float sizeNow,float size,Typeface faceNow,Typeface face){
-        if(l!=of||w!=kW||sizeNow!=kNow||size!=kOther||faceNow!=kFaceNow||face!=kFace){
-            of=l;kW=w;kNow=sizeNow;kOther=size;kFaceNow=faceNow;kFace=face;
-            wrapNow=new String[l.line.length][];wrapOther=new String[l.line.length][];at=Integer.MIN_VALUE;}
+     *  faceNow, the rest at size in face, a line too long for two lines smaller (not under min). The same arguments as last
+     *  time: nothing done. */
+    void place(Lrc l,int i,float top,float bottom,float w,float sizeNow,float size,float min,Typeface faceNow,Typeface face){
+        if(l!=of||w!=kW||sizeNow!=kNow||size!=kOther||min!=kMin||faceNow!=kFaceNow||face!=kFace){
+            of=l;kW=w;kNow=sizeNow;kOther=size;kMin=min;kFaceNow=faceNow;kFace=face;int m=l.line.length;
+            wrapNow=new String[m][];wrapOther=new String[m][];fitNow=new float[m];fitOther=new float[m];at=Integer.MIN_VALUE;}
         if(i==at&&top==kTop&&bottom==kBot)return;
         at=i;kTop=top;kBot=bottom;n=0;
-        String[] now=i<0||l.line[i].isEmpty()?NOTE:lines(i,true);
-        float lhNow=sizeNow*1.22f,lh=size*1.25f,gap=size*.4f,gapNow=sizeNow*.4f,hNow=now.length*lhNow,cy=(top+bottom)/2,t0=cy-hNow/2;
-        for(int k=0;k<now.length;k++)put(now[k],t0+k*lhNow+sizeNow*.95f,sizeNow,0);
+        boolean note=i<0||l.line[i].isEmpty();
+        String[] now=note?NOTE:lines(i,true);float sn=note?sizeNow:fitNow[i],lhNow=sn*1.22f;
+        int room=Math.max(1,(int)((bottom-top)/lhNow));
+        if(now.length>room){   // longer than the room even at the floor: the rows that fit, the last one ending in …
+            String[] c=java.util.Arrays.copyOf(now,room);StringBuilder rest=new StringBuilder(c[room-1]);for(int k=room;k<now.length;k++)rest.append(' ').append(now[k]);
+            p.setTypeface(faceNow);p.setTextSize(sn);c[room-1]=cut(rest.toString(),w,p);now=c;}
+        float gap=size*.4f,gapNow=sizeNow*.4f,hNow=now.length*lhNow,cy=(top+bottom)/2,t0=cy-hNow/2;
+        for(int k=0;k<now.length;k++)put(now[k],t0+k*lhNow+sn*.95f,sn,0);
         float up=t0-gapNow;int tierUp=1;   // above: the lines before, nearest first
-        for(int j=i-1;j>=0&&n<MAX;j--){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float h=s.length*lh;
-            if(up-h<top)break;for(int k=s.length-1;k>=0&&n<MAX;k--)put(s[k],up-h+k*lh+size*.95f,size,tierUp);up-=h+gap;tierUp=2;}
+        for(int j=i-1;j>=0&&n<MAX;j--){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float sz=fitOther[j],lh=sz*1.25f,h=s.length*lh;
+            if(up-h<top||n+s.length>MAX)break;for(int k=s.length-1;k>=0;k--)put(s[k],up-h+k*lh+sz*.95f,sz,tierUp);up-=h+gap;tierUp=2;}
         float down=t0+hNow+gapNow;int tierDown=1;   // below: the lines after
-        for(int j=Math.max(0,i+1);j<l.line.length&&n<MAX;j++){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float h=s.length*lh;
-            if(down+h>bottom)break;for(int k=0;k<s.length&&n<MAX;k++)put(s[k],down+k*lh+size*.95f,size,tierDown);down+=h+gap;tierDown=2;}
+        for(int j=Math.max(0,i+1);j<l.line.length&&n<MAX;j++){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float sz=fitOther[j],lh=sz*1.25f,h=s.length*lh;
+            if(down+h>bottom||n+s.length>MAX)break;for(int k=0;k<s.length;k++)put(s[k],down+k*lh+sz*.95f,sz,tierDown);down+=h+gap;tierDown=2;}
     }
     private static final String[] NOTE={"♪"};
     private void put(String s,float yy,float sz,int t){text[n]=s;y[n]=yy;size[n]=sz;tier[n]=t;n++;}
     /** Lines shown: the placed lines that are lyrics (♪ alone for a gap or before the first line counts 0). */
     int lyricLines(){int c=0;for(int k=0;k<n;k++)if(!"♪".equals(text[k]))c++;return c;}
+    /** Line j's rows (and its size into fitNow / fitOther), measured once a track and size. */
     private String[] lines(int j,boolean now){
         String[][] cache=now?wrapNow:wrapOther;
-        if(cache[j]==null)cache[j]=wrap(of.line[j],now?kNow:kOther,now?kFaceNow:kFace,kW,p);
+        if(cache[j]==null){float s0=now?kNow:kOther;float[] sz=now?fitNow:fitOther;
+            float[] got=new float[1];cache[j]=fit(of.line[j],s0,Math.min(s0,Math.max(s0*FLOOR,kMin)),now?kFaceNow:kFace,kW,p,got);sz[j]=got[0];}
         return cache[j];
+    }
+    /** s whole, w wide: in up to two rows at size, else at a smaller size (by STEP of it) down to floor, at the floor in as many
+     *  rows as it takes; the size used goes to used[0]. */
+    static String[] fit(String s,float size,float floor,Typeface face,float w,Paint p,float[] used){
+        for(float z=size;;z=Math.max(floor,z-size*STEP)){String[] r=rows(s,z,face,w,p);
+            if(r.length<=2||z<=floor){used[0]=z;return r;}}
+    }
+    /** s in rows w wide at size in face, each broken at the last space that fits (else between characters), nothing cut. */
+    static String[] rows(String s,float size,Typeface face,float w,Paint p){
+        p.setTypeface(face);p.setTextSize(size);java.util.List<String> out=new java.util.ArrayList<String>();String rest=s.trim();
+        while(!rest.isEmpty()){
+            if(NumText.width(rest,p)<=w){out.add(rest);break;}
+            int lo=1,hi=rest.length();while(lo<hi){int m=(lo+hi+1)/2;if(NumText.width(rest.substring(0,m),p)<=w)lo=m;else hi=m-1;}
+            int cut=rest.lastIndexOf(' ',lo);if(cut<lo/2)cut=lo;
+            out.add(rest.substring(0,cut).trim());rest=rest.substring(cut).trim();}
+        return out.toArray(new String[0]);
     }
 
     /** s in at most two lines w wide at size in face: whole when it fits, else broken at the last space that fits (else between

@@ -508,6 +508,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_POWER){sel=RaceRenderer.powerLine;name="레이스 파워 밴드";sub="레이스 화면 맨 아래 줄을 파워 밴드로 · 배터리·주행가능거리 줄은 숨김";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_BARS){sel=PowerBand.onBars;name="RPM 바에 토크 농담";sub="배운 rpm별 토크로 RPM 바를 진하게·연하게 · 학습 30 %부터 보임";
                         value=UiText.t(sel?"켬":"끔")+" · "+UiText.t("학습")+" "+PowerCurve.shared().shade(profile.redline).pct+" %";}
+                    else if(i==SettingsLayout.MODE_LYRICS){name="가사 글씨";sub="음악 화면 가사 크기 · 누르면 다음 크기";value=FloatSettings.SIZES[LyricLayout.clean(MusicCluster.lyricSize)];}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":"모드를 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
                     else{int k=i-SettingsLayout.MODE_FIRST;name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;sub="눌러서 화면 고르기";value=screenName(modeTargets[k]);}
@@ -787,7 +788,7 @@ public final class PitRenderer {
         int key=which;key=key*31+FloatPanel.shape;key=key*31+FloatPanel.lastShape;key=key*31+FloatPanel.count;key=key*31+FloatPanel.size;key=key*31+FloatPanel.scale;
         key=key*31+FloatPanel.skin;key=key*31+FloatPanel.skinNow();key=key*31+FloatPanel.corner;key=key*31+FloatPanel.color;key=key*31+FloatPanel.alpha;
         key=key*31+FloatPanel.dn;key=key*31+FloatPanel.skinDay;key=key*31+FloatPanel.skinNight;
-        key=key*31+(FloatPanel.musicStrip?1:0)+(FloatPanel.powerStrip?2:0)+FloatPanel.lyricBar*4;key=key*31+java.util.Arrays.hashCode(FloatPanel.cells);key=key*31+java.util.Arrays.hashCode(FloatPanel.graphs);
+        key=key*31+(FloatPanel.musicStrip?1:0)+(FloatPanel.powerStrip?2:0)+FloatPanel.lyricBar*4;key=key*31+FloatPanel.lyricSize;key=key*31+java.util.Arrays.hashCode(FloatPanel.cells);key=key*31+java.util.Arrays.hashCode(FloatPanel.graphs);
         key=key*31+Theme.current().id.hashCode();key=key*31+UiText.language().hashCode();key=key*31+(profile==null?0:profile.hashCode());key=key*31+(samples==null?0:1);
         key=key*31+FloatMusic.sheetKey();   // not the position: the progress bars in the sheet stay where they were drawn
         if(sheetBmp==null||sheetKey!=key){
@@ -806,6 +807,8 @@ public final class PitRenderer {
             panel(c,b[0],b[1],b[2]-b[0],b[3]-b[1],on?0xff1c303b:0xff0b0f12,on?BLUE:LINE);
             text(c,UiText.t(FloatPanel.CHOICE_NAMES[i]),b[0]+10,b[1]+24,15,!ok?LINE:on?WHITE:MUTED,true);
             if(ok)text(c,floatValue(sig),b[0]+10,b[3]-14,13,on?BLUE:MUTED,false);}
+        {float[] a=SettingsLayout.tile5(SettingsLayout.LYR_SIZE_SLOT);text(c,UiText.t("가사 글씨"),a[0]+4,a[1]+24,15,WHITE,true);   // 가사 글씨 (owner 12-10)
+         for(int i=0;i<FloatSettings.SIZES.length;i++)chip(c,SettingsLayout.lyricSizeBox(i),UiText.t(FloatSettings.SIZES[i]),null,FloatPanel.lyricSize==i,false);}
     }
     /** 모양 고르기: every shape drawn small with the cells' readings and the skin now; a tap picks it. */
     private void drawFormSheet(Canvas c){

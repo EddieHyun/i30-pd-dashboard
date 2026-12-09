@@ -37,6 +37,8 @@ public final class FloatPanel {
     public static volatile boolean musicStrip;
     /** 가사 막대: the reading on the 가사 shape's bar row (owner 12-09), one of CHOICES; RPM by default. */
     public static volatile int lyricBar=0;
+    /** 가사 글씨 on the 가사 shape (owner 12-10, "float_lyric_size"): LyricLayout.SCALE's step, 1 = 보통. */
+    public static volatile int lyricSize=1;
     /** v if it is one of CHOICES, else RPM (a saved or sent value from elsewhere never draws a bar with no scale). */
     public static int cleanLyricBar(int v){for(int c:CHOICES)if(c==v)return v;return 0;}
     /** The window shows the track (FloatService then keeps the media receiver up while the dashboard is away). */
@@ -266,7 +268,7 @@ public final class FloatPanel {
             Telemetry.Sample sm=q.length>Telemetry.GEAR_SELECTOR?q[Telemetry.GEAR_SELECTOR]:null;h=h*31+(sm!=null&&sm.valid?(int)sm.value+1:0);}   // P / R / N come from the selector
         if(pstrip(s)){Telemetry.Sample rm=q[0],pm=q.length>Telemetry.POWER?q[Telemetry.POWER]:null;h=h*31+(rm!=null&&rm.valid?Math.round(rm.value/60):-1)+PowerCurve.shared().version*7+PowerCurve.shared().confVersion*5+(pm!=null&&pm.valid?Math.round(pm.value):-1)*13;}   // the tick on the band and the PS
         if(s==LYRICS){int sig=lyricBar;float v=value(q,sig),f=frac(sig,v);   // the 가사 bar: its text, colour and end to the pixel
-            h=h*31+sig;h=h*31+key(sig,v);h=h*31+level(sig,v);h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*FloatMusic.LW*kOf(size)));}
+            h=h*31+sig;h=h*31+key(sig,v);h=h*31+level(sig,v);h=h*31+lyricSize;h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*FloatMusic.LW*kOf(size)));}
         if(musical(s)||strip(s))h=h*31+FloatMusic.key(strip(s)?now:-1);   // a scrolling 음악 띠 line moves every tick
         if((s==VRPM||s==VCAP)&&musicStrip)h=h*31+(vrMusic(s)?FloatMusic.key(now):7);
         h=h*31+s;boolean changed=h!=lastLook;lastLook=h;return changed;
