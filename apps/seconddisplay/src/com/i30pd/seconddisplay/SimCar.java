@@ -31,15 +31,24 @@ final class SimCar {
         if(off())new Thread("sim-car-wake"){public void run(){android.net.LocalSocket x=new android.net.LocalSocket();
             try{x.connect(new android.net.LocalSocketAddress(SOCK));}catch(IOException e){/* not listening */}finally{try{x.close();}catch(IOException e){/* gone */}}}}.start();}
 
+    /** The build this car says it has (test path: --es simapp). */
+    static String app="v1.29.5";static long built;
+    static void app(String s){if(s==null)return;int i=s.indexOf('@');app=i<0?s:s.substring(0,i);try{built=i<0?0:Long.parseLong(s.substring(i+1));}catch(NumberFormatException e){built=0;}}
     static synchronized void start(){
         if(server!=null)return;
-        // 차 업데이트: the car's receiver with stand-in checks (the manifest's sha and size; --es sim uplow: refused as older)
-        com.veloster.vehicle.BtUpdate.appName="v1.29.5";com.veloster.vehicle.BtUpdate.appCode=6;com.veloster.vehicle.BtUpdate.appSha="0000000000000000000000000000000000000000000000000000000000000000";
+        // 차 업데이트: the car's receiver with stand-in checks (the manifest's sha and size, the car's build rule; --es sim
+        // uplow: refused as older; --es simapp NAME or NAME@COMMIT_TIME: the build this car says it has)
+        com.veloster.vehicle.BtUpdate.appName=app;com.veloster.vehicle.BtUpdate.appBuilt=built;com.veloster.vehicle.BtUpdate.appCode=6;com.veloster.vehicle.BtUpdate.appSha="0000000000000000000000000000000000000000000000000000000000000000";
         com.veloster.vehicle.BtUpdate.init(new java.io.File(System.getProperty("java.io.tmpdir"),"simcar-up"),new com.veloster.vehicle.BtUpdate.Check(){
             public void first(java.io.File d,String sha,long size)throws Exception{
                 if("uplow".equals(mode))throw new IOException("낮은 판");
                 String m=man(d);
-                if(!m.contains(","+size+","+sha+","))throw new IOException("서명 목록과 다른 파일");}
+                if(!m.contains(","+size+","+sha+","))throw new IOException("서명 목록과 다른 파일");
+                String no=com.veloster.vehicle.BuildOrder.refuse(app,6,built,m.replaceFirst("(?s).*app=com.veloster.dashboard,[^
+]*,([^,
+]+)
+.*","$1"),6,0);
+                if(no!=null)throw new IOException(no);}
             public String full(java.io.File d)throws Exception{String m=man(d);
                 return m.replaceFirst("(?s).*app=com.veloster.dashboard,[^\n]*,([^,\n]+)\n.*","$1");}
             public long free(java.io.File d){return d.getUsableSpace();}});

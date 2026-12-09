@@ -31,31 +31,37 @@ public final class BtInstall {
         BtUpdate.init(dir,CHECK);
         new Thread("bt-update-self"){public void run(){   // this app's APK sha256: the phone compares it with the release's
             try{android.content.pm.PackageInfo pi=app.getPackageManager().getPackageInfo(app.getPackageName(),0);
-                BtUpdate.appName=pi.versionName;BtUpdate.appCode=pi.versionCode;BtUpdate.appSha=BtUpdate.sha256(new File(pi.applicationInfo.sourceDir));}
+                BtUpdate.appName=pi.versionName;BtUpdate.appCode=pi.versionCode;BtUpdate.appBuilt=BuildOrder.built(new File(pi.applicationInfo.sourceDir));
+                BtUpdate.appSha=BtUpdate.sha256(new File(pi.applicationInfo.sourceDir));}
             catch(Exception e){android.util.Log.w("VehicleDash","BTUP self: "+e);}}}.start();
     }
     private static String myName(){try{return app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;}catch(Exception e){return "?";}}
 
-    /** The signed manifest checked against this head unit and what is installed; the dashboard's line in it. */
-    static UsbBundle.App offer(File dir,UsbInstaller.Offer[] out)throws Exception{
+    /** The signed manifest checked against this head unit and what is installed; the dashboard's line in it. Not the build
+     *  installed and not an older one (BuildOrder, the phone's rule too): by the names before the parts come (received: false),
+     *  then by the received APK's commit time as well. */
+    static UsbBundle.App offer(File dir,UsbInstaller.Offer[] out,boolean received)throws Exception{
         UsbInstaller.Offer o=new UsbInstaller(app).check(dir);
         UsbBundle.App d=null;for(UsbBundle.App a:o.bundle.apps)if(a.packageName.equals(UsbBundle.DASHBOARD))d=a;
         if(d==null)throw new IOException("계기판 없음");
-        if(!o.apps.contains(d)){int have=app.getPackageManager().getPackageInfo(UsbBundle.DASHBOARD,0).versionCode;
-            throw new IOException(d.version<have?"낮은 판":"이미 같은 판 "+d.name);}
+        android.content.pm.PackageInfo have=app.getPackageManager().getPackageInfo(UsbBundle.DASHBOARD,0);
+        String no=BuildOrder.refuse(have.versionName,have.versionCode,BtUpdate.appBuilt,d.name,d.version,received?BuildOrder.built(new File(dir,d.file)):0);
+        if(no==null&&!o.apps.contains(d))no="이미 같은 판 "+d.name;   // the USB update's own rule (UsbBundle.newer) said no
+        if(no!=null)throw new IOException(no);
         o.apps.retainAll(java.util.Collections.singletonList(d));   // only the dashboard: My Apps comes another way
         if(out!=null)out[0]=o;
         return d;
     }
     static final BtUpdate.Check CHECK=new BtUpdate.Check(){
         public void first(File dir,String sha,long size)throws Exception{
-            UsbBundle.App d=offer(dir,null);
+            UsbBundle.App d=offer(dir,null,false);
             if(!d.sha256.equals(sha)||d.bytes!=size)throw new IOException("서명 목록과 다른 파일");}
         public String full(File dir)throws Exception{
-            UsbInstaller.Offer[] o=new UsbInstaller.Offer[1];UsbBundle.App d=offer(dir,o);
+            UsbInstaller.Offer[] o=new UsbInstaller.Offer[1];
             File f=new File(dir,"dashboard.apk");
+            UsbBundle.App d=offer(dir,null,false);   // the file's name in the manifest, then the whole check with the file there
             if(!d.file.equals("dashboard.apk"))if(!f.renameTo(new File(dir,d.file)))throw new IOException("저장 실패");
-            f=new File(dir,d.file);
+            f=new File(dir,d.file);d=offer(dir,o,true);
             o[0].bundle.checkApk(f,d);   // size, sha256, one signer = the manifest's = the installed app's (check), every entry
             android.content.pm.PackageInfo a=app.getPackageManager().getPackageArchiveInfo(f.getPath(),0);
             if(a==null||!UsbBundle.DASHBOARD.equals(a.packageName)||a.versionCode!=d.version||!d.name.equals(a.versionName))throw new IOException("패키지 · 판 다름");
@@ -90,7 +96,7 @@ public final class BtInstall {
         BtUpdate.to("install");CarOutlet.reply(BtUpdate.status());
         new Thread("bt-update-install"){public void run(){
             UsbInstaller inst=new UsbInstaller(app);UsbInstaller.Offer[] o=new UsbInstaller.Offer[1];
-            try{UsbBundle.App d=offer(BtUpdate.dir,o);
+            try{UsbBundle.App d=offer(BtUpdate.dir,o,true);
                 app.getSharedPreferences(PREFS,0).edit().putString("pending",d.name).commit();
                 android.util.Log.i("VehicleDash","BTUP install "+d.name);
                 inst.install(o[0],new UsbInstaller.Progress(){public void step(int a,int p){}public void percent(int p){}});

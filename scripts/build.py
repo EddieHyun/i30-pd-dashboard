@@ -79,6 +79,8 @@ def main():
         sources.append(shared / "com/veloster/vehicle/SettingsBackup.java")   # USB_ROOTS: My Apps' USB update
         sources += sorted((shared / "com/veloster/i18n").rglob("*.java"))
         sources += sorted((shared / "com/veloster/diagnostics").rglob("*.java"))
+    elif args.app == "seconddisplay":   # 차 업데이트 checks the bundle's signed manifest before sending, as the car will (plain Java)
+        sources += [app.parent / "hub/src/com/veloster/carplayhub/usb" / n for n in ("UsbBundle.java", "UsbUpdateKey.java")]
     # The file lists go through an argument file and a jar: on Windows the command line has a 32 KB limit, which the
     # dashboard's sources and classes passed once the shared tree grew.
     listing = out / "sources.txt"
@@ -121,6 +123,11 @@ def main():
         run("bridge-d8", [java, "-cp", r8, "com.android.tools.r8.D8", "--min-api", "17", "--lib", sdk,
                           "--classpath", bridge / "stubs", "--output", bridge / "dex", *sorted((bridge / "classes").rglob("*.class"))])
         assets["assets/navipatch/bridge.dex"] = (bridge / "dex" / "classes.dex").read_bytes()
+        # The commit's time (BuildOrder.built): versionCode stays the same between builds, so 폰으로 차 앱 업데이트 tells an older
+        # build from a newer one by this. Left out when this is not a git checkout (such a build then counts as before 12-09).
+        built = subprocess.run(["git", "log", "-1", "--format=%ct"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        if built.isdigit():
+            assets["assets/built"] = built.encode("ascii")
         if args.platform_key and args.platform_cert:
             assets["assets/navipatch/platform.pk8"] = args.platform_key.read_bytes()
             assets["assets/navipatch/platform.x509.pem"] = args.platform_cert.read_bytes()

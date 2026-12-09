@@ -1,6 +1,8 @@
 package com.i30pd.seconddisplay;
 
+import com.veloster.carplayhub.usb.UsbBundle;
 import com.veloster.vehicle.BtUpdate;
+import com.veloster.vehicle.BuildOrder;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -16,6 +18,9 @@ import java.util.concurrent.TimeUnit;
 /** 차 업데이트 (owner 12-09): the phone takes the release's USB update bundle (i30-usb-update.zip: the signed manifest and the
  *  dashboard APK, checked against the release's size and sha256 as the PC installer does) and hands it to the car over the
  *  outlet's Bluetooth link in numbered parts (BtUpdate has the protocol and the car's half; the car checks the signature).
+ *  Before anything is sent the phone checks the bundle itself (extract: the manifest's signature with the update key, the
+ *  dashboard in it, the APK's size and sha256) and asks the car's own rule whether this build may go onto the car's
+ *  (refuse: BuildOrder): a wrong file costs a tap, not the minutes of sending it.
  *  While it sends, the car's state lines go on: at most `win` parts in flight, halved when a state line is late (GAP_BAD),
  *  grown again after 16 good answers. Speed, the time left and the line gaps are kept for the screen and the logs.
  *  Plain Java: host-tested (BtUpdateTest, the round trip against the car's BtUpdate). */
@@ -25,12 +30,13 @@ final class CarUpdate {
     static final int PART=6144,WIN=4,WIN_MAX=16;static final long GAP_BAD=400,PROBE=1<<20;
 
     /** A release (정식: latest, 테스트: tag test): its name, the dashboard APK's sha256, the bundle's address, size and sha256. */
-    static final class Rel{String title,apkSha,zipUrl,zipSha,name;long zipSize;
-        /** name: the build name from the kept bundle's manifest (null until fetched). One line per field, for prefs. */
-        String save(){return title+"\n"+apkSha+"\n"+zipUrl+"\n"+zipSha+"\n"+zipSize+"\n"+(name==null?"":name);}
-        static Rel load(String s){if(s==null)return null;String[] f=s.split("\n",-1);if(f.length!=6)return null;
+    static final class Rel{String title,apkSha,zipUrl,zipSha,name;long zipSize,built;
+        /** name, built: the build name from the kept bundle's manifest and its APK's commit time (null, 0 until fetched). One
+         *  line per field, for prefs (six lines: kept by a phone app before 0.19, no commit time). */
+        String save(){return title+"\n"+apkSha+"\n"+zipUrl+"\n"+zipSha+"\n"+zipSize+"\n"+(name==null?"":name)+"\n"+built;}
+        static Rel load(String s){if(s==null)return null;String[] f=s.split("\n",-1);if(f.length!=6&&f.length!=7)return null;
             Rel r=new Rel();r.title=f[0];r.apkSha=f[1];r.zipUrl=f[2];r.zipSha=f[3];r.name=f[5].trim().isEmpty()?null:f[5].trim();   // prefs XML may pad an empty last line
-            try{r.zipSize=Long.parseLong(f[4]);}catch(NumberFormatException e){return null;}
+            try{r.zipSize=Long.parseLong(f[4]);if(f.length==7)r.built=Long.parseLong(f[6].trim());}catch(NumberFormatException e){return null;}
             return r.apkSha.matches("[0-9a-f]{64}")&&r.zipSha.matches("[0-9a-f]{64}")&&r.zipUrl.startsWith(DL)?r:null;}}
     static Rel parse(String json,boolean test){
         if(json==null)return null;Rel r=new Rel();
@@ -44,31 +50,40 @@ final class CarUpdate {
     }
     private static String digest(String j,int from){String s=after(j,from,"digest");return s!=null&&s.matches("sha256:[0-9a-f]{64}")?s.substring(7):null;}
     private static String after(String j,int from,String key){java.util.regex.Matcher m=java.util.regex.Pattern.compile("\""+key+"\"\\s*:\\s*\"([^\"]*)\"").matcher(j);return m.find(from)?m.group(1):null;}
-    /** A new build for this car: the release's APK is not the one installed (the car's sha256 known), and when both names are
-     *  releases (v1.29.6) only a later one (the car refuses the rest anyway: UsbBundle.newer). */
-    static boolean newer(String relSha,String relName,String carSha,String carName){
+    /** A new build for this car: the release's APK is not the one installed (the car's sha256 known) and, once its name is
+     *  known (the bundle kept), not an older build than the car's (BuildOrder: the car refuses those). */
+    static boolean newer(String relSha,String relName,long relBuilt,String carSha,String carName,long carBuilt){
         if(relSha==null||carSha==null||carSha.equals(relSha))return false;
-        long r=release(relName),c=release(carName);return r<0||c<0||r>c;}
-    static long release(String n){
-        if(n==null||!n.matches("v?[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}"))return -1;
-        String[] p=(n.startsWith("v")?n.substring(1):n).split("\\.");return Long.parseLong(p[0])*1000000+Long.parseLong(p[1])*1000+Long.parseLong(p[2]);}
+        return relName==null||!relName.equals(carName)&&BuildOrder.order(carName,carBuilt,relName,relBuilt)>=0;}
 
-    /** What goes to the car: the signed manifest, its signature, the dashboard APK out of the bundle. */
-    static final class Bundle{byte[] man,sig;File apk;String sha,name;long size;}
+    /** What goes to the car: the signed manifest, its signature, the dashboard APK out of the bundle; the dashboard's build
+     *  as the manifest names it (name, code) and its commit time out of the APK (built, 0: a build before 12-09). */
+    static final class Bundle{byte[] man,sig;File apk;String sha,name;long size,built;int code;}
+    /** Why this bundle does not go to this car, in a few words, or null: it may (the car's own rule, BuildOrder.refuse, on
+     *  what the car said of itself: app, code, built). */
+    static String refuse(Map<String,String> car,Bundle b){
+        if(car==null||car.get("app")==null)return "차에서 받기 안 됨";   // a dashboard without 폰으로 차 앱 업데이트 says nothing of itself
+        if(b.sha.equals(car.get("apk")))return "이미 같은 판 "+b.name;
+        return BuildOrder.refuse(car.get("app"),(int)num(car,"code"),num(car,"built"),b.name,b.code,b.built);
+    }
     /** A release bundle (i30-usb-update.zip) rather than an APK. */
     static boolean isBundle(File f){try{java.util.zip.ZipFile z=new java.util.zip.ZipFile(f);try{return z.getEntry("i30-update/manifest.txt")!=null;}finally{z.close();}}catch(IOException e){return false;}}
-    static Bundle extract(File zip,File dir)throws IOException{
+    /** The bundle's dashboard out of the zip, checked: manifest.txt signed with the update key (key: UsbUpdateKey's, the car's
+     *  check), the dashboard named in it, the APK of that size and sha256. Throws with the reason the screen shows. */
+    static Bundle extract(File zip,File dir,java.security.PublicKey key)throws IOException{
         Bundle b=new Bundle();dir.mkdirs();b.apk=new File(dir,"dashboard.apk");String file=null;
         java.util.zip.ZipFile z=new java.util.zip.ZipFile(zip);
-        try{b.man=read(z,"i30-update/manifest.txt",2048);b.sig=read(z,"i30-update/manifest.sig",512);
-            for(String l:new String(b.man,"US-ASCII").split("\n"))if(l.startsWith("app=com.veloster.dashboard,")){String[] f=l.substring(4).split(",");
-                if(f.length==6){b.size=Long.parseLong(f[2]);b.sha=f[3];file=f[4];b.name=f[5];}}
-            if(file==null||!file.matches("[a-z0-9][a-z0-9.-]{0,40}\\.apk"))throw new IOException("묶음에 계기판 없음");
+        try{if(z.getEntry("i30-update/manifest.txt")==null||z.getEntry("i30-update/manifest.sig")==null)throw new IOException("서명 목록 없음");
+            b.man=read(z,"i30-update/manifest.txt",2048);b.sig=read(z,"i30-update/manifest.sig",512);
+            UsbBundle u;try{u=UsbBundle.verify(b.man,b.sig,key);}catch(Exception e){throw new IOException("서명 확인 실패");}
+            for(UsbBundle.App d:u.apps)if(d.packageName.equals(UsbBundle.DASHBOARD)){b.size=d.bytes;b.sha=d.sha256;file=d.file;b.name=d.name;b.code=d.version;}
+            if(file==null)throw new IOException("묶음에 계기판 없음");
             java.util.zip.ZipEntry e=z.getEntry("i30-update/"+file);if(e==null)throw new IOException("묶음에 계기판 없음");
             InputStream in=z.getInputStream(e);FileOutputStream o=new FileOutputStream(b.apk);
             try{byte[] buf=new byte[65536];int n;long got=0;while((n=in.read(buf))>0){got+=n;if(got>b.size)throw new IOException("묶음 깨짐");o.write(buf,0,n);}}finally{in.close();o.close();}}
         finally{z.close();}
         if(b.apk.length()!=b.size||!BtUpdate.sha256(b.apk).equals(b.sha)){b.apk.delete();throw new IOException("묶음 깨짐");}
+        b.built=BuildOrder.built(b.apk);
         return b;
     }
     private static byte[] read(java.util.zip.ZipFile z,String name,int max)throws IOException{
@@ -178,5 +193,5 @@ final class CarUpdate {
         if("fail".equals(r.get("up")))throw new Refused(r.get("why")==null?"거절":r.get("why"));
         return r;
     }
-    private static long num(Map<String,String> r,String k){try{return Long.parseLong(r.get(k));}catch(RuntimeException e){return 0;}}
+    static long num(Map<String,String> r,String k){try{return Long.parseLong(r.get(k));}catch(RuntimeException e){return 0;}}
 }
