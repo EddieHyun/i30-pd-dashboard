@@ -64,7 +64,7 @@ public final class PhoneBar extends ClusterKit {
 
     /** How much the bar squeezed to fit the battery (owner 2026-12-08: the charging state always shows, even on a 360 dp
      *  portrait phone): 0 none, 1 gaps 4 dp, 2 + the Hz unit gone (and the rate may go), 3 + km/h small, 4 + km/h gone (and the signal bars may go). Only when the battery
-     *  icon does not fit otherwise; the link, the speed's digits and the buttons stay as they are. */
+     *  icon does not fit otherwise, or the gear (⚙) with it; the link, the speed's digits and the buttons stay as they are. */
     int tight;
     private float gap(){return tight>0?4:GAP;}
     private String hzUnit(){return tight>=2?"":"Hz";}
@@ -72,7 +72,11 @@ public final class PhoneBar extends ClusterKit {
     /** What the battery may push out: SPARE, squeezed also the rate (its unit gone first), at the last step the signal bars. */
     private boolean spare(int i){return SPARE[i]||tight>=2&&i==HZ||tight>=4&&i==SIGNAL;}
     private float place(float w,float l,float r){
-        for(tight=0;tight<=4;tight++){float a=place1(w,l,r);if(in.batt<0||wd[BATT]>0)return a;}
+        // The first step that keeps the gear and the battery; none: the gear (the battery never pushes out a button); the gear
+        // at no step: the battery. Before, the first step with the battery won: at 300 dp, 1 dp short, step 0 dropped ⚙ and the
+        // battery fit in its place, though step 4 shows both (the phone's fonts decided it).
+        for(int keep:new int[]{3,1,2})for(tight=0;tight<=4;tight++){float a=place1(w,l,r);
+            if(((keep&1)==0||in.editing||wd[SET]>0)&&((keep&2)==0||in.batt<0||wd[BATT]>0))return a;}
         tight=0;return place1(w,l,r);   // no room even squeezed (under ~250 dp): the bar as without the battery
     }
     private float place1(float w,float l,float r){

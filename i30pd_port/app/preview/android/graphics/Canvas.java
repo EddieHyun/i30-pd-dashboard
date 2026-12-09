@@ -97,6 +97,15 @@ public class Canvas {
         catch(Exception e){return null;}
     }
     static Font base(){
+        // -Dpreview.base=<…-Regular.ttf> (its -Bold.ttf beside it): that file on every PC, for a test whose result hangs on a
+        // dp of text width (PhoneBarTest). Else what the PC has, which differs by OS and, on Windows, by the PC's language
+        // (getFamily() below is 맑은 고딕 on a Korean one: SansSerif there, Malgun Gothic on an English one).
+        String file=System.getProperty("preview.base");
+        if(file!=null)try{java.awt.GraphicsEnvironment ge=java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment();
+            Font f=Font.createFont(Font.TRUETYPE_FONT,new java.io.File(file));ge.registerFont(f);
+            ge.registerFont(Font.createFont(Font.TRUETYPE_FONT,new java.io.File(file.replace("-Regular","-Bold"))));
+            return new Font(f.getFamily(java.util.Locale.ROOT),Font.PLAIN,1);}
+        catch(Exception e){throw new RuntimeException("preview.base "+file,e);}
         for(String name:new String[]{"Malgun Gothic","Noto Sans CJK KR","NanumGothic"})
             if(new Font(name,Font.PLAIN,12).getFamily().equals(name))return new Font(name,Font.PLAIN,1);
         return new Font(Font.SANS_SERIF,Font.PLAIN,1);
