@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- the stock navigation's guidance, read from the cluster service's dump (TbtReader); granted to platform-signed apps -->
     <uses-permission android:name="android.permission.DUMP" />
+    <!-- 단속 카메라: the stock navi's camera lines (SpeedCamReader); granted to platform-signed apps -->
+    <uses-permission android:name="android.permission.READ_LOGS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- the floating window opens the dashboard at once, also within 5 s of the home key -->

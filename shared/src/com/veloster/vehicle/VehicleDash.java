@@ -959,6 +959,7 @@ public final class VehicleDash extends View implements Runnable {
         inputLog(on);outlet(on);CarBtOut.set(on);cfgWatch(engineCtx,on&&(CarOutlet.open||CarOutlet.btOpen));
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
         Gps.hold(engineCtx,ENGINE,on);
+        SpeedCamReader.set(on);   // 단속 카메라 · 구간단속 from the navi's log, with the car data (not the screen)
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
     }
     /** While an outlet is up: the screen settings a second display follows (CarOutlet.config), read once and then only from

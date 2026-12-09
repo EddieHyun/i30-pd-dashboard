@@ -232,6 +232,7 @@ public final class FloatPanel {
         if(pstrip(s)){Telemetry.Sample rm=q[0],pm=q.length>Telemetry.POWER?q[Telemetry.POWER]:null;h=h*31+(rm!=null&&rm.valid?Math.round(rm.value/60):-1)+PowerCurve.shared().version*7+PowerCurve.shared().confVersion*5+(pm!=null&&pm.valid?Math.round(pm.value):-1)*13;}   // the tick on the band and the PS
         if(s==MUSIC||strip(s))h=h*31+FloatMusic.key(strip(s)?now:-1);   // a scrolling 음악 띠 line moves every tick
         if((s==VRPM||s==VCAP)&&musicStrip)h=h*31+(vrMusic(s)?FloatMusic.key(now):7);
+        h=h*31+SpeedCam.key(SpeedCam.current(now));   // 단속 band
         h=h*31+s;boolean changed=h!=lastLook;lastLook=h;return changed;
     }
 
@@ -422,6 +423,22 @@ public final class FloatPanel {
         draw(c,shape,n,size,q,SIG,G,0,true,now);
         float sl=shape>OFF?shiftLevel(q,prof):Float.NaN;
         if(!Float.isNaN(sl))shiftEdge(c,shape,width(shape,n,size),bodyH(shape,n,size),SIZES[clampSize(size)],sl,now);
+        SpeedCam.State cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;
+        if(cam.on)camBand(c,width(shape,n,size),SIZES[clampSize(size)],cam);
+    }
+    /** 단속 카메라 · 구간단속 over the window's top while the navi warns (SpeedCam): the limit sign, then the distance, or in a
+     *  section the average and the distance to its end; red when too fast. Gone once passed. */
+    private static final Paint CAM_P=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static void camBand(Canvas c,float w,float k,SpeedCam.State cam){
+        boolean hot=cam.over();float h=Math.min(30*k,w*.5f),r=h*.4f;Paint p=CAM_P;p.setStyle(Paint.Style.FILL);
+        p.setColor(hot?0xf03a0c14:0xf00b1216);c.drawRect(0,0,w,h,p);p.setColor(hot?0xffff4059:0xff3a4a52);c.drawRect(0,h-1.5f*k,w,h,p);
+        float cx=4*k+r;p.setColor(0xffffffff);c.drawCircle(cx,h/2,r,p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(r*.22f);p.setColor(0xffe0202a);c.drawCircle(cx,h/2,r*.88f,p);p.setStyle(Paint.Style.FILL);
+        String n=String.valueOf(cam.limit);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(r*(n.length()>2?.8f:1f));p.setColor(0xff000000);
+        c.drawText(n,cx,h/2+p.getTextSize()*.36f,p);
+        String d=SpeedCam.distance(cam.metres),t=cam.section()?com.veloster.i18n.UiText.t("평균")+" "+cam.avg+" · "+d:d;
+        float x=cx+r+6*k,room=w-x-6*k,sz=15*k;p.setTextAlign(Paint.Align.LEFT);p.setTextSize(sz);float tw=p.measureText(t);if(tw>room&&tw>0)p.setTextSize(sz*room/tw);
+        p.setColor(hot?0xffff4059:0xffe9eef1);c.drawText(t,x,h/2+p.getTextSize()*.36f,p);
     }
     /** The window as draw does, but without recording (the settings' preview and sheets: example values must not reach
      *  the peaks or the line graphs). */

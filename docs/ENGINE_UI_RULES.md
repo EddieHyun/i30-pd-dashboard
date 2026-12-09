@@ -122,7 +122,7 @@
 
 **5-1. 새 것은 `beta` → test 배포가 먼저.** 정식(`main`)엔 실차에서 검증된 것만. 예외는 owner가 명시적으로 허락할 때만(예: 12-04 서킷).
 **5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1).
-**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·nofade·float_noglide·engine_rec·engine_out). 새 빌드 없이 비교하기 위해. 기본은 새 동작.
+**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·nofade·float_noglide·engine_rec·engine_out·nocam). 새 빌드 없이 비교하기 위해. 기본은 새 동작.
 
 ## 6. 검증
 
@@ -146,3 +146,4 @@
 | `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임 | — |
 | `... \| obd <항목별 ok/sent [마지막 나쁜 답] [retry Ns]>` | 5 s status·1분 진단 줄 | OBD 실제 주기·무응답, `retry Ns` = 쉬는 중인 값과 다음 재시도까지 남은 초 | 0x43·01A4 ≈ 1 s |
 | `OBD 15 requests unanswered: listener ...` | ObdLive | 마이컴 무응답 | 0이어야 함 |
+| `CAM first <제한> km/h camera\|section`, `CAM logcat: ...` | SpeedCamReader | 단속 카메라 첫 줄 수신·logcat 오류 | 단속 구간 지날 때 1번 |

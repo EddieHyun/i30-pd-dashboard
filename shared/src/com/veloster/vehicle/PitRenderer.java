@@ -390,7 +390,7 @@ public final class PitRenderer {
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
         k=k*31+width;k=k*31+hh;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
-        k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg)*31+1);   // an empty chip (arrived) is not "no chip"
+        k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipCam*7)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
         if(head==null||k!=headKey){
@@ -1065,17 +1065,33 @@ public final class PitRenderer {
     /** The chip's distance, or null for no chip (no turn announced, or 길안내 띠 off). Coarser than the band's 10 m so the
      *  header bitmap is repainted every 50 m, not every poll (sets chipDeg, the arrow, for the header's key). */
     private String chipText(Tbt.State s){
-        if(!tbtBand||!s.maneuver)return null;
+        chipCam=0;if(!tbtBand)return null;
+        SpeedCam.State cam=SpeedCam.current(frameTime);   // 단속 카메라 · 구간단속 takes the chip while it lasts (a near turn still has the band)
+        if(cam.on){chipCam=cam.limit*2+(cam.over()?1:0);String d=SpeedCam.distance(cam.metres);return cam.section()?UiText.t("평균")+" "+cam.avg+" · "+d:d;}
+        if(!s.maneuver)return null;
         float m=s.metres;chipDeg=Math.round(Tbt.arrow(s));
         if(Float.isNaN(m)||m<=0)return "";
         return m<=NEAR_M?Tbt.distance(m):m<1000?Math.round(m/50)*50+" m":Fmt.f("%.1f km",m/1000);   // near: as the band says it
     }
     private void drawChip(Canvas h,String dist){
         float l=HeaderTabs.RIGHT+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
+        if(chipCam>0){boolean hot=(chipCam&1)!=0;
+            panel(h,l,t,r-l,b-t,hot?0xff3a0c14:0xff0d2a38,hot?RED:BLUE);
+            camSign(h,l+22,(t+b)/2,15,chipCam/2);
+            float w=textWidth(dist,20,true),room=r-l-50;
+            text(h,dist,l+44,b-12,w>room?20*room/w:20,hot?RED:WHITE,true);return;}
         panel(h,l,t,r-l,b-t,0xff0d2a38,BLUE);
         arrow(h,l+22,(t+b)/2,13,chipDeg,WHITE);
         String d=dist.length()>0?dist:"—";float w=textWidth(d,22,true),room=r-l-50;
         text(h,d,l+44,b-11,w>room?22*room/w:22,WHITE,true);
+    }
+    /** chipCam: limit*2 + over (0 = a turn chip). */
+    private int chipCam;
+    /** A speed-limit sign: white disc, red ring, the limit in black. */
+    private void camSign(Canvas c,float x,float y,float r,int limit){
+        paint.setStyle(Paint.Style.FILL);paint.setColor(T(0xffffffff));c.drawCircle(x,y,r,paint);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(r*.22f);paint.setColor(T(0xffe0202a));c.drawCircle(x,y,r*.88f,paint);paint.setStyle(Paint.Style.FILL);
+        String n=String.valueOf(limit);float sz=r*(n.length()>2?.8f:1f);centered(c,n,x,y+sz*.36f,sz,0xff000000,true);
     }
     private final Path tbtArrow=arrowPath();
     /** An arrow pointing up, about 2 units tall, centred on the origin: built once, turned and scaled by the canvas. */

@@ -37,6 +37,18 @@ public final class TabsPreview {
         long now=1_000_000+last*step;
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);
+        {   // 단속 카메라 · 구간단속 (SpeedCam): the header chip and the floating card's band, then cleared
+            String P="12-01 17:56:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
+            String[][] cs={{"cam","rd:230 rt:4294967295 spdLmt:70 orgSpdLmt:70 chkType:0]"},{"section","rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"},{"section_over","rd:1800 rt:70 spdLmt:90 avgSpd:94 orgSpdLmt:90 chkType:1]"}};
+            int sh0=FloatPanel.shape;FloatPanel.shape=FloatPanel.CARD;Telemetry.Sample[] cq=model.snapshot(now);
+            for(String[] k:cs){SpeedCam.set(SpeedCam.parse(P+k[1]),now);
+                BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+                PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_RACE);cp.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,null);
+                java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(FloatPanel.CARD,4,1),FloatPanel.defaultY(FloatPanel.CARD,4,1)+80);
+                FloatPanel.draw(new android.graphics.Canvas(g2),FloatPanel.CARD,4,1,cq,VehicleProfile.PETROL_DCT,now);
+                ImageIO.write(img,"png",new File(out,"x_speedcam_"+k[0]+".png"));}
+            SpeedCam.set(SpeedCam.NONE,0);FloatPanel.shape=sh0;
+        }
         BufferedImage intro=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
         PitRenderer ip=new PitRenderer();android.graphics.Canvas ic=new android.graphics.Canvas(intro.createGraphics());
         ip.draw(ic,800,480,false,model,now);ip.drawIntro(ic,0.42f);
