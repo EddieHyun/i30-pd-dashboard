@@ -140,7 +140,7 @@
 | 줄 (tag `VehicleDash`) | 어디서 | 보는 것 | 지금 기준(2026-12-05) |
 |---|---|---|---|
 | `status` 또는 1분 전체 진단 줄 `... draw avg X max Y ms over N frames (page P[, tab])` | VehicleDash 5 s | 화면별 그리기 ms, fps = N/5 | 가벼운 화면 28~29 fps, 레이스·클래식 14~16 |
-| `FLOAT fps= ticks= redraw= draw_ms= tick_ms= gap_ms= ...` | FloatService 1 s | 플로팅 fps·다시 그림 비율 | 평균 17 fps, draw 8~12 ms |
+| `FLOAT fps= ticks= redraw= draw_ms= tick_ms= gap_ms= ... scale=` | FloatService 1 s | 플로팅 fps·다시 그림 비율, `scale` = 배율 % (12-09, 크기와 별개, 100이 예전과 같음) | 평균 17 fps, draw 8~12 ms |
 | `ENGINE tick_ms=avg/max ticks= main_ms=avg/max runs= errors=a/b sounds=x/y/z` | VehicleDash 1분 | 엔진 비용·오류·소리 횟수 | tick 평균 0.7~2.4 ms, 최대 ≤460 ms, errors 0/0 |
 | `ENGINE start/stop`, `ENGINE outlet ...`, `ENGINE input log ...` | engine() | hold·출구·입력 기록 | — |
 | `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임 | — |
@@ -150,5 +150,5 @@
 | `Media asked the stock apps for the track and its art` | MediaReceiver 등록·소스 바뀜 | 순정 앱에 곡·아트 다시 보내기 요청(방송은 sticky 아님) | 시작 때 1번 + 소스 바뀔 때마다 |
 | `Media mode 0x..` | MediaReceiver | 소스 모드 값. 내 음악 값은 펌웨어에서 못 찾음 → 이름 붙은 첫 내 음악 방송 바로 앞의 모르는 값으로 학습 | 내 음악 켰을 때 값 기록 |
 | `Media art from the phone: N B, shown/kept` | VehicleDash engineMain | 폰이 찾아 보낸 앨범 아트(차 아트 캐시 artist+title, 300장·30 MB) | — |
-| `phone settings applied: [키들] [(no dashboard view)\|(app starts again)]` | RemoteEdits.Car.apply (engineMain) | 폰이 보낸 설정이 0 km/h에서 저장되고 플로팅·소리 값이 다시 읽힘. 플로팅 설정이면 다음 `FLOAT ... shape= n= size=` 줄이 바뀜 | 폰에서 보낼 때마다 1번 |
+| `phone settings applied: [키들] [(no dashboard view)\|(app starts again)]` | RemoteEdits.Car.apply (engineMain) | 폰이 보낸 설정이 0 km/h에서 저장되고 플로팅·소리 값이 다시 읽힘. 플로팅 설정이면 다음 `FLOAT ... shape= n= size= ... scale=` 줄이 바뀜 | 폰에서 보낼 때마다 1번 |
 | `Media lyrics from the phone: N lines, shown/kept` | VehicleDash engineMain | 폰이 LRCLIB에서 찾아 보낸 시간 맞춘 가사(차는 곡 40개를 메모리에만) | — |

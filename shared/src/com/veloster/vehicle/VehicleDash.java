@@ -105,7 +105,7 @@ public final class VehicleDash extends View implements Runnable {
     /** 화면 list drag: gripRow = the row pressed on its grip (a tap until the finger moves 16 px), dragRow = the row being dragged. */
     private int gripRow=-1,dragRow=-1;private float dragY;
     private int fav=ClusterPicker.FAV_DEFAULT;   // screens above the settings' favourites line: the header strip (cluster_fav)
-    /** 플로팅 크기 / 투명도 bar under the finger (SettingsLayout.F_SIZE or F_ALPHA), -1 none. */
+    /** 플로팅 크기 / 배율 / 투명도 bar under the finger (SettingsLayout.F_SIZE, F_SCALE or F_ALPHA), -1 none. */
     private int sliderDrag=-1;
     /** While a row is dragged: scroll the list when the finger rests near the top or bottom edge. */
     private final Runnable dragTick=new Runnable(){public void run(){
@@ -250,6 +250,7 @@ public final class VehicleDash extends View implements Runnable {
         return new float[]{y.valid?y.value:Float.NaN,x.valid?x.value:Float.NaN};}
     private void setSlider(int which,float x){
         if(which==SettingsLayout.F_SIZE)FloatPanel.size=SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,SettingsLayout.F_SIZES.length,x);
+        else if(which==SettingsLayout.F_SCALE)FloatPanel.scale=FloatPanel.SCALE_MIN+FloatPanel.SCALE_STEP*SettingsLayout.sliderStop(SettingsLayout.F_SCALE_BAR,SettingsLayout.F_SCALE_KNOB,SettingsLayout.F_SCALES.length,x);
         else FloatPanel.alpha=SettingsLayout.sliderStop(SettingsLayout.F_ALPHA_BAR,SettingsLayout.F_ALPHA_KNOB,SettingsLayout.F_ALPHAS.length,x);}
     /** 플로팅 pane: the cell whose chooser is open (-1 none), the cell shown on the right, and the chooser's pick. */
     private int floatEdit=-1,floatSel,floatEditSig=-1,floatEditGraph,floatEditTab;
@@ -846,6 +847,7 @@ public final class VehicleDash extends View implements Runnable {
         try{int shape=p.getInt("float_shape",-1),size=p.getInt("float_size",1);
             if(shape<0){int old=p.getInt("float_style",0);shape=old==1||old==2?FloatPanel.CARD:old==3?FloatPanel.STRIP:old==4?FloatPanel.SIDE:FloatPanel.OFF;if(old==2)size=3;}   // the first test build's single choice
             FloatPanel.shape=shape>=FloatPanel.OFF&&shape<=FloatPanel.LAST_SHAPE?shape:FloatPanel.OFF;FloatPanel.size=Math.max(0,Math.min(FloatPanel.SIZES.length-1,size));
+            try{FloatPanel.scale=FloatPanel.cleanScale(p.getInt("float_scale",100));}catch(ClassCastException e){FloatPanel.scale=100;}   // 배율: a bad value never takes the window down (the catch below turns it off)
             int n=p.getInt("float_count",4);FloatPanel.count=n>=1&&n<=FloatPanel.MAX_CELLS?n:4;FloatPanel.hideButton=p.getBoolean("float_hide_button",true);FloatPanel.musicStrip=p.getBoolean("float_music_strip",false);FloatPanel.powerStrip=SettingsLayout.POWER_ON&&p.getBoolean("float_power_strip",false);
             int last=p.getInt("float_last_shape",FloatPanel.CARD);FloatPanel.lastShape=last>=FloatPanel.CARD&&last<=FloatPanel.LAST_SHAPE?last:FloatPanel.CARD;
             {int ef=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;if(!FloatPanel.fits(ef,FloatPanel.count))FloatPanel.count=FloatPanel.fitCount(ef,FloatPanel.count);}   // a count the shape takes (세로 띠 + RPM: 7)
@@ -876,7 +878,7 @@ public final class VehicleDash extends View implements Runnable {
         FloatPanel.keepWayBack();
     }
     private static void saveFloat(android.content.SharedPreferences.Editor e){
-        e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip).putBoolean("float_power_strip",FloatPanel.powerStrip).remove("float_style")
+        e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putInt("float_scale",FloatPanel.scale).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip).putBoolean("float_power_strip",FloatPanel.powerStrip).remove("float_style")
          .putInt("float_last_shape",FloatPanel.lastShape).putInt("float_corner",FloatPanel.corner).putInt("float_color",FloatPanel.color).putInt("float_alpha",FloatPanel.alpha).putInt("float_skin",FloatPanel.skin)
          .putInt("float_cam_slot",FloatPanel.camSlot).putInt("float_dn",FloatPanel.dn).putInt("float_skin_day",FloatPanel.skinDay).putInt("float_skin_night",FloatPanel.skinNight);
         for(int k=0;k<FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,FloatPanel.cells[k]).putInt("float_graph_"+k,FloatPanel.graphs[k]);}
@@ -1430,8 +1432,8 @@ public final class VehicleDash extends View implements Runnable {
                 &&SettingsLayout.item(SettingsLayout.SOUND,x,y,SettingsLayout.rowScroll(SettingsLayout.SOUND)?settingsScroll:0)==SettingsLayout.SOUND_REV){RevPreview.held=true;invalidate();}   // REV 미리 듣기: held while the finger is down
             if(picker&&editing&&pickSlot<0&&floatEdit<0&&settingsCat==SettingsLayout.SCREENS&&SettingsLayout.onGrip(x)){gripRow=SettingsLayout.screenRow(y,settingsScroll);
                 if(gripRow>=0&&ClusterPicker.rows(order,hidden,fav)[gripRow]==ClusterPicker.OFF)gripRow=-1;}   // the 미사용 line stays put
-            if(picker&&editing&&pickSlot<0&&floatEdit<0&&settingsCat==SettingsLayout.FLOAT){float[] sb=SettingsLayout.F_SIZE_BAR,ab=SettingsLayout.F_ALPHA_BAR;
-                if(x>=sb[0]&&x<=sb[2]&&y>=sb[1]&&y<=sb[3])sliderDrag=SettingsLayout.F_SIZE;else if(x>=ab[0]&&x<=ab[2]&&y>=ab[1]&&y<=ab[3])sliderDrag=SettingsLayout.F_ALPHA;}
+            if(picker&&editing&&pickSlot<0&&floatEdit<0&&settingsCat==SettingsLayout.FLOAT)for(int t:new int[]{SettingsLayout.F_SIZE,SettingsLayout.F_SCALE,SettingsLayout.F_ALPHA}){float[] b=SettingsLayout.floatBox(t);
+                if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3])sliderDrag=t;}
             removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;lapHeld=false;if(!blocked&&!picker&&onLap(x,y))postDelayed(lapHold,700);
             if(!blocked&&!picker&&renderer.powerShown()&&PowerCluster.onBody(y))postDelayed(powerHold,1000);
             overviewDown=!cluster&&!gauges&&!graphs&&!symmetric&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
@@ -1446,8 +1448,8 @@ public final class VehicleDash extends View implements Runnable {
             if(dragRow>=0){dragY=y;invalidate();}
             return true;
         }
-        if(event.getAction()==MotionEvent.ACTION_MOVE&&sliderDrag>=0){int was=sliderDrag==SettingsLayout.F_SIZE?FloatPanel.size:FloatPanel.alpha;setSlider(sliderDrag,x);
-            touching=false;if((sliderDrag==SettingsLayout.F_SIZE?FloatPanel.size:FloatPanel.alpha)!=was)invalidate();return true;}
+        if(event.getAction()==MotionEvent.ACTION_MOVE&&sliderDrag>=0){int was=FloatPanel.size*1000+FloatPanel.scale*10+FloatPanel.alpha;setSlider(sliderDrag,x);
+            touching=false;if(FloatPanel.size*1000+FloatPanel.scale*10+FloatPanel.alpha!=was)invalidate();return true;}
         if(event.getAction()==MotionEvent.ACTION_MOVE&&picker&&editing&&pickSlot<0&&SettingsLayout.scrolls(settingsCat)&&downX>=SettingsLayout.PANE_L-6&&downY>=SettingsLayout.TOP&&downY<=SettingsLayout.BOTTOM){
             settingsScroll=Math.max(0,Math.min(SettingsLayout.maxPaneScroll(settingsCat),settingsScroll-(y-lastMoveY)));lastMoveY=y;
             if(Math.abs(y-downY)>=10)touching=false;   // a drag that scrolls is not a tap

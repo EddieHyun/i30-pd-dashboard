@@ -902,6 +902,7 @@ public final class UiText {
         EN.put("배기온 센서 회로 높음","Exhaust gas temperature sensor circuit high");
         EN.put("배기온 센서 회로 이상","Exhaust gas temperature sensor circuit malfunction");
         EN.put("배운 rpm별 토크로 RPM 바를 진하게·연하게 · 학습 30 %부터 보임","RPM bars darker where the learned torque is strong · shows from 30 % learned");
+        EN.put("배율","Scale");
         EN.put("배치","Layout");
         EN.put("배치 고르기","Choose a layout");
         EN.put("배터리","Battery");

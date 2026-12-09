@@ -111,7 +111,7 @@ final class SoundSheet {
     static void onPanel(Map<String,Object> d){
         int shape=SoundSettings.get(d,FloatSettings.row("float_shape"));
         FloatPanel.shape=shape;FloatPanel.lastShape=shape==FloatPanel.OFF?FloatPanel.CARD:shape;
-        FloatPanel.size=SoundSettings.get(d,FloatSettings.row("float_size"));FloatPanel.alpha=SoundSettings.get(d,FloatSettings.row("float_alpha"));
+        FloatPanel.size=SoundSettings.get(d,FloatSettings.row("float_size"));FloatPanel.scale=FloatPanel.cleanScale(SoundSettings.get(d,FloatSettings.row("float_scale")));FloatPanel.alpha=SoundSettings.get(d,FloatSettings.row("float_alpha"));
         FloatPanel.skin=SoundSettings.get(d,FloatSettings.row("float_skin"));FloatPanel.dn=SoundSettings.get(d,FloatSettings.row("float_dn"));
         FloatPanel.skinDay=SoundSettings.get(d,FloatSettings.row("float_skin_day"));FloatPanel.skinNight=SoundSettings.get(d,FloatSettings.row("float_skin_night"));
         FloatPanel.musicStrip=SoundSettings.get(d,FloatSettings.row("float_music_strip"))!=0;FloatPanel.camSlot=SoundSettings.get(d,FloatSettings.row("float_cam_slot"));

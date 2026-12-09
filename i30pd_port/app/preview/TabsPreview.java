@@ -36,6 +36,7 @@ public final class TabsPreview {
         }
         long now=1_000_000+last*step;
         {String ct=System.getProperty("preview.ctemp");if(ct!=null&&!ct.isEmpty()){float t=Float.parseFloat(ct);model.tm(1,t,true,now);model.tm(2,t,true,now);}}   // PREVIEW_CTEMP=30: 냉간 한계 (oil and coolant)
+        {String fs=System.getProperty("preview.floatscale");if(fs!=null&&!fs.isEmpty())FloatPanel.scale=FloatPanel.cleanScale(Integer.parseInt(fs));}   // PREVIEW_FLOATSCALE=150: 플로팅 배율 (the gallery and the 플로팅 settings)
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);
         {   // 단속 카메라 · 구간단속 (SpeedCam): the header chip, and the floating window's 단속 표시 칸 (a cell shows it instead of its reading)
@@ -187,12 +188,14 @@ public final class TabsPreview {
             if(FloatPanel.resolve(-1,3,VehicleProfile.PETROL_MT)!=Telemetry.INTAKE)throw new AssertionError("auto: a 6MT skips the DCT cell");
             Telemetry.Sample[] gq=model.snapshot(now).clone();   // the log predates the BCM tyre temperatures: example ones, so the tyre cells show them
             {float[] tt={28,29,31,30};for(int w=0;w<4;w++)gq[Telemetry.TIRE_TEMP_FL+w]=new Telemetry.Sample(tt[w],true,false,true,false,0);}
-            for(int i=0;i<FG.length;i++){int sh=FG[i],n=FloatPanel.fitCount(sh,4),sz=1;FloatPanel.shape=sh;   // each shape's own 자동 cells
+            int count0=FloatPanel.count;
+            for(int i=0;i<FG.length;i++){int sh=FG[i],n=FloatPanel.fitCount(sh,4),sz=1;FloatPanel.shape=sh;FloatPanel.count=n;   // each shape's own 자동 cells; count: 배율's screen cap is the window's
                 BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
                 new PitRenderer().draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now);
                 java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(sh,n,sz),FloatPanel.defaultY(sh,n,sz));
                 FloatPanel.draw(new android.graphics.Canvas(g2),sh,n,sz,gq,VehicleProfile.PETROL_DCT,now);
                 ImageIO.write(img,"png",new File(out,"x_floatall_"+fs[i]+".png"));}
+            FloatPanel.count=count0;
             {   // the three quiet looks on all 19 shapes; coolant 112 degrees (signals 1 and 2) so the warning colours show, the white body's included
                 Telemetry.Sample[] wq=gq.clone();wq[1]=wq[2]=new Telemetry.Sample(112,true,false,true,false,0);
                 int[] sk={FloatSkin.CARD,FloatSkin.WHITE,FloatSkin.OEM};String[] skn={"card","white","oem"};int skin0=FloatPanel.skin,night0=FloatPanel.skinNight;

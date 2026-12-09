@@ -20,6 +20,8 @@ public final class FloatSettings {
     public static final int CAM_LAST=6;
     static final int[] CAM_VALS={-1,0,1,2,3,4,5,CAM_LAST};
     static final String[] CAM_NAMES={"끔","1번 칸","2번 칸","3번 칸","4번 칸","5번 칸","6번 칸","맨 아래 칸"};
+    /** 배율 (%): FloatPanel.SCALE_MIN, SCALE_MAX, SCALE_STEP. */
+    public static final int SCALE_MIN=80,SCALE_MAX=150,SCALE_STEP=10;
     /** A cell's choices: -1 자동, FloatPanel.CHOICES, then the tyre pressure / temperature and DCT pseudo values. */
     static final int[] CELL_VALS={-1,Telemetry.BOOST,2,Telemetry.INTAKE,Telemetry.BAT_VOLTAGE,9,7,0,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL,
         Telemetry.ENGINE_LOAD,Telemetry.POWER,Telemetry.TORQUE,10,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN,Telemetry.DPF_SOOT,Telemetry.DPF_TEMP,2000,2001,2002};
@@ -29,7 +31,9 @@ public final class FloatSettings {
         java.util.List<SoundSettings.Row> l=new java.util.ArrayList<SoundSettings.Row>();
         l.add(c("float_shape","모양",SHAPES,null,0));l.add(b("float_hide_button","내 앱 버튼 숨김",1));
         l.add(new SoundSettings.Row("float_count","칸 수",SoundSettings.RANGE,1,MAX_CELLS,1,4,null,""));
-        l.add(c("float_size","크기",SIZES,null,1));l.add(c("float_alpha","투명도",ALPHAS,null,1));
+        l.add(c("float_size","크기",SIZES,null,1));
+        l.add(new SoundSettings.Row("float_scale","배율",SoundSettings.RANGE,SCALE_MIN,SCALE_MAX,SCALE_STEP,100,null,"%"));   // FloatPanel.scale
+        l.add(c("float_alpha","투명도",ALPHAS,null,1));
         l.add(c("float_skin","색감",LOOKS,new int[]{-1,0},-1));l.add(c("float_dn","낮·밤",DN,null,2));
         l.add(c("float_skin_day","낮 색",SKINS,null,WHITE));l.add(c("float_skin_night","밤 색",SKINS,null,0));
         l.add(b("float_music_strip","음악 띠",0));if(SettingsLayout.POWER_ON)l.add(b("float_power_strip","파워 밴드 띠",0));
