@@ -17,6 +17,7 @@
 업데이트 내역 · 업데이트 뒤 정차 때 한 번 | Update history · once after an update, when parked
 설정 → 진단 → 버전 줄: 최근 5개 버전 | Settings → DTC → version row: last 5
 폰 앱 0.24에서 차 업데이트 내역 보기 | Car update history in phone app 0.24
+블루투스 업데이트 창 문구: 판 → 버전 | Bluetooth update window: version, plainer words
 
 [car test-1209g] 2026-12-09
 폰 앱 0.21 '내 차' 번호판 = 차 설정 글자 | Phone app 0.21 My Car plate follows the car's setting
