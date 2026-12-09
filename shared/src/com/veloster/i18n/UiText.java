@@ -513,6 +513,7 @@ public final class UiText {
         EN.put("기타 값 (앱 미지원)","Other values (not in app)");
         EN.put("긴 비프","Long beep");
         EN.put("길게","long");
+        EN.put("길게: 페이지로 추가","Hold: add as page");
         EN.put("길안내 띠","Guidance band");
         EN.put("깨진 조각","Broken part");
         EN.put("꺼져 있음","Off");
@@ -638,6 +639,7 @@ public final class UiText {
         EN.put("다른 앱","Another app");
         EN.put("다른 업데이트","Other update");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
+        EN.put("다른 화면","Other screens");
         EN.put("다시 선택","Choose again");
         EN.put("다시 설치","Reinstall");
         EN.put("다시 시도","Retry");
@@ -2304,6 +2306,7 @@ public final class UiText {
         EN.put("페이지 관리","Manage pages");
         EN.put("페이지 내보내기","Export page");
         EN.put("페이지 형식 오류","Not a page file");
+        EN.put("페이지로 추가","Add as page");
         EN.put("페트병 2 L","2 L bottles");
         EN.put("편안하게 달리는 중이에요","Cruising comfortably");
         EN.put("편집","Edit");

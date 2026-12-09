@@ -497,8 +497,12 @@ public final class MainActivity extends Activity {
     /** The set the screen shows now. */
     List<Pages.Page> list(){return pages.of(portrait);}
     int page(){return Math.max(0,Math.min(list().size()-1,pageAt[portrait?1:0]));}
-    Pages.Page current(){return list().get(page());}
-    void go(int p){int n=list().size();if(n==0)return;pageAt[portrait?1:0]=((p%n)+n)%n;board.pageChanged();
+    Pages.Page current(){return peek!=null?peek:list().get(page());}
+    /** A layout picked from ☷'s 다른 화면: on show over the set until the next page turn, never saved (as the dashboard's
+     *  list shows a screen that is not a favourite). 페이지로 추가 (hold it in ☷) keeps it. */
+    Pages.Page peek;
+    void peek(Pages.Page p){if(p.type==Pages.DASH)p.rows=Pages.rowsFor(p.screen,portrait);peek=p;board.pageChanged();}
+    void go(int p){peek=null;int n=list().size();if(n==0)return;pageAt[portrait?1:0]=((p%n)+n)%n;board.pageChanged();
         prefs.edit().putInt("page_land",pageAt[0]).putInt("page_port",pageAt[1]).apply();}
 
     static String pageName(Pages.Page p){
@@ -532,7 +536,7 @@ public final class MainActivity extends Activity {
         items.add("## 앱");acts.add(null);
         {final Update.Info u=newUpdate();if(u!=null){items.add("새 버전 "+u.name);acts.add(new Runnable(){public void run(){updateDialog();}});}}
         items.add("설정");acts.add(new Runnable(){public void run(){settings();}});
-        dlg((page()+1)+". "+pageName(p)).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
+        dlg((peek!=null?"":(page()+1)+". ")+pageName(p)).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
     }
     // ---- 차 설정 백업 (BackupStore; the car's RemoteEdits backup / restore) ----
     File backupDir(){return new File(getExternalFilesDir(null),"backups");}

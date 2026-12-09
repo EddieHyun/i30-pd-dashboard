@@ -278,6 +278,19 @@ public final class Pages {
         for(int s=0;s<ClusterPicker.COUNT;s++)if(ClusterPicker.has(s)&&!ClusterPicker.NAMES[s].isEmpty())l.add(s);
         return l;
     }
+    /** ☷'s 다른 화면 (owner 2026-12-09: every layout one tap away): the phone pages (PHONE_PAGES) and dashboard screens the
+     *  set has no page of, phone pages first, then the screens in the dashboard's default order. Picked, one shows at once
+     *  without becoming a page (MainActivity.peek); its placement is set then (rowsFor). */
+    public static List<Page> others(List<Page> set){
+        List<Page> o=new ArrayList<Page>();
+        for(int k=0;k<PHONE_PAGES;k++)if(!has(set,PHONE,k))o.add(phone(k));
+        List<Integer> all=dashScreens();
+        for(int s:ClusterPicker.defaultOrder())if(all.contains(s)&&!has(set,DASH,s))o.add(dash(s,(float[][])null));
+        return o;
+    }
+    /** PhonePage.NAMES's count (kept here too: host tests). */
+    public static final int PHONE_PAGES=REPORT+1;
+    private static boolean has(List<Page> set,int type,int screen){for(Page p:set)if(p.type==type&&p.screen==screen)return true;return false;}
     /** A tile of w x h where it first fits (row by row), added, or null when the grid is full. */
     public static Tile place(List<Tile> tiles,int cols,int rows,int w,int h){
         for(int y=0;y+h<=rows;y++)for(int x=0;x+w<=cols;x++)if(free(tiles,null,x,y,w,h)){Tile t=new Tile();t.x=x;t.y=y;t.w=w;t.h=h;tiles.add(t);return t;}

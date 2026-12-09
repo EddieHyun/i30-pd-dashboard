@@ -64,6 +64,11 @@ public final class SecondDisplayTest {
         cuts(p);
         for(int s:Pages.dashScreens())check(s!=31,"no empty number: "+s);
         check(Pages.dashScreens().containsAll(java.util.Arrays.asList(1,2,28,29,34))&&Pages.dashScreens().size()==com.veloster.vehicle.ClusterPicker.COUNT-1,"every dashboard screen can be a page (2026-12-09: 게이지 · 그래프 · 내 차 · 네온 드라이브 too)");
+        {List<Pages.Page> set=Pages.defaults().land,o=Pages.others(set);   // ☷'s 다른 화면 (owner 2026-12-09: every layout one tap away)
+            check(o.size()==Pages.dashScreens().size()-5,"다른 화면 = every screen the set has no page of: "+o.size());
+            for(Pages.Page x:o)check(x.type==Pages.DASH&&x.screen!=5&&x.screen!=0&&x.screen!=31,"no page twice, no empty number: "+x.screen);
+            check(Pages.others(new java.util.ArrayList<Pages.Page>()).size()==Pages.PHONE_PAGES+Pages.dashScreens().size(),"an empty set: every phone page and screen");
+            check(Pages.others(new java.util.ArrayList<Pages.Page>()).get(0).type==Pages.PHONE,"phone pages first");}
         // the tile pages a user makes
         Pages u=Pages.parse("{\"land\":[{\"type\":\"free\",\"name\":\"내 칸\",\"tiles\":[{\"key\":\"차량 속도\",\"x\":0,\"y\":0,\"w\":3,\"h\":3},{\"key\":\"엔진 회전수\",\"x\":3,\"y\":0,\"w\":3,\"h\":3},"
             +"{\"key\":\"부스트 (계산)\",\"kind\":\"graph\",\"x\":6,\"y\":0,\"w\":6,\"h\":3},{\"key\":\"냉각수 온도\",\"x\":0,\"y\":3,\"w\":6,\"h\":3,\"hi\":110},{\"key\":\"배터리 전압\",\"x\":6,\"y\":3,\"w\":6,\"h\":3,\"lo\":11.8}]},"
