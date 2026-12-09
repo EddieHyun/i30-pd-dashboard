@@ -807,6 +807,7 @@ public final class MainActivity extends Activity {
                 carUp.rows(it,ac);   // the car's first: its order line on top of the screen (owner 12-09)
                 put(it,ac,"## i30 보조화면 업데이트",null);
                 put(it,ac,"ⓘ 현재 버전 "+myName(),null);
+                put(it,ac,"폰 앱 채널: "+(phoneTest()?"테스트":"정식"),new Runnable(){public void run(){switchPhoneCh();}});   // the car's is 차 채널
                 put(it,ac,"업데이트 내역",new Runnable(){public void run(){List<Changes.Entry> r=Changes.recent(news(Changes.PHONE));if(r.isEmpty())toast("업데이트 내역 없음");else newsDialog("업데이트 내역 · "+myName(),r);}});
                 // one row, its value the state: a check changes this text only (2026-12-08: it reopened 설정 at the top)
                 put(it,ac,u!=null?"▶ 새 버전: "+u.name:"새 버전: "+(updState!=null?updState:prefs.getInt("upd_code",0)>0?"최신 버전":"지금 확인"),new Runnable(){public void run(){
@@ -948,10 +949,21 @@ public final class MainActivity extends Activity {
     private volatile boolean checking;private android.app.Dialog updDlg;private Thread updGet;
     int myCode(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}catch(Exception e){return 0;}}
     String myName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "?";}}
+    private String builtCh;
+    /** 폰 앱 채널: the one picked (upd_ch), else the build's own: a stable release build carries assets/channel "stable"
+     *  (scripts/build.py --stable), a phone-test build nothing (so a test phone stays on test after its update). */
+    boolean phoneTest(){String c=prefs.getString("upd_ch",null);if(c!=null)return !c.equals("stable");
+        if(builtCh==null){builtCh="test";try{java.io.InputStream in=getAssets().open("channel");try{byte[] b=new byte[16];int n=in.read(b);if(n>0)builtCh=new String(b,0,n,"US-ASCII").trim();}finally{in.close();}}catch(java.io.IOException e){/* no mark: test */}}
+        return !builtCh.equals("stable");}
+    /** 폰 앱 채널 정식 ↔ 테스트: forget the other release's phone.json, then ask the new one (offline: the row says 지금 확인). */
+    private void switchPhoneCh(){
+        prefs.edit().putString("upd_ch",phoneTest()?"stable":"test").remove("upd_code").remove("upd_name").remove("upd_sha").remove("upd_apk").apply();
+        updState=null;if(online()){updState="확인 중";checkUpdate(true,false);}screen.refresh();}
     /** The last phone.json seen, when it is newer than this build (null: none). */
     Update.Info newUpdate(){
         String sha=prefs.getString("upd_sha",null),apk=prefs.getString("upd_apk",null);if(sha==null||apk==null)return null;
-        Update.Info u=new Update.Info(prefs.getInt("upd_code",0),prefs.getString("upd_name","?"),sha,apk);return Update.newer(myCode(),u)?u:null;}
+        if(!Update.base(phoneTest()).equals(prefs.getString("upd_base",Update.TEST)))return null;   // another channel's json (builds before the channel row: phone-test)
+        Update.Info u=new Update.Info(prefs.getInt("upd_code",0),prefs.getString("upd_name","?"),sha,apk,Update.base(phoneTest()));return Update.newer(myCode(),u)?u:null;}
     boolean driving(){return Update.driving(fresh(),values.get(Telemetry.LABELS[7]));}
     boolean online(){try{android.net.NetworkInfo n=((android.net.ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();return n!=null&&n.isConnected();}catch(RuntimeException e){return true;}}
     /** 오프라인 · 마지막 확인 MM-dd HH:mm (t: the last check, 0 none). */
@@ -963,8 +975,9 @@ public final class MainActivity extends Activity {
         if(!manual&&(!prefs.getBoolean("upd_auto",true)||!start&&now-prefs.getLong("upd_at",0)<DAY_MS||!online()))return;
         if(checking)return;checking=true;prefs.edit().putLong("upd_at",now).apply();
         new Thread("upd-check"){public void run(){
-            try{final Update.Info u=Update.parse(Update.get(Update.INFO_URL,16384));if(u==null)throw new java.io.IOException("phone.json");
-                prefs.edit().putLong("upd_ok_at",System.currentTimeMillis()).putInt("upd_code",u.code).putString("upd_name",u.name).putString("upd_sha",u.sha).putString("upd_apk",u.apk).apply();
+            try{final String base=Update.base(phoneTest());final Update.Info u=Update.parse(Update.get(base+"phone.json",16384),base);if(u==null)throw new java.io.IOException("phone.json");
+                if(!base.equals(Update.base(phoneTest()))){checking=false;runOnUiThread(new Runnable(){public void run(){checkUpdate(true,false);}});return;}   // 폰 앱 채널 changed meanwhile: ask the new one
+                prefs.edit().putLong("upd_ok_at",System.currentTimeMillis()).putInt("upd_code",u.code).putString("upd_name",u.name).putString("upd_sha",u.sha).putString("upd_apk",u.apk).putString("upd_base",base).apply();
                 runOnUiThread(new Runnable(){public void run(){
                     boolean fresh=Update.newer(myCode(),u);
                     if(fresh&&prefs.getInt("upd_noted",0)<u.code){prefs.edit().putInt("upd_noted",u.code).apply();notifyUpdate("새 버전 "+u.name,"누르면 설치");}

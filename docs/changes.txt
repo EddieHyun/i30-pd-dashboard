@@ -68,6 +68,16 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.33] 2026-12-09
+폰 앱 채널: 정식 / 테스트 (설정 → 업데이트) | Phone app channel: Stable / Test (Settings → Update)
+정식은 정식 릴리스, 테스트는 시험판을 확인 | Stable checks the release, Test the test builds
+
+[phone 0.32] 2026-12-09
+☷ 목록에 다른 화면: 모든 계기판 화면을 한 번에 | ☷ list: every dashboard screen, one tap
+다른 화면을 누르면 바로 보기 · 넘기면 내 페이지로 | Tap one to show it · swipe back to your pages
+길게 누르면 페이지로 추가 | Hold one to add it as a page
+목록이 길면 위아래로 넘김 | A long list scrolls up and down
+
 [phone 0.31] 2026-12-09
 플로팅 설정: 가사 막대 값 고르기 (기본 RPM) | Floating settings: Lyrics bar value (RPM)
 인기곡·한국 곡(영문 제목 (한글)) 가사를 못 받던 것 고침 | Lyrics for hit songs and Korean titles now load
