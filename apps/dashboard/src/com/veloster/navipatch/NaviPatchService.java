@@ -108,7 +108,7 @@ public final class NaviPatchService extends IntentService {
     public static String step(Context c) { return status(c).getProperty(KEY_STEP, ""); }
     public static String detail(Context c) {
         java.util.Properties p = status(c);
-        return died(p) ? "작업이 중간에 끝났습니다 · 다시 눌러 주세요" : p.getProperty(KEY_DETAIL, "");
+        return died(p) ? "작업 중단됨 · 다시 누르기" : p.getProperty(KEY_DETAIL, "");
     }
     /** 0..100 of the whole install while busy (-1 unknown). */
     public static int percent(Context c) {
@@ -173,12 +173,12 @@ public final class NaviPatchService extends IntentService {
 
     private void install() throws Exception {
         File apk = new File(NaviPatchStatus.FACTORY_APK), odex = new File(NaviPatchStatus.FACTORY_ODEX);
-        if (!apk.isFile() || !odex.isFile()) throw new IOException("순정 내비 파일이 없습니다 (" + NaviPatchStatus.FACTORY_APK + ")");
+        if (!apk.isFile() || !odex.isFile()) throw new IOException("순정 내비 파일 없음 · " + NaviPatchStatus.FACTORY_APK);
         report("루트 권한 확인", true, false);
-        if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu)가 동작하지 않습니다");
+        if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu) 응답 없음");
         progress(2);
         byte[] bridge = asset("bridge.dex"), key = asset("platform.pk8"), cert = asset("platform.x509.pem");
-        if (bridge == null || key == null || cert == null) throw new IOException("이 계기판 빌드에는 내비 패치 파일이 없습니다");
+        if (bridge == null || key == null || cert == null) throw new IOException("이 빌드에 내비 패치 파일 없음");
 
         report("내비 데이터 백업", true, false);
         File dir = backupDir();
@@ -190,9 +190,9 @@ public final class NaviPatchService extends IntentService {
             raw = Long.parseLong(root("busybox tar -cf - -C /data/data" + NaviPatcher.excludes(NaviPatchStatus.PACKAGE) + " "
                     + NaviPatchStatus.PACKAGE + " 2>/dev/null | busybox wc -c").trim().split("\\s+")[0]);   // stderr: root() merges it
         } catch (RuntimeException ignored) {}
-        if (raw < 0) throw new IOException("내비 데이터 크기를 재지 못했습니다");
+        if (raw < 0) throw new IOException("내비 데이터 크기 확인 실패");
         long need = raw + ROOM_MARGIN, free = dir.getUsableSpace();
-        if (free < need) throw new IOException("저장공간이 모자랍니다 · 필요 " + mb(need) + " MB, 남음 " + mb(free) + " MB · 설치하지 않았습니다");
+        if (free < need) throw new IOException("저장공간 부족 · 설치 안 함 · " + mb(free) + " MB < " + mb(need) + " MB");   // free < need
         final long estimate = Math.max(1, raw / 2);
         final File archive = backup;
         final boolean[] running = {true};
@@ -212,7 +212,7 @@ public final class NaviPatchService extends IntentService {
             running[0] = false;
             watch.interrupt();
         }
-        if (!out.contains("VN_OK") || backup.length() < 64) throw new IOException("내비 데이터를 백업하지 못했습니다");
+        if (!out.contains("VN_OK") || backup.length() < 64) throw new IOException("내비 데이터 백업 실패 · 설치 안 함");
         pruneBackups(dir, backup.getName());
         progress(25);
 
@@ -221,7 +221,7 @@ public final class NaviPatchService extends IntentService {
         if (reuse != null) {   // made before from exactly these files (원래대로 keeps it as SPARE): no odex patch again (1.5 min on the car)
             android.util.Log.i("NaviPatch", "install: reusing " + reuse.getName());
             File kept = new File(getFilesDir(), KEPT);
-            if (!reuse.equals(kept) && !reuse.renameTo(kept)) throw new IOException("보관본을 옮기지 못했습니다");
+            if (!reuse.equals(kept) && !reuse.renameTo(kept)) throw new IOException("보관본 이동 실패");
             installSigned(kept);
             return;
         }
@@ -270,7 +270,7 @@ public final class NaviPatchService extends IntentService {
         String out = pmInstall(signed);
         if (!out.contains("Success")) { signed.delete(); throw new IOException("pm install: " + tail(out)); }
         NaviPatchStatus s = NaviPatchStatus.read(this);
-        if (s.state != NaviPatchStatus.PATCHED) throw new IOException("설치 뒤 확인 실패 (" + s.path + ")");
+        if (s.state != NaviPatchStatus.PATCHED) throw new IOException("설치 뒤 확인 실패 · " + s.path);
         progress(100);
     }
 
@@ -285,7 +285,7 @@ public final class NaviPatchService extends IntentService {
 
     private static File backupDir() throws IOException {
         File dir = new File(Environment.getExternalStorageDirectory(), "vndashboard");
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더를 만들지 못했습니다: " + dir);
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("백업 폴더 생성 실패 · " + dir);
         return dir;
     }
 
@@ -411,10 +411,10 @@ public final class NaviPatchService extends IntentService {
         String b = new File(dir, "navi-data-before-remove-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".tgz").getPath();
         String out = root(NaviPatcher.removeScript(NaviPatchStatus.PACKAGE, b));
         android.util.Log.i("NaviPatch", "remove: " + tail(out));
-        if (out.contains("VN_NOBACKUP")) throw new IOException("내비 데이터를 백업하지 못해 되돌리지 않았습니다");
+        if (out.contains("VN_NOBACKUP")) throw new IOException("내비 데이터 백업 실패 · 되돌리지 않음");
         pruneBackups(dir, new File(b).getName());
-        if (out.contains("VN_CHANGED")) throw new IOException("되돌렸지만 백업 파일이 그사이 바뀌어 내비 데이터를 다시 넣지 않았습니다 · 백업: " + b);
-        if (!out.contains("VN_RESTORED")) throw new IOException("되돌렸지만 내비 데이터를 다시 넣지 못했습니다 · 백업: " + b);
+        if (out.contains("VN_CHANGED")) throw new IOException("되돌림 · 백업 파일 바뀜 · 내비 데이터 복원 안 함 · " + b);
+        if (!out.contains("VN_RESTORED")) throw new IOException("되돌림 · 내비 데이터 복원 실패 · " + b);
         return out;
     }
 
@@ -424,7 +424,7 @@ public final class NaviPatchService extends IntentService {
         spare.delete();   // 원래대로 also means: no restore after the next cold boot; the patch waits as SPARE for 패치 설치
         if (kept.isFile() && !kept.renameTo(spare)) kept.delete();
         report("원래대로 되돌리는 중", true, false);
-        if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu)가 동작하지 않습니다");
+        if (!root("id").contains("uid=0(")) throw new IOException("루트 실행 도구(amossu) 응답 없음");
         progress(30);
         String out = removeKeepingData();
         progress(100);

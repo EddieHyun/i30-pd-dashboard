@@ -89,6 +89,7 @@ public final class UiText {
         EN.put("3번 인젝터 회로 높음","Injector 3 circuit high");
         EN.put("3번 인젝터 회로 이상","Injector 3 circuit malfunction");
         EN.put("3번 칸","Cell 3");
+        EN.put("3초 누르면 설치 · 떼면 취소","Hold 3 s to install · let go to cancel");
         EN.put("4 × 3 보기","4 x 3 grid");
         EN.put("40 km/h부터 110 km/h까지 바람·노면 소음만큼 크게","Louder from 40 to 110 km/h, to match wind and road noise");
         EN.put("4기통 · 2.0 터보 핫해치","Four · 2.0 turbo hot hatch");
@@ -132,6 +133,7 @@ public final class UiText {
         EN.put("AP 설정 · Wi-Fi 꺼짐 복구됨 · AP 드라이버 실패 상태14 남아 백업 유지 · 다음 시작 뒤 다시 확인","AP settings, Wi-Fi off restored · AP driver failure state 14 left, backup kept · check again after the next start");
         EN.put("AP 설정 복원 요청 실패 · 백업 남김","AP settings restore request failed · backup kept");
         EN.put("AP·Wi-Fi 설정 백업 뒤 VN-CarPlay 핫스팟 요청 · Wi-Fi 끊길 수 있음 · 정차 중에만","Backs up AP and Wi-Fi, then asks for the VN-CarPlay hotspot · Wi-Fi may drop · parked only");
+        EN.put("AndroidManifest.xml 없음","No AndroidManifest.xml");
         EN.put("Asta Sans (Pleos · 42dot)","Asta Sans (Pleos · 42dot)");
         EN.put("BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실","BEST and MAX are this drive's · tap a run for the kept records");
         EN.put("BT 이름","BT name");
@@ -256,6 +258,7 @@ public final class UiText {
         EN.put("i30 보조화면 페이지","i30 Second Display page");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
         EN.put("sha256 다름","sha256 differs");
+        EN.put("· 내비 패치만 지움 · 순정 내비로\n· 내비 데이터 백업 뒤 그대로 둠\n· 내비 잠시 재시작\n· 끝나면 내비 패치 줄에 결과\n· 다시 쓰려면 [패치 설치]","· Removes only the navi patch · stock navi again\n· Navi data backed up and kept\n· Navi restarts briefly\n· Result on the Navi patch row\n· To use it again: [Install patch]");
         EN.put("Λ RPM·속도계","Λ rpm and speed");
         EN.put("— 풀가속하면 채워짐","— fills in as you pull hard");
         EN.put("− / + 로 조절 · 동전·카세트·차임 · 변속 알림음은 RPM 화면에서","Tap − / + · coin, cassette, chime · shift beeps are set on the RPM screen");
@@ -565,16 +568,21 @@ public final class UiText {
         EN.put("내부 전자 회로 고장","Internal electronic circuit failure");
         EN.put("내비","Navi");
         EN.put("내비 데이터 백업","Backing up navigation data");
+        EN.put("내비 데이터 백업 실패","Navi data backup failed");
         EN.put("내비 데이터 백업 후 1~2분 · 내비가 잠시 다시 시작됨","Backs up the navigation data, 1-2 min · the navigation restarts briefly");
+        EN.put("내비 데이터 복원 실패","Navi data restore failed");
+        EN.put("내비 데이터 복원 안 함","Navi data not put back");
+        EN.put("내비 데이터 크기 확인 실패","Navi data size check failed");
         EN.put("내비 빌드","Head unit build");
         EN.put("내비 시스템 공간 부족","Navi system space is low");
         EN.put("내비 안내·전화·음성인식 때 엔진 소리를 줄이거나 멈춤 · 통화는 늘 멈춤","Lower or stop the engine sound for prompts, calls and voice control · calls always stop it");
-        EN.put("내비 알림을 계기판으로 넘기는 순정 내비 수정 · 차에서 만듦","Changes the factory navigation to hand its alerts to the dashboard · made in the car");
         EN.put("내비 재부팅? 화면·음악·PC 연결 잠시 끊김","Reboot the navi? Screen, music and PC drop briefly");
         EN.put("내비 재시작 · 화면·음악·PC 연결 잠시 끊김 · 정차 중에","Restart the navi · screen, music and PC drop briefly · when parked");
         EN.put("내비 패치","Navigation patch");
+        EN.put("내비 패치 = 순정 내비 앱을 이 차에서 고쳐 업데이트로 설치 · /system 원본은 그대로","Navi patch = the stock navi app patched in this car, installed as an update · /system untouched");
         EN.put("내비 패치 설치됨\n\n계기판 → 설정 → 내비 → 원래대로 뒤 다시 삭제\n아무것도 안 지움","Navi patch installed\n\nDashboard → Settings → Navi → Restore, then remove again\nNothing removed");
         EN.put("내비 패치 작업 중","Navi patch in progress");
+        EN.put("내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]","Navi patch on · [Restore factory] before a navi or system update");
         EN.put("내비 효과음 · 차에서 무음","Navi effects · silent in car");
         EN.put("내비가 설치 거절 · 다시 확인","Navi refused the install · check again");
         EN.put("내비게이션 재시작","Restart head unit");
@@ -640,6 +648,7 @@ public final class UiText {
         EN.put("다른 업데이트","Other update");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
         EN.put("다른 화면","Other screens");
+        EN.put("다시 누르기","Tap again");
         EN.put("다시 선택","Choose again");
         EN.put("다시 설치","Reinstall");
         EN.put("다시 시도","Retry");
@@ -738,10 +747,13 @@ public final class UiText {
         EN.put("동승자","Passenger");
         EN.put("동전 소리","Coin sound");
         EN.put("되돌리기","Restore");
+        EN.put("되돌리기\n· 설정 → 내비 → [원래대로] · 내비 데이터 그대로","Undo\n· Settings → Navi → [Restore factory] · navi data kept");
         EN.put("되돌리기 거부됨","Restore refused");
         EN.put("되돌리기 실패","Restore failed");
         EN.put("되돌리기 실패: ","Restore failed: ");
         EN.put("되돌리기는 PC 설치기","roll back with the PC installer");
+        EN.put("되돌리지 않음","Not restored");
+        EN.put("되돌림","Restored");
         EN.put("두 번 · 길고 짧게","Long then short");
         EN.put("두 음 차임","Two-tone chime");
         EN.put("둥글게","Round");
@@ -793,6 +805,7 @@ public final class UiText {
         EN.put("루트 권한 확인","Checking root access");
         EN.put("루트 도구 없음","no root tool");
         EN.put("루트 실행 도구(amossu) 없음","The root tool (amossu) is missing");
+        EN.put("루트 실행 도구(amossu) 응답 없음","Root tool (amossu) not responding");
         EN.put("루트 실행 도구(amossu) 읽기 실패","Could not read the root tool (amossu)");
         EN.put("루트 작업 미완료: ","The root step did not finish: ");
         EN.put("루트로 시스템 글꼴 설정 변경 · 재부팅 뒤 반영 · 원래 설정은 /data/local/tmp/vn-fonts에 보관","Changes the system font settings as root · applies after a reboot · originals kept in /data/local/tmp/vn-fonts");
@@ -815,7 +828,6 @@ public final class UiText {
         EN.put("맑은 차임","Clear chime");
         EN.put("맑음","Clear");
         EN.put("맞춤 소리 화면","Match-sound screens");
-        EN.put("매끄러움","Smooth");
         EN.put("맨 아래 칸","Last cell");
         EN.put("멈추면 다음 운행 준비","Stop to ready the next trip");
         EN.put("멈춤","Stop");
@@ -866,6 +878,7 @@ public final class UiText {
         EN.put("미리보기 열기 실패","Could not open the preview");
         EN.put("미사용","Off");
         EN.put("미사용 · 상단 바와 목록에 안 나옴","Not in use · not on the bar or the list");
+        EN.put("바꾸는 것\n· 순정 내비 앱(com.mnsoft.navi)을 이 차에서 고쳐 업데이트로 설치\n· /system 원본은 그대로 · 내비 데이터 먼저 백업\n· 설치 중 내비 잠시 재시작 · 1~2분","What changes\n· The stock navi app (com.mnsoft.navi) patched in this car, installed as an update\n· /system original untouched · navi data backed up first\n· Navi restarts briefly · 1-2 min");
         EN.put("바꾼 값 · 받은 값으로 그림","Your changes · drawn with live values");
         EN.put("바꾼 값으로 폰에서 재생","Plays on the phone with your changes");
         EN.put("바꾼 것","changed");
@@ -921,6 +934,8 @@ public final class UiText {
         EN.put("배터리(시스템) 전압 이상","Battery (system) voltage fault");
         EN.put("백업","Backup");
         EN.put("백업 저장 실패 · 무선 설정 그대로","Backup not saved · wireless settings unchanged");
+        EN.put("백업 파일 바뀜","Backup file changed");
+        EN.put("백업 폴더 생성 실패","Could not make the backup folder");
         EN.put("백업 형식 오류","Backup format error");
         EN.put("버스 오프","Bus off");
         EN.put("버튼 + 알림","Button + notification");
@@ -971,6 +986,7 @@ public final class UiText {
         EN.put("변속기 출력축 속도 센서 회로 이상","Transmission output shaft speed sensor circuit malfunction");
         EN.put("변속등","Shift lights");
         EN.put("변속등 머리","Shift-light header");
+        EN.put("보관본 이동 실패","Could not move the kept copy");
         EN.put("보내기","Send");
         EN.put("보내기 중지","Stop sending");
         EN.put("보내는 중","Sending");
@@ -1162,9 +1178,11 @@ public final class UiText {
         EN.put("설정으로 / Back","Back");
         EN.put("설치","Install");
         EN.put("설치 (내비 잠시 재시작)","Install (navi restarts briefly)");
+        EN.put("설치 뒤 확인 실패","Check after install failed");
         EN.put("설치 실패","Install failed");
         EN.put("설치 안 끝남 · 다시 확인","Install not finished · check again");
         EN.put("설치 안 됨","Not installed");
+        EN.put("설치 안 함","Not installed");
         EN.put("설치 완료","Installed");
         EN.put("설치 중","Installing");
         EN.put("설치 중 계기판 잠시 닫힘","The dashboard closes briefly while it installs");
@@ -1228,11 +1246,15 @@ public final class UiText {
         EN.put("순정 값으로 되돌림","Restored to stock");
         EN.put("순정 글꼴 (Mobis · Roboto)","Factory fonts (Mobis · Roboto)");
         EN.put("순정 글꼴 파일 없음: ","Factory font files are missing: ");
-        EN.put("순정 내비 고쳐 설치 · 내비 데이터 먼저 백업 · 내비 잠시 재시작 · 원래대로 가능","Patch and install the stock navi · data backed up first · navi restarts briefly · can be undone");
         EN.put("순정 내비 고치는 중 (1~2분)","Patching the factory navigation (1-2 min)");
         EN.put("순정 내비 없음","No factory navigation");
-        EN.put("순정 내비로 되돌리기? 패치만 지움 · 데이터 유지","Back to the stock navi? Patch only · data kept");
+        EN.put("순정 내비 파일 없음","No stock navi files");
+        EN.put("순정 내비 패치 설치","Install the stock navi patch");
+        EN.put("순정 내비·시스템 업데이트 전 먼저 · 패치만 지움 · 데이터 그대로","First, before a navi or system update · patch only · data kept");
+        EN.put("순정 내비로 되돌리기","Back to the stock navi");
+        EN.put("순정 내비로 되돌림 · 내비 데이터 그대로","Back to the stock navi · navi data kept");
         EN.put("순정·이 앱 것이 아닌 글꼴 설정 · 안 바꿈","Font settings neither stock nor ours · left alone");
+        EN.put("순정에 없는 수정 · 문제 생길 수 있음, 책임은 본인 · 내비·시스템 업데이트 전 [원래대로]","Not a factory change · may cause problems, at your own risk · [Restore factory] before a navi or system update");
         EN.put("순정이 아닌 내비 업데이트가 깔려 있음","A non-factory navigation update is installed");
         EN.put("숫자","Number");
         EN.put("숫자만","Number only");
@@ -1254,6 +1276,7 @@ public final class UiText {
         EN.put("스타게이징 블루","Stargazing Blue");
         EN.put("스튜디오","Studio");
         EN.put("스포츠 머플러","Sport muffler");
+        EN.put("승차감","Ride comfort");
         EN.put("시간","time");
         EN.put("시간  ","Time  ");
         EN.put("시간 %d초 × ","Time %d s × ");
@@ -1333,6 +1356,7 @@ public final class UiText {
         EN.put("알림 (OSD)","Alerts (OSD)");
         EN.put("알림 바로가기 실패 · 서비스 중지","Notification shortcut failed · service stopped");
         EN.put("알림 채널 · 앞 스피커","Alert channel · front speakers");
+        EN.put("알림(OSD)용 순정 내비 앱 수정 · 회전(HUD)은 패치 없이 동작","Stock navi app change for Alerts (OSD) · Turns (HUD) need no patch");
         EN.put("알림·회전 카드 · 누르면 바뀜","Alerts and turn card · tap to change");
         EN.put("알림만","Notification only");
         EN.put("알림만 / Notification only","Notification only");
@@ -1524,6 +1548,7 @@ public final class UiText {
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
         EN.put("완료","Done");
+        EN.put("왜\n· 알림(OSD) 켜기에 필요\n· 회전(HUD)은 패치 없이 동작","Why\n· Needed for Alerts (OSD)\n· Turns (HUD) work without it");
         EN.put("외","and");
         EN.put("외기","Outside");
         EN.put("외기 온도","Ambient temperature");
@@ -1646,6 +1671,7 @@ public final class UiText {
         EN.put("이 내비는 글꼴 변경 안 함","No font change on this navi");
         EN.put("이 내비에는 쓸 수 없음","Not usable on this navigation");
         EN.put("이 백업으로 차 설정 복원 · 정차 시 적용 · 앱 다시 시작","Restores the car's settings from this backup · when stopped · the app restarts");
+        EN.put("이 빌드에 내비 패치 파일 없음","No navi patch files in this build");
         EN.put("이 소스는 음악 제어 불가","This source has no music control");
         EN.put("이 앱 켜 두기","Keep this app open");
         EN.put("이 제어기 고장코드 지우기","Clear this unit's trouble codes");
@@ -1718,6 +1744,7 @@ public final class UiText {
         EN.put("작동기 미끄러짐","Actuator slipping");
         EN.put("작아서 그대로 둠","small, left alone");
         EN.put("작업 중…","Working…");
+        EN.put("작업 중단됨","Stopped midway");
         EN.put("작은 글씨: 지금 값 · ▲: 최고값 표시 · 이 차에 없는 값은 숨김","Small text: value now · ▲: shows the peak · values this car lacks are hidden");
         EN.put("작은 글씨는 지금 값 · 이 차에 없는 값은 뺌","Small text is the reading now · readings this car lacks are left out");
         EN.put("작은 글씨는 지금 값 · 이 차에 없는 값은 뺌 · ▲ 최고값은 부스트·RPM·온도 등에만","Small text is the reading now · readings this car lacks are left out · ▲ peak on boost, rpm, temperatures and the like");
@@ -1758,6 +1785,7 @@ public final class UiText {
         EN.put("저장 시각","Saved at");
         EN.put("저장 실패","Save failed");
         EN.put("저장공간","Storage");
+        EN.put("저장공간 부족","Not enough storage");
         EN.put("저장된 고장코드 없음","No stored trouble codes");
         EN.put("저장된 고장코드를 모두 지웁니다.","Clears all stored trouble codes.");
         EN.put("저장된 기록을 모두 지울까요?","Clear all kept records?");
@@ -1894,6 +1922,7 @@ public final class UiText {
         EN.put("주변 기기 검색 중","Searching for nearby devices");
         EN.put("주소","Address");
         EN.put("주의","caution");
+        EN.put("주의\n· 순정 내비·시스템 업데이트 전 [원래대로] 먼저\n· 순정에 없는 수정 · 내비 오류 생길 수 있음\n· 책임은 본인","Warning\n· Before a navi or system update: [Restore factory] first\n· Not a factory change · the navi may misbehave\n· At your own risk");
         EN.put("주의: 시험 핫스팟 백업 남음 · 삭제 전 [바꾼 순정 설정]에서 복구","Note: test hotspot backup left · restore it in [Changed stock settings] first");
         EN.put("주인공 + 목록","Hero + list");
         EN.put("주차","Park");
@@ -2278,7 +2307,6 @@ public final class UiText {
         EN.put("팝 연발 길이","Pop run length");
         EN.put("팝 연발 길이 (시험)","Pop burst length (trial)");
         EN.put("패치 설치","Install patch");
-        EN.put("패치만 지우고 순정 내비로 · 내비 데이터는 그대로","Removes only the patch · navigation data stays");
         EN.put("패키지 · 버전 다름","Package or version differs");
         EN.put("패키지 · 판 다름","Package or build differs");
         EN.put("팬텀 블랙","Phantom Black");
