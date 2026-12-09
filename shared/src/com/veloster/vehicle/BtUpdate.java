@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
  *  public platform key, is what makes a file ours) and then the dashboard APK in numbered parts, one command line each:
  *  <pre>
  *  {"cmd":"up","a":"begin","sha":"&lt;apk sha256&gt;","size":N,"man":"&lt;b64&gt;","sig":"&lt;b64&gt;"}  → {"up":"recv","have":X}: resume from X
+ *    (no man / sig: an APK picked from the phone's files; the car then checks package, certificate and version alone)
  *  {"cmd":"up","a":"part","o":OFFSET,"n":LEN,"d":"&lt;b64&gt;"}  → {"up":"recv","have":X} (X ≠ OFFSET+LEN: the phone goes back to X)
  *  {"cmd":"up","a":"end","sha":"&lt;apk sha256&gt;"}  → {"up":"check"}, later {"up":"park"} or {"up":"fail","why":..} (CarOutlet.replies)
  *  {"cmd":"up","a":"ask"} → the state; {"cmd":"up","a":"cancel"} → gone, {"up":"idle"}
@@ -90,9 +91,11 @@ public final class BtUpdate {
         if(busy()||s.equals(sha)&&(state.equals("park")||state.equals("ask")))return status();   // the same file again: where it stands
         if(s.equals(sha)&&state.equals("recv")&&n==size){log("resume at "+have+" of "+size);return recv();}
         clear();
-        byte[] man=unb64(str(l,"man")),sig=unb64(str(l,"sig"));
-        if(man==null||sig==null||man.length>2048||sig.length>512)throw new IOException("잘못된 요청");
-        write(new File(dir,MAN),man);write(new File(dir,SIG),sig);
+        String m=str(l,"man"),g=str(l,"sig");
+        if(m!=null||g!=null){   // the release bundle's signed manifest; neither: a file picked on the phone (BtInstall checks it without one)
+            byte[] man=unb64(m),sig=unb64(g);
+            if(man==null||sig==null||man.length>2048||sig.length>512)throw new IOException("잘못된 요청");
+            write(new File(dir,MAN),man);write(new File(dir,SIG),sig);}
         if(check.free(dir)<2*n+(8L<<20))throw new IOException("저장 공간 부족");   // the parts, then the installer's own copy
         check.first(dir,s,n);
         write(new File(dir,META),(s+"\n"+n+"\n").getBytes("US-ASCII"));new File(dir,PART).delete();
