@@ -48,7 +48,7 @@ public final class BtUpdateTest {
     static final class Wire implements CarUpdate.Link{
         final CarUpdate phone;int left;final Frame f=new Frame();Thread pump;volatile boolean on=true;
         Wire(CarUpdate p,int cut){phone=p;left=cut;
-            pump=new Thread(){public void run(){while(on){String r=CarOutlet.replies.poll();if(r!=null)back(r);else try{Thread.sleep(5);}catch(InterruptedException e){return;}}}};pump.setDaemon(true);pump.start();}
+            pump=new Thread(){public void run(){while(on){String r;synchronized(PUMP){r=CarOutlet.replies.poll();if(r!=null)back(r);}if(r==null)try{Thread.sleep(5);}catch(InterruptedException e){return;}}}};pump.setDaemon(true);pump.start();}
         synchronized void back(String l){f.feed(l);if(f.kind==Frame.UP)phone.line(f.fields);}
         public void send(String line)throws IOException{
             if(left--==0)throw new IOException("link cut");
@@ -80,6 +80,10 @@ public final class BtUpdateTest {
         b.man=("I30USB1\nrelease="+name+"\nproduct=pd_kr\nsdk=17\nsigner="+signerSha+"\napp=com.veloster.dashboard,"+code+","+b.size+","+b.sha+",dashboard.apk,"+name+"\n").getBytes("US-ASCII");
         b.sig=sign(key,b.man);return b;
     }
+    /** The wires' pumps take a reply and hand it to the phone under this lock: drained() returns once every reply the car
+     *  queued has reached the phone (not a nap that a busy PC outlasts). */
+    static final Object PUMP=new Object();
+    static void drained()throws InterruptedException{for(;;){synchronized(PUMP){if(CarOutlet.replies.isEmpty())return;}Thread.sleep(1);}}
     static String waitState(String want)throws Exception{for(int i=0;i<400;i++){String s=BtUpdate.state();if(s.equals(want))return s;Thread.sleep(10);}return BtUpdate.state();}
 
     public static void main(String[] a)throws Exception{
@@ -111,7 +115,7 @@ public final class BtUpdateTest {
         check(BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"the car's file is the APK");
         check(BtUpdate.command("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size+",\"man\":\"\",\"sig\":\"\"}").startsWith("{\"up\":\"park\""),"the same file again: where it stands");
         BtUpdate.to("ask");BtUpdate.to("install");BtUpdate.result(true,"v1.29.6");
-        Thread.sleep(60);   // the result's line goes through the wires' pumps (5 ms naps, 16 on Windows): not into the next send as its answer
+        drained();   // the result's line goes through the wires' pumps: not into the next send as its answer
         BtUpdate.init(dir,CAR);check(BtUpdate.status().startsWith("{\"up\":\"done\",\"name\":\"v1.29.6\"")&&!new File(dir,"dashboard.apk").exists(),"the result survives a restart, the files go: "+BtUpdate.status());
 
         // 2. refusals: each reaches the phone with its reason, nothing is left on the car
