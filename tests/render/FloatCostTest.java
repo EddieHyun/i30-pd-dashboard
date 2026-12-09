@@ -10,7 +10,7 @@ import java.awt.image.BufferedImage;
  *  간격, 34 px 다이얼은 1.5도). 주행처럼 값이 바뀌는 프레임(33 ms마다 그림, 값은 81 ms마다)을 그리며 프레임당 그리기 호출 · drawText ·
  *  measureText · 글자 크기 수와, LRU 모양 캐시로 흉내 낸 호 굽기 횟수를 센다.
  *  고치기 전 → 후 (세로 캡슐 화이트, 3000장 ≈ 100초): 호 모양 294 → 99종, 굽기 957 → 74번 (프레임의 31.9 → 2.5 %).
- *  measureText 15 → 0.7/장 (NumText가 마침표 · 부호 너비를, ClusterKit.width가 이름 · 단위 16개를 기억).
+ *  measureText 15 → 0.2/장 (NumText가 마침표 · 부호 너비를, NumText.Memo가 이름 · 단위 32개를 기억).
  *  -Dcost.all=true: 세로 캡슐 · 세로 띠 RPM · 카드 x 모든 스킨 300장씩 수치만 찍음. */
 public final class FloatCostTest {
     static int texts,arcCalls,bakes;static final java.util.Set<Float> sizes=new java.util.HashSet<Float>();static final java.util.Set<String> arcs=new java.util.HashSet<String>();

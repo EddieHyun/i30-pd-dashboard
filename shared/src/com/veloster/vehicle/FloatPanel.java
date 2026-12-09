@@ -683,5 +683,6 @@ public final class FloatPanel {
         p.setTypeface(face);p.setTextSize(size);p.setTextAlign(a);p.setColor(color);NumText.draw(c,s,x,y,p);}
     /** size, or smaller so s fits room. */
     private static float fitSize(String s,float size,float room,Typeface face){float w=width(s,size,face);return w>room&&w>0?size*room/w:size;}
-    private static float width(String s,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return NumText.width(s,p);}
+    private static final NumText.Memo widths=new NumText.Memo();   // the UI thread only, like p
+    private static float width(String s,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return widths.width(s,p);}
 }

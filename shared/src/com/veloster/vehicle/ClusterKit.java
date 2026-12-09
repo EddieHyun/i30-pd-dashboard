@@ -143,12 +143,8 @@ abstract class ClusterKit {
     }
     protected void bold(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.DEFAULT_BOLD);}
     protected void mono(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.MONOSPACE);}
-    private final String[] wS=new String[16];private final float[] wSz=new float[16],wW=new float[16];private final Typeface[] wF=new Typeface[16];private int wNext;
-    /** As wide as text() draws it. The last 16 (text, size, face) are kept: names and units are the same words each frame
-     *  (the capsule floating window measured 11 a frame). Leaves p at face / size as before. */
-    protected float width(String str,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);
-        for(int i=0;i<16;i++)if(wF[i]==face&&wSz[i]==size&&str.equals(wS[i]))return wW[i];
-        float w=NumText.width(str,p);int i=wNext;wNext=(i+1)&15;wS[i]=str;wSz[i]=size;wF[i]=face;wW[i]=w;return w;}
+    private final NumText.Memo widths=new NumText.Memo();
+    protected float width(String str,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return widths.width(str,p);}   // as wide as text() draws it
     /** One line at x/baseline y inside width w; wider than that it flows (looping, with a gap) instead of ending in …. */
     protected void marquee(Canvas c,String str,float x,float y,float w,float size,int color,Typeface face,float pxPerSec){
         float tw=width(str,size,face);

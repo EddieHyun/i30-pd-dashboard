@@ -57,6 +57,14 @@ public final class NumText {
     static String str(char ch){return ch<128?CH[ch]:String.valueOf(ch);}
     /** The width the glyph takes in the layout: the digit or sign cell, else its own advance. */
     private static float slot(Cell c,Paint p,char ch){return ch>='0'&&ch<='9'?c.digit:sign(ch)?c.sign:own(c,p,ch);}
+    /** width() of the last 32 (text, face, size, scaleX) one renderer asked for: names, titles and units are the same words
+     *  each frame (the capsule floating window measured 11 a frame, 전체 조망 15). One per drawing thread. */
+    static final class Memo{
+        private final String[] s=new String[32];private final Typeface[] f=new Typeface[32];private final float[] sz=new float[32],sx=new float[32],w=new float[32];private int next;
+        float width(String t,Paint p){Typeface pf=p.getTypeface();float ps=p.getTextSize(),px=p.getTextScaleX();
+            for(int i=0;i<32;i++)if(f[i]==pf&&sz[i]==ps&&sx[i]==px&&t.equals(s[i]))return w[i];
+            float r=NumText.width(t,p);int i=next;next=(i+1)&31;s[i]=t;f[i]=pf;sz[i]=ps;sx[i]=px;w[i]=r;return r;}
+    }
     /** Width draw() gives s: the run in cells, the rest as measured. */
     public static float width(String s,Paint p){
         int n=run(s);if(n==0)return p.measureText(s);
