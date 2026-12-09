@@ -477,7 +477,7 @@ public final class UiText {
         EN.put("기록 보관 기간","Keep recordings for");
         EN.put("기록 시작","Start recording");
         EN.put("기록 실패","Recording failed");
-        EN.put("기록 없음","No recordings");
+        EN.put("기록 없음","No records yet");
         EN.put("기록 없음 · 눌러서 입력","No record · tap to enter");
         EN.put("기록 용량","Recording space");
         EN.put("기록 읽기 실패","Could not read the log");
