@@ -62,6 +62,7 @@ public final class UiText {
         EN.put("1번 인젝터 회로 낮음","Injector 1 circuit low");
         EN.put("1번 인젝터 회로 높음","Injector 1 circuit high");
         EN.put("1번 인젝터 회로 이상","Injector 1 circuit malfunction");
+        EN.put("1번 칸","Cell 1");
         EN.put("1분","1 min");
         EN.put("201 m (1/8마일)","201 m (1/8 mile)");
         EN.put("2단 기어비 불일치","Incorrect 2nd gear ratio");
@@ -71,6 +72,7 @@ public final class UiText {
         EN.put("2번 인젝터 회로 낮음","Injector 2 circuit low");
         EN.put("2번 인젝터 회로 높음","Injector 2 circuit high");
         EN.put("2번 인젝터 회로 이상","Injector 2 circuit malfunction");
+        EN.put("2번 칸","Cell 2");
         EN.put("3 × 2 보기","3 x 2 grid");
         EN.put("30일","30 days");
         EN.put("30초","30 s");
@@ -86,6 +88,7 @@ public final class UiText {
         EN.put("3번 인젝터 회로 낮음","Injector 3 circuit low");
         EN.put("3번 인젝터 회로 높음","Injector 3 circuit high");
         EN.put("3번 인젝터 회로 이상","Injector 3 circuit malfunction");
+        EN.put("3번 칸","Cell 3");
         EN.put("4 × 3 보기","4 x 3 grid");
         EN.put("40 km/h부터 110 km/h까지 바람·노면 소음만큼 크게","Louder from 40 to 110 km/h, to match wind and road noise");
         EN.put("4기통 · 2.0 터보 핫해치","Four · 2.0 turbo hot hatch");
@@ -100,11 +103,14 @@ public final class UiText {
         EN.put("4번 인젝터 회로 낮음","Injector 4 circuit low");
         EN.put("4번 인젝터 회로 높음","Injector 4 circuit high");
         EN.put("4번 인젝터 회로 이상","Injector 4 circuit malfunction");
+        EN.put("4번 칸","Cell 4");
         EN.put("5단 기어비 불일치","Incorrect 5th gear ratio");
         EN.put("5도 위로","Up a fifth");
+        EN.put("5번 칸","Cell 5");
         EN.put("5분","5 min");
         EN.put("60 °C 아래 한계 · 이름을 누르면 기본값","Limit below 60 °C · tap the name for the default");
         EN.put("60초","60 s");
+        EN.put("6번 칸","Cell 6");
         EN.put("7일","7 days");
         EN.put("80→120 km/h","80→120 km/h");
         EN.put("80년대","80s");
@@ -235,12 +241,15 @@ public final class UiText {
         EN.put("V8 플랫플레인","V8 flat-plane");
         EN.put("Wi-Fi 끄기 실패/시간 초과. 백업을 보존했습니다. 원상복구하세요.","Wi-Fi shutdown failed or timed out. Backup retained; restore the original settings.");
         EN.put("Wi-Fi/AP 상태가 안정된 꺼짐/켜짐 상태가 아닙니다. 변경하지 않았습니다.","Wi-Fi/AP is not in a stable on/off state. No changes were made.");
+        EN.put("Wi-Fi에서 자동 받기","downloads by itself on Wi-Fi");
         EN.put("XY · 잔상 3 s","XY · 3 s afterglow");
         EN.put("e-LSD 수치","e-LSD value");
         EN.put("i30 PD 내비 전용","i30 PD navi only");
         EN.put("i30 PD 포팅","i30 PD port");
-        EN.put("i30 세컨드 디스플레이 페이지","i30 second display page");
-        EN.put("i30 폰 앱 기록","i30 phone app record");
+        EN.put("i30 보조화면","i30 Second Display");
+        EN.put("i30 보조화면 기록","i30 Second Display record");
+        EN.put("i30 보조화면 업데이트","i30 Second Display update");
+        EN.put("i30 보조화면 페이지","i30 Second Display page");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
         EN.put("sha256 다름","sha256 differs");
         EN.put("Λ RPM·속도계","Λ rpm and speed");
@@ -318,8 +327,8 @@ public final class UiText {
         EN.put("거리","Distance");
         EN.put("거리  ","Dist  ");
         EN.put("거리 %d m × ","Distance %d m × ");
-        EN.put("거절","Refused");
-        EN.put("거절 ·","Refused ·");
+        EN.put("거부","Refused");
+        EN.put("거부 ·","Refused ·");
         EN.put("건너뛰기","Skip");
         EN.put("검색 실패","Search failed");
         EN.put("검색 요청 거부됨","Scan refused");
@@ -351,7 +360,6 @@ public final class UiText {
         EN.put("계기 + 목록","Dial + list");
         EN.put("계기 묶음","Dials");
         EN.put("계기판","Dashboard");
-        EN.put("계기판 APK · 묶음 아님","Dashboard APK · not a bundle");
         EN.put("계기판 따라","Follow the screen");
         EN.put("계기판 따라 = 지금 계기판 화면의 스킨 (스킨이 없는 화면은 기본)","Follow the screen = the skin of the dashboard screen (Default where it has none)");
         EN.put("계기판 따라: 지금 계기판 화면과 같은 스킨","Follow the screen: the same skin as the dashboard screen");
@@ -417,6 +425,7 @@ public final class UiText {
         EN.put("구간","bins");
         EN.put("구간 시간","Stage time");
         EN.put("구간 아래에서 가속하면 측정","starts when you accelerate through the range");
+        EN.put("구간단속","Zone");
         EN.put("구동력 kN","Wheel force kN");
         EN.put("구성(코딩) 안 됨","Not configured (coded)");
         EN.put("권한 거부됨 · 검색 불가","Permission denied · can't search");
@@ -624,6 +633,7 @@ public final class UiText {
         EN.put("다른 OBD 장치와 겹침?","Another OBD device?");
         EN.put("다른 방법","Other way");
         EN.put("다른 방향 그대로","the other orientation stays");
+        EN.put("다른 버전","Other version");
         EN.put("다른 순정 파일로 만든 패치 · 다시 설치하세요","Made from other factory files · install again");
         EN.put("다른 앱","Another app");
         EN.put("다른 업데이트","Other update");
@@ -650,6 +660,8 @@ public final class UiText {
         EN.put("단","gear");
         EN.put("단 = 워프 단계","gear = warp stage");
         EN.put("단선","Open circuit");
+        EN.put("단속","Camera");
+        EN.put("단속 표시 칸","Speed camera slot");
         EN.put("단수","Gear");
         EN.put("단수 중심","Gear centre");
         EN.put("단위","Units");
@@ -802,6 +814,7 @@ public final class UiText {
         EN.put("맑음","Clear");
         EN.put("맞춤 소리 화면","Match-sound screens");
         EN.put("매끄러움","Smooth");
+        EN.put("맨 아래 칸","Last cell");
         EN.put("멈추면 다음 운행 준비","Stop to ready the next trip");
         EN.put("멈춤","Stop");
         EN.put("메모리 오류","Memory error");
@@ -835,13 +848,12 @@ public final class UiText {
         EN.put("묶음 깨짐","Bundle damaged");
         EN.put("문 열림","Door open");
         EN.put("문의 때 이 파일 첨부 · 연락처·메시지·위치 좌표 지움","Attach this file when asking · contacts, messages and locations removed");
-        EN.put("문제 알리기","Report a problem");
+        EN.put("문제 신고","Report a problem");
         EN.put("미니멀","Minimal");
         EN.put("미드나이트 퍼플","Midnight Purple");
         EN.put("미등","Position lamps");
         EN.put("미디어 소스 · 차에서 무음","Media source · silent in car");
         EN.put("미러 접기","Fold mirrors");
-        EN.put("미리 받는 중","Downloading ahead");
         EN.put("미리 발을 떼면 더 아낍니다","Lift off earlier to save more");
         EN.put("미리듣기","Preview");
         EN.put("미리듣기 — ▶","Preview — ▶");
@@ -961,6 +973,7 @@ public final class UiText {
         EN.put("보내기 중지","Stop sending");
         EN.put("보내는 중","Sending");
         EN.put("보낸 부분은 차에 남음 · 다시 누르면 이어서 보내기","The car keeps what was sent · tap again to resume");
+        EN.put("보낼 버전","To send");
         EN.put("보낼 수 없음","Cannot send");
         EN.put("보냄","Sent");
         EN.put("보정 토크","Corrected torque");
@@ -1092,8 +1105,10 @@ public final class UiText {
         EN.put("상향등","High beam");
         EN.put("새 기기","New device");
         EN.put("새 버전","New version");
+        EN.put("새 버전 받기","Download update");
         EN.put("새 버전 있음","Update available");
         EN.put("새 버전 자동 확인","Auto-check for updates");
+        EN.put("새 버전 확인","Check for updates");
         EN.put("새 업데이트","New update");
         EN.put("새 페이지","New page");
         EN.put("새로 시작","Start fresh");
@@ -1421,7 +1436,6 @@ public final class UiText {
         EN.put("연결 시 기록","Record on connect");
         EN.put("연결 시 이어서 보내기","resumes when connected");
         EN.put("연결 시 전송","Sent on connect");
-        EN.put("연결 시 표시","Shown when connected");
         EN.put("연결 안 됨","Not connected");
         EN.put("연결 안내","Connection guide");
         EN.put("연결 점검","Connections");
@@ -1666,6 +1680,7 @@ public final class UiText {
         EN.put("이벤트 후 신호 이상","Signal incorrect after event");
         EN.put("이서윤체","LeeSeoyun");
         EN.put("이전","Previous");
+        EN.put("이전 버전","Older version");
         EN.put("이전 시험 백업이 남아 있습니다. 먼저 원상복구하세요.","A previous test backup remains. Restore the original settings first.");
         EN.put("인제 스피디움","Inje Speedium");
         EN.put("인천","Incheon");
@@ -1801,7 +1816,7 @@ public final class UiText {
         EN.put("정비 기록","Service records");
         EN.put("정상","Normal");
         EN.put("정속 주행","Steady cruise");
-        EN.put("정식","release");
+        EN.put("정식","Stable");
         EN.put("정지","Stops");
         EN.put("정지 유지 · 곧 트리 시작","Hold still · tree starting");
         EN.put("정지에서 출발","Launch from a stop");
@@ -1989,12 +2004,13 @@ public final class UiText {
         EN.put("차 설정 전체 · 기록·정비 제외","All car settings · no records or service");
         EN.put("차 설정값으로 시작","Starting from the car's settings");
         EN.put("차 앱 버전","Car app version");
-        EN.put("차 앱 새 버전","Car app update");
+        EN.put("차 앱 업데이트","Car app update");
         EN.put("차 업데이트","Car update");
         EN.put("차 업데이트 내역","Car update history");
         EN.put("차 연결","Car link");
         EN.put("차 연결 중 · 데모 불가","Connected to the car · no demo");
         EN.put("차 연결 중 · 재생 불가","Connected to the car · no replay");
+        EN.put("차 연결 후 보내기","Send once the car is connected");
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");
         EN.put("차 화면에서 설치 확인","Confirm on the car screen");
@@ -2009,6 +2025,7 @@ public final class UiText {
         EN.put("차량 정보를 기다리는 중이에요","Waiting for the car");
         EN.put("차량 표시 상태 확인 실패 · 계기판 버튼으로 다시","Display state unknown · reopen with the dashboard button");
         EN.put("차량 표시 제한 · 계기판 열 수 없음","Display limited by the car · dashboard unavailable");
+        EN.put("차량으로 설치 파일 보내기","Send update to car");
         EN.put("차로 변경","Change lane");
         EN.put("차로 보내기","Send to car");
         EN.put("차를 찾지 못함","Car not found");
@@ -2021,6 +2038,7 @@ public final class UiText {
         EN.put("차속 센서 이상","Vehicle speed sensor malfunction");
         EN.put("차속 신호 이상","Vehicle speed signal fault");
         EN.put("차에 복원","Restore to car");
+        EN.put("차에 설치됨","On the car");
         EN.put("차에 연결","Connect to car");
         EN.put("차에서 받기 안 됨","The car cannot receive");
         EN.put("차에서 받을 수 없음","The car cannot receive");
@@ -2244,9 +2262,7 @@ public final class UiText {
         EN.put("파일","File");
         EN.put("파일 · 서명 목록 없음","File · no signature list");
         EN.put("파일 선택 앱 없음","No file picker");
-        EN.put("파일 오류","File error");
         EN.put("파일 확인 실패","File check failed");
-        EN.put("파일에서 보내기","Send from file");
         EN.put("판","Rev");
         EN.put("판 확인","version");
         EN.put("판정 로직상 고장","Algorithm-based failure");
@@ -2278,8 +2294,8 @@ public final class UiText {
         EN.put("페어링 진행 중","Pairing in progress");
         EN.put("페어링된 기기","Paired devices");
         EN.put("페어링된 기기 없음","No paired devices");
-        EN.put("페어링된 폰 고르기 · 세컨드 디스플레이 앱","Pick a paired phone · Second display app");
-        EN.put("페어링된 폰 없음 · 폰 앱 [차에 연결]로 먼저","No paired phone · pair with the phone app's Connect to car first");
+        EN.put("페어링된 폰 고르기 · i30 보조화면","Pick a paired phone · i30 Second Display");
+        EN.put("페어링된 폰 없음 · i30 보조화면 [차에 연결]로 먼저","No paired phone · pair with i30 Second Display's Connect to car first");
         EN.put("페어링됨","Paired");
         EN.put("페어링만 · 연결은 각 앱에서","Pairing only · connect in each app");
         EN.put("페이지","Pages");
@@ -2298,7 +2314,6 @@ public final class UiText {
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
         EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
-        EN.put("폰 앱","Phone app");
         EN.put("폰 연결","Phone link");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");

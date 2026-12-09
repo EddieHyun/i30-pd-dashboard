@@ -57,7 +57,7 @@ i30pd-installer-windows.zip             i30pd-installer-mac.zip           i30pd-
 
 | 콘솔 | 창 |
 |---|---|
-| 번호 1) 안정화 · 2) 테스트 | [받을 버전] 라디오 + [설치] (`-Channel stable\|test`) |
+| 번호 1) 정식 · 2) 테스트 | [받을 버전] 라디오 + [설치] (`-Channel stable\|test`) |
 | 번호 3) 진단 기록 · `진단기록.cmd` | [진단 기록] (`-Diag`), 끝나면 [파일 보기] |
 | 번호 4) · 5) 시동 안내 화면 | [시동 안내 화면 (고급)]의 [4번: 10초 → 1초] · [5번: 원래대로] (`-BootFast` · `-BootFastRemove`) |
 | `삭제.cmd` | [삭제] (`-Uninstall`). 창에서는 잘못 누르기 쉬워 한 번 먼저 묻는다 |
@@ -66,7 +66,7 @@ i30pd-installer-windows.zip             i30pd-installer-mac.zip           i30pd-
 | 그 밖의 [Y/n] 질문 | 설치기가 `@@ASK`를 내면 예/아니오 창(바로 앞에 찍힌 안내 줄을 함께 보여 줌) |
 | 시작할 때 새 설치기 묻기 | 창이 뜰 때 `-CheckUpdate`가 `@@UPDATE <버전>`을 내면 [업데이트] 단추 → `-Gui -Update`가 설치기 파일을 바꾸고 `@@OPEN <새 i30 PD 설치>` → 창이 그것을 열고 닫힌다 |
 
-- `-Gui` 상태 줄: `@@STEP <제목>` `@@WAIT <초> <안내>` `@@ASK <질문>`(표준 입력에서 y/n 한 줄) `@@FILE <경로>` `@@DONE ok|fail <내용>`. `-Gui`는 번호·Enter를 묻지 않고(채널이 없으면 안정화) 차를 5분까지 기다리며, 시작할 때의 새 설치기 확인을 건너뛴다(창의 [업데이트]가 맡음). 질문의 답은 묻는 때에만 ASCII 바이트로 쓴다(원작 a2f08a1: 미리 쓰면 adb가 읽어 갈 수 있고, UTF-8 콘솔에서는 BOM이 붙는다).
+- `-Gui` 상태 줄: `@@STEP <제목>` `@@WAIT <초> <안내>` `@@ASK <질문>`(표준 입력에서 y/n 한 줄) `@@FILE <경로>` `@@DONE ok|fail <내용>`. `-Gui`는 번호·Enter를 묻지 않고(채널이 없으면 정식) 차를 5분까지 기다리며, 시작할 때의 새 설치기 확인을 건너뛴다(창의 [업데이트]가 맡음). 질문의 답은 묻는 때에만 ASCII 바이트로 쓴다(원작 a2f08a1: 미리 쓰면 adb가 읽어 갈 수 있고, UTF-8 콘솔에서는 BOM이 붙는다).
 - **Windows**: `i30 PD 설치.cmd`는 한 줄로 `powershell -STA -WindowStyle Hidden -File files\gui.ps1`을 부른다(그 앞에 `files\gui.ps1`이 없고 옆에 `install.ps1`이 있으면 `-Migrate`, 위 "옛 구조 설치기의 자동 업데이트"). cmd 창은 PowerShell이 뜨자마자 숨기므로 아주 잠깐만 깜빡인다(.cmd로는 이보다 줄일 수 없다. .vbs는 백신·Windows 정책에 막히기 쉬워 쓰지 않음). 한 줄로 둔 것은 [업데이트]가 실행 중인 .cmd를 바꿔도 cmd가 파일을 다시 읽지 않게 하려는 것. `gui.ps1`은 Windows 기본 PowerShell 5.1 + WinForms, 맑은 고딕, UTF-8 BOM + CRLF.
 - **맥**: 설치기 ZIP은 Windows에서 만들고 `osacompile`은 맥에만 있어 `.app`을 미리 넣을 수 없다. 그래서 `i30 PD 설치.command`가 열 때마다 맥 기본 `osacompile -l JavaScript -s`로 `files/gui.js`를 같은 폴더(맨 위)의 `i30 PD 설치.app`으로 만들어 연다(1초 안팎). 그 맥에서 만든 앱이라 격리 표시가 없어 Gatekeeper가 앱을 다시 묻지 않고, 맥용 CI·서명이 필요 없다. 업데이트로 `gui.js`가 바뀌면 `@@OPEN`이 `i30 PD 설치.command`를 가리켜 앱을 새로 만든다. 앱은 자기 옆 `files/`의 `설치.command`를 돌린다(폴더 밖으로 옮기면 못 찾는다). 맥 창은 실제 맥에서 아직 확인하지 못했다.
 - **리눅스**: 창 없음(콘솔만). 리눅스 ZIP은 그대로.
@@ -74,7 +74,7 @@ i30pd-installer-windows.zip             i30pd-installer-mac.zip           i30pd-
 
 ## USB 업데이트 메모리 만들기 (6번, `-UsbStick`, 맥·리눅스 `--usb-stick`)
 
-차에 꽂기만 하면 되는 USB 메모리를 만든다([`docs/USB_UPDATE.md`](../../docs/USB_UPDATE.md)). adb·차 연결은 쓰지 않는다. 번호 메뉴는 6을 고른 뒤 버전(1 안정화 · 2 테스트)을 한 번 더 묻는다. `-UsbStick`일 때는 adb 준비보다 먼저 돈다(그래서 adb 준비 단계가 버전 고르기 뒤로 옮겨졌다).
+차에 꽂기만 하면 되는 USB 메모리를 만든다([`docs/USB_UPDATE.md`](../../docs/USB_UPDATE.md)). adb·차 연결은 쓰지 않는다. 번호 메뉴는 6을 고른 뒤 버전(1 정식 · 2 테스트)을 한 번 더 묻는다. `-UsbStick`일 때는 adb 준비보다 먼저 돈다(그래서 adb 준비 단계가 버전 고르기 뒤로 옮겨졌다).
 
 1. 고른 채널 릴리스(GitHub API `releases/latest` · `releases/tags/test`)에서 `i30-usb-update.zip`을 찾는다. 없으면(v1.21.0 이하 정식) "이 버전에는 아직 없습니다 + 할 일"로 끝낸다(종료 코드 2). 받은 ZIP은 릴리스 정보의 크기·SHA-256과 맞아야 하고, 풀어서 `manifest.txt`의 `app=` 줄마다 그 APK의 크기·SHA-256이 맞아야 한다. 서명(`manifest.sig`)은 차의 '내 앱'이 확인한다(PC에는 공개키가 없어도 된다).
 2. **USB 메모리 고르기**: 이동식 USB 디스크만 보인다.
@@ -89,7 +89,7 @@ i30pd-installer-windows.zip             i30pd-installer-mac.zip           i30pd-
 5. 복사한 뒤 USB의 파일을 다시 읽어 SHA-256을 비교하고, 안전하게 꺼내기와 차에서 할 일(시동 켬 · 정차 · 꽂기 · [설치] → [지금 설치] · 안 뜨면 '내 앱' → USB 업데이트)을 보인다.
 
 - **리눅스**: 디스크는 건드리지 않는다. 1번까지 한 뒤 확인한 `i30-update` 폴더를 `~/i30-usb-update/`에 만들고 FAT32 USB 메모리 맨 위에 복사하라고 안내한다(배포판마다 마운트·포맷 도구가 달라서).
-- 시험: `test/run.sh`가 가짜 디스크(`test/fakedisks.py`, 목록은 `I30PD_DISKS` JSON, 가짜 `diskpart.cmd`(`I30PD_DISKPART`)·`diskutil`(`I30PD_DISKUTIL`))로 내장·외장 하드·부팅 디스크 제외, FAT32 복사만(다른 파일 유지·예전 폴더 바꿈), 두 번 [예] 뒤 포맷, 64 GB(Windows `size=32000`), 두 번째에 아니오, `-Yes`는 포맷 안 함, USB 없음, 안정화에 번들 없음, 변조된 번들을 본다. 실제 디스크는 포맷하지 않는다. Windows 창은 `VN_GUI_AUTORUN=usb`로 단추를 누른다.
+- 시험: `test/run.sh`가 가짜 디스크(`test/fakedisks.py`, 목록은 `I30PD_DISKS` JSON, 가짜 `diskpart.cmd`(`I30PD_DISKPART`)·`diskutil`(`I30PD_DISKUTIL`))로 내장·외장 하드·부팅 디스크 제외, FAT32 복사만(다른 파일 유지·예전 폴더 바꿈), 두 번 [예] 뒤 포맷, 64 GB(Windows `size=32000`), 두 번째에 아니오, `-Yes`는 포맷 안 함, USB 없음, 정식에 번들 없음, 변조된 번들을 본다. 실제 디스크는 포맷하지 않는다. Windows 창은 `VN_GUI_AUTORUN=usb`로 단추를 누른다.
 - 실제 맥(`diskutil` 출력 키, eraseDisk, Finder 꺼내기)과 실제 Windows USB 메모리(diskpart·UAC)는 아직 확인하지 못했다.
 
 ## 글꼴 팩 (선택, 기본 안 넣음, owner 2026-12-09)
@@ -140,7 +140,7 @@ APK에 없는 추가 글꼴 8종(`scripts/fontpack.py`, [`docs/FONTS.md`](../../
 
 ## 동작
 
-- **버전 선택** — 시작할 때 `1) 안정화(권장)` / `2) 테스트` 를 묻는다(Enter = 안정화, `-Yes` 도 안정화). 안정화는 공개 레포의 **최신 정식 릴리스**(`releases/latest/download`), 테스트는 **`test` 태그 사전 배포**(`releases/download/test`, 실차 검증 전 새 기능)에서 받는다. `-Channel stable|test`(맥 `--channel`)로 묻지 않고 고를 수 있다. 사전 배포는 `latest` 에 잡히지 않아 안정화 사용자에게 섞이지 않는다. 고르기 전에 GitHub 릴리스 API(`releases/latest`, `releases/tags/test`)에서 버전·날짜(테스트는 대시보드 APK를 마지막으로 바꾼 날)를 받아 두 줄 옆에 보여 주고, 고른 뒤 노트를 요약해 보여 준다: 소제목(`###` 또는 `**굵은 줄**`)마다 첫 항목의 첫 문장, 설치·서명 절이나 테스트 노트의 지난 기록(`> `)에서 멈춤, 최대 6개(휴대폰 앱 4개). 세 설치기가 같은 규칙(`install.ps1` NotesSummary, `설치.command` JXA, 휴대폰 앱 `Flow.summary` + FlowTest). 못 받으면 안내만 빠진다.
+- **버전 선택** — 시작할 때 `1) 정식(권장)` / `2) 테스트` 를 묻는다(Enter = 정식, `-Yes` 도 정식). 정식은 공개 레포의 **최신 정식 릴리스**(`releases/latest/download`), 테스트는 **`test` 태그 사전 배포**(`releases/download/test`, 실차 검증 전 새 기능)에서 받는다. `-Channel stable|test`(맥 `--channel`)로 묻지 않고 고를 수 있다. 사전 배포는 `latest` 에 잡히지 않아 정식 사용자에게 섞이지 않는다. 고르기 전에 GitHub 릴리스 API(`releases/latest`, `releases/tags/test`)에서 버전·날짜(테스트는 대시보드 APK를 마지막으로 바꾼 날)를 받아 두 줄 옆에 보여 주고, 고른 뒤 노트를 요약해 보여 준다: 소제목(`###` 또는 `**굵은 줄**`)마다 첫 항목의 첫 문장, 설치·서명 절이나 테스트 노트의 지난 기록(`> `)에서 멈춤, 최대 6개(휴대폰 앱 4개). 세 설치기가 같은 규칙(`install.ps1` NotesSummary, `설치.command` JXA, 휴대폰 앱 `Flow.summary` + FlowTest). 못 받으면 안내만 빠진다.
 - **APK** 를 폴더 옆에서 먼저 찾고, 없으면 **고른 버전의 공개 릴리스에서 받는다**(기본 `github.com/sung9155/i30-pd-dashboard/releases/latest/download/*.apk` — 소스 레포는 비공개라도 상관없다). 받은 파일이 APK(ZIP, `PK` 시그니처)인지 확인해 404 안내문 등을 거른다. 받기 실패하면 "APK 를 옆에 두거나 · `-ApkBase <공개 URL>` 지정" 하라고 알려 준다. base URL 은 `-ApkBase` 로 바꿀 수 있다.
 - **ADB** 를 이 순서로 찾는다: `files\platform-tools\adb.exe` → `files\adb.exe` → 맨 위(`i30 PD 설치` 옆)의 `platform-tools\adb.exe` → `adb.exe` → `PATH`. 모두 없으면 묻고 나서 Google 공식 주소(`dl.google.com/.../platform-tools-latest-windows.zip`)에서 받아 `files`에 푼다. platform-tools 는 레포에 재배포하지 않는다.
 - **차에만 설치.** `adb devices -l` 에서 `product:pd_kr` 이고 상태가 `device` 인 기기만 쓴다. 휴대폰 등 다른 기기는 "차가 아닌 기기만 보입니다" 라고 알리고 건드리지 않는다.
@@ -176,7 +176,7 @@ APK에 없는 추가 글꼴 8종(`scripts/fontpack.py`, [`docs/FONTS.md`](../../
 2. `/system/app/HKMC_SystemUI.apk`·`.odex`를 받아 SHA-256이 확인된 빌드(V141)인지 본다. 아니면 지우고 종료 코드 3(차는 그대로).
 3. `/system/framework`의 odex 11개를 받는다.
 4. Java 11+를 찾고(설치기 폴더의 `jre17` → PATH) 없으면 Eclipse Temurin 17 JRE를 해시 확인 후 받는다(Windows x64, macOS x64·arm64, 리눅스 x64·aarch64).
-   도구(baksmali·smali·apksig·AOSP 테스트 키)는 해시 고정, 빌더 `i30pd-consent-fast.jar`는 공개 릴리스(안정화, 없으면 test)에서 받는다.
+   도구(baksmali·smali·apksig·AOSP 테스트 키)는 해시 고정, 빌더 `i30pd-consent-fast.jar`는 공개 릴리스(정식, 없으면 test)에서 받는다.
 5. 빌더 실행 → push → `pm install -r` → `/data/app`·versionCode 18 확인. 받은 원본과 결과 APK는 성공·실패 모두 PC에서 지운다.
 - 되돌리기는 `adb uninstall com.android.systemui`(업데이트만 지움). `삭제`도 깔려 있으면 함께 되돌릴지 묻는다(`-Yes`면 되돌림).
 - 시험 인자: `-JavaPath <java>` `-ToolDir <도구 폴더>`(맥·리눅스 `--java` `--tool-dir`). `test/run.sh`는 `BOOT_CAP`(실제 원본 캡처)·`BOOT_TOOLS`·`BOOT_JAVA`가 있으면 설치·이미 설치·삭제 시 되돌림·모르는 빌드·되돌리기를 시험한다.
@@ -185,7 +185,7 @@ APK에 없는 추가 글꼴 8종(`scripts/fontpack.py`, [`docs/FONTS.md`](../../
 
 exe 가 아니므로 빌드 단계가 없다. APK 는 **공개 배포 레포 [`sung9155/i30-pd-dashboard`](https://github.com/sung9155/i30-pd-dashboard) 의 릴리스**로 나간다(소스 레포는 비공개라도 됨).
 
-**릴리스 낼 때** — `i30pd_port/app/` 의 `dashboard-i30pd-platform.apk` · `myapps-i30pd-platform.apk` 를 릴리스 에셋으로 올린다. 파일명을 그대로 두면 안정화는 `releases/latest/download/...`(최신 정식 릴리스), 테스트는 `releases/download/test/...`(`test` 사전 배포)를 받는다. (예전 `i30pd-installer.exe` 에셋은 더 안 쓰니 새 릴리스엔 빼도 된다.)
+**릴리스 낼 때** — `i30pd_port/app/` 의 `dashboard-i30pd-platform.apk` · `myapps-i30pd-platform.apk` 를 릴리스 에셋으로 올린다. 파일명을 그대로 두면 정식은 `releases/latest/download/...`(최신 정식 릴리스), 테스트는 `releases/download/test/...`(`test` 사전 배포)를 받는다. (예전 `i30pd-installer.exe` 에셋은 더 안 쓰니 새 릴리스엔 빼도 된다.)
 
 **설치기 ZIP** — `python scripts/release.py installers stable --out DIR`(테스트 배포는 `test`)이 ZIP 3개(`i30pd-installer-windows/mac/linux.zip`)를 만들고 채널을 스크립트에 적는다. 정식은 그 릴리스에(`release.py stable --asset 이름=경로`를 3개 모두), 테스트는 `gh release upload test DIR/*.zip --clobber`로 올린다. 손으로 묶으면 채널이 `stable`로 남아, 테스트 ZIP 사용자도 정식 릴리스만 보게 된다. 설치기를 고칠 때마다 설치기 버전(날짜)을 올려야 업데이트가 뜬다.
 

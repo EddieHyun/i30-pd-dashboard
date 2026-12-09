@@ -214,7 +214,7 @@ final class CarUpdateUi {
                 String st=up.send(k,b,300000);
                 resume=false;up.note(k,"phone rtt "+a.rtt+" ms");
                 Log.i(MainActivity.TAG,"BTUP car says "+st);}
-            catch(CarUpdate.Refused e){resume=false;msg="거절 · "+e.getMessage();picked.apk.delete();}
+            catch(CarUpdate.Refused e){resume=false;msg="거부 · "+e.getMessage();picked.apk.delete();}
             catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);msg=up.stop?"중지됨 · 보낸 부분은 차에 남음":a.link==null?"연결 끊김 · 연결 시 이어서 보내기":"실패 · "+e.getMessage();if(up.stop)resume=false;}
             catch(InterruptedException e){resume=false;}
             finally{refresh();}}});

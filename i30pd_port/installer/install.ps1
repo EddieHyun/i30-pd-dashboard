@@ -7,18 +7,18 @@
   무서명 .exe 가 SmartScreen/백신에 막히던 문제를 없애려고 배치 + PowerShell 로 바꿨다. powershell.exe 는
   Microsoft 서명본이라 SmartScreen 평판 차단이 없고, .cmd 는 파란 차단창 없이 노란 경고 한 번만 뜬다.
 
-  버전: 시작할 때 안정화(최신 정식 릴리스, 실차 확인) / 테스트('test' 사전 배포, 실차 검증 전) / 진단 기록 모으기 중 고른다.
-  테스트 인자: -AdbPath <adb 경로>  -Channel stable|test  -Yes(확인 모두 예, 대기/프롬프트 생략, 안정화)  -Uninstall(두 앱 삭제)
+  버전: 시작할 때 정식(최신 릴리스, 실차 확인) / 테스트('test' 사전 배포, 실차 검증 전) / 진단 기록 모으기 중 고른다.
+  테스트 인자: -AdbPath <adb 경로>  -Channel stable|test  -Yes(확인 모두 예, 대기/프롬프트 생략, 정식)  -Uninstall(두 앱 삭제)
               -Diag(설치하지 않고 진단 기록 파일만 만든다)
               -BootFast(시동 안내 화면 10초 → 1초: 이 차의 순정 SystemUI를 이 PC에서 고쳐 설치) -BootFastRemove(순정으로 되돌리기)
               -UsbStick(차에 꽂을 USB 업데이트 메모리 만들기: -Channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 UsbStickMake)
               -Launch dash|hub(설치된 계기판·'내 앱'을 차 화면에 띄우기만: 아이콘·바로가기가 사라졌을 때. 아래 $LaunchApps)
               -Fonts(글꼴 팩도 넣기: 묻지 않고 예. 설치는 차 /sdcard, -UsbStick은 USB 메모리. 아래 FontPackGet)
               시험용: -JavaPath <java.exe> -ToolDir <도구 폴더(받기 생략)>
-  새 설치기: 시작할 때 이 설치기가 나온 릴리스($InstallerChannel: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
+  새 설치기: 시작할 때 이 설치기가 나온 릴리스($InstallerChannel: 정식 = 최신 릴리스, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
              묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
   -Migrate: 옛 구조(모든 파일이 한 폴더)를 files 폴더로 정리만 하고 끝낸다(아래 '옛 구조 정리', "i30 PD 설치.cmd"가 부른다).
-  창 설치기(gui.ps1)용: -Gui  번호·Enter를 묻지 않고(-Channel이 없으면 안정화) 차를 스스로 기다리며, 줄 단위로 찍고 아래 상태 줄을 낸다.
+  창 설치기(gui.ps1)용: -Gui  번호·Enter를 묻지 않고(-Channel이 없으면 정식) 차를 스스로 기다리며, 줄 단위로 찍고 아래 상태 줄을 낸다.
               @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(표준 입력에서 y/n 한 줄을 읽음)  @@FILE <경로>  @@DONE ok|fail <내용>
               새 설치기는 창의 [업데이트]가 맡는다: -CheckUpdate(더 새것이면 '@@UPDATE <버전>' 한 줄) · -Gui -Update(묻지 않고 바꾼 뒤
               '@@OPEN <새 i30 PD 설치.cmd>'). -Gui일 때 시작할 때의 새 설치기 확인은 건너뛴다.
@@ -126,7 +126,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-12-09b'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-12-09c'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -135,7 +135,7 @@ $LowBuild = 'eng.vmadmin.20260114.084725'
 $OldBuild = 'eng.vmadmin.20240205.105401'   # 블루링크 D-Audio Plus 2024-02 빌드 — 2026-11-03 같은 차종 실차에서 설치·값 확인
 $PT_URL = 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip'
 $USB_URL = 'https://dl.google.com/android/repository/usb_driver_r13-windows.zip'
-# APK를 폴더에서 못 찾으면 공개 배포 레포에서 받는다: 안정화 = 최신 정식 릴리스, 테스트 = 'test' 사전 배포(덮어쓰며 갱신).
+# APK를 폴더에서 못 찾으면 공개 배포 레포에서 받는다: 정식 = 최신 릴리스, 테스트 = 'test' 사전 배포(덮어쓰며 갱신).
 $Releases = 'https://github.com/sung9155/i30-pd-dashboard/releases'
 $Api = $(if($env:I30PD_API){ $env:I30PD_API.TrimEnd('/') } else { 'https://api.github.com/repos/sung9155/i30-pd-dashboard/releases' })   # I30PD_API: 시험용
 $Apps = @(
@@ -285,7 +285,7 @@ Note '책임은 본인에게 있습니다. 모든 작업은 정차 · 시동 켠
 Note "기록: $Log" DarkGray
 
 # --- 새 설치기 (막지는 않는다) ------------------------------------------------------
-# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 Windows ZIP(i30pd-installer-windows.zip)을 받아, 릴리스 정보의 크기·SHA-256과
+# 이 설치기가 나온 릴리스(정식 = 최신 릴리스, 테스트 = 'test')의 Windows ZIP(i30pd-installer-windows.zip)을 받아, 릴리스 정보의 크기·SHA-256과
 # 맞고 풀어서 files\install.ps1·설치.cmd가 있을 때만 그 안의 $InstallerVersion과 비교한다. 더 새것이면 묻고, 예면 ZIP을 푼 폴더($TOP)의
 # 파일을 같은 자리에 바꾸고 같은 인자로
 # 다시 시작한다. 인터넷이 없거나 무엇이든 틀리면 지금 설치기로 계속한다(platform-tools·APK 등 다른 파일은 건드리지 않는다).
@@ -294,7 +294,7 @@ function SelfUpdate(){
   if($Gui -and -not $Update){ return }   # 창 설치기: 창의 [업데이트] 단추가 맡는다
   # 창의 [업데이트](-Update): 무엇이든 틀리면 멈춰 창에 알린다. 창이 뜰 때의 확인(-CheckUpdate): 조용히 끝낸다.
   function Skip($m){ if($Update){ Die $m 2 }; if($CheckUpdate){ exit 0 } }
-  $ch =$(if($InstallerChannel -eq 'test'){ '테스트' } else { '안정화' })
+  $ch =$(if($InstallerChannel -eq 'test'){ '테스트' } else { '정식' })
   $up = Join-Path $LogDir 'update'; $zip = Join-Path $up 'installer.zip'; $dir = Join-Path $up 'new'
   try {
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}   # TLS 1.2 on older Windows
@@ -396,8 +396,8 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
   if($Channel -ne 'stable' -and $Channel -ne 'test'){
     if($Yes -or $Gui){ $Channel = 'stable' } else {
       Head '받을 버전'
-      Note ('  1) 안정화 (권장)' + $(if($Rel.stable){ " $($Rel.stable.title)" }) + ' — 실차에서 확인된 버전') Gray
-      Note ('  2) 테스트' + $(if($Rel.test){ " $($Rel.test.title)" }) + ' — 새 기능, 아직 실차 검증 전. 문제가 있으면 안정화로 다시 설치하면 됩니다') Gray
+      Note ('  1) 정식 (권장)' + $(if($Rel.stable){ " $($Rel.stable.title)" }) + ' — 실차에서 확인된 버전') Gray
+      Note ('  2) 테스트' + $(if($Rel.test){ " $($Rel.test.title)" }) + ' — 새 기능, 아직 실차 검증 전. 문제가 있으면 정식으로 다시 설치하면 됩니다') Gray
       Note '  3) 진단 기록 모으기 — 설치하지 않고, 문제를 알릴 때 보낼 파일만 만듭니다' Gray
       Note '  4) 시동 안내 화면 10초 → 1초 — 순정 시스템 화면(SystemUI)을 이 PC에서 고쳐 설치합니다 (내비 업데이트 전엔 5번으로 되돌리기)' Gray
       Note '  5) 시동 안내 화면 원래대로 — 4번을 되돌립니다' Gray
@@ -408,7 +408,7 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
       elseif($r -eq '3'){ $Diag = $true } elseif($r -eq '4'){ $BootFast = $true } elseif($r -eq '5'){ $BootFastRemove = $true }
       elseif($r -eq '6'){
         $UsbStick = $true
-        $r = (Read-Host ('USB 메모리에 넣을 버전: 1) 안정화' + $(if($Rel.stable){ " $($Rel.stable.title)" }) + '  2) 테스트' + $(if($Rel.test){ " $($Rel.test.title)" }) + '  [1]')).Trim()
+        $r = (Read-Host ('USB 메모리에 넣을 버전: 1) 정식' + $(if($Rel.stable){ " $($Rel.stable.title)" }) + '  2) 테스트' + $(if($Rel.test){ " $($Rel.test.title)" }) + '  [1]')).Trim()
         $Channel = $(if($r -eq '2'){ 'test' } else { 'stable' })
       }
       else { $Channel = $(if($r -eq '2'){ 'test' } else { 'stable' }) }
@@ -416,7 +416,7 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
   }
   if(-not $Diag -and -not $BootFast -and -not $BootFastRemove -and -not $Launch){
     $ApkBase = $(if($Channel -eq 'test'){ "$Releases/download/test" } else { "$Releases/latest/download" })
-    if($Channel -eq 'test'){ Note '버전: 테스트 (실차 검증 전)' Yellow } else { Note '버전: 안정화' Green }
+    if($Channel -eq 'test'){ Note '버전: 테스트 (실차 검증 전)' Yellow } else { Note '버전: 정식' Green }
     ShowNotes $Rel[$Channel] $(if($Channel -eq 'test'){ "$Releases/tag/test" } else { "$Releases/latest" })
   }
 }
@@ -557,7 +557,7 @@ function UsbFiles([string]$src){
   return ,$files
 }
 function UsbStickMake(){
-  $ch = $(if($Channel -eq 'test'){ '테스트' } else { '안정화' }); $which = $(if($Channel -eq 'test'){ 'tags/test' } else { 'latest' })
+  $ch = $(if($Channel -eq 'test'){ '테스트' } else { '정식' }); $which = $(if($Channel -eq 'test'){ 'tags/test' } else { 'latest' })
   Head "USB 업데이트 메모리 만들기 ($ch)"
   Note '차에 꽂을 USB 메모리에 업데이트 파일(i30-update 폴더)을 넣습니다. 차와 PC를 케이블로 잇지 않아도 됩니다.' Gray
   $dir = Join-Path $LogDir 'usb'; Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force -Path $dir | Out-Null
@@ -568,7 +568,7 @@ function UsbStickMake(){
   } catch { Die "릴리스 정보를 받지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
   if(-not $a){
     Die ("$ch 버전에는 아직 USB 업데이트 파일(i30-usb-update.zip)이 없습니다.`n" +
-         "USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다. 다른 버전(안정화/테스트)을 골라 다시 하거나, 평소처럼 [설치]로 업데이트하세요.") 2 }
+         "USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다. 다른 버전(정식/테스트)을 골라 다시 하거나, 평소처럼 [설치]로 업데이트하세요.") 2 }
   $zip = Join-Path $dir 'i30-usb-update.zip'
   try { Fetch $a.browser_download_url $zip 'i30-usb-update.zip 받는 중' } catch { Die "USB 업데이트 파일을 받지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
   $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
@@ -805,7 +805,7 @@ $board = if($device -match 'daudiopluslow'){ 'D-Audio Plus LOW (블루링크 없
 Note "내비: $board / 빌드 $build / USB $($pv['sys.usb.state'])" DarkGray
 $cur = Versions
 Note "차에 깔린 버전: $cur" DarkGray
-# 받을 버전을 바로 아래에: 안정화는 차의 대시보드와 이름이 같으면 그 사실을 알린다(테스트 빌드 이름은 릴리스 정보에 없다).
+# 받을 버전을 바로 아래에: 정식은 차의 대시보드와 이름이 같으면 그 사실을 알린다(테스트 빌드 이름은 릴리스 정보에 없다).
 if(-not $NoApps -and $Rel -and $Channel -and $Rel[$Channel]){
   $tag = ($Rel[$Channel].title -split ' ')[0]
   if($Channel -eq 'test'){ Note "받을 버전: 테스트 ($($Rel.test.title))" DarkGray }

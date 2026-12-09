@@ -46,7 +46,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-09.5";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-09.3";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -472,8 +472,8 @@ final class Flow {
         ui.say("글꼴 팩: 차 " + FONT_DIR + " (새로 " + n + " · 이미 있음 " + skip + "). 계기판 → 설정 → 글꼴");
     }
 
-    /** [i30 보조화면 설치]: the phone app (apps/seconddisplay). Stable: the latest release's seconddisplay.apk + phone.json
-     *  (v1.30.0 on); test: the phone-test pre-release (docs/PHONE_RELEASE.md). Nothing here touches a car. */
+    /** [폰 앱 설치]: the phone app (apps/seconddisplay). Test: the phone-test pre-release (docs/PHONE_RELEASE.md); stable only once
+     *  the stable release carries seconddisplay.apk (describe()[2]). Nothing here touches a car. */
     static final String PHONE_PKG = "com.i30pd.seconddisplay", PHONE_APK = "seconddisplay.apk";
     static String phoneBase(boolean test) { return test ? RELEASES + "/download/phone-test" : RELEASES + "/latest/download"; }
     static final String PHONE_FAIL = "받기 실패 · 인터넷 확인";
@@ -490,9 +490,8 @@ final class Flow {
                 result = "phone.json 형식 오류"; throw new Stop("i30 보조화면 정보 오류 · 잠시 뒤 다시");
             }
             long want = Long.parseLong(code.group(1));
-            // a higher versionCode already on the phone (e.g. test 0.30, stable 0.18): never offer the lower one
-            if (installed >= want) { result = "최신 " + name; ui.say("이미 최신 (" + short_(installedName) + ")"); return null; }
-            ui.say("i30 보조화면: 깔린 " + (installed < 0 ? "없음" : short_(installedName)) + " · 받을 " + short_(name));
+            ui.say("i30 보조화면: 깔린 " + (installed < 0 ? "없음" : installedName) + " · 받을 " + name);
+            if (installed >= want) { result = "최신 " + name; ui.say("최신"); return null; }
             File cache = new File(dir, "update");   // DiagProvider serves update/ to the system installer
             if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
             File dst = new File(cache, PHONE_APK);
@@ -511,8 +510,6 @@ final class Flow {
             catch (IOException ignored) { /* only for the diagnostics line */ }
         }
     }
-    /** "0.30-99190a50" → "0.30": the version without the build's commit. */
-    static String short_(String v) { return v == null ? "?" : v.replaceFirst("-.*", ""); }
     static String sha256(File f) throws Exception {
         java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
         try (InputStream in = new FileInputStream(f)) { byte[] b = new byte[16 * 1024]; for (int n; (n = in.read(b)) > 0; ) md.update(b, 0, n); }
@@ -551,7 +548,8 @@ final class Flow {
         if (test && dash >= 0) { String up = field(json, "updated_at", dash); if (up != null) date = up; }   // test: when its APK was last replaced
         date = date == null ? "" : date.substring(0, Math.min(10, date.length()));
         String title = test ? (name == null ? "test" : name.replaceFirst("^테스트\\s*[—-]\\s*", "")) + " · 갱신 " + date : tag + " · " + date;
-        return new String[]{title, summary(body == null ? "" : body, heads)};
+        // [2]: the release carries the phone app, so [폰 앱 설치] shows for it (test always: phone-test)
+        return new String[]{title, summary(body == null ? "" : body, heads), json.contains("\"" + PHONE_APK + "\"") ? "phone" : null};
     }
     /** The string value of "key" at or after from (JSON escapes decoded), or null. */
     static String field(String json, String key, int from) {
