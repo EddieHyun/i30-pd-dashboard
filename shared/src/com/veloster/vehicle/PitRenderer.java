@@ -568,7 +568,7 @@ public final class PitRenderer {
                     if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
                         value=n.busy?Math.max(0,Math.min(100,n.percent))+" %":SettingsLayout.NAVI_PATCH_STATES[Math.max(0,Math.min(SettingsLayout.NAVI_PATCH_STATES.length-1,n.state))];
                         sel=n.state==2&&!n.busy;
-                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+(n.detail.length()>44?n.detail.substring(0,43)+"…":n.detail):""):n.state==2?"내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]":n.state==3?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"원래대로 되돌림".equals(n.step)?"순정 내비로 되돌림 · 내비 데이터 그대로":"알림(OSD)용 순정 내비 앱 수정 · 회전(HUD)은 패치 없이 동작";}
+                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+naviDetail(n.detail):""):n.state==2?"내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]":n.state==3?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"원래대로 되돌림".equals(n.step)?"순정 내비로 되돌림 · 내비 데이터 그대로":"알림(OSD)용 순정 내비 앱 수정 · 회전(HUD)은 패치 없이 동작";}
                     else if(i==SettingsLayout.NAVI_INSTALL){name=patched?"다시 설치":"패치 설치";dim=n.busy||n.driving||n.state==0;
                         sub=n.driving?"주행 중에는 설치할 수 없음 · 정차 후":"내비 데이터 백업 후 1~2분 · 내비가 잠시 다시 시작됨";}
                     else if(i==SettingsLayout.NAVI_REMOVE){name="원래대로";dim=n.busy||!patched;sub="순정 내비·시스템 업데이트 전 먼저 · 패치만 지움 · 데이터 그대로";}
@@ -628,6 +628,9 @@ public final class PitRenderer {
     /** 설정 → 내비 (VehicleDash fills it from NaviPatchStatus / NaviPatchService and its own switches): the patch state
      *  (NaviPatchStatus order), the install in progress (step: a UiText key, detail: the failure), driving (설치 blocked),
      *  the OSD / HUD switches and the opacity index (SettingsLayout.NAVI_ALPHAS). */
+    /** NaviPatchService's detail, each ' · ' piece translated (paths and sizes pass through), cut to fit the row (Latin is narrower). */
+    static String naviDetail(String d){StringBuilder b=new StringBuilder();for(String p:d.split(" · ")){if(b.length()>0)b.append(" · ");b.append(UiText.t(p));}
+        int max="en".equals(UiText.language())?62:44;return b.length()>max?b.substring(0,max-1)+"…":b.toString();}
     public static final class NaviView{public int state=1,percent=-1,alpha;public String step="",detail="";public boolean busy,error,driving,osd,hud;}
     public NaviView navi=new NaviView();
     /** 진단 → USB 디버깅: the port's state (UsbDebugControl.status, read by VehicleDash when the pane opens and after a
