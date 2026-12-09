@@ -1392,6 +1392,7 @@ public final class UiText {
         EN.put("업데이트 파일 손상 · 다시 받기","Update file damaged · download again");
         EN.put("업데이트 파일에","Update file lacks");
         EN.put("업데이트 파일에 계기판 없음","No dashboard in the update file");
+        EN.put("업데이트 파일에 없음","Missing in the update file");
         EN.put("업데이트를 설치할까요?","Install the update?");
         EN.put("없음","none");
         EN.put("에메랄드","Emerald");
@@ -1740,6 +1741,9 @@ public final class UiText {
         EN.put("재부팅 뒤 반영","Applies after a reboot");
         EN.put("재부팅 실패: ","Could not reboot: ");
         EN.put("재생","Regens");
+        EN.put("재생 1×","Replay 1×");
+        EN.put("재생 2×","Replay 2×");
+        EN.put("재생 4×","Replay 4×");
         EN.put("재생 속도","Replay speed");
         EN.put("재생 중","Playing");
         EN.put("재생 중인 곡 없음","No track playing");
