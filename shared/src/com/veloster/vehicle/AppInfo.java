@@ -74,7 +74,7 @@ public final class AppInfo {
         add(l,HEAD,ko?"상표":"Trademarks");
         add(l,DETAIL,ko?"Hyundai · i30 · N은 각 권리자의 상표 · 현대자동차 공식 앱 아님":"Hyundai, i30 and N are trademarks of their owners · not an official Hyundai app");
         add(l,HEAD,ko?"MIT 라이선스 전문":"MIT License");
-        add(l,TEXT,MIT);
+        add(l,TEXT,MIT.replaceAll("(?<!\n)\n(?!\n|Copyright)"," "));   // the same words, LICENSE's 80-column breaks joined into paragraphs (a phone is narrower)
         return l;
     }
     private static void add(List<String[]> l,char k,String s){l.add(new String[]{String.valueOf(k),s});}
