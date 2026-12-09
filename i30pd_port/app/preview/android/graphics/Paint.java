@@ -31,7 +31,9 @@ public class Paint {
     public void setTextScaleX(float v){scaleX=v;}
     public void setTextSkewX(float v){skewX=v;}
     public float measureText(String s,int start,int end){return measureText(s.substring(start,end));}
-    public float measureText(String s){return Canvas.measure(this,s);}
+    /** Test hook: measureText calls so far (FloatCostTest: text measured per frame). */
+    public static long measures;
+    public float measureText(String s){measures++;return Canvas.measure(this,s);}
     Font font(){return shaped(mono?new Font(Font.MONOSPACED,bold?Font.BOLD:Font.PLAIN,1).deriveFont(size):BASE.deriveFont(bold?Font.BOLD:Font.PLAIN,size));}
     /** Android's textScaleX / textSkewX as a glyph transform (negative skew leans right, as on Android). */
     private Font shaped(Font f){return scaleX==1&&skewX==0?f:f.deriveFont(new java.awt.geom.AffineTransform(scaleX,0,skewX,1,0,0));}

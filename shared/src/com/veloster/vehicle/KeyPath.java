@@ -27,6 +27,14 @@ final class KeyPath extends Path {
      *  a reading that holds still (cruise, a warm engine) now reuses one, and half a degree is under a pixel on the
      *  gauges (1 px at the 128 px 쇼 dial, 2 px at the RPM screen's rim). */
     static float arc(float deg){return Math.round(deg*2)/2f;}
+    /** A small dial's value arc from angle a0 to a1 (degrees) on a ring of radius rad px (the floating window's dials):
+     *  both ends on the coarsest half-degree step still under a pixel at the ring (34 px: 1.5 degrees, 44 px: 1), the
+     *  sweep their difference, so the fixed end stays put. On the 0.5 degree grid a moving reading drew a new arc, a new
+     *  texture baked on the UI thread, in about every other frame (세로 캡슐's boost dial, FloatCostTest); the coarser grid
+     *  repeats arcs the shape cache keeps. At least 1 degree, as before. */
+    static void dialArc(android.graphics.Canvas c,RectF r,float a0,float a1,float rad,android.graphics.Paint p){
+        float st=Math.max(.5f,(float)Math.floor(57.29578f/Math.max(1,rad)*2)/2f),s=Math.round(a0/st)*st,e=Math.round(a1/st)*st;
+        c.drawArc(r,s,Math.max(1,e-s),false,p);}
     /** Drops every kept shape (the dashboard is out of sight); they are made again as they are drawn. */
     static void clear(){MEMO.clear();}
     /** The kept copy of the shape now in this path, made on first use. */
