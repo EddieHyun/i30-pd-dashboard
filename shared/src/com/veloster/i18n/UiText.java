@@ -1352,9 +1352,9 @@ public final class UiText {
         EN.put("언어 · 단위","Lang. · units");
         EN.put("언어 설정 저장 실패","Could not save the language");
         EN.put("업데이트","Update");
+        EN.put("업데이트 zip 파일만 가능","Update zip only");
         EN.put("업데이트 내역","Update history");
         EN.put("업데이트 내역 없음","No update history");
-        EN.put("업데이트 zip 파일만 가능","Update zip only");
         EN.put("업데이트 실패","Update failed");
         EN.put("업데이트 완료","Update complete");
         EN.put("업데이트 파일 손상","Update file damaged");
