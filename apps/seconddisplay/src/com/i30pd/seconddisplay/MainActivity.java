@@ -693,7 +693,7 @@ public final class MainActivity extends Activity {
     void exportPages(){
         String j=pages.toJson();
         try{File f=new File(getExternalFilesDir(null),"pages_export.json");java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(f),"UTF-8");try{w.write(j);}finally{w.close();}}catch(IOException e){/* the share still carries it */}
-        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 보조화면 페이지").putExtra(Intent.EXTRA_TEXT,j),"페이지 내보내기"));
+        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 보조화면 페이지").putExtra(Intent.EXTRA_TEXT,j),com.veloster.vehicle.PhoneText.tr("페이지 내보내기")));
     }
     void importPages(String text){
         try{Pages p=Pages.parse(text);pages=p;pageAt[0]=pageAt[1]=0;go(0);savePages();toast("가져오기 완료: 가로 "+p.land.size()+" · 세로 "+p.port.size());}
@@ -732,7 +732,7 @@ public final class MainActivity extends Activity {
                 final Uri u=Uri.parse("content://"+ShareProvider.AUTH+"/export/"+out.getName());final int r=rows;
                 runOnUiThread(new Runnable(){public void run(){
                     Intent i=new Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(Intent.createChooser(i,"CSV "+r+"줄 공유"));}});}
+                    startActivity(Intent.createChooser(i,String.format(Locale.US,com.veloster.vehicle.PhoneText.tr("CSV %d줄 공유"),r)));}});}
             catch(IOException e){toast("CSV 만들기 실패: "+e.getMessage());}
         }}.start();
     }
