@@ -111,7 +111,8 @@ if [ -n "$INST" ] && [ -f "$INST" ]; then
     echo "  install: $(adb install -r "$INST" 2>&1 | tr '
 ' ' ' | tr -d '')" | tee -a "$S"
     P=$I; adb logcat -c; adb shell am start -n $I/.MainActivity > /dev/null; sleep 12; look "installer.1start"; fatal "installer.1start"
-    tap '^설치$'; sleep 195   # no car: the wait for USB ends after 3 minutes
+    tap '^설치$'; tap '^아니오$' || true   # 글꼴 팩도 넣을까요? → 아니오
+    sleep 195   # no car: the wait for USB ends after 3 minutes
     look "installer.2failed"; fatal "installer.2failed"
     tap '^기록 보내기$' && { sleep 2; look "installer.3report"; }
 fi
