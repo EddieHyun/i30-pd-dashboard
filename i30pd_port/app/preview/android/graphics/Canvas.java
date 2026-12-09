@@ -16,6 +16,8 @@ import java.util.ArrayDeque;
 
 /** Preview-only Java2D stand-in for the android.graphics.Canvas calls the dashboard renderers make. */
 public class Canvas {
+    /** Test hook: draw calls so far (FloatCostTest: canvas operations per frame). */
+    public static long ops;
     private final Graphics2D g;
     private final ArrayDeque<Object[]> stack=new ArrayDeque<>();
     public Canvas(Graphics2D g){this.g=g;
@@ -39,25 +41,27 @@ public class Canvas {
     public void translate(float x,float y){g.translate(x,y);}
     public void rotate(float deg){g.rotate(Math.toRadians(deg));}
     public void rotate(float deg,float px,float py){g.rotate(Math.toRadians(deg),px,py);}
-    public void drawBitmap(Bitmap b,float x,float y,Paint p){if(b!=null&&b.isRecycled())throw new RuntimeException("Canvas: trying to use a recycled bitmap");if(b==null||b.img==null)return;g.drawImage(b.img,Math.round(x),Math.round(y),null);}
+    public void drawBitmap(Bitmap b,float x,float y,Paint p){ops++;if(b!=null&&b.isRecycled())throw new RuntimeException("Canvas: trying to use a recycled bitmap");if(b==null||b.img==null)return;g.drawImage(b.img,Math.round(x),Math.round(y),null);}
     public boolean clipRect(float l,float t,float r,float b){g.clip(new Rectangle2D.Float(l,t,r-l,b-t));return true;}
-    public void drawColor(int color){AffineTransform t=g.getTransform();g.setTransform(new AffineTransform());g.setColor(new Color(color,true));
+    public void drawColor(int color){ops++;AffineTransform t=g.getTransform();g.setTransform(new AffineTransform());g.setColor(new Color(color,true));
         g.fillRect(0,0,10000,10000);g.setTransform(t);}
-    public void drawRect(float l,float t,float r,float b,Paint p){shape(new Rectangle2D.Float(l,t,r-l,b-t),p);}
-    public void drawRoundRect(RectF r,float rx,float ry,Paint p){shape(new RoundRectangle2D.Float(r.left,r.top,r.right-r.left,r.bottom-r.top,rx*2,ry*2),p);}
-    public void drawCircle(float x,float y,float radius,Paint p){shape(new Ellipse2D.Float(x-radius,y-radius,radius*2,radius*2),p);}
-    public void drawLine(float x,float y,float x2,float y2,Paint p){apply(p);g.draw(new Line2D.Float(x,y,x2,y2));}
+    public void drawRect(float l,float t,float r,float b,Paint p){ops++;shape(new Rectangle2D.Float(l,t,r-l,b-t),p);}
+    public void drawRoundRect(RectF r,float rx,float ry,Paint p){ops++;shape(new RoundRectangle2D.Float(r.left,r.top,r.right-r.left,r.bottom-r.top,rx*2,ry*2),p);}
+    public void drawCircle(float x,float y,float radius,Paint p){ops++;shape(new Ellipse2D.Float(x-radius,y-radius,radius*2,radius*2),p);}
+    public void drawLine(float x,float y,float x2,float y2,Paint p){ops++;apply(p);g.draw(new Line2D.Float(x,y,x2,y2));}
     public void drawLines(float[] pts,int off,int n,Paint p){for(int i=off;i+3<off+n;i+=4)drawLine(pts[i],pts[i+1],pts[i+2],pts[i+3],p);}
-    public void drawPath(Path path,Paint p){shape(path.shape,p);}
+    public void drawPath(Path path,Paint p){ops++;shape(path.shape,p);}
     // Android sweeps clockwise from 3 o'clock; Java2D counter-clockwise, hence the negated angles.
-    public void drawArc(RectF r,float start,float sweep,boolean center,Paint p){
+    /** Test hook: each drawArc as {width, height, start, sweep, stroke} (FloatCostTest: 4.2 bakes every new arc shape into a texture). */
+    public static java.util.function.Consumer<float[]> arcHook;
+    public void drawArc(RectF r,float start,float sweep,boolean center,Paint p){ops++;if(arcHook!=null)arcHook.accept(new float[]{r.right-r.left,r.bottom-r.top,start,sweep,p.width});
         shape(new Arc2D.Float(r.left,r.top,r.right-r.left,r.bottom-r.top,-start,-sweep,center?Arc2D.PIE:Arc2D.OPEN),p);}
     /** Draws into a Bitmap (the layouts' pixel-art caches). */
     /** Canvases made over a bitmap (a cache baked): FadeBakeTest counts them. */
     public static int bitmapCanvases;
     public Canvas(Bitmap b){this(b.img.createGraphics());bitmapCanvases++;}
     // Pixel art: nearest neighbour unless the paint asks for filtering. Album art (no image) draws nothing.
-    public void drawBitmap(Bitmap b,Object src,RectF dst,Paint p){if(b!=null&&b.isRecycled())throw new RuntimeException("Canvas: trying to use a recycled bitmap");
+    public void drawBitmap(Bitmap b,Object src,RectF dst,Paint p){ops++;if(b!=null&&b.isRecycled())throw new RuntimeException("Canvas: trying to use a recycled bitmap");
         if(b==null||b.img==null)return;
         Rect s=src instanceof Rect?(Rect)src:null;
         int sx=s==null?0:s.left,sy=s==null?0:s.top,sw=s==null?b.img.getWidth():s.right-s.left,sh=s==null?b.img.getHeight():s.bottom-s.top;
@@ -70,7 +74,7 @@ public class Canvas {
     public void drawText(String s,int start,int end,float x,float y,Paint p){drawText(s.substring(start,end),x,y,p);}
     /** Test hook: each drawText as (text, {left, right, baseline, size}) in the target's pixels (FloatFitTest). */
     public static java.util.function.BiConsumer<String,float[]> textHook;
-    public void drawText(String s,float x,float y,Paint p){
+    public void drawText(String s,float x,float y,Paint p){ops++;
         apply(p);
         float w=measure(p,s),at=p.align==Paint.Align.CENTER?x-w/2:p.align==Paint.Align.RIGHT?x-w:x;
         if(textHook!=null&&!s.isEmpty()){AffineTransform t=g.getTransform();double sx=t.getScaleX();
