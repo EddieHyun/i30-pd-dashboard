@@ -102,6 +102,8 @@ public final class Sheet {
         LinearLayout r=new LinearLayout(a);r.setOrientation(LinearLayout.HORIZONTAL);r.setGravity(Gravity.CENTER_VERTICAL);r.setMinimumHeight(px(note?32:48));
         r.setPadding(px(note?2:14),px(6),px(14),px(6));
         TextView n=label(name,note?14:16,note?MUTED:on?BLUE:WHITE,!note);n.setLineSpacing(px(2),1);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));
+        int nl=n.getText().toString().indexOf('\n');   // a second line under the name (설정 → 업데이트's kept builds: date · size): small, muted
+        if(nl>0){android.text.SpannableString sp=new android.text.SpannableString(n.getText());sp.setSpan(new android.text.style.ForegroundColorSpan(col(MUTED)),nl,sp.length(),0);sp.setSpan(new android.text.style.RelativeSizeSpan(0.82f),nl,sp.length(),0);n.setText(sp);}
         if(value!=null){TextView v=label(value,16,lit?BLUE:MUTED,true);v.setGravity(Gravity.END);v.setPadding(px(10),0,0,0);v.setMaxWidth(px(220));r.addView(v);}
         if(!note){r.setBackgroundDrawable(press(new Box(col(on?PANEL_ON:PANEL),on?col(BLUE):0,false,on),new Box(col(PANEL_ON),col(BLUE),false,true)));}
         r.setOnClickListener(tap);

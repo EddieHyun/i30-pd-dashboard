@@ -174,27 +174,46 @@ public final class BtUpdateTest {
         check(sp.matches("↑[0-9]+ ↓[0-9]+ KB/s"),"probe: "+sp);
         synchronized(logs){boolean up=false,note=false;for(String l:logs){up|=l.startsWith("BTUP probe up 1024 KB in ");note|=l.startsWith("BTUP phone: 1 MB up ");}check(up&&note,"car log has the speed: "+logs);}
 
-        // 5. the release info (GitHub API shape, trimmed), and newer by the car's APK sha256
+        // 5. the release info (GitHub API shape, trimmed), kept for the fetch
         String json="{\"tag_name\":\"v1.29.6\",\"name\":\"v1.29.6\",\"assets\":[{\"url\":\"x\",\"name\":\""+CarUpdate.DASH+"\",\"uploader\":{\"login\":\"a\"},\"size\":20368607,\"digest\":\"sha256:"+"ac".repeat(32)+"\",\"updated_at\":\"2026-12-08T01:02:03Z\",\"browser_download_url\":\""+CarUpdate.DL+"v1.29.6/"+CarUpdate.DASH+"\"},"
             +"{\"name\":\""+CarUpdate.ZIP+"\",\"size\":20514079,\"digest\":\"sha256:"+"d9".repeat(32)+"\",\"browser_download_url\":\""+CarUpdate.DL+"v1.29.6/"+CarUpdate.ZIP+"\"}]}";
         CarUpdate.Rel rel=CarUpdate.parse(json,false);
         check(rel!=null&&rel.title.equals("v1.29.6")&&rel.apkSha.equals("ac".repeat(32))&&rel.zipSha.equals("d9".repeat(32))&&rel.zipSize==20514079&&rel.zipUrl.endsWith("/v1.29.6/"+CarUpdate.ZIP),"release read");
         check(CarUpdate.parse(json,true).title.equals("테스트 · 2026-12-08"),"test: its APK's date");
-        check(CarUpdate.newer(rel.apkSha,null,0,"11".repeat(32),"v1.29.5",0)&&!CarUpdate.newer(rel.apkSha,null,0,"ac".repeat(32),"v1.29.5",0)&&!CarUpdate.newer(rel.apkSha,null,0,null,null,0),"newer = another APK than the car's");
-        check(!CarUpdate.newer(rel.apkSha,"v1.29.5",0,"11".repeat(32),"v1.29.6",0)&&CarUpdate.newer(rel.apkSha,"test-1209-28d9ac65",0,"11".repeat(32),"v1.29.6",0)&&CarUpdate.newer(rel.apkSha,"v1.29.6",0,"11".repeat(32),"test-1209-28d9ac65",0),"two release names: only a later one; a test build onto a release; a release onto a test build of no known time");
-        check(!CarUpdate.newer(rel.apkSha,"test-1209-8669809d",T+9*3600,"11".repeat(32),"test-1209-2d37e430",T+15*3600)&&CarUpdate.newer(rel.apkSha,"test-1209-2d37e430",T+15*3600,"11".repeat(32),"test-1209-8669809d",T+9*3600)
-            &&!CarUpdate.newer(rel.apkSha,"test-1205-0123abcd",0,"11".repeat(32),"test-1209-2d37e430",0)&&!CarUpdate.newer(rel.apkSha,"test-1209-2d37e430",0,"11".repeat(32),"test-1209-2d37e430",0),"the test release is not a new build for a car with a later test build, or with that very name");
-        rel.name="v1.29.6";rel.built=T;CarUpdate.Rel back=CarUpdate.Rel.load(rel.save());
-        check(back!=null&&back.name.equals("v1.29.6")&&back.built==T&&back.zipSize==rel.zipSize&&back.zipSha.equals(rel.zipSha)&&back.zipUrl.equals(rel.zipUrl)&&back.title.equals("v1.29.6"),"kept release (offline compare) reads back");
-        back=CarUpdate.Rel.load(rel.save().substring(0,rel.save().lastIndexOf('\n')));check(back!=null&&back.name.equals("v1.29.6")&&back.built==0,"a release kept by a phone app before 0.20 (six lines): read, no commit time");
+        CarUpdate.Rel back=CarUpdate.Rel.load(rel.save());
+        check(back!=null&&back.zipSize==rel.zipSize&&back.zipSha.equals(rel.zipSha)&&back.zipUrl.equals(rel.zipUrl)&&back.apkSha.equals(rel.apkSha)&&back.title.equals("v1.29.6"),"kept release (what to fetch when Wi-Fi is back) reads back");
+        back=CarUpdate.Rel.load(rel.save()+"\nv1.29.6\n"+T);check(back!=null&&back.zipSize==rel.zipSize,"a release kept by a phone app before 0.22 (seven lines): read");
         check(CarUpdate.Rel.load(rel.save().replace(CarUpdate.DL,"https://evil.example/"))==null&&CarUpdate.Rel.load("x")==null,"a kept release from elsewhere: dropped");
         check(CarUpdate.parse(json.replace(CarUpdate.DL,"https://evil.example/"),false)==null,"a bundle from another host refused");
         check(CarUpdate.parse(json.replace("sha256:d9","md5:d9"),false)==null&&CarUpdate.parse("<html>",false)==null,"no digest, not json: null");
 
+        // 5a. the bundles kept on the phone (설정 → 업데이트's list): each against the car's build, by the car's own rule
+        java.util.Map<String,String> mine=new java.util.HashMap<String,String>();
+        mine.put("app","test-1209-2d37e430");mine.put("code","6");mine.put("apk","11".repeat(32));mine.put("built",Long.toString(T+15*3600));
+        check(CarUpdate.state(mine,kept("test-1209-2d37e430",6,T+15*3600,"22"))==CarUpdate.ON_CAR&&CarUpdate.state(mine,kept("renamed",6,0,"11"))==CarUpdate.ON_CAR,"the car's build: by its name, by its APK");
+        check(CarUpdate.state(mine,kept("test-1209-fedcba98",6,T+20*3600,"23"))==CarUpdate.NEW&&CarUpdate.state(mine,kept("test-1210-89abcdef",6,0,"24"))==CarUpdate.NEW&&CarUpdate.state(mine,kept("v1.0.0",7,0,"25"))==CarUpdate.NEW,"a later one: by commit time, by its day, by versionCode");
+        check(CarUpdate.state(mine,kept("test-1209-8669809d",6,T+9*3600,"26"))==CarUpdate.OLD&&CarUpdate.state(mine,kept("test-1205-0123abcd",6,0,"27"))==CarUpdate.OLD&&CarUpdate.state(mine,kept("test-1210-89abcdef",5,T+30*3600,"28"))==CarUpdate.OLD,"an older one: by commit time, by its day, by versionCode");
+        check(CarUpdate.state(mine,kept("v1.29.6",6,0,"29"))==CarUpdate.OTHER,"a release of no known time against a test build: cannot tell (it may go, as the car lets it)");
+        check(CarUpdate.state(null,kept("v1.29.6",6,0,"29"))==CarUpdate.UNKNOWN&&CarUpdate.state(new java.util.HashMap<String,String>(),kept("v1.29.6",6,0,"29"))==CarUpdate.UNKNOWN,"no car seen yet");
+        mine.put("app","v1.29.5");mine.remove("built");
+        check(CarUpdate.state(mine,kept("v1.29.6",6,0,"29"))==CarUpdate.NEW&&CarUpdate.state(mine,kept("v1.29.4",6,0,"2a"))==CarUpdate.OLD&&CarUpdate.state(mine,kept("test-1209-fedcba98",6,T,"23"))==CarUpdate.NEW,"a release car: a later release, an older one, a test build");
+        for(String[] on:new String[][]{{"test-1209-2d37e430",""+(T+15*3600)},{"v1.29.5","0"},{"test-1201-0123abcd","0"}})for(CarUpdate.Kept k:new CarUpdate.Kept[]{kept("test-1209-fedcba98",6,T+20*3600,"23"),kept("test-1205-0123abcd",6,0,"27"),kept("v1.29.6",6,0,"29"),kept("v1.29.4",5,0,"2a"),kept(on[0],6,0,"2b")}){
+            mine.put("app",on[0]);mine.put("built",on[1]);int st=CarUpdate.state(mine,k);
+            check((st==CarUpdate.NEW||st==CarUpdate.OTHER)==(BuildOrder.refuse(on[0],6,Long.parseLong(on[1]),k.name,k.code,k.built)==null),"the button is there exactly when the car would take it: "+k.name+" onto "+on[0]);}
+        // the shelf: the newest fetch first, the last KEEP stay, the same build again takes its entry's place; kept as lines
+        java.util.List<CarUpdate.Kept> shelf=CarUpdate.shelf(null);check(shelf.isEmpty()&&CarUpdate.KEEP==3,"an empty shelf");
+        for(int i=1;i<=3;i++)check(CarUpdate.put(shelf,kept("test-120"+i+"-0123abcd",6,T+i,"3"+i)).isEmpty(),"room for "+i);
+        java.util.List<CarUpdate.Kept> gone=CarUpdate.put(shelf,kept("test-1204-0123abcd",6,T+4,"34"));
+        check(shelf.size()==3&&shelf.get(0).name.startsWith("test-1204")&&shelf.get(2).name.startsWith("test-1202")&&gone.size()==1&&gone.get(0).name.startsWith("test-1201"),"a fourth: the oldest fetch goes");
+        CarUpdate.Kept again=kept("test-1203-0123abcd",6,T+3,"33");again.zipSha="ee".repeat(32);gone=CarUpdate.put(shelf,again);
+        check(shelf.size()==3&&shelf.get(0)==again&&shelf.get(1).name.startsWith("test-1204")&&gone.size()==1&&gone.get(0).zipSha.startsWith("33")&&!gone.get(0).file().equals(again.file()),"the same build in another zip: its old file goes, its place is first");
+        check(CarUpdate.put(shelf,again).isEmpty()&&shelf.size()==3,"the very same zip again: nothing to delete");
+        java.util.List<CarUpdate.Kept> read=CarUpdate.shelf(CarUpdate.lines(shelf)+"junk\n"+"ab".repeat(32)+"|1|zz|6|0|x\n");
+        check(read.size()==3&&read.get(0).line().equals(again.line())&&read.get(2).name.startsWith("test-1202")&&read.get(0).file().equals("ee".repeat(8)+".zip"),"the shelf reads back, a broken line dropped: "+CarUpdate.lines(read));
+
         // 6. the bundle: manifest, signature and the dashboard out of the zip; the signature, the dashboard's line and the APK's
         // sha256 checked on the phone, the build's name, versionCode and commit time read for the question
         File zip=zip(tmp,"b.zip",b.man,b.sig,apk);
-        check(CarUpdate.isBundle(zip)&&!CarUpdate.isBundle(apk),"bundle or APK");
         CarUpdate.Bundle x=CarUpdate.extract(zip,new File(tmp,"x"),kp.getPublic());
         check(x.sha.equals(b.sha)&&x.name.equals("v1.29.6")&&x.code==6&&x.built==0&&java.util.Arrays.equals(x.man,b.man)&&BtUpdate.sha256(x.apk).equals(b.sha),"bundle extracted");
         x=CarUpdate.extract(zip(tmp,"n.zip",next.man,next.sig,late),new File(tmp,"x"),kp.getPublic());
@@ -218,6 +237,7 @@ public final class BtUpdateTest {
             z.putNextEntry(new java.util.zip.ZipEntry("i30-update/dashboard.apk"));z.write(Files.readAllBytes(apk.toPath()));}
         return zip;
     }
+    static CarUpdate.Kept kept(String name,int code,long built,String sha){CarUpdate.Kept k=new CarUpdate.Kept();k.name=name;k.code=code;k.built=built;k.apkSha=k.zipSha=sha.repeat(32);k.zipSize=1000;return k;}
     static String broken(File zip,java.security.PublicKey key){try{CarUpdate.extract(zip,new File(zip.getParentFile(),"x"),key);return "taken";}catch(IOException e){return e.getMessage();}}
     static String refused(CarUpdate phone,CarUpdate.Bundle b)throws Exception{return refused(new Wire(phone,-1),phone,b);}
     static String refused(Wire w,CarUpdate phone,CarUpdate.Bundle b)throws Exception{
