@@ -22,7 +22,7 @@ public final class PhoneBar extends ClusterKit {
     public static final String[] STATE={"연결됨","재생 중","재연결 중","끊김"};   // 재생 중: "재생" alone is the DPF regeneration in the catalog (Regens)
     /** Pieces, in drawing order; PRI: lower stays longer. */
     public static final int LOGO=0,LINK=1,SIGNAL=2,METHOD=3,HZ=4,MS=5,REC=6,PAGE=7,GEAR=8,SPEED=9,CLOCK=10,BATT=11,BPCT=12,MENU=13,SET=14,MUSIC=15,N=16;
-    static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,9,10,0,1,11};   // MUSIC: the first to go on a narrow bar
+    static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,9,10,0,1,6};   // MUSIC: after the logo and the page name, before the method
     /** What the battery icon may push out, by PRI (owner 2026-12-08: never the logo, the link and its bars, the rate, the
      *  speed or the buttons). Its percent only goes into room left: a narrow bar shows the icon, a wide one adds the %. */
     static final boolean[] SPARE={false,false,false,true,false,true,true,true,true,false,true,false,false,false,false,true};   // MENU: the page list (☷), SET: the gear (⚙), as the dashboard header; a very narrow bar drops the gear (a long press opens the same menu)
@@ -83,6 +83,7 @@ public final class PhoneBar extends ClusterKit {
             while(total()>avail){int drop=-1;for(int i=0;i<N;i++)if(wd[i]>0&&spare(i)&&(drop<0||PRI[i]>=PRI[drop]))drop=i;if(drop<0)break;wd[drop]=0;}
             if(total()>avail)System.arraycopy(was,0,wd,0,N);
             else{wd[BPCT]=pw;if(total()>avail)wd[BPCT]=0;}}
+        if(wd[MUSIC]==0&&!in.title.isEmpty()){wd[MUSIC]=H-6;if(total()>avail)wd[MUSIC]=0;}   // narrow (a phone upright): the art alone
         float a=l+PAD;for(int i=0;i<=REC;i++)if(wd[i]>0){x[i]=a;a+=wd[i]+gap();}
         float b=w-r-PAD;for(int i=SET;i>=GEAR;i--)if(wd[i]>0){b-=wd[i];x[i]=b;b-=gap();}
         if(wd[MUSIC]>0){x[MUSIC]=a;a+=wd[MUSIC]+gap();}   // the track after the left group, the page name centred in what is left
@@ -146,7 +147,7 @@ public final class PhoneBar extends ClusterKit {
         button(c,l,t,w,h,false);float s=h-6,al=l+3,at=t+3;
         if(in.art!=null&&!in.art.isRecycled())blit(c,in.art,0,0,in.art.getWidth(),in.art.getHeight(),al,at,al+s,at+s);
         else{fill(c,al,at,al+s,at+s,BTN_ON);text(c,"♪",al+s/2,at+s*0.68f,s*0.5f,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
-        float tx=al+s+7,tw=l+w-tx-6;
+        float tx=al+s+7,tw=l+w-tx-6;if(tw<20)return;
         text(c,cut(in.title,tw,13,Typeface.DEFAULT_BOLD),tx,t+h*0.45f,13,WHITE,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
         if(!in.artist.isEmpty())text(c,cut(in.artist,tw,11,Typeface.DEFAULT),tx,t+h*0.82f,11,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
     }
