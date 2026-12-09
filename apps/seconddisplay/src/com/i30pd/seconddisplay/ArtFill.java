@@ -52,6 +52,13 @@ final class ArtFill {
         Integer ps=num(m.get("pos")),pl=num(m.get("play"));pos=ps==null?-1:ps;posAt=now;play=pl==null?-1:pl;src=sx;
         state.update(sx,true,t,true,ar,true,pos,true,d==null?-1:d,false,now);state.album(sx,s(m.get("album")));state.playback(sx,play);
         if(!k.equals(shownKey)){shownKey=k;art=null;recent(ar,t,car&&carLy);}
+        secs=sec;ask(k,ar,t,sec,car);
+    }
+    private volatile int secs;
+    /** The network came back (MainActivity's netWatch): the track now asked again, what found nothing offline included. */
+    void again(){Map<String,Object> m=media;String k=key;if(m!=null&&!k.isEmpty()&&online())ask(k,artist,title,secs,carArt);}
+    /** The cover for the bar, and the art and lyrics for the car when it has none. */
+    private void ask(final String k,final String ar,final String t,final int sec,final boolean car){
         if(!carLy&&!lsent.contains(k))a.board.postDelayed(new Runnable(){public void run(){   // lyrics: the car has none for it (it keeps 40 in memory)
             if(!k.equals(key)||carLy||lsent.contains(k))return;lsent.add(k);
             later(new Runnable(){public void run(){giveLyrics(k,ar,t,sec);}});}},2000);
@@ -75,12 +82,14 @@ final class ArtFill {
     }
     /** The car has no art for this track: ours, in parts, each after the car's ack (3 s at most); one try per connection. */
     private void give(String k,String artist,String title){
-        byte[] b=cache.get(k);if(b==null&&online()&&!missed.contains(k))b=fetch(k,artist,title);
+        byte[] b=cache.get(k);if(b==null&&!online()){sent.remove(k);return;}   // offline: asked again when the network is back
+        if(b==null&&!missed.contains(k))b=fetch(k,artist,title);
         if(b!=null)send("art",k,b);
     }
     /** Lyrics for the car (ly:false): kept, or looked up when online; none found is kept too (NONE), so it is asked once. */
     private void giveLyrics(String k,String artist,String title,int sec){
-        byte[] b=lyr.get(k);if(b==null&&online())b=fetchLyrics(k,artist,title,sec);
+        byte[] b=lyr.get(k);if(b==null&&!online()){lsent.remove(k);return;}   // offline: asked again when the network is back
+        if(b==null)b=fetchLyrics(k,artist,title,sec);
         lyrics(k,b);if(b!=null&&b.length>1)send("lyr",k,b);
     }
     private byte[] fetchLyrics(String k,String artist,String title,int sec){
