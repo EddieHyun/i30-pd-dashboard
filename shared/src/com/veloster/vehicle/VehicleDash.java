@@ -1092,7 +1092,12 @@ public final class VehicleDash extends View implements Runnable {
                 if(o instanceof Integer)e.putInt(k,(Integer)o);else if(o instanceof Boolean)e.putBoolean(k,(Boolean)o);else if(o instanceof Float)e.putFloat(k,(Float)o);else e.putString(k,String.valueOf(o));
                 ea.putLong(k,at.get(k));ea.putString("v:"+k,String.valueOf(o));}
             applyingRemote=true;try{e.commit();ea.commit();}finally{applyingRemote=false;}
-            final VehicleDash d=current.get();final boolean lang=v.containsKey("language");boolean snd=false;for(String k:v.keySet())snd|=SoundSettings.remote(k)!=null;final boolean again=lang||snd;
+            // 플로팅 창 and the engine tick's sounds read loadFloat's statics, with or without the dashboard view: in place now, and the
+            // window started if the phone switched it on. 2026-12-09 (our car): with the window alone (boot, an update: no view)
+            // the values were saved and nothing read them until the next start. 소리 with a view still starts the app again (below).
+            com.veloster.dashboard.FloatService.startIfOn(engineCtx);
+            final VehicleDash d=current.get();final boolean lang=v.containsKey("language");boolean snd=false;for(String k:v.keySet())snd|=SoundSettings.row(k)!=null;final boolean again=lang||snd;
+            android.util.Log.i("VehicleDash","phone settings applied: "+v.keySet()+(d==null?" (no dashboard view)":again?" (app starts again)":""));
             if(d!=null&&d.activity!=null)d.postDelayed(new Runnable(){public void run(){if(again)d.restartApp();else d.applySynced();}},again?1500:0);   // 소리: read with the view (as the language)   // language: every string is read at start (as the USB import); the answers go out first
         }
         public String backupJson(){String v="";try{v=engineCtx.getPackageManager().getPackageInfo(engineCtx.getPackageName(),0).versionName;}catch(Exception e){/* "" */}
