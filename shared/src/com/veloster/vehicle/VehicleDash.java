@@ -495,7 +495,7 @@ public final class VehicleDash extends View implements Runnable {
     // ---- 업데이트 내역 (Changes, assets/changes.txt; owner 12-09): after an update the new builds' summaries once, in a small window,
     // when the dashboard is opened with the car stopped (speed 0 or P). Opened on the move: not then, the next opening. Never
     // over the floating window (this is the dashboard's view only) and nothing at boot: the asset is read on the first stopped
-    // opening of this process, and for 설정 → 진단 → the status row (the last five). news_seen (pit_vehicle_ui) is the newest
+    // opening of this process, and for 설정 → 언어 · 단위 → 앱 버전 · 업데이트 내역 (the last five). news_seen (pit_vehicle_ui) is the newest
     // build's name when the app last looked: a first install only notes it, the same build again shows nothing.
     private boolean updated,newsArmed;private static boolean newsDone;private android.app.AlertDialog newsDlg;
     private java.util.List<Changes.Entry> news(){
@@ -1578,6 +1578,7 @@ public final class VehicleDash extends View implements Runnable {
                         PitRenderer.headerLogoN=on&&!n;PitRenderer.headerLogo=!on||!n;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);break;}
                     if(i==SettingsLayout.UNIT_TORQUE){Telemetry.setTorqueUnit((Telemetry.torqueUnit+1)%Telemetry.TORQUE_UNITS.length);e.putInt("torque_unit",Telemetry.torqueUnit);break;}
                     if(i==SettingsLayout.UNIT_RPM){RpmText.set(RpmText.next());e.putInt("rpm_step",RpmText.step);break;}
+                    if(i==SettingsLayout.INFO){java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsShow(r);break;}   // 업데이트 내역, the last five
                     if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])&&entry!=null)entry.setText(UiText.t("N 계기판"));   // the OEM screen's entry button follows the language too
                     break;
                 case SettingsLayout.RPM:{   // − / + step 100 rpm; the rest of the row puts the default back
@@ -1628,7 +1629,7 @@ public final class VehicleDash extends View implements Runnable {
                     CassetteCluster.clickSound=!CassetteCluster.clickSound;e.putBoolean("cassette_click",CassetteCluster.clickSound);   // FX_CLICK
                     if(CassetteCluster.clickSound)beep.playCassette(mixPath(this),ShiftBeep.LATCH,SettingsLayout.fxVol/100f);break;   // a sample click
                 case SettingsLayout.DIAG:
-                    if(i==SettingsLayout.DIAG_STATUS){java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsShow(r);break;}   // the status row (the app's build): 업데이트 내역, the last five
+                    if(i==SettingsLayout.DIAG_STATUS)break;   // the status row: nothing to tap
                     if(i==SettingsLayout.DIAG_USB){usbAsk();break;}
                     if(i==SettingsLayout.DIAG_CLEAR){clearTestFiles();break;}
                     if(i==SettingsLayout.DIAG_BACKUP){usbBackupAsk();break;}

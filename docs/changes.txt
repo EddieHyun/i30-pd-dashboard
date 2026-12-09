@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1209i] 2026-12-09
+업데이트 내역 자리: 설정 → 언어 · 단위 맨 아래 (앱 버전 옆) | Update history: Settings → Language · units, last row
+
 [car test-1209h] 2026-12-09
 업데이트 내역 · 업데이트 뒤 정차 때 한 번 | Update history · once after an update, when parked
 설정 → 진단 → 버전 줄: 최근 5개 버전 | Settings → DTC → version row: last 5
