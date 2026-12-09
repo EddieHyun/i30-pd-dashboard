@@ -4,11 +4,14 @@ import java.awt.image.BufferedImage;
 
 /** 세컨드 디스플레이 상단바 (PhoneBar) from a narrow portrait phone to a tablet, with and without a notch at the sides: every
  *  piece inside the safe area, none over another, nothing clipped; the speed, the link's state and the menu always there;
- *  pieces go by priority (speed · state > rate > the rest). -Dbar.out=<dir> keeps the pictures. */
+ *  pieces go by priority (speed · state > rate > the rest). -Dbar.out=<dir> keeps the pictures.
+ *  Text is measured with Pretendard from the repo, on every PC: several checks hang on a dp of text width, and the PC's own
+ *  font gave another result on an English Windows (Malgun Gothic) and on the Linux CI runner than on a Korean Windows. */
 public final class PhoneBarTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] a)throws Exception{
         com.veloster.i18n.UiText.configure("ko","ko");
+        System.setProperty("preview.base","apps/dashboard/assets/fonts/Pretendard-Regular.ttf");   // before the first Paint (run from the repo's root, as scripts/test.py does)
         String out=System.getProperty("bar.out");
         PhoneBar.Info in=new PhoneBar.Info();
         in.link=0;in.method="블루투스";in.quality=4;in.hz=20;in.ms=34;in.speed=87;in.gear="D4";in.clock="22:35";in.page="성능";in.logo=true;in.rec=true;in.charging=true;
@@ -44,7 +47,8 @@ public final class PhoneBarTest {
         check(PhoneBar.layout(in,850,48,0,0).wd[PhoneBar.METHOD]>0||PhoneBar.layout(in,850,48,0,0).wd[PhoneBar.PAGE]==0,"the page name goes before the track");
         in.title="";in.artist="";in.batt=bat0;
         for(float w:new float[]{320,360,393,411,640,731,850,914}){PhoneBar bb=PhoneBar.layout(in,w,48,0,0);StringBuilder sb=new StringBuilder();for(int i=0;i<PhoneBar.N;i++)sb.append(bb.wd[i]>0?Math.round(bb.wd[i])+" ":"- ");System.out.println("battery at "+w+" dp: "+sb+" tight "+bb.tight);}
-        for(float w:new float[]{300,320,340,360,393,411})for(int link=0;link<4;link++){in.link=link;PhoneBar bb=PhoneBar.layout(in,w,48,0,0);   // owner 2026-12-08: Mi A1 portrait is 360 dp
+        // 290: 재연결 중 with gaps of 8 leaves no room for ⚙; the squeeze keeps it and the battery (before 12-09 step 0 dropped ⚙ and put the battery in its place)
+        for(float w:new float[]{290,300,320,340,360,393,411})for(int link=0;link<4;link++){in.link=link;PhoneBar bb=PhoneBar.layout(in,w,48,0,0);   // owner 2026-12-08: Mi A1 portrait is 360 dp
             check(bb.wd[PhoneBar.BATT]>0&&bb.wd[PhoneBar.LINK]>0&&bb.wd[PhoneBar.SPEED]>0&&bb.wd[PhoneBar.MENU]>0&&bb.wd[PhoneBar.SET]>0,w+" dp link "+link+": the battery, link, speed and both buttons");}
         in.link=0;check(PhoneBar.layout(in,411,48,0,0).tight==0,"411 dp: nothing squeezed");
         check(PhoneBar.layout(in,731,48,0,0).wd[PhoneBar.BATT]>0&&PhoneBar.layout(in,914,48,0,0).wd[PhoneBar.BPCT]>0,"landscape 16:9 the icon, 20:9 with the percent");
@@ -56,7 +60,10 @@ public final class PhoneBarTest {
         in.link=0;PhoneBar b=PhoneBar.layout(in,411,48,0,0);
         check(b.wd[PhoneBar.HZ]>0&&b.wd[PhoneBar.SET]>0&&b.wd[PhoneBar.MENU]>0,"a 411 dp portrait phone keeps the rate, ☷ and ⚙ (the delay gives way to the gear, owner 2026-12-08)");
         b=PhoneBar.layout(in,280,48,0,0);check(b.wd[PhoneBar.HZ]==0||b.wd[PhoneBar.SPEED]>0,"the rate goes before the speed");
-        b=PhoneBar.layout(in,731,48,0,0);check(b.wd[PhoneBar.CLOCK]>0&&b.wd[PhoneBar.GEAR]>0&&b.wd[PhoneBar.PAGE]>0,"landscape: gear, clock, page name");
+        // the page name: without the battery, as this was written (12-07). With it the page name (SPARE) may give way: it stayed
+        // by under 1 dp of Arial's digits, and went with Malgun Gothic's or Pretendard's.
+        in.batt=-1;b=PhoneBar.layout(in,731,48,0,0);check(b.wd[PhoneBar.CLOCK]>0&&b.wd[PhoneBar.GEAR]>0&&b.wd[PhoneBar.PAGE]>0,"landscape: gear, clock, page name");
+        in.batt=85;b=PhoneBar.layout(in,731,48,0,0);check(b.wd[PhoneBar.CLOCK]>0&&b.wd[PhoneBar.GEAR]>0&&b.wd[PhoneBar.BATT]>0,"landscape with the battery: gear and clock stay");
         check(PhoneBar.height(411)==48&&PhoneBar.height(800)>48,"a thumb's 48 dp, taller on a tablet");
         System.out.println("PASS PhoneBarTest: "+all+" widths x states x notches");
     }
