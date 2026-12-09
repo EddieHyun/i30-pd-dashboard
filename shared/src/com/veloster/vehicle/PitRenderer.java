@@ -402,11 +402,11 @@ public final class PitRenderer {
             if(Theme.current().mStripe){box(h,0,0,267,3,0xff5bc2e7);box(h,267,0,533,3,0xff1c69d4);box(h,533,0,800,3,0xffe22718);}  // BMW M stripe (not in the remap table)
             if(headerLogo)drawLogo(h);
             drawClock(h);
-            h.save();h.clipRect(HeaderTabs.LEFT,0,HeaderTabs.RIGHT,52);
+            h.save();h.clipRect(header.visL(),0,header.visR(),52);   // the tabs stop short of an arrow's zone (owner 12-10: the ◀ sat on the current tab)
             for(int i=0;i<header.count();i++)button(h,UiText.t(ClusterPicker.NAMES[header.screenAt(i)]),header.x(i),HeaderTabs.TOP,header.width(i),HeaderTabs.H,i==curTab,BLUE);
             h.restore();
-            if(header.moreLeft())arrow(h,HeaderTabs.LEFT+5,-1);
-            if(header.moreRight())arrow(h,HeaderTabs.RIGHT-5,1);
+            if(header.moreLeft())arrow(h,HeaderTabs.LEFT+HeaderTabs.ARROW/2-1,-1);
+            if(header.moreRight())arrow(h,HeaderTabs.RIGHT-HeaderTabs.ARROW/2+1,1);
             if(chip!=null)drawChip(h,chip);
             listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
             headKey=k;headVersion++;
@@ -1033,9 +1033,8 @@ public final class PitRenderer {
     private float tabWidth(String label){Float w=tabW0.get(label);
         if(w==null){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(14);w=Math.max(56f,paint.measureText(label)+24f);tabW0.put(label,w);}
         return w;}
-    /** Faint chevron at a strip edge that has more tabs past it; dir -1 points left. */
+    /** Faint chevron in the zone (HeaderTabs.ARROW) at a strip edge that has more tabs past it; dir -1 points left. */
     private void arrow(Canvas c,float x,int dir){
-        box(c,x-7,9,x+7,45,0xff090b0c);
         shape.reset();shape.moveTo(x+dir*4,27);shape.lineTo(x-dir*3,20);shape.lineTo(x-dir*3,34);shape.close();
         paint.setColor(T(0xcc91a5ae));c.drawPath(shape.kept(),paint);
     }

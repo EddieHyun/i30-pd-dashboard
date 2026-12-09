@@ -1,0 +1,61 @@
+package com.veloster.vehicle;
+
+import android.graphics.Bitmap;
+import com.veloster.i18n.UiText;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+
+/** The header strip's ◀ ▶ (owner 12-10, car photo): with the logo on and more tabs than fit, the ◀ sat on the current tab,
+ *  half of it and its outline hidden. Every layout (logo off / i30 PD, 한/영, few / many tabs, first / last / a middle tab
+ *  reached from the end): nothing but the chevron in an arrow's zone, and the current tab clear of both zones.
+ *  -Dheader.out=DIR writes the strips as one PNG (the before / after pictures). */
+public final class HeaderArrowTest {
+    private static int checks;
+    private static String fail="";
+    private static void check(boolean b,String s){checks++;if(!b)fail+=s+"\n";}
+    public static void main(String[] a)throws Exception{
+        int[] order=ClusterPicker.defaultOrder();   // the screens the page can show without a layout first (0 is the overview; 1, 2 need one)
+        int[] o=new int[order.length];int k=0;for(int s:order)if(s>2)o[k++]=s;o[k++]=0;o[k++]=1;o[k++]=2;
+        String[] when={"first","last","middle after last"};
+        int rows=2*2*2*when.length,RH=52+16;
+        BufferedImage sheet=new BufferedImage(800,rows*RH,BufferedImage.TYPE_INT_RGB);Graphics2D g=sheet.createGraphics();int row=0;
+        for(boolean logo:new boolean[]{false,true})for(String lang:new String[]{"ko","en"})for(int fav:new int[]{3,20}){
+            int[] bar=ClusterPicker.bar(o,0,fav);
+            for(int wi=0;wi<when.length;wi++){
+                PitRenderer.headerLogo=logo;UiText.configure(lang,lang);
+                PitRenderer p=new PitRenderer();p.setOrder(o,0);p.setFav(fav);p.setSymmetric(true);
+                int[] seq=wi==0?new int[]{bar[0]}:wi==1?new int[]{bar[bar.length-1]}:new int[]{bar[bar.length-1],bar[bar.length/2]};
+                Bitmap s=null;long t=3_000_000;
+                for(int scr:seq){p.setPage(scr-ClusterPicker.F1);s=p.headerStrip(800,480,false,t+=100);}
+                String name=(logo?"logo":"no logo")+" "+lang+" "+bar.length+" tabs, "+when[wi];
+                int[] px=new int[800*52];s.getPixels(px,0,800,0,0,800,52);
+                BufferedImage strip=new BufferedImage(800,52,BufferedImage.TYPE_INT_RGB);strip.setRGB(0,0,800,52,px,0,800);
+                g.setColor(Color.DARK_GRAY);g.fillRect(0,row*RH,800,16);g.setColor(Color.WHITE);g.drawString(name,4,row*RH+12);
+                g.drawImage(strip,0,row*RH+16,null);row++;
+                HeaderTabs h=p.header();int bg=px[4*800+(int)HeaderTabs.LEFT+7]|0xff000000;
+                if(h.moreLeft())zone(px,bg,HeaderTabs.LEFT,name+": ◀");
+                if(h.moreRight())zone(px,bg,HeaderTabs.RIGHT-HeaderTabs.ARROW,name+": ▶");
+                int c=h.current();
+                check(c>=0&&h.x(c)>=h.visL()-0.5f&&h.x(c)+h.width(c)<=h.visR()+0.5f,name+": the current tab clear of the arrows ("+(c<0?"none":h.x(c)+".."+(h.x(c)+h.width(c)))+" in "+h.visL()+".."+h.visR()+")");
+                check(!h.moreLeft()||h.hit(HeaderTabs.LEFT+HeaderTabs.ARROW/2,27)==-1,name+": a tap on the ◀ is not the tab under it");
+                check(fav>3||(!h.moreLeft()&&!h.moreRight()),name+": three tabs fit, no arrows");
+                check(fav<20||wi==0||h.moreLeft(),name+": many tabs scrolled, ◀ shows");
+            }
+        }
+        PitRenderer.headerLogo=false;UiText.configure("ko","ko");
+        String out=System.getProperty("header.out");
+        if(out!=null)javax.imageio.ImageIO.write(sheet,"png",new java.io.File(out,"header_arrows.png"));
+        if(!fail.isEmpty())throw new AssertionError(fail);
+        System.out.println("PASS HeaderArrowTest "+checks+" checks");
+    }
+    /** An arrow's zone (ARROW wide from x0, the tab rows): the bar's background, and the chevron only in its own box. */
+    private static void zone(int[] px,int bg,float x0,String name){
+        int stray=0;
+        for(int y=(int)HeaderTabs.TOP;y<=HeaderTabs.TOP+HeaderTabs.H;y++)for(int x=(int)Math.ceil(x0);x<x0+HeaderTabs.ARROW;x++){
+            boolean chevron=y>=19&&y<=35&&x>=x0+1&&x<=x0+HeaderTabs.ARROW-1;
+            if(!chevron&&(px[y*800+x]|0xff000000)!=bg)stray++;
+        }
+        check(stray==0,name+" zone has "+stray+" px of tab");
+    }
+}

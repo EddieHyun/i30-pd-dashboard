@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1210c] 2026-12-10
+상단 바: ◀ ▶ 화살표가 탭 위에 겹치던 것 고침 | Header bar: ◀ ▶ no longer cover a tab
+고른 화면 탭이 화살표 뒤에 숨지 않음 | The current tab stays clear of the arrows
+
 [car test-1210b] 2026-12-10
 내비 패치 실패 이유: 짧은 말 · 영어로도 | Navi patch failure reasons: short, in English too
 저장공간 부족 때 남은 · 필요 MB 표시 | Not enough storage: free and needed MB shown
