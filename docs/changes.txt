@@ -15,7 +15,7 @@
 
 [car test-1209h] 2026-12-09
 업데이트 내역 · 업데이트 뒤 정차 때 한 번 | Update history · once after an update, when parked
-설정 → 진단 → 버전 줄: 최근 5개 버전 | Settings → Diagnostics → version row: last 5
+설정 → 진단 → 버전 줄: 최근 5개 버전 | Settings → DTC → version row: last 5
 폰 앱 0.22에서 차 업데이트 내역 보기 | Car update history in phone app 0.22
 
 [car test-1209g] 2026-12-09
