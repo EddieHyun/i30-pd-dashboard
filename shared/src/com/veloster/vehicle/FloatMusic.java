@@ -167,12 +167,13 @@ final class FloatMusic {
         bar(c,x,barY,right,2.5f*k,progress(tr));
     }
     /** The 가사 shape's size at 보통 (base px). */
-    static final int LW=300,LH=180;
+    static final int LW=300,LH=190;   // 190: the 가사 bar's row (12-09) takes 10 from above the lyrics, so they keep their 120
     /** Its one reading's cell: the top right, beside the track (the 단속 표시 칸 takes it). */
     static float[] lrect(){return new float[]{LW-96,4,LW-4,42};}
-    private static final LyricLayout LAY=new LyricLayout();
+    static final LyricLayout LAY=new LyricLayout();   // package: FloatFitTest counts its lines
     /** The 가사 shape at 0,0 for size k (owner 12-09): a header line (the small art, the title and artist, the one reading or the
-     *  camera on the right), the progress as a thin line, then the synced lyrics as on the 음악 screen (LyricLayout: the line now
+     *  camera on the right), the progress as a thin line, a bar row (가사 막대: FloatPanel.lyricBar's name, value and a thicker bar
+     *  in the ink, amber / red as its tile warns), then the synced lyrics as on the 음악 screen (LyricLayout: the line now
      *  large and centred, the ones around it smaller, a long line on two). No lyrics: the title and artist large; nothing playing:
      *  a short line. */
     static void lyrics(Canvas c,float k,Telemetry.Sample[] q,int[] sigs,int first,boolean rec,long now){
@@ -194,8 +195,9 @@ final class FloatMusic {
         if(lyr){say(c,fit(t.title.isEmpty()?t.artist:t.title,13*k,sFace,room),tx,ay+11*k,13*k,sInk,Paint.Align.LEFT,sFace);
             if(!t.title.isEmpty())say(c,fit(t.artist,10*k,sFace,room),tx,ay+24*k,10*k,sMut,Paint.Align.LEFT,sFace);}
         else if(on)glyph(c,tx+k,ay+a/2,5*k,t.playState==1,sAcc);
-        if(on)bar(c,pad,44*k,right,2*k,progress(t));
-        float top=52*k,bot=h-8*k,cx=w/2,lw=w-2*pad;Typeface reg=sFace==Typeface.MONOSPACE?sFace:Typeface.DEFAULT;
+        if(on)bar(c,pad,41*k,right,2*k,progress(t));
+        valueBar(c,pad,48*k,right,k,q,sk);
+        float top=62*k,bot=h-8*k,cx=w/2,lw=w-2*pad;Typeface reg=sFace==Typeface.MONOSPACE?sFace:Typeface.DEFAULT;
         if(!on){say(c,fit(com.veloster.i18n.UiText.t("재생 중인 곡 없음"),13*k,sFace,lw),cx,(top+bot)/2+5*k,13*k,sMut,Paint.Align.CENTER,sFace);return;}
         if(!lyr){String[] tl=LyricLayout.wrap(t.title.isEmpty()?t.artist:t.title,17*k,sFace,lw,p);boolean two=!t.title.isEmpty()&&!t.artist.isEmpty();
             float lh=21*k,y=(top+bot)/2-(tl.length*lh+(two?18*k:0))/2+16*k;
@@ -206,6 +208,22 @@ final class FloatMusic {
         LAY.place(l,pos<0?-1:l.index(pos),top,bot,lw,17*k,12*k,sFace,reg);
         int dim=(sMut&0x00ffffff)|((int)(((sMut>>>24)&0xff)*.6f)<<24);
         for(int i=0;i<LAY.n;i++){int tr=LAY.tier[i];say(c,LAY.text[i],cx,LAY.y[i],LAY.size[i],tr==0?sInk:tr==1?sMut:dim,Paint.Align.CENTER,tr==0?sFace:reg);}
+    }
+    /** The 가사 bar row from y (12 high at k): the name and value in a fixed column on the left (so the bar never moves when the
+     *  number's width does), the bar after it, 5 high in the ink (the progress line above is 2 high in the accent), filled from
+     *  its zero (boost: 0 bar) and gliding as the floating window's bars do (FloatPanel.glide). */
+    private static void valueBar(Canvas c,float l,float y,float rt,float k,Telemetry.Sample[] q,int sk){
+        int sig=FloatPanel.lyricBar;float v=FloatPanel.value(q,sig),f=FloatPanel.glide(FloatPanel.LYRIC_GLIDE,FloatPanel.frac(sig,v));
+        int col=FloatSkin.warn(FloatPanel.level(sig,v),sInk,FloatSkin.light(sk));String val=FloatPanel.valText(q,sig,v),unit=FloatPanel.unit(sig);
+        float x0=l+104*k,base=y+9.5f*k,uw=unit.isEmpty()?0:width(unit,8*k,sFace)+2*k,vw=width(val,12*k,sFace);
+        if(uw>0)say(c,unit,x0-8*k,base,8*k,sMut,Paint.Align.RIGHT,sFace);
+        say(c,val,x0-8*k-uw,base,12*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,sFace);
+        say(c,fit(FloatPanel.label(sig),9*k,sFace,x0-8*k-uw-vw-6*k-l),l,base,9*k,sMut,Paint.Align.LEFT,sFace);
+        float bt=y+3.5f*k,bb=bt+5*k,rad=sBar==0?2.5f*k:0;p.setStyle(Paint.Style.FILL);
+        p.setColor(sTrack);r.set(x0,bt,rt,bb);c.drawRoundRect(r,rad,rad,p);
+        if(!Float.isNaN(f)){f=Math.max(0,Math.min(1,f));float z=FloatPanel.zero(sig),a=x0+(rt-x0)*Math.min(z,f),b=x0+(rt-x0)*Math.max(z,f);
+            p.setColor(col);r.set(a,bt,Math.max(b,a+2*k),bb);c.drawRoundRect(r,rad,rad,p);
+            if(z>0)fill(c,x0+(rt-x0)*z-.5f*k,bt-2*k,x0+(rt-x0)*z+.5f*k,bb+2*k,sMut);}   // boost: where 0 bar is
     }
     /** The progress bar in the skin's form: round ends, flat, or a hairline. */
     private static void bar(Canvas c,float l,float t,float rt,float h,float f){p.setStyle(Paint.Style.FILL);

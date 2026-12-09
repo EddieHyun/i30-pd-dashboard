@@ -47,13 +47,22 @@ public final class MusicPreview {
         floatShot(out,"float_100_camera",model,now,cover,"해안도로의 밤","달새",LRC_KO,20500,100,0,true);
         floatShot(out,"float_100_white_en",model,now,cover,"Coastline Drive","Moonbird",LRC_EN,24800,100,10,false);
         floatShot(out,"float_150_camera_nothing",model,now,null,null,null,null,0,150,0,true);
+        // 가사 막대 (12-09): RPM (the default) above; short lines all round (how many lines the bar leaves), boost, pedal, the white look
+        floatShot(out,"float_100_many_short",model,now,cover,"Coastline Drive","Moonbird",LRC_SHORT,30500,100,0,false);
+        floatShot(out,"float_80_many_short",model,now,cover,"Coastline Drive","Moonbird",LRC_SHORT,30500,80,0,false);
+        floatShot(out,"float_150_many_short",model,now,cover,"Coastline Drive","Moonbird",LRC_SHORT,30500,150,0,false);
+        FloatPanel.lyricBar=Telemetry.BOOST;floatShot(out,"float_100_bar_boost",model,now,cover,"해안도로의 밤","달새",LRC_KO,20500,100,0,false);
+        floatShot(out,"float_100_bar_boost_camera",model,now,cover,"해안도로의 밤","달새",LRC_KO,20500,100,0,true);
+        FloatPanel.lyricBar=9;floatShot(out,"float_100_bar_pedal_white",model,now,cover,"Coastline Drive","Moonbird",LRC_EN,24800,100,10,false);
+        FloatPanel.lyricBar=Telemetry.CLUTCH_ODD;floatShot(out,"float_100_bar_clutch_retro",model,now,cover,"Coastline Drive","Moonbird",LRC_SHORT,30500,100,3,false);
+        FloatPanel.lyricBar=0;
         shot(out,tag+"_many_short",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC_SHORT,30500);   // short lines all round: as many as fit (9)
         shot(out,tag+"_long_en_short",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC_EN,28500);
     }
     /** The floating 가사 shape (FloatMusic.lyrics) over a grey stand-in for the map: size 보통 at 배율 sc %, skin sk (0 plain,
      *  10 white), the track (null: nothing playing), lyrics or none, a camera warning (단속 표시 칸) or not. */
     static void floatShot(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,String title,String artist,String lrc,long pos,int sc,int sk,boolean camera)throws Exception{
-        MediaState ms=new MediaState();MediaState.Snapshot t=null;
+        MediaState ms=new MediaState();MediaState.Snapshot t=null;FloatPanel.glideOn=false;   // a still: the 가사 bar where its value is, not on its way from the last shot
         if(title!=null){ms.mode(0x36);ms.update(1,true,title,true,artist,true,pos,true,200000,false,now);ms.playback(1,1);
             if(lrc!=null)ms.lyrics(ArtCache.key(artist,title),Lrc.parse(lrc));t=ms.snapshot(now);}
         FloatPanel.music(t,art);FloatPanel.shape=FloatPanel.LYRICS;FloatPanel.count=1;FloatPanel.size=1;FloatPanel.scale=sc;FloatPanel.skin=0;
@@ -65,6 +74,7 @@ public final class MusicPreview {
         g.translate(20,20);
         FloatPanel.draw(new android.graphics.Canvas(g),FloatPanel.LYRICS,1,1,model.snapshot(now),VehicleProfile.PETROL_DCT,now);
         ImageIO.write(img,"png",new File(out,name+".png"));
+        System.out.println(name+": "+(lrc==null||title==null?0:FloatMusic.LAY.lyricLines())+" lyric lines, bar "+FloatPanel.name(FloatPanel.lyricBar));
         SpeedCam.set(SpeedCam.NONE,0);FloatPanel.scale=100;
     }
     static void shot(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,String title,String artist,String album,String lrc,long pos)throws Exception{

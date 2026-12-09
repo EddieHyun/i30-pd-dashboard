@@ -79,6 +79,10 @@ public final class AlbumArtTest {
         check(ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive",0).contains("long")||ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive",0).contains("short"),"no duration: any synced one");
         check(ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive",240)==null,"no version within 3 s: none");
         check(ArtFind.pickLyrics(lj,"Other","Coastline Drive",155)==null&&ArtFind.pickLyrics(lj,"Moonbird","Other",155)==null,"another artist or title: none");
+        String kj="[{\"artistName\":\"IU\",\"trackName\":\"Through the Night (밤편지)\",\"duration\":253.0,\"syncedLyrics\":\"[00:01.00] a\n[00:02.00] b\n[00:03.00] alias\"},{\"artistName\":\"IU\",\"trackName\":\"밤편지\",\"duration\":253.0,\"syncedLyrics\":\"[00:01.00] a\n[00:02.00] b\n[00:03.00] same\"}]";
+        check(ArtFind.pickLyrics(kj,"IU","밤편지",253).contains("same"),"the same title wins over its other-language name");
+        check(ArtFind.pickLyrics(kj.substring(0,kj.indexOf("},{"))+"}]","IU","밤편지",253).contains("alias"),"Korean title in brackets (LRCLIB): found");
+        check(ArtFind.pickLyrics(kj,"IU","밤",253)==null,"part of a title: none");
         check(ArtFind.pickLyrics("[{\"artistName\":\"A\",\"trackName\":\"T\",\"syncedLyrics\":null,\"plainLyrics\":\"x\"}]","A","T",0)==null,"plain only: none");
         check(ArtFind.lyricsUrl("Redline","Tollgate (feat. X) - Single").equals("https://lrclib.net/api/search?track_name=Tollgate&artist_name=Redline"),ArtFind.lyricsUrl("Redline","Tollgate (feat. X) - Single"));
         byte[] lb=lrc.getBytes("UTF-8");List<String> lp=ArtFind.parts("lyr","moonbird\ncoastline drive",lb);

@@ -22,6 +22,10 @@ public final class FloatSettingsTest {
         for(int i=0;i<FloatPanel.CHOICES.length;i++)check(c.vals[i+1]==FloatPanel.CHOICES[i]&&c.names[i+1].equals(FloatPanel.CHOICE_NAMES[i]),"cell "+i);
         check(c.vals[c.vals.length-3]==FloatPanel.QUAD_P&&c.vals[c.vals.length-2]==FloatPanel.QUAD_T&&c.vals[c.vals.length-1]==FloatPanel.DCT2,"pseudo");
         for(int i=c.vals.length-3;i<c.vals.length;i++)check(c.names[i].equals(FloatPanel.name(c.vals[i])),"pseudo names");
+        {SoundSettings.Row lb=FloatSettings.row("float_lyric_bar");   // 가사 막대: the cells' readings (no 자동, no pseudo), RPM by default
+         check(lb!=null&&lb.def==0&&java.util.Arrays.equals(lb.vals,FloatPanel.CHOICES)&&Arrays.equals(lb.names,FloatPanel.CHOICE_NAMES),"lyric bar row = CHOICES");
+         check(FloatPanel.cleanLyricBar(Telemetry.BOOST)==Telemetry.BOOST&&FloatPanel.cleanLyricBar(FloatPanel.QUAD_P)==0&&FloatPanel.cleanLyricBar(-1)==0,"lyric bar clean");
+         check(CarOutlet.synced("float_lyric_bar"),"lyric bar synced to the phone");}
         check(FloatSettings.row("float_hide_button").def==1&&FloatSettings.row("float_count").def==4&&FloatSettings.row("float_size").def==1&&FloatSettings.row("float_dn").def==2,"defaults = loadFloat's");
         check((FloatSettings.row("float_power_strip")!=null)==SettingsLayout.POWER_ON,"power strip row with POWER_ON");
         // 단속 표시 칸: the row (default 맨 아래 칸) and which cell the camera takes

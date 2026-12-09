@@ -84,11 +84,11 @@ final class ArtFill {
         lyrics(k,b);if(b!=null&&b.length>1)send("lyr",k,b);
     }
     private byte[] fetchLyrics(String k,String artist,String title,int sec){
-        try{String json=fix!=null?read("lyrics.json"):Update.get(ArtFind.lyricsUrl(artist,title),512*1024);
+        try{String json=fix!=null?read("lyrics.json"):Update.get(ArtFind.lyricsUrl(artist,title),4*1024*1024);   // a hit song lists every upload: 570 KB seen (512 KB missed it)
             String l=ArtFind.pickLyrics(json,artist,title,sec);
             if(l==null){lyr.put(k,NONE);Log.i(MainActivity.TAG,"LYR none: "+title);return NONE;}
             byte[] b=l.getBytes("UTF-8");lyr.put(k,b);Log.i(MainActivity.TAG,"LYR found "+b.length+" B: "+title);return b;}
-        catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"LYR fetch: "+e);return null;}   // offline, a timeout: quiet, asked again next time
+        catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"LYR fetch: "+e+": "+title);return null;}   // offline, a timeout: quiet, asked again next time
     }
     /** Parts (art or lyr) to the car, each after its ack (3 s at most). */
     private void send(String kind,String k,byte[] b){

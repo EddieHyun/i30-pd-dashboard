@@ -38,13 +38,19 @@ final class ArtFind {
             Object a=m.get("artistName"),t=m.get("trackName"),l=m.get("syncedLyrics"),d=m.get("duration");
             if(!(t instanceof String)||!(l instanceof String)||((String)l).trim().isEmpty()||Boolean.TRUE.equals(m.get("instrumental")))continue;
             String k=ArtCache.key(a instanceof String?(String)a:"",(String)t);int i=k.indexOf('\n');
-            if(!k.substring(i+1).equals(wt))continue;
+            int ts=alias(k.substring(i+1),wt);if(ts<0)continue;
             String ka=k.substring(0,i);int as=ka.equals(wa)?3:!wa.isEmpty()&&(ka.contains(wa)||wa.contains(ka))?2:wa.isEmpty()?1:0;
             if(as==0)continue;
             double off=seconds>0&&d instanceof Number?Math.abs(((Number)d).doubleValue()-seconds):0;
             if(seconds>0&&off>3)continue;
-            double sc=as*10-off;if(sc>score){score=sc;best=(String)l;}}
+            double sc=as*10-off-ts;if(sc>score){score=sc;best=(String)l;}}
         return best!=null&&com.veloster.vehicle.Lrc.parse(best)!=null?best:null;
+    }
+    /** 0: the same title; 5: one is the other with its other-language name in brackets ("Through the Night (밤편지)"
+     *  for 밤편지, LRCLIB's way for Korean songs); -1: another song. */
+    static int alias(String t,String want){
+        if(t.equals(want))return 0;
+        return t.contains("("+want+")")||t.startsWith(want+" (")||want.contains("("+t+")")||want.startsWith(t+" (")?5:-1;
     }
     /** The cover URL (SIZE px) of the result whose artist and title match best: the title must match (tags stripped, case
      *  folded), then the artist; null when nothing matches (a different song's art is worse than none). */

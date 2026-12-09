@@ -180,7 +180,7 @@ public final class TabsPreview {
         }
         {   // 플로팅 전체 모양 시안: FORMS 18개를 개요 배경 위에 자동 칸으로 (design overhaul reference)
             int[] FG=FloatPanel.FORMS;
-            String[] fs={"card","strip","side","tick","fills","round","dial","twin","bars","pill","gearbox","wedge","shift","vcap","vrpm","tower","hero","diag","music"};
+            String[] fs={"card","strip","side","tick","fills","round","dial","twin","bars","pill","gearbox","wedge","shift","vcap","vrpm","tower","hero","diag","music","lyrics"};
             if(fs.length!=FG.length)throw new AssertionError("float gallery names out of step with FloatPanel.FORMS");
             MediaState fm=new MediaState();fm.mode(0x36);fm.update(1,true,"한강 따라 달리는 밤의 드라이브 (Night Drive Remix)",true,"City Lights Band",true,83000,true,214000,false,now);fm.playback(1,1);
             FloatPanel.music(fm.snapshot(now),null);
@@ -401,6 +401,8 @@ public final class TabsPreview {
                 System.arraycopy(keepC,0,FloatPanel.cells,0,4);FloatPanel.setActiveSkin(0);}
             FloatPanel.shape=FloatPanel.HERO;rec.setFloatEdit(-1,0,-1,0,0);save(out,"9_settings_float_form",rec,model,now,false,false);
             rec.setFloatEdit(SettingsLayout.FORM_SHEET,0,-1,0,0);save(out,"9_settings_float_form_sheet",rec,model,now,false,false);rec.setFloatEdit(-1,0,-1,0,0);
+            FloatPanel.shape=FloatPanel.LYRICS;FloatPanel.count=1;FloatPanel.lyricBar=Telemetry.BOOST;save(out,"9_settings_float_lyrics",rec,model,now,false,false);   // 가사: the 음악 띠 chip is the 가사 막대 one
+            rec.setFloatEdit(SettingsLayout.BAR_SHEET,0,-1,0,0);save(out,"9_settings_float_lyric_bar_sheet",rec,model,now,false,false);rec.setFloatEdit(-1,0,-1,0,0);FloatPanel.lyricBar=0;FloatPanel.count=4;
             FloatPanel.shape=FloatPanel.GEARBOX;FloatPanel.count=2;FloatPanel.setActiveSkin(1);save(out,"9_settings_float_gear2",rec,model,now,false,false);   // 단수 중심: 2 or 4, the 1 dim
             rec.setFloatEdit(SettingsLayout.SKIN_SHEET,0,-1,0,0);save(out,"9_settings_float_look_gear2",rec,model,now,false,false);rec.setFloatEdit(-1,0,-1,0,0);FloatPanel.count=4;FloatPanel.shape=FloatPanel.CARD;
             FloatPanel.skin=FloatPanel.AUTO;FloatPanel.screen=5;rec.setFloatEdit(-1,0,-1,0,0);save(out,"9_settings_float_skin",rec,model,now,false,false);   // 계기판 따라 on the 레이스 screen
