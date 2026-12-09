@@ -103,6 +103,9 @@ public final class SettingsLayout {
     public static final String[] LANGS={"auto","ko","en"},LANG_NAMES={"시스템","한국어","English"};
     /** 언어 · 단위: after the languages, how numbers are shown (moved from 진단; the saved keys are the same). */
     public static final int UNIT_SPEED=LANGS.length,UNIT_SPEED_RESET=UNIT_SPEED+1,UNIT_TORQUE=UNIT_SPEED+2,UNIT_RPM=UNIT_SPEED+3,HEADER_LOGO=UNIT_SPEED+4;   // HEADER_LOGO: 상단 바 로고 (PitRenderer.headerLogo)
+    /** 정보, the end of 언어 · 단위 (owner 12-09: not under 진단): one row, the app's version on the right, a tap opens 업데이트 내역 (the last five).
+     *  One row, not two: ten rows would be under 40 tall. */
+    public static final int INFO=HEADER_LOGO+1;
     /** 진단, the most used first: trouble codes, the car / app status line, the hub app, then the developer switches. */
     public static final int DIAG_DTC=0,DIAG_STATUS=1,DIAG_HUB=2,DIAG_PHONE=3,DIAG_USB=4,DIAG_USB_BOOT=5,DIAG_CLEAR=6,DIAG_BACKUP=7,DIAG_POWER=8;   // DIAG_PHONE: 폰 연결 (CarBtOut.choose)
       // DIAG_POWER: 출력·토크 곡선·기록 지우기 (last: POWER_ON hides it)
@@ -120,7 +123,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_REV+1:1;case FX:return FX_VOL+1;case LANG:return HEADER_LOGO+1;case DIAG:return POWER_ON?DIAG_POWER+1:DIAG_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_REV+1:1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return POWER_ON?DIAG_POWER+1:DIAG_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
@@ -131,11 +134,13 @@ public final class SettingsLayout {
     public static final float SOUND_ROW_H=56;
     public static boolean rowScroll(int cat){return cat==SOUND||cat==RPM;}
     public static float itemH(int cat){if(rowScroll(cat))return SOUND_ROW_H;int r=Math.max(1,rows(cat));float b=cat==DIAG?BOTTOM-22:BOTTOM;   // 진단 keeps a line under its rows for the credit
-        return Math.min(MAX_ITEM_H,(b-paneTop(cat)-vgap(cat)*(r-1))/r);}
-    /** Row gap: 진단 has 9 rows since 폰 연결 (2026-12-08), 3 keeps them 40 tall. */
-    private static float vgap(int cat){return cat==DIAG?3:GAP;}
+        return Math.min(MAX_ITEM_H,(b-paneTop(cat)-vgap(cat)*(r-1)-(cat==LANG?INFO_GAP:0))/r);}
+    /** The space that sets 정보 (INFO) apart from the rest of 언어 · 단위: its own group. */
+    public static final float INFO_GAP=10;
+    /** Row gap: 진단 has 9 rows since 폰 연결 (2026-12-08), 언어 · 단위 9 since 정보 (12-09); 3 keeps them over 40 tall. */
+    private static float vgap(int cat){return cat==DIAG||cat==LANG?3:GAP;}
     public static float left(int cat,int i){return PANE_L+(i%cols(cat))*(itemW(cat)+GAP);}
-    public static float top(int cat,int i){return paneTop(cat)+(i/cols(cat))*(itemH(cat)+vgap(cat));}
+    public static float top(int cat,int i){return paneTop(cat)+(i/cols(cat))*(itemH(cat)+vgap(cat))+(cat==LANG&&i>=INFO?INFO_GAP:0);}
     /** How far a pane can scroll (0 = it fits). The 화면 list and the 사운드 pane overflow; the rest fit. */
     public static float maxPaneScroll(int cat){
         if(cat==SCREENS)return maxScreenScroll();
