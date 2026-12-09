@@ -218,6 +218,7 @@ public final class ClusterRenderer {
             if(layer==STILL&&sh!=null)continue;
             fill(c,l+i*w+1,b-h,l+(i+1)*w-1,b,col);
         }
+        if(lp()){ColdRpm.hbar(c,l,t+14,rr,b,prof.maxRpm,0);ColdRpm.label(c,l+4,t+36,11,Paint.Align.LEFT);}   // 냉간 한계: over the columns, live (it moves as the engine warms)
         if(lp()){String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,l+4,t+20,10,MUTED,Paint.Align.LEFT,Typeface.DEFAULT,1,0);}   // live layer: the % moves
         if(sp())for(int g=1;g<=prof.topGear;g++)bigItalic(c,String.valueOf(g),l+(rr-l)*(g-.5f)/prof.topGear,t+10,13,hero,Paint.Align.CENTER);
     }

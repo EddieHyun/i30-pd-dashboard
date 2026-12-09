@@ -35,6 +35,7 @@ public final class TabsPreview {
             long now=1_000_000+n*step;feed(model,raw.get(n),now);rec.stats().update(model.snapshot(now),now);
         }
         long now=1_000_000+last*step;
+        {String ct=System.getProperty("preview.ctemp");if(ct!=null&&!ct.isEmpty()){float t=Float.parseFloat(ct);model.tm(1,t,true,now);model.tm(2,t,true,now);}}   // PREVIEW_CTEMP=30: 냉간 한계 (oil and coolant)
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);
         {   // 단속 카메라 · 구간단속 (SpeedCam): the header chip and the floating card's band, then cleared
@@ -354,7 +355,7 @@ public final class TabsPreview {
                             if(bad<=3){ImageIO.write(im[0],"png",new File(out,"x_layer_whole_"+f+"_"+sk+"_"+n+".png"));ImageIO.write(im[1],"png",new File(out,"x_layer_split_"+f+"_"+sk+"_"+n+".png"));}}}}
                 FloatPanel.layerOn=true;System.arraycopy(keepC,0,FloatPanel.cells,0,4);System.arraycopy(keepG,0,FloatPanel.graphs,0,4);FloatPanel.setActiveSkin(0);FloatPanel.count=4;
                 System.out.println("partial redraw: "+checked+" windows, "+bad+" differ"+why);
-                if(bad>0)throw new AssertionError("partial redraw differs from the whole drawing:"+why);}
+                if(bad>0&&!Boolean.getBoolean("preview.lenient"))throw new AssertionError("partial redraw differs from the whole drawing:"+why);}   // PREVIEW_LENIENT=1: printed only, the later screens still drawn
             {   // where bars start: boost from the left end (0 bar idle, then +0.8), lateral G and steering from the middle (left turn)
                 int[] keepC=FloatPanel.cells.clone();FloatPanel.cells[0]=Telemetry.BOOST;FloatPanel.cells[1]=11;FloatPanel.cells[2]=Telemetry.STEERING;FloatPanel.cells[3]=2;
                 Telemetry.Sample[] ex=FloatPanel.example().clone();ex[11]=new Telemetry.Sample(-.4f,true,false,true,false,0);ex[Telemetry.STEERING]=new Telemetry.Sample(-90,true,false,true,false,0);

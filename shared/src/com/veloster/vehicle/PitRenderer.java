@@ -232,7 +232,7 @@ public final class PitRenderer {
         samples=st.samples.clone();profile=st.profile;   // a copy: Glide below changes the rpm in it
         Glide.rpm(samples,st.at,now);Glide.bars(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
-        shiftTarget=st.shiftTarget;cue=st.cue;
+        shiftTarget=st.shiftTarget;cue=st.cue;ColdRpm.shown=st.cold;
         c.save();c.scale(width/800f,height/480f);
         boolean behind=picker;   // the screen list and the settings: the page under them is a still picture (settingsBackdrop)
         this.cluster=cluster;int still=behind||mediaPage?0:stillPage(media);
@@ -516,6 +516,8 @@ public final class PitRenderer {
                     if(i==SettingsLayout.RPM_BEEP_SOUND){name="알림음 종류";dim=!beepOn;sub="누를 때마다 바뀌고 한 번 들려줌";value=SettingsLayout.BEEP_SOUNDS[beepSound];break;}
                     if(i==SettingsLayout.RPM_BEEP_VOL){name="알림음 음량";dim=!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0;sub="− / + 로 조절 · 한 번 들려줌";break;}
                     if(i==SettingsLayout.RPM_DOWN_SCOPE){name="맞춤 소리 화면";sub="다운시프트 맞춤 소리가 나는 화면 · 누르면 바뀜";value=SettingsLayout.DOWN_SCOPES[downScope];break;}
+                    if(i==SettingsLayout.RPM_COLD){sel=ColdRpm.on;name="냉간 한계";sub="엔진이 찰 때 RPM 게이지에 선 · 유온 우선 · 80 °C면 사라짐";value=sel?"켬":"끔";break;}
+                    if(i==SettingsLayout.RPM_COLD_RPM){name="냉간 RPM";dim=!ColdRpm.on;sub="60 °C 아래 한계 · 이름을 누르면 기본값";break;}
                     if(i>=SettingsLayout.RPM_DOWN1){int k=i-SettingsLayout.RPM_DOWN1,d=downSounds[k];
                         name=k==0?"1단 아래 맞춤 소리":k==1?"2단 아래 맞춤 소리":"3단 아래 맞춤 소리";sub="클러치 밟고 블립이 그 단의 목표 RPM에 맞을 때";
                         dim=d<0;value=d<0?"끔":SettingsLayout.BEEP_SOUNDS[d];break;}
@@ -596,8 +598,8 @@ public final class PitRenderer {
             int ink=dim?MUTED:sel?BLUE:WHITE;
             if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,ns,ink,true);
             else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,true);text(c,UiText.t(sub),tx,t+h/2+17,12,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
-            if(cat==SettingsLayout.RPM&&(i<SettingsLayout.RPM_BEEP||i==SettingsLayout.RPM_BEEP_VOL)||cat==SettingsLayout.SOUND&&i>=SettingsLayout.SOUND_VOLUME&&i<=SettingsLayout.SOUND_STEP_LAST||cat==SettingsLayout.FX&&(i==SettingsLayout.FX_VOL||i==SettingsLayout.FX_CHIME)){   // value, then − and +
-                float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+"%"):cat==SettingsLayout.SOUND?soundValue(i):i==SettingsLayout.RPM_BEEP_VOL?beepVol+"%":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
+            if(cat==SettingsLayout.RPM&&(i<SettingsLayout.RPM_BEEP||i==SettingsLayout.RPM_BEEP_VOL||i==SettingsLayout.RPM_COLD_RPM)||cat==SettingsLayout.SOUND&&i>=SettingsLayout.SOUND_VOLUME&&i<=SettingsLayout.SOUND_STEP_LAST||cat==SettingsLayout.FX&&(i==SettingsLayout.FX_VOL||i==SettingsLayout.FX_CHIME)){   // value, then − and +
+                float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+"%"):cat==SettingsLayout.SOUND?soundValue(i):i==SettingsLayout.RPM_BEEP_VOL?beepVol+"%":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-NumText.width(v,paint),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too
                 stepButton(c,"−",SettingsLayout.stepMinusL(),by,dim);stepButton(c,"+",SettingsLayout.stepPlusL(),by,dim);
             }
@@ -1172,6 +1174,7 @@ public final class PitRenderer {
         }
         float rpm=Math.max(0,Math.min(profile.maxRpm,numeric("엔진 RPM")));
         box(c,30,124,470,127,LINE);if(rpm>0)box(c,30,124,30+440*rpm/profile.maxRpm,127,BLUE);
+        ColdRpm.hbar(c,30,124,470,127,profile.maxRpm,4);   // 냉간 한계
         box(c,180,143,316,340,BLUE);
         centered(c,"EMS GEAR",248,164,11,BG,true);
         {String g=value("현재 기어");paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(130);float gw=paint.measureText(g);
@@ -1354,6 +1357,7 @@ public final class PitRenderer {
         PowerCurve.Shade sh=PowerBand.active(profile.redline);   // RPM 바에 토크 농담: the same bar, shaded by the learned torque
         if(sh!=null)f1Strip.draw(c,sh,18,105,782,108,profile.maxRpm,rpm,Float.MAX_VALUE,T(BLUE),T(LINE),0,0);
         else{box(c,18,105,782,108,LINE);if(rpm>0)box(c,18,105,18+764*rpm/profile.maxRpm,108,BLUE);}
+        ColdRpm.hbar(c,18,105,782,108,profile.maxRpm,5);ColdRpm.label(c,782,124,11,Paint.Align.RIGHT);   // 냉간 한계
         {String ln=PowerBand.barsNote(profile.redline);if(ln!=null)text(c,ln,18,124,11,MUTED,false);}   // under 100 %: why the bar is plain / how far it is
         // Central gear is the primary cue, like a single-seat race display.
         box(c,294,120,506,367,BLUE);

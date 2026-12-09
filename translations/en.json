@@ -2300,5 +2300,10 @@
   "위치 꺼짐 · 검색이 비어 나올 수 있음": "Location off · the search may find nothing",
   "권한 거절됨 · 검색 불가": "Permission refused · no search",
   "폰 설정 → 블루투스에서 페어링": "Pair in phone settings → Bluetooth",
-  "페어링된 폰 없음 · 폰 앱 [차에 연결]로 먼저": "No paired phone · pair with the phone app's Connect to car first"
+  "페어링된 폰 없음 · 폰 앱 [차에 연결]로 먼저": "No paired phone · pair with the phone app's Connect to car first",
+  "냉간": "Cold",
+  "냉간 한계": "Cold limit",
+  "냉간 RPM": "Cold rpm",
+  "엔진이 찰 때 RPM 게이지에 선 · 유온 우선 · 80 °C면 사라짐": "Line on the rpm gauges while the engine is cold · oil first · gone at 80 °C",
+  "60 °C 아래 한계 · 이름을 누르면 기본값": "Limit below 60 °C · tap the name for the default"
 }
