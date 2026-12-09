@@ -144,6 +144,7 @@ public final class UiText {
         EN.put("CAN 하드웨어 이상 (센서 채널)","CAN hardware malfunction (sensor channel)");
         EN.put("CH1 횡G 0.2 g/div","CH1 lat G 0.2 g/div");
         EN.put("CH2 종G 0.2 g/div","CH2 long G 0.2 g/div");
+        EN.put("CSV %d줄 공유","Share CSV (%d rows)");
         EN.put("CSV 내보내기 (공유)","Export CSV (share)");
         EN.put("CSV 만들기 실패","CSV export failed");
         EN.put("Classic 블루투스만 · BLE·GPS 수신 없음","Classic Bluetooth only · no BLE or GPS data");
