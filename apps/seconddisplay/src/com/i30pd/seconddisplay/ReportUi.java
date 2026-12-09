@@ -1,0 +1,96 @@
+package com.i30pd.seconddisplay;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import com.veloster.diagnostics.Report;
+import com.veloster.vehicle.PhoneText;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+
+/** 문제 알리기 (설정 → 연결 · 기록) and the notice after a crash. What goes is shown first (masked: Report.mask), a line of
+ *  the user's own may be added; 보내기 posts it to the owner's form (kept and sent later without a network) or, until the
+ *  form's values are set (Report.FORM_ID), opens the share sheet; 다른 방법 is the share sheet. Nothing leaves the phone
+ *  before a button is pressed. The records live in files/report (Report: bounded, the oldest first out). */
+final class ReportUi {
+    private ReportUi(){}
+    static final String APP="폰 앱";
+    static File dir(Context c){return new File(c.getFilesDir(),"report");}
+    static String version(Context c){
+        try{android.content.pm.PackageInfo p=c.getPackageManager().getPackageInfo(c.getPackageName(),0);return p.versionName+" ("+p.versionCode+")";}
+        catch(Exception e){return "?";}
+    }
+    static String device(){return Report.device(Build.MANUFACTURER,Build.MODEL,Build.VERSION.RELEASE,Build.VERSION.SDK_INT);}
+    /** This app's own lines in the system log (an app reads only its own since Android 4.1), the newest last. */
+    static String logcat(){
+        try{Process p=Runtime.getRuntime().exec(new String[]{"logcat","-d","-v","time","-t","2000"});
+            try{BufferedReader r=new BufferedReader(new InputStreamReader(p.getInputStream(),"UTF-8"));StringBuilder b=new StringBuilder();
+                for(String l;(l=r.readLine())!=null&&b.length()<400000;)b.append(l).append('\n');
+                return b.toString();}
+            finally{p.destroy();}}
+        catch(IOException|RuntimeException e){return "기록 읽기 실패: "+e+"\n";}
+    }
+    /** A crash record newer than the last one noticed, marked noticed: 0 none, 1 a crash, 2 a crash right at the start. */
+    static int fresh(Context c){
+        SharedPreferences p=c.getSharedPreferences("report",0);File f=Report.unseen(dir(c),p.getLong("seen",0));
+        if(f==null)return 0;
+        p.edit().putLong("seen",Report.when(f)).apply();return Report.atStart(f)?2:1;
+    }
+    /** The report dialog. state: the app's own lines (the car link ..), head: a line over it (after a crash), closed: when
+     *  the dialog goes, whatever was pressed. The log is read off the screen thread. */
+    static void open(final Activity a,final String[] state,final String head,final Runnable closed){
+        new Thread("report-read"){public void run(){
+            final String text=Report.text(APP,version(a),device(),state,Report.crashText(dir(a)),"앱 기록",logcat());
+            a.runOnUiThread(new Runnable(){public void run(){if(!a.isFinishing())show(a,text,head,closed);}});}}.start();
+    }
+    private static void show(final Activity a,final String text,String head,final Runnable closed){
+        float dp=a.getResources().getDisplayMetrics().density;
+        LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
+        final EditText note=new EditText(a);note.setHint("설명 (선택)");note.setSingleLine(true);box.addView(note);
+        final TextView pre=new TextView(a);pre.setTextSize(11);pre.setTypeface(android.graphics.Typeface.MONOSPACE);pre.setPadding(0,(int)(12*dp),0,0);box.addView(pre);
+        Sheet s=new Sheet(a,"문제 알리기").setMessage(head).setView(box).setNegativeButton("닫기",null)
+            .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(a,note.getText().toString().trim(),text);}});
+        if(Report.formReady())s.setNeutralButton("다른 방법",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){share(a,note.getText().toString().trim(),text);}});
+        Dialog d=s.show();
+        pre.setText(text);pre.setTextColor(Sheet.col(Sheet.MUTED));   // after show: Sheet puts a dialog's texts through the translation, the record goes as it is
+        if(closed!=null)d.setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface x){closed.run();}});
+    }
+    private static void toast(final Context c,final String s){
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){Toast.makeText(c,PhoneText.tr(s),Toast.LENGTH_LONG).show();}});
+    }
+    /** 보내기: the form (kept for later when it does not go), or the share sheet while the form is not set. */
+    static void send(final Activity a,final String note,final String text){
+        if(!Report.formReady()){share(a,note,text);return;}
+        final Context c=a.getApplicationContext();
+        new Thread("report-send"){public void run(){
+            boolean ok=Report.send(dir(c),Report.formUrl(),Report.body(Report.ENTRY,APP,version(c),device(),note,text));
+            toast(c,ok?"보냄":"보관됨 · 나중에 보냄");}}.start();
+    }
+    /** The share sheet with the report as one text file (files/export, ShareProvider): the user picks the app and the person. */
+    static void share(Activity a,String note,String text){
+        try{File d=new File(a.getExternalFilesDir(null),"export");d.mkdirs();File f=new File(d,"i30pd_phone_report.txt");   // one file, written over each time
+            Report.write(f,(note.isEmpty()?"":"설명: "+Report.mask(note)+"\n")+text);
+            Uri u=Uri.parse("content://"+ShareProvider.AUTH+"/export/"+f.getName());
+            Intent i=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 폰 앱 기록").putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.setClipData(android.content.ClipData.newRawUri("",u));   // the chooser passes the read grant on only through ClipData
+            a.startActivity(Intent.createChooser(i,PhoneText.tr("공유")));}
+        catch(IOException|RuntimeException e){toast(a.getApplicationContext(),"공유 못 함");}
+    }
+    private static final java.util.concurrent.atomic.AtomicBoolean flushing=new java.util.concurrent.atomic.AtomicBoolean();
+    /** Kept reports go when a network is up (the start, the network's return), quietly; call only with a network. */
+    static void flush(final Context c){
+        if(!Report.formReady()||Report.waiting(dir(c))==0||!flushing.compareAndSet(false,true))return;
+        new Thread("report-flush"){public void run(){try{Report.flush(dir(c),Report.formUrl());}finally{flushing.set(false);}}}.start();
+    }
+}

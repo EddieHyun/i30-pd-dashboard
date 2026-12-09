@@ -621,6 +621,7 @@ public final class UiText {
         EN.put("늦어진 정도로 추정합니다.","is estimated as retard.");
         EN.put("다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음","Another OBD device (a HUD?) may block the reading");
         EN.put("다른 OBD 장치와 겹침?","Another OBD device?");
+        EN.put("다른 방법","Other way");
         EN.put("다른 순정 파일로 만든 패치 · 다시 설치하세요","Made from other factory files · install again");
         EN.put("다른 앱","Another app");
         EN.put("다른 업데이트","Other update");
@@ -838,6 +839,7 @@ public final class UiText {
         EN.put("묶음에 계기판 없음","No dashboard in the bundle");
         EN.put("문 열림","Door open");
         EN.put("문의 때 이 파일 첨부 · 연락처·메시지·위치 좌표 지움","Attach this file when asking · contacts, messages and locations removed");
+        EN.put("문제 알리기","Report a problem");
         EN.put("미니멀","Minimal");
         EN.put("미드나이트 퍼플","Midnight Purple");
         EN.put("미등","Position lamps");
@@ -963,6 +965,7 @@ public final class UiText {
         EN.put("변속등","Shift lights");
         EN.put("변속등 머리","Shift-light header");
         EN.put("보관됨","kept");
+        EN.put("보관됨 · 나중에 보냄","Kept · sent later");
         EN.put("보내기","Send");
         EN.put("보내기 멈춤","Stop sending");
         EN.put("보내는 중","Sending");
@@ -1129,6 +1132,7 @@ public final class UiText {
         EN.put("선택","Select");
         EN.put("선택한 글꼴 적용","Apply selected font");
         EN.put("선택한 칸 · %d번","Chosen cell · %d");
+        EN.put("설명 (선택)","Note (optional)");
         EN.put("설명 / Help","Help");
         EN.put("설정","Settings");
         EN.put("설정 가져오기 (USB)","Import settings (USB)");
@@ -1469,6 +1473,8 @@ public final class UiText {
         EN.put("오도미터 아직 없음","No odometer yet");
         EN.put("오도미터 확인 필요","Check the odometer");
         EN.put("오류","Error");
+        EN.put("오류 기록","Error records");
+        EN.put("오류 기록 있음","Error record kept");
         EN.put("오른쪽","Right");
         EN.put("오른쪽 ","Right ");
         EN.put("오른쪽 갈림길","Keep right");
@@ -1656,6 +1662,7 @@ public final class UiText {
         EN.put("이전 시험 백업이 남아 있습니다. 먼저 원상복구하세요.","A previous test backup remains. Restore the original settings first.");
         EN.put("인제 스피디움","Inje Speedium");
         EN.put("인천","Incheon");
+        EN.put("인터넷 되면 보냄","sent when online");
         EN.put("인텐스 블루","Intense Blue");
         EN.put("인텐스 카퍼","Intense Copper");
         EN.put("일"," d");
@@ -1929,6 +1936,7 @@ public final class UiText {
         EN.put("지난 7번","Last 7");
         EN.put("지난 뒤","Since");
         EN.put("지난 랩","Last");
+        EN.put("지난 실행 오류","The last run ended with an error");
         EN.put("지난 주행","Last drive");
         EN.put("지남","Past");
         EN.put("지령 위치 도달 불가","Commanded position not reachable");

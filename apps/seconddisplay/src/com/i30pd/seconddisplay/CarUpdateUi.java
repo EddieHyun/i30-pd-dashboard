@@ -21,7 +21,7 @@ final class CarUpdateUi {
     private final MainActivity a;
     final CarUpdate up=new CarUpdate(new CarUpdate.Log(){public void i(String s){Log.i(MainActivity.TAG,s);}});
     /** The car's last {"up"} line (reader thread writes). */
-    private volatile Map<String,String> car;
+    volatile Map<String,String> car;
     /** The release last seen (kept in prefs car_rel: offline the phone still compares with it). */
     private volatile CarUpdate.Rel rel;
     private volatile String relState,msg,speed;private volatile boolean relChecking,resume;
