@@ -74,6 +74,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
+        // 문제 알리기: every uncaught exception leaves a record (files/report); after one at the start the report comes up
+        // before the rest of this start, which may be what crashes
+        com.veloster.diagnostics.Report.install(ReportUi.dir(this),ReportUi.version(this));
+        final int crashed=ReportUi.fresh(this);
+        if(crashed==2){bare=true;startActivity(new Intent(this,ReportActivity.class));finish();return;}
         testPath(getIntent());
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
@@ -103,9 +108,9 @@ public final class MainActivity extends Activity {
         try{tone=new ToneGenerator(AudioManager.STREAM_MUSIC,90);}catch(RuntimeException e){tone=null;}
         // a mounted display: over the lock screen and switching the screen on when it starts (charger, the head unit)
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-        battery(registerReceiver(battery,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)));   // sticky: the level now, then each change
+        battery(listen(battery,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)));   // sticky: the level now, then each change
         btWatch();
-        registerReceiver(netWatch,new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION));   // Wi-Fi back: 차 업데이트 fetches ahead (CarUpdateUi.auto, 6 h at most)
+        listen(netWatch,new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION));   // Wi-Fi back: 차 업데이트 fetches ahead (CarUpdateUi.auto, 6 h at most)
         if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams lp=getWindow().getAttributes();lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(lp);}   // a notch or hole: drawn under too
         board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);board.frameLog=getIntent().getBooleanExtra("frame_log",false);setContentView(board);
         board.editing=in.getBooleanExtra("edit",false);
@@ -116,7 +121,35 @@ public final class MainActivity extends Activity {
             replay(f,in.getFloatExtra("speed",1));}
         feed(in);shots(in);open(in);viewshot(in);
         updateIntent(in);checkUpdate(false,true);
+        askStart();
+        if(crashed==1)board.postDelayed(new Runnable(){public void run(){if(isFinishing())return;
+            dlg("오류 기록 있음").setMessage("지난 실행 오류").setNegativeButton("닫기",null).setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){report();}}).show();}},1500);
+        if(online())ReportUi.flush(this);
+        {final int ct=in.getIntExtra("crashtest",-1);   // --ei crashtest S: an uncaught exception S seconds in (the test path: the crash record and the next start's notice)
+            if(ct>=0)new Thread("crash-test"){public void run(){SystemClock.sleep(ct*1000L);throw new IllegalStateException("crashtest 5C:AB:12:34:56:78 010-1234-5678 someone@example.com");}}.start();}
     }
+    /** Left before anything was set up (the report screen took this start): onDestroy has nothing to undo. */
+    private boolean bare;
+    /** A receiver for system broadcasts only (battery, network, Bluetooth). Android 13+ wants the export said; exported,
+     *  because the Bluetooth ones come from the Bluetooth app, not the system itself (protected: no other app can send them). */
+    private Intent listen(android.content.BroadcastReceiver r,android.content.IntentFilter f){
+        return android.os.Build.VERSION.SDK_INT>=33?registerReceiver(r,f,Context.RECEIVER_EXPORTED):registerReceiver(r,f);}
+    /** Android 12+: 근처 기기 (BLUETOOTH_CONNECT: the car's link waits on it, BLUETOOTH_SCAN: 차에 연결's search) and, 13+,
+     *  알림 (새 판). Asked once, at the first start; refused, the display still runs and 차에 연결 asks again. */
+    private void askStart(){
+        if(android.os.Build.VERSION.SDK_INT<31||fakeBt!=null||!(transport instanceof BtTransport)||prefs.getBoolean("perm_asked",false))return;
+        List<String> need=new ArrayList<String>();
+        for(String p:new String[]{"android.permission.BLUETOOTH_CONNECT","android.permission.BLUETOOTH_SCAN",android.os.Build.VERSION.SDK_INT>=33?"android.permission.POST_NOTIFICATIONS":null})
+            if(p!=null&&checkSelfPermission(p)!=android.content.pm.PackageManager.PERMISSION_GRANTED)need.add(p);
+        if(need.isEmpty())return;
+        prefs.edit().putBoolean("perm_asked",true).apply();requestPermissions(need.toArray(new String[0]),REQ_START);
+    }
+    /** 문제 알리기's lines of this app's own state. */
+    String[] reportState(){
+        Map<String,String> c=carUp==null?null:carUp.car;
+        return new String[]{"차 연결: "+connectState()+" · "+method,"차 판: "+(c==null||c.get("app")==null?"모름":c.get("app")),"규약: "+frame.proto};
+    }
+    void report(){ReportUi.open(this,reportState(),null,new Runnable(){public void run(){if(screen!=null)screen.refresh();}});}
     /** The extras below are the PC's test path (scripts: local socket, replay, shots, pages). The activity is exported (the
      *  launcher), so a release build drops them all: another app could otherwise point it at its own socket as the car. Only
      *  a build made with build.py --test (debuggable) reads them. */
@@ -148,7 +181,7 @@ public final class MainActivity extends Activity {
     private void open(Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         board.postDelayed(new Runnable(){public void run(){
-            if(o.equals("edits"))editsMenu();else if(o.equals("settings"))settings();else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es shot 1080x2400,2400x1080@2.75 (@: the density that phone has; this one's when left out): each page of the set that shape shows, drawn off screen, into files/shots (a second
@@ -233,7 +266,8 @@ public final class MainActivity extends Activity {
         batt=lv<0||sc<=0?-1:Math.round(lv*100f/sc);charging=st==android.os.BatteryManager.BATTERY_STATUS_CHARGING||st==android.os.BatteryManager.BATTERY_STATUS_FULL;
         if(board!=null)board.invalidate();
     }
-    @Override protected void onDestroy(){try{unregisterReceiver(battery);unregisterReceiver(btWatch);unregisterReceiver(netWatch);}catch(IllegalArgumentException e){/* never registered */}
+    @Override protected void onDestroy(){if(bare){super.onDestroy();return;}
+        try{unregisterReceiver(battery);unregisterReceiver(btWatch);unregisterReceiver(netWatch);}catch(IllegalArgumentException e){/* never registered */}
         if(scanning)try{android.bluetooth.BluetoothAdapter.getDefaultAdapter().cancelDiscovery();}catch(RuntimeException e){/* gone */}   // a search left running slows the link
         alive=false;transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
 
@@ -716,12 +750,16 @@ public final class MainActivity extends Activity {
                 put(it,ac,"경고음: "+onOff(prefs.getBoolean("sound",true)),toggle("sound",true));break;}
             case 3:
                 connectRows(it,ac);
-                if(android.os.Build.VERSION.SDK_INT<29)put(it,ac,"충전 때 실행: "+onOff(prefs.getBoolean("autostart",false)),toggle("autostart",false));   // Android 10+ refuses an activity from the background receiver (review 2 낮음 2)
+                if(android.os.Build.VERSION.SDK_INT<26)put(it,ac,"충전 때 실행: "+onOff(prefs.getBoolean("autostart",false)),toggle("autostart",false));   // Android 8+ no longer sends POWER_CONNECTED to a manifest receiver (targetSdk 26+), 10+ refuses an activity from the background
                 put(it,ac,"연결 때 기록: "+onOff(prefs.getBoolean("auto_rec",true)),toggle("auto_rec",true));
                 put(it,ac,"기록 용량: "+prefs.getInt("rec_mb",500)+" MB",new Runnable(){public void run(){final int[] mb={100,200,500,1000,2000};
                     choose("기록 용량",new String[]{"100 MB","200 MB","500 MB","1000 MB","2000 MB"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();settingsChanged();}});}});
                 put(it,ac,"기록 보관: "+(prefs.getInt("rec_days",30)==0?"무기한":prefs.getInt("rec_days",30)+"일"),new Runnable(){public void run(){final int[] dd={7,30,90,365,0};
-                    choose("기록 보관",new String[]{"7일","30일","90일","1년","무기한"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();settingsChanged();}});}});break;
+                    choose("기록 보관",new String[]{"7일","30일","90일","1년","무기한"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();settingsChanged();}});}});
+                {int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this));
+                    put(it,ac,"문제 알리기"+(n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
+                    if(w>0)put(it,ac,"ⓘ 보관됨 "+w+" · 인터넷 되면 보냄",null);}
+                break;
             case SettingsScreen.SOUND:sound.rows(it,ac);break;
             case SettingsScreen.FLOAT:floatSet.rows(it,ac);break;
             case SettingsScreen.BACKUP:backupRows(it,ac);break;
@@ -743,7 +781,7 @@ public final class MainActivity extends Activity {
     //      ACTION_FOUND) → the car (CarPick: "i30" …, bonded ones too) on top → tap: createBond here → the car's confirm
     //      window → 페어링됨 → 차 설정 → 폰 연결 (the car's CarBtOut connects to BtTransport, unchanged). State from
     //      Bluetooth broadcasts (no polling); a 1 s tick only for Hz while this group is open ----
-    static final int REQ_BT_ON=2,REQ_PERM=4,REQ_CAR_FILE=6;
+    static final int REQ_BT_ON=2,REQ_PERM=4,REQ_CAR_FILE=6,REQ_START=8;
     /** --es btstate off|find|found|pairing|fail|nofind|paired|on|none: that state shown (captures; the emulator has no Bluetooth). */
     private String fakeBt;
     private volatile boolean aclCar;private int hz,hzLines;private boolean ticking;
@@ -769,7 +807,7 @@ public final class MainActivity extends Activity {
         for(String a:new String[]{android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED,android.bluetooth.BluetoothDevice.ACTION_BOND_STATE_CHANGED,
             android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED,android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED,
             android.bluetooth.BluetoothDevice.ACTION_FOUND,android.bluetooth.BluetoothAdapter.ACTION_DISCOVERY_FINISHED})f.addAction(a);
-        registerReceiver(btWatch,f);}
+        listen(btWatch,f);}
     private boolean connectOpen(){return screen!=null&&screen.open()&&screen.group==3;}
     void connectChanged(){if(connectOpen())screen.refresh();}
     private final Runnable connTick=new Runnable(){public void run(){int l=lines;hz=Math.max(0,l-hzLines);hzLines=l;
@@ -796,7 +834,7 @@ public final class MainActivity extends Activity {
         if(on)return;
         android.bluetooth.BluetoothAdapter ba=android.bluetooth.BluetoothAdapter.getDefaultAdapter();String name=null,addr=null;
         try{if(ba!=null){name=ba.getName();addr=ba.getAddress();}}catch(RuntimeException e){/* no permission */}
-        if(addr==null||addr.startsWith("02:00:00")){String sa=android.provider.Settings.Secure.getString(getContentResolver(),"bluetooth_address");if(sa!=null&&!sa.startsWith("02:00:00"))addr=sa;}   // Android 6+ hides it from getAddress
+        if(addr==null||addr.startsWith("02:00:00"))try{String sa=android.provider.Settings.Secure.getString(getContentResolver(),"bluetooth_address");if(sa!=null&&!sa.startsWith("02:00:00"))addr=sa;}catch(RuntimeException e){/* Android 12+ refuses this key to new apps */}   // Android 6+ hides it from getAddress
         if(addr!=null&&addr.startsWith("02:00:00"))addr=null;
         if(fakeBt!=null&&name==null){name=android.os.Build.MODEL;addr="5C:AB:12:34:56:78";}
         if(paired){
@@ -821,8 +859,8 @@ public final class MainActivity extends Activity {
         if(fakeBt!=null)return;
         android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();
         if(ad==null){toast("블루투스 없음");return;}
-        try{if(!ad.isEnabled()){startActivityForResult(new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE),REQ_BT_ON);return;}
-            String[] need=scanPerms();if(need.length>0){requestPermissions(need,REQ_PERM);return;}
+        try{String[] need=scanPerms();if(need.length>0){requestPermissions(need,REQ_PERM);return;}   // first: Android 12+ wants 근처 기기 for the switch-on request too
+            if(!ad.isEnabled()){startActivityForResult(new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE),REQ_BT_ON);return;}
             if(!locationOn())toast("위치 꺼짐 · 검색이 비어 나올 수 있음");
             found.clear();pairNote=null;
             for(android.bluetooth.BluetoothDevice d:ad.getBondedDevices()){String n=d.getName();if(CarPick.isCar(n))found.put(d.getAddress(),n);}   // a car paired before: on the list at once
@@ -830,8 +868,8 @@ public final class MainActivity extends Activity {
         catch(RuntimeException e){toast("블루투스 권한 없음 · 폰 설정 → 앱 → 권한");}
         connectChanged();
     }
-    /** What the search still needs: Android 12+ at targetSdk 31+ asks 근처 기기 (BLUETOOTH_SCAN neverForLocation,
-     *  BLUETOOTH_CONNECT); below that (this app's targetSdk 25 on any Android 6+) discovery needs a location permission. */
+    /** What the search still needs: Android 12+ asks 근처 기기 (BLUETOOTH_SCAN neverForLocation, BLUETOOTH_CONNECT);
+     *  Android 6 .. 11 discovery needs a location permission. */
     private String[] scanPerms(){
         if(android.os.Build.VERSION.SDK_INT<23)return new String[0];
         boolean nearby=android.os.Build.VERSION.SDK_INT>=31&&getApplicationInfo().targetSdkVersion>=31;
@@ -847,6 +885,7 @@ public final class MainActivity extends Activity {
         try{return ((android.location.LocationManager)getSystemService(Context.LOCATION_SERVICE)).isLocationEnabled();}catch(RuntimeException e){return true;}
     }
     @Override public void onRequestPermissionsResult(int req,String[] p,int[] r){
+        if(req==REQ_START){connectChanged();return;}   // BtTransport sees the grant on its next try (2 s)
         if(req!=REQ_PERM)return;
         if(scanPerms().length==0)connectCar();else{toast("권한 거절됨 · 검색 불가");connectChanged();}
     }
@@ -861,7 +900,7 @@ public final class MainActivity extends Activity {
         catch(RuntimeException e){bonding=null;pairNote="페어링 실패";}
         connectChanged();
     }
-    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();if(art!=null)art.auto();}};
+    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();if(art!=null)art.auto();if(online())ReportUi.flush(MainActivity.this);}};
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
     private volatile boolean checking;private android.app.Dialog updDlg;private Thread updGet;
@@ -896,9 +935,11 @@ public final class MainActivity extends Activity {
     void notifyUpdate(String title,String text){
         try{Intent i=new Intent(this,MainActivity.class).setAction(ACT_UPDATE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             android.app.PendingIntent pi=android.app.PendingIntent.getActivity(this,0,i,android.app.PendingIntent.FLAG_UPDATE_CURRENT|(android.os.Build.VERSION.SDK_INT>=23?android.app.PendingIntent.FLAG_IMMUTABLE:0));
-            android.app.Notification n=new android.app.Notification.Builder(this).setSmallIcon(android.R.drawable.stat_sys_download_done)
+            android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE);
+            if(android.os.Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new android.app.NotificationChannel("update",com.veloster.vehicle.PhoneText.tr("업데이트"),android.app.NotificationManager.IMPORTANCE_DEFAULT));   // Android 8+: no channel, no notification
+            android.app.Notification n=(android.os.Build.VERSION.SDK_INT>=26?new android.app.Notification.Builder(this,"update"):new android.app.Notification.Builder(this)).setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle(com.veloster.vehicle.PhoneText.tr(title)).setContentText(com.veloster.vehicle.PhoneText.tr(text)).setContentIntent(pi).setAutoCancel(true).build();
-            ((android.app.NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE)).notify(1,n);}
+            nm.notify(1,n);}
         catch(RuntimeException e){Log.w(TAG,"notify: "+e);}
     }
     private void updateIntent(Intent in){if(ACT_UPDATE.equals(in.getAction()))board.postDelayed(new Runnable(){public void run(){updateDialog();}},500);}

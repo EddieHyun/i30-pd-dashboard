@@ -147,9 +147,10 @@ def main():
     named += ["--debug-mode"] if args.test else []   # a release build leaves them out: the activity is exported
     run("manifest", [aapt2, "link", "-I", sdk, "--manifest", app / "AndroidManifest.xml", *resources, *named,
                      "--min-sdk-version", "17",
-                     # seconddisplay runs on a phone: Android 14 refuses targetSdk under 23 (15: under 24); 25 keeps BLUETOOTH an
-                     # install-time grant and the manifest's POWER_CONNECTED receiver (implicit broadcasts end at 26)
-                     "--target-sdk-version", "25" if args.app == "seconddisplay" else "17", "-o", out / "base.apk"])
+                     # seconddisplay runs on a phone: new Android warns about ("built for an older version") or refuses a low
+                     # targetSdk (14: under 23, 15: under 24), so it follows the current one; what that asks of the app is in
+                     # its manifest and MainActivity (근처 기기 · 알림 asked at run time, notification channel, back key)
+                     "--target-sdk-version", "36" if args.app == "seconddisplay" else "17", "-o", out / "base.apk"])
     target = out / (args.app + "-UNSIGNED.apk")
     with zipfile.ZipFile(out / "base.apk") as source, zipfile.ZipFile(target, "w") as archive:
         for entry in source.infolist():

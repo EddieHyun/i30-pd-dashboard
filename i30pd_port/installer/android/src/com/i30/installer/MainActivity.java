@@ -28,6 +28,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import com.veloster.diagnostics.Report;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -62,8 +63,8 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private boolean testSel;   // UI thread only: the 테스트 card is picked
     private LinearLayout stableCard, testCard;
     private TextView stableTitle, testTitle;
-    private LinearLayout band;
-    private TextView bandText;
+    private LinearLayout band, sendBand;
+    private TextView bandText, sendText;
     private volatile boolean recording, busy;
     private float dp;
 
@@ -103,6 +104,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Report.install(reportDir(), Flow.VERSION);   // an uncaught exception leaves a record; the next start offers [기록 보내기]
         dp = getResources().getDisplayMetrics().density;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(BG);
@@ -139,6 +141,19 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         updateBtn.setTypeface(Typeface.DEFAULT_BOLD);
         band.setVisibility(View.GONE);
         root.addView(band, lp(-1, -2, 0, dp(12)));
+        // a run that failed, or a crash the last time: one line with [기록 보내기] (what goes is shown first)
+        sendBand = new LinearLayout(this);
+        sendBand.setGravity(Gravity.CENTER_VERTICAL);
+        sendBand.setBackground(shape(BAND, 0, 12));
+        sendBand.setPadding(dp(12), dp(8), dp(8), dp(8));
+        sendText = text("", 13, AMBER, true);
+        sendBand.addView(sendText, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView sendBtn = button(sendBand, "기록 보내기", AMBER, BG, 0, v -> report());
+        sendBtn.setLayoutParams(new LinearLayout.LayoutParams(-2, dp(36)));
+        sendBtn.setPadding(dp(14), 0, dp(14), 0);
+        sendBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        sendBand.setVisibility(View.GONE);
+        root.addView(sendBand, lp(-1, -2, 0, dp(8)));
 
         TextView warn = text("현대자동차 공식 앱이 아닙니다. 보증/AS 불이익이 있을 수 있고 책임은 본인에게 있습니다. 정차 · 시동 켠 상태에서 하세요.\n"
                 + "준비물: OTG 어댑터(USB-C → USB-A 암) + A-A 케이블. 폰 설정에 OTG 켜기가 있으면 켜 두세요.", 12, DIM, false);
@@ -214,6 +229,57 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         refresh(false);
         say("[진단 기록]은 차를 연결해 상태와 앱 기록만 읽어 공유할 파일을 만듭니다. 차에는 아무것도 바꾸지 않습니다.");
         say("[주행 기록]은 운전하는 동안 차 신호를 읽기만 해서 기록합니다(최대 60분). 연결해 두고 운전한 뒤 [기록 끝]을 누르면 공유 화면이 뜹니다.");
+        File crash = Report.unseen(reportDir(), getPreferences(0).getLong("crash_seen", 0));
+        if (crash != null) { getPreferences(0).edit().putLong("crash_seen", Report.when(crash)).apply(); askSend("오류 기록 있음"); }
+    }
+
+    // ---- [기록 보내기] (Report: the same record shape, masking and form as the phone app's 문제 알리기) ----
+    private File reportDir() { return new File(getFilesDir(), "report"); }
+    private static String device() { return Report.device(Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT); }
+    /** Shows the one line with [기록 보내기] (why: 오류 / 중단됨 / 오류 기록 있음). */
+    private void askSend(String why) { runOnUiThread(() -> { sendText.setText(why); sendBand.setVisibility(View.VISIBLE); }); }
+    /** What goes is shown first (masked), a line of the user's own may be added. 보내기: the owner's form, kept and sent
+     *  later when it does not go; 다른 방법: the share sheet (and 보내기 too while the form is not set). */
+    private void report() {
+        String text = Report.text("설치 앱", Flow.VERSION, device(), new String[]{"채널: " + (testSel ? "테스트" : "안정화")},
+                Report.crashText(reportDir()), "화면 기록", log.getText().toString());
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(4), dp(20), 0);
+        android.widget.EditText note = new android.widget.EditText(this);
+        note.setHint("설명 (선택)");
+        note.setSingleLine(true);
+        box.addView(note);
+        TextView pre = text(text, 11, DIM, false);
+        pre.setTypeface(Typeface.MONOSPACE);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(pre);
+        box.addView(sv, lp(-1, -2, 0, dp(8)));
+        AlertDialog.Builder d = new AlertDialog.Builder(this).setTitle("기록 보내기").setView(box).setNegativeButton("닫기", null)
+                .setPositiveButton("보내기", (x, w) -> send(note.getText().toString().trim(), text));
+        if (Report.formReady()) d.setNeutralButton("다른 방법", (x, w) -> shareText(note.getText().toString().trim(), text));
+        d.show();
+    }
+    private void send(String note, String text) {
+        if (!Report.formReady()) { shareText(note, text); return; }
+        new Thread(() -> {
+            boolean ok = Report.send(reportDir(), Report.formUrl(), Report.body(Report.ENTRY, "설치 앱", Flow.VERSION, device(), note, text));
+            runOnUiThread(() -> {
+                android.widget.Toast.makeText(this, ok ? "보냄" : "보관됨 · 나중에 보냄", android.widget.Toast.LENGTH_LONG).show();
+                sendBand.setVisibility(View.GONE);
+            });
+        }).start();
+    }
+    private void shareText(String note, String text) {
+        new Thread(() -> {
+            try {
+                File dir = new File(getFilesDir(), "diag");
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
+                File f = new File(dir, "i30pd_log_" + System.currentTimeMillis() / 1000 + ".txt");   // i30pd_log_: share() sends it as it is
+                Report.write(f, (note.isEmpty() ? "" : "설명: " + Report.mask(note) + "\n") + text);
+                share(f);
+            } catch (IOException e) { say("기록 저장 실패: " + e.getMessage()); }
+        }).start();
     }
 
     /** A channel card: title (● when picked), one line under it; a tap picks it. */
@@ -254,6 +320,8 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             String[] s = Flow.release(false, 4), t = Flow.release(true, 4);
             String[] v = Flow.newerVersions();
             String branch = Flow.pick(v[0], v[1], Flow.VERSION);
+            // a report kept for later goes now that the network answers, quietly
+            if ((s != null || t != null) && Report.formReady() && Report.waiting(reportDir()) > 0) Report.flush(reportDir(), Report.formUrl());
             runOnUiThread(() -> {
                 fetching = false;
                 fetchedAt = android.os.SystemClock.elapsedRealtime();
@@ -313,6 +381,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 say("\n" + e.getMessage());
             } catch (Exception e) {
                 say("\n업데이트 오류: " + e + "\n" + Flow.RELEASES + " 에서 i30pd-installer-android.apk를 직접 받을 수도 있습니다.");
+                askSend("업데이트 오류");
             }
             runOnUiThread(() -> enable(true));
         }).start();
@@ -348,6 +417,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 err = e.getMessage();
             } catch (Exception e) {
                 err = "오류: " + e;
+                askSend("폰 앱 설치 오류");
             }
             String m = err;
             if (m != null) say(m);
@@ -413,8 +483,8 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             } catch (Exception e) {
                 if (cancel.get()) say("\n취소했습니다. 설치 중이었다면 차에서는 그 단계가 끝날 수 있습니다. 다시 실행하면 이어서 맞춥니다.");
                 else if (Flow.NOT_INSTALLED.equals(e.getMessage())) say("\n" + e.getMessage());   // nothing broke: no "send the log"
-                else if (e instanceof Flow.Stop) say("\n중단: " + e.getMessage() + "\n[공유]로 이 화면의 기록을 보낼 수 있습니다.");
-                else say("\n오류: " + e + "\n[공유]로 이 화면의 기록을 보내 알려 주세요.");
+                else if (e instanceof Flow.Stop) { say("\n중단: " + e.getMessage() + "\n[기록 보내기]로 이 화면의 기록을 보낼 수 있습니다."); askSend("중단됨"); }
+                else { say("\n오류: " + e + "\n[기록 보내기]로 이 화면의 기록을 보내 알려 주세요."); askSend("오류"); }
             }
             waiting(null);
             runOnUiThread(() -> enable(true));
