@@ -532,7 +532,7 @@ public final class VehicleDash extends View implements Runnable {
             .setPositiveButton(UiText.t("닫기"),null).show();
     }
     /** 앱 정보 · 라이선스 (AppInfo, owner 12-09): this app, the original and the fork, what the APK carries, the MIT text; scrolls. */
-    private void aboutShow(){
+    private android.app.AlertDialog aboutShow(){
         boolean ko="ko".equals(UiText.language());float dp=activity.getResources().getDisplayMetrics().density;
         android.widget.LinearLayout list=new android.widget.LinearLayout(activity);list.setOrientation(android.widget.LinearLayout.VERTICAL);
         list.setPadding((int)(18*dp),0,(int)(18*dp),(int)(10*dp));
@@ -543,7 +543,7 @@ public final class VehicleDash extends View implements Runnable {
             if(k==AppInfo.HEAD||k==AppInfo.NAME)t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             t.setPadding(0,(int)((k==AppInfo.HEAD?16:k==AppInfo.NAME?10:k==AppInfo.TEXT?6:1)*dp),0,0);list.addView(t);}
         android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(list);
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("앱 정보 · 라이선스")).setView(scroll).setPositiveButton(UiText.t("닫기"),null).show();
+        return new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("앱 정보 · 라이선스")).setView(scroll).setPositiveButton(UiText.t("닫기"),null).show();
     }
     // ---- 설정 백업 (SettingsBackup): a file on the head unit's storage, which 삭제 does not remove ----
     private static volatile String backupWritten;
@@ -1598,8 +1598,8 @@ public final class VehicleDash extends View implements Runnable {
                         PitRenderer.headerLogoN=on&&!n;PitRenderer.headerLogo=!on||!n;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);break;}
                     if(i==SettingsLayout.UNIT_TORQUE){Telemetry.setTorqueUnit((Telemetry.torqueUnit+1)%Telemetry.TORQUE_UNITS.length);e.putInt("torque_unit",Telemetry.torqueUnit);break;}
                     if(i==SettingsLayout.UNIT_RPM){RpmText.set(RpmText.next());e.putInt("rpm_step",RpmText.step);break;}
-                    if(i==SettingsLayout.INFO){if(x>=SettingsLayout.infoBtnL()-6){if(downX>=SettingsLayout.infoBtnL()-6)aboutShow();break;}   // the button: 앱 정보 · 라이선스
-                        java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsShow(r);break;}   // the rest: 업데이트 내역, the last five
+                    if(i==SettingsLayout.INFO){if(x>=SettingsLayout.infoBtnL()-6){if(downX>=SettingsLayout.infoBtnL()-6)newsDlg=aboutShow();break;}   // the button: 앱 정보 · 라이선스
+                        java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsDlg=newsShow(r);break;}   // the rest: 업데이트 내역, the last five; in newsDlg, so driving off closes either (newsTick)
                     if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])){fontDrop();if(entry!=null)entry.setText(UiText.t("N 계기판"));}   // the OEM screen's entry button follows the language too; the font rows were worded in the old one
                     break;
                 case SettingsLayout.RPM:{   // − / + step 100 rpm; the rest of the row puts the default back
