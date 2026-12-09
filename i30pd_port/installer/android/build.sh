@@ -25,7 +25,8 @@ rm -rf build && mkdir -p build/classes
 "$BT/aapt2" link --manifest AndroidManifest.xml -I "$JAR" -R build/res.zip --auto-add-overlay --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VER_CODE" --version-name "$VER_NAME" -o build/base.apk
 # java.* (Base64, nio.file) comes from the JDK's API 8 surface; d8 maps it onto the phone's runtime (API 26+).
-javac --release 8 -encoding UTF-8 -cp "$JAR" -d build/classes src/com/i30/installer/*.java
+# Report: 기록 보내기, shared with the phone app (shared/src)
+javac --release 8 -encoding UTF-8 -cp "$JAR" -d build/classes src/com/i30/installer/*.java ../../../shared/src/com/veloster/diagnostics/Report.java
 "${D8_JAVA:-java}" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --min-api 26 --lib "$JAR" --output build $(find build/classes -name '*.class')
 # [주행 기록] pushes the receive-only hscan dumper to the car; it rides along as an asset.
 bash ../../build_dump.sh >/dev/null

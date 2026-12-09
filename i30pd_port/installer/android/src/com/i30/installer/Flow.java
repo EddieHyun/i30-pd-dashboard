@@ -46,7 +46,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-09.1";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-09.2";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -355,12 +355,9 @@ final class Flow {
         return String.join("\n", Arrays.copyOfRange(l, Math.max(0, l.length - lines), l.length)) + "\n";
     }
 
-    /** What could still identify a person in our own log lines: MAC addresses, Korean mobile numbers, mail addresses. */
-    static String mask(String t) {
-        return t.replaceAll("\\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\\b", "<MAC>")
-                .replaceAll("\\b01[016789][-. ]?\\d{3,4}[-. ]?\\d{4}\\b", "<전화번호>")
-                .replaceAll("[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+", "<메일>");
-    }
+    /** What could still identify a person in our own log lines: the phone app's masking (Report.mask: MAC addresses, Korean
+     *  mobile numbers, mail addresses, device numbers). */
+    static String mask(String t) { return com.veloster.diagnostics.Report.mask(t); }
 
     private static String stamp(String f) { return new SimpleDateFormat(f, Locale.US).format(new Date()); }
 
