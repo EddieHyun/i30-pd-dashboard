@@ -13,27 +13,29 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** 폰 앱 업데이트: the phone-test release's phone.json (versionCode, versionName, sha256, apk) and the APK beside it
- *  (docs/PHONE_RELEASE.md). Plain Java: host-tested (PhoneUpdateTest). The APK is kept only when its sha256 matches the
+/** 폰 앱 업데이트: phone.json (versionCode, versionName, sha256, apk) and the APK beside it, from the channel's release:
+ *  정식 = the latest release, 테스트 = phone-test (docs/PHONE_RELEASE.md). Plain Java: host-tested (PhoneUpdateTest). The APK is kept only when its sha256 matches the
  *  json's; Android itself refuses one signed with another key. */
 final class Update {
     private Update(){}
-    static final String BASE="https://github.com/sung9155/i30-pd-dashboard/releases/download/phone-test/";
-    static final String INFO_URL=BASE+"phone.json";
+    static final String TEST="https://github.com/sung9155/i30-pd-dashboard/releases/download/phone-test/",
+        STABLE="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/";
+    /** The channel's release folder: 테스트 = phone-test, 정식 = the latest release. */
+    static String base(boolean test){return test?TEST:STABLE;}
 
     static final class Info {
-        final int code;final String name,sha,apk;
-        Info(int code,String name,String sha,String apk){this.code=code;this.name=name;this.sha=sha;this.apk=apk;}
+        final int code;final String name,sha,apk,base;
+        Info(int code,String name,String sha,String apk,String base){this.code=code;this.name=name;this.sha=sha;this.apk=apk;this.base=base;}
         /** Only a file of the same release: phone.json names the asset, never a host. */
-        String url(){return BASE+apk;}
+        String url(){return base+apk;}
     }
     /** phone.json, flat: {"versionCode":3,"versionName":"0.3","sha256":"<64 hex>","apk":"seconddisplay.apk"}. null: not that. */
-    static Info parse(String json){
+    static Info parse(String json,String base){
         if(json==null)return null;
         String code=field(json,"versionCode","(\\d{1,9})"),sha=field(json,"sha256","\"([0-9a-fA-F]{64})\""),
             apk=field(json,"apk","\"([A-Za-z0-9._-]{1,80}\\.apk)\""),name=field(json,"versionName","\"([^\"\\\\]{0,40})\"");
         if(code==null||sha==null||apk==null)return null;
-        return new Info(Integer.parseInt(code),name==null?code:name,sha.toLowerCase(Locale.US),apk);
+        return new Info(Integer.parseInt(code),name==null?code:name,sha.toLowerCase(Locale.US),apk,base);
     }
     private static String field(String json,String key,String value){
         Matcher m=Pattern.compile("\""+key+"\"\\s*:\\s*"+value).matcher(json);return m.find()?m.group(1):null;}

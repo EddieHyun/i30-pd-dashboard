@@ -2290,6 +2290,7 @@ public final class UiText {
         EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
         EN.put("폰 앱","Phone app");
+        EN.put("폰 앱 채널","Phone app channel");
         EN.put("폰 연결","Phone link");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");
