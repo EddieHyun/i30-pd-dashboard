@@ -17,7 +17,7 @@ import java.util.Map;
 /** 주행 리포트: the car's live values grouped into drives, from the engine's start to its stop or the link's end; a stop or a
  *  drop shorter than JOIN_MS joins the next part to the same drive. A finished drive is one summary (distance, time, speeds,
  *  fuel when the car sends 순간 연료소모, the highest boost / rpm / coolant / oil, the 매끄러움 score and harsh counts from
- *  SmoothCombo, the game's own calculation) and a small graph (speed and rpm every BUCKET_MS). Kept in the phone only:
+ *  SmoothCombo) and a small graph (speed and rpm every BUCKET_MS). Kept in the phone only:
  *  trips.jsonl (a summary a line), g_<start>.json (its graph), open.json (the drive under way, so a restart goes on).
  *  Older than KEEP_MS goes. Fed only with the connected car's lines (never a replay or the test path). Times are wall ms.
  *  Plain Java: host-tested. Locked: the line thread feeds, the screen reads. */
@@ -67,6 +67,8 @@ public final class DriveLog {
     /** The finished drives, newest first (a new list on each change: the screen reads it without the lock). */
     public volatile List<Trip> trips=new ArrayList<Trip>();
     /** The drive under way (null between drives). */
+    /** The ECU's oil temperature where the car sends it, else the sensor's (a 1.4 / 1.6 without one: none). */
+    static double oil(Map<String,Double> v){double o=val(v,"유온 (ECU 후보)");return Double.isNaN(o)?val(v,"유온"):o;}
     private Trip cur;private SmoothCombo sc;
     private long lastAt,onAt,savedAt;private double odo0=Double.NaN,odo1=Double.NaN;
     private final List<double[]> pts=new ArrayList<double[]>();   // per bucket: speed sum, count, rpm sum, count
@@ -91,7 +93,7 @@ public final class DriveLog {
         onAt=wall;cur.end=wall;cur.ms+=dt;
         if(!Double.isNaN(kmh)){double dk=kmh*dt/3600000.0;cur.km+=dk;cur.maxKmh=Math.max(cur.maxKmh,kmh);
             double fr=val(v,"순간 연료소모");if(!Double.isNaN(fr)&&fr>=0){cur.fuelL+=fr*dt/3600000.0;cur.fuelKm+=dk;}}
-        cur.maxRpm=max(cur.maxRpm,rpm);cur.maxBoost=max(cur.maxBoost,val(v,"부스트 (계산)"));cur.maxCool=max(cur.maxCool,val(v,"냉각수 온도"));cur.maxOil=max(cur.maxOil,Games.oil(v));
+        cur.maxRpm=max(cur.maxRpm,rpm);cur.maxBoost=max(cur.maxBoost,val(v,"부스트 (계산)"));cur.maxCool=max(cur.maxCool,val(v,"냉각수 온도"));cur.maxOil=max(cur.maxOil,oil(v));
         sc.feed(wall,kmh,val(v,"횡가속"),val(v,"종가속"),val(v,"브레이크 압력"),val(v,"가속 페달"));
         int b=(int)Math.max(0,(wall-cur.start)/BUCKET_MS);   // the clock set back mid-drive (a time sync): pts.get(-1) threw on the reader thread (12-09)
         while(pts.size()<=b)pts.add(new double[4]);double[] p=pts.get(b);

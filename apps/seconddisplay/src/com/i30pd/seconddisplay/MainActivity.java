@@ -56,8 +56,6 @@ public final class MainActivity extends Activity {
     volatile File replayFile;volatile float replaySpeed=1;volatile boolean replayLoop=true;Thread replayer;
     Recorder recorder;File recDir;
     Pages pages;SharedPreferences prefs;Board board;
-    /** 폰 게임 (Games): fed every state line whatever page shows. */
-    Games games;
     /** The page shown in each set (0 landscape, 1 portrait); which set is up follows the screen (Board.onSizeChanged). */
     final int[] pageAt=new int[2];volatile boolean portrait;
     /** Graph tiles' last minute, by key (the line thread writes, the screen reads). */
@@ -88,12 +86,10 @@ public final class MainActivity extends Activity {
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();
         driveLog=new DriveLog(new File(getFilesDir(),"trips"),System.currentTimeMillis());lastCar=LastCar.load(prefs.getString("last_car",null));
-        new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());}}.start();
+        new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());
+            File g=new File(getFilesDir(),"games"),fs[]=g.listFiles();if(fs!=null){for(File x:fs)x.delete();g.delete();}}}.start();   // the games' scores (the games left the app, owner 2026-12-09)
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
-        pages=loadPages();games=new Games(new File(getFilesDir(),"games"),System.currentTimeMillis(),SystemClock.uptimeMillis());
-        new Thread("car-mesh"){public void run(){   // 주차 맞추기: 내 차's mesh (the dashboard's car3d asset), off the screen thread
-            try{java.io.InputStream in=getAssets().open("car3d/i30n.bin");try{games.model=com.veloster.car3d.CarModel.read(in);}finally{in.close();}}
-            catch(java.io.IOException|RuntimeException e){/* no mesh: the game draws a plain box */}}}.start();
+        pages=loadPages();
         Intent in=getIntent();
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
@@ -345,10 +341,9 @@ public final class MainActivity extends Activity {
         long now=SystemClock.uptimeMillis();
         if(record&&recorder.on())recorder.line(System.currentTimeMillis(),line);
         if(record&&replayFile!=null)stopReplay();   // the car is here: a replay's key list would remap its values (review 2 보통 3)
-        if(record)games.tick(now,System.currentTimeMillis());   // a drive ends on a 60 s gap even when no game page drew it: the next day's lines started a new one onto the last (review 2 보통 2)
         boolean state=frame.feed(line);
         if(!record&&Frame.liveOnly(frame.kind))state=false;   // a replay: what the car keeps or decides (its settings, curve, meter,
-        // records, answers) is not this car now, and it never feeds the games (their stop gate and scores are the connected car's)
+        // records, answers) is not this car now
         else switch(frame.kind){
             case Frame.LABELS:remote.labels(frame.labels());break;
             case Frame.HELLO:RemoteState.torque(frame.torque);break;
@@ -371,7 +366,6 @@ public final class MainActivity extends Activity {
         }
         if(state&&record)carUp.up.stateLine(now);   // 차 업데이트 paces its parts by these gaps
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
-            if(record)games.feed(frame.values,Games.manual(frame.fields.get("trans"),remote.model.profile().trans==com.veloster.vehicle.VehicleProfile.Trans.MT),now,System.currentTimeMillis());
             if(DriveLog.live(record,test)){long wall=System.currentTimeMillis();   // the car's own drive: never a replay, the demo or the test path
                 tripDone(driveLog.feed(frame.values,wall));
                 if(lastCar.feed(frame.values,wall)&&wall-lastSaved>10000)saveLast();
@@ -464,7 +458,6 @@ public final class MainActivity extends Activity {
 
     static String pageName(Pages.Page p){
         if(p.type==Pages.PHONE)return com.veloster.vehicle.PhonePage.NAMES[Math.max(0,Math.min(com.veloster.vehicle.PhonePage.NAMES.length-1,p.screen))];
-        if(p.type==Pages.GAME)return "게임 · "+Games.NAMES[Math.max(0,Math.min(Games.NAMES.length-1,p.screen))];
         if(p.type==Pages.FREE)return "칸 배치"+(p.name.isEmpty()?"":" · "+p.name);
         return "계기판 · "+(p.screen>=0&&p.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[p.screen]:"?");
     }
@@ -611,7 +604,6 @@ public final class MainActivity extends Activity {
         items.add("계기판 화면");acts.add(new Runnable(){public void run(){pickScreen(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=s;p.rows=Pages.rowsFor(s,portrait);add(p);}});}});
         items.add("주행 · 성능 · 상태");acts.add(new Runnable(){public void run(){choose("페이지",com.veloster.vehicle.PhonePage.NAMES,new Pick(){public void picked(int s){add(Pages.phone(s));}});}});
         items.add("빈 칸 페이지");acts.add(new Runnable(){public void run(){Pages.Page p=new Pages.Page();p.type=Pages.FREE;p.name="새 페이지";add(p);board.editing=true;}});
-        items.add("게임");acts.add(new Runnable(){public void run(){choose("게임",Games.NAMES,new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.GAME;p.screen=s;add(p);}});}});
         items.add("## 백업");acts.add(null);
         items.add("내보내기");acts.add(new Runnable(){public void run(){exportPages();}});
         items.add("가져오기 · 클립보드");acts.add(new Runnable(){public void run(){ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);

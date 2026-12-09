@@ -8,14 +8,15 @@ import java.util.Locale;
 import java.util.Map;
 
 /** The phone's pages, two sets: landscape and portrait (turning the phone shows the other set; each keeps its own page).
- *  A page is a dashboard screen (ClusterPicker number, drawn by PitRenderer), (FLOAT: a floating shape, no longer offered: dropped when read), or
+ *  A page is a dashboard screen (ClusterPicker number, drawn by PitRenderer), (FLOAT: a floating shape, and "game": the
+ *  phone's games, no longer offered: dropped when read), or
  *  tiles on a grid: landscape 12 x 6 cells, portrait 6 x 12. A tile is a number, a bar, a graph over the last minute or
  *  the gear; one tile drawer serves both sets, only the placement differs. Saved, exported and imported as JSON.
  *  Plain Java: host-tested. */
 public final class Pages {
-    public static final int DASH=0,FLOAT=1,FREE=2,PHONE=3,GAME=4;
+    public static final int DASH=0,FLOAT=1,FREE=2,PHONE=3;
     /** PhonePage.REPORT (kept here too: this class runs in the host tests without the drawing). */
-    public static final int REPORT=3;   // GAME: screen = Games.SMOOTH / LAP   // PHONE: 주행 · 성능 · 상태 (PhonePage), screen = which
+    public static final int REPORT=3;   // PHONE: 주행 · 성능 · 상태 (PhonePage), screen = which
     public static final int LAND_COLS=12,LAND_ROWS=6,PORT_COLS=6,PORT_ROWS=12;
     public static int cols(boolean portrait){return portrait?PORT_COLS:LAND_COLS;}
     public static int rows(boolean portrait){return portrait?PORT_ROWS:LAND_ROWS;}
@@ -263,8 +264,8 @@ public final class Pages {
     private static void set(StringBuilder b,List<Page> l){
         b.append('[');
         for(int i=0;i<l.size();i++){Page p=l.get(i);if(i>0)b.append(',');
-            b.append("\n {\"type\":\"").append(p.type==DASH?"dash":p.type==FLOAT?"float":p.type==PHONE?"phone":p.type==GAME?"game":"free").append("\",\"name\":").append(q(p.name));
-            if(p.type==DASH||p.type==PHONE||p.type==GAME)b.append(",\"screen\":").append(p.screen);
+            b.append("\n {\"type\":\"").append(p.type==DASH?"dash":p.type==FLOAT?"float":p.type==PHONE?"phone":"free").append("\",\"name\":").append(q(p.name));
+            if(p.type==DASH||p.type==PHONE)b.append(",\"screen\":").append(p.screen);
             if(p.type==DASH&&p.rows!=null){b.append(",\"rows\":[");
                 for(int j=0;j<p.rows.length;j++){if(j>0)b.append(',');b.append('[');for(int k=0;k<p.rows[j].length;k++){if(k>0)b.append(',');b.append(n(p.rows[j][k]));}b.append(']');}
                 b.append(']');}
@@ -311,7 +312,8 @@ public final class Pages {
     private static boolean pages(Object ps,List<Page> out,boolean portrait){
         if(!(ps instanceof List))return false;
         for(Object o:(List<Object>)ps){if(!(o instanceof Map))continue;Map<String,Object> m=(Map<String,Object>)o;Page p=new Page();
-            String t=String.valueOf(m.get("type"));p.type=t.equals("free")?FREE:t.equals("float")?FLOAT:t.equals("phone")?PHONE:t.equals("game")?GAME:DASH;
+            String t=String.valueOf(m.get("type"));if(t.equals("game"))continue;   // the games left the phone app (owner 2026-12-09): a saved or imported one is dropped quietly
+            p.type=t.equals("free")?FREE:t.equals("float")?FLOAT:t.equals("phone")?PHONE:DASH;
             p.name=str(m.get("name"));p.screen=num(m.get("screen"),8);p.shape=num(m.get("shape"),1);
             if(p.type==DASH&&m.get("rows") instanceof List){List<float[]> rs=new ArrayList<float[]>();
                 for(Object r:(List<Object>)m.get("rows"))if(r instanceof List&&((List<Object>)r).size()>=5){List<Object> l=(List<Object>)r;float[] f=new float[1+(l.size()-1)/4*4];
