@@ -47,12 +47,15 @@ public final class BtUpdateTest {
      *  link fails after that many lines. */
     static final class Wire implements CarUpdate.Link{
         final CarUpdate phone;int left;final Frame f=new Frame();Thread pump;volatile boolean on=true;
+        /** A line the car sent before this attempt's first answer (an earlier install's result still on its way). */
+        String early;
         Wire(CarUpdate p,int cut){phone=p;left=cut;
-            pump=new Thread(){public void run(){while(on){String r;synchronized(PUMP){r=CarOutlet.replies.poll();if(r!=null)back(r);}if(r==null)try{Thread.sleep(5);}catch(InterruptedException e){return;}}}};pump.setDaemon(true);pump.start();}
+            pump=new Thread(){public void run(){while(on){String r=CarOutlet.replies.poll();if(r!=null)back(r);else try{Thread.sleep(5);}catch(InterruptedException e){return;}}}};pump.setDaemon(true);pump.start();}
         synchronized void back(String l){f.feed(l);if(f.kind==Frame.UP)phone.line(f.fields);}
         public void send(String line)throws IOException{
             if(left--==0)throw new IOException("link cut");
             phone.stateLine(System.currentTimeMillis());   // state lines keep coming meanwhile
+            if(early!=null){back(early);early=null;}
             String r=CarOutlet.command(line);if(r!=null)back(r);}
     }
 
@@ -80,10 +83,6 @@ public final class BtUpdateTest {
         b.man=("I30USB1\nrelease="+name+"\nproduct=pd_kr\nsdk=17\nsigner="+signerSha+"\napp=com.veloster.dashboard,"+code+","+b.size+","+b.sha+",dashboard.apk,"+name+"\n").getBytes("US-ASCII");
         b.sig=sign(key,b.man);return b;
     }
-    /** The wires' pumps take a reply and hand it to the phone under this lock: drained() returns once every reply the car
-     *  queued has reached the phone (not a nap that a busy PC outlasts). */
-    static final Object PUMP=new Object();
-    static void drained()throws InterruptedException{for(;;){synchronized(PUMP){if(CarOutlet.replies.isEmpty())return;}Thread.sleep(1);}}
     static String waitState(String want)throws Exception{for(int i=0;i<400;i++){String s=BtUpdate.state();if(s.equals(want))return s;Thread.sleep(10);}return BtUpdate.state();}
 
     public static void main(String[] a)throws Exception{
@@ -115,11 +114,14 @@ public final class BtUpdateTest {
         check(BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"the car's file is the APK");
         check(BtUpdate.command("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size+",\"man\":\"\",\"sig\":\"\"}").startsWith("{\"up\":\"park\""),"the same file again: where it stands");
         BtUpdate.to("ask");BtUpdate.to("install");BtUpdate.result(true,"v1.29.6");
-        drained();   // the result's line goes through the wires' pumps: not into the next send as its answer
+        String result=BtUpdate.status();   // its line also goes to the phone through the wires' pumps, whenever they get to it
         BtUpdate.init(dir,CAR);check(BtUpdate.status().startsWith("{\"up\":\"done\",\"name\":\"v1.29.6\"")&&!new File(dir,"dashboard.apk").exists(),"the result survives a restart, the files go: "+BtUpdate.status());
 
-        // 2. refusals: each reaches the phone with its reason, nothing is left on the car
-        String why=refused(phone,bundle(apk,"v1.29.6",6,other.getPrivate(),signer));check(why.contains("signature"),"manifest signed with another key: "+why);
+        // 2. refusals: each reaches the phone with its reason, nothing is left on the car. The first one with the result's line
+        // reaching the phone just before the car's answer to begin (a busy PC, or the result arriving as the owner sends again):
+        // the phone skips it, not "not refused: done" (BtUpdateTest failed 4 of 12 here before 12-09)
+        Wire behind=new Wire(phone,-1);behind.early=result;
+        String why=refused(behind,phone,bundle(apk,"v1.29.6",6,other.getPrivate(),signer));check(why.contains("signature"),"manifest signed with another key: "+why);
         why=refused(phone,bundle(apk,"v1.29.6",5,kp.getPrivate(),signer));check(why.equals("낮은 판"),"lower versionCode: "+why);
         why=refused(phone,bundle(apk,"v1.29.5",6,kp.getPrivate(),signer));check(why.startsWith("이미 같은 판"),"the same build: "+why);
         why=refused(phone,bundle(apk,"v1.29.6",6,kp.getPrivate(),"ab".repeat(32)));check(why.contains("signed differently"),"another certificate than the installed app's: "+why);
@@ -217,8 +219,9 @@ public final class BtUpdateTest {
         return zip;
     }
     static String broken(File zip,java.security.PublicKey key){try{CarUpdate.extract(zip,new File(zip.getParentFile(),"x"),key);return "taken";}catch(IOException e){return e.getMessage();}}
-    static String refused(CarUpdate phone,CarUpdate.Bundle b)throws Exception{
-        try{String s=phone.send(new Wire(phone,-1),b,10000);return "not refused: "+s;}
+    static String refused(CarUpdate phone,CarUpdate.Bundle b)throws Exception{return refused(new Wire(phone,-1),phone,b);}
+    static String refused(Wire w,CarUpdate phone,CarUpdate.Bundle b)throws Exception{
+        try{String s=phone.send(w,b,10000);return "not refused: "+s;}
         catch(CarUpdate.Refused e){String[] left=carDir.list();
             check(BtUpdate.state().equals("fail")&&left!=null&&java.util.Arrays.equals(left,new String[]{BtUpdate.RESULT}),"refused: only the result is left: "+java.util.Arrays.toString(left));
             return e.getMessage();}
