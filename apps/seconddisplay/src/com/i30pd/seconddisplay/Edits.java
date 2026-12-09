@@ -58,8 +58,9 @@ public final class Edits {
         for(Edit e:pending)if(!e.sent){e.sent=true;out.add(e.line);}
         return out;
     }
-    /** The link went: the next connection pulls the car's values again and sends what still waits. */
-    public void offline(){car=null;for(Edit e:pending)e.sent=false;}
+    /** The link went: the next connection pulls the car's values again and sends what still waits. How many had gone without
+     *  the car's answer (owner 12-10: those are not shown as sent; 보내기 실패). */
+    public int offline(){car=null;int cut=0;for(Edit e:pending){if(e.sent&&!e.waiting)cut++;e.sent=false;}return cut;}
     /** An {"ack":"edit"} line's values. */
     public void ack(Map<String,Object> a){
         Object o=a.get("id");if(!(o instanceof Number))return;int id=((Number)o).intValue();

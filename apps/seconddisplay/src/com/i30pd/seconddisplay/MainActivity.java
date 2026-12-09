@@ -365,6 +365,7 @@ public final class MainActivity extends Activity {
                 l=transport.open();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
                 if(prefs.getBoolean("auto_rec",true))startRec();
+                runOnUiThread(new Runnable(){public void run(){linkChanged();}});
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
                 new Thread("bt-ping"){public void run(){while(link==lk){send(Frame.ping(SystemClock.uptimeMillis()));SystemClock.sleep(2000);   // through tx: a car that stops reading blocks the write there, not this silence check
@@ -373,7 +374,7 @@ public final class MainActivity extends Activity {
                 while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
-            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();carUp.offline();art.offline();runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
+            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();carUp.offline();art.offline();runOnUiThread(new Runnable(){public void run(){if(edits.offline()>0)toast("보내기 실패 · 연결 시 재전송");editsChanged();linkChanged();}});}
             if(alive){status="";rtt=-1;SystemClock.sleep(500);}
         }
     }
@@ -545,8 +546,8 @@ public final class MainActivity extends Activity {
     void backups(){settings(SettingsScreen.BACKUP);}
     private void backupRows(List<String> items,List<Runnable> acts){
         items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("차 설정 전체 · 기록·정비 제외"));acts.add(null);
-        items.add(link!=null?"지금 백업 받기":"지금 백업 받기 — 연결 안 됨");acts.add(new Runnable(){public void run(){
-            if(link==null){toast("연결 안 됨");return;}backupWanted=true;send("{\"cmd\":\"edit\",\"id\":0,\"backup\":true}");toast("차 설정 받는 중");}});
+        items.add(link!=null?"지금 백업 받기":"⊘ 지금 백업 받기: 차 연결 없음");acts.add(link==null?null:new Runnable(){public void run(){
+            if(link==null){toast("차 연결 없음");return;}backupWanted=true;send("{\"cmd\":\"edit\",\"id\":0,\"backup\":true}");toast("차 설정 받는 중");}});
         final List<File> fs=BackupStore.list(backupDir());
         items.add("## "+com.veloster.vehicle.PhoneText.tr("백업")+" "+fs.size());acts.add(null);
         for(final File f:fs){items.add(BackupStore.when(f)+" — "+(f.length()/1024+1)+" KB");acts.add(new Runnable(){public void run(){backupActions(f);}});}
@@ -558,13 +559,14 @@ public final class MainActivity extends Activity {
         try{BackupStore.save(backupDir(),json,System.currentTimeMillis());toast("차 설정 백업 저장됨");if(screen!=null)screen.refresh();}catch(IOException e){toast("저장 실패");}
     }
     void backupActions(final File f){
-        choose(BackupStore.when(f),new String[]{"차에 복원","공유","삭제"},new Pick(){public void picked(int v){
+        choose(BackupStore.when(f),new String[]{link!=null?"차에 복원":"⊘ 차에 복원: 차 연결 없음","공유","삭제"},new Pick(){public void picked(int v){
             if(v==2){if(!f.delete())toast("삭제 실패");backups();return;}
             String json;try{json=com.veloster.vehicle.SettingsBackup.read(f);}catch(IOException e){toast("읽기 실패");return;}
             if(v==1){try{File dir=new File(getExternalFilesDir(null),"export");dir.mkdirs();File out=new File(dir,f.getName());com.veloster.vehicle.SettingsBackup.write(out,json);
                     Uri u=Uri.parse("content://"+ShareProvider.AUTH+"/export/"+out.getName());
                     startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),com.veloster.vehicle.PhoneText.tr("공유")));}
                 catch(IOException e){toast("공유 실패");}return;}
+            if(link==null){toast("차 연결 없음");return;}
             final String j=json;String why=BackupStore.check(j);if(why!=null){toast(why);return;}
             dlg("차에 복원").setMessage(com.veloster.vehicle.PhoneText.tr("이 백업으로 차 설정 복원 · 정차 시 적용 · 앱 다시 시작")+"\n"+BackupStore.when(f))
                 .setPositiveButton("복원",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
@@ -856,6 +858,8 @@ public final class MainActivity extends Activity {
         listen(btWatch,f);}
     private boolean connectOpen(){return screen!=null&&screen.open()&&screen.group==3;}
     void connectChanged(){if(connectOpen())screen.refresh();}
+    /** The car came or went: the open settings group again (its send buttons dimmed without a car: 차 연결 없음, owner 12-10). */
+    void linkChanged(){if(screen!=null)screen.refresh();}
     private final Runnable connTick=new Runnable(){public void run(){int l=lines;hz=Math.max(0,l-hzLines);hzLines=l;
         if(!connectOpen()){ticking=false;return;}screen.refresh();board.postDelayed(this,1000);}};
     private boolean carBonded(android.bluetooth.BluetoothAdapter ad){String car=car();return car!=null&&ad.getRemoteDevice(car).getBondState()==android.bluetooth.BluetoothDevice.BOND_BONDED;}

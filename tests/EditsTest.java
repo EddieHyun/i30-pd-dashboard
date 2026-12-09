@@ -31,11 +31,14 @@ public final class EditsTest {
         check(e.pending.size()==1&&e.pending.get(0).waiting,"the theme waits (driving)");
         check(e.results.get(0).startsWith("theme")&&e.results.get(1).contains("거부")&&e.results.get(1).contains("계기판"),"results: "+e.results);
         // the link drops, comes back: the waiting one goes again; the car stops and applies it
-        e.offline();check(e.due().isEmpty(),"away again: nothing");
+        check(e.offline()==0&&e.due().isEmpty(),"away again: nothing, and the one the car holds is no failed send");
         f.feed(RemoteEdits.line(car,CarOutlet.SYNC));e.car(f.maint);out=e.due();check(out.size()==1,"the waiting theme again");
         String ack=RemoteEdits.edit(out.get(0),car);f.feed(ack);e.ack(f.ack);
         car.speed=0;for(String l:RemoteEdits.tick(car)){f.feed(l);e.ack(f.ack);}
         check(e.pending.isEmpty()&&"red".equals(car.prefs.get("theme"))&&e.results.get(0).contains("적용됨"),"applied when stopped: "+e.results);
+        // owner 12-10: the link drops before the car answers: that send is not shown as sent (보내기 실패), it goes again
+        Edits cut=new Edits();cut.setting("theme","blue",1);cut.car(f.maint);check(cut.due().size()==1&&cut.offline()==1,"a send cut before its answer: 보내기 실패");
+        check(cut.due().isEmpty()&&cut.pending.size()==1,"kept, waiting for the next connection");
         // the car changed it later: its value stays, one line says so
         car.at.put("clock_12h",5000L);e.setting("clock_12h",true,4000);
         f.feed(RemoteEdits.line(car,CarOutlet.SYNC));e.car(f.maint);

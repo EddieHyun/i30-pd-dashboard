@@ -31,7 +31,7 @@ import com.veloster.vehicle.PitRenderer;
  *  dashboard's 완료. Colours go through the current Theme like the dashboard's. Same calls as AlertDialog.Builder, so every
  *  dialog changes in one place (MainActivity.dlg).
  *  Row text: "name: value" or "name — value" puts the value at the right; "▶ " marks the chosen row; "ⓘ " and "· " rows are
- *  notes (no box); "## name" is a group heading. */
+ *  notes (no box); "## name" is a group heading; "⊘ " a button that cannot be pressed now (dimmed, no tap: 차 연결 없음). */
 public final class Sheet {
     // the dashboard settings' colours: PitRenderer's palette; COVER (its 0xf2 cover), PANEL_ON (the chosen row) and DARK_INK
     // (완료's ink) are PitRenderer.drawSettings' own literals
@@ -94,6 +94,7 @@ public final class Sheet {
     View row(String s,View.OnClickListener tap,boolean first){
         if(s.startsWith("## ")){TextView h=label(s.substring(3),13,MUTED,true);h.setPadding(px(2),px(first?2:14),0,px(6));return h;}
         boolean note=s.startsWith("ⓘ ")||s.startsWith("· ");
+        boolean off=s.startsWith("⊘ ");if(off){s=s.substring(2);tap=null;}   // owner 12-10: no car, no send that looks sent
         boolean on=s.startsWith("▶ ");if(on)s=s.substring(2);else if(s.startsWith("   "))s=s.substring(3);
         String name=s,value=null;int cut=s.indexOf(": ");int dash=s.indexOf(" — ");
         if(!note&&dash>0&&(cut<0||dash<cut)){name=s.substring(0,dash);value=s.substring(dash+3);}
@@ -106,7 +107,7 @@ public final class Sheet {
         if(nl>0){android.text.SpannableString sp=new android.text.SpannableString(n.getText());sp.setSpan(new android.text.style.ForegroundColorSpan(col(MUTED)),nl,sp.length(),0);sp.setSpan(new android.text.style.RelativeSizeSpan(0.82f),nl,sp.length(),0);n.setText(sp);}
         if(value!=null){TextView v=label(value,16,lit?BLUE:MUTED,true);v.setGravity(Gravity.END);v.setPadding(px(10),0,0,0);v.setMaxWidth(px(220));r.addView(v);}
         if(!note){r.setBackgroundDrawable(press(new Box(col(on?PANEL_ON:PANEL),on?col(BLUE):0,false,on),new Box(col(PANEL_ON),col(BLUE),false,true)));}
-        r.setOnClickListener(tap);
+        r.setOnClickListener(tap);if(off){r.setClickable(false);r.setAlpha(0.45f);}
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=px(note?0:6);r.setLayoutParams(lp);return r;
     }
     /** Inputs inside a dialog's own view, in the same colours. */
