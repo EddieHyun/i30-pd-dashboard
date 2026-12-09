@@ -66,6 +66,10 @@ final class FloatPane {
         c.addView(new Stops("투명도"){String[] names(){return FloatPanel.ALPHA_NAMES;}int value(){return get("float_alpha");}void pick(int i){put("float_alpha",i);}});
         c.addView(new Toggle("음악 띠"){boolean on(){return get("float_music_strip")!=0;}void flip(){put("float_music_strip",on()?0:1);}});
         if(FloatSettings.row("float_power_strip")!=null)c.addView(new Toggle("파워 밴드 띠"){boolean on(){return get("float_power_strip")!=0;}void flip(){put("float_power_strip",on()?0:1);}});
+        heading(c,"가사 막대");   // the 가사 shape's bar row (FloatPanel.lyricBar): the cells' readings, dim for the other shapes
+        c.addView(new Chips(0,104){String[] names(){return FloatSettings.row("float_lyric_bar").names;}
+            int value(){return FloatSettings.row("float_lyric_bar").index(get("float_lyric_bar"));}boolean dim(){return shape()!=FloatPanel.LYRICS;}
+            void pick(int i){if(!dim())put("float_lyric_bar",FloatSettings.row("float_lyric_bar").value(i));}});
         heading(c,"단속 표시 칸");   // the cell a speed camera takes while the navi warns (FloatPanel.camSlot): 끔, a cell, or the last
         c.addView(new Chips(4,0){
             int u(){return FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count")));}int state(){return super.state()*16+u();}   // 칸 수 changes the choices

@@ -37,6 +37,7 @@ public final class FloatSettings {
         l.add(c("float_skin","색감",LOOKS,new int[]{-1,0},-1));l.add(c("float_dn","낮·밤",DN,null,2));
         l.add(c("float_skin_day","낮 색",SKINS,null,WHITE));l.add(c("float_skin_night","밤 색",SKINS,null,0));
         l.add(b("float_music_strip","음악 띠",0));if(SettingsLayout.POWER_ON)l.add(b("float_power_strip","파워 밴드 띠",0));
+        l.add(c("float_lyric_bar","가사 막대",java.util.Arrays.copyOfRange(CELL_NAMES,1,CELL_NAMES.length-3),java.util.Arrays.copyOfRange(CELL_VALS,1,CELL_VALS.length-3),0));   // FloatPanel.lyricBar: CHOICES (no 자동, no pseudo), RPM
         l.add(c("float_cam_slot","단속 표시 칸",CAM_NAMES,CAM_VALS,CAM_LAST));
         for(int k=0;k<MAX_CELLS;k++)l.add(c("float_cell_"+k,"칸 "+(k+1),CELL_NAMES,CELL_VALS,-1));
         for(int k=0;k<MAX_CELLS;k++)l.add(c("float_graph_"+k,"칸 "+(k+1)+" 모양",GRAPHS,null,0));

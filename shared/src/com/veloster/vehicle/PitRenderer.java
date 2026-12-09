@@ -725,7 +725,8 @@ public final class PitRenderer {
         {float[] b=SettingsLayout.F_ON_BOX;String on=UiText.t("플로팅")+"  "+UiText.t(off?"끔":"켬");   // the main switch: filled while on
             if(off)chip(c,b,on,null,false,false);else{box(c,b[0],b[1],b[2],b[3],BLUE);centered(c,on,(b[0]+b[2])/2,(b[1]+b[3])/2+6,15,DARK_INK,true);}}
         boolean ms=FloatPanel.musicStrip&&shape!=FloatPanel.MUSIC;   // the 음악 shape shows the track itself: the strip is dim there
-        chip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("음악 띠")+"  "+UiText.t(ms?"켬":"끔"),null,ms&&!off,shape==FloatPanel.MUSIC||off);
+        if(shape==FloatPanel.LYRICS)chip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("가사 막대")+"  "+UiText.t(FloatPanel.name(FloatPanel.lyricBar))+"  ›",null,false,off);   // 가사 has no strip: the chip opens its bar's values
+        else chip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("음악 띠")+"  "+UiText.t(ms?"켬":"끔"),null,ms&&!off,shape==FloatPanel.MUSIC||off);
         if(SettingsLayout.POWER_ON)chip(c,SettingsLayout.F_POWER_BOX,UiText.t("파워 밴드 띠")+"  "+UiText.t(FloatPanel.powerStrip&&!off?"켬":"끔"),null,FloatPanel.powerStrip&&!off,off);
         chip(c,SettingsLayout.F_HIDE_BOX,UiText.t("내 앱 버튼 숨김")+"  "+UiText.t(FloatPanel.hideButton?"켬":"끔"),null,FloatPanel.hideButton&&!off,off);
         float[] cb=SettingsLayout.F_CELL_BOX;panel(c,cb[0],cb[1],cb[2]-cb[0],cb[3]-cb[1],0xff101315,LINE);
@@ -759,7 +760,7 @@ public final class PitRenderer {
         text(c,UiText.t("손을 떼면 적용 · 끌면 취소"),SettingsLayout.PANE_L+6,SettingsLayout.BOTTOM-4,11,MUTED,false);
         chip(c,SettingsLayout.F_FORM_BOX,UiText.t(FloatPanel.SHAPE_NAMES[shape])+"  ›",null,false,off);
         if(floatEdit==SettingsLayout.SKIN_SHEET||floatEdit==SettingsLayout.SKIN_SHEET_DAY||floatEdit==SettingsLayout.FORM_SHEET)cachedSheet(c,floatEdit);
-        else{sheetBmp=null;if(floatEdit>=0)drawFloatSheet(c);}
+        else{sheetBmp=null;if(floatEdit==SettingsLayout.BAR_SHEET)drawBarSheet(c);else if(floatEdit>=0)drawFloatSheet(c);}
     }
     /** A bar that snaps to names.length stops: a track with a dot per stop, the knob a chip with the current name. */
     private void slider(Canvas c,float[] bar,float knob,String[] names,int value,boolean dim){
@@ -776,13 +777,25 @@ public final class PitRenderer {
         int key=which;key=key*31+FloatPanel.shape;key=key*31+FloatPanel.lastShape;key=key*31+FloatPanel.count;key=key*31+FloatPanel.size;key=key*31+FloatPanel.scale;
         key=key*31+FloatPanel.skin;key=key*31+FloatPanel.skinNow();key=key*31+FloatPanel.corner;key=key*31+FloatPanel.color;key=key*31+FloatPanel.alpha;
         key=key*31+FloatPanel.dn;key=key*31+FloatPanel.skinDay;key=key*31+FloatPanel.skinNight;
-        key=key*31+(FloatPanel.musicStrip?1:0)+(FloatPanel.powerStrip?2:0);key=key*31+java.util.Arrays.hashCode(FloatPanel.cells);key=key*31+java.util.Arrays.hashCode(FloatPanel.graphs);
+        key=key*31+(FloatPanel.musicStrip?1:0)+(FloatPanel.powerStrip?2:0)+FloatPanel.lyricBar*4;key=key*31+java.util.Arrays.hashCode(FloatPanel.cells);key=key*31+java.util.Arrays.hashCode(FloatPanel.graphs);
         key=key*31+Theme.current().id.hashCode();key=key*31+UiText.language().hashCode();key=key*31+(profile==null?0:profile.hashCode());key=key*31+(samples==null?0:1);
         key=key*31+FloatMusic.sheetKey();   // not the position: the progress bars in the sheet stay where they were drawn
         if(sheetBmp==null||sheetKey!=key){
             if(sheetBmp==null)sheetBmp=Bitmap.createBitmap(800,480,Bitmap.Config.ARGB_8888);else sheetBmp.eraseColor(0);
             Canvas sc=new Canvas(sheetBmp);if(which==SettingsLayout.FORM_SHEET)drawFormSheet(sc);else drawSkinSheet(sc,which==SettingsLayout.SKIN_SHEET_DAY);sheetKey=key;}
         c.drawBitmap(sheetBmp,0,0,null);
+    }
+    /** 가사 막대 고르기: FloatPanel.CHOICES as tiles on the 모양 sheet's grid, each with its value now; a value the car lacks is dim.
+     *  Text only, so drawn each time (the pane redraws once a second). */
+    private void drawBarSheet(Canvas c){
+        box(c,0,0,800,480,0xc0000000);
+        panel(c,SettingsLayout.F_SH_L,SettingsLayout.SH_T,SettingsLayout.F_SH_R-SettingsLayout.F_SH_L,SettingsLayout.SH_B-SettingsLayout.SH_T,0xff101315,LINE);
+        text(c,UiText.t("가사 막대"),SettingsLayout.F5_X,SettingsLayout.SH_T+30,18,WHITE,true);
+        text(c,UiText.t("가사 위 막대에 보일 값 · 누르면 바로 적용"),SettingsLayout.F5_X+120,SettingsLayout.SH_T+30,11,MUTED,false);
+        for(int i=0;i<FloatPanel.CHOICES.length;i++){int sig=FloatPanel.CHOICES[i];float[] b=SettingsLayout.tile5(i);boolean on=sig==FloatPanel.lyricBar,ok=FloatPanel.available(sig,profile);
+            panel(c,b[0],b[1],b[2]-b[0],b[3]-b[1],on?0xff1c303b:0xff0b0f12,on?BLUE:LINE);
+            text(c,UiText.t(FloatPanel.CHOICE_NAMES[i]),b[0]+10,b[1]+24,15,!ok?LINE:on?WHITE:MUTED,true);
+            if(ok)text(c,floatValue(sig),b[0]+10,b[3]-14,13,on?BLUE:MUTED,false);}
     }
     /** 모양 고르기: every shape drawn small with the cells' readings and the skin now; a tap picks it. */
     private void drawFormSheet(Canvas c){
