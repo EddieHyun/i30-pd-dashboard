@@ -238,6 +238,7 @@ public final class UiText {
         EN.put("i30 PD 내비 전용","i30 PD navi only");
         EN.put("i30 PD 포팅","i30 PD port");
         EN.put("i30 세컨드 디스플레이 페이지","i30 second display page");
+        EN.put("i30 폰 앱 기록","i30 phone app record");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
         EN.put("sha256 다름","sha256 differs");
         EN.put("Λ RPM·속도계","Λ rpm and speed");
@@ -466,6 +467,7 @@ public final class UiText {
         EN.put("기록 없음","No recordings");
         EN.put("기록 없음 · 눌러서 입력","No record · tap to enter");
         EN.put("기록 용량","Recording space");
+        EN.put("기록 읽기 실패","Could not read the log");
         EN.put("기록 중","Recording");
         EN.put("기록 지우기","Clear records");
         EN.put("기록됨","Recorded");
@@ -621,6 +623,7 @@ public final class UiText {
         EN.put("늦어진 정도로 추정합니다.","is estimated as retard.");
         EN.put("다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음","Another OBD device (a HUD?) may block the reading");
         EN.put("다른 OBD 장치와 겹침?","Another OBD device?");
+        EN.put("다른 방법","Other way");
         EN.put("다른 순정 파일로 만든 패치 · 다시 설치하세요","Made from other factory files · install again");
         EN.put("다른 앱","Another app");
         EN.put("다른 업데이트","Other update");
@@ -819,6 +822,7 @@ public final class UiText {
         EN.put("모든 게이지 항목·모양 초기화","Reset every gauge's item and shape");
         EN.put("모든 화면","Every screen");
         EN.put("모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜","RPM numbers on every screen and floating · needles and bars unchanged · tap to change");
+        EN.put("모름","unknown");
         EN.put("모서리","Corners");
         EN.put("모양","Shape");
         EN.put("모양 고르기","Choose a layout");
@@ -839,6 +843,7 @@ public final class UiText {
         EN.put("묶음에 계기판 없음","No dashboard in the bundle");
         EN.put("문 열림","Door open");
         EN.put("문의 때 이 파일 첨부 · 연락처·메시지·위치 좌표 지움","Attach this file when asking · contacts, messages and locations removed");
+        EN.put("문제 알리기","Report a problem");
         EN.put("미니멀","Minimal");
         EN.put("미드나이트 퍼플","Midnight Purple");
         EN.put("미등","Position lamps");
@@ -964,6 +969,7 @@ public final class UiText {
         EN.put("변속등","Shift lights");
         EN.put("변속등 머리","Shift-light header");
         EN.put("보관됨","kept");
+        EN.put("보관됨 · 나중에 보냄","Kept · sent later");
         EN.put("보내기","Send");
         EN.put("보내기 멈춤","Stop sending");
         EN.put("보내는 중","Sending");
@@ -1130,6 +1136,8 @@ public final class UiText {
         EN.put("선택","Select");
         EN.put("선택한 글꼴 적용","Apply selected font");
         EN.put("선택한 칸 · %d번","Chosen cell · %d");
+        EN.put("설명","Note");
+        EN.put("설명 (선택)","Note (optional)");
         EN.put("설명 / Help","Help");
         EN.put("설정","Settings");
         EN.put("설정 가져오기 (USB)","Import settings (USB)");
@@ -1341,6 +1349,7 @@ public final class UiText {
         EN.put("앰버 트리플","Amber triple");
         EN.put("앱","Apps");
         EN.put("앱 관리","Manage apps");
+        EN.put("앱 기록","App log");
         EN.put("앱 화면 열기 실패 · 알림에서 다시","Could not open the app · retry from the notification");
         EN.put("앱에 든 글꼴 파일이 손상됐습니다: ","A font file inside the app is damaged: ");
         EN.put("앱에 포함","In the app");
@@ -1471,6 +1480,8 @@ public final class UiText {
         EN.put("오도미터 아직 없음","No odometer yet");
         EN.put("오도미터 확인 필요","Check the odometer");
         EN.put("오류","Error");
+        EN.put("오류 기록","Error records");
+        EN.put("오류 기록 있음","Error record kept");
         EN.put("오른쪽","Right");
         EN.put("오른쪽 ","Right ");
         EN.put("오른쪽 갈림길","Keep right");
@@ -1658,6 +1669,7 @@ public final class UiText {
         EN.put("이전 시험 백업이 남아 있습니다. 먼저 원상복구하세요.","A previous test backup remains. Restore the original settings first.");
         EN.put("인제 스피디움","Inje Speedium");
         EN.put("인천","Incheon");
+        EN.put("인터넷 되면 보냄","sent when online");
         EN.put("인텐스 블루","Intense Blue");
         EN.put("인텐스 카퍼","Intense Copper");
         EN.put("일"," d");
@@ -1931,6 +1943,7 @@ public final class UiText {
         EN.put("지난 7번","Last 7");
         EN.put("지난 뒤","Since");
         EN.put("지난 랩","Last");
+        EN.put("지난 실행 오류","The last run ended with an error");
         EN.put("지난 주행","Last drive");
         EN.put("지남","Past");
         EN.put("지령 위치 도달 불가","Commanded position not reachable");
@@ -1974,6 +1987,7 @@ public final class UiText {
         EN.put("차 설정 전체 · 기록·정비 빼고","All car settings · no records or service");
         EN.put("차 아끼기","Car care");
         EN.put("차 업데이트","Car update");
+        EN.put("차 연결","Car link");
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");
         EN.put("차 판","Car build");
@@ -2275,6 +2289,7 @@ public final class UiText {
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
         EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
+        EN.put("폰 앱","Phone app");
         EN.put("폰 연결","Phone link");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");

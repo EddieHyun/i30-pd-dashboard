@@ -22,8 +22,10 @@ final class BtTransport implements Transport {
             BluetoothAdapter ad=BluetoothAdapter.getDefaultAdapter();
             if(ad==null){waiting="블루투스 없음";Thread.sleep(5000);continue;}
             if(!ad.isEnabled()){waiting="블루투스 꺼짐 · 켜지면 대기";Thread.sleep(2000);continue;}
-            waiting="대기 중 · "+ad.getName();
-            BluetoothServerSocket s=ad.listenUsingRfcommWithServiceRecord("i30pd",SPP);server=s;
+            BluetoothServerSocket s;
+            try{waiting="대기 중 · "+ad.getName();s=ad.listenUsingRfcommWithServiceRecord("i30pd",SPP);}
+            catch(SecurityException e){waiting="블루투스 권한 없음";Thread.sleep(2000);continue;}   // Android 12+: 근처 기기 not allowed (yet): 0.14 and 0.15 died here at the start (12-09)
+            server=s;
             if(closed){server=null;s.close();break;}   // close() came between listen and server=s: accept would wait for ever
             try{final BluetoothSocket c=s.accept();sock=c;peer=c.getRemoteDevice().getAddress();
                 String n=c.getRemoteDevice().getName();
