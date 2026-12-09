@@ -67,6 +67,11 @@ for A in "$@"; do
     echo "  install: $(adb install "$F" 2>&1 | tr '\n' ' ' | tr -d '\r')" | tee -a "$S"
     perms
     start "$N.1start"
+    # What the phone's Settings → Apps → 권한 → 근처 기기 does: the way around for a version that stops at the start
+    if ! adb shell pidof $P > /dev/null; then
+        adb shell pm grant $P android.permission.BLUETOOTH_CONNECT; adb shell pm grant $P android.permission.BLUETOOTH_SCAN
+        start "$N.2granted"
+    fi
     LAST="$N"; LASTF="$F"
 done
 
