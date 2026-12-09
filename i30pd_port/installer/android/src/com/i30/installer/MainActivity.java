@@ -200,10 +200,14 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             try { share(save("i30pd_log_", "")); } catch (IOException e) { say("기록 저장 실패: " + e.getMessage()); }
         }).start());
         root.addView(report, lp(-1, dp(42), 0, dp(6)));
-        // the phone app (no car needed): test always (phone-test), stable once its release carries the APK
+        // the phone app (no car needed): stable = the latest release's APK, test = phone-test
         phoneRow = new LinearLayout(this);
-        phoneBtn = button(phoneRow, "폰 앱 설치", BG, ACCENT, ACCENT, v -> phoneInstall());
+        phoneBtn = button(phoneRow, "i30 보조화면 설치", BG, ACCENT, ACCENT, v -> phoneInstall());
         root.addView(phoneRow, lp(-1, dp(42), 0, dp(6)));
+        // how to update the car app over Bluetooth (an in-app text, readable offline)
+        LinearLayout guideRow = new LinearLayout(this);
+        button(guideRow, ko() ? "블루투스 업데이트 방법" : "Bluetooth update guide", BG, AMBER, AMBER, v -> btGuide());
+        root.addView(guideRow, lp(-1, dp(42), 0, dp(6)));
         waitLine = text("", 13, AMBER, true);
         waitLine.setVisibility(View.GONE);
         root.addView(waitLine, lp(-1, -2, 0, dp(8)));
@@ -233,6 +237,41 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         if (crash != null) { getPreferences(0).edit().putLong("crash_seen", Report.when(crash)).apply(); askSend("오류 기록 있음"); }
     }
 
+    // ---- 블루투스 업데이트 방법: short phrases, the phone app's own screen names, Korean / English by the phone's language ----
+    private static boolean ko() { return java.util.Locale.getDefault().getLanguage().equals("ko"); }
+    private void btGuide() {
+        boolean k = ko();
+        String[] st = k ? new String[]{
+            "폰 앱 설치: 이 앱의 [i30 보조화면 설치] (정식 · 테스트 모두)",
+            "차와 처음 연결: 폰 앱 [차에 연결] → 'i30' 고르기 → 차 화면에서 허용 → 차 설정 → 진단 → 폰 연결에서 이 폰 고르기",
+            "와이파이에서 새 버전 받기: 폰 앱 설정 → 업데이트 → 차 앱 업데이트 → [새 버전 확인]",
+            "차에 연결한 채 [차량으로 설치 파일 보내기] → [보내기]",
+            "정차 중에 차가 한 번 물으면 설치"
+        } : new String[]{
+            "Install the phone app: [i30 보조화면 설치] in this app (Stable or Test)",
+            "First link: phone app [Connect to car] → pick 'i30' → allow on the car → car Settings → Diagnostics → Phone link → pick this phone",
+            "On Wi-Fi, get the new version: phone app Settings → Update → Car app update → [Check for updates]",
+            "With the car linked: [Send update to car] → [Send]",
+            "While parked, the car asks once, then installs"
+        };
+        String[] nt = k ? new String[]{"차 앱 v1.30.0 이상 필요", "끊기면 다시 눌러 이어 보내기", "서명과 버전을 확인한 파일만 설치"}
+                        : new String[]{"Car app v1.30.0 or newer", "If it drops, press again to resume", "Only files with a checked signature and version install"};
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), dp(4));
+        TextView map = text(k ? "와이파이 ▶ 폰 앱 ═ 블루투스 ▶ 차 앱" : "Wi-Fi ▶ phone app ═ Bluetooth ▶ car app", 13, ACCENT, true);
+        map.setGravity(Gravity.CENTER);
+        map.setBackground(shape(CARD, 0, 10));
+        map.setPadding(dp(8), dp(10), dp(8), dp(10));
+        box.addView(map);
+        for (int i = 0; i < st.length; i++) box.addView(text((i + 1) + ". " + st[i], 14, TEXT, false), lp(-1, -2, 0, dp(10)));
+        for (String n : nt) box.addView(text("· " + n, 13, DIM, false), lp(-1, -2, 0, dp(6)));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        new AlertDialog.Builder(this).setTitle(k ? "블루투스 업데이트 방법" : "Bluetooth update guide").setView(sv)
+                .setPositiveButton(k ? "닫기" : "Close", null).show();
+    }
+
     // ---- [기록 보내기] (Report: the same record shape, masking and form as the phone app's 문제 알리기) ----
     private File reportDir() { return new File(getFilesDir(), "report"); }
     private static String device() { return Report.device(Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT); }
@@ -241,7 +280,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     /** What goes is shown first (masked), a line of the user's own may be added. 보내기: the owner's form, kept and sent
      *  later when it does not go; 다른 방법: the share sheet (and 보내기 too while the form is not set). */
     private void report() {
-        String text = Report.text("설치 앱", Flow.VERSION, device(), new String[]{"채널: " + (testSel ? "테스트" : "안정화")},
+        String text = Report.text("설치 앱", Flow.VERSION, device(), new String[]{"채널: " + (testSel ? "테스트" : "정식")},
                 Report.crashText(reportDir()), "화면 기록", log.getText().toString());
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -265,7 +304,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         new Thread(() -> {
             boolean ok = Report.send(reportDir(), Report.formUrl(), Report.body(Report.ENTRY, "설치 앱", Flow.VERSION, device(), note, text));
             runOnUiThread(() -> {
-                android.widget.Toast.makeText(this, ok ? "보냄" : "보관됨 · 나중에 보냄", android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(this, ok ? "전송됨" : "저장됨 · 나중에 전송", android.widget.Toast.LENGTH_LONG).show();
                 sendBand.setVisibility(View.GONE);
             });
         }).start();
@@ -296,13 +335,12 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private void pick(boolean test) {
         testSel = test;
         String[] s = rel[0], t = rel[1];
-        stableTitle.setText((test ? "○ " : "● ") + "안정화 (권장)" + (s == null ? "" : " " + s[0]));
+        stableTitle.setText((test ? "○ " : "● ") + "정식 (권장)" + (s == null ? "" : " " + s[0]));
         testTitle.setText((test ? "● " : "○ ") + "테스트" + (t == null ? "" : " · " + t[0]));
         stableCard.setBackground(box(test ? CARD_OFF : CARD, test ? CARD_OFF : ACCENT, 14));
         testCard.setBackground(box(test ? CARD : CARD_OFF, test ? ACCENT : CARD_OFF, 14));
         stableTitle.setTextColor(test ? TEXT : ACCENT);
         testTitle.setTextColor(test ? ACCENT : TEXT);
-        phoneRow.setVisibility(test || rel[0] != null && rel[0][2] != null ? View.VISIBLE : View.GONE);
         showNotes();
     }
 
@@ -330,7 +368,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 if (t != null) rel[1] = t;
                 pick(testSel);
                 if (user) say(s == null && t == null ? "\n버전 정보를 받지 못했습니다. 인터넷 연결을 확인하세요."
-                        : "\n버전 정보를 새로 받았습니다: 안정화 " + (s == null ? "(받지 못함)" : s[0]) + " · 테스트 " + (t == null ? "(받지 못함)" : t[0]));
+                        : "\n버전 정보를 새로 받았습니다: 정식 " + (s == null ? "(받지 못함)" : s[0]) + " · 테스트 " + (t == null ? "(받지 못함)" : t[0]));
                 if (branch != null) {
                     updBranch = branch;
                     updVer = v[branch.equals("main") ? 0 : 1];
@@ -361,7 +399,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         log.setText("");
         new Thread(() -> {
             try {
-                say("■ 설치 앱 업데이트: " + ver + (branch.equals("main") ? " (안정화)" : " (테스트)"));
+                say("■ 설치 앱 업데이트: " + ver + (branch.equals("main") ? " (정식)" : " (테스트)"));
                 File dir = new File(getFilesDir(), "update");
                 if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
                 File apk = new File(dir, "i30pd-installer-android.apk"), part = new File(dir, apk.getName() + ".part");
@@ -399,7 +437,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         new Thread(() -> {
             String err = null;
             try {
-                say("■ 폰 앱" + (test ? " (테스트)" : ""));
+                say("■ i30 보조화면" + (test ? " (테스트)" : ""));
                 long code = -1; String name = null;
                 try { PackageInfo p = getPackageManager().getPackageInfo(Flow.PHONE_PKG, 0); code = p.getLongVersionCode(); name = p.versionName; }
                 catch (PackageManager.NameNotFoundException ignored) { /* not installed */ }
@@ -417,13 +455,13 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 err = e.getMessage();
             } catch (Exception e) {
                 err = "오류: " + e;
-                askSend("폰 앱 설치 오류");
+                askSend("i30 보조화면 설치 오류");
             }
             String m = err;
             if (m != null) say(m);
             runOnUiThread(() -> {
                 enable(true);
-                if (m != null && !isFinishing()) new AlertDialog.Builder(this).setTitle("폰 앱").setMessage(m)
+                if (m != null && !isFinishing()) new AlertDialog.Builder(this).setTitle("i30 보조화면").setMessage(m)
                         .setPositiveButton("재시도", (d, w) -> phoneInstall()).setNegativeButton("닫기", null).show();
             });
         }).start();
@@ -446,7 +484,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         android.text.util.Linkify.addLinks(body, android.text.util.Linkify.WEB_URLS);
         ScrollView sv = new ScrollView(this);
         sv.addView(body);
-        new AlertDialog.Builder(this).setTitle((t ? "테스트" : "안정화") + (r == null ? "" : " " + r[0]))
+        new AlertDialog.Builder(this).setTitle((t ? "테스트" : "정식") + (r == null ? "" : " " + r[0]))
                 .setView(sv).setPositiveButton("닫기", null).show();
     }
 
@@ -473,13 +511,13 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         String base = Flow.base(test);
         String want = rel[test ? 1 : 0] == null ? null : rel[test ? 1 : 0][0];
         if (mode == Flow.Mode.INSTALL) { String[] r = rel[test ? 1 : 0];
-            say((test ? "버전: 테스트 (실차 검증 전)" : "버전: 안정화") + (r == null ? "" : " " + r[0])); }
+            say((test ? "버전: 테스트 (실차 검증 전)" : "버전: 정식") + (r == null ? "" : " " + r[0])); }
         new Thread(() -> {
             try {
                 if (recording) extractDump();
                 File diag = Flow.run(base, want, mode, getFilesDir(), this, this);
                 if (diag != null) share(diag);
-                if (mode == Flow.Mode.INSTALL && test) say("\n폰 앱도 설치? → [폰 앱 설치]");
+                if (mode == Flow.Mode.INSTALL) say("\ni30 보조화면도 설치? → [i30 보조화면 설치]");
             } catch (Exception e) {
                 if (cancel.get()) say("\n취소했습니다. 설치 중이었다면 차에서는 그 단계가 끝날 수 있습니다. 다시 실행하면 이어서 맞춥니다.");
                 else if (Flow.NOT_INSTALLED.equals(e.getMessage())) say("\n" + e.getMessage());   // nothing broke: no "send the log"

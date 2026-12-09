@@ -67,7 +67,7 @@ public final class Report {
      *  the crash records before the last section (the log, which gives way first). */
     public static String text(String app,String version,String device,String[] state,String crashes,String logTitle,String log){
         StringBuilder b=new StringBuilder();
-        b.append("앱: ").append(app).append('\n').append("앱 판: ").append(version).append('\n').append("기기: ").append(device).append('\n');
+        b.append("앱: ").append(app).append('\n').append("앱 버전: ").append(version).append('\n').append("기기: ").append(device).append('\n');
         if(state!=null)for(String s:state)if(s!=null)b.append(s).append('\n');
         String c=crashes==null||crashes.isEmpty()?"없음\n":clip(mask(crashes),MAX_CHARS/3);
         b.append("\n[최근 오류]\n").append(c).append("\n[").append(logTitle).append("]\n");
@@ -86,7 +86,7 @@ public final class Report {
         StringWriter w=new StringWriter();
         try{e.printStackTrace(new PrintWriter(w,true));}catch(RuntimeException x){w.write(String.valueOf(e.getClass()));}
         String s="오류 "+new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",java.util.Locale.US).format(new java.util.Date(wall))
-                +" · 판 "+version+" · 시작 후 "+livedMs/1000+"초 · "+thread+"\n"+mask(w.toString());
+                +" · 버전 "+version+" · 시작 후 "+livedMs/1000+"초 · "+thread+"\n"+mask(w.toString());
         return s.length()>CRASH_CHARS?s.substring(0,CRASH_CHARS)+"\n…\n":s;
     }
     /** Writes the record and trims the folder; never throws (the app is going down). The file name carries the time and

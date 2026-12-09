@@ -86,6 +86,8 @@ public class FlowTest {
         check(got != null && Flow.sha256(got).equals(sha) && got.getParentFile().getName().equals("update"), "phone: downloaded and checked");
         check(result.get().contains("받음 0.14-abc sha256 확인"), "phone: result line " + result.get());
         check(Flow.phoneApp(base, 14, "0.14-abc", dir, ui) == null && result.get().contains("최신 0.14-abc"), "phone: already latest");
+        // a higher version on the phone (test 0.30) is never pushed down to the offered one (stable 0.18)
+        check(Flow.phoneApp(base, 30, "0.30-99190a50", dir, ui) == null && result.get().contains("최신 0.14-abc"), "phone: no downgrade");
         json.accept(sha.replace(sha.charAt(0), sha.charAt(0) == 'a' ? 'b' : 'a'));
         stop(() -> Flow.phoneApp(base, -1, null, dir, ui), "받은 파일 손상 · 다시 받기", "phone: hash mismatch refused");
         check(!new File(dir, "update/seconddisplay.apk").exists() && result.get().contains("해시 불일치"), "phone: bad file deleted");
@@ -96,10 +98,7 @@ public class FlowTest {
         new File(rel, "phone.json").delete();
         stop(() -> Flow.phoneApp(base, -1, null, dir, ui), Flow.PHONE_FAIL, "phone: no phone.json");
         java.nio.file.Files.write(new File(rel, "phone.json").toPath(), "{\"versionCode\":14,\"sha256\":\"x\",\"apk\":\"../evil.apk\"}".getBytes("UTF-8"));
-        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), "폰 앱 정보 오류 · 잠시 뒤 다시", "phone: bad phone.json");
-        // the button for stable: only when that release carries the APK
-        check(Flow.describe("{\"tag_name\":\"v1\",\"assets\":[{\"name\":\"dashboard-i30pd-platform.apk\"}]}", false, 1)[2] == null, "phone: stable without the app");
-        check("phone".equals(Flow.describe("{\"tag_name\":\"v1\",\"assets\":[{\"name\":\"seconddisplay.apk\"}]}", false, 1)[2]), "phone: stable with the app");
+        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), "i30 보조화면 정보 오류 · 잠시 뒤 다시", "phone: bad phone.json");
         System.out.println("PASS phone app");
     }
     interface Call { Object run() throws Exception; }

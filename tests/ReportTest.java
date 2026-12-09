@@ -35,10 +35,10 @@ public final class ReportTest {
         check(Report.clip("short",45000).equals("short"),"short text untouched");
 
         // ---- the report: head, the crash records, the log giving way first ----
-        String crashes="오류 2026-12-09 11:00:00 · 판 0.16 (16) · 시작 후 0초 · bt-link\njava.lang.SecurityException: Need BLUETOOTH_CONNECT for 5C:AB:12:34:56:78\n\tat x.Y.z(Y.java:1)\n";
-        String t=Report.text("폰 앱","0.16 (16)",Report.device("samsung","SM-S938N","17",37),new String[]{"차 연결: 페어링됨 · 블루투스",null,"차 판: 모름"},crashes,"앱 기록",log.toString());
+        String crashes="오류 2026-12-09 11:00:00 · 버전 0.16 (16) · 시작 후 0초 · bt-link\njava.lang.SecurityException: Need BLUETOOTH_CONNECT for 5C:AB:12:34:56:78\n\tat x.Y.z(Y.java:1)\n";
+        String t=Report.text("폰 앱","0.16 (16)",Report.device("samsung","SM-S938N","17",37),new String[]{"차 연결: 페어링됨 · 블루투스",null,"차 앱 버전: 모름"},crashes,"앱 기록",log.toString());
         check(t.length()<=Report.MAX_CHARS+100,"report within the cell: "+t.length());
-        check(t.startsWith("앱: 폰 앱\n앱 판: 0.16 (16)\n기기: samsung SM-S938N · Android 17 (API 37)\n차 연결: 페어링됨 · 블루투스\n차 판: 모름\n"),"head: "+t.substring(0,120));
+        check(t.startsWith("앱: 폰 앱\n앱 버전: 0.16 (16)\n기기: samsung SM-S938N · Android 17 (API 37)\n차 연결: 페어링됨 · 블루투스\n차 앱 버전: 모름\n"),"head: "+t.substring(0,120));
         check(t.contains("[최근 오류]\n오류 2026-12-09")&&t.contains("Need BLUETOOTH_CONNECT for <MAC>")&&t.contains("[앱 기록]\n")&&t.endsWith("line 4999 가나다라마바사\n"),"sections");
         check(Report.text("a","b","c",null,"","기록","x\n").contains("[최근 오류]\n없음\n"),"no crash: 없음");
 
@@ -50,7 +50,7 @@ public final class ReportTest {
         File[] recs=Report.crashes(dir);
         check(recs.length==1,"one record: "+recs.length);
         String rec=Report.read(recs[0]);
-        check(rec.startsWith("오류 20")&&rec.contains("판 0.16 (16)")&&rec.contains("bt-link")&&rec.contains("java.lang.SecurityException")&&rec.contains("ReportTest"),"record: "+rec);
+        check(rec.startsWith("오류 20")&&rec.contains("버전 0.16 (16)")&&rec.contains("bt-link")&&rec.contains("java.lang.SecurityException")&&rec.contains("ReportTest"),"record: "+rec);
         check(!rec.contains("5C:AB")&&!rec.contains("1234-5678")&&rec.contains("<MAC>"),"the record is masked as it is written");
         check(Report.atStart(recs[0])&&Report.when(recs[0])>0,"lived under 15 s: a start crash");
         check(Report.unseen(dir,0)!=null&&Report.unseen(dir,Report.when(recs[0]))==null,"noticed once");
