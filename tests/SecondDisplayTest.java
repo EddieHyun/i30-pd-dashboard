@@ -127,8 +127,10 @@ public final class SecondDisplayTest {
         check(n==10&&Pages.rowsFor(25,true)==null&&Pages.rowsFor(25,false)==null,"전체 조망 · F1 · 레이스 · 클래식 · 택시 placed both ways; others whole");
         List<float[]> w=Pages.cut(null,1600,856);check(w.size()==3&&w.get(2)[4]==0&&w.get(2)[5]==0&&Math.abs(w.get(2)[7]-856)<.01,"whole at 800:428: exactly the screen");
         w=Pages.cut(null,2400,1080);check(Math.abs(w.get(2)[7]-1080)<.01&&Math.abs(w.get(2)[4]-(2400-1080*800/428f)/2)<.01&&w.get(1)[6]==2400,"whole on 20:9: full height, the sides from its own edge band");
+        { Pages.Page nd=new Pages.Page();nd.type=Pages.DASH;nd.screen=com.veloster.vehicle.ClusterPicker.NEON_DRIVE;
+          check(Pages.fit(nd,2400,950)[0][2]==0,"네온 드라이브 whole from y 0: its own clock at the top, no car header"); }
         // the car's header (tabs, clock, its buttons: y 0-52) never on the phone, under its own 상단바 (owner 2026-12-09: two bars)
-        for(int s:Pages.dashScreens())for(boolean port:new boolean[]{false,true})for(float[] o:Pages.cut(Pages.rowsFor(s,port),port?1080:2400,port?2000:950,150,Pages.tileSize(Pages.tileLayout(s))))
+        for(int s:Pages.dashScreens())for(boolean port:new boolean[]{false,true})for(float[] o:Pages.cut(s==com.veloster.vehicle.ClusterPicker.NEON_DRIVE?null:Pages.rowsFor(s,port),port?1080:2400,port?2000:950,150,Pages.tileSize(Pages.tileLayout(s))))
             check(o[8]==0||o[1]>=Pages.HEADER,"screen "+s+(port?" portrait":" landscape")+": no car header, a piece from y "+o[1]);   // fills: a 1 px column at x 0 (the background)
         Pages q=Pages.parse(p.toJson());check(q.port.get(5).rows.length==7&&q.port.get(5).rows[1][0]==.7f,"rows kept in JSON");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"dash\",\"screen\":3,\"rows\":[[1,0,0,\"x\",10,5],[0,1,1,1,1],[1,2]]}]}");
