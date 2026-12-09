@@ -871,6 +871,7 @@ public final class UiText {
         EN.put("반원 계기","Half dial");
         EN.put("반응 시간","Reaction");
         EN.put("받기","Receive");
+        EN.put("받기 → 차량으로 보내기 → 정차 시 설치","Download → Send to car → Install when parked");
         EN.put("받기 실패","Download failed");
         EN.put("받는 중","Downloading");
         EN.put("받은 값 없음","Nothing received");

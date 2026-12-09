@@ -74,8 +74,8 @@ final class CarUpdate {
         shelf.add(0,k);while(shelf.size()>KEEP)out.add(shelf.remove(shelf.size()-1));
         return out;}
     /** A kept build against the car's (what the car said of itself: app, code, built, apk; null: no car seen yet): the car
-     *  has it, a later one (it may go), one the rule cannot place (정식 onto a test build of no known time: it may go, as the
-     *  car lets it), an older one (the car refuses it: BuildOrder, the car's own rule). */
+     *  has it, a later one (it may go), one the rule cannot place (정식 onto a test build of no known time: the car would
+     *  take it, the screen shows it without a button, owner 12-09: only a later build is offered), an older one (the car refuses it: BuildOrder, the car's own rule). */
     static final int UNKNOWN=0,ON_CAR=1,NEW=2,OTHER=3,OLD=4;
     static int state(Map<String,String> car,Kept k){
         if(car==null||car.get("app")==null)return UNKNOWN;
