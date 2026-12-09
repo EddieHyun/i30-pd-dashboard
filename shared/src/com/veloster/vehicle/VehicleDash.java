@@ -1600,7 +1600,7 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.UNIT_RPM){RpmText.set(RpmText.next());e.putInt("rpm_step",RpmText.step);break;}
                     if(i==SettingsLayout.INFO){if(x>=SettingsLayout.infoBtnL()-6){if(downX>=SettingsLayout.infoBtnL()-6)aboutShow();break;}   // the button: 앱 정보 · 라이선스
                         java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsShow(r);break;}   // the rest: 업데이트 내역, the last five
-                    if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])&&entry!=null)entry.setText(UiText.t("N 계기판"));   // the OEM screen's entry button follows the language too
+                    if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])){fontDrop();if(entry!=null)entry.setText(UiText.t("N 계기판"));}   // the OEM screen's entry button follows the language too; the font rows were worded in the old one
                     break;
                 case SettingsLayout.RPM:{   // − / + step 100 rpm; the rest of the row puts the default back
                     if(i==SettingsLayout.RPM_BEEP){boolean was=beepOn;SettingsLayout.floatBeep=beepOn&&!SettingsLayout.floatBeep;beepOn=!was||SettingsLayout.floatBeep;   // 끔 -> 계기판 -> 항상 -> 끔
