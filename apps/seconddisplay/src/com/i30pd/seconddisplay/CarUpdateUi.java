@@ -12,7 +12,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /** 설정 → 업데이트, the car's rows (CarUpdate; owner 12-09: for someone who sees it the first time). On top the order in one
- *  line (받기 → 차량으로 보내기 → 정차 시 설치) and the car's build; then the bundles kept on the phone (the last CarUpdate.KEEP),
+ *  line (받기 → 차량으로 보내기 → 정차 시 설치) and the car's build; then the bundle kept on the phone (the newest: CarUpdate.KEEP,
+ *  and the one being sent while it is),
  *  each with its name, commit time, size and what it is to the car (차에 설치됨, 새 버전, 다른 버전, 이전 버전: CarUpdate.state, the
  *  car's own rule), and under one that may go a single button, 차량으로 설치 파일 보내기. The button reads the bundle again
  *  (CarUpdate.extract: signed manifest, the dashboard in it, the APK's sha256) and asks once (confirm: the car's build → the
@@ -45,12 +46,12 @@ final class CarUpdateUi {
      *  trust anchor for it). */
     String relFile;
     CarUpdateUi(MainActivity a){this.a=a;speed=a.prefs.getString("car_speed",null);rel=CarUpdate.Rel.load(a.prefs.getString("car_rel",null));
-        List<CarUpdate.Kept> l=CarUpdate.shelf(a.prefs.getString("car_kept",null));
-        for(java.util.Iterator<CarUpdate.Kept> i=l.iterator();i.hasNext();){CarUpdate.Kept k=i.next();if(new File(dir(),k.file()).length()!=k.zipSize)i.remove();}   // a file gone (storage cleared): not listed
-        shelf=l;
+        // once at the start: a file gone (storage cleared) not listed, the older ones an app before 0.37 kept deleted
+        shelf=CarUpdate.tidy(dir(),CarUpdate.shelf(a.prefs.getString("car_kept",null)),sending());
+        a.prefs.edit().putString("car_kept",CarUpdate.lines(shelf)).apply();
         final File old=new File(dir(),"bundle.zip");   // the one bundle a phone app before 0.22 kept: onto the shelf
         if(old.isFile()){job="fetch";up.phase="확인 중";work=new Thread("car-keep"){public void run(){
-            try{keep(old,com.veloster.vehicle.BtUpdate.sha256(old));}catch(IOException|RuntimeException e){old.delete();}
+            try{keep(old,old.length(),com.veloster.vehicle.BtUpdate.sha256(old));}catch(IOException|RuntimeException e){old.delete();}
             finally{CarUpdateUi.this.a.prefs.edit().remove("car_zip_ok").apply();refresh();}}};work.start();}
     }
 
@@ -78,7 +79,7 @@ final class CarUpdateUi {
         if(app!=null&&(first||!app.equals(was.get("app"))))a.prefs.edit().putString("car_app",app).putString("car_last",app+"\n"+CarUpdate.num(c,"code")+"\n"+CarUpdate.num(c,"built")+"\n"+c.get("apk")).apply();
         if(first)auto();
         if(resume&&"recv".equals(c.get("up"))&&!busy())send(lastPicked);   // the car is back and says how far: on from there
-        if("done".equals(c.get("up"))&&!busy())new File(dir(),"dashboard.apk").delete();   // installed: what was sent goes, the bundle stays listed (차에 설치됨)
+        if("done".equals(c.get("up"))&&!busy()){new File(dir(),"dashboard.apk").delete();sent();}   // installed: what was sent goes, the newest bundle stays listed (차에 설치됨)
         refresh();
     }
     private boolean busy(){Thread w=work;return w!=null&&w.isAlive();}
@@ -210,21 +211,21 @@ final class CarUpdateUi {
      *  by itself neither. */
     void send(final CarUpdate.Bundle picked){
         if(busy()||picked==null)return;if(a.link==null){a.toast("연결 안 됨");return;}
-        String no=CarUpdate.refuse(car,picked);if(no!=null){resume=false;msg="보낼 수 없음 · "+no;refresh();return;}
+        String no=CarUpdate.refuse(car,picked);if(no!=null){sent();msg="보낼 수 없음 · "+no;refresh();return;}
         msg=null;up.stop=false;
         if(picked.changes==null)a.prefs.edit().remove("car_news").remove("car_news_for").apply();
         else a.prefs.edit().putString("car_news",picked.changes).putString("car_news_for",picked.name).apply();   // shown beside 설치됨 once the car has it
         go(picked.sha,new Thread("car-up"){public void run(){
             try{CarUpdate.Bundle b=picked;
                 final Transport.Link l=a.link;if(l==null)throw new IOException("연결 안 됨");
-                resume=true;lastPicked=picked;
+                resume=true;lastPicked=picked;a.prefs.edit().putString("car_sending",picked.sha).apply();   // its bundle stays on the phone until this ends (a fetch meanwhile does not take it)
                 CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("중지됨");l.send(line);}};
                 String st=up.send(k,b,300000);
-                resume=false;up.note(k,"phone rtt "+a.rtt+" ms");
+                sent();up.note(k,"phone rtt "+a.rtt+" ms");
                 Log.i(MainActivity.TAG,"BTUP car says "+st);}
-            catch(CarUpdate.Refused e){resume=false;msg="거부 · "+e.getMessage();picked.apk.delete();}
-            catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);msg=up.stop?"중지됨 · 보낸 부분은 차에 남음":a.link==null?"연결 끊김 · 연결 시 이어서 보내기":"실패 · "+e.getMessage();if(up.stop)resume=false;}
-            catch(InterruptedException e){resume=false;}
+            catch(CarUpdate.Refused e){sent();msg="거부 · "+e.getMessage();picked.apk.delete();}
+            catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);msg=up.stop?"중지됨 · 보낸 부분은 차에 남음":a.link==null?"연결 끊김 · 연결 시 이어서 보내기":"실패 · "+e.getMessage();if(up.stop)sent();}
+            catch(InterruptedException e){sent();}
             finally{refresh();}}});
     }
     /** The release's bundle from GitHub: its size and sha256 as the release says (the PC installer's check), then kept. */
@@ -237,20 +238,21 @@ final class CarUpdateUi {
                 long ms=System.currentTimeMillis()-t0;if(ms>500)up.kbs=got/1024.0*1000/ms;if(got>r.zipSize)throw new IOException("크기 다름");}}
             finally{in.close();o.close();}}
         finally{if(c!=null)c.disconnect();}
-        if(part.length()!=r.zipSize||!com.veloster.vehicle.BtUpdate.sha256(part).equals(r.zipSha)){part.delete();throw new IOException("파일 확인 실패");}
-        keep(part,r.zipSha);
+        keep(part,r.zipSize,r.zipSha);
     }
-    /** A bundle that came (zip, of that sha256) onto the shelf: read first (its manifest's signature, the dashboard in it: one
-     *  that does not read is not kept), named by its sha256; the fetches past CarUpdate.KEEP go, the oldest first. */
-    private synchronized void keep(File zip,String zipSha)throws IOException{
-        CarUpdate.Bundle b;try{b=CarUpdate.extract(zip,new File(dir(),"read"),key());}catch(IOException e){zip.delete();throw e;}
-        b.apk.delete();
-        CarUpdate.Kept k=new CarUpdate.Kept();k.zipSha=zipSha;k.zipSize=zip.length();k.apkSha=b.sha;k.name=b.name;k.code=b.code;k.built=b.built;
-        File to=new File(dir(),k.file());to.delete();if(!zip.renameTo(to))throw new IOException("저장 실패");
-        List<CarUpdate.Kept> l=new java.util.ArrayList<CarUpdate.Kept>(shelf);
-        for(CarUpdate.Kept x:CarUpdate.put(l,k))new File(dir(),x.file()).delete();
+    /** A bundle that came (zip, of that size and sha256) onto the shelf (CarUpdate.store: whole and readable first, then the
+     *  older one goes; the one being sent stays). */
+    private synchronized void keep(File zip,long size,String zipSha)throws IOException{
+        List<CarUpdate.Kept> l=CarUpdate.store(dir(),shelf,zip,size,zipSha,sending(),key());
         shelf=l;a.prefs.edit().putString("car_kept",CarUpdate.lines(l)).apply();
-        Log.i(MainActivity.TAG,"BTUP bundle kept: "+k.name+" "+k.zipSize+" B, "+l.size()+" on the phone");
+        Log.i(MainActivity.TAG,"BTUP bundle kept: "+l.get(0).name+" "+size+" B, "+l.size()+" on the phone");
+    }
+    /** The APK sha256 of the bundle being sent (prefs car_sending, set when its parts start), null: none. */
+    private String sending(){return a.prefs.getString("car_sending",null);}
+    /** A send is over (the car has it, refused it, or it was stopped): its bundle no longer held, the shelf down to the newest. */
+    private synchronized void sent(){
+        resume=false;a.prefs.edit().remove("car_sending").apply();
+        shelf=CarUpdate.tidy(dir(),shelf,null);a.prefs.edit().putString("car_kept",CarUpdate.lines(shelf)).apply();
     }
     private synchronized void drop(CarUpdate.Kept k){
         List<CarUpdate.Kept> l=new java.util.ArrayList<CarUpdate.Kept>(shelf);l.remove(k);new File(dir(),k.file()).delete();
@@ -260,7 +262,7 @@ final class CarUpdateUi {
      *  one the newest fetch). */
     void keepFiles(final String[] names){
         go("fetch",new Thread("car-keep"){public void run(){up.phase="확인 중";up.size=0;
-            for(String n:names)try{File f=new File(a.getExternalFilesDir(null),n.trim());dir().mkdirs();keep(f,com.veloster.vehicle.BtUpdate.sha256(f));}
+            for(String n:names)try{File f=new File(a.getExternalFilesDir(null),n.trim());dir().mkdirs();keep(f,f.length(),com.veloster.vehicle.BtUpdate.sha256(f));}
                 catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"carkeep "+n+": "+e);}
             refresh();}});
     }

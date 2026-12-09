@@ -19,8 +19,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 /** 차 업데이트 (owner 12-09): the phone takes the release's USB update bundle (i30-usb-update.zip: the signed manifest and the
- *  dashboard APK, checked against the release's size and sha256 as the PC installer does), keeps the last few (Kept: the
- *  list the screen shows, each against the car's build: state) and hands the chosen one to the car over the outlet's Bluetooth link in numbered parts (BtUpdate has the protocol and the car's half; the car checks the signature).
+ *  dashboard APK, checked against the release's size and sha256 as the PC installer does), keeps the newest one (Kept: the
+ *  list the screen shows, each against the car's build: state; store, tidy) and hands the chosen one to the car over the outlet's Bluetooth link in numbered parts (BtUpdate has the protocol and the car's half; the car checks the signature).
  *  Before anything is sent the phone checks the bundle itself (extract: the manifest's signature with the update key, the
  *  dashboard in it, the APK's size and sha256) and asks the car's own rule whether this build may go onto the car's
  *  (refuse: BuildOrder): a wrong file costs a tap, not the minutes of sending it.
@@ -62,17 +62,42 @@ final class CarUpdate {
             Kept k=new Kept();k.zipSha=f[0];k.apkSha=f[2];k.name=f[5];
             try{k.zipSize=Long.parseLong(f[1]);k.code=Integer.parseInt(f[3]);k.built=Long.parseLong(f[4]);}catch(NumberFormatException e){return null;}
             return k;}}
-    /** How many bundles stay on the phone (owner 12-09: the last few). */
-    static final int KEEP=3;
+    /** How many bundles stay on the phone (owner 12-10: the newest fetch only, a list of three was a bother); the one being
+     *  sent (hold) stays besides until the car has it. */
+    static final int KEEP=1;
     static List<Kept> shelf(String lines){List<Kept> l=new ArrayList<Kept>();if(lines!=null)for(String x:lines.split("\n")){Kept k=Kept.of(x.trim());if(k!=null)l.add(k);}return l;}
     static String lines(List<Kept> l){StringBuilder b=new StringBuilder();for(Kept k:l)b.append(k.line()).append('\n');return b.toString();}
-    /** k onto the shelf, first (the same build again takes its old entry's place); what no longer has a place comes back,
-     *  the oldest fetches past KEEP: their files go. */
-    static List<Kept> put(List<Kept> shelf,Kept k){
+    /** k onto the shelf, first (the same build again takes its old entry's place); what no longer has a place comes back:
+     *  the older fetches past KEEP but hold's (the APK sha256 of the one being sent, null: none). Their files go. */
+    static List<Kept> put(List<Kept> shelf,Kept k,String hold){
         List<Kept> out=new ArrayList<Kept>();
         for(Iterator<Kept> i=shelf.iterator();i.hasNext();){Kept x=i.next();if(x.apkSha.equals(k.apkSha)){i.remove();if(!x.zipSha.equals(k.zipSha))out.add(x);}}
-        shelf.add(0,k);while(shelf.size()>KEEP)out.add(shelf.remove(shelf.size()-1));
+        shelf.add(0,k);out.addAll(prune(shelf,hold));
         return out;}
+    static List<Kept> prune(List<Kept> shelf,String hold){List<Kept> out=new ArrayList<Kept>();
+        for(int i=shelf.size()-1;i>=KEEP;i--)if(!shelf.get(i).apkSha.equals(hold))out.add(shelf.remove(i));
+        return out;}
+    /** A fetched zip onto the shelf in dir, only once it is whole (size and sha256: the release's) and reads (extract); then
+     *  what has no place goes, files too. Not whole or not readable: that zip goes, it throws, and the shelf and its files
+     *  are as they were (owner 12-10: a cut fetch keeps the old one; the phone in the car often has no internet). */
+    static List<Kept> store(File dir,List<Kept> shelf,File zip,long size,String sha,String hold,java.security.PublicKey key)throws IOException{
+        if(zip.length()!=size||!BtUpdate.sha256(zip).equals(sha)){zip.delete();throw new IOException("파일 확인 실패");}
+        Bundle b;try{b=extract(zip,new File(dir,"read"),key);}catch(IOException e){zip.delete();throw e;}
+        b.apk.delete();
+        Kept k=new Kept();k.zipSha=sha;k.zipSize=size;k.apkSha=b.sha;k.name=b.name;k.code=b.code;k.built=b.built;
+        File to=new File(dir,k.file());
+        if(!to.getAbsoluteFile().equals(zip.getAbsoluteFile())){to.delete();if(!zip.renameTo(to))throw new IOException("저장 실패");}
+        List<Kept> l=new ArrayList<Kept>(shelf);
+        for(Kept x:put(l,k,hold))if(!x.file().equals(k.file()))new File(dir,x.file()).delete();
+        return l;}
+    /** The shelf as its files are (an entry whose file is gone or cut: dropped), down to KEEP (+ hold), and the zips in dir
+     *  no entry names deleted (an app before 0.37 kept three; bundle.zip, the app before 0.22's, is read at the start). */
+    static List<Kept> tidy(File dir,List<Kept> shelf,String hold){
+        List<Kept> l=new ArrayList<Kept>();for(Kept k:shelf)if(new File(dir,k.file()).length()==k.zipSize)l.add(k);
+        prune(l,hold);
+        java.util.Set<String> names=new java.util.HashSet<String>();for(Kept k:l)names.add(k.file());
+        File[] fs=dir.listFiles();if(fs!=null)for(File f:fs)if(f.getName().endsWith(".zip")&&!f.getName().equals("bundle.zip")&&!names.contains(f.getName()))f.delete();
+        return l;}
     /** A kept build against the car's (what the car said of itself: app, code, built, apk; null: no car seen yet): the car
      *  has it, a later one (it may go), one the rule cannot place (정식 onto a test build of no known time: the car would
      *  take it, the screen shows it without a button, owner 12-09: only a later build is offered), an older one (the car refuses it: BuildOrder, the car's own rule). */

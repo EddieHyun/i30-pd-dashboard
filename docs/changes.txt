@@ -93,6 +93,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.37] 2026-12-10
+차 앱 업데이트: 받아 둔 버전은 최신 하나만 | Car app update: only the newest version kept
+이전 버전 파일 자동 정리 | Older version files removed automatically
+받기 실패 때 이전 버전 유지 | Failed download keeps the previous version
+
 [phone 0.36] 2026-12-10
 ☷ 목록: 튕기면 계속 넘어가고 누르면 멈춤 | ☷ list keeps scrolling after a flick, tap to stop
 영어: 주행 기록 재생 · 시간 · 공유 창 제목 | English: drive replay, durations, share titles
