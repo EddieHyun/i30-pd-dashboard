@@ -78,7 +78,7 @@ final class MaintenanceCluster extends ClusterKit {
         MaintLayout.Grid g=pg.grid;
         if(pg.cards.size()>0)text(c,pg.cardsHead,MaintLayout.RIGHT_L+2,g.cardsLabel+15,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         for(int i=0;i<pg.cards.size();i++)card(c,pg.cards.get(i),g.cards[i],g.tall);
-        if(pg.chips.size()>0)text(c,t("아직 기록이 없어요 · 눌러서 입력"),MaintLayout.RIGHT_L+2,g.chipsLabel+15,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        if(pg.chips.size()>0)text(c,t("기록 없음 · 눌러서 입력"),MaintLayout.RIGHT_L+2,g.chipsLabel+15,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         for(int i=0;i<pg.chips.size();i++){float[] r=g.chips[i];outline(c,r[0],r[1],r[2],r[3],10,1,0xff3a464c);
             fit(c,"+ "+pg.chips.get(i).name,(r[0]+r[2])/2,(r[1]+r[3])/2+5,r[2]-r[0]-16,14,SOFT,Paint.Align.CENTER,false);}
         if(pg.tail!=null){float t=g.tailT,w=MaintLayout.RIGHT_R-MaintLayout.RIGHT_L-28;round(c,MaintLayout.RIGHT_L,t,MaintLayout.RIGHT_R,t+MaintLayout.TAIL_H,10,PANEL);

@@ -140,7 +140,7 @@ final class PowerCluster extends ClusterKit {
         if(!Float.isNaN(pp[1])){marker(c,xRpm(pp[1]),yPs(pp[0],PS_TOP),Telemetry.format("%.0f",pp[0])+" PS",PSC);}
         if(!Float.isNaN(pt[1])){marker(c,xRpm(pt[1]),yTq(pt[0],tt),tqText(pt[0]),acc);}
         // legend
-        line(c,PL+10,PT+12,PL+34,PT+12,3,FG);text(c,t("이 차가 낸 값")+" · "+pc.bins()+t("구간")+(pc.bins()<8?"  "+t("— 풀가속을 하면 채워집니다"):""),PL+40,PT+17,13,FG,Paint.Align.LEFT,Typeface.DEFAULT);
+        line(c,PL+10,PT+12,PL+34,PT+12,3,FG);text(c,t("이 차가 낸 값")+" · "+pc.bins()+t("구간")+(pc.bins()<8?"  "+t("— 풀가속하면 채워짐"):""),PL+40,PT+17,13,FG,Paint.Align.LEFT,Typeface.DEFAULT);
         return b;
     }
     private void marker(Canvas c,float x,float y,String s,int col){dot(c,x,y,5,col);text(c,s,x,y-10,13,col,Paint.Align.CENTER,num());}

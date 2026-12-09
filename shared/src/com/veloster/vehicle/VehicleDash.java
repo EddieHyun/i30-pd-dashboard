@@ -87,7 +87,7 @@ public final class VehicleDash extends View implements Runnable {
     private void usbSend(final boolean on){
         usbBusy=true;
         new Thread(new Runnable(){public void run(){String r;
-            try{r=UsbDebugControl.request(activity,on)?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료. 실제 PC 연결은 별도로 확인하세요."):UiText.t("USB 모드 전환 거부됨");}
+            try{r=UsbDebugControl.request(activity,on)?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료 · PC 연결은 따로 확인"):UiText.t("USB 모드 전환 거부됨");}
             catch(Exception ex){r=UiText.t("USB 모드 전환 실패: ")+ex.getClass().getSimpleName();}
             catch(LinkageError ex){r=UiText.t("USB 모드 전환 실패: ")+ex.getClass().getSimpleName();}
             final String answer=r;
@@ -172,12 +172,12 @@ public final class VehicleDash extends View implements Runnable {
         if(fontBusy){Toast.makeText(activity,UiText.t("작업 중…"),Toast.LENGTH_SHORT).show();return;}
         if(a==SettingsLayout.FONT_REBOOT){fontRebootAsk(UiText.t("내비 재부팅? 화면·음악·PC 연결 잠시 끊김"));return;}
         if(a!=SettingsLayout.FONT_APPLY)return;
-        if(fontPick<0||fontPick>=n){Toast.makeText(activity,UiText.t("왼쪽에서 글꼴을 고르세요"),Toast.LENGTH_SHORT).show();return;}
+        if(fontPick<0||fontPick>=n){Toast.makeText(activity,UiText.t("왼쪽에서 글꼴 선택"),Toast.LENGTH_SHORT).show();return;}
         if(fontSnap.refusal!=null){new android.app.AlertDialog.Builder(activity).setMessage(UiText.t("이 내비는 글꼴 변경 안 함")+"\n\n"+fontSnap.refusal).setPositiveButton(UiText.t("확인"),null).show();return;}
         final FontManager.Entry e=fontSnap.entries.get(fontPick);
         if(!e.usable){Toast.makeText(activity,UiText.t("적용할 수 없는 글꼴"),Toast.LENGTH_SHORT).show();return;}
         if(fontPick==fontSnap.current){Toast.makeText(activity,UiText.t("이미 설정된 글꼴"),Toast.LENGTH_SHORT).show();return;}
-        StringBuilder m=new StringBuilder(e.name).append(UiText.t(" 글꼴을 내비 기본 글꼴로 바꿉니다."))
+        StringBuilder m=new StringBuilder(e.name).append(UiText.t(" → 내비 기본 글꼴로 변경"))
             .append("\n\n").append(UiText.t("루트로 시스템 글꼴 설정 변경 · 재부팅 뒤 반영 · 원래 설정은 /data/local/tmp/vn-fonts에 보관"));
         if(!e.stock()&&!e.hangul())m.append("\n\n").append(UiText.t("한글 부족 · 빠진 글자는 대체 글꼴로"));
         if(e.variable())m.append("\n\n").append(UiText.t("가변 글꼴 · 기본 굵기만"));
@@ -189,7 +189,7 @@ public final class VehicleDash extends View implements Runnable {
         fontBusy=true;invalidate();
         new Thread(new Runnable(){public void run(){String r;boolean ok=false;
             try{r=fonts().apply(e);ok=true;}
-            catch(Exception x){android.util.Log.w("VehicleDash","font apply",x);r=UiText.t("글꼴을 바꾸지 못했습니다: ")+(x.getMessage()!=null?x.getMessage():x.getClass().getSimpleName());}
+            catch(Exception x){android.util.Log.w("VehicleDash","font apply",x);r=UiText.t("글꼴 변경 실패: ")+(x.getMessage()!=null?x.getMessage():x.getClass().getSimpleName());}
             final String answer=r;final boolean done=ok;
             activity.runOnUiThread(new Runnable(){public void run(){fontBusy=false;fontScan();
                 if(activity.isFinishing())return;
@@ -204,7 +204,7 @@ public final class VehicleDash extends View implements Runnable {
                     try{fonts().reboot();}
                     catch(final RuntimeException x){android.util.Log.w("VehicleDash","reboot",x);
                         activity.runOnUiThread(new Runnable(){public void run(){if(!activity.isFinishing())new android.app.AlertDialog.Builder(activity)
-                            .setMessage(UiText.t("재부팅하지 못했습니다: ")+x.getClass().getSimpleName()+"\n"+UiText.t("'내 앱' → 강제 재시작으로 재부팅"))
+                            .setMessage(UiText.t("재부팅 실패: ")+x.getClass().getSimpleName()+"\n"+UiText.t("'내 앱' → 강제 재시작으로 재부팅"))
                             .setPositiveButton(UiText.t("확인"),null).show();}});}
                 }},"vn-reboot").start();}})
             .setNegativeButton(UiText.t("나중에"),null).show();
@@ -679,29 +679,29 @@ public final class VehicleDash extends View implements Runnable {
     private void toastUi(final String text){activity.runOnUiThread(new Runnable(){public void run(){Toast.makeText(activity,text,Toast.LENGTH_LONG).show();}});}
     /** One 진단 row (a ninth would make the rows too short to tap): the two ways, named, in a dialog. */
     private void usbBackupAsk(){
-        if(driving()){Toast.makeText(activity,UiText.t("주행 중에는 할 수 없습니다 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
+        if(driving()){Toast.makeText(activity,UiText.t("주행 중 불가 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("설정 백업 (USB)"))
-            .setMessage(UiText.t("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32")+"\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 넣지 않습니다"))
+            .setMessage(UiText.t("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32")+"\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 제외"))
             .setPositiveButton(UiText.t("설정 가져오기 (USB)"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbImport();}})
             .setNeutralButton(UiText.t("설정 내보내기 (USB)"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbExport();}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     private void usbExport(){
-        if(driving()){Toast.makeText(activity,UiText.t("주행 중에는 할 수 없습니다 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
+        if(driving()){Toast.makeText(activity,UiText.t("주행 중 불가 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
         final String json=SettingsBackup.toJson(renderer.appVersion,new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date()),usbPrefs());
         new Thread(new Runnable(){public void run(){
             java.io.File root=usbRoot();
-            if(root==null){toastUi(UiText.t("USB 메모리를 찾지 못했습니다 (FAT32)"));return;}
+            if(root==null){toastUi(UiText.t("USB 메모리 없음 (FAT32)"));return;}
             try{SettingsBackup.write(new java.io.File(root,SettingsBackup.USB_FILE),json);toastUi(UiText.t("USB에 저장함")+": "+SettingsBackup.USB_FILE);
                 android.util.Log.i("VehicleDash","settings export: "+root+" "+json.length()+" B");}
             catch(Exception e){android.util.Log.w("VehicleDash","settings export: "+e);toastUi(UiText.t("USB 쓰기 실패"));}
         }},"settings-export").start();
     }
     private void usbImport(){
-        if(driving()){Toast.makeText(activity,UiText.t("주행 중에는 할 수 없습니다 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
+        if(driving()){Toast.makeText(activity,UiText.t("주행 중 불가 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
         new Thread(new Runnable(){public void run(){
             java.io.File root=usbRoot(),f=root==null?null:new java.io.File(root,SettingsBackup.USB_FILE);
-            if(f==null||!f.isFile()){toastUi(UiText.t(root==null?"USB 메모리를 찾지 못했습니다 (FAT32)":"USB에 i30pd_settings.json 없음"));return;}
+            if(f==null||!f.isFile()){toastUi(UiText.t(root==null?"USB 메모리 없음 (FAT32)":"USB에 i30pd_settings.json 없음"));return;}
             final java.util.Map<String,Object> json;
             try{if(f.length()>1<<20)throw new IllegalArgumentException("too big");json=SettingsBackup.parseJson(SettingsBackup.read(f));SettingsBackup.imported(json,new java.util.TreeMap<String,java.util.Map<String,?>>());}
             catch(Exception e){android.util.Log.w("VehicleDash","settings import: "+e);toastUi(UiText.t("설정 파일 읽기 실패"));return;}
@@ -718,9 +718,9 @@ public final class VehicleDash extends View implements Runnable {
         String v=SettingsBackup.version(json),saved=json.get("saved") instanceof String?(String)json.get("saved"):"";
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("설정 가져오기 (USB)"))
             .setMessage((v.isEmpty()?"":UiText.t("앱")+" "+v+(saved.isEmpty()?"":" · "+saved)+"\n\n")
-                +UiText.t("바뀌는 것")+": "+groups+what.substring(what.lastIndexOf(" ("))+"\n\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 그대로 · 앱이 다시 시작됩니다"))
+                +UiText.t("바뀌는 것")+": "+groups+what.substring(what.lastIndexOf(" ("))+"\n\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 그대로 · 앱 다시 시작"))
             .setPositiveButton(UiText.t("가져오기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
-                if(driving()){Toast.makeText(activity,UiText.t("주행 중에는 할 수 없습니다 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
+                if(driving()){Toast.makeText(activity,UiText.t("주행 중 불가 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
                 importFiles(activity,after);
                 android.util.Log.i("VehicleDash","settings import: "+SettingsBackup.changes(cur,after));
                 restartApp();}})

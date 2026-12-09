@@ -350,7 +350,7 @@ public final class HubActivity extends Activity {
     }
     private void launch(String name) {
         Intent intent=getPackageManager().getLaunchIntentForPackage(name);
-        if(intent==null){fail(UiText.t("실행 가능한 액티비티가 없습니다: ")+name);return;}
+        if(intent==null){fail(UiText.t("실행할 화면 없음: ")+name);return;}
         try{startActivity(intent);}catch(Exception e){fail(UiText.t("실행 실패: ")+e.getClass().getSimpleName());}
     }
     private boolean accessible(ActivityInfo info){
@@ -366,7 +366,7 @@ public final class HubActivity extends Activity {
         }catch(PackageManager.NameNotFoundException e){return null;}
     }
     private void open(Intent request,String name){
-        if(available(request)==null){fail(name+UiText.t(" 화면이 없거나 현재 앱에서 실행할 수 없습니다."));return;}
+        if(available(request)==null){fail(name+UiText.t(" 화면 없음 또는 실행 불가"));return;}
         try{startActivity(request);}catch(RuntimeException e){fail(name+UiText.t(" 실행 실패: ")+e.getClass().getSimpleName());}
     }
     private void openDashboard(){
@@ -439,7 +439,7 @@ public final class HubActivity extends Activity {
         new Thread(new Runnable(){public void run(){String result;
             try{boolean now=UsbDebugControl.immediate();
                 result=!UsbDebugControl.request(HubActivity.this,on)?UiText.t("USB 모드 전환 거부됨")
-                    :now?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료. 실제 PC 연결은 별도로 확인하세요.")
+                    :now?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료 · PC 연결은 따로 확인")
                     :on?UiText.t("USB 디버깅 ON 보냄(Factory Test와 같은 명령) · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)")
                     :UiText.t("USB 디버깅 OFF 보냄(Factory Test 0A 01 → 65 00 → 0A 02) · 안 끊기면 시동 다시");}
             catch(Exception e){result=UiText.t("USB 모드 전환 실패: ")+e.getClass().getSimpleName();}
@@ -488,7 +488,7 @@ public final class HubActivity extends Activity {
                  .append("logcat: ").append(lines.size()).append(" lines\n\n");
                 for(String l:lines)b.append(l).append('\n');
                 try{out.write(b.toString().getBytes("UTF-8"));out.getFD().sync();}finally{out.close();out=null;}
-                result=UiText.t("저장했습니다: ")+saved.getPath()+"\n"+UiText.t("문의 때 이 파일 첨부 · 연락처·메시지·위치 좌표 지움");
+                result=UiText.t("저장됨: ")+saved.getPath()+"\n"+UiText.t("문의 때 이 파일 첨부 · 연락처·메시지·위치 좌표 지움");
             }catch(java.io.FileNotFoundException e){result=UiText.t("USB 메모리(FAT32) 없음 · 꽂고 다시");}
             catch(Exception e){result=UiText.t("로그 저장 실패: ")+e.getClass().getSimpleName();
                 if(out!=null){try{out.close();}catch(java.io.IOException ignored){}saved.delete();}}
