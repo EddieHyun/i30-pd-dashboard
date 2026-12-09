@@ -46,7 +46,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-08";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-09";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -303,6 +303,8 @@ final class Flow {
         ui.waiting("기록 읽는 중");
         b.append("\n[기록: ").append(LOG_TAGS).append("]\n").append(tail(adb.shell("logcat -d -v time -s " + LOG_TAGS, 60_000), 3000));
         b.append(errorRecords(adb));
+        File pr = new File(dir, "phone_result.txt");
+        b.append("\n[폰 앱 받기]\n").append(pr.isFile() ? new String(Files.readAllBytes(pr.toPath()), StandardCharsets.UTF_8) : "안 함").append('\n');
         ui.waiting(null);
         File out = new File(new File(dir, "diag"), "i30pd_diag_" + stamp("yyyyMMdd_HHmmss") + ".txt");
         if (!out.getParentFile().isDirectory() && !out.getParentFile().mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
@@ -406,6 +408,61 @@ final class Flow {
         ui.say(url.substring(url.lastIndexOf('/') + 1) + ": 받음 (" + dst.length() / 1024 + " KB)");
     }
 
+    /** [폰 앱 설치]: the phone app (apps/seconddisplay). Test: the phone-test pre-release (docs/PHONE_RELEASE.md); stable only once
+     *  the stable release carries seconddisplay.apk (describe()[2]). Nothing here touches a car. */
+    static final String PHONE_PKG = "com.i30pd.seconddisplay", PHONE_APK = "seconddisplay.apk";
+    static String phoneBase(boolean test) { return test ? RELEASES + "/download/phone-test" : RELEASES + "/latest/download"; }
+    static final String PHONE_FAIL = "받기 실패 · 인터넷 확인";
+    /** phone.json, then the APK it names, checked against its sha256. installed: the phone's versionCode (-1 none). Returns the APK,
+     *  or null when the phone already has that version. The result line goes to dir/phone_result.txt for [진단 기록]. */
+    static File phoneApp(String base, long installed, String installedName, File dir, Ui ui) throws Exception {
+        String result = "실패";
+        try {
+            String json;
+            try { json = get(base + "/phone.json", 15_000); } catch (IOException e) { result = "phone.json 못 받음 (" + e + ")"; throw new Stop(PHONE_FAIL); }
+            Matcher code = Pattern.compile("\"versionCode\"\\s*:\\s*(\\d+)").matcher(json);
+            String name = field(json, "versionName", 0), sha = field(json, "sha256", 0), apk = field(json, "apk", 0);
+            if (!code.find() || sha == null || !sha.matches("[0-9a-fA-F]{64}") || !PHONE_APK.equals(apk)) {
+                result = "phone.json 형식 오류"; throw new Stop("폰 앱 정보 오류 · 잠시 뒤 다시");
+            }
+            long want = Long.parseLong(code.group(1));
+            ui.say("폰 앱: 깔린 " + (installed < 0 ? "없음" : installedName) + " · 받을 " + name);
+            if (installed >= want) { result = "최신 " + name; ui.say("최신"); return null; }
+            File cache = new File(dir, "update");   // DiagProvider serves update/ to the system installer
+            if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
+            File dst = new File(cache, PHONE_APK);
+            try { download(base + "/" + PHONE_APK, dst, ui); }
+            catch (Stop e) { result = "APK 못 받음 (" + e.getMessage().replace('\n', ' ') + ")"; if (!dst.delete()) dst.deleteOnExit(); throw new Stop(PHONE_FAIL); }
+            String got = sha256(dst);
+            if (!got.equalsIgnoreCase(sha)) {
+                result = "해시 불일치 " + got;
+                if (!dst.delete()) dst.deleteOnExit();
+                throw new Stop("받은 파일 손상 · 다시 받기");
+            }
+            result = "받음 " + name + " sha256 확인";
+            return dst;
+        } finally {
+            try { Files.write(new File(dir, "phone_result.txt").toPath(), (stamp("yyyy-MM-dd HH:mm") + " " + result).getBytes(StandardCharsets.UTF_8)); }
+            catch (IOException ignored) { /* only for the diagnostics line */ }
+        }
+    }
+    static String sha256(File f) throws Exception {
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+        try (InputStream in = new FileInputStream(f)) { byte[] b = new byte[16 * 1024]; for (int n; (n = in.read(b)) > 0; ) md.update(b, 0, n); }
+        StringBuilder s = new StringBuilder();
+        for (byte x : md.digest()) s.append(String.format("%02x", x));
+        return s.toString();
+    }
+    /** A small text file (phone.json); any HTTP error is an IOException. */
+    static String get(String url, int timeout) throws IOException {
+        URLConnection c = new URL(url).openConnection();
+        c.setConnectTimeout(timeout);
+        c.setReadTimeout(timeout);
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        try (InputStream in = c.getInputStream()) { byte[] buf = new byte[8192]; for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n); }
+        return o.toString("UTF-8");
+    }
+
     static final String API = "https://api.github.com/repos/sung9155/i30-pd-dashboard/releases/";
     /** What a channel installs, for the screen: {"v1.8.2 · 2026-11-04", summary} for stable, {test title " · 갱신 " upload
      *  date, summary} for test; null when offline. Same rules as the PC installers (install.ps1, 설치.command). */
@@ -427,7 +484,8 @@ final class Flow {
         if (test && dash >= 0) { String up = field(json, "updated_at", dash); if (up != null) date = up; }   // test: when its APK was last replaced
         date = date == null ? "" : date.substring(0, Math.min(10, date.length()));
         String title = test ? (name == null ? "test" : name.replaceFirst("^테스트\\s*[—-]\\s*", "")) + " · 갱신 " + date : tag + " · " + date;
-        return new String[]{title, summary(body == null ? "" : body, heads)};
+        // [2]: the release carries the phone app, so [폰 앱 설치] shows for it (test always: phone-test)
+        return new String[]{title, summary(body == null ? "" : body, heads), json.contains("\"" + PHONE_APK + "\"") ? "phone" : null};
     }
     /** The string value of "key" at or after from (JSON escapes decoded), or null. */
     static String field(String json, String key, int from) {

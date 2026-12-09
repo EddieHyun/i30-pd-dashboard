@@ -185,6 +185,10 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             try { share(save("i30pd_log_", "")); } catch (IOException e) { say("기록 저장 실패: " + e.getMessage()); }
         }).start());
         root.addView(report, lp(-1, dp(42), 0, dp(6)));
+        // the phone app (no car needed): test always (phone-test), stable once its release carries the APK
+        phoneRow = new LinearLayout(this);
+        phoneBtn = button(phoneRow, "폰 앱 설치", BG, ACCENT, ACCENT, v -> phoneInstall());
+        root.addView(phoneRow, lp(-1, dp(42), 0, dp(6)));
         waitLine = text("", 13, AMBER, true);
         waitLine.setVisibility(View.GONE);
         root.addView(waitLine, lp(-1, -2, 0, dp(8)));
@@ -232,6 +236,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         testCard.setBackground(box(test ? CARD : CARD_OFF, test ? ACCENT : CARD_OFF, 14));
         stableTitle.setTextColor(test ? TEXT : ACCENT);
         testTitle.setTextColor(test ? ACCENT : TEXT);
+        phoneRow.setVisibility(test || rel[0] != null && rel[0][2] != null ? View.VISIBLE : View.GONE);
         showNotes();
     }
 
@@ -313,6 +318,47 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         }).start();
     }
 
+    private LinearLayout phoneRow;
+    private TextView phoneBtn;
+    /** [폰 앱 설치]: phone.json → installed vs. offered → the APK, sha256 checked → the system installer. A failure: short line + 재시도. */
+    private void phoneInstall() {
+        if (busy) return;
+        boolean test = testSel;
+        enable(false);
+        cancel.set(false);
+        log.setText("");
+        new Thread(() -> {
+            String err = null;
+            try {
+                say("■ 폰 앱" + (test ? " (테스트)" : ""));
+                long code = -1; String name = null;
+                try { PackageInfo p = getPackageManager().getPackageInfo(Flow.PHONE_PKG, 0); code = p.getLongVersionCode(); name = p.versionName; }
+                catch (PackageManager.NameNotFoundException ignored) { /* not installed */ }
+                File apk = Flow.phoneApp(Flow.phoneBase(test), code, name, getFilesDir(), this);
+                if (apk != null && !getPackageManager().canRequestPackageInstalls()) {
+                    say("설치 허용 필요 · [이 출처 허용] 켜고 다시");
+                    runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))));
+                } else if (apk != null) {
+                    say("확인됨 · 설치 화면에서 [설치]");
+                    Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(DiagProvider.uri(apk), "application/vnd.android.package-archive")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    runOnUiThread(() -> startActivity(i));
+                }
+            } catch (Flow.Stop e) {
+                err = e.getMessage();
+            } catch (Exception e) {
+                err = "오류: " + e;
+            }
+            String m = err;
+            if (m != null) say(m);
+            runOnUiThread(() -> {
+                enable(true);
+                if (m != null && !isFinishing()) new AlertDialog.Builder(this).setTitle("폰 앱").setMessage(m)
+                        .setPositiveButton("재시도", (d, w) -> phoneInstall()).setNegativeButton("닫기", null).show();
+            });
+        }).start();
+    }
+
     private TextView notes;
     private final String[][] rel = new String[2][];
     /** One line under the channel cards; the notes themselves open in notesDialog(). */
@@ -363,6 +409,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 if (recording) extractDump();
                 File diag = Flow.run(base, want, mode, getFilesDir(), this, this);
                 if (diag != null) share(diag);
+                if (mode == Flow.Mode.INSTALL && test) say("\n폰 앱도 설치? → [폰 앱 설치]");
             } catch (Exception e) {
                 if (cancel.get()) say("\n취소했습니다. 설치 중이었다면 차에서는 그 단계가 끝날 수 있습니다. 다시 실행하면 이어서 맞춥니다.");
                 else if (Flow.NOT_INSTALLED.equals(e.getMessage())) say("\n" + e.getMessage());   // nothing broke: no "send the log"
@@ -381,7 +428,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     /** on: idle (everything but 취소); off: a run is under way (only 취소). */
     private void enable(boolean on) {
         busy = !on;
-        for (View v : new View[]{installBtn, removeBtn, launchBtn, diagBtn, recordBtn, updateBtn, stableCard, testCard}) on(v, on);
+        for (View v : new View[]{installBtn, removeBtn, launchBtn, diagBtn, recordBtn, updateBtn, phoneBtn, stableCard, testCard}) on(v, on);
         on(cancelBtn, !on);
         if (on) cancelBtn.setText("취소");
     }

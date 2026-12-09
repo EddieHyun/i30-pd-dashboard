@@ -9,6 +9,7 @@ import java.net.SocketTimeoutException;
 public class FlowTest {
     public static void main(String[] a) throws Exception {
         if (a[0].equals("notes")) { notes(); return; }
+        if (a[0].equals("phone")) { phone(new File(a[1]), new File(a[2])); return; }
         int port = Integer.parseInt(a[0]);
         Flow.Ui ui = new Flow.Ui() {
             public void say(String m) { System.out.println(m); }
@@ -62,6 +63,48 @@ public class FlowTest {
         check(Flow.apkUrl("main").equals(Flow.RELEASES + "/latest/download/i30pd-installer-android.apk"), "apkUrl main");
         check(Flow.apkUrl("beta").equals(Flow.RELEASES + "/download/test/i30pd-installer-android.apk"), "apkUrl beta");
         System.out.println("PASS release notes");
+    }
+    /** [폰 앱 설치] against a file:// release: get + sha256, already latest, hash mismatch, no phone.json, no APK. */
+    static void phone(File rel, File dir) throws Exception {
+        Flow.Ui ui = new Flow.Ui() {
+            public void say(String m) { System.out.println(m); }
+            public boolean ask(String q) { throw new AssertionError("phone app asks nothing: " + q); }
+        };
+        rel.mkdirs();
+        byte[] apk = new byte[50_000]; new java.util.Random(1).nextBytes(apk); apk[0] = 'P'; apk[1] = 'K';
+        java.nio.file.Files.write(new File(rel, "seconddisplay.apk").toPath(), apk);
+        File src = new File(rel, "seconddisplay.apk");
+        String sha = Flow.sha256(src), base = rel.toURI().toString().replaceAll("/$", "");
+        java.util.function.Consumer<String> json = h -> { try { java.nio.file.Files.write(new File(rel, "phone.json").toPath(),
+                ("{\"versionCode\":14,\"versionName\":\"0.14-abc\",\"sha256\":\"" + h + "\",\"apk\":\"seconddisplay.apk\"}").getBytes("UTF-8")); }
+                catch (IOException e) { throw new RuntimeException(e); } };
+        java.util.function.Supplier<String> result = () -> { try { return new String(java.nio.file.Files.readAllBytes(new File(dir, "phone_result.txt").toPath()), "UTF-8"); }
+                catch (IOException e) { throw new RuntimeException(e); } };
+        json.accept(sha);
+        File got = Flow.phoneApp(base, 13, "0.13", dir, ui);
+        check(got != null && Flow.sha256(got).equals(sha) && got.getParentFile().getName().equals("update"), "phone: downloaded and checked");
+        check(result.get().contains("받음 0.14-abc sha256 확인"), "phone: result line " + result.get());
+        check(Flow.phoneApp(base, 14, "0.14-abc", dir, ui) == null && result.get().contains("최신 0.14-abc"), "phone: already latest");
+        json.accept(sha.replace(sha.charAt(0), sha.charAt(0) == 'a' ? 'b' : 'a'));
+        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), "받은 파일 손상 · 다시 받기", "phone: hash mismatch refused");
+        check(!new File(dir, "update/seconddisplay.apk").exists() && result.get().contains("해시 불일치"), "phone: bad file deleted");
+        json.accept(sha);
+        src.delete();
+        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), Flow.PHONE_FAIL, "phone: no APK asset");
+        check(result.get().contains("APK 못 받음"), "phone: no APK result " + result.get());
+        new File(rel, "phone.json").delete();
+        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), Flow.PHONE_FAIL, "phone: no phone.json");
+        java.nio.file.Files.write(new File(rel, "phone.json").toPath(), "{\"versionCode\":14,\"sha256\":\"x\",\"apk\":\"../evil.apk\"}".getBytes("UTF-8"));
+        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), "폰 앱 정보 오류 · 잠시 뒤 다시", "phone: bad phone.json");
+        // the button for stable: only when that release carries the APK
+        check(Flow.describe("{\"tag_name\":\"v1\",\"assets\":[{\"name\":\"dashboard-i30pd-platform.apk\"}]}", false, 1)[2] == null, "phone: stable without the app");
+        check("phone".equals(Flow.describe("{\"tag_name\":\"v1\",\"assets\":[{\"name\":\"seconddisplay.apk\"}]}", false, 1)[2]), "phone: stable with the app");
+        System.out.println("PASS phone app");
+    }
+    interface Call { Object run() throws Exception; }
+    static void stop(Call c, String msg, String what) throws Exception {
+        try { c.run(); } catch (Flow.Stop e) { check(e.getMessage().equals(msg), what + ": " + e.getMessage()); return; }
+        throw new AssertionError(what + ": no stop");
     }
     static void check(boolean ok, String what) { if (!ok) throw new AssertionError(what); }
 }
