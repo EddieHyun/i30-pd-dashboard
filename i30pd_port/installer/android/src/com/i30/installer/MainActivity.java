@@ -200,7 +200,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             try { share(save("i30pd_log_", "")); } catch (IOException e) { say("기록 저장 실패: " + e.getMessage()); }
         }).start());
         root.addView(report, lp(-1, dp(42), 0, dp(6)));
-        // the phone app (no car needed): test always (phone-test), stable once its release carries the APK
+        // the phone app (no car needed): stable = the latest release's APK, test = phone-test
         phoneRow = new LinearLayout(this);
         phoneBtn = button(phoneRow, "i30 보조화면 설치", BG, ACCENT, ACCENT, v -> phoneInstall());
         root.addView(phoneRow, lp(-1, dp(42), 0, dp(6)));
@@ -242,13 +242,13 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private void btGuide() {
         boolean k = ko();
         String[] st = k ? new String[]{
-            "폰 앱 설치: 이 앱의 [i30 보조화면 설치] (테스트 채널을 고르면 보임)",
+            "폰 앱 설치: 이 앱의 [i30 보조화면 설치] (정식 · 테스트 모두)",
             "차와 처음 연결: 폰 앱 [차에 연결] → 'i30' 고르기 → 차 화면에서 허용 → 차 설정 → 진단 → 폰 연결에서 이 폰 고르기",
             "와이파이에서 새 버전 받기: 폰 앱 설정 → 업데이트 → 차 앱 업데이트 → [새 버전 확인]",
             "차에 연결한 채 [차량으로 설치 파일 보내기] → [보내기]",
             "정차 중에 차가 한 번 물으면 설치"
         } : new String[]{
-            "Install the phone app: [i30 보조화면 설치] in this app (shown when Test is picked)",
+            "Install the phone app: [i30 보조화면 설치] in this app (Stable or Test)",
             "First link: phone app [Connect to car] → pick 'i30' → allow on the car → car Settings → Diagnostics → Phone link → pick this phone",
             "On Wi-Fi, get the new version: phone app Settings → Update → Car app update → [Check for updates]",
             "With the car linked: [Send update to car] → [Send]",
@@ -341,7 +341,6 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         testCard.setBackground(box(test ? CARD : CARD_OFF, test ? ACCENT : CARD_OFF, 14));
         stableTitle.setTextColor(test ? TEXT : ACCENT);
         testTitle.setTextColor(test ? ACCENT : TEXT);
-        phoneRow.setVisibility(test || rel[0] != null && rel[0][2] != null ? View.VISIBLE : View.GONE);
         showNotes();
     }
 
@@ -518,7 +517,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 if (recording) extractDump();
                 File diag = Flow.run(base, want, mode, getFilesDir(), this, this);
                 if (diag != null) share(diag);
-                if (mode == Flow.Mode.INSTALL && test) say("\ni30 보조화면도 설치? → [i30 보조화면 설치]");
+                if (mode == Flow.Mode.INSTALL) say("\ni30 보조화면도 설치? → [i30 보조화면 설치]");
             } catch (Exception e) {
                 if (cancel.get()) say("\n취소했습니다. 설치 중이었다면 차에서는 그 단계가 끝날 수 있습니다. 다시 실행하면 이어서 맞춥니다.");
                 else if (Flow.NOT_INSTALLED.equals(e.getMessage())) say("\n" + e.getMessage());   // nothing broke: no "send the log"
