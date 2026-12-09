@@ -62,7 +62,8 @@ public final class SecondDisplayTest {
         check(Pages.addReport(flo.land)&&flo.land.get(1).type==Pages.PHONE&&flo.land.get(1).screen==Pages.REPORT&&!Pages.addReport(flo.land),"리포트 added once, after the phone pages");
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))check(pg.type!=Pages.FREE,"no tile page by default");
         cuts(p);
-        for(int s:Pages.dashScreens())check(s!=1&&s!=2&&s!=28&&s!=29&&s!=31,"no 게이지·그래프·own views: "+s);
+        for(int s:Pages.dashScreens())check(s!=31,"no empty number: "+s);
+        check(Pages.dashScreens().containsAll(java.util.Arrays.asList(1,2,28,29,34))&&Pages.dashScreens().size()==com.veloster.vehicle.ClusterPicker.COUNT-1,"every dashboard screen can be a page (2026-12-09: 게이지 · 그래프 · 내 차 · 네온 드라이브 too)");
         // the tile pages a user makes
         Pages u=Pages.parse("{\"land\":[{\"type\":\"free\",\"name\":\"내 칸\",\"tiles\":[{\"key\":\"차량 속도\",\"x\":0,\"y\":0,\"w\":3,\"h\":3},{\"key\":\"엔진 회전수\",\"x\":3,\"y\":0,\"w\":3,\"h\":3},"
             +"{\"key\":\"부스트 (계산)\",\"kind\":\"graph\",\"x\":6,\"y\":0,\"w\":6,\"h\":3},{\"key\":\"냉각수 온도\",\"x\":0,\"y\":3,\"w\":6,\"h\":3,\"hi\":110},{\"key\":\"배터리 전압\",\"x\":6,\"y\":3,\"w\":6,\"h\":3,\"lo\":11.8}]},"

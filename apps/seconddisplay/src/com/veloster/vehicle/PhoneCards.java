@@ -1,0 +1,45 @@
+package com.veloster.vehicle;
+
+import android.graphics.Canvas;
+import android.graphics.Paint;
+
+/** 게이지 · 그래프 on the phone (owner 2026-12-09): the dashboard's own cards (GaugeRenderer.card, GraphRenderer.card: the
+ *  same drawing code), placed for the phone's shape instead of the car's 800 x 480. A gauge keeps its shape, as many
+ *  columns and rows as the area takes; a graph keeps its height and text, its plot as wide as the screen. The grid comes
+ *  from Pages (gaugeGrid, graphRows: host-tested); each card's place is kept (rects) for a hold on it. In this package
+ *  for the renderers' card(). */
+public final class PhoneCards {
+    /** A gauge card with its gap, a graph card with its gap, car px (Pages.GAUGE_W .. GRAPH_H are these). */
+    static final float CELL_W=GaugeRenderer.CARD_W+10,CELL_H=GaugeRenderer.CARD_H+8,ROW_H=GraphRenderer.CARD_H+6;
+    private final GaugeRenderer gauges=new GaugeRenderer();private final GraphRenderer graphs=new GraphRenderer();
+    private final GraphSpan[] spans=new GraphSpan[16];
+    private final Paint p=new Paint(0);
+    /** The last draw's cards, {left, top, right, bottom} px each. */
+    public final java.util.ArrayList<float[]> rects=new java.util.ArrayList<float[]>();
+    private float[] rect(int i){while(rects.size()<=i)rects.add(new float[4]);return rects.get(i);}
+    private void ground(Canvas c,int w,int h){p.setColor(Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);}
+    /** cols x rows gauges over w x h: sig[i] the value, look[i] 0 원형 1 막대 2 숫자. */
+    public void gauges(Canvas c,int w,int h,int cols,int rows,int[] sig,int[] look,Telemetry model,long now){
+        ground(c,w,h);
+        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;Telemetry.Sample[] s=st!=null?st.samples.clone():model.snapshot(now);
+        Glide.rpm(s,st!=null?st.at:now,now);Glide.bars(s,st!=null?st.at:now,now);   // as PitRenderer.draw: needles and bars glide, numbers do not
+        float cw=w/(float)cols,ch=h/(float)rows,k=Math.min(cw/CELL_W,ch/CELL_H);int n=cols*rows;
+        for(int i=0;i<n;i++){float x=(i%cols)*cw+(cw-GaugeRenderer.CARD_W*k)/2,y=(i/cols)*ch+(ch-GaugeRenderer.CARD_H*k)/2;
+            c.save();c.translate(x,y);c.scale(k,k);gauges.card(c,sig[i],look[i],s[sig[i]]);c.restore();
+            float[] r=rect(i);r[0]=(i%cols)*cw;r[1]=(i/cols)*ch;r[2]=r[0]+cw;r[3]=r[1]+ch;}
+        while(rects.size()>n)rects.remove(rects.size()-1);
+    }
+    /** n graphs stacked over w x h, each over the last window ms (60000 or 300000) of the phone's own history. */
+    public void graphs(Canvas c,int w,int h,int n,int[] sig,long window,Telemetry model,long now){
+        ground(c,w,h);
+        float u=h/(n*ROW_H),lw=w/u;
+        c.save();c.scale(u,u);
+        for(int i=0;i<n;i++){if(spans[i]==null)spans[i]=new GraphSpan();
+            graphs.card(c,model,now,sig[i],window,6,i*ROW_H+3,lw-12,spans[i]);
+            float[] r=rect(i);r[0]=0;r[1]=i*ROW_H*u;r[2]=w;r[3]=(i+1)*ROW_H*u;}
+        c.restore();
+        while(rects.size()>n)rects.remove(rects.size()-1);
+    }
+    /** The card under (x, y) of the last draw, or -1. */
+    public int hit(float x,float y){for(int i=0;i<rects.size();i++){float[] r=rects.get(i);if(x>=r[0]&&x<r[2]&&y>=r[1]&&y<r[3])return i;}return -1;}
+}

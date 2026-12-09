@@ -13,7 +13,12 @@ public final class CarPage {
     private boolean running;
 
     public CarPage(Context context, DriveSignals signals, Runnable onExit) {
-        view = new CarView(context, signals, true);
+        final Context ctx = context;
+        view = new CarView(context, signals, true, new CarView.Host() {
+            public float[] g() { return com.veloster.vehicle.VehicleDash.gSensor(); }
+            public boolean plateButton() { return true; }
+            public void plate(Runnable after) { com.veloster.vehicle.VehicleDash.plateDialog(ctx, true, after); }
+        });
         view.setExit(onExit);
     }
 

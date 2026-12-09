@@ -2272,6 +2272,7 @@ public final class UiText {
         EN.put("폰 화면","Phone page");
         EN.put("폰에서 받은 새 판","New build from the phone");
         EN.put("폴라 화이트","Polar White");
+        EN.put("표시 못 하는 값","Value not available");
         EN.put("표시 항목","Signal");
         EN.put("표시할 앱 없음 · 목록 편집에서 선택","No apps to show · pick in Edit list");
         EN.put("표준 코드","standard code");
