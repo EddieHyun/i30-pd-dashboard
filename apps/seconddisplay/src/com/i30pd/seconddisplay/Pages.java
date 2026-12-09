@@ -54,7 +54,51 @@ public final class Pages {
          *  {share of the width, x,y,w,h, x,y,w,h, ...}: pieces of the car screen (800 x 480 units, the same PitRenderer
          *  drawing) side by side filling that share. Only the placement is the phone's; the drawing is the dashboard's. */
         public float[][] rows;
+        /** 게이지 · 그래프 (cards): each card's value (a Telemetry index; -1: its place's default, gaugeDefault / graphDefault)
+         *  and a gauge's look (0 원형, 1 막대, 2 숫자; -1: the first row round, the rest numbers), 촘촘히 (more, smaller gauges),
+         *  the graphs' window (ms: 1분 or 5분). Edited on the phone (hold a card); the car's own picks stay the car's. */
+        public final int[] vals=new int[MAX_GAUGES],looks=new int[MAX_GAUGES];public boolean dense;public int window=60000;
+        {java.util.Arrays.fill(vals,-1);java.util.Arrays.fill(looks,-1);}
     }
+    // ---- 게이지 · 그래프 (owner 2026-12-09): the dashboard's own cards on a grid made for the phone's shape, so both sets fill
+    // the screen: the card keeps its shape and its text size, a wider or taller phone gets more cards (never wider ones) ----
+    public static final int MAX_GAUGES=24,MAX_GRAPHS=8;
+    /** A gauge card with its gap, a graph card with its gap (GaugeRenderer.CARD_W x CARD_H + 10 x 8, GraphRenderer.CARD_H + 6), car px. */
+    public static final float GAUGE_W=262,GAUGE_H=198,GRAPH_H=130;
+    /** Cards share the 계기판 type: the page is the dashboard's 게이지 or 그래프 screen. */
+    public static boolean cards(Page p){return p.type==DASH&&(p.screen==ClusterPicker.GAUGES||p.screen==ClusterPicker.GRAPHS);}
+    /** 게이지's grid for a w x h px area at density d: {columns, rows}, the one whose cards (shape kept) cover most of the
+     *  area among those with a card GAUGE_DP wide (크게 150-340 dp, 촘촘히 113-170 dp: its smallest text stays 4.5 dp) and
+     *  MAX_GAUGES at most; of two that cover the same, the one with fewer, larger cards. */
+    public static int[] gaugeGrid(float w,float h,float d,boolean dense){
+        float lo=GAUGE_DP[dense?2:0]*d,hi=GAUGE_DP[dense?3:1]*d,bf=-1,bany=-1;int bc=1,br=1,ac=1,ar=1;
+        for(int c=1;c<=8;c++){float s=w/c/GAUGE_W;int r0=Math.max(1,(int)(h/(GAUGE_H*s)));
+            for(int r=r0;r<=r0+1;r++){if(c*r>MAX_GAUGES)continue;
+                float k=Math.min(w/c/GAUGE_W,h/r/GAUGE_H),f=c*r*k*k,cw=(GAUGE_W-10)*k;
+                if(f>bany*1.001f){bany=f;ac=c;ar=r;}
+                if(cw>=lo&&cw<=hi&&f>bf*1.001f){bf=f;bc=c;br=r;}}}
+        return bf<0?new int[]{ac,ar}:new int[]{bc,br};   // a shape no size fits (a watch, a wall): the fullest grid
+    }
+    static final float[] GAUGE_DP={150,340,113.4f,170};
+    /** 그래프's cards for an area h px tall on a phone whose short side is shortPx (bar included): a card is as tall as on the
+     *  car's screen scaled to that short side (480 units), so a landscape 16:9 phone shows the car's three and a portrait one six. */
+    public static int graphRows(float h,float shortPx){return Math.max(1,Math.min(MAX_GRAPHS,Math.round(h/(GRAPH_H*shortPx/480))));}
+    private static final int[] GAUGE_CAR={0,7,9,com.veloster.vehicle.Telemetry.INTAKE,2,10,11,12,com.veloster.vehicle.Telemetry.POWER,com.veloster.vehicle.Telemetry.TORQUE,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.STEERING};   // GaugeLayout's defaults
+    private static final int[] GRAPH_CAR={1,2,com.veloster.vehicle.Telemetry.STEERING,0,7,9,10,com.veloster.vehicle.Telemetry.BOOST};   // GraphLayout's three, then the driving values
+    private static int[] gaugeAll;
+    /** The value a gauge place shows until one is picked: the dashboard's twelve, then SPARE's (what it lacks). */
+    public static int gaugeDefault(int i){
+        if(gaugeAll==null){int[] g=java.util.Arrays.copyOf(GAUGE_CAR,MAX_GAUGES);int n=GAUGE_CAR.length;
+            for(int s:SPARE){if(n==g.length)break;boolean in=com.veloster.vehicle.Telemetry.noSource(s);for(int k=0;k<n;k++)in|=g[k]==s;if(!in)g[n++]=s;}
+            gaugeAll=g;}
+        return gaugeAll[Math.max(0,Math.min(MAX_GAUGES-1,i))];
+    }
+    public static int graphDefault(int i){return GRAPH_CAR[Math.max(0,Math.min(GRAPH_CAR.length-1,i))];}
+    /** A card's value and a gauge's look as drawn (cols: the grid's columns, for the default look). */
+    public static int cardValue(Page p,int i){int v=i<p.vals.length?p.vals[i]:-1;return v>=0?v:p.screen==ClusterPicker.GRAPHS?graphDefault(i):gaugeDefault(i);}
+    public static int cardLook(Page p,int i,int cols){int v=i<p.looks.length?p.looks[i]:-1;return v>=0?v:i<cols?0:2;}
+    /** A picked value: a Telemetry index the cards can show, else -1 (the default). */
+    public static int validValue(int s){return s>=0&&s<com.veloster.vehicle.Telemetry.LABELS.length&&!com.veloster.vehicle.Telemetry.noSource(s)?s:-1;}
     /** The car screen whole, one piece: what a page without its own placement shows. */
     public static final float[][] WHOLE={{1,0,0,800,480}};
     /** How a placement fills a w x h screen of any shape, nothing stretched on one axis: {src x,y,w,h, dst x,y,w,h, piece}.
@@ -127,6 +171,7 @@ public final class Pages {
         int[] l;
         if(screen==0){com.veloster.vehicle.OverviewLayout o=new com.veloster.vehicle.OverviewLayout();for(int i=0;i<o.count();i++)if(o.signalAt(i)==sig)return true;return false;}
         else if(screen==ClusterPicker.F1)l=new int[]{0,7,2,com.veloster.vehicle.Telemetry.INTAKE};
+        else if(screen==ClusterPicker.NEON_DRIVE)l=new int[]{7,9,10,com.veloster.vehicle.Telemetry.STEERING};   // its HUD
         else if(tileLayout(screen)==com.veloster.vehicle.Tiles.RACE)l=new int[]{com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,
             com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.FUEL_RATE,0,7,
             com.veloster.vehicle.Telemetry.STEERING,com.veloster.vehicle.Telemetry.STEERING_SPEED,com.veloster.vehicle.Telemetry.STEER_TORQUE,11,12,9,10,18,19,20,21};   // the bottom line, the boost, accel, brake, steer, G and TPMS cells
@@ -179,8 +224,8 @@ public final class Pages {
         return r;
     }
     /** First run, both sets: the phone's own 주행 · 성능 · 상태 (PhonePage), then the dashboard's screens placed for the
-     *  shape (cut()): landscape 레이스 · F1 · 클래식 · 택시 · 전체 조망 and the floating card, portrait 전체 조망 · F1 · 레이스 ·
-     *  클래식 · 택시. */
+     *  shape (cut()): landscape 레이스 · F1 · 클래식 · 택시 · 전체 조망, portrait 전체 조망 · F1 · 레이스 ·
+     *  클래식 · 택시; then 게이지 · 그래프 (cards()). */
     public static Pages defaults(){
         Pages p=new Pages();
         for(int k=0;k<4;k++){p.land.add(phone(k));p.port.add(phone(k));}   // 3: 리포트 (2026-12-08)
@@ -226,11 +271,11 @@ public final class Pages {
             case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,56,260,404}};   // the meter over the radio / receipt
             default:return null;}
     }
-    /** The dashboard screens a page can show: every PitRenderer page (not 게이지·그래프, which need the car's own
-     *  layouts, nor 내 차 · 네온 드라이브, their own views). */
+    /** The dashboard screens a page can show: every PitRenderer page, 게이지 · 그래프 as the phone's own card grids
+     *  (cards()), 네온 드라이브 by its own renderer (Board, PhoneNeon), 내 차 as its own 3D view over the page (Board.syncCar). */
     public static List<Integer> dashScreens(){
         List<Integer> l=new ArrayList<Integer>();
-        for(int s=0;s<ClusterPicker.COUNT;s++)if(ClusterPicker.has(s)&&s!=ClusterPicker.GAUGES&&s!=ClusterPicker.GRAPHS&&s!=ClusterPicker.CAR3D&&s!=ClusterPicker.NEON_DRIVE&&!ClusterPicker.NAMES[s].isEmpty())l.add(s);
+        for(int s=0;s<ClusterPicker.COUNT;s++)if(ClusterPicker.has(s)&&!ClusterPicker.NAMES[s].isEmpty())l.add(s);
         return l;
     }
     /** A tile of w x h where it first fits (row by row), added, or null when the grid is full. */
@@ -269,6 +314,10 @@ public final class Pages {
             if(p.type==DASH&&p.rows!=null){b.append(",\"rows\":[");
                 for(int j=0;j<p.rows.length;j++){if(j>0)b.append(',');b.append('[');for(int k=0;k<p.rows[j].length;k++){if(k>0)b.append(',');b.append(n(p.rows[j][k]));}b.append(']');}
                 b.append(']');}
+            if(cards(p)){int n=0;for(int j=0;j<MAX_GAUGES;j++)if(p.vals[j]>=0||p.looks[j]>=0)n=j+1;
+                b.append(",\"vals\":[");for(int j=0;j<n;j++){if(j>0)b.append(',');b.append(q(p.vals[j]>=0?com.veloster.vehicle.Telemetry.LABELS[p.vals[j]]:""));}
+                b.append("],\"looks\":[");for(int j=0;j<n;j++){if(j>0)b.append(',');b.append(p.looks[j]);}
+                b.append("],\"dense\":").append(p.dense).append(",\"window\":").append(p.window);}
             if(p.type==FLOAT)b.append(",\"shape\":").append(p.shape);
             if(p.type==FREE){b.append(",\"tiles\":[");
                 for(int j=0;j<p.tiles.size();j++){Tile t=p.tiles.get(j);if(j>0)b.append(',');
@@ -320,6 +369,11 @@ public final class Pages {
                     for(int k=0;k<f.length;k++){float v=(float)dbl(l.get(k));f[k]=Float.isNaN(v)?0:Math.max(0,v);}if(f[0]>0)rs.add(f);}
                 if(!rs.isEmpty())p.rows=rs.toArray(new float[0][]);
                 if(p.screen==ClusterPicker.TAXI&&java.util.Arrays.deepEquals(p.rows,TAXI_OLD))p.rows=landRows(ClusterPicker.TAXI);}   // saved before the one cut line
+            if(cards(p)){p.dense=Boolean.TRUE.equals(m.get("dense"));p.window=num(m.get("window"),60000)==300000?300000:60000;
+                if(m.get("vals") instanceof List){List<Object> l=(List<Object>)m.get("vals");
+                    for(int k=0;k<l.size()&&k<MAX_GAUGES;k++)p.vals[k]=validValue(java.util.Arrays.asList(com.veloster.vehicle.Telemetry.LABELS).indexOf(str(l.get(k))));}
+                if(m.get("looks") instanceof List){List<Object> l=(List<Object>)m.get("looks");
+                    for(int k=0;k<l.size()&&k<MAX_GAUGES;k++){int v=num(l.get(k),-1);p.looks[k]=v>=0&&v<=2?v:-1;}}}
             if(p.type==FREE&&m.get("tiles") instanceof List)for(Object e:(List<Object>)m.get("tiles")){if(!(e instanceof Map))continue;Map<String,Object> tm=(Map<String,Object>)e;Tile x=new Tile();
                 x.key=str(tm.get("key"));x.name=str(tm.get("name"));x.hi=dbl(tm.get("hi"));x.lo=dbl(tm.get("lo"));x.min=dbl(tm.get("min"));x.max=dbl(tm.get("max"));x.sound=!Boolean.FALSE.equals(tm.get("sound"));
                 x.kind=Math.max(0,java.util.Arrays.asList(KINDS).indexOf(str(tm.get("kind"))));

@@ -11,6 +11,8 @@ public final class MediaState {
     private static final int[] MODES={0x31,0x36,0x34,0x73,0x74,-1};
     public static final int MY_MUSIC=5;
     private int myMode=-1,unknownMode=-1;
+    /** A source by the name a Snapshot (and the outlet's media line) gives it, -1 unknown. */
+    public static int sourceOf(String name){for(int i=0;i<SOURCES.length;i++)if(SOURCES[i].equals(name))return i;return -1;}
     public static int modeForSource(String source){for(int i=0;i<SOURCES.length;i++)if(SOURCES[i].equals(source))return MODES[i];return -1;}
     private static final long SETTLE_MS=600,NOTICE_MS=5000;
     private final Track[] tracks=new Track[ACTIONS.length];

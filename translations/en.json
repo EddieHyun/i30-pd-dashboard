@@ -2371,5 +2371,6 @@
   "기록 읽기 실패": "Could not read the log",
   "앱 기록": "App log",
   "설명": "Note",
-  "i30 폰 앱 기록": "i30 phone app record"
+  "i30 폰 앱 기록": "i30 phone app record",
+  "표시 못 하는 값": "Value not available"
 }

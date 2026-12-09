@@ -33,26 +33,12 @@ final class NeonView extends View implements Runnable {
     private long clockSecond = Long.MIN_VALUE;
     /** Local time of day in minutes (the day / night theme), worked out with the clock once a second, not with a new Calendar every frame. */
     private double nowMin;
-    private static final String[] DAY_KO = {"일", "월", "화", "수", "목", "금", "토"}, DAY_EN = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
-
     /** Formats the clock (and sets nowMin) once a second, following the system 12/24-hour setting and language. */
     private void updateClock() {
         long wall = System.currentTimeMillis();
         if (wall / 1000 == clockSecond && clockOn == renderer.clock()) return;
         clockSecond = wall / 1000;
-        java.util.Calendar cal = java.util.Calendar.getInstance();
-        cal.setTimeInMillis(wall);
-        boolean h24 = android.text.format.DateFormat.is24HourFormat(getContext());
-        boolean ko = "ko".equals(com.veloster.i18n.UiText.language());
-        int h = cal.get(java.util.Calendar.HOUR_OF_DAY), m = cal.get(java.util.Calendar.MINUTE);
-        nowMin = h * 60 + m + cal.get(java.util.Calendar.SECOND) / 60.0;
-        String suffix = "";
-        if (!h24) { suffix = h < 12 ? (ko ? "오전" : "AM") : (ko ? "오후" : "PM"); h = h % 12 == 0 ? 12 : h % 12; }
-        String time = String.format(java.util.Locale.US, h24 ? "%02d:%02d" : "%d:%02d", h, m);
-        int dow = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1, mon = cal.get(java.util.Calendar.MONTH) + 1, day = cal.get(java.util.Calendar.DAY_OF_MONTH);
-        String date = ko ? String.format(java.util.Locale.US, "%d월 %d일 (%s)", mon, day, DAY_KO[dow])
-            : String.format(java.util.Locale.US, "%s %02d/%02d", DAY_EN[dow], mon, day);
-        renderer.setClock(clockOn, time, suffix, date);
+        nowMin = renderer.setClockAt(clockOn, android.text.format.DateFormat.is24HourFormat(getContext()), wall);
     }
 
     NeonView(Context context, DriveSignals signals, boolean feedAvailable) { this(context, signals, feedAvailable, null); }

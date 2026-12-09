@@ -42,6 +42,16 @@ final class CarView extends FrameLayout implements Runnable {
     private static final int[] OPEN_PART = {CarModel.DOOR_FL, CarModel.DOOR_FR, CarModel.DOOR_RL, CarModel.BONNET, CarModel.HATCH, CarModel.MIRROR_L};
     private static final String[] OPEN_NAMES = {"운전석 문", "조수석 문", "뒷문", "후드", "트렁크", "미러 접기"};
 
+    /** What the page's owner gives: the dashboard (CarPage: its G sensor, the 넓은 번호판 dialog) or the phone app
+     *  (PhoneCar: the car's G values; the plate is the car's, no 번호판 button). */
+    interface Host {
+        /** {longitudinal, lateral} g, NaN unknown. */
+        float[] g();
+        boolean plateButton();
+        /** The 넓은 번호판 dialog; after runs on the UI thread once saved. */
+        void plate(Runnable after);
+    }
+    private final Host host;
     private final DriveSignals signals;
     private final DriveSignals.Snapshot snap = new DriveSignals.Snapshot();
     private final CarState state = new CarState();
@@ -73,9 +83,9 @@ final class CarView extends FrameLayout implements Runnable {
     private final float[] lastGlow = new float[CarState.GROUPS], lastOpen = new float[CarState.OPENINGS];
     private float lastWheel = Float.NaN, lastRoll = Float.NaN;
 
-    CarView(Context context, DriveSignals signals, boolean feedAvailable) {
+    CarView(Context context, DriveSignals signals, boolean feedAvailable, Host host) {
         super(context);
-        this.signals = signals; this.feedAvailable = feedAvailable;
+        this.signals = signals; this.feedAvailable = feedAvailable; this.host = host;
         prefs = context.getSharedPreferences(PREFS, 0);
         // another type under a key (a hand-edited USB import: SettingsBackup keeps the file's type for a key never saved here) threw on every open
         try { yaw = prefs.getFloat("yaw", DEFAULT_YAW); pitch = prefs.getFloat("pitch", DEFAULT_PITCH); dist = prefs.getFloat("dist", DEFAULT_DIST); }
@@ -147,9 +157,9 @@ final class CarView extends FrameLayout implements Runnable {
         return true;
     }
 
-    /** 번호판: the 넓은 번호판 dialog (VehicleDash.plateDialog; blank = "i30 PD"). */
+    /** 번호판: the 넓은 번호판 dialog (the dashboard's, Host.plate; blank = "i30 PD"). */
     private void plateDialog() {
-        com.veloster.vehicle.VehicleDash.plateDialog(getContext(), true, new Runnable() { public void run() { if (applyPlate()) gl.requestRender(); } });
+        host.plate(new Runnable() { public void run() { if (applyPlate()) gl.requestRender(); } });
     }
 
     /** The dashboard's car colour; Performance Blue (0) keeps the model's own blue. True when it changed. */
@@ -232,7 +242,7 @@ final class CarView extends FrameLayout implements Runnable {
         float dt = lastFrame == Long.MIN_VALUE ? 0 : Math.min(0.25f, (now - lastFrame) / 1000f);
         lastFrame = now;
         signals.snapshot(now, snap);
-        float[] g = com.veloster.vehicle.VehicleDash.gSensor();   // the dashboard's own G sensor feed (OEM listener)
+        float[] g = host.g();   // the dashboard's own G sensor feed (OEM listener); the phone: the car's values
         gLong = g[0]; gLat = g[1];
         state.update(feedAvailable ? snap : null, g[0], g[1], tests, now);
         boolean moving = false;
@@ -306,7 +316,7 @@ final class CarView extends FrameLayout implements Runnable {
     // ---- HUD -----------------------------------------------------------------------------------------------------
     private static final int WHITE = 0xffffffff, MUTED = 0xff8d97a8, SUB = 0xffc9d0db, BLUE = 0xff4aa3ff, PANEL = 0xb0101620, EDGE = 0x40ffffff;
     private static final int AMBER = 0xffffa41a, RED = 0xffff3b30, TAILC = 0xffff6a4d, HEADC = 0xffd6e8ff, REVC = 0xfff2f2f2;
-    private static final float CHIP_Y = 420, CHIP_H = 46, CHIP_GAP = 8, CHIP_L = 12;
+    private static final float CHIP_Y = CarHud.CHIP_Y, CHIP_H = CarHud.CHIP_H, CHIP_GAP = CarHud.CHIP_GAP, CHIP_L = CarHud.CHIP_L;
     private static final float BACK_L = 12, BACK_T = 10, BACK_W = 48, BACK_H = 40;
     private static final float BG_X = 458, BG_W = 56, BGL_L = 400, BGL_R = 570;
     /** 번호판 button, under 배경. */
@@ -315,12 +325,14 @@ final class CarView extends FrameLayout implements Runnable {
     private static float paletteRow(int i) { return PAL_T + 6 + i * PAL_ROW; }
     private static final float VIEW_L = 520, VIEW_T = 10, VIEW_W = 50, VIEW_H = 40, SWATCH_X = 762, SWATCH_Y = 30, SWATCH_R = 18;
 
-    private static float chipW() { return (800 - 2 * CHIP_L - 7 * CHIP_GAP) / 8f; }
-    private static float chipX(int i) { return CHIP_L + i * (chipW() + CHIP_GAP); }
-    /** The second row (doors, bonnet, hatch, mirrors) above the lamp row. */
-    private static final float OPEN_Y = CHIP_Y - CHIP_H - CHIP_GAP;
-    private static float openW() { return (800 - 2 * CHIP_L - (OPEN_TESTS.length - 1) * CHIP_GAP) / (float) OPEN_TESTS.length; }
-    private static float openX(int i) { return CHIP_L + i * (openW() + CHIP_GAP); }
+    /** The HUD's own px and where its parts sit on this screen (CarHud: 800 x 480 on the car). */
+    private final CarHud lay = new CarHud();
+    private float chipW() { return lay.chipW(); }
+    private float chipX(int i) { return lay.chipX(i); }
+    private float chipY(int i) { return lay.chipY(i); }
+    private float openW() { return lay.openW(); }
+    private float openX(int i) { return lay.openX(i); }
+    private float openY(int i) { return lay.openY(i); }
 
     private final class Hud extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -331,30 +343,39 @@ final class CarView extends FrameLayout implements Runnable {
         Hud(Context c) { super(c); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); }
 
         @Override protected void onDraw(Canvas c) {
-            float s = getWidth() / 800f;
-            c.save(); c.scale(s, getHeight() / 480f);
+            lay.layout(getWidth(), getHeight());
+            c.save(); c.scale(lay.s, lay.s);
             // scrims so the text reads over a bright sky / floor
-            if (chipsShown) { p.setShader(bottom); c.drawRect(0, 320, 800, 480, p); }
+            if (chipsShown) { c.save(); c.translate(0, lay.by); p.setShader(bottom); c.drawRect(0, 320, lay.w, 480, p); c.restore(); }
             float sh = topShift();
             c.save(); c.translate(0, sh);
-            p.setShader(top); c.drawRect(0, 0, 800, 90, p);
+            p.setShader(top); c.drawRect(0, 0, lay.w, 90, p);
             p.setShader(null);
             // back + title
+            boolean back = onExit != null || host.plateButton();   // the phone app has no way back to give (its pages): the title at the edge
+            if (!back) { c.save(); c.translate(-56, 0); }
+            if (back) {
             panel(c, BACK_L, BACK_T, BACK_W, BACK_H, false);
             p.setColor(WHITE); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3.5f); p.setStrokeCap(Paint.Cap.ROUND);
             c.drawLine(BACK_L + 28, BACK_T + 10, BACK_L + 19, BACK_T + 20, p); c.drawLine(BACK_L + 19, BACK_T + 20, BACK_L + 28, BACK_T + 30, p);
             p.setStyle(Paint.Style.FILL);
+            }
             text(c, UiText.t("내 차"), 72, 32, 22, WHITE, Paint.Align.LEFT);
             String sub = status(), credit = UiText.t("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0");
             // a soft dark backing under the two small lines: they barely read over the sunset backdrop (12-06 car)
             p.setTextSize(13); float bw = p.measureText(sub); p.setTextSize(12); bw = Math.max(bw, p.measureText(credit));
             p.setColor(0x73000000); r.set(66, 40, 72 + bw + 6, 74); c.drawRoundRect(r, 6, 6, p);
             text(c, sub, 72, 52, 13, state.live ? BLUE : SUB, Paint.Align.LEFT);   // SUB, not MUTED: grey on the bright softbox behind barely read
+            text(c, credit, 72, 69, 12, MUTED, Paint.Align.LEFT);   // CC BY credit (assets/car3d/LICENSE.txt)
+            if (!back) c.restore();
             // backdrop
+            c.save(); c.translate(lay.rx, lay.ry);   // the top-right buttons
             panel(c, BG_X, VIEW_T, BG_W, VIEW_H, sceneOpen);
             text(c, UiText.t("배경"), BG_X + BG_W / 2, VIEW_T + 26, 15, WHITE, Paint.Align.CENTER);
-            panel(c, BG_X, PLATE_T, BG_W, VIEW_H, false);
-            fit(c, UiText.t("번호판"), BG_X + BG_W / 2, PLATE_T + 26, BG_W - 8, WHITE);
+            if (host.plateButton()) {
+                panel(c, BG_X, PLATE_T, BG_W, VIEW_H, false);
+                fit(c, UiText.t("번호판"), BG_X + BG_W / 2, PLATE_T + 26, BG_W - 8, WHITE);
+            }
             // view presets
             for (int i = 0; i < VIEWS.length; i++) {
                 float x = VIEW_L + i * (VIEW_W + 6);
@@ -365,15 +386,15 @@ final class CarView extends FrameLayout implements Runnable {
             p.setColor(PANEL); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p);
             p.setColor(CarPaint.color(paint)); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(EDGE); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p); p.setStyle(Paint.Style.FILL);
-            text(c, credit, 72, 69, 12, MUTED, Paint.Align.LEFT);   // CC BY credit (assets/car3d/LICENSE.txt)
+            c.restore();
             c.restore();
             if (sh > 0 && strip != null && !strip.isRecycled()) { r.set(0, 0, 800, STRIP_H); c.drawBitmap(strip, null, r, null); }   // recycled: the dashboard trimmed it, back on its next pass
             // message (loading / failure)
             String msg = failure != null ? failure : !loaded ? UiText.t("불러오는 중…") : null;
-            if (msg != null) text(c, msg, 400, 250, 18, failure != null ? RED : MUTED, Paint.Align.CENTER);
+            if (msg != null) text(c, msg, lay.w / 2, lay.h / 2 + 10, 18, failure != null ? RED : MUTED, Paint.Align.CENTER);
             // chips
-            if (chipsShown) { for (int i = 0; i < CHIP_TESTS.length; i++) chip(c, i); for (int i = 0; i < OPEN_TESTS.length; i++) openChip(c, i); }
-            if (sceneOpen) { c.save(); c.translate(0, sh); scenes(c); c.restore(); }
+            if (chipsShown) { c.save(); c.translate(0, lay.by); for (int i = 0; i < CHIP_TESTS.length; i++) chip(c, i); for (int i = 0; i < OPEN_TESTS.length; i++) openChip(c, i); c.restore(); }
+            if (sceneOpen) { c.save(); c.translate(lay.rx, sh + lay.ry); scenes(c); c.restore(); }
             c.restore();
         }
 
@@ -427,12 +448,13 @@ final class CarView extends FrameLayout implements Runnable {
             }
             boolean active = test == CarState.TEST_LEFT ? state.leftActive : test == CarState.TEST_RIGHT ? state.rightActive
                 : test == CarState.TEST_HAZARD ? state.hazard : on;
-            r.set(x, CHIP_Y, x + w, CHIP_Y + CHIP_H);
+            float top = chipY(i);
+            r.set(x, top, x + w, top + CHIP_H);
             p.setColor(on ? (color & 0x00ffffff) | 0x38000000 : PANEL); c.drawRoundRect(r, 10, 10, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(active ? 2.5f : 1.2f); p.setColor(active ? color : EDGE);
             c.drawRoundRect(r, 10, 10, p); p.setStyle(Paint.Style.FILL);
             int fg = on ? color : active ? color : MUTED;
-            float cy = CHIP_Y + CHIP_H / 2;
+            float cy = top + CHIP_H / 2;
             if (test == CarState.TEST_LEFT || test == CarState.TEST_RIGHT) {
                 boolean left = test == CarState.TEST_LEFT;
                 float ax = left ? x + 20 : x + w - 20, d = left ? -1 : 1;
@@ -441,7 +463,7 @@ final class CarView extends FrameLayout implements Runnable {
                 fit(c, UiText.t(CHIP_NAMES[i]), left ? x + w / 2 + 10 : x + w / 2 - 10, cy + 6, w - 34, fg);
             } else fit(c, UiText.t(CHIP_NAMES[i]), x + w / 2, cy + 6, w - 10, fg);
             if ((tests & test) != 0) {   // a test button held on
-                p.setColor(BLUE); c.drawCircle(x + w - 9, CHIP_Y + 9, 4, p);
+                p.setColor(BLUE); c.drawCircle(x + w - 9, top + 9, 4, p);
             }
         }
 
@@ -450,11 +472,12 @@ final class CarView extends FrameLayout implements Runnable {
             float x = openX(i), w = openW();
             float o = state.open[OPEN_PART[i]];
             boolean on = o > 0.5f, held = (tests & OPEN_TESTS[i]) != 0, moving = o > 0 && o < 1;
-            r.set(x, OPEN_Y, x + w, OPEN_Y + CHIP_H);
+            float top = openY(i);
+            r.set(x, top, x + w, top + CHIP_H);
             p.setColor(on ? 0x384aa3ff : PANEL); c.drawRoundRect(r, 10, 10, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(held || moving ? 2.5f : 1.2f); p.setColor(held || moving ? BLUE : EDGE);
             c.drawRoundRect(r, 10, 10, p); p.setStyle(Paint.Style.FILL);
-            fit(c, UiText.t(OPEN_NAMES[i]), x + w / 2, OPEN_Y + CHIP_H / 2 + 6, w - 10, on ? BLUE : held ? WHITE : MUTED);
+            fit(c, UiText.t(OPEN_NAMES[i]), x + w / 2, top + CHIP_H / 2 + 6, w - 10, on ? BLUE : held ? WHITE : MUTED);
         }
 
         private void panel(Canvas c, float x, float y, float w, float h, boolean lit) {
@@ -478,7 +501,7 @@ final class CarView extends FrameLayout implements Runnable {
             p.clearShadowLayer();
         }
 
-        @Override public boolean onTouchEvent(MotionEvent e) { return touch(e, getWidth() / 800f, getHeight() / 480f); }
+        @Override public boolean onTouchEvent(MotionEvent e) { lay.layout(getWidth(), getHeight()); return touch(e, lay.s, lay.s); }
     }
 
     // ---- touch -------------------------------------------------------------------------------------------------------
@@ -529,18 +552,20 @@ final class CarView extends FrameLayout implements Runnable {
 
     private static float spread(MotionEvent e) { return (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1)); }
 
-    private boolean onControl(float x, float yc) {
-        float y = yc - topShift();
-        if (chipsShown && yc >= OPEN_Y - 4) return true;
+    private boolean onControl(float xc, float yc) {
+        float yl = yc - topShift(), x = xc - lay.rx, y = yl - lay.ry;   // x, y: among the top-right buttons
+        if (chipsShown && yc - lay.by >= openY(0) - 4) return true;
         if (sceneOpen && x >= BGL_L && x <= BGL_R && y >= PAL_T && y <= PAL_T + 12 + CarScene.COUNT * PAL_ROW) return true;
         if (x >= BG_X - 4 && x <= BG_X + BG_W + 4 && y >= PLATE_T - 4 && y <= PLATE_T + VIEW_H + 4) return true;
-        return (y <= VIEW_T + VIEW_H + 4 && (x <= BACK_L + BACK_W + 4 || x >= BG_X - 4));
+        return yl <= VIEW_T + VIEW_H + 4 && xc <= BACK_L + BACK_W + 4 || (lay.ry == 0 || y >= VIEW_T - 4) && y <= VIEW_T + VIEW_H + 4 && x >= BG_X - 4;
     }
 
-    private void tap(float x, float yc, long now) {
+    private void tap(float xc, float yc, long now) {
         keepMenu();   // any tap on a button keeps the strip up
         syncMenu(now);   // the 4 s may have run out since the last loop pass: no tap on a button that just went
-        float y = yc - topShift();   // the top controls sit under the strip while it shows
+        float yl = yc - topShift();   // the top controls sit under the strip while it shows
+        if (xc >= BACK_L && xc <= BACK_L + BACK_W && yl >= BACK_T && yl <= BACK_T + BACK_H && !sceneOpen) { if (onExit != null) onExit.run(); return; }
+        float x = xc - lay.rx, y = yl - lay.ry;   // among the top-right buttons (hudLayout)
         if (sceneOpen) {   // pick a backdrop, or tap anywhere else to close the list
             sceneOpen = false;
             if (x >= BGL_L && x <= BGL_R) for (int i = 0; i < CarScene.COUNT; i++) {
@@ -557,19 +582,23 @@ final class CarView extends FrameLayout implements Runnable {
             return;
         }
         if (x >= BG_X && x <= BG_X + BG_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) { sceneOpen = true; return; }
-        if (x >= BG_X && x <= BG_X + BG_W && y >= PLATE_T && y <= PLATE_T + VIEW_H) { plateDialog(); return; }
-        if (x >= BACK_L && x <= BACK_L + BACK_W && y >= BACK_T && y <= BACK_T + BACK_H) { if (onExit != null) onExit.run(); return; }
+        if (host.plateButton() && x >= BG_X && x <= BG_X + BG_W && y >= PLATE_T && y <= PLATE_T + VIEW_H) { plateDialog(); return; }
         for (int i = 0; i < VIEWS.length; i++) {
             float vx = VIEW_L + i * (VIEW_W + 6);
             if (x >= vx && x <= vx + VIEW_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) { yaw = VIEWS[i][0]; pitch = VIEWS[i][1]; dist = VIEWS[i][2]; gl.requestRender(); return; }   // redraw now: with no car signal nothing else asks for a frame
         }
         if (Math.hypot(x - SWATCH_X, y - SWATCH_Y) <= SWATCH_R + 8) return;   // the colour is the dashboard's (설정 → 차 색)
-        if (chipsShown && yc >= OPEN_Y && yc <= OPEN_Y + CHIP_H) {
-            for (int i = 0; i < OPEN_TESTS.length; i++) if (xIn(x, openX(i), openW())) { tests ^= OPEN_TESTS[i]; return; }
-            return;
-        }
-        if (chipsShown && yc >= CHIP_Y && yc <= CHIP_Y + CHIP_H) {
-            for (int i = 0; i < CHIP_TESTS.length; i++) if (xIn(x, chipX(i), chipW())) {
+        float yb = yc - lay.by;   // among the test buttons at the bottom
+        if (chipsShown) {   // a tap on a row of test buttons (between two of them too) is theirs
+            boolean row = false;
+            for (int i = 0; i < OPEN_TESTS.length; i++) if (yb >= openY(i) && yb <= openY(i) + CHIP_H) {
+                row = true;
+                if (xIn(xc, openX(i), openW())) { tests ^= OPEN_TESTS[i]; return; }
+            }
+            if (row) return;
+            for (int i = 0; i < CHIP_TESTS.length; i++) if (yb >= chipY(i) && yb <= chipY(i) + CHIP_H) {
+                row = true;
+                if (!xIn(xc, chipX(i), chipW())) continue;
                 int t = CHIP_TESTS[i];
                 tests ^= t;
                 if ((tests & t) != 0) {   // one turn signal at a time, like the stalk
@@ -578,7 +607,7 @@ final class CarView extends FrameLayout implements Runnable {
                 }
                 return;
             }
-            return;
+            if (row) return;
         }
         // A tap on the car / empty screen: the strip (4 s) and the test buttons, or, while the strip shows, both away.
         // Standalone (no dashboard, no strip) it shows / hides the test buttons.

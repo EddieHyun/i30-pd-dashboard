@@ -98,7 +98,9 @@ def main():
     listing.write_text("".join('"' + p.as_posix() + '"\n' for p in sources), encoding="utf-8")
     # seconddisplay (a phone app) draws with the dashboard's own renderers: javac takes from shared/ only the classes its
     # sources reach (PitRenderer, FloatPanel and what they use), so the head unit's services never enter the phone's dex.
-    found = ["-sourcepath", str(shared)] if args.app == "seconddisplay" else []
+    # 네온 드라이브 too (apps/neondrive: its renderer and model, PhoneNeon), not its view.
+    # 내 차's 3D view too (apps/dashboard/src/com/veloster/car3d, PhoneCar reaches CarView and its renderer only).
+    found = ["-sourcepath", os.pathsep.join((str(shared), str(ROOT / "apps/neondrive/src"), str(ROOT / "apps/dashboard/src")))] if args.app == "seconddisplay" else []
     run("javac", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
                   "-classpath", classpath, *found, "-d", classes, "@" + str(listing)])
     # Only app classes enter D8; compile-only OEM declarations never enter the APK.
@@ -153,6 +155,12 @@ def main():
         resources = ["--auto-add-overlay", "-R", out / "resources.zip"]
     if (app / "assets").is_dir():   # dashboard: the fonts offered in 설정 → 글꼴 (BundledFonts), 내 차's 3D car (car3d)
         resources += ["-A", app / "assets"]
+    if args.app == "seconddisplay":   # 내 차 (PhoneCar): the dashboard's mesh, lamp atlas, backdrops and the mesh's licence
+        phone_assets = out / "assets" / "car3d"
+        phone_assets.mkdir(parents=True)
+        for name in ("i30n.bin", "LICENSE.txt", "lamp_base.png", "lamp_glow.png", "bg_studio.jpg", "bg_sunset.jpg", "bg_garage.jpg", "bg_night.jpg"):   # 내 차 (PhoneCar)
+            shutil.copyfile(ROOT / "apps/dashboard/assets/car3d" / name, phone_assets / name)
+        resources += ["-A", out / "assets"]
     # --version-name: the release's own name (v1.16.1, test-1120-abc1234) in place of the manifest's, so the installers and
     # the diagnostics can tell which build is on the car. versionCode stays: the head unit refuses a lower one on reinstall.
     named = ["--version-name", args.version_name, "--replace-version"] if args.version_name else []

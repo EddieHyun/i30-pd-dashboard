@@ -49,11 +49,21 @@ public final class GaugeRenderer {
         text(c,layout.dense()?UiText.t("3 × 2 보기"):UiText.t("4 × 3 보기"),719,71,14,BLUE);
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;Telemetry.Sample[] samples=st!=null?st.samples.clone():data.snapshot(now);Glide.rpm(samples,st!=null?st.at:now,now);   // the tick's snapshot (a copy: Glide changes the rpm)
         for(int slot=0;slot<layout.count();slot++){
-            int i=layout.signal(slot),style=layout.style(slot);Telemetry.Sample s=samples[i];
-            String u=Telemetry.UNITS[i];float l=layout.left(slot),t=layout.top(slot),cx=l+layout.width()/2;
+            float t=layout.top(slot),cx=layout.left(slot)+layout.width()/2;
             // Scale the same card design uniformly; dense cards remain centered in their wider cell.
             int cardSave=c.save();float scale=layout.dense()?124f/190:1;
-            c.translate(cx-126*scale,t);c.scale(scale,scale);l=0;t=0;cx=126;
+            c.translate(cx-126*scale,t);c.scale(scale,scale);
+            card(c,layout.signal(slot),layout.style(slot),samples[layout.signal(slot)]);
+            c.restoreToCount(cardSave);
+        }
+        c.restoreToCount(save);
+    }
+    /** One card at the origin, CARD_W x CARD_H: the page above places and scales it, and so does the phone's 게이지 page
+     *  (PhoneCards: its own grid of the same card). */
+    static final float CARD_W=252,CARD_H=190;
+    void card(Canvas c,int i,int style,Telemetry.Sample s){
+        {
+            String u=Telemetry.UNITS[i];float l=0,t=0,cx=126;
             p.setStyle(Paint.Style.FILL);p.setColor(T(0xff101920));c.drawRoundRect(new RectF(l,t,l+252,t+190),10,10,p);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(LINE));c.drawRoundRect(new RectF(l,t,l+252,t+190),10,10,p);p.setStyle(Paint.Style.FILL);
             text(c,UiText.t(Telemetry.LABELS[i]),cx,t+25,17,BLUE);
@@ -77,8 +87,6 @@ public final class GaugeRenderer {
                 if(mx!=null)text(c,mx,cx,t+45,12,MUTED);
                 if(style==1){p.setColor(T(LINE));c.drawRect(l+20,t+147,l+232,t+159,p);if(ok){p.setColor(T(BLUE));c.drawRect(l+20,t+147,l+20+212*f,t+159,p);}text(c,axis(lo),l+25,t+178,11,MUTED);text(c,axis(hi),l+226,t+178,11,MUTED);}
             }
-            c.restoreToCount(cardSave);
         }
-        c.restoreToCount(save);
     }
 }

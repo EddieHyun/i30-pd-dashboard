@@ -97,6 +97,9 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
         if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
         if(!prefs.getBoolean("report_added",false)){Pages.addReport(pages.land);Pages.addReport(pages.port);prefs.edit().putBoolean("report_added",true).apply();savePages();}
+        if(in.hasExtra("screens")){pages.land.clear();pages.port.clear();   // --es screens 1,2,28,29 (test builds): those 계기판 screens as the pages, not saved
+            for(String x:in.getStringExtra("screens").split(","))try{int n=Integer.parseInt(x.trim());
+                for(int o=0;o<2;o++){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=n;p.rows=Pages.rowsFor(n,o==1);(o==1?pages.port:pages.land).add(p);}}catch(NumberFormatException e){/* skipped */}}
         pageAt[0]=prefs.getInt("page_land",0);pageAt[1]=prefs.getInt("page_port",0);pageExtra(in);graphKeys=pages.graphKeys();
         if(!in.hasExtra("page")&&in.getStringExtra("replay")==null)reportFirst();
         reportFrom(in);
@@ -109,7 +112,8 @@ public final class MainActivity extends Activity {
         btWatch();
         listen(netWatch,new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION));   // Wi-Fi back: 차 업데이트 fetches ahead (CarUpdateUi.auto, 6 h at most)
         if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams lp=getWindow().getAttributes();lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(lp);}   // a notch or hole: drawn under too
-        board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);board.frameLog=getIntent().getBooleanExtra("frame_log",false);setContentView(board);
+        board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);board.frameLog=getIntent().getBooleanExtra("frame_log",false);
+        {android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.addView(board,new android.widget.FrameLayout.LayoutParams(-1,-1));setContentView(root);}   // 내 차's 3D view goes over the board (Board.syncCar)
         board.editing=in.getBooleanExtra("edit",false);
         applyScreen();
         new Thread("bt-link"){public void run(){linkLoop();}}.start();
@@ -249,7 +253,8 @@ public final class MainActivity extends Activity {
     /** --ei page N: in the set --es orient names, else the one shown. */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");
         pageAt["port".equals(o)?1:"land".equals(o)?0:portrait?1:0]=in.getIntExtra("page",0);}
-    @Override protected void onResume(){super.onResume();immersive();keep.run();}
+    @Override protected void onResume(){super.onResume();immersive();keep.run();if(board!=null)board.carShown(true);}
+    @Override protected void onPause(){super.onPause();if(board!=null)board.carShown(false);}
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
     void immersive(){getWindow().getDecorView().setSystemUiVisibility(   // the window, not the page: 설정 hides the page (SettingsScreen)
         View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
@@ -1049,6 +1054,21 @@ public final class MainActivity extends Activity {
     }
     private static void num(EditText e,double v){e.setSingleLine();e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);if(!Double.isNaN(v))e.setText(Board.fmt(v));}
     private static double dbl(EditText e){try{return Double.parseDouble(e.getText().toString().trim());}catch(NumberFormatException x){return Double.NaN;}}
+    /** 게이지 · 그래프: hold a card (Board) → its value, a gauge's look, the page's 크게 / 촘촘히 or 1분 / 5분, back to the first
+     *  placement. This page only (the other set and the car keep theirs); saved with the pages. */
+    void cardDialog(final Pages.Page p,final int i,int sig,int look){
+        final boolean graph=p.screen==ClusterPicker.GRAPHS;
+        final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
+        final Runnable done=new Runnable(){public void run(){board.invalidate();savePages();}};
+        items.add("값: "+Telemetry.LABELS[sig]);acts.add(new Runnable(){public void run(){pickValue(new Text(){public void done(String s){
+            int v=Pages.validValue(Board.index(s));if(v<0){toast("표시 못 하는 값");return;}p.vals[i]=v;done.run();}});}});
+        if(!graph){final String[] looks={"원형","막대","숫자"};
+            items.add("모양: "+looks[look]);acts.add(new Runnable(){public void run(){choose("모양",looks,new Pick(){public void picked(int v){p.looks[i]=v;done.run();}});}});
+            items.add("크기: "+(p.dense?"작게":"크게"));acts.add(new Runnable(){public void run(){p.dense=!p.dense;done.run();}});}
+        else{items.add("범위: "+(p.window==300000?"5분":"1분"));acts.add(new Runnable(){public void run(){p.window=p.window==300000?60000:300000;done.run();}});}
+        items.add("기본값으로");acts.add(new Runnable(){public void run(){java.util.Arrays.fill(p.vals,-1);java.util.Arrays.fill(p.looks,-1);done.run();}});
+        dlg((graph?"그래프 ":"게이지 ")+(i+1)).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){acts.get(w).run();}}).setNegativeButton("닫기",null).show();
+    }
     /** Every value: the ones coming in first (with their value now), then the rest, then 기타 값. */
     void pickValue(final Text k){
         Map<String,Double> v=values;final List<String> keys=new ArrayList<String>();List<String> shown=new ArrayList<String>();

@@ -61,6 +61,7 @@ final class Board extends View {
             @Override public void onLongPress(MotionEvent e){
                 if(listOpen){int i=PageGrid.hit(e.getX(),e.getY()-bar());if(i>=0&&i<Board.this.a.list().size()){listOpen=false;Board.this.a.pageActions(i);}return;}
                 DriveLog.Trip t=reportRow(e.getX(),e.getY());if(t!=null){Board.this.a.deleteTrip(t);return;}
+                int card=cardAt(e.getX(),e.getY());if(card>=0){Board.this.a.cardDialog(Board.this.a.current(),card,cardSig[card],cardLook[card]);return;}   // 게이지 · 그래프: hold a card to change it, as on the dashboard
                 Board.this.a.menu();}
         });
     }
@@ -77,7 +78,8 @@ final class Board extends View {
         for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
         for(PitRenderer r:spareR)r.trim();spareKey=0;
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
-        invalidate();}
+        if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.NEON_DRIVE)neon=null;   // its baked scenery goes with it
+        syncCar.run();invalidate();}
     PitRenderer renderer(int s){
         PitRenderer x=renderers.get(s);if(x==null){x=new PitRenderer();renderers.put(s,x);}
         boolean sym=s>ClusterPicker.F1;x.setSymmetric(sym);x.setPage(sym?ClusterPicker.page(s):0);
@@ -91,7 +93,8 @@ final class Board extends View {
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         a.cfg.mode(st!=null?st.samples[Telemetry.DRIVE_MODE]:null);
         fade.look(w,h,false,now,new com.veloster.vehicle.Crossfade.Old(){public void draw(Canvas o){paint(o,w,h);}});
-        paint(c,w,h);fade.draw(c,now);removeCallbacks(nextFrame);removeCallbacks(draw);   // one chain: an extra invalidate() (page change) started a second chain (40-60 fps)
+        paint(c,w,h);fade.draw(c,now);removeCallbacks(nextFrame);removeCallbacks(draw);
+        if(carWanted()!=carOn||carOn&&carTop!=Math.round(bar())){removeCallbacks(syncCar);post(syncCar);}   // the page list opened or closed, the bar moved   // one chain: an extra invalidate() (page change) started a second chain (40-60 fps)
         if(busy(now)){asleep=false;postOnAnimation(nextFrame);}   // every 2nd vsync: a 33 ms delay past a vsync became 50 ms (20 fps)
         else{asleep=true;postDelayed(draw,1000);}   // nothing moves: a frame a second (clock, Hz, stale), a car line wakes it (wake)
     }
@@ -101,7 +104,8 @@ final class Board extends View {
     private int drawnLines=-1;private volatile boolean asleep;
     private boolean busy(long now){
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
-        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0);
+        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)
+            |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.NEON_DRIVE&&a.fresh()?256:0);   // 네온 드라이브: the road and the scenery move on their own
         frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll);frames=0;whyAll=0;frameAt=now;}
         return why!=0;
     }
@@ -152,18 +156,24 @@ final class Board extends View {
     private final android.graphics.Rect src=new android.graphics.Rect();private final android.graphics.RectF dst=new android.graphics.RectF();
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
+        if(Pages.cards(pg)){cards(c,pg,w,h,now);return;}
+        if(pg.screen==ClusterPicker.CAR3D){cutNow=null;   // 내 차: its own view over this (syncCar); here what shows without it
+            p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
+            if(!carOk&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 그리기 불가"),w/2f,h/2f,p);}
+            return;}
         java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
-        int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
+        boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
+        int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
         if(android.os.Build.VERSION.SDK_INT>=23){
             // Recorded, not rasterised: a 1858 x 1115 software bitmap redrawn each frame was 65 ms a frame and +55 MB on a Mi A1
             // (soak 2026-12-07, 전체 조망 세로). Each piece replays the recording clipped and scaled, on the GPU.
             // Recorded again only on a new line, or every 100 ms for what moves on its own (blinks, the clock): the car's screen
             // costs 28-37 ms a frame on a Mi A1 (its shared renderer); the frames between replay the last recording.
             int key=pg.screen*31+bw*7+bh;
-            if(recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){
+            if(nd||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 네온 드라이브: the road moves every frame
                 Canvas pc=pic.beginRecording(bw,bh);
-                try{renderer(pg.screen).draw(pc,bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);}
+                try{screen(pc,pg.screen,bw,bh,now);}
                 finally{pic.endRecording();}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
                 recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
             if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
@@ -174,13 +184,57 @@ final class Board extends View {
                 c.scale(o[6]/(o[2]*k),o[7]/(o[3]*k));c.translate(-o[0]*k,-o[1]*k);c.drawPicture(pic);}c.restore();}
         }else{
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
-        renderer(pg.screen).draw(new Canvas(cutBmp),bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);
+        screen(new Canvas(cutBmp),pg.screen,bw,bh,now);
         for(float[] o:ps){int x0=Math.min(bw-1,Math.round(o[0]*k)),y0=Math.min(bh-1,Math.round(o[1]*k));
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
             c.drawBitmap(cutBmp,src,dst,o[8]>0?cutPaint:null);}
         }
         spareTiles(c,ps,pg,w,now);
     }
+    // ---- 내 차: the dashboard's 3D view (car3d.CarView, an OpenGL surface) over the page's area, under the status line ----
+    private com.veloster.car3d.PhoneCar car;private boolean carOn,carFront=true;private int carTop=-1;
+    private final boolean carOk=com.veloster.car3d.PhoneCar.supported(getContext());
+    /** Its page shows and nothing of the board's goes over it (the page list, the off-screen shots). */
+    private boolean carWanted(){Pages.Page pg=a.current();return carOk&&carFront&&!shooting&&!listOpen&&pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D;}
+    /** The activity came to the front or left it: the GL surface runs only in front. */
+    void carShown(boolean front){carFront=front;syncCar.run();}
+    private final Runnable syncCar=new Runnable(){public void run(){
+        Pages.Page pg=a.current();boolean page=pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D,want=carWanted();
+        if(!(getParent() instanceof android.widget.FrameLayout))return;android.widget.FrameLayout root=(android.widget.FrameLayout)getParent();
+        if(want){
+            if(car==null){car=new com.veloster.car3d.PhoneCar(getContext(),a.remote.model);root.addView(car.view(),new android.widget.FrameLayout.LayoutParams(-1,-1));}
+            android.widget.FrameLayout.LayoutParams lp=(android.widget.FrameLayout.LayoutParams)car.view().getLayoutParams();
+            carTop=Math.round(bar());if(lp.topMargin!=carTop){lp.topMargin=carTop;car.view().setLayoutParams(lp);}
+            car.view().setVisibility(VISIBLE);car.start();
+        }else if(car!=null){car.stop();
+            if(page)car.view().setVisibility(GONE);else{root.removeView(car.view());car=null;}}   // still its page (the list is open): kept, its mesh stays loaded
+        carOn=want;
+    }};
+    /** The car screen s, bw x bh (5 : 3): PitRenderer's page with the car's track (ArtFill: the 음악 screen, the music panels),
+     *  or 네온 드라이브's own renderer (PhoneNeon). */
+    private com.veloster.neondrive.PhoneNeon neon;
+    private void screen(Canvas c,int s,int bw,int bh,long now){
+        ArtFill m=a.art;com.veloster.vehicle.MediaState.Snapshot t=m!=null&&a.fresh()?m.track(now):null;
+        if(s==ClusterPicker.NEON_DRIVE){if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();
+            boolean on=t!=null&&t.title.length()>0;
+            neon.draw(c,bw,bh,a.remote.model,now,!a.cfg.clock12,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null);return;}
+        PitRenderer r=renderer(s);r.setArtwork(t!=null&&t.title.length()>0?m.art:null);
+        r.draw(c,bw,bh,s==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget,false,t);
+    }
+    // ---- 게이지 · 그래프: the dashboard's cards on the phone's own grid (Pages.gaugeGrid / graphRows, PhoneCards) ----
+    private final com.veloster.vehicle.PhoneCards cardsView=new com.veloster.vehicle.PhoneCards();
+    private final int[] cardSig=new int[Pages.MAX_GAUGES],cardLook=new int[Pages.MAX_GAUGES];
+    private void cards(Canvas c,Pages.Page pg,int w,int h,long now){
+        cutNow=null;
+        if(pg.screen==ClusterPicker.GRAPHS){int n=Pages.graphRows(h,Math.min(w,h+bar()));
+            for(int i=0;i<n;i++)cardSig[i]=Pages.cardValue(pg,i);
+            cardsView.graphs(c,w,h,n,cardSig,pg.window,a.remote.model,now);return;}
+        int[] g=Pages.gaugeGrid(w,h,dp,pg.dense);
+        for(int i=0;i<g[0]*g[1];i++){cardSig[i]=Pages.cardValue(pg,i);cardLook[i]=Pages.cardLook(pg,i,g[0]);}
+        cardsView.gauges(c,w,h,g[0],g[1],cardSig,cardLook,a.remote.model,now);
+    }
+    /** The 게이지 / 그래프 card under a touch (the page shown, not editing), or -1. */
+    private int cardAt(float x,float y){Pages.Page pg=a.current();return Pages.cards(pg)&&!listOpen?cardsView.hit(x,y-bar()):-1;}
     /** The band a placement leaves at a row's right (Pages.spare) holds more values (Pages.SPARE), each the layout's own tile:
      *  its renderer draws the tile with another value (Tiles.picked swapped while it records, a renderer per batch so their
      *  caches keep), and the tile is replayed there at one scale; pages without tiles get 전체 조망's card (SpareCell). */

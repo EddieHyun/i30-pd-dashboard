@@ -45,6 +45,7 @@ public final class SecondDisplayFillTest {
         java.util.List<Pages.Page> whole=new java.util.ArrayList<Pages.Page>();for(int s:Pages.dashScreens())if(Pages.rowsFor(s,true)==null){Pages.Page q=new Pages.Page();q.type=Pages.DASH;q.screen=s;whole.add(q);}
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:concat(p.of(port),whole)){
             if(pg.type!=Pages.DASH)continue;   // 주행 · 성능 · 상태 (PhonePage) fill by their own layout: their gutter is checked on the shots
+            if(Pages.cards(pg)||pg.screen==ClusterPicker.CAR3D)continue;   // 게이지 · 그래프: the phone's own card grid (PhoneCardsRenderTest); 내 차: its 3D view over the whole page
             for(float[] s:SHAPES){float w=port?s[0]:s[1],h=port?s[1]:s[0];h-=Pages.barDp(Math.min(w,h)/s[2])*s[2];float[] m=audit(Pages.fit(pg,w,h),pg.screen,w,h,s[2]);n++;   // under the fixed 상단바
                 String why=(m[0]>EDGE?"L ":"")+(m[1]>EDGE?"R ":"")+(m[2]>EDGE?"T ":"")+(m[3]>EDGE?"B ":"")+(m[4]>GAP?"gapX ":"")+(m[5]>GAP?"gapY ":"")+(m[6]<MIN_DP?"text ":"")+(m[8]>=Pages.SPARE_MIN_DP?"side ":"")+(m[9]>0&&m[9]<TILE_DP?"narrow ":"")+(m[10]>STRETCH?"wide ":"");   // an empty band a value tile fits in and none was put
                 boolean known=!port&&pg.screen==ClusterPicker.TAXI&&w>h*2.2f&&why.trim().equals("gapX");   // ponytail: 택시 on 19.5:9 and up, the known limit (Pages.fit): reported, not failed
