@@ -53,7 +53,7 @@ public final class VehicleDash extends View implements Runnable {
         renderer.usbAtBoot=activity.getSharedPreferences("pit_vehicle_ui",0).getBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,false);
         String mac=CarBtOut.chosen();renderer.btOutName=mac==null?null:btName(mac);
         renderer.btOutState=mac==null?"":CarBtOut.connected?"연결됨":CarBtOut.running()?"재시도 중":"대기";}
-    private static void btOutChoose(String mac){CarBtOut.choose(mac);if(engineOn&&engineCtx!=null)cfgWatch(engineCtx,CarOutlet.open||CarOutlet.btOpen);}
+    private static void btOutChoose(String mac){CarBtOut.choose(mac);if(engineOn&&engineCtx!=null){cfgWatch(engineCtx,CarOutlet.open||CarOutlet.btOpen);if(CarOutlet.btOpen)mediaReceiver.start(engineCtx);}}
     /** A paired device's name, else its address. */
     private static String btName(String mac){
         try{android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();String n=ad==null?null:ad.getRemoteDevice(mac).getName();return n==null||n.length()==0?mac:n;}
@@ -715,7 +715,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.resumed=false;d.pausedAt=SystemClock.elapsedRealtime();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
-        d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();d.mediaReceiver.stop();d.artwork.close();
+        d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaStop();d.artwork.close();
         d.syncOverlay();
     }
     /** Close the screen list and anything it opened (language chooser). */
@@ -963,7 +963,9 @@ public final class VehicleDash extends View implements Runnable {
         engineOn=on;engineLoop.removeCallbacks(ENGINE);engineLoop.removeCallbacks(ARRIVED);PACE.ticked(Long.MIN_VALUE/2);   // pending cleared: a stopped engine dropped its queued tick
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
         if(on)BtInstall.start(engineCtx);   // 폰으로 차 앱 업데이트: a result left by the last process, this APK's sha256
+        if(ArtCache.shared==null)ArtCache.shared=new ArtCache(new java.io.File(engineCtx.getFilesDir(),"art"));   // album art by track
         inputLog(on);outlet(on);CarBtOut.set(on);cfgWatch(engineCtx,on&&(CarOutlet.open||CarOutlet.btOpen));
+        if(on&&(CarOutlet.open||CarOutlet.btOpen))mediaReceiver.start(engineCtx);else if(!on)mediaStop();   // the phone's track line
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
         Gps.hold(engineCtx,ENGINE,on);
         SpeedCamReader.set(on);   // 단속 카메라 · 구간단속 from the navi's log, with the car data (not the screen)
@@ -1049,7 +1051,7 @@ public final class VehicleDash extends View implements Runnable {
             if(CarEngine.downSound>=0&&beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f)){downsRung++;soundLog("downshift to "+CarEngine.downGear,st,d,shown);}}
         if(CarEngine.chimeDue&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         ClusterRenderer.meters(st.samples,st.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
-        if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);}
+        if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);}
         {Telemetry.Sample v=st.samples[7];BtInstall.tick(v!=null&&v.valid?v.value:Float.NaN);}   // 차 업데이트: asks at 정차 only
         soundTick(engineCtx);
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
@@ -1126,7 +1128,22 @@ public final class VehicleDash extends View implements Runnable {
     public static void floatMusic(android.content.Context c,boolean on){
         if(on){mediaReceiver.start(c);if(floatArt==null)floatArt=new ArtworkLoader(c.getApplicationContext(),null);return;}
         if(floatArt!=null){floatArt.close();floatArt=null;}
-        VehicleDash d=current.get();if(d==null||!d.resumed)mediaReceiver.stop();
+        VehicleDash d=current.get();if(d==null||!d.resumed)mediaStop();
+    }
+    /** The media receiver goes only when nobody needs the track: not the dashboard, not the window's music, not an outlet
+     *  (the phone shows the track and fills its art, B-1: on while the engine runs for the outlet). */
+    private static void mediaStop(){if(floatArt==null&&!(engineOn&&(CarOutlet.open||CarOutlet.btOpen)))mediaReceiver.stop();}
+    private static final MediaLine mediaLine=new MediaLine();private static long mediaAt;private static String artKey="";private static boolean artKept;
+    /** The outlet's track line (at most once a second) and the art the phone sent (main thread, engineMain). */
+    private static void mediaOut(long now){
+        ArtCache cache=ArtCache.shared;
+        for(Object[] a;(a=CarOutlet.artIn.poll())!=null;){String k=(String)a[0];byte[] img=(byte[])a[1];
+            MediaReceiver.keep(k,img);boolean shown=mediaState.fill(k,img);if(k.equals(artKey))artKept=true;mediaAt=0;
+            android.util.Log.i("VehicleDash","Media art from the phone: "+img.length+" B"+(shown?", shown":", kept"));}
+        if(CarOutlet.clients.get()==0||now-mediaAt<1000&&now>=mediaAt)return;mediaAt=now;
+        MediaState.Snapshot t=mediaState.snapshot(SystemClock.elapsedRealtime());String k=ArtCache.key(t.artist,t.title);
+        if(!k.equals(artKey)){artKey=k;artKept=cache!=null&&cache.has(k);}   // one look at the disk per track
+        CarOutlet.media(mediaLine.next(t,t.artworkBytes!=null||t.artworkUri.length()>0||artKept,now));
     }
     /** The track now for the floating window; asks its loader for the album art. */
     public static MediaState.Snapshot floatTrack(){MediaState.Snapshot t=mediaState.snapshot(SystemClock.elapsedRealtime());if(floatArt!=null)floatArt.request(t);return t;}
@@ -1150,7 +1167,7 @@ public final class VehicleDash extends View implements Runnable {
      *  behind (돌아가기, the home key) nobody draws it, and the view stays attached for the whole drive. */
     @Override protected void onWindowVisibilityChanged(int v){super.onWindowVisibilityChanged(v);if(v==VISIBLE)TbtReader.start();else TbtReader.stop();}
     protected void onAttachedToWindow() { super.onAttachedToWindow(); introStart=0; artwork.open();mediaReceiver.start(activity);TbtReader.start(); post(this); }
-    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaReceiver.stop();artwork.close();TbtReader.stop();super.onDetachedFromWindow(); }
+    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaStop();artwork.close();TbtReader.stop();super.onDetachedFromWindow(); }
     private boolean pickerSynced;
     public void run() {
         long delay=100;

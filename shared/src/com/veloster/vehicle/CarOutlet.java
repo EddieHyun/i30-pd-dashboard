@@ -75,6 +75,23 @@ public final class CarOutlet {
      *  once on connecting, then when it changes. A phone that does not know the line skips it (no protocol bump). */
     private static volatile String power;private static volatile int powerSeq;
     public static void power(String encoded){String l=encoded==null?null:"{\"power\":1,\"c\":\""+encoded+"\"}";if(l!=null&&!l.equals(power)){power=l;powerSeq++;}}
+    /** {"media":..} the track now (MediaLine), when it changes; a phone that does not know it skips it. */
+    private static volatile String media;private static volatile int mediaSeq;
+    public static void media(String line){if(line!=null&&!line.equals(media)){media=line;mediaSeq++;}}
+    /** Album art from the phone ({"cmd":"art","k":ArtCache.key,"o":offset,"n":total,"d":base64}, a few KB a part, the next part
+     *  after the ack): whole images for the main thread (VehicleDash: the cache and the playing track), {key, bytes}. */
+    public static final java.util.concurrent.ConcurrentLinkedQueue<Object[]> artIn=new java.util.concurrent.ConcurrentLinkedQueue<Object[]>();
+    private static final ArtCache.Parts ART=new ArtCache.Parts();
+    static String art(String line){
+        String k="";
+        try{java.util.Map<String,Object> j=SettingsBackup.parseJson(line);Object kk=j.get("k");k=kk instanceof String?(String)kk:"";
+            int o=((Number)j.get("o")).intValue(),n=((Number)j.get("n")).intValue();byte[] d=BtUpdate.unb64((String)j.get("d"));
+            byte[] img=ART.add(k,o,n,d);
+            if(img!=null){if(!ArtCache.image(img))throw new IllegalArgumentException("not an image");if(artIn.size()<4)artIn.add(new Object[]{k,img});}
+            StringBuilder b=new StringBuilder("{\"ack\":\"art\",\"k\":");MediaLine.json(b,k);
+            return b.append(",\"have\":").append(img!=null?n:o+d.length).append(",\"ok\":true}").toString();}
+        catch(RuntimeException e){StringBuilder b=new StringBuilder("{\"ack\":\"art\",\"k\":");MediaLine.json(b,k);return b.append(",\"ok\":false}").toString();}
+    }
     public static final java.util.concurrent.ConcurrentLinkedQueue<String> editCmds=new java.util.concurrent.ConcurrentLinkedQueue<String>();
     /** Answers no client is known for (an edit without a number id): the first client takes them. */
     public static final java.util.concurrent.ConcurrentLinkedQueue<String> replies=new java.util.concurrent.ConcurrentLinkedQueue<String>();
@@ -143,6 +160,7 @@ public final class CarOutlet {
             if(from!=null){java.util.regex.Matcher i=ID.matcher(line);
                 if(i.find())synchronized(routes){int id=nextId++;if(nextId>1000000000)nextId=1;routes.put(id,new Object[]{from,i.group(1)});line=line.substring(0,i.start(1))+id+line.substring(i.end(1));}}
             editCmds.add(line);return null;}   // answered from the main thread (reply)
+        if(c.equals("art"))return art(line);   // album art the phone found (MediaLine art:false)
         if(c.equals("up"))return BtUpdate.command(line);   // 폰으로 차 앱 업데이트 (BtUpdate)
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
@@ -162,7 +180,7 @@ public final class CarOutlet {
     public static void stream(final java.io.InputStream in,final OutputStream out,boolean bt)throws IOException{
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
-        int ts=-1,ms=-1,ps=-1;
+        int ts=-1,ms=-1,ps=-1,ds=-1;
         Thread rx=null;final Client me=new Client();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
@@ -176,6 +194,7 @@ public final class CarOutlet {
                 if(taxiSeq!=ts){ts=taxiSeq;String l=taxi;if(l!=null)send(out,l);}   // the meter: what the head unit counted
                 if(maintSeq!=ms){ms=maintSeq;String l=maint;if(l!=null)send(out,l);}   // 정비 records and change times
                 if(powerSeq!=ps){ps=powerSeq;String l=power;if(l!=null)send(out,l);}   // the learned curve
+                if(mediaSeq!=ds){ds=mediaSeq;String l=media;if(l!=null)send(out,l);}   // the track now
                 for(String r;(r=me.q.poll())!=null;)send(out,r);
                 for(String r;(r=replies.poll())!=null;)send(out,r);
                 if(s!=null&&s.seq!=sent){sent=s.seq;send(out,json(s));last=now;}

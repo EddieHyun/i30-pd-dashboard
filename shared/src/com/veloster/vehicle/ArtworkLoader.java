@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
-import android.media.MediaMetadataRetriever;
 import android.view.View;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -25,7 +24,7 @@ public final class ArtworkLoader {
         if(closed||track.artworkRevision==revision)return;
         revision=track.artworkRevision;
         String nextKey=track.source+"\n"+track.title;
-        if(!trackKey.equals(nextKey)||(track.artworkBytes==null && track.artworkUri.length()==0))bitmap=null;
+        if(!trackKey.equals(nextKey))bitmap=null;   // the same track keeps what it shows until the decoder has the next (its own art, or the kept one)
         trackKey=nextKey;pending=track;
         if(running)return;
         running=true;
@@ -42,10 +41,11 @@ public final class ArtworkLoader {
             }
             Bitmap decoded=null;
             try{
-                byte[] bytes=track.artworkBytes;
-                if(bytes==null && track.artworkUri.length()>0)bytes=read(track.artworkUri);
+                byte[] bytes=track.artworkBytes;String key=ArtCache.key(track.artist,track.title);ArtCache cache=ArtCache.shared;
+                if(bytes==null && track.artworkUri.length()>0)try{bytes=read(track.artworkUri);}catch(Exception e){android.util.Log.i("VehicleDash","Album artwork unavailable: "+e);}
                 decoded=decode(bytes);
-                if(decoded==null && "USB".equals(track.source) && track.artworkUri.length()>0)decoded=decode(embedded(track.artworkUri));
+                if(decoded!=null&&track.artworkBytes==null&&cache!=null)cache.put(key,bytes);   // a file the stock app may overwrite (iPod, CarPlay, USB): kept by track
+                if(decoded==null&&cache!=null)decoded=decode(cache.get(key));   // none from the stock app (or unreadable): the one kept for this track
             }catch(Exception e){android.util.Log.i("VehicleDash","Album artwork unavailable");}
             catch(OutOfMemoryError e){android.util.Log.i("VehicleDash","Album artwork exceeds decoder memory");}
             synchronized(this){if(!closed && track.artworkRevision==revision)bitmap=decoded;}
@@ -61,16 +61,6 @@ public final class ArtworkLoader {
         while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>512)options.inSampleSize*=2;
         options.inJustDecodeBounds=false;
         return BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
-    }
-    private byte[] embedded(String value)throws Exception{
-        Uri uri=Uri.parse(value);
-        if(uri.getScheme()!=null && !"file".equals(uri.getScheme()) && !"content".equals(uri.getScheme()))return null;
-        MediaMetadataRetriever retriever=new MediaMetadataRetriever();
-        try{
-            if(uri.getScheme()==null)retriever.setDataSource(value);else retriever.setDataSource(context,uri);
-            byte[] bytes=retriever.getEmbeddedPicture();
-            return bytes!=null && bytes.length<=2*1024*1024?bytes:null;
-        }finally{retriever.release();}
     }
     private byte[] read(String value)throws Exception{
         Uri uri=Uri.parse(value);

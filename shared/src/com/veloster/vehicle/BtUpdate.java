@@ -92,10 +92,10 @@ public final class BtUpdate {
         if(s.equals(sha)&&state.equals("recv")&&n==size){log("resume at "+have+" of "+size);return recv();}
         clear();
         String m=str(l,"man"),g=str(l,"sig");
-        if(m!=null||g!=null){   // the release bundle's signed manifest; neither: a file picked on the phone (BtInstall checks it without one)
-            byte[] man=unb64(m),sig=unb64(g);
-            if(man==null||sig==null||man.length>2048||sig.length>512)throw new IOException("잘못된 요청");
-            write(new File(dir,MAN),man);write(new File(dir,SIG),sig);}
+        byte[] man=unb64(m),sig=unb64(g);   // the release bundle's signed manifest, always (owner 12-09: no APK without it)
+        if(man==null||sig==null||man.length==0||sig.length==0)throw new IOException("서명 목록 없음 · 묶음 zip만");
+        if(man.length>2048||sig.length>512)throw new IOException("잘못된 요청");
+        write(new File(dir,MAN),man);write(new File(dir,SIG),sig);
         if(check.free(dir)<2*n+(8L<<20))throw new IOException("저장 공간 부족");   // the parts, then the installer's own copy
         check.first(dir,s,n);
         write(new File(dir,META),(s+"\n"+n+"\n").getBytes("US-ASCII"));new File(dir,PART).delete();

@@ -25,7 +25,7 @@ public final class PhoneBarTest {
                 check(b.x[i]>=l+PhoneBar.PAD-.01f&&b.x[i]+b.wd[i]<=w-r-PhoneBar.PAD+.01f,at+": piece "+i+" inside the safe area");
                 check(b.x[i]>=last-.01f,at+": piece "+i+" over "+prev);last=b.x[i]+b.wd[i];prev=i;}
             if(bat<0)for(int i=0;i<PhoneBar.N;i++)if(b.wd[i]>0)for(int j=0;j<PhoneBar.N;j++)
-                if(PhoneBar.PRI[j]<PhoneBar.PRI[i]&&b.wd[j]==0&&!(j==PhoneBar.GEAR&&in.gear.isEmpty())&&!(j==PhoneBar.SIGNAL&&link==1))check(false,at+": "+i+" kept but "+j+" (before it) dropped");
+                if(PhoneBar.PRI[j]<PhoneBar.PRI[i]&&b.wd[j]==0&&!(j==PhoneBar.GEAR&&in.gear.isEmpty())&&!(j==PhoneBar.MUSIC&&in.title.isEmpty())&&!(j==PhoneBar.SIGNAL&&link==1))check(false,at+": "+i+" kept but "+j+" (before it) dropped");
             all++;
             if(out!=null&&side==0&&bat<0){float dp=2.625f;int pw=Math.round(w*dp),ph=Math.round(h*dp);
                 BufferedImage img=new BufferedImage(pw,ph,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
@@ -39,6 +39,10 @@ public final class PhoneBarTest {
             for(int i=0;i<PhoneBar.N;i++)if(b1.tight==0?!PhoneBar.SPARE[i]&&i!=PhoneBar.BATT&&i!=PhoneBar.BPCT:i==PhoneBar.LINK||i==PhoneBar.SPEED||i==PhoneBar.MENU||i==PhoneBar.SET||i==PhoneBar.LOGO)check((w0[i]>0)==(b1.wd[i]>0),w+"dp link "+link+": the battery pushed out piece "+i+" "+java.util.Arrays.toString(w0)+" / "+java.util.Arrays.toString(b1.wd)+" tight "+b1.tight);
             check(b1.wd[PhoneBar.BPCT]==0||b1.wd[PhoneBar.BATT]>0,w+"dp: the percent only with the icon");}
         in.link=0;in.batt=85;in.speed=87;
+        int bat0=in.batt;in.title="Super Shy";in.artist="NewJeans";in.batt=-1;in.link=0;
+        check(PhoneBar.layout(in,850,48,0,0).wd[PhoneBar.MUSIC]>0,"the track on a wide bar");
+        check(PhoneBar.layout(in,850,48,0,0).wd[PhoneBar.METHOD]>0||PhoneBar.layout(in,850,48,0,0).wd[PhoneBar.PAGE]==0,"the page name goes before the track");
+        in.title="";in.artist="";in.batt=bat0;
         for(float w:new float[]{320,360,393,411,640,731,850,914}){PhoneBar bb=PhoneBar.layout(in,w,48,0,0);StringBuilder sb=new StringBuilder();for(int i=0;i<PhoneBar.N;i++)sb.append(bb.wd[i]>0?Math.round(bb.wd[i])+" ":"- ");System.out.println("battery at "+w+" dp: "+sb+" tight "+bb.tight);}
         for(float w:new float[]{300,320,340,360,393,411})for(int link=0;link<4;link++){in.link=link;PhoneBar bb=PhoneBar.layout(in,w,48,0,0);   // owner 2026-12-08: Mi A1 portrait is 360 dp
             check(bb.wd[PhoneBar.BATT]>0&&bb.wd[PhoneBar.LINK]>0&&bb.wd[PhoneBar.SPEED]>0&&bb.wd[PhoneBar.MENU]>0&&bb.wd[PhoneBar.SET]>0,w+" dp link "+link+": the battery, link, speed and both buttons");}

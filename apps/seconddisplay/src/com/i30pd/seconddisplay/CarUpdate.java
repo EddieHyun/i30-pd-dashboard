@@ -57,8 +57,6 @@ final class CarUpdate {
     static final class Bundle{byte[] man,sig;File apk;String sha,name;long size;}
     /** A release bundle (i30-usb-update.zip) rather than an APK. */
     static boolean isBundle(File f){try{java.util.zip.ZipFile z=new java.util.zip.ZipFile(f);try{return z.getEntry("i30-update/manifest.txt")!=null;}finally{z.close();}}catch(IOException e){return false;}}
-    /** A picked APK alone: no manifest (the car checks package, certificate and version itself). */
-    static Bundle apk(File f,String name)throws IOException{Bundle b=new Bundle();b.apk=f;b.size=f.length();b.sha=BtUpdate.sha256(f);b.name=name;return b;}
     static Bundle extract(File zip,File dir)throws IOException{
         Bundle b=new Bundle();dir.mkdirs();b.apk=new File(dir,"dashboard.apk");String file=null;
         java.util.zip.ZipFile z=new java.util.zip.ZipFile(zip);

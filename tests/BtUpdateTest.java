@@ -30,10 +30,8 @@ public final class BtUpdateTest {
             if(!UsbBundle.newer(d,installed,installedName))throw new IOException(d.version<installed?"낮은 판":"이미 같은 판 "+d.name);
             UsbBundle.require(b.signer.equals(signer),"the installed app is signed differently");
             return d;}
-        public void first(File dir,String sha,long size)throws Exception{if(!new File(dir,"manifest.txt").isFile())return;UsbBundle.App d=app(dir);if(!d.sha256.equals(sha)||d.bytes!=size)throw new IOException("서명 목록과 다른 파일");}
+        public void first(File dir,String sha,long size)throws Exception{UsbBundle.App d=app(dir);if(!d.sha256.equals(sha)||d.bytes!=size)throw new IOException("서명 목록과 다른 파일");}
         public String full(File dir)throws Exception{
-            if(!new File(dir,"manifest.txt").isFile()){   // a picked APK: BtInstall.bareCheck's signer rule (package and version need PackageManager)
-                if(!UsbBundle.apkSigner(new File(dir,"dashboard.apk")).equals(signer))throw new IOException("서명 다름");return "file";}
             UsbBundle.App d=app(dir);
             UsbBundle b=UsbBundle.verify(Files.readAllBytes(new File(dir,"manifest.txt").toPath()),Files.readAllBytes(new File(dir,"manifest.sig").toPath()),kp.getPublic());
             b.checkApk(new File(dir,"dashboard.apk"),d);return d.name;}
@@ -117,11 +115,10 @@ public final class BtUpdateTest {
         CarUpdate.Bundle bad=bundle(apk,"v1.29.6",6,kp.getPrivate(),signer);bad.sha="00".repeat(32);
         why=refused(phone,bad);check(why.equals("서명 목록과 다른 파일"),"a file the manifest does not name: "+why);
 
-        // 2b. a file picked on the phone (no manifest): our certificate goes through, another one is refused on the car
+        // 2b. an APK without the signed manifest (owner 12-09: bundles only): refused before any part, even with our certificate
         BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
-        check(phone.send(new Wire(phone,-1),CarUpdate.apk(apk,"v1.29.6"),10000).equals("park")&&BtUpdate.name().equals("file")&&!new File(dir,"manifest.txt").exists(),"picked APK, our certificate: checked");
-        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
-        why=refused(phone,CarUpdate.apk(theirs,"v1.29.6"));check(why.equals("서명 다름"),"picked APK signed by someone else: "+why);
+        CarUpdate.Bundle bare=bundle(apk,"v1.29.6",6,kp.getPrivate(),signer);bare.man=null;bare.sig=null;
+        why=refused(phone,bare);check(why.equals("서명 목록 없음 · 묶음 zip만")&&!new File(dir,"dashboard.apk").exists(),"APK without its manifest: "+why);
         // 3. a changed byte on the way (the end sha256 catches what the parts did not)
         BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
         CarUpdate.Bundle tamper=bundle(apk,"v1.29.6",6,kp.getPrivate(),signer);File copy=new File(tmp,"copy.apk");Files.copy(apk.toPath(),copy.toPath());

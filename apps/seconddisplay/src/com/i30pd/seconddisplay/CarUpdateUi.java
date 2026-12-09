@@ -181,23 +181,19 @@ final class CarUpdateUi {
     /** After the car installed it (all), or refused it (what was sent; the kept bundle stays). */
     private void clean(boolean all){File[] f=dir().listFiles();if(f!=null)for(File x:f)if(all||!x.getName().equals("bundle.zip"))x.delete();if(all)a.prefs.edit().remove("car_zip_ok").apply();}
 
-    /** 파일에서 보내기: the release bundle (i30-usb-update.zip: the car checks its signed manifest) or a dashboard APK (the car checks
-     *  package, certificate and version; its screen says 서명 목록 없음). Read on a thread, asked once, then sent. */
+    /** 파일에서 보내기: the release bundle only (i30-usb-update.zip: the car checks its signed manifest; a bare APK is refused,
+     *  owner 12-09). Read on a thread, asked once, then sent. */
     void picked(final android.net.Uri u){
         if(busy())return;
         work=new Thread("car-pick"){public void run(){
             File d=dir();d.mkdirs();final File f=new File(d,"picked.bin");
             try{InputStream in=a.getContentResolver().openInputStream(u);FileOutputStream o=new FileOutputStream(f);
                 try{byte[] b=new byte[65536];int n;long got=0;while((n=in.read(b))>0){got+=n;if(got>64L<<20)throw new IOException("크기 다름");o.write(b,0,n);}}finally{in.close();o.close();}
-                CarUpdate.Bundle b;
-                if(CarUpdate.isBundle(f)){b=CarUpdate.extract(f,d);f.delete();}
-                else{android.content.pm.PackageInfo p=a.getPackageManager().getPackageArchiveInfo(f.getPath(),0);
-                    if(p==null||!"com.veloster.dashboard".equals(p.packageName))throw new IOException("계기판 APK · 묶음 아님");
-                    File apk=new File(d,"picked.apk");apk.delete();if(!f.renameTo(apk))throw new IOException("저장 실패");
-                    b=CarUpdate.apk(apk,p.versionName);}
+                if(!CarUpdate.isBundle(f))throw new IOException("묶음 zip만");   // owner 12-09: the signed bundle only, no bare APK
+                CarUpdate.Bundle b=CarUpdate.extract(f,d);f.delete();
                 final CarUpdate.Bundle go=b;
                 a.runOnUiThread(new Runnable(){public void run(){Map<String,String> c=car;
-                    a.dlg("파일에서 보내기").setMessage((c==null?"":c.get("app")+" → ")+go.name+(go.man==null?" · "+com.veloster.vehicle.PhoneText.tr("서명 목록 없음 · 차에서 패키지 · 서명 · 판 확인"):"")+"\n"+String.format(Locale.US,"%.1f MB",go.size/1048576.0))
+                    a.dlg("파일에서 보내기").setMessage((c==null?"":c.get("app")+" → ")+go.name+"\n"+String.format(Locale.US,"%.1f MB",go.size/1048576.0))
                         .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){send(go);}}).setNegativeButton("취소",null).show();}});}
             catch(IOException|RuntimeException e){f.delete();msg="파일 · "+e.getMessage();refresh();}}};
         work.start();

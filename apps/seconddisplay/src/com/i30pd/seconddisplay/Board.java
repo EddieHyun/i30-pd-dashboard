@@ -424,6 +424,7 @@ final class Board extends View {
         in.clock=(a.cfg.clock12?String.valueOf((hh+11)%12+1):(hh<10?"0":"")+hh)+":"+(mm<10?"0":"")+mm;
         in.page=pageName();in.editing=editing;in.logo=com.veloster.vehicle.PitRenderer.headerLogo;in.logoN=com.veloster.vehicle.PitRenderer.headerLogoN;in.rec=a.recorder.on();
         in.batt=a.batt;in.charging=a.charging;
+        ArtFill m=a.art;boolean song=lk==0&&m!=null&&m.media!=null;in.title=song?m.title:"";in.artist=song?m.artist:"";in.art=song?m.art:null;   // 지금 재생: the car's track, live only
     }
     private static float val(Telemetry.Sample[] q,int i){return q!=null&&i<q.length&&q[i].valid&&!Float.isNaN(q[i].value)?Telemetry.displayValue(i,q[i].value):Float.NaN;}
     private void chrome(Canvas c,int w,int h,long now){

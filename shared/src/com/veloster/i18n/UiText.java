@@ -833,6 +833,7 @@ public final class UiText {
         EN.put("못 지움","Not deleted");
         EN.put("못 찾음","Car not found");
         EN.put("무기한","Forever");
+        EN.put("묶음 zip만","Bundle zip only");
         EN.put("묶음 깨짐","Bundle damaged");
         EN.put("묶음에","Bundle lacks");
         EN.put("묶음에 계기판 없음","No dashboard in the bundle");

@@ -105,6 +105,10 @@ final class SimCar {
                 if(st.equals("park")&&kmh<1){com.veloster.vehicle.BtUpdate.to("ask");askAt=now;send(out,com.veloster.vehicle.BtUpdate.status());}
                 else if(st.equals("ask")&&kmh>=1){com.veloster.vehicle.BtUpdate.to("park");send(out,com.veloster.vehicle.BtUpdate.status());}
                 else if(st.equals("ask")&&now-askAt>30000){com.veloster.vehicle.BtUpdate.result(true,com.veloster.vehicle.BtUpdate.name());for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);}}   // the owner taps 설치 on the car: 30 s here
+            {for(Object[] a;(a=CarOutlet.artIn.poll())!=null;){simArt.add((String)a[0]);android.util.Log.i("SimCar","art in "+((byte[])a[1]).length+" B");}   // the phone's art: kept, the line says so
+                int ti=(int)((now-t0)/40000%TRACKS.length);String[] tr=TRACKS[ti];   // a track every 40 s, over BT, no art of its own
+                if(ti!=simTrack){simTrack=ti;simMedia.mode(0x36);simMedia.update(1,true,tr[1],true,tr[0],true,0,true,200000,false,android.os.SystemClock.elapsedRealtime());simMedia.playback(1,1);}
+                String ml=simLine.next(simMedia.snapshot(android.os.SystemClock.elapsedRealtime()),simArt.contains(com.veloster.vehicle.ArtCache.key(tr[0],tr[1])),now);if(ml!=null)send(out,ml);}
             if(cfgSeq!=cs){cs=cfgSeq;Map<String,Object> c=cfg();String l=CarOutlet.cfgLine(c,sent);sent=c;if(l!=null)send(out,l);}
             if(now-lastMaint>=2000){lastMaint=now;String l=RemoteEdits.line(CAR,CarOutlet.SYNC);if(l!=null&&!l.equals(lastMaintLine)){lastMaintLine=l;send(out,l);}}
             long gap=m.equals("slow")?500:m.equals("fast")?33:81;
@@ -116,6 +120,10 @@ final class SimCar {
             Thread.sleep(10);
         }
     }
+    private static final String[][] TRACKS={{"NewJeans","Super Shy"},{"IU","Love wins all"},{"Kendrick Lamar","Not Like Us"}};
+    private static final com.veloster.vehicle.MediaState simMedia=new com.veloster.vehicle.MediaState();
+    private static final com.veloster.vehicle.MediaLine simLine=new com.veloster.vehicle.MediaLine();private static int simTrack=-1;
+    private static final java.util.Set<String> simArt=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     private static Map<String,Object> cfg(){synchronized(prefs){Map<String,Object> m=new TreeMap<String,Object>();
         for(Map.Entry<String,Object> e:prefs.entrySet())if(CarOutlet.synced(e.getKey()))m.put(e.getKey(),e.getValue());m.put("language","auto");return m;}}
     /** A broken line, one of: cut short, not JSON, NaN / huge / negative values, a value list too short or too long. */
