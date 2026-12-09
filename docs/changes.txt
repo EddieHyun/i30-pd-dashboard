@@ -16,8 +16,9 @@
 [car test-1209h] 2026-12-09
 업데이트 내역 · 업데이트 뒤 정차 때 한 번 | Update history · once after an update, when parked
 설정 → 진단 → 버전 줄: 최근 5개 버전 | Settings → DTC → version row: last 5
-폰 앱 0.24에서 차 업데이트 내역 보기 | Car update history in phone app 0.24
+폰 앱 0.25에서 차 업데이트 내역 보기 | Car update history in phone app 0.25
 블루투스 업데이트 창 문구: 판 → 버전 | Bluetooth update window: version, plainer words
+플로팅 단속 표시: 위 띠 대신 칸 하나 잠깐 대체 | Floating speed camera: one cell for a moment, no strip
 
 [car test-1209g] 2026-12-09
 폰 앱 0.21 '내 차' 번호판 = 차 설정 글자 | Phone app 0.21 My Car plate follows the car's setting
@@ -46,10 +47,13 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
-[phone 0.24] 2026-12-09
+[phone 0.25] 2026-12-09
 업데이트 내역 · 업데이트 뒤 첫 실행에 한 번 | Update history · once on the first start after an update
 설정 → 업데이트 → 업데이트 내역: 최근 5개 버전 | Settings → Update → Update history: last 5
 차 업데이트 뒤 '설치됨' 아래 차 업데이트 내역 | Car update history under 'Installed'
+
+[phone 0.24] 2026-12-09
+플로팅 설정에 단속 표시 칸 (끔 · 칸 · 맨 아래 칸) | Floating: speed camera cell (off · a cell · the bottom one)
 
 [phone 0.23] 2026-12-09
 화면 용어 정리: 판 → 버전 등 흔한 말로 | Plainer words on screen: version and more
