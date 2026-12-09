@@ -969,6 +969,7 @@ public final class UiText {
         EN.put("보내는 중","Sending");
         EN.put("보내지 않음","Not sent");
         EN.put("보낼 것","To send");
+        EN.put("보낼 수 없음","Cannot send");
         EN.put("보냄","Sent");
         EN.put("보냄 · 정차 시 적용","Sent · applied when stopped");
         EN.put("보정 토크","Corrected torque");
@@ -1118,6 +1119,7 @@ public final class UiText {
         EN.put("서명 목록 없음","no signed list");
         EN.put("서명 목록과 다른 파일","Not the file the signed list names");
         EN.put("서명 불일치 · 배포 파일 다시 받기","Signature mismatch · download again");
+        EN.put("서명 확인 실패","Signature check failed");
         EN.put("서비스 없음","No service");
         EN.put("서울","Seoul");
         EN.put("서킷","Circuit");
@@ -1986,6 +1988,7 @@ public final class UiText {
         EN.put("차로 변경","Change lane");
         EN.put("차로 보내기","Send to car");
         EN.put("차를 팔거나 넘기기 전에\n\n삭제:\n· i30 계기판 앱과 설정 · 기록\n· 내 앱과 설정\n\n되돌림:\n· ☆ 버튼 원래 기능\n· 가장자리 바로가기 버튼 끔\n\n다시 쓰려면 설치기로 설치","Before selling or handing over the car\n\nRemoved:\n· the i30 dashboard app, its settings and records\n· My Apps and its settings\n\nPut back:\n· the ☆ button's own function\n· the edge shortcut button off\n\nTo use again, install with the installer");
+        EN.put("차보다 옛 판","Older than the car's build");
         EN.put("차속 · 공회전 제어 · 보조 입력","Vehicle speed · idle control · auxiliary inputs");
         EN.put("차속 몰라 미룸","speed unknown, postponed");
         EN.put("차속 센서 범위·성능 이상","Vehicle speed sensor range/performance");

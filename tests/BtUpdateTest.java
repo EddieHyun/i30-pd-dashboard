@@ -2,6 +2,7 @@ package com.i30pd.seconddisplay;
 
 import com.veloster.carplayhub.usb.UsbBundle;
 import com.veloster.vehicle.BtUpdate;
+import com.veloster.vehicle.BuildOrder;
 import com.veloster.vehicle.CarOutlet;
 import java.io.File;
 import java.io.IOException;
@@ -15,7 +16,9 @@ import java.util.List;
 /** 폰으로 차 앱 업데이트: the phone's sender (CarUpdate) against the car's receiver (BtUpdate) through the outlet's command path,
  *  with the car's checks done as BtInstall does them (UsbBundle: the signed manifest, the newer rule, the APK's signer).
  *  Base64, parts in order, a cut link resumed from what the car has, the end sha256, a manifest signed with another key, a
- *  lower versionCode, an APK signed by someone else, too little space, the speed test, and the release info. */
+ *  lower versionCode, an APK signed by someone else, too little space, the speed test, and the release info.
+ *  The wrong file (owner 12-09): an older test build under the same versionCode is refused by the car (by its name before any
+ *  part, by its commit time after the last), and the phone, asking the same rule, does not send it at all. */
 public final class BtUpdateTest {
     static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static KeyPair kp,other;static File carDir;
@@ -27,7 +30,9 @@ public final class BtUpdateTest {
         UsbBundle.App app(File dir)throws Exception{
             UsbBundle b=UsbBundle.verify(Files.readAllBytes(new File(dir,"manifest.txt").toPath()),Files.readAllBytes(new File(dir,"manifest.sig").toPath()),kp.getPublic());
             b.checkDevice("pd_kr",17);UsbBundle.App d=b.apps.get(0);
-            if(!UsbBundle.newer(d,installed,installedName))throw new IOException(d.version<installed?"낮은 판":"이미 같은 판 "+d.name);
+            String no=BuildOrder.refuse(installedName,installed,BtUpdate.appBuilt,d.name,d.version,BuildOrder.built(new File(dir,"dashboard.apk")));   // no file yet: 0, the names
+            if(no==null&&!UsbBundle.newer(d,installed,installedName))no="이미 같은 판 "+d.name;
+            if(no!=null)throw new IOException(no);
             UsbBundle.require(b.signer.equals(signer),"the installed app is signed differently");
             return d;}
         public void first(File dir,String sha,long size)throws Exception{UsbBundle.App d=app(dir);if(!d.sha256.equals(sha)||d.bytes!=size)throw new IOException("서명 목록과 다른 파일");}
@@ -52,14 +57,17 @@ public final class BtUpdateTest {
     }
 
     static byte[] sign(java.security.PrivateKey k,byte[] d)throws Exception{Signature s=Signature.getInstance("SHA256withRSA");s.initSign(k);s.update(d);return s.sign();}
-    static File signedApk(File dir,String alias,String pass)throws Exception{
-        File jar=new File(dir,alias+".apk");
+    static File signedApk(File dir,String alias,String pass)throws Exception{return signedApk(dir,alias,pass,alias,0);}
+    /** built: the commit time the APK carries (assets/built, as scripts/build.py puts it); 0: none, a build before 12-09. */
+    static File signedApk(File dir,String alias,String pass,String name,long built)throws Exception{
+        File jar=new File(dir,name+".apk");
         java.util.jar.JarOutputStream o=new java.util.jar.JarOutputStream(new java.io.FileOutputStream(jar));
         java.util.Random r=new java.util.Random(3);byte[] dex=new byte[100000];r.nextBytes(dex);   // ~17 parts: not a multiple of PART
         o.putNextEntry(new java.util.zip.ZipEntry("AndroidManifest.xml"));o.write("<manifest/>".getBytes("UTF-8"));o.closeEntry();
+        if(built>0){o.putNextEntry(new java.util.zip.ZipEntry(BuildOrder.BUILT));o.write(Long.toString(built).getBytes("US-ASCII"));o.closeEntry();}
         o.putNextEntry(new java.util.zip.ZipEntry("classes.dex"));o.write(dex);o.closeEntry();o.close();
         String bin=System.getProperty("java.home")+File.separator+"bin"+File.separator;File ks=new File(dir,alias+".jks");
-        run(bin+"keytool","-genkeypair","-keystore",ks.getPath(),"-storepass",pass,"-keypass",pass,"-alias",alias,"-keyalg","RSA","-keysize","2048","-dname","CN="+alias,"-validity","3650");
+        if(!ks.isFile())run(bin+"keytool","-genkeypair","-keystore",ks.getPath(),"-storepass",pass,"-keypass",pass,"-alias",alias,"-keyalg","RSA","-keysize","2048","-dname","CN="+alias,"-validity","3650");
         run(bin+"jarsigner","-keystore",ks.getPath(),"-storepass",pass,"-sigalg","SHA256withRSA","-digestalg","SHA-256",jar.getPath(),alias);
         return jar;
     }
@@ -68,7 +76,7 @@ public final class BtUpdateTest {
         try(java.util.jar.JarFile j=new java.util.jar.JarFile(apk,true)){java.util.jar.JarEntry e=j.getJarEntry("classes.dex");j.getInputStream(e).readAllBytes();
             return UsbBundle.hex(java.security.MessageDigest.getInstance("SHA-256").digest(e.getCertificates()[0].getEncoded()));}}
     static CarUpdate.Bundle bundle(File apk,String name,int code,java.security.PrivateKey key,String signerSha)throws Exception{
-        CarUpdate.Bundle b=new CarUpdate.Bundle();b.apk=apk;b.size=apk.length();b.sha=BtUpdate.sha256(apk);b.name=name;
+        CarUpdate.Bundle b=new CarUpdate.Bundle();b.apk=apk;b.size=apk.length();b.sha=BtUpdate.sha256(apk);b.name=name;b.code=code;b.built=BuildOrder.built(apk);
         b.man=("I30USB1\nrelease="+name+"\nproduct=pd_kr\nsdk=17\nsigner="+signerSha+"\napp=com.veloster.dashboard,"+code+","+b.size+","+b.sha+",dashboard.apk,"+name+"\n").getBytes("US-ASCII");
         b.sig=sign(key,b.man);return b;
     }
@@ -103,6 +111,7 @@ public final class BtUpdateTest {
         check(BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"the car's file is the APK");
         check(BtUpdate.command("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size+",\"man\":\"\",\"sig\":\"\"}").startsWith("{\"up\":\"park\""),"the same file again: where it stands");
         BtUpdate.to("ask");BtUpdate.to("install");BtUpdate.result(true,"v1.29.6");
+        Thread.sleep(60);   // the result's line goes through the wires' pumps (5 ms naps, 16 on Windows): not into the next send as its answer
         BtUpdate.init(dir,CAR);check(BtUpdate.status().startsWith("{\"up\":\"done\",\"name\":\"v1.29.6\"")&&!new File(dir,"dashboard.apk").exists(),"the result survives a restart, the files go: "+BtUpdate.status());
 
         // 2. refusals: each reaches the phone with its reason, nothing is left on the car
@@ -114,6 +123,34 @@ public final class BtUpdateTest {
         free=1000;why=refused(phone,b);free=Long.MAX_VALUE;check(why.equals("저장 공간 부족"),"no space: "+why);
         CarUpdate.Bundle bad=bundle(apk,"v1.29.6",6,kp.getPrivate(),signer);bad.sha="00".repeat(32);
         why=refused(phone,bad);check(why.equals("서명 목록과 다른 파일"),"a file the manifest does not name: "+why);
+
+        // 2a. the wrong file under the same versionCode (owner 12-09): the car has a test build, an older test or the same one comes
+        installedName=BtUpdate.appName="test-1209-2d37e430";BtUpdate.appBuilt=T+15*3600;
+        File early=signedApk(tmp,"ours","pass123","early",T+9*3600),late=signedApk(tmp,"ours","pass123","late",T+20*3600),undated=signedApk(tmp,"ours","pass123","undated",0);
+        check(BtUpdate.status().contains("\"app\":\"test-1209-2d37e430\",\"code\":6,\"apk\":\""+"11".repeat(32)+"\",\"built\":"+(T+15*3600)),"the car says its commit time: "+BtUpdate.status());
+        CarUpdate.Bundle old=bundle(undated,"test-1201-0123abcd",6,kp.getPrivate(),signer);
+        why=refused(phone,old);check(why.equals("차보다 옛 판"),"an older test build (by its name): "+why);
+        synchronized(logs){check(!logs.contains("BTUP begin "+old.size+" B"),"refused before any part");}
+        CarUpdate.Bundle sameDay=bundle(early,"test-1209-8669809d",6,kp.getPrivate(),signer);
+        why=refused(phone,sameDay);check(why.equals("차보다 옛 판"),"an older test build of the same day (by its commit time, once the car has the file): "+why);
+        why=refused(phone,bundle(late,"test-1209-2d37e430",6,kp.getPrivate(),signer));check(why.equals("이미 같은 판 test-1209-2d37e430"),"the same build: "+why);
+        why=refused(phone,bundle(early,"v1.29.6",6,kp.getPrivate(),signer));check(why.equals("차보다 옛 판"),"an older release onto a test build: "+why);
+        // the phone asks the same rule with what the car said of itself, before it sends anything
+        java.util.Map<String,String> car=new java.util.HashMap<String,String>();
+        check("차에서 받기 안 됨".equals(CarUpdate.refuse(null,sameDay))&&"차에서 받기 안 됨".equals(CarUpdate.refuse(car,sameDay)),"a car that says nothing of itself");
+        car.put("app","test-1209-2d37e430");car.put("code","6");car.put("apk","11".repeat(32));car.put("built",Long.toString(T+15*3600));
+        check("차보다 옛 판".equals(CarUpdate.refuse(car,old))&&"차보다 옛 판".equals(CarUpdate.refuse(car,sameDay)),"the phone: an older test build, by name and by commit time");
+        check("이미 같은 판 test-1209-2d37e430".equals(CarUpdate.refuse(car,bundle(late,"test-1209-2d37e430",6,kp.getPrivate(),signer))),"the phone: the same build");
+        check("낮은 판".equals(CarUpdate.refuse(car,bundle(late,"test-1210-89abcdef",5,kp.getPrivate(),signer))),"the phone: a lower versionCode");
+        CarUpdate.Bundle next=bundle(late,"test-1209-fedcba98",6,kp.getPrivate(),signer);
+        check(CarUpdate.refuse(car,next)==null,"the phone: a newer test build of the same day goes");
+        car.put("apk",next.sha);check("이미 같은 판 test-1209-fedcba98".equals(CarUpdate.refuse(car,next)),"the phone: the very APK the car has");
+        String went=phone.send(new Wire(phone,-1),next,10000);check(went.equals("park")&&BtUpdate.name().equals("test-1209-fedcba98"),"the newer one: taken, checked, waits for 정차: "+went);
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        installedName=BtUpdate.appName="v1.29.5";BtUpdate.appBuilt=0;
+        why=refused(phone,bundle(early,"v1.29.4",6,kp.getPrivate(),signer));check(why.equals("차보다 옛 판"),"an older release onto a release: "+why);
+        went=phone.send(new Wire(phone,-1),bundle(early,"test-1201-0123abcd",6,kp.getPrivate(),signer),10000);check(went.equals("park"),"a test build onto a release: never held back: "+went);
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
 
         // 2b. an APK without the signed manifest (owner 12-09: bundles only): refused before any part, even with our certificate
         BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
@@ -136,25 +173,45 @@ public final class BtUpdateTest {
         CarUpdate.Rel rel=CarUpdate.parse(json,false);
         check(rel!=null&&rel.title.equals("v1.29.6")&&rel.apkSha.equals("ac".repeat(32))&&rel.zipSha.equals("d9".repeat(32))&&rel.zipSize==20514079&&rel.zipUrl.endsWith("/v1.29.6/"+CarUpdate.ZIP),"release read");
         check(CarUpdate.parse(json,true).title.equals("테스트 · 2026-12-08"),"test: its APK's date");
-        check(CarUpdate.newer(rel.apkSha,null,"11".repeat(32),"v1.29.5")&&!CarUpdate.newer(rel.apkSha,null,"ac".repeat(32),"v1.29.5")&&!CarUpdate.newer(rel.apkSha,null,null,null),"newer = another APK than the car's");
-        check(!CarUpdate.newer(rel.apkSha,"v1.29.5","11".repeat(32),"v1.29.6")&&CarUpdate.newer(rel.apkSha,"test-1209-28d9ac65","11".repeat(32),"v1.29.6")&&CarUpdate.newer(rel.apkSha,"v1.29.6","11".repeat(32),"test-1209-28d9ac65"),"two release names: only a later one; a test build either way");
-        rel.name="v1.29.6";CarUpdate.Rel back=CarUpdate.Rel.load(rel.save());
-        check(back!=null&&back.name.equals("v1.29.6")&&back.zipSize==rel.zipSize&&back.zipSha.equals(rel.zipSha)&&back.zipUrl.equals(rel.zipUrl)&&back.title.equals("v1.29.6"),"kept release (offline compare) reads back");
+        check(CarUpdate.newer(rel.apkSha,null,0,"11".repeat(32),"v1.29.5",0)&&!CarUpdate.newer(rel.apkSha,null,0,"ac".repeat(32),"v1.29.5",0)&&!CarUpdate.newer(rel.apkSha,null,0,null,null,0),"newer = another APK than the car's");
+        check(!CarUpdate.newer(rel.apkSha,"v1.29.5",0,"11".repeat(32),"v1.29.6",0)&&CarUpdate.newer(rel.apkSha,"test-1209-28d9ac65",0,"11".repeat(32),"v1.29.6",0)&&CarUpdate.newer(rel.apkSha,"v1.29.6",0,"11".repeat(32),"test-1209-28d9ac65",0),"two release names: only a later one; a test build onto a release; a release onto a test build of no known time");
+        check(!CarUpdate.newer(rel.apkSha,"test-1209-8669809d",T+9*3600,"11".repeat(32),"test-1209-2d37e430",T+15*3600)&&CarUpdate.newer(rel.apkSha,"test-1209-2d37e430",T+15*3600,"11".repeat(32),"test-1209-8669809d",T+9*3600)
+            &&!CarUpdate.newer(rel.apkSha,"test-1205-0123abcd",0,"11".repeat(32),"test-1209-2d37e430",0)&&!CarUpdate.newer(rel.apkSha,"test-1209-2d37e430",0,"11".repeat(32),"test-1209-2d37e430",0),"the test release is not a new build for a car with a later test build, or with that very name");
+        rel.name="v1.29.6";rel.built=T;CarUpdate.Rel back=CarUpdate.Rel.load(rel.save());
+        check(back!=null&&back.name.equals("v1.29.6")&&back.built==T&&back.zipSize==rel.zipSize&&back.zipSha.equals(rel.zipSha)&&back.zipUrl.equals(rel.zipUrl)&&back.title.equals("v1.29.6"),"kept release (offline compare) reads back");
+        back=CarUpdate.Rel.load(rel.save().substring(0,rel.save().lastIndexOf('\n')));check(back!=null&&back.name.equals("v1.29.6")&&back.built==0,"a release kept by a phone app before 0.19 (six lines): read, no commit time");
         check(CarUpdate.Rel.load(rel.save().replace(CarUpdate.DL,"https://evil.example/"))==null&&CarUpdate.Rel.load("x")==null,"a kept release from elsewhere: dropped");
         check(CarUpdate.parse(json.replace(CarUpdate.DL,"https://evil.example/"),false)==null,"a bundle from another host refused");
         check(CarUpdate.parse(json.replace("sha256:d9","md5:d9"),false)==null&&CarUpdate.parse("<html>",false)==null,"no digest, not json: null");
 
-        // 6. the bundle: manifest, signature and the dashboard out of the zip, its sha256 checked
-        File zip=new File(tmp,"b.zip");
-        try(java.util.zip.ZipOutputStream z=new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(zip))){
-            z.putNextEntry(new java.util.zip.ZipEntry("i30-update/manifest.txt"));z.write(b.man);z.putNextEntry(new java.util.zip.ZipEntry("i30-update/manifest.sig"));z.write(b.sig);
-            z.putNextEntry(new java.util.zip.ZipEntry("i30-update/dashboard.apk"));z.write(Files.readAllBytes(apk.toPath()));}
+        // 6. the bundle: manifest, signature and the dashboard out of the zip; the signature, the dashboard's line and the APK's
+        // sha256 checked on the phone, the build's name, versionCode and commit time read for the question
+        File zip=zip(tmp,"b.zip",b.man,b.sig,apk);
         check(CarUpdate.isBundle(zip)&&!CarUpdate.isBundle(apk),"bundle or APK");
-        CarUpdate.Bundle x=CarUpdate.extract(zip,new File(tmp,"x"));
-        check(x.sha.equals(b.sha)&&x.name.equals("v1.29.6")&&java.util.Arrays.equals(x.man,b.man)&&BtUpdate.sha256(x.apk).equals(b.sha),"bundle extracted");
+        CarUpdate.Bundle x=CarUpdate.extract(zip,new File(tmp,"x"),kp.getPublic());
+        check(x.sha.equals(b.sha)&&x.name.equals("v1.29.6")&&x.code==6&&x.built==0&&java.util.Arrays.equals(x.man,b.man)&&BtUpdate.sha256(x.apk).equals(b.sha),"bundle extracted");
+        x=CarUpdate.extract(zip(tmp,"n.zip",next.man,next.sig,late),new File(tmp,"x"),kp.getPublic());
+        check(x.name.equals("test-1209-fedcba98")&&x.code==6&&x.built==T+20*3600,"its commit time out of the APK: "+x.built);
+        check(broken(zip,other.getPublic()).equals("서명 확인 실패"),"a manifest signed with another key");
+        byte[] forged=new String(b.man,"US-ASCII").replace("v1.29.6","v1.99.9").getBytes("US-ASCII");
+        check(broken(zip(tmp,"f.zip",forged,b.sig,apk),kp.getPublic()).equals("서명 확인 실패"),"a manifest changed after signing");
+        check(broken(zip(tmp,"s.zip",b.man,null,apk),kp.getPublic()).equals("서명 목록 없음"),"no signature");
+        byte[] hubOnly=new String(b.man,"US-ASCII").replace("com.veloster.dashboard","com.veloster.carplayhub").getBytes("US-ASCII");
+        check(broken(zip(tmp,"h.zip",hubOnly,sign(kp.getPrivate(),hubOnly),apk),kp.getPublic()).equals("묶음에 계기판 없음"),"another package only");
+        check(broken(zip(tmp,"t.zip",b.man,b.sig,theirs),kp.getPublic()).equals("묶음 깨짐"),"another APK than the manifest names");
         check(phone.eta()>=-1&&phone.gaps()!=null,"screen numbers");
         System.out.println("PASS: BtUpdateTest");
     }
+    static final long T=1796774400L;   // 2026-12-09 00:00 UTC
+    static File zip(File dir,String name,byte[] man,byte[] sig,File apk)throws Exception{
+        File zip=new File(dir,name);
+        try(java.util.zip.ZipOutputStream z=new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(zip))){
+            z.putNextEntry(new java.util.zip.ZipEntry("i30-update/manifest.txt"));z.write(man);
+            if(sig!=null){z.putNextEntry(new java.util.zip.ZipEntry("i30-update/manifest.sig"));z.write(sig);}
+            z.putNextEntry(new java.util.zip.ZipEntry("i30-update/dashboard.apk"));z.write(Files.readAllBytes(apk.toPath()));}
+        return zip;
+    }
+    static String broken(File zip,java.security.PublicKey key){try{CarUpdate.extract(zip,new File(zip.getParentFile(),"x"),key);return "taken";}catch(IOException e){return e.getMessage();}}
     static String refused(CarUpdate phone,CarUpdate.Bundle b)throws Exception{
         try{String s=phone.send(new Wire(phone,-1),b,10000);return "not refused: "+s;}
         catch(CarUpdate.Refused e){String[] left=carDir.list();

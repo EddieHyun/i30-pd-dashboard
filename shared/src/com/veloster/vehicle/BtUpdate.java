@@ -22,21 +22,23 @@ import java.util.regex.Pattern;
  *  {"cmd":"up","a":"echo","o":..,"n":..} → {"up":"echo","o":..,"d":..}: the speed test back to the phone
  *  </pre>
  *  States: idle, recv (have), check (sha256 and signatures), park (checked, waits for 정차), ask (the car's screen asks),
- *  install, done (name), fail (why). The state (with this app's name, versionCode and APK sha256) goes to every client when it
+ *  install, done (name), fail (why). The state (with this app's name, versionCode, APK sha256 and commit time: app, code,
+ *  apk, built) goes to every client when it
  *  connects (CarOutlet.stream), so a result made before a restart (the install ends this process) reaches the phone. */
 public final class BtUpdate {
     private BtUpdate(){}
     /** The car's checks (BtInstall). first: the signed manifest names this sha and size as a dashboard newer than the one
-     *  installed and signed as it is (before any part comes); full: the received APK as well (its sha256, signer, package,
-     *  version). Each throws with the reason the phone shows. free: bytes free where the parts go. */
+     *  installed (BuildOrder, by the names) and signed as it is (before any part comes); full: the received APK as well (its
+     *  sha256, signer, package, version, and newer by its commit time). Each throws with the reason the phone shows. free: bytes free where the parts go. */
     public interface Check{void first(File dir,String sha,long size)throws Exception;String full(File dir)throws Exception;long free(File dir);}
     public static final String MAN="manifest.txt",SIG="manifest.sig",PART="apk.part",META="meta.txt",RESULT="result.txt";
     /** A part is at most this (raw bytes): its line, base64, stays under CarOutlet.readLine's 16 KB. */
     public static final int MAX_PART=8192;
     static File dir;static Check check;
     static String state="idle",why="",name="";static long size,have;static String sha;
-    /** This app as installed (BtInstall): versionName, versionCode, APK sha256 (null until hashed). */
-    public static volatile String appName="",appSha;public static volatile int appCode;
+    /** This app as installed (BtInstall): versionName, versionCode, APK sha256 (null until hashed), its commit time
+     *  (BuildOrder.built: 0 for a build before 12-09 or until read). */
+    public static volatile String appName="",appSha;public static volatile int appCode;public static volatile long appBuilt;
     private static long probeHave,probeT0,partT0,echoT0;
 
     /** The car side starts it once a process: where the parts go, the checks, and a result left by the last process. */
@@ -56,6 +58,7 @@ public final class BtUpdate {
         if(state.equals("done")||state.equals("park")||state.equals("ask")||state.equals("install"))b.append(",\"name\":").append(q(name));
         b.append(",\"app\":").append(q(appName)).append(",\"code\":").append(appCode);
         if(appSha!=null)b.append(",\"apk\":\"").append(appSha).append('"');
+        if(appBuilt>0)b.append(",\"built\":").append(appBuilt);
         return b.append('}').toString();
     }
     private static String q(String s){StringBuilder b=new StringBuilder("\"");for(char c:(s==null?"":s).toCharArray()){if(c=='"'||c=='\\')b.append('\\');if(c>=0x20)b.append(c);}return b.append('"').toString();}
