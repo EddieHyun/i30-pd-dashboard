@@ -53,8 +53,8 @@ public final class HeaderTabs {
         int cur=current>=0&&current<ids.length?ids[current]:-1;
         if(cur>=0&&(cur!=snapped||current!=snappedAt||RIGHT!=snappedR)){   // a new current screen, or its tab moved (it left the favourites: now last): bring it fully into view, once
             snapped=cur;snappedAt=current;snappedR=RIGHT;flingV=0;
-            float l=xRel(current),r=l+w[current];
-            if(l<0)scrollTo(scroll+l);else if(r>RIGHT-LEFT)scrollTo(scroll+r-(RIGHT-LEFT));
+            float l=xRel(current),r=l+w[current],a=current>0?ARROW:0,b=current<ids.length-1?ARROW:0;   // clear of the arrow that shows when tabs lie past it
+            if(l<a)scrollTo(scroll+l-a);else if(r>RIGHT-LEFT-b)scrollTo(scroll+r-(RIGHT-LEFT-b));
         }
     }
     public int count(){return ids.length;}
@@ -70,10 +70,16 @@ public final class HeaderTabs {
     public void scrollTo(float v){scroll=Math.max(0,Math.min(maxScroll(),v));}
     public boolean moreLeft(){return scroll>0.5f;}
     public boolean moreRight(){return scroll<maxScroll()-0.5f;}
+    /** A strip end with more tabs past it keeps ARROW for its chevron (◀ ▶): the tabs are clipped short of it, and the
+     *  current tab is brought into view clear of it (owner 12-10: the ◀ sat on the current tab with the logo on). */
+    public static final float ARROW=14;
+    /** Where the tabs show: the strip less the arrows' zones. */
+    public float visL(){return LEFT+(moreLeft()?ARROW:0);}
+    public float visR(){return RIGHT-(moreRight()?ARROW:0);}
 
-    /** Tab under the point, or -1; only the part of a tab visible inside the strip counts. */
+    /** Tab under the point, or -1; only the part of a tab visible inside the strip counts (not under an arrow). */
     public int hit(float x,float y){
-        if(!inStrip(x,y))return -1;
+        if(!inStrip(x,y)||x<visL()||x>visR())return -1;
         for(int i=0;i<ids.length;i++){float l=x(i);if(x>=l&&x<=l+w[i])return i;}
         return -1;
     }
