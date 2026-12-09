@@ -64,7 +64,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/GearRatios.java",
                ROOT / "shared/src/com/veloster/vehicle/ArcadeGame.java",
                ROOT / "shared/src/com/veloster/vehicle/SpeedCal.java",
-               ROOT / "shared/src/com/veloster/vehicle/CarEngine.java",
+               ROOT / "shared/src/com/veloster/vehicle/CarEngine.java", ROOT / "shared/src/com/veloster/vehicle/ColdRpm.java",
                ROOT / "shared/src/com/veloster/vehicle/InputLog.java",
                ROOT / "shared/src/com/veloster/vehicle/CarOutlet.java", ROOT / "shared/src/com/veloster/vehicle/BtUpdate.java",
                ROOT / "shared/src/com/veloster/vehicle/SettingsBackup.java",

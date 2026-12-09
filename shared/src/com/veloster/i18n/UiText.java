@@ -102,6 +102,7 @@ public final class UiText {
         EN.put("5단 기어비 불일치","Incorrect 5th gear ratio");
         EN.put("5도 위로","Up a fifth");
         EN.put("5분","5 min");
+        EN.put("60 °C 아래 한계 · 이름을 누르면 기본값","Limit below 60 °C · tap the name for the default");
         EN.put("60초","60 s");
         EN.put("7일","7 days");
         EN.put("80→120 km/h","80→120 km/h");
@@ -433,6 +434,10 @@ public final class UiText {
         EN.put("글꼴 열기 실패","Could not open the font");
         EN.put("글꼴 적용","Apply font");
         EN.put("글꼴 파일이 없어졌습니다: ","The font file is gone: ");
+        EN.put("글꼴 팩","Font pack");
+        EN.put("글꼴 팩 · 내비에 설치됨","Font pack · installed");
+        EN.put("글꼴 팩 파일이 다릅니다: ","Font pack file differs: ");
+        EN.put("글꼴 팩 필요","Font pack needed");
         EN.put("글꼴을 바꾸지 못했습니다: ","Could not change the font: ");
         EN.put("글꼴을 찾는 중…","Looking for fonts…");
         EN.put("급가속","Hard acceleration");
@@ -569,7 +574,10 @@ public final class UiText {
         EN.put("냉각수온 센서 범위·성능 이상","Coolant temperature sensor range/performance");
         EN.put("냉각수온 센서 회로 낮음","Coolant temperature sensor circuit low");
         EN.put("냉각수온 센서 회로 높음","Coolant temperature sensor circuit high");
+        EN.put("냉간","Cold");
+        EN.put("냉간 RPM","Cold rpm");
         EN.put("냉간 시동","Cold starts");
+        EN.put("냉간 한계","Cold limit");
         EN.put("너무 큼","Too big");
         EN.put("넓은 번호판 (3D)","Wide plate (3D)");
         EN.put("넘는 동안 반복해서 울림 · 이름을 누르면 끔 / 105","Rings while over it · tap the name for off / 105");
@@ -1397,6 +1405,7 @@ public final class UiText {
         EN.put("엔진·변속기·제동·조향·에어백·바디 (읽기만)","Engine, transmission, brakes, steering, airbag, body (read only)");
         EN.put("엔진오일 · 필터","Engine oil · filter");
         EN.put("엔진음","Engine mix");
+        EN.put("엔진이 찰 때 RPM 게이지에 선 · 유온 우선 · 80 °C면 사라짐","Line on the rpm gauges while the engine is cold · oil first · gone at 80 °C");
         EN.put("여러 실린더 / 무작위 실화 감지","Multiple cylinder / random misfire detected");
         EN.put("역대","All-time");
         EN.put("연결","Connection");
@@ -2212,6 +2221,7 @@ public final class UiText {
         EN.put("파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨","For a Pi or PC · while set, the USB CarPlay dongle stops working at every start");
         EN.put("파이어리 레드","Fiery Red");
         EN.put("파일","File");
+        EN.put("파일 · 서명 목록 없음","File · no signature list");
         EN.put("파일 고르기 없음","No file picker");
         EN.put("파일 확인 실패","File check failed");
         EN.put("파일에서 보내기","Send from file");

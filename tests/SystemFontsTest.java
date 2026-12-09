@@ -187,22 +187,25 @@ public class SystemFontsTest {
             check(code==0&&out.contains("VN_FONT_RESTORED")&&read(new File(etc,"system_fonts.xml")).equals(asta),"restore script: "+out);
         }finally{delete(root);}
         // the fonts inside the app: present, unchanged, full Hangul, the family and weights the catalog says
-        File assets=new File(System.getProperty("vn.root","."),"apps/dashboard/assets/fonts");
+        File assets=new File(System.getProperty("vn.root","."),"apps/dashboard/assets/fonts"),packDir=new File(System.getProperty("vn.root","."),"fontpack/fonts");
+        int inApk=0;   // owner 2026-12-09: Asta Sans and Pretendard in the APK, the rest in the font pack (BundledFonts.pack)
         Set<String> listed=new HashSet<String>();long total=0;
         for(BundledFonts.Font b:BundledFonts.FONTS){
-            List<FontFile> got=new ArrayList<FontFile>();long bytes=0;
+            List<FontFile> got=new ArrayList<FontFile>();long bytes=0;File assets0=assets;if(b.pack)assets=packDir;else inApk++;
             for(String name:b.files()){
                 File x=new File(assets,name);check(x.isFile(),"asset "+x);listed.add(name);
                 check(sha(x).equals(b.sha(name)),"SHA-256 of "+name);
                 FontFile ff=FontFile.read(x);check(ff.family.equals(b.family)&&ff.fullHangul()&&!ff.italic,"font "+ff);got.add(ff);bytes+=x.length();
             }
             check(bytes==b.bytes,"size of "+b.name+": "+bytes);total+=bytes;
-            check(new File(assets,b.license).isFile(),"licence "+b.license);
+            check(new File(assets,b.license).isFile(),"licence "+b.license);assets=assets0;
             List<SystemFonts.Family> g=SystemFonts.group(got,SystemFonts.STORAGE);
             check(g.size()==1&&(g.get(0).bold!=null)==(b.bold!=null),"one family, bold as listed: "+b.name);
             check(g.get(0).installedName(g.get(0).regular).equals(BundledFonts.installedRegular(b))&&(b.bold==null||g.get(0).installedName(g.get(0).bold).equals(BundledFonts.installedBold(b))),"installed names "+BundledFonts.installedRegular(b));
         }
-        for(String n:assets.list())check(n.startsWith("OFL-")||n.startsWith("LICENSE-")||listed.contains(n),"unlisted asset "+n);
+        for(File dir:new File[]{assets,packDir})for(String n:dir.list())check(n.startsWith("OFL-")||n.startsWith("LICENSE-")||listed.contains(n),"unlisted asset "+n);
+        check(inApk==2,"two fonts in the APK: "+inApk);
+        for(String n:assets.list())if(n.endsWith(".ttf"))for(BundledFonts.Font b:BundledFonts.FONTS)if(b.pack)for(String x:b.files())check(!x.equals(n),"a pack font left in the APK: "+n);
         check(total<60L*1024*1024,"the bundled fonts stay small: "+total);
         System.out.println("PASS font reader (format 4/12, names, weight, rejects), family grouping, system_fonts.xml, change plan, the root script on a temporary /system and the "+BundledFonts.FONTS.length+" fonts inside the app");
     }

@@ -4,7 +4,9 @@
 
 ## 앱에 포함된 글꼴
 
-원작과 같은 글꼴 10종을 앱에 넣었습니다(파일 합계 약 53 MB, APK 안에서는 약 17 MB). 모두 현대 한글 11,172자를 담고 있고 파일은 고치지 않았습니다(부산단디체·이서윤체는 파일 이름만 영문으로 바꿈).
+원작과 같은 글꼴 10종을 고를 수 있습니다. 모두 현대 한글 11,172자를 담고 있고 파일은 고치지 않았습니다(부산단디체·이서윤체는 파일 이름만 영문으로 바꿈).
+
+**2026-12-09부터 APK에는 Asta Sans·프리텐다드 2종만**(APK 안 약 4 MB) 들어 있고, 나머지 8종은 **글꼴 팩** `i30pd-fonts.zip`(릴리스 파일, 약 13 MB, `SHA256SUMS` 포함)으로 따로 받습니다(owner 결정, 블루투스 업데이트를 가볍게). 글꼴 팩 ZIP을 USB 메모리 맨 위에 풀면 `i30dashboard/fonts/`가 생기고, USB를 꽂은 채 설정 → 글꼴에서 고르면 같은 SHA-256을 확인한 뒤 설치합니다(내비 저장공간의 `i30dashboard/fonts/`도 찾음). 팩이 없으면 그 줄은 `글꼴 팩 필요`로 흐리게 나옵니다. 이미 `/system/fonts`에 설치해 쓰던 글꼴은 업데이트 뒤에도, 팩 없이도 그대로 쓰고 다시 고를 수 있습니다. 저장소에서는 `fontpack/fonts/`에 있고 `python scripts/fontpack.py --out DIR`이 ZIP을 만듭니다(`release.py`가 test·정식 릴리스에 올림).
 
 | 글꼴 | 종류 | 굵기 | 크기 | 만든 곳 · 라이선스 |
 | --- | --- | --- | --- | --- |
@@ -19,9 +21,9 @@
 | 부산단디손글씨 | 손글씨 | Regular | 8.8 MB | 부산광역시 · 부산시 전용서체 조건 |
 | 이서윤체 | 손글씨 | Regular | 1.3 MB | 흥국생명 · 흥국생명 서체 조건 |
 
-부산단디체는 "영상, 인쇄, 출판, 웹, 모바일 등 … 무료로 자유롭게 사용"할 수 있고 판매나 배포 대가 청구는 금지됩니다. 이서윤체는 무료·상업 사용이 가능하고 판매와 수정 후 재배포가 금지됩니다. 두 조건 모두 앱에 함께 넣는 무료 배포를 명시적으로 다루지는 않습니다. 원문은 `apps/dashboard/assets/fonts/LICENSE-*.txt`에, 출처는 [NOTICE.md](../NOTICE.md)에 있습니다.
+부산단디체는 "영상, 인쇄, 출판, 웹, 모바일 등 … 무료로 자유롭게 사용"할 수 있고 판매나 배포 대가 청구는 금지됩니다. 이서윤체는 무료·상업 사용이 가능하고 판매와 수정 후 재배포가 금지됩니다. 두 조건 모두 앱에 함께 넣는 무료 배포를 명시적으로 다루지는 않습니다. 원문은 `fontpack/fonts/LICENSE-*.txt`(글꼴 팩에도 들어 있음)에, 출처는 [NOTICE.md](../NOTICE.md)에 있습니다.
 
-목록에서 고르면 APK에서 바로 읽어 미리보기를 그립니다(한 번에 하나만 메모리에 둠). 적용할 때만 앱 저장소에 잠시 꺼내 SHA-256을 확인한 뒤 `/system/fonts/VN-*`로 복사하고, 꺼낸 파일은 지웁니다. 설정을 닫으면 목록과 미리보기 글꼴은 메모리에서 내려놓습니다.
+목록에서 고르면 APK(글꼴 팩은 USB의 파일, 설치된 것은 `/system/fonts`)에서 바로 읽어 미리보기를 그립니다(한 번에 하나만 메모리에 둠). 적용할 때만 앱 저장소에 잠시 꺼내 SHA-256을 확인한 뒤 `/system/fonts/VN-*`로 복사하고, 꺼낸 파일은 지웁니다. 설정을 닫으면 목록과 미리보기 글꼴은 메모리에서 내려놓습니다.
 
 ## 사용법
 
@@ -61,7 +63,7 @@ adb shell /system/bin/amossu /data/local/tmp/vn-fonts/restore.sh
 
 **Dashboard → Settings (gear) → Fonts** changes the head unit's system font (factory screens, navigation and most apps). It is the font manager of [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) (MIT) ported to the i30 PD; checked in an i30 PD car and in the stable release since v1.20.0 (2026-11-27).
 
-The same ten fonts as upstream ship inside the app (unmodified, all 11,172 Hangul syllables, about 53 MB of files, about 17 MB in the APK): Asta Sans (42dot, Hyundai Motor Group), Pretendard, NanumSquare Neo, Nanum Pen Script, Nanum Brush Script and Poor Story under OFL 1.1; Busan Dandi Gothic, Myeongjo and Script under the Busan city font terms (free use in any medium, no fee for distribution); LeeSeoyun under the Heungkuk Life terms (free use, no sale, no modified redistribution). The non-OFL terms do not expressly cover bundling in an app; they are quoted in `apps/dashboard/assets/fonts/LICENSE-*.txt`. The list shows only the factory set, the in-app fonts and extra fonts already in `/system/fonts`. Pick a row to preview it with the head unit's own font engine, then **Apply selected font** → **Reboot now** (the same Android reboot request as My Apps → Restart head unit); Android 4.2 reads the font settings only at start-up. **Factory fonts (Mobis · Roboto)** at the top puts the original mapping back.
+The same ten fonts as upstream ship inside the app (unmodified, all 11,172 Hangul syllables, about 53 MB of files, about 17 MB in the APK): Asta Sans (42dot, Hyundai Motor Group), Pretendard, NanumSquare Neo, Nanum Pen Script, Nanum Brush Script and Poor Story under OFL 1.1; Busan Dandi Gothic, Myeongjo and Script under the Busan city font terms (free use in any medium, no fee for distribution); LeeSeoyun under the Heungkuk Life terms (free use, no sale, no modified redistribution). The non-OFL terms do not expressly cover bundling in an app; they are quoted in `fontpack/fonts/LICENSE-*.txt`. The list shows only the factory set, the in-app fonts and extra fonts already in `/system/fonts`. Pick a row to preview it with the head unit's own font engine, then **Apply selected font** → **Reboot now** (the same Android reboot request as My Apps → Restart head unit); Android 4.2 reads the font settings only at start-up. **Factory fonts (Mobis · Roboto)** at the top puts the original mapping back.
 
 Before anything changes, the PD port checks that the head unit is an i30 PD (`ro.product.name` = `pd_kr`), that `/system/bin/amossu` has the SHA-256 seen in the 2020 V119 and 2026 V141 firmware images (`5933f058…5c25c0`), and that `/system/etc/system_fonts.xml` is either the factory list (same families, names and files as those images) or one this app wrote. Otherwise nothing is changed and the reason shows in the state box.
 

@@ -65,7 +65,8 @@ public final class RaceRenderer {
         float rpm=v(0),boost=v(Telemetry.BOOST);
         float brake=v(10),pedal=v(9);
         int matched=RevMatch.matched(s,prof);   // 6MT, clutch in: the blip sits on a lower gear's rpm
-        cell(c,"RPM",fmt("%.0f",RpmText.step(rpm)),"rpm",L,TOP,LC,184,48,matched>0?GREEN:!Float.isNaN(rpm)&&rpm>=prof.redline?RED:WHITE);
+        cell(c,"RPM",fmt("%.0f",RpmText.step(rpm)),"rpm",L,TOP,LC,184,48,matched>0?GREEN:!Float.isNaN(rpm)&&rpm>=prof.redline?RED:ColdRpm.over(rpm)?AMBER:WHITE);
+        if(lp())ColdRpm.label(c,LC-8,TOP+16,12,Paint.Align.RIGHT);   // 냉간 한계: no rpm scale here, the number turns amber past it
         // 6MT: the clutch sits left of the brake, in pedal order (clutch | brake | gear | accel).
         boolean mt=prof.trans==VehicleProfile.Trans.MT;
         // 7DCT: both clutch temperatures (odd / even gears) in the same place, once the TCU answers (nothing moves before that).

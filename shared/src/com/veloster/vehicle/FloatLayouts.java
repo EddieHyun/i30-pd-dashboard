@@ -180,6 +180,7 @@ final class FloatLayouts extends ClusterKit {
         if(st)fill(c,l-4*k,t,l-4*k+1,b,div);
         for(int i=0;i<segs;i++){boolean on=rOk&&(i+.5f)/segs<rf;if(on&&!dy||!on&&!st)continue;
             float f=(i+.5f)/segs,y1=b-(i+1)*sh+k,y2=b-i*sh-k;fill(c,l,y1,rr,y2,on?(f<.7f?acc:warn(f<.85f?1:2,0)):track);}
+        if(dy)ColdRpm.vbar(c,l,t,rr,b,8000,2*k);   // 냉간 한계 on the Tiles.fraction(0, ..) scale (0..8000), drawn each frame
     }
     private int led(int i,int n){float t=(i+.5f)/n;if(greenRed)return t<.45f?0xff2fe06a:t<.8f?0xffff3b3b:0xff4aa8ff;return t<.6f?acc:warn(t<.85f?1:2,0);}
 

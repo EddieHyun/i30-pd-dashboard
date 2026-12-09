@@ -50,6 +50,11 @@ final class TachoCluster extends ClusterKit {
         // every 500 ms; the old 1.4 MB picture is freed before the new one is made.
         if(face==null||!key.equals(faceKey)||shade!=faceShade&&(now-faceAt>=500||now<faceAt)){face=recycle(face);face=buildFace(acc);faceKey=key;faceShade=shade;faceAt=now;}
         c.drawBitmap(face,0,0,null);
+        {int ck=ColdRpm.shown;if(ck>0&&ck<prof.redline){   // 냉간 한계: the ring amber from the limit to the redline, a mark at the limit
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(10);p.setColor(0xb3ffb020);r.set(CX-(R-8),CY-(R-8),CX+R-8,CY+R-8);
+            c.drawArc(r,ang(ck),ang(prof.redline)-ang(ck),false,p);p.setStyle(Paint.Style.FILL);
+            float d=ang(ck);line(c,px(d,R-34),py(d,R-34),px(d,R-3),py(d,R-3),4,ColdRpm.AMBER);
+            ColdRpm.label(c,CX,CY+104,14,Paint.Align.CENTER);}}   // the label under the hub (r 82), over the speed
         {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,CX,CY+212,11,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
         float rpm=v(0),kmh=v(7),raw=s[8].valid?s[8].value:Float.NaN;
         boolean mt=prof.trans==VehicleProfile.Trans.MT,moving=!Float.isNaN(kmh)&&kmh>=10;
@@ -79,7 +84,7 @@ final class TachoCluster extends ClusterKit {
         // 3 s peak, needle
         if(!Float.isNaN(rpm)&&(rpm>peak||now-peakAt>3000)){peak=rpm;peakAt=now;}
         if(peak>0){float d=ang(peak);line(c,px(d,R-30),py(d,R-30),px(d,R-4),py(d,R-4),3,acc);}
-        if(!Float.isNaN(rpm)){float d=ang(rpm);int nc=rpm>=prof.redline?RED:acc;
+        if(!Float.isNaN(rpm)){float d=ang(rpm);int nc=rpm>=prof.redline?RED:ColdRpm.over(rpm)?ColdRpm.AMBER:acc;
             c.save();c.rotate(d,CX,CY);path.reset();path.moveTo(CX+84,CY-5);path.lineTo(CX+R-6,CY-1.6f);path.lineTo(CX+R-6,CY+1.6f);path.lineTo(CX+84,CY+5);path.close();poly(c,nc);c.restore();}
         // hub
         dot(c,CX,CY,82,0xff070b0e);ring(c,CX,CY,82,match?4:2,match?GRN:mix(acc,BG,.55f));
@@ -87,7 +92,7 @@ final class TachoCluster extends ClusterKit {
         if(mt)bold(c,"C",CX,CY-47,16,clutch?YEL:0xff26313a,Paint.Align.CENTER);
         String gs=neutral||g==0&&mt?"N":gear();if(manualGate(gs))gs=gs.substring(1);
         text(c,gs,CX,CY+22,84,match?GRN:flash&&on?BLUE:FG,Paint.Align.CENTER,num());
-        text(c,Float.isNaN(rpm)?"—":Fmt.f("%,d",RpmText.step(rpm)),CX,CY+58,26,!Float.isNaN(rpm)&&rpm>=prof.redline?RED:FG,Paint.Align.CENTER,num());
+        text(c,Float.isNaN(rpm)?"—":Fmt.f("%,d",RpmText.step(rpm)),CX,CY+58,26,!Float.isNaN(rpm)&&rpm>=prof.redline?RED:ColdRpm.over(rpm)?ColdRpm.AMBER:FG,Paint.Align.CENTER,num());
         text(c,fmt("%.0f",kmh),CX,CY+166,54,FG,Paint.Align.CENTER,num());
         // sector cells: the arc graph on the inner edge, the number on the outer
         float boost=v(Telemetry.BOOST),cool=v(2),iat=v(Telemetry.INTAKE),load=v(Telemetry.ENGINE_LOAD);

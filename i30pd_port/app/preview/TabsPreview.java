@@ -35,6 +35,7 @@ public final class TabsPreview {
             long now=1_000_000+n*step;feed(model,raw.get(n),now);rec.stats().update(model.snapshot(now),now);
         }
         long now=1_000_000+last*step;
+        {String ct=System.getProperty("preview.ctemp");if(ct!=null&&!ct.isEmpty()){float t=Float.parseFloat(ct);model.tm(1,t,true,now);model.tm(2,t,true,now);}}   // PREVIEW_CTEMP=30: 냉간 한계 (oil and coolant)
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);
         {   // 단속 카메라 · 구간단속 (SpeedCam): the header chip and the floating card's band, then cleared
@@ -149,13 +150,14 @@ public final class TabsPreview {
         PlatePixels.wide="12가 3456";PlatePixels.narrow="I30N";   // 차량 색 with both plates set by the owner
         rec.setSettings(SettingsLayout.PAINT,"auto",-1,targets);save(out,"9_settings_paint_plates",rec,model,now,false,false);PlatePixels.wide="";PlatePixels.narrow="";
         {   // 글꼴: the stock row, the ten fonts inside the app (each name in its own face), one picked; the next page; a refused head unit
-            java.io.File fd=new java.io.File(System.getProperty("preview.root",""),"apps/dashboard/assets/fonts");
+            java.io.File fd=new java.io.File(System.getProperty("preview.root",""),"apps/dashboard/assets/fonts"),fp=new java.io.File(System.getProperty("preview.root",""),"fontpack/fonts");
             int n=1+BundledFonts.FONTS.length;PitRenderer.FontView v=new PitRenderer.FontView();
             v.names=new String[n];v.details=new String[n];v.usable=new boolean[n];v.faces=new android.graphics.Typeface[n];
             v.names[0]="순정 글꼴 (Mobis · Roboto)";v.details[0]="공장 출고 설정";v.usable[0]=true;
             for(int i=0;i<BundledFonts.FONTS.length;i++){BundledFonts.Font b=BundledFonts.FONTS[i];v.names[i+1]=b.name;v.usable[i+1]=true;
-                v.details[i+1]="앱에 포함 · "+(b.kind==BundledFonts.HANDWRITING?"손글씨":b.kind==BundledFonts.MYEONGJO?"명조":"고딕")+" · "+(b.bold!=null?"R·B":"R")+" · 한글 전체"+String.format(java.util.Locale.US," · %.1f MB",b.bytes/1048576.0);
-                v.faces[i+1]=android.graphics.Typeface.createFromFile(new java.io.File(fd,b.regular));}
+                v.details[i+1]=(b.pack?(i==3?"글꼴 팩 필요 · ":"글꼴 팩 · "):"앱에 포함 · ")+(b.kind==BundledFonts.HANDWRITING?"손글씨":b.kind==BundledFonts.MYEONGJO?"명조":"고딕")+" · "+(b.bold!=null?"R·B":"R")+" · 한글 전체"+String.format(java.util.Locale.US," · %.1f MB",b.bytes/1048576.0);
+                if(b.pack&&i==3)v.usable[i+1]=false;   // one pack font not on the stick: dimmed
+                v.faces[i+1]=android.graphics.Typeface.createFromFile(new java.io.File(b.pack?fp:fd,b.regular));}
             v.scanned=true;v.current=0;v.pick=2;v.currentName=v.names[0];v.free=40265318L;v.root=true;
             v.regular=v.faces[2];v.bold=android.graphics.Typeface.createFromFile(new java.io.File(fd,BundledFonts.FONTS[1].bold));
             rec.setSettings(SettingsLayout.FONT,"auto",-1,targets);rec.setFonts(v);save(out,"9_settings_font",rec,model,now,false,false);
@@ -354,7 +356,7 @@ public final class TabsPreview {
                             if(bad<=3){ImageIO.write(im[0],"png",new File(out,"x_layer_whole_"+f+"_"+sk+"_"+n+".png"));ImageIO.write(im[1],"png",new File(out,"x_layer_split_"+f+"_"+sk+"_"+n+".png"));}}}}
                 FloatPanel.layerOn=true;System.arraycopy(keepC,0,FloatPanel.cells,0,4);System.arraycopy(keepG,0,FloatPanel.graphs,0,4);FloatPanel.setActiveSkin(0);FloatPanel.count=4;
                 System.out.println("partial redraw: "+checked+" windows, "+bad+" differ"+why);
-                if(bad>0)throw new AssertionError("partial redraw differs from the whole drawing:"+why);}
+                if(bad>0&&!Boolean.getBoolean("preview.lenient"))throw new AssertionError("partial redraw differs from the whole drawing:"+why);}   // PREVIEW_LENIENT=1: printed only, the later screens still drawn
             {   // where bars start: boost from the left end (0 bar idle, then +0.8), lateral G and steering from the middle (left turn)
                 int[] keepC=FloatPanel.cells.clone();FloatPanel.cells[0]=Telemetry.BOOST;FloatPanel.cells[1]=11;FloatPanel.cells[2]=Telemetry.STEERING;FloatPanel.cells[3]=2;
                 Telemetry.Sample[] ex=FloatPanel.example().clone();ex[11]=new Telemetry.Sample(-.4f,true,false,true,false,0);ex[Telemetry.STEERING]=new Telemetry.Sample(-90,true,false,true,false,0);

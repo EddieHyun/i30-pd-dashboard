@@ -40,15 +40,20 @@ public final class CarEngine {
     public static final class CarState {
         public final long at,seq;public final Telemetry.Sample[] samples;public final VehicleProfile profile;
         public final ShiftGuide.Cue cue;public final int downs,shiftTarget;public final boolean clutchIn;
-        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target){
+        /** 냉간 RPM 한계 (ColdRpm): the rpm the gauges mark while the engine is cold, 0 = none. */
+        public final int cold;
+        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target){this(at,seq,s,p,target,ColdRpm.temp(s));}
+        CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp){
             this.at=at;this.seq=seq;samples=s;profile=p;shiftTarget=ShiftGuide.target(target,p);
             cue=ShiftGuide.evaluate(s,shiftTarget,p);downs=RevMatch.downs(s,p);
             clutchIn=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
+            cold=ColdRpm.limit(temp,p);
         }
     }
     /** The last published tick (null before the first). */
     public static volatile CarState state;
     private static long seq;   // engine thread
+    private static final ColdRpm.Hold COLD=new ColdRpm.Hold();   // engine thread
     /** Ticks that threw (caught: the tick goes on, the screens keep the last state or read on their own), and the last one. */
     public static volatile int errors;public static volatile Throwable lastError;
 
@@ -57,7 +62,7 @@ public final class CarEngine {
     /** The engine thread's half. target: 설정 → RPM's shift point (0 = the profile's). Returns the published state, or on an
      *  error the last one (kept). */
     public static CarState tick(Telemetry data,long now,int target){
-        try{CarState s=new CarState(now,seq+1,data.snapshot(now),data.profile(),target);seq=s.seq;state=s;CarOutlet.kick();return s;}
+        try{Telemetry.Sample[] q=data.snapshot(now);CarState s=new CarState(now,seq+1,q,data.profile(),target,COLD.temp(ColdRpm.temp(q)));seq=s.seq;state=s;CarOutlet.kick();return s;}
         catch(Throwable e){errors++;lastError=e;return state;}
     }
     /** How old the last tick may be and still be drawn. Until 2026-12-04 it was 200 ms: when the head unit stalls (system_server

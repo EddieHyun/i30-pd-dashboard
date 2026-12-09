@@ -1,0 +1,78 @@
+package com.veloster.vehicle;
+
+/**
+ * 냉간 RPM 한계 (owner 2026-12-09): while the engine is cold the rpm gauges carry an amber line at a lower limit, gone once
+ * it is warm. The temperature is the oil (slot 1, the ECU's 22 E001 figure) when it has one, else the coolant (slot 2,
+ * hscan). Below COLD_C the limit is the 설정 → RPM value (default 3500), between COLD_C and WARM_C it rises straight to
+ * the redline, from WARM_C on there is none. Display only: the shift target, the shift lights and the beeps keep the
+ * redline (ShiftGuide / RevMatch never read this).
+ *
+ * Steadiness: the engine thread's Hold moves the temperature only by DEAD_C or more (a reading flickering between two
+ * codes, 0.74 / 0.75 °C apart, leaves the line where it is), and the limit is rounded to STEP rpm.
+ */
+public final class ColdRpm {
+    private ColdRpm(){}
+    public static final float COLD_C=60,WARM_C=80,DEAD_C=1;
+    public static final int DEFAULT=3500,MIN=2500,MAX=5000,STEP=100;
+    /** 설정 → RPM → 냉간 한계 (on) and 냉간 RPM (rpm); written on the main thread, read by the engine thread's tick. */
+    public static volatile boolean on=true;
+    public static volatile int rpm=DEFAULT;
+    public static int clamp(int v){return Math.max(MIN,Math.min(MAX,v));}
+    /** The limit the screens draw now (0 = none): CarState.cold of the state being drawn. Main thread (renderers, FloatPanel). */
+    public static int shown;
+
+    /** The engine temperature: oil first, else coolant; NaN when neither is known. */
+    public static float temp(Telemetry.Sample[] s){
+        Telemetry.Sample o=s.length>1?s[1]:null,w=s.length>2?s[2]:null;
+        if(o!=null&&o.valid&&!Float.isNaN(o.value))return o.value;
+        return w!=null&&w.valid?w.value:Float.NaN;
+    }
+    /** The limit at temperature t (°C) under this redline with the cold limit `cold`: 0 when warm, unknown or not below the redline. */
+    public static int limit(float t,float redline,int cold){
+        if(Float.isNaN(t)||t>=WARM_C||cold<=0||cold>=redline)return 0;
+        float f=Math.max(0,(t-COLD_C)/(WARM_C-COLD_C));
+        int r=Math.round((cold+(redline-cold)*f)/STEP)*STEP;
+        return r>=redline?0:r;
+    }
+    /** The limit for this car state with the user's setting (0 = off or none). */
+    public static int limit(float t,VehicleProfile p){return on&&p!=null?limit(t,p.redline,Math.min(rpm,(int)p.redline-STEP)):0;}
+
+    // ---- drawing (main thread): one amber line at the limit, the part of the scale above it tinted ----
+    public static final int AMBER=0xffffb020,TINT=0x59ffb020;
+    /** Made at the first draw, not when the engine thread's tick first loads this class. */
+    private static final class Ink{static final android.graphics.Paint P=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);}
+    /** The rpm is at or past the limit shown (a number turns amber; the redline's red still wins where a screen has it). */
+    public static boolean over(float rpm){int k=shown;return k>0&&!Float.isNaN(rpm)&&rpm>=k;}
+    /** A left-to-right scale l..r of 0..max rpm (t..b its bar): the line sticks out by `out` above and below. */
+    public static void hbar(android.graphics.Canvas c,float l,float t,float r,float b,float max,float out){
+        int k=shown;if(k<=0||max<=0)return;float x=l+(r-l)*Math.min(1,k/max);
+        Ink.P.setStyle(android.graphics.Paint.Style.FILL);Ink.P.setColor(TINT);c.drawRect(x,t,r,b,Ink.P);
+        Ink.P.setColor(AMBER);c.drawRect(x-1.5f,t-out,x+1.5f,b+out,Ink.P);
+    }
+    /** A bottom-to-top scale b..t of 0..max rpm (l..r its column). */
+    public static void vbar(android.graphics.Canvas c,float l,float t,float r,float b,float max,float out){
+        int k=shown;if(k<=0||max<=0)return;float y=b-(b-t)*Math.min(1,k/max);
+        Ink.P.setStyle(android.graphics.Paint.Style.FILL);Ink.P.setColor(TINT);c.drawRect(l,t,r,y,Ink.P);
+        Ink.P.setColor(AMBER);c.drawRect(l-out,y-1.5f,r+out,y+1.5f,Ink.P);
+    }
+    /** "냉간 3500" in amber at x, y (baseline). */
+    public static void label(android.graphics.Canvas c,float x,float y,float size,android.graphics.Paint.Align a){
+        int k=shown;if(k<=0)return;
+        Ink.P.setStyle(android.graphics.Paint.Style.FILL);Ink.P.setColor(AMBER);Ink.P.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);Ink.P.setTextSize(size);Ink.P.setTextAlign(a);
+        String w=com.veloster.i18n.UiText.t("냉간");
+        if(k!=labelRpm||w!=labelWord){labelRpm=k;labelWord=w;labelText=w+" "+k;}   // made when it changes, not every frame
+        float tw=Ink.P.measureText(labelText),l=a==android.graphics.Paint.Align.LEFT?x:a==android.graphics.Paint.Align.RIGHT?x-tw:x-tw/2;
+        Ink.P.setColor(0xcc000000);c.drawRect(l-3,y-size,l+tw+3,y+size*0.3f,Ink.P);   // a dark backing: readable over lit bars
+        Ink.P.setColor(AMBER);c.drawText(labelText,x,y,Ink.P);
+    }
+    private static int labelRpm;private static String labelWord,labelText;
+
+    /** The temperature as the line follows it: moves only by DEAD_C or more. One per thread (the engine's tick keeps one). */
+    public static final class Hold{
+        private float held=Float.NaN;
+        public float temp(float t){
+            if(Float.isNaN(t)||Float.isNaN(held)||Math.abs(t-held)>=DEAD_C)held=t;
+            return held;
+        }
+    }
+}

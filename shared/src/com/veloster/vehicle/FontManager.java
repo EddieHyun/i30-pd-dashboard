@@ -91,7 +91,8 @@ public final class FontManager {
         for(BundledFonts.Font b:BundledFonts.FONTS){
             boolean alias=b.aliases.length>0&&new File(SystemFonts.FONTS,b.aliases[0]).isFile();
             boolean installed=alias||new File(SystemFonts.FONTS,BundledFonts.installedRegular(b)).isFile();
-            entries.add(new Entry(null,b,UiText.t(b.name),bundledDetail(b,installed),null,null,true));
+            boolean have=!b.pack||installed||packDir(b)!=null;   // a pack font: installed before, or its files on a USB stick / the storage
+            entries.add(new Entry(null,b,UiText.t(b.name),bundledDetail(b,installed,have),null,null,have));
             if(now!=null&&(now.equals(BundledFonts.installedRegular(b))||b.aliases.length>0&&now.equals(b.aliases[0])))current=entries.size()-1;
         }
         List<SystemFonts.Family> families=new ArrayList<SystemFonts.Family>();
@@ -104,8 +105,9 @@ public final class FontManager {
         String currentName=current>=0?entries.get(current).name:now==null?UiText.t("확인 불가"):now;
         return new Snapshot(entries,current,currentName,pending(),new File(AMOSSU).isFile(),free(),refusal(xml));
     }
-    static String bundledDetail(BundledFonts.Font b,boolean installed){
-        return UiText.t(installed?"앱에 포함 · 내비에 설치됨":"앱에 포함")+" · "+UiText.t(b.kind==BundledFonts.HANDWRITING?"손글씨":b.kind==BundledFonts.MYEONGJO?"명조":"고딕")
+    static String bundledDetail(BundledFonts.Font b,boolean installed,boolean have){
+        String from=!b.pack?(installed?"앱에 포함 · 내비에 설치됨":"앱에 포함"):installed?"글꼴 팩 · 내비에 설치됨":have?"글꼴 팩":"글꼴 팩 필요";
+        return UiText.t(from)+" · "+UiText.t(b.kind==BundledFonts.HANDWRITING?"손글씨":b.kind==BundledFonts.MYEONGJO?"명조":"고딕")
             +" · "+(b.bold!=null?"R·B":"R")+" · "+UiText.t("한글 전체")+String.format(Locale.US," · %.1f MB",b.bytes/1048576.0);
     }
     static String detail(SystemFonts.Family f,boolean usable){
@@ -126,6 +128,11 @@ public final class FontManager {
         if(e.bundled==null||e.regular!=null)return;
         for(Entry o:s.entries)if(o!=e&&o.bundled!=null){o.regular=null;o.bold=null;}
         try{
+            if(e.bundled.pack){   // installed: its /system/fonts copies; else the pack's files
+                SystemFonts.Family own=installedOwn(e.bundled);File d=packDir(e.bundled);
+                if(own!=null){e.bold=own.bold==null?null:Typeface.createFromFile(own.bold.path);e.regular=Typeface.createFromFile(own.regular.path);}
+                else if(d!=null){e.bold=e.bundled.bold==null?null:Typeface.createFromFile(new File(d,e.bundled.bold));e.regular=Typeface.createFromFile(new File(d,e.bundled.regular));}
+                return;}
             Typeface b=e.bundled.bold==null?null:Typeface.createFromAsset(context.getAssets(),BundledFonts.DIR+"/"+e.bundled.bold);
             e.bold=b;e.regular=Typeface.createFromAsset(context.getAssets(),BundledFonts.DIR+"/"+e.bundled.regular);
         }catch(RuntimeException x){android.util.Log.w("VehicleDash","bundled font "+e.bundled.regular+": "+x);}
@@ -153,6 +160,7 @@ public final class FontManager {
         File stage=new File(dir,"stage");
         try{
             SystemFonts.Family f=e.bundled==null?e.family:installedAlias(e.bundled);
+            if(f==null&&e.bundled.pack)f=installedOwn(e.bundled);   // a pack font copied before: used as it is (the pack may be gone)
             if(f==null)f=extract(e.bundled,stage);
             if(f.stock()){List<String> m=missingStock();if(!m.isEmpty())throw new IOException(UiText.t("순정 글꼴 파일이 없습니다: ")+m);}
             else{
@@ -205,15 +213,35 @@ public final class FontManager {
         List<SystemFonts.Family> g=SystemFonts.group(files,SystemFonts.SYSTEM);
         return g.size()==1?g.get(0):null;
     }
-    /** A bundled font's files out of the APK into stage, each checked against its SHA-256, as a family to copy in. */
+    /** Where pack fonts are looked for: PACK_DIR on each USB root, then on the head unit storage (as 설정 백업 uses it). */
+    static List<File> packDirs(){
+        List<File> l=new ArrayList<File>();for(String r:SettingsBackup.USB_ROOTS)l.add(new File(r,BundledFonts.PACK_DIR));
+        try{l.add(new File(android.os.Environment.getExternalStorageDirectory(),BundledFonts.PACK_DIR));}catch(RuntimeException e){/* no storage */}
+        return l;
+    }
+    /** The pack folder holding all of b's files, or null (their SHA-256 is checked when one is installed, extract). */
+    static File packDir(BundledFonts.Font b){
+        for(File d:packDirs()){boolean all=true;for(String n:b.files())if(!new File(d,n).isFile()){all=false;break;}if(all)return d;}
+        return null;
+    }
+    /** A bundled font already copied to /system/fonts under its VN-* names, as a family, or null when not all there. */
+    static SystemFonts.Family installedOwn(BundledFonts.Font b){
+        List<FontFile> files=new ArrayList<FontFile>();
+        for(String n:new String[]{BundledFonts.installedRegular(b),BundledFonts.installedBold(b)}){if(n==null)continue;File x=new File(SystemFonts.FONTS,n);if(!x.isFile())return null;
+            try{FontFile ff=FontFile.read(x);if(!ff.family.equals(b.family))return null;files.add(ff);}catch(IOException e){return null;}}
+        List<SystemFonts.Family> g=SystemFonts.group(files,SystemFonts.SYSTEM);
+        return g.size()==1?g.get(0):null;
+    }
+    /** A bundled font's files out of the APK (a pack font: out of its pack folder) into stage, each checked against its SHA-256, as a family to copy in. */
     SystemFonts.Family extract(BundledFonts.Font b,File stage)throws IOException{
         delete(stage);if(!stage.mkdirs())throw new IOException("staging folder");
         List<FontFile> files=new ArrayList<FontFile>();
         for(String name:b.files()){
             File to=new File(stage,name);
-            InputStream in=context.getAssets().open(BundledFonts.DIR+"/"+name);
+            File pd=b.pack?packDir(b):null;if(b.pack&&pd==null)throw new IOException(UiText.t("글꼴 팩 필요")+": "+BundledFonts.PACK_DIR);
+            InputStream in=b.pack?new FileInputStream(new File(pd,name)):context.getAssets().open(BundledFonts.DIR+"/"+name);
             try{OutputStream out=new FileOutputStream(to);try{byte[] buf=new byte[65536];for(int n;(n=in.read(buf))>0;)out.write(buf,0,n);}finally{out.close();}}finally{in.close();}
-            if(!b.sha(name).equals(sha256(to)))throw new IOException(UiText.t("앱에 든 글꼴 파일이 손상됐습니다: ")+name);
+            if(!b.sha(name).equals(sha256(to)))throw new IOException(UiText.t(b.pack?"글꼴 팩 파일이 다릅니다: ":"앱에 든 글꼴 파일이 손상됐습니다: ")+name);
             files.add(FontFile.read(to));
         }
         List<SystemFonts.Family> g=SystemFonts.group(files,SystemFonts.STORAGE);

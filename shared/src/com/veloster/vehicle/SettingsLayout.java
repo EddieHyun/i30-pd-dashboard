@@ -28,6 +28,8 @@ public final class SettingsLayout {
      *  screens with the downshift sounds (and the shift beep held while the clutch is in); RPM_DOWN1..+2 pick the sound
      *  for a blip matched one, two or three gears down (cycles 끔 and BEEP_SOUNDS). */
     public static final int RPM_SHIFT=0,RPM_RED=1,RPM_BEEP=2,RPM_BEEP_SOUND=3,RPM_BEEP_VOL=4,RPM_DOWN_SCOPE=5,RPM_DOWN1=6;
+    /** 냉간 한계 (ColdRpm): RPM_COLD switches it, RPM_COLD_RPM is the cold limit with − and +. After the downshift rows. */
+    public static final int RPM_COLD=RPM_DOWN1+3,RPM_COLD_RPM=RPM_DOWN1+4;
     /** 변속 알림음's third step, 항상 (pref float_beep): the beep and the downshift sounds also while only the floating
      *  window is up (CarEngine's tick, VehicleDash.engineTick). Set with the beep on; the row steps 끔 -> 계기판 -> 항상 -> 끔. */
     static volatile boolean floatBeep;
@@ -118,7 +120,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_DOWN1+3;case SOUND:return ENGINE_SOUND?SOUND_REV+1:1;case FX:return FX_VOL+1;case LANG:return HEADER_LOGO+1;case DIAG:return POWER_ON?DIAG_POWER+1:DIAG_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_REV+1:1;case FX:return FX_VOL+1;case LANG:return HEADER_LOGO+1;case DIAG:return POWER_ON?DIAG_POWER+1:DIAG_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
