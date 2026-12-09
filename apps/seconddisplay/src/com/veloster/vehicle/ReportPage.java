@@ -94,7 +94,7 @@ public final class ReportPage extends ClusterKit {
         if(d==null){text(c,t("기록 없음"),(l+r)/2,(t+b)/2,22,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
             text(c,t("연결 후 주행 시 자동 생성"),(l+r)/2,(t+b)/2+28,16,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);return;}
         if(!in.driving)text(c,when(d.start),r-14,t+28,17,ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
-        String[] lab={"거리","주행 시간","평균","최고","연비","매끄러움","부스트","RPM","냉각수","유온","급가속","급제동"};
+        String[] lab={"거리","주행 시간","평균","최고","연비","승차감","부스트","RPM","냉각수","유온","급가속","급제동"};
         String[] val={f("%.1f",d.km),hm(d.ms),f("%.0f",d.avgKmh()),f("%.0f",d.maxKmh),f("%.1f",d.kmPerL()),d.smooth<0?"—":String.valueOf(d.smooth),
             f("%.2f",d.maxBoost),f("%.0f",d.maxRpm),f("%.0f",d.maxCool),f("%.0f",d.maxOil),String.valueOf(d.launches),String.valueOf(d.brakes)};
         String[] unit={"km","","km/h","km/h","km/L","%","bar","rpm","°C","°C","",""};
