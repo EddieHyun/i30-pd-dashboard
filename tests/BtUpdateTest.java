@@ -201,16 +201,24 @@ public final class BtUpdateTest {
             mine.put("app",on[0]);mine.put("built",on[1]);int st=CarUpdate.state(mine,k);
             String no=BuildOrder.refuse(on[0],6,Long.parseLong(on[1]),k.name,k.code,k.built);
             check((st!=CarUpdate.NEW||no==null)&&(st==CarUpdate.OLD)==(no!=null&&st!=CarUpdate.ON_CAR),"a button (새 버전) only for what the car takes, 이전 버전 for what it refuses: "+k.name+" onto "+on[0]+" = "+st+" / "+no);}
-        // the shelf: the newest fetch first, the last KEEP stay, the same build again takes its entry's place; kept as lines
-        java.util.List<CarUpdate.Kept> shelf=CarUpdate.shelf(null);check(shelf.isEmpty()&&CarUpdate.KEEP==3,"an empty shelf");
-        for(int i=1;i<=3;i++)check(CarUpdate.put(shelf,kept("test-120"+i+"-0123abcd",6,T+i,"3"+i)).isEmpty(),"room for "+i);
-        java.util.List<CarUpdate.Kept> gone=CarUpdate.put(shelf,kept("test-1204-0123abcd",6,T+4,"34"));
-        check(shelf.size()==3&&shelf.get(0).name.startsWith("test-1204")&&shelf.get(2).name.startsWith("test-1202")&&gone.size()==1&&gone.get(0).name.startsWith("test-1201"),"a fourth: the oldest fetch goes");
-        CarUpdate.Kept again=kept("test-1203-0123abcd",6,T+3,"33");again.zipSha="ee".repeat(32);gone=CarUpdate.put(shelf,again);
-        check(shelf.size()==3&&shelf.get(0)==again&&shelf.get(1).name.startsWith("test-1204")&&gone.size()==1&&gone.get(0).zipSha.startsWith("33")&&!gone.get(0).file().equals(again.file()),"the same build in another zip: its old file goes, its place is first");
-        check(CarUpdate.put(shelf,again).isEmpty()&&shelf.size()==3,"the very same zip again: nothing to delete");
+        // the shelf (owner 12-10): the newest fetch only, the same build again takes its entry's place, the one being sent
+        // stays until it is over; kept as lines
+        java.util.List<CarUpdate.Kept> shelf=CarUpdate.shelf(null);check(shelf.isEmpty()&&CarUpdate.KEEP==1,"an empty shelf");
+        check(CarUpdate.put(shelf,kept("test-1201-0123abcd",6,T+1,"31"),null).isEmpty(),"room for the first");
+        java.util.List<CarUpdate.Kept> gone=CarUpdate.put(shelf,kept("test-1202-0123abcd",6,T+2,"32"),null);
+        check(shelf.size()==1&&shelf.get(0).name.startsWith("test-1202")&&gone.size()==1&&gone.get(0).name.startsWith("test-1201"),"a newer one: the older goes");
+        String sending="32".repeat(32);
+        gone=CarUpdate.put(shelf,kept("test-1203-0123abcd",6,T+3,"33"),sending);
+        check(shelf.size()==2&&shelf.get(0).name.startsWith("test-1203")&&shelf.get(1).name.startsWith("test-1202")&&gone.isEmpty(),"a newer one while one is sent: the one being sent stays");
+        gone=CarUpdate.put(shelf,kept("test-1204-0123abcd",6,T+4,"34"),sending);
+        check(shelf.size()==2&&shelf.get(0).name.startsWith("test-1204")&&shelf.get(1).name.startsWith("test-1202")&&gone.size()==1&&gone.get(0).name.startsWith("test-1203"),"another: the one between goes, the one being sent stays");
+        gone=CarUpdate.prune(shelf,null);
+        check(shelf.size()==1&&shelf.get(0).name.startsWith("test-1204")&&gone.size()==1&&gone.get(0).name.startsWith("test-1202"),"the send over: down to the newest");
+        CarUpdate.Kept again=kept("test-1204-0123abcd",6,T+4,"34");again.zipSha="ee".repeat(32);gone=CarUpdate.put(shelf,again,null);
+        check(shelf.size()==1&&shelf.get(0)==again&&gone.size()==1&&gone.get(0).zipSha.startsWith("34")&&!gone.get(0).file().equals(again.file()),"the same build in another zip: its old file goes");
+        check(CarUpdate.put(shelf,again,null).isEmpty()&&shelf.size()==1,"the very same zip again: nothing to delete");
         java.util.List<CarUpdate.Kept> read=CarUpdate.shelf(CarUpdate.lines(shelf)+"junk\n"+"ab".repeat(32)+"|1|zz|6|0|x\n");
-        check(read.size()==3&&read.get(0).line().equals(again.line())&&read.get(2).name.startsWith("test-1202")&&read.get(0).file().equals("ee".repeat(8)+".zip"),"the shelf reads back, a broken line dropped: "+CarUpdate.lines(read));
+        check(read.size()==1&&read.get(0).line().equals(again.line())&&read.get(0).file().equals("ee".repeat(8)+".zip"),"the shelf reads back, a broken line dropped: "+CarUpdate.lines(read));
 
         // 6. the bundle: manifest, signature and the dashboard out of the zip; the signature, the dashboard's line and the APK's
         // sha256 checked on the phone, the build's name, versionCode and commit time read for the question
@@ -227,6 +235,32 @@ public final class BtUpdateTest {
         check(broken(zip(tmp,"h.zip",hubOnly,sign(kp.getPrivate(),hubOnly),apk),kp.getPublic()).equals("묶음에 계기판 없음"),"another package only");
         check(broken(zip(tmp,"t.zip",b.man,b.sig,theirs),kp.getPublic()).equals("묶음 깨짐"),"another APK than the manifest names");
         check(phone.eta()>=-1&&phone.gaps()!=null,"screen numbers");
+
+        // 6a. the shelf's files (owner 12-10): a fetch is kept only whole and readable, then only it stays; a cut or wrong
+        // fetch leaves the old one (sending needs no internet); the one being sent stays; the start tidies an older app's files
+        File sd=new File(tmp,"shelf");sd.mkdirs();java.security.PublicKey pk=kp.getPublic();
+        File z1=zip(tmp,"one.zip",b.man,b.sig,apk);long n1=z1.length();String s1=BtUpdate.sha256(z1);
+        java.util.List<CarUpdate.Kept> sh=CarUpdate.store(sd,CarUpdate.shelf(null),z1,n1,s1,null,pk);
+        File f1=new File(sd,sh.get(0).file());
+        check(sh.size()==1&&sh.get(0).name.equals("v1.29.6")&&f1.length()==n1&&!z1.exists()&&zips(sd)==1,"the first fetch kept");
+        File z2=zip(tmp,"two.zip",next.man,next.sig,late);long n2=z2.length();String s2=BtUpdate.sha256(z2);byte[] whole=Files.readAllBytes(z2.toPath());
+        File half=new File(tmp,"cut.zip");Files.write(half.toPath(),java.util.Arrays.copyOf(whole,whole.length/2));
+        check(stored(sd,sh,half,n2,s2,null,pk).equals("파일 확인 실패")&&!half.exists()&&f1.length()==n1&&zips(sd)==1,"a cut fetch: the old one stays");
+        byte[] flip=whole.clone();flip[flip.length/2]^=1;File wrong=new File(tmp,"wrong.zip");Files.write(wrong.toPath(),flip);
+        check(stored(sd,sh,wrong,n2,s2,null,pk).equals("파일 확인 실패")&&f1.length()==n1&&zips(sd)==1,"a changed fetch: the old one stays");
+        File unsigned=zip(tmp,"u.zip",next.man,null,late);
+        check(stored(sd,sh,unsigned,unsigned.length(),BtUpdate.sha256(unsigned),null,pk).equals("서명 정보 없음")&&f1.length()==n1&&zips(sd)==1,"a fetch that does not read: the old one stays");
+        java.util.List<CarUpdate.Kept> sh2=CarUpdate.store(sd,sh,z2,n2,s2,null,pk);
+        check(sh2.size()==1&&sh2.get(0).name.equals("test-1209-fedcba98")&&!f1.exists()&&new File(sd,sh2.get(0).file()).length()==n2&&zips(sd)==1,"a newer one whole: only it stays, the old file gone");
+        File f2=new File(sd,sh2.get(0).file());
+        File z3=zip(tmp,"three.zip",b.man,b.sig,apk);
+        java.util.List<CarUpdate.Kept> sh3=CarUpdate.store(sd,sh2,z3,z3.length(),BtUpdate.sha256(z3),sh2.get(0).apkSha,pk);
+        check(sh3.size()==2&&sh3.get(1).name.equals("test-1209-fedcba98")&&f2.length()==n2&&zips(sd)==2,"a fetch while test-1209-fedcba98 is sent: that one stays");
+        check(CarUpdate.tidy(sd,sh3,sh2.get(0).apkSha).size()==2&&f2.exists(),"the start while it is still being sent: it stays");
+        Files.write(new File(sd,"0123456789abcdef.zip").toPath(),new byte[]{1});   // what an app before 0.37 kept and no line names now
+        java.util.List<CarUpdate.Kept> sh4=CarUpdate.tidy(sd,sh3,null);
+        check(sh4.size()==1&&sh4.get(0).name.equals("v1.29.6")&&!f2.exists()&&zips(sd)==1,"the send over / the start: the newest only, other zips gone");
+        new File(sd,sh4.get(0).file()).delete();check(CarUpdate.tidy(sd,sh4,null).isEmpty(),"a file gone: not listed");
         System.out.println("PASS: BtUpdateTest");
     }
     static final long T=1796774400L;   // 2026-12-09 00:00 UTC
@@ -239,6 +273,9 @@ public final class BtUpdateTest {
         return zip;
     }
     static CarUpdate.Kept kept(String name,int code,long built,String sha){CarUpdate.Kept k=new CarUpdate.Kept();k.name=name;k.code=code;k.built=built;k.apkSha=k.zipSha=sha.repeat(32);k.zipSize=1000;return k;}
+    static int zips(File dir){String[] l=dir.list((d,n)->n.endsWith(".zip"));return l==null?0:l.length;}
+    static String stored(File dir,java.util.List<CarUpdate.Kept> shelf,File zip,long size,String sha,String hold,java.security.PublicKey key){
+        try{CarUpdate.store(dir,shelf,zip,size,sha,hold,key);return "taken";}catch(IOException e){return e.getMessage();}}
     static String broken(File zip,java.security.PublicKey key){try{CarUpdate.extract(zip,new File(zip.getParentFile(),"x"),key);return "taken";}catch(IOException e){return e.getMessage();}}
     static String refused(CarUpdate phone,CarUpdate.Bundle b)throws Exception{return refused(new Wire(phone,-1),phone,b);}
     static String refused(Wire w,CarUpdate phone,CarUpdate.Bundle b)throws Exception{
