@@ -119,7 +119,7 @@ public final class MainActivity extends Activity {
         String r=in.getStringExtra("replay");
         if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
             replay(f,in.getFloatExtra("speed",1));}
-        feed(in);shots(in);open(in);viewshot(in);
+        feed(in);shots(in);open(in);carFile(in);viewshot(in);
         updateIntent(in);checkUpdate(false,true);
         askStart();
         if(crashed==1)board.postDelayed(new Runnable(){public void run(){if(isFinishing())return;
@@ -184,6 +184,12 @@ public final class MainActivity extends Activity {
             if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
+    /** --es carfile name: files/name as if picked in 설정 → 업데이트 → 파일에서 보내기, three seconds in (the car has said its build
+     *  by then); the test path's way past the system file picker. */
+    private void carFile(Intent in){
+        final String f=in.getStringExtra("carfile");if(f==null)return;
+        board.postDelayed(new Runnable(){public void run(){carUp.picked(android.net.Uri.fromFile(new File(getExternalFilesDir(null),f)));}},3000);
+    }
     /** --es shot 1080x2400,2400x1080@2.75 (@: the density that phone has; this one's when left out): each page of the set that shape shows, drawn off screen, into files/shots (a second
      *  in, so the replay has filled the values). */
     private void shots(Intent in){
@@ -204,7 +210,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
         String r=in.getStringExtra("replay");if(r!=null)replay(new File(recDir,r),in.getFloatExtra("speed",1));
         board.nightSet=false;applyScreen();
-        feed(in);shots(in);open(in);viewshot(in);
+        feed(in);shots(in);open(in);carFile(in);viewshot(in);
         updateIntent(in);
     }
     /** --es local name: the test path's sender on a local socket instead of Bluetooth (on the PC: adb reverse
