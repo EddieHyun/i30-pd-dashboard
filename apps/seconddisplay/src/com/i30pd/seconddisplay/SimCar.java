@@ -44,11 +44,9 @@ final class SimCar {
                 if("uplow".equals(mode))throw new IOException("낮은 판");
                 String m=man(d);
                 if(!m.contains(","+size+","+sha+","))throw new IOException("서명 목록과 다른 파일");
-                String no=com.veloster.vehicle.BuildOrder.refuse(app,6,built,m.replaceFirst("(?s).*app=com.veloster.dashboard,[^
-]*,([^,
-]+)
-.*","$1"),6,0);
+                String no=com.veloster.vehicle.BuildOrder.refuse(app,6,built,name(m),6,0);
                 if(no!=null)throw new IOException(no);}
+            String name(String m){return m.replaceFirst("(?s).*app=com.veloster.dashboard,[^\n]*,([^,\n]+)\n.*","$1");}
             public String full(java.io.File d)throws Exception{String m=man(d);
                 return m.replaceFirst("(?s).*app=com.veloster.dashboard,[^\n]*,([^,\n]+)\n.*","$1");}
             public long free(java.io.File d){return d.getUsableSpace();}});
