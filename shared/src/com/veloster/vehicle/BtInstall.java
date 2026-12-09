@@ -47,28 +47,11 @@ public final class BtInstall {
         if(out!=null)out[0]=o;
         return d;
     }
-    /** A file from the phone's storage (no signed manifest; owner 12-09: a second phone without internet): this package, one
-     *  signer whose certificate is the installed app's, no lower versionCode, not the build installed. Weaker than the bundle
-     *  (the platform test key is public), so the car's question says 서명 목록 없음 before the tap. */
-    static boolean bare(File dir){return !new File(dir,BtUpdate.MAN).isFile();}
-    static android.content.pm.PackageInfo bareCheck(File f)throws Exception{
-        android.content.pm.PackageInfo me=app.getPackageManager().getPackageInfo(UsbBundle.DASHBOARD,android.content.pm.PackageManager.GET_SIGNATURES);
-        if(me.signatures==null||me.signatures.length!=1)throw new IOException("설치된 앱 서명");
-        if(!UsbBundle.apkSigner(f).equals(UsbBundle.hex(java.security.MessageDigest.getInstance("SHA-256").digest(me.signatures[0].toByteArray()))))throw new IOException("서명 다름");
-        android.content.pm.PackageInfo a=app.getPackageManager().getPackageArchiveInfo(f.getPath(),0);
-        if(a==null||!UsbBundle.DASHBOARD.equals(a.packageName))throw new IOException("다른 앱");
-        long n=UsbBundle.release(a.versionName),h=UsbBundle.release(me.versionName);
-        if(a.versionCode<me.versionCode||a.versionCode==me.versionCode&&n>=0&&h>=0&&n<h)throw new IOException("낮은 판");
-        if(a.versionCode==me.versionCode&&a.versionName!=null&&a.versionName.equals(me.versionName))throw new IOException("이미 같은 판 "+a.versionName);
-        return a;
-    }
     static final BtUpdate.Check CHECK=new BtUpdate.Check(){
         public void first(File dir,String sha,long size)throws Exception{
-            if(bare(dir))return;   // a picked file: nothing to check before it is here
             UsbBundle.App d=offer(dir,null);
             if(!d.sha256.equals(sha)||d.bytes!=size)throw new IOException("서명 목록과 다른 파일");}
         public String full(File dir)throws Exception{
-            if(bare(dir))return bareCheck(new File(dir,"dashboard.apk")).versionName;
             UsbInstaller.Offer[] o=new UsbInstaller.Offer[1];UsbBundle.App d=offer(dir,o);
             File f=new File(dir,"dashboard.apk");
             if(!d.file.equals("dashboard.apk"))if(!f.renameTo(new File(dir,d.file)))throw new IOException("저장 실패");
@@ -93,7 +76,7 @@ public final class BtInstall {
         final String n=BtUpdate.name();
         try{android.app.AlertDialog d=new android.app.AlertDialog.Builder(app,android.app.AlertDialog.THEME_HOLO_DARK)
                 .setTitle(com.veloster.i18n.UiText.t("폰에서 받은 새 판"))
-                .setMessage(myName()+" → "+n+(bare(BtUpdate.dir)?" · "+com.veloster.i18n.UiText.t("파일 · 서명 목록 없음"):"")+"\n"+com.veloster.i18n.UiText.t("설치 중 계기판 잠시 닫힘"))
+                .setMessage(myName()+" → "+n+"\n"+com.veloster.i18n.UiText.t("설치 중 계기판 잠시 닫힘"))
                 .setPositiveButton(com.veloster.i18n.UiText.t("설치"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface x,int w){asking=null;install();}})
                 .setNegativeButton(com.veloster.i18n.UiText.t("나중에"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface x,int w){asking=null;BtUpdate.to("park");CarOutlet.reply(BtUpdate.status());}})
                 .setCancelable(false).create();
@@ -107,19 +90,6 @@ public final class BtInstall {
         BtUpdate.to("install");CarOutlet.reply(BtUpdate.status());
         new Thread("bt-update-install"){public void run(){
             UsbInstaller inst=new UsbInstaller(app);UsbInstaller.Offer[] o=new UsbInstaller.Offer[1];
-            if(bare(BtUpdate.dir)){File f=new File(BtUpdate.dir,"dashboard.apk");String name=null;   // a picked file: checked again, the same silent install
-                try{android.content.pm.PackageInfo p=bareCheck(f);name=p.versionName;
-                    BtUpdate.dir.setExecutable(true,false);app.getFilesDir().setExecutable(true,false);   // the package manager reads it by path
-                    app.getSharedPreferences(PREFS,0).edit().putString("pending",name).commit();android.util.Log.i("VehicleDash","BTUP install file "+name);
-                    inst.installOne(f,UsbBundle.DASHBOARD,p.versionCode,p.versionName);
-                    app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();BtUpdate.result(true,name);}
-                catch(Exception e){
-                    if(UsbInstaller.refused(e)&&name!=null){   // no INSTALL_PACKAGES: the stock installer screen
-                        app.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(android.net.Uri.fromFile(f),"application/vnd.android.package-archive").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
-                        BtUpdate.to("park");CarOutlet.reply(BtUpdate.status());android.util.Log.i("VehicleDash","BTUP silent install refused, installer screen: "+e);return;}
-                    app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();
-                    BtUpdate.result(false,"설치 실패 · "+(e.getMessage()==null?e.toString():e.getMessage()));}
-                return;}
             try{UsbBundle.App d=offer(BtUpdate.dir,o);
                 app.getSharedPreferences(PREFS,0).edit().putString("pending",d.name).commit();
                 android.util.Log.i("VehicleDash","BTUP install "+d.name);

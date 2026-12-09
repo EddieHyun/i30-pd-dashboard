@@ -2367,5 +2367,6 @@
   "판 확인": "version",
   "파일 고르기 없음": "No file picker",
   "서명 다름": "Different signature",
-  "다른 앱": "Another app"
+  "다른 앱": "Another app",
+  "묶음 zip만": "Bundle zip only"
 }
