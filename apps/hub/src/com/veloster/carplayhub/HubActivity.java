@@ -188,11 +188,13 @@ public final class HubActivity extends Activity {
         Intent query = new Intent(Intent.ACTION_MAIN); query.addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> all = getPackageManager().queryIntentActivities(query, 0);
         Collections.sort(all,new Comparator<ResolveInfo>(){public int compare(ResolveInfo a,ResolveInfo b){
-            return a.loadLabel(getPackageManager()).toString().compareToIgnoreCase(b.loadLabel(getPackageManager()).toString());}});
+            return name(a).compareToIgnoreCase(name(b));}});
         List<ResolveInfo> unique = new ArrayList<ResolveInfo>(); Set<String> seen = new HashSet<String>();
         for (ResolveInfo r : all) if (!getPackageName().equals(r.activityInfo.packageName) && accessible(r.activityInfo) && seen.add(r.activityInfo.packageName)) unique.add(r);
         return unique;
     }
+    /** An app's name in these lists (Android Auto by that name, not its label "HKMC_GPM"). */
+    private String name(ResolveInfo r){return QuickEntryPolicy.appName(r.activityInfo.packageName,r.loadLabel(getPackageManager()));}
     private void appsPage(LinearLayout right) {
         LinearLayout dash=new LinearLayout(this);dash.setOrientation(1);dash.setGravity(android.view.Gravity.CENTER_VERTICAL);dash.setPadding(20,0,12,0);
         dash.setBackgroundDrawable(look(ACC,0,14));tap(dash,new Runnable(){public void run(){openDashboard();}});
@@ -210,7 +212,7 @@ public final class HubActivity extends Activity {
             if ((!ordinary && !pinned.contains(r.activityInfo.packageName)) || hidden.contains(r.activityInfo.packageName)) continue;
             if(count%4==0)row=tileRow();
             count++;
-            appTile(row,r.loadIcon(getPackageManager()),r.loadLabel(getPackageManager()).toString(),new Runnable(){public void run(){launch(r.activityInfo.packageName);}});
+            appTile(row,r.loadIcon(getPackageManager()),name(r),new Runnable(){public void run(){launch(r.activityInfo.packageName);}});
         }
         if(count%4==0)row=tileRow();
         android.graphics.drawable.Drawable sys;try{sys=getPackageManager().getApplicationIcon("com.android.settings");}catch(PackageManager.NameNotFoundException e){sys=getResources().getDrawable(android.R.drawable.sym_def_app_icon);}
@@ -300,13 +302,14 @@ public final class HubActivity extends Activity {
                 .setPositiveButton(UiText.t("확인"),null).show();
             return;
         }
-        final List<ResolveInfo> apps=new ArrayList<ResolveInfo>();
-        for(ResolveInfo item:launchable())if(!"com.veloster.dashboard".equals(item.activityInfo.packageName))apps.add(item);
+        final List<ResolveInfo> apps=new ArrayList<ResolveInfo>();String current=ModeKey.app(this);
+        for(ResolveInfo item:launchable())
+            if(!"com.veloster.dashboard".equals(item.activityInfo.packageName)&&QuickEntryPolicy.modeListed(item.activityInfo.packageName,name(item),current))apps.add(item);
         if(apps.isEmpty()){fail(UiText.t("표시할 앱 없음 · 목록 편집에서 선택"));return;}
-        String[] names=new String[apps.size()];String current=ModeKey.app(this);int picked=-1,projection=-1;
+        String[] names=new String[apps.size()];int picked=-1,projection=-1;
         for(int i=0;i<names.length;i++){
             String name=apps.get(i).activityInfo.packageName;
-            names[i]=apps.get(i).loadLabel(getPackageManager()).toString();
+            names[i]=name(apps.get(i));if(names[i].length()==0)names[i]=name;   // the nameless app picked before, by its package
             if(name.equals(current))picked=i;
             if(projection<0&&QuickEntryPolicy.modeProjection(name))projection=i;
         }
@@ -338,7 +341,7 @@ public final class HubActivity extends Activity {
         for(int i=0;i<all.size();i++) {
             ResolveInfo r=all.get(i); boolean ordinary=(r.activityInfo.applicationInfo.flags & (ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))==0;
             chosen[i]=(ordinary || pinned.contains(r.activityInfo.packageName)) && !hidden.contains(r.activityInfo.packageName);
-            titles[i]=r.loadLabel(getPackageManager())+"  ("+r.activityInfo.packageName+")";
+            titles[i]=name(r)+"  ("+r.activityInfo.packageName+")";
         }
         new AlertDialog.Builder(this).setTitle(UiText.t("내 앱에 표시할 앱"))
             .setMultiChoiceItems(titles,chosen,new android.content.DialogInterface.OnMultiChoiceClickListener(){public void onClick(android.content.DialogInterface d,int i,boolean b){chosen[i]=b;}})
@@ -397,9 +400,9 @@ public final class HubActivity extends Activity {
             if((info.activityInfo.applicationInfo.flags & (ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))==0)continue;
             if("com.android.settings".equals(info.activityInfo.packageName)||"com.hkmc.app.nmode.ui".equals(info.activityInfo.packageName)||"com.hkmc.system.app.engineering".equals(info.activityInfo.packageName))continue;
             if("com.android.providers.downloads.ui".equals(info.activityInfo.packageName)||"com.android.providers.downloads".equals(info.activityInfo.packageName))continue;
-            count++;String shown=info.loadLabel(getPackageManager()).toString().trim();if(shown.length()==0)shown=info.activityInfo.packageName;   // an app without a label still gets a name
+            count++;String shown=name(info);if(shown.length()==0)shown=info.activityInfo.packageName;   // an app without a label still gets a name
             add(content,shown,new Runnable(){public void run(){
-                open(new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(info.activityInfo.packageName,info.activityInfo.name)),info.loadLabel(getPackageManager()).toString());
+                open(new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(info.activityInfo.packageName,info.activityInfo.name)),name(info));
             }});
         }
         if(count==0)text(UiText.t("실행 가능한 기본 앱 없음"));
