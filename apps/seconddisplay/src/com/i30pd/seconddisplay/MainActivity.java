@@ -615,7 +615,7 @@ public final class MainActivity extends Activity {
         dlg(com.veloster.vehicle.MaintItems.label(it)).setView(box).setPositiveButton("저장",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             int k=num(km,-1),dt=date.getText().length()==0?0:com.veloster.vehicle.MaintItems.parseDate(date.getText().toString()),dd=dot==null?0:num(dot,0);
             if(date.getText().length()>0&&dt==0){toast("날짜 오류");return;}
-            if(com.veloster.vehicle.MaintItems.kmAhead(k,edits.odo())){toast(String.format(Locale.US,"계기판(%2$,d km)보다 큼: %1$,d km",k,Math.round(edits.odo())));return;}
+            if(com.veloster.vehicle.MaintItems.kmAhead(k,edits.odo())){toast(String.format(Locale.US,com.veloster.vehicle.PhoneText.tr("계기판(%2$,d km)보다 큼: %1$,d km"),k,Math.round(edits.odo())));return;}
             if(dd>0&&com.veloster.vehicle.MaintItems.dotAgeMonths(dd,com.veloster.vehicle.MaintItems.today())<0){toast("DOT 오류 · 주·연 4자리");return;}
             if(k<0&&dt==0&&dd==0&&ek.getText().length()==0&&em.getText().length()==0){toast("변경 사항 없음");return;}
             edits.maint(it,k,dt,num(ek,-1),num(em,-1),dd,System.currentTimeMillis());saveEdits();if(link!=null)sendEdits();editsMenu();}})
@@ -659,7 +659,7 @@ public final class MainActivity extends Activity {
             CharSequence t=cm.hasPrimaryClip()&&cm.getPrimaryClip().getItemCount()>0?cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this):null;importPages(t==null?"":t.toString());}});
         items.add("가져오기 · 파일");acts.add(new Runnable(){public void run(){Intent i=new Intent("android.intent.action.OPEN_DOCUMENT").addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
             try{startActivityForResult(i,1);}catch(RuntimeException e){toast("파일 선택 앱 없음");}}});
-        items.add("초기화");acts.add(new Runnable(){public void run(){dlg(setName()+" 페이지 초기화").setMessage(setName()+" 페이지만 · 다른 방향 그대로").setPositiveButton("초기화",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
+        items.add("초기화");acts.add(new Runnable(){public void run(){dlg(portrait?"세로 페이지 초기화":"가로 페이지 초기화").setMessage(portrait?"세로 페이지만 · 다른 방향 그대로":"가로 페이지만 · 다른 방향 그대로").setPositiveButton("초기화",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
             List<Pages.Page> cur=list();cur.clear();cur.addAll(Pages.defaults().of(portrait));go(0);savePages();}}).setNegativeButton("취소",null).show();}});
         dlg(setName()+" 페이지").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
     }
@@ -672,8 +672,8 @@ public final class MainActivity extends Activity {
         final String[] it=o.toArray(new String[0]);
         dlg((i+1)+". "+pageName(p)).setItems(it,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String a=it[w];
             if(a.equals("이 페이지로 이동"))go(i);
-            else if(a.startsWith("앞으로")){Pages.move(l,i,i-1);go(Math.max(0,i-1));savePages();}
-            else if(a.startsWith("뒤로")){Pages.move(l,i,i+1);go(Math.min(l.size()-1,i+1));savePages();}
+            else if(a.equals("앞으로 이동 (←)")){Pages.move(l,i,i-1);go(Math.max(0,i-1));savePages();}
+            else if(a.equals("뒤로 이동 (→)")){Pages.move(l,i,i+1);go(Math.min(l.size()-1,i+1));savePages();}
             else if(a.equals("이름 바꾸기"))text("이름",p.name,false,new Text(){public void done(String s){p.name=s;savePages();}});
             else if(a.equals("화면 바꾸기"))pickScreen(new Pick(){public void picked(int s){p.screen=s;p.rows=Pages.rowsFor(s,portrait);board.pageChanged();savePages();}});
             else if(a.equals("삭제")){if(l.size()<=1){toast("페이지 1개 이상 필요");return;}l.remove(i);go(Math.min(page(),l.size()-1));savePages();}
