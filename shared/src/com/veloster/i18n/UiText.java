@@ -1699,6 +1699,7 @@ public final class UiText {
         EN.put("이미 검색 중","Already scanning");
         EN.put("이미 설정된 글꼴","Already the font in use");
         EN.put("이미 순정 내비","Already the stock navi");
+        EN.put("이미 있음","Already added");
         EN.put("이미 최신","Already up to date");
         EN.put("이미 페어링됨 · 연결은 해당 앱에서","Already paired · connect in its app");
         EN.put("이번","This run");

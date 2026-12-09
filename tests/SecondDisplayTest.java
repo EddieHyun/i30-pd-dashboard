@@ -45,6 +45,35 @@ public final class SecondDisplayTest {
         Telemetry.setTorqueUnit(0);
     }
 
+    /** owner 2026-12-10: the same screen twice. Every way in (＋ 추가's 계기판 화면 · 폰 화면 · 빈 페이지, ☷'s 페이지로 추가,
+     *  화면 바꾸기) asks Pages.find first (MainActivity.add); a set saved with copies is cleaned when read, order kept. */
+    static void dedup(){
+        for(boolean port:new boolean[]{false,true}){List<Pages.Page> set=Pages.defaults().of(port);
+            for(Pages.Page x:set)check(Pages.find(set,x)<0,"a page is not its own copy");
+            for(int i=0;i<set.size();i++){Pages.Page x=set.get(i),c;List<Pages.Page> cs=Pages.parse("{\"land\":["+Pages.key(x).substring(1)+",\"port\":["+Pages.key(x).substring(1)+"}").of(port);c=cs.get(cs.size()-1);   // a set without a phone page gets them first (redo): the copy is last
+                check(c!=x&&Pages.find(set,c)==i,"the same page again is found where it is: "+i+" "+Pages.key(c));}
+            Pages.Page d=new Pages.Page();d.type=Pages.DASH;d.screen=5;d.rows=Pages.rowsFor(5,port);check(Pages.find(set,d)>=0,"계기판 화면 · 클래식 again (＋ 추가): found");
+            check(Pages.find(set,Pages.phone(1))==1,"폰 화면 again: found");
+            for(Pages.Page o:Pages.others(set)){if(o.type==Pages.DASH)o.rows=Pages.rowsFor(o.screen,port);check(Pages.find(set,o)<0,"☷'s 다른 화면 are never pages already: "+o.screen);}
+            Pages.Page g=new Pages.Page();g.type=Pages.DASH;g.screen=com.veloster.vehicle.ClusterPicker.GAUGES;g.rows=Pages.rowsFor(g.screen,port);
+            List<Pages.Page> s2=new java.util.ArrayList<Pages.Page>(set);s2.add(g);
+            Pages.Page g2=new Pages.Page();g2.type=g.type;g2.screen=g.screen;g2.rows=g.rows;g2.vals[0]=7;check(Pages.find(s2,g2)<0,"게이지 with other cards is another page");
+            Pages.Page n=new Pages.Page();n.type=Pages.DASH;n.screen=5;n.rows=Pages.rowsFor(5,port);n.name="내 클래식";check(Pages.find(set,n)<0,"renamed: another page");
+            Pages.Page b1=new Pages.Page(),b2=new Pages.Page();b1.type=b2.type=Pages.FREE;b1.name=b2.name="새 페이지";s2.add(b1);
+            check(Pages.find(s2,b2)==s2.size()-1,"빈 페이지 twice: the blank one already there");
+            Pages.place(b2.tiles,6,6,3,2).key="차량 속도";check(Pages.find(s2,b2)<0,"a tile page edited differently is another page");}
+        // a saved set with copies: later copies go, the first stays where it was, edits that differ stay
+        String cls="{\"type\":\"dash\",\"name\":\"\",\"screen\":5}",gau="{\"type\":\"dash\",\"name\":\"\",\"screen\":"+com.veloster.vehicle.ClusterPicker.GAUGES;
+        Pages s=Pages.parse("{\"land\":[{\"type\":\"phone\",\"screen\":0},"+cls+",{\"type\":\"phone\",\"screen\":1},"+cls+",{\"type\":\"phone\",\"screen\":0},"
+            +gau+",\"vals\":[\"차량 속도\"]},"+gau+",\"vals\":[\"엔진 회전수\"]},"+gau+",\"vals\":[\"차량 속도\"]},"+cls+"],\"port\":[{\"type\":\"phone\",\"screen\":2}]}");
+        check(s.dropped==4&&s.land.size()==5,"4 copies dropped: "+s.dropped+" / "+s.land.size());
+        int[] want={0,5,1,com.veloster.vehicle.ClusterPicker.GAUGES,com.veloster.vehicle.ClusterPicker.GAUGES};
+        for(int i=0;i<want.length;i++)check(s.land.get(i).screen==want[i],"order kept: "+i+" "+s.land.get(i).screen);
+        check(s.land.get(3).vals[0]==7&&s.land.get(4).vals[0]==0,"two 게이지 with other cards both kept, in order");
+        check(Pages.parse(s.toJson()).dropped==0&&Pages.parse(Pages.defaults().toJson()).dropped==0,"a clean set: nothing dropped");
+        List<Pages.Page> one=new java.util.ArrayList<Pages.Page>();one.add(Pages.phone(0));one.add(Pages.phone(0));check(Pages.dedup(one)==1&&one.size()==1,"never empties a set");
+    }
+
     static void pages(){
         Pages p=Pages.defaults();
         check(p.land.size()==9&&p.port.size()==9,"defaults: 9 landscape, 9 portrait");
@@ -69,6 +98,7 @@ public final class SecondDisplayTest {
             for(Pages.Page x:o)check(x.type==Pages.DASH&&x.screen!=5&&x.screen!=0&&x.screen!=31,"no page twice, no empty number: "+x.screen);
             check(Pages.others(new java.util.ArrayList<Pages.Page>()).size()==Pages.PHONE_PAGES+Pages.dashScreens().size(),"an empty set: every phone page and screen");
             check(Pages.others(new java.util.ArrayList<Pages.Page>()).get(0).type==Pages.PHONE,"phone pages first");}
+        dedup();
         // the tile pages a user makes
         Pages u=Pages.parse("{\"land\":[{\"type\":\"free\",\"name\":\"내 칸\",\"tiles\":[{\"key\":\"차량 속도\",\"x\":0,\"y\":0,\"w\":3,\"h\":3},{\"key\":\"엔진 회전수\",\"x\":3,\"y\":0,\"w\":3,\"h\":3},"
             +"{\"key\":\"부스트 (계산)\",\"kind\":\"graph\",\"x\":6,\"y\":0,\"w\":6,\"h\":3},{\"key\":\"냉각수 온도\",\"x\":0,\"y\":3,\"w\":6,\"h\":3,\"hi\":110},{\"key\":\"배터리 전압\",\"x\":6,\"y\":3,\"w\":6,\"h\":3,\"lo\":11.8}]},"

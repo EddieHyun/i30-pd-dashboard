@@ -297,6 +297,19 @@ public final class Pages {
     /** PhonePage.NAMES's count (kept here too: host tests). */
     public static final int PHONE_PAGES=REPORT+1;
     private static boolean has(List<Page> set,int type,int screen){for(Page p:set)if(p.type==type&&p.screen==screen)return true;return false;}
+    /** A page as saved (its JSON): the same screen with the same edits (placement, cards, tiles, name) is the same text. */
+    public static String key(Page p){StringBuilder b=new StringBuilder();set(b,java.util.Collections.singletonList(p));return b.toString();}
+    /** Where a page equal to p (key) already is in the set, p itself not counted, or -1 (owner 2026-12-10: the same screen
+     *  added twice). The same screen edited differently is another page. */
+    public static int find(List<Page> set,Page p){String k=key(p);for(int i=0;i<set.size();i++)if(set.get(i)!=p&&key(set.get(i)).equals(k))return i;return -1;}
+    /** Later copies of an equal page dropped, the first kept where it is; how many went. */
+    public static int dedup(List<Page> set){
+        java.util.Set<String> seen=new java.util.HashSet<String>();int n=0;
+        for(java.util.Iterator<Page> i=set.iterator();i.hasNext();)if(!seen.add(key(i.next()))){i.remove();n++;}
+        return n;
+    }
+    /** Copies parse() dropped (dedup): the caller saves the cleaned set. */
+    public int dropped;
     /** A tile of w x h where it first fits (row by row), added, or null when the grid is full. */
     public static Tile place(List<Tile> tiles,int cols,int rows,int w,int h){
         for(int y=0;y+h<=rows;y++)for(int x=0;x+w<=cols;x++)if(free(tiles,null,x,y,w,h)){Tile t=new Tile();t.x=x;t.y=y;t.w=w;t.h=h;tiles.add(t);return t;}
@@ -362,6 +375,7 @@ public final class Pages {
         if(!pages(j.get("land"),out.land,false))out.land.addAll(def.land);
         if(!pages(j.get("port"),out.port,true))out.port.addAll(def.port);
         redo(out.land);redo(out.port);
+        out.dropped=dedup(out.land)+dedup(out.port);   // copies saved before 0.38 (owner 2026-12-10)
         return out;
     }
     /** Saved before 주행 · 성능 · 상태 (2026-12-07): the old first-run tile pages (기본 · 주행 · 그래프) go, the new three come
