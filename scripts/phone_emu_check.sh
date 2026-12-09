@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# The phone app (seconddisplay) on a new Android emulator: does it install, start and stay up, what does the system say.
+# Runs on a GitHub runner (KVM; .github/workflows/phone-emu.yml): the owner's PC has no CPU virtualization, so API 34+
+# emulators do not run there (2026-12-09).
+# usage: phone_emu_check.sh <api, e.g. 36 or 37.0> <image, e.g. default> <out dir> <name=apk>...
+# Each APK: uninstall, install, start, 12 s, screenshot + window + logcat; then for the last one (the build under test) the
+# permission prompt answered both ways, and with <test apk> (debuggable) the crash record → next start notice.
+set -u
+API="$1"; IMG="$2"; OUT="$3"; shift 3
+mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
+P=com.i30pd.seconddisplay
+SYS="system-images;android-$API;$IMG;x86_64"
+SDKM="$ANDROID_HOME/cmdline-tools/latest/bin"
+yes | "$SDKM/sdkmanager" "$SYS" emulator platform-tools > "$OUT/sdkmanager.log" 2>&1
+echo no | "$SDKM/avdmanager" create avd -n t -k "$SYS" -d pixel_5 --force > "$OUT/avd.log" 2>&1 || { cat "$OUT/avd.log"; exit 1; }
+"$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$OUT/emulator.log" 2>&1 &
+adb wait-for-device
+for i in $(seq 180); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 5; done
+[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { echo "no boot"; tail -30 "$OUT/emulator.log"; exit 1; }
+adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed
+S="$OUT/summary.txt"
+{ echo "image $SYS"
+  echo "sdk $(adb shell getprop ro.build.version.sdk | tr -d '\r') release $(adb shell getprop ro.build.version.release | tr -d '\r') page $(adb shell getconf PAGE_SIZE | tr -d '\r')"
+  echo "min_supported_target_sdk $(adb shell getprop ro.build.version.min_supported_target_sdk | tr -d '\r')"
+  echo "bluetooth $(adb shell dumpsys bluetooth_manager 2>/dev/null | grep -m1 -i 'state' | tr -d '\r')"; } | tee "$S"
+
+# What is on the screen: the focused window, every text shown (uiautomator), a PNG.
+look(){ adb exec-out screencap -p > "$OUT/$1.png"
+    adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r' > "$OUT/$1.focus.txt"
+    adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb exec-out cat /sdcard/u.xml > "$OUT/$1.ui.xml" 2>/dev/null
+    python3 - "$OUT/$1.ui.xml" > "$OUT/$1.texts.txt" <<'PY'
+import re, sys
+try: x = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+except OSError: x = ""
+print(" | ".join(t for t in re.findall(r'text="([^"]+)"', x)))
+PY
+    echo "  $1: alive=$(adb shell pidof $P | tr -d '\r' | grep -c .) focus=$(sed 's/.*mCurrentFocus=//' "$OUT/$1.focus.txt") texts=$(cut -c1-300 "$OUT/$1.texts.txt")" | tee -a "$S"; }
+# Taps the first view whose resource-id or text matches; 1 when none.
+tap(){ adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb exec-out cat /sdcard/u.xml > "$OUT/tap.xml"
+    local xy; xy=$(python3 - "$OUT/tap.xml" "$1" <<'PY'
+import re, sys
+x = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+for n in re.findall(r"<node [^>]*>", x):
+    if re.search(r'(resource-id|text)="[^"]*' + sys.argv[2] + r'[^"]*"', n, re.I):
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        print((int(b[1]) + int(b[3])) // 2, (int(b[2]) + int(b[4])) // 2); break
+PY
+    ); [ -n "$xy" ] || return 1; adb shell input tap $xy; sleep 2; }
+fatal(){ adb logcat -d -v time > "$OUT/$1.logcat.txt" 2>&1
+    grep -A14 "FATAL EXCEPTION" "$OUT/$1.logcat.txt" | grep -m1 -B2 -A12 "$P" > "$OUT/$1.fatal.txt" || true
+    if [ -s "$OUT/$1.fatal.txt" ]; then echo "  $1: FATAL $(grep -m1 -E 'Exception|Error' "$OUT/$1.fatal.txt" | sed 's/^.*AndroidRuntime: //' | cut -c1-200)" | tee -a "$S"; else echo "  $1: no FATAL" | tee -a "$S"; fi; }
+start(){ adb logcat -c; adb shell am start -n $P/.MainActivity "${@:2}" > "$OUT/$1.start.txt" 2>&1; sleep 12; look "$1"; fatal "$1"; }
+perms(){ adb shell dumpsys package $P | grep -E "targetSdk|android.permission.(BLUETOOTH|POST_NOTIF|ACCESS_FINE)[A-Z_]*: granted" | tr -d '\r' | sed 's/^ */    /' | tee -a "$S"; }
+
+LAST=""; TEST=""
+for A in "$@"; do
+    N="${A%%=*}"; F="${A#*=}"
+    if [ "$N" = test ]; then TEST="$F"; continue; fi
+    echo "== $N ($(basename "$F"))" | tee -a "$S"
+    adb uninstall $P > /dev/null 2>&1
+    echo "  install: $(adb install "$F" 2>&1 | tr '\n' ' ' | tr -d '\r')" | tee -a "$S"
+    perms
+    start "$N.1start"
+    LAST="$N"; LASTF="$F"
+done
+
+if [ -n "$LAST" ]; then N="$LAST"
+    echo "== $N: the prompts answered" | tee -a "$S"
+    # allow: every prompt in turn (근처 기기, 알림)
+    adb shell pm clear $P > /dev/null; adb logcat -c; adb shell am start -n $P/.MainActivity > /dev/null; sleep 8
+    for i in 1 2 3; do tap "permission_allow_button" || break; done
+    sleep 4; look "$N.2allowed"; fatal "$N.2allowed"; perms
+    # deny
+    adb shell pm clear $P > /dev/null; adb logcat -c; adb shell am start -n $P/.MainActivity > /dev/null; sleep 8
+    for i in 1 2 3; do tap "permission_deny_button" || break; done
+    sleep 4; look "$N.3denied"; fatal "$N.3denied"; perms
+    # started again after a denial: no prompt loop, still up
+    adb shell am force-stop $P; start "$N.4again"
+    # back to the launcher and in again
+    adb shell input keyevent 3; sleep 2; start "$N.5resume"
+fi
+
+if [ -n "$TEST" ]; then
+    echo "== test build: crash record → next start" | tee -a "$S"
+    adb uninstall $P > /dev/null 2>&1
+    echo "  install: $(adb install "$TEST" 2>&1 | tr '\n' ' ' | tr -d '\r')" | tee -a "$S"
+    adb shell pm grant $P android.permission.BLUETOOTH_CONNECT 2>/dev/null; adb shell pm grant $P android.permission.BLUETOOTH_SCAN 2>/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+    start "test.1crash" --ez crashtest true
+    echo "  records: $(adb shell run-as $P ls files/report 2>&1 | tr '\n' ' ' | tr -d '\r')" | tee -a "$S"
+    start "test.2next"
+    tap "보내기\|Send" && { sleep 2; look "test.3report"; }
+    adb shell run-as $P sh -c 'cat files/report/crash-*' > "$OUT/test.crash-record.txt" 2>&1
+    # the settings screen and its 연결 group (the car search asks 근처 기기 there)
+    adb shell am force-stop $P; start "test.4settings" --es open settings:3
+    start "test.5report" --es open report
+fi
+adb emu kill > /dev/null 2>&1
+echo done | tee -a "$S"
