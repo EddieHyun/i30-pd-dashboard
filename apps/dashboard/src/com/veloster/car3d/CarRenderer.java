@@ -103,7 +103,11 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         width = Math.max(1, w); height = Math.max(1, h);
         android.util.Log.i("Car3D", "render size " + width + "x" + height);   // next to the frame times (page car3d)
         GLES20.glViewport(0, 0, width, height);
-        Matrix.perspectiveM(proj, 0, 36f, width / (float) height, 0.3f, 60f);
+        // 36 degrees up and down on the car's 5 : 3; a narrower screen (the phone upright) keeps that view's width instead,
+        // so the car's length still fits.
+        float aspect = width / (float) height;
+        float fov = aspect >= 1.66f ? 36f : (float) Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(18)) * (5f / 3) / aspect));
+        Matrix.perspectiveM(proj, 0, fov, aspect, 0.3f, 60f);
     }
 
     // ---- CarProbe: the shading levels (3 cube-map reflection, 2 the panorama reflection before it, 1 no backdrop

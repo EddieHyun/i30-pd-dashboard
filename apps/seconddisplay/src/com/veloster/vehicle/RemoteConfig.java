@@ -29,6 +29,7 @@ public final class RemoteConfig {
         Map<String,Object> l=look?car:Collections.<String,Object>emptyMap(),u=units?car:Collections.<String,Object>emptyMap();
         Theme.select(look&&car.get("theme") instanceof String?(String)car.get("theme"):ownTheme);
         CarPaint.select(s(l,"car_paint","blue"));Weather.selectSky(s(l,"sky_8bit","auto"));modeColor=b(l,"mode_color");
+        PlatePixels.wide=s(l,PlatePixels.WIDE_KEY,"");PlatePixels.narrow=s(l,PlatePixels.NARROW_KEY,"");   // the owner's plates (blank: i30 PD)
         RpmText.set(i(u,"rpm_step",RpmText.DEFAULT));clock12=b(u,"clock_12h");PitRenderer.headerLogo=b(u,"header_logo");PitRenderer.headerLogoN=b(u,"header_logo_n");
         shiftTarget=i(u,"shift_target",0);FloatPanel.shiftTarget=shiftTarget;VehicleProfile.setRedline(i(u,"redline",0));
         AnalogCluster.style=i(u,"analog_look",0);RetroCluster.style=RetroCluster.validStyle(i(u,"retro_style",0));

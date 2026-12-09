@@ -21,7 +21,38 @@ public class Car3DTest {
         return new int[] {n, l, r, t, bo};
     }
 
+    /** The HUD's layout (CarHud, 2026-12-09: the phone app shows 내 차 too): the car's 800 x 480 keeps the places it had;
+     *  other shapes keep one scale, the buttons inside the screen and apart from each other. */
+    static void hud() {
+        com.veloster.car3d.CarHud h = new com.veloster.car3d.CarHud();
+        h.layout(800, 480);
+        check(h.s == 1 && h.w == 800 && h.h == 480 && h.rx == 0 && h.ry == 0 && h.by == 0 && !h.narrow(), "the car's screen: its own px, nothing moved");
+        float cw = (800 - 2 * 12 - 7 * 8) / 8f, ow = (800 - 2 * 12 - 5 * 8) / 6f;   // the widths and places before
+        check(h.chipW() == cw && h.openW() == ow, "the car's button widths");
+        for (int i = 0; i < 8; i++) check(h.chipX(i) == 12 + i * (cw + 8) && h.chipY(i) == 420, "the car's lamp button " + i);
+        for (int i = 0; i < 6; i++) check(h.openX(i) == 12 + i * (ow + 8) && h.openY(i) == 366, "the car's opening button " + i);
+        int[][] shapes = {{1920, 984}, {2400, 1004}, {1080, 1776}, {720, 1184}, {1600, 2440}, {2560, 1480}, {1024, 700}, {800, 1200}};
+        for (int[] v : shapes) {
+            h.layout(v[0], v[1]);
+            String at = v[0] + "x" + v[1];
+            check(Math.abs(h.w * h.s - v[0]) < 0.01f && Math.abs(h.h * h.s - v[1]) < 0.01f && h.h >= 479.99f && h.w >= 479.99f, at + ": one scale covers the screen");
+            check(h.narrow() == (v[0] < v[1]) && (h.narrow() ? Math.abs(h.w - 480) < 0.01f : h.w >= 799.99f), at + ": 480 across upright, 800 or more on its side");
+            check(458 + h.rx >= 72 && 784 + h.rx <= h.w + 0.01f, at + ": the top-right buttons inside the screen");
+            check(!h.narrow() || 10 + h.ry >= 74, at + ": upright, they sit under the title's lines");
+            java.util.List<float[]> r = new java.util.ArrayList<float[]>();
+            for (int i = 0; i < 8; i++) r.add(new float[]{h.chipX(i), h.chipY(i) + h.by, h.chipW()});
+            for (int i = 0; i < 6; i++) r.add(new float[]{h.openX(i), h.openY(i) + h.by, h.openW()});
+            for (int i = 0; i < r.size(); i++) {
+                float[] a = r.get(i);
+                check(a[0] >= 11.99f && a[0] + a[2] <= h.w - 11.99f && a[1] + 46 <= h.h + 0.01f && a[1] >= 10 + h.ry + 46, at + ": test button " + i + " inside, under the top buttons");
+                check(a[2] >= 86, at + ": test button " + i + " wide enough to read (" + a[2] + ")");
+                for (int j = 0; j < i; j++) { float[] b = r.get(j); check(a[1] != b[1] ? Math.abs(a[1] - b[1]) >= 46 + 7.99f : Math.abs(a[0] - b[0]) >= Math.min(a[2], b[2]) + 7.99f, at + ": test buttons " + i + " and " + j + " apart"); }
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        hud();
         // the header strip over the 3D view (CarMenu, 2026-12-06)
         com.veloster.car3d.CarMenu menu = new com.veloster.car3d.CarMenu();
         menu.dock(true); menu.show(1000);

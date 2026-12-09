@@ -28,28 +28,32 @@ public final class GraphRenderer {
             p.setStyle(Paint.Style.FILL);p.setColor(T(selected?0xff294653:0xff142129));c.drawRoundRect(new RectF(x,54,x+74,79),5,5,p);
             text(c,i==0?UiText.t("1분"):UiText.t("5분"),x+24,72,14,selected?BLUE:MUTED);
         }
-        for(int slot=0;slot<GraphLayout.SLOTS;slot++)drawSeries(c,model,now,layout,slot);
+        for(int slot=0;slot<GraphLayout.SLOTS;slot++){
+            if(spans[slot]==null)spans[slot]=new GraphSpan();
+            card(c,model,now,layout.signal(slot),layout.window(),18,GraphLayout.top(slot),764,spans[slot]);}
     }
-    private void drawSeries(Canvas c,Telemetry model,long now,GraphLayout layout,int slot){
-        int signal=layout.signal(slot);float top=GraphLayout.top(slot);
-        p.setStyle(Paint.Style.FILL);p.setColor(T(0xff101920));card.set(18,top,782,top+124);c.drawRoundRect(card,7,7,p);
-        text(c,UiText.t(Telemetry.LABELS[signal]),30,top+20,15,BLUE);
+    /** One graph card, CARD_H tall, its left edge at x and w wide: the page above draws three 764 wide, the phone's 그래프
+     *  page (PhoneCards) as many as its screen takes, as wide as the screen. Only the plot grows with w: the text keeps its size. */
+    static final float CARD_H=124;
+    void card(Canvas c,Telemetry model,long now,int signal,long window,float x,float top,float w,GraphSpan span){
+        final float end=x+w;
+        p.setStyle(Paint.Style.FILL);p.setColor(T(0xff101920));card.set(x,top,end,top+124);c.drawRoundRect(card,7,7,p);
+        text(c,UiText.t(Telemetry.LABELS[signal]),x+12,top+20,15,BLUE);
         Telemetry.Sample current=model.sample(signal,now);
         String value=current.valid?number(signal,Telemetry.displayValue(signal,current.value)):"—";
-        text(c,value+" "+Telemetry.UNITS[signal],622,top+20,16,WHITE);
-        Telemetry.Series series=model.history(signal,now,layout.window());
+        text(c,value+" "+Telemetry.UNITS[signal],end-160,top+20,16,WHITE);
+        Telemetry.Series series=model.history(signal,now,window);
         float lo=Float.POSITIVE_INFINITY,hi=Float.NEGATIVE_INFINITY;
         for(int i=0;i<series.size();i++)if(series.valid[i]){float v=Telemetry.displayValue(signal,series.values[i]);lo=Math.min(lo,v);hi=Math.max(hi,v);}
         if(lo!=Float.POSITIVE_INFINITY){   // the window's own lowest and highest, before the plot is padded: small, right-aligned against the value, clear of the plot
-            if(spans[slot]==null)spans[slot]=new GraphSpan();
-            String mm=spans[slot].text(signal,lo,hi,Telemetry.UNITS[signal]);p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);
-            text(c,mm,604-NumText.width(mm,p),top+19,12,MUTED);
+            String mm=span.text(signal,lo,hi,Telemetry.UNITS[signal]);p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);
+            text(c,mm,end-178-NumText.width(mm,p),top+19,12,MUTED);
         }
         if(lo==Float.POSITIVE_INFINITY){lo=GaugeRenderer.min(signal,Telemetry.UNITS[signal]);hi=GaugeRenderer.max(signal,Telemetry.UNITS[signal]);}
         else{if(signal==Telemetry.STEERING||signal==11||signal==12){lo=Math.min(lo,0);hi=Math.max(hi,0);}float pad=Math.max(span(signal)/2,(hi-lo)*0.12f);lo-=pad;hi+=pad;}
-        final float left=82,right=766,plotTop=top+30,bottom=top+103;
-        for(int row=0;row<=2;row++){float y=plotTop+(bottom-plotTop)*row/2;line(c,left,y,right,y,LINE);text(c,number(signal,hi-(hi-lo)*row/2),27,y+4,10,MUTED);}
-        text(c,layout.window()==60000?UiText.t("−1분"):UiText.t("−5분"),left,top+117,10,MUTED);text(c,layout.window()==60000?UiText.t("−30초"):UiText.t("−2분30초"),392,top+117,10,MUTED);text(c,UiText.t("지금"),740,top+117,10,MUTED);
+        final float left=x+64,right=end-16,plotTop=top+30,bottom=top+103;
+        for(int row=0;row<=2;row++){float y=plotTop+(bottom-plotTop)*row/2;line(c,left,y,right,y,LINE);text(c,number(signal,hi-(hi-lo)*row/2),x+9,y+4,10,MUTED);}
+        text(c,window==60000?UiText.t("−1분"):UiText.t("−5분"),left,top+117,10,MUTED);text(c,window==60000?UiText.t("−30초"):UiText.t("−2분30초"),(left+right)/2-32,top+117,10,MUTED);text(c,UiText.t("지금"),right-26,top+117,10,MUTED);
         if(lo<0&&hi>0)line(c,left,bottom-(0-lo)/(hi-lo)*(bottom-plotTop),right,bottom-(0-lo)/(hi-lo)*(bottom-plotTop),0xff49616c);
         // segments with drawLines, not a Path: the line moves every frame, and 4.2 rasterised the path into a new texture each time
         int segs=0;boolean connected=false;long previous=0;float px=0,py=0;
@@ -57,12 +61,12 @@ public final class GraphRenderer {
         for(int i=0;i<series.size();i++){
             if(!series.valid[i]){connected=false;continue;}
             float v=Telemetry.displayValue(signal,series.values[i]);
-            float x=right-(now-series.times[i])*(right-left)/layout.window(),y=bottom-(v-lo)/(hi-lo)*(bottom-plotTop);
+            float px2=right-(now-series.times[i])*(right-left)/window,y=bottom-(v-lo)/(hi-lo)*(bottom-plotTop);
             // a dot only where a stretch starts (a lone sample has no line): one per sample was about 720 circles a frame
-            if(!connected||series.breakBefore[i]||series.times[i]-previous>2000){p.setStyle(Paint.Style.FILL);p.setColor(T(BLUE));c.drawCircle(x,y,1.4f,p);}
+            if(!connected||series.breakBefore[i]||series.times[i]-previous>2000){p.setStyle(Paint.Style.FILL);p.setColor(T(BLUE));c.drawCircle(px2,y,1.4f,p);}
             else{if(segs*4+4>seg.length)seg=java.util.Arrays.copyOf(seg,seg.length*2);
-                seg[segs*4]=px;seg[segs*4+1]=py;seg[segs*4+2]=x;seg[segs*4+3]=y;segs++;}
-            px=x;py=y;connected=true;previous=series.times[i];
+                seg[segs*4]=px;seg[segs*4+1]=py;seg[segs*4+2]=px2;seg[segs*4+3]=y;segs++;}
+            px=px2;py=y;connected=true;previous=series.times[i];
         }
         p.setStyle(Paint.Style.STROKE);p.setColor(T(BLUE));p.setStrokeWidth(2);p.setStrokeCap(Paint.Cap.ROUND);   // round ends join the segments
         if(segs>0)c.drawLines(seg,0,segs*4,p);

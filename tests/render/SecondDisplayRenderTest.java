@@ -20,6 +20,7 @@ public final class SecondDisplayRenderTest {
         String out=System.getProperty("sd.out");
         int[][] sizes={{1920,1152},{1080,648},{800,480}};int drawn=0;
         for(int s:com.i30pd.seconddisplay.Pages.dashScreens())for(int[] z:sizes){
+            if(s==ClusterPicker.GAUGES||s==ClusterPicker.GRAPHS||s==ClusterPicker.CAR3D||s==ClusterPicker.NEON_DRIVE)continue;   // not PitRenderer's on the phone: PhoneCards, the 3D view, PhoneNeon
             PitRenderer p=new PitRenderer();boolean sym=s>ClusterPicker.F1;p.setSymmetric(sym);p.setPage(sym?ClusterPicker.page(s):0);
             BufferedImage img=new BufferedImage(z[0],z[1],BufferedImage.TYPE_INT_RGB);
             p.draw(new Canvas(img.createGraphics()),z[0],z[1],s==ClusterPicker.F1,r.model,now);drawn++;

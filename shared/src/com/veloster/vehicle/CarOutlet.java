@@ -122,7 +122,7 @@ public final class CarOutlet {
     }
     public static final String[] SYNC={"theme","mode_color","car_paint","sky_8bit","torque_unit","rpm_step","clock_12h","header_logo","header_logo_n",
         "shift_target","redline","analog_look","retro_style","lambda_down_always","eco_l100","eco_coins","speed_cal","speed_cal_ratio",
-        "speed_cal_samples","language"};
+        "speed_cal_samples","language",PlatePixels.WIDE_KEY,PlatePixels.NARROW_KEY};   // the plates: 내 차 · 네온 드라이브 · 아케이드 on the phone
     public static final String[] SYNC_PREFIX={"overview_style_","tile_"};
     public static boolean synced(String k){
         if(k==null)return false;for(String x:SYNC)if(x.equals(k))return true;for(String x:SYNC_PREFIX)if(k.startsWith(x))return true;
