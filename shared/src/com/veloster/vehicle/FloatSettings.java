@@ -16,6 +16,10 @@ public final class FloatSettings {
         SKINS={"기본","레이스","F1","레트로","80년대","HUD","8비트","카세트","야간","카드","화이트","순정"},DN={"자동","낮","밤"},
         LOOKS={"계기판 따라","낮·밤 색"};
     public static final int MAX_CELLS=7,WHITE=10;
+    /** 단속 표시 칸 (FloatPanel.camSlot): -1 끔, 0..5 that cell, CAM_LAST the last cell shown (the default, any count). */
+    public static final int CAM_LAST=6;
+    static final int[] CAM_VALS={-1,0,1,2,3,4,5,CAM_LAST};
+    static final String[] CAM_NAMES={"끔","1번 칸","2번 칸","3번 칸","4번 칸","5번 칸","6번 칸","맨 아래 칸"};
     /** A cell's choices: -1 자동, FloatPanel.CHOICES, then the tyre pressure / temperature and DCT pseudo values. */
     static final int[] CELL_VALS={-1,Telemetry.BOOST,2,Telemetry.INTAKE,Telemetry.BAT_VOLTAGE,9,7,0,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL,
         Telemetry.ENGINE_LOAD,Telemetry.POWER,Telemetry.TORQUE,10,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN,Telemetry.DPF_SOOT,Telemetry.DPF_TEMP,2000,2001,2002};
@@ -29,6 +33,7 @@ public final class FloatSettings {
         l.add(c("float_skin","색감",LOOKS,new int[]{-1,0},-1));l.add(c("float_dn","낮·밤",DN,null,2));
         l.add(c("float_skin_day","낮 색",SKINS,null,WHITE));l.add(c("float_skin_night","밤 색",SKINS,null,0));
         l.add(b("float_music_strip","음악 띠",0));if(SettingsLayout.POWER_ON)l.add(b("float_power_strip","파워 밴드 띠",0));
+        l.add(c("float_cam_slot","단속 표시 칸",CAM_NAMES,CAM_VALS,CAM_LAST));
         for(int k=0;k<MAX_CELLS;k++)l.add(c("float_cell_"+k,"칸 "+(k+1),CELL_NAMES,CELL_VALS,-1));
         for(int k=0;k<MAX_CELLS;k++)l.add(c("float_graph_"+k,"칸 "+(k+1)+" 모양",GRAPHS,null,0));
         ROWS=l.toArray(new SoundSettings.Row[0]);

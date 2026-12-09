@@ -65,6 +65,12 @@ final class FloatPane {
         c.addView(new Stops("투명도"){String[] names(){return FloatPanel.ALPHA_NAMES;}int value(){return get("float_alpha");}void pick(int i){put("float_alpha",i);}});
         c.addView(new Toggle("음악 띠"){boolean on(){return get("float_music_strip")!=0;}void flip(){put("float_music_strip",on()?0:1);}});
         if(FloatSettings.row("float_power_strip")!=null)c.addView(new Toggle("파워 밴드 띠"){boolean on(){return get("float_power_strip")!=0;}void flip(){put("float_power_strip",on()?0:1);}});
+        heading(c,"단속 표시 칸");   // the cell a speed camera takes while the navi warns (FloatPanel.camSlot): 끔, a cell, or the last
+        c.addView(new Chips(4,0){
+            int u(){return FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count")));}int state(){return super.state()*16+u();}   // 칸 수 changes the choices
+            String[] names(){int u=u();String[] o=new String[u+1];o[0]="끔";for(int i=1;i<u;i++)o[i]=i+"번 칸";o[u]="맨 아래 칸";return o;}
+            int value(){int v=get("float_cam_slot"),u=u();return v<0?0:v>=u-1?u:v+1;}
+            void pick(int i){int u=u();put("float_cam_slot",i==0?-1:i>=u?FloatSettings.CAM_LAST:i-1);}});
         heading(c,"색감");
         c.addView(new Toggle("계기판 따라"){boolean on(){return get("float_skin")<0;}void flip(){put("float_skin",on()?0:-1);}});
         c.addView(new Chips(3,0){String[] names(){return FloatSettings.row("float_dn").names;}int value(){return get("float_skin")<0?-1:get("float_dn");}boolean dim(){return get("float_skin")<0||FloatPanel.round(shape());}void pick(int i){if(!dim()){side=-1;put("float_dn",i);}}});

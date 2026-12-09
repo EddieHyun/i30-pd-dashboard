@@ -21,6 +21,21 @@ public final class FloatSettingsTest {
         for(int i=c.vals.length-3;i<c.vals.length;i++)check(c.names[i].equals(FloatPanel.name(c.vals[i])),"pseudo names");
         check(FloatSettings.row("float_hide_button").def==1&&FloatSettings.row("float_count").def==4&&FloatSettings.row("float_size").def==1&&FloatSettings.row("float_dn").def==2,"defaults = loadFloat's");
         check((FloatSettings.row("float_power_strip")!=null)==SettingsLayout.POWER_ON,"power strip row with POWER_ON");
+        // 단속 표시 칸: the row (default 맨 아래 칸) and which cell the camera takes
+        SoundSettings.Row cr=FloatSettings.row("float_cam_slot");check(cr!=null&&cr.def==FloatSettings.CAM_LAST&&cr.ok(-1)&&cr.ok(FloatSettings.CAM_LAST),"cam slot row");
+        int cs0=FloatPanel.camSlot;
+        FloatPanel.camSlot=FloatSettings.CAM_LAST;check(FloatPanel.camSlotIn(FloatPanel.CARD,4)==3&&FloatPanel.camSlotIn(FloatPanel.STRIP,2)==1&&FloatPanel.camSlotIn(FloatPanel.PILL,4)==1,"맨 아래 = the last cell shown");
+        check(FloatPanel.camSlotIn(FloatPanel.MUSIC,2)==0,"음악: its named first reading");
+        FloatPanel.camSlot=1;check(FloatPanel.camSlotIn(FloatPanel.CARD,4)==1&&FloatPanel.camSlotIn(FloatPanel.CARD,1)==0&&FloatPanel.camSlotOn(FloatPanel.CARD,4,1),"a cell, kept inside the count");
+        FloatPanel.camSlot=-1;check(FloatPanel.camSlotIn(FloatPanel.CARD,4)==-1&&!FloatPanel.camSlotOn(FloatPanel.CARD,4,3),"끔");
+        // the window redraws when the warning starts, moves on or ends, not while it stays the same
+        FloatPanel.camSlot=FloatSettings.CAM_LAST;int s0=FloatPanel.shape;FloatPanel.shape=FloatPanel.CARD;Telemetry.Sample[] q=FloatPanel.example();long t=5_000_000;
+        FloatPanel.tick(4,1,q,VehicleProfile.PETROL_DCT,t);FloatPanel.tick(4,1,q,VehicleProfile.PETROL_DCT,t);
+        SpeedCam.set(SpeedCam.parse("[Camera][1] [pos:0 rd:230 spdLmt:70 chkType:0]"),t);check(FloatPanel.tick(4,1,q,VehicleProfile.PETROL_DCT,t+10),"camera on: redraw");
+        check(!FloatPanel.tick(4,1,q,VehicleProfile.PETROL_DCT,t+20),"same camera: no redraw");
+        SpeedCam.set(SpeedCam.parse("[Camera][1] [pos:0 rd:180 spdLmt:70 chkType:0]"),t+30);check(FloatPanel.tick(4,1,q,VehicleProfile.PETROL_DCT,t+40),"nearer: redraw");
+        check(FloatPanel.tick(4,1,q,VehicleProfile.PETROL_DCT,t+30+SpeedCam.STALE_MS+1),"passed: back to the reading");
+        SpeedCam.set(SpeedCam.NONE,0);FloatPanel.shape=s0;FloatPanel.camSlot=cs0;
         System.out.println("PASS FloatSettingsTest: the phone's floating rows = FloatPanel / FloatSkin / SettingsLayout");
     }
 }
