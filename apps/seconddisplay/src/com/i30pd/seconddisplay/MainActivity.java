@@ -101,6 +101,7 @@ public final class MainActivity extends Activity {
             for(String x:in.getStringExtra("screens").split(","))try{int n=Integer.parseInt(x.trim());
                 for(int o=0;o<2;o++){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=n;p.rows=Pages.rowsFor(n,o==1);(o==1?pages.port:pages.land).add(p);}}catch(NumberFormatException e){/* skipped */}}
         pageAt[0]=prefs.getInt("page_land",0);pageAt[1]=prefs.getInt("page_port",0);pageExtra(in);graphKeys=pages.graphKeys();
+        if(pages.dropped>0&&!in.hasExtra("screens"))savePages();   // copies of a page saved before 0.38: cleaned when read (Pages.dedup), the file too
         if(!in.hasExtra("page")&&in.getStringExtra("replay")==null)reportFirst();
         reportFrom(in);
         {String kept=prefs.getString("car_cfg",null);if(kept!=null){Frame f=new Frame();f.feed(kept);if(f.kind==Frame.CFG)cfg.merge(f.cfg,true);}}   // the last ones, while the head unit is away
@@ -663,7 +664,8 @@ public final class MainActivity extends Activity {
             List<Pages.Page> cur=list();cur.clear();cur.addAll(Pages.defaults().of(portrait));go(0);savePages();}}).setNegativeButton("취소",null).show();}});
         dlg(setName()+" 페이지").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
     }
-    void add(Pages.Page p){list().add(p);go(list().size()-1);savePages();}
+    /** A page into the set at the end; one already there (the same screen, the same edits: Pages.find) is shown instead (owner 2026-12-10). */
+    void add(Pages.Page p){int at=Pages.find(list(),p);if(at>=0){go(at);toast("이미 있음");return;}list().add(p);go(list().size()-1);savePages();}
     void pageActions(final int i){
         final List<Pages.Page> l=list();final Pages.Page p=l.get(i);
         List<String> o=new ArrayList<String>();o.add("이 페이지로 이동");o.add("앞으로 이동 (←)");o.add("뒤로 이동 (→)");o.add("이름 바꾸기");
@@ -675,7 +677,8 @@ public final class MainActivity extends Activity {
             else if(a.equals("앞으로 이동 (←)")){Pages.move(l,i,i-1);go(Math.max(0,i-1));savePages();}
             else if(a.equals("뒤로 이동 (→)")){Pages.move(l,i,i+1);go(Math.min(l.size()-1,i+1));savePages();}
             else if(a.equals("이름 바꾸기"))text("이름",p.name,false,new Text(){public void done(String s){p.name=s;savePages();}});
-            else if(a.equals("화면 바꾸기"))pickScreen(new Pick(){public void picked(int s){p.screen=s;p.rows=Pages.rowsFor(s,portrait);board.pageChanged();savePages();}});
+            else if(a.equals("화면 바꾸기"))pickScreen(new Pick(){public void picked(int s){int s0=p.screen;float[][] r0=p.rows;p.screen=s;p.rows=Pages.rowsFor(s,portrait);
+                int at=Pages.find(l,p);if(at>=0){p.screen=s0;p.rows=r0;go(at);toast("이미 있음");return;}board.pageChanged();savePages();}});   // a screen another page shows as it is: that page
             else if(a.equals("삭제")){if(l.size()<=1){toast("페이지 1개 이상 필요");return;}l.remove(i);go(Math.min(page(),l.size()-1));savePages();}
         }}).show();
     }
