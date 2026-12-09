@@ -565,10 +565,10 @@ public final class PitRenderer {
                     if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
                         value=n.busy?Math.max(0,Math.min(100,n.percent))+" %":SettingsLayout.NAVI_PATCH_STATES[Math.max(0,Math.min(SettingsLayout.NAVI_PATCH_STATES.length-1,n.state))];
                         sel=n.state==2&&!n.busy;
-                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+(n.detail.length()>44?n.detail.substring(0,43)+"…":n.detail):""):n.state==3?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"내비 알림을 계기판으로 넘기는 순정 내비 수정 · 차에서 만듦";}
+                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+(n.detail.length()>44?n.detail.substring(0,43)+"…":n.detail):""):n.state==2?"내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]":n.state==3?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"원래대로 되돌림".equals(n.step)?"순정 내비로 되돌림 · 내비 데이터 그대로":"알림(OSD)용 순정 내비 앱 수정 · 회전(HUD)은 패치 없이 동작";}
                     else if(i==SettingsLayout.NAVI_INSTALL){name=patched?"다시 설치":"패치 설치";dim=n.busy||n.driving||n.state==0;
                         sub=n.driving?"주행 중에는 설치할 수 없음 · 정차 후":"내비 데이터 백업 후 1~2분 · 내비가 잠시 다시 시작됨";}
-                    else if(i==SettingsLayout.NAVI_REMOVE){name="원래대로";dim=n.busy||!patched;sub="패치만 지우고 순정 내비로 · 내비 데이터는 그대로";}
+                    else if(i==SettingsLayout.NAVI_REMOVE){name="원래대로";dim=n.busy||!patched;sub="순정 내비·시스템 업데이트 전 먼저 · 패치만 지움 · 데이터 그대로";}
                     else if(i==SettingsLayout.NAVI_OSD){sel=n.osd;name="알림 (OSD)";value=n.osd?"켬":"끔";
                         sub="과속카메라 등 내비 알림을 계기판 모양으로 · 패치 필요 · 끄면 순정대로";}
                     else if(i==SettingsLayout.NAVI_HUD){sel=n.hud;name="회전 (HUD)";value=n.hud?"켬":"끔";
@@ -614,6 +614,10 @@ public final class PitRenderer {
         if(cat==SettingsLayout.NAVI&&navi.busy){   // the install as a bar along the state row's foot
             float l=SettingsLayout.left(cat,0),t=SettingsLayout.top(cat,0)+h-7,r=l+w,k=Math.max(0,Math.min(100,navi.percent))/100f;
             box(c,l+16,t,r-16,t+4,0xff20292d);box(c,l+16,t,l+16+(r-l-32)*k,t+4,BLUE);}
+        if(cat==SettingsLayout.NAVI){   // what the patch is, and the warning, under the rows (SettingsLayout.NAVI_NOTE_H)
+            float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)+SettingsLayout.itemH(cat)+18,wd=SettingsLayout.PANE_R-SettingsLayout.PANE_L-12;
+            fitted(c,UiText.t("내비 패치 = 순정 내비 앱을 이 차에서 고쳐 업데이트로 설치 · /system 원본은 그대로"),SettingsLayout.PANE_L+6,y,12,wd,MUTED);
+            fitted(c,UiText.t("순정에 없는 수정 · 문제 생길 수 있음, 책임은 본인 · 내비·시스템 업데이트 전 [원래대로]"),SettingsLayout.PANE_L+6,y+17,12,wd,MUTED);}
         if(cat==SettingsLayout.DIAG){   // who made it, under the rows: an APK passed on alone carries no README or LICENSE
             float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)+SettingsLayout.itemH(cat)+20;
             fitted(c,UiText.t("i30 PD 포팅")+" · sung9155 · github.com/sung9155/i30-pd-dashboard   "+UiText.t("원작")+" · reikop/veloster-n-dashboard",SettingsLayout.PANE_L+6,y,11,SettingsLayout.PANE_R-SettingsLayout.PANE_L-12,MUTED);}
