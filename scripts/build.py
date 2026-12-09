@@ -9,6 +9,8 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import changes   # 업데이트 내역: docs/changes.txt, checked here and put into the dashboard's and the phone app's APK
 
 
 def executable(value):
@@ -63,6 +65,15 @@ def main():
     libs = [ROOT / "third_party/dexlib2" / n for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar")]         if args.app == "dashboard" else []
     assets = {}
     if args.app in ("dashboard", "seconddisplay"):
+        # 업데이트 내역 (Changes.java): the summaries the app shows once after an update and in its settings. The phone app's
+        # version is its manifest's, so a new versionName without its entry stops here; the dashboard's name comes from the
+        # release (release.py checks that one).
+        summaries = ROOT / "docs/changes.txt"
+        changes.load(summaries)
+        if args.app == "seconddisplay":
+            import re
+            changes.need(summaries, "phone", re.search(r'android:versionName="([^"]+)"', (ROOT / "apps/seconddisplay/AndroidManifest.xml").read_text(encoding="utf-8"))[1])
+        assets[changes.ASSET] = summaries.read_bytes().replace(b"\r\n", b"\n")   # the same bytes whatever the checkout's line endings
         abi = out / "compile-only-abi"
         abi.mkdir()
         stubs = sorted((ROOT / "compile-stubs" / "src").rglob("*.java"))

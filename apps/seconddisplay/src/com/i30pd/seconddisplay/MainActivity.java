@@ -21,6 +21,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.veloster.vehicle.Changes;
 import com.veloster.vehicle.ClusterPicker;
 import com.veloster.vehicle.RemoteState;
 import com.veloster.vehicle.Telemetry;
@@ -96,9 +97,6 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
         if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
         if(!prefs.getBoolean("report_added",false)){Pages.addReport(pages.land);Pages.addReport(pages.port);prefs.edit().putBoolean("report_added",true).apply();savePages();}
-        if(in.hasExtra("screens")){pages.land.clear();pages.port.clear();   // --es screens 1,2,28,29 (test builds): those 계기판 screens as the pages, not saved
-            for(String x:in.getStringExtra("screens").split(","))try{int n=Integer.parseInt(x.trim());
-                for(int o=0;o<2;o++){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=n;p.rows=Pages.rowsFor(n,o==1);(o==1?pages.port:pages.land).add(p);}}catch(NumberFormatException e){/* skipped */}}
         pageAt[0]=prefs.getInt("page_land",0);pageAt[1]=prefs.getInt("page_port",0);pageExtra(in);graphKeys=pages.graphKeys();
         if(!in.hasExtra("page")&&in.getStringExtra("replay")==null)reportFirst();
         reportFrom(in);
@@ -111,8 +109,7 @@ public final class MainActivity extends Activity {
         btWatch();
         listen(netWatch,new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION));   // Wi-Fi back: 차 업데이트 fetches ahead (CarUpdateUi.auto, 6 h at most)
         if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams lp=getWindow().getAttributes();lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(lp);}   // a notch or hole: drawn under too
-        board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);board.frameLog=getIntent().getBooleanExtra("frame_log",false);
-        {android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.addView(board,new android.widget.FrameLayout.LayoutParams(-1,-1));setContentView(root);}   // 내 차's 3D view goes over the board (Board.syncCar)
+        board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);board.frameLog=getIntent().getBooleanExtra("frame_log",false);setContentView(board);
         board.editing=in.getBooleanExtra("edit",false);
         applyScreen();
         new Thread("bt-link"){public void run(){linkLoop();}}.start();
@@ -121,7 +118,7 @@ public final class MainActivity extends Activity {
             replay(f,in.getFloatExtra("speed",1));}
         feed(in);shots(in);open(in);carFile(in);viewshot(in);
         updateIntent(in);checkUpdate(false,true);
-        askStart();
+        askStart();whatsNew(in);
         if(crashed==1)board.postDelayed(new Runnable(){public void run(){if(isFinishing())return;
             dlg("오류 기록 있음").setMessage("지난 실행 오류").setNegativeButton("닫기",null).setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){report();}}).show();}},1500);
         if(online())ReportUi.flush(this);
@@ -143,6 +140,31 @@ public final class MainActivity extends Activity {
             if(p!=null&&checkSelfPermission(p)!=android.content.pm.PackageManager.PERMISSION_GRANTED)need.add(p);
         if(need.isEmpty())return;
         prefs.edit().putBoolean("perm_asked",true).apply();requestPermissions(need.toArray(new String[0]),REQ_START);
+    }
+    /** 업데이트 내역 (Changes: assets/changes.txt, the same file the dashboard carries): once on the first start after an update,
+     *  not on a first install, not for the same build again (news_seen: the newest build's name when last looked);
+     *  설정 → 업데이트 → 업데이트 내역 has the last five. A test start with extras (shots, pages) stays clear of it unless it says --ez news true. */
+    private void whatsNew(Intent in){
+        List<Changes.Entry> all=news(Changes.PHONE);String seen=prefs.getString("news_seen",null),top=Changes.top(all);boolean updated=false;
+        try{android.content.pm.PackageInfo pi=getPackageManager().getPackageInfo(getPackageName(),0);updated=pi.firstInstallTime!=pi.lastUpdateTime;}catch(Exception e){/* as a first install */}
+        final List<Changes.Entry> fresh=Changes.fresh(all,seen,updated);
+        if(top!=null&&!top.equals(seen))prefs.edit().putString("news_seen",top).apply();
+        Log.i(TAG,"NEWS seen "+seen+", newest "+top+", "+(updated?"updated":"first install")+": "+fresh.size()+" shown");
+        if(fresh.isEmpty()||in.getExtras()!=null&&!in.getBooleanExtra("news",false))return;
+        board.postDelayed(new Runnable(){public void run(){if(!isFinishing())newsDialog("업데이트 내역 · "+myName(),fresh);}},700);
+    }
+    /** This APK's summaries for an app (the phone's own, or the car's as of this build). */
+    List<Changes.Entry> news(String app){
+        try{return Changes.parse(Changes.read(getAssets().open(Changes.ASSET)),app);}catch(IOException e){return new ArrayList<Changes.Entry>();}}
+    /** Builds as a list (name · date, then its lines) under one 닫기. */
+    void newsDialog(String title,List<Changes.Entry> es){
+        Sheet s=dlg(title);boolean ko="ko".equals(com.veloster.i18n.UiText.language());
+        LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(s.px(20),0,s.px(20),s.px(8));
+        for(Changes.Entry e:es){
+            TextView h=s.label(e.id+"  ·  "+e.date,14,Sheet.MUTED,true);h.setPadding(0,s.px(12),0,s.px(4));l.addView(h);
+            for(String x:e.lines(ko)){TextView t=s.label("·  "+x,16,Sheet.WHITE,false);t.setPadding(0,s.px(3),0,s.px(3));l.addView(t);}}
+        android.widget.ScrollView v=new android.widget.ScrollView(this);v.addView(l);
+        s.setView(v).setPositiveButton("닫기",null).show();
     }
     /** 문제 알리기's lines of this app's own state. */
     String[] reportState(){
@@ -181,7 +203,7 @@ public final class MainActivity extends Activity {
     private void open(Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         board.postDelayed(new Runnable(){public void run(){
-            if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es carfile name: files/name as if picked in 설정 → 업데이트 → 파일에서 보내기, three seconds in (the car has said its build
@@ -227,8 +249,7 @@ public final class MainActivity extends Activity {
     /** --ei page N: in the set --es orient names, else the one shown. */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");
         pageAt["port".equals(o)?1:"land".equals(o)?0:portrait?1:0]=in.getIntExtra("page",0);}
-    @Override protected void onResume(){super.onResume();immersive();keep.run();if(board!=null)board.carShown(true);}
-    @Override protected void onPause(){super.onPause();if(board!=null)board.carShown(false);}
+    @Override protected void onResume(){super.onResume();immersive();keep.run();}
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
     void immersive(){getWindow().getDecorView().setSystemUiVisibility(   // the window, not the page: 설정 hides the page (SettingsScreen)
         View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
@@ -768,7 +789,7 @@ public final class MainActivity extends Activity {
             case SettingsScreen.BACKUP:backupRows(it,ac);break;
             case SettingsScreen.UPDATE:{final Update.Info u=newUpdate();
                 put(it,ac,"ⓘ 현재 판 "+myName(),null);
-                put(it,ac,"폰 앱 채널: "+(phoneTest()?"테스트":"정식"),new Runnable(){public void run(){switchPhoneCh();}});   // the car's is 차 채널
+                put(it,ac,"업데이트 내역",new Runnable(){public void run(){List<Changes.Entry> r=Changes.recent(news(Changes.PHONE));if(r.isEmpty())toast("업데이트 내역 없음");else newsDialog("업데이트 내역 · "+myName(),r);}});
                 // one row, its value the state: a check changes this text only (2026-12-08: it reopened 설정 at the top)
                 put(it,ac,u!=null?"▶ 새 판: "+u.name:"새 판: "+(updState!=null?updState:prefs.getInt("upd_code",0)>0?"최신 판":"지금 확인"),new Runnable(){public void run(){
                     if(newUpdate()!=null){updateDialog();return;}
@@ -910,21 +931,10 @@ public final class MainActivity extends Activity {
     private volatile boolean checking;private android.app.Dialog updDlg;private Thread updGet;
     int myCode(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}catch(Exception e){return 0;}}
     String myName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "?";}}
-    private String builtCh;
-    /** 폰 앱 채널: the one picked (upd_ch), else the build's own: a stable release build carries assets/channel "stable"
-     *  (scripts/build.py --stable), a phone-test build nothing (so a test phone stays on test after its update). */
-    boolean phoneTest(){String c=prefs.getString("upd_ch",null);if(c!=null)return !c.equals("stable");
-        if(builtCh==null){builtCh="test";try{java.io.InputStream in=getAssets().open("channel");try{byte[] b=new byte[16];int n=in.read(b);if(n>0)builtCh=new String(b,0,n,"US-ASCII").trim();}finally{in.close();}}catch(java.io.IOException e){/* no mark: test */}}
-        return !builtCh.equals("stable");}
-    /** 폰 앱 채널 정식 ↔ 테스트: forget the other release's phone.json, then ask the new one (offline: the row says 지금 확인). */
-    private void switchPhoneCh(){
-        prefs.edit().putString("upd_ch",phoneTest()?"stable":"test").remove("upd_code").remove("upd_name").remove("upd_sha").remove("upd_apk").apply();
-        updState=null;if(online()){updState="확인 중";checkUpdate(true,false);}screen.refresh();}
     /** The last phone.json seen, when it is newer than this build (null: none). */
     Update.Info newUpdate(){
         String sha=prefs.getString("upd_sha",null),apk=prefs.getString("upd_apk",null);if(sha==null||apk==null)return null;
-        if(!Update.base(phoneTest()).equals(prefs.getString("upd_base",Update.TEST)))return null;   // another channel's json (builds before the channel row: phone-test)
-        Update.Info u=new Update.Info(prefs.getInt("upd_code",0),prefs.getString("upd_name","?"),sha,apk,Update.base(phoneTest()));return Update.newer(myCode(),u)?u:null;}
+        Update.Info u=new Update.Info(prefs.getInt("upd_code",0),prefs.getString("upd_name","?"),sha,apk);return Update.newer(myCode(),u)?u:null;}
     boolean driving(){return Update.driving(fresh(),values.get(Telemetry.LABELS[7]));}
     boolean online(){try{android.net.NetworkInfo n=((android.net.ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();return n!=null&&n.isConnected();}catch(RuntimeException e){return true;}}
     /** 오프라인 · 마지막 확인 MM-dd HH:mm (t: the last check, 0 none). */
@@ -936,9 +946,8 @@ public final class MainActivity extends Activity {
         if(!manual&&(!prefs.getBoolean("upd_auto",true)||!start&&now-prefs.getLong("upd_at",0)<DAY_MS||!online()))return;
         if(checking)return;checking=true;prefs.edit().putLong("upd_at",now).apply();
         new Thread("upd-check"){public void run(){
-            try{final String base=Update.base(phoneTest());final Update.Info u=Update.parse(Update.get(base+"phone.json",16384),base);if(u==null)throw new java.io.IOException("phone.json");
-                if(!base.equals(Update.base(phoneTest()))){checking=false;runOnUiThread(new Runnable(){public void run(){checkUpdate(true,false);}});return;}   // 폰 앱 채널 changed meanwhile: ask the new one
-                prefs.edit().putLong("upd_ok_at",System.currentTimeMillis()).putInt("upd_code",u.code).putString("upd_name",u.name).putString("upd_sha",u.sha).putString("upd_apk",u.apk).putString("upd_base",base).apply();
+            try{final Update.Info u=Update.parse(Update.get(Update.INFO_URL,16384));if(u==null)throw new java.io.IOException("phone.json");
+                prefs.edit().putLong("upd_ok_at",System.currentTimeMillis()).putInt("upd_code",u.code).putString("upd_name",u.name).putString("upd_sha",u.sha).putString("upd_apk",u.apk).apply();
                 runOnUiThread(new Runnable(){public void run(){
                     boolean fresh=Update.newer(myCode(),u);
                     if(fresh&&prefs.getInt("upd_noted",0)<u.code){prefs.edit().putInt("upd_noted",u.code).apply();notifyUpdate("새 판 "+u.name,"누르면 설치");}
@@ -1040,21 +1049,6 @@ public final class MainActivity extends Activity {
     }
     private static void num(EditText e,double v){e.setSingleLine();e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);if(!Double.isNaN(v))e.setText(Board.fmt(v));}
     private static double dbl(EditText e){try{return Double.parseDouble(e.getText().toString().trim());}catch(NumberFormatException x){return Double.NaN;}}
-    /** 게이지 · 그래프: hold a card (Board) → its value, a gauge's look, the page's 크게 / 촘촘히 or 1분 / 5분, back to the first
-     *  placement. This page only (the other set and the car keep theirs); saved with the pages. */
-    void cardDialog(final Pages.Page p,final int i,int sig,int look){
-        final boolean graph=p.screen==ClusterPicker.GRAPHS;
-        final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
-        final Runnable done=new Runnable(){public void run(){board.invalidate();savePages();}};
-        items.add("값: "+Telemetry.LABELS[sig]);acts.add(new Runnable(){public void run(){pickValue(new Text(){public void done(String s){
-            int v=Pages.validValue(Board.index(s));if(v<0){toast("표시 못 하는 값");return;}p.vals[i]=v;done.run();}});}});
-        if(!graph){final String[] looks={"원형","막대","숫자"};
-            items.add("모양: "+looks[look]);acts.add(new Runnable(){public void run(){choose("모양",looks,new Pick(){public void picked(int v){p.looks[i]=v;done.run();}});}});
-            items.add("크기: "+(p.dense?"작게":"크게"));acts.add(new Runnable(){public void run(){p.dense=!p.dense;done.run();}});}
-        else{items.add("범위: "+(p.window==300000?"5분":"1분"));acts.add(new Runnable(){public void run(){p.window=p.window==300000?60000:300000;done.run();}});}
-        items.add("기본값으로");acts.add(new Runnable(){public void run(){java.util.Arrays.fill(p.vals,-1);java.util.Arrays.fill(p.looks,-1);done.run();}});
-        dlg((graph?"그래프 ":"게이지 ")+(i+1)).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){acts.get(w).run();}}).setNegativeButton("닫기",null).show();
-    }
     /** Every value: the ones coming in first (with their value now), then the rest, then 기타 값. */
     void pickValue(final Text k){
         Map<String,Double> v=values;final List<String> keys=new ArrayList<String>();List<String> shown=new ArrayList<String>();

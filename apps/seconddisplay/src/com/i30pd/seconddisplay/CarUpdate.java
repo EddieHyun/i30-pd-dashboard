@@ -58,7 +58,7 @@ final class CarUpdate {
 
     /** What goes to the car: the signed manifest, its signature, the dashboard APK out of the bundle; the dashboard's build
      *  as the manifest names it (name, code) and its commit time out of the APK (built, 0: a build before 12-09). */
-    static final class Bundle{byte[] man,sig;File apk;String sha,name;long size,built;int code;}
+    static final class Bundle{byte[] man,sig;File apk;String sha,name,changes;long size,built;int code;}   // changes: the APK's own 업데이트 내역 (Changes), null before it
     /** Why this bundle does not go to this car, in a few words, or null: it may (the car's own rule, BuildOrder.refuse, on
      *  what the car said of itself: app, code, built). */
     static String refuse(Map<String,String> car,Bundle b){
@@ -83,7 +83,7 @@ final class CarUpdate {
             try{byte[] buf=new byte[65536];int n;long got=0;while((n=in.read(buf))>0){got+=n;if(got>b.size)throw new IOException("묶음 깨짐");o.write(buf,0,n);}}finally{in.close();o.close();}}
         finally{z.close();}
         if(b.apk.length()!=b.size||!BtUpdate.sha256(b.apk).equals(b.sha)){b.apk.delete();throw new IOException("묶음 깨짐");}
-        b.built=BuildOrder.built(b.apk);
+        b.built=BuildOrder.built(b.apk);b.changes=com.veloster.vehicle.Changes.fromApk(b.apk);
         return b;
     }
     private static byte[] read(java.util.zip.ZipFile z,String name,int max)throws IOException{

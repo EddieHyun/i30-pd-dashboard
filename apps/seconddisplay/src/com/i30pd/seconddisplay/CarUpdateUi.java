@@ -93,6 +93,11 @@ final class CarUpdateUi {
             if(up.gapN>0)put(it,ac,"줄 간격: "+up.gaps(),null);}
         String s=c==null?null:carState(c);
         if(s!=null)put(it,ac,"차: "+s,"recv".equals(c.get("up"))&&!busy()?new Runnable(){public void run(){send(lastPicked);}}:null);
+        // 설치됨 <build>: that build's own 업데이트 내역, kept when it was sent (the summaries inside the bundle's APK, the car's section)
+        if(c!=null&&"done".equals(c.get("up"))&&c.get("name")!=null&&c.get("name").equals(a.prefs.getString("car_news_for",null))){
+            final List<com.veloster.vehicle.Changes.Entry> news=com.veloster.vehicle.Changes.parse(a.prefs.getString("car_news",null),com.veloster.vehicle.Changes.CAR);
+            String brief=com.veloster.vehicle.Changes.brief(news,"ko".equals(com.veloster.i18n.UiText.language()));
+            if(brief!=null)put(it,ac,"차 업데이트 내역: "+brief,new Runnable(){public void run(){a.newsDialog("차 업데이트 내역 · "+c.get("name"),com.veloster.vehicle.Changes.recent(news));}});}
         if(msg!=null&&!busy()&&(c==null||c.get("why")==null||!msg.endsWith(c.get("why"))))put(it,ac,msg,null);   // the car's 실패 line says it already
         put(it,ac,"파일에서 보내기",new Runnable(){public void run(){
             if(a.link==null){a.toast("연결 안 됨");return;}
@@ -178,6 +183,8 @@ final class CarUpdateUi {
         if(picked==null){ask();return;}
         String no=CarUpdate.refuse(car,picked);if(no!=null){resume=false;msg="보낼 수 없음 · "+no;refresh();return;}
         msg=null;up.stop=false;
+        if(picked.changes==null)a.prefs.edit().remove("car_news").remove("car_news_for").apply();
+        else a.prefs.edit().putString("car_news",picked.changes).putString("car_news_for",picked.name).apply();   // shown beside 설치됨 once the car has it
         work=new Thread("car-up"){public void run(){
             try{CarUpdate.Bundle b=picked;
                 final Transport.Link l=a.link;if(l==null)throw new IOException("연결 안 됨");

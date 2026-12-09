@@ -74,8 +74,9 @@ class ReleaseSignerTests(unittest.TestCase):
 
 
 class StablePushTests(unittest.TestCase):
-    def run_stable(self, tmp, push_rc):
+    def run_stable(self, tmp, push_rc, summary="[car v1.2.4] 2026-12-09\n요약 | Summary\n"):
         t = Path(tmp); (t / "notes.md").write_text("notes {{SIGN}}", encoding="utf-8"); (t / "out").mkdir()
+        (t / "changes.txt").write_text(summary, encoding="utf-8")
         calls = []
 
         def sh(*a, **k):
@@ -90,6 +91,7 @@ class StablePushTests(unittest.TestCase):
                 mock.patch.object(release, "tools", lambda: {}), mock.patch.object(release, "latest_tag", lambda: "v1.2.3"), \
                 mock.patch.object(release, "build", build), mock.patch.object(release, "usb_bundle", lambda *a: None), mock.patch.object(release.fontpack, "build", lambda out: None), \
                 mock.patch.object(release.tempfile, "mkdtemp", lambda prefix: str(t / "out")), \
+                mock.patch.object(release, "CHANGES", t / "changes.txt"), \
                 mock.patch.object(release.urllib.request, "urlopen", lambda url: SimpleNamespace(read=lambda: b"apk")):
             try:
                 release.stable(SimpleNamespace(version=None, notes=str(t / "notes.md"), asset=None, title=None, publish=True))
@@ -111,6 +113,38 @@ class StablePushTests(unittest.TestCase):
         self.assertIsNotNone(stopped)
         self.assertEqual([c for c in calls if c[0] == "git"][-1], ["git", "tag", "-d", "v1.2.4"])   # the same command can run again
         self.assertNotIn(["gh", "release", "create"], [c[:3] for c in calls])
+
+    def test_no_summary_nothing_built(self):
+        """업데이트 내역: a stable release whose version has no [car ...] entry on top stops before the build."""
+        with tempfile.TemporaryDirectory() as tmp:
+            calls, stopped = self.run_stable(tmp, 0, "[car v1.2.3] 2026-12-08\n요약 | Summary\n")
+        self.assertIn("v1.2.4", str(stopped))
+        self.assertEqual(calls, [])
+
+
+class TestSummaryTests(unittest.TestCase):
+    """업데이트 내역: a test release needs a newer [car ...] entry than the APK now on `test` carries."""
+    def run_check(self, tmp, mine, published, same=False):
+        t = Path(tmp); (t / "changes.txt").write_text(mine, encoding="utf-8"); (t / "was").mkdir(exist_ok=True)
+        with zipfile.ZipFile(t / "was" / release.DASH, "w") as z:
+            z.writestr("classes.dex", b"dex")
+            if published is not None:
+                z.writestr("assets/changes.txt", published)
+        with mock.patch.object(release, "sh", lambda *a, **k: 0), mock.patch.object(release, "CHANGES", t / "changes.txt"), \
+                mock.patch.object(release.tempfile, "mkdtemp", lambda prefix: str(t / "was")):
+            release.new_summary(SimpleNamespace(same_changes=same))
+
+    def test_new_entry_wanted(self):
+        old, new = "[car test-1209a] 2026-12-09\n옛것 | Old\n", "[car test-1209b] 2026-12-09\n새것 | New\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            self.run_check(tmp, new + old, old)
+            self.run_check(tmp, old, None)   # the published APK is from before 업데이트 내역
+            self.run_check(tmp, old, old, same=True)   # a rebuild, said so
+            with self.assertRaises(SystemExit) as stop:
+                self.run_check(tmp, old, old)
+            self.assertIn("test-1209a", str(stop.exception))
+            with self.assertRaises(SystemExit):
+                self.run_check(tmp, "[car x] 2026-12-09\n" + "한 줄 | line\n" * 6, old)   # six lines: the file itself is refused
 
 
 if __name__ == "__main__":
