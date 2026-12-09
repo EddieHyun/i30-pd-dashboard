@@ -41,7 +41,7 @@ final class Board extends View {
         c.save();c.scale(dp,dp);SpareCell.panel(c,p,path,q,b.left/dp,b.top/dp,b.right/dp,b.bottom/dp,T(PANEL),edge,width);c.restore();}
     boolean editing,night,nightSet,listOpen;
     /** ☷'s scroll, px down; 다른 화면 as drawn last (Pages.others), what a tap on them picks. */
-    private float listScroll;private java.util.List<Pages.Page> others=new java.util.ArrayList<Pages.Page>();
+    float listScroll;private java.util.List<Pages.Page> others=new java.util.ArrayList<Pages.Page>();
     private final GestureDetector gestures;private float dp;
     private int rate,lastLines;private long rateAt;
     private final long[] gt=new long[Trace.N];private final float[] gv=new float[Trace.N];
@@ -155,7 +155,8 @@ final class Board extends View {
             others=Pages.others(l);String[] on=new String[others.size()],ok=new String[on.length];int pk=-1;
             for(int i=0;i<on.length;i++){Pages.Page o=others.get(i);on[i]=pageName(o);ok[i]=o.type==Pages.DASH?ClusterPicker.DESC[o.screen]:kind(o);
                 if(a.peek!=null&&a.peek.type==o.type&&a.peek.screen==o.screen)pk=i;}
-            PageGrid.draw(c,w,h-b,dp,n,k,a.peek!=null?-1:a.page(),on,ok,pk,listScroll);c.restore();}
+            PageGrid.draw(c,w,h-b,dp,n,k,a.peek!=null?-1:a.page(),on,ok,pk,listScroll);c.restore();
+            if(listScroll>PageGrid.maxScroll){listScroll=PageGrid.maxScroll;invalidate();}}   // turned, or a page added: no further than the end
         chrome(c,w,h,now);
     }
 
