@@ -35,6 +35,21 @@ public final class FloatFitTest {
                 BufferedImage img=new BufferedImage(Math.max(1,(int)W),Math.max(1,(int)H),BufferedImage.TYPE_INT_ARGB);
                 FloatPanel.drawStill(new Canvas(img.createGraphics()),sh,n,size,q,VehicleProfile.PETROL_DCT,1000);n0++;}}}
         finally{Canvas.textHook=null;FloatPanel.scale=100;}
+        // 가사 (12-09) with a track: lyrics with long lines (Korean, English) at a long line and a short one, none, every skin x size x 배율
+        String lrc="[00:01.00] 우리는 창문을 내리고 바람을 맞으며 아무 말 없이 끝없는 길을 따라 달려가 새벽이 올 때까지 멈추지 않고\n[00:05.00] One more mile\n"
+            +"[00:09.00] And I would drive this road with you until the morning comes and the whole wide world is waking up again\n[00:13.00] 노래를 불러\n[00:17.00] Stay";
+        Canvas.textHook=FloatFitTest::hook;int n1=0;
+        try{for(int mode=0;mode<3;mode++)for(long pos:new long[]{9500,13500})for(int sk=0;sk<FloatPanel.skinCount();sk++)for(int size=0;size<FloatPanel.SIZES.length;size++)for(int sc:SCALES){
+            MediaState ms=new MediaState();ms.mode(0x36);ms.update(1,true,mode==2?"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix":"해안도로의 밤",true,"Moonbird",true,pos,true,200000,false,1000);ms.playback(1,1);
+            if(mode==0)ms.lyrics(ArtCache.key("Moonbird","해안도로의 밤"),Lrc.parse(lrc));   // 1, 2: no lyrics (a long title)
+            FloatPanel.music(ms.snapshot(1000),null);
+            int sh=FloatPanel.LYRICS;FloatPanel.dn=DayNight.DAY;FloatPanel.skinDay=sk;FloatPanel.shape=sh;FloatPanel.count=1;FloatPanel.size=size;FloatPanel.scale=sc;
+            W=FloatPanel.width(sh,1,size);H=FloatPanel.height(sh,1,size);K=FloatPanel.kOf(size);quads=false;
+            where="가사 mode "+mode+"/"+pos+"/skin "+sk+"/size"+size+"/"+sc+"%";
+            BufferedImage img=new BufferedImage((int)W,(int)H,BufferedImage.TYPE_INT_ARGB);
+            FloatPanel.drawStill(new Canvas(img.createGraphics()),sh,1,size,q,VehicleProfile.PETROL_DCT,1000);n1++;}}
+        finally{Canvas.textHook=null;FloatPanel.scale=100;FloatPanel.music(null,null);}
+        n0+=n1;
         // 배율: 80 % is 0.8 of 100 % (작게: K_MIN); 150 % never takes a window past the 800 x 480 screen that fitted at 100 %, nor makes one smaller
         for(int sh:FloatPanel.FORMS)for(int n:FloatPanel.counts(sh))for(int size=0;size<FloatPanel.SIZES.length;size++){
             FloatPanel.shape=sh;FloatPanel.count=n;FloatPanel.size=size;

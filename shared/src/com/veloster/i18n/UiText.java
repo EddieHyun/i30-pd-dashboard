@@ -284,6 +284,7 @@ public final class UiText {
         EN.put("가로 페이지만","Landscape pages only");
         EN.put("가변","variable");
         EN.put("가변 글꼴 · 기본 굵기만","Variable font · default weight only");
+        EN.put("가사","Lyrics");
         EN.put("가속","Accel");
         EN.put("가속 · 스로틀","Pedal/Thr");
         EN.put("가속 페달","Accelerator");
