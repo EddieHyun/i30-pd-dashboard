@@ -19,27 +19,31 @@ public final class FloatPanel {
     public static final int PILL=FloatLayouts.PILL,HERO=FloatLayouts.HERO,GEARBOX=FloatLayouts.GEAR,DIAG=FloatLayouts.DIAG,DIAL=FloatLayouts.DIAL,SHIFT=FloatLayouts.SHIFT,TICK=FloatLayouts.TICK,FILLS=FloatLayouts.FILLS,BARS=FloatLayouts.BARS,TWIN=FloatLayouts.TWIN,WEDGE=FloatLayouts.WEDGE,TOWER=FloatLayouts.TOWER;
     /** 음악: album art, the track and its progress, with one or two readings and the gear (FloatMusic). */
     public static final int MUSIC=FloatLayouts.LAST+1;
+    /** 가사: the synced lyrics large, the track in a line above with one reading (FloatMusic.lyrics; owner 12-09). */
+    public static final int LYRICS=FloatLayouts.VCAP+1;
+    /** 음악 or 가사: drawn whole by FloatMusic, its own size. */
+    static boolean musical(int s){return s==MUSIC||s==LYRICS;}
     /** 세로 띠 + RPM: six readings stacked, a full-height rpm bar on the right (FloatLayouts.VRPM; numbered after 음악 so saved choices keep their meaning). */
     public static final int VRPM=FloatLayouts.VRPM;
     /** 세로 캡슐: a screen-high pill, a boost dial in its top end, readings with the rpm lane beside them, the gear at the bottom (FloatLayouts.VCAP). */
     public static final int VCAP=FloatLayouts.VCAP;
     /** Readings a window can hold (세로 띠 + RPM shows six, and a seventh while no track plays). */
     public static final int MAX_CELLS=7;
-    public static final String[] SHAPE_NAMES={"끔","카드","가로 띠","세로 띠","원형 게이지","캡슐","큰 값 + 목록","단수 중심","사선","계기 + 목록","변속등","얇은 띠","가로 막대","세로 막대","계기 묶음","RPM 막대","세로 단수","음악","세로 띠 + RPM","세로 캡슐"};
+    public static final String[] SHAPE_NAMES={"끔","카드","가로 띠","세로 띠","원형 게이지","캡슐","큰 값 + 목록","단수 중심","사선","계기 + 목록","변속등","얇은 띠","가로 막대","세로 막대","계기 묶음","RPM 막대","세로 단수","음악","세로 띠 + RPM","세로 캡슐","가사"};
     /** The 모양 sheet's order; SettingsLayout.FORM_SLOTS puts each on its 5 x 4 grid. */
-    public static final int[] FORMS={CARD,STRIP,SIDE,TICK,FILLS, ROUND,DIAL,TWIN,BARS, PILL,GEARBOX,WEDGE,SHIFT,VCAP, VRPM,TOWER,HERO,DIAG,MUSIC};
-    public static final int LAST_SHAPE=VCAP;
+    public static final int[] FORMS={CARD,STRIP,SIDE,TICK,FILLS, ROUND,DIAL,TWIN,BARS, PILL,GEARBOX,WEDGE,SHIFT,VCAP, VRPM,TOWER,HERO,DIAG,MUSIC,LYRICS};
+    public static final int LAST_SHAPE=LYRICS;
     /** 음악 띠: the playing track in a strip under the window, any shape but 음악. */
     public static volatile boolean musicStrip;
     /** The window shows the track (FloatService then keeps the media receiver up while the dashboard is away). */
-    public static boolean musicShown(){int s=shape;return s==MUSIC||musicStrip&&s!=OFF;}
+    public static boolean musicShown(){int s=shape;return musical(s)||musicStrip&&s!=OFF;}
     /** The track and its album art (null for none) for the next tick and draw. */
     public static void music(MediaState.Snapshot track,android.graphics.Bitmap art){FloatMusic.track=track;FloatMusic.art=art;}
     /** 파워 밴드 띠: the one-line power band under the window (under the 음악 띠 when both are on), the same shapes as the 음악 띠. */
     public static volatile boolean powerStrip;
     static final int PSTRIP_H=26;
     private static final PowerBand BAND=new PowerBand();
-    private static boolean pstrip(int s){return powerStrip&&s>OFF&&s!=MUSIC&&s!=VRPM&&s!=VCAP;}
+    private static boolean pstrip(int s){return powerStrip&&s>OFF&&!musical(s)&&s!=VRPM&&s!=VCAP;}
     private static void powerStripDraw(Canvas c,float w,float y,float k,Telemetry.Sample[] q,VehicleProfile prof,long now){
         float h=PSTRIP_H*k;Paint pt=new Paint(Paint.ANTI_ALIAS_FLAG);
         float rpm=q[0]!=null&&q[0].valid?q[0].value:Float.NaN;
@@ -50,7 +54,7 @@ public final class FloatPanel {
         String ln=PowerBand.learning(prof==null?6500:prof.redline);   // under 100 %: how far the curve is, between the band and the PS
         if(ln!=null){float pw=NumText.width(pv,pt);pt.setColor(Theme.current().map(0xff8b979d));pt.setTextSize(10*k);NumText.draw(c,ln,w-12*k-pw,y+h/2+4*k,pt);}
     }
-    private static boolean strip(int s){return musicStrip&&s>OFF&&s!=MUSIC&&s!=VRPM&&s!=VCAP;}   // 세로 띠 + RPM keeps the track in its own box; 세로 캡슐 is screen-high, no room under it
+    private static boolean strip(int s){return musicStrip&&s>OFF&&!musical(s)&&s!=VRPM&&s!=VCAP;}   // 세로 띠 + RPM keeps the track in its own box; 세로 캡슐 is screen-high, no room under it
     /** 세로 띠 + RPM's box shows the track: 음악 띠 on and a track playing (else its seventh reading); 세로 캡슐 gives its last two rows to it. */
     static boolean vrMusic(int s){return (s==VRPM||s==VCAP)&&musicStrip&&FloatMusic.playing(FloatMusic.track);}
     /** The size's scale (작게 .85 ... 아주 크게 2) × 배율. */
@@ -78,10 +82,10 @@ public final class FloatPanel {
     }
     public static boolean layout(int s){return s>=PILL&&s<=FloatLayouts.LAST||s==VRPM||s==VCAP;}
     /** The cells' graph choice is used: the plain grid window only (skins and layouts have their own bars). */
-    public static boolean graphsUsed(){int s=shape==OFF?lastShape:shape;return skinNow()==0&&!layout(s)&&s!=ROUND&&s!=MUSIC;}
+    public static boolean graphsUsed(){int s=shape==OFF?lastShape:shape;return skinNow()==0&&!layout(s)&&s!=ROUND&&!musical(s);}
     /** The cell counts shape s fills without a hole; the settings offer these only. */
-    public static int[] counts(int s){return layout(s)?FloatLayouts.counts(s):s==MUSIC?MUSIC_COUNTS:COUNTS;}
-    private static final int[] MUSIC_COUNTS={1,2};
+    public static int[] counts(int s){return layout(s)?FloatLayouts.counts(s):s==MUSIC?MUSIC_COUNTS:s==LYRICS?LYRICS_COUNTS:COUNTS;}
+    private static final int[] MUSIC_COUNTS={1,2},LYRICS_COUNTS={1};
     public static boolean fits(int s,int n){for(int v:counts(s))if(v==n)return true;return false;}
     /** n, or the next count up that shape s takes (its largest when there is none). */
     public static int fitCount(int s,int n){int[] cs=counts(s);for(int v:cs)if(v>=n)return v;return cs[cs.length-1];}
@@ -256,7 +260,7 @@ public final class FloatPanel {
             h=h*31+(Float.isNaN(rf)?-1:Math.round(Math.max(0,Math.min(1,rf))*120));h=h*31+(gm!=null&&gm.valid?key(8,gm.value):0);
             Telemetry.Sample sm=q.length>Telemetry.GEAR_SELECTOR?q[Telemetry.GEAR_SELECTOR]:null;h=h*31+(sm!=null&&sm.valid?(int)sm.value+1:0);}   // P / R / N come from the selector
         if(pstrip(s)){Telemetry.Sample rm=q[0],pm=q.length>Telemetry.POWER?q[Telemetry.POWER]:null;h=h*31+(rm!=null&&rm.valid?Math.round(rm.value/60):-1)+PowerCurve.shared().version*7+PowerCurve.shared().confVersion*5+(pm!=null&&pm.valid?Math.round(pm.value):-1)*13;}   // the tick on the band and the PS
-        if(s==MUSIC||strip(s))h=h*31+FloatMusic.key(strip(s)?now:-1);   // a scrolling 음악 띠 line moves every tick
+        if(musical(s)||strip(s))h=h*31+FloatMusic.key(strip(s)?now:-1);   // a scrolling 음악 띠 line moves every tick
         if((s==VRPM||s==VCAP)&&musicStrip)h=h*31+(vrMusic(s)?FloatMusic.key(now):7);
         h=h*31+s;boolean changed=h!=lastLook;lastLook=h;return changed;
     }
@@ -267,13 +271,13 @@ public final class FloatPanel {
     public static int rows(int shape,int n){return (n+cols(shape,n)-1)/cols(shape,n);}
     public static int cellW(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_W)*kOf(size));}
     public static int cellH(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_H)*kOf(size));}
-    public static int width(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.W*kOf(size)):layout(shape)?Math.round(FloatLayouts.w(shape,n)*kOf(size)):cols(shape,n)*cellW(shape,size);}
+    public static int width(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.W*kOf(size)):shape==LYRICS?Math.round(FloatMusic.LW*kOf(size)):layout(shape)?Math.round(FloatLayouts.w(shape,n)*kOf(size)):cols(shape,n)*cellW(shape,size);}
     /** The window's height: the body, and the 음악 띠 under it when that is on. */
     public static int height(int shape,int n,int size){return bodyH(shape,n,size)+(strip(shape)?Math.round((FloatMusic.STRIP_H+FloatMusic.GAP)*kOf(size)):0)+(pstrip(shape)?Math.round((PSTRIP_H+FloatMusic.GAP)*kOf(size)):0);}
-    private static int bodyH(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.H*kOf(size)):layout(shape)?Math.round(FloatLayouts.h(shape,n)*kOf(size)):rows(shape,n)*cellH(shape,size);}
+    private static int bodyH(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.H*kOf(size)):shape==LYRICS?Math.round(FloatMusic.LH*kOf(size)):layout(shape)?Math.round(FloatLayouts.h(shape,n)*kOf(size)):rows(shape,n)*cellH(shape,size);}
     /** Each shown cell's rectangle in the window (l, t, r, b at the size): taps and the settings' outline. */
     public static float[][] cellRects(int shape,int n,int size){int u=used(shape,n);float[][] o=new float[u][];float k=kOf(size);
-        for(int i=0;i<u;i++){if(layout(shape)||shape==MUSIC){float[] b=shape==MUSIC?FloatMusic.rect(n,i):FloatLayouts.rect(shape,n,i);o[i]=new float[]{b[0]*k,b[1]*k,b[2]*k,b[3]*k};}
+        for(int i=0;i<u;i++){if(layout(shape)||musical(shape)){float[] b=shape==MUSIC?FloatMusic.rect(n,i):shape==LYRICS?FloatMusic.lrect():FloatLayouts.rect(shape,n,i);o[i]=new float[]{b[0]*k,b[1]*k,b[2]*k,b[3]*k};}
             else{int cols=cols(shape,n),cw=cellW(shape,size),ch=cellH(shape,size);o[i]=new float[]{(i%cols)*cw,(i/cols)*ch,(i%cols+1)*cw,(i/cols+1)*ch};}}
         return o;}
     private static int clampSize(int s){return Math.max(0,Math.min(SIZES.length-1,s));}
@@ -466,7 +470,7 @@ public final class FloatPanel {
     static int camCell(int s,int n){return cam.on?camSlotIn(s,n):-1;}
     /** The 단속 표시 칸 of shape s with n cells, warning or not (-1: 끔). */
     static int camSlotIn(int s,int n){
-        if(camSlot<0||s<=OFF||n<1)return -1;if(s==MUSIC)return 0;   // 음악: only its first reading has a name line
+        if(camSlot<0||s<=OFF||n<1)return -1;if(musical(s))return 0;   // 음악: only its first reading has a name line; 가사: its one
         int u=used(s,n);if(vrMusic(s))u=s==VRPM?Math.min(u,6):u-2;
         return u<1?-1:Math.min(camSlot,u-1);}
     /** Cell k is the 단속 표시 칸 (the settings light its switch). */
@@ -503,6 +507,7 @@ public final class FloatPanel {
     private static Telemetry.Sample[] LAST_Q;
     private static void draw(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
         if(shape==MUSIC){colours();LAST_Q=q;drawNow=now;PASS=ALL;FloatMusic.shape(c,kOf(size),n,q,sigs,first,rec,now);return;}   // drawn whole: its text changes every second
+        if(shape==LYRICS){colours();LAST_Q=q;drawNow=now;PASS=ALL;FloatMusic.lyrics(c,kOf(size),q,sigs,first,rec,now);return;}
         body(c,shape,n,size,q,sigs,gs,first,rec,now);
         if(strip(shape))FloatMusic.strip(c,width(shape,n,size),bodyH(shape,n,size)+FloatMusic.GAP*kOf(size),kOf(size),now);
         if(pstrip(shape)){float k=kOf(size);powerStripDraw(c,width(shape,n,size),bodyH(shape,n,size)+(strip(shape)?FloatMusic.STRIP_H+FloatMusic.GAP:0)*k+FloatMusic.GAP*k,k,q,gearProf,now);}

@@ -33,6 +33,7 @@ final class FloatMusic {
     static int key(long now){MediaState.Snapshot t=track;if(t==null)return 0;
         int h=t.title.hashCode()*31+t.artist.hashCode();h=h*31+t.playState;h=h*31+(t.hasProgress()?(int)(position(t)/1000):-1);
         if(now>=0&&marquee)h=h*31+(int)(now/50);   // the strip's line is scrolling: a new frame each tick
+        if(t.lyrics!=null)h=h*31+t.lyrics.index(t.nowMs());   // the 가사 shape: a new line sung
         Bitmap a=art;return h*31+(a==null?0:System.identityHashCode(a));}
     /** The strip's line was wider than its room at the last draw, so it scrolls. */
     static volatile boolean marquee;
@@ -164,6 +165,47 @@ final class FloatMusic {
             say(c,title,x-off,base,ts,sInk,Paint.Align.LEFT,sFace);say(c,title,x-off+span,base,ts,sInk,Paint.Align.LEFT,sFace);c.restore();}
         if(!tr.title.isEmpty()&&!tr.artist.isEmpty())say(c,fit(tr.artist,as,sFace,w),x,base+as+4*k,as,sMut,Paint.Align.LEFT,sFace);
         bar(c,x,barY,right,2.5f*k,progress(tr));
+    }
+    /** The 가사 shape's size at 보통 (base px). */
+    static final int LW=300,LH=180;
+    /** Its one reading's cell: the top right, beside the track (the 단속 표시 칸 takes it). */
+    static float[] lrect(){return new float[]{LW-96,4,LW-4,42};}
+    private static final LyricLayout LAY=new LyricLayout();
+    /** The 가사 shape at 0,0 for size k (owner 12-09): a header line (the small art, the title and artist, the one reading or the
+     *  camera on the right), the progress as a thin line, then the synced lyrics as on the 음악 screen (LyricLayout: the line now
+     *  large and centred, the ones around it smaller, a long line on two). No lyrics: the title and artist large; nothing playing:
+     *  a short line. */
+    static void lyrics(Canvas c,float k,Telemetry.Sample[] q,int[] sigs,int first,boolean rec,long now){
+        MediaState.Snapshot t=track;boolean on=playing(t);float w=LW*k,h=LH*k;int sk=FloatPanel.skinNow();look(sk);
+        back(c,sk,w,h,k);
+        float pad=(sPad?11:9)*k,a=26*k,ay=9*k,right=w-pad;Bitmap b=art;
+        // the reading (or the camera), right-aligned at the top
+        int sig=sigs[0];float v=FloatPanel.value(q,sig);if(rec)FloatPanel.record(first,sig,v,now);
+        int col=FloatSkin.warn(FloatPanel.level(sig,v),sInk,FloatSkin.light(sk));String unit=FloatPanel.unit(sig);
+        String val=fit(FloatPanel.valText(q,sig,v)+(unit.isEmpty()?"":" "+unit),15*k,sFace,86*k),name=fit(FloatPanel.label(sig),9*k,sFace,86*k);
+        say(c,val,right,24*k,15*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,sFace);
+        say(c,name,right,36*k,9*k,sMut,Paint.Align.RIGHT,sFace);
+        float side=Math.max(width(val,15*k,sFace),width(name,9*k,sFace))+10*k;
+        // the art (or ♪), the title and artist beside it while lyrics show
+        r.set(pad,ay,pad+a,ay+a);
+        if(on&&b!=null&&!b.isRecycled()){p.setColor(0xff000000);c.drawBitmap(b,null,r,p);}   // Paint(3): filtered; opaque
+        else{p.setStyle(Paint.Style.FILL);p.setColor(sTrack);c.drawRoundRect(r,4*k,4*k,p);say(c,"♪",pad+a/2,ay+a*.72f,a*.55f,sAcc,Paint.Align.CENTER,sFace);}
+        float tx=pad+a+7*k,room=right-side-tx;boolean lyr=on&&t.lyrics!=null;
+        if(lyr){say(c,fit(t.title.isEmpty()?t.artist:t.title,13*k,sFace,room),tx,ay+11*k,13*k,sInk,Paint.Align.LEFT,sFace);
+            if(!t.title.isEmpty())say(c,fit(t.artist,10*k,sFace,room),tx,ay+24*k,10*k,sMut,Paint.Align.LEFT,sFace);}
+        else if(on)glyph(c,tx+k,ay+a/2,5*k,t.playState==1,sAcc);
+        if(on)bar(c,pad,44*k,right,2*k,progress(t));
+        float top=52*k,bot=h-8*k,cx=w/2,lw=w-2*pad;Typeface reg=sFace==Typeface.MONOSPACE?sFace:Typeface.DEFAULT;
+        if(!on){say(c,fit(com.veloster.i18n.UiText.t("재생 중인 곡 없음"),13*k,sFace,lw),cx,(top+bot)/2+5*k,13*k,sMut,Paint.Align.CENTER,sFace);return;}
+        if(!lyr){String[] tl=LyricLayout.wrap(t.title.isEmpty()?t.artist:t.title,17*k,sFace,lw,p);boolean two=!t.title.isEmpty()&&!t.artist.isEmpty();
+            float lh=21*k,y=(top+bot)/2-(tl.length*lh+(two?18*k:0))/2+16*k;
+            for(String s:tl){say(c,s,cx,y,17*k,sInk,Paint.Align.CENTER,sFace);y+=lh;}
+            if(two)say(c,fit(t.artist,12*k,reg,lw),cx,y+2*k,12*k,sMut,Paint.Align.CENTER,reg);
+            return;}
+        Lrc l=t.lyrics;long pos=t.nowMs();
+        LAY.place(l,pos<0?-1:l.index(pos),top,bot,lw,17*k,12*k,sFace,reg);
+        int dim=(sMut&0x00ffffff)|((int)(((sMut>>>24)&0xff)*.6f)<<24);
+        for(int i=0;i<LAY.n;i++){int tr=LAY.tier[i];say(c,LAY.text[i],cx,LAY.y[i],LAY.size[i],tr==0?sInk:tr==1?sMut:dim,Paint.Align.CENTER,tr==0?sFace:reg);}
     }
     /** The progress bar in the skin's form: round ends, flat, or a hairline. */
     private static void bar(Canvas c,float l,float t,float rt,float h,float f){p.setStyle(Paint.Style.FILL);
