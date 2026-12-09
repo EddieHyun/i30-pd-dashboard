@@ -101,18 +101,19 @@ final class CarUpdateUi {
     void rows(List<String> it,List<Runnable> ac){
         final Map<String,String> live=car,c=seen();final CarUpdate.Rel r=rel;final boolean busy=busy();final String j=job;
         put(it,ac,"## 차 앱 업데이트",null);
-        put(it,ac,"ⓘ ① 받기 → ② 차량으로 보내기 → ③ 정차 시 설치",null);
+        put(it,ac,"ⓘ 받기 → 차량으로 보내기 → 정차 시 설치",null);
         put(it,ac,"ⓘ 차 앱 버전 "+(c==null?"—":c.get("app")+when(num(c,"built")))+(live==null?" · 연결 안 됨":""),null);
         List<CarUpdate.Kept> l=shelf;
+        String u=live==null?null:live.get("up");final boolean held=u!=null&&(u.equals("check")||u.equals("park")||u.equals("ask")||u.equals("install"));   // the car has one to install: no other goes until it is done (the 차: row says where it stands)
         if(busy&&"fetch".equals(j))put(it,ac,progress(),null);
         else if(l.isEmpty())put(it,ac,"ⓘ 저장된 버전 없음 · "+(a.online()||relFile!=null?"Wi-Fi에서 자동 받기":"오프라인"),null);
-        for(final CarUpdate.Kept k:l){int st=CarUpdate.state(c,k);boolean may=st==CarUpdate.NEW||st==CarUpdate.OTHER;
+        for(final CarUpdate.Kept k:l){int st=CarUpdate.state(c,k);boolean may=st==CarUpdate.NEW;   // owner 12-09: a button only for a later build; 다른 버전 (order unknown) is shown, not offered
             put(it,ac,k.name+"\n"+(k.built>0?at(k.built*1000)+" · ":"")+String.format(Locale.US,"%.1f MB",k.zipSize/1048576.0)+": "+STATE[st],null);
             if(busy&&k.apkSha.equals(j)){
                 put(it,ac,progress(),up.running?new Runnable(){public void run(){
                     a.dlg("보내기 중지").setMessage("보낸 부분은 차에 남음 · 다시 누르면 이어서 보내기").setPositiveButton("중지",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){up.stop=true;resume=false;}}).setNegativeButton("취소",null).show();}}:null);
                 if(up.gapN>0)put(it,ac,"수신 간격: "+up.gaps(),null);}
-            else if(may&&!busy&&live!=null)put(it,ac,"▶ 차량으로 설치 파일 보내기",new Runnable(){public void run(){ask(k);}});
+            else if(may&&!busy&&!held&&live!=null)put(it,ac,"▶ 차량으로 설치 파일 보내기",new Runnable(){public void run(){ask(k);}});
             else if(may&&live==null)put(it,ac,"ⓘ 차 연결 후 보내기",null);}
         if(!busy&&r!=null&&kept(r)==null&&!onCar(r))put(it,ac,"새 버전 받기: "+r.title+String.format(Locale.US," · %.1f MB",r.zipSize/1048576.0),new Runnable(){public void run(){prefetch(r);}});   // not fetched by itself (mobile data, a fetch that failed)
         String s=live==null?null:carState(live);
@@ -169,6 +170,7 @@ final class CarUpdateUi {
     }
     /** 차량으로 설치 파일 보내기: the kept bundle read and checked again, then the question. */
     private void ask(final CarUpdate.Kept k){
+        Log.i(MainActivity.TAG,"BTUP send tapped: "+k.name+(busy()?" · busy "+job:"")+(a.link==null?" · no link":""));
         if(busy())return;if(a.link==null){a.toast("연결 안 됨");return;}
         msg=null;up.stop=false;up.phase="확인 중";up.size=0;up.kbs=0;
         go(k.apkSha,new Thread("car-ask"){public void run(){

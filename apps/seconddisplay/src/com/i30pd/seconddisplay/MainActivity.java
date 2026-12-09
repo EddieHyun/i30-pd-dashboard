@@ -81,7 +81,7 @@ public final class MainActivity extends Activity {
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
-            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
+            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();
@@ -168,7 +168,8 @@ public final class MainActivity extends Activity {
         final String n0=in.getStringExtra("viewshot");if(n0==null)return;final int after=in.getIntExtra("viewshot_s",0);   // --ei viewshot_s: that many seconds in (a demo drive under way)
         final int every=in.getIntExtra("viewshot_every",0);   // --ei viewshot_every S: again each S seconds as name_1, name_2.. (before / after a tap)
         board.postDelayed(new Runnable(){int k;public void run(){final String n=every>0?n0+"_"+(++k):n0;if(every>0)board.postDelayed(this,every*1000L);
-            View root=getWindow().getDecorView();android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(root.getWidth(),root.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+            View root=getWindow().getDecorView();root.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(root.getHeight(),View.MeasureSpec.EXACTLY));root.layout(0,0,root.getWidth(),root.getHeight());   // rows just replaced (설정 → 업데이트 while sending) are laid out before drawing
+            android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(root.getWidth(),root.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
             android.graphics.Canvas c=new android.graphics.Canvas(b);root.draw(c);
             if(Sheet.last!=null&&Sheet.last.isShowing()){View v=Sheet.last.getWindow().getDecorView();c.drawColor(0x99000000);
                 c.save();c.translate((root.getWidth()-v.getWidth())/2f,(root.getHeight()-v.getHeight())/2f);v.draw(c);c.restore();}

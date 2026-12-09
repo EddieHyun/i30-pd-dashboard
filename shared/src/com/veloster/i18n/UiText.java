@@ -258,7 +258,6 @@ public final class UiText {
         EN.put("−2분30초","-2m30s");
         EN.put("−30초","-30 s");
         EN.put("−5분","-5 min");
-        EN.put("① 받기 → ② 차량으로 보내기 → ③ 정차 시 설치","① Download → ② Send to car → ③ Install when parked");
         EN.put("ⓘ 내비·플로팅에 가려질 수 있음","ⓘ It may hide under the navi or floating window");
         EN.put("ⓘ 다음: 차 설정 → 진단 → 폰 연결 → 이 폰","ⓘ Next: car settings → Diagnostics → Phone link → this phone");
         EN.put("ⓘ 이 폰","ⓘ This phone");
@@ -882,6 +881,7 @@ public final class UiText {
         EN.put("반원 계기","Half dial");
         EN.put("반응 시간","Reaction");
         EN.put("받기","Receive");
+        EN.put("받기 → 차량으로 보내기 → 정차 시 설치","Download → Send to car → Install when parked");
         EN.put("받기 실패","Download failed");
         EN.put("받는 중","Downloading");
         EN.put("받은 값 없음","Nothing received");

@@ -199,7 +199,8 @@ public final class BtUpdateTest {
         check(CarUpdate.state(mine,kept("v1.29.6",6,0,"29"))==CarUpdate.NEW&&CarUpdate.state(mine,kept("v1.29.4",6,0,"2a"))==CarUpdate.OLD&&CarUpdate.state(mine,kept("test-1209-fedcba98",6,T,"23"))==CarUpdate.NEW,"a release car: a later release, an older one, a test build");
         for(String[] on:new String[][]{{"test-1209-2d37e430",""+(T+15*3600)},{"v1.29.5","0"},{"test-1201-0123abcd","0"}})for(CarUpdate.Kept k:new CarUpdate.Kept[]{kept("test-1209-fedcba98",6,T+20*3600,"23"),kept("test-1205-0123abcd",6,0,"27"),kept("v1.29.6",6,0,"29"),kept("v1.29.4",5,0,"2a"),kept(on[0],6,0,"2b")}){
             mine.put("app",on[0]);mine.put("built",on[1]);int st=CarUpdate.state(mine,k);
-            check((st==CarUpdate.NEW||st==CarUpdate.OTHER)==(BuildOrder.refuse(on[0],6,Long.parseLong(on[1]),k.name,k.code,k.built)==null),"the button is there exactly when the car would take it: "+k.name+" onto "+on[0]);}
+            String no=BuildOrder.refuse(on[0],6,Long.parseLong(on[1]),k.name,k.code,k.built);
+            check((st!=CarUpdate.NEW||no==null)&&(st==CarUpdate.OLD)==(no!=null&&st!=CarUpdate.ON_CAR),"a button (새 버전) only for what the car takes, 이전 버전 for what it refuses: "+k.name+" onto "+on[0]+" = "+st+" / "+no);}
         // the shelf: the newest fetch first, the last KEEP stay, the same build again takes its entry's place; kept as lines
         java.util.List<CarUpdate.Kept> shelf=CarUpdate.shelf(null);check(shelf.isEmpty()&&CarUpdate.KEEP==3,"an empty shelf");
         for(int i=1;i<=3;i++)check(CarUpdate.put(shelf,kept("test-120"+i+"-0123abcd",6,T+i,"3"+i)).isEmpty(),"room for "+i);

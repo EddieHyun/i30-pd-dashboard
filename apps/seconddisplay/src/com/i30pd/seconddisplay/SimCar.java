@@ -33,6 +33,8 @@ final class SimCar {
 
     /** The build this car says it has (test path: --es simapp). */
     static String app="v1.29.5";static long built;
+    /** The car's language setting (--es simlang ko|en; captures in either language whatever the emulator's). */
+    static String lang="auto";
     static void app(String s){if(s==null)return;int i=s.indexOf('@');app=i<0?s:s.substring(0,i);try{built=i<0?0:Long.parseLong(s.substring(i+1));}catch(NumberFormatException e){built=0;}}
     static synchronized void start(){
         if(server!=null)return;
@@ -133,7 +135,7 @@ final class SimCar {
     private static final com.veloster.vehicle.MediaLine simLine=new com.veloster.vehicle.MediaLine();private static int simTrack=-1;
     private static final java.util.Set<String> simArt=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     private static Map<String,Object> cfg(){synchronized(prefs){Map<String,Object> m=new TreeMap<String,Object>();
-        for(Map.Entry<String,Object> e:prefs.entrySet())if(CarOutlet.synced(e.getKey()))m.put(e.getKey(),e.getValue());m.put("language","auto");return m;}}
+        for(Map.Entry<String,Object> e:prefs.entrySet())if(CarOutlet.synced(e.getKey()))m.put(e.getKey(),e.getValue());m.put("language",lang);return m;}}
     /** A broken line, one of: cut short, not JSON, NaN / huge / negative values, a value list too short or too long. */
     private static String junk(String l,java.util.Random r){
         switch(r.nextInt(6)){
