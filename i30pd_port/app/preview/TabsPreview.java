@@ -150,13 +150,14 @@ public final class TabsPreview {
         PlatePixels.wide="12가 3456";PlatePixels.narrow="I30N";   // 차량 색 with both plates set by the owner
         rec.setSettings(SettingsLayout.PAINT,"auto",-1,targets);save(out,"9_settings_paint_plates",rec,model,now,false,false);PlatePixels.wide="";PlatePixels.narrow="";
         {   // 글꼴: the stock row, the ten fonts inside the app (each name in its own face), one picked; the next page; a refused head unit
-            java.io.File fd=new java.io.File(System.getProperty("preview.root",""),"apps/dashboard/assets/fonts");
+            java.io.File fd=new java.io.File(System.getProperty("preview.root",""),"apps/dashboard/assets/fonts"),fp=new java.io.File(System.getProperty("preview.root",""),"fontpack/fonts");
             int n=1+BundledFonts.FONTS.length;PitRenderer.FontView v=new PitRenderer.FontView();
             v.names=new String[n];v.details=new String[n];v.usable=new boolean[n];v.faces=new android.graphics.Typeface[n];
             v.names[0]="순정 글꼴 (Mobis · Roboto)";v.details[0]="공장 출고 설정";v.usable[0]=true;
             for(int i=0;i<BundledFonts.FONTS.length;i++){BundledFonts.Font b=BundledFonts.FONTS[i];v.names[i+1]=b.name;v.usable[i+1]=true;
-                v.details[i+1]="앱에 포함 · "+(b.kind==BundledFonts.HANDWRITING?"손글씨":b.kind==BundledFonts.MYEONGJO?"명조":"고딕")+" · "+(b.bold!=null?"R·B":"R")+" · 한글 전체"+String.format(java.util.Locale.US," · %.1f MB",b.bytes/1048576.0);
-                v.faces[i+1]=android.graphics.Typeface.createFromFile(new java.io.File(fd,b.regular));}
+                v.details[i+1]=(b.pack?(i==3?"글꼴 팩 필요 · ":"글꼴 팩 · "):"앱에 포함 · ")+(b.kind==BundledFonts.HANDWRITING?"손글씨":b.kind==BundledFonts.MYEONGJO?"명조":"고딕")+" · "+(b.bold!=null?"R·B":"R")+" · 한글 전체"+String.format(java.util.Locale.US," · %.1f MB",b.bytes/1048576.0);
+                if(b.pack&&i==3)v.usable[i+1]=false;   // one pack font not on the stick: dimmed
+                v.faces[i+1]=android.graphics.Typeface.createFromFile(new java.io.File(b.pack?fp:fd,b.regular));}
             v.scanned=true;v.current=0;v.pick=2;v.currentName=v.names[0];v.free=40265318L;v.root=true;
             v.regular=v.faces[2];v.bold=android.graphics.Typeface.createFromFile(new java.io.File(fd,BundledFonts.FONTS[1].bold));
             rec.setSettings(SettingsLayout.FONT,"auto",-1,targets);rec.setFonts(v);save(out,"9_settings_font",rec,model,now,false,false);

@@ -88,7 +88,7 @@ class StablePushTests(unittest.TestCase):
 
         with mock.patch.object(release, "sh", sh), mock.patch.object(release, "preflight", lambda ref: None), \
                 mock.patch.object(release, "tools", lambda: {}), mock.patch.object(release, "latest_tag", lambda: "v1.2.3"), \
-                mock.patch.object(release, "build", build), mock.patch.object(release, "usb_bundle", lambda *a: None), \
+                mock.patch.object(release, "build", build), mock.patch.object(release, "usb_bundle", lambda *a: None), mock.patch.object(release.fontpack, "build", lambda out: None), \
                 mock.patch.object(release.tempfile, "mkdtemp", lambda prefix: str(t / "out")), \
                 mock.patch.object(release.urllib.request, "urlopen", lambda url: SimpleNamespace(read=lambda: b"apk")):
             try:

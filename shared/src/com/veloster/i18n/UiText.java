@@ -427,6 +427,10 @@ public final class UiText {
         EN.put("글꼴 열기 실패","Could not open the font");
         EN.put("글꼴 적용","Apply font");
         EN.put("글꼴 파일이 없어졌습니다: ","The font file is gone: ");
+        EN.put("글꼴 팩","Font pack");
+        EN.put("글꼴 팩 · 내비에 설치됨","Font pack · installed");
+        EN.put("글꼴 팩 파일이 다릅니다: ","Font pack file differs: ");
+        EN.put("글꼴 팩 필요","Font pack needed");
         EN.put("글꼴을 바꾸지 못했습니다: ","Could not change the font: ");
         EN.put("글꼴을 찾는 중…","Looking for fonts…");
         EN.put("급가속","Hard acceleration");

@@ -2305,5 +2305,9 @@
   "냉간 한계": "Cold limit",
   "냉간 RPM": "Cold rpm",
   "엔진이 찰 때 RPM 게이지에 선 · 유온 우선 · 80 °C면 사라짐": "Line on the rpm gauges while the engine is cold · oil first · gone at 80 °C",
-  "60 °C 아래 한계 · 이름을 누르면 기본값": "Limit below 60 °C · tap the name for the default"
+  "60 °C 아래 한계 · 이름을 누르면 기본값": "Limit below 60 °C · tap the name for the default",
+  "글꼴 팩": "Font pack",
+  "글꼴 팩 · 내비에 설치됨": "Font pack · installed",
+  "글꼴 팩 필요": "Font pack needed",
+  "글꼴 팩 파일이 다릅니다: ": "Font pack file differs: "
 }

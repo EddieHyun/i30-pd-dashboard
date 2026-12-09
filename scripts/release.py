@@ -29,6 +29,8 @@ for a newer installer of itself). Upload all three to the stable release (releas
 to `test` with  gh release upload test DIR/*.zip --clobber.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fontpack   # i30pd-fonts.zip (BundledFonts.pack)
 from pathlib import Path
 
 ROOT = Path(os.environ.get("RELEASE_ROOT") or Path(__file__).resolve().parents[1])   # RELEASE_ROOT: run it against another checkout
@@ -166,6 +168,7 @@ def stable(a):
         shutil.copy(path, out / name)
         print("replaced", name)
     (out / DASH).write_bytes(apk.read_bytes())
+    fontpack.build(out)   # this checkout's pack, over the previous release's
     usb_bundle(t, out, out / DASH, out / HUB)
     files = sorted(p for p in out.iterdir() if p.is_file())
     sign = [f"AOSP platform 테스트 키 V1, cert SHA-256 `{CERT8}…`."]
@@ -208,10 +211,14 @@ def test(a):
     apk = build(t, out, "test-" + sh("git", "log", "-1", "--format=%cd-%h", "--date=format:%m%d", capture=True))   # test-1120-abc1234
     sh("gh", "release", "download", "test", "-R", REPO, "-D", out, "--pattern", HUB, "--clobber")
     bundle = usb_bundle(t, out, apk, out / HUB)
+    pack = fontpack.build(out)   # the 8 fonts out of the APK (BundledFonts.pack); uploaded only when it changed
     if not a.publish:
         print("Dry run. Add --publish to replace the test APK" + (" and the USB update bundle" if bundle else "") + " and refresh the notes.")
         return
     sent = [apk] + ([bundle] if bundle else [])
+    stored = {x["name"]: x for x in gh_json("release", "view", "test", "--json", "assets")["assets"]}
+    if stored.get(pack.name, {}).get("digest") != "sha256:" + sha(pack):
+        sent.append(pack)
     sh("gh", "release", "upload", "test", "-R", REPO, *sent, "--clobber")
     stored = {x["name"]: x for x in gh_json("release", "view", "test", "--json", "assets")["assets"]}
     for p in sent:
