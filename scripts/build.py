@@ -29,6 +29,7 @@ def main():
     parser.add_argument("--java", default="java")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--version-name")
+    parser.add_argument("--stable", action="store_true", help="seconddisplay: a stable release build (its 폰 앱 채널 starts on 정식: assets/channel)")
     parser.add_argument("--test", action="store_true", help="seconddisplay: debuggable, so its test extras (local, replay, shot..) are read")
     # dashboard: 내비 패치 signs the head unit's own patched navigation with the platform *test* key the factory
     # navigation carries (public AOSP key, scripts/ci_keys.sh). Without it the build works and the patch refuses to run.
@@ -153,6 +154,8 @@ def main():
     if (app / "res").is_dir():
         run("resources", [aapt2, "compile", "--dir", app / "res", "-o", out / "resources.zip"])
         resources = ["--auto-add-overlay", "-R", out / "resources.zip"]
+    if args.stable and args.app == "seconddisplay":
+        assets["assets/channel"] = b"stable"
     if (app / "assets").is_dir():   # dashboard: the fonts offered in 설정 → 글꼴 (BundledFonts), 내 차's 3D car (car3d)
         resources += ["-A", app / "assets"]
     if args.app == "seconddisplay":   # 내 차 (PhoneCar): the dashboard's mesh, lamp atlas, backdrops and the mesh's licence
