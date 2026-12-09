@@ -11,10 +11,11 @@ mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 P=com.i30pd.seconddisplay
 SYS="system-images;android-$API;$IMG;x86_64"
 SDKM="$ANDROID_HOME/cmdline-tools/latest/bin"
+export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"   # avdmanager and the emulator otherwise look in different places on the runner
 yes | "$SDKM/sdkmanager" "$SYS" emulator platform-tools > "$OUT/sdkmanager.log" 2>&1
 echo no | "$SDKM/avdmanager" create avd -n t -k "$SYS" -d pixel_5 --force > "$OUT/avd.log" 2>&1 || { cat "$OUT/avd.log"; exit 1; }
 "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$OUT/emulator.log" 2>&1 &
-adb wait-for-device
+timeout 180 adb wait-for-device || { echo "no emulator"; cat "$OUT/avd.log"; tail -30 "$OUT/emulator.log"; exit 1; }
 for i in $(seq 180); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 5; done
 [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { echo "no boot"; tail -30 "$OUT/emulator.log"; exit 1; }
 adb shell input keyevent 82; adb shell settings put global window_animation_scale 0; adb shell settings put secure immersive_mode_confirmations confirmed
@@ -85,10 +86,10 @@ if [ -n "$TEST" ]; then
     adb uninstall $P > /dev/null 2>&1
     echo "  install: $(adb install "$TEST" 2>&1 | tr '\n' ' ' | tr -d '\r')" | tee -a "$S"
     adb shell pm grant $P android.permission.BLUETOOTH_CONNECT 2>/dev/null; adb shell pm grant $P android.permission.BLUETOOTH_SCAN 2>/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
-    start "test.1crash" --ez crashtest true
+    start "test.1crash" --ei crashtest 0
     echo "  records: $(adb shell run-as $P ls files/report 2>&1 | tr '\n' ' ' | tr -d '\r')" | tee -a "$S"
     start "test.2next"
-    tap "보내기\|Send" && { sleep 2; look "test.3report"; }
+    # never 보내기 here: it would post to the owner's real form
     adb shell run-as $P sh -c 'cat files/report/crash-*' > "$OUT/test.crash-record.txt" 2>&1
     # the settings screen and its 연결 group (the car search asks 근처 기기 there)
     adb shell am force-stop $P; start "test.4settings" --es open settings:3
