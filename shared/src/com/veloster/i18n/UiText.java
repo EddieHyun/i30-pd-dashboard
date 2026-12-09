@@ -344,6 +344,7 @@ public final class UiText {
         EN.put("계기 + 목록","Dial + list");
         EN.put("계기 묶음","Dials");
         EN.put("계기판","Dashboard");
+        EN.put("계기판 APK · 묶음 아님","Dashboard APK · not a bundle");
         EN.put("계기판 따라","Follow the screen");
         EN.put("계기판 따라 = 지금 계기판 화면의 스킨 (스킨이 없는 화면은 기본)","Follow the screen = the skin of the dashboard screen (Default where it has none)");
         EN.put("계기판 따라: 지금 계기판 화면과 같은 스킨","Follow the screen: the same skin as the dashboard screen");
@@ -613,6 +614,7 @@ public final class UiText {
         EN.put("다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음","Another OBD device (a HUD?) may block the reading");
         EN.put("다른 OBD 장치와 겹침?","Another OBD device?");
         EN.put("다른 순정 파일로 만든 패치 · 다시 설치하세요","Made from other factory files · install again");
+        EN.put("다른 앱","Another app");
         EN.put("다른 업데이트","Other update");
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
         EN.put("다시 고르기","Choose again");
@@ -780,6 +782,7 @@ public final class UiText {
         EN.put("마지막 런","Last run");
         EN.put("마지막 보충","Last top-up");
         EN.put("마지막 조회","Last read");
+        EN.put("마지막 확인","last check");
         EN.put("마찰 토크","Friction torque");
         EN.put("마찰원","Friction circle");
         EN.put("막대","Bar");
@@ -832,6 +835,7 @@ public final class UiText {
         EN.put("미등","Position lamps");
         EN.put("미디어 소스 · 차에서 무음","Media source · silent in car");
         EN.put("미러 접기","Fold mirrors");
+        EN.put("미리 받는 중","Downloading ahead");
         EN.put("미리 발을 떼면 더 아낍니다","Lift off earlier to save more");
         EN.put("미리듣기","Preview");
         EN.put("미리듣기 — ▶","Preview — ▶");
@@ -870,6 +874,7 @@ public final class UiText {
         EN.put("받은 데까지","Received");
         EN.put("받은 데까지 차에 남음","The car keeps what it got");
         EN.put("받은 데까지 차에 남음 · 다시 누르면 이어 보내기","The car keeps what it got · tap again to resume");
+        EN.put("받은 판 없음","No build kept");
         EN.put("밤","Night");
         EN.put("밤 밝기","Night brightness");
         EN.put("밤 색","Night look");
@@ -949,6 +954,7 @@ public final class UiText {
         EN.put("변속기 출력축 속도 센서 회로 이상","Transmission output shaft speed sensor circuit malfunction");
         EN.put("변속등","Shift lights");
         EN.put("변속등 머리","Shift-light header");
+        EN.put("보관됨","kept");
         EN.put("보내기","Send");
         EN.put("보내기 멈춤","Stop sending");
         EN.put("보내는 중","Sending");
@@ -1100,6 +1106,8 @@ public final class UiText {
         EN.put("샴페인","Champagne");
         EN.put("섀시 (제동 · 조향 · 서스펜션)","Chassis (brakes · steering · suspension)");
         EN.put("서명","Signing");
+        EN.put("서명 다름","Different signature");
+        EN.put("서명 목록 없음","no signed list");
         EN.put("서명 목록과 다른 파일","Not the file the signed list names");
         EN.put("서명 불일치 · 배포 파일 다시 받기","Signature mismatch · download again");
         EN.put("서비스 없음","No service");
@@ -1473,6 +1481,7 @@ public final class UiText {
         EN.put("오실로","Scope");
         EN.put("오실로스코프","Oscilloscope");
         EN.put("오일 온도","Oil temperature");
+        EN.put("오프라인","Offline");
         EN.put("옥타브 위로","Up an octave");
         EN.put("온도","Temperatures");
         EN.put("올림 변속 순간 크랙 · 0 %면 끔","A crack as you shift up · 0 % = off");
@@ -1981,6 +1990,7 @@ public final class UiText {
         EN.put("차에 되돌리기","Restore to car");
         EN.put("차에 연결","Connect to car");
         EN.put("차에서 받기 안 됨","The car cannot receive");
+        EN.put("차에서 패키지","car checks package");
         EN.put("차에서 확인 중","Car checking");
         EN.put("차임 소리","Chime sound");
         EN.put("차임 속도","Chime speed");
@@ -2202,8 +2212,11 @@ public final class UiText {
         EN.put("파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨","For a Pi or PC · while set, the USB CarPlay dongle stops working at every start");
         EN.put("파이어리 레드","Fiery Red");
         EN.put("파일","File");
+        EN.put("파일 고르기 없음","No file picker");
         EN.put("파일 확인 실패","File check failed");
+        EN.put("파일에서 보내기","Send from file");
         EN.put("판","Rev");
+        EN.put("판 확인","version");
         EN.put("판정 로직상 고장","Algorithm-based failure");
         EN.put("팝 빈도","Pop rate");
         EN.put("팝 연발 길이","Pop run length");

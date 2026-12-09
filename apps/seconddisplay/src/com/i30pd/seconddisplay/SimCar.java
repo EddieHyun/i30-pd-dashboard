@@ -90,6 +90,7 @@ final class SimCar {
         Thread rx=new Thread("sim-car-cmd"){public void run(){try{String l;while((l=r.readLine())!=null)cmds.add(l);}catch(IOException e){/* closed */}}};rx.setDaemon(true);rx.start();
         send(out,CarOutlet.hello());send(out,DemoDrive.labels());
         Map<String,Object> sent=cfg();send(out,CarOutlet.cfgLine(sent,null));int cs=cfgSeq;
+        send(out,com.veloster.vehicle.BtUpdate.status());   // 차 업데이트: the build and a transfer's state, as CarOutlet.stream sends it
         long t0=System.currentTimeMillis(),lastState=0,lastHb=0,lastMaint=0;String lastMaintLine=null;int n=0;
         java.util.Random rnd=new java.util.Random(7);
         while(true){

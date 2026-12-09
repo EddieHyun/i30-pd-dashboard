@@ -25,7 +25,13 @@ final class CarUpdate {
     static final int PART=6144,WIN=4,WIN_MAX=16;static final long GAP_BAD=400,PROBE=1<<20;
 
     /** A release (정식: latest, 테스트: tag test): its name, the dashboard APK's sha256, the bundle's address, size and sha256. */
-    static final class Rel{String title,apkSha,zipUrl,zipSha;long zipSize;}
+    static final class Rel{String title,apkSha,zipUrl,zipSha,name;long zipSize;
+        /** name: the build name from the kept bundle's manifest (null until fetched). One line per field, for prefs. */
+        String save(){return title+"\n"+apkSha+"\n"+zipUrl+"\n"+zipSha+"\n"+zipSize+"\n"+(name==null?"":name);}
+        static Rel load(String s){if(s==null)return null;String[] f=s.split("\n",-1);if(f.length!=6)return null;
+            Rel r=new Rel();r.title=f[0];r.apkSha=f[1];r.zipUrl=f[2];r.zipSha=f[3];r.name=f[5].isEmpty()?null:f[5];
+            try{r.zipSize=Long.parseLong(f[4]);}catch(NumberFormatException e){return null;}
+            return r.apkSha.matches("[0-9a-f]{64}")&&r.zipSha.matches("[0-9a-f]{64}")&&r.zipUrl.startsWith(DL)?r:null;}}
     static Rel parse(String json,boolean test){
         if(json==null)return null;Rel r=new Rel();
         int d=json.indexOf("\""+DASH+"\""),z=json.indexOf("\""+ZIP+"\"");if(d<0||z<0)return null;
@@ -38,11 +44,21 @@ final class CarUpdate {
     }
     private static String digest(String j,int from){String s=after(j,from,"digest");return s!=null&&s.matches("sha256:[0-9a-f]{64}")?s.substring(7):null;}
     private static String after(String j,int from,String key){java.util.regex.Matcher m=java.util.regex.Pattern.compile("\""+key+"\"\\s*:\\s*\"([^\"]*)\"").matcher(j);return m.find(from)?m.group(1):null;}
-    /** A new build for this car: the release's APK is not the one installed (the car's sha256 known). */
-    static boolean newer(Rel r,String carSha){return r!=null&&carSha!=null&&!carSha.equals(r.apkSha);}
+    /** A new build for this car: the release's APK is not the one installed (the car's sha256 known), and when both names are
+     *  releases (v1.29.6) only a later one (the car refuses the rest anyway: UsbBundle.newer). */
+    static boolean newer(String relSha,String relName,String carSha,String carName){
+        if(relSha==null||carSha==null||carSha.equals(relSha))return false;
+        long r=release(relName),c=release(carName);return r<0||c<0||r>c;}
+    static long release(String n){
+        if(n==null||!n.matches("v?[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}"))return -1;
+        String[] p=(n.startsWith("v")?n.substring(1):n).split("\\.");return Long.parseLong(p[0])*1000000+Long.parseLong(p[1])*1000+Long.parseLong(p[2]);}
 
     /** What goes to the car: the signed manifest, its signature, the dashboard APK out of the bundle. */
     static final class Bundle{byte[] man,sig;File apk;String sha,name;long size;}
+    /** A release bundle (i30-usb-update.zip) rather than an APK. */
+    static boolean isBundle(File f){try{java.util.zip.ZipFile z=new java.util.zip.ZipFile(f);try{return z.getEntry("i30-update/manifest.txt")!=null;}finally{z.close();}}catch(IOException e){return false;}}
+    /** A picked APK alone: no manifest (the car checks package, certificate and version itself). */
+    static Bundle apk(File f,String name)throws IOException{Bundle b=new Bundle();b.apk=f;b.size=f.length();b.sha=BtUpdate.sha256(f);b.name=name;return b;}
     static Bundle extract(File zip,File dir)throws IOException{
         Bundle b=new Bundle();dir.mkdirs();b.apk=new File(dir,"dashboard.apk");String file=null;
         java.util.zip.ZipFile z=new java.util.zip.ZipFile(zip);
@@ -89,7 +105,8 @@ final class CarUpdate {
     String send(Link k,Bundle b,final long timeoutMs)throws IOException,InterruptedException{
         start("보내는 중",b.size);
         try{in.clear();
-            k.send("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size+",\"man\":\""+BtUpdate.b64(b.man,0,b.man.length)+"\",\"sig\":\""+BtUpdate.b64(b.sig,0,b.sig.length)+"\"}");
+            k.send("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size
+                +(b.man==null?"":",\"man\":\""+BtUpdate.b64(b.man,0,b.man.length)+"\",\"sig\":\""+BtUpdate.b64(b.sig,0,b.sig.length)+"\"")+"}");
             Map<String,String> r=answer(30000);String up=r.get("up");
             if(!up.equals("recv"))return up;   // checked or installing already: where it stands
             long from=num(r,"have");if(from>0)log.i("BTUP resume at "+from+" of "+b.size);

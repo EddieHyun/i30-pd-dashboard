@@ -2354,5 +2354,18 @@
   "차 확인": "Car check",
   "멈춤 · 받은 데까지 차에 남음": "Stopped · the car keeps what it got",
   "끊김 · 연결 시 이어 보내기": "Disconnected · resumes when connected",
-  "거절 ·": "Refused ·"
+  "거절 ·": "Refused ·",
+  "오프라인": "Offline",
+  "마지막 확인": "last check",
+  "보관됨": "kept",
+  "받은 판 없음": "No build kept",
+  "파일에서 보내기": "Send from file",
+  "미리 받는 중": "Downloading ahead",
+  "계기판 APK · 묶음 아님": "Dashboard APK · not a bundle",
+  "서명 목록 없음": "no signed list",
+  "차에서 패키지": "car checks package",
+  "판 확인": "version",
+  "파일 고르기 없음": "No file picker",
+  "서명 다름": "Different signature",
+  "다른 앱": "Another app"
 }
