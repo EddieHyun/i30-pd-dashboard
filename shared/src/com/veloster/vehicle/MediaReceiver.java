@@ -23,6 +23,7 @@ public final class MediaReceiver extends BroadcastReceiver {
             // (upstream 51680d7; whether the OEM producers use sticky broadcasts is unverified, for normal ones this is null).
             if(sticky!=null)onReceive(context,sticky);
             for(String action:MediaState.ACTIONS){Intent last=context.registerReceiver(null,new IntentFilter(action));if(last!=null&&last!=sticky)onReceive(context,last);}
+            ask(context);
             try{
                 Class<?> type=Class.forName("com.hkmc.mode.ModeManager");
                 Object manager=type.getConstructor(Context.class).newInstance(context);
@@ -30,6 +31,21 @@ public final class MediaReceiver extends BroadcastReceiver {
             }catch(Exception e){android.util.Log.i("VehicleDash","Initial media mode unavailable; waiting for mode broadcast");}
         }
         catch(RuntimeException e){android.util.Log.e("VehicleDash","Media receiver unavailable",e);}
+    }
+    /** The stock home's own requests to send the track again (Launcher2 WidgetAvView): BTAudio's MusicService answers the
+     *  first with its art, the BT, iPod, USB and DiPO apps the second with the track (music_carplay_probe.md A-3 1). Sent when
+     *  the receiver comes up (the dashboard or the window opened mid-track: the widget broadcasts are not sticky) and when the
+     *  AV mode changes (a source switched back keeps its track, but its art went with the mode change). */
+    static final String[] ASK={"com.android.launcher.request.albumart","com.hkmc.request.widgetupdate"};
+    private static void ask(Context c){
+        for(String a:ASK)try{c.sendBroadcast(new Intent(a));}catch(RuntimeException e){android.util.Log.w("VehicleDash","Media ask "+a+": "+e);}
+        android.util.Log.i("VehicleDash","Media asked the stock apps for the track and its art");
+    }
+    /** OEM art into the cache off the main thread (a 200 px PNG, tens of KB). */
+    private static final java.util.concurrent.ExecutorService SAVE=java.util.concurrent.Executors.newSingleThreadExecutor();
+    static void keep(final String key,final byte[] img){
+        final ArtCache c=ArtCache.shared;if(c==null||key.isEmpty()||!ArtCache.image(img))return;
+        try{SAVE.execute(new Runnable(){public void run(){if(!c.has(key))c.put(key,img);}});}catch(RuntimeException e){/* shut down */}
     }
     public void stop(){
         if(registered==null)return;
@@ -40,7 +56,8 @@ public final class MediaReceiver extends BroadcastReceiver {
     public void onReceive(Context context,Intent intent){
         if(intent==null)return;
         if(MODE_CHANGED.equals(intent.getAction())){
-            if(intent.hasExtra("com.hkmc.mode.EXTRA_MODE_TYPE"))state.mode(intent.getIntExtra("com.hkmc.mode.EXTRA_MODE_TYPE",-1));
+            if(intent.hasExtra("com.hkmc.mode.EXTRA_MODE_TYPE")){int m=intent.getIntExtra("com.hkmc.mode.EXTRA_MODE_TYPE",-1);state.mode(m);
+                android.util.Log.i("VehicleDash","Media mode 0x"+Integer.toHexString(m));if(context!=null)ask(context);}
             return;
         }
         int source=MediaState.source(intent.getAction());if(source<0)return;
@@ -53,8 +70,10 @@ public final class MediaReceiver extends BroadcastReceiver {
                 intent.hasExtra(position),intent.getLongExtra(position,-1),
                 intent.hasExtra(duration),intent.getLongExtra(duration,-1),
                 intent.getBooleanExtra("invisible",false),SystemClock.elapsedRealtime());
-            state.artwork(source,intent.hasExtra("artwork_uri"),intent.getStringExtra("artwork_uri"),
-                intent.getByteArrayExtra("artwork_raw_image"),intent.getBooleanExtra("default",false));
+            if(intent.hasExtra("album"))state.album(source,intent.getStringExtra("album"));
+            byte[] raw=intent.getByteArrayExtra("artwork_raw_image");
+            state.artwork(source,intent.hasExtra("artwork_uri"),intent.getStringExtra("artwork_uri"),raw,intent.getBooleanExtra("default",false));
+            if(raw!=null&&!intent.getBooleanExtra("default",false))keep(state.key(source),raw);
             if(source==1&&intent.hasExtra("playing_state"))state.playback(source,intent.getBooleanExtra("playing_state",false)?1:0);
             else if(source==4&&intent.hasExtra("state")){
                 int status=intent.getIntExtra("state",0);state.playback(source,status==2?1:status==1?0:-1);

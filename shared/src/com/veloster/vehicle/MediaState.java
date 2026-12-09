@@ -3,9 +3,14 @@ package com.veloster.vehicle;
 /** Merges partial OEM widget updates. Times are received milliseconds, never extrapolated. */
 public final class MediaState {
     public static final String[] ACTIONS={"com.hkmc.audio.usb.widgetupdate","com.hkmc.audio.btaudio.widgetupdate",
-        "com.hkmc.audio.ipod.widgetupdate","com.hkmc.dipoaudio.widgetupdate","com.hkmc.gpmaudio.widgetupdate"};
-    private static final String[] SOURCES={"USB","Bluetooth","iPod","CarPlay","Android Auto"};
-    private static final int[] MODES={0x31,0x36,0x34,0x73,0x74};
+        "com.hkmc.audio.ipod.widgetupdate","com.hkmc.dipoaudio.widgetupdate","com.hkmc.gpmaudio.widgetupdate",
+        "com.hkmc.audio.mymusic.widgetupdate"};
+    private static final String[] SOURCES={"USB","Bluetooth","iPod","CarPlay","Android Auto","My Music"};
+    /** 내 음악's AV mode value is not known (the firmware's ModeManager constant did not deodex): learned from the first mode
+     *  that is not one of the others and comes right before 내 음악's titled update (myMode). */
+    private static final int[] MODES={0x31,0x36,0x34,0x73,0x74,-1};
+    public static final int MY_MUSIC=5;
+    private int myMode=-1,unknownMode=-1;
     public static int modeForSource(String source){for(int i=0;i<SOURCES.length;i++)if(SOURCES[i].equals(source))return MODES[i];return -1;}
     private static final long SETTLE_MS=600,NOTICE_MS=5000;
     private final Track[] tracks=new Track[ACTIONS.length];
@@ -15,14 +20,14 @@ public final class MediaState {
     private long pendingAt=-1,noticeUntil;
     private long artSerial;
     private static final class Track {
-        String title="",artist="";
+        String title="",artist="",album="";
         int playState=-1;
         boolean advancing;   // the position is climbing with real time: playing, even when the OEM flag says otherwise (BT reports playing_state false while it plays)
         long position=-1,duration=-1,timeAt=-1;
         String artworkUri="";byte[] artworkBytes;long artworkRevision;
     }
     public static final class Snapshot {
-        public final String source,title,artist;
+        public final String source,title,artist,album;
         public final long positionMs,durationMs,timeAgeMs;
         public final boolean notice;
         public final long noticeAgeMs,artworkRevision;
@@ -30,7 +35,7 @@ public final class MediaState {
         public final byte[] artworkBytes;
         public final int playState;
         private Snapshot(String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
-            source=s;title=t;artist=a;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
+            source=s;title=t;artist=a;album=track==null?"":track.album;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
             noticeAgeMs=noticeAge;artworkRevision=track==null?0:track.artworkRevision;
             artworkUri=track==null?"":track.artworkUri;artworkBytes=track==null?null:track.artworkBytes;
             playState=track==null?-1:(track.advancing&&age>=0&&age<3000?1:track.playState);   // a climbing position overrides a stuck OEM flag
@@ -50,7 +55,8 @@ public final class MediaState {
     }
     public static int source(String action){for(int i=0;i<ACTIONS.length;i++)if(ACTIONS[i].equals(action))return i;return -1;}
     public synchronized void mode(int mode){
-        int next=mode==0x31?0:mode==0x36?1:mode==0x34?2:mode==0x73?3:mode==0x74?4:-1;
+        int next=mode==0x31?0:mode==0x36?1:mode==0x34?2:mode==0x73?3:mode==0x74?4:mode==myMode&&myMode>=0?MY_MUSIC:-1;
+        unknownMode=next<0?mode:-1;
         if(!modeKnown || active!=next){
             active=next;pendingAt=-1;noticeUntil=0;announced="";
             if(next>=0){tracks[next]=new Track();tracks[next].artworkRevision=++artSerial;}
@@ -80,7 +86,7 @@ public final class MediaState {
             if(!t.title.equals(next)){
                 // A new track must not inherit the previous track's elapsed time or artist.
                 t.position=-1;t.duration=-1;t.timeAt=-1;t.advancing=false;
-                t.artworkUri="";t.artworkBytes=null;t.artworkRevision=++artSerial;
+                t.artworkUri="";t.artworkBytes=null;t.artworkRevision=++artSerial;t.album="";
                 if(!hasArtist)t.artist="";
             }
             t.title=next;
@@ -91,7 +97,8 @@ public final class MediaState {
             t.position=position>=0?position:-1;t.timeAt=now;
         }
         if(hasDuration)t.duration=duration>0?duration:-1;
-        boolean switched=!modeKnown && hasTitle && t.title.length()>0 && active!=source;
+        boolean switched=(!modeKnown||source==MY_MUSIC&&unknownMode>=0&&myMode<0) && hasTitle && t.title.length()>0 && active!=source;
+        if(switched&&source==MY_MUSIC&&unknownMode>=0){myMode=unknownMode;unknownMode=-1;}   // 내 음악 started right after that mode: its value
         if(switched)active=source;
         if(active==source){
             if(t.title.length()==0){pendingAt=-1;noticeUntil=0;announced="";}
@@ -114,6 +121,18 @@ public final class MediaState {
             // OEM reuses the same image pathname for subsequent covers.
             t.artworkUri=next;t.artworkBytes=null;t.artworkRevision=++artSerial;
         }
+    }
+    /** The album line, when the producer sends one ("album"); cleared with a new title. */
+    public synchronized void album(int source,String album){
+        if(source<0||source>=tracks.length||album==null||tracks[source]==null)return;tracks[source].album=clean(album);
+    }
+    /** The art key (ArtCache.key) of a source's track now, "" when none. */
+    public synchronized String key(int source){Track t=source>=0&&source<tracks.length?tracks[source]:null;return t==null?"":ArtCache.key(t.artist,t.title);}
+    /** Art from elsewhere (the cache, the phone) for the playing track named by key: taken only while that track has none of its own. */
+    public synchronized boolean fill(String key,byte[] bytes){
+        if(active<0||key==null||key.isEmpty()||bytes==null||bytes.length==0||bytes.length>2*1024*1024)return false;
+        Track t=tracks[active];if(t==null||!key.equals(ArtCache.key(t.artist,t.title))||t.artworkBytes!=null||t.artworkUri.length()>0)return false;
+        t.artworkBytes=bytes.clone();t.artworkRevision=++artSerial;return true;
     }
     public synchronized Snapshot snapshot(long now){
         if(active<0)return new Snapshot("","","",-1,-1,-1,false,0,null);
