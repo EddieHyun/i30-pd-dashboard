@@ -25,7 +25,7 @@ public final class GraphRenderer {
         text(c,UiText.t("그래프를 길게 눌러 항목 변경"),22,72,13,MUTED);
         for(int i=0;i<2;i++){
             float x=628+80*i;boolean selected=layout.window()==(i==0?60000:300000);
-            p.setStyle(Paint.Style.FILL);p.setColor(T(selected?0xff294653:0xff142129));c.drawRoundRect(new RectF(x,54,x+74,79),5,5,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(T(selected?0xff294653:0xff142129));card.set(x,54,x+74,79);c.drawRoundRect(card,5,5,p);
             text(c,i==0?UiText.t("1분"):UiText.t("5분"),x+24,72,14,selected?BLUE:MUTED);
         }
         for(int slot=0;slot<GraphLayout.SLOTS;slot++){
