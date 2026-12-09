@@ -32,7 +32,7 @@ final class CarUpdate {
     /** A release (정식: latest, 테스트: tag test): its name, the dashboard APK's sha256, the bundle's address, size and sha256. */
     static final class Rel{String title,apkSha,zipUrl,zipSha,name;long zipSize,built;
         /** name, built: the build name from the kept bundle's manifest and its APK's commit time (null, 0 until fetched). One
-         *  line per field, for prefs (six lines: kept by a phone app before 0.19, no commit time). */
+         *  line per field, for prefs (six lines: kept by a phone app before 0.20, no commit time). */
         String save(){return title+"\n"+apkSha+"\n"+zipUrl+"\n"+zipSha+"\n"+zipSize+"\n"+(name==null?"":name)+"\n"+built;}
         static Rel load(String s){if(s==null)return null;String[] f=s.split("\n",-1);if(f.length!=6&&f.length!=7)return null;
             Rel r=new Rel();r.title=f[0];r.apkSha=f[1];r.zipUrl=f[2];r.zipSha=f[3];r.name=f[5].trim().isEmpty()?null:f[5].trim();   // prefs XML may pad an empty last line
