@@ -62,6 +62,7 @@ final class FloatPane {
             int value(){int[] cs=FloatPanel.counts(shape());int n=FloatPanel.fitCount(shape(),get("float_count"));for(int i=0;i<cs.length;i++)if(cs[i]==n)return i;return 0;}
             void pick(int i){put("float_count",FloatPanel.counts(shape())[i]);}});
         c.addView(new Stops("크기"){String[] names(){return FloatPanel.SIZE_NAMES;}int value(){return get("float_size");}void pick(int i){put("float_size",i);}});
+        c.addView(new Stops("배율"){String[] names(){return com.veloster.vehicle.SettingsLayout.F_SCALES;}int value(){return (get("float_scale")-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP;}void pick(int i){put("float_scale",FloatPanel.SCALE_MIN+i*FloatPanel.SCALE_STEP);}});
         c.addView(new Stops("투명도"){String[] names(){return FloatPanel.ALPHA_NAMES;}int value(){return get("float_alpha");}void pick(int i){put("float_alpha",i);}});
         c.addView(new Toggle("음악 띠"){boolean on(){return get("float_music_strip")!=0;}void flip(){put("float_music_strip",on()?0:1);}});
         if(FloatSettings.row("float_power_strip")!=null)c.addView(new Toggle("파워 밴드 띠"){boolean on(){return get("float_power_strip")!=0;}void flip(){put("float_power_strip",on()?0:1);}});
