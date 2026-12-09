@@ -22,7 +22,7 @@ public final class NumText {
     private static final String[] CH=new String[128];
     static{for(int i=0;i<128;i++)CH[i]=String.valueOf((char)i);}
     /** Widths of one (face, size, scaleX): the digit cell and each digit's own width, the sign cell, other glyphs measured on first use. */
-    private static final class Cell{Typeface face;float size,sx,digit,sign;final float[] dw=new float[10],w=new float[128];}
+    private static final class Cell{Typeface face;float size,sx,digit,sign;final float[] dw=new float[10],w=new float[128],xw=new float[8];final char[] xc=new char[8];int xn;}   // xc/xw: the first 8 non-ASCII glyphs (—, −, °)
     private static final Cell[] CELLS=new Cell[SLOTS];
     private static int next;
     private static synchronized Cell cell(Paint p){
@@ -47,7 +47,8 @@ public final class NumText {
     /** The glyph's own advance. */
     private static float own(Cell c,Paint p,char ch){
         if(ch>='0'&&ch<='9')return c.dw[ch-'0'];
-        if(ch>=128)return p.measureText(String.valueOf(ch));
+        if(ch>=128)synchronized(c){for(int i=0;i<c.xn;i++)if(c.xc[i]==ch)return c.xw[i];
+            float w=p.measureText(String.valueOf(ch));if(c.xn<c.xc.length){c.xc[c.xn]=ch;c.xw[c.xn++]=w;}return w;}   // locked: the floating window and the dashboard draw on two threads
         float w=c.w[ch];if(w<0)c.w[ch]=w=p.measureText(CH[ch]);return w;
     }
     /** One glyph's own advance at p's face / size, cached like the digits (fittedNumber's '.', '-', ' '). */

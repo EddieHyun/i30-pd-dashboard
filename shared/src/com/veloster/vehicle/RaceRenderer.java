@@ -159,6 +159,7 @@ public final class RaceRenderer {
             text(c,km,rr-8,t+16,11,MUTED,Paint.Align.RIGHT);}   // top right; the caption shortens to "DPF" (the g says soot)
         if(!split)text(c,fmt("%.0f",tp)+" °C",l+8,t+52,13,Float.isNaN(tp)?MUTED:ink,Paint.Align.LEFT);   // the EXHAUST tile has it
     }
+    private final String[] stripName=new String[10];private final float[] stripW=new float[10],stripSize=new float[10];   // status(): each lamp word's fitted size
     private void cell(Canvas c,String caption,String value,String unit,float l,float t,float rr,float b,float size,int color){
         if(sp()){box(c,l,t,rr,b,PANEL);
             text(c,caption,l+8,t+16,12,MUTED,Paint.Align.LEFT);
@@ -202,7 +203,9 @@ public final class RaceRenderer {
             panelBox(c,l,56,l+w,80,fill!=0?fill:PANEL);if(lp()&&fill==D())ThemeShapes.ring(c,p,l,56,l+w,80);
             if(!lp())continue;
             if(i==mil){MilLamp.draw(c,l+w/2,68,18,fill!=0?BG:Float.isNaN(x)?0xff4a5860:MUTED);continue;}
-            float size=12;p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);while(size>9&&p.measureText(name[i])>w-6){size-=.5f;p.setTextSize(size);}   // WIPER HIGH in a tenth of the strip
+            float size;if(name[i].equals(stripName[i])&&w==stripW[i])size=stripSize[i];   // the words change only with the state: not measured each frame
+            else{size=12;p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);while(size>9&&p.measureText(name[i])>w-6){size-=.5f;p.setTextSize(size);}   // WIPER HIGH in a tenth of the strip
+                stripName[i]=name[i];stripW[i]=w;stripSize[i]=size;}
             text(c,name[i],l+w/2,73,size,fill!=0?BG:Float.isNaN(x)?0xff4a5860:MUTED,Paint.Align.CENTER);
         }
         if(!lp())return;
@@ -520,7 +523,7 @@ public final class RaceRenderer {
     /** Width rnumber draws s at: every digit as wide as the widest one. */
     private float rwidth(String s,float size){
         float[] d=digits(size);
-        float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?d[10]:p.measureText(String.valueOf(ch));}
+        float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?d[10]:NumText.advance(p,ch);}
         return total;
     }
     private final Digits digitW=new Digits();
@@ -543,7 +546,7 @@ public final class RaceRenderer {
         float total=rwidth(s,size);float[] d=digits(size);
         p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTextAlign(Paint.Align.LEFT);
         float x=rightX-total;
-        for(int k=0;k<s.length();k++){char ch=s.charAt(k);String g=String.valueOf(ch);
-            if(ch>='0'&&ch<='9'){c.drawText(g,x+(d[10]-d[ch-'0'])/2,y,p);x+=d[10];}else{float gw=p.measureText(g);c.drawText(g,x,y,p);x+=gw;}}
+        for(int k=0;k<s.length();k++){char ch=s.charAt(k);String g=NumText.str(ch);
+            if(ch>='0'&&ch<='9'){c.drawText(g,x+(d[10]-d[ch-'0'])/2,y,p);x+=d[10];}else{float gw=NumText.advance(p,ch);c.drawText(g,x,y,p);x+=gw;}}
     }
 }
