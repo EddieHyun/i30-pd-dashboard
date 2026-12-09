@@ -485,7 +485,8 @@ final class Board extends View {
         if(onReport()&&!listOpen){float y=e.getY()-bar();float[] L=report.list;   // the drive list scrolls up and down; sideways still turns the page
             switch(e.getActionMasked()){
                 case MotionEvent.ACTION_DOWN:scrolling=false;scrollY0=e.getY();scroll0=report.scroll;break;
-                case MotionEvent.ACTION_MOVE:if(!scrolling&&Math.abs(e.getY()-scrollY0)>12*dp&&e.getX()>=L[0]&&e.getX()<=L[2]&&y>=L[1]-200*dp&&y<=L[3])scrolling=true;
+                case MotionEvent.ACTION_MOVE:if(!scrolling&&Math.abs(e.getY()-scrollY0)>12*dp&&e.getX()>=L[0]&&e.getX()<=L[2]&&y>=L[1]-200*dp&&y<=L[3]){scrolling=true;
+                        MotionEvent c=MotionEvent.obtain(e);c.setAction(MotionEvent.ACTION_CANCEL);gestures.onTouchEvent(c);c.recycle();}   // the detector sees no more moves: its hold (이 주행 삭제) would come 0.4 s into a scroll
                     if(scrolling){report.scroll=scroll0-(e.getY()-scrollY0)*report.unit;invalidate();return true;}break;
                 default:if(scrolling){scrolling=false;return true;}break;}}
         if(!editing||pg.type!=Pages.FREE){if(editing&&pg.type!=Pages.FREE)editing=false;return gestures.onTouchEvent(e);}
