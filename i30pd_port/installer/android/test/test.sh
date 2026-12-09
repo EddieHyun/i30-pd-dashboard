@@ -40,6 +40,29 @@ run launch_dash 12 || fail "12 launch the dashboard"
 run uninstall 13 || fail "13 uninstall"
 set +e; run launch_hub 14; rc=$?; set -e
 [ $rc -eq 3 ] || fail "14 launch of a removed app should stop (rc=$rc)"
+# 글꼴 팩 (-Dfonts=y answers its question; default no): a stand-in pack and release JSON in a folder (-Di30pd.api)
+mkdir -p "$T/api/tags"
+python -X utf8 - "$T" "$BASE" <<'PY'
+import hashlib, json, os, sys, zipfile
+t, base = sys.argv[1], sys.argv[2]
+fs = {"VN-Test.ttf": b"\0\1\0\0" + b"t" * 3000, "OFL-Test.txt": "OFL 글꼴".encode()}
+z = os.path.join(t, "server", "i30pd-fonts.zip")
+with zipfile.ZipFile(z, "w") as f:
+    f.writestr("글꼴팩_설치.txt", "USB 맨 위에 풀기"); f.writestr("../evil.ttf", b"x")
+    for n, b in fs.items(): f.writestr("i30dashboard/fonts/" + n, b)
+    f.writestr("i30dashboard/fonts/SHA256SUMS", "".join("%s  %s\n" % (hashlib.sha256(b).hexdigest(), n) for n, b in fs.items()))
+def rel(p, dig):
+    a = {"name": "i30pd-fonts.zip", "size": os.path.getsize(z), "digest": "sha256:" + dig, "browser_download_url": base + "/i30pd-fonts.zip"}
+    open(p, "w", encoding="utf-8").write(json.dumps({"tag_name": "v9", "assets": [{"name": "dashboard-i30pd-platform.apk"}, a]}))
+rel(os.path.join(t, "api", "latest"), hashlib.sha256(open(z, "rb").read()).hexdigest())
+rel(os.path.join(t, "api", "tags", "test"), "0" * 64)   # a tampered pack on the other channel
+PY
+API="file:///$(cd "$T/api" && pwd -W 2>/dev/null || pwd)/"
+runf(){ java -Di30pd.api="$API" -Dfonts=y -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest $PORT "$1" "$T/key" install > "$T/out$2.txt"; }
+runf "$BASE" 15 || fail "15 install with the font pack"
+runf "$BASE" 16 || fail "16 font pack again"
+mkdir -p "$T/server/download/test"; cp "$T/server/"*.apk "$T/server/download/test/"
+runf "$BASE/download/test" 17 || fail "17 tampered font pack"
 
 L="$T/fake.log"
 grep -q 'FAKE ERROR' "$L" && fail "fake adbd rejected something"
@@ -86,4 +109,10 @@ grep -q '내비 → 원래대로' "$T/out11.txt" && ! grep -qE '삭제 완료|�
 c 12 | grep -qxF 'shell am start -n com.veloster.dashboard/.DashboardActivity' || fail "12 starts the dashboard's activity"
 ! c 12 | grep -qE '^push |pm install|pm uninstall|service call' && grep -q '계기판 열림' "$T/out12.txt" && grep -q '플로팅' "$T/out12.txt" && grep -q "아이콘 다시: '내 앱'" "$T/out12.txt" || fail "12 launch changes nothing and says how to get the icon back"
 grep -qx 'STOP 설치 안 됨 · 먼저 설치' "$T/out14.txt" && ! c 14 | grep -q 'am start' || fail "14 not installed: short stop, nothing started"
-echo "OK: phone installer flow (13 scenarios + phone app)"
+for n in 1 2 5 6 8; do ! c $n | grep -q 'sdcard' || fail "$n no font pack unless asked"; done
+grep -q 'ASK 글꼴 팩도 넣을까요?' "$T/out1.txt" || fail "1 asks about the font pack"
+[ "$(c 15 | grep -c '^push /sdcard/i30dashboard/fonts/')" = 3 ] && c 15 | grep -q '^push /sdcard/i30dashboard/fonts/VN-Test.ttf 3004$' \
+  && ! c 15 | grep -q evil && grep -q '새로 3 · 이미 있음 0' "$T/out15.txt" || fail "15 font pack pushed (3 files, nothing outside the folder)"
+! c 16 | grep -q '^push /sdcard' && grep -q '새로 0 · 이미 있음 3' "$T/out16.txt" || fail "16 font pack already there: skipped"
+! c 17 | grep -q '^push /sdcard' && grep -q '글꼴 팩: 받은 파일이 릴리스 정보와 달라 건너뜁니다' "$T/out17.txt" && grep -q '설치 완료\|건너뜀' "$T/out17.txt" || fail "17 tampered font pack skipped, install goes on"
+echo "OK: phone installer flow (16 scenarios + phone app)"

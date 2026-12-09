@@ -92,6 +92,15 @@ i30pd-installer-windows.zip             i30pd-installer-mac.zip           i30pd-
 - 시험: `test/run.sh`가 가짜 디스크(`test/fakedisks.py`, 목록은 `I30PD_DISKS` JSON, 가짜 `diskpart.cmd`(`I30PD_DISKPART`)·`diskutil`(`I30PD_DISKUTIL`))로 내장·외장 하드·부팅 디스크 제외, FAT32 복사만(다른 파일 유지·예전 폴더 바꿈), 두 번 [예] 뒤 포맷, 64 GB(Windows `size=32000`), 두 번째에 아니오, `-Yes`는 포맷 안 함, USB 없음, 안정화에 번들 없음, 변조된 번들을 본다. 실제 디스크는 포맷하지 않는다. Windows 창은 `VN_GUI_AUTORUN=usb`로 단추를 누른다.
 - 실제 맥(`diskutil` 출력 키, eraseDisk, Finder 꺼내기)과 실제 Windows USB 메모리(diskpart·UAC)는 아직 확인하지 못했다.
 
+## 글꼴 팩 (선택, 기본 안 넣음, owner 2026-12-09)
+
+APK에 없는 추가 글꼴 8종(`scripts/fontpack.py`, [`docs/FONTS.md`](../../docs/FONTS.md)). 설치(앱 설치 뒤)와 USB 업데이트 메모리(`i30-update`를 넣은 뒤)에서 "글꼴 팩도 넣을까요? (추가 글꼴 8종, 약 13 MB)"를 한 번 묻는다. 콘솔은 `[y/N]`(Enter·`-Yes` = 아니오), 창은 예/아니오 창(`@@ASK`, 창 코드는 그대로). `-Fonts`(맥·리눅스 `--fonts`)는 묻지 않고 넣는다.
+1. 고른 채널 릴리스 정보(`releases/latest` · `tags/test`)의 `i30pd-fonts.zip` 자산을 받아 크기·`digest`(SHA-256)와 맞춘다. 없거나 다르면 알리고 건너뛴다(설치·업데이트는 그대로 성공).
+2. 풀어서 `i30dashboard/fonts/SHA256SUMS`의 줄마다 파일 SHA-256을 맞춘다.
+3. 차: `/sdcard/i30dashboard/fonts/`에 `adb push`. `ls -l`의 크기가 같은 파일은 건너뛴다(차에 sha256sum이 없음, 앱이 적용 전에 SHA-256을 다시 본다). USB 메모리: 맨 위 `i30dashboard/fonts/`에 복사, SHA-256이 같은 파일은 건너뛰고 쓴 것은 다시 읽어 확인. 리눅스는 `~/i30-usb-update/i30dashboard/fonts/`.
+- 휴대폰 설치기(`android/`): [설치]에서 앱 파일을 받은 뒤 묻고(예/아니오 창), 같은 확인 뒤 차에 넣는다(`Flow.fontPack`·`pushFonts`).
+- 시험: `test/run.sh`(가짜 릴리스 두 채널의 작은 글꼴 팩, 가짜 adb `sd/`) — 묻지 않으면 안 넣음, 차에 넣기, 같은 것 건너뛰기, 변조 팩 건너뛰고 설치 성공, USB 메모리 아니오·예(이미 있는 파일 건너뜀), 리눅스 폴더. `android/test/test.sh` 15~17 — 넣기, 다시(건너뜀), 변조 팩(건너뜀), 폴더 밖 이름(`../`) 무시.
+
 ## 지우기 (원래대로)
 
 **창의 [삭제]** 또는 **`files\삭제.cmd` 더블클릭**(맥은 `files/삭제.command`). 설치 때처럼 차 화면에서 엔지니어 모드 · Factory Test 를 하고 USB 를 연결하면 대시보드 · '내 앱' 두 앱을 지운다. 가장자리 버튼 · 알림 · 기록도 앱과 함께 사라진다. 순정 시스템 파일과 설정은 설치 때도 건드리지 않으므로 두 앱만 지우면 설치 전 상태다. USB 디버깅은 재시동하면 저절로 꺼진다.

@@ -191,6 +191,40 @@ if [ $WHO = win ] && command -v powershell.exe >/dev/null; then   # the window's
   disks; I30PD_DISKPART="$FW\\diskpart.cmd" VN_GUI_CHANNEL=test winrun usb y
   grep -q '^BANNER ok USB 메모리(' "$F/gui.txt" && same_ref "$DK/stick3/i30-update" && [ "$(formats)" = 0 ] && ! grep -q 'USB 디버깅 끄기' "$F/gui.txt" || { cat "$F/gui.txt"; fail "W7 window USB stick"; }
 fi
+# 글꼴 팩 (-Fonts / --fonts or yes to its question; default no): a small stand-in i30pd-fonts.zip on both channels. The car gets
+# /sdcard/i30dashboard/fonts (fakeadb keeps it in sd/), same files skipped; a tampered pack skipped without failing the install;
+# a stick (Linux: the made folder) gets i30dashboard/fonts at its top.
+for c in stable test; do python -X utf8 - "$(cygpath -m "$R/$c/i30pd-fonts.zip")" <<'PY'
+import hashlib, sys, zipfile
+fs = {"VN-Test.ttf": b"\0\1\0\0" + b"t" * 3000, "OFL-Test.txt": "OFL 글꼴".encode()}
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    z.writestr("글꼴팩_설치.txt", "USB 맨 위에 풀기")
+    for n, b in fs.items(): z.writestr("i30dashboard/fonts/" + n, b)
+    z.writestr("i30dashboard/fonts/SHA256SUMS", "".join("%s  %s\n" % (hashlib.sha256(b).hexdigest(), n) for n, b in fs.items()))
+PY
+done
+rm -rf "$F/fpref"; python -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$(cygpath -m "$R/test/i30pd-fonts.zip")" "$(cygpath -m "$F/fpref")"
+same_fonts(){ for f in VN-Test.ttf OFL-Test.txt SHA256SUMS; do cmp -s "$F/fpref/i30dashboard/fonts/$f" "$1/$f" || return 1; done; }
+if [ $WHO = win ]; then FO=-Fonts; else FO=--fonts; fi
+rm -rf "$F/sd"; run "${A[@]}"
+[ "$(cat $F/rc)" = 0 ] && ! grep -q sdcard $F/calls.log && [ ! -e "$F/sd" ] || fail "F1 no font pack unless asked"
+run "${A[@]}" $FO
+[ "$(cat $F/rc)" = 0 ] && same_fonts "$F/sd/i30dashboard/fonts" && grep -q '새로 3 · 이미 있음 0' $F/out.txt || fail "F2 font pack onto the car"
+run "${A[@]}" $FO
+[ "$(cat $F/rc)" = 0 ] && ! grep -q 'push .*sdcard' $F/calls.log && grep -q '새로 0 · 이미 있음 3' $F/out.txt || fail "F3 font pack already there: skipped"
+rm -rf "$F/sd"; touch "$R/stable/i30pd-fonts.zip.bad"; run "${A[@]}" $FO; rm -f "$R/stable/i30pd-fonts.zip.bad"
+[ "$(cat $F/rc)" = 0 ] && [ ! -e "$F/sd" ] && grep -q '글꼴 팩: 받은 파일이 릴리스 정보와 달라 건너뜁니다' $F/out.txt || fail "F4 tampered font pack skipped, install still ok"
+if [ $WHO = linux ]; then
+  disks; printf 'y\n' | usbrun test
+  [ "$(cat $F/rc)" = 0 ] && grep -q '^@@ASK 글꼴 팩도 넣을까요?' $F/out.txt && same_fonts "$F/home/i30-usb-update/i30dashboard/fonts" || fail "F5 linux: font pack beside i30-update"
+else
+  disks; printf 'y\nn\n' | usbrun test
+  [ "$(cat $F/rc)" = 0 ] && grep -q '^@@ASK 글꼴 팩도 넣을까요?' $F/out.txt && [ ! -e "$DK/stick3/i30dashboard" ] || fail "F5 stick: no to the font pack"
+  disks; mkdir -p "$DK/stick3/i30dashboard/fonts"; cp "$F/fpref/i30dashboard/fonts/OFL-Test.txt" "$DK/stick3/i30dashboard/fonts/"; printf 'y\ny\n' | usbrun test
+  [ "$(cat $F/rc)" = 0 ] && same_ref "$DK/stick3/i30-update" && same_fonts "$DK/stick3/i30dashboard/fonts" && grep -q '새로 2 · 이미 있음 1' $F/out.txt || fail "F6 stick: font pack at the top"
+fi
+rm -rf "$F/sd" "$F/fpref"
+echo "OK[$WHO]: font pack (not unless asked, car, skip same, tampered skipped, stick)"
 rm -rf "$DK" "$F/usbref" "$F/home/i30-usb-update"; rm -f "$R/test/i30-usb-update.zip"
 echo "OK[$WHO]: USB stick ($([ $WHO = linux ] && echo "linux: the checked folder, no disk touched" || echo "only removable sticks, FAT32 copy, two yeses then format, big stick, no to the 2nd, -Yes never formats, no stick"), no bundle, tampered)"
 # 시동 안내 1초 (BootFast): needs a real SystemUI capture, tools and a Java 11+ (BOOT_CAP, BOOT_TOOLS with
