@@ -810,7 +810,7 @@ public final class MainActivity extends Activity {
                 put(it,ac,"폰 앱 채널: "+(phoneTest()?"테스트":"정식"),new Runnable(){public void run(){switchPhoneCh();}});   // the car's is 차 채널
                 put(it,ac,"업데이트 내역",new Runnable(){public void run(){List<Changes.Entry> r=Changes.recent(news(Changes.PHONE));if(r.isEmpty())toast("업데이트 내역 없음");else newsDialog("업데이트 내역 · "+myName(),r);}});
                 // one row, its value the state: a check changes this text only (2026-12-08: it reopened 설정 at the top)
-                put(it,ac,u!=null?"▶ 새 버전: "+u.name:"새 버전: "+(updState!=null?updState:prefs.getInt("upd_code",0)>0?"최신 버전":"지금 확인"),new Runnable(){public void run(){
+                put(it,ac,u!=null?"▶ 새 버전: "+u.name:"새 버전 확인: "+(updState!=null?updState:prefs.getInt("upd_code",0)>0?"최신 버전":"지금 확인"),new Runnable(){public void run(){
                     if(newUpdate()!=null){updateDialog();return;}
                     if(!online()){updState=offlineSince(prefs.getLong("upd_ok_at",0));screen.refresh();return;}   // no internet (the car's phone often has none): no try, no error
                     updState="확인 중";screen.refresh();checkUpdate(true,false);}});   // a check under way already (the start's): its answer fills the row
