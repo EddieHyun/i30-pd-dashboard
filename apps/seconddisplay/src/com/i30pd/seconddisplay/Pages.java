@@ -104,6 +104,8 @@ public final class Pages {
      *  page (람다, RPM, ☷'s 다른 화면) showed the car's header under the phone's (owner 2026-12-09). */
     public static final float HEADER=52;
     public static final float[][] WHOLE={{1,0,HEADER,800,480-HEADER}};
+    /** 네온 드라이브 (its own renderer, PhoneNeon): no car header, its clock and date at the top, so the screen from y 0. */
+    static final float[][] FULL={{1,0,0,800,480}};
     /** How a placement fills a w x h screen of any shape, nothing stretched on one axis: {src x,y,w,h, dst x,y,w,h, piece}.
      *  Rows grow (a row narrower than the width widens first) or shrink together to the height; what is left goes into even
      *  gaps, between rows and between a row's pieces. Fills come first (piece 0): the screen's background corner under all,
@@ -250,6 +252,7 @@ public final class Pages {
             return new float[][]{{1,0,52,800,64},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62,0,434,400,46,400,434,400,46}};
         if(h>w&&h<w*1.7f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,portRows(pg.screen)))   // a tablet, or a phone's short area under the bar
             return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64,398,370,394,64},{1,0,434,400,46,400,434,400,46}};
+        if(pg.rows==null&&pg.screen==ClusterPicker.NEON_DRIVE)return FULL;
         return pg.rows;
     }
     /** 택시 landscape as first saved (the meter cut at 296, the radio at 288: a dark line between): replaced on load. */
