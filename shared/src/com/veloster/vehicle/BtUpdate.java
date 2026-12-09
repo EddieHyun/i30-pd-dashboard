@@ -70,7 +70,7 @@ public final class BtUpdate {
     /** One {"cmd":"up",..} line (CarOutlet.command, the client's reader thread) and its answer. */
     public static synchronized String command(String l){
         Matcher m=A.matcher(l);if(!m.find())return null;String a=m.group(1);
-        if(dir==null)return "{\"up\":\"fail\",\"why\":\"차에서 받기 안 됨\"}";
+        if(dir==null)return "{\"up\":\"fail\",\"why\":\"차에서 받을 수 없음\"}";
         try{
             if(a.equals("ask"))return status();
             if(a.equals("cancel")){if(!busy())clear();return status();}
@@ -96,7 +96,7 @@ public final class BtUpdate {
         clear();
         String m=str(l,"man"),g=str(l,"sig");
         byte[] man=unb64(m),sig=unb64(g);   // the release bundle's signed manifest, always (owner 12-09: no APK without it)
-        if(man==null||sig==null||man.length==0||sig.length==0)throw new IOException("서명 목록 없음 · 묶음 zip만");
+        if(man==null||sig==null||man.length==0||sig.length==0)throw new IOException("서명 정보 없음 · 업데이트 zip 파일만 가능");
         if(man.length>2048||sig.length>512)throw new IOException("잘못된 요청");
         write(new File(dir,MAN),man);write(new File(dir,SIG),sig);
         if(check.free(dir)<2*n+(8L<<20))throw new IOException("저장 공간 부족");   // the parts, then the installer's own copy
@@ -111,7 +111,7 @@ public final class BtUpdate {
         long o=num(l,"o"),n=num(l,"n");
         if(o!=have)return recv();   // a part again or one after a lost one: the phone goes on from have
         byte[] d=unb64(str(l,"d"));
-        if(d==null||d.length!=n||n<=0||n>MAX_PART||have+n>size)throw new IOException("깨진 조각 "+o);
+        if(d==null||d.length!=n||n<=0||n>MAX_PART||have+n>size)throw new IOException("데이터 손상 "+o);
         FileOutputStream f=new FileOutputStream(new File(dir,PART),true);try{f.write(d);}finally{f.close();}
         have+=n;return recv();
     }
@@ -153,7 +153,7 @@ public final class BtUpdate {
         long o=num(l,"o"),n=num(l,"n"),t=num(l,"t");
         if(o==0){probeHave=0;probeT0=System.currentTimeMillis();}
         if(o!=probeHave)return "{\"up\":\"probe\",\"have\":"+probeHave+"}";
-        byte[] d=unb64(str(l,"d"));if(d==null||d.length!=n||n>MAX_PART)throw new IOException("깨진 조각 "+o);
+        byte[] d=unb64(str(l,"d"));if(d==null||d.length!=n||n>MAX_PART)throw new IOException("데이터 손상 "+o);
         probeHave+=n;
         if(probeHave==t){long ms=Math.max(1,System.currentTimeMillis()-probeT0);log("probe up "+t/1024+" KB in "+ms+" ms = "+t*1000/1024/ms+" KB/s");}
         return "{\"up\":\"probe\",\"have\":"+probeHave+"}";

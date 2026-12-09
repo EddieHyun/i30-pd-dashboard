@@ -46,7 +46,7 @@ public final class BtInstall {
         if(d==null)throw new IOException("계기판 없음");
         android.content.pm.PackageInfo have=app.getPackageManager().getPackageInfo(UsbBundle.DASHBOARD,0);
         String no=BuildOrder.refuse(have.versionName,have.versionCode,BtUpdate.appBuilt,d.name,d.version,received?BuildOrder.built(new File(dir,d.file)):0);
-        if(no==null&&!o.apps.contains(d))no="이미 같은 판 "+d.name;   // the USB update's own rule (UsbBundle.newer) said no
+        if(no==null&&!o.apps.contains(d))no="이미 같은 버전 "+d.name;   // the USB update's own rule (UsbBundle.newer) said no
         if(no!=null)throw new IOException(no);
         o.apps.retainAll(java.util.Collections.singletonList(d));   // only the dashboard: My Apps comes another way
         if(out!=null)out[0]=o;
@@ -55,7 +55,7 @@ public final class BtInstall {
     static final BtUpdate.Check CHECK=new BtUpdate.Check(){
         public void first(File dir,String sha,long size)throws Exception{
             UsbBundle.App d=offer(dir,null,false);
-            if(!d.sha256.equals(sha)||d.bytes!=size)throw new IOException("서명 목록과 다른 파일");}
+            if(!d.sha256.equals(sha)||d.bytes!=size)throw new IOException("서명 정보와 다른 파일");}
         public String full(File dir)throws Exception{
             UsbInstaller.Offer[] o=new UsbInstaller.Offer[1];
             File f=new File(dir,"dashboard.apk");
@@ -64,7 +64,7 @@ public final class BtInstall {
             f=new File(dir,d.file);d=offer(dir,o,true);
             o[0].bundle.checkApk(f,d);   // size, sha256, one signer = the manifest's = the installed app's (check), every entry
             android.content.pm.PackageInfo a=app.getPackageManager().getPackageArchiveInfo(f.getPath(),0);
-            if(a==null||!UsbBundle.DASHBOARD.equals(a.packageName)||a.versionCode!=d.version||!d.name.equals(a.versionName))throw new IOException("패키지 · 판 다름");
+            if(a==null||!UsbBundle.DASHBOARD.equals(a.packageName)||a.versionCode!=d.version||!d.name.equals(a.versionName))throw new IOException("패키지 · 버전 다름");
             return d.name;}
         public long free(File dir){android.os.StatFs s=new android.os.StatFs(dir.getPath());return (long)s.getAvailableBlocks()*s.getBlockSize();}
     };
@@ -81,7 +81,7 @@ public final class BtInstall {
     private static void ask(){
         final String n=BtUpdate.name();
         try{android.app.AlertDialog d=new android.app.AlertDialog.Builder(app,android.app.AlertDialog.THEME_HOLO_DARK)
-                .setTitle(com.veloster.i18n.UiText.t("폰에서 받은 새 판"))
+                .setTitle(com.veloster.i18n.UiText.t("폰에서 받은 새 버전"))
                 .setMessage(myName()+" → "+n+"\n"+com.veloster.i18n.UiText.t("설치 중 계기판 잠시 닫힘"))
                 .setPositiveButton(com.veloster.i18n.UiText.t("설치"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface x,int w){asking=null;install();}})
                 .setNegativeButton(com.veloster.i18n.UiText.t("나중에"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface x,int w){asking=null;BtUpdate.to("park");CarOutlet.reply(BtUpdate.status());}})

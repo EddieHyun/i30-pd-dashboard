@@ -16,9 +16,9 @@ public final class PhoneTextTest {
     public static void main(String[] a)throws Exception{
         UiText.configure("en","en");
         check(PhoneText.tr("## 연결 · 기록").equals("## Connection · Records"),"heading split: "+PhoneText.tr("## 연결 · 기록"));
-        check(PhoneText.tr("밤 판단: 늘 밤").equals("Night: Always night"),"name: value");
+        check(PhoneText.tr("낮·밤 전환: 항상 밤").equals("Day / night: Always night"),"name: value");
         check(PhoneText.tr("3. 레이스").startsWith("3. "),"a number word kept");
-        UiText.configure("ko","en");check(PhoneText.tr("밤 판단: 늘 밤").equals("밤 판단: 늘 밤"),"Korean: unchanged");UiText.configure("en","en");
+        UiText.configure("ko","en");check(PhoneText.tr("낮·밤 전환: 항상 밤").equals("낮·밤 전환: 항상 밤"),"Korean: unchanged");UiText.configure("en","en");
         // one word, two meanings (2026-12-08: the 주행 page showed the taxi lamp's "Hired"): the page names read as pages, and a
         // the taxi lamp has its own key ("주행 / Taxi hired", Korean "주행")
         String[] want={"Drive","Performance","Status","Report"};

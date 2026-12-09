@@ -39,8 +39,8 @@ public final class CarBackupTest {
         // 되돌리기: waits while moving, imported at 0 km/h; a bad file is refused, a too big one never sent
         check(BackupStore.check("{\"settings\":5}")!=null&&BackupStore.check("not json")!=null,"format checked");
         StringBuilder big=new StringBuilder("{\"settings\":{\"pit_vehicle_ui\":{");for(int i=0;i<1500;i++)big.append(i>0?",":"").append("\"k").append(i).append("\":12345");
-        check("너무 큼".equals(BackupStore.check(big.append("}}}").toString())),"over 15 KB: not sent");
-        Edits ed=new Edits();Edits.Edit e=ed.restore(json,5000,"설정 되돌리기");
+        check("용량 초과".equals(BackupStore.check(big.append("}}}").toString())),"over 15 KB: not sent");
+        Edits ed=new Edits();Edits.Edit e=ed.restore(json,5000,"설정 복원");
         check(!e.line.contains("\n"),"one line");
         car.speed=40;check(RemoteEditsTest.state(RemoteEdits.edit(e.line,car)).equals("waiting"),"waits while moving");
         check(RemoteEdits.pending(),"pending");
