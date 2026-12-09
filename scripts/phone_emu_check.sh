@@ -52,7 +52,9 @@ PY
 fatal(){ adb logcat -d -v time > "$OUT/$1.logcat.txt" 2>&1
     grep -A14 "FATAL EXCEPTION" "$OUT/$1.logcat.txt" | grep -m1 -B2 -A12 "$P" > "$OUT/$1.fatal.txt" || true
     if [ -s "$OUT/$1.fatal.txt" ]; then echo "  $1: FATAL $(grep -m1 -E 'Exception|Error' "$OUT/$1.fatal.txt" | sed 's/^.*AndroidRuntime: //' | cut -c1-200)" | tee -a "$S"; else echo "  $1: no FATAL" | tee -a "$S"; fi; }
-start(){ adb logcat -c; adb shell am start -n $P/.MainActivity "${@:2}" > "$OUT/$1.start.txt" 2>&1; sleep 12; look "$1"; fatal "$1"; }
+# A slow emulator: the launcher's own "isn't responding" box covers everything until [Wait].
+calm(){ tap "aerr_wait" || true; }
+start(){ calm; adb logcat -c; adb shell am start -n $P/.MainActivity "${@:2}" > "$OUT/$1.start.txt" 2>&1; sleep 12; look "$1"; fatal "$1"; }
 perms(){ adb shell dumpsys package $P | grep -E "targetSdk|android.permission.(BLUETOOTH|POST_NOTIF|ACCESS_FINE)[A-Z_]*: granted" | tr -d '\r' | sed 's/^ */    /' | tee -a "$S"; }
 
 LAST=""; TEST=""; INST=""
@@ -70,12 +72,13 @@ done
 
 if [ -n "$LAST" ]; then N="$LAST"
     echo "== $N: the prompts answered" | tee -a "$S"
-    # allow: every prompt in turn (근처 기기, 알림)
-    adb shell pm clear $P > /dev/null; adb logcat -c; adb shell am start -n $P/.MainActivity > /dev/null; sleep 8
+    # allow: every prompt in turn (근처 기기, 알림). pm clear removes the task a moment later,
+    # and a start right behind it dies with it: hence the wait.
+    adb shell pm clear $P > /dev/null; sleep 4; calm; adb logcat -c; adb shell am start -n $P/.MainActivity > /dev/null; sleep 8
     for i in 1 2 3; do tap "permission_allow_button" || break; done
     sleep 4; look "$N.2allowed"; fatal "$N.2allowed"; perms
     # deny
-    adb shell pm clear $P > /dev/null; adb logcat -c; adb shell am start -n $P/.MainActivity > /dev/null; sleep 8
+    adb shell pm clear $P > /dev/null; sleep 4; calm; adb logcat -c; adb shell am start -n $P/.MainActivity > /dev/null; sleep 8
     for i in 1 2 3; do tap "permission_deny_button" || break; done
     sleep 4; look "$N.3denied"; fatal "$N.3denied"; perms
     # started again after a denial: no prompt loop, still up
