@@ -1,5 +1,6 @@
 import com.veloster.vehicle.CarPaint;
 import com.veloster.vehicle.ClusterPicker;
+import com.veloster.vehicle.FloatSettings;
 import com.veloster.vehicle.SettingsLayout;
 import com.veloster.vehicle.Theme;
 
@@ -19,6 +20,8 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.count(SettingsLayout.SCREENS)==ClusterPicker.LISTED&&SettingsLayout.count(SettingsLayout.PAINT)==CarPaint.IDS.length+3&&SettingsLayout.PAINT_SKY==CarPaint.IDS.length&&SettingsLayout.PAINT_NARROW_PLATE==SettingsLayout.PAINT_WIDE_PLATE+1&&SettingsLayout.PAINT_WIDE_PLATE==CarPaint.IDS.length+1,"every screen and paint listed, then the 8-bit sky and the two plates");
         check(SettingsLayout.count(SettingsLayout.DONE)==0&&SettingsLayout.item(SettingsLayout.DONE,400,200)==-1,"완료 has no pane");
         check(SettingsLayout.count(SettingsLayout.MODE)==SettingsLayout.MODE_FIRST+ClusterPicker.MODES.length,"a row per mode after the three switches");
+        {int L=SettingsLayout.LANG,info=SettingsLayout.INFO;   // 정보 (앱 버전 · 업데이트 내역): the last row of 언어 · 단위, set apart as its own group
+        check(SettingsLayout.count(L)==info+1&&SettingsLayout.top(L,info)-SettingsLayout.top(L,info-1)-SettingsLayout.itemH(L)>=SettingsLayout.INFO_GAP,"정보 last in 언어 · 단위, after a gap");}
         check(SettingsLayout.count(SettingsLayout.PICK)==ClusterPicker.LISTED+1&&SettingsLayout.top(SettingsLayout.PICK,0)>=SettingsLayout.TOP+SettingsLayout.TITLE_H,"chooser: every screen and 원래 화면, under its title");
         for(int cat=0;cat<=SettingsLayout.PICK;cat++){
             if(SettingsLayout.rowScroll(cat))continue;   // scrollable panes (사운드, RPM): checked below
@@ -126,6 +129,9 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.scrolls(SettingsLayout.SCREENS)&&SettingsLayout.scrolls(SettingsLayout.SOUND)&&SettingsLayout.scrolls(SettingsLayout.RPM)&&!SettingsLayout.scrolls(SettingsLayout.THEME),"the panes that scroll");
         // 플로팅: size / transparency bars snap to their stops
         for(int i=0;i<4;i++)check(SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,SettingsLayout.sliderX(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,i))==i,"size stop "+i);
+        for(int i=0;i<8;i++)check(SettingsLayout.sliderStop(SettingsLayout.F_SCALE_BAR,SettingsLayout.F_SCALE_KNOB,8,SettingsLayout.sliderX(SettingsLayout.F_SCALE_BAR,SettingsLayout.F_SCALE_KNOB,8,i))==i,"scale stop "+i);
+        check(SettingsLayout.F_SCALES.length==(FloatSettings.SCALE_MAX-FloatSettings.SCALE_MIN)/FloatSettings.SCALE_STEP+1&&SettingsLayout.F_SCALES[(100-FloatSettings.SCALE_MIN)/FloatSettings.SCALE_STEP].equals("100 %"),"배율 stops 80 ... 150 %, 100 % among them");
+        check(SettingsLayout.F_SIZE_BAR[2]<SettingsLayout.F_SCALE_LABEL_X&&SettingsLayout.F_SCALE_LABEL_X+44<SettingsLayout.F_SCALE_BAR[0],"배율's name between the 크기 bar and its own");
         for(int i=0;i<3;i++)check(SettingsLayout.sliderStop(SettingsLayout.F_ALPHA_BAR,SettingsLayout.F_ALPHA_KNOB,3,SettingsLayout.sliderX(SettingsLayout.F_ALPHA_BAR,SettingsLayout.F_ALPHA_KNOB,3,i))==i,"alpha stop "+i);
         check(SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,0)==0&&SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,800)==3,"a finger off the bar ends keeps to the ends");
         check(SettingsLayout.floatHit(SettingsLayout.F_SIZE_BAR[0]+3,SettingsLayout.F_SIZE_BAR[1]+18,2,2,124,64)==SettingsLayout.F_SIZE&&SettingsLayout.floatHit(SettingsLayout.F_ALPHA_BAR[2]-3,SettingsLayout.F_ALPHA_BAR[1]+18,2,2,124,64)==SettingsLayout.F_ALPHA,"the bars hit anywhere along them");

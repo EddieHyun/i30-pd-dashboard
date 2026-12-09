@@ -131,8 +131,8 @@ final class FloatMusic {
         say(c,gear,right,(n<2?h-12*k:h-30*k),18*k,sAcc,Paint.Align.RIGHT,sFace);
         float side=width(gear,18*k,sFace);
         for(int j=Math.min(n,2)-1;j>=0;j--){int sig=sigs[j];float v=FloatPanel.value(q,sig);if(rec)FloatPanel.record(first+j,sig,v,now);
-            int f=FloatPanel.fmt(sig),lv=Tiles.level(f,v),col=FloatSkin.warn(lv,sInk,FloatSkin.light(FloatPanel.skinNow()));
-            String val=FloatPanel.valText(q,sig,v),unit=Telemetry.UNITS[f]==null?"":Telemetry.UNITS[f];
+            int f=FloatPanel.fmt(sig),lv=FloatPanel.level(sig,v),col=FloatSkin.warn(lv,sInk,FloatSkin.light(FloatPanel.skinNow()));
+            String val=FloatPanel.valText(q,sig,v),unit=FloatPanel.unit(sig);
             if(j==0){say(c,FloatPanel.label(sig),x,76*k,11*k,sMut,Paint.Align.LEFT,sFace);
                 float pk=FloatPanel.peak(first+j,sig);   // the peak (최고값) after the name, clear of the gear's column, where it fits
                 if(!Float.isNaN(pk)){String ps="▲ "+Tiles.text(f,pk);float lx=x+width(FloatPanel.label(sig),11*k,sFace)+8*k;

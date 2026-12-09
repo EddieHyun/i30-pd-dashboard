@@ -105,7 +105,7 @@ public final class VehicleDash extends View implements Runnable {
     /** 화면 list drag: gripRow = the row pressed on its grip (a tap until the finger moves 16 px), dragRow = the row being dragged. */
     private int gripRow=-1,dragRow=-1;private float dragY;
     private int fav=ClusterPicker.FAV_DEFAULT;   // screens above the settings' favourites line: the header strip (cluster_fav)
-    /** 플로팅 크기 / 투명도 bar under the finger (SettingsLayout.F_SIZE or F_ALPHA), -1 none. */
+    /** 플로팅 크기 / 배율 / 투명도 bar under the finger (SettingsLayout.F_SIZE, F_SCALE or F_ALPHA), -1 none. */
     private int sliderDrag=-1;
     /** While a row is dragged: scroll the list when the finger rests near the top or bottom edge. */
     private final Runnable dragTick=new Runnable(){public void run(){
@@ -250,6 +250,7 @@ public final class VehicleDash extends View implements Runnable {
         return new float[]{y.valid?y.value:Float.NaN,x.valid?x.value:Float.NaN};}
     private void setSlider(int which,float x){
         if(which==SettingsLayout.F_SIZE)FloatPanel.size=SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,SettingsLayout.F_SIZES.length,x);
+        else if(which==SettingsLayout.F_SCALE)FloatPanel.scale=FloatPanel.SCALE_MIN+FloatPanel.SCALE_STEP*SettingsLayout.sliderStop(SettingsLayout.F_SCALE_BAR,SettingsLayout.F_SCALE_KNOB,SettingsLayout.F_SCALES.length,x);
         else FloatPanel.alpha=SettingsLayout.sliderStop(SettingsLayout.F_ALPHA_BAR,SettingsLayout.F_ALPHA_KNOB,SettingsLayout.F_ALPHAS.length,x);}
     /** 플로팅 pane: the cell whose chooser is open (-1 none), the cell shown on the right, and the chooser's pick. */
     private int floatEdit=-1,floatSel,floatEditSig=-1,floatEditGraph,floatEditTab;
@@ -381,7 +382,9 @@ public final class VehicleDash extends View implements Runnable {
         tilePicker=new TilePicker(a);
         recordsAttach(a);   // 기록실
         maintAttach(a);
-        try{renderer.appVersion=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}catch(Exception e){/* the status row shows no name */}
+        try{android.content.pm.PackageInfo pi=a.getPackageManager().getPackageInfo(a.getPackageName(),0);renderer.appVersion=pi.versionName;
+            updated=pi.firstInstallTime!=pi.lastUpdateTime;}   // 업데이트 내역: installed over an older build, not a first install
+        catch(Exception e){/* the status row shows no name */}
         {SharedPreferences tp=a.getSharedPreferences("pit_vehicle_ui",0);   // the tiles' picks (Tiles), -1 = default
          for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)
              try{Tiles.picked[l][i]=tp.getInt(Tiles.key(l,i),-1);}catch(ClassCastException e){Tiles.picked[l][i]=-1;}}
@@ -488,6 +491,45 @@ public final class VehicleDash extends View implements Runnable {
         current=new WeakReference<VehicleDash>(dash);
         parent.addView(dash,new FrameLayout.LayoutParams(-1,-1));dash.setVisibility(VISIBLE);
         dash.backupOffer();
+    }
+    // ---- 업데이트 내역 (Changes, assets/changes.txt; owner 12-09): after an update the new builds' summaries once, in a small window,
+    // when the dashboard is opened with the car stopped (speed 0 or P). Opened on the move: not then, the next opening. Never
+    // over the floating window (this is the dashboard's view only) and nothing at boot: the asset is read on the first stopped
+    // opening of this process, and for 설정 → 언어 · 단위 → 앱 버전 · 업데이트 내역 (the last five). news_seen (pit_vehicle_ui) is the newest
+    // build's name when the app last looked: a first install only notes it, the same build again shows nothing.
+    private boolean updated,newsArmed;private static boolean newsDone;private android.app.AlertDialog newsDlg;
+    private java.util.List<Changes.Entry> news(){
+        try{return Changes.parse(Changes.read(activity.getAssets().open(Changes.ASSET)),Changes.CAR);}
+        catch(java.io.IOException e){return new java.util.ArrayList<Changes.Entry>();}
+    }
+    /** engineMain, the dashboard on screen: the car's first word after an opening decides; driven off with the window open, it closes. */
+    private void newsTick(Telemetry.Sample[] s){
+        Telemetry.Sample v=s[7],g=s[Telemetry.GEAR_SELECTOR];
+        boolean speed=v!=null&&v.valid,moving=speed&&v.value>=1,park=g!=null&&g.valid&&g.value==0;
+        if(newsDlg!=null&&moving){newsDlg.dismiss();newsDlg=null;}
+        if(!newsArmed||!speed&&!park)return;   // no speed and no P yet: wait for the car
+        newsArmed=false;if(moving)return;
+        newsDone=true;
+        SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);java.util.List<Changes.Entry> all=news();
+        String seen=null;try{seen=p.getString("news_seen",null);}catch(ClassCastException e){/* a wrong type from an import: as never seen */}
+        java.util.List<Changes.Entry> fresh=Changes.fresh(all,seen,updated);String top=Changes.top(all);
+        if(top!=null&&!top.equals(seen))p.edit().putString("news_seen",top).apply();
+        android.util.Log.i("VehicleDash","NEWS seen "+seen+", newest "+top+", "+(updated?"updated":"first install")+": "+fresh.size()+" shown");
+        if(!fresh.isEmpty())newsDlg=newsShow(fresh);
+    }
+    /** The builds as a list (name · date, then its lines) under one 닫기. */
+    private android.app.AlertDialog newsShow(java.util.List<Changes.Entry> es){
+        boolean ko="ko".equals(UiText.language());float dp=activity.getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout list=new android.widget.LinearLayout(activity);list.setOrientation(android.widget.LinearLayout.VERTICAL);
+        list.setPadding((int)(18*dp),0,(int)(18*dp),(int)(10*dp));
+        for(Changes.Entry e:es){
+            android.widget.TextView h=new android.widget.TextView(activity);h.setText(e.id+"  ·  "+e.date);h.setTextSize(15);h.setTextColor(0xff90a4ae);
+            h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);h.setPadding(0,(int)(12*dp),0,(int)(4*dp));list.addView(h);
+            for(String l:e.lines(ko)){android.widget.TextView t=new android.widget.TextView(activity);t.setText("·  "+l);t.setTextSize(17);t.setTextColor(0xffffffff);
+                t.setPadding(0,(int)(3*dp),0,(int)(3*dp));list.addView(t);}}
+        android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(list);
+        return new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("업데이트 내역")+" · "+renderer.appVersion).setView(scroll)
+            .setPositiveButton(UiText.t("닫기"),null).show();
     }
     // ---- 설정 백업 (SettingsBackup): a file on the head unit's storage, which 삭제 does not remove ----
     private static volatile String backupWritten;
@@ -695,7 +737,7 @@ public final class VehicleDash extends View implements Runnable {
             if(neon)renderer.warm(ClusterPicker.NEON,prof,SystemClock.elapsedRealtime());}},"screen-warm").start();}
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
-        d.resumed=true;d.artwork.open();d.mediaReceiver.start(a);
+        d.resumed=true;d.newsArmed=!newsDone;d.artwork.open();d.mediaReceiver.start(a);
         if(EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}d.warmEco();   // let go while out of sight (trim)
         d.policy(false,"standalone-resume");d.setVisibility(VISIBLE);d.shownScreen=d.screen;d.syncOverlay();
     }
@@ -714,7 +756,7 @@ public final class VehicleDash extends View implements Runnable {
     }}.start();}
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
-        d.resumed=false;d.pausedAt=SystemClock.elapsedRealtime();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
+        d.resumed=false;d.newsArmed=false;d.pausedAt=SystemClock.elapsedRealtime();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
         d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaStop();d.artwork.close();
         d.syncOverlay();
     }
@@ -819,6 +861,8 @@ public final class VehicleDash extends View implements Runnable {
         if(t==SettingsLayout.F_ON){if(off)FloatPanel.shape=FloatPanel.lastShape;else{FloatPanel.lastShape=FloatPanel.shape;FloatPanel.shape=FloatPanel.OFF;}}
         else if(t==SettingsLayout.F_HIDE)FloatPanel.hideButton=!FloatPanel.hideButton;
         else if(t==SettingsLayout.F_POWER)FloatPanel.powerStrip=!FloatPanel.powerStrip;
+        else if(t==SettingsLayout.F_CAM){int u=FloatPanel.used(shape,FloatPanel.count),k=Math.min(floatSel,u-1);   // 단속 표시 칸: this cell, or 끔 when it is already
+            FloatPanel.camSlot=FloatPanel.camSlotOn(shape,FloatPanel.count,k)?-1:k==u-1?FloatSettings.CAM_LAST:k;}
         else if(t==SettingsLayout.F_MUSIC){if(shape==FloatPanel.MUSIC)return;FloatPanel.musicStrip=!FloatPanel.musicStrip;}
         else if(t==SettingsLayout.F_SKIN||t==SettingsLayout.F_SKIN_DAY){if(FloatPanel.skin>=0&&!FloatPanel.round(shape))floatEdit=t==SettingsLayout.F_SKIN?SettingsLayout.SKIN_SHEET:SettingsLayout.SKIN_SHEET_DAY;return;}   // dim while 계기판 따라 is on, and for round gauges
         else if(t>=SettingsLayout.F_DN&&t<SettingsLayout.F_DN+SettingsLayout.F_DN_NAMES.length){if(FloatPanel.skin<0||FloatPanel.round(shape))return;FloatPanel.dn=t-SettingsLayout.F_DN;}   // 자동 / 낮 / 밤, dim like the looks
@@ -844,6 +888,7 @@ public final class VehicleDash extends View implements Runnable {
         try{int shape=p.getInt("float_shape",-1),size=p.getInt("float_size",1);
             if(shape<0){int old=p.getInt("float_style",0);shape=old==1||old==2?FloatPanel.CARD:old==3?FloatPanel.STRIP:old==4?FloatPanel.SIDE:FloatPanel.OFF;if(old==2)size=3;}   // the first test build's single choice
             FloatPanel.shape=shape>=FloatPanel.OFF&&shape<=FloatPanel.LAST_SHAPE?shape:FloatPanel.OFF;FloatPanel.size=Math.max(0,Math.min(FloatPanel.SIZES.length-1,size));
+            try{FloatPanel.scale=FloatPanel.cleanScale(p.getInt("float_scale",100));}catch(ClassCastException e){FloatPanel.scale=100;}   // 배율: a bad value never takes the window down (the catch below turns it off)
             int n=p.getInt("float_count",4);FloatPanel.count=n>=1&&n<=FloatPanel.MAX_CELLS?n:4;FloatPanel.hideButton=p.getBoolean("float_hide_button",true);FloatPanel.musicStrip=p.getBoolean("float_music_strip",false);FloatPanel.powerStrip=SettingsLayout.POWER_ON&&p.getBoolean("float_power_strip",false);
             int last=p.getInt("float_last_shape",FloatPanel.CARD);FloatPanel.lastShape=last>=FloatPanel.CARD&&last<=FloatPanel.LAST_SHAPE?last:FloatPanel.CARD;
             {int ef=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;if(!FloatPanel.fits(ef,FloatPanel.count))FloatPanel.count=FloatPanel.fitCount(ef,FloatPanel.count);}   // a count the shape takes (세로 띠 + RPM: 7)
@@ -867,15 +912,16 @@ public final class VehicleDash extends View implements Runnable {
              SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));}
             FloatPanel.corner=FloatPanel.CORNER_THEME;FloatPanel.color=FloatPanel.COLOR_THEME;   // the 모서리 / 색 rows are gone: the theme's (an earlier pick is ignored)
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
+            {int cs=p.getInt("float_cam_slot",FloatSettings.CAM_LAST);FloatPanel.camSlot=cs>=-1&&cs<=FloatSettings.CAM_LAST?cs:FloatSettings.CAM_LAST;}
             for(int k=0;k<FloatPanel.MAX_CELLS;k++){int v=p.getInt("float_cell_"+k,-1);FloatPanel.cells[k]=FloatPanel.pseudo(v)||v>=0&&v<Telemetry.LABELS.length?v:-1;int g=p.getInt("float_graph_"+k,0);FloatPanel.graphs[k]=g>=0&&g<FloatPanel.GRAPH_NAMES.length?g:0;}}
         catch(ClassCastException e){FloatPanel.shape=FloatPanel.OFF;}
         try{modeColor=p.getBoolean("mode_color",false);}catch(ClassCastException e){modeColor=false;}   // 모드 색 on the floating window too (modeLook)
         FloatPanel.keepWayBack();
     }
     private static void saveFloat(android.content.SharedPreferences.Editor e){
-        e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip).putBoolean("float_power_strip",FloatPanel.powerStrip).remove("float_style")
+        e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putInt("float_scale",FloatPanel.scale).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip).putBoolean("float_power_strip",FloatPanel.powerStrip).remove("float_style")
          .putInt("float_last_shape",FloatPanel.lastShape).putInt("float_corner",FloatPanel.corner).putInt("float_color",FloatPanel.color).putInt("float_alpha",FloatPanel.alpha).putInt("float_skin",FloatPanel.skin)
-         .putInt("float_dn",FloatPanel.dn).putInt("float_skin_day",FloatPanel.skinDay).putInt("float_skin_night",FloatPanel.skinNight);
+         .putInt("float_cam_slot",FloatPanel.camSlot).putInt("float_dn",FloatPanel.dn).putInt("float_skin_day",FloatPanel.skinDay).putInt("float_skin_night",FloatPanel.skinNight);
         for(int k=0;k<FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,FloatPanel.cells[k]).putInt("float_graph_"+k,FloatPanel.graphs[k]);}
     /** 기록실's store (the app's preferences): the view sets it, and the floating window when it starts without one (laps are kept from Gps). */
     public static void recordsAttach(android.content.Context c){
@@ -1058,6 +1104,7 @@ public final class VehicleDash extends View implements Runnable {
          if(!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("speed_cal_ratio",r).putInt("speed_cal_samples",n).apply();}}
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
+        if(shown&&(d.newsArmed||d.newsDlg!=null))d.newsTick(st.samples);   // 업데이트 내역: once after an update, the dashboard opened while stopped
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's peaks and line graphs go on while it is down (its own tick records them when up)
     }
     private static int taxiStatus=-1;private static long taxiAt;
@@ -1427,8 +1474,8 @@ public final class VehicleDash extends View implements Runnable {
                 &&SettingsLayout.item(SettingsLayout.SOUND,x,y,SettingsLayout.rowScroll(SettingsLayout.SOUND)?settingsScroll:0)==SettingsLayout.SOUND_REV){RevPreview.held=true;invalidate();}   // REV 미리 듣기: held while the finger is down
             if(picker&&editing&&pickSlot<0&&floatEdit<0&&settingsCat==SettingsLayout.SCREENS&&SettingsLayout.onGrip(x)){gripRow=SettingsLayout.screenRow(y,settingsScroll);
                 if(gripRow>=0&&ClusterPicker.rows(order,hidden,fav)[gripRow]==ClusterPicker.OFF)gripRow=-1;}   // the 미사용 line stays put
-            if(picker&&editing&&pickSlot<0&&floatEdit<0&&settingsCat==SettingsLayout.FLOAT){float[] sb=SettingsLayout.F_SIZE_BAR,ab=SettingsLayout.F_ALPHA_BAR;
-                if(x>=sb[0]&&x<=sb[2]&&y>=sb[1]&&y<=sb[3])sliderDrag=SettingsLayout.F_SIZE;else if(x>=ab[0]&&x<=ab[2]&&y>=ab[1]&&y<=ab[3])sliderDrag=SettingsLayout.F_ALPHA;}
+            if(picker&&editing&&pickSlot<0&&floatEdit<0&&settingsCat==SettingsLayout.FLOAT)for(int t:new int[]{SettingsLayout.F_SIZE,SettingsLayout.F_SCALE,SettingsLayout.F_ALPHA}){float[] b=SettingsLayout.floatBox(t);
+                if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3])sliderDrag=t;}
             removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;lapHeld=false;if(!blocked&&!picker&&onLap(x,y))postDelayed(lapHold,700);
             if(!blocked&&!picker&&renderer.powerShown()&&PowerCluster.onBody(y))postDelayed(powerHold,1000);
             overviewDown=!cluster&&!gauges&&!graphs&&!symmetric&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
@@ -1443,8 +1490,8 @@ public final class VehicleDash extends View implements Runnable {
             if(dragRow>=0){dragY=y;invalidate();}
             return true;
         }
-        if(event.getAction()==MotionEvent.ACTION_MOVE&&sliderDrag>=0){int was=sliderDrag==SettingsLayout.F_SIZE?FloatPanel.size:FloatPanel.alpha;setSlider(sliderDrag,x);
-            touching=false;if((sliderDrag==SettingsLayout.F_SIZE?FloatPanel.size:FloatPanel.alpha)!=was)invalidate();return true;}
+        if(event.getAction()==MotionEvent.ACTION_MOVE&&sliderDrag>=0){int was=FloatPanel.size*1000+FloatPanel.scale*10+FloatPanel.alpha;setSlider(sliderDrag,x);
+            touching=false;if(FloatPanel.size*1000+FloatPanel.scale*10+FloatPanel.alpha!=was)invalidate();return true;}
         if(event.getAction()==MotionEvent.ACTION_MOVE&&picker&&editing&&pickSlot<0&&SettingsLayout.scrolls(settingsCat)&&downX>=SettingsLayout.PANE_L-6&&downY>=SettingsLayout.TOP&&downY<=SettingsLayout.BOTTOM){
             settingsScroll=Math.max(0,Math.min(SettingsLayout.maxPaneScroll(settingsCat),settingsScroll-(y-lastMoveY)));lastMoveY=y;
             if(Math.abs(y-downY)>=10)touching=false;   // a drag that scrolls is not a tap
@@ -1531,6 +1578,7 @@ public final class VehicleDash extends View implements Runnable {
                         PitRenderer.headerLogoN=on&&!n;PitRenderer.headerLogo=!on||!n;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);break;}
                     if(i==SettingsLayout.UNIT_TORQUE){Telemetry.setTorqueUnit((Telemetry.torqueUnit+1)%Telemetry.TORQUE_UNITS.length);e.putInt("torque_unit",Telemetry.torqueUnit);break;}
                     if(i==SettingsLayout.UNIT_RPM){RpmText.set(RpmText.next());e.putInt("rpm_step",RpmText.step);break;}
+                    if(i==SettingsLayout.INFO){java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsShow(r);break;}   // 업데이트 내역, the last five
                     if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])&&entry!=null)entry.setText(UiText.t("N 계기판"));   // the OEM screen's entry button follows the language too
                     break;
                 case SettingsLayout.RPM:{   // − / + step 100 rpm; the rest of the row puts the default back

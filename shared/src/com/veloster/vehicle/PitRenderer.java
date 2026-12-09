@@ -558,6 +558,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.UNIT_SPEED_RESET){name="속도 GPS 보정 값 초기화";sub="잰 값을 지우고 처음부터";dim=speedCalSamples==0;}
                     else if(i==SettingsLayout.UNIT_TORQUE){name="토크 단위";sub="출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
                     else if(i==SettingsLayout.UNIT_RPM){name="RPM 숫자 단위";sub="모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜";value=RpmText.step+" rpm";}
+                    else if(i==SettingsLayout.INFO){name="앱 버전 · 업데이트 내역";sub="최근 5개 버전 · 누르면 열림";value=appVersion;}   // 정보
                     else{sel=headerLogo;name="상단 바 로고";sub="끔 · i30 PD · N · 켜면 시계는 오른쪽 버튼 앞으로";value=!headerLogo?"끔":headerLogoN?"N":"i30 PD";}
                     break;
                 case SettingsLayout.NAVI:{NaviView n=navi;boolean patched=n.state==2||n.state==3;   // NaviPatchStatus: 2 PATCHED, 3 OUTDATED
@@ -725,15 +726,18 @@ public final class PitRenderer {
         chip(c,SettingsLayout.F_HIDE_BOX,UiText.t("내 앱 버튼 숨김")+"  "+UiText.t(FloatPanel.hideButton?"켬":"끔"),null,FloatPanel.hideButton&&!off,off);
         float[] cb=SettingsLayout.F_CELL_BOX;panel(c,cb[0],cb[1],cb[2]-cb[0],cb[3]-cb[1],0xff101315,LINE);
         int sig=FloatPanel.signal(sel,profile);
-        fitted(c,String.format(Locale.US,UiText.t("%d번 칸"),sel+1)+" · "+UiText.t(FloatPanel.name(sig))+(!FloatPanel.graphsUsed()?"":" · "+UiText.t(FloatPanel.GRAPH_NAMES[FloatPanel.graphs[sel]])),cb[0]+12,cb[1]+22,14,cb[2]-cb[0]-24,off?MUTED:WHITE);
+        fitted(c,String.format(Locale.US,UiText.t("%d번 칸"),sel+1)+" · "+UiText.t(FloatPanel.name(sig))+(!FloatPanel.graphsUsed()?"":" · "+UiText.t(FloatPanel.GRAPH_NAMES[FloatPanel.graphs[sel]])),cb[0]+12,cb[1]+16,14,cb[2]-cb[0]-24,off?MUTED:WHITE);
+        {boolean cam=FloatPanel.camSlotOn(shape,n,sel);   // 단속 표시 칸: this cell shows a speed camera while the navi warns of one
+         chip(c,SettingsLayout.F_CAM_BOX,UiText.t("단속 표시 칸")+"  "+UiText.t(cam?"켬":"끔"),null,cam&&!off,off||!SettingsLayout.NAVI_ON);}
         chip(c,SettingsLayout.F_EDIT_BOX,UiText.t("칸 값 바꾸기")+"  ›",null,false,false);
         // button rows
         for(int r=0;r<SettingsLayout.F_ROW_LABELS.length;r++)text(c,UiText.t(SettingsLayout.F_ROW_LABELS[r]),SettingsLayout.PANE_L+6,SettingsLayout.F_ROW_Y[r]+SettingsLayout.F_ROW_H/2+5,14,MUTED,true);
-        text(c,UiText.t("칸 수"),SettingsLayout.F_COUNT_X-50,SettingsLayout.F_ROW_Y[0]+SettingsLayout.F_ROW_H/2+5,14,MUTED,true);
-        text(c,UiText.t("투명도"),SettingsLayout.F_ALPHA_LABEL_X,SettingsLayout.F_ROW_Y[2]+SettingsLayout.F_ROW_H/2+5,14,MUTED,true);
+        text(c,UiText.t("칸 수"),SettingsLayout.F_COUNT_X-50,SettingsLayout.F_ROW_Y[(int)SettingsLayout.F_COUNT_ROW]+SettingsLayout.F_ROW_H/2+5,14,MUTED,true);
+        text(c,UiText.t("배율"),SettingsLayout.F_SCALE_LABEL_X,SettingsLayout.F_ROW_Y[2]+SettingsLayout.F_ROW_H/2+5,14,MUTED,true);
         slider(c,SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,SettingsLayout.F_SIZES,size,off);
+        slider(c,SettingsLayout.F_SCALE_BAR,SettingsLayout.F_SCALE_KNOB,SettingsLayout.F_SCALES,(FloatPanel.scale-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP,off);
         slider(c,SettingsLayout.F_ALPHA_BAR,SettingsLayout.F_ALPHA_KNOB,SettingsLayout.F_ALPHAS,FloatPanel.alpha,off);
-        for(int t:SettingsLayout.F_TARGETS){if(t<SettingsLayout.F_SHAPE||t==SettingsLayout.F_SIZE||t==SettingsLayout.F_ALPHA)continue;int g=t/10*10,i=t-g;String label;boolean on;
+        for(int t:SettingsLayout.F_TARGETS){if(t<SettingsLayout.F_SHAPE||t==SettingsLayout.F_SIZE||t==SettingsLayout.F_SCALE||t==SettingsLayout.F_ALPHA)continue;int g=t/10*10,i=t-g;String label;boolean on;
             switch(g){case SettingsLayout.F_SHAPE:label=SettingsLayout.F_SHAPES[i];on=shape==i+1;break;
                 case SettingsLayout.F_COUNT:label=SettingsLayout.F_COUNTS[i];on=n==FloatPanel.COUNTS[i];break;
                 case SettingsLayout.F_SIZE:label=SettingsLayout.F_SIZES[i];on=size==i;break;
@@ -765,7 +769,7 @@ public final class PitRenderer {
      *  (a tap on the sheet redrew every window and lagged). */
     private Bitmap sheetBmp;private int sheetKey;
     private void cachedSheet(Canvas c,int which){
-        int key=which;key=key*31+FloatPanel.shape;key=key*31+FloatPanel.lastShape;key=key*31+FloatPanel.count;key=key*31+FloatPanel.size;
+        int key=which;key=key*31+FloatPanel.shape;key=key*31+FloatPanel.lastShape;key=key*31+FloatPanel.count;key=key*31+FloatPanel.size;key=key*31+FloatPanel.scale;
         key=key*31+FloatPanel.skin;key=key*31+FloatPanel.skinNow();key=key*31+FloatPanel.corner;key=key*31+FloatPanel.color;key=key*31+FloatPanel.alpha;
         key=key*31+FloatPanel.dn;key=key*31+FloatPanel.skinDay;key=key*31+FloatPanel.skinNight;
         key=key*31+(FloatPanel.musicStrip?1:0)+(FloatPanel.powerStrip?2:0);key=key*31+java.util.Arrays.hashCode(FloatPanel.cells);key=key*31+java.util.Arrays.hashCode(FloatPanel.graphs);

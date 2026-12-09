@@ -53,8 +53,29 @@ public final class FloatPanel {
     private static boolean strip(int s){return musicStrip&&s>OFF&&s!=MUSIC&&s!=VRPM&&s!=VCAP;}   // 세로 띠 + RPM keeps the track in its own box; 세로 캡슐 is screen-high, no room under it
     /** 세로 띠 + RPM's box shows the track: 음악 띠 on and a track playing (else its seventh reading); 세로 캡슐 gives its last two rows to it. */
     static boolean vrMusic(int s){return (s==VRPM||s==VCAP)&&musicStrip&&FloatMusic.playing(FloatMusic.track);}
-    /** The size's scale (작게 .85 ... 아주 크게 2). */
-    static float sizeK(){return SIZES[clampSize(size)];}
+    /** The size's scale (작게 .85 ... 아주 크게 2) × 배율. */
+    static float sizeK(){return kOf(size);}
+    /** 배율 (%): on top of 크기, the whole window (text, numbers, gaps, bars, cells, edges) × it, 80 ... 150 by 10; 100 = as before. */
+    public static final int SCALE_MIN=80,SCALE_MAX=150,SCALE_STEP=10;
+    public static volatile int scale=100;
+    public static int cleanScale(int v){return Math.max(SCALE_MIN,Math.min(SCALE_MAX,Math.round(v/(float)SCALE_STEP)*SCALE_STEP));}
+    /** 크기 × 배율 for size s: every length in the window is this many times its 보통 / 100 % value. At least K_MIN: 작게 × 80 %
+     *  (.68) cut the 8-bit pill's values (one dot a pixel is its smallest), .75 fits (FloatFitTest). */
+    static final float K_MIN=.75f;
+    static float kOf(int s){return Math.max(K_MIN,SIZES[clampSize(s)]*scaleNow());}
+    private static int fitKey=-1;private static float fitF=1;
+    /** 배율 as a factor. Over 100 % it is held to what keeps the window (the shape on now) inside the 800 × 480 screen, never
+     *  below 1 for that (크기 alone stays as it was). The screen-high shapes (세로 띠 + RPM, 세로 캡슐) are 472 px high at any
+     *  size, a larger k only squeezes their rows: held to 크기 × 배율 ≤ 2 (아주 크게, the most they were drawn at). Worked out again only when 배율, the shape, count, size or a strip changes
+     *  (fitKey), not each frame. ponytail: one cache for the shape on now; the 모양 sheet's other shapes use its cap (they are fitted to their boxes anyway). */
+    static float scaleNow(){
+        int sc=scale;if(sc<=100)return sc/100f;
+        int ef=shape==OFF?lastShape:shape,key=((((sc*64+ef)*8+count)*4+clampSize(size))*2+(musicStrip?1:0))*2+(powerStrip?1:0);
+        if(key!=fitKey){fitKey=key;fitF=1;   // width / height below read kOf: at 1 while this works it out
+            float w=width(ef,count,size),h=height(ef,count,size),most=ef==VRPM||ef==VCAP?SIZES[SIZES.length-1]/SIZES[clampSize(size)]:Math.min(800f/w,480f/h);
+            fitF=w<=0||h<=0?sc/100f:Math.max(1,Math.min(sc/100f,most));}
+        return fitF;
+    }
     public static boolean layout(int s){return s>=PILL&&s<=FloatLayouts.LAST||s==VRPM||s==VCAP;}
     /** The cells' graph choice is used: the plain grid window only (skins and layouts have their own bars). */
     public static boolean graphsUsed(){int s=shape==OFF?lastShape:shape;return skinNow()==0&&!layout(s)&&s!=ROUND&&s!=MUSIC;}
@@ -153,12 +174,13 @@ public final class FloatPanel {
      *  starts at half past seven) 0 bar sits at eight o'clock and the needle rests there at idle; boost (0..2.0 bar) has the rest, so
      *  1.0 bar is near twelve o'clock as on the Defi. */
     static final float VAC=1/18f;
-    static float frac(int sig,float v){int s=fmt(sig);if(s==Telemetry.BOOST)return Float.isNaN(v)?Float.NaN:v<0?VAC*(Math.max(v,-1)+1):VAC+(1-VAC)*v/2f;
+    static float frac(int sig,float v){if(sig==CAM)return Float.NaN;int s=fmt(sig);if(s==Telemetry.BOOST)return Float.isNaN(v)?Float.NaN:v<0?VAC*(Math.max(v,-1)+1):VAC+(1-VAC)*v/2f;
         if(centred(sig))return Float.isNaN(v)?Float.NaN:.5f+v/(2*halfSpan(s));return Tiles.fraction(s,v);}
     /** Where a reading's bar starts: the middle for a centred one, the left end otherwise. */
     static float zero(int sig){return centred(sig)?.5f:fmt(sig)==Telemetry.BOOST?VAC:0;}
     /** Cell k's highest reading so far, or NaN. */
     static float peak(int k,int sig){
+        if(sig==CAM)return Float.NaN;
         Telemetry.Peak p=Telemetry.peak(sig);if(p!=null){float x=p.value;return still||Float.isNaN(x)?Float.NaN:Telemetry.displayValue(sig,x);}   // power / torque: the drive's held peak (spikes left out), as on the dashboard's cards
         return !still&&k>=0&&k<MAX_CELLS&&peakSig[k]==sig?peak[k]:Float.NaN;}
     /** Drawing the settings' example window: no peaks (they belong to the real readings). */
@@ -199,6 +221,7 @@ public final class FloatPanel {
         if(!glideOn)return false;for(int i=0;i<GLIDES;i++)if(gAt[i]!=0&&!Float.isNaN(gTo[i])&&now-gAt[i]<GLIDE_MS)return true;return false;}
     /** Adds the cell's value to its line graph once every HIST_MS, and to its peak every time (called on every draw). */
     static void record(int k,int sig,float v,long now){
+        if(sig==CAM)return;   // the cell's reading is recorded by tick meanwhile
         if(peakSig[k]!=sig||now<peakAt[k]||now-peakAt[k]>PEAK_IDLE_MS){peakSig[k]=sig;peak[k]=Float.NaN;peakAt[k]=now;}
         if(!Float.isNaN(v)&&peaks(sig)){float a=both(sig)?Math.abs(v):v;if(Float.isNaN(peak[k])||a>peak[k])peak[k]=a;peakAt[k]=now;}
         if(histSig[k]!=sig||now<histAt[k]||histN[k]>0&&now-histAt[k]>HIST_GAP_MS){histSig[k]=sig;histN[k]=0;histHead[k]=0;histAt[k]=0;}   // a new signal, or the clock went back: start over
@@ -219,7 +242,9 @@ public final class FloatPanel {
     public static boolean tick(int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
         {CarEngine.CarState cs=CarEngine.state;if(cs!=null)ColdRpm.shown=cs.cold;}   // 냉간 한계 for the rpm lanes (FloatLayouts.lane)
         int h=17;h=h*31+ColdRpm.shown;h=h*31+skinNow();h=h*31+(carDay()?1:0);h=h*31+alpha;h=h*31+color;h=h*31+corner;h=h*31+Theme.current().id.hashCode();h=h*31+Theme.modeAccent();
+        int s0=shape==OFF?lastShape:shape;cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;int cc=camCell(s0,n);
         for(int i=0;i<n;i++){int sig=signal(i,prof);float v=value(q,sig),f=frac(sig,v);record(i,sig,v,now);
+            if(i==cc){h=h*31+CAM+SpeedCam.key(cam);continue;}   // 단속 표시 칸: the camera instead of the reading (still recorded)
             h=h*31+sig;h=h*31+key(sig,v);if(sig==DCT2)h=h*31+valText(q,sig,v).hashCode();h=h*31+Tiles.level(fmt(sig),v);h=h*31+graphs[i];
             h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*cellW(CARD,size)));
             if(graphs[i]==LINE)h=h*31+histHead[i]*64+histN[i];
@@ -233,7 +258,6 @@ public final class FloatPanel {
         if(pstrip(s)){Telemetry.Sample rm=q[0],pm=q.length>Telemetry.POWER?q[Telemetry.POWER]:null;h=h*31+(rm!=null&&rm.valid?Math.round(rm.value/60):-1)+PowerCurve.shared().version*7+PowerCurve.shared().confVersion*5+(pm!=null&&pm.valid?Math.round(pm.value):-1)*13;}   // the tick on the band and the PS
         if(s==MUSIC||strip(s))h=h*31+FloatMusic.key(strip(s)?now:-1);   // a scrolling 음악 띠 line moves every tick
         if((s==VRPM||s==VCAP)&&musicStrip)h=h*31+(vrMusic(s)?FloatMusic.key(now):7);
-        h=h*31+SpeedCam.key(SpeedCam.current(now));   // 단속 band
         h=h*31+s;boolean changed=h!=lastLook;lastLook=h;return changed;
     }
 
@@ -241,14 +265,14 @@ public final class FloatPanel {
     /** Columns of a shape with n cells: a card is 2 wide from 2 cells, the strip one row, the side one column. */
     public static int cols(int shape,int n){return shape==STRIP?n:shape==SIDE?1:Math.min(2,n);}
     public static int rows(int shape,int n){return (n+cols(shape,n)-1)/cols(shape,n);}
-    public static int cellW(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_W)*SIZES[clampSize(size)]);}
-    public static int cellH(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_H)*SIZES[clampSize(size)]);}
-    public static int width(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.W*SIZES[clampSize(size)]):layout(shape)?Math.round(FloatLayouts.w(shape,n)*SIZES[clampSize(size)]):cols(shape,n)*cellW(shape,size);}
+    public static int cellW(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_W)*kOf(size));}
+    public static int cellH(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_H)*kOf(size));}
+    public static int width(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.W*kOf(size)):layout(shape)?Math.round(FloatLayouts.w(shape,n)*kOf(size)):cols(shape,n)*cellW(shape,size);}
     /** The window's height: the body, and the 음악 띠 under it when that is on. */
-    public static int height(int shape,int n,int size){return bodyH(shape,n,size)+(strip(shape)?Math.round((FloatMusic.STRIP_H+FloatMusic.GAP)*SIZES[clampSize(size)]):0)+(pstrip(shape)?Math.round((PSTRIP_H+FloatMusic.GAP)*SIZES[clampSize(size)]):0);}
-    private static int bodyH(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.H*SIZES[clampSize(size)]):layout(shape)?Math.round(FloatLayouts.h(shape,n)*SIZES[clampSize(size)]):rows(shape,n)*cellH(shape,size);}
+    public static int height(int shape,int n,int size){return bodyH(shape,n,size)+(strip(shape)?Math.round((FloatMusic.STRIP_H+FloatMusic.GAP)*kOf(size)):0)+(pstrip(shape)?Math.round((PSTRIP_H+FloatMusic.GAP)*kOf(size)):0);}
+    private static int bodyH(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.H*kOf(size)):layout(shape)?Math.round(FloatLayouts.h(shape,n)*kOf(size)):rows(shape,n)*cellH(shape,size);}
     /** Each shown cell's rectangle in the window (l, t, r, b at the size): taps and the settings' outline. */
-    public static float[][] cellRects(int shape,int n,int size){int u=used(shape,n);float[][] o=new float[u][];float k=SIZES[clampSize(size)];
+    public static float[][] cellRects(int shape,int n,int size){int u=used(shape,n);float[][] o=new float[u][];float k=kOf(size);
         for(int i=0;i<u;i++){if(layout(shape)||shape==MUSIC){float[] b=shape==MUSIC?FloatMusic.rect(n,i):FloatLayouts.rect(shape,n,i);o[i]=new float[]{b[0]*k,b[1]*k,b[2]*k,b[3]*k};}
             else{int cols=cols(shape,n),cw=cellW(shape,size),ch=cellH(shape,size);o[i]=new float[]{(i%cols)*cw,(i/cols)*ch,(i%cols+1)*cw,(i/cols+1)*ch};}}
         return o;}
@@ -269,21 +293,23 @@ public final class FloatPanel {
     public static final int DCT2=2002;
     /** A cell choice that is not one signal (4 wheels, both clutches), saved like a real one. */
     public static boolean pseudo(int s){return quad(s)||s==DCT2;}
-    private static String unit0(int s){String u=Telemetry.UNITS[fmt(s)];return u==null?"":u;}
+    private static String unit0(int s){return unit(s);}
     /** Wheel w (0 FL, 1 FR, 2 RL, 3 RR) of a 4-wheel cell. */
     public static int quadSig(int s,int w){return (s==QUAD_P?Telemetry.TPMS_FL:Telemetry.TIRE_TEMP_FL)+w;}
     /** The signal a cell formats and scales with: a wheel for the 4-wheel cells. */
-    static int fmt(int s){return quad(s)?quadSig(s,0):s==DCT2?Telemetry.CLUTCH_ODD:s;}
+    static int fmt(int s){return quad(s)?quadSig(s,0):s==DCT2?Telemetry.CLUTCH_ODD:s==CAM?7:s;}
     public static boolean available(int s,VehicleProfile p){return Tiles.available(fmt(s),p);}
     public static int groupOf(int s){return Tiles.groupOf(fmt(s));}
     /** A cell's value: the reading, or for 4 wheels the lowest pressure / the highest temperature. */
     static float value(Telemetry.Sample[] q,int sig){
+        if(sig==CAM)return cam.on?(cam.section()?cam.avg:cam.metres):Float.NaN;
         if(sig==DCT2){float a=value(q,Telemetry.CLUTCH_ODD),b=value(q,Telemetry.CLUTCH_EVEN);return Float.isNaN(a)?b:Float.isNaN(b)?a:Math.max(a,b);}
         if(!quad(sig)){if(sig<0||sig>=q.length)return Float.NaN;Telemetry.Sample m=q[sig];return m!=null&&m.valid?Telemetry.displayValue(sig,m.value):Float.NaN;}   // as the dashboard shows it: corrected speed, steering sign
         float r=Float.NaN;for(int w=0;w<4;w++){Telemetry.Sample m=q[quadSig(sig,w)];if(m==null||!m.valid)continue;float v=m.value;r=Float.isNaN(r)?v:sig==QUAD_P?Math.min(r,v):Math.max(r,v);}
         return r;}
     /** A cell's value as shown: both clutches as "odd·even", else the reading's text. */
     static String valText(Telemetry.Sample[] q,int sig,float v){
+        if(sig==CAM)return camVal();
         if(sig!=DCT2||q==null)return Tiles.text(fmt(sig),v);
         return Tiles.text(Telemetry.CLUTCH_ODD,value(q,Telemetry.CLUTCH_ODD))+"·"+Tiles.text(Telemetry.CLUTCH_EVEN,value(q,Telemetry.CLUTCH_EVEN));}
     static final String[] QV=new String[4];static final int[] QL=new int[4];
@@ -348,7 +374,7 @@ public final class FloatPanel {
     /** The next choice for a cell: automatic, then CHOICES in order, then automatic again. */
     public static int next(int current){if(current<0)return CHOICES[0];for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==current)return i+1<CHOICES.length?CHOICES[i+1]:-1;return -1;}
     /** The name as the window shows it (translated). */
-    static String label(int sig){return com.veloster.i18n.UiText.t(name(sig));}
+    static String label(int sig){return sig==CAM?camLabel():com.veloster.i18n.UiText.t(name(sig));}
     public static String name(int sig){if(sig==DCT2)return "DCT 클러치";if(sig==QUAD_P)return "타이어 공기압";if(sig==QUAD_T)return "타이어 온도";if(sig<0||sig>=Telemetry.LABELS.length)return "—";for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==sig)return CHOICE_NAMES[i];return Telemetry.LABELS[sig];}
 
     private static final Paint p=new Paint(3);private static final RectF r=new RectF();
@@ -386,9 +412,10 @@ public final class FloatPanel {
     /** A cell's texts and scale positions for a skin or a layout. */
     private static void fillCell(FloatSkin.Cell d,int i,int sig,float v,int g,boolean first){float pk=peak(i,sig);
         d.name=label(sig);d.en=com.veloster.i18n.UiText.en(name(sig)).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=FloatSkin.shortEn(d.en);   // skins in Korean too; only the 8-bit font keeps English
-        d.val=valText(LAST_Q,sig,v);String u=Telemetry.UNITS[fmt(sig)];d.unit=u==null?"":u;d.f=glide(i,frac(sig,v));d.lv=Tiles.level(fmt(sig),v);
+        d.val=valText(LAST_Q,sig,v);d.unit=unit(sig);d.f=glide(i,frac(sig,v));d.lv=level(sig,v);
         d.zero=zero(sig);d.pk=Float.isNaN(pk)?null:Tiles.text(fmt(sig),pk);d.pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
-        d.first=first;d.bar=g!=NUM;d.quad=null;
+        d.first=first;d.bar=g!=NUM&&sig!=CAM;d.quad=null;
+        if(sig==CAM){d.en=d.name.replace(com.veloster.i18n.UiText.t(cam.section()?"구간단속":"단속"),cam.section()?"ZONE":"CAM");d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=d.en;}
         if(quad(sig)){quadTexts(LAST_Q,sig);System.arraycopy(QV,0,d.q4,0,4);System.arraycopy(QL,0,d.l4,0,4);System.arraycopy(QT,0,d.t4,0,4);d.quad=d.q4;d.val=QV[0]+" "+QV[1]+" · "+QV[2]+" "+QV[3];d.f=Float.NaN;d.lv=0;
             int w=quadWorst(LAST_Q,sig);if(w<0){d.qmin="—";d.qmW=-1;d.qf=Float.NaN;d.qlv=0;}
             else{if(d.qmW!=w||!QV[w].equals(d.qmV)){d.qmW=w;d.qmV=QV[w];d.qmin=WHEELS[w]+" "+QV[w];}d.qf=glide(i,frac(sig,v));d.qlv=QL[w];}}}
@@ -419,28 +446,38 @@ public final class FloatPanel {
         dnSource=DayNight.source(dim,il,lamp,phase);}
     public static void draw(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
         dayNight(q,now);
-        for(int i=0;i<n;i++){SIG[i]=signal(i,prof);G[i]=graphs[i];}
+        cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;int cc=camCell(shape,n);
+        for(int i=0;i<n;i++){SIG[i]=i==cc?CAM:signal(i,prof);G[i]=graphs[i];}
         gearProf=prof;
         draw(c,shape,n,size,q,SIG,G,0,true,now);
         float sl=shape>OFF?shiftLevel(q,prof):Float.NaN;
-        if(!Float.isNaN(sl))shiftEdge(c,shape,width(shape,n,size),bodyH(shape,n,size),SIZES[clampSize(size)],sl,now);
-        SpeedCam.State cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;
-        if(cam.on)camBand(c,width(shape,n,size),SIZES[clampSize(size)],cam);
+        if(!Float.isNaN(sl))shiftEdge(c,shape,width(shape,n,size),bodyH(shape,n,size),kOf(size),sl,now);
     }
-    /** 단속 카메라 · 구간단속 over the window's top while the navi warns (SpeedCam): the limit sign, then the distance, or in a
-     *  section the average and the distance to its end; red when too fast. Gone once passed. */
-    private static final Paint CAM_P=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static void camBand(Canvas c,float w,float k,SpeedCam.State cam){
-        boolean hot=cam.over();float h=Math.min(30*k,w*.5f),r=h*.4f;Paint p=CAM_P;p.setStyle(Paint.Style.FILL);
-        p.setColor(hot?0xf03a0c14:0xf00b1216);c.drawRect(0,0,w,h,p);p.setColor(hot?0xffff4059:0xff3a4a52);c.drawRect(0,h-1.5f*k,w,h,p);
-        float cx=4*k+r;p.setColor(0xffffffff);c.drawCircle(cx,h/2,r,p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(r*.22f);p.setColor(0xffe0202a);c.drawCircle(cx,h/2,r*.88f,p);p.setStyle(Paint.Style.FILL);
-        String n=String.valueOf(cam.limit);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(r*(n.length()>2?.8f:1f));p.setColor(0xff000000);
-        c.drawText(n,cx,h/2+p.getTextSize()*.36f,p);
-        String d=SpeedCam.distance(cam.metres),t=cam.section()?com.veloster.i18n.UiText.t("평균")+" "+cam.avg+" · "+d:d;
-        float x=cx+r+6*k,room=w-x-6*k,sz=15*k;p.setTextAlign(Paint.Align.LEFT);p.setTextSize(sz);float tw=p.measureText(t);if(tw>room&&tw>0)p.setTextSize(sz*room/tw);
-        p.setColor(hot?0xffff4059:0xffe9eef1);c.drawText(t,x,h/2+p.getTextSize()*.36f,p);
-    }
+    // ---- 단속 표시 칸: while the navi warns of a camera or a section (SpeedCam), one cell shows it instead of its reading, drawn
+    // by that cell's own look (no band over the window: owner 12-09, it hid the readings). Back to the reading once passed. --------
+    /** The cell it takes: -1 끔, k the (k+1)-th cell, CAM_LAST the last cell shown whatever the count (the default). */
+    public static volatile int camSlot=FloatSettings.CAM_LAST;
+    /** The camera as a cell's signal (never saved: a cell choice is a reading). */
+    public static final int CAM=2003;
+    /** The navi's warning this frame (tick / draw), NONE outside one. */
+    private static SpeedCam.State cam=SpeedCam.NONE;
+    /** The cell the camera takes in shape s with n cells now, -1 for none (no warning, or 끔). A track in 세로 띠 + RPM's box /
+     *  세로 캡슐's last two rows hides cells: the last one still shown. */
+    static int camCell(int s,int n){return cam.on?camSlotIn(s,n):-1;}
+    /** The 단속 표시 칸 of shape s with n cells, warning or not (-1: 끔). */
+    static int camSlotIn(int s,int n){
+        if(camSlot<0||s<=OFF||n<1)return -1;if(s==MUSIC)return 0;   // 음악: only its first reading has a name line
+        int u=used(s,n);if(vrMusic(s))u=s==VRPM?Math.min(u,6):u-2;
+        return u<1?-1:Math.min(camSlot,u-1);}
+    /** Cell k is the 단속 표시 칸 (the settings light its switch). */
+    public static boolean camSlotOn(int s,int n,int k){return k>=0&&camSlotIn(s,n)==k;}
+    /** A single camera: 단속 70 over the distance; a section: 구간 90 · 4.9 km over your average so far. Red (level 2) when too fast. */
+    private static String camLabel(){String t=com.veloster.i18n.UiText.t(cam.section()?"구간단속":"단속")+" "+cam.limit;return cam.section()?t+" · "+SpeedCam.distance(cam.metres):t;}
+    private static String camVal(){if(cam.section())return String.valueOf(cam.avg);String d=SpeedCam.distance(cam.metres);int sp=d.lastIndexOf(' ');return sp<0?d:d.substring(0,sp);}
+    private static String camUnit(){if(cam.section())return "km/h";String d=SpeedCam.distance(cam.metres);int sp=d.lastIndexOf(' ');return sp<0?"":d.substring(sp+1);}
+    /** A cell's unit ("" for none), its warning level: the camera's own, else the reading's. */
+    static String unit(int sig){if(sig==CAM)return camUnit();String u=Telemetry.UNITS[fmt(sig)];return u==null?"":u;}
+    static int level(int sig,float v){return sig==CAM?(cam.over()?2:0):Tiles.level(fmt(sig),v);}
     /** The window as draw does, but without recording (the settings' preview and sheets: example values must not reach
      *  the peaks or the line graphs). */
     public static void drawStill(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
@@ -465,11 +502,11 @@ public final class FloatPanel {
     /** first: the cell index of the first cell drawn (its line-graph memory); rec: the real window, which feeds the line graphs. */
     private static Telemetry.Sample[] LAST_Q;
     private static void draw(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
-        if(shape==MUSIC){colours();LAST_Q=q;drawNow=now;PASS=ALL;FloatMusic.shape(c,SIZES[clampSize(size)],n,q,sigs,first,rec,now);return;}   // drawn whole: its text changes every second
+        if(shape==MUSIC){colours();LAST_Q=q;drawNow=now;PASS=ALL;FloatMusic.shape(c,kOf(size),n,q,sigs,first,rec,now);return;}   // drawn whole: its text changes every second
         body(c,shape,n,size,q,sigs,gs,first,rec,now);
-        if(strip(shape))FloatMusic.strip(c,width(shape,n,size),bodyH(shape,n,size)+FloatMusic.GAP*SIZES[clampSize(size)],SIZES[clampSize(size)],now);
-        if(pstrip(shape)){float k=SIZES[clampSize(size)];powerStripDraw(c,width(shape,n,size),bodyH(shape,n,size)+(strip(shape)?FloatMusic.STRIP_H+FloatMusic.GAP:0)*k+FloatMusic.GAP*k,k,q,gearProf,now);}
-        if(vrMusic(shape)){float[] b=FloatLayouts.musicBox(shape,n);float k=SIZES[clampSize(size)];if(b!=null)FloatMusic.box(c,b[0]*k,b[1]*k,b[2]*k,b[3]*k,k,now);}   // drawn each frame over the body
+        if(strip(shape))FloatMusic.strip(c,width(shape,n,size),bodyH(shape,n,size)+FloatMusic.GAP*kOf(size),kOf(size),now);
+        if(pstrip(shape)){float k=kOf(size);powerStripDraw(c,width(shape,n,size),bodyH(shape,n,size)+(strip(shape)?FloatMusic.STRIP_H+FloatMusic.GAP:0)*k+FloatMusic.GAP*k,k,q,gearProf,now);}
+        if(vrMusic(shape)){float[] b=FloatLayouts.musicBox(shape,n);float k=kOf(size);if(b!=null)FloatMusic.box(c,b[0]*k,b[1]*k,b[2]*k,b[3]*k,k,now);}   // drawn each frame over the body
     }
     /** The window without the 음악 띠. */
     private static void body(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
@@ -478,9 +515,9 @@ public final class FloatPanel {
         // partial redraw: what does not move is drawn once into a bitmap, again when anything it shows changes: the shape, count, size,
         // look, alpha, theme, language, or a cell's reading, graph, mode (a value or none yet, a peak or none, a line with history) or warning
         FloatLayouts.vrMusic=vrMusic(shape);
-        int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+skinNow();key=key*31+(carDay()?1:0);key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();key=key*31+Theme.modeAccent();
+        int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+Float.floatToIntBits(scaleNow());key=key*31+skinNow();key=key*31+(carDay()?1:0);key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();key=key*31+Theme.modeAccent();
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);key=key*31+sig;key=key*31+gs[j];key=key*31+label(sig).hashCode();
-            key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(Float.isNaN(peak(i,sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*Tiles.level(fmt(sig),v);}
+            key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(Float.isNaN(peak(i,sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*level(sig,v);}
         int bw=Math.max(1,width(shape,n,size)),bh=Math.max(1,bodyH(shape,n,size));
         if(layer==null||layerKey!=key||layer.getWidth()!=bw||layer.getHeight()!=bh){
             if(layer==null||layer.getWidth()!=bw||layer.getHeight()!=bh)layer=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);
@@ -490,7 +527,7 @@ public final class FloatPanel {
         PASS=DYN;try{parts(c,shape,n,size,q,sigs,gs,first,rec,now);}finally{PASS=ALL;}
     }
     private static void parts(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
-        int cols=cols(shape,n),rows=rows(shape,n),cw=cellW(shape,size),ch=cellH(shape,size),w=cols*cw,h=rows*ch;float k=SIZES[clampSize(size)];
+        int cols=cols(shape,n),rows=rows(shape,n),cw=cellW(shape,size),ch=cellH(shape,size),w=cols*cw,h=rows*ch;float k=kOf(size);
         if(round(shape)){   // no window body: each reading is its own disc, in the skin's colours
             int gk=skinNow();if(gk==FloatSkin.PLAIN){GC[0]=BG;GC[1]=EDGE;GC[2]=TXT;GC[3]=MUT;GC[4]=TRACK;GC[5]=ACC;}else FloatLayouts.skinColours(gk,alphaF(),GC);
             GL=gk==FloatSkin.WHITE||gk==FloatSkin.VU;
@@ -515,11 +552,11 @@ public final class FloatPanel {
             p.setColor(DIV);for(int i=1;i<cols;i++)c.drawLine(i*cw,8*k,i*cw,h-8*k,p);for(int i=1;i<rows;i++)c.drawLine(8*k,i*ch,w-8*k,i*ch,p);}
         p.setStyle(Paint.Style.FILL);
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float x=(j%cols)*cw,y=(j/cols)*ch;float v=value(q,sig);
-            int lv=Tiles.level(fmt(sig),v),col=lv==2?HOT:lv==1?WARM:TXT,g=gs[j];if(rec)record(i,sig,v,now);
-            if(st())text(c,label(sig),x+8*k,y+17*k,12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+            int lv=level(sig,v),col=lv==2?HOT:lv==1?WARM:TXT,g=sig==CAM?NUM:gs[j];if(rec)record(i,sig,v,now);
+            if(st())text(c,label(sig),x+8*k,y+17*k,sig==CAM?fitSize(label(sig),12*k,cw-16*k,Typeface.DEFAULT_BOLD):12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);   // 구간단속 90 · 4.9 km: smaller rather than past the edge
             boolean barred=!(Float.isNaN(frac(sig,v))||g==NUM||g==LINE||g==LED||quad(sig));   // only the plain bar has a kept part (its track)
             if(!dy()){if(barred){float bl=x+8*k,br=x+cw-8*k,bt=y+ch-9*k,bb=bt+4*k;p.setColor(TRACK);r.set(bl,bt,br,bb);c.drawRoundRect(r,2*k,2*k,p);}continue;}
-            String unit=Telemetry.UNITS[fmt(sig)],val=valText(q,sig,v);float f=g==LINE||g==NUM?frac(sig,v):glide(i,frac(sig,v));
+            String unit=unit(sig),val=valText(q,sig,v);float f=g==LINE||g==NUM?frac(sig,v):glide(i,frac(sig,v));
             float pk=peak(i,sig),pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
             if(quad(sig)){quadTexts(q,sig);text(c,unit0(sig),x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);quad(c,x,y,cw,ch,k,TXT,MUT,Typeface.DEFAULT_BOLD);continue;}   // the car's lines muted, not the faint divider   // the unit where the peak would be
             if(!Float.isNaN(pk)&&g!=LINE){String ps="▲ "+Tiles.text(fmt(sig),pk);   // the peak, small, top right (left out when the name leaves no room)
@@ -564,12 +601,13 @@ public final class FloatPanel {
             if(!dy())return;quadTexts(LAST_Q,sig);float s2=Math.min(15*k,d*.14f);
             for(int w=0;w<4;w++)text(c,QV[w],cx+(w%2==0?-1:1)*d*.2f,cy+(w<2?-d*.06f:d*.16f),s2,FloatSkin.warn(QL[w],GC[2],GL),Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
             return;}
-        int lv=Tiles.level(fmt(sig),v),col=FloatSkin.warn(lv,GC[2],GL);float f=glide(slot,frac(sig,v));
+        int lv=level(sig,v),col=FloatSkin.warn(lv,GC[2],GL);float f=glide(slot,frac(sig,v));
         r.set(cx-ar,cy-ar,cx+ar,cy+ar);
         if(st()){p.setStyle(Paint.Style.FILL);p.setColor(GC[0]);c.drawCircle(cx,cy,rad,p);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(GC[1]);c.drawCircle(cx,cy,rad-.5f,p);
             p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(GC[4]);c.drawArc(r,135,270,false,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
-            text(c,label(sig),cx,cy+ar*.84f,11*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}   // in the ring's open gap, clear of the disc edge
+            String lb=sig==CAM&&cam.section()?com.veloster.i18n.UiText.t("구간단속")+" "+cam.limit:label(sig);   // a section's distance goes above the value: the gap is narrow
+            text(c,lb,cx,cy+ar*.84f,sig==CAM?fitSize(lb,11*k,ar*1.3f,Typeface.DEFAULT_BOLD):11*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}   // in the ring's open gap, clear of the disc edge
         if(!dy())return;
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);
         if(!Float.isNaN(f)){f=Math.max(0,Math.min(1,f));float zero=zero(sig),a=Math.min(zero,f),b=Math.max(zero,f);
@@ -580,7 +618,8 @@ public final class FloatPanel {
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*k);p.setColor(GC[2]);
             c.drawLine(cx+(float)Math.cos(a)*in,cy+(float)Math.sin(a)*in,cx+(float)Math.cos(a)*o,cy+(float)Math.sin(a)*o,p);p.setStyle(Paint.Style.FILL);
             text(c,"▲ "+Tiles.text(fmt(sig),pk),cx,cy-ar*.42f,9*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT);}
-        String val=valText(LAST_Q,sig,v),unit=Telemetry.UNITS[fmt(sig)];float size=24*k,room=ar*1.5f;
+        if(sig==CAM&&cam.section())text(c,SpeedCam.distance(cam.metres),cx,cy-ar*.42f,10*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        String val=valText(LAST_Q,sig,v),unit=unit(sig);float size=24*k,room=ar*1.5f;
         p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);float vw=NumText.width(val,p);if(vw>room)size*=room/vw;
         text(c,val,cx,cy+size*.36f,size,Float.isNaN(v)?GC[3]:col,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         if(unit!=null&&!unit.isEmpty())text(c,unit,cx,cy+size*.36f+13*k,10*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT);
@@ -630,5 +669,7 @@ public final class FloatPanel {
     private static void fill(Canvas c,float l,float tp,float rr,float bt,int color){p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawRect(l,tp,rr,bt,p);}
     private static void text(Canvas c,String s,float x,float y,float size,int color,Paint.Align a,Typeface face){
         p.setTypeface(face);p.setTextSize(size);p.setTextAlign(a);p.setColor(color);NumText.draw(c,s,x,y,p);}
+    /** size, or smaller so s fits room. */
+    private static float fitSize(String s,float size,float room,Typeface face){float w=width(s,size,face);return w>room&&w>0?size*room/w:size;}
     private static float width(String s,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return NumText.width(s,p);}
 }

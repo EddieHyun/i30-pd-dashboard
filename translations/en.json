@@ -986,6 +986,7 @@
   "칸 수": "Cells",
   "칸": " cells",
   "크기": "Size",
+  "배율": "Scale",
   "작게": "Small",
   "크게": "Large",
   "아주 크게": "Extra large",
@@ -2141,6 +2142,9 @@
   "설치 화면 열기 실패": "Can't open the installer",
   "새 버전": "New version",
   "현재 버전": "Current version",
+  "업데이트 내역": "Update history",
+  "차 업데이트 내역": "Car update history",
+  "업데이트 내역 없음": "No update history",
   "지금 확인": "Check now",
   "누르면 설치": "Tap to install",
   "정차 후 설치": "Install when stopped",
@@ -2413,5 +2417,7 @@
   "3번 칸": "Cell 3",
   "4번 칸": "Cell 4",
   "5번 칸": "Cell 5",
-  "6번 칸": "Cell 6"
+  "6번 칸": "Cell 6",
+  "앱 버전 · 업데이트 내역": "App version · Update history",
+  "최근 5개 버전 · 누르면 열림": "Last 5 versions · tap to open"
 }

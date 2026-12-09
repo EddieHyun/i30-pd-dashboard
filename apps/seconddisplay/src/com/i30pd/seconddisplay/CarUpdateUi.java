@@ -118,6 +118,12 @@ final class CarUpdateUi {
         if(!busy&&r!=null&&kept(r)==null&&!onCar(r))put(it,ac,"새 버전 받기: "+r.title+String.format(Locale.US," · %.1f MB",r.zipSize/1048576.0),new Runnable(){public void run(){prefetch(r);}});   // not fetched by itself (mobile data, a fetch that failed)
         String s=live==null?null:carState(live);
         if(s!=null)put(it,ac,"차: "+s,"recv".equals(live.get("up"))&&!busy?new Runnable(){public void run(){again();}}:null);
+        // 설치됨 <build>: that build's own 업데이트 내역, kept when it was sent (the summaries inside the bundle's APK, the car's section)
+        if(live!=null&&"done".equals(live.get("up"))&&live.get("name")!=null&&live.get("name").equals(a.prefs.getString("car_news_for",null))){
+            final List<com.veloster.vehicle.Changes.Entry> news=com.veloster.vehicle.Changes.parse(a.prefs.getString("car_news",null),com.veloster.vehicle.Changes.CAR);
+            String brief=com.veloster.vehicle.Changes.brief(news,"ko".equals(com.veloster.i18n.UiText.language()));
+            final String nm=live.get("name");
+            if(brief!=null)put(it,ac,"차 업데이트 내역: "+brief,new Runnable(){public void run(){a.newsDialog("차 업데이트 내역 · "+nm,com.veloster.vehicle.Changes.recent(news));}});}
         if(msg!=null&&!busy&&(live==null||live.get("why")==null||!msg.endsWith(live.get("why"))))put(it,ac,msg,null);   // the car's 실패 line says it already
         long t=a.prefs.getLong("car_rel_at",0);
         put(it,ac,"새 버전 확인: "+(relChecking?"확인 중":relState!=null?relState:t>0?at(t):"지금 확인"),new Runnable(){public void run(){check(true);}});
@@ -206,6 +212,8 @@ final class CarUpdateUi {
         if(busy()||picked==null)return;if(a.link==null){a.toast("연결 안 됨");return;}
         String no=CarUpdate.refuse(car,picked);if(no!=null){resume=false;msg="보낼 수 없음 · "+no;refresh();return;}
         msg=null;up.stop=false;
+        if(picked.changes==null)a.prefs.edit().remove("car_news").remove("car_news_for").apply();
+        else a.prefs.edit().putString("car_news",picked.changes).putString("car_news_for",picked.name).apply();   // shown beside 설치됨 once the car has it
         go(picked.sha,new Thread("car-up"){public void run(){
             try{CarUpdate.Bundle b=picked;
                 final Transport.Link l=a.link;if(l==null)throw new IOException("연결 안 됨");

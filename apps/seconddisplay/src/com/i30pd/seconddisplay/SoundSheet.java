@@ -111,10 +111,10 @@ final class SoundSheet {
     static void onPanel(Map<String,Object> d){
         int shape=SoundSettings.get(d,FloatSettings.row("float_shape"));
         FloatPanel.shape=shape;FloatPanel.lastShape=shape==FloatPanel.OFF?FloatPanel.CARD:shape;
-        FloatPanel.size=SoundSettings.get(d,FloatSettings.row("float_size"));FloatPanel.alpha=SoundSettings.get(d,FloatSettings.row("float_alpha"));
+        FloatPanel.size=SoundSettings.get(d,FloatSettings.row("float_size"));FloatPanel.scale=FloatPanel.cleanScale(SoundSettings.get(d,FloatSettings.row("float_scale")));FloatPanel.alpha=SoundSettings.get(d,FloatSettings.row("float_alpha"));
         FloatPanel.skin=SoundSettings.get(d,FloatSettings.row("float_skin"));FloatPanel.dn=SoundSettings.get(d,FloatSettings.row("float_dn"));
         FloatPanel.skinDay=SoundSettings.get(d,FloatSettings.row("float_skin_day"));FloatPanel.skinNight=SoundSettings.get(d,FloatSettings.row("float_skin_night"));
-        FloatPanel.musicStrip=SoundSettings.get(d,FloatSettings.row("float_music_strip"))!=0;
+        FloatPanel.musicStrip=SoundSettings.get(d,FloatSettings.row("float_music_strip"))!=0;FloatPanel.camSlot=SoundSettings.get(d,FloatSettings.row("float_cam_slot"));
         SoundSettings.Row pw=FloatSettings.row("float_power_strip");FloatPanel.powerStrip=pw!=null&&SoundSettings.get(d,pw)!=0;
         for(int k=0;k<FloatSettings.MAX_CELLS;k++){FloatPanel.cells[k]=SoundSettings.get(d,FloatSettings.row("float_cell_"+k));FloatPanel.graphs[k]=SoundSettings.get(d,FloatSettings.row("float_graph_"+k));}
         int ef=FloatPanel.lastShape;FloatPanel.count=FloatPanel.fitCount(ef,SoundSettings.get(d,FloatSettings.row("float_count")));

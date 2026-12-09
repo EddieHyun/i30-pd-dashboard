@@ -36,19 +36,30 @@ public final class TabsPreview {
         }
         long now=1_000_000+last*step;
         {String ct=System.getProperty("preview.ctemp");if(ct!=null&&!ct.isEmpty()){float t=Float.parseFloat(ct);model.tm(1,t,true,now);model.tm(2,t,true,now);}}   // PREVIEW_CTEMP=30: 냉간 한계 (oil and coolant)
+        {String fs=System.getProperty("preview.floatscale");if(fs!=null&&!fs.isEmpty())FloatPanel.scale=FloatPanel.cleanScale(Integer.parseInt(fs));}   // PREVIEW_FLOATSCALE=150: 플로팅 배율 (the gallery and the 플로팅 settings)
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);
-        {   // 단속 카메라 · 구간단속 (SpeedCam): the header chip and the floating card's band, then cleared
+        {   // 단속 카메라 · 구간단속 (SpeedCam): the header chip, and the floating window's 단속 표시 칸 (a cell shows it instead of its reading)
             String P="12-01 17:56:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
-            String[][] cs={{"cam","rd:230 rt:4294967295 spdLmt:70 orgSpdLmt:70 chkType:0]"},{"section","rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"},{"section_over","rd:1800 rt:70 spdLmt:90 avgSpd:94 orgSpdLmt:90 chkType:1]"}};
-            int sh0=FloatPanel.shape;FloatPanel.shape=FloatPanel.CARD;Telemetry.Sample[] cq=model.snapshot(now);
-            for(String[] k:cs){SpeedCam.set(SpeedCam.parse(P+k[1]),now);
+            String[][] cs={{"0_before",null},{"1_cam","rd:230 rt:4294967295 spdLmt:70 orgSpdLmt:70 chkType:0]"},{"2_cam_over","rd:120 rt:4294967295 spdLmt:70 orgSpdLmt:70 OverSpeed chkType:0]"},
+                {"3_section","rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"},{"4_section_over","rd:1800 rt:70 spdLmt:90 avgSpd:94 orgSpdLmt:90 chkType:1]"},{"5_after",null}};
+            int sh0=FloatPanel.shape,slot0=FloatPanel.camSlot;FloatPanel.shape=FloatPanel.CARD;Telemetry.Sample[] cq=model.snapshot(now);
+            for(String[] k:cs){SpeedCam.set(k[1]==null?SpeedCam.NONE:SpeedCam.parse(P+k[1]),now);
                 BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
                 PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_RACE);cp.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,null);
                 java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(FloatPanel.CARD,4,1),FloatPanel.defaultY(FloatPanel.CARD,4,1)+80);
                 FloatPanel.draw(new android.graphics.Canvas(g2),FloatPanel.CARD,4,1,cq,VehicleProfile.PETROL_DCT,now);
                 ImageIO.write(img,"png",new File(out,"x_speedcam_"+k[0]+".png"));}
-            SpeedCam.set(SpeedCam.NONE,0);FloatPanel.shape=sh0;
+            // 단속 표시 칸 = 첫 칸 / 2번 칸 / 맨 아래 칸 (the default), and other shapes, 2x for a closer look
+            SpeedCam.set(SpeedCam.parse(P+cs[4][1]),now);
+            int[] slots={0,1,FloatSettings.CAM_LAST};String[] sn={"first","2","last"};
+            int[][] shp={{FloatPanel.CARD,4},{FloatPanel.STRIP,4},{FloatPanel.ROUND,4},{FloatPanel.HERO,4},{FloatPanel.VRPM,7},{FloatPanel.PILL,2},{FloatPanel.TICK,4},{FloatPanel.MUSIC,2}};
+            for(int si=0;si<slots.length;si++)for(int[] q:shp){if(si<2&&q[0]!=FloatPanel.CARD)continue;FloatPanel.camSlot=slots[si];FloatPanel.shape=q[0];
+                int w=FloatPanel.width(q[0],q[1],1),h=FloatPanel.height(q[0],q[1],1);BufferedImage img=new BufferedImage(w*2+16,h*2+16,BufferedImage.TYPE_INT_RGB);
+                java.awt.Graphics2D g2=img.createGraphics();g2.setColor(new java.awt.Color(0x4a5a50));g2.fillRect(0,0,img.getWidth(),img.getHeight());g2.translate(8,8);g2.scale(2,2);
+                FloatPanel.draw(new android.graphics.Canvas(g2),q[0],q[1],1,cq,VehicleProfile.PETROL_DCT,now);
+                ImageIO.write(img,"png",new File(out,"x_speedcam_slot_"+sn[si]+(q[0]==FloatPanel.CARD?"":"_shape"+q[0])+".png"));}
+            SpeedCam.set(SpeedCam.NONE,0);FloatPanel.shape=sh0;FloatPanel.camSlot=slot0;
         }
         BufferedImage intro=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
         PitRenderer ip=new PitRenderer();android.graphics.Canvas ic=new android.graphics.Canvas(intro.createGraphics());
@@ -143,6 +154,7 @@ public final class TabsPreview {
         String[] cats={"screens","mode","float","theme","paint","lang","font","rpm","sound","fx","navi","diag"};   // settings (the gear), one shot per category, in SettingsLayout order
         rec.setPicker(true,true,(1<<2)|(1<<7)|(1<<12)|(1<<20));rec.setModeOptions(true,false);rec.setSound(true,0,0,0,SettingsLayout.SOUND_DEFAULT);
         int[] targets={ClusterPicker.F1+2,ClusterPicker.GAUGES,-1};   // SPORT set to the race page, ECO to the gauges
+        rec.appVersion="test-1209i";   // 언어 · 단위 → 앱 버전 · 업데이트 내역, 진단 → the status row
         for(int k=0;k<cats.length;k++){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k],rec,model,now,false,false);}
         rec.btOutName="Mi A1";rec.btOutState="연결됨";rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_phone",rec,model,now,false,false);   // 진단 → 폰 연결, a phone chosen
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_phone_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.btOutName=null;rec.btOutState="";
@@ -177,12 +189,14 @@ public final class TabsPreview {
             if(FloatPanel.resolve(-1,3,VehicleProfile.PETROL_MT)!=Telemetry.INTAKE)throw new AssertionError("auto: a 6MT skips the DCT cell");
             Telemetry.Sample[] gq=model.snapshot(now).clone();   // the log predates the BCM tyre temperatures: example ones, so the tyre cells show them
             {float[] tt={28,29,31,30};for(int w=0;w<4;w++)gq[Telemetry.TIRE_TEMP_FL+w]=new Telemetry.Sample(tt[w],true,false,true,false,0);}
-            for(int i=0;i<FG.length;i++){int sh=FG[i],n=FloatPanel.fitCount(sh,4),sz=1;FloatPanel.shape=sh;   // each shape's own 자동 cells
+            int count0=FloatPanel.count;
+            for(int i=0;i<FG.length;i++){int sh=FG[i],n=FloatPanel.fitCount(sh,4),sz=1;FloatPanel.shape=sh;FloatPanel.count=n;   // each shape's own 자동 cells; count: 배율's screen cap is the window's
                 BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
                 new PitRenderer().draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now);
                 java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(sh,n,sz),FloatPanel.defaultY(sh,n,sz));
                 FloatPanel.draw(new android.graphics.Canvas(g2),sh,n,sz,gq,VehicleProfile.PETROL_DCT,now);
                 ImageIO.write(img,"png",new File(out,"x_floatall_"+fs[i]+".png"));}
+            FloatPanel.count=count0;
             {   // the three quiet looks on all 19 shapes; coolant 112 degrees (signals 1 and 2) so the warning colours show, the white body's included
                 Telemetry.Sample[] wq=gq.clone();wq[1]=wq[2]=new Telemetry.Sample(112,true,false,true,false,0);
                 int[] sk={FloatSkin.CARD,FloatSkin.WHITE,FloatSkin.OEM};String[] skn={"card","white","oem"};int skin0=FloatPanel.skin,night0=FloatPanel.skinNight;
@@ -227,7 +241,7 @@ public final class TabsPreview {
             FloatPanel.music(null,null);
         }
         com.veloster.i18n.UiText.configure("en","ko");   // English: the longer words must still fit
-        for(int k:new int[]{SettingsLayout.SCREENS,SettingsLayout.FLOAT,SettingsLayout.SOUND,SettingsLayout.PAINT}){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k]+"_en",rec,model,now,false,false);}
+        for(int k:new int[]{SettingsLayout.SCREENS,SettingsLayout.FLOAT,SettingsLayout.SOUND,SettingsLayout.PAINT,SettingsLayout.LANG}){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k]+"_en",rec,model,now,false,false);}
         com.veloster.i18n.UiText.configure("ko","ko");
         rec.setSettings(SettingsLayout.SOUND,"auto",-1,targets);rec.setOrder(null,80);save(out,"9_settings_sound_scrolled",rec,model,now,false,false);   // hints above and below
         rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.SOUND));save(out,"9_settings_sound_end",rec,model,now,false,false);   // the last rows

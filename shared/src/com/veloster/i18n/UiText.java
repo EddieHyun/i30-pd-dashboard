@@ -903,6 +903,7 @@ public final class UiText {
         EN.put("배기온 센서 회로 높음","Exhaust gas temperature sensor circuit high");
         EN.put("배기온 센서 회로 이상","Exhaust gas temperature sensor circuit malfunction");
         EN.put("배운 rpm별 토크로 RPM 바를 진하게·연하게 · 학습 30 %부터 보임","RPM bars darker where the learned torque is strong · shows from 30 % learned");
+        EN.put("배율","Scale");
         EN.put("배치","Layout");
         EN.put("배치 고르기","Choose a layout");
         EN.put("배터리","Battery");
@@ -1351,6 +1352,7 @@ public final class UiText {
         EN.put("앱","Apps");
         EN.put("앱 관리","Manage apps");
         EN.put("앱 기록","App log");
+        EN.put("앱 버전 · 업데이트 내역","App version · Update history");
         EN.put("앱 화면 열기 실패 · 알림에서 다시","Could not open the app · retry from the notification");
         EN.put("앱에 든 글꼴 파일이 손상됐습니다: ","A font file inside the app is damaged: ");
         EN.put("앱에 포함","In the app");
@@ -1367,6 +1369,8 @@ public final class UiText {
         EN.put("언어 설정 저장 실패","Could not save the language");
         EN.put("업데이트","Update");
         EN.put("업데이트 zip 파일만 가능","Update zip only");
+        EN.put("업데이트 내역","Update history");
+        EN.put("업데이트 내역 없음","No update history");
         EN.put("업데이트 실패","Update failed");
         EN.put("업데이트 완료","Update complete");
         EN.put("업데이트 파일 손상","Update file damaged");
@@ -1999,6 +2003,7 @@ public final class UiText {
         EN.put("차 앱 버전","Car app version");
         EN.put("차 앱 업데이트","Car app update");
         EN.put("차 업데이트","Car update");
+        EN.put("차 업데이트 내역","Car update history");
         EN.put("차 연결","Car link");
         EN.put("차 연결 중 · 데모 불가","Connected to the car · no demo");
         EN.put("차 연결 중 · 재생 불가","Connected to the car · no replay");
@@ -2073,6 +2078,7 @@ public final class UiText {
         EN.put("최고 횡G","Peak lat G");
         EN.put("최근 2분","Last 2 min");
         EN.put("최근 30초","Last 30 s");
+        EN.put("최근 5개 버전 · 누르면 열림","Last 5 versions · tap to open");
         EN.put("최근 60초","Last 60 s");
         EN.put("최대","Max");
         EN.put("최대 횡G","Max lat G");

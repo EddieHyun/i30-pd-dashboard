@@ -17,6 +17,9 @@ previous release's or --asset; test: the one on `test`) with usb-update-key.pem 
 Skipped, with a line saying so, when My Apps has no USB update (before 1.19) or the key is missing; then a stale bundle
 of an older dashboard is never left behind. A new My Apps uploaded to `test` by hand needs `release.py test --publish`
 again so the bundle carries it.
+업데이트 내역 (docs/changes.txt, the summaries the apps show after an update): stable stops unless the newest [car ...] entry is
+the version being released; test stops when the newest [car ...] entry is still the one inside the APK now on `test`
+(--same-changes for a rebuild with nothing new for the user). Checked before the build, in a dry run too.
 Nothing outward-facing happens without --publish. Needs git, gh (logged in), JDK 17, Android build-tools.
 Overrides: JAVA_HOME, ANDROID_SDK, KEY_DIR (platform.pk8 + platform.x509.pem), RELEASE_ROOT (the checkout to release).
 
@@ -31,6 +34,7 @@ to `test` with  gh release upload test DIR/*.zip --clobber.
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fontpack   # i30pd-fonts.zip (BundledFonts.pack)
+import changes    # 업데이트 내역: docs/changes.txt
 from pathlib import Path
 
 ROOT = Path(os.environ.get("RELEASE_ROOT") or Path(__file__).resolve().parents[1])   # RELEASE_ROOT: run it against another checkout
@@ -40,6 +44,7 @@ HUB = "myapps-i30pd-platform.apk"
 BUNDLE = "i30-usb-update.zip"   # the USB update (docs/USB_UPDATE.md), made by scripts/usb_update.py
 CERT = "c8a2e9bccf597c2fb6dc66bee293fc13f2fc47ec77bc6b2b0d52c11f51192ab8"   # the public AOSP platform test certificate (SHA-256)
 CERT8 = CERT[:8]   # as the notes show it
+CHANGES = ROOT / "docs/changes.txt"
 IS_WIN = os.name == "nt"
 EXE, BAT = (".exe", ".bat") if IS_WIN else ("", "")
 
@@ -158,6 +163,7 @@ def stable(a):
     t = tools()
     prev = latest_tag()
     ver = a.version or next_version(prev)
+    changes.need(CHANGES, "car", ver)   # 업데이트 내역: this version's summary, before anything is built
     notes = Path(a.notes).read_text(encoding="utf-8")
     out = Path(tempfile.mkdtemp(prefix="release-"))
     apk = build(t, out, ver)
@@ -204,9 +210,25 @@ def stable(a):
     print("Released", ver, "\nNext: run `release.py test --publish` so the test notes follow this version.")
 
 
+def new_summary(a):
+    """업데이트 내역 for a test build: its newest [car ...] entry must not be the one in the APK now on `test`."""
+    mine = changes.top(CHANGES, "car")
+    was = Path(tempfile.mkdtemp(prefix="release-was-"))
+    sh("gh", "release", "download", "test", "-R", REPO, "-D", was, "--pattern", DASH, "--clobber")
+    if mine is None or mine == changes.apk_top(was / DASH):
+        if not a.same_changes:
+            sys.exit(f"업데이트 내역: the newest car entry is still {mine}, the one in the APK now on `test`.\n"
+                     + changes.HOW.format(app="car", id="test-" + time.strftime("%m%d") + "<letter>")
+                     + "\n  Nothing new for the user (a rebuild)? Pass --same-changes.")
+        print(f"업데이트 내역: no new entry (--same-changes), the newest stays {mine}")
+    else:
+        print(f"업데이트 내역: {mine}")
+
+
 def test(a):
     preflight("origin/beta")
     t = tools()
+    new_summary(a)
     out = Path(tempfile.mkdtemp(prefix="release-test-"))
     apk = build(t, out, "test-" + sh("git", "log", "-1", "--format=%cd-%h", "--date=format:%m%d", capture=True))   # test-1120-abc1234
     sh("gh", "release", "download", "test", "-R", REPO, "-D", out, "--pattern", HUB, "--clobber")
@@ -321,6 +343,7 @@ def main():
     te = s.add_parser("test")
     te.add_argument("--publish", action="store_true")
     te.add_argument("--move-tag", action="store_true")
+    te.add_argument("--same-changes", action="store_true", help="a rebuild: docs/changes.txt has no new [car ...] entry on purpose")
     ins = s.add_parser("installers")
     ins.add_argument("channel", choices=("stable", "test"))
     ins.add_argument("--out", required=True)
