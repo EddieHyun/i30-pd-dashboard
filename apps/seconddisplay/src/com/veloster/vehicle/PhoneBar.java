@@ -10,7 +10,7 @@ import android.graphics.Typeface;
  *  narrow screen it drops pieces by priority (speed and the link's state last, then the rate, then the rest) instead of
  *  clipping. Numbers draw at fixed digit width (ClusterKit.text → NumText). Units are dp. */
 public final class PhoneBar extends ClusterKit {
-    /** What the bar shows; Board fills it each frame. link: 0 연결됨, 1 재생, 2 재연결 중, 3 끊김. quality 0..4 (signal bars). */
+    /** What the bar shows; Board fills it each frame. link: 0 연결됨, 1 재생, 2 재연결 중, 3 연결 끊김. quality 0..4 (signal bars). */
     public static final class Info {
         public int link=3,quality,hz;public long ms=-1;public float speed=Float.NaN;
         public String method="",unit="km/h",gear="",clock="",page="";public boolean editing,logo,logoN,rec,listOn;
@@ -19,7 +19,7 @@ public final class PhoneBar extends ClusterKit {
         /** The car's track (ArtFill): title "" = none; its cover when the phone has one. */
         public String title="",artist="";public android.graphics.Bitmap art;
     }
-    public static final String[] STATE={"연결됨","재생 중","재연결 중","끊김"};   // 재생 중: "재생" alone is the DPF regeneration in the catalog (Regens)
+    public static final String[] STATE={"연결됨","재생 중","재연결 중","연결 끊김"};   // 재생 중: "재생" alone is the DPF regeneration in the catalog (Regens)
     /** Pieces, in drawing order; PRI: lower stays longer. */
     public static final int LOGO=0,LINK=1,SIGNAL=2,METHOD=3,HZ=4,MS=5,REC=6,PAGE=7,GEAR=8,SPEED=9,CLOCK=10,BATT=11,BPCT=12,MENU=13,SET=14,MUSIC=15,N=16;
     static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,9,10,0,1,6};   // MUSIC: after the logo and the page name, before the method

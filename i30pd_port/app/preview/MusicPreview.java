@@ -15,6 +15,9 @@ import javax.imageio.ImageIO;
  */
 public final class MusicPreview {
     static final String LRC="[00:00.50] ♪\n[00:12.10] 비 그친 해안도로 위로\n[00:14.20] Headlights painting the shore\n[00:17.80] 창문을 내리고 노래를 불러\n[00:21.00] One more mile, one more song\n[00:24.30] 우리만 아는 길을 따라\n[00:27.40]\n[00:31.00] Till the morning comes along";
+    static final String LRC_KO="[00:00.50] ♪\n[00:04.00] 비 그친 해안도로 위로\n[00:08.00] 가로등 불빛이 하나둘 켜지면\n[00:12.10] 우리는 창문을 내리고 바람을 맞으며 아무 말 없이 끝없는 길을 따라 달려가\n[00:16.20] 노래를 불러\n[00:20.00] 지도에도 없는 작은 마을을 지나 새벽이 올 때까지 멈추지 않고 이 노래를 다시 또 다시 부르며 너와 함께 끝까지 가고 싶어\n[00:24.30] 우리만 아는 길을 따라\n[00:27.40]\n[00:31.00] 아침이 올 때까지\n[00:35.00] 조금만 더\n[00:39.00] 한 곡만 더";
+    static final String LRC_EN="[00:00.50] ♪\n[00:04.00] Rain has stopped on the coastal road\n[00:08.00] Street lights waking one by one\n[00:12.10] Headlights painting the shore\n[00:16.20] We roll the windows down and let the cold sea wind run through our hair as the radio plays\n[00:20.00] One more mile\n[00:24.30] And I would drive this road with you until the morning comes and the whole wide world is waking up again\n[00:28.00] One more song\n[00:31.00] Till the morning comes along\n[00:35.00] Just a little longer\n[00:39.00] Stay";
+    static final String LRC_SHORT="[00:03.00] Line number 1\n[00:06.00] Line number 2\n[00:09.00] Line number 3\n[00:12.00] Line number 4\n[00:15.00] Line number 5\n[00:18.00] Line number 6\n[00:21.00] Line number 7\n[00:24.00] Line number 8\n[00:27.00] Line number 9\n[00:30.00] Line number 10\n[00:33.00] Line number 11\n[00:36.00] Line number 12\n[00:39.00] Line number 13\n[00:42.00] Line number 14\n[00:45.00] Line number 15\n[00:48.00] Line number 16\n[00:51.00] Line number 17\n[00:54.00] Line number 18\n[00:57.00] Line number 19\n";
     public static void main(String[] a)throws Exception{
         List<String> raw=new ArrayList<>();
         for(String line:Files.readAllLines(new File(a[0]).toPath(),StandardCharsets.UTF_8))if(line.startsWith("RAW "))raw.add(line.substring(4).replace(" ","").trim());
@@ -30,6 +33,39 @@ public final class MusicPreview {
         shot(out,tag+"_long_title",model,now,cover,"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix Version","Redline Club, Blue Wiper, Moonbird","Long Way Home (Deluxe Edition)",null,130000);
         shot(out,tag+"_long_title_lyrics",model,now,cover,"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix Version","Redline Club, Blue Wiper, Moonbird","Long Way Home (Deluxe Edition)",LRC,18000);
         shot(out,tag+"_nothing",model,now,null,null,null,null,null,0);
+        // long lines (owner 12-09: broken onto a second line, not cut), Korean and English, the line now long and short
+        shot(out,tag+"_long_ko",model,now,cover,"해안도로의 밤","달새","",LRC_KO,20500);
+        shot(out,tag+"_long_ko_start",model,now,cover,"해안도로의 밤","달새","",LRC_KO,1000);
+        shot(out,tag+"_long_en",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC_EN,24800);
+        for(int sc:new int[]{80,100,150}){String f="float_"+sc+"_";
+            floatShot(out,f+"ko_long",model,now,cover,"해안도로의 밤","달새",LRC_KO,20500,sc,0,false);
+            floatShot(out,f+"en_long",model,now,cover,"Coastline Drive","Moonbird",LRC_EN,24800,sc,0,false);}
+        floatShot(out,"float_100_ko_short",model,now,cover,"해안도로의 밤","달새",LRC_KO,24500,100,0,false);
+        floatShot(out,"float_100_en_short",model,now,cover,"Coastline Drive","Moonbird",LRC_EN,28500,100,0,false);
+        floatShot(out,"float_100_nolyrics",model,now,cover,"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix","Redline Club",null,60000,100,0,false);
+        floatShot(out,"float_100_nothing",model,now,null,null,null,null,0,100,0,false);
+        floatShot(out,"float_100_camera",model,now,cover,"해안도로의 밤","달새",LRC_KO,20500,100,0,true);
+        floatShot(out,"float_100_white_en",model,now,cover,"Coastline Drive","Moonbird",LRC_EN,24800,100,10,false);
+        floatShot(out,"float_150_camera_nothing",model,now,null,null,null,null,0,150,0,true);
+        shot(out,tag+"_many_short",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC_SHORT,30500);   // short lines all round: as many as fit (9)
+        shot(out,tag+"_long_en_short",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC_EN,28500);
+    }
+    /** The floating 가사 shape (FloatMusic.lyrics) over a grey stand-in for the map: size 보통 at 배율 sc %, skin sk (0 plain,
+     *  10 white), the track (null: nothing playing), lyrics or none, a camera warning (단속 표시 칸) or not. */
+    static void floatShot(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,String title,String artist,String lrc,long pos,int sc,int sk,boolean camera)throws Exception{
+        MediaState ms=new MediaState();MediaState.Snapshot t=null;
+        if(title!=null){ms.mode(0x36);ms.update(1,true,title,true,artist,true,pos,true,200000,false,now);ms.playback(1,1);
+            if(lrc!=null)ms.lyrics(ArtCache.key(artist,title),Lrc.parse(lrc));t=ms.snapshot(now);}
+        FloatPanel.music(t,art);FloatPanel.shape=FloatPanel.LYRICS;FloatPanel.count=1;FloatPanel.size=1;FloatPanel.scale=sc;FloatPanel.skin=0;
+        FloatPanel.dn=DayNight.NIGHT;FloatPanel.skinNight=sk;FloatPanel.skinDay=sk;FloatPanel.cells[0]=7;
+        SpeedCam.set(camera?SpeedCam.parse("[Camera][1] [pos:0 rd:230 spdLmt:70 chkType:0]"):SpeedCam.NONE,now);
+        int w=FloatPanel.width(FloatPanel.LYRICS,1,1),h=FloatPanel.height(FloatPanel.LYRICS,1,1);
+        BufferedImage img=new BufferedImage(w+40,h+40,BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g=img.createGraphics();g.setColor(new java.awt.Color(0x8a9399));g.fillRect(0,0,w+40,h+40);g.setColor(new java.awt.Color(0xd9dde0));g.fillRect(0,(h+40)/2-14,w+40,28);
+        g.translate(20,20);
+        FloatPanel.draw(new android.graphics.Canvas(g),FloatPanel.LYRICS,1,1,model.snapshot(now),VehicleProfile.PETROL_DCT,now);
+        ImageIO.write(img,"png",new File(out,name+".png"));
+        SpeedCam.set(SpeedCam.NONE,0);FloatPanel.scale=100;
     }
     static void shot(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,String title,String artist,String album,String lrc,long pos)throws Exception{
         MediaState ms=new MediaState();

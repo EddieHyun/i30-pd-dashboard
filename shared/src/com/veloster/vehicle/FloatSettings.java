@@ -11,7 +11,7 @@ import java.util.Map;
 public final class FloatSettings {
     private FloatSettings(){}
     /** FloatPanel.SHAPE_NAMES (index = the shape; 0 = off), SIZE_NAMES, ALPHA_NAMES, GRAPH_NAMES, MAX_CELLS. */
-    static final String[] SHAPES={"끔","카드","가로 띠","세로 띠","원형 게이지","캡슐","큰 값 + 목록","단수 중심","사선","계기 + 목록","변속등","얇은 띠","가로 막대","세로 막대","계기 묶음","RPM 막대","세로 단수","음악","세로 띠 + RPM","세로 캡슐"},
+    static final String[] SHAPES={"끔","카드","가로 띠","세로 띠","원형 게이지","캡슐","큰 값 + 목록","단수 중심","사선","계기 + 목록","변속등","얇은 띠","가로 막대","세로 막대","계기 묶음","RPM 막대","세로 단수","음악","세로 띠 + RPM","세로 캡슐","가사"},
         SIZES={"작게","보통","크게","아주 크게"},ALPHAS={"진하게","보통","연하게"},GRAPHS={"막대","선 그래프","칸 막대","숫자만"},
         SKINS={"기본","레이스","F1","레트로","80년대","HUD","8비트","카세트","야간","카드","화이트","순정"},DN={"자동","낮","밤"},
         LOOKS={"계기판 따라","낮·밤 색"};

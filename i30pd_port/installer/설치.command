@@ -6,16 +6,16 @@
 # 빌드 확인 → 두 앱 설치(서명 충돌 시 지우고 재설치) → '내 앱' 실행. 차가 아닌 기기에는 아무것도 하지 않는다.
 # 기본 macOS bash 3.2 에서 돌아가야 하므로 bash 4 기능(연관 배열 등)은 쓰지 않는다.
 #
-# 버전: 시작할 때 안정화(최신 정식 릴리스, 실차 확인) / 테스트('test' 사전 배포, 실차 검증 전) / 진단 기록 모으기 중 고른다.
-# 테스트 인자: --adb <adb 경로>  --apk-base <URL>  --channel stable|test  --yes(확인 모두 예, 대기/프롬프트 생략, 안정화)  --uninstall(두 앱 삭제)
+# 버전: 시작할 때 정식(최신 릴리스, 실차 확인) / 테스트('test' 사전 배포, 실차 검증 전) / 진단 기록 모으기 중 고른다.
+# 테스트 인자: --adb <adb 경로>  --apk-base <URL>  --channel stable|test  --yes(확인 모두 예, 대기/프롬프트 생략, 정식)  --uninstall(두 앱 삭제)
 #              --diag(설치하지 않고 진단 기록 파일만 만든다)
 #              --boot-fast(시동 안내 화면 10초 → 1초: 이 차의 순정 SystemUI를 이 PC에서 고쳐 설치) --boot-fast-remove(순정으로 되돌리기)
 #              --usb-stick(차에 꽂을 USB 업데이트 메모리 만들기: --channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 usb_stick)
 #              --fonts(글꼴 팩도 넣기: 묻지 않고 예. 설치는 차 /sdcard, --usb-stick은 USB 메모리. 아래 font_get)
 #              시험용: --java <java> --tool-dir <도구 폴더(받기 생략)>
-# 새 설치기: 시작할 때 이 설치기가 나온 릴리스(INSTALLER_CHANNEL: 안정화 = 최신 정식, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
+# 새 설치기: 시작할 때 이 설치기가 나온 릴리스(INSTALLER_CHANNEL: 정식 = 최신 릴리스, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
 #            묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
-# 맥 창 설치기(mac/gui.js)용: --gui  번호·Enter를 묻지 않고(--channel이 없으면 안정화) 차를 스스로 기다리며, 줄 단위로 찍고 상태 줄을 낸다.
+# 맥 창 설치기(mac/gui.js)용: --gui  번호·Enter를 묻지 않고(--channel이 없으면 정식) 차를 스스로 기다리며, 줄 단위로 찍고 상태 줄을 낸다.
 #              @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(표준 입력에서 y/n 한 줄을 읽음)  @@FILE <경로>  @@DONE ok|fail <내용>
 #              @@PROG <0..100|-1> <안내>(진행 바, -1 = 얼마나 남았는지 모름)  @@PROG off
 #              새 설치기는 창의 [업데이트]가 맡는다: --check-update(더 새것이면 '@@UPDATE <버전>' 한 줄) · --gui --update(묻지 않고 바꾼 뒤
@@ -28,7 +28,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-09'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-12-09b'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -37,7 +37,7 @@ OLD_BUILD='eng.vmadmin.20240205.105401'        # 블루링크 D-Audio Plus 2024-
 PT_URL=''
 if [ "$OS" = Darwin ]; then PT_URL='https://dl.google.com/android/repository/platform-tools-latest-darwin.zip'
 else case "$(uname -m)" in x86_64|amd64) PT_URL='https://dl.google.com/android/repository/platform-tools-latest-linux.zip' ;; esac; fi
-# 안정화 = 최신 정식 릴리스, 테스트 = 'test' 사전 배포(덮어쓰며 갱신). --apk-base 를 주면 그 주소를 그대로 쓴다.
+# 정식 = 최신 릴리스, 테스트 = 'test' 사전 배포(덮어쓰며 갱신). --apk-base 를 주면 그 주소를 그대로 쓴다.
 RELEASES='https://github.com/sung9155/i30-pd-dashboard/releases'
 API="${I30PD_API:-https://api.github.com/repos/sung9155/i30-pd-dashboard/releases}"; API="${API%/}"   # I30PD_API: 시험용
 APK_BASE=''
@@ -195,7 +195,7 @@ warn '책임은 본인에게 있습니다. 모든 작업은 정차 · 시동 켠
 note "기록: $LOG"
 
 # --- 새 설치기 (막지는 않는다) ------------------------------------------------------
-# 이 설치기가 나온 릴리스(안정화 = 최신 정식, 테스트 = 'test')의 ZIP(i30pd-installer-mac, 리눅스 i30pd-installer-linux)을 받아, 릴리스
+# 이 설치기가 나온 릴리스(정식 = 최신 릴리스, 테스트 = 'test')의 ZIP(i30pd-installer-mac, 리눅스 i30pd-installer-linux)을 받아, 릴리스
 # 정보의 크기·SHA-256과 맞고 풀어서 이 스크립트(맥 files/설치.command, 리눅스 install.sh)가 있을 때만 그 안의 INSTALLER_VERSION과
 # 비교한다. 더 새것이면 묻고, 예면 ZIP을 푼 폴더(TOP)의 파일을 같은 자리에 바꾸고 같은 인자로
 # 다시 시작한다. 인터넷이 없거나 무엇이든 틀리면 지금 설치기로 계속한다(platform-tools·APK 등 다른 파일은 건드리지 않는다).
@@ -213,7 +213,7 @@ self_update() {
   [ -n "$I30PD_UPDATED" ] && return 0   # 방금 바꿔 다시 시작한 것
   [ -n "$GUI" ] && [ -z "$UPDATE" ] && return 0   # 창 설치기: 창의 [업데이트] 단추가 맡는다
   command -v curl >/dev/null || { skip_ 'curl이 없습니다.'; return 0; }
-  local ch=안정화 which=latest main=install.sh asset=i30pd-installer-linux.zip up="$LOGDIR/update" meta v='' bad='' f n
+  local ch=정식 which=latest main=install.sh asset=i30pd-installer-linux.zip up="$LOGDIR/update" meta v='' bad='' f n
   [ "$INSTALLER_CHANNEL" = test ] && { ch=테스트; which=tags/test; }
   [ "$OS" = Darwin ] && { main=files/설치.command; asset=i30pd-installer-mac.zip; }
   rm -rf "$up"; mkdir -p "$up/new"
@@ -329,8 +329,8 @@ if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE$LAUNCH" ] && [ -z "$APK_BASE" ]; 
   if [ "$CHANNEL" != stable ] && [ "$CHANNEL" != test ]; then
     if [ -n "$YES$GUI" ]; then CHANNEL=stable; else
       head_ '받을 버전'
-      note "  1) 안정화 (권장)${REL_S:+ $(printf '%s\n' "$REL_S" | head -1)} — 실차에서 확인된 버전"
-      note "  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)} — 새 기능, 아직 실차 검증 전. 문제가 있으면 안정화로 다시 설치하면 됩니다"
+      note "  1) 정식 (권장)${REL_S:+ $(printf '%s\n' "$REL_S" | head -1)} — 실차에서 확인된 버전"
+      note "  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)} — 새 기능, 아직 실차 검증 전. 문제가 있으면 정식으로 다시 설치하면 됩니다"
       note '  3) 진단 기록 모으기 — 설치하지 않고, 문제를 알릴 때 보낼 파일만 만듭니다'
       note '  4) 시동 안내 화면 10초 → 1초 — 순정 시스템 화면(SystemUI)을 이 PC에서 고쳐 설치합니다 (내비 업데이트 전엔 5번으로 되돌리기)'
       note '  5) 시동 안내 화면 원래대로 — 4번을 되돌립니다'
@@ -339,14 +339,14 @@ if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE$LAUNCH" ] && [ -z "$APK_BASE" ]; 
       read -r -p '번호를 입력하고 Enter [1] ' r
       case "$(printf '%s' "$r" | tr -d ' ')" in 7) LAUNCH=dash ;; 8) LAUNCH=hub ;; 2) CHANNEL=test ;; 3) DIAG=1 ;; 4) BOOT_FAST=1 ;; 5) BOOT_REMOVE=1 ;; 6) USB_STICK=1 ;; *) CHANNEL=stable ;; esac
       if [ -n "$USB_STICK" ]; then
-        read -r -p "USB 메모리에 넣을 버전: 1) 안정화${REL_S:+ $(printf '%s\n' "$REL_S" | head -1)}  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)}  [1] " r
+        read -r -p "USB 메모리에 넣을 버전: 1) 정식${REL_S:+ $(printf '%s\n' "$REL_S" | head -1)}  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)}  [1] " r
         case "$(printf '%s' "$r" | tr -d ' ')" in 2) CHANNEL=test ;; *) CHANNEL=stable ;; esac
       fi
     fi
   fi
   if [ -z "$DIAG$BOOT_FAST$BOOT_REMOVE$LAUNCH" ]; then
     if [ "$CHANNEL" = test ]; then APK_BASE="$RELEASES/download/test"; note '버전: 테스트 (실차 검증 전)'; show_notes "$REL_T" "$RELEASES/tag/test"
-    else APK_BASE="$RELEASES/latest/download"; note '버전: 안정화'; show_notes "$REL_S" "$RELEASES/latest"; fi
+    else APK_BASE="$RELEASES/latest/download"; note '버전: 정식'; show_notes "$REL_S" "$RELEASES/latest"; fi
   fi
 fi
 
@@ -467,7 +467,7 @@ font_car() {
 }
 
 usb_stick() {
-  local ch=안정화 which=latest dir="$LOGDIR/usb" src list row d size name t pick='' need=0 free f dst out tab
+  local ch=정식 which=latest dir="$LOGDIR/usb" src list row d size name t pick='' need=0 free f dst out tab
   tab="$(printf '\t')"
   [ "$CHANNEL" = test ] && { ch=테스트; which=tags/test; }
   head_ "USB 업데이트 메모리 만들기 ($ch)"
@@ -477,7 +477,7 @@ usb_stick() {
   curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$dir/release.json" "$API/$which" 2>>"$LOG" || die '릴리스 정보를 받지 못했습니다(인터넷 확인).' 2
   set -- $(asset_meta "$dir/release.json" i30-usb-update.zip)   # 크기 digest 주소
   [ -n "$3" ] || die "$ch 버전에는 아직 USB 업데이트 파일(i30-usb-update.zip)이 없습니다.
-USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다. 다른 버전(안정화/테스트)을 골라 다시 하거나, 평소처럼 [설치]로 업데이트하세요." 2
+USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다. 다른 버전(정식/테스트)을 골라 다시 하거나, 평소처럼 [설치]로 업데이트하세요." 2
   fetch "$3" "$dir/i30-usb-update.zip" 'i30-usb-update.zip 받는 중' || die 'USB 업데이트 파일을 받지 못했습니다(인터넷 확인).' 2
   { [ "$(wc -c < "$dir/i30-usb-update.zip" | tr -d ' ')" = "$1" ] && { [ "$2" = - ] || [ "$2" = "sha256:$(sha_ "$dir/i30-usb-update.zip")" ]; }; } \
     || die '받은 파일이 릴리스 정보(크기·SHA-256)와 다릅니다. 다시 해 보세요.' 2
@@ -684,7 +684,7 @@ versions() {
 }
 cur="$(versions)"
 note "차에 깔린 버전: $cur"
-# 받을 버전을 바로 아래에: 안정화는 차의 대시보드와 이름이 같으면 그 사실을 알린다(테스트 빌드 이름은 릴리스 정보에 없다).
+# 받을 버전을 바로 아래에: 정식은 차의 대시보드와 이름이 같으면 그 사실을 알린다(테스트 빌드 이름은 릴리스 정보에 없다).
 if [ -z "$NO_APPS" ]; then
   if [ "$CHANNEL" = test ] && [ -n "${REL_T:-}" ]; then note "받을 버전: 테스트 ($(printf '%s\n' "$REL_T" | head -1))"
   elif [ "$CHANNEL" = stable ] && [ -n "${REL_S:-}" ]; then

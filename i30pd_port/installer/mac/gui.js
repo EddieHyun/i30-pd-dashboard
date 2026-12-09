@@ -34,7 +34,7 @@ function readVersion() {
   if (s.isNil()) return '설치.command가 이 앱 옆 files 폴더에 없습니다. 앱을 설치기 폴더에 두고 "i30 PD 설치.command"로 다시 여세요.';
   s = ObjC.unwrap(s);
   var v = /^INSTALLER_VERSION='([^']+)'/m.exec(s), c = /^INSTALLER_CHANNEL='([^']+)'/m.exec(s);
-  return '설치기 ' + (v ? v[1] : '?') + ' · ' + (c && c[1] === 'test' ? '테스트 채널(test 사전 배포에서 새 설치기를 찾습니다)' : '안정화 채널');
+  return '설치기 ' + (v ? v[1] : '?') + ' · ' + (c && c[1] === 'test' ? '테스트 채널(test 사전 배포에서 새 설치기를 찾습니다)' : '정식 채널');
 }
 
 function label(text, x, y, w, h, size, bold, color) {
@@ -292,7 +292,7 @@ function build() {
   win.contentView.addSubview(codes);
   copyBtn = button('복사', 'doCopy:', 580, 652, 100);
   label('받을 버전 ([설치]와 [USB 업데이트 메모리 만들기]에 쓰입니다)', x, 622, w, 20, 14, true);
-  radioStable = radio('안정화 (권장) — 실차에서 확인된 버전', x, 597, 330);
+  radioStable = radio('정식 (권장) — 실차에서 확인된 버전', x, 597, 330);
   radioTest = radio('테스트 — 새 기능, 아직 실차 검증 전', x + 340, 597, 330);
   radioStable.state = 1;
   buttons.install = button('설치', 'doInstall:', x, 550, 120);

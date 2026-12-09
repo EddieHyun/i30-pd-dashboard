@@ -67,7 +67,7 @@ public final class VehicleDash extends View implements Runnable {
         if(ad!=null&&ad.isEnabled())for(android.bluetooth.BluetoothDevice d:ad.getBondedDevices()){
             macs.add(d.getAddress());String n=d.getName();names.add((d.getAddress().equalsIgnoreCase(cur)?"✓ ":"")+(n==null||n.length()==0?d.getAddress():n)+"  "+d.getAddress());}
         android.app.AlertDialog.Builder b=new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("폰 연결"));
-        if(macs.isEmpty())b.setMessage(UiText.t(ad==null||!ad.isEnabled()?"블루투스 꺼짐":"페어링된 폰 없음 · 폰 앱 [차에 연결]로 먼저"));
+        if(macs.isEmpty())b.setMessage(UiText.t(ad==null||!ad.isEnabled()?"블루투스 꺼짐":"페어링된 폰 없음 · i30 보조화면 [차에 연결]로 먼저"));
         else b.setItems(names.toArray(new String[0]),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
             btOutChoose(macs.get(w));usbRefresh();invalidate();}});
         if(cur!=null)b.setNeutralButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){

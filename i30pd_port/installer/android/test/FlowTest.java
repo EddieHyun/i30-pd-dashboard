@@ -96,7 +96,7 @@ public class FlowTest {
         new File(rel, "phone.json").delete();
         stop(() -> Flow.phoneApp(base, -1, null, dir, ui), Flow.PHONE_FAIL, "phone: no phone.json");
         java.nio.file.Files.write(new File(rel, "phone.json").toPath(), "{\"versionCode\":14,\"sha256\":\"x\",\"apk\":\"../evil.apk\"}".getBytes("UTF-8"));
-        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), "폰 앱 정보 오류 · 잠시 뒤 다시", "phone: bad phone.json");
+        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), "i30 보조화면 정보 오류 · 잠시 뒤 다시", "phone: bad phone.json");
         // the button for stable: only when that release carries the APK
         check(Flow.describe("{\"tag_name\":\"v1\",\"assets\":[{\"name\":\"dashboard-i30pd-platform.apk\"}]}", false, 1)[2] == null, "phone: stable without the app");
         check("phone".equals(Flow.describe("{\"tag_name\":\"v1\",\"assets\":[{\"name\":\"seconddisplay.apk\"}]}", false, 1)[2]), "phone: stable with the app");

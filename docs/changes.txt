@@ -1,4 +1,4 @@
-# 업데이트 내역 — 버전별 요약. 계기판(차)과 폰 앱이 업데이트 뒤 한 번, 설정에서 최근 5개 버전을 보여 준다.
+# 업데이트 내역 — 버전별 요약. 계기판(차)과 i30 보조화면(폰)이 업데이트 뒤 한 번, 설정에서 최근 5개 버전을 보여 준다.
 # 이 파일 하나가 두 APK에 assets/changes.txt로 들어간다 (scripts/build.py). 인터넷 없이 읽는다.
 #
 # 형식
@@ -13,21 +13,30 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1209k] 2026-12-09
+폰 앱 이름 통일: i30 보조화면 | Phone app name: i30 Second Display
+설치기 버전 이름: 안정화 → 정식 | Installers: Stable / Test
+
+[car test-1209j] 2026-12-09
+음악 화면: 앨범 아트 칸 좁게 · 가사 칸 넓게 | Music screen: narrower album art · wider lyrics
+긴 가사 줄은 2줄로 | Long lyric lines wrap onto two lines
+플로팅 새 모양: 가사 | New floating shape: Lyrics
+
 [car test-1209i] 2026-12-09
 업데이트 내역 자리: 설정 → 언어 · 단위 맨 아래 (앱 버전 옆) | Update history: Settings → Language · units, last row
 
 [car test-1209h] 2026-12-09
 업데이트 내역 · 업데이트 뒤 정차 때 한 번 | Update history · once after an update, when parked
 설정 → 진단 → 버전 줄: 최근 5개 버전 | Settings → DTC → version row: last 5
-폰 앱 0.26에서 차 업데이트 내역 보기 | Car update history in phone app 0.26
+i30 보조화면 0.26에서 차 업데이트 내역 보기 | Car update history in i30 Second Display 0.26
 블루투스 업데이트 창 문구: 판 → 버전 | Bluetooth update window: version, plainer words
 플로팅: 단속 때 칸 하나 대체 · 배율 80~150 % | Floating: speed camera in one cell · scale 80 to 150 %
 
 [car test-1209g] 2026-12-09
-폰 앱 0.21 '내 차' 번호판 = 차 설정 글자 | Phone app 0.21 My Car plate follows the car's setting
+i30 보조화면 0.21 '내 차' 번호판 = 차 설정 글자 | i30 Second Display 0.21: My Car plate follows the car
 
 [car test-1209f] 2026-12-09
-폰으로 차 업데이트: 옛 버전 · 잘못된 파일 거절 | Car update from the phone: older or wrong files refused
+폰으로 차 업데이트: 옛 버전 · 잘못된 파일 거부 | Car update from the phone: older or wrong files refused
 같은 날 버전끼리 순서 판정 (APK에 커밋 시각) | Same-day builds told apart (commit time in the APK)
 
 [car test-1209e] 2026-12-09
@@ -36,7 +45,7 @@
 
 [car test-1209d] 2026-12-09
 음악 화면: 큰 앨범 아트 · 곡 정보 · 재생 단추 | Music screen: large album art · track info · controls
-시간 맞춘 가사 (폰 앱 0.17 연결 시) | Synced lyrics (with phone app 0.17 connected)
+시간 맞춘 가사 (i30 보조화면 0.17 연결 시) | Synced lyrics (with i30 Second Display 0.17 connected)
 앨범 아트 차에 보관 · 없으면 폰이 찾아 보냄 | Album art kept in the car · the phone finds missing art
 내 음악(내장) 곡 정보 | Track info for My Music (internal storage)
 
@@ -49,6 +58,16 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.29] 2026-12-09
+앱 이름 통일: i30 보조화면 | One app name: i30 Second Display
+문제 알리기 → 문제 신고 | Korean wording: report a problem
+거절 → 거부 · 끊김 → 연결 끊김 | Korean wording: refused, disconnected
+
+[phone 0.28] 2026-12-09
+음악 화면: 앨범 아트 좁게 · 가사 더 많이 | Music screen: narrower album art · more lyrics
+긴 가사 줄은 2줄로 | Long lyric lines wrap onto two lines
+플로팅 모양에 가사 추가 | Lyrics added to floating shapes
 
 [phone 0.27] 2026-12-09
 차 앱 업데이트: 받아 둔 버전 목록 (최근 3개) | Car app update: downloaded versions (last 3)
@@ -93,7 +112,7 @@ APK 1.63 → 0.82 MB | APK 1.63 → 0.82 MB
 [phone 0.18] 2026-12-09
 Android 12 이상에서 시작하자마자 꺼지던 것 고침 | Crash at start on Android 12 and later fixed
 옛 Android용 앱 경고 없앰 | "Built for an older Android" warning gone
-설정 → 연결 · 기록 → 문제 알리기 | Settings → Connection · Records → Report a problem
+설정 → 연결 · 기록 → 문제 신고 | Settings → Connection · Records → Report a problem
 
 [phone 0.17] 2026-12-09
 시간 맞춘 가사 찾아 차 음악 화면으로 | Synced lyrics found and sent to the car's music screen

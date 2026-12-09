@@ -579,7 +579,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.DIAG_USB){boolean on=usbStatus.equals(UiText.t("설정: ON"));sel=on;name="USB 디버깅";value=on?"ON":"OFF";
                         sub=usbStatus+" · "+UiText.t("누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨");}
                     else if(i==SettingsLayout.DIAG_PHONE){sel=btOutName!=null;name="폰 연결";value=btOutName==null?"끔":btOutName;
-                        sub=btOutName==null?"페어링된 폰 고르기 · 세컨드 디스플레이 앱":btOutState;}
+                        sub=btOutName==null?"페어링된 폰 고르기 · i30 보조화면":btOutState;}
                     else if(i==SettingsLayout.DIAG_POWER){name="출력·토크 곡선·기록 지우기";sub="이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록 · 다시 달리면 채워짐";}
                     else if(i==SettingsLayout.DIAG_BACKUP){name="설정 백업 (USB)";sub="내보내기 · 가져오기 · USB의 i30pd_settings.json (FAT32) · 기록은 그대로";}
                     else if(i==SettingsLayout.DIAG_CLEAR){name="시험 기록 지우기";sub="실차 시험 때 남은 trace·CSV·오류 로그 · 설정·기록·내비 백업은 그대로";}

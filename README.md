@@ -1,6 +1,6 @@
 # i30 PD Dashboard
 
-> **이 문서는 `beta` 브랜치(테스트 빌드, 태그 `test`) 기준입니다.** 정식(안정화) 기준 문서는 [`main`](https://github.com/sung9155/i30-pd-dashboard/tree/main)에 있습니다. 아래 **(test)** 표시는 정식에 아직 없고 실차 확인 전인 것입니다.
+> **이 문서는 `beta` 브랜치(테스트 빌드, 태그 `test`) 기준입니다.** 정식 기준 문서는 [`main`](https://github.com/sung9155/i30-pd-dashboard/tree/main)에 있습니다. 아래 **(test)** 표시는 정식에 아직 없고 실차 확인 전인 것입니다.
 
 현대 i30 PD 순정 내비(D-Audio Plus)에 올리는 실시간 계기판 앱입니다. 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(벨로스터 N용, MIT)를 포크해 i30 PD(1.6 T-GDI · 7단 DCT · 6단 수동, 디젤은 일부)에 맞게 옮기고 화면을 더했습니다. 좋은 바탕을 공개해 준 원작자 reikop 님께 감사드립니다. 원작에서 가져온 기능은 아래에 **[원작]** 으로 표시했습니다.
 
@@ -19,7 +19,7 @@
    - Windows: ZIP 맨 위에는 예전 설치기가 스스로 업데이트할 때 쓰는 `install.ps1` · `설치.cmd`도 들어 있는데, `i30 PD 설치`를 처음 열면 저절로 지워져 `i30 PD 설치`와 `files`만 남습니다.
    - 맥: 맨 위에는 `i30 PD 설치`만 있고 나머지는 `files` 폴더에 있습니다. 2026-11-29 이전에 받은 맥 설치기는 새 ZIP을 받아 주세요.
 3. 차 화면에서 **엔지니어 모드 → Factory Test**로 USB 디버깅을 켭니다(창 설치기에 순서와 세 줄 코드가 나옵니다). USB 디버깅은 **시동마다 직접 켭니다**. 시동을 껐다 켜면 저절로 꺼집니다.
-4. USB **A–A 데이터** 케이블로 차와 PC를 잇고 [설치]를 누릅니다(C–C 케이블은 인식되지 않았습니다). [받을 버전]에서 안정화(정식)와 테스트 중에서 고릅니다. 이 문서의 기능을 쓰려면 **테스트**를 고르세요.
+4. USB **A–A 데이터** 케이블로 차와 PC를 잇고 [설치]를 누릅니다(C–C 케이블은 인식되지 않았습니다). [받을 버전]에서 정식과 테스트 중에서 고릅니다. 이 문서의 기능을 쓰려면 **테스트**를 고르세요.
 5. 차 화면에 '내 앱'이 뜨면 [바로가기 버튼] → [버튼 + 알림] → [저장]. 홈 가장자리 `계기판` 버튼으로 엽니다. ☆ 버튼으로 여는 설정도 '내 앱'에 있습니다.
 
 **다음 업데이트는 USB 메모리로** 할 수 있습니다(노트북을 차에 잇지 않음). 창 설치기의 [USB 업데이트 메모리 만들기]가 USB 메모리에 `i30-update` 폴더를 넣어 주고, 차에 꽂으면 '내 앱'이 설치를 묻습니다. 차는 **FAT32 USB 메모리만** 읽습니다. 자세한 내용: [`docs/USB_UPDATE.md`](docs/USB_UPDATE.md).
@@ -121,7 +121,7 @@
 
 ## 브랜치와 릴리스
 
-- `main` = 안정화, [Releases](https://github.com/sung9155/i30-pd-dashboard/releases)의 Latest. **실차에서 확인된 것만** 들어갑니다.
+- `main` = 정식, [Releases](https://github.com/sung9155/i30-pd-dashboard/releases)의 Latest. **실차에서 확인된 것만** 들어갑니다.
 - `beta` = 테스트 빌드(이 문서), 태그 `test`의 사전 배포(실차 확인 전). 설치기에서 `테스트`를 고르면 받습니다. 위 "테스트 빌드에만 있는 것"을 보세요.
 - v1.6.8까지의 예전 릴리스는 [i30-pd-dashboard-legacy](https://github.com/sung9155/i30-pd-dashboard-legacy/releases)에 있습니다.
 

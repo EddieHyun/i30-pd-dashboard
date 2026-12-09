@@ -202,7 +202,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         root.addView(report, lp(-1, dp(42), 0, dp(6)));
         // the phone app (no car needed): test always (phone-test), stable once its release carries the APK
         phoneRow = new LinearLayout(this);
-        phoneBtn = button(phoneRow, "폰 앱 설치", BG, ACCENT, ACCENT, v -> phoneInstall());
+        phoneBtn = button(phoneRow, "i30 보조화면 설치", BG, ACCENT, ACCENT, v -> phoneInstall());
         root.addView(phoneRow, lp(-1, dp(42), 0, dp(6)));
         waitLine = text("", 13, AMBER, true);
         waitLine.setVisibility(View.GONE);
@@ -241,7 +241,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     /** What goes is shown first (masked), a line of the user's own may be added. 보내기: the owner's form, kept and sent
      *  later when it does not go; 다른 방법: the share sheet (and 보내기 too while the form is not set). */
     private void report() {
-        String text = Report.text("설치 앱", Flow.VERSION, device(), new String[]{"채널: " + (testSel ? "테스트" : "안정화")},
+        String text = Report.text("설치 앱", Flow.VERSION, device(), new String[]{"채널: " + (testSel ? "테스트" : "정식")},
                 Report.crashText(reportDir()), "화면 기록", log.getText().toString());
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -296,7 +296,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private void pick(boolean test) {
         testSel = test;
         String[] s = rel[0], t = rel[1];
-        stableTitle.setText((test ? "○ " : "● ") + "안정화 (권장)" + (s == null ? "" : " " + s[0]));
+        stableTitle.setText((test ? "○ " : "● ") + "정식 (권장)" + (s == null ? "" : " " + s[0]));
         testTitle.setText((test ? "● " : "○ ") + "테스트" + (t == null ? "" : " · " + t[0]));
         stableCard.setBackground(box(test ? CARD_OFF : CARD, test ? CARD_OFF : ACCENT, 14));
         testCard.setBackground(box(test ? CARD : CARD_OFF, test ? ACCENT : CARD_OFF, 14));
@@ -330,7 +330,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 if (t != null) rel[1] = t;
                 pick(testSel);
                 if (user) say(s == null && t == null ? "\n버전 정보를 받지 못했습니다. 인터넷 연결을 확인하세요."
-                        : "\n버전 정보를 새로 받았습니다: 안정화 " + (s == null ? "(받지 못함)" : s[0]) + " · 테스트 " + (t == null ? "(받지 못함)" : t[0]));
+                        : "\n버전 정보를 새로 받았습니다: 정식 " + (s == null ? "(받지 못함)" : s[0]) + " · 테스트 " + (t == null ? "(받지 못함)" : t[0]));
                 if (branch != null) {
                     updBranch = branch;
                     updVer = v[branch.equals("main") ? 0 : 1];
@@ -361,7 +361,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         log.setText("");
         new Thread(() -> {
             try {
-                say("■ 설치 앱 업데이트: " + ver + (branch.equals("main") ? " (안정화)" : " (테스트)"));
+                say("■ 설치 앱 업데이트: " + ver + (branch.equals("main") ? " (정식)" : " (테스트)"));
                 File dir = new File(getFilesDir(), "update");
                 if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
                 File apk = new File(dir, "i30pd-installer-android.apk"), part = new File(dir, apk.getName() + ".part");
@@ -399,7 +399,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         new Thread(() -> {
             String err = null;
             try {
-                say("■ 폰 앱" + (test ? " (테스트)" : ""));
+                say("■ i30 보조화면" + (test ? " (테스트)" : ""));
                 long code = -1; String name = null;
                 try { PackageInfo p = getPackageManager().getPackageInfo(Flow.PHONE_PKG, 0); code = p.getLongVersionCode(); name = p.versionName; }
                 catch (PackageManager.NameNotFoundException ignored) { /* not installed */ }
@@ -417,13 +417,13 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 err = e.getMessage();
             } catch (Exception e) {
                 err = "오류: " + e;
-                askSend("폰 앱 설치 오류");
+                askSend("i30 보조화면 설치 오류");
             }
             String m = err;
             if (m != null) say(m);
             runOnUiThread(() -> {
                 enable(true);
-                if (m != null && !isFinishing()) new AlertDialog.Builder(this).setTitle("폰 앱").setMessage(m)
+                if (m != null && !isFinishing()) new AlertDialog.Builder(this).setTitle("i30 보조화면").setMessage(m)
                         .setPositiveButton("재시도", (d, w) -> phoneInstall()).setNegativeButton("닫기", null).show();
             });
         }).start();
@@ -446,7 +446,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         android.text.util.Linkify.addLinks(body, android.text.util.Linkify.WEB_URLS);
         ScrollView sv = new ScrollView(this);
         sv.addView(body);
-        new AlertDialog.Builder(this).setTitle((t ? "테스트" : "안정화") + (r == null ? "" : " " + r[0]))
+        new AlertDialog.Builder(this).setTitle((t ? "테스트" : "정식") + (r == null ? "" : " " + r[0]))
                 .setView(sv).setPositiveButton("닫기", null).show();
     }
 
@@ -473,13 +473,13 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         String base = Flow.base(test);
         String want = rel[test ? 1 : 0] == null ? null : rel[test ? 1 : 0][0];
         if (mode == Flow.Mode.INSTALL) { String[] r = rel[test ? 1 : 0];
-            say((test ? "버전: 테스트 (실차 검증 전)" : "버전: 안정화") + (r == null ? "" : " " + r[0])); }
+            say((test ? "버전: 테스트 (실차 검증 전)" : "버전: 정식") + (r == null ? "" : " " + r[0])); }
         new Thread(() -> {
             try {
                 if (recording) extractDump();
                 File diag = Flow.run(base, want, mode, getFilesDir(), this, this);
                 if (diag != null) share(diag);
-                if (mode == Flow.Mode.INSTALL && test) say("\n폰 앱도 설치? → [폰 앱 설치]");
+                if (mode == Flow.Mode.INSTALL && test) say("\ni30 보조화면도 설치? → [i30 보조화면 설치]");
             } catch (Exception e) {
                 if (cancel.get()) say("\n취소했습니다. 설치 중이었다면 차에서는 그 단계가 끝날 수 있습니다. 다시 실행하면 이어서 맞춥니다.");
                 else if (Flow.NOT_INSTALLED.equals(e.getMessage())) say("\n" + e.getMessage());   // nothing broke: no "send the log"
