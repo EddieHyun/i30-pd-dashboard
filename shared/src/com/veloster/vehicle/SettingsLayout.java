@@ -136,8 +136,10 @@ public final class SettingsLayout {
     /** The 사운드 and RPM panes (the − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */
     public static final float SOUND_ROW_H=56;
     public static boolean rowScroll(int cat){return cat==SOUND||cat==RPM;}
-    public static float itemH(int cat){if(rowScroll(cat))return SOUND_ROW_H;int r=Math.max(1,rows(cat));float b=cat==DIAG?BOTTOM-22:BOTTOM;   // 진단 keeps a line under its rows for the credit
+    public static float itemH(int cat){if(rowScroll(cat))return SOUND_ROW_H;int r=Math.max(1,rows(cat));float b=cat==DIAG?BOTTOM-22:cat==NAVI?BOTTOM-NAVI_NOTE_H:BOTTOM;   // 진단 keeps a line under its rows for the credit, 내비 two for the patch note
         return Math.min(MAX_ITEM_H,(b-paneTop(cat)-vgap(cat)*(r-1)-(cat==LANG?INFO_GAP:0))/r);}
+    /** Under the 내비 rows: two lines on what the patch is and its warning (PitRenderer). */
+    public static final float NAVI_NOTE_H=38;
     /** The space that sets 정보 (INFO) apart from the rest of 언어 · 단위: its own group. */
     public static final float INFO_GAP=10;
     /** Row gap: 진단 has 9 rows since 폰 연결 (2026-12-08), 언어 · 단위 9 since 정보 (12-09); 3 keeps them over 40 tall. */

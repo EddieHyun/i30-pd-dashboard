@@ -89,6 +89,7 @@ public final class UiText {
         EN.put("3번 인젝터 회로 높음","Injector 3 circuit high");
         EN.put("3번 인젝터 회로 이상","Injector 3 circuit malfunction");
         EN.put("3번 칸","Cell 3");
+        EN.put("3초 누르면 설치 · 떼면 취소","Hold 3 s to install · let go to cancel");
         EN.put("4 × 3 보기","4 x 3 grid");
         EN.put("40 km/h부터 110 km/h까지 바람·노면 소음만큼 크게","Louder from 40 to 110 km/h, to match wind and road noise");
         EN.put("4기통 · 2.0 터보 핫해치","Four · 2.0 turbo hot hatch");
@@ -252,6 +253,7 @@ public final class UiText {
         EN.put("i30 보조화면 페이지","i30 Second Display page");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
         EN.put("sha256 다름","sha256 differs");
+        EN.put("· 내비 패치만 지움 · 순정 내비로\n· 내비 데이터 백업 뒤 그대로 둠\n· 내비 잠시 재시작\n· 끝나면 내비 패치 줄에 결과\n· 다시 쓰려면 [패치 설치]","· Removes only the navi patch · stock navi again\n· Navi data backed up and kept\n· Navi restarts briefly\n· Result on the Navi patch row\n· To use it again: [Install patch]");
         EN.put("Λ RPM·속도계","Λ rpm and speed");
         EN.put("— 풀가속을 하면 채워집니다","— fills in as you pull hard");
         EN.put("− / + 로 조절 · 동전·카세트·차임 · 변속 알림음은 RPM 화면에서","Tap − / + · coin, cassette, chime · shift beeps are set on the RPM screen");
@@ -571,12 +573,13 @@ public final class UiText {
         EN.put("내비 빌드","Head unit build");
         EN.put("내비 시스템 공간 부족","Navi system space is low");
         EN.put("내비 안내·전화·음성인식 때 엔진 소리를 줄이거나 멈춤 · 통화는 늘 멈춤","Lower or stop the engine sound for prompts, calls and voice control · calls always stop it");
-        EN.put("내비 알림을 계기판으로 넘기는 순정 내비 수정 · 차에서 만듦","Changes the factory navigation to hand its alerts to the dashboard · made in the car");
         EN.put("내비 재부팅? 화면·음악·PC 연결 잠시 끊김","Reboot the navi? Screen, music and PC drop briefly");
         EN.put("내비 재시작 · 화면·음악·PC 연결 잠시 끊김 · 정차 중에","Restart the navi · screen, music and PC drop briefly · when parked");
         EN.put("내비 패치","Navigation patch");
+        EN.put("내비 패치 = 순정 내비 앱을 이 차에서 고쳐 업데이트로 설치 · /system 원본은 그대로","Navi patch = the stock navi app patched in this car, installed as an update · /system untouched");
         EN.put("내비 패치 설치됨\n\n계기판 → 설정 → 내비 → 원래대로 뒤 다시 삭제\n아무것도 안 지움","Navi patch installed\n\nDashboard → Settings → Navi → Restore, then remove again\nNothing removed");
         EN.put("내비 패치 작업 중","Navi patch in progress");
+        EN.put("내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]","Navi patch on · [Restore factory] before a navi or system update");
         EN.put("내비 효과음 · 차에서 무음","Navi effects · silent in car");
         EN.put("내비가 설치 거절 · 다시 확인","Navi refused the install · check again");
         EN.put("내비게이션 재시작","Restart head unit");
@@ -740,6 +743,7 @@ public final class UiText {
         EN.put("동승자","Passenger");
         EN.put("동전 소리","Coin sound");
         EN.put("되돌리기","Restore");
+        EN.put("되돌리기\n· 설정 → 내비 → [원래대로] · 내비 데이터 그대로","Undo\n· Settings → Navi → [Restore factory] · navi data kept");
         EN.put("되돌리기 거부됨","Restore refused");
         EN.put("되돌리기 실패","Restore failed");
         EN.put("되돌리기 실패: ","Restore failed: ");
@@ -867,6 +871,7 @@ public final class UiText {
         EN.put("미리보기 열기 실패","Could not open the preview");
         EN.put("미사용","Off");
         EN.put("미사용 · 상단 바와 목록에 안 나옴","Not in use · not on the bar or the list");
+        EN.put("바꾸는 것\n· 순정 내비 앱(com.mnsoft.navi)을 이 차에서 고쳐 업데이트로 설치\n· /system 원본은 그대로 · 내비 데이터 먼저 백업\n· 설치 중 내비 잠시 재시작 · 1~2분","What changes\n· The stock navi app (com.mnsoft.navi) patched in this car, installed as an update\n· /system original untouched · navi data backed up first\n· Navi restarts briefly · 1-2 min");
         EN.put("바꾼 값 · 받은 값으로 그림","Your changes · drawn with live values");
         EN.put("바꾼 값으로 폰에서 재생","Plays on the phone with your changes");
         EN.put("바꾼 것","changed");
@@ -1228,11 +1233,14 @@ public final class UiText {
         EN.put("순정 값으로 되돌림","Restored to stock");
         EN.put("순정 글꼴 (Mobis · Roboto)","Factory fonts (Mobis · Roboto)");
         EN.put("순정 글꼴 파일이 없습니다: ","Factory font files are missing: ");
-        EN.put("순정 내비 고쳐 설치 · 내비 데이터 먼저 백업 · 내비 잠시 재시작 · 원래대로 가능","Patch and install the stock navi · data backed up first · navi restarts briefly · can be undone");
         EN.put("순정 내비 고치는 중 (1~2분)","Patching the factory navigation (1-2 min)");
         EN.put("순정 내비 없음","No factory navigation");
-        EN.put("순정 내비로 되돌리기? 패치만 지움 · 데이터 유지","Back to the stock navi? Patch only · data kept");
+        EN.put("순정 내비 패치 설치","Install the stock navi patch");
+        EN.put("순정 내비·시스템 업데이트 전 먼저 · 패치만 지움 · 데이터 그대로","First, before a navi or system update · patch only · data kept");
+        EN.put("순정 내비로 되돌리기","Back to the stock navi");
+        EN.put("순정 내비로 되돌림 · 내비 데이터 그대로","Back to the stock navi · navi data kept");
         EN.put("순정·이 앱 것이 아닌 글꼴 설정 · 안 바꿈","Font settings neither stock nor ours · left alone");
+        EN.put("순정에 없는 수정 · 문제 생길 수 있음, 책임은 본인 · 내비·시스템 업데이트 전 [원래대로]","Not a factory change · may cause problems, at your own risk · [Restore factory] before a navi or system update");
         EN.put("순정이 아닌 내비 업데이트가 깔려 있음","A non-factory navigation update is installed");
         EN.put("숫자","Number");
         EN.put("숫자만","Number only");
@@ -1335,6 +1343,7 @@ public final class UiText {
         EN.put("알림 (OSD)","Alerts (OSD)");
         EN.put("알림 바로가기 실패 · 서비스 중지","Notification shortcut failed · service stopped");
         EN.put("알림 채널 · 앞 스피커","Alert channel · front speakers");
+        EN.put("알림(OSD)용 순정 내비 앱 수정 · 회전(HUD)은 패치 없이 동작","Stock navi app change for Alerts (OSD) · Turns (HUD) need no patch");
         EN.put("알림·회전 카드 · 누르면 바뀜","Alerts and turn card · tap to change");
         EN.put("알림만","Notification only");
         EN.put("알림만 / Notification only","Notification only");
@@ -1525,6 +1534,7 @@ public final class UiText {
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
         EN.put("완료","Done");
+        EN.put("왜\n· 알림(OSD) 켜기에 필요\n· 회전(HUD)은 패치 없이 동작","Why\n· Needed for Alerts (OSD)\n· Turns (HUD) work without it");
         EN.put("외","and");
         EN.put("외기","Outside");
         EN.put("외기 온도","Ambient temperature");
@@ -1891,6 +1901,7 @@ public final class UiText {
         EN.put("주변 기기 검색 중","Searching for nearby devices");
         EN.put("주소","Address");
         EN.put("주의","caution");
+        EN.put("주의\n· 순정 내비·시스템 업데이트 전 [원래대로] 먼저\n· 순정에 없는 수정 · 내비 오류 생길 수 있음\n· 책임은 본인","Warning\n· Before a navi or system update: [Restore factory] first\n· Not a factory change · the navi may misbehave\n· At your own risk");
         EN.put("주의: 시험 핫스팟 백업 남음 · 삭제 전 [바꾼 순정 설정]에서 복구","Note: test hotspot backup left · restore it in [Changed stock settings] first");
         EN.put("주인공 + 목록","Hero + list");
         EN.put("주차","Park");
@@ -2275,7 +2286,6 @@ public final class UiText {
         EN.put("팝 연발 길이","Pop run length");
         EN.put("팝 연발 길이 (시험)","Pop burst length (trial)");
         EN.put("패치 설치","Install patch");
-        EN.put("패치만 지우고 순정 내비로 · 내비 데이터는 그대로","Removes only the patch · navigation data stays");
         EN.put("패키지 · 버전 다름","Package or version differs");
         EN.put("패키지 · 판 다름","Package or build differs");
         EN.put("팬텀 블랙","Phantom Black");
