@@ -817,7 +817,6 @@ public final class UiText {
         EN.put("맑은 차임","Clear chime");
         EN.put("맑음","Clear");
         EN.put("맞춤 소리 화면","Match-sound screens");
-        EN.put("매끄러움","Smooth");
         EN.put("맨 아래 칸","Last cell");
         EN.put("멈추면 다음 운행 준비","Stop to ready the next trip");
         EN.put("멈춤","Stop");
@@ -1255,6 +1254,7 @@ public final class UiText {
         EN.put("스타게이징 블루","Stargazing Blue");
         EN.put("스튜디오","Studio");
         EN.put("스포츠 머플러","Sport muffler");
+        EN.put("승차감","Ride comfort");
         EN.put("시간","time");
         EN.put("시간  ","Time  ");
         EN.put("시간 %d초 × ","Time %d s × ");

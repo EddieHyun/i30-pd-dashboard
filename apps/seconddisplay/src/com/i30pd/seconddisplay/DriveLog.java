@@ -16,7 +16,7 @@ import java.util.Map;
 
 /** 주행 리포트: the car's live values grouped into drives, from the engine's start to its stop or the link's end; a stop or a
  *  drop shorter than JOIN_MS joins the next part to the same drive. A finished drive is one summary (distance, time, speeds,
- *  fuel when the car sends 순간 연료소모, the highest boost / rpm / coolant / oil, the 매끄러움 score and harsh counts from
+ *  fuel when the car sends 순간 연료소모, the highest boost / rpm / coolant / oil, the 승차감 score and harsh counts from
  *  SmoothCombo) and a small graph (speed and rpm every BUCKET_MS). Kept in the phone only:
  *  trips.jsonl (a summary a line), g_<start>.json (its graph), open.json (the drive under way, so a restart goes on).
  *  Older than KEEP_MS goes. Fed only with the connected car's lines (never a replay or the test path). Times are wall ms.

@@ -68,6 +68,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.34] 2026-12-09
+주행 리포트 점수 이름: 매끄러움 → 승차감 | Drive report score: Smooth → Ride comfort
+
 [phone 0.33] 2026-12-09
 폰 앱 채널: 정식 / 테스트 (설정 → 업데이트) | Phone app channel: Stable / Test (Settings → Update)
 정식은 정식 릴리스, 테스트는 시험판을 확인 | Stable checks the release, Test the test builds
