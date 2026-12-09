@@ -111,7 +111,8 @@ public final class Sheet {
     }
     /** Inputs inside a dialog's own view, in the same colours. */
     private void style(View v){
-        if(v instanceof TextView){TextView t=(TextView)v;t.setText(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getText())));if(t.getHint()!=null)t.setHint(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getHint())));}
+        if(v instanceof TextView){TextView t=(TextView)v;if(!(v instanceof EditText))t.setText(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getText())));   // typed text stays as typed (a tile named 부스트 came back Boost)
+            if(t.getHint()!=null)t.setHint(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getHint())));}
         if(v instanceof EditText){EditText e=(EditText)v;e.setTextColor(col(WHITE));e.setHintTextColor(col(MUTED));e.setTextSize(TypedValue.COMPLEX_UNIT_SP,16);
             e.setBackgroundDrawable(press(new Under(col(LINE)),new Under(col(BLUE)),android.R.attr.state_focused));e.setPadding(px(4),px(12),px(4),px(10));}
         else if(v instanceof CheckBox){CheckBox c=(CheckBox)v;   // the dashboard's on / off: the row lit (3 dp accent edge), no tick box
