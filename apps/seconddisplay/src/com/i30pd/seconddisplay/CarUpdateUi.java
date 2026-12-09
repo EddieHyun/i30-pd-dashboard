@@ -241,6 +241,7 @@ final class CarUpdateUi {
                 long ms=System.currentTimeMillis()-t0;if(ms>500)up.kbs=got/1024.0*1000/ms;if(got>r.zipSize)throw new IOException("크기 다름");}}
             finally{in.close();o.close();}}
         finally{if(c!=null)c.disconnect();}
+        up.phase="확인 중";up.size=0;   // size · sha256 · signature: the row says so, not 받는 중 100 %
         keep(part,r.zipSize,r.zipSha);
     }
     /** A bundle that came (zip, of that size and sha256) onto the shelf (CarUpdate.store: whole and readable first, then the

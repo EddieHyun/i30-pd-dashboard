@@ -2084,7 +2084,7 @@ public final class UiText {
         EN.put("차에 설치","Install to car");
         EN.put("차에 설치됨","On the car");
         EN.put("차에 연결","Connect to car");
-        EN.put("차에 연결 → 차에 설치 → 차 화면 확인","Connect to car → Install to car → Confirm on car");
+        EN.put("차에 연결 → 차에 설치 → 차 화면 확인","Connect → Install → Confirm on car");
         EN.put("차에서 받기 안 됨","The car cannot receive");
         EN.put("차에서 받을 수 없음","The car cannot receive");
         EN.put("차에서 패키지","car checks package");
