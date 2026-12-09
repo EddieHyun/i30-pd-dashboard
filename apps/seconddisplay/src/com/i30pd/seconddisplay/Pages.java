@@ -99,8 +99,11 @@ public final class Pages {
     public static int cardLook(Page p,int i,int cols){int v=i<p.looks.length?p.looks[i]:-1;return v>=0?v:i<cols?0:2;}
     /** A picked value: a Telemetry index the cards can show, else -1 (the default). */
     public static int validValue(int s){return s>=0&&s<com.veloster.vehicle.Telemetry.LABELS.length&&!com.veloster.vehicle.Telemetry.noSource(s)?s:-1;}
-    /** The car screen whole, one piece: what a page without its own placement shows. */
-    public static final float[][] WHOLE={{1,0,0,800,480}};
+    /** The car screen under its header (y 52 on: the header's tabs, clock and buttons are the car's, the phone has its own
+     *  상단바), one piece: what a page without its own placement shows. Until 0.34 it was the screen from y 0, and every such
+     *  page (람다, RPM, ☷'s 다른 화면) showed the car's header under the phone's (owner 2026-12-09). */
+    public static final float HEADER=52;
+    public static final float[][] WHOLE={{1,0,HEADER,800,480-HEADER}};
     /** How a placement fills a w x h screen of any shape, nothing stretched on one axis: {src x,y,w,h, dst x,y,w,h, piece}.
      *  Rows grow (a row narrower than the width widens first) or shrink together to the height; what is left goes into even
      *  gaps, between rows and between a row's pieces. Fills come first (piece 0): the screen's background corner under all,
@@ -133,7 +136,7 @@ public final class Pages {
         for(int r=0;r<n;r++){if(sw[r]<=0)continue;float[] row=rows[r];int m=(row.length-1)/4;
             float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1?0:left/2,gx=m>1?left/(m-1):0;y=ry[r];
             float sx=1;if(spare<Float.MAX_VALUE){x=0;gx=0;if(left>0&&(left<spare||tile[0]*rh/(tile[1]+SPARE_GAP)<spare||rh<(tile[1]+SPARE_GAP)*k[r]*0.75f))sx=w/(sw[r]*k[r]);}   // a strip row (a header, a bottom line): no tile as tall as its cells   // left, the band at the right; too narrow for a tile: wider cells
-            int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:top?y+rh:Math.max(h,y+rh);
+            int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:top&&h-(y+rh)>=spare?y+rh:Math.max(h,y+rh);   // one row at the top: its band down to the edge when no tile fits below (a 16:10 tablet under WHOLE)
             float st=Math.max(0,y0[r]+sh[r]*(topY-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
             out.add(new float[]{0,st,1,Math.max(1,sb-st),0,topY,w,bot-topY,0});topY=bot;
             for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r]*sx,row[i+3]*k[r],1});x+=row[i+2]*k[r]*sx+gx;}}

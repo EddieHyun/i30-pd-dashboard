@@ -20,6 +20,7 @@ public final class SecondDisplayFillTest {
         java.util.TreeMap<Float,java.util.List<float[]>> byRow=new java.util.TreeMap<Float,java.util.List<float[]>>();
         for(float[] o:ps){if(o[8]==0)continue;l=Math.min(l,o[4]);r=Math.max(r,o[4]+o[6]);t=Math.min(t,o[5]);b=Math.max(b,o[5]+o[7]);k=Math.min(k,o[6]/o[2]);
             java.util.List<float[]> row=byRow.get(o[5]);if(row==null)byRow.put(o[5],row=new java.util.ArrayList<float[]>());row.add(o);}
+        if(byRow.size()==1&&h-b<spareMin)b=h;   // one row at the top, under a tile left below: its own band reaches the edge (Pages.cut)
         float prevBottom=-1;
         for(java.util.List<float[]> row:byRow.values()){float x=-1,bot=0;
             for(float[] o:row){if(x>=0)gx=Math.max(gx,o[4]-x);x=o[4]+o[6];bot=Math.max(bot,o[5]+o[7]);}
