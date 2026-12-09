@@ -1463,17 +1463,17 @@ public final class VehicleDash extends View implements Runnable {
     static final long NAVI_HOLD_MS=3000;
     private void naviInstallAsk(){
         final android.os.Handler h=new android.os.Handler();
-        android.widget.LinearLayout box=new android.widget.LinearLayout(activity);box.setOrientation(android.widget.LinearLayout.VERTICAL);box.setPadding(24,12,24,8);
+        android.widget.LinearLayout box=new android.widget.LinearLayout(activity);box.setOrientation(android.widget.LinearLayout.VERTICAL);box.setPadding(20,6,20,4);
         android.widget.ScrollView scroll=new android.widget.ScrollView(activity);
-        android.widget.TextView msg=new android.widget.TextView(activity);msg.setTextSize(15);msg.setLineSpacing(0,1.1f);
-        msg.setText(UiText.t("바꾸는 것\n· 순정 내비 앱(com.mnsoft.navi)을 이 차에서 고쳐 업데이트로 설치\n· /system 원본은 그대로 · 내비 데이터 먼저 백업\n· 설치 중 내비 잠시 재시작 · 1~2분")
-            +"\n\n"+UiText.t("왜\n· 알림(OSD) 켜기에 필요\n· 회전(HUD)은 패치 없이 동작")
-            +"\n\n"+UiText.t("주의\n· 순정 내비·시스템 업데이트 전 [원래대로] 먼저\n· 순정에 없는 수정 · 내비 오류 생길 수 있음\n· 책임은 본인")
-            +"\n\n"+UiText.t("되돌리기\n· 설정 → 내비 → [원래대로] · 내비 데이터 그대로"));
+        android.widget.TextView msg=new android.widget.TextView(activity);msg.setTextSize(14);
+        msg.setText(UiText.t("바꾸는 것\n· 순정 내비 앱(com.mnsoft.navi)을 이 차에서 고쳐 업데이트로 설치\n· /system 원본은 그대로 · 내비 데이터 먼저 백업\n· 설치 중 내비 잠시 재시작 · 1~2분")   // the warning before the why: no scrolling for it on 480
+            +"\n"+UiText.t("주의\n· 순정 내비·시스템 업데이트 전 [원래대로] 먼저\n· 순정에 없는 수정 · 내비 오류 생길 수 있음\n· 책임은 본인")
+            +"\n"+UiText.t("되돌리기\n· 설정 → 내비 → [원래대로] · 내비 데이터 그대로")
+            +"\n"+UiText.t("왜\n· 알림(OSD) 켜기에 필요\n· 회전(HUD)은 패치 없이 동작"));
         scroll.addView(msg);box.addView(scroll,new android.widget.LinearLayout.LayoutParams(-1,0,1));
-        final android.widget.TextView red=new android.widget.TextView(activity);red.setTextSize(20);red.setTextColor(0xffffffff);red.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        final android.widget.TextView red=new android.widget.TextView(activity);red.setTextSize(18);red.setTextColor(0xffffffff);red.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         red.setGravity(Gravity.CENTER);red.setBackgroundColor(0xffc62828);red.setText(UiText.t("3초 누르면 설치 · 떼면 취소"));
-        android.widget.LinearLayout.LayoutParams rp=new android.widget.LinearLayout.LayoutParams(-1,80);rp.topMargin=12;box.addView(red,rp);
+        android.widget.LinearLayout.LayoutParams rp=new android.widget.LinearLayout.LayoutParams(-1,60);rp.topMargin=6;box.addView(red,rp);
         final android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("순정 내비 패치 설치")).setView(box).setNegativeButton(UiText.t("취소"),null).create();
         final long[] down={0};
         final Runnable count=new Runnable(){public void run(){
