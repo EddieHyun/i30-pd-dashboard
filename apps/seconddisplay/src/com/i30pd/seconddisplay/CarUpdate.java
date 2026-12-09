@@ -9,15 +9,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 /** 차 업데이트 (owner 12-09): the phone takes the release's USB update bundle (i30-usb-update.zip: the signed manifest and the
- *  dashboard APK, checked against the release's size and sha256 as the PC installer does) and hands it to the car over the
- *  outlet's Bluetooth link in numbered parts (BtUpdate has the protocol and the car's half; the car checks the signature).
+ *  dashboard APK, checked against the release's size and sha256 as the PC installer does), keeps the last few (Kept: the
+ *  list the screen shows, each against the car's build: state) and hands the chosen one to the car over the outlet's Bluetooth link in numbered parts (BtUpdate has the protocol and the car's half; the car checks the signature).
  *  Before anything is sent the phone checks the bundle itself (extract: the manifest's signature with the update key, the
  *  dashboard in it, the APK's size and sha256) and asks the car's own rule whether this build may go onto the car's
  *  (refuse: BuildOrder): a wrong file costs a tap, not the minutes of sending it.
@@ -30,13 +33,12 @@ final class CarUpdate {
     static final int PART=6144,WIN=4,WIN_MAX=16;static final long GAP_BAD=400,PROBE=1<<20;
 
     /** A release (정식: latest, 테스트: tag test): its name, the dashboard APK's sha256, the bundle's address, size and sha256. */
-    static final class Rel{String title,apkSha,zipUrl,zipSha,name;long zipSize,built;
-        /** name, built: the build name from the kept bundle's manifest and its APK's commit time (null, 0 until fetched). One
-         *  line per field, for prefs (six lines: kept by a phone app before 0.20, no commit time). */
-        String save(){return title+"\n"+apkSha+"\n"+zipUrl+"\n"+zipSha+"\n"+zipSize+"\n"+(name==null?"":name)+"\n"+built;}
-        static Rel load(String s){if(s==null)return null;String[] f=s.split("\n",-1);if(f.length!=6&&f.length!=7)return null;
-            Rel r=new Rel();r.title=f[0];r.apkSha=f[1];r.zipUrl=f[2];r.zipSha=f[3];r.name=f[5].trim().isEmpty()?null:f[5].trim();   // prefs XML may pad an empty last line
-            try{r.zipSize=Long.parseLong(f[4]);if(f.length==7)r.built=Long.parseLong(f[6].trim());}catch(NumberFormatException e){return null;}
+    static final class Rel{String title,apkSha,zipUrl,zipSha;long zipSize;
+        /** One line per field, for prefs (a phone app before 0.22 kept two more: the build name and commit time, now Kept's). */
+        String save(){return title+"\n"+apkSha+"\n"+zipUrl+"\n"+zipSha+"\n"+zipSize;}
+        static Rel load(String s){if(s==null)return null;String[] f=s.split("\n",-1);if(f.length<5)return null;
+            Rel r=new Rel();r.title=f[0];r.apkSha=f[1];r.zipUrl=f[2];r.zipSha=f[3];
+            try{r.zipSize=Long.parseLong(f[4].trim());}catch(NumberFormatException e){return null;}
             return r.apkSha.matches("[0-9a-f]{64}")&&r.zipSha.matches("[0-9a-f]{64}")&&r.zipUrl.startsWith(DL)?r:null;}}
     static Rel parse(String json,boolean test){
         if(json==null)return null;Rel r=new Rel();
@@ -50,11 +52,37 @@ final class CarUpdate {
     }
     private static String digest(String j,int from){String s=after(j,from,"digest");return s!=null&&s.matches("sha256:[0-9a-f]{64}")?s.substring(7):null;}
     private static String after(String j,int from,String key){java.util.regex.Matcher m=java.util.regex.Pattern.compile("\""+key+"\"\\s*:\\s*\"([^\"]*)\"").matcher(j);return m.find(from)?m.group(1):null;}
-    /** A new build for this car: the release's APK is not the one installed (the car's sha256 known) and, once its name is
-     *  known (the bundle kept), not an older build than the car's (BuildOrder: the car refuses those). */
-    static boolean newer(String relSha,String relName,long relBuilt,String carSha,String carName,long carBuilt){
-        if(relSha==null||carSha==null||carSha.equals(relSha))return false;
-        return relName==null||!relName.equals(carName)&&BuildOrder.order(carName,carBuilt,relName,relBuilt)>=0;}
+    /** A bundle kept on the phone (carupdate/file(), its size and sha256 checked when it came): the dashboard in it as its
+     *  signed manifest names it (name, code), that APK's sha256 and commit time (built, 0: a build before 12-09). One line
+     *  each in prefs, the newest fetch first. */
+    static final class Kept{String zipSha,apkSha,name;long zipSize,built;int code;
+        String file(){return zipSha.substring(0,16)+".zip";}
+        String line(){return zipSha+"|"+zipSize+"|"+apkSha+"|"+code+"|"+built+"|"+name;}
+        static Kept of(String l){String[] f=l.split("\\|",6);if(f.length!=6||!f[0].matches("[0-9a-f]{64}")||!f[2].matches("[0-9a-f]{64}")||f[5].isEmpty())return null;
+            Kept k=new Kept();k.zipSha=f[0];k.apkSha=f[2];k.name=f[5];
+            try{k.zipSize=Long.parseLong(f[1]);k.code=Integer.parseInt(f[3]);k.built=Long.parseLong(f[4]);}catch(NumberFormatException e){return null;}
+            return k;}}
+    /** How many bundles stay on the phone (owner 12-09: the last few). */
+    static final int KEEP=3;
+    static List<Kept> shelf(String lines){List<Kept> l=new ArrayList<Kept>();if(lines!=null)for(String x:lines.split("\n")){Kept k=Kept.of(x.trim());if(k!=null)l.add(k);}return l;}
+    static String lines(List<Kept> l){StringBuilder b=new StringBuilder();for(Kept k:l)b.append(k.line()).append('\n');return b.toString();}
+    /** k onto the shelf, first (the same build again takes its old entry's place); what no longer has a place comes back,
+     *  the oldest fetches past KEEP: their files go. */
+    static List<Kept> put(List<Kept> shelf,Kept k){
+        List<Kept> out=new ArrayList<Kept>();
+        for(Iterator<Kept> i=shelf.iterator();i.hasNext();){Kept x=i.next();if(x.apkSha.equals(k.apkSha)){i.remove();if(!x.zipSha.equals(k.zipSha))out.add(x);}}
+        shelf.add(0,k);while(shelf.size()>KEEP)out.add(shelf.remove(shelf.size()-1));
+        return out;}
+    /** A kept build against the car's (what the car said of itself: app, code, built, apk; null: no car seen yet): the car
+     *  has it, a later one (it may go), one the rule cannot place (정식 onto a test build of no known time: it may go, as the
+     *  car lets it), an older one (the car refuses it: BuildOrder, the car's own rule). */
+    static final int UNKNOWN=0,ON_CAR=1,NEW=2,OTHER=3,OLD=4;
+    static int state(Map<String,String> car,Kept k){
+        if(car==null||car.get("app")==null)return UNKNOWN;
+        String app=car.get("app");int code=(int)num(car,"code");long built=num(car,"built");
+        if(k.apkSha.equals(car.get("apk"))||k.code==code&&k.name.equals(app))return ON_CAR;
+        if(BuildOrder.refuse(app,code,built,k.name,k.code,k.built)!=null)return OLD;
+        return k.code>code||BuildOrder.order(app,built,k.name,k.built)>0?NEW:OTHER;}
 
     /** What goes to the car: the signed manifest, its signature, the dashboard APK out of the bundle; the dashboard's build
      *  as the manifest names it (name, code) and its commit time out of the APK (built, 0: a build before 12-09). */
@@ -66,8 +94,6 @@ final class CarUpdate {
         if(b.sha.equals(car.get("apk")))return "이미 같은 판 "+b.name;
         return BuildOrder.refuse(car.get("app"),(int)num(car,"code"),num(car,"built"),b.name,b.code,b.built);
     }
-    /** A release bundle (i30-usb-update.zip) rather than an APK. */
-    static boolean isBundle(File f){try{java.util.zip.ZipFile z=new java.util.zip.ZipFile(f);try{return z.getEntry("i30-update/manifest.txt")!=null;}finally{z.close();}}catch(IOException e){return false;}}
     /** The bundle's dashboard out of the zip, checked: manifest.txt signed with the update key (key: UsbUpdateKey's, the car's
      *  check), the dashboard named in it, the APK of that size and sha256. Throws with the reason the screen shows. */
     static Bundle extract(File zip,File dir,java.security.PublicKey key)throws IOException{

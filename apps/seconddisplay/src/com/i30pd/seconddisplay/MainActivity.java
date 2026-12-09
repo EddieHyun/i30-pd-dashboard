@@ -119,7 +119,7 @@ public final class MainActivity extends Activity {
         String r=in.getStringExtra("replay");
         if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
             replay(f,in.getFloatExtra("speed",1));}
-        feed(in);shots(in);open(in);carFile(in);viewshot(in);
+        feed(in);shots(in);open(in);carKeep(in);viewshot(in);
         updateIntent(in);checkUpdate(false,true);
         askStart();
         if(crashed==1)board.postDelayed(new Runnable(){public void run(){if(isFinishing())return;
@@ -184,12 +184,9 @@ public final class MainActivity extends Activity {
             if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
-    /** --es carfile name: files/name as if picked in 설정 → 업데이트 → 파일에서 보내기, three seconds in (the car has said its build
-     *  by then); the test path's way past the system file picker. */
-    private void carFile(Intent in){
-        final String f=in.getStringExtra("carfile");if(f==null)return;
-        board.postDelayed(new Runnable(){public void run(){carUp.picked(android.net.Uri.fromFile(new File(getExternalFilesDir(null),f)));}},3000);
-    }
+    /** --es carkeep a.zip,b.zip: files/NAME kept as if the phone had fetched them (설정 → 업데이트's list), the last one the
+     *  newest; the test path's stand-in for GitHub. */
+    private void carKeep(Intent in){String f=in.getStringExtra("carkeep");if(f!=null)carUp.keepFiles(f.split(","));}
     /** --es shot 1080x2400,2400x1080@2.75 (@: the density that phone has; this one's when left out): each page of the set that shape shows, drawn off screen, into files/shots (a second
      *  in, so the replay has filled the values). */
     private void shots(Intent in){
@@ -210,7 +207,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
         String r=in.getStringExtra("replay");if(r!=null)replay(new File(recDir,r),in.getFloatExtra("speed",1));
         board.nightSet=false;applyScreen();
-        feed(in);shots(in);open(in);carFile(in);viewshot(in);
+        feed(in);shots(in);open(in);carKeep(in);viewshot(in);
         updateIntent(in);
     }
     /** --es local name: the test path's sender on a local socket instead of Bluetooth (on the PC: adb reverse
@@ -663,7 +660,6 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
         if(req==REQ_BT_ON){if(res==RESULT_OK)connectCar();else toast("블루투스 켜기 거절됨");connectChanged();return;}
-        if(req==REQ_CAR_FILE){if(res==RESULT_OK&&data!=null&&data.getData()!=null)carUp.picked(data.getData());return;}   // 차 업데이트 · 파일에서
         if(req==1&&res==RESULT_OK&&data!=null&&data.getData()!=null){
             try{java.io.InputStream in=getContentResolver().openInputStream(data.getData());
                 java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
@@ -767,14 +763,15 @@ public final class MainActivity extends Activity {
             case SettingsScreen.FLOAT:floatSet.rows(it,ac);break;
             case SettingsScreen.BACKUP:backupRows(it,ac);break;
             case SettingsScreen.UPDATE:{final Update.Info u=newUpdate();
+                carUp.rows(it,ac);   // the car's first: its order line on top of the screen (owner 12-09)
+                put(it,ac,"## 폰 앱 업데이트",null);
                 put(it,ac,"ⓘ 현재 판 "+myName(),null);
                 // one row, its value the state: a check changes this text only (2026-12-08: it reopened 설정 at the top)
                 put(it,ac,u!=null?"▶ 새 판: "+u.name:"새 판: "+(updState!=null?updState:prefs.getInt("upd_code",0)>0?"최신 판":"지금 확인"),new Runnable(){public void run(){
                     if(newUpdate()!=null){updateDialog();return;}
                     if(!online()){updState=offlineSince(prefs.getLong("upd_ok_at",0));screen.refresh();return;}   // no internet (the car's phone often has none): no try, no error
                     updState="확인 중";screen.refresh();checkUpdate(true,false);}});   // a check under way already (the start's): its answer fills the row
-                put(it,ac,"새 판 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));
-                carUp.rows(it,ac);break;}
+                put(it,ac,"새 판 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));break;}
         }
     }
     private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
@@ -784,7 +781,7 @@ public final class MainActivity extends Activity {
     //      ACTION_FOUND) → the car (CarPick: "i30" …, bonded ones too) on top → tap: createBond here → the car's confirm
     //      window → 페어링됨 → 차 설정 → 폰 연결 (the car's CarBtOut connects to BtTransport, unchanged). State from
     //      Bluetooth broadcasts (no polling); a 1 s tick only for Hz while this group is open ----
-    static final int REQ_BT_ON=2,REQ_PERM=4,REQ_CAR_FILE=6,REQ_START=8;
+    static final int REQ_BT_ON=2,REQ_PERM=4,REQ_START=8;
     /** --es btstate off|find|found|pairing|fail|nofind|paired|on|none: that state shown (captures; the emulator has no Bluetooth). */
     private String fakeBt;
     private volatile boolean aclCar;private int hz,hzLines;private boolean ticking;
