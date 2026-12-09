@@ -12,7 +12,7 @@
 
 ## 순서
 
-1. `apps/seconddisplay/AndroidManifest.xml`의 `versionCode`를 1 올리고 `versionName`도 바꿈. 커밋.
+1. `apps/seconddisplay/AndroidManifest.xml`의 `versionCode`를 1 올리고 `versionName`도 바꿈. `docs/changes.txt` 폰 묶음 맨 위에 `[phone <versionName>] 날짜`와 업데이트 내역 1~5줄(`한국어 | English`)을 씀 — 없으면 빌드가 멈춤. 커밋.
 2. 일반 빌드(`--test` 아님)를 지금까지와 같은 키(`~/.android/debug.keystore`, 인증서 SHA-256 `8d9968db…fdd2`)로 서명.
    다른 키면 폰이 덮어 설치를 거부합니다.
 
