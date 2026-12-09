@@ -117,7 +117,7 @@ final class SimCar {
             {for(Object[] a;(a=CarOutlet.artIn.poll())!=null;){simArt.add((String)a[0]);android.util.Log.i("SimCar","art in "+((byte[])a[1]).length+" B");}   // the phone's art: kept, the line says so
                 for(Object[] a;(a=CarOutlet.lyrIn.poll())!=null;){simMedia.lyrics((String)a[0],(com.veloster.vehicle.Lrc)a[1]);android.util.Log.i("SimCar","lyrics in "+((com.veloster.vehicle.Lrc)a[1]).at.length+" lines");}
                 int ti=(int)((now-t0)/40000%TRACKS.length);String[] tr=TRACKS[ti];   // a track every 40 s, over BT, no art of its own
-                if(ti!=simTrack){simTrack=ti;simMedia.mode(0x36);simMedia.update(1,true,tr[1],true,tr[0],true,0,true,200000,false,android.os.SystemClock.elapsedRealtime());simMedia.playback(1,1);}
+                if(ti!=simTrack){simTrack=ti;simMedia.mode(0x36);simMedia.update(1,true,tr[1],true,tr[0],true,0,true,tr.length>2?Integer.parseInt(tr[2].trim())*1000:200000,false,android.os.SystemClock.elapsedRealtime());simMedia.playback(1,1);}
                 String ml=simLine.next(simMedia.snapshot(android.os.SystemClock.elapsedRealtime()),simArt.contains(com.veloster.vehicle.ArtCache.key(tr[0],tr[1])),now);if(ml!=null)send(out,ml);}
             if(cfgSeq!=cs){cs=cfgSeq;Map<String,Object> c=cfg();String l=CarOutlet.cfgLine(c,sent);sent=c;if(l!=null)send(out,l);}
             if(now-lastMaint>=2000){lastMaint=now;String l=RemoteEdits.line(CAR,CarOutlet.SYNC);if(l!=null&&!l.equals(lastMaintLine)){lastMaintLine=l;send(out,l);}}
@@ -130,7 +130,10 @@ final class SimCar {
             Thread.sleep(10);
         }
     }
-    private static final String[][] TRACKS={{"Moonbird","Coastline Drive"},{"Blue Wiper","Lantern Rain"},{"Redline Club","Gear Four"}};
+    private static volatile String[][] TRACKS={{"Moonbird","Coastline Drive"},{"Blue Wiper","Lantern Rain"},{"Redline Club","Gear Four"}};
+    /** --es simtrack "artist|title[|seconds];...": real songs instead (LRCLIB wants the length within 3 s; default 200), the first playing now. */
+    static void tracks(String s){if(s==null||s.isEmpty())return;String[] p=s.split(";");String[][] t=new String[p.length][];
+        for(int i=0;i<p.length;i++){String[] x=p[i].split("\\|",3);t[i]=x.length<2?new String[]{"",x[0]}:x;}TRACKS=t;simTrack=-1;}
     private static final com.veloster.vehicle.MediaState simMedia=new com.veloster.vehicle.MediaState();
     private static final com.veloster.vehicle.MediaLine simLine=new com.veloster.vehicle.MediaLine();private static int simTrack=-1;
     private static final java.util.Set<String> simArt=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());

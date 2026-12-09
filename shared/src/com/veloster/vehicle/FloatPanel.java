@@ -35,6 +35,10 @@ public final class FloatPanel {
     public static final int LAST_SHAPE=LYRICS;
     /** 음악 띠: the playing track in a strip under the window, any shape but 음악. */
     public static volatile boolean musicStrip;
+    /** 가사 막대: the reading on the 가사 shape's bar row (owner 12-09), one of CHOICES; RPM by default. */
+    public static volatile int lyricBar=0;
+    /** v if it is one of CHOICES, else RPM (a saved or sent value from elsewhere never draws a bar with no scale). */
+    public static int cleanLyricBar(int v){for(int c:CHOICES)if(c==v)return v;return 0;}
     /** The window shows the track (FloatService then keeps the media receiver up while the dashboard is away). */
     public static boolean musicShown(){int s=shape;return musical(s)||musicStrip&&s!=OFF;}
     /** The track and its album art (null for none) for the next tick and draw. */
@@ -205,7 +209,8 @@ public final class FloatPanel {
     public static final long GLIDE_MS=80;
     /** Off: every bar jumps (FloatService turns it off while /sdcard/i30pd_float_noglide exists, for a side-by-side look). */
     public static boolean glideOn=true;
-    private static final int GLIDES=9;   // cells 0..7 and the rpm bar
+    private static final int GLIDES=10;   // cells 0..7, the 가사 bar (LYRIC_GLIDE) and the rpm bar
+    static final int LYRIC_GLIDE=GLIDES-2;
     private static final float[] gFrom=new float[GLIDES],gTo=new float[GLIDES];private static final long[] gAt=new long[GLIDES];private static long drawNow;
     static{java.util.Arrays.fill(gTo,Float.NaN);}
     /** The bar position (0..1) to draw for slot i now: the target itself in a still picture, when off, at the first reading or with
@@ -260,6 +265,8 @@ public final class FloatPanel {
             h=h*31+(Float.isNaN(rf)?-1:Math.round(Math.max(0,Math.min(1,rf))*120));h=h*31+(gm!=null&&gm.valid?key(8,gm.value):0);
             Telemetry.Sample sm=q.length>Telemetry.GEAR_SELECTOR?q[Telemetry.GEAR_SELECTOR]:null;h=h*31+(sm!=null&&sm.valid?(int)sm.value+1:0);}   // P / R / N come from the selector
         if(pstrip(s)){Telemetry.Sample rm=q[0],pm=q.length>Telemetry.POWER?q[Telemetry.POWER]:null;h=h*31+(rm!=null&&rm.valid?Math.round(rm.value/60):-1)+PowerCurve.shared().version*7+PowerCurve.shared().confVersion*5+(pm!=null&&pm.valid?Math.round(pm.value):-1)*13;}   // the tick on the band and the PS
+        if(s==LYRICS){int sig=lyricBar;float v=value(q,sig),f=frac(sig,v);   // the 가사 bar: its text, colour and end to the pixel
+            h=h*31+sig;h=h*31+key(sig,v);h=h*31+level(sig,v);h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*FloatMusic.LW*kOf(size)));}
         if(musical(s)||strip(s))h=h*31+FloatMusic.key(strip(s)?now:-1);   // a scrolling 음악 띠 line moves every tick
         if((s==VRPM||s==VCAP)&&musicStrip)h=h*31+(vrMusic(s)?FloatMusic.key(now):7);
         h=h*31+s;boolean changed=h!=lastLook;lastLook=h;return changed;

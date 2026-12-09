@@ -13,10 +13,21 @@ public final class FloatFitTest {
         boolean out=b[0]<-1||b[1]>W+1||b[2]<1||b[2]>H+1;
         boolean tiny=quads&&s.matches(".*\\d.*")&&b[3]<FloatLayouts.QMIN*Math.min(1,K)-.5f&&!(FloatPanel.shape==FloatPanel.VCAP&&K>=2);   // 작게 draws everything at .85
         // ponytail: 세로 캡슐 at 아주 크게 squeezes its rows (tyres 9.9 px): there since the shape came, seen 12-09 once this test set FloatPanel.size; a layout fix of its own
+        if(rowOn)row.add(new Object[]{s,b.clone()});
         if((out||tiny)&&bad++<20)log.append(where).append(out?" outside ":" tiny ").append('"').append(s).append("\" ").append(java.util.Arrays.toString(b)).append('\n');
     }
     /** 배율 drawn: the smallest, as before, the largest. */
     static final int[] SCALES={80,100,150};
+    /** The 가사 window's texts this draw (text, box), to check its bar row's name and value never overlap. */
+    static boolean rowOn;static final java.util.List<Object[]> row=new java.util.ArrayList<Object[]>();
+    /** The texts on the 가사 bar row (baseline between 48 and 62 at k) side by side, none over another. */
+    static void barRow(){
+        java.util.List<float[]> on=new java.util.ArrayList<float[]>();java.util.List<String> ts=new java.util.ArrayList<String>();
+        for(Object[] o:row){float[] b=(float[])o[1];if(b[2]>48*K&&b[2]<62*K&&!((String)o[0]).isEmpty()){on.add(b);ts.add((String)o[0]);}}
+        for(int i=0;i<on.size();i++)for(int j=i+1;j<on.size();j++){float[] x=on.get(i),y=on.get(j);if(ts.get(i).equals(ts.get(j)))continue;   // HUD: the text's own shadow, a pixel off
+            if(x[0]<y[1]-.5f&&y[0]<x[1]-.5f&&bad++<20)log.append(where).append(" bar row overlap ").append(java.util.Arrays.toString(x)).append(java.util.Arrays.toString(y)).append('\n');}
+        row.clear();
+    }
     public static void main(String[] a){
         Telemetry.Sample[] q=FloatPanel.example().clone();
         float[][] v={{0,4200},{8,3},{Telemetry.BOOST,1.1f},{2,90},{Telemetry.TPMS_FL,36},{Telemetry.TPMS_FR,36},{Telemetry.TPMS_RL,33},{Telemetry.TPMS_RR,35},
@@ -38,17 +49,31 @@ public final class FloatFitTest {
         // 가사 (12-09) with a track: lyrics with long lines (Korean, English) at a long line and a short one, none, every skin x size x 배율
         String lrc="[00:01.00] 우리는 창문을 내리고 바람을 맞으며 아무 말 없이 끝없는 길을 따라 달려가 새벽이 올 때까지 멈추지 않고\n[00:05.00] One more mile\n"
             +"[00:09.00] And I would drive this road with you until the morning comes and the whole wide world is waking up again\n[00:13.00] 노래를 불러\n[00:17.00] Stay";
-        Canvas.textHook=FloatFitTest::hook;int n1=0;
-        try{for(int mode=0;mode<3;mode++)for(long pos:new long[]{9500,13500})for(int sk=0;sk<FloatPanel.skinCount();sk++)for(int size=0;size<FloatPanel.SIZES.length;size++)for(int sc:SCALES){
+        // 가사 막대 (12-09): RPM (the default) everywhere, with and without the 단속 표시 칸 taking the top reading (a section: its
+        // longest text); the other bars (boost below and above 0, pedal, the longest name, a temperature, none) on the long line
+        int[] bars={0,Telemetry.BOOST,9,Telemetry.CLUTCH_ODD,Telemetry.DPF_TEMP,Telemetry.FUEL_LEVEL};int lines=-1,linesLong=-1,cs0=FloatPanel.camSlot;
+        Canvas.textHook=FloatFitTest::hook;int n1=0;rowOn=true;
+        try{for(int bi=0;bi<bars.length;bi++)for(int cam=0;cam<2;cam++)for(int mode=0;mode<3;mode++)for(long pos:new long[]{9500,13500})for(int sk=0;sk<FloatPanel.skinCount();sk++)for(int size=0;size<FloatPanel.SIZES.length;size++)for(int sc:SCALES){
+            if(bi>0&&(cam>0||mode>0||pos!=9500))continue;
+            FloatPanel.lyricBar=bars[bi];
+            if(bi==1&&sk%2==1)q[Telemetry.BOOST]=new Telemetry.Sample(-.65f,true,false,true,false,0);else q[Telemetry.BOOST]=new Telemetry.Sample(1.1f,true,false,true,false,0);
+            if(bi==5)q[Telemetry.FUEL_LEVEL]=new Telemetry.Sample(Float.NaN,false,false,false,false,0);
             MediaState ms=new MediaState();ms.mode(0x36);ms.update(1,true,mode==2?"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix":"해안도로의 밤",true,"Moonbird",true,pos,true,200000,false,1000);ms.playback(1,1);
             if(mode==0)ms.lyrics(ArtCache.key("Moonbird","해안도로의 밤"),Lrc.parse(lrc));   // 1, 2: no lyrics (a long title)
             FloatPanel.music(ms.snapshot(1000),null);
             int sh=FloatPanel.LYRICS;FloatPanel.dn=DayNight.DAY;FloatPanel.skinDay=sk;FloatPanel.shape=sh;FloatPanel.count=1;FloatPanel.size=size;FloatPanel.scale=sc;
             W=FloatPanel.width(sh,1,size);H=FloatPanel.height(sh,1,size);K=FloatPanel.kOf(size);quads=false;
             where="가사 mode "+mode+"/"+pos+"/skin "+sk+"/size"+size+"/"+sc+"%";
-            BufferedImage img=new BufferedImage((int)W,(int)H,BufferedImage.TYPE_INT_ARGB);
-            FloatPanel.drawStill(new Canvas(img.createGraphics()),sh,1,size,q,VehicleProfile.PETROL_DCT,1000);n1++;}}
-        finally{Canvas.textHook=null;FloatPanel.scale=100;FloatPanel.music(null,null);}
+            where+="/bar "+bars[bi]+(cam>0?"/cam":"");
+            BufferedImage img=new BufferedImage((int)W,(int)H,BufferedImage.TYPE_INT_ARGB);row.clear();
+            if(cam>0){FloatPanel.camSlot=FloatSettings.CAM_LAST;SpeedCam.set(SpeedCam.parse("[Camera][1] [pos:0 rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"),1000);
+                FloatPanel.tick(1,size,q,VehicleProfile.PETROL_DCT,1000);FloatPanel.draw(new Canvas(img.createGraphics()),sh,1,size,q,VehicleProfile.PETROL_DCT,1000);SpeedCam.set(SpeedCam.NONE,0);}
+            else FloatPanel.drawStill(new Canvas(img.createGraphics()),sh,1,size,q,VehicleProfile.PETROL_DCT,1000);
+            barRow();n1++;
+            if(mode==0&&bi==0&&cam==0&&sk==0&&size==1&&sc==100){if(pos==13500)lines=FloatMusic.LAY.lyricLines();else linesLong=FloatMusic.LAY.lyricLines();}}}
+        finally{Canvas.textHook=null;rowOn=false;FloatPanel.scale=100;FloatPanel.music(null,null);FloatPanel.lyricBar=0;FloatPanel.camSlot=cs0;SpeedCam.set(SpeedCam.NONE,0);}
+        System.out.println("가사 lines shown at 보통 100 %: "+lines+" (short line sung), "+linesLong+" (long line sung)");
+        check(lines>=4&&linesLong>=4,"가사 lines with the bar: "+lines+" / "+linesLong);   // 4 and 4 before the bar too: LH grew by the row, the lyrics keep their 120
         n0+=n1;
         // 배율: 80 % is 0.8 of 100 % (작게: K_MIN); 150 % never takes a window past the 800 x 480 screen that fitted at 100 %, nor makes one smaller
         for(int sh:FloatPanel.FORMS)for(int n:FloatPanel.counts(sh))for(int size=0;size<FloatPanel.SIZES.length;size++){

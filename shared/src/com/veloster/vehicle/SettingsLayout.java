@@ -220,7 +220,7 @@ public final class SettingsLayout {
     public static final float[] F_ROW_Y={302,342,382,422};   // 4 apart; the last row ends at 458, above the hint line
     public static final String[] F_ROW_LABELS={"모양","색감","크기","투명도"};   // 칸 수 on the 투명도 row: row 0 ends left of the right column
     /** Tap targets: on, hide, edit (the chosen cell), a preview cell (+ k), then each row's buttons (+ index). */
-    public static final int F_ON=1,F_HIDE=2,F_EDIT=3,F_MUSIC=7,F_POWER=9,F_CELL=10,F_SHAPE=20,F_COUNT=30,F_SIZE=40,F_CORNER=50,F_COLOR=60,F_ALPHA=70,F_SCALE=80,F_SKIN=4,F_SKIN_DAY=8,F_DN=90,SKIN_SHEET=100,SKIN_SHEET_DAY=102,F_FORM=5,FORM_SHEET=101,F_AUTO=6,F_CAM=19;
+    public static final int F_ON=1,F_HIDE=2,F_EDIT=3,F_MUSIC=7,F_POWER=9,F_CELL=10,F_SHAPE=20,F_COUNT=30,F_SIZE=40,F_CORNER=50,F_COLOR=60,F_ALPHA=70,F_SCALE=80,F_SKIN=4,F_SKIN_DAY=8,F_DN=90,SKIN_SHEET=100,SKIN_SHEET_DAY=102,F_FORM=5,FORM_SHEET=101,F_AUTO=6,F_CAM=19,BAR_SHEET=103;   // BAR_SHEET: 가사 막대 고르기 (FloatPanel.CHOICES on the 모양 sheet's 5 x 4 grid)
     /** 크기 and 배율 as two bars on one row, 투명도 on the next, each snapping to its stops; the knob is a chip with the value's name. */
     public static final float[] F_SIZE_BAR={248,F_ROW_Y[2],448,F_ROW_Y[2]+F_ROW_H},F_SCALE_BAR={512,F_ROW_Y[2],788,F_ROW_Y[2]+F_ROW_H},F_ALPHA_BAR={248,F_ROW_Y[3],460,F_ROW_Y[3]+F_ROW_H};
     public static final float F_SIZE_KNOB=78,F_SCALE_KNOB=66,F_ALPHA_KNOB=66,F_SCALE_LABEL_X=458;
