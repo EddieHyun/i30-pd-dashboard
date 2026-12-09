@@ -989,6 +989,7 @@ public final class UiText {
         EN.put("변속등 머리","Shift-light header");
         EN.put("보관본 이동 실패","Could not move the kept copy");
         EN.put("보내기","Send");
+        EN.put("보내기 실패","Send failed");
         EN.put("보내기 중지","Stop sending");
         EN.put("보내는 중","Sending");
         EN.put("보낸 부분은 차에 남음 · 다시 누르면 이어서 보내기","The car keeps what was sent · tap again to resume");
@@ -1055,6 +1056,7 @@ public final class UiText {
         EN.put("블루투스 어댑터 없음","No Bluetooth adapter");
         EN.put("블루투스 없음","No Bluetooth");
         EN.put("블루투스 연결 설정","Bluetooth settings");
+        EN.put("블루투스 전송 · 정차 시 차 화면에서 확인","Bluetooth transfer · confirm on car when parked");
         EN.put("블루투스 켜기 거부됨","Bluetooth was not turned on");
         EN.put("블루투스 켜짐","Bluetooth is on");
         EN.put("블루투스 확인 중","Checking Bluetooth");
@@ -1464,6 +1466,7 @@ public final class UiText {
         EN.put("연결 끊김","Disconnected");
         EN.put("연결 시 기록","Record on connect");
         EN.put("연결 시 이어서 보내기","resumes when connected");
+        EN.put("연결 시 재전송","resent when connected");
         EN.put("연결 시 전송","Sent on connect");
         EN.put("연결 안 됨","Not connected");
         EN.put("연결 안내","Connection guide");
@@ -2047,6 +2050,7 @@ public final class UiText {
         EN.put("차 업데이트","Car update");
         EN.put("차 업데이트 내역","Car update history");
         EN.put("차 연결","Car link");
+        EN.put("차 연결 없음","Car not connected");
         EN.put("차 연결 중 · 데모 불가","Connected to the car · no demo");
         EN.put("차 연결 중 · 재생 불가","Connected to the car · no replay");
         EN.put("차 연결 후 보내기","Send once the car is connected");
@@ -2077,8 +2081,10 @@ public final class UiText {
         EN.put("차속 센서 이상","Vehicle speed sensor malfunction");
         EN.put("차속 신호 이상","Vehicle speed signal fault");
         EN.put("차에 복원","Restore to car");
+        EN.put("차에 설치","Install to car");
         EN.put("차에 설치됨","On the car");
         EN.put("차에 연결","Connect to car");
+        EN.put("차에 연결 → 차에 설치 → 차 화면 확인","Connect to car → Install to car → Confirm on car");
         EN.put("차에서 받기 안 됨","The car cannot receive");
         EN.put("차에서 받을 수 없음","The car cannot receive");
         EN.put("차에서 패키지","car checks package");

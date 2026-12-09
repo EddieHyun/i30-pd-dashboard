@@ -201,7 +201,7 @@ public final class BtUpdateTest {
             mine.put("app",on[0]);mine.put("built",on[1]);int st=CarUpdate.state(mine,k);
             String no=BuildOrder.refuse(on[0],6,Long.parseLong(on[1]),k.name,k.code,k.built);
             check((st!=CarUpdate.NEW||no==null)&&(st==CarUpdate.OLD)==(no!=null&&st!=CarUpdate.ON_CAR),"a button (새 버전) only for what the car takes, 이전 버전 for what it refuses: "+k.name+" onto "+on[0]+" = "+st+" / "+no);}
-        // the shelf (owner 12-10): the newest fetch only, the same build again takes its entry's place, the one being sent
+        // the shelf (owner 12-10): the newest fetch of a channel only, the same build again takes its entry's place, the one being sent
         // stays until it is over; kept as lines
         java.util.List<CarUpdate.Kept> shelf=CarUpdate.shelf(null);check(shelf.isEmpty()&&CarUpdate.KEEP==1,"an empty shelf");
         check(CarUpdate.put(shelf,kept("test-1201-0123abcd",6,T+1,"31"),null).isEmpty(),"room for the first");
@@ -251,16 +251,39 @@ public final class BtUpdateTest {
         File unsigned=zip(tmp,"u.zip",next.man,null,late);
         check(stored(sd,sh,unsigned,unsigned.length(),BtUpdate.sha256(unsigned),null,pk).equals("서명 정보 없음")&&f1.length()==n1&&zips(sd)==1,"a fetch that does not read: the old one stays");
         java.util.List<CarUpdate.Kept> sh2=CarUpdate.store(sd,sh,z2,n2,s2,null,pk);
-        check(sh2.size()==1&&sh2.get(0).name.equals("test-1209-fedcba98")&&!f1.exists()&&new File(sd,sh2.get(0).file()).length()==n2&&zips(sd)==1,"a newer one whole: only it stays, the old file gone");
         File f2=new File(sd,sh2.get(0).file());
-        File z3=zip(tmp,"three.zip",b.man,b.sig,apk);
-        java.util.List<CarUpdate.Kept> sh3=CarUpdate.store(sd,sh2,z3,z3.length(),BtUpdate.sha256(z3),sh2.get(0).apkSha,pk);
-        check(sh3.size()==2&&sh3.get(1).name.equals("test-1209-fedcba98")&&f2.length()==n2&&zips(sd)==2,"a fetch while test-1209-fedcba98 is sent: that one stays");
-        check(CarUpdate.tidy(sd,sh3,sh2.get(0).apkSha).size()==2&&f2.exists(),"the start while it is still being sent: it stays");
-        Files.write(new File(sd,"0123456789abcdef.zip").toPath(),new byte[]{1});   // what an app before 0.37 kept and no line names now
+        check(sh2.size()==2&&sh2.get(0).name.equals("test-1209-fedcba98")&&sh2.get(1).name.equals("v1.29.6")&&f1.length()==n1&&f2.length()==n2&&zips(sd)==2,"a 테스트 fetch: the 정식 one stays (each channel its own, owner 12-10)");
+        check(CarUpdate.newest(sh2,"stable").name.equals("v1.29.6")&&CarUpdate.newest(sh2,"test").name.equals("test-1209-fedcba98"),"one of each channel");
+        CarUpdate.Bundle later=bundle(undated,"test-1210-0a1b2c3d",6,kp.getPrivate(),signer);
+        File z3=zip(tmp,"three.zip",later.man,later.sig,undated);long n3=z3.length();String s3=BtUpdate.sha256(z3);byte[] w3=Files.readAllBytes(z3.toPath());
+        File cut3=new File(tmp,"cut3.zip");Files.write(cut3.toPath(),java.util.Arrays.copyOf(w3,w3.length/3));
+        check(stored(sd,sh2,cut3,n3,s3,null,pk).equals("파일 확인 실패")&&f1.length()==n1&&f2.length()==n2&&zips(sd)==2,"a cut 테스트 fetch: both kept ones stay");
+        java.util.List<CarUpdate.Kept> sh3=CarUpdate.store(sd,sh2,z3,n3,s3,sh2.get(0).apkSha,pk);
+        File f3=new File(sd,sh3.get(0).file());
+        check(sh3.size()==3&&sh3.get(0).name.equals("test-1210-0a1b2c3d")&&f2.length()==n2&&f1.length()==n1&&zips(sd)==3,"a newer 테스트 while test-1209-fedcba98 is sent: that one stays");
+        check(CarUpdate.tidy(sd,sh3,sh2.get(0).apkSha).size()==3&&f2.exists(),"the start while it is still being sent: it stays");
         java.util.List<CarUpdate.Kept> sh4=CarUpdate.tidy(sd,sh3,null);
-        check(sh4.size()==1&&sh4.get(0).name.equals("v1.29.6")&&!f2.exists()&&zips(sd)==1,"the send over / the start: the newest only, other zips gone");
-        new File(sd,sh4.get(0).file()).delete();check(CarUpdate.tidy(sd,sh4,null).isEmpty(),"a file gone: not listed");
+        check(sh4.size()==2&&sh4.get(0).name.equals("test-1210-0a1b2c3d")&&sh4.get(1).name.equals("v1.29.6")&&!f2.exists()&&f1.exists()&&f3.exists()&&zips(sd)==2,"the send over: the newer 테스트 only, 정식 untouched");
+        // a phone app 0.37 kept one bundle (any channel), 0.27~0.36 three: each line to its channel by its build name; a build
+        // of neither channel is kept (not placed: not deleted); a zip no line names goes
+        CarUpdate.Kept odd=kept("dev-build",6,0,"4d");File fo=new File(sd,odd.file());Files.write(fo.toPath(),new byte[1000]);
+        Files.write(new File(sd,"0123456789abcdef.zip").toPath(),new byte[]{1});
+        java.util.List<CarUpdate.Kept> prior=CarUpdate.shelf(CarUpdate.lines(sh4)+odd.line()+"\n"+CarUpdate.lines(sh2));   // as the prefs line had them, newest first
+        java.util.List<CarUpdate.Kept> moved=CarUpdate.tidy(sd,prior,null);
+        check(moved.size()==3&&CarUpdate.newest(moved,"test").name.equals("test-1210-0a1b2c3d")&&CarUpdate.newest(moved,"stable").name.equals("v1.29.6")&&moved.get(2).name.equals("dev-build")&&fo.exists()&&zips(sd)==3,"an older app's shelf: one of each channel, the unknown one kept, stray zips gone: "+CarUpdate.lines(moved));
+        new File(sd,sh4.get(0).file()).delete();check(CarUpdate.tidy(sd,sh4,null).size()==1,"a file gone: not listed");
+        // what is fetched (owner 12-10): only a channel's kept one that is not the release's build and, for 정식, older; a channel
+        // switch fetches nothing it has
+        CarUpdate.Rel rs=rel("v1.29.6","29"),rt=rel("테스트 · 2026-12-10","3e");
+        check(rs.ch().equals("stable")&&rt.ch().equals("test")&&CarUpdate.channel("v1.29.6").equals("stable")&&CarUpdate.channel("test-1210-0a1b2c3d").equals("test")&&CarUpdate.channel("dev-build")==null,"channels by name");
+        check(CarUpdate.need(null,rs)&&CarUpdate.need(null,rt)&&!CarUpdate.need(null,null),"none kept: fetch");
+        check(!CarUpdate.need(kept("v1.29.6",6,0,"29"),rs),"the same build: not again");
+        check(!CarUpdate.need(kept("v1.29.6",6,0,"5a"),rs),"the same 정식 version in another build: not again");
+        check(!CarUpdate.need(kept("v1.29.7",6,0,"5b"),rs),"a later 정식 kept than the release: not the older one");
+        check(CarUpdate.need(kept("v1.29.5",6,0,"5c"),rs),"an older 정식 kept: fetch");
+        check(!CarUpdate.need(kept("test-1210-0a1b2c3d",6,0,"3e"),rt)&&CarUpdate.need(kept("test-1209-fedcba98",6,0,"23"),rt),"테스트: the release's build or not");
+        java.util.List<CarUpdate.Kept> both=new java.util.ArrayList<CarUpdate.Kept>();CarUpdate.put(both,kept("v1.29.6",6,0,"29"),null);CarUpdate.put(both,kept("test-1210-0a1b2c3d",6,0,"3e"),null);
+        check(both.size()==2&&!CarUpdate.need(CarUpdate.newest(both,rs.ch()),rs)&&!CarUpdate.need(CarUpdate.newest(both,rt.ch()),rt),"정식 → 테스트 → 정식: nothing fetched again");
         System.out.println("PASS: BtUpdateTest");
     }
     static final long T=1796774400L;   // 2026-12-09 00:00 UTC
@@ -273,6 +296,7 @@ public final class BtUpdateTest {
         return zip;
     }
     static CarUpdate.Kept kept(String name,int code,long built,String sha){CarUpdate.Kept k=new CarUpdate.Kept();k.name=name;k.code=code;k.built=built;k.apkSha=k.zipSha=sha.repeat(32);k.zipSize=1000;return k;}
+    static CarUpdate.Rel rel(String title,String apk){CarUpdate.Rel r=new CarUpdate.Rel();r.title=title;r.apkSha=apk.repeat(32);r.zipSha="77".repeat(32);r.zipUrl=CarUpdate.DL+"x/"+CarUpdate.ZIP;r.zipSize=1000;return r;}
     static int zips(File dir){String[] l=dir.list((d,n)->n.endsWith(".zip"));return l==null?0:l.length;}
     static String stored(File dir,java.util.List<CarUpdate.Kept> shelf,File zip,long size,String sha,String hold,java.security.PublicKey key){
         try{CarUpdate.store(dir,shelf,zip,size,sha,hold,key);return "taken";}catch(IOException e){return e.getMessage();}}

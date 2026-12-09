@@ -30,6 +30,15 @@ public final class SecondDisplayReviewTest {
         String bt=src("shared/src/com/veloster/vehicle/CarBtOut.java");
         int set=bt.indexOf("sock=s;"),chk=bt.indexOf("Thread.currentThread()!=thread)throw"),con=bt.indexOf("s.connect();");
         check(set>0&&set<chk&&chk<con,"thread checked between sock=s and connect");
+        // owner 12-10: every button that sends to the car is dimmed without a car (Sheet "⊘ ", no tap) and says 차 연결 없음;
+        // a send the link cut is 보내기 실패, never 전송됨
+        String d="apps/seconddisplay/src/com/i30pd/seconddisplay/";String ss=src(d+"SoundSheet.java"),cu=src(d+"CarUpdateUi.java"),sh=src(d+"Sheet.java");
+        check(ss.contains("if(a.link==null){items.add(\"⊘ 차로 보내기: 차 연결 없음\");acts.add(null);}"),"소리 · 플로팅: 차로 보내기 dimmed");
+        check(ma.contains("\"⊘ 지금 백업 받기: 차 연결 없음\");acts.add(link==null?null:")&&ma.contains("link!=null?\"차에 복원\":\"⊘ 차에 복원: 차 연결 없음\""),"백업 받기 · 차에 복원 dimmed");
+        check(cu.contains("else if(may&&live==null)put(it,ac,\"⊘ 차에 설치: 차 연결 없음\",null);")&&cu.contains("if(live==null)put(it,ac,\"⊘ 속도 측정: 차 연결 없음\",null);"),"차에 설치 · 속도 측정 dimmed");
+        check(sh.contains("if(off){s=s.substring(2);tap=null;}")&&sh.contains("if(off){r.setClickable(false);r.setAlpha(0.45f);}"),"Sheet: ⊘ is dim and takes no tap");
+        check(ma.contains("if(edits.offline()>0)toast(\"보내기 실패 · 연결 시 재전송\");editsChanged();linkChanged();")&&ma.contains("runOnUiThread(new Runnable(){public void run(){linkChanged();}});"),"a cut send: 보내기 실패; the buttons follow the link both ways");
+        check(cu.contains("\"보내기 실패 · 연결 시 이어서 보내기\"")&&cu.contains("else a.toast(\"보내기 실패\");"),"차 업데이트 cut: 보내기 실패");
         System.out.println("PASS SecondDisplayReviewTest: replay kept from car values, test extras gated, car lines only for a phone");
     }
 }

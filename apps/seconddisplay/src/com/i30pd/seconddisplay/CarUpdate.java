@@ -19,8 +19,9 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 /** 차 업데이트 (owner 12-09): the phone takes the release's USB update bundle (i30-usb-update.zip: the signed manifest and the
- *  dashboard APK, checked against the release's size and sha256 as the PC installer does), keeps the newest one (Kept: the
- *  list the screen shows, each against the car's build: state; store, tidy) and hands the chosen one to the car over the outlet's Bluetooth link in numbered parts (BtUpdate has the protocol and the car's half; the car checks the signature).
+ *  dashboard APK, checked against the release's size and sha256 as the PC installer does), keeps the newest one of each
+ *  channel (Kept: the list the screen shows, each against the car's build: state; store, tidy; owner 12-10: 정식 and 테스트
+ *  each their own, a channel switch fetches nothing it has) and hands the chosen one to the car over the outlet's Bluetooth link in numbered parts (BtUpdate has the protocol and the car's half; the car checks the signature).
  *  Before anything is sent the phone checks the bundle itself (extract: the manifest's signature with the update key, the
  *  dashboard in it, the APK's size and sha256) and asks the car's own rule whether this build may go onto the car's
  *  (refuse: BuildOrder): a wrong file costs a tap, not the minutes of sending it.
@@ -39,7 +40,9 @@ final class CarUpdate {
         static Rel load(String s){if(s==null)return null;String[] f=s.split("\n",-1);if(f.length<5)return null;
             Rel r=new Rel();r.title=f[0];r.apkSha=f[1];r.zipUrl=f[2];r.zipSha=f[3];
             try{r.zipSize=Long.parseLong(f[4].trim());}catch(NumberFormatException e){return null;}
-            return r.apkSha.matches("[0-9a-f]{64}")&&r.zipSha.matches("[0-9a-f]{64}")&&r.zipUrl.startsWith(DL)?r:null;}}
+            return r.apkSha.matches("[0-9a-f]{64}")&&r.zipSha.matches("[0-9a-f]{64}")&&r.zipUrl.startsWith(DL)?r:null;}
+        /** Its channel: 정식's title is its tag (v1.30.0), 테스트's "테스트 · date". */
+        String ch(){return BuildOrder.release(title)>=0?"stable":"test";}}
     static Rel parse(String json,boolean test){
         if(json==null)return null;Rel r=new Rel();
         int d=json.indexOf("\""+DASH+"\""),z=json.indexOf("\""+ZIP+"\"");if(d<0||z<0)return null;
@@ -62,9 +65,20 @@ final class CarUpdate {
             Kept k=new Kept();k.zipSha=f[0];k.apkSha=f[2];k.name=f[5];
             try{k.zipSize=Long.parseLong(f[1]);k.code=Integer.parseInt(f[3]);k.built=Long.parseLong(f[4]);}catch(NumberFormatException e){return null;}
             return k;}}
-    /** How many bundles stay on the phone (owner 12-10: the newest fetch only, a list of three was a bother); the one being
-     *  sent (hold) stays besides until the car has it. */
+    /** How many bundles of a channel stay on the phone (owner 12-10: the newest fetch only, a list of three was a bother; 정식
+     *  and 테스트 each one, so a channel switch fetches nothing it has); the one being sent (hold) stays besides until the car
+     *  has it. A bundle of neither channel (channel: null) is never pruned: what cannot be placed is not deleted. */
     static final int KEEP=1;
+    /** A build's channel by its name: "stable" (v1.30.0), "test" (test-1210-928639d0), null: neither. */
+    static String channel(String name){return BuildOrder.release(name)>=0?"stable":name!=null&&name.startsWith("test-")?"test":null;}
+    /** The channel's newest kept bundle (the shelf is newest fetch first), null: none. */
+    static Kept newest(List<Kept> shelf,String ch){for(Kept k:shelf)if(ch.equals(channel(k.name)))return k;return null;}
+    /** Whether r's bundle is to be fetched, k the channel's kept one (null: none): only when it is not that build and, by the
+     *  names where both are 정식, an older version (owner 12-10: the same version is not fetched again; a 테스트 release is
+     *  the channel's newest by its place, so another build there is the later one). */
+    static boolean need(Kept k,Rel r){
+        if(r==null)return false;if(k==null)return true;if(k.apkSha.equals(r.apkSha))return false;
+        long have=BuildOrder.release(k.name),is=BuildOrder.release(r.title);return have<0||is<0||is>have;}
     static List<Kept> shelf(String lines){List<Kept> l=new ArrayList<Kept>();if(lines!=null)for(String x:lines.split("\n")){Kept k=Kept.of(x.trim());if(k!=null)l.add(k);}return l;}
     static String lines(List<Kept> l){StringBuilder b=new StringBuilder();for(Kept k:l)b.append(k.line()).append('\n');return b.toString();}
     /** k onto the shelf, first (the same build again takes its old entry's place); what no longer has a place comes back:
@@ -74,8 +88,10 @@ final class CarUpdate {
         for(Iterator<Kept> i=shelf.iterator();i.hasNext();){Kept x=i.next();if(x.apkSha.equals(k.apkSha)){i.remove();if(!x.zipSha.equals(k.zipSha))out.add(x);}}
         shelf.add(0,k);out.addAll(prune(shelf,hold));
         return out;}
-    static List<Kept> prune(List<Kept> shelf,String hold){List<Kept> out=new ArrayList<Kept>();
-        for(int i=shelf.size()-1;i>=KEEP;i--)if(!shelf.get(i).apkSha.equals(hold))out.add(shelf.remove(i));
+    /** Each channel down to its KEEP newest (hold's and those of no channel stay); what goes comes back. */
+    static List<Kept> prune(List<Kept> shelf,String hold){List<Kept> out=new ArrayList<Kept>();Map<String,Integer> n=new HashMap<String,Integer>();
+        for(Iterator<Kept> i=shelf.iterator();i.hasNext();){Kept k=i.next();String c=channel(k.name);if(c==null)continue;
+            int m=n.containsKey(c)?n.get(c):0;n.put(c,m+1);if(m>=KEEP&&!k.apkSha.equals(hold)){i.remove();out.add(k);}}
         return out;}
     /** A fetched zip onto the shelf in dir, only once it is whole (size and sha256: the release's) and reads (extract); then
      *  what has no place goes, files too. Not whole or not readable: that zip goes, it throws, and the shelf and its files
@@ -90,8 +106,9 @@ final class CarUpdate {
         List<Kept> l=new ArrayList<Kept>(shelf);
         for(Kept x:put(l,k,hold))if(!x.file().equals(k.file()))new File(dir,x.file()).delete();
         return l;}
-    /** The shelf as its files are (an entry whose file is gone or cut: dropped), down to KEEP (+ hold), and the zips in dir
-     *  no entry names deleted (an app before 0.37 kept three; bundle.zip, the app before 0.22's, is read at the start). */
+    /** The shelf as its files are (an entry whose file is gone or cut: dropped), each channel down to KEEP (+ hold), and the
+     *  zips in dir no entry names deleted (an app before 0.37 kept three, 0.37 one of either channel: each entry goes to its
+     *  channel by its name; bundle.zip, the app before 0.22's, is read at the start). */
     static List<Kept> tidy(File dir,List<Kept> shelf,String hold){
         List<Kept> l=new ArrayList<Kept>();for(Kept k:shelf)if(new File(dir,k.file()).length()==k.zipSize)l.add(k);
         prune(l,hold);

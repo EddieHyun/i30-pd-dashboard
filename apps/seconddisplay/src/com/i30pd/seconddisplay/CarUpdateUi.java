@@ -12,10 +12,12 @@ import java.util.Locale;
 import java.util.Map;
 
 /** 설정 → 업데이트, the car's rows (CarUpdate; owner 12-09: for someone who sees it the first time). On top the order in one
- *  line (받기 → 차량으로 보내기 → 정차 시 설치) and the car's build; then the bundle kept on the phone (the newest: CarUpdate.KEEP,
- *  and the one being sent while it is),
- *  each with its name, commit time, size and what it is to the car (차에 설치됨, 새 버전, 다른 버전, 이전 버전: CarUpdate.state, the
- *  car's own rule), and under one that may go a single button, 차량으로 설치 파일 보내기. The button reads the bundle again
+ *  line (차에 연결 → 차에 설치 → 차 화면 확인) and the car's build; then the bundles kept on the phone, the chosen channel's first
+ *  (the newest of each channel: CarUpdate.KEEP, and the one being sent while it is; owner 12-10: a channel switch fetches
+ *  nothing it has), each with its name, channel, commit time, size and what it is to the car (차에 설치됨, 새 버전, 다른 버전, 이전
+ *  버전, 저장됨 before a car was seen: CarUpdate.state, the car's own rule), a fetch under way as 받는 중 n %, and under one that
+ *  may go a single button, 차에 설치, with what it does under it (블루투스 전송 · 정차 시 차 화면에서 확인); no car on the link:
+ *  the button dimmed, 차 연결 없음 (owner 12-10). The button reads the bundle again
  *  (CarUpdate.extract: signed manifest, the dashboard in it, the APK's sha256) and asks once (confirm: the car's build → the
  *  one to send); then the parts over Bluetooth with %, KB/s and the time left in the button's place, and what the car says
  *  (정차 시 설치, 차 화면에서 설치 확인, 설치됨, 실패 · why). A send cut by the link goes on by itself when the car is back.
@@ -56,7 +58,6 @@ final class CarUpdateUi {
     }
 
     private File dir(){return new File(a.getExternalFilesDir(null),"carupdate");}
-    private CarUpdate.Kept kept(CarUpdate.Rel r){if(r!=null)for(CarUpdate.Kept k:shelf)if(k.zipSha.equals(r.zipSha))return k;return null;}
     /** The car as it is now, else as it was when last seen (prefs car_last: app, code, built, apk). */
     private Map<String,String> seen(){Map<String,String> c=car;if(c!=null)return c;
         String[] f=a.prefs.getString("car_last","").split("\n");if(f.length<4)return null;
@@ -68,6 +69,9 @@ final class CarUpdateUi {
     private boolean wifi(){try{android.net.ConnectivityManager m=(android.net.ConnectivityManager)a.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
         return a.online()&&!m.isActiveNetworkMetered();}catch(RuntimeException e){return false;}}
     private static String at(long ms){return new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(ms));}
+    /** The channel's name on the screen. */
+    private static String chName(String ch){return ch==null?"기타":ch.equals("test")?"테스트":"정식";}
+    private CarUpdate.Kept keptFor(CarUpdate.Rel r){return r==null?null:CarUpdate.newest(shelf,r.ch());}
     private String offlineText(){long t=a.prefs.getLong("car_rel_at",0);return "오프라인"+(t>0?" · 마지막 확인 "+at(t):"");}
 
     /** An {"up"} line (reader thread). */
@@ -90,7 +94,7 @@ final class CarUpdateUi {
      *  never offline. */
     void auto(){
         if(relFile!=null||!wifi())return;
-        if(System.currentTimeMillis()-a.prefs.getLong("car_rel_at",0)<AUTO_MS&&(kept(rel)!=null||onCar(rel)))return;
+        if(System.currentTimeMillis()-a.prefs.getLong("car_rel_at",0)<AUTO_MS&&(!CarUpdate.need(keptFor(rel),rel)||onCar(rel)))return;
         check(false);
     }
 
@@ -102,21 +106,25 @@ final class CarUpdateUi {
     void rows(List<String> it,List<Runnable> ac){
         final Map<String,String> live=car,c=seen();final CarUpdate.Rel r=rel;final boolean busy=busy();final String j=job;
         put(it,ac,"## 차 앱 업데이트",null);
-        put(it,ac,"ⓘ 받기 → 차량으로 보내기 → 정차 시 설치",null);
+        put(it,ac,"ⓘ 차에 연결 → 차에 설치 → 차 화면 확인",null);
         put(it,ac,"ⓘ 차 앱 버전 "+(c==null?"—":c.get("app")+when(num(c,"built")))+(live==null?" · 연결 안 됨":""),null);
         List<CarUpdate.Kept> l=shelf;
         String u=live==null?null:live.get("up");final boolean held=u!=null&&(u.equals("check")||u.equals("park")||u.equals("ask")||u.equals("install"));   // the car has one to install: no other goes until it is done (the 차: row says where it stands)
-        if(busy&&"fetch".equals(j))put(it,ac,progress(),null);
-        else if(l.isEmpty())put(it,ac,"ⓘ 저장된 버전 없음 · "+(a.online()||relFile!=null?"Wi-Fi에서 자동 받기":"오프라인"),null);
-        for(final CarUpdate.Kept k:l){int st=CarUpdate.state(c,k);boolean may=st==CarUpdate.NEW;   // owner 12-09: a button only for a later build; 다른 버전 (order unknown) is shown, not offered
-            put(it,ac,k.name+"\n"+(k.built>0?at(k.built*1000)+" · ":"")+String.format(Locale.US,"%.1f MB",k.zipSize/1048576.0)+": "+STATE[st],null);
-            if(busy&&k.apkSha.equals(j)){
-                put(it,ac,progress(),up.running?new Runnable(){public void run(){
-                    a.dlg("보내기 중지").setMessage("보낸 부분은 차에 남음 · 다시 누르면 이어서 보내기").setPositiveButton("중지",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){up.stop=true;resume=false;}}).setNegativeButton("취소",null).show();}}:null);
-                if(up.gapN>0)put(it,ac,"수신 간격: "+up.gaps(),null);}
-            else if(may&&!busy&&!held&&live!=null)put(it,ac,"▶ 차량으로 설치 파일 보내기",new Runnable(){public void run(){ask(k);}});
-            else if(may&&live==null)put(it,ac,"ⓘ 차 연결 후 보내기",null);}
-        if(!busy&&r!=null&&kept(r)==null&&!onCar(r))put(it,ac,"새 버전 받기: "+r.title+String.format(Locale.US," · %.1f MB",r.zipSize/1048576.0),new Runnable(){public void run(){prefetch(r);}});   // not fetched by itself (mobile data, a fetch that failed)
+        String mine=test()?"test":"stable";boolean fetching=busy&&"fetch".equals(j);
+        if(l.isEmpty()&&!fetching&&(r==null||onCar(r)))put(it,ac,"ⓘ 저장된 버전 없음 · "+(a.online()||relFile!=null?"Wi-Fi에서 자동 받기":"오프라인"),null);
+        for(String ch:new String[]{mine,mine.equals("test")?"stable":"test",null}){   // the chosen channel first, the other's kept one still offered (no internet: what is kept is all there is)
+            for(final CarUpdate.Kept k:l){if(ch==null?CarUpdate.channel(k.name)!=null:!ch.equals(CarUpdate.channel(k.name)))continue;
+                int st=CarUpdate.state(c,k);boolean may=st==CarUpdate.NEW;   // owner 12-09: a button only for a later build; 다른 버전 (order unknown) is shown, not offered
+                put(it,ac,k.name+"\n"+chName(ch)+" · "+(k.built>0?at(k.built*1000)+" · ":"")+String.format(Locale.US,"%.1f MB",k.zipSize/1048576.0)+": "+STATE[st],null);
+                if(busy&&k.apkSha.equals(j)){
+                    put(it,ac,progress(),up.running?new Runnable(){public void run(){
+                        a.dlg("보내기 중지").setMessage("보낸 부분은 차에 남음 · 다시 누르면 이어서 보내기").setPositiveButton("중지",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){up.stop=true;resume=false;}}).setNegativeButton("취소",null).show();}}:null);
+                    if(up.gapN>0)put(it,ac,"수신 간격: "+up.gaps(),null);}
+                else if(may&&live==null)put(it,ac,"⊘ 차에 설치: 차 연결 없음",null);
+                else if(may&&!busy&&!held)put(it,ac,"▶ 차에 설치\n블루투스 전송 · 정차 시 차 화면에서 확인",new Runnable(){public void run(){ask(k);}});}
+            if(ch==null||r==null||!ch.equals(r.ch()))continue;
+            if(fetching&&ch.equals(fetchCh))put(it,ac,r.title+"\n"+chName(ch)+String.format(Locale.US," · %.1f MB",r.zipSize/1048576.0)+": "+up.phase+(up.size>0?" "+up.have*100/up.size+" %":""),null);
+            else if(!busy&&CarUpdate.need(keptFor(r),r)&&!onCar(r))put(it,ac,r.title+"\n"+chName(ch)+String.format(Locale.US," · %.1f MB",r.zipSize/1048576.0)+": 새 버전 받기",new Runnable(){public void run(){prefetch(r);}});}   // not fetched by itself (mobile data, a fetch that failed)
         String s=live==null?null:carState(live);
         if(s!=null)put(it,ac,"차: "+s,"recv".equals(live.get("up"))&&!busy?new Runnable(){public void run(){again();}}:null);
         // 설치됨 <build>: that build's own 업데이트 내역, kept when it was sent (the summaries inside the bundle's APK, the car's section)
@@ -130,7 +138,8 @@ final class CarUpdateUi {
         put(it,ac,"새 버전 확인: "+(relChecking?"확인 중":relState!=null?relState:t>0?at(t):"지금 확인"),new Runnable(){public void run(){check(true);}});
         put(it,ac,"차 채널: "+(test()?"테스트":"정식"),new Runnable(){public void run(){
             a.prefs.edit().putString("car_ch",test()?"stable":"test").remove("car_rel").apply();rel=null;check(true);}});
-        put(it,ac,"속도 측정: "+(busy&&"probe".equals(j)?progress():speed==null?"1 MB 왕복":speed),new Runnable(){public void run(){probe();}});
+        if(live==null)put(it,ac,"⊘ 속도 측정: 차 연결 없음",null);
+        else put(it,ac,"속도 측정: "+(busy&&"probe".equals(j)?progress():speed==null?"1 MB 왕복":speed),new Runnable(){public void run(){probe();}});
     }
     private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
     /** The work under way in a few words: its phase, % once its size is known, KB/s, the time left. */
@@ -164,21 +173,23 @@ final class CarUpdateUi {
                 rel=got=r;a.prefs.edit().putString("car_rel",r.save()).putLong("car_rel_at",System.currentTimeMillis()).apply();}
             catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"car release: "+e);relState=manual?"확인 실패":null;}
             finally{relChecking=false;refresh();}
-            if(got!=null&&kept(got)==null&&!onCar(got)&&(manual||wifi()))prefetch(got);}}.start();
+            if(got!=null&&CarUpdate.need(keptFor(got),got)&&!onCar(got)&&(manual||wifi()))prefetch(got);}}.start();
     }
     /** The bundle onto the phone, kept for sending without internet. */
     private void prefetch(final CarUpdate.Rel r){
         a.runOnUiThread(new Runnable(){public void run(){
-            if(busy())return;up.stop=false;
+            if(busy())return;up.stop=false;fetchCh=r.ch();
             go("fetch",new Thread("car-prefetch"){public void run(){
                 try{fetch(r);msg=null;}
                 catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"car bundle: "+e);msg=a.online()?"받기 실패 · "+e.getMessage():offlineText();}
                 finally{refresh();}}});}});
     }
-    /** 차량으로 설치 파일 보내기: the kept bundle read and checked again, then the question. */
+    /** The channel of the fetch under way. */
+    private volatile String fetchCh;
+    /** 차에 설치: the kept bundle read and checked again, then the question. */
     private void ask(final CarUpdate.Kept k){
         Log.i(MainActivity.TAG,"BTUP send tapped: "+k.name+(busy()?" · busy "+job:"")+(a.link==null?" · no link":""));
-        if(busy())return;if(a.link==null){a.toast("연결 안 됨");return;}
+        if(busy())return;if(a.link==null){a.toast("차 연결 없음");return;}
         msg=null;up.stop=false;up.phase="확인 중";up.size=0;up.kbs=0;
         go(k.apkSha,new Thread("car-ask"){public void run(){
             try{confirm(CarUpdate.extract(new File(dir(),k.file()),dir(),key()));}
@@ -203,14 +214,14 @@ final class CarUpdateUi {
                 +"\n→ "+com.veloster.vehicle.PhoneText.tr("보낼 버전")+" "+b.name+when(b.built)
                 +"\n"+String.format(Locale.US,"%.1f MB · ",b.size/1048576.0)+(no!=null?com.veloster.vehicle.PhoneText.tr("보낼 수 없음")+" · "+com.veloster.vehicle.PhoneText.tr(no):com.veloster.vehicle.PhoneText.tr("블루투스로 전송 · 정차 시 차에서 설치"));
             Log.i(MainActivity.TAG,"BTUP ask: "+m.replace('\n',' ')+" · versionCode "+b.code);
-            Sheet s=a.dlg("차량으로 설치 파일 보내기").setMessage(m).setNegativeButton(no!=null?"닫기":"취소",null);
+            Sheet s=a.dlg("차에 설치").setMessage(m).setNegativeButton(no!=null?"닫기":"취소",null);
             if(no==null)s.setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(b);}});
             s.show();}});
     }
     /** The checked bundle (confirm's, or the one a cut link left: lastPicked) in parts. Never past the car's rule, the resume
      *  by itself neither. */
     void send(final CarUpdate.Bundle picked){
-        if(busy()||picked==null)return;if(a.link==null){a.toast("연결 안 됨");return;}
+        if(busy()||picked==null)return;if(a.link==null){a.toast("차 연결 없음");return;}
         String no=CarUpdate.refuse(car,picked);if(no!=null){sent();msg="보낼 수 없음 · "+no;refresh();return;}
         msg=null;up.stop=false;
         if(picked.changes==null)a.prefs.edit().remove("car_news").remove("car_news_for").apply();
@@ -224,7 +235,7 @@ final class CarUpdateUi {
                 sent();up.note(k,"phone rtt "+a.rtt+" ms");
                 Log.i(MainActivity.TAG,"BTUP car says "+st);}
             catch(CarUpdate.Refused e){sent();msg="거부 · "+e.getMessage();picked.apk.delete();}
-            catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);msg=up.stop?"중지됨 · 보낸 부분은 차에 남음":a.link==null?"연결 끊김 · 연결 시 이어서 보내기":"실패 · "+e.getMessage();if(up.stop)sent();}
+            catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);msg=up.stop?"중지됨 · 보낸 부분은 차에 남음":a.link==null?"보내기 실패 · 연결 시 이어서 보내기":"보내기 실패 · "+e.getMessage();if(up.stop)sent();else a.toast("보내기 실패");}   // owner 12-10: a cut send is never shown as sent
             catch(InterruptedException e){sent();}
             finally{refresh();}}});
     }
@@ -271,7 +282,7 @@ final class CarUpdateUi {
 
     /** 속도 측정 (1 MB each way): the screen, prefs, the phone's log and the car's. */
     void probe(){
-        if(busy())return;final Transport.Link l=a.link;if(l==null){a.toast("연결 안 됨");return;}
+        if(busy())return;final Transport.Link l=a.link;if(l==null){a.toast("차 연결 없음");return;}
         up.stop=false;
         go("probe",new Thread("car-probe"){public void run(){
             try{CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("중지됨");l.send(line);}};

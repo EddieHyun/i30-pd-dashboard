@@ -73,7 +73,8 @@ final class SoundSheet {
     void headRows(List<String> items,List<Runnable> acts){
         final int n=changed().size();
         items.add("ⓘ "+tr(a.cfg.car.isEmpty()?"차 설정 수신 전 · 기본값으로 시작":"차 설정값으로 시작"));acts.add(null);
-        items.add((n>0?"▶ ":"")+"차로 보내기: "+(n>0?String.valueOf(n):"없음"));acts.add(new Runnable(){public void run(){if(n>0){send();open();}}});
+        if(a.link==null){items.add("⊘ 차로 보내기: 차 연결 없음");acts.add(null);}   // owner 12-10: no car, no send that looks sent
+        else{items.add((n>0?"▶ ":"")+"차로 보내기: "+(n>0?String.valueOf(n):"없음"));acts.add(new Runnable(){public void run(){if(n>0){send();open();}}});}
         items.add("변경 취소");acts.add(new Runnable(){public void run(){if(n>0){draft=null;open();}}});
     }
     private void row(List<String> items,List<Runnable> acts,final SoundSettings.Row r,Map<String,Object> d){
