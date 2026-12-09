@@ -29,7 +29,7 @@ public final class EditsTest {
         for(String l:out){String ack=RemoteEdits.edit(l,car);if(ack!=null){f.feed(ack);check(f.kind==Frame.ACK,"ack parsed");e.ack(f.ack);}}
         check(MaintItems.load(car.store(),MaintItems.Id.OIL).km==51500,"the newer oil edit saved");
         check(e.pending.size()==1&&e.pending.get(0).waiting,"the theme waits (driving)");
-        check(e.results.get(0).startsWith("theme")&&e.results.get(1).contains("거절")&&e.results.get(1).contains("계기판"),"results: "+e.results);
+        check(e.results.get(0).startsWith("theme")&&e.results.get(1).contains("거부")&&e.results.get(1).contains("계기판"),"results: "+e.results);
         // the link drops, comes back: the waiting one goes again; the car stops and applies it
         e.offline();check(e.due().isEmpty(),"away again: nothing");
         f.feed(RemoteEdits.line(car,CarOutlet.SYNC));e.car(f.maint);out=e.due();check(out.size()==1,"the waiting theme again");

@@ -68,7 +68,7 @@ public final class Edits {
             if(state.equals("waiting")){e.waiting=true;result(e.what+": 정차 시 적용");return;}
             i.remove();
             result(e.what+": "+(state.equals("saved")?"저장됨 · 폰 값":state.equals("applied")?"적용됨 · 폰 값"
-                :state.equals("older")?"차 값 유지 · 차 수정이 최신":"거절 · "+why));
+                :state.equals("older")?"차 값 유지 · 차 수정이 최신":"거부 · "+why));
             return;}
     }
     private void result(String s){results.add(0,s);while(results.size()>8)results.remove(results.size()-1);}

@@ -25,7 +25,7 @@ import java.io.InputStreamReader;
  *  before a button is pressed. The records live in files/report (Report: bounded, the oldest first out). */
 final class ReportUi {
     private ReportUi(){}
-    static final String APP="폰 앱";
+    static final String APP="i30 보조화면";
     static File dir(Context c){return new File(c.getFilesDir(),"report");}
     static String version(Context c){
         try{android.content.pm.PackageInfo p=c.getPackageManager().getPackageInfo(c.getPackageName(),0);return p.versionName+" ("+p.versionCode+")";}
@@ -59,7 +59,7 @@ final class ReportUi {
         LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
         final EditText note=new EditText(a);note.setHint("설명 (선택)");note.setSingleLine(true);box.addView(note);
         final TextView pre=new TextView(a);pre.setTextSize(11);pre.setTypeface(android.graphics.Typeface.MONOSPACE);pre.setPadding(0,(int)(12*dp),0,0);box.addView(pre);
-        Sheet s=new Sheet(a,"문제 알리기").setMessage(head).setView(box).setNegativeButton("닫기",null)
+        Sheet s=new Sheet(a,"문제 신고").setMessage(head).setView(box).setNegativeButton("닫기",null)
             .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(a,note.getText().toString().trim(),text);}});
         if(Report.formReady())s.setNeutralButton("다른 방법",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){share(a,note.getText().toString().trim(),text);}});
         Dialog d=s.show();
@@ -82,7 +82,7 @@ final class ReportUi {
         try{File d=new File(a.getExternalFilesDir(null),"export");d.mkdirs();File f=new File(d,"i30pd_phone_report.txt");   // one file, written over each time
             Report.write(f,(note.isEmpty()?"":"설명: "+Report.mask(note)+"\n")+text);
             Uri u=Uri.parse("content://"+ShareProvider.AUTH+"/export/"+f.getName());
-            Intent i=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 폰 앱 기록").putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent i=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 보조화면 기록").putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             i.setClipData(android.content.ClipData.newRawUri("",u));   // the chooser passes the read grant on only through ClipData
             a.startActivity(Intent.createChooser(i,PhoneText.tr("공유")));}
         catch(IOException|RuntimeException e){toast(a.getApplicationContext(),"공유 실패");}

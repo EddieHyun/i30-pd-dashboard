@@ -2,7 +2,7 @@
   i30 PD 대시보드 창 설치기 — Windows. 사용자는 ZIP 맨 위의 "i30 PD 설치.cmd"를 더블클릭한다(이 파일은 그 옆 files 폴더, 원작 installer/gui.ps1을 옮겨 고친 것).
   창 하나(번호 입력·Enter 없음)에서 단추를 누르면 같은 폴더의 install.ps1을 -Gui로 숨은 창에서 돌리고 그 출력을 줄 단위로
   기록 칸에 보여 준다. 설치 규칙은 모두 install.ps1에 있고 이 파일은 화면만 맡는다. 콘솔 설치기(files 폴더의 설치.cmd 등)는 그대로 둔다.
-  콘솔 번호 → 단추: 1) 안정화·2) 테스트 = [받을 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추,
+  콘솔 번호 → 단추: 1) 정식·2) 테스트 = [받을 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추,
   삭제.cmd = [삭제], 6) = [USB 업데이트 메모리 만들기](-UsbStick, 고른 버전), 7)·8) = [계기판 띄우기]·[내 앱 띄우기](-Launch dash|hub). 새 설치기: 창이 뜨면 install.ps1 -CheckUpdate를 숨은 창에서 돌려 '@@UPDATE <버전>'이 오면 [업데이트]를
   보이고, 누르면 -Gui -Update가 설치기 파일을 바꾼 뒤 '@@OPEN <새 i30 PD 설치.cmd>'를 알린다. 이 창은 그것을 열고 닫힌다.
   install.ps1 -Gui 상태 줄: @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(예/아니오 창 → y/n을 표준 입력으로)  @@FILE <경로>
@@ -31,7 +31,7 @@ if(Test-Path -LiteralPath $Script){
   $src = [IO.File]::ReadAllText($Script)
   $v = ([regex]::Match($src, "\`$InstallerVersion = '([^']+)'")).Groups[1].Value
   $c = ([regex]::Match($src, "\`$InstallerChannel = '([^']+)'")).Groups[1].Value
-  $verText = "설치기 $v · " + $(if($c -eq 'test'){ '테스트 채널(test 사전 배포에서 새 설치기를 찾습니다)' } else { '안정화 채널' })
+  $verText = "설치기 $v · " + $(if($c -eq 'test'){ '테스트 채널(test 사전 배포에서 새 설치기를 찾습니다)' } else { '정식 채널' })
 }
 
 $font = New-Object System.Drawing.Font('Malgun Gothic', 10)
@@ -90,7 +90,7 @@ Row $steps
 
 # 받을 버전 (콘솔 1·2번)
 $chGroup = New-Box '받을 버전 ([설치]와 [USB 업데이트 메모리 만들기]에 쓰입니다)'; $chFlow = New-Flow
-$stable = New-Object System.Windows.Forms.RadioButton; $stable.Text = '안정화 (권장) — 실차에서 확인된 버전'; $stable.AutoSize = $true; $stable.Checked = $true
+$stable = New-Object System.Windows.Forms.RadioButton; $stable.Text = '정식 (권장) — 실차에서 확인된 버전'; $stable.AutoSize = $true; $stable.Checked = $true
 $test = New-Object System.Windows.Forms.RadioButton; $test.Text = '테스트 — 새 기능, 아직 실차 검증 전'; $test.AutoSize = $true
 $chFlow.Controls.Add($stable); $chFlow.Controls.Add($test); $chGroup.Controls.Add($chFlow)
 if($env:VN_GUI_CHANNEL -eq 'test'){ $test.Checked = $true }
