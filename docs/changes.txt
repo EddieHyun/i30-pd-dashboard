@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1210a] 2026-12-10
+내 앱 1.50: 시험 핫스팟 · 실행 실패 · 진단 기록 문구 짧게 | My Apps 1.50: shorter hotspot test, launch and log messages
+플로팅 다이얼(세로 캡슐 부스트 등): 그리기 가볍게 | Floating dials (capsule boost and others): lighter drawing
+택시 · 전체 조망 · 게이지 · 그래프 화면: 그리기 가볍게 | Taxi, Overview, Gauges, Graphs: lighter drawing
+
 [car test-1209o] 2026-12-09
 문구 정리: 긴 안내 문장 → 짧은 말 (32곳) | Wording: long sentences → short phrases (32 places)
 영어: 기록 없음 = No records yet (드래그 · 정비) | English: "No records yet" on Drag and Maintenance
