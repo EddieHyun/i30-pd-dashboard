@@ -586,7 +586,7 @@ public final class HubActivity extends Activity {
                     }
                 }
                 RadioTrial control=new RadioTrial(radio,store,clock);result=start?control.start(config):control.restore();
-            }catch(Exception e){result=UiText.t("처리 실패: ")+e.getClass().getSimpleName()+UiText.t(". 백업이 남아 있으면 원상복구하세요.");Log.e(TAG,"operation failed: "+e.getClass().getSimpleName());}
+            }catch(Exception e){result=UiText.t("처리 실패: ")+e.getClass().getSimpleName()+UiText.t(" · 백업 남았으면 원상복구");Log.e(TAG,"operation failed: "+e.getClass().getSimpleName());}
             final String answer=result;busy=false;
             runOnUiThread(new Runnable(){public void run(){if(!isFinishing()){render();new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}}});
         }},"vn-radio-trial").start();
