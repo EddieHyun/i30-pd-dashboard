@@ -1061,11 +1061,11 @@ public final class PitRenderer {
     /** Left-aligned numeric readout with a fixed digit cell, so a narrow 1 in the middle does not shift the other digits (no jitter). */
     private void fittedNumber(Canvas c,String s,float x,float y,float size,float width,int color){
         float[] d=digitW.of(paint,size,false);float dw=d[10];
-        float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?dw:paint.measureText(String.valueOf(ch));}
+        float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?dw:NumText.advance(paint,ch);}
         if(total>width&&total>0){d=digitW.of(paint,size*width/total,false);dw=d[10];}
         paint.setColor(T(color));float cx=x;
-        for(int k=0;k<s.length();k++){char ch=s.charAt(k);String g=String.valueOf(ch);
-            if(ch>='0'&&ch<='9'){c.drawText(g,cx+(dw-d[ch-'0'])/2,y,paint);cx+=dw;}else{float gw=paint.measureText(g);c.drawText(g,cx,y,paint);cx+=gw;}}
+        for(int k=0;k<s.length();k++){char ch=s.charAt(k);String g=NumText.str(ch);
+            if(ch>='0'&&ch<='9'){c.drawText(g,cx+(dw-d[ch-'0'])/2,y,paint);cx+=dw;}else{float gw=NumText.advance(paint,ch);c.drawText(g,cx,y,paint);cx+=gw;}}
     }
     private void ellipsis(Canvas c,String s,float x,float y,float size,float width,int color){
         paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);
@@ -1283,10 +1283,10 @@ public final class PitRenderer {
     /** Centered numeric readout with a fixed digit cell, so a narrow 1 does not make the whole value jitter (F1 RPM/speed). */
     private void centeredNumber(Canvas c,String s,float cx,float y,float size,int color,boolean bold){
         paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);paint.setColor(T(color));paint.setTextAlign(Paint.Align.LEFT);
-        float dw=0;for(char d='0';d<='9';d++)dw=Math.max(dw,paint.measureText(String.valueOf(d)));
-        float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?dw:paint.measureText(String.valueOf(ch));}
+        float dw=0;for(char d='0';d<='9';d++)dw=Math.max(dw,NumText.advance(paint,d));
+        float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?dw:NumText.advance(paint,ch);}
         float x=cx-total/2;
-        for(int k=0;k<s.length();k++){char ch=s.charAt(k);String g=String.valueOf(ch);float gw=paint.measureText(g);
+        for(int k=0;k<s.length();k++){char ch=s.charAt(k);String g=NumText.str(ch);float gw=NumText.advance(paint,ch);
             if(ch>='0'&&ch<='9'){c.drawText(g,x+(dw-gw)/2,y,paint);x+=dw;}else{c.drawText(g,x,y,paint);x+=gw;}}
     }
     // F1 accelerator card: big pedal number (signal 9), with the actual throttle plate (TPS) beside it.

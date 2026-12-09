@@ -50,6 +50,10 @@ public final class NumText {
         if(ch>=128)return p.measureText(String.valueOf(ch));
         float w=c.w[ch];if(w<0)c.w[ch]=w=p.measureText(CH[ch]);return w;
     }
+    /** One glyph's own advance at p's face / size, cached like the digits (fittedNumber's '.', '-', ' '). */
+    static float advance(Paint p,char ch){return own(cell(p),p,ch);}
+    /** The one-char String, shared for ASCII (no allocation in a frame). */
+    static String str(char ch){return ch<128?CH[ch]:String.valueOf(ch);}
     /** The width the glyph takes in the layout: the digit or sign cell, else its own advance. */
     private static float slot(Cell c,Paint p,char ch){return ch>='0'&&ch<='9'?c.digit:sign(ch)?c.sign:own(c,p,ch);}
     /** Width draw() gives s: the run in cells, the rest as measured. */
