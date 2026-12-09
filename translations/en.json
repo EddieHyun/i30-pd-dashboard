@@ -326,6 +326,7 @@
   "흡기온": "Intake",
   "점화시기": "Timing",
   "계기판": "Dashboard",
+  "계기판(%2$,d km)보다 큼: %1$,d km": "More than the dashboard (%2$,d km): %1$,d km",
   "계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard": "Open dashboard; long-press for My Apps; drag to move",
   "조수석 문": "Passenger door",
   "트렁크": "Trunk",

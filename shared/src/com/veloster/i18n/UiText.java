@@ -370,6 +370,7 @@ public final class UiText {
         EN.put("계기판 열기","Open the dashboard");
         EN.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","Open dashboard; long-press for My Apps; drag to move");
         EN.put("계기판 화면","Dashboard screen");
+        EN.put("계기판(%2$,d km)보다 큼: %1$,d km","More than the dashboard (%2$,d km): %1$,d km");
         EN.put("계기판과 통신 끊김","Lost communication with instrument cluster");
         EN.put("계기판에서 MODE로 열 앱","App that MODE opens from the dashboard");
         EN.put("계기판에서 숨김","Hide on the dashboard");

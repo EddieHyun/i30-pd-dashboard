@@ -13,6 +13,14 @@ import java.util.regex.Pattern;
 public final class PhoneTextTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static boolean korean(String s){for(char c:s.toCharArray())if(c>=0xac00&&c<=0xd7a3)return true;return false;}
+    /** The source without comments, its strings and chars kept whole (the "https://" in a literal is not a comment: cutting
+     *  there turned the quotes after it inside out, and the scan missed the texts below it). */
+    static String code(String src){
+        Matcher m=Pattern.compile("(?s)(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')|/\\*.*?\\*/|//[^\\n]*").matcher(src);
+        StringBuffer b=new StringBuffer();
+        while(m.find())m.appendReplacement(b,m.group(1)!=null?Matcher.quoteReplacement(m.group(1)):"");
+        return m.appendTail(b).toString();
+    }
     public static void main(String[] a)throws Exception{
         UiText.configure("en","en");
         check(PhoneText.tr("## 연결 · 기록").equals("## Connection · Records"),"heading split: "+PhoneText.tr("## 연결 · 기록"));
@@ -31,10 +39,15 @@ public final class PhoneTextTest {
         Pattern lit=Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"");List<String> bad=new ArrayList<String>();int n=0;
         for(String dir:new String[]{"apps/seconddisplay/src/com/i30pd/seconddisplay","apps/seconddisplay/src/com/veloster/vehicle"})
             for(File f:new File(dir).listFiles()){if(!f.getName().endsWith(".java"))continue;
-                String src=new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8).replaceAll("(?s)/\\*.*?\\*/","").replaceAll("//[^\n]*","");
+                String src=code(new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8));
                 Matcher m=lit.matcher(src);
-                while(m.find()){String s=m.group(1).replace("\\n","\n");if(!korean(s)||s.contains("%"))continue;   // a format string: its result is checked by its parts
-                    n++;String t=PhoneText.tr(s.trim());if(korean(t))bad.add(f.getName()+": "+s+" -> "+t);}}
+                while(m.find()){String s=m.group(1).replace("\\n","\n");if(!korean(s))continue;
+                    n++;String t;
+                    if(s.contains("%")){   // a format string: translated whole (tr before format), else its result by parts, numbers in
+                        if(!UiText.t(s).equals(s))continue;
+                        t=PhoneText.tr(s.replaceAll("%(\\d+\\$)?[-+,0 #]*\\d*(\\.\\d+)?[dfsx]","12").replace("%%","%").trim());}
+                    else t=PhoneText.tr(s.trim());
+                    if(korean(t))bad.add(f.getName()+": "+s+" -> "+t);}}
         // a Korean literal joined to a value inside t() / panel(): UiText.t looks the whole text up, so "타이어 · "+unit never translates
         Pattern join=Pattern.compile("(?:\\bt\\(|\\bpanel\\(c,[^\"(]*?)\\s*\"[^\"]*[\\uac00-\\ud7a3][^\"]*\"\\s*\\+");
         for(String dir:new String[]{"apps/seconddisplay/src/com/i30pd/seconddisplay","apps/seconddisplay/src/com/veloster/vehicle"})
