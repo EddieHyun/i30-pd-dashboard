@@ -943,7 +943,7 @@ public final class MainActivity extends Activity {
         catch(RuntimeException e){bonding=null;pairNote="페어링 실패";}
         connectChanged();
     }
-    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();if(art!=null)art.auto();if(online())ReportUi.flush(MainActivity.this);}};
+    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();if(art!=null){art.auto();art.again();}if(online())ReportUi.flush(MainActivity.this);}};
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
     private volatile boolean checking;private android.app.Dialog updDlg;private Thread updGet;
