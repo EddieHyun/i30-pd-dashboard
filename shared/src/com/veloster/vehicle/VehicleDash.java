@@ -531,6 +531,21 @@ public final class VehicleDash extends View implements Runnable {
         return new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("업데이트 내역")+" · "+renderer.appVersion).setView(scroll)
             .setPositiveButton(UiText.t("닫기"),null).show();
     }
+    /** 앱 정보 · 라이선스 (AppInfo, owner 12-09): this app, the original and the fork, what the APK carries, the MIT text; scrolls. */
+    private void aboutShow(){
+        boolean ko="ko".equals(UiText.language());float dp=activity.getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout list=new android.widget.LinearLayout(activity);list.setOrientation(android.widget.LinearLayout.VERTICAL);
+        list.setPadding((int)(18*dp),0,(int)(18*dp),(int)(10*dp));
+        for(String[] ln:AppInfo.lines(false,ko,activity.getApplicationInfo().loadLabel(activity.getPackageManager())+" "+renderer.appVersion)){
+            char k=ln[0].charAt(0);android.widget.TextView t=new android.widget.TextView(activity);t.setText(ln[1]);
+            t.setTextSize(k==AppInfo.TEXT||k==AppInfo.LINK?13:k==AppInfo.DETAIL?15:16);
+            t.setTextColor(k==AppInfo.HEAD||k==AppInfo.LINK?0xff90a4ae:k==AppInfo.TEXT?0xffc8d0d4:0xffffffff);
+            if(k==AppInfo.HEAD||k==AppInfo.NAME)t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            if(k==AppInfo.TEXT)t.setTypeface(android.graphics.Typeface.MONOSPACE);
+            t.setPadding(0,(int)((k==AppInfo.HEAD?16:k==AppInfo.NAME?10:k==AppInfo.TEXT?6:1)*dp),0,0);list.addView(t);}
+        android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(list);
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("앱 정보 · 라이선스")).setView(scroll).setPositiveButton(UiText.t("닫기"),null).show();
+    }
     // ---- 설정 백업 (SettingsBackup): a file on the head unit's storage, which 삭제 does not remove ----
     private static volatile String backupWritten;
     // ---- on-car profiling (the head unit is not debuggable, so `am profile` cannot reach us): a file trace.go in the
@@ -1578,7 +1593,8 @@ public final class VehicleDash extends View implements Runnable {
                         PitRenderer.headerLogoN=on&&!n;PitRenderer.headerLogo=!on||!n;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);break;}
                     if(i==SettingsLayout.UNIT_TORQUE){Telemetry.setTorqueUnit((Telemetry.torqueUnit+1)%Telemetry.TORQUE_UNITS.length);e.putInt("torque_unit",Telemetry.torqueUnit);break;}
                     if(i==SettingsLayout.UNIT_RPM){RpmText.set(RpmText.next());e.putInt("rpm_step",RpmText.step);break;}
-                    if(i==SettingsLayout.INFO){java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsShow(r);break;}   // 업데이트 내역, the last five
+                    if(i==SettingsLayout.INFO){if(x>=SettingsLayout.infoBtnL()-6){if(downX>=SettingsLayout.infoBtnL()-6)aboutShow();break;}   // the button: 앱 정보 · 라이선스
+                        java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsShow(r);break;}   // the rest: 업데이트 내역, the last five
                     if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])&&entry!=null)entry.setText(UiText.t("N 계기판"));   // the OEM screen's entry button follows the language too
                     break;
                 case SettingsLayout.RPM:{   // − / + step 100 rpm; the rest of the row puts the default back

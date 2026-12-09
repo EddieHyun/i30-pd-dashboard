@@ -102,6 +102,11 @@ final class SettingsScreen extends FrameLayout {
             c.setBackgroundDrawable(Sheet.press(new Cat(on),new Cat(true)));
             c.setOnClickListener(new OnClickListener(){public void onClick(View v){if(g!=group||!land)show(g);}});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,look.px(52));lp.bottomMargin=look.px(6);l.addView(c,lp);}
+        {LinearLayout c=new LinearLayout(a);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(16),0,look.px(14),0);   // the last row: 앱 정보 · 라이선스 (a window, not a group; owner 12-09)
+            TextView n=look.label("앱 정보 · 라이선스",16,Sheet.MUTED,true);n.setSingleLine(true);c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
+            c.setBackgroundDrawable(Sheet.press(new Cat(false),new Cat(true)));
+            c.setOnClickListener(new OnClickListener(){public void onClick(View v){a.aboutDialog();}});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,look.px(46));lp.topMargin=look.px(10);l.addView(c,lp);}
         final ScrollView s=new ScrollView(a);s.addView(l);
         if(land){final View on=l.getChildAt(group);s.post(new Runnable(){public void run(){s.scrollTo(0,Math.max(0,on.getTop()-(s.getHeight()-on.getHeight())/2));}});}   // the open group in view
         return s;

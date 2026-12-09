@@ -170,6 +170,17 @@ public final class MainActivity extends Activity {
         android.widget.ScrollView v=new android.widget.ScrollView(this);v.addView(l);
         s.setView(v).setPositiveButton("닫기",null).show();
     }
+    /** 앱 정보 · 라이선스 (AppInfo, owner 12-09): this app, the original and the fork, what this APK carries, the MIT text; no internet. */
+    void aboutDialog(){
+        Sheet s=dlg("앱 정보 · 라이선스");boolean ko="ko".equals(com.veloster.i18n.UiText.language());
+        LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(s.px(6),0,s.px(6),s.px(8));
+        for(String[] ln:com.veloster.vehicle.AppInfo.lines(true,ko,getApplicationInfo().loadLabel(getPackageManager())+" "+myName())){
+            char k=ln[0].charAt(0);boolean head=k==com.veloster.vehicle.AppInfo.HEAD,name=k==com.veloster.vehicle.AppInfo.NAME,text=k==com.veloster.vehicle.AppInfo.TEXT,link=k==com.veloster.vehicle.AppInfo.LINK;
+            TextView t=s.label("",head?13:name?16:text||link?12:14,head||link?Sheet.MUTED:Sheet.WHITE,head||name);t.setText(ln[1]);   // as written, not through PhoneText
+            if(text)t.setTypeface(android.graphics.Typeface.MONOSPACE);
+            t.setPadding(0,s.px(head?16:name?10:text?6:2),0,0);l.addView(t);}
+        s.setView(l).setPositiveButton("닫기",null).show();
+    }
     /** 문제 알리기's lines of this app's own state. */
     String[] reportState(){
         Map<String,String> c=carUp==null?null:carUp.car;
@@ -208,7 +219,7 @@ public final class MainActivity extends Activity {
     private void open(Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         board.postDelayed(new Runnable(){public void run(){
-            if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es carkeep a.zip,b.zip: files/NAME kept as if the phone had fetched them (설정 → 업데이트's list), the last one the

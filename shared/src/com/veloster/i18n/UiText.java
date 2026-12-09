@@ -1356,6 +1356,7 @@ public final class UiText {
         EN.put("앱 관리","Manage apps");
         EN.put("앱 기록","App log");
         EN.put("앱 버전 · 업데이트 내역","App version · Update history");
+        EN.put("앱 정보 · 라이선스","About · Licenses");
         EN.put("앱 화면 열기 실패 · 알림에서 다시","Could not open the app · retry from the notification");
         EN.put("앱에 든 글꼴 파일이 손상됐습니다: ","A font file inside the app is damaged: ");
         EN.put("앱에 포함","In the app");
