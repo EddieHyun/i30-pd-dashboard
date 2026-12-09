@@ -226,10 +226,10 @@ final class FloatLayouts extends ClusterKit {
             int rows=rows(n);if(st&&rows>0)fill(c,lw,10*k,lw+1,H-10*k,div);
             for(int i=1;i<=rows;i++){FloatSkin.Cell b=d[i];float y=(dial?10+(i-1)*30:12+(i-1)*32)*k,x=lw+10*k,rr=W-(dial?10:12)*k,ns=(pix?8:dial?10:9.5f)*k,vs=(pix&&!dial?7:15)*k;   // 8-bit: one dot a pixel, so name, value and blocks fit the 32 px row
                 String nb=nm(b);float ny=y+(dial?(pix?9:11):(pix?8:9))*k;if(st)fitName(c,nb,x,ny,ns,rr-x,mut,Paint.Align.LEFT,Typeface.DEFAULT);   // the name on top, the value under it at the right
-                if(dy){float uw=b.unit.isEmpty()?0:width(b.unit,vs,bold)+4*k;narrow(b,vs,rr-x-uw,k);
-                String v=b.val+(b.unit.isEmpty()?"":" "+b.unit);fit(c,v,rr,y+(pix?dial?25:20:24)*k,vs,rr-x,warn(b.lv,txt),Paint.Align.RIGHT,bold);
-                if(dial)peakTag(c,b,x,rr,ny,ns,true,k,Typeface.DEFAULT);}   // on 큰 값 + 목록 the bar carries the peak
-                if(!dial){FloatSkin.Cell bb=b;bar(c,bb,x,y+(pix?23:27)*k,rr-x,2*k,k,true);}}
+                if(dy){float uw=b.unit.isEmpty()?0:width(b.unit,vs,bold)+4*k;narrow(b,vs,rr-x-uw,k);}
+                if(!dial)bar(c,b,x,y+(pix?23:27)*k,rr-x,2*k,k,true);   // before the value: a descender (psi's p) lies over the bar's track the same way kept or drawn whole
+                if(dy){String v=b.val+(b.unit.isEmpty()?"":" "+b.unit);fit(c,v,rr,y+(pix?dial?25:20:24)*k,vs,rr-x,warn(b.lv,txt),Paint.Align.RIGHT,bold);
+                if(dial)peakTag(c,b,x,rr,ny,ns,true,k,Typeface.DEFAULT);}}   // on 큰 값 + 목록 the bar carries the peak
             break;}
         case GEAR:{   // the race screen's gear box in the middle, an rpm line over it, a reading in each corner
             if(st){body(c,W,H,k,-1);fill(c,94*k,18*k,154*k,96*k,box);fill(c,94*k,10*k,154*k,13*k,track);}
