@@ -120,7 +120,9 @@ final class CarUpdate {
         try{in.clear();
             k.send("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size
                 +(b.man==null?"":",\"man\":\""+BtUpdate.b64(b.man,0,b.man.length)+"\",\"sig\":\""+BtUpdate.b64(b.sig,0,b.sig.length)+"\"")+"}");
-            Map<String,String> r=answer(30000);String up=r.get("up");
+            // begin never answers "done" (from done it starts over): one is an earlier install's result still on its way
+            // (CarOutlet.replies), not this answer. Taken as it, send returned "done" for a file the car was refusing.
+            Map<String,String> r;do r=answer(30000);while("done".equals(r.get("up")));String up=r.get("up");
             if(!up.equals("recv"))return up;   // checked or installing already: where it stands
             long from=num(r,"have");if(from>0)log.i("BTUP resume at "+from+" of "+b.size);
             final RandomAccessFile f=new RandomAccessFile(b.apk,"r");

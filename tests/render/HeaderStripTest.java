@@ -9,7 +9,8 @@ import java.awt.image.BufferedImage;
 public final class HeaderStripTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] a)throws InterruptedException{
-        // the strip's clock reads the PC's wall time: a minute turning mid-test repaints it (beta 08fc11c2)
+        // the strip's clock reads the PC's wall time: a minute turning mid-test repaints it ("no repaint" failed on a loaded PC
+        // 12-09). Start with 20 s of the minute left at least (the first draw loads fonts: seconds on a busy PC).
         long left=60000-System.currentTimeMillis()%60000;if(left<20000)Thread.sleep(left+100);
         Telemetry m=new Telemetry();long t=3_000_000;
         PitRenderer p=new PitRenderer();p.setSymmetric(true);p.setPage(ClusterPicker.CAR3D-ClusterPicker.F1);
