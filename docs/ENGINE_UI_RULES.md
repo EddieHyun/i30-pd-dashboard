@@ -150,3 +150,4 @@
 | `Media asked the stock apps for the track and its art` | MediaReceiver 등록·소스 바뀜 | 순정 앱에 곡·아트 다시 보내기 요청(방송은 sticky 아님) | 시작 때 1번 + 소스 바뀔 때마다 |
 | `Media mode 0x..` | MediaReceiver | 소스 모드 값. 내 음악 값은 펌웨어에서 못 찾음 → 이름 붙은 첫 내 음악 방송 바로 앞의 모르는 값으로 학습 | 내 음악 켰을 때 값 기록 |
 | `Media art from the phone: N B, shown/kept` | VehicleDash engineMain | 폰이 찾아 보낸 앨범 아트(차 아트 캐시 artist+title, 300장·30 MB) | — |
+| `Media lyrics from the phone: N lines, shown/kept` | VehicleDash engineMain | 폰이 LRCLIB에서 찾아 보낸 시간 맞춘 가사(차는 곡 40개를 메모리에만) | — |

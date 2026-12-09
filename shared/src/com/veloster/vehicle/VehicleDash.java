@@ -1140,6 +1140,8 @@ public final class VehicleDash extends View implements Runnable {
         for(Object[] a;(a=CarOutlet.artIn.poll())!=null;){String k=(String)a[0];byte[] img=(byte[])a[1];
             MediaReceiver.keep(k,img);boolean shown=mediaState.fill(k,img);if(k.equals(artKey))artKept=true;mediaAt=0;
             android.util.Log.i("VehicleDash","Media art from the phone: "+img.length+" B"+(shown?", shown":", kept"));}
+        for(Object[] a;(a=CarOutlet.lyrIn.poll())!=null;){Lrc l=(Lrc)a[1];boolean shown=mediaState.lyrics((String)a[0],l);mediaAt=0;
+            android.util.Log.i("VehicleDash","Media lyrics from the phone: "+l.at.length+" lines"+(shown?", shown":", kept"));}
         if(CarOutlet.clients.get()==0||now-mediaAt<1000&&now>=mediaAt)return;mediaAt=now;
         MediaState.Snapshot t=mediaState.snapshot(SystemClock.elapsedRealtime());String k=ArtCache.key(t.artist,t.title);
         if(!k.equals(artKey)){artKey=k;artKept=cache!=null&&cache.has(k);}   // one look at the disk per track
@@ -1192,6 +1194,7 @@ public final class VehicleDash extends View implements Runnable {
             else if(symmetric&&page==PitRenderer.PAGE_ECO)delay=EcoCluster.animating||EcoCluster.holding?40:250;   // 25 frames a second while anything moves; still: 4
             else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MAINT))delay=250;   // 정비: rows worked out once a second, nothing moves (a tap redraws at once)
             else if(symmetric&&page==PitRenderer.PAGE_RECORDS)delay=100;   // the live run timer shows tenths; nothing else moves
+            else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MUSIC))delay=200;   // 음악: the bar, the lyric line and a small drive strip; 5 a second
             else if(symmetric&&page>=PitRenderer.PAGE_RACE)delay=pace(50);  // shift blink, upshift pop, live run timers
             else if(!(cluster&&media&&!gauges) && mediaState.snapshot(now).notice)delay=16;
             else delay=pace(100);   // the tab pages: needles and bars
@@ -1615,7 +1618,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!lapHeld)lap.tap(SystemClock.elapsedRealtime());
             invalidate();return true;
         }
-        if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc);if(EcoCluster.consumeChanged())saveEco();
+        if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc==MusicCluster.TOGGLE?0:kc);if(EcoCluster.consumeChanged())saveEco();
             if(page==PitRenderer.PAGE_MANUAL)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("lambda_down_always",LambdaCluster.downAlways).apply();
             if(page>PitRenderer.PAGE_TACHO)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("analog_look",AnalogCluster.style).putInt("retro_style",RetroCluster.style).apply();
             if(page==ClusterPicker.page(ClusterPicker.MAINT))maintPending();invalidate();return true;}   // 아날로그: the dial look

@@ -10,9 +10,11 @@ import java.io.IOException;
  *  At most MAX_FILES files and MAX_BYTES bytes, the least recently used go first. Plain Java: host-tested. */
 public final class ArtCache {
     public static final int MAX_FILES=300;public static final long MAX_BYTES=30L<<20;public static final int MAX_ART=512*1024;
-    private final File dir;private final int maxFiles;private final long maxBytes;
+    private final File dir;private final int maxFiles;private final long maxBytes;private final boolean text;
     public ArtCache(File dir){this(dir,MAX_FILES,MAX_BYTES);}
-    public ArtCache(File dir,int maxFiles,long maxBytes){this.dir=dir;this.maxFiles=maxFiles;this.maxBytes=maxBytes;}
+    public ArtCache(File dir,int maxFiles,long maxBytes){this(dir,maxFiles,maxBytes,false);}
+    /** text: any bytes (the phone's lyrics, the same keys and limits), not only images. */
+    public ArtCache(File dir,int maxFiles,long maxBytes,boolean text){this.dir=dir;this.maxFiles=maxFiles;this.maxBytes=maxBytes;this.text=text;}
 
     /** The head unit's one cache (VehicleDash.engine sets it: files/art). null until then. */
     public static volatile ArtCache shared;
@@ -50,8 +52,8 @@ public final class ArtCache {
     }
     /** Keeps an image (JPEG, PNG; at most MAX_ART), unless the same bytes are there; then trims to the limits. */
     public synchronized boolean put(String key,byte[] img){
-        if(key==null||key.isEmpty()||!image(img)||img.length>MAX_ART)return false;
-        File f=file(key);if(f.isFile()&&f.length()==img.length)return true;
+        if(key==null||key.isEmpty()||img==null||img.length==0||!text&&!image(img)||img.length>MAX_ART)return false;
+        File f=file(key);if(!text&&f.isFile()&&f.length()==img.length)return true;
         dir.mkdirs();File tmp=new File(dir,f.getName()+".tmp");
         try{FileOutputStream o=new FileOutputStream(tmp);try{o.write(img);}finally{o.close();}
             if(!tmp.renameTo(f)){f.delete();if(!tmp.renameTo(f))return false;}}

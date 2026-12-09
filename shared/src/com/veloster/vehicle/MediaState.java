@@ -25,7 +25,11 @@ public final class MediaState {
         boolean advancing;   // the position is climbing with real time: playing, even when the OEM flag says otherwise (BT reports playing_state false while it plays)
         long position=-1,duration=-1,timeAt=-1;
         String artworkUri="";byte[] artworkBytes;long artworkRevision;
+        Lrc lyrics;   // from the phone (lyrics()), by the track's key
     }
+    /** Lyrics the phone sent, by ArtCache.key, the last 40 (a track played again finds them; memory only, the phone keeps them on disk). */
+    private static final java.util.LinkedHashMap<String,Lrc> LYRICS=new java.util.LinkedHashMap<String,Lrc>(16,.75f,true){
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,Lrc> e){return size()>40;}};
     public static final class Snapshot {
         public final String source,title,artist,album;
         public final long positionMs,durationMs,timeAgeMs;
@@ -34,10 +38,14 @@ public final class MediaState {
         public final String artworkUri;
         public final byte[] artworkBytes;
         public final int playState;
+        /** The track's synced lyrics, or null. */
+        public final Lrc lyrics;
+        /** Where the track is now: the received position, run on while it plays (ms), -1 unknown. */
+        public long nowMs(){if(positionMs<0)return -1;long p=positionMs+(playState==1&&timeAgeMs>0?timeAgeMs:0);return durationMs>0?Math.min(p,durationMs):p;}
         private Snapshot(String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
             source=s;title=t;artist=a;album=track==null?"":track.album;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
             noticeAgeMs=noticeAge;artworkRevision=track==null?0:track.artworkRevision;
-            artworkUri=track==null?"":track.artworkUri;artworkBytes=track==null?null:track.artworkBytes;
+            artworkUri=track==null?"":track.artworkUri;artworkBytes=track==null?null:track.artworkBytes;lyrics=track==null?null:track.lyrics;
             playState=track==null?-1:(track.advancing&&age>=0&&age<3000?1:track.playState);   // a climbing position overrides a stuck OEM flag
         }
         public boolean hasProgress(){return positionMs>=0 && durationMs>0;}
@@ -100,6 +108,7 @@ public final class MediaState {
         boolean switched=(!modeKnown||source==MY_MUSIC&&unknownMode>=0&&myMode<0) && hasTitle && t.title.length()>0 && active!=source;
         if(switched&&source==MY_MUSIC&&unknownMode>=0){myMode=unknownMode;unknownMode=-1;}   // 내 음악 started right after that mode: its value
         if(switched)active=source;
+        if(!before.equals(t.title+"\n"+t.artist))synchronized(LYRICS){t.lyrics=LYRICS.get(ArtCache.key(t.artist,t.title));}
         if(active==source){
             if(t.title.length()==0){pendingAt=-1;noticeUntil=0;announced="";}
             else if(switched || !before.equals(t.title+"\n"+t.artist))pendingAt=now;
@@ -133,6 +142,13 @@ public final class MediaState {
         if(active<0||key==null||key.isEmpty()||bytes==null||bytes.length==0||bytes.length>2*1024*1024)return false;
         Track t=tracks[active];if(t==null||!key.equals(ArtCache.key(t.artist,t.title))||t.artworkBytes!=null||t.artworkUri.length()>0)return false;
         t.artworkBytes=bytes.clone();t.artworkRevision=++artSerial;return true;
+    }
+    /** Lyrics from the phone for the track named by key: kept, and shown when that track is the one playing (any source). */
+    public synchronized boolean lyrics(String key,Lrc l){
+        if(key==null||key.isEmpty()||l==null)return false;
+        synchronized(LYRICS){LYRICS.put(key,l);}
+        boolean on=false;for(Track t:tracks)if(t!=null&&key.equals(ArtCache.key(t.artist,t.title))){t.lyrics=l;on|=t==(active>=0?tracks[active]:null);}
+        return on;
     }
     public synchronized Snapshot snapshot(long now){
         if(active<0)return new Snapshot("","","",-1,-1,-1,false,0,null);

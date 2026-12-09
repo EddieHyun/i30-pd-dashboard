@@ -81,16 +81,23 @@ public final class CarOutlet {
     /** Album art from the phone ({"cmd":"art","k":ArtCache.key,"o":offset,"n":total,"d":base64}, a few KB a part, the next part
      *  after the ack): whole images for the main thread (VehicleDash: the cache and the playing track), {key, bytes}. */
     public static final java.util.concurrent.ConcurrentLinkedQueue<Object[]> artIn=new java.util.concurrent.ConcurrentLinkedQueue<Object[]>();
-    private static final ArtCache.Parts ART=new ArtCache.Parts();
-    static String art(String line){
-        String k="";
+    /** Synced lyrics from the phone the same way ({"cmd":"lyr",..}, UTF-8 LRC): {key, Lrc} for the main thread. */
+    public static final java.util.concurrent.ConcurrentLinkedQueue<Object[]> lyrIn=new java.util.concurrent.ConcurrentLinkedQueue<Object[]>();
+    private static final ArtCache.Parts ART=new ArtCache.Parts(),LYR=new ArtCache.Parts();
+    static String art(String line){return part("art",line);}
+    /** One part of art or lyrics; the ack names the kind and what the car holds so far. */
+    static String part(String kind,String line){
+        String k="";boolean lyr=kind.equals("lyr");
         try{java.util.Map<String,Object> j=SettingsBackup.parseJson(line);Object kk=j.get("k");k=kk instanceof String?(String)kk:"";
             int o=((Number)j.get("o")).intValue(),n=((Number)j.get("n")).intValue();byte[] d=BtUpdate.unb64((String)j.get("d"));
-            byte[] img=ART.add(k,o,n,d);
-            if(img!=null){if(!ArtCache.image(img))throw new IllegalArgumentException("not an image");if(artIn.size()<4)artIn.add(new Object[]{k,img});}
-            StringBuilder b=new StringBuilder("{\"ack\":\"art\",\"k\":");MediaLine.json(b,k);
-            return b.append(",\"have\":").append(img!=null?n:o+d.length).append(",\"ok\":true}").toString();}
-        catch(RuntimeException e){StringBuilder b=new StringBuilder("{\"ack\":\"art\",\"k\":");MediaLine.json(b,k);return b.append(",\"ok\":false}").toString();}
+            if(lyr&&n>64*1024)throw new IllegalArgumentException("too big");
+            byte[] got=(lyr?LYR:ART).add(k,o,n,d);
+            if(got!=null){
+                if(lyr){Lrc l=Lrc.parse(new String(got,"UTF-8"));if(l==null)throw new IllegalArgumentException("not synced lyrics");if(lyrIn.size()<4)lyrIn.add(new Object[]{k,l});}
+                else{if(!ArtCache.image(got))throw new IllegalArgumentException("not an image");if(artIn.size()<4)artIn.add(new Object[]{k,got});}}
+            StringBuilder b=new StringBuilder("{\"ack\":\"").append(kind).append("\",\"k\":");MediaLine.json(b,k);
+            return b.append(",\"have\":").append(got!=null?n:o+d.length).append(",\"ok\":true}").toString();}
+        catch(RuntimeException|java.io.UnsupportedEncodingException e){StringBuilder b=new StringBuilder("{\"ack\":\"").append(kind).append("\",\"k\":");MediaLine.json(b,k);return b.append(",\"ok\":false}").toString();}
     }
     public static final java.util.concurrent.ConcurrentLinkedQueue<String> editCmds=new java.util.concurrent.ConcurrentLinkedQueue<String>();
     /** Answers no client is known for (an edit without a number id): the first client takes them. */
@@ -160,7 +167,7 @@ public final class CarOutlet {
             if(from!=null){java.util.regex.Matcher i=ID.matcher(line);
                 if(i.find())synchronized(routes){int id=nextId++;if(nextId>1000000000)nextId=1;routes.put(id,new Object[]{from,i.group(1)});line=line.substring(0,i.start(1))+id+line.substring(i.end(1));}}
             editCmds.add(line);return null;}   // answered from the main thread (reply)
-        if(c.equals("art"))return art(line);   // album art the phone found (MediaLine art:false)
+        if(c.equals("art"))return art(line);if(c.equals("lyr"))return part("lyr",line);   // album art the phone found (MediaLine art:false)
         if(c.equals("up"))return BtUpdate.command(line);   // 폰으로 차 앱 업데이트 (BtUpdate)
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
