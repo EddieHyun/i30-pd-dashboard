@@ -41,6 +41,7 @@ public final class PitRenderer {
     private final GraphRenderer graphRenderer=new GraphRenderer();
     private final PerformanceRenderer performanceRenderer=new PerformanceRenderer();
     private final RaceRenderer raceRenderer=new RaceRenderer();
+    private final NumText.Memo widths=new NumText.Memo();   // fitted(): card titles
     private final RaceRenderer.Digits digitW=new RaceRenderer.Digits();   // fittedNumber: digit widths per size
     private final LambdaCluster mtSport=new LambdaCluster();
     private final EcoCluster eco=ClusterRenderer.ECO;   // the engine's (its trip counts on CarEngine's tick)
@@ -1051,7 +1052,7 @@ public final class PitRenderer {
     }
     private void fitted(Canvas c,String s,float x,float y,float size,float width,int color){
         paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);
-        float measured=NumText.width(s,paint);
+        float measured=widths.width(s,paint);
         text(c,s,x,y,measured>width?size*width/measured:size,color,false);
     }
     /** Left-aligned numeric readout with a fixed digit cell, so a narrow 1 in the middle does not shift the other digits (no jitter). */
