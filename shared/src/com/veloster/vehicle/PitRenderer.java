@@ -17,6 +17,8 @@ public final class PitRenderer {
     private static int T(int c){return Theme.current().map(c);}
     private static int D(){return Theme.current().danger;}
     private final Paint paint=new Paint(3);
+    /** Reused by cover · overviewCard (no RectF per frame: ENGINE_UI_RULES 3-4). */
+    private final RectF rr=new RectF();
     private final KeyPath shape=new KeyPath();   // draw shape.kept(): see KeyPath
     private Shader background;private Theme backgroundTheme;
     /** The page gradient is a Shader built once per theme (a cached Shader would keep the old theme's colours). */
@@ -1173,7 +1175,7 @@ public final class PitRenderer {
         if(artwork!=null){
             float scale=Math.min(size/artwork.getWidth(),size/artwork.getHeight());
             float w=artwork.getWidth()*scale,h=artwork.getHeight()*scale;
-            c.drawBitmap(artwork,null,new RectF(x+(size-w)/2,y+(size-h)/2,x+(size+w)/2,y+(size+h)/2),paint);
+            rr.set(x+(size-w)/2,y+(size-h)/2,x+(size+w)/2,y+(size+h)/2);c.drawBitmap(artwork,null,rr,paint);
         }else{
             centered(c,"♪",x+size/2,y+size*.61f,size*.35f,BLUE,true);
             if(size>100)centered(c,"ALBUM ART",x+size/2,y+size*.84f,11,MUTED,false);
@@ -1455,7 +1457,7 @@ public final class PitRenderer {
         if(stillLayer==RaceRenderer.STILL){   // the empty track or arc and the unit; what moves comes live over them
             if(style==1){float t=y+(head?59:64);box(c,x+10,t,x+w-10,t+7,LINE);}
             else if(style!=2){float cx=x+32,cy=y+(head?46:56),radius=head?17:23;paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(head?3:4);paint.setColor(T(LINE));
-                c.drawArc(new RectF(cx-radius,cy-radius,cx+radius,cy+radius),150,240,false,paint);paint.setStyle(Paint.Style.FILL);}
+                rr.set(cx-radius,cy-radius,cx+radius,cy+radius);c.drawArc(rr,150,240,false,paint);paint.setStyle(Paint.Style.FILL);}
             if(!head)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
             return;}
         boolean live=stillLayer==RaceRenderer.LIVE;
@@ -1474,7 +1476,7 @@ public final class PitRenderer {
         }else{
             float cx=x+32,cy=y+(head?46:56),radius=head?17:23;
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(head?3:4);paint.setColor(T(LINE));
-            RectF arc=new RectF(cx-radius,cy-radius,cx+radius,cy+radius);if(!live)c.drawArc(arc,150,240,false,paint);
+            RectF arc=rr;arc.set(cx-radius,cy-radius,cx+radius,cy+radius);if(!live)c.drawArc(arc,150,240,false,paint);
             if(position){paint.setColor(T(BLUE));c.drawArc(arc,150,KeyPath.arc(240*f),false,paint);}
             paint.setStyle(Paint.Style.FILL);
             if(position){double angle=Math.toRadians(150+240*f);stroke(c,cx,cy,cx+(float)Math.cos(angle)*(radius-6),cy+(float)Math.sin(angle)*(radius-6),WHITE,1.5f);paint.setColor(T(BLUE));c.drawCircle(cx,cy,2,paint);}
