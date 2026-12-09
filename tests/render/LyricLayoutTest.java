@@ -3,8 +3,9 @@ package com.veloster.vehicle;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 
-/** 가사 배치 (LyricLayout, the 음악 screen and the floating 가사): a line in at most two lines inside the width, broken at a
- *  space when one fits, the rest cut with …; the placed lines inside top..bottom, in time order, not on top of each other. */
+/** 가사 배치 (LyricLayout, the 음악 screen and the floating 가사): wrap (titles) in at most two lines inside the width, the rest cut
+ *  with …; a lyric line (fit) never cut: two rows, else smaller down to FLOOR, then more rows (owner 12-10); the placed lines
+ *  inside top..bottom, in time order, not on top of each other. */
 public final class LyricLayoutTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] args){
@@ -27,7 +28,7 @@ public final class LyricLayoutTest {
         Lrc l=Lrc.parse(lrc.toString());check(l!=null,"parsed");
         LyricLayout lay=new LyricLayout();float top=60,bottom=420;
         for(int now:new int[]{-1,0,1,5,14,29}){
-            lay.place(l,now,top,bottom,w,26,18,Typeface.DEFAULT_BOLD,f);
+            lay.place(l,now,top,bottom,w,26,18,12,Typeface.DEFAULT_BOLD,f);
             check(lay.n>0&&lay.n<=LyricLayout.MAX,"something placed at "+now);
             int centre=0;Integer[] at=new Integer[lay.n];
             for(int k=0;k<lay.n;k++){float y=lay.y[k];at[k]=k;
@@ -35,11 +36,21 @@ public final class LyricLayoutTest {
                 if(lay.tier[k]==0)centre++;}
             final LyricLayout ll=lay;java.util.Arrays.sort(at,(x,z)->Float.compare(ll.y[x],ll.y[z]));   // put: the line now, then above (nearest first), then below
             for(int k=1;k<at.length;k++)check(lay.y[at[k]]-lay.y[at[k-1]]>=lay.size[at[k]]*1.2f-0.5f,"lines not on top of each other at "+now+": "+lay.text[at[k-1]]+" / "+lay.text[at[k]]);
-            check(centre>=1&&centre<=2,"the line now: one or two lines, at "+now);
+            float sn=0;for(int k=0;k<lay.n;k++)if(lay.tier[k]==0)sn=lay.size[k];
+            check(centre>=1&&(centre<=2||Math.abs(sn-26*LyricLayout.FLOOR)<.01f),"the line now: one or two lines, more only at the floor, at "+now+": "+centre+" at "+sn);
+            for(int k=0;k<lay.n;k++)check(!lay.text[k].endsWith("…"),"nothing cut at "+now+": "+lay.text[k]);
         }
-        lay.place(l,14,top,bottom,w,26,18,Typeface.DEFAULT_BOLD,f);int n=lay.n;String first=lay.text[0];
-        lay.place(l,14,top,bottom,w,26,18,Typeface.DEFAULT_BOLD,f);
+        // owner 12-10: a line too long for two rows is not cut: smaller (down to FLOOR, not under min), then more rows at the floor
+        {float[] used=new float[1];String rap="Started from the bottom now we here, 밤새 달려온 이 길 위에서 멈추지 않아 we keep it moving, 한 번 더 크게 소리쳐 every single night";
+         String[] r=LyricLayout.fit(rap,26,26*LyricLayout.FLOOR,Typeface.DEFAULT_BOLD,w,p,used);
+         check(String.join("",r).replace(" ","").equals(rap.replace(" ","")),"every word kept: "+String.join("|",r));
+         p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(used[0]);for(String x:r)check(NumText.width(x,p)<=w+.5f,"each row inside the width: "+x);
+         check(used[0]<26&&used[0]>=26*LyricLayout.FLOOR-.01f&&(r.length<=2||Math.abs(used[0]-26*LyricLayout.FLOOR)<.01f),"smaller first, more rows only at the floor: "+used[0]+" in "+r.length);
+         String[] mid=LyricLayout.fit(spaced,26,18.2f,Typeface.DEFAULT_BOLD,280,p,used);check(mid.length<=2&&used[0]<26&&used[0]>18.2f,"a line a little long: two rows, a little smaller: "+mid.length+" at "+used[0]);
+         String[] whole=LyricLayout.fit("짧은 줄",26,18.2f,Typeface.DEFAULT_BOLD,w,p,used);check(whole.length==1&&used[0]==26,"a short line as it was");}
+        lay.place(l,14,top,bottom,w,26,18,12,Typeface.DEFAULT_BOLD,f);int n=lay.n;String first=lay.text[0];
+        lay.place(l,14,top,bottom,w,26,18,12,Typeface.DEFAULT_BOLD,f);
         check(lay.n==n&&lay.text[0]==first,"the same arguments: kept as placed");
-        System.out.println("PASS LyricLayoutTest: two lines at most, inside the width, the placed lines apart inside the room");
+        System.out.println("PASS LyricLayoutTest: two lines, a long line smaller (never cut), inside the width, the placed lines apart inside the room");
     }
 }

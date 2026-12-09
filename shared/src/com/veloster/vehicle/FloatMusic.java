@@ -49,8 +49,12 @@ final class FloatMusic {
     /** The music parts in the 색감's language (FloatSkin's cells): ink, muted, accent, progress track, typeface; sPad = the skin
      *  frames its cells, so the content keeps clear of the frame; sBar = the progress bar's form (0 round, 1 flat, 2 a hairline). */
     private static int sInk,sMut,sAcc,sTrack,sBar;private static Typeface sFace;private static boolean sShadow,sPad;
+    /** The 가사 shape's line now in sAcc (owner 12-10): the looks whose accent follows the theme (기본, 레이스, 야간, 카드); the
+     *  ones whose own colour is the look (F1, 레트로, 80년대, HUD, 8비트, 카세트, 화이트, 순정) keep the line in their ink. */
+    private static boolean sLyrAcc;
     private static void look(int skin){
         int acc=Theme.current().map(0xff5bc8f5);sFace=Typeface.DEFAULT_BOLD;sShadow=false;sPad=true;sBar=1;
+        sLyrAcc=skin==FloatSkin.RACE||skin==FloatSkin.NIGHT||skin==FloatSkin.CARD||skin==FloatSkin.PLAIN;
         switch(skin){
             case FloatSkin.RACE:sInk=0xfff2f6f8;sMut=0xff8fa0a8;sAcc=acc;sTrack=0xff26323a;return;
             case FloatSkin.F1:sInk=0xffffffff;sMut=0xff8fa0a8;sAcc=0xff2fe06a;sTrack=0xff1d2428;sPad=false;sBar=0;return;
@@ -170,7 +174,8 @@ final class FloatMusic {
     static final int LW=300,LH=190;   // 190: the 가사 bar's row (12-09) takes 10 from above the lyrics, so they keep their 120
     /** Its one reading's cell: the top right, beside the track (the 단속 표시 칸 takes it). */
     static float[] lrect(){return new float[]{LW-96,4,LW-4,42};}
-    static final LyricLayout LAY=new LyricLayout();   // package: FloatFitTest counts its lines
+    static final LyricLayout LAY=new LyricLayout();
+    private static final int LYR_BG=0xff1c1c1e;   // package: FloatFitTest counts its lines
     /** The 가사 shape at 0,0 for size k (owner 12-09): a header line (the small art, the title and artist, the one reading or the
      *  camera on the right), the progress as a thin line, a bar row (가사 막대: FloatPanel.lyricBar's name, value and a thicker bar
      *  in the ink, amber / red as its tile warns), then the synced lyrics as on the 음악 screen (LyricLayout: the line now
@@ -204,10 +209,11 @@ final class FloatMusic {
             for(String s:tl){say(c,s,cx,y,17*k,sInk,Paint.Align.CENTER,sFace);y+=lh;}
             if(two)say(c,fit(t.artist,12*k,reg,lw),cx,y+2*k,12*k,sMut,Paint.Align.CENTER,reg);
             return;}
-        Lrc l=t.lyrics;long pos=t.nowMs();
-        LAY.place(l,pos<0?-1:l.index(pos),top,bot,lw,17*k,12*k,sFace,reg);
+        Lrc l=t.lyrics;long pos=t.nowMs();float ls=LyricLayout.scale(FloatPanel.lyricSize);   // 가사 글씨 (owner 12-10)
+        LAY.place(l,pos<0?-1:l.index(pos),top,bot,lw,17*k*ls,12*k*ls,9*k,sFace,reg);   // a long line no smaller than 9 (the bar row's name)
         int dim=(sMut&0x00ffffff)|((int)(((sMut>>>24)&0xff)*.6f)<<24);
-        for(int i=0;i<LAY.n;i++){int tr=LAY.tier[i];say(c,LAY.text[i],cx,LAY.y[i],LAY.size[i],tr==0?sInk:tr==1?sMut:dim,Paint.Align.CENTER,tr==0?sFace:reg);}
+        int lit=sLyrAcc?Theme.readable(sAcc|0xff000000,LYR_BG,4.5):sInk;   // LYR_BG: the lightest of those looks' bodies (카드), so it reads on all
+        for(int i=0;i<LAY.n;i++){int tr=LAY.tier[i];say(c,LAY.text[i],cx,LAY.y[i],LAY.size[i],tr==0?lit:tr==1?sMut:dim,Paint.Align.CENTER,tr==0?sFace:reg);}
     }
     /** The 가사 bar row from y (12 high at k): the name and value in a fixed column on the left (so the bar never moves when the
      *  number's width does), the bar after it, 5 high in the ink (the progress line above is 2 high in the accent), filled from

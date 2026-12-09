@@ -70,6 +70,10 @@ final class FloatPane {
         c.addView(new Chips(0,104){String[] names(){return FloatSettings.row("float_lyric_bar").names;}
             int value(){return FloatSettings.row("float_lyric_bar").index(get("float_lyric_bar"));}boolean dim(){return shape()!=FloatPanel.LYRICS;}
             void pick(int i){if(!dim())put("float_lyric_bar",FloatSettings.row("float_lyric_bar").value(i));}});
+        heading(c,"가사 글씨");   // the 가사 shape's lyrics size (owner 12-10), dim for the other shapes like 가사 막대
+        c.addView(new Chips(0,104){String[] names(){return FloatSettings.row("float_lyric_size").names;}
+            int value(){return get("float_lyric_size");}boolean dim(){return shape()!=FloatPanel.LYRICS;}
+            void pick(int i){if(!dim())put("float_lyric_size",i);}});
         heading(c,"단속 표시 칸");   // the cell a speed camera takes while the navi warns (FloatPanel.camSlot): 끔, a cell, or the last
         c.addView(new Chips(4,0){
             int u(){return FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count")));}int state(){return super.state()*16+u();}   // 칸 수 changes the choices

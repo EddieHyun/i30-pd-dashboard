@@ -89,7 +89,7 @@ public final class SettingsLayout {
     /** 출력·토크 화면(33)·RPM 바 토크 농담·파워 밴드(레이스 줄·플로팅 띠): 정식(main)은 false로 셋을 숨김 — 화면 33은 없는 번호(번호는 beta와 같음),
      *  설정 줄·진단 '곡선 지우기'·플로팅 띠 칸이 빠지고, 학습도 안 돎. 저장된 설정·곡선은 무시. beta·test는 true. */
     public static final boolean POWER_ON=true;
-    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=NAVI_ON?2:-1,MODE_POWER=POWER_ON?MODE_SCREEN+(NAVI_ON?2:1):-1,MODE_BARS=POWER_ON?MODE_POWER+1:-1,MODE_FIRST=MODE_SCREEN+(NAVI_ON?2:1)+(POWER_ON?2:0);   // MODE_TBT: 길안내 띠 on / off; MODE_POWER: 레이스 화면 아래 줄 = 파워 밴드; MODE_BARS: RPM 바에 토크 농담
+    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=NAVI_ON?2:-1,MODE_POWER=POWER_ON?MODE_SCREEN+(NAVI_ON?2:1):-1,MODE_BARS=POWER_ON?MODE_POWER+1:-1,MODE_LYRICS=MODE_SCREEN+(NAVI_ON?2:1)+(POWER_ON?2:0),MODE_FIRST=MODE_LYRICS+1;   // MODE_LYRICS: 음악 화면 가사 글씨 (owner 12-10, with the other screens' options); MODE_TBT: 길안내 띠 on / off; MODE_POWER: 레이스 화면 아래 줄 = 파워 밴드; MODE_BARS: RPM 바에 토크 농담
     public static final float TITLE_H=30;
     public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어 · 단위","글꼴","RPM","엔진 사운드","효과음","내비","진단","완료"};
     /** 차량 색 tiles by colour family, four to a family (two rows of the 2-column grid): white, silver, grey, black | the blues |
@@ -142,8 +142,8 @@ public final class SettingsLayout {
     public static final float NAVI_NOTE_H=38;
     /** The space that sets 정보 (INFO) apart from the rest of 언어 · 단위: its own group. */
     public static final float INFO_GAP=10;
-    /** Row gap: 진단 has 9 rows since 폰 연결 (2026-12-08), 언어 · 단위 9 since 정보 (12-09); 3 keeps them over 40 tall. */
-    private static float vgap(int cat){return cat==DIAG||cat==LANG?3:GAP;}
+    /** Row gap: 진단 has 9 rows since 폰 연결 (2026-12-08), 언어 · 단위 9 since 정보 (12-09), 주행 모드 9 since 가사 글씨 (12-10); 3 keeps them over 40 tall. */
+    private static float vgap(int cat){return cat==DIAG||cat==LANG||cat==MODE?3:GAP;}
     public static float left(int cat,int i){return PANE_L+(i%cols(cat))*(itemW(cat)+GAP);}
     public static float top(int cat,int i){return paneTop(cat)+(i/cols(cat))*(itemH(cat)+vgap(cat))+(cat==LANG&&i>=INFO?INFO_GAP:0);}
     /** How far a pane can scroll (0 = it fits). The 화면 list and the 사운드 pane overflow; the rest fit. */
@@ -300,6 +300,12 @@ public final class SettingsLayout {
     public static final float K_X=112,K_Y=72,K_GAP=10,K_W=(SH_R-SH_L-32-3*K_GAP)/4,K_H=(SH_B-K_Y-14-2*K_GAP)/3;
     public static final float F4_Y=64,F4_H=(SH_B-F4_Y-10-3*K_GAP)/4;   // four rows: 16 shapes
     public static float[] tile5(int slot){float x=F5_X+(slot%5)*(F5_W+K_GAP),y=F4_Y+(slot/5)*(F4_H+K_GAP);return new float[]{x,y,x+F5_W,y+F4_H};}
+    /** 가사 글씨 on the 가사 막대 sheet (owner 12-10): the free end of its last row (slots 17-19, after FloatPanel.CHOICES), the
+     *  name over four buttons 작게 · 보통 · 크게 · 아주 크게. */
+    public static final int LYR_SIZE_SLOT=17;
+    public static float[] lyricSizeBox(int i){float[] a=tile5(LYR_SIZE_SLOT),b=tile5(LYR_SIZE_SLOT+2);float w=(b[2]-a[0]-3*8)/4,x=a[0]+i*(w+8);return new float[]{x,a[1]+34,x+w,a[3]};}
+    /** The 가사 글씨 button under x,y, or -1. */
+    public static int lyricSizeHit(float x,float y){for(int i=0;i<4;i++)if(in(lyricSizeBox(i),x,y))return i;return -1;}
     /** A skin tile, -1 elsewhere on the sheet, -2 outside it (closes). */
     /** The 색감 sheet: 4 x 3 tiles, each look on the shape chosen now. */
     public static float[] tile4(int i){float x=K_X+(i%4)*(K_W+K_GAP),y=K_Y+(i/4)*(K_H+K_GAP);return new float[]{x,y,x+K_W,y+K_H};}

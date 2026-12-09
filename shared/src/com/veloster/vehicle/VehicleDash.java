@@ -858,7 +858,9 @@ public final class VehicleDash extends View implements Runnable {
         if(floatEdit==SettingsLayout.SKIN_SHEET||floatEdit==SettingsLayout.SKIN_SHEET_DAY){int i=SettingsLayout.hit4(x,y,FloatPanel.skinCount());if(i!=SettingsLayout.hit4(downX,downY,FloatPanel.skinCount()))return;
             if(i==-1)return;if(i>=0){if(floatEdit==SettingsLayout.SKIN_SHEET_DAY)FloatPanel.skinDay=i;else FloatPanel.skinNight=i;}floatEdit=-1;   // a tile picks that side's look, outside the sheet closes it
             SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();return;}
-        if(floatEdit==SettingsLayout.BAR_SHEET){int i=SettingsLayout.hitForm(x,y,BAR_SLOTS);if(i!=SettingsLayout.hitForm(downX,downY,BAR_SLOTS))return;   // 가사 막대: a value the car has picks it, outside closes
+        if(floatEdit==SettingsLayout.BAR_SHEET){int z=SettingsLayout.lyricSizeHit(x,y);   // 가사 글씨: picks it and closes, so the preview shows it
+            if(z>=0){if(z==SettingsLayout.lyricSizeHit(downX,downY)){FloatPanel.lyricSize=z;floatEdit=-1;SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();}return;}
+            int i=SettingsLayout.hitForm(x,y,BAR_SLOTS);if(i!=SettingsLayout.hitForm(downX,downY,BAR_SLOTS))return;   // 가사 막대: a value the car has picks it, outside closes
             if(i==-1||i>=0&&!FloatPanel.available(FloatPanel.CHOICES[i],prof))return;if(i>=0)FloatPanel.lyricBar=FloatPanel.CHOICES[i];floatEdit=-1;
             SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();saveFloat(e);e.apply();return;}
         if(floatEdit>=0){int[] gs=FloatPanel.groups(prof);int tab=Math.max(0,Math.min(floatEditTab,gs.length-1));int[] ch=gs.length==0?new int[0]:FloatPanel.group(gs[tab],prof);int g=FloatPanel.GRAPH_NAMES.length;
@@ -933,15 +935,17 @@ public final class VehicleDash extends View implements Runnable {
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
             {int cs=p.getInt("float_cam_slot",FloatSettings.CAM_LAST);FloatPanel.camSlot=cs>=-1&&cs<=FloatSettings.CAM_LAST?cs:FloatSettings.CAM_LAST;}
             FloatPanel.lyricBar=FloatPanel.cleanLyricBar(p.getInt("float_lyric_bar",0));
+            try{FloatPanel.lyricSize=LyricLayout.clean(p.getInt("float_lyric_size",1));}catch(ClassCastException x){FloatPanel.lyricSize=1;}
             for(int k=0;k<FloatPanel.MAX_CELLS;k++){int v=p.getInt("float_cell_"+k,-1);FloatPanel.cells[k]=FloatPanel.pseudo(v)||v>=0&&v<Telemetry.LABELS.length?v:-1;int g=p.getInt("float_graph_"+k,0);FloatPanel.graphs[k]=g>=0&&g<FloatPanel.GRAPH_NAMES.length?g:0;}}
         catch(ClassCastException e){FloatPanel.shape=FloatPanel.OFF;}
         try{modeColor=p.getBoolean("mode_color",false);}catch(ClassCastException e){modeColor=false;}   // 모드 색 on the floating window too (modeLook)
+        try{MusicCluster.lyricSize=LyricLayout.clean(p.getInt("lyric_size",1));}catch(ClassCastException e){MusicCluster.lyricSize=1;}   // 음악 화면 가사 글씨: here, so a phone edit (startIfOn) puts it in place too
         FloatPanel.keepWayBack();
     }
     private static void saveFloat(android.content.SharedPreferences.Editor e){
         e.putInt("float_shape",FloatPanel.shape).putInt("float_count",FloatPanel.count).putInt("float_size",FloatPanel.size).putInt("float_scale",FloatPanel.scale).putBoolean("float_hide_button",FloatPanel.hideButton).putBoolean("float_music_strip",FloatPanel.musicStrip).putBoolean("float_power_strip",FloatPanel.powerStrip).remove("float_style")
          .putInt("float_last_shape",FloatPanel.lastShape).putInt("float_corner",FloatPanel.corner).putInt("float_color",FloatPanel.color).putInt("float_alpha",FloatPanel.alpha).putInt("float_skin",FloatPanel.skin)
-         .putInt("float_cam_slot",FloatPanel.camSlot).putInt("float_dn",FloatPanel.dn).putInt("float_skin_day",FloatPanel.skinDay).putInt("float_skin_night",FloatPanel.skinNight).putInt("float_lyric_bar",FloatPanel.lyricBar);
+         .putInt("float_cam_slot",FloatPanel.camSlot).putInt("float_dn",FloatPanel.dn).putInt("float_skin_day",FloatPanel.skinDay).putInt("float_skin_night",FloatPanel.skinNight).putInt("float_lyric_bar",FloatPanel.lyricBar).putInt("float_lyric_size",FloatPanel.lyricSize);
         for(int k=0;k<FloatPanel.MAX_CELLS;k++)e.putInt("float_cell_"+k,FloatPanel.cells[k]).putInt("float_graph_"+k,FloatPanel.graphs[k]);}
     /** 기록실's store (the app's preferences): the view sets it, and the floating window when it starts without one (laps are kept from Gps). */
     public static void recordsAttach(android.content.Context c){
@@ -1622,6 +1626,7 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_TBT)PitRenderer.tbtBand=!PitRenderer.tbtBand;
                     else if(i==SettingsLayout.MODE_POWER)RaceRenderer.powerLine=!RaceRenderer.powerLine;
                     else if(i==SettingsLayout.MODE_BARS)PowerBand.onBars=!PowerBand.onBars;
+                    else if(i==SettingsLayout.MODE_LYRICS){MusicCluster.lyricSize=(LyricLayout.clean(MusicCluster.lyricSize)+1)%LyricLayout.SCALE.length;e.putInt("lyric_size",MusicCluster.lyricSize);}   // 작게 → 보통 → 크게 → 아주 크게 → 작게
                     else pickSlot=i-SettingsLayout.MODE_FIRST;
                     e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen).putBoolean("tbt_band",PitRenderer.tbtBand).putBoolean("power_line",RaceRenderer.powerLine).putBoolean("power_bars",PowerBand.onBars);break;
                 case SettingsLayout.NAVI:naviTap(i,e);break;

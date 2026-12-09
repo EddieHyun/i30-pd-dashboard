@@ -18,6 +18,12 @@ public final class MusicPreview {
     static final String LRC_KO="[00:00.50] ♪\n[00:04.00] 비 그친 해안도로 위로\n[00:08.00] 가로등 불빛이 하나둘 켜지면\n[00:12.10] 우리는 창문을 내리고 바람을 맞으며 아무 말 없이 끝없는 길을 따라 달려가\n[00:16.20] 노래를 불러\n[00:20.00] 지도에도 없는 작은 마을을 지나 새벽이 올 때까지 멈추지 않고 이 노래를 다시 또 다시 부르며 너와 함께 끝까지 가고 싶어\n[00:24.30] 우리만 아는 길을 따라\n[00:27.40]\n[00:31.00] 아침이 올 때까지\n[00:35.00] 조금만 더\n[00:39.00] 한 곡만 더";
     static final String LRC_EN="[00:00.50] ♪\n[00:04.00] Rain has stopped on the coastal road\n[00:08.00] Street lights waking one by one\n[00:12.10] Headlights painting the shore\n[00:16.20] We roll the windows down and let the cold sea wind run through our hair as the radio plays\n[00:20.00] One more mile\n[00:24.30] And I would drive this road with you until the morning comes and the whole wide world is waking up again\n[00:28.00] One more song\n[00:31.00] Till the morning comes along\n[00:35.00] Just a little longer\n[00:39.00] Stay";
     static final String LRC_SHORT="[00:03.00] Line number 1\n[00:06.00] Line number 2\n[00:09.00] Line number 3\n[00:12.00] Line number 4\n[00:15.00] Line number 5\n[00:18.00] Line number 6\n[00:21.00] Line number 7\n[00:24.00] Line number 8\n[00:27.00] Line number 9\n[00:30.00] Line number 10\n[00:33.00] Line number 11\n[00:36.00] Line number 12\n[00:39.00] Line number 13\n[00:42.00] Line number 14\n[00:45.00] Line number 15\n[00:48.00] Line number 16\n[00:51.00] Line number 17\n[00:54.00] Line number 18\n[00:57.00] Line number 19\n";
+    /** 랩처럼 긴 줄 (owner 12-10): whole verses in one LRC line, smaller rather than cut. */
+    static final String LRC_RAP="[00:01.00] 밤새 달려온 이 길 위에서 멈추지 않아 숨이 차도 다시 일어나 한 번 더 크게 소리쳐 아무도 날 막을 수 없어 끝까지 가\n"
+        +"[00:05.00] Started from the bottom now we here and we never looking back cause the road keeps calling every single night until the morning light\n"
+        +"[00:09.00] 짧은 줄\n"
+        +"[00:13.00] 내 차 안에서 we keep it moving 창문 내리고 볼륨을 높여 every block every turn 이 도시는 우리 거야\n"
+        +"[00:17.00] Yeah";
     public static void main(String[] a)throws Exception{
         List<String> raw=new ArrayList<>();
         for(String line:Files.readAllLines(new File(a[0]).toPath(),StandardCharsets.UTF_8))if(line.startsWith("RAW "))raw.add(line.substring(4).replace(" ","").trim());
@@ -58,6 +64,22 @@ public final class MusicPreview {
         FloatPanel.lyricBar=0;
         shot(out,tag+"_many_short",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC_SHORT,30500);   // short lines all round: as many as fit (9)
         shot(out,tag+"_long_en_short",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC_EN,28500);
+        // 가사 글씨 (owner 12-10): 보통 vs 아주 크게 (and 작게 · 크게 once), the line now in the theme's accent; 레트로 keeps its own ink
+        String keep=Theme.current().id;
+        for(String th:new String[]{"n","wine","amber"}){Theme.select(th);
+            for(int st=0;st<4;st++){if(st%2==0&&!th.equals("n"))continue;MusicCluster.lyricSize=st;FloatPanel.lyricSize=st;String f="size"+st+"_"+th;
+                shot(out,f+"_music_ko",model,now,cover,"해안도로의 밤","달새","",LRC_KO,20500);
+                shot(out,f+"_music_en",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC_EN,24800);
+                floatShot(out,f+"_float_ko",model,now,cover,"해안도로의 밤","달새",LRC_KO,20500,100,0,false);
+                floatShot(out,f+"_float_race_en",model,now,cover,"Coastline Drive","Moonbird",LRC_EN,24800,100,1,false);
+                if(th.equals("n")){floatShot(out,f+"_float_retro_ko",model,now,cover,"해안도로의 밤","달새",LRC_KO,16500,100,3,false);
+                    shot(out,f+"_music_rap_ko",model,now,cover,"Night Verse","MC Moonbird","",LRC_RAP,2500);
+                    shot(out,f+"_music_rap_en",model,now,cover,"Night Verse","MC Moonbird","",LRC_RAP,6500);
+                    shot(out,f+"_music_rap_mix",model,now,cover,"Night Verse","MC Moonbird","",LRC_RAP,14500);
+                    floatShot(out,f+"_float_rap_ko",model,now,cover,"Night Verse","MC Moonbird",LRC_RAP,2500,100,0,false);
+                    floatShot(out,f+"_float_rap_en",model,now,cover,"Night Verse","MC Moonbird",LRC_RAP,6500,100,0,false);
+                    floatShot(out,f+"_float_rap_en_150",model,now,cover,"Night Verse","MC Moonbird",LRC_RAP,6500,150,0,false);}}}
+        Theme.select(keep);MusicCluster.lyricSize=1;FloatPanel.lyricSize=1;
     }
     /** The floating 가사 shape (FloatMusic.lyrics) over a grey stand-in for the map: size 보통 at 배율 sc %, skin sk (0 plain,
      *  10 white), the track (null: nothing playing), lyrics or none, a camera warning (단속 표시 칸) or not. */

@@ -23,6 +23,8 @@ final class MusicCluster extends ClusterKit {
     static final float AL=18,TOP=60,CV=272,AR=AL+CV,CTL_T=TOP+CV+8,BOT=468,BAR_Y=374,KEY_T=402,KEY_B=456,BL=AR+8,BR=782,INFO_B=390,STRIP_T=400;
     static final float[] KEY_L={34,117,200},KEY_R={108,191,274};
     MusicCluster(){themed=true;}
+    /** 가사 글씨 (owner 12-10, pit_vehicle_ui "lyric_size", synced to the phone): LyricLayout.SCALE's step, 1 = 보통. */
+    static volatile int lyricSize=1;
 
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
@@ -85,7 +87,8 @@ final class MusicCluster extends ClusterKit {
     private void blitAt(Canvas c,Bitmap b,float x,float y){c.drawBitmap(b,x,y,bmp);}
 
     /** Synced lyrics: the title (and play state), the artist · album (and source) in two short lines, then the lyrics
-     *  (LyricLayout): the line now large and white, the ones next to it muted, further ones dim; a gap is ♪. */
+     *  (LyricLayout): the line now large in the theme's accent (owner 12-10; lighter when a dark accent would not read on the
+     *  panel), the ones next to it muted, further ones dim; a gap is ♪. 가사 글씨 (lyricSize) scales both sizes. */
     private void lyrics(Canvas c,MediaState.Snapshot m,long pos,boolean playing){
         String st=m.playState>=0?t(playing?"재생 중":"일시정지"):"",src=source(m);
         float sw=st.isEmpty()?0:width(st,12,Typeface.DEFAULT_BOLD)+12,rw=width(src,11,Typeface.DEFAULT_BOLD)+12;
@@ -95,9 +98,11 @@ final class MusicCluster extends ClusterKit {
         bold(c,src,BR-16,TOP+50,11,BLUE,Paint.Align.RIGHT);
         fill(c,BL+16,TOP+62,BR-16,TOP+63,LINE);
         Lrc l=m.lyrics;
-        lay.place(l,pos<0?-1:l.index(pos),TOP+68,INFO_B-6,BR-BL-36,24,15,Typeface.DEFAULT_BOLD,Typeface.DEFAULT);
+        float s=LyricLayout.scale(lyricSize);
+        lay.place(l,pos<0?-1:l.index(pos),TOP+68,INFO_B-6,BR-BL-36,24*s,15*s,12,Typeface.DEFAULT_BOLD,Typeface.DEFAULT);   // a long line no smaller than 12 px
+        int now=Theme.readable(col(BLUE),col(MUSIC_FILL),4.5);
         for(int k=0;k<lay.n;k++){int tr=lay.tier[k];
-            text(c,lay.text[k],(BL+BR)/2,lay.y[k],lay.size[k],tr==0?WHITE:tr==1?MUTED:DIM,Paint.Align.CENTER,tr==0?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);}
+            text(c,lay.text[k],(BL+BR)/2,lay.y[k],lay.size[k],tr==0?now:tr==1?MUTED:DIM,Paint.Align.CENTER,tr==0?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);}
     }
     private final LyricLayout lay=new LyricLayout();
     private static String source(MediaState.Snapshot m){return m.source.length()==0?"MEDIA":m.source;}

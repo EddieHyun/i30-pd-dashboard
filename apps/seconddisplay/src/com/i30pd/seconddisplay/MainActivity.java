@@ -578,8 +578,8 @@ public final class MainActivity extends Activity {
     /** The waiting edits go once the car's values came (Edits.due). */
     void sendEdits(){for(String l:edits.due())send(l);saveEdits();}
     /** Settings the phone edits: what the car's screens follow (CarOutlet.SYNC), the ones a phone can sensibly pick. */
-    static final String[] EDIT_KEYS={"theme","clock_12h","header_logo","mode_color","shift_target","redline","eco_coins"};
-    static final String[] EDIT_NAMES={"테마","시계 12시간","상단 바 로고","주행 모드 색","변속 목표 rpm (0 자동)","레드존 rpm (0 자동)","에코 동전"};
+    static final String[] EDIT_KEYS={"theme","clock_12h","header_logo","mode_color","shift_target","redline","eco_coins","lyric_size"};
+    static final String[] EDIT_NAMES={"테마","시계 12시간","상단 바 로고","주행 모드 색","변속 목표 rpm (0 자동)","레드존 rpm (0 자동)","에코 동전","가사 글씨"};
     void editsMenu(){
         final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
         float odo=edits.odo();
@@ -593,7 +593,8 @@ public final class MainActivity extends Activity {
             items.add(com.veloster.vehicle.MaintItems.label(it)+" — "+recText(r));acts.add(new Runnable(){public void run(){maintDialog(it);}});}
         items.add("## 차 설정");acts.add(null);
         for(int i=0;i<EDIT_KEYS.length;i++){final int k=i;Object v=cfg.car.get(EDIT_KEYS[i]);
-            items.add(EDIT_NAMES[i]+" — "+(v==null?"기본":v instanceof Boolean?((Boolean)v?"켬":"끔"):String.valueOf(v)));acts.add(new Runnable(){public void run(){settingDialog(k);}});}
+            String[] nm=EDIT_KEYS[i].equals("lyric_size")?com.veloster.vehicle.FloatSettings.row("float_lyric_size").names:null;   // a step: its name
+            items.add(EDIT_NAMES[i]+" — "+(v==null?"기본":v instanceof Boolean?((Boolean)v?"켬":"끔"):nm!=null&&v instanceof Number&&((Number)v).intValue()>=0&&((Number)v).intValue()<nm.length?nm[((Number)v).intValue()]:String.valueOf(v)));acts.add(new Runnable(){public void run(){settingDialog(k);}});}
         if(editsDlg!=null&&editsDlg.isShowing())editsDlg.dismiss();
         editsDlg=dlg("정비 기록 · 설정 편집").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){editsDlg=null;Runnable r=acts.get(w);if(r!=null)r.run();else editsMenu();}})
             .setNegativeButton("닫기",null).show();
@@ -633,6 +634,8 @@ public final class MainActivity extends Activity {
         final String k=EDIT_KEYS[i];Object v=cfg.car.get(k);
         if(k.equals("theme")){final String[] ids=com.veloster.vehicle.Theme.IDS;
             dlg(EDIT_NAMES[i]).setItems(ids,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){queueSetting(i,ids[w]);}}).show();return;}
+        if(k.equals("lyric_size")){final String[] nm=com.veloster.vehicle.FloatSettings.row("float_lyric_size").names;   // 작게 · 보통 · 크게 · 아주 크게 (0..3)
+            dlg(EDIT_NAMES[i]).setItems(nm,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){queueSetting(i,w);}}).show();return;}
         if(k.equals("shift_target")||k.equals("redline")){final android.widget.LinearLayout box=new android.widget.LinearLayout(this);int pad=(int)(16*getResources().getDisplayMetrics().density);box.setPadding(pad,pad/2,pad,0);
             final android.widget.EditText t=field(box,"rpm",v instanceof Number?String.valueOf(((Number)v).intValue()):"0",true);
             dlg(EDIT_NAMES[i]).setView(box).setPositiveButton("저장",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
