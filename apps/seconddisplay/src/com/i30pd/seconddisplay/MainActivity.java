@@ -177,7 +177,6 @@ public final class MainActivity extends Activity {
         for(String[] ln:com.veloster.vehicle.AppInfo.lines(true,ko,getApplicationInfo().loadLabel(getPackageManager())+" "+myName())){
             char k=ln[0].charAt(0);boolean head=k==com.veloster.vehicle.AppInfo.HEAD,name=k==com.veloster.vehicle.AppInfo.NAME,text=k==com.veloster.vehicle.AppInfo.TEXT,link=k==com.veloster.vehicle.AppInfo.LINK;
             TextView t=s.label("",head?13:name?16:text||link?12:14,head||link?Sheet.MUTED:Sheet.WHITE,head||name);t.setText(ln[1]);   // as written, not through PhoneText
-            if(text)t.setTypeface(android.graphics.Typeface.MONOSPACE);
             t.setPadding(0,s.px(head?16:name?10:text?6:2),0,0);l.addView(t);}
         s.setView(l).setPositiveButton("닫기",null).show();
     }

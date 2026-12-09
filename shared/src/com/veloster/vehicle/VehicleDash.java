@@ -541,7 +541,6 @@ public final class VehicleDash extends View implements Runnable {
             t.setTextSize(k==AppInfo.TEXT||k==AppInfo.LINK?13:k==AppInfo.DETAIL?15:16);
             t.setTextColor(k==AppInfo.HEAD||k==AppInfo.LINK?0xff90a4ae:k==AppInfo.TEXT?0xffc8d0d4:0xffffffff);
             if(k==AppInfo.HEAD||k==AppInfo.NAME)t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            if(k==AppInfo.TEXT)t.setTypeface(android.graphics.Typeface.MONOSPACE);
             t.setPadding(0,(int)((k==AppInfo.HEAD?16:k==AppInfo.NAME?10:k==AppInfo.TEXT?6:1)*dp),0,0);list.addView(t);}
         android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(list);
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("앱 정보 · 라이선스")).setView(scroll).setPositiveButton(UiText.t("닫기"),null).show();

@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1209l] 2026-12-09
+앱 정보 · 라이선스: 설정 → 언어 · 단위 맨 아래 버튼 | About · Licenses: Settings → Language · units, last row
+원작 · 포크 링크와 MIT 라이선스 전문 | Original and fork links, full MIT License text
+3D 모델 · 지도 · 글꼴 등 함께 쓴 자료 출처 | Credits for the 3D model, maps, fonts and more
+
 [car test-1209k] 2026-12-09
 폰 앱 이름 통일: i30 보조화면 | Phone app name: i30 Second Display
 설치기 버전 이름: 안정화 → 정식 | Installers: Stable / Test
@@ -58,6 +63,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.30] 2026-12-09
+앱 정보 · 라이선스: 설정 맨 아래 한 줄 | About · Licenses: last row in Settings
+원작 · 포크 링크와 MIT 라이선스 전문 | Original and fork links, full MIT License text
+앨범 아트 (iTunes) · 가사 (LRCLIB) 출처 | Album art (iTunes) and lyrics (LRCLIB) credits
 
 [phone 0.29] 2026-12-09
 앱 이름 통일: i30 보조화면 | One app name: i30 Second Display
