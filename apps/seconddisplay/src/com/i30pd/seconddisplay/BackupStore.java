@@ -30,7 +30,7 @@ public final class BackupStore {
     public static String check(String json){
         try{Map<String,Object> m=SettingsBackup.parseJson(json);SettingsBackup.imported(m,new TreeMap<String,Map<String,?>>());}
         catch(RuntimeException e){return "형식 오류";}
-        if(Edits.oneLine(json).length()>MAX_SEND)return "너무 큼";
+        if(Edits.oneLine(json).length()>MAX_SEND)return "용량 초과";
         return null;
     }
     public static String name(long wall){

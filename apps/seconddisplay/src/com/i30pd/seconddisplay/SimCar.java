@@ -41,9 +41,9 @@ final class SimCar {
         com.veloster.vehicle.BtUpdate.appName=app;com.veloster.vehicle.BtUpdate.appBuilt=built;com.veloster.vehicle.BtUpdate.appCode=6;com.veloster.vehicle.BtUpdate.appSha="0000000000000000000000000000000000000000000000000000000000000000";
         com.veloster.vehicle.BtUpdate.init(new java.io.File(System.getProperty("java.io.tmpdir"),"simcar-up"),new com.veloster.vehicle.BtUpdate.Check(){
             public void first(java.io.File d,String sha,long size)throws Exception{
-                if("uplow".equals(mode))throw new IOException("낮은 판");
+                if("uplow".equals(mode))throw new IOException("낮은 버전");
                 String m=man(d);
-                if(!m.contains(","+size+","+sha+","))throw new IOException("서명 목록과 다른 파일");
+                if(!m.contains(","+size+","+sha+","))throw new IOException("서명 정보와 다른 파일");
                 String no=com.veloster.vehicle.BuildOrder.refuse(app,6,built,name(m),6,0);
                 if(no!=null)throw new IOException(no);}
             String name(String m){return m.replaceFirst("(?s).*app=com.veloster.dashboard,[^\n]*,([^,\n]+)\n.*","$1");}

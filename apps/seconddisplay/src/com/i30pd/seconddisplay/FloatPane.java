@@ -153,7 +153,7 @@ final class FloatPane {
                 else{float[][] cr=FloatPanel.cellRects(f,n,sz);if(cell<cr.length){float[] r=cr[cell];p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*dp);p.setColor(col(Sheet.BLUE));
                     if(FloatPanel.round(f))g.drawCircle(ox+(r[0]+r[2])/2*k,oy+(r[1]+r[3])/2*k,(r[2]-r[0])/2*k,p);else g.drawRect(ox+r[0]*k+dp,oy+r[1]*k+dp,ox+r[2]*k-dp,oy+r[3]*k-dp,p);p.setStyle(Paint.Style.FILL);}}}
             boolean off=get("float_shape")==FloatPanel.OFF;   // off: dimmed, and the line under it says so
-            text(g,off?tr("꺼짐 · 켤 때 이 모양"):tr(live?"차 값":"예시 값")+(side>=0&&FloatPanel.skin>=0?" · "+tr(side==com.veloster.vehicle.DayNight.DAY?"낮 색":"밤 색"):"")+" · "+tr("칸을 누르면 고르기"),px(12),h-px(12),12,off?Sheet.WHITE:Sheet.MUTED,Paint.Align.LEFT);
+            text(g,off?tr("꺼짐 · 켤 때 이 모양"):tr(live?"차 값":"예시 값")+(side>=0&&FloatPanel.skin>=0?" · "+tr(side==com.veloster.vehicle.DayNight.DAY?"낮 색":"밤 색"):"")+" · "+tr("칸을 눌러 값 선택"),px(12),h-px(12),12,off?Sheet.WHITE:Sheet.MUTED,Paint.Align.LEFT);
             if(live)postInvalidateDelayed(250);   // the car's readings move; the example stays still
         }
         @Override public boolean onTouchEvent(MotionEvent e){

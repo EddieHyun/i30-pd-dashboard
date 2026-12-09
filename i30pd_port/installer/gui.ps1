@@ -9,6 +9,7 @@
                          @@PROG <0..100|-1> <안내>(진행 바, -1 = 흐르는 막대)  @@PROG off(숨김)
                          @@DONE ok|fail <내용>
   시험용 환경 변수(test/run.sh win): VN_GUI_SMOKE=<파일>  창이 뜨면 제목·버전 줄·기록 칸 높이를 그 파일에 쓰고 닫는다.
+    VN_GUI_MAXH=<px>  창 높이를 그 값까지로(작은 화면 흉내, W1은 788 = 768 화면).
     VN_GUI_AUTORUN=install|uninstall|diag|bootfast|bootfastremove|update|usb|launchdash|launchhub  창이 뜨면 바로 그 단추를 누른다(확인 창 없이).
     VN_GUI_CHANNEL=test  [받을 버전]을 테스트로.
     VN_GUI_ANSWER=y|n  @@ASK에 창 대신 이 답(없으면 n).  VN_GUI_ARGS  install.ps1에 덧붙일 인자(가짜 adb 등).
@@ -41,12 +42,13 @@ $form.Font = $font
 $form.ClientSize = New-Object System.Drawing.Size(740, 860)
 $form.MinimumSize = New-Object System.Drawing.Size(620, 680)
 $form.StartPosition = 'CenterScreen'
+if($env:VN_GUI_MAXH){ $form.MaximumSize = New-Object System.Drawing.Size(4000, [int]$env:VN_GUI_MAXH) }   # 시험: 작은 화면(768)처럼 창 높이를 막는다
 
 $layout = New-Object System.Windows.Forms.TableLayoutPanel
 $layout.Dock = 'Fill'; $layout.Padding = New-Object System.Windows.Forms.Padding(12); $layout.ColumnCount = 1
 $form.Controls.Add($layout)
 function Row($control, [string]$sizeType = 'AutoSize', [float]$h = 0){
-  $control.Dock = 'Fill'; $control.Margin = New-Object System.Windows.Forms.Padding(0, 4, 0, 4)
+  $control.Dock = 'Fill'; $control.Margin = New-Object System.Windows.Forms.Padding(0, 2, 0, 2)   # 줄 사이 4 px: 높이 768 화면에서 기록 칸 100 px 이상(run.sh W1, VN_GUI_MAXH)
   $style = New-Object System.Windows.Forms.RowStyle([System.Windows.Forms.SizeType]::$sizeType, $h)
   # 줄 번호를 정해 넣는다. 자동 배치에 맡기면 처음에 숨긴 완료 칸($banner)이 나중에 보일 때 기록 칸 뒤의
   # '남은 공간 전부' 줄로 밀려 기록 칸이 한 줄로 찌그러진다(원작 2ba017c, Windows 실기 화면).

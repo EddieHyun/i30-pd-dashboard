@@ -110,8 +110,8 @@ final class CarUpdateUi {
             put(it,ac,k.name+"\n"+(k.built>0?at(k.built*1000)+" · ":"")+String.format(Locale.US,"%.1f MB",k.zipSize/1048576.0)+": "+STATE[st],null);
             if(busy&&k.apkSha.equals(j)){
                 put(it,ac,progress(),up.running?new Runnable(){public void run(){
-                    a.dlg("보내기 멈춤").setMessage("받은 데까지 차에 남음 · 다시 누르면 이어 보내기").setPositiveButton("멈춤",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){up.stop=true;resume=false;}}).setNegativeButton("취소",null).show();}}:null);
-                if(up.gapN>0)put(it,ac,"줄 간격: "+up.gaps(),null);}
+                    a.dlg("보내기 중지").setMessage("보낸 부분은 차에 남음 · 다시 누르면 이어서 보내기").setPositiveButton("중지",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){up.stop=true;resume=false;}}).setNegativeButton("취소",null).show();}}:null);
+                if(up.gapN>0)put(it,ac,"수신 간격: "+up.gaps(),null);}
             else if(may&&!busy&&live!=null)put(it,ac,"▶ 차량으로 설치 파일 보내기",new Runnable(){public void run(){ask(k);}});
             else if(may&&live==null)put(it,ac,"ⓘ 차 연결 후 보내기",null);}
         if(!busy&&r!=null&&kept(r)==null&&!onCar(r))put(it,ac,"새 버전 받기: "+r.title+String.format(Locale.US," · %.1f MB",r.zipSize/1048576.0),new Runnable(){public void run(){prefetch(r);}});   // not fetched by itself (mobile data, a fetch that failed)
@@ -127,11 +127,11 @@ final class CarUpdateUi {
     private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
     /** The work under way in a few words: its phase, % once its size is known, KB/s, the time left. */
     private String progress(){long eta=up.eta();
-        return up.phase+(up.size>0?" "+up.have*100/up.size+" %":"")+(up.kbs>0?String.format(Locale.US," · %.0f KB/s",up.kbs):"")+(up.size>0&&eta>=0?String.format(Locale.US," · 남은 %d:%02d",eta/60,eta%60):"");}
+        return up.phase+(up.size>0?" "+up.have*100/up.size+" %":"")+(up.kbs>0?String.format(Locale.US," · %.0f KB/s",up.kbs):"")+(up.size>0&&eta>=0?String.format(Locale.US," · 남은 시간 %d:%02d",eta/60,eta%60):"");}
     /** The car's state in a few words; null when there is nothing to say. */
     static String carState(Map<String,String> c){
         String u=c.get("up");if(u==null)return null;
-        if(u.equals("recv"))return String.format(Locale.US,"받은 데까지 %.1f / %.1f MB",num(c,"have")/1048576.0,num(c,"size")/1048576.0);
+        if(u.equals("recv"))return String.format(Locale.US,"받음 %.1f / %.1f MB",num(c,"have")/1048576.0,num(c,"size")/1048576.0);
         if(u.equals("check"))return "확인 중";
         if(u.equals("park"))return "정차 시 설치 · "+c.get("name");
         if(u.equals("ask"))return "차 화면에서 설치 확인";
@@ -176,7 +176,7 @@ final class CarUpdateUi {
             catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"BTUP bundle: "+e);msg="실패 · "+e.getMessage();drop(k);}   // a kept bundle that does not read: gone, fetched again next time
             finally{refresh();}}});
     }
-    /** 차: 받은 데까지 …, tapped: on with what the car has part of (the bundle sent last; after a restart of this app the kept
+    /** 차: 받음 …, tapped: on with what the car has part of (the bundle sent last; after a restart of this app the kept
      *  one whose APK the car names). */
     private void again(){
         Map<String,String> c=car;CarUpdate.Bundle b=lastPicked;
@@ -192,7 +192,7 @@ final class CarUpdateUi {
             Map<String,String> c=car;String no=CarUpdate.refuse(c,b);
             String m=com.veloster.vehicle.PhoneText.tr("차 앱 버전")+" "+(c==null||c.get("app")==null?"—":c.get("app")+when(num(c,"built")))
                 +"\n→ "+com.veloster.vehicle.PhoneText.tr("보낼 버전")+" "+b.name+when(b.built)
-                +"\n"+String.format(Locale.US,"%.1f MB · ",b.size/1048576.0)+(no!=null?com.veloster.vehicle.PhoneText.tr("보낼 수 없음")+" · "+com.veloster.vehicle.PhoneText.tr(no):com.veloster.vehicle.PhoneText.tr("블루투스로 보냄 · 정차 시 차에서 설치"));
+                +"\n"+String.format(Locale.US,"%.1f MB · ",b.size/1048576.0)+(no!=null?com.veloster.vehicle.PhoneText.tr("보낼 수 없음")+" · "+com.veloster.vehicle.PhoneText.tr(no):com.veloster.vehicle.PhoneText.tr("블루투스로 전송 · 정차 시 차에서 설치"));
             Log.i(MainActivity.TAG,"BTUP ask: "+m.replace('\n',' ')+" · versionCode "+b.code);
             Sheet s=a.dlg("차량으로 설치 파일 보내기").setMessage(m).setNegativeButton(no!=null?"닫기":"취소",null);
             if(no==null)s.setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(b);}});
@@ -208,12 +208,12 @@ final class CarUpdateUi {
             try{CarUpdate.Bundle b=picked;
                 final Transport.Link l=a.link;if(l==null)throw new IOException("연결 안 됨");
                 resume=true;lastPicked=picked;
-                CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("멈춤");l.send(line);}};
+                CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("중지됨");l.send(line);}};
                 String st=up.send(k,b,300000);
                 resume=false;up.note(k,"phone rtt "+a.rtt+" ms");
                 Log.i(MainActivity.TAG,"BTUP car says "+st);}
             catch(CarUpdate.Refused e){resume=false;msg="거절 · "+e.getMessage();picked.apk.delete();}
-            catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);msg=up.stop?"멈춤 · 받은 데까지 차에 남음":a.link==null?"끊김 · 연결 시 이어 보내기":"실패 · "+e.getMessage();if(up.stop)resume=false;}
+            catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);msg=up.stop?"중지됨 · 보낸 부분은 차에 남음":a.link==null?"연결 끊김 · 연결 시 이어서 보내기":"실패 · "+e.getMessage();if(up.stop)resume=false;}
             catch(InterruptedException e){resume=false;}
             finally{refresh();}}});
     }
@@ -223,7 +223,7 @@ final class CarUpdateUi {
         up.phase="받는 중";up.size=r.zipSize;up.have=0;up.kbs=0;
         java.net.HttpURLConnection c=relFile!=null?null:Update.open(r.zipUrl);long t0=System.currentTimeMillis();   // carrel test path: a local zip, the emulator has no TLS to GitHub
         try{InputStream in=c!=null?c.getInputStream():new java.io.FileInputStream(new File(a.getExternalFilesDir(null),"bundle-src.zip"));FileOutputStream o=new FileOutputStream(part);
-            try{byte[] b=new byte[65536];int n;long got=0;while((n=in.read(b))>0){if(up.stop)throw new IOException("멈춤");o.write(b,0,n);got+=n;up.have=got;
+            try{byte[] b=new byte[65536];int n;long got=0;while((n=in.read(b))>0){if(up.stop)throw new IOException("중지됨");o.write(b,0,n);got+=n;up.have=got;
                 long ms=System.currentTimeMillis()-t0;if(ms>500)up.kbs=got/1024.0*1000/ms;if(got>r.zipSize)throw new IOException("크기 다름");}}
             finally{in.close();o.close();}}
         finally{if(c!=null)c.disconnect();}
@@ -262,7 +262,7 @@ final class CarUpdateUi {
         if(busy())return;final Transport.Link l=a.link;if(l==null){a.toast("연결 안 됨");return;}
         up.stop=false;
         go("probe",new Thread("car-probe"){public void run(){
-            try{CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("멈춤");l.send(line);}};
+            try{CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("중지됨");l.send(line);}};
                 String s=up.probe(k);   // rtt goes to the car log (note)
                 speed=s;a.prefs.edit().putString("car_speed",s).apply();up.note(k,"phone rtt "+a.rtt+" ms");}
             catch(IOException|InterruptedException e){speed="실패 · "+e.getMessage();}
