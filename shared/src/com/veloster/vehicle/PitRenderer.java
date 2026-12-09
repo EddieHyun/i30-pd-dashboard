@@ -45,10 +45,10 @@ public final class PitRenderer {
     private final TachoCluster tacho=new TachoCluster();
     private final NeonCluster neon=new NeonCluster();
     /** The screens after RPM, in ClusterPicker order (아날로그, 신스웨이브, 정비, 레트로 8종, 출력·토크): drawn here like 에코 and RPM. */
-    private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster()};   // RetroCluster: 레트로 8종 (upstream 6289e95)
+    private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster(),new MusicCluster()};   // RetroCluster: 레트로 8종 (upstream 6289e95)
     /** Background thread (VehicleDash): the screens that build a lot on first sight draw once off screen (ClusterKit.warm). */
     public void warm(int screen,VehicleProfile p,long now){if(screen==ClusterPicker.ARCADE)clusterRenderer.warm(screen-ClusterPicker.CLASSIC,p,now);else if(screen==ClusterPicker.NEON)neon.warm(p,now);}   // ClusterPicker order: 아날로그, 신스웨이브
-    private ClusterKit more(int pg){int s=pg+ClusterPicker.F1;return s==ClusterPicker.ANALOG?more[0]:s==ClusterPicker.NEON?more[1]:s==ClusterPicker.MAINT?more[2]:s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.POWER?more[4]:null;}
+    private ClusterKit more(int pg){int s=pg+ClusterPicker.F1;return s==ClusterPicker.ANALOG?more[0]:s==ClusterPicker.NEON?more[1]:s==ClusterPicker.MAINT?more[2]:s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.POWER?more[4]:s==ClusterPicker.MUSIC?more[5]:null;}
     private final ShowRenderer showRenderer=new ShowRenderer();
     private final ClusterRenderer clusterRenderer=new ClusterRenderer();
     public static final int PAGE_PERFORMANCE=1,PAGE_RACE=2,PAGE_RECORDS=3,PAGE_SHOW=4,PAGE_CLASSIC=5,PAGE_RETRO=6,PAGE_RALLY=7;
@@ -99,7 +99,7 @@ public final class PitRenderer {
     }
     private static String screenName(int s){return s>=0&&s<ClusterPicker.COUNT?ClusterPicker.NAMES[s]:"원래 화면";}
     /** False when the shown layout draws its own track controls (the corner album-art button is hidden). */
-    public boolean mediaToggleShown(){return !(symmetric&&isCluster(page)&&clusterRenderer.ownsMediaToggle(page-PAGE_CLASSIC));}
+    public boolean mediaToggleShown(){return !(symmetric&&(isCluster(page)&&clusterRenderer.ownsMediaToggle(page-PAGE_CLASSIC)||more(page)!=null&&more(page).ownsMediaToggle()));}
     /** Body tap on a Cluster layout (taxi meter button and the like); true when it was used. */
     public boolean clusterTap(float x,float y){return symmetric&&(isCluster(page)&&clusterRenderer.tap(page-PAGE_CLASSIC,x,y)||page==PAGE_ECO&&eco.tap(x,y)||page==PAGE_MANUAL&&mtSport.tap(x,y)||more(page)!=null&&more(page).tap(x,y));}
     /** The 에코 screen shows (VehicleDash: the fare hold, the coin sound, the frame rate). */
@@ -311,7 +311,7 @@ public final class PitRenderer {
         else if(symmetric&&page==PAGE_MANUAL){mtSport.shiftTarget=shiftTarget;mtSport.frame(c,samples,model,stats,profile,frameTime,null);}
         else if(symmetric&&page==PAGE_ECO)eco.frame(c,samples,model,stats,profile,frameTime,null);
         else if(symmetric&&page==PAGE_TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,model,stats,profile,frameTime,null);}
-        else if(symmetric&&more(page)!=null){neon.shiftTarget=shiftTarget;more(page).frame(c,samples,model,stats,profile,frameTime,null);}
+        else if(symmetric&&more(page)!=null){neon.shiftTarget=shiftTarget;more(page).frame(c,samples,model,stats,profile,frameTime,music);}
         else if(symmetric&&isCluster(page))clusterRenderer.draw(c,page-PAGE_CLASSIC,samples,frameTime,stats,profile,model,music);
         else if(symmetric&&ownView(page))ownViewCard(c,page);
         else if(mediaPage)drawCombined(c);else if(cluster)drawCluster(c);else drawDashboard(c);
@@ -1051,7 +1051,7 @@ public final class PitRenderer {
     }
     /** The page already shows the track (race tab music panel, taxi radio, cassette): no track-change bar over it. */
     private boolean showsMusic(){
-        return gaugeLayout==null&&symmetric&&(page==PAGE_RACE&&raceMedia||isCluster(page)&&clusterRenderer.showsMusic(page-PAGE_CLASSIC));
+        return gaugeLayout==null&&symmetric&&(page==PAGE_RACE&&raceMedia||isCluster(page)&&clusterRenderer.showsMusic(page-PAGE_CLASSIC)||more(page)!=null&&more(page).showsMusic());
     }
     // ---- 길안내: the stock navigation's next turn (Tbt), a band over the top of every page while a turn is announced;
     // a tap opens it over the whole page (big arrow and distance), another tap closes it.

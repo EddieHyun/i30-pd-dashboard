@@ -1336,6 +1336,7 @@ public final class UiText {
         EN.put("앞오","FR");
         EN.put("앞왼","FL");
         EN.put("액셀","Throttle");
+        EN.put("앨범 아트 · 가사 · 곡 정보","Album art · lyrics · track");
         EN.put("앰버","Amber");
         EN.put("앰버 트리플","Amber triple");
         EN.put("앱","Apps");

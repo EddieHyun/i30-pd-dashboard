@@ -653,7 +653,7 @@ public final class TabsPreview {
     }
     /** The snapshot with some signals set (received, fresh). */
     private static Telemetry.Sample[] with(Telemetry m,long now,int[] idx,float[] val){Telemetry.Sample[] q=m.snapshot(now);for(int i=0;i<idx.length;i++)q[idx[i]]=new Telemetry.Sample(val[i],true,false,true,false,0);return q;}
-    private static void feed(Telemetry model,String hex,long now){
+    static void feed(Telemetry model,String hex,long now){   // MusicPreview too
         byte[] b=new byte[hex.length()/2];
         for(int i=0;i<b.length;i++)b[i]=(byte)Integer.parseInt(hex.substring(i*2,i*2+2),16);
         if(b.length<12)return;
