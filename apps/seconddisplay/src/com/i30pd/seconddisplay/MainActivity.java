@@ -80,6 +80,7 @@ public final class MainActivity extends Activity {
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
             if(sim!=null){SimCar.mode(sim);SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
+        carUp=new CarUpdateUi(this);
         driveLog=new DriveLog(new File(getFilesDir(),"trips"),System.currentTimeMillis());lastCar=LastCar.load(prefs.getString("last_car",null));
         new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());}}.start();
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
@@ -294,7 +295,7 @@ public final class MainActivity extends Activity {
                 while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
-            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
+            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();carUp.offline();runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
             if(alive){status="";rtt=-1;SystemClock.sleep(500);}
         }
     }
@@ -326,9 +327,11 @@ public final class MainActivity extends Activity {
                 if(v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
                 int n=edits.results.size();String top=n>0?edits.results.get(0):null;edits.ack(v);saveEdits();
                 if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
+            case Frame.UP:carUp.line(frame);break;
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
+        if(state&&record)carUp.up.stateLine(now);   // 차 업데이트 paces its parts by these gaps
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
             if(record)games.feed(frame.values,Games.manual(frame.fields.get("trans"),remote.model.profile().trans==com.veloster.vehicle.VehicleProfile.Trans.MT),now,System.currentTimeMillis());
             if(DriveLog.live(record,test)){long wall=System.currentTimeMillis();   // the car's own drive: never a replay, the demo or the test path
@@ -668,6 +671,8 @@ public final class MainActivity extends Activity {
 
     /** 설정 (SettingsScreen): the whole screen, the dashboard settings' groups. null until first opened. */
     SettingsScreen screen;
+    /** 설정 → 업데이트, the car's rows: 차 업데이트 over Bluetooth, 속도 측정 (CarUpdate). */
+    CarUpdateUi carUp;
     /** 새 판's row: what the last 지금 확인 said (null: not pressed yet). */
     private String updState;
     void settings(){settings(-1);}
@@ -720,7 +725,8 @@ public final class MainActivity extends Activity {
                 put(it,ac,u!=null?"▶ 새 판: "+u.name:"새 판: "+(updState!=null?updState:prefs.getInt("upd_code",0)>0?"최신 판":"지금 확인"),new Runnable(){public void run(){
                     if(newUpdate()!=null){updateDialog();return;}
                     updState="확인 중";screen.refresh();checkUpdate(true,false);}});   // a check under way already (the start's): its answer fills the row
-                put(it,ac,"새 판 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));break;}
+                put(it,ac,"새 판 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));
+                carUp.rows(it,ac);break;}
         }
     }
     private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}

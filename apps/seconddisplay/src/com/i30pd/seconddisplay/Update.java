@@ -72,7 +72,7 @@ final class Update {
             StringBuilder b=new StringBuilder();for(byte x:d.digest())b.append(String.format(Locale.US,"%02x",x&255));return b.toString();}
         catch(NoSuchAlgorithmException e){throw new IOException(e);}
     }
-    private static HttpURLConnection open(String url)throws IOException{
+    static HttpURLConnection open(String url)throws IOException{
         HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();   // github.com → its file host: https to https, followed
         c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setUseCaches(false);
         int code=c.getResponseCode();if(code!=200){c.disconnect();throw new IOException("HTTP "+code);}
