@@ -109,10 +109,19 @@ final class TaxiCluster extends ClusterKit {
         startZone=GpsFix.fresh()?zone:-1;outside=false;flip=0;
         hired=true;ended=false;km=0;slowSec=0;tripSec=0;fare.start(tariff,sur());
     }
+    /** The table's name line and its night · 시계외 line, made once per table and language (String.format every frame was
+     *  a Formatter and its strings at each draw: ENGINE_UI_RULES 3-4). */
+    private TaxiTariff wordsFor;private String wordsLang;private final String[] words=new String[2];
+    private String[] words(){
+        String l=com.veloster.i18n.UiText.language();
+        if(tariff!=wordsFor||!l.equals(wordsLang)){wordsFor=tariff;wordsLang=l;String r=t(tariff.region);
+            words[0]=tariff.borrowed?String.format(t("%s · 서울 요금"),r):String.format(t("%s 요금"),r);
+            words[1]=String.format(Locale.US,t("심야 %s시 최대 %d%%"),tariff.nightHours(),tariff.nightMax())+" · "+(tariff.out>0?Fmt.f(t("시계외 %d%%"),tariff.out):t("시계외 없음"));}
+        return words;
+    }
     /** The table's name, borrowed (세종), out of area, or no GPS yet, for the meter's top line. */
     private String areaLabel(){
-        String r=t(tariff.region);
-        if(tariff.borrowed)r=String.format(t("%s · 서울 요금"),r);else r=String.format(t("%s 요금"),r);
+        String r=words()[0];
         if(hired&&outside)r+=" · "+t("시계외");
         if(!(remote?gpsSeen:GpsFix.any()))r+=" · "+t("GPS 없음");
         return r;
@@ -155,7 +164,7 @@ final class TaxiCluster extends ClusterKit {
         // A raised meter key: dark recess, shadow lip, face, a highlight along the top edge, and a lamp in the state's colour.
         key(c,34,386,268,452,hired?t("운행 종료 · 버튼"):waitStop?t("정차 후 다음 운행"):t("운행 시작"),26,hired?KEY_RED:waitStop?KEY_GREY:KEY_GREEN,0);
         text(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),282,414,13,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
-        text(c,String.format(Locale.US,t("심야 %s시 최대 %d%%"),tariff.nightHours(),tariff.nightMax())+" · "+(tariff.out>0?Fmt.f(t("시계외 %d%%"),tariff.out):t("시계외 없음")),282,438,13,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,words()[1],282,438,13,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
         if(ended)receipt(c,total,v);else radio(c);
     }
     /** One readout cell of the meter (주행 거리 · 시간 · 저속 시간): the tinted box, the label, the seven-segment value
