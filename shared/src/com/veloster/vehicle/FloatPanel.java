@@ -53,8 +53,29 @@ public final class FloatPanel {
     private static boolean strip(int s){return musicStrip&&s>OFF&&s!=MUSIC&&s!=VRPM&&s!=VCAP;}   // 세로 띠 + RPM keeps the track in its own box; 세로 캡슐 is screen-high, no room under it
     /** 세로 띠 + RPM's box shows the track: 음악 띠 on and a track playing (else its seventh reading); 세로 캡슐 gives its last two rows to it. */
     static boolean vrMusic(int s){return (s==VRPM||s==VCAP)&&musicStrip&&FloatMusic.playing(FloatMusic.track);}
-    /** The size's scale (작게 .85 ... 아주 크게 2). */
-    static float sizeK(){return SIZES[clampSize(size)];}
+    /** The size's scale (작게 .85 ... 아주 크게 2) × 배율. */
+    static float sizeK(){return kOf(size);}
+    /** 배율 (%): on top of 크기, the whole window (text, numbers, gaps, bars, cells, edges) × it, 80 ... 150 by 10; 100 = as before. */
+    public static final int SCALE_MIN=80,SCALE_MAX=150,SCALE_STEP=10;
+    public static volatile int scale=100;
+    public static int cleanScale(int v){return Math.max(SCALE_MIN,Math.min(SCALE_MAX,Math.round(v/(float)SCALE_STEP)*SCALE_STEP));}
+    /** 크기 × 배율 for size s: every length in the window is this many times its 보통 / 100 % value. At least K_MIN: 작게 × 80 %
+     *  (.68) cut the 8-bit pill's values (one dot a pixel is its smallest), .75 fits (FloatFitTest). */
+    static final float K_MIN=.75f;
+    static float kOf(int s){return Math.max(K_MIN,SIZES[clampSize(s)]*scaleNow());}
+    private static int fitKey=-1;private static float fitF=1;
+    /** 배율 as a factor. Over 100 % it is held to what keeps the window (the shape on now) inside the 800 × 480 screen, never
+     *  below 1 for that (크기 alone stays as it was). The screen-high shapes (세로 띠 + RPM, 세로 캡슐) are 472 px high at any
+     *  size, a larger k only squeezes their rows: held to 크기 × 배율 ≤ 2 (아주 크게, the most they were drawn at). Worked out again only when 배율, the shape, count, size or a strip changes
+     *  (fitKey), not each frame. ponytail: one cache for the shape on now; the 모양 sheet's other shapes use its cap (they are fitted to their boxes anyway). */
+    static float scaleNow(){
+        int sc=scale;if(sc<=100)return sc/100f;
+        int ef=shape==OFF?lastShape:shape,key=((((sc*64+ef)*8+count)*4+clampSize(size))*2+(musicStrip?1:0))*2+(powerStrip?1:0);
+        if(key!=fitKey){fitKey=key;fitF=1;   // width / height below read kOf: at 1 while this works it out
+            float w=width(ef,count,size),h=height(ef,count,size),most=ef==VRPM||ef==VCAP?SIZES[SIZES.length-1]/SIZES[clampSize(size)]:Math.min(800f/w,480f/h);
+            fitF=w<=0||h<=0?sc/100f:Math.max(1,Math.min(sc/100f,most));}
+        return fitF;
+    }
     public static boolean layout(int s){return s>=PILL&&s<=FloatLayouts.LAST||s==VRPM||s==VCAP;}
     /** The cells' graph choice is used: the plain grid window only (skins and layouts have their own bars). */
     public static boolean graphsUsed(){int s=shape==OFF?lastShape:shape;return skinNow()==0&&!layout(s)&&s!=ROUND&&s!=MUSIC;}
@@ -244,14 +265,14 @@ public final class FloatPanel {
     /** Columns of a shape with n cells: a card is 2 wide from 2 cells, the strip one row, the side one column. */
     public static int cols(int shape,int n){return shape==STRIP?n:shape==SIDE?1:Math.min(2,n);}
     public static int rows(int shape,int n){return (n+cols(shape,n)-1)/cols(shape,n);}
-    public static int cellW(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_W)*SIZES[clampSize(size)]);}
-    public static int cellH(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_H)*SIZES[clampSize(size)]);}
-    public static int width(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.W*SIZES[clampSize(size)]):layout(shape)?Math.round(FloatLayouts.w(shape,n)*SIZES[clampSize(size)]):cols(shape,n)*cellW(shape,size);}
+    public static int cellW(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_W)*kOf(size));}
+    public static int cellH(int shape,int size){return Math.round((round(shape)?GAUGE:CELL_H)*kOf(size));}
+    public static int width(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.W*kOf(size)):layout(shape)?Math.round(FloatLayouts.w(shape,n)*kOf(size)):cols(shape,n)*cellW(shape,size);}
     /** The window's height: the body, and the 음악 띠 under it when that is on. */
-    public static int height(int shape,int n,int size){return bodyH(shape,n,size)+(strip(shape)?Math.round((FloatMusic.STRIP_H+FloatMusic.GAP)*SIZES[clampSize(size)]):0)+(pstrip(shape)?Math.round((PSTRIP_H+FloatMusic.GAP)*SIZES[clampSize(size)]):0);}
-    private static int bodyH(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.H*SIZES[clampSize(size)]):layout(shape)?Math.round(FloatLayouts.h(shape,n)*SIZES[clampSize(size)]):rows(shape,n)*cellH(shape,size);}
+    public static int height(int shape,int n,int size){return bodyH(shape,n,size)+(strip(shape)?Math.round((FloatMusic.STRIP_H+FloatMusic.GAP)*kOf(size)):0)+(pstrip(shape)?Math.round((PSTRIP_H+FloatMusic.GAP)*kOf(size)):0);}
+    private static int bodyH(int shape,int n,int size){return shape<=OFF?0:shape==MUSIC?Math.round(FloatMusic.H*kOf(size)):layout(shape)?Math.round(FloatLayouts.h(shape,n)*kOf(size)):rows(shape,n)*cellH(shape,size);}
     /** Each shown cell's rectangle in the window (l, t, r, b at the size): taps and the settings' outline. */
-    public static float[][] cellRects(int shape,int n,int size){int u=used(shape,n);float[][] o=new float[u][];float k=SIZES[clampSize(size)];
+    public static float[][] cellRects(int shape,int n,int size){int u=used(shape,n);float[][] o=new float[u][];float k=kOf(size);
         for(int i=0;i<u;i++){if(layout(shape)||shape==MUSIC){float[] b=shape==MUSIC?FloatMusic.rect(n,i):FloatLayouts.rect(shape,n,i);o[i]=new float[]{b[0]*k,b[1]*k,b[2]*k,b[3]*k};}
             else{int cols=cols(shape,n),cw=cellW(shape,size),ch=cellH(shape,size);o[i]=new float[]{(i%cols)*cw,(i/cols)*ch,(i%cols+1)*cw,(i/cols+1)*ch};}}
         return o;}
@@ -430,7 +451,7 @@ public final class FloatPanel {
         gearProf=prof;
         draw(c,shape,n,size,q,SIG,G,0,true,now);
         float sl=shape>OFF?shiftLevel(q,prof):Float.NaN;
-        if(!Float.isNaN(sl))shiftEdge(c,shape,width(shape,n,size),bodyH(shape,n,size),SIZES[clampSize(size)],sl,now);
+        if(!Float.isNaN(sl))shiftEdge(c,shape,width(shape,n,size),bodyH(shape,n,size),kOf(size),sl,now);
     }
     // ---- 단속 표시 칸: while the navi warns of a camera or a section (SpeedCam), one cell shows it instead of its reading, drawn
     // by that cell's own look (no band over the window: owner 12-09, it hid the readings). Back to the reading once passed. --------
@@ -481,11 +502,11 @@ public final class FloatPanel {
     /** first: the cell index of the first cell drawn (its line-graph memory); rec: the real window, which feeds the line graphs. */
     private static Telemetry.Sample[] LAST_Q;
     private static void draw(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
-        if(shape==MUSIC){colours();LAST_Q=q;drawNow=now;PASS=ALL;FloatMusic.shape(c,SIZES[clampSize(size)],n,q,sigs,first,rec,now);return;}   // drawn whole: its text changes every second
+        if(shape==MUSIC){colours();LAST_Q=q;drawNow=now;PASS=ALL;FloatMusic.shape(c,kOf(size),n,q,sigs,first,rec,now);return;}   // drawn whole: its text changes every second
         body(c,shape,n,size,q,sigs,gs,first,rec,now);
-        if(strip(shape))FloatMusic.strip(c,width(shape,n,size),bodyH(shape,n,size)+FloatMusic.GAP*SIZES[clampSize(size)],SIZES[clampSize(size)],now);
-        if(pstrip(shape)){float k=SIZES[clampSize(size)];powerStripDraw(c,width(shape,n,size),bodyH(shape,n,size)+(strip(shape)?FloatMusic.STRIP_H+FloatMusic.GAP:0)*k+FloatMusic.GAP*k,k,q,gearProf,now);}
-        if(vrMusic(shape)){float[] b=FloatLayouts.musicBox(shape,n);float k=SIZES[clampSize(size)];if(b!=null)FloatMusic.box(c,b[0]*k,b[1]*k,b[2]*k,b[3]*k,k,now);}   // drawn each frame over the body
+        if(strip(shape))FloatMusic.strip(c,width(shape,n,size),bodyH(shape,n,size)+FloatMusic.GAP*kOf(size),kOf(size),now);
+        if(pstrip(shape)){float k=kOf(size);powerStripDraw(c,width(shape,n,size),bodyH(shape,n,size)+(strip(shape)?FloatMusic.STRIP_H+FloatMusic.GAP:0)*k+FloatMusic.GAP*k,k,q,gearProf,now);}
+        if(vrMusic(shape)){float[] b=FloatLayouts.musicBox(shape,n);float k=kOf(size);if(b!=null)FloatMusic.box(c,b[0]*k,b[1]*k,b[2]*k,b[3]*k,k,now);}   // drawn each frame over the body
     }
     /** The window without the 음악 띠. */
     private static void body(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
@@ -494,7 +515,7 @@ public final class FloatPanel {
         // partial redraw: what does not move is drawn once into a bitmap, again when anything it shows changes: the shape, count, size,
         // look, alpha, theme, language, or a cell's reading, graph, mode (a value or none yet, a peak or none, a line with history) or warning
         FloatLayouts.vrMusic=vrMusic(shape);
-        int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+skinNow();key=key*31+(carDay()?1:0);key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();key=key*31+Theme.modeAccent();
+        int key=17;key=key*31+shape;key=key*31+(FloatLayouts.vrMusic?1:0);key=key*31+n;key=key*31+size;key=key*31+Float.floatToIntBits(scaleNow());key=key*31+skinNow();key=key*31+(carDay()?1:0);key=key*31+alpha;key=key*31+first;key=key*31+Theme.current().id.hashCode();key=key*31+Theme.modeAccent();
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);key=key*31+sig;key=key*31+gs[j];key=key*31+label(sig).hashCode();
             key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(Float.isNaN(peak(i,sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*level(sig,v);}
         int bw=Math.max(1,width(shape,n,size)),bh=Math.max(1,bodyH(shape,n,size));
@@ -506,7 +527,7 @@ public final class FloatPanel {
         PASS=DYN;try{parts(c,shape,n,size,q,sigs,gs,first,rec,now);}finally{PASS=ALL;}
     }
     private static void parts(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
-        int cols=cols(shape,n),rows=rows(shape,n),cw=cellW(shape,size),ch=cellH(shape,size),w=cols*cw,h=rows*ch;float k=SIZES[clampSize(size)];
+        int cols=cols(shape,n),rows=rows(shape,n),cw=cellW(shape,size),ch=cellH(shape,size),w=cols*cw,h=rows*ch;float k=kOf(size);
         if(round(shape)){   // no window body: each reading is its own disc, in the skin's colours
             int gk=skinNow();if(gk==FloatSkin.PLAIN){GC[0]=BG;GC[1]=EDGE;GC[2]=TXT;GC[3]=MUT;GC[4]=TRACK;GC[5]=ACC;}else FloatLayouts.skinColours(gk,alphaF(),GC);
             GL=gk==FloatSkin.WHITE||gk==FloatSkin.VU;

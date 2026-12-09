@@ -1,5 +1,6 @@
 import com.veloster.vehicle.CarPaint;
 import com.veloster.vehicle.ClusterPicker;
+import com.veloster.vehicle.FloatSettings;
 import com.veloster.vehicle.SettingsLayout;
 import com.veloster.vehicle.Theme;
 
@@ -126,6 +127,9 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.scrolls(SettingsLayout.SCREENS)&&SettingsLayout.scrolls(SettingsLayout.SOUND)&&SettingsLayout.scrolls(SettingsLayout.RPM)&&!SettingsLayout.scrolls(SettingsLayout.THEME),"the panes that scroll");
         // 플로팅: size / transparency bars snap to their stops
         for(int i=0;i<4;i++)check(SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,SettingsLayout.sliderX(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,i))==i,"size stop "+i);
+        for(int i=0;i<8;i++)check(SettingsLayout.sliderStop(SettingsLayout.F_SCALE_BAR,SettingsLayout.F_SCALE_KNOB,8,SettingsLayout.sliderX(SettingsLayout.F_SCALE_BAR,SettingsLayout.F_SCALE_KNOB,8,i))==i,"scale stop "+i);
+        check(SettingsLayout.F_SCALES.length==(FloatSettings.SCALE_MAX-FloatSettings.SCALE_MIN)/FloatSettings.SCALE_STEP+1&&SettingsLayout.F_SCALES[(100-FloatSettings.SCALE_MIN)/FloatSettings.SCALE_STEP].equals("100 %"),"배율 stops 80 ... 150 %, 100 % among them");
+        check(SettingsLayout.F_SIZE_BAR[2]<SettingsLayout.F_SCALE_LABEL_X&&SettingsLayout.F_SCALE_LABEL_X+44<SettingsLayout.F_SCALE_BAR[0],"배율's name between the 크기 bar and its own");
         for(int i=0;i<3;i++)check(SettingsLayout.sliderStop(SettingsLayout.F_ALPHA_BAR,SettingsLayout.F_ALPHA_KNOB,3,SettingsLayout.sliderX(SettingsLayout.F_ALPHA_BAR,SettingsLayout.F_ALPHA_KNOB,3,i))==i,"alpha stop "+i);
         check(SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,0)==0&&SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,800)==3,"a finger off the bar ends keeps to the ends");
         check(SettingsLayout.floatHit(SettingsLayout.F_SIZE_BAR[0]+3,SettingsLayout.F_SIZE_BAR[1]+18,2,2,124,64)==SettingsLayout.F_SIZE&&SettingsLayout.floatHit(SettingsLayout.F_ALPHA_BAR[2]-3,SettingsLayout.F_ALPHA_BAR[1]+18,2,2,124,64)==SettingsLayout.F_ALPHA,"the bars hit anywhere along them");
