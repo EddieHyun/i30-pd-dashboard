@@ -2397,5 +2397,15 @@
   "폰 설정": "Phone setting",
   "저장됨 · 폰 값": "Saved · the phone's value",
   "적용됨 · 폰 값": "Applied · the phone's value",
-  "차 값 유지 · 차 수정이 최신": "Car's value kept · its edit is newer"
+  "차 값 유지 · 차 수정이 최신": "Car's value kept · its edit is newer",
+  "단속": "Camera",
+  "구간단속": "Zone",
+  "단속 표시 칸": "Speed camera slot",
+  "맨 아래 칸": "Last cell",
+  "1번 칸": "Cell 1",
+  "2번 칸": "Cell 2",
+  "3번 칸": "Cell 3",
+  "4번 칸": "Cell 4",
+  "5번 칸": "Cell 5",
+  "6번 칸": "Cell 6"
 }

@@ -38,17 +38,27 @@ public final class TabsPreview {
         {String ct=System.getProperty("preview.ctemp");if(ct!=null&&!ct.isEmpty()){float t=Float.parseFloat(ct);model.tm(1,t,true,now);model.tm(2,t,true,now);}}   // PREVIEW_CTEMP=30: 냉간 한계 (oil and coolant)
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);
-        {   // 단속 카메라 · 구간단속 (SpeedCam): the header chip and the floating card's band, then cleared
+        {   // 단속 카메라 · 구간단속 (SpeedCam): the header chip, and the floating window's 단속 표시 칸 (a cell shows it instead of its reading)
             String P="12-01 17:56:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
-            String[][] cs={{"cam","rd:230 rt:4294967295 spdLmt:70 orgSpdLmt:70 chkType:0]"},{"section","rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"},{"section_over","rd:1800 rt:70 spdLmt:90 avgSpd:94 orgSpdLmt:90 chkType:1]"}};
-            int sh0=FloatPanel.shape;FloatPanel.shape=FloatPanel.CARD;Telemetry.Sample[] cq=model.snapshot(now);
-            for(String[] k:cs){SpeedCam.set(SpeedCam.parse(P+k[1]),now);
+            String[][] cs={{"0_before",null},{"1_cam","rd:230 rt:4294967295 spdLmt:70 orgSpdLmt:70 chkType:0]"},{"2_cam_over","rd:120 rt:4294967295 spdLmt:70 orgSpdLmt:70 OverSpeed chkType:0]"},
+                {"3_section","rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"},{"4_section_over","rd:1800 rt:70 spdLmt:90 avgSpd:94 orgSpdLmt:90 chkType:1]"},{"5_after",null}};
+            int sh0=FloatPanel.shape,slot0=FloatPanel.camSlot;FloatPanel.shape=FloatPanel.CARD;Telemetry.Sample[] cq=model.snapshot(now);
+            for(String[] k:cs){SpeedCam.set(k[1]==null?SpeedCam.NONE:SpeedCam.parse(P+k[1]),now);
                 BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
                 PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_RACE);cp.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,null);
                 java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(FloatPanel.CARD,4,1),FloatPanel.defaultY(FloatPanel.CARD,4,1)+80);
                 FloatPanel.draw(new android.graphics.Canvas(g2),FloatPanel.CARD,4,1,cq,VehicleProfile.PETROL_DCT,now);
                 ImageIO.write(img,"png",new File(out,"x_speedcam_"+k[0]+".png"));}
-            SpeedCam.set(SpeedCam.NONE,0);FloatPanel.shape=sh0;
+            // 단속 표시 칸 = 첫 칸 / 2번 칸 / 맨 아래 칸 (the default), and other shapes, 2x for a closer look
+            SpeedCam.set(SpeedCam.parse(P+cs[4][1]),now);
+            int[] slots={0,1,FloatSettings.CAM_LAST};String[] sn={"first","2","last"};
+            int[][] shp={{FloatPanel.CARD,4},{FloatPanel.STRIP,4},{FloatPanel.ROUND,4},{FloatPanel.HERO,4},{FloatPanel.VRPM,7},{FloatPanel.PILL,2},{FloatPanel.TICK,4},{FloatPanel.MUSIC,2}};
+            for(int si=0;si<slots.length;si++)for(int[] q:shp){if(si<2&&q[0]!=FloatPanel.CARD)continue;FloatPanel.camSlot=slots[si];FloatPanel.shape=q[0];
+                int w=FloatPanel.width(q[0],q[1],1),h=FloatPanel.height(q[0],q[1],1);BufferedImage img=new BufferedImage(w*2+16,h*2+16,BufferedImage.TYPE_INT_RGB);
+                java.awt.Graphics2D g2=img.createGraphics();g2.setColor(new java.awt.Color(0x4a5a50));g2.fillRect(0,0,img.getWidth(),img.getHeight());g2.translate(8,8);g2.scale(2,2);
+                FloatPanel.draw(new android.graphics.Canvas(g2),q[0],q[1],1,cq,VehicleProfile.PETROL_DCT,now);
+                ImageIO.write(img,"png",new File(out,"x_speedcam_slot_"+sn[si]+(q[0]==FloatPanel.CARD?"":"_shape"+q[0])+".png"));}
+            SpeedCam.set(SpeedCam.NONE,0);FloatPanel.shape=sh0;FloatPanel.camSlot=slot0;
         }
         BufferedImage intro=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
         PitRenderer ip=new PitRenderer();android.graphics.Canvas ic=new android.graphics.Canvas(intro.createGraphics());

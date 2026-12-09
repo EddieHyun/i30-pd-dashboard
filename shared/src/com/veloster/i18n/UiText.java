@@ -62,6 +62,7 @@ public final class UiText {
         EN.put("1번 인젝터 회로 낮음","Injector 1 circuit low");
         EN.put("1번 인젝터 회로 높음","Injector 1 circuit high");
         EN.put("1번 인젝터 회로 이상","Injector 1 circuit malfunction");
+        EN.put("1번 칸","Cell 1");
         EN.put("1분","1 min");
         EN.put("201 m (1/8마일)","201 m (1/8 mile)");
         EN.put("2단 기어비 불일치","Incorrect 2nd gear ratio");
@@ -71,6 +72,7 @@ public final class UiText {
         EN.put("2번 인젝터 회로 낮음","Injector 2 circuit low");
         EN.put("2번 인젝터 회로 높음","Injector 2 circuit high");
         EN.put("2번 인젝터 회로 이상","Injector 2 circuit malfunction");
+        EN.put("2번 칸","Cell 2");
         EN.put("3 × 2 보기","3 x 2 grid");
         EN.put("30일","30 days");
         EN.put("30초","30 s");
@@ -86,6 +88,7 @@ public final class UiText {
         EN.put("3번 인젝터 회로 낮음","Injector 3 circuit low");
         EN.put("3번 인젝터 회로 높음","Injector 3 circuit high");
         EN.put("3번 인젝터 회로 이상","Injector 3 circuit malfunction");
+        EN.put("3번 칸","Cell 3");
         EN.put("4 × 3 보기","4 x 3 grid");
         EN.put("40 km/h부터 110 km/h까지 바람·노면 소음만큼 크게","Louder from 40 to 110 km/h, to match wind and road noise");
         EN.put("4기통 · 2.0 터보 핫해치","Four · 2.0 turbo hot hatch");
@@ -100,11 +103,14 @@ public final class UiText {
         EN.put("4번 인젝터 회로 낮음","Injector 4 circuit low");
         EN.put("4번 인젝터 회로 높음","Injector 4 circuit high");
         EN.put("4번 인젝터 회로 이상","Injector 4 circuit malfunction");
+        EN.put("4번 칸","Cell 4");
         EN.put("5단 기어비 불일치","Incorrect 5th gear ratio");
         EN.put("5도 위로","Up a fifth");
+        EN.put("5번 칸","Cell 5");
         EN.put("5분","5 min");
         EN.put("60 °C 아래 한계 · 이름을 누르면 기본값","Limit below 60 °C · tap the name for the default");
         EN.put("60초","60 s");
+        EN.put("6번 칸","Cell 6");
         EN.put("7일","7 days");
         EN.put("80→120 km/h","80→120 km/h");
         EN.put("80년대","80s");
@@ -416,6 +422,7 @@ public final class UiText {
         EN.put("구간","bins");
         EN.put("구간 시간","Stage time");
         EN.put("구간 아래에서 가속하면 측정","starts when you accelerate through the range");
+        EN.put("구간단속","Zone");
         EN.put("구동력 kN","Wheel force kN");
         EN.put("구성(코딩) 안 됨","Not configured (coded)");
         EN.put("권한 거부됨 · 검색 불가","Permission denied · can't search");
@@ -649,6 +656,8 @@ public final class UiText {
         EN.put("단","gear");
         EN.put("단 = 워프 단계","gear = warp stage");
         EN.put("단선","Open circuit");
+        EN.put("단속","Camera");
+        EN.put("단속 표시 칸","Speed camera slot");
         EN.put("단수","Gear");
         EN.put("단수 중심","Gear centre");
         EN.put("단위","Units");
@@ -801,6 +810,7 @@ public final class UiText {
         EN.put("맑음","Clear");
         EN.put("맞춤 소리 화면","Match-sound screens");
         EN.put("매끄러움","Smooth");
+        EN.put("맨 아래 칸","Last cell");
         EN.put("멈추면 다음 운행 준비","Stop to ready the next trip");
         EN.put("멈춤","Stop");
         EN.put("메모리 오류","Memory error");
