@@ -5,7 +5,7 @@ import java.util.Locale;
 
 /** 데모 주행: a made-up drive, the outlet's own lines (labels, then state lines in their order), so every page shows moving
  *  values without the car. A 4-minute loop: idle, a launch through the gears, a cruise, a bend, a hard stop, a town part.
- *  The app plays it like a replay (MainActivity.demo): never recorded, never a drive report, never the games. Plain Java:
+ *  The app plays it like a replay (MainActivity.demo): never recorded, never a drive report. Plain Java:
  *  host-tested. */
 public final class DemoDrive {
     public static final double LOOP_S=240;

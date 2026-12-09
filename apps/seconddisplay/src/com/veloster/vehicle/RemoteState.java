@@ -13,6 +13,7 @@ public final class RemoteState {
     private static final Map<String,Integer> INDEX=new HashMap<String,Integer>();
     static{for(int i=0;i<Telemetry.LABELS.length;i++)INDEX.put(Telemetry.LABELS[i],i);}
     public final Telemetry model=new Telemetry();
+    { ArcadeGame.enabled=false; }   // the phone has no games (owner 2026-12-09): its 아케이드 page is the gauges only
     private long seq;
     /** The labels the sender has that this app does not (a newer head unit): shown as 기타 값. */
     public volatile List<String> unknown=new ArrayList<String>();   // replaced, never changed: the UI thread walks it while a labels line comes (12-09)

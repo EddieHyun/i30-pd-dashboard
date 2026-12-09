@@ -3,7 +3,7 @@ package com.i30pd.seconddisplay;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 매끄러움 콤보: one drive's score from the car's own values (OBD speed, G, brake pressure, pedal), never a clock.
+/** 매끄러움 (리포트's score, DriveLog; the 매끄러움 콤보 game page left the app 2026-12-09): one drive's score from the car's own values (OBD speed, G, brake pressure, pedal), never a clock.
  *  The counted distance is cut into 100 m cells. A cell with |G| under 0.25, a calm jerk and no harsh moment is a ring,
  *  and rings in a row are the combo; a cell that is not breaks it (no penalty). Only distance at 5 to 120 km/h counts, so
  *  speed earns nothing (per distance, never per time) and creeping in a queue earns nothing either. A harsh moment (brake
@@ -86,7 +86,7 @@ public final class SmoothCombo {
     }
     /** Cells finished this kilometre (0..10; 10 shows as a full row until the next one starts). */
     public int kmDone(){return cells==0?0:cells%10==0?10:cells%10;}
-    /** Kept while driving (GameStore.keep) and read back after a restart: the totals, this kilometre and the breaks; wall is
+    /** Kept while driving (DriveLog) and read back after a restart: the totals, this kilometre and the breaks; wall is
      *  when it was kept. The cell under way and the rate windows start over. */
     public long wall;
     public String json(long wall){
