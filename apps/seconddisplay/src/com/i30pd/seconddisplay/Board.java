@@ -41,17 +41,19 @@ final class Board extends View {
         c.save();c.scale(dp,dp);SpareCell.panel(c,p,path,q,b.left/dp,b.top/dp,b.right/dp,b.bottom/dp,T(PANEL),edge,width);c.restore();}
     boolean editing,night,nightSet,listOpen;
     /** ☷'s scroll, px down; 다른 화면 as drawn last (Pages.others), what a tap on them picks. */
-    float listScroll;private java.util.List<Pages.Page> others=new java.util.ArrayList<Pages.Page>();
+    float listScroll;private final android.widget.OverScroller listFling;
+    @Override public void computeScroll(){if(listOpen&&listFling.computeScrollOffset()){listScroll=listFling.getCurrY();postInvalidateOnAnimation();}}private java.util.List<Pages.Page> others=new java.util.ArrayList<Pages.Page>();
     private final GestureDetector gestures;private float dp;
     private int rate,lastLines;private long rateAt;
     private final long[] gt=new long[Trace.N];private final float[] gv=new float[Trace.N];
 
     Board(MainActivity a){
-        super(a);this.a=a;dp=getResources().getDisplayMetrics().density;setBackgroundColor(0xff000000);
+        super(a);this.a=a;dp=getResources().getDisplayMetrics().density;listFling=new android.widget.OverScroller(a);setBackgroundColor(0xff000000);
         gestures=new GestureDetector(a,new GestureDetector.SimpleOnGestureListener(){
-            @Override public boolean onDown(MotionEvent e){return true;}
+            @Override public boolean onDown(MotionEvent e){listFling.forceFinished(true);return true;}
             @Override public boolean onFling(MotionEvent e1,MotionEvent e2,float vx,float vy){
-                if(listOpen||scrolling)return false;
+                if(listOpen){listFling.fling(0,Math.round(listScroll),0,Math.round(-vy),0,0,0,Math.round(PageGrid.maxScroll));postInvalidateOnAnimation();return true;}   // the list goes on after a flick
+                if(scrolling)return false;
                 if(e1==null||Math.abs(vx)<Math.abs(vy)*1.5f||Math.abs(e2.getX()-e1.getX())<getWidth()/8f)return false;
                 Board.this.a.go(Board.this.a.page()+(Board.this.a.peek!=null?0:vx<0?1:-1));return true;}   // from a layout picked in 다른 화면: back to the page it covered
             @Override public boolean onScroll(MotionEvent e1,MotionEvent e2,float dx,float dy){   // the list: up and down when it is longer than the screen

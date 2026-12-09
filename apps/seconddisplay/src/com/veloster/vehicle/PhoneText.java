@@ -14,8 +14,14 @@ public final class PhoneText {
         i=s.indexOf(" · ");if(i>0)return tr(s.substring(0,i))+" · "+tr(s.substring(i+3));
         i=s.indexOf(' ');if(i>0&&!korean(s.substring(0,i)))return s.substring(0,i+1)+tr(s.substring(i+1));
         i=s.lastIndexOf(' ');if(i>0&&!korean(s.substring(i+1)))return tr(s.substring(0,i))+s.substring(i);
+        java.util.regex.Matcher m=NUM_UNIT.matcher(s);   // "15초" → "15 s"
+        if(m.matches()){String u=com.veloster.i18n.UiText.t(m.group(2));if(!u.equals(m.group(2)))return m.group(1)+" "+u;}
+        if(s.indexOf(' ')>0){StringBuilder b=new StringBuilder();   // "1분 15초" → "1 min 15 s": only when every word turns
+            for(String x:s.split(" ",-1)){String t=tr(x);if(t.equals(x)&&korean(x))return s;if(b.length()>0)b.append(' ');b.append(t);}
+            return b.toString();}
         return s;
     }
+    private static final java.util.regex.Pattern NUM_UNIT=java.util.regex.Pattern.compile("([0-9]+)([\\x{ac00}-\\x{d7a3}]+)");
     private static final String[] MARKS={"## ","▶ ","· ","ⓘ ","＋ ","   ","\n"};
     private static boolean korean(String s){for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c>=0xac00&&c<=0xd7a3)return true;}return false;}
 }
