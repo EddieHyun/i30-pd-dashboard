@@ -77,7 +77,24 @@ public final class QuickEntryPolicy {
     public static boolean modeProjection(String name){
         if(name==null)return false;
         String n=name.toLowerCase(java.util.Locale.US);
-        return n.contains("dipo")||n.contains("carplay")||n.contains("androidauto");
+        return n.contains("dipo")||n.contains("carplay")||n.contains("androidauto")||n.contains("projection.sink");
+    }
+    /** Android Auto on this unit; its app label is "HKMC_GPM" (V141, default and ko), so lists show it by this name. */
+    public static final String ANDROID_AUTO="com.google.android.projection.sink";
+    /** The name an app goes by in My Apps' lists: Android Auto by that name, any other by its label (trimmed, "" if none). */
+    public static String appName(String name,CharSequence label){
+        if(ANDROID_AUTO.equals(name))return "Android Auto";
+        return label==null?"":label.toString().trim();
+    }
+    /** A row in the MODE picker: an app with a name. A nameless one (Mobis_SystemPopup, the stock warning popups, label "")
+     *  only when it is the one picked before, so that choice still shows and keeps working. */
+    public static boolean modeListed(String name,String shown,String current){
+        return shown.length()>0||name.equals(current);
+    }
+    /** Android Auto without a phone, by GpmManager.getGpmStatus (1 disconnected, 2 attached, 3 connected … 6 activated;
+     *  stock isGpmConnected is status >= 3): MODE then does not open it. A status not read (-1) opens it as before. */
+    public static boolean modeAutoAbsent(String name,int gpmStatus){
+        return ANDROID_AUTO.equals(name)&&gpmStatus>=0&&gpmStatus<3;
     }
     /** ☆ button action that opens the dashboard; the OEM sends unlisted actions as a broadcast. */
     public static final String STAR_ACTION="com.veloster.carplayhub.STAR_KEY";

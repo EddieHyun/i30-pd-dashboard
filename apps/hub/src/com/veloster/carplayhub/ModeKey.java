@@ -59,7 +59,7 @@ public final class ModeKey extends BroadcastReceiver {
         }catch(Throwable e){Log.w(TAG,"mode key: stock list not read: "+e);return null;}
     }
     static String label(Context context,String name){
-        try{PackageManager pm=context.getPackageManager();return pm.getApplicationLabel(pm.getApplicationInfo(name,0)).toString();}
+        try{PackageManager pm=context.getPackageManager();String shown=QuickEntryPolicy.appName(name,pm.getApplicationLabel(pm.getApplicationInfo(name,0)));return shown.length()>0?shown:name;}
         catch(Exception e){return name;}
     }
     /** For the switch's row: off, what MODE goes between, or why it does not work now. list: list(context) read by the caller. */
@@ -95,6 +95,14 @@ public final class ModeKey extends BroadcastReceiver {
         else{lastStamp=stamp;lastAt=now;did=open(context,QuickEntryPolicy.modeOpens(held,hold(context),QuickEntryPolicy.modeOnDashboard(now,shownUntil)));}
         Log.i(TAG,"mode key: "+path+" ordered="+ordered+" "+(held?"held":"short")+" (state "+state+") -> "+did);
     }
+    /** Android Auto's state from the stock GpmManager (read only: one getGpmStatus to the "gpm" service, what the stock
+     *  isGpmConnected asks), -1 when it cannot be read. */
+    private static int gpmStatus(Context context){
+        try{
+            Object manager=Class.forName("com.hkmc.gpm.GpmManager").getConstructor(Context.class).newInstance(context.getApplicationContext());
+            return ((Integer)manager.getClass().getMethod("getGpmStatus").invoke(manager)).intValue();
+        }catch(Throwable e){Log.w(TAG,"mode key: android auto state not read: "+e);return -1;}
+    }
     /** A number among the broadcast's extras whatever type the service put it in; -1 when it is not there. */
     private static long number(Intent intent,String name){
         Object value=intent.getExtras()==null?null:intent.getExtras().get(name);
@@ -111,6 +119,11 @@ public final class ModeKey extends BroadcastReceiver {
             String name=app(context);
             Intent launch=name.length()==0?null:context.getPackageManager().getLaunchIntentForPackage(name);
             if(launch==null)return "no app to open: "+name;
+            int gpm=QuickEntryPolicy.ANDROID_AUTO.equals(name)?gpmStatus(context):-1;
+            if(QuickEntryPolicy.modeAutoAbsent(name,gpm)){
+                android.widget.Toast.makeText(context,UiText.t("Android Auto 연결 없음"),android.widget.Toast.LENGTH_SHORT).show();
+                return "android auto not connected (gpm "+gpm+")";
+            }
             context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return "app "+name;
         }catch(RuntimeException e){Log.w(TAG,"mode key: not opened",e);return "not opened: "+e.getClass().getSimpleName();}

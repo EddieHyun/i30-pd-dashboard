@@ -62,6 +62,18 @@ public final class QuickEntryPolicyTest {
         check(QuickEntryPolicy.modeOpens(true,false,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(true,false,true)==QuickEntryPolicy.MODE_APP,"held with the option off: as a short press");
         check(QuickEntryPolicy.modeOpens(false,true,false)==QuickEntryPolicy.MODE_DASHBOARD&&QuickEntryPolicy.modeOpens(false,true,true)==QuickEntryPolicy.MODE_APP&&QuickEntryPolicy.modeOpens(false,false,true)==QuickEntryPolicy.MODE_APP,"short: the dashboard, or the picked app from the dashboard, whatever the option");
         check(QuickEntryPolicy.modeProjection("com.daudio.app.dipo")&&QuickEntryPolicy.modeProjection("com.example.AndroidAuto")&&!QuickEntryPolicy.modeProjection("com.android.settings")&&!QuickEntryPolicy.modeProjection(null),"phone projection apps by name");
+        check(QuickEntryPolicy.modeProjection(QuickEntryPolicy.ANDROID_AUTO),"Android Auto (com.google.android.projection.sink) is a projection app");
+        // Android Auto's label on this unit is "HKMC_GPM": shown and sorted as Android Auto, next to Apple CarPlay
+        check(QuickEntryPolicy.appName(QuickEntryPolicy.ANDROID_AUTO,"HKMC_GPM").equals("Android Auto")&&QuickEntryPolicy.appName("com.hkmc.av.app.AvAux"," AUX ").equals("AUX")
+            &&QuickEntryPolicy.appName("com.mobis.systempopup","").equals("")&&QuickEntryPolicy.appName("x",null).equals(""),"names in the lists");
+        java.util.List<String> sorted=new java.util.ArrayList<String>(java.util.Arrays.asList("BT_Audio","Apple CarPlay",QuickEntryPolicy.appName(QuickEntryPolicy.ANDROID_AUTO,"HKMC_GPM"),"AUX","Apps/정보"));
+        java.util.Collections.sort(sorted,String.CASE_INSENSITIVE_ORDER);
+        check(sorted.toString().equals("[Android Auto, Apple CarPlay, Apps/정보, AUX, BT_Audio]"),"Android Auto sorts before Apple CarPlay: "+sorted);
+        check(!QuickEntryPolicy.modeListed("com.mobis.systempopup","","com.daudio.app.dipo")&&QuickEntryPolicy.modeListed("com.mobis.systempopup","","com.mobis.systempopup")
+            &&QuickEntryPolicy.modeListed(QuickEntryPolicy.ANDROID_AUTO,"Android Auto",""),"a nameless row only when picked before");
+        check(QuickEntryPolicy.modeAutoAbsent(QuickEntryPolicy.ANDROID_AUTO,1)&&QuickEntryPolicy.modeAutoAbsent(QuickEntryPolicy.ANDROID_AUTO,0)&&!QuickEntryPolicy.modeAutoAbsent(QuickEntryPolicy.ANDROID_AUTO,3)
+            &&!QuickEntryPolicy.modeAutoAbsent(QuickEntryPolicy.ANDROID_AUTO,6)&&!QuickEntryPolicy.modeAutoAbsent(QuickEntryPolicy.ANDROID_AUTO,-1)&&!QuickEntryPolicy.modeAutoAbsent("com.daudio.app.dipo",1),
+            "MODE leaves Android Auto shut below connected (3); a status not read opens it; other apps never");
         // 바꾼 순정 설정: USB debugging read from the two properties; unreadable is unknown, not stock
         for(boolean ium:new boolean[]{false,true}){
             check(Boolean.TRUE.equals(QuickEntryPolicy.usbChanged("iap2,adb","",ium)),"adb on the port is a change");

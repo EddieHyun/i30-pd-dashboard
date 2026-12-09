@@ -133,6 +133,7 @@ public final class UiText {
         EN.put("AP 설정 · Wi-Fi 꺼짐 복구됨 · AP 드라이버 실패 상태14 남아 백업 유지 · 다음 시작 뒤 다시 확인","AP settings, Wi-Fi off restored · AP driver failure state 14 left, backup kept · check again after the next start");
         EN.put("AP 설정 복원 요청 실패 · 백업 남김","AP settings restore request failed · backup kept");
         EN.put("AP·Wi-Fi 설정 백업 뒤 VN-CarPlay 핫스팟 요청 · Wi-Fi 끊길 수 있음 · 정차 중에만","Backs up AP and Wi-Fi, then asks for the VN-CarPlay hotspot · Wi-Fi may drop · parked only");
+        EN.put("Android Auto 연결 없음","Android Auto not connected");
         EN.put("AndroidManifest.xml 없음","No AndroidManifest.xml");
         EN.put("Asta Sans (Pleos · 42dot)","Asta Sans (Pleos · 42dot)");
         EN.put("BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실","BEST and MAX are this drive's · tap a run for the kept records");
