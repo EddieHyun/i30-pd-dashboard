@@ -20,10 +20,10 @@ public final class GaugeRenderer {
     private void number(Canvas c,String s,float cx,float y,float size,int color){
         p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTextAlign(Paint.Align.LEFT);
         float[] d=digitW.of(p,size,false);float dw=d[10];   // ~84 measureText a frame on 12 gauges before the cache
-        float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?dw:p.measureText(String.valueOf(ch));}
+        float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?dw:NumText.advance(p,ch);}
         float x=cx-total/2;
-        for(int k=0;k<s.length();k++){char ch=s.charAt(k);String g=String.valueOf(ch);
-            if(ch>='0'&&ch<='9'){c.drawText(g,x+(dw-d[ch-'0'])/2,y,p);x+=dw;}else{float gw=p.measureText(g);c.drawText(g,x,y,p);x+=gw;}}
+        for(int k=0;k<s.length();k++){char ch=s.charAt(k);String g=NumText.str(ch);
+            if(ch>='0'&&ch<='9'){c.drawText(g,x+(dw-d[ch-'0'])/2,y,p);x+=dw;}else{float gw=NumText.advance(p,ch);c.drawText(g,x,y,p);x+=gw;}}
         p.setTextAlign(Paint.Align.CENTER);
     }
     private void line(Canvas c,float x,float y,float xx,float yy,int color,float width){p.setColor(T(color));p.setStrokeWidth(width);c.drawLine(x,y,xx,yy,p);}
