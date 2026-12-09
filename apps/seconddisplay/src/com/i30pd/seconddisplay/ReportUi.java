@@ -75,7 +75,7 @@ final class ReportUi {
         final Context c=a.getApplicationContext();
         new Thread("report-send"){public void run(){
             boolean ok=Report.send(dir(c),Report.formUrl(),Report.body(Report.ENTRY,APP,version(c),device(),note,text));
-            toast(c,ok?"보냄":"보관됨 · 나중에 보냄");}}.start();
+            toast(c,ok?"전송됨":"저장됨 · 나중에 전송");}}.start();
     }
     /** The share sheet with the report as one text file (files/export, ShareProvider): the user picks the app and the person. */
     static void share(Activity a,String note,String text){
@@ -85,7 +85,7 @@ final class ReportUi {
             Intent i=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 폰 앱 기록").putExtra(Intent.EXTRA_STREAM,u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             i.setClipData(android.content.ClipData.newRawUri("",u));   // the chooser passes the read grant on only through ClipData
             a.startActivity(Intent.createChooser(i,PhoneText.tr("공유")));}
-        catch(IOException|RuntimeException e){toast(a.getApplicationContext(),"공유 못 함");}
+        catch(IOException|RuntimeException e){toast(a.getApplicationContext(),"공유 실패");}
     }
     private static final java.util.concurrent.atomic.AtomicBoolean flushing=new java.util.concurrent.atomic.AtomicBoolean();
     /** Kept reports go when a network is up (the start, the network's return), quietly; call only with a network. */

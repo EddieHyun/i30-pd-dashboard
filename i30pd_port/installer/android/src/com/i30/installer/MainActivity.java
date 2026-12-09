@@ -265,7 +265,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         new Thread(() -> {
             boolean ok = Report.send(reportDir(), Report.formUrl(), Report.body(Report.ENTRY, "설치 앱", Flow.VERSION, device(), note, text));
             runOnUiThread(() -> {
-                android.widget.Toast.makeText(this, ok ? "보냄" : "보관됨 · 나중에 보냄", android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(this, ok ? "전송됨" : "저장됨 · 나중에 전송", android.widget.Toast.LENGTH_LONG).show();
                 sendBand.setVisibility(View.GONE);
             });
         }).start();

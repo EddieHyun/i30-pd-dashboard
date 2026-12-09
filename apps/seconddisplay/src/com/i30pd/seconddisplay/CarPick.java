@@ -25,7 +25,7 @@ final class CarPick {
     }
     static String fakeState(String f){
         return f.equals("off")?"블루투스 꺼짐":f.equals("find")||f.equals("found")?"차 찾는 중":f.equals("pairing")?"페어링 중":f.equals("fail")?"페어링 실패"
-            :f.equals("nofind")?"못 찾음":f.equals("paired")?"페어링됨":f.equals("on")?"연결됨 · 12 Hz":"페어링 안 됨";
+            :f.equals("nofind")?"차를 찾지 못함":f.equals("paired")?"페어링됨":f.equals("on")?"연결됨 · 12 Hz":"페어링 안 됨";
     }
     static Map<String,String> fakeFound(String f){
         Map<String,String> m=new LinkedHashMap<String,String>();
