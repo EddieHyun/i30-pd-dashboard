@@ -159,7 +159,7 @@ final class Board extends View {
         if(Pages.cards(pg)){cards(c,pg,w,h,now);return;}
         if(pg.screen==ClusterPicker.CAR3D){cutNow=null;   // 내 차: its own view over this (syncCar); here what shows without it
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
-            if(!carOk&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 그리기 불가"),w/2f,h/2f,p);}
+            if(!carOk&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
         java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
@@ -301,7 +301,7 @@ final class Board extends View {
             float sx=o[0]+(x-o[4])*o[2]/o[6],sy=o[1]+(y-o[5])*o[3]/o[7];
             String b=sx>=34&&sx<=268&&sy>=388&&sy<=450?"button":sx>=538&&sx<=784&&sy>=64&&sy<=452?"receipt":null;   // TaxiCluster.tap's places
             if(b==null)return;
-            if(a.link==null){a.toast("연결 끊김 · 보내지 않음");return;}
+            if(a.link==null){a.toast("연결 끊김 · 전송 안 됨");return;}
             a.send(Frame.taxi(b));return;}
     }
     // ---- 주행 · 성능 · 상태: the phone's own pages, drawn for this shape ----

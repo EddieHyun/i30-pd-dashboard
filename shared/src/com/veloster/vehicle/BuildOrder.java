@@ -50,10 +50,10 @@ public final class BuildOrder {
     }
     /** Why this file does not go onto this car (the phone's and the car's screens show it), or null: it may. */
     public static String refuse(String car,int carCode,long carBuilt,String file,int fileCode,long fileBuilt){
-        if(fileCode<carCode)return "낮은 판";
+        if(fileCode<carCode)return "낮은 버전";
         if(fileCode>carCode)return null;
-        if(file!=null&&file.equals(car))return "이미 같은 판 "+file;
-        return order(car,carBuilt,file,fileBuilt)<0?"차보다 옛 판":null;
+        if(file!=null&&file.equals(car))return "이미 같은 버전 "+file;
+        return order(car,carBuilt,file,fileBuilt)<0?"차보다 이전 버전":null;
     }
     /** An APK's commit time (assets/built), seconds; 0 when it has none (a build before 12-09) or cannot be read. */
     public static long built(File apk){

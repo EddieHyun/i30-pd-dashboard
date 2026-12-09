@@ -59,7 +59,7 @@ final class SoundSheet {
 
     /** 설정's 소리 or 플로팅 group (SettingsScreen); open again after a change: only the changed rows redraw. */
     void open(){a.settings(floating?SettingsScreen.FLOAT:SettingsScreen.SOUND);}
-    /** The group's rows: where it starts from, 보내기 · 되돌리기 (always there: a first change does not move the rows), the values. */
+    /** The group's rows: where it starts from, 보내기 · 변경 취소 (always there: a first change does not move the rows), the values. */
     void rows(List<String> items,List<Runnable> acts){
         headRows(items,acts);Map<String,Object> d=draft();
         items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
@@ -68,13 +68,13 @@ final class SoundSheet {
         items.add("## 효과음");acts.add(null);
         for(SoundSettings.Row r:SoundSettings.FX)row(items,acts,r,d);
     }
-    /** The rows over either group: where it starts from, 보내기 · 되돌리기 (always there: a first change does not move the rows).
+    /** The rows over either group: where it starts from, 보내기 · 변경 취소 (always there: a first change does not move the rows).
      *  플로팅 shows these over its own controls (FloatPane). */
     void headRows(List<String> items,List<Runnable> acts){
         final int n=changed().size();
-        items.add("ⓘ "+tr(a.cfg.car.isEmpty()?"차 값 없음 · 기본값에서 시작":"차 값에서 시작"));acts.add(null);
+        items.add("ⓘ "+tr(a.cfg.car.isEmpty()?"차 설정 수신 전 · 기본값으로 시작":"차 설정값으로 시작"));acts.add(null);
         items.add((n>0?"▶ ":"")+"차로 보내기: "+(n>0?String.valueOf(n):"없음"));acts.add(new Runnable(){public void run(){if(n>0){send();open();}}});
-        items.add("되돌리기");acts.add(new Runnable(){public void run(){if(n>0){draft=null;open();}}});
+        items.add("변경 취소");acts.add(new Runnable(){public void run(){if(n>0){draft=null;open();}}});
     }
     private void row(List<String> items,List<Runnable> acts,final SoundSettings.Row r,Map<String,Object> d){
         int v=SoundSettings.get(d,r);boolean ch=v!=SoundSettings.get(car(),r);
@@ -103,7 +103,7 @@ final class SoundSheet {
         long at=System.currentTimeMillis();List<SoundSettings.Row> ch=changed();
         for(SoundSettings.Row r:ch)a.edits.setting(r.key,SoundSettings.box(r,SoundSettings.get(draft,r)),at,r.name);
         a.saveEdits();if(a.link!=null)a.sendEdits();
-        a.toast(String.format(Locale.US,tr("%d개 보냄 · 정차 시 적용"),ch.size()));
+        a.toast(String.format(Locale.US,tr("%d개 전송됨 · 정차 시 적용"),ch.size()));
     }
 
     // ---- 플로팅 미리보기 ----
@@ -159,7 +159,7 @@ final class SoundSheet {
         try{
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             tr=new AudioTrack(AudioManager.STREAM_MUSIC,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(min,blk*2*3),AudioTrack.MODE_STREAM);
-            if(tr.getState()!=AudioTrack.STATE_INITIALIZED){a.toast("소리 안 됨");return;}
+            if(tr.getState()!=AudioTrack.STATE_INITIALIZED){a.toast("소리 재생 실패");return;}
             tr.play();
             EngineSynth s=new EngineSynth();double vol=SoundSettings.apply(playing,s);float[] f=new float[blk];short[] pcm=new short[blk];
             while(player==me){

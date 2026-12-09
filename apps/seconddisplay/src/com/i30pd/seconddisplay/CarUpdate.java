@@ -58,12 +58,12 @@ final class CarUpdate {
 
     /** What goes to the car: the signed manifest, its signature, the dashboard APK out of the bundle; the dashboard's build
      *  as the manifest names it (name, code) and its commit time out of the APK (built, 0: a build before 12-09). */
-    static final class Bundle{byte[] man,sig;File apk;String sha,name,changes;long size,built;int code;}   // changes: the APK's own 업데이트 내역 (Changes), null before it
+    static final class Bundle{byte[] man,sig;File apk;String sha,name;long size,built;int code;}
     /** Why this bundle does not go to this car, in a few words, or null: it may (the car's own rule, BuildOrder.refuse, on
      *  what the car said of itself: app, code, built). */
     static String refuse(Map<String,String> car,Bundle b){
-        if(car==null||car.get("app")==null)return "차에서 받기 안 됨";   // a dashboard without 폰으로 차 앱 업데이트 says nothing of itself
-        if(b.sha.equals(car.get("apk")))return "이미 같은 판 "+b.name;
+        if(car==null||car.get("app")==null)return "차에서 받을 수 없음";   // a dashboard without 폰으로 차 앱 업데이트 says nothing of itself
+        if(b.sha.equals(car.get("apk")))return "이미 같은 버전 "+b.name;
         return BuildOrder.refuse(car.get("app"),(int)num(car,"code"),num(car,"built"),b.name,b.code,b.built);
     }
     /** A release bundle (i30-usb-update.zip) rather than an APK. */
@@ -73,23 +73,23 @@ final class CarUpdate {
     static Bundle extract(File zip,File dir,java.security.PublicKey key)throws IOException{
         Bundle b=new Bundle();dir.mkdirs();b.apk=new File(dir,"dashboard.apk");String file=null;
         java.util.zip.ZipFile z=new java.util.zip.ZipFile(zip);
-        try{if(z.getEntry("i30-update/manifest.txt")==null||z.getEntry("i30-update/manifest.sig")==null)throw new IOException("서명 목록 없음");
+        try{if(z.getEntry("i30-update/manifest.txt")==null||z.getEntry("i30-update/manifest.sig")==null)throw new IOException("서명 정보 없음");
             b.man=read(z,"i30-update/manifest.txt",2048);b.sig=read(z,"i30-update/manifest.sig",512);
             UsbBundle u;try{u=UsbBundle.verify(b.man,b.sig,key);}catch(Exception e){throw new IOException("서명 확인 실패");}
             for(UsbBundle.App d:u.apps)if(d.packageName.equals(UsbBundle.DASHBOARD)){b.size=d.bytes;b.sha=d.sha256;file=d.file;b.name=d.name;b.code=d.version;}
-            if(file==null)throw new IOException("묶음에 계기판 없음");
-            java.util.zip.ZipEntry e=z.getEntry("i30-update/"+file);if(e==null)throw new IOException("묶음에 계기판 없음");
+            if(file==null)throw new IOException("업데이트 파일에 계기판 없음");
+            java.util.zip.ZipEntry e=z.getEntry("i30-update/"+file);if(e==null)throw new IOException("업데이트 파일에 계기판 없음");
             InputStream in=z.getInputStream(e);FileOutputStream o=new FileOutputStream(b.apk);
-            try{byte[] buf=new byte[65536];int n;long got=0;while((n=in.read(buf))>0){got+=n;if(got>b.size)throw new IOException("묶음 깨짐");o.write(buf,0,n);}}finally{in.close();o.close();}}
+            try{byte[] buf=new byte[65536];int n;long got=0;while((n=in.read(buf))>0){got+=n;if(got>b.size)throw new IOException("업데이트 파일 손상");o.write(buf,0,n);}}finally{in.close();o.close();}}
         finally{z.close();}
-        if(b.apk.length()!=b.size||!BtUpdate.sha256(b.apk).equals(b.sha)){b.apk.delete();throw new IOException("묶음 깨짐");}
-        b.built=BuildOrder.built(b.apk);b.changes=com.veloster.vehicle.Changes.fromApk(b.apk);
+        if(b.apk.length()!=b.size||!BtUpdate.sha256(b.apk).equals(b.sha)){b.apk.delete();throw new IOException("업데이트 파일 손상");}
+        b.built=BuildOrder.built(b.apk);
         return b;
     }
     private static byte[] read(java.util.zip.ZipFile z,String name,int max)throws IOException{
-        java.util.zip.ZipEntry e=z.getEntry(name);if(e==null)throw new IOException("묶음에 "+name+" 없음");
+        java.util.zip.ZipEntry e=z.getEntry(name);if(e==null)throw new IOException("업데이트 파일에 "+name+" 없음");
         InputStream in=z.getInputStream(e);java.io.ByteArrayOutputStream o=new java.io.ByteArrayOutputStream();
-        try{byte[] b=new byte[1024];int n;while((n=in.read(b))>0){o.write(b,0,n);if(o.size()>max)throw new IOException("묶음 깨짐");}}finally{in.close();}
+        try{byte[] b=new byte[1024];int n;while((n=in.read(b))>0){o.write(b,0,n);if(o.size()>max)throw new IOException("업데이트 파일 손상");}}finally{in.close();}
         return o.toByteArray();
     }
 
@@ -120,9 +120,7 @@ final class CarUpdate {
         try{in.clear();
             k.send("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size
                 +(b.man==null?"":",\"man\":\""+BtUpdate.b64(b.man,0,b.man.length)+"\",\"sig\":\""+BtUpdate.b64(b.sig,0,b.sig.length)+"\"")+"}");
-            // begin never answers "done" (from done it starts over): one is an earlier install's result still on its way
-            // (CarOutlet.replies), not this answer. Taken as it, send returned "done" for a file the car was refusing.
-            Map<String,String> r;do r=answer(30000);while("done".equals(r.get("up")));String up=r.get("up");
+            Map<String,String> r=answer(30000);String up=r.get("up");
             if(!up.equals("recv"))return up;   // checked or installing already: where it stands
             long from=num(r,"have");if(from>0)log.i("BTUP resume at "+from+" of "+b.size);
             final RandomAccessFile f=new RandomAccessFile(b.apk,"r");
