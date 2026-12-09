@@ -162,10 +162,10 @@ public final class FontManager {
             SystemFonts.Family f=e.bundled==null?e.family:installedAlias(e.bundled);
             if(f==null&&e.bundled.pack)f=installedOwn(e.bundled);   // a pack font copied before: used as it is (the pack may be gone)
             if(f==null)f=extract(e.bundled,stage);
-            if(f.stock()){List<String> m=missingStock();if(!m.isEmpty())throw new IOException(UiText.t("순정 글꼴 파일이 없습니다: ")+m);}
+            if(f.stock()){List<String> m=missingStock();if(!m.isEmpty())throw new IOException(UiText.t("순정 글꼴 파일 없음: ")+m);}
             else{
                 if(e.bundled==null&&e.regular==null)throw new IOException(UiText.t("미리보기 열기 실패"));
-                for(FontFile x:f.files())if(!new File(x.path).isFile())throw new IOException(UiText.t("글꼴 파일이 없어졌습니다: ")+x.path);
+                for(FontFile x:f.files())if(!new File(x.path).isFile())throw new IOException(UiText.t("글꼴 파일 없음: ")+x.path);
             }
             String xmlNow=text(new File(SystemFonts.XML));
             if(xmlNow==null)throw new IOException(UiText.t("현재 글꼴 설정 읽기 실패"));
@@ -181,11 +181,11 @@ public final class FontManager {
             write(xml,plan.xml);write(restore,SystemFonts.restoreScript());
             write(script,SystemFonts.script(plan,xml.getPath(),restore.getPath()));
             String out=root(script.getPath());
-            if(!out.contains(SystemFonts.OK))throw new IOException(UiText.t("루트 작업이 끝나지 않았습니다: ")+tail(out));
+            if(!out.contains(SystemFonts.OK))throw new IOException(UiText.t("루트 작업 미완료: ")+tail(out));
             // read back: the XML and every copied file
             if(!plan.xml.equals(text(new File(SystemFonts.XML))))throw new IOException(UiText.t("다시 읽은 글꼴 설정이 다름"));
             for(String[] c:plan.copies)if(!sha256(new File(c[0])).equals(sha256(new File(SystemFonts.FONTS,c[1]))))
-                throw new IOException(UiText.t("복사한 글꼴 파일이 원본과 다릅니다: ")+c[1]);
+                throw new IOException(UiText.t("복사한 글꼴 파일이 원본과 다름: ")+c[1]);
             prefs().edit().putString("applied_boot",bootId()).putString("applied_name",e.name).commit();
             appendLog(dir,"applied "+e.name+" files="+plan.required+" removed="+plan.remove);
             return e.name+UiText.t(" 글꼴로 바꿈 · 재부팅 뒤 반영");
@@ -197,9 +197,9 @@ public final class FontManager {
     static String refusal(String xml){
         if(!SystemFonts.PD_PRODUCT.equals(android.os.Build.PRODUCT))return UiText.t("i30 PD 내비 전용")+" ("+android.os.Build.PRODUCT+")";
         File su=new File(AMOSSU);
-        if(!su.isFile())return UiText.t("루트 실행 도구(amossu)가 없습니다");
-        String sha;try{sha=sha256(su);}catch(IOException x){return UiText.t("루트 실행 도구(amossu)를 읽지 못했습니다");}
-        if(!java.util.Arrays.asList(SystemFonts.AMOSSU_SHA).contains(sha))return UiText.t("확인하지 않은 amossu입니다")+" ("+sha.substring(0,12)+"…)";
+        if(!su.isFile())return UiText.t("루트 실행 도구(amossu) 없음");
+        String sha;try{sha=sha256(su);}catch(IOException x){return UiText.t("루트 실행 도구(amossu) 읽기 실패");}
+        if(!java.util.Arrays.asList(SystemFonts.AMOSSU_SHA).contains(sha))return UiText.t("확인 안 된 amossu")+" ("+sha.substring(0,12)+"…)";
         if(xml==null)return UiText.t("현재 글꼴 설정 읽기 실패");
         if(!SystemFonts.knownXml(xml))return UiText.t("순정·이 앱 것이 아닌 글꼴 설정 · 안 바꿈");
         return null;
@@ -241,7 +241,7 @@ public final class FontManager {
             File pd=b.pack?packDir(b):null;if(b.pack&&pd==null)throw new IOException(UiText.t("글꼴 팩 필요")+": "+BundledFonts.PACK_DIR);
             InputStream in=b.pack?new FileInputStream(new File(pd,name)):context.getAssets().open(BundledFonts.DIR+"/"+name);
             try{OutputStream out=new FileOutputStream(to);try{byte[] buf=new byte[65536];for(int n;(n=in.read(buf))>0;)out.write(buf,0,n);}finally{out.close();}}finally{in.close();}
-            if(!b.sha(name).equals(sha256(to)))throw new IOException(UiText.t(b.pack?"글꼴 팩 파일이 다릅니다: ":"앱에 든 글꼴 파일이 손상됐습니다: ")+name);
+            if(!b.sha(name).equals(sha256(to)))throw new IOException(UiText.t(b.pack?"글꼴 팩 파일 다름: ":"앱에 든 글꼴 파일 손상: ")+name);
             files.add(FontFile.read(to));
         }
         List<SystemFonts.Family> g=SystemFonts.group(files,SystemFonts.STORAGE);

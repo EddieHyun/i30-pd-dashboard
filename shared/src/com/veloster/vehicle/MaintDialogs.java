@@ -62,7 +62,7 @@ final class MaintDialogs {
     /** A DOT typed into the field: 0 when empty, -1 (and a toast) when it is not one. */
     private static int dot(Activity a,EditText e){String t=e.getText().toString().trim();if(t.length()==0)return 0;
         int v=parseInt(t,-1);if(MaintItems.dotAgeMonths(v,MaintItems.today())>=0)return v;
-        Toast.makeText(a,UiText.t("DOT를 확인하세요 (주 01–53 + 연도 두 자리)"),Toast.LENGTH_SHORT).show();return -1;}
+        Toast.makeText(a,UiText.t("DOT 확인 (주 01–53 + 연도 두 자리)"),Toast.LENGTH_SHORT).show();return -1;}
     private static void enter(final Activity a,final MaintItems.Store s,final MaintItems.Id id,final float odo,final Runnable after){
         final MaintItems.Rec cur=MaintItems.load(s,id);
         final EditText km=num(a,UiText.t("교환 때 주행거리 km"),cur.km>=0?String.valueOf(cur.km):Float.isNaN(odo)?"":String.valueOf(Math.round(odo)));

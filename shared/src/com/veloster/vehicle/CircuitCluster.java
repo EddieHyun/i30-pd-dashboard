@@ -72,7 +72,7 @@ final class CircuitCluster extends ClusterKit {
         else if(run.circuit>=0){
             map(c);
             if(GpsFix.any()&&run.dist[run.circuit]>1000)hint(c,String.format(Locale.US,t("서킷까지 %s"),km(run.dist[run.circuit])),MB-16);
-            else if(lap.state()==CircuitLap.WAIT)hint(c,GpsFix.any()?t("출발선을 지나면 1랩이 시작됩니다"):t("GPS 신호를 기다리는 중"),MB-16);
+            else if(lap.state()==CircuitLap.WAIT)hint(c,GpsFix.any()?t("출발선 지나면 1랩 시작"):t("GPS 신호를 기다리는 중"),MB-16);
         }else hint(c,t("GPS 신호를 기다리는 중"),(MT+MB)/2);
         side(c);
     }

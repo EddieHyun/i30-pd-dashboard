@@ -201,7 +201,7 @@ final class TaxiCluster extends ClusterKit {
         }
         // volume and tune knobs
         for(float x:new float[]{l+66,rr-66}){ring(c,x,tp+306,26,3,0xff3a3a40);dot(c,x,tp+306,20,0xff232326);dot(c,x,tp+290,3,0xff8a8a90);}
-        text(c,t("운행을 마치면 영수증이 나옵니다"),(l+rr)/2,b-20,12,0xff5a5a60,Paint.Align.CENTER,Typeface.DEFAULT);
+        text(c,t("운행 마치면 영수증"),(l+rr)/2,b-20,12,0xff5a5a60,Paint.Align.CENTER,Typeface.DEFAULT);
     }
     /** Up to two lines that fit maxW at this size, breaking anywhere (titles may have no spaces); the rest becomes …. */
     private String[] wrap(String s,float size,float maxW){
