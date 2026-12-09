@@ -80,6 +80,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.35] 2026-12-09
+계기판 화면 안에 차 상단바가 또 나오던 것 고침 | Car header no longer drawn inside dashboard screens
+람다 · RPM 등 · ☷ 다른 화면: 그 자리까지 화면이 채움 | Lambda, RPM, other screens: the screen fills that space
+주행 목록 넘길 때 삭제 창이 뜨던 것 고침 | Scrolling the drive list no longer opens Delete
+네트워크가 돌아오면 지금 곡 가사 · 앨범 아트 다시 찾기 | Lyrics and album art retried when back online
+
 [phone 0.34] 2026-12-09
 주행 리포트 점수 이름: 매끄러움 → 승차감 | Drive report score: Smooth → Ride comfort
 
