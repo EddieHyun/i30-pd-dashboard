@@ -39,7 +39,7 @@ public final class PhoneBarTest {
             for(int i=0;i<PhoneBar.N;i++)if(b1.tight==0?!PhoneBar.SPARE[i]&&i!=PhoneBar.BATT&&i!=PhoneBar.BPCT:i==PhoneBar.LINK||i==PhoneBar.SPEED||i==PhoneBar.MENU||i==PhoneBar.SET||i==PhoneBar.LOGO)check((w0[i]>0)==(b1.wd[i]>0),w+"dp link "+link+": the battery pushed out piece "+i+" "+java.util.Arrays.toString(w0)+" / "+java.util.Arrays.toString(b1.wd)+" tight "+b1.tight);
             check(b1.wd[PhoneBar.BPCT]==0||b1.wd[PhoneBar.BATT]>0,w+"dp: the percent only with the icon");}
         in.link=0;in.batt=85;in.speed=87;
-        int bat0=in.batt;in.title="Super Shy";in.artist="NewJeans";in.batt=-1;in.link=0;
+        int bat0=in.batt;in.title="Coastline Drive";in.artist="Moonbird";in.batt=-1;in.link=0;
         check(PhoneBar.layout(in,850,48,0,0).wd[PhoneBar.MUSIC]>0,"the track on a wide bar");
         check(PhoneBar.layout(in,850,48,0,0).wd[PhoneBar.METHOD]>0||PhoneBar.layout(in,850,48,0,0).wd[PhoneBar.PAGE]==0,"the page name goes before the track");
         in.title="";in.artist="";in.batt=bat0;

@@ -14,8 +14,7 @@ import javax.imageio.ImageIO;
  * Usage: MusicPreview <log> <out dir> <cover image> <tag>
  */
 public final class MusicPreview {
-    static final String LRC="[00:00.50] ♪\n[00:12.10] I'm super shy, super shy\n[00:14.20] But wait a minute while I make you mine\n"
-        +"[00:17.80] 떨리는 지금도 you're on my mind\n[00:21.00] All the time, I wanna tell you\n[00:24.30] But I'm super shy, super shy\n[00:27.40]\n[00:31.00] And I wanna go out with you";
+    static final String LRC="[00:00.50] ♪\n[00:12.10] 비 그친 해안도로 위로\n[00:14.20] Headlights painting the shore\n[00:17.80] 창문을 내리고 노래를 불러\n[00:21.00] One more mile, one more song\n[00:24.30] 우리만 아는 길을 따라\n[00:27.40]\n[00:31.00] Till the morning comes along";
     public static void main(String[] a)throws Exception{
         List<String> raw=new ArrayList<>();
         for(String line:Files.readAllLines(new File(a[0]).toPath(),StandardCharsets.UTF_8))if(line.startsWith("RAW "))raw.add(line.substring(4).replace(" ","").trim());
@@ -24,12 +23,12 @@ public final class MusicPreview {
         Telemetry model=new Telemetry();int last=raw.size()*2/3;long now=1_000_000;
         for(int n=0;n<=last;n++){now=1_000_000+n*80L;TabsPreview.feed(model,raw.get(n),now);}
         android.graphics.Bitmap cover=android.graphics.Bitmap.of(ImageIO.read(new File(a[2])));
-        shot(out,tag+"_art_lyrics",model,now,cover,"Super Shy","NewJeans","NewJeans 'Super Shy'",LRC,22500);
-        shot(out,tag+"_noart_lyrics",model,now,null,"Super Shy","NewJeans","",LRC,15000);
-        shot(out,tag+"_art_nolyrics",model,now,cover,"Love wins all","IU","The Winning",null,95000);
-        shot(out,tag+"_noart_nolyrics",model,now,null,"Not Like Us","Kendrick Lamar","",null,60000);
-        shot(out,tag+"_long_title",model,now,cover,"Cafeteria (feat. Gunna and a very long list of guests) - Extended Club Remix Version","Gunna, Future, Young Thug","A Gift & A Curse (Deluxe Edition)",null,130000);
-        shot(out,tag+"_long_title_lyrics",model,now,cover,"Cafeteria (feat. Gunna and a very long list of guests) - Extended Club Remix Version","Gunna, Future, Young Thug","A Gift & A Curse (Deluxe Edition)",LRC,18000);
+        shot(out,tag+"_art_lyrics",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC,22500);
+        shot(out,tag+"_noart_lyrics",model,now,null,"Coastline Drive","Moonbird","",LRC,15000);
+        shot(out,tag+"_art_nolyrics",model,now,cover,"Lantern Rain","Blue Wiper","Wet Roads",null,95000);
+        shot(out,tag+"_noart_nolyrics",model,now,null,"Gear Four","Redline Club","",null,60000);
+        shot(out,tag+"_long_title",model,now,cover,"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix Version","Redline Club, Blue Wiper, Moonbird","Long Way Home (Deluxe Edition)",null,130000);
+        shot(out,tag+"_long_title_lyrics",model,now,cover,"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix Version","Redline Club, Blue Wiper, Moonbird","Long Way Home (Deluxe Edition)",LRC,18000);
         shot(out,tag+"_nothing",model,now,null,null,null,null,null,0);
     }
     static void shot(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,String title,String artist,String album,String lrc,long pos)throws Exception{
@@ -39,7 +38,7 @@ public final class MusicPreview {
         MediaState.Snapshot t=ms.snapshot(now);
         BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
         PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MUSIC));r.setArtwork(art);
-        r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,true,model,now,0,false,t);
+        r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,t);   // cluster=false: only F1 is the cluster screen (VehicleDash), true lit the F1 tab
         ImageIO.write(img,"png",new File(out,name+".png"));
     }
 }

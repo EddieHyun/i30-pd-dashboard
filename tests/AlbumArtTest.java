@@ -16,11 +16,11 @@ public final class AlbumArtTest {
 
     public static void main(String[] a)throws Exception{
         // key and tags
-        check(ArtCache.strip("Cafeteria (feat. Gunna) - Single").equals("Cafeteria"),"single+feat");
+        check(ArtCache.strip("Tollgate (feat. Redline) - Single").equals("Tollgate"),"single+feat");
         check(ArtCache.strip("Get Up - EP").equals("Get Up"),"ep");
         check(ArtCache.strip("Hey Jude [Remastered 2015]").equals("Hey Jude"),"remaster");
-        check(ArtCache.key("Gunna feat. Future","Cafeteria (feat. Gunna)").equals("gunna\ncafeteria"),ArtCache.key("Gunna feat. Future","Cafeteria (feat. Gunna)"));
-        check(ArtCache.key("NewJeans","  Super  Shy ").equals(ArtCache.key("newjeans","Super Shy")),"case/space");
+        check(ArtCache.key("Redline feat. Wiper","Tollgate (feat. Redline)").equals("redline\ntollgate"),ArtCache.key("Redline feat. Wiper","Tollgate (feat. Redline)"));
+        check(ArtCache.key("Moonbird","  Coastline  Drive ").equals(ArtCache.key("moonbird","Coastline Drive")),"case/space");
         check(ArtCache.key("x","").isEmpty(),"no title");
 
         // cache: put/get, not an image, LRU over the file limit
@@ -35,30 +35,30 @@ public final class AlbumArtTest {
         check(java.util.Arrays.equals(c.get("k3"),jpeg(200,3)),"bytes back");
 
         // iTunes pick: the title must match, the artist ranks, the size is 300
-        String json="{\"results\":[{\"artistName\":\"Other\",\"trackName\":\"Cafeteria\",\"artworkUrl100\":\"https://is1.mzstatic.com/a/100x100bb.jpg\"},"
-            +"{\"artistName\":\"Gunna\",\"trackName\":\"Cafeteria (feat. Gunna)\",\"artworkUrl100\":\"https://is1.mzstatic.com/b/100x100bb.jpg\"},"
-            +"{\"artistName\":\"Gunna\",\"trackName\":\"Other Song\",\"artworkUrl100\":\"https://is1.mzstatic.com/c/100x100bb.jpg\"}]}";
-        check("https://is1.mzstatic.com/b/300x300bb.jpg".equals(ArtFind.pick(json,"Gunna","Cafeteria")),ArtFind.pick(json,"Gunna","Cafeteria"));
-        check(ArtFind.pick(json,"Gunna","Nothing")==null,"no title match");
+        String json="{\"results\":[{\"artistName\":\"Other\",\"trackName\":\"Tollgate\",\"artworkUrl100\":\"https://is1.mzstatic.com/a/100x100bb.jpg\"},"
+            +"{\"artistName\":\"Redline\",\"trackName\":\"Tollgate (feat. Redline)\",\"artworkUrl100\":\"https://is1.mzstatic.com/b/100x100bb.jpg\"},"
+            +"{\"artistName\":\"Redline\",\"trackName\":\"Other Song\",\"artworkUrl100\":\"https://is1.mzstatic.com/c/100x100bb.jpg\"}]}";
+        check("https://is1.mzstatic.com/b/300x300bb.jpg".equals(ArtFind.pick(json,"Redline","Tollgate")),ArtFind.pick(json,"Redline","Tollgate"));
+        check(ArtFind.pick(json,"Redline","Nothing")==null,"no title match");
         check(ArtFind.pick("{\"results\":[{\"artistName\":\"A\",\"trackName\":\"T\",\"artworkUrl100\":\"http://x/100x100bb.jpg\"}]}","A","T")==null,"https only");
 
         // parts through the car's command path
-        byte[] img=jpeg(15000,7);List<String> ps=ArtFind.parts("gunna\ncafeteria",img);
+        byte[] img=jpeg(15000,7);List<String> ps=ArtFind.parts("redline\ntollgate",img);
         check(ps.size()==3,"3 parts");for(String p:ps)check(p.length()<16384,"line size");
         String r=null;for(String p:ps)r=CarOutlet.command(p);
         check(r.contains("\"ok\":true")&&r.contains("\"have\":15000"),r);
-        Object[] got=CarOutlet.artIn.poll();check(got!=null&&"gunna\ncafeteria".equals(got[0])&&java.util.Arrays.equals((byte[])got[1],img),"assembled");
+        Object[] got=CarOutlet.artIn.poll();check(got!=null&&"redline\ntollgate".equals(got[0])&&java.util.Arrays.equals((byte[])got[1],img),"assembled");
         r=CarOutlet.command(ps.get(1));check(r.contains("\"ok\":false"),"out of order: "+r);
         List<String> bad=ArtFind.parts("k",new byte[20]);check(CarOutlet.command(bad.get(0)).contains("\"ok\":false")&&CarOutlet.artIn.isEmpty(),"not an image");
 
         // media line: on change only
         MediaState m=new MediaState();m.mode(0x36);
-        m.update(1,true,"Super Shy",true,"NewJeans",true,1000,true,200000,false,0);
+        m.update(1,true,"Coastline Drive",true,"Moonbird",true,1000,true,200000,false,0);
         MediaLine ml=new MediaLine();
-        String l=ml.next(m.snapshot(0),false,0);check(l!=null&&l.contains("\"art\":false")&&l.contains("\"k\":\"newjeans\\nsuper shy\""),l);
+        String l=ml.next(m.snapshot(0),false,0);check(l!=null&&l.contains("\"art\":false")&&l.contains("\"k\":\"moonbird\\ncoastline drive\""),l);
         check(ml.next(m.snapshot(500),false,500)==null,"same");
         check(ml.next(m.snapshot(600),true,600).contains("\"art\":true"),"art changed");
-        m.update(1,true,"Love wins all",true,"IU",false,0,false,0,false,700);check(ml.next(m.snapshot(700),false,700).contains("Love wins all"),"new track");
+        m.update(1,true,"Lantern Rain",true,"Blue Wiper",false,0,false,0,false,700);check(ml.next(m.snapshot(700),false,700).contains("Lantern Rain"),"new track");
 
         // MyMusic: an unknown mode, then a titled MyMusic update, learns it
         MediaState mm=new MediaState();mm.mode(0x99);
@@ -67,29 +67,29 @@ public final class AlbumArtTest {
         mm.mode(0x31);mm.mode(0x99);mm.update(MediaState.MY_MUSIC,true,"Song 2",true,"Me",false,0,false,0,false,10);
         check("My Music".equals(mm.snapshot(10).source),"the learnt mode maps to My Music");
         // lyrics: LRC parse, the line at a time, LRCLIB pick (title, artist, duration; plain only refused), parts, ly flag, kept per track
-        String lrc="[ar:NewJeans]\n[00:12.10] I'm super shy\n[00:14.20][00:40.00] But wait a minute\n[00:17.80] 떨리는 지금도\n[00:21.00]\nplain line";
+        String lrc="[ar:Moonbird]\n[00:12.10] 비 그친 해안도로\n[00:14.20][00:40.00] Headlights on\n[00:17.80] 창문을 내리고\n[00:21.00]\nplain line";
         com.veloster.vehicle.Lrc lrc1=com.veloster.vehicle.Lrc.parse(lrc);
-        check(lrc1!=null&&lrc1.at.length==5&&lrc1.at[0]==12100&&lrc1.line[1].equals("But wait a minute")&&lrc1.at[4]==40000&&lrc1.line[3].isEmpty(),"lrc parsed, sorted, a repeated stamp twice");
+        check(lrc1!=null&&lrc1.at.length==5&&lrc1.at[0]==12100&&lrc1.line[1].equals("Headlights on")&&lrc1.at[4]==40000&&lrc1.line[3].isEmpty(),"lrc parsed, sorted, a repeated stamp twice");
         check(lrc1.index(0)==-1&&lrc1.index(12100)==0&&lrc1.index(15000)==1&&lrc1.index(99999)==4,"the line now");
         check(com.veloster.vehicle.Lrc.parse("just\nplain\nlyrics\nhere")==null,"plain lyrics are not synced");
-        String lj="[{\"artistName\":\"NewJeans\",\"trackName\":\"Super Shy\",\"duration\":201.0,\"instrumental\":false,\"syncedLyrics\":\"[00:01.00] a\\n[00:02.00] b\\n[00:03.00] long\"},"
-            +"{\"artistName\":\"NewJeans\",\"trackName\":\"Super Shy\",\"duration\":155.0,\"instrumental\":false,\"syncedLyrics\":\"[00:01.00] x\\n[00:02.00] y\\n[00:03.00] short\"},"
-            +"{\"artistName\":\"NewJeans\",\"trackName\":\"Super Shy\",\"duration\":155.0,\"instrumental\":false,\"syncedLyrics\":null,\"plainLyrics\":\"plain\"}]";
-        check(ArtFind.pickLyrics(lj,"NewJeans","Super Shy - Single",155).contains("short"),"the duration picks the version");
-        check(ArtFind.pickLyrics(lj,"NewJeans","Super Shy",0).contains("long")||ArtFind.pickLyrics(lj,"NewJeans","Super Shy",0).contains("short"),"no duration: any synced one");
-        check(ArtFind.pickLyrics(lj,"NewJeans","Super Shy",240)==null,"no version within 3 s: none");
-        check(ArtFind.pickLyrics(lj,"Other","Super Shy",155)==null&&ArtFind.pickLyrics(lj,"NewJeans","Other",155)==null,"another artist or title: none");
+        String lj="[{\"artistName\":\"Moonbird\",\"trackName\":\"Coastline Drive\",\"duration\":201.0,\"instrumental\":false,\"syncedLyrics\":\"[00:01.00] a\\n[00:02.00] b\\n[00:03.00] long\"},"
+            +"{\"artistName\":\"Moonbird\",\"trackName\":\"Coastline Drive\",\"duration\":155.0,\"instrumental\":false,\"syncedLyrics\":\"[00:01.00] x\\n[00:02.00] y\\n[00:03.00] short\"},"
+            +"{\"artistName\":\"Moonbird\",\"trackName\":\"Coastline Drive\",\"duration\":155.0,\"instrumental\":false,\"syncedLyrics\":null,\"plainLyrics\":\"plain\"}]";
+        check(ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive - Single",155).contains("short"),"the duration picks the version");
+        check(ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive",0).contains("long")||ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive",0).contains("short"),"no duration: any synced one");
+        check(ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive",240)==null,"no version within 3 s: none");
+        check(ArtFind.pickLyrics(lj,"Other","Coastline Drive",155)==null&&ArtFind.pickLyrics(lj,"Moonbird","Other",155)==null,"another artist or title: none");
         check(ArtFind.pickLyrics("[{\"artistName\":\"A\",\"trackName\":\"T\",\"syncedLyrics\":null,\"plainLyrics\":\"x\"}]","A","T",0)==null,"plain only: none");
-        check(ArtFind.lyricsUrl("Gunna","Cafeteria (feat. X) - Single").equals("https://lrclib.net/api/search?track_name=Cafeteria&artist_name=Gunna"),ArtFind.lyricsUrl("Gunna","Cafeteria (feat. X) - Single"));
-        byte[] lb=lrc.getBytes("UTF-8");List<String> lp=ArtFind.parts("lyr","newjeans\nsuper shy",lb);
+        check(ArtFind.lyricsUrl("Redline","Tollgate (feat. X) - Single").equals("https://lrclib.net/api/search?track_name=Tollgate&artist_name=Redline"),ArtFind.lyricsUrl("Redline","Tollgate (feat. X) - Single"));
+        byte[] lb=lrc.getBytes("UTF-8");List<String> lp=ArtFind.parts("lyr","moonbird\ncoastline drive",lb);
         r=null;for(String p:lp)r=CarOutlet.command(p);check(r.contains("\"ack\":\"lyr\"")&&r.contains("\"ok\":true"),r);
         Object[] gl=CarOutlet.lyrIn.poll();check(gl!=null&&((com.veloster.vehicle.Lrc)gl[1]).at.length==5,"lyrics assembled on the car");
         check(CarOutlet.command(ArtFind.parts("lyr","k","no times here at all".getBytes("UTF-8")).get(0)).contains("\"ok\":false")&&CarOutlet.lyrIn.isEmpty(),"not synced lyrics refused");
-        MediaState ly=new MediaState();ly.mode(0x36);ly.update(1,true,"Super Shy",true,"NewJeans",true,0,true,200000,false,0);
+        MediaState ly=new MediaState();ly.mode(0x36);ly.update(1,true,"Coastline Drive",true,"Moonbird",true,0,true,200000,false,0);
         MediaLine lml=new MediaLine();check(lml.next(ly.snapshot(0),true,0).contains("\"ly\":false"),"no lyrics yet");
-        check(ly.lyrics("newjeans\nsuper shy",lrc1)&&ly.snapshot(10).lyrics==lrc1&&lml.next(ly.snapshot(10),true,10).contains("\"ly\":true"),"lyrics shown, the line says so");
+        check(ly.lyrics("moonbird\ncoastline drive",lrc1)&&ly.snapshot(10).lyrics==lrc1&&lml.next(ly.snapshot(10),true,10).contains("\"ly\":true"),"lyrics shown, the line says so");
         ly.update(1,true,"Other",true,"Someone",false,0,false,0,false,20);check(ly.snapshot(20).lyrics==null,"another track: none");
-        ly.update(1,true,"Super Shy",true,"NewJeans",false,0,false,0,false,30);check(ly.snapshot(30).lyrics==lrc1,"back to it: kept");
+        ly.update(1,true,"Coastline Drive",true,"Moonbird",false,0,false,0,false,30);check(ly.snapshot(30).lyrics==lrc1,"back to it: kept");
         System.out.println("AlbumArtTest ok");
     }
 }

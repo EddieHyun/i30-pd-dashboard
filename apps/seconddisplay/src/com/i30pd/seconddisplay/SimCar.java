@@ -121,7 +121,7 @@ final class SimCar {
             Thread.sleep(10);
         }
     }
-    private static final String[][] TRACKS={{"NewJeans","Super Shy"},{"IU","Love wins all"},{"Kendrick Lamar","Not Like Us"}};
+    private static final String[][] TRACKS={{"Moonbird","Coastline Drive"},{"Blue Wiper","Lantern Rain"},{"Redline Club","Gear Four"}};
     private static final com.veloster.vehicle.MediaState simMedia=new com.veloster.vehicle.MediaState();
     private static final com.veloster.vehicle.MediaLine simLine=new com.veloster.vehicle.MediaLine();private static int simTrack=-1;
     private static final java.util.Set<String> simArt=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
