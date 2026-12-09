@@ -129,8 +129,9 @@ public final class BtUpdateTest {
         File early=signedApk(tmp,"ours","pass123","early",T+9*3600),late=signedApk(tmp,"ours","pass123","late",T+20*3600),undated=signedApk(tmp,"ours","pass123","undated",0);
         check(BtUpdate.status().contains("\"app\":\"test-1209-2d37e430\",\"code\":6,\"apk\":\""+"11".repeat(32)+"\",\"built\":"+(T+15*3600)),"the car says its commit time: "+BtUpdate.status());
         CarUpdate.Bundle old=bundle(undated,"test-1201-0123abcd",6,kp.getPrivate(),signer);
+        int seen;synchronized(logs){seen=logs.size();}   // only this attempt's lines: undated.apk can be as long as the APK sent above (the signature block deflates to a few bytes more or less each run)
         why=refused(phone,old);check(why.equals("차보다 옛 판"),"an older test build (by its name): "+why);
-        synchronized(logs){check(!logs.contains("BTUP begin "+old.size+" B"),"refused before any part");}
+        synchronized(logs){check(!logs.subList(seen,logs.size()).contains("BTUP begin "+old.size+" B"),"refused before any part");}
         CarUpdate.Bundle sameDay=bundle(early,"test-1209-8669809d",6,kp.getPrivate(),signer);
         why=refused(phone,sameDay);check(why.equals("차보다 옛 판"),"an older test build of the same day (by its commit time, once the car has the file): "+why);
         why=refused(phone,bundle(late,"test-1209-2d37e430",6,kp.getPrivate(),signer));check(why.equals("이미 같은 판 test-1209-2d37e430"),"the same build: "+why);
