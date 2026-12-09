@@ -130,7 +130,7 @@ public final class BtUpdateTest {
 
         // 4. the speed test: 1 MB each way, numbers into the car's log
         String sp=phone.probe(new Wire(phone,-1));
-        check(sp.startsWith("↑ ")&&sp.contains("KB/s · ↓ "),"probe: "+sp);
+        check(sp.matches("↑[0-9]+ ↓[0-9]+ KB/s"),"probe: "+sp);
         synchronized(logs){boolean up=false,note=false;for(String l:logs){up|=l.startsWith("BTUP probe up 1024 KB in ");note|=l.startsWith("BTUP phone: 1 MB up ");}check(up&&note,"car log has the speed: "+logs);}
 
         // 5. the release info (GitHub API shape, trimmed), and newer by the car's APK sha256

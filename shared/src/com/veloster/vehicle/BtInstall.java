@@ -42,7 +42,7 @@ public final class BtInstall {
         UsbBundle.App d=null;for(UsbBundle.App a:o.bundle.apps)if(a.packageName.equals(UsbBundle.DASHBOARD))d=a;
         if(d==null)throw new IOException("계기판 없음");
         if(!o.apps.contains(d)){int have=app.getPackageManager().getPackageInfo(UsbBundle.DASHBOARD,0).versionCode;
-            throw new IOException(d.version<have?"낮은 판 · 되돌리기는 PC 설치기":"이미 같은 판 "+d.name);}
+            throw new IOException(d.version<have?"낮은 판":"이미 같은 판 "+d.name);}
         o.apps.retainAll(java.util.Collections.singletonList(d));   // only the dashboard: My Apps comes another way
         if(out!=null)out[0]=o;
         return d;
@@ -58,7 +58,7 @@ public final class BtInstall {
         android.content.pm.PackageInfo a=app.getPackageManager().getPackageArchiveInfo(f.getPath(),0);
         if(a==null||!UsbBundle.DASHBOARD.equals(a.packageName))throw new IOException("다른 앱");
         long n=UsbBundle.release(a.versionName),h=UsbBundle.release(me.versionName);
-        if(a.versionCode<me.versionCode||a.versionCode==me.versionCode&&n>=0&&h>=0&&n<h)throw new IOException("낮은 판 · 되돌리기는 PC 설치기");
+        if(a.versionCode<me.versionCode||a.versionCode==me.versionCode&&n>=0&&h>=0&&n<h)throw new IOException("낮은 판");
         if(a.versionCode==me.versionCode&&a.versionName!=null&&a.versionName.equals(me.versionName))throw new IOException("이미 같은 판 "+a.versionName);
         return a;
     }

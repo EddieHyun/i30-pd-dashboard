@@ -29,7 +29,7 @@ final class CarUpdate {
         /** name: the build name from the kept bundle's manifest (null until fetched). One line per field, for prefs. */
         String save(){return title+"\n"+apkSha+"\n"+zipUrl+"\n"+zipSha+"\n"+zipSize+"\n"+(name==null?"":name);}
         static Rel load(String s){if(s==null)return null;String[] f=s.split("\n",-1);if(f.length!=6)return null;
-            Rel r=new Rel();r.title=f[0];r.apkSha=f[1];r.zipUrl=f[2];r.zipSha=f[3];r.name=f[5].isEmpty()?null:f[5];
+            Rel r=new Rel();r.title=f[0];r.apkSha=f[1];r.zipUrl=f[2];r.zipSha=f[3];r.name=f[5].trim().isEmpty()?null:f[5].trim();   // prefs XML may pad an empty last line
             try{r.zipSize=Long.parseLong(f[4]);}catch(NumberFormatException e){return null;}
             return r.apkSha.matches("[0-9a-f]{64}")&&r.zipSha.matches("[0-9a-f]{64}")&&r.zipUrl.startsWith(DL)?r:null;}}
     static Rel parse(String json,boolean test){
@@ -135,7 +135,7 @@ final class CarUpdate {
             String s=String.format(Locale.US,"1 MB up %d KB/s (%.1f s), down %d KB/s (%.1f s), state gaps avg/max %s, late>300ms %d",
                 PROBE/1024*1000/Math.max(1,up),up/1000.0,PROBE/1024*1000/Math.max(1,down),down/1000.0,gaps(),gapLate);
             log.i("BTUP probe "+s);note(k,s);
-            return String.format(Locale.US,"↑ %d KB/s · ↓ %d KB/s",PROBE/1024*1000/Math.max(1,up),PROBE/1024*1000/Math.max(1,down));
+            return String.format(Locale.US,"↑%d ↓%d KB/s",PROBE/1024*1000/Math.max(1,up),PROBE/1024*1000/Math.max(1,down));
         }finally{done();}
     }
     void note(Link k,String s){try{k.send("{\"cmd\":\"up\",\"a\":\"note\",\"s\":\""+s.replace("\"","'").replace("\\","/")+"\"}");}catch(IOException e){/* gone */}}

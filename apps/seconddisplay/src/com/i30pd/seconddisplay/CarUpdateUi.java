@@ -46,7 +46,9 @@ final class CarUpdateUi {
 
     /** An {"up"} line (reader thread). */
     void line(Frame f){
-        Map<String,String> c=new HashMap<String,String>(f.fields);boolean first=car==null;car=c;up.line(c);
+        Map<String,String> c=new HashMap<String,String>(f.fields),was=car;boolean first=was==null;
+        if(was!=null)for(String k:new String[]{"app","code","apk"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));   // a reply line says only where it stands
+        car=c;up.line(c);
         if(first&&c.get("app")!=null)a.prefs.edit().putString("car_app",c.get("app")).apply();
         if(first)auto();
         if(resume&&"recv".equals(c.get("up"))&&!busy())send(lastPicked);   // the car is back and says how far: on from there
@@ -84,7 +86,7 @@ final class CarUpdateUi {
             if(up.gapN>0)put(it,ac,"줄 간격: "+up.gaps(),null);}
         String s=c==null?null:carState(c);
         if(s!=null)put(it,ac,"차: "+s,"recv".equals(c.get("up"))&&!busy()?new Runnable(){public void run(){send(lastPicked);}}:null);
-        if(msg!=null&&!busy())put(it,ac,msg,null);
+        if(msg!=null&&!busy()&&(c==null||c.get("why")==null||!msg.endsWith(c.get("why"))))put(it,ac,msg,null);   // the car's 실패 line says it already
         put(it,ac,"파일에서 보내기",new Runnable(){public void run(){
             if(a.link==null){a.toast("연결 안 됨");return;}
             try{a.startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"),MainActivity.REQ_CAR_FILE);}
@@ -164,12 +166,12 @@ final class CarUpdateUi {
     private void fetch(CarUpdate.Rel r)throws IOException{
         File d=dir();d.mkdirs();File part=new File(d,"bundle.part");a.prefs.edit().remove("car_zip_ok").apply();
         up.phase="미리 받는 중";up.size=r.zipSize;up.have=0;up.kbs=0;
-        java.net.HttpURLConnection c=Update.open(r.zipUrl);long t0=System.currentTimeMillis();
-        try{InputStream in=c.getInputStream();FileOutputStream o=new FileOutputStream(part);
+        java.net.HttpURLConnection c=relFile!=null?null:Update.open(r.zipUrl);long t0=System.currentTimeMillis();   // carrel test path: a local zip, the emulator has no TLS to GitHub
+        try{InputStream in=c!=null?c.getInputStream():new java.io.FileInputStream(new File(a.getExternalFilesDir(null),"bundle-src.zip"));FileOutputStream o=new FileOutputStream(part);
             try{byte[] b=new byte[65536];int n;long got=0;while((n=in.read(b))>0){if(up.stop)throw new IOException("멈춤");o.write(b,0,n);got+=n;up.have=got;
                 long ms=System.currentTimeMillis()-t0;if(ms>500)up.kbs=got/1024.0*1000/ms;if(got>r.zipSize)throw new IOException("크기 다름");}}
             finally{in.close();o.close();}}
-        finally{c.disconnect();}
+        finally{if(c!=null)c.disconnect();}
         if(part.length()!=r.zipSize||!com.veloster.vehicle.BtUpdate.sha256(part).equals(r.zipSha)){part.delete();throw new IOException("파일 확인 실패");}
         File z=zip();z.delete();if(!part.renameTo(z))throw new IOException("저장 실패");
         CarUpdate.Bundle b=CarUpdate.extract(z,dir());r.name=b.name;b.apk.delete();   // the build name, for the rows (offline too)
@@ -209,7 +211,7 @@ final class CarUpdateUi {
         up.stop=false;
         work=new Thread("car-probe"){public void run(){
             try{CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("멈춤");l.send(line);}};
-                String s=up.probe(k)+" · rtt "+a.rtt+" ms";
+                String s=up.probe(k);   // rtt goes to the car log (note)
                 speed=s;a.prefs.edit().putString("car_speed",s).apply();up.note(k,"phone rtt "+a.rtt+" ms");}
             catch(IOException|InterruptedException e){speed="실패 · "+e.getMessage();}
             finally{refresh();}}};

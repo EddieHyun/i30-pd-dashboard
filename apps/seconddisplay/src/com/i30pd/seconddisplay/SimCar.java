@@ -37,7 +37,7 @@ final class SimCar {
         com.veloster.vehicle.BtUpdate.appName="v1.29.5";com.veloster.vehicle.BtUpdate.appCode=6;com.veloster.vehicle.BtUpdate.appSha="0000000000000000000000000000000000000000000000000000000000000000";
         com.veloster.vehicle.BtUpdate.init(new java.io.File(System.getProperty("java.io.tmpdir"),"simcar-up"),new com.veloster.vehicle.BtUpdate.Check(){
             public void first(java.io.File d,String sha,long size)throws Exception{
-                if("uplow".equals(mode))throw new IOException("낮은 판 · 되돌리기는 PC 설치기");
+                if("uplow".equals(mode))throw new IOException("낮은 판");
                 String m=man(d);
                 if(!m.contains(","+size+","+sha+","))throw new IOException("서명 목록과 다른 파일");}
             public String full(java.io.File d)throws Exception{String m=man(d);
@@ -104,7 +104,7 @@ final class SimCar {
             {String st=com.veloster.vehicle.BtUpdate.state();   // the car's screen: asks at 0 km/h, the tap comes 6 s later
                 if(st.equals("park")&&kmh<1){com.veloster.vehicle.BtUpdate.to("ask");askAt=now;send(out,com.veloster.vehicle.BtUpdate.status());}
                 else if(st.equals("ask")&&kmh>=1){com.veloster.vehicle.BtUpdate.to("park");send(out,com.veloster.vehicle.BtUpdate.status());}
-                else if(st.equals("ask")&&now-askAt>6000){com.veloster.vehicle.BtUpdate.result(true,com.veloster.vehicle.BtUpdate.name());for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);}}
+                else if(st.equals("ask")&&now-askAt>30000){com.veloster.vehicle.BtUpdate.result(true,com.veloster.vehicle.BtUpdate.name());for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);}}   // the owner taps 설치 on the car: 30 s here
             if(cfgSeq!=cs){cs=cfgSeq;Map<String,Object> c=cfg();String l=CarOutlet.cfgLine(c,sent);sent=c;if(l!=null)send(out,l);}
             if(now-lastMaint>=2000){lastMaint=now;String l=RemoteEdits.line(CAR,CarOutlet.SYNC);if(l!=null&&!l.equals(lastMaintLine)){lastMaintLine=l;send(out,l);}}
             long gap=m.equals("slow")?500:m.equals("fast")?33:81;
