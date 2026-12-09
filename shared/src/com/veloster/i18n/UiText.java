@@ -238,6 +238,7 @@ public final class UiText {
         EN.put("i30 PD 내비 전용","i30 PD navi only");
         EN.put("i30 PD 포팅","i30 PD port");
         EN.put("i30 세컨드 디스플레이 페이지","i30 second display page");
+        EN.put("i30 폰 앱 기록","i30 phone app record");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
         EN.put("sha256 다름","sha256 differs");
         EN.put("Λ RPM·속도계","Λ rpm and speed");
@@ -466,6 +467,7 @@ public final class UiText {
         EN.put("기록 없음","No recordings");
         EN.put("기록 없음 · 눌러서 입력","No record · tap to enter");
         EN.put("기록 용량","Recording space");
+        EN.put("기록 읽기 실패","Could not read the log");
         EN.put("기록 중","Recording");
         EN.put("기록 지우기","Clear records");
         EN.put("기록됨","Recorded");
@@ -820,6 +822,7 @@ public final class UiText {
         EN.put("모든 게이지 항목·모양 초기화","Reset every gauge's item and shape");
         EN.put("모든 화면","Every screen");
         EN.put("모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜","RPM numbers on every screen and floating · needles and bars unchanged · tap to change");
+        EN.put("모름","unknown");
         EN.put("모서리","Corners");
         EN.put("모양","Shape");
         EN.put("모양 고르기","Choose a layout");
@@ -1132,6 +1135,7 @@ public final class UiText {
         EN.put("선택","Select");
         EN.put("선택한 글꼴 적용","Apply selected font");
         EN.put("선택한 칸 · %d번","Chosen cell · %d");
+        EN.put("설명","Note");
         EN.put("설명 (선택)","Note (optional)");
         EN.put("설명 / Help","Help");
         EN.put("설정","Settings");
@@ -1343,6 +1347,7 @@ public final class UiText {
         EN.put("앰버 트리플","Amber triple");
         EN.put("앱","Apps");
         EN.put("앱 관리","Manage apps");
+        EN.put("앱 기록","App log");
         EN.put("앱 화면 열기 실패 · 알림에서 다시","Could not open the app · retry from the notification");
         EN.put("앱에 든 글꼴 파일이 손상됐습니다: ","A font file inside the app is damaged: ");
         EN.put("앱에 포함","In the app");
@@ -1980,6 +1985,7 @@ public final class UiText {
         EN.put("차 설정 전체 · 기록·정비 빼고","All car settings · no records or service");
         EN.put("차 아끼기","Car care");
         EN.put("차 업데이트","Car update");
+        EN.put("차 연결","Car link");
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");
         EN.put("차 판","Car build");
@@ -2281,6 +2287,7 @@ public final class UiText {
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
         EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
+        EN.put("폰 앱","Phone app");
         EN.put("폰 연결","Phone link");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");
