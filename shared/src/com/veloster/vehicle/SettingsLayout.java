@@ -106,6 +106,9 @@ public final class SettingsLayout {
     /** 정보, the end of 언어 · 단위 (owner 12-09: not under 진단): one row, the app's version on the right, a tap opens 업데이트 내역 (the last five).
      *  One row, not two: ten rows would be under 40 tall. */
     public static final int INFO=HEADER_LOGO+1;
+    /** 앱 정보 · 라이선스 (owner 12-09): a button at the 정보 row's right (AppInfo); the rest of the row opens 업데이트 내역. */
+    public static final float INFO_BTN_W=180;
+    public static float infoBtnL(){return PANE_R-INFO_BTN_W-6;}
     /** 진단, the most used first: trouble codes, the car / app status line, the hub app, then the developer switches. */
     public static final int DIAG_DTC=0,DIAG_STATUS=1,DIAG_HUB=2,DIAG_PHONE=3,DIAG_USB=4,DIAG_USB_BOOT=5,DIAG_CLEAR=6,DIAG_BACKUP=7,DIAG_POWER=8;   // DIAG_PHONE: 폰 연결 (CarBtOut.choose)
       // DIAG_POWER: 출력·토크 곡선·기록 지우기 (last: POWER_ON hides it)
