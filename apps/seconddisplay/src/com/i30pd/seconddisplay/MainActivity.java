@@ -80,6 +80,7 @@ public final class MainActivity extends Activity {
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
             if(sim!=null){SimCar.mode(sim);SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
+        carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         driveLog=new DriveLog(new File(getFilesDir(),"trips"),System.currentTimeMillis());lastCar=LastCar.load(prefs.getString("last_car",null));
         new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());}}.start();
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
@@ -103,6 +104,7 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         battery(registerReceiver(battery,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)));   // sticky: the level now, then each change
         btWatch();
+        registerReceiver(netWatch,new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION));   // Wi-Fi back: 차 업데이트 fetches ahead (CarUpdateUi.auto, 6 h at most)
         if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams lp=getWindow().getAttributes();lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(lp);}   // a notch or hole: drawn under too
         board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);board.frameLog=getIntent().getBooleanExtra("frame_log",false);setContentView(board);
         board.editing=in.getBooleanExtra("edit",false);
@@ -230,7 +232,7 @@ public final class MainActivity extends Activity {
         batt=lv<0||sc<=0?-1:Math.round(lv*100f/sc);charging=st==android.os.BatteryManager.BATTERY_STATUS_CHARGING||st==android.os.BatteryManager.BATTERY_STATUS_FULL;
         if(board!=null)board.invalidate();
     }
-    @Override protected void onDestroy(){try{unregisterReceiver(battery);unregisterReceiver(btWatch);}catch(IllegalArgumentException e){/* never registered */}
+    @Override protected void onDestroy(){try{unregisterReceiver(battery);unregisterReceiver(btWatch);unregisterReceiver(netWatch);}catch(IllegalArgumentException e){/* never registered */}
         if(scanning)try{android.bluetooth.BluetoothAdapter.getDefaultAdapter().cancelDiscovery();}catch(RuntimeException e){/* gone */}   // a search left running slows the link
         alive=false;transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
 
@@ -294,7 +296,7 @@ public final class MainActivity extends Activity {
                 while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
-            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
+            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();carUp.offline();runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
             if(alive){status="";rtt=-1;SystemClock.sleep(500);}
         }
     }
@@ -326,9 +328,11 @@ public final class MainActivity extends Activity {
                 if(v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
                 int n=edits.results.size();String top=n>0?edits.results.get(0):null;edits.ack(v);saveEdits();
                 if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
+            case Frame.UP:carUp.line(frame);break;
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
+        if(state&&record)carUp.up.stateLine(now);   // 차 업데이트 paces its parts by these gaps
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
             if(record)games.feed(frame.values,Games.manual(frame.fields.get("trans"),remote.model.profile().trans==com.veloster.vehicle.VehicleProfile.Trans.MT),now,System.currentTimeMillis());
             if(DriveLog.live(record,test)){long wall=System.currentTimeMillis();   // the car's own drive: never a replay, the demo or the test path
@@ -619,6 +623,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
         if(req==REQ_BT_ON){if(res==RESULT_OK)connectCar();else toast("블루투스 켜기 거절됨");connectChanged();return;}
+        if(req==REQ_CAR_FILE){if(res==RESULT_OK&&data!=null&&data.getData()!=null)carUp.picked(data.getData());return;}   // 차 업데이트 · 파일에서
         if(req==1&&res==RESULT_OK&&data!=null&&data.getData()!=null){
             try{java.io.InputStream in=getContentResolver().openInputStream(data.getData());
                 java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
@@ -668,6 +673,8 @@ public final class MainActivity extends Activity {
 
     /** 설정 (SettingsScreen): the whole screen, the dashboard settings' groups. null until first opened. */
     SettingsScreen screen;
+    /** 설정 → 업데이트, the car's rows: 차 업데이트 over Bluetooth, 속도 측정 (CarUpdate). */
+    CarUpdateUi carUp;
     /** 새 판's row: what the last 지금 확인 said (null: not pressed yet). */
     private String updState;
     void settings(){settings(-1);}
@@ -719,8 +726,10 @@ public final class MainActivity extends Activity {
                 // one row, its value the state: a check changes this text only (2026-12-08: it reopened 설정 at the top)
                 put(it,ac,u!=null?"▶ 새 판: "+u.name:"새 판: "+(updState!=null?updState:prefs.getInt("upd_code",0)>0?"최신 판":"지금 확인"),new Runnable(){public void run(){
                     if(newUpdate()!=null){updateDialog();return;}
+                    if(!online()){updState=offlineSince(prefs.getLong("upd_ok_at",0));screen.refresh();return;}   // no internet (the car's phone often has none): no try, no error
                     updState="확인 중";screen.refresh();checkUpdate(true,false);}});   // a check under way already (the start's): its answer fills the row
-                put(it,ac,"새 판 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));break;}
+                put(it,ac,"새 판 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));
+                carUp.rows(it,ac);break;}
         }
     }
     private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
@@ -730,7 +739,7 @@ public final class MainActivity extends Activity {
     //      ACTION_FOUND) → the car (CarPick: "i30" …, bonded ones too) on top → tap: createBond here → the car's confirm
     //      window → 페어링됨 → 차 설정 → 폰 연결 (the car's CarBtOut connects to BtTransport, unchanged). State from
     //      Bluetooth broadcasts (no polling); a 1 s tick only for Hz while this group is open ----
-    static final int REQ_BT_ON=2,REQ_PERM=4;
+    static final int REQ_BT_ON=2,REQ_PERM=4,REQ_CAR_FILE=6;
     /** --es btstate off|find|found|pairing|fail|nofind|paired|on|none: that state shown (captures; the emulator has no Bluetooth). */
     private String fakeBt;
     private volatile boolean aclCar;private int hz,hzLines;private boolean ticking;
@@ -848,6 +857,7 @@ public final class MainActivity extends Activity {
         catch(RuntimeException e){bonding=null;pairNote="페어링 실패";}
         connectChanged();
     }
+    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();}};
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
     private volatile boolean checking;private android.app.Dialog updDlg;private Thread updGet;
@@ -858,7 +868,9 @@ public final class MainActivity extends Activity {
         String sha=prefs.getString("upd_sha",null),apk=prefs.getString("upd_apk",null);if(sha==null||apk==null)return null;
         Update.Info u=new Update.Info(prefs.getInt("upd_code",0),prefs.getString("upd_name","?"),sha,apk);return Update.newer(myCode(),u)?u:null;}
     boolean driving(){return Update.driving(fresh(),values.get(Telemetry.LABELS[7]));}
-    private boolean online(){try{android.net.NetworkInfo n=((android.net.ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();return n!=null&&n.isConnected();}catch(RuntimeException e){return true;}}
+    boolean online(){try{android.net.NetworkInfo n=((android.net.ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();return n!=null&&n.isConnected();}catch(RuntimeException e){return true;}}
+    /** 오프라인 · 마지막 확인 MM-dd HH:mm (t: the last check, 0 none). */
+    static String offlineSince(long t){return "오프라인"+(t>0?" · 마지막 확인 "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t)):"");}
     /** One small GET of phone.json: at the start and once a day with 자동 확인 on and a network up, failures quiet; 지금 확인
      *  (manual) always, and says what it found. */
     void checkUpdate(final boolean manual,boolean start){
@@ -867,7 +879,7 @@ public final class MainActivity extends Activity {
         if(checking)return;checking=true;prefs.edit().putLong("upd_at",now).apply();
         new Thread("upd-check"){public void run(){
             try{final Update.Info u=Update.parse(Update.get(Update.INFO_URL,16384));if(u==null)throw new java.io.IOException("phone.json");
-                prefs.edit().putInt("upd_code",u.code).putString("upd_name",u.name).putString("upd_sha",u.sha).putString("upd_apk",u.apk).apply();
+                prefs.edit().putLong("upd_ok_at",System.currentTimeMillis()).putInt("upd_code",u.code).putString("upd_name",u.name).putString("upd_sha",u.sha).putString("upd_apk",u.apk).apply();
                 runOnUiThread(new Runnable(){public void run(){
                     boolean fresh=Update.newer(myCode(),u);
                     if(fresh&&prefs.getInt("upd_noted",0)<u.code){prefs.edit().putInt("upd_noted",u.code).apply();notifyUpdate("새 판 "+u.name,"누르면 설치");}
@@ -895,6 +907,7 @@ public final class MainActivity extends Activity {
         final File f=updateFile(u);
         if(driving()){notifyUpdate("새 판 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
         try{if(f.isFile()&&Update.keep(f,u.sha)){install(f);return;}}catch(java.io.IOException e){/* fetch it again */}
+        if(!online()){toast(offlineSince(prefs.getLong("upd_ok_at",0)));return;}   // not kept and no internet: no download that can only fail
         final TextView tv=new TextView(this);int pad=(int)(16*getResources().getDisplayMetrics().density);tv.setPadding(pad/4,pad,pad/4,pad);tv.setTextSize(16);tv.setText("받는 중");
         final boolean[] cancel={false};
         final android.app.Dialog mine=updDlg=dlg("새 판 "+u.name).setView(tv).setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){cancel[0]=true;}}).show();

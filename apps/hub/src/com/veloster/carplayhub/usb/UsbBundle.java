@@ -130,7 +130,7 @@ public final class UsbBundle {
     }
 
     /** v1.20.3 (or 1.20.3) as one number; -1 for any other name (a test build). */
-    static long release(String name) {
+    public static long release(String name) {
         if (name == null || !name.matches("v?[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}")) return -1;
         String[] p = (name.startsWith("v") ? name.substring(1) : name).split("\\.");
         return Long.parseLong(p[0]) * 1000000 + Long.parseLong(p[1]) * 1000 + Long.parseLong(p[2]);
@@ -140,8 +140,15 @@ public final class UsbBundle {
      *  on every entry (V1 JAR signatures, the only kind API 17 knows), a classes.dex and an AndroidManifest.xml. */
     public void checkApk(File file, App app) throws IOException, GeneralSecurityException {
         require(file.length() == app.bytes && sha256(file).equals(app.sha256), "APK changed");
+        require(apkSigner(file).equals(signer), "APK signer");
+    }
+
+    /** The SHA-256 of an APK's one signing certificate: every entry outside META-INF signed by it (V1 JAR signatures, the
+     *  only kind API 17 knows), within the size limits, with a classes.dex and an AndroidManifest.xml. Also the 폰 → 차
+     *  업데이트's file without a manifest (BtInstall), whose signer is then compared with the installed app's. */
+    public static String apkSigner(File file) throws IOException, GeneralSecurityException {
         JarFile jar = new JarFile(file, true);
-        boolean dex = false, manifest = false; long expanded = 0; Set<String> names = new HashSet<String>();
+        boolean dex = false, manifest = false; long expanded = 0; Set<String> names = new HashSet<String>(); String found = null;
         try {
             byte[] buffer = new byte[8192];
             Enumeration<JarEntry> entries = jar.entries();
@@ -154,7 +161,9 @@ public final class UsbBundle {
                 if (name.startsWith("META-INF/")) continue;
                 Certificate[] certs = e.getCertificates();
                 require(certs != null && certs.length == 1, "unsigned entry " + name);
-                require(hex(MessageDigest.getInstance("SHA-256").digest(certs[0].getEncoded())).equals(signer), "APK signer");
+                String c = hex(MessageDigest.getInstance("SHA-256").digest(certs[0].getEncoded()));
+                require(found == null || found.equals(c), "APK signer");
+                found = c;
                 if (name.equals("classes.dex")) dex = true;
                 if (name.equals("AndroidManifest.xml")) manifest = true;
             }
@@ -162,6 +171,7 @@ public final class UsbBundle {
             throw new IOException("USB update rejected: APK signature");
         } finally { jar.close(); }
         require(dex && manifest, "APK structure");
+        return found;
     }
 
     public static String sha256(File file) throws IOException, GeneralSecurityException {

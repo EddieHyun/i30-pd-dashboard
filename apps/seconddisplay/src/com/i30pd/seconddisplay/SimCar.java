@@ -33,6 +33,16 @@ final class SimCar {
 
     static synchronized void start(){
         if(server!=null)return;
+        // 차 업데이트: the car's receiver with stand-in checks (the manifest's sha and size; --es sim uplow: refused as older)
+        com.veloster.vehicle.BtUpdate.appName="v1.29.5";com.veloster.vehicle.BtUpdate.appCode=6;com.veloster.vehicle.BtUpdate.appSha="0000000000000000000000000000000000000000000000000000000000000000";
+        com.veloster.vehicle.BtUpdate.init(new java.io.File(System.getProperty("java.io.tmpdir"),"simcar-up"),new com.veloster.vehicle.BtUpdate.Check(){
+            public void first(java.io.File d,String sha,long size)throws Exception{
+                if("uplow".equals(mode))throw new IOException("낮은 판");
+                String m=man(d);
+                if(!m.contains(","+size+","+sha+","))throw new IOException("서명 목록과 다른 파일");}
+            public String full(java.io.File d)throws Exception{String m=man(d);
+                return m.replaceFirst("(?s).*app=com.veloster.dashboard,[^\n]*,([^,\n]+)\n.*","$1");}
+            public long free(java.io.File d){return d.getUsableSpace();}});
         server=new Thread("sim-car"){public void run(){
             while(true){
                 if(off()){android.os.SystemClock.sleep(300);continue;}
@@ -69,7 +79,9 @@ final class SimCar {
             return SettingsBackup.toJson("sim","2026-12-09 00:00",f);}
         public void restore(Map<String,Object> json){android.util.Log.i("SimCar","restore "+json.keySet());}
     };
-    private static volatile int cfgSeq;
+    private static volatile int cfgSeq;private static long askAt;
+    private static String man(java.io.File d)throws IOException{java.io.FileInputStream in=new java.io.FileInputStream(new java.io.File(d,"manifest.txt"));
+        try{byte[] b=new byte[2048];int n=0,k;while(n<b.length&&(k=in.read(b,n,b.length-n))>0)n+=k;return new String(b,0,n,"US-ASCII");}finally{in.close();}}
 
     private static void serve(android.net.LocalSocket s)throws Exception{
         final OutputStream out=s.getOutputStream();
@@ -78,6 +90,7 @@ final class SimCar {
         Thread rx=new Thread("sim-car-cmd"){public void run(){try{String l;while((l=r.readLine())!=null)cmds.add(l);}catch(IOException e){/* closed */}}};rx.setDaemon(true);rx.start();
         send(out,CarOutlet.hello());send(out,DemoDrive.labels());
         Map<String,Object> sent=cfg();send(out,CarOutlet.cfgLine(sent,null));int cs=cfgSeq;
+        send(out,com.veloster.vehicle.BtUpdate.status());   // 차 업데이트: the build and a transfer's state, as CarOutlet.stream sends it
         long t0=System.currentTimeMillis(),lastState=0,lastHb=0,lastMaint=0;String lastMaintLine=null;int n=0;
         java.util.Random rnd=new java.util.Random(7);
         while(true){
@@ -87,6 +100,11 @@ final class SimCar {
             taxi.presses();
             for(String l;(l=cmds.poll())!=null;){String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(l.contains("\"edit\""))android.util.Log.i("SimCar","edit "+(l.length()>300?l.substring(0,300)+"…":l)+" -> "+a);if(a!=null)send(out,a);}
             for(String a:RemoteEdits.tick(CAR))send(out,a);
+            for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);   // 차 업데이트: the car's later answers (checked, refused)
+            {String st=com.veloster.vehicle.BtUpdate.state();   // the car's screen: asks at 0 km/h, the tap comes 6 s later
+                if(st.equals("park")&&kmh<1){com.veloster.vehicle.BtUpdate.to("ask");askAt=now;send(out,com.veloster.vehicle.BtUpdate.status());}
+                else if(st.equals("ask")&&kmh>=1){com.veloster.vehicle.BtUpdate.to("park");send(out,com.veloster.vehicle.BtUpdate.status());}
+                else if(st.equals("ask")&&now-askAt>30000){com.veloster.vehicle.BtUpdate.result(true,com.veloster.vehicle.BtUpdate.name());for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);}}   // the owner taps 설치 on the car: 30 s here
             if(cfgSeq!=cs){cs=cfgSeq;Map<String,Object> c=cfg();String l=CarOutlet.cfgLine(c,sent);sent=c;if(l!=null)send(out,l);}
             if(now-lastMaint>=2000){lastMaint=now;String l=RemoteEdits.line(CAR,CarOutlet.SYNC);if(l!=null&&!l.equals(lastMaintLine)){lastMaintLine=l;send(out,l);}}
             long gap=m.equals("slow")?500:m.equals("fast")?33:81;

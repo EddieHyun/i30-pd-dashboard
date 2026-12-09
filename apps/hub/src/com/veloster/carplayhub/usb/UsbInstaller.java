@@ -132,6 +132,15 @@ public final class UsbInstaller {
         }
     }
 
+    /** One checked APK, silently (the 폰 → 차 업데이트's file without a manifest, BtInstall): installed when the package manager
+     *  has that versionCode under that name; refused (no INSTALL_PACKAGES) throws as install() does. */
+    public void installOne(File f, String pkg, int version, String name) throws Exception {
+        f.setReadable(true, false);
+        silent(f);
+        if (!waitFor(pkg, version, name, 180000, new Meter(new Progress() { public void step(int a, int p) {} public void percent(int p) {} }, 1), 0, f.length()))
+            throw new IOException("install of " + pkg + " did not finish");
+    }
+
     /** True when the silent path is refused (no INSTALL_PACKAGES): the caller then hands each copy to installerIntent. */
     public static boolean refused(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) if (t instanceof SecurityException || t instanceof NoSuchMethodException) return true;

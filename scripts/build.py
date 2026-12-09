@@ -72,6 +72,8 @@ def main():
         sources += sorted(shared.rglob("*.java"))   # with UsbDebugControl: 설정 → 진단 → USB 디버깅 (upstream 665642b did the same)
         # Neon Drive runs as a dashboard page (NeonDrivePage, fed from the dashboard's data); no standalone app here.
         sources += sorted((ROOT / "apps/neondrive/src").rglob("*.java"))
+        # 폰으로 차 앱 업데이트 (BtInstall): My Apps' signed-manifest checks and silent install, the same code as the USB update
+        sources += sorted((app.parent / "hub/src/com/veloster/carplayhub/usb").glob("*.java"))
     elif args.app == "hub":
         sources.append(shared / "com/veloster/vehicle/UsbDebugControl.java")
         sources.append(shared / "com/veloster/vehicle/SettingsBackup.java")   # USB_ROOTS: My Apps' USB update

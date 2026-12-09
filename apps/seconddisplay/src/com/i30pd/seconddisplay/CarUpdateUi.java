@@ -1,0 +1,220 @@
+package com.i30pd.seconddisplay;
+
+import android.content.DialogInterface;
+import android.util.Log;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** 설정 → 업데이트, the car's rows (CarUpdate): its build, the release to compare with (정식 / 테스트), 차 업데이트 (the parts over
+ *  Bluetooth with %, KB/s and the time left), what the car says (정차 시 설치, 차 화면에서 확인, 설치됨, 실패 · why), 파일에서
+ *  보내기, 속도 측정. A send cut by the link goes on by itself when the car is back and says how far it got.
+ *  The phone in the car often has no internet (owner 12-09): the release is looked up and its bundle fetched ahead, on an
+ *  unmetered network (Wi-Fi) at most every 6 h, and kept; sending needs no internet. Offline nothing is tried: the row says
+ *  오프라인 and when it last looked. */
+final class CarUpdateUi {
+    private final MainActivity a;
+    final CarUpdate up=new CarUpdate(new CarUpdate.Log(){public void i(String s){Log.i(MainActivity.TAG,s);}});
+    /** The car's last {"up"} line (reader thread writes). */
+    private volatile Map<String,String> car;
+    /** The release last seen (kept in prefs car_rel: offline the phone still compares with it). */
+    private volatile CarUpdate.Rel rel;
+    private volatile String relState,msg,speed;private volatile boolean relChecking,resume;
+    private volatile CarUpdate.Bundle lastPicked;
+    private Thread work;
+    static final long AUTO_MS=6*3600000L;
+    /** Test path (--es carrel name, debug builds): the release JSON from files/name, not GitHub (the API 24 emulator has no
+     *  trust anchor for it). */
+    String relFile;
+    CarUpdateUi(MainActivity a){this.a=a;speed=a.prefs.getString("car_speed",null);rel=CarUpdate.Rel.load(a.prefs.getString("car_rel",null));}
+
+    private File dir(){return new File(a.getExternalFilesDir(null),"carupdate");}
+    private File zip(){return new File(dir(),"bundle.zip");}
+    /** The release's bundle is on the phone, checked (size and sha256 at the download, its sha256 kept). */
+    private boolean kept(CarUpdate.Rel r){return r!=null&&zip().length()==r.zipSize&&r.zipSha.equals(a.prefs.getString("car_zip_ok",null));}
+    private boolean test(){Map<String,String> c=car;String ch=a.prefs.getString("car_ch",null),app=c!=null?c.get("app"):a.prefs.getString("car_app",null);
+        return ch!=null?ch.equals("test"):app!=null&&app.startsWith("test-");}   // 자동: the channel the car's build came from
+    private boolean wifi(){try{android.net.ConnectivityManager m=(android.net.ConnectivityManager)a.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+        return a.online()&&!m.isActiveNetworkMetered();}catch(RuntimeException e){return false;}}
+    private String offlineText(){long t=a.prefs.getLong("car_rel_at",0);
+        return "오프라인"+(t>0?" · 마지막 확인 "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t)):"");}
+
+    /** An {"up"} line (reader thread). */
+    void line(Frame f){
+        Map<String,String> c=new HashMap<String,String>(f.fields),was=car;boolean first=was==null;
+        if(was!=null)for(String k:new String[]{"app","code","apk"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));   // a reply line says only where it stands
+        car=c;up.line(c);
+        if(first&&c.get("app")!=null)a.prefs.edit().putString("car_app",c.get("app")).apply();
+        if(first)auto();
+        if(resume&&"recv".equals(c.get("up"))&&!busy())send(lastPicked);   // the car is back and says how far: on from there
+        if("done".equals(c.get("up"))&&!busy())clean(true);   // installed: the phone's copy goes
+        refresh();
+    }
+    private boolean busy(){Thread w=work;return w!=null&&w.isAlive();}
+    void offline(){car=null;}
+
+    /** At the start, when a network comes up (MainActivity's receiver) and when the car connects: on Wi-Fi only, at most every
+     *  6 h unless the kept bundle is not the release's, the release and its bundle. Never on mobile data, never offline. */
+    void auto(){
+        if(relFile!=null||!wifi())return;
+        if(System.currentTimeMillis()-a.prefs.getLong("car_rel_at",0)<AUTO_MS&&kept(rel))return;
+        check(false);
+    }
+
+    private void refresh(){a.runOnUiThread(new Runnable(){public void run(){if(a.screen!=null&&a.screen.open()&&a.screen.group==SettingsScreen.UPDATE)a.screen.refresh();}});}
+    private final Runnable tick=new Runnable(){public void run(){refresh();if(busy())a.board.postDelayed(this,500);}};
+
+    void rows(List<String> it,List<Runnable> ac){
+        final Map<String,String> c=car;final CarUpdate.Rel r=rel;
+        put(it,ac,"ⓘ 차 판 "+(c==null?"연결 시 표시":c.get("app")),null);
+        put(it,ac,"차 채널: "+(test()?"테스트":"정식"),new Runnable(){public void run(){
+            a.prefs.edit().putString("car_ch",test()?"stable":"test").remove("car_rel").apply();rel=null;check(true);}});
+        boolean fresh=c!=null&&r!=null&&CarUpdate.newer(r.apkSha,r.name,c.get("apk"),c.get("app"));
+        String name=r==null?null:r.name!=null?r.name:r.title;
+        put(it,ac,fresh?"▶ 차 새 판: "+name+(kept(r)?" · 보관됨":""):"차 새 판: "+(relChecking?"확인 중":relState!=null?relState:r==null?"지금 확인":c==null||c.get("apk")==null?name+(kept(r)?" · 보관됨":""):"최신 판"),new Runnable(){public void run(){
+            Map<String,String> c=car;CarUpdate.Rel r=rel;
+            if(c!=null&&r!=null&&CarUpdate.newer(r.apkSha,r.name,c.get("apk"),c.get("app"))){ask();return;}
+            check(true);}});
+        if(busy()){long pc=up.size>0?up.have*100/up.size:0,eta=up.eta();
+            put(it,ac,up.phase+" "+pc+" %"+(up.kbs>0?String.format(Locale.US," · %.0f KB/s",up.kbs):"")+(eta>=0?String.format(Locale.US," · 남은 %d:%02d",eta/60,eta%60):""),new Runnable(){public void run(){
+                a.dlg("보내기 멈춤").setMessage("받은 데까지 차에 남음 · 다시 누르면 이어 보내기").setPositiveButton("멈춤",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){up.stop=true;resume=false;}}).setNegativeButton("취소",null).show();}});
+            if(up.gapN>0)put(it,ac,"줄 간격: "+up.gaps(),null);}
+        String s=c==null?null:carState(c);
+        if(s!=null)put(it,ac,"차: "+s,"recv".equals(c.get("up"))&&!busy()?new Runnable(){public void run(){send(lastPicked);}}:null);
+        if(msg!=null&&!busy()&&(c==null||c.get("why")==null||!msg.endsWith(c.get("why"))))put(it,ac,msg,null);   // the car's 실패 line says it already
+        put(it,ac,"파일에서 보내기",new Runnable(){public void run(){
+            if(a.link==null){a.toast("연결 안 됨");return;}
+            try{a.startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"),MainActivity.REQ_CAR_FILE);}
+            catch(RuntimeException e){a.toast("파일 고르기 없음");}}});
+        put(it,ac,"속도 측정: "+(speed==null?"1 MB 왕복":speed),new Runnable(){public void run(){probe();}});
+    }
+    private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
+    /** The car's state in a few words; null when there is nothing to say. */
+    static String carState(Map<String,String> c){
+        String u=c.get("up");if(u==null)return null;
+        if(u.equals("recv"))return String.format(Locale.US,"받은 데까지 %.1f / %.1f MB",num(c,"have")/1048576.0,num(c,"size")/1048576.0);
+        if(u.equals("check"))return "확인 중";
+        if(u.equals("park"))return "정차 시 설치 · "+c.get("name");
+        if(u.equals("ask"))return "차 화면에서 설치 확인";
+        if(u.equals("install"))return "설치 중";
+        if(u.equals("done"))return "설치됨 "+c.get("name");
+        if(u.equals("fail"))return "실패 · "+c.get("why");
+        return null;
+    }
+    private static long num(Map<String,String> c,String k){try{return Long.parseLong(c.get(k));}catch(RuntimeException e){return 0;}}
+
+    /** The release of the chosen channel (GitHub API, one small GET), then its bundle ahead when it is not kept yet: on Wi-Fi, or
+     *  when asked (지금 확인). Offline: nothing, the row says so. A failure is quiet unless asked. */
+    void check(final boolean manual){
+        if(relChecking)return;
+        if(relFile==null&&!a.online()){relState=offlineText();refresh();return;}
+        relChecking=true;relState=null;refresh();
+        final boolean t=test();
+        new Thread("car-rel"){public void run(){
+            CarUpdate.Rel got=null;
+            try{CarUpdate.Rel r=CarUpdate.parse(relFile!=null?file(relFile):Update.get(CarUpdate.API+(t?"tags/test":"latest"),1<<20),t);
+                if(r==null)throw new IOException("release");
+                CarUpdate.Rel was=rel;if(was!=null&&was.zipSha.equals(r.zipSha))r.name=was.name;   // the build name read from the kept bundle
+                rel=got=r;a.prefs.edit().putString("car_rel",r.save()).putLong("car_rel_at",System.currentTimeMillis()).apply();}
+            catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"car release: "+e);relState=manual?"확인 실패":null;}
+            finally{relChecking=false;refresh();}
+            if(got!=null&&!kept(got)&&(manual||wifi()))prefetch(got);}}.start();
+    }
+    /** The bundle onto the phone, kept for sending without internet. */
+    private void prefetch(final CarUpdate.Rel r){
+        a.runOnUiThread(new Runnable(){public void run(){
+            if(busy())return;up.stop=false;
+            work=new Thread("car-prefetch"){public void run(){
+                try{fetch(r);msg=null;}
+                catch(IOException e){Log.i(MainActivity.TAG,"car bundle: "+e);msg=a.online()?"받기 실패 · "+e.getMessage():offlineText();}
+                finally{refresh();}}};
+            work.start();a.board.post(tick);}});
+    }
+    private void ask(){
+        final Map<String,String> c=car;final CarUpdate.Rel r=rel;if(c==null||r==null)return;
+        if(!kept(r)&&!a.online()){a.toast(offlineText()+" · 받은 판 없음");return;}
+        a.dlg("차 업데이트").setMessage(c.get("app")+" → "+(r.name!=null?r.name:r.title)+"\n"+String.format(Locale.US,"%.0f MB",r.zipSize/1048576.0)+" · "+com.veloster.vehicle.PhoneText.tr("블루투스로 보냄 · 정차 시 차에서 설치"))
+            .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(null);}}).setNegativeButton("취소",null).show();
+    }
+    /** 차 업데이트: picked (파일에서) or the release's bundle (kept, or fetched now when online), then the parts. */
+    void send(final CarUpdate.Bundle picked){
+        if(busy())return;if(a.link==null){a.toast("연결 안 됨");return;}
+        final CarUpdate.Rel r=rel;
+        if(picked==null&&(r==null||!kept(r)&&!a.online())){msg=r==null?"받은 판 없음 · 파일에서 보내기":offlineText()+" · 받은 판 없음";refresh();return;}
+        msg=null;up.stop=false;
+        work=new Thread("car-up"){public void run(){
+            try{CarUpdate.Bundle b=picked;
+                if(b==null){if(!kept(r))fetch(r);b=CarUpdate.extract(zip(),dir());}
+                final Transport.Link l=a.link;if(l==null)throw new IOException("연결 안 됨");
+                resume=true;lastPicked=picked;
+                CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("멈춤");l.send(line);}};
+                String st=up.send(k,b,300000);
+                resume=false;up.note(k,"phone rtt "+a.rtt+" ms");
+                Log.i(MainActivity.TAG,"BTUP car says "+st);}
+            catch(CarUpdate.Refused e){resume=false;msg="거절 · "+e.getMessage();clean(false);}
+            catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);msg=up.stop?"멈춤 · 받은 데까지 차에 남음":a.link==null?"끊김 · 연결 시 이어 보내기":"실패 · "+e.getMessage();if(up.stop)resume=false;}
+            catch(InterruptedException e){resume=false;}
+            finally{refresh();}}};
+        work.start();a.board.post(tick);
+    }
+    /** The bundle from the release into zip(): its size and sha256 as the release says (the PC installer's check), then kept. */
+    private void fetch(CarUpdate.Rel r)throws IOException{
+        File d=dir();d.mkdirs();File part=new File(d,"bundle.part");a.prefs.edit().remove("car_zip_ok").apply();
+        up.phase="미리 받는 중";up.size=r.zipSize;up.have=0;up.kbs=0;
+        java.net.HttpURLConnection c=relFile!=null?null:Update.open(r.zipUrl);long t0=System.currentTimeMillis();   // carrel test path: a local zip, the emulator has no TLS to GitHub
+        try{InputStream in=c!=null?c.getInputStream():new java.io.FileInputStream(new File(a.getExternalFilesDir(null),"bundle-src.zip"));FileOutputStream o=new FileOutputStream(part);
+            try{byte[] b=new byte[65536];int n;long got=0;while((n=in.read(b))>0){if(up.stop)throw new IOException("멈춤");o.write(b,0,n);got+=n;up.have=got;
+                long ms=System.currentTimeMillis()-t0;if(ms>500)up.kbs=got/1024.0*1000/ms;if(got>r.zipSize)throw new IOException("크기 다름");}}
+            finally{in.close();o.close();}}
+        finally{if(c!=null)c.disconnect();}
+        if(part.length()!=r.zipSize||!com.veloster.vehicle.BtUpdate.sha256(part).equals(r.zipSha)){part.delete();throw new IOException("파일 확인 실패");}
+        File z=zip();z.delete();if(!part.renameTo(z))throw new IOException("저장 실패");
+        CarUpdate.Bundle b=CarUpdate.extract(z,dir());r.name=b.name;b.apk.delete();   // the build name, for the rows (offline too)
+        a.prefs.edit().putString("car_zip_ok",r.zipSha).putString("car_rel",r.save()).apply();
+        Log.i(MainActivity.TAG,"BTUP bundle kept: "+r.name+" "+r.zipSize+" B");
+    }
+    /** After the car installed it (all), or refused it (what was sent; the kept bundle stays). */
+    private void clean(boolean all){File[] f=dir().listFiles();if(f!=null)for(File x:f)if(all||!x.getName().equals("bundle.zip"))x.delete();if(all)a.prefs.edit().remove("car_zip_ok").apply();}
+
+    /** 파일에서 보내기: the release bundle (i30-usb-update.zip: the car checks its signed manifest) or a dashboard APK (the car checks
+     *  package, certificate and version; its screen says 서명 목록 없음). Read on a thread, asked once, then sent. */
+    void picked(final android.net.Uri u){
+        if(busy())return;
+        work=new Thread("car-pick"){public void run(){
+            File d=dir();d.mkdirs();final File f=new File(d,"picked.bin");
+            try{InputStream in=a.getContentResolver().openInputStream(u);FileOutputStream o=new FileOutputStream(f);
+                try{byte[] b=new byte[65536];int n;long got=0;while((n=in.read(b))>0){got+=n;if(got>64L<<20)throw new IOException("크기 다름");o.write(b,0,n);}}finally{in.close();o.close();}
+                CarUpdate.Bundle b;
+                if(CarUpdate.isBundle(f)){b=CarUpdate.extract(f,d);f.delete();}
+                else{android.content.pm.PackageInfo p=a.getPackageManager().getPackageArchiveInfo(f.getPath(),0);
+                    if(p==null||!"com.veloster.dashboard".equals(p.packageName))throw new IOException("계기판 APK · 묶음 아님");
+                    File apk=new File(d,"picked.apk");apk.delete();if(!f.renameTo(apk))throw new IOException("저장 실패");
+                    b=CarUpdate.apk(apk,p.versionName);}
+                final CarUpdate.Bundle go=b;
+                a.runOnUiThread(new Runnable(){public void run(){Map<String,String> c=car;
+                    a.dlg("파일에서 보내기").setMessage((c==null?"":c.get("app")+" → ")+go.name+(go.man==null?" · "+com.veloster.vehicle.PhoneText.tr("서명 목록 없음 · 차에서 패키지 · 서명 · 판 확인"):"")+"\n"+String.format(Locale.US,"%.1f MB",go.size/1048576.0))
+                        .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){send(go);}}).setNegativeButton("취소",null).show();}});}
+            catch(IOException|RuntimeException e){f.delete();msg="파일 · "+e.getMessage();refresh();}}};
+        work.start();
+    }
+    private String file(String n)throws IOException{InputStream in=new java.io.FileInputStream(new File(a.getExternalFilesDir(null),n));
+        try{java.io.ByteArrayOutputStream o=new java.io.ByteArrayOutputStream();byte[] b=new byte[8192];int k;while((k=in.read(b))>0)o.write(b,0,k);return o.toString("UTF-8");}finally{in.close();}}
+
+    /** 속도 측정 (1 MB each way): the screen, prefs, the phone's log and the car's. */
+    void probe(){
+        if(busy())return;final Transport.Link l=a.link;if(l==null){a.toast("연결 안 됨");return;}
+        up.stop=false;
+        work=new Thread("car-probe"){public void run(){
+            try{CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("멈춤");l.send(line);}};
+                String s=up.probe(k);   // rtt goes to the car log (note)
+                speed=s;a.prefs.edit().putString("car_speed",s).apply();up.note(k,"phone rtt "+a.rtt+" ms");}
+            catch(IOException|InterruptedException e){speed="실패 · "+e.getMessage();}
+            finally{refresh();}}};
+        work.start();a.board.post(tick);
+    }
+}
