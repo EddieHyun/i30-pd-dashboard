@@ -381,7 +381,9 @@ public final class VehicleDash extends View implements Runnable {
         tilePicker=new TilePicker(a);
         recordsAttach(a);   // 기록실
         maintAttach(a);
-        try{renderer.appVersion=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}catch(Exception e){/* the status row shows no name */}
+        try{android.content.pm.PackageInfo pi=a.getPackageManager().getPackageInfo(a.getPackageName(),0);renderer.appVersion=pi.versionName;
+            updated=pi.firstInstallTime!=pi.lastUpdateTime;}   // 업데이트 내역: installed over an older build, not a first install
+        catch(Exception e){/* the status row shows no name */}
         {SharedPreferences tp=a.getSharedPreferences("pit_vehicle_ui",0);   // the tiles' picks (Tiles), -1 = default
          for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)
              try{Tiles.picked[l][i]=tp.getInt(Tiles.key(l,i),-1);}catch(ClassCastException e){Tiles.picked[l][i]=-1;}}
@@ -488,6 +490,45 @@ public final class VehicleDash extends View implements Runnable {
         current=new WeakReference<VehicleDash>(dash);
         parent.addView(dash,new FrameLayout.LayoutParams(-1,-1));dash.setVisibility(VISIBLE);
         dash.backupOffer();
+    }
+    // ---- 업데이트 내역 (Changes, assets/changes.txt; owner 12-09): after an update the new builds' summaries once, in a small window,
+    // when the dashboard is opened with the car stopped (speed 0 or P). Opened on the move: not then, the next opening. Never
+    // over the floating window (this is the dashboard's view only) and nothing at boot: the asset is read on the first stopped
+    // opening of this process, and for 설정 → 진단 → the status row (the last five). news_seen (pit_vehicle_ui) is the newest
+    // build's name when the app last looked: a first install only notes it, the same build again shows nothing.
+    private boolean updated,newsArmed;private static boolean newsDone;private android.app.AlertDialog newsDlg;
+    private java.util.List<Changes.Entry> news(){
+        try{return Changes.parse(Changes.read(activity.getAssets().open(Changes.ASSET)),Changes.CAR);}
+        catch(java.io.IOException e){return new java.util.ArrayList<Changes.Entry>();}
+    }
+    /** engineMain, the dashboard on screen: the car's first word after an opening decides; driven off with the window open, it closes. */
+    private void newsTick(Telemetry.Sample[] s){
+        Telemetry.Sample v=s[7],g=s[Telemetry.GEAR_SELECTOR];
+        boolean speed=v!=null&&v.valid,moving=speed&&v.value>=1,park=g!=null&&g.valid&&g.value==0;
+        if(newsDlg!=null&&moving){newsDlg.dismiss();newsDlg=null;}
+        if(!newsArmed||!speed&&!park)return;   // no speed and no P yet: wait for the car
+        newsArmed=false;if(moving)return;
+        newsDone=true;
+        SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);java.util.List<Changes.Entry> all=news();
+        String seen=null;try{seen=p.getString("news_seen",null);}catch(ClassCastException e){/* a wrong type from an import: as never seen */}
+        java.util.List<Changes.Entry> fresh=Changes.fresh(all,seen,updated);String top=Changes.top(all);
+        if(top!=null&&!top.equals(seen))p.edit().putString("news_seen",top).apply();
+        android.util.Log.i("VehicleDash","NEWS seen "+seen+", newest "+top+", "+(updated?"updated":"first install")+": "+fresh.size()+" shown");
+        if(!fresh.isEmpty())newsDlg=newsShow(fresh);
+    }
+    /** The builds as a list (name · date, then its lines) under one 닫기. */
+    private android.app.AlertDialog newsShow(java.util.List<Changes.Entry> es){
+        boolean ko="ko".equals(UiText.language());float dp=activity.getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout list=new android.widget.LinearLayout(activity);list.setOrientation(android.widget.LinearLayout.VERTICAL);
+        list.setPadding((int)(18*dp),0,(int)(18*dp),(int)(10*dp));
+        for(Changes.Entry e:es){
+            android.widget.TextView h=new android.widget.TextView(activity);h.setText(e.id+"  ·  "+e.date);h.setTextSize(15);h.setTextColor(0xff90a4ae);
+            h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);h.setPadding(0,(int)(12*dp),0,(int)(4*dp));list.addView(h);
+            for(String l:e.lines(ko)){android.widget.TextView t=new android.widget.TextView(activity);t.setText("·  "+l);t.setTextSize(17);t.setTextColor(0xffffffff);
+                t.setPadding(0,(int)(3*dp),0,(int)(3*dp));list.addView(t);}}
+        android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(list);
+        return new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("업데이트 내역")+" · "+renderer.appVersion).setView(scroll)
+            .setPositiveButton(UiText.t("닫기"),null).show();
     }
     // ---- 설정 백업 (SettingsBackup): a file on the head unit's storage, which 삭제 does not remove ----
     private static volatile String backupWritten;
@@ -695,7 +736,7 @@ public final class VehicleDash extends View implements Runnable {
             if(neon)renderer.warm(ClusterPicker.NEON,prof,SystemClock.elapsedRealtime());}},"screen-warm").start();}
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
-        d.resumed=true;d.artwork.open();d.mediaReceiver.start(a);
+        d.resumed=true;d.newsArmed=!newsDone;d.artwork.open();d.mediaReceiver.start(a);
         if(EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}d.warmEco();   // let go while out of sight (trim)
         d.policy(false,"standalone-resume");d.setVisibility(VISIBLE);d.shownScreen=d.screen;d.syncOverlay();
     }
@@ -714,7 +755,7 @@ public final class VehicleDash extends View implements Runnable {
     }}.start();}
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
-        d.resumed=false;d.pausedAt=SystemClock.elapsedRealtime();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
+        d.resumed=false;d.newsArmed=false;d.pausedAt=SystemClock.elapsedRealtime();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
         d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaStop();d.artwork.close();
         d.syncOverlay();
     }
@@ -1058,6 +1099,7 @@ public final class VehicleDash extends View implements Runnable {
          if(!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("speed_cal_ratio",r).putInt("speed_cal_samples",n).apply();}}
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
+        if(shown&&(d.newsArmed||d.newsDlg!=null))d.newsTick(st.samples);   // 업데이트 내역: once after an update, the dashboard opened while stopped
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's peaks and line graphs go on while it is down (its own tick records them when up)
     }
     private static int taxiStatus=-1;private static long taxiAt;
@@ -1581,7 +1623,7 @@ public final class VehicleDash extends View implements Runnable {
                     CassetteCluster.clickSound=!CassetteCluster.clickSound;e.putBoolean("cassette_click",CassetteCluster.clickSound);   // FX_CLICK
                     if(CassetteCluster.clickSound)beep.playCassette(mixPath(this),ShiftBeep.LATCH,SettingsLayout.fxVol/100f);break;   // a sample click
                 case SettingsLayout.DIAG:
-                    if(i==SettingsLayout.DIAG_STATUS)break;   // the status row: nothing to tap
+                    if(i==SettingsLayout.DIAG_STATUS){java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsShow(r);break;}   // the status row (the app's build): 업데이트 내역, the last five
                     if(i==SettingsLayout.DIAG_USB){usbAsk();break;}
                     if(i==SettingsLayout.DIAG_CLEAR){clearTestFiles();break;}
                     if(i==SettingsLayout.DIAG_BACKUP){usbBackupAsk();break;}

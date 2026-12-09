@@ -1355,6 +1355,8 @@ public final class UiText {
         EN.put("언어 · 단위","Lang. · units");
         EN.put("언어 설정 저장 실패","Could not save the language");
         EN.put("업데이트","Update");
+        EN.put("업데이트 내역","Update history");
+        EN.put("업데이트 내역 없음","No update history");
         EN.put("업데이트 실패","Update failed");
         EN.put("업데이트 완료","Update complete");
         EN.put("업데이트 파일 손상 · 다시 받기","Update file damaged · download again");
@@ -1968,6 +1970,7 @@ public final class UiText {
         EN.put("차 설정 백업 저장","Car settings backed up");
         EN.put("차 설정 전체 · 기록·정비 빼고","All car settings · no records or service");
         EN.put("차 업데이트","Car update");
+        EN.put("차 업데이트 내역","Car update history");
         EN.put("차 연결","Car link");
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");

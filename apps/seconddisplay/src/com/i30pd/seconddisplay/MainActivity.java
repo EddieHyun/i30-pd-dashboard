@@ -21,6 +21,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.veloster.vehicle.Changes;
 import com.veloster.vehicle.ClusterPicker;
 import com.veloster.vehicle.RemoteState;
 import com.veloster.vehicle.Telemetry;
@@ -117,7 +118,7 @@ public final class MainActivity extends Activity {
             replay(f,in.getFloatExtra("speed",1));}
         feed(in);shots(in);open(in);carFile(in);viewshot(in);
         updateIntent(in);checkUpdate(false,true);
-        askStart();
+        askStart();whatsNew(in);
         if(crashed==1)board.postDelayed(new Runnable(){public void run(){if(isFinishing())return;
             dlg("오류 기록 있음").setMessage("지난 실행 오류").setNegativeButton("닫기",null).setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){report();}}).show();}},1500);
         if(online())ReportUi.flush(this);
@@ -139,6 +140,31 @@ public final class MainActivity extends Activity {
             if(p!=null&&checkSelfPermission(p)!=android.content.pm.PackageManager.PERMISSION_GRANTED)need.add(p);
         if(need.isEmpty())return;
         prefs.edit().putBoolean("perm_asked",true).apply();requestPermissions(need.toArray(new String[0]),REQ_START);
+    }
+    /** 업데이트 내역 (Changes: assets/changes.txt, the same file the dashboard carries): once on the first start after an update,
+     *  not on a first install, not for the same build again (news_seen: the newest build's name when last looked);
+     *  설정 → 업데이트 → 업데이트 내역 has the last five. A test start with extras (shots, pages) stays clear of it unless it says --ez news true. */
+    private void whatsNew(Intent in){
+        List<Changes.Entry> all=news(Changes.PHONE);String seen=prefs.getString("news_seen",null),top=Changes.top(all);boolean updated=false;
+        try{android.content.pm.PackageInfo pi=getPackageManager().getPackageInfo(getPackageName(),0);updated=pi.firstInstallTime!=pi.lastUpdateTime;}catch(Exception e){/* as a first install */}
+        final List<Changes.Entry> fresh=Changes.fresh(all,seen,updated);
+        if(top!=null&&!top.equals(seen))prefs.edit().putString("news_seen",top).apply();
+        Log.i(TAG,"NEWS seen "+seen+", newest "+top+", "+(updated?"updated":"first install")+": "+fresh.size()+" shown");
+        if(fresh.isEmpty()||in.getExtras()!=null&&!in.getBooleanExtra("news",false))return;
+        board.postDelayed(new Runnable(){public void run(){if(!isFinishing())newsDialog("업데이트 내역 · "+myName(),fresh);}},700);
+    }
+    /** This APK's summaries for an app (the phone's own, or the car's as of this build). */
+    List<Changes.Entry> news(String app){
+        try{return Changes.parse(Changes.read(getAssets().open(Changes.ASSET)),app);}catch(IOException e){return new ArrayList<Changes.Entry>();}}
+    /** Builds as a list (name · date, then its lines) under one 닫기. */
+    void newsDialog(String title,List<Changes.Entry> es){
+        Sheet s=dlg(title);boolean ko="ko".equals(com.veloster.i18n.UiText.language());
+        LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(s.px(20),0,s.px(20),s.px(8));
+        for(Changes.Entry e:es){
+            TextView h=s.label(e.id+"  ·  "+e.date,14,Sheet.MUTED,true);h.setPadding(0,s.px(12),0,s.px(4));l.addView(h);
+            for(String x:e.lines(ko)){TextView t=s.label("·  "+x,16,Sheet.WHITE,false);t.setPadding(0,s.px(3),0,s.px(3));l.addView(t);}}
+        android.widget.ScrollView v=new android.widget.ScrollView(this);v.addView(l);
+        s.setView(v).setPositiveButton("닫기",null).show();
     }
     /** 문제 알리기's lines of this app's own state. */
     String[] reportState(){
@@ -177,7 +203,7 @@ public final class MainActivity extends Activity {
     private void open(Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         board.postDelayed(new Runnable(){public void run(){
-            if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.equals("list")){board.listOpen=true;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es carfile name: files/name as if picked in 설정 → 업데이트 → 파일에서 보내기, three seconds in (the car has said its build
@@ -763,6 +789,7 @@ public final class MainActivity extends Activity {
             case SettingsScreen.BACKUP:backupRows(it,ac);break;
             case SettingsScreen.UPDATE:{final Update.Info u=newUpdate();
                 put(it,ac,"ⓘ 현재 판 "+myName(),null);
+                put(it,ac,"업데이트 내역",new Runnable(){public void run(){List<Changes.Entry> r=Changes.recent(news(Changes.PHONE));if(r.isEmpty())toast("업데이트 내역 없음");else newsDialog("업데이트 내역 · "+myName(),r);}});
                 // one row, its value the state: a check changes this text only (2026-12-08: it reopened 설정 at the top)
                 put(it,ac,u!=null?"▶ 새 판: "+u.name:"새 판: "+(updState!=null?updState:prefs.getInt("upd_code",0)>0?"최신 판":"지금 확인"),new Runnable(){public void run(){
                     if(newUpdate()!=null){updateDialog();return;}
