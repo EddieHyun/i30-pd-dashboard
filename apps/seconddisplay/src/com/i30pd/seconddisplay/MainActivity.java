@@ -81,6 +81,7 @@ public final class MainActivity extends Activity {
             if(sim!=null){SimCar.mode(sim);SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
+        art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();
         driveLog=new DriveLog(new File(getFilesDir(),"trips"),System.currentTimeMillis());lastCar=LastCar.load(prefs.getString("last_car",null));
         new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());}}.start();
         recDir=new File(getExternalFilesDir(null),"rec");recorder=new Recorder(recDir);
@@ -296,7 +297,7 @@ public final class MainActivity extends Activity {
                 while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
-            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();carUp.offline();runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
+            finally{link=null;if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();carUp.offline();art.offline();runOnUiThread(new Runnable(){public void run(){edits.offline();editsChanged();}});}
             if(alive){status="";rtt=-1;SystemClock.sleep(500);}
         }
     }
@@ -324,11 +325,13 @@ public final class MainActivity extends Activity {
             case Frame.MAINT:{final Map<String,Object> v=frame.maint;runOnUiThread(new Runnable(){public void run(){edits.car(v);sendEdits();editsChanged();
                 if(!test){lastCar.maint(edits,remote.model.profile(),com.veloster.vehicle.MaintItems.today());saveLast();}}});break;}
             case Frame.ACK:{final Map<String,Object> v=frame.ack;
+                if(v!=null&&"art".equals(v.get("ack"))){art.ack(v);break;}
                 if(v!=null&&"backup".equals(v.get("state"))){final String j=BackupStore.extract(line);runOnUiThread(new Runnable(){public void run(){backupIn(j);}});break;}
                 if(v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
                 int n=edits.results.size();String top=n>0?edits.results.get(0):null;edits.ack(v);saveEdits();
                 if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
             case Frame.UP:carUp.line(frame);break;
+            case Frame.MEDIA:art.line(frame.media);break;   // the car's track: the bar shows it, its art filled when the car has none
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
@@ -675,6 +678,7 @@ public final class MainActivity extends Activity {
     SettingsScreen screen;
     /** 설정 → 업데이트, the car's rows: 차 업데이트 over Bluetooth, 속도 측정 (CarUpdate). */
     CarUpdateUi carUp;
+    ArtFill art;
     /** 새 판's row: what the last 지금 확인 said (null: not pressed yet). */
     private String updState;
     void settings(){settings(-1);}
@@ -857,7 +861,7 @@ public final class MainActivity extends Activity {
         catch(RuntimeException e){bonding=null;pairNote="페어링 실패";}
         connectChanged();
     }
-    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();}};
+    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();if(art!=null)art.auto();}};
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
     private volatile boolean checking;private android.app.Dialog updDlg;private Thread updGet;

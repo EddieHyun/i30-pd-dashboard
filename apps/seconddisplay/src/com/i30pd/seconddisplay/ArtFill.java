@@ -1,0 +1,107 @@
+package com.i30pd.seconddisplay;
+
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Log;
+import com.veloster.vehicle.ArtCache;
+import java.io.File;
+import java.io.IOException;
+import java.util.Map;
+
+/** The car's track ({"media"} line) on the phone: its art from the phone's cache (files/art, ArtCache) or, online, from the
+ *  iTunes Search API (ArtFind), shown in the bar (PhoneBar's music piece); and when the car says it has none (art:false), sent
+ *  to it once in parts (each after the last one's ack), so the head unit keeps it too. Offline: the cache only, nothing asked,
+ *  nothing retried. Tracks heard without art are listed (prefs art_recent, 50) and fetched ahead on Wi-Fi (auto). */
+final class ArtFill {
+    private final MainActivity a;private final ArtCache cache;
+    private final java.util.concurrent.ExecutorService work=java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** The track now (null: none), its title, artist, key, whether the car has art; the cover for the bar. */
+    volatile Map<String,Object> media;volatile String title="",artist="",key="";volatile boolean carArt=true;volatile Bitmap art;
+    private String shownKey="";
+    private final java.util.Set<String> sent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>()),missed=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    private final java.util.concurrent.LinkedBlockingQueue<Map<String,Object>> acks=new java.util.concurrent.LinkedBlockingQueue<Map<String,Object>>();
+    /** Debug builds (--es artfix dir): search.json and cover.jpg from files/<dir> instead of the network (the API 24 emulator has no TLS to it). */
+    String fix;
+    ArtFill(MainActivity a){this.a=a;cache=new ArtCache(new File(a.getFilesDir(),"art"),200,10L<<20);}
+
+    /** A {"media"} line (the reader thread). */
+    void line(Map<String,Object> m){
+        if(m==null)return;
+        if(!Integer.valueOf(1).equals(num(m.get("media")))){media=null;title="";artist="";key="";art=null;shownKey="";return;}
+        media=m;title=s(m.get("title"));artist=s(m.get("artist"));final String k=s(m.get("k"));key=k;carArt=!Boolean.FALSE.equals(m.get("art"));
+        final String t=title,ar=artist;final boolean car=carArt;
+        if(!k.equals(shownKey)){shownKey=k;art=null;recent(ar,t,car);}
+        later(new Runnable(){public void run(){fill(k,ar,t);}});
+        if(!car&&!sent.contains(k))a.board.postDelayed(new Runnable(){public void run(){   // the car's own art may come a few seconds late (BT: its search)
+            if(!k.equals(key)||carArt||sent.contains(k))return;sent.add(k);
+            later(new Runnable(){public void run(){give(k,ar,t);}});}},6000);
+    }
+    /** The link went: what was sent goes with it (a new connection may be a car without it). */
+    void offline(){media=null;title="";artist="";key="";art=null;shownKey="";sent.clear();}
+    /** An {"ack":"art"} line (the reader thread). */
+    void ack(Map<String,Object> v){if(acks.size()<16)acks.add(v);}
+
+    private void later(Runnable r){try{work.execute(r);}catch(java.util.concurrent.RejectedExecutionException e){/* closing */}}
+    /** The cover for the bar: kept, or fetched when online. */
+    private void fill(String k,String artist,String title){
+        if(k.isEmpty()||!k.equals(key))return;
+        byte[] b=cache.get(k);if(b==null&&online()&&!missed.contains(k))b=fetch(k,artist,title);
+        if(b!=null&&k.equals(key))art=decode(b);
+    }
+    /** The car has no art for this track: ours, in parts, each after the car's ack (3 s at most); one try per connection. */
+    private void give(String k,String artist,String title){
+        byte[] b=cache.get(k);if(b==null&&online()&&!missed.contains(k))b=fetch(k,artist,title);
+        Transport.Link l=a.link;if(b==null||l==null||!k.equals(key))return;
+        acks.clear();long t0=System.currentTimeMillis();
+        try{for(String line:ArtFind.parts(k,b)){l.send(line);
+                Map<String,Object> v=acks.poll(3,java.util.concurrent.TimeUnit.SECONDS);
+                if(v==null||!Boolean.TRUE.equals(v.get("ok")))throw new IOException(v==null?"no answer":"refused");
+                Thread.sleep(80);}   // the car's state lines go between the parts
+            Log.i(MainActivity.TAG,"ART sent "+b.length+" B in "+(System.currentTimeMillis()-t0)+" ms");}
+        catch(IOException e){Log.i(MainActivity.TAG,"ART send: "+e.getMessage());}
+        catch(InterruptedException e){Thread.currentThread().interrupt();}
+    }
+    /** iTunes: the search, then the cover; kept in the cache. Null when not found (remembered: not asked again this run). */
+    private byte[] fetch(String k,String artist,String title){
+        try{String json=fix!=null?read("search.json"):Update.get(ArtFind.url(artist,title),1<<20);
+            String u=ArtFind.pick(json,artist,title);if(u==null){missed.add(k);Log.i(MainActivity.TAG,"ART none: "+title);return null;}
+            byte[] img=fix!=null?bytes(new File(dir(),"cover.jpg")):get(u,300*1024);
+            if(!ArtCache.image(img)){missed.add(k);return null;}
+            cache.put(k,img);Log.i(MainActivity.TAG,"ART found "+img.length+" B: "+title);return img;}
+        catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"ART fetch: "+e);return null;}   // offline or a timeout: quiet, the next track tries again
+    }
+    /** On Wi-Fi (netWatch, the start): covers for the tracks heard without art, a few at a time, one a second. */
+    void auto(){
+        if(!wifi())return;
+        later(new Runnable(){public void run(){
+            String[] r=a.prefs.getString("art_recent","").split("\n\n");int n=0;
+            for(String e:r){int i=e.indexOf('\n');if(i<0)continue;String ar=e.substring(0,i),t=e.substring(i+1),k=ArtCache.key(ar,t);
+                if(k.isEmpty()||cache.has(k)||missed.contains(k))continue;
+                if(fetch(k,ar,t)==null&&!online())return;
+                if(++n>=20)return;
+                try{Thread.sleep(1000);}catch(InterruptedException x){return;}}}});
+    }
+    /** The last 50 tracks heard without the car's art, newest first ("artist\ntitle", blank line between). */
+    private void recent(String artist,String title,boolean carArt){
+        if(carArt||title.isEmpty())return;
+        String e=artist+"\n"+title;String[] r=a.prefs.getString("art_recent","").split("\n\n");
+        StringBuilder b=new StringBuilder(e);int n=1;for(String x:r)if(!x.isEmpty()&&!x.equals(e)&&n++<50)b.append("\n\n").append(x);
+        a.prefs.edit().putString("art_recent",b.toString()).apply();
+    }
+    private boolean online(){return fix!=null||a.online();}
+    private boolean wifi(){if(fix!=null)return true;try{android.net.ConnectivityManager m=(android.net.ConnectivityManager)a.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+        return a.online()&&!m.isActiveNetworkMetered();}catch(RuntimeException e){return false;}}
+    private static Bitmap decode(byte[] b){try{BitmapFactory.Options o=new BitmapFactory.Options();o.inSampleSize=b.length>200*1024?2:1;return BitmapFactory.decodeByteArray(b,0,b.length,o);}catch(OutOfMemoryError e){return null;}}
+    private static byte[] get(String url,int max)throws IOException{
+        java.net.HttpURLConnection c=Update.open(url);
+        try{java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream o=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
+            try{while((n=in.read(buf))>0){o.write(buf,0,n);if(o.size()>max)throw new IOException("too big");}}finally{in.close();}
+            return o.toByteArray();}
+        finally{c.disconnect();}
+    }
+    private File dir(){return new File(a.getExternalFilesDir(null),fix);}
+    private String read(String n)throws IOException{return new String(bytes(new File(dir(),n)),"UTF-8");}
+    private static byte[] bytes(File f)throws IOException{java.io.FileInputStream in=new java.io.FileInputStream(f);try{byte[] b=new byte[(int)f.length()];int o=0;while(o<b.length){int r=in.read(b,o,b.length-o);if(r<0)break;o+=r;}return b;}finally{in.close();}}
+    private static String s(Object o){return o instanceof String?(String)o:"";}
+    private static Integer num(Object o){return o instanceof Number?Integer.valueOf(((Number)o).intValue()):null;}
+}
