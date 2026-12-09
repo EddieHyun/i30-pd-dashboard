@@ -179,7 +179,7 @@ public final class BtUpdateTest {
             &&!CarUpdate.newer(rel.apkSha,"test-1205-0123abcd",0,"11".repeat(32),"test-1209-2d37e430",0)&&!CarUpdate.newer(rel.apkSha,"test-1209-2d37e430",0,"11".repeat(32),"test-1209-2d37e430",0),"the test release is not a new build for a car with a later test build, or with that very name");
         rel.name="v1.29.6";rel.built=T;CarUpdate.Rel back=CarUpdate.Rel.load(rel.save());
         check(back!=null&&back.name.equals("v1.29.6")&&back.built==T&&back.zipSize==rel.zipSize&&back.zipSha.equals(rel.zipSha)&&back.zipUrl.equals(rel.zipUrl)&&back.title.equals("v1.29.6"),"kept release (offline compare) reads back");
-        back=CarUpdate.Rel.load(rel.save().substring(0,rel.save().lastIndexOf('\n')));check(back!=null&&back.name.equals("v1.29.6")&&back.built==0,"a release kept by a phone app before 0.19 (six lines): read, no commit time");
+        back=CarUpdate.Rel.load(rel.save().substring(0,rel.save().lastIndexOf('\n')));check(back!=null&&back.name.equals("v1.29.6")&&back.built==0,"a release kept by a phone app before 0.20 (six lines): read, no commit time");
         check(CarUpdate.Rel.load(rel.save().replace(CarUpdate.DL,"https://evil.example/"))==null&&CarUpdate.Rel.load("x")==null,"a kept release from elsewhere: dropped");
         check(CarUpdate.parse(json.replace(CarUpdate.DL,"https://evil.example/"),false)==null,"a bundle from another host refused");
         check(CarUpdate.parse(json.replace("sha256:d9","md5:d9"),false)==null&&CarUpdate.parse("<html>",false)==null,"no digest, not json: null");
