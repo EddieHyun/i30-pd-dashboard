@@ -67,7 +67,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/CarEngine.java", ROOT / "shared/src/com/veloster/vehicle/ColdRpm.java",
                ROOT / "shared/src/com/veloster/vehicle/InputLog.java",
                ROOT / "shared/src/com/veloster/vehicle/CarOutlet.java", ROOT / "shared/src/com/veloster/vehicle/BtUpdate.java",
-               ROOT / "shared/src/com/veloster/vehicle/SettingsBackup.java", ROOT / "shared/src/com/veloster/vehicle/ArtCache.java", ROOT / "shared/src/com/veloster/vehicle/MediaLine.java", ROOT / "shared/src/com/veloster/vehicle/MediaState.java",
+               ROOT / "shared/src/com/veloster/vehicle/SettingsBackup.java", ROOT / "shared/src/com/veloster/vehicle/ArtCache.java", ROOT / "shared/src/com/veloster/vehicle/MediaLine.java", ROOT / "shared/src/com/veloster/vehicle/MediaState.java", ROOT / "shared/src/com/veloster/vehicle/Lrc.java",
                ROOT / "shared/src/com/veloster/vehicle/RemoteEdits.java",
                ROOT / "shared/src/com/veloster/vehicle/SoundSettings.java",
                ROOT / "shared/src/com/veloster/vehicle/FloatSettings.java",

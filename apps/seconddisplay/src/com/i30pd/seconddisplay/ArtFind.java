@@ -18,6 +18,34 @@ final class ArtFind {
         try{return API+java.net.URLEncoder.encode((ArtCache.strip(artist)+" "+ArtCache.strip(title)).trim(),"UTF-8");}
         catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
     }
+    static final String LYRICS_API="https://lrclib.net/api/search?";
+    /** LRCLIB (no key): the search by title and artist, tags stripped. */
+    static String lyricsUrl(String artist,String title){
+        try{return LYRICS_API+"track_name="+java.net.URLEncoder.encode(ArtCache.strip(title),"UTF-8")+"&artist_name="+java.net.URLEncoder.encode(ArtCache.strip(artist),"UTF-8");}
+        catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
+    }
+    /** The synced lyrics (LRC) of the result that is this track: the title must match, then the artist; with a duration
+     *  (seconds, 0 unknown) only within 3 s of it, the closest first. Null when none has synced lyrics (plain lyrics are
+     *  not taken: nothing to scroll them by). */
+    static String pickLyrics(String json,String artist,String title,int seconds){
+        if(json==null)return null;
+        Map<String,Object> j;try{j=com.veloster.vehicle.SettingsBackup.parseJson("{\"r\":"+json+"}");}catch(RuntimeException e){return null;}
+        Object rs=j==null?null:j.get("r");if(!(rs instanceof List))return null;
+        String want=ArtCache.key(artist,title);int nl=want.indexOf('\n');if(nl<0)return null;
+        String wa=want.substring(0,nl),wt=want.substring(nl+1);
+        String best=null;double score=-1;
+        for(Object o:(List<?>)rs){if(!(o instanceof Map))continue;Map<?,?> m=(Map<?,?>)o;
+            Object a=m.get("artistName"),t=m.get("trackName"),l=m.get("syncedLyrics"),d=m.get("duration");
+            if(!(t instanceof String)||!(l instanceof String)||((String)l).trim().isEmpty()||Boolean.TRUE.equals(m.get("instrumental")))continue;
+            String k=ArtCache.key(a instanceof String?(String)a:"",(String)t);int i=k.indexOf('\n');
+            if(!k.substring(i+1).equals(wt))continue;
+            String ka=k.substring(0,i);int as=ka.equals(wa)?3:!wa.isEmpty()&&(ka.contains(wa)||wa.contains(ka))?2:wa.isEmpty()?1:0;
+            if(as==0)continue;
+            double off=seconds>0&&d instanceof Number?Math.abs(((Number)d).doubleValue()-seconds):0;
+            if(seconds>0&&off>3)continue;
+            double sc=as*10-off;if(sc>score){score=sc;best=(String)l;}}
+        return best!=null&&com.veloster.vehicle.Lrc.parse(best)!=null?best:null;
+    }
     /** The cover URL (SIZE px) of the result whose artist and title match best: the title must match (tags stripped, case
      *  folded), then the artist; null when nothing matches (a different song's art is worse than none). */
     static String pick(String json,String artist,String title){
@@ -38,11 +66,13 @@ final class ArtFind {
         if(best==null||!best.startsWith("https://"))return null;
         return best.replaceAll("/\\d+x\\d+(bb)?\\.(jpg|png)$","/"+SIZE+"x"+SIZE+"bb.jpg");
     }
-    /** The command lines for an image: offset, total, base64 of PART bytes each (a line stays far under the car's 16 KB). */
-    static List<String> parts(String key,byte[] img){
+    static List<String> parts(String key,byte[] img){return parts("art",key,img);}
+    /** The command lines for an image (cmd art) or lyrics (cmd lyr): offset, total, base64 of PART bytes each (a line stays far
+     *  under the car's 16 KB). */
+    static List<String> parts(String cmd,String key,byte[] img){
         List<String> out=new ArrayList<String>();
         for(int o=0;o<img.length;o+=PART){int n=Math.min(PART,img.length-o);
-            StringBuilder b=new StringBuilder(n*4/3+160).append("{\"cmd\":\"art\",\"k\":");com.veloster.vehicle.MediaLine.json(b,key);
+            StringBuilder b=new StringBuilder(n*4/3+160).append("{\"cmd\":\"").append(cmd).append("\",\"k\":");com.veloster.vehicle.MediaLine.json(b,key);
             b.append(",\"o\":").append(o).append(",\"n\":").append(img.length).append(",\"d\":\"").append(BtUpdate.b64(img,o,n)).append("\"}");
             out.add(b.toString());}
         return out;

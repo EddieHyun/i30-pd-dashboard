@@ -106,6 +106,7 @@ final class SimCar {
                 else if(st.equals("ask")&&kmh>=1){com.veloster.vehicle.BtUpdate.to("park");send(out,com.veloster.vehicle.BtUpdate.status());}
                 else if(st.equals("ask")&&now-askAt>30000){com.veloster.vehicle.BtUpdate.result(true,com.veloster.vehicle.BtUpdate.name());for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);}}   // the owner taps 설치 on the car: 30 s here
             {for(Object[] a;(a=CarOutlet.artIn.poll())!=null;){simArt.add((String)a[0]);android.util.Log.i("SimCar","art in "+((byte[])a[1]).length+" B");}   // the phone's art: kept, the line says so
+                for(Object[] a;(a=CarOutlet.lyrIn.poll())!=null;){simMedia.lyrics((String)a[0],(com.veloster.vehicle.Lrc)a[1]);android.util.Log.i("SimCar","lyrics in "+((com.veloster.vehicle.Lrc)a[1]).at.length+" lines");}
                 int ti=(int)((now-t0)/40000%TRACKS.length);String[] tr=TRACKS[ti];   // a track every 40 s, over BT, no art of its own
                 if(ti!=simTrack){simTrack=ti;simMedia.mode(0x36);simMedia.update(1,true,tr[1],true,tr[0],true,0,true,200000,false,android.os.SystemClock.elapsedRealtime());simMedia.playback(1,1);}
                 String ml=simLine.next(simMedia.snapshot(android.os.SystemClock.elapsedRealtime()),simArt.contains(com.veloster.vehicle.ArtCache.key(tr[0],tr[1])),now);if(ml!=null)send(out,ml);}
