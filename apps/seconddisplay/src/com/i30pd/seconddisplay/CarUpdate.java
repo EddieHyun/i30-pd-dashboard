@@ -113,7 +113,7 @@ final class CarUpdate {
         return b;
     }
     private static byte[] read(java.util.zip.ZipFile z,String name,int max)throws IOException{
-        java.util.zip.ZipEntry e=z.getEntry(name);if(e==null)throw new IOException("업데이트 파일에 "+name+" 없음");
+        java.util.zip.ZipEntry e=z.getEntry(name);if(e==null)throw new IOException("업데이트 파일에 없음: "+name);
         InputStream in=z.getInputStream(e);java.io.ByteArrayOutputStream o=new java.io.ByteArrayOutputStream();
         try{byte[] b=new byte[1024];int n;while((n=in.read(b))>0){o.write(b,0,n);if(o.size()>max)throw new IOException("업데이트 파일 손상");}}finally{in.close();}
         return o.toByteArray();
