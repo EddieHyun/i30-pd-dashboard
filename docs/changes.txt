@@ -15,7 +15,7 @@
 
 [car test-1210v] 2026-12-10
 내비 패치 설치 창: 목적 · 되는 것을 맨 앞에 | Navi patch install window: purpose and what you get first
-순정 내비 알림(OSD)을 계기판에 표시 · 회전(HUD)은 패치 없이 동작 | Stock navi alerts (OSD) on the dashboard; turns (HUD) need no patch
+순정 내비 알림(OSD)을 계기판에 표시 | Stock navi alerts (OSD) shown on the dashboard
 바꾸는 것 · 주의 · 되돌리기는 그대로 아래에 | What changes, warning and undo stay below
 
 [car test-1210u] 2026-12-10
