@@ -111,9 +111,10 @@ hscan 슬롯 이름(EMS11, CLU11 …)은 공개 DBC(commaai/opendbc `hyundai_201
 |---|---|---|---|---|---|---|
 | 66 | `CLUTCH_ODD` | 클러치 온도 홀수단 (1·3·5·7) | °C | OBD 22 `01A4` (TCU) | `u16be(d,29)` (500 초과 = 없음. TCU의 "값 없음" `FF FE`가 65534로 읽히던 것을 막음) | ✅ 경고 기준 150 / 180 °C(`CLUTCH_WARM` / `CLUTCH_HOT`)는 추정 |
 | 67 | `CLUTCH_EVEN` | 클러치 온도 짝수단 (2·4·6·R) | °C | OBD 22 `01A4` (TCU) | `u16be(d,31)` (500 초과 = 없음) | ✅ |
-| 74 | `DCT_LIFE_A_ODD` | DCT 01A5 홀수단 | % | OBD 22 `01A5` (TCU) | `u16be(d,20) / 10` (1000 초과 = 없음) | △ 우리 차 104,000 km에서 97.1. 클러치 잔량으로 보이지만 스캐너 값이나 주행거리 보고로 확정 전 ([`docs/DCT_CLUTCH_LIFE_ko.md`](../docs/DCT_CLUTCH_LIFE_ko.md)) |
-| 75 | `DCT_LIFE_A_EVEN` | DCT 01A5 짝수단 | % | OBD 22 `01A5` (TCU) | `u16be(d,22) / 10` (1000 초과 = 없음) | △ 우리 차 97.0 |
-| 76·77 | `DCT_LIFE_B_ODD` `DCT_LIFE_B_EVEN` | (안 씀) | | | | 예전 `22 01A6` 후보 자리. 01A6은 학습 테이블로 밝혀져(2026-11-26) 비워 둠 |
+| 74 | `DCT_LIFE_ODD` | DCT 클러치 잔량 홀 | % | OBD 22 `01A7` (TCU) | `d[8]` (100 초과 = 없음) | ✅ 2026-12-10 확정(후보 E, 오너 진단기 피드백). 우리 차 104,000 km에서 43 ([`docs/DCT_CLUTCH_LIFE_ko.md`](../docs/DCT_CLUTCH_LIFE_ko.md)) |
+| 75 | `DCT_LIFE_EVEN` | DCT 클러치 잔량 짝 | % | OBD 22 `01A7` (TCU) | `d[10]` (100 초과 = 없음) | ✅ 우리 차 48 |
+| 76 | `DCT_LIFE_LOW` | DCT 클러치 잔량 최저 | % | 74 · 75 | 둘 중 낮은 값 (하나만 있으면 그 값) | ✅ 칸 하나에 한 숫자 |
+| 77 | `RETIRED_77` | (빈 자리) | | | | 예전 후보 B 자리. `noSource`라 이 값을 골라 둔 칸은 기본값으로 돌아감 |
 
 ## 디젤 전용
 

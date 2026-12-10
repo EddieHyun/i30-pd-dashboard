@@ -385,16 +385,12 @@ public final class FloatPanel {
     private static int withAlpha(int c,float a){return Math.round(255*Math.max(0,Math.min(1,a)))<<24|c&0xffffff;}
     /** The reading groups a cell can choose from on this car (Tiles.GROUPS indices, single readings only). */
     public static int[] groups(VehicleProfile p){return Tiles.groups(p,false);}
-    public static int[] group(int g,VehicleProfile p){int[] base=noLife(Tiles.group(g,p,false));
+    public static int[] group(int g,VehicleProfile p){int[] base=Tiles.group(g,p,false);
         int[] lead=g==Tiles.groupOf(Telemetry.TPMS_FL)?new int[]{QUAD_P,QUAD_T}:g==Tiles.groupOf(Telemetry.CLUTCH_ODD)?new int[]{DCT2}:g==Tiles.groupOf(Telemetry.AMBIENT)?new int[]{WX}:null;   // the tyre group starts with the 4-wheel cells, the clutch group with both clutches in one
         int[] tail=g==Tiles.groupOf(Telemetry.AVG_FUEL)?ECO_CALC:g==Tiles.groupOf(7)?DRIVE_CALC:null;   // 계산 값 after their group's readings
         if(lead==null&&tail==null)return base;if(lead==null)lead=new int[0];if(tail==null)tail=new int[0];int n=0;int[] o=new int[base.length+lead.length+tail.length];
         for(int s:lead)if(p==null||available(s,p))o[n++]=s;for(int s:base)o[n++]=s;for(int s:tail)o[n++]=s;
         int[] r=new int[n];System.arraycopy(o,0,r,0,n);return r;}
-    /** The DCT 잔량 candidates (74..77) left out of the cells' lists: their formula is not found yet (dct-clutch-life), a cell
-     *  that already shows one keeps it (resolve). */
-    private static int[] noLife(int[] a){int n=0;for(int s:a)if(s<Telemetry.DCT_LIFE_A_ODD||s>Telemetry.DCT_LIFE_B_EVEN)n++;if(n==a.length)return a;
-        int[] o=new int[n];n=0;for(int s:a)if(s<Telemetry.DCT_LIFE_A_ODD||s>Telemetry.DCT_LIFE_B_EVEN)o[n++]=s;return o;}
     /** The next choice for a cell: automatic, then CHOICES in order, then automatic again. */
     public static int next(int current){if(current<0)return CHOICES[0];for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==current)return i+1<CHOICES.length?CHOICES[i+1]:-1;return -1;}
     /** The name as the window shows it (translated). */

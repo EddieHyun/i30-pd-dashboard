@@ -1463,20 +1463,16 @@ public final class PitRenderer {
         text(c,"°C",x+w-28,y+88,11,hot?BG:MUTED,false);
         if(Float.isNaN(t[0])&&Float.isNaN(t[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
     }
-    /** The TCU 22 01A5 pair for owners to check against a scanner or their mileage: odd / even, 1 decimal, not yet called the clutch life. */
-    /** Candidate names: never reused (A·B were the 22 01A6 pairs dropped in v1.17.10; 1·2·3 were shown for a day on 2026-12-04),
-     *  so an owner's "C" means one thing. The next new candidate is F. */
-    private static final String[] DCT_NAMES={"C","D","E"};
+    /** 7DCT clutch remaining life, odd / even gears (TCU 22 01A7 bytes 8 / 10, Telemetry.DCT_LIFE_ODD), whole percent. */
     private void lifeCard(Canvas c,float x,float y,float w,float h){
         panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
-        fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+20,13,w-20,MUTED);   // owners report the number nearest their scanner
-        long t=System.currentTimeMillis();   // ObdSchedule's clock (otherTester)
-        String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07: against wall time it was always stale, so 01A7 3/3 showed "—")
-        for(int k=0;k<3;k++){float ty=y+40+k*17;text(c,DCT_NAMES[k],x+10,ty,11,MUTED,true);
-            String s=v==null?"—":v[k];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(14);
-            text(c,s,x+w-12-NumText.width(s,paint),ty,14,BLUE,true);}
-        if(v!=null)fitted(c,v[3],x+10,y+90,8,w-20,MUTED);   // the raw words: a photo of the card settles any other formula
-        else text(c,UiText.t(ObdSchedule.otherTester(t)?"다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음":"값을 기다리는 중"),x+10,y+90,9,MUTED,false);
+        fitted(c,UiText.t("DCT 클러치 잔량"),x+10,y+20,13,w-20,MUTED);
+        float o=clutchT(Telemetry.DCT_LIFE_ODD),e=clutchT(Telemetry.DCT_LIFE_EVEN);
+        for(int k=0;k<2;k++){float ty=y+50+k*30,v=k==0?o:e;
+            text(c,UiText.t(k==0?"홀수단":"짝수단"),x+10,ty,12,MUTED,false);
+            text(c,Tiles.text(Telemetry.DCT_LIFE_ODD,v),x+70,ty,22,BLUE,true);}
+        text(c,"%",x+w-28,y+88,11,MUTED,false);
+        if(Float.isNaN(o)&&Float.isNaN(e)&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
     }
     private float clutchT(int i){Telemetry.Sample k=samples[i];return k.valid?k.value:Float.NaN;}
     /** F1 brake card: the clutch temperatures where a 6MT shows its clutch switch; filled at red, nothing before the TCU answers. */
@@ -1547,14 +1543,14 @@ public final class PitRenderer {
         String[] names={"SPEED / km/h","ENGINE / rpm","EMS GEAR","ACCEL / %","BRAKE / bar"};
         for(int slot=0;slot<overviewLayout.count();slot++){
             int i=overviewLayout.signalAt(slot);boolean head=overviewLayout.headline(i);
-            if((i==Telemetry.CLUTCH_ODD||i==Telemetry.DCT_LIFE_A_ODD)&&profile.trans==VehicleProfile.Trans.MT)continue;   // a 6MT has no clutch temperatures: the slot stays empty
+            if((i==Telemetry.CLUTCH_ODD||i==Telemetry.DCT_LIFE_ODD)&&profile.trans==VehicleProfile.Trans.MT)continue;   // a 6MT has no clutch temperatures: the slot stays empty
             if(overviewLayout.grouped(i)){if(lpP())groupCard(c,i);}else overviewCard(c,i,head?names[slot]:UiText.t(Telemetry.LABELS[i]));   // grouped cards: whole, live
         }
     }
     private void groupCard(Canvas c,int i){
         float x=overviewLayout.left(i),y=overviewLayout.top(i),w=overviewLayout.width(i);
         if(i==Telemetry.CLUTCH_ODD){clutchCard(c,x,y,w,overviewLayout.height(i));return;}
-        if(i==Telemetry.DCT_LIFE_A_ODD){lifeCard(c,x,y,w,overviewLayout.height(i));return;}
+        if(i==Telemetry.DCT_LIFE_ODD){lifeCard(c,x,y,w,overviewLayout.height(i));return;}
         panel(c,x,y,w,overviewLayout.height(i),PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
         if(i==Telemetry.POWER){
             fitted(c,UiText.t("출력 · 토크"),x+10,y+20,13,w-20,MUTED);

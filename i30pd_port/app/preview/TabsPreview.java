@@ -36,6 +36,7 @@ public final class TabsPreview {
         }
         long now=1_000_000+last*step;
         {String ct=System.getProperty("preview.ctemp");if(ct!=null&&!ct.isEmpty()){float t=Float.parseFloat(ct);model.tm(1,t,true,now);model.tm(2,t,true,now);}}   // PREVIEW_CTEMP=30: 냉간 한계 (oil and coolant)
+        {byte[] l=new byte[55];l[8]=43;l[10]=48;model.obd(Telemetry.DID_TCU_LIFE,l,now);}   // DCT clutch life 43 / 48 % (TCU 22 01A7 bytes 8 / 10; the log has no OBD)
         {String fs=System.getProperty("preview.floatscale");if(fs!=null&&!fs.isEmpty())FloatPanel.scale=FloatPanel.cleanScale(Integer.parseInt(fs));}   // PREVIEW_FLOATSCALE=150: 플로팅 배율 (the gallery and the 플로팅 settings)
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);
@@ -288,6 +289,12 @@ public final class TabsPreview {
                 new PitRenderer().draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now);
                 java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(sh,n,sz),FloatPanel.defaultY(sh,n,sz));
                 FloatPanel.draw(new android.graphics.Canvas(g2),sh,n,sz,model.snapshot(now),VehicleProfile.PETROL_DCT,now);ImageIO.write(img,"png",new File(out,"x_float_"+cn[ci]+".png"));}
+            for(String lg:new String[]{"ko","en"}){com.veloster.i18n.UiText.configure(lg,lg);FloatPanel.cells[2]=Telemetry.DCT_LIFE_LOW;FloatPanel.cells[3]=Telemetry.DCT_LIFE_ODD;   // DCT 클러치 잔량: the lower one, and the odd clutch
+                BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);new PitRenderer().draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now);
+                java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(1,4,1),FloatPanel.defaultY(1,4,1));
+                FloatPanel.draw(new android.graphics.Canvas(g2),1,4,1,model.snapshot(now),VehicleProfile.PETROL_DCT,now);ImageIO.write(img,"png",new File(out,"x_float_card4_dct_life_"+lg+".png"));
+                FloatPanel.cells[2]=-1;FloatPanel.cells[3]=-1;}
+            com.veloster.i18n.UiText.configure("ko","ko");
             {   // music: the 음악 띠 under four shapes and the 음악 shape (1 and 2 cells, two sizes, nothing playing)
                 MediaState mm=new MediaState();mm.mode(0x36);mm.update(1,true,"한강 따라 달리는 밤의 드라이브 (Night Drive Remix)",true,"City Lights Band",true,83000,true,214000,false,now);mm.playback(1,1);
                 MediaState none=new MediaState();
@@ -565,7 +572,7 @@ public final class TabsPreview {
         for(int k=0;k<dl.length;k++)cluster(out,"x_"+dn[k]+"_diesel_regen",dl[k],model,now,rec.stats(),VehicleProfile.DIESEL_DCT);
         // hold-to-edit tiles (Tiles): a few picks on each layout, then back to the defaults
         Tiles.picked[Tiles.CLASSIC]=new int[]{1,Telemetry.CAT_TEMP,Telemetry.BOOST,Telemetry.THROTTLE_POS,Tiles.TIRES,Telemetry.CLUTCH_ODD,Telemetry.BAT_VOLTAGE,Tiles.CORNER_MAX_LAT};
-        Tiles.picked[Tiles.RACE]=new int[]{Tiles.TIRES,Tiles.CLUTCH,Telemetry.CAT_TEMP,Telemetry.BAT_VOLTAGE};
+        Tiles.picked[Tiles.RACE]=new int[]{Tiles.TIRES,Tiles.CLUTCH,Telemetry.CAT_TEMP,Telemetry.DCT_LIFE_LOW};
         Tiles.picked[Tiles.F1]=new int[]{Tiles.TIRES,Tiles.CLUTCH};
         Tiles.picked[Tiles.RETRO]=new int[]{Tiles.TIRES,Tiles.CLUTCH,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL};
         rec.setPage(PitRenderer.PAGE_CLASSIC);save(out,"x_tiles_classic",rec,model,now,false,false);

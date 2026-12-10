@@ -49,6 +49,7 @@ public final class UiText {
         EN.put("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 계기판 → 설정 → 진단에서 끄기","'USB debugging at start' is on · back on next start · turn off in Dashboard → Settings → Diagnostics");
         EN.put("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 그 칸도 끄기","'USB debugging at start' is on · back on next start · turn that off too");
         EN.put("(단수)","(gear)");
+        EN.put("(빈 자리)","(unused)");
         EN.put("(안 들어옴)","(none)");
         EN.put(", 상세 설명 없음)",", no detailed description)");
         EN.put("0 %면 터보 휘슬 · 블로오프만","At 0 % only the turbo whistle and blow-off");
@@ -166,19 +167,14 @@ public final class UiText {
         EN.put("CSV 내보내기 (공유)","Export CSV (share)");
         EN.put("CSV 만들기 실패","CSV export failed");
         EN.put("Classic 블루투스만 · BLE·GPS 수신 없음","Classic Bluetooth only · no BLE or GPS data");
-        EN.put("DCT 01A5 짝수단","DCT 01A5, even gears");
-        EN.put("DCT 01A5 홀수단","DCT 01A5, odd gears");
-        EN.put("DCT 값 확인용 (01A5)","DCT value to check (01A5)");
         EN.put("DCT 오일","DCT oil");
-        EN.put("DCT 잔량 후보","DCT clutch life?");
-        EN.put("DCT 잔량 후보 (확인용)","DCT life candidates (to check)");
-        EN.put("DCT 잔량 후보 A 짝수단","DCT clutch life candidate A, even gears");
-        EN.put("DCT 잔량 후보 A 홀수단","DCT clutch life candidate A, odd gears");
-        EN.put("DCT 잔량 후보 B 짝수단","DCT clutch life candidate B, even gears");
-        EN.put("DCT 잔량 후보 B 홀수단","DCT clutch life candidate B, odd gears");
         EN.put("DCT 짝수단 클러치 온도","DCT even-gear clutch temperature");
         EN.put("DCT 클러치","DCT clutch");
         EN.put("DCT 클러치 온도 (홀·짝 묶음)","DCT clutch temperatures (odd · even)");
+        EN.put("DCT 클러치 잔량","DCT clutch life");
+        EN.put("DCT 클러치 잔량 짝","DCT clutch life even");
+        EN.put("DCT 클러치 잔량 최저","DCT clutch life low");
+        EN.put("DCT 클러치 잔량 홀","DCT clutch life odd");
         EN.put("DCT 클러치 홀 · 짝","DCT clutch odd · even");
         EN.put("DCT 홀수단 클러치 온도","DCT odd-gear clutch temperature");
         EN.put("DOT 4자리 (주·연, 예 2324)","DOT 4 digits (week, year, e.g. 2324)");
@@ -364,7 +360,6 @@ public final class UiText {
         EN.put("값 고르기","Pick a value");
         EN.put("값 선택","Pick a value");
         EN.put("값·그래프 바꾸기","Change reading and graph");
-        EN.put("값을 기다리는 중","Waiting for a value");
         EN.put("강 (+9 dB)","High (+9 dB)");
         EN.put("강원","Gangwon");
         EN.put("강제 재시작","Restart head unit");
@@ -722,7 +717,6 @@ public final class UiText {
         EN.put("눌러서 화면 고르기","Tap to choose a screen");
         EN.put("눌러서 확인","tap to check");
         EN.put("늦어진 정도로 추정합니다.","is estimated as retard.");
-        EN.put("다른 OBD 장치(HUD 등)와 겹쳐 못 읽을 수 있음","Another OBD device (a HUD?) may block the reading");
         EN.put("다른 OBD 장치와 겹침?","Another OBD device?");
         EN.put("다른 방법","Other way");
         EN.put("다른 방향 그대로","the other orientation stays");

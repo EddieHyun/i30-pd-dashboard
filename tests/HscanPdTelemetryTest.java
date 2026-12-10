@@ -1,4 +1,6 @@
 import com.veloster.vehicle.Telemetry;
+import com.veloster.vehicle.Tiles;
+import com.veloster.vehicle.VehicleProfile;
 import com.veloster.vehicle.ObdSchedule;
 
 /** i30 PD hscan slot fixtures taken from in-car captures (2026-10-29); checks the documented decode only. */
@@ -398,15 +400,22 @@ public final class HscanPdTelemetryTest {
         byte[] q=java.util.Arrays.copyOfRange(r,3,r.length);q[5+4*2]=(byte)(50+31);q[5+4*3]=(byte)(50+32);Telemetry y=new Telemetry();y.obd(Telemetry.DID_TIRE,q,3436);
         check(y.sample(Telemetry.TIRE_TEMP_RR,3436).value==31&&y.sample(Telemetry.TIRE_TEMP_RL,3436).value==32,"the third wheel is the rear right, the fourth the rear left");
         k.obd(Telemetry.DID_TIRE,new byte[10],3437);check(k.sample(Telemetry.TIRE_TEMP_FL,3437).value==20,"a short reply leaves them alone");}
-        // TCU 22 01A7 (our car, 2026-11-12, 104,000 km, 55 data bytes): the clutch life candidates shown side by side
+        // TCU 22 01A7 (our car, 2026-11-12, 104,000 km, 55 data bytes): clutch life = bytes 8 / 10 (candidate E, settled 2026-12-10)
         {byte[] r=hex("62 01 A7 FF FF FF E0 02 00 D2 FF 2B FF 30 00 00 00 00 00 00 00 00 FF 2B 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 36 24 00 AB 00 AB 03 E0 05 2E FF 83 FF 83 03 5A 01 7E");
-            Telemetry k=new Telemetry();k.obd(Telemetry.DID_TCU_LIFE,java.util.Arrays.copyOfRange(r,3,r.length),3438);
-            String[] c=Telemetry.dctCand;
-            check(c!=null&&c.length==4&&c[0].equals("99.2 / 85.8")&&c[1].equals("78.7 / 79.2")&&c[2].equals("43.0 / 48.0")&&c[3].equals("FF2B FF30 03E0 052E 035A 017E"),
-                "DCT 01A7 candidates: "+java.util.Arrays.toString(c));
-            check(Telemetry.dctCandidates(new byte[10])==null,"a short reply gives no candidates");
-            byte[] q=java.util.Arrays.copyOfRange(r,3,r.length);q[43]=0x04;q[44]=0x00;   // 102.4: over 100 is no clutch life
-            check(Telemetry.dctCandidates(q)[0].equals("— / 85.8"),"a value over 100 shows a dash: "+Telemetry.dctCandidates(q)[0]);}
+            byte[] d=java.util.Arrays.copyOfRange(r,3,r.length);
+            Telemetry k=new Telemetry();k.obd(Telemetry.DID_TCU_LIFE,d,3438);
+            check(k.sample(Telemetry.DCT_LIFE_ODD,3438).value==43&&k.sample(Telemetry.DCT_LIFE_EVEN,3438).value==48&&k.sample(Telemetry.DCT_LIFE_LOW,3438).value==43
+                &&k.sample(Telemetry.DCT_LIFE_ODD,3438).valid,"DCT clutch life 43 / 48, lower 43");
+            check(Tiles.text(Telemetry.DCT_LIFE_ODD,43).equals("43")&&"%".equals(Tiles.unit(Telemetry.DCT_LIFE_LOW)),"whole percent");
+            Telemetry s=new Telemetry();s.obd(Telemetry.DID_TCU_LIFE,new byte[10],3438);check(!s.sample(Telemetry.DCT_LIFE_ODD,3438).seen,"a short reply is not read");
+            byte[] q=d.clone();q[8]=101;q[10]=0;Telemetry o=new Telemetry();o.obd(Telemetry.DID_TCU_LIFE,q,3438);
+            check(!o.sample(Telemetry.DCT_LIFE_ODD,3438).valid&&o.sample(Telemetry.DCT_LIFE_EVEN,3438).valid&&o.sample(Telemetry.DCT_LIFE_EVEN,3438).value==0
+                &&o.sample(Telemetry.DCT_LIFE_LOW,3438).value==0,"over 100 is a dash, 0 is a value, the lower is the one shown");
+            q[10]=(byte)0xFF;o.obd(Telemetry.DID_TCU_LIFE,q,3439);check(!o.sample(Telemetry.DCT_LIFE_LOW,3439).valid,"both out of range: no lower either");
+            check(Telemetry.noSource(Telemetry.RETIRED_77)&&!Tiles.available(Telemetry.RETIRED_77,VehicleProfile.PETROL_DCT)
+                &&Tiles.available(Telemetry.DCT_LIFE_LOW,VehicleProfile.PETROL_DCT)&&!Tiles.available(Telemetry.DCT_LIFE_ODD,VehicleProfile.of(VehicleProfile.Fuel.PETROL,VehicleProfile.Trans.MT)),
+                "life on a DCT only, slot 77 retired");
+            Tiles.picked[Tiles.CLASSIC][0]=Telemetry.RETIRED_77;check(Tiles.signal(Tiles.CLASSIC,0,VehicleProfile.PETROL_DCT)==Tiles.defaults(Tiles.CLASSIC,VehicleProfile.PETROL_DCT)[0],"a tile that picked 77 falls back");Tiles.picked[Tiles.CLASSIC][0]=-1;}
         // Hyundai diesel DPF block 22 ED03 (OBDb layout): 35 -> 15.1 kPa, 58 -> 372 C upstream, 123 400 m since the regeneration
         {Telemetry k=new Telemetry();byte[] e=new byte[56];e[36]=35;e[38]=58;e[45]=0;e[46]=1;e[47]=(byte)0xE2;e[48]=0x08;
         k.obd(Telemetry.DID_DPF,e,3440);
