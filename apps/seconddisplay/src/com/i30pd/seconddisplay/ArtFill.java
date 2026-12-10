@@ -93,7 +93,7 @@ final class ArtFill {
         lyrics(k,b);if(b!=null&&b.length>1)send("lyr",k,b);
     }
     private byte[] fetchLyrics(String k,String artist,String title,int sec){
-        try{String json=fix!=null?read("lyrics.json"):Update.get(ArtFind.lyricsUrl(artist,title),4*1024*1024);   // a hit song lists every upload: 570 KB seen (512 KB missed it)
+        try{String json=fix!=null?read("lyrics.json"):text(ArtFind.lyricsUrl(artist,title),4*1024*1024);   // a hit song lists every upload: 570 KB seen (512 KB missed it)
             String l=ArtFind.pickLyrics(json,artist,title,sec);
             if(l==null){lyr.put(k,NONE);Log.i(MainActivity.TAG,"LYR none: "+title);return NONE;}
             byte[] b=l.getBytes("UTF-8");lyr.put(k,b);Log.i(MainActivity.TAG,"LYR found "+b.length+" B: "+title);return b;}
@@ -113,7 +113,7 @@ final class ArtFill {
     }
     /** iTunes: the search, then the cover; kept in the cache. Null when not found (remembered: not asked again this run). */
     private byte[] fetch(String k,String artist,String title){
-        try{String json=fix!=null?read("search.json"):Update.get(ArtFind.url(artist,title),1<<20);
+        try{String json=fix!=null?read("search.json"):text(ArtFind.url(artist,title),1<<20);
             String u=ArtFind.pick(json,artist,title);if(u==null){missed.add(k);Log.i(MainActivity.TAG,"ART none: "+title);return null;}
             byte[] img=fix!=null?bytes(new File(dir(),"cover.jpg")):get(u,300*1024);
             if(!ArtCache.image(img)){missed.add(k);return null;}
@@ -130,6 +130,7 @@ final class ArtFill {
                 if(!lyr.has(k)&&fetchLyrics(k,ar,t,0)==null&&!online())return;
                 if(cache.has(k)||missed.contains(k))continue;
                 if(fetch(k,ar,t)==null&&!online())return;
+                if(polite.anyBlocked(android.os.SystemClock.uptimeMillis()))return;   // 429: the rest waits for the next time
                 if(++n>=20)return;
                 try{Thread.sleep(1000);}catch(InterruptedException x){return;}}}});
     }
@@ -144,13 +145,25 @@ final class ArtFill {
     private boolean wifi(){if(fix!=null)return true;try{android.net.ConnectivityManager m=(android.net.ConnectivityManager)a.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
         return a.online()&&!m.isActiveNetworkMetered();}catch(RuntimeException e){return false;}}
     private static Bitmap decode(byte[] b){try{BitmapFactory.Options o=new BitmapFactory.Options();o.inSampleSize=b.length>200*1024?2:1;return BitmapFactory.decodeByteArray(b,0,b.length,o);}catch(OutOfMemoryError e){return null;}}
-    private static byte[] get(String url,int max)throws IOException{
-        java.net.HttpURLConnection c=Update.open(url);
-        try{java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream o=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
+    /** One request at a time (the work thread), 300 ms after the last, with our User-Agent; a 429 / 503 stops that server until its
+     *  Retry-After is over. All of these throw an IOException: the caller keeps nothing ("none" is only for an answer). */
+    private final Polite polite=new Polite();private String ua;
+    private byte[] get(String url,int max)throws IOException{
+        String host=new java.net.URL(url).getHost();
+        if(polite.blocked(host,android.os.SystemClock.uptimeMillis()))throw new IOException("waiting (HTTP 429): "+host);
+        try{long w=polite.gap(android.os.SystemClock.uptimeMillis());if(w>0)Thread.sleep(w);}catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException("interrupted");}
+        if(ua==null){String v="";try{v=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}catch(Exception e){/* none */}ua=Polite.ua(v);}
+        java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();
+        try{c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setUseCaches(false);c.setRequestProperty("User-Agent",ua);
+            int code=c.getResponseCode();polite.sent(android.os.SystemClock.uptimeMillis());
+            if(Polite.limited(code)){polite.limit(host,android.os.SystemClock.uptimeMillis(),c.getHeaderField("Retry-After"));throw new IOException("HTTP "+code+" "+host);}
+            if(code!=200)throw new IOException("HTTP "+code);
+            java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream o=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
             try{while((n=in.read(buf))>0){o.write(buf,0,n);if(o.size()>max)throw new IOException("too big");}}finally{in.close();}
             return o.toByteArray();}
-        finally{c.disconnect();}
+        finally{c.disconnect();polite.sent(android.os.SystemClock.uptimeMillis());}
     }
+    private String text(String url,int max)throws IOException{return new String(get(url,max),"UTF-8");}
     private File dir(){return new File(a.getExternalFilesDir(null),fix);}
     private String read(String n)throws IOException{return new String(bytes(new File(dir(),n)),"UTF-8");}
     private static byte[] bytes(File f)throws IOException{java.io.FileInputStream in=new java.io.FileInputStream(f);try{byte[] b=new byte[(int)f.length()];int o=0;while(o<b.length){int r=in.read(b,o,b.length-o);if(r<0)break;o+=r;}return b;}finally{in.close();}}
