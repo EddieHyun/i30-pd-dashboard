@@ -113,10 +113,17 @@ public final class Sheet {
         r.setOnClickListener(tap);if(off){r.setClickable(false);r.setAlpha(0.45f);}
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=px(note?0:6);r.setLayoutParams(lp);return r;
     }
+    /** A long press while only an empty line (blank, zero-width) is selected: held here (true), so the text never starts a drag
+     *  whose shadow is 0 px (TextDrag: the 12-10 crash). Any other long press goes on to the text as before (select, drag, paste).
+     *  ponytail: also holds a long press outside such a selection; a tap clears it first. */
+    private static final View.OnLongClickListener BLANK_DRAG=new View.OnLongClickListener(){public boolean onLongClick(View v){
+        TextView t=(TextView)v;int s=Math.min(t.getSelectionStart(),t.getSelectionEnd()),e=Math.max(t.getSelectionStart(),t.getSelectionEnd());
+        return s>=0&&e>s&&e<=t.getText().length()&&TextDrag.blank(t.getText().subSequence(s,e));}};
     /** Inputs inside a dialog's own view, in the same colours. */
     private void style(View v){
         if(v instanceof TextView){TextView t=(TextView)v;if(!(v instanceof EditText))t.setText(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getText())));   // typed text stays as typed (a tile named 부스트 came back Boost)
-            if(t.getHint()!=null)t.setHint(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getHint())));}
+            if(t.getHint()!=null)t.setHint(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getHint())));
+            if(v instanceof EditText||t.isTextSelectable())t.setOnLongClickListener(BLANK_DRAG);}
         if(v instanceof EditText){EditText e=(EditText)v;e.setTextColor(col(WHITE));e.setHintTextColor(col(MUTED));e.setTextSize(TypedValue.COMPLEX_UNIT_SP,16);
             e.setBackgroundDrawable(press(new Under(col(LINE)),new Under(col(BLUE)),android.R.attr.state_focused));e.setPadding(px(4),px(12),px(4),px(10));}
         else if(v instanceof CheckBox){CheckBox c=(CheckBox)v;   // the dashboard's on / off: the row lit (3 dp accent edge), no tick box
