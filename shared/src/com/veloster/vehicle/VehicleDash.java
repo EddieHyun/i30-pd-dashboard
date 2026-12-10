@@ -1455,7 +1455,8 @@ public final class VehicleDash extends View implements Runnable {
     /** Moving (speed above 3 km/h): no navigation patch install or removal then. */
     private boolean driving(){Telemetry.Sample sp=DATA.sample(7,SystemClock.elapsedRealtime());return sp.valid&&sp.value>3;}
     private void naviTap(int i,SharedPreferences.Editor e){
-        if(i==SettingsLayout.NAVI_OSD){naviOsd=!naviOsd;e.putBoolean("navi_osd",naviOsd);}
+        if(i==SettingsLayout.NAVI_TBT){PitRenderer.tbtBand=!PitRenderer.tbtBand;e.putBoolean("tbt_band",PitRenderer.tbtBand);}   // from 화면 옵션 (12-10), same key
+        else if(i==SettingsLayout.NAVI_OSD){naviOsd=!naviOsd;e.putBoolean("navi_osd",naviOsd);}
         else if(i==SettingsLayout.NAVI_HUD){naviHud=!naviHud;e.putBoolean("navi_hud",naviHud);}
         else if(i==SettingsLayout.NAVI_ALPHA){naviAlpha=(naviAlpha+1)%SettingsLayout.NAVI_ALPHAS.length;e.putInt("navi_alpha",naviAlpha);}
         else if(i==SettingsLayout.NAVI_INSTALL||i==SettingsLayout.NAVI_REMOVE){
@@ -1595,7 +1596,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!tap)return true;
             if(HeaderTabs.home(x,y)&&HeaderTabs.home(downX,downY)){closeSettingsNow();return true;}   // 돌아가기 = 완료 here
             int k=SettingsLayout.cat(x,y);
-            if(floatEdit<0&&k>=0&&k==SettingsLayout.cat(downX,downY)){pickSlot=-1;if(k==SettingsLayout.DONE)closeSettingsNow();else{settingsCat=k;settingsScroll=0;if(k==SettingsLayout.NAVI)naviRefresh(true);}invalidate();return true;}
+            if(floatEdit<0&&k>=0&&k==SettingsLayout.cat(downX,downY)){pickSlot=-1;renderer.devOpen=false;if(k==SettingsLayout.DONE)closeSettingsNow();else{settingsCat=k;settingsScroll=0;if(k==SettingsLayout.NAVI)naviRefresh(true);}invalidate();return true;}
             if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){   // the 화면 list: 맨 위로 and ▲▼ reorder (across both lines too), a tap elsewhere moves the row across the 미사용 line
                 int p=SettingsLayout.screenRow(y,settingsScroll);
                 if(p>=0&&p==SettingsLayout.screenRow(downY,settingsScroll)){
@@ -1615,13 +1616,20 @@ public final class VehicleDash extends View implements Runnable {
             }
             if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){floatTap(x,y);invalidate();return true;}
             if(settingsCat==SettingsLayout.FONT&&pickSlot<0){int t=SettingsLayout.fontHit(x,y);if(t>=0&&t==SettingsLayout.fontHit(downX,downY))fontAction(t);invalidate();return true;}
-            int pane=pickSlot>=0?SettingsLayout.PICK:settingsCat;float paneSc=SettingsLayout.rowScroll(pane)?settingsScroll:0;
+            int pane=pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat;float paneSc=SettingsLayout.rowScroll(pane)?settingsScroll:0;
             int i=SettingsLayout.item(pane,x,y,paneSc);
             if(i<0||i!=SettingsLayout.item(pane,downX,downY,paneSc))return true;
             SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();
             if(pickSlot>=0){   // chooser: a screen (or 원래 화면, the last tile) for that mode, then back to the mode rows
                 modeTargets[pickSlot]=ClusterPicker.nth(i);modeBack=-1;
                 e.putInt("mode_screen_"+ClusterPicker.MODE_NAMES[pickSlot].toLowerCase(java.util.Locale.US),modeTargets[pickSlot]);pickSlot=-1;
+            }
+            else if(pane==SettingsLayout.DEV){   // 진단 → 개발자 항목
+                if(i==SettingsLayout.DEV_BACK)renderer.devOpen=false;
+                else if(i==SettingsLayout.DEV_USB)usbAsk();
+                else if(i==SettingsLayout.DEV_USB_BOOT){renderer.usbAtBoot=!renderer.usbAtBoot;e.putBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,renderer.usbAtBoot);}
+                else if(i==SettingsLayout.DEV_CLEAR)clearTestFiles();
+                else powerAsk();   // DEV_POWER
             }
             else switch(settingsCat){
                 case SettingsLayout.SCREENS:hidden=ClusterPicker.toggle(hidden,i);showCluster();break;
@@ -1630,16 +1638,13 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==CarPaint.IDS.length){Weather.nextSky();e.putString("sky_8bit",Weather.skyId());break;}   // the sky tile cycles 자동 -> 맑음 -> 흐림
                     if(i>CarPaint.IDS.length){plateDialog(activity,i==SettingsLayout.PAINT_WIDE_PLATE,new Runnable(){public void run(){invalidate();}});break;}   // the two plate rows
                     CarPaint.select(SettingsLayout.PAINT_ORDER[i]);e.putString("car_paint",CarPaint.id());break;
-                case SettingsLayout.MODE:
+                case SettingsLayout.MODE:   // 화면 옵션
                     if(i==SettingsLayout.MODE_COLOR)modeColor=!modeColor;
                     else if(i==SettingsLayout.MODE_SCREEN){modeScreen=!modeScreen;modeBack=-1;}
-                    else if(i==SettingsLayout.MODE_TBT)PitRenderer.tbtBand=!PitRenderer.tbtBand;
-                    else if(i==SettingsLayout.MODE_POWER)RaceRenderer.powerLine=!RaceRenderer.powerLine;
-                    else if(i==SettingsLayout.MODE_BARS)PowerBand.onBars=!PowerBand.onBars;
                     else if(i==SettingsLayout.MODE_LYRICS){MusicCluster.lyricSize=(LyricLayout.clean(MusicCluster.lyricSize)+1)%LyricLayout.SCALE.length;e.putInt("lyric_size",MusicCluster.lyricSize);}   // 작게 → 보통 → 크게 → 아주 크게 → 작게
                     else if(i==SettingsLayout.MODE_LYR_COLOR){AlbumColor.on=!AlbumColor.on;e.putInt("lyric_color",AlbumColor.on?0:1);}   // 앨범 아트 ↔ 테마
-                    else pickSlot=i-SettingsLayout.MODE_FIRST;
-                    e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen).putBoolean("tbt_band",PitRenderer.tbtBand).putBoolean("power_line",RaceRenderer.powerLine).putBoolean("power_bars",PowerBand.onBars);break;
+                    else pickSlot=SettingsLayout.modeSlot(i);
+                    e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen);break;
                 case SettingsLayout.NAVI:naviTap(i,e);break;
                 case SettingsLayout.LANG:
                     if(i==SettingsLayout.UNIT_SPEED){CarEngine.speedCalOn=!CarEngine.speedCalOn;e.putBoolean("speed_cal",CarEngine.speedCalOn);break;}
@@ -1652,19 +1657,12 @@ public final class VehicleDash extends View implements Runnable {
                         java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsDlg=newsShow(r);break;}   // the rest: 업데이트 내역, the last five; in newsDlg, so driving off closes either (newsTick)
                     if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])){fontDrop();if(entry!=null)entry.setText(UiText.t("N 계기판"));}   // the OEM screen's entry button follows the language too; the font rows were worded in the old one
                     break;
-                case SettingsLayout.RPM:{   // − / + step 100 rpm; the rest of the row puts the default back
-                    if(i==SettingsLayout.RPM_BEEP){boolean was=beepOn;SettingsLayout.floatBeep=beepOn&&!SettingsLayout.floatBeep;beepOn=!was||SettingsLayout.floatBeep;   // 끔 -> 계기판 -> 항상 -> 끔
-                        e.putBoolean("shift_beep",beepOn);e.putBoolean("float_beep",SettingsLayout.floatBeep);if(was)break;if(beepOn)beep.play(mixPath(this),beepSound,beepVol/100f);break;}   // a sample beep when switched on
-                    if(i==SettingsLayout.RPM_BEEP_SOUND){if(!beepOn)break;beepSound=(beepSound+1)%SettingsLayout.BEEP_SOUNDS.length;e.putInt("shift_beep_sound",beepSound);beep.play(mixPath(this),beepSound,beepVol/100f);break;}
-                    if(i==SettingsLayout.RPM_DOWN_SCOPE){downScope=(downScope+1)%SettingsLayout.DOWN_SCOPES.length;e.putInt("downshift_scope",downScope);break;}
+                case SettingsLayout.RPM:{   // − / + step 100 rpm; [기본값] puts the default back
                     if(i==SettingsLayout.RPM_COLD){ColdRpm.on=!ColdRpm.on;e.putBoolean("shift_cold",ColdRpm.on);break;}
-                    if(i==SettingsLayout.RPM_COLD_RPM){if(!ColdRpm.on)break;int zc=SettingsLayout.stepZone(x);if(zc<0||zc!=SettingsLayout.stepZone(downX))break;   // − / + 100 rpm; the label puts 3500 back
+                    if(i==SettingsLayout.RPM_COLD_RPM){if(!ColdRpm.on)break;int zc=SettingsLayout.stepZone(x);if(zc<0||zc!=SettingsLayout.stepZone(downX))break;   // − / + 100 rpm; [기본값] puts 3500 back
                         ColdRpm.rpm=zc==0?ColdRpm.DEFAULT:ColdRpm.clamp(ColdRpm.rpm+(zc==1?-ColdRpm.STEP:ColdRpm.STEP));e.putInt("shift_cold_rpm",ColdRpm.rpm);break;}
-                    if(i>=SettingsLayout.RPM_DOWN1){int dk=i-SettingsLayout.RPM_DOWN1;   // 끔 -> each sound in turn -> 끔
-                        downSounds[dk]=downSounds[dk]+1>=SettingsLayout.BEEP_SOUNDS.length?-1:downSounds[dk]+1;e.putInt("downshift_sound_"+(dk+1),downSounds[dk]);
-                        if(downSounds[dk]>=0)beep.play(mixPath(this),downSounds[dk],beepVol/100f);break;}
-                    if(i==SettingsLayout.RPM_BEEP_VOL){if(!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0)break;int zv=SettingsLayout.stepZone(x);if(zv<0||zv!=SettingsLayout.stepZone(downX))break;   // − / + 10%; the label puts 70% back
-                        beepVol=zv==1?Math.max(0,beepVol-10):zv==2?Math.min(ShiftGuide.Beep.MAX_VOL,beepVol+10):SettingsLayout.BEEP_VOL_DEFAULT;e.putInt("shift_beep_vol",beepVol);beep.play(mixPath(this),beepSound,beepVol/100f);break;}
+                    if(i==SettingsLayout.RPM_POWER){RaceRenderer.powerLine=!RaceRenderer.powerLine;e.putBoolean("power_line",RaceRenderer.powerLine);break;}   // from 화면 옵션 (12-10), same keys
+                    if(i==SettingsLayout.RPM_BARS){PowerBand.onBars=!PowerBand.onBars;e.putBoolean("power_bars",PowerBand.onBars);break;}
                     int z=SettingsLayout.stepZone(x);if(z<0||z!=SettingsLayout.stepZone(downX))break;
                     VehicleProfile prof=DATA.profile();int d=z==1?-100:z==2?100:0;
                     if(i==SettingsLayout.RPM_SHIFT){shiftTarget=d==0?0:ShiftGuide.clamp(ShiftGuide.target(shiftTarget,prof)+d,prof.shiftMin,prof.shiftTop());e.putInt("shift_target",shiftTarget);}
@@ -1686,7 +1684,16 @@ public final class VehicleDash extends View implements Runnable {
                     applySound();
                     e.putBoolean("engine_sound",soundOn).putInt("engine_sound_route",soundRoute).putInt("engine_sound_engine",soundEngine).putInt("engine_sound_exhaust",soundExhaust);
                     sound.play(soundWanted()?soundRoute:-1);break;
-                case SettingsLayout.FX:   // sounds that are not the engine: each its own switch, a sample when it goes on
+                case SettingsLayout.FX:   // 알림음: the shift beep and the downshift sounds (from RPM, 12-10, same keys), then the effects, a sample when one goes on
+                    if(i==SettingsLayout.FX_BEEP){boolean was=beepOn;SettingsLayout.floatBeep=beepOn&&!SettingsLayout.floatBeep;beepOn=!was||SettingsLayout.floatBeep;   // 끔 -> 계기판 -> 항상 -> 끔
+                        e.putBoolean("shift_beep",beepOn);e.putBoolean("float_beep",SettingsLayout.floatBeep);if(was)break;if(beepOn)beep.play(mixPath(this),beepSound,beepVol/100f);break;}   // a sample beep when switched on
+                    if(i==SettingsLayout.FX_BEEP_SOUND){if(!beepOn)break;beepSound=(beepSound+1)%SettingsLayout.BEEP_SOUNDS.length;e.putInt("shift_beep_sound",beepSound);beep.play(mixPath(this),beepSound,beepVol/100f);break;}
+                    if(i==SettingsLayout.FX_DOWN_SCOPE){downScope=(downScope+1)%SettingsLayout.DOWN_SCOPES.length;e.putInt("downshift_scope",downScope);break;}
+                    if(i>=SettingsLayout.FX_DOWN1&&i<SettingsLayout.FX_DOWN1+3){int dk=i-SettingsLayout.FX_DOWN1;   // 끔 -> each sound in turn -> 끔
+                        downSounds[dk]=downSounds[dk]+1>=SettingsLayout.BEEP_SOUNDS.length?-1:downSounds[dk]+1;e.putInt("downshift_sound_"+(dk+1),downSounds[dk]);
+                        if(downSounds[dk]>=0)beep.play(mixPath(this),downSounds[dk],beepVol/100f);break;}
+                    if(i==SettingsLayout.FX_BEEP_VOL){if(!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0)break;int zv=SettingsLayout.stepZone(x);if(zv<0||zv!=SettingsLayout.stepZone(downX))break;   // − / + 10%; [기본값] puts 70% back
+                        beepVol=zv==1?Math.max(0,beepVol-10):zv==2?Math.min(ShiftGuide.Beep.MAX_VOL,beepVol+10):SettingsLayout.BEEP_VOL_DEFAULT;e.putInt("shift_beep_vol",beepVol);beep.play(mixPath(this),beepSound,beepVol/100f);break;}
                     if(i==SettingsLayout.FX_VOL){int zv=SettingsLayout.stepZone(x);if(zv<0||zv!=SettingsLayout.stepZone(downX))break;   // − / + 10%; the label puts 70% back
                         SettingsLayout.fxVol=zv==1?Math.max(0,SettingsLayout.fxVol-10):zv==2?Math.min(200,SettingsLayout.fxVol+10):SettingsLayout.FX_VOL_DEFAULT;e.putInt("fx_vol",SettingsLayout.fxVol);
                         beep.playCoin(mixPath(this),500,SettingsLayout.fxVol/100f);break;}   // a sample clink
@@ -1697,16 +1704,14 @@ public final class VehicleDash extends View implements Runnable {
                         if(SpeedChime.kmh>0)beep.playChime(mixPath(this),SpeedChime.sound,SettingsLayout.fxVol/100f);break;}   // a sample ring
                     if(i==SettingsLayout.FX_CHIME_SOUND){if(SpeedChime.kmh<=0)break;SpeedChime.sound=(SpeedChime.sound+1)%SpeedChime.NAMES.length;e.putInt("speed_chime_sound",SpeedChime.sound);
                         beep.playChime(mixPath(this),SpeedChime.sound,SettingsLayout.fxVol/100f);break;}
-                    CassetteCluster.clickSound=!CassetteCluster.clickSound;e.putBoolean("cassette_click",CassetteCluster.clickSound);   // FX_CLICK
+                    if(i!=SettingsLayout.FX_CLICK)break;
+                    CassetteCluster.clickSound=!CassetteCluster.clickSound;e.putBoolean("cassette_click",CassetteCluster.clickSound);
                     if(CassetteCluster.clickSound)beep.playCassette(mixPath(this),ShiftBeep.LATCH,SettingsLayout.fxVol/100f);break;   // a sample click
                 case SettingsLayout.DIAG:
                     if(i==SettingsLayout.DIAG_STATUS)break;   // the status row: nothing to tap
-                    if(i==SettingsLayout.DIAG_USB){usbAsk();break;}
-                    if(i==SettingsLayout.DIAG_CLEAR){clearTestFiles();break;}
+                    if(i==SettingsLayout.DIAG_DEV){renderer.devOpen=true;break;}   // 개발자 항목: the DEV rows in this pane
                     if(i==SettingsLayout.DIAG_BACKUP){usbBackupAsk();break;}
-                    if(i==SettingsLayout.DIAG_POWER){powerAsk();break;}
                     if(i==SettingsLayout.DIAG_PHONE){phoneAsk();break;}
-                    if(i==SettingsLayout.DIAG_USB_BOOT){renderer.usbAtBoot=!renderer.usbAtBoot;e.putBoolean(com.veloster.dashboard.BootReceiver.USB_AT_BOOT,renderer.usbAtBoot);break;}
                     if(i==SettingsLayout.DIAG_HUB){   // the hub app ('내 앱'); a plain launch, nothing is changed
                         android.content.Intent hub=activity.getPackageManager().getLaunchIntentForPackage("com.veloster.carplayhub");
                         if(hub==null)Toast.makeText(activity,UiText.t("'내 앱' 미설치"),Toast.LENGTH_SHORT).show();

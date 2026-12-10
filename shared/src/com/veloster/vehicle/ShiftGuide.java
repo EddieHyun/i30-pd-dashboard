@@ -20,7 +20,7 @@ public final class ShiftGuide {
             if(!edge||now-lastAt<MIN_GAP)return false;
             lastAt=now;return true;
         }
-        /** Shift beep volume ceiling in percent (RPM_BEEP_VOL; the owner asked for 300, 2026-12-01). */
+        /** Shift beep volume ceiling in percent (FX_BEEP_VOL; the owner asked for 300, 2026-12-01). */
         public static final int MAX_VOL=300;
         /** Soft limiter for a beep turned past 100 %: straight up to KNEE of full scale, then a tanh bend that never
          *  passes 1, so 200-300 % gets louder (more of the wave sits near full scale) without the hard-clip crackle. */

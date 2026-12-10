@@ -32,7 +32,7 @@ final class LambdaCluster extends ClusterKit {
     @Override protected void bold(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,faceBold());}
     @Override protected void mono(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,face());}
     private final int[] tg=new int[3];private final float[] tr=new float[3];
-    /** The accent: cyan, or the drive mode's colour while 설정 → 주행 모드 → 모드 색 is on (Theme.mode). */
+    /** The accent: cyan, or the drive mode's colour while 설정 → 화면 옵션 → 모드 색 is on (Theme.mode). */
     private int acc=CYAN;
 
     private float legX(float cx,boolean left,float f){float b=left?cx-HALF:cx+HALF,t=left?cx-APEX:cx+APEX;return b+(t-b)*f;}

@@ -2563,5 +2563,14 @@
   "USB 디버깅 끄기": "Turn USB debugging off",
   "USB 디버깅 켜기 요청 완료 · PC 연결은 따로 확인": "USB debugging on requested · check the PC link yourself",
   "USB 디버깅 끄기 요청 완료": "USB debugging off requested",
-  "다음 재시작 때 디버깅으로 켜짐 (끄기로 되돌리기)": "Debugging on at the next restart (turn off to undo)"
+  "다음 재시작 때 디버깅으로 켜짐 (끄기로 되돌리기)": "Debugging on at the next restart (turn off to undo)",
+  "화면 옵션": "Screen options",
+  "차 · 번호판": "Car · plate",
+  "알림음": "Alert sounds",
+  "8비트 화면 하늘": "8-bit screen sky",
+  "RPM 바 토크 음영": "RPM bar torque shading",
+  "개발자 항목": "Developer items",
+  "◂ 진단": "◂ Diagnostics",
+  "변속 알림음 음량": "Shift beep volume",
+  "USB 디버깅 · 시험 기록 · 곡선 지우기": "USB debugging · test logs · clear curves"
 }

@@ -123,6 +123,7 @@ public final class UiText {
         EN.put("8비트 게임","8-bit game");
         EN.put("8비트 추격 시점","8-bit chase view");
         EN.put("8비트 하늘","8-bit sky");
+        EN.put("8비트 화면 하늘","8-bit screen sky");
         EN.put("90일","90 days");
         EN.put("ABS 밸브 릴레이 이상","ABS valve relay malfunction");
         EN.put("ABS 제어기에서 잘못된 데이터 수신","Invalid data received from ABS control module");
@@ -222,6 +223,7 @@ public final class UiText {
         EN.put("REV 미리 듣기 (시험)","REV preview (trial)");
         EN.put("RPM","RPM");
         EN.put("RPM 막대","RPM bar");
+        EN.put("RPM 바 토크 음영","RPM bar torque shading");
         EN.put("RPM 바에 토크 농담","Torque shading on RPM bars");
         EN.put("RPM 숫자 단위","RPM number step");
         EN.put("RPM 숫자만 · 바늘·막대는 그대로","RPM numbers only · needles and bars as they are");
@@ -234,6 +236,7 @@ public final class UiText {
         EN.put("USB 디버깅 OFF 보냄(Factory Test 0A 01 → 65 00 → 0A 02) · 안 끊기면 시동 다시","USB debugging OFF sent (Factory Test 0A 01 → 65 00 → 0A 02) · if the PC stays, restart the engine");
         EN.put("USB 디버깅 ON 보냄(Factory Test와 같은 명령) · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)","USB debugging ON sent (as Factory Test) · connect the PC in a few seconds · a navi restart returns to normal USB (CarPlay)");
         EN.put("USB 디버깅 · 시동 안내 건너뛰기 · 블루투스 등","USB debugging · skip the start-up notice · Bluetooth and more");
+        EN.put("USB 디버깅 · 시험 기록 · 곡선 지우기","USB debugging · test logs · clear curves");
         EN.put("USB 디버깅 끄기","Turn USB debugging off");
         EN.put("USB 디버깅 끄기 요청 완료","USB debugging off requested");
         EN.put("USB 디버깅 켜기","Turn USB debugging on");
@@ -286,6 +289,7 @@ public final class UiText {
         EN.put("ⓘ 차 확인 창을 못 눌렀으면 다시 시도","ⓘ Missed the car's confirm box: try again");
         EN.put("ⓘ 폰 검색 → i30 선택 → 차 확인 창 → 차 설정 폰 연결","ⓘ Phone search → pick i30 → car confirm box → car settings Phone link");
         EN.put("▼ 아래에 더 있음","▼ More below");
+        EN.put("◂ 진단","◂ Diagnostics");
         EN.put("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)","○ Where neighbouring gear curves cross = best shift point (grey = none, shift at the redline)");
         EN.put("☆ 버튼","☆ button");
         EN.put("☆ 버튼 → 계기판","☆ button → Dashboard");
@@ -343,6 +347,7 @@ public final class UiText {
         EN.put("개"," full");
         EN.put("개 바뀜 · 눌러서 확인"," changed · tap to see");
         EN.put("개발자 설정","Developer options");
+        EN.put("개발자 항목","Developer items");
         EN.put("개월"," mo");
         EN.put("개월마다 (0 = 기간 없음)","Every months (0 = none)");
         EN.put("거리","Distance");
@@ -1002,6 +1007,7 @@ public final class UiText {
         EN.put("변속 알림","Shift alert");
         EN.put("변속 알림음","Shift beep");
         EN.put("변속 알림음 · 맞춤 소리","Shift beep · rev-match sounds");
+        EN.put("변속 알림음 음량","Shift beep volume");
         EN.put("변속 크랙","Shift crack");
         EN.put("변속 크랙 (시험)","Shift crack (trial)");
         EN.put("변속 표시·음악","Shift lights, music");
@@ -1419,6 +1425,7 @@ public final class UiText {
         EN.put("알림·회전 카드 · 누르면 바뀜","Alerts and turn card · tap to change");
         EN.put("알림만","Notification only");
         EN.put("알림만 / Notification only","Notification only");
+        EN.put("알림음","Alert sounds");
         EN.put("알림음 소리","Beep sound");
         EN.put("알림음 음량","Beep volume");
         EN.put("알림음 종류","Beep sound");
@@ -2109,6 +2116,7 @@ public final class UiText {
         EN.put("짧은 펄스 · 낮게","Short pulse · low");
         EN.put("차","Car");
         EN.put("차 i30pd_bt_out ← BT 주소","Car i30pd_bt_out ← BT address");
+        EN.put("차 · 번호판","Car · plate");
         EN.put("차 값","Car values");
         EN.put("차 값 받는 중","Receiving car values");
         EN.put("차 값 받음","Car values received");
@@ -2530,6 +2538,7 @@ public final class UiText {
         EN.put("화면 방향","Orientation");
         EN.put("화면 배치 · 순서","Screens · order");
         EN.put("화면 배치 · 테마 · 플로팅 창 · %s 저장","Screens · theme · floating window · saved %s");
+        EN.put("화면 옵션","Screen options");
         EN.put("화면 잠금 추적 불가 · 알림만","Lock state unknown · notification only");
         EN.put("화면 켜 두기","Keep screen on");
         EN.put("화면이 켜져 있어도 바로 열기","Open at once with the screen on too");
