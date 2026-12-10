@@ -17,6 +17,8 @@ public final class HeaderTabs {
     /** Where the strip and the chip end: STRIP_R, or left of the clock when the clock stands before the buttons. */
     public static float END=STRIP_R;
     public static void chip(boolean on){RIGHT=on?END-CHIP_W:END;}
+    /** A chip w wide (0: none): the turn and camera chips are CHIP_W, the weather chip narrower (PitRenderer.WX_CHIP_W). */
+    public static void chip(float w){RIGHT=w>0?END-w:END;}
     /** On the turn chip (only while it shows). */
     public static boolean onChip(float x,float y){return RIGHT<END&&x>=RIGHT&&x<=END&&y>=TOP&&y<=TOP+H;}
     /** The strip's left edge, where the clock's cell (HeaderClock) ends. Not a constant: the cell is wider on the 12-hour

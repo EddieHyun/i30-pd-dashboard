@@ -91,6 +91,7 @@ public final class MainActivity extends Activity {
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();
+        if(!test)WxJob.schedule(this);   // 날씨 미리 받기: every 3 h with a network, set again at each start
         driveLog=new DriveLog(new File(getFilesDir(),"trips"),System.currentTimeMillis());lastCar=LastCar.load(prefs.getString("last_car",null));
         new Thread("trip-prune"){public void run(){driveLog.prune(System.currentTimeMillis());
             File g=new File(getFilesDir(),"games"),fs[]=g.listFiles();if(fs!=null){for(File x:fs)x.delete();g.delete();}}}.start();   // the games' scores (the games left the app, owner 2026-12-09)
@@ -379,7 +380,8 @@ public final class MainActivity extends Activity {
                 runOnUiThread(new Runnable(){public void run(){linkChanged();}});
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
-                new Thread("bt-ping"){public void run(){while(link==lk){send(Frame.ping(SystemClock.uptimeMillis()));SystemClock.sleep(2000);   // through tx: a car that stops reading blocks the write there, not this silence check
+                wxSent=null;wxNow();   // 날씨: the kept forecast for the new connection
+                new Thread("bt-ping"){public void run(){int pings=0;while(link==lk){send(Frame.ping(SystemClock.uptimeMillis()));SystemClock.sleep(2000);if(++pings%300==0)wxNow();   // and every 10 min: a fetch when due   // through tx: a car that stops reading blocks the write there, not this silence check
                     long q=SystemClock.uptimeMillis();if(link==lk&&q-at>DEAD_MS&&q-lastAt>DEAD_MS){Log.i(TAG,"silent, closing");lk.close();return;}
                     if(link==lk&&lk.stalled(STALL_MS)){Log.i(TAG,"write stalled "+STALL_MS+" ms, closing");lk.close();return;}}}}.start();   // the car reads no more: the write would wait for ever (Transport.Link.stalled)   // the car sends hb each second: a link silent 5 s is dead, close it so the next accept takes the car back (review 2 의심 1)
                 BufferedReader r=new BufferedReader(new java.io.InputStreamReader(l.in,"UTF-8"));String line;StringBuilder lb=new StringBuilder();
@@ -421,7 +423,8 @@ public final class MainActivity extends Activity {
                 int n=edits.results.size();String top=n>0?edits.results.get(0):null;edits.ack(v);saveEdits();
                 if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
             case Frame.UP:carUp.line(frame);break;
-            case Frame.MEDIA:art.line(frame.media);break;   // the car's track: the bar shows it, its art filled when the car has none
+            case Frame.MEDIA:art.line(frame.media);break;
+            case Frame.LOC:if(!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
@@ -466,6 +469,16 @@ public final class MainActivity extends Activity {
     /** One thread for the commands, so they reach the car in the order made (a thread each could swap REC on / off or two
      *  edits, 2026-12-09). */
     private final java.util.concurrent.ExecutorService tx=java.util.concurrent.Executors.newSingleThreadExecutor();
+    // ---- 날씨 (WxFetch, WxJob): the forecast for the car's cell, fetched when due and online, sent when it changed ----
+    private volatile String wxSent;private final java.util.concurrent.atomic.AtomicBoolean wxBusy=new java.util.concurrent.atomic.AtomicBoolean();
+    void wxNow(){
+        if(test||!wxBusy.compareAndSet(false,true))return;
+        new Thread("wx"){public void run(){try{
+            if(online())WxJob.fetch(MainActivity.this);
+            String l=WxJob.carLine(MainActivity.this);
+            if(l!=null&&link!=null&&!l.equals(wxSent)){wxSent=l;send(l);Log.i(TAG,"WX sent "+l.length()+" B");}}
+            finally{wxBusy.set(false);}}}.start();
+    }
     void send(String cmd){final Transport.Link l=link;final String c=cmd;if(l!=null)try{tx.execute(new Runnable(){public void run(){try{l.send(c);}catch(IOException e){/* the reader sees the drop */}}});}catch(java.util.concurrent.RejectedExecutionException e){/* closing (onDestroy) */}}
 
     void replay(final File f,float speed){
@@ -1054,7 +1067,7 @@ public final class MainActivity extends Activity {
         catch(RuntimeException e){bonding=null;pairNote="페어링 실패";}
         connectChanged();
     }
-    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();if(art!=null){art.auto();art.again();}if(online())ReportUi.flush(MainActivity.this);}};
+    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();if(art!=null){art.auto();art.again();}if(online()){ReportUi.flush(MainActivity.this);wxNow();}}};
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
     private volatile boolean checking;private Thread updGet;

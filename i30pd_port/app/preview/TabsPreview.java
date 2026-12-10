@@ -61,6 +61,23 @@ public final class TabsPreview {
                 ImageIO.write(img,"png",new File(out,"x_speedcam_slot_"+sn[si]+(q[0]==FloatPanel.CARD?"":"_shape"+q[0])+".png"));}
             SpeedCam.set(SpeedCam.NONE,0);FloatPanel.shape=sh0;FloatPanel.camSlot=slot0;
         }
+        {   // 날씨 · 노면 결빙 (Wx): the header chip, the black ice band, the floating 날씨 cell and the alert slot, Korean and English
+            Object[][] ws={{"clear",Wx.NONE,Wx.K_CLEAR,"12°","12","맑음","맑음",""},{"rain",Wx.NONE,Wx.K_RAIN,"9°","9","비","비",""},
+                {"snow",Wx.COLD,Wx.K_SNOW,"-1°","-1","눈","눈",""},{"caution",Wx.CAUTION,Wx.K_RAIN,"2°","2","비","결빙 주의","2°C · 체감 -2° · 6시간 비 0.7 mm · Open-Meteo.com"},
+                {"risk",Wx.RISK,Wx.K_SNOW,"-10°","-10","눈","노면 결빙 위험","-10°C · 체감 -16° · 6시간 눈 3.5 cm · 와이퍼 · Open-Meteo.com"}};
+            int sh0=FloatPanel.shape,c0=FloatPanel.cells[1];FloatPanel.shape=FloatPanel.CARD;FloatPanel.cells[1]=FloatPanel.WX;Telemetry.Sample[] cq=model.snapshot(now);
+            for(String lang:new String[]{"ko","en"}){com.veloster.i18n.UiText.configure(lang,lang);
+                for(Object[] w:ws){Wx.level=(Integer)w[1];Wx.kind=(Integer)w[2];Wx.temp=(String)w[3];Wx.tempNum=(String)w[4];Wx.name=(String)w[5];Wx.title=(String)w[6];Wx.detail=(String)w[7];for(String t:new String[]{"체감","6시간 눈","6시간 비","와이퍼"})Wx.detail=Wx.detail.replace(t,com.veloster.i18n.UiText.t(t));
+                    Wx.bandUntil=w[7].toString().isEmpty()?0:Long.MAX_VALUE;Wx.version++;
+                    BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+                    PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_RACE);cp.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,null);
+                    java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(FloatPanel.CARD,4,1),FloatPanel.defaultY(FloatPanel.CARD,4,1)+80);
+                    FloatPanel.draw(new android.graphics.Canvas(g2),FloatPanel.CARD,4,1,cq,VehicleProfile.PETROL_DCT,now);
+                    ImageIO.write(img,"png",new File(out,"x_weather_"+w[0]+"_"+lang+".png"));}}
+            com.veloster.i18n.UiText.configure("ko","ko");
+            Wx.level=Wx.NONE;Wx.kind=Wx.K_NONE;Wx.temp="";Wx.tempNum="—";Wx.name="날씨";Wx.title="";Wx.detail="";Wx.bandUntil=0;Wx.version++;
+            FloatPanel.shape=sh0;FloatPanel.cells[1]=c0;
+        }
         BufferedImage intro=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
         PitRenderer ip=new PitRenderer();android.graphics.Canvas ic=new android.graphics.Canvas(intro.createGraphics());
         ip.draw(ic,800,480,false,model,now);ip.drawIntro(ic,0.42f);

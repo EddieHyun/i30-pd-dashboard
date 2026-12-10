@@ -35,14 +35,14 @@ public final class FloatSettings {
     public static boolean calc(int s){return s>=ECO_NOW&&s<=ZERO100;}
     public static String calcName(int s){return calc(s)?CALC_NAMES[s-ECO_NOW]:null;}
     /** A cell's choices (what the car takes from the phone): -1 자동, CHOICE_VALS, every other Telemetry signal (the car's
-     *  chooser offers them by group, FloatPanel.group), the tyre pressure / temperature and DCT values, then CALC. */
+     *  chooser offers them by group, FloatPanel.group), the tyre pressure / temperature, DCT and 날씨 values, then CALC. */
     static final int[] CELL_VALS;static final String[] CELL_NAMES;
     static{
-        int n=Telemetry.LABELS.length,k=0;int[] v=new int[1+n+3+CALC.length];String[] m=new String[v.length];
+        int n=Telemetry.LABELS.length,k=0;int[] v=new int[1+n+4+CALC.length];String[] m=new String[v.length];
         v[k]=-1;m[k++]="자동";
         for(int i=0;i<CHOICE_VALS.length;i++){v[k]=CHOICE_VALS[i];m[k++]=CHOICE_NAMES[i];}
         for(int i=0;i<n;i++){boolean in=false;for(int c:CHOICE_VALS)in|=c==i;if(!in){v[k]=i;m[k++]=Telemetry.LABELS[i];}}
-        v[k]=2000;m[k++]="타이어 공기압";v[k]=2001;m[k++]="타이어 온도";v[k]=2002;m[k++]="DCT 클러치";
+        v[k]=2000;m[k++]="타이어 공기압";v[k]=2001;m[k++]="타이어 온도";v[k]=2002;m[k++]="DCT 클러치";v[k]=2021;m[k++]="날씨";   // FloatPanel.WX
         for(int i=0;i<CALC.length;i++){v[k]=CALC[i];m[k++]=CALC_NAMES[i];}
         CELL_VALS=v;CELL_NAMES=m;
     }

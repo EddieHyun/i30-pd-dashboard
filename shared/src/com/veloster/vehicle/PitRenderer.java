@@ -259,7 +259,7 @@ public final class PitRenderer {
         if(picker){tbtShown=false;drawPicker(c,screen(cluster));}
         else{   // the track notice, then the navigation's next turn over every page but 게이지 and 그래프 (2026-12-04: in one else-if chain the turn's branch hid the notice everywhere but on 게이지)
             if(graphLayout==null&&!mediaPage && music!=null && music.notice && !showsMusic())drawMedia(c,true);
-            if(graphLayout==null&&gaugeLayout==null)drawTbt(c,Tbt.current(frameTime));
+            if(graphLayout==null&&gaugeLayout==null){drawTbt(c,Tbt.current(frameTime));drawWxBand(c);}
             else{tbtShown=false;tbtBig=false;}   // not drawn here: nothing for tbtHit to take taps for
         }
         if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown())drawArtworkToggle(c);
@@ -398,7 +398,7 @@ public final class PitRenderer {
         // the screen on show rides at the end when it is not one), then the list of every screen, the gear and home.
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
         clock();float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell,headerLogoN?HeaderTabs.LOGO_W:logoW());else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
-        String chip=chipText(Tbt.current(frameTime));HeaderTabs.chip(chip!=null);   // the next turn at the strip's end: the tabs give way to it too
+        String chip=chipText(Tbt.current(frameTime));HeaderTabs.chip(chip==null?0:chipWx>0?WX_CHIP_W:HeaderTabs.CHIP_W);   // the next turn at the strip's end: the tabs give way to it too
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];
         for(int i=0;i<shownTabs.length;i++){tabW[i]=tabWidth(UiText.t(ClusterPicker.NAMES[shownTabs[i]]));if(shownTabs[i]==cur)curTab=i;}
@@ -407,7 +407,7 @@ public final class PitRenderer {
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
         k=k*31+width;k=k*31+hh;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
-        k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipCam*7)*31+1);   // an empty chip (arrived) is not "no chip"
+        k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipCam*7+chipWx*131)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
         if(head==null||k!=headKey){
@@ -524,6 +524,8 @@ public final class PitRenderer {
                         value=UiText.t(sel?"켬":"끔")+" · "+UiText.t("학습")+" "+PowerCurve.shared().shade(profile.redline).pct+" %";}
                     else if(i==SettingsLayout.MODE_LYRICS){name="가사 글씨";sub="음악 화면 가사 크기 · 누르면 다음 크기";value=FloatSettings.SIZES[LyricLayout.clean(MusicCluster.lyricSize)];}
                     else if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널 · 누르면 바뀜";value=AlbumColor.on?"앨범 아트":"테마";}
+                    else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="상단 바 날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":"모드를 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
                     else{int k=i-SettingsLayout.MODE_FIRST;name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;sub="눌러서 화면 고르기";value=screenName(modeTargets[k]);}
@@ -730,6 +732,7 @@ public final class PitRenderer {
     private String floatValue(int sig){
         if(FloatPanel.quad(sig))return samples==null?"—":FloatPanel.inline(samples,sig);
         if(FloatPanel.calc(sig)){float v=FloatPanel.value(samples,sig);return Float.isNaN(v)?"—":FloatPanel.valText(samples,sig,v)+" "+FloatPanel.unit(sig);}   // 계산 값: the trip, the last corner / 0-100
+        if(sig==FloatPanel.WX)return Wx.temp.isEmpty()?"—":UiText.t(Wx.name)+" "+Wx.temp;
         if(samples==null||sig<0||sig>=samples.length||samples[sig]==null||!samples[sig].valid)return "—";
         String u=Telemetry.UNITS[sig];return Tiles.text(sig,samples[sig].value)+(u==null||u.isEmpty()?"":" "+u);
     }
@@ -1117,16 +1120,34 @@ public final class PitRenderer {
     /** The chip's distance, or null for no chip (no turn announced, or 길안내 띠 off). Coarser than the band's 10 m so the
      *  header bitmap is repainted every 50 m, not every poll (sets chipDeg, the arrow, for the header's key). */
     private String chipText(Tbt.State s){
-        chipCam=0;if(!tbtBand)return null;
-        SpeedCam.State cam=SpeedCam.current(frameTime);   // 단속 카메라 · 구간단속 takes the chip while it lasts (a near turn still has the band)
-        if(cam.on){chipCam=cam.limit*2+(cam.over()?1:0);String d=SpeedCam.distance(cam.metres);return cam.section()?UiText.t("평균")+" "+cam.avg+" · "+d:d;}
-        if(!s.maneuver)return null;
-        float m=s.metres;chipDeg=Math.round(Tbt.arrow(s));
-        if(Float.isNaN(m)||m<=0)return "";
-        return m<=NEAR_M?Tbt.distance(m):m<1000?Math.round(m/50)*50+" m":Fmt.f("%.1f km",m/1000);   // near: as the band says it
+        chipCam=0;chipWx=0;
+        if(tbtBand){
+            SpeedCam.State cam=SpeedCam.current(frameTime);   // 단속 카메라 · 구간단속 takes the chip while it lasts (a near turn still has the band)
+            if(cam.on){chipCam=cam.limit*2+(cam.over()?1:0);String d=SpeedCam.distance(cam.metres);return cam.section()?UiText.t("평균")+" "+cam.avg+" · "+d:d;}
+            if(s.maneuver){
+                float m=s.metres;chipDeg=Math.round(Tbt.arrow(s));
+                if(Float.isNaN(m)||m<=0)return "";
+                return m<=NEAR_M?Tbt.distance(m):m<1000?Math.round(m/50)*50+" m":Fmt.f("%.1f km",m/1000);}}   // near: as the band says it
+        // 날씨 (Wx, 12-10): what is left of the chip's place, a narrow chip; with 상단 바 날씨 off, only a 결빙 warning
+        int lv=Wx.level;boolean warn=Wx.iceOn&&lv>=Wx.FROST;
+        if(!Wx.headerOn&&!warn)return null;
+        String t=Wx.temp;if(t.isEmpty()&&Wx.kind==Wx.K_NONE&&!warn)return null;
+        chipWx=1+lv*8+Wx.kind+(Wx.night?64:0)+(Wx.iceOn?128:0);return t;
     }
+    /** 날씨 칩: its width (the strip gives way that much) and its key part (level, icon, night, 결빙 경고). */
+    static final float WX_CHIP_W=96;
+    private int chipWx;
+    /** A tap on the weather chip (VehicleDash): the band with the details for a while. */
+    public boolean wxHit(float x,float y){return chipWx>0&&HeaderTabs.onChip(x,y);}
     private void drawChip(Canvas h,String dist){
         float l=HeaderTabs.RIGHT+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
+        if(chipWx>0){int lv=Wx.level;boolean risk=Wx.iceOn&&lv==Wx.RISK,warn=Wx.iceOn&&lv>=Wx.FROST;
+            panel(h,l,t,r-l,b-t,risk?0xff3a0c14:warn?0xff3a2608:0xff0d2a38,risk?RED:warn?AMBER:BLUE);
+            float cx=l+20,cy=(t+b)/2;int ink=risk?RED:warn?AMBER:WHITE;
+            if(warn||lv==Wx.COLD||Wx.kind==Wx.K_SNOW||Wx.kind==Wx.K_FREEZE)flake(h,cx,cy,10,lv==Wx.COLD&&!warn?BLUE:ink);
+            else wxIcon(h,cx,cy,Wx.kind,Wx.night);
+            String d=dist.length()>0?dist:"—";float w=textWidth(d,22,true),room=r-l-40;
+            text(h,d,l+36,b-11,w>room?22*room/w:22,ink,true);return;}
         if(chipCam>0){boolean hot=(chipCam&1)!=0;
             panel(h,l,t,r-l,b-t,hot?0xff3a0c14:0xff0d2a38,hot?RED:BLUE);
             camSign(h,l+22,(t+b)/2,15,chipCam/2);
@@ -1144,6 +1165,31 @@ public final class PitRenderer {
         paint.setStyle(Paint.Style.FILL);paint.setColor(T(0xffffffff));c.drawCircle(x,y,r,paint);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(r*.22f);paint.setColor(T(0xffe0202a));c.drawCircle(x,y,r*.88f,paint);paint.setStyle(Paint.Style.FILL);
         String n=String.valueOf(limit);float sz=r*(n.length()>2?.8f:1f);centered(c,n,x,y+sz*.36f,sz,0xff000000,true);
+    }
+    /** 날씨 icons (Wx.kind): drawn with lines and circles, no glyph (the head unit's fonts lack the weather symbols). */
+    private void wxIcon(Canvas c,float x,float y,int kind,boolean night){
+        if(kind==Wx.K_CLEAR||kind==Wx.K_NONE){
+            if(night){paint.setColor(T(0xfff2e6a0));c.drawCircle(x,y,8,paint);paint.setColor(T(0xff0d2a38));c.drawCircle(x+4,y-3,7,paint);return;}
+            paint.setColor(T(0xffffd23f));c.drawCircle(x,y,5.5f,paint);
+            for(int i=0;i<8;i++){double a=i*Math.PI/4;float ca=(float)Math.cos(a),sa=(float)Math.sin(a);stroke(c,x+ca*8,y+sa*8,x+ca*11,y+sa*11,0xffffd23f,2);}
+            return;}
+        float cy=kind==Wx.K_RAIN?y-3:y;
+        paint.setColor(T(0xffc8d4da));c.drawCircle(x-5,cy+1,5,paint);c.drawCircle(x+1,cy-3,6.5f,paint);c.drawCircle(x+7,cy+1,4.5f,paint);c.drawRect(x-5,cy+1,x+7,cy+6,paint);
+        if(kind==Wx.K_RAIN)for(int i=0;i<3;i++)stroke(c,x-4+i*5,cy+9,x-6+i*5,cy+14,0xff5bc8f5,2);
+    }
+    /** A snowflake: three crossing strokes. */
+    private void flake(Canvas c,float x,float y,float r,int color){
+        for(int i=0;i<3;i++){double a=i*Math.PI/3+Math.PI/2;float dx=(float)Math.cos(a)*r,dy=(float)Math.sin(a)*r;stroke(c,x-dx,y-dy,x+dx,y+dy,color,2.2f);}
+    }
+    /** 결빙 띠 (Wx): under the header like the turn band, for Wx.BAND_MS after a new 노면 결빙 위험 or a tap on the weather chip.
+     *  The two lines are Wx's (built on its tick, not here). Not over the turn band. */
+    private void drawWxBand(Canvas c){
+        if(tbtShown||!Wx.band(frameTime))return;
+        int lv=Wx.level;boolean risk=Wx.iceOn&&lv==Wx.RISK,warn=Wx.iceOn&&lv>=Wx.FROST;int edge=risk?RED:warn?AMBER:BLUE;
+        panel(c,18,TBT_T,764,TBT_B-TBT_T,risk?0xf03a0c14:warn?0xf03a2608:0xf0101a20,edge);
+        if(warn||lv==Wx.COLD)flake(c,50,82,13,edge);else wxIcon(c,50,82,Wx.kind,Wx.night);
+        String tl=UiText.t(Wx.title);text(c,tl,78,91,24,WHITE,true);
+        float x=78+textWidth(tl,24,true)+16;ellipsis(c,Wx.detail,x,89,15,770-x,risk?0xffffb3ba:warn?0xffffd9a0:MUTED);
     }
     private final Path tbtArrow=arrowPath();
     /** An arrow pointing up, about 2 units tall, centred on the origin: built once, turned and scaled by the canvas. */

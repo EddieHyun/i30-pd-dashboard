@@ -89,7 +89,7 @@ public final class SettingsLayout {
     /** 출력·토크 화면(33)·RPM 바 토크 농담·파워 밴드(레이스 줄·플로팅 띠): 정식(main)은 false로 셋을 숨김 — 화면 33은 없는 번호(번호는 beta와 같음),
      *  설정 줄·진단 '곡선 지우기'·플로팅 띠 칸이 빠지고, 학습도 안 돎. 저장된 설정·곡선은 무시. beta·test는 true. */
     public static final boolean POWER_ON=true;
-    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=NAVI_ON?2:-1,MODE_POWER=POWER_ON?MODE_SCREEN+(NAVI_ON?2:1):-1,MODE_BARS=POWER_ON?MODE_POWER+1:-1,MODE_LYRICS=MODE_SCREEN+(NAVI_ON?2:1)+(POWER_ON?2:0),MODE_LYR_COLOR=MODE_LYRICS+1,MODE_FIRST=MODE_LYR_COLOR+1;   // MODE_LYRICS: 음악 화면 가사 글씨 (owner 12-10, with the other screens' options); MODE_LYR_COLOR: 음악 화면 색 앨범 아트 / 테마 (lyric_color: the old 가사 색 key, kept) (owner 12-10); MODE_TBT: 길안내 띠 on / off; MODE_POWER: 레이스 화면 아래 줄 = 파워 밴드; MODE_BARS: RPM 바에 토크 농담
+    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=NAVI_ON?2:-1,MODE_POWER=POWER_ON?MODE_SCREEN+(NAVI_ON?2:1):-1,MODE_BARS=POWER_ON?MODE_POWER+1:-1,MODE_LYRICS=MODE_SCREEN+(NAVI_ON?2:1)+(POWER_ON?2:0),MODE_LYR_COLOR=MODE_LYRICS+1,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1,MODE_FIRST=MODE_ICE+1;   // MODE_WEATHER · MODE_ICE: 상단 바 날씨, 결빙 경고 (Wx, 12-10); MODE_LYRICS: 음악 화면 가사 글씨 (owner 12-10, with the other screens' options); MODE_LYR_COLOR: 음악 화면 색 앨범 아트 / 테마 (lyric_color: the old 가사 색 key, kept) (owner 12-10); MODE_TBT: 길안내 띠 on / off; MODE_POWER: 레이스 화면 아래 줄 = 파워 밴드; MODE_BARS: RPM 바에 토크 농담
     public static final float TITLE_H=30;
     public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어 · 단위","글꼴","RPM","엔진 사운드","효과음","내비","진단","완료"};
     /** 차량 색 tiles by colour family, four to a family (two rows of the 2-column grid): white, silver, grey, black | the blues |

@@ -19,12 +19,12 @@ public final class FloatSettingsTest {
         check(FloatSettings.WHITE==FloatSkin.WHITE&&FloatSettings.row("float_skin_day").def==FloatSettings.WHITE,"the day look");
         SoundSettings.Row c=FloatSettings.row("float_cell_0");
         int nc=FloatSettings.CALC.length;
-        check(c.vals.length==1+Telemetry.LABELS.length+3+nc&&c.vals[0]==-1,"cell choices: 자동, the short list, every other signal, three pseudo, the 계산 값");
+        check(c.vals.length==1+Telemetry.LABELS.length+4+nc&&c.vals[0]==-1,"cell choices: 자동, the short list, every other signal, four pseudo, the 계산 값");
         for(int i=0;i<FloatPanel.CHOICES.length;i++)check(c.vals[i+1]==FloatPanel.CHOICES[i]&&c.names[i+1].equals(FloatPanel.CHOICE_NAMES[i]),"cell "+i);
         for(int s=0;s<Telemetry.LABELS.length;s++)check(c.index(s)>0,"every signal the car's chooser offers is taken from the phone: "+s);
         int e=c.vals.length-nc;
-        check(c.vals[e-3]==FloatPanel.QUAD_P&&c.vals[e-2]==FloatPanel.QUAD_T&&c.vals[e-1]==FloatPanel.DCT2,"pseudo");
-        for(int i=e-3;i<c.vals.length;i++)check(c.names[i].equals(FloatPanel.name(c.vals[i]))&&FloatPanel.pseudo(c.vals[i]),"pseudo / 계산 값 names "+c.names[i]);
+        check(c.vals[e-4]==FloatPanel.QUAD_P&&c.vals[e-3]==FloatPanel.QUAD_T&&c.vals[e-2]==FloatPanel.DCT2&&c.vals[e-1]==FloatPanel.WX,"pseudo");
+        for(int i=e-4;i<c.vals.length;i++)check(c.names[i].equals(FloatPanel.name(c.vals[i]))&&FloatPanel.pseudo(c.vals[i]),"pseudo / 계산 값 names "+c.names[i]);
         {VehicleProfile pr=VehicleProfile.PETROL_DCT;   // the car's chooser (and the phone's, the same lists): every listed value is one the car takes, the 계산 값 in their groups
          java.util.Set<Integer> seen=new java.util.HashSet<Integer>();
          for(int g:FloatPanel.groups(pr))for(int s:FloatPanel.group(g,pr)){check(c.index(s)>0,"listed "+s+" is accepted");seen.add(s);

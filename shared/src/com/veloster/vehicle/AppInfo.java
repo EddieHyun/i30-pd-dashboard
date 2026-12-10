@@ -53,6 +53,8 @@ public final class AppInfo {
         {PHONE,"가사","Lyrics","LRCLIB · 가사 권리는 각 권리자","LRCLIB · lyrics © their owners","lrclib.net"},
         {CAR,"앨범 아트","Album art","폰 앱이 Apple iTunes Search API에서 찾아 보냄 · 아트 권리는 각 권리자","Sent by the phone app, from Apple iTunes Search API · artwork © its owners","itunes.apple.com/search"},
         {CAR,"가사","Lyrics","폰 앱이 LRCLIB에서 찾아 보냄 · 가사 권리는 각 권리자","Sent by the phone app, from LRCLIB · lyrics © their owners","lrclib.net"},
+        {PHONE,"날씨","Weather","Open-Meteo.com · CC BY 4.0 · 차의 0.1° 칸만 보냄","Open-Meteo.com · CC BY 4.0 · only the car's 0.1° cell is sent","open-meteo.com"},
+        {CAR,"날씨","Weather","폰 앱이 Open-Meteo.com에서 받아 보냄 · CC BY 4.0","Sent by the phone app, from Open-Meteo.com · CC BY 4.0","open-meteo.com"},
         {CAR,"글꼴 Asta Sans","Font Asta Sans","Copyright 2024 The Asta Sans Project Authors · SIL OFL 1.1",null,"github.com/42dot/Asta-Sans"},
         {CAR,"글꼴 프리텐다드","Font Pretendard","Copyright (c) 2021 Kil Hyung-jin · SIL OFL 1.1",null,"github.com/orioncactus/pretendard"},
         {CAR,"글꼴 갈무리","Font Galmuri","Copyright © 2019–2025 Lee Minseo · SIL OFL 1.1",null,"github.com/quiple/galmuri"},

@@ -198,6 +198,7 @@ public final class CarOutlet {
         if(c.equals("art"))return art(line);if(c.equals("lyr"))return part("lyr",line);   // album art the phone found (MediaLine art:false)
         if(c.equals("inf"))return info(line);   // track info the phone found (MediaLine inf:false)
         if(c.equals("up"))return BtUpdate.command(line);   // 폰으로 차 앱 업데이트 (BtUpdate)
+        if(c.equals("wx"))return Wx.command(line);   // 날씨: the forecast the phone fetched for the car's cell (Wx)
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
     }
@@ -224,6 +225,7 @@ public final class CarOutlet {
             catch(IOException e){/* the client went away: the writer finds out on its next line */}}};rx.setDaemon(true);rx.start();}
         try{
             long sent=-1,last=System.currentTimeMillis(),t0=last;boolean upSent=false;
+            int locLa=Integer.MIN_VALUE,locLo=0;long locAt=0;int gpsSeen=-1;
             while(bt?btOpen:open){
                 CarEngine.CarState s=CarEngine.state;long now=System.currentTimeMillis();
                 if(cfgSeq!=cs){cs=cfgSeq;java.util.Map<String,Object> m=cfg;String l=cfgLine(m,sentCfg);sentCfg=m;if(l!=null)send(out,l);}   // a settings change: what differs only
@@ -231,6 +233,8 @@ public final class CarOutlet {
                 if(maintSeq!=ms){ms=maintSeq;String l=maint;if(l!=null)send(out,l);}   // 정비 records and change times
                 if(powerSeq!=ps){ps=powerSeq;String l=power;if(l!=null)send(out,l);}   // the learned curve
                 if(mediaSeq!=ds){ds=mediaSeq;String l=media;if(l!=null)send(out,l);}   // the track now
+                if(in!=null&&GpsFix.seq!=gpsSeen&&GpsFix.any()){gpsSeen=GpsFix.seq;int la=Wx.cell(GpsFix.lat),lo=Wx.cell(GpsFix.lon);   // 날씨: the car's 0.1° cell for the phone, at once and then when it changes (5 min apart at most)
+                    if((la!=locLa||lo!=locLo)&&(locLa==Integer.MIN_VALUE||now-locAt>=300000||now<locAt)){locLa=la;locLo=lo;locAt=now;send(out,Wx.locLine(la,lo));}}
                 for(String r;(r=me.q.poll())!=null;)send(out,r);
                 for(String r;(r=replies.poll())!=null;)send(out,r);
                 if(s!=null&&s.seq!=sent){sent=s.seq;line.send(out,s);last=now;}
