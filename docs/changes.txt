@@ -23,13 +23,6 @@
 [car test-1210l] 2026-12-10
 문구 바뀜 → 변경됨: 내 앱 순정 설정 · 내비 패치 | Wording: Changed in My Apps and navi patch
 
-[car test-1210k] 2026-12-10
-설정 묶음 정리: 화면 옵션 · 차 · 번호판 · 알림음 | Settings regrouped: Screen options, Car · plate, Alerts
-소리 고르기 격자: 누르면 들려줌 · [완료] | Sound grid: tap to hear, then Done
-켬 · 끔은 스위치 · 짧은 선택지는 나란히 | On/off as switches, short choices side by side
-엔진 사운드: 시험 줄은 고급 안으로 | Engine sound: trial rows under Advanced
-기본값 단추 · 지우기 전 확인 · 개발자 항목 | Default button, ask before clearing, Developer items
-
 [car test-1210j] 2026-12-10
 내 차: 미등 켜면 앞 범퍼 깜빡이 자리가 미등 ↔ 호박색 | My Car: with tail lamps on, front bar: white ↔ amber
 깜빡이가 꺼지는 순간 미등(흰색)으로 돌아감 · 비상등도 | Back to the white position lamp between blinks, hazard too

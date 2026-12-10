@@ -289,7 +289,7 @@ public final class UiText {
         EN.put("ⓘ 차 확인 창을 못 눌렀으면 다시 시도","ⓘ Missed the car's confirm box: try again");
         EN.put("ⓘ 폰 검색 → i30 선택 → 차 확인 창 → 차 설정 폰 연결","ⓘ Phone search → pick i30 → car confirm box → car settings Phone link");
         EN.put("▼ 아래에 더 있음","▼ More below");
-        EN.put("◀ 진단","◀ Diagnostics");
+        EN.put("◂ 진단","◂ Diagnostics");
         EN.put("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)","○ Where neighbouring gear curves cross = best shift point (grey = none, shift at the redline)");
         EN.put("○ 차 연결 없음","○ Car not connected");
         EN.put("● 차 연결됨","● Car connected");
@@ -390,7 +390,7 @@ public final class UiText {
         EN.put("계기 + 목록","Dial + list");
         EN.put("계기 묶음","Dials");
         EN.put("계기판","Dashboard");
-        EN.put("계기판 따라","Match screen");
+        EN.put("계기판 따라","Follow the screen");
         EN.put("계기판 따라 = 지금 계기판 화면의 스킨 (스킨이 없는 화면은 기본)","Follow the screen = the skin of the dashboard screen (Default where it has none)");
         EN.put("계기판 따라: 지금 계기판 화면과 같은 스킨","Follow the screen: the same skin as the dashboard screen");
         EN.put("계기판 신호 이상","Instrument cluster signal fault");
@@ -2122,7 +2122,6 @@ public final class UiText {
         EN.put("지남","Past");
         EN.put("지령 위치 도달 불가","Commanded position not reachable");
         EN.put("지연 보정","Latency compensation");
-        EN.put("지연 보정 · 반응 속도 · 터보 · 시험 줄","Lag fix · response · turbo · trial rows");
         EN.put("지우기","Clear");
         EN.put("지우기는 차가 멈춰 있을 때만 됩니다. 고장이 그대로면 코드는 다시 생깁니다. 에어백 코드는 정비소에서 지우세요.","Clearing works only while the car is standing. A fault that is still there sets its code again. Have airbag codes cleared at a workshop.");
         EN.put("지울 시험 기록 없음","No test records to clear");
