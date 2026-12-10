@@ -49,6 +49,8 @@ public final class Pages {
     }
     public static final class Page {
         public int type=DASH,screen=8,shape=1;public String name="";
+        /** 끔 (☷ 편집, owner 2026-12-10): kept in the list, dimmed, skipped by the page turns (step). Not part of key(). */
+        public boolean off;
         public List<Tile> tiles=new ArrayList<Tile>();
         /** A 계기판 page in its own placement (null: the whole car screen, WHOLE). Rows top to bottom, each
          *  {share of the width, x,y,w,h, x,y,w,h, ...}: pieces of the car screen (800 x 480 units, the same PitRenderer
@@ -298,7 +300,15 @@ public final class Pages {
     public static final int PHONE_PAGES=REPORT+1;
     private static boolean has(List<Page> set,int type,int screen){for(Page p:set)if(p.type==type&&p.screen==screen)return true;return false;}
     /** A page as saved (its JSON): the same screen with the same edits (placement, cards, tiles, name) is the same text. */
-    public static String key(Page p){StringBuilder b=new StringBuilder();set(b,java.util.Collections.singletonList(p));return b.toString();}
+    public static String key(Page p){StringBuilder b=new StringBuilder();set(b,java.util.Collections.singletonList(p),false);return b.toString();}
+    /** The page a turn from page at goes to (dir +1 next, -1 before, wrapping), off pages skipped; at itself when no other is on. */
+    public static int step(List<Page> l,int at,int dir){
+        int n=l.size();for(int k=1;k<=n;k++){int i=(((at+dir*k)%n)+n)%n;if(!l.get(i).off)return i;}
+        return at;
+    }
+    public static int onCount(List<Page> l){int n=0;for(Page p:l)if(!p.off)n++;return n;}
+    /** 켬 · 끔 of page i; false (unchanged) for the last one on (owner 2026-12-10: one at least). */
+    public static boolean toggle(List<Page> l,int i){Page p=l.get(i);if(!p.off&&onCount(l)<=1)return false;p.off=!p.off;return true;}
     /** Where a page equal to p (key) already is in the set, p itself not counted, or -1 (owner 2026-12-10: the same screen
      *  added twice). The same screen edited differently is another page. */
     public static int find(List<Page> set,Page p){String k=key(p);for(int i=0;i<set.size();i++)if(set.get(i)!=p&&key(set.get(i)).equals(k))return i;return -1;}
@@ -335,10 +345,10 @@ public final class Pages {
     // ---- JSON ----
     public String toJson(){
         StringBuilder b=new StringBuilder("{\"app\":\"i30pd-seconddisplay\",\"v\":2,\"land\":");
-        set(b,land);b.append(",\"port\":");set(b,port);
+        set(b,land,true);b.append(",\"port\":");set(b,port,true);
         return b.append("\n}\n").toString();
     }
-    private static void set(StringBuilder b,List<Page> l){
+    private static void set(StringBuilder b,List<Page> l,boolean off){
         b.append('[');
         for(int i=0;i<l.size();i++){Page p=l.get(i);if(i>0)b.append(',');
             b.append("\n {\"type\":\"").append(p.type==DASH?"dash":p.type==FLOAT?"float":p.type==PHONE?"phone":"free").append("\",\"name\":").append(q(p.name));
@@ -351,6 +361,7 @@ public final class Pages {
                 b.append("],\"looks\":[");for(int j=0;j<n;j++){if(j>0)b.append(',');b.append(p.looks[j]);}
                 b.append("],\"dense\":").append(p.dense).append(",\"window\":").append(p.window);}
             if(p.type==FLOAT)b.append(",\"shape\":").append(p.shape);
+            if(off&&p.off)b.append(",\"off\":true");
             if(p.type==FREE){b.append(",\"tiles\":[");
                 for(int j=0;j<p.tiles.size();j++){Tile t=p.tiles.get(j);if(j>0)b.append(',');
                     b.append("\n  {\"kind\":\"").append(KINDS[t.kind]).append("\",\"key\":").append(q(t.key)).append(",\"name\":").append(q(t.name))
@@ -376,6 +387,7 @@ public final class Pages {
         if(!pages(j.get("port"),out.port,true))out.port.addAll(def.port);
         redo(out.land);redo(out.port);
         out.dropped=dedup(out.land)+dedup(out.port);   // copies saved before 0.38 (owner 2026-12-10)
+        for(List<Page> l:new List[]{out.land,out.port})if(onCount(l)==0)((Page)l.get(0)).off=false;   // a file with every page off: the first one on
         return out;
     }
     /** Saved before 주행 · 성능 · 상태 (2026-12-07): the old first-run tile pages (기본 · 주행 · 그래프) go, the new three come
@@ -396,7 +408,7 @@ public final class Pages {
         for(Object o:(List<Object>)ps){if(!(o instanceof Map))continue;Map<String,Object> m=(Map<String,Object>)o;Page p=new Page();
             String t=String.valueOf(m.get("type"));if(t.equals("game"))continue;   // the games left the phone app (owner 2026-12-09): a saved or imported one is dropped quietly
             p.type=t.equals("free")?FREE:t.equals("float")?FLOAT:t.equals("phone")?PHONE:DASH;
-            p.name=str(m.get("name"));p.screen=num(m.get("screen"),8);p.shape=num(m.get("shape"),1);
+            p.name=str(m.get("name"));p.screen=num(m.get("screen"),8);p.shape=num(m.get("shape"),1);p.off=Boolean.TRUE.equals(m.get("off"));
             if(p.type==DASH&&m.get("rows") instanceof List){List<float[]> rs=new ArrayList<float[]>();
                 for(Object r:(List<Object>)m.get("rows"))if(r instanceof List&&((List<Object>)r).size()>=5){List<Object> l=(List<Object>)r;float[] f=new float[1+(l.size()-1)/4*4];
                     for(int k=0;k<f.length;k++){float v=(float)dbl(l.get(k));f[k]=Float.isNaN(v)?0:Math.max(0,v);}if(f[0]>0)rs.add(f);}

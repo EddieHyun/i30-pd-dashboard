@@ -40,6 +40,8 @@ final class Board extends View {
     private void cell(Canvas c,RectF b,int edge,int width){
         c.save();c.scale(dp,dp);SpareCell.panel(c,p,path,q,b.left/dp,b.top/dp,b.right/dp,b.bottom/dp,T(PANEL),edge,width);c.restore();}
     boolean editing,night,nightSet,listOpen;
+    /** ☷ 편집 (hold in the list, owner 2026-12-10): pages dragged into order, 켬 · 끔; 완료 or back leaves it. */
+    boolean listEdit;
     /** ☷'s scroll, px down; 다른 화면 as drawn last (Pages.others), what a tap on them picks. */
     float listScroll;private final android.widget.OverScroller listFling;
     @Override public void computeScroll(){if(listOpen&&listFling.computeScrollOffset()){listScroll=listFling.getCurrY();postInvalidateOnAnimation();}}private java.util.List<Pages.Page> others=new java.util.ArrayList<Pages.Page>();
@@ -55,25 +57,49 @@ final class Board extends View {
                 if(listOpen){listFling.fling(0,Math.round(listScroll),0,Math.round(-vy),0,0,0,Math.round(PageGrid.maxScroll));postInvalidateOnAnimation();return true;}   // the list goes on after a flick
                 if(scrolling)return false;
                 if(e1==null||Math.abs(vx)<Math.abs(vy)*1.5f||Math.abs(e2.getX()-e1.getX())<getWidth()/8f)return false;
-                Board.this.a.go(Board.this.a.page()+(Board.this.a.peek!=null?0:vx<0?1:-1));return true;}   // from a layout picked in 다른 화면: back to the page it covered
+                Board.this.a.turn(vx<0?1:-1);return true;}   // off pages skipped; from a layout picked in 다른 화면: back to the page it covered
             @Override public boolean onScroll(MotionEvent e1,MotionEvent e2,float dx,float dy){   // the list: up and down when it is longer than the screen
                 if(!listOpen)return false;listScroll=Math.max(0,Math.min(PageGrid.maxScroll,listScroll+dy));invalidate();return true;}
             @Override public boolean onSingleTapUp(MotionEvent e){float x=e.getX(),y=e.getY();
                 if(gearHit(x,y)){listOpen=false;Board.this.a.menu();}
-                else if(menuHit(x,y)){listOpen=!listOpen;listScroll=0;}   // ☷: the page list, as the dashboard header's
+                else if(menuHit(x,y)){listOpen=!listOpen;listScroll=0;listEdit=false;}   // ☷: the page list, as the dashboard header's
+                else if(listOpen&&listEdit){float gy=y-bar();int i=PageGrid.hit(x,gy),n=Board.this.a.list().size();
+                    if(PageGrid.doneAt(x,gy))listEdit=false;
+                    else if(i>=0&&i<n){if(PageGrid.markAt(i,x,gy))Board.this.a.togglePage(i);else Board.this.a.pageActions(i);}   // the mark: 켬 · 끔; the rest: the page's menu (이름 · 화면 · 삭제)
+                    else if(i==n)Board.this.a.pagesMenu();else if(i>n&&i-n-1<others.size())addOther(i-n-1);}
                 else if(listOpen){int i=PageGrid.hit(x,y-bar()),n=Board.this.a.list().size();listOpen=false;
                     if(i==n)Board.this.a.pagesMenu();else if(i>=0&&i<n)Board.this.a.go(i);else if(i>n&&i-n-1<others.size())Board.this.a.peek(others.get(i-n-1));}   // 다른 화면: shown at once
                 else if(!reportTap(x,y))taxiTap(x,y);
                 invalidate();return true;}
             @Override public void onLongPress(MotionEvent e){
-                if(listOpen){int i=PageGrid.hit(e.getX(),e.getY()-bar()),n=Board.this.a.list().size();if(i>=0&&i<n){listOpen=false;Board.this.a.pageActions(i);}
-                    else if(i>n&&i-n-1<others.size()){listOpen=false;Pages.Page o=others.get(i-n-1);if(o.type==Pages.DASH)o.rows=Pages.rowsFor(o.screen,portrait());Board.this.a.add(o);}return;}   // 다른 화면: hold = 페이지로 추가 (at the end, the saved order kept)
+                if(listOpen){int i=PageGrid.hit(e.getX(),e.getY()-bar()),n=Board.this.a.list().size();
+                    if(i>n&&i-n-1<others.size()){if(!listEdit)listOpen=false;addOther(i-n-1);}   // 다른 화면: hold = 페이지로 추가 (at the end, the saved order kept)
+                    else if(!listEdit){listEdit=true;if(i>=0&&i<n){listDrag=i;listDragging=false;ldX=e.getX();ldY=e.getY();}invalidate();}   // anywhere else: 편집, the page held goes on into a drag
+                    return;}
                 DriveLog.Trip t=reportRow(e.getX(),e.getY());if(t!=null){Board.this.a.deleteTrip(t);return;}
                 int card=cardAt(e.getX(),e.getY());if(card>=0){Board.this.a.cardDialog(Board.this.a.current(),card,cardSig[card],cardLook[card]);return;}   // 게이지 · 그래프: hold a card to change it, as on the dashboard
                 Board.this.a.menu();}
         });
     }
+    private void addOther(int k){Pages.Page o=others.get(k);if(o.type==Pages.DASH)o.rows=Pages.rowsFor(o.screen,portrait());a.add(o);}
     boolean portrait(){return a.portrait;}
+    /** ☷ 편집's drag: a page held and moved follows the finger, the others make room as it passes (MainActivity.movePage);
+     *  saved when it lets go. A touch elsewhere is the detector's (taps, the list's scroll). */
+    private int listDrag=-1;private boolean listDragging;private float ldX,ldY,dragX,dragY;
+    private boolean dragTouch(MotionEvent e){
+        float x=e.getX(),y=e.getY(),gy=y-bar();int n=a.list().size();
+        switch(e.getActionMasked()){
+            case MotionEvent.ACTION_DOWN:{listDragging=false;int i=PageGrid.hit(x,gy);listDrag=i>=0&&i<n&&!PageGrid.markAt(i,x,gy)&&!PageGrid.doneAt(x,gy)?i:-1;ldX=x;ldY=y;return false;}
+            case MotionEvent.ACTION_MOVE:
+                if(listDrag<0||listDrag>=n)return false;
+                if(!listDragging){if(Math.hypot(x-ldX,y-ldY)<10*dp)return false;listDragging=true;listFling.forceFinished(true);
+                    MotionEvent c=MotionEvent.obtain(e);c.setAction(MotionEvent.ACTION_CANCEL);gestures.onTouchEvent(c);c.recycle();}   // no tap, hold or scroll from this touch
+                dragX=x;dragY=gy;int t=PageGrid.hit(x,gy);if(t>=0&&t<n&&t!=listDrag){a.movePage(listDrag,t);listDrag=t;}
+                invalidate();return true;
+            case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:
+                boolean was=listDragging;listDragging=false;listDrag=-1;if(was){a.savePages();invalidate();}return was;
+            default:return listDragging;}
+    }
     /** Turned: the other set comes up on its own page (configChanges keeps the activity and everything in it). */
     @Override protected void onSizeChanged(int w,int h,int ow,int oh){
         boolean port=h>w;if(port!=a.portrait){a.portrait=port;editing=false;if(a.peek!=null&&a.peek.type==Pages.DASH)a.peek.rows=Pages.rowsFor(a.peek.screen,port);}   // a picked layout stays, placed for the new shape
@@ -153,12 +179,12 @@ final class Board extends View {
         if(gone)awayLabel(c,w,b);   // under the status band on every page
         if(night&&pg.type==Pages.FREE&&a.prefs.getBoolean("dim",false))c.drawColor(0x40000000);
         if(a.shiftNow()&&!editing&&(now/90)%2==0){c.drawColor(0x88000000|D()&0xffffff);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18*dp);p.setColor(D());c.drawRect(0,0,w,h,p);p.setStyle(Paint.Style.FILL);}
-        if(listOpen&&!editing&&!shooting){c.save();c.translate(0,b);List<Pages.Page> l=a.list();String[] n=new String[l.size()],k=new String[l.size()];
-            for(int i=0;i<n.length;i++){n[i]=pageName(l.get(i));k[i]=kind(l.get(i));}
+        if(listOpen&&!editing&&!shooting){c.save();c.translate(0,b);List<Pages.Page> l=a.list();String[] n=new String[l.size()],k=new String[l.size()];boolean[] off=new boolean[n.length];
+            for(int i=0;i<n.length;i++){n[i]=pageName(l.get(i));k[i]=kind(l.get(i));off[i]=l.get(i).off;}
             others=Pages.others(l);String[] on=new String[others.size()],ok=new String[on.length];int pk=-1;
             for(int i=0;i<on.length;i++){Pages.Page o=others.get(i);on[i]=pageName(o);ok[i]=o.type==Pages.DASH?ClusterPicker.DESC[o.screen]:kind(o);
                 if(a.peek!=null&&a.peek.type==o.type&&a.peek.screen==o.screen)pk=i;}
-            PageGrid.draw(c,w,h-b,dp,n,k,a.peek!=null?-1:a.page(),on,ok,pk,listScroll);c.restore();
+            PageGrid.draw(c,w,h-b,dp,n,k,a.peek!=null?-1:a.page(),on,ok,pk,listScroll,listEdit,off,listEdit&&listDragging?listDrag:-1,dragX,dragY);c.restore();
             if(listScroll>PageGrid.maxScroll){listScroll=PageGrid.maxScroll;invalidate();}}   // turned, or a page added: no further than the end
         chrome(c,w,h,now);
     }
@@ -474,9 +500,9 @@ final class Board extends View {
     private void chrome(Canvas c,int w,int h,long now){
         fillInfo(now);
         com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);
-        int n=a.list().size();float fade=1-Math.max(0,Math.min(1,(now-dotsAt-2000)/500f));
+        List<Pages.Page> L=a.list();int n=Pages.onCount(L);float fade=1-Math.max(0,Math.min(1,(now-dotsAt-2000)/500f));   // a dot for each page on (the turns' pages)
         if(n>1&&!editing&&fade>0){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.peek!=null?-1:a.page();
-            for(int i=0;i<n;i++){p.setColor(i==pg?0xffffff|Math.round(255*fade)<<24:0xffffff|Math.round(0x60*fade)<<24);c.drawCircle(x0+i*gap,h-8*dp,(i==pg?4:3)*dp,p);}}
+            for(int i=0,j=0;i<L.size();i++){if(L.get(i).off)continue;p.setColor(i==pg?0xffffff|Math.round(255*fade)<<24:0xffffff|Math.round(0x60*fade)<<24);c.drawCircle(x0+j*gap,h-8*dp,(i==pg?4:3)*dp,p);j++;}}
     }
     private boolean menuHit(float x,float y){return com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
     private boolean gearHit(float x,float y){return !editing&&com.veloster.vehicle.PhoneBar.gearAt(x,y,getWidth(),dp,safe[1]);}
@@ -485,6 +511,7 @@ final class Board extends View {
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
     @Override public boolean onTouchEvent(MotionEvent e){
         Pages.Page pg=a.current();
+        if(listOpen&&listEdit&&dragTouch(e))return true;
         if(onReport()&&!listOpen){float y=e.getY()-bar();float[] L=report.list;   // the drive list scrolls up and down; sideways still turns the page
             switch(e.getActionMasked()){
                 case MotionEvent.ACTION_DOWN:scrolling=false;scrollY0=e.getY();scroll0=report.scroll;break;

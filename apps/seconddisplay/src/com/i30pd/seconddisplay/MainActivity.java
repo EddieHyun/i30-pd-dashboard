@@ -215,11 +215,11 @@ public final class MainActivity extends Activity {
             finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
             Log.i(TAG,"viewshot done");}},after>0?after*1000L:2500);
     }
-    /** --es open edits | settings | settings:N (that group) | menu | pages | level | list (the page grid; list:PX scrolled PX down) | demo | sound | tile | maint:oil (the test path's way into the edit screens). */
+    /** --es open edits | settings | settings:N (that group) | menu | pages | level | list (the page grid; list:PX scrolled PX down; listedit: its 편집) | demo | sound | tile | maint:oil (the test path's way into the edit screens). */
     private void open(Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         board.postDelayed(new Runnable(){public void run(){
-            if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listScroll=o.startsWith("list:")?Float.parseFloat(o.substring(5)):0;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))editsMenu();else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.equals("listedit");board.listScroll=o.startsWith("list:")?Float.parseFloat(o.substring(5)):0;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es carkeep a.zip,b.zip: files/NAME kept as if the phone had fetched them (설정 → 업데이트's list), the last one the
@@ -504,6 +504,12 @@ public final class MainActivity extends Activity {
      *  list shows a screen that is not a favourite). 페이지로 추가 (hold it in ☷) keeps it. */
     Pages.Page peek;
     void peek(Pages.Page p){if(p.type==Pages.DASH)p.rows=Pages.rowsFor(p.screen,portrait);peek=p;board.pageChanged();}
+    /** A page turn (a sideways flick): the next page that is on (Pages.step); from a 다른 화면 layout, back to the page it covered. */
+    void turn(int dir){go(peek!=null?page():Pages.step(list(),page(),dir));}
+    /** ☷ 편집's drag: page from to place to, the page on show kept on show (saved when the finger lifts). */
+    void movePage(int from,int to){List<Pages.Page> l=list();Pages.Page cur=l.get(page());Pages.move(l,from,to);pageAt[portrait?1:0]=l.indexOf(cur);}
+    /** ☷ 편집's 켬 · 끔: the last page on stays on. */
+    void togglePage(int i){if(!Pages.toggle(list(),i)){toast("켠 페이지 1개 이상 필요");return;}savePages();board.invalidate();}
     void go(int p){peek=null;int n=list().size();if(n==0)return;pageAt[portrait?1:0]=((p%n)+n)%n;board.pageChanged();
         prefs.edit().putInt("page_land",pageAt[0]).putInt("page_port",pageAt[1]).apply();}
 
@@ -672,7 +678,7 @@ public final class MainActivity extends Activity {
         dlg(setName()+" 페이지").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
     }
     /** A page into the set at the end; one already there (the same screen, the same edits: Pages.find) is shown instead (owner 2026-12-10). */
-    void add(Pages.Page p){int at=Pages.find(list(),p);if(at>=0){go(at);toast("이미 있음");return;}list().add(p);go(list().size()-1);savePages();}
+    void add(Pages.Page p){int at=Pages.find(list(),p);if(at>=0){Pages.Page o=list().get(at);if(o.off){o.off=false;savePages();}go(at);toast("이미 있음");return;}list().add(p);go(list().size()-1);savePages();}
     void pageActions(final int i){
         final List<Pages.Page> l=list();final Pages.Page p=l.get(i);
         List<String> o=new ArrayList<String>();o.add("이 페이지로 이동");o.add("앞으로 이동 (←)");o.add("뒤로 이동 (→)");o.add("이름 바꾸기");
@@ -680,13 +686,13 @@ public final class MainActivity extends Activity {
         o.add("삭제");
         final String[] it=o.toArray(new String[0]);
         dlg((i+1)+". "+pageName(p)).setItems(it,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String a=it[w];
-            if(a.equals("이 페이지로 이동"))go(i);
+            if(a.equals("이 페이지로 이동")){board.listOpen=false;go(i);}
             else if(a.equals("앞으로 이동 (←)")){Pages.move(l,i,i-1);go(Math.max(0,i-1));savePages();}
             else if(a.equals("뒤로 이동 (→)")){Pages.move(l,i,i+1);go(Math.min(l.size()-1,i+1));savePages();}
             else if(a.equals("이름 바꾸기"))text("이름",p.name,false,new Text(){public void done(String s){p.name=s;savePages();}});
             else if(a.equals("화면 바꾸기"))pickScreen(new Pick(){public void picked(int s){int s0=p.screen;float[][] r0=p.rows;p.screen=s;p.rows=Pages.rowsFor(s,portrait);
                 int at=Pages.find(l,p);if(at>=0){p.screen=s0;p.rows=r0;go(at);toast("이미 있음");return;}board.pageChanged();savePages();}});   // a screen another page shows as it is: that page
-            else if(a.equals("삭제")){if(l.size()<=1){toast("페이지 1개 이상 필요");return;}l.remove(i);go(Math.min(page(),l.size()-1));savePages();}
+            else if(a.equals("삭제")){if(l.size()<=1){toast("페이지 1개 이상 필요");return;}if(!p.off&&Pages.onCount(l)<=1){toast("켠 페이지 1개 이상 필요");return;}l.remove(i);go(Math.min(page(),l.size()-1));savePages();}
         }}).show();
     }
     interface Pick{void picked(int v);}
@@ -775,7 +781,7 @@ public final class MainActivity extends Activity {
     }
     /** A setting changed: the screen's state again, and the rows whose text changed (no reload: the group and scroll stay). */
     void settingsChanged(){board.nightSet=false;applyScreen();if(screen!=null)screen.refresh();}
-    @Override public void onBackPressed(){if(screen!=null&&screen.back())return;super.onBackPressed();}
+    @Override public void onBackPressed(){if(screen!=null&&screen.back())return;if(board!=null&&board.listOpen&&board.listEdit){board.listEdit=false;board.invalidate();return;}super.onBackPressed();}
     /** One group's rows. A row that does nothing in the current state is left out (이 폰 테마 while the car's colours are
      *  followed, 밤 밝기 with 밤에 어둡게 off). */
     private void settingsRows(int g,List<String> it,List<Runnable> ac){

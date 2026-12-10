@@ -74,6 +74,28 @@ public final class SecondDisplayTest {
         List<Pages.Page> one=new java.util.ArrayList<Pages.Page>();one.add(Pages.phone(0));one.add(Pages.phone(0));check(Pages.dedup(one)==1&&one.size()==1,"never empties a set");
     }
 
+    /** ☷ 편집 (owner 2026-12-10): the order dragged is the turns' order and is saved; an off page stays in the list but the
+     *  turns skip it; the last page on cannot go off; both survive a restart (toJson → parse); 켬 · 끔 is not an edit (find). */
+    static void order(){
+        Pages p=Pages.defaults();List<Pages.Page> l=p.land;Pages.Page a=l.get(1),b=l.get(4);
+        Pages.move(l,4,1);check(l.get(1)==b&&l.get(2)==a,"dragged to 2nd: the rest make room");
+        check(Pages.toggle(l,2)&&a.off&&Pages.onCount(l)==l.size()-1,"off");
+        check(Pages.step(l,1,1)==3&&Pages.step(l,3,-1)==1,"the turns skip an off page, both ways");
+        check(Pages.step(l,l.size()-1,1)==0&&Pages.step(l,0,-1)==l.size()-1,"wrapping");
+        check(Pages.step(l,2,1)==3,"from an off page on show: the next on");
+        Pages q=Pages.parse(p.toJson());
+        for(int i=0;i<l.size();i++)check(Pages.key(q.land.get(i)).equals(Pages.key(l.get(i)))&&q.land.get(i).off==l.get(i).off,"order and 끔 kept after a restart: "+i);
+        check(q.dropped==0&&Pages.find(q.land,Pages.phone(1))==2,"an off page is still the same page (Pages.find: 이미 있음, turned on by MainActivity.add)");
+        check(p.toJson().split("\"off\"",-1).length==2&&!Pages.key(a).contains("off"),"only the off page carries off, never in its key");
+        List<Pages.Page> two=new java.util.ArrayList<Pages.Page>();two.add(Pages.phone(0));two.add(Pages.phone(1));
+        check(Pages.toggle(two,0)&&!Pages.toggle(two,1)&&!two.get(1).off,"the last page on cannot go off");
+        check(Pages.toggle(two,0)&&!two.get(0).off,"and back on");
+        check(Pages.step(two,0,1)==1&&Pages.step(two,1,1)==0,"two on: both");
+        two.get(1).off=true;check(Pages.step(two,0,1)==0&&Pages.step(two,0,-1)==0,"one on: stays");
+        Pages all=Pages.parse("{\"land\":[{\"type\":\"phone\",\"screen\":0,\"off\":true},{\"type\":\"phone\",\"screen\":1,\"off\":true}],\"port\":[]}");
+        check(!all.land.get(0).off&&all.land.get(1).off,"a file with every page off: the first one on");
+    }
+
     static void pages(){
         Pages p=Pages.defaults();
         check(p.land.size()==9&&p.port.size()==9,"defaults: 9 landscape, 9 portrait");
@@ -99,6 +121,7 @@ public final class SecondDisplayTest {
             check(Pages.others(new java.util.ArrayList<Pages.Page>()).size()==Pages.PHONE_PAGES+Pages.dashScreens().size(),"an empty set: every phone page and screen");
             check(Pages.others(new java.util.ArrayList<Pages.Page>()).get(0).type==Pages.PHONE,"phone pages first");}
         dedup();
+        order();
         // the tile pages a user makes
         Pages u=Pages.parse("{\"land\":[{\"type\":\"free\",\"name\":\"내 칸\",\"tiles\":[{\"key\":\"차량 속도\",\"x\":0,\"y\":0,\"w\":3,\"h\":3},{\"key\":\"엔진 회전수\",\"x\":3,\"y\":0,\"w\":3,\"h\":3},"
             +"{\"key\":\"부스트 (계산)\",\"kind\":\"graph\",\"x\":6,\"y\":0,\"w\":6,\"h\":3},{\"key\":\"냉각수 온도\",\"x\":0,\"y\":3,\"w\":6,\"h\":3,\"hi\":110},{\"key\":\"배터리 전압\",\"x\":6,\"y\":3,\"w\":6,\"h\":3,\"lo\":11.8}]},"
