@@ -38,7 +38,7 @@ public final class MaintLog {
     }
 
     static final float START_RPM=400,COLD_C=40,HOT_CLUTCH_C=200,LOW_TIRE_PSI=30,HIGH_SPEED=140,HIGH_RPM=4500,HIGH_LOAD=70;
-    static final long NEW_START_MS=180000,DUP_MS=200,GAP_MS=5000,REST_MS=30000,START_V_MS=20000,SAVE_MS=60000;
+    static final long NEW_START_MS=180000,DUP_MS=200,GAP_MS=5000,REST_MS=30000,START_V_MS=20000,SAVE_MS=60000,OIL_WAIT_MS=10000;   // OIL_WAIT_MS: how long a start waits for the oil temperature before judging cold by the coolant
     static final int HISTORY=10;
     static final long SEEN_RUNTIME_S=120,FRESH_BOOT_MS=180000;   // a start counts as seen from the beginning: the engine ran < 2 min, or the head unit came up < 3 min ago
 
@@ -52,7 +52,7 @@ public final class MaintLog {
     private static double startMark=Double.NaN;   // total.movingKm when the open start began (persisted)
     private static float startAmbient=Float.NaN,startOdo=Float.NaN,lastOdo=Float.NaN;
     private static boolean startJudged;
-    private static boolean coolantSeen,moved,startVSeen;
+    private static boolean coldJudged,moved,startVSeen;
     private static float prevOdd=Float.NaN,prevEven=Float.NaN,prevRegen=Float.NaN;
     private static final boolean[] tireLow=new boolean[4],tireSeen=new boolean[4];
     static final float LOW_TIRE_CLEAR=2;   // psi over the limit before a low tyre counts as pumped up again
@@ -61,7 +61,7 @@ public final class MaintLog {
         store=s;saved=s==null?"":s.get("maint_log");String[] all=saved.split("\\|",-1);
         boolean one=all.length==3;   // else the three keys of the first test build (2026-11-28)
         since=s==null?new Usage():Usage.decode(one?all[0]:s.get("maint_since_oil"));total=s==null?new Usage():Usage.decode(one?all[1]:s.get("maint_total"));
-        lastTick=Long.MIN_VALUE;lastSave=Long.MIN_VALUE;lastRpmNow=Long.MIN_VALUE;restFresh=false;restSince=-1;startedAt=-1;coolantSeen=true;moved=false;startVSeen=true;
+        lastTick=Long.MIN_VALUE;lastSave=Long.MIN_VALUE;lastRpmNow=Long.MIN_VALUE;restFresh=false;restSince=-1;startedAt=-1;coldJudged=true;moved=false;startVSeen=true;
         prevOdd=prevEven=prevRegen=Float.NaN;java.util.Arrays.fill(tireLow,false);java.util.Arrays.fill(tireSeen,false);
         String[] o=s==null?new String[0]:(one?all[2]:s.get("maint_open")).split(",");
         lastRpmWall=0;startMark=Double.NaN;startAmbient=Float.NaN;startOdo=lastOdo=Float.NaN;startJudged=false;
@@ -105,7 +105,9 @@ public final class MaintLog {
         float odo=val(s,Telemetry.ODOMETER);if(odo>0&&Float.isNaN(since.odoAtOil))since.odoAtOil=odo;   // no oil record yet: count from here
         if(odo>0&&Float.isNaN(since.odoAtCount))since.odoAtCount=odo;
         if(odo>0){lastOdo=odo;if(Float.isNaN(startOdo)&&!Double.isNaN(startMark))startOdo=odo;}
-        float cool=val(s,2);if(eng&&!coolantSeen&&!Float.isNaN(cool)){coolantSeen=true;if(cool<COLD_C){since.coldStarts++;total.coldStarts++;}}
+        if(eng&&!coldJudged){   // 냉간 시동 (owner 12-10): the oil temperature first (slot 1, ECU 22 E001, as ColdRpm.temp), it can come later than
+            float oil=val(s,1),t=!Float.isNaN(oil)?oil:now-startedAt>=OIL_WAIT_MS?val(s,2):Float.NaN;   // the coolant: OIL_WAIT_MS for it, then the coolant
+            if(!Float.isNaN(t)){coldJudged=true;if(t<COLD_C){since.coldStarts++;total.coldStarts++;}}}
         float amb=val(s,Telemetry.AMBIENT);if(eng&&Float.isNaN(startAmbient)&&!Float.isNaN(amb))startAmbient=amb;
         prevOdd=clutch(val(s,Telemetry.CLUTCH_ODD),prevOdd);prevEven=clutch(val(s,Telemetry.CLUTCH_EVEN),prevEven);
         float regen=val(s,Telemetry.DPF_REGEN);if(!Float.isNaN(regen)){if(regen>0&&!(prevRegen>0)&&!Float.isNaN(prevRegen)){since.dpfRegens++;total.dpfRegens++;}prevRegen=regen;}
@@ -133,7 +135,7 @@ public final class MaintLog {
         startJudged=!Float.isNaN(run)&&run<SEEN_RUNTIME_S||now<FRESH_BOOT_MS;
         float odo=val(s,Telemetry.ODOMETER);startOdo=lastOdo=odo>0?odo:Float.NaN;
         if(restFresh){restFresh=false;if(!Float.isNaN(since.restV))pushRest(since);if(!Float.isNaN(total.restV))pushRest(total);}   // each reading once
-        since.starts++;total.starts++;startMark=total.movingKm;startAmbient=Float.NaN;coolantSeen=false;startVSeen=false;startedAt=now;}
+        since.starts++;total.starts++;startMark=total.movingKm;startAmbient=Float.NaN;coldJudged=false;startVSeen=false;startedAt=now;}
     private static void pushRest(Usage u){float[] h=u.restHistory;int n=Math.min(HISTORY,h.length+1);float[] o=new float[n];
         o[n-1]=u.restV;System.arraycopy(h,h.length-(n-1),o,0,n-1);u.restHistory=o;}
 }
