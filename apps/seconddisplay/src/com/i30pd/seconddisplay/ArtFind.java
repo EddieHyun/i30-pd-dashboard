@@ -19,10 +19,39 @@ final class ArtFind {
         catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
     }
     static final String LYRICS_API="https://lrclib.net/api/search?";
-    /** LRCLIB (no key): the search by title and artist, tags stripped. */
+    /** LRCLIB (no key): the search by title and artist, tags stripped, the artist by its main name (mainName: LRCLIB finds
+     *  nothing for "G-DRAGON (권지용)", 20 for "G-DRAGON"). */
     static String lyricsUrl(String artist,String title){
-        try{return LYRICS_API+"track_name="+java.net.URLEncoder.encode(ArtCache.strip(title),"UTF-8")+"&artist_name="+java.net.URLEncoder.encode(ArtCache.strip(artist),"UTF-8");}
+        try{return LYRICS_API+"track_name="+java.net.URLEncoder.encode(ArtCache.strip(title),"UTF-8")+"&artist_name="+java.net.URLEncoder.encode(mainName(artist),"UTF-8");}
         catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
+    }
+    /** The second search, only when the first had none: LRCLIB's free text (q), the main name and the title; null without
+     *  an artist (the first was by the title alone already). */
+    static String lyricsQuery(String artist,String title){
+        String a=mainName(artist);if(a.isEmpty())return null;
+        try{return LYRICS_API+"q="+java.net.URLEncoder.encode(a+" "+ArtCache.strip(title),"UTF-8");}
+        catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
+    }
+    private static final java.util.regex.Pattern ALIAS=java.util.regex.Pattern.compile("^(.+?)\\s+[(\\[]([^)\\]]+)[)\\]]$");
+    /** The artist without its other-language name in brackets ("G-DRAGON (권지용)", "지드래곤 (G-DRAGON)"): only one after a
+     *  space at the end, so "(G)I-DLE" stays. */
+    static String mainName(String artist){
+        String a=ArtCache.strip(artist);java.util.regex.Matcher m=ALIAS.matcher(a);
+        return m.find()?m.group(1).trim():a;
+    }
+    /** For comparing: the Unicode dashes of some uploads ("G‐Dragon") as '-'. */
+    static String fold(String s){return s.replaceAll("[‐-―−﹘﹣－]","-");}
+    /** How well a result's artist (ka) is the track's (wa), both keyed: 3 the same, 2 one within the other, 1 no artist to
+     *  compare, 0 another; a name in brackets counts as a name too ("지드래곤 (G-Dragon)" is G-DRAGON). */
+    static int artistScore(String ka,String wa){
+        if(wa.isEmpty())return 1;
+        int s=0;for(String x:names(ka))for(String y:names(wa)){if(x.isEmpty()||y.isEmpty())continue;
+            if(x.equals(y))return 3;if(x.contains(y)||y.contains(x))s=2;}
+        return s;
+    }
+    private static String[] names(String a){
+        java.util.regex.Matcher m=ALIAS.matcher(a);
+        return m.find()?new String[]{a,m.group(1).trim(),m.group(2).trim()}:new String[]{a};
     }
     /** The synced lyrics (LRC) of the result that is this track: the title must match, then the artist; with a duration
      *  (seconds, 0 unknown) only within 3 s of it, the closest first. Null when none has synced lyrics (plain lyrics are
@@ -31,16 +60,15 @@ final class ArtFind {
         if(json==null)return null;
         Map<String,Object> j;try{j=com.veloster.vehicle.SettingsBackup.parseJson("{\"r\":"+json+"}");}catch(RuntimeException e){return null;}
         Object rs=j==null?null:j.get("r");if(!(rs instanceof List))return null;
-        String want=ArtCache.key(artist,title);int nl=want.indexOf('\n');if(nl<0)return null;
+        String want=fold(ArtCache.key(artist,title));int nl=want.indexOf('\n');if(nl<0)return null;
         String wa=want.substring(0,nl),wt=want.substring(nl+1);
         String best=null;double score=-1;
         for(Object o:(List<?>)rs){if(!(o instanceof Map))continue;Map<?,?> m=(Map<?,?>)o;
             Object a=m.get("artistName"),t=m.get("trackName"),l=m.get("syncedLyrics"),d=m.get("duration");
             if(!(t instanceof String)||!(l instanceof String)||((String)l).trim().isEmpty()||Boolean.TRUE.equals(m.get("instrumental")))continue;
-            String k=ArtCache.key(a instanceof String?(String)a:"",(String)t);int i=k.indexOf('\n');
+            String k=fold(ArtCache.key(a instanceof String?(String)a:"",(String)t));int i=k.indexOf('\n');
             int ts=alias(k.substring(i+1),wt);if(ts<0)continue;
-            String ka=k.substring(0,i);int as=ka.equals(wa)?3:!wa.isEmpty()&&(ka.contains(wa)||wa.contains(ka))?2:wa.isEmpty()?1:0;
-            if(as==0)continue;
+            int as=artistScore(k.substring(0,i),wa);if(as==0)continue;
             double off=seconds>0&&d instanceof Number?Math.abs(((Number)d).doubleValue()-seconds):0;
             if(seconds>0&&off>3)continue;
             double sc=as*10-off-ts;if(sc>score){score=sc;best=(String)l;}}
@@ -86,16 +114,15 @@ final class ArtFind {
         if(json==null)return null;
         Map<String,Object> j;try{j=com.veloster.vehicle.SettingsBackup.parseJson(json);}catch(RuntimeException e){return null;}
         Object rs=j==null?null:j.get("results");if(!(rs instanceof List))return null;
-        String want=ArtCache.key(artist,title);int nl=want.indexOf('\n');if(nl<0)return null;
+        String want=fold(ArtCache.key(artist,title));int nl=want.indexOf('\n');if(nl<0)return null;
         String wa=want.substring(0,nl),wt=want.substring(nl+1);
         Map<?,?> best=null;int score=0;
         for(Object o:(List<?>)rs){if(!(o instanceof Map))continue;Map<?,?> m=(Map<?,?>)o;
             Object a=m.get("artistName"),t=m.get("trackName"),u=m.get("artworkUrl100");
             if(!(t instanceof String)||!(u instanceof String))continue;
-            String k=ArtCache.key(a instanceof String?(String)a:"",(String)t);int i=k.indexOf('\n');
-            String ka=k.substring(0,i),kt=k.substring(i+1);
-            if(!kt.equals(wt))continue;
-            int s=ka.equals(wa)?3:!wa.isEmpty()&&(ka.contains(wa)||wa.contains(ka))?2:wa.isEmpty()?1:0;
+            String k=fold(ArtCache.key(a instanceof String?(String)a:"",(String)t));int i=k.indexOf('\n');
+            if(!k.substring(i+1).equals(wt))continue;
+            int s=artistScore(k.substring(0,i),wa);
             if(s>score){score=s;best=m;}}
         return best;
     }

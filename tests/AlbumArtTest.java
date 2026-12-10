@@ -12,6 +12,7 @@ import java.util.List;
  *  outlet command (in order, out of order, not an image), the media line only on change, and the MyMusic mode learnt. */
 public final class AlbumArtTest {
     static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    static String lrclib(String n)throws java.io.IOException{return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("tests/data/lrclib",n+".json")),"UTF-8");}
     static byte[] jpeg(int n,int seed){byte[] b=new byte[n];for(int i=0;i<n;i++)b[i]=(byte)(i*31+seed);b[0]=(byte)0xff;b[1]=(byte)0xd8;b[2]=(byte)0xff;return b;}
 
     public static void main(String[] a)throws Exception{
@@ -96,6 +97,21 @@ public final class AlbumArtTest {
         check(ArtFind.pickLyrics(kj,"IU","밤",253)==null,"part of a title: none");
         check(ArtFind.pickLyrics("[{\"artistName\":\"A\",\"trackName\":\"T\",\"syncedLyrics\":null,\"plainLyrics\":\"x\"}]","A","T",0)==null,"plain only: none");
         check(ArtFind.lyricsUrl("Redline","Tollgate (feat. X) - Single").equals("https://lrclib.net/api/search?track_name=Tollgate&artist_name=Redline"),ArtFind.lyricsUrl("Redline","Tollgate (feat. X) - Single"));
+        // 12-10 report: G-DRAGON 'Missing You (feat. 김윤아 of 자우림)'. Real LRCLIB answers (tests/data/lrclib, lyrics replaced by "#id")
+        String gd=lrclib("missing_you_g-dragon"),gdk=lrclib("missing_you_g-dragon_kwonjiyong"),jd=lrclib("missing_you_jidragon"),qgd=lrclib("q_g-dragon_missing_you");
+        String feat="Missing You (feat. 김윤아 of 자우림)";
+        check(ArtFind.lyricsUrl("G-DRAGON (권지용)",feat).equals("https://lrclib.net/api/search?track_name=Missing+You&artist_name=G-DRAGON"),"artist's name in brackets: searched without it (LRCLIB has 0 with it) "+ArtFind.lyricsUrl("G-DRAGON (권지용)",feat));
+        check(gdk.trim().equals("[]"),"LRCLIB: none for G-DRAGON (권지용)");
+        check(ArtFind.mainName("(G)I-DLE").equals("(G)I-DLE")&&ArtFind.mainName("지드래곤 (G-DRAGON)").equals("지드래곤"),"only a name in brackets at the end goes");
+        for(String ar:new String[]{"G-DRAGON","G-Dragon","g-dragon","G‐DRAGON","G-DRAGON (권지용)","G-DRAGON, 김윤아","G-DRAGON feat. 김윤아"})
+            for(int sec:new int[]{0,207,209,226})check(ArtFind.pickLyrics(gd,ar,feat,sec)!=null,"found: "+ar+" "+sec+" s");
+        String l226=ArtFind.pickLyrics(gd,"G-DRAGON",feat,226);check(l226!=null&&l226.matches("(?s).*#(4798765|3364932|3364931|13052576|29064465)\n.*"),"the length picks a 226 s version");
+        check(ArtFind.pickLyrics(gd,"G-DRAGON",feat,180)==null,"no version within 3 s: none");
+        check(ArtFind.pickLyrics(jd,"지드래곤 (G-DRAGON)",feat,207)!=null&&ArtFind.pickLyrics(jd,"지드래곤",feat,207)!=null,"Korean name: its own uploads");
+        check(ArtFind.pickLyrics(jd,"G-DRAGON",feat,207)==null,"Korean uploads for an English name: none (the plain one is '지드래곤 (G-Dragon)')");
+        check(ArtFind.artistScore("지드래곤 (g-dragon)","g-dragon")==3&&ArtFind.artistScore("g-dragon","g-dragon (권지용)")==3&&ArtFind.artistScore("tina turner","g-dragon")==0,"either name in brackets counts");
+        check(ArtFind.lyricsQuery("G-DRAGON (권지용)",feat).equals("https://lrclib.net/api/search?q=G-DRAGON+Missing+You")&&ArtFind.lyricsQuery("",feat)==null,"second search: free text, none without an artist");
+        check(ArtFind.pickLyrics(qgd,"G-DRAGON",feat,207)!=null&&ArtFind.pickLyrics(qgd,"BIGBANG",feat,207)==null,"the free-text answer: picked by the same rules");
         byte[] lb=lrc.getBytes("UTF-8");List<String> lp=ArtFind.parts("lyr","moonbird\ncoastline drive",lb);
         r=null;for(String p:lp)r=CarOutlet.command(p);check(r.contains("\"ack\":\"lyr\"")&&r.contains("\"ok\":true"),r);
         Object[] gl=CarOutlet.lyrIn.poll();check(gl!=null&&((com.veloster.vehicle.Lrc)gl[1]).at.length==5,"lyrics assembled on the car");
