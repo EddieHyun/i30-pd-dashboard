@@ -1,0 +1,59 @@
+import com.veloster.vehicle.SettingsLayout;
+import com.veloster.vehicle.SpeedChime;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+/** 설정 3단계 (owner 12-10, car_settings_audit): the sound sheet (a grid, a tap plays and picks, 완료 closes) instead of
+ *  stepping through 25 sounds; 엔진 사운드's 고급 fold with 출력 경로 left in view; short choices side by side; 켬 / 끔 as a switch. */
+public final class SettingsSheetTest {
+    private static int checks;
+    private static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
+    static String src(String f)throws Exception{return new String(Files.readAllBytes(Paths.get("shared/src/com/veloster/vehicle/"+f)),StandardCharsets.UTF_8);}
+    public static void main(String[] a)throws Exception{
+        int S=SettingsLayout.SPICK;
+        int[] lens={SettingsLayout.BEEP_SOUNDS.length,SettingsLayout.BEEP_SOUNDS.length+1,SettingsLayout.BEEP_SOUNDS.length+1,SettingsLayout.BEEP_SOUNDS.length+1,SpeedChime.NAMES.length,SettingsLayout.SOUND_ENGINES.length};
+        for(int t=0;t<lens.length;t++){SettingsLayout.spick=t;
+            check(SettingsLayout.spickCount(t)==lens[t]&&SettingsLayout.count(S)==lens[t]+1,"sheet "+t+": every sound, then 완료");
+            float w=SettingsLayout.itemW(S),h=SettingsLayout.itemH(S);
+            check(h>=40&&w>=120,"sheet "+t+" tiles big enough to tap ("+w+" x "+h+")");
+            for(int i=0;i<SettingsLayout.count(S);i++){float l=SettingsLayout.left(S,i),tp=SettingsLayout.top(S,i);
+                check(l>=SettingsLayout.PANE_L&&l+w<=SettingsLayout.PANE_R+0.01f&&tp>=SettingsLayout.TOP+SettingsLayout.TITLE_H&&tp+h<=SettingsLayout.BOTTOM+0.01f,"sheet "+t+" tile "+i+" inside the pane, under its title");
+                check(SettingsLayout.item(S,l+w/2,tp+h/2)==i,"sheet "+t+" tile "+i+" hits itself");}}
+        SettingsLayout.spick=-1;
+        String v=src("VehicleDash.java"),r=src("PitRenderer.java");
+        // no more stepping through the lists: the rows open the sheet
+        check(!v.contains("beepSound=(beepSound+1)")&&!v.contains("SpeedChime.sound=(SpeedChime.sound+1)")&&!v.contains("soundEngine=(soundEngine+1)")&&!v.contains("downSounds[dk]+1>="),"알림음 종류 · 맞춤 소리 · 차임 소리 · 엔진: no stepping");
+        for(String k:new String[]{"SPK_BEEP","SPK_CHIME","SPK_ENGINE","SPK_DOWN1+i-SettingsLayout.FX_DOWN1"})check(v.contains("SettingsLayout.spick=SettingsLayout."+k),"a row opens sheet "+k);
+        check(v.contains("if(i>=SettingsLayout.spickCount(t))SettingsLayout.spick=-1;"),"완료 closes the sheet");
+        check(v.contains("private void closeSettingsNow(){")&&v.substring(v.indexOf("private void closeSettingsNow(){")).split("\n")[0].contains("SettingsLayout.spick=-1"),"closing 설정 closes the sheet");
+        check(v.contains("SettingsLayout.spick<0&&SettingsLayout.scrolls(settingsCat)"),"a drag on the sheet does not scroll the pane under it");
+        // a tap on a sound plays it with the same channel and volume as before
+        check(v.contains("beepSound=i;e.putInt(\"shift_beep_sound\",beepSound);beep.play(")&&v.contains("SpeedChime.sound=i;e.putInt(\"speed_chime_sound\",i);beep.playChime("),"a sound plays when picked, same keys");
+        // 고급: 출력 경로 stays in view (owner 12-10), every row once, the trial rows folded
+        boolean[] seen=new boolean[SettingsLayout.SOUND_ADV+1];
+        for(int x:SettingsLayout.SOUND_MAIN){check(!seen[x],"row "+x+" once");seen[x]=true;}
+        for(int x:SettingsLayout.SOUND_MORE){check(!seen[x],"row "+x+" once");seen[x]=true;}
+        for(int x=0;x<seen.length;x++)check(seen[x],"엔진 사운드 row "+x+" shown or under 고급");
+        check(SettingsLayout.SOUND_MAIN[1]==SettingsLayout.SOUND_ROUTE&&SettingsLayout.SOUND_MAIN[SettingsLayout.SOUND_MAIN.length-1]==SettingsLayout.SOUND_ADV,"출력 경로 in view, 고급 last");
+        for(int x:new int[]{SettingsLayout.SOUND_LEAD,SettingsLayout.SOUND_FAST,SettingsLayout.SOUND_TURBO,SettingsLayout.SOUND_BOV,SettingsLayout.SOUND_POP_LEN,SettingsLayout.SOUND_LIMITER,SettingsLayout.SOUND_CRACK,SettingsLayout.SOUND_BUBBLE,SettingsLayout.SOUND_REV}){
+            boolean in=false;for(int y:SettingsLayout.SOUND_MORE)in|=y==x;check(in,"row "+x+" under 고급");}
+        if(SettingsLayout.ENGINE_SOUND){SettingsLayout.soundAdv=false;check(SettingsLayout.count(SettingsLayout.SOUND)==SettingsLayout.SOUND_MAIN.length,"folded");
+            SettingsLayout.soundAdv=true;check(SettingsLayout.count(SettingsLayout.SOUND)==SettingsLayout.SOUND_MAIN.length+SettingsLayout.SOUND_MORE.length,"open");
+            for(int p=0;p<SettingsLayout.count(SettingsLayout.SOUND);p++)check(SettingsLayout.row(SettingsLayout.SOUND,p)>=0,"place "+p+" has a row");
+            SettingsLayout.soundAdv=false;}
+        check(SettingsLayout.row(SettingsLayout.FX,3)==3,"other panes: the place is the row");
+        // short choices side by side: each cell hits itself, clear of the name
+        for(int n=2;n<=4;n++){check(SettingsLayout.segL(n,0)>=SettingsLayout.PANE_L+240,n+" cells leave the name room");
+            for(int k=0;k<n;k++)check(SettingsLayout.segHit(SettingsLayout.segL(n,k)+SettingsLayout.SEG_W/2,n)==k,n+" cells: cell "+k);
+            check(SettingsLayout.segHit(SettingsLayout.segL(n,0)-2,n)==-1,n+" cells: the name is no cell");}
+        check(SettingsLayout.SEG_H>=32,"cells big enough to tap");
+        // 켬 / 끔 is a switch, the frame only for a chosen tile; the floating column too
+        check(r.contains("if(sw<0&&!noSw&&(\"켬\".equals(value)||\"끔\".equals(value)))")&&r.contains("if(sw>=0||seg!=null)sel=false;"),"켬 / 끔 rows draw a switch, no frame");
+        check(!r.contains("UiText.t(\"플로팅\")+\"  \"+UiText.t(")&&!r.contains("UiText.t(\"음악 띠\")+\"  \"+UiText.t(")&&!r.contains("UiText.t(\"계기판 따라\")+\"  \"+UiText.t("),"floating: name and a switch, not '이름 켬'");
+        // drawing allocates nothing new (ENGINE_UI_RULES 3-4): the switch reuses its RectF
+        String sw=r.substring(r.indexOf("private void drawSwitch("),r.indexOf("private void stepButton("));
+        check(!sw.contains("new "),"switch, choices and the floating switch allocate nothing");
+        System.out.println("PASS "+checks+" settings sheet checks");
+    }
+}

@@ -386,7 +386,7 @@ public final class UiText {
         EN.put("계기 + 목록","Dial + list");
         EN.put("계기 묶음","Dials");
         EN.put("계기판","Dashboard");
-        EN.put("계기판 따라","Follow the screen");
+        EN.put("계기판 따라","Match screen");
         EN.put("계기판 따라 = 지금 계기판 화면의 스킨 (스킨이 없는 화면은 기본)","Follow the screen = the skin of the dashboard screen (Default where it has none)");
         EN.put("계기판 따라: 지금 계기판 화면과 같은 스킨","Follow the screen: the same skin as the dashboard screen");
         EN.put("계기판 신호 이상","Instrument cluster signal fault");
@@ -405,6 +405,7 @@ public final class UiText {
         EN.put("계단 회전 곡선","Stepped rev curve");
         EN.put("계속","Continue");
         EN.put("계속 누르기","Keep holding");
+        EN.put("고급","Advanced");
         EN.put("고급유","Premium");
         EN.put("고딕","sans");
         EN.put("고른 값 게이지","Your chosen gauges");
@@ -2093,6 +2094,7 @@ public final class UiText {
         EN.put("지남","Past");
         EN.put("지령 위치 도달 불가","Commanded position not reachable");
         EN.put("지연 보정","Latency compensation");
+        EN.put("지연 보정 · 반응 속도 · 터보 · 시험 줄","Lag fix · response · turbo · trial rows");
         EN.put("지우기","Clear");
         EN.put("지우기는 차가 멈춰 있을 때만 됩니다. 고장이 그대로면 코드는 다시 생깁니다. 에어백 코드는 정비소에서 지우세요.","Clearing works only while the car is standing. A fault that is still there sets its code again. Have airbag codes cleared at a workshop.");
         EN.put("지울 시험 기록 없음","No test records to clear");

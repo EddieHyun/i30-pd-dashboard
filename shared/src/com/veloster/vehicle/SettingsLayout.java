@@ -25,6 +25,13 @@ public final class SettingsLayout {
     public static final int PICK=DONE+1;
     /** Not a category: 진단's 개발자 항목 pane (the DEV_* rows). */
     public static final int DEV=PICK+1;
+    /** Not a category: the sound grid sheet (12-10) over 알림음 / 엔진 사운드, for spick's list; its last tile is 완료. */
+    public static final int SPICK=DEV+1;
+    /** The list the sheet shows (-1 none): 알림음 종류, 1·2·3단 아래 맞춤 소리 (끔 first), 차임 소리, 엔진. Set by VehicleDash. */
+    public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_ENGINE=5;
+    public static volatile int spick=-1;
+    /** Sounds in list t, without 완료. */
+    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_ENGINE?SOUND_ENGINES.length:0;}
     /** RPM pane rows (the numbers, 12-10): 변속 목표 and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
      *  (ColdRpm) on / off and its limit with − and +, then (POWER_ON) 레이스 파워 밴드 and RPM 바 토크 음영 from 주행 모드. */
     public static final int RPM_SHIFT=0,RPM_RED=1,RPM_COLD=2,RPM_COLD_RPM=3,RPM_POWER=SettingsLayout.POWER_ON?4:-1,RPM_BARS=SettingsLayout.POWER_ON?5:-1;   // qualified: POWER_ON is declared below
@@ -59,6 +66,13 @@ public final class SettingsLayout {
      *  팝 연발 길이 (the overrun pop window, 100 % = as before), 리미터 · 변속 크랙 · 다운시프트 버블 (0 % = off), and the
      *  REV row, held down to hear the engine sound revving while parked (RevPreview). */
     public static final int SOUND_STEP_LAST=SOUND_BUBBLE;
+    /** 엔진 사운드 shows SOUND_MAIN (출력 경로 stays in it, owner 12-10), its last row 고급 (SOUND_ADV) opens SOUND_MORE under it. */
+    public static final int SOUND_ADV=SOUND_REV+1;
+    public static final int[] SOUND_MAIN={SOUND_ON,SOUND_ROUTE,SOUND_ENGINE,SOUND_EXHAUST,SOUND_VOLUME,SOUND_MIX,SOUND_POP,SOUND_YIELD,SOUND_BOOST,SOUND_ADV},
+        SOUND_MORE={SOUND_LEAD,SOUND_FAST,SOUND_TURBO,SOUND_BOV,SOUND_POP_LEN,SOUND_LIMITER,SOUND_CRACK,SOUND_BUBBLE,SOUND_REV};
+    public static volatile boolean soundAdv;
+    /** The row at position p of pane cat: 엔진 사운드 maps through SOUND_MAIN / SOUND_MORE, the rest are their positions. */
+    public static int row(int cat,int p){if(cat!=SOUND||!ENGINE_SOUND||p<0)return p;return p<SOUND_MAIN.length?SOUND_MAIN[p]:p-SOUND_MAIN.length<SOUND_MORE.length?SOUND_MORE[p-SOUND_MAIN.length]:-1;}
     /** 안내·통화 양보 (SoundYield.OFF, DUCK, STOP) and 속도 따라 키우기 (SoundYield.speedBoost levels 0..3). */
     public static final String[] SOUND_YIELDS={"끔","안내 때 줄이기","안내 때 멈추기"},SOUND_BOOSTS={"끔","약 (+3 dB)","중 (+6 dB)","강 (+9 dB)"};
     /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click and speed chime; the shift and downshift beeps keep FX_BEEP_VOL. */
@@ -135,16 +149,24 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_LYR_COLOR+1;case RPM:return POWER_ON?RPM_BARS+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_REV+1:1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_LYR_COLOR+1;case RPM:return POWER_ON?RPM_BARS+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
-    public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
-    private static float paneTop(int cat){return cat==PICK?TOP+TITLE_H:TOP;}
+    public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE?3:4):cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
+    private static float paneTop(int cat){return cat==PICK||cat==SPICK?TOP+TITLE_H:TOP;}
     private static int rows(int cat){return (count(cat)+cols(cat)-1)/cols(cat);}
     public static float itemW(int cat){int n=cols(cat);return (PANE_R-PANE_L-GAP*(n-1))/n;}
     /** The 엔진 사운드 and 알림음 panes (long, with − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */
     public static final float SOUND_ROW_H=56;
     public static boolean rowScroll(int cat){return cat==SOUND||cat==FX;}
+    /** Short choices side by side at a row's right (12-10): n cells SEG_W wide; segHit is the cell under x, or -1. */
+    public static final float SEG_W=84,SEG_H=34;
+    public static float segL(int n,int k){return PANE_R-16-(n-k)*SEG_W;}
+    public static int segHit(float x,int n){float a=segL(n,0);if(x<a||x>=a+n*SEG_W)return -1;return (int)((x-a)/SEG_W);}
+    /** 끔 / 계기판 / 항상 (변속 알림음, 엔진 사운드), 앨범 아트 / 테마 (음악 화면 색). */
+    public static final String[] TRI={"끔","계기판","항상"},LYR_COLORS={"앨범 아트","테마"};
+    /** A switch at a row's right: SW_W x SW_H. */
+    public static final float SW_W=46,SW_H=26;
     /** A row with a value, − and + (and the [기본값] chip while changed). */
     public static boolean stepRow(int cat,int i){return cat==RPM&&(i==RPM_SHIFT||i==RPM_RED||i==RPM_COLD_RPM)
         ||cat==SOUND&&i>=SOUND_VOLUME&&i<=SOUND_STEP_LAST||cat==FX&&(i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL);}
