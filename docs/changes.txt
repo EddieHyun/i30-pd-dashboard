@@ -195,6 +195,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.70] 2026-12-10
+배터리 % 숫자를 아이콘 안에 | Battery percent inside the icon
+채움 색: 많음 초록 · 50 % 이하 주황 · 20 % 이하 빨강 | Fill: green, amber at 50 %, red at 20 %
+충전 중 번개 표시 그대로 | Charging bolt kept
+
 [phone 0.69] 2026-12-10
 가사 찾기: 가수 이름 괄호 별명 · 다른 하이픈도 | Lyrics: artist names with a bracketed alias, other dashes
 못 찾으면 한 번 더 넓게 검색 | Lyrics: one wider search when none found
