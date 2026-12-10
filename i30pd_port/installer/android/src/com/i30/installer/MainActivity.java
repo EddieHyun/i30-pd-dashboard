@@ -683,7 +683,11 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 Thread.sleep(1000);
             }
         } finally { unregisterReceiver(rcv); }
-        throw new Flow.Stop(notFound(anyDevice, anyAdb));
+        String m = notFound(anyDevice, anyAdb);
+        // the log box shows only its last lines under all the buttons: the checklist also as a window
+        runOnUiThread(() -> { if (!isFinishing()) new AlertDialog.Builder(this).setMessage(m)
+                .setPositiveButton(t("닫기", "Close"), null).setNeutralButton("기록 보내기", (d, w) -> report()).show(); });
+        throw new Flow.Stop(m);
     }
 
     /** The timeout screen: what the phone saw, then a short checklist (the Samsung lines: One UI blocks USB while locked, and Auto
