@@ -5,8 +5,8 @@ import java.io.OutputStream;
 
 /** 데이터 엔진 6단계: an outlet for screens outside the head unit (the car Pi, or a phone, over adb:
  *  `adb forward tcp:7310 localabstract:i30pd_engine`, then read lines from 127.0.0.1:7310). Each client gets
- *  {"labels":[...]} and then CarEngine.state as one JSON line, each new one as the engine publishes it (kick: ~12 a second,
- *  the hscan rate, never more) and only when it changed; the other lines are looked at every 1000/HZ ms.
+ *  {"labels":[...]} and then CarEngine.state as one JSON line, each new one as the engine publishes it (kick: ~18-21 a second,
+ *  the engine tick on the car 2026-12-09, never more) and only when it changed; the other lines are looked at every 1000/HZ ms.
  *  Off unless /sdcard/i30pd_engine_out exists when the tick starts; the socket (a local one: the app needs no INTERNET
  *  permission, nothing listens on the network) is VehicleDash.outlet's. Reads the published state only. */
 public final class CarOutlet {
@@ -16,13 +16,31 @@ public final class CarOutlet {
     public static volatile boolean open;
 
     /** The state as one JSON line (no newline). Signal values in Telemetry.LABELS order, null when not valid. */
-    public static String json(CarEngine.CarState s){
-        StringBuilder b=new StringBuilder(1200).append("{\"seq\":").append(s.seq).append(",\"at\":").append(s.at)
+    public static String json(CarEngine.CarState s){StringBuilder b=new StringBuilder(1200);json(b,s);return b.toString();}
+    static void json(StringBuilder b,CarEngine.CarState s){
+        b.append("{\"seq\":").append(s.seq).append(",\"at\":").append(s.at)
             .append(",\"fuel\":\"").append(s.profile.fuel).append("\",\"trans\":\"").append(s.profile.trans)
             .append("\",\"shift\":").append(s.cue.shift).append(",\"leds\":").append(s.cue.leds).append(",\"downs\":").append(s.downs).append(",\"v\":[");
         for(int i=0;i<s.samples.length;i++){if(i>0)b.append(',');Telemetry.Sample x=s.samples[i];
             if(x==null||!x.valid||Float.isNaN(x.value)||Float.isInfinite(x.value))b.append("null");else b.append(Telemetry.displayValue(i,x.value));}
-        return b.append("]}").toString();
+        b.append("]}");
+    }
+    /** One client's state line, built in place (2026-12-10): the line goes out ~20 times a second, and a new StringBuilder,
+     *  String, line+"\n" and getBytes each time was ~3 KB of garbage per line for the head unit's collector. Same bytes as
+     *  send(out,json(s)); the line is ASCII (numbers, enum names), anything else goes the UTF-8 way. */
+    static final class Line{
+        private final StringBuilder b=new StringBuilder(1200);private byte[] bytes=new byte[1200];
+        /** The line with its newline into bytes(); its length. */
+        int fill(CarEngine.CarState s){
+            b.setLength(0);json(b,s);b.append('\n');int n=b.length();if(bytes.length<n)bytes=new byte[n+256];
+            for(int i=0;i<n;i++){char c=b.charAt(i);if(c>=0x80)return -1;bytes[i]=(byte)c;}
+            return n;
+        }
+        byte[] bytes(){return bytes;}
+        void send(OutputStream out,CarEngine.CarState s)throws IOException{
+            int n=fill(s);if(n<0){CarOutlet.send(out,b.substring(0,b.length()-1));return;}
+            synchronized(out){out.write(bytes,0,n);out.flush();}
+        }
     }
     public static String labels(){
         StringBuilder b=new StringBuilder("{\"labels\":[");
@@ -188,7 +206,7 @@ public final class CarOutlet {
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
         int ts=-1,ms=-1,ps=-1,ds=-1;
-        Thread rx=null;final Client me=new Client();clients.incrementAndGet();
+        Thread rx=null;final Client me=new Client();final Line line=new Line();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
                 while((l=readLine(r,buf))!=null){String a=command(l,me);if(a!=null)send(out,a);}}
@@ -204,7 +222,7 @@ public final class CarOutlet {
                 if(mediaSeq!=ds){ds=mediaSeq;String l=media;if(l!=null)send(out,l);}   // the track now
                 for(String r;(r=me.q.poll())!=null;)send(out,r);
                 for(String r;(r=replies.poll())!=null;)send(out,r);
-                if(s!=null&&s.seq!=sent){sent=s.seq;send(out,json(s));last=now;}
+                if(s!=null&&s.seq!=sent){sent=s.seq;line.send(out,s);last=now;}
                 else if(now-last>=1000){send(out,"{\"hb\":"+(s==null?0:s.at)+"}");last=now;}   // the client tells a quiet engine from a lost link
                 if(in!=null&&!upSent&&(sent!=-1||now-t0>=1000)){upSent=true;send(out,BtUpdate.status());}   // 차 업데이트 (a client that talks back): this app's build and a transfer's state, after the first state line
                 synchronized(WAKE){CarEngine.CarState n=CarEngine.state;   // asleep until the next state (kick) or 1000/HZ ms for the rest and the heartbeat

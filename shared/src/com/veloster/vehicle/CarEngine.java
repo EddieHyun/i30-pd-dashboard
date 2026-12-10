@@ -20,7 +20,8 @@ public final class CarEngine {
     /** When the tick runs (2026-12-05): as the car's data arrives, not on a 50 ms timer. The head unit hands hscan on as one block
      *  of every signal about every 81 ms (740 a minute in the car log), so a 50 ms timer ticked 20 times a second for 12 new
      *  values and a value waited ~25 ms on average for the next tick. Now a decoded block asks for a tick (arrive), never two
-     *  closer than MIN_GAP_MS (a block split over two socket reads asks twice), and without any block (no hscan: engine off,
+     *  closer than MIN_GAP_MS (a block split over two socket reads asks twice: 1000-1190 ticks a minute on the car 2026-12-09,
+     *  kept for the narrower gaps, owner 12-10), and without any block (no hscan: engine off,
      *  another car, the host) a fallback ticks every FALLBACK_MS, inside STALE_MS so the screens keep drawing the state.
      *  Pure Java and thread safe: arrive() on the hscan decoder thread, ticked() and the fallback on the engine thread. */
     public static final class Pace {

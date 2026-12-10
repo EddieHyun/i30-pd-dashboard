@@ -242,11 +242,19 @@ final class FloatMusic {
     private static void glyph(Canvas c,float x,float y,float s,boolean play,int col){p.setStyle(Paint.Style.FILL);p.setColor(col);
         if(play){android.graphics.Path a=new android.graphics.Path();a.moveTo(x,y-s);a.lineTo(x+s*1.6f,y);a.lineTo(x,y+s);a.close();c.drawPath(a,p);}
         else{c.drawRect(x,y-s,x+s*.55f,y+s,p);c.drawRect(x+s*.95f,y-s,x+s*1.5f,y+s,p);}}
-    /** s, or as much of it as fits in max followed by an ellipsis. */
-    static String fit(String s,float size,Typeface f,float max){if(max<=0)return "";if(width(s,size,f)<=max)return s;
-        int lo=0,hi=s.length();while(lo<hi){int m=(lo+hi+1)/2;if(width(s.substring(0,m)+"…",size,f)<=max)lo=m;else hi=m-1;}
+    /** s, or as much of it as fits in max followed by an ellipsis. Kept (2026-12-10): the 가사 shape fits the title, artist
+     *  and names every frame, and a long title's search was ~14 measureText a frame (FloatCostTest MEASURE_MAX 3); UI thread only. */
+    static String fit(String s,float size,Typeface f,float max){if(max<=0)return "";
+        for(int i=0;i<16;i++)if(ff[i]==f&&fz[i]==size&&fm[i]==max&&s.equals(fs[i]))return fr[i];
+        String r=cut(s,size,f,max);int i=fn;fn=(i+1)&15;fs[i]=s;ff[i]=f;fz[i]=size;fm[i]=max;fr[i]=r;return r;}
+    private static final String[] fs=new String[16],fr=new String[16];private static final Typeface[] ff=new Typeface[16];
+    private static final float[] fz=new float[16],fm=new float[16];private static int fn;
+    private static String cut(String s,float size,Typeface f,float max){if(width(s,size,f)<=max)return s;
+        p.setTypeface(f);p.setTextSize(size);   // the search's pieces measured as they are, not kept in widths
+        int lo=0,hi=s.length();while(lo<hi){int m=(lo+hi+1)/2;if(NumText.width(s.substring(0,m)+"…",p)<=max)lo=m;else hi=m-1;}
         return lo==0?"…":s.substring(0,lo).trim()+"…";}
     private static void text(Canvas c,String s,float x,float y,float size,int color,Paint.Align a,Typeface face){
         p.setStyle(Paint.Style.FILL);p.setTypeface(face);p.setTextSize(size);p.setTextAlign(a);p.setColor(color);NumText.draw(c,s,x,y,p);}
-    private static float width(String s,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return NumText.width(s,p);}
+    private static final NumText.Memo widths=new NumText.Memo();   // the UI thread only, like p
+    private static float width(String s,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return widths.width(s,p);}
 }
