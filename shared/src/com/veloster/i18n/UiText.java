@@ -2422,6 +2422,7 @@ public final class UiText {
         EN.put("최고 속도","Top speed");
         EN.put("최고 온도","Max temp");
         EN.put("최고 횡G","Peak lat G");
+        EN.put("최근 10초","Last 10 s");
         EN.put("최근 2분","Last 2 min");
         EN.put("최근 30초","Last 30 s");
         EN.put("최근 5개 버전","The last five versions");
@@ -2618,6 +2619,7 @@ public final class UiText {
         EN.put("테마 따라","Theme");
         EN.put("테스트","Test");
         EN.put("텔레매틱스와 통신 끊김","Lost communication with telematics");
+        EN.put("텔레메트리","Telemetry");
         EN.put("토크","Torque");
         EN.put("토크 (계산)","Torque (calc.)");
         EN.put("토크 농담 학습","torque shade learned");

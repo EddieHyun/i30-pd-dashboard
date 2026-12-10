@@ -190,6 +190,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.63] 2026-12-10
+새 화면 텔레메트리: 스티어링 휠 · 페달 · 차 반응 | New Telemetry page: wheel, pedals, the car's answer
+브레이크 · 가속 페달 막대 (실제 배치) | Brake and accelerator bars, as in the car
+최근 10초 그래프 (재생 위치에 맞춤) | Last 10 s graph, in step with the replay
+
 [phone 0.62] 2026-12-10
 기록 재생 바: 끌어서 원하는 시점으로 · 일시정지 · 배속 | Replay bar: drag to any moment, pause, speed
 재생 위치 / 길이 · 기록 당시 시각 · 용량 | Position / length, time recorded, size

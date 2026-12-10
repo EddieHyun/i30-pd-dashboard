@@ -147,9 +147,9 @@ public final class SecondDisplayTest {
 
     static void pages(){
         Pages p=Pages.defaults();
-        check(p.land.size()==9&&p.port.size()==9,"defaults: 9 landscape, 9 portrait");
-        for(int k=0;k<4;k++)check(p.land.get(k).type==Pages.PHONE&&p.land.get(k).screen==k&&p.port.get(k).type==Pages.PHONE&&p.port.get(k).screen==k,"주행 · 성능 · 상태 · 리포트 first");
-        check(p.land.get(4).screen==0&&p.land.get(4).type==Pages.DASH,"then the dashboard's, 세로's order (one list)");
+        check(p.land.size()==10&&p.port.size()==10,"defaults: 10 landscape, 10 portrait");
+        for(int k=0;k<5;k++)check(p.land.get(k).type==Pages.PHONE&&p.land.get(k).screen==k&&p.port.get(k).type==Pages.PHONE&&p.port.get(k).screen==k,"주행 · 성능 · 상태 · 리포트 · 텔레메트리 first");
+        check(p.land.get(5).screen==0&&p.land.get(5).type==Pages.DASH,"then the dashboard's, 세로's order (one list)");
         for(int i=0;i<p.land.size();i++)check(p.land.get(i).screen==p.port.get(i).screen&&p.land.get(i).type==p.port.get(i).type,"defaults: one list "+i);
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))check(pg.type!=Pages.FLOAT,"no floating page (owner 2026-12-08)");
         // a set saved with a floating page: dropped quietly when read, the rest kept; 리포트 added once after the phone's pages
@@ -164,6 +164,7 @@ public final class SecondDisplayTest {
         Pages g2=Pages.parse("{\"land\":[{\"type\":\"game\",\"screen\":2}],\"port\":[{\"type\":\"game\",\"screen\":2}]}");
         check(g2.port.size()==Pages.defaults().port.size()&&!gm.toJson().contains("game")&&!g2.toJson().contains("game"),"a set of only game pages falls back to the defaults");
         check(Pages.addReport(flo.land)&&flo.land.get(1).type==Pages.PHONE&&flo.land.get(1).screen==Pages.REPORT&&!Pages.addReport(flo.land),"리포트 added once, after the phone pages");
+        check(Pages.addPhone(flo.land,Pages.TELEMETRY)&&flo.land.get(2).screen==Pages.TELEMETRY&&!Pages.addPhone(flo.land,Pages.TELEMETRY),"텔레메트리 added once, after 리포트");
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))check(pg.type!=Pages.FREE,"no tile page by default");
         cuts(p);
         for(int s:Pages.dashScreens())check(s!=31,"no empty number: "+s);
@@ -241,7 +242,7 @@ public final class SecondDisplayTest {
         // the car's header (tabs, clock, its buttons: y 0-52) never on the phone, under its own 상단바 (owner 2026-12-09: two bars)
         for(int s:Pages.dashScreens())for(boolean port:new boolean[]{false,true})for(float[] o:Pages.cut(s==com.veloster.vehicle.ClusterPicker.NEON_DRIVE?null:Pages.rowsFor(s,port),port?1080:2400,port?2000:950,150,Pages.tileSize(Pages.tileLayout(s))))
             check(o[8]==0||o[1]>=Pages.HEADER,"screen "+s+(port?" portrait":" landscape")+": no car header, a piece from y "+o[1]);   // fills: a 1 px column at x 0 (the background)
-        Pages q=Pages.parse(p.toJson());check(q.port.get(5).rows.length==7&&q.port.get(5).rows[1][0]==.7f,"rows kept in JSON");
+        Pages q=Pages.parse(p.toJson());check(q.port.get(6).rows.length==7&&q.port.get(6).rows[1][0]==.7f,"rows kept in JSON");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"dash\",\"screen\":3,\"rows\":[[1,0,0,\"x\",10,5],[0,1,1,1,1],[1,2]]}]}");
         check(o.port.get(3).rows.length==1&&o.port.get(3).rows[0].length==5&&o.port.get(3).rows[0][3]==0,"bad rows: a stray number dropped, share 0 or too short skipped");
     }

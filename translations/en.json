@@ -2826,5 +2826,7 @@
   "교체": "Replaced",
   "값이 오면 하루 한 번 저장": "Saved once a day when values arrive",
   "하루 한 번 · 1 % 바뀔 때 저장": "Saved once a day · on a 1 % change",
-  "클러치 잔량": "Clutch life"
+  "클러치 잔량": "Clutch life",
+  "최근 10초": "Last 10 s",
+  "텔레메트리": "Telemetry"
 }

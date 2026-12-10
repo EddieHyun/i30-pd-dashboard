@@ -9,8 +9,10 @@ import android.graphics.Typeface;
  *  G circle, MAX lines from Telemetry.Peak and DriveStats) laid out for the phone's own shape, any ratio, edge to edge: drawn
  *  in units where the short side is 480. Draws the published state only (CarEngine.state, CarEngine.stats). */
 public final class PhonePage extends ClusterKit {
-    public static final int DRIVE=0,PERF=1,STATUS=2,REPORT=3;   // REPORT: ReportPage (Board draws it)
-    public static final String[] NAMES={"주행","성능","상태","리포트"};
+    public static final int DRIVE=0,PERF=1,STATUS=2,REPORT=3,TELEMETRY=4;   // REPORT: ReportPage (Board draws it)
+    public static final String[] NAMES={"주행","성능","상태","리포트","텔레메트리"};
+    /** 텔레메트리's last seconds: Board copies MainActivity's Trail into it before each frame (null or empty: no graph). */
+    public static Trail.Copy trail;
     /** The car's 변속 목표 rpm (RemoteConfig), 0: the redline. */
     public static int shiftTarget;
     private static final PhonePage P=new PhonePage();
@@ -37,7 +39,7 @@ public final class PhonePage extends ClusterKit {
 
     @Override protected void draw(Canvas c){
         fill(c,0,0,W,H,BG);
-        switch(kind){case DRIVE:driveDial(c);break;case PERF:perfGauges(c);break;default:statusCar(c);break;}
+        switch(kind){case DRIVE:driveDial(c);break;case PERF:perfGauges(c);break;case TELEMETRY:telemetry(c);break;default:statusCar(c);break;}
     }
 
     // ---- 주행 ----
@@ -234,5 +236,163 @@ public final class PhonePage extends ClusterKit {
             bold(c,fmt("%.0f",v),x,ty+vs*0.3f,vs,warnCol(w,TEXT),al);
             float tt=v(ts[i]);if(!Float.isNaN(tt))text(c,fmt("%.0f",tt)+" °C",x,ty+vs*0.3f+vs*0.55f,vs*0.38f,MUTED,al,Typeface.DEFAULT);}
     }
-
+    // ---- 텔레메트리 (owner 2026-12-10): what the driver did and how the car answered, made for replaying a drive. Values
+    // the car sends only; one it does not send reads "—". Strings come from fmt's memo and constants, nothing joined. ----
+    /** Landscape: 조향 · 차 · G · 페달 across the top, the last 10 s under them. Portrait: 조향 | 페달, 차, G, the 10 s. */
+    private void telemetry(Canvas c){
+        if(land()){float top=G+(H-3*G)*0.6f,u=(W-5*G)/3.6f,x=G;   // column weights 1 · 1.15 · 0.85 · the rest (~0.6)
+            wheelPanel(c,x,G,x+u,top);x+=u+G;
+            carPanel(c,x,G,x+u*1.15f,top);x+=u*1.15f+G;
+            gTrail(c,x,G,x+u*0.85f,top);x+=u*0.85f+G;
+            pedalPanel(c,x,G,W-G,top);
+            tracePanel(c,G,top+G,W-G,H-G);}
+        else{float a=H-5*G,y1=G+a*0.3f,y2=y1+G+a*0.2f,y3=y2+G+a*0.22f,m=G+(W-3*G)*0.6f;
+            wheelPanel(c,G,G,m,y1);pedalPanel(c,m+G,G,W-G,y1);
+            carPanel(c,G,y1+G,W-G,y2);
+            gTrail(c,G,y2+G,W-G,y3);
+            tracePanel(c,G,y3+G,W-G,H-G);}
+    }
+    /** label left, value and unit right, on baseline y (no value: "—"). */
+    private void row(Canvas c,String label,String value,String unit,float l,float r,float y,float size){
+        text(c,t(label),l,y,size*0.85f,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        float uw=unit==null?0:width(unit,size*0.75f,Typeface.DEFAULT)+6;
+        if(unit!=null)text(c,unit,r,y,size*0.75f,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+        bold(c,value,r-uw,y,size,TEXT,Paint.Align.RIGHT);
+    }
+    /** The wheel turned by the angle as shown (right = clockwise, Telemetry.displayValue), the angle, a centre-zero bar to
+     *  ±540° (past half a turn the wheel alone cannot say which way), the steering rate and the driver's torque. */
+    private void wheelPanel(Canvas c,float l,float t,float r,float b){
+        panel(c,l,t,r,b,"조향",0);
+        float a=v(Telemetry.STEERING),rs=Math.max(13,Math.min(20,(b-t)*0.075f));
+        text(c,"°",r-16,t+34,22,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+        bold(c,fmt("%+.0f",a),r-30,t+34,Math.min(30,(r-l)*0.45f/Math.max(.01f,width("+888",1,Typeface.DEFAULT_BOLD))),TEXT,Paint.Align.RIGHT);
+        float bottom=b-12-2*(rs+8),by=bottom-12,wt=t+44,R=Math.min((r-l)*0.42f,(by-8-wt)/2);
+        float cx=(l+r)/2,cy=(wt+by-8)/2;
+        if(R>8){c.save();c.translate(cx,cy);c.rotate(Float.isNaN(a)?0:a);int ink=Float.isNaN(a)?TRACK:TEXT;
+            ring(c,0,0,R*0.89f,R*0.2f,ink);                                   // rim
+            line(c,-R*0.22f,R*0.08f,-R*0.82f,R*0.12f,R*0.17f,ink);line(c,R*0.22f,R*0.08f,R*0.82f,R*0.12f,R*0.17f,ink);   // side spokes, a little low
+            line(c,0,R*0.24f,0,R*0.8f,R*0.12f,ink);                           // the bottom spoke
+            dot(c,0,0,R*0.27f,ink);dot(c,0,0,R*0.15f,PANEL);
+            line(c,0,-R*0.72f,0,-R*1.02f,R*0.2f,Float.isNaN(a)?TRACK:RED);    // the 12 o'clock stripe
+            c.restore();}
+        float bl=l+16,br=r-16,mid=(bl+br)/2;
+        fill(c,bl,by,br,by+6,TRACK);
+        if(!Float.isNaN(a)){float x=mid+(br-mid)*clamp(a/540f,-1,1);fill(c,Math.min(mid,x),by,Math.max(mid,x),by+6,ACC);}
+        fill(c,mid-1,by-3,mid+1,by+9,TEXT);
+        row(c,"조향 속도",fmt("%.0f",v(Telemetry.STEERING_SPEED)),"°/s",bl,br,bottom+rs+8,rs);
+        row(c,"조향 토크",fmt("%+.1f",v(Telemetry.STEER_TORQUE)),"Nm",bl,br,b-12,rs);
+    }
+    /** The car's answer: speed, gear, rpm with its bar (amber then red near the shift point), boost, and the stability
+     *  lamps as the car sends them: TCS · ESC switched off (amber), the ABS warning lamp (danger). The car sends no
+     *  intervention flag, so none is shown. */
+    private void carPanel(Canvas c,float l,float t,float r,float b){
+        panel(c,l,t,r,b,"속도",0);
+        float h=b-t,lh=clamp(h*0.15f,24,40),bh=clamp(h*0.06f,8,16),yl=b-8-lh,yb=yl-10-bh,rs=Math.max(14,Math.min(22,h*0.08f));
+        float bst=v(Telemetry.BOOST);
+        text(c,"bar",r-16,t+30,16,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+        bold(c,fmt("%.2f",bst),r-16-width("bar",16,Typeface.DEFAULT)-6,t+30,20,TEXT,Paint.Align.RIGHT);
+        text(c,t("부스트"),r-22-width("bar",16,Typeface.DEFAULT)-width("-0.00",20,Typeface.DEFAULT_BOLD),t+30,15,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+        float top=t+40,bot=yb-rs-12,gx=l+(r-l)*0.62f;
+        number(c,fmt("%.0f",v(7)),"888","km/h",l+16,top,gx-8,bot,TEXT);
+        String g=gear();boolean dig=manualGate(g)||g.length()==1&&Character.isDigit(g.charAt(0));
+        float gs=fit("M8",r-16-gx,bot-top);bold(c,g,(gx+r-16)/2,bot-gs*0.1f,gs,dig?ACC:TEXT,Paint.Align.CENTER);
+        float rpm=v(0),max=prof.maxRpm,red=prof.redline,tgt=shiftTarget>0?shiftTarget:red;
+        text(c,"rpm",l+16,yb-8,rs*0.8f,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        bold(c,fmt("%.0f",rpm),l+20+width("rpm",rs*0.8f,Typeface.DEFAULT)+width("8888",rs,Typeface.DEFAULT_BOLD),yb-8,rs,TEXT,Paint.Align.RIGHT);
+        float rg=Float.isNaN(rpm)?rpm:rpmBar;
+        segbar(c,l+16,yb,r-16,yb+bh,Float.isNaN(rg)?0:rg/max,40,Float.isNaN(rg)?TRACK:rg>=tgt?RED:rg>=tgt-1000?AMBER:ACC);
+        float rx=l+16+(r-32-l)*clamp(red/max,0,1);fill(c,rx-1,yb-4,rx+1,yb+bh+2,RED);   // the redline
+        float lw=(r-l-32-2*G)/3;
+        lamp(c,l+16,yl,l+16+lw,b-8,v(Telemetry.TCS),"TCS","TCS OFF",AMBER);
+        lamp(c,l+16+lw+G,yl,l+16+2*lw+G,b-8,v(Telemetry.ESC),"ESC","ESC OFF",AMBER);
+        lamp(c,l+16+2*lw+2*G,yl,r-16,b-8,v(Telemetry.ABS),"ABS","ABS",danger());
+    }
+    /** A lamp: lit (on) when the value is over 0, dark when 0, ghosted when the car sends none. */
+    private void lamp(Canvas c,float l,float t,float r,float b,float v,String off,String on,int hot){
+        boolean lit=!Float.isNaN(v)&&v>0;
+        round(c,l,t,r,b,6,lit?hot:PANEL2);outline(c,l,t,r,b,6,1,LINE);
+        String s=lit?on:off;float size=Math.min((b-t)*0.5f,(r-l-10)/Math.max(.01f,width(s,1,Typeface.DEFAULT_BOLD)));
+        bold(c,s,(l+r)/2,(t+b)/2+size*0.36f,size,lit?BG:Float.isNaN(v)?TRACK:MUTED,Paint.Align.CENTER);
+    }
+    /** The G circle with the last 1.5 s as a fading trail, the total, 횡 · 종 and the yaw rate. Wide: the numbers beside
+     *  the circle; tall: under it. */
+    private void gTrail(Canvas c,float l,float t,float r,float b){
+        panel(c,l,t,r,b,"G",0);
+        float lat=v(11),lon=v(12),g=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
+        bold(c,fmt("%.2f",g),r-16,t+34,26,TEXT,Paint.Align.RIGHT);
+        boolean wide=r-l>(b-t)*1.3f;float rs=Math.max(13,Math.min(20,(wide?b-t:r-l)*0.075f)),cx,cy,R,nl,nr,ny;
+        if(wide){R=Math.max(8,Math.min((b-t-52)/2,(r-l)*0.22f));cx=l+16+R+8;cy=(t+40+b-8)/2;rs=Math.max(13,Math.min(26,(b-t)*0.11f));
+            float room=r-16-(cx+R+24),bw=Math.min(room,rs*11);nl=cx+R+24+(room-bw)/2;nr=nl+bw;ny=cy-(rs+10)+rs*0.35f;}   // the numbers as one block in the middle of the room beside the circle
+        else{float area=b-t-48-3*(rs+8);R=Math.max(8,Math.min((r-l-32)/2,area/2));cx=(l+r)/2;cy=t+44+R;nl=l+16;nr=r-16;ny=b-12-2*(rs+10);}
+        ring(c,cx,cy,R,2,LINE);ring(c,cx,cy,R*0.5f,1.5f,LINE);line(c,cx-R,cy,cx+R,cy,1,LINE);line(c,cx,cy-R,cx,cy+R,1,LINE);
+        Trail.Copy tr=trail;
+        if(tr!=null&&tr.n>0){long end=tr.end(now);   // older first, fainter and smaller
+            for(int i=0;i<tr.n;i++){long age=end-tr.t[i];if(age>1500||age<0||Float.isNaN(tr.lat[i])||Float.isNaN(tr.lon[i]))continue;
+                float f=1-age/1500f;dot(c,cx+R*clamp(tr.lat[i],-1.2f,1.2f)/1.2f,cy-R*clamp(tr.lon[i],-1.2f,1.2f)/1.2f,R*0.03f+R*0.04f*f,f>0.5f?AMBER:MUTED);}}
+        if(!Float.isNaN(g))dot(c,cx+R*clamp(lat,-1.2f,1.2f)/1.2f,cy-R*clamp(lon,-1.2f,1.2f)/1.2f,R*0.09f,RED);
+        row(c,"횡",fmt("%+.2f",lat),"G",nl,nr,ny,rs);
+        row(c,"종",fmt("%+.2f",lon),"G",nl,nr,ny+rs+10,rs);
+        row(c,"요레이트",fmt("%+.1f",v(Telemetry.YAW)),"°/s",nl,nr,ny+2*(rs+10),rs);
+    }
+    /** The pedals as they sit in the car: the brake on the left, the accelerator on the right. The brake is its pressure
+     *  (0 .. Trail.BRAKE_FULL bar), or where the car sends no pressure its switch (Telemetry.braking: 켬 fills it); the
+     *  accelerator is the pedal, not the throttle. */
+    private void pedalPanel(Canvas c,float l,float t,float r,float b){
+        panel(c,l,t,r,b,"페달",0);
+        float cw=(r-l-32-G)/2,bar=v(10),sw=v(Telemetry.BRAKE_SWITCH),acc=v(9);
+        boolean press=!Float.isNaN(bar);boolean on=Telemetry.braking(sw,bar);
+        float bf=press?bar/Trail.BRAKE_FULL:Float.isNaN(sw)?0:on?1:0;
+        pedal(c,l+16,t,l+16+cw,b,t("브레이크"),press?fmt("%.0f",bar):Float.isNaN(sw)?"—":t(on?"켬":"끔"),press?"bar":null,bf,RED,on);
+        pedal(c,r-16-cw,t,r-16,b,t("가속"),fmt("%.0f",acc),"%",Float.isNaN(acc)?0:Glide.bar(9,acc)/100,OK,false);
+    }
+    /** One pedal column: the value on top, a segmented bar filling from the bottom, the name under it. */
+    private void pedal(Canvas c,float l,float t,float r,float b,String name,String value,String unit,float f,int color,boolean lit){
+        float w=r-l,vs=Math.min(28,w/Math.max(.01f,width("888",1,Typeface.DEFAULT_BOLD)+(unit==null?0:width(unit,0.55f,Typeface.DEFAULT)+0.1f)));
+        float ns=Math.min(17,w/Math.max(.01f,width(name,1,Typeface.DEFAULT_BOLD))),vy=t+40+vs,ny=b-12;
+        float uw=unit==null?0:width(unit,vs*0.55f,Typeface.DEFAULT)+4,tw=width(value,vs,Typeface.DEFAULT_BOLD)+uw;
+        bold(c,value,(l+r)/2-tw/2,vy,vs,TEXT,Paint.Align.LEFT);
+        if(unit!=null)text(c,unit,(l+r)/2+tw/2,vy,vs*0.55f,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+        text(c,name,(l+r)/2,ny,ns,lit?color:MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        float bt=vy+10,bb=ny-ns-8,bw=Math.min(w,Math.max(24,w*0.7f)),bl=(l+r)/2-bw/2;
+        int n=Math.max(6,Math.min(24,(int)((bb-bt)/10)));float sh=(bb-bt)/n;f=clamp(f,0,1);
+        for(int i=0;i<n;i++){float y=bb-(i+1)*sh;fill(c,bl,y+1,bl+bw,y+sh-1,i<f*n-.001f?color:TRACK);}
+    }
+    private static final String[] KEY={"조향","브레이크","가속"};private static final int[] KEY_COL={ACC,RED,OK};
+    private static final String[] STEER_SCALE={"±90°","±180°","±360°","±540°","±720°"};
+    private static final float[] STEER_MAX={90,180,360,540,720};
+    /** Scratch for drawLines (4 floats a segment): sized once. */
+    private final float[] seg=new float[4*Trail.N];
+    /** The last 10 s on one time axis: the accelerator (green) and the brake (red) 0-100 % above, the steering (blue,
+     *  right up) below on a ±scale that fits the window. A second's tick lines scroll with the car's time. */
+    private void tracePanel(Canvas c,float l,float t,float r,float b){
+        panel(c,l,t,r,b,"최근 10초",0);
+        float x=r-16;
+        for(int i=0;i<3;i++){String k=t(KEY[i]);text(c,k,x,t+30,16,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);x-=width(k,16,Typeface.DEFAULT_BOLD)+8;fill(c,x-14,t+19,x,t+27,KEY_COL[i]);x-=26;}
+        float x0=l+16,x1=r-16,y0=t+44,y1=b-12,ym=y0+(y1-y0)*0.5f,s0=ym+10;
+        Trail.Copy tr=trail;int n=tr==null?0:tr.n;long end=n>0?tr.end(now):0;
+        for(int k=0;k<=2;k++)line(c,x0,ym-(ym-y0)*k/2f,x1,ym-(ym-y0)*k/2f,1,k==0?LINE:TRACK);   // 0 · 50 · 100 %
+        line(c,x0,(s0+y1)/2,x1,(s0+y1)/2,1,LINE);
+        if(n==0){bold(c,"—",(x0+x1)/2,(y0+y1)/2+10,28,MUTED,Paint.Align.CENTER);return;}
+        float span=x1-x0;
+        for(long s=end/1000*1000;s>end-Trail.WINDOW_MS;s-=1000){float sx=x1-(end-s)*span/Trail.WINDOW_MS;line(c,sx,y0,sx,y1,1,TRACK);}
+        float big=0;for(int i=0;i<n;i++)if(end-tr.t[i]<=Trail.WINDOW_MS&&!Float.isNaN(tr.steer[i]))big=Math.max(big,Math.abs(tr.steer[i]));
+        int sc=0;while(sc<STEER_MAX.length-1&&big>STEER_MAX[sc])sc++;
+        text(c,STEER_SCALE[sc],x0+4,s0+16,14,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        c.save();c.clipRect(x0,y0-2,x1,y1+2);
+        series(c,tr,tr.steer,end,x0,x1,(s0+y1)/2,-(y1-s0)/2/STEER_MAX[sc],ACC);
+        series(c,tr,tr.acc,end,x0,x1,ym,-(ym-y0)/100,OK);
+        series(c,tr,tr.brk,end,x0,x1,ym,-(ym-y0)/100,RED);
+        c.restore();
+    }
+    /** One value's line: y = zero + value * perUnit, a gap where it is missing or the points are over GAP_MS apart. */
+    private void series(Canvas c,Trail.Copy tr,float[] v,long end,float x0,float x1,float zero,float perUnit,int color){
+        int k=0;float span=x1-x0,px=0,py=0;long pt=Long.MIN_VALUE;
+        for(int i=0;i<tr.n;i++){long tt=tr.t[i];if(end-tt>Trail.WINDOW_MS+Trail.GAP_MS||tt>end){pt=Long.MIN_VALUE;continue;}
+            if(Float.isNaN(v[i])){pt=Long.MIN_VALUE;continue;}
+            float sx=x1-(end-tt)*span/Trail.WINDOW_MS,sy=zero+v[i]*perUnit;
+            if(pt!=Long.MIN_VALUE&&tt-pt<=Trail.GAP_MS){seg[k++]=px;seg[k++]=py;seg[k++]=sx;seg[k++]=sy;}
+            px=sx;py=sy;pt=tt;}
+        if(k==0)return;
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(col(color));c.drawLines(seg,0,k,p);p.setStyle(Paint.Style.FILL);
+    }
 }
