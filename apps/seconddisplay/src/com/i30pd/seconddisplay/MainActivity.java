@@ -580,7 +580,7 @@ public final class MainActivity extends Activity {
     /** Settings the phone edits: what the car's screens follow (CarOutlet.SYNC), the ones a phone can sensibly pick. */
     static final String[] EDIT_KEYS={"theme","clock_12h","header_logo","mode_color","shift_target","redline","eco_coins","lyric_size","lyric_color"};
     static final String[] LYRIC_COLORS={"앨범 아트","테마"};
-    static final String[] EDIT_NAMES={"테마","시계 12시간","상단 바 로고","주행 모드 색","변속 목표 rpm (0 자동)","레드존 rpm (0 자동)","에코 동전","가사 글씨","가사 색"};
+    static final String[] EDIT_NAMES={"테마","시계 12시간","상단 바 로고","주행 모드 색","변속 목표 rpm (0 자동)","레드존 rpm (0 자동)","에코 동전","가사 글씨","음악 화면 색"};
     void editsMenu(){
         final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
         float odo=edits.odo();

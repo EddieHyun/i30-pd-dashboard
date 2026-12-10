@@ -9,8 +9,8 @@ import java.util.List;
  *  (FloatPanel.lyricSize). At every step, with long Korean and English lines sung (and a short one), the lyrics stay inside
  *  their room (inside the width, between the rule and the bottom), never over each other, and the line now is the step's size
  *  (보통 = 24 / 15 px and 17k / 12k as before), or smaller for a long one (owner 12-10: never cut; only a rap verse that fills a
- *  small floating window ends in …). The line now is drawn in the theme's accent (lighter when it would not read),
- *  on the floating window only for the looks whose accent follows the theme; the others keep their own ink. */
+ *  small floating window ends in …). The line now is drawn white on the 음악 screen and in the look's own ink on the floating
+ *  window (owner 12-10: never the accent or the art's colour). */
 public final class LyricSizeTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static final List<Object[]> texts=new ArrayList<Object[]>();
@@ -51,9 +51,12 @@ public final class LyricSizeTest {
         return in.size();
     }
     static int cut;
-    /** The line now's colour on the floating window for skin sk: the accent on 기본 · 레이스 · 야간 · 카드, else the look's ink. */
+    /** The line now's colour on the floating window for skin sk: the look's ink on every look (owner 12-10: white, not the
+     *  accent, on 기본 · 레이스 · 야간 · 카드 too). */
     static int floatNow(int sk){
-        if(sk==FloatSkin.PLAIN||sk==FloatSkin.RACE||sk==FloatSkin.NIGHT||sk==FloatSkin.CARD)return Theme.readable(Theme.current().map(0xff5bc8f5)|0xff000000,0xff1c1c1e,4.5);
+        if(sk==FloatSkin.PLAIN)return FloatPanel.TXT;
+        if(sk==FloatSkin.RACE)return 0xfff2f6f8;
+        if(sk==FloatSkin.NIGHT)return 0xffc5ccd0;
         return sk==FloatSkin.RETRO?0xffffb347:sk==FloatSkin.VFD?0xff5ef2d2:sk==FloatSkin.HUD?0xff62ff8a:sk==FloatSkin.WHITE?0xff1c1c1e:sk==FloatSkin.VU?0xff3a3226:0xffffffff;
     }
     /** The texts drawn at size (the line now) in c (rgb), as the hook saw the paint. */
@@ -61,7 +64,8 @@ public final class LyricSizeTest {
         int n=0;for(Object[] o:texts){float[] b=(float[])o[1];if(Math.abs(b[3]-size)<.01f&&(int)b[4]==(c&0xffffff))n++;}
         return n;
     }
-    static int musicNow(){return Theme.readable(Theme.current().map(MusicCluster.BLUE),Theme.current().map(MusicCluster.MUSIC_FILL),4.5);}
+    /** 음악 screen's line now: white (owner 12-10), the theme's WHITE, whatever the accent or the art. */
+    static int musicNow(){return Theme.current().map(MusicCluster.WHITE);}
     static void music(BufferedImage img,MediaState.Snapshot t){
         PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MUSIC));texts.clear();
         r.draw(new Canvas(img.createGraphics()),800,480,false,new Telemetry(),1000,0,false,t);
@@ -84,14 +88,13 @@ public final class LyricSizeTest {
                 if(step==1&&rap==0)maxLines=Math.max(maxLines,n);shots++;}
             check(cut==0,"음악: no line now cut, every step: "+cut);
             check(maxLines>=5,"보통: as many lines as before: "+maxLines);
-            // the line now in the accent, lighter where a dark accent would not read on the panel
+            // the line now white on every theme, and it reads on the panel
             for(String th:new String[]{"n","wine","night","amber","mono","red"}){
                 Theme.select(th);MusicCluster.lyricSize=1;
                 int want=musicNow();
                 check(Theme.contrast(want,Theme.current().map(MusicCluster.MUSIC_FILL))>=4.5,th+": the line now reads");
-                check(Theme.contrast(Theme.current().map(MusicCluster.BLUE),Theme.current().map(MusicCluster.MUSIC_FILL))<4.5||want==Theme.current().map(MusicCluster.BLUE),th+": a readable accent kept as is");
                 music(new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB),track(14000));
-                int px=inColour(want,24);check(px>=1,th+": the line now in the accent "+Integer.toHexString(want)+": "+px+" texts");}
+                int px=inColour(want,24);check(px>=1,th+": the line now white "+Integer.toHexString(want)+": "+px+" texts");}
             Theme.select("n");MusicCluster.lyricSize=1;
             // floating 가사: every step x window size x 배율 80 / 150 x the line sung, two looks (plain, white)
             Telemetry.Sample[] q=FloatPanel.example().clone();FloatPanel.skin=0;FloatPanel.glideOn=false;FloatPanel.dn=DayNight.DAY;DayNight.HOLD.night=false;
@@ -105,15 +108,15 @@ public final class LyricSizeTest {
                 int c0=cut;lyrics("플로팅 "+(rap==1?"rap ":"")+"step "+step+"/size"+size+"/"+sc+"%/"+pos+"/skin "+sk,0,W,62*k,H-8*k,H,17*k*LyricLayout.scale(step),9*k,floatNow(sk),sung(lrc,pos));shots++;
                 if(cut>c0){floatCut++;check(rap==1&&step>=2,"플로팅: only a rap verse at 크게 or more fills the room: step "+step+"/size"+size+"/"+pos);}}
             System.out.println("플로팅: "+floatCut+" draws where a rap verse fills the room and ends in …");
-            // the line now: sAcc (the theme's accent) on 기본 · 레이스 · 야간 · 카드, their own ink on the others
+            // the line now: the look's ink on every look (not the accent)
             FloatPanel.size=1;FloatPanel.scale=100;FloatPanel.lyricSize=1;FloatPanel.music(track(14000),null);
             for(String th:new String[]{"n","wine","amber"})for(int sk=0;sk<FloatPanel.skinCount();sk++){
                 Theme.select(th);FloatPanel.skinDay=sk;float k=FloatPanel.kOf(1);
-                int want=floatNow(sk);
                 BufferedImage img=new BufferedImage(FloatPanel.width(FloatPanel.LYRICS,1,1),FloatPanel.height(FloatPanel.LYRICS,1,1),BufferedImage.TYPE_INT_ARGB);texts.clear();
                 FloatPanel.drawStill(new Canvas(img.createGraphics()),FloatPanel.LYRICS,1,1,q,VehicleProfile.PETROL_DCT,1000);
+                int want=floatNow(sk);   // after the draw: FloatPanel.TXT follows the theme there
                 int px=inColour(want,17*k);check(px>=1,th+"/skin "+sk+": the line now "+Integer.toHexString(want)+": "+px+" texts");}
         }finally{Canvas.textHook=null;Theme.select("n");MusicCluster.lyricSize=1;FloatPanel.lyricSize=1;FloatPanel.size=1;FloatPanel.scale=100;FloatPanel.music(null,null);}
-        System.out.println("PASS LyricSizeTest: "+shots+" draws, 4 steps and rap-long lines inside the room on the 음악 screen and the floating 가사, nothing cut on the 음악 screen, the line now in the accent");
+        System.out.println("PASS LyricSizeTest: "+shots+" draws, 4 steps and rap-long lines inside the room on the 음악 screen and the floating 가사, nothing cut on the 음악 screen, the line now white");
     }
 }

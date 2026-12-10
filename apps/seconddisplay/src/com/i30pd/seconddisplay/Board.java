@@ -108,7 +108,7 @@ final class Board extends View {
     }
     private final Runnable draw=new Runnable(){public void run(){invalidate();}},nextFrame=new Runnable(){public void run(){postOnAnimation(draw);}};   // vsync +1 skips, +2 draws
     /** Draws only while something changes (owner 12-09: it drew 30 fps always, ~75 % of a core on a Mi A1): a car line
-     *  since the last frame, a needle or bar still gliding, a colour fade (and 가사 색's on a new track), the shift flash, the
+     *  since the last frame, a needle or bar still gliding, a colour fade (and 음악 화면 색's on a new track), the shift flash, the
      *  page dots fading. */
     private int drawnLines=-1;private volatile boolean asleep;
     private boolean busy(long now){

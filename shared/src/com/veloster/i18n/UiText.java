@@ -297,7 +297,6 @@ public final class UiText {
         EN.put("가사","Lyrics");
         EN.put("가사 글씨","Lyrics size");
         EN.put("가사 막대","Lyrics bar");
-        EN.put("가사 색","Lyrics color");
         EN.put("가사 위 막대에 보일 값 · 누르면 바로 적용","The value on the bar above the lyrics · a tap applies it");
         EN.put("가속","Accel");
         EN.put("가속 · 스로틀","Pedal/Thr");
@@ -1671,8 +1670,8 @@ public final class UiText {
         EN.put("음악","Music");
         EN.put("음악 띠","Music strip");
         EN.put("음악 제어 요청 실패","Music control failed");
-        EN.put("음악 화면 · 플로팅 가사 · 누르면 바뀜","Music screen · floating lyrics · tap to switch");
         EN.put("음악 화면 가사 크기 · 누르면 다음 크기","Music screen lyrics size · tap for the next");
+        EN.put("음악 화면 색","Music color");
         EN.put("응답 없음","No reply");
         EN.put("응답 없음 (미장착일 수 있음)","no reply (may not be fitted)");
         EN.put("응답이 없습니다.","No answer.");
@@ -1771,6 +1770,7 @@ public final class UiText {
         EN.put("재생 1×","Replay 1×");
         EN.put("재생 2×","Replay 2×");
         EN.put("재생 4×","Replay 4×");
+        EN.put("재생 바 · 키 · 패널 · 누르면 바뀜","Bar · keys · panel · tap to switch");
         EN.put("재생 속도","Replay speed");
         EN.put("재생 중","Playing");
         EN.put("재생 중인 곡 없음","No track playing");
