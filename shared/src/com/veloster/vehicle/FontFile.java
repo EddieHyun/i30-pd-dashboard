@@ -17,11 +17,20 @@ public final class FontFile {
     public final long bytes;
     public final int weight,hangul;
     public final boolean italic,latin,cff,variable;
+    /** The style Android 4.2's FreeType gives the file: the OS/2 fsSelection bold bit (or head macStyle without OS/2),
+     *  not the weight. A 700 weight file without the bit is a second "regular" to Skia (NanumSquare Neo cBd). */
+    public final boolean boldBit;
+    /** Only CFF2 outlines: 4.2's FreeType 2.4 cannot open it. */
+    public final boolean cff2Only;
+    private final boolean skiaItalic;
 
-    private FontFile(String path,long bytes,String family,String style,String displayFamily,int weight,boolean italic,int hangul,boolean latin,boolean cff,boolean variable){
+    private FontFile(String path,long bytes,String family,String style,String displayFamily,int weight,boolean italic,int hangul,boolean latin,boolean cff,boolean variable,boolean boldBit,boolean skiaItalic,boolean cff2Only){
+        this.boldBit=boldBit;this.skiaItalic=skiaItalic;this.cff2Only=cff2Only;
         this.path=path;this.bytes=bytes;this.family=family;this.style=style;this.displayFamily=displayFamily;this.weight=weight;this.italic=italic;
         this.hangul=hangul;this.latin=latin;this.cff=cff;this.variable=variable;
     }
+    /** The Skia style 4.2 loads this file as (0 normal, 1 bold, 2 italic, 3 bold italic), or -1 when it cannot open it. */
+    public int skiaStyle(){return cff2Only?-1:(boldBit?1:0)|(skiaItalic?2:0);}
     /** All 11,172 modern Hangul syllables. */
     public boolean fullHangul(){return hangul>=HANGUL_ALL;}
     public String toString(){return family+" "+style+" w"+weight+(italic?" italic":"")+" hangul="+hangul+(cff?" cff":"")+(variable?" variable":"")+" "+path;}
@@ -46,7 +55,7 @@ public final class FontFile {
         if(tag!=0x00010000&&tag!=0x74727565&&!cffOutline)throw new Rejected("not a TrueType/OpenType font");
         int tables=s.u16(4);
         if(tables<=0||tables>200||12+16L*tables>n)throw new Rejected("bad table directory");
-        long nameOff=-1,nameLen=0,os2Off=-1,os2Len=0,cmapOff=-1,cmapLen=0,headOff=-1,headLen=0;boolean fvar=false,glyf=false,cffTable=false;
+        long nameOff=-1,nameLen=0,os2Off=-1,os2Len=0,cmapOff=-1,cmapLen=0,headOff=-1,headLen=0;boolean fvar=false,glyf=false,cffTable=false,cff1=false;
         for(int i=0;i<tables;i++){
             int at=12+16*i,t=s.u32(at);long off=s.u32(at+8)&0xffffffffL,len=s.u32(at+12)&0xffffffffL;
             if(off+len>n)throw new Rejected("table outside the file");
@@ -57,7 +66,8 @@ public final class FontFile {
                 case 0x68656164:headOff=off;headLen=len;break;   // head
                 case 0x66766172:fvar=true;break;                 // fvar
                 case 0x676C7966:glyf=true;break;                 // glyf
-                case 0x43464620:case 0x43464632:cffTable=true;break;   // CFF / CFF2
+                case 0x43464620:cffTable=true;cff1=true;break;   // CFF
+                case 0x43464632:cffTable=true;break;             // CFF2
                 default:
             }
         }
@@ -67,11 +77,11 @@ public final class FontFile {
         String family=first(names[0],names[1]),style=first(names[2],names[3]),display=first(names[4],names[5],family);
         if(family==null||family.trim().length()==0)throw new Rejected("no family name");
         if(style==null)style="Regular";
-        int weight=400;boolean italic=false;
-        if(os2Off>=0&&os2Len>=64){int w=s.u16(os2Off+4);if(w>=1&&w<=1000)weight=w;italic=(s.u16(os2Off+62)&1)!=0;}
-        else if(headOff>=0&&headLen>=46){int mac=s.u16(headOff+44);if((mac&1)!=0)weight=700;italic=(mac&2)!=0;}
+        int weight=400;boolean italic=false,boldBit=false,skiaItalic=false;
+        if(os2Off>=0&&os2Len>=64){int w=s.u16(os2Off+4);if(w>=1&&w<=1000)weight=w;int sel=s.u16(os2Off+62);italic=(sel&1)!=0;boldBit=(sel&0x20)!=0;skiaItalic=(sel&0x201)!=0;}
+        else if(headOff>=0&&headLen>=46){int mac=s.u16(headOff+44);if((mac&1)!=0)weight=700;italic=(mac&2)!=0;boldBit=(mac&1)!=0;skiaItalic=italic;}
         int[] cover=cover(s,cmapOff,cmapLen);
-        return new FontFile(path,n,family.trim(),style.trim(),display.trim(),weight,italic,cover[0],cover[1]>=52,cffOutline||cffTable&&!glyf,fvar);
+        return new FontFile(path,n,family.trim(),style.trim(),display.trim(),weight,italic,cover[0],cover[1]>=52,cffOutline||cffTable&&!glyf,fvar,boldBit,skiaItalic,!glyf&&!cff1);
     }
     private static String first(String... v){for(String s:v)if(s!=null&&s.trim().length()>0)return s;return null;}
 

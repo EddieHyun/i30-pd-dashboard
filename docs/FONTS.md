@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | Asta Sans (Pleos · 42dot) | 고딕 | Regular·Bold | 4.9 MB | 42dot(현대자동차그룹) · OFL |
 | 프리텐다드 (Pretendard) | 고딕 | Regular·Bold | 5.1 MB | 길형진 · OFL |
-| 나눔스퀘어 네오 | 고딕 | Regular·Bold | 4.2 MB | 네이버 · OFL |
+| 나눔스퀘어 네오 | 고딕 | Regular (Bold 파일은 안 씀, 아래 참고) | 4.2 MB | 네이버 · OFL |
 | 부산단디고딕 | 고딕 | Medium·Bold | 5.2 MB | 부산광역시 · 부산시 전용서체 조건 |
 | 부산단디명조 | 명조 | Medium·Bold | 13.4 MB | 부산광역시 · 부산시 전용서체 조건 |
 | 나눔손글씨 펜 | 손글씨 | Regular | 3.1 MB | 네이버 · OFL |
@@ -45,6 +45,9 @@
 
 - 순정 루트 도구 `/system/bin/amossu`(setuid root, 받은 인자를 `/system/bin/sh`로 실행)로 스크립트를 돌려 `/system`을 잠시 쓰기 가능하게 하고, 글꼴 파일을 `/system/fonts/VN-<이름>-Regular.ttf` 등으로 복사한 뒤 `/system/etc/system_fonts.xml`을 바꾸고 다시 읽기 전용으로 되돌립니다.
 - 바꾸는 계열: `devicedefault`, `sans-serif`, `Droid Sans`, `sans-serif-light/-thin/-condensed`. `serif`, `monospace`, 대체 글꼴(fallback) 목록은 그대로 둡니다. 한글이 모자란 글꼴은 빠진 글자가 기존 대체 글꼴로 보입니다.
+- Bold 파일은 OS/2 bold 비트가 있을 때만 Bold로 씁니다. 비트 없는 굵은 파일(나눔스퀘어 네오 cBd)을 넣으면 Android 4.2가 그것을 보통 글꼴로 읽어 모든 글자가 굵게 나오기 때문입니다. 그런 글꼴은 Regular만 넣고 굵은 글자는 Android가 굵게 만듭니다(2026-12-10).
+- 적용 전에 새 XML을 Android 4.2 글꼴 엔진이 부팅 때 읽는 방식대로 검사합니다. 한 계열 안에서 첫 파일과 같은 스타일 파일 뒤에 파일이 더 있거나, 기본 계열의 첫 파일을 열 수 없으면 zygote가 부팅마다 죽습니다(부팅 멈춤). 이런 목록이면 **부팅 멈춤 위험 글꼴 · 적용 안 함**을 보여 주고 아무것도 바꾸지 않습니다. 순정 글꼴로 되돌리기는 검사하지 않습니다(공장 목록). 근거: 우리 차 V141 펌웨어 에뮬레이터 실험(2026-12-10).
+- 순정 글꼴 파일(Roboto-*, Mobis-* 등)을 다른 파일로 직접 덮어쓰지 마세요. 예를 들어 Roboto-Bold.ttf를 bold 비트 없는 파일로 바꾸면 순정 Roboto-Regular라도 부팅이 멈춥니다. 이 앱은 언제나 새 `VN-*` 파일과 XML만 씁니다.
 - 파일을 모두 복사하고 확인한 다음 XML을 마지막에 바꾸므로 중간에 실패하면 기존 글꼴이 유지됩니다. 적용 후 XML과 복사한 파일(SHA-256)을 다시 읽어 대조합니다.
 - 이 앱이 복사한 `VN-*` 파일 중 더 이상 쓰지 않는 것만 지웁니다. 순정 파일이나 다른 방법으로 넣은 글꼴은 지우지 않습니다. 지금 화면에서 쓰는 파일은 재부팅 전까지 남깁니다.
 - 처음 바꾸기 전의 XML은 `/data/local/tmp/vn-fonts/original-system_fonts.xml`에, 직전 XML은 `previous-system_fonts.xml`에 보관합니다. 화면이 정상이 아니면 PC에서 아래를 실행한 뒤 재부팅하면 처음 상태로 돌아갑니다.

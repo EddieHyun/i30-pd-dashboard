@@ -24,6 +24,8 @@ public final class BundledFonts {
      *  already copied to /system/fonts keeps working without the pack. */
     public static final String PACK_DIR="i30dashboard/fonts",PACK_ZIP="i30pd-fonts.zip";
     public static final int GOTHIC=0,HANDWRITING=1,MYEONGJO=2;
+    /** Bold files whose OS/2 fsSelection has no bold bit: 4.2 would draw every plain text with them (2026-12-10). */
+    static final java.util.Set<String> NO_BOLD_BIT=java.util.Collections.singleton("NanumSquareNeo-cBd.ttf");
     public static final class Font{
         /** The name shown, the font's own family name (its VN-* names in /system/fonts come from it), the kind, the
          *  licence file, and the regular and bold assets with their SHA-256 (bold may be null). */
@@ -37,6 +39,8 @@ public final class BundledFonts {
             this.regular=regular;this.regularSha=regularSha;this.bold=bold;this.boldSha=boldSha;this.aliases=aliases;}
         public String[] files(){return bold==null?new String[]{regular}:new String[]{regular,bold};}
         public String sha(String file){return file.equals(regular)?regularSha:file.equals(bold)?boldSha:null;}
+        /** The bold file goes in as bold only with the OS/2 bold bit (SystemFonts.group; SystemFontsTest checks the files). */
+        public boolean boldUsed(){return bold!=null&&!NO_BOLD_BIT.contains(bold);}
     }
     public static final Font[] FONTS={
         // 2026-10-28 the head unit got AstaSans-Regular/Bold/Light.ttf by hand (Google Fonts static files): reused, not copied twice

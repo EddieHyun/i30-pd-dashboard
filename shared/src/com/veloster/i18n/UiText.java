@@ -1151,6 +1151,7 @@ public final class UiText {
         EN.put("부정 출발","Red light");
         EN.put("부족","Missing");
         EN.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","After a reboot only the shortcut returns · drag to move\nNo overlay permission → notification only\nAfter a force-stop, open My Apps to restore");
+        EN.put("부팅 멈춤 위험 글꼴 · 적용 안 함","Font could stop the boot · not applied");
         EN.put("부품 고장","Component failure");
         EN.put("부품 내부 고장","Component internal failure");
         EN.put("부하","Load");

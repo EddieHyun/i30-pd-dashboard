@@ -78,6 +78,9 @@ public final class SystemFonts {
             FontFile regular=closest(l,400,0,1000),bold=closest(l,700,600,1000),light=closest(l,300,0,350);
             if(regular==null)continue;   // italic only
             if(bold==regular)bold=null;
+            // 4.2 Skia files a bold without the fsSelection bold bit as a second regular, which replaces the regular:
+            // every plain text then draws bold (NanumSquare Neo cBd, 2026-12-10). Without it Skia makes bold itself.
+            if(bold!=null&&!bold.boldBit)bold=null;
             if(light==null)light=regular;
             String name=regular.displayFamily!=null?regular.displayFamily:regular.family;
             out.add(new Family(source,name,dir(regular.path),regular,bold,light));
@@ -147,6 +150,32 @@ public final class SystemFonts {
     public static Set<String> referenced(String xml){
         Set<String> s=new LinkedHashSet<String>();for(List<String> l:families(xml).values())s.addAll(l);return s;
     }
+
+    // ---- what 4.2 Skia survives ------------------------------------------------------------------------------------
+    /**
+     * Why Android 4.2 would crash in zygote (Typeface init, every boot: a boot loop) on this XML, or null when it is safe.
+     * SkFontHost_android load_system_fonts, checked on the PD V141 image (i30pd_port/logs/2026-12-10/font_apply_risk.md):
+     * a file joins its family through the family's first file; a later file of the first file's style replaces it in the
+     * family, and any file after that finds no family (SIGSEGV 0xc / 0x10). The first family's first file must open, or
+     * there is no default family (SIGSEGV 0x4). A file of another family that does not open is only skipped.
+     * @param style the file name → FontFile.skiaStyle() (-1 or missing: does not open)
+     */
+    public static String skiaProblem(String xml,Map<String,Integer> style){
+        boolean first=true;
+        for(Map.Entry<String,List<String>> e:families(xml).entrySet()){
+            List<String> files=e.getValue();if(files.isEmpty())continue;
+            int s0=styleOf(style,files.get(0));
+            if(s0<0){if(first)return "default font does not open: "+files.get(0);first=false;continue;}
+            first=false;boolean replaced=false;
+            for(int k=1;k<files.size();k++){
+                int s=styleOf(style,files.get(k));if(s<0)continue;
+                if(replaced)return "first file replaced, then "+files.get(k)+" in "+e.getKey();
+                if(s==s0)replaced=true;
+            }
+        }
+        return null;
+    }
+    private static int styleOf(Map<String,Integer> style,String file){Integer s=style.get(file);return s==null?-1:s.intValue();}
 
     // ---- the change ---------------------------------------------------------------------------------------------
     /** What applying a family writes: the XML, the copies (source path → /system/fonts name), the names that must exist
