@@ -850,7 +850,14 @@ public final class MainActivity extends Activity {
             case SettingsScreen.BACKUP:backupRows(it,ac);break;
             case SettingsScreen.CAR:carSheet.rows(it,ac);break;
             case SettingsScreen.UPDATE:{final Update.Info u=newUpdate();
-                carUp.rows(it,ac);   // the car's card first (owner 12-10 B안)
+                // the checks and the speed test first, never folded (owner 12-10; they were under 더 보기 below the cards)
+                long t=Math.max(prefs.getLong("car_rel_at",0),prefs.getLong("upd_ok_at",0));
+                put(it,ac,"새 버전 확인: "+(carUp.checking()||checking?"확인 중":t>0?"마지막 확인 "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t)):"지금 확인"),new Runnable(){public void run(){
+                    if(!online()){updState=offlineSince(prefs.getLong("upd_ok_at",0));carUp.check(true);screen.refresh();return;}   // no internet (the car's phone often has none): no try, the cards say so
+                    updState="확인 중";carUp.check(true);checkUpdate(true,false);screen.refresh();}});
+                put(it,ac,"새 버전 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));
+                carUp.probeRows(it,ac);
+                carUp.rows(it,ac);   // then the car's card (owner 12-10 B안)
                 UpdateCard p=new UpdateCard(this);p.small=true;p.name="i30 보조화면";   // this phone app's: now → new, its button, its channel
                 final int pct=updPct;final File ready=updReady(u);
                 p.sub=u!=null?myName()+" → "+u.name+(pct>=0?" · 받는 중 "+pct+" %":updState!=null&&!updState.equals("최신 버전")&&!updState.equals("확인 중")?" · "+updState:""):myName()+" · "+(updState!=null&&!updState.equals("최신 버전")?updState:"최신");
@@ -858,16 +865,7 @@ public final class MainActivity extends Activity {
                 else if(u!=null){p.btn=ready!=null?"설치":"업데이트";p.btnTap=new Runnable(){public void run(){phoneUpdate();}};}
                 p.seg=phoneTest()?1:0;p.segTap=new Runnable[]{phoneChTap(false),phoneChTap(true)};
                 p.more=new Runnable(){public void run(){List<Changes.Entry> r=Changes.recent(news(Changes.PHONE));if(r.isEmpty())toast("업데이트 내역 없음");else newsDialog("업데이트 내역 · "+myName(),r);}};
-                p.put(it,ac);
-                // 더 보기: the checks and the speed test folded in one row (owner 12-10)
-                put(it,ac,updMore?"접기: ▴":"더 보기: ▾",new Runnable(){public void run(){updMore=!updMore;screen.refresh();}});
-                if(!updMore)break;
-                long t=Math.max(prefs.getLong("car_rel_at",0),prefs.getLong("upd_ok_at",0));
-                put(it,ac,"새 버전 확인: "+(carUp.checking()||checking?"확인 중":t>0?"마지막 확인 "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t)):"지금 확인"),new Runnable(){public void run(){
-                    if(!online()){updState=offlineSince(prefs.getLong("upd_ok_at",0));carUp.check(true);screen.refresh();return;}   // no internet (the car's phone often has none): no try, the cards say so
-                    updState="확인 중";carUp.check(true);checkUpdate(true,false);screen.refresh();}});
-                put(it,ac,"새 버전 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));
-                carUp.moreRows(it,ac);break;}
+                p.put(it,ac);break;}
         }
     }
     private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
@@ -1091,8 +1089,6 @@ public final class MainActivity extends Activity {
     boolean phoneTest(){String c=prefs.getString("upd_ch",null);if(c!=null)return !c.equals("stable");
         if(builtCh==null){builtCh="test";try{java.io.InputStream in=getAssets().open("channel");try{byte[] b=new byte[16];int n=in.read(b);if(n>0)builtCh=new String(b,0,n,"US-ASCII").trim();}finally{in.close();}}catch(java.io.IOException e){/* no mark: test */}}
         return !builtCh.equals("stable");}
-    /** 업데이트's 더 보기 open (not kept: the screen opens folded). */
-    private boolean updMore;
     /** The phone card's 정식 / 테스트 half tapped: that channel (the other half: nothing). */
     private Runnable phoneChTap(final boolean toTest){return new Runnable(){public void run(){if(phoneTest()!=toTest)switchPhoneCh();}};}
     /** 폰 앱 채널 정식 ↔ 테스트: forget the other release's phone.json, then ask the new one (offline: the card says 최신). */

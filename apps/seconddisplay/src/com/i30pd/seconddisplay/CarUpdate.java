@@ -210,10 +210,17 @@ final class CarUpdate {
                 if(!"check".equals(a.get("up"))&&!"recv".equals(a.get("up")))return a.get("up");}
         }finally{done();}
     }
-    /** 속도 측정: 1 MB to the car and 1 MB back, as KB/s each way; the line gaps meanwhile. Also into the car's log. */
+    /** 속도 측정: 1 MB to the car and 1 MB back, as KB/s each way; the line gaps meanwhile. Also into the car's log.
+     *  취소 (owner 12-10, CarUpdateUi.cancelProbe): stop, and this thread interrupted out of its wait. The car keeps nothing of
+     *  a speed test (BtUpdate.probe: two counters in memory, no file), so nothing is to be cleaned there; the answers to parts
+     *  already on the way still come, and the next test skips them: the car answers in order, so its answer to ask comes
+     *  after them all (a late {"up":"probe","have":X} taken as this test's would end its upload early). */
     String probe(Link k)throws IOException,InterruptedException{
         start("속도 측정 · 보내기",PROBE);
-        try{in.clear();final byte[] junk=new byte[PART];new java.util.Random(1).nextBytes(junk);
+        try{in.clear();k.send("{\"cmd\":\"up\",\"a\":\"ask\"}");
+            for(Map<String,String> r;;){r=in.poll(15000,TimeUnit.MILLISECONDS);if(r==null)throw new IOException("응답 없음");
+                if(!"probe".equals(r.get("up"))&&!"echo".equals(r.get("up")))break;}
+            final byte[] junk=new byte[PART];new java.util.Random(1).nextBytes(junk);
             long t0=System.currentTimeMillis();
             pump(k,"probe",0,PROBE,new Src(){public byte[] at(long o,int n){return n==junk.length?junk:java.util.Arrays.copyOf(junk,n);}},"probe");
             long up=System.currentTimeMillis()-t0;phase="속도 측정 · 받기";have=0;
@@ -271,5 +278,12 @@ final class CarUpdate {
         if("fail".equals(r.get("up")))throw new Refused(r.get("why")==null?"거부":r.get("why"));
         return r;
     }
+    /** A kept build's 업데이트 내역 the car does not have yet: the builds above the car's own newest (carTop: its state line's
+     *  news, the top of its own changes.txt), at most NEWER; the car's not among them (a car app whose state line has no news, another
+     *  channel's build) or the car has this one: the last Changes.RECENT, as the phone app's own list. */
+    static final int NEWER=10;
+    static List<com.veloster.vehicle.Changes.Entry> newer(List<com.veloster.vehicle.Changes.Entry> all,String carTop){
+        if(carTop!=null)for(int i=1;i<all.size();i++)if(all.get(i).id.equals(carTop))return new ArrayList<com.veloster.vehicle.Changes.Entry>(all.subList(0,Math.min(i,NEWER)));
+        return com.veloster.vehicle.Changes.recent(all);}
     static long num(Map<String,String> r,String k){try{return Long.parseLong(r.get(k));}catch(RuntimeException e){return 0;}}
 }

@@ -20,7 +20,7 @@ import java.util.Map;
  *  its APK, kept beside the zip) folded under the button. Nothing is picked by hand: the phone fetches the release's bundle
  *  by itself on an unmetered network (Wi-Fi) at most every 6 h, checks its size and sha256 and keeps it. The phone in the
  *  car often has no internet: then the kept build is all there is, and sending needs none. The car away: against the car
- *  last seen. 속도 측정 and the line gaps sit under 더 보기 (moreRows). */
+ *  last seen. 속도 측정 and the line gaps sit at the top with 새 버전 확인, never folded (probeRows, owner 12-10). */
 final class CarUpdateUi {
     private final MainActivity a;
     final CarUpdate up=new CarUpdate(new CarUpdate.Log(){public void i(String s){Log.i(MainActivity.TAG,s);}});
@@ -58,7 +58,7 @@ final class CarUpdateUi {
     /** The car as it is now, else as it was when last seen (prefs car_last: app, code, built, apk). */
     private Map<String,String> seen(){Map<String,String> c=car;if(c!=null)return c;
         String[] f=a.prefs.getString("car_last","").split("\n");if(f.length<4)return null;
-        c=new HashMap<String,String>();c.put("app",f[0]);c.put("code",f[1]);c.put("built",f[2]);c.put("apk",f[3].trim());return c;}
+        c=new HashMap<String,String>();c.put("app",f[0]);c.put("code",f[1]);c.put("built",f[2]);c.put("apk",f[3].trim());if(f.length>4&&!f[4].trim().isEmpty())c.put("news",f[4].trim());return c;}
     /** The release's build is the one on the car: nothing to fetch. */
     private boolean onCar(CarUpdate.Rel r){Map<String,String> c=seen();return r!=null&&c!=null&&r.apkSha.equals(c.get("apk"));}
     private boolean test(){Map<String,String> c=car;String ch=a.prefs.getString("car_ch",null),app=c!=null?c.get("app"):a.prefs.getString("car_app",null);
@@ -73,17 +73,18 @@ final class CarUpdateUi {
     /** An {"up"} line (reader thread). */
     void line(Frame f){
         Map<String,String> c=new HashMap<String,String>(f.fields),was=car;boolean first=was==null;
-        if(was!=null)for(String k:new String[]{"app","code","apk","built"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));   // a reply line says only where it stands
+        if(was!=null)for(String k:new String[]{"app","code","apk","built","news"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));   // a reply line says only where it stands
         car=c;up.line(c);
         String app=c.get("app");
-        if(app!=null&&(first||!app.equals(was.get("app"))))a.prefs.edit().putString("car_app",app).putString("car_last",app+"\n"+CarUpdate.num(c,"code")+"\n"+CarUpdate.num(c,"built")+"\n"+c.get("apk")).apply();
+        if(app!=null&&(first||!app.equals(was.get("app"))))a.prefs.edit().putString("car_app",app).putString("car_last",app+"\n"+CarUpdate.num(c,"code")+"\n"+CarUpdate.num(c,"built")+"\n"+c.get("apk")+"\n"+(c.get("news")==null?"":c.get("news"))).apply();   // news: the car's newest 업데이트 내역 (newer)
         if(first)auto();
         if("recv".equals(c.get("up"))&&!busy()&&(resume||c.get("sha")!=null&&c.get("sha").equals(sending())))again();   // the car is back and says how far: on from there (owner 12-10: also after this app was closed mid-send, not only by a tap)
         if("done".equals(c.get("up"))&&!busy()){new File(dir(),"dashboard.apk").delete();sent();}   // installed: what was sent goes, the newest bundle stays listed (차에 설치됨)
         refresh();
     }
     private boolean busy(){Thread w=work;return w!=null&&w.isAlive();}
-    void offline(){car=null;}
+    /** The link gone: as 취소 for a speed test under way (owner 12-10: the same clean end). */
+    void offline(){car=null;cancelProbe();}
 
     /** At the start, when a network comes up (MainActivity's receiver) and when the car connects: on Wi-Fi only, at most every
      *  6 h unless the release's bundle is neither kept nor the car's build, the release and its bundle. Never on mobile data,
@@ -145,17 +146,20 @@ final class CarUpdateUi {
         // what went wrong last, or the car's 실패 (the car's line says it already when its why is in msg)
         String why=live!=null&&"fail".equals(u)?carState(live):null;
         if(!busy&&(msg!=null||why!=null)){d.note=why!=null?why:msg;d.noteWarn=true;}
-        if(k!=null&&d.big!=null&&d.big.equals(k.name)){final List<com.veloster.vehicle.Changes.Entry> news=news(k);
+        if(k!=null&&d.big!=null&&d.big.equals(k.name)){   // owner 12-10: the kept build's 업데이트 내역 above the car's own (newer), the phone app's list shape
+            final List<com.veloster.vehicle.Changes.Entry> news=CarUpdate.newer(news(k),c==null?null:c.get("news"));
             if(!news.isEmpty()){List<String> l=news.get(0).lines("ko".equals(com.veloster.i18n.UiText.language()));
                 d.log=l.subList(0,Math.min(2,l.size())).toArray(new String[0]);
-                final String nm=k.name;d.more=new Runnable(){public void run(){a.newsDialog("차 업데이트 내역 · "+nm,com.veloster.vehicle.Changes.recent(news));}};}}
+                final String nm=k.name;d.more=new Runnable(){public void run(){a.newsDialog("차 업데이트 내역 · "+nm,news);}};}}
         d.put(it,ac);
     }
-    /** 더 보기's rows of the car: 속도 측정, and the line gaps of a send under way. */
-    void moreRows(List<String> it,List<Runnable> ac){
-        final boolean busy=busy();
+    /** 업데이트's top rows of the car (owner 12-10, never folded): 속도 측정 (취소 while it runs, how far under it), and the line
+     *  gaps of a send or test under way. */
+    void probeRows(List<String> it,List<Runnable> ac){
+        final boolean busy=busy(),on=busy&&"probe".equals(job);
         if(a.link==null)put(it,ac,"⊘ 속도 측정: 차 연결 없음",null);
-        else put(it,ac,"속도 측정: "+(busy&&"probe".equals(job)?progress():speed==null?"1 MB 왕복":speed),new Runnable(){public void run(){probe();}});
+        else if(on){put(it,ac,"속도 측정: 취소",new Runnable(){public void run(){cancelProbe();}});put(it,ac,"· "+progress(),null);}
+        else put(it,ac,"속도 측정: "+(speed==null?"1 MB 왕복":speed),new Runnable(){public void run(){probe();}});
         if(busy&&up.gapN>0)put(it,ac,"수신 간격: "+up.gaps(),null);
     }
     boolean checking(){return relChecking;}
@@ -311,7 +315,13 @@ final class CarUpdateUi {
             try{CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("중지됨");l.send(line);}};
                 String s=up.probe(k);   // rtt goes to the car log (note)
                 speed=s;a.prefs.edit().putString("car_speed",s).apply();up.note(k,"phone rtt "+a.rtt+" ms");}
-            catch(IOException|InterruptedException e){speed="실패 · "+e.getMessage();}
+            catch(IOException|InterruptedException e){
+                if(!up.stop){speed="실패 · "+e.getMessage();return;}
+                speed="취소됨";Log.i(MainActivity.TAG,"BTUP probe canceled at "+up.have+", "+up.phase);   // the last speed stays in prefs
+                if(a.link==l)up.note(new CarUpdate.Link(){public void send(String line)throws IOException{l.send(line);}},"probe canceled");}
             finally{refresh();}}});
     }
+    /** 속도 측정's 취소 (and the link gone): nothing more sent, the wait for the car's answer ends now (the send of a line under
+     *  way finishes: the socket's write is not interrupted, so no line is cut). Nothing to clean on either side: CarUpdate.probe. */
+    private void cancelProbe(){Thread w=work;if(w==null||!w.isAlive()||!"probe".equals(job))return;up.stop=true;w.interrupt();refresh();}
 }

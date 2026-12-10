@@ -33,7 +33,9 @@ public final class BtInstall {
             try{android.content.pm.PackageInfo pi=app.getPackageManager().getPackageInfo(app.getPackageName(),0);
                 BtUpdate.appName=pi.versionName;BtUpdate.appCode=pi.versionCode;BtUpdate.appBuilt=BuildOrder.built(new File(pi.applicationInfo.sourceDir));
                 BtUpdate.appSha=BtUpdate.sha256(new File(pi.applicationInfo.sourceDir));}
-            catch(Exception e){android.util.Log.w("VehicleDash","BTUP self: "+e);}}}.start();
+            catch(Exception e){android.util.Log.w("VehicleDash","BTUP self: "+e);}
+            try{BtUpdate.appNews=Changes.top(Changes.parse(Changes.read(app.getAssets().open(Changes.ASSET)),Changes.CAR));}
+            catch(Exception e){android.util.Log.w("VehicleDash","BTUP news: "+e);}}}.start();
     }
     private static String myName(){try{return app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;}catch(Exception e){return "?";}}
 

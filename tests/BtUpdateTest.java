@@ -173,6 +173,29 @@ public final class BtUpdateTest {
         String sp=phone.probe(new Wire(phone,-1));
         check(sp.matches("↑[0-9]+ ↓[0-9]+ KB/s"),"probe: "+sp);
         synchronized(logs){boolean up=false,note=false;for(String l:logs){up|=l.startsWith("BTUP probe up 1024 KB in ");note|=l.startsWith("BTUP phone: 1 MB up ");}check(up&&note,"car log has the speed: "+logs);}
+        // 4b. 취소 at the last part (owner 12-10): stop + this thread interrupted, the car's answer to it still on the way. The car
+        //     keeps no file of it; the next test skips that late answer (its ask first), a whole 1 MB up again.
+        String[] carFiles=dir.list();int upsAt=ups();
+        final java.util.List<String> lateAns=new java.util.ArrayList<String>();final CarUpdate ph=phone;
+        boolean canceled=false;
+        try{phone.probe(new CarUpdate.Link(){public void send(String l)throws IOException{if(ph.stop)throw new IOException("중지됨");
+            String r=CarOutlet.command(l);if(r==null)return;
+            if(l.contains("\"a\":\"probe\"")&&jnum(l,"o")+jnum(l,"n")==CarUpdate.PROBE){lateAns.add(r);ph.stop=true;Thread.currentThread().interrupt();return;}   // 취소 tapped as the last part goes
+            Frame f=new Frame();f.feed(r);if(f.kind==Frame.UP)ph.line(f.fields);}});}
+        catch(InterruptedException e){canceled=true;}
+        check(canceled&&!Thread.interrupted()&&lateAns.size()==1&&lateAns.get(0).contains("\"have\":"+CarUpdate.PROBE),"취소: stops at once, the car's answer still on its way: "+lateAns);
+        check(java.util.Arrays.equals(dir.list(),carFiles),"취소: nothing left on the car: "+java.util.Arrays.toString(dir.list()));
+        phone.stop=false;
+        final boolean[] firstLine={true};Wire w2=new Wire(phone,-1);
+        sp=phone.probe(new CarUpdate.Link(){public void send(String l)throws IOException{if(firstLine[0]){firstLine[0]=false;w2.back(lateAns.get(0));}w2.send(l);}});   // the late answer before the car's answer to ask
+        check(sp.matches("↑[0-9]+ ↓[0-9]+ KB/s")&&ups()==upsAt+2,"again after 취소: a whole 1 MB up ("+(ups()-upsAt)+" logs), "+sp);
+        // the car's newest 업데이트 내역 in its state line; the kept build's list above it (owner 12-10)
+        BtUpdate.appNews="test-1210b";check(BtUpdate.status().contains("\"news\":\"test-1210b\""),"status: news "+BtUpdate.status());BtUpdate.appNews=null;
+        java.util.List<com.veloster.vehicle.Changes.Entry> es=com.veloster.vehicle.Changes.parse(String.join("\n","[car test-1210d] 2026-12-10","a | A","[car test-1210c] 2026-12-10","b | B","[car test-1210b] 2026-12-10","c | C",
+            "[car test-1210a] 2026-12-10","d | D","[car test-1209z] 2026-12-09","e | E","[car test-1209y] 2026-12-09","f | F"),"car");
+        check(ids(CarUpdate.newer(es,"test-1210b")).equals("test-1210d,test-1210c"),"newer than the car's: "+ids(CarUpdate.newer(es,"test-1210b")));
+        check(ids(CarUpdate.newer(es,"test-1210d")).equals("test-1210d,test-1210c,test-1210b,test-1210a,test-1209z"),"the car has it: the last five");
+        check(ids(CarUpdate.newer(es,null)).equals(ids(CarUpdate.newer(es,"v1.31.0")))&&CarUpdate.newer(es,null).size()==5,"car's not known or not listed: the last five");
 
         // 5. the release info (GitHub API shape, trimmed), kept for the fetch
         String json="{\"tag_name\":\"v1.29.6\",\"name\":\"v1.29.6\",\"assets\":[{\"url\":\"x\",\"name\":\""+CarUpdate.DASH+"\",\"uploader\":{\"login\":\"a\"},\"size\":20368607,\"digest\":\"sha256:"+"ac".repeat(32)+"\",\"updated_at\":\"2026-12-08T01:02:03Z\",\"browser_download_url\":\""+CarUpdate.DL+"v1.29.6/"+CarUpdate.DASH+"\"},"
@@ -300,6 +323,10 @@ public final class BtUpdateTest {
         lk.close();w.join(2000);check("threw".equals(got[0])&&!lk.stalled(0),"closed: the blocked write throws, nothing left writing");
         System.out.println("PASS: BtUpdateTest");
     }
+    /** How many speed tests' 1 MB the car got whole (its log). */
+    static int ups(){int n=0;synchronized(logs){for(String l:logs)if(l.startsWith("BTUP probe up 1024 KB in "))n++;}return n;}
+    static long jnum(String l,String k){java.util.regex.Matcher m=java.util.regex.Pattern.compile("\""+k+"\":([0-9]+)").matcher(l);return m.find()?Long.parseLong(m.group(1)):-1;}
+    static String ids(java.util.List<com.veloster.vehicle.Changes.Entry> l){StringBuilder b=new StringBuilder();for(com.veloster.vehicle.Changes.Entry e:l)b.append(b.length()>0?",":"").append(e.id);return b.toString();}
     static final long T=1796774400L;   // 2026-12-09 00:00 UTC
     static File zip(File dir,String name,byte[] man,byte[] sig,File apk)throws Exception{
         File zip=new File(dir,name);
