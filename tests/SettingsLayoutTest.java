@@ -138,11 +138,11 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.floatBox(SettingsLayout.F_MUSIC)[0]>=SettingsLayout.FC_L&&SettingsLayout.floatBox(SettingsLayout.F_MUSIC)[1]>=SettingsLayout.F_HIDE_BOX[3],"음악 띠 in the right column, under the button hiding");
         check(SettingsLayout.cols(SettingsLayout.THEME)==3,"themes in three columns");
         check(SettingsLayout.top(SettingsLayout.THEME,Theme.IDS.length-1)+SettingsLayout.itemH(SettingsLayout.THEME)<=SettingsLayout.BOTTOM&&SettingsLayout.itemH(SettingsLayout.THEME)>=44,"20 themes fit without scrolling, rows still tappable");
-        // − / + rows: wide buttons, a gap goes to the nearer one, the value does nothing, the label resets
+        // − / + rows: wide buttons, a gap goes to the nearer one, the value and the name do nothing, [기본값] resets
         {float m=SettingsLayout.stepMinusL(),p=SettingsLayout.stepPlusL(),w=SettingsLayout.STEP_W;
             check(SettingsLayout.stepZone(m+w/2)==1&&SettingsLayout.stepZone(p+w/2)==2&&SettingsLayout.stepZone(m-6)==1,"− and + by their centres, a little left of − is −");
             check(SettingsLayout.stepZone((m+w+p)/2-1)==1&&SettingsLayout.stepZone((m+w+p)/2+1)==2,"the gap between goes to the nearer button");
-            check(SettingsLayout.stepZone(m-60)==-1&&SettingsLayout.stepZone(SettingsLayout.PANE_L+30)==0,"the value does nothing, the label resets");
+            check(SettingsLayout.stepZone(m-60)==-1&&SettingsLayout.stepZone(SettingsLayout.PANE_L+30)==-1&&SettingsLayout.stepZone(SettingsLayout.defL()+SettingsLayout.DEF_W/2)==0,"the value and the name do nothing, the [기본값] chip resets");
             check(w>=64&&SettingsLayout.STEP_H>=40&&SettingsLayout.STEP_H<=SettingsLayout.SOUND_ROW_H-8,"buttons at least 64 x 40, with room above and below in a sound row");}
         System.out.println("PASS "+checks+" settings layout checks");
     }

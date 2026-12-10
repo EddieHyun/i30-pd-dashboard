@@ -83,19 +83,28 @@ public final class VehicleDash extends View implements Runnable {
         b.setNegativeButton(UiText.t("취소"),null).show();
     }
     /** Asks first both ways: ON takes the USB port from the CarPlay dongle, OFF can cut a PC or Pi off. */
+    private static int speedCalSamples(){return CarEngine.speedCal.samples();}
+    /** 언어 · 단위 → 속도 GPS 보정 값 초기화: asks first (12-10 owner: it wiped the learned value at a tap). */
+    private void speedResetAsk(){
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("속도 보정 값 지우기"))
+            .setMessage(UiText.t("잰 값을 지우고 처음부터 · 다시 재려면 정속 주행 필요"))
+            .setPositiveButton(UiText.t("지우기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+                CarEngine.speedCal.reset();activity.getSharedPreferences("pit_vehicle_ui",0).edit().remove("speed_cal_ratio").remove("speed_cal_samples").apply();invalidate();}})
+            .setNegativeButton(UiText.t("취소"),null).show();
+    }
     private void usbAsk(){
         if(usbBusy)return;usbRefresh();
         final boolean on=!renderer.usbStatus.equals(UiText.t("설정: ON"));
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("USB 디버깅")+" "+(on?"ON":"OFF"))
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t(on?"USB 디버깅 켜기":"USB 디버깅 끄기"))
             .setMessage(UiText.t(on?"PC·파이 adb 연결 모드 · 켜는 동안 USB 카플레이 동글 안 됨 · 시동 끄면 꺼짐":"일반 USB 모드로 · PC·파이 연결 끊김")
                 +(!on&&renderer.usbAtBoot?"\n\n"+UiText.t("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 그 칸도 끄기"):""))
-            .setPositiveButton(on?"ON":"OFF",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbSend(on);}})
+            .setPositiveButton(UiText.t(on?"켜기":"끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbSend(on);}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     private void usbSend(final boolean on){
         usbBusy=true;
         new Thread(new Runnable(){public void run(){String r;
-            try{r=UsbDebugControl.request(activity,on)?UiText.t("USB 디버깅 ")+(on?"ON":"OFF")+UiText.t(" 전환 요청 완료 · PC 연결은 따로 확인"):UiText.t("USB 모드 전환 거부됨");}
+            try{r=UsbDebugControl.request(activity,on)?UiText.t(on?"USB 디버깅 켜기 요청 완료 · PC 연결은 따로 확인":"USB 디버깅 끄기 요청 완료"):UiText.t("USB 모드 전환 거부됨");}
             catch(Exception ex){r=UiText.t("USB 모드 전환 실패: ")+ex.getClass().getSimpleName();}
             catch(LinkageError ex){r=UiText.t("USB 모드 전환 실패: ")+ex.getClass().getSimpleName();}
             final String answer=r;
@@ -1366,7 +1375,7 @@ public final class VehicleDash extends View implements Runnable {
         if(!fadeCapture)fade.look(getWidth(),getHeight(),false,now,fadeOld);   // 테마 or 모드 색 changed: the old look fades out (Crossfade)
         renderer.setPicker(picker,editing,hidden);renderer.setOrder(order,settingsScroll);renderer.setFav(fav);renderer.setScreenDrag(dragRow,dragY);
         renderer.setModeOptions(modeColor,modeScreen);
-        if(picker&&editing){renderer.setFloatEdit(floatEdit,floatSel,floatEditSig,floatEditGraph,floatEditTab);renderer.setSettings(settingsCat,LanguageSettings.selection(activity),pickSlot,modeTargets);renderer.setSound(soundOn,soundRoute,soundEngine,soundExhaust,soundVals);renderer.setBeep(beepOn,beepSound,beepVol,downSounds,downScope);
+        if(picker&&editing){renderer.setFloatEdit(floatEdit,floatSel,floatEditSig,floatEditGraph,floatEditTab);renderer.setSettings(settingsCat,LanguageSettings.selection(activity),pickSlot,modeTargets);renderer.setSound(soundOn,soundRoute,soundEngine,soundExhaust,soundVals);renderer.setBeep(beepOn,beepSound,beepVol,downSounds,downScope);renderer.shiftSet=shiftTarget!=0;renderer.redSet=redline!=0;
             if(settingsCat==SettingsLayout.FONT&&pickSlot<0){if(fontSnap==null&&!fontBusy&&!fontTried)fontScan();renderer.setFonts(fontView());}
             if(settingsCat==SettingsLayout.DIAG&&SystemClock.elapsedRealtime()-usbReadAt>2000)usbRefresh();
             if(settingsCat==SettingsLayout.NAVI&&pickSlot<0)naviRefresh(false);}   // the port can change under us (Factory Test, '내 앱')
@@ -1692,7 +1701,7 @@ public final class VehicleDash extends View implements Runnable {
                 case SettingsLayout.NAVI:naviTap(i,e);break;
                 case SettingsLayout.LANG:
                     if(i==SettingsLayout.UNIT_SPEED){CarEngine.speedCalOn=!CarEngine.speedCalOn;e.putBoolean("speed_cal",CarEngine.speedCalOn);break;}
-                    if(i==SettingsLayout.UNIT_SPEED_RESET){CarEngine.speedCal.reset();e.remove("speed_cal_ratio").remove("speed_cal_samples");break;}
+                    if(i==SettingsLayout.UNIT_SPEED_RESET){if(speedCalSamples()>0)speedResetAsk();break;}   // asks first: measuring again needs a steady drive
                     if(i==SettingsLayout.HEADER_LOGO){boolean on=PitRenderer.headerLogo,n=PitRenderer.headerLogoN;   // 끔 -> i30 PD -> N -> 끔
                         PitRenderer.headerLogoN=on&&!n;PitRenderer.headerLogo=!on||!n;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);break;}
                     if(i==SettingsLayout.UNIT_TORQUE){Telemetry.setTorqueUnit((Telemetry.torqueUnit+1)%Telemetry.TORQUE_UNITS.length);e.putInt("torque_unit",Telemetry.torqueUnit);break;}
@@ -1713,7 +1722,7 @@ public final class VehicleDash extends View implements Runnable {
                         downSounds[dk]=downSounds[dk]+1>=SettingsLayout.BEEP_SOUNDS.length?-1:downSounds[dk]+1;e.putInt("downshift_sound_"+(dk+1),downSounds[dk]);
                         if(downSounds[dk]>=0)beep.play(mixPath(this),downSounds[dk],beepVol/100f);break;}
                     if(i==SettingsLayout.RPM_BEEP_VOL){if(!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0)break;int zv=SettingsLayout.stepZone(x);if(zv<0||zv!=SettingsLayout.stepZone(downX))break;   // − / + 10%; the label puts 70% back
-                        beepVol=zv==1?Math.max(0,beepVol-10):zv==2?Math.min(ShiftGuide.Beep.MAX_VOL,beepVol+10):70;e.putInt("shift_beep_vol",beepVol);beep.play(mixPath(this),beepSound,beepVol/100f);break;}
+                        beepVol=zv==1?Math.max(0,beepVol-10):zv==2?Math.min(ShiftGuide.Beep.MAX_VOL,beepVol+10):SettingsLayout.BEEP_VOL_DEFAULT;e.putInt("shift_beep_vol",beepVol);beep.play(mixPath(this),beepSound,beepVol/100f);break;}
                     int z=SettingsLayout.stepZone(x);if(z<0||z!=SettingsLayout.stepZone(downX))break;
                     VehicleProfile prof=DATA.profile();int d=z==1?-100:z==2?100:0;
                     if(i==SettingsLayout.RPM_SHIFT){shiftTarget=d==0?0:ShiftGuide.clamp(ShiftGuide.target(shiftTarget,prof)+d,prof.shiftMin,prof.shiftTop());e.putInt("shift_target",shiftTarget);}
@@ -1737,11 +1746,11 @@ public final class VehicleDash extends View implements Runnable {
                     sound.play(soundWanted()?soundRoute:-1);break;
                 case SettingsLayout.FX:   // sounds that are not the engine: each its own switch, a sample when it goes on
                     if(i==SettingsLayout.FX_VOL){int zv=SettingsLayout.stepZone(x);if(zv<0||zv!=SettingsLayout.stepZone(downX))break;   // − / + 10%; the label puts 70% back
-                        SettingsLayout.fxVol=zv==1?Math.max(0,SettingsLayout.fxVol-10):zv==2?Math.min(200,SettingsLayout.fxVol+10):70;e.putInt("fx_vol",SettingsLayout.fxVol);
+                        SettingsLayout.fxVol=zv==1?Math.max(0,SettingsLayout.fxVol-10):zv==2?Math.min(200,SettingsLayout.fxVol+10):SettingsLayout.FX_VOL_DEFAULT;e.putInt("fx_vol",SettingsLayout.fxVol);
                         beep.playCoin(mixPath(this),500,SettingsLayout.fxVol/100f);break;}   // a sample clink
                     if(i==SettingsLayout.FX_COIN){EcoCluster.coinSound=!EcoCluster.coinSound;saveEco();   // eco coin sound: plays through the beep channel
                         if(EcoCluster.coinSound&&EcoCluster.coins)beep.playCoin(mixPath(this),500,SettingsLayout.fxVol/100f);break;}   // a sample clink
-                    if(i==SettingsLayout.FX_CHIME){int zv=SettingsLayout.stepZone(x);if(zv<0||zv!=SettingsLayout.stepZone(downX))break;   // − / + 5 km/h; the label: off / 105
+                    if(i==SettingsLayout.FX_CHIME){int zv=SettingsLayout.stepZone(x);if(zv<0||zv!=SettingsLayout.stepZone(downX))break;   if(zv==0&&SpeedChime.kmh<=0)break;   // no chip while off: + turns it on   // − / + 5 km/h; the label: off / 105
                         SpeedChime.kmh=SpeedChime.step(SpeedChime.kmh,zv);e.putInt("speed_chime_kmh",SpeedChime.kmh);
                         if(SpeedChime.kmh>0)beep.playChime(mixPath(this),SpeedChime.sound,SettingsLayout.fxVol/100f);break;}   // a sample ring
                     if(i==SettingsLayout.FX_CHIME_SOUND){if(SpeedChime.kmh<=0)break;SpeedChime.sound=(SpeedChime.sound+1)%SpeedChime.NAMES.length;e.putInt("speed_chime_sound",SpeedChime.sound);

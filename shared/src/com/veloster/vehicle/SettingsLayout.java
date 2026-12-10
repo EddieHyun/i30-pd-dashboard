@@ -61,7 +61,8 @@ public final class SettingsLayout {
     /** 효과음 pane rows: sounds that are not the engine (each its own switch, independent of ENGINE_SOUND). */
     public static final int FX_CLICK=0,FX_COIN=1,FX_CHIME=2,FX_CHIME_SOUND=3,FX_VOL=4;
     /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click and speed chime; the shift and downshift beeps keep RPM_BEEP_VOL. */
-    public static volatile int fxVol=70;
+    public static final int FX_VOL_DEFAULT=70,BEEP_VOL_DEFAULT=70;
+    public static volatile int fxVol=FX_VOL_DEFAULT;
     /** Rows SOUND_VOLUME..SOUND_LEAD have − and + (screenZone 1 and 2); the rest of the row puts the default back.
      *  SOUND_MIX (엔진음): the engine against the turbo whistle and blow-off, 0 % leaves only those two. */
     public static final int[] SOUND_MIN={10,0,0,0,0,0,30,0,0,0},SOUND_MAX={200,100,200,200,200,150,300,200,200,200},SOUND_STEP={10,10,10,10,10,10,10,10,10,10},SOUND_DEFAULT={70,100,100,100,100,80,100,0,0,0};
@@ -187,17 +188,21 @@ public final class SettingsLayout {
         return p>=0&&p<=ClusterPicker.LISTED+1?p:-1;
     }
     /** − / + rows (RPM, 엔진 사운드, 효과음): two wide buttons STEP_W x STEP_H at the right. A finger that lands between them
-     *  goes to the nearer one, a little left of − still counts as −; the label half of the row puts the default back (0);
-     *  anywhere else (the value) does nothing (-1), so a near miss never resets a volume (2026-11-26: the 46 px squares
-     *  sat edge to edge with the next row's, and a miss reset the value). */
+     *  goes to the nearer one, a little left of − still counts as −; the [기본값] chip puts the default back (0);
+     *  anywhere else (the name, the value) does nothing (-1), so a near miss never resets a volume (2026-11-26: the 46 px
+     *  squares sat edge to edge with the next row's, and a miss reset the value). */
     public static final float STEP_W=70,STEP_H=44;
     public static float stepMinusL(){return PANE_R-2*STEP_W-12;}
     public static float stepPlusL(){return PANE_R-STEP_W-4;}
+    /** The [기본값] chip left of the value (0 in stepZone), drawn only while the value is not the default (12-10 owner: the
+     *  name no longer resets — a tap on 차임 속도's name turned the chime off unseen). Left of the widest value ("6500 rpm"). */
+    public static final float DEF_W=78,DEF_H=34;
+    public static float defL(){return stepMinusL()-DEF_W-112;}
     public static int stepZone(float x){
         float mid=(stepMinusL()+STEP_W+stepPlusL())/2;
         if(x>=stepMinusL()-12&&x<mid)return 1;
         if(x>=mid&&x<=PANE_R)return 2;
-        return x<PANE_L+(PANE_R-PANE_L)*0.45f?0:-1;
+        return x>=defL()-4&&x<=defL()+DEF_W+4?0:-1;   // the name and the value do nothing
     }
     /** For an x inside a screen row: 1 = move up, 2 = move down, 0 = toggle (the row body). */
     public static int screenZone(float x){

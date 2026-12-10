@@ -40,7 +40,7 @@ public final class UsbDebugControl {
     public static String status() {
         try {
             if(prop("sys.usb.config").contains("adb"))return UiText.t("설정: ON");   // what the port runs now, either path
-            if(!immediate()&&"debug".equals(prop("persist.sys.dipo.state")))return UiText.t("다음 재시작 때 디버깅으로 켜짐 (OFF로 되돌리기)");
+            if(!immediate()&&"debug".equals(prop("persist.sys.dipo.state")))return UiText.t("다음 재시작 때 디버깅으로 켜짐 (끄기로 되돌리기)");
             if(prop("sys.usb.config").length()>0)return UiText.t("설정: OFF");
         } catch(Exception e) { /* Unknown is distinct from OFF. */ }
         return UiText.t("설정 상태 확인 불가");
