@@ -46,7 +46,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-09.5";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-10";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -382,30 +382,54 @@ final class Flow {
         return dst;
     }
 
-    static void download(String url, File dst, Ui ui) throws Exception {
-        try {
-            URLConnection c = new URL(url).openConnection();
-            c.setConnectTimeout(15_000);
-            c.setReadTimeout(30_000);
-            String what = dst.getName().replace(".part", "") + " 받는 중";
-            long size = c.getContentLengthLong(), got = 0; int last = -1;
-            ui.progress(what, size > 0 ? 0 : -1);
-            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(dst)) {
-                byte[] b = new byte[16 * 1024];
-                for (int n; (n = in.read(b)) > 0; ) {
-                    if (ui.cancelled()) throw new Stop("취소했습니다.");
-                    out.write(b, 0, n); got += n;
-                    if (size > 0 && (int) (got * 100 / size) != last) ui.progress(what, last = (int) Math.min(100, got * 100 / size));
+    static final int TRIES = 3;
+    /** Up to TRIES tries; a dropped one goes on from the bytes already saved (Range, when the server answers 206) — the 13 MB font
+     *  pack failed once on a phone where the two APKs came through (2026-12-10). The failure says the file, the HTTP code and how
+     *  far it got, in its first line (that line is what the font pack's skip line shows). */
+    static void download(String url, File dst, Ui ui) throws Exception { download(url, dst, ui, 2_000); }
+    static void download(String url, File dst, Ui ui, long pauseMs) throws Exception {
+        String name = dst.getName().replace(".part", ""), what = name + " 받는 중", why = null;
+        long got = 0;
+        for (int t = 1; t <= TRIES; t++) {
+            if (ui.cancelled()) throw new Stop("취소했습니다.");
+            int code = -1; long size = -1;
+            try {
+                URLConnection c = new URL(url).openConnection();
+                c.setConnectTimeout(15_000);
+                c.setReadTimeout(30_000);
+                if (got > 0) c.setRequestProperty("Range", "bytes=" + got + "-");
+                if (c instanceof java.net.HttpURLConnection) code = ((java.net.HttpURLConnection) c).getResponseCode();
+                boolean resume = got > 0 && code == 206;
+                if (!resume) got = 0;
+                long len = c.getContentLengthLong();
+                size = len < 0 ? -1 : got + len;
+                int last = -1;
+                ui.progress(what, size > 0 ? (int) (got * 100 / size) : -1);
+                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(dst, resume)) {
+                    byte[] b = new byte[16 * 1024];
+                    for (int n; (n = in.read(b)) > 0; ) {
+                        if (ui.cancelled()) throw new Stop("취소했습니다.");
+                        out.write(b, 0, n); got += n;
+                        if (size > 0 && (int) (got * 100 / size) != last) ui.progress(what, last = (int) Math.min(100, got * 100 / size));
+                    }
                 }
+                if (size > 0 && got < size) throw new IOException("중간에 끊김");
+                why = null;
+                break;
+            } catch (IOException e) {
+                why = (code > 0 ? "HTTP " + code + " · " : "") + got / 1024 + (size > 0 ? " / " + size / 1024 : "") + " KB · " + e;
+                // missing (404, a file:// path that is not there): another try gets the same answer
+                if (e instanceof java.io.FileNotFoundException || code >= 400 && code < 500 && code != 408 && code != 429 || t == TRIES) break;
+                ui.say(name + ": 다시 받기 " + (t + 1) + "/" + TRIES + (got > 0 ? " (" + got / 1024 + " KB부터)" : "") + " · " + e.getClass().getSimpleName());
+                Thread.sleep(pauseMs * t);
             } finally { ui.progress(null, 0); }
-        } catch (IOException e) {
-            throw new Stop("APK 다운로드 실패: " + dst.getName().replace(".part", "") + "\n인터넷 연결을 확인하세요.\n" + url + "\n" + e);
         }
-        // An APK is a ZIP ('PK'); this rejects a saved 404 page.
+        if (why != null) throw new Stop("받기 실패: " + name + " (" + why + ")\n인터넷 연결을 확인하세요.\n" + url);
+        // An APK (and the font pack) is a ZIP ('PK'); this rejects a saved 404 page.
         byte[] magic = new byte[2];
         try (InputStream in = new FileInputStream(dst)) { if (in.read(magic) != 2) magic[0] = 0; }
-        if (magic[0] != 'P' || magic[1] != 'K') throw new Stop("받은 파일이 APK가 아닙니다: " + url);
-        ui.say(url.substring(url.lastIndexOf('/') + 1) + ": 받음 (" + dst.length() / 1024 + " KB)");
+        if (magic[0] != 'P' || magic[1] != 'K') throw new Stop("받은 파일 형식 오류: " + name + " (" + dst.length() + " B)\n" + url);
+        ui.say(name + ": 받음 (" + dst.length() / 1024 + " KB)");
     }
 
     /** 글꼴 팩 (owner 2026-12-09, default no): the extra fonts that are not in the dashboard APK (설정 → 글꼴 '글꼴 팩 필요'). The
@@ -449,7 +473,7 @@ final class Flow {
             return out;
         } catch (Exception e) {
             if (ui.cancelled()) throw e;
-            ui.say("글꼴 팩: 받지 못해 건너뜁니다 (" + e.getMessage().split("\n")[0] + ")");
+            ui.say("글꼴 팩: 받지 못해 건너뜁니다 · " + (e instanceof Stop ? e.getMessage() : e.toString()).split("\n")[0]);
             return null;
         } finally { if (!zip.delete()) zip.deleteOnExit(); }
     }

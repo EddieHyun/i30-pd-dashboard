@@ -10,6 +10,7 @@ public class FlowTest {
     public static void main(String[] a) throws Exception {
         if (a[0].equals("notes")) { notes(); return; }
         if (a[0].equals("phone")) { phone(new File(a[1]), new File(a[2])); return; }
+        if (a[0].equals("resume")) { resume(new File(a[1])); return; }
         int port = Integer.parseInt(a[0]);
         Flow.Ui ui = new Flow.Ui() {
             public void say(String m) { System.out.println(m); }
@@ -100,6 +101,49 @@ public class FlowTest {
         java.nio.file.Files.write(new File(rel, "phone.json").toPath(), "{\"versionCode\":14,\"sha256\":\"x\",\"apk\":\"../evil.apk\"}".getBytes("UTF-8"));
         stop(() -> Flow.phoneApp(base, -1, null, dir, ui), "i30 보조화면 정보 오류 · 잠시 뒤 다시", "phone: bad phone.json");
         System.out.println("PASS phone app");
+    }
+    /** download(): a transfer cut halfway goes on from there (Range → 206), a 404 is not tried again and says the code. */
+    static void resume(File dir) throws Exception {
+        dir.mkdirs();
+        byte[] body = new byte[300_000]; new java.util.Random(2).nextBytes(body); body[0] = 'P'; body[1] = 'K';
+        java.util.List<String> ranges = new java.util.ArrayList<>();
+        com.sun.net.httpserver.HttpServer s = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        s.createContext("/f.zip", x -> {
+            String r = x.getRequestHeaders().getFirst("Range");
+            ranges.add(String.valueOf(r));
+            if (r == null) {   // the first try: the full length promised, half sent, then the connection drops
+                x.sendResponseHeaders(200, body.length);
+                x.getResponseBody().write(body, 0, body.length / 2);
+                x.getResponseBody().flush();
+                x.close();
+                return;
+            }
+            int from = Integer.parseInt(r.replaceAll("\\D+(\\d+)-.*", "$1"));
+            x.getResponseHeaders().add("Content-Range", "bytes " + from + "-" + (body.length - 1) + "/" + body.length);
+            x.sendResponseHeaders(206, body.length - from);
+            x.getResponseBody().write(body, from, body.length - from);
+            x.close();
+        });
+        s.start();
+        String base = "http://127.0.0.1:" + s.getAddress().getPort();
+        java.util.List<String> said = new java.util.ArrayList<>();
+        Flow.Ui ui = new Flow.Ui() {
+            public void say(String m) { said.add(m); System.out.println(m); }
+            public boolean ask(String q) { throw new AssertionError(q); }
+        };
+        try {
+            File f = new File(dir, "f.zip");
+            Flow.download(base + "/f.zip", f, ui, 0);
+            check(java.util.Arrays.equals(java.nio.file.Files.readAllBytes(f.toPath()), body), "resume: same bytes " + f.length());
+            check(ranges.size() == 2 && ranges.get(0).equals("null") && ranges.get(1).matches("bytes=\\d+-"), "resume: Range on the 2nd try " + ranges);
+            check(said.stream().anyMatch(l -> l.startsWith("f.zip: 다시 받기 2/3 (")), "resume: says it tries again " + said);
+            ranges.clear();
+            s.createContext("/none.zip", x -> { ranges.add("404"); x.sendResponseHeaders(404, -1); x.close(); });
+            try { Flow.download(base + "/none.zip", new File(dir, "none.zip"), ui, 0); throw new AssertionError("404: no stop"); }
+            catch (Flow.Stop e) { check(e.getMessage().startsWith("받기 실패: none.zip (HTTP 404 · "), "404 message: " + e.getMessage()); }
+            check(ranges.size() == 1, "404: asked once " + ranges);
+        } finally { s.stop(0); }
+        System.out.println("PASS download resume");
     }
     interface Call { Object run() throws Exception; }
     static void stop(Call c, String msg, String what) throws Exception {

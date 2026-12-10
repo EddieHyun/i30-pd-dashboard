@@ -149,10 +149,17 @@ if [ -n "$INST" ] && [ -f "$INST" ]; then
 ' ' ' | tr -d '
 ')" | tee -a "$S"
     P=$I; adb logcat -c; adb shell am start -n $I/.MainActivity > /dev/null; sleep 12; look "installer.1start"; fatal "installer.1start"
-    tap '^설치$'; tap '^아니오$' || true   # 글꼴 팩도 넣을까요? → 아니오
+    tap '^설치$'; for i in $(seq 20); do tap '^아니오$' && break; sleep 2; done   # 글꼴 팩도 넣을까요? → 아니오 (asked after the APKs are in)
     sleep 195   # no car: the wait for USB ends after 3 minutes
     look "installer.2failed"; fatal "installer.2failed"
     tap '^기록 보내기$' && { sleep 2; look "installer.3report"; }
+    # again in Korean (the app's language only, API 33+), this time with the font pack: the real 13 MB download from the release
+    adb shell input keyevent 4; adb shell cmd locale set-app-locales $I --locales ko-KR > /dev/null 2>&1; adb shell am force-stop $I
+    adb logcat -c; adb shell am start -n $I/.MainActivity > /dev/null; sleep 12
+    tap '^설치$'; for i in $(seq 20); do tap '^예$' && break; sleep 2; done
+    sleep 240   # the font pack, then the 3-minute USB wait
+    look "installer.4failed_ko"; fatal "installer.4failed_ko"
+    grep -o '글꼴 팩: [^"|]*' "$OUT/installer.4failed_ko.texts.txt" | head -3 | sed 's/^/    /' | tee -a "$S"
 fi
 adb emu kill > /dev/null 2>&1
 echo done | tee -a "$S"
