@@ -192,6 +192,11 @@ public final class TabsPreview {
         SpeedChime.kmh=105;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_chime_on",rec,model,now,false,false);SpeedChime.kmh=0;
         rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));save(out,"9_settings_fx_end",rec,model,now,false,false);rec.setOrder(null,0);   // 알림음 scrolled: the chime and the effects
         rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);rec.devOpen=true;save(out,"9_settings_diag_dev",rec,model,now,false,false);   // 진단 → 개발자 항목
+        SettingsLayout.spick=SettingsLayout.SPK_BEEP;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_sheet_beep",rec,model,now,false,false);   // the sound sheet
+        SettingsLayout.spick=SettingsLayout.SPK_DOWN1;save(out,"9_settings_sheet_down",rec,model,now,false,false);
+        SettingsLayout.spick=SettingsLayout.SPK_ENGINE;rec.setSettings(SettingsLayout.SOUND,"auto",-1,targets);save(out,"9_settings_sheet_engine",rec,model,now,false,false);
+        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_sheet_engine_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");SettingsLayout.spick=-1;
+        SettingsLayout.soundAdv=true;rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.SOUND));save(out,"9_settings_sound_adv",rec,model,now,false,false);rec.setOrder(null,0);SettingsLayout.soundAdv=false;   // 고급 open, scrolled to its end
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_dev_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.devOpen=false;
         PlatePixels.wide="12가 3456";PlatePixels.narrow="I30N";   // 차량 색 with both plates set by the owner
         rec.setSettings(SettingsLayout.PAINT,"auto",-1,targets);save(out,"9_settings_paint_plates",rec,model,now,false,false);PlatePixels.wide="";PlatePixels.narrow="";
