@@ -25,7 +25,7 @@ final class FloatPane {
     private final MainActivity a;private final SoundSheet s;private final Sheet look;private final float dp;
     /** The cell picked for its value and graph (the preview outlines it). */
     private int cell;
-    private ScrollView scroll;private LinearLayout cells;private Preview preview;
+    private ScrollView scroll;private Preview preview;
     private final List<Runnable> syncs=new ArrayList<Runnable>();
     /** The preview shows the car's window now (지금 차) instead of the changed one (바꾼 뒤). */
     private boolean carView;
@@ -44,55 +44,80 @@ final class FloatPane {
     private int lookKey(){int k=0;for(SoundSettings.Row r:FloatSettings.ROWS)if(!r.key.equals("float_shape")&&!r.key.equals("float_hide_button"))k=k*31+SoundSettings.get(d(),r);return k;}
     private void put(String k,int v){carView=false;s.put(FloatSettings.row(k),v);s.open();}
 
-    /** The whole group: the preview and the controls, laid out for land(scape). */
+    /** The tabs (owner 12-10 점검 4단계, mock 2): what each holds; the keys light its dot when changed here. */
+    static final String[] TABS={"모양","크기","칸 값","색"};
+    private int tab;
+    private boolean tabChanged(int t){
+        for(SoundSettings.Row r:FloatSettings.ROWS){String k=r.key;int at=k.startsWith("float_cell_")||k.startsWith("float_graph_")||k.equals("float_cam_slot")?2
+            :k.equals("float_skin")||k.equals("float_dn")||k.startsWith("float_skin_")?3:k.equals("float_size")||k.equals("float_scale")||k.equals("float_alpha")||k.endsWith("_strip")?1:0;
+            if(at==t&&SoundSettings.get(d(),r)!=SoundSettings.get(s.car(),r))return true;}
+        return false;}
+    private LinearLayout body;private int laid=Integer.MIN_VALUE,base;
+    /** What the open tab's rows depend on: a change of it lays the tab out again (가사 rows only for the 가사 shape, the colour
+     *  tiles only while 계기판 따라 is off, one tile per cell). */
+    private int layoutKey(){return ((tab*2+(shape()==FloatPanel.LYRICS?1:0))*2+(get("float_skin")<0?1:0))*16+FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count")));}
+
+    /** The whole group: the preview, the tabs, the open tab's controls, laid out for land(scape). */
     View build(boolean land){
-        syncs.clear();cellSyncs=-1;int sh=get("float_shape");if(sh!=FloatPanel.OFF)shown=sh;
-        preview=new Preview();
-        LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.VERTICAL);c.setPadding(px(14),px(12),px(14),px(16));
-        c.addView(new Toggle("플로팅"){String dotKey(){return "float_shape";}boolean on(){return get("float_shape")!=FloatPanel.OFF;}void flip(){put("float_shape",on()?FloatPanel.OFF:shown);}});
-        c.addView(new Toggle("내 앱 버튼 숨김"){String dotKey(){return "float_hide_button";}boolean on(){return get("float_hide_button")!=0;}void flip(){put("float_hide_button",on()?0:1);}});
-        heading(c,"모양");
-        c.addView(new Pics(FloatPanel.FORMS.length,104,92){
-            int sel(){for(int i=0;i<FloatPanel.FORMS.length;i++)if(FloatPanel.FORMS[i]==shape())return i;return -1;}String dotKey(){return "float_shape";}
-            String name(int i){return FloatPanel.SHAPE_NAMES[FloatPanel.FORMS[i]];}
-            void pic(Canvas g,int i,float w,float h){int f=FloatPanel.FORMS[i],n=FloatPanel.fitCount(f,get("float_count"));SoundSheet.onPanel(d());window(g,f,n,1,w,h,1f,FloatPanel.example());}
-            int key(){return lookKey();}
-            void tap(int i){int f=FloatPanel.FORMS[i];shown=f;s.put(FloatSettings.row("float_count"),FloatPanel.fitCount(f,get("float_count")));put("float_shape",f);}});
-        c.addView(new Stops("칸 수"){String dotKey(){return "float_count";}String[] names(){int[] cs=FloatPanel.counts(shape());String[] o=new String[cs.length];for(int i=0;i<cs.length;i++)o[i]=String.valueOf(cs[i]);return o;}
-            int value(){int[] cs=FloatPanel.counts(shape());int n=FloatPanel.fitCount(shape(),get("float_count"));for(int i=0;i<cs.length;i++)if(cs[i]==n)return i;return 0;}
-            void pick(int i){put("float_count",FloatPanel.counts(shape())[i]);}});
-        c.addView(new Stops("크기"){String dotKey(){return "float_size";}String[] names(){return FloatPanel.SIZE_NAMES;}int value(){return get("float_size");}void pick(int i){put("float_size",i);}});
-        c.addView(new Stops("배율"){String dotKey(){return "float_scale";}String[] names(){return com.veloster.vehicle.SettingsLayout.F_SCALES;}int value(){return (get("float_scale")-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP;}void pick(int i){put("float_scale",FloatPanel.SCALE_MIN+i*FloatPanel.SCALE_STEP);}});
-        c.addView(new Stops("투명도"){String dotKey(){return "float_alpha";}String[] names(){return FloatPanel.ALPHA_NAMES;}int value(){return get("float_alpha");}void pick(int i){put("float_alpha",i);}});
-        c.addView(new Toggle("음악 띠"){String dotKey(){return "float_music_strip";}boolean on(){return get("float_music_strip")!=0;}void flip(){put("float_music_strip",on()?0:1);}});
-        if(FloatSettings.row("float_power_strip")!=null)c.addView(new Toggle("파워 밴드 띠"){String dotKey(){return "float_power_strip";}boolean on(){return get("float_power_strip")!=0;}void flip(){put("float_power_strip",on()?0:1);}});
-        heading(c,"가사 막대");   // the 가사 shape's bar row (FloatPanel.lyricBar): the cells' readings, dim for the other shapes
-        c.addView(new Chips(0,104){String dotKey(){return "float_lyric_bar";}String[] names(){return FloatSettings.row("float_lyric_bar").names;}
-            int value(){return FloatSettings.row("float_lyric_bar").index(get("float_lyric_bar"));}boolean dim(){return shape()!=FloatPanel.LYRICS;}
-            void pick(int i){if(!dim())put("float_lyric_bar",FloatSettings.row("float_lyric_bar").value(i));}});
-        heading(c,"가사 글씨");   // the 가사 shape's lyrics size (owner 12-10), dim for the other shapes like 가사 막대
-        c.addView(new Chips(0,104){String dotKey(){return "float_lyric_size";}String[] names(){return FloatSettings.row("float_lyric_size").names;}
-            int value(){return get("float_lyric_size");}boolean dim(){return shape()!=FloatPanel.LYRICS;}
-            void pick(int i){if(!dim())put("float_lyric_size",i);}});
-        heading(c,"단속 표시 칸");   // the cell a speed camera takes while the navi warns (FloatPanel.camSlot): 끔, a cell, or the last
-        c.addView(new Chips(4,0){String dotKey(){return "float_cam_slot";}
-            int u(){return FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count")));}int state(){return super.state()*16+u();}   // 칸 수 changes the choices
-            String[] names(){int u=u();String[] o=new String[u+1];o[0]="끔";for(int i=1;i<u;i++)o[i]=i+"번 칸";o[u]="맨 아래 칸";return o;}
-            int value(){int v=get("float_cam_slot"),u=u();return v<0?0:v>=u-1?u:v+1;}
-            void pick(int i){int u=u();put("float_cam_slot",i==0?-1:i>=u?FloatSettings.CAM_LAST:i-1);}});
-        heading(c,"색감");
-        c.addView(new Toggle("계기판 따라"){String dotKey(){return "float_skin";}boolean on(){return get("float_skin")<0;}void flip(){put("float_skin",on()?0:-1);}});
-        c.addView(new Chips(3,0){String dotKey(){return "float_dn";}String[] names(){return FloatSettings.row("float_dn").names;}int value(){return get("float_skin")<0?-1:get("float_dn");}boolean dim(){return get("float_skin")<0||FloatPanel.round(shape());}void pick(int i){if(!dim()){side=-1;put("float_dn",i);}}});
-        swatches(c,"float_skin_day","낮 색",com.veloster.vehicle.DayNight.DAY);swatches(c,"float_skin_night","밤 색",com.veloster.vehicle.DayNight.NIGHT);
-        heading(c,"칸 값");
-        cells=new LinearLayout(a);cells.setOrientation(LinearLayout.VERTICAL);c.addView(cells);fillCells();
-        scroll=new ScrollView(a);scroll.addView(c);
-        View pv=preview;
+        syncs.clear();laid=Integer.MIN_VALUE;int sh=get("float_shape");if(sh!=FloatPanel.OFF)shown=sh;
+        preview=new Preview();View tabs=new Tabs();base=syncs.size();
+        body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(px(14),px(12),px(14),px(16));
+        scroll=new ScrollView(a);scroll.addView(body);
         LinearLayout root=new LinearLayout(a);root.setOrientation(land?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
-        if(land){root.addView(pv,new LinearLayout.LayoutParams(0,-1,9));root.addView(scroll,new LinearLayout.LayoutParams(0,-1,11));}   // 차에 적용: the bar under both (SettingsScreen)
-        else{root.addView(pv,new LinearLayout.LayoutParams(-1,px(220)));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));}
+        if(land){LinearLayout right=new LinearLayout(a);right.setOrientation(LinearLayout.VERTICAL);right.addView(tabs,new LinearLayout.LayoutParams(-1,px(44)));right.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            root.addView(preview,new LinearLayout.LayoutParams(0,-1,9));root.addView(right,new LinearLayout.LayoutParams(0,-1,11));}   // 차에 적용: the bar under both (SettingsScreen)
+        else{root.addView(preview,new LinearLayout.LayoutParams(-1,px(220)));root.addView(tabs,new LinearLayout.LayoutParams(-1,px(44)));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));}
         sync();
         return root;
+    }
+    private void open(int t){if(t==tab)return;tab=t;laid=Integer.MIN_VALUE;sync();scroll.scrollTo(0,0);}
+    /** The open tab's rows again (its widgets' syncs with them). */
+    private void fillTab(){
+        while(syncs.size()>base)syncs.remove(syncs.size()-1);body.removeAllViews();LinearLayout c=body;
+        switch(tab){
+        case 0:
+            c.addView(new Toggle("플로팅"){String dotKey(){return "float_shape";}boolean on(){return get("float_shape")!=FloatPanel.OFF;}void flip(){put("float_shape",on()?FloatPanel.OFF:shown);}});
+            c.addView(new Toggle("내 앱 버튼 숨김"){String dotKey(){return "float_hide_button";}boolean on(){return get("float_hide_button")!=0;}void flip(){put("float_hide_button",on()?0:1);}});
+            heading(c,"모양");
+            c.addView(new Pics(FloatPanel.FORMS.length,104,92){
+                int sel(){for(int i=0;i<FloatPanel.FORMS.length;i++)if(FloatPanel.FORMS[i]==shape())return i;return -1;}String dotKey(){return "float_shape";}
+                String name(int i){return FloatPanel.SHAPE_NAMES[FloatPanel.FORMS[i]];}
+                void pic(Canvas g,int i,float w,float h){int f=FloatPanel.FORMS[i],n=FloatPanel.fitCount(f,get("float_count"));SoundSheet.onPanel(d());window(g,f,n,1,w,h,1f,FloatPanel.example());}
+                int key(){return lookKey();}
+                void tap(int i){int f=FloatPanel.FORMS[i];shown=f;s.put(FloatSettings.row("float_count"),FloatPanel.fitCount(f,get("float_count")));put("float_shape",f);}});
+            c.addView(new Stops("칸 수"){String dotKey(){return "float_count";}String[] names(){int[] cs=FloatPanel.counts(shape());String[] o=new String[cs.length];for(int i=0;i<cs.length;i++)o[i]=String.valueOf(cs[i]);return o;}
+                int value(){int[] cs=FloatPanel.counts(shape());int n=FloatPanel.fitCount(shape(),get("float_count"));for(int i=0;i<cs.length;i++)if(cs[i]==n)return i;return 0;}
+                void pick(int i){put("float_count",FloatPanel.counts(shape())[i]);}});
+            if(shape()==FloatPanel.LYRICS){   // the 가사 shape's own rows: only while it is the shape (owner 12-10 점검 4단계)
+                heading(c,"가사 막대");
+                c.addView(new Chips(0,104){String dotKey(){return "float_lyric_bar";}String[] names(){return FloatSettings.row("float_lyric_bar").names;}
+                    int value(){return FloatSettings.row("float_lyric_bar").index(get("float_lyric_bar"));}
+                    void pick(int i){put("float_lyric_bar",FloatSettings.row("float_lyric_bar").value(i));}});
+                heading(c,"가사 글씨");
+                c.addView(new Chips(0,104){String dotKey(){return "float_lyric_size";}String[] names(){return FloatSettings.row("float_lyric_size").names;}
+                    int value(){return get("float_lyric_size");}void pick(int i){put("float_lyric_size",i);}});}
+            break;
+        case 1:
+            c.addView(new Stops("크기"){String dotKey(){return "float_size";}String[] names(){return FloatPanel.SIZE_NAMES;}int value(){return get("float_size");}void pick(int i){put("float_size",i);}});
+            c.addView(new Stops("배율"){String dotKey(){return "float_scale";}String[] names(){return com.veloster.vehicle.SettingsLayout.F_SCALES;}int value(){return (get("float_scale")-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP;}void pick(int i){put("float_scale",FloatPanel.SCALE_MIN+i*FloatPanel.SCALE_STEP);}});
+            c.addView(new Stops("투명도"){String dotKey(){return "float_alpha";}String[] names(){return FloatPanel.ALPHA_NAMES;}int value(){return get("float_alpha");}void pick(int i){put("float_alpha",i);}});
+            c.addView(new Toggle("음악 띠"){String dotKey(){return "float_music_strip";}boolean on(){return get("float_music_strip")!=0;}void flip(){put("float_music_strip",on()?0:1);}});
+            if(FloatSettings.row("float_power_strip")!=null)c.addView(new Toggle("파워 밴드 띠"){String dotKey(){return "float_power_strip";}boolean on(){return get("float_power_strip")!=0;}void flip(){put("float_power_strip",on()?0:1);}});
+            break;
+        case 2:fillCells(c);
+            heading(c,"단속 표시 칸");   // the cell a speed camera takes while the navi warns (FloatPanel.camSlot): 끔, a cell, or the last
+            c.addView(new Chips(4,0){String dotKey(){return "float_cam_slot";}
+                int u(){return FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count")));}int state(){return super.state()*16+u();}   // 칸 수 changes the choices
+                String[] names(){int u=u();String[] o=new String[u+1];o[0]="끔";for(int i=1;i<u;i++)o[i]=i+"번 칸";o[u]="맨 아래 칸";return o;}
+                int value(){int v=get("float_cam_slot"),u=u();return v<0?0:v>=u-1?u:v+1;}
+                void pick(int i){int u=u();put("float_cam_slot",i==0?-1:i>=u?FloatSettings.CAM_LAST:i-1);}});
+            break;
+        default:
+            c.addView(new Toggle("계기판 따라"){String dotKey(){return "float_skin";}boolean on(){return get("float_skin")<0;}void flip(){put("float_skin",on()?0:-1);}});
+            if(get("float_skin")>=0){   // its own colours: only while 계기판 따라 is off
+                c.addView(new Chips(3,0){String dotKey(){return "float_dn";}String[] names(){return FloatSettings.row("float_dn").names;}int value(){return get("float_dn");}boolean dim(){return FloatPanel.round(shape());}void pick(int i){if(!dim()){side=-1;put("float_dn",i);}}});
+                swatches(c,"float_skin_day","낮 색",com.veloster.vehicle.DayNight.DAY);swatches(c,"float_skin_night","밤 색",com.veloster.vehicle.DayNight.NIGHT);}
+        }
     }
     private void heading(LinearLayout c,String t){c.addView(look.row("## "+t,null,false));}
     /** The side (DayNight.DAY / NIGHT) whose look was picked last: the preview shows that side; -1: as now (자동 / 낮 / 밤). */
@@ -110,12 +135,8 @@ final class FloatPane {
             void tap(int i){side=dn;put(key,i);}});
     }
     /** The cells: each drawn as the window draws it, a tap picks it; under them its value and graph. */
-    private int cellsFor=-1;
-    private int cellSyncs=-1;
-    private void fillCells(){
-        if(cellSyncs<0)cellSyncs=syncs.size();else while(syncs.size()>cellSyncs)syncs.remove(syncs.size()-1);   // the old cells' widgets go with them
-        int n=FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count")));cellsFor=n;cell=Math.min(cell,n-1);
-        cells.removeAllViews();
+    private void fillCells(LinearLayout cells){
+        int n=FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count")));cell=Math.max(0,Math.min(cell,n-1));
         cells.addView(new Pics(n,96,74){int sel(){return cell;}String name(int i){return String.format(java.util.Locale.US,tr("칸 %d"),i+1);}
             void pic(Canvas g,int i,float w,float h){SoundSheet.onPanel(d());int sig=FloatPanel.signal(i,a.remote.model.profile());
                 float k=Math.min(1,Math.min(w/FloatPanel.width(FloatPanel.CARD,1,1),h/FloatPanel.height(FloatPanel.CARD,1,1)));
@@ -129,10 +150,10 @@ final class FloatPane {
         cells.addView(new Chips(4,0){String dotKey(){return "float_graph_"+cell;}String[] names(){return FloatPanel.GRAPH_NAMES;}int value(){SoundSheet.onPanel(d());return FloatPanel.graphsUsed()?get("float_graph_"+cell):-1;}
             boolean dim(){SoundSheet.onPanel(d());return !FloatPanel.graphsUsed();}void pick(int i){if(!dim())put("float_graph_"+cell,i);}});
     }
-    /** Everything again from the draft: the widgets that show something else. */
+    /** Everything again from the draft: the tab laid out again when what it holds changed, else the widgets that show something else. */
     void sync(){
         if(preview==null)return;
-        int n=FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count")));if(n!=cellsFor)fillCells();
+        int k=layoutKey();if(k!=laid){laid=k;fillTab();}
         for(Runnable r:syncs)r.run();
         preview.invalidate();
     }
@@ -177,7 +198,7 @@ final class FloatPane {
         @Override public boolean onTouchEvent(MotionEvent e){
             if(e.getActionMasked()==MotionEvent.ACTION_UP&&e.getY()<px(36)&&e.getX()<segR){if(diff()){carView=!carView;invalidate();}return true;}   // 지금 차 / 바꾼 뒤
             if(e.getActionMasked()==MotionEvent.ACTION_UP&&k>0&&!car()){SoundSheet.onPanel(d());float[][] cr=FloatPanel.cellRects(shape(),FloatPanel.count,FloatPanel.size);
-                float x=(e.getX()-ox)/k,y=(e.getY()-oy)/k;for(int i=0;i<cr.length;i++)if(x>=cr[i][0]&&x<cr[i][2]&&y>=cr[i][1]&&y<cr[i][3]){cell=i;sync();break;}}
+                float x=(e.getX()-ox)/k,y=(e.getY()-oy)/k;for(int i=0;i<cr.length;i++)if(x>=cr[i][0]&&x<cr[i][2]&&y>=cr[i][1]&&y<cr[i][3]){cell=i;if(tab!=2)open(2);else sync();break;}}
             return true;}
         private void text(Canvas g,String t,float x,float y,float sp,int c,Paint.Align al){p.setColor(col(c));p.setTextSize(sp*dp);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextAlign(al);g.drawText(t,x,y,p);}
     }
@@ -200,6 +221,18 @@ final class FloatPane {
             if(max>0)while(p.measureText(t)>max&&p.getTextSize()>9*dp)p.setTextSize(p.getTextSize()-dp);
             g.drawText(t,x,y,p);}
         int fixedH(int h,int wSpec){return View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY);}
+    }
+    /** 모양 · 크기 · 칸 값 · 색: the open one lit with its underline, an amber dot where something changed here. */
+    private final class Tabs extends Widget {
+        Tabs(){}
+        int state(){int k=tab;for(int t=0;t<TABS.length;t++)k=k*2+(tabChanged(t)?1:0);return k;}
+        @Override protected void onDraw(Canvas g){int w=getWidth(),h=getHeight();float tw=w/(float)TABS.length;
+            p.setStyle(Paint.Style.FILL);p.setColor(col(0xff090b0c));g.drawRect(0,0,w,h,p);p.setColor(col(Sheet.LINE));g.drawRect(0,h-Math.max(1,dp),w,h,p);
+            for(int t=0;t<TABS.length;t++){boolean on=t==tab;float cx=tw*t+tw/2;
+                text(g,tr(TABS[t]),cx,h/2f+5*dp,14,on?Sheet.BLUE:Sheet.MUTED,true,Paint.Align.CENTER,tw-16*dp);
+                if(on){p.setColor(col(Sheet.BLUE));g.drawRect(tw*t+tw*0.18f,h-3*dp,tw*(t+1)-tw*0.18f,h,p);}
+                if(tabChanged(t)){p.setTextSize(14*dp);float x=cx+p.measureText(tr(TABS[t]))/2+6*dp;p.setColor(col(ApplyBar.AMBER));g.drawCircle(x,h/2f-5*dp,3.5f*dp,p);}}}
+        @Override public boolean onTouchEvent(MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_UP)open(Math.max(0,Math.min(TABS.length-1,(int)(e.getX()/(getWidth()/(float)TABS.length)))));return true;}
     }
     /** On / off: the row with its name, a switch at the right (the accent track while on). */
     private abstract class Toggle extends Widget {
