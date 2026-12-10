@@ -147,6 +147,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.55] 2026-12-10
+빈 줄 길게 누르면 꺼지던 것 고침 (모든 값 · 입력 창) | No crash on long-press of an empty line (All values, input boxes)
+
 [phone 0.54] 2026-12-10
 ☷ 미리보기 가볍게: 미리보기 크기로 바로 그림 | Lighter page previews: drawn at their own size
 한 번 만든 미리보기는 다음 실행 때 바로 | Previews made once show at once on the next start
