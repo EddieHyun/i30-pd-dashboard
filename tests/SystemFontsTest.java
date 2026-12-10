@@ -33,7 +33,9 @@ public class SystemFontsTest {
             o.u16(3).u16(1).u16((Integer)r[0]).u16((Integer)r[1]).u16(s.length).u16(strings.size());strings.bytes(s);}
         return o.bytes(strings.get()).get();
     }
-    static byte[] os2(int weight,boolean italic){Out o=new Out();o.u16(4).u16(500).u16(weight);for(int i=6;i<62;i+=2)o.u16(0);o.u16(italic?1:0x40);for(int i=64;i<96;i+=2)o.u16(0);return o.get();}
+    /** fsSelection: italic bit, else the bold bit from 700 up (as real fonts set it), else REGULAR. */
+    static byte[] os2(int weight,boolean italic){return os2(weight,italic?1:weight>=700?0x20:0x40);}
+    static byte[] os2(int weight,int fsSelection){Out o=new Out();o.u16(4).u16(500).u16(weight);for(int i=6;i<62;i+=2)o.u16(0);o.u16(fsSelection);for(int i=64;i<96;i+=2)o.u16(0);return o.get();}
     /** Format 4: A–Z and a–z, then either all Hangul (by delta) or AC00–AC09 through a glyph array with two zero glyphs. */
     static byte[] cmap4(boolean allHangul){
         int[][] seg=allHangul?new int[][]{{'A','Z',1-'A'},{'a','z',30-'a'},{0xAC00,0xD7A3,100-0xAC00},{0xFFFF,0xFFFF,1}}
@@ -108,6 +110,13 @@ public class SystemFontsTest {
         List<SystemFonts.Family> sys=SystemFonts.group(Arrays.asList(f("/system/fonts/AstaSans-Regular.ttf","Asta Sans","Regular",400,false),f("/system/fonts/bad name.ttf","Bad","Regular",400,false)),SystemFonts.SYSTEM);
         check(sys.size()==1&&sys.get(0).installedName(sys.get(0).regular).equals("AstaSans-Regular.ttf"),"system files keep their names; unsafe names are not offered");
 
+        // a 700 weight file without the fsSelection bold bit is not taken as bold (4.2 would draw all plain text with it)
+        FontFile cbd=FontFile.read(font(0x00010000,name("Neo Bold","Regular","Neo",null),os2(700,0x40),cmap4(true),false),"/u/Neo-cBd.ttf");
+        check(cbd.weight==700&&!cbd.boldBit&&cbd.skiaStyle()==0,"weight 700, no bold bit, Skia normal: "+cbd);
+        check(f("/u/B.ttf","B","Bold",700,false).skiaStyle()==1&&f("/u/I.ttf","I","Italic",400,true).skiaStyle()==2,"Skia styles from the bits");
+        List<SystemFonts.Family> neo=SystemFonts.group(Arrays.asList(FontFile.read(font(0x00010000,name("Neo Regular","Regular","Neo",null),os2(400,0x40),cmap4(true),false),"/u/Neo-bRg.ttf"),cbd),SystemFonts.STORAGE);
+        check(neo.size()==1&&neo.get(0).bold==null&&neo.get(0).files().size()==1&&neo.get(0).weights().equals("R"),"bold without the bit dropped");
+
         // system_fonts.xml
         Map<String,List<String>> stock=SystemFonts.families(SystemFonts.stockXml());
         check(stock.get("devicedefault").equals(Arrays.asList("Mobis-Regular.ttf","Mobis-Bold.ttf")),"stock default");
@@ -142,6 +151,20 @@ public class SystemFontsTest {
         check(s.copies.isEmpty()&&s.required.equals(SystemFonts.stockFiles())&&s.xml.equals(SystemFonts.stockXml())&&s.remove.size()==3&&!s.remove.contains("AstaSans-Regular.ttf"),"stock plan");
         SystemFonts.Plan inst=SystemFonts.plan(sys.get(0),Collections.<String>emptySet(),Collections.<String>emptyList());
         check(inst.copies.isEmpty()&&inst.required.contains("AstaSans-Regular.ttf"),"installed family copies nothing");
+
+        // what 4.2 Skia survives: the patterns run on the PD V141 image (i30pd_port/logs/2026-12-10/font_apply_risk.md)
+        java.util.Map<String,Integer> st=new java.util.HashMap<String,Integer>();
+        for(String n:SystemFonts.stockFiles())st.put(n,n.contains("BoldItalic")?3:n.contains("Bold")?1:n.contains("Italic")?2:0);
+        st.put("X-Reg.ttf",0);st.put("X-Bold.ttf",1);st.put("X-Bad.ttf",-1);
+        String sx=SystemFonts.stockXml();
+        check(SystemFonts.skiaProblem(sx,st)==null,"stock XML boots");
+        String[][] crash={{"Roboto-Bold.ttf","X-Reg.ttf"},{"Mobis-Regular.ttf","X-Bad.ttf"},{"Mobis-Regular.ttf","X-Missing.ttf"}};   // T1 0xc, T9 / T8 0x4
+        for(String[] c:crash)check(SystemFonts.skiaProblem(sx.replace(">"+c[0]+"<",">"+c[1]+"<"),st)!=null,"crashes: "+c[0]+" -> "+c[1]);
+        check(SystemFonts.skiaProblem(sx.replace(">Roboto-Bold.ttf<",">X-Reg.ttf<").replace("<file>Roboto-Italic.ttf</file>",""),st)!=null,"T6 (reg, reg, bold italic) crashes");
+        String[][] boots={{"Roboto-Italic.ttf","X-Bold.ttf"},{"Mobis-Bold.ttf","X-Bad.ttf"},{"Roboto-Regular.ttf","X-Missing.ttf"},{"Mobis-Bold.ttf","X-Reg.ttf"}};   // T2, T11, T10, T7
+        for(String[] c:boots)check(SystemFonts.skiaProblem(sx.replace(">"+c[0]+"<",">"+c[1]+"<"),st)==null,"boots: "+c[0]+" -> "+c[1]);
+        check(SystemFonts.skiaProblem(sx.replace(">Roboto-Bold.ttf<",">X-Reg.ttf<").replace("<file>Roboto-Italic.ttf</file>","").replace("<file>Roboto-BoldItalic.ttf</file>",""),st)==null,"T3 (reg, reg) boots");
+        check(SystemFonts.skiaProblem(SystemFonts.xml("X-Reg.ttf","X-Reg.ttf",null),st)==null,"two files of one style: plain text changes, no crash");
 
         // the script, run by the host shell on a temporary /system
         File root=Files.createTempDirectory("vn-fonts-").toFile();
@@ -200,8 +223,15 @@ public class SystemFontsTest {
             check(bytes==b.bytes,"size of "+b.name+": "+bytes);total+=bytes;
             check(new File(assets,b.license).isFile(),"licence "+b.license);assets=assets0;
             List<SystemFonts.Family> g=SystemFonts.group(got,SystemFonts.STORAGE);
-            check(g.size()==1&&(g.get(0).bold!=null)==(b.bold!=null),"one family, bold as listed: "+b.name);
-            check(g.get(0).installedName(g.get(0).regular).equals(BundledFonts.installedRegular(b))&&(b.bold==null||g.get(0).installedName(g.get(0).bold).equals(BundledFonts.installedBold(b))),"installed names "+BundledFonts.installedRegular(b));
+            check(b.bold==null||b.boldUsed()==got.get(1).boldBit,"BundledFonts.NO_BOLD_BIT matches the file: "+b.bold);
+            check(g.size()==1&&(g.get(0).bold!=null)==b.boldUsed(),"one family, bold as listed: "+b.name);
+            check(g.get(0).installedName(g.get(0).regular).equals(BundledFonts.installedRegular(b))&&(!b.boldUsed()||g.get(0).installedName(g.get(0).bold).equals(BundledFonts.installedBold(b))),"installed names "+BundledFonts.installedRegular(b));
+            // applied the way FontManager does: copies + the XML over the factory files, checked against 4.2 Skia
+            SystemFonts.Plan bp=SystemFonts.plan(g.get(0),Collections.<String>emptySet(),Collections.<String>emptyList());
+            java.util.Map<String,Integer> bs=new java.util.HashMap<String,Integer>(st);
+            for(String[] c:bp.copies)bs.put(c[1],FontFile.read(new File(c[0])).skiaStyle());
+            check(SystemFonts.skiaProblem(bp.xml,bs)==null,"4.2 safe: "+b.name);
+            check(bp.copies.size()==(b.boldUsed()?2:1),"files copied: "+b.name);
         }
         for(File dir:new File[]{assets,packDir})for(String n:dir.list())check(n.startsWith("OFL-")||n.startsWith("LICENSE-")||listed.contains(n),"unlisted asset "+n);
         check(inApk==2,"two fonts in the APK: "+inApk);

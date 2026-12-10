@@ -1650,6 +1650,7 @@
   "루트 실행 도구(amossu) 읽기 실패": "Could not read the root tool (amossu)",
   "확인 안 된 amossu": "An amossu this app has not checked",
   "순정·이 앱 것이 아닌 글꼴 설정 · 안 바꿈": "Font settings neither stock nor ours · left alone",
+  "부팅 멈춤 위험 글꼴 · 적용 안 함": "Font could stop the boot · not applied",
   "이 내비는 글꼴 변경 안 함": "No font change on this navi",
   "미리보기": "Preview",
   "누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨": "Tap to switch · the USB CarPlay dongle does not work while it is on",

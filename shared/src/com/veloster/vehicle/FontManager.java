@@ -108,7 +108,7 @@ public final class FontManager {
     static String bundledDetail(BundledFonts.Font b,boolean installed,boolean have){
         String from=!b.pack?(installed?"앱에 포함 · 내비에 설치됨":"앱에 포함"):installed?"글꼴 팩 · 내비에 설치됨":have?"글꼴 팩":"글꼴 팩 필요";
         return UiText.t(from)+" · "+UiText.t(b.kind==BundledFonts.HANDWRITING?"손글씨":b.kind==BundledFonts.MYEONGJO?"명조":"고딕")
-            +" · "+(b.bold!=null?"R·B":"R")+" · "+UiText.t("한글 전체")+String.format(Locale.US," · %.1f MB",b.bytes/1048576.0);
+            +" · "+(b.boldUsed()?"R·B":"R")+" · "+UiText.t("한글 전체")+String.format(Locale.US," · %.1f MB",b.bytes/1048576.0);
     }
     static String detail(SystemFonts.Family f,boolean usable){
         StringBuilder b=new StringBuilder();
@@ -174,6 +174,10 @@ public final class FontManager {
             List<String> ours=new ArrayList<String>();String[] names=new File(SystemFonts.FONTS).list();
             if(names!=null)for(String n:names)if(n.startsWith(SystemFonts.PREFIX))ours.add(n);
             SystemFonts.Plan plan=SystemFonts.plan(f,keep,ours);
+            if(!f.stock()){   // the factory list always boots; a new one must not crash 4.2 zygote (boot loop)
+                String bad=SystemFonts.skiaProblem(plan.xml,skiaStyles(plan));
+                if(bad!=null){android.util.Log.w("VehicleDash","font refused: "+bad);throw new IOException(UiText.t("부팅 멈춤 위험 글꼴 · 적용 안 함"));}
+            }
             long free=free();
             if(free>=0&&plan.copyBytes+512*1024>free)
                 throw new IOException(UiText.t("내비 시스템 공간 부족")+String.format(Locale.US," (%.1f / %.1f MB)",plan.copyBytes/1048576.0,free/1048576.0));
@@ -190,6 +194,17 @@ public final class FontManager {
             appendLog(dir,"applied "+e.name+" files="+plan.required+" removed="+plan.remove);
             return e.name+UiText.t(" 글꼴로 바꿈 · 재부팅 뒤 반영");
         }finally{delete(stage);}
+    }
+    /** Each file the new XML names → how 4.2 will load it (a copied file read from its source; -1: does not open). */
+    static java.util.Map<String,Integer> skiaStyles(SystemFonts.Plan plan){
+        java.util.Map<String,String> from=new java.util.HashMap<String,String>();for(String[] c:plan.copies)from.put(c[1],c[0]);
+        java.util.Map<String,Integer> out=new java.util.HashMap<String,Integer>();
+        for(String n:SystemFonts.referenced(plan.xml)){
+            String p=from.containsKey(n)?from.get(n):SystemFonts.FONTS+"/"+n;int s=-1;
+            try{s=FontFile.read(new File(p)).skiaStyle();}catch(IOException e){android.util.Log.i("VehicleDash","font "+p+": "+e.getMessage());}
+            out.put(n,s);
+        }
+        return out;
     }
     /** i30 PD port: why this head unit must not be changed, or null. Not the PD (Build.PRODUCT), no amossu or one whose
      *  SHA-256 is not in SystemFonts.AMOSSU_SHA, or a system_fonts.xml that is neither the factory list nor ours: the
@@ -227,7 +242,7 @@ public final class FontManager {
     /** A bundled font already copied to /system/fonts under its VN-* names, as a family, or null when not all there. */
     static SystemFonts.Family installedOwn(BundledFonts.Font b){
         List<FontFile> files=new ArrayList<FontFile>();
-        for(String n:new String[]{BundledFonts.installedRegular(b),BundledFonts.installedBold(b)}){if(n==null)continue;File x=new File(SystemFonts.FONTS,n);if(!x.isFile())return null;
+        for(String n:new String[]{BundledFonts.installedRegular(b),b.boldUsed()?BundledFonts.installedBold(b):null}){if(n==null)continue;File x=new File(SystemFonts.FONTS,n);if(!x.isFile())return null;
             try{FontFile ff=FontFile.read(x);if(!ff.family.equals(b.family))return null;files.add(ff);}catch(IOException e){return null;}}
         List<SystemFonts.Family> g=SystemFonts.group(files,SystemFonts.SYSTEM);
         return g.size()==1?g.get(0):null;
