@@ -785,17 +785,23 @@ public final class MainActivity extends Activity {
                     String[] nm=new String[Theme.IDS.length];for(int i=0;i<nm.length;i++)nm[i]=(Theme.IDS[i].equals(prefs.getString("theme","n"))?"▶ ":"")+themeName(Theme.IDS[i]);
                     choose("이 폰 테마",nm,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();settingsChanged();screen.restyle();}});}});
                 put(it,ac,"단위: "+(prefs.getBoolean("follow_units",true)?"차와 동일":"폰 설정"),toggle("follow_units",true));
-                put(it,ac,"화면 방향: "+(o.equals("auto")?"자동":o.equals("land")?"가로":"세로"),new Runnable(){public void run(){cycle("orient",new String[]{"auto","land","port"});settingsChanged();}});
+                chips(it,ac,"화면 방향",new String[]{"자동","가로","세로"},"orient",new String[]{"auto","land","port"});
                 put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
                 {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
-                    put(it,ac,"안티 엘리어싱\n계단 현상 줄임 · 배터리 더 씀: "+aaName(q)+(u>=0&&u!=q?" · 이 폰: "+aaName(u):""),new Runnable(){public void run(){
-                        String[] nm=new String[AA.length];for(int i=0;i<nm.length;i++)nm[i]=(AA[i]==aa()?"▶ ":"")+aaName(AA[i]);
-                        choose("안티 엘리어싱",nm,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}});}});}
-                break;}
-            case 1:{String n=prefs.getString("night","auto");
-                put(it,ac,"낮·밤 전환: "+(n.equals("auto")?"자동":n.equals("day")?"항상 낮":"항상 밤"),new Runnable(){public void run(){cycle("night",new String[]{"auto","day","night"});settingsChanged();}});
+                    String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
+                    put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);
+                    put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));}
+                {String n=prefs.getString("night","auto");   // 밤: with 화면 (점검 5단계, P9)
+                put(it,ac,"## 밤",null);
+                chips(it,ac,"낮·밤 전환",new String[]{"자동","항상 낮","항상 밤"},"night",new String[]{"auto","day","night"});
                 put(it,ac,"밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)),toggle("dim",false));
-                if(prefs.getBoolean("dim",false))put(it,ac,"밤 밝기: "+prefs.getInt("night_level",30)+" %",new Runnable(){public void run(){level();}});break;}
+                if(prefs.getBoolean("dim",false))put(it,ac,"밤 밝기: "+prefs.getInt("night_level",30)+" %",new Runnable(){public void run(){level();}});}
+                break;}
+            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this));   // 문제 신고 · 앱 정보 (점검 5단계)
+                put(it,ac,"문제 신고"+(n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
+                if(w>0)put(it,ac,"ⓘ 전송 대기 "+w+" · 인터넷 연결 시 전송",null);
+                put(it,ac,"앱 정보 · 라이선스",new Runnable(){public void run(){aboutDialog();}});
+                break;}
             case 2:{int sr=prefs.getInt("shift_rpm",0);
                 put(it,ac,"변속 램프: "+(sr<0?"끔":sr==0?"차와 동일":sr+" rpm"),new Runnable(){public void run(){
                     choose("변속 램프",new String[]{"끔","차와 동일","4500","5000","5500","6000","6500","직접 입력"},new Pick(){public void picked(int v){
@@ -806,13 +812,9 @@ public final class MainActivity extends Activity {
                 connectRows(it,ac);
                 autoRows(it,ac);
                 put(it,ac,"연결 시 기록: "+onOff(prefs.getBoolean("auto_rec",true)),toggle("auto_rec",true));
-                put(it,ac,"기록 용량: "+prefs.getInt("rec_mb",500)+" MB",new Runnable(){public void run(){final int[] mb={100,200,500,1000,2000};
-                    choose("기록 용량",new String[]{"100 MB","200 MB","500 MB","1000 MB","2000 MB"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();settingsChanged();}});}});
-                put(it,ac,"기록 보관 기간: "+(prefs.getInt("rec_days",30)==0?"무기한":prefs.getInt("rec_days",30)+"일"),new Runnable(){public void run(){final int[] dd={7,30,90,365,0};
-                    choose("기록 보관 기간",new String[]{"7일","30일","90일","1년","무기한"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();settingsChanged();}});}});
-                {int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this));
-                    put(it,ac,"문제 신고"+(n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
-                    if(w>0)put(it,ac,"ⓘ 전송 대기 "+w+" · 인터넷 연결 시 전송",null);}
+                {final int[] mb={100,200,500,1000,2000},dd={7,30,90,365,0};int m=indexOf(mb,prefs.getInt("rec_mb",500)),d=indexOf(dd,prefs.getInt("rec_days",30));
+                put(it,ac,new SettingsScreen.Chips("기록 용량",new String[]{"100 MB","200 MB","500 MB","1 GB","2 GB"},m,false,new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();settingsChanged();}}));
+                put(it,ac,new SettingsScreen.Chips("기록 보관 기간",new String[]{"7일","30일","90일","1년","무기한"},d,false,new Pick(){public void picked(int v){prefs.edit().putInt("rec_days",dd[v]).apply();settingsChanged();}}));}
                 break;
             case SettingsScreen.SOUND:sound.rows(it,ac);break;
             case SettingsScreen.FLOAT:floatSet.rows(it,ac);break;
@@ -840,6 +842,12 @@ public final class MainActivity extends Activity {
         }
     }
     private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
+    private static void put(List<String> it,List<Runnable> ac,SettingsScreen.Chips c){it.add(c.key());ac.add(c);}
+    /** A string preference picked from a few as chips. */
+    private void chips(List<String> it,List<Runnable> ac,String name,String[] names,final String key,final String[] vals){
+        String c=prefs.getString(key,vals[0]);int at=0;for(int i=0;i<vals.length;i++)if(vals[i].equals(c))at=i;
+        put(it,ac,new SettingsScreen.Chips(name,names,at,false,new Pick(){public void picked(int v){prefs.edit().putString(key,vals[v]).apply();settingsChanged();}}));}
+    private static int indexOf(int[] a,int v){for(int i=0;i<a.length;i++)if(a[i]==v)return i;return -1;}
     /** 안티 엘리어싱's steps (MSAA samples) and the saved one; the default 4x, what the phone had before the setting (owner 2026-12-10). */
     static final int[] AA={0,2,4};
     int aa(){int v=prefs.getInt("aa",4);return v==0||v==2?v:4;}
@@ -1177,7 +1185,6 @@ public final class MainActivity extends Activity {
         dlg("밤 밝기").setView(ll).setPositiveButton("확인",null).show().setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface d){if(screen!=null)screen.refresh();}});
     }
     private static String onOff(boolean b){return b?"켬":"끔";}
-    private void cycle(String k,String[] v){String c=prefs.getString(k,v[0]);int i=0;for(int j=0;j<v.length;j++)if(v[j].equals(c))i=j;prefs.edit().putString(k,v[(i+1)%v.length]).apply();}
     void choose(String title,String[] items,final Pick k){
         dlg(title).setItems(items,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.picked(w);board.nightSet=false;applyScreen();}}).show();
     }

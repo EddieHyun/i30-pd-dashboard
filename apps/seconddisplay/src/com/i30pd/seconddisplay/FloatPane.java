@@ -242,8 +242,7 @@ final class FloatPane {
         int state(){return on()?1:0;}
         @Override protected void onDraw(Canvas g){int w=getWidth(),h=getHeight();boolean on=on();
             box(g,0,0,w,h,false,false);text(g,tr(name),14*dp,h/2f+6*dp,16,Sheet.WHITE,true,Paint.Align.LEFT,w-90*dp);
-            float tr=w-14*dp,tl=tr-44*dp,cy=h/2f;p.setColor(col(on?Sheet.BLUE:Sheet.TRACK));g.drawRect(tl,cy-11*dp,tr,cy+11*dp,p);
-            float kx=on?tr-20*dp:tl+2*dp;p.setColor(col(on?Sheet.DARK_INK:Sheet.MUTED));g.drawRect(kx,cy-9*dp,kx+18*dp,cy+9*dp,p);}
+            float tr=w-14*dp,cy=h/2f;Sheet.drawSwitch(g,p,tr-44*dp,cy-12*dp,tr,cy+12*dp,on,dp);}   // the one switch (Sheet)
     }
     /** A slider that snaps to its stops (PitRenderer.slider): a track, a dot per stop, the knob a chip with the stop's name;
      *  a drag moves it, letting go applies (the dashboard's 손을 떼면 적용). */

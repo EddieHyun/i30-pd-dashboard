@@ -2601,5 +2601,12 @@
   "앱 다시 시작": "App restarts",
   "백업 없음": "No backups",
   "차 화면": "Car screen",
-  "정비 기록 · 백업": "Maintenance · Backup"
+  "정비 기록 · 백업": "Maintenance · Backup",
+  "○ 차 연결 없음": "○ Car not connected",
+  "● 차 연결됨": "● Car connected",
+  "문제 신고 · 앱 정보": "Report · App info",
+  "연결 · 주행 기록": "Connection · Drive log",
+  "차로 보내는 설정": "Sent to the car",
+  "화면 · 밤": "Screen · Night",
+  "안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀": "Anti-aliasing · smoother edges · more battery"
 }

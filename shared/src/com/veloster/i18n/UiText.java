@@ -291,6 +291,8 @@ public final class UiText {
         EN.put("▼ 아래에 더 있음","▼ More below");
         EN.put("◀ 진단","◀ Diagnostics");
         EN.put("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)","○ Where neighbouring gear curves cross = best shift point (grey = none, shift at the redline)");
+        EN.put("○ 차 연결 없음","○ Car not connected");
+        EN.put("● 차 연결됨","● Car connected");
         EN.put("☆ 버튼","☆ button");
         EN.put("☆ 버튼 → 계기판","☆ button → Dashboard");
         EN.put("☆ 버튼 → 계기판 필요","Needs ☆ button → dashboard");
@@ -910,6 +912,7 @@ public final class UiText {
         EN.put("문 열림","Door open");
         EN.put("문의 때 이 파일 첨부 · 연락처·메시지·위치 좌표 지움","Attach this file when asking · contacts, messages and locations removed");
         EN.put("문제 신고","Report a problem");
+        EN.put("문제 신고 · 앱 정보","Report · App info");
         EN.put("미니멀","Minimal");
         EN.put("미드나이트 퍼플","Midnight Purple");
         EN.put("미등","Position lamps");
@@ -1427,6 +1430,7 @@ public final class UiText {
         EN.put("안드로이드 설정","Android settings");
         EN.put("안전벨트 장력 센서 고장","Seat belt tension sensor failure");
         EN.put("안티 엘리어싱","Anti-aliasing");
+        EN.put("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀","Anti-aliasing · smoother edges · more battery");
         EN.put("알 수 없음","unknown");
         EN.put("알림","Alerts");
         EN.put("알림 (OSD)","Alerts (OSD)");
@@ -1544,6 +1548,7 @@ public final class UiText {
         EN.put("여러 실린더 / 무작위 실화 감지","Multiple cylinder / random misfire detected");
         EN.put("역대","All-time");
         EN.put("연결","Connection");
+        EN.put("연결 · 주행 기록","Connection · Drive log");
         EN.put("연결 끊김","Disconnected");
         EN.put("연결 시 기록","Record on connect");
         EN.put("연결 시 이어서 보내기","resumes when connected");
@@ -2187,6 +2192,7 @@ public final class UiText {
         EN.put("차량으로 설치 파일 보내기","Send update to car");
         EN.put("차로 변경","Change lane");
         EN.put("차로 보내기","Send to car");
+        EN.put("차로 보내는 설정","Sent to the car");
         EN.put("차를 찾지 못함","Car not found");
         EN.put("차를 팔거나 넘기기 전에\n\n삭제:\n· i30 계기판 앱과 설정 · 기록\n· 내 앱과 설정\n\n되돌림:\n· ☆ 버튼 원래 기능\n· 가장자리 바로가기 버튼 끔\n\n다시 쓰려면 설치기로 설치","Before selling or handing over the car\n\nRemoved:\n· the i30 dashboard app, its settings and records\n· My Apps and its settings\n\nPut back:\n· the ☆ button's own function\n· the edge shortcut button off\n\nTo use again, install with the installer");
         EN.put("차보다 옛 판","Older than the car's build");
@@ -2561,6 +2567,7 @@ public final class UiText {
         EN.put("홀 · 짝, % (아직 어느 쪽인지 모름)","odd · even, % (which pair is real: unknown)");
         EN.put("홀수단","Odd");
         EN.put("화면","Screens");
+        EN.put("화면 · 밤","Screen · Night");
         EN.put("화면 · 플로팅 · 단위 · 소리 설정 전체 · 기록 · 정비 빼고","All screen · floating · unit · sound settings · no records or service");
         EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
         EN.put("화면 바꾸기","Change screen");

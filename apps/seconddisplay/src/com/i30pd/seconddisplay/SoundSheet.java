@@ -85,6 +85,9 @@ final class SoundSheet implements ApplyBar.Src {
     public void revert(){dr().clear();saveDraft();open();}
     private void row(List<String> items,List<Runnable> acts,final SoundSettings.Row r,Map<String,Object> d){
         int v=SoundSettings.get(d,r);boolean ch=v!=SoundSettings.get(car(),r);
+        if(r.kind==SoundSettings.CHOICE&&r.names.length<=5){   // a few choices: chips (점검 5단계, P6)
+            SettingsScreen.Chips c=new SettingsScreen.Chips(r.name,r.names,r.index(v),ch,new MainActivity.Pick(){public void picked(int i){put(r,r.value(i));open();}});
+            items.add(c.key());acts.add(c);return;}
         items.add((ch?"▶ ":"")+r.name+" — "+value(r,v));   // ▶: changed, not sent (the row lit); Sheet translates each side
         acts.add(new Runnable(){public void run(){edit(r);}});
     }
