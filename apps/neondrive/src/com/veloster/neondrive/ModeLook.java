@@ -59,8 +59,9 @@ public final class ModeLook {
         }
         return Math.round(a) << 24 | Math.round(r) << 16 | Math.round(g) << 8 | Math.round(b);
     }
+    private final int[] tones = new int[COUNT];   // hud(): 4 a frame, no new array each (2026-12-10, ENGINE_UI_RULES 3-4)
     public int hud(int tone) {
-        int[] t = new int[COUNT];
+        int[] t = tones;
         for (int i = 0; i < COUNT; i++) t[i] = HUD[i][tone];
         return colour(t);
     }

@@ -29,13 +29,20 @@ public final class FloatCostTest {
         float share=bakes(run(FloatPanel.VCAP,FloatSkin.WHITE,3000));
         if(share>BAKE_MAX)throw new AssertionError("세로 캡슐: arcs baked in "+share*100+" % of frames (at most "+BAKE_MAX*100+")");
         if(measured>MEASURE_MAX)throw new AssertionError("세로 캡슐: measureText "+measured+" a frame (at most "+MEASURE_MAX+")");
+        // 가사 모양 (2026-12-10): FloatMusic.fit / width kept, was 8.4 (short title) and 14.4 (long) measureText a frame
+        String lrc="[00:01.00] 우리는 창문을 내리고 바람을 맞으며 아무 말 없이 끝없는 길을 따라 달려가\n[00:05.00] One more mile\n[00:09.00] And I would drive this road with you until the morning comes\n[00:13.00] 노래를 불러\n[00:17.00] Stay";
+        for(String title:new String[]{"해안도로의 밤","Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix"}){
+            MediaState ms=new MediaState();ms.mode(0x36);ms.update(1,true,title,true,"Moonbird",true,9500,true,200000,false,1000);ms.playback(1,1);
+            ms.lyrics(ArtCache.key("Moonbird",title),Lrc.parse(lrc));FloatPanel.music(ms.snapshot(1000),null);
+            System.out.println(run(FloatPanel.LYRICS,FloatSkin.WHITE,1000));
+            if(measured>MEASURE_MAX)throw new AssertionError("가사 ("+title+"): measureText "+measured+" a frame (at most "+MEASURE_MAX+")");}
         System.out.println("PASS FloatCostTest");
     }
     private static float bakes(String line){System.out.println(line);return bakes/3000f;}
     /** Draws shape sh with skin sk for frames frames after 30 to warm up, as FloatService does; one line of counts per frame. */
     static String run(int sh,int sk,int frames){
         Telemetry.Sample[] q=FloatPanel.example().clone();
-        FloatPanel.shape=sh;int n=sh==FloatPanel.VCAP?6:sh==FloatPanel.VRPM?7:4;FloatPanel.count=n;FloatPanel.skinDay=sk;FloatPanel.skinNight=sk;
+        FloatPanel.shape=sh;int n=sh==FloatPanel.VCAP?6:sh==FloatPanel.VRPM?7:sh==FloatPanel.LYRICS?1:4;FloatPanel.count=n;FloatPanel.skinDay=sk;FloatPanel.skinNight=sk;
         int w=FloatPanel.width(sh,n,1),h=FloatPanel.height(sh,n,1);
         Canvas c=new Canvas(new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB).createGraphics());
         Canvas.textHook=(s,b)->{texts++;sizes.add(Math.round(b[3]*100)/100f);};
