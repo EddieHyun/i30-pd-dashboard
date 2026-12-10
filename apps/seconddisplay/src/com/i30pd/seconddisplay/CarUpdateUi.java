@@ -323,5 +323,5 @@ final class CarUpdateUi {
     }
     /** 속도 측정's 취소 (and the link gone): nothing more sent, the wait for the car's answer ends now (the send of a line under
      *  way finishes: the socket's write is not interrupted, so no line is cut). Nothing to clean on either side: CarUpdate.probe. */
-    private void cancelProbe(){Thread w=work;if(w==null||!w.isAlive()||!"probe".equals(job))return;up.stop=true;w.interrupt();refresh();}
+    private void cancelProbe(){Thread w=work;Log.i(MainActivity.TAG,"BTUP probe cancel: job "+job+", alive "+(w!=null&&w.isAlive()));if(w==null||!w.isAlive()||!"probe".equals(job))return;up.stop=true;w.interrupt();refresh();}
 }
