@@ -83,7 +83,9 @@ final class CarView extends FrameLayout implements Runnable {
     private final float[] lastGlow = new float[CarState.GROUPS], lastOpen = new float[CarState.OPENINGS];
     private float lastWheel = Float.NaN, lastRoll = Float.NaN;
 
-    CarView(Context context, DriveSignals signals, boolean feedAvailable, Host host) {
+    CarView(Context context, DriveSignals signals, boolean feedAvailable, Host host) { this(context, signals, feedAvailable, host, -1); }
+    /** samples: the phone's 안티 엘리어싱 (0, 2, 4: CarRenderer.ConfigChooser); -1: the car's own choice. */
+    CarView(Context context, DriveSignals signals, boolean feedAvailable, Host host, int samples) {
         super(context);
         this.signals = signals; this.feedAvailable = feedAvailable; this.host = host;
         prefs = context.getSharedPreferences(PREFS, 0);
@@ -99,7 +101,7 @@ final class CarView extends FrameLayout implements Runnable {
         applyPlate();
         gl = new GLSurfaceView(context);
         gl.setEGLContextClientVersion(2);
-        gl.setEGLConfigChooser(new CarRenderer.ConfigChooser());
+        gl.setEGLConfigChooser(new CarRenderer.ConfigChooser(samples));
         gl.setPreserveEGLContextOnPause(true);
         gl.setRenderer(new Safe());
         gl.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);

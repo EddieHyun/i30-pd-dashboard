@@ -96,6 +96,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
         if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
+        if(in.hasExtra("aa"))prefs.edit().putInt("aa",in.getIntExtra("aa",0)).apply();   // --ei aa 0|2|4: 안티 엘리어싱 (test path)
         if(!prefs.getBoolean("report_added",false)){Pages.addReport(pages.land);Pages.addReport(pages.port);prefs.edit().putBoolean("report_added",true).apply();savePages();}
         if(in.hasExtra("screens")){pages.land.clear();pages.port.clear();   // --es screens 1,2,28,29 (test builds): those 계기판 screens as the pages, not saved
             for(String x:in.getStringExtra("screens").split(","))try{int n=Integer.parseInt(x.trim());
@@ -793,7 +794,12 @@ public final class MainActivity extends Activity {
                     choose("이 폰 테마",nm,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();settingsChanged();screen.restyle();}});}});
                 put(it,ac,"단위: "+(prefs.getBoolean("follow_units",true)?"차와 동일":"폰 설정"),toggle("follow_units",true));
                 put(it,ac,"화면 방향: "+(o.equals("auto")?"자동":o.equals("land")?"가로":"세로"),new Runnable(){public void run(){cycle("orient",new String[]{"auto","land","port"});settingsChanged();}});
-                put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));break;}
+                put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
+                {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
+                    put(it,ac,"안티 엘리어싱\n계단 현상 줄임 · 배터리 더 씀: "+aaName(q)+(u>=0&&u!=q?" · 이 폰: "+aaName(u):""),new Runnable(){public void run(){
+                        String[] nm=new String[AA.length];for(int i=0;i<nm.length;i++)nm[i]=(AA[i]==aa()?"▶ ":"")+aaName(AA[i]);
+                        choose("안티 엘리어싱",nm,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}});}});}
+                break;}
             case 1:{String n=prefs.getString("night","auto");
                 put(it,ac,"낮·밤 전환: "+(n.equals("auto")?"자동":n.equals("day")?"항상 낮":"항상 밤"),new Runnable(){public void run(){cycle("night",new String[]{"auto","day","night"});settingsChanged();}});
                 put(it,ac,"밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)),toggle("dim",false));
@@ -834,6 +840,10 @@ public final class MainActivity extends Activity {
         }
     }
     private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
+    /** 안티 엘리어싱's steps (MSAA samples) and the saved one; the default 4x, what the phone had before the setting (owner 2026-12-10). */
+    static final int[] AA={0,2,4};
+    int aa(){int v=prefs.getInt("aa",4);return v==0||v==2?v:4;}
+    static String aaName(int s){return s<=0?"끔":s+"×";}
     private Runnable toggle(final String k,final boolean def){return new Runnable(){public void run(){prefs.edit().putBoolean(k,!prefs.getBoolean(k,def)).apply();
         if(k.startsWith("follow_"))applyCfg();settingsChanged();if(k.equals("follow_look"))screen.restyle();}};}
     // ---- 차에 연결 (12-09 owner: the phone finds the car): Bluetooth on (asked) → this phone searches (startDiscovery,
