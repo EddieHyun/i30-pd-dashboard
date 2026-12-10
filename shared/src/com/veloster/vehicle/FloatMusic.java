@@ -175,6 +175,8 @@ final class FloatMusic {
     /** Its one reading's cell: the top right, beside the track (the 단속 표시 칸 takes it). */
     static float[] lrect(){return new float[]{LW-96,4,LW-4,42};}
     static final LyricLayout LAY=new LyricLayout();
+    /** 가사 색 (owner 12-10): the 가사 shape's accent from the art on the looks whose accent is the theme's (sLyrAcc). */
+    static final AlbumColor FADE=new AlbumColor();
     private static final int LYR_BG=0xff1c1c1e;   // package: FloatFitTest counts its lines
     /** The 가사 shape at 0,0 for size k (owner 12-09): a header line (the small art, the title and artist, the one reading or the
      *  camera on the right), the progress as a thin line, a bar row (가사 막대: FloatPanel.lyricBar's name, value and a thicker bar
@@ -185,6 +187,7 @@ final class FloatMusic {
         MediaState.Snapshot t=track;boolean on=playing(t);float w=LW*k,h=LH*k;int sk=FloatPanel.skinNow();look(sk);
         back(c,sk,w,h,k);
         float pad=(sPad?11:9)*k,a=26*k,ay=9*k,right=w-pad;Bitmap b=art;
+        if(sLyrAcc)sAcc=FloatPanel.stillNow()?AlbumColor.target(on?b:null,sAcc):FADE.color(on?b:null,sAcc,0,now);   // 가사 색: the art's colour on 기본 · 레이스 · 야간 · 카드 (their own body kept)
         // the reading (or the camera), right-aligned at the top
         int sig=sigs[0];float v=FloatPanel.value(q,sig);if(rec)FloatPanel.record(first,sig,v,now);
         int col=FloatSkin.warn(FloatPanel.level(sig,v),sInk,FloatSkin.light(sk));String unit=FloatPanel.unit(sig);

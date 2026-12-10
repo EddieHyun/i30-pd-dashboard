@@ -44,7 +44,7 @@ public final class FloatService extends Service implements Runnable {
         if(!alive)return;
         long now=android.os.SystemClock.elapsedRealtime();
         if(now-mLastTick>=TICK_MS)run();
-        else if(panel!=null&&now-mGlideAt>=GLIDE_FRAME_MS&&(FloatPanel.gliding(now)||fade.running(now))){mGlideAt=now;panel.invalidate();}   // a bar on its way: about 30 frames a second until it lands
+        else if(panel!=null&&now-mGlideAt>=GLIDE_FRAME_MS&&(FloatPanel.gliding(now)||fade.running(now)||com.veloster.vehicle.AlbumColor.fading(now))){mGlideAt=now;panel.invalidate();}   // a bar on its way (or the 가사 colour of a new track): about 30 frames a second until it lands
         Choreographer.getInstance().postFrameCallback(this);}};
     private String mDnSource;
     /** A colour change fades (Crossfade.look: day / night, 테마, 모드 색): the old look is drawn once more, into the one bitmap,

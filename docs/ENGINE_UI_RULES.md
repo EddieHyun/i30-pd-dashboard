@@ -100,7 +100,8 @@
 - 확인: `GlideTest`.
 
 **3-8. 색 전환(테마·주야간)은 `Crossfade` 한 곳.** 화면마다 따로 페이드를 만들지 않는다. `/sdcard/i30pd_nofade`로 끔.
-- 확인: `CrossfadeTest`.
+- 가사 색(앨범 아트, owner 12-10)은 `AlbumColor` 한 곳: 아트마다 한 번 32×32로 색을 뽑아 기억하고, 곡이 바뀌면 0.7초 동안 두 색만 보간(비트맵 없음). 음악 화면·플로팅 가사·폰이 같이 쓴다.
+- 확인: `CrossfadeTest`, `AlbumColorTest`.
 
 **3-9. 무거운 그리기 뒤엔 다음 프레임을 미룬다(`CarEngine.afterFrame`, 300 ms 초과 시).** 막힘 때 eglSwapBuffers에 프레임이 쌓이지 않게.
 

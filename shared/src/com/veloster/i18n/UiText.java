@@ -296,6 +296,9 @@ public final class UiText {
         EN.put("가변 글꼴 · 기본 굵기만","Variable font · default weight only");
         EN.put("가사","Lyrics");
         EN.put("가사 글씨","Lyrics size");
+        EN.put("가사 색","Lyrics color");
+        EN.put("앨범 아트","Album art");
+        EN.put("음악 화면 · 플로팅 가사 · 누르면 바뀜","Music screen · floating lyrics · tap to switch");
         EN.put("가사 막대","Lyrics bar");
         EN.put("가사 위 막대에 보일 값 · 누르면 바로 적용","The value on the bar above the lyrics · a tap applies it");
         EN.put("가속","Accel");

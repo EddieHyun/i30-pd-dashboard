@@ -80,6 +80,29 @@ public final class MusicPreview {
                     floatShot(out,f+"_float_rap_en",model,now,cover,"Night Verse","MC Moonbird",LRC_RAP,6500,100,0,false);
                     floatShot(out,f+"_float_rap_en_150",model,now,cover,"Night Verse","MC Moonbird",LRC_RAP,6500,150,0,false);}}}
         Theme.select(keep);MusicCluster.lyricSize=1;FloatPanel.lyricSize=1;
+        // 가사 색 = 앨범 아트 (owner 12-10): made-up arts (bright, dark, grey, saturated), a fade's middle frame, the floating 가사
+        android.graphics.Bitmap[] arts={madeArt(0xffaad7fa,0xffffffff,0xffeef2f6),madeArt(0xff08080e,0xff141218,0xff3c0e0e),madeArt(0xff787878,0xffc8c8c8,0xff282828),madeArt(0xffc81edc,0xffa014be,0xfffadc28)};
+        String[] names={"bright","dark","grey","vivid"};
+        for(int i=0;i<arts.length;i++)shot(out,"albumcolor_"+names[i],model,now,arts[i],"해안도로의 밤","달새","",LRC_KO,20500);
+        AlbumColor.on=false;shot(out,"albumcolor_vivid_theme",model,now,arts[3],"해안도로의 밤","달새","",LRC_KO,20500);AlbumColor.on=true;
+        {MediaState ms=new MediaState();ms.mode(0x36);ms.update(1,true,"해안도로의 밤",true,"달새",true,20500,true,200000,false,now);ms.playback(1,1);ms.lyrics(ArtCache.key("달새","해안도로의 밤"),Lrc.parse(LRC_KO));
+            MediaState.Snapshot t=ms.snapshot(now);PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MUSIC));
+            BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+            r.setArtwork(arts[3]);r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,t);   // the last track: magenta
+            r.setArtwork(arts[0]);r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now+1000,0,false,t);   // a new one: the fade starts
+            r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now+1000+AlbumColor.MS/2,0,false,t);   // half-way
+            ImageIO.write(img,"png",new File(out,"albumcolor_fade_mid.png"));}
+        for(int i=0;i<arts.length;i+=3){FloatMusic.FADE.snap();floatShot(out,"albumcolor_float_"+names[i],model,now,arts[i],"해안도로의 밤","달새",LRC_KO,20500,100,0,false);}
+        FloatMusic.FADE.snap();floatShot(out,"albumcolor_float_race_vivid",model,now,arts[3],"Coastline Drive","Moonbird",LRC_EN,24800,100,1,false);
+        FloatMusic.FADE.snap();floatShot(out,"albumcolor_float_retro_vivid",model,now,arts[3],"해안도로의 밤","달새",LRC_KO,20500,100,3,false);
+    }
+    /** A made-up album art (no real cover): base, a round shape in a, a bar in b, a soft light. */
+    static android.graphics.Bitmap madeArt(int base,int a,int b){
+        BufferedImage i=new BufferedImage(300,300,BufferedImage.TYPE_INT_ARGB);java.awt.Graphics2D g=i.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new java.awt.Color(base,true));g.fillRect(0,0,300,300);g.setColor(new java.awt.Color(a,true));g.fillOval(40,60,140,140);
+        g.setColor(new java.awt.Color(b,true));g.fillRect(190,20,70,250);g.setColor(new java.awt.Color(255,255,255,40));g.fillOval(-60,180,220,220);g.dispose();
+        return android.graphics.Bitmap.of(i);
     }
     /** The floating 가사 shape (FloatMusic.lyrics) over a grey stand-in for the map: size 보통 at 배율 sc %, skin sk (0 plain,
      *  10 white), the track (null: nothing playing), lyrics or none, a camera warning (단속 표시 칸) or not. */
