@@ -60,17 +60,19 @@ public final class PhoneBarTest {
         for(float w:new float[]{320,360,393,411,640,731,850,914}){PhoneBar bb=PhoneBar.layout(in,w,48,0,0);StringBuilder sb=new StringBuilder();for(int i=0;i<PhoneBar.N;i++)sb.append(bb.wd[i]>0?Math.round(bb.wd[i])+" ":"- ");System.out.println("battery at "+w+" dp: "+sb+" tight "+bb.tight);}
         // 290: 재연결 중 with gaps of 8 leaves no room for ⚙; the squeeze keeps it and the battery (before 12-09 step 0 dropped ⚙ and put the battery in its place)
         for(float w:new float[]{290,300,320,340,360,393,411})for(int link=0;link<4;link++){in.link=link;PhoneBar bb=PhoneBar.layout(in,w,48,0,0);   // owner 2026-12-08: Mi A1 portrait is 360 dp
-            check(bb.wd[PhoneBar.BATT]>0&&bb.wd[PhoneBar.LINK]>0&&bb.wd[PhoneBar.SPEED]>0&&bb.wd[PhoneBar.MENU]>0&&bb.wd[PhoneBar.SET]>0,w+" dp link "+link+": the battery, link, speed and both buttons");}
+            check(bb.wd[PhoneBar.BATT]>0&&bb.wd[PhoneBar.LINK]>0&&bb.wd[PhoneBar.SPEED]>0&&bb.wd[PhoneBar.MENU]>0&&bb.wd[PhoneBar.SET]>0,w+" dp link "+link+": the battery, link, speed and both buttons");
+            if(w>=393)check(bb.wd[PhoneBar.HZ]>0,w+" dp link "+link+": the rate stays");}
         // English (Connected, Reconnecting: wider chips) on a phone upright: the same pieces, the battery and its percent (under
         // 340 dp the English chip leaves no room for the battery at all, as before)
         com.veloster.i18n.UiText.configure("en","en");
         for(float w:new float[]{340,360,393,411})for(int link=0;link<4;link++){in.link=link;PhoneBar bb=PhoneBar.layout(in,w,48,0,0);
             check(bb.wd[PhoneBar.BATT]>0&&bb.wd[PhoneBar.LINK]>0&&bb.wd[PhoneBar.SPEED]>0&&bb.wd[PhoneBar.MENU]>0&&bb.wd[PhoneBar.SET]>0,"en "+w+" dp link "+link+": the battery, link, speed and both buttons");
-            pctClear(bb,"en "+w+" dp link "+link,0,w);}
-        if(out!=null)for(float w:new float[]{360,411,731,914}){in.link=2;in.batt=85;float dp=2.625f,hh=PhoneBar.height(Math.min(w,w>600?411:w));
+            pctClear(bb,"en "+w+" dp link "+link,0,w);
+            if(w>=411||w>=393&&link<2)check(bb.wd[PhoneBar.HZ]>0,"en "+w+" dp link "+link+": the rate stays (the squeezed state chip makes room for the 0.70 battery)");}
+        if(out!=null)for(int lk=0;lk<4;lk++)for(float w:new float[]{360,393,411,731,914}){in.link=lk;in.batt=85;float dp=2.625f,hh=PhoneBar.height(Math.min(w,w>600?411:w));
             int pw=Math.round(w*dp),ph=Math.round(hh*dp);BufferedImage img=new BufferedImage(pw,ph,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
             g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            PhoneBar.draw(new android.graphics.Canvas(g),pw,w>600?411*dp:ph*20,dp,0,0,0,in,1000);javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"en_batt_85c_"+(int)w+".png"));}
+            PhoneBar.draw(new android.graphics.Canvas(g),pw,w>600?411*dp:ph*20,dp,0,0,0,in,1000);javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"en_batt_85c_L"+in.link+"_"+(int)w+".png"));}
         com.veloster.i18n.UiText.configure("ko","ko");
         in.link=0;check(PhoneBar.layout(in,411,48,0,0).tight==0,"411 dp: nothing squeezed");
         check(PhoneBar.layout(in,731,48,0,0).wd[PhoneBar.BATT]>0,"landscape 16:9: the battery");
