@@ -36,16 +36,17 @@ public final class FloatFitTest {
         for(int w=0;w<4;w++)q[Telemetry.TIRE_TEMP_FL+w]=new Telemetry.Sample(Float.NaN,false,false,false,false,0);   // the pressures alone: their numbers are the cell's
         Canvas.textHook=FloatFitTest::hook;FloatPanel.skin=0;FloatPanel.glideOn=false;
         int n0=0;
-        try{for(int pass=0;pass<2;pass++){quads=pass==1;
-            for(int i=0;i<FloatPanel.MAX_CELLS;i++)FloatPanel.cells[i]=quads?FloatPanel.QUAD_P:-1;
+        try{for(int pass=0;pass<3;pass++){quads=pass==1;boolean calc=pass==2;   // 2: the 계산 값 (owner 12-10), at their example values, economy in L/100km (the longest unit)
+            Telemetry.Sample[] qq=calc?FloatPanel.example():q;EcoCluster.l100=calc;
+            for(int i=0;i<FloatPanel.MAX_CELLS;i++)FloatPanel.cells[i]=calc?FloatSettings.CALC[i%FloatSettings.CALC.length]:quads?FloatPanel.QUAD_P:-1;
             for(int sh:FloatPanel.FORMS)for(int sk=0;sk<FloatPanel.skinCount();sk++)for(int n:FloatPanel.counts(sh))for(int size=0;size<FloatPanel.SIZES.length;size++)for(int sc:SCALES)for(int night=0;night<2;night++){
                 if(quads&&sh==FloatPanel.MUSIC)continue;   // 음악 shows plain readings only
                 DayNight.HOLD.night=night==1;FloatPanel.dn=night==1?DayNight.NIGHT:DayNight.DAY;FloatPanel.skinDay=sk;FloatPanel.skinNight=sk;FloatPanel.shape=sh;FloatPanel.count=n;FloatPanel.size=size;FloatPanel.scale=sc;
                 W=FloatPanel.width(sh,n,size);H=FloatPanel.height(sh,n,size);K=FloatPanel.kOf(size);
                 where="shape "+sh+"/skin "+sk+"/"+n+"/size"+size+"/"+sc+"%"+(night==1?"/night":"/day");
                 BufferedImage img=new BufferedImage(Math.max(1,(int)W),Math.max(1,(int)H),BufferedImage.TYPE_INT_ARGB);
-                FloatPanel.drawStill(new Canvas(img.createGraphics()),sh,n,size,q,VehicleProfile.PETROL_DCT,1000);n0++;}}}
-        finally{Canvas.textHook=null;FloatPanel.scale=100;}
+                FloatPanel.drawStill(new Canvas(img.createGraphics()),sh,n,size,qq,VehicleProfile.PETROL_DCT,1000);n0++;}}}
+        finally{Canvas.textHook=null;FloatPanel.scale=100;EcoCluster.l100=false;java.util.Arrays.fill(FloatPanel.cells,-1);}
         // 가사 (12-09) with a track: lyrics with long lines (Korean, English) at a long line and a short one, none, every skin x size x 배율
         String lrc="[00:01.00] 우리는 창문을 내리고 바람을 맞으며 아무 말 없이 끝없는 길을 따라 달려가 새벽이 올 때까지 멈추지 않고\n[00:05.00] One more mile\n"
             +"[00:09.00] And I would drive this road with you until the morning comes and the whole wide world is waking up again\n[00:13.00] 노래를 불러\n[00:17.00] Stay";

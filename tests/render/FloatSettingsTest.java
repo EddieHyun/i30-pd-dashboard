@@ -18,10 +18,20 @@ public final class FloatSettingsTest {
         check(Arrays.equals(FloatSettings.row("float_skin_day").names,FloatSkin.NAMES),"skins");
         check(FloatSettings.WHITE==FloatSkin.WHITE&&FloatSettings.row("float_skin_day").def==FloatSettings.WHITE,"the day look");
         SoundSettings.Row c=FloatSettings.row("float_cell_0");
-        check(c.vals.length==FloatPanel.CHOICES.length+4&&c.vals[0]==-1,"cell choices: 자동, the list, three pseudo");
+        int nc=FloatSettings.CALC.length;
+        check(c.vals.length==1+Telemetry.LABELS.length+3+nc&&c.vals[0]==-1,"cell choices: 자동, the short list, every other signal, three pseudo, the 계산 값");
         for(int i=0;i<FloatPanel.CHOICES.length;i++)check(c.vals[i+1]==FloatPanel.CHOICES[i]&&c.names[i+1].equals(FloatPanel.CHOICE_NAMES[i]),"cell "+i);
-        check(c.vals[c.vals.length-3]==FloatPanel.QUAD_P&&c.vals[c.vals.length-2]==FloatPanel.QUAD_T&&c.vals[c.vals.length-1]==FloatPanel.DCT2,"pseudo");
-        for(int i=c.vals.length-3;i<c.vals.length;i++)check(c.names[i].equals(FloatPanel.name(c.vals[i])),"pseudo names");
+        for(int s=0;s<Telemetry.LABELS.length;s++)check(c.index(s)>0,"every signal the car's chooser offers is taken from the phone: "+s);
+        int e=c.vals.length-nc;
+        check(c.vals[e-3]==FloatPanel.QUAD_P&&c.vals[e-2]==FloatPanel.QUAD_T&&c.vals[e-1]==FloatPanel.DCT2,"pseudo");
+        for(int i=e-3;i<c.vals.length;i++)check(c.names[i].equals(FloatPanel.name(c.vals[i]))&&FloatPanel.pseudo(c.vals[i]),"pseudo / 계산 값 names "+c.names[i]);
+        {VehicleProfile pr=VehicleProfile.PETROL_DCT;   // the car's chooser (and the phone's, the same lists): every listed value is one the car takes, the 계산 값 in their groups
+         java.util.Set<Integer> seen=new java.util.HashSet<Integer>();
+         for(int g:FloatPanel.groups(pr))for(int s:FloatPanel.group(g,pr)){check(c.index(s)>0,"listed "+s+" is accepted");seen.add(s);
+             check(s<Telemetry.DCT_LIFE_A_ODD||s>Telemetry.DCT_LIFE_B_EVEN,"no DCT 잔량 candidates");}
+         for(int s:FloatSettings.CALC)check(seen.contains(s),"계산 값 listed: "+s);
+         check(FloatPanel.group(Tiles.groupOf(Telemetry.AVG_FUEL),pr).length<=SettingsLayout.S_MAX_VALUES&&FloatPanel.group(Tiles.groupOf(7),pr).length<=SettingsLayout.S_MAX_VALUES,"fits the car's sheet");
+         for(int g:FloatPanel.groups(VehicleProfile.of(VehicleProfile.Fuel.DIESEL,VehicleProfile.Trans.MT)))check(FloatPanel.group(g,VehicleProfile.of(VehicleProfile.Fuel.DIESEL,VehicleProfile.Trans.MT)).length<=SettingsLayout.S_MAX_VALUES,"diesel 6MT fits");}
         {SoundSettings.Row lb=FloatSettings.row("float_lyric_bar");   // 가사 막대: the cells' readings (no 자동, no pseudo), RPM by default
          check(lb!=null&&lb.def==0&&java.util.Arrays.equals(lb.vals,FloatPanel.CHOICES)&&Arrays.equals(lb.names,FloatPanel.CHOICE_NAMES),"lyric bar row = CHOICES");
          check(FloatPanel.cleanLyricBar(Telemetry.BOOST)==Telemetry.BOOST&&FloatPanel.cleanLyricBar(FloatPanel.QUAD_P)==0&&FloatPanel.cleanLyricBar(-1)==0,"lyric bar clean");
