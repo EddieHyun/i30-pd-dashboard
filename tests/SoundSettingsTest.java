@@ -13,6 +13,9 @@ import java.util.Map;
  *  takes them through RemoteEdits (types, ranges, at 0 km/h), and 미리듣기's pedal / brake / gear turn into synth input. */
 public final class SoundSettingsTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    /** 3000 rpm, half pedal, the replay's volume (0.7): the sound's level once settled. */
+    private static double rms(EngineSynth s){float[] f=new float[512];double sum=0;int n=0;
+        for(int k=0;k<200;k++){s.set(3000+k*5,0.5,0.4,3,true);s.render(f,0,512,0.7);if(k>50)for(float x:f){sum+=x*x;n++;}}return Math.sqrt(sum/n);}
     public static void main(String[] a){
         // keys and ranges = the dashboard's
         check(SoundSettings.ENGINE.length==18&&SoundSettings.FX.length==6,"18 engine rows, 6 효과음 rows");
@@ -62,6 +65,15 @@ public final class SoundSettingsTest {
         SoundPreview q=new SoundPreview();q.gear=0;q.pedal=60;
         for(int i=0;i<40;i++){q.step(512.0/EngineSynth.RATE);sy.set(q.rpm,q.synthPedal(),q.boost,q.synthGear(),true);sy.render(f,0,512,v);}
         for(float x:f)peak=Math.max(peak,Math.abs(x));check(peak>.01&&peak<=1,"the preview is heard: peak "+peak);
-        System.out.println("PASS SoundSettingsTest: dashboard keys and ranges, car takes them at 0 km/h, preview to synth input");
+        // 재생 · 데모 엔진음 (owner 12-10): the car's voice, never its off. 엔진 사운드 끔 and 음량 never reached the phone's
+        // synth; 엔진음 0 % did (only the whistle and the blow-off: near silence). voice() keeps the engine, exhaust and effects
+        {Map<String,Object> off=new HashMap<String,Object>();off.put("engine_sound",false);off.put("engine_sound_volume",10);off.put("engine_sound_mix",0);
+            off.put("engine_sound_engine",3);off.put("engine_sound_exhaust",2);off.put("engine_sound_pop",150);off.put("engine_sound_turbo",50);
+            EngineSynth was=new EngineSynth(),now=new EngineSynth(),plain=new EngineSynth(),none=new EngineSynth();SoundSettings.apply(off,was);SoundSettings.voice(off,now);
+            off.put("engine_sound_mix",100);SoundSettings.apply(off,plain);SoundSettings.voice(new HashMap<String,Object>(),none);
+            check(was.engineVol==0&&now.engineVol==1&&now.popRate==1.5&&now.turboVol==0.5&&none.engineVol==1,"voice: mix 0 → the default, effects kept");
+            double w=rms(was),n=rms(now),pl=rms(plain),d=rms(none);
+            check(w<0.01&&n>0.1&&Math.abs(n-pl)<1e-9&&d>0.1,"the car's 끔 · 0 % no longer silence the phone: was "+w+" now "+n+" (= the car's voice at 100 % "+pl+"), no car "+d);}
+        System.out.println("PASS SoundSettingsTest: dashboard keys and ranges, car takes them at 0 km/h, preview to synth input, the phone's engine sound never silenced by the car");
     }
 }

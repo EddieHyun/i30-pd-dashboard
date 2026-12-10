@@ -195,6 +195,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.67] 2026-12-10
+재생 · 데모 엔진음: 차의 엔진 사운드 끔과 상관없이 | Replay and demo engine sound, even with the car's off
+
 [phone 0.66] 2026-12-10
 리포트 클러치 잔량 칸 숨김 (다시 확인 중) | Report: clutch life cell hidden (under check)
 칸 값 목록에서 DCT 클러치 잔량 뺌 | Cell lists: DCT clutch life removed
