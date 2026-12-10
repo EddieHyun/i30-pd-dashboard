@@ -280,7 +280,8 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     /** What goes is shown first (masked), a line of the user's own may be added. 보내기: the owner's form, kept and sent
      *  later when it does not go; 다른 방법: the share sheet (and 보내기 too while the form is not set). */
     private void report() {
-        String text = Report.text("설치 앱", Flow.VERSION, device(), new String[]{"채널: " + (testSel ? "테스트" : "정식")},
+        String text = Report.text("설치 앱", Flow.VERSION, device(), new String[]{"채널: " + (testSel ? "테스트" : "정식"),
+                        "USB 호스트: " + (getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_HOST) ? "있음" : "없음")},
                 Report.crashText(reportDir()), "화면 기록", log.getText().toString());
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -632,35 +633,96 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         try { return findCar(ui); } finally { ui.waiting(null); }
     }
 
+    private static String t(String ko, String en) { return ko() ? ko : en; }
+    /** The USB permission prompt's answer (com.i30.installer.USB): 0 none yet, 1 allowed, -1 refused. */
+    private volatile int usbAnswer;
+
+    /** Every second: the phone's USB device list (written to the log each time it changes, so a report shows whether the phone saw
+     *  anything at all: no device = the phone is not host or the car port is not in device mode; a device without the adb interface =
+     *  USB debugging off), the permission prompt again after a refusal, and on timeout a short checklist for what was (not) seen. */
     private Adb.Transport findCar(Flow.Ui ui) throws Exception {
         UsbManager usb = (UsbManager) getSystemService(Context.USB_SERVICE);
-        boolean asked = false;
-        for (int s = 0; s < 180; s++) {
-            if (cancel.get()) throw new Flow.Stop("취소했습니다.");
-            for (UsbDevice d : usb.getDeviceList().values()) {
-                UsbInterface intf = adbInterface(d);
-                if (intf == null) continue;
-                if (!usb.hasPermission(d)) {
-                    if (!asked) {
-                        ui.say("→ 폰 화면에 USB 접근 허용 창이 뜨면 [확인]을 누르세요.");
-                        Intent i = new Intent("com.i30.installer.USB").setPackage(getPackageName());
-                        usb.requestPermission(d, PendingIntent.getBroadcast(this, 0, i, Build.VERSION.SDK_INT >= 31 ? 0x02000000 : 0));   // FLAG_MUTABLE: the system adds the result
-                        asked = true;
+        android.content.BroadcastReceiver rcv = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) { usbAnswer = i.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false) ? 1 : -1; }
+        };
+        registerReceiver(rcv, new android.content.IntentFilter("com.i30.installer.USB"), Build.VERSION.SDK_INT >= 33 ? Context.RECEIVER_NOT_EXPORTED : 0);
+        usbAnswer = 0;
+        String last = null;
+        boolean anyDevice = false, anyAdb = false, asked = false;
+        try {
+            for (int s = 0; s < 180; s++) {
+                if (cancel.get()) throw new Flow.Stop("취소했습니다.");
+                java.util.Collection<UsbDevice> list = usb.getDeviceList().values();
+                String seen = usbList(usb, list);
+                if (!seen.equals(last)) ui.say(t("USB 장치: ", "USB devices: ") + seen);
+                last = seen;
+                for (UsbDevice d : list) {
+                    anyDevice = true;
+                    UsbInterface intf = adbInterface(d);
+                    if (intf == null) continue;
+                    anyAdb = true;
+                    if (!usb.hasPermission(d)) {
+                        if (!asked || usbAnswer < 0) {   // first time, or the last prompt was refused or dismissed: ask again
+                            ui.say(asked ? t("→ USB 허용 거부됨 · 다시 물음", "→ USB access refused · asking again")
+                                    : t("→ 폰 화면에 USB 접근 허용 창이 뜨면 [확인]을 누르세요.", "→ When the phone asks for USB access, tap OK."));
+                            usbAnswer = 0;
+                            Intent i = new Intent("com.i30.installer.USB").setPackage(getPackageName());
+                            usb.requestPermission(d, PendingIntent.getBroadcast(this, 0, i, Build.VERSION.SDK_INT >= 31 ? 0x02000000 : 0));   // FLAG_MUTABLE: the system adds the result
+                            asked = true;
+                        }
+                        continue;
                     }
-                    continue;
+                    UsbDeviceConnection c = usb.openDevice(d);
+                    if (c == null || !c.claimInterface(intf, true)) throw new Flow.Stop("USB 장치를 열지 못했습니다. 케이블을 다시 꽂고 다시 실행하세요.");
+                    ui.say(String.format("USB 장치 찾음: %04x:%04x", d.getVendorId(), d.getProductId()));
+                    return new UsbLink(c, intf, cancel);
                 }
-                UsbDeviceConnection c = usb.openDevice(d);
-                if (c == null || !c.claimInterface(intf, true)) throw new Flow.Stop("USB 장치를 열지 못했습니다. 케이블을 다시 꽂고 다시 실행하세요.");
-                ui.say(String.format("USB 장치 찾음: %04x:%04x", d.getVendorId(), d.getProductId()));
-                return new UsbLink(c, intf, cancel);
+                if (s == 20) ui.say(anyAdb ? t("→ USB 접근 허용 대기 · 폰 화면 확인", "→ Waiting for USB access · check the phone screen")
+                        : anyDevice ? t("→ USB 장치는 보이나 adb 없음 · 차 Factory Test 다시", "→ A USB device but no adb · redo Factory Test on the car")
+                        : t("→ 아직 안 보입니다 · Factory Test · OTG 어댑터 · 케이블 확인", "→ Nothing yet · check Factory Test, OTG adapter, cable"));
+                Thread.sleep(1000);
             }
-            if (s == 20) ui.say("→ 아직 안 보입니다. Factory Test(0A 01/65 01/0A 02), OTG 어댑터 방향, 케이블을 확인하세요.");
-            Thread.sleep(1000);
+        } finally { unregisterReceiver(rcv); }
+        throw new Flow.Stop(notFound(anyDevice, anyAdb));
+    }
+
+    /** The timeout screen: what the phone saw, then a short checklist (the Samsung lines: One UI blocks USB while locked, and Auto
+     *  Blocker's maximum restrictions block USB connections — from Samsung's pages, not tried on a car). */
+    static String notFound(boolean anyDevice, boolean anyAdb) {
+        String head = anyAdb ? t("3분 안에 연결 못 함 · USB 접근 허용 안 됨", "Not connected in 3 min · USB access not allowed")
+                : anyDevice ? t("3분 안에 차를 찾지 못함 · USB 장치는 보이나 adb 꺼짐", "Car not found in 3 min · a USB device, but adb off")
+                : t("3분 안에 차를 찾지 못함 · 폰에 USB 장치 없음", "Car not found in 3 min · no USB device on the phone");
+        return head + "\n" + t("확인:", "Check:") + "\n" + String.join("\n", ko() ? new String[]{
+                "· 차: Factory Test  0A 01 → 65 01 → 0A 02  다시 (띄어쓰기까지)",
+                "· 폰 쪽 OTG 어댑터(USB-C 수 → USB-A 암) + 데이터 되는 A-A 케이블",
+                "· 차 USB 포트의 CarPlay 케이블 · 동글 빼고 그 자리에",
+                "· 폰 잠금 풀고 화면 켜 둠",
+                "· 삼성: 설정 → 보안 및 개인정보 보호 → 자동 차단 끔",
+                "· 폰 설정에 OTG 켜기가 있으면 켬",
+                "· 케이블 뽑았다 다시 꽂고 [설치] 다시"
+        } : new String[]{
+                "· Car: Factory Test  0A 01 → 65 01 → 0A 02  again (spaces too)",
+                "· Phone side: OTG adapter (USB-C male → USB-A female) + an A-A data cable",
+                "· Car USB port: unplug the CarPlay cable or dongle, use that port",
+                "· Phone unlocked, screen on",
+                "· Samsung: Settings → Security and privacy → Auto Blocker off",
+                "· OTG switch in the phone's settings, if it has one: on",
+                "· Unplug and replug the cable, then [설치] again"});
+    }
+
+    /** "없음", or each device: vid:pid, its interfaces class/subclass/protocol (adb = ff/42/01), allowed or not. */
+    private static String usbList(UsbManager usb, java.util.Collection<UsbDevice> list) {
+        if (list.isEmpty()) return t("없음", "none");
+        StringBuilder b = new StringBuilder();
+        for (UsbDevice d : list) {
+            b.append(b.length() == 0 ? "" : " · ").append(String.format("%04x:%04x [", d.getVendorId(), d.getProductId()));
+            for (int i = 0; i < d.getInterfaceCount(); i++) {
+                UsbInterface f = d.getInterface(i);
+                b.append(i == 0 ? "" : " ").append(String.format("%02x/%02x/%02x", f.getInterfaceClass(), f.getInterfaceSubclass(), f.getInterfaceProtocol()));
+            }
+            b.append("] ").append(adbInterface(d) != null ? "adb " : "").append(usb.hasPermission(d) ? t("허용", "allowed") : t("허용 전", "not allowed"));
         }
-        throw new Flow.Stop("3분 안에 차를 찾지 못했습니다.\n"
-                + "· Factory Test 코드를 띄어쓰기까지 정확히 다시 보내고 케이블을 다시 꽂으세요.\n"
-                + "· 폰 쪽은 OTG 어댑터(USB-C 수 → USB-A 암)여야 합니다. 일반 충전 케이블로는 폰이 호스트가 되지 않습니다.\n"
-                + "· 폰 설정에 OTG 켜기가 있으면 켜세요.");
+        return b.toString();
     }
 
     private static UsbInterface adbInterface(UsbDevice d) {
