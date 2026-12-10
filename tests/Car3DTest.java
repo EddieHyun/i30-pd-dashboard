@@ -74,6 +74,7 @@ public class Car3DTest {
         int[] wheels = new int[4], callipers = new int[4]; boolean lamp = false, glass = false;
         float minY = 9, maxY = -9, minZ = 9, maxZ = -9, minX = 9, maxX = -9;
         int[] groups = new int[CarState.GROUPS];
+        int[] mirrorLamp = new int[2];   // body vertices of the mirrors' side repeaters, left / right
         int[] hinged = new int[CarModel.HINGES]; float[] hx = new float[CarModel.HINGES], hy = new float[CarModel.HINGES], hz = new float[CarModel.HINGES];
         for (CarModel.Chunk c : m.chunks) {
             if (c.motion == CarModel.WHEEL) wheels[c.corner]++;
@@ -86,6 +87,10 @@ public class Car3DTest {
                 int g = v.getShort(i * CarModel.STRIDE + 18) & 0xffff;
                 check(g < CarState.GROUPS, "lamp group in range");
                 if (c.program == CarModel.LAMP || g == 8) groups[g]++;
+                if (c.program == CarModel.BODY && (g == CarState.TURN_L || g == CarState.TURN_R)) {
+                    check(c.motion == CarModel.HINGE && c.corner == (g == CarState.TURN_L ? CarModel.MIRROR_L : CarModel.MIRROR_R), "body turn lamps only on that side's mirror");
+                    mirrorLamp[g - CarState.TURN_L]++;
+                }
             }
             if (c.motion == CarModel.HINGE) { hinged[c.corner]++; hx[c.corner] = c.px; hy[c.corner] = c.py; hz[c.corner] = c.pz; }
             if (c.motion == CarModel.WHEEL || c.motion == CarModel.CALLIPER) {
@@ -121,23 +126,29 @@ public class Car3DTest {
         check(maxZ - minZ > 4.25f && maxZ - minZ < 4.45f, "length of an i30 hatch (4,340 mm class): " + (maxZ - minZ));
         check(maxX - minX > 1.75f && maxX - minX < 2.15f, "width with mirrors: " + (maxX - minX));
         check(maxY > 1.4f && maxY < 1.5f, "height (1,455 mm class): " + maxY);
+        check(mirrorLamp[0] > 0 && mirrorLamp[1] > 0, "each mirror has its side repeater: " + mirrorLamp[0] + "/" + mirrorLamp[1]);
         for (int g : new int[] {CarState.HEAD, CarState.TAIL, CarState.STOP, CarState.TURN_L, CarState.TURN_R, CarState.REVERSE, 8})
             check(groups[g] > 0, "lamp group has triangles: " + g);
         boolean[] spot = new boolean[CarState.GROUPS];
+        int mirrorSpots = 0;
         for (CarModel.Spot s : m.spots) {
             spot[s.group] = true;
             if (s.group == CarState.TURN_L) check(s.x > 0, "left turn lamps on the car's left (+X)");
             if (s.group == CarState.TURN_R) check(s.x < 0, "right turn lamps on the car's right");
-            if (s.group == CarState.TURN_L || s.group == CarState.TURN_R)   // the owner's i30 PD: the bumper bar, the outer rear lamp's lower bar
+            boolean mirror = s.hinge == CarModel.MIRROR_L || s.hinge == CarModel.MIRROR_R;
+            if (mirror) mirrorSpots++;
+            if (mirror) check(s.group == (s.hinge == CarModel.MIRROR_L ? CarState.TURN_L : CarState.TURN_R) && Math.abs(s.x) > 0.9f && s.y > 0.95f, "a mirror's spot: its side's repeater, folding with it");
+            if ((s.group == CarState.TURN_L || s.group == CarState.TURN_R) && !mirror)   // the owner's i30 PD: the bumper bar, the outer rear lamp's lower bar
                 check(s.z > 1.5 ? s.y < 0.6f : s.z < -1.5f && Math.abs(s.x) > 0.62f && s.y < 0.94f, "turn signal: low front bar or the outer rear lamp's lower bar " + s.x + "," + s.y + "," + s.z);
             if (s.group == CarState.REVERSE) check(s.z < -1.5f && Math.abs(s.x) < 0.62f, "reversing lamps on the inner (tailgate) part " + s.x);
             if (s.group == CarState.HEAD) check(s.z > 1.5f && s.nz > 0, "headlamps at the front, facing forward");
             if (s.group == CarState.TAIL || s.group == CarState.STOP) check(s.z < -1.5f, "tail / stop lamps at the back");
             if (s.group == CarState.REVERSE || s.group == CarState.STOP && Math.abs(s.x) < 0.2f) check(s.hinge == CarModel.HATCH, "the reversing lamps and the high-mount stop lamp lift with the hatch");
-            if (s.group == CarState.HEAD || s.z > 0) check(s.hinge == -1, "front lamps on the body");
+            if (s.group == CarState.HEAD || s.z > 1.5f) check(s.hinge == -1, "front lamps on the body");
             check(s.hinge < CarState.OPENINGS, "lamp spots ride on the body or an opening part");
         }
         check(spot[CarState.HEAD] && spot[CarState.TAIL] && spot[CarState.STOP] && spot[CarState.TURN_L] && spot[CarState.TURN_R], "halo spots for the lamps");
+        check(mirrorSpots == 2, "a halo on each mirror's repeater: " + mirrorSpots);
         // corrupt files are refused
         byte[] bad = data.clone(); bad[0] = 'X';
         try { CarModel.parse(bad); check(false, "bad magic refused"); } catch (java.io.IOException expected) { }

@@ -215,6 +215,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glUniform3f(body.u("uPaint"), pc[0], pc[1], pc[2]);
         GLES20.glUniform1f(body.u("uPaintOn"), pOn ? 1f : 0f);
         GLES20.glUniform1f(body.u("uPaintGloss"), pGloss);
+        GLES20.glUniform2f(body.u("uTurn"), g[CarState.TURN_L], g[CarState.TURN_R]);   // the mirrors' side repeaters
         for (int i = 0; i < m.chunks.length; i++) if (m.chunks[i].program == CarModel.BODY) drawChunk(body, m, i, wd, roll);
         lamp.use();
         GLES20.glUniform3f(lamp.u("uEye"), eye[0], eye[1], eye[2]);
@@ -536,11 +537,14 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         "void main(){ gl_Position=uMVP*vec4(aPos,1.0); }\n";
     private static final String DEPTH_FS = "precision mediump float; void main(){ gl_FragColor=vec4(0.0); }\n";
     private static final String BODY_VS =
-        "invariant gl_Position; uniform mat4 uMVP; uniform mat4 uModel; uniform vec3 uPaint; uniform float uPaintOn; uniform float uPaintGloss;\n" +
+        "invariant gl_Position; uniform mat4 uMVP; uniform mat4 uModel; uniform vec3 uPaint; uniform float uPaintOn; uniform float uPaintGloss; uniform vec2 uTurn;\n" +
         "attribute vec3 aPos; attribute vec3 aNrm; attribute float aGroup; attribute vec4 aCol;\n" +
-        "varying vec3 vN; varying vec3 vW; varying vec4 vC;\n" +
+        "varying vec3 vN; varying vec3 vW; varying vec4 vC; varying float vK;\n" +
         "void main(){ vW=(uModel*vec4(aPos,1.0)).xyz; vN=(uModel*vec4(aNrm,0.0)).xyz;\n" +
         " float paint=step(7.5,aGroup); vC=aCol; vC.rgb=mix(aCol.rgb,uPaint,uPaintOn*paint); vC.a=mix(aCol.a,aCol.a*uPaintGloss,paint);\n" +
+        // the mirrors' side repeaters (body groups 5 / 6: scripts/car3d_model.py MIRROR_LAMP_UV) with the turn lamps' glow,
+        // amber: a colour per vertex, no texture or picture changes; never the paint (groups under 7.5)
+        " vK=step(4.5,aGroup)*step(aGroup,6.5)*mix(uTurn.x,uTurn.y,step(5.5,aGroup)); vC.rgb=mix(vC.rgb,vec3(1.0,0.55,0.08),vK);\n" +
         " gl_Position=uMVP*vec4(aPos,1.0); }\n";
     /** Panorama lookup by direction: u = azimuth (atan2(x, z) / 2pi + 0.5), v = elevation from +64 (top) to -16 deg. */
     private static final String ENV_LOOKUP =
@@ -567,7 +571,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         "}\n";
     private static final String BODY_FS =
         "precision mediump float;\n" + LIGHTING +
-        "varying vec3 vN; varying vec3 vW; varying vec4 vC;\n" +
+        "varying vec3 vN; varying vec3 vW; varying vec4 vC; varying float vK;\n" +
         "void main(){ vec3 n=normalize(vN); vec3 v=normalize(uEye-vW);\n" +
         // the back of a panel (inside an open door, bonnet or hatch, the roof seen through an opening): matte grey trim,
         // with a soft fill so it is not black where the light does not reach; gloss 0 marks the inside the same way
@@ -576,7 +580,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         // a front face's smoothed normal at the outline does not count)
         " float back=step(dot(n,v),-0.15); float fill=max(back,1.0-step(0.004,vC.a));\n" +
         " vec3 base=mix(vC.rgb,vec3(0.24,0.24,0.25),back);\n" +
-        " gl_FragColor=vec4(shade(base,vC.a*(1.0-back),n,v)+base*0.5*fill*uAmbient,1.0); }\n";
+        " gl_FragColor=vec4(shade(base,vC.a*(1.0-back),n,v)+base*0.5*fill*uAmbient+vec3(0.75,0.3,0.03)*vK,1.0); }\n";
     private static final String GLASS_FS =
         "precision mediump float;\n" + LIGHTING +
         "varying vec3 vN; varying vec3 vW; varying vec4 vC;\n" +

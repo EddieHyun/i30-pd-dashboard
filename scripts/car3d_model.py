@@ -26,7 +26,7 @@ What the conversion does, for a Telechips tcc893x (GLES 2.0) at 800x480:
   * lamp groups: the glow decals by node (brakes = stop, reverse, rear position guides = tail, the bar low in the front
     bumper = turn signal); the lamp units by where they sit and the colour under them (red at the back = tail, the
     tail lamp's lower clear bar = turn signal on the outer part, reversing lamp on the inner part, the inner part's LED
-    row = brake, the headlamp's round elements = headlamp). Rear lamps as on the owner's i30 PD (photos). The model has no amber lamp: the glow map is recoloured amber on the turn signals' white /
+    row = brake, the headlamp's round elements = headlamp; the LED strip on each mirror = that side's turn signal). Rear lamps as on the owner's i30 PD (photos). The model has no amber lamp: the glow map is recoloured amber on the turn signals' white /
     clear texels only (red under the high-mount stop lamp's orange picture); the tail lamp's red glows by its redness,
     its clear parts stay unlit
   * run it again on the same zip and the output is byte for byte the same
@@ -81,6 +81,11 @@ AMBER, RED = (1.0, 0.55, 0.08), (1.0, 0.08, 0.05)
 # its edges are mapped to a sliver inside the box. The face becomes a number plate part; the box is painted grille black
 # so the edges (and the grille behind the plate) show no light outline.
 FRONT_PLATE_FACE = (0.169, 0.803, 0.568, 0.886)
+# The side repeater in each mirror (the owner's i30 PD: it blinks with the turn signals): the model has it only in its
+# picture, a clear ribbed LED strip on the mirror housing's outer front (Material.001, this UV box; 12 triangles a side).
+# Those triangles take the side's turn signal group: the body shader lights them amber with the turn lamps (the car's
+# paint colour never reaches them).
+MIRROR_LAMP_UV = (0.20, 0.50, 0.275, 0.69)
 FRONT_PLATE = (0.165, 0.799, 0.572, 0.890)
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
@@ -256,6 +261,14 @@ def tail_lens(p):
     picture of Material.002; the HYUNDAI letters next to it are not)."""
     c = part_centres(p); uv = p['UV'][p['I']].mean(1)
     return (c[:, 2] < -1.55) & (np.abs(c[:, 0]) > 0.5) & (c[:, 1] > 0.75) & (c[:, 1] < 1.2) & (uv[:, 0] < 0.5) & (uv[:, 1] > 0.47) & (uv[:, 1] < 0.66)
+
+
+def mirror_lamp(p):
+    """Per triangle: the side repeater strip on a mirror (MIRROR_LAMP_UV on the front doors' housing plastic)."""
+    if 'detach_door' not in p['node'] or 'Plastic' not in p['node']:
+        return np.zeros(len(p['I']), bool)
+    uvc = p['UV'][p['I']].mean(1); u0, v0, u1, v1 = MIRROR_LAMP_UV
+    return (uvc[:, 0] > u0) & (uvc[:, 0] < u1) & (uvc[:, 1] > v0) & (uvc[:, 1] < v1)
 
 
 def plate_face(p):
@@ -521,9 +534,9 @@ def hinged(V, G, q):
 
 
 def hinge_of_point(c):
-    """The hinged part a point of the body sits on (a lamp's halo), or -1."""
+    """The hinged part a point of the body sits on (a lamp's halo; a mirror's repeater rides on its mirror), or -1."""
     for r in regions():
-        if r['on'] == -1 and all(in_polygon(poly, np.array([[c[AXES[view][0]], c[AXES[view][1]]]]))[0] for view, poly in r['clips']) \
+        if (r['on'] == -1 or r['hinge'] in (MIRROR_L, MIRROR_R)) and all(in_polygon(poly, np.array([[c[AXES[view][0]], c[AXES[view][1]]]]))[0] for view, poly in r['clips']) \
                 and r['pick'](np.array([[c, c, c]]), np.array([c]), np.array([c]), '')[0]:
             return r['hinge']
     return -1
@@ -710,6 +723,11 @@ def build(prims):
                 group[paint] = PAINT
                 stats['paint'] = stats.get('paint', 0) + int(paint.sum())
                 col[paint, :, 3] = GLOSS['paint']
+            repeater = mirror_lamp(q)
+            if repeater.any():
+                group[repeater] = side_turn(tri.mean(1))[repeater]
+                collect_spots(dict(q, I=I[repeater]), group[repeater], spots)
+                stats['mirror lamp'] = stats.get('mirror lamp', 0) + int(repeater.sum())
             if wheel or calliper:
                 part(BODY, CALLIPER if calliper else WHEEL, corner_of(tri.reshape(-1, 3).mean(0))).add(tri, nrm, group, col, np.zeros((n, 3, 2)))
             else:
