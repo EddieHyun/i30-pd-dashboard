@@ -195,6 +195,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.71] 2026-12-10
+좁은 상단 바에서 Hz 숫자가 다시 보임 (영어) | Narrow top bar: the Hz rate shows again (English)
+
 [phone 0.70] 2026-12-10
 배터리 % 숫자를 아이콘 안에 | Battery percent inside the icon
 채움 색: 많음 초록 · 50 % 이하 주황 · 20 % 이하 빨강 | Fill: green, amber at 50 %, red at 20 %
