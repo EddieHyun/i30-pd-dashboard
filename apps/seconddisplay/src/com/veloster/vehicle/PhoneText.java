@@ -23,6 +23,6 @@ public final class PhoneText {
         return s;
     }
     private static final java.util.regex.Pattern NUM_UNIT=java.util.regex.Pattern.compile("([0-9]+)([\\x{ac00}-\\x{d7a3}]+)");
-    private static final String[] MARKS={"## ","▶ ","⊘ ","· ","ⓘ ","＋ ","   ","\n"};
+    private static final String[] MARKS={"## ","▶ ","⊘ ","! ","· ","ⓘ ","＋ ","   ","\n"};
     private static boolean korean(String s){for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c>=0xac00&&c<=0xd7a3)return true;}return false;}
 }
