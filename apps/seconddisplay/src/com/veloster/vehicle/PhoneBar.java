@@ -24,7 +24,8 @@ public final class PhoneBar extends ClusterKit {
     public static final int LOGO=0,LINK=1,SIGNAL=2,METHOD=3,HZ=4,MS=5,REC=6,PAGE=7,GEAR=8,SPEED=9,CLOCK=10,BATT=11,BPCT=12,MENU=13,SET=14,MUSIC=15,N=16;
     static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,9,10,0,1,6};   // MUSIC: after the logo and the page name, before the method
     /** What the battery icon may push out, by PRI (owner 2026-12-08: never the logo, the link and its bars, the rate, the
-     *  speed or the buttons). Its percent only goes into room left: a narrow bar shows the icon, a wide one adds the %. */
+     *  speed or the buttons). Its percent (owner 2026-12-10: always) costs no room: beside the icon ("87%") where room is
+     *  left, else small under it, in the icon's own width (a phone upright, Mi A1's 360 dp, and most landscape phones). */
     static final boolean[] SPARE={false,false,false,true,false,true,true,true,true,false,true,false,false,false,false,true};   // MENU: the page list (☷), SET: the gear (⚙), as the dashboard header; a very narrow bar drops the gear (a long press opens the same menu)
     // the dashboard header's colours (PitRenderer), remapped by the theme
     static final int BAR=0xff090b0c,BTN=0xff111415,BTN_ON=0xff233b46,LINE=0xff303638,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,RED=0xffff4059,
@@ -136,8 +137,8 @@ public final class PhoneBar extends ClusterKit {
         if(wd[GEAR]>0){button(c,x[GEAR],t,wd[GEAR],b-t,false);bold(c,in.gear,x[GEAR]+wd[GEAR]/2,base+1,18,WHITE,Paint.Align.CENTER);}
         if(wd[SPEED]>0)unit(c,x[SPEED]+wd[SPEED],base+2,fmt("%.0f",in.speed),speedUnit()==0?"":in.unit,speedUnit(),24,WHITE);
         if(wd[CLOCK]>0)bold(c,in.clock,x[CLOCK]+wd[CLOCK],base+1,18,WHITE,Paint.Align.RIGHT);
-        if(wd[BATT]>0)battery(c,x[BATT],cy);
-        if(wd[BPCT]>0){float r=x[BPCT]+wd[BPCT];text(c,"%",r,base,11,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);bold(c,String.valueOf(in.batt),r-width("%",11,Typeface.DEFAULT)-2,base,15,low()?danger():WHITE,Paint.Align.RIGHT);}
+        if(wd[BPCT]>0){battery(c,x[BATT],cy);percent(c,x[BATT]+wd[BATT]+3+percentW(15,11),base,15,11);}   // "87%" right after the icon (its slot fits "100%")
+        else if(wd[BATT]>0){float s=H/48f;battery(c,x[BATT],cy-7*s);percent(c,x[BATT]+(wd[BATT]+percentW(10,8))/2,cy+16*s,10,8);}   // stacked: centred under the icon
         if(wd[MENU]>0){float mx=x[MENU],mw=wd[MENU];
             if(in.editing){button(c,mx,t,mw,b-t,true);text(c,t("완료"),mx+mw/2,base,15,BLUE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
             else{button(c,mx,t,mw,b-t,in.listOn);float ccx=mx+mw/2;   // the header's list button: nine squares
@@ -159,6 +160,11 @@ public final class PhoneBar extends ClusterKit {
         if(width(s,size,f)<=w)return s;
         int n=s.length();while(n>1&&width(s.substring(0,n)+"…",size,f)>w)n--;return s.substring(0,n)+"…";
     }
+    /** The level right-aligned at r: bold digits (the warning colour when low) and a muted %, size / unit size. */
+    private void percent(Canvas c,float r,float base,float size,float us){
+        text(c,"%",r,base,us,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);bold(c,String.valueOf(in.batt),r-width("%",us,Typeface.DEFAULT)-2,base,size,low()?danger():WHITE,Paint.Align.RIGHT);
+    }
+    float percentW(float size,float us){return width(String.valueOf(in.batt),size,Typeface.DEFAULT_BOLD)+2+width("%",us,Typeface.DEFAULT);}
     /** Under 15 % and not charging: the warning colour. */
     private boolean low(){return in.batt>=0&&in.batt<15&&!in.charging;}
     /** The battery: an outline with its nub, filled to the level (green on a charger with a bolt over it, the warning colour when low). */

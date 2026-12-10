@@ -9,6 +9,16 @@ import java.awt.image.BufferedImage;
  *  font gave another result on an English Windows (Malgun Gothic) and on the Linux CI runner than on a Korean Windows. */
 public final class PhoneBarTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    /** The battery's percent (owner 2026-12-10: always with the icon) inside the bar and over no other piece: beside the icon
+     *  ("87%", PhoneBar.paint) or, with no room beside it, centred under it in 10 / 8 dp. */
+    private static void pctClear(PhoneBar b,String at,float l,float r){
+        if(b.wd[PhoneBar.BATT]<=0)return;
+        boolean by=b.wd[PhoneBar.BPCT]>0;float pw=by?b.percentW(15,11):b.percentW(10,8);
+        float pl=by?b.x[PhoneBar.BATT]+b.wd[PhoneBar.BATT]+3:b.x[PhoneBar.BATT]+(b.wd[PhoneBar.BATT]-pw)/2,pr=pl+pw;
+        check(pl>=l+2&&pr<=r-2,at+": the percent inside the bar");
+        if(by)check(pr<=b.x[PhoneBar.BPCT]+b.wd[PhoneBar.BPCT]+.01f,at+": the percent in its slot");
+        for(int i=0;i<PhoneBar.N;i++)if(i!=PhoneBar.BATT&&i!=PhoneBar.BPCT&&b.wd[i]>0)check(pr<=b.x[i]-1||pl>=b.x[i]+b.wd[i]+1,at+": the percent over piece "+i);
+    }
     public static void main(String[] a)throws Exception{
         com.veloster.i18n.UiText.configure("ko","ko");
         System.setProperty("preview.base","apps/dashboard/assets/fonts/Pretendard-Regular.ttf");   // before the first Paint (run from the repo's root, as scripts/test.py does)
@@ -16,7 +26,7 @@ public final class PhoneBarTest {
         PhoneBar.Info in=new PhoneBar.Info();
         in.link=0;in.method="블루투스";in.quality=4;in.hz=20;in.ms=34;in.speed=87;in.gear="D4";in.clock="22:35";in.page="성능";in.logo=true;in.rec=true;in.charging=true;
         float[] widths={280,320,360,411,480,640,731,850,1000,1280};int all=0;
-        for(int bat:new int[]{-1,85})for(int link=0;link<4;link++)for(float w:widths)for(float side:new float[]{0,32}){if(side>0&&w<600)continue;   // a notch at the sides: landscape only
+        for(int bat:new int[]{-1,85,100,9})for(int link=0;link<4;link++)for(float w:widths)for(float side:new float[]{0,32}){if(side>0&&w<600)continue;   // a notch at the sides: landscape only
             in.link=link;in.speed=link<2?87:Float.NaN;in.batt=bat;
             float h=PhoneBar.height(Math.min(w,w>600?411:w)),l=side,r=side;
             PhoneBar b=PhoneBar.layout(in,w,h,l,r);String at=w+"dp link "+link+" side "+side+" battery "+bat;
@@ -27,6 +37,7 @@ public final class PhoneBarTest {
             for(int i:order){if(b.wd[i]<=0)continue;
                 check(b.x[i]>=l+PhoneBar.PAD-.01f&&b.x[i]+b.wd[i]<=w-r-PhoneBar.PAD+.01f,at+": piece "+i+" inside the safe area");
                 check(b.x[i]>=last-.01f,at+": piece "+i+" over "+prev);last=b.x[i]+b.wd[i];prev=i;}
+            pctClear(b,at,l,w-r);
             if(bat<0)for(int i=0;i<PhoneBar.N;i++)if(b.wd[i]>0)for(int j=0;j<PhoneBar.N;j++)
                 if(PhoneBar.PRI[j]<PhoneBar.PRI[i]&&b.wd[j]==0&&!(j==PhoneBar.GEAR&&in.gear.isEmpty())&&!(j==PhoneBar.MUSIC&&in.title.isEmpty())&&!(j==PhoneBar.SIGNAL&&link==1))check(false,at+": "+i+" kept but "+j+" (before it) dropped");
             all++;
@@ -50,6 +61,17 @@ public final class PhoneBarTest {
         // 290: 재연결 중 with gaps of 8 leaves no room for ⚙; the squeeze keeps it and the battery (before 12-09 step 0 dropped ⚙ and put the battery in its place)
         for(float w:new float[]{290,300,320,340,360,393,411})for(int link=0;link<4;link++){in.link=link;PhoneBar bb=PhoneBar.layout(in,w,48,0,0);   // owner 2026-12-08: Mi A1 portrait is 360 dp
             check(bb.wd[PhoneBar.BATT]>0&&bb.wd[PhoneBar.LINK]>0&&bb.wd[PhoneBar.SPEED]>0&&bb.wd[PhoneBar.MENU]>0&&bb.wd[PhoneBar.SET]>0,w+" dp link "+link+": the battery, link, speed and both buttons");}
+        // English (Connected, Reconnecting: wider chips) on a phone upright: the same pieces, the percent with the icon (under
+        // 340 dp the English chip leaves no room for the battery at all, as before)
+        com.veloster.i18n.UiText.configure("en","en");
+        for(float w:new float[]{340,360,393,411})for(int link=0;link<4;link++){in.link=link;PhoneBar bb=PhoneBar.layout(in,w,48,0,0);
+            check(bb.wd[PhoneBar.BATT]>0&&bb.wd[PhoneBar.LINK]>0&&bb.wd[PhoneBar.SPEED]>0&&bb.wd[PhoneBar.MENU]>0&&bb.wd[PhoneBar.SET]>0,"en "+w+" dp link "+link+": the battery, link, speed and both buttons");
+            pctClear(bb,"en "+w+" dp link "+link,0,w);}
+        if(out!=null)for(float w:new float[]{360,411,731,914}){in.link=2;in.batt=85;float dp=2.625f,hh=PhoneBar.height(Math.min(w,w>600?411:w));
+            int pw=Math.round(w*dp),ph=Math.round(hh*dp);BufferedImage img=new BufferedImage(pw,ph,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            PhoneBar.draw(new android.graphics.Canvas(g),pw,w>600?411*dp:ph*20,dp,0,0,0,in,1000);javax.imageio.ImageIO.write(img,"png",new java.io.File(out,"en_batt_85c_"+(int)w+".png"));}
+        com.veloster.i18n.UiText.configure("ko","ko");
         in.link=0;check(PhoneBar.layout(in,411,48,0,0).tight==0,"411 dp: nothing squeezed");
         check(PhoneBar.layout(in,731,48,0,0).wd[PhoneBar.BATT]>0&&PhoneBar.layout(in,914,48,0,0).wd[PhoneBar.BPCT]>0,"landscape 16:9 the icon, 20:9 with the percent");
         if(out!=null)for(int[] v:new int[][]{{85,1},{62,0},{9,0}})for(float w:new float[]{320,360,411,731,914}){in.batt=v[0];in.charging=v[1]!=0;float dp=2.625f,hh=PhoneBar.height(Math.min(w,w>600?411:w));
