@@ -126,6 +126,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.46] 2026-12-10
+내 차 3D 안티 엘리어싱: 끔 · 2× · 4× | My Car 3D anti-aliasing: Off, 2×, 4×
+설정 → 화면, 기본 4× · 안 되는 폰은 자동으로 낮춤 | Settings → Screens, 4× by default, lower if unsupported
+
 [phone 0.45] 2026-12-10
 내 차: 사이드 미러 방향지시등도 깜빡임 | My Car: mirror turn repeaters blink too
 

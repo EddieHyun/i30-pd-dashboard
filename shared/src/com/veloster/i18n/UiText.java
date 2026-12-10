@@ -386,6 +386,7 @@ public final class UiText {
         EN.put("계기판에서는 ☆ 원래 기능","☆ own function on the dashboard");
         EN.put("계기판이 보이는 동안 바로가기 버튼을 숨깁니다.","Hides the shortcut button while the dashboard is on screen.");
         EN.put("계기판이 아닌 화면 위에 값을 작게 띄움 · 끌어서 옮김 · 누르면 계기판","Readings in a small window over every other screen · drag to move · tap for the dashboard");
+        EN.put("계단 현상 줄임 · 배터리 더 씀","Smoother edges · More battery");
         EN.put("계단 회전 곡선","Stepped rev curve");
         EN.put("계속","Continue");
         EN.put("계속 누르기","Keep holding");
@@ -1357,6 +1358,7 @@ public final class UiText {
         EN.put("안드로이드 기본앱","Android utilities");
         EN.put("안드로이드 설정","Android settings");
         EN.put("안전벨트 장력 센서 고장","Seat belt tension sensor failure");
+        EN.put("안티 엘리어싱","Anti-aliasing");
         EN.put("알 수 없음","unknown");
         EN.put("알림","Alerts");
         EN.put("알림 (OSD)","Alerts (OSD)");

@@ -734,24 +734,40 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     /** RGB888 with 4x MSAA and a 24-bit depth buffer when the GPU offers it, else step down to RGB565 / 16-bit depth. */
     static final class ConfigChooser implements GLSurfaceView.EGLConfigChooser {
         private static final int EGL_OPENGL_ES2_BIT = 4;
+        /** -1: the car's order (4x MSAA first, then none); 0, 2, 4: the phone's 안티 엘리어싱 (owner 2026-12-10), a smaller
+         *  count or none when the phone has no such config. */
+        private final int samples;
+        /** MSAA samples of the config last chosen (0: none, -1: not yet): what the phone's setting shows as in use. */
+        static volatile int chosen = -1;
+        ConfigChooser() { this(-1); }
+        ConfigChooser(int samples) { this.samples = samples; }
+        static int[][] wants(int samples) {
+            if (samples < 0) return CAR;
+            java.util.List<int[]> l = new java.util.ArrayList<int[]>();
+            for (int s = 4; s >= 2; s /= 2) if (s <= samples) for (int d : new int[]{24, 16})
+                l.add(new int[]{EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, d, EGL10.EGL_SAMPLE_BUFFERS, 1, EGL10.EGL_SAMPLES, s});
+            for (int i = 2; i < CAR.length; i++) l.add(CAR[i]);   // no MSAA
+            return l.toArray(new int[0][]);
+        }
         @Override public EGLConfig chooseConfig(EGL10 egl, EGLDisplay display) {
-            int[][] wants = {
-                {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 24, EGL10.EGL_SAMPLE_BUFFERS, 1, EGL10.EGL_SAMPLES, 4},
-                {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 16, EGL10.EGL_SAMPLE_BUFFERS, 1, EGL10.EGL_SAMPLES, 4},
-                {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 24},
-                {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 16},
-                {EGL10.EGL_RED_SIZE, 5, EGL10.EGL_GREEN_SIZE, 6, EGL10.EGL_BLUE_SIZE, 5, EGL10.EGL_DEPTH_SIZE, 16}};
-            for (int[] want : wants) {
+            for (int[] want : wants(samples)) {
                 int[] attrs = new int[want.length + 3];
                 System.arraycopy(want, 0, attrs, 0, want.length);
                 attrs[want.length] = EGL10.EGL_RENDERABLE_TYPE; attrs[want.length + 1] = EGL_OPENGL_ES2_BIT; attrs[want.length + 2] = EGL10.EGL_NONE;
                 EGLConfig[] configs = new EGLConfig[1]; int[] n = new int[1];
                 if (egl.eglChooseConfig(display, attrs, configs, 1, n) && n[0] > 0) {
                     android.util.Log.i("Car3D", "EGL config " + java.util.Arrays.toString(want));
+                    chosen = want.length > 10 ? want[11] : 0;
                     return configs[0];
                 }
             }
             throw new IllegalArgumentException("no GLES2 config");
         }
+        private static final int[][] CAR = {
+                {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 24, EGL10.EGL_SAMPLE_BUFFERS, 1, EGL10.EGL_SAMPLES, 4},
+                {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 16, EGL10.EGL_SAMPLE_BUFFERS, 1, EGL10.EGL_SAMPLES, 4},
+                {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 24},
+                {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 16},
+                {EGL10.EGL_RED_SIZE, 5, EGL10.EGL_GREEN_SIZE, 6, EGL10.EGL_BLUE_SIZE, 5, EGL10.EGL_DEPTH_SIZE, 16}};
     }
 }

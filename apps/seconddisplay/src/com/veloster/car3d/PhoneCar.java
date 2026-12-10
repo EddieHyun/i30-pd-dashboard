@@ -20,7 +20,13 @@ public final class PhoneCar {
         catch (RuntimeException e) { return false; }
     }
 
-    public PhoneCar(Context c, final Telemetry t) {
+    /** MSAA samples the 3D view runs with (0 none; -1 not started yet): the setting asked for, or less on a phone without it. */
+    public static int samplesInUse() { return CarRenderer.ConfigChooser.chosen; }
+    /** The setting changed: unknown until the next view picks its config. */
+    public static void forgetSamples() { CarRenderer.ConfigChooser.chosen = -1; }
+
+    /** samples: 안티 엘리어싱 (0 끔, 2, 4; owner 2026-12-10), fixed for the view's life (the EGL config). */
+    public PhoneCar(Context c, final Telemetry t, int samples) {
         final PdSignals pd = new PdSignals(t);
         // The view counts in elapsedRealtime, the phone's Telemetry in uptimeMillis (they part when the phone sleeps).
         DriveSignals signals = new DriveSignals() {
@@ -36,7 +42,7 @@ public final class PhoneCar {
             }
             public boolean plateButton() { return false; }
             public void plate(Runnable after) { }
-        });
+        }, samples);
     }
     public View view() { return view; }
     public void start() { if (running) return; running = true; view.resume(); }
