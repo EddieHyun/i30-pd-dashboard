@@ -27,13 +27,12 @@ final class CarSheet implements ApplyBar.Src {
             ac.add(new Runnable(){public void run(){edit(k);}});}
     }
     private void put(String k,Object v){dr().put(car(),k,v);save();open();}
-    private void edit(final String k){
+    void edit(final String k){
         final Object v=dr().view(car(),k);final String name=CarScreen.NAMES[CarScreen.index(k)];
         switch(CarScreen.kind(k)){
             case CarScreen.BOOL:put(k,!Boolean.TRUE.equals(v));return;
-            case CarScreen.THEME:{final String[] ids=com.veloster.vehicle.Theme.IDS;String[] nm=new String[ids.length];
-                for(int i=0;i<ids.length;i++)nm[i]=(ids[i].equals(v)?"▶ ":"")+CarScreen.themeName(ids[i]);
-                a.choose(name,nm,new MainActivity.Pick(){public void picked(int w){put(k,ids[w]);}});return;}
+            case CarScreen.THEME:{final String[] ids=com.veloster.vehicle.Theme.IDS;   // with its preview; the pick stays a draft for [차에 적용]
+                a.chooseTheme(name,String.valueOf(v),"선택",new MainActivity.Pick(){public void picked(int w){put(k,ids[w]);}});return;}
             case CarScreen.CHOICE:{String[] c=CarScreen.choices(k);String[] nm=new String[c.length];int at=v instanceof Number?((Number)v).intValue():-1;
                 for(int i=0;i<c.length;i++)nm[i]=(i==at?"▶ ":"")+com.veloster.vehicle.PhoneText.tr(c[i]);
                 a.choose(name,nm,new MainActivity.Pick(){public void picked(int w){put(k,w);}});return;}

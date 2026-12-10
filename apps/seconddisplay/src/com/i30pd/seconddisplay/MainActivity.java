@@ -227,10 +227,12 @@ public final class MainActivity extends Activity {
             finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
             Log.i(TAG,"viewshot done");}},after>0?after*1000L:2500);
     }
-    /** --es open edits | settings | settings:N (that group) | menu | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo | sound | tile | maint:oil (the test path's way into the edit screens). */
+    /** --es open theme | cartheme (테마 고르기, --es themepick ID) | edits | settings | settings:N (that group) | menu | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo | sound | tile | maint:oil (the test path's way into the edit screens). */
     private void open(Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
+        ThemePick.test=in.getStringExtra("themepick");   // --es themepick ID: that theme tapped in the preview (theme, cartheme)
         board.postDelayed(new Runnable(){public void run(){
+            if(o.equals("theme"))phoneTheme();else if(o.equals("cartheme")){settings(SettingsScreen.CAR);carSheet.edit("theme");}else
             if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
@@ -843,9 +845,7 @@ public final class MainActivity extends Activity {
         switch(g){
             case 0:{boolean got=!cfg.car.isEmpty(),look=prefs.getBoolean("follow_look",true);String o=prefs.getString("orient","auto");
                 put(it,ac,"색 · 테마: "+(look?(got?"차와 동일":"차와 동일 · 수신 전"):"폰 설정"),toggle("follow_look",true));
-                if(!look)put(it,ac,"이 폰 테마: "+themeName(prefs.getString("theme","n")),new Runnable(){public void run(){
-                    String[] nm=new String[Theme.IDS.length];for(int i=0;i<nm.length;i++)nm[i]=(Theme.IDS[i].equals(prefs.getString("theme","n"))?"▶ ":"")+themeName(Theme.IDS[i]);
-                    choose("이 폰 테마",nm,new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();settingsChanged();screen.restyle();}});}});
+                if(!look)put(it,ac,"이 폰 테마: "+themeName(prefs.getString("theme","n")),new Runnable(){public void run(){phoneTheme();}});
                 put(it,ac,"단위: "+(prefs.getBoolean("follow_units",true)?"차와 동일":"폰 설정"),toggle("follow_units",true));
                 chips(it,ac,"화면 방향",new String[]{"자동","가로","세로"},"orient",new String[]{"auto","land","port"});
                 put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
@@ -1246,6 +1246,14 @@ public final class MainActivity extends Activity {
         dlg("밤 밝기").setView(ll).setPositiveButton("확인",null).show().setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface d){if(screen!=null)screen.refresh();}});
     }
     private static String onOff(boolean b){return b?"켬":"끔";}
+    /** 이 폰 테마 with its preview (ThemePick): taken on 적용 only. */
+    void phoneTheme(){
+        chooseTheme("이 폰 테마",prefs.getString("theme","n"),"적용",new Pick(){public void picked(int v){prefs.edit().putString("theme",Theme.IDS[v]).apply();applyCfg();settingsChanged();if(screen!=null)screen.restyle();}});
+    }
+    /** A theme with its preview (ThemePick); after the pick, as choose. */
+    void chooseTheme(String title,String now,String ok,final Pick k){
+        ThemePick.show(this,title,now,ok,new Pick(){public void picked(int v){k.picked(v);board.nightSet=false;applyScreen();}});
+    }
     void choose(String title,String[] items,final Pick k){
         dlg(title).setItems(items,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.picked(w);board.nightSet=false;applyScreen();}}).show();
     }
