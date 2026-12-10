@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1210t] 2026-12-10
+DCT 클러치 잔량 확정: 홀 · 짝 % (변속기 값) | DCT clutch life settled: odd · even % (TCU)
+전체 조망 카드 DCT 클러치 잔량 · 후보 줄 뺌 | Overview card: DCT clutch life, candidates removed
+칸 · 게이지 · 플로팅 칸 값: 잔량 홀 · 짝 · 최저 | Tiles, gauges, floating cells: life odd, even, low
+
 [car test-1210s] 2026-12-10
 글꼴: 나눔스퀘어 네오도 보통 글자는 보통 굵기로 | Fonts: NanumSquare Neo plain text no longer bold
 글꼴: 부팅이 멈출 글꼴 목록은 적용 안 함 | Fonts: a font set that would stop the boot is refused
@@ -171,6 +176,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.59] 2026-12-10
+칸 값: DCT 클러치 잔량 홀 · 짝 · 최저 | Cell values: DCT clutch life odd, even, low
 
 [phone 0.58] 2026-12-10
 날씨 예보 받아 차로 보냄 (Open-Meteo.com) | Weather forecast sent to the car (Open-Meteo.com)
