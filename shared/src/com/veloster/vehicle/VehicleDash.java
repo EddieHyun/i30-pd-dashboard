@@ -1219,6 +1219,8 @@ public final class VehicleDash extends View implements Runnable {
             android.util.Log.i("VehicleDash","Media art from the phone: "+img.length+" B"+(shown?", shown":", kept"));}
         for(Object[] a;(a=CarOutlet.lyrIn.poll())!=null;){Lrc l=(Lrc)a[1];boolean shown=mediaState.lyrics((String)a[0],l);mediaAt=0;
             android.util.Log.i("VehicleDash","Media lyrics from the phone: "+l.at.length+" lines"+(shown?", shown":", kept"));}
+        for(Object[] a;(a=CarOutlet.infIn.poll())!=null;){MediaState.Info in=(MediaState.Info)a[1];boolean shown=mediaState.info((String)a[0],in);mediaAt=0;
+            android.util.Log.i("VehicleDash","Media info from the phone: album "+!in.album.isEmpty()+", year "+!in.year.isEmpty()+", genre "+!in.genre.isEmpty()+(shown?", shown":", kept"));}
         if(CarOutlet.clients.get()==0||now-mediaAt<1000&&now>=mediaAt)return;mediaAt=now;
         MediaState.Snapshot t=mediaState.snapshot(SystemClock.elapsedRealtime());String k=ArtCache.key(t.artist,t.title);
         if(!k.equals(artKey)){artKey=k;artKept=cache!=null&&cache.has(k);}   // one look at the disk per track

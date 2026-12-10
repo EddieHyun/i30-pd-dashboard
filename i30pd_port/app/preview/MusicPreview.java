@@ -39,6 +39,17 @@ public final class MusicPreview {
         shot(out,tag+"_long_title",model,now,cover,"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix Version","Redline Club, Blue Wiper, Moonbird","Long Way Home (Deluxe Edition)",null,130000);
         shot(out,tag+"_long_title_lyrics",model,now,cover,"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix Version","Redline Club, Blue Wiper, Moonbird","Long Way Home (Deluxe Edition)",LRC,18000);
         shot(out,tag+"_nothing",model,now,null,null,null,null,null,0);
+        // 곡 정보 (owner 12-10): the phone's iTunes album · year · genre (MediaState.Info), a made-up track; the stock album first
+        for(int pass=0;pass<2;pass++)for(String lang:new String[]{"ko","en"}){com.veloster.i18n.UiText.configure(lang,lang);String f="info_"+lang+"_";   // lyrics last: kept by key
+            if(pass==0){info(out,f+"nolyrics",model,now,cover,"Harbor Lights","Tidewalker","","Low Tide Radio","2021","Synthpop",null,60000);
+                info(out,f+"year_only",model,now,null,"Paper Moon Exit","Gravel Choir","","","2008","",null,60000);   // a single: no album line
+                info(out,f+"stock_album",model,now,cover,"Static Bloom","Neon Orchard","Orchard Tapes (Stock)","Static Bloom - Single","2016","Indie Pop",null,60000);
+                info(out,f+"long",model,now,cover,"Endless Tollway (feat. The Whole Rest Area Choir) - Extended Tunnel Remix Version","Redline Club, Blue Wiper, Gravel Choir","",
+                    "The Very Long Compilation Of Every Night Drive Song We Ever Made (Deluxe Anniversary Edition)","1999","Electronic Dance Music",null,130000);}
+            else{info(out,f+"lyrics",model,now,cover,"Harbor Lights","Tidewalker","","Low Tide Radio","2021","Synthpop",LRC,22500);
+                info(out,f+"long_lyrics",model,now,cover,"Endless Tollway (feat. The Whole Rest Area Choir) - Extended Tunnel Remix Version","Redline Club, Blue Wiper, Gravel Choir","",
+                    "The Very Long Compilation Of Every Night Drive Song We Ever Made (Deluxe Anniversary Edition)","1999","Electronic Dance Music",LRC,18000);}}
+        com.veloster.i18n.UiText.configure("ko","ko");
         // long lines (owner 12-09: broken onto a second line, not cut), Korean and English, the line now long and short
         shot(out,tag+"_long_ko",model,now,cover,"해안도로의 밤","달새","",LRC_KO,20500);
         shot(out,tag+"_long_ko_start",model,now,cover,"해안도로의 밤","달새","",LRC_KO,1000);
@@ -122,6 +133,11 @@ public final class MusicPreview {
         ImageIO.write(img,"png",new File(out,name+".png"));
         System.out.println(name+": "+(lrc==null||title==null?0:FloatMusic.LAY.lyricLines())+" lyric lines, bar "+FloatPanel.name(FloatPanel.lyricBar));
         SpeedCam.set(SpeedCam.NONE,0);FloatPanel.scale=100;
+    }
+    /** shot with the phone's track info (album al, year, genre) for that track, the stock app's album (album, "" none) first. */
+    static void info(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,String title,String artist,String album,String al,String year,String genre,String lrc,long pos)throws Exception{
+        new MediaState().info(ArtCache.key(artist,title),new MediaState.Info(ArtCache.strip(al).equalsIgnoreCase(ArtCache.strip(title))?"":ArtCache.strip(al),year,genre));   // kept by key, as on the car
+        shot(out,name,model,now,art,title,artist,album,lrc,pos);
     }
     static void shot(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,String title,String artist,String album,String lrc,long pos)throws Exception{
         MediaState ms=new MediaState();
