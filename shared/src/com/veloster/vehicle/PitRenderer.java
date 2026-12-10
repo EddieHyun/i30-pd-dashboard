@@ -509,6 +509,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_BARS){sel=PowerBand.onBars;name="RPM 바에 토크 농담";sub="배운 rpm별 토크로 RPM 바를 진하게·연하게 · 학습 30 %부터 보임";
                         value=UiText.t(sel?"켬":"끔")+" · "+UiText.t("학습")+" "+PowerCurve.shared().shade(profile.redline).pct+" %";}
                     else if(i==SettingsLayout.MODE_LYRICS){name="가사 글씨";sub="음악 화면 가사 크기 · 누르면 다음 크기";value=FloatSettings.SIZES[LyricLayout.clean(MusicCluster.lyricSize)];}
+                    else if(i==SettingsLayout.MODE_LYR_COLOR){name="가사 색";sub="음악 화면 · 플로팅 가사 · 누르면 바뀜";value=AlbumColor.on?"앨범 아트":"테마";}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":"모드를 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
                     else{int k=i-SettingsLayout.MODE_FIRST;name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;sub="눌러서 화면 고르기";value=screenName(modeTargets[k]);}
@@ -602,7 +603,8 @@ public final class PitRenderer {
                 paint.setColor(swatch);c.drawRect(l+19,sy+5,l+9+s,sy+s-5,paint);tx=l+56;}
             int ink=dim?MUTED:sel?BLUE:WHITE;
             if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,ns,ink,true);
-            else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,true);text(c,UiText.t(sub),tx,t+h/2+17,12,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
+            else{float dy=cat==SettingsLayout.MODE&&h<42?2:0;   // 주행 모드's 10 rows (가사 색): the name clear of the selection frame
+                text(c,UiText.t(name),tx,t+h/2-3+dy,ns,ink,true);text(c,UiText.t(sub),tx,t+h/2+17-dy/2,12,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
             if(cat==SettingsLayout.RPM&&(i<SettingsLayout.RPM_BEEP||i==SettingsLayout.RPM_BEEP_VOL||i==SettingsLayout.RPM_COLD_RPM)||cat==SettingsLayout.SOUND&&i>=SettingsLayout.SOUND_VOLUME&&i<=SettingsLayout.SOUND_STEP_LAST||cat==SettingsLayout.FX&&(i==SettingsLayout.FX_VOL||i==SettingsLayout.FX_CHIME)){   // value, then − and +
                 float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+"%"):cat==SettingsLayout.SOUND?soundValue(i):i==SettingsLayout.RPM_BEEP_VOL?beepVol+"%":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-NumText.width(v,paint),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too

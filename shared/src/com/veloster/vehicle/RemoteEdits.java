@@ -119,6 +119,7 @@ public final class RemoteEdits {
         // the link, the phone resent it): already in, not applied twice
         if(k.equals("theme")&&!known(Theme.IDS,(String)val))return ack(id,"refused",k,"모르는 테마");
         if(k.equals("lyric_size")&&((Integer)val<0||(Integer)val>=FloatSettings.SIZES.length))return ack(id,"refused",k,"범위 밖");
+        if(k.equals("lyric_color")&&((Integer)val<0||(Integer)val>1))return ack(id,"refused",k,"범위 밖");
         {SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null&&!sr.ok(val))return ack(id,"refused",k,"범위 밖");}   // the dashboard's own range
         if(val instanceof Integer&&((Integer)val<-1||(Integer)val>20000))return ack(id,"refused",k,"범위 밖");
         waiting.put(k,val);waitingAt.put(k,at);waitingId.put(k,id);
@@ -129,7 +130,7 @@ public final class RemoteEdits {
         SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null)return sr.kind==SoundSettings.BOOL?Boolean.class:Integer.class;
         if(k.equals("theme")||k.equals("car_paint")||k.equals("sky_8bit"))return String.class;
         if(k.equals("torque_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
-            ||k.equals("retro_style")||k.equals("lyric_size")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
+            ||k.equals("retro_style")||k.equals("lyric_size")||k.equals("lyric_color")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
         return Boolean.class;   // mode_color, clock_12h, header_logo, lambda_down_always, eco_l100, eco_coins, speed_cal
     }
     private static boolean known(String[] ids,String s){for(String x:ids)if(x.equals(s))return true;return false;}

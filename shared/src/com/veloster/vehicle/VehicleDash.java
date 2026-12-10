@@ -940,6 +940,7 @@ public final class VehicleDash extends View implements Runnable {
         catch(ClassCastException e){FloatPanel.shape=FloatPanel.OFF;}
         try{modeColor=p.getBoolean("mode_color",false);}catch(ClassCastException e){modeColor=false;}   // 모드 색 on the floating window too (modeLook)
         try{MusicCluster.lyricSize=LyricLayout.clean(p.getInt("lyric_size",1));}catch(ClassCastException e){MusicCluster.lyricSize=1;}   // 음악 화면 가사 글씨: here, so a phone edit (startIfOn) puts it in place too
+        try{AlbumColor.on=p.getInt("lyric_color",0)!=1;}catch(ClassCastException e){AlbumColor.on=true;}   // 가사 색 (음악 화면 and the floating 가사): 0 앨범 아트, 1 테마
         FloatPanel.keepWayBack();
     }
     private static void saveFloat(android.content.SharedPreferences.Editor e){
@@ -1627,6 +1628,7 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_POWER)RaceRenderer.powerLine=!RaceRenderer.powerLine;
                     else if(i==SettingsLayout.MODE_BARS)PowerBand.onBars=!PowerBand.onBars;
                     else if(i==SettingsLayout.MODE_LYRICS){MusicCluster.lyricSize=(LyricLayout.clean(MusicCluster.lyricSize)+1)%LyricLayout.SCALE.length;e.putInt("lyric_size",MusicCluster.lyricSize);}   // 작게 → 보통 → 크게 → 아주 크게 → 작게
+                    else if(i==SettingsLayout.MODE_LYR_COLOR){AlbumColor.on=!AlbumColor.on;e.putInt("lyric_color",AlbumColor.on?0:1);}   // 앨범 아트 ↔ 테마
                     else pickSlot=i-SettingsLayout.MODE_FIRST;
                     e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen).putBoolean("tbt_band",PitRenderer.tbtBand).putBoolean("power_line",RaceRenderer.powerLine).putBoolean("power_bars",PowerBand.onBars);break;
                 case SettingsLayout.NAVI:naviTap(i,e);break;
