@@ -9,9 +9,14 @@
 # 규칙
 # - 새 버전은 그 앱 묶음의 맨 위에 (새것이 위). 버전 이름은 앱 안에서 겹치지 않게.
 # - 버전을 올릴 때마다 한 묶음: release.py stable / test 와 build.py seconddisplay 가 없으면 멈춘다 (docs/ENGINE_UI_RULES.md 5-4).
-# - 원작(reikop/veloster-n-dashboard)에서 온 기능은 줄 앞에 [원작]을 붙이거나 뺀다.
+# - 원작(reikop/veloster-n-dashboard)에서 온 기능은 줄 끝에 (원작) · (upstream)을 붙이거나 뺀다 (줄 앞 [ 는 머리줄로 읽힘).
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
+
+[car test-1210g] 2026-12-10
+네온 드라이브: 주행 모드 따라 색 · 효과 (원작) | Neon Drive: colors and effects by drive mode (upstream)
+주행 모드가 바뀔 때 짧은 연출 (원작) | Short show when the drive mode changes (upstream)
+네온 설정: 주행 모드 연동 · 미리보기 (원작) | Neon settings: Drive mode link, Preview (upstream)
 
 [car test-1210f] 2026-12-10
 가사 색: 앨범 아트 색 (기본) · 테마 | Lyrics color: album art (default) or theme
