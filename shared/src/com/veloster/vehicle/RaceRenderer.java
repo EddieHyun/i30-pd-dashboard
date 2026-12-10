@@ -436,7 +436,7 @@ public final class RaceRenderer {
     private static float clampG(float g){return Math.max(-1,Math.min(1,g/1.2f));}
     private static String clock(long ms){long sec=(ms+999)/1000;return Fmt.f("%d:%02d",sec/60,sec%60);}
     private static String run(int i){return Fmt.f("%.0f→%.0f",DriveStats.RUNS[i][0],DriveStats.RUNS[i][1]);}
-    /** 설정 → 주행 모드 → 레이스 파워 밴드 (default off): the bottom line shows the power band instead of BATT / RANGE / AVG / ODO. */
+    /** 설정 → RPM → 레이스 파워 밴드 (default off): the bottom line shows the power band instead of BATT / RANGE / AVG / ODO. */
     public static volatile boolean powerLine;
     private final PowerBand pband=new PowerBand();
     private void powerBand(Canvas c){

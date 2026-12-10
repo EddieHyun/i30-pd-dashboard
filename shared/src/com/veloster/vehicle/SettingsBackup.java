@@ -162,12 +162,12 @@ public final class SettingsBackup {
         if(file.equals("neon_drive"))return "네온 드라이브";
         if(k.startsWith("float_"))return "플로팅 창";
         if(k.startsWith("cluster_"))return "화면 배치 · 순서";
-        if(k.startsWith("mode_")||k.equals("lyric_size")||k.equals("lyric_color"))return "주행 모드";
+        if(k.startsWith("mode_")||k.equals("lyric_size")||k.equals("lyric_color"))return "화면 옵션";
         if(k.startsWith("tile_")||k.startsWith("overview_style_"))return "칸 구성";
         if(k.equals("theme")||k.equals("car_paint")||k.equals("sky_8bit")||k.startsWith("plate_")||k.startsWith("analog_")||k.startsWith("retro_"))return "테마 · 색";
         if(k.startsWith("engine_sound"))return "엔진 사운드";
         if(k.startsWith("shift_")||k.startsWith("downshift_")||k.startsWith("lambda_")||k.equals("redline")||k.equals("shift_target"))return "변속 알림";
-        if(k.startsWith("speed_chime")||k.equals("fx_vol")||k.equals("cassette_click")||k.startsWith("eco_coin"))return "효과음 · 차임";
+        if(k.startsWith("speed_chime")||k.equals("fx_vol")||k.equals("cassette_click")||k.startsWith("eco_coin"))return "알림음";
         if(k.startsWith("header_logo"))return "로고";
         if(k.startsWith("navi_"))return "내비";
         return "기타";

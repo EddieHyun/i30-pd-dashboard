@@ -5,14 +5,15 @@ package com.veloster.vehicle;
  * VehicleDash hit-tests it; a choice applies at once. No Android: host-tested.
  */
 public final class SettingsLayout {
-    /** Category order = the column top to bottom, in groups (a GROUP_GAP before each of GROUP_STARTS): 화면 · 주행 모드 · 플로팅 |
-     *  테마 · 차량 색 · 언어 · 글꼴 | RPM · 엔진 사운드 · 효과음 | 내비 · 진단 | 완료. */
+    /** Category order = the column top to bottom, in groups (a GROUP_GAP before each of GROUP_STARTS): 화면 · 화면 옵션 · 플로팅 |
+     *  테마 · 차 · 번호판 · 언어 · 글꼴 | RPM · 엔진 사운드 · 알림음 | 내비 · 진단 | 완료. The constants keep their old names
+     *  (MODE = 화면 옵션, PAINT = 차 · 번호판, FX = 알림음; 12-10 owner, car_settings_audit 4장: names and rows regrouped, the tabs and saved keys the same). */
     public static final int SCREENS=0,MODE=1,FLOAT=2,THEME=3,PAINT=4,LANG=5,FONT=6,RPM=7,SOUND=8,FX=9,NAVI=10,DIAG=11,DONE=12;
     public static final int[] GROUP_STARTS={THEME,RPM,NAVI,DONE};
-    /** 내비 pane rows: the patch state (and the install's progress), 설치, 원래대로, then the two overlays and their opacity. */
-    public static final int NAVI_STATE=0,NAVI_INSTALL=1,NAVI_REMOVE=2,NAVI_OSD=3,NAVI_HUD=4,NAVI_ALPHA=5;
+    /** 내비 pane rows: 길안내 띠 (from 주행 모드, 12-10), the patch state (and the install's progress), 설치, 원래대로, then the two overlays and their opacity. */
+    public static final int NAVI_TBT=0,NAVI_STATE=1,NAVI_INSTALL=2,NAVI_REMOVE=3,NAVI_OSD=4,NAVI_HUD=5,NAVI_MINI=6,NAVI_SAFETY=7,NAVI_ALPHA=8;
     /** 내비 패치 states, NaviPatchStatus order: no navigation, not installed, installed, older, another update. */
-    public static final String[] NAVI_PATCH_STATES={"순정 내비 없음","설치 안 됨","설치됨","새 버전 있음","다른 업데이트"};
+    public static final String[] NAVI_PATCH_STATES={"순정 내비 없음","설치 안 됨","설치됨","패치됨 · 새 버전 있음","다른 업데이트","순정 내비 바뀜"};
     /** 내비 → 투명도 (the alerts and the turn card), opaque first: they are safety notices. Alpha per name. */
     public static final String[] NAVI_ALPHA_NAMES={"불투명","진하게","보통","연하게"};
     public static final int[] NAVI_ALPHAS={255,217,178,128};
@@ -22,14 +23,23 @@ public final class SettingsLayout {
     public static final int FLOAT_STYLE=0,FLOAT_COUNT=1,FLOAT_SIZE=2,FLOAT_HIDE=3,FLOAT_CELL=4;
     /** Not a category: the screen chooser a mode row opens (every screen, then 원래 화면), under a title line. */
     public static final int PICK=DONE+1;
-    /** RPM pane rows: RPM_SHIFT/RPM_RED and RPM_BEEP_VOL have − and + at the right (screenZone 1 and 2), the rest of the
-     *  row resets it; RPM_BEEP is an on/off switch (the optional shift beep, ShiftBeep), RPM_BEEP_SOUND cycles its sound,
-     *  RPM_BEEP_VOL is the beep volume in percent (the downshift sounds too). RPM_DOWN_SCOPE cycles DOWN_SCOPES, the
-     *  screens with the downshift sounds (and the shift beep held while the clutch is in); RPM_DOWN1..+2 pick the sound
-     *  for a blip matched one, two or three gears down (cycles 끔 and BEEP_SOUNDS). */
-    public static final int RPM_SHIFT=0,RPM_RED=1,RPM_BEEP=2,RPM_BEEP_SOUND=3,RPM_BEEP_VOL=4,RPM_DOWN_SCOPE=5,RPM_DOWN1=6;
-    /** 냉간 한계 (ColdRpm): RPM_COLD switches it, RPM_COLD_RPM is the cold limit with − and +. After the downshift rows. */
-    public static final int RPM_COLD=RPM_DOWN1+3,RPM_COLD_RPM=RPM_DOWN1+4;
+    /** Not a category: 진단's 개발자 항목 pane (the DEV_* rows). */
+    public static final int DEV=PICK+1;
+    /** Not a category: the sound grid sheet (12-10) over 알림음 / 엔진 사운드, for spick's list; its last tile is 완료. */
+    public static final int SPICK=DEV+1;
+    /** The list the sheet shows (-1 none): 알림음 종류, 1·2·3단 아래 맞춤 소리 (끔 first), 차임 소리, 엔진. Set by VehicleDash. */
+    public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_ENGINE=5;
+    public static volatile int spick=-1;
+    /** Sounds in list t, without 완료. */
+    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_ENGINE?SOUND_ENGINES.length:0;}
+    /** RPM pane rows (the numbers, 12-10): 변속 목표 and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
+     *  (ColdRpm) on / off and its limit with − and +, then (POWER_ON) 레이스 파워 밴드 and RPM 바 토크 음영 from 주행 모드. */
+    public static final int RPM_SHIFT=0,RPM_RED=1,RPM_COLD=2,RPM_COLD_RPM=3,RPM_POWER=SettingsLayout.POWER_ON?4:-1,RPM_BARS=SettingsLayout.POWER_ON?5:-1;   // qualified: POWER_ON is declared below
+    /** 알림음 pane rows (FX, 12-10: the shift beep rows from RPM, then the chime and the effects): FX_BEEP the optional shift
+     *  beep (ShiftBeep) 끔 → 계기판 → 항상, FX_BEEP_SOUND its sound, FX_BEEP_VOL the beep volume in percent (the downshift
+     *  sounds too), FX_DOWN_SCOPE cycles DOWN_SCOPES (the screens with the downshift sounds and the shift beep held while the
+     *  clutch is in), FX_DOWN1..+2 the sound for a blip matched one, two or three gears down (끔 or BEEP_SOUNDS). */
+    public static final int FX_BEEP=0,FX_BEEP_SOUND=1,FX_BEEP_VOL=2,FX_DOWN_SCOPE=3,FX_DOWN1=4,FX_CHIME=7,FX_CHIME_SOUND=8,FX_COIN=9,FX_CLICK=10,FX_VOL=11;
     /** 변속 알림음's third step, 항상 (pref float_beep): the beep and the downshift sounds also while only the floating
      *  window is up (CarEngine's tick, VehicleDash.engineTick). Set with the beep on; the row steps 끔 -> 계기판 -> 항상 -> 끔. */
     static volatile boolean floatBeep;
@@ -56,11 +66,16 @@ public final class SettingsLayout {
      *  팝 연발 길이 (the overrun pop window, 100 % = as before), 리미터 · 변속 크랙 · 다운시프트 버블 (0 % = off), and the
      *  REV row, held down to hear the engine sound revving while parked (RevPreview). */
     public static final int SOUND_STEP_LAST=SOUND_BUBBLE;
+    /** 엔진 사운드 shows SOUND_MAIN (출력 경로 stays in it, owner 12-10), its last row 고급 (SOUND_ADV) opens SOUND_MORE under it. */
+    public static final int SOUND_ADV=SOUND_REV+1;
+    public static final int[] SOUND_MAIN={SOUND_ON,SOUND_ROUTE,SOUND_ENGINE,SOUND_EXHAUST,SOUND_VOLUME,SOUND_MIX,SOUND_POP,SOUND_YIELD,SOUND_BOOST,SOUND_ADV},
+        SOUND_MORE={SOUND_LEAD,SOUND_FAST,SOUND_TURBO,SOUND_BOV,SOUND_POP_LEN,SOUND_LIMITER,SOUND_CRACK,SOUND_BUBBLE,SOUND_REV};
+    public static volatile boolean soundAdv;
+    /** The row at position p of pane cat: 엔진 사운드 maps through SOUND_MAIN / SOUND_MORE, the rest are their positions. */
+    public static int row(int cat,int p){if(cat!=SOUND||!ENGINE_SOUND||p<0)return p;return p<SOUND_MAIN.length?SOUND_MAIN[p]:p-SOUND_MAIN.length<SOUND_MORE.length?SOUND_MORE[p-SOUND_MAIN.length]:-1;}
     /** 안내·통화 양보 (SoundYield.OFF, DUCK, STOP) and 속도 따라 키우기 (SoundYield.speedBoost levels 0..3). */
     public static final String[] SOUND_YIELDS={"끔","안내 때 줄이기","안내 때 멈추기"},SOUND_BOOSTS={"끔","약 (+3 dB)","중 (+6 dB)","강 (+9 dB)"};
-    /** 효과음 pane rows: sounds that are not the engine (each its own switch, independent of ENGINE_SOUND). */
-    public static final int FX_CLICK=0,FX_COIN=1,FX_CHIME=2,FX_CHIME_SOUND=3,FX_VOL=4;
-    /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click and speed chime; the shift and downshift beeps keep RPM_BEEP_VOL. */
+    /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click and speed chime; the shift and downshift beeps keep FX_BEEP_VOL. */
     public static final int FX_VOL_DEFAULT=70,BEEP_VOL_DEFAULT=70;
     public static volatile int fxVol=FX_VOL_DEFAULT;
     /** Rows SOUND_VOLUME..SOUND_LEAD have − and + (screenZone 1 and 2); the rest of the row puts the default back.
@@ -90,9 +105,13 @@ public final class SettingsLayout {
     /** 출력·토크 화면(33)·RPM 바 토크 농담·파워 밴드(레이스 줄·플로팅 띠): 정식(main)은 false로 셋을 숨김 — 화면 33은 없는 번호(번호는 beta와 같음),
      *  설정 줄·진단 '곡선 지우기'·플로팅 띠 칸이 빠지고, 학습도 안 돎. 저장된 설정·곡선은 무시. beta·test는 true. */
     public static final boolean POWER_ON=true;
-    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_TBT=NAVI_ON?2:-1,MODE_POWER=POWER_ON?MODE_SCREEN+(NAVI_ON?2:1):-1,MODE_BARS=POWER_ON?MODE_POWER+1:-1,MODE_LYRICS=MODE_SCREEN+(NAVI_ON?2:1)+(POWER_ON?2:0),MODE_LYR_COLOR=MODE_LYRICS+1,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1,MODE_FIRST=MODE_ICE+1;   // MODE_WEATHER · MODE_ICE: 상단 바 날씨, 결빙 경고 (Wx, 12-10); MODE_LYRICS: 음악 화면 가사 글씨 (owner 12-10, with the other screens' options); MODE_LYR_COLOR: 음악 화면 색 앨범 아트 / 테마 (lyric_color: the old 가사 색 key, kept) (owner 12-10); MODE_TBT: 길안내 띠 on / off; MODE_POWER: 레이스 화면 아래 줄 = 파워 밴드; MODE_BARS: RPM 바에 토크 농담
+    /** 화면 옵션 pane (MODE, 12-10): 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, then the music
+     *  screen's 가사 글씨 and 음악 화면 색 (lyric_color: the old 가사 색 key, kept). 길안내 띠 went to 내비, the power rows to RPM. */
+    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYRICS=MODE_FIRST+3,MODE_LYR_COLOR=MODE_LYRICS+1,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1;   // 날씨 (Wx, 12-10): 상단 바 날씨, 결빙 경고
+    /** A mode row (MODE_FIRST ...): its ClusterPicker.MODES slot, or -1. */
+    public static int modeSlot(int row){int k=row-MODE_FIRST;return k>=0&&k<3?k:-1;}
     public static final float TITLE_H=30;
-    public static final String[] CATS={"화면","주행 모드","플로팅","테마","차량 색","언어 · 단위","글꼴","RPM","엔진 사운드","효과음","내비","진단","완료"};
+    public static final String[] CATS={"화면","화면 옵션","플로팅","테마","차 · 번호판","언어 · 단위","글꼴","RPM","엔진 사운드","알림음","내비","진단","완료"};
     /** 차량 색 tiles by colour family, four to a family (two rows of the 2-column grid): white, silver, grey, black | the blues |
      *  red, orange, copper, brown | khaki, purple. Values are CarPaint indexes (its order stays: saved ids and the Arcade cars use it). */
     /** 차량 색 tiles after the paints: the 8-bit sky, 넓은 번호판 (3D), 좁은 번호판 (pixel cars). */
@@ -110,9 +129,12 @@ public final class SettingsLayout {
     /** 앱 정보 · 라이선스 (owner 12-09): a button at the 정보 row's right (AppInfo); the rest of the row opens 업데이트 내역. */
     public static final float INFO_BTN_W=180;
     public static float infoBtnL(){return PANE_R-INFO_BTN_W-6;}
-    /** 진단, the most used first: trouble codes, the car / app status line, the hub app, then the developer switches. */
-    public static final int DIAG_DTC=0,DIAG_STATUS=1,DIAG_HUB=2,DIAG_PHONE=3,DIAG_USB=4,DIAG_USB_BOOT=5,DIAG_CLEAR=6,DIAG_BACKUP=7,DIAG_POWER=8;   // DIAG_PHONE: 폰 연결 (CarBtOut.choose)
-      // DIAG_POWER: 출력·토크 곡선·기록 지우기 (last: POWER_ON hides it)
+    /** 진단 (12-10): the everyday rows (trouble codes, 폰 연결 = CarBtOut.choose, 설정 백업, 내 앱), the car / app status line
+     *  (not a button), then 개발자 항목, which opens the DEV pane in its place. */
+    public static final int DIAG_DTC=0,DIAG_PHONE=1,DIAG_BACKUP=2,DIAG_HUB=3,DIAG_STATUS=4,DIAG_DEV=5;
+    /** 진단 → 개발자 항목 (not a category, like PICK): ◀ 진단, USB 디버깅, 시동 때 USB 디버깅, 시험 기록 지우기, then
+     *  (POWER_ON) 출력·토크 곡선·기록 지우기. */
+    public static final int DEV_BACK=0,DEV_USB=1,DEV_USB_BOOT=2,DEV_CLEAR=3,DEV_POWER=4;
     public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=28,CAT_GAP=2,GROUP_GAP=4,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
     private SettingsLayout(){}
 
@@ -127,44 +149,48 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_FIRST+ClusterPicker.MODES.length;case RPM:return RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_REV+1:1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return POWER_ON?DIAG_POWER+1:DIAG_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_ICE+1;case RPM:return POWER_ON?RPM_BARS+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
-    public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
-    private static float paneTop(int cat){return cat==PICK?TOP+TITLE_H:cat==THEME?TOP+THEME_BAR_H:TOP;}
+    public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE?3:4):cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
+    private static float paneTop(int cat){return cat==PICK||cat==SPICK?TOP+TITLE_H:cat==THEME?TOP+THEME_BAR_H:TOP;}
     /** 테마 pane: the 주행 모드 따라가기 row above the tiles (owner 12-11): its switch, then ECO · NORMAL · SPORT (segL, 3 cells). */
     public static final float THEME_BAR_H=46;
-    /** Short choices side by side at a row's right (12-10, from beta): n cells SEG_W wide; segHit is the cell under x, or -1. */
-    public static final float SEG_W=84,SEG_H=34;
-    public static float segL(int n,int k){return PANE_R-16-(n-k)*SEG_W;}
-    public static int segHit(float x,int n){float a=segL(n,0);if(x<a||x>=a+n*SEG_W)return -1;return (int)((x-a)/SEG_W);}
-    /** A switch at a row's right: SW_W x SW_H. */
-    public static final float SW_W=46,SW_H=26;
     public static boolean themeBar(float y){return y>=TOP&&y<TOP+THEME_BAR_H-GAP;}
     /** The '모드 색 켬' note under the row's name (shown while 모드 색 is on and 주행 모드 따라가기 off): a tap turns 모드 색 off (owner 12-11). */
     public static boolean themeNote(float x,float y){return themeBar(y)&&y>=TOP+(THEME_BAR_H-GAP)/2+2&&x>=PANE_L&&x<PANE_L+THEME_NOTE_W;}
     public static final float THEME_NOTE_W=200;
     private static int rows(int cat){return (count(cat)+cols(cat)-1)/cols(cat);}
     public static float itemW(int cat){int n=cols(cat);return (PANE_R-PANE_L-GAP*(n-1))/n;}
-    /** The 사운드 and RPM panes (the − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */
+    /** The 엔진 사운드 and 알림음 panes (long, with − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */
     public static final float SOUND_ROW_H=56;
-    public static boolean rowScroll(int cat){return cat==SOUND||cat==RPM||cat==MODE;}   // MODE: 12 rows since 상단 바 날씨 · 결빙 경고 (v1.32.0)
+    public static boolean rowScroll(int cat){return cat==SOUND||cat==FX||cat==NAVI;}   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
+    /** Short choices side by side at a row's right (12-10): n cells SEG_W wide; segHit is the cell under x, or -1. */
+    public static final float SEG_W=84,SEG_H=34;
+    public static float segL(int n,int k){return PANE_R-16-(n-k)*SEG_W;}
+    public static int segHit(float x,int n){float a=segL(n,0);if(x<a||x>=a+n*SEG_W)return -1;return (int)((x-a)/SEG_W);}
+    /** 끔 / 계기판 / 항상 (변속 알림음, 엔진 사운드), 앨범 아트 / 테마 (음악 화면 색). */
+    public static final String[] TRI={"끔","계기판","항상"},LYR_COLORS={"앨범 아트","테마"};
+    /** A switch at a row's right: SW_W x SW_H. */
+    public static final float SW_W=46,SW_H=26;
+    /** A row with a value, − and + (and the [기본값] chip while changed). */
+    public static boolean stepRow(int cat,int i){return cat==RPM&&(i==RPM_SHIFT||i==RPM_RED||i==RPM_COLD_RPM)
+        ||cat==SOUND&&i>=SOUND_VOLUME&&i<=SOUND_STEP_LAST||cat==FX&&(i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL);}
     public static float itemH(int cat){if(rowScroll(cat))return SOUND_ROW_H;int r=Math.max(1,rows(cat));float b=cat==DIAG?BOTTOM-22:cat==NAVI?BOTTOM-NAVI_NOTE_H:BOTTOM;   // 진단 keeps a line under its rows for the credit, 내비 two for the patch note
         return Math.min(MAX_ITEM_H,(b-paneTop(cat)-vgap(cat)*(r-1)-(cat==LANG?INFO_GAP:0))/r);}
     /** Under the 내비 rows: two lines on what the patch is and its warning (PitRenderer). */
     public static final float NAVI_NOTE_H=38;
     /** The space that sets 정보 (INFO) apart from the rest of 언어 · 단위: its own group. */
     public static final float INFO_GAP=10;
-    /** Row gap: 진단 has 9 rows since 폰 연결 (2026-12-08), 언어 · 단위 9 since 정보 (12-09), 주행 모드 9 since 가사 글씨 (12-10); 3 keeps them over 40 tall.
-     *  주행 모드 10 since 음악 화면 색 (12-10, beta): 1. */
-    private static float vgap(int cat){return cat==MODE&&count(MODE)>=10?1:cat==DIAG||cat==LANG||cat==MODE?3:GAP;}
+    /** Row gap: 언어 · 단위 has 9 rows since 정보 (12-09); 3 keeps them over 40 tall. 화면 옵션 (9) and 진단 (6): the usual gap. */
+    private static float vgap(int cat){return cat==LANG?3:GAP;}
     public static float left(int cat,int i){return PANE_L+(i%cols(cat))*(itemW(cat)+GAP);}
     public static float top(int cat,int i){return paneTop(cat)+(i/cols(cat))*(itemH(cat)+vgap(cat))+(cat==LANG&&i>=INFO?INFO_GAP:0);}
     /** How far a pane can scroll (0 = it fits). The 화면 list and the 사운드 pane overflow; the rest fit. */
     public static float maxPaneScroll(int cat){
         if(cat==SCREENS)return maxScreenScroll();
         int n=count(cat);if(n==0)return 0;
-        return Math.max(0,top(cat,n-1)+itemH(cat)-BOTTOM);
+        return Math.max(0,top(cat,n-1)+itemH(cat)+(cat==NAVI?NAVI_NOTE_H:0)-BOTTOM);   // 내비: its note under the rows scrolls with them
     }
 
     // --- SCREENS as a reorderable, scrollable list (one row per screen, in display order) ---
