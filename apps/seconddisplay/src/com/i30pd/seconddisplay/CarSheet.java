@@ -20,6 +20,9 @@ final class CarSheet implements ApplyBar.Src {
         if(car().isEmpty()){it.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("차 값 받기 전 · 기본값 표시"));ac.add(null);}
         for(int i=0;i<CarScreen.KEYS.length;i++){final String k=CarScreen.KEYS[i];
             if(CarScreen.HEADS[i]!=null){it.add("## "+CarScreen.HEADS[i]);ac.add(null);}
+            if(CarScreen.kind(k)==CarScreen.CHOICE){Object v=dr().view(car(),k);   // a few choices: chips (점검 5단계)
+                SettingsScreen.Chips c=new SettingsScreen.Chips(CarScreen.NAMES[i],CarScreen.choices(k),v instanceof Number?((Number)v).intValue():-1,dr().changed(car(),k),new MainActivity.Pick(){public void picked(int w){put(k,w);}});
+                it.add(c.key());ac.add(c);continue;}
             it.add((dr().changed(car(),k)?"▶ ":"")+CarScreen.NAMES[i]+" — "+CarScreen.show(k,dr().view(car(),k)));
             ac.add(new Runnable(){public void run(){edit(k);}});}
     }

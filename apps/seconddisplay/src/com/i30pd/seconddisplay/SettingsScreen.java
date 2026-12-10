@@ -25,10 +25,29 @@ final class SettingsScreen extends FrameLayout {
     interface Rows{void rows(int group,List<String> items,List<Runnable> acts);}
     /** A row that is a whole view (업데이트's cards, UpdateCard): put as its act, its row text only the key a refresh compares. */
     abstract static class Card implements Runnable{public void run(){}abstract View view(Sheet look);}
-    static final String[] NAMES={"화면","밤","알림","연결 · 기록","소리","플로팅","정비 기록 · 백업","업데이트","차 화면"};
-    static final int SOUND=4,FLOAT=5,BACKUP=6,UPDATE=7,CAR=8;
-    /** The groups as listed (a group's number stays: settings:N, the kept scroll). */
-    static final int[] ORDER={0,1,2,3,CAR,FLOAT,SOUND,BACKUP,UPDATE};
+    static final String[] NAMES={"화면 · 밤","문제 신고 · 앱 정보","알림","연결 · 주행 기록","소리","플로팅","정비 기록 · 백업","업데이트","차 화면"};
+    static final int SOUND=4,FLOAT=5,BACKUP=6,UPDATE=7,CAR=8,APP=1;
+    /** The groups as listed under their headings (owner 12-10 점검 5단계: 이 폰 / 차로 보내는 설정 / 앱); a group's number stays
+     *  (settings:N, the kept scroll). Negative: a heading, HEADS[-1-n]. */
+    static final int[] ORDER={-1,0,2,3,-2,CAR,FLOAT,SOUND,BACKUP,-3,UPDATE,APP};
+    static final String[] HEADS={"이 폰","차로 보내는 설정","앱"};
+    /** 몇 개 중 하나 (5 or fewer) as chips in a row (점검 5단계, P6): the name over them, the chosen one lit; lit name: changed here. */
+    static final class Chips extends Card {
+        final String name;final String[] names;final int sel;final boolean lit;final MainActivity.Pick pick;
+        Chips(String name,String[] names,int sel,boolean lit,MainActivity.Pick pick){this.name=name;this.names=names;this.sel=sel;this.lit=lit;this.pick=pick;}
+        /** The row text a refresh compares. */
+        String key(){StringBuilder b=new StringBuilder("chips:").append(name).append(':').append(sel).append(lit?"*":"");for(String n:names)b.append('|').append(n);return b.toString();}
+        View view(Sheet look){
+            LinearLayout v=new LinearLayout(look.activity());v.setOrientation(LinearLayout.VERTICAL);
+            TextView n=look.label(name,15,lit?Sheet.BLUE:Sheet.MUTED,true);n.setPadding(look.px(2),look.px(8),0,look.px(6));v.addView(n);
+            LinearLayout r=new LinearLayout(look.activity());r.setOrientation(LinearLayout.HORIZONTAL);
+            for(int i=0;i<names.length;i++){final int k=i;boolean on=i==sel;TextView c=look.label(names[i],names.length>3?13:14,on?Sheet.BLUE:Sheet.WHITE,true);c.setGravity(Gravity.CENTER);c.setSingleLine(true);
+                c.setBackgroundDrawable(Sheet.press(look.new Box(col(on?Sheet.PANEL_ON:Sheet.PANEL),on?col(Sheet.BLUE):0,false,false),look.new Box(col(Sheet.PANEL_ON),col(Sheet.BLUE),false,false)));
+                if(!on)c.setOnClickListener(new OnClickListener(){public void onClick(View x){pick.picked(k);}});
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,look.px(44),1);if(i>0)lp.leftMargin=look.px(6);r.addView(c,lp);}
+            v.addView(r);LinearLayout.LayoutParams vl=new LinearLayout.LayoutParams(-1,-2);vl.bottomMargin=look.px(6);v.setLayoutParams(vl);return v;
+        }
+    }
     private final MainActivity a;private final Rows src;private final Sheet look;private final float dp;
     /** The open group; portrait: list = the group list shown instead of it. */
     int group;boolean list=true;
@@ -102,25 +121,40 @@ final class SettingsScreen extends FrameLayout {
         addView(root,new LayoutParams(-1,-1));
     }
     private View line(){View v=new View(a);v.setBackgroundColor(col(Sheet.LINE));return v;}
-    /** The groups as the dashboard's categories; landscape: the open one lit. */
+    /** The badge on a group's row (바뀜 N, 새 버전), kept to be updated by refresh. */
+    private final TextView[] badges=new TextView[NAMES.length];private TextView status;
+    /** The groups as the dashboard's categories under their headings, the car's state on top; landscape: the open one lit. */
     private View tabs(final boolean land){
         LinearLayout l=new LinearLayout(a);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(look.px(12),look.px(12),look.px(12),look.px(12));
-        for(int o=0;o<ORDER.length;o++){final int i=ORDER[o],g=i;boolean on=land&&i==group;
+        status=look.label("",14,Sheet.WHITE,true);status.setSingleLine(true);status.setGravity(Gravity.CENTER_VERTICAL);status.setPadding(look.px(12),0,look.px(12),0);
+        status.setBackgroundDrawable(look.new Box(col(0xff0b1013),col(Sheet.LINE),false,false));l.addView(status,new LinearLayout.LayoutParams(-1,look.px(40)));
+        java.util.Arrays.fill(badges,null);View open=null;
+        for(int o=0;o<ORDER.length;o++){
+            if(ORDER[o]<0){TextView h=look.label(HEADS[-1-ORDER[o]],13,Sheet.MUTED,true);h.setPadding(look.px(2),look.px(14),0,look.px(6));l.addView(h);continue;}
+            final int g=ORDER[o];boolean on=land&&g==group;
             LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.HORIZONTAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(16),0,look.px(14),0);
-            TextView n=look.label(NAMES[i],18,on?Sheet.BLUE:Sheet.WHITE,true);n.setSingleLine(true);c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
-            if(!land)c.addView(look.label("›",20,Sheet.MUTED,true));
+            TextView n=look.label(NAMES[g],17,on?Sheet.BLUE:Sheet.WHITE,true);n.setSingleLine(true);c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
+            TextView b=look.label("",11,Sheet.DARK_INK,true);b.setPadding(look.px(7),look.px(2),look.px(7),look.px(2));b.setVisibility(GONE);c.addView(b);badges[g]=b;
+            if(!land)c.addView(look.label("›",20,Sheet.MUTED,true),new LinearLayout.LayoutParams(-2,-2){{leftMargin=look.px(8);}});
             c.setBackgroundDrawable(Sheet.press(new Cat(on),new Cat(true)));
             c.setOnClickListener(new OnClickListener(){public void onClick(View v){if(g!=group||!land||g==FLOAT)show(g);}});
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,look.px(52));lp.bottomMargin=look.px(6);l.addView(c,lp);}
-        {LinearLayout c=new LinearLayout(a);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(16),0,look.px(14),0);   // the last row: 앱 정보 · 라이선스 (a window, not a group; owner 12-09)
-            TextView n=look.label("앱 정보 · 라이선스",16,Sheet.MUTED,true);n.setSingleLine(true);c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
-            c.setBackgroundDrawable(Sheet.press(new Cat(false),new Cat(true)));
-            c.setOnClickListener(new OnClickListener(){public void onClick(View v){a.aboutDialog();}});
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,look.px(46));lp.topMargin=look.px(10);l.addView(c,lp);}
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,look.px(50));lp.bottomMargin=look.px(6);l.addView(c,lp);if(g==group)open=c;}
+        syncList();
         final ScrollView s=new ScrollView(a);s.addView(l);
-        int at=0;for(int o=0;o<ORDER.length;o++)if(ORDER[o]==group)at=o;
-        if(land){final View on=l.getChildAt(at);s.post(new Runnable(){public void run(){s.scrollTo(0,Math.max(0,on.getTop()-(s.getHeight()-on.getHeight())/2));}});}   // the open group in view
+        if(land&&open!=null){final View on=open;s.post(new Runnable(){public void run(){s.scrollTo(0,Math.max(0,on.getTop()-(s.getHeight()-on.getHeight())/2));}});}   // the open group in view
         return s;
+    }
+    /** The car's line and the badges again (the car's answers, a change, a new version). */
+    private void syncList(){
+        if(status==null)return;int wait=0,go=0;for(Edits.Edit e:a.edits.pending){go++;if(e.waiting)wait++;}
+        String st=com.veloster.vehicle.PhoneText.tr(a.link!=null?"● 차 연결됨":"○ 차 연결 없음");
+        if(wait>0)st+=" · "+com.veloster.vehicle.PhoneText.tr("정차 시 적용")+" "+wait;else if(go>0)st+=" · "+com.veloster.vehicle.PhoneText.tr("전송 대기")+" "+go;
+        status.setText(st);status.setTextColor(col(a.link!=null?ApplyBar.GREEN:Sheet.MUTED));
+        for(int g=0;g<NAMES.length;g++){TextView b=badges[g];if(b==null)continue;String t=null;int c=ApplyBar.AMBER;
+            ApplyBar.Src src=a.barSrc(g);if(src!=null){ApplyState x=src.state();if(x.state==ApplyState.CHANGED)t="바뀜 "+x.n;}
+            if(g==UPDATE&&a.newUpdate()!=null){t="새 버전";c=Sheet.BLUE;}
+            if(t==null){b.setVisibility(GONE);continue;}
+            b.setText(com.veloster.vehicle.PhoneText.tr(t));b.setVisibility(VISIBLE);b.setBackgroundDrawable(look.new Box(col(c),0,false,false));}
     }
     private FloatPane floatPane;
     private View pane(){
@@ -150,6 +184,7 @@ final class SettingsScreen extends FrameLayout {
     /** The open group's rows again: only those whose text changed are replaced; the scroll stays. */
     void refresh(){
         if(open()&&bar!=null){bar.sync();syncChip();}
+        if(open()&&(land||list))syncList();
         if(open()&&group==FLOAT&&floatPane!=null&&rows==null){floatPane.sync();return;}
         if(!open()||rows==null)return;
         List<String> it=new ArrayList<String>();List<Runnable> ac=new ArrayList<Runnable>();src.rows(group,it,ac);

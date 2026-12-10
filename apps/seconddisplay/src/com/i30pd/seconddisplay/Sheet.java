@@ -54,6 +54,7 @@ public final class Sheet {
     Sheet setNeutralButton(String t,DialogInterface.OnClickListener l){btnText[1]=t;btnTap[1]=l;return this;}
 
     int px(float v){return Math.round(v*dp);}
+    Activity activity(){return a;}
     TextView label(String s,float sp,int color,boolean bold){
         TextView t=new TextView(a);t.setText(com.veloster.vehicle.PhoneText.tr(s));t.setTextSize(TypedValue.COMPLEX_UNIT_SP,sp);t.setTextColor(col(color));
         if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);t.setIncludeFontPadding(false);return t;}
@@ -106,7 +107,8 @@ public final class Sheet {
         TextView n=label(name,note?14:16,note?MUTED:on?BLUE:warn?ApplyBar.AMBER:WHITE,!note);n.setLineSpacing(px(2),1);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));
         int nl=n.getText().toString().indexOf('\n');   // a second line under the name (설정 → 업데이트's kept builds: date · size): small, muted
         if(nl>0){android.text.SpannableString sp=new android.text.SpannableString(n.getText());sp.setSpan(new android.text.style.ForegroundColorSpan(col(MUTED)),nl,sp.length(),0);sp.setSpan(new android.text.style.RelativeSizeSpan(0.82f),nl,sp.length(),0);n.setText(sp);}
-        if(value!=null){TextView v=label(value,16,lit?BLUE:MUTED,true);v.setGravity(Gravity.END);v.setPadding(px(10),0,0,0);v.setMaxWidth(px(220));r.addView(v);}
+        if("켬".equals(value)||"끔".equals(value)){Switch w=new Switch("켬".equals(value));LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(px(44),px(24));sl.leftMargin=px(10);r.addView(w,sl);}   // on / off: a switch, as 플로팅's (점검 5단계)
+        else if(value!=null){TextView v=label(value,16,lit?BLUE:MUTED,true);v.setGravity(Gravity.END);v.setPadding(px(10),0,0,0);v.setMaxWidth(px(220));r.addView(v);}
         if(!note){r.setBackgroundDrawable(press(new Box(col(on?PANEL_ON:PANEL),on?col(BLUE):0,false,on),new Box(col(PANEL_ON),col(BLUE),false,true)));}
         r.setOnClickListener(tap);if(off){r.setClickable(false);r.setAlpha(0.45f);}
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=px(note?0:6);r.setLayoutParams(lp);return r;
@@ -148,6 +150,20 @@ public final class Sheet {
         @Override public void setAlpha(int x){}
         @Override public void setColorFilter(ColorFilter f){}
         @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
+    /** On / off everywhere (owner 12-10 점검 5단계): the accent track and a dark knob at the right while on; off, the knob
+     *  light at the left on an outlined track (the old MUTED knob on the dark track was hard to read). */
+    static final int KNOB_OFF=0xffc9d2d6;
+    final class Switch extends View {
+        final boolean on;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        Switch(boolean on){super(a);this.on=on;setContentDescription(com.veloster.vehicle.PhoneText.tr(on?"켬":"끔"));}
+        @Override protected void onDraw(Canvas c){drawSwitch(c,p,0,0,getWidth(),getHeight(),on,dp);}
+    }
+    /** The switch in l..r x t..b (also 플로팅's Toggle). */
+    static void drawSwitch(Canvas c,Paint p,float l,float t,float r,float b,boolean on,float dp){
+        float k=b-t-6*dp;p.setStyle(Paint.Style.FILL);p.setColor(col(on?BLUE:TRACK));c.drawRect(l,t,r,b,p);
+        if(!on){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,dp));p.setColor(col(LINE));c.drawRect(l+dp/2,t+dp/2,r-dp/2,b-dp/2,p);p.setStyle(Paint.Style.FILL);}
+        float kx=on?r-3*dp-k:l+3*dp;p.setColor(col(on?DARK_INK:KNOB_OFF));c.drawRect(kx,t+3*dp,kx+k,t+3*dp+k,p);
     }
     /** An input's underline (accent while focused). */
     final class Under extends Drawable {
