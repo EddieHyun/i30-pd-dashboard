@@ -174,7 +174,9 @@ public final class UiText {
         EN.put("DCT 클러치 잔량","DCT clutch life");
         EN.put("DCT 클러치 잔량 짝","DCT clutch life even");
         EN.put("DCT 클러치 잔량 최저","DCT clutch life low");
+        EN.put("DCT 클러치 잔량 추이","DCT clutch life trend");
         EN.put("DCT 클러치 잔량 홀","DCT clutch life odd");
+        EN.put("DCT 클러치 잔량 홀 · 짝","DCT clutch life odd · even");
         EN.put("DCT 클러치 홀 · 짝","DCT clutch odd · even");
         EN.put("DCT 홀수단 클러치 온도","DCT odd-gear clutch temperature");
         EN.put("DOT 4자리 (주·연, 예 2324)","DOT 4 digits (week, year, e.g. 2324)");
@@ -360,6 +362,7 @@ public final class UiText {
         EN.put("값 고르기","Pick a value");
         EN.put("값 선택","Pick a value");
         EN.put("값·그래프 바꾸기","Change reading and graph");
+        EN.put("값이 오면 하루 한 번 저장","Saved once a day when values arrive");
         EN.put("강 (+9 dB)","High (+9 dB)");
         EN.put("강원","Gangwon");
         EN.put("강제 재시작","Restart head unit");
@@ -476,6 +479,7 @@ public final class UiText {
         EN.put("관성","Inertia");
         EN.put("광장","Square");
         EN.put("광주","Gwangju");
+        EN.put("교체","Replaced");
         EN.put("교체 뒤","Since change");
         EN.put("교환","Service");
         EN.put("교환 · 점검 km","Replace · check km");
@@ -2087,6 +2091,7 @@ public final class UiText {
         EN.put("절대 부하","Absolute load");
         EN.put("절약된 연료","Fuel saved");
         EN.put("절전 중에도 자동 실행","Auto open in power saving too");
+        EN.put("점 %d개","%d points");
         EN.put("점검","Check");
         EN.put("점화","Spark");
         EN.put("점화 °","Spark °");
@@ -2428,6 +2433,7 @@ public final class UiText {
         EN.put("최신 버전","Up to date");
         EN.put("최초 등록일","First registration");
         EN.put("추가","Add");
+        EN.put("추이","Trend");
         EN.put("축소","scaled down");
         EN.put("출구","Exit");
         EN.put("출렁임","Sway");
@@ -2557,6 +2563,7 @@ public final class UiText {
         EN.put("클러치 작동기 회로 낮음","Clutch actuator circuit low");
         EN.put("클러치 작동기 회로 높음","Clutch actuator circuit high");
         EN.put("클러치 작동기 회로 단선","Clutch actuator circuit open");
+        EN.put("클러치 잔량","Clutch life");
         EN.put("클러치 짝수","Clutch even");
         EN.put("클러치 홀","Clutch odd");
         EN.put("클러치 홀 %s° · 짝 %s°","Clutch odd %s° · even %s°");
@@ -2729,6 +2736,7 @@ public final class UiText {
         EN.put("피하기","dodge");
         EN.put("하강 2음","Falling 2 tones");
         EN.put("하강 3음","Falling 3 tones");
+        EN.put("하루 한 번 · 1 % 바뀔 때 저장","Saved once a day · on a 1 % change");
         EN.put("하이브리드 구동","Hybrid propulsion");
         EN.put("학습","learned");
         EN.put("한 번 더 누르면 초기화","Tap again to reset");

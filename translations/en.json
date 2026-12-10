@@ -2815,5 +2815,13 @@
   "DCT 클러치 잔량 홀": "DCT clutch life odd",
   "DCT 클러치 잔량 짝": "DCT clutch life even",
   "DCT 클러치 잔량 최저": "DCT clutch life low",
-  "(빈 자리)": "(unused)"
+  "(빈 자리)": "(unused)",
+  "DCT 클러치 잔량 홀 · 짝": "DCT clutch life odd · even",
+  "추이": "Trend",
+  "점 %d개": "%d points",
+  "DCT 클러치 잔량 추이": "DCT clutch life trend",
+  "교체": "Replaced",
+  "값이 오면 하루 한 번 저장": "Saved once a day when values arrive",
+  "하루 한 번 · 1 % 바뀔 때 저장": "Saved once a day · on a 1 % change",
+  "클러치 잔량": "Clutch life"
 }

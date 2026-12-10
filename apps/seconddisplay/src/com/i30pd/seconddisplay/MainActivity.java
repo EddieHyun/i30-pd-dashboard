@@ -294,9 +294,20 @@ public final class MainActivity extends Activity {
     /** The 리포트 page's inputs (Board, each frame). */
     void reportIn(com.veloster.vehicle.ReportPage.In r){
         List<DriveLog.Trip> l=driveLog.trips;DriveLog.Trip s=selTrip;if(s==null||!l.contains(s))s=l.isEmpty()?null:l.get(0);
+        String cl=prefs.getString(CLUTCH,null);if(cl!=clutchSrc){clutchSrc=cl;clutch=com.veloster.vehicle.ClutchLife.parse(cl);}r.clutch=clutch;   // parsed once per change
         r.trips=l;r.sel=driveLog.graph(s);r.car=lastCar;r.live=link!=null&&fresh()&&replayFile==null&&!test;r.driving=driveLog.driving();r.wall=System.currentTimeMillis();
     }
     void selectTrip(DriveLog.Trip t){selTrip=t;}
+    /** DCT 클러치 잔량 추이 (ClutchLife, prefs CLUTCH): the car's odd / even values, looked at once a minute, a point a day at most. */
+    static final String CLUTCH="clutch_life";
+    private final com.veloster.vehicle.ClutchLife.Recorder clutchRec=new com.veloster.vehicle.ClutchLife.Recorder();private long clutchAt;
+    private String clutchSrc;private com.veloster.vehicle.ClutchLife.Log clutch=com.veloster.vehicle.ClutchLife.EMPTY;
+    private void clutchLog(Map<String,Double> v,long wall){
+        if(wall>=clutchAt&&wall-clutchAt<60000)return;
+        Double o=v.get(LastCar.KEYS[LastCar.LIFE_ODD]),e=v.get(LastCar.KEYS[LastCar.LIFE_EVEN]),k=v.get(LastCar.KEYS[LastCar.ODO]);if(o==null||e==null)return;
+        clutchAt=wall;String l=clutchRec.feed(prefs.getString(CLUTCH,null),com.veloster.vehicle.MaintItems.today(),k==null?Float.NaN:k.floatValue(),o.floatValue(),e.floatValue());
+        if(l!=null)prefs.edit().putString(CLUTCH,l).apply();
+    }
     /** 리포트 list → hold a drive → one confirm → gone (owner 12-09). The drive under way is not in the list. */
     void deleteTrip(final DriveLog.Trip t){
         if(!driveLog.trips.contains(t)){toast("주행 중 · 종료 후 삭제");return;}
@@ -433,6 +444,7 @@ public final class MainActivity extends Activity {
             if(DriveLog.live(record,test)){long wall=System.currentTimeMillis();   // the car's own drive: never a replay, the demo or the test path
                 tripDone(driveLog.feed(frame.values,wall));
                 if(lastCar.feed(frame.values,wall)&&wall-lastSaved>10000)saveLast();
+                clutchLog(frame.values,wall);
                 if(beforeReport!=null){final int[] b=beforeReport;beforeReport=null;runOnUiThread(new Runnable(){public void run(){
                     Pages.Page p=current();if(p.type==Pages.PHONE&&p.screen==Pages.REPORT){pageAt[0]=b[0];pageAt[1]=b[1];board.pageChanged();}}});}}
             values=frame.values;shiftHu="true".equals(frame.fields.get("shift"));warnings();

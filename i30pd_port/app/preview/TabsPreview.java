@@ -649,10 +649,14 @@ public final class TabsPreview {
          r=new MaintItems.Rec();r.km=odo-37000;MaintItems.save(mst,MaintItems.Id.AIR,r);   // 3,000 of 40,000 km left: under 10 %, amber before the reminder's 1,000 km
          r=new MaintItems.Rec();r.km=odo+900;MaintItems.save(mst,MaintItems.Id.SPARK,r);   // a record above the odometer
          MaintItems.setFirstRegDate(mst,20180301);mst.put("maint_dtc_count","0");mst.put("maint_dtc_date",String.valueOf(today));
+         mst.put(ClutchLife.KEY,"20240310 61000 61 64;20240702 66200 59 63;20241015 71800 57 61;20250120 76400 55 60;20250503 80900 53 58;20250811 85300 51 56;20251102 89700 49 54;20260214 93800 47 52;20260520 97600 46 51;20260830 101000 44 49;20261210 104123 43 48;");   // made-up DCT 클러치 잔량 추이 (상태 card, its graph below)
          MaintenanceCluster.store=mst;
          String[] mtn={"9v_maint_change","9v_maint_tires","9v_maint_status"};
          for(int lang=0;lang<2;lang++)for(int i=0;i<3;i++){MaintenanceCluster.tab=i;if(lang==1)com.veloster.i18n.UiText.configure("en","en");
              rec.setPage(ClusterPicker.page(ClusterPicker.MAINT));save(out,mtn[i]+(lang==1?"_en":""),rec,model,now+i*1000L+lang*5000L,false,false);}
+         for(int lang=0;lang<2;lang++){MaintenanceCluster.tab=2;MaintenanceCluster.detail=true;com.veloster.i18n.UiText.configure(lang==1?"en":"ko",lang==1?"en":"ko");   // 상태 → DCT 클러치 잔량 pressed
+             rec.setPage(ClusterPicker.page(ClusterPicker.MAINT));save(out,"9v_maint_life_graph"+(lang==1?"_en":""),rec,model,now+30000L+lang*1000L,false,false);}
+         MaintenanceCluster.detail=false;
          com.veloster.i18n.UiText.configure("ko","ko");
          // every 교환 item recorded: the cards shrink to one line
          int k=0;for(MaintItems.Id id:MaintItems.Id.values())if(id.ordinal()<MaintItems.Id.TIRE_ROTATE.ordinal()&&MaintItems.load(mst,id).km<0){

@@ -506,7 +506,11 @@ final class Board extends View {
     final com.veloster.vehicle.ReportPage.In report=new com.veloster.vehicle.ReportPage.In();
     private boolean onReport(){Pages.Page pg=a.current();return pg.type==Pages.PHONE&&pg.screen==com.veloster.vehicle.PhonePage.REPORT&&!editing;}
     /** A tap on a drive in the list: its report. */
-    private boolean reportTap(float x,float y){DriveLog.Trip t=reportRow(x,y);if(t==null)return false;a.selectTrip(t);return true;}
+    private boolean reportTap(float x,float y){
+        if(onReport()){float[] b=report.clutchBox;float gy=y-bar();   // 차 상태 → DCT 클러치 잔량: its trend in the report's place; any tap closes it
+            if(report.clutchOpen){report.clutchOpen=false;return true;}
+            if(b[2]>b[0]&&x>=b[0]&&x<=b[2]&&gy>=b[1]&&gy<=b[3]){report.clutchOpen=true;return true;}}
+        DriveLog.Trip t=reportRow(x,y);if(t==null)return false;a.selectTrip(t);return true;}
     /** The drive under (x,y) in the report list, or null. */
     private DriveLog.Trip reportRow(float x,float y){
         if(!onReport())return null;y-=bar();

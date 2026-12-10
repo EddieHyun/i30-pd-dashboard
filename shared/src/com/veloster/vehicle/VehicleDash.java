@@ -1415,11 +1415,20 @@ public final class VehicleDash extends View implements Runnable {
     /** CarEngine's tick: counts the drive, and once per start, after the first odometer, returns the reminder text for what is
      *  due (MaintJudge.due), else null. */
     private static long maintLastTick=Long.MIN_VALUE;
+    /** DCT 클러치 잔량 추이 (ClutchLife): looked at once a minute while both sides read, a point at most once a day. */
+    private static final ClutchLife.Recorder clutchRec=new ClutchLife.Recorder();private static long clutchAt=Long.MIN_VALUE;
+    private static void clutchTick(Telemetry.Sample[] s,MaintItems.Store st,long now){
+        if(clutchAt!=Long.MIN_VALUE&&now>=clutchAt&&now-clutchAt<60000)return;
+        Telemetry.Sample o=s[Telemetry.DCT_LIFE_ODD],e=s[Telemetry.DCT_LIFE_EVEN],k=s[Telemetry.ODOMETER];if(!o.valid||!e.valid)return;
+        clutchAt=now;String log=clutchRec.feed(st.get(ClutchLife.KEY),MaintItems.today(),k.valid?k.value:Float.NaN,o.value,e.value);
+        if(log!=null){st.put(ClutchLife.KEY,log);MaintenanceCluster.stale=true;}
+    }
     private static String maintTick(Telemetry.Sample[] s,long now){
         powerTick(s,now);
         MaintItems.Store st=maintStore;if(st==null)return null;
         if(maintLastTick!=Long.MIN_VALUE&&now>=maintLastTick&&now-maintLastTick<250)return null;   // MaintLog keeps 200 ms anyway: no snapshot per frame
         maintLastTick=now;MaintLog.tick(s,now,System.currentTimeMillis());
+        clutchTick(s,st,now);
         int starts=MaintLog.total().starts;Telemetry.Sample odo=s[Telemetry.ODOMETER];
         if(starts==maintCheckedStarts||!odo.valid||!(odo.value>0))return null;
         maintCheckedStarts=starts;
