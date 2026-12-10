@@ -18,6 +18,7 @@
 앨범 아트 · 테마 색은 재생 바 · 키 · 패널에만 | Art or theme color on bar, keys, panel only
 플로팅 가사도 흰 글씨 | Floating lyrics in white too
 설정 이름: 가사 색 → 음악 화면 색 | Setting renamed: Lyrics color → Music color
+정비: 냉간 시동은 유온 기준 | Maintenance: cold starts by oil temp
 
 [car test-1210g] 2026-12-10
 네온 드라이브: 주행 모드 따라 색 · 효과 (원작) | Neon Drive: colors and effects by drive mode (upstream)

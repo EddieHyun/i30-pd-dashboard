@@ -48,6 +48,15 @@ public final class MaintLogTest {
 
         reset();run(s(900,0,2,25),300,false);u=MaintLog.sinceOil();
         check(u.coldStarts==1,"coolant 25 °C at the start: a cold start");close((float)u.idleS,300,2,"5 min idle");
+        // 냉간 시동 by the oil temperature first (owner 12-10), the coolant when no oil reading comes in OIL_WAIT_MS
+        reset();run(s(900,0,1,30,2,60),60,false);check(MaintLog.sinceOil().coldStarts==1,"oil 30 °C, coolant 60 °C: cold by the oil");
+        reset();run(s(900,0,1,70,2,25),60,false);check(MaintLog.sinceOil().coldStarts==0,"oil 70 °C, coolant 25 °C: warm by the oil");
+        reset();run(s(900,0,2,25),5,false);check(MaintLog.sinceOil().coldStarts==0,"no oil yet at 5 s: not judged");
+        run(s(900,0,2,25),10,false);check(MaintLog.sinceOil().coldStarts==1,"no oil in 10 s: the coolant 25 °C");
+        reset();run(s(900,0,2,25),3,false);run(s(900,0,1,60,2,25),60,false);check(MaintLog.sinceOil().coldStarts==0,"oil 60 °C late (3 s): warm, not the cold coolant");
+        reset();run(s(900,0,2,25),3,false);run(s(900,0,1,20,2,25),600,false);check(MaintLog.sinceOil().coldStarts==1,"oil 20 °C late: one cold start, counted once");
+        run(s(0,0),200,false);run(s(900,0,1,50,2,30),60,false);u=MaintLog.sinceOil();   // a restart: the coolant cooled, the oil still warm
+        check(u.starts==2&&u.coldStarts==1,"restart with cold coolant, warm oil: not cold ("+u.starts+"/"+u.coldStarts+")");
 
         reset();float[] t={180,210,190,205};
         for(float c:t)run(s(2000,40,Telemetry.CLUTCH_ODD,c),2,false);
