@@ -55,7 +55,11 @@ final class FloatPane {
     private LinearLayout body;private int laid=Integer.MIN_VALUE,base;
     /** What the open tab's rows depend on: a change of it lays the tab out again (가사 rows only for the 가사 shape, the colour
      *  tiles only while 계기판 따라 is off, one tile per cell). */
-    private int layoutKey(){return ((tab*2+(shape()==FloatPanel.LYRICS?1:0))*2+(get("float_skin")<0?1:0))*16+FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count")));}
+    private int layoutKey(){com.veloster.vehicle.VehicleProfile pr=a.remote.model.profile();
+        return ((((tab*2+(shape()==FloatPanel.LYRICS?1:0))*2+(get("float_skin")<0?1:0))*16+FloatPanel.used(shape(),FloatPanel.fitCount(shape(),get("float_count"))))*8+cell)*16+grp
+            +(pr.fuel.ordinal()*3+pr.trans.ordinal())*1000003;}   // 칸 값: the cell, its open group and the car's groups (a diesel's DPF, a 6MT's clutch)
+    /** 칸 값's open group (an index into FloatPanel.groups, as the car's chooser tabs); -1: the group of the cell's value. */
+    private int grp=-1;
 
     /** The whole group: the preview, the tabs, the open tab's controls, laid out for land(scape). */
     View build(boolean land){
@@ -143,10 +147,17 @@ final class FloatPane {
                 g.save();g.translate((w-FloatPanel.width(FloatPanel.CARD,1,1)*k)/2,(h-FloatPanel.height(FloatPanel.CARD,1,1)*k)/2);g.scale(k,k);
                 FloatPanel.drawCell(g,FloatPanel.CARD,1,FloatPanel.example(),sig,FloatPanel.graphs[i],i,0);g.restore();}
             int key(){int k=get("float_skin")*31+get("float_dn");for(int i=0;i<FloatSettings.MAX_CELLS;i++)k=k*31+get("float_cell_"+i)*7+get("float_graph_"+i);return k;}
-            void tap(int i){cell=i;sync();}});
-        cells.addView(new Chips(0,104){String dotKey(){return "float_cell_"+cell;}String[] names(){return FloatSettings.row("float_cell_0").names;}
-            int value(){return FloatSettings.row("float_cell_"+cell).index(get("float_cell_"+cell));}
-            void pick(int i){put("float_cell_"+cell,FloatSettings.row("float_cell_"+cell).value(i));}});
+            void tap(int i){cell=i;grp=-1;sync();}});
+        // the values as the car's chooser has them (owner 12-10: every reading and 계산 값, by group), 자동 first in each group
+        com.veloster.vehicle.VehicleProfile pr=a.remote.model.profile();final int[] gs=FloatPanel.groups(pr);
+        if(grp<0||grp>=gs.length){int want=FloatPanel.groupOf(get("float_cell_"+cell));grp=0;for(int t=0;t<gs.length;t++)if(gs[t]==want)grp=t;}
+        final int[] vs=gs.length==0?new int[0]:FloatPanel.group(gs[grp],pr);
+        cells.addView(new Chips(0,104){String[] names(){String[] o=new String[gs.length];for(int i=0;i<o.length;i++)o[i]=com.veloster.vehicle.Tiles.GROUPS[gs[i]];return o;}
+            int value(){return grp;}void pick(int i){grp=i;sync();}});
+        cells.addView(new Chips(0,104){String dotKey(){return "float_cell_"+cell;}
+            String[] names(){String[] o=new String[vs.length+1];o[0]="자동";for(int i=0;i<vs.length;i++)o[i+1]=FloatPanel.name(vs[i]);return o;}
+            int value(){int v=get("float_cell_"+cell);if(v<0)return 0;for(int i=0;i<vs.length;i++)if(vs[i]==v)return i+1;return -1;}
+            void pick(int i){put("float_cell_"+cell,i==0?-1:vs[i-1]);}});
         cells.addView(new Chips(4,0){String dotKey(){return "float_graph_"+cell;}String[] names(){return FloatPanel.GRAPH_NAMES;}int value(){SoundSheet.onPanel(d());return FloatPanel.graphsUsed()?get("float_graph_"+cell):-1;}
             boolean dim(){SoundSheet.onPanel(d());return !FloatPanel.graphsUsed();}void pick(int i){if(!dim())put("float_graph_"+cell,i);}});
     }

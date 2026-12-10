@@ -84,6 +84,12 @@ final class EcoCluster extends ClusterKit {
     }
     private boolean regen(){return prof.fuel==VehicleProfile.Fuel.DIESEL&&s[Telemetry.DPF_REGEN].valid&&s[Telemetry.DPF_REGEN].value>0;}
     private static int money(VehicleProfile p){return (int)(litres*price(p)/10)*10;}
+    /** The trip for the floating window's 계산 값 (main thread, as tick; owner 12-10): km/L over the last ~3 s (∞ on a fuel cut,
+     *  NaN standing), over the trip, the km and the money; NaN until this trip has used fuel or moved. */
+    static float nowKmL(){return wF>1e-6f?wD/wF:wD>1e-4f?Float.POSITIVE_INFINITY:Float.NaN;}
+    static float tripKmL(){return litres>0.002f?km/litres:Float.NaN;}
+    static float tripKm(){return km>0||litres>0?km:Float.NaN;}
+    static float cost(VehicleProfile p){return litres>0&&p!=null?money(p):Float.NaN;}
 
     // ---- animation state (draw only) ----
     private static volatile boolean resync=true;

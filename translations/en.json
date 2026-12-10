@@ -2610,5 +2610,11 @@
   "연결 · 주행 기록": "Connection · Drive log",
   "차로 보내는 설정": "Sent to the car",
   "화면 · 밤": "Screen · Night",
-  "안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀": "Anti-aliasing · smoother edges · more battery"
+  "안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀": "Anti-aliasing · smoother edges · more battery",
+  "트립 연비": "Trip economy",
+  "트립 거리": "Trip distance",
+  "트립 연료비": "Trip fuel cost",
+  "코너 최저 속도": "Corner min speed",
+  "코너 최대 G": "Corner max G",
+  "제로백": "0-100"
 }

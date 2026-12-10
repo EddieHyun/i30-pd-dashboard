@@ -1991,6 +1991,7 @@ public final class UiText {
         EN.put("정한 속도를 넘는 동안 반복해서 울림 (AE86 같은 옛 일본차) · 엔진 사운드와 별개","Rings again and again while over the set speed (like the AE86 and other old Japanese cars) · separate from the engine sound");
         EN.put("제동","Braking");
         EN.put("제동 (ABS/ESC)","Brakes (ABS/ESC)");
+        EN.put("제로백","0-100");
         EN.put("제어기 · 출력 회로","Control module · output circuits");
         EN.put("제어기 간 통신 링크 이상","Communication link fault between control modules");
         EN.put("제어기 내부(하드웨어) 고장","Control unit internal (hardware) failure");
@@ -2346,6 +2347,8 @@ public final class UiText {
         EN.put("켠 페이지 1개 이상 필요","At least one page on");
         EN.put("켬","On");
         EN.put("켬 (☆ 원래 기능 없음)","On (☆ had no function)");
+        EN.put("코너 최대 G","Corner max G");
+        EN.put("코너 최저 속도","Corner min speed");
         EN.put("코드 없음","No codes");
         EN.put("코리아 인터내셔널 서킷","Korea International Circuit");
         EN.put("코스","Course");
@@ -2427,6 +2430,9 @@ public final class UiText {
         EN.put("트랙·서킷 전용 · 속도 곡선 0~12초","Track use only · speed 0-12 s");
         EN.put("트렁크","Trunk");
         EN.put("트렁크 열림","Trunk open");
+        EN.put("트립 거리","Trip distance");
+        EN.put("트립 연료비","Trip fuel cost");
+        EN.put("트립 연비","Trip economy");
         EN.put("트립 평균","Trip average");
         EN.put("트립 평균 ","Trip average ");
         EN.put("트윈 서클","Twin circles");

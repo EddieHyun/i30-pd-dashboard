@@ -22,10 +22,30 @@ public final class FloatSettings {
     static final String[] CAM_NAMES={"끔","1번 칸","2번 칸","3번 칸","4번 칸","5번 칸","6번 칸","맨 아래 칸"};
     /** 배율 (%): FloatPanel.SCALE_MIN, SCALE_MAX, SCALE_STEP. */
     public static final int SCALE_MIN=80,SCALE_MAX=150,SCALE_STEP=10;
-    /** A cell's choices: -1 자동, FloatPanel.CHOICES, then the tyre pressure / temperature and DCT pseudo values. */
-    static final int[] CELL_VALS={-1,Telemetry.BOOST,2,Telemetry.INTAKE,Telemetry.BAT_VOLTAGE,9,7,0,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL,
-        Telemetry.ENGINE_LOAD,Telemetry.POWER,Telemetry.TORQUE,10,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN,Telemetry.DPF_SOOT,Telemetry.DPF_TEMP,2000,2001,2002};
-    static final String[] CELL_NAMES={"자동","부스트","냉각수","흡기","배터리","페달","속도","RPM","외기온","연료","엔진 부하","출력","토크","브레이크","클러치 홀수","클러치 짝수","DPF 포집","DPF 온도","타이어 공기압","타이어 온도","DCT 클러치"};
+    /** FloatPanel.CHOICES with their short names: the 가사 막대's list, and the first of a cell's. */
+    static final int[] CHOICE_VALS={Telemetry.BOOST,2,Telemetry.INTAKE,Telemetry.BAT_VOLTAGE,9,7,0,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL,
+        Telemetry.ENGINE_LOAD,Telemetry.POWER,Telemetry.TORQUE,10,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN,Telemetry.DPF_SOOT,Telemetry.DPF_TEMP};
+    static final String[] CHOICE_NAMES={"부스트","냉각수","흡기","배터리","페달","속도","RPM","외기온","연료","엔진 부하","출력","토크","브레이크","클러치 홀수","클러치 짝수","DPF 포집","DPF 온도"};
+    /** 계산 값 (owner 12-10): what the dashboard works out itself, not one Telemetry signal: the 에코 screen's trip (economy over
+     *  the last ~3 s and the trip, distance, fuel cost) and the drive's records (the last corner, the last 0-100). Saved like a
+     *  signal; FloatPanel draws them. */
+    public static final int ECO_NOW=2004,ECO_TRIP=2005,TRIP_KM=2006,FUEL_COST=2007,CORNER_SPEED=2008,CORNER_G=2009,ZERO100=2010;
+    public static final int[] CALC={ECO_NOW,ECO_TRIP,TRIP_KM,FUEL_COST,CORNER_SPEED,CORNER_G,ZERO100};
+    public static final String[] CALC_NAMES={"순간 연비","트립 연비","트립 거리","트립 연료비","코너 최저 속도","코너 최대 G","제로백"};
+    public static boolean calc(int s){return s>=ECO_NOW&&s<=ZERO100;}
+    public static String calcName(int s){return calc(s)?CALC_NAMES[s-ECO_NOW]:null;}
+    /** A cell's choices (what the car takes from the phone): -1 자동, CHOICE_VALS, every other Telemetry signal (the car's
+     *  chooser offers them by group, FloatPanel.group), the tyre pressure / temperature and DCT values, then CALC. */
+    static final int[] CELL_VALS;static final String[] CELL_NAMES;
+    static{
+        int n=Telemetry.LABELS.length,k=0;int[] v=new int[1+n+3+CALC.length];String[] m=new String[v.length];
+        v[k]=-1;m[k++]="자동";
+        for(int i=0;i<CHOICE_VALS.length;i++){v[k]=CHOICE_VALS[i];m[k++]=CHOICE_NAMES[i];}
+        for(int i=0;i<n;i++){boolean in=false;for(int c:CHOICE_VALS)in|=c==i;if(!in){v[k]=i;m[k++]=Telemetry.LABELS[i];}}
+        v[k]=2000;m[k++]="타이어 공기압";v[k]=2001;m[k++]="타이어 온도";v[k]=2002;m[k++]="DCT 클러치";
+        for(int i=0;i<CALC.length;i++){v[k]=CALC[i];m[k++]=CALC_NAMES[i];}
+        CELL_VALS=v;CELL_NAMES=m;
+    }
     public static final SoundSettings.Row[] ROWS;
     static{
         java.util.List<SoundSettings.Row> l=new java.util.ArrayList<SoundSettings.Row>();
@@ -37,7 +57,7 @@ public final class FloatSettings {
         l.add(c("float_skin","색감",LOOKS,new int[]{-1,0},-1));l.add(c("float_dn","낮·밤",DN,null,2));
         l.add(c("float_skin_day","낮 색",SKINS,null,WHITE));l.add(c("float_skin_night","밤 색",SKINS,null,0));
         l.add(b("float_music_strip","음악 띠",0));if(SettingsLayout.POWER_ON)l.add(b("float_power_strip","파워 밴드 띠",0));
-        l.add(c("float_lyric_bar","가사 막대",java.util.Arrays.copyOfRange(CELL_NAMES,1,CELL_NAMES.length-3),java.util.Arrays.copyOfRange(CELL_VALS,1,CELL_VALS.length-3),0));   // FloatPanel.lyricBar: CHOICES (no 자동, no pseudo), RPM
+        l.add(c("float_lyric_bar","가사 막대",CHOICE_NAMES,CHOICE_VALS,0));   // FloatPanel.lyricBar: CHOICES (no 자동, no pseudo), RPM
         l.add(c("float_lyric_size","가사 글씨",SIZES,null,1));   // FloatPanel.lyricSize: 작게 · 보통 · 크게 · 아주 크게 (owner 12-10)
         l.add(c("float_cam_slot","단속 표시 칸",CAM_NAMES,CAM_VALS,CAM_LAST));
         for(int k=0;k<MAX_CELLS;k++)l.add(c("float_cell_"+k,"칸 "+(k+1),CELL_NAMES,CELL_VALS,-1));

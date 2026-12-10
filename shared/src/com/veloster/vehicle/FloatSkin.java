@@ -31,7 +31,8 @@ final class FloatSkin extends ClusterKit {
         int qmW=-1;String qmV;}
     /** Short English names for the 8-bit font's narrow lines (the long ones only); the rest stay as they are. */
     private static final String[] SHORT={"TIRE PRESSURE","TIRES","TIRE TEMP","TIRE T","DCT CLUTCH","CLUTCH","ENGINE LOAD","LOAD","CLUTCH ODD","CL ODD","CLUTCH EVEN","CL EVEN",
-        "FUEL LEVEL","FUEL","OUTSIDE AIR","OUTSIDE","AMBIENT","OUTSIDE","BATTERY","BATT","DPF SOOT","SOOT","DPF TEMP","DPF T","DPF TEMPERATURE","DPF T","BATTERY VOLTAGE","BATT","COOLANT","COOLANT","AVG FUEL","AVG","RANGE","RANGE"};
+        "FUEL LEVEL","FUEL","OUTSIDE AIR","OUTSIDE","AMBIENT","OUTSIDE","BATTERY","BATT","DPF SOOT","SOOT","DPF TEMP","DPF T","DPF TEMPERATURE","DPF T","BATTERY VOLTAGE","BATT","COOLANT","COOLANT","AVG FUEL","AVG","RANGE","RANGE",
+        "INSTANT ECONOMY","ECON","TRIP ECONOMY","TRIP ECON","TRIP DISTANCE","TRIP","TRIP FUEL COST","COST","CORNER MIN SPEED","CORNER V","CORNER MAX G","CORNER G"};
     /** en, or its short form from SHORT (no new string). */
     static String shortEn(String en){for(int i=0;i<SHORT.length;i+=2)if(SHORT[i].equals(en))return SHORT[i+1];return en;}
     static final Cell CELL=new Cell();
