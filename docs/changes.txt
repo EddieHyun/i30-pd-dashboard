@@ -190,6 +190,13 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.62] 2026-12-10
+기록 재생 바: 끌어서 원하는 시점으로 · 일시정지 · 배속 | Replay bar: drag to any moment, pause, speed
+재생 위치 / 길이 · 기록 당시 시각 · 용량 | Position / length, time recorded, size
+재생 엔진음 켬 · 끔 | Engine sound on replay, on or off
+기록 목록 용량 · 합계, 기록 시작은 차 연결 때만 | Recording sizes and total; recording needs the car
+재생 중에도 업데이트 · 설정 (실제 차속만 봄) | Updates and settings during a replay (real speed only)
+
 [phone 0.61] 2026-12-10
 업데이트 화면: 새 버전 확인 · 속도 측정 맨 위, 접기 없음 | Update screen: checks and speed test on top, never folded
 속도 측정 취소 | Speed test: cancel

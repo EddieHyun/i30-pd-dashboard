@@ -38,7 +38,7 @@ import java.util.Map;
 /** 세컨드 디스플레이: the dashboard's CarBtOut lines on a phone. Pages swiped left/right (Pages: the dashboard's own screens
  *  through PitRenderer, floating shapes, free tiles with an editor), shift lamp and per-value warnings, every drive kept
  *  (Recorder) and played back, night dimming, screen kept on, landscape and portrait (state kept: configChanges).
- *  Test path: --es replay <file in files/rec or files/> [--ef speed 2] [--ei page N] [--es orient land|port] [--ei shiftrpm R]
+ *  Test path: --es replay <file in files/rec or files/> [--ef speed 2] [--ez paused true] [--ei page N] [--es orient land|port] [--ei shiftrpm R]
  *  [--ez edit true] [--es night auto|day|night] plays the file in a loop instead of waiting for the head unit. */
 public final class MainActivity extends Activity {
     static final String TAG="SecondDisplay";
@@ -129,7 +129,7 @@ public final class MainActivity extends Activity {
         new Thread("bt-link"){public void run(){linkLoop();}}.start();
         String r=in.getStringExtra("replay");
         if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
-            replay(f,in.getFloatExtra("speed",1));}
+            replay(f,in.getFloatExtra("speed",1));replayPaused=in.getBooleanExtra("paused",false);}   // --ez paused true: 재생 바 shown, paused (the previews)
         feed(in);shots(in);open(in);carKeep(in);viewshot(in);
         updateIntent(in);checkUpdate(false,true);
         askStart();whatsNew(in);
@@ -252,7 +252,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
         pageExtra(in);board.pageChanged();
         if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
-        String r=in.getStringExtra("replay");if(r!=null)replay(new File(recDir,r),in.getFloatExtra("speed",1));
+        String r=in.getStringExtra("replay");if(r!=null){replay(new File(recDir,r),in.getFloatExtra("speed",1));replayPaused=in.getBooleanExtra("paused",false);}
         board.nightSet=false;applyScreen();
         feed(in);shots(in);open(in);carKeep(in);viewshot(in);
         updateIntent(in);
@@ -271,8 +271,8 @@ public final class MainActivity extends Activity {
     /** --ei page N: in the set --es orient names, else the one shown. */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");
         pageAt["port".equals(o)?1:"land".equals(o)?0:portrait?1:0]=in.getIntExtra("page",0);}
-    @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();}   // shown: 차 켜지면 자동 실행's note goes
-    @Override protected void onPause(){super.onPause();front=false;if(board!=null)board.carShown(false);}
+    @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();replaySound.sync();}   // shown: 차 켜지면 자동 실행's note goes
+    @Override protected void onPause(){super.onPause();front=false;if(board!=null)board.carShown(false);replaySound.sync();}   // 재생 엔진음 stops behind
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
     void immersive(){getWindow().getDecorView().setSystemUiVisibility(   // the window, not the page: 설정 hides the page (SettingsScreen)
         View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
@@ -439,7 +439,8 @@ public final class MainActivity extends Activity {
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
-        if(state&&record)carUp.up.stateLine(now);   // 차 업데이트 paces its parts by these gaps
+        if(state&&record){carUp.up.stateLine(now);   // 차 업데이트 paces its parts by these gaps
+            Double kmh=frame.values.get(Telemetry.LABELS[7]);liveKmh=kmh==null?Double.NaN:kmh;liveAt=now;}   // the car's speed (driving()): a replay's (record false) never
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
             if(DriveLog.live(record,test)){long wall=System.currentTimeMillis();   // the car's own drive: never a replay, the demo or the test path
                 tripDone(driveLog.feed(frame.values,wall));
@@ -493,21 +494,45 @@ public final class MainActivity extends Activity {
     }
     void send(String cmd){final Transport.Link l=link;final String c=cmd;if(l!=null)try{tx.execute(new Runnable(){public void run(){try{l.send(c);}catch(IOException e){/* the reader sees the drop */}}});}catch(java.util.concurrent.RejectedExecutionException e){/* closing (onDestroy) */}}
 
+    /** 재생 바 (ReplayBar, owner 12-10): the moment played (its line's time, ms), a seek asked (ms, -1: none), paused, held
+     *  (a finger on the bar: the thread waits as paused, showing each moment sought), the file's index (null while read). */
+    volatile long replayAt;final java.util.concurrent.atomic.AtomicLong replaySeek=new java.util.concurrent.atomic.AtomicLong(-1);
+    volatile boolean replayPaused,replayHold;volatile ReplaySeek replayIdx;
+    /** 재생 엔진음 (재생 바's button). */
+    final ReplaySound replaySound=new ReplaySound(this);
     void replay(final File f,float speed){
         if(link!=null){toast("차 연결 중 · 재생 불가");return;}
-        stopReplay();replayFile=f;replaySpeed=speed;
+        stopReplay();replayFile=f;replaySpeed=speed;replayPaused=false;replayHold=false;replaySeek.set(-1);replayAt=0;
+        new Thread("replay-index"){public void run(){try{long t0=SystemClock.uptimeMillis();ReplaySeek x=ReplaySeek.of(f);if(replayFile==f)replayIdx=x;
+            Log.i(TAG,"REPLAY index "+x.n+" points, "+f.length()/1024+" KB in "+(SystemClock.uptimeMillis()-t0)+" ms");}catch(IOException e){/* no seeking: it plays on */}}}.start();
         replayer=new Thread("replay"){public void run(){
             while(alive&&replayFile==f){
-                try{BufferedReader r=Recorder.reader(f);
-                    try{String l;long prev=-1;
-                        while(alive&&replayFile==f&&(l=r.readLine())!=null){long t=Recorder.time(l);
-                            if(t>0&&prev>0&&t>prev)SystemClock.sleep(Math.min(2000,(long)((t-prev)/replaySpeed)));else if(t<0)SystemClock.sleep((long)(100/replaySpeed));
-                            if(t>0)prev=t;handle(l,false);}}
-                    finally{r.close();}}
+                try{play(f);}
                 catch(IOException e){status="재생 파일 없음 · "+f;SystemClock.sleep(2000);}
                 if(!replayLoop)break;
             }}};
-        replayer.start();
+        replayer.start();replaySound.sync();
+    }
+    /** The file once from the start, or from where a seek puts it (the labels line in force fed first); returns at its end. */
+    private void play(File f)throws IOException{
+        BufferedReader r=ReplaySeek.open(f,0);
+        try{long prev=-1,fedAt=0;boolean jump=true;String last=null;   // jump: the start or a seek: lines without waiting up to the first state line (paused too)
+            while(alive&&replayFile==f){
+                ReplaySeek ix=replayIdx;
+                if(ix!=null&&replaySeek.get()>=0){int i=ix.find(replaySeek.getAndSet(-1));r.close();
+                    if(ix.labels(i)>=0){BufferedReader q=ReplaySeek.open(f,ix.labels(i));try{String l=q.readLine();if(l!=null)handle(l,false);}finally{q.close();}}
+                    r=ReplaySeek.open(f,ix.offset(i));prev=-1;jump=true;replayAt=ix.time(i);traces.clear();continue;}   // the graphs' last minute was another moment
+                if((replayPaused||replayHold)&&!jump){long now=SystemClock.uptimeMillis();   // paused: the moment held, fed again so the screen does not go grey (연결 끊김)
+                    if(last!=null&&now-fedAt>=500){fedAt=now;handle(last,false);}SystemClock.sleep(30);continue;}
+                String l=r.readLine();if(l==null)return;
+                long t=Recorder.time(l);
+                if(!jump){long d=t>0&&prev>0&&t>prev?Math.min(2000,(long)((t-prev)/replaySpeed)):t<0?(long)(100/replaySpeed):0,end=SystemClock.uptimeMillis()+d;
+                    for(long left=d;left>0&&alive&&replayFile==f&&replaySeek.get()<0&&!replayPaused&&!replayHold;left=end-SystemClock.uptimeMillis())SystemClock.sleep(Math.min(50,left));   // a seek or a pause cuts the wait
+                    if(replaySeek.get()>=0&&replayIdx!=null)continue;}   // the seek first: this line was before it
+                if(t>0){prev=t;replayAt=t;}
+                handle(l,false);
+                if(frame.kind==Frame.STATE){last=l;jump=false;}}}   // the moment sought is on screen
+        finally{r.close();}
     }
     // ---- 데모 주행 (DemoDrive): played as a replay, so nothing of it is kept ----
     static final File DEMO=new File("demo");
@@ -519,7 +544,7 @@ public final class MainActivity extends Activity {
             for(long due=t0;alive&&replayFile==DEMO;){handle(d.line((SystemClock.uptimeMillis()-t0)/1000.0),false);due+=81;SystemClock.sleep(Math.max(0,due-SystemClock.uptimeMillis()));}}};   // the car's pace: one line a hscan chunk (81 ms, ~12 Hz)
         replayer.start();
     }
-    void stopReplay(){replayFile=null;Thread t=replayer;replayer=null;if(t!=null)t.interrupt();}
+    void stopReplay(){replayFile=null;replayIdx=null;replayPaused=false;replayHold=false;Thread t=replayer;replayer=null;if(t!=null)t.interrupt();replaySound.sync();}
 
     // ---- pages ----
     File pagesFile(){return new File(getFilesDir(),"pages.json");}
@@ -571,7 +596,8 @@ public final class MainActivity extends Activity {
         final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
         if(p.type==Pages.FREE){items.add("칸 편집");acts.add(new Runnable(){public void run(){board.editing=true;}});}   // pages: the top bar's ☷ (Board.listOpen)
         items.add("## 주행 기록");acts.add(null);
-        items.add(recorder.on()?"기록 중지":"기록 시작");acts.add(new Runnable(){public void run(){if(recorder.on())stopRec(true);else startRec();}});
+        if(recorder.on()||link!=null){items.add(recorder.on()?"기록 중지":"기록 시작");acts.add(new Runnable(){public void run(){if(recorder.on())stopRec(true);else startRec();}});}
+        else{items.add("⊘ 기록 시작: 차 연결 필요");acts.add(null);}   // owner 12-10: only the car's lines go in a recording
         items.add("기록 목록");acts.add(new Runnable(){public void run(){records();}});
         items.add(demoOn()?"데모 중지":"데모 주행");acts.add(new Runnable(){public void run(){if(demoOn())stopReplay();else demo();}});
         if(replayFile!=null&&!demoOn()){items.add("재생 중지");acts.add(new Runnable(){public void run(){stopReplay();}});
@@ -751,8 +777,8 @@ public final class MainActivity extends Activity {
     void records(){
         final List<File> l=Recorder.list(recDir);
         if(l.isEmpty()){toast("기록 없음 ("+recDir+")");return;}
-        String[] n=new String[l.size()];for(int i=0;i<n.length;i++)n[i]=Recorder.describe(l.get(i))+(l.get(i).equals(recorder.current())&&recorder.on()?" · 기록 중":"");
-        dlg("주행 기록: "+l.size()).setItems(n,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){recordActions(l.get(w));}}).show();
+        String[] n=new String[l.size()];long all=0;for(int i=0;i<n.length;i++){n[i]=Recorder.describe(l.get(i))+(l.get(i).equals(recorder.current())&&recorder.on()?" · 기록 중":"");all+=l.get(i).length();}
+        dlg("주행 기록: "+l.size()).setMessage("합계 "+Recorder.size(all)).setItems(n,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){recordActions(l.get(w));}}).show();
     }
     void recordActions(final File f){
         dlg(Recorder.describe(f)).setItems(new String[]{"재생 1×","재생 2×","재생 4×","CSV 내보내기 (공유)","삭제"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
@@ -1100,7 +1126,10 @@ public final class MainActivity extends Activity {
         String sha=prefs.getString("upd_sha",null),apk=prefs.getString("upd_apk",null);if(sha==null||apk==null)return null;
         if(!Update.base(phoneTest()).equals(prefs.getString("upd_base",Update.TEST)))return null;   // another channel's json (builds before the channel row: phone-test)
         Update.Info u=new Update.Info(prefs.getInt("upd_code",0),prefs.getString("upd_name","?"),sha,apk,Update.base(phoneTest()));return Update.newer(myCode(),u)?u:null;}
-    boolean driving(){return Update.driving(fresh(),values.get(Telemetry.LABELS[7]));}
+    /** The car moving, from its own lines only (a replay's values never lock: owner 12-10). */
+    boolean driving(){return Update.driving(liveAt,liveKmh,SystemClock.uptimeMillis());}
+    /** The connected car's speed and when its last state line came (uptime), set by handle() from the car's lines only. */
+    volatile double liveKmh=Double.NaN;volatile long liveAt;
     boolean online(){try{android.net.NetworkInfo n=((android.net.ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();return n!=null&&n.isConnected();}catch(RuntimeException e){return true;}}
     /** 오프라인 · 마지막 확인 MM-dd HH:mm (t: the last check, 0 none). */
     static String offlineSince(long t){return "오프라인"+(t>0?" · 마지막 확인 "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t)):"");}
@@ -1141,7 +1170,7 @@ public final class MainActivity extends Activity {
     volatile int updPct=-1;private final java.util.concurrent.atomic.AtomicBoolean updCancel=new java.util.concurrent.atomic.AtomicBoolean();
     /** Downloaded and checked, its installer screen still to open (prefs upd_pending, a process killed meanwhile too): when
      *  this app is in front again and, Android 8+, allowed to install (이 출처 허용). */
-    private File updPending;private boolean front;
+    private File updPending;volatile boolean front;
     /** The phone card's one button (owner 12-10): 받기 (progress in the card, 취소) → sha256 check → the installer screen.
      *  It stopped and went on only after the app was killed (owner 12-10): the installer started when the download ended
      *  with this app behind (Android 10+ drops an activity started from the background) or before 이 출처 허용 was on (the

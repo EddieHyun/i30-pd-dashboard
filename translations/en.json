@@ -515,6 +515,8 @@
   "풀부하에서 점화가 기준선보다": "Spark later than the full-load line",
   "할증": "Night",
   "합계": "Total",
+  "오전": "AM",
+  "오후": "PM",
   "합성 G": "Combined G",
   "현재 ": "Now ",
   "호출": "Call",

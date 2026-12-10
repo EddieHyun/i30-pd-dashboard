@@ -46,11 +46,13 @@ final class Board extends View {
     float listScroll;private final android.widget.OverScroller listFling;
     @Override public void computeScroll(){if(listOpen&&listFling.computeScrollOffset()){listScroll=listFling.getCurrY();postInvalidateOnAnimation();}}private java.util.List<Pages.Page> others=new java.util.ArrayList<Pages.Page>();
     private final GestureDetector gestures;private float dp;
+    /** 재생 바: over the page's foot while a recording plays (ReplayBar). */
+    final ReplayBar replayBar;
     private int rate,lastLines;private long rateAt;
     private final long[] gt=new long[Trace.N];private final float[] gv=new float[Trace.N];
 
     Board(MainActivity a){
-        super(a);this.a=a;dp=getResources().getDisplayMetrics().density;listFling=new android.widget.OverScroller(a);setBackgroundColor(0xff000000);
+        super(a);this.a=a;replayBar=new ReplayBar(a);dp=getResources().getDisplayMetrics().density;listFling=new android.widget.OverScroller(a);setBackgroundColor(0xff000000);
         gestures=new GestureDetector(a,new GestureDetector.SimpleOnGestureListener(){
             @Override public boolean onDown(MotionEvent e){listFling.forceFinished(true);return true;}
             @Override public boolean onFling(MotionEvent e1,MotionEvent e2,float vx,float vy){
@@ -139,7 +141,7 @@ final class Board extends View {
     private int drawnLines=-1;private volatile boolean asleep;
     private boolean busy(long now){
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
-        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)|(listOpen&&thumbWant!=null&&!touching?512:0)
+        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)|(listOpen&&thumbWant!=null&&!touching?512:0)|(!listOpen&&replayBar.busy(now)?1024:0)
             |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.NEON_DRIVE&&a.fresh()?256:0);   // 네온 드라이브: the road and the scenery move on their own
         if(listOpen&&!editing)why&=~(1|2|16|256);   // ☷ covers the page: a car line no longer redraws page and list (12 a second), the list's own changes do
         frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll+" draw avg "+(frames>0?drawNs/frames/1000/1000f:0)+" max "+drawMax/1000/1000f+" ms");frames=0;whyAll=0;frameAt=now;drawNs=0;drawMax=0;}
@@ -192,6 +194,7 @@ final class Board extends View {
                 if(frameLog)android.util.Log.i("sdthumb","thumb "+thumbWant.type+"/"+thumbWant.screen+" "+(System.nanoTime()-t1)/100000/10f+" ms, kept "+thumbCache.size()+" "+thumbCache.bytes()/1024+" KB");}
             else if(thumbWant==null&&listAt>0){if(frameLog)android.util.Log.i("sdthumb","all shown "+(now-listAt)+" ms");listAt=0;}}   // --ez frame_log true: each preview's time, and the list's from the first made to the last
         chrome(c,w,h,now);
+        if(!listOpen&&!editing&&!shooting)replayBar.draw(c,w,h,dp,now);
     }
 
     // ---- ☷'s previews (owner 2026-12-10): each page drawn once, small, by the same code as on screen (the car's last values,
@@ -656,7 +659,7 @@ final class Board extends View {
         fillInfo(now);
         com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);
         List<Pages.Page> L=a.list();int n=Pages.onCount(L);float fade=1-Math.max(0,Math.min(1,(now-dotsAt-2000)/500f));   // a dot for each page on (the turns' pages)
-        if(n>1&&!editing&&fade>0){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.peek!=null?-1:a.page();
+        if(n>1&&!editing&&fade>0&&replayBar.alpha(now)<=0){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.peek!=null?-1:a.page();
             for(int i=0,j=0;i<L.size();i++){if(L.get(i).off)continue;p.setColor(i==pg?0xffffff|Math.round(255*fade)<<24:0xffffff|Math.round(0x60*fade)<<24);c.drawCircle(x0+j*gap,h-8*dp,(i==pg?4:3)*dp,p);j++;}}
     }
     private boolean menuHit(float x,float y){return com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
@@ -667,6 +670,7 @@ final class Board extends View {
     @Override public boolean onTouchEvent(MotionEvent e){
         Pages.Page pg=a.current();int act=e.getActionMasked();touching=act!=MotionEvent.ACTION_UP&&act!=MotionEvent.ACTION_CANCEL;if(!touching&&listOpen)invalidate();   // ☷: previews wait for the finger
         if(listOpen&&listEdit&&dragTouch(e))return true;
+        if(!listOpen&&!editing){boolean took=replayBar.touch(e,SystemClock.uptimeMillis());if(took||act==MotionEvent.ACTION_DOWN&&a.replayFile!=null)invalidate();if(took)return true;}   // 재생 바: its own touches; any other brings it up
         if(onReport()&&!listOpen){float y=e.getY()-bar();float[] L=report.list;   // the drive list scrolls up and down; sideways still turns the page
             switch(e.getActionMasked()){
                 case MotionEvent.ACTION_DOWN:scrolling=false;scrollY0=e.getY();scroll0=report.scroll;break;

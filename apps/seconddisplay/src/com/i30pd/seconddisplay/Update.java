@@ -43,6 +43,9 @@ final class Update {
     static boolean newer(int have,Info in){return in!=null&&in.code>have;}
     /** The install screen waits while the car moves: speed > 0 from a live link (stale or no car: not driving). */
     static boolean driving(boolean fresh,Double speed){return fresh&&speed!=null&&speed>0;}
+    /** The same from the car's own lines only (MainActivity.liveKmh, owner 12-10): a replay's speed (a recording at 100 km/h
+     *  on a parked phone) never locks anything; the car's line older than 2 s: not driving. */
+    static boolean driving(long liveAt,double liveKmh,long now){return driving(liveAt>0&&now-liveAt<2000,Double.isNaN(liveKmh)?null:liveKmh);}
 
     interface Progress{void at(int percent);}
     /** GET into memory, at most max bytes (phone.json). */
