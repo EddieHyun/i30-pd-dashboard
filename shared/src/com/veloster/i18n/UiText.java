@@ -299,6 +299,7 @@ public final class UiText {
         EN.put("☆ 설정 안 됨 · 이 내비 미지원일 수 있음","☆ not set · this navi may not support it");
         EN.put("☆ 원래 기능으로 되돌림","☆ back to its own function");
         EN.put("☆ 짧게 → 계기판","☆ short press → dashboard");
+        EN.put("✓ 적용됨","✓ Applied");
         EN.put("가로","Landscape");
         EN.put("가로 띠","Bar");
         EN.put("가로 막대","Row bars");
@@ -860,7 +861,9 @@ public final class UiText {
         EN.put("마지막 교환 시점을 넣으면","and enter its last change:");
         EN.put("마지막 런","Last run");
         EN.put("마지막 보충","Last top-up");
+        EN.put("마지막 적용","Last applied");
         EN.put("마지막 조회","Last read");
+        EN.put("마지막 차","Last car");
         EN.put("마지막 확인","last check");
         EN.put("마찰 토크","Friction torque");
         EN.put("마찰원","Friction circle");
@@ -924,9 +927,11 @@ public final class UiText {
         EN.put("바꾼 값 · 받은 값으로 그림","Your changes · drawn with live values");
         EN.put("바꾼 값으로 폰에서 재생","Plays on the phone with your changes");
         EN.put("바꾼 것","changed");
+        EN.put("바꾼 뒤","Changed");
         EN.put("바꾼 순정 설정","Changed factory settings");
         EN.put("바꿀 수 있는 순정 설정 · 지금 실제 값 · [되돌리기] = 순정 값","Stock settings this app can change · live values · [Restore] = stock value");
         EN.put("바뀌는 것","Changes");
+        EN.put("바뀜","Changed");
         EN.put("바디 (BCM)","Body (BCM)");
         EN.put("바디 (에어백 · 공조 · 편의장치)","Body (airbags · climate control · convenience features)");
         EN.put("바디 제어기(BCM)와 통신 끊김","Lost communication with body control module (BCM)");
@@ -1388,6 +1393,7 @@ public final class UiText {
         EN.put("신호 허용 범위 미만","Signal below allowable range");
         EN.put("신호 허용 범위 초과","Signal above allowable range");
         EN.put("실시간","Live");
+        EN.put("실시간 값","Live values");
         EN.put("실제","Actual");
         EN.put("실제 속도로 표시","Show the true speed");
         EN.put("실차 시험 때 남은 trace·CSV·오류 로그 · 설정·기록·내비 백업은 그대로","Traces, CSVs and error logs left by car tests · settings, records and navi backups stay");
@@ -1535,9 +1541,11 @@ public final class UiText {
         EN.put("연결 시 기록","Record on connect");
         EN.put("연결 시 이어서 보내기","resumes when connected");
         EN.put("연결 시 재전송","resent when connected");
+        EN.put("연결 시 적용 가능","Apply when connected");
         EN.put("연결 시 전송","Sent on connect");
         EN.put("연결 안 됨","Not connected");
         EN.put("연결 안내","Connection guide");
+        EN.put("연결 없음","Not connected");
         EN.put("연결 점검","Connections");
         EN.put("연결 중","Connecting");
         EN.put("연결 후 주행 시 자동 생성","Appears after a connected drive");
@@ -1886,6 +1894,7 @@ public final class UiText {
         EN.put("저항 범위 벗어남","Resistance out of range");
         EN.put("적용","Apply");
         EN.put("적용 → 재부팅 뒤 반영","Apply → shows after a reboot");
+        EN.put("적용됨","Applied");
         EN.put("적용됨 · 폰 값","Applied · the phone's value");
         EN.put("적용할 수 없는 글꼴","This font cannot be applied");
         EN.put("적음","Less");
@@ -1901,8 +1910,10 @@ public final class UiText {
         EN.put("전방 충돌 기록 (에어백 1단 전개) — 에어백 제어기 교환 필요","Frontal crash recorded (airbag stage 1 deployed) — airbag control unit must be replaced");
         EN.put("전방 충돌 기록 (에어백 전체 전개) — 에어백 제어기 교환 필요","Frontal crash recorded (airbag fully deployed) — airbag control unit must be replaced");
         EN.put("전북","Jeonbuk");
+        EN.put("전송","Send");
         EN.put("전송 대기","Queued");
         EN.put("전송 안 됨","Not sent");
+        EN.put("전송 중","Sending");
         EN.put("전송됨","Sent");
         EN.put("전송됨 · 정차 시 적용","Sent · applied when stopped");
         EN.put("전압","Volt");
@@ -2084,6 +2095,7 @@ public final class UiText {
         EN.put("지금 재부팅","Reboot now");
         EN.put("지금 조회","Read now");
         EN.put("지금 주행거리보다 큼","More than the current odometer");
+        EN.put("지금 차","Car now");
         EN.put("지금 챙길 것","Due now");
         EN.put("지금 확인","Check now");
         EN.put("지금은 연료를 안 씁니다","No fuel being used");
@@ -2120,6 +2132,7 @@ public final class UiText {
         EN.put("차 i30pd_bt_out ← BT 주소","Car i30pd_bt_out ← BT address");
         EN.put("차 · 번호판","Car · plate");
         EN.put("차 값","Car values");
+        EN.put("차 값 받기 전 · 기본값 표시","Before car values · showing defaults");
         EN.put("차 값 받는 중","Receiving car values");
         EN.put("차 값 받음","Car values received");
         EN.put("차 값 없음","No car values");
@@ -2151,6 +2164,7 @@ public final class UiText {
         EN.put("차 확인","Car check");
         EN.put("차 확인 중","Car checking");
         EN.put("차가 멈춘 것을 확인하지 못했습니다. 정차한 뒤 다시 누르세요.","Could not see the car standing. Stop, then tap again.");
+        EN.put("차가 받음","Car received");
         EN.put("차고","Garage");
         EN.put("차량 계산값","From the car");
         EN.put("차량 색","Car colour");
@@ -2178,12 +2192,14 @@ public final class UiText {
         EN.put("차에 연결","Connect to car");
         EN.put("차에 연결 → 차에 설치 → 차 화면 확인","Connect → Install → Confirm on car");
         EN.put("차에 연결로 i30 페어링 후 켜기","Pair i30 in Connect to car, then turn on");
+        EN.put("차에 적용","Apply to car");
         EN.put("차에서 받기 안 됨","The car cannot receive");
         EN.put("차에서 받을 수 없음","The car cannot receive");
         EN.put("차에서 설치","Install in car");
         EN.put("차에서 패키지","car checks package");
         EN.put("차에서 확인 중","Car checking");
         EN.put("차에서는 알림 채널만 소리 남","In the car only the alert channel sounds");
+        EN.put("차와 같음","Same as car");
         EN.put("차와 동일","Same as car");
         EN.put("차임 소리","Chime sound");
         EN.put("차임 속도","Chime speed");

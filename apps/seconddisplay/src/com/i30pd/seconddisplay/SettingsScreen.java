@@ -33,6 +33,8 @@ final class SettingsScreen extends FrameLayout {
     private boolean land,built;
     private ScrollView pane;private LinearLayout rows;private List<String> shown=new ArrayList<String>();private List<Runnable> acts=new ArrayList<Runnable>();
     private final int[] scroll=new int[NAMES.length];
+    /** A group sent to the car: the [차에 적용] bar under its rows, its state as a word in the header. */
+    private ApplyBar bar;private TextView chip;
 
     SettingsScreen(MainActivity a,Rows src){super(a);this.a=a;this.src=src;look=new Sheet(a,null);dp=a.getResources().getDisplayMetrics().density;
         setClickable(true);   // taps stop here, not on the page under it
@@ -81,6 +83,8 @@ final class SettingsScreen extends FrameLayout {
         head.addView(bk,new LinearLayout.LayoutParams(look.px(56),barH-look.px(12)));
         TextView title=look.label(!land&&!list?NAMES[group]:"설정",19,Sheet.BLUE,true);title.setSingleLine(true);title.setPadding(look.px(14),0,0,0);
         head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        chip=null;bar=null;
+        if((land||!list)&&a.barSrc(group)!=null){chip=look.label("",12,Sheet.MUTED,true);chip.setSingleLine(true);chip.setPadding(look.px(8),look.px(4),look.px(8),look.px(4));head.addView(chip);}
         root.addView(head,new LinearLayout.LayoutParams(-1,st+barH));
         root.addView(line(),new LinearLayout.LayoutParams(-1,Math.max(1,look.px(1))));
         View body;
@@ -115,6 +119,15 @@ final class SettingsScreen extends FrameLayout {
     }
     private FloatPane floatPane;
     private View pane(){
+        ApplyBar.Src bs=a.barSrc(group);View v=pane0();if(bs==null)return v;
+        LinearLayout w=new LinearLayout(a);w.setOrientation(LinearLayout.VERTICAL);w.addView(v,new LinearLayout.LayoutParams(-1,0,1));
+        bar=new ApplyBar(a,bs);w.addView(bar,new LinearLayout.LayoutParams(-1,-2));syncChip();return w;
+    }
+    /** The header's word: the bar's state (바뀜 N, 정차 시 적용, 차와 같음, 연결 없음). */
+    private void syncChip(){if(chip==null)return;ApplyState st=a.barSrc(group).state();
+        chip.setText(com.veloster.vehicle.PhoneText.tr(ApplyBar.chip(st)));int c=ApplyBar.chipColor(st);chip.setTextColor(col(c));
+        chip.setBackgroundDrawable(look.new Box(0,col(Sheet.LINE),false,false));}
+    private View pane0(){
         if(group==FLOAT){if(floatPane==null)floatPane=new FloatPane(a,a.floatSet);View v=floatPane.build(land);pane=floatPane.scroll();rows=null;   // 플로팅: the window over its controls
             final int y=scroll[group];final ScrollView p=pane;p.post(new Runnable(){public void run(){p.scrollTo(0,y);}});return v;}
         pane=new ScrollView(a);rows=new LinearLayout(a);rows.setOrientation(LinearLayout.VERTICAL);rows.setPadding(look.px(14),look.px(12),look.px(14),look.px(16));
@@ -131,6 +144,7 @@ final class SettingsScreen extends FrameLayout {
     }
     /** The open group's rows again: only those whose text changed are replaced; the scroll stays. */
     void refresh(){
+        if(open()&&bar!=null){bar.sync();syncChip();}
         if(open()&&group==FLOAT&&floatPane!=null&&rows==null){floatPane.sync();return;}
         if(!open()||rows==null)return;
         List<String> it=new ArrayList<String>();List<Runnable> ac=new ArrayList<Runnable>();src.rows(group,it,ac);

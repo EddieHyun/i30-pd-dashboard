@@ -2574,5 +2574,21 @@
   "변속 알림음 음량": "Shift beep volume",
   "USB 디버깅 · 시험 기록 · 곡선 지우기": "USB debugging · test logs · clear curves",
   "고급": "Advanced",
-  "지연 보정 · 반응 속도 · 터보 · 시험 줄": "Lag fix · response · turbo · trial rows"
+  "지연 보정 · 반응 속도 · 터보 · 시험 줄": "Lag fix · response · turbo · trial rows",
+  "바뀜": "Changed",
+  "차가 받음": "Car received",
+  "연결 시 적용 가능": "Apply when connected",
+  "차에 적용": "Apply to car",
+  "전송 중": "Sending",
+  "✓ 적용됨": "✓ Applied",
+  "차와 같음": "Same as car",
+  "전송": "Send",
+  "마지막 적용": "Last applied",
+  "연결 없음": "Not connected",
+  "지금 차": "Car now",
+  "마지막 차": "Last car",
+  "바꾼 뒤": "Changed",
+  "실시간 값": "Live values",
+  "차 값 받기 전 · 기본값 표시": "Before car values · showing defaults",
+  "적용됨": "Applied"
 }
