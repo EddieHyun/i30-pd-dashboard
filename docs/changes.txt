@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1210v] 2026-12-10
+내비 패치 설치 창: 목적 · 되는 것을 맨 앞에 | Navi patch install window: purpose and what you get first
+순정 내비 알림(OSD)을 계기판에 표시 · 회전(HUD)은 패치 없이 동작 | Stock navi alerts (OSD) on the dashboard; turns (HUD) need no patch
+바꾸는 것 · 주의 · 되돌리기는 그대로 아래에 | What changes, warning and undo stay below
+
 [car test-1210u] 2026-12-10
 DCT 클러치 잔량 추이: 정비 → 상태 카드 → 그래프 | DCT clutch life trend: Service → Status card → graph
 날짜 · 주행거리별 홀 · 짝 잔량, 교체 표시 | Odd and even life by date and km, replacements marked
