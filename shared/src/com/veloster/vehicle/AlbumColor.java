@@ -3,14 +3,14 @@ package com.veloster.vehicle;
 import android.graphics.Bitmap;
 
 /**
- * 가사 색 = 앨범 아트 (owner 12-10): the 음악 screen's and the floating 가사 shape's accent (the line sung now, the progress bar,
- * the keys) and the 음악 panel's fill taken from the track's art, fading from the last track's over MS. The colour is measured
+ * 음악 화면 색 = 앨범 아트 (owner 12-10): the 음악 screen's and the floating 가사 shape's accent (the progress bar, the keys;
+ * not the lyrics, which stay white) and the 음악 panel's fill taken from the track's art, fading from the last track's over MS. The colour is measured
  * once per picture (a SIDE x SIDE copy, kept per Bitmap in a weak map: the same art again is not measured again), never per
  * frame (ENGINE_UI_RULES 3-4); a frame only blends two ints. Too dark, grey or no art: the theme's accent. One instance per
  * renderer (its own clock and theme colours); UI thread.
  */
 public final class AlbumColor {
-    /** 가사 색: true 앨범 아트 (default), false 테마 (pit_vehicle_ui "lyric_color" 0 / 1, synced to the phone). */
+    /** 음악 화면 색: true 앨범 아트 (default), false 테마 (pit_vehicle_ui "lyric_color" 0 / 1, synced to the phone). */
     public static volatile boolean on=true;
     public static final long MS=700;
     static final int SIDE=32;

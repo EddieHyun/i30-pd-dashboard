@@ -64,7 +64,7 @@ public final class MusicPreview {
         FloatPanel.lyricBar=0;
         shot(out,tag+"_many_short",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC_SHORT,30500);   // short lines all round: as many as fit (9)
         shot(out,tag+"_long_en_short",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC_EN,28500);
-        // 가사 글씨 (owner 12-10): 보통 vs 아주 크게 (and 작게 · 크게 once), the line now in the theme's accent; 레트로 keeps its own ink
+        // 가사 글씨 (owner 12-10): 보통 vs 아주 크게 (and 작게 · 크게 once), the line now white (the look's ink on the floating window)
         String keep=Theme.current().id;
         for(String th:new String[]{"n","wine","amber"}){Theme.select(th);
             for(int st=0;st<4;st++){if(st%2==0&&!th.equals("n"))continue;MusicCluster.lyricSize=st;FloatPanel.lyricSize=st;String f="size"+st+"_"+th;
@@ -80,7 +80,8 @@ public final class MusicPreview {
                     floatShot(out,f+"_float_rap_en",model,now,cover,"Night Verse","MC Moonbird",LRC_RAP,6500,100,0,false);
                     floatShot(out,f+"_float_rap_en_150",model,now,cover,"Night Verse","MC Moonbird",LRC_RAP,6500,150,0,false);}}}
         Theme.select(keep);MusicCluster.lyricSize=1;FloatPanel.lyricSize=1;
-        // 가사 색 = 앨범 아트 (owner 12-10): made-up arts (bright, dark, grey, saturated), a fade's middle frame, the floating 가사
+        // 음악 화면 색 = 앨범 아트 (owner 12-10): made-up arts (bright, dark, grey, saturated), a fade's middle frame, the floating 가사;
+        // the bar, keys and panel take the colour, the lyrics stay white
         android.graphics.Bitmap[] arts={madeArt(0xffaad7fa,0xffffffff,0xffeef2f6),madeArt(0xff08080e,0xff141218,0xff3c0e0e),madeArt(0xff787878,0xffc8c8c8,0xff282828),madeArt(0xffc81edc,0xffa014be,0xfffadc28)};
         String[] names={"bright","dark","grey","vivid"};
         for(int i=0;i<arts.length;i++)shot(out,"albumcolor_"+names[i],model,now,arts[i],"해안도로의 밤","달새","",LRC_KO,20500);

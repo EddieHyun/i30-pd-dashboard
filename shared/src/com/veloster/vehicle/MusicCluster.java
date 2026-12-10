@@ -25,11 +25,12 @@ final class MusicCluster extends ClusterKit {
     MusicCluster(){themed=true;}
     /** 가사 글씨 (owner 12-10, pit_vehicle_ui "lyric_size", synced to the phone): LyricLayout.SCALE's step, 1 = 보통. */
     static volatile int lyricSize=1;
-    /** 가사 색 (owner 12-10): the accent and panel fill from the art, faded on a new track (AlbumColor); 테마: as before. */
+    /** 음악 화면 색 (owner 12-10): the accent and panel fill from the art, faded on a new track (AlbumColor); 테마: as before.
+     *  Not the lyrics: they stay white (owner 12-10). */
     final AlbumColor album=new AlbumColor();
-    private int acc,fillNow,lit;
-    /** acc, fillNow and lit are final colours (the theme's already in them): drawn as they are, not through the theme again. */
-    @Override protected int col(int c){return c==acc||c==fillNow||c==lit?c:super.col(c);}   // ponytail: an N palette colour equal to one of them would skip its mapping
+    private int acc,fillNow;
+    /** acc and fillNow are final colours (the theme's already in them): drawn as they are, not through the theme again. */
+    @Override protected int col(int c){return c==acc||c==fillNow?c:super.col(c);}   // ponytail: an N palette colour equal to one of them would skip its mapping
 
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
@@ -46,7 +47,7 @@ final class MusicCluster extends ClusterKit {
     @Override protected void draw(Canvas c){
         fill(c,0,52,800,480,BG);
         MediaState.Snapshot m=music;boolean on=m!=null&&m.title.length()>0;
-        acc=album.color(on?artwork:null,col(BLUE),col(MUSIC_FILL),now);fillNow=album.bg;   // 가사 색: two ints a frame, the art measured once
+        acc=album.color(on?artwork:null,col(BLUE),col(MUSIC_FILL),now);fillNow=album.bg;   // 음악 화면 색: two ints a frame, the art measured once
         cover(c);
         cell(c,AL,CTL_T,AR,BOT,fillNow,LINE);
         long pos=on?m.nowMs():-1,dur=on?m.durationMs:-1;
@@ -93,8 +94,8 @@ final class MusicCluster extends ClusterKit {
     private void blitAt(Canvas c,Bitmap b,float x,float y){c.drawBitmap(b,x,y,bmp);}
 
     /** Synced lyrics: the title (and play state), the artist · album (and source) in two short lines, then the lyrics
-     *  (LyricLayout): the line now large in the accent (가사 색: the art's or the theme's, owner 12-10; lighter when a dark one
-     *  would not read on the panel), the ones next to it muted, further ones dim; a gap is ♪. 가사 글씨 (lyricSize) scales both sizes. */
+     *  (LyricLayout): the line now large, bold and white (owner 12-10: not the art's or the theme's colour, those are the bar's,
+     *  the keys' and the panel's), the ones next to it muted, further ones dim; a gap is ♪. 가사 글씨 (lyricSize) scales both sizes. */
     private void lyrics(Canvas c,MediaState.Snapshot m,long pos,boolean playing){
         String st=m.playState>=0?t(playing?"재생 중":"일시정지"):"",src=source(m);
         float sw=st.isEmpty()?0:width(st,12,Typeface.DEFAULT_BOLD)+12,rw=width(src,11,Typeface.DEFAULT_BOLD)+12;
@@ -106,9 +107,8 @@ final class MusicCluster extends ClusterKit {
         Lrc l=m.lyrics;
         float s=LyricLayout.scale(lyricSize);
         lay.place(l,pos<0?-1:l.index(pos),TOP+68,INFO_B-6,BR-BL-36,24*s,15*s,12,Typeface.DEFAULT_BOLD,Typeface.DEFAULT);   // a long line no smaller than 12 px
-        int now=lit=Theme.readable(acc,fillNow,4.5);   // 4.5 : 1 on the panel, whatever the art
         for(int k=0;k<lay.n;k++){int tr=lay.tier[k];
-            text(c,lay.text[k],(BL+BR)/2,lay.y[k],lay.size[k],tr==0?now:tr==1?MUTED:DIM,Paint.Align.CENTER,tr==0?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);}
+            text(c,lay.text[k],(BL+BR)/2,lay.y[k],lay.size[k],tr==0?WHITE:tr==1?MUTED:DIM,Paint.Align.CENTER,tr==0?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);}
     }
     private final LyricLayout lay=new LyricLayout();
     private static String source(MediaState.Snapshot m){return m.source.length()==0?"MEDIA":m.source;}

@@ -49,8 +49,9 @@ final class FloatMusic {
     /** The music parts in the 색감's language (FloatSkin's cells): ink, muted, accent, progress track, typeface; sPad = the skin
      *  frames its cells, so the content keeps clear of the frame; sBar = the progress bar's form (0 round, 1 flat, 2 a hairline). */
     private static int sInk,sMut,sAcc,sTrack,sBar;private static Typeface sFace;private static boolean sShadow,sPad;
-    /** The 가사 shape's line now in sAcc (owner 12-10): the looks whose accent follows the theme (기본, 레이스, 야간, 카드); the
-     *  ones whose own colour is the look (F1, 레트로, 80년대, HUD, 8비트, 카세트, 화이트, 순정) keep the line in their ink. */
+    /** The 가사 shape's accent (progress, ▶, ♪) from the art (음악 화면 색, owner 12-10) on the looks whose accent follows the
+     *  theme (기본, 레이스, 야간, 카드); the ones whose own colour is the look (F1, 레트로, 80년대, HUD, 8비트, 카세트, 화이트, 순정)
+     *  keep theirs. The lyrics are the look's ink on every look (owner 12-10: white, not the art's). */
     private static boolean sLyrAcc;
     private static void look(int skin){
         int acc=Theme.current().map(0xff5bc8f5);sFace=Typeface.DEFAULT_BOLD;sShadow=false;sPad=true;sBar=1;
@@ -175,9 +176,8 @@ final class FloatMusic {
     /** Its one reading's cell: the top right, beside the track (the 단속 표시 칸 takes it). */
     static float[] lrect(){return new float[]{LW-96,4,LW-4,42};}
     static final LyricLayout LAY=new LyricLayout();
-    /** 가사 색 (owner 12-10): the 가사 shape's accent from the art on the looks whose accent is the theme's (sLyrAcc). */
+    /** 음악 화면 색 (owner 12-10): the 가사 shape's accent from the art on the looks whose accent is the theme's (sLyrAcc). */
     static final AlbumColor FADE=new AlbumColor();
-    private static final int LYR_BG=0xff1c1c1e;   // package: FloatFitTest counts its lines
     /** The 가사 shape at 0,0 for size k (owner 12-09): a header line (the small art, the title and artist, the one reading or the
      *  camera on the right), the progress as a thin line, a bar row (가사 막대: FloatPanel.lyricBar's name, value and a thicker bar
      *  in the ink, amber / red as its tile warns), then the synced lyrics as on the 음악 screen (LyricLayout: the line now
@@ -187,7 +187,7 @@ final class FloatMusic {
         MediaState.Snapshot t=track;boolean on=playing(t);float w=LW*k,h=LH*k;int sk=FloatPanel.skinNow();look(sk);
         back(c,sk,w,h,k);
         float pad=(sPad?11:9)*k,a=26*k,ay=9*k,right=w-pad;Bitmap b=art;
-        if(sLyrAcc)sAcc=FloatPanel.stillNow()?AlbumColor.target(on?b:null,sAcc):FADE.color(on?b:null,sAcc,0,now);   // 가사 색: the art's colour on 기본 · 레이스 · 야간 · 카드 (their own body kept)
+        if(sLyrAcc)sAcc=FloatPanel.stillNow()?AlbumColor.target(on?b:null,sAcc):FADE.color(on?b:null,sAcc,0,now);   // 음악 화면 색: the art's colour on 기본 · 레이스 · 야간 · 카드 (their own body kept)
         // the reading (or the camera), right-aligned at the top
         int sig=sigs[0];float v=FloatPanel.value(q,sig);if(rec)FloatPanel.record(first,sig,v,now);
         int col=FloatSkin.warn(FloatPanel.level(sig,v),sInk,FloatSkin.light(sk));String unit=FloatPanel.unit(sig);
@@ -215,8 +215,7 @@ final class FloatMusic {
         Lrc l=t.lyrics;long pos=t.nowMs();float ls=LyricLayout.scale(FloatPanel.lyricSize);   // 가사 글씨 (owner 12-10)
         LAY.place(l,pos<0?-1:l.index(pos),top,bot,lw,17*k*ls,12*k*ls,9*k,sFace,reg);   // a long line no smaller than 9 (the bar row's name)
         int dim=(sMut&0x00ffffff)|((int)(((sMut>>>24)&0xff)*.6f)<<24);
-        int lit=sLyrAcc?Theme.readable(sAcc|0xff000000,LYR_BG,4.5):sInk;   // LYR_BG: the lightest of those looks' bodies (카드), so it reads on all
-        for(int i=0;i<LAY.n;i++){int tr=LAY.tier[i];say(c,LAY.text[i],cx,LAY.y[i],LAY.size[i],tr==0?lit:tr==1?sMut:dim,Paint.Align.CENTER,tr==0?sFace:reg);}
+        for(int i=0;i<LAY.n;i++){int tr=LAY.tier[i];say(c,LAY.text[i],cx,LAY.y[i],LAY.size[i],tr==0?sInk:tr==1?sMut:dim,Paint.Align.CENTER,tr==0?sFace:reg);}
     }
     /** The 가사 bar row from y (12 high at k): the name and value in a fixed column on the left (so the bar never moves when the
      *  number's width does), the bar after it, 5 high in the ink (the progress line above is 2 high in the accent), filled from
