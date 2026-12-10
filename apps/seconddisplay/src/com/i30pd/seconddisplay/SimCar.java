@@ -33,6 +33,8 @@ final class SimCar {
 
     /** The build this car says it has (test path: --es simapp). */
     static String app="v1.29.5";static long built;
+    /** Its newest 업데이트 내역 (--es simnews test-1210m: the update card lists the kept build's above it). */
+    static String news;
     /** The car's language setting (--es simlang ko|en; captures in either language whatever the emulator's). */
     static String lang="auto";
     static void app(String s){if(s==null)return;int i=s.indexOf('@');app=i<0?s:s.substring(0,i);try{built=i<0?0:Long.parseLong(s.substring(i+1));}catch(NumberFormatException e){built=0;}}
@@ -40,7 +42,7 @@ final class SimCar {
         if(server!=null)return;
         // 차 업데이트: the car's receiver with stand-in checks (the manifest's sha and size, the car's build rule; --es sim
         // uplow: refused as older; --es simapp NAME or NAME@COMMIT_TIME: the build this car says it has)
-        com.veloster.vehicle.BtUpdate.appName=app;com.veloster.vehicle.BtUpdate.appBuilt=built;com.veloster.vehicle.BtUpdate.appCode=6;com.veloster.vehicle.BtUpdate.appSha="0000000000000000000000000000000000000000000000000000000000000000";
+        com.veloster.vehicle.BtUpdate.appName=app;com.veloster.vehicle.BtUpdate.appBuilt=built;com.veloster.vehicle.BtUpdate.appCode=6;com.veloster.vehicle.BtUpdate.appSha="0000000000000000000000000000000000000000000000000000000000000000";com.veloster.vehicle.BtUpdate.appNews=news;
         com.veloster.vehicle.BtUpdate.init(new java.io.File(System.getProperty("java.io.tmpdir"),"simcar-up"),new com.veloster.vehicle.BtUpdate.Check(){
             public void first(java.io.File d,String sha,long size)throws Exception{
                 if("uplow".equals(mode))throw new IOException("낮은 버전");
