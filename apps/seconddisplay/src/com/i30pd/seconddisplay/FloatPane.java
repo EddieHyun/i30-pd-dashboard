@@ -150,7 +150,8 @@ final class FloatPane {
             void tap(int i){cell=i;grp=-1;sync();}});
         // the values as the car's chooser has them (owner 12-10: every reading and 계산 값, by group), 자동 first in each group
         com.veloster.vehicle.VehicleProfile pr=a.remote.model.profile();final int[] gs=FloatPanel.groups(pr);
-        if(grp<0||grp>=gs.length){int want=FloatPanel.groupOf(get("float_cell_"+cell));grp=0;for(int t=0;t<gs.length;t++)if(gs[t]==want)grp=t;}
+        if(grp<0||grp>=gs.length){SoundSheet.onPanel(d());int want=FloatPanel.groupOf(FloatPanel.signal(cell,pr));grp=0;   // 자동: the group of what it shows now (as the car's chooser)
+            for(int t=0;t<gs.length;t++)if(gs[t]==want)grp=t;}
         final int[] vs=gs.length==0?new int[0]:FloatPanel.group(gs[grp],pr);
         cells.addView(new Chips(0,104){String[] names(){String[] o=new String[gs.length];for(int i=0;i<o.length;i++)o[i]=com.veloster.vehicle.Tiles.GROUPS[gs[i]];return o;}
             int value(){return grp;}void pick(int i){grp=i;sync();}});
