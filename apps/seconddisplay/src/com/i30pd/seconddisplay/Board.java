@@ -139,15 +139,16 @@ final class Board extends View {
     private int drawnLines=-1;private volatile boolean asleep;
     private boolean busy(long now){
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
-        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)|(listOpen&&thumbWant!=null?512:0)
+        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)|(listOpen&&thumbWant!=null&&!touching?512:0)
             |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.NEON_DRIVE&&a.fresh()?256:0);   // 네온 드라이브: the road and the scenery move on their own
+        if(listOpen&&!editing)why&=~(1|2|16|256);   // ☷ covers the page: a car line no longer redraws page and list (12 a second), the list's own changes do
         frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll+" draw avg "+(frames>0?drawNs/frames/1000/1000f:0)+" max "+drawMax/1000/1000f+" ms");frames=0;whyAll=0;frameAt=now;drawNs=0;drawMax=0;}
         return why!=0;
     }
     /** --ez frame_log true (debug): frames drawn and why, each 10 s (logcat sdframes), for the before/after numbers. */
     boolean frameLog;private int frames,whyAll;private long frameAt,drawNs,drawMax;   // draw: paint()'s time on the UI thread (recording included), the frames' mean and max
     /** A car line came (MainActivity.handle, the reader thread): a sleeping board draws at the next vsync. */
-    void wake(){if(asleep){asleep=false;post(wakeNow);}}
+    void wake(){if(asleep&&!listOpen){asleep=false;post(wakeNow);}}   // ☷ open: its own changes and the second's frame draw
     private final Runnable wakeNow=new Runnable(){public void run(){removeCallbacks(draw);invalidate();}};
     /** --ez draw_always true (debug): the old always-30 fps chain, for the before/after numbers. */
     boolean alwaysDraw;
@@ -184,25 +185,31 @@ final class Board extends View {
             others=Pages.others(l);String[] on=new String[others.size()],ok=new String[on.length];int pk=-1;
             for(int i=0;i<on.length;i++){Pages.Page o=others.get(i);on[i]=pageName(o);ok[i]=o.type==Pages.DASH?ClusterPicker.DESC[o.screen]:kind(o);if(o.type==Pages.DASH)o.rows=Pages.rowsFor(o.screen,a.portrait);   // placed as it would show (peek), its preview too
                 if(a.peek!=null&&a.peek.type==o.type&&a.peek.screen==o.screen)pk=i;}
-            thumbWant=null;thumbCache.look(com.veloster.vehicle.Theme.current(),com.veloster.vehicle.CarPaint.index(),com.veloster.i18n.UiText.language());
+            thumbWant=null;if(thumbCache.look(com.veloster.vehicle.Theme.current(),com.veloster.vehicle.CarPaint.index(),com.veloster.i18n.UiText.language()))thumbDisk();
             PageGrid.draw(c,w,h-b,dp,n,k,a.peek!=null?-1:a.page(),on,ok,pk,listScroll,listEdit,off,listEdit&&listDragging?listDrag:-1,dragX,dragY,thumbs);c.restore();
             if(listScroll>PageGrid.maxScroll){listScroll=PageGrid.maxScroll;invalidate();}   // turned, or a page added: no further than the end
-            if(thumbWant!=null)makeThumb(thumbWant,w,h,now);}   // one preview a frame (as the dashboard's screen list): the next frame shows it and asks for the next
+            if(thumbWant!=null&&!touching&&listFling.isFinished()){if(listAt==0)listAt=now;long t1=System.nanoTime();makeThumb(thumbWant,w,h,now);   // one preview a frame (as the dashboard's screen list), none while scrolled: the next frame shows it and asks for the next
+                if(frameLog)android.util.Log.i("sdthumb","thumb "+thumbWant.type+"/"+thumbWant.screen+" "+(System.nanoTime()-t1)/100000/10f+" ms, kept "+thumbCache.size()+" "+thumbCache.bytes()/1024+" KB");}
+            else if(thumbWant==null&&listAt>0){if(frameLog)android.util.Log.i("sdthumb","all shown "+(now-listAt)+" ms");listAt=0;}}   // --ez frame_log true: each preview's time, and the list's from the first made to the last
         chrome(c,w,h,now);
     }
 
     // ---- ☷'s previews (owner 2026-12-10): each page drawn once, small, by the same code as on screen (the car's last values,
     // or a made-up drive's when it is away: DemoDrive), kept until the theme, the car's paint, the language, the page (its
     // key: screen, placement, cards, tiles) or the shape changes. Only the tiles on screen ask; one made a frame. ----
-    /** The previews kept, by page key and shape; 6 MB at most (RGB 565, at 2 px a dp at most: ~50-90 KB each). */
-    private final ThumbCache<android.graphics.Bitmap> thumbCache=new ThumbCache<android.graphics.Bitmap>(6<<20,new ThumbCache.Size<android.graphics.Bitmap>(){public int of(android.graphics.Bitmap b){return b.getByteCount();}});
+    /** The previews kept, by page key and shape; 3 MB at most (RGB 565, at 2 px a dp at most: ~45-70 KB each, a list's
+     *  worth), the rest come back from the disk. */
+    private final ThumbCache<android.graphics.Bitmap> thumbCache=new ThumbCache<android.graphics.Bitmap>(3<<20,new ThumbCache.Size<android.graphics.Bitmap>(){public int of(android.graphics.Bitmap b){return b.getByteCount();}});
     /** The first tile on screen this frame without its preview: made after the list is drawn. */
-    private Pages.Page thumbWant;private String thumbWantKey;
+    private Pages.Page thumbWant;private String thumbWantKey;private long listAt;
+    /** A finger on the board: ☷ makes no preview while it scrolls or drags. */
+    private boolean touching;
     private final PageGrid.Thumbs thumbs=new PageGrid.Thumbs(){public android.graphics.Bitmap get(int i){
         List<Pages.Page> l=a.list();int n=l.size();Pages.Page pg=i<n?l.get(i):i>n&&i-n-1<others.size()?others.get(i-n-1):null;
         if(pg==null)return null;
         String k=ThumbCache.key(pg,getWidth(),getHeight());android.graphics.Bitmap b=thumbCache.get(k);
-        if(b==null&&thumbWant==null){thumbWant=pg;thumbWantKey=k;}
+        if(b==null&&thumbDir!=null&&!notOnDisk.contains(k)){b=readThumb(k);if(b!=null)thumbCache.put(k,b);else notOnDisk.add(k);}
+        if(b==null&&thumbWant==null&&!k.equals(neonWait)){thumbWant=pg;thumbWantKey=k;}
         return b;}};
     /** The preview's size, px: the tile's well (PageGrid) at 2 px a dp at most. */
     private int[] thumbPx(int w,int h){
@@ -228,6 +235,8 @@ final class Board extends View {
         int[] s=thumbPx(w,h);float b=bar();
         android.graphics.Bitmap bm=android.graphics.Bitmap.createBitmap(s[0],s[1],android.graphics.Bitmap.Config.RGB_565);Canvas c=new Canvas(bm);c.drawColor(T(BG));
         boolean sh=shooting;java.util.List<float[]> cn=cutNow;float ct=cutTop;
+        android.graphics.Picture pp=pic;int rk=recKey,rl=recLines;long ra=recAt;boolean rd=recDirty;pic=thumbPic;recDirty=true;   // the page under the list keeps its recording
+        thumbK=Math.max(s[0]/(float)w,s[1]/(h-b));   // drawn at the preview's own px (the car's 2400 px recording and its bitmaps were 6-14 MB a preview)
         if(!a.fresh()){List<Map<String,Double>> d=demo();
             if(fake==null||now-fakeAt>40000){if(fake==null)fake=new Telemetry();com.veloster.vehicle.RemoteState.fill(fake,d,500,now);fakeAt=now;}   // fresh again before its values go stale (60 s)
             fakeVals=d.isEmpty()?null:d.get(d.size()-1);}
@@ -235,15 +244,65 @@ final class Board extends View {
         try{c.scale(s[0]/(float)w,s[1]/(h-b));c.translate(0,-b);c.clipRect(0,b,w,h);
             if(pg.type==Pages.FREE)free(c,pg,w,h);
             else{c.translate(0,b);if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);}
-            thumbCache.put(thumbWantKey,bm);}
+            thumbCache.put(thumbWantKey,bm);writeThumb(thumbWantKey,bm);}
+        catch(NotYet e){neonWait=thumbWantKey;bm.recycle();}   // 네온 드라이브 drawn on its own thread: the next tiles go on
         catch(RuntimeException e){android.util.Log.w(MainActivity.TAG,"preview",e);thumbCache.put(thumbWantKey,bm);}   // kept as far as it drew: not tried again every frame
-        finally{shooting=sh;fakeVals=null;cutNow=cn;cutTop=ct;recDirty=true;spareKey=0;
+        finally{shooting=sh;fakeVals=null;cutNow=cn;cutTop=ct;pic=pp;recKey=rk;recLines=rl;recAt=ra;recDirty=rd;thumbK=1;spareKey=0;
             Pages.Page cur=a.current();for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(cur.type!=Pages.DASH||e.getKey()!=cur.screen)e.getValue().trim();
-            for(PitRenderer r:spareR)r.trim();if(cur.type!=Pages.DASH||cur.screen!=ClusterPicker.NEON_DRIVE)neon=null;}
+            for(PitRenderer r:spareR)r.trim();}
+    }
+
+    /** ☷'s 네온 드라이브 preview: its own PhoneNeon bakes the scenery (~3 s on an Android 7 emulator, all on the UI
+     *  thread before), so it draws on a thread of its own (no state shared with the board's: its own renderer and model) and
+     *  the preview waits for it (NotYet) while the other tiles go on. Used once: the preview then keeps it. */
+    private static final class NotYet extends RuntimeException{}
+    private android.graphics.Bitmap neonPic;private int neonPicKey,thumbGen;private boolean neonBusy;private String neonWait;
+    private android.graphics.Bitmap neonThumb(final int bw,final int bh,final long now,final String title,final String artist,final float progress,final android.graphics.Bitmap art){
+        final int key=(thumbGen*31+bw)*31+bh;android.graphics.Bitmap b=neonPic;
+        if(b!=null&&neonPicKey==key){neonPic=null;return b;}
+        if(!neonBusy){neonBusy=true;final Telemetry t=model();final boolean h24=!a.cfg.clock12;
+            new Thread("neon preview"){public void run(){
+                final android.graphics.Bitmap o=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);
+                try{new com.veloster.neondrive.PhoneNeon().draw(new Canvas(o),bw,bh,t,now,h24,title,artist,progress,art);}
+                catch(RuntimeException e){android.util.Log.w(MainActivity.TAG,"neon preview",e);}   // kept as far as it drew
+                post(new Runnable(){public void run(){neonPic=o;neonPicKey=key;neonBusy=false;neonWait=null;invalidate();}});}}.start();}
+        throw new NotYet();
+    }
+    // ---- ☷'s previews on the disk (app cache folder, a folder a look: theme, paint, language, app version), so a later
+    // start shows them at once. Raw RGB 565 (w, h, pixels): no PNG coding on the UI thread.
+    // ponytail: a settings change other than the look (units, 12 h clock) keeps the old previews until the next look or version.
+    private java.io.File thumbDir;private final java.util.HashSet<String> notOnDisk=new java.util.HashSet<String>();
+    /** The look changed (ThumbCache.look): its folder, the others' deleted. */
+    private void thumbDisk(){
+        thumbGen++;notOnDisk.clear();
+        String id=Integer.toHexString((com.veloster.vehicle.Theme.current().id+"|"+com.veloster.vehicle.CarPaint.index()+"|"+com.veloster.i18n.UiText.language()+"|"+a.myName()+"|"+a.myCode()).hashCode());
+        java.io.File root=new java.io.File(getContext().getCacheDir(),"thumbs");thumbDir=new java.io.File(root,id);
+        java.io.File[] old=root.listFiles();if(old!=null)for(java.io.File d:old)if(!d.getName().equals(id)){java.io.File[] f=d.listFiles();if(f!=null)for(java.io.File x:f)x.delete();d.delete();}
+        if(!thumbDir.isDirectory()&&!thumbDir.mkdirs())thumbDir=null;
+    }
+    private java.io.File thumbFile(String k){return new java.io.File(thumbDir,Integer.toHexString(k.hashCode())+".565");}   // ponytail: a hash name; a clash shows another page's preview until the next look
+    private android.graphics.Bitmap readThumb(String k){
+        java.io.File f=thumbFile(k);if(!f.isFile())return null;java.io.DataInputStream in=null;
+        try{in=new java.io.DataInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(f)));int w=in.readInt(),h=in.readInt();
+            if(w<1||h<1||w>2048||h>2048)throw new java.io.IOException("size");
+            android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.RGB_565);byte[] px=new byte[b.getByteCount()];in.readFully(px);
+            b.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(px));return b;}
+        catch(Exception e){f.delete();return null;}
+        finally{if(in!=null)try{in.close();}catch(java.io.IOException e){/* read */}}
+    }
+    private void writeThumb(String k,android.graphics.Bitmap b){
+        if(thumbDir==null)return;notOnDisk.remove(k);java.io.File f=thumbFile(k),t=new java.io.File(f.getPath()+".tmp");java.io.DataOutputStream o=null;
+        try{java.nio.ByteBuffer px=java.nio.ByteBuffer.allocate(b.getByteCount());b.copyPixelsToBuffer(px);
+            o=new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(t)));o.writeInt(b.getWidth());o.writeInt(b.getHeight());o.write(px.array());o.close();o=null;
+            if(!t.renameTo(f))t.delete();}
+        catch(Exception e){t.delete();}
+        finally{if(o!=null)try{o.close();}catch(java.io.IOException e){/* written */}}
     }
 
     // ---- 계기판: the car's screen drawn by its own code (PitRenderer) once into a bitmap, its pieces placed to fill the phone ----
-    private android.graphics.Bitmap cutBmp;private final android.graphics.Picture pic=new android.graphics.Picture();
+    private android.graphics.Bitmap cutBmp;private android.graphics.Picture pic=new android.graphics.Picture();private final android.graphics.Picture thumbPic=new android.graphics.Picture();
+    /** A preview being made: its px per screen px (makeThumb), else 1. The car's screen is recorded at that size. */
+    private float thumbK=1;
     private final android.graphics.Rect clipTmp=new android.graphics.Rect();private boolean recDirty=true;private int recKey,recLines;private long recAt;private final Paint cutPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final android.graphics.Rect src=new android.graphics.Rect();private final android.graphics.RectF dst=new android.graphics.RectF();
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
@@ -257,7 +316,7 @@ final class Board extends View {
         if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
-        int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
+        int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;
         if(android.os.Build.VERSION.SDK_INT>=23){
             // Recorded, not rasterised: a 1858 x 1115 software bitmap redrawn each frame was 65 ms a frame and +55 MB on a Mi A1
             // (soak 2026-12-07, 전체 조망 세로). Each piece replays the recording clipped and scaled, on the GPU.
@@ -345,8 +404,9 @@ final class Board extends View {
     private com.veloster.neondrive.PhoneNeon neon;
     private void screen(Canvas c,int s,int bw,int bh,long now){
         ArtFill m=a.art;com.veloster.vehicle.MediaState.Snapshot t=m!=null&&a.fresh()?m.track(now):null;
-        if(s==ClusterPicker.NEON_DRIVE){if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();
-            boolean on=t!=null&&t.title.length()>0;
+        if(s==ClusterPicker.NEON_DRIVE){boolean on=t!=null&&t.title.length()>0;
+            if(thumbK<1){c.drawBitmap(neonThumb(bw,bh,now,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null),0,0,null);return;}
+            if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();
             neon.draw(c,bw,bh,model(),now,!a.cfg.clock12,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null);return;}
         PitRenderer r=renderer(s);r.setArtwork(t!=null&&t.title.length()>0?m.art:null);
         r.draw(c,bw,bh,s==ClusterPicker.F1,model(),now,a.cfg.shiftTarget,false,t);
@@ -388,7 +448,7 @@ final class Board extends View {
         if(lay<0){for(int i=0;i<n;i++){float[] o=cells.get(i);c.save();c.translate(o[0],o[1]);c.scale(o[2],o[2]);
                 if(taxi)spareCell.taxi(c,sig[i],Tiles.value(sig[i],q,null));else spareCell.draw(c,sig[i],Tiles.value(sig[i],q,null));c.restore();}return;}
         float[][] rects=Tiles.RECTS[lay];int per=rects.length,batches=(n+per-1)/per;float k=0;for(int i=0;i<n;i++)k=Math.max(k,cells.get(i)[2]);
-        int bw=Math.max(1,Math.min(2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
+        int bw=Math.max(1,Math.min(2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;
         int key=java.util.Arrays.hashCode(java.util.Arrays.copyOf(sig,n))*31+pg.screen*7+bw;boolean pic=android.os.Build.VERSION.SDK_INT>=23;
         if(key!=spareKey||a.lines!=spareLines||now-spareAt>=100||now<spareAt){
             int[] keep=Tiles.picked[lay].clone();
@@ -601,7 +661,7 @@ final class Board extends View {
     // ---- touch ----
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
     @Override public boolean onTouchEvent(MotionEvent e){
-        Pages.Page pg=a.current();
+        Pages.Page pg=a.current();int act=e.getActionMasked();touching=act!=MotionEvent.ACTION_UP&&act!=MotionEvent.ACTION_CANCEL;if(!touching&&listOpen)invalidate();   // ☷: previews wait for the finger
         if(listOpen&&listEdit&&dragTouch(e))return true;
         if(onReport()&&!listOpen){float y=e.getY()-bar();float[] L=report.list;   // the drive list scrolls up and down; sideways still turns the page
             switch(e.getActionMasked()){
