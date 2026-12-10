@@ -34,24 +34,20 @@ public final class DtcReader {
     private static final int ACU=0x23;
 
     public interface Progress { void step(String ecu); }
-    /** ecu and error are UiText keys; detail is the raw negative reply when the ECU refused. */
-    public static final class Result {
-        public final String ecu;public final List<Dtc> codes;public final String error,detail;
-        Result(String ecu,List<Dtc> codes,String error,String detail){this.ecu=ecu;this.codes=codes;this.error=error;this.detail=detail;}
-    }
+    private static final int EMS=0x27;
 
     private final Object lock=new Object();
     private final List<byte[]> replies=new ArrayList<byte[]>();
     private int expectEcu=-1;
 
     /** Reads every ECU in turn on the calling (background) thread. Throws only when the service itself is missing. */
-    public static synchronized List<Result> readAll(Progress progress) throws Exception {   // one read at a time: the first to end would let the poller back in under the second
+    public static synchronized List<Dtc.Ecu> readAll(Progress progress) throws Exception {   // one read at a time: the first to end would let the poller back in under the second
         IBinder svc=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);
         if(svc==null)throw new IllegalStateException(SERVICE+" not found");
         DtcReader r=new DtcReader();
         Binder listener=r.new Listener(),token=new Binder();
         call(svc,1,listener,token);   // registerHscanMicomListener
-        List<Result> out=new ArrayList<Result>();
+        List<Dtc.Ecu> out=new ArrayList<Dtc.Ecu>();
         ObdLive.diagBusy=true;        // pause the live OBD poller while a trouble-code read owns the channel
         try{
             for(int i=0;i<30&&ObdLive.asking;i++)Thread.sleep(50);   // the poller sees the flag at its loop's top: let the request it has in flight end first
@@ -64,7 +60,7 @@ public final class DtcReader {
         return out;
     }
 
-    private Result read(IBinder svc,String name,int ecu,int mask) throws Exception {
+    private Dtc.Ecu read(IBinder svc,String name,int ecu,int mask) throws Exception {
         byte[] uds=ask(svc,ecu,new byte[]{0x19,0x02,(byte)0xff});
         log(name,"19 02 FF",uds);
         if(uds!=null&&uds.length>=3&&(uds[0]&255)==0x7f&&(uds[2]&255)==0x31){   // FF out of range: the stock mask
@@ -77,8 +73,8 @@ public final class DtcReader {
             log(name,"18 00 FF 00",kwp);
             codes=Dtc.parseKwp(kwp);
             // Both refused: show the UDS refusal (the one that matters on a UDS car), the KWP one only without it.
-            if(codes==null)return uds==null&&kwp==null?new Result(name,null,"응답 없음 (미장착일 수 있음)",null)
-                                                      :new Result(name,null,"읽기 거부",hex(uds!=null?uds:kwp));
+            if(codes==null)return uds==null&&kwp==null?new Dtc.Ecu(name,null,"응답 없음 (미장착일 수 있음)",null)
+                                                      :new Dtc.Ecu(name,null,"읽기 거부",hex(uds!=null?uds:kwp));
         }
         if(ecu==ACU){
             // The airbag unit's status byte means the opposite on this car's stock code (0 = lamp on); show no status
@@ -87,7 +83,19 @@ public final class DtcReader {
             for(Dtc d:codes)plain.add(new Dtc(d.code,d.failureType,-1));
             codes=plain;
         }
-        return new Result(name,codes,null,null);
+        Dtc.Ecu out=new Dtc.Ecu(name,codes,null,null);
+        if(ecu==EMS){
+            // Read once with the list (no polling): lamp and counters in one multi-PID request (the engine answers the PIDs
+            // it has; 01 01 alone when it answers none), then the permanent codes (mode 0A). Both read only.
+            byte[] m1=ask(svc,ecu,new byte[]{0x01,0x01,0x21,0x31,0x4d,0x4e});
+            log(name,"01 01 21 31 4D 4E",m1);
+            out.obd=Dtc.parseMode1(m1);
+            if(out.obd==null){m1=ask(svc,ecu,new byte[]{0x01,0x01});log(name,"01 01",m1);out.obd=Dtc.parseMode1(m1);}
+            byte[] perm=ask(svc,ecu,new byte[]{0x0a});
+            log(name,"0A",perm);
+            Dtc.markPermanent(codes,Dtc.parseObd(perm));
+        }
+        return out;
     }
 
     /** One request; the positive reply (SID+0x40) or the final negative one (7F SID NRC), null on timeout. */
