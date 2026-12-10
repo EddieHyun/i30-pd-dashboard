@@ -122,6 +122,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.44] 2026-12-10
+☷ 목록 길게: 페이지 편집 | ☷ list hold: Edit pages
+끌어서 페이지 순서 바꾸기 | Drag to reorder pages
+페이지 켬 · 끔 · 끈 페이지는 넘길 때 빠짐 | Pages on/off, off pages skipped when swiping
+
 [phone 0.43] 2026-12-10
 가사 · 앨범 아트 요청에 앱 이름 표시 | App name sent with lyrics and art requests
 서버가 잠시 쉬라고 하면 기다렸다 다시 시도 | Waits and retries when the server asks to slow down

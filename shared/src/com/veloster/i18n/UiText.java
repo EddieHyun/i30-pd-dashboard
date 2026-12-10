@@ -527,6 +527,7 @@ public final class UiText {
         EN.put("끄기","Disable");
         EN.put("끊김","Disconnected");
         EN.put("끌기","Drag");
+        EN.put("끌기: 순서 · ✓: 켬 · 끔 · 누르기: 메뉴","Drag: order · ✓: on/off · Tap: menu");
         EN.put("끔","Off");
         EN.put("끔 · i30 PD · N · 켜면 시계는 오른쪽 버튼 앞으로","Off · i30 PD · N · when on, the clock moves before the right-hand buttons");
         EN.put("끝","End");
@@ -620,6 +621,7 @@ public final class UiText {
         EN.put("누르고 있기","Hold");
         EN.put("누르기","Tap");
         EN.put("누르기: 이동 · 길게: 편집","Tap: go · Hold: edit");
+        EN.put("누르기: 페이지로 추가","Tap: add as page");
         EN.put("누르면 닫기 · 순정 내비 안내","Tap to close · stock navigation guidance");
         EN.put("누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨","Tap to switch · the USB CarPlay dongle does not work while it is on");
         EN.put("누르면 바로 바뀝니다 · 칸 값·스킨은 그대로","Applies at once · cells and skin stay");
@@ -2212,6 +2214,7 @@ public final class UiText {
         EN.put("켜기","Enable");
         EN.put("켜지면 대기","waits when on");
         EN.put("켜짐 (짧게 누르면 계기판)","On (short press opens the dashboard)");
+        EN.put("켠 페이지 1개 이상 필요","At least one page on");
         EN.put("켬","On");
         EN.put("켬 (☆ 원래 기능 없음)","On (☆ had no function)");
         EN.put("코드 없음","No codes");
@@ -2351,6 +2354,7 @@ public final class UiText {
         EN.put("페이지 1개 이상 필요","At least one page is needed");
         EN.put("페이지 관리","Manage pages");
         EN.put("페이지 내보내기","Export page");
+        EN.put("페이지 편집","Edit pages");
         EN.put("페이지 형식 오류","Not a page file");
         EN.put("페이지로 추가","Add as page");
         EN.put("페트병 2 L","2 L bottles");
