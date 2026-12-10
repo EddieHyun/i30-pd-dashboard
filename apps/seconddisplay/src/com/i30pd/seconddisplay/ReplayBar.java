@@ -13,7 +13,8 @@ import com.veloster.vehicle.Theme;
  *  엔진음 (ReplaySound, on / off), the track (drag or tap: that moment, shown while dragging, played from where it lets go),
  *  where it is / how long, the time it was then and the file's size (under the track on a narrow phone). Hides 4 s after the last touch while playing (as the
  *  page dots fade); a touch anywhere brings it back; paused, it stays. Nothing allocated while drawing (docs/ENGINE_UI_RULES.md
- *  3-4; the size's text once a file). UI thread only. */
+ *  3-4; the size's text once a file). The demo drive the same (owner 12-10): its 4-minute loop the track, 데모 주행 where
+ *  the time then and the size go. UI thread only. */
 final class ReplayBar {
     static final long SHOW_MS=4000,FADE_MS=300;
     static final float[] SPEEDS={0.5f,1,2,4,8};private static final String[] SPEED_TXT={"0.5×","1×","2×","4×","8×"};
@@ -26,8 +27,8 @@ final class ReplayBar {
     private float x0,y0,x1,y1,bPlay,bSpeed,bSound,tx0,tx1,dp=1;
     ReplayBar(MainActivity a){this.a=a;}
 
-    /** A file played, not the demo (it has no file to seek). */
-    private boolean on(){java.io.File f=a.replayFile;return f!=null&&f!=MainActivity.DEMO;}
+    /** A file played, or the demo. */
+    private boolean on(){return a.replayFile!=null;}
     float alpha(long now){
         if(!on())return 0;
         if(a.replayPaused||down!=0)return 1;
@@ -37,7 +38,7 @@ final class ReplayBar {
     boolean busy(long now){return on()&&(down!=0||now-shownAt<SHOW_MS+FADE_MS);}
 
     void draw(Canvas c,int w,int h,float dp,long now){
-        java.io.File f=a.replayFile;if(f!=file){file=f;shownAt=now;tz=java.util.TimeZone.getDefault();size=f!=null?Recorder.size(f.length()):"";}   // a new file: shown at once
+        java.io.File f=a.replayFile;if(f!=file){file=f;shownAt=now;tz=java.util.TimeZone.getDefault();size=f!=null&&f!=MainActivity.DEMO?Recorder.size(f.length()):"";}   // a new file: shown at once
         this.dp=dp;float al=alpha(now);if(al<=0)return;
         Theme th=Theme.current();int A=Math.round(255*al)<<24;boolean ko="ko".equals(com.veloster.i18n.UiText.language());
         float side=8*dp,maxW=720*dp,bw=52*dp;x0=Math.max(side,(w-maxW)/2);x1=w-x0;bPlay=x0+bw;bSpeed=bPlay+bw;bSound=bSpeed+bw;tx0=bSound+10*dp;tx1=x1-18*dp;
@@ -46,8 +47,9 @@ final class ReplayBar {
         ReplaySeek ix=a.replayIdx;long at=down==3||a.replaySeek.get()>=0?dragMs:a.replayAt;boolean idx=ix!=null&&ix.n>0;int nl=0,nc=0,nr=0;
         p.setTextSize(13*dp);
         if(idx){at=Math.max(ix.first,Math.min(ix.last,at));nl=ReplaySeek.pos(left,0,at-ix.first,ix.last-ix.first);
-            nc=nr=ReplaySeek.clock(right,0,at,tz.getOffset(at),a.cfg.clock12,ko);
-            if(nc+3+size.length()<=right.length){right[nr++]=' ';right[nr++]='·';right[nr++]=' ';size.getChars(0,size.length(),right,nr);nr+=size.length();}}
+            if(f==MainActivity.DEMO){String dn=ko?"데모 주행":"Demo drive";dn.getChars(0,dn.length(),right,0);nc=nr=dn.length();}   // no time then, no file
+            else{nc=nr=ReplaySeek.clock(right,0,at,tz.getOffset(at),a.cfg.clock12,ko);}
+            if(size.length()>0&&nc+3+size.length()<=right.length){right[nr++]=' ';right[nr++]='·';right[nr++]=' ';size.getChars(0,size.length(),right,nr);nr+=size.length();}}
         float wl=idx?p.measureText(left,0,nl):0,wr=idx?p.measureText(right,0,nr):0;boolean under=idx&&wl+wr+16*dp>tx1-tx0;
         if(under&&wr>tx1-tx0){nr=nc;wr=p.measureText(right,0,nr);}   // too wide even alone: the size gives way
         y1=h-side;y0=y1-(under?84:64)*dp;

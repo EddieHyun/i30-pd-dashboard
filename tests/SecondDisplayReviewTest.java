@@ -52,6 +52,17 @@ public final class SecondDisplayReviewTest {
         check(sh.contains("if(off){s=s.substring(2);tap=null;}")&&sh.contains("if(off){r.setClickable(false);r.setAlpha(0.45f);}"),"Sheet: ⊘ is dim and takes no tap");
         check(ma.contains("if(edits.offline()>0)toast(\"보내기 실패 · 연결 시 재전송\");editsChanged();linkChanged();")&&ma.contains("runOnUiThread(new Runnable(){public void run(){linkChanged();}});"),"a cut send: 보내기 실패; the buttons follow the link both ways");
         check(cu.contains("\"보내기 실패 · 연결 시 이어서 보내기\"")&&cu.contains("else a.toast(\"보내기 실패\");"),"차 업데이트 cut: 보내기 실패");
-        System.out.println("PASS SecondDisplayReviewTest: replay kept from car values, test extras gated, car lines only for a phone");
+        // 데모 주행 (owner 12-10): the engine sound too, the one 엔진음 choice (off by default); 재생 바 over it (its loop the
+        // track: seek, pause, speed); a car linked still refuses the demo; stopping goes quiet
+        String rs=src("apps/seconddisplay/src/com/i30pd/seconddisplay/ReplaySound.java"),rb=src("apps/seconddisplay/src/com/i30pd/seconddisplay/ReplayBar.java");
+        check(rs.contains("boolean want=on()&&f!=null&&a.front;")&&!rs.contains("DEMO")&&rs.contains("getBoolean(\"replay_sound\",false)"),"엔진음: the demo too, one choice, off at first");
+        String mn=ma.replace("\r\n","\n");   // a Windows checkout (autocrlf) or Linux's: the same text
+        int dm=mn.indexOf("    void demo(){"),de=mn.indexOf("    void stopReplay(){");String demo=dm>0&&de>dm?mn.substring(dm,de):"";
+        check(demo.startsWith("    void demo(){\n        if(link!=null){toast(\"차 연결 중 · 데모 불가\");return;}")&&demo.contains("replayer.start();replaySound.sync();"),"demo: refused with a car, the sound follows it");
+        check(demo.contains("loop.last=Math.round(DemoDrive.LOOP_S*1000);loop.n=1;replayIdx=loop;")&&demo.contains("if(sk>=0){d=new DemoDrive();t=sk/1000.0;")&&demo.contains("else if(!held)t+=(now-was)/1000.0*replaySpeed;")
+            &&demo.contains("replayAt=Math.round(t%DemoDrive.LOOP_S*1000);"),"demo: seek, pause and speed, where it is");
+        check(mn.substring(de,mn.indexOf('\n',de)).endsWith("t.interrupt();replaySound.sync();}"),"stopping goes quiet");
+        check(rb.contains("private boolean on(){return a.replayFile!=null;}")&&rb.contains("if(f==MainActivity.DEMO){String dn=ko?\"데모 주행\":\"Demo drive\";"),"the bar over the demo, 데모 주행 for the time then");
+        System.out.println("PASS SecondDisplayReviewTest: replay kept from car values, test extras gated, car lines only for a phone, demo engine sound");
     }
 }

@@ -11,7 +11,11 @@ public final class DemoDrive {
     public static final double LOOP_S=240;
     /** Gear ratio × final drive / tyre (rpm per km/h), 7DCT-ish. */
     private static final double[] RPM_PER_KMH={0,118,70,45,33,27,23,20};
-    private int gear=1;private double kmh,odo=23456.7,cool=72,oil=70,fuel=63;private long seq;private double prevT=-1;
+    private int gear=1;private double kmh,odo=23456.7,cool=72,oil=70,fuel=63;private long seq;private double prevT;
+    /** The last step's: what line() writes. */
+    private double rpm,ped,brk,lat,steer,lon,boost,rate;
+    /** The longest physics step (s): a fast demo (2×..8×) or a seek (a new drive, line(t): from 0 to t) steps through. */
+    static final double STEP_S=0.1;
 
     /** km/h and odometer now (SimCar: 0 km/h lets the phone's settings go in). */
     double kmh(){return kmh;}double odo(){return odo;}
@@ -19,10 +23,25 @@ public final class DemoDrive {
     public static String labels(){StringBuilder b=new StringBuilder("{\"labels\":[");
         for(int i=0;i<Telemetry.LABELS.length;i++){if(i>0)b.append(',');b.append('"').append(Telemetry.LABELS[i]).append('"');}return b.append("]}").toString();}
 
-    /** The state line t seconds into the demo (call with rising t). */
+    /** The state line t seconds into the demo (call with rising t; a new drive gets there from 0: a seek). */
     public String line(double t){
-        double dt=prevT<0||t<prevT?0:Math.min(1,t-prevT);prevT=t;
-        double s=t%LOOP_S,target,ped,brk=0,lat=0,steer=0;
+        for(double u=prevT+STEP_S;u<t;u+=STEP_S)step(u);
+        step(t);
+        double[] v=new double[Telemetry.LABELS.length];java.util.Arrays.fill(v,Double.NaN);
+        v[0]=rpm;v[1]=oil;v[2]=cool;v[3]=v[4]=v[5]=v[6]=v[7]=kmh;v[8]=gear;v[9]=ped;v[10]=brk;v[11]=lat;v[12]=lon;v[13]=steer;v[14]=12;
+        v[Telemetry.BOOST]=boost;v[Telemetry.TPMS_FL]=35;v[Telemetry.TPMS_FR]=35;v[Telemetry.TPMS_RL]=34;v[Telemetry.TPMS_RR]=34;
+        v[Telemetry.BAT_VOLTAGE]=14.1;v[Telemetry.INTAKE]=28;v[Telemetry.GEAR_SELECTOR]=3;v[Telemetry.ODOMETER]=odo;v[Telemetry.ENGINE_LOAD]=Math.min(100,20+ped*0.8);
+        v[Telemetry.PARK_BRAKE]=0;v[Telemetry.THROTTLE_POS]=ped;v[Telemetry.FUEL_RATE]=rate;v[Telemetry.RANGE]=fuel*5.5;v[Telemetry.AVG_FUEL]=12.8;v[Telemetry.FUEL_LEVEL]=fuel;
+        v[Telemetry.BRAKE_SWITCH]=brk>0?1:0;v[Telemetry.TCS]=0;v[Telemetry.ESC]=0;v[Telemetry.ABS]=0;v[Telemetry.DRIVE_MODE]=0;
+        v[Telemetry.CLUTCH_ODD]=95+kmh*0.2;v[Telemetry.CLUTCH_EVEN]=90+kmh*0.15;v[Telemetry.OIL_ECU]=oil;v[Telemetry.AMBIENT]=12;
+        StringBuilder b=new StringBuilder("{\"seq\":").append(++seq).append(",\"at\":").append(Math.round(t*1000)).append(",\"fuel\":\"PETROL\",\"trans\":\"DCT\",\"shift\":").append(rpm>6200).append(",\"v\":[");
+        for(int i=0;i<v.length;i++){if(i>0)b.append(',');b.append(Double.isNaN(v[i])?"null":String.format(Locale.US,"%.3f",v[i]));}
+        return b.append("]}").toString();
+    }
+    /** The car moved on to t (s): speed, gear, rpm and the rest. */
+    private void step(double t){
+        double dt=t<prevT?0:Math.min(1,t-prevT);prevT=t;
+        double s=t%LOOP_S,target;brk=0;lat=0;steer=0;
         if(s<12){target=0;ped=0;}
         else if(s<40){target=Math.min(130,(s-12)*5.2);ped=s<36?85:30;}
         else if(s<90){target=110+8*Math.sin(s/6);ped=22;}
@@ -36,19 +55,9 @@ public final class DemoDrive {
         while(gear<7&&kmh*RPM_PER_KMH[gear]>up)gear++;
         while(gear>1&&kmh*RPM_PER_KMH[gear]<1250)gear--;
         if(kmh<1)gear=1;
-        double rpm=kmh<1?780+20*Math.sin(t*3):Math.max(1100,kmh*RPM_PER_KMH[gear]);
-        double lon=acc/3.6/9.81,boost=ped>60?1.3:ped>25?0.35:-0.55;
+        rpm=kmh<1?780+20*Math.sin(t*3):Math.max(1100,kmh*RPM_PER_KMH[gear]);
+        lon=acc/3.6/9.81;boost=ped>60?1.3:ped>25?0.35:-0.55;
         odo+=kmh*dt/3600;cool=Math.min(91,cool+dt*0.08);oil=Math.min(103,oil+dt*0.06);fuel=Math.max(5,fuel-kmh*dt/3600/13/0.5);
-        double rate=kmh<1?0.8:0.8+ped*0.18;
-        double[] v=new double[Telemetry.LABELS.length];java.util.Arrays.fill(v,Double.NaN);
-        v[0]=rpm;v[1]=oil;v[2]=cool;v[3]=v[4]=v[5]=v[6]=v[7]=kmh;v[8]=gear;v[9]=ped;v[10]=brk;v[11]=lat;v[12]=lon;v[13]=steer;v[14]=12;
-        v[Telemetry.BOOST]=boost;v[Telemetry.TPMS_FL]=35;v[Telemetry.TPMS_FR]=35;v[Telemetry.TPMS_RL]=34;v[Telemetry.TPMS_RR]=34;
-        v[Telemetry.BAT_VOLTAGE]=14.1;v[Telemetry.INTAKE]=28;v[Telemetry.GEAR_SELECTOR]=3;v[Telemetry.ODOMETER]=odo;v[Telemetry.ENGINE_LOAD]=Math.min(100,20+ped*0.8);
-        v[Telemetry.PARK_BRAKE]=0;v[Telemetry.THROTTLE_POS]=ped;v[Telemetry.FUEL_RATE]=rate;v[Telemetry.RANGE]=fuel*5.5;v[Telemetry.AVG_FUEL]=12.8;v[Telemetry.FUEL_LEVEL]=fuel;
-        v[Telemetry.BRAKE_SWITCH]=brk>0?1:0;v[Telemetry.TCS]=0;v[Telemetry.ESC]=0;v[Telemetry.ABS]=0;v[Telemetry.DRIVE_MODE]=0;
-        v[Telemetry.CLUTCH_ODD]=95+kmh*0.2;v[Telemetry.CLUTCH_EVEN]=90+kmh*0.15;v[Telemetry.OIL_ECU]=oil;v[Telemetry.AMBIENT]=12;
-        StringBuilder b=new StringBuilder("{\"seq\":").append(++seq).append(",\"at\":").append(Math.round(t*1000)).append(",\"fuel\":\"PETROL\",\"trans\":\"DCT\",\"shift\":").append(rpm>6200).append(",\"v\":[");
-        for(int i=0;i<v.length;i++){if(i>0)b.append(',');b.append(Double.isNaN(v[i])?"null":String.format(Locale.US,"%.3f",v[i]));}
-        return b.append("]}").toString();
+        rate=kmh<1?0.8:0.8+ped*0.18;
     }
 }
