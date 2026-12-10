@@ -130,6 +130,13 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.52] 2026-12-10
+플로팅 · 소리: 아래 [차에 적용] 한 번 · 전송 · 적용됨 표시 | Floating, Sound: one Apply to car bar with progress
+새 묶음 차 화면: 테마 · 모드 색 · 시계 · 변속 목표 등 | New Car screen group: theme, mode color, clock, shift target
+정비 기록 · 백업 한 곳 · 백업으로 복원 | Maintenance and backup in one place, restore from backup
+플로팅: 모양 · 크기 · 칸 값 · 색 탭 · 지금 차 미리보기 | Floating: Shape, Size, Cells, Color tabs, live car preview
+설정: 이 폰 · 차로 보내는 설정 · 앱 묶음 · 켬/끔 스위치 | Settings: This phone, Sent to car, Apps; on/off switches
+
 [phone 0.51] 2026-12-10
 8비트 · 아케이드: 폰 해상도에 맞춘 또렷한 도트 | 8-bit, Arcade: sharp dots at phone resolution
 도트 크기 고르게 · 화면 끝까지 장면 | Even dots, scene to the screen edges
