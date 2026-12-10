@@ -53,7 +53,7 @@ final class SettingsScreen extends FrameLayout {
     /** Back: portrait inside a group → the list; else closes. false: not open. */
     boolean back(){
         if(!open())return false;
-        if(!land&&!list){keep();list=true;build();return true;}
+        if((!land||group==FLOAT)&&!list){keep();list=true;build();return true;}   // landscape 플로팅 alone (wide): back to the groups
         keep();setVisibility(GONE);a.board.setVisibility(VISIBLE);return true;
     }
     /** Colours changed (테마): everything again, same group and scroll. */
@@ -83,14 +83,16 @@ final class SettingsScreen extends FrameLayout {
         bk.setBackgroundDrawable(Sheet.press(look.new Box(col(0xff111415),col(Sheet.LINE),true,false),look.new Box(col(Sheet.PANEL_ON),col(Sheet.BLUE),true,false)));
         bk.setOnClickListener(new OnClickListener(){public void onClick(View v){back();}});bk.setContentDescription(com.veloster.vehicle.PhoneText.tr("뒤로"));
         head.addView(bk,new LinearLayout.LayoutParams(look.px(56),barH-look.px(12)));
-        TextView title=look.label(!land&&!list?NAMES[group]:"설정",19,Sheet.BLUE,true);title.setSingleLine(true);title.setPadding(look.px(14),0,0,0);
+        boolean wide=land&&group==FLOAT&&!list;   // landscape 플로팅: the whole width, no group list (owner 12-10 점검 4단계)
+        TextView title=look.label((!land||wide)&&!list?NAMES[group]:"설정",19,Sheet.BLUE,true);title.setSingleLine(true);title.setPadding(look.px(14),0,0,0);
         head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         chip=null;bar=null;
         if((land||!list)&&a.barSrc(group)!=null){chip=look.label("",12,Sheet.MUTED,true);chip.setSingleLine(true);chip.setPadding(look.px(8),look.px(4),look.px(8),look.px(4));head.addView(chip);}
         root.addView(head,new LinearLayout.LayoutParams(-1,st+barH));
         root.addView(line(),new LinearLayout.LayoutParams(-1,Math.max(1,look.px(1))));
         View body;
-        if(land){LinearLayout b=new LinearLayout(a);b.setOrientation(LinearLayout.HORIZONTAL);b.setPadding(sl,0,sr,0);
+        if(wide){body=pane();body.setPadding(sl,0,sr,0);}
+        else if(land){LinearLayout b=new LinearLayout(a);b.setOrientation(LinearLayout.HORIZONTAL);b.setPadding(sl,0,sr,0);
             b.addView(tabs(true),new LinearLayout.LayoutParams(look.px(240),-1));
             b.addView(line(),new LinearLayout.LayoutParams(Math.max(1,look.px(1)),-1));
             b.addView(pane(),new LinearLayout.LayoutParams(0,-1,1));body=b;}
@@ -108,7 +110,7 @@ final class SettingsScreen extends FrameLayout {
             TextView n=look.label(NAMES[i],18,on?Sheet.BLUE:Sheet.WHITE,true);n.setSingleLine(true);c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
             if(!land)c.addView(look.label("›",20,Sheet.MUTED,true));
             c.setBackgroundDrawable(Sheet.press(new Cat(on),new Cat(true)));
-            c.setOnClickListener(new OnClickListener(){public void onClick(View v){if(g!=group||!land)show(g);}});
+            c.setOnClickListener(new OnClickListener(){public void onClick(View v){if(g!=group||!land||g==FLOAT)show(g);}});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,look.px(52));lp.bottomMargin=look.px(6);l.addView(c,lp);}
         {LinearLayout c=new LinearLayout(a);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(16),0,look.px(14),0);   // the last row: 앱 정보 · 라이선스 (a window, not a group; owner 12-09)
             TextView n=look.label("앱 정보 · 라이선스",16,Sheet.MUTED,true);n.setSingleLine(true);c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
