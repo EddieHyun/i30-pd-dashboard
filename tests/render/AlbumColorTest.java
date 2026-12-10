@@ -39,6 +39,7 @@ public final class AlbumColorTest {
         r.setArtwork(art);texts.clear();r.draw(new Canvas(new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB).createGraphics()),800,480,false,new Telemetry(),now,0,false,track());
     }
     public static void main(String[] a){
+        com.veloster.i18n.UiText.configure("ko","ko");   // finds "재생 중" below: the screen in Korean whatever the PC's language (CI: English)
         Theme.select("n");Theme.mode(-1);AlbumColor.on=true;
         int theme=Theme.current().map(MusicCluster.BLUE),fill=Theme.current().map(MusicCluster.MUSIC_FILL),white=Theme.current().map(MusicCluster.WHITE)&0xffffff;
         // the colour picked

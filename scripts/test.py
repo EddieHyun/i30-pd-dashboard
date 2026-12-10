@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +19,12 @@ def main():
     if not found:
         raise SystemExit("JDK 17 java is required")
     java = Path(found).resolve()
+    # The same JVM on every PC as on CI (ubuntu): English locale, UTF-8, the repo's Pretendard for the renderers' text
+    # (else Malgun Gothic on Windows, DejaVu on Linux: a dp of width moved HeaderArrowTest's logo into the ◀ zone on CI only).
+    pinned = ["-Duser.language=en", "-Duser.country=US", "-Dfile.encoding=UTF-8",
+              "-Dpreview.base=" + str(ROOT / "apps/dashboard/assets/fonts/Pretendard-Regular.ttf")]
+    # CI's first step: a phrase added without regenerating the catalog failed CI only (2026-12-10 4a70ed80).
+    subprocess.run([sys.executable, str(ROOT / "scripts/generate_translations.py"), "--check"], check=True, cwd=ROOT)
     javac = java.with_name("javac.exe" if os.name == "nt" else "javac")
     hub = ROOT / "apps/hub/src/com/veloster/carplayhub"
     sources = [ROOT / "shared/src/com/veloster/vehicle/Telemetry.java", ROOT / "shared/src/com/veloster/vehicle/Fmt.java",
@@ -114,7 +121,7 @@ def main():
                         *map(str, sources)], check=True)
         for test in tests:
             cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "PhoneUpdateTest": "com.i30pd.seconddisplay.", "CarPickTest": "com.i30pd.seconddisplay.", "AutoStartTest": "com.i30pd.seconddisplay.", "BtUpdateTest": "com.i30pd.seconddisplay.", "AlbumArtTest": "com.i30pd.seconddisplay.", "OutletLineTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
-            subprocess.run([str(java), "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
+            subprocess.run([str(java), *pinned, "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
     # Renderer tests (tests/render): PitRenderer and every screen it draws, against the preview's Java2D stand-ins and stubs,
     # the way i30pd_port/app/preview/preview.sh builds them (-sourcepath finds the renderers).
     preview = ROOT / "i30pd_port/app/preview"
@@ -124,7 +131,7 @@ def main():
                         *map(str, sorted((preview / "android/graphics").glob("*.java")) + sorted((preview / "stubs").glob("*.java"))
                              + [ROOT / "shared/src/com/veloster/vehicle/PitRenderer.java"] + render)], check=True)
         for test in render:
-            subprocess.run([str(java), "-ea", "-Djava.awt.headless=true", "-cp", temporary, "com.veloster.vehicle." + test.stem], check=True, cwd=ROOT)
+            subprocess.run([str(java), *pinned, "-ea", "-Djava.awt.headless=true", "-cp", temporary, "com.veloster.vehicle." + test.stem], check=True, cwd=ROOT)
     tests += render
     print("PASS: " + str(len(tests)) + " synthetic host test programs. Vehicle operation is outside this scope.")
 
