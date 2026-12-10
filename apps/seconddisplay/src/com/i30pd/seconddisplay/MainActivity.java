@@ -63,6 +63,8 @@ public final class MainActivity extends Activity {
     final int[] pageAt=new int[2];volatile boolean portrait;
     /** Graph tiles' last minute, by key (the line thread writes, the screen reads). */
     final java.util.concurrent.ConcurrentHashMap<String,Trace> traces=new java.util.concurrent.ConcurrentHashMap<String,Trace>();
+    /** 텔레메트리's last seconds, on the car's clock (Trail): fed by every state line, live or replayed. */
+    final com.veloster.vehicle.Trail trail=new com.veloster.vehicle.Trail();
     volatile java.util.Set<String> graphKeys=new java.util.HashSet<String>();
     /** 주행 리포트 (DriveLog) and 마지막 차 상태 (LastCar): fed by the connected car's lines only. */
     DriveLog driveLog;LastCar lastCar=new LastCar();private long lastSaved;private volatile DriveLog.Trip selTrip;
@@ -105,6 +107,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("aa"))prefs.edit().putInt("aa",in.getIntExtra("aa",0)).apply();   // --ei aa 0|2|4: 안티 엘리어싱 (test path)
         if(in.hasExtra("autostart"))prefs.edit().putBoolean("autostart",in.getBooleanExtra("autostart",false)).apply();   // --ez autostart true: 차 켜지면 자동 실행 without its steps (the emulators, test path)
         if(!prefs.getBoolean("report_added",false)){Pages.addReport(pages.land);Pages.addReport(pages.port);pages.align(portrait);prefs.edit().putBoolean("report_added",true).apply();savePages();}
+        if(!prefs.getBoolean("telemetry_added",false)){Pages.addPhone(pages.land,Pages.TELEMETRY);Pages.addPhone(pages.port,Pages.TELEMETRY);pages.align(portrait);prefs.edit().putBoolean("telemetry_added",true).apply();savePages();}   // 텔레메트리 (owner 2026-12-10) into a set saved before it, once
         if(in.hasExtra("screens")){pages.land.clear();pages.port.clear();   // --es screens 1,2,28,29 (test builds): those 계기판 screens as the pages, not saved
             for(String x:in.getStringExtra("screens").split(","))try{int n=Integer.parseInt(x.trim());
                 for(int o=0;o<2;o++){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=n;p.rows=Pages.rowsFor(n,o==1);(o==1?pages.port:pages.land).add(p);}}catch(NumberFormatException e){/* skipped */}}
@@ -437,9 +440,13 @@ public final class MainActivity extends Activity {
                 if(beforeReport!=null){final int[] b=beforeReport;beforeReport=null;runOnUiThread(new Runnable(){public void run(){
                     Pages.Page p=current();if(p.type==Pages.PHONE&&p.screen==Pages.REPORT){pageAt[0]=b[0];pageAt[1]=b[1];board.pageChanged();}}});}}
             values=frame.values;shiftHu="true".equals(frame.fields.get("shift"));warnings();
-            for(String k:graphKeys){Trace t=traces.get(k);if(t==null){t=new Trace();traces.put(k,t);}Double d=values.get(k);t.add(now,d==null?Double.NaN:d);}}
+            for(String k:graphKeys){Trace t=traces.get(k);if(t==null){t=new Trace();traces.put(k,t);}Double d=values.get(k);t.add(now,d==null?Double.NaN:d);}
+            long at;try{at=Long.parseLong(frame.fields.get("at"));}catch(RuntimeException e){at=now;}   // a sender without "at": the phone's clock
+            trail.add(at,now,val(9),val(10),val(Telemetry.BRAKE_SWITCH),val(Telemetry.STEERING),val(11),val(12));}
         if(frame.kind!=Frame.NONE){if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;if(board!=null)board.wake();}
     }
+    /** The last state line's value of signal i as sent (Telemetry.displayValue), NaN when it did not send it. */
+    private float val(int i){Double d=values.get(Telemetry.LABELS[i]);return d==null?Float.NaN:d.floatValue();}
     /** Tiles that just went over their limit beep (once, 2 s apart at most), on any page. */
     private void warnings(){
         if(!prefs.getBoolean("sound",true)||tone==null)return;

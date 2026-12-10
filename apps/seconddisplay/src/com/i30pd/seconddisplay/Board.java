@@ -503,8 +503,12 @@ final class Board extends View {
         Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);VehicleProfile prof=st!=null?st.profile:model().profile();
         if(pg.screen==com.veloster.vehicle.PhonePage.REPORT){a.reportIn(report);com.veloster.vehicle.ReportPage.draw(c,w,h,report);return;}
         com.veloster.vehicle.PhonePage.shiftTarget=a.cfg.shiftTarget;
+        if(pg.screen==com.veloster.vehicle.PhonePage.TELEMETRY){if(fakeVals!=null)tele.n=0;else a.trail.copy(tele);}   // a preview without the car: no graph
+        com.veloster.vehicle.PhonePage.trail=tele;
         com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,h,q,model(),prof,now);
     }
+    /** 텔레메트리's last seconds, copied from MainActivity's Trail each frame (its own arrays: nothing allocated). */
+    private final com.veloster.vehicle.Trail.Copy tele=new com.veloster.vehicle.Trail.Copy();
     /** 리포트: what it shows (MainActivity.reportIn fills it), its rows for a tap, the list's scroll. */
     final com.veloster.vehicle.ReportPage.In report=new com.veloster.vehicle.ReportPage.In();
     private boolean onReport(){Pages.Page pg=a.current();return pg.type==Pages.PHONE&&pg.screen==com.veloster.vehicle.PhonePage.REPORT&&!editing;}
