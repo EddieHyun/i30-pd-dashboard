@@ -35,7 +35,18 @@ public final class SecondDisplayReviewTest {
         String d="apps/seconddisplay/src/com/i30pd/seconddisplay/";String ss=src(d+"SoundSheet.java"),cu=src(d+"CarUpdateUi.java"),sh=src(d+"Sheet.java");
         check(ss.contains("if(a.link==null){items.add(\"⊘ 차로 보내기: 차 연결 없음\");acts.add(null);}"),"소리 · 플로팅: 차로 보내기 dimmed");
         check(ma.contains("\"⊘ 지금 백업 받기: 차 연결 없음\");acts.add(link==null?null:")&&ma.contains("link!=null?\"차에 복원\":\"⊘ 차에 복원: 차 연결 없음\""),"백업 받기 · 차에 복원 dimmed");
-        check(cu.contains("else if(may&&live==null)put(it,ac,\"⊘ 차에 설치: 차 연결 없음\",null);")&&cu.contains("if(live==null)put(it,ac,\"⊘ 속도 측정: 차 연결 없음\",null);"),"차에 설치 · 속도 측정 dimmed");
+        String uc=src(d+"UpdateCard.java");   // owner 12-10 B안: the car's card, its button dim and 차 연결 필요 without a car
+        check(cu.contains("else if(live==null){d.chip=\"차 연결 없음\";d.chipKind=UpdateCard.WARN;d.step=1;d.btn=\"차로 보내기\";d.btnKind=UpdateCard.DIM;d.note=\"차 연결 필요\";}")&&cu.contains("if(a.link==null)put(it,ac,\"⊘ 속도 측정: 차 연결 없음\",null);")
+            &&uc.contains("if(kind==DIM||tap==null){b.setAlpha(0.5f);b.setClickable(false);}"),"차로 보내기 · 속도 측정 dimmed");
+        // owner 12-10: the phone app's own update stopped and went on only after the app was killed. The installer screen
+        // waits for this app in front and, Android 8+, 이 출처 허용 (upd_pending, onResume goes on, after a restart too); no
+        // dialog holds the download (the card shows it, 취소 there); a car that reads no more closes the link (STALL_MS)
+        int ins=ma.indexOf("    void install(File f){"),ie=ma.indexOf("    private void installPending(){");String in=ins>0&&ie>ins?ma.substring(ins,ie):"";
+        check(in.indexOf("if(!front)return;")>0&&in.indexOf("canRequestPackageInstalls()")>in.indexOf("if(!front)return;")&&in.indexOf("ACTION_VIEW")>in.indexOf("canRequestPackageInstalls()")
+            &&in.indexOf("prefs.edit().putString(\"upd_pending\"")<in.indexOf("if(!front)return;"),"install: pending first, then front, then 이 출처 허용, then the installer");
+        check(ma.contains("front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();}")&&ma.contains("front=false;"),"onResume goes on with a waiting install");
+        int pu=ma.indexOf("    void phoneUpdate(){"),pe=ma.indexOf("    private long updShownAt;");check(pu>0&&pe>pu&&!ma.substring(pu,pe).contains("dlg(")&&!ma.contains("updDlg"),"no dialog holds the download");
+        check(ma.contains("if(link==lk&&lk.stalled(STALL_MS)){Log.i(TAG,\"write stalled \"+STALL_MS+\" ms, closing\");lk.close();return;}"),"a stalled write closes the link");
         check(sh.contains("if(off){s=s.substring(2);tap=null;}")&&sh.contains("if(off){r.setClickable(false);r.setAlpha(0.45f);}"),"Sheet: ⊘ is dim and takes no tap");
         check(ma.contains("if(edits.offline()>0)toast(\"보내기 실패 · 연결 시 재전송\");editsChanged();linkChanged();")&&ma.contains("runOnUiThread(new Runnable(){public void run(){linkChanged();}});"),"a cut send: 보내기 실패; the buttons follow the link both ways");
         check(cu.contains("\"보내기 실패 · 연결 시 이어서 보내기\"")&&cu.contains("else a.toast(\"보내기 실패\");"),"차 업데이트 cut: 보내기 실패");

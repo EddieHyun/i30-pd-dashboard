@@ -23,6 +23,8 @@ import java.util.List;
 final class SettingsScreen extends FrameLayout {
     /** A group's rows in Sheet's row text ("## " heading, "ⓘ " note, "name: value", "▶ " lit) and what a tap does (null: none). */
     interface Rows{void rows(int group,List<String> items,List<Runnable> acts);}
+    /** A row that is a whole view (업데이트's cards, UpdateCard): put as its act, its row text only the key a refresh compares. */
+    abstract static class Card implements Runnable{public void run(){}abstract View view(Sheet look);}
     static final String[] NAMES={"화면","밤","알림","연결 · 기록","소리","플로팅","백업","업데이트"};
     static final int SOUND=4,FLOAT=5,BACKUP=6,UPDATE=7;
     private final MainActivity a;private final Rows src;private final Sheet look;private final float dp;
@@ -123,6 +125,7 @@ final class SettingsScreen extends FrameLayout {
     }
     private void fill(List<String> it,List<Runnable> ac){rows.removeAllViews();acts=ac;shown=it;for(int i=0;i<it.size();i++)rows.addView(row(it.get(i),i));}
     private View row(String s,final int i){
+        if(acts.get(i) instanceof Card)return ((Card)acts.get(i)).view(look);
         View.OnClickListener tap=acts.get(i)==null?null:new OnClickListener(){public void onClick(View v){Runnable r=i<acts.size()?acts.get(i):null;if(r!=null)r.run();}};
         View v=look.row(s,tap,i==0);if(tap==null)v.setClickable(false);return v;
     }

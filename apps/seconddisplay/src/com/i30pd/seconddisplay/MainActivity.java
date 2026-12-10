@@ -268,8 +268,8 @@ public final class MainActivity extends Activity {
     /** --ei page N: in the set --es orient names, else the one shown. */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");
         pageAt["port".equals(o)?1:"land".equals(o)?0:portrait?1:0]=in.getIntExtra("page",0);}
-    @Override protected void onResume(){super.onResume();immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);}   // shown: 차 켜지면 자동 실행's note goes
-    @Override protected void onPause(){super.onPause();if(board!=null)board.carShown(false);}
+    @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();}   // shown: 차 켜지면 자동 실행's note goes
+    @Override protected void onPause(){super.onPause();front=false;if(board!=null)board.carShown(false);}
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
     void immersive(){getWindow().getDecorView().setSystemUiVisibility(   // the window, not the page: 설정 hides the page (SettingsScreen)
         View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
@@ -331,7 +331,7 @@ public final class MainActivity extends Activity {
     }
     /** 화면 켜 두기: while the car talks, a replay runs, or within 5 min of the last line (or of the start); the engine off
      *  and the phone left in its holder, the screen sleeps (review 2 보통 1: it stayed on all night). Checked each 30 s. */
-    static final long KEEP_MS=300000,DEAD_MS=5000;private final long startAt=SystemClock.uptimeMillis();
+    static final long KEEP_MS=300000,DEAD_MS=5000,STALL_MS=10000;private final long startAt=SystemClock.uptimeMillis();
     private final Runnable keep=new Runnable(){public void run(){keepOn();tripDone(driveLog.tick(System.currentTimeMillis()));checkUpdate(false,false);board.removeCallbacks(this);board.postDelayed(this,30000);}};
     void keepOn(){long now=SystemClock.uptimeMillis();
         boolean on=prefs.getBoolean("keep_on",true)&&(link!=null||replayFile!=null||now-Math.max(lastAt,startAt)<KEEP_MS);
@@ -378,7 +378,8 @@ public final class MainActivity extends Activity {
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
                 new Thread("bt-ping"){public void run(){while(link==lk){send(Frame.ping(SystemClock.uptimeMillis()));SystemClock.sleep(2000);   // through tx: a car that stops reading blocks the write there, not this silence check
-                    long q=SystemClock.uptimeMillis();if(link==lk&&q-at>DEAD_MS&&q-lastAt>DEAD_MS){Log.i(TAG,"silent, closing");lk.close();return;}}}}.start();   // the car sends hb each second: a link silent 5 s is dead, close it so the next accept takes the car back (review 2 의심 1)
+                    long q=SystemClock.uptimeMillis();if(link==lk&&q-at>DEAD_MS&&q-lastAt>DEAD_MS){Log.i(TAG,"silent, closing");lk.close();return;}
+                    if(link==lk&&lk.stalled(STALL_MS)){Log.i(TAG,"write stalled "+STALL_MS+" ms, closing");lk.close();return;}}}}.start();   // the car reads no more: the write would wait for ever (Transport.Link.stalled)   // the car sends hb each second: a link silent 5 s is dead, close it so the next accept takes the car back (review 2 의심 1)
                 BufferedReader r=new BufferedReader(new java.io.InputStreamReader(l.in,"UTF-8"));String line;StringBuilder lb=new StringBuilder();
                 while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
             }catch(InterruptedException e){return;}
@@ -835,17 +836,24 @@ public final class MainActivity extends Activity {
             case SettingsScreen.FLOAT:floatSet.rows(it,ac);break;
             case SettingsScreen.BACKUP:backupRows(it,ac);break;
             case SettingsScreen.UPDATE:{final Update.Info u=newUpdate();
-                carUp.rows(it,ac);   // the car's first: its order line on top of the screen (owner 12-09)
-                put(it,ac,"## i30 보조화면 업데이트",null);
-                put(it,ac,"ⓘ 현재 버전 "+myName(),null);
-                put(it,ac,"폰 앱 채널: "+(phoneTest()?"테스트":"정식"),new Runnable(){public void run(){switchPhoneCh();}});   // the car's is 차 채널
-                put(it,ac,"업데이트 내역",new Runnable(){public void run(){List<Changes.Entry> r=Changes.recent(news(Changes.PHONE));if(r.isEmpty())toast("업데이트 내역 없음");else newsDialog("업데이트 내역 · "+myName(),r);}});
-                // one row, its value the state: a check changes this text only (2026-12-08: it reopened 설정 at the top)
-                put(it,ac,u!=null?"▶ 새 버전: "+u.name:"새 버전 확인: "+(updState!=null?updState:prefs.getInt("upd_code",0)>0?"최신 버전":"지금 확인"),new Runnable(){public void run(){
-                    if(newUpdate()!=null){updateDialog();return;}
-                    if(!online()){updState=offlineSince(prefs.getLong("upd_ok_at",0));screen.refresh();return;}   // no internet (the car's phone often has none): no try, no error
-                    updState="확인 중";screen.refresh();checkUpdate(true,false);}});   // a check under way already (the start's): its answer fills the row
-                put(it,ac,"새 버전 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));break;}
+                carUp.rows(it,ac);   // the car's card first (owner 12-10 B안)
+                UpdateCard p=new UpdateCard(this);p.small=true;p.name="i30 보조화면";   // this phone app's: now → new, its button, its channel
+                final int pct=updPct;final File ready=updReady(u);
+                p.sub=u!=null?myName()+" → "+u.name+(pct>=0?" · 받는 중 "+pct+" %":updState!=null&&!updState.equals("최신 버전")&&!updState.equals("확인 중")?" · "+updState:""):myName()+" · "+(updState!=null&&!updState.equals("최신 버전")?updState:"최신");
+                if(u!=null&&pct>=0){p.btn="취소";p.btnKind=UpdateCard.QUIET;p.btnTap=new Runnable(){public void run(){updCancel.set(true);}};}
+                else if(u!=null){p.btn=ready!=null?"설치":"업데이트";p.btnTap=new Runnable(){public void run(){phoneUpdate();}};}
+                p.seg=phoneTest()?1:0;p.segTap=new Runnable[]{phoneChTap(false),phoneChTap(true)};
+                p.more=new Runnable(){public void run(){List<Changes.Entry> r=Changes.recent(news(Changes.PHONE));if(r.isEmpty())toast("업데이트 내역 없음");else newsDialog("업데이트 내역 · "+myName(),r);}};
+                p.put(it,ac);
+                // 더 보기: the checks and the speed test folded in one row (owner 12-10)
+                put(it,ac,updMore?"접기: ▴":"더 보기: ▾",new Runnable(){public void run(){updMore=!updMore;screen.refresh();}});
+                if(!updMore)break;
+                long t=Math.max(prefs.getLong("car_rel_at",0),prefs.getLong("upd_ok_at",0));
+                put(it,ac,"새 버전 확인: "+(carUp.checking()||checking?"확인 중":t>0?"마지막 확인 "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t)):"지금 확인"),new Runnable(){public void run(){
+                    if(!online()){updState=offlineSince(prefs.getLong("upd_ok_at",0));carUp.check(true);screen.refresh();return;}   // no internet (the car's phone often has none): no try, the cards say so
+                    updState="확인 중";carUp.check(true);checkUpdate(true,false);screen.refresh();}});
+                put(it,ac,"새 버전 자동 확인: "+onOff(prefs.getBoolean("upd_auto",true)),toggle("upd_auto",true));
+                carUp.moreRows(it,ac);break;}
         }
     }
     private static void put(List<String> it,List<Runnable> ac,String s,Runnable r){it.add(s);ac.add(r);}
@@ -1054,7 +1062,7 @@ public final class MainActivity extends Activity {
     final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();if(art!=null){art.auto();art.again();}if(online())ReportUi.flush(MainActivity.this);}};
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
-    private volatile boolean checking;private android.app.Dialog updDlg;private Thread updGet;
+    private volatile boolean checking;private Thread updGet;
     int myCode(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}catch(Exception e){return 0;}}
     String myName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "?";}}
     private String builtCh;
@@ -1063,7 +1071,11 @@ public final class MainActivity extends Activity {
     boolean phoneTest(){String c=prefs.getString("upd_ch",null);if(c!=null)return !c.equals("stable");
         if(builtCh==null){builtCh="test";try{java.io.InputStream in=getAssets().open("channel");try{byte[] b=new byte[16];int n=in.read(b);if(n>0)builtCh=new String(b,0,n,"US-ASCII").trim();}finally{in.close();}}catch(java.io.IOException e){/* no mark: test */}}
         return !builtCh.equals("stable");}
-    /** 폰 앱 채널 정식 ↔ 테스트: forget the other release's phone.json, then ask the new one (offline: the row says 지금 확인). */
+    /** 업데이트's 더 보기 open (not kept: the screen opens folded). */
+    private boolean updMore;
+    /** The phone card's 정식 / 테스트 half tapped: that channel (the other half: nothing). */
+    private Runnable phoneChTap(final boolean toTest){return new Runnable(){public void run(){if(phoneTest()!=toTest)switchPhoneCh();}};}
+    /** 폰 앱 채널 정식 ↔ 테스트: forget the other release's phone.json, then ask the new one (offline: the card says 최신). */
     private void switchPhoneCh(){
         prefs.edit().putString("upd_ch",phoneTest()?"stable":"test").remove("upd_code").remove("upd_name").remove("upd_sha").remove("upd_apk").apply();
         updState=null;if(online()){updState="확인 중";checkUpdate(true,false);}screen.refresh();}
@@ -1107,36 +1119,66 @@ public final class MainActivity extends Activity {
     }
     private void updateIntent(Intent in){if(ACT_UPDATE.equals(in.getAction()))board.postDelayed(new Runnable(){public void run(){updateDialog();}},500);}
     File updateFile(Update.Info u){File d=new File(getExternalFilesDir(null),"update");d.mkdirs();return new File(d,u.apk);}
-    /** 새 버전: 받기 (progress) → sha256 check → the installer screen; driving, only a notification. */
-    void updateDialog(){
+    /** 새 버전 (the menu's row, the notification): 설정 → 업데이트, where the phone card shows it, and the next step. */
+    void updateDialog(){if(screen==null||!screen.open()||screen.group!=SettingsScreen.UPDATE)settings(SettingsScreen.UPDATE);phoneUpdate();}
+    /** The download under way: 0..100 (size unknown: 0), -1 none; 취소 sets updCancel (the next progress step throws). */
+    volatile int updPct=-1;private final java.util.concurrent.atomic.AtomicBoolean updCancel=new java.util.concurrent.atomic.AtomicBoolean();
+    /** Downloaded and checked, its installer screen still to open (prefs upd_pending, a process killed meanwhile too): when
+     *  this app is in front again and, Android 8+, allowed to install (이 출처 허용). */
+    private File updPending;private boolean front;
+    /** The phone card's one button (owner 12-10): 받기 (progress in the card, 취소) → sha256 check → the installer screen.
+     *  It stopped and went on only after the app was killed (owner 12-10): the installer started when the download ended
+     *  with this app behind (Android 10+ drops an activity started from the background) or before 이 출처 허용 was on (the
+     *  settings and back, Android 11+ kills the app there) was lost, and the dialog that held the download, once tapped
+     *  away, left a 받는 중 toast for every tap. Now nothing waits on a dialog: the card shows where it is, an install not
+     *  possible now waits (upd_pending) and goes on in onResume, the same after a restart. */
+    void phoneUpdate(){
         final Update.Info u=newUpdate();if(u==null){toast("최신 버전");return;}
-        if(updDlg!=null&&updDlg.isShowing())return;
-        if(updGet!=null&&updGet.isAlive()){toast("받는 중");return;}   // one download at a time: two wrote the same file (12-09)
+        if(updGet!=null&&updGet.isAlive())return;   // one download at a time (two wrote the same file, 12-09): the card shows it
         final File f=updateFile(u);
-        if(driving()){notifyUpdate("새 버전 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
         try{if(f.isFile()&&Update.keep(f,u.sha)){install(f);return;}}catch(java.io.IOException e){/* fetch it again */}
         if(!online()){toast(offlineSince(prefs.getLong("upd_ok_at",0)));return;}   // not kept and no internet: no download that can only fail
-        final TextView tv=new TextView(this);int pad=(int)(16*getResources().getDisplayMetrics().density);tv.setPadding(pad/4,pad,pad/4,pad);tv.setTextSize(16);tv.setText("받는 중");
-        final boolean[] cancel={false};
-        final android.app.Dialog mine=updDlg=dlg("새 버전 "+u.name).setView(tv).setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){cancel[0]=true;}}).show();
+        updCancel.set(false);updPct=0;updState=null;updRefresh();
         updGet=new Thread("upd-get"){public void run(){
             boolean ok=false;String why="받기 실패";
-            try{ok=Update.download(u,f,new Update.Progress(){public void at(final int p){if(cancel[0])throw new IllegalStateException("cancelled");   // 취소 stops the download, not only the install
-                runOnUiThread(new Runnable(){public void run(){
-                tv.setText(com.veloster.vehicle.PhoneText.tr("받는 중")+(p>=0?" "+p+" %":""));}});}});if(!ok)why="파일 확인 실패";}
+            try{ok=Update.download(u,f,new Update.Progress(){public void at(int p){if(updCancel.get())throw new IllegalStateException("cancelled");updPct=Math.max(0,p);updRefresh();}});if(!ok)why="파일 확인 실패";}
             catch(java.io.IOException|RuntimeException e){Log.i(TAG,"update get: "+e);f.delete();}
-            final boolean done=ok;final String w=why;
-            runOnUiThread(new Runnable(){public void run(){
-                if(mine.isShowing())mine.dismiss();if(updDlg==mine)updDlg=null;if(cancel[0])return;
-                if(!done){dlg(w).setMessage("새 버전 "+u.name).setPositiveButton("다시 시도",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){updateDialog();}}).setNegativeButton("닫기",null).show();return;}
-                if(driving()){notifyUpdate("새 버전 "+u.name,"정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
-                install(f);}});}};updGet.start();
+            final boolean done=ok;final String w=updCancel.get()?"중지됨":why;
+            runOnUiThread(new Runnable(){public void run(){updPct=-1;updState=done?null:w;if(done)install(f);updRefresh();}});}};
+        updGet.start();
     }
-    /** The package installer: a content URI (Android 7+: a file URI throws at targetSdk 24+), a file URI before. */
+    private long updShownAt;
+    /** The card again, at most 4 times a second while it downloads. */
+    private void updRefresh(){long now=SystemClock.uptimeMillis();if(updPct>=0&&now-updShownAt<250)return;updShownAt=now;
+        runOnUiThread(new Runnable(){public void run(){if(screen!=null&&screen.open()&&screen.group==SettingsScreen.UPDATE)screen.refresh();}});}
+    /** Kept and checked for the newer build: 설치 in the card. */
+    File updReady(Update.Info u){File f=u==null?null:updateFile(u);return f!=null&&f.isFile()&&f.length()>0&&(updGet==null||!updGet.isAlive())?f:null;}
+    /** The package installer on f: driving, a notification; this app behind or not allowed to install yet, it waits for
+     *  onResume (the settings screen for 이 출처 허용 opened once). A content URI (Android 7+: a file URI throws at targetSdk
+     *  24+), a file URI before. */
     void install(File f){
+        if(driving()){notifyUpdate("새 버전","정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
+        updPending=f;prefs.edit().putString("upd_pending",f.getPath()).apply();
+        if(!front)return;
+        if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
+            toast("이 출처 허용 켜고 돌아오기");
+            try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}
+            catch(RuntimeException e){toast("폰 설정 → 앱 → 알 수 없는 앱 설치");}
+            return;}
+        updPending=null;prefs.edit().remove("upd_pending").apply();
         Uri u=android.os.Build.VERSION.SDK_INT>=24?Uri.parse("content://"+ShareProvider.AUTH+"/update/"+f.getName()):Uri.fromFile(f);
         try{startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u,ShareProvider.APK).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK));}
         catch(RuntimeException e){toast("설치 화면 열기 실패");}
+    }
+    /** Back in front: an install that waited goes on (allowed now, the file still the newer build's and whole). */
+    private void installPending(){
+        File f=updPending;if(f==null){String p=prefs.getString("upd_pending",null);if(p!=null)f=new File(p);}
+        if(f==null)return;
+        Update.Info u=newUpdate();
+        boolean ok=false;try{ok=u!=null&&f.equals(updateFile(u))&&f.isFile()&&Update.keep(f,u.sha);}catch(java.io.IOException e){/* not whole */}
+        if(!ok){updPending=null;prefs.edit().remove("upd_pending").apply();return;}   // installed meanwhile, or another build: nothing to go on with
+        if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){updPending=null;return;}   // came back without allowing: the card's 설치 asks again (not in a loop)
+        install(f);
     }
     /** The dashboard's name for a theme id (SettingsLayout.THEME_NAMES, Theme.IDS order). */
     static String themeName(String id){for(int i=0;i<Theme.IDS.length&&i<com.veloster.vehicle.SettingsLayout.THEME_NAMES.length;i++)if(Theme.IDS[i].equals(id))return com.veloster.vehicle.SettingsLayout.THEME_NAMES[i];return id;}

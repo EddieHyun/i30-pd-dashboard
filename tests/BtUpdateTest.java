@@ -284,6 +284,20 @@ public final class BtUpdateTest {
         check(!CarUpdate.need(kept("test-1210-0a1b2c3d",6,0,"3e"),rt)&&CarUpdate.need(kept("test-1209-fedcba98",6,0,"23"),rt),"테스트: the release's build or not");
         java.util.List<CarUpdate.Kept> both=new java.util.ArrayList<CarUpdate.Kept>();CarUpdate.put(both,kept("v1.29.6",6,0,"29"),null);CarUpdate.put(both,kept("test-1210-0a1b2c3d",6,0,"3e"),null);
         check(both.size()==2&&!CarUpdate.need(CarUpdate.newest(both,rs.ch()),rs)&&!CarUpdate.need(CarUpdate.newest(both,rt.ch()),rt),"정식 → 테스트 → 정식: nothing fetched again");
+        // 업데이트 내역 beside a kept zip (the card shows it before sending): written once, gone with its zip at tidy
+        CarUpdate.Kept nk=sh4.get(sh4.size()-1);CarUpdate.saveNews(sd,nk,"[car x] 2026-12-10\n가 | a\n");
+        File nf=new File(sd,CarUpdate.newsFile(nk));check(nf.isFile()&&nf.getName().endsWith(".txt"),"news kept beside the zip");
+        CarUpdate.tidy(sd,new java.util.ArrayList<CarUpdate.Kept>(),null);check(!nf.exists(),"news of a build no longer kept: gone");
+        // owner 12-10 설치가 멈추고 강제 종료해야 이어짐: a car that stops reading blocks the write for ever; stalled() tells the ping
+        // thread, its close() makes the blocked write throw (the link connects again, the send goes on from the car's have)
+        final Object gate=new Object();final boolean[] shut={false};
+        java.io.OutputStream stuck=new java.io.OutputStream(){public void write(int b)throws IOException{write(new byte[]{(byte)b},0,1);}
+            public void write(byte[] b,int o,int n)throws IOException{synchronized(gate){while(!shut[0])try{gate.wait();}catch(InterruptedException e){throw new IOException(e);}}throw new IOException("closed");}};
+        final Transport.Link lk=new Transport.Link(new java.io.ByteArrayInputStream(new byte[0]),stuck,"car",new java.io.Closeable(){public void close(){synchronized(gate){shut[0]=true;gate.notifyAll();}}});
+        check(!lk.stalled(0),"no write: not stalled");
+        final String[] got={null};Thread w=new Thread(){public void run(){try{lk.send("{\"cmd\":\"up\"}");got[0]="sent";}catch(IOException e){got[0]="threw";}}};w.start();
+        Thread.sleep(300);check(lk.stalled(200)&&!lk.stalled(60000),"a write blocked 300 ms: stalled past 200 ms, not past a minute");
+        lk.close();w.join(2000);check("threw".equals(got[0])&&!lk.stalled(0),"closed: the blocked write throws, nothing left writing");
         System.out.println("PASS: BtUpdateTest");
     }
     static final long T=1796774400L;   // 2026-12-09 00:00 UTC
