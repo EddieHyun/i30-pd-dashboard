@@ -98,12 +98,21 @@ public final class PitRenderer {
     public void setSound(boolean on,int route,int engine,int exhaust,int[] vals){soundOn=on;soundRoute=route;soundEngine=engine;soundExhaust=exhaust;soundVals=vals;}
     /** − / + sound rows from SettingsLayout.SOUND_VOLUME on (the first line is the name, the tap on it the default). */
     private static final String[] SOUND_ROW_NAMES={"음량","엔진음","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이 (시험)","리미터 (시험)","변속 크랙 (시험)","다운시프트 버블 (시험)"},
-        SOUND_ROW_SUBS={null,"0 %면 터보 휘슬 · 블로오프만",null,null,null,null,"페달 뗀 뒤 팝이 이어지는 시간 · 100 %가 원래","레드라인에서 점화 컷 · 0 %면 끔","올림 변속 순간 크랙 · 0 %면 끔","내림 변속 때 짧은 팝 · 0 %면 끔"};
+        SOUND_ROW_SUBS={null,"0 %면 터보 휘슬 · 블로오프만",null,null,null,"소리 늦음 줄이기 · 0이면 끔","페달 뗀 뒤 팝 시간","레드라인 점화 컷 · 0 %면 끔","올림 변속 크랙 · 0 %면 끔","내림 변속 팝 · 0 %면 끔"};
     private String soundValue(int row){
         int v=soundVals[row-SettingsLayout.SOUND_VOLUME];
         if(row==SettingsLayout.SOUND_LEAD)return v==0?UiText.t("끔"):v+" ms";
         if(row>=SettingsLayout.SOUND_LIMITER&&v==0)return UiText.t("끔");
         return v+" %";
+    }
+    /** The stored 변속 목표 / 레드라인 are set (not the car's default): their [기본값] chip shows (VehicleDash). */
+    public boolean shiftSet,redSet;
+    private final float[] defBox=new float[4];
+    /** A − / + row's value is not its default: the [기본값] (차임: 끔) chip shows. */
+    private boolean stepChanged(int cat,int i){
+        if(cat==SettingsLayout.FX)return i==SettingsLayout.FX_CHIME?SpeedChime.kmh>0:SettingsLayout.fxVol!=SettingsLayout.FX_VOL_DEFAULT;
+        if(cat==SettingsLayout.SOUND){int k=i-SettingsLayout.SOUND_VOLUME;return soundVals[k]!=SettingsLayout.SOUND_DEFAULT[k];}
+        return i==SettingsLayout.RPM_SHIFT?shiftSet:i==SettingsLayout.RPM_RED?redSet:i==SettingsLayout.RPM_BEEP_VOL?beepVol!=SettingsLayout.BEEP_VOL_DEFAULT:ColdRpm.rpm!=ColdRpm.DEFAULT;
     }
     private static String screenName(int s){return s>=0&&s<ClusterPicker.COUNT?ClusterPicker.NAMES[s]:"원래 화면";}
     /** False when the shown layout draws its own track controls (the corner album-art button is hidden). */
@@ -502,59 +511,60 @@ public final class PitRenderer {
             String name,sub=null,value=null;boolean sel=false,dim=false;int swatch=0,swatchBg=0xff000000;
             switch(cat){
                 case SettingsLayout.SCREENS:dim=(hidden&(1L<<i))!=0;name=ClusterPicker.NAMES[i];sub=dim?"미사용":"사용";break;
-                case SettingsLayout.THEME:{Theme th=Theme.of(Theme.IDS[i]);sel=th==Theme.current();name=SettingsLayout.THEME_NAMES[i];sub=th.label;swatch=th.accent;swatchBg=th.map(0xff101315);break;}
+                case SettingsLayout.THEME:{Theme th=Theme.of(Theme.IDS[i]);sel=th==Theme.current();name=SettingsLayout.THEME_NAMES[i];   // no code line (RD, WN): the name and the swatch
+swatch=th.accent;swatchBg=th.map(0xff101315);break;}
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){name="8비트 하늘";sub="자동: 와이퍼·외기온·낮 전조등";value=Weather.skyLabel();break;}
                     if(i>CarPaint.IDS.length){boolean wd=i==SettingsLayout.PAINT_WIDE_PLATE;name=wd?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)";   // the text is the owner's: not translated
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow);break;}
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
                 case SettingsLayout.MODE:
-                    if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내 띠";sub="위 줄에 다음 회전 · 300 m 앞부터 크게";value=sel?"켬":"끔";}
-                    else if(i==SettingsLayout.MODE_POWER){sel=RaceRenderer.powerLine;name="레이스 파워 밴드";sub="레이스 화면 맨 아래 줄을 파워 밴드로 · 배터리·주행가능거리 줄은 숨김";value=sel?"켬":"끔";}
-                    else if(i==SettingsLayout.MODE_BARS){sel=PowerBand.onBars;name="RPM 바에 토크 농담";sub="배운 rpm별 토크로 RPM 바를 진하게·연하게 · 학습 30 %부터 보임";
+                    if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내 띠";sub="상단 바에 다음 회전";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_POWER){sel=RaceRenderer.powerLine;name="레이스 파워 밴드";sub="레이스 화면 맨 아래 줄";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_BARS){sel=PowerBand.onBars;name="RPM 바에 토크 농담";sub="rpm별 토크로 진하기 · 학습 30 %부터";
                         value=UiText.t(sel?"켬":"끔")+" · "+UiText.t("학습")+" "+PowerCurve.shared().shade(profile.redline).pct+" %";}
-                    else if(i==SettingsLayout.MODE_LYRICS){name="가사 글씨";sub="음악 화면 가사 크기 · 누르면 다음 크기";value=FloatSettings.SIZES[LyricLayout.clean(MusicCluster.lyricSize)];}
-                    else if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널 · 누르면 바뀜";value=AlbumColor.on?"앨범 아트":"테마";}
+                    else if(i==SettingsLayout.MODE_LYRICS){name="가사 글씨";sub="음악 화면 가사 크기";value=FloatSettings.SIZES[LyricLayout.clean(MusicCluster.lyricSize)];}
+                    else if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";value=AlbumColor.on?"앨범 아트":"테마";}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
-                        sub=i==0?"ECO 초록 · SPORT 주황":"모드를 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
-                    else{int k=i-SettingsLayout.MODE_FIRST;name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;sub="눌러서 화면 고르기";value=screenName(modeTargets[k]);}
+                        sub=i==0?"ECO 초록 · SPORT 주황":"모드 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
+                    else{int k=i-SettingsLayout.MODE_FIRST;name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;value=UiText.t(screenName(modeTargets[k]))+"  ›";}
                     break;
                 case SettingsLayout.PICK:{int s=ClusterPicker.nth(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
                     if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용";}break;}
                 case SettingsLayout.RPM:
-                    if(i==SettingsLayout.RPM_BEEP){sel=beepOn;name="변속 알림음";sub="변속 목표에서 울림 · 항상 = 플로팅 창에서도 · 맞춤 소리 화면에선 클러치 뗐을 때만";value=!beepOn?"끔":SettingsLayout.floatBeep?"항상":"계기판";break;}
+                    if(i==SettingsLayout.RPM_BEEP){sel=beepOn;name="변속 알림음";sub="변속 목표에서 · 항상 = 플로팅에서도";value=!beepOn?"끔":SettingsLayout.floatBeep?"항상":"계기판";break;}
                     if(i==SettingsLayout.RPM_BEEP_SOUND){name="알림음 종류";dim=!beepOn;sub="누를 때마다 바뀌고 한 번 들려줌";value=SettingsLayout.BEEP_SOUNDS[beepSound];break;}
-                    if(i==SettingsLayout.RPM_BEEP_VOL){name="알림음 음량";dim=!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0;sub="− / + 로 조절 · 한 번 들려줌";break;}
-                    if(i==SettingsLayout.RPM_DOWN_SCOPE){name="맞춤 소리 화면";sub="다운시프트 맞춤 소리가 나는 화면 · 누르면 바뀜";value=SettingsLayout.DOWN_SCOPES[downScope];break;}
-                    if(i==SettingsLayout.RPM_COLD){sel=ColdRpm.on;name="냉간 한계";sub="엔진이 찰 때 RPM 게이지에 선 · 유온 우선 · 80 °C면 사라짐";value=sel?"켬":"끔";break;}
-                    if(i==SettingsLayout.RPM_COLD_RPM){name="냉간 RPM";dim=!ColdRpm.on;sub="60 °C 아래 한계 · 이름을 누르면 기본값";break;}
+                    if(i==SettingsLayout.RPM_BEEP_VOL){name="알림음 음량";dim=!beepOn&&downSounds[0]<0&&downSounds[1]<0&&downSounds[2]<0;sub="변속 알림음 · 맞춤 소리";break;}
+                    if(i==SettingsLayout.RPM_DOWN_SCOPE){name="맞춤 소리 화면";sub="다운시프트 맞춤 소리 나는 화면";value=SettingsLayout.DOWN_SCOPES[downScope];break;}
+                    if(i==SettingsLayout.RPM_COLD){sel=ColdRpm.on;name="냉간 한계";sub="엔진 찰 때 RPM 게이지 선 · 80 °C까지";value=sel?"켬":"끔";break;}
+                    if(i==SettingsLayout.RPM_COLD_RPM){name="냉간 RPM";dim=!ColdRpm.on;sub="60 °C 아래 한계";break;}
                     if(i>=SettingsLayout.RPM_DOWN1){int k=i-SettingsLayout.RPM_DOWN1,d=downSounds[k];
-                        name=k==0?"1단 아래 맞춤 소리":k==1?"2단 아래 맞춤 소리":"3단 아래 맞춤 소리";sub="클러치 밟고 블립이 그 단의 목표 RPM에 맞을 때";
+                        name=k==0?"1단 아래 맞춤 소리":k==1?"2단 아래 맞춤 소리":"3단 아래 맞춤 소리";sub="블립이 목표 RPM에 맞을 때";
                         dim=d<0;value=d<0?"끔":SettingsLayout.BEEP_SOUNDS[d];break;}
                     name=i==SettingsLayout.RPM_SHIFT?"변속 목표":"레드라인";
-                    sub=i==SettingsLayout.RPM_SHIFT?"레이스 SHIFT ▲ · F1 LED · 이름을 누르면 기본값":"SHIFT 경고 · 빨간 구간 · 이름을 누르면 기본값";break;
+                    sub=i==SettingsLayout.RPM_SHIFT?"레이스 SHIFT ▲ · F1 LED":"SHIFT 경고 · 빨간 구간";break;
                 case SettingsLayout.SOUND:{
                     if(!SettingsLayout.ENGINE_SOUND){name="엔진 사운드";dim=true;value="사용 안 함";}
                     else if(i==SettingsLayout.SOUND_ON){sel=soundOn;name="엔진 사운드";sub="항상 = 플로팅 창에서도";value=!soundOn?"끔":SettingsLayout.floatSound?"항상":"계기판";}
-                    else if(i==SettingsLayout.SOUND_ROUTE){name="출력 경로";dim=!soundOn;value=SettingsLayout.SOUND_ROUTES[soundRoute];}
+                    else if(i==SettingsLayout.SOUND_ROUTE){name="출력 경로";dim=!soundOn;sub="차에서는 알림 채널만 소리 남";value=SettingsLayout.SOUND_ROUTES[soundRoute];}
                     else if(i==SettingsLayout.SOUND_ENGINE){name="엔진";dim=!soundOn;value=SettingsLayout.SOUND_ENGINES[soundEngine];}
                     else if(i==SettingsLayout.SOUND_EXHAUST){name="배기";dim=!soundOn;value=SettingsLayout.SOUND_EXHAUSTS[soundExhaust];}
-                    else if(i==SettingsLayout.SOUND_FAST){sel=EngineSound.fast;name="소리 반응 속도";dim=!soundOn;sub="빠름: 소리가 덜 늦음 · 화면이 느려질 때 소리가 끊기면 보통으로";value=EngineSound.fast?"빠름":"보통";}
+                    else if(i==SettingsLayout.SOUND_FAST){sel=EngineSound.fast;name="소리 반응 속도";dim=!soundOn;sub="소리 끊기면 보통으로";value=EngineSound.fast?"빠름":"보통";}
                     else if(i==SettingsLayout.SOUND_YIELD){int m=EngineSound.yieldMode;sel=m>0;name="안내·통화 양보";dim=!soundOn;
-                        sub="내비 안내·전화·음성인식 때 엔진 소리를 줄이거나 멈춤 · 통화는 늘 멈춤";value=SettingsLayout.SOUND_YIELDS[m];}
+                        sub="내비 안내 · 음성인식 때 · 통화는 늘 멈춤";value=SettingsLayout.SOUND_YIELDS[m];}
                     else if(i==SettingsLayout.SOUND_BOOST){int b=EngineSound.boostLevel;sel=b>0;name="속도 따라 키우기";dim=!soundOn;
-                        sub="40 km/h부터 110 km/h까지 바람·노면 소음만큼 크게";value=SettingsLayout.SOUND_BOOSTS[b];}
+                        sub="40~110 km/h · 바람·노면 소음만큼";value=SettingsLayout.SOUND_BOOSTS[b];}
                     else if(i==SettingsLayout.SOUND_REV){boolean on=RevPreview.held;sel=on;name="REV 미리 듣기 (시험)";dim=!soundOn;
-                        sub="정차 중 누르고 있으면 가상 가속 · 떼면 감속 · 움직이면 꺼짐";value=on?"REV":"누르고 있기";}
+                        sub="정차 중 누르는 동안 가속";value=on?"REV":"누르고 있기";}
                     else{name=SOUND_ROW_NAMES[i-SettingsLayout.SOUND_VOLUME];sub=SOUND_ROW_SUBS[i-SettingsLayout.SOUND_VOLUME];
                         boolean noTurbo=(i==SettingsLayout.SOUND_TURBO||i==SettingsLayout.SOUND_BOV)&&!SettingsLayout.SOUND_HAS_TURBO[soundEngine];
                         dim=!soundOn||noTurbo;}
                     break;}
                 case SettingsLayout.FX:   // sounds that are not the engine: each its own switch (strings kept as they were, for the translations)
-                    if(i==SettingsLayout.FX_CLICK){sel=CassetteCluster.clickSound;name="카세트 찰칵 소리";sub="카세트 화면의 건반: 재생·일시정지는 철컥, 곡 넘김은 딸깍 · 엔진 사운드와 별개";value=CassetteCluster.clickSound?"켬":"끔";}
-                    else if(i==SettingsLayout.FX_COIN){sel=EcoCluster.coinSound;name="에코 동전 소리";sub="에코 화면에서 동전이 떨어질 때 · 엔진 사운드와 별개";value=EcoCluster.coinSound?"켬":"끔";}
-                    else if(i==SettingsLayout.FX_CHIME){int k=SpeedChime.kmh;sel=k>0;name="차임 속도";sub="넘는 동안 반복해서 울림 · 이름을 누르면 끔 / 105";}   // short: the value and − / + sit at the right
-                    else if(i==SettingsLayout.FX_VOL){name="효과음 음량";sub="− / + 로 조절 · 동전·카세트·차임 · 변속 알림음은 RPM 화면에서";}
+                    if(i==SettingsLayout.FX_CLICK){sel=CassetteCluster.clickSound;name="카세트 찰칵 소리";sub="카세트 화면 건반";value=CassetteCluster.clickSound?"켬":"끔";}
+                    else if(i==SettingsLayout.FX_COIN){sel=EcoCluster.coinSound;name="에코 동전 소리";sub="에코 화면 동전";value=EcoCluster.coinSound?"켬":"끔";}
+                    else if(i==SettingsLayout.FX_CHIME){int k=SpeedChime.kmh;sel=k>0;name="차임 속도";sub="넘는 동안 반복";}   // short: the value and − / + sit at the right
+                    else if(i==SettingsLayout.FX_VOL){name="효과음 음량";sub="동전 · 카세트 · 차임";}
                     else{name="차임 소리";dim=SpeedChime.kmh<=0;sub="누를 때마다 다음 소리를 들려줌";value=SpeedChime.NAMES[SpeedChime.sound];}
                     break;
                 case SettingsLayout.LANG:
@@ -565,11 +575,11 @@ public final class PitRenderer {
                         else{float off=(1/speedCalRatio-1)*100;
                             sub=String.format(Locale.US,UiText.t(Math.abs(off)<0.05f?"속도계가 실제와 같음":off>0?"속도계가 실제보다 %.1f %% 높게 나옴":"속도계가 실제보다 %.1f %% 낮게 나옴"),Math.abs(off))
                                 +UiText.t(speedCalOn?" · 실제 속도로 표시 중":" · 켜면 실제 속도로 표시");}}
-                    else if(i==SettingsLayout.UNIT_SPEED_RESET){name="속도 GPS 보정 값 초기화";sub="잰 값을 지우고 처음부터";dim=speedCalSamples==0;}
-                    else if(i==SettingsLayout.UNIT_TORQUE){name="토크 단위";sub="출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
-                    else if(i==SettingsLayout.UNIT_RPM){name="RPM 숫자 단위";sub="모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜";value=RpmText.step+" rpm";}
-                    else if(i==SettingsLayout.INFO){name="앱 버전 · 업데이트 내역";sub="최근 5개 버전 · 누르면 열림";value=appVersion;}   // 정보
-                    else{sel=headerLogo;name="상단 바 로고";sub="끔 · i30 PD · N · 켜면 시계는 오른쪽 버튼 앞으로";value=!headerLogo?"끔":headerLogoN?"N":"i30 PD";}
+                    else if(i==SettingsLayout.UNIT_SPEED_RESET){name="속도 GPS 보정 값 초기화";sub="잰 값 지우기";dim=speedCalSamples==0;}
+                    else if(i==SettingsLayout.UNIT_TORQUE){name="토크 단위";sub="출력·토크 칸 · 게이지 · 그래프";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
+                    else if(i==SettingsLayout.UNIT_RPM){name="RPM 숫자 단위";sub="RPM 숫자만 · 바늘·막대는 그대로";value=RpmText.step+" rpm";}
+                    else if(i==SettingsLayout.INFO){name="앱 버전 · 업데이트 내역";sub="최근 5개 버전";value=appVersion;}   // 정보
+                    else{sel=headerLogo;name="상단 바 로고";sub="켜면 시계는 오른쪽으로";value=!headerLogo?"끔":headerLogoN?"N":"i30 PD";}
                     break;
                 case SettingsLayout.NAVI:{NaviView n=navi;boolean patched=n.state==2||n.state==3;   // NaviPatchStatus: 2 PATCHED, 3 OUTDATED
                     if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
@@ -580,20 +590,20 @@ public final class PitRenderer {
                         sub=n.driving?"주행 중에는 설치할 수 없음 · 정차 후":"내비 데이터 백업 후 1~2분 · 내비가 잠시 다시 시작됨";}
                     else if(i==SettingsLayout.NAVI_REMOVE){name="원래대로";dim=n.busy||!patched;sub="순정 내비·시스템 업데이트 전 먼저 · 패치만 지움 · 데이터 그대로";}
                     else if(i==SettingsLayout.NAVI_OSD){sel=n.osd;name="알림 (OSD)";value=n.osd?"켬":"끔";
-                        sub="과속카메라 등 내비 알림을 계기판 모양으로 · 패치 필요 · 끄면 순정대로";}
+                        sub="내비 알림을 계기판 모양으로 · 패치 필요";}
                     else if(i==SettingsLayout.NAVI_HUD){sel=n.hud;name="회전 (HUD)";value=n.hud?"켬":"끔";
-                        sub="내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김";}
-                    else{name="투명도";sub="알림·회전 카드 · 누르면 바뀜";value=SettingsLayout.NAVI_ALPHA_NAMES[Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha))];}
+                        sub="내 차 · 네온 드라이브";}
+                    else{name="투명도";sub="알림 · 회전 카드";value=SettingsLayout.NAVI_ALPHA_NAMES[Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha))];}
                     break;}
-                default:if(i==SettingsLayout.DIAG_HUB){name="'내 앱' 열기";sub="버튼 숨김: 내 앱 → 계기판에서 숨김";}
-                    else if(i==SettingsLayout.DIAG_USB){boolean on=usbStatus.equals(UiText.t("설정: ON"));sel=on;name="USB 디버깅";value=on?"ON":"OFF";
-                        sub=usbStatus+" · "+UiText.t("누르면 바꿈 · 켜 있는 동안 USB 카플레이 동글 안 됨");}
+                default:if(i==SettingsLayout.DIAG_HUB){name="내 앱";sub="앱 실행 · 내비 설정 바로가기";value="열기  ›";}
+                    else if(i==SettingsLayout.DIAG_USB){boolean on=usbStatus.equals(UiText.t("설정: ON"));sel=on;name="USB 디버깅";value=on?"켬":"끔";
+                        sub=on||usbStatus.equals(UiText.t("설정: OFF"))||usbStatus.isEmpty()?UiText.t("켜면 USB 카플레이 동글 안 됨"):usbStatus;}   // the state is the value; the line says why it is off, or that it is unknown
                     else if(i==SettingsLayout.DIAG_PHONE){sel=btOutName!=null;name="폰 연결";value=btOutName==null?"끔":btOutName;
-                        sub=btOutName==null?"페어링된 폰 고르기 · i30 보조화면":btOutState;}
-                    else if(i==SettingsLayout.DIAG_POWER){name="출력·토크 곡선·기록 지우기";sub="이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록 · 다시 달리면 채워짐";}
-                    else if(i==SettingsLayout.DIAG_BACKUP){name="설정 백업 (USB)";sub="내보내기 · 가져오기 · USB의 i30pd_settings.json (FAT32) · 기록은 그대로";}
-                    else if(i==SettingsLayout.DIAG_CLEAR){name="시험 기록 지우기";sub="실차 시험 때 남은 trace·CSV·오류 로그 · 설정·기록·내비 백업은 그대로";}
-                    else if(i==SettingsLayout.DIAG_USB_BOOT){sel=usbAtBoot;name="시동 때 USB 디버깅 켜기";value=usbAtBoot?"켬":"끔";sub="파이·PC 연결용 · 켜 두면 시동마다 USB 카플레이 동글이 안 됨";}
+                        sub=btOutName==null?"i30 보조화면":btOutState;}
+                    else if(i==SettingsLayout.DIAG_POWER){name="출력·토크 곡선·기록 지우기";sub="배운 곡선 · 최고 기록 · 다시 달리면 채워짐";}
+                    else if(i==SettingsLayout.DIAG_BACKUP){name="설정 백업 (USB)";sub="내보내기 · 가져오기 · FAT32 USB";}
+                    else if(i==SettingsLayout.DIAG_CLEAR){name="시험 기록 지우기";sub="시험 로그만 · 설정·기록은 그대로";}
+                    else if(i==SettingsLayout.DIAG_USB_BOOT){sel=usbAtBoot;name="시동 때 USB 디버깅 켜기";value=usbAtBoot?"켬":"끔";sub="시동마다 켬 · USB 카플레이 동글 안 됨";}
                     else if(i==SettingsLayout.DIAG_STATUS){   // what a "no values" report needs, on one row (not a button): app, detected car, CAN, OBD, the head unit's build
                         boolean can=samples[0].valid||samples[7].valid,obd=samples[Telemetry.FUEL_LEVEL].valid||samples[Telemetry.ABS_LOAD].valid||samples[Telemetry.CAT_TEMP].valid;
                         name=appVersion+" · "+UiText.t(profile.fuel==VehicleProfile.Fuel.DIESEL?"디젤":"가솔린")+" · "+UiText.t(profile.trans==VehicleProfile.Trans.MT?"수동 6단":"DCT");
@@ -607,13 +617,19 @@ public final class PitRenderer {
                 paint.setColor(0xff303638);c.drawRect(l+14,sy,l+14+s,sy+s,paint);paint.setColor(swatchBg);c.drawRect(l+15,sy+1,l+13+s,sy+s-1,paint);
                 paint.setColor(swatch);c.drawRect(l+19,sy+5,l+9+s,sy+s-5,paint);tx=l+56;}
             int ink=dim?MUTED:sel?BLUE:WHITE;
+            boolean step=cat==SettingsLayout.RPM&&(i<SettingsLayout.RPM_BEEP||i==SettingsLayout.RPM_BEEP_VOL||i==SettingsLayout.RPM_COLD_RPM)||cat==SettingsLayout.SOUND&&i>=SettingsLayout.SOUND_VOLUME&&i<=SettingsLayout.SOUND_STEP_LAST||cat==SettingsLayout.FX&&(i==SettingsLayout.FX_VOL||i==SettingsLayout.FX_CHIME);   // value, then − and +
             if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,ns,ink,true);
             else{float dy=cat==SettingsLayout.MODE&&h<42?2:0;   // 주행 모드's 10 rows (음악 화면 색): the name clear of the selection frame
-                text(c,UiText.t(name),tx,t+h/2-3+dy,ns,ink,true);text(c,UiText.t(sub),tx,t+h/2+17-dy/2,12,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
-            if(cat==SettingsLayout.RPM&&(i<SettingsLayout.RPM_BEEP||i==SettingsLayout.RPM_BEEP_VOL||i==SettingsLayout.RPM_COLD_RPM)||cat==SettingsLayout.SOUND&&i>=SettingsLayout.SOUND_VOLUME&&i<=SettingsLayout.SOUND_STEP_LAST||cat==SettingsLayout.FX&&(i==SettingsLayout.FX_VOL||i==SettingsLayout.FX_CHIME)){   // value, then − and +
-                float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+"%"):cat==SettingsLayout.SOUND?soundValue(i):i==SettingsLayout.RPM_BEEP_VOL?beepVol+"%":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
+                text(c,UiText.t(name),tx,t+h/2-3+dy,ns,ink,true);
+                if(step)fitted(c,UiText.t(sub),tx,t+h/2+17-dy/2,13,SettingsLayout.defL()-tx-8,MUTED);   // clear of the [기본값] chip
+                else text(c,UiText.t(sub),tx,t+h/2+17-dy/2,13,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
+            if(step){
+                float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):cat==SettingsLayout.SOUND?soundValue(i):i==SettingsLayout.RPM_BEEP_VOL?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-NumText.width(v,paint),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too
                 stepButton(c,"−",SettingsLayout.stepMinusL(),by,dim);stepButton(c,"+",SettingsLayout.stepPlusL(),by,dim);
+                boolean chime=cat==SettingsLayout.FX&&i==SettingsLayout.FX_CHIME;
+                if(!dim&&stepChanged(cat,i)){defBox[0]=SettingsLayout.defL();defBox[1]=t+(h-SettingsLayout.DEF_H)/2;defBox[2]=defBox[0]+SettingsLayout.DEF_W;defBox[3]=defBox[1]+SettingsLayout.DEF_H;
+                    chip(c,defBox,UiText.t(chime?"끔":"기본값"),null,false,false);}   // only while it differs: the chime's turns it off
             }
             if(cat==SettingsLayout.LANG&&i==SettingsLayout.INFO){   // 앱 정보 · 라이선스: its own button, the version just before it
                 float bl=SettingsLayout.infoBtnL();button(c,UiText.t("앱 정보 · 라이선스"),bl,t+5,SettingsLayout.INFO_BTN_W,h-10,false,BLUE);
