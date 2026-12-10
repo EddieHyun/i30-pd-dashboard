@@ -58,6 +58,8 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     /** Halo colour per lamp group. */
     private static final float[][] HALO = {{0, 0, 0}, {1f, 0.97f, 0.9f}, {1f, 0.9f, 0.75f}, {1f, 0.08f, 0.05f}, {1f, 0.05f, 0.04f},
         {1f, 0.55f, 0.05f}, {1f, 0.55f, 0.05f}, {0.86f, 0.93f, 1f}, {0, 0, 0}};   // reversing: a cool white
+    /** The front position lamp in the bumper's turn bar (LAMP_FS vP): a white LED, as front position lamps are. */
+    private static final float[] POS_WHITE = {1f, 0.96f, 0.9f};
     private static final float[] HALO_GAIN = {0, 0.75f, 0.25f, 0.45f, 0.8f, 0.9f, 0.9f, 0.5f, 0};
 
     // ---- state from the UI thread -----------------------------------------------------------------------------
@@ -487,7 +489,9 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             float stretch = pass == 1 ? 2.6f : 1f;
             GLES20.glUniform3f(halo.u("uUp"), view[1] * stretch, view[5] * stretch, view[9] * stretch);
             float k = s.group < g.length ? g[s.group] * HALO_GAIN[s.group] : 0;
-            if (k < 0.02f) continue;
+            boolean posBar = (s.group == CarState.TURN_L || s.group == CarState.TURN_R) && s.hinge < 0 && s.z > 0;
+            float kp = posBar ? g[CarState.POSITION] * HALO_GAIN[s.group] * 0.6f * (1f - g[s.group]) : 0;   // between the blinks
+            if (k + kp < 0.02f) continue;
             float nx = s.nx, ny = s.ny, nz = s.nz;
             if (s.hinge >= 0 && s.hinge < CarState.OPENINGS) {   // a lamp on a door / hatch / mirror swings with it
                 spot[0] = s.x - hingeAt[s.hinge][0]; spot[1] = s.y - hingeAt[s.hinge][1]; spot[2] = s.z - hingeAt[s.hinge][2]; spot[3] = 1;
@@ -505,10 +509,10 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             if (facing <= 0.01f) continue;
             float size = s.radius * 1.2f + 0.07f, push = 0.12f;
             GLES20.glUniform3f(halo.u("uCentre"), sx + vx / vl * push, sy + vy / vl * push, sz + vz / vl * push);
-            GLES20.glUniform1f(halo.u("uSize"), size * (0.7f + 0.3f * k));
-            float[] c = HALO[s.group];
-            float f = k * facing * (pass == 1 ? refl * 0.8f : 1f);
-            GLES20.glUniform3f(halo.u("uColor"), c[0] * f, c[1] * f, c[2] * f);
+            GLES20.glUniform1f(halo.u("uSize"), size * (0.7f + 0.3f * (k + kp)));
+            float[] c = HALO[s.group], w = POS_WHITE;
+            float f = facing * (pass == 1 ? refl * 0.8f : 1f), fa = k * f, fw = kp * f;
+            GLES20.glUniform3f(halo.u("uColor"), c[0] * fa + w[0] * fw, c[1] * fa + w[1] * fw, c[2] * fa + w[2] * fw);
             quadDraw(halo);
         }
     }
@@ -592,23 +596,26 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private static final String LAMP_VS =
         "invariant gl_Position; uniform mat4 uMVP; uniform mat4 uModel; uniform float uGlow[9];\n" +
         "attribute vec3 aPos; attribute vec3 aNrm; attribute float aGroup; attribute vec4 aCol; attribute vec2 aUV;\n" +
-        "varying vec3 vN; varying vec3 vW; varying vec2 vUV; varying float vK; varying float vG;\n" +
+        "varying vec3 vN; varying vec3 vW; varying vec2 vUV; varying float vK; varying float vG; varying float vP;\n" +
         "void main(){ vW=(uModel*vec4(aPos,1.0)).xyz; vN=(uModel*vec4(aNrm,0.0)).xyz; vUV=aUV; vG=aGroup;\n" +
         " vK=uGlow[int(aGroup+0.5)]*step(0.5,aGroup);\n" +
+        // The front bumper's turn bar is the position lamp too (the owner's i30 PD, 12-10): with the tail lamps on it shows
+        // the position lamp (group 2's glow) between the blinks and amber while the turn signal is lit.
+        " vP=uGlow[2]*step(4.5,aGroup)*step(aGroup,6.5)*step(0.0,aPos.z);\n" +
         " gl_Position=uMVP*vec4(aPos,1.0); }\n";
     private static final String LAMP_FS =
         "precision mediump float;\n" + LIGHTING +
         "uniform sampler2D uBase; uniform sampler2D uGlowTex;\n" +
-        "varying vec3 vN; varying vec3 vW; varying vec2 vUV; varying float vK; varying float vG;\n" +
+        "varying vec3 vN; varying vec3 vW; varying vec2 vUV; varying float vK; varying float vG; varying float vP;\n" +
         "void main(){ vec3 n=normalize(vN); vec3 v=normalize(uEye-vW);\n" +
         " vec3 b=texture2D(uBase,vUV).rgb; vec3 e=texture2D(uGlowTex,vUV).rgb;\n" +
-        " vec3 em=e*(0.05+vK*1.9); float lens=0.75;\n" +
+        " vec3 em=e*(0.05+vK*1.9)+vec3(1.0,0.96,0.9)*e.r*vP*1.6*(1.0-vK); float lens=0.75;\n" +
         // Tail and stop lamps (groups 3, 4) as a lit i30 rear lamp (the owner's reference photo, 2026-11-27): the light
         // guide's core (the glow picture's orange middle) and the rest a cherry red, brighter when braking; the unlit
         // lens lightly tinted. No white or pink. The owner picked this look ("체리") from five emulator renders.
         " if(vG>2.5&&vG<4.5){ float k=clamp(e.g/max(e.r,0.01)*2.2,0.0,1.0);\n" +
         "  float a=k*min(1.0,vK*2.2); em=vec3(0.9,0.06,0.04)*e.r*(0.03+vK*1.6)*(1.0-a)+vec3(1.0,0.16,0.08)*e.r*a*(0.6+0.4*vK); lens=0.6; }\n" +
-        " vec3 c=shade(b*lens,0.5,n,v)*(1.0-0.5*vK)+em;\n" +
+        " vec3 c=shade(b*lens,0.5,n,v)*(1.0-0.5*max(vK,vP))+em;\n" +
         " gl_FragColor=vec4(c,1.0); }\n";
     private static final String FLOOR_VS =
         "uniform mat4 uMVP; uniform float uSize; attribute vec2 aCorner; varying vec2 vXZ;\n" +
