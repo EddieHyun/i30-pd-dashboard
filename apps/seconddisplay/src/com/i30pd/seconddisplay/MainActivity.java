@@ -227,13 +227,13 @@ public final class MainActivity extends Activity {
             finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
             Log.i(TAG,"viewshot done");}},after>0?after*1000L:2500);
     }
-    /** --es open theme | cartheme (테마 고르기, --es themepick ID) | edits | settings | settings:N (that group) | menu | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo | sound | tile | maint:oil (the test path's way into the edit screens). */
-    private void open(Intent in){
+    /** --es open theme | cartheme (테마 고르기, --es themepick ID) | edits | settings | settings:N (that group) | menu | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo (--ez paused, --ei seek S: 재생 바 held at S s) | sound | tile | maint:oil (the test path's way into the edit screens). */
+    private void open(final Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         ThemePick.test=in.getStringExtra("themepick");   // --es themepick ID: that theme tapped in the preview (theme, cartheme)
         board.postDelayed(new Runnable(){public void run(){
             if(o.equals("theme"))phoneTheme();else if(o.equals("cartheme")){settings(SettingsScreen.CAR);carSheet.edit("theme");}else
-            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo")){demo();replayPaused=in.getBooleanExtra("paused",false);if(in.hasExtra("seek"))replaySeek.set(in.getIntExtra("seek",0)*1000L);}else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es carkeep a.zip,b.zip: files/NAME kept as if the phone had fetched them (설정 → 업데이트's list), the last one the
@@ -548,10 +548,18 @@ public final class MainActivity extends Activity {
     boolean demoOn(){return replayFile==DEMO;}
     void demo(){
         if(link!=null){toast("차 연결 중 · 데모 불가");return;}
-        stopReplay();replayFile=DEMO;replaySpeed=1;
-        replayer=new Thread("demo"){public void run(){DemoDrive d=new DemoDrive();handle(DemoDrive.labels(),false);long t0=SystemClock.uptimeMillis();
-            for(long due=t0;alive&&replayFile==DEMO;){handle(d.line((SystemClock.uptimeMillis()-t0)/1000.0),false);due+=81;SystemClock.sleep(Math.max(0,due-SystemClock.uptimeMillis()));}}};   // the car's pace: one line a hscan chunk (81 ms, ~12 Hz)
-        replayer.start();
+        stopReplay();replayFile=DEMO;replaySpeed=1;replaySeek.set(-1);replayAt=0;
+        ReplaySeek loop=new ReplaySeek();loop.last=Math.round(DemoDrive.LOOP_S*1000);loop.n=1;replayIdx=loop;   // 재생 바: one loop the track
+        replayer=new Thread("demo"){public void run(){DemoDrive d=new DemoDrive();handle(DemoDrive.labels(),false);double t=0;String l=null;long was=SystemClock.uptimeMillis(),fedAt=0;
+            for(long due=was;alive&&replayFile==DEMO;){long now=SystemClock.uptimeMillis(),sk=replaySeek.getAndSet(-1);boolean held=replayPaused||replayHold;
+                if(sk>=0){d=new DemoDrive();t=sk/1000.0;l=null;traces.clear();}   // a seek: a new drive driven up to there (DemoDrive.line); the graphs' last minute was another moment
+                else if(!held)t+=(now-was)/1000.0*replaySpeed;
+                was=now;
+                if(l==null||!held){l=d.line(t);handle(l,false);fedAt=now;}
+                else if(now-fedAt>=500){handle(l,false);fedAt=now;}   // paused: the moment held, fed again so the screen does not go grey (연결 끊김)
+                replayAt=Math.round(t%DemoDrive.LOOP_S*1000);
+                due=Math.max(due+81,now);SystemClock.sleep(Math.max(0,due-SystemClock.uptimeMillis()));}}};   // the car's pace: one line a hscan chunk (81 ms, ~12 Hz); 2×..8× moves t faster; late (a busy phone), no burst to catch up
+        replayer.start();replaySound.sync();
     }
     void stopReplay(){replayFile=null;replayIdx=null;replayPaused=false;replayHold=false;Thread t=replayer;replayer=null;if(t!=null)t.interrupt();replaySound.sync();}
 

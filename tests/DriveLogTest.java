@@ -88,10 +88,16 @@ public final class DriveLogTest {
         check(LastCar.load("garbage").at==0&&LastCar.load(null).at==0,"a broken line: nothing");
         com.veloster.i18n.UiText.configure("ko","ko");check(LastCar.ago(3*3600000L+5).equals("3시간 전")&&LastCar.ago(20000).equals("방금"),"ago");
     }
+    private static double kmh(String line){Frame f=new Frame();f.feed(DemoDrive.labels());f.feed(line);return f.values.get("차량 속도");}
     static void demo(){
         Frame f=new Frame();f.feed(DemoDrive.labels());check(f.labels().length==com.veloster.vehicle.Telemetry.LABELS.length,"labels");
         DemoDrive d=new DemoDrive();double max=0,maxRpm=0;boolean stopped=false;
         for(int i=0;i<2400;i++){check(f.feed(d.line(i*0.1)),"a state line at "+i);double v=f.values.get("차량 속도");max=Math.max(max,v);maxRpm=Math.max(maxRpm,f.values.get("엔진 회전수"));if(i>1300&&i<1400&&v==0)stopped=true;}
         check(max>100&&maxRpm>5000&&stopped,"the demo drives, revs and stops: "+max+" "+maxRpm);
+        // 재생 바's seek (owner 12-10): a new drive asked for 30 s gets there from 0 (the launch under way, not a standstill),
+        // the same as one played up to it; 8× (0.648 s a line) steps through and lands near
+        DemoDrive p=new DemoDrive(),fast=new DemoDrive();String lp=null;for(int i=0;i<=300;i++)lp=p.line(i*0.1);for(double t=0;t<30;t+=0.648)fast.line(t);
+        double played=kmh(lp),sought=kmh(new DemoDrive().line(30)),quick=kmh(fast.line(30));
+        check(sought>50&&Math.abs(sought-played)<0.01&&Math.abs(quick-played)<3,"seek to 30 s: "+sought+" played "+played+" 8× "+quick);
     }
 }
