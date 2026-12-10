@@ -130,6 +130,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.48] 2026-12-10
+차 켜지면 자동 실행 (설정 → 연결 · 기록, 기본 끔) | Open when the car starts (Connection, off by default)
+차 블루투스 신호로 열림 · 잠금 화면 위에도 | Opens on the car's Bluetooth link, over the lock screen
+화면이 켜져 있으면 알림 · 눌러서 열기 | Screen on: a notification to tap
+이번 주행에 직접 닫으면 다시 안 열림 | Closed by you in a drive: stays closed
+
 [phone 0.47] 2026-12-10
 내 차: 미등 켜면 앞 범퍼 깜빡이 자리가 미등 ↔ 호박색 | My Car: with tail lamps on, front bar: white ↔ amber
 
