@@ -658,6 +658,7 @@ public final class UiText {
         EN.put("다른 칸과 위치 바꾸기","Swap with another slot");
         EN.put("다른 화면","Other screens");
         EN.put("다시 누르기","Tap again");
+        EN.put("다시 보내기","Send again");
         EN.put("다시 선택","Choose again");
         EN.put("다시 설치","Reinstall");
         EN.put("다시 시도","Retry");
@@ -697,6 +698,7 @@ public final class UiText {
         EN.put("대시보드 열기","Open the dashboard");
         EN.put("대전","Daejeon");
         EN.put("대칭","Sym");
+        EN.put("더 보기","More");
         EN.put("데모","Demo");
         EN.put("데모 주행","Demo drive");
         EN.put("데모 중지","Stop demo");
@@ -909,10 +911,11 @@ public final class UiText {
         EN.put("바로가기: ","Shortcut: ");
         EN.put("반원 계기","Half dial");
         EN.put("반응 시간","Reaction");
-        EN.put("받기","Receive");
+        EN.put("받기","Download");
         EN.put("받기 → 차량으로 보내기 → 정차 시 설치","Download → Send to car → Install when parked");
         EN.put("받기 실패","Download failed");
         EN.put("받는 중","Downloading");
+        EN.put("받아 둠","Downloaded");
         EN.put("받은 값 없음","Nothing received");
         EN.put("받음","Received");
         EN.put("밤","Night");
@@ -1705,6 +1708,7 @@ public final class UiText {
         EN.put("이 차가 낸 값","What this car made");
         EN.put("이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록 · 다시 달리면 채워짐","Curve learned from this car and the best full-throttle run · refills as you drive");
         EN.put("이 차로 배운 곡선·최고 풀가속 기록 지우기","Clear the learned curve and best full-throttle runs");
+        EN.put("이 출처 허용 켜고 돌아오기","Turn on Allow from this source, then come back");
         EN.put("이 페이지로 이동","Go to this page");
         EN.put("이 폰","This phone");
         EN.put("이 폰 테마","Phone theme");
@@ -1874,6 +1878,7 @@ public final class UiText {
         EN.put("점화·노킹 모니터","Spark & knock monitor");
         EN.put("점화시기","Timing");
         EN.put("점화플러그","Spark plugs");
+        EN.put("접기","Less");
         EN.put("접지 단락","Short to ground");
         EN.put("접지 단락 또는 단선","Short to ground or open circuit");
         EN.put("정기검사","Inspection");
@@ -1901,6 +1906,7 @@ public final class UiText {
         EN.put("정차 중에만 입력","Parked only");
         EN.put("정차 후 다음 운행","Stop for next trip");
         EN.put("정차 후 설치","Install when stopped");
+        EN.put("정차 후 차 화면의 설치 누르기","When stopped, tap Install on the car screen");
         EN.put("정차 후 출발하면 측정","starts when you pull away from a stop");
         EN.put("정차하면 트리 켜짐","Stop to light the tree");
         EN.put("정한 속도를 넘는 동안 반복해서 울림 (AE86 같은 옛 일본차) · 엔진 사운드와 별개","Rings again and again while over the set speed (like the AE86 and other old Japanese cars) · separate from the engine sound");
@@ -2064,6 +2070,7 @@ public final class UiText {
         EN.put("차 값 받음","Car values received");
         EN.put("차 값 없음","No car values");
         EN.put("차 값 유지 · 차 수정이 최신","Car's value kept · its edit is newer");
+        EN.put("차 대시보드","Car Dashboard");
         EN.put("차 등록 먼저","Pair the car first");
         EN.put("차 상태","Car status");
         EN.put("차 설정","Car settings");
@@ -2081,6 +2088,7 @@ public final class UiText {
         EN.put("차 연결 없음","Car not connected");
         EN.put("차 연결 중 · 데모 불가","Connected to the car · no demo");
         EN.put("차 연결 중 · 재생 불가","Connected to the car · no replay");
+        EN.put("차 연결 필요","Car connection needed");
         EN.put("차 연결 후 보내기","Send once the car is connected");
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");
@@ -2109,6 +2117,7 @@ public final class UiText {
         EN.put("차속 센서 범위·성능 이상","Vehicle speed sensor range/performance");
         EN.put("차속 센서 이상","Vehicle speed sensor malfunction");
         EN.put("차속 신호 이상","Vehicle speed signal fault");
+        EN.put("차에 더 새 버전","Car has a newer one");
         EN.put("차에 복원","Restore to car");
         EN.put("차에 설치","Install to car");
         EN.put("차에 설치됨","On the car");
@@ -2117,6 +2126,7 @@ public final class UiText {
         EN.put("차에 연결로 i30 페어링 후 켜기","Pair i30 in Connect to car, then turn on");
         EN.put("차에서 받기 안 됨","The car cannot receive");
         EN.put("차에서 받을 수 없음","The car cannot receive");
+        EN.put("차에서 설치","Install in car");
         EN.put("차에서 패키지","car checks package");
         EN.put("차에서 확인 중","Car checking");
         EN.put("차와 동일","Same as car");
@@ -2162,6 +2172,7 @@ public final class UiText {
         EN.put("최대 횡G","Max lat G");
         EN.put("최대값 지우기","Clear the MAX");
         EN.put("최소","Min");
+        EN.put("최신","Up to date");
         EN.put("최신 버전","Up to date");
         EN.put("최초 등록일","First registration");
         EN.put("추가","Add");
@@ -2389,6 +2400,7 @@ public final class UiText {
         EN.put("포천 레이스웨이","Pocheon Raceway");
         EN.put("폰 설정","Phone setting");
         EN.put("폰 설정 → 블루투스에서 페어링","Pair in phone settings → Bluetooth");
+        EN.put("폰 설정 → 앱 → 알 수 없는 앱 설치","Phone settings → Apps → Install unknown apps");
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
         EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");

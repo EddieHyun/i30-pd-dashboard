@@ -69,6 +69,12 @@ final class CarUpdate {
      *  and 테스트 each one, so a channel switch fetches nothing it has); the one being sent (hold) stays besides until the car
      *  has it. A bundle of neither channel (channel: null) is never pruned: what cannot be placed is not deleted. */
     static final int KEEP=1;
+    /** A kept build's 업데이트 내역 beside its zip (the card shows it before sending; owner 12-10). */
+    static String newsFile(Kept k){return k.zipSha.substring(0,16)+".txt";}
+    /** changes (the APK's own, null: a build before 업데이트 내역) beside k's zip; a failure only leaves it unshown. */
+    static void saveNews(File dir,Kept k,String changes){
+        if(changes==null)return;File f=new File(dir,newsFile(k));if(f.isFile())return;
+        try{FileOutputStream o=new FileOutputStream(f);try{o.write(changes.getBytes("UTF-8"));}finally{o.close();}}catch(IOException e){f.delete();}}
     /** A build's channel by its name: "stable" (v1.30.0), "test" (test-1210-928639d0), null: neither. */
     static String channel(String name){return BuildOrder.release(name)>=0?"stable":name!=null&&name.startsWith("test-")?"test":null;}
     /** The channel's newest kept bundle (the shelf is newest fetch first), null: none. */
@@ -101,10 +107,11 @@ final class CarUpdate {
         Bundle b;try{b=extract(zip,new File(dir,"read"),key);}catch(IOException e){zip.delete();throw e;}
         b.apk.delete();
         Kept k=new Kept();k.zipSha=sha;k.zipSize=size;k.apkSha=b.sha;k.name=b.name;k.code=b.code;k.built=b.built;
+        saveNews(dir,k,b.changes);
         File to=new File(dir,k.file());
         if(!to.getAbsoluteFile().equals(zip.getAbsoluteFile())){to.delete();if(!zip.renameTo(to))throw new IOException("저장 실패");}
         List<Kept> l=new ArrayList<Kept>(shelf);
-        for(Kept x:put(l,k,hold))if(!x.file().equals(k.file()))new File(dir,x.file()).delete();
+        for(Kept x:put(l,k,hold))if(!x.file().equals(k.file())){new File(dir,x.file()).delete();new File(dir,newsFile(x)).delete();}
         return l;}
     /** The shelf as its files are (an entry whose file is gone or cut: dropped), each channel down to KEEP (+ hold), and the
      *  zips in dir no entry names deleted (an app before 0.37 kept three, 0.37 one of either channel: each entry goes to its
@@ -113,7 +120,8 @@ final class CarUpdate {
         List<Kept> l=new ArrayList<Kept>();for(Kept k:shelf)if(new File(dir,k.file()).length()==k.zipSize)l.add(k);
         prune(l,hold);
         java.util.Set<String> names=new java.util.HashSet<String>();for(Kept k:l)names.add(k.file());
-        File[] fs=dir.listFiles();if(fs!=null)for(File f:fs)if(f.getName().endsWith(".zip")&&!f.getName().equals("bundle.zip")&&!names.contains(f.getName()))f.delete();
+        for(Kept k:l)names.add(newsFile(k));
+        File[] fs=dir.listFiles();if(fs!=null)for(File f:fs)if((f.getName().endsWith(".zip")&&!f.getName().equals("bundle.zip")||f.getName().endsWith(".txt"))&&!names.contains(f.getName()))f.delete();
         return l;}
     /** A kept build against the car's (what the car said of itself: app, code, built, apk; null: no car seen yet): the car
      *  has it, a later one (it may go), one the rule cannot place (정식 onto a test build of no known time: the car would

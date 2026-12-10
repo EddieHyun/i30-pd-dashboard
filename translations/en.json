@@ -2291,7 +2291,7 @@
   "속도 측정 · 보내기": "Speed test · sending",
   "속도 측정 · 받기": "Speed test · receiving",
   "보내기": "Send",
-  "받기": "Receive",
+  "받기": "Download",
   "거부": "Refused",
   "차 앱 버전": "Car app version",
   "차 채널": "Car channel",
@@ -2500,5 +2500,17 @@
   "자동 실행 켬": "Auto open on",
   "등록 안 됨 · 알림으로 열기": "Not registered · opens by notification",
   "i30 켜짐": "i30 on",
-  "눌러서 보조화면 열기": "Tap to open the display"
+  "눌러서 보조화면 열기": "Tap to open the display",
+  "차 대시보드": "Car Dashboard",
+  "최신": "Up to date",
+  "받아 둠": "Downloaded",
+  "차에서 설치": "Install in car",
+  "다시 보내기": "Send again",
+  "정차 후 차 화면의 설치 누르기": "When stopped, tap Install on the car screen",
+  "더 보기": "More",
+  "접기": "Less",
+  "차 연결 필요": "Car connection needed",
+  "차에 더 새 버전": "Car has a newer one",
+  "이 출처 허용 켜고 돌아오기": "Turn on Allow from this source, then come back",
+  "폰 설정 → 앱 → 알 수 없는 앱 설치": "Phone settings → Apps → Install unknown apps"
 }
