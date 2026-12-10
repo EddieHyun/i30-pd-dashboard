@@ -65,8 +65,8 @@ public final class SecondDisplayTest {
         // a saved set with copies: later copies go, the first stays where it was, edits that differ stay
         String cls="{\"type\":\"dash\",\"name\":\"\",\"screen\":5}",gau="{\"type\":\"dash\",\"name\":\"\",\"screen\":"+com.veloster.vehicle.ClusterPicker.GAUGES;
         Pages s=Pages.parse("{\"land\":[{\"type\":\"phone\",\"screen\":0},"+cls+",{\"type\":\"phone\",\"screen\":1},"+cls+",{\"type\":\"phone\",\"screen\":0},"
-            +gau+",\"vals\":[\"차량 속도\"]},"+gau+",\"vals\":[\"엔진 회전수\"]},"+gau+",\"vals\":[\"차량 속도\"]},"+cls+"],\"port\":[{\"type\":\"phone\",\"screen\":2}]}");
-        check(s.dropped==4&&s.land.size()==5,"4 copies dropped: "+s.dropped+" / "+s.land.size());
+            +gau+",\"vals\":[\"차량 속도\"]},"+gau+",\"vals\":[\"엔진 회전수\"]},"+gau+",\"vals\":[\"차량 속도\"]},"+cls+"],\"port\":[{\"type\":\"phone\",\"screen\":2}]}",false);
+        check(s.dropped==4&&s.land.size()==6&&s.land.get(5).screen==2&&s.port.size()==6,"4 copies dropped, then 세로's own page (one list): "+s.dropped+" / "+s.land.size());
         int[] want={0,5,1,com.veloster.vehicle.ClusterPicker.GAUGES,com.veloster.vehicle.ClusterPicker.GAUGES};
         for(int i=0;i<want.length;i++)check(s.land.get(i).screen==want[i],"order kept: "+i+" "+s.land.get(i).screen);
         check(s.land.get(3).vals[0]==7&&s.land.get(4).vals[0]==0,"two 게이지 with other cards both kept, in order");
@@ -77,39 +77,92 @@ public final class SecondDisplayTest {
     /** ☷ 편집 (owner 2026-12-10): the order dragged is the turns' order and is saved; an off page stays in the list but the
      *  turns skip it; the last page on cannot go off; both survive a restart (toJson → parse); 켬 · 끔 is not an edit (find). */
     static void order(){
-        Pages p=Pages.defaults();List<Pages.Page> l=p.land;Pages.Page a=l.get(1),b=l.get(4);
-        Pages.move(l,4,1);check(l.get(1)==b&&l.get(2)==a,"dragged to 2nd: the rest make room");
-        check(Pages.toggle(l,2)&&a.off&&Pages.onCount(l)==l.size()-1,"off");
+        Pages p=Pages.defaults();List<Pages.Page> l=p.land;Pages.Page a=l.get(1),b=l.get(4),pb=p.port.get(4);
+        p.move(4,1);check(l.get(1)==b&&l.get(2)==a&&p.port.get(1)==pb,"dragged to 2nd: the rest make room, in both sets");
+        check(p.toggle(2)&&a.off&&p.port.get(2).off&&Pages.onCount(l)==l.size()-1,"off, in both sets");
         check(Pages.step(l,1,1)==3&&Pages.step(l,3,-1)==1,"the turns skip an off page, both ways");
         check(Pages.step(l,l.size()-1,1)==0&&Pages.step(l,0,-1)==l.size()-1,"wrapping");
         check(Pages.step(l,2,1)==3,"from an off page on show: the next on");
         Pages q=Pages.parse(p.toJson());
         for(int i=0;i<l.size();i++)check(Pages.key(q.land.get(i)).equals(Pages.key(l.get(i)))&&q.land.get(i).off==l.get(i).off,"order and 끔 kept after a restart: "+i);
         check(q.dropped==0&&Pages.find(q.land,Pages.phone(1))==2,"an off page is still the same page (Pages.find: 이미 있음, turned on by MainActivity.add)");
-        check(p.toJson().split("\"off\"",-1).length==2&&!Pages.key(a).contains("off"),"only the off page carries off, never in its key");
+        check(p.toJson().split("\"off\"",-1).length==3&&!Pages.key(a).contains("off"),"only the off page carries off (in each set), never in its key");
         List<Pages.Page> two=new java.util.ArrayList<Pages.Page>();two.add(Pages.phone(0));two.add(Pages.phone(1));
         check(Pages.toggle(two,0)&&!Pages.toggle(two,1)&&!two.get(1).off,"the last page on cannot go off");
         check(Pages.toggle(two,0)&&!two.get(0).off,"and back on");
         check(Pages.step(two,0,1)==1&&Pages.step(two,1,1)==0,"two on: both");
         two.get(1).off=true;check(Pages.step(two,0,1)==0&&Pages.step(two,0,-1)==0,"one on: stays");
-        Pages all=Pages.parse("{\"land\":[{\"type\":\"phone\",\"screen\":0,\"off\":true},{\"type\":\"phone\",\"screen\":1,\"off\":true}],\"port\":[]}");
-        check(!all.land.get(0).off&&all.land.get(1).off,"a file with every page off: the first one on");
+        String offs="[{\"type\":\"phone\",\"screen\":0,\"off\":true},{\"type\":\"phone\",\"screen\":1,\"off\":true}]";
+        Pages all=Pages.parse("{\"land\":"+offs+",\"port\":"+offs+"}");
+        check(!all.land.get(0).off&&all.land.get(1).off&&!all.port.get(0).off,"a file with every page off: the first one on");
+    }
+
+    /** 가로 · 세로 한 목록 (owner 2026-12-10): one list of pages in two sets, each placed for its shape. Two sets saved before
+     *  are merged on the shape in use (else 세로): its order, the other's own pages after; editing one edits both. */
+    static void shared(){
+        String land="[{\"type\":\"phone\",\"screen\":0},{\"type\":\"dash\",\"screen\":5,\"rows\":[[1,0,52,800,428]]},{\"type\":\"dash\",\"screen\":3},{\"type\":\"free\",\"name\":\"내 칸\",\"tiles\":[{\"key\":\"차량 속도\",\"x\":8,\"y\":0,\"w\":4,\"h\":3}]}]";
+        String port="[{\"type\":\"dash\",\"screen\":8},{\"type\":\"phone\",\"screen\":0,\"off\":true},{\"type\":\"dash\",\"screen\":5}]";
+        String f="{\"land\":"+land+",\"port\":"+port+"}";
+        Pages p=Pages.parse(f,true);int[] want={8,0,5,3,-1};
+        check(p.land.size()==5&&p.port.size()==5,"merged: 세로's 3 then 가로's own 2: "+p.land.size()+" / "+p.port.size());
+        for(int i=0;i<5;i++){Pages.Page a=p.land.get(i),b=p.port.get(i);
+            check(a.type==b.type&&a.screen==b.screen&&a.off==b.off&&a.name.equals(b.name),"twins at "+i);
+            if(want[i]>=0)check(b.screen==want[i],"order: "+i+" "+b.screen);}
+        check(p.land.get(1).off&&p.port.get(1).off,"끔 follows the set in use");
+        check(java.util.Arrays.deepEquals(p.land.get(2).rows,new float[][]{{1,0,52,800,428}}),"가로 keeps its own placement of a page both had");
+        check(java.util.Arrays.deepEquals(p.land.get(0).rows,null)||java.util.Arrays.deepEquals(p.land.get(0).rows,Pages.rowsFor(8,false)),"a page only 세로 had: placed for 가로");
+        check(java.util.Arrays.deepEquals(p.port.get(3).rows,Pages.rowsFor(3,true)),"a page only 가로 had: placed for 세로");
+        Pages.Page free=p.port.get(4);
+        check(free.type==Pages.FREE&&free.name.equals("내 칸")&&free.tiles.size()==1&&free.tiles.get(0).x+free.tiles.get(0).w<=Pages.cols(true),"a tile page only 가로 had: its tile inside 세로's grid");
+        Pages q=Pages.parse(f,false);
+        check(q.land.get(0).screen==0&&q.land.get(3).type==Pages.FREE&&q.port.get(4).screen==8,"merged on 가로: its order, 세로's own after");
+        check(!q.land.get(0).off&&!q.port.get(0).off,"끔 follows 가로 then");
+        check(Pages.parse(p.toJson(),false).toJson().equals(p.toJson()),"one list: read back on either shape, unchanged");
+        // editing one edits both
+        Pages.Page add=new Pages.Page();add.type=Pages.DASH;add.screen=com.veloster.vehicle.ClusterPicker.TAXI;add.rows=Pages.rowsFor(add.screen,true);
+        p.add(add,true);check(p.port.get(5)==add&&p.land.get(5).screen==add.screen&&java.util.Arrays.deepEquals(p.land.get(5).rows,Pages.rowsFor(add.screen,false)),"added: both sets, each placed for its shape");
+        p.move(5,0);check(p.port.get(0)==add&&p.land.get(0).screen==add.screen,"moved: both");
+        check(p.toggle(0)&&p.land.get(0).off&&p.port.get(0).off,"off: both");
+        p.remove(0);check(p.land.size()==5&&p.port.size()==5&&p.port.get(0).screen==8,"deleted: both");
+        Pages d=Pages.defaults();for(int i=0;i<d.land.size();i++)check(Pages.key(d.land.get(i)).equals(Pages.key(Pages.twin(d.port.get(i),false))),"the defaults: each 가로 page = its 세로 twin placed for 가로: "+i);
+    }
+    /** ☷'s previews (owner 2026-12-10): made again only when the page, the shape or the look changes. */
+    static void thumbs(){
+        com.i30pd.seconddisplay.ThumbCache<int[]> c=new com.i30pd.seconddisplay.ThumbCache<int[]>(100,new com.i30pd.seconddisplay.ThumbCache.Size<int[]>(){public int of(int[] b){return b.length;}});
+        Object theme=new Object();check(c.look(theme,1,"ko"),"first look");
+        Pages.Page pg=Pages.defaults().port.get(5);String k=com.i30pd.seconddisplay.ThumbCache.key(pg,1080,1920);
+        c.put(k,new int[40]);check(c.get(k)!=null&&!c.look(theme,1,"ko"),"kept while nothing changes");
+        pg.off=true;check(com.i30pd.seconddisplay.ThumbCache.key(pg,1080,1920).equals(k),"끔 only dims: the same preview");
+        check(!com.i30pd.seconddisplay.ThumbCache.key(pg,1920,1080).equals(k),"another shape: another preview");
+        float[][] r0=pg.rows;pg.rows=Pages.rowsFor(8,true);check(!com.i30pd.seconddisplay.ThumbCache.key(pg,1080,1920).equals(k),"another placement: another preview");pg.rows=r0;
+        int s0=pg.screen;pg.screen=8;check(!com.i30pd.seconddisplay.ThumbCache.key(pg,1080,1920).equals(k),"another screen: another preview");pg.screen=s0;
+        Pages.Page g=new Pages.Page();g.type=Pages.DASH;g.screen=com.veloster.vehicle.ClusterPicker.GAUGES;String gk=com.i30pd.seconddisplay.ThumbCache.key(g,1080,1920);g.vals[0]=7;
+        check(!com.i30pd.seconddisplay.ThumbCache.key(g,1080,1920).equals(gk),"another card: another preview");
+        check(c.look(theme,2,"ko")&&c.get(k)==null&&c.size()==0,"the car's paint changed: all made again");
+        c.look(theme,2,"en");check(c.size()==0,"the language");c.put(k,new int[40]);check(c.look(new Object(),2,"en")&&c.get(k)==null,"the theme");
+        c.put("a",new int[40]);c.put("b",new int[40]);c.get("a");c.put("c",new int[40]);
+        check(c.get("b")==null&&c.get("a")!=null&&c.get("c")!=null&&c.bytes()<=100,"over the limit: the least used goes, never the new one: "+c.bytes());
+        c.put("big",new int[300]);check(c.get("big")!=null,"one bigger than the limit still shows");
     }
 
     static void pages(){
         Pages p=Pages.defaults();
         check(p.land.size()==9&&p.port.size()==9,"defaults: 9 landscape, 9 portrait");
         for(int k=0;k<4;k++)check(p.land.get(k).type==Pages.PHONE&&p.land.get(k).screen==k&&p.port.get(k).type==Pages.PHONE&&p.port.get(k).screen==k,"주행 · 성능 · 상태 · 리포트 first");
-        check(p.land.get(4).screen==5&&p.land.get(4).type==Pages.DASH,"then the dashboard's");
+        check(p.land.get(4).screen==0&&p.land.get(4).type==Pages.DASH,"then the dashboard's, 세로's order (one list)");
+        for(int i=0;i<p.land.size();i++)check(p.land.get(i).screen==p.port.get(i).screen&&p.land.get(i).type==p.port.get(i).type,"defaults: one list "+i);
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))check(pg.type!=Pages.FLOAT,"no floating page (owner 2026-12-08)");
         // a set saved with a floating page: dropped quietly when read, the rest kept; 리포트 added once after the phone's pages
-        Pages flo=Pages.parse("{\"land\":[{\"type\":\"phone\",\"screen\":0},{\"type\":\"float\",\"shape\":1},{\"type\":\"dash\",\"screen\":5}],\"port\":[{\"type\":\"float\",\"shape\":2}]}");
+        String fl="[{\"type\":\"phone\",\"screen\":0},{\"type\":\"float\",\"shape\":1},{\"type\":\"dash\",\"screen\":5}]";
+        Pages flo=Pages.parse("{\"land\":"+fl+",\"port\":"+fl+"}");
         check(flo.land.size()==2&&flo.land.get(1).type==Pages.DASH,"floating dropped from a saved set: "+flo.land.size());
-        check(!flo.port.isEmpty()&&flo.port.get(0).type!=Pages.FLOAT,"a set of only a floating page falls back to the defaults");
+        Pages fo=Pages.parse("{\"land\":[{\"type\":\"float\",\"shape\":2}]}");
+        check(!fo.port.isEmpty()&&fo.port.get(0).type!=Pages.FLOAT&&fo.land.get(0).type!=Pages.FLOAT,"a set of only a floating page falls back to the defaults");
         // the games left the app (owner 2026-12-09): a set saved with game pages reads without them, and is written without
-        Pages gm=Pages.parse("{\"land\":[{\"type\":\"game\",\"name\":\"\",\"screen\":0},{\"type\":\"phone\",\"screen\":0},{\"type\":\"game\",\"screen\":4},{\"type\":\"dash\",\"screen\":5}],\"port\":[{\"type\":\"game\",\"screen\":2}]}");
-        check(gm.land.size()==2&&gm.land.get(0).type==Pages.PHONE&&gm.land.get(1).type==Pages.DASH&&gm.land.get(1).screen==5,"game pages dropped from a saved set: "+gm.land.size());
-        check(gm.port.size()==Pages.defaults().port.size()&&!gm.toJson().contains("game"),"a set of only game pages falls back to the defaults");
+        Pages gm=Pages.parse("{\"land\":[{\"type\":\"game\",\"name\":\"\",\"screen\":0},{\"type\":\"phone\",\"screen\":0},{\"type\":\"game\",\"screen\":4},{\"type\":\"dash\",\"screen\":5}],\"port\":[{\"type\":\"game\",\"screen\":2}]}",false);
+        check(gm.land.size()>=2&&gm.land.get(0).type==Pages.PHONE&&gm.land.get(1).type==Pages.DASH&&gm.land.get(1).screen==5,"game pages dropped from a saved set: "+gm.land.size());
+        Pages g2=Pages.parse("{\"land\":[{\"type\":\"game\",\"screen\":2}],\"port\":[{\"type\":\"game\",\"screen\":2}]}");
+        check(g2.port.size()==Pages.defaults().port.size()&&!gm.toJson().contains("game")&&!g2.toJson().contains("game"),"a set of only game pages falls back to the defaults");
         check(Pages.addReport(flo.land)&&flo.land.get(1).type==Pages.PHONE&&flo.land.get(1).screen==Pages.REPORT&&!Pages.addReport(flo.land),"리포트 added once, after the phone pages");
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))check(pg.type!=Pages.FREE,"no tile page by default");
         cuts(p);
@@ -125,9 +178,9 @@ public final class SecondDisplayTest {
         // the tile pages a user makes
         Pages u=Pages.parse("{\"land\":[{\"type\":\"free\",\"name\":\"내 칸\",\"tiles\":[{\"key\":\"차량 속도\",\"x\":0,\"y\":0,\"w\":3,\"h\":3},{\"key\":\"엔진 회전수\",\"x\":3,\"y\":0,\"w\":3,\"h\":3},"
             +"{\"key\":\"부스트 (계산)\",\"kind\":\"graph\",\"x\":6,\"y\":0,\"w\":6,\"h\":3},{\"key\":\"냉각수 온도\",\"x\":0,\"y\":3,\"w\":6,\"h\":3,\"hi\":110},{\"key\":\"배터리 전압\",\"x\":6,\"y\":3,\"w\":6,\"h\":3,\"lo\":11.8}]},"
-            +"{\"type\":\"phone\",\"screen\":1}],\"port\":[{\"type\":\"free\",\"tiles\":[{\"key\":\"엔진 회전수\",\"kind\":\"bar\",\"x\":0,\"y\":0,\"w\":6,\"h\":1}]}]}");
-        check(u.land.size()==2&&u.land.get(1).type==Pages.PHONE&&u.land.get(1).screen==1,"a set with a new page is kept as it is");
-        check(u.port.size()==4&&u.port.get(0).type==Pages.PHONE&&u.port.get(3).type==Pages.FREE,"a set without: the three first, the user's tile page kept");
+            +"{\"type\":\"phone\",\"screen\":1}],\"port\":[{\"type\":\"free\",\"tiles\":[{\"key\":\"엔진 회전수\",\"kind\":\"bar\",\"x\":0,\"y\":0,\"w\":6,\"h\":1}]}]}",false);
+        check(u.land.size()==5&&u.land.get(0).type==Pages.FREE&&u.land.get(1).type==Pages.PHONE&&u.land.get(1).screen==1,"a set with a new page is kept as it is (가로 in use: first)");
+        check(u.port.size()==5&&u.port.get(2).type==Pages.PHONE&&u.port.get(4).type==Pages.FREE&&u.port.get(4).tiles.size()==1,"a set without: the three first, the user's tile page kept, after 가로's (one list)");
         check(u.graphKeys().contains("부스트 (계산)"),"graph keys");
         Pages.Page f=u.land.get(0);List<Pages.Tile> ts=f.tiles;int n=ts.size();
         Pages.Tile t=ts.get(0);
@@ -138,7 +191,7 @@ public final class SecondDisplayTest {
         Pages.set(ts,t,0,0,3,3,12,6);
         check(Pages.place(ts,12,6,3,3)==null&&ts.size()==n,"full grid: nowhere");
         check(t.warn(null)==0&&f.tiles.get(3).warn(111.0)==1&&f.tiles.get(3).warn(90.0)==0&&f.tiles.get(4).warn(11.5)==-1,"warn above / below");
-        Pages.Tile bar=u.port.get(3).tiles.get(0);check(bar.kind==Pages.BAR&&bar.scale()[1]==7000,"rpm bar 0..7000");
+        Pages.Tile bar=u.port.get(4).tiles.get(0);check(bar.kind==Pages.BAR&&bar.scale()[1]==7000,"rpm bar 0..7000");
         bar.max=6500;check(bar.scale()[1]==6500,"own scale");
         Pages.move(p.land,0,2);check(p.land.get(2).screen==0&&p.land.get(2).type==Pages.PHONE,"reorder");
         f.tiles.get(1).name="이름 \"따옴표\"";
@@ -147,13 +200,16 @@ public final class SecondDisplayTest {
         Pages tx=Pages.parse("{\"land\":[{\"type\":\"dash\",\"screen\":"+com.veloster.vehicle.ClusterPicker.TAXI+",\"rows\":[[1,0,52,530,244,530,52,270,236],[1,0,296,530,184,530,288,270,184]]}]}");
         Pages.Page txp=null;for(Pages.Page pp:tx.land)if(pp.type==Pages.DASH)txp=pp;
         check(txp!=null&&java.util.Arrays.deepEquals(txp.rows,Pages.rowsFor(com.veloster.vehicle.ClusterPicker.TAXI,false)),"old taxi cut migrated: "+(txp==null?"none":java.util.Arrays.deepToString(txp.rows)));
-        check(q.port.get(3).tiles.get(0).max==6500&&q.land.get(0).tiles.get(2).kind==Pages.GRAPH&&Math.abs(q.land.get(0).tiles.get(4).lo-11.8)<1e-4,"kinds, scales and limits kept");
-        Pages old=Pages.parse("{\"land\":[{\"type\":\"free\",\"name\":\"주행\",\"tiles\":[]},{\"type\":\"free\",\"name\":\"그래프\",\"tiles\":[]},{\"type\":\"dash\",\"screen\":5}]}");
-        check(old.land.size()==4&&old.land.get(0).type==Pages.PHONE&&old.land.get(3).screen==5,"the old first-run 주행 · 그래프 tile pages replaced by the new three");
+        check(q.port.get(4).tiles.get(0).max==6500&&q.land.get(0).tiles.get(2).kind==Pages.GRAPH&&Math.abs(q.land.get(0).tiles.get(4).lo-11.8)<1e-4,"kinds, scales and limits kept");
+        Pages old=Pages.parse("{\"land\":[{\"type\":\"free\",\"name\":\"주행\",\"tiles\":[]},{\"type\":\"free\",\"name\":\"그래프\",\"tiles\":[]},{\"type\":\"dash\",\"screen\":5}]}",false);
+        check(old.land.get(0).type==Pages.PHONE&&old.land.get(3).screen==5&&old.land.get(3).type==Pages.DASH,"the old first-run 주행 · 그래프 tile pages replaced by the new three");
+        for(Pages.Page x:old.land)check(x.type!=Pages.FREE,"no old tile page left");
         boolean bad=false;try{Pages.parse("{\"x\":1}");}catch(IllegalArgumentException e){bad=true;}check(bad,"not ours: refused");
         bad=false;try{Pages.parse("not json");}catch(IllegalArgumentException e){bad=true;}check(bad,"not JSON: refused");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"free\",\"tiles\":[{\"key\":\"a\",\"x\":0,\"y\":0,\"w\":4,\"h\":4},{\"key\":\"b\",\"x\":1,\"y\":1,\"w\":2,\"h\":2},{\"key\":\"c\",\"kind\":\"what\",\"x\":0,\"y\":11,\"w\":9,\"h\":1}]}]}");
-        check(o.port.get(3).tiles.size()==2&&o.port.get(3).tiles.get(1).w==6&&o.land.size()==9,"overlap dropped, too wide clamped to the portrait grid, unknown kind a number, missing landscape set = default");
+        check(o.port.get(3).tiles.size()==2&&o.port.get(3).tiles.get(1).w==6&&o.land.size()==o.port.size(),"overlap dropped, too wide clamped to the portrait grid, unknown kind a number, missing landscape set = default (one list)");
+        shared();
+        thumbs();
         Trace tr=new Trace();long[] tt=new long[Trace.N];float[] tv=new float[Trace.N];
         for(int i=0;i<1500;i++)tr.add(i*100L,i);
         int k=tr.copy(149900,tt,tv);check(k==601&&tt[0]==89900&&tv[k-1]==1499,"trace: the last minute, oldest first ("+k+")");

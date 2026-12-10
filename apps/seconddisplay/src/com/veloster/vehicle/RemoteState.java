@@ -33,6 +33,12 @@ public final class RemoteState {
         CarEngine.state=s;CarEngine.onMain(s,0,-1,NO_DOWN);   // 기록·트립 pages read CarEngine.stats; nothing plays a sound here
         return s;
     }
+    /** ☷'s previews without the car (Board.thumb): state lines (values by label) into m, a step ms apart, the last at now;
+     *  nothing published (CarEngine.state stays the car's). */
+    public static void fill(Telemetry m,List<Map<String,Double>> lines,long step,long now){
+        for(int k=0;k<lines.size();k++){long t=now-(lines.size()-1-k)*step;Map<String,Double> v=lines.get(k);
+            for(int i=0;i<Telemetry.LABELS.length;i++){Double d=v.get(Telemetry.LABELS[i]);m.tm(i,d==null?0:raw(i,d.floatValue()),d!=null,t);}}
+    }
     /** The outlet sends Telemetry.displayValue; back to what the Telemetry holds (the phone's speed scale is 1). */
     static float raw(int i,float shown){
         if(i==Telemetry.STEERING)return shown==0?0:-shown;

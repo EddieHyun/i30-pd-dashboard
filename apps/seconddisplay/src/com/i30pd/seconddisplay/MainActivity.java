@@ -103,7 +103,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
         if(in.hasExtra("aa"))prefs.edit().putInt("aa",in.getIntExtra("aa",0)).apply();   // --ei aa 0|2|4: 안티 엘리어싱 (test path)
         if(in.hasExtra("autostart"))prefs.edit().putBoolean("autostart",in.getBooleanExtra("autostart",false)).apply();   // --ez autostart true: 차 켜지면 자동 실행 without its steps (the emulators, test path)
-        if(!prefs.getBoolean("report_added",false)){Pages.addReport(pages.land);Pages.addReport(pages.port);prefs.edit().putBoolean("report_added",true).apply();savePages();}
+        if(!prefs.getBoolean("report_added",false)){Pages.addReport(pages.land);Pages.addReport(pages.port);pages.align(portrait);prefs.edit().putBoolean("report_added",true).apply();savePages();}
         if(in.hasExtra("screens")){pages.land.clear();pages.port.clear();   // --es screens 1,2,28,29 (test builds): those 계기판 screens as the pages, not saved
             for(String x:in.getStringExtra("screens").split(","))try{int n=Integer.parseInt(x.trim());
                 for(int o=0;o<2;o++){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=n;p.rows=Pages.rowsFor(n,o==1);(o==1?pages.port:pages.land).add(p);}}catch(NumberFormatException e){/* skipped */}}
@@ -223,11 +223,11 @@ public final class MainActivity extends Activity {
             finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
             Log.i(TAG,"viewshot done");}},after>0?after*1000L:2500);
     }
-    /** --es open edits | settings | settings:N (that group) | menu | pages | level | list (the page grid; list:PX scrolled PX down; listedit: its 편집) | demo | sound | tile | maint:oil (the test path's way into the edit screens). */
+    /** --es open edits | settings | settings:N (that group) | menu | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo | sound | tile | maint:oil (the test path's way into the edit screens). */
     private void open(Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         board.postDelayed(new Runnable(){public void run(){
-            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.equals("listedit");board.listScroll=o.startsWith("list:")?Float.parseFloat(o.substring(5)):0;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo"))demo();else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es carkeep a.zip,b.zip: files/NAME kept as if the phone had fetched them (설정 → 업데이트's list), the last one the
@@ -499,7 +499,8 @@ public final class MainActivity extends Activity {
     // ---- pages ----
     File pagesFile(){return new File(getFilesDir(),"pages.json");}
     Pages loadPages(){
-        try{return Pages.parse(read(pagesFile()));}catch(Exception e){return Pages.defaults();}
+        portrait=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT;   // the set two old ones merge on (Pages.align); onSizeChanged keeps it after
+        try{return Pages.parse(read(pagesFile()),portrait);}catch(Exception e){return Pages.defaults();}
     }
     void savePages(){
         try{java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(pagesFile()),"UTF-8");try{w.write(pages.toJson());}finally{w.close();}}
@@ -521,9 +522,10 @@ public final class MainActivity extends Activity {
     /** A page turn (a sideways flick): the next page that is on (Pages.step); from a 다른 화면 layout, back to the page it covered. */
     void turn(int dir){go(peek!=null?page():Pages.step(list(),page(),dir));}
     /** ☷ 편집's drag: page from to place to, the page on show kept on show (saved when the finger lifts). */
-    void movePage(int from,int to){List<Pages.Page> l=list();Pages.Page cur=l.get(page());Pages.move(l,from,to);pageAt[portrait?1:0]=l.indexOf(cur);}
+    void movePage(int from,int to){Pages.Page[] cur=new Pages.Page[2];for(int s=0;s<2;s++){List<Pages.Page> l=pages.of(s==1);cur[s]=l.get(Math.max(0,Math.min(l.size()-1,pageAt[s])));}
+        pages.move(from,to);for(int s=0;s<2;s++)pageAt[s]=pages.of(s==1).indexOf(cur[s]);}   // both sets (one list), each keeps its page on show
     /** ☷ 편집's 켬 · 끔: the last page on stays on. */
-    void togglePage(int i){if(!Pages.toggle(list(),i)){toast("켠 페이지 1개 이상 필요");return;}savePages();board.invalidate();}
+    void togglePage(int i){if(!pages.toggle(i)){toast("켠 페이지 1개 이상 필요");return;}savePages();board.invalidate();}
     void go(int p){peek=null;int n=list().size();if(n==0)return;pageAt[portrait?1:0]=((p%n)+n)%n;board.pageChanged();
         prefs.edit().putInt("page_land",pageAt[0]).putInt("page_port",pageAt[1]).apply();}
 
@@ -532,7 +534,7 @@ public final class MainActivity extends Activity {
         if(p.type==Pages.FREE)return "칸 배치"+(p.name.isEmpty()?"":" · "+p.name);
         return "계기판 · "+(p.screen>=0&&p.screen<ClusterPicker.NAMES.length?ClusterPicker.NAMES[p.screen]:"?");
     }
-    String setName(){return portrait?"세로":"가로";}
+    String setName(){return portrait?"세로":"가로";}   // a tile page's placement: each set its own
 
     // ---- dialogs ----
     /** Every dialog in the dashboard settings' look (Sheet). */
@@ -653,7 +655,7 @@ public final class MainActivity extends Activity {
     /** The set shown now (가로 or 세로): its pages, adding, export / import of both sets. */
     void pagesMenu(){
         final List<Pages.Page> l=list();final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
-        items.add("## "+setName()+" 페이지: "+l.size());acts.add(null);
+        items.add("## 페이지: "+l.size());acts.add(null);
         for(int i=0;i<l.size();i++){final int k=i;items.add((i==page()?"▶ ":"")+(i+1)+". "+pageName(l.get(i)));acts.add(new Runnable(){public void run(){pageActions(k);}});}
         items.add("## 추가");acts.add(null);
         items.add("계기판 화면");acts.add(new Runnable(){public void run(){pickScreen(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=s;p.rows=Pages.rowsFor(s,portrait);add(p);}});}});
@@ -665,12 +667,13 @@ public final class MainActivity extends Activity {
             CharSequence t=cm.hasPrimaryClip()&&cm.getPrimaryClip().getItemCount()>0?cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this):null;importPages(t==null?"":t.toString());}});
         items.add("가져오기 · 파일");acts.add(new Runnable(){public void run(){Intent i=new Intent("android.intent.action.OPEN_DOCUMENT").addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
             try{startActivityForResult(i,1);}catch(RuntimeException e){toast("파일 선택 앱 없음");}}});
-        items.add("초기화");acts.add(new Runnable(){public void run(){dlg(portrait?"세로 페이지 초기화":"가로 페이지 초기화").setMessage(portrait?"세로 페이지만 · 다른 방향 그대로":"가로 페이지만 · 다른 방향 그대로").setPositiveButton("초기화",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
-            List<Pages.Page> cur=list();cur.clear();cur.addAll(Pages.defaults().of(portrait));go(0);savePages();}}).setNegativeButton("취소",null).show();}});
-        dlg(setName()+" 페이지").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
+        items.add("초기화");acts.add(new Runnable(){public void run(){dlg("페이지 초기화").setMessage("가로 · 세로 모두").setPositiveButton("초기화",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
+            pages=Pages.defaults();pageAt[0]=pageAt[1]=0;go(0);savePages();}}).setNegativeButton("취소",null).show();}});
+        dlg("페이지").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
     }
     /** A page into the set at the end; one already there (the same screen, the same edits: Pages.find) is shown instead (owner 2026-12-10). */
-    void add(Pages.Page p){int at=Pages.find(list(),p);if(at>=0){Pages.Page o=list().get(at);if(o.off){o.off=false;savePages();}go(at);toast("이미 있음");return;}list().add(p);go(list().size()-1);savePages();}
+    void add(Pages.Page p){int at=Pages.find(list(),p);if(at>=0){Pages.Page o=list().get(at);if(o.off){o.off=false;pages.twinOf(portrait,at).off=false;savePages();}go(at);toast("이미 있음");return;}
+        pages.add(p,portrait);go(list().size()-1);savePages();}   // the other set gets it too, placed for its shape
     void pageActions(final int i){
         final List<Pages.Page> l=list();final Pages.Page p=l.get(i);
         List<String> o=new ArrayList<String>();o.add("이 페이지로 이동");o.add("앞으로 이동 (←)");o.add("뒤로 이동 (→)");o.add("이름 바꾸기");
@@ -679,12 +682,13 @@ public final class MainActivity extends Activity {
         final String[] it=o.toArray(new String[0]);
         dlg((i+1)+". "+pageName(p)).setItems(it,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String a=it[w];
             if(a.equals("이 페이지로 이동")){board.listOpen=false;go(i);}
-            else if(a.equals("앞으로 이동 (←)")){Pages.move(l,i,i-1);go(Math.max(0,i-1));savePages();}
-            else if(a.equals("뒤로 이동 (→)")){Pages.move(l,i,i+1);go(Math.min(l.size()-1,i+1));savePages();}
-            else if(a.equals("이름 바꾸기"))text("이름",p.name,false,new Text(){public void done(String s){p.name=s;savePages();}});
+            else if(a.equals("앞으로 이동 (←)")){movePage(i,i-1);go(Math.max(0,i-1));savePages();}
+            else if(a.equals("뒤로 이동 (→)")){movePage(i,i+1);go(Math.min(l.size()-1,i+1));savePages();}
+            else if(a.equals("이름 바꾸기"))text("이름",p.name,false,new Text(){public void done(String s){p.name=s;pages.twinOf(portrait,i).name=s;savePages();}});
             else if(a.equals("화면 바꾸기"))pickScreen(new Pick(){public void picked(int s){int s0=p.screen;float[][] r0=p.rows;p.screen=s;p.rows=Pages.rowsFor(s,portrait);
-                int at=Pages.find(l,p);if(at>=0){p.screen=s0;p.rows=r0;go(at);toast("이미 있음");return;}board.pageChanged();savePages();}});   // a screen another page shows as it is: that page
-            else if(a.equals("삭제")){if(l.size()<=1){toast("페이지 1개 이상 필요");return;}if(!p.off&&Pages.onCount(l)<=1){toast("켠 페이지 1개 이상 필요");return;}l.remove(i);go(Math.min(page(),l.size()-1));savePages();}
+                int at=Pages.find(l,p);if(at>=0){p.screen=s0;p.rows=r0;go(at);toast("이미 있음");return;}
+                Pages.Page t=pages.twinOf(portrait,i);t.screen=s;t.rows=Pages.rowsFor(s,!portrait);board.pageChanged();savePages();}});   // a screen another page shows as it is: that page
+            else if(a.equals("삭제")){if(l.size()<=1){toast("페이지 1개 이상 필요");return;}if(!p.off&&Pages.onCount(l)<=1){toast("켠 페이지 1개 이상 필요");return;}pages.remove(i);go(Math.min(page(),l.size()-1));savePages();}
         }}).show();
     }
     interface Pick{void picked(int v);}
@@ -704,7 +708,7 @@ public final class MainActivity extends Activity {
         startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 보조화면 페이지").putExtra(Intent.EXTRA_TEXT,j),com.veloster.vehicle.PhoneText.tr("페이지 내보내기")));
     }
     void importPages(String text){
-        try{Pages p=Pages.parse(text);pages=p;pageAt[0]=pageAt[1]=0;go(0);savePages();toast("가져오기 완료: 가로 "+p.land.size()+" · 세로 "+p.port.size());}
+        try{Pages p=Pages.parse(text,portrait);pages=p;pageAt[0]=pageAt[1]=0;go(0);savePages();toast("가져오기 완료: 페이지 "+p.of(portrait).size());}
         catch(RuntimeException e){toast("페이지 형식 오류");}
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
