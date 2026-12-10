@@ -33,7 +33,9 @@ public final class SecondDisplayReviewTest {
         // owner 12-10: every button that sends to the car is dimmed without a car (Sheet "⊘ ", no tap) and says 차 연결 없음;
         // a send the link cut is 보내기 실패, never 전송됨
         String d="apps/seconddisplay/src/com/i30pd/seconddisplay/";String ss=src(d+"SoundSheet.java"),cu=src(d+"CarUpdateUi.java"),sh=src(d+"Sheet.java");
-        check(ss.contains("if(a.link==null){items.add(\"⊘ 차로 보내기: 차 연결 없음\");acts.add(null);}"),"소리 · 플로팅: 차로 보내기 dimmed");
+        String ab=src(d+"ApplyBar.java");   // 소리 · 플로팅: the [차에 적용] bar (owner 12-10 안 A), dim without a car, no tap
+        check(ab.contains("if(s.link){r=tr(\"정차 시 적용\");main=\"차에 적용\";kind=1;}else{r=tr(\"연결 시 적용 가능\");main=\"차 연결 없음\";kind=0;}")&&ab.contains("if(kind==1)m.setOnClickListener(")
+            &&ss.contains("public void apply(){if(a.link!=null)send();open();}"),"소리 · 플로팅: 차에 적용 dimmed");
         check(ma.contains("\"⊘ 지금 백업 받기: 차 연결 없음\");acts.add(link==null?null:")&&ma.contains("link!=null?\"차에 복원\":\"⊘ 차에 복원: 차 연결 없음\""),"백업 받기 · 차에 복원 dimmed");
         String uc=src(d+"UpdateCard.java");   // owner 12-10 B안: the car's card, its button dim and 차 연결 필요 without a car
         check(cu.contains("else if(live==null){d.chip=\"차 연결 없음\";d.chipKind=UpdateCard.WARN;d.step=1;d.btn=\"차로 보내기\";d.btnKind=UpdateCard.DIM;d.note=\"차 연결 필요\";}")&&cu.contains("if(a.link==null)put(it,ac,\"⊘ 속도 측정: 차 연결 없음\",null);")

@@ -618,7 +618,10 @@ public final class MainActivity extends Activity {
     }
     /** The open 정비 기록 · 설정 편집 list, redrawn when the car answers or sends its values (null: not open). */
     private android.app.Dialog editsDlg;
-    private void editsChanged(){if(editsDlg!=null&&editsDlg.isShowing())editsMenu();}
+    private void editsChanged(){if(editsDlg!=null&&editsDlg.isShowing())editsMenu();
+        sound.state();floatSet.state();if(screen!=null)screen.refresh();}   // the [차에 적용] bars: where the edits are, the time they finished
+    /** The group's [차에 적용] bar (null: a phone-only group). */
+    ApplyBar.Src barSrc(int g){return g==SettingsScreen.SOUND?sound:g==SettingsScreen.FLOAT?floatSet:null;}
     static String recText(com.veloster.vehicle.MaintItems.Rec r){
         if(r==null||!r.any()&&r.dot<=0)return "기록 없음";
         StringBuilder b=new StringBuilder();if(r.km>=0)b.append(String.format(Locale.US,"%,d km",r.km));

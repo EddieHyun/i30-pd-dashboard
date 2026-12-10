@@ -28,7 +28,7 @@ import java.util.TreeMap;
  * floating: the same draft for 플로팅 설정 (FloatSettings), shown by FloatPane (the window drawn with the draft over its
  * controls); the window off and 내 앱's button hidden together is refused here (the owner's rule).
  */
-final class SoundSheet {
+final class SoundSheet implements ApplyBar.Src {
     private final MainActivity a;
     /** The phone's changes only (Draft), over the car's values; kept in the preferences (a change made without the car stays). */
     private Draft dr;
@@ -42,9 +42,9 @@ final class SoundSheet {
     private Draft dr(){if(dr==null){dr=new Draft(all().toArray(new SoundSettings.Row[0]),floating);dr.load(a.prefs.getString(prefKey(),null));}return dr;}
     private void saveDraft(){view=null;a.prefs.edit().putString(prefKey(),dr().save()).apply();}
     /** The car's values came (a cfg line): what it has now shows, a change it took goes. */
-    void carChanged(){view=null;if(dr!=null&&dr.prune(a.cfg.car))saveDraft();}
+    void carChanged(){view=null;if(dr!=null&&dr.prune(a.cfg.car))saveDraft();st.carCame(a.edits);}
     /** The car's values for every row (플로팅: 모양 끔 shows 버튼 숨김 끔, the dashboard's keepWayBack). */
-    private Map<String,Object> car(){return dr().car(a.cfg.car);}
+    Map<String,Object> car(){return dr().car(a.cfg.car);}
     Map<String,Object> draftMap(){if(view==null)view=dr().view(a.cfg.car);return view;}
     private Map<String,Object> draft(){return draftMap();}
     private List<SoundSettings.Row> all(){List<SoundSettings.Row> l=new ArrayList<SoundSettings.Row>();
@@ -60,26 +60,29 @@ final class SoundSheet {
         return v+" "+r.unit;
     }
 
-    /** 설정's 소리 or 플로팅 group (SettingsScreen); open again after a change: only the changed rows redraw. */
+    /** 설정's 소리 or 플로팅 group (SettingsScreen); open again after a change: only the changed rows redraw, the bar follows. */
     void open(){a.settings(floating?SettingsScreen.FLOAT:SettingsScreen.SOUND);}
-    /** The group's rows: where it starts from, 보내기 · 변경 취소 (always there: a first change does not move the rows), the values. */
+    /** The group's rows: 미리듣기, the values (▶: changed here); 차에 적용 is the bar under them (ApplyBar). */
     void rows(List<String> items,List<Runnable> acts){
-        headRows(items,acts);Map<String,Object> d=draft();
+        Map<String,Object> d=draft();
+        if(a.cfg.car.isEmpty()){items.add("ⓘ "+tr("차 값 받기 전 · 기본값 표시"));acts.add(null);}
         items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
         items.add("## 엔진 사운드");acts.add(null);
         for(SoundSettings.Row r:SoundSettings.ENGINE)row(items,acts,r,d);
         items.add("## 효과음");acts.add(null);
         for(SoundSettings.Row r:SoundSettings.FX)row(items,acts,r,d);
     }
-    /** The rows over either group: where it starts from, 보내기 · 변경 취소 (always there: a first change does not move the rows).
-     *  플로팅 shows these over its own controls (FloatPane). */
-    void headRows(List<String> items,List<Runnable> acts){
-        final int n=changed().size();
-        items.add("ⓘ "+tr(a.cfg.car.isEmpty()?"차 설정 수신 전 · 기본값으로 시작":"차 설정값으로 시작"));acts.add(null);
-        if(a.link==null){items.add("⊘ 차로 보내기: 차 연결 없음");acts.add(null);}   // owner 12-10: no car, no send that looks sent
-        else{items.add((n>0?"▶ ":"")+"차로 보내기: "+(n>0?String.valueOf(n):"없음"));acts.add(new Runnable(){public void run(){if(n>0){send();open();}}});}
-        items.add("변경 취소");acts.add(new Runnable(){public void run(){if(n>0){dr().clear();saveDraft();open();}}});
+    // ---- the [차에 적용] bar (ApplyBar) ----
+    private final ApplyState st=new ApplyState();
+    /** The bar's state now (also on every car answer: the time it finished is right even when the screen is shut). */
+    public ApplyState state(){
+        Map<String,String> ch=new TreeMap<String,String>(),names=new TreeMap<String,String>();List<String> keys=new ArrayList<String>();Map<String,Object> d=draft();
+        for(SoundSettings.Row r:all()){keys.add(r.key);names.put(r.key,tr(r.name));}
+        for(SoundSettings.Row r:changed())ch.put(r.key,ApplyState.json(SoundSettings.box(r,SoundSettings.get(d,r))));
+        st.update(ch,names,keys,a.edits,a.link!=null,System.currentTimeMillis());return st;
     }
+    public void apply(){if(a.link!=null)send();open();}
+    public void revert(){dr().clear();saveDraft();open();}
     private void row(List<String> items,List<Runnable> acts,final SoundSettings.Row r,Map<String,Object> d){
         int v=SoundSettings.get(d,r);boolean ch=v!=SoundSettings.get(car(),r);
         items.add((ch?"▶ ":"")+r.name+" — "+value(r,v));   // ▶: changed, not sent (the row lit); Sheet translates each side
@@ -101,14 +104,14 @@ final class SoundSheet {
         boolean ok=dr().put(a.cfg.car,r,v);saveDraft();
         if(!ok)a.toast("플로팅 끔 + 버튼 숨김은 안 됨 · 하나는 켜 두기");
     }
-    /** The changed rows as edits (each its own, as the 차 설정 rows); the car takes them at 0 km/h. */
+    /** The changed rows as edits (each its own, as the 차 설정 rows); the car takes them at 0 km/h. The bar shows where they are. */
     private void send(){
-        long at=System.currentTimeMillis();List<SoundSettings.Row> ch=changed();
-        for(SoundSettings.Row r:ch)a.edits.setting(r.key,SoundSettings.box(r,SoundSettings.get(draft(),r)),at,r.name);
-        a.saveEdits();if(a.link!=null)a.sendEdits();
-        a.toast(String.format(Locale.US,tr("%d개 전송됨 · 정차 시 적용"),ch.size()));
+        long at=System.currentTimeMillis();Map<String,String> kv=new TreeMap<String,String>();List<String> un=new ArrayList<String>(state().unsent);
+        for(SoundSettings.Row r:changed()){if(!un.contains(r.key))continue;   // already on its way: not again (its step stays)
+            Object v=SoundSettings.box(r,SoundSettings.get(draft(),r));
+            a.edits.setting(r.key,v,at,tr(r.name));kv.put(r.key,ApplyState.json(v));}
+        st.sent(kv);a.saveEdits();if(a.link!=null)a.sendEdits();
     }
-
     // ---- 플로팅 미리보기 ----
     /** The draft onto FloatPanel's switches (the phone has no floating window of its own: nothing else reads them here). */
     static void onPanel(Map<String,Object> d){
