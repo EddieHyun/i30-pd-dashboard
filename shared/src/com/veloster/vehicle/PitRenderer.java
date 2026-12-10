@@ -63,6 +63,11 @@ public final class PitRenderer {
     public static final int PAGE_ECO=ClusterPicker.ECO-ClusterPicker.F1;
     /** The 타코 screen (TachoCluster): drawn here too. */
     public static final int PAGE_TACHO=ClusterPicker.TACHO-ClusterPicker.F1;
+    /** 8비트 · 아케이드 (PixelCluster) on the phone only (Board.pixelDash): whole screen px per scene px, the scene widened by
+     *  l, r, b scene px to fill the phone's area; off: the car's picture. The car never calls it. */
+    public static void pixelPhone(boolean on,int l,int r,int b){PixelCluster.phone=on;PixelCluster.extL=on?l:0;PixelCluster.extR=on?r:0;PixelCluster.extB=on?b:0;}
+    /** The screens PixelCluster draws: 8비트 (side) and 아케이드 (chase). */
+    public static boolean pixelScreen(int screen){return screen==ClusterPicker.ARCADE-1||screen==ClusterPicker.ARCADE;}
     private boolean picker,editing;
     private long hidden;
     /** Screen list over the body while open, its edit mode and the hidden screens (VehicleDash owns the gesture). */
@@ -322,7 +327,7 @@ public final class PitRenderer {
         // shift target: the page edge blinks red (100 ms, as on the race tab).
         if(stillLayer!=RaceRenderer.STILL&&graphLayout==null&&gaugeLayout==null&&symmetric&&cue.shift&&(page==PAGE_PERFORMANCE||page==PAGE_SHOW||isCluster(page))
             &&(frameTime/100)%2==0){
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);paint.setColor(T(RED));c.drawRect(3,55,797,478,paint);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);paint.setColor(T(RED));c.drawRect(3-PixelCluster.extL*4,55,797+PixelCluster.extR*4,478+PixelCluster.extB*4,paint);   // the phone's widened 8비트 · 아케이드: its edge (else 0)
             paint.setStyle(Paint.Style.FILL);
         }
     }

@@ -127,7 +127,7 @@ final class Board extends View {
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         a.cfg.mode(st!=null?st.samples[Telemetry.DRIVE_MODE]:null);
         fade.look(w,h,false,now,new com.veloster.vehicle.Crossfade.Old(){public void draw(Canvas o){paint(o,w,h);}});
-        paint(c,w,h);fade.draw(c,now);removeCallbacks(nextFrame);removeCallbacks(draw);
+        long t0=frameLog?System.nanoTime():0;paint(c,w,h);if(frameLog){long d=System.nanoTime()-t0;drawNs+=d;drawMax=Math.max(drawMax,d);}fade.draw(c,now);removeCallbacks(nextFrame);removeCallbacks(draw);
         if(carWanted()!=carOn||carOn&&carTop!=Math.round(bar())){removeCallbacks(syncCar);post(syncCar);}   // the page list opened or closed, the bar moved   // one chain: an extra invalidate() (page change) started a second chain (40-60 fps)
         if(busy(now)){asleep=false;postOnAnimation(nextFrame);}   // every 2nd vsync: a 33 ms delay past a vsync became 50 ms (20 fps)
         else{asleep=true;postDelayed(draw,1000);}   // nothing moves: a frame a second (clock, Hz, stale), a car line wakes it (wake)
@@ -141,11 +141,11 @@ final class Board extends View {
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
         int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)
             |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.NEON_DRIVE&&a.fresh()?256:0);   // 네온 드라이브: the road and the scenery move on their own
-        frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll);frames=0;whyAll=0;frameAt=now;}
+        frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll+" draw avg "+(frames>0?drawNs/frames/1000/1000f:0)+" max "+drawMax/1000/1000f+" ms");frames=0;whyAll=0;frameAt=now;drawNs=0;drawMax=0;}
         return why!=0;
     }
     /** --ez frame_log true (debug): frames drawn and why, each 10 s (logcat sdframes), for the before/after numbers. */
-    boolean frameLog;private int frames,whyAll;private long frameAt;
+    boolean frameLog;private int frames,whyAll;private long frameAt,drawNs,drawMax;   // draw: paint()'s time on the UI thread (recording included), the frames' mean and max
     /** A car line came (MainActivity.handle, the reader thread): a sleeping board draws at the next vsync. */
     void wake(){if(asleep){asleep=false;post(wakeNow);}}
     private final Runnable wakeNow=new Runnable(){public void run(){removeCallbacks(draw);invalidate();}};
@@ -201,6 +201,7 @@ final class Board extends View {
             if(!carOk&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
         java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
+        if(com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
         int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
@@ -229,6 +230,39 @@ final class Board extends View {
             c.drawBitmap(cutBmp,src,dst,o[8]>0?cutPaint:null);}
         }
         spareTiles(c,ps,pg,w,now);
+    }
+    // ---- 8비트 · 아케이드 (owner 2026-12-10: sharper on the phone): the pixel scene at a whole number n of screen px per scene
+    // px (4 car px), square, so no dot is a px wider than its neighbour (scaled 1.35 x, dots were 5 and 6 px; landscape
+    // stretched them 8 % wide). It fills the page's area (the piece and its row band) edge to edge: the scene widens by the
+    // scene px left over (PixelCluster.extL ...) instead of a stretched edge column. Recorded in screen px like dash(): again on
+    // a new line or every 100 ms, replayed unscaled. The car draws them at its own 4 px as before.
+    private final android.graphics.Rect area=new android.graphics.Rect();
+    private void pixelDash(Canvas c,Pages.Page pg,java.util.List<float[]> ps,long now){
+        float[] pc=null,band=null;for(float[] o:ps){if(o[8]>0)pc=o;else if(o[0]==0&&o[2]==1)band=o;}   // the one piece (WHOLE) and its row band
+        if(pc==null)return;
+        float t=pc[5],b=pc[5]+pc[7];if(band!=null){t=Math.min(t,band[5]);b=Math.max(b,band[5]+band[7]);}
+        area.set(Math.round(pc[4]),Math.round(t),Math.round(pc[4]+pc[6]),Math.round(b));
+        int n=Math.max(1,(int)Math.min(area.width()/200f,area.height()/107f)),ox=area.left+(area.width()-200*n)/2,oy=area.top;
+        int key=((pg.screen*31+n)*31+area.width())*31+area.height()+area.left*7+area.top*13;
+        if(recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){
+            Canvas pc2=pic.beginRecording(area.right,area.bottom);
+            try{pc2.clipRect(area);pc2.translate(ox,oy);pc2.scale(n/4f,n/4f);pc2.translate(0,-Pages.HEADER);
+                com.veloster.vehicle.PitRenderer.pixelPhone(true,(ox-area.left+n-1)/n,(area.right-ox-200*n+n-1)/n,(area.bottom-oy-107*n+n-1)/n);
+                screen(pc2,pg.screen,800,480,now);}
+            finally{com.veloster.vehicle.PitRenderer.pixelPhone(false,0,0,0);pic.endRecording();}
+            recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
+        if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
+        c.drawPicture(pic);scanlines(c,area,oy,n);
+    }
+    /** Light CRT lines over the pixel scene: the bottom screen px of each line a little darker, one shader rect. A line is a
+     *  scene row, or half of one when that is a whole 4 px or more (the cars and the HUD font are drawn in half rows: a line
+     *  every scene row striped them); under 4 px, none (every third px would read as noise, not as lines). */
+    private final Paint scan=new Paint();private final android.graphics.Matrix scanM=new android.graphics.Matrix();private int scanN;
+    private void scanlines(Canvas c,android.graphics.Rect r,int oy,int n){
+        if(n%2==0&&n>=8)n/=2;if(n<4)return;
+        if(scanN!=n){android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(1,n,android.graphics.Bitmap.Config.ARGB_8888);for(int i=n-Math.max(1,n/5);i<n;i++)b.setPixel(0,i,0x2c000000);
+            scan.setShader(new android.graphics.BitmapShader(b,android.graphics.Shader.TileMode.REPEAT,android.graphics.Shader.TileMode.REPEAT));scanN=n;}
+        scanM.setTranslate(0,oy);scan.getShader().setLocalMatrix(scanM);c.drawRect(r,scan);
     }
     // ---- 내 차: the dashboard's 3D view (car3d.CarView, an OpenGL surface) over the page's area, under the status line ----
     private com.veloster.car3d.PhoneCar car;private boolean carOn,carFront=true;private int carTop=-1;
