@@ -7,7 +7,7 @@
 
 앱의 설정 → 업데이트 → **폰 앱 채널**이 어디를 볼지 정합니다. 정식 = 최신 정식 릴리스(`releases/latest/download/phone.json`), 테스트 = `phone-test`.
 사용자가 고르지 않았으면 빌드의 표시를 따릅니다: 정식 릴리스용은 `build.py seconddisplay --stable`(APK에 `assets/channel` = `stable`), phone-test용은 표시 없음(테스트).
-비교는 versionCode뿐이라, 정식에 올리는 폰 앱의 versionCode는 그때 phone-test 최신보다 작아야 테스트 사용자가 내려가지 않습니다(정식 0.18.1 = 19, 그때 phone-test 0.31. 정식 0.55 = 55, phone-test 0.55와 같은 versionCode: 같으면 어느 쪽도 업데이트로 보지 않음).
+비교는 versionCode뿐이라, 정식에 올리는 폰 앱의 versionCode는 그때 phone-test 최신보다 작아야 테스트 사용자가 내려가지 않습니다(정식 0.18.1 = 19, 그때 phone-test 0.31. 정식 0.71 = 71, phone-test 0.71과 같은 versionCode: 같으면 어느 쪽도 업데이트로 보지 않음).
 정식에 올릴 때는 v-릴리스에 `seconddisplay.apk`와 `phone.json`을 같이 올립니다(휴대폰 설치 앱 [i30 보조화면 설치]도 이 둘을 봅니다).
 
 ## 순서

@@ -13,12 +13,26 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car v1.32.0] 2026-12-10
+상단 바 날씨 · 노면 결빙 경고 (폰 예보) | Top bar weather, black ice warning (phone forecast)
+플로팅 칸 값: 연비 · 트립 · 코너 · 제로백 | Floating cells: economy, trip, corner, 0-100
+고장코드: 경고등 · 지운 뒤 거리 · 영구 코드 · 설명 181개 | Trouble codes: lamp, since cleared, permanent, 181 more
+음악 화면: 앨범 · 발매 연도 · 장르 | Music screen: album, year, genre
+글꼴 안전 검사 · 내비 패치 창 목적 먼저 | Font safety check, navi patch purpose first
+
 [car v1.31.0] 2026-12-10
 음악 화면: 흰 가사 · 글씨 4단계 · 앨범 아트 색 | Music screen: white lyrics, 4 sizes, album art color
 플로팅: 배율 · 단속 칸 · 가사 막대 · 폰 설정 바로 반영 | Floating: scale, camera cell, lyrics bar, live phone edits
 내 차: 사이드 미러 · 앞 범퍼 깜빡이 | My Car: mirror and front bar blinkers
 네온 드라이브: 주행 모드 따라 색 · 효과 (원작) | Neon Drive: colors and effects by drive mode (upstream)
 상단 바 탭 겹침 고침 · 내비 패치 안내 · 앱 정보 | Header tab overlap fixed, navi patch guide, About
+
+[phone 0.71] 2026-12-10
+새 화면 텔레메트리 · 테마 고를 때 미리보기 | New Telemetry page, theme preview while choosing
+기록 · 데모 재생 바: 끌어 이동 · 배속 · 엔진음 | Replay and demo bars: drag, speed, engine sound
+상단 바 배터리 % 숫자 · 색 | Top bar battery percent and color
+가사 찾기 고침 · 곡 정보 (앨범 · 연도 · 장르) | Lyrics search fixed, track info (album, year, genre)
+날씨 예보 · 플로팅 칸 값 늘림 · 업데이트 화면 정리 | Weather forecast, more floating values, tidier updates
 
 [phone 0.55] 2026-12-10
 계기판 화면 4개: 게이지 · 그래프 · 네온 드라이브 · 내 차 3D | Gauges, Graphs, Neon Drive, My Car 3D screens
