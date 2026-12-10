@@ -84,7 +84,7 @@ public final class PageGrid extends ClusterKit {
             SpareCell.panel(c,p,path,this.r,bl,bt+6,br,H-10,col(hot?0xff2a2310:0xff101315),col(hot?PitRenderer.AMBER:PitRenderer.LINE),hot?3:1);
             text(c,t("미사용으로 놓기"),(bl+br)/2,(bt+6+H-10)/2+6,17,hot?PitRenderer.AMBER:PitRenderer.MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
             trash=new float[]{0,bt*dp,W*dp,H*dp};
-            float l=dx-tw/2,tt=dy-tileH/2;   // the page under the finger, over the rest
+            float l=dx-tw/2,tt=hot?bt-tileH-4:dy-tileH/2;   // the page under the finger, over the rest; over the bar: lifted above it, its words show
             SpareCell.panel(c,p,path,this.r,l,tt,l+tw,tt+tileH,col(0xff1c303b),col(hot?PitRenderer.AMBER:PitRenderer.BLUE),3);
             body(c,l,tt,l+tw,tt+tileH,(drag+1)+". "+t(names[drag]),t(kinds[drag]),true,tw-16,drag);}
     }

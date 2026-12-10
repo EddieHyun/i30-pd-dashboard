@@ -92,24 +92,24 @@ final class Board extends View {
      *  Dropped on 미사용으로 (PageGrid.trash), the page leaves the set (MainActivity.unuse). */
     private boolean dragTouch(MotionEvent e){
         float x=e.getX(),y=e.getY(),gy=y-bar();int n=a.list().size();
+        if(railing&&e.getActionMasked()!=MotionEvent.ACTION_DOWN){float track=Math.max(1,getHeight()-bar()-PageGrid.HEAD*dp-2*PageGrid.PAD*dp),all=getHeight()-bar()+PageGrid.maxScroll;
+            listScroll=Math.max(0,Math.min(PageGrid.maxScroll,rail0+(y-ldY)*all/track));invalidate();   // the thumb under the finger: the list moves the screen's worth of the track
+            if(e.getActionMasked()==MotionEvent.ACTION_UP||e.getActionMasked()==MotionEvent.ACTION_CANCEL)railing=false;return true;}
         switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:{listDragging=false;railing=PageGrid.railAt(x);listDrag=-1;
                 if(railing){listFling.forceFinished(true);ldY=y;rail0=listScroll;return true;}
                 int i=PageGrid.hit(x,gy);listDrag=i>=0&&i<n&&!PageGrid.markAt(i,x,gy)&&!PageGrid.doneAt(x,gy)?i:-1;ldX=x;ldY=y;return false;}
             case MotionEvent.ACTION_MOVE:
-                if(railing){float track=Math.max(1,getHeight()-bar()-PageGrid.HEAD*dp-2*PageGrid.PAD*dp),all=getHeight()-bar()+PageGrid.maxScroll;
-                    listScroll=Math.max(0,Math.min(PageGrid.maxScroll,rail0+(y-ldY)*all/track));invalidate();return true;}   // the thumb under the finger: the list moves the screen's worth of the track
                 if(listDrag<0||listDrag>=n)return false;
                 if(!listDragging){if(Math.hypot(x-ldX,y-ldY)<10*dp)return false;listDragging=true;listFling.forceFinished(true);
                     MotionEvent c=MotionEvent.obtain(e);c.setAction(MotionEvent.ACTION_CANCEL);gestures.onTouchEvent(c);c.recycle();}   // no tap, hold or scroll from this touch
                 dragX=x;dragY=gy;dragTo();removeCallbacks(autoScroll);if(edgeSpeed()!=0)postOnAnimation(autoScroll);
                 invalidate();return true;
             case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:{
-                if(railing){railing=false;return true;}
                 boolean was=listDragging;int from=listDrag;listDragging=false;listDrag=-1;removeCallbacks(autoScroll);
                 if(was){if(e.getActionMasked()==MotionEvent.ACTION_UP&&PageGrid.trashAt(gy)&&from>=0&&from<n)a.unuse(from);else a.savePages();invalidate();}
                 return was;}
-            default:return listDragging||railing;}
+            default:return listDragging;}
     }
     /** The dragged page to the tile under the finger (not over the drop bar: no reorder there). */
     private void dragTo(){int n=a.list().size();if(PageGrid.trashAt(dragY))return;int t=PageGrid.hit(dragX,dragY);if(t>=0&&t<n&&t!=listDrag){a.movePage(listDrag,t);listDrag=t;}}
