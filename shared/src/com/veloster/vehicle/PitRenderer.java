@@ -180,7 +180,16 @@ public final class PitRenderer {
     private void drawLogo(Canvas h){
         if(headerLogoN){drawN(h);return;}
         stroke(h,19,16,13,35,RED,4);stroke(h,27,16,21,35,BLUE,4);
-        text(h,"i30 PD",36,33,23,WHITE,true);
+        text(h,"i30 PD",LOGO_X,33,LOGO_SIZE,WHITE,true);
+    }
+    private static final float LOGO_X=36,LOGO_SIZE=23,LOGO_PAD=8;
+    private Typeface logoFace;private float logoW=HeaderTabs.LOGO_W;
+    /** The "i30 PD" logo's cell: its text in the bold face in use plus LOGO_PAD, never under LOGO_W (owner 12-10: with a wide
+     *  font, 설정 → 글꼴, its "D" reached the ◀ zone). Measured only when the face changes (the unit reads the system font at boot). */
+    private float logoW(){
+        if(logoFace!=Typeface.DEFAULT_BOLD){logoFace=Typeface.DEFAULT_BOLD;paint.setTypeface(logoFace);paint.setTextSize(LOGO_SIZE);
+            logoW=Math.max(HeaderTabs.LOGO_W,(float)Math.ceil(LOGO_X+NumText.width("i30 PD",paint)+LOGO_PAD));}
+        return logoW;
     }
     /** The N emblem, traced from the badge (820 x 335 there, 1 = its height here): the shadow, the white N, the red slit in its
      *  dark outline (always red, not themed). Shadow in MUTED, not the badge's black: on the dark bar black is gone. Built once; the header is a cached bitmap. */
@@ -397,7 +406,7 @@ public final class PitRenderer {
         // Header (2026-11-28): the clock where the logo was, the favourites as tabs (the screens above the settings' line;
         // the screen on show rides at the end when it is not one), then the list of every screen, the gear and home.
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
-        clock();float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell);else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
+        clock();float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell,headerLogoN?HeaderTabs.LOGO_W:logoW());else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
         String chip=chipText(Tbt.current(frameTime));HeaderTabs.chip(chip!=null);   // the next turn at the strip's end: the tabs give way to it too
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];

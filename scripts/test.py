@@ -132,6 +132,12 @@ def main():
                              + [ROOT / "shared/src/com/veloster/vehicle/PitRenderer.java"] + render)], check=True)
         for test in render:
             subprocess.run([str(java), *pinned, "-ea", "-Djava.awt.headless=true", "-cp", temporary, "com.veloster.vehicle." + test.stem], check=True, cwd=ROOT)
+        # The header's logo is as wide as its text in the font in use (설정 → 글꼴): its ◀ checked in the wide ones too (12-10).
+        # DejaVu where the system has it (CI's Linux default), NanumSquare Neo Bold: the widest "i30 PD" of the font pack, drawn bold.
+        for font in [ROOT / "fontpack/fonts/NanumSquareNeo-cBd.ttf",
+                     *[f for f in (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), Path("C:/Windows/Fonts/DejaVuSans.ttf")) if f.exists()][:1]]:
+            subprocess.run([str(java), *pinned[:-1], "-Dpreview.base=" + str(font), "-ea", "-Djava.awt.headless=true", "-cp", temporary,
+                            "com.veloster.vehicle.HeaderArrowTest"], check=True, cwd=ROOT)
     tests += render
     print("PASS: " + str(len(tests)) + " synthetic host test programs. Vehicle operation is outside this scope.")
 

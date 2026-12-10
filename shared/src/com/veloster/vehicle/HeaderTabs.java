@@ -24,11 +24,13 @@ public final class HeaderTabs {
     public static float LEFT=92;
     /** The clock's cell runs from the bar's left end to the strip; PitRenderer sets its width each frame. */
     public static void clockCell(float width){LEFT=width;END=STRIP_R;HeaderClock.place(0,width);}
-    /** The "i30 PD" logo's width at the bar's left end (설정 → 상단 바 로고; the strip began at 120 when it was there). */
+    /** The logo's cell at the bar's left end (설정 → 상단 바 로고; the strip began at 120 when it was there): at least this
+     *  wide, wider when the "i30 PD" text needs it in the font in use (PitRenderer.logoW; owner 12-10: a wide font's "D"
+     *  reached the ◀). The N emblem is a fixed shape: LOGO_W. */
     public static final float LOGO_W=116;
-    /** With the logo: the strip from LOGO_W, the clock's cell (this wide) at its right end before the list button, the
-     *  turn chip left of the clock. The strip is as wide as with the clock at the left plus the logo: LOGO_W less. */
-    public static void logoLayout(float clockCell){LEFT=LOGO_W;END=STRIP_R-clockCell;HeaderClock.place(END,STRIP_R+4);}
+    /** With the logo (logo px wide): the strip from its right end, the clock's cell (this wide) at the strip's right end
+     *  before the list button, the turn chip left of the clock. A wider logo pushes the ◀ and the tabs right with it. */
+    public static void logoLayout(float clockCell,float logo){LEFT=logo;END=STRIP_R-clockCell;HeaderClock.place(END,STRIP_R+4);}
     /** Right of the strip, three buttons GEAR_W wide: the list of every screen, the gear (settings), home (the dashboard
      *  goes behind; it was the 돌아가기 text button). The clock is left of the strip, where the logo was. */
     public static final float LIST_L=642,GEAR_L=690,HOME_L=738,GEAR_W=44;
