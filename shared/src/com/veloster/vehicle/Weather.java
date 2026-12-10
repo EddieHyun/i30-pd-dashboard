@@ -5,6 +5,7 @@ package com.veloster.vehicle;
  * wipers running for 20 s mean rain (HIGH a storm, at 1 °C or colder snow) until they have been off for a minute;
  * below freezing the ground is winter, under 5 °C bleak; daytime headlamps on for 5 min (switch on AUTO) mean
  * overcast until they have been off for a minute. The sky setting can pin the sky clear or overcast instead.
+ * With 자동, the phone's forecast (Wx, 12-10) adds rain, snow and clouds the car cannot see.
  * No Android: host-tested.
  */
 public final class Weather {
@@ -31,8 +32,11 @@ public final class Weather {
         boolean lit=headlamp&&day;
         if(lit){if(lampOn<0)lampOn=now;lampOff=-1;if(now-lampOn>=GREY_MS)grey=true;}
         else{lampOn=-1;if(lampOff<0)lampOff=now;if(now-lampOff>=UNGREY_MS)grey=false;}
-        boolean known=!Float.isNaN(ambient),g=sky==2||(sky==0&&grey);
+        int fk=sky==0?Wx.kind:Wx.K_NONE;   // 자동: the phone's forecast (Wx) too, for rain or snow before the wipers start and for clouds
+        boolean known=!Float.isNaN(ambient),g=sky==2||(sky==0&&(grey||fk>=Wx.K_CLOUDY));
         if(wet)return known&&ambient<=SNOW_AT?SNOW:wiping&&wiper>=2?STORM:RAIN;
+        if(fk==Wx.K_SNOW||fk==Wx.K_FREEZE)return SNOW;
+        if(fk==Wx.K_RAIN)return known&&ambient<=SNOW_AT?SNOW:RAIN;
         if(known&&ambient<0)return g?WINTER_CLOUDY:WINTER;
         if(known&&ambient<BLEAK_BELOW)return g?BLEAK_CLOUDY:BLEAK;
         return g?CLOUDY:CLEAR;

@@ -444,6 +444,7 @@ public final class VehicleDash extends View implements Runnable {
         catch(ClassCastException e){PlatePixels.wide="";PlatePixels.narrow="";}
         try{Weather.selectSky(a.getSharedPreferences("pit_vehicle_ui",0).getString("sky_8bit","auto"));}
         catch(ClassCastException e){Weather.selectSky("auto");}
+        wxLoad(a.getSharedPreferences("pit_vehicle_ui",0));
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=SettingsLayout.NAVI_ON&&p.getBoolean("tbt_band",true);RaceRenderer.powerLine=SettingsLayout.POWER_ON&&p.getBoolean("power_line",false);PowerBand.onBars=SettingsLayout.POWER_ON&&p.getBoolean("power_bars",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);PitRenderer.headerLogoN=p.getBoolean("header_logo_n",false);speedCalLoad(p);modeScreen=p.getBoolean("mode_screen",false);
             naviOsd=SettingsLayout.NAVI_ON&&p.getBoolean("navi_osd",false);naviHud=SettingsLayout.NAVI_ON&&p.getBoolean("navi_hud",false);naviAlpha=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=ClusterPicker.validTarget(p.getInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),ClusterPicker.MODE_DEFAULT[k]));}
@@ -654,6 +655,11 @@ public final class VehicleDash extends View implements Runnable {
     /** The phone's settings (RemoteEdits, CarOutlet.SYNC) in place, read as the start reads them; the kept bitmaps go so
      *  every screen draws in the new look (a theme change fades, Crossfade). An unreadable value: the restart as before. */
     /** 냉간 한계 (ColdRpm): shift_cold / shift_cold_rpm in pit_vehicle_ui; a wrong type from an import keeps the default. */
+    /** 날씨 (Wx): 상단 바 날씨 (header_weather) and 결빙 경고 (ice_warn), both on by default (owner 12-10). */
+    static void wxLoad(SharedPreferences p){
+        try{Wx.headerOn=p.getBoolean("header_weather",true);}catch(ClassCastException e){Wx.headerOn=true;}
+        try{Wx.iceOn=p.getBoolean("ice_warn",true);}catch(ClassCastException e){Wx.iceOn=true;}
+    }
     static void coldLoad(SharedPreferences p){
         try{ColdRpm.on=p.getBoolean("shift_cold",true);}catch(ClassCastException e){ColdRpm.on=true;}
         try{ColdRpm.rpm=ColdRpm.clamp(p.getInt("shift_cold_rpm",ColdRpm.DEFAULT));}catch(ClassCastException e){ColdRpm.rpm=ColdRpm.DEFAULT;}
@@ -661,7 +667,7 @@ public final class VehicleDash extends View implements Runnable {
     private void applySynced(){
         SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);
         try{Theme.select(p.getString("theme","n"));CarPaint.select(p.getString("car_paint","blue"));Weather.selectSky(p.getString("sky_8bit","auto"));
-            modeColor=p.getBoolean("mode_color",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);
+            modeColor=p.getBoolean("mode_color",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);wxLoad(p);
             Telemetry.setTorqueUnit(p.getInt("torque_unit",0));RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));renderer.clock12=p.getBoolean("clock_12h",false);
             shiftTarget=p.getInt("shift_target",0);redline=p.getInt("redline",0);VehicleProfile.setRedline(redline);FloatPanel.shiftTarget=shiftTarget;coldLoad(p);
             AnalogCluster.style=p.getInt("analog_look",0);RetroCluster.style=RetroCluster.validStyle(p.getInt("retro_style",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
@@ -944,7 +950,7 @@ public final class VehicleDash extends View implements Runnable {
              SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));}
             FloatPanel.corner=FloatPanel.CORNER_THEME;FloatPanel.color=FloatPanel.COLOR_THEME;   // the 모서리 / 색 rows are gone: the theme's (an earlier pick is ignored)
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
-            {int cs=p.getInt("float_cam_slot",FloatSettings.CAM_LAST);FloatPanel.camSlot=cs>=-1&&cs<=FloatSettings.CAM_LAST?cs:FloatSettings.CAM_LAST;}
+            {int cs=p.getInt("float_cam_slot",FloatSettings.CAM_LAST);FloatPanel.camSlot=cs>=-1&&cs<=FloatSettings.CAM_LAST?cs:FloatSettings.CAM_LAST;}wxLoad(p);
             FloatPanel.lyricBar=FloatPanel.cleanLyricBar(p.getInt("float_lyric_bar",0));
             try{FloatPanel.lyricSize=LyricLayout.clean(p.getInt("float_lyric_size",1));}catch(ClassCastException x){FloatPanel.lyricSize=1;}
             for(int k=0;k<FloatPanel.MAX_CELLS;k++){int v=p.getInt("float_cell_"+k,-1);FloatPanel.cells[k]=FloatPanel.pseudo(v)||v>=0&&v<Telemetry.LABELS.length?v:-1;int g=p.getInt("float_graph_"+k,0);FloatPanel.graphs[k]=g>=0&&g<FloatPanel.GRAPH_NAMES.length?g:0;}}
@@ -1134,6 +1140,7 @@ public final class VehicleDash extends View implements Runnable {
         if(CarEngine.chimeDue&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
         ClusterRenderer.meters(st.samples,st.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
         if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);}
+        Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
         {Telemetry.Sample v=st.samples[7];BtInstall.tick(v!=null&&v.valid?v.value:Float.NaN);}   // 차 업데이트: asks at 정차 only
         soundTick(engineCtx);
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
@@ -1657,6 +1664,8 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_LYRICS){int sg=segTap(x,FloatSettings.SIZES.length);   // a cell picks it, the rest of the row steps on
                         MusicCluster.lyricSize=sg>=0?sg:(LyricLayout.clean(MusicCluster.lyricSize)+1)%LyricLayout.SCALE.length;e.putInt("lyric_size",MusicCluster.lyricSize);}
                     else if(i==SettingsLayout.MODE_LYR_COLOR){int sg=segTap(x,2);AlbumColor.on=sg>=0?sg==0:!AlbumColor.on;e.putInt("lyric_color",AlbumColor.on?0:1);}   // 앨범 아트 · 테마
+                    else if(i==SettingsLayout.MODE_WEATHER){Wx.headerOn=!Wx.headerOn;e.putBoolean("header_weather",Wx.headerOn);}
+                    else if(i==SettingsLayout.MODE_ICE){Wx.iceOn=!Wx.iceOn;e.putBoolean("ice_warn",Wx.iceOn);if(!Wx.iceOn)Wx.bandUntil=0;}
                     else pickSlot=SettingsLayout.modeSlot(i);
                     e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen);break;
                 case SettingsLayout.NAVI:naviTap(i,x,e);break;
@@ -1749,6 +1758,7 @@ public final class VehicleDash extends View implements Runnable {
         // 돌아가기 puts the dashboard behind, as the home key does: finish() threw away the run times, the taxi fare and the
         // laps, and with the floating window up left the old screen's engine sound playing beside the new one's
         if(standalone&&tap&&HeaderTabs.home(x,y)&&HeaderTabs.home(downX,downY)){activity.moveTaskToBack(true);return true;}
+        if(tap&&!blocked&&!picker&&renderer.wxHit(x,y)&&renderer.wxHit(downX,downY)){Wx.showBand(SystemClock.elapsedRealtime());invalidate();return true;}   // 날씨 칩: the band with the details
         if(tap&&!blocked&&!picker&&renderer.tbtHit(x,y)&&renderer.tbtHit(downX,downY)){renderer.tbtBig=!renderer.tbtBig;invalidate();return true;}   // the guidance band opens big, a tap closes it. Before the taps of the page: it is drawn over the page (2026-12-04: under them a tap on it cycled a card, changed the retro look or opened the records)
         if(tap&&!blocked&&!cluster&&!gauges&&!graphs&&!symmetric&&overviewDown>=0&&overviewLayout.hit(x,y)==overviewDown&&!overviewCovered(y)){
             overviewLayout.cycle(overviewDown);

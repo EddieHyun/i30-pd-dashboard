@@ -184,13 +184,13 @@ public final class FloatPanel {
      *  starts at half past seven) 0 bar sits at eight o'clock and the needle rests there at idle; boost (0..2.0 bar) has the rest, so
      *  1.0 bar is near twelve o'clock as on the Defi. */
     static final float VAC=1/18f;
-    static float frac(int sig,float v){if(sig==CAM)return Float.NaN;if(calc(sig))return calcFrac(sig,v);int s=fmt(sig);if(s==Telemetry.BOOST)return Float.isNaN(v)?Float.NaN:v<0?VAC*(Math.max(v,-1)+1):VAC+(1-VAC)*v/2f;
+    static float frac(int sig,float v){if(special(sig))return Float.NaN;if(calc(sig))return calcFrac(sig,v);int s=fmt(sig);if(s==Telemetry.BOOST)return Float.isNaN(v)?Float.NaN:v<0?VAC*(Math.max(v,-1)+1):VAC+(1-VAC)*v/2f;
         if(centred(sig))return Float.isNaN(v)?Float.NaN:.5f+v/(2*halfSpan(s));return Tiles.fraction(s,v);}
     /** Where a reading's bar starts: the middle for a centred one, the left end otherwise. */
     static float zero(int sig){return centred(sig)?.5f:fmt(sig)==Telemetry.BOOST?VAC:0;}
     /** Cell k's highest reading so far, or NaN. */
     static float peak(int k,int sig){
-        if(sig==CAM)return Float.NaN;
+        if(special(sig))return Float.NaN;
         Telemetry.Peak p=Telemetry.peak(sig);if(p!=null){float x=p.value;return still||Float.isNaN(x)?Float.NaN:Telemetry.displayValue(sig,x);}   // power / torque: the drive's held peak (spikes left out), as on the dashboard's cards
         return !still&&k>=0&&k<MAX_CELLS&&peakSig[k]==sig?peak[k]:Float.NaN;}
     /** Drawing the settings' example window: no peaks (they belong to the real readings). */
@@ -232,7 +232,7 @@ public final class FloatPanel {
         if(!glideOn)return false;for(int i=0;i<GLIDES;i++)if(gAt[i]!=0&&!Float.isNaN(gTo[i])&&now-gAt[i]<GLIDE_MS)return true;return false;}
     /** Adds the cell's value to its line graph once every HIST_MS, and to its peak every time (called on every draw). */
     static void record(int k,int sig,float v,long now){
-        if(sig==CAM)return;   // the cell's reading is recorded by tick meanwhile
+        if(special(sig))return;   // the cell's reading is recorded by tick meanwhile
         if(peakSig[k]!=sig||now<peakAt[k]||now-peakAt[k]>PEAK_IDLE_MS){peakSig[k]=sig;peak[k]=Float.NaN;peakAt[k]=now;}
         if(!Float.isNaN(v)&&peaks(sig)){float a=both(sig)?Math.abs(v):v;if(Float.isNaN(peak[k])||a>peak[k])peak[k]=a;peakAt[k]=now;}
         if(histSig[k]!=sig||now<histAt[k]||histN[k]>0&&now-histAt[k]>HIST_GAP_MS){histSig[k]=sig;histN[k]=0;histHead[k]=0;histAt[k]=0;}   // a new signal, or the clock went back: start over
@@ -256,7 +256,8 @@ public final class FloatPanel {
         int h=17;h=h*31+ColdRpm.shown;h=h*31+skinNow();h=h*31+(carDay()?1:0);h=h*31+alpha;h=h*31+color;h=h*31+corner;h=h*31+Theme.current().id.hashCode();h=h*31+Theme.modeAccent();
         int s0=shape==OFF?lastShape:shape;cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;int cc=camCell(s0,n);
         for(int i=0;i<n;i++){int sig=signal(i,prof);float v=value(q,sig),f=frac(sig,v);record(i,sig,v,now);
-            if(i==cc){h=h*31+CAM+SpeedCam.key(cam);continue;}   // 단속 표시 칸: the camera instead of the reading (still recorded)
+            if(i==cc){h=h*31+(cam.on?CAM+SpeedCam.key(cam):ICE+Wx.version);continue;}   // 단속 표시 칸: the camera (or 노면 결빙) instead of the reading (still recorded)
+            if(sig==WX)h=h*31+Wx.version;
             h=h*31+sig;h=h*31+key(sig,v);if(sig==DCT2)h=h*31+valText(q,sig,v).hashCode();h=h*31+Tiles.level(fmt(sig),v);h=h*31+graphs[i];
             h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*cellW(CARD,size)));
             if(graphs[i]==LINE)h=h*31+histHead[i]*64+histN[i];
@@ -306,18 +307,19 @@ public final class FloatPanel {
     /** DCT 클러치: both 7DCT clutches in one cell (odd · even °C); its bar, warning and peak follow the hotter one. */
     public static final int DCT2=2002;
     /** A cell choice that is not one signal (4 wheels, both clutches), saved like a real one. */
-    public static boolean pseudo(int s){return quad(s)||s==DCT2||calc(s);}
+    public static boolean pseudo(int s){return quad(s)||s==DCT2||calc(s)||s==WX;}
     private static String unit0(int s){return unit(s);}
     /** Wheel w (0 FL, 1 FR, 2 RL, 3 RR) of a 4-wheel cell. */
     public static int quadSig(int s,int w){return (s==QUAD_P?Telemetry.TPMS_FL:Telemetry.TIRE_TEMP_FL)+w;}
     /** The signal a cell formats and scales with: a wheel for the 4-wheel cells. */
-    static int fmt(int s){return quad(s)?quadSig(s,0):s==DCT2?Telemetry.CLUTCH_ODD:s==CAM?7:calc(s)?(s<=FloatSettings.FUEL_COST?Telemetry.AVG_FUEL:7):s;}   // a 계산 값: its group's reading (연료 → 평균 연비, 기록 → 속도) for the lists; its text, unit and scale are its own (calcText ...)
+    static int fmt(int s){return quad(s)?quadSig(s,0):s==DCT2?Telemetry.CLUTCH_ODD:s==CAM?7:s==ICE||s==WX?Telemetry.AMBIENT:calc(s)?(s<=FloatSettings.FUEL_COST?Telemetry.AVG_FUEL:7):s;}   // a 계산 값: its group's reading (연료 → 평균 연비, 기록 → 속도) for the lists; its text, unit and scale are its own (calcText ...)
     public static boolean available(int s,VehicleProfile p){return Tiles.available(fmt(s),p);}
     public static int groupOf(int s){return Tiles.groupOf(fmt(s));}
     /** A cell's value: the reading, or for 4 wheels the lowest pressure / the highest temperature. */
     static float value(Telemetry.Sample[] q,int sig){
         if(sig==CAM)return cam.on?(cam.section()?cam.avg:cam.metres):Float.NaN;
         if(calc(sig))return calcValue(q,sig);
+        if(sig==ICE||sig==WX)return Float.NaN;   // 날씨: texts only (Wx), the change test takes Wx.version
         if(sig==DCT2){float a=value(q,Telemetry.CLUTCH_ODD),b=value(q,Telemetry.CLUTCH_EVEN);return Float.isNaN(a)?b:Float.isNaN(b)?a:Math.max(a,b);}
         if(!quad(sig)){if(sig<0||sig>=q.length)return Float.NaN;Telemetry.Sample m=q[sig];return m!=null&&m.valid?Telemetry.displayValue(sig,m.value):Float.NaN;}   // as the dashboard shows it: corrected speed, steering sign
         float r=Float.NaN;for(int w=0;w<4;w++){Telemetry.Sample m=q[quadSig(sig,w)];if(m==null||!m.valid)continue;float v=m.value;r=Float.isNaN(r)?v:sig==QUAD_P?Math.min(r,v):Math.max(r,v);}
@@ -326,6 +328,7 @@ public final class FloatPanel {
     static String valText(Telemetry.Sample[] q,int sig,float v){
         if(sig==CAM)return camVal();
         if(calc(sig))return calcText(sig,v);
+        if(sig==ICE||sig==WX)return Wx.tempNum;
         if(sig!=DCT2||q==null)return Tiles.text(fmt(sig),v);
         return Tiles.text(Telemetry.CLUTCH_ODD,value(q,Telemetry.CLUTCH_ODD))+"·"+Tiles.text(Telemetry.CLUTCH_EVEN,value(q,Telemetry.CLUTCH_EVEN));}
     static final String[] QV=new String[4];static final int[] QL=new int[4];
@@ -383,7 +386,7 @@ public final class FloatPanel {
     /** The reading groups a cell can choose from on this car (Tiles.GROUPS indices, single readings only). */
     public static int[] groups(VehicleProfile p){return Tiles.groups(p,false);}
     public static int[] group(int g,VehicleProfile p){int[] base=noLife(Tiles.group(g,p,false));
-        int[] lead=g==Tiles.groupOf(Telemetry.TPMS_FL)?new int[]{QUAD_P,QUAD_T}:g==Tiles.groupOf(Telemetry.CLUTCH_ODD)?new int[]{DCT2}:null;   // the tyre group starts with the 4-wheel cells, the clutch group with both clutches in one
+        int[] lead=g==Tiles.groupOf(Telemetry.TPMS_FL)?new int[]{QUAD_P,QUAD_T}:g==Tiles.groupOf(Telemetry.CLUTCH_ODD)?new int[]{DCT2}:g==Tiles.groupOf(Telemetry.AMBIENT)?new int[]{WX}:null;   // the tyre group starts with the 4-wheel cells, the clutch group with both clutches in one
         int[] tail=g==Tiles.groupOf(Telemetry.AVG_FUEL)?ECO_CALC:g==Tiles.groupOf(7)?DRIVE_CALC:null;   // 계산 값 after their group's readings
         if(lead==null&&tail==null)return base;if(lead==null)lead=new int[0];if(tail==null)tail=new int[0];int n=0;int[] o=new int[base.length+lead.length+tail.length];
         for(int s:lead)if(p==null||available(s,p))o[n++]=s;for(int s:base)o[n++]=s;for(int s:tail)o[n++]=s;
@@ -395,8 +398,8 @@ public final class FloatPanel {
     /** The next choice for a cell: automatic, then CHOICES in order, then automatic again. */
     public static int next(int current){if(current<0)return CHOICES[0];for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==current)return i+1<CHOICES.length?CHOICES[i+1]:-1;return -1;}
     /** The name as the window shows it (translated). */
-    static String label(int sig){return sig==CAM?camLabel():com.veloster.i18n.UiText.t(name(sig));}
-    public static String name(int sig){if(sig==DCT2)return "DCT 클러치";if(calc(sig))return FloatSettings.calcName(sig);if(sig==QUAD_P)return "타이어 공기압";if(sig==QUAD_T)return "타이어 온도";if(sig<0||sig>=Telemetry.LABELS.length)return "—";for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==sig)return CHOICE_NAMES[i];return Telemetry.LABELS[sig];}
+    static String label(int sig){return sig==CAM?camLabel():sig==WX?com.veloster.i18n.UiText.t(Wx.name):com.veloster.i18n.UiText.t(name(sig));}
+    public static String name(int sig){if(sig==DCT2)return "DCT 클러치";if(sig==WX)return "날씨";if(sig==ICE)return "노면 결빙";if(calc(sig))return FloatSettings.calcName(sig);if(sig==QUAD_P)return "타이어 공기압";if(sig==QUAD_T)return "타이어 온도";if(sig<0||sig>=Telemetry.LABELS.length)return "—";for(int i=0;i<CHOICES.length;i++)if(CHOICES[i]==sig)return CHOICE_NAMES[i];return Telemetry.LABELS[sig];}
 
     private static final Paint p=new Paint(3);private static final RectF r=new RectF();
     private static final int WARM=0xffffaa3c,HOT=0xffff4b3c;
@@ -435,7 +438,8 @@ public final class FloatPanel {
         d.name=label(sig);d.en=com.veloster.i18n.UiText.en(name(sig)).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=FloatSkin.shortEn(d.en);   // skins in Korean too; only the 8-bit font keeps English
         d.val=valText(LAST_Q,sig,v);d.unit=unit(sig);d.f=glide(i,frac(sig,v));d.lv=level(sig,v);
         d.zero=zero(sig);d.pk=Float.isNaN(pk)?null:Tiles.text(fmt(sig),pk);d.pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
-        d.first=first;d.bar=g!=NUM&&sig!=CAM;d.quad=null;
+        d.first=first;d.bar=g!=NUM&&!special(sig);d.quad=null;
+        if(sig==WX){d.en=com.veloster.i18n.UiText.en(Wx.name).toUpperCase(java.util.Locale.US);d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=d.en;}
         if(sig==CAM){d.en=d.name.replace(com.veloster.i18n.UiText.t(cam.section()?"구간단속":"단속"),cam.section()?"ZONE":"CAM");d.sn="ko".equals(com.veloster.i18n.UiText.language())?d.name:d.en;d.es=d.en;}
         if(quad(sig)){quadTexts(LAST_Q,sig);System.arraycopy(QV,0,d.q4,0,4);System.arraycopy(QL,0,d.l4,0,4);System.arraycopy(QT,0,d.t4,0,4);d.quad=d.q4;d.val=QV[0]+" "+QV[1]+" · "+QV[2]+" "+QV[3];d.f=Float.NaN;d.lv=0;
             int w=quadWorst(LAST_Q,sig);if(w<0){d.qmin="—";d.qmW=-1;d.qf=Float.NaN;d.qlv=0;}
@@ -468,7 +472,7 @@ public final class FloatPanel {
     public static void draw(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
         dayNight(q,now);
         cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;int cc=camCell(shape,n);
-        for(int i=0;i<n;i++){SIG[i]=i==cc?CAM:signal(i,prof);G[i]=graphs[i];}
+        for(int i=0;i<n;i++){SIG[i]=i==cc?(cam.on?CAM:ICE):signal(i,prof);G[i]=graphs[i];}
         gearProf=prof;
         draw(c,shape,n,size,q,SIG,G,0,true,now);
         float sl=shape>OFF?shiftLevel(q,prof):Float.NaN;
@@ -518,7 +522,11 @@ public final class FloatPanel {
     private static SpeedCam.State cam=SpeedCam.NONE;
     /** The cell the camera takes in shape s with n cells now, -1 for none (no warning, or 끔). A track in 세로 띠 + RPM's box /
      *  세로 캡슐's last two rows hides cells: the last one still shown. */
-    static int camCell(int s,int n){return cam.on?camSlotIn(s,n):-1;}
+    static int camCell(int s,int n){return cam.on||Wx.iceOn&&Wx.level==Wx.RISK?camSlotIn(s,n):-1;}
+    /** 노면 결빙 (Wx, 12-10): in the 단속 표시 칸 while Wx says 노면 결빙 위험 (a camera goes first); 날씨: a cell choice (the
+     *  icon's name over the temperature). Neither has a bar, a peak or a graph: special(). */
+    public static final int ICE=2020,WX=2021;   // past FloatSettings.CALC (2004..2010)
+    static boolean special(int s){return s==CAM||s==ICE||s==WX;}
     /** The 단속 표시 칸 of shape s with n cells, warning or not (-1: 끔). */
     static int camSlotIn(int s,int n){
         if(camSlot<0||s<=OFF||n<1)return -1;if(musical(s))return 0;   // 음악: only its first reading has a name line; 가사: its one
@@ -531,8 +539,8 @@ public final class FloatPanel {
     private static String camVal(){if(cam.section())return String.valueOf(cam.avg);String d=SpeedCam.distance(cam.metres);int sp=d.lastIndexOf(' ');return sp<0?d:d.substring(0,sp);}
     private static String camUnit(){if(cam.section())return "km/h";String d=SpeedCam.distance(cam.metres);int sp=d.lastIndexOf(' ');return sp<0?"":d.substring(sp+1);}
     /** A cell's unit ("" for none), its warning level: the camera's own, else the reading's. */
-    static String unit(int sig){if(sig==CAM)return camUnit();if(calc(sig))return calcUnit(sig);String u=Telemetry.UNITS[fmt(sig)];return u==null?"":u;}
-    static int level(int sig,float v){return sig==CAM?(cam.over()?2:0):Tiles.level(fmt(sig),v);}
+    static String unit(int sig){if(sig==CAM)return camUnit();if(calc(sig))return calcUnit(sig);if(sig==ICE||sig==WX)return "—".equals(Wx.tempNum)?"":"°C";String u=Telemetry.UNITS[fmt(sig)];return u==null?"":u;}
+    static int level(int sig,float v){return sig==CAM?(cam.over()?2:0):sig==ICE?2:sig==WX?(!Wx.iceOn?0:Wx.level==Wx.RISK?2:Wx.level>=Wx.FROST?1:0):Tiles.level(fmt(sig),v);}
     /** The window as draw does, but without recording (the settings' preview and sheets: example values must not reach
      *  the peaks or the line graphs). */
     public static void drawStill(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
@@ -608,8 +616,8 @@ public final class FloatPanel {
             p.setColor(DIV);for(int i=1;i<cols;i++)c.drawLine(i*cw,8*k,i*cw,h-8*k,p);for(int i=1;i<rows;i++)c.drawLine(8*k,i*ch,w-8*k,i*ch,p);}
         p.setStyle(Paint.Style.FILL);
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float x=(j%cols)*cw,y=(j/cols)*ch;float v=value(q,sig);
-            int lv=level(sig,v),col=lv==2?HOT:lv==1?WARM:TXT,g=sig==CAM?NUM:gs[j];if(rec)record(i,sig,v,now);
-            if(st())text(c,label(sig),x+8*k,y+17*k,sig==CAM?fitSize(label(sig),12*k,cw-16*k,Typeface.DEFAULT_BOLD):12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);   // 구간단속 90 · 4.9 km: smaller rather than past the edge
+            int lv=level(sig,v),col=lv==2?HOT:lv==1?WARM:TXT,g=special(sig)?NUM:gs[j];if(rec)record(i,sig,v,now);
+            if(st())text(c,label(sig),x+8*k,y+17*k,special(sig)?fitSize(label(sig),12*k,cw-16*k,Typeface.DEFAULT_BOLD):12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);   // 구간단속 90 · 4.9 km: smaller rather than past the edge
             boolean barred=!(Float.isNaN(frac(sig,v))||g==NUM||g==LINE||g==LED||quad(sig));   // only the plain bar has a kept part (its track)
             if(!dy()){if(barred){float bl=x+8*k,br=x+cw-8*k,bt=y+ch-9*k,bb=bt+4*k;p.setColor(TRACK);r.set(bl,bt,br,bb);c.drawRoundRect(r,2*k,2*k,p);}continue;}
             String unit=unit(sig),val=valText(q,sig,v);float f=g==LINE||g==NUM?frac(sig,v):glide(i,frac(sig,v));

@@ -107,7 +107,7 @@ public final class SettingsLayout {
     public static final boolean POWER_ON=true;
     /** 화면 옵션 pane (MODE, 12-10): 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, then the music
      *  screen's 가사 글씨 and 음악 화면 색 (lyric_color: the old 가사 색 key, kept). 길안내 띠 went to 내비, the power rows to RPM. */
-    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYRICS=MODE_FIRST+3,MODE_LYR_COLOR=MODE_LYRICS+1;
+    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYRICS=MODE_FIRST+3,MODE_LYR_COLOR=MODE_LYRICS+1,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1;   // 날씨 (Wx, 12-10): 상단 바 날씨, 결빙 경고
     /** A mode row (MODE_FIRST ...): its ClusterPicker.MODES slot, or -1. */
     public static int modeSlot(int row){int k=row-MODE_FIRST;return k>=0&&k<3?k:-1;}
     public static final float TITLE_H=30;
@@ -149,7 +149,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_LYR_COLOR+1;case RPM:return POWER_ON?RPM_BARS+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_ICE+1;case RPM:return POWER_ON?RPM_BARS+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE?3:4):cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브

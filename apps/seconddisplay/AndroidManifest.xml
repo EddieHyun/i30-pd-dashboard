@@ -44,6 +44,9 @@
                 <action android:name="com.i30pd.seconddisplay.FAKE_CAR" />
             </intent-filter>
         </receiver>
+        <!-- 날씨 미리 받기 (WxJob, owner 12-10): every 3 h with a network. BIND_JOB_SERVICE is the system's guard on the service,
+             not a permission the app asks for. -->
+        <service android:name="com.i30pd.seconddisplay.WxJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <provider android:name="com.i30pd.seconddisplay.ShareProvider" android:authorities="com.i30pd.seconddisplay.files"
                   android:exported="false" android:grantUriPermissions="true" />
     </application>
