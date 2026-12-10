@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>i30 PD Dashboard Details</title>
+<meta name="description" content="The i30 PD Dashboard's screens, settings, My Apps, phone app, installer and storage as trees">
+<link rel="alternate" hreflang="ko" href="details.html">
+<link rel="alternate" hreflang="en" href="details.en.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* Same tokens as index.html. IDEA: a map of the app; every menu is a branch you can open, the screenshot of that menu beside it. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e131b);--ink:light-dark(#121721,#e8edf4);--mute:light-dark(#566173,#9aa6b8);--line:light-dark(#d5dce6,#2a3648);--panel:light-dark(#f3f6fa,#151d29);--blue:#2f7cf6;--blue2:light-dark(#1d5fd0,#7fb0ff);--amber:#ffb020;--night:#0b1220;--glow:#9cc3ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+a{color:var(--blue2)}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.2;margin:0}
+h2{font-size:clamp(24px,3vw,30px);margin-bottom:6px}
+h3{font-size:17px;margin:20px 0 8px}
+p{margin:0 0 12px}
+code{font:600 .92em/1.4 ui-monospace,"Cascadia Mono",Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.band{padding-block:clamp(28px,4.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+.hero{background:radial-gradient(120% 90% at 85% 0%,#18325f 0,var(--night) 60%);color:#e9f0fb;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(28px,5vw,56px))}
+.hero a{color:var(--glow)}
+.hero h1{font-size:clamp(30px,4.6vw,46px);margin:8px 0 12px}
+.hero p{color:#c3cfe2;max-width:40em}
+.back{font-size:15px;text-decoration:none}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.toc a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid #3d5a8c;color:#dbe7fb;text-decoration:none;font-size:15px}
+.toc a:hover,.toc a:focus-visible{background:#1a2c4f;outline:none}
+.sec{border-top:1px solid var(--line)}
+.sub{color:var(--mute);margin-bottom:16px}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(22px,4vw,48px);align-items:start}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+button{font:600 14px/1 inherit;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.legend{font-size:14px;color:var(--mute);margin-bottom:14px}
+
+/* tree */
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tree ul{margin-left:9px;padding-left:18px;border-left:2px solid var(--line)}
+.tree li{position:relative;padding:3px 0}
+.tree ul>li::before{content:"";position:absolute;left:-18px;top:16px;width:13px;border-top:2px solid var(--line)}
+.tree ul>li:last-child::after{content:"";position:absolute;left:-21px;top:17px;bottom:0;width:4px;background:var(--panel)}
+.tree summary{cursor:pointer;list-style:none;display:inline-flex;align-items:baseline;gap:6px;padding:2px 4px 2px 0;border-radius:6px;min-height:28px}
+.tree summary::-webkit-details-marker{display:none}
+.tree summary::before{content:"";flex:none;width:0;height:0;border-left:7px solid var(--blue2);border-top:5px solid transparent;border-bottom:5px solid transparent;transform:translateY(-1px);transition:transform .15s}
+.tree details[open]>summary::before{transform:translateY(-1px) rotate(90deg)}
+.tree summary b,.tree li>b{font-weight:600}
+.tree>li>details>summary b{font-size:17px}
+.tree .d{color:var(--mute);font-size:14px;margin-left:6px}
+.tree .ico{display:inline-block;min-width:1.4em;text-align:center;color:var(--blue2);font-weight:700}
+.n{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:99px;background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue2);margin-left:4px}
+.t{display:inline-block;font-size:12px;font-weight:600;font-style:normal;padding:0 7px;border-radius:99px;background:color-mix(in srgb,var(--amber) 22%,transparent);color:light-dark(#8a5a00,#ffcf6b);margin-left:4px}
+.f{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:4px 6px;padding:2px 0}
+.chips span{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--bg)}
+
+/* pictures: car screens are 5:3, other pictures keep their own shape */
+.shots{display:grid;gap:16px}
+.shots figure{margin:0}
+.shots img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#000}
+.shots img.car{aspect-ratio:5/3;object-fit:cover}
+.shots figcaption{font-size:14px;color:var(--mute);padding:6px 2px 0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+footer{font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{font-size:15px}.tree{padding:12px 10px}.tree ul{padding-left:14px}.tree ul>li::before{left:-14px;width:10px}.tree ul>li:last-child::after{left:-17px}.tree .d{display:block;margin-left:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tree summary::before{transition:none}}
+.lang{font-size:14px;margin:0 0 14px;color:#aebbd0}.lang b{color:#fff}.lang span{margin:0 4px}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <p class="lang"><a class="back" href="index.en.html">← Overview · install guide</a> <span>·</span> <a href="details.html" hreflang="ko" lang="ko">한국어</a> · <b>English</b></p>
+  <h1>Details</h1>
+  <p>How the app is laid out, as trees. Press ▸ to open a branch; the real screen for that menu is beside it. Names are the app's English ones; the stock head unit and the PC installer are in Korean, so those show the Korean label with its meaning.</p>
+  <nav class="toc" aria-label="On this page">
+   <a href="#map">At a glance</a><a href="#screens">Dashboard screens</a><a href="#settings">Settings</a><a href="#myapps">My Apps</a><a href="#phone">Phone app</a><a href="#installer">Installer</a><a href="#files">Files · storage</a>
+  </nav>
+ </div>
+</header>
+
+<section class="band" id="map">
+ <div class="wrap two">
+  <div>
+   <h2>At a glance</h2>
+   <p class="sub">What gets installed where, and how it connects.</p>
+   <div class="tools"><button type="button" data-all="open">Expand all</button><button type="button" data-all="close">Collapse all</button></div>
+   <p class="legend"><span class="n">number</span> count · <i class="t">test build</i> only in the test pre-release, not in stable</p>
+   <ul class="tree">
+    <li><details open><summary><b>i30 PD Dashboard</b></summary>
+     <ul>
+      <li><details open><summary><b>Car (factory head unit)</b><span class="d">install once with the installer</span></summary>
+       <ul>
+        <li><a href="#screens"><b>Dashboard app</b></a><span class="d">32 screens · settings · floating window</span></li>
+        <li><a href="#myapps"><b>My Apps</b></a><span class="d">[Dashboard] button on home · ☆ · MODE button · USB update · remove</span></li>
+       </ul></details></li>
+      <li><details open><summary><b>PC (laptop)</b><span class="d">first install · remove · diagnostic log</span></summary>
+       <ul><li><a href="#installer"><b>Installer</b></a><span class="d">Windows · Mac · Linux</span></li><li><b>or the phone installer app</b><span class="d">Android phone + OTG adapter</span></li></ul></details></li>
+      <li><details open><summary><b>Android phone (optional)</b></summary>
+       <ul><li><a href="#phone"><b>i30 Second Display</b></a><span class="d">linked over Bluetooth: dashboard · logs · lyrics · updates</span></li></ul></details></li>
+      <li><details open><summary><b>USB stick (optional)</b><span class="d">FAT32 only</span></summary>
+       <ul><li><a href="#files"><b>i30-update</b></a><span class="d">install the next version without a laptop</span></li><li><b>i30dashboard/fonts</b><span class="d">font pack</span></li></ul></details></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img class="car" src="img/1_overview.png" loading="lazy" width="800" height="480" alt="The dashboard app's Overview screen"><figcaption>Dashboard app (Overview screen)</figcaption></figure>
+   <figure><img src="img/myapps_home.png" loading="lazy" width="800" height="456" alt="My Apps start screen (Korean UI)"><figcaption>My Apps (shown in Korean)</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="screens">
+ <div class="wrap two">
+  <div>
+   <h2>Dashboard app · screens</h2>
+   <p class="sub">Pick a screen on the top bar; set the order and favourites under Settings → Screens.</p>
+   <ul class="tree">
+    <li><details open><summary><b>Top bar</b></summary>
+     <ul>
+      <li><b>Clock</b></li>
+      <li><b>Favourite tabs</b><span class="d">only the screens you starred, side by side</span></li>
+      <li><span class="ico">▦</span><b>Screen list</b><span class="d">every screen as a grid, tap to jump</span></li>
+      <li><span class="ico">⚙</span><b>Settings</b><span class="d"><a href="#settings">settings tree below</a></span></li>
+      <li><span class="ico">⌂</span><b>Home</b><span class="d">to the stock home (the dashboard keeps running)</span></li>
+     </ul></details></li>
+    <li><details open><summary><b>Screens</b><span class="n">32</span></summary>
+     <ul>
+      <li><details open><summary><b>Values</b><span class="n">4</span></summary>
+       <ul>
+        <li><b>Overview</b><span class="d">every value at a glance</span></li>
+        <li><b>Gauges</b><span class="d">gauges for the values you pick</span></li>
+        <li><b>Graphs</b><span class="d">values over time</span></li>
+        <li><b>Service</b><span class="d">service items and intervals</span></li>
+       </ul></details></li>
+      <li><details open><summary><b>Driving · timing</b><span class="n">7</span></summary>
+       <ul>
+        <li><b>F1</b><span class="d">F1-style cluster</span></li>
+        <li><b>Perf</b><span class="d">lap timer</span></li>
+        <li><b>Race</b><span class="d">shift light · music</span></li>
+        <li><b>Records</b><span class="d">drive records · 0→100 · rolling acceleration</span></li>
+        <li><b>Drag</b><span class="d">drag start tree</span></li>
+        <li><b>Circuit</b><span class="d">GPS lap timer · 6 Korean circuits</span></li>
+        <li><b>G circle</b><span class="d">friction circle</span></li>
+       </ul></details></li>
+      <li><details open><summary><b>Cluster styles</b><span class="n">11</span></summary>
+       <ul>
+        <li><b>Classic</b><span class="d">stepped RPM curve</span></li>
+        <li><b>Analog</b><span class="d">chrome round needles</span></li>
+        <li><b>Lambda</b><span class="d">Λ RPM and speed, manual downshift hints</span></li>
+        <li><b>RPM</b><span class="d">round RPM · downshift</span></li>
+        <li><b>Engine</b><span class="d">aircraft engine gauges</span></li>
+        <li><b>Night</b><span class="d">minimal night screen</span></li>
+        <li><b>HUD</b><span class="d">fighter-jet HUD</span></li>
+        <li><b>80s</b><span class="d">80s digital</span></li>
+        <li><b>Retro</b><span class="d">orange LCD</span></li>
+        <li><b>Retro 8</b><span class="d">80s styles · tap left / right to switch</span></li>
+        <li><b>Rally</b><span class="d">white square digits</span></li>
+       </ul></details></li>
+      <li><details open><summary><b>Fun</b><span class="n">10</span></summary>
+       <ul>
+        <li><b>Show</b><span class="d">show screen</span></li>
+        <li><b>Taxi</b><span class="d">taxi meter (Korean regional fares)</span></li>
+        <li><b>Eco</b><span class="d">fuel economy · fuel cost</span></li>
+        <li><b>8-bit</b><span class="d">8-bit game look</span></li>
+        <li><b>Arcade</b><span class="d">8-bit chase view · mini game when parked</span></li>
+        <li><b>Cassette</b><span class="d">cassette deck</span></li>
+        <li><b>Warp</b><span class="d">spaceship warp</span></li>
+        <li><b>Synthwave</b><span class="d">cyberpunk neon</span></li>
+        <li><b>My Car</b><span class="d">3D model · lamps · steering follow the car</span></li>
+        <li><b>Neon Drive</b><span class="d">pixel drive scene</span></li>
+       </ul></details></li>
+      <li><details><summary><b>Test build only</b><i class="t">test build</i></summary>
+       <ul>
+        <li><b>Power · torque</b><span class="d">curve learned from what this car makes</span></li>
+        <li><b>Music</b><span class="d">album art · lyrics (needs the phone app)</span></li>
+       </ul></details></li>
+     </ul></details></li>
+    <li><details><summary><b>On a screen</b></summary>
+     <ul>
+      <li><b>Tap a cell</b><span class="d">change its look: number, bar, arc… (varies by screen)</span></li>
+      <li><b>Hold a cell</b><span class="d">pick the value it shows</span></li>
+      <li><b>Floating window</b><span class="d">small window over the stock map or CarPlay, Settings → Floating</span></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img class="car" src="img/9_settings_screens.png" loading="lazy" width="800" height="480" alt="Settings, screen list with favourite stars and order buttons (Korean UI)"><figcaption>Settings → Screens: ★ favourite, on, order buttons (shown in Korean)</figcaption></figure>
+   <div class="pair">
+    <figure><img class="car" src="img/4c_race.png" loading="lazy" width="800" height="480" alt="Race screen"><figcaption>Race</figcaption></figure>
+    <figure><img class="car" src="img/9t_cluster_analog.png" loading="lazy" width="800" height="480" alt="Analog screen"><figcaption>Analog</figcaption></figure>
+    <figure><img class="car" src="img/9d_cluster_taxi.png" loading="lazy" width="800" height="480" alt="Taxi screen"><figcaption>Taxi</figcaption></figure>
+    <figure><img class="car" src="img/9v_retro8_style0.png" loading="lazy" width="800" height="480" alt="Retro 8 screen"><figcaption>Retro 8</figcaption></figure>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="settings">
+ <div class="wrap two">
+  <div>
+   <h2>Dashboard app · settings (⚙)</h2>
+   <p class="sub">The 12 tabs on the left come in four groups; [Done] at the bottom closes settings.</p>
+   <ul class="tree">
+    <li><details open><summary><b>⚙ Settings</b></summary>
+     <ul>
+      <li><details open><summary><b>Screens · Drive mode · Floating</b></summary>
+       <ul>
+        <li><details><summary><b>Screens</b></summary>
+         <ul>
+          <li><b>One row per screen</b><span class="d">preview · name · description</span></li>
+          <li><b>★</b><span class="d">favourite = shown on the top bar</span></li>
+          <li><b>On</b><span class="d">off hides it from the list</span></li>
+          <li><b>⤒ ▲ ▼</b><span class="d">to top · up · down</span></li>
+          <li><b>☰ drag</b><span class="d">hold and drag to reorder</span></li>
+         </ul></details></li>
+        <li><details><summary><b>Drive mode</b></summary>
+         <ul>
+          <li><b>Mode colour</b><span class="d">ECO green · SPORT orange</span></li>
+          <li><b>Mode screen</b><span class="d">switching mode opens the screen picked below</span></li>
+          <li><b>SPORT</b><span class="d">tap to pick a screen</span></li>
+          <li><b>ECO</b><span class="d">tap to pick a screen</span></li>
+          <li><b>NORMAL</b><span class="d">tap to pick a screen (default: the screen you were on)</span></li>
+          <li><b>Guidance band</b><i class="t">test build</i><span class="d">over every screen during stock navigation</span></li>
+          <li><b>Power band · torque on the RPM bar</b><i class="t">test build</i></li>
+          <li><b>Lyrics size · Music color</b><i class="t">test build</i></li>
+         </ul></details></li>
+        <li><details><summary><b>Floating</b></summary>
+         <ul>
+          <li><b>On</b></li>
+          <li><b>Shape</b><span class="n">19</span><span class="d">card · horizontal strip · vertical strip · capsule…</span></li>
+          <li><b>Cells</b><span class="d">1 · 2 · 4</span></li>
+          <li><b>Size</b><span class="d">scale 80–150 %</span></li>
+          <li><b>Look</b><span class="d">Follow the screen · auto · day · night · day white · night default</span></li>
+          <li><b>Opacity</b></li>
+          <li><b>Cell values</b><span class="d">the value in each cell</span></li>
+          <li><b>Music strip</b></li>
+          <li><b>Hide My apps button</b></li>
+         </ul></details></li>
+       </ul></details></li>
+      <li><details open><summary><b>Theme · Car colour · Lang. · units · Fonts</b></summary>
+       <ul>
+        <li><details><summary><b>Theme</b><span class="n">21</span></summary>
+         <ul><li><div class="chips"><span>N</span><span>Red</span><span>Wine</span><span>Copper</span><span>Amber</span><span>Champagne</span><span>Navy</span><span>Lambo</span><span>Green</span><span>Sage</span><span>Emerald</span><span>Teal</span><span>Neon</span><span>Ice</span><span>Graphite</span><span>BMW</span><span>Night</span><span>Purple</span><span>Magenta</span><span>Rose</span><span>Mono</span></div></li></ul></details></li>
+        <li><b>Car colour</b><span class="n">14</span><span class="d">the car colour for My Car 3D and others</span></li>
+        <li><details><summary><b>Lang. · units</b></summary>
+         <ul>
+          <li><b>Language</b><span class="d">system · 한국어 · English</span></li>
+          <li><b>Show the true speed</b><span class="d">correction measured by GPS (off by default)</span></li>
+          <li><b>Reset the GPS speed correction</b></li>
+          <li><b>Torque unit</b><span class="d">N·m · kgf·m · lb·ft</span></li>
+          <li><b>RPM number step</b></li>
+          <li><b>Top bar logo</b><span class="d">off · i30 PD · N</span></li>
+          <li><b>App version · Update history</b><span class="d">last 5 versions</span></li>
+         </ul></details></li>
+        <li><b>Fonts</b><span class="d">font list · the 8 marked "font pack needed" work after adding the pack</span></li>
+       </ul></details></li>
+      <li><details open><summary><b>RPM · Engine sound · Effects</b></summary>
+       <ul>
+        <li><details><summary><b>RPM</b></summary>
+         <ul>
+          <li><b>Shift target</b><span class="d">Race SHIFT ▲ · F1 LEDs</span></li>
+          <li><b>Redline</b><span class="d">SHIFT warning · red zone</span></li>
+          <li><b>Shift beep</b><span class="d">off · dashboard · always (also over the floating window)</span></li>
+          <li><b>Beep sound</b><span class="n">25</span></li>
+          <li><b>Beep volume</b></li>
+          <li><b>Match-sound screens</b><span class="d">Lambda · RPM / + Race · F1 · Perf / every screen</span></li>
+          <li><b>Sound: matched 1 · 2 · 3 gears down</b><span class="d">when the RPM fits a downshift</span></li>
+          <li><b>Cold limit · Cold rpm</b><span class="d">shift target while the engine is cold</span></li>
+         </ul></details></li>
+        <li><details><summary><b>Engine sound</b><span class="d">off by default</span></summary>
+         <ul>
+          <li><b>Engine sound</b><span class="d">off · dashboard · always (also over the floating window)</span></li>
+          <li><b>Output route</b><span class="d">notification channel · front speakers, plus 3 more</span></li>
+          <li><b>Engine</b><span class="d">1.6 turbo four · inline-six turbo · V6 twin-turbo · V8…</span></li>
+          <li><b>Exhaust</b><span class="d">stock · sports muffler · resonator delete · full exhaust · pops and bangs</span></li>
+          <li><b>Volume · Engine mix</b></li>
+          <li><b>Pop rate · turbo · blow-off · limiter…</b><span class="d">fine control per sound</span></li>
+          <li><b>Yield to guidance</b><span class="d">off · lower · stop</span></li>
+          <li><b>Louder with speed</b><span class="d">off · low · mid · high</span></li>
+          <li><b>REV preview (trial)</b><span class="d">hold while parked for a virtual rev</span></li>
+         </ul></details></li>
+        <li><details><summary><b>Effects</b></summary>
+         <ul>
+          <li><b>Cassette click sound</b></li>
+          <li><b>Eco coin sound</b></li>
+          <li><b>Speed chime</b><span class="d">repeats while over the speed you set</span></li>
+          <li><b>Chime sound</b></li>
+          <li><b>Effects volume</b></li>
+         </ul></details></li>
+       </ul></details></li>
+      <li><details open><summary><b>Navi · DTC</b></summary>
+       <ul>
+        <li><details><summary><b>Navi</b><i class="t">test build</i></summary>
+         <ul>
+          <li><b>Navigation patch</b><span class="d">state · install</span></li>
+          <li><b>Restore factory</b><span class="d">do this first, before a stock navigation update</span></li>
+          <li><b>Alerts (OSD)</b><span class="d">speed cameras and the like, in the dashboard's style</span></li>
+          <li><b>Turns (HUD)</b><span class="d">next-turn card</span></li>
+          <li><b>Opacity</b><span class="d">opaque · dark · medium · light</span></li>
+         </ul></details></li>
+        <li><details><summary><b>DTC</b><span class="d">diagnostics</span></summary>
+         <ul>
+          <li><b>Read trouble codes</b><span class="d">engine · gearbox · brakes · steering · airbags · body (read only)</span></li>
+          <li><b>Status line</b><span class="d">car and app connection state</span></li>
+          <li><b>Open 'My Apps'</b></li>
+          <li><b>Phone link</b><span class="d">i30 Second Display</span></li>
+          <li><b>USB debugging</b></li>
+          <li><b>USB debugging at start-up</b><span class="d">for a PC link</span></li>
+          <li><b>Clear test files</b><span class="d">settings, records and backups stay</span></li>
+          <li><b>Settings backup (USB)</b><span class="d">export · import</span></li>
+          <li><b>Clear power curve and runs</b><i class="t">test build</i></li>
+         </ul></details></li>
+       </ul></details></li>
+      <li><b>Done</b><span class="d">save and close</span></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img class="car" src="img/9_settings_mode_on.png" loading="lazy" width="800" height="480" alt="Drive mode settings tab (Korean UI)"><figcaption>Drive mode (shown in Korean)</figcaption></figure>
+   <figure><img class="car" src="img/9_settings_rpm_beep.png" loading="lazy" width="800" height="480" alt="RPM settings tab (Korean UI)"><figcaption>RPM</figcaption></figure>
+   <div class="pair">
+    <figure><img class="car" src="img/9_settings_sound.png" loading="lazy" width="800" height="480" alt="Engine sound settings tab (Korean UI)"><figcaption>Engine sound</figcaption></figure>
+    <figure><img class="car" src="img/9_settings_fx.png" loading="lazy" width="800" height="480" alt="Effects settings tab (Korean UI)"><figcaption>Effects</figcaption></figure>
+   </div>
+   <figure><img class="car" src="img/9_settings_float_on.png" loading="lazy" width="800" height="480" alt="Floating settings tab (Korean UI)"><figcaption>Floating</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="myapps">
+ <div class="wrap two">
+  <div>
+   <h2>My Apps</h2>
+   <p class="sub">A small app installed with the dashboard. You can also reach it from the dashboard: Settings → DTC → Open 'My Apps'.</p>
+   <ul class="tree">
+    <li><details open><summary><b>My Apps</b></summary>
+     <ul>
+      <li><b>Open the dashboard</b></li>
+      <li><b>Shortcut button</b><span class="d">[Button + notification] → [Save]: a [Dashboard] button at the home screen edge</span></li>
+      <li><b>☆ button → dashboard</b><span class="d">on the dashboard ☆ keeps its stock function</span></li>
+      <li><b>MODE button → dashboard ↔ an app you pick</b><span class="d">hold MODE → My Apps</span></li>
+      <li><b>USB debugging on · off</b></li>
+      <li><b>USB update</b><span class="d">plug in a USB stick with i30-update and it offers to install</span></li>
+      <li><b>Remove the dashboard apps</b><span class="d">remove from the car, no PC</span></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img src="img/myapps_home.png" loading="lazy" width="800" height="456" alt="My Apps screen (Korean UI)"><figcaption>My Apps (emulator, shown in Korean)</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="phone">
+ <div class="wrap two">
+  <div>
+   <h2>Phone app · i30 Second Display (optional)</h2>
+   <p class="sub">For Android phones, linked to the car over Bluetooth. It changes often, so names may differ a little.</p>
+   <ul class="tree">
+    <li><details open><summary><b>i30 Second Display</b></summary>
+     <ul>
+      <li><details open><summary><b>Dashboard</b></summary>
+       <ul>
+        <li><b>Gauges · Graphs · Neon Drive · My Car 3D</b></li>
+        <li><b>☷ Other screens</b><span class="d">view the car's screens on the phone · hold to add</span></li>
+        <li><b>Telemetry</b><i class="t">test build</i></li>
+       </ul></details></li>
+      <li><b>Drive records · replay</b><span class="d">scrub through a recorded drive</span></li>
+      <li><b>Song lyrics</b><span class="d">finds lyrics for the song playing in the car and sends them to the car</span></li>
+      <li><details open><summary><b>Settings</b></summary>
+       <ul>
+        <li><details open><summary><b>Connection · logs</b></summary><ul><li><b>Connect to car</b></li><li><b>Report a problem</b></li></ul></details></li>
+        <li><details open><summary><b>Update</b></summary>
+         <ul>
+          <li><b>Car app update</b><span class="d">check for a new version → send the install file to the car</span></li>
+          <li><b>Car channel · phone app channel</b><span class="d">stable · test</span></li>
+         </ul></details></li>
+        <li><b>Theme</b></li>
+        <li><b>Update history · app info</b></li>
+       </ul></details></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img class="car" src="img/neon_drive.png" loading="lazy" width="800" height="480" alt="Neon Drive screen"><figcaption>Neon Drive (car screen; the phone shows the same)</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="installer">
+ <div class="wrap two">
+  <div>
+   <h2>Installer (PC)</h2>
+   <p class="sub">What's in each ZIP, and the window's buttons (Korean labels, meaning in brackets). No need to open <code>files</code>.</p>
+   <ul class="tree">
+    <li><details open><summary><b class="f">i30pd-installer-windows.zip</b></summary>
+     <ul>
+      <li><b class="f" lang="ko">i30 PD 설치</b><span class="d">double-click = installer window</span></li>
+      <li><b class="f" lang="ko">install.ps1 · 설치.cmd</b><span class="d">only for old installers updating themselves, deleted on first run</span></li>
+      <li><details><summary><b class="f">files/</b><span class="d">files the installer uses</span></summary>
+       <ul>
+        <li><b class="f" lang="ko">설치.cmd</b><span class="d">numbered menu (same jobs as the window buttons)</span></li>
+        <li><b class="f" lang="ko">삭제.cmd</b><span class="d">remove</span></li>
+        <li><b class="f" lang="ko">진단기록.cmd</b><span class="d">diagnostic log</span></li>
+        <li><b class="f">install.ps1 · gui.ps1</b></li>
+        <li><b class="f" lang="ko">알수없는장치_해결.pdf</b><span class="d">when no driver attaches ("unknown device")</span></li>
+       </ul></details></li>
+     </ul></details></li>
+    <li><details><summary><b class="f">i30pd-installer-mac.zip</b></summary>
+     <ul>
+      <li><b class="f" lang="ko">i30 PD 설치.command</b><span class="d">first run makes <code>i30 PD 설치.app</code> next to it</span></li>
+      <li><details><summary><b class="f">files/</b></summary>
+       <ul><li><b class="f" lang="ko">설치.command</b></li><li><b class="f" lang="ko">삭제.command</b></li><li><b class="f" lang="ko">진단기록.command</b></li><li><b class="f">gui.js</b></li></ul></details></li>
+     </ul></details></li>
+    <li><details><summary><b class="f">i30pd-installer-linux.zip</b></summary>
+     <ul><li><b class="f">install.sh</b></li><li><b class="f">uninstall.sh</b></li><li><b class="f">diag.sh</b></li></ul></details></li>
+    <li><details open><summary><b>Installer window buttons</b></summary>
+     <ul>
+      <li><b lang="ko">받을 버전</b><span class="d">(version) <span lang="ko">정식</span> stable · <span lang="ko">테스트</span> test</span></li>
+      <li><b lang="ko">설치</b><span class="d">(Install) dashboard + My Apps</span></li>
+      <li><b lang="ko">삭제</b><span class="d">(Remove)</span></li>
+      <li><b lang="ko">진단 기록</b><span class="d">(Diagnostic log) collect logs when something's wrong</span></li>
+      <li><b lang="ko">4번: 10초 → 1초</b><span class="d">(No. 4: 10 s → 1 s) shorter start-up notice, optional</span></li>
+      <li><b lang="ko">5번: 원래대로</b><span class="d">(No. 5: restore)</span></li>
+      <li><b lang="ko">USB 업데이트 메모리 만들기</b><span class="d">(No. 6: make USB update stick) FAT32</span></li>
+      <li><b lang="ko">계기판 띄우기 · 내 앱 띄우기</b><span class="d">(No. 7 · 8: open the dashboard · My Apps) when the icon is gone</span></li>
+      <li><b lang="ko">업데이트</b><span class="d">(Update) only shown when a new installer is out</span></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img src="img/installer_window.png" loading="lazy" width="756" height="625" alt="Windows installer window (Korean)"><figcaption>Windows installer window (Korean only)</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="files">
+ <div class="wrap two">
+  <div>
+   <h2>Files · storage</h2>
+   <p class="sub">The files in a release, and the folders the app uses.</p>
+   <ul class="tree">
+    <li><details open><summary><b>Release files</b><span class="d">GitHub Releases</span></summary>
+     <ul>
+      <li><b class="f">i30pd-installer-*.zip</b><span class="d">the three installers above</span></li>
+      <li><b>Two APKs</b><span class="d">dashboard · My Apps (the installer gets them for you)</span></li>
+      <li><b class="f">i30-usb-update.zip</b><span class="d">USB update bundle</span></li>
+      <li><b class="f">i30pd-fonts.zip</b><span class="d">font pack, 8 fonts, about 13 MB (optional)</span></li>
+     </ul></details></li>
+    <li><details open><summary><b>Car (head unit storage)</b></summary>
+     <ul>
+      <li><details open><summary><b class="f">i30dashboard/</b></summary>
+       <ul>
+        <li><b class="f">settings.txt</b><span class="d">settings backup, offered back after a reinstall</span></li>
+        <li><b class="f">fonts/</b><span class="d">font pack</span></li>
+       </ul></details></li>
+     </ul></details></li>
+    <li><details open><summary><b>USB stick</b><span class="d">FAT32</span></summary>
+     <ul>
+      <li><b class="f">i30-update/</b><span class="d">made by installer No. 6; plug it in and My Apps offers the install</span></li>
+      <li><b class="f">i30dashboard/fonts/</b><span class="d">font pack (optional)</span></li>
+      <li><b class="f">i30pd_settings.json</b><span class="d">Settings → DTC → Settings backup (USB)</span></li>
+     </ul></details></li>
+    <li><details><summary><b>PC installer logs</b></summary>
+     <ul>
+      <li><b>Mac</b><span class="d f">~/Library/Logs/i30pd-installer/</span></li>
+      <li><b>Linux</b><span class="d f">~/.local/state/i30pd-installer/</span></li>
+     </ul></details></li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<footer class="band sec">
+ <div class="wrap">
+  <span><a href="index.en.html">← Overview · install guide</a></span>
+  <span><a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md">INSTALL.md</a> (Korean) · <a href="https://github.com/sung9155/i30-pd-dashboard">Source</a> · <a href="https://github.com/sung9155/i30-pd-dashboard/releases">All releases</a></span>
+ </div>
+</footer>
+
+<script>
+for(const b of document.querySelectorAll('[data-all]'))b.addEventListener('click',()=>{const o=b.dataset.all==='open';for(const d of document.querySelectorAll('.tree details'))d.open=o;});
+</script>
+</body>
+</html>

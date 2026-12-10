@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>i30 PD Dashboard Install</title>
+<meta name="description" content="Turn the i30 PD factory head unit into a live dashboard: what it does, and an install guide a first-timer can follow">
+<link rel="alternate" hreflang="ko" href="index.html">
+<link rel="alternate" hreflang="en" href="index.en.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* VOICE everyday: a first-timer following steps beside the car, often on a phone
+   IDEA the head unit at night: the hero is the dark cluster glass, the steps are a route of stations you tick off
+   PICTURE the install route with ticks; drawn head-unit screen (where to tap); drawn cable ends (A–A yes, C–C no)
+   COLOUR cluster navy #0b1220 band, i30 blue #2f7cf6 lead, green for done/success, amber for warnings only
+   TYPE IBM Plex Sans KR 700 titles, 400/600 text
+   LAYOUT laptop: title + downloads, route across below; each step = instructions left, picture/check right; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e131b);--ink:light-dark(#121721,#e8edf4);--mute:light-dark(#566173,#9aa6b8);--line:light-dark(#dfe4ec,#243042);--panel:light-dark(#f3f6fa,#151d29);--blue:#2f7cf6;--blue2:light-dark(#1d5fd0,#7fb0ff);--green:light-dark(#11804a,#4fd28f);--gbg:light-dark(#eaf7f0,#12271d);--amber:#ffb020;--abg:light-dark(#fff6e3,#2a2112);--night:#0b1220;--glow:#9cc3ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "IBM Plex Sans KR",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+a{color:var(--blue2)}
+img{max-width:100%;height:auto}   /* the width/height attributes only reserve space; without this height="480" wins over aspect-ratio and squeezes the screens */
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.2;margin:0}
+h2{font-size:clamp(25px,3.2vw,32px);margin-bottom:6px}
+h3{font-size:19px;margin:22px 0 8px}
+p{margin:0 0 12px}
+code{font:600 .95em/1.4 ui-monospace,"Cascadia Mono",Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+b.btn{display:inline-block;font-weight:600;border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 7px;line-height:1.5;white-space:nowrap}
+.band{padding-block:clamp(32px,5vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+.hero{background:radial-gradient(120% 80% at 85% 0%,#18325f 0,var(--night) 60%);color:#e9f0fb;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(36px,6vw,72px))}
+.hero a{color:var(--glow)}
+.dark{background:linear-gradient(180deg,var(--night),#0f1b33);color:#e9f0fb}
+.dark a{color:var(--glow)}
+.dark h2{font-size:clamp(30px,4vw,42px)}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.lead{font-size:18px;color:#c3cfe2;margin:14px 0 18px;max-width:34em}
+.warn{border-left:3px solid var(--amber);padding:8px 0 8px 14px;color:#d7deea;font-size:15px}
+.dl{display:grid;gap:10px}
+.dl a{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border-radius:12px;background:#14213a;border:1px solid #27406c;color:#eef4ff;text-decoration:none;min-height:64px}
+.dl a:hover,.dl a:focus-visible{background:#1a2c4f;border-color:var(--blue);outline:none}
+.dl a.main{background:var(--blue);border-color:var(--blue)}
+.dl a.main:hover{background:#3d88ff}
+.dl b{display:block;font-size:17px}
+.dl small{color:#b9c8e0;font-size:13px}
+.dl a.main small{color:#e3edff}
+.dl svg{width:44px;height:44px}
+.dl .go{font-size:13px;white-space:nowrap;opacity:.85}
+.ver{font-size:13px;color:#9fb0c9;margin-top:8px}
+.route{list-style:none;padding:0;margin:clamp(32px,5vw,56px) 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:relative}
+.route::before{content:"";position:absolute;left:8%;right:8%;top:22px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--blue),#5fd3c4)}
+.route li{position:relative;text-align:center;padding:0 4px}
+.route a{color:inherit;text-decoration:none;display:block}
+.route .dot{width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:var(--night);border:4px solid var(--blue);display:grid;place-items:center;font-weight:700;font-size:18px;color:#fff;transition:background .2s}
+.route li.done .dot{background:#1f9d5c;border-color:#4fd28f}
+.route b{display:block;font-size:16px}
+.route small{display:block;color:#9fb0c9;font-size:13px;line-height:1.4}
+.route .who{display:inline-block;margin-top:6px;font-size:12px;padding:1px 8px;border-radius:99px;background:#1a2a46;color:#c9d8f2}
+.sec{border-top:1px solid var(--line)}
+.sub{color:var(--mute);margin-bottom:18px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin-top:0}
+.card p{font-size:15px;margin:0}
+.no{color:#d9443a;font-weight:600}
+.yes{color:var(--green);font-weight:600}
+.screen{background:var(--night);border-radius:14px;padding:10px;border:1px solid #273449;margin:0}
+.screen svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:#9fb0c9;padding:8px 4px 2px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps>li{counter-increment:s;position:relative;padding:0 0 16px 46px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.steps ul{margin:6px 0 0;padding-left:20px;font-size:15px;color:var(--mute)}
+.note{font-size:15px;color:var(--mute)}
+.ok,.alert{border-radius:10px;padding:12px 14px;font-size:15px;margin:6px 0 14px}
+.ok{background:var(--gbg);border-left:4px solid var(--green)}
+.ok::before{content:"Success looks like  ";font-weight:700;color:var(--green)}
+.alert{background:var(--abg);border-left:4px solid var(--amber)}
+.alert::before{content:"Careful  ";font-weight:700;color:light-dark(#9a6200,#ffcf6b)}
+.codes{display:grid;gap:8px;margin:10px 0 6px;max-width:330px}
+.code{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 16px}
+.code code{font-size:24px;letter-spacing:.08em;background:none;border:0;padding:0}
+.code .n{font-size:13px;color:var(--mute);margin-right:auto;padding-left:10px}
+button{font:600 15px/1 inherit;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tick{display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:600;font-size:16px;min-height:44px}
+.tick input{width:22px;height:22px;accent-color:#1f9d5c}
+.tick:has(input:checked){background:var(--gbg);border-color:var(--green);color:var(--green)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+.tabs button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.pane[hidden]{display:none}
+pre{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0 14px}
+pre code{background:none;border:0;padding:0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue2);margin-left:6px;vertical-align:3px;letter-spacing:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute)}
+td:first-child{font-weight:600;width:32%}
+details{border:1px solid var(--line);border-radius:10px;padding:0 16px;margin-bottom:10px;background:var(--panel)}
+summary{cursor:pointer;font-weight:600;padding:14px 0;min-height:44px}
+details p{font-size:15px}
+dl.terms{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0;font-size:15px}
+dl.terms dt{font-weight:700}
+dl.terms dd{margin:0;color:var(--mute)}
+.unit{background:linear-gradient(160deg,#2a3346,#11161f);border-radius:20px;padding:14px;box-shadow:0 0 0 1px #3a4660 inset}
+.unit img{display:block;width:100%;aspect-ratio:5/3;border-radius:8px;background:#000}
+.unit figcaption{color:#aebbd0}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.cta a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:10px;font-weight:600;text-decoration:none;background:var(--blue);color:#fff}
+.cta a.alt{background:transparent;border:1px solid #3d5a8c;color:#dbe7fb}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:14px;color:#aebbd0}
+.facts b{color:#fff;font-size:22px;margin-right:4px}
+.why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.why .card svg{width:34px;height:34px;color:var(--blue2);margin-bottom:8px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px 16px;margin-top:10px}
+.gal figure{margin:0}
+.gal img{display:block;width:100%;aspect-ratio:5/3;border-radius:8px;border:1px solid var(--line);background:#000}
+.gal figcaption{padding:8px 2px 0;font-size:14px;color:var(--mute);line-height:1.45}
+.gal figcaption b{display:block;color:var(--ink);font-size:16px}
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;list-style:none;padding:0;margin:0}
+.feat li{padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--mute)}
+.feat li b{display:block;color:var(--ink);font-size:17px;margin-bottom:2px}
+.shot{margin:0}
+.shot img{display:block;width:100%;border-radius:10px;border:1px solid var(--line);background:#000}
+.shot figcaption{padding:8px 2px 0;color:var(--mute)}
+footer{font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:980px){.why{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}.three,.feat{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}.route::before{display:none}}
+@media(max-width:600px){
+body{font-size:16px}
+.why{grid-template-columns:minmax(0,1fr)}
+.gal{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 10px}
+.gal figcaption{font-size:13px}.gal figcaption b{font-size:15px}
+.route{grid-template-columns:minmax(0,1fr);gap:12px}
+.route::before{display:block;left:22px;right:auto;top:24px;bottom:24px;width:4px;height:auto;background:linear-gradient(180deg,var(--blue),#5fd3c4)}
+.route li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;text-align:left;align-items:center;padding:0}
+.route a{display:contents}.route .dot{margin:0}
+table{font-size:14px}th,td{padding:8px 6px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;width:auto}
+dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.route .dot{transition:none}}
+.lang{font-size:14px;margin:0 0 14px;color:#aebbd0}.lang b{color:#fff}.lang span{margin:0 4px}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <p class="lang"><a href="index.html" hreflang="ko" lang="ko">한국어</a> · <b>English</b></p>
+  <div class="top">
+   <div>
+    <h1>i30 PD Dashboard</h1>
+    <p class="lead">A free app that turns the i30 PD factory head unit (D-Audio Plus) into a live dashboard. It shows what the stock cluster doesn't (boost, oil temperature, clutch temperature, tyre pressures) on 32 screens. Remove it and the car is back to how it was.</p>
+    <div class="cta"><a href="#install">Install</a><a class="alt" href="#features">See the features</a><a class="alt" href="details.en.html">Details (menu tree)</a></div>
+    <p class="warn">Not an official Hyundai app. It may affect your warranty or service, and you use it at your own risk. Don't operate the screen while driving.</p>
+    <div class="facts"><span><b>32</b> screens</span><span><b>21</b> themes</span><span><b>19</b> floating shapes</span><span><b>English</b>· 한국어</span></div>
+   </div>
+   <figure class="unit">
+    <img src="img/4c_race.png" width="800" height="480" alt="Race screen: gear, RPM, speed, boost, tyre pressures, steering angle">
+    <figcaption>The Race screen, drawn by the app's real drawing code from a log of our own car.</figcaption>
+   </figure>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="features">
+ <div class="wrap">
+  <h2>What it is</h2>
+  <p class="sub">It reads the car data the factory head unit already receives and shows it. Ported to the i30 PD from the Veloster N original (<a href="https://github.com/reikop/veloster-n-dashboard">reikop/veloster-n-dashboard</a>), with more screens added.</p>
+  <div class="why">
+   <div class="card"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="17" cy="17" r="4" fill="currentColor"/><path d="M4 17h5M25 17h5" stroke="currentColor" stroke-width="2.5"/></svg><h3>Read only</h3><p>Car values come from the data the head unit receives. Oil temperature, clutch temperature and trouble codes come from diagnostic <b>read</b> requests. It never sends commands that change or clear anything in the car.</p></div>
+   <div class="card"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 24a12 12 0 0 1 24 0" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M17 24l7-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><h3>Values the car hides</h3><p>Boost, oil temperature, 7-speed DCT clutch temperature, all four tyre pressures, lateral and longitudinal G, brake pressure, steering angle, power and torque.</p></div>
+   <div class="card"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="8" width="24" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M11 21l4-5 3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><h3>Fits your car</h3><p>It detects the gearbox (7-speed DCT or 6-speed manual) and fuel (petrol or diesel) and sets the RPM scale, redline and gear calculation to match. On the 6-speed manual it works out the gear from RPM and speed.</p></div>
+   <div class="card"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M9 13a9 9 0 1 1-1 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M5 8v6h6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><h3>Undo any time</h3><p>No factory system files are changed. Remove it with one button on the car screen and it's as before; CarPlay works as usual.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="screens">
+ <div class="wrap">
+  <h2>32 screens</h2>
+  <p class="sub">Pick one from the tabs on the top bar or the ▦ list. Keep the ones you use as favourites on the top bar and hide the rest. These pictures are also real app screens, drawn from a log of our car.</p>
+  <div class="gal">
+   <figure><img src="img/1_overview.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Overview</b>19 values at a glance. Tap a cell for number, bar or arc</figcaption></figure>
+   <figure><img src="img/2_f1.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>F1</b>Big gear, shift LEDs, pedals and brake</figcaption></figure>
+   <figure><img src="img/9a_cluster_classic.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Classic</b>Stepped RPM curve. Hold a cell to change its value</figcaption></figure>
+   <figure><img src="img/9t_cluster_analog.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Analog</b>Chrome round needles, tap for 5 looks</figcaption></figure>
+   <figure><img src="img/9r_tacho_cruise.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>RPM</b>Big round tachometer with downshift targets</figcaption></figure>
+   <figure><img src="img/9p_manual_e_4th80_match.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Lambda</b>Λ-shaped RPM and speed, rev-match hints for the 6-speed manual</figcaption></figure>
+   <figure><img src="img/9u_cluster_neon.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Synthwave</b>Cyberpunk neon cluster</figcaption></figure>
+   <figure><img src="img/9v_retro8_style0.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Retro 8</b>Eight 80s digital clusters, tap to flip</figcaption></figure>
+   <figure><img src="img/neon_drive.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Neon Drive</b>Pixel scene that follows your real speed, steering and lights</figcaption></figure>
+   <figure><img src="img/9g_cluster_8bit_chase.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Arcade</b>A road that bends with the steering, mini game when parked</figcaption></figure>
+   <figure><img src="img/9q_eco_cruise.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Eco</b>Fuel economy and fuel cost, like a taxi meter</figcaption></figure>
+   <figure><img src="img/9d_cluster_taxi.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Taxi</b>A meter that runs on Korean regional fares (GPS)</figcaption></figure>
+   <figure><img src="img/9v_maint_change.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Service</b>Service intervals, tyres, battery</figcaption></figure>
+   <figure><img src="img/4d_records.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Records</b>0→100, 60→100, 80→120, 100→0 and 400 m runs</figcaption></figure>
+   <figure><img src="img/9o_circuit_inje.png" loading="lazy" width="800" height="480" alt=""><figcaption><b>Circuit</b>Mini maps of 6 Korean circuits and GPS lap times</figcaption></figure>
+  </div>
+  <p class="note" style="margin-top:16px">Also: Gauges, Graphs, Perf, Show, Rally, 80s, HUD, 8-bit, G circle, Night, Drag, Engine, Cassette, Warp and My Car (a 3D i30 N whose lamps and wheels follow the car).</p>
+ </div>
+</section>
+
+<section class="band sec" id="more">
+ <div class="wrap two">
+  <div>
+   <h2>More features</h2>
+   <ul class="feat">
+    <li><b>Floating window</b>1 to 4 values in a small window over the map or CarPlay. 19 shapes, adjustable size and opacity, day and night colours by themselves</li>
+    <li><b>21 themes · drive mode colours</b>Its own accent colour and screen for ECO, NORMAL and SPORT</li>
+    <li><b>Shift beep · speed chime</b>A beep at the RPM you choose, a chime at 50–250 km/h</li>
+    <li><b>Engine sound</b>Synthesised engine sound that follows RPM and pedal (off by default)</li>
+    <li><b>Records room</b>Top 5 for 0→100, rolling acceleration, 100→0 braking, 400 m and circuit laps</li>
+    <li><b>Read trouble codes</b>See the trouble codes stored in the car under Settings → DTC (read only, nothing is cleared)</li>
+    <li><b>My Apps</b>A [Dashboard] button at the home screen edge, open the dashboard with ☆ or the steering-wheel MODE button, USB update, remove from the car</li>
+    <li><b>Settings backup</b>Saved to the head unit storage; after a reinstall it asks whether to restore</li>
+    <li><b>Units · language</b>English and Korean, torque in N·m, kgf·m or lb·ft, speed correction by GPS</li>
+    <li><b>Phone app i30 Second Display (optional)</b>Dashboard, drive logs and song lyrics on an Android phone, change settings, update the car app over Bluetooth</li>
+    <li><b>1-second start-up notice (optional)</b>Closes the stock 10-second notice shown at every start after about 1 second</li>
+    <li><b>Easy updates</b>From the next version on, by USB stick or the phone app, no laptop</li>
+   </ul>
+  </div>
+  <div style="display:grid;gap:22px">
+   <figure class="shot"><img src="img/9_settings_float_on.png" loading="lazy" width="800" height="480" alt="Floating window settings (Korean UI)"><figcaption>Floating window settings: cells, shape, look, size, opacity (shown in Korean)</figcaption></figure>
+   <p class="note">How the menus and settings are laid out is shown as a tree in <a href="details.en.html">Details</a>.</p>
+  </div>
+ </div>
+ <figure class="shot wrap" style="margin:28px auto 0"><img src="img/themes_strip.png" loading="lazy" width="1876" height="546" alt="The 21 themes: the same Race screen in each theme"><figcaption>21 themes (the same Race screen)</figcaption></figure>
+</section>
+
+<section class="band sec" id="values">
+ <div class="wrap">
+  <h2>What it shows</h2>
+  <p class="sub">Values the car doesn't send are never made up; they show "—". Gearbox oil temperature, individual wheel speeds and the two rear doors are not in the data the head unit receives.</p>
+  <div class="scroll">
+   <table class="stack">
+    <thead><tr><th>Group</th><th>Values</th></tr></thead>
+    <tbody>
+     <tr><td>Engine</td><td>RPM, boost (bar), load, throttle opening, accelerator pedal, ignition timing, coolant and intake temperature, power (PS) and torque (N·m, as calculated by the engine ECU)</td></tr>
+     <tr><td>Gearbox</td><td>P · R · N · D, current gear, manual mode M1–M7. On the 6-speed manual, the gear from RPM ÷ speed and a shift hint</td></tr>
+     <tr><td>Driving</td><td>Speed, lateral and longitudinal G, yaw rate, steering angle, steering speed and steering torque</td></tr>
+     <tr><td>Braking</td><td>Brake pressure, brake switch, electronic parking brake</td></tr>
+     <tr><td>Fuel</td><td>Instant consumption (L/h), trip average (km/L), range</td></tr>
+     <tr><td>Body</td><td>Doors, boot and bonnet, wipers, indicators, headlights, TCS · ESC · ABS state</td></tr>
+     <tr><td>Other</td><td>All four tyre pressures, battery voltage, drive mode, odometer, outside temperature, GPS</td></tr>
+     <tr><td>Diagnostic reads</td><td>Fuel level, catalyst temperature, absolute engine load, oil temperature (engine ECU value), 7-speed DCT clutch temperatures (odd and even), diesel DPF, trouble codes</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section class="band dark" id="install">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h2>Install</h2>
+    <p class="lead">You need a laptop or an Android phone and one USB cable. Steps 0–5 below go one at a time so a first-timer can follow along. Allow 20–30 minutes the first time.</p>
+    <p class="warn">Do everything parked with the engine running. The stock head unit menus and the installer are in Korean, so this guide gives each <b lang="ko">한국어</b> label with its meaning. Removing the app puts everything back (<a href="#remove">Remove</a>).</p>
+   </div>
+   <div>
+    <div class="dl" id="dl">
+     <a class="main" data-os="win" href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-windows.zip">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><rect x="6" y="9" width="32" height="21" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M2 34h40l-3 4H5z" fill="currentColor"/></svg>
+      <span><b>Installer for a Windows laptop</b><small>i30pd-installer-windows.zip</small></span><span class="go">Download</span></a>
+     <a data-os="phone" href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-android.apk">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><rect x="12" y="4" width="20" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="22" cy="34" r="2" fill="currentColor"/></svg>
+      <span><b>Installer app for an Android phone</b><small>i30pd-installer-android.apk · no laptop</small></span><span class="go">Download</span></a>
+     <a data-os="mac" href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-mac.zip">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><rect x="6" y="9" width="32" height="21" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M2 34h40l-3 4H5z" fill="currentColor"/><circle cx="22" cy="19" r="3" fill="currentColor"/></svg>
+      <span><b>Installer for a Mac</b><small>i30pd-installer-mac.zip</small></span><span class="go">Download</span></a>
+     <a data-os="linux" href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-linux.zip">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><rect x="6" y="8" width="32" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 17l5 4-5 4M20 26h10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <span><b>Linux · Raspberry Pi</b><small>i30pd-installer-linux.zip</small></span><span class="go">Download</span></a>
+    </div>
+    <p class="ver">You only need one. These links always get the latest stable version. You can't install from an iPhone.</p>
+   </div>
+  </div>
+
+  <ol class="route" id="route" aria-label="Install steps">
+   <li data-step="s0"><a href="#s0"><span class="dot">0</span><span><b>Prepare</b><small>Cable, get the installer</small><span class="who">at home</span></span></a></li>
+   <li data-step="s1"><a href="#s1"><span class="dot">1</span><span><b>Engineer mode</b><small>Open the hidden screen</small><span class="who">car screen</span></span></a></li>
+   <li data-step="s2"><a href="#s2"><span class="dot">2</span><span><b>USB debugging</b><small>Enter three lines</small><span class="who">car screen</span></span></a></li>
+   <li data-step="s3"><a href="#s3"><span class="dot">3</span><span><b>Connect · install</b><small>Press Install once</small><span class="who">laptop · phone</span></span></a></li>
+   <li data-step="s4"><a href="#s4"><span class="dot">4</span><span><b>Shortcut button</b><small>Button + notification → Save</small><span class="who">car screen</span></span></a></li>
+   <li data-step="s5"><a href="#s5"><span class="dot">5</span><span><b>Finish</b><small>Unplug and check</small><span class="who">car screen</span></span></a></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band sec" id="s0">
+ <div class="wrap">
+  <h2>0. Prepare (at home, beforehand)</h2>
+  <p class="sub">Get these three things ready before you go to the car.</p>
+  <div class="two">
+   <div>
+    <h3 style="margin-top:0">① Cable: USB A–A data cable</h3>
+    <p>A cable with a <b>flat USB-A plug at both ends</b>. Search for "USB A to A data cable".</p>
+    <ul class="note">
+     <li><span class="no">A C–C cable (small oval plug at both ends) won't work.</span> The laptop won't see the car.</li>
+     <li>Charge-only cables won't work either. Use one sold for "data transfer".</li>
+     <li>If your laptop only has small USB-C ports, put a "USB-C to USB-A adapter" on the laptop end.</li>
+     <li>To install from a phone, put an "OTG adapter (USB-C male to USB-A female)" on the phone end.</li>
+    </ul>
+    <h3>② A laptop or an Android phone</h3>
+    <p>A Windows laptop is the easiest. A Mac, Linux or an Android phone (8.0 or later) also works. Charge the laptop and <b>download the installer at home</b> (the internet can be slow in the car). It fetches some tools the first time it runs, so opening it once where the internet works is even better.</p>
+    <h3>③ Is it your car?</h3>
+    <p>Checked on the i30 PD 1.6 turbo petrol (7-speed DCT and 6-speed manual). It installs on head units with and without Bluelink. Only some screens have been checked on the diesel.</p>
+   </div>
+   <figure class="screen" aria-label="USB cable ends">
+    <svg viewBox="0 0 420 300" role="img">
+     <rect width="420" height="300" rx="8" fill="#101a2b"/>
+     <defs><g id="plugA"><rect x="0" y="0" width="70" height="34" rx="3" fill="#c9d3e3"/><rect x="8" y="9" width="54" height="10" fill="#5d6b82"/><rect x="70" y="4" width="60" height="26" rx="6" fill="#2a3a55"/><rect x="130" y="12" width="40" height="10" fill="#2a3a55"/></g></defs>
+     <text x="30" y="36" fill="#cfe1ff" font-size="17" font-weight="700">This cable (A–A)</text>
+     <use href="#plugA" x="30" y="52"/><use href="#plugA" transform="translate(390 86) scale(-1 1)"/>
+     <rect x="200" y="64" width="20" height="10" fill="#2a3a55"/>
+     <circle cx="370" cy="40" r="16" fill="#1f9d5c"/><path d="M362 40l6 6 11-12" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+     <text x="30" y="166" fill="#cfe1ff" font-size="17" font-weight="700">Not this (C–C)</text>
+     <g transform="translate(30 186)"><rect x="0" y="0" width="34" height="14" rx="7" fill="#c9d3e3"/><rect x="34" y="-4" width="56" height="22" rx="8" fill="#2a3a55"/><rect x="90" y="2" width="60" height="10" fill="#2a3a55"/></g>
+     <g transform="translate(390 186) scale(-1 1)"><rect x="0" y="0" width="34" height="14" rx="7" fill="#c9d3e3"/><rect x="34" y="-4" width="56" height="22" rx="8" fill="#2a3a55"/><rect x="90" y="2" width="60" height="10" fill="#2a3a55"/></g>
+     <rect x="180" y="188" width="60" height="10" fill="#2a3a55"/>
+     <circle cx="370" cy="160" r="16" fill="#d9443a"/><path d="M363 153l14 14M377 153l-14 14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+     <text x="30" y="262" fill="#9fb0c9" font-size="14">Flat USB-A to USB-A, or the car won't see the laptop.</text>
+    </svg>
+    <figcaption>Drawing shows the shape only.</figcaption>
+   </figure>
+  </div>
+  <label class="tick"><input type="checkbox" data-done="s0"> Ready</label>
+ </div>
+</section>
+
+<section class="band sec" id="s1">
+ <div class="wrap two">
+  <div>
+   <h2>1. Open engineer mode <span class="tag">car screen</span></h2>
+   <p class="sub">A settings screen hidden in the head unit. Step 2 happens there.</p>
+   <ol class="steps">
+    <li>Park (P) with the engine running. Wait until the head unit has fully started.</li>
+    <li>Home → <b class="btn" lang="ko">설정</b> (Settings) → <b class="btn" lang="ko">시스템 정보</b> (System info) → in the left list, <b class="btn" lang="ko">저장 공간</b> (Storage).</li>
+    <li>As in the picture, tap the <b>bottom-left corner of the content area 5 times</b>, then straight away the <b>bottom-right corner once</b>. All within 10 seconds.
+     <ul><li>"Bottom left" means the left edge of the content area to the right of the list, not the list itself.</li><li>Tapping too fast can miss a few taps. Two or three taps a second, clearly.</li></ul></li>
+    <li>When a password box appears, enter <code>0567</code> and confirm.</li>
+   </ol>
+   <p class="ok">A screen full of English menus opens. That's engineer mode.</p>
+   <p class="alert">Don't press the update button (<span lang="ko">업데이트</span>). More than 10 taps at the bottom left turns on something else, so stop at 5. Don't touch the other engineer-mode menus (reset and so on) either.</p>
+   <p class="note">No password box? Go to another tab, come back to Storage and try again. It usually works within three tries.</p>
+   <label class="tick"><input type="checkbox" data-done="s1"> Engineer mode open</label>
+  </div>
+  <figure class="screen" aria-label="Where to tap on the Storage screen">
+   <svg viewBox="0 0 640 380" role="img">
+    <rect x="0" y="0" width="640" height="380" rx="8" fill="#101a2b"/>
+    <rect x="0" y="0" width="640" height="44" rx="8" fill="#16233a"/>
+    <text x="22" y="29" fill="#cfdbef" font-size="18" font-weight="600">시스템 정보 (System info)</text>
+    <g font-size="16" fill="#8fa3c2">
+     <rect x="12" y="58" width="148" height="44" rx="6" fill="#16233a"/><text x="28" y="86">SW 정보</text>
+     <rect x="12" y="110" width="148" height="44" rx="6" fill="#2f7cf6"/><text x="28" y="138" fill="#fff" font-weight="600">저장 공간</text>
+     <rect x="12" y="162" width="148" height="44" rx="6" fill="#16233a"/><text x="28" y="190">기타</text>
+    </g>
+    <text x="86" y="232" fill="#6f84a6" font-size="13" text-anchor="middle">← not here</text>
+    <rect x="176" y="58" width="452" height="310" rx="6" fill="#0d1626" stroke="#22324d"/>
+    <g fill="#22324d"><rect x="200" y="84" width="260" height="12" rx="6"/><rect x="200" y="110" width="380" height="18" rx="9"/><rect x="200" y="110" width="250" height="18" rx="9" fill="#2f7cf6" opacity=".55"/><rect x="200" y="146" width="200" height="12" rx="6"/></g>
+    <rect x="480" y="190" width="124" height="40" rx="6" fill="#3a2530" stroke="#e0566a"/><text x="542" y="216" fill="#ffb3bf" font-size="15" text-anchor="middle">업데이트 ✕</text>
+    <circle cx="206" cy="340" r="26" fill="#ffb020" opacity=".22"/><circle cx="206" cy="340" r="12" fill="#ffb020"/>
+    <text x="244" y="335" fill="#ffd27a" font-size="20" font-weight="700">① 5 taps</text><text x="244" y="357" fill="#c9b07c" font-size="14">content area, bottom left</text>
+    <circle cx="598" cy="340" r="26" fill="#5fd3c4" opacity=".22"/><circle cx="598" cy="340" r="12" fill="#5fd3c4"/>
+    <text x="562" y="335" fill="#a8efe5" font-size="20" font-weight="700" text-anchor="end">② 1 tap</text><text x="562" y="357" fill="#8fc2bb" font-size="14" text-anchor="end">bottom right</text>
+   </svg>
+   <figcaption>The real screen's text and layout may differ a little. 저장 공간 = Storage, 업데이트 = Update.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band sec" id="s2">
+ <div class="wrap two">
+  <div>
+   <h2>2. Turn on USB debugging <span class="tag">car screen</span></h2>
+   <p class="sub">This opens the door so the laptop can talk to the car.</p>
+   <ol class="steps">
+    <li>In engineer mode, press <b class="btn">Diagnosis</b> → <b class="btn">Factory Test</b>.</li>
+    <li>Type the first line <code>0A 01</code> in the input box and send it. Then send the second and third lines, <b>one line at a time</b>.
+     <ul><li>That's the digit 0 and a capital A, with the single space in the middle.</li><li>Don't enter all three at once: type one line and send, three times.</li></ul></li>
+   </ol>
+   <div class="codes" id="codes">
+    <div class="code"><span class="n">1st</span><code>0A 01</code><button data-copy="0A 01">Copy</button></div>
+    <div class="code"><span class="n">2nd</span><code>65 01</code><button data-copy="65 01">Copy</button></div>
+    <div class="code"><span class="n">3rd</span><code>0A 02</code><button data-copy="0A 02">Copy</button></div>
+   </div>
+   <p class="note" id="copied" aria-live="polite">Copy is for your phone's notes. On the car screen you type them in.</p>
+   <p class="ok">Nothing changes on the car screen. That's normal; step 3 checks the connection.</p>
+   <label class="tick"><input type="checkbox" data-done="s2"> Sent all three</label>
+  </div>
+  <div>
+   <div class="card">
+    <h3>Good to know</h3>
+    <p style="margin-bottom:10px"><b>You need to do it again after every start.</b> When you switch off or the head unit restarts, it turns itself off and USB goes back to normal (CarPlay and so on). If you finish the install another day, start again from steps 1 and 2.</p>
+    <p style="margin-bottom:10px">Once installed, you can also turn it on in My Apps → <b class="btn">USB debugging</b> → <b class="btn">ON</b>.</p>
+    <p>To turn it off, switch the engine off and on.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="s3">
+ <div class="wrap">
+  <h2>3. Connect the cable and install</h2>
+  <p class="sub">Pick the device you use. We've pre-selected the one you opened this page on.</p>
+  <div class="tabs" role="tablist" aria-label="Device to install from">
+   <button role="tab" id="t-win" aria-controls="p-win" aria-selected="true">Windows</button>
+   <button role="tab" id="t-phone" aria-controls="p-phone" aria-selected="false">Android phone</button>
+   <button role="tab" id="t-mac" aria-controls="p-mac" aria-selected="false">Mac</button>
+   <button role="tab" id="t-linux" aria-controls="p-linux" aria-selected="false">Linux</button>
+  </div>
+
+  <div class="pane two" id="p-win" role="tabpanel" aria-labelledby="t-win">
+   <ol class="steps">
+    <li>Find <code>i30pd-installer-windows.zip</code> in Downloads in File Explorer, then <b>right-click → Extract All → Extract</b>. Just double-clicking to look inside the zip isn't enough.</li>
+    <li>In the extracted folder, double-click <b lang="ko">i30 PD 설치</b> (i30 PD install). A black window flashes and the installer window opens. No need to open the <code>files</code> folder.
+     <ul><li>If a blue "Windows protected your PC" box appears: <b class="btn">More info</b> → <b class="btn">Run anyway</b>.</li><li>If a yellow "Security warning" box appears: <b class="btn">Run</b>.</li><li>If it asks about a new installer, choose <b class="btn" lang="ko">예</b> (Yes).</li></ul></li>
+    <li>Under <b class="btn" lang="ko">받을 버전</b> (version), pick <b lang="ko">정식</b> (stable).</li>
+    <li>Plug one end of the cable into the car's USB port (where you usually plug your phone) and the other into the laptop.</li>
+    <li>Press <b class="btn" lang="ko">설치</b> (Install) and wait. If the needed tool (ADB) is missing, the installer downloads it from Google's official address. The first time can take a few minutes.
+     <ul><li>If the car screen asks to allow USB debugging, choose always allow.</li><li>If a yes/no box appears, read it and answer (<span lang="ko">예</span> = yes, <span lang="ko">아니오</span> = no).</li></ul></li>
+   </ol>
+   <div>
+    <p class="ok">A <b>green box (done)</b> appears at the bottom of the window and My Apps opens on the car screen.</p>
+    <p class="alert">If a red box (stopped) appears, read what it says. It's usually the cable or step 2. Check <a href="#help">When it doesn't work</a> and press Install again. Trying again any number of times is fine.</p>
+    <p class="note">If it says "Unknown device", the installer helps you download the driver and open Device Manager. Follow what it shows.</p>
+   </div>
+  </div>
+
+  <div class="pane two" id="p-phone" role="tabpanel" aria-labelledby="t-phone" hidden>
+   <ol class="steps">
+    <li>On the phone, download the <a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-android.apk">installer app</a> and open it from the notification or Downloads.
+     <ul><li>If an "unknown sources" box appears: <b class="btn">Settings</b> → turn on <b>Allow from this source</b>, go back and <b class="btn">Install</b>.</li><li>If a "Play Protect" warning appears: <b class="btn">Install anyway</b> (or More details → Install).</li></ul></li>
+    <li>Open the app, pick stable and press install. The app walks you through steps 1 and 2 again.</li>
+    <li>Connect phone → OTG adapter → A–A cable → car USB port. If your phone settings have an "OTG" switch, turn it on.</li>
+    <li>When the phone asks to allow access to the USB device, press <b class="btn">OK</b>; when the car asks to allow USB debugging, choose always allow.</li>
+   </ol>
+   <div>
+    <p class="ok">The app shows the version installed on the car and says it's done. My Apps opens on the car screen.</p>
+    <p class="note">It does nothing to devices that aren't the car. If it fails, a send-log button appears at the top of the app. It shows you what will be sent first, then sends it to the developer (no account needed).</p>
+   </div>
+  </div>
+
+  <div class="pane two" id="p-mac" role="tabpanel" aria-labelledby="t-mac" hidden>
+   <ol class="steps">
+    <li>Double-click the zip to unpack the folder. Inside, double-click <b lang="ko">i30 PD 설치</b>.</li>
+    <li>If "Apple could not verify…" appears: <b class="btn">Done</b> → System Settings → Privacy &amp; Security, at the bottom <b class="btn">Open Anyway</b>. (macOS 14 and earlier: right-click the file → Open.)</li>
+    <li>A Terminal opens briefly, then the same installer window as on Windows. Pick <b lang="ko">정식</b> (stable), connect the cable and press <b class="btn" lang="ko">설치</b> (Install). A Mac with only USB-C needs an adapter.</li>
+   </ol>
+   <div>
+    <p class="ok">Green box (done) at the bottom of the window, My Apps on the car screen.</p>
+    <p class="note">Mac installers downloaded before 2026-11-29 need downloading again. If the window doesn't open, double-click <code>설치.command</code> in the <code>files</code> folder for the numbered menu; it does the same.</p>
+   </div>
+  </div>
+
+  <div class="pane two" id="p-linux" role="tabpanel" aria-labelledby="t-linux" hidden>
+   <div>
+    <p>From a terminal on Debian, Ubuntu or Raspberry Pi OS. You need <code>curl</code> (<code>sudo apt install curl</code>).</p>
+    <pre><code>unzip i30pd-installer-linux.zip -d i30pd &amp;&amp; cd i30pd &amp;&amp; bash install.sh</code></pre>
+   </div>
+   <p class="note">It fetches adb if missing (on a Raspberry Pi it offers <code>apt-get install adb</code>). If the car shows as <code>no permissions</code>, it asks whether to add a USB permission rule for the car only. After that, unplug and replug the cable.</p>
+  </div>
+  <label class="tick"><input type="checkbox" data-done="s3"> Installed</label>
+ </div>
+</section>
+
+<section class="band sec" id="s4">
+ <div class="wrap two">
+  <div>
+   <h2>4. Add a dashboard button to the home screen <span class="tag">car screen</span></h2>
+   <p class="sub">When the install finishes, My Apps is open on the car screen.</p>
+   <ol class="steps">
+    <li>In My Apps, press <b class="btn">Shortcut button</b>.</li>
+    <li>Choose <b class="btn">Button + notification</b> and press <b class="btn">Save</b>.</li>
+    <li>Go to the home screen.</li>
+   </ol>
+   <p class="ok">A small <b>[Dashboard]</b> button appears at the screen edge. Press it to open the dashboard.</p>
+   <p class="note">Drag the button with your finger to anywhere on the left or right edge. Keep it clear of the rear camera and the stock buttons. If My Apps is closed, open it from its notification in the pull-down notification shade.</p>
+   <label class="tick"><input type="checkbox" data-done="s4"> Button added</label>
+  </div>
+  <figure class="screen" aria-label="Dashboard button at the home screen edge">
+   <svg viewBox="0 0 640 300" role="img">
+    <rect width="640" height="300" rx="8" fill="#101a2b"/>
+    <rect x="24" y="24" width="300" height="252" rx="10" fill="#16233a"/>
+    <path d="M60 220 C120 120 220 170 290 70" stroke="#2f7cf6" stroke-width="6" fill="none" stroke-linecap="round" opacity=".7"/>
+    <text x="44" y="56" fill="#8fa3c2" font-size="16">Map</text>
+    <rect x="340" y="24" width="276" height="120" rx="10" fill="#16233a"/><text x="360" y="56" fill="#8fa3c2" font-size="16">Music</text>
+    <rect x="340" y="156" width="276" height="120" rx="10" fill="#16233a"/><text x="360" y="188" fill="#8fa3c2" font-size="16">Phone</text>
+    <rect x="566" y="110" width="74" height="72" rx="14" fill="#2f7cf6"/>
+    <path d="M582 156 a21 21 0 0 1 42 0" stroke="#fff" stroke-width="4" fill="none"/><path d="M603 156 l10 -12" stroke="#ffb020" stroke-width="4" stroke-linecap="round"/>
+    <text x="603" y="176" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">Dashboard</text>
+    <path d="M540 146 h-20" stroke="#ffb020" stroke-width="3" stroke-linecap="round"/><path d="M526 140 l-8 6 8 6" stroke="#ffb020" stroke-width="3" fill="none"/>
+   </svg>
+   <figcaption>Drawing shows where the button is, nothing more.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band sec" id="s5">
+ <div class="wrap two">
+  <div>
+   <h2>5. Finish</h2>
+   <ol class="steps">
+    <li>Unplug the cable. You don't need the laptop or phone any more.</li>
+    <li>Press the [Dashboard] button and check that numbers show. The engine has to be running for values.</li>
+    <li>Next time you start the car, USB debugging is off by itself and CarPlay works as usual.</li>
+   </ol>
+   <label class="tick"><input type="checkbox" data-done="s5"> Dashboard works</label>
+  </div>
+  <div class="card">
+   <h3>More to try <span class="tag">optional</span></h3>
+   <p style="margin-bottom:10px"><b>Open the dashboard with ☆</b>: My Apps → ☆ button → dashboard.</p>
+   <p style="margin-bottom:10px"><b>1-second start-up notice</b>: the PC installer's <span lang="ko">[4번: 10초 → 1초]</span> (No. 4: 10 s → 1 s). Before a head unit software update, always run <span lang="ko">[5번: 원래대로]</span> (No. 5: restore).</p>
+   <p><b>Font pack</b>: asked at the end of the install (about 13 MB, not added by default).</p>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="update">
+ <div class="wrap">
+  <h2>When a new version comes out</h2>
+  <p class="sub">Use whichever of the three suits you. Settings and records stay.</p>
+  <div class="three">
+   <div class="card"><h3>Installer again</h3><p>Steps 1 and 2 → connect → Install. Apps already on the same version are skipped.</p></div>
+   <div class="card"><h3>USB stick<span class="tag">no cable</span></h3><p>Make a stick with the PC installer's <span lang="ko">[USB 업데이트 메모리 만들기]</span> (make USB update stick), plug it in while parked and confirm the install on the car screen. No engineer mode needed.</p></div>
+   <div class="card"><h3>Phone app<span class="tag">optional</span></h3><p>With the phone app i30 Second Display linked to the car, the phone sends a new version over Bluetooth and the car installs it while parked.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="phone">
+ <div class="wrap two">
+  <div>
+   <h2>Phone app i30 Second Display <span class="tag">optional</span></h2>
+   <p>Link an Android phone to the car over Bluetooth to see the dashboard, drive logs and song lyrics on the phone and change settings from it. The dashboard works fine without it.</p>
+   <p><a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/seconddisplay.apk">Download seconddisplay.apk</a>. The phone installer app can install it too.</p>
+  </div>
+  <ol class="steps">
+   <li>Start the engine and turn on Bluetooth on the phone.</li>
+   <li>In the phone app's settings, <b class="btn">Connect to car</b> → the top entry <b>★ i30</b>, then allow it on the car screen.</li>
+   <li>On the car dashboard, Settings → DTC → <b>Phone link</b>, pick this phone. When the phone app says connected, you're done.</li>
+  </ol>
+ </div>
+</section>
+
+<section class="band sec" id="remove">
+ <div class="wrap two">
+  <div>
+   <h2>Remove (back to stock)</h2>
+   <h3>In the car, no laptop</h3>
+   <ol class="steps">
+    <li>In My Apps, scroll the settings on the right all the way down and press <b class="btn">Remove the dashboard apps</b>.</li>
+    <li>Press <b class="btn">Continue</b>, then <b>hold the red button for 3 seconds</b>. Letting go early cancels.</li>
+   </ol>
+   <h3>With the installer</h3>
+   <p>Steps 1 and 2 → connect → the installer's <b class="btn" lang="ko">삭제</b> (Remove).</p>
+  </div>
+  <div class="card" style="align-self:center">
+   <p style="margin-bottom:10px">The app doesn't change factory system files. Removing the two apps leaves the car as before, and the ☆ button goes back to its stock "none".</p>
+   <p>If you turned on the 1-second start-up notice, also run the PC installer's <span lang="ko">[5번: 원래대로]</span> (restore).</p>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="help">
+ <div class="wrap">
+  <h2>When it doesn't work</h2>
+  <p class="sub">It's almost always the cable or the step 2 input. Try these from the top.</p>
+  <div class="scroll">
+   <table class="stack">
+    <thead><tr><th>Problem</th><th>Try</th></tr></thead>
+    <tbody>
+     <tr><td>No engineer mode password box</td><td>Check you're on the Storage tab and tapping the bottom left of the content area (not the list). Go to another tab, come back and tap clearly again.</td></tr>
+     <tr><td>The installer can't find the car, just waits</td><td>① <b>If it's a C–C cable, use an A–A data cable.</b> ② Unplug and replug. ③ Send the three lines in step 2 again. ④ Try another USB port on the laptop.</td></tr>
+     <tr><td>"Unknown USB device (device descriptor request failed)"</td><td>Not a driver problem. Unplug, send the three step 2 lines again exactly (including the space), one at a time, then plug in. A typo has really been the cause before.</td></tr>
+     <tr><td>"Unknown device" in Device Manager</td><td>The installer helps you get Google's USB driver and opens Device Manager. The full steps are in the <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md#안-될-때">install guide</a> (Korean).</td></tr>
+     <tr><td>Installed, but every value is "—"</td><td>Check the engine is running. If it's still the same, report it with the diagnostic log below.</td></tr>
+     <tr><td>No [Dashboard] button</td><td>Save the shortcut button setting in My Apps again. If that doesn't help, open it from the My Apps notification.</td></tr>
+     <tr><td>The next day the laptop can't find the car</td><td>Normal. USB debugging turns off at every start. Do steps 1 and 2 again, or My Apps → USB debugging → ON.</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <h3>Still stuck</h3>
+  <p class="note">The installer's <b class="btn" lang="ko">진단 기록</b> (diagnostic log) reads only the car state and app logs and saves a file to the desktop (phone numbers, MAC addresses and the like are masked). Post that file and what happened (when, on which screen, what) to <a href="https://github.com/sung9155/i30-pd-dashboard/issues">Issues</a>. The phone installer app can send it directly with its send-log button.</p>
+ </div>
+</section>
+
+<section class="band sec" id="faq">
+ <div class="wrap two">
+  <div>
+   <h2>FAQ</h2>
+   <details><summary>Can it break my car?</summary><p>The app only reads car signals and doesn't change factory system files. Removing it leaves the car as before. It isn't an official app, though, so it may affect your warranty or service.</p></details>
+   <details><summary>Do CarPlay and Android Auto still work?</summary><p>Yes. USB debugging turns off when you restart the car and USB goes back to normal.</p></details>
+   <details><summary>Can I update the head unit software?</summary><p>Yes. If you turned on the 1-second start-up notice, run the PC installer's [No. 5: restore] before updating. If the dashboard is gone after the update, install it again.</p></details>
+   <details><summary>Stable or test?</summary><p>Stable has been checked in a real car. Test gets new features first but hasn't been checked in the car yet. Pick stable the first time. If you don't like test, install stable again.</p></details>
+   <details><summary>Can I install from an iPhone?</summary><p>No. Install from a Windows, Mac or Linux laptop or an Android phone. After that, use your iPhone with CarPlay as usual while driving.</p></details>
+   <details><summary>Is the app in English?</summary><p>Yes. The dashboard and My Apps follow the system language, or set it under Settings → Lang. · units. The stock head unit menus and the PC installer are in Korean; this page gives their meaning.</p></details>
+  </div>
+  <div>
+   <h2>Terms</h2>
+   <dl class="terms">
+    <dt>Engineer mode</dt><dd>A hidden service settings screen in the head unit</dd>
+    <dt>USB debugging</dt><dd>Lets a laptop put apps on the head unit over USB. Off after every start</dd>
+    <dt>Factory Test</dt><dd>A screen inside engineer mode. Sending three lines here turns on USB debugging</dd>
+    <dt>ADB</dt><dd>Google's tool for putting apps on Android devices from a laptop. The installer fetches it</dd>
+    <dt>APK</dt><dd>An Android app install file</dd>
+    <dt>My Apps</dt><dd>A small app installed with the dashboard. Handles the shortcut button, USB debugging and removal</dd>
+    <dt>OTG adapter</dt><dd>A small adapter that lets you plug USB devices into a phone</dd>
+   </dl>
+  </div>
+ </div>
+</section>
+
+<footer class="band sec">
+ <div class="wrap">
+  <span>Command-line steps and more detail (Korean): <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md">INSTALL.md</a></span>
+  <span><a href="details.en.html">Details</a> · <a href="https://github.com/sung9155/i30-pd-dashboard">Source</a> · <a href="https://github.com/sung9155/i30-pd-dashboard/releases">All releases</a> · <a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/test">Test build</a></span>
+ </div>
+</footer>
+
+<script>
+{
+ const tabs=[...document.querySelectorAll('[role=tab]')];
+ const show=id=>{for(const t of tabs){const on=t.id==='t-'+id;t.setAttribute('aria-selected',on);document.getElementById(t.getAttribute('aria-controls')).hidden=!on;}};
+ for(const t of tabs)t.addEventListener('click',()=>show(t.id.slice(2)));
+ const ua=navigator.userAgent;
+ const os=/Android/i.test(ua)?'phone':/Mac OS X/.test(ua)&&!/iPhone|iPad/.test(ua)?'mac':/Linux/.test(ua)&&!/CrOS/.test(ua)?'linux':'win';
+ show(os);
+ const dl=document.getElementById('dl'),pick=dl.querySelector('[data-os="'+os+'"]');
+ if(pick&&!pick.classList.contains('main')){dl.querySelector('.main').classList.remove('main');pick.classList.add('main');dl.prepend(pick);}
+ const msg=document.getElementById('copied');
+ document.getElementById('codes').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  try{await navigator.clipboard.writeText(b.dataset.copy);msg.textContent='"'+b.dataset.copy+'" copied. Type it in on the car screen.';}
+  catch(_){msg.textContent='This browser can\'t copy. Type it exactly as shown.';}
+ });
+ const KEY='i30-install-done';let done={};
+ try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){done={};}
+ const boxes=[...document.querySelectorAll('[data-done]')];
+ const paint=()=>{for(const li of document.querySelectorAll('#route li'))li.classList.toggle('done',!!done[li.dataset.step]);};
+ for(const b of boxes){b.checked=!!done[b.dataset.done];b.addEventListener('change',()=>{done[b.dataset.done]=b.checked;try{localStorage.setItem(KEY,JSON.stringify(done));}catch(_){}paint();});}
+ paint();
+}
+</script>
+</body>
+</html>

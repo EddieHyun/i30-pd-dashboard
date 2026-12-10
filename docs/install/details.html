@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>i30 PD 계기판 상세 보기</title>
+<meta name="description" content="i30 PD 계기판의 화면 · 설정 · '내 앱' · 폰 앱 · 설치기 · 저장 위치를 트리로 정리한 상세 보기">
+<link rel="alternate" hreflang="ko" href="details.html">
+<link rel="alternate" hreflang="en" href="details.en.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* Same tokens as index.html. IDEA: a map of the app; every menu is a branch you can open, the screenshot of that menu beside it. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e131b);--ink:light-dark(#121721,#e8edf4);--mute:light-dark(#566173,#9aa6b8);--line:light-dark(#d5dce6,#2a3648);--panel:light-dark(#f3f6fa,#151d29);--blue:#2f7cf6;--blue2:light-dark(#1d5fd0,#7fb0ff);--amber:#ffb020;--night:#0b1220;--glow:#9cc3ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+a{color:var(--blue2)}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.2;margin:0}
+h2{font-size:clamp(24px,3vw,30px);margin-bottom:6px}
+h3{font-size:17px;margin:20px 0 8px}
+p{margin:0 0 12px}
+code{font:600 .92em/1.4 ui-monospace,"Cascadia Mono",Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.band{padding-block:clamp(28px,4.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+.hero{background:radial-gradient(120% 90% at 85% 0%,#18325f 0,var(--night) 60%);color:#e9f0fb;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(28px,5vw,56px))}
+.hero a{color:var(--glow)}
+.hero h1{font-size:clamp(30px,4.6vw,46px);margin:8px 0 12px}
+.hero p{color:#c3cfe2;max-width:40em}
+.back{font-size:15px;text-decoration:none}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.toc a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid #3d5a8c;color:#dbe7fb;text-decoration:none;font-size:15px}
+.toc a:hover,.toc a:focus-visible{background:#1a2c4f;outline:none}
+.sec{border-top:1px solid var(--line)}
+.sub{color:var(--mute);margin-bottom:16px}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(22px,4vw,48px);align-items:start}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+button{font:600 14px/1 inherit;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.legend{font-size:14px;color:var(--mute);margin-bottom:14px}
+
+/* tree */
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tree ul{margin-left:9px;padding-left:18px;border-left:2px solid var(--line)}
+.tree li{position:relative;padding:3px 0}
+.tree ul>li::before{content:"";position:absolute;left:-18px;top:16px;width:13px;border-top:2px solid var(--line)}
+.tree ul>li:last-child::after{content:"";position:absolute;left:-21px;top:17px;bottom:0;width:4px;background:var(--panel)}
+.tree summary{cursor:pointer;list-style:none;display:inline-flex;align-items:baseline;gap:6px;padding:2px 4px 2px 0;border-radius:6px;min-height:28px}
+.tree summary::-webkit-details-marker{display:none}
+.tree summary::before{content:"";flex:none;width:0;height:0;border-left:7px solid var(--blue2);border-top:5px solid transparent;border-bottom:5px solid transparent;transform:translateY(-1px);transition:transform .15s}
+.tree details[open]>summary::before{transform:translateY(-1px) rotate(90deg)}
+.tree summary b,.tree li>b{font-weight:600}
+.tree>li>details>summary b{font-size:17px}
+.tree .d{color:var(--mute);font-size:14px;margin-left:6px}
+.tree .ico{display:inline-block;min-width:1.4em;text-align:center;color:var(--blue2);font-weight:700}
+.n{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:99px;background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue2);margin-left:4px}
+.t{display:inline-block;font-size:12px;font-weight:600;font-style:normal;padding:0 7px;border-radius:99px;background:color-mix(in srgb,var(--amber) 22%,transparent);color:light-dark(#8a5a00,#ffcf6b);margin-left:4px}
+.f{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:4px 6px;padding:2px 0}
+.chips span{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--bg)}
+
+/* pictures: car screens are 5:3, other pictures keep their own shape */
+.shots{display:grid;gap:16px}
+.shots figure{margin:0}
+.shots img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#000}
+.shots img.car{aspect-ratio:5/3;object-fit:cover}
+.shots figcaption{font-size:14px;color:var(--mute);padding:6px 2px 0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+footer{font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{font-size:15px}.tree{padding:12px 10px}.tree ul{padding-left:14px}.tree ul>li::before{left:-14px;width:10px}.tree ul>li:last-child::after{left:-17px}.tree .d{display:block;margin-left:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tree summary::before{transition:none}}
+.lang{font-size:14px;margin:0 0 14px;color:#aebbd0}.lang b{color:#fff}.lang span{margin:0 4px}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <p class="lang"><a class="back" href="index.html">← 소개 · 설치 안내로</a> <span>·</span> <b>한국어</b> · <a href="details.en.html" hreflang="en" lang="en">English</a></p>
+  <h1>상세 보기</h1>
+  <p>앱이 어떻게 나뉘어 있는지 나무(트리) 모양으로 정리했습니다. ▸ 를 누르면 펼쳐지고, 옆에는 그 메뉴의 실제 화면이 있습니다.</p>
+  <nav class="toc" aria-label="이 페이지 차례">
+   <a href="#map">한눈에</a><a href="#screens">계기판 화면</a><a href="#settings">설정</a><a href="#myapps">'내 앱'</a><a href="#phone">폰 앱</a><a href="#installer">설치기</a><a href="#files">파일 · 저장 위치</a>
+  </nav>
+ </div>
+</header>
+
+<section class="band" id="map">
+ <div class="wrap two">
+  <div>
+   <h2>한눈에</h2>
+   <p class="sub">무엇이 어디에 설치되고, 어떻게 이어지는지.</p>
+   <div class="tools"><button type="button" data-all="open">모두 펼치기</button><button type="button" data-all="close">모두 접기</button></div>
+   <p class="legend"><span class="n">숫자</span> 개수 · <i class="t">테스트 판</i> 정식이 아닌 test 사전 배포에만 있음</p>
+   <ul class="tree">
+    <li><details open><summary><b>i30 PD 계기판</b></summary>
+     <ul>
+      <li><details open><summary><b>차 (순정 내비)</b><span class="d">설치기로 한 번 넣으면 끝</span></summary>
+       <ul>
+        <li><a href="#screens"><b>계기판 앱</b></a><span class="d">화면 32가지 · 설정 · 플로팅 창</span></li>
+        <li><a href="#myapps"><b>'내 앱'</b></a><span class="d">홈의 [계기판] 버튼 · ☆ · MODE 버튼 · USB 업데이트 · 삭제</span></li>
+       </ul></details></li>
+      <li><details open><summary><b>PC (노트북)</b><span class="d">처음 설치 · 지우기 · 진단 기록</span></summary>
+       <ul><li><a href="#installer"><b>설치기</b></a><span class="d">Windows · 맥 · 리눅스</span></li><li><b>또는 휴대폰 설치 앱</b><span class="d">안드로이드 폰 + OTG 젠더</span></li></ul></details></li>
+      <li><details open><summary><b>안드로이드 폰 (선택)</b></summary>
+       <ul><li><a href="#phone"><b>i30 보조화면</b></a><span class="d">블루투스로 차와 연결: 계기판 · 기록 · 가사 · 업데이트</span></li></ul></details></li>
+      <li><details open><summary><b>USB 메모리 (선택)</b><span class="d">FAT32만</span></summary>
+       <ul><li><a href="#files"><b>i30-update</b></a><span class="d">다음 버전을 노트북 없이 설치</span></li><li><b>i30dashboard/fonts</b><span class="d">글꼴 팩</span></li></ul></details></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img class="car" src="img/1_overview.png" loading="lazy" width="800" height="480" alt="계기판 앱의 전체 조망 화면"><figcaption>계기판 앱 (전체 조망 화면)</figcaption></figure>
+   <figure><img src="img/myapps_home.png" loading="lazy" width="800" height="456" alt="'내 앱' 첫 화면"><figcaption>'내 앱'</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="screens">
+ <div class="wrap two">
+  <div>
+   <h2>계기판 앱 · 화면</h2>
+   <p class="sub">위쪽 바에서 화면을 고르고, 설정 → 화면에서 순서와 즐겨찾기를 정합니다.</p>
+   <ul class="tree">
+    <li><details open><summary><b>상단 바</b></summary>
+     <ul>
+      <li><b>시계</b></li>
+      <li><b>즐겨찾기 탭</b><span class="d">★ 표시한 화면만 위쪽에 나란히</span></li>
+      <li><span class="ico">▦</span><b>화면 목록</b><span class="d">모든 화면을 바둑판으로, 눌러서 바로 이동</span></li>
+      <li><span class="ico">⚙</span><b>설정</b><span class="d"><a href="#settings">아래 설정 트리</a></span></li>
+      <li><span class="ico">⌂</span><b>집</b><span class="d">순정 홈으로 (계기판은 뒤에서 계속)</span></li>
+     </ul></details></li>
+    <li><details open><summary><b>화면</b><span class="n">32</span></summary>
+     <ul>
+      <li><details open><summary><b>값 보기</b><span class="n">4</span></summary>
+       <ul>
+        <li><b>전체 조망</b><span class="d">모든 값 한눈에</span></li>
+        <li><b>게이지</b><span class="d">고른 값 게이지</span></li>
+        <li><b>그래프</b><span class="d">시간 그래프</span></li>
+        <li><b>정비</b><span class="d">소모품 · 교환 주기</span></li>
+       </ul></details></li>
+      <li><details open><summary><b>달리기 · 측정</b><span class="n">7</span></summary>
+       <ul>
+        <li><b>F1</b><span class="d">F1 스타일 계기판</span></li>
+        <li><b>퍼포먼스</b><span class="d">랩 타이머</span></li>
+        <li><b>레이스</b><span class="d">변속 표시 · 음악</span></li>
+        <li><b>기록</b><span class="d">주행 기록 · 제로백 · 구간 가속</span></li>
+        <li><b>드래그</b><span class="d">드래그 출발 트리</span></li>
+        <li><b>서킷</b><span class="d">GPS 랩 타이머 · 국내 서킷 6곳</span></li>
+        <li><b>G 원</b><span class="d">마찰원</span></li>
+       </ul></details></li>
+      <li><details open><summary><b>계기판 모양</b><span class="n">11</span></summary>
+       <ul>
+        <li><b>클래식</b><span class="d">계단 회전 곡선</span></li>
+        <li><b>아날로그</b><span class="d">크롬 원형 바늘</span></li>
+        <li><b>람다</b><span class="d">Λ RPM · 속도계, 수동 다운시프트 안내</span></li>
+        <li><b>RPM</b><span class="d">원형 RPM · 다운시프트</span></li>
+        <li><b>엔진</b><span class="d">비행기 엔진 계기판</span></li>
+        <li><b>야간</b><span class="d">야간 미니멀</span></li>
+        <li><b>HUD</b><span class="d">전투기 HUD</span></li>
+        <li><b>80년대</b><span class="d">80년대 디지털</span></li>
+        <li><b>레트로</b><span class="d">주황 LCD</span></li>
+        <li><b>레트로 8종</b><span class="d">80년대 · 좌우를 눌러 바꾸기</span></li>
+        <li><b>랠리</b><span class="d">흰 네모 숫자</span></li>
+       </ul></details></li>
+      <li><details open><summary><b>재미</b><span class="n">10</span></summary>
+       <ul>
+        <li><b>쇼</b><span class="d">쇼 화면</span></li>
+        <li><b>택시</b><span class="d">택시 미터기 (지역 요금표)</span></li>
+        <li><b>에코</b><span class="d">연비 · 연료비</span></li>
+        <li><b>8비트</b><span class="d">8비트 게임</span></li>
+        <li><b>아케이드</b><span class="d">8비트 추격 시점 · 정차 중 미니 게임</span></li>
+        <li><b>카세트</b><span class="d">카세트 데크</span></li>
+        <li><b>워프</b><span class="d">우주선 워프</span></li>
+        <li><b>신스웨이브</b><span class="d">사이버펑크 네온</span></li>
+        <li><b>내 차</b><span class="d">3D 모델 · 램프 · 핸들 연동</span></li>
+        <li><b>네온 드라이브</b><span class="d">도트 드라이브 화면</span></li>
+       </ul></details></li>
+      <li><details><summary><b>테스트 판에만</b><i class="t">테스트 판</i></summary>
+       <ul>
+        <li><b>출력 · 토크</b><span class="d">이 차가 낸 값으로 배우는 곡선</span></li>
+        <li><b>음악</b><span class="d">앨범 아트 · 가사 (폰 앱 필요)</span></li>
+       </ul></details></li>
+     </ul></details></li>
+    <li><details><summary><b>화면 안에서</b></summary>
+     <ul>
+      <li><b>칸 누르기</b><span class="d">숫자 · 막대 · 원호 등 모양 바꾸기 (화면마다 다름)</span></li>
+      <li><b>칸 길게 누르기</b><span class="d">그 칸에 보일 값 고르기</span></li>
+      <li><b>플로팅 창</b><span class="d">순정 지도 · 카플레이 위 작은 창, 설정 → 플로팅</span></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img class="car" src="img/9_settings_screens.png" loading="lazy" width="800" height="480" alt="설정의 화면 목록: 즐겨찾기 별과 순서 버튼"><figcaption>설정 → 화면: ★ 즐겨찾기, 사용, 순서 버튼</figcaption></figure>
+   <div class="pair">
+    <figure><img class="car" src="img/4c_race.png" loading="lazy" width="800" height="480" alt="레이스 화면"><figcaption>레이스</figcaption></figure>
+    <figure><img class="car" src="img/9t_cluster_analog.png" loading="lazy" width="800" height="480" alt="아날로그 화면"><figcaption>아날로그</figcaption></figure>
+    <figure><img class="car" src="img/9d_cluster_taxi.png" loading="lazy" width="800" height="480" alt="택시 화면"><figcaption>택시</figcaption></figure>
+    <figure><img class="car" src="img/9v_retro8_style0.png" loading="lazy" width="800" height="480" alt="레트로 8종 화면"><figcaption>레트로 8종</figcaption></figure>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="settings">
+ <div class="wrap two">
+  <div>
+   <h2>계기판 앱 · 설정 (⚙)</h2>
+   <p class="sub">왼쪽 탭 12개가 네 묶음으로 나뉘어 있고, 맨 아래 [완료]로 닫습니다.</p>
+   <ul class="tree">
+    <li><details open><summary><b>⚙ 설정</b></summary>
+     <ul>
+      <li><details open><summary><b>화면 · 주행 모드 · 플로팅</b></summary>
+       <ul>
+        <li><details><summary><b>화면</b></summary>
+         <ul>
+          <li><b>화면마다 한 줄</b><span class="d">미리보기 · 이름 · 설명</span></li>
+          <li><b>★</b><span class="d">즐겨찾기 = 상단 바에 표시</span></li>
+          <li><b>사용</b><span class="d">끄면 목록에서 숨김</span></li>
+          <li><b>⤒ ▲ ▼</b><span class="d">맨 위로 · 위로 · 아래로</span></li>
+          <li><b>☰ 끌기</b><span class="d">잡고 끌어서 순서 바꾸기</span></li>
+         </ul></details></li>
+        <li><details><summary><b>주행 모드</b></summary>
+         <ul>
+          <li><b>모드 색</b><span class="d">ECO 초록 · SPORT 주황</span></li>
+          <li><b>모드 화면</b><span class="d">모드를 바꾸면 아래 고른 화면으로</span></li>
+          <li><b>SPORT</b><span class="d">눌러서 화면 고르기</span></li>
+          <li><b>ECO</b><span class="d">눌러서 화면 고르기</span></li>
+          <li><b>NORMAL</b><span class="d">눌러서 화면 고르기 (기본: 원래 화면)</span></li>
+          <li><b>길안내 띠</b><i class="t">테스트 판</i><span class="d">순정 내비 안내 중 모든 화면 위</span></li>
+          <li><b>파워 밴드 · RPM 바 토크</b><i class="t">테스트 판</i></li>
+          <li><b>가사 글씨 · 음악 화면 색</b><i class="t">테스트 판</i></li>
+         </ul></details></li>
+        <li><details><summary><b>플로팅</b></summary>
+         <ul>
+          <li><b>켜기</b></li>
+          <li><b>모양</b><span class="n">19</span><span class="d">카드 · 가로 띠 · 세로 띠 · 캡슐 …</span></li>
+          <li><b>칸 수</b><span class="d">1 · 2 · 4</span></li>
+          <li><b>크기</b><span class="d">배율 80~150 %</span></li>
+          <li><b>색감</b><span class="d">계기판 따라 · 자동 · 낮 · 밤 · 낮 화이트 · 밤 기본</span></li>
+          <li><b>투명도</b></li>
+          <li><b>칸 값</b><span class="d">칸마다 보일 값</span></li>
+          <li><b>음악 띠</b></li>
+          <li><b>'내 앱' 버튼 숨김</b></li>
+         </ul></details></li>
+       </ul></details></li>
+      <li><details open><summary><b>테마 · 차량 색 · 언어 · 글꼴</b></summary>
+       <ul>
+        <li><details><summary><b>테마</b><span class="n">21</span></summary>
+         <ul><li><div class="chips"><span>N</span><span>레드</span><span>와인</span><span>코퍼</span><span>앰버</span><span>샴페인</span><span>네이비</span><span>람보</span><span>그린</span><span>세이지</span><span>에메랄드</span><span>틸</span><span>네온</span><span>아이스</span><span>그라파이트</span><span>BMW</span><span>나이트</span><span>퍼플</span><span>마젠타</span><span>로즈</span><span>모노</span></div></li></ul></details></li>
+        <li><b>차량 색</b><span class="n">14</span><span class="d">내 차 3D 등에 쓰는 차 색</span></li>
+        <li><details><summary><b>언어 · 단위</b></summary>
+         <ul>
+          <li><b>언어</b><span class="d">시스템 · 한국어 · English</span></li>
+          <li><b>실제 속도로 표시</b><span class="d">GPS로 잰 보정 (기본 끔)</span></li>
+          <li><b>속도 GPS 보정 값 초기화</b></li>
+          <li><b>토크 단위</b><span class="d">N·m · kgf·m · lb·ft</span></li>
+          <li><b>RPM 숫자 단위</b></li>
+          <li><b>상단 바 로고</b><span class="d">끔 · i30 PD · N</span></li>
+          <li><b>앱 버전 · 업데이트 내역</b><span class="d">최근 5개 버전</span></li>
+         </ul></details></li>
+        <li><b>글꼴</b><span class="d">글꼴 목록 · '글꼴 팩 필요' 8종은 팩을 넣은 뒤</span></li>
+       </ul></details></li>
+      <li><details open><summary><b>RPM · 엔진 사운드 · 효과음</b></summary>
+       <ul>
+        <li><details><summary><b>RPM</b></summary>
+         <ul>
+          <li><b>변속 목표</b><span class="d">레이스 SHIFT ▲ · F1 LED</span></li>
+          <li><b>레드라인</b><span class="d">SHIFT 경고 · 빨간 구간</span></li>
+          <li><b>변속 알림음</b><span class="d">끔 · 계기판 · 항상(플로팅 창에서도)</span></li>
+          <li><b>알림음 종류</b><span class="n">25</span><span class="d">삐빅 · 삑 · 상승 3음 · 레이스 버저 …</span></li>
+          <li><b>알림음 음량</b></li>
+          <li><b>맞춤 소리 화면</b><span class="d">람다 · RPM / + 레이스 · F1 · 퍼포먼스 / 모든 화면</span></li>
+          <li><b>1 · 2 · 3단 아래 맞춤 소리</b><span class="d">다운시프트 RPM에 맞을 때</span></li>
+          <li><b>냉간 한계 · 냉간 RPM</b><span class="d">엔진이 식었을 때 변속 목표</span></li>
+         </ul></details></li>
+        <li><details><summary><b>엔진 사운드</b><span class="d">기본 꺼짐</span></summary>
+         <ul>
+          <li><b>엔진 사운드</b><span class="d">끔 · 계기판 · 항상(플로팅 창에서도)</span></li>
+          <li><b>출력 경로</b><span class="d">알림 채널 · 앞 스피커 외 3가지</span></li>
+          <li><b>엔진</b><span class="d">1.6 터보 4기통 · 직렬 6기통 터보 · V6 트윈터보 · V8 …</span></li>
+          <li><b>배기</b><span class="d">순정 · 스포츠 머플러 · 중통 제거 · 풀 배기 · 팝앤뱅</span></li>
+          <li><b>음량 · 엔진음</b></li>
+          <li><b>팝 · 터보 · 블로오프 · 리미터 …</b><span class="d">소리별 세부 조절</span></li>
+          <li><b>안내 때 양보</b><span class="d">끔 · 줄이기 · 멈추기</span></li>
+          <li><b>속도 따라 키우기</b><span class="d">끔 · 약 · 중 · 강</span></li>
+          <li><b>REV 미리 듣기</b><span class="d">정차 중 누르고 있으면 가상 가속</span></li>
+         </ul></details></li>
+        <li><details><summary><b>효과음</b></summary>
+         <ul>
+          <li><b>카세트 찰칵 소리</b></li>
+          <li><b>에코 동전 소리</b></li>
+          <li><b>과속 차임</b><span class="d">정한 속도를 넘는 동안 반복</span></li>
+          <li><b>차임 소리</b></li>
+          <li><b>효과음 음량</b></li>
+         </ul></details></li>
+       </ul></details></li>
+      <li><details open><summary><b>내비 · 진단</b></summary>
+       <ul>
+        <li><details><summary><b>내비</b><i class="t">테스트 판</i></summary>
+         <ul>
+          <li><b>내비 패치</b><span class="d">상태 · 설치</span></li>
+          <li><b>원래대로</b><span class="d">순정 내비 업데이트 전에 먼저</span></li>
+          <li><b>알림 (OSD)</b><span class="d">과속카메라 등을 계기판 모양으로</span></li>
+          <li><b>회전 (HUD)</b><span class="d">다음 회전 카드</span></li>
+          <li><b>투명도</b><span class="d">불투명 · 진하게 · 보통 · 연하게</span></li>
+         </ul></details></li>
+        <li><details><summary><b>진단</b></summary>
+         <ul>
+          <li><b>고장코드 읽기</b><span class="d">엔진 · 변속기 · 제동 · 조향 · 에어백 · 바디 (읽기만)</span></li>
+          <li><b>상태 줄</b><span class="d">차 · 앱 연결 상태</span></li>
+          <li><b>'내 앱' 열기</b></li>
+          <li><b>폰 연결</b><span class="d">i30 보조화면</span></li>
+          <li><b>USB 디버깅</b></li>
+          <li><b>시동 때 USB 디버깅 켜기</b><span class="d">PC 연결용</span></li>
+          <li><b>시험 기록 지우기</b><span class="d">설정 · 기록 · 백업은 그대로</span></li>
+          <li><b>설정 백업 (USB)</b><span class="d">내보내기 · 가져오기</span></li>
+          <li><b>출력 · 토크 곡선 · 기록 지우기</b><i class="t">테스트 판</i></li>
+         </ul></details></li>
+       </ul></details></li>
+      <li><b>완료</b><span class="d">저장하고 닫기</span></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img class="car" src="img/9_settings_mode_on.png" loading="lazy" width="800" height="480" alt="설정의 주행 모드 탭"><figcaption>주행 모드</figcaption></figure>
+   <figure><img class="car" src="img/9_settings_rpm_beep.png" loading="lazy" width="800" height="480" alt="설정의 RPM 탭"><figcaption>RPM</figcaption></figure>
+   <div class="pair">
+    <figure><img class="car" src="img/9_settings_sound.png" loading="lazy" width="800" height="480" alt="설정의 엔진 사운드 탭"><figcaption>엔진 사운드</figcaption></figure>
+    <figure><img class="car" src="img/9_settings_fx.png" loading="lazy" width="800" height="480" alt="설정의 효과음 탭"><figcaption>효과음</figcaption></figure>
+   </div>
+   <figure><img class="car" src="img/9_settings_float_on.png" loading="lazy" width="800" height="480" alt="설정의 플로팅 탭"><figcaption>플로팅</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="myapps">
+ <div class="wrap two">
+  <div>
+   <h2>'내 앱'</h2>
+   <p class="sub">계기판과 함께 설치되는 작은 앱. 계기판 설정 → 진단 → '내 앱' 열기로도 들어갑니다.</p>
+   <ul class="tree">
+    <li><details open><summary><b>'내 앱'</b></summary>
+     <ul>
+      <li><b>계기판 열기</b></li>
+      <li><b>바로가기 버튼</b><span class="d">[버튼 + 알림] → [저장]: 홈 가장자리 [계기판] 버튼</span></li>
+      <li><b>☆ 버튼 → 계기판</b><span class="d">계기판에서는 ☆ 원래 기능</span></li>
+      <li><b>MODE 버튼 → 계기판 ↔ 고른 앱</b><span class="d">MODE 길게 → '내 앱'</span></li>
+      <li><b>USB 디버깅 켜기 · 끄기</b></li>
+      <li><b>USB 업데이트</b><span class="d">i30-update 가 든 USB 메모리를 꽂으면 설치를 물음</span></li>
+      <li><b>계기판 앱 삭제</b><span class="d">PC 없이 차에서 지우기</span></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img src="img/myapps_home.png" loading="lazy" width="800" height="456" alt="'내 앱' 화면"><figcaption>'내 앱' (에뮬레이터 화면)</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="phone">
+ <div class="wrap two">
+  <div>
+   <h2>폰 앱 · i30 보조화면 (선택)</h2>
+   <p class="sub">안드로이드 폰용. 블루투스로 차와 이어집니다. 자주 바뀌는 앱이라 이름이 조금 다를 수 있습니다.</p>
+   <ul class="tree">
+    <li><details open><summary><b>i30 보조화면</b></summary>
+     <ul>
+      <li><details open><summary><b>계기판</b></summary>
+       <ul>
+        <li><b>게이지 · 그래프 · 네온 드라이브 · 내 차 3D</b></li>
+        <li><b>☷ 다른 화면</b><span class="d">차 화면을 폰으로 보기 · 길게 눌러 추가</span></li>
+        <li><b>텔레메트리</b><i class="t">테스트 판</i></li>
+       </ul></details></li>
+      <li><b>주행 기록 · 재생</b><span class="d">기록한 주행을 막대로 끌어 다시 보기</span></li>
+      <li><b>음악 가사</b><span class="d">차에서 나오는 곡의 가사를 찾아 차로 보냄</span></li>
+      <li><details open><summary><b>설정</b></summary>
+       <ul>
+        <li><details open><summary><b>연결 · 기록</b></summary><ul><li><b>차에 연결</b></li><li><b>문제 알리기</b></li></ul></details></li>
+        <li><details open><summary><b>업데이트</b></summary>
+         <ul>
+          <li><b>차 앱 업데이트</b><span class="d">새 버전 확인 → 차량으로 설치 파일 보내기</span></li>
+          <li><b>차 채널 · 폰 앱 채널</b><span class="d">정식 · 테스트</span></li>
+         </ul></details></li>
+        <li><b>테마</b></li>
+        <li><b>업데이트 내역 · 앱 정보</b></li>
+       </ul></details></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img class="car" src="img/neon_drive.png" loading="lazy" width="800" height="480" alt="네온 드라이브 화면"><figcaption>네온 드라이브 (차 화면, 폰에서도 같은 화면)</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="installer">
+ <div class="wrap two">
+  <div>
+   <h2>설치기 (PC)</h2>
+   <p class="sub">ZIP을 풀면 나오는 것과 창의 단추. <code>files</code> 폴더는 열 필요가 없습니다.</p>
+   <ul class="tree">
+    <li><details open><summary><b class="f">i30pd-installer-windows.zip</b></summary>
+     <ul>
+      <li><b class="f">i30 PD 설치</b><span class="d">더블클릭 = 창 설치기</span></li>
+      <li><b class="f">install.ps1 · 설치.cmd</b><span class="d">예전 설치기 업데이트용, 처음 열면 저절로 지워짐</span></li>
+      <li><details><summary><b class="f">files/</b><span class="d">설치기가 쓰는 파일</span></summary>
+       <ul>
+        <li><b class="f">설치.cmd</b><span class="d">번호 메뉴 (창 단추와 같은 일)</span></li>
+        <li><b class="f">삭제.cmd</b></li>
+        <li><b class="f">진단기록.cmd</b></li>
+        <li><b class="f">install.ps1 · gui.ps1</b></li>
+        <li><b class="f">알수없는장치_해결.pdf</b><span class="d">드라이버가 안 붙을 때</span></li>
+       </ul></details></li>
+     </ul></details></li>
+    <li><details><summary><b class="f">i30pd-installer-mac.zip</b></summary>
+     <ul>
+      <li><b class="f">i30 PD 설치.command</b><span class="d">처음 열면 옆에 <code>i30 PD 설치.app</code>을 만듦</span></li>
+      <li><details><summary><b class="f">files/</b></summary>
+       <ul><li><b class="f">설치.command</b></li><li><b class="f">삭제.command</b></li><li><b class="f">진단기록.command</b></li><li><b class="f">gui.js</b></li></ul></details></li>
+     </ul></details></li>
+    <li><details><summary><b class="f">i30pd-installer-linux.zip</b></summary>
+     <ul><li><b class="f">install.sh</b></li><li><b class="f">uninstall.sh</b></li><li><b class="f">diag.sh</b></li></ul></details></li>
+    <li><details open><summary><b>창 설치기의 단추</b></summary>
+     <ul>
+      <li><b>받을 버전</b><span class="d">정식 · 테스트</span></li>
+      <li><b>설치</b><span class="d">계기판 + '내 앱'</span></li>
+      <li><b>삭제</b></li>
+      <li><b>진단 기록</b><span class="d">문제 생겼을 때 기록 모으기</span></li>
+      <li><b>4번: 10초 → 1초</b><span class="d">시동 안내 화면 짧게 (선택)</span></li>
+      <li><b>5번: 원래대로</b></li>
+      <li><b>USB 업데이트 메모리 만들기</b><span class="d">6번 · FAT32</span></li>
+      <li><b>계기판 띄우기 · 내 앱 띄우기</b><span class="d">7 · 8번, 아이콘이 사라졌을 때</span></li>
+      <li><b>업데이트</b><span class="d">새 설치기가 나왔을 때만 보임</span></li>
+     </ul></details></li>
+   </ul>
+  </div>
+  <div class="shots">
+   <figure><img src="img/installer_window.png" loading="lazy" width="756" height="625" alt="Windows 창 설치기"><figcaption>Windows 창 설치기</figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band sec" id="files">
+ <div class="wrap two">
+  <div>
+   <h2>파일 · 저장 위치</h2>
+   <p class="sub">릴리스에서 받는 파일과, 앱이 쓰는 폴더.</p>
+   <ul class="tree">
+    <li><details open><summary><b>릴리스 파일</b><span class="d">GitHub Releases</span></summary>
+     <ul>
+      <li><b class="f">i30pd-installer-*.zip</b><span class="d">위 설치기 3종</span></li>
+      <li><b>APK 2개</b><span class="d">계기판 · '내 앱' (설치기가 알아서 받음)</span></li>
+      <li><b class="f">i30-usb-update.zip</b><span class="d">USB 업데이트 묶음</span></li>
+      <li><b class="f">i30pd-fonts.zip</b><span class="d">글꼴 팩 8종, 약 13 MB (선택)</span></li>
+     </ul></details></li>
+    <li><details open><summary><b>차 (내비 저장공간)</b></summary>
+     <ul>
+      <li><details open><summary><b class="f">i30dashboard/</b></summary>
+       <ul>
+        <li><b class="f">settings.txt</b><span class="d">설정 백업, 다시 설치하면 되돌릴지 물음</span></li>
+        <li><b class="f">fonts/</b><span class="d">글꼴 팩</span></li>
+       </ul></details></li>
+     </ul></details></li>
+    <li><details open><summary><b>USB 메모리</b><span class="d">FAT32</span></summary>
+     <ul>
+      <li><b class="f">i30-update/</b><span class="d">설치기 6번이 만듦, 꽂으면 '내 앱'이 설치를 물음</span></li>
+      <li><b class="f">i30dashboard/fonts/</b><span class="d">글꼴 팩 (선택)</span></li>
+      <li><b class="f">i30pd_settings.json</b><span class="d">설정 → 진단 → 설정 백업 (USB)</span></li>
+     </ul></details></li>
+    <li><details><summary><b>PC 설치기 기록</b></summary>
+     <ul>
+      <li><b>맥</b><span class="d f">~/Library/Logs/i30pd-installer/</span></li>
+      <li><b>리눅스</b><span class="d f">~/.local/state/i30pd-installer/</span></li>
+     </ul></details></li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<footer class="band sec">
+ <div class="wrap">
+  <span><a href="index.html">← 소개 · 설치 안내</a></span>
+  <span><a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md">INSTALL.md</a> · <a href="https://github.com/sung9155/i30-pd-dashboard">소스</a> · <a href="https://github.com/sung9155/i30-pd-dashboard/releases">모든 릴리스</a></span>
+ </div>
+</footer>
+
+<script>
+for(const b of document.querySelectorAll('[data-all]'))b.addEventListener('click',()=>{const o=b.dataset.all==='open';for(const d of document.querySelectorAll('.tree details'))d.open=o;});
+</script>
+</body>
+</html>
