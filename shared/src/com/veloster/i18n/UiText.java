@@ -273,6 +273,7 @@ public final class UiText {
         EN.put("i30 PD 포팅","i30 PD port");
         EN.put("i30 보조화면","i30 Second Display");
         EN.put("i30 보조화면 기록","i30 Second Display record");
+        EN.put("i30 보조화면 사용 화면","i30 Second Display screens");
         EN.put("i30 보조화면 업데이트","i30 Second Display update");
         EN.put("i30 보조화면 페이지","i30 Second Display page");
         EN.put("i30 켜짐","i30 on");
@@ -676,6 +677,8 @@ public final class UiText {
         EN.put("노킹 센서 값은 버스에 없어","No knock-sensor value on the bus:");
         EN.put("누르고 있기","Hold");
         EN.put("누르기","Tap");
+        EN.put("누르기: 보기 · 길게: 올리기","Tap: view · Hold: put in use");
+        EN.put("누르기: 올리기","Tap: put in use");
         EN.put("누르기: 이동 · 길게: 편집","Tap: go · Hold: edit");
         EN.put("누르기: 페이지로 추가","Tap: add as page");
         EN.put("누르면 닫기 · 순정 내비 안내","Tap to close · stock navigation guidance");
@@ -904,7 +907,9 @@ public final class UiText {
         EN.put("맑은 차임","Clear chime");
         EN.put("맑음","Clear");
         EN.put("맞춤 소리 화면","Match-sound screens");
+        EN.put("맨 뒤","Last");
         EN.put("맨 아래 칸","Last cell");
+        EN.put("맨 앞","First");
         EN.put("멈추면 다음 운행 준비","Stop to ready the next trip");
         EN.put("멈춤","Stop");
         EN.put("메모리 오류","Memory error");
@@ -956,6 +961,10 @@ public final class UiText {
         EN.put("미리보기 열기 실패","Could not open the preview");
         EN.put("미사용","Off");
         EN.put("미사용 · 상단 바와 목록에 안 나옴","Not in use · not on the bar or the list");
+        EN.put("미사용 화면","Unused");
+        EN.put("미사용에 안 남음 · 되돌릴 수 없음","Not kept in unused · cannot be undone");
+        EN.put("미사용으로","To unused");
+        EN.put("미사용으로 놓기","Drop here: unused");
         EN.put("바꾸는 것\n· 순정 내비 앱(com.mnsoft.navi)을 이 차에서 고쳐 업데이트로 설치\n· /system 원본은 그대로 · 내비 데이터 먼저 백업\n· 설치 중 내비 잠시 재시작 · 1~2분","What changes\n· The stock navi app (com.mnsoft.navi) patched in this car, installed as an update\n· /system original untouched · navi data backed up first\n· Navi restarts briefly · 1-2 min");
         EN.put("바꾼 값 · 받은 값으로 그림","Your changes · drawn with live values");
         EN.put("바꾼 값으로 폰에서 재생","Plays on the phone with your changes");
@@ -1173,6 +1182,7 @@ public final class UiText {
         EN.put("비행기 엔진 계기판","Airliner engine display");
         EN.put("비활성화됨","Deactivated");
         EN.put("빈 곳","Empty spot");
+        EN.put("빈 칸 배치","Blank tile layout");
         EN.put("빈 페이지","Blank page");
         EN.put("빈차","Vacant");
         EN.put("빠른 반응","Fast response");
@@ -1194,6 +1204,12 @@ public final class UiText {
         EN.put("사용 안 함","Off");
         EN.put("사용 안 함 / Off","Off");
         EN.put("사용 연료","Fuel used");
+        EN.put("사용 화면","In use");
+        EN.put("사용 화면 1개 이상 필요","At least one screen in use");
+        EN.put("사용 화면 내보내기","Export screens");
+        EN.put("사용 화면 초기화","Reset screens in use");
+        EN.put("사용 화면 편집","Edit in use");
+        EN.put("사용 화면 형식 오류","Not a screens file");
         EN.put("사운드","Sound");
         EN.put("사이버펑크 네온","Cyberpunk neon");
         EN.put("삭제","Delete");
@@ -1244,6 +1260,7 @@ public final class UiText {
         EN.put("새 버전 확인","Check for updates");
         EN.put("새 업데이트","New update");
         EN.put("새 페이지","New page");
+        EN.put("새 화면","New screen");
         EN.put("새로 시작","Start fresh");
         EN.put("새로고침","Refresh");
         EN.put("새로고침 → 글꼴 찾기","Refresh → find fonts");
@@ -1734,6 +1751,7 @@ public final class UiText {
         EN.put("오후","PM");
         EN.put("옥타브 위로","Up an octave");
         EN.put("온도","Temperatures");
+        EN.put("올릴 자리","Where");
         EN.put("올림 변속 순간 크랙 · 0 %면 끔","A crack as you shift up · 0 % = off");
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
@@ -1881,6 +1899,7 @@ public final class UiText {
         EN.put("이 폰 테마","Phone theme");
         EN.put("이 항목 교환 기록 지우기","Clear this item's records");
         EN.put("이 헤드유닛용 아님 · i30 PD용 파일 필요","Not for this head unit · get the i30 PD file");
+        EN.put("이 화면으로 이동","Go to this screen");
         EN.put("이동","Move");
         EN.put("이름","Name");
         EN.put("이름 바꾸기","Rename");
@@ -2226,6 +2245,7 @@ public final class UiText {
         EN.put("지금 주행거리보다 큼","More than the current odometer");
         EN.put("지금 차","Car now");
         EN.put("지금 챙길 것","Due now");
+        EN.put("지금 화면 다음","After this screen");
         EN.put("지금 확인","Check now");
         EN.put("지금은 연료를 안 씁니다","No fuel being used");
         EN.put("지난","Last");
@@ -2438,6 +2458,7 @@ public final class UiText {
         EN.put("칸 구성","Tiles");
         EN.put("칸 막대","Segments");
         EN.put("칸 배치","Tile layout");
+        EN.put("칸 배치 삭제","Delete tile layout");
         EN.put("칸 삭제","Delete tile");
         EN.put("칸 수","Cells");
         EN.put("칸 추가","Add tile");
@@ -2461,6 +2482,7 @@ public final class UiText {
         EN.put("켜기","Enable");
         EN.put("켜지면 대기","waits when on");
         EN.put("켜짐 (짧게 누르면 계기판)","On (short press opens the dashboard)");
+        EN.put("켠 사용 화면 1개 이상 필요","At least one screen on");
         EN.put("켠 페이지 1개 이상 필요","At least one page on");
         EN.put("켬","On");
         EN.put("켬 (☆ 원래 기능 없음)","On (☆ had no function)");

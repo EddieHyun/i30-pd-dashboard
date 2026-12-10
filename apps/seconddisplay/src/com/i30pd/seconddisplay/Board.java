@@ -68,14 +68,14 @@ final class Board extends View {
                 else if(listOpen&&listEdit){float gy=y-bar();int i=PageGrid.hit(x,gy),n=Board.this.a.list().size();
                     if(PageGrid.doneAt(x,gy))listEdit=false;
                     else if(i>=0&&i<n){if(PageGrid.markAt(i,x,gy))Board.this.a.togglePage(i);else Board.this.a.pageActions(i);}   // the mark: 켬 · 끔; the rest: the page's menu (이름 · 화면 · 삭제)
-                    else if(i==n)Board.this.a.pagesMenu();else if(i>n&&i-n-1<others.size())addOther(i-n-1);}
+                    else if(i==n)Board.this.a.pagesMenu();else if(i>n&&i-n-1<others.size())Board.this.a.raise(others.get(i-n-1));}   // 미사용: where to put it
                 else if(listOpen){int i=PageGrid.hit(x,y-bar()),n=Board.this.a.list().size();listOpen=false;
                     if(i==n)Board.this.a.pagesMenu();else if(i>=0&&i<n)Board.this.a.go(i);else if(i>n&&i-n-1<others.size())Board.this.a.peek(others.get(i-n-1));}   // 다른 화면: shown at once
                 else if(!reportTap(x,y))taxiTap(x,y);
                 invalidate();return true;}
             @Override public void onLongPress(MotionEvent e){
                 if(listOpen){int i=PageGrid.hit(e.getX(),e.getY()-bar()),n=Board.this.a.list().size();
-                    if(i>n&&i-n-1<others.size()){if(!listEdit)listOpen=false;addOther(i-n-1);}   // 다른 화면: hold = 페이지로 추가 (at the end, the saved order kept)
+                    if(i>n&&i-n-1<others.size())Board.this.a.raise(others.get(i-n-1));   // 미사용: hold = 올리기, a window asks where (owner 2026-12-11; was: added at the end at once)
                     else if(!listEdit){listEdit=true;if(i>=0&&i<n){listDrag=i;listDragging=false;ldX=e.getX();ldY=e.getY();}invalidate();}   // anywhere else: 편집, the page held goes on into a drag
                     return;}
                 DriveLog.Trip t=reportRow(e.getX(),e.getY());if(t!=null){Board.this.a.deleteTrip(t);return;}
@@ -83,25 +83,47 @@ final class Board extends View {
                 Board.this.a.menu();}
         });
     }
-    private void addOther(int k){Pages.Page o=others.get(k);if(o.type==Pages.DASH)o.rows=Pages.rowsFor(o.screen,portrait());a.add(o);}
     boolean portrait(){return a.portrait;}
     /** ☷ 편집's drag: a page held and moved follows the finger, the others make room as it passes (MainActivity.movePage);
      *  saved when it lets go. A touch elsewhere is the detector's (taps, the list's scroll). */
-    private int listDrag=-1;private boolean listDragging;private float ldX,ldY,dragX,dragY;
+    private int listDrag=-1;private boolean listDragging,railing;private float ldX,ldY,dragX,dragY,rail0;
+    /** owner 2026-12-11: a page under the finger drags at once, so 편집 scrolls on the rail at the right (PageGrid.RAIL; the
+     *  thumb follows the finger) and, while a page is dragged, by itself near the list's top or the drop bar (autoScroll).
+     *  Dropped on 미사용으로 (PageGrid.trash), the page leaves the set (MainActivity.unuse). */
     private boolean dragTouch(MotionEvent e){
         float x=e.getX(),y=e.getY(),gy=y-bar();int n=a.list().size();
         switch(e.getActionMasked()){
-            case MotionEvent.ACTION_DOWN:{listDragging=false;int i=PageGrid.hit(x,gy);listDrag=i>=0&&i<n&&!PageGrid.markAt(i,x,gy)&&!PageGrid.doneAt(x,gy)?i:-1;ldX=x;ldY=y;return false;}
+            case MotionEvent.ACTION_DOWN:{listDragging=false;railing=PageGrid.railAt(x);listDrag=-1;
+                if(railing){listFling.forceFinished(true);ldY=y;rail0=listScroll;return true;}
+                int i=PageGrid.hit(x,gy);listDrag=i>=0&&i<n&&!PageGrid.markAt(i,x,gy)&&!PageGrid.doneAt(x,gy)?i:-1;ldX=x;ldY=y;return false;}
             case MotionEvent.ACTION_MOVE:
+                if(railing){float track=Math.max(1,getHeight()-bar()-PageGrid.HEAD*dp-2*PageGrid.PAD*dp),all=getHeight()-bar()+PageGrid.maxScroll;
+                    listScroll=Math.max(0,Math.min(PageGrid.maxScroll,rail0+(y-ldY)*all/track));invalidate();return true;}   // the thumb under the finger: the list moves the screen's worth of the track
                 if(listDrag<0||listDrag>=n)return false;
                 if(!listDragging){if(Math.hypot(x-ldX,y-ldY)<10*dp)return false;listDragging=true;listFling.forceFinished(true);
                     MotionEvent c=MotionEvent.obtain(e);c.setAction(MotionEvent.ACTION_CANCEL);gestures.onTouchEvent(c);c.recycle();}   // no tap, hold or scroll from this touch
-                dragX=x;dragY=gy;int t=PageGrid.hit(x,gy);if(t>=0&&t<n&&t!=listDrag){a.movePage(listDrag,t);listDrag=t;}
+                dragX=x;dragY=gy;dragTo();removeCallbacks(autoScroll);if(edgeSpeed()!=0)postOnAnimation(autoScroll);
                 invalidate();return true;
-            case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:
-                boolean was=listDragging;listDragging=false;listDrag=-1;if(was){a.savePages();invalidate();}return was;
-            default:return listDragging;}
+            case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:{
+                if(railing){railing=false;return true;}
+                boolean was=listDragging;int from=listDrag;listDragging=false;listDrag=-1;removeCallbacks(autoScroll);
+                if(was){if(e.getActionMasked()==MotionEvent.ACTION_UP&&PageGrid.trashAt(gy)&&from>=0&&from<n)a.unuse(from);else a.savePages();invalidate();}
+                return was;}
+            default:return listDragging||railing;}
     }
+    /** The dragged page to the tile under the finger (not over the drop bar: no reorder there). */
+    private void dragTo(){int n=a.list().size();if(PageGrid.trashAt(dragY))return;int t=PageGrid.hit(dragX,dragY);if(t>=0&&t<n&&t!=listDrag){a.movePage(listDrag,t);listDrag=t;}}
+    /** px a frame the list scrolls by itself while a page is held near its top (up) or just over the drop bar (down): up to
+     *  14 dp, deeper is faster. */
+    private float edgeSpeed(){
+        float zone=56*dp,h=getHeight()-bar(),low=h-PageGrid.TRASH*dp;
+        if(dragY<zone)return -14*dp*(1-Math.max(0,dragY)/zone);
+        if(dragY>low-zone&&dragY<low)return 14*dp*(dragY-(low-zone))/zone;
+        return 0;}
+    private final Runnable autoScroll=new Runnable(){public void run(){
+        if(!listDragging||!listOpen)return;dragTo();   // the tiles' places as the last frame drew them
+        float v=edgeSpeed(),s=Math.max(0,Math.min(PageGrid.maxScroll,listScroll+v));
+        if(v==0||s==listScroll)return;listScroll=s;invalidate();postOnAnimation(this);}};
     /** Turned: the other set comes up on its own page (configChanges keeps the activity and everything in it). */
     @Override protected void onSizeChanged(int w,int h,int ow,int oh){
         boolean port=h>w;if(port!=a.portrait){a.portrait=port;editing=false;if(a.peek!=null&&a.peek.type==Pages.DASH)a.peek.rows=Pages.rowsFor(a.peek.screen,port);}   // a picked layout stays, placed for the new shape

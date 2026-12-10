@@ -580,7 +580,7 @@ public final class MainActivity extends Activity {
     void movePage(int from,int to){Pages.Page[] cur=new Pages.Page[2];for(int s=0;s<2;s++){List<Pages.Page> l=pages.of(s==1);cur[s]=l.get(Math.max(0,Math.min(l.size()-1,pageAt[s])));}
         pages.move(from,to);for(int s=0;s<2;s++)pageAt[s]=pages.of(s==1).indexOf(cur[s]);}   // both sets (one list), each keeps its page on show
     /** ☷ 편집's 켬 · 끔: the last page on stays on. */
-    void togglePage(int i){if(!pages.toggle(i)){toast("켠 페이지 1개 이상 필요");return;}savePages();board.invalidate();}
+    void togglePage(int i){if(!pages.toggle(i)){toast("켠 사용 화면 1개 이상 필요");return;}savePages();board.invalidate();}
     void go(int p){peek=null;int n=list().size();if(n==0)return;pageAt[portrait?1:0]=((p%n)+n)%n;board.pageChanged();
         prefs.edit().putInt("page_land",pageAt[0]).putInt("page_port",pageAt[1]).apply();}
 
@@ -711,40 +711,65 @@ public final class MainActivity extends Activity {
     /** The set shown now (가로 or 세로): its pages, adding, export / import of both sets. */
     void pagesMenu(){
         final List<Pages.Page> l=list();final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
-        items.add("## 페이지: "+l.size());acts.add(null);
+        items.add("## 사용 화면: "+l.size());acts.add(null);
         for(int i=0;i<l.size();i++){final int k=i;items.add((i==page()?"▶ ":"")+(i+1)+". "+pageName(l.get(i)));acts.add(new Runnable(){public void run(){pageActions(k);}});}
         items.add("## 추가");acts.add(null);
         items.add("계기판 화면");acts.add(new Runnable(){public void run(){pickScreen(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=s;p.rows=Pages.rowsFor(s,portrait);add(p);}});}});
-        items.add("주행 · 성능 · 상태");acts.add(new Runnable(){public void run(){choose("페이지",com.veloster.vehicle.PhonePage.NAMES,new Pick(){public void picked(int s){add(Pages.phone(s));}});}});
-        items.add("빈 페이지");acts.add(new Runnable(){public void run(){Pages.Page p=new Pages.Page();p.type=Pages.FREE;p.name="새 페이지";add(p);board.editing=true;}});
+        items.add("주행 · 성능 · 상태");acts.add(new Runnable(){public void run(){choose("주행 · 성능 · 상태",com.veloster.vehicle.PhonePage.NAMES,new Pick(){public void picked(int s){add(Pages.phone(s));}});}});
+        items.add("빈 칸 배치");acts.add(new Runnable(){public void run(){Pages.Page p=new Pages.Page();p.type=Pages.FREE;p.name="새 화면";add(p);board.editing=true;}});
         items.add("## 백업");acts.add(null);
         items.add("내보내기");acts.add(new Runnable(){public void run(){exportPages();}});
         items.add("가져오기 · 클립보드");acts.add(new Runnable(){public void run(){ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
             CharSequence t=cm.hasPrimaryClip()&&cm.getPrimaryClip().getItemCount()>0?cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this):null;importPages(t==null?"":t.toString());}});
         items.add("가져오기 · 파일");acts.add(new Runnable(){public void run(){Intent i=new Intent("android.intent.action.OPEN_DOCUMENT").addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
             try{startActivityForResult(i,1);}catch(RuntimeException e){toast("파일 선택 앱 없음");}}});
-        items.add("초기화");acts.add(new Runnable(){public void run(){dlg("페이지 초기화").setMessage("가로 · 세로 모두").setPositiveButton("초기화",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
+        items.add("초기화");acts.add(new Runnable(){public void run(){dlg("사용 화면 초기화").setMessage("가로 · 세로 모두").setPositiveButton("초기화",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
             pages=Pages.defaults();pageAt[0]=pageAt[1]=0;go(0);savePages();}}).setNegativeButton("취소",null).show();}});
-        dlg("페이지").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
+        dlg("사용 화면").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
     }
     /** A page into the set at the end; one already there (the same screen, the same edits: Pages.find) is shown instead (owner 2026-12-10). */
     void add(Pages.Page p){int at=Pages.find(list(),p);if(at>=0){Pages.Page o=list().get(at);if(o.off){o.off=false;pages.twinOf(portrait,at).off=false;savePages();}go(at);toast("이미 있음");return;}
         pages.add(p,portrait);go(list().size()-1);savePages();}   // the other set gets it too, placed for its shape
+    /** ☷'s 미사용, held (or tapped in 편집): 올리기 (owner 2026-12-11), a window that asks where: 맨 앞, after the page on show,
+     *  맨 뒤 (was: added at the end at once). Out of 편집 the list closes on the page put up. */
+    void raise(final Pages.Page o){
+        if(o.type==Pages.DASH)o.rows=Pages.rowsFor(o.screen,portrait);
+        final int n=list().size(),cur=page();final List<String> items=new ArrayList<String>();final List<Integer> at=new ArrayList<Integer>();
+        items.add("## 올릴 자리");at.add(-1);
+        items.add("맨 앞");at.add(0);
+        if(peek==null&&cur<n-1&&cur>=0){items.add("지금 화면 다음: "+(cur+1)+". "+pageName(list().get(cur)));at.add(cur+1);}
+        items.add("맨 뒤");at.add(n);
+        dlg(pageName(o)).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+            int k=at.get(w);if(k<0)return;if(!board.listEdit)board.listOpen=false;
+            add(o);if(list().size()>n&&k<n){movePage(n,k);savePages();board.pageChanged();}}}).show();
+    }
+    /** A page out of the set (☷ 편집: dropped on 미사용으로, or its menu): a screen goes back to 미사용; 칸 배치 (not in 미사용) asks
+     *  first, it is gone. The last page and the last page on stay. The page on show in each set stays on show. */
+    void unuse(final int i){
+        final List<Pages.Page> l=list();final Pages.Page p=l.get(i);
+        if(l.size()<=1){toast("사용 화면 1개 이상 필요");return;}if(!p.off&&Pages.onCount(l)<=1){toast("켠 사용 화면 1개 이상 필요");return;}
+        Runnable out=new Runnable(){public void run(){Pages.Page[] cur=new Pages.Page[2];for(int s=0;s<2;s++){List<Pages.Page> x=pages.of(s==1);cur[s]=x.get(Math.max(0,Math.min(x.size()-1,pageAt[s])));}
+            pages.remove(i);for(int s=0;s<2;s++){int k=pages.of(s==1).indexOf(cur[s]);pageAt[s]=k>=0?k:Math.min(i,pages.of(s==1).size()-1);}
+            go(page());savePages();}};
+        if(p.type!=Pages.FREE){out.run();return;}
+        final Runnable o=out;dlg("칸 배치 삭제").setMessage(pageName(p)+"\n미사용에 안 남음 · 되돌릴 수 없음")
+            .setPositiveButton("삭제",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){o.run();}}).setNegativeButton("취소",null).show();
+    }
     void pageActions(final int i){
         final List<Pages.Page> l=list();final Pages.Page p=l.get(i);
-        List<String> o=new ArrayList<String>();o.add("이 페이지로 이동");o.add("앞으로 이동 (←)");o.add("뒤로 이동 (→)");o.add("이름 바꾸기");
+        List<String> o=new ArrayList<String>();o.add("이 화면으로 이동");o.add("앞으로 이동 (←)");o.add("뒤로 이동 (→)");o.add("이름 바꾸기");
         if(p.type==Pages.DASH)o.add("화면 바꾸기");
-        o.add("삭제");
+        o.add(p.type==Pages.FREE?"삭제":"미사용으로");
         final String[] it=o.toArray(new String[0]);
         dlg((i+1)+". "+pageName(p)).setItems(it,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String a=it[w];
-            if(a.equals("이 페이지로 이동")){board.listOpen=false;go(i);}
+            if(a.equals("이 화면으로 이동")){board.listOpen=false;go(i);}
             else if(a.equals("앞으로 이동 (←)")){movePage(i,i-1);go(Math.max(0,i-1));savePages();}
             else if(a.equals("뒤로 이동 (→)")){movePage(i,i+1);go(Math.min(l.size()-1,i+1));savePages();}
             else if(a.equals("이름 바꾸기"))text("이름",p.name,false,new Text(){public void done(String s){p.name=s;pages.twinOf(portrait,i).name=s;savePages();}});
             else if(a.equals("화면 바꾸기"))pickScreen(new Pick(){public void picked(int s){int s0=p.screen;float[][] r0=p.rows;p.screen=s;p.rows=Pages.rowsFor(s,portrait);
                 int at=Pages.find(l,p);if(at>=0){p.screen=s0;p.rows=r0;go(at);toast("이미 있음");return;}
                 Pages.Page t=pages.twinOf(portrait,i);t.screen=s;t.rows=Pages.rowsFor(s,!portrait);board.pageChanged();savePages();}});   // a screen another page shows as it is: that page
-            else if(a.equals("삭제")){if(l.size()<=1){toast("페이지 1개 이상 필요");return;}if(!p.off&&Pages.onCount(l)<=1){toast("켠 페이지 1개 이상 필요");return;}pages.remove(i);go(Math.min(page(),l.size()-1));savePages();}
+            else if(a.equals("삭제")||a.equals("미사용으로"))unuse(i);
         }}).show();
     }
     interface Pick{void picked(int v);}
@@ -761,11 +786,11 @@ public final class MainActivity extends Activity {
     void exportPages(){
         String j=pages.toJson();
         try{File f=new File(getExternalFilesDir(null),"pages_export.json");java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(f),"UTF-8");try{w.write(j);}finally{w.close();}}catch(IOException e){/* the share still carries it */}
-        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 보조화면 페이지").putExtra(Intent.EXTRA_TEXT,j),com.veloster.vehicle.PhoneText.tr("페이지 내보내기")));
+        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"i30 보조화면 사용 화면").putExtra(Intent.EXTRA_TEXT,j),com.veloster.vehicle.PhoneText.tr("사용 화면 내보내기")));
     }
     void importPages(String text){
-        try{Pages p=Pages.parse(text,portrait);pages=p;pageAt[0]=pageAt[1]=0;go(0);savePages();toast("가져오기 완료: 페이지 "+p.of(portrait).size());}
-        catch(RuntimeException e){toast("페이지 형식 오류");}
+        try{Pages p=Pages.parse(text,portrait);pages=p;pageAt[0]=pageAt[1]=0;go(0);savePages();toast("가져오기 완료: 사용 화면 "+p.of(portrait).size());}
+        catch(RuntimeException e){toast("사용 화면 형식 오류");}
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
         if(req==REQ_BT_ON){if(res==RESULT_OK)connectCar();else toast("블루투스 켜기 거부됨");connectChanged();return;}
