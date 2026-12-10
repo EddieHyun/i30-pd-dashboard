@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1210q] 2026-12-10
+플로팅 칸 값: 순간 · 트립 연비, 트립 거리 · 연료비 | Floating cells: instant and trip economy, trip km, cost
+플로팅 칸 값: 코너 최저 속도 · 최대 G, 제로백 | Floating cells: corner min speed, max G, 0-100
+폰에서 고른 칸 값을 모두 차가 받음 | The car takes every cell value set on the phone
+원형 게이지: 긴 이름은 링 안으로 작게 | Round gauge: long names smaller, inside the ring
+
 [car test-1210p] 2026-12-10
 음악 화면: 앨범 · 발매 연도 · 장르 (폰이 찾아 줌) | Music screen: album, year, genre (found by the phone)
 순정 앨범 이름이 있으면 그것 먼저 | The stock album name comes first
@@ -155,6 +161,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.57] 2026-12-10
+플로팅 칸 값: 차와 같은 묶음 목록 · 모든 값 | Floating cell values: grouped as on the car, all of them
+새 칸 값: 연비 · 트립 · 코너 · 제로백 | New cell values: economy, trip, corner, 0-100
 
 [phone 0.56] 2026-12-10
 음악 화면: 앨범 · 발매 연도 · 장르 | Music screen: album, year, genre
