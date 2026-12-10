@@ -69,7 +69,7 @@ public final class HeaderTabsTest {
         HeaderTabs.chip(false);check(HeaderTabs.RIGHT==HeaderTabs.STRIP_R,"no turn: the strip has its width again");
         // 설정 → 상단 바 로고 (2026-12-01): the logo at the left end, the clock's cell before the list button, the chip left of the clock
         for(boolean twelve:new boolean[]{false,true}){float cell=HeaderClock.cell(twelve);
-            HeaderTabs.logoLayout(cell);HeaderTabs.chip(false);
+            HeaderTabs.logoLayout(cell,HeaderTabs.LOGO_W);HeaderTabs.chip(false);
             check(HeaderTabs.LEFT==HeaderTabs.LOGO_W&&HeaderTabs.RIGHT==HeaderTabs.STRIP_R-cell&&HeaderClock.left()==HeaderTabs.RIGHT&&HeaderClock.right()<=HeaderTabs.LIST_L,"logo: the strip from the logo to the clock, the clock before the list button");
             check(HeaderClock.hit(HeaderClock.cx(),gy)&&h.hit(HeaderClock.cx(),gy)==-1&&!HeaderClock.hit(HeaderTabs.LOGO_W/2,gy),"logo: the clock is held where it now stands, not over the logo");
             float t=HeaderClock.digitsWidth(16.9f,8.4f)+(twelve?HeaderClock.GAP+22.3f:0),l=HeaderClock.textLeft(t,twelve);
