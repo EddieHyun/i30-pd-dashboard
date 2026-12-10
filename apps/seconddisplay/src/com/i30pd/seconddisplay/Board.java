@@ -201,7 +201,7 @@ final class Board extends View {
             if(!carOk&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
         java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
-        if(com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);spareTiles(c,ps,pg,w,now);return;}
+        if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
         int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k))),bh=Math.round(bw*0.6f);k=bw/800f;
@@ -237,6 +237,8 @@ final class Board extends View {
     // scene px left over (PixelCluster.extL ...) instead of a stretched edge column. Recorded in screen px like dash(): again on
     // a new line or every 100 ms, replayed unscaled. The car draws them at its own 4 px as before.
     private final android.graphics.Rect area=new android.graphics.Rect();
+    /** --ez pixel_old true (debug): 8비트 · 아케이드 the old way (scaled like the other screens), for the before/after numbers. */
+    boolean pixelOld;
     private void pixelDash(Canvas c,Pages.Page pg,java.util.List<float[]> ps,long now){
         float[] pc=null,band=null;for(float[] o:ps){if(o[8]>0)pc=o;else if(o[0]==0&&o[2]==1)band=o;}   // the one piece (WHOLE) and its row band
         if(pc==null)return;

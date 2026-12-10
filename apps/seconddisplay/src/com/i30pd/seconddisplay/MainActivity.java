@@ -119,7 +119,7 @@ public final class MainActivity extends Activity {
         btWatch();
         listen(netWatch,new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION));   // Wi-Fi back: 차 업데이트 fetches ahead (CarUpdateUi.auto, 6 h at most)
         if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams lp=getWindow().getAttributes();lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(lp);}   // a notch or hole: drawn under too
-        board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);board.frameLog=getIntent().getBooleanExtra("frame_log",false);
+        board=new Board(this);board.alwaysDraw=getIntent().getBooleanExtra("draw_always",false);board.frameLog=getIntent().getBooleanExtra("frame_log",false);board.pixelOld=getIntent().getBooleanExtra("pixel_old",false);
         {android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.addView(board,new android.widget.FrameLayout.LayoutParams(-1,-1));setContentView(root);}   // 내 차's 3D view goes over the board (Board.syncCar)
         board.editing=in.getBooleanExtra("edit",false);
         applyScreen();
