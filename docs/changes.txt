@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1210j] 2026-12-10
+내 차: 미등 켜면 앞 범퍼 깜빡이 자리가 미등 ↔ 호박색 | My Car: with tail lamps on, front bar: white ↔ amber
+깜빡이가 꺼지는 순간 미등(흰색)으로 돌아감 · 비상등도 | Back to the white position lamp between blinks, hazard too
+
 [car test-1210i] 2026-12-10
 내 차: 사이드 미러 방향지시등도 깜빡임 | My Car: mirror turn repeaters blink too
 왼쪽 · 오른쪽 · 비상등 따라 · 차 색과 상관없이 | Left, right, hazard; any car color
@@ -125,6 +129,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.47] 2026-12-10
+내 차: 미등 켜면 앞 범퍼 깜빡이 자리가 미등 ↔ 호박색 | My Car: with tail lamps on, front bar: white ↔ amber
 
 [phone 0.46] 2026-12-10
 내 차 3D 안티 엘리어싱: 끔 · 2× · 4× | My Car 3D anti-aliasing: Off, 2×, 4×
