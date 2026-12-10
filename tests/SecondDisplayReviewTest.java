@@ -36,7 +36,7 @@ public final class SecondDisplayReviewTest {
         String ab=src(d+"ApplyBar.java");   // 소리 · 플로팅: the [차에 적용] bar (owner 12-10 안 A), dim without a car, no tap
         check(ab.contains("if(s.link){r=tr(\"정차 시 적용\");main=\"차에 적용\";kind=1;}else{r=tr(\"연결 시 적용 가능\");main=\"차 연결 없음\";kind=0;}")&&ab.contains("if(kind==1)m.setOnClickListener(")
             &&ss.contains("public void apply(){if(a.link!=null)send();open();}"),"소리 · 플로팅: 차에 적용 dimmed");
-        check(ma.contains("\"⊘ 지금 백업 받기: 차 연결 없음\");acts.add(link==null?null:")&&ma.contains("link!=null?\"차에 복원\":\"⊘ 차에 복원: 차 연결 없음\""),"백업 받기 · 차에 복원 dimmed");
+        check(ma.contains("\"⊘ 지금 백업 받기: 차 연결 없음\");acts.add(link==null?null:")&&ma.contains("link==null?\"⊘ 백업으로 복원: 차 연결 없음\":")&&ma.contains("acts.add(link==null||fs.isEmpty()?null:"),"백업 받기 · 차에 복원 dimmed");
         String uc=src(d+"UpdateCard.java");   // owner 12-10 B안: the car's card, its button dim and 차 연결 필요 without a car
         check(cu.contains("else if(live==null){d.chip=\"차 연결 없음\";d.chipKind=UpdateCard.WARN;d.step=1;d.btn=\"차로 보내기\";d.btnKind=UpdateCard.DIM;d.note=\"차 연결 필요\";}")&&cu.contains("if(a.link==null)put(it,ac,\"⊘ 속도 측정: 차 연결 없음\",null);")
             &&uc.contains("if(kind==DIM||tap==null){b.setAlpha(0.5f);b.setClickable(false);}"),"차로 보내기 · 속도 측정 dimmed");

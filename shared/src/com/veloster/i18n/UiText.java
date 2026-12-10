@@ -828,6 +828,7 @@ public final class UiText {
         EN.put("레드라인","Redline");
         EN.put("레드라인 점화 컷 · 0 %면 끔","Ignition cut at the redline · 0 % = off");
         EN.put("레드라인에서 점화 컷 · 0 %면 끔","Ignition cut at the redline · 0 % = off");
+        EN.put("레드존","Redline");
         EN.put("레드존 rpm (0 자동)","Redline rpm (0 auto)");
         EN.put("레이스","Race");
         EN.put("레이스 SHIFT ▲ · F1 LED","Race SHIFT ▲ · F1 LEDs");
@@ -860,6 +861,7 @@ public final class UiText {
         EN.put("마지막","Last");
         EN.put("마지막 교환 시점을 넣으면","and enter its last change:");
         EN.put("마지막 런","Last run");
+        EN.put("마지막 받은 값","Last received values");
         EN.put("마지막 보충","Last top-up");
         EN.put("마지막 적용","Last applied");
         EN.put("마지막 조회","Last read");
@@ -982,10 +984,12 @@ public final class UiText {
         EN.put("배터리 통계 자동 정리","Auto-clear battery stats");
         EN.put("배터리(시스템) 전압 이상","Battery (system) voltage fault");
         EN.put("백업","Backup");
+        EN.put("백업 없음","No backups");
         EN.put("백업 저장 실패 · 무선 설정 그대로","Backup not saved · wireless settings unchanged");
         EN.put("백업 파일 바뀜","Backup file changed");
         EN.put("백업 폴더 생성 실패","Could not make the backup folder");
         EN.put("백업 형식 오류","Backup format error");
+        EN.put("백업으로 복원","Restore from backup");
         EN.put("버스 오프","Bus off");
         EN.put("버튼 + 알림","Button + notification");
         EN.put("버튼 숨김: 내 앱 → 계기판에서 숨김","Hide the button: My Apps → Hide on the dashboard");
@@ -1000,6 +1004,7 @@ public final class UiText {
         EN.put("변경 사항 없음","No changes");
         EN.put("변경 없음","Unchanged");
         EN.put("변경 취소","Discard changes");
+        EN.put("변속","Shifting");
         EN.put("변속 권장","Shift hint");
         EN.put("변속 램프","Shift light");
         EN.put("변속 레버","Shift lever");
@@ -1172,6 +1177,7 @@ public final class UiText {
         EN.put("산소센서 히터 회로 이상 (촉매 뒤)","Oxygen sensor heater circuit malfunction (after catalyst)");
         EN.put("산소센서 히터 회로 이상 (촉매 앞)","Oxygen sensor heater circuit malfunction (before catalyst)");
         EN.put("산화촉매 앞 배기 온도","Exhaust temperature before the catalyst");
+        EN.put("상단 바","Top bar");
         EN.put("상단 바 로고","Top bar logo");
         EN.put("상단 바에 다음 회전","Next turn on the top bar");
         EN.put("상승 2음","Rising 2 tones");
@@ -1455,6 +1461,7 @@ public final class UiText {
         EN.put("앱","Apps");
         EN.put("앱 관리","Manage apps");
         EN.put("앱 기록","App log");
+        EN.put("앱 다시 시작","App restarts");
         EN.put("앱 버전 · 업데이트 내역","App version · Update history");
         EN.put("앱 실행 · 내비 설정 바로가기","App launcher · navigation settings shortcuts");
         EN.put("앱 정보 · 라이선스","About · Licenses");
@@ -1746,6 +1753,7 @@ public final class UiText {
         EN.put("음악","Music");
         EN.put("음악 띠","Music strip");
         EN.put("음악 제어 요청 실패","Music control failed");
+        EN.put("음악 화면","Music screen");
         EN.put("음악 화면 가사 크기","Lyric size on the music screen");
         EN.put("음악 화면 가사 크기 · 누르면 다음 크기","Music screen lyrics size · tap for the next");
         EN.put("음악 화면 색","Music color");
@@ -1949,6 +1957,7 @@ public final class UiText {
         EN.put("정비","Service");
         EN.put("정비 · 차 설정","Service · car settings");
         EN.put("정비 기록","Service records");
+        EN.put("정비 기록 · 백업","Maintenance · Backup");
         EN.put("정상","Normal");
         EN.put("정속 주행","Steady cruise");
         EN.put("정식","Stable");
@@ -1957,6 +1966,7 @@ public final class UiText {
         EN.put("정지에서 출발","Launch from a stop");
         EN.put("정차","Stopped");
         EN.put("정차 · 공회전 ","Stopped · idle ");
+        EN.put("정차 시","When stopped");
         EN.put("정차 시 설치","Installs when stopped");
         EN.put("정차 시 적용","Applied when stopped");
         EN.put("정차 시 차에서 설치","car installs when stopped");
@@ -2160,6 +2170,7 @@ public final class UiText {
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");
         EN.put("차 켜지면 자동 실행","Open when the car starts");
+        EN.put("차 화면","Car screen");
         EN.put("차 화면에서 설치 확인","Confirm on the car screen");
         EN.put("차 확인","Car check");
         EN.put("차 확인 중","Car checking");

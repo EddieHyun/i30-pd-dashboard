@@ -25,8 +25,10 @@ final class SettingsScreen extends FrameLayout {
     interface Rows{void rows(int group,List<String> items,List<Runnable> acts);}
     /** A row that is a whole view (업데이트's cards, UpdateCard): put as its act, its row text only the key a refresh compares. */
     abstract static class Card implements Runnable{public void run(){}abstract View view(Sheet look);}
-    static final String[] NAMES={"화면","밤","알림","연결 · 기록","소리","플로팅","백업","업데이트"};
-    static final int SOUND=4,FLOAT=5,BACKUP=6,UPDATE=7;
+    static final String[] NAMES={"화면","밤","알림","연결 · 기록","소리","플로팅","정비 기록 · 백업","업데이트","차 화면"};
+    static final int SOUND=4,FLOAT=5,BACKUP=6,UPDATE=7,CAR=8;
+    /** The groups as listed (a group's number stays: settings:N, the kept scroll). */
+    static final int[] ORDER={0,1,2,3,CAR,FLOAT,SOUND,BACKUP,UPDATE};
     private final MainActivity a;private final Rows src;private final Sheet look;private final float dp;
     /** The open group; portrait: list = the group list shown instead of it. */
     int group;boolean list=true;
@@ -101,7 +103,7 @@ final class SettingsScreen extends FrameLayout {
     /** The groups as the dashboard's categories; landscape: the open one lit. */
     private View tabs(final boolean land){
         LinearLayout l=new LinearLayout(a);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(look.px(12),look.px(12),look.px(12),look.px(12));
-        for(int i=0;i<NAMES.length;i++){final int g=i;boolean on=land&&i==group;
+        for(int o=0;o<ORDER.length;o++){final int i=ORDER[o],g=i;boolean on=land&&i==group;
             LinearLayout c=new LinearLayout(a);c.setOrientation(LinearLayout.HORIZONTAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(look.px(16),0,look.px(14),0);
             TextView n=look.label(NAMES[i],18,on?Sheet.BLUE:Sheet.WHITE,true);n.setSingleLine(true);c.addView(n,new LinearLayout.LayoutParams(0,-2,1));
             if(!land)c.addView(look.label("›",20,Sheet.MUTED,true));
@@ -114,7 +116,8 @@ final class SettingsScreen extends FrameLayout {
             c.setOnClickListener(new OnClickListener(){public void onClick(View v){a.aboutDialog();}});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,look.px(46));lp.topMargin=look.px(10);l.addView(c,lp);}
         final ScrollView s=new ScrollView(a);s.addView(l);
-        if(land){final View on=l.getChildAt(group);s.post(new Runnable(){public void run(){s.scrollTo(0,Math.max(0,on.getTop()-(s.getHeight()-on.getHeight())/2));}});}   // the open group in view
+        int at=0;for(int o=0;o<ORDER.length;o++)if(ORDER[o]==group)at=o;
+        if(land){final View on=l.getChildAt(at);s.post(new Runnable(){public void run(){s.scrollTo(0,Math.max(0,on.getTop()-(s.getHeight()-on.getHeight())/2));}});}   // the open group in view
         return s;
     }
     private FloatPane floatPane;

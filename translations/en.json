@@ -2590,5 +2590,16 @@
   "바꾼 뒤": "Changed",
   "실시간 값": "Live values",
   "차 값 받기 전 · 기본값 표시": "Before car values · showing defaults",
-  "적용됨": "Applied"
+  "적용됨": "Applied",
+  "레드존": "Redline",
+  "변속": "Shifting",
+  "상단 바": "Top bar",
+  "음악 화면": "Music screen",
+  "백업으로 복원": "Restore from backup",
+  "마지막 받은 값": "Last received values",
+  "정차 시": "When stopped",
+  "앱 다시 시작": "App restarts",
+  "백업 없음": "No backups",
+  "차 화면": "Car screen",
+  "정비 기록 · 백업": "Maintenance · Backup"
 }

@@ -96,13 +96,14 @@ public final class Sheet {
         boolean note=s.startsWith("ⓘ ")||s.startsWith("· ");
         boolean off=s.startsWith("⊘ ");if(off){s=s.substring(2);tap=null;}   // owner 12-10: no car, no send that looks sent
         boolean on=s.startsWith("▶ ");if(on)s=s.substring(2);else if(s.startsWith("   "))s=s.substring(3);
+        boolean warn=!on&&s.startsWith("! ");if(warn)s=s.substring(2);   // hard to undo (차에 복원): the name amber
         String name=s,value=null;int cut=s.indexOf(": ");int dash=s.indexOf(" — ");
         if(!note&&dash>0&&(cut<0||dash<cut)){name=s.substring(0,dash);value=s.substring(dash+3);}
         else if(!note&&cut>0){name=s.substring(0,cut);value=s.substring(cut+2);}
         boolean lit=on||"켬".equals(value);
         LinearLayout r=new LinearLayout(a);r.setOrientation(LinearLayout.HORIZONTAL);r.setGravity(Gravity.CENTER_VERTICAL);r.setMinimumHeight(px(note?32:48));
         r.setPadding(px(note?2:14),px(6),px(14),px(6));
-        TextView n=label(name,note?14:16,note?MUTED:on?BLUE:WHITE,!note);n.setLineSpacing(px(2),1);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));
+        TextView n=label(name,note?14:16,note?MUTED:on?BLUE:warn?ApplyBar.AMBER:WHITE,!note);n.setLineSpacing(px(2),1);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));
         int nl=n.getText().toString().indexOf('\n');   // a second line under the name (설정 → 업데이트's kept builds: date · size): small, muted
         if(nl>0){android.text.SpannableString sp=new android.text.SpannableString(n.getText());sp.setSpan(new android.text.style.ForegroundColorSpan(col(MUTED)),nl,sp.length(),0);sp.setSpan(new android.text.style.RelativeSizeSpan(0.82f),nl,sp.length(),0);n.setText(sp);}
         if(value!=null){TextView v=label(value,16,lit?BLUE:MUTED,true);v.setGravity(Gravity.END);v.setPadding(px(10),0,0,0);v.setMaxWidth(px(220));r.addView(v);}
