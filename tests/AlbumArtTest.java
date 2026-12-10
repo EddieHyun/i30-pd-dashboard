@@ -51,6 +51,17 @@ public final class AlbumArtTest {
         r=CarOutlet.command(ps.get(1));check(r.contains("\"ok\":false"),"out of order: "+r);
         List<String> bad=ArtFind.parts("k",new byte[20]);check(CarOutlet.command(bad.get(0)).contains("\"ok\":false")&&CarOutlet.artIn.isEmpty(),"not an image");
 
+        // LRCLIB etiquette (Polite): User-Agent, 300 ms gap, Retry-After, a limit is not "none"
+        check(Polite.ua("0.43").equals("i30-seconddisplay 0.43 (https://github.com/sung9155/i30-pd-dashboard)"),Polite.ua("0.43"));
+        check(!Polite.ua("0.43").contains("@"),"no contact");
+        check(Polite.retryMs("5")==5000&&Polite.retryMs(null)==60000&&Polite.retryMs("soon")==60000&&Polite.retryMs("999999")==3600000,"retry-after");
+        check(Polite.limited(429)&&Polite.limited(503)&&!Polite.limited(404)&&!Polite.limited(200),"codes");
+        Polite po=new Polite();check(po.gap(0)==0,"first request at once");po.sent(1000);
+        check(po.gap(1100)==200&&po.gap(1300)==0,"300 ms between");
+        check(!po.blocked("lrclib.net",1000),"free");po.limit("lrclib.net",2000,"10");
+        check(po.blocked("lrclib.net",11999)&&!po.blocked("lrclib.net",12000)&&!po.blocked("itunes.apple.com",3000),"waits only that server, 10 s");
+        check(po.anyBlocked(5000)&&!po.anyBlocked(12000),"any");
+
         // media line: on change only
         MediaState m=new MediaState();m.mode(0x36);
         m.update(1,true,"Coastline Drive",true,"Moonbird",true,1000,true,200000,false,0);
