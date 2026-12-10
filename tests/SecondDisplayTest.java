@@ -254,21 +254,23 @@ public final class SecondDisplayTest {
         r.stop();
         check(first.getName().endsWith(".jsonl")&&first.getName().startsWith("drive_"),"name: "+first.getName());
         long[] sp=Recorder.span(first);check(sp[1]-sp[0]==1600&&sp[2]==5,"span "+java.util.Arrays.toString(sp));
-        check(Recorder.describe(first).contains("1초"),"describe: "+Recorder.describe(first));
+        check(Recorder.describe(first).endsWith(" · 0:01 · 1 KB"),"describe: "+Recorder.describe(first));
+        check(Recorder.size(0).equals("0 KB")&&Recorder.size(300).equals("1 KB")&&Recorder.size(406528).equals("397 KB")&&Recorder.size(4299162).equals("4.1 MB")&&Recorder.size(250L<<20).equals("250 MB")&&Recorder.size(1288490189L).equals("1.2 GB"),"sizes");
         {long[] e=Recorder.ends(first);check(e[0]==sp[0]&&e[1]==sp[1],"ends from head and tail = span: "+java.util.Arrays.toString(e));}
         java.io.StringWriter w=new java.io.StringWriter();int rows=Recorder.toCsv(first,w);
         String[] l=w.toString().split("\r\n");
         check(rows==2&&l.length==3,"CSV rows: "+w);
         check(l[0].equals("time_ms,t_s,shift,엔진 회전수,차량 속도,\"a,b\""),"header: "+l[0]);
         check(l[1].equals((t0+100)+",0.000,0,700.0,,1.0")&&l[2].equals((t0+1600)+",1.500,1,6500.5,12.0,2.0"),"rows: "+l[1]+" | "+l[2]);
-        r.start(t0+86400000L);File second=r.current();r.line(t0,"{\"hb\":1}");r.stop();
+        r.start(t0+86400000L);File second=r.current();r.line(t0,"{\"hb\":1}");r.line(t0,"{\"seq\":1,\"v\":[1]}");r.stop();
         check(Recorder.list(dir).get(0).equals(second),"newest first");
         check(first.setLastModified(System.currentTimeMillis()-40L*86400000L),"age the first");
         check(Recorder.prune(dir,0,30L*86400000L,System.currentTimeMillis(),null)==1&&!first.exists()&&second.exists(),"older than 30 days goes");
-        r.start(t0+2*86400000L);File third=r.current();for(int i=0;i<200;i++)r.line(t0,"{\"hb\":1234567890}");r.stop();
+        r.start(t0+2*86400000L);File third=r.current();for(int i=0;i<200;i++)r.line(t0,"{\"hb\":1234567890}");r.line(t0,"{\"seq\":1,\"v\":[1]}");r.stop();
         check(Recorder.prune(dir,third.length(),0,System.currentTimeMillis(),null)==1&&third.exists()&&!second.exists(),"over the size: the oldest goes");
         check(Recorder.prune(dir,1,0,System.currentTimeMillis(),third)==0&&third.exists(),"never the one being written");
         r.start(t0+3*86400000L);File empty=r.current();r.stop();check(!empty.exists()&&third.exists(),"a link that dropped at once leaves no 0-byte file");
+        r.start(t0+4*86400000L);File noVals=r.current();r.line(t0,CarOutlet.hello());r.line(t0,"{\"labels\":[\"a\"]}");r.line(t0,"{\"hb\":1}");r.stop();check(!noVals.exists(),"no state line (dropped before values): no empty drive left");
         File zero=new File(dir,"drive_20200101_000000.jsonl");zero.createNewFile();check(Recorder.prune(dir,0,0,System.currentTimeMillis(),null)==1&&!zero.exists()&&third.exists(),"old 0-byte files go at the next prune");
     }
 }

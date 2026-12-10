@@ -1729,7 +1729,9 @@ public final class UiText {
         EN.put("오실로","Scope");
         EN.put("오실로스코프","Oscilloscope");
         EN.put("오일 온도","Oil temperature");
+        EN.put("오전","AM");
         EN.put("오프라인","Offline");
+        EN.put("오후","PM");
         EN.put("옥타브 위로","Up an octave");
         EN.put("온도","Temperatures");
         EN.put("올림 변속 순간 크랙 · 0 %면 끔","A crack as you shift up · 0 % = off");

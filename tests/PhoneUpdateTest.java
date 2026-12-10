@@ -29,6 +29,10 @@ public final class PhoneUpdateTest {
         // driving: no install screen
         check(Update.driving(true,12.0),"moving");check(!Update.driving(true,0.0),"stopped");
         check(!Update.driving(false,40.0),"stale link: not driving");check(!Update.driving(true,null),"no speed");
+        // the car's own speed only (a replay never sets it): no car → free; the car at 30 km/h → locked; at 0 or gone 2 s → free
+        check(!Update.driving(0,Double.NaN,5000),"replaying at 100 km/h, no car: not driving");
+        check(Update.driving(4000,30,5000),"the car's own line: 30 km/h, driving");
+        check(!Update.driving(4000,0,5000)&&!Update.driving(2000,30,5000),"the car stopped, or its line 3 s old: not driving");
         System.out.println("PASS PhoneUpdateTest");
     }
 }

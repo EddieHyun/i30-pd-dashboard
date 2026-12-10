@@ -18,20 +18,23 @@ import java.util.Map;
  *  drive_yyyyMMdd_HHmmss.jsonl; old files go past a size or age limit; CSV out. Plain Java: host-tested. */
 public final class Recorder {
     private final File dir;private Writer w;private File cur;
+    /** A state line went in: a file without one (the link dropped before the car sent values) goes at stop. */
+    private boolean any;
     public Recorder(File dir){this.dir=dir;}
     public synchronized boolean on(){return w!=null;}
     public synchronized File current(){return cur;}
     public synchronized void start(long wallMs)throws IOException{
         stop();dir.mkdirs();
         cur=new File(dir,new java.text.SimpleDateFormat("'drive_'yyyyMMdd_HHmmss'.jsonl'",Locale.US).format(new java.util.Date(wallMs)));
-        w=new OutputStreamWriter(new FileOutputStream(cur,true),"UTF-8");
+        w=new OutputStreamWriter(new FileOutputStream(cur,true),"UTF-8");any=false;
     }
     public synchronized void line(long wallMs,String line){
         if(w==null)return;
-        try{w.write(wallMs+" "+line+"\n");}catch(IOException e){stop();}   // the storage went away: stop quietly
+        try{w.write(wallMs+" "+line+"\n");if(!any&&line.contains("\"v\":["))any=true;}catch(IOException e){stop();}   // the storage went away: stop quietly
     }
-    /** Ends the file; one that got no line goes (a link that dropped at once left a 0-byte file each time, 12-09). */
-    public synchronized void stop(){if(w!=null)try{w.close();}catch(IOException e){/* gone */}w=null;if(cur!=null&&cur.length()==0&&cur.delete())cur=null;}
+    /** Ends the file; one without a state line goes (a link that dropped at once left a 0-byte file each time, 12-09; one
+     *  with only the hello and labels lines showed as an empty drive, owner 12-10). */
+    public synchronized void stop(){boolean was=w!=null;if(w!=null)try{w.close();}catch(IOException e){/* gone */}w=null;if(cur!=null&&(cur.length()==0||was&&!any)&&cur.delete())cur=null;}
 
     /** The recordings, newest first. */
     public static List<File> list(File dir){
@@ -90,11 +93,16 @@ public final class Recorder {
     }
     private static String csv(String s){return s.contains(",")||s.contains("\"")?"\""+s.replace("\"","\"\"")+"\"":s;}
 
-    /** For the list: "12-07 18:41 · 1분 15초 · 397 KB". */
+    /** "397 KB", from 1 MB "4.1 MB", from 1 GB "1.2 GB". */
+    public static String size(long b){
+        if(b<1048576)return Math.max(b>0?1:0,(b+512)/1024)+" KB";
+        double m=b/1048576.0;return m<1024?String.format(Locale.US,m<100?"%.1f MB":"%.0f MB",m):String.format(Locale.US,"%.1f GB",m/1024);
+    }
+    /** For the list: "12-07 18:41 · 1:15 · 397 KB" (1:09:59 from an hour, as the 재생 바). */
     public static String describe(File f){
         String n=f.getName();String when=n.length()>=20?n.substring(10,12)+"-"+n.substring(12,14)+" "+n.substring(15,17)+":"+n.substring(17,19):n;
         long[] s;try{s=ends(f);}catch(IOException e){s=new long[2];}
-        long sec=(s[1]-s[0])/1000;
-        return when+" · "+(sec>=60?sec/60+"분 "+sec%60+"초":sec+"초")+" · "+Math.max(1,f.length()/1024)+" KB";
+        char[] d=new char[12];
+        return when+" · "+new String(d,0,ReplaySeek.dur(d,0,s[1]-s[0]))+" · "+size(f.length());
     }
 }

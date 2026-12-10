@@ -46,7 +46,7 @@ public final class SecondDisplayReviewTest {
         int ins=ma.indexOf("    void install(File f){"),ie=ma.indexOf("    private void installPending(){");String in=ins>0&&ie>ins?ma.substring(ins,ie):"";
         check(in.indexOf("if(!front)return;")>0&&in.indexOf("canRequestPackageInstalls()")>in.indexOf("if(!front)return;")&&in.indexOf("ACTION_VIEW")>in.indexOf("canRequestPackageInstalls()")
             &&in.indexOf("prefs.edit().putString(\"upd_pending\"")<in.indexOf("if(!front)return;"),"install: pending first, then front, then 이 출처 허용, then the installer");
-        check(ma.contains("front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();}")&&ma.contains("front=false;"),"onResume goes on with a waiting install");
+        check(ma.contains("front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();")&&ma.contains("front=false;"),"onResume goes on with a waiting install");
         int pu=ma.indexOf("    void phoneUpdate(){"),pe=ma.indexOf("    private long updShownAt;");check(pu>0&&pe>pu&&!ma.substring(pu,pe).contains("dlg(")&&!ma.contains("updDlg"),"no dialog holds the download");
         check(ma.contains("if(link==lk&&lk.stalled(STALL_MS)){Log.i(TAG,\"write stalled \"+STALL_MS+\" ms, closing\");lk.close();return;}"),"a stalled write closes the link");
         check(sh.contains("if(off){s=s.substring(2);tap=null;}")&&sh.contains("if(off){r.setClickable(false);r.setAlpha(0.45f);}"),"Sheet: ⊘ is dim and takes no tap");
