@@ -10,7 +10,7 @@ import com.veloster.vehicle.VehicleProfile;
 import java.util.Map;
 
 /** 재생 엔진음 (owner 12-10): the car's engine sound (EngineSynth, the engine and exhaust the car last sent, else the
- *  defaults) driven by the recording's rpm, pedal, boost and gear while one plays; 재생 바's button, off by default, the
+ *  defaults; the car's 엔진 사운드 끔 or 엔진음 0 % never silences it here: SoundSettings.voice) driven by the recording's rpm, pedal, boost and gear while one plays; 재생 바's button, off by default, the
  *  choice kept (prefs replay_sound). Quiet while paused or dragged; stops when the app goes behind or the replay ends. The
  *  media volume; other apps' sound ducks under it while it plays, and it goes quiet when one takes the sound (a call, the
  *  navigation). The rpm is the recording's at any speed (2×, 4×: the same pitch, only sooner). The demo drive too (owner
@@ -37,7 +37,7 @@ final class ReplaySound implements AudioManager.OnAudioFocusChangeListener {
             tr=new AudioTrack(AudioManager.STREAM_MUSIC,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(min,blk*2*3),AudioTrack.MODE_STREAM);
             if(tr.getState()!=AudioTrack.STATE_INITIALIZED){a.toast("소리 재생 실패");return;}
             tr.play();
-            EngineSynth s=new EngineSynth();SoundSettings.apply(a.sound.draftMap(),s);   // the car's engine, exhaust and mix; its volume is the car speaker's, so the default here (the phone's own volume does the rest)
+            EngineSynth s=new EngineSynth();SoundSettings.voice(a.sound.draftMap(),s);   // the car's engine, exhaust and effects, never its off or 0 % (owner 12-10); its volume is the car speaker's, so the default here (the phone's own volume does the rest)
             double vol=com.veloster.vehicle.SettingsLayout.SOUND_DEFAULT[0]/100.0;float[] f=new float[blk];short[] pcm=new short[blk];
             String rpmK=Telemetry.LABELS[0],gearK=Telemetry.LABELS[8],pedalK=Telemetry.LABELS[9],boostK=Telemetry.LABELS[Telemetry.BOOST];
             while(player==me){

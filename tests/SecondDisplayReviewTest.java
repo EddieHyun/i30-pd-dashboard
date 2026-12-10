@@ -55,7 +55,7 @@ public final class SecondDisplayReviewTest {
         // 데모 주행 (owner 12-10): the engine sound too, the one 엔진음 choice (off by default); 재생 바 over it (its loop the
         // track: seek, pause, speed); a car linked still refuses the demo; stopping goes quiet
         String rs=src("apps/seconddisplay/src/com/i30pd/seconddisplay/ReplaySound.java"),rb=src("apps/seconddisplay/src/com/i30pd/seconddisplay/ReplayBar.java");
-        check(rs.contains("boolean want=on()&&f!=null&&a.front;")&&!rs.contains("DEMO")&&rs.contains("getBoolean(\"replay_sound\",false)"),"엔진음: the demo too, one choice, off at first");
+        check(rs.contains("SoundSettings.voice(a.sound.draftMap(),s);")&&!rs.contains("SoundSettings.apply(")&&rs.contains("boolean want=on()&&f!=null&&a.front;")&&!rs.contains("DEMO")&&rs.contains("getBoolean(\"replay_sound\",false)"),"엔진음: the demo too, one choice, off at first");
         String mn=ma.replace("\r\n","\n");   // a Windows checkout (autocrlf) or Linux's: the same text
         int dm=mn.indexOf("    void demo(){"),de=mn.indexOf("    void stopReplay(){");String demo=dm>0&&de>dm?mn.substring(dm,de):"";
         check(demo.startsWith("    void demo(){\n        if(link!=null){toast(\"차 연결 중 · 데모 불가\");return;}")&&demo.contains("replayer.start();replaySound.sync();"),"demo: refused with a car, the sound follows it");

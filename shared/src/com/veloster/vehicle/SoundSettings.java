@@ -66,4 +66,8 @@ public final class SoundSettings {
         s.popLen=v[6]/100.0;s.limiterVol=v[7]/100.0;s.crackVol=v[8]/100.0;s.bubbleVol=v[9]/100.0;
         return v[0]/100.0;
     }
+    /** The car's voice for the phone's own engine sound (재생 · 데모 엔진음, owner 12-10): its engine, exhaust and effect
+     *  amounts only, nothing that silences it there. 엔진 사운드 끔 and 음량 are never read (the phone's 엔진음 button and its
+     *  media volume decide); 엔진음 0 % (only the whistle and the blow-off left) takes the default. No car values: the default sound. */
+    public static void voice(java.util.Map<String,Object> m,EngineSynth s){apply(m,s);if(s.engineVol<=0)s.engineVol=SettingsLayout.SOUND_DEFAULT[1]/100.0;}
 }
