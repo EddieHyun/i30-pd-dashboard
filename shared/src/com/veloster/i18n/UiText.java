@@ -349,7 +349,7 @@ public final class UiText {
         EN.put("강원","Gangwon");
         EN.put("강제 재시작","Restart head unit");
         EN.put("개"," full");
-        EN.put("개 바뀜 · 눌러서 확인"," changed · tap to see");
+        EN.put("개 변경됨 · 눌러서 확인"," changed · tap to see");
         EN.put("개발자 설정","Developer options");
         EN.put("개발자 항목","Developer items");
         EN.put("개월"," mo");
@@ -937,7 +937,6 @@ public final class UiText {
         EN.put("바꾼 순정 설정","Changed factory settings");
         EN.put("바꿀 수 있는 순정 설정 · 지금 실제 값 · [되돌리기] = 순정 값","Stock settings this app can change · live values · [Restore] = stock value");
         EN.put("바뀌는 것","Changes");
-        EN.put("바뀜","Changed");
         EN.put("바디 (BCM)","Body (BCM)");
         EN.put("바디 (에어백 · 공조 · 편의장치)","Body (airbags · climate control · convenience features)");
         EN.put("바디 제어기(BCM)와 통신 끊김","Lost communication with body control module (BCM)");
@@ -990,7 +989,7 @@ public final class UiText {
         EN.put("백업","Backup");
         EN.put("백업 없음","No backups");
         EN.put("백업 저장 실패 · 무선 설정 그대로","Backup not saved · wireless settings unchanged");
-        EN.put("백업 파일 바뀜","Backup file changed");
+        EN.put("백업 파일 변경됨","Backup file changed");
         EN.put("백업 폴더 생성 실패","Could not make the backup folder");
         EN.put("백업 형식 오류","Backup format error");
         EN.put("백업으로 복원","Restore from backup");
@@ -1008,6 +1007,7 @@ public final class UiText {
         EN.put("변경 사항 없음","No changes");
         EN.put("변경 없음","Unchanged");
         EN.put("변경 취소","Discard changes");
+        EN.put("변경됨","Changed");
         EN.put("변속","Shifting");
         EN.put("변속 권장","Shift hint");
         EN.put("변속 램프","Shift light");

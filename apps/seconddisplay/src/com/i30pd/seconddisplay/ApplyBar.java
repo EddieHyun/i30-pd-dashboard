@@ -8,7 +8,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** The bar under a group of car settings, always in view (owner 12-10, 안 A): 바뀜 N · names with [변경 취소] [차에 적용];
+/** The bar under a group of car settings, always in view (owner 12-10, 안 A): 변경됨 N · names with [변경 취소] [차에 적용];
  *  after it, 전송 → 차가 받음 → 정차 시 적용 as three steps; ✓ 적용됨, then 차와 같음. No car: the button dim (차 연결 없음). */
 final class ApplyBar extends LinearLayout {
     interface Src{ApplyState state();void apply();void revert();}
@@ -32,7 +32,7 @@ final class ApplyBar extends LinearLayout {
     /** The header's word for s (and its colour). */
     static String chip(ApplyState s){
         if(!s.link)return "연결 없음";
-        switch(s.state){case ApplyState.CHANGED:return "바뀜 "+s.n;case ApplyState.SENDING:return s.step==2?"정차 시 적용":"전송 중";default:return "차와 같음";}}
+        switch(s.state){case ApplyState.CHANGED:return "변경됨 "+s.n;case ApplyState.SENDING:return s.step==2?"정차 시 적용":"전송 중";default:return "차와 같음";}}
     static int chipColor(ApplyState s){if(!s.link)return Sheet.MUTED;return s.state==ApplyState.CHANGED||s.state==ApplyState.SENDING?AMBER:GREEN;}
 
     void sync(){
@@ -42,7 +42,7 @@ final class ApplyBar extends LinearLayout {
         String main;int kind;   // 0 dim, 1 main, 2 busy, 3 done
         boolean back=false;
         switch(s.state){
-            case ApplyState.CHANGED:l=tr("바뀜")+" "+s.n+" · "+s.what;lc=Sheet.WHITE;back=true;
+            case ApplyState.CHANGED:l=tr("변경됨")+" "+s.n+" · "+s.what;lc=Sheet.WHITE;back=true;
                 if(s.link){r=tr("정차 시 적용");main="차에 적용";kind=1;}else{r=tr("연결 시 적용 가능");main="차 연결 없음";kind=0;}break;
             case ApplyState.SENDING:
                 if(s.link){l=tr("전송됨")+" "+s.n+(s.step>=2?" · "+tr("차가 받음"):"");lc=Sheet.WHITE;main=s.step==2?"정차 시 적용":"전송 중";kind=2;}
