@@ -2400,6 +2400,7 @@ public final class UiText {
         EN.put("충전 시에도 실행","Also on charge");
         EN.put("취소","Cancel");
         EN.put("취소 / Cancel","Cancel");
+        EN.put("취소됨","Canceled");
         EN.put("측정 완료","Run complete");
         EN.put("측정 준비","Arm");
         EN.put("측정 준비를 눌러 시작","Tap Arm to start");

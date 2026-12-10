@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  *  </pre>
  *  States: idle, recv (have), check (sha256 and signatures), park (checked, waits for 정차), ask (the car's screen asks),
  *  install, done (name), fail (why). The state (with this app's name, versionCode, APK sha256 and commit time: app, code,
- *  apk, built) goes to every client when it
+ *  apk, built; its newest 업데이트 내역: news) goes to every client when it
  *  connects (CarOutlet.stream), so a result made before a restart (the install ends this process) reaches the phone. */
 public final class BtUpdate {
     private BtUpdate(){}
@@ -39,6 +39,9 @@ public final class BtUpdate {
     /** This app as installed (BtInstall): versionName, versionCode, APK sha256 (null until hashed), its commit time
      *  (BuildOrder.built: 0 for a build before 12-09 or until read). */
     public static volatile String appName="",appSha;public static volatile int appCode;public static volatile long appBuilt;
+    /** This app's newest 업데이트 내역 (the top [car ..] of its own changes.txt, null: none or not read yet): the phone lists a
+     *  kept build's 업데이트 내역 above it (owner 12-10). */
+    public static volatile String appNews;
     private static long probeHave,probeT0,partT0,echoT0;
 
     /** The car side starts it once a process: where the parts go, the checks, and a result left by the last process. */
@@ -59,6 +62,7 @@ public final class BtUpdate {
         b.append(",\"app\":").append(q(appName)).append(",\"code\":").append(appCode);
         if(appSha!=null)b.append(",\"apk\":\"").append(appSha).append('"');
         if(appBuilt>0)b.append(",\"built\":").append(appBuilt);
+        if(appNews!=null)b.append(",\"news\":").append(q(appNews));
         return b.append('}').toString();
     }
     private static String q(String s){StringBuilder b=new StringBuilder("\"");for(char c:(s==null?"":s).toCharArray()){if(c=='"'||c=='\\')b.append('\\');if(c>=0x20)b.append(c);}return b.append('"').toString();}
