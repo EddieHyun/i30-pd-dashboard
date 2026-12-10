@@ -328,6 +328,27 @@ public final class NeonDriveTest {
             + bodyPx + "/" + brakePx + "/" + leftPx + "/" + rightPx);
         int[] pt = car.points[6];
         check(pt[0] < car.cellW / 2 && pt[2] > car.cellW / 2 && pt[4] < pt[6] && pt[8] < pt[9] && pt[9] < car.cellH && pt[10] > 0, "lamp, pipe, top/bottom and stop lamp points");
+        modeLooks();
         System.out.println("NeonDriveTest PASS " + checks);
+    }
+
+    static void modeLooks() {
+        // Drive mode looks (i30 PD CLU13 codes: 0 NORMAL, 1 SPORT, 3 ECO), the eased change, and the trip untouched by the faster-looking road.
+        check(com.veloster.neondrive.ModeLook.COUNT == 3 && com.veloster.neondrive.ModeLook.of(1) == com.veloster.neondrive.ModeLook.SPORT
+            && com.veloster.neondrive.ModeLook.of(3) == com.veloster.neondrive.ModeLook.ECO && com.veloster.neondrive.ModeLook.of(0) == com.veloster.neondrive.ModeLook.NORMAL
+            && com.veloster.neondrive.ModeLook.of(-1) == com.veloster.neondrive.ModeLook.NORMAL && com.veloster.neondrive.ModeLook.of(6) == com.veloster.neondrive.ModeLook.NORMAL, "mode codes");
+        com.veloster.neondrive.ModeLook look = new com.veloster.neondrive.ModeLook();
+        check(look.set(2) && !look.set(2), "a change is reported once");
+        for (int i = 0; i < 40; i++) {
+            look.update(0.033f);
+            float sum = 0; for (int m = 0; m < com.veloster.neondrive.ModeLook.COUNT; m++) sum += look.weight(m);
+            check(Math.abs(sum - 1f) < 1e-4, "weights sum to one");
+        }
+        check(look.weight(2) == 1f, "settles on the new look");
+        DriveModel paced = new DriveModel(), plain = new DriveModel();
+        paced.setFeedAvailable(false); plain.setFeedAvailable(false); paced.setPace(1.25f);
+        DriveModel.State ps = null, qs = null;
+        for (long t = 0; t < 4000; t += 33) { ps = paced.update(null, t + 1000, 0.033f); qs = plain.update(null, t + 1000, 0.033f); }
+        check(ps.distance > qs.distance * 1.2 && Math.abs(ps.tripKm - qs.tripKm) < 1e-9 && ps.shownSpeed == qs.shownSpeed && ps.driveMode == -1, "pace moves only the road");
     }
 }

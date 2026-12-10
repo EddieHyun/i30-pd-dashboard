@@ -60,6 +60,7 @@ final class NeonView extends View implements Runnable {
         renderer.setMediaOn(prefs.getBoolean("media", true));
         renderer.setTripOn(prefs.getBoolean("trip", true));
         renderer.setIdleMotion(prefs.getBoolean("idle_motion", true));
+        renderer.setModeOn(prefs.getBoolean("drive_mode", true));
         // v16 stored 0 auto / 1 day / 2 night; the five-way setting uses "tod" (0 auto, 1 morning, 2 day, 3 sunset, 4 night).
         themeMode = Math.max(0, Math.min(Theme.MODE_KO.length - 1, prefs.getInt("tod", Theme.MODE_AUTO)));
         } catch (ClassCastException e) { android.util.Log.w("NeonDrive", "settings: " + e); }
@@ -156,7 +157,7 @@ final class NeonView extends View implements Runnable {
 
     private void save() {
         getContext().getSharedPreferences(PREFS, 0).edit()
-            .putBoolean("hud", renderer.hud()).putBoolean("clock", clockOn).putBoolean("demo", model.demoForced()).putInt("tod", themeMode).putInt("gearmode", renderer.gearMode()).putBoolean("media", renderer.mediaOn()).putBoolean("trip", renderer.tripOn()).putBoolean("idle_motion", renderer.idleMotion()).apply();
+            .putBoolean("hud", renderer.hud()).putBoolean("clock", clockOn).putBoolean("demo", model.demoForced()).putInt("tod", themeMode).putInt("gearmode", renderer.gearMode()).putBoolean("media", renderer.mediaOn()).putBoolean("trip", renderer.tripOn()).putBoolean("idle_motion", renderer.idleMotion()).putBoolean("drive_mode", renderer.modeOn()).apply();
     }
 
     void resume() {
@@ -205,6 +206,12 @@ final class NeonView extends View implements Runnable {
         float dt = lastFrame < 0 ? 0f : (now - lastFrame) / 1000f;
         lastFrame = now;
         DriveModel.State s = model.update(signals, now, dt);
+        int tried = renderer.modeTry();
+        boolean demo = s.mode == DriveModel.DEMO, known = renderer.modeOn() && (tried >= 0 || demo || s.driveMode >= 0);
+        // The preview picked in the settings, else the demo's tour (8 s each), else the car's mode.
+        int wanted = !known ? ModeLook.NORMAL : tried >= 0 ? tried : demo ? (int) (now / 8000 % ModeLook.COUNT) : ModeLook.of(s.driveMode);
+        renderer.setMode(wanted, known, now, dt);
+        model.setPace(renderer.modePace());
         float gear = gear(now);
         renderer.setUi(gear, panelOpen, paint, model.demoForced(), themeMode);
         com.veloster.vehicle.MediaState.Snapshot track = media.snapshot(now);
@@ -272,6 +279,8 @@ final class NeonView extends View implements Runnable {
         else if (hit == NeonRenderer.HIT_DEMO) model.setDemoForced(!model.demoForced());
         else if (hit == NeonRenderer.HIT_MEDIA) renderer.setMediaOn(!renderer.mediaOn());
         else if (hit == NeonRenderer.HIT_TRIP) renderer.setTripOn(!renderer.tripOn());
+        else if (hit == NeonRenderer.HIT_MODE) renderer.setModeOn(!renderer.modeOn());
+        else if (hit == NeonRenderer.HIT_MODE_TRY) renderer.nextModeTry();
         else if (hit == NeonRenderer.HIT_IDLE) renderer.setIdleMotion(!renderer.idleMotion());
         else if (hit >= NeonRenderer.HIT_GEARMODE && hit < NeonRenderer.HIT_GEARMODE + NeonRenderer.GEARS_KO.length) {
             renderer.setGearMode(hit - NeonRenderer.HIT_GEARMODE); model.setEightSpeed(renderer.gearMode() == NeonRenderer.GEARS_DCT);

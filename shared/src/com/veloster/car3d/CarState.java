@@ -72,6 +72,11 @@ public final class CarState {
     public float longG, latG;
     /** Flip if the car's lateral G sensor turns out to read + in right-hand bends (sign unverified on the car). */
     public static final float LAT_SIGN = 1f;
+    /** Flip if the longitudinal value turns out reversed. Upstream set -1 (2026-12-10) for the Veloster N, whose value comes
+     *  from the OEM G-force listener (Telemetry.gforce, already negated there). The i30 PD reads ESP12 LONG_ACCEL from hscan
+     *  instead, and that reads + accelerating: the 10-min drive capture of 2026-10-29 tracks the speed change at r = 0.91
+     *  (speed rising +0.20 g, falling -0.18 g on average). So 1 here; the body is still unverified in the car. */
+    public static final float LONG_SIGN = 1f;
     /** Body angle per g (exaggerated a little so it reads on screen) and limits; a 1.6 Hz spring, damping 0.45. */
     public static final float PITCH_PER_G = 4.5f, ROLL_PER_G = 4.0f, MAX_PITCH = 3.5f, MAX_ROLL = 3.5f, WHEELBASE_M = 2.650f;
     private static final float OMEGA = 10f, ZETA = 0.45f;
@@ -82,7 +87,7 @@ public final class CarState {
     public void update(DriveSignals.Snapshot s, int tests, long now) { update(s, Float.NaN, Float.NaN, tests, now); }
 
     /**
-     * Advance with the car's G sensor too (the dashboard's Telemetry: longitudinal + accelerating / - braking, lateral;
+     * Advance with the car's G sensor too (the dashboard's Telemetry longitudinal value, sign fixed by LONG_SIGN, and lateral;
      * NaN = unknown): the body pitches and rolls with it.
      */
     public void update(DriveSignals.Snapshot s, float gLong, float gLat, int tests, long now) {
@@ -153,7 +158,7 @@ public final class CarState {
     public float hingeDeg(int h) { float o = open[h]; return HINGE_DEG[h] * o * o * (3 - 2 * o); }
 
     private void suspension(float gLong, float gLat, float dt) {
-        longG = clamp(Float.isNaN(gLong) ? 0f : gLong, -1.5f, 1.5f);
+        longG = clamp(Float.isNaN(gLong) ? 0f : gLong * LONG_SIGN, -1.5f, 1.5f);
         latG = clamp(Float.isNaN(gLat) ? 0f : gLat * LAT_SIGN, -1.5f, 1.5f);
         float pt = pitchTo = clamp(-longG * PITCH_PER_G, -MAX_PITCH, MAX_PITCH);   // braking: nose down
         float rt = rollTo = clamp(latG * ROLL_PER_G, -MAX_ROLL, MAX_ROLL);        // turning left leans the body right: left side up
