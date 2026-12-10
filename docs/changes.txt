@@ -195,6 +195,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.69] 2026-12-10
+가사 찾기: 가수 이름 괄호 별명 · 다른 하이픈도 | Lyrics: artist names with a bracketed alias, other dashes
+못 찾으면 한 번 더 넓게 검색 | Lyrics: one wider search when none found
+전에 못 찾은 곡도 다시 찾아 봄 | Lyrics: songs missed before are tried again
+
 [phone 0.68] 2026-12-10
 상단 바 폰 배터리에 % 숫자 (85 %) | Top bar: phone battery with its percent (85 %)
 좁은 화면은 아이콘 아래 작게, 다른 칸 그대로 | Narrow screens: small under the icon, other items stay

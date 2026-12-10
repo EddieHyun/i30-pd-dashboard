@@ -17,8 +17,10 @@ final class ArtFill {
     private final java.util.concurrent.ExecutorService work=java.util.concurrent.Executors.newSingleThreadExecutor();
     /** The track now (null: none), its title, artist, key, whether the car has art; the cover for the bar. */
     volatile Map<String,Object> media;volatile String title="",artist="",key="";volatile boolean carArt=true,carLy=true;volatile Bitmap art;
-    /** Synced lyrics (LRCLIB, ArtFind.pickLyrics), 200 tracks; NONE: looked up, there are none (not asked again). */
-    private final ArtCache lyr;static final byte[] NONE={'-'};
+    /** Synced lyrics (LRCLIB, ArtFind.pickLyrics), 200 tracks; NO_LYR: looked up, there are none (not asked again). The one-byte
+     *  NONE kept before 0.69 is asked once more (artist names in brackets, Unicode dashes, the second search). */
+    private final ArtCache lyr;static final byte[] NONE={'-'},NO_LYR={'-','2'};
+    private byte[] kept(String k){byte[] b=lyr.get(k);return b!=null&&b.length==1?null:b;}
     /** Track info from the same iTunes search (ArtFind.info: album, year, genre), 500 tracks; NONE: it had none. */
     private final ArtCache inf;
     private final java.util.Set<String> lsent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>()),isent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
@@ -36,7 +38,7 @@ final class ArtFill {
     }
     private void gone(){int sx=src;src=-1;if(sx>=0)state.update(sx,false,null,false,null,false,0,false,0,true,0);}
     private void lyrics(String k,byte[] b){
-        if(b==null||b.length<2)return;
+        if(b==null||b.length<3)return;
         try{state.lyrics(k,com.veloster.vehicle.Lrc.parse(new String(b,"UTF-8")));}catch(java.io.UnsupportedEncodingException|RuntimeException e){/* no lyric line */}
     }
     private final java.util.Set<String> sent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>()),missed=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
@@ -85,7 +87,7 @@ final class ArtFill {
         byte[] b=cache.get(k);boolean noInf=!inf.has(k);
         if((b==null||noInf)&&online()&&!missed.contains(k)){byte[] f=fetch(k,artist,title,b==null);if(b==null)b=f;}   // art kept before 0.56: searched again for the info
         if(b!=null&&k.equals(key))art=decode(b);
-        lyrics(k,lyr.get(k));   // the lyric line of the 음악 screen: what this phone keeps
+        lyrics(k,kept(k));   // the lyric line of the 음악 screen: what this phone keeps
         info(k,inf.get(k));
     }
     private void info(String k,byte[] b){String[] f=ArtFind.info(b);if(f!=null)state.info(k,new com.veloster.vehicle.MediaState.Info(f[0],f[1],f[2]));}
@@ -104,14 +106,15 @@ final class ArtFill {
     }
     /** Lyrics for the car (ly:false): kept, or looked up when online; none found is kept too (NONE), so it is asked once. */
     private void giveLyrics(String k,String artist,String title,int sec){
-        byte[] b=lyr.get(k);if(b==null&&!online()){lsent.remove(k);return;}   // offline: asked again when the network is back
+        byte[] b=kept(k);if(b==null&&!online()){lsent.remove(k);return;}   // offline: asked again when the network is back
         if(b==null)b=fetchLyrics(k,artist,title,sec);
-        lyrics(k,b);if(b!=null&&b.length>1)send("lyr",k,b);
+        lyrics(k,b);if(b!=null&&b.length>2)send("lyr",k,b);
     }
     private byte[] fetchLyrics(String k,String artist,String title,int sec){
         try{String json=fix!=null?read("lyrics.json"):text(ArtFind.lyricsUrl(artist,title),4*1024*1024);   // a hit song lists every upload: 570 KB seen (512 KB missed it)
-            String l=ArtFind.pickLyrics(json,artist,title,sec);
-            if(l==null){lyr.put(k,NONE);Log.i(MainActivity.TAG,"LYR none: "+title);return NONE;}
+            String l=ArtFind.pickLyrics(json,artist,title,sec),q=l==null&&fix==null?ArtFind.lyricsQuery(artist,title):null;
+            if(q!=null)l=ArtFind.pickLyrics(text(q,4*1024*1024),artist,title,sec);   // none: once more by free text
+            if(l==null){lyr.put(k,NO_LYR);Log.i(MainActivity.TAG,"LYR none: "+title);return NO_LYR;}
             byte[] b=l.getBytes("UTF-8");lyr.put(k,b);Log.i(MainActivity.TAG,"LYR found "+b.length+" B: "+title);return b;}
         catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"LYR fetch: "+e+": "+title);return null;}   // offline, a timeout: quiet, asked again next time
     }
@@ -147,7 +150,7 @@ final class ArtFill {
             String[] r=a.prefs.getString("art_recent","").split("\n\n");int n=0;
             for(String e:r){int i=e.indexOf('\n');if(i<0)continue;String ar=e.substring(0,i),t=e.substring(i+1),k=ArtCache.key(ar,t);
                 if(k.isEmpty())continue;
-                if(!lyr.has(k)&&fetchLyrics(k,ar,t,0)==null&&!online())return;
+                if(kept(k)==null&&fetchLyrics(k,ar,t,0)==null&&!online())return;
                 if(cache.has(k)&&inf.has(k)||missed.contains(k))continue;
                 if(fetch(k,ar,t,!cache.has(k))==null&&!online())return;
                 if(polite.anyBlocked(android.os.SystemClock.uptimeMillis()))return;   // 429: the rest waits for the next time
