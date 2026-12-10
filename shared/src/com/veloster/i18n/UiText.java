@@ -257,6 +257,7 @@ public final class UiText {
         EN.put("i30 보조화면 기록","i30 Second Display record");
         EN.put("i30 보조화면 업데이트","i30 Second Display update");
         EN.put("i30 보조화면 페이지","i30 Second Display page");
+        EN.put("i30 켜짐","i30 on");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
         EN.put("sha256 다름","sha256 differs");
         EN.put("· 내비 패치만 지움 · 순정 내비로\n· 내비 데이터 백업 뒤 그대로 둠\n· 내비 잠시 재시작\n· 끝나면 내비 패치 줄에 결과\n· 다시 쓰려면 [패치 설치]","· Removes only the navi patch · stock navi again\n· Navi data backed up and kept\n· Navi restarts briefly\n· Result on the Navi patch row\n· To use it again: [Install patch]");
@@ -456,6 +457,8 @@ public final class UiText {
         EN.put("그린 아크","Green arcs");
         EN.put("근거 부족","Too little seen");
         EN.put("근거 부족 · 일반 주기 적용","Too little seen · normal intervals");
+        EN.put("근처 기기","Nearby devices");
+        EN.put("근처 기기 권한 필요","Nearby devices permission needed");
         EN.put("글꼴","Fonts");
         EN.put("글꼴 목록 읽기 실패","Could not read the font list");
         EN.put("글꼴 변경 실패: ","Could not change the font: ");
@@ -637,6 +640,7 @@ public final class UiText {
         EN.put("누를 때마다 바뀌고 한 번 들려줌","Tap to change · plays it once");
         EN.put("누유·실링 불량","Fluid leak / seal failure");
         EN.put("눌러서 계기판과 앱 목록 열기","Tap to open the dashboard and your app list");
+        EN.put("눌러서 보조화면 열기","Tap to open the display");
         EN.put("눌러서 사용·미사용","Tap to turn on/off");
         EN.put("눌러서 삭제","Hold to remove");
         EN.put("눌러서 입력","Tap to enter");
@@ -776,6 +780,8 @@ public final class UiText {
         EN.put("뒷문","Rear doors");
         EN.put("드래그","Drag");
         EN.put("드래그 출발 트리","Drag start tree");
+        EN.put("등록","Register");
+        EN.put("등록 안 됨 · 알림으로 열기","Not registered · opens by notification");
         EN.put("디자인","Design");
         EN.put("디젤","Diesel");
         EN.put("디젤 DPF","Diesel DPF");
@@ -1000,6 +1006,7 @@ public final class UiText {
         EN.put("보낼 버전","To send");
         EN.put("보낼 수 없음","Cannot send");
         EN.put("보냄","Sent");
+        EN.put("보안 앱 → 자동 시작 허용","Security app → allow Autostart");
         EN.put("보정 토크","Corrected torque");
         EN.put("보정값 메모리 오류","Calibration memory error");
         EN.put("보정값 없음","Missing calibration");
@@ -1023,6 +1030,7 @@ public final class UiText {
         EN.put("부스트 bar","Boost bar");
         EN.put("부스트 →","Boost →");
         EN.put("부정 출발","Red light");
+        EN.put("부족","Missing");
         EN.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","After a reboot only the shortcut returns · drag to move\nNo overlay permission → notification only\nAfter a force-stop, open My Apps to restore");
         EN.put("부품 고장","Component failure");
         EN.put("부품 내부 고장","Component internal failure");
@@ -1144,6 +1152,8 @@ public final class UiText {
         EN.put("색감","Look");
         EN.put("색감 고르기","Choose a look");
         EN.put("색이 진할수록 토크가 큼 · 파란 띠 = 최대 토크의 95 %↑ · 주황 띠 = 최대 출력의 95 %↑","Darker = more torque · bar = 95 %+ of peak torque · orange bar = 95 %+ of peak power");
+        EN.put("샤오미","Xiaomi");
+        EN.put("샤오미: 보안 앱 → 자동 시작 허용","Xiaomi: Security app → allow Autostart");
         EN.put("샴페인","Champagne");
         EN.put("섀시 (제동 · 조향 · 서스펜션)","Chassis (brakes · steering · suspension)");
         EN.put("서명","Signing");
@@ -1162,6 +1172,8 @@ public final class UiText {
         EN.put("서툰이야기 (Poor Story)","Poor Story");
         EN.put("선 그래프","Line");
         EN.put("선택","Select");
+        EN.put("선택: 동반 기기 등록","Optional: companion device");
+        EN.put("선택: 배터리 제한 없음","Optional: unrestricted battery");
         EN.put("선택한 글꼴 적용","Apply selected font");
         EN.put("선택한 칸 · %d번","Chosen cell · %d");
         EN.put("설명","Note");
@@ -1175,6 +1187,7 @@ public final class UiText {
         EN.put("설정 복원","Restore settings");
         EN.put("설정 복원 확인 · 백업 표시 못 지움 · 다음 실행 때 다시 확인","Settings restored · backup mark not cleared · checked again next run");
         EN.put("설정 상태 확인 불가","Setting unavailable");
+        EN.put("설정 열기","Open settings");
         EN.put("설정 파일 읽기 실패","Could not read the settings file");
         EN.put("설정 편집","Edit settings");
         EN.put("설정: ","Setting: ");
@@ -1362,6 +1375,7 @@ public final class UiText {
         EN.put("알 수 없음","unknown");
         EN.put("알림","Alerts");
         EN.put("알림 (OSD)","Alerts (OSD)");
+        EN.put("알림 권한","Notifications");
         EN.put("알림 바로가기 실패 · 서비스 중지","Notification shortcut failed · service stopped");
         EN.put("알림 채널 · 앞 스피커","Alert channel · front speakers");
         EN.put("알림(OSD)용 순정 내비 앱 수정 · 회전(HUD)은 패치 없이 동작","Stock navi app change for Alerts (OSD) · Turns (HUD) need no patch");
@@ -1745,6 +1759,7 @@ public final class UiText {
         EN.put("자동","Auto");
         EN.put("자동 (주행 기록으로 판단)","Auto (from driving)");
         EN.put("자동 · 가장 가까운 서킷","Auto · nearest circuit");
+        EN.put("자동 실행 켬","Auto open on");
         EN.put("자동 판단","Auto judgement");
         EN.put("자동 확인","confirmed automatically");
         EN.put("자동: 와이퍼·외기온·낮 전조등","Auto: wipers, outside temp, daytime lamps");
@@ -1767,6 +1782,7 @@ public final class UiText {
         EN.put("잘못된 부품 장착","Incorrect component installed");
         EN.put("잘못된 요청","Bad request");
         EN.put("잘못된 통신 데이터 수신","Invalid communication data received");
+        EN.put("잠금 화면에서 바로 열기","Open at once on the lock screen");
         EN.put("재부팅","Reboot");
         EN.put("재부팅 뒤 반영","Applies after a reboot");
         EN.put("재부팅 실패: ","Could not reboot: ");
@@ -1845,9 +1861,11 @@ public final class UiText {
         EN.put("전체 기본 배치로 복원","Reset all gauges");
         EN.put("전체 목록에만 표시","List only");
         EN.put("전체 조망","Overview");
+        EN.put("전체 화면 알림","Full-screen notification");
         EN.put("전투기 HUD","Fighter HUD");
         EN.put("절대 부하","Absolute load");
         EN.put("절약된 연료","Fuel saved");
+        EN.put("절전 중에도 자동 실행","Auto open in power saving too");
         EN.put("점검","Check");
         EN.put("점화","Spark");
         EN.put("점화 °","Spark °");
@@ -2046,6 +2064,7 @@ public final class UiText {
         EN.put("차 값 받음","Car values received");
         EN.put("차 값 없음","No car values");
         EN.put("차 값 유지 · 차 수정이 최신","Car's value kept · its edit is newer");
+        EN.put("차 등록 먼저","Pair the car first");
         EN.put("차 상태","Car status");
         EN.put("차 설정","Car settings");
         EN.put("차 설정 받는 중","Getting the car's settings");
@@ -2065,6 +2084,7 @@ public final class UiText {
         EN.put("차 연결 후 보내기","Send once the car is connected");
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");
+        EN.put("차 켜지면 자동 실행","Open when the car starts");
         EN.put("차 화면에서 설치 확인","Confirm on the car screen");
         EN.put("차 확인","Car check");
         EN.put("차 확인 중","Car checking");
@@ -2094,6 +2114,7 @@ public final class UiText {
         EN.put("차에 설치됨","On the car");
         EN.put("차에 연결","Connect to car");
         EN.put("차에 연결 → 차에 설치 → 차 화면 확인","Connect → Install → Confirm on car");
+        EN.put("차에 연결로 i30 페어링 후 켜기","Pair i30 in Connect to car, then turn on");
         EN.put("차에서 받기 안 됨","The car cannot receive");
         EN.put("차에서 받을 수 없음","The car cannot receive");
         EN.put("차에서 패키지","car checks package");
@@ -2163,6 +2184,7 @@ public final class UiText {
         EN.put("충돌 센서 회로 간 혼선","Short between impact sensor circuits");
         EN.put("충북","Chungbuk");
         EN.put("충전 시 실행","Start on charge");
+        EN.put("충전 시에도 실행","Also on charge");
         EN.put("취소","Cancel");
         EN.put("취소 / Cancel","Cancel");
         EN.put("측정 완료","Run complete");
@@ -2426,6 +2448,7 @@ public final class UiText {
         EN.put("항상 낮","Always day");
         EN.put("항상 밤","Always night");
         EN.put("핸들","Steering");
+        EN.put("허용","Allow");
         EN.put("현대 전용 코드","Hyundai-specific code");
         EN.put("현재 ","Now ");
         EN.put("현재 고장","Current fault");
@@ -2446,6 +2469,7 @@ public final class UiText {
         EN.put("화면 배치 · 테마 · 플로팅 창 · %s 저장","Screens · theme · floating window · saved %s");
         EN.put("화면 잠금 추적 불가 · 알림만","Lock state unknown · notification only");
         EN.put("화면 켜 두기","Keep screen on");
+        EN.put("화면이 켜져 있어도 바로 열기","Open at once with the screen on too");
         EN.put("화이트","White");
         EN.put("확대","scaled up");
         EN.put("확인","OK");

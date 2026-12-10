@@ -66,6 +66,8 @@ public final class MainActivity extends Activity {
     DriveLog driveLog;LastCar lastCar=new LastCar();private long lastSaved;private volatile DriveLog.Trip selTrip;
     /** The lines come from the test path (local socket, --es feed): not this car's drives. */
     volatile boolean test;
+    /** A display is up (created, not destroyed): 차 켜지면 자동 실행 leaves it alone (StartReceiver, same process). */
+    static volatile boolean up;
     /** Opened on 리포트 because no car was there (the page it left, each set): the car's first line goes back. */
     private int[] beforeReport;
     ToneGenerator tone;final Map<Pages.Tile,Integer> warned=new java.util.concurrent.ConcurrentHashMap<Pages.Tile,Integer>();   // the line thread beeps, the tile editor removes (review 2 낮음 4)
@@ -78,6 +80,7 @@ public final class MainActivity extends Activity {
         com.veloster.diagnostics.Report.install(ReportUi.dir(this),ReportUi.version(this));
         final int crashed=ReportUi.fresh(this);
         if(crashed==2){bare=true;startActivity(new Intent(this,ReportActivity.class));finish();return;}
+        up=true;
         testPath(getIntent());
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
@@ -97,6 +100,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
         if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
         if(in.hasExtra("aa"))prefs.edit().putInt("aa",in.getIntExtra("aa",0)).apply();   // --ei aa 0|2|4: 안티 엘리어싱 (test path)
+        if(in.hasExtra("autostart"))prefs.edit().putBoolean("autostart",in.getBooleanExtra("autostart",false)).apply();   // --ez autostart true: 차 켜지면 자동 실행 without its steps (the emulators, test path)
         if(!prefs.getBoolean("report_added",false)){Pages.addReport(pages.land);Pages.addReport(pages.port);prefs.edit().putBoolean("report_added",true).apply();savePages();}
         if(in.hasExtra("screens")){pages.land.clear();pages.port.clear();   // --es screens 1,2,28,29 (test builds): those 계기판 screens as the pages, not saved
             for(String x:in.getStringExtra("screens").split(","))try{int n=Integer.parseInt(x.trim());
@@ -110,6 +114,7 @@ public final class MainActivity extends Activity {
         try{tone=new ToneGenerator(AudioManager.STREAM_MUSIC,90);}catch(RuntimeException e){tone=null;}
         // a mounted display: over the lock screen and switching the screen on when it starts (charger, the head unit)
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED|WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        if(android.os.Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}   // the same for 8.1+ (the flags are deprecated there): 차 켜지면 자동 실행 over the lock screen
         battery(listen(battery,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)));   // sticky: the level now, then each change
         btWatch();
         listen(netWatch,new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION));   // Wi-Fi back: 차 업데이트 fetches ahead (CarUpdateUi.auto, 6 h at most)
@@ -263,7 +268,7 @@ public final class MainActivity extends Activity {
     /** --ei page N: in the set --es orient names, else the one shown. */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");
         pageAt["port".equals(o)?1:"land".equals(o)?0:portrait?1:0]=in.getIntExtra("page",0);}
-    @Override protected void onResume(){super.onResume();immersive();keep.run();if(board!=null)board.carShown(true);}
+    @Override protected void onResume(){super.onResume();immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);}   // shown: 차 켜지면 자동 실행's note goes
     @Override protected void onPause(){super.onPause();if(board!=null)board.carShown(false);}
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
     void immersive(){getWindow().getDecorView().setSystemUiVisibility(   // the window, not the page: 설정 hides the page (SettingsScreen)
@@ -312,6 +317,9 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy(){if(bare){super.onDestroy();return;}
         try{unregisterReceiver(battery);unregisterReceiver(btWatch);unregisterReceiver(netWatch);}catch(IllegalArgumentException e){/* never registered */}
         if(scanning)try{android.bluetooth.BluetoothAdapter.getDefaultAdapter().cancelDiscovery();}catch(RuntimeException e){/* gone */}   // a search left running slows the link
+        up=false;
+        if(isFinishing()&&!isChangingConfigurations()){AutoStart.State s=StartReceiver.state(prefs);   // closed by the user: not again in this drive (AutoStart)
+            AutoStart.closed(s,System.currentTimeMillis(),link!=null||aclCar);StartReceiver.save(prefs,s);}
         alive=false;transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
 
     /** Orientation, screen-on and night brightness from the settings. */
@@ -718,6 +726,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
         if(req==REQ_BT_ON){if(res==RESULT_OK)connectCar();else toast("블루투스 켜기 거부됨");connectChanged();return;}
+        if(req==REQ_AUTO){autoOn();return;}   // back from a 차 켜지면 자동 실행 step (전체 화면 알림, companion, battery)
         if(req==1&&res==RESULT_OK&&data!=null&&data.getData()!=null){
             try{java.io.InputStream in=getContentResolver().openInputStream(data.getData());
                 java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
@@ -812,7 +821,7 @@ public final class MainActivity extends Activity {
                 put(it,ac,"경고음: "+onOff(prefs.getBoolean("sound",true)),toggle("sound",true));break;}
             case 3:
                 connectRows(it,ac);
-                if(android.os.Build.VERSION.SDK_INT<26)put(it,ac,"충전 시 실행: "+onOff(prefs.getBoolean("autostart",false)),toggle("autostart",false));   // Android 8+ no longer sends POWER_CONNECTED to a manifest receiver (targetSdk 26+), 10+ refuses an activity from the background
+                autoRows(it,ac);
                 put(it,ac,"연결 시 기록: "+onOff(prefs.getBoolean("auto_rec",true)),toggle("auto_rec",true));
                 put(it,ac,"기록 용량: "+prefs.getInt("rec_mb",500)+" MB",new Runnable(){public void run(){final int[] mb={100,200,500,1000,2000};
                     choose("기록 용량",new String[]{"100 MB","200 MB","500 MB","1000 MB","2000 MB"},new Pick(){public void picked(int v){prefs.edit().putInt("rec_mb",mb[v]).apply();settingsChanged();}});}});
@@ -850,7 +859,77 @@ public final class MainActivity extends Activity {
     //      ACTION_FOUND) → the car (CarPick: "i30" …, bonded ones too) on top → tap: createBond here → the car's confirm
     //      window → 페어링됨 → 차 설정 → 폰 연결 (the car's CarBtOut connects to BtTransport, unchanged). State from
     //      Bluetooth broadcasts (no polling); a 1 s tick only for Hz while this group is open ----
-    static final int REQ_BT_ON=2,REQ_PERM=4,REQ_START=8;
+    static final int REQ_BT_ON=2,REQ_PERM=4,REQ_START=8,REQ_AUTO=16;
+    // ---- 차 켜지면 자동 실행 (owner 12-10, StartReceiver): off by default; turning it on walks the steps in order, each
+    //      asked once per turn-on (autoAsked): the car paired here → 근처 기기 (12+) → 알림 (13+) → 전체 화면 알림 (14+) →
+    //      optional: the car as a companion device (10+) → 배터리 제한 없음 (6+, a Xiaomi line). A step said no to leaves the
+    //      rest working; what is still missing shows under the row ----
+    private final java.util.Set<String> autoAsked=new java.util.HashSet<String>();
+    private void autoRows(List<String> it,List<Runnable> ac){
+        boolean on=prefs.getBoolean("autostart",false);
+        put(it,ac,"차 켜지면 자동 실행: "+onOff(on),new Runnable(){public void run(){
+            if(prefs.getBoolean("autostart",false)){prefs.edit().putBoolean("autostart",false).apply();settingsChanged();return;}
+            autoAsked.clear();autoOn();}});
+        if(!on)return;
+        String m=autoMissing();
+        if(m!=null)put(it,ac,"ⓘ 부족: "+m,new Runnable(){public void run(){autoAsked.clear();autoOn();}});
+        if(android.os.Build.VERSION.SDK_INT<26)put(it,ac,"ⓘ 충전 시에도 실행",null);   // StartReceiver: Android 7 and older get POWER_CONNECTED
+    }
+    private boolean granted(String p){return android.os.Build.VERSION.SDK_INT<23||checkSelfPermission(p)==android.content.pm.PackageManager.PERMISSION_GRANTED;}
+    /** What 차 켜지면 자동 실행 still lacks on this Android, " · " joined; null: nothing. */
+    private String autoMissing(){
+        StringBuilder b=new StringBuilder();int v=android.os.Build.VERSION.SDK_INT;
+        if(v>=31&&!granted("android.permission.BLUETOOTH_CONNECT"))b.append(" · 근처 기기");
+        if(v>=33&&!granted("android.permission.POST_NOTIFICATIONS"))b.append(" · 알림 권한");
+        if(v>=34&&!StartReceiver.fsi(this))b.append(" · 전체 화면 알림");
+        return b.length()==0?null:b.substring(3);
+    }
+    /** The companion device steps exist (Android 10+, the system part present). */
+    private android.companion.CompanionDeviceManager cdm(){
+        if(android.os.Build.VERSION.SDK_INT<29||!getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_COMPANION_DEVICE_SETUP))return null;
+        try{return (android.companion.CompanionDeviceManager)getSystemService(Context.COMPANION_DEVICE_SERVICE);}catch(RuntimeException e){return null;}
+    }
+    private boolean cdmHas(android.companion.CompanionDeviceManager cm){String car=car();
+        try{for(String a:cm.getAssociations())if(a.equalsIgnoreCase(car))return true;}catch(RuntimeException e){/* none */}return false;}
+    private static boolean xiaomi(){String m=android.os.Build.MANUFACTURER;return m!=null&&m.toLowerCase(Locale.US).matches(".*(xiaomi|redmi|poco).*");}
+    /** The next step of turning 차 켜지면 자동 실행 on; each answer comes back here. */
+    void autoOn(){
+        if(car()==null){dlg("차 등록 먼저").setMessage("차에 연결로 i30 페어링 후 켜기").setPositiveButton("확인",null).show();return;}
+        int v=android.os.Build.VERSION.SDK_INT;
+        if(v>=31&&!granted("android.permission.BLUETOOTH_CONNECT")){
+            if(autoAsked.add("bt")){requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT"},REQ_AUTO);return;}
+            toast("근처 기기 권한 필요");settingsChanged();return;}
+        if(!prefs.getBoolean("autostart",false)){prefs.edit().putBoolean("autostart",true).apply();settingsChanged();}
+        if(v>=33&&!granted("android.permission.POST_NOTIFICATIONS")&&autoAsked.add("note")){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},REQ_AUTO);return;}
+        if(v>=34&&!StartReceiver.fsi(this)&&autoAsked.add("fsi")){
+            autoAsk("전체 화면 알림","잠금 화면에서 바로 열기","설정 열기",new Runnable(){public void run(){
+                try{startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,android.net.Uri.parse("package:"+getPackageName())),REQ_AUTO);}
+                catch(RuntimeException e){autoOn();}}});return;}
+        final android.companion.CompanionDeviceManager cm=cdm();
+        if(cm!=null&&!cdmHas(cm)&&autoAsked.add("cdm")){
+            autoAsk("선택: 동반 기기 등록","화면이 켜져 있어도 바로 열기","등록",new Runnable(){public void run(){associate(cm);}});return;}
+        if(v>=23&&!((android.os.PowerManager)getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName())&&autoAsked.add("batt")){
+            autoAsk("선택: 배터리 제한 없음",xiaomi()?"절전 중에도 자동 실행\n샤오미: 보안 앱 → 자동 시작 허용":"절전 중에도 자동 실행","허용",new Runnable(){public void run(){
+                try{startActivityForResult(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,android.net.Uri.parse("package:"+getPackageName())),REQ_AUTO);}
+                catch(RuntimeException e){autoOn();}}});return;}
+        if(xiaomi()&&autoAsked.add("mi")){autoAsk("샤오미","보안 앱 → 자동 시작 허용","확인",new Runnable(){public void run(){autoOn();}});return;}
+        String m=autoMissing();toast(m==null?"자동 실행 켬":"자동 실행 켬 · 부족: "+m);settingsChanged();
+    }
+    /** One step's window: [go] does it (its answer comes back to autoOn), 건너뛰기 goes on to the next. */
+    private void autoAsk(String title,String msg,String go,final Runnable r){
+        dlg(title).setMessage(msg).setNegativeButton("건너뛰기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){autoOn();}})
+            .setPositiveButton(go,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){r.run();}}).show();}
+    /** The car (car_bt, bonded already: the system lists it at once) as this app's companion device: Android 10+ lets a
+     *  companion app open its display from the background, so the screen-on case opens too, not only a heads-up. */
+    private void associate(android.companion.CompanionDeviceManager cm){
+        try{android.companion.AssociationRequest r=new android.companion.AssociationRequest.Builder().setSingleDevice(true)
+                .addDeviceFilter(new android.companion.BluetoothDeviceFilter.Builder().setAddress(car()).build()).build();
+            cm.associate(r,new android.companion.CompanionDeviceManager.Callback(){
+                @Override public void onDeviceFound(android.content.IntentSender s){   // 13+: onAssociationPending calls this
+                    try{startIntentSenderForResult(s,REQ_AUTO,null,0,0,0);}catch(android.content.IntentSender.SendIntentException e){autoOn();}}
+                @Override public void onFailure(CharSequence e){Log.w(TAG,"companion: "+e);toast("등록 안 됨 · 알림으로 열기");autoOn();}},null);}
+        catch(RuntimeException e){Log.w(TAG,"companion: "+e);toast("등록 안 됨 · 알림으로 열기");autoOn();}
+    }
     /** --es btstate off|find|found|pairing|fail|nofind|paired|on|none: that state shown (captures; the emulator has no Bluetooth). */
     private String fakeBt;
     private volatile boolean aclCar;private int hz,hzLines;private boolean ticking;
@@ -957,6 +1036,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int req,String[] p,int[] r){
         if(req==REQ_START){connectChanged();return;}   // BtTransport sees the grant on its next try (2 s)
+        if(req==REQ_AUTO){autoOn();return;}
         if(req!=REQ_PERM)return;
         if(scanPerms().length==0)connectCar();else{toast("권한 거부됨 · 검색 불가");connectChanged();}
     }
