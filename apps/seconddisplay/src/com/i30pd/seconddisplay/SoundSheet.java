@@ -30,25 +30,28 @@ import java.util.TreeMap;
  */
 final class SoundSheet {
     private final MainActivity a;
-    /** The values being changed (not sent yet); null: start from the car's. */
-    private Map<String,Object> draft;
+    /** The phone's changes only (Draft), over the car's values; kept in the preferences (a change made without the car stays). */
+    private Draft dr;
     private final boolean floating;
+    /** draftMap() as last built: again when the phone's changes or the car's values change (carChanged). */
+    private Map<String,Object> view;
     SoundSheet(MainActivity a,boolean floating){this.a=a;this.floating=floating;}
     private static String tr(String s){return com.veloster.vehicle.PhoneText.tr(s);}
 
-    /** The car's values; 플로팅: 모양 끔 shows 버튼 숨김 끔, as the dashboard's keepWayBack (its default is 끔 + 숨김 켬). */
-    private Map<String,Object> car(){if(!floating)return a.cfg.car;Map<String,Object> m=new TreeMap<String,Object>(a.cfg.car);FloatSettings.keepWayBack(m);return m;}
-    Map<String,Object> draftMap(){return draft();}
-    private Map<String,Object> draft(){
-        if(draft==null){draft=new TreeMap<String,Object>();for(SoundSettings.Row r:all())draft.put(r.key,SoundSettings.box(r,SoundSettings.get(car(),r)));}
-        return draft;
-    }
+    private String prefKey(){return floating?"draft_float":"draft_sound";}
+    private Draft dr(){if(dr==null){dr=new Draft(all().toArray(new SoundSettings.Row[0]),floating);dr.load(a.prefs.getString(prefKey(),null));}return dr;}
+    private void saveDraft(){view=null;a.prefs.edit().putString(prefKey(),dr().save()).apply();}
+    /** The car's values came (a cfg line): what it has now shows, a change it took goes. */
+    void carChanged(){view=null;if(dr!=null&&dr.prune(a.cfg.car))saveDraft();}
+    /** The car's values for every row (플로팅: 모양 끔 shows 버튼 숨김 끔, the dashboard's keepWayBack). */
+    private Map<String,Object> car(){return dr().car(a.cfg.car);}
+    Map<String,Object> draftMap(){if(view==null)view=dr().view(a.cfg.car);return view;}
+    private Map<String,Object> draft(){return draftMap();}
     private List<SoundSettings.Row> all(){List<SoundSettings.Row> l=new ArrayList<SoundSettings.Row>();
         if(floating){for(SoundSettings.Row r:FloatSettings.ROWS)l.add(r);return l;}
         for(SoundSettings.Row r:SoundSettings.ENGINE)l.add(r);for(SoundSettings.Row r:SoundSettings.FX)l.add(r);return l;}
-    /** Rows whose draft differs from the car's. */
-    List<SoundSettings.Row> changed(){List<SoundSettings.Row> l=new ArrayList<SoundSettings.Row>();if(draft==null)return l;
-        for(SoundSettings.Row r:all())if(SoundSettings.get(draft,r)!=SoundSettings.get(car(),r))l.add(r);return l;}
+    /** Rows the phone changed and the car does not have yet. */
+    List<SoundSettings.Row> changed(){Draft d=dr();boolean was=!d.isEmpty();List<SoundSettings.Row> l=d.changed(a.cfg.car);if(was&&d.isEmpty())saveDraft();return l;}
     static String value(SoundSettings.Row r,int v){
         if(r.kind==SoundSettings.BOOL)return v!=0?"켬":"끔";
         if(r.kind==SoundSettings.CHOICE){int i=r.index(v);return i<0?"—":r.names[i];}
@@ -75,7 +78,7 @@ final class SoundSheet {
         items.add("ⓘ "+tr(a.cfg.car.isEmpty()?"차 설정 수신 전 · 기본값으로 시작":"차 설정값으로 시작"));acts.add(null);
         if(a.link==null){items.add("⊘ 차로 보내기: 차 연결 없음");acts.add(null);}   // owner 12-10: no car, no send that looks sent
         else{items.add((n>0?"▶ ":"")+"차로 보내기: "+(n>0?String.valueOf(n):"없음"));acts.add(new Runnable(){public void run(){if(n>0){send();open();}}});}
-        items.add("변경 취소");acts.add(new Runnable(){public void run(){if(n>0){draft=null;open();}}});
+        items.add("변경 취소");acts.add(new Runnable(){public void run(){if(n>0){dr().clear();saveDraft();open();}}});
     }
     private void row(List<String> items,List<Runnable> acts,final SoundSettings.Row r,Map<String,Object> d){
         int v=SoundSettings.get(d,r);boolean ch=v!=SoundSettings.get(car(),r);
@@ -95,14 +98,13 @@ final class SoundSheet {
     }
     /** A draft value; 플로팅: never the window off with 내 앱's button hidden (put back, said why). */
     void put(SoundSettings.Row r,int v){
-        Map<String,Object> d=draft();
-        if(!floating){d.put(r.key,SoundSettings.box(r,v));return;}
-        if(!FloatSettings.put(d,r,v))a.toast("플로팅 끔 + 버튼 숨김은 안 됨 · 하나는 켜 두기");
+        boolean ok=dr().put(a.cfg.car,r,v);saveDraft();
+        if(!ok)a.toast("플로팅 끔 + 버튼 숨김은 안 됨 · 하나는 켜 두기");
     }
     /** The changed rows as edits (each its own, as the 차 설정 rows); the car takes them at 0 km/h. */
     private void send(){
         long at=System.currentTimeMillis();List<SoundSettings.Row> ch=changed();
-        for(SoundSettings.Row r:ch)a.edits.setting(r.key,SoundSettings.box(r,SoundSettings.get(draft,r)),at,r.name);
+        for(SoundSettings.Row r:ch)a.edits.setting(r.key,SoundSettings.box(r,SoundSettings.get(draft(),r)),at,r.name);
         a.saveEdits();if(a.link!=null)a.sendEdits();
         a.toast(String.format(Locale.US,tr("%d개 전송됨 · 정차 시 적용"),ch.size()));
     }
@@ -145,7 +147,7 @@ final class SoundSheet {
         LinearLayout.LayoutParams gl=new LinearLayout.LayoutParams(-1,-2);gl.topMargin=(int)(10*dp);box.addView(gears,gl);
         final TextView note=new TextView(a);note.setTextSize(13);note.setText(tr("바꾼 값으로 폰에서 재생"));note.setPadding(0,(int)(10*dp),0,0);box.addView(note);
         playing=new TreeMap<String,Object>(draft());
-        Object rl=car().get("redline");pv.redline=rl instanceof Number&&((Number)rl).intValue()>0?((Number)rl).intValue():6500;
+        Object rl=a.cfg.car.get("redline");pv.redline=rl instanceof Number&&((Number)rl).intValue()>0?((Number)rl).intValue():6500;
         final android.app.Dialog dl=a.dlg("미리듣기").setView(box).setNegativeButton("닫기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){open();}}).show();
         dl.setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface x){player=null;}});
         start();
