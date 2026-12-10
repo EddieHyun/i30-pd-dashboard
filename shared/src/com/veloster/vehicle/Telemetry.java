@@ -5,7 +5,7 @@ public final class Telemetry {
     public static final int STEERING=13,AMBIENT=14,POWER=15,TORQUE=16,BOOST=17;
     /** Power and torque: on a Veloster N from its N-mode service, on an i30 PD the same OEM formula from EMS11 / EMS12
      *  (hscanPd 0x08, oemTorque). */
-    public static boolean noSource(int s){return s>=3&&s<=6||s==BAT_SOC||s==ELSD||s==RETIRED_77;}   // wheel speeds, battery SOC, e-LSD: only the Veloster N paths (hscanJsn, canFrame, wheels) fill them
+    public static boolean noSource(int s){return s>=3&&s<=6||s==BAT_SOC||s==ELSD||s==RETIRED_77||!DCT_LIFE_KNOWN&&s>=DCT_LIFE_ODD&&s<=DCT_LIFE_LOW;}   // wheel speeds, battery SOC, e-LSD: only the Veloster N paths (hscanJsn, canFrame, wheels) fill them
     public static final int TPMS_FL=18,TPMS_FR=19,TPMS_RL=20,TPMS_RR=21;
     public static final int TCS=22,ESC=23,ABS=24,BAT_SOC=25,BAT_VOLTAGE=26,STEERING_SPEED=27,ELSD=28;
     public static final int INTAKE=29,GEAR_SELECTOR=30,ODOMETER=31,ENGINE_LOAD=32,YAW=33,DRIVE_MODE=34,PARK_BRAKE=35;
@@ -15,10 +15,13 @@ public final class Telemetry {
     public static final int DPF_SINCE_KM=64,DPF_AVG_KM=65;   // km since the last regeneration the app saw end; ECU average between regenerations
     public static final int DPF_SOOT=68;
     public static final int TIRE_TEMP_FL=70,TIRE_TEMP_FR=71,TIRE_TEMP_RL=72,TIRE_TEMP_RR=73;   // tyre temperatures, °C: BCM 22 C00B, wheels in FL FR RR RL order (the rear two swapped on the owner's car, 2026-11-18)
-    /** 7DCT clutch remaining life, %: TCU 22 01A7 data bytes 8 (odd gears) and 10 (even gears) as they are, settled 2026-12-10 by
-     *  owners' scanners (candidate "E"; our car, 104,000 km: 43 / 48). DCT_LIFE_LOW is the lower of the two, one number for a
-     *  cell. Slot 77 is retired (was candidate B): noSource, so a cell that picked it falls back to its default. Earlier
-     *  candidates (01A5, 01A6, 01A7 C / D) are in docs/DCT_CLUTCH_LIFE_ko.md. */
+    /** 7DCT clutch remaining life slots, %. Candidate E (TCU 22 01A7 data bytes 8 / 10) was taken for it on 2026-12-10 and then
+     *  failed two owners' scanners the same day (63.9 / 75.0 read 47 / 47; a DAG3 61 / 69 read 45 / 46): those bytes are the low
+     *  half of signed words near -210 that the TCU refills every drive (0 right after the start), about the same on every car.
+     *  So DCT_LIFE_KNOWN is false: the slots have no source (lists drop them, a cell that picked one falls back, no trend is
+     *  kept) and the overview card shows the candidates and raw bytes instead (dctCandidates). Turn it on with the formula that
+     *  matches a scanner (i30pd_port/logs/2026-12-10/clutch_e_mismatch/report.md, docs/DCT_CLUTCH_LIFE_ko.md). */
+    public static final boolean DCT_LIFE_KNOWN=false;
     public static final int DCT_LIFE_ODD=74,DCT_LIFE_EVEN=75,DCT_LIFE_LOW=76,RETIRED_77=77;
     /** tm_hscan_service (telematics, read only): engine warning lamp and the run / idle / drive seconds since start. */
     public static final int MIL=78,ENGINE_RUNTIME=79,ENGINE_IDLE=80,ENGINE_DRIVE=81;
@@ -33,6 +36,21 @@ public final class Telemetry {
         put(DCT_LIFE_ODD,o,ok,now);put(DCT_LIFE_EVEN,e,ek,now);
         put(DCT_LIFE_LOW,ok&&ek?Math.min(o,e):ok?o:e,ok||ek,now);
     }
+    /** The candidates from the last TCU 22 01A7 reply and when it came (elapsedRealtime like the renderer's frameTime; made once
+     *  per reply, not per frame). */
+    public static volatile String[] dctCand;public static volatile long dctAt;
+    /** Clutch life candidates from a TCU 22 01A7 reply for owners to match against a scanner, odd / even, names never reused:
+     *  C = u16 at 43 / 51 /10, D = 100 + s16 at 7 / 9 /10, E = bytes 8 / 10. [3] and [4]: the raw words at 5..19 and 39..53
+     *  (all the bytes that move; 0..4, 21..36 are fixed, 37..38 is 36 24) so a photo of the card tests any other formula.
+     *  A value outside 0..100 shows a dash. Null when the reply is too short. */
+    public static String[] dctCandidates(byte[] d){
+        if(d==null||d.length<55)return null;
+        return new String[]{pct(u16(d,43)/10f)+" / "+pct(u16(d,51)/10f),pct(100+(short)u16(d,7)/10f)+" / "+pct(100+(short)u16(d,9)/10f),
+            pct(d[8]&255)+" / "+pct(d[10]&255),words(d,5,8),words(d,39,8)};
+    }
+    private static String pct(float v){return v<0||v>100?"—":format("%.1f",v);}
+    private static String words(byte[] d,int from,int n){StringBuilder h=new StringBuilder();
+        for(int i=0;i<n;i++){if(i>0)h.append(' ');h.append(String.format(java.util.Locale.US,"%04X",u16(d,from+2*i)));}return h.toString();}
     public static final int EGT_CAT=69;   // diesel exhaust temperature before the oxidation catalyst (ED03 [37]); DPF_TEMP is before the DPF   // diesel soot load, g: 22 ED1D (Kia Ceed CD 2018, the PD's sibling, in OBDb)
     public static final int CLUTCH_ODD=66,CLUTCH_EVEN=67;   // 7DCT clutch temperatures: #1 odd gears (1 3 5 7), #2 even gears (2 4 6 R); TCU 22 01A4
     /** DCT clutch heat for every screen: 0 normal, 1 warm (amber), 2 hot (red, the cell fills).
@@ -386,9 +404,9 @@ public final class Telemetry {
             // BCM 62 C0 0B (a PD, parked after a drive: FFFF0000 AE460100 AD460100 AD420100 AD420100, pressures broadcast 33 psi):
             // four wheels of four bytes after a four-byte header, the second byte of each is the tyre temperature, raw - 50 °C
             // (0x46 -> 20, 0x42 -> 16). Wheel order FL FR RL RR is assumed; a sensor that has not reported reads FF/00 and stays unpublished.
-            // TCU 62 01 A7 (55 data bytes): clutch life, bytes 8 / 10 (dctLife). 01A6 (a learned table) and 01A5 (97.1 / 97.0 at
-            // 104,000 km) were not it, nor 01A7's u16 at 43 / 51 or 7 / 9: docs/DCT_CLUTCH_LIFE_ko.md.
-            case DID_TCU_LIFE: if(n>=55)dctLife(d,now); break;
+            // TCU 62 01 A7 (55 data bytes): clutch life candidates C / D / E (dctCandidates), none matches a scanner yet (DCT_LIFE_KNOWN).
+            // 01A6 (a learned table) and 01A5 (97.1 / 97.0 at 104,000 km) were not it either: docs/DCT_CLUTCH_LIFE_ko.md.
+            case DID_TCU_LIFE: if(n>=55){dctCand=dctCandidates(d);dctAt=now;if(DCT_LIFE_KNOWN)dctLife(d,now);} break;   // the overview card shows the candidates
             case DID_TIRE: if(n>=20)for(int w=0;w<4;w++){int raw=d[5+4*w]&255;put(TIRE_TEMP_FL+(w<2?w:5-w),raw-50f,raw>0&&raw<255,now);} break;   // bytes FL FR RR RL
             // EMS 62 E0 01 (51 B), whole-reply byte [37] = data byte 34: the oil temperature the Veloster N / i30 N gauges read
             // (x0.7435 - 49.2 °C; CN7 x0.75 - 48). Ours climbed 0x78 -> 0xBC over 15 min from cold (40 -> 91 °C, i30pd_port/OBD_PROBE.md),

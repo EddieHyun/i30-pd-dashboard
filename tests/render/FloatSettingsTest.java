@@ -29,7 +29,7 @@ public final class FloatSettingsTest {
          java.util.Set<Integer> seen=new java.util.HashSet<Integer>();
          for(int g:FloatPanel.groups(pr))for(int s:FloatPanel.group(g,pr)){check(c.index(s)>0,"listed "+s+" is accepted");seen.add(s);
              check(s!=Telemetry.RETIRED_77,"no retired slot");}
-         for(int s:new int[]{Telemetry.DCT_LIFE_ODD,Telemetry.DCT_LIFE_EVEN,Telemetry.DCT_LIFE_LOW})check(seen.contains(s),"DCT clutch life listed: "+s);
+         for(int s:new int[]{Telemetry.DCT_LIFE_ODD,Telemetry.DCT_LIFE_EVEN,Telemetry.DCT_LIFE_LOW})check(seen.contains(s)==Telemetry.DCT_LIFE_KNOWN,"DCT clutch life listed only once known: "+s);
          for(int s:FloatSettings.CALC)check(seen.contains(s),"계산 값 listed: "+s);
          check(FloatPanel.group(Tiles.groupOf(Telemetry.AVG_FUEL),pr).length<=SettingsLayout.S_MAX_VALUES&&FloatPanel.group(Tiles.groupOf(7),pr).length<=SettingsLayout.S_MAX_VALUES,"fits the car's sheet");
          for(int g:FloatPanel.groups(VehicleProfile.of(VehicleProfile.Fuel.DIESEL,VehicleProfile.Trans.MT)))check(FloatPanel.group(g,VehicleProfile.of(VehicleProfile.Fuel.DIESEL,VehicleProfile.Trans.MT)).length<=SettingsLayout.S_MAX_VALUES,"diesel 6MT fits");}

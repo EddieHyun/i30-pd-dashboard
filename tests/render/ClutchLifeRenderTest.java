@@ -45,6 +45,7 @@ public final class ClutchLifeRenderTest {
             lc.feed(v,in.wall);in.car=lc;in.live=true;in.clutch=ClutchLife.parse(history(false));in.clutchOpen=open==1;
             BufferedImage img=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);ReportPage.draw(new Canvas(img.createGraphics()),w,h,in);
             float[] b=in.clutchBox;String what=(turn==0?"port":"land")+"_"+w+"x"+h+(open==1?"_open":"");
+            if(!Telemetry.DCT_LIFE_KNOWN){check(b[2]==0&&b[3]==0,what+": no clutch cell while no formula matches a scanner");continue;}   // 2026-12-10: E failed
             check(b[2]>b[0]&&b[3]>b[1]&&b[0]>=0&&b[1]>=0&&b[2]<=w&&b[3]<=h,what+": the clutch cell inside the page "+java.util.Arrays.toString(b));
             check((b[3]-b[1])/d>=36,what+": the clutch cell tall enough to press: "+(b[3]-b[1])/d+" dp");
             if(out!=null&&(s==shapes[0]))ImageIO.write(img,"png",new File(out,"phone_report_"+what+".png"));}

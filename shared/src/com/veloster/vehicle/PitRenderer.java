@@ -1463,16 +1463,21 @@ public final class PitRenderer {
         text(c,"°C",x+w-28,y+88,11,hot?BG:MUTED,false);
         if(Float.isNaN(t[0])&&Float.isNaN(t[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
     }
-    /** 7DCT clutch remaining life, odd / even gears (TCU 22 01A7 bytes 8 / 10, Telemetry.DCT_LIFE_ODD), whole percent. */
+    /** Candidate names: never reused (A·B were the 22 01A6 pairs dropped in v1.17.10; 1·2·3 were shown for a day on 2026-12-04),
+     *  so an owner's "C" means one thing. The next new candidate is F. */
+    private static final String[] DCT_NAMES={"C","D","E"};
+    /** DCT 잔량 후보 (Telemetry.dctCandidates, while DCT_LIFE_KNOWN is false): C / D / E odd · even, then the 16 raw words of
+     *  22 01A7 that move (data bytes 5..20 and 39..54) four to a line, so an owner's photo beside a scanner tests any formula. */
     private void lifeCard(Canvas c,float x,float y,float w,float h){
         panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
-        fitted(c,UiText.t("DCT 클러치 잔량"),x+10,y+20,13,w-20,MUTED);
-        float o=clutchT(Telemetry.DCT_LIFE_ODD),e=clutchT(Telemetry.DCT_LIFE_EVEN);
-        for(int k=0;k<2;k++){float ty=y+50+k*30,v=k==0?o:e;
-            text(c,UiText.t(k==0?"홀수단":"짝수단"),x+10,ty,12,MUTED,false);
-            text(c,Tiles.text(Telemetry.DCT_LIFE_ODD,v),x+70,ty,22,BLUE,true);}
-        text(c,"%",x+w-28,y+88,11,MUTED,false);
-        if(Float.isNaN(o)&&Float.isNaN(e)&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
+        fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+18,12,w-20,MUTED);   // owners report the number nearest their scanner
+        String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07)
+        for(int k=0;k<3;k++){float ty=y+31+k*12;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,true);
+            String s=v==null?"—":v[k];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(11);
+            text(c,s,x+w-12-NumText.width(s,paint),ty,11,BLUE,true);}
+        if(v!=null)for(int k=0;k<4;k++){String r=v[3+k/2];int m=k%2*20;   // "WWWW WWWW WWWW WWWW WWWW …": 4 words = 19 characters
+            fitted(c,(k%2==0?(k==0?"05 ":"39 "):"   ")+r.substring(m,m+19),x+10,y+66+k*10,8,w-20,MUTED);}
+        else fitted(c,UiText.t(ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치와 겹침?":"값을 기다리는 중"),x+10,y+80,9,w-20,MUTED);
     }
     private float clutchT(int i){Telemetry.Sample k=samples[i];return k.valid?k.value:Float.NaN;}
     /** F1 brake card: the clutch temperatures where a 6MT shows its clutch switch; filled at red, nothing before the TCU answers. */

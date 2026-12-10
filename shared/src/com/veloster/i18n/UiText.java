@@ -168,6 +168,7 @@ public final class UiText {
         EN.put("CSV 만들기 실패","CSV export failed");
         EN.put("Classic 블루투스만 · BLE·GPS 수신 없음","Classic Bluetooth only · no BLE or GPS data");
         EN.put("DCT 오일","DCT oil");
+        EN.put("DCT 잔량 후보","DCT clutch life?");
         EN.put("DCT 짝수단 클러치 온도","DCT even-gear clutch temperature");
         EN.put("DCT 클러치","DCT clutch");
         EN.put("DCT 클러치 온도 (홀·짝 묶음)","DCT clutch temperatures (odd · even)");
@@ -362,6 +363,7 @@ public final class UiText {
         EN.put("값 고르기","Pick a value");
         EN.put("값 선택","Pick a value");
         EN.put("값·그래프 바꾸기","Change reading and graph");
+        EN.put("값을 기다리는 중","Waiting for a value");
         EN.put("값이 오면 하루 한 번 저장","Saved once a day when values arrive");
         EN.put("강 (+9 dB)","High (+9 dB)");
         EN.put("강원","Gangwon");

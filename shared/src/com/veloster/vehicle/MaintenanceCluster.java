@@ -224,7 +224,7 @@ final class MaintenanceCluster extends ClusterKit {
         Row fr=new Row();fr.name=t("최초 등록일");fr.icon=I_CHECK;fr.action=ACT_FIRST_REG;if(first>0)fr.value=date(first);else fr.chip=true;items.add(fr);
         if(prof.trans==VehicleProfile.Trans.DCT){Row cl=new Row();cl.name=t("DCT 클러치");cl.icon=I_DISC;cl.value=t("과열")+" "+u.clutchHot+t("회");
             cl.aside=t("최고 온도")+" "+fmt("%.0f °C",u.clutchMax);if(u.clutchHot>0)cl.state=SOON;items.add(cl);}
-        if(prof.trans==VehicleProfile.Trans.DCT){String lg=s==null?"":s.get(ClutchLife.KEY);if(lg!=lifeLog){lifeLog=lg;life=ClutchLife.parse(lg);}
+        if(Telemetry.DCT_LIFE_KNOWN&&prof.trans==VehicleProfile.Trans.DCT){String lg=s==null?"":s.get(ClutchLife.KEY);if(lg!=lifeLog){lifeLog=lg;life=ClutchLife.parse(lg);}
             Row lf=new Row();lf.name=t("DCT 클러치 잔량 홀 · 짝");lf.icon=I_DISC;lf.action=ACT_CLUTCH;float o=v(Telemetry.DCT_LIFE_ODD),e=v(Telemetry.DCT_LIFE_EVEN);
             lf.value=fmt("%.0f",o)+" · "+fmt("%.0f",e)+" %";lf.aside=t("추이")+" ▸";
             float lo=Float.isNaN(o)?e:Float.isNaN(e)?o:Math.min(o,e);if(!Float.isNaN(lo)){lf.fraction=lo/100;lf.state=OK;}items.add(lf);}

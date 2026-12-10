@@ -36,7 +36,9 @@ public final class TabsPreview {
         }
         long now=1_000_000+last*step;
         {String ct=System.getProperty("preview.ctemp");if(ct!=null&&!ct.isEmpty()){float t=Float.parseFloat(ct);model.tm(1,t,true,now);model.tm(2,t,true,now);}}   // PREVIEW_CTEMP=30: 냉간 한계 (oil and coolant)
-        {byte[] l=new byte[55];l[8]=43;l[10]=48;model.obd(Telemetry.DID_TCU_LIFE,l,now);}   // DCT clutch life 43 / 48 % (TCU 22 01A7 bytes 8 / 10; the log has no OBD)
+        {byte[] l=new byte[55];int[] v={0xFF,0xFF,0xFF,0xE0,0x02,0x00,0xD2,0xFF,0x2B,0xFF,0x30,0,0,0,0,0,0,0,0,0xFF,0x2B};for(int i=0;i<v.length;i++)l[i]=(byte)v[i];
+            int[] t={0x36,0x24,0x00,0xAB,0x00,0xAB,0x03,0xE0,0x05,0x2E,0xFF,0x83,0xFF,0x83,0x03,0x5A,0x01,0x7E};for(int i=0;i<t.length;i++)l[37+i]=(byte)t[i];
+            model.obd(Telemetry.DID_TCU_LIFE,l,now);}   // DCT 잔량 후보 from our car's 22 01A7 (2026-11-12; the log has no OBD)
         {String fs=System.getProperty("preview.floatscale");if(fs!=null&&!fs.isEmpty())FloatPanel.scale=FloatPanel.cleanScale(Integer.parseInt(fs));}   // PREVIEW_FLOATSCALE=150: 플로팅 배율 (the gallery and the 플로팅 settings)
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);

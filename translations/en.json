@@ -2828,5 +2828,7 @@
   "하루 한 번 · 1 % 바뀔 때 저장": "Saved once a day · on a 1 % change",
   "클러치 잔량": "Clutch life",
   "최근 10초": "Last 10 s",
-  "텔레메트리": "Telemetry"
+  "텔레메트리": "Telemetry",
+  "DCT 잔량 후보": "DCT clutch life?",
+  "값을 기다리는 중": "Waiting for a value"
 }

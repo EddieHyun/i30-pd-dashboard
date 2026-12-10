@@ -156,6 +156,7 @@
 | `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임 | — |
 | `... \| obd <항목별 ok/sent [마지막 나쁜 답] [retry Ns]>` | 5 s status·1분 진단 줄 | OBD 실제 주기·무응답, `retry Ns` = 쉬는 중인 값과 다음 재시도까지 남은 초 | 0x43·01A4 ≈ 1 s |
 | `OBD 15 requests unanswered: listener ...` | ObdLive | 마이컴 무응답 | 0이어야 함 |
+| `... \| tcu 01A5: <hex> \| tcu 01A6: <hex> \| tcu 01A7: <hex>` (obd 요약 맨 끝) | 5 s status·1분 진단 줄 | 변속기 `22 01A5`·`01A6`·`01A7` 마지막 응답 전체(우리 요청이든 진단기 것이든). DCT 클러치 잔량 식 찾기용(12-10) | 01A7 30 s, 01A5 60 s, 01A6 300 s마다 갱신 |
 | `CAM first <제한> km/h camera\|section`, `CAM logcat: ...` | SpeedCamReader | 단속 카메라 첫 줄 수신·logcat 오류 | 단속 구간 지날 때 1번 |
 | `Media asked the stock apps for the track and its art` | MediaReceiver 등록·소스 바뀜 | 순정 앱에 곡·아트 다시 보내기 요청(방송은 sticky 아님) | 시작 때 1번 + 소스 바뀔 때마다 |
 | `NEWS seen <본 버전>, newest <맨 위 버전>, updated\|first install: N shown` | 업데이트 내역 판정(차: 정차 때 계기판 처음 열 때, 폰 앱 tag `SecondDisplay`: 시작) | 업데이트 뒤 한 번만 뜨는지 | 프로세스당 1번, 같은 버전 재설치·첫 설치는 0 shown |

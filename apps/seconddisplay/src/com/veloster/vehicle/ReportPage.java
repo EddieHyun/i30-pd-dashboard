@@ -71,7 +71,7 @@ public final class ReportPage extends ClusterKit {
         if(!any){text(c,t("받은 값 없음"),(l+r)/2,(t+b)/2,20,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);return;}
         int ink=old?MUTED:TEXT;
         double[] v=lc.v;double ml=lc.maintLeft();
-        boolean life=!Double.isNaN(v[LastCar.LIFE_ODD])||in.clutch.n>0;int cells=life?7:6;   // a DCT: its clutch life, which opens the trend; wide: 4 + 3, not a third row
+        boolean life=Telemetry.DCT_LIFE_KNOWN&&(!Double.isNaN(v[LastCar.LIFE_ODD])||in.clutch.n>0);int cells=life?7:6;   // a DCT: its clutch life, which opens the trend; wide: 4 + 3, not a third row
         int cols=r-l>(b-t)*1.3f?(cells>6?4:3):2,rows=(cells+cols-1)/cols;float x0=l+14,y0=t+40,cw=(r-l-28)/cols,ch=(b-12-y0)/rows;
         for(int i=0;i<cells;i++){float cl=x0+(i%cols)*cw,ct=y0+(i/cols)*ch,cr=cl+cw-10,cb=ct+ch-6;
             switch(i){

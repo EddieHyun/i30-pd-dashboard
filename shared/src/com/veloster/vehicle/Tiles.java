@@ -61,7 +61,7 @@ public final class Tiles {
         boolean diesel=p.fuel==VehicleProfile.Fuel.DIESEL,mt=p.trans==VehicleProfile.Trans.MT;
         if(s==DPF||s==EXHAUST||s>=Telemetry.DPF_DP&&s<=Telemetry.DPF_AVG_KM||s==Telemetry.DPF_SOOT||s==Telemetry.EGT_CAT)return diesel;
         if(s==Telemetry.CLUTCH)return mt;
-        if(s==CLUTCH||s==Telemetry.CLUTCH_ODD||s==Telemetry.CLUTCH_EVEN||s>=Telemetry.DCT_LIFE_ODD&&s<=Telemetry.DCT_LIFE_LOW)return !mt;
+        if(s==CLUTCH||s==Telemetry.CLUTCH_ODD||s==Telemetry.CLUTCH_EVEN||s>=Telemetry.DCT_LIFE_ODD&&s<=Telemetry.DCT_LIFE_LOW)return !mt&&!Telemetry.noSource(s);   // clutch life: only once DCT_LIFE_KNOWN
         if(s==Telemetry.SPARK)return !diesel;
         if(s==Telemetry.OIL_ECU)return false;   // the oil slot (1) carries it now; a tile picked before still shows it
         if(Telemetry.noSource(s))return false;

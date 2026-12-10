@@ -108,7 +108,7 @@
 | 연비 | 순간 연료소모(L/h), 트립 평균 연비(km/L), 주행가능거리 |
 | 차체 | 운전석 · 조수석 문, 트렁크, 후드, 와이퍼, 좌우 방향지시등, 전조등, TCS · ESC · ABS 상태 |
 | 기타 | 타이어 공기압 4개, 배터리 전압, 주행 모드(ECO/NORMAL/SPORT), 주행거리, 외기 온도, GPS(서킷 · 택시 지역 요금) |
-| 진단 읽기 요청 | 연료 잔량, 촉매 온도, 엔진 절대 부하, 유온(엔진 ECU 값), 7DCT 클러치 온도 · 잔량(홀수단 · 짝수단), 디젤 DPF(포집량 · 차압 · 배기 온도 · 재생 후 거리), 고장코드 |
+| 진단 읽기 요청 | 연료 잔량, 촉매 온도, 엔진 절대 부하, 유온(엔진 ECU 값), 7DCT 클러치 온도(홀수단 · 짝수단) · 잔량 후보(확인 중), 디젤 DPF(포집량 · 차압 · 배기 온도 · 재생 후 거리), 고장코드 |
 
 - **유온**: 이 엔진에는 오일 온도 센서 신호가 버스에 없어서, 엔진 ECU가 진단으로 주는 오일 온도(`22 E001`)를 씁니다. 받지 못하면 "—"로 두고 다른 값으로 채우지 않습니다.
 - **없는 값**: 미션오일 온도, 바퀴별 휠속, 뒷문 2개는 내비로 들어오는 데이터에 없습니다. 값이 없으면 지어내지 않고 "—"로 둡니다.
@@ -137,7 +137,7 @@
 |---|---|
 | `apps/` · `shared/` · `tests/` · `scripts/` · `translations/` | 앱 소스와 빌드 · 시험 도구 (원작 구조 그대로, i30 PD 포팅 적용) |
 | `INSTALL.md` | 차주용 설치 안내 |
-| `docs/USB_UPDATE.md` · `docs/FONTS.md` · `docs/NAVI_PATCH_ko.md` · `docs/DCT_CLUTCH_LIFE_ko.md` | USB 업데이트, 글꼴 관리, 내비 패치(test), DCT 클러치 잔량 |
+| `docs/USB_UPDATE.md` · `docs/FONTS.md` · `docs/NAVI_PATCH_ko.md` · `docs/DCT_CLUTCH_LIFE_ko.md` | USB 업데이트, 글꼴 관리, 내비 패치(test), DCT 클러치 잔량 후보(확인 부탁) |
 | `docs/` 나머지 · `README_veloster*.md` · `NOTICE_veloster.md` · `apks/` · `menu-entry/` | [원작] 벨로스터 N 문서와 배포물 그대로. **`apks/`의 APK는 벨로스터 N용이라 i30 PD에 설치하지 마세요** |
 | `i30pd_port/app/` | 포팅 설명, 화면별 설명(`TABS.md`), 화면 이미지, PC 미리보기 도구 |
 | `i30pd_port/SIGNALS.md` · `HSCAN_DECODE.md` · `OBD_PROBE.md` | 앱이 읽는 값 목록(icq4ever PR #6), 내비가 받는 차량 데이터(hscan)와 진단 응답 해석 기록 |
