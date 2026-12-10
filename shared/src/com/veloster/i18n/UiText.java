@@ -303,6 +303,7 @@ public final class UiText {
         EN.put("☆ 짧게 → 계기판","☆ short press → dashboard");
         EN.put("✓ 적용됨","✓ Applied");
         EN.put("가로","Landscape");
+        EN.put("가로 · 세로 모두","Landscape and portrait");
         EN.put("가로 띠","Bar");
         EN.put("가로 막대","Row bars");
         EN.put("가로 배치","Landscape layout");
@@ -2483,6 +2484,7 @@ public final class UiText {
         EN.put("페이지 1개 이상 필요","At least one page is needed");
         EN.put("페이지 관리","Manage pages");
         EN.put("페이지 내보내기","Export page");
+        EN.put("페이지 초기화","Reset pages");
         EN.put("페이지 편집","Edit pages");
         EN.put("페이지 형식 오류","Not a page file");
         EN.put("페이지로 추가","Add as page");

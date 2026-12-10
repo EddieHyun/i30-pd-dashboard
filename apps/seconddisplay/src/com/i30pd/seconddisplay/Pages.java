@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** The phone's pages, two sets: landscape and portrait (turning the phone shows the other set; each keeps its own page).
+/** The phone's pages, one list in two sets: landscape and portrait (owner 2026-12-10: the order, 켬 · 끔, adding and
+ *  deleting are shared, align / twin; each set keeps its own placement, and its own page on show when the phone turns).
  *  A page is a dashboard screen (ClusterPicker number, drawn by PitRenderer), (FLOAT: a floating shape, and "game": the
  *  phone's games, no longer offered: dropped when read), or
  *  tiles on a grid: landscape 12 x 6 cells, portrait 6 x 12. A tile is a number, a bar, a graph over the last minute or
@@ -236,10 +237,49 @@ public final class Pages {
     public static Pages defaults(){
         Pages p=new Pages();
         for(int k=0;k<4;k++){p.land.add(phone(k));p.port.add(phone(k));}   // 3: 리포트 (2026-12-08)
-        for(int s:new int[]{5,3,8,ClusterPicker.TAXI,0})p.land.add(dash(s,landRows(s)));
-        for(int s:new int[]{0,3,5,8,ClusterPicker.TAXI})p.port.add(dash(s,portRows(s)));
+        for(int s:new int[]{0,3,5,8,ClusterPicker.TAXI}){p.land.add(dash(s,landRows(s)));p.port.add(dash(s,portRows(s)));}   // one list (align): 세로's order
         return p;
     }
+    // ---- 가로 · 세로 한 목록 (owner 2026-12-10): land.get(i) and port.get(i) are one page, twins: the type, screen, name and
+    // 끔 are shared, the placement (rows), the tiles and the cards each its set's own, so each shape keeps its own design ----
+    /** Twins: the same page in the other set (a tile page by its name). */
+    static boolean same(Page a,Page b){return a.type==b.type&&(a.type==FREE?a.name.equals(b.name):a.screen==b.screen);}
+    /** p's twin for the other set (portrait: the set it goes into): a 계기판 screen placed for that shape (rowsFor), the cards'
+     *  picks copied, a tile page's tiles where they were or the first place they fit (one that fits nowhere is left out). */
+    public static Page twin(Page p,boolean portrait){
+        Page t=new Page();t.type=p.type;t.screen=p.screen;t.shape=p.shape;t.name=p.name;t.off=p.off;
+        if(p.type==DASH)t.rows=rowsFor(p.screen,portrait);
+        System.arraycopy(p.vals,0,t.vals,0,MAX_GAUGES);System.arraycopy(p.looks,0,t.looks,0,MAX_GAUGES);t.dense=p.dense;t.window=p.window;
+        int cols=cols(portrait),rows=rows(portrait);
+        for(Tile s:p.tiles){Tile c=new Tile();c.key=s.key;c.name=s.name;c.kind=s.kind;c.hi=s.hi;c.lo=s.lo;c.sound=s.sound;c.min=s.min;c.max=s.max;
+            if(set(t.tiles,c,s.x,s.y,s.w,s.h,cols,rows)){t.tiles.add(c);continue;}
+            Tile at=place(t.tiles,cols,rows,Math.min(cols,s.w),Math.min(rows,s.h));
+            if(at!=null){c.x=at.x;c.y=at.y;c.w=at.w;c.h=at.h;t.tiles.set(t.tiles.size()-1,c);}}
+        return t;
+    }
+    /** Makes the two sets one list, the set of the shape in use (portrait) first: its order, each page with its twin from the
+     *  other set or a new one (twin); the other set's pages it lacks after, in their order. Name and 끔 follow it. Sets
+     *  that are one list already keep everything. */
+    public void align(boolean portrait){
+        List<Page> base=of(portrait),other=of(!portrait);
+        boolean ok=base.size()==other.size();for(int i=0;ok&&i<base.size();i++)ok=same(base.get(i),other.get(i));
+        if(!ok){List<Page> left=new ArrayList<Page>(other),o=new ArrayList<Page>();
+            for(Page b:base){Page m=null;for(Page x:left)if(same(b,x)){m=x;break;}
+                if(m!=null)left.remove(m);else m=twin(b,!portrait);o.add(m);}
+            for(Page x:left){o.add(x);base.add(twin(x,portrait));}
+            other.clear();other.addAll(o);}
+        if(!base.isEmpty()&&onCount(base)==0)base.get(0).off=false;   // a file with every page off: the first one on
+        for(int i=0;i<base.size();i++){Page x=other.get(i);x.off=base.get(i).off;x.name=base.get(i).name;}
+    }
+    /** 편집 on the one list: page from to place to in both sets. */
+    public void move(int from,int to){move(land,from,to);move(port,from,to);}
+    /** 켬 · 끔 of page i in both sets; false (unchanged) for the last one on. */
+    public boolean toggle(int i){if(!toggle(land,i))return false;port.get(i).off=land.get(i).off;return true;}
+    /** Page p, placed for the set of portrait, at the end of both sets: its twin placed for the other. */
+    public void add(Page p,boolean portrait){of(portrait).add(p);of(!portrait).add(twin(p,!portrait));}
+    public void remove(int i){land.remove(i);port.remove(i);}
+    /** Page i's twin in the other set. */
+    public Page twinOf(boolean portrait,int i){return of(!portrait).get(i);}
 
     /** A screen's own placement for the set (null: WHOLE): the dashboard's panels as they are, only placed for the shape.
      *  Without the dashboard's header (clock and tabs): the phone's own bar has the page and the time. Landscape: the panel
@@ -379,7 +419,9 @@ public final class Pages {
         return b.append('"').toString();
     }
     /** IllegalArgumentException when it is not our JSON (nothing is replaced then). A set the file lacks is the default's. */
-    public static Pages parse(String text){
+    public static Pages parse(String text){return parse(text,true);}
+    /** portrait: the set in use, the one a file with two different sets is merged on (align). */
+    public static Pages parse(String text,boolean portrait){
         Map<String,Object> j=SettingsBackup.parseJson(text);
         if(!(j.get("land") instanceof List)&&!(j.get("port") instanceof List))throw new IllegalArgumentException("no pages");
         Pages out=new Pages(),def=defaults();
@@ -387,7 +429,7 @@ public final class Pages {
         if(!pages(j.get("port"),out.port,true))out.port.addAll(def.port);
         redo(out.land);redo(out.port);
         out.dropped=dedup(out.land)+dedup(out.port);   // copies saved before 0.38 (owner 2026-12-10)
-        for(List<Page> l:new List[]{out.land,out.port})if(onCount(l)==0)((Page)l.get(0)).off=false;   // a file with every page off: the first one on
+        out.align(portrait);   // two sets saved before 0.5x: one list
         return out;
     }
     /** Saved before 주행 · 성능 · 상태 (2026-12-07): the old first-run tile pages (기본 · 주행 · 그래프) go, the new three come

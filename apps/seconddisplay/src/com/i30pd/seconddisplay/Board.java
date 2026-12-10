@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** The pages on screen. Landscape and portrait each show their own set (Pages.of): turning the phone switches set, the
- *  page shown in each is kept. 계기판 pages: the dashboard's own PitRenderer, 800 x 480 kept in proportion;
+/** The pages on screen. Landscape and portrait each show their own set (Pages.of, one list placed for each shape): turning
+ *  the phone switches set, the page shown in each is kept. 계기판 pages: the dashboard's own PitRenderer, 800 x 480 kept in proportion;
  *  칸 배치: the grid, every tile drawn by tile() whichever set it is in (number, bar, last-minute graph, gear). Then the
  *  shift flash, the status line, page dots and the menu button. Swipe for the next page; 칸 편집 drags tiles (the corner
  *  dot resizes). ~30 frames a second while shown. */
@@ -124,7 +124,7 @@ final class Board extends View {
     private final com.veloster.vehicle.Crossfade fade=new com.veloster.vehicle.Crossfade();
     @Override protected void onDraw(Canvas c){
         final int w=getWidth(),h=getHeight();long now=SystemClock.uptimeMillis();
-        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
+        CarEngine.CarState st=state(now);
         a.cfg.mode(st!=null?st.samples[Telemetry.DRIVE_MODE]:null);
         fade.look(w,h,false,now,new com.veloster.vehicle.Crossfade.Old(){public void draw(Canvas o){paint(o,w,h);}});
         long t0=frameLog?System.nanoTime():0;paint(c,w,h);if(frameLog){long d=System.nanoTime()-t0;drawNs+=d;drawMax=Math.max(drawMax,d);}fade.draw(c,now);removeCallbacks(nextFrame);removeCallbacks(draw);
@@ -139,7 +139,7 @@ final class Board extends View {
     private int drawnLines=-1;private volatile boolean asleep;
     private boolean busy(long now){
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
-        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)
+        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)|(listOpen&&thumbWant!=null?512:0)
             |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.NEON_DRIVE&&a.fresh()?256:0);   // 네온 드라이브: the road and the scenery move on their own
         frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll+" draw avg "+(frames>0?drawNs/frames/1000/1000f:0)+" max "+drawMax/1000/1000f+" ms");frames=0;whyAll=0;frameAt=now;drawNs=0;drawMax=0;}
         return why!=0;
@@ -182,11 +182,64 @@ final class Board extends View {
         if(listOpen&&!editing&&!shooting){c.save();c.translate(0,b);List<Pages.Page> l=a.list();String[] n=new String[l.size()],k=new String[l.size()];boolean[] off=new boolean[n.length];
             for(int i=0;i<n.length;i++){n[i]=pageName(l.get(i));k[i]=kind(l.get(i));off[i]=l.get(i).off;}
             others=Pages.others(l);String[] on=new String[others.size()],ok=new String[on.length];int pk=-1;
-            for(int i=0;i<on.length;i++){Pages.Page o=others.get(i);on[i]=pageName(o);ok[i]=o.type==Pages.DASH?ClusterPicker.DESC[o.screen]:kind(o);
+            for(int i=0;i<on.length;i++){Pages.Page o=others.get(i);on[i]=pageName(o);ok[i]=o.type==Pages.DASH?ClusterPicker.DESC[o.screen]:kind(o);if(o.type==Pages.DASH)o.rows=Pages.rowsFor(o.screen,a.portrait);   // placed as it would show (peek), its preview too
                 if(a.peek!=null&&a.peek.type==o.type&&a.peek.screen==o.screen)pk=i;}
-            PageGrid.draw(c,w,h-b,dp,n,k,a.peek!=null?-1:a.page(),on,ok,pk,listScroll,listEdit,off,listEdit&&listDragging?listDrag:-1,dragX,dragY);c.restore();
-            if(listScroll>PageGrid.maxScroll){listScroll=PageGrid.maxScroll;invalidate();}}   // turned, or a page added: no further than the end
+            thumbWant=null;thumbCache.look(com.veloster.vehicle.Theme.current(),com.veloster.vehicle.CarPaint.index(),com.veloster.i18n.UiText.language());
+            PageGrid.draw(c,w,h-b,dp,n,k,a.peek!=null?-1:a.page(),on,ok,pk,listScroll,listEdit,off,listEdit&&listDragging?listDrag:-1,dragX,dragY,thumbs);c.restore();
+            if(listScroll>PageGrid.maxScroll){listScroll=PageGrid.maxScroll;invalidate();}   // turned, or a page added: no further than the end
+            if(thumbWant!=null)makeThumb(thumbWant,w,h,now);}   // one preview a frame (as the dashboard's screen list): the next frame shows it and asks for the next
         chrome(c,w,h,now);
+    }
+
+    // ---- ☷'s previews (owner 2026-12-10): each page drawn once, small, by the same code as on screen (the car's last values,
+    // or a made-up drive's when it is away: DemoDrive), kept until the theme, the car's paint, the language, the page (its
+    // key: screen, placement, cards, tiles) or the shape changes. Only the tiles on screen ask; one made a frame. ----
+    /** The previews kept, by page key and shape; 6 MB at most (RGB 565, at 2 px a dp at most: ~50-90 KB each). */
+    private final ThumbCache<android.graphics.Bitmap> thumbCache=new ThumbCache<android.graphics.Bitmap>(6<<20,new ThumbCache.Size<android.graphics.Bitmap>(){public int of(android.graphics.Bitmap b){return b.getByteCount();}});
+    /** The first tile on screen this frame without its preview: made after the list is drawn. */
+    private Pages.Page thumbWant;private String thumbWantKey;
+    private final PageGrid.Thumbs thumbs=new PageGrid.Thumbs(){public android.graphics.Bitmap get(int i){
+        List<Pages.Page> l=a.list();int n=l.size();Pages.Page pg=i<n?l.get(i):i>n&&i-n-1<others.size()?others.get(i-n-1):null;
+        if(pg==null)return null;
+        String k=ThumbCache.key(pg,getWidth(),getHeight());android.graphics.Bitmap b=thumbCache.get(k);
+        if(b==null&&thumbWant==null){thumbWant=pg;thumbWantKey=k;}
+        return b;}};
+    /** The preview's size, px: the tile's well (PageGrid) at 2 px a dp at most. */
+    private int[] thumbPx(int w,int h){
+        float b=bar(),asp=w/Math.max(1f,h-b),k=Math.min(dp,2f),th,tw;
+        if(asp<1){th=PageGrid.THUMB_TALL;tw=th*asp;}else{int cols=PageGrid.cols(w/dp);float cw=(w/dp-2*PageGrid.PAD-(cols-1)*PageGrid.GAP)/cols;th=Math.min(PageGrid.THUMB_WIDE,(cw-12)/asp);tw=th*asp;}
+        return new int[]{Math.max(1,Math.round(tw*k)),Math.max(1,Math.round(th*k))};
+    }
+    /** ☷ without the car: the made-up drive's first 34 s (a launch through the gears), its last line the values shown. */
+    private static List<Map<String,Double>> demo;private Telemetry fake;private long fakeAt;private Map<String,Double> fakeVals;
+    private static List<Map<String,Double>> demo(){
+        if(demo==null){List<Map<String,Double>> l=new java.util.ArrayList<Map<String,Double>>();Frame f=new Frame();f.feed(DemoDrive.labels());DemoDrive d=new DemoDrive();
+            for(int i=0;i<=68;i++)if(f.feed(d.line(i*0.5))&&f.values!=null)l.add(new HashMap<String,Double>(f.values));
+            demo=l;}
+        return demo;
+    }
+    /** The model a page draws: the made-up one while a preview without the car is made, else the car's. */
+    private Telemetry model(){return fake!=null&&fakeVals!=null?fake:a.remote.model;}
+    /** The car's state while fresh; none while a preview without the car is made. */
+    private CarEngine.CarState state(long now){return fakeVals!=null?null:CarEngine.fresh(now)?CarEngine.state:null;}
+    /** Page pg drawn small at the shape on screen (w x h, the status band left out) into the cache. Drawn as the page draws
+     *  (shooting: no grey, no 3D view), then what it used of the page's caches is let go as a page change would. */
+    private void makeThumb(Pages.Page pg,int w,int h,long now){
+        int[] s=thumbPx(w,h);float b=bar();
+        android.graphics.Bitmap bm=android.graphics.Bitmap.createBitmap(s[0],s[1],android.graphics.Bitmap.Config.RGB_565);Canvas c=new Canvas(bm);c.drawColor(T(BG));
+        boolean sh=shooting;java.util.List<float[]> cn=cutNow;float ct=cutTop;
+        if(!a.fresh()){List<Map<String,Double>> d=demo();
+            if(fake==null||now-fakeAt>40000){if(fake==null)fake=new Telemetry();com.veloster.vehicle.RemoteState.fill(fake,d,500,now);fakeAt=now;}   // fresh again before its values go stale (60 s)
+            fakeVals=d.isEmpty()?null:d.get(d.size()-1);}
+        shooting=true;
+        try{c.scale(s[0]/(float)w,s[1]/(h-b));c.translate(0,-b);c.clipRect(0,b,w,h);
+            if(pg.type==Pages.FREE)free(c,pg,w,h);
+            else{c.translate(0,b);if(pg.type==Pages.DASH)dash(c,pg,w,Math.round(h-b),now);else if(pg.type==Pages.PHONE)phone(c,pg,w,Math.round(h-b),now);}
+            thumbCache.put(thumbWantKey,bm);}
+        catch(RuntimeException e){android.util.Log.w(MainActivity.TAG,"preview",e);thumbCache.put(thumbWantKey,bm);}   // kept as far as it drew: not tried again every frame
+        finally{shooting=sh;fakeVals=null;cutNow=cn;cutTop=ct;recDirty=true;spareKey=0;
+            Pages.Page cur=a.current();for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(cur.type!=Pages.DASH||e.getKey()!=cur.screen)e.getValue().trim();
+            for(PitRenderer r:spareR)r.trim();if(cur.type!=Pages.DASH||cur.screen!=ClusterPicker.NEON_DRIVE)neon=null;}
     }
 
     // ---- 계기판: the car's screen drawn by its own code (PitRenderer) once into a bitmap, its pieces placed to fill the phone ----
@@ -294,9 +347,9 @@ final class Board extends View {
         ArtFill m=a.art;com.veloster.vehicle.MediaState.Snapshot t=m!=null&&a.fresh()?m.track(now):null;
         if(s==ClusterPicker.NEON_DRIVE){if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();
             boolean on=t!=null&&t.title.length()>0;
-            neon.draw(c,bw,bh,a.remote.model,now,!a.cfg.clock12,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null);return;}
+            neon.draw(c,bw,bh,model(),now,!a.cfg.clock12,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null);return;}
         PitRenderer r=renderer(s);r.setArtwork(t!=null&&t.title.length()>0?m.art:null);
-        r.draw(c,bw,bh,s==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget,false,t);
+        r.draw(c,bw,bh,s==ClusterPicker.F1,model(),now,a.cfg.shiftTarget,false,t);
     }
     // ---- 게이지 · 그래프: the dashboard's cards on the phone's own grid (Pages.gaugeGrid / graphRows, PhoneCards) ----
     private final com.veloster.vehicle.PhoneCards cardsView=new com.veloster.vehicle.PhoneCards();
@@ -305,10 +358,10 @@ final class Board extends View {
         cutNow=null;
         if(pg.screen==ClusterPicker.GRAPHS){int n=Pages.graphRows(h,Math.min(w,h+bar()));
             for(int i=0;i<n;i++)cardSig[i]=Pages.cardValue(pg,i);
-            cardsView.graphs(c,w,h,n,cardSig,pg.window,a.remote.model,now);return;}
+            cardsView.graphs(c,w,h,n,cardSig,pg.window,model(),now);return;}
         int[] g=Pages.gaugeGrid(w,h,dp,pg.dense);
         for(int i=0;i<g[0]*g[1];i++){cardSig[i]=Pages.cardValue(pg,i);cardLook[i]=Pages.cardLook(pg,i,g[0]);}
-        cardsView.gauges(c,w,h,g[0],g[1],cardSig,cardLook,a.remote.model,now);
+        cardsView.gauges(c,w,h,g[0],g[1],cardSig,cardLook,model(),now);
     }
     /** The 게이지 / 그래프 card under a touch (the page shown, not editing), or -1. */
     private int cardAt(float x,float y){Pages.Page pg=a.current();return Pages.cards(pg)&&!listOpen?cardsView.hit(x,y-bar()):-1;}
@@ -324,8 +377,8 @@ final class Board extends View {
         java.util.List<float[]> cells=new java.util.ArrayList<float[]>();int lay=Pages.tileLayout(pg.screen);float[] ts=Pages.tileSize(lay);
         for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp))cells.addAll(Pages.spareGrid(b,ts[0],ts[1],Pages.TILE_MIN_DP*dp));
         if(cells.isEmpty())return;
-        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
-        Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
+        CarEngine.CarState st=state(now);
+        Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);VehicleProfile prof=st!=null?st.profile:model().profile();
         int[] sig=new int[cells.size()];int n=0;
         for(int s:Pages.SPARE){if(n==sig.length)break;boolean own=Pages.shown(pg.screen,s);   // what the layout already shows stays out
             if(lay>=0){if(!Tiles.available(s,prof))continue;for(int i=0;i<Tiles.RECTS[lay].length;i++)own|=Tiles.signal(lay,i,prof)==s;}
@@ -344,9 +397,9 @@ final class Board extends View {
                     while(spareR.size()<=b){spareR.add(new PitRenderer());sparePic.add(new android.graphics.Picture());spareBmp.add(null);}
                     PitRenderer r=spareR.get(b);boolean sym=pg.screen>ClusterPicker.F1;r.setSymmetric(sym);r.setPage(sym?ClusterPicker.page(pg.screen):0);r.clock12=a.cfg.clock12;
                     if(pic){Canvas pc=sparePic.get(b).beginRecording(bw,bh);
-                        try{r.draw(pc,bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);}finally{sparePic.get(b).endRecording();}}
+                        try{r.draw(pc,bw,bh,pg.screen==ClusterPicker.F1,model(),now,a.cfg.shiftTarget);}finally{sparePic.get(b).endRecording();}}
                     else{android.graphics.Bitmap bm=spareBmp.get(b);if(bm==null||bm.getWidth()!=bw||bm.getHeight()!=bh){if(bm!=null)bm.recycle();spareBmp.set(b,bm=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888));}
-                        r.draw(new Canvas(bm),bw,bh,pg.screen==ClusterPicker.F1,a.remote.model,now,a.cfg.shiftTarget);}}}
+                        r.draw(new Canvas(bm),bw,bh,pg.screen==ClusterPicker.F1,model(),now,a.cfg.shiftTarget);}}}
             finally{System.arraycopy(keep,0,Tiles.picked[lay],0,per);}   // the page's own tiles keep the car's choices
             spareKey=key;spareLines=a.lines;spareAt=now;}
         for(int i=0;i<n;i++){float[] o=cells.get(i),t=rects[i%per];float s=o[2];
@@ -383,11 +436,11 @@ final class Board extends View {
     }
     // ---- 주행 · 성능 · 상태: the phone's own pages, drawn for this shape ----
     private void phone(Canvas c,Pages.Page pg,int w,int h,long now){
-        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
-        Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
+        CarEngine.CarState st=state(now);
+        Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);VehicleProfile prof=st!=null?st.profile:model().profile();
         if(pg.screen==com.veloster.vehicle.PhonePage.REPORT){a.reportIn(report);com.veloster.vehicle.ReportPage.draw(c,w,h,report);return;}
         com.veloster.vehicle.PhonePage.shiftTarget=a.cfg.shiftTarget;
-        com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,h,q,a.remote.model,prof,now);
+        com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,h,q,model(),prof,now);
     }
     /** 리포트: what it shows (MainActivity.reportIn fills it), its rows for a tap, the list's scroll. */
     final com.veloster.vehicle.ReportPage.In report=new com.veloster.vehicle.ReportPage.In();
@@ -409,7 +462,7 @@ final class Board extends View {
         c.drawColor(T(BG));   // the dashboard's background under the tiles
         if(editing){p.setColor(T(LINE));p.setStrokeWidth(1);
             for(int i=0;i<=cols;i++)c.drawLine(i*cellW,top,i*cellW,top+rows*cellH,p);for(int j=0;j<=rows;j++)c.drawLine(0,top+j*cellH,w,top+j*cellH,p);}
-        Map<String,Double> v=a.values;boolean fresh=a.fresh();long now=SystemClock.uptimeMillis();
+        Map<String,Double> v=fakeVals!=null?fakeVals:a.values;boolean fresh=fakeVals!=null||a.fresh();long now=SystemClock.uptimeMillis();
         List<Pages.Tile> ts=pg.tiles;
         for(int i=0;i<ts.size();i++){Pages.Tile t=ts.get(i);float m=3*dp;
             r.set(t.x*cellW+m,top+t.y*cellH+m,(t.x+t.w)*cellW-m,top+(t.y+t.h)*cellH-m);
@@ -523,8 +576,8 @@ final class Board extends View {
         com.veloster.vehicle.PhoneBar.Info in=info;int lk=link(now);in.link=lk;
         in.method=lk==1?(a.demoOn()?"데모":"재생 파일"):a.method;in.listOn=listOpen;in.hz=lk==0||lk==1?rate:0;in.ms=lk==0&&a.rtt>=0?a.rtt/2:-1;
         long g=Math.max(gaps[0],Math.max(gaps[1],gaps[2]));in.quality=lk!=0?0:g<150?4:g<300?3:g<700?2:1;
-        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
-        Telemetry.Sample[] q=st!=null?st.samples:a.remote.model.snapshot(now);VehicleProfile prof=st!=null?st.profile:a.remote.model.profile();
+        CarEngine.CarState st=state(now);
+        Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);VehicleProfile prof=st!=null?st.profile:model().profile();
         boolean live=lk<=1&&a.fresh();
         in.speed=live?val(q,7):Float.NaN;in.unit=Telemetry.UNITS[7];
         String gr=live?Telemetry.gearText(val(q,8),val(q,Telemetry.GEAR_SELECTOR),prof):null;in.gear=gr==null||gr.startsWith("—")||gr.equals("-")?"":gr;

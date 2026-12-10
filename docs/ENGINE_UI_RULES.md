@@ -90,6 +90,7 @@
 - 확인: logcat `GC_FOR_ALLOC` 계기판 pid 빈도, `dalvikvm` freed/분 전후.
 
 **3-5. 화면 목록 미리보기는 프레임당 하나(`thumbBudget = 1`).** 미리보기 하나가 화면 하나를 통째로 그린다.
+- 폰 ☷ 페이지 목록 미리보기도 같다(`Board.makeThumb`, owner 12-10): 보이는 칸만, 프레임당 하나, `ThumbCache`(페이지 키·화면 크기, 테마·차 색·언어가 바뀌면 비움, 6 MB).
 
 **3-6. 플로팅은 바뀔 때만 다시 그린다.** 예외는 글라이드·색 전환 중(`GLIDE_FRAME_MS` 30 ms). 틱 50 ms(vsync 맞춤).
 - 왜: 매 vsync 그리기는 초당 ~50장, 틱 간격이 130 ms로 늘어남(FloatService 주석). 12-05 평균 17 fps는 의도된 값, 값이 안 바뀌면 0 fps가 정상.
