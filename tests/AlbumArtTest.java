@@ -105,6 +105,26 @@ public final class AlbumArtTest {
         check(ly.lyrics("moonbird\ncoastline drive",lrc1)&&ly.snapshot(10).lyrics==lrc1&&lml.next(ly.snapshot(10),true,10).contains("\"ly\":true"),"lyrics shown, the line says so");
         ly.update(1,true,"Other",true,"Someone",false,0,false,0,false,20);check(ly.snapshot(20).lyrics==null,"another track: none");
         ly.update(1,true,"Coastline Drive",true,"Moonbird",false,0,false,0,false,30);check(ly.snapshot(30).lyrics==lrc1,"back to it: kept");
+        // track info (album, year, genre) from the same iTunes result, cached, sent as one line, the stock album first
+        String ij="{\"results\":[{\"artistName\":\"Other\",\"trackName\":\"Tollgate\",\"collectionName\":\"Wrong\",\"releaseDate\":\"1999-01-01T00:00:00Z\",\"primaryGenreName\":\"Rock\",\"artworkUrl100\":\"https://x/100x100bb.jpg\"},"
+            +"{\"artistName\":\"Redline\",\"trackName\":\"Tollgate\",\"collectionName\":\"Night Signals - EP\",\"releaseDate\":\"2019-05-24T07:00:00Z\",\"primaryGenreName\":\"K-Pop\",\"artworkUrl100\":\"https://x/100x100bb.jpg\"}]}";
+        String[] inf=ArtFind.info(ArtFind.info(ij,"Redline","Tollgate"));
+        check(inf!=null&&inf[0].equals("Night Signals")&&inf[1].equals("2019")&&inf[2].equals("K-Pop"),java.util.Arrays.toString(inf));
+        String[] single=ArtFind.info(ArtFind.info(ij.replace("Night Signals - EP","Tollgate - Single").replace("2019-05-24","bad"),"Redline","Tollgate"));
+        check(single!=null&&single[0].isEmpty()&&single[1].isEmpty()&&single[2].equals("K-Pop"),"a single: no album line, a bad date: no year");
+        check(ArtFind.info(ij,"Redline","Nothing")==null&&ArtFind.info(new byte[]{'-'})==null,"no match, NONE: none");
+        String il=ArtFind.infoLine("redline\ntollgate",inf);check(il.length()<400&&CarOutlet.command(il)==null,"no ack: "+il);
+        Object[] gi=CarOutlet.infIn.poll();MediaState.Info in=gi==null?null:(MediaState.Info)gi[1];
+        check(in!=null&&"redline\ntollgate".equals(gi[0])&&in.album.equals("Night Signals")&&in.meta.equals("2019 · K-Pop"),"info on the car");
+        check(CarOutlet.command("{\"cmd\":\"inf\",\"k\":\"x\",\"al\":\"\",\"yr\":\"\",\"g\":\"\"}")==null&&CarOutlet.infIn.isEmpty(),"an empty one: nothing");
+        MediaState im=new MediaState();im.mode(0x36);im.update(1,true,"Tollgate",true,"Redline",true,0,true,200000,false,0);
+        MediaLine iml=new MediaLine();check(iml.next(im.snapshot(0),true,0).contains("\"inf\":false"),"no info yet");
+        check(im.info("redline\ntollgate",in),"shown");MediaState.Snapshot is=im.snapshot(10);
+        check(is.album.equals("Night Signals")&&is.year.equals("2019")&&is.meta.equals("2019 · K-Pop")&&iml.next(is,true,10).contains("\"inf\":true"),"the phone's album when the stock app sends none");
+        im.album(1,"Stock Album");check(im.snapshot(20).album.equals("Stock Album")&&im.snapshot(20).year.equals("2019"),"the stock album first");
+        im.update(1,true,"Other",true,"Someone",false,0,false,0,false,30);check(im.snapshot(30).meta.isEmpty()&&im.snapshot(30).album.isEmpty(),"another track: none");
+        im.update(1,true,"Tollgate",true,"Redline",false,0,false,0,false,40);check(im.snapshot(40).album.equals("Night Signals"),"back to it: kept");
+        check(new MediaState.Info("","","Pop").meta.equals("Pop")&&new MediaState.Info("","2001","").meta.equals("2001")&&new MediaState.Info("A","","").meta.isEmpty(),"meta");
         System.out.println("AlbumArtTest ok");
     }
 }

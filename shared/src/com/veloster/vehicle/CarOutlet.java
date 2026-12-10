@@ -101,6 +101,16 @@ public final class CarOutlet {
     public static final java.util.concurrent.ConcurrentLinkedQueue<Object[]> artIn=new java.util.concurrent.ConcurrentLinkedQueue<Object[]>();
     /** Synced lyrics from the phone the same way ({"cmd":"lyr",..}, UTF-8 LRC): {key, Lrc} for the main thread. */
     public static final java.util.concurrent.ConcurrentLinkedQueue<Object[]> lyrIn=new java.util.concurrent.ConcurrentLinkedQueue<Object[]>();
+    /** Track info from the phone ({"cmd":"inf","k":key,"al":album,"yr":year,"g":genre}, one short line, no ack): {key, Info}. */
+    public static final java.util.concurrent.ConcurrentLinkedQueue<Object[]> infIn=new java.util.concurrent.ConcurrentLinkedQueue<Object[]>();
+    static String info(String line){
+        try{java.util.Map<String,Object> j=SettingsBackup.parseJson(line);Object k=j.get("k");
+            MediaState.Info in=new MediaState.Info(text(j.get("al")),text(j.get("yr")),text(j.get("g")));
+            if(k instanceof String&&!in.empty()&&infIn.size()<4)infIn.add(new Object[]{k,in});}
+        catch(RuntimeException e){/* a broken line: nothing */}
+        return null;
+    }
+    private static String text(Object o){return o instanceof String?(String)o:"";}
     private static final ArtCache.Parts ART=new ArtCache.Parts(),LYR=new ArtCache.Parts();
     static String art(String line){return part("art",line);}
     /** One part of art or lyrics; the ack names the kind and what the car holds so far. */
@@ -186,6 +196,7 @@ public final class CarOutlet {
                 if(i.find())synchronized(routes){int id=nextId++;if(nextId>1000000000)nextId=1;routes.put(id,new Object[]{from,i.group(1)});line=line.substring(0,i.start(1))+id+line.substring(i.end(1));}}
             editCmds.add(line);return null;}   // answered from the main thread (reply)
         if(c.equals("art"))return art(line);if(c.equals("lyr"))return part("lyr",line);   // album art the phone found (MediaLine art:false)
+        if(c.equals("inf"))return info(line);   // track info the phone found (MediaLine inf:false)
         if(c.equals("up"))return BtUpdate.command(line);   // 폰으로 차 앱 업데이트 (BtUpdate)
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;

@@ -19,7 +19,10 @@ final class ArtFill {
     volatile Map<String,Object> media;volatile String title="",artist="",key="";volatile boolean carArt=true,carLy=true;volatile Bitmap art;
     /** Synced lyrics (LRCLIB, ArtFind.pickLyrics), 200 tracks; NONE: looked up, there are none (not asked again). */
     private final ArtCache lyr;static final byte[] NONE={'-'};
-    private final java.util.Set<String> lsent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    /** Track info from the same iTunes search (ArtFind.info: album, year, genre), 500 tracks; NONE: it had none. */
+    private final ArtCache inf;
+    private final java.util.Set<String> lsent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>()),isent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    private volatile boolean carInf=true;
     private String shownKey="";
     /** The car's track as the dashboard's own MediaState, for the screens that draw it (음악, the race / taxi / cassette
      *  panels, 네온 드라이브). The car sends the position on a change only: track() runs the clock in between. */
@@ -40,13 +43,13 @@ final class ArtFill {
     private final java.util.concurrent.LinkedBlockingQueue<Map<String,Object>> acks=new java.util.concurrent.LinkedBlockingQueue<Map<String,Object>>();
     /** Debug builds (--es artfix dir): search.json and cover.jpg from files/<dir> instead of the network (the API 24 emulator has no TLS to it). */
     String fix;
-    ArtFill(MainActivity a){this.a=a;cache=new ArtCache(new File(a.getFilesDir(),"art"),200,10L<<20);lyr=new ArtCache(new File(a.getFilesDir(),"lyr"),200,8L<<20,true);}
+    ArtFill(MainActivity a){this.a=a;cache=new ArtCache(new File(a.getFilesDir(),"art"),200,10L<<20);lyr=new ArtCache(new File(a.getFilesDir(),"lyr"),200,8L<<20,true);inf=new ArtCache(new File(a.getFilesDir(),"inf"),500,1L<<20,true);}
 
     /** A {"media"} line (the reader thread). */
     void line(Map<String,Object> m){
         if(m==null)return;
         if(!Integer.valueOf(1).equals(num(m.get("media")))){media=null;title="";artist="";key="";art=null;shownKey="";gone();return;}
-        media=m;title=s(m.get("title"));artist=s(m.get("artist"));final String k=s(m.get("k"));key=k;carArt=!Boolean.FALSE.equals(m.get("art"));carLy=!Boolean.FALSE.equals(m.get("ly"));
+        media=m;title=s(m.get("title"));artist=s(m.get("artist"));final String k=s(m.get("k"));key=k;carArt=!Boolean.FALSE.equals(m.get("art"));carLy=!Boolean.FALSE.equals(m.get("ly"));carInf=!Boolean.FALSE.equals(m.get("inf"));   // an older car sends no inf: nothing sent
         final String t=title,ar=artist;final boolean car=carArt;Integer d=num(m.get("dur"));final int sec=d!=null&&d>0?d/1000:0;
         long now=android.os.SystemClock.uptimeMillis();int sx=Math.max(0,com.veloster.vehicle.MediaState.sourceOf(s(m.get("src"))));if(sx!=src)gone();
         Integer ps=num(m.get("pos")),pl=num(m.get("play"));pos=ps==null?-1:ps;posAt=now;play=pl==null?-1:pl;src=sx;
@@ -63,12 +66,15 @@ final class ArtFill {
             if(!k.equals(key)||carLy||lsent.contains(k))return;lsent.add(k);
             later(new Runnable(){public void run(){giveLyrics(k,ar,t,sec);}});}},2000);
         later(new Runnable(){public void run(){fill(k,ar,t);}});
+        if(!carInf&&!isent.contains(k))a.board.postDelayed(new Runnable(){public void run(){   // track info: after fill (the same search)
+            if(!k.equals(key)||carInf||isent.contains(k))return;isent.add(k);
+            later(new Runnable(){public void run(){giveInfo(k);}});}},2000);
         if(!car&&!sent.contains(k))a.board.postDelayed(new Runnable(){public void run(){   // the car's own art may come a few seconds late (BT: its search)
             if(!k.equals(key)||carArt||sent.contains(k))return;sent.add(k);
             later(new Runnable(){public void run(){give(k,ar,t);}});}},6000);
     }
     /** The link went: what was sent goes with it (a new connection may be a car without it). */
-    void offline(){gone();media=null;title="";artist="";key="";art=null;shownKey="";sent.clear();lsent.clear();}
+    void offline(){gone();media=null;title="";artist="";key="";art=null;shownKey="";sent.clear();lsent.clear();isent.clear();}
     /** An {"ack":"art"} line (the reader thread). */
     void ack(Map<String,Object> v){if(acks.size()<16)acks.add(v);}
 
@@ -76,9 +82,19 @@ final class ArtFill {
     /** The cover for the bar: kept, or fetched when online. */
     private void fill(String k,String artist,String title){
         if(k.isEmpty()||!k.equals(key))return;
-        byte[] b=cache.get(k);if(b==null&&online()&&!missed.contains(k))b=fetch(k,artist,title);
+        byte[] b=cache.get(k);boolean noInf=!inf.has(k);
+        if((b==null||noInf)&&online()&&!missed.contains(k)){byte[] f=fetch(k,artist,title,b==null);if(b==null)b=f;}   // art kept before 0.56: searched again for the info
         if(b!=null&&k.equals(key))art=decode(b);
         lyrics(k,lyr.get(k));   // the lyric line of the 음악 screen: what this phone keeps
+        info(k,inf.get(k));
+    }
+    private void info(String k,byte[] b){String[] f=ArtFind.info(b);if(f!=null)state.info(k,new com.veloster.vehicle.MediaState.Info(f[0],f[1],f[2]));}
+    /** Track info for the car (inf:false): what this phone keeps (fill looked it up); none: asked again when the network is back. */
+    private void giveInfo(String k){
+        byte[] b=inf.get(k);String[] f=ArtFind.info(b);
+        if(b==null){isent.remove(k);return;}
+        Transport.Link l=a.link;if(f==null||l==null||!k.equals(key))return;
+        try{l.send(ArtFind.infoLine(k,f));Log.i(MainActivity.TAG,"INF sent: "+f[0].length()+"/"+f[1]+"/"+f[2].length());}catch(IOException e){Log.i(MainActivity.TAG,"inf send: "+e.getMessage());}
     }
     /** The car has no art for this track: ours, in parts, each after the car's ack (3 s at most); one try per connection. */
     private void give(String k,String artist,String title){
@@ -111,9 +127,13 @@ final class ArtFill {
         catch(IOException e){Log.i(MainActivity.TAG,kind+" send: "+e.getMessage());}
         catch(InterruptedException e){Thread.currentThread().interrupt();}
     }
-    /** iTunes: the search, then the cover; kept in the cache. Null when not found (remembered: not asked again this run). */
-    private byte[] fetch(String k,String artist,String title){
+    private byte[] fetch(String k,String artist,String title){return fetch(k,artist,title,true);}
+    /** iTunes: the search (its track info kept: inf, NONE when it has none), then the cover unless !art; kept in the cache. Null
+     *  when not found (remembered: not asked again this run). */
+    private byte[] fetch(String k,String artist,String title,boolean art){
         try{String json=fix!=null?read("search.json"):text(ArtFind.url(artist,title),1<<20);
+            byte[] i=ArtFind.info(json,artist,title);inf.put(k,i==null?NONE:i);if(k.equals(key))info(k,i);
+            if(!art)return null;
             String u=ArtFind.pick(json,artist,title);if(u==null){missed.add(k);Log.i(MainActivity.TAG,"ART none: "+title);return null;}
             byte[] img=fix!=null?bytes(new File(dir(),"cover.jpg")):get(u,300*1024);
             if(!ArtCache.image(img)){missed.add(k);return null;}
@@ -128,8 +148,8 @@ final class ArtFill {
             for(String e:r){int i=e.indexOf('\n');if(i<0)continue;String ar=e.substring(0,i),t=e.substring(i+1),k=ArtCache.key(ar,t);
                 if(k.isEmpty())continue;
                 if(!lyr.has(k)&&fetchLyrics(k,ar,t,0)==null&&!online())return;
-                if(cache.has(k)||missed.contains(k))continue;
-                if(fetch(k,ar,t)==null&&!online())return;
+                if(cache.has(k)&&inf.has(k)||missed.contains(k))continue;
+                if(fetch(k,ar,t,!cache.has(k))==null&&!online())return;
                 if(polite.anyBlocked(android.os.SystemClock.uptimeMillis()))return;   // 429: the rest waits for the next time
                 if(++n>=20)return;
                 try{Thread.sleep(1000);}catch(InterruptedException x){return;}}}});

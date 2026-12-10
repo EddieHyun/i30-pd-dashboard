@@ -163,3 +163,4 @@
 | `Media art from the phone: N B, shown/kept` | VehicleDash engineMain | 폰이 찾아 보낸 앨범 아트(차 아트 캐시 artist+title, 300장·30 MB) | — |
 | `phone settings applied: [키들] [(no dashboard view)\|(app starts again)]` | RemoteEdits.Car.apply (engineMain) | 폰이 보낸 설정이 0 km/h에서 저장되고 플로팅·소리 값이 다시 읽힘. 플로팅 설정이면 다음 `FLOAT ... shape= n= size= ... scale=` 줄이 바뀜 | 폰에서 보낼 때마다 1번 |
 | `Media lyrics from the phone: N lines, shown/kept` | VehicleDash engineMain | 폰이 LRCLIB에서 찾아 보낸 시간 맞춘 가사(차는 곡 40개를 메모리에만) | — |
+| `Media info from the phone: album true/false, year true/false, genre true/false, shown/kept` | VehicleDash engineMain | 폰이 iTunes 검색에서 받아 보낸 곡 정보(앨범·발매 연도·장르, 차는 곡 100개를 메모리에만). 순정 BT 앨범 이름이 있으면 그것이 먼저 | 곡 정보 없는 곡마다 연결당 1번 |

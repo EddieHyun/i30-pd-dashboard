@@ -28,12 +28,29 @@ public final class MediaState {
         long position=-1,duration=-1,timeAt=-1;
         String artworkUri="";byte[] artworkBytes;long artworkRevision;
         Lrc lyrics;   // from the phone (lyrics()), by the track's key
+        Info info;   // from the phone (info()), by the track's key
     }
+    /** What the phone's iTunes search knows of a track (album, release year, genre; "" when it has not), made once when it
+     *  comes, so a frame reads strings and allocates nothing. meta: year · genre, "" when neither. */
+    public static final class Info{
+        public final String album,year,genre,meta;
+        public Info(String album,String year,String genre){
+            this.album=clean(album);this.year=clean(year);this.genre=clean(genre);
+            meta=this.year.isEmpty()?this.genre:this.genre.isEmpty()?this.year:this.year+" · "+this.genre;
+        }
+        public boolean empty(){return album.isEmpty()&&meta.isEmpty();}
+    }
+    /** Track info the phone sent, by ArtCache.key, the last 100 (memory only, like LYRICS; the phone keeps it on disk). */
+    private static final java.util.LinkedHashMap<String,Info> INFO=new java.util.LinkedHashMap<String,Info>(16,.75f,true){
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,Info> e){return size()>100;}};
     /** Lyrics the phone sent, by ArtCache.key, the last 40 (a track played again finds them; memory only, the phone keeps them on disk). */
     private static final java.util.LinkedHashMap<String,Lrc> LYRICS=new java.util.LinkedHashMap<String,Lrc>(16,.75f,true){
         @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,Lrc> e){return size()>40;}};
     public static final class Snapshot {
-        public final String source,title,artist,album;
+        /** album: the stock app's (BT metadata) first, else the phone's (Info); meta (year · genre) only from the phone, "" none. */
+        public final String source,title,artist,album,meta,year;
+        /** The phone's Info is here (the outlet's media line says so: inf). */
+        public final boolean info;
         public final long positionMs,durationMs,timeAgeMs;
         public final boolean notice;
         public final long noticeAgeMs,artworkRevision;
@@ -45,7 +62,8 @@ public final class MediaState {
         /** Where the track is now: the received position, run on while it plays (ms), -1 unknown. */
         public long nowMs(){if(positionMs<0)return -1;long p=positionMs+(playState==1&&timeAgeMs>0?timeAgeMs:0);return durationMs>0?Math.min(p,durationMs):p;}
         private Snapshot(String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
-            source=s;title=t;artist=a;album=track==null?"":track.album;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
+            source=s;title=t;artist=a;Info in=track==null?null:track.info;
+            album=track==null?"":track.album.length()>0||in==null?track.album:in.album;meta=in==null?"":in.meta;year=in==null?"":in.year;info=in!=null;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
             noticeAgeMs=noticeAge;artworkRevision=track==null?0:track.artworkRevision;
             artworkUri=track==null?"":track.artworkUri;artworkBytes=track==null?null:track.artworkBytes;lyrics=track==null?null:track.lyrics;
             playState=track==null?-1:(track.advancing&&age>=0&&age<3000?1:track.playState);   // a climbing position overrides a stuck OEM flag
@@ -110,7 +128,7 @@ public final class MediaState {
         boolean switched=(!modeKnown||source==MY_MUSIC&&unknownMode>=0&&myMode<0) && hasTitle && t.title.length()>0 && active!=source;
         if(switched&&source==MY_MUSIC&&unknownMode>=0){myMode=unknownMode;unknownMode=-1;}   // 내 음악 started right after that mode: its value
         if(switched)active=source;
-        if(!before.equals(t.title+"\n"+t.artist))synchronized(LYRICS){t.lyrics=LYRICS.get(ArtCache.key(t.artist,t.title));}
+        if(!before.equals(t.title+"\n"+t.artist)){String k=ArtCache.key(t.artist,t.title);synchronized(LYRICS){t.lyrics=LYRICS.get(k);t.info=INFO.get(k);}}
         if(active==source){
             if(t.title.length()==0){pendingAt=-1;noticeUntil=0;announced="";}
             else if(switched || !before.equals(t.title+"\n"+t.artist))pendingAt=now;
@@ -150,6 +168,13 @@ public final class MediaState {
         if(key==null||key.isEmpty()||l==null)return false;
         synchronized(LYRICS){LYRICS.put(key,l);}
         boolean on=false;for(Track t:tracks)if(t!=null&&key.equals(ArtCache.key(t.artist,t.title))){t.lyrics=l;on|=t==(active>=0?tracks[active]:null);}
+        return on;
+    }
+    /** Track info from the phone for the track named by key: kept, and shown when that track is the one playing (any source). */
+    public synchronized boolean info(String key,Info in){
+        if(key==null||key.isEmpty()||in==null)return false;
+        synchronized(LYRICS){INFO.put(key,in);}
+        boolean on=false;for(Track t:tracks)if(t!=null&&key.equals(ArtCache.key(t.artist,t.title))){t.info=in;on|=t==(active>=0?tracks[active]:null);}
         return on;
     }
     public synchronized Snapshot snapshot(long now){

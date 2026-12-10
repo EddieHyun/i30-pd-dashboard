@@ -52,15 +52,43 @@ final class ArtFind {
         if(t.equals(want))return 0;
         return t.contains("("+want+")")||t.startsWith(want+" (")||want.contains("("+t+")")||want.startsWith(t+" (")?5:-1;
     }
-    /** The cover URL (SIZE px) of the result whose artist and title match best: the title must match (tags stripped, case
-     *  folded), then the artist; null when nothing matches (a different song's art is worse than none). */
+    /** The cover URL (SIZE px) of the best result (best); null when nothing matches (a different song's art is worse than none). */
     static String pick(String json,String artist,String title){
+        Map<?,?> m=best(json,artist,title);String u=m==null?null:(String)m.get("artworkUrl100");
+        if(u==null||!u.startsWith("https://"))return null;
+        return u.replaceAll("/\\d+x\\d+(bb)?\\.(jpg|png)$","/"+SIZE+"x"+SIZE+"bb.jpg");
+    }
+    /** The same result's album (collectionName, tags stripped; "" for a single named as the song), release year and genre,
+     *  "album\nyear\ngenre" in UTF-8 for the cache; null when nothing matches or it says none of them. */
+    static byte[] info(String json,String artist,String title){
+        Map<?,?> m=best(json,artist,title);if(m==null)return null;
+        String al=ArtCache.strip(str(m.get("collectionName"))),d=str(m.get("releaseDate")),g=str(m.get("primaryGenreName")).trim();
+        if(al.equalsIgnoreCase(ArtCache.strip(title)))al="";   // "Song - Single": the title again
+        String y=d.matches("(19|20)\\d\\d.*")?d.substring(0,4):"";
+        if(al.isEmpty()&&y.isEmpty()&&g.isEmpty())return null;
+        try{return (al.replace('\n',' ')+"\n"+y+"\n"+g.replace('\n',' ')).getBytes("UTF-8");}catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
+    }
+    /** The cached info back, {album, year, genre}; null for none (NONE, or not three fields). */
+    static String[] info(byte[] b){
+        if(b==null||b.length<2)return null;
+        try{String[] f=new String(b,"UTF-8").split("\n",-1);return f.length==3?f:null;}catch(java.io.UnsupportedEncodingException e){return null;}
+    }
+    /** {"cmd":"inf","k","al","yr","g"} for the car (CarOutlet.info): one short line. */
+    static String infoLine(String key,String[] f){
+        StringBuilder b=new StringBuilder(160).append("{\"cmd\":\"inf\",\"k\":");com.veloster.vehicle.MediaLine.json(b,key);
+        b.append(",\"al\":");com.veloster.vehicle.MediaLine.json(b,f[0]);b.append(",\"yr\":");com.veloster.vehicle.MediaLine.json(b,f[1]);
+        b.append(",\"g\":");com.veloster.vehicle.MediaLine.json(b,f[2]);return b.append('}').toString();
+    }
+    private static String str(Object o){return o instanceof String?(String)o:"";}
+    /** The search result whose artist and title match best: the title must match (tags stripped, case folded), then the
+     *  artist; null when none does. */
+    static Map<?,?> best(String json,String artist,String title){
         if(json==null)return null;
         Map<String,Object> j;try{j=com.veloster.vehicle.SettingsBackup.parseJson(json);}catch(RuntimeException e){return null;}
         Object rs=j==null?null:j.get("results");if(!(rs instanceof List))return null;
         String want=ArtCache.key(artist,title);int nl=want.indexOf('\n');if(nl<0)return null;
         String wa=want.substring(0,nl),wt=want.substring(nl+1);
-        String best=null;int score=0;
+        Map<?,?> best=null;int score=0;
         for(Object o:(List<?>)rs){if(!(o instanceof Map))continue;Map<?,?> m=(Map<?,?>)o;
             Object a=m.get("artistName"),t=m.get("trackName"),u=m.get("artworkUrl100");
             if(!(t instanceof String)||!(u instanceof String))continue;
@@ -68,9 +96,8 @@ final class ArtFind {
             String ka=k.substring(0,i),kt=k.substring(i+1);
             if(!kt.equals(wt))continue;
             int s=ka.equals(wa)?3:!wa.isEmpty()&&(ka.contains(wa)||wa.contains(ka))?2:wa.isEmpty()?1:0;
-            if(s>score){score=s;best=(String)u;}}
-        if(best==null||!best.startsWith("https://"))return null;
-        return best.replaceAll("/\\d+x\\d+(bb)?\\.(jpg|png)$","/"+SIZE+"x"+SIZE+"bb.jpg");
+            if(s>score){score=s;best=m;}}
+        return best;
     }
     static List<String> parts(String key,byte[] img){return parts("art",key,img);}
     /** The command lines for an image (cmd art) or lyrics (cmd lyr): offset, total, base64 of PART bytes each (a line stays far

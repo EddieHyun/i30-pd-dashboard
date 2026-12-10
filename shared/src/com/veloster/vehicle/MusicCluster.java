@@ -115,16 +115,25 @@ final class MusicCluster extends ClusterKit {
     /** No lyrics: the track in large type, over the room the lyrics would have (two lines for a long title). */
     private void big(Canvas c,MediaState.Snapshot m){
         float w=BR-BL-32;String[] tl=wrap(m.title,30,w);
-        float h=tl.length*40+34+(m.album.length()>0?32:0),y=(TOP+36+INFO_B)/2-h/2+28;   // the block centred in the room under the source line
+        boolean al=m.album.length()>0,mt=m.meta.length()>0;   // no album, no year: no line (no gap)
+        float h=tl.length*40+34+(al?32:0)+(mt?26:0),y=(TOP+36+INFO_B)/2-h/2+28;   // the block centred in the room under the source line
         for(String s:tl){fitted(c,s,BL+16,y,30,30,w,WHITE,true);y+=40;}
-        fitted(c,m.artist.length()==0?"—":m.artist,BL+16,y+6,20,15,w,MUTED,false);
-        if(m.album.length()>0)fitted(c,m.album,BL+16,y+38,16,13,w,DIM,false);
+        fitted(c,m.artist.length()==0?"—":m.artist,BL+16,y+6,20,15,w,MUTED,false);y+=6;
+        if(al){y+=32;fitted(c,m.album,BL+16,y,16,13,w,DIM,false);}
+        if(mt){y+=26;fitted(c,m.meta,BL+16,y,14,12,w,DIM,false);}   // 2019 · K-Pop (the phone's iTunes search)
     }
     private void nothing(Canvas c){
         bold(c,"MEDIA",BL+16,TOP+24,12,BLUE,Paint.Align.LEFT);
         text(c,t("재생 중인 곡 없음"),(BL+BR)/2,232,22,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
     }
-    private static String sub(MediaState.Snapshot m){String a=m.artist.length()==0?"—":m.artist;return m.album.length()==0?a:a+" · "+m.album;}
+    /** artist · album · year, made once per track (the snapshot's strings stay the same objects while it plays). */
+    private String sub(MediaState.Snapshot m){
+        if(m.artist==subA&&m.album==subB&&m.year==subC)return sub;
+        subA=m.artist;subB=m.album;subC=m.year;String y=m.year;
+        StringBuilder b=new StringBuilder(m.artist.length()==0?"—":m.artist);if(m.album.length()>0)b.append(" · ").append(m.album);if(y.length()>0)b.append(" · ").append(y);
+        return sub=b.toString();
+    }
+    private String sub="",subA,subB,subC;
 
     /** Speed, gear, RPM: small, the drive in a corner. */
     private void strip(Canvas c){
