@@ -10,7 +10,7 @@ import java.util.TreeMap;
  * The [차에 적용] bar's state for one group of car settings (플로팅, 소리, 차 화면): what the phone changed and has not sent,
  * what went and where it is (Edits' pending: sent, the car's 'waiting'), and when it was applied. Reads Edits, never changes
  * it (the car protocol stays as it is). After an edit leaves Edits (applied) the draft still differs until the car's next
- * cfg line: the sent value is remembered until then, so the bar does not flash 바뀜 again. No Android: host-tested.
+ * cfg line: the sent value is remembered until then, so the bar does not flash 변경됨 again. No Android: host-tested.
  */
 public final class ApplyState {
     public static final int SAME=0,CHANGED=1,SENDING=2,DONE=3;

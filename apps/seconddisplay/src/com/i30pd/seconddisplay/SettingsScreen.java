@@ -121,7 +121,7 @@ final class SettingsScreen extends FrameLayout {
         addView(root,new LayoutParams(-1,-1));
     }
     private View line(){View v=new View(a);v.setBackgroundColor(col(Sheet.LINE));return v;}
-    /** The badge on a group's row (바뀜 N, 새 버전), kept to be updated by refresh. */
+    /** The badge on a group's row (변경됨 N, 새 버전), kept to be updated by refresh. */
     private final TextView[] badges=new TextView[NAMES.length];private TextView status;
     /** The groups as the dashboard's categories under their headings, the car's state on top; landscape: the open one lit. */
     private View tabs(final boolean land){
@@ -151,7 +151,7 @@ final class SettingsScreen extends FrameLayout {
         if(wait>0)st+=" · "+com.veloster.vehicle.PhoneText.tr("정차 시 적용")+" "+wait;else if(go>0)st+=" · "+com.veloster.vehicle.PhoneText.tr("전송 대기")+" "+go;
         status.setText(st);status.setTextColor(col(a.link!=null?ApplyBar.GREEN:Sheet.MUTED));
         for(int g=0;g<NAMES.length;g++){TextView b=badges[g];if(b==null)continue;String t=null;int c=ApplyBar.AMBER;
-            ApplyBar.Src src=a.barSrc(g);if(src!=null){ApplyState x=src.state();if(x.state==ApplyState.CHANGED)t="바뀜 "+x.n;}
+            ApplyBar.Src src=a.barSrc(g);if(src!=null){ApplyState x=src.state();if(x.state==ApplyState.CHANGED)t="변경됨 "+x.n;}
             if(g==UPDATE&&a.newUpdate()!=null){t="새 버전";c=Sheet.BLUE;}
             if(t==null){b.setVisibility(GONE);continue;}
             b.setText(com.veloster.vehicle.PhoneText.tr(t));b.setVisibility(VISIBLE);b.setBackgroundDrawable(look.new Box(col(c),0,false,false));}
@@ -162,7 +162,7 @@ final class SettingsScreen extends FrameLayout {
         LinearLayout w=new LinearLayout(a);w.setOrientation(LinearLayout.VERTICAL);w.addView(v,new LinearLayout.LayoutParams(-1,0,1));
         bar=new ApplyBar(a,bs);w.addView(bar,new LinearLayout.LayoutParams(-1,-2));syncChip();return w;
     }
-    /** The header's word: the bar's state (바뀜 N, 정차 시 적용, 차와 같음, 연결 없음). */
+    /** The header's word: the bar's state (변경됨 N, 정차 시 적용, 차와 같음, 연결 없음). */
     private void syncChip(){if(chip==null)return;ApplyState st=a.barSrc(group).state();
         chip.setText(com.veloster.vehicle.PhoneText.tr(ApplyBar.chip(st)));int c=ApplyBar.chipColor(st);chip.setTextColor(col(c));
         chip.setBackgroundDrawable(look.new Box(0,col(Sheet.LINE),false,false));}

@@ -251,7 +251,7 @@ public final class HubActivity extends Activity {
         help.setLineSpacing(6,1);help.setPadding(18,14,18,14);help.setBackgroundDrawable(shape(0,LINE,12));
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=12;right.addView(help,hp);
         int changed=StockChanges.count(this);
-        settingRow(right,UiText.t("바꾼 순정 설정"),changed==0?UiText.t("모두 순정 그대로"):changed+UiText.t("개 바뀜 · 눌러서 확인"),changed>0,new Runnable(){public void run(){page="stock";render();}},false);
+        settingRow(right,UiText.t("바꾼 순정 설정"),changed==0?UiText.t("모두 순정 그대로"):changed+UiText.t("개 변경됨 · 눌러서 확인"),changed>0,new Runnable(){public void run(){page="stock";render();}},false);
         // 차를 넘기기 전: dashboard and My Apps removed, ☆ and the edge button put back; two steps, the second a 3 s hold (SelfRemove)
         card(right,UiText.t("대시보드 앱 삭제"),0,LINE,MUT,40,0,new Runnable(){public void run(){SelfRemove.ask(HubActivity.this);}});
         // ponytail: 시동 안내 화면 건너뛰기 hidden (did not confirm the notice in the car); consentSkip() and ConsentSkip kept to retry

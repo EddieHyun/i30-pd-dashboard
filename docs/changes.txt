@@ -13,6 +13,16 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1210l] 2026-12-10
+문구 바뀜 → 변경됨: 내 앱 순정 설정 · 내비 패치 | Wording: Changed in My Apps and navi patch
+
+[car test-1210k] 2026-12-10
+설정 묶음 정리: 화면 옵션 · 차 · 번호판 · 알림음 | Settings regrouped: Screen options, Car · plate, Alerts
+소리 고르기 격자: 누르면 들려줌 · [완료] | Sound grid: tap to hear, then Done
+켬 · 끔은 스위치 · 짧은 선택지는 나란히 | On/off as switches, short choices side by side
+엔진 사운드: 시험 줄은 고급 안으로 | Engine sound: trial rows under Advanced
+기본값 단추 · 지우기 전 확인 · 개발자 항목 | Default button, ask before clearing, Developer items
+
 [car test-1210j] 2026-12-10
 내 차: 미등 켜면 앞 범퍼 깜빡이 자리가 미등 ↔ 호박색 | My Car: with tail lamps on, front bar: white ↔ amber
 깜빡이가 꺼지는 순간 미등(흰색)으로 돌아감 · 비상등도 | Back to the white position lamp between blinks, hazard too
@@ -134,6 +144,7 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 ☷ 목록 · 편집: 페이지마다 미리보기 | Page list and edit: a preview on each page
 다른 화면 목록에도 미리보기 · 끈 페이지는 흐리게 | Previews in Other screens too, off pages dimmed
 가로 · 세로 한 페이지 목록: 순서 · 켬/끔 · 추가 · 삭제 같이 | One page list for landscape and portrait
+설정 문구 바뀜 → 변경됨 | Settings wording: Changed
 
 [phone 0.52] 2026-12-10
 플로팅 · 소리: 아래 [차에 적용] 한 번 · 전송 · 적용됨 표시 | Floating, Sound: one Apply to car bar with progress

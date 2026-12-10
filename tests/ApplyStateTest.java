@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** The [차에 적용] bar (owner 12-10, 안 A): 바뀜 → 전송 → 차가 받음 → 정차 시 적용 → 적용됨 → 차와 같음, and 연결 없음, from
+/** The [차에 적용] bar (owner 12-10, 안 A): 변경됨 → 전송 → 차가 받음 → 정차 시 적용 → 적용됨 → 차와 같음, and 연결 없음, from
  *  the draft's changes and Edits as the car answers. */
 public final class ApplyStateTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
@@ -19,8 +19,8 @@ public final class ApplyStateTest {
         s.update(ch,names,keys,e,false,1000);check(s.state==ApplyState.SAME&&!s.link,"no car");
 
         ch.put("float_shape","3");ch.put("float_size","2");
-        s.update(ch,names,keys,e,false,1000);check(s.state==ApplyState.CHANGED&&s.n==2&&!s.link,"changed without the car: 바뀜 2, 연결 없음");
-        s.update(ch,names,keys,e,true,1000);check(s.state==ApplyState.CHANGED&&s.what.equals("모양, 크기")&&s.unsent.size()==2,"바뀜 2 · 모양, 크기");
+        s.update(ch,names,keys,e,false,1000);check(s.state==ApplyState.CHANGED&&s.n==2&&!s.link,"changed without the car: 변경됨 2, 연결 없음");
+        s.update(ch,names,keys,e,true,1000);check(s.state==ApplyState.CHANGED&&s.what.equals("모양, 크기")&&s.unsent.size()==2,"변경됨 2 · 모양, 크기");
 
         // 차에 적용: the edits go into Edits (as SoundSheet.send)
         Edits.Edit a=e.setting("float_shape",3,2000,"모양"),b=e.setting("float_size",2,2000,"크기");Map<String,String> kv=new TreeMap<String,String>(ch);s.sent(kv);
@@ -30,9 +30,9 @@ public final class ApplyStateTest {
         e.ack(ack(a.id,"waiting"));e.ack(ack(b.id,"waiting"));
         s.update(ch,names,keys,e,true,2200);check(s.state==ApplyState.SENDING&&s.step==2,"the car waits for 0 km/h: 정차 시 적용");
 
-        // changed again meanwhile: 바뀜 again, only the new one
+        // changed again meanwhile: 변경됨 again, only the new one
         ch.put("float_size","3");
-        s.update(ch,names,keys,e,true,2300);check(s.state==ApplyState.CHANGED&&s.n==1&&s.unsent.get(0).equals("float_size"),"another change: 바뀜 1");
+        s.update(ch,names,keys,e,true,2300);check(s.state==ApplyState.CHANGED&&s.n==1&&s.unsent.get(0).equals("float_size"),"another change: 변경됨 1");
         ch.put("float_size","2");
         s.update(ch,names,keys,e,true,2300);check(s.state==ApplyState.SENDING,"put back: on its way again");
 
@@ -49,7 +49,7 @@ public final class ApplyStateTest {
         ch.put("float_shape","5");Edits.Edit c=e.setting("float_shape",5,4000,"모양");s.sent(new TreeMap<String,String>(ch));e.due();
         e.ack(ack(c.id,"refused"));
         s.update(ch,names,keys,e,true,15000);check(s.state==ApplyState.DONE&&!s.ok&&s.why.startsWith("모양: 거부"),"refused: why");
-        s.carCame(e);s.update(ch,names,keys,e,true,15100);check(s.state==ApplyState.CHANGED&&s.n==1,"not taken: 바뀜 again");
+        s.carCame(e);s.update(ch,names,keys,e,true,15100);check(s.state==ApplyState.CHANGED&&s.n==1,"not taken: 변경됨 again");
 
         // the link went with edits not answered: 보낼 것, waiting for the car
         Edits.Edit d=e.setting("float_shape",5,16000,"모양");s.sent(new TreeMap<String,String>(ch));e.due();e.offline();
