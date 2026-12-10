@@ -452,6 +452,7 @@ public final class TabsPreview {
         rec.setBeep(true,2,70,new int[]{0,2,-1},1);rec.setSettings(SettingsLayout.RPM,"auto",-1,targets);SettingsLayout.floatBeep=true;save(out,"9_settings_rpm_beep",rec,model,now,false,false);SettingsLayout.floatBeep=false;rec.setBeep(false,0,70,new int[]{-1,-1,-1},0);
         rec.setModeOptions(true,true);rec.setSettings(SettingsLayout.MODE,"auto",-1,targets);save(out,"9_settings_mode_on",rec,model,now,false,false);
         rec.setSettings(SettingsLayout.MODE,"auto",0,targets);save(out,"9_settings_mode_pick",rec,model,now,false,false);
+        rec.setSettings(SettingsLayout.MODE,"auto",-1,targets);rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.MODE));save(out,"9_settings_mode_end",rec,model,now,false,false);rec.setOrder(null,0);   // 상단 바 날씨 · 결빙 경고 at the end
         {Telemetry.Sample[] q=model.snapshot(now);q[7]=new Telemetry.Sample(103,true,false,true,false,0);   // GPS speed calibration off / on: the speedometer's 103 shown as a true 100
          for(int on=0;on<2;on++){Telemetry.speedScale=on==1?0.971f:1;BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
           new PitRenderer().draw(c,800,480,false,model,now,0,false,null);android.graphics.Paint bg=new android.graphics.Paint(1);bg.setColor(Theme.current().map(0xff040506));c.drawRect(0,53,800,480,bg);

@@ -32,7 +32,7 @@ public final class SettingsLayoutTest {
                 check(h>=40,"cat "+cat+" items tall enough to tap");
             }
         }
-        for(int pc:new int[]{SettingsLayout.SOUND,SettingsLayout.RPM}){   // the − / + panes keep a tappable row and scroll: every row reachable
+        for(int pc:new int[]{SettingsLayout.SOUND,SettingsLayout.RPM,SettingsLayout.MODE}){   // the − / + panes keep a tappable row and scroll: every row reachable
         // The 사운드 pane keeps a tappable row and scrolls: every row is reachable when scrolled into the viewport.
         check(SettingsLayout.itemH(pc)>=40,"pane "+pc+" rows tall enough to tap");
         check(SettingsLayout.maxPaneScroll(pc)>0,"the sound pane scrolls (its rows overflow)");
