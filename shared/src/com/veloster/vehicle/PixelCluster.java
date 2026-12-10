@@ -73,13 +73,32 @@ final class PixelCluster extends ClusterKit {
      *  what lies past the edges, as before; cleared to transparent, so uncovered margin shows the page under it as before.
      *  Cars, traffic and weather stay on the screen canvas. */
     private Canvas backdropBegin(){
-        if(backdrop==null){backdrop=bitmap(200+2*BD_M,108+4);backdropCanvas=new Canvas(backdrop);backdropCanvas.translate(BD_M,0);}
+        int m=Math.max(BD_M,Math.max(extL,extR)+1),bw=200+2*m,bh=108+4+extB;
+        if(backdrop==null||backdrop.getWidth()!=bw||backdrop.getHeight()!=bh){recycle(backdrop);backdrop=bitmap(bw,bh);backdropCanvas=new Canvas(backdrop);backdropCanvas.translate(m,0);bdM=m;}
         backdrop.eraseColor(0);pxScale=1;pxTop=0;return backdropCanvas;
     }
+    private int bdM=BD_M;
     private void backdropEnd(Canvas screen){
         pxScale=4;pxTop=52;
-        blit(screen,backdrop,0,0,backdrop.getWidth(),backdrop.getHeight(),-BD_M*pxScale,pxTop,(backdrop.getWidth()-BD_M)*pxScale,pxTop+backdrop.getHeight()*pxScale);
+        blit(screen,backdrop,0,0,backdrop.getWidth(),backdrop.getHeight(),-bdM*pxScale,pxTop,(backdrop.getWidth()-bdM)*pxScale,pxTop+backdrop.getHeight()*pxScale);
     }   // Arcade backdrop at scene scale (chaseScene)
+    /** The phone (i30 보조화면, Board): the scene at a whole number of screen px per scene px, widened past its 200 x 107 by
+     *  these scene px left, right and below so it fills the phone's area edge to edge; the sky, ground, road, stars, strips and
+     *  rain reach into them, the HUD stays on the car's 800 x 480. The car: all 0 and phone false, the picture as before. */
+    static int extL,extR,extB;static boolean phone;
+    /** The body and the phone's widening (the car: the body). */
+    @Override void body(Canvas c){c.clipRect(-extL*4,52,800+extR*4,480+extB*4);}
+    /** A star; the phone's widening repeats the 200 px sky beside it (a wider spread bunched them up). */
+    private void star(Canvas c,int x,int y){for(int k=x-200*((x+extL)/200+1);k<200+extR;k+=200)if(k>=-extL)px(c,k,y,1,1,W);}
+    /** A band across the whole scene (sky, ground, road), into the phone's widening too. */
+    private void wpx(Canvas c,float y,float h,int color){px(c,-extL,y,200+extL+extR,h,color);}
+    /** The phone: whole-px rects (no soft edges where a HUD rect lands on half a screen px); the car as before. */
+    @Override protected void fill(Canvas c,float l,float t,float rr,float b,int color){
+        if(!phone){super.fill(c,l,t,rr,b,color);return;}
+        p.setAntiAlias(false);super.fill(c,l,t,rr,b,color);p.setAntiAlias(true);}
+    @Override protected void outline(Canvas c,float l,float t,float rr,float b,float rad,float width,int color){
+        if(!phone){super.outline(c,l,t,rr,b,rad,width,color);return;}
+        p.setAntiAlias(false);super.outline(c,l,t,rr,b,rad,width,color);p.setAntiAlias(true);}
     private interface Art{void paint(Canvas c);}
     /** Paints art once into a bitmap at 1 pixel per scene pixel. */
     private Bitmap bake(int w,int h,Art a){Bitmap b=bitmap(w,h);float s=pxScale,t=pxTop;pxScale=1;pxTop=0;a.paint(new Canvas(b));pxScale=s;pxTop=t;return b;}
@@ -130,7 +149,8 @@ final class PixelCluster extends ClusterKit {
         boolean wet=wx==Weather.RAIN||wx==Weather.STORM;
         int lite=wet?0xff8a929d:wx==Weather.SNOW?0xffeef0f3:0xffcfd4db,dark=wet?0xff4f5762:wx==Weather.SNOW?0xffc3cad3:0xffa7afb9;
         int[][] at=wet?new int[][]{{57,0},{77,4},{99,1},{121,5},{143,0},{175,3}}:new int[][]{{67,3},{103,0},{133,6},{8,2}};
-        for(int[] k:at){int x0=(int)(((k[0]+drift)%220+220)%220)-20;
+        int pw=220+extL+extR;   // the phone's wider scene: clouds over it too
+        for(int[] k:at){int x0=(int)(((k[0]+drift)%pw+pw)%pw)-20-extL;
             for(int r=0;r<CLOUD.length;r++){String row=CLOUD[r];int run=-1;
                 for(int i=0;i<=row.length();i++){boolean on=i<row.length()&&row.charAt(i)!='.';   // runs, so a row is a few rects
                     if(on&&run<0)run=i;if(!on&&run>=0){px(c,x0+run,k[1]+r,i-run,1,row.charAt(run)=='d'?dark:lite);run=-1;}}}}
@@ -145,20 +165,20 @@ final class PixelCluster extends ClusterKit {
     private final float[] dropX=new float[140],dropY=new float[140],dropG=new float[140],dropT=new float[140];
     private int dropN,dropKind=Weather.CLEAR;
     private void precip(Canvas c,float dt,int groundTop){
-        int kind=Weather.fall(wx);
+        int kind=Weather.fall(wx);float x0=-extL,sw=200+extL+extR;   // the phone: across its wider scene
         if(kind!=dropKind){dropKind=kind;dropN=kind==Weather.STORM?140:kind==Weather.RAIN?60:kind==Weather.SNOW?75:0;
-            for(int i=0;i<dropN;i++){dropX[i]=rnd.nextFloat()*200;dropY[i]=rnd.nextFloat()*107;dropG[i]=groundTop+rnd.nextFloat()*(107-groundTop);dropT[i]=0;}}
+            for(int i=0;i<dropN;i++){dropX[i]=x0+rnd.nextFloat()*sw;dropY[i]=rnd.nextFloat()*107;dropG[i]=groundTop+rnd.nextFloat()*(107+extB-groundTop);dropT[i]=0;}}
         boolean snow=kind==Weather.SNOW,storm=kind==Weather.STORM,side=!chase;float v=storm?80:60,vx=v*0.5f;   // side view: the rain blows back past the car
         float sp=v(7),speedK=Float.isNaN(sp)?0:sp/60f;
         for(int i=0;i<dropN;i++){
-            if(snow){dropY[i]+=dt*6;dropT[i]+=dt*3;dropX[i]+=(float)Math.sin(dropT[i])*dt*4;if(dropY[i]>107){dropY[i]=-1;dropX[i]=rnd.nextFloat()*200;}
+            if(snow){dropY[i]+=dt*6;dropT[i]+=dt*3;dropX[i]+=(float)Math.sin(dropT[i])*dt*4;if(dropY[i]>107+extB){dropY[i]=-1;dropX[i]=x0+rnd.nextFloat()*sw;}
                 px(c,dropX[i],dropY[i],1,1,W);continue;}
             if(dropT[i]>0){dropT[i]-=dt;px(c,dropX[i]-1,dropG[i],2,1,0xff7d8798);   // splash: a dark ripple on the wet road, not a road mark
-                if(dropT[i]<=0){dropY[i]=-4;dropX[i]=rnd.nextFloat()*200;}continue;}
+                if(dropT[i]<=0){dropY[i]=-4;dropX[i]=x0+rnd.nextFloat()*sw;}continue;}
             // chase view: driving into the rain, the drops fly out from the middle the further out they are
             float sx=side?-vx:(dropX[i]-100)*0.9f*Math.min(1,speedK);
             dropY[i]+=dt*v;dropX[i]+=dt*sx;
-            if(dropX[i]<0||dropX[i]>=200){if(side)dropX[i]+=dropX[i]<0?200:-200;else{dropX[i]=rnd.nextFloat()*200;dropY[i]=-4;}}   // chase: a new drop at the top
+            if(dropX[i]<x0||dropX[i]>=x0+sw){if(side)dropX[i]+=dropX[i]<x0?sw:-sw;else{dropX[i]=x0+rnd.nextFloat()*sw;dropY[i]=-4;}}   // chase: a new drop at the top
             if(dropY[i]>=dropG[i]){dropT[i]=0.1f;continue;}
             int col=storm?0xffd2dde7:0xffb4c4d4,n=storm?4:3;   // lighter than the rainy skyline, so the drops show in front of it
             float len=(float)Math.hypot(sx,v),ux=sx/len,uy=v/len;   // a streak along its own motion, one scene pixel per step,
@@ -171,7 +191,7 @@ final class PixelCluster extends ClusterKit {
     }
     private void put(Canvas c,Bitmap b,float x,float y){int xi=Math.round(x),yi=Math.round(y);blit(c,b,0,0,b.getWidth(),b.getHeight(),xi*pxScale,pxTop+yi*pxScale,(xi+b.getWidth())*pxScale,pxTop+(yi+b.getHeight())*pxScale);}
     /** Repeats a horizontal strip across the 200-pixel scene, scrolled by off. */
-    private void strip(Canvas c,Bitmap b,float off,float y){int w=b.getWidth();float o=((off%w)+w)%w;for(float x=-o;x<200;x+=w)put(c,b,x,y);}
+    private void strip(Canvas c,Bitmap b,float off,float y){int w=b.getWidth();float o=((off%w)+w)%w;for(float x=-o-(extL+w-1)/w*w;x<200+extR;x+=w)put(c,b,x,y);}
     private int phase;
     /** The car's lamps from CGW1, independent of the sky: low beam (HeadLampLow), tail/position (미등), high beam (상향). */
     private boolean lamps,tail,high;
@@ -268,7 +288,7 @@ final class PixelCluster extends ClusterKit {
             if(shake){float a=7*(1-hit/(float)SHAKE_MS);c.save();c.translate(Math.round(a*(float)Math.sin(hit/16.0))*4,Math.round(a*0.5f*(float)Math.cos(hit/21.0))*4);}   // the crash: the scene jolts, in whole scene pixels
             chaseScene(c,curve/1.7f,lo,bump,brake,left,right,boost,rpm);   // the eased bend: road and car turn together
             if(shake)c.restore();
-            if(game.on()&&hit>=0&&hit<FLASH_MS)fill(c,0,52,800,480,0xd8ffffff);   // and the screen flashes white for a moment
+            if(game.on()&&hit>=0&&hit<FLASH_MS)fill(c,-extL*4,52,800+extR*4,480+extB*4,0xd8ffffff);   // and the screen flashes white for a moment
         }
         else{scroll+=vk*dt*1.4f;sideScene(c,vk,brake,left,boost,rpm);}
         hud(c,g,rpm,boost,v);
@@ -371,9 +391,9 @@ final class PixelCluster extends ClusterKit {
     private void sideScene(Canvas c,float v,boolean brake,boolean left,float boost,float rpm){
         final Canvas screen=c;c=backdropBegin();   // sky to speed lines: one bitmap, one blit (backdropBegin)
         int[] sky=SKY_SIDE[phase];
-        for(int i=0;i<sky.length;i++)px(c,0,i*9,200,i==sky.length-1?58-i*9:9,sky[i]);   // the last band reaches the verge: no gap between buildings
+        for(int i=0;i<sky.length;i++)wpx(c,i*9,i==sky.length-1?58-i*9:9,sky[i]);   // the last band reaches the verge: no gap between buildings
         boolean clear=!Weather.overcast(wx);
-        if(phase==DayPhase.NIGHT&&clear)for(int i=0;i<24;i++){int x=200-(int)((i*37+scroll*0.02f)%200),y=(i*13)%28;if((i+now/500)%5!=0)px(c,x,y,1,1,W);}
+        if(phase==DayPhase.NIGHT&&clear)for(int i=0;i<24;i++){int x=200-(int)((i*37+scroll*0.02f)%200),y=(i*13)%28;if((i+now/500)%5!=0)star(c,x,y);}
         if(!clear)clouds(c,scroll*0.03f);
         else if(phase==DayPhase.NIGHT){px(c,120,8,8,8,0xffffe7a8);px(c,119,10,10,4,0xffffe7a8);px(c,123,9,4,4,sky[1]);}     // moon
         else if(phase==DayPhase.DAY){px(c,115,16,10,10,0xfffff2a8);px(c,113,18,14,6,0xfffff2a8);}                            // sun
@@ -383,8 +403,8 @@ final class PixelCluster extends ClusterKit {
             for(int x=0;x<400;x++){int h=12+(int)Math.round(8*Math.sin(x*TAU*3/400)+5*Math.sin(x*TAU*8/400));px(b,x,26-h,1,h,FAR_HILL[ph]);}}});
         strip(c,hillStrip[ph],scroll*0.05f,24);
         strip(c,skyline(1),scroll*0.25f,58-skyline(1).getHeight());
-        px(c,0,58,200,4,VERGE[phase]);px(c,0,62,200,45,0xff2b2b36);px(c,0,62,200,1,0xffc8c8d8);px(c,0,88,200,1,0xffc8c8d8);
-        int off=(int)(scroll*0.9f)%24;for(int x=-off;x<200;x+=24)px(c,x,75,12,2,0xfff5f5ff);
+        wpx(c,58,4,VERGE[phase]);wpx(c,62,45+extB,0xff2b2b36);wpx(c,62,1,0xffc8c8d8);wpx(c,88,1,0xffc8c8d8);
+        int off=(int)(scroll*0.9f)%24;for(int x=-off-(extL+23)/24*24;x<200+extR;x+=24)px(c,x,75,12,2,0xfff5f5ff);
         boolean sport=mode==SPORT;
         if(v>(sport?30:60))for(int i=0;i<(sport?6:5);i++){float x=200-((scroll*2+i*53)%220);px(c,x,sport?63+i*4:64+i*5,(8+v/20)*(sport?1.25f:1),1,0xff6a6a7a);}
         c=screen;backdropEnd(c);
@@ -471,13 +491,13 @@ final class PixelCluster extends ClusterKit {
 
     // ---- chase view -----------------------------------------------------------------------------------------
     private void chaseScene(Canvas c,float lat,float lon,float bump,boolean brake,boolean left,boolean right,float boost,float rpm){
-        int hz=Math.round(46-lon*7+bump),bottom=107;
+        int hz=Math.round(46-lon*7+bump),bottom=107,last=bottom+extB;   // last: the phone's ground below the scene
         final Canvas screen=c;c=backdropBegin();   // sky to speed lines: one bitmap, one blit (backdropBegin)
         int[] sky=SKY_CHASE[phase];float bh=hz/(float)sky.length;
-        for(int i=0;i<sky.length;i++)px(c,0,i*bh,200,bh+1,sky[i]);
+        for(int i=0;i<sky.length;i++)wpx(c,i*bh,bh+1,sky[i]);
         boolean clear=!Weather.overcast(wx);
         if(!clear)clouds(c,bgX*0.2f);
-        else if(phase==DayPhase.NIGHT){for(int i=0;i<22;i++){int x=(int)((i*53+bgX*0.3f)%200+200)%200,y=(i*7)%Math.max(4,hz-24);if((i+now/500)%6!=0)px(c,x,y,1,1,W);}
+        else if(phase==DayPhase.NIGHT){for(int i=0;i<22;i++){int x=(int)((i*53+bgX*0.3f)%200+200)%200,y=(i*7)%Math.max(4,hz-24);if((i+now/500)%6!=0)star(c,x,y);}
             px(c,150,8,8,8,0xffffe7a8);px(c,149,10,10,4,0xffffe7a8);px(c,153,9,4,4,sky[1]);}
         else if(phase==DayPhase.DAY){px(c,122,14,10,10,0xfffff2a8);px(c,120,16,14,6,0xfffff2a8);}
         else for(int dy=-16;dy<=0;dy++){if(dy>-8&&dy%3==0)continue;float w=(float)Math.sqrt(256-dy*dy);px(c,100-w,hz-4+dy,w*2,1,dy<-9?0xffffd27a:0xffff8a5c);}
@@ -486,10 +506,10 @@ final class PixelCluster extends ClusterKit {
             for(int x=0;x<400;x++){int h=6+(int)Math.round(5*Math.sin(x*TAU*3/400)+3*Math.sin(x*TAU*7/400));px(b,x,15-h,1,h,MOUNT_FAR[ph]);}}});}
         strip(c,hillStrip[ph],bgX*0.4f,hz-15);
         Bitmap sk=skyline(0.6f);strip(c,sk,bgX,hz-sk.getHeight());
-        float[] rowX=new float[bottom+1],rowW=new float[bottom+1];
-        boolean[] bands=new boolean[bottom+1];
+        float[] rowX=new float[last+1],rowW=new float[last+1];
+        boolean[] bands=new boolean[last+1];
         int runAt=hz;
-        for(int y=hz;y<=bottom;y++){   // grass first, merged into runs of one band
+        for(int y=hz;y<=last;y++){   // grass first, merged into runs of one band
             float p=(y-hz)/(float)(bottom-hz);float z=1/Math.max(p,0.001f);
             bands[y]=((int)Math.floor(z*3+scroll))%2==0;
             // The road is pinned under the car: on the car's ground row it runs through the car's centre, leaving in
@@ -497,10 +517,10 @@ final class PixelCluster extends ClusterKit {
             // car it continues that line, so the near road never slides against the car.
             float pc=Math.max(0.3f,(105+bump-hz)/(float)(bottom-hz)),sd=1/Math.max(p,0.016f)-1/pc;
             rowW[y]=6+184*p;rowX[y]=100+sway+lat*60*(1-p/pc)+lat*1.3f*p*sd*sd-(game.on()?game.x:0)*rowW[y]*0.5f;   // the game: the camera follows the car across the road
-            if(y>hz&&bands[y]!=bands[y-1]){px(c,0,runAt,200,y-runAt,bands[y-1]?GRASS_A[phase]:GRASS_B[phase]);runAt=y;}
+            if(y>hz&&bands[y]!=bands[y-1]){wpx(c,runAt,y-runAt,bands[y-1]?GRASS_A[phase]:GRASS_B[phase]);runAt=y;}
         }
-        px(c,0,runAt,200,bottom+1-runAt,bands[bottom]?GRASS_A[phase]:GRASS_B[phase]);
-        for(int y=hz+1;y<=bottom;y++){
+        wpx(c,runAt,last+1-runAt,bands[last]?GRASS_A[phase]:GRASS_B[phase]);
+        for(int y=hz+1;y<=last;y++){
             float cx=rowX[y],w=rowW[y];boolean band=bands[y];
             px(c,cx-w/2-w*0.07f,y,w*1.14f,1,band?0xffe23b3b:0xfff2f2f2);   // both kerbs share the row's colour: one rect under the road
             px(c,cx-w/2,y,w,1,band?0xff3b3b48:0xff363642);

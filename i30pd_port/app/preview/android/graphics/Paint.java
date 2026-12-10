@@ -14,6 +14,7 @@ public class Paint {
     public static final int ANTI_ALIAS_FLAG=1,FILTER_BITMAP_FLAG=2;
     public Paint(int flags){this.flags=flags;}
     public void setFilterBitmap(boolean f){flags=f?flags|FILTER_BITMAP_FLAG:flags&~FILTER_BITMAP_FLAG;}
+    public void setAntiAlias(boolean a){flags=a?flags|ANTI_ALIAS_FLAG:flags&~ANTI_ALIAS_FLAG;}
     public void setColor(int c){color=c;}
     public void setAlpha(int a){color=(color&0xffffff)|((a&255)<<24);}
     public void setStyle(Style s){style=s;}
