@@ -289,7 +289,7 @@ public final class UiText {
         EN.put("ⓘ 차 확인 창을 못 눌렀으면 다시 시도","ⓘ Missed the car's confirm box: try again");
         EN.put("ⓘ 폰 검색 → i30 선택 → 차 확인 창 → 차 설정 폰 연결","ⓘ Phone search → pick i30 → car confirm box → car settings Phone link");
         EN.put("▼ 아래에 더 있음","▼ More below");
-        EN.put("◂ 진단","◂ Diagnostics");
+        EN.put("◀ 진단","◀ Diagnostics");
         EN.put("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)","○ Where neighbouring gear curves cross = best shift point (grey = none, shift at the redline)");
         EN.put("☆ 버튼","☆ button");
         EN.put("☆ 버튼 → 계기판","☆ button → Dashboard");

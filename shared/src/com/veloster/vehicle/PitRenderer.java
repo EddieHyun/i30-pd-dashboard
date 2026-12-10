@@ -544,7 +544,7 @@ public final class PitRenderer {
                 case SettingsLayout.SOUND:{
                     if(!SettingsLayout.ENGINE_SOUND){name="엔진 사운드";dim=true;value="사용 안 함";}
                     else if(i==SettingsLayout.SOUND_ON){name="엔진 사운드";sub="항상 = 플로팅 창에서도";seg=SettingsLayout.TRI;segSel=!soundOn?0:SettingsLayout.floatSound?2:1;}
-                    else if(i==SettingsLayout.SOUND_ADV){name="고급";sub="지연 보정 · 반응 속도 · 터보 · 시험 줄";value=SettingsLayout.soundAdv?"▴":"▾";}
+                    else if(i==SettingsLayout.SOUND_ADV){name="고급";sub="지연 보정 · 반응 속도 · 터보 · 시험 줄";value=SettingsLayout.soundAdv?"▲":"▼";}
                     else if(i==SettingsLayout.SOUND_ROUTE){name="출력 경로";dim=!soundOn;sub="차에서는 알림 채널만 소리 남";value=SettingsLayout.SOUND_ROUTES[soundRoute];}
                     else if(i==SettingsLayout.SOUND_ENGINE){name="엔진";dim=!soundOn;value=UiText.t(SettingsLayout.SOUND_ENGINES[soundEngine])+"  ›";}
                     else if(i==SettingsLayout.SOUND_EXHAUST){name="배기";dim=!soundOn;value=SettingsLayout.SOUND_EXHAUSTS[soundExhaust];}
@@ -603,7 +603,7 @@ public final class PitRenderer {
                     else{name="투명도";sub="알림 · 회전 카드";seg=SettingsLayout.NAVI_ALPHA_NAMES;segSel=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha));}
                     break;}
                 case SettingsLayout.DEV:   // 진단 → 개발자 항목
-                    if(i==SettingsLayout.DEV_BACK){name="◂ 진단";}
+                    if(i==SettingsLayout.DEV_BACK){name="◀ 진단";}
                     else if(i==SettingsLayout.DEV_USB){boolean on=usbStatus.equals(UiText.t("설정: ON"));sel=on;name="USB 디버깅";value=on?"켬":"끔";
                         sub=on||usbStatus.equals(UiText.t("설정: OFF"))||usbStatus.isEmpty()?UiText.t("켜면 USB 카플레이 동글 안 됨"):usbStatus;}   // the state is the value; the line says why it is off, or that it is unknown
                     else if(i==SettingsLayout.DEV_USB_BOOT){sel=usbAtBoot;name="시동 때 USB 디버깅 켜기";value=usbAtBoot?"켬":"끔";sub="시동마다 켬 · USB 카플레이 동글 안 됨";}
