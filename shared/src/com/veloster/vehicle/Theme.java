@@ -139,6 +139,10 @@ public final class Theme {
         if(modeAccent!=0){int rgb=nColor&0xffffff;
             for(int k:N_ROLES[ACCENT])if(k==rgb)return (nColor&0xff000000)|modeAccent;
             for(int k:N_ROLES[ACCENT_DIM])if(k==rgb)return (nColor&0xff000000)|modeDim;}
+        return own(nColor);
+    }
+    /** map without the drive mode's accent: the theme as chosen (the phone's theme preview, ThemeSample). */
+    public int own(int nColor){
         if(keys==null)return nColor;
         int i=Arrays.binarySearch(keys,nColor&0xffffff);
         return i<0?nColor:(nColor&0xff000000)|values[i];

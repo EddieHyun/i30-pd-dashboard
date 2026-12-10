@@ -39,7 +39,7 @@ public final class Sheet {
         WHITE=PitRenderer.WHITE,MUTED=PitRenderer.MUTED,TRACK=com.veloster.vehicle.RaceRenderer.TRACK,DARK_INK=0xff04121a;
     static int col(int c){return com.veloster.vehicle.Theme.current().map(c);}
 
-    private final Activity a;private final float dp;private String title,message;private View view;
+    private final Activity a;private final float dp;private String title,message;private View view,pane;
     private String[] items;private DialogInterface.OnClickListener itemsTap;
     private final String[] btnText=new String[3];private final DialogInterface.OnClickListener[] btnTap=new DialogInterface.OnClickListener[3];
     /** The dialog shown last (MainActivity's test path draws it: --es viewshot). */
@@ -48,6 +48,8 @@ public final class Sheet {
     Sheet setTitle(String t){title=t;return this;}
     Sheet setMessage(String m){message=m;return this;}
     Sheet setView(View v){view=v;return this;}
+    /** A view that fills the body and scrolls by itself (테마 고르기: the preview stays while its list scrolls). */
+    Sheet setPane(View v){pane=v;return this;}
     Sheet setItems(String[] it,DialogInterface.OnClickListener l){items=it;itemsTap=l;return this;}
     Sheet setPositiveButton(String t,DialogInterface.OnClickListener l){btnText[2]=t;btnTap[2]=l;return this;}
     Sheet setNegativeButton(String t,DialogInterface.OnClickListener l){btnText[0]=t;btnTap[0]=l;return this;}
@@ -69,8 +71,9 @@ public final class Sheet {
         if(message!=null){TextView m=label(message,15,WHITE,false);m.setLineSpacing(px(3),1);m.setPadding(0,px(4),0,px(8));body.addView(m);}
         if(items!=null)for(int i=0;i<items.length;i++){final int k=i;body.addView(row(items[i],new View.OnClickListener(){public void onClick(View v){d.dismiss();if(itemsTap!=null)itemsTap.onClick(d,k);}},i==0));}
         if(view!=null){style(view);body.addView(view);}
-        ScrollView sv=new ScrollView(a);sv.addView(body);sv.setFillViewport(false);
-        root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
+        if(pane!=null){root.addView(pane,new LinearLayout.LayoutParams(-1,0,1));}
+        else{ScrollView sv=new ScrollView(a);sv.addView(body);sv.setFillViewport(false);
+        root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));}
         LinearLayout btns=new LinearLayout(a);btns.setOrientation(LinearLayout.HORIZONTAL);btns.setGravity(Gravity.END);btns.setPadding(0,px(8),0,0);
         for(final int k:new int[]{1,0,2})if(btnText[k]!=null){
             final int which=k==2?DialogInterface.BUTTON_POSITIVE:k==0?DialogInterface.BUTTON_NEGATIVE:DialogInterface.BUTTON_NEUTRAL;
