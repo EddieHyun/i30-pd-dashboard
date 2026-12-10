@@ -927,6 +927,7 @@ public final class UiText {
         EN.put("모양","Shape");
         EN.put("모양 고르기","Choose a layout");
         EN.put("목록 편집","Edit app list");
+        EN.put("목적 · 순정 내비 알림(OSD)을 계기판에 표시\n되는 것 · 단속 카메라·안내·경고를 계기판 모양으로\n· 투명도 조절 · 끄면 순정 알림 그대로\n· 회전(HUD)은 패치 없이 동작","Why · Show the stock navi alerts (OSD) on the dashboard\nWhat you get · Speed camera, guidance and warning alerts in dashboard style\n· Adjustable opacity · off = stock alerts as before\n· Turns (HUD) work without the patch");
         EN.put("목적지","Destination");
         EN.put("목적지 근처","Near destination");
         EN.put("목적지 방향","Towards destination");
@@ -1735,7 +1736,6 @@ public final class UiText {
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
         EN.put("완료","Done");
-        EN.put("왜\n· 알림(OSD) 켜기에 필요\n· 회전(HUD)은 패치 없이 동작","Why\n· Needed for Alerts (OSD)\n· Turns (HUD) work without it");
         EN.put("외","and");
         EN.put("외기","Outside");
         EN.put("외기 온도","Ambient temperature");

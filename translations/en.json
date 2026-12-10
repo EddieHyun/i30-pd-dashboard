@@ -2441,7 +2441,7 @@
   "· 내비 패치만 지움 · 순정 내비로\n· 내비 데이터 백업 뒤 그대로 둠\n· 내비 잠시 재시작\n· 끝나면 내비 패치 줄에 결과\n· 다시 쓰려면 [패치 설치]": "· Removes only the navi patch · stock navi again\n· Navi data backed up and kept\n· Navi restarts briefly\n· Result on the Navi patch row\n· To use it again: [Install patch]",
   "순정 내비 패치 설치": "Install the stock navi patch",
   "바꾸는 것\n· 순정 내비 앱(com.mnsoft.navi)을 이 차에서 고쳐 업데이트로 설치\n· /system 원본은 그대로 · 내비 데이터 먼저 백업\n· 설치 중 내비 잠시 재시작 · 1~2분": "What changes\n· The stock navi app (com.mnsoft.navi) patched in this car, installed as an update\n· /system original untouched · navi data backed up first\n· Navi restarts briefly · 1-2 min",
-  "왜\n· 알림(OSD) 켜기에 필요\n· 회전(HUD)은 패치 없이 동작": "Why\n· Needed for Alerts (OSD)\n· Turns (HUD) work without it",
+  "목적 · 순정 내비 알림(OSD)을 계기판에 표시\n되는 것 · 단속 카메라·안내·경고를 계기판 모양으로\n· 투명도 조절 · 끄면 순정 알림 그대로\n· 회전(HUD)은 패치 없이 동작": "Why · Show the stock navi alerts (OSD) on the dashboard\nWhat you get · Speed camera, guidance and warning alerts in dashboard style\n· Adjustable opacity · off = stock alerts as before\n· Turns (HUD) work without the patch",
   "주의\n· 순정 내비·시스템 업데이트 전 [원래대로] 먼저\n· 순정에 없는 수정 · 내비 오류 생길 수 있음\n· 책임은 본인": "Warning\n· Before a navi or system update: [Restore factory] first\n· Not a factory change · the navi may misbehave\n· At your own risk",
   "되돌리기\n· 설정 → 내비 → [원래대로] · 내비 데이터 그대로": "Undo\n· Settings → Navi → [Restore factory] · navi data kept",
   "3초 누르면 설치 · 떼면 취소": "Hold 3 s to install · let go to cancel",
