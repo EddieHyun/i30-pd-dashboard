@@ -69,6 +69,8 @@ public final class PdSignals extends DriveSignals {
         else if (code == 3 || code == 4) s.gear = GEAR_D;   // D / manual gate before a gear number arrives
         else if (g == 0 || code == 2) s.gear = GEAR_NEUTRAL;
         else s.gear = GEAR_UNKNOWN;
+        Telemetry.Sample mode = t.sample(Telemetry.DRIVE_MODE, now);   // held like the gear (CLU13 only sends it on a change)
+        s.driveMode = mode.valid ? Math.round(mode.value) : -1;
         s.records = s.live ? 1 : 0;
         return s;
     }

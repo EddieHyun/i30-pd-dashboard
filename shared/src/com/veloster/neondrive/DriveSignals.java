@@ -60,6 +60,8 @@ public class DriveSignals {
         public boolean parkBrake;
         /** Any accepted record within FRESH_MS. */
         public boolean live;
+        /** The car's drive mode (Telemetry.DRIVE_MODE: 0 NORMAL, 1 SPORT, 3 ECO), -1 when not received. */
+        public int driveMode = -1;
         public long records;
     }
 
