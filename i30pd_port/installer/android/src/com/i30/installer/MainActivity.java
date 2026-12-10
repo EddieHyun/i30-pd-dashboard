@@ -158,6 +158,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         TextView warn = text("현대자동차 공식 앱이 아닙니다. 보증/AS 불이익이 있을 수 있고 책임은 본인에게 있습니다. 정차 · 시동 켠 상태에서 하세요.\n"
                 + "준비물: OTG 어댑터(USB-C → USB-A 암) + A-A 케이블. 폰 설정에 OTG 켜기가 있으면 켜 두세요.", 12, DIM, false);
         root.addView(warn, lp(-1, -2, 0, dp(12)));
+        if (!host()) root.addView(text(Flow.NO_HOST_STOP, 13, AMBER, true), lp(-1, -2, 0, dp(8)));   // before any step on the car
 
         stableTitle = text("", 15, TEXT, true);
         stableCard = card(stableTitle, "실차에서 확인된 버전", false);
@@ -281,7 +282,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
      *  later when it does not go; 다른 방법: the share sheet (and 보내기 too while the form is not set). */
     private void report() {
         String text = Report.text("설치 앱", Flow.VERSION, device(), new String[]{"채널: " + (testSel ? "테스트" : "정식"),
-                        "USB 호스트: " + (getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_HOST) ? "있음" : "없음")},
+                        "USB 호스트: " + (host() ? "있음" : "없음")},
                 Report.crashText(reportDir()), "화면 기록", log.getText().toString());
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -614,6 +615,8 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
         });
     }
+
+    @Override public boolean host() { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_HOST); }
 
     @Override public boolean ask(String q) {
         CountDownLatch done = new CountDownLatch(1);

@@ -40,13 +40,17 @@ final class Flow {
         default void progress(String label, int pct) {}
         default boolean cancelled() { return false; }
     }
-    interface Car { Adb.Transport waitCar(Ui ui) throws Exception; }
+    interface Car {
+        Adb.Transport waitCar(Ui ui) throws Exception;
+        /** PackageManager.FEATURE_USB_HOST: without it Android's UsbService never starts the host side, so the car never shows up. */
+        default boolean host() { return true; }
+    }
     enum Mode { INSTALL, UNINSTALL, DIAG, RECORD, LAUNCH_DASH, LAUNCH_HUB }
 
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-10";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-11";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -99,8 +103,12 @@ final class Flow {
         String tag = title.split(" ")[0];
         return "받을 버전: " + tag + ((" " + onCar + " ").contains(" " + tag + " ") ? " — 차에 이미 같은 버전이 있습니다. 그대로 다시 설치합니다." : "");
     }
+    /** No USB host (2026-12-11 report: OnePlus 8 Pro went through Factory Test to "USB devices: none"): said before anything else.
+     *  ponytail: [그래도 시도] kept (ask, default stays a stop) for a ROM that declares the feature wrong; the report shows the answer. */
+    static final String NO_HOST = "USB 호스트(OTG) 미지원 폰 · 그래도 시도?", NO_HOST_STOP = "USB 호스트(OTG) 미지원 · PC 설치기 또는 다른 폰";
     /** want: the chosen release's title for the "받을 버전" line, or null. */
     static File run(String base, String want, Mode mode, File dir, Car car, Ui ui) throws Exception {
+        if (!car.host() && !ui.ask(NO_HOST)) throw new Stop(NO_HOST_STOP);
         File[] apk = new File[APPS.length];
         File fonts = null;
         if (mode == Mode.INSTALL) {

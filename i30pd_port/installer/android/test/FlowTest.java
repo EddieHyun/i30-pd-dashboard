@@ -11,6 +11,7 @@ public class FlowTest {
         if (a[0].equals("notes")) { notes(); return; }
         if (a[0].equals("phone")) { phone(new File(a[1]), new File(a[2])); return; }
         if (a[0].equals("resume")) { resume(new File(a[1])); return; }
+        if (a[0].equals("nohost")) { noHost(new File(a[1])); return; }
         int port = Integer.parseInt(a[0]);
         Flow.Ui ui = new Flow.Ui() {
             public void say(String m) { System.out.println(m); }
@@ -149,6 +150,28 @@ public class FlowTest {
     static void stop(Call c, String msg, String what) throws Exception {
         try { c.run(); } catch (Flow.Stop e) { check(e.getMessage().equals(msg), what + ": " + e.getMessage()); return; }
         throw new AssertionError(what + ": no stop");
+    }
+    /** A phone without a USB host: one question before any download or car step; 아니오 stops, 예 goes on to look for the car. */
+    static void noHost(File dir) throws Exception {
+        for (boolean yes : new boolean[]{false, true}) {
+            int[] waited = {0};
+            java.util.List<String> said = new java.util.ArrayList<>(), asked = new java.util.ArrayList<>();
+            Flow.Car car = new Flow.Car() {
+                public Adb.Transport waitCar(Flow.Ui u) throws Exception { waited[0]++; throw new Flow.Stop("no car here"); }
+                public boolean host() { return false; }
+            };
+            Flow.Ui ui = new Flow.Ui() {
+                public void say(String m) { said.add(m); }
+                public boolean ask(String q) { asked.add(q); return yes; }
+            };
+            String stop = null;
+            // 아니오 on an install (nothing downloaded either), 예 on [진단 기록] (no download, straight to the car)
+            try { Flow.run("file:///nowhere/download", yes ? Flow.Mode.DIAG : Flow.Mode.INSTALL, dir, car, ui); } catch (Flow.Stop e) { stop = e.getMessage(); }
+            check(asked.size() > 0 && asked.get(0).equals(Flow.NO_HOST), "no host: asked first " + asked);
+            if (!yes) check(Flow.NO_HOST_STOP.equals(stop) && waited[0] == 0 && said.isEmpty(), "no host, 아니오: stop before anything " + said);
+            else check("no car here".equals(stop) && waited[0] == 1, "no host, 예: goes on to the car " + stop);
+        }
+        System.out.println("PASS no USB host");
     }
     static void check(boolean ok, String what) { if (!ok) throw new AssertionError(what); }
 }
