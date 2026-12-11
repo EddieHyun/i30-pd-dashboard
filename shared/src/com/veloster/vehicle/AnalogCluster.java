@@ -73,6 +73,8 @@ final class AnalogCluster extends ClusterKit {
         if(face==null||!key.equals(faceKey)){face=recycle(face);
             face=lk==DIGITAL?buildDigital():lk==MINIMAL?buildMinimal(bt):lk==ARC?buildArc():lk==RACE?buildRace():buildFace(bt);faceKey=key;}
         c.drawBitmap(face,0,0,null);
+        {boolean rc=lk==RACE;float cx=rc?RX:TX,cy=rc?RY:BY,rr=(rc?RR:BR)-9,sp=rc?RSPAN:SPAN;r.set(cx-rr,cy-rr,cx+rr,cy+rr);   // 냉간 한계 on the red zone's ring, under the needles
+            ColdRpm.arc(c,r,-sp-90,2*sp,rpmTop(),prof.redline,rc?14:10,3);}
         float kmh=v(7),rpm=v(0),boost=v(Telemetry.BOOST),cool=v(2),oil=v(Telemetry.OIL_ECU),odo=v(Telemetry.ODOMETER);
         // needles ease toward the reading (about 0.1 s); a missing reading parks the needle at the stop; on a first frame
         // or after a pause they are simply there

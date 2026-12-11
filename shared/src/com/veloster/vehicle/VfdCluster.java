@@ -35,6 +35,7 @@ final class VfdCluster extends ClusterKit {
             int col=r>prof.redline?RED:r>prof.redline-1000?AMB:ON;
             fill(c,x,318-h,x+8,318,isOn?col:(r>prof.redline?0xff2a0d0a:GHOST));
         }
+        {float f=ColdRpm.at(8000);if(!Float.isNaN(f)){int i=Math.max(0,Math.round(f*40)-1);float x=336+i*11-1.5f;ColdRpm.mark(c,x-1.5f,318-(14+i*3.4f)-6,x+1.5f,321);}}   // 냉간 한계: left of the bar it lights at
         for(int k=1;k<=8;k++)mono(c,String.valueOf(k),336+(k*5-1)*11+4,336,14,k*1000>prof.redline?0xffb03a2c:DIM,Paint.Align.CENTER);
         mono(c,"RPM",340,190,14,DIM,Paint.Align.LEFT);   // above the low end of the tach, clear of the tall bars
         seg7(c,Float.isNaN(rpm)?"----":Fmt.f("%4d",RpmText.step(rpm)),520,198,30,ON,GHOST,false);

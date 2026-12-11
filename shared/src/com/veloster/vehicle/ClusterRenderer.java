@@ -242,6 +242,7 @@ public final class ClusterRenderer {
         // Segment rev bar with gear numbers.
         int n=18;float rpm=v(0),lit=Float.isNaN(rpm)?0:rpm/prof.maxRpm*n,red=prof.redline/prof.maxRpm*n,w=(776-2f*(n-1))/n;
         for(int i=0;i<n;i++)fill(c,12+i*(w+2),58,12+i*(w+2)+w,72,i<lit?(i>=red?LCD_RED:R_YELLOW):i>=red?0xff3a0a06:R_DIM);
+        ColdRpm.hbar(c,12,58,788,72,prof.maxRpm,4);   // 냉간 한계
         for(int g=1;g<=prof.topGear;g++)mono(c,String.valueOf(g),12+776*(g-.5f)/prof.topGear,88,12,g==prof.topGear?LCD_RED:ORANGE,Paint.Align.CENTER);
         // Left: boost with session and last-pull peaks, then four bar graphs.
         lcdBox(c,12,96,262,372);
@@ -302,6 +303,7 @@ public final class ClusterRenderer {
             if(sh==null)fill(c,l+i*w,60,l+(i+1)*w,94,mix(0xffee2222,0xff55ff22,n==1?0:i/(n-1f)));
             wide(c,String.valueOf(i+1),l+(i+.5f)*w,87,24,0xff111111);
         }
+        ColdRpm.hbar(c,l,60,rr,94,prof.maxRpm,4);   // 냉간 한계: under the white rpm marker
         if(!Float.isNaN(rpm)){float x=l+(rr-l)*Math.max(0,Math.min(1,rpm/prof.maxRpm));fill(c,x-2,56,x+2,98,0xffffffff);}
         frame(c,l,60,rr,94,fr);
         {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,rr-6,116,10,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT,1,0);}   // in the boost box's free corner, under the bar's end

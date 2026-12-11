@@ -23,6 +23,7 @@ public final class PhoneCards {
         ground(c,w,h);
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;Telemetry.Sample[] s=st!=null?st.samples.clone():model.snapshot(now);
         Glide.rpm(s,st!=null?st.at:now,now);Glide.bars(s,st!=null?st.at:now,now);   // as PitRenderer.draw: needles and bars glide, numbers do not
+        ColdRpm.shown=st!=null?st.cold:0;   // 냉간 한계 on the rpm card, as PitRenderer.draw
         float cw=w/(float)cols,ch=h/(float)rows,k=Math.min(cw/CELL_W,ch/CELL_H);int n=cols*rows;
         for(int i=0;i<n;i++){float x=(i%cols)*cw+(cw-GaugeRenderer.CARD_W*k)/2,y=(i/cols)*ch+(ch-GaugeRenderer.CARD_H*k)/2;
             c.save();c.translate(x,y);c.scale(k,k);gauges.card(c,sig[i],look[i],s[sig[i]]);c.restore();

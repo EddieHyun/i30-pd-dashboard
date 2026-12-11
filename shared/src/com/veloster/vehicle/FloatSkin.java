@@ -27,7 +27,7 @@ final class FloatSkin extends ClusterKit {
     /** sn: the name a skin shows: the app's language (Korean in Korean); en: always English, for the 8-bit font (no Hangul). */
     /** qmin: a 4-wheel cell's lowest pressure (highest temperature) with its wheel ("RL 34"), for a slot too narrow for all four;
      *  qf / qlv its scale place and warning; es: en shortened for the 8-bit font (shortEn). */
-    static final class Cell{String name,en,sn,es,val,unit,pk,qmin;float f,zero,pf,qf;int lv,qlv;boolean first,bar;String[] quad;final String[] q4=new String[4];final int[] l4=new int[4];final String[] t4=new String[4];
+    static final class Cell{String name,en,sn,es,val,unit,pk,qmin;float f,zero,pf,qf;int lv,qlv;boolean first,bar,rpm;String[] quad;final String[] q4=new String[4];final int[] l4=new int[4];final String[] t4=new String[4];
         int qmW=-1;String qmV;}
     /** Short English names for the 8-bit font's narrow lines (the long ones only); the rest stay as they are. */
     private static final String[] SHORT={"TIRE PRESSURE","TIRES","TIRE TEMP","TIRE T","DCT CLUTCH","CLUTCH","ENGINE LOAD","LOAD","CLUTCH ODD","CL ODD","CLUTCH EVEN","CL EVEN",
