@@ -108,7 +108,7 @@ adb shell rm /data/local/tmp/navi-restore.sh
 - [ ] `adb shell pm path com.mnsoft.navi`가 `/data/app/com.mnsoft.navi-1.apk`
 - [ ] `vndashboard/navi-data-*.tgz`가 생겼는지 (`busybox tar -tzf`로 열리는지)
 - [ ] 내비를 열어 지도·즐겨찾기 정상
-- [ ] 설정 → 내비 → 알림 (OSD)·회전 (HUD)를 켬(둘 다 기본 꺼짐) → 계기판을 띄운 채 안내 주행 → 과속카메라 알림이 계기판 모양으로, 회전 카드가 오른쪽 아래에 뜨는지 (알림을 끄면 순정대로 뜨는지도)
+- [ ] 설정 → 내비 → 알림 (OSD)·안내 카드를 켬(둘 다 기본 꺼짐) → 계기판을 띄운 채 안내 주행 → 과속카메라 알림이 계기판 모양으로(상단 바 칩에 같은 카메라가 있으면 배너 없음), 안내 카드가 오른쪽 아래에 뜨는지(패치 v2면 차선·앞길 지도·제한속도) (알림을 끄면 순정대로 뜨는지도)
 - [ ] 계기판을 뒤로 보내면 순정 알림이 뜨는지
 - [ ] `adb shell dumpsys package com.mnsoft.navi | grep versionCode` → 업데이트 쪽이 순정 + 1(2)
 - [ ] 시동 끄고(완전히) 다시 켬 → 부팅 직후부터 '설치됨'(`pm path`가 `/data/app`), 내비가 부팅 뒤 **다시 시작되지 않는지**(3분 지나도 안내가 끊기지 않음)
