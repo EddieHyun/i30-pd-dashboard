@@ -29,7 +29,7 @@ See [Language settings](LANGUAGES.md) for Korean/English selection. Button label
 | **엔지니어링 모드 — Engineering mode** | Opens the existing OEM engineering screen if it is installed and accessible. It does not add missing OEM menus. |
 | **안드로이드 기본앱 — Android utilities** | Opens available settings, app management, storage, developer settings, and other accessible system apps. Availability depends on the head unit. |
 | **블루투스 연결 설정 — Bluetooth settings** | Opens our Classic Bluetooth discovery/pairing panel using the installed Android stack. It is not an imported Android Settings app. |
-| **강제 재시작 — Force restart** | Shows a confirmation dialog, then requests a head-unit restart if permission allows. It is not a factory reset. |
+| **강제 재시작 — Restart head unit** | Shows a confirmation dialog, then requests a head-unit restart if permission allows. It is not a factory reset. |
 | **목록 편집 — Edit app list** | Selects which launchable installed apps appear in My Apps and saves the selection. Hiding an app does not uninstall it. |
 | **연결 점검 — Connection checks** | Opens the legacy status/hotspot experiment page. This is not needed for normal dashboard use and does not provide wireless CarPlay. |
 | **닫기 — Close** | Closes My Apps and returns to the previous screen. |
