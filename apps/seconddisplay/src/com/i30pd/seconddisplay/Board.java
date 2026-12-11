@@ -137,7 +137,9 @@ final class Board extends View {
         for(PitRenderer r:spareR)r.trim();spareKey=0;
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
         if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.NEON_DRIVE)neon=null;   // its baked scenery goes with it
-        syncCar.run();invalidate();}
+        // posted, not run: a turn calls this from onSizeChanged inside the root FrameLayout's layoutChildren, and adding or
+        // removing 내 차's view there left a null child in that loop (0.72, 12-11: NPE View.getVisibility on a turn)
+        removeCallbacks(syncCar);post(syncCar);invalidate();}
     PitRenderer renderer(int s){
         PitRenderer x=renderers.get(s);if(x==null){x=new PitRenderer();renderers.put(s,x);}
         boolean sym=s>ClusterPicker.F1;x.setSymmetric(sym);x.setPage(sym?ClusterPicker.page(s):0);

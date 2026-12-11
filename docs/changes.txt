@@ -215,6 +215,7 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 [phone 0.73] 2026-12-11
 내 차 낮 배경: 맑은 낮 · 낮 서킷 · 흐린 낮 | My Car day scenes: clear day, circuit, overcast
 배경 맨 위 자동: 앱의 낮 · 밤 따라 | Scene list: auto on top, follows the app's day and night
+내 차 화면에서 폰을 돌릴 때 꺼짐 고침 | Fixed: closing when turning the phone on My Car
 
 [phone 0.72] 2026-12-11
 페이지 → 사용 화면, 다른 화면 → 미사용 | Pages → In use, other screens → Unused
