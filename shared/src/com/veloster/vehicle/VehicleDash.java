@@ -1459,18 +1459,18 @@ public final class VehicleDash extends View implements Runnable {
     public static int shownScreen(){VehicleDash d=current.get();return d==null||!d.resumed||d.getVisibility()!=VISIBLE?-1:d.screen;}
     /** 설정 is open: the turn card steps aside. */
     public static boolean settingsOpen(){VehicleDash d=current.get();return d!=null&&d.picker&&d.editing;}
-    private long naviReadAt;private boolean naviWasBusy;private int naviState=-1;
+    private long naviReadAt;private boolean naviWasBusy;private int naviState=-1,naviVersion;
     /** The pane's state: the service's progress every half second (shared preferences), the patch state (a hash of the
      *  factory odex) only when the pane opens and when an install or removal ends. */
     private void naviRefresh(boolean full){
         long now=SystemClock.elapsedRealtime();if(!full&&now-naviReadAt<500)return;naviReadAt=now;
         PitRenderer.NaviView n=renderer.navi;
         try{boolean busy=com.veloster.navipatch.NaviPatchService.busy(activity);
-            if(full||naviState<0||naviWasBusy&&!busy)naviState=com.veloster.navipatch.NaviPatchStatus.read(activity).state;
+            if(full||naviState<0||naviWasBusy&&!busy){com.veloster.navipatch.NaviPatchStatus p=com.veloster.navipatch.NaviPatchStatus.read(activity);naviState=p.state;naviVersion=p.version;}
             naviWasBusy=busy;n.busy=busy;n.error=com.veloster.navipatch.NaviPatchService.failed(activity);n.percent=com.veloster.navipatch.NaviPatchService.percent(activity);
             n.step=com.veloster.navipatch.NaviPatchService.step(activity);n.detail=com.veloster.navipatch.NaviPatchService.detail(activity);}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","navi patch state: "+e);}
-        n.state=Math.max(0,naviState);n.osd=naviOsd;n.hud=naviHud;n.alpha=naviAlpha;n.driving=driving();
+        n.state=Math.max(0,naviState);n.version=naviVersion;n.latest=com.veloster.navipatch.NaviPatcher.VERSION;n.osd=naviOsd;n.hud=naviHud;n.alpha=naviAlpha;n.driving=driving();
     }
     /** Moving (speed above 3 km/h): no navigation patch install or removal then. */
     private boolean driving(){Telemetry.Sample sp=DATA.sample(7,SystemClock.elapsedRealtime());return sp.valid&&sp.value>3;}
@@ -1484,7 +1484,7 @@ public final class VehicleDash extends View implements Runnable {
             if(n.busy){Toast.makeText(activity,UiText.t("내비 패치 작업 중"),Toast.LENGTH_SHORT).show();return;}
             if(install&&driving()){Toast.makeText(activity,UiText.t("주행 중 설치 불가"),Toast.LENGTH_SHORT).show();return;}
             if(install&&n.state==com.veloster.navipatch.NaviPatchStatus.NO_NAVI){Toast.makeText(activity,UiText.t("순정 내비 없음"),Toast.LENGTH_SHORT).show();return;}
-            if(!install&&n.state!=com.veloster.navipatch.NaviPatchStatus.PATCHED&&n.state!=com.veloster.navipatch.NaviPatchStatus.OUTDATED){Toast.makeText(activity,UiText.t("이미 순정 내비"),Toast.LENGTH_SHORT).show();return;}
+            if(!install&&n.state!=com.veloster.navipatch.NaviPatchStatus.PATCHED&&n.state!=com.veloster.navipatch.NaviPatchStatus.OUTDATED&&n.state!=com.veloster.navipatch.NaviPatchStatus.FACTORY_CHANGED){Toast.makeText(activity,UiText.t("이미 순정 내비"),Toast.LENGTH_SHORT).show();return;}
             if(install){naviInstallAsk();return;}
             new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("순정 내비로 되돌리기"))
                 .setMessage(UiText.t("· 내비 패치만 지움 · 순정 내비로\n· 내비 데이터 백업 뒤 그대로 둠\n· 내비 잠시 재시작\n· 끝나면 내비 패치 줄에 결과\n· 다시 쓰려면 [패치 설치]"))

@@ -178,6 +178,9 @@ public final class TabsPreview {
         for(int k=0;k<cats.length;k++){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k],rec,model,now,false,false);}
         rec.setSettings(SettingsLayout.NAVI,"auto",-1,targets);com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
         rec.navi.state=2;save(out,"9_settings_navi_patched",rec,model,now,false,false);   // 내비 패치 적용 중
+        rec.navi.state=3;rec.navi.version=1;rec.navi.latest=2;save(out,"9_settings_navi_outdated",rec,model,now,false,false);   // 예전 패치: 패치됨 · 새 버전 있음 (upstream 1602042)
+        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_outdated_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
+        rec.navi.state=5;save(out,"9_settings_navi_factory_changed",rec,model,now,false,false);   // 순정 내비가 바뀜: 다시 설치
         rec.navi.state=1;rec.navi.step="원래대로 되돌림";save(out,"9_settings_navi_restored",rec,model,now,false,false);rec.navi.step="";   // after 원래대로
         rec.navi.step="설치 실패";rec.navi.error=true;rec.navi.detail="저장공간 부족 · 설치 안 함 · 85 MB < 120 MB";save(out,"9_settings_navi_error",rec,model,now,false,false);   // a failure: the detail pieces translated
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_error_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.navi.step="";rec.navi.error=false;rec.navi.detail="";

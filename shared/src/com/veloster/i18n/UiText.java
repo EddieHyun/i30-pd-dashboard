@@ -1290,7 +1290,6 @@ public final class UiText {
         EN.put("새 기기","New device");
         EN.put("새 버전","New version");
         EN.put("새 버전 받기","Download update");
-        EN.put("새 버전 있음","Update available");
         EN.put("새 버전 자동 확인","Auto-check for updates");
         EN.put("새 버전 확인","Check for updates");
         EN.put("새 업데이트","New update");
@@ -1427,6 +1426,7 @@ public final class UiText {
         EN.put("순정 글꼴 (Mobis · Roboto)","Factory fonts (Mobis · Roboto)");
         EN.put("순정 글꼴 파일 없음: ","Factory font files are missing: ");
         EN.put("순정 내비 고치는 중 (1~2분)","Patching the factory navigation (1-2 min)");
+        EN.put("순정 내비 바뀜","Factory navigation changed");
         EN.put("순정 내비 없음","No factory navigation");
         EN.put("순정 내비 파일 없음","No stock navi files");
         EN.put("순정 내비 패치 설치","Install the stock navi patch");
@@ -1560,6 +1560,7 @@ public final class UiText {
         EN.put("알림 (OSD)","Alerts (OSD)");
         EN.put("알림 · 회전 카드","Alerts · turn card");
         EN.put("알림 권한","Notifications");
+        EN.put("알림 그대로 동작 · 업데이트로 새 기능","Alerts still work · update for new parts");
         EN.put("알림 바로가기 실패 · 서비스 중지","Notification shortcut failed · service stopped");
         EN.put("알림 채널 · 앞 스피커","Alert channel · front speakers");
         EN.put("알림(OSD)용 순정 내비 앱 수정 · 회전(HUD)은 패치 없이 동작","Stock navi app change for Alerts (OSD) · Turns (HUD) need no patch");
@@ -2683,6 +2684,8 @@ public final class UiText {
         EN.put("팝 연발 길이","Pop run length");
         EN.put("팝 연발 길이 (시험)","Pop burst length (trial)");
         EN.put("패치 설치","Install patch");
+        EN.put("패치 업데이트","Update patch");
+        EN.put("패치됨 · 새 버전 있음","Patched · update available");
         EN.put("패키지 · 버전 다름","Package or version differs");
         EN.put("패키지 · 판 다름","Package or build differs");
         EN.put("팬텀 블랙","Phantom Black");
