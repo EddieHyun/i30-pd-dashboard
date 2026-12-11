@@ -26,7 +26,7 @@ public final class ShareProvider extends ContentProvider {
         try{File f=file(u);MatrixCursor c=new MatrixCursor(new String[]{"_display_name","_size"});c.addRow(new Object[]{f.getName(),f.length()});return c;}
         catch(FileNotFoundException e){return null;}
     }
-    @Override public String getType(Uri u){String n=u.getLastPathSegment();return n!=null&&n.endsWith(".csv")?"text/csv":n!=null&&n.endsWith(".txt")?"text/plain":n!=null&&n.endsWith(".apk")?APK:"application/octet-stream";}
+    @Override public String getType(Uri u){String n=u.getLastPathSegment();return n!=null&&n.endsWith(".csv")?"text/csv":n!=null&&n.endsWith(".txt")?"text/plain":n!=null&&n.endsWith(".json")?"application/json":n!=null&&n.endsWith(".apk")?APK:"application/octet-stream";}
     static final String APK="application/vnd.android.package-archive";
     @Override public boolean onCreate(){return true;}
     @Override public Uri insert(Uri u,ContentValues v){return null;}

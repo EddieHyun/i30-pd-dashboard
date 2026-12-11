@@ -958,7 +958,7 @@ public final class MainActivity extends Activity {
 
     void records(){
         final List<File> l=Recorder.list(recDir);
-        if(l.isEmpty()){toast("기록 없음 ("+recDir+")");return;}
+        if(l.isEmpty()){toast("기록 없음");return;}   // was with the folder's full path in the toast
         String[] n=new String[l.size()];long all=0;for(int i=0;i<n.length;i++){n[i]=Recorder.describe(l.get(i))+(l.get(i).equals(recorder.current())&&recorder.on()?" · 기록 중":"");all+=l.get(i).length();}
         dlg("주행 기록: "+l.size()).setMessage("합계 "+Recorder.size(all)).setItems(n,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){recordActions(l.get(w));}}).show();
     }
@@ -973,6 +973,7 @@ public final class MainActivity extends Activity {
     void csv(final File f){
         new Thread("csv"){public void run(){
             try{File dir=new File(getExternalFilesDir(null),"export");dir.mkdirs();File out=new File(dir,f.getName().replace(".jsonl",".csv"));
+                File[] old=dir.listFiles();if(old!=null)for(File x:old)if(x.getName().endsWith(".csv")&&!x.equals(out))x.delete();   // the last CSV only: each one stayed (a 20 MB drive, a CSV as big) and nothing cleared them
                 java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(out),"UTF-8");int rows;
                 try{w.write('﻿');rows=Recorder.toCsv(f,w);}finally{w.close();}   // BOM: spreadsheets read the Korean headers as UTF-8
                 final Uri u=Uri.parse("content://"+ShareProvider.AUTH+"/export/"+out.getName());final int r=rows;
