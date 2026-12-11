@@ -1537,6 +1537,7 @@ public final class UiText {
         EN.put("시간  ","Time  ");
         EN.put("시간 %d초 × ","Time %d s × ");
         EN.put("시간 그래프","Values over time");
+        EN.put("시간 없는 가사 · LRCLIB","Untimed lyrics · LRCLIB");
         EN.put("시간 요금 · %d초당 100원","Time fare · 100 won per %d s");
         EN.put("시간 전"," h ago");
         EN.put("시간 초과 · 취소됨","Timed out · disarmed");

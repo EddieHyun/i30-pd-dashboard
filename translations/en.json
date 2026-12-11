@@ -1031,6 +1031,7 @@
   "가사": "Lyrics",
   "가사 막대": "Lyrics bar",
   "가사 없음 · LRCLIB": "No lyrics · LRCLIB",
+  "시간 없는 가사 · LRCLIB": "Untimed lyrics · LRCLIB",
   "가사 위 막대에 보일 값 · 누르면 바로 적용": "The value on the bar above the lyrics · a tap applies it",
   "세로 단수": "Gear column",
   "계기 + 목록": "Dial + list",

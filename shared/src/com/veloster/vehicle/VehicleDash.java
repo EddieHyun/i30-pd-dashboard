@@ -1301,7 +1301,7 @@ public final class VehicleDash extends View implements Runnable {
             MediaReceiver.keep(k,img);boolean shown=mediaState.fill(k,img);if(k.equals(artKey))artKept=true;mediaAt=0;
             android.util.Log.i("VehicleDash","Media art from the phone: "+img.length+" B"+(shown?", shown":", kept"));}
         for(Object[] a;(a=CarOutlet.lyrIn.poll())!=null;){Lrc l=(Lrc)a[1];boolean shown=mediaState.lyrics((String)a[0],l);mediaAt=0;
-            android.util.Log.i("VehicleDash","Media lyrics from the phone: "+(l==Lrc.NONE?"none":l.at.length+" lines")+(shown?", shown":", kept"));}
+            android.util.Log.i("VehicleDash","Media lyrics from the phone: "+(l==Lrc.NONE?"none":l.at.length+(l.plain?" plain lines":" lines"))+(shown?", shown":", kept"));}
         for(Object[] a;(a=CarOutlet.infIn.poll())!=null;){MediaState.Info in=(MediaState.Info)a[1];boolean shown=mediaState.info((String)a[0],in);mediaAt=0;
             android.util.Log.i("VehicleDash","Media info from the phone: album "+!in.album.isEmpty()+", year "+!in.year.isEmpty()+", genre "+!in.genre.isEmpty()+(shown?", shown":", kept"));}
         if(CarOutlet.clients.get()==0||now-mediaAt<1000&&now>=mediaAt)return;mediaAt=now;

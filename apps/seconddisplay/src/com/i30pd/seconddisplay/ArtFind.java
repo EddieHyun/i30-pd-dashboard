@@ -56,6 +56,8 @@ final class ArtFind {
     /** The synced lyrics (LRC) of the result that is this track: the title must match, then the artist; with a duration
      *  (seconds, 0 unknown) only within 3 s of it, the closest first. Null when none has synced lyrics (plain lyrics are
      *  not taken: nothing to scroll them by). */
+    /** Lyrics are looked up only with the track's length known (seconds > 0): pickLyrics then keeps to the uploads within 3 s. */
+    static boolean lyricsAskable(int seconds){return seconds>0;}
     static String pickLyrics(String json,String artist,String title,int seconds){
         if(json==null)return null;
         Map<String,Object> j;try{j=com.veloster.vehicle.SettingsBackup.parseJson("{\"r\":"+json+"}");}catch(RuntimeException e){return null;}
@@ -73,6 +75,28 @@ final class ArtFind {
             if(seconds>0&&off>3)continue;
             double sc=as*10-off-ts;if(sc>score){score=sc;best=(String)l;}}
         return best!=null&&com.veloster.vehicle.Lrc.parse(best)!=null?best:null;
+    }
+    /** No synced upload of this track's length (pickLyrics null): the plain lyrics (no times) of the same title and artist, the
+     *  closest length first, as Lrc's plain text spread over the track (owner 12-11, 델리 스파이스: LRCLIB has 197-199 s
+     *  uploads, the car's track 277 s). Null when none has any. */
+    static String pickPlain(String json,String artist,String title,int seconds){
+        if(json==null)return null;
+        Map<String,Object> j;try{j=com.veloster.vehicle.SettingsBackup.parseJson("{\"r\":"+json+"}");}catch(RuntimeException e){return null;}
+        Object rs=j==null?null:j.get("r");if(!(rs instanceof List))return null;
+        String want=fold(ArtCache.key(artist,title));int nl=want.indexOf('\n');if(nl<0)return null;
+        String wa=want.substring(0,nl),wt=want.substring(nl+1);
+        String best=null;double score=-1e9;
+        for(Object o:(List<?>)rs){if(!(o instanceof Map))continue;Map<?,?> m=(Map<?,?>)o;
+            Object a=m.get("artistName"),t=m.get("trackName"),l=m.get("plainLyrics"),d=m.get("duration");
+            if(!(t instanceof String)||!(l instanceof String)||((String)l).trim().isEmpty()||Boolean.TRUE.equals(m.get("instrumental")))continue;
+            String k=fold(ArtCache.key(a instanceof String?(String)a:"",(String)t));int i=k.indexOf('\n');
+            int ts=alias(k.substring(i+1),wt);if(ts<0)continue;
+            int as=artistScore(k.substring(0,i),wa);if(as==0)continue;
+            double off=seconds>0&&d instanceof Number?Math.abs(((Number)d).doubleValue()-seconds):0;
+            double sc=as*1000-off-ts;if(sc>score){score=sc;best=(String)l;}}
+        if(best==null)return null;
+        String text=com.veloster.vehicle.Lrc.plainText(best,seconds*1000L);
+        return com.veloster.vehicle.Lrc.parse(text)!=null?text:null;
     }
     /** 0: the same title; 5: one is the other with its other-language name in brackets ("Through the Night (밤편지)"
      *  for 밤편지, LRCLIB's way for Korean songs); -1: another song. */

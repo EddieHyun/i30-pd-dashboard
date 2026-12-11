@@ -18,10 +18,12 @@ final class ArtFill {
     /** The track now (null: none), its title, artist, key, whether the car has art; the cover for the bar. */
     volatile Map<String,Object> media;volatile String title="",artist="",key="";volatile boolean carArt=true,carLy=true;volatile Bitmap art;
     /** Synced lyrics (LRCLIB, ArtFind.pickLyrics), 200 tracks; NO_LYR: looked up, there are none (not asked again). The one-byte
-     *  NONE kept before 0.69 is asked once more (artist names in brackets, Unicode dashes, the second search). */
-    private final ArtCache lyr;static final byte[] NONE={'-'},NO_LYR={'-','2'};
+     *  NONE kept before 0.69 is asked once more (artist names in brackets, Unicode dashes, the second search), and so is the
+     *  "-2" kept before plain lyrics (12-11: no synced one may still have plain ones); NO_LYR "-3": neither. Plain lyrics are kept
+     *  as Lrc's plain text ("#plain ..."), told apart by that. */
+    private final ArtCache lyr;static final byte[] NONE={'-'},NO_LYR={'-','3'};
     private static boolean none(byte[] b){return java.util.Arrays.equals(b,NO_LYR);}
-    private byte[] kept(String k){byte[] b=lyr.get(k);return b!=null&&b.length==1?null:b;}
+    private byte[] kept(String k){byte[] b=lyr.get(k);return b!=null&&b.length<=2&&!none(b)?null:b;}
     /** Track info from the same iTunes search (ArtFind.info: album, year, genre), 500 tracks; NONE: it had none. */
     private final ArtCache inf;
     private final java.util.Set<String> lsent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>()),isent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
@@ -66,7 +68,9 @@ final class ArtFill {
     void again(){Map<String,Object> m=media;String k=key;if(m!=null&&!k.isEmpty()&&online())ask(k,artist,title,secs,carArt);}
     /** The cover for the bar, and the art and lyrics for the car when it has none. */
     private void ask(final String k,final String ar,final String t,final int sec,final boolean car){
-        if(!carLy&&!lsent.contains(k))a.board.postDelayed(new Runnable(){public void run(){   // lyrics: the car has none for it (it keeps 40 in memory)
+        // not before the car says the track's length (a track change sends dur -1 for a moment): without it any upload's synced
+        // lyrics were taken, a 198 s one for a 277 s track off by a minute at the end, and a none was kept for good (12-11)
+        if(!carLy&&ArtFind.lyricsAskable(sec)&&!lsent.contains(k))a.board.postDelayed(new Runnable(){public void run(){   // lyrics: the car has none for it (it keeps 40 in memory)
             if(!k.equals(key)||carLy||lsent.contains(k))return;lsent.add(k);
             later(new Runnable(){public void run(){giveLyrics(k,ar,t,sec);}});}},2000);
         later(new Runnable(){public void run(){fill(k,ar,t);}});
@@ -114,11 +118,13 @@ final class ArtFill {
         else if(none(b))tell(ArtFind.noLyricsLine(k));   // LRCLIB has none: the car says 가사 없음 (an older car ignores it)
     }
     private byte[] fetchLyrics(String k,String artist,String title,int sec){
-        try{String json=fix!=null?read("lyrics.json"):text(ArtFind.lyricsUrl(artist,title),4*1024*1024);   // a hit song lists every upload: 570 KB seen (512 KB missed it)
+        try{String json=fix!=null?read("lyrics.json"):text(ArtFind.lyricsUrl(artist,title),4*1024*1024),j2=null;   // a hit song lists every upload: 570 KB seen (512 KB missed it)
             String l=ArtFind.pickLyrics(json,artist,title,sec),q=l==null&&fix==null?ArtFind.lyricsQuery(artist,title):null;
-            if(q!=null)l=ArtFind.pickLyrics(text(q,4*1024*1024),artist,title,sec);   // none: once more by free text
+            if(q!=null)l=ArtFind.pickLyrics(j2=text(q,4*1024*1024),artist,title,sec);   // none: once more by free text
+            boolean plain=false;
+            if(l==null){l=ArtFind.pickPlain(json,artist,title,sec);if(l==null)l=ArtFind.pickPlain(j2,artist,title,sec);plain=l!=null;}   // no synced one of this length: plain lyrics (owner 12-11)
             if(l==null){lyr.put(k,NO_LYR);Log.i(MainActivity.TAG,"LYR none: "+title);return NO_LYR;}
-            byte[] b=l.getBytes("UTF-8");lyr.put(k,b);Log.i(MainActivity.TAG,"LYR found "+b.length+" B: "+title);return b;}
+            byte[] b=l.getBytes("UTF-8");lyr.put(k,b);Log.i(MainActivity.TAG,"LYR found "+(plain?"plain ":"")+b.length+" B: "+title);return b;}
         catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"LYR fetch: "+e+": "+title);return null;}   // offline, a timeout: quiet, asked again next time
     }
     private void tell(String line){Transport.Link l=a.link;if(l==null)return;try{l.send(line);}catch(IOException e){Log.i(MainActivity.TAG,"nolyr send: "+e.getMessage());}}
@@ -154,7 +160,7 @@ final class ArtFill {
             String[] r=a.prefs.getString("art_recent","").split("\n\n");int n=0;
             for(String e:r){int i=e.indexOf('\n');if(i<0)continue;String ar=e.substring(0,i),t=e.substring(i+1),k=ArtCache.key(ar,t);
                 if(k.isEmpty())continue;
-                if(kept(k)==null&&fetchLyrics(k,ar,t,0)==null&&!online())return;
+                // no lyrics here: the list keeps no length, and lyrics are looked up only with it (ArtFind.lyricsAskable, 12-11)
                 if(cache.has(k)&&inf.has(k)||missed.contains(k))continue;
                 if(fetch(k,ar,t,!cache.has(k))==null&&!online())return;
                 if(polite.anyBlocked(android.os.SystemClock.uptimeMillis()))return;   // 429: the rest waits for the next time

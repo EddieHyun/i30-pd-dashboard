@@ -80,7 +80,7 @@ final class Board extends View {
                     else if(i==n)Board.this.a.pagesMenu();else if(i>n&&i-n-1<others.size())Board.this.a.raise(others.get(i-n-1));}   // 미사용: where to put it
                 else if(listOpen){int i=PageGrid.hit(x,y-bar()),n=Board.this.a.list().size();listOpen=false;
                     if(i==n)Board.this.a.pagesMenu();else if(i>=0&&i<n)Board.this.a.go(i);else if(i>n&&i-n-1<others.size())Board.this.a.peek(others.get(i-n-1));}   // 다른 화면: shown at once
-                else if(!reportTap(x,y))taxiTap(x,y);
+                else if(!reportTap(x,y)&&!musicTap(x,y))taxiTap(x,y);
                 invalidate();return true;}
             @Override public void onLongPress(MotionEvent e){
                 if(hud){Board.this.a.hudOff();return;}   // HUD 모드: a hold anywhere is the way out (no bar to reach 설정)
@@ -521,6 +521,18 @@ final class Board extends View {
     private java.util.List<float[]> cutNow;private float cutTop;
     /** A tap on the 택시 page: the meter's 운행 button or its receipt, sent to the head unit, which presses it (the phone
      *  never counts). Away: nothing is sent. */
+    /** 음악: a tap on plain lyrics (no times) steps them a line back (upper half) or on (lower half), as on the car (Lrc.tap). */
+    private boolean musicTap(float x,float y){
+        Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;ArtFill m=a.art;
+        if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.MUSIC||ps==null||m==null)return false;
+        long now=SystemClock.uptimeMillis();com.veloster.vehicle.MediaState.Snapshot t=m.track(now);
+        if(t==null||t.lyrics==null||!t.lyrics.plain)return false;
+        y-=cutTop;
+        for(float[] o:ps)if(o[8]>0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7]){
+            float sx=o[0]+(x-o[4])*o[2]/o[6],sy=o[1]+(y-o[5])*o[3]/o[7];
+            if(t.lyrics.tap(sx,sy,t.nowMs())){invalidate();return true;}}
+        return false;
+    }
     private void taxiTap(float x,float y){
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
         if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.TAXI||ps==null)return;

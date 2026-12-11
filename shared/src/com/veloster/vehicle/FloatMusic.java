@@ -33,7 +33,7 @@ final class FloatMusic {
     static int key(long now){MediaState.Snapshot t=track;if(t==null)return 0;
         int h=t.title.hashCode()*31+t.artist.hashCode();h=h*31+t.playState;h=h*31+(t.hasProgress()?(int)(position(t)/1000):-1);
         if(now>=0&&marquee)h=h*31+(int)(now/50);   // the strip's line is scrolling: a new frame each tick
-        if(t.lyrics!=null)h=h*31+t.lyrics.index(t.nowMs());   // the 가사 shape: a new line sung
+        if(t.lyrics!=null)h=h*31+t.lyrics.shown(t.nowMs());   // the 가사 shape: a new line sung
         Bitmap a=art;return h*31+(a==null?0:System.identityHashCode(a));}
     /** The strip's line was wider than its room at the last draw, so it scrolls. */
     static volatile boolean marquee;
@@ -214,7 +214,7 @@ final class FloatMusic {
             if(t.noLyrics)say(c,fit(com.veloster.i18n.UiText.t("가사 없음 · LRCLIB"),9*k,reg,lw),cx,bot,9*k,(sMut&0x00ffffff)|((int)(((sMut>>>24)&0xff)*.6f)<<24),Paint.Align.CENTER,reg);   // the phone looked: none (12-11)
             return;}
         Lrc l=t.lyrics;long pos=t.nowMs();float ls=LyricLayout.scale(FloatPanel.lyricSize);   // 가사 글씨 (owner 12-10)
-        LAY.place(l,pos<0?-1:l.index(pos),top,bot,lw,17*k*ls,12*k*ls,9*k,sFace,reg);   // a long line no smaller than 9 (the bar row's name)
+        LAY.place(l,pos<0&&!l.plain?-1:l.shown(Math.max(0,pos)),top,bot,lw,17*k*ls,12*k*ls,9*k,sFace,reg);   // a long line no smaller than 9 (the bar row's name)
         int dim=(sMut&0x00ffffff)|((int)(((sMut>>>24)&0xff)*.6f)<<24);
         for(int i=0;i<LAY.n;i++){int tr=LAY.tier[i];say(c,LAY.text[i],cx,LAY.y[i],LAY.size[i],tr==0?sInk:tr==1?sMut:dim,Paint.Align.CENTER,tr==0?sFace:reg);}
     }

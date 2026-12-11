@@ -90,6 +90,28 @@ public final class AlbumArtTest {
         check(ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive - Single",155).contains("short"),"the duration picks the version");
         check(ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive",0).contains("long")||ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive",0).contains("short"),"no duration: any synced one");
         check(ArtFind.pickLyrics(lj,"Moonbird","Coastline Drive",240)==null,"no version within 3 s: none");
+        // 12-11 델리 스파이스 "항상 엔진을 켜둘께": LRCLIB has only 197-199 s uploads, the car's track 277 s → none (not a minute off);
+        // a track change's dur -1 used to ask with no length and take any of them: not asked until the length comes
+        {String dj="[{\"artistName\":\"델리 스파이스\",\"trackName\":\"항상 엔진을 켜둘께\",\"duration\":197.0,\"syncedLyrics\":\"[00:10.00] a\\n[00:20.00] b\\n[00:30.00] c\"},"
+            +"{\"artistName\":\"Deli Spice\",\"trackName\":\"항상 엔진을 켜둘께\",\"duration\":198.0,\"syncedLyrics\":\"[00:10.00] a\\n[00:20.00] b\\n[00:30.00] c\"}]";
+         check(ArtFind.pickLyrics(dj,"델리 스파이스","항상 엔진을 켜둘께",277)==null&&ArtFind.pickLyrics(dj,"델리 스파이스","항상 엔진을 켜둘께",198)!=null,"277 s: none, 198 s: found");
+         check(!ArtFind.lyricsAskable(0)&&!ArtFind.lyricsAskable(-1)&&ArtFind.lyricsAskable(277),"asked only with the length known");
+         // owner 12-11 (A): no synced one of this length → the plain lyrics, spread over the 277 s track, stepped by a tap
+         String pj="[{\"artistName\":\"델리 스파이스\",\"trackName\":\"항상 엔진을 켜둘께\",\"duration\":198.0,\"syncedLyrics\":\"[00:10.00] a\\n[00:20.00] b\\n[00:30.00] c\",\"plainLyrics\":\"하나\\n\\n둘\\n셋\\n넷\"},"
+            +"{\"artistName\":\"Other\",\"trackName\":\"항상 엔진을 켜둘께\",\"duration\":277.0,\"plainLyrics\":\"x\\ny\\nz\"}]";
+         check(ArtFind.pickLyrics(pj,"델리 스파이스","항상 엔진을 켜둘께",277)==null,"no synced one of 277 s");
+         String pt=ArtFind.pickPlain(pj,"델리 스파이스","항상 엔진을 켜둘께",277);
+         com.veloster.vehicle.Lrc pl=com.veloster.vehicle.Lrc.parse(pt);
+         check(pl!=null&&pl.plain&&pl.line.length==4&&pl.line[0].equals("하나")&&pl.at[1]==277000/4&&pl.at[3]==277000*3/4,"plain: the artist's, blank lines gone, spread over the track ("+pt+")");
+         check(ArtFind.pickPlain(pj,"Nobody","항상 엔진을 켜둘께",277)==null&&ArtFind.pickPlain("[]","a","b",10)==null,"plain: the same artist only");
+         check(pl.shown(0)==0&&pl.shown(140000)==2&&pl.shown(-1)==0,"plain: the track's progress");
+         float lx=540;   // MusicCluster: the lyrics between x 298 and 782, y 124 and 390
+         check(pl.tap(lx,370,0)&&pl.shown(0)==1&&pl.shown(140000)==3,"a tap low: a line on, the progress goes on from there");
+         check(pl.tap(lx,140,0)&&pl.tap(lx,140,0)==false&&pl.shown(0)==0,"a tap high: back, not before the first");
+         check(!pl.tap(100,300,0),"a tap off the lyrics: nothing");
+         com.veloster.vehicle.Lrc sy=com.veloster.vehicle.Lrc.parse("[00:01.00] a\n[00:02.00] b\n[00:03.00] c");
+         check(!sy.plain&&!sy.tap(lx,370,1500)&&sy.shown(1500)==0,"synced lyrics: taps do nothing");
+         check(com.veloster.vehicle.Lrc.parse("#plain 1000\na\nb")==null&&com.veloster.vehicle.Lrc.parse("#plain x\na\nb\nc")==null,"plain: 3 lines and a length");}
         check(ArtFind.pickLyrics(lj,"Other","Coastline Drive",155)==null&&ArtFind.pickLyrics(lj,"Moonbird","Other",155)==null,"another artist or title: none");
         String kj="[{\"artistName\":\"IU\",\"trackName\":\"Through the Night (밤편지)\",\"duration\":253.0,\"syncedLyrics\":\"[00:01.00] a\n[00:02.00] b\n[00:03.00] alias\"},{\"artistName\":\"IU\",\"trackName\":\"밤편지\",\"duration\":253.0,\"syncedLyrics\":\"[00:01.00] a\n[00:02.00] b\n[00:03.00] same\"}]";
         check(ArtFind.pickLyrics(kj,"IU","밤편지",253).contains("same"),"the same title wins over its other-language name");

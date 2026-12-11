@@ -36,6 +36,7 @@ final class MusicCluster extends ClusterKit {
     @Override boolean ownsMediaToggle(){return true;}
     /** ◀◀ previous, ▶/❚❚ play or pause (the race panel's toggle), ▶▶ next. */
     @Override boolean tap(float x,float y){
+        MediaState.Snapshot m=music;if(m!=null&&m.lyrics!=null&&m.lyrics.tap(x,y,m.nowMs()))return true;   // plain lyrics: a line back / on (Lrc.tap)
         if(y<KEY_T-6||y>KEY_B+6)return false;
         for(int i=0;i<3;i++)if(x>=KEY_L[i]-5&&x<=KEY_R[i]+5){CassetteCluster.keyCmd=i==0?-1:i==2?1:TOGGLE;pressed=i;pressedAt=now;return true;}
         return false;
@@ -106,7 +107,8 @@ final class MusicCluster extends ClusterKit {
         fill(c,BL+16,TOP+62,BR-16,TOP+63,LINE);
         Lrc l=m.lyrics;
         float s=LyricLayout.scale(lyricSize);
-        lay.place(l,pos<0?-1:l.index(pos),TOP+68,INFO_B-6,BR-BL-36,24*s,15*s,12,Typeface.DEFAULT_BOLD,Typeface.DEFAULT);   // a long line no smaller than 12 px
+        if(l.plain)text(c,t("시간 없는 가사 · LRCLIB"),BL+16,INFO_B-10,12,DIM,Paint.Align.LEFT,Typeface.DEFAULT);   // no times: spread over the track, taps step it
+        lay.place(l,pos<0&&!l.plain?-1:l.shown(Math.max(0,pos)),TOP+68,INFO_B-(l.plain?22:6),BR-BL-36,24*s,15*s,12,Typeface.DEFAULT_BOLD,Typeface.DEFAULT);   // a long line no smaller than 12 px
         for(int k=0;k<lay.n;k++){int tr=lay.tier[k];
             text(c,lay.text[k],(BL+BR)/2,lay.y[k],lay.size[k],tr==0?WHITE:tr==1?MUTED:DIM,Paint.Align.CENTER,tr==0?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);}
     }
