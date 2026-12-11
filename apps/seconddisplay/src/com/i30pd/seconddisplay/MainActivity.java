@@ -798,6 +798,7 @@ public final class MainActivity extends Activity {
         items.add("주행 · 성능 · 상태");acts.add(new Runnable(){public void run(){choose("주행 · 성능 · 상태",com.veloster.vehicle.PhonePage.NAMES,new Pick(){public void picked(int s){add(Pages.phone(s));}});}});
         items.add("빈 칸 배치");acts.add(new Runnable(){public void run(){Pages.Page p=new Pages.Page();p.type=Pages.FREE;p.name="새 화면";add(p);board.editing=true;}});
         items.add("QR로 가져오기");acts.add(new Runnable(){public void run(){scanQr();}});   // 커스텀 화면 2단계: the web editor's code
+        items.add("둘러보기");acts.add(new Runnable(){public void run(){browse();}});   // owner 12-11: the published custom screens (Gallery)
         items.add("## 백업");acts.add(null);
         items.add("내보내기");acts.add(new Runnable(){public void run(){exportPages();}});
         items.add("가져오기 · 클립보드");acts.add(new Runnable(){public void run(){ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
@@ -870,14 +871,69 @@ public final class MainActivity extends Activity {
     /** A layout from a QR code or a link (…/layout/#d=…, i30pd://layout?d=…) as a new 칸 배치 page at the end, landscape
      *  12 x 6 as the file is (portrait gets its twin); nothing on show is replaced. Checked as the car checks (CustomLayout). */
     void importLayout(String text){
+        try{importFile(com.veloster.vehicle.CustomLayout.unpack(text),null);}
+        catch(IllegalArgumentException e){toast(com.veloster.vehicle.PhoneText.tr("가져오기 실패")+" · "+com.veloster.vehicle.PhoneText.tr(e.getMessage()));}
+    }
+    /** A layout file (CustomLayout) as a new 칸 배치 page, named name (null: the file's). */
+    void importFile(String file,String name){
         Pages.Page p;
-        try{com.veloster.vehicle.CustomLayout l=com.veloster.vehicle.CustomLayout.parse(com.veloster.vehicle.CustomLayout.unpack(text));
-            p=Pages.fromLayout(l);if(p.tiles.isEmpty())throw new IllegalArgumentException("칸 없음");}
+        try{com.veloster.vehicle.CustomLayout l=com.veloster.vehicle.CustomLayout.parse(file);
+            p=Pages.fromLayout(l);if(p.tiles.isEmpty())throw new IllegalArgumentException("칸 없음");if(name!=null&&!name.isEmpty())p.name=name;}
         catch(IllegalArgumentException e){toast(com.veloster.vehicle.PhoneText.tr("가져오기 실패")+" · "+com.veloster.vehicle.PhoneText.tr(e.getMessage()));return;}
         int at=Pages.find(pages.land,p);if(at>=0){board.listOpen=false;go(at);toast("이미 있음");return;}
         pages.add(p,false);board.listOpen=false;go(list().size()-1);savePages();
         toast(com.veloster.vehicle.PhoneText.tr("가져오기 완료")+" · "+p.name);
     }
+    /** 둘러보기 (owner 12-11): the custom screens on GitHub Pages (Gallery), each a preview, its name and what it shows; a tap
+     *  adds it as a new 칸 배치 page (importFile: nothing replaced). The list and previews are kept: no internet shows the last
+     *  list, none kept says 인터넷 필요. */
+    @SuppressWarnings("unchecked")
+    void browse(){
+        final boolean ko="ko".equals(com.veloster.i18n.UiText.language());final File dir=new File(getFilesDir(),"gallery"),idx=new File(dir,"index.json");dir.mkdirs();
+        final List<Gallery.Item> kept=Gallery.parse(readText(idx),ko);
+        final LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
+        final Sheet s=dlg("둘러보기");s.setView(box).setNegativeButton("닫기",null);final android.app.Dialog d=s.show();
+        final List<Gallery.Item>[] shown=new List[]{kept};final String[] note={kept==null?"ⓘ 불러오는 중…":null};
+        final Runnable fill=new Runnable(){public void run(){box.removeAllViews();
+            if(note[0]!=null)box.addView(s.row(note[0],null,true));
+            if(shown[0]!=null)for(Gallery.Item it:shown[0])box.addView(galleryRow(s,d,it,new File(dir,it.png)));}};
+        fill.run();
+        new Thread("gallery"){public void run(){
+            String j=null;try{j=Update.get(Gallery.BASE+"index.json",Gallery.MAX_INDEX);}catch(IOException|RuntimeException e){/* the kept list */}
+            final List<Gallery.Item> got=Gallery.parse(j,ko);
+            if(got!=null)writeText(idx,j);
+            runOnUiThread(new Runnable(){public void run(){if(!d.isShowing())return;
+                if(got==null&&kept==null){d.dismiss();toast("인터넷 필요");return;}
+                if(got!=null)shown[0]=got;note[0]=got==null?"ⓘ 저장된 목록 · 오프라인":null;fill.run();}});
+            if(got==null)return;
+            java.util.Set<String> want=new java.util.HashSet<String>();want.add("index.json");boolean news=false;
+            for(Gallery.Item it:got){want.add(it.png);File f=new File(dir,it.png);if(f.exists())continue;
+                try{byte[] b=Update.bytes(Gallery.BASE+it.png,512*1024);File t=new File(dir,it.png+".part");java.io.FileOutputStream o=new java.io.FileOutputStream(t);
+                    try{o.write(b);}finally{o.close();}news|=t.renameTo(f);}catch(IOException|RuntimeException e){/* the row keeps an empty preview */}}
+            File[] old=dir.listFiles();if(old!=null)for(File f:old)if(!want.contains(f.getName()))f.delete();   // previews of layouts no longer listed
+            if(news)runOnUiThread(new Runnable(){public void run(){if(d.isShowing())fill.run();}});
+        }}.start();
+    }
+    /** One layout: its preview (the car's 커스텀 화면 in N, 800 x 428 at half size), the name with 가져오기, what it shows. */
+    private View galleryRow(Sheet s,final android.app.Dialog d,final Gallery.Item it,File png){
+        LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.VERTICAL);int p=s.px(8);r.setPadding(p,p,p,p);
+        r.setBackgroundDrawable(Sheet.press(s.new Box(Sheet.col(Sheet.PANEL),Sheet.col(Sheet.LINE),false,false),s.new Box(Sheet.col(Sheet.PANEL_ON),Sheet.col(Sheet.BLUE),false,true)));
+        final android.widget.ImageView img=new android.widget.ImageView(this){@Override protected void onMeasure(int w,int h){int x=View.MeasureSpec.getSize(w);setMeasuredDimension(x,x*214/400);}};   // the preview's own shape
+        img.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);img.setBackgroundColor(0xff040506);
+        android.graphics.Bitmap bm=png.exists()?android.graphics.BitmapFactory.decodeFile(png.getPath()):null;if(bm!=null)img.setImageBitmap(bm);
+        r.addView(img,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout top=new LinearLayout(this);top.setOrientation(LinearLayout.HORIZONTAL);top.setGravity(android.view.Gravity.CENTER_VERTICAL);top.setPadding(s.px(4),s.px(8),s.px(4),0);
+        top.addView(s.label(it.name,16,Sheet.WHITE,true),new LinearLayout.LayoutParams(0,-2,1));top.addView(s.label("가져오기",15,Sheet.BLUE,true));r.addView(top);
+        TextView ds=s.label(it.desc,13,Sheet.MUTED,false);ds.setPadding(s.px(4),s.px(6),s.px(4),s.px(2));r.addView(ds);
+        r.setOnClickListener(new View.OnClickListener(){public void onClick(View v){d.dismiss();importFile(it.layout,it.name);}});
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=s.px(8);r.setLayoutParams(lp);return r;
+    }
+    static String readText(File f){
+        try{java.io.InputStream in=new java.io.FileInputStream(f);java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
+            try{while((n=in.read(buf))>0)b.write(buf,0,n);}finally{in.close();}return b.toString("UTF-8");}
+        catch(IOException e){return null;}
+    }
+    static void writeText(File f,String s){try{java.io.FileOutputStream o=new java.io.FileOutputStream(f);try{o.write(s.getBytes("UTF-8"));}finally{o.close();}}catch(IOException e){/* asked again next time */}}
     /** A link that opened the app (the web editor's [앱에서 열기], the camera app's QR): its layout. */
     private void viewLink(Intent in){
         if(in==null||!Intent.ACTION_VIEW.equals(in.getAction())||in.getData()==null)return;

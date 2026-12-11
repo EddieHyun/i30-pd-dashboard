@@ -874,6 +874,7 @@ public final class UiText {
         EN.put("되돌림","Restored");
         EN.put("두 번 · 길고 짧게","Long then short");
         EN.put("두 음 차임","Two-tone chime");
+        EN.put("둘러보기","Browse");
         EN.put("둥글게","Round");
         EN.put("뒤","Rear");
         EN.put("뒤 오른쪽 공기압","Rear-right pressure");
@@ -2023,6 +2024,7 @@ public final class UiText {
         EN.put("인젝터 회로 이상","Injector circuit");
         EN.put("인천","Incheon");
         EN.put("인터넷 연결 시 전송","sent when online");
+        EN.put("인터넷 필요","Internet needed");
         EN.put("인텐스 블루","Intense Blue");
         EN.put("인텐스 카퍼","Intense Copper");
         EN.put("일"," d");
@@ -2103,6 +2105,7 @@ public final class UiText {
         EN.put("저장된 고장코드 없음","No stored trouble codes");
         EN.put("저장된 고장코드를 모두 지웁니다.","Clears all stored trouble codes.");
         EN.put("저장된 기록을 모두 지울까요?","Clear all kept records?");
+        EN.put("저장된 목록","Saved list");
         EN.put("저장된 버전 없음","No downloaded version");
         EN.put("저장됨","Saved");
         EN.put("저장됨 · 나중에 전송","Saved · sent later");
