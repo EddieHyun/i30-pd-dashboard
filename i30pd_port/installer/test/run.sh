@@ -187,7 +187,7 @@ fi
 disks; usbrun stable < /dev/null
 [ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 정식 버전에는 아직 USB 업데이트 파일' && ! grep -q '^@@ASK' $F/out.txt && [ -z "$(calls)" ] || fail "S8 stable without a bundle"
 touch "$R/test/i30-usb-update.zip.bad"; disks; usbrun test < /dev/null; rm -f "$R/test/i30-usb-update.zip.bad"
-[ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 받은 파일이 릴리스 정보(크기·SHA-256)와 다릅니다' && [ -z "$(calls)" ] || fail "S9 tampered bundle refused"
+[ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 다운로드한 파일이 릴리스 정보(크기·SHA-256)와 다릅니다' && [ -z "$(calls)" ] || fail "S9 tampered bundle refused"
 if [ $WHO = win ] && command -v powershell.exe >/dev/null; then   # the window's [USB 메모리 만들기] (test channel picked, every answer yes)
   disks; I30PD_DISKPART="$FW\\diskpart.cmd" VN_GUI_CHANNEL=test winrun usb y
   grep -q '^BANNER ok USB 메모리(' "$F/gui.txt" && same_ref "$DK/stick3/i30-update" && [ "$(formats)" = 0 ] && ! grep -q 'USB 디버깅 끄기' "$F/gui.txt" || { cat "$F/gui.txt"; fail "W7 window USB stick"; }
@@ -214,7 +214,7 @@ run "${A[@]}" $FO
 run "${A[@]}" $FO
 [ "$(cat $F/rc)" = 0 ] && ! grep -q 'push .*sdcard' $F/calls.log && grep -q '새로 0 · 이미 있음 3' $F/out.txt || fail "F3 font pack already there: skipped"
 rm -rf "$F/sd"; touch "$R/stable/i30pd-fonts.zip.bad"; run "${A[@]}" $FO; rm -f "$R/stable/i30pd-fonts.zip.bad"
-[ "$(cat $F/rc)" = 0 ] && [ ! -e "$F/sd" ] && grep -q '글꼴 팩: 받은 파일이 릴리스 정보와 달라 건너뜁니다' $F/out.txt || fail "F4 tampered font pack skipped, install still ok"
+[ "$(cat $F/rc)" = 0 ] && [ ! -e "$F/sd" ] && grep -q '글꼴 팩: 다운로드한 파일이 릴리스 정보와 달라 건너뜁니다' $F/out.txt || fail "F4 tampered font pack skipped, install still ok"
 if [ $WHO = linux ]; then
   disks; printf 'y\n' | usbrun test
   [ "$(cat $F/rc)" = 0 ] && grep -q '^@@ASK 글꼴 팩도 넣을까요?' $F/out.txt && same_fonts "$F/home/i30-usb-update/i30dashboard/fonts" || fail "F5 linux: font pack beside i30-update"
@@ -259,7 +259,7 @@ run $U; [ "$(cat $F/rc)" = 0 ] && ! grep -q '새 설치기' $F/out.txt && [ "$(v
 kit orig; echo keep > "$F/kit/platform-tools.txt"; touch "$R/stable/$ZIP.bad"
 run $U; [ "$(cat $F/rc)" = 0 ] && grep -q '확인이 맞지 않아 쓰지 않습니다: SHA-256' $F/out.txt && [ "$(ver)" = "$CUR" ] && grep -q '삭제 완료' $F/out.txt || fail "9 tampered download refused"
 if [ $WHO = win ]; then CU=-CheckUpdate; GU=-Update; else CU=--check-update; GU=--update; fi
-rungui $GU < /dev/null; [ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 받은 새 설치기(정식)의 확인이 맞지 않아' && [ "$(ver)" = "$CUR" ] || fail "U1 tampered window update refused"
+rungui $GU < /dev/null; [ "$(cat $F/rc)" != 0 ] && last | grep -q '^@@DONE fail 다운로드한 새 설치기(정식)의 확인이 맞지 않아' && [ "$(ver)" = "$CUR" ] || fail "U1 tampered window update refused"
 rm -f "$R/stable/$ZIP.bad"
 run $CU; [ "$(cat $F/rc)" = 0 ] && grep -q '^@@UPDATE 2099-01-01' $F/out.txt && [ "$(ver)" = "$CUR" ] || fail "U2 check-update names the newer installer, changes nothing"
 run $U; [ "$(cat $F/rc)" = 0 ] && grep -q '새 설치기가 나왔습니다: 2099-01-01' $F/out.txt && grep -q '다시 시작합니다' $F/out.txt && [ "$(ver)" = 2099-01-01 ] \

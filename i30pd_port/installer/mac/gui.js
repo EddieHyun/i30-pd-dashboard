@@ -200,7 +200,7 @@ function checkDone() {
   if (!m) return;
   newVersion = m[1];
   updateBtn.title = '업데이트 ' + newVersion; updateBtn.hidden = false;
-  say('새 설치기 ' + newVersion + '이(가) 나왔습니다. [업데이트 ' + newVersion + ']를 누르면 받아서 확인한 뒤 새 창 설치기를 엽니다.');
+  say('새 설치기 ' + newVersion + '이(가) 나왔습니다. [업데이트 ' + newVersion + ']를 누르면 다운로드해 확인한 뒤 새 창 설치기를 엽니다.');
 }
 
 function tick() {
@@ -238,11 +238,11 @@ ObjC.registerSubclass({
     'doUninstall:': { types: ['void', ['id']], implementation: function () {
       // 콘솔 삭제.command는 묻지 않지만, 창에서는 잘못 누르기 쉬워 한 번 묻는다.
       if (confirm('두 앱을 지울까요?', "차에서 대시보드와 '내 앱', 그 설정을 지웁니다.\n\n☆ 버튼을 계기판으로 써 왔다면 원래대로(없음) 되돌립니다. " +
-        '시동 안내 화면 1초가 깔려 있으면 함께 되돌릴지 따로 묻습니다.', '삭제')) start('uninstall');
+        '시동 안내 화면 1초가 설치돼 있으면 함께 되돌릴지 따로 묻습니다.', '삭제')) start('uninstall');
     } },
     'doCancel:': { types: ['void', ['id']], implementation: function () { cancel(); } },
     'doUpdate:': { types: ['void', ['id']], implementation: function () {
-      if (confirm('새 설치기 ' + newVersion + '을(를) 받을까요?', '릴리스 정보의 크기·SHA-256으로 확인한 뒤 설치기 파일을 바꾸고, 새 창 설치기를 열고 이 창은 닫습니다. 차에는 아무것도 하지 않습니다.', '받기')) start('update');
+      if (confirm('새 설치기 ' + newVersion + '을(를) 다운로드할까요?', '릴리스 정보의 크기·SHA-256으로 확인한 뒤 설치기 파일을 바꾸고, 새 창 설치기를 열고 이 창은 닫습니다. 차에는 아무것도 하지 않습니다.', '다운로드')) start('update');
     } },
     'doChannel:': { types: ['void', ['id']], implementation: function () {} },
     'doCopy:': { types: ['void', ['id']], implementation: function () {
@@ -291,7 +291,7 @@ function build() {
   codes.selectable = true;
   win.contentView.addSubview(codes);
   copyBtn = button('복사', 'doCopy:', 580, 652, 100);
-  label('받을 버전 ([설치]와 [USB 업데이트 메모리 만들기]에 쓰입니다)', x, 622, w, 20, 14, true);
+  label('설치할 버전 ([설치]와 [USB 업데이트 메모리 만들기]에 쓰입니다)', x, 622, w, 20, 14, true);
   radioStable = radio('정식 (권장) — 실차에서 확인된 버전', x, 597, 330);
   radioTest = radio('테스트 — 새 기능, 아직 실차 검증 전', x + 340, 597, 330);
   radioStable.state = 1;
@@ -303,8 +303,8 @@ function build() {
   fileBtn = button('파일 보기', 'doFile:', x + 520, 550, 120);
   fileBtn.hidden = true;
   label('시동 안내 화면 (고급, 콘솔 설치기 4·5번)', x, 515, w, 20, 14, true);
-  label('시동 때 뜨는 순정 안내 화면을 10초 대신 약 1초 뒤 닫히게 합니다. 이 차의 순정 시스템 화면(SystemUI)을 받아 이 맥에서 고쳐 설치하고, ' +
-    '처음 한 번은 Java와 도구(약 50 MB)를 받습니다. 내비 소프트웨어 업데이트 전에는 꼭 [5번: 원래대로]를 먼저 하세요.', x, 470, w, 42, 12, false);
+  label('시동 때 뜨는 순정 안내 화면을 10초 대신 약 1초 뒤 닫히게 합니다. 이 차의 순정 시스템 화면(SystemUI)을 가져와 이 맥에서 고쳐 설치하고, ' +
+    '처음 한 번은 Java와 도구(약 50 MB)를 다운로드합니다. 내비 소프트웨어 업데이트 전에는 꼭 [5번: 원래대로]를 먼저 하세요.', x, 470, w, 42, 12, false);
   buttons.bootfast = button('4번: 10초 → 1초', 'doBootFast:', x, 428, 170);
   buttons.bootfastremove = button('5번: 원래대로', 'doBootRemove:', x + 180, 428, 170);
   statusLabel = label('', x, 398, w, 22, 13, true, $.NSColor.systemOrangeColor);

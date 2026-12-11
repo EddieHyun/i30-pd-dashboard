@@ -7,7 +7,7 @@
 DIR="$(cd "$(dirname "$0")" && pwd)"; APP="$DIR/i30 PD 설치.app"; K="$DIR/files"
 [ "$(uname -s)" = Darwin ] || { echo '맥 전용입니다. 리눅스는 터미널에서  bash install.sh'; exit 2; }
 if [ ! -f "$K/gui.js" ] || [ ! -f "$K/설치.command" ]; then
-  echo 'files 폴더의 gui.js · 설치.command가 없습니다. 설치기 ZIP을 다시 받아 압축을 푸세요.'; read -r -p '창을 닫으려면 Enter ' _; exit 2
+  echo 'files 폴더의 gui.js · 설치.command가 없습니다. 설치기 ZIP을 다시 다운로드해 압축을 푸세요.'; read -r -p '창을 닫으려면 Enter ' _; exit 2
 fi
 rm -rf "$APP"
 if ! osacompile -l JavaScript -s -o "$APP" "$K/gui.js"; then

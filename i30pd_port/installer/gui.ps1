@@ -2,7 +2,7 @@
   i30 PD 대시보드 창 설치기 — Windows. 사용자는 ZIP 맨 위의 "i30 PD 설치.cmd"를 더블클릭한다(이 파일은 그 옆 files 폴더, 원작 installer/gui.ps1을 옮겨 고친 것).
   창 하나(번호 입력·Enter 없음)에서 단추를 누르면 같은 폴더의 install.ps1을 -Gui로 숨은 창에서 돌리고 그 출력을 줄 단위로
   기록 칸에 보여 준다. 설치 규칙은 모두 install.ps1에 있고 이 파일은 화면만 맡는다. 콘솔 설치기(files 폴더의 설치.cmd 등)는 그대로 둔다.
-  콘솔 번호 → 단추: 1) 정식·2) 테스트 = [받을 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추,
+  콘솔 번호 → 단추: 1) 정식·2) 테스트 = [설치할 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추,
   삭제.cmd = [삭제], 6) = [USB 업데이트 메모리 만들기](-UsbStick, 고른 버전), 7)·8) = [계기판 띄우기]·[내 앱 띄우기](-Launch dash|hub). 새 설치기: 창이 뜨면 install.ps1 -CheckUpdate를 숨은 창에서 돌려 '@@UPDATE <버전>'이 오면 [업데이트]를
   보이고, 누르면 -Gui -Update가 설치기 파일을 바꾼 뒤 '@@OPEN <새 i30 PD 설치.cmd>'를 알린다. 이 창은 그것을 열고 닫힌다.
   install.ps1 -Gui 상태 줄: @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(예/아니오 창 → y/n을 표준 입력으로)  @@FILE <경로>
@@ -11,7 +11,7 @@
   시험용 환경 변수(test/run.sh win): VN_GUI_SMOKE=<파일>  창이 뜨면 제목·버전 줄·기록 칸 높이를 그 파일에 쓰고 닫는다.
     VN_GUI_MAXH=<px>  창 높이를 그 값까지로(작은 화면 흉내, W1은 788 = 768 화면).
     VN_GUI_AUTORUN=install|uninstall|diag|bootfast|bootfastremove|update|usb|launchdash|launchhub  창이 뜨면 바로 그 단추를 누른다(확인 창 없이).
-    VN_GUI_CHANNEL=test  [받을 버전]을 테스트로.
+    VN_GUI_CHANNEL=test  [설치할 버전]을 테스트로.
     VN_GUI_ANSWER=y|n  @@ASK에 창 대신 이 답(없으면 n).  VN_GUI_ARGS  install.ps1에 덧붙일 인자(가짜 adb 등).
     AUTORUN이 끝나면 VN_GUI_SMOKE 파일에 기록 칸 전체와 'BANNER ok|fail <내용>'을 쓰고 닫는다.
   Windows 기본 powershell.exe(5.1) + WinForms만 쓴다. 이 파일은 UTF-8 BOM + CRLF로 둔다(5.1이 한글을 읽도록).
@@ -26,7 +26,7 @@ $UsbOff = "USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다.
 $Smoke = $env:VN_GUI_SMOKE; $Auto = $env:VN_GUI_AUTORUN
 
 # 이 설치기의 버전·채널 (install.ps1 맨 위의 두 줄)
-$verText = '설치기 파일(install.ps1)이 없습니다. 설치기 ZIP을 다시 받아 압축을 푸세요.'
+$verText = '설치기 파일(install.ps1)이 없습니다. 설치기 ZIP을 다시 다운로드해 압축을 푸세요.'
 if(Test-Path -LiteralPath $Script){
   $src = [IO.File]::ReadAllText($Script)
   $v = ([regex]::Match($src, "\`$InstallerVersion = '([^']+)'")).Groups[1].Value
@@ -89,7 +89,7 @@ $steps.Controls.Add($sl)
 Row $steps
 
 # 받을 버전 (콘솔 1·2번)
-$chGroup = New-Box '받을 버전 ([설치]와 [USB 업데이트 메모리 만들기]에 쓰입니다)'; $chFlow = New-Flow
+$chGroup = New-Box '설치할 버전 ([설치]와 [USB 업데이트 메모리 만들기]에 쓰입니다)'; $chFlow = New-Flow
 $stable = New-Object System.Windows.Forms.RadioButton; $stable.Text = '정식 (권장) — 실차에서 확인된 버전'; $stable.AutoSize = $true; $stable.Checked = $true
 $test = New-Object System.Windows.Forms.RadioButton; $test.Text = '테스트 — 새 기능, 아직 실차 검증 전'; $test.AutoSize = $true
 $chFlow.Controls.Add($stable); $chFlow.Controls.Add($test); $chGroup.Controls.Add($chFlow)
@@ -126,7 +126,7 @@ Row $launchFlow
 $adv = New-Box '시동 안내 화면 (고급, 콘솔 설치기 4·5번)'
 $al = New-Object System.Windows.Forms.TableLayoutPanel; $al.Dock = 'Fill'; $al.AutoSize = $true; $al.ColumnCount = 1
 $advText = Label ("시동 때 뜨는 순정 안내 화면을 10초 대신 약 1초 뒤 닫히게 합니다(순정 SystemUI를 이 PC에서 고쳐 설치, 처음엔 " +
-  "Java·도구 약 50 MB를 받음). 내비 소프트웨어 업데이트 전에는 꼭 [5번: 원래대로]를 먼저 하세요.")
+  "Java·도구 약 50 MB를 다운로드). 내비 소프트웨어 업데이트 전에는 꼭 [5번: 원래대로]를 먼저 하세요.")
 $advText.MaximumSize = New-Object System.Drawing.Size(680, 0)
 $advFlow = New-Flow
 $fastBtn = Btn $advFlow '4번: 10초 → 1초' 170; $stockBtn = Btn $advFlow '5번: 원래대로' 170
@@ -264,7 +264,7 @@ $timer.Add_Tick({
     $o = ''; try { $o = $script:chkOut.Result } catch {}
     $script:chk = $null
     if($o -match '@@UPDATE (\S+)'){ $script:newVersion = $Matches[1]; $updateBtn.Text = "업데이트 $($Matches[1])"; $updateBtn.Visible = $true
-      Say "새 설치기 $($Matches[1])이(가) 나왔습니다. [업데이트 $($Matches[1])]를 누르면 받아서 확인한 뒤 새 창 설치기를 엽니다." }
+      Say "새 설치기 $($Matches[1])이(가) 나왔습니다. [업데이트 $($Matches[1])]를 누르면 다운로드해 확인한 뒤 새 창 설치기를 엽니다." }
   }
   } finally { $script:inTick = $false }
 })
@@ -279,11 +279,11 @@ $hubBtn.Add_Click({ Start-Run 'launchhub' })   # 설치기가 USB 메모리마�
 $removeBtn.Add_Click({
   # 콘솔 삭제.cmd는 묻지 않지만, 창에서는 잘못 누르기 쉬워 한 번 묻는다.
   $q = "차에서 대시보드와 '내 앱', 그 설정을 지웁니다.`n`n☆ 버튼을 계기판으로 써 왔다면 원래대로(없음) 되돌립니다. " +
-       "시동 안내 화면 1초가 깔려 있으면 함께 되돌릴지 따로 묻습니다.`n`n지울까요?"
+       "시동 안내 화면 1초가 설치돼 있으면 함께 되돌릴지 따로 묻습니다.`n`n지울까요?"
   if([System.Windows.Forms.MessageBox]::Show($form, $q, '삭제', 'YesNo', 'Warning') -eq 'Yes'){ Start-Run 'uninstall' }
 })
 $updateBtn.Add_Click({
-  $q = "새 설치기 $($script:newVersion)을(를) 받습니다.`n`n릴리스 정보의 크기·SHA-256으로 확인한 뒤 설치기 파일을 바꾸고, 새 창 설치기를 열고 이 창은 닫습니다. 차에는 아무것도 하지 않습니다.`n`n받을까요?"
+  $q = "새 설치기 $($script:newVersion)을(를) 다운로드합니다.`n`n릴리스 정보의 크기·SHA-256으로 확인한 뒤 설치기 파일을 바꾸고, 새 창 설치기를 열고 이 창은 닫습니다. 차에는 아무것도 하지 않습니다.`n`n다운로드할까요?"
   if([System.Windows.Forms.MessageBox]::Show($form, $q, '업데이트', 'YesNo', 'Question') -eq 'Yes'){ Start-Run 'update' }
 })
 function Stop-Child(){ if($script:proc -and -not $script:proc.HasExited){ & taskkill.exe /T /F /PID $script:proc.Id *> $null } }

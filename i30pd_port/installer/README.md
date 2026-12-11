@@ -57,7 +57,7 @@ i30pd-installer-windows.zip             i30pd-installer-mac.zip           i30pd-
 
 | 콘솔 | 창 |
 |---|---|
-| 번호 1) 정식 · 2) 테스트 | [받을 버전] 라디오 + [설치] (`-Channel stable\|test`) |
+| 번호 1) 정식 · 2) 테스트 | [설치할 버전] 라디오 + [설치] (`-Channel stable\|test`) |
 | 번호 3) 진단 기록 · `진단기록.cmd` | [진단 기록] (`-Diag`), 끝나면 [파일 보기] |
 | 번호 4) · 5) 시동 안내 화면 | [시동 안내 화면 (고급)]의 [4번: 10초 → 1초] · [5번: 원래대로] (`-BootFast` · `-BootFastRemove`) |
 | `삭제.cmd` | [삭제] (`-Uninstall`). 창에서는 잘못 누르기 쉬워 한 번 먼저 묻는다 |
@@ -146,7 +146,7 @@ APK에 없는 추가 글꼴 8종(`scripts/fontpack.py`, [`docs/FONTS.md`](../../
 - **차에만 설치.** `adb devices -l` 에서 `product:pd_kr` 이고 상태가 `device` 인 기기만 쓴다. 휴대폰 등 다른 기기는 "차가 아닌 기기만 보입니다" 라고 알리고 건드리지 않는다.
 - **"알 수 없는 장치"로 뜰 때.** 차를 기다리는 동안 Windows 장치 목록(`Win32_PnPEntity`)도 본다. 차는 USB 디버깅을 켜면 `USB\VID_18D1&PID_D00D`로 잡히는데 Google USB 드라이버 INF에 `D00D`가 없어 드라이버가 자동으로 안 붙는다. 이 장치가 오류 상태면 드라이버를 직접 지정하는 순서를 보여 주고, 묻고 나서 Google 공식 드라이버(`usb_driver_r13-windows.zip`)를 `%LOCALAPPDATA%\i30pd-installer\usb_driver\`에 받아 풀고 장치 관리자를 연다(지정은 사람이: 드라이버 업데이트 → 직접 선택 → 디스크 있음 → `android_winusb.inf` → Android ADB Interface). `USB\VID_0000&PID_0002`("장치 설명자 요청 실패", 코드 43)만 보이면 드라이버가 아니라 연결 문제라 케이블·포트를 바꾸라고 안내한다. 맥은 드라이버가 필요 없다.
 - **빌드 확인.** 내비 빌드가 검증본(`eng.vmadmin.20260114.084130`, LOW `…084725`, 2024-02 `eng.vmadmin.20240205.105401` — 2026-11-03 같은 차종 실차에서 설치·값 확인)과 다르면 "값이 틀릴 수 있다" 고 묻고 진행.
-- **서명 충돌.** 예전에 다른 서명으로 깔린 앱이 있어 `INCONSISTENT_CERTIFICATES` 가 나면, 묻고 나서 지우고 다시 설치한다.
+- **서명 충돌.** 예전에 다른 서명으로 설치된 앱이 있어 `INCONSISTENT_CERTIFICATES` 가 나면, 묻고 나서 지우고 다시 설치한다.
 - **삭제.** 창의 [삭제] 또는 `files\삭제.cmd`(= `설치.cmd -Uninstall`)로 두 앱을 지운다. 이때는 APK 를 받지 않는다. '내 앱'이 ☆ 버튼을 계기판으로 돌려 놨으면(`persist.sys.key.custom` = `com.veloster.carplayhub.STAR_KEY`) 먼저 `service call com.hkmc.micom.mode 34 s16 com.mobis.intent.action.CUSTOM_SHORTCUT`으로 순정 "없음"으로 되돌리고 다시 읽어 확인한다.
 - **폴더 APK 확인.** 폴더 옆 APK 가 `PK` 로 시작하지 않으면(브라우저가 GitHub 페이지를 `.apk` 이름으로 저장한 경우) 무시하고 릴리스에서 받는다. 설치가 실패하면 adb 의 실패 이유를 화면에 같이 보여 준다.
 - **기록.** `%LOCALAPPDATA%\i30pd-installer\install_<시각>.log`(맥 `~/Library/Logs/i30pd-installer/`)에 adb 명령과 출력을 남긴다. 실패하면 문제를 알릴 때 이 파일을 함께 보내 달라고 안내하고 기록 폴더를 열어 준다.
@@ -178,7 +178,7 @@ APK에 없는 추가 글꼴 8종(`scripts/fontpack.py`, [`docs/FONTS.md`](../../
 4. Java 11+를 찾고(설치기 폴더의 `jre17` → PATH) 없으면 Eclipse Temurin 17 JRE를 해시 확인 후 받는다(Windows x64, macOS x64·arm64, 리눅스 x64·aarch64).
    도구(baksmali·smali·apksig·AOSP 테스트 키)는 해시 고정, 빌더 `i30pd-consent-fast.jar`는 공개 릴리스(정식, 없으면 test)에서 받는다.
 5. 빌더 실행 → push → `pm install -r` → `/data/app`·versionCode 18 확인. 받은 원본과 결과 APK는 성공·실패 모두 PC에서 지운다.
-- 되돌리기는 `adb uninstall com.android.systemui`(업데이트만 지움). `삭제`도 깔려 있으면 함께 되돌릴지 묻는다(`-Yes`면 되돌림).
+- 되돌리기는 `adb uninstall com.android.systemui`(업데이트만 지움). `삭제`도 설치돼 있으면 함께 되돌릴지 묻는다(`-Yes`면 되돌림).
 - 시험 인자: `-JavaPath <java>` `-ToolDir <도구 폴더>`(맥·리눅스 `--java` `--tool-dir`). `test/run.sh`는 `BOOT_CAP`(실제 원본 캡처)·`BOOT_TOOLS`·`BOOT_JAVA`가 있으면 설치·이미 설치·삭제 시 되돌림·모르는 빌드·되돌리기를 시험한다.
 
 ## 배포 (관리자)
