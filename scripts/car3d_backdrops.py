@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paint the 내 차 screen's four 360-degree backdrops (MIT, procedural - no photos or third-party art).
+"""Paint the 내 차 screen's seven 360-degree backdrops (four, then three day ones) (MIT, procedural - no photos or third-party art).
 
     python3 scripts/car3d_backdrops.py [--out apps/dashboard/assets/car3d] [--preview DIR]
 
@@ -320,6 +320,130 @@ def night_road(rng):
     return np.clip(img, 0, 1.5)
 
 
+# ---- day scenes (owner 12-11: 낮 배경) -------------------------------------------------------------------------------
+def day_sky(rng, top=(0.16, 0.36, 0.72), mid=(0.42, 0.62, 0.90), hor=(0.80, 0.88, 0.96), sun_az=-140.0, sun_el=48.0):
+    """Clear blue sky: deep overhead, pale at the horizon, brighter around the sun."""
+    img = gradient([(64, top), (30, mid), (6, hor), (0, hor), (-16, hor)])
+    near_sun = np.exp(-(np.hypot(az_diff(AZ, sun_az), EL - sun_el) / 45.0) ** 2)
+    img = mix(img, np.asarray([0.95, 0.97, 1.0]), near_sun * 0.55)
+    return img
+
+
+def cumulus(rng, img, base_el=8, top_el=40, amount=0.6, sun_az=-140.0):
+    """Puffy clouds: thresholded fbm, sunlit tops, grey-blue undersides."""
+    n = fbm(rng, 10, 6, 6)
+    band = smooth(base_el, base_el + 6, EL) * smooth(top_el, top_el - 10, EL)
+    cover = smooth(1 - amount * 0.6, 1 - amount * 0.6 + 0.14, n) * band
+    shade = np.clip(0.55 + 0.45 * smooth(base_el, top_el, EL) + 0.25 * np.exp(-(az_diff(AZ, sun_az) / 70.0) ** 2), 0, 1)
+    cloud = mix(np.asarray([0.62, 0.68, 0.78]), np.asarray([1.0, 1.0, 0.99]), shade * (0.6 + 0.4 * n))
+    return mix(img, cloud, cover * 0.92)
+
+
+def sun_disc(img, az, el):
+    glow(img, az, el, (1.0, 0.98, 0.92), 10, 0.35)
+    d = np.hypot(az_diff(AZ, az) * math.cos(math.radians(el)), EL - el)
+    return mix(img, np.asarray([1.0, 1.0, 0.97]), smooth(2.2, 1.7, d))
+
+
+def hills(rng, img, layers):
+    """Ranges from far (hazy) to near: (cells, base elevation, amplitude, colour)."""
+    for cells, base, amp, col in layers:
+        ridge = base + amp * ridge_line(rng, cells) ** 1.3
+        m = smooth(0.12, -0.12, EL - ridge[None, :])
+        tone = np.asarray(col) * (0.9 + 0.2 * fbm(rng, 40, 10, 3))[..., None]
+        img = mix(img, tone, m)
+    return img
+
+
+def day_road(rng):
+    """맑은 낮: blue sky with fair-weather clouds, green hills, tree line and a road along the car's axis."""
+    sun_az, sun_el = -140.0, 48.0
+    img = day_sky(rng, sun_az=sun_az, sun_el=sun_el)
+    img = cumulus(rng, img, 7, 36, 0.8, sun_az)
+    img = sun_disc(img, sun_az, sun_el)
+    img = hills(rng, img, ((4, 1.0, 9.0, (0.56, 0.66, 0.76)), (7, 0.3, 5.0, (0.32, 0.46, 0.38)),
+                           (23, 0.0, 2.0, (0.12, 0.24, 0.12))))
+    # fields up to the horizon; the road runs to the two vanishing points (azimuth 0 and 180)
+    ground = smooth(0.05, -0.05, EL)
+    field = np.asarray([0.34, 0.44, 0.22]) * (0.85 + 0.3 * fbm(rng, 60, 12, 4))[..., None]
+    img = mix(img, field, ground)
+    for vp in (0.0, 180.0):
+        w = np.clip(-EL, 0, 16) * 2.2 + 0.4
+        road = smooth(0.5, -0.5, np.abs(az_diff(AZ, vp)) - w) * ground
+        img = mix(img, np.asarray([0.24, 0.245, 0.25]), road)
+    return np.clip(img, 0, 1.2)
+
+def circuit(rng):
+    """낮 서킷: grandstand and pit building behind, red/white kerbs, tyre walls, blue sky."""
+    sun_az, sun_el = -60.0, 52.0
+    img = day_sky(rng, sun_az=sun_az, sun_el=sun_el)
+    img = cumulus(rng, img, 10, 38, 0.45, sun_az)
+    img = sun_disc(img, sun_az, sun_el)
+    img = hills(rng, img, ((6, 0.4, 3.5, (0.50, 0.60, 0.68)), (19, 0.0, 1.4, (0.16, 0.30, 0.16))))
+    ground = smooth(0.05, -0.05, EL)
+    grass = np.asarray([0.30, 0.48, 0.20]) * (0.9 + 0.15 * fbm(rng, 90, 16, 3))[..., None]
+    img = mix(img, grass, ground)
+    # the track itself: a wide band along the car's axis
+    track = smooth(0.4, -0.4, np.abs(np.abs(az_diff(AZ, 90)) - 90) - (np.clip(-EL, 0, 16) * 4.0 + 1.2)) * ground
+    img = mix(img, np.asarray([0.22, 0.225, 0.23]), track)
+    # grandstand behind on the left: rows of seats, roof on posts
+    gs = rect_mask(-175, -95, 0.0, 5.0, 1.0)
+    rows = (((EL * 3.0) % 1.0) < 0.5)
+    seats = np.where(rows[..., None], np.asarray([0.10, 0.32, 0.62]), np.asarray([0.55, 0.57, 0.60]))
+    people = (rng.random((H, W)) < 0.25) & ~rows
+    seats = np.where(people[..., None], np.asarray([0.75, 0.55, 0.45]), seats)
+    img = mix(img, seats, gs)
+    img = mix(img, np.asarray([0.88, 0.89, 0.90]), rect_mask(-177, -93, 5.0, 6.2, 0.8))        # roof
+    img = mix(img, np.asarray([0.30, 0.30, 0.32]), rect_mask(-177, -93, 4.8, 5.0, 0.5))
+    for az in range(-170, -95, 15):
+        img = mix(img, np.asarray([0.75, 0.76, 0.78]), rect_mask(az - 0.3, az + 0.3, 0, 5, 0.5))
+    # pit building on the right with a sponsor-free stripe and garage doors
+    pit = rect_mask(60, 150, 0.0, 4.0, 0.8)
+    img = mix(img, np.asarray([0.90, 0.91, 0.92]), pit)
+    img = mix(img, np.asarray([0.85, 0.12, 0.14]), rect_mask(60, 150, 3.0, 3.5, 0.6))
+    doors = (((AZ - 60) % 6.0) < 4.5) & (EL < 2.4) & (EL > 0.0)
+    img = mix(img, np.asarray([0.25, 0.27, 0.30]), pit * doors)
+    img = mix(img, np.asarray([0.72, 0.85, 0.95]), rect_mask(60, 150, 4.0, 5.0, 0.6) * 0.8)    # glass control floor
+    # red/white kerbs and tyre walls at the trackside
+    for vp in (0.0, 180.0):
+        for side in (-1, 1):
+            k_az = vp + side * 4.5
+            kerb = smooth(0.8, 0.0, np.abs(az_diff(AZ, k_az + side * np.clip(-EL, 0, 16) * 3.2))) * ground
+            stripe = ((np.abs(EL) * 3) % 1.0) < 0.5
+            img = mix(img, np.where(stripe[..., None], np.asarray([0.85, 0.10, 0.10]), np.asarray([0.95, 0.95, 0.95])), kerb)
+    for az0, az1 in ((-80, -20), (20, 55), (155, 178)):
+        wall = rect_mask(az0, az1, 0.0, 1.4, 0.5)
+        tyres = ((AZ % 1.2) < 1.0)
+        img = mix(img, np.where(tyres[..., None], np.asarray([0.06, 0.06, 0.07]), np.asarray([0.85, 0.85, 0.85])), wall)
+        img = mix(img, np.asarray([0.95, 0.95, 0.95]), rect_mask(az0, az1, 1.4, 1.8, 0.4))
+    return np.clip(img, 0, 1.2)
+
+def overcast(rng):
+    """흐린 낮: soft even light, layered grey clouds, a hazy city skyline, wet-ish grey ground."""
+    img = gradient([(64, (0.52, 0.55, 0.60)), (25, (0.66, 0.69, 0.73)), (4, (0.78, 0.80, 0.82)),
+                    (0, (0.74, 0.76, 0.78)), (-16, (0.40, 0.41, 0.43))])
+    n = fbm(rng, 6, 10, 6)
+    img *= (0.88 + 0.22 * n)[..., None]
+    # skyline in haze: far towers paler
+    for layer, (hmin, hmax, col) in enumerate(((1.0, 7.0, (0.62, 0.65, 0.69)), (0.8, 4.5, (0.42, 0.45, 0.49)))):
+        heights = np.zeros(W); x = 0
+        while x < W:
+            w = int(rng.integers(12, 50)); hgt = hmin + (hmax - hmin) * rng.random() ** 1.6
+            hgt *= 0.6 + 0.8 * math.exp(-((az_diff((x / W - 0.5) * 360, 120)) / 70) ** 2)
+            heights[x:x + w] = hgt; x += w + int(rng.integers(0, 6))
+        m = (EL < heights[None, :]) & (EL > 0)
+        img[m] = np.asarray(col)
+        if layer:   # window bands on the near layer
+            win = m & (((EL * 4) % 1.0) < 0.35) & ((np.arange(W) % 4 < 3)[None, :])
+            img[win] = np.asarray(col) * 0.8
+    ground = smooth(0.05, -0.05, EL)
+    img = mix(img, np.asarray([0.36, 0.37, 0.39]) * (0.9 + 0.15 * fbm(rng, 70, 14, 3))[..., None], ground)
+    return np.clip(img, 0, 1.2)
+
+
+DAY_SCENES = [("bg_day_road", day_road, 61), ("bg_day_circuit", circuit, 73), ("bg_day_overcast", overcast, 79)]
+
+
 SCENES = [("bg_studio", studio, 11), ("bg_sunset", sunset, 23), ("bg_garage", garage, 37), ("bg_night", night_road, 51)]
 
 
@@ -329,7 +453,7 @@ def main():
     ap.add_argument('--only', help='one scene name, e.g. bg_sunset')
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    for name, fn, seed in SCENES:
+    for name, fn, seed in SCENES + DAY_SCENES:
         if args.only and args.only != name:
             continue
         img = fn(np.random.default_rng(seed))

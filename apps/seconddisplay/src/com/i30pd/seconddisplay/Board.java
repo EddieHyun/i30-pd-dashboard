@@ -190,7 +190,7 @@ final class Board extends View {
     }
     private void paint(Canvas c,int w,int h){
         long now=SystemClock.uptimeMillis();
-        if(now-rateAt>=1000){rate=a.lines-lastLines;lastLines=a.lines;rateAt=now;gaps[2]=gaps[1];gaps[1]=gaps[0];gaps[0]=Math.max(a.maxGap,a.lastAt>0?now-a.lastAt:0);a.maxGap=0;a.night(a.night());}
+        if(now-rateAt>=1000){rate=a.lines-lastLines;lastLines=a.lines;rateAt=now;gaps[2]=gaps[1];gaps[1]=gaps[0];gaps[0]=Math.max(a.maxGap,a.lastAt>0?now-a.lastAt:0);a.maxGap=0;a.night(a.night());if(car!=null)car.night=night;}
         insets();barPx=com.veloster.vehicle.PhoneBar.px(w,h,dp,safe[1]);Pages.Page pg=a.current();float b=bar();
         boolean gone=away(pg);   // owner 12-09: every page of the car's values, away: grey + 연결 끊김 (was the taxi meter only)
         if(gone)c.saveLayer(null,greyPaint);
@@ -416,7 +416,7 @@ final class Board extends View {
         Pages.Page pg=a.current();boolean page=pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D,want=carWanted();
         if(!(getParent() instanceof android.widget.FrameLayout))return;android.widget.FrameLayout root=(android.widget.FrameLayout)getParent();
         if(want){
-            if(car==null){car=new com.veloster.car3d.PhoneCar(getContext(),a.remote.model,a.aa());root.addView(car.view(),new android.widget.FrameLayout.LayoutParams(-1,-1));}
+            if(car==null){car=new com.veloster.car3d.PhoneCar(getContext(),a.remote.model,a.aa());car.night=night;root.addView(car.view(),new android.widget.FrameLayout.LayoutParams(-1,-1));}
             android.widget.FrameLayout.LayoutParams lp=(android.widget.FrameLayout.LayoutParams)car.view().getLayoutParams();
             carTop=Math.round(bar());if(lp.topMargin!=carTop){lp.topMargin=carTop;car.view().setLayoutParams(lp);}
             car.view().setVisibility(VISIBLE);car.start();

@@ -42,8 +42,11 @@ public final class PhoneCar {
             }
             public boolean plateButton() { return false; }
             public void plate(Runnable after) { }
+            public boolean night() { return night; }
         }, samples);
     }
+    /** The app's day / night (MainActivity.night: 설정's 낮/밤, the car's lamps, the clock), set by the board each second. */
+    public volatile boolean night;
     public View view() { return view; }
     public void start() { if (running) return; running = true; view.resume(); }
     public void stop() { if (!running) return; running = false; view.pause(); view.clearTests(); }

@@ -257,6 +257,12 @@ public class Car3DTest {
             check(im != null && im.getWidth() == 2048 && im.getHeight() == 512, "backdrop panorama " + f);
         }
         check(com.veloster.car3d.CarScene.valid(9) == 0 && com.veloster.car3d.CarScene.valid(3) == 3, "stored scene clamped");
+        {   // 자동 (owner 12-11): 맑은 낮 by day, 야간 도로 by night; a stored backdrop stays as it is
+            int auto = com.veloster.car3d.CarScene.choice(com.veloster.car3d.CarScene.AUTO);
+            check(auto == com.veloster.car3d.CarScene.AUTO && com.veloster.car3d.CarScene.choice(-5) == 0, "stored choice: auto kept, junk clamped");
+            check(com.veloster.car3d.CarScene.shown(auto, false) == com.veloster.car3d.CarScene.DAY_ROAD && com.veloster.car3d.CarScene.shown(auto, true) == com.veloster.car3d.CarScene.NIGHT_ROAD, "auto: day road by day, night road by night");
+            check(com.veloster.car3d.CarScene.shown(1, true) == 1 && com.veloster.car3d.CarScene.shown(6, false) == 6, "a picked backdrop ignores day / night");
+        }
         {   // reflection cube map: each face looks the panorama up where GL's cube table points (R = column, G = row)
             int pw = 256, ph = 128, n = 64; int[] pano = new int[pw * ph];
             for (int y = 0; y < ph; y++) for (int x = 0; x < pw; x++) pano[y * pw + x] = 0xff000000 | x << 16 | y << 8;

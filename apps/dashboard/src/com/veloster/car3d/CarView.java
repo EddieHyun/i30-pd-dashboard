@@ -50,6 +50,8 @@ final class CarView extends FrameLayout implements Runnable {
         boolean plateButton();
         /** The 넓은 번호판 dialog; after runs on the UI thread once saved. */
         void plate(Runnable after);
+        /** The car's day / night for the backdrop 자동 (CarScene.AUTO); asked about once a second on the UI thread. */
+        boolean night();
     }
     private final Host host;
     private final DriveSignals signals;
@@ -74,7 +76,8 @@ final class CarView extends FrameLayout implements Runnable {
     private boolean menuDrawn;
     private Bitmap strip;
     private int stripVersion = -1;
-    private int scene;
+    private int scene, choice;   // the backdrop shown; the stored choice (a backdrop or CarScene.AUTO)
+    private long autoAt;
     // camera and its fling
     private float yaw, pitch, dist, yawVel, pitchVel;
     private float lastX, lastY, pinchStart, distStart, downX, downY;
@@ -94,7 +97,8 @@ final class CarView extends FrameLayout implements Runnable {
         catch (ClassCastException e) { yaw = DEFAULT_YAW; pitch = DEFAULT_PITCH; dist = DEFAULT_DIST; }
         applyPaint();
         int sc; try { sc = prefs.getInt("scene", CarScene.STUDIO); } catch (ClassCastException e) { sc = CarScene.STUDIO; }
-        scene = CarScene.valid(sc);
+        choice = CarScene.choice(sc);
+        scene = CarScene.shown(choice, choice == CarScene.AUTO && host.night());
         renderer.setScene(scene);
         loadBackdrop(context.getApplicationContext(), scene);
         renderer.setCamera(yaw, pitch, dist);
@@ -244,6 +248,11 @@ final class CarView extends FrameLayout implements Runnable {
         float dt = lastFrame == Long.MIN_VALUE ? 0 : Math.min(0.25f, (now - lastFrame) / 1000f);
         lastFrame = now;
         signals.snapshot(now, snap);
+        if (choice == CarScene.AUTO && now - autoAt >= 1000) {   // 자동: the day or the night backdrop, as the car's day / night turns
+            autoAt = now;
+            int s = CarScene.shown(choice, host.night());
+            if (s != scene) { scene = s; loadBackdrop(getContext().getApplicationContext(), s); }
+        }
         float[] g = host.g();   // the dashboard's own G sensor feed (OEM listener); the phone: the car's values
         gLong = g[0]; gLat = g[1];
         state.update(feedAvailable ? snap : null, g[0], g[1], tests, now);
@@ -324,6 +333,7 @@ final class CarView extends FrameLayout implements Runnable {
     /** 번호판 button, under 배경. */
     private static final float PLATE_T = 56;
     private static final float PAL_T = 58, PAL_ROW = 44;
+    private static final int ROWS = CarScene.COUNT + 1;   // the 배경 list: 자동, then the backdrops
     private static float paletteRow(int i) { return PAL_T + 6 + i * PAL_ROW; }
     private static final float VIEW_L = 520, VIEW_T = 10, VIEW_W = 50, VIEW_H = 40, SWATCH_X = 762, SWATCH_Y = 30, SWATCH_R = 18;
 
@@ -402,22 +412,27 @@ final class CarView extends FrameLayout implements Runnable {
 
         /** The backdrops in a list under the 배경 button. */
         private void scenes(Canvas c) {
-            r.set(BGL_L, PAL_T, BGL_R, PAL_T + 12 + CarScene.COUNT * PAL_ROW);
+            r.set(BGL_L, PAL_T, BGL_R, PAL_T + 12 + ROWS * PAL_ROW);
             p.setColor(0xf0101620); c.drawRoundRect(r, 12, 12, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f); p.setColor(EDGE); c.drawRoundRect(r, 12, 12, p); p.setStyle(Paint.Style.FILL);
-            for (int i = 0; i < CarScene.COUNT; i++) {
+            for (int i = 0; i < ROWS; i++) {   // row 0: 자동, then the backdrops
                 float top = paletteRow(i), cy = top + PAL_ROW / 2;
-                if (i == scene) {
+                if (i == (choice == CarScene.AUTO ? 0 : choice + 1)) {
                     r.set(BGL_L + 6, top + 2, BGL_R - 6, top + PAL_ROW - 2);
                     p.setColor(0x334aa3ff); c.drawRoundRect(r, 9, 9, p);
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(BLUE); c.drawRoundRect(r, 9, 9, p); p.setStyle(Paint.Style.FILL);
                 }
-                float[] top3 = CarScene.SKY_TOP[i], hor = CarScene.SKY_HORIZON[i], fl = CarScene.FLOOR[i];   // a small sky / floor swatch
-                r.set(BGL_L + 16, cy - 13, BGL_L + 44, cy); p.setColor(rgb(top3)); c.drawRect(r, p);
-                r.set(BGL_L + 16, cy - 4, BGL_L + 44, cy + 2); p.setColor(rgb(hor)); c.drawRect(r, p);
-                r.set(BGL_L + 16, cy + 2, BGL_L + 44, cy + 13); p.setColor(rgb(fl)); c.drawRect(r, p);
-                text(c, UiText.t(CarScene.NAMES[i]), BGL_L + 56, cy + 6, 16, WHITE, Paint.Align.LEFT);
+                if (i == 0) { swatch(c, CarScene.DAY_ROAD, BGL_L + 16, BGL_L + 30, cy); swatch(c, CarScene.NIGHT_ROAD, BGL_L + 30, BGL_L + 44, cy); }   // half day, half night
+                else swatch(c, i - 1, BGL_L + 16, BGL_L + 44, cy);
+                text(c, UiText.t(i == 0 ? "자동 (낮·밤)" : CarScene.NAMES[i - 1]), BGL_L + 56, cy + 6, 16, WHITE, Paint.Align.LEFT);
             }
+        }
+
+        /** A small sky / horizon / floor swatch of backdrop sc. */
+        private void swatch(Canvas c, int sc, float l, float rt, float cy) {
+            r.set(l, cy - 13, rt, cy); p.setColor(rgb(CarScene.SKY_TOP[sc])); c.drawRect(r, p);
+            r.set(l, cy - 4, rt, cy + 2); p.setColor(rgb(CarScene.SKY_HORIZON[sc])); c.drawRect(r, p);
+            r.set(l, cy + 2, rt, cy + 13); p.setColor(rgb(CarScene.FLOOR[sc])); c.drawRect(r, p);
         }
 
         private int rgb(float[] c) { return 0xff000000 | Math.round(Math.min(1f, c[0]) * 255) << 16 | Math.round(Math.min(1f, c[1]) * 255) << 8 | Math.round(Math.min(1f, c[2]) * 255); }
@@ -557,7 +572,7 @@ final class CarView extends FrameLayout implements Runnable {
     private boolean onControl(float xc, float yc) {
         float yl = yc - topShift(), x = xc - lay.rx, y = yl - lay.ry;   // x, y: among the top-right buttons
         if (chipsShown && yc - lay.by >= openY(0) - 4) return true;
-        if (sceneOpen && x >= BGL_L && x <= BGL_R && y >= PAL_T && y <= PAL_T + 12 + CarScene.COUNT * PAL_ROW) return true;
+        if (sceneOpen && x >= BGL_L && x <= BGL_R && y >= PAL_T && y <= PAL_T + 12 + ROWS * PAL_ROW) return true;
         if (x >= BG_X - 4 && x <= BG_X + BG_W + 4 && y >= PLATE_T - 4 && y <= PLATE_T + VIEW_H + 4) return true;
         return yl <= VIEW_T + VIEW_H + 4 && xc <= BACK_L + BACK_W + 4 || (lay.ry == 0 || y >= VIEW_T - 4) && y <= VIEW_T + VIEW_H + 4 && x >= BG_X - 4;
     }
@@ -570,17 +585,18 @@ final class CarView extends FrameLayout implements Runnable {
         float x = xc - lay.rx, y = yl - lay.ry;   // among the top-right buttons (hudLayout)
         if (sceneOpen) {   // pick a backdrop, or tap anywhere else to close the list
             sceneOpen = false;
-            if (x >= BGL_L && x <= BGL_R) for (int i = 0; i < CarScene.COUNT; i++) {
+            if (x >= BGL_L && x <= BGL_R) for (int i = 0; i < ROWS; i++) {
                 float top = paletteRow(i);
                 if (y >= top && y < top + PAL_ROW) {
-                    scene = i; loadBackdrop(getContext().getApplicationContext(), i);
-                    prefs.edit().putInt("scene", i).apply();
+                    choice = i == 0 ? CarScene.AUTO : i - 1; autoAt = now;
+                    scene = CarScene.shown(choice, choice == CarScene.AUTO && host.night()); loadBackdrop(getContext().getApplicationContext(), scene);
+                    prefs.edit().putInt("scene", choice).apply();
                     gl.requestRender();
                     return;
                 }
             }
             if (x >= BG_X && x <= BG_X + BG_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) return;
-            if (x >= BGL_L && x <= BGL_R && y >= PAL_T && y <= PAL_T + 12 + CarScene.COUNT * PAL_ROW) return;
+            if (x >= BGL_L && x <= BGL_R && y >= PAL_T && y <= PAL_T + 12 + ROWS * PAL_ROW) return;
             return;
         }
         if (x >= BG_X && x <= BG_X + BG_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) { sceneOpen = true; return; }

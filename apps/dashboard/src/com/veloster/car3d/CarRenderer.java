@@ -632,7 +632,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         " else if(uScene<1.5){ f*=0.85+0.15*fract(sin(dot(floor(p*3.0),vec2(12.9898,78.233)))*43758.5453); }\n" +                 // sunset: worn asphalt
         " else if(uScene<2.5){ vec2 q=abs(fract(p*0.5)-0.5); f*=1.0-0.2*(1.0-smoothstep(0.485,0.495,max(q.x,q.y)));\n" +         // garage: concrete slabs
         "   float bay=(line(p.x,1.45,0.1)+line(p.x,-1.45,0.1))*step(abs(p.y),2.8); f=mix(f,vec3(0.85,0.7,0.1),0.8*bay); refl*=1.0-bay; }\n" +
-        " else { float dash=step(0.55,fract((p.y+uRoad)/6.0));\n" +                                                             // night road: lane marks scroll with speed
+        " else { float dash=step(0.55,fract((p.y+uRoad)/6.0));\n" +                                                             // night road and the day ones: lane marks scroll with speed
         "   float paint=0.85*dash*(line(p.x,1.85,0.12)+line(p.x,-1.85,0.12))+0.8*(line(p.x,5.6,0.15)+line(p.x,-5.6,0.15));\n" +
         "   f=mix(f,vec3(0.7,0.7,0.66),paint); refl*=(1.0-0.7*paint)*(0.75+0.5*fract(sin(dot(floor(p*1.7),vec2(7.1,3.7)))*9631.7)); }\n" +   // puddles
         " vec3 vd=normalize(vec3(p.x,0.0,p.y)-uEye);\n" +

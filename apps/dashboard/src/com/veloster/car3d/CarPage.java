@@ -18,6 +18,13 @@ public final class CarPage {
             public float[] g() { return com.veloster.vehicle.VehicleDash.gSensor(); }
             public boolean plateButton() { return true; }
             public void plate(Runnable after) { com.veloster.vehicle.VehicleDash.plateDialog(ctx, true, after); }
+            /** The floating window's day / night (stock screen mode and illumination, the headlamps, the clock), judged here
+             *  too: the floating window may be off. From the engine's published samples, as the screens read them. */
+            public boolean night() {
+                com.veloster.vehicle.CarEngine.CarState st = com.veloster.vehicle.CarEngine.state;
+                com.veloster.vehicle.FloatPanel.dayNight(st != null ? st.samples : null, android.os.SystemClock.elapsedRealtime());
+                return com.veloster.vehicle.DayNight.HOLD.night;
+            }
         });
         view.setExit(onExit);
     }
