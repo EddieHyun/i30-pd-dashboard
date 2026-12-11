@@ -152,7 +152,7 @@ final class TaxiCluster extends ClusterKit {
         blit(c,horseBmp[hf],0,0,108,63,46,176,154,239);
         String shown=String.valueOf(total);while(shown.length()<5)shown=" "+shown;
         seg7(c,shown,452,160,90,RED,RED_OFF,false);
-        bold(c,t("원"),494,252,22,WON,Paint.Align.RIGHT);
+        fitText(c,t("원"),494,252,22,40,WON,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);   // "won" ran into the last digit
         boolean slowNow=!Float.isNaN(v)&&v<=15;
         text(c,waitStop?t("멈추면 다음 운행 준비"):!hired?t("움직이면 자동 시작 · 버튼으로 바로 시작"):slowNow?Fmt.f(t("시간 요금 · %d초당 100원"),tariff.stepS):Fmt.f(t("다음 100원까지 %.0f m"),Math.ceil(fare.toNext())),46,280,12,HINT,Paint.Align.LEFT,Typeface.DEFAULT);
         fill(c,290,272,490,280,RED_OFF);fill(c,290,272,290+200*fare.progress(),280,RED);
@@ -163,8 +163,8 @@ final class TaxiCluster extends ClusterKit {
         // one button, labelled by state: start (vacant), end (hired), or a note while an ended trip still rolls
         // A raised meter key: dark recess, shadow lip, face, a highlight along the top edge, and a lamp in the state's colour.
         key(c,34,386,268,452,hired?t("운행 종료 · 버튼"):waitStop?t("정차 후 다음 운행"):t("운행 시작"),26,hired?KEY_RED:waitStop?KEY_GREY:KEY_GREEN,0);
-        text(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),282,414,13,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
-        text(c,words()[1],282,438,13,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
+        fitText(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),282,414,13,226,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
+        fitText(c,words()[1],282,438,13,226,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);   // English ran under the radio panel
         if(ended)receipt(c,total,v);else radio(c);
     }
     /** One readout cell of the meter (주행 거리 · 시간 · 저속 시간): the tinted box, the label, the seven-segment value
@@ -210,7 +210,7 @@ final class TaxiCluster extends ClusterKit {
         }
         // volume and tune knobs
         for(float x:new float[]{l+66,rr-66}){ring(c,x,tp+306,26,3,0xff3a3a40);dot(c,x,tp+306,20,0xff232326);dot(c,x,tp+290,3,0xff8a8a90);}
-        text(c,t("운행 마치면 영수증"),(l+rr)/2,b-20,12,0xff5a5a60,Paint.Align.CENTER,Typeface.DEFAULT);
+        fitText(c,t("운행 마치면 영수증"),(l+rr)/2,b-20,12,rr-l-24,0xff5a5a60,Paint.Align.CENTER,Typeface.DEFAULT);
     }
     /** Up to two lines that fit maxW at this size, breaking anywhere (titles may have no spaces); the rest becomes …. */
     private String[] wrap(String s,float size,float maxW){
