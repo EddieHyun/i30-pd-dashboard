@@ -1370,7 +1370,7 @@ public final class MainActivity extends Activity {
     /** Every value: the ones coming in first (with their value now), then the rest, then 기타 값. */
     void pickValue(final Text k){
         Map<String,Double> v=values;final List<String> keys=new ArrayList<String>();List<String> shown=new ArrayList<String>();
-        for(int pass=0;pass<2;pass++)for(int i=0;i<Telemetry.LABELS.length;i++){String s=Telemetry.LABELS[i];Double d=v.get(s);
+        for(int pass=0;pass<2;pass++)for(int i=0;i<Telemetry.LABELS.length;i++){if(i==Telemetry.OIL_ECU)continue;String s=Telemetry.LABELS[i];Double d=v.get(s);   // 82: the same as 유온 (1)
             if((pass==0)!=(d!=null))continue;keys.add(s);shown.add(s+": "+(d!=null?Board.text(i,d)+" "+Telemetry.UNITS[i]:"—"));}
         for(String s:remote.unknown){keys.add(s);Double d=v.get(s);shown.add("기타 · "+s+(d!=null?"  = "+Board.fmt(d):""));}
         dlg("값 선택").setItems(shown.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.done(keys.get(w));}}).show();

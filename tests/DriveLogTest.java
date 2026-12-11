@@ -91,6 +91,11 @@ public final class DriveLogTest {
     private static double kmh(String line){Frame f=new Frame();f.feed(DemoDrive.labels());f.feed(line);return f.values.get("차량 속도");}
     static void demo(){
         Frame f=new Frame();f.feed(DemoDrive.labels());check(f.labels().length==com.veloster.vehicle.Telemetry.LABELS.length,"labels");
+        {String[] L=com.veloster.vehicle.Telemetry.LABELS;StringBuilder s=new StringBuilder("{\"seq\":1,\"v\":[");for(int i=0;i<L.length;i++)s.append(i>0?",":"").append(i==82?"91.0":"null");
+         Frame o=new Frame();String wire=com.veloster.vehicle.CarOutlet.labels();o.feed(wire);o.feed(s.append("]}").toString());   // slot 82's key from before: still sent, read back as 82
+         check(wire.contains("\""+com.veloster.vehicle.Telemetry.OIL_ECU_KEY_V1+"\"")&&!wire.contains("\""+L[82]+"\"")&&o.values.get(L[82])==91.0,"oil 82: the old key on the wire, slot 82 on the phone");
+         check(com.veloster.vehicle.Telemetry.pick(82)==1&&com.i30pd.seconddisplay.Pages.validValue(82)==1&&com.i30pd.seconddisplay.Pages.SPARE[0]==1
+             &&!com.veloster.vehicle.Tiles.available(82,com.veloster.vehicle.VehicleProfile.PETROL_DCT)&&!L[82].contains("후보"),"82 picked before reads as 유온 (1), no 후보 shown");}
         DemoDrive d=new DemoDrive();double max=0,maxRpm=0;boolean stopped=false;
         for(int i=0;i<2400;i++){check(f.feed(d.line(i*0.1)),"a state line at "+i);double v=f.values.get("차량 속도");max=Math.max(max,v);maxRpm=Math.max(maxRpm,f.values.get("엔진 회전수"));if(i>1300&&i<1400&&v==0)stopped=true;}
         check(max>100&&maxRpm>5000&&stopped,"the demo drives, revs and stops: "+max+" "+maxRpm);

@@ -102,8 +102,10 @@ public final class Pages {
     /** A card's value and a gauge's look as drawn (cols: the grid's columns, for the default look). */
     public static int cardValue(Page p,int i){int v=i<p.vals.length?p.vals[i]:-1;return v>=0?v:p.screen==ClusterPicker.GRAPHS?graphDefault(i):gaugeDefault(i);}
     public static int cardLook(Page p,int i,int cols){int v=i<p.looks.length?p.looks[i]:-1;return v>=0?v:i<cols?0:2;}
+    /** A saved value's label as a Telemetry index (-1 none): slot 82's key from before is the oil slot 1. */
+    static int valueOf(String s){return com.veloster.vehicle.Telemetry.OIL_ECU_KEY_V1.equals(s)?1:java.util.Arrays.asList(com.veloster.vehicle.Telemetry.LABELS).indexOf(s);}
     /** A picked value: a Telemetry index the cards can show, else -1 (the default). */
-    public static int validValue(int s){return s>=0&&s<com.veloster.vehicle.Telemetry.LABELS.length&&!com.veloster.vehicle.Telemetry.noSource(s)?s:-1;}
+    public static int validValue(int s){s=com.veloster.vehicle.Telemetry.pick(s);return s>=0&&s<com.veloster.vehicle.Telemetry.LABELS.length&&!com.veloster.vehicle.Telemetry.noSource(s)?s:-1;}
     /** The car screen under its header (y 52 on: the header's tabs, clock and buttons are the car's, the phone has its own
      *  상단바), one piece: what a page without its own placement shows. Until 0.34 it was the screen from y 0, and every such
      *  page (람다, RPM, ☷'s 다른 화면) showed the car's header under the phone's (owner 2026-12-09). */
@@ -166,7 +168,7 @@ public final class Pages {
         return out;
     }
     /** What the spare bands show, in order, a layout's own values skipped: values the dashboard screens mostly leave out. */
-    public static final int[] SPARE={com.veloster.vehicle.Telemetry.OIL_ECU,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.ENGINE_LOAD,
+    public static final int[] SPARE={1,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.ENGINE_LOAD,
         com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.CAT_TEMP,com.veloster.vehicle.Telemetry.YAW,
         com.veloster.vehicle.Telemetry.FUEL_RATE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.THROTTLE_POS,
         com.veloster.vehicle.Telemetry.INTAKE,2,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.SPARK,
@@ -466,7 +468,7 @@ public final class Pages {
                 if(p.screen==ClusterPicker.TAXI&&java.util.Arrays.deepEquals(p.rows,TAXI_OLD))p.rows=landRows(ClusterPicker.TAXI);}   // saved before the one cut line
             if(cards(p)){p.dense=Boolean.TRUE.equals(m.get("dense"));p.window=num(m.get("window"),60000)==300000?300000:60000;
                 if(m.get("vals") instanceof List){List<Object> l=(List<Object>)m.get("vals");
-                    for(int k=0;k<l.size()&&k<MAX_GAUGES;k++)p.vals[k]=validValue(java.util.Arrays.asList(com.veloster.vehicle.Telemetry.LABELS).indexOf(str(l.get(k))));}
+                    for(int k=0;k<l.size()&&k<MAX_GAUGES;k++)p.vals[k]=validValue(valueOf(str(l.get(k))));}
                 if(m.get("looks") instanceof List){List<Object> l=(List<Object>)m.get("looks");
                     for(int k=0;k<l.size()&&k<MAX_GAUGES;k++){int v=num(l.get(k),-1);p.looks[k]=v>=0&&v<=2?v:-1;}}}
             if(p.type==FREE&&m.get("tiles") instanceof List)for(Object e:(List<Object>)m.get("tiles")){if(!(e instanceof Map))continue;Map<String,Object> tm=(Map<String,Object>)e;Tile x=new Tile();

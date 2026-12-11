@@ -70,8 +70,8 @@ public final class DriveLog {
     /** The finished drives, newest first (a new list on each change: the screen reads it without the lock). */
     public volatile List<Trip> trips=new ArrayList<Trip>();
     /** The drive under way (null between drives). */
-    /** The ECU's oil temperature where the car sends it, else the sensor's (a 1.4 / 1.6 without one: none). */
-    static double oil(Map<String,Double> v){double o=val(v,"유온 (ECU 후보)");return Double.isNaN(o)?val(v,"유온"):o;}
+    /** The oil temperature (on a PD the engine ECU's, settled 2026-11-24), else slot 82's (a car before it filled 1 too). */
+    static double oil(Map<String,Double> v){double o=val(v,"유온");return Double.isNaN(o)?val(v,com.veloster.vehicle.Telemetry.LABELS[com.veloster.vehicle.Telemetry.OIL_ECU]):o;}
     private Trip cur;private SmoothCombo sc;
     private long lastAt,onAt,savedAt;private double odo0=Double.NaN,odo1=Double.NaN;
     private final List<double[]> pts=new ArrayList<double[]>();   // per bucket: speed sum, count, rpm sum, count

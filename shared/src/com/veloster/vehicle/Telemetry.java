@@ -21,9 +21,17 @@ public final class Telemetry {
     public static final int DCT_LIFE_A_ODD=74,DCT_LIFE_A_EVEN=75,DCT_LIFE_B_ODD=76,DCT_LIFE_B_EVEN=77;
     /** tm_hscan_service (telematics, read only): engine warning lamp and the run / idle / drive seconds since start. */
     public static final int MIL=78,ENGINE_RUNTIME=79,ENGINE_IDLE=80,ENGINE_DRIVE=81;
-    /** Engine oil temperature from the engine ECU (22 E001), a candidate under test: the Gamma 1.6 T-GDI has no oil sensor,
-     *  so this is the ECU's own figure, shown apart from OIL/CLT (coolant) until one drive settles it. */
+    /** Engine oil temperature from the engine ECU (22 E001 data 34 x0.7435 - 49.2, settled in the car 2026-11-24): the
+     *  Gamma 1.6 T-GDI has no oil sensor, so this is the ECU's own figure. The oil slot (1) carries it on every PD; this one
+     *  is the same value, out of the lists (Tiles.available), and a choice saved on it reads as 1 (pick). */
     public static final int OIL_ECU=82;
+    /** Slot 82's outlet key from before 2026-11-24: still sent, so a phone of then keeps its 유온; the phone reads it back
+     *  as LABELS[82] (Frame). Never shown. */
+    public static final String OIL_ECU_KEY_V1="유온 (ECU 후보)";
+    /** The outlet's key for slot i (CarOutlet.labels). */
+    public static String key(int i){return i==OIL_ECU?OIL_ECU_KEY_V1:LABELS[i];}
+    /** A saved choice as shown: 82 (picked before it left the lists) is the oil slot 1, the same value. */
+    public static int pick(int s){return s==OIL_ECU?1:s;}
     /** 7DCT from the TCU's 22 01A4 (already asked every second for the clutch temperatures), 2026-12-11 from 11 279 of our
      *  replies (pi MicomD 11-17..12-09): data 9..10 / 11..12 = odd / even input shaft x10 rpm, 15..16 / 17..18 = clutch 1 / 2 slip
      *  x4 rpm, signed (engine rpm - shaft: about 0 on the clutch that drives, the other one the gap to its pre-selected gear),
@@ -67,7 +75,7 @@ public final class Telemetry {
     /** Sink key for the BCM's mode 22 DID C00B reply: four wheels of [pressure, temperature + 50, 01, 00] after a four-byte header. */
     public static final int DID_TIRE=0xC00B;
     public static final int DID_DPF2=0xE0F1;   // the DPF block a DAG3 asks (it never asks ED03)
-    public static final String[] LABELS = {"엔진 회전수", "유온", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "가속 페달", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력 (계산)", "토크 (계산)", "부스트 (계산)", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "DCT 01A5 홀수단", "DCT 01A5 짝수단", "DCT 잔량 후보 B 홀수단", "DCT 잔량 후보 B 짝수단", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간", "유온 (ECU 후보)", "DCT 홀수축 회전수", "DCT 짝수축 회전수", "DCT 클러치1 슬립", "DCT 클러치2 슬립", "DCT 홀수축 물린 단", "DCT 짝수축 물린 단"};
+    public static final String[] LABELS = {"엔진 회전수", "유온", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "가속 페달", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력 (계산)", "토크 (계산)", "부스트 (계산)", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "DCT 01A5 홀수단", "DCT 01A5 짝수단", "DCT 잔량 후보 B 홀수단", "DCT 잔량 후보 B 짝수단", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간", "유온 (ECU)", "DCT 홀수축 회전수", "DCT 짝수축 회전수", "DCT 클러치1 슬립", "DCT 클러치2 슬립", "DCT 홀수축 물린 단", "DCT 짝수축 물린 단"};
     public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", "", "°C", "rpm", "rpm", "rpm", "rpm", "", ""};
     public static final long STALE_MS = 60000; // UI freshness threshold, not an OEM timeout.
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
@@ -412,7 +420,7 @@ public final class Telemetry {
             case DID_TIRE: if(n>=20)for(int w=0;w<4;w++){int raw=d[5+4*w]&255;put(TIRE_TEMP_FL+(w<2?w:5-w),raw-50f,raw>0&&raw<255,now);} break;   // bytes FL FR RR RL
             // EMS 62 E0 01 (51 B), whole-reply byte [37] = data byte 34: the oil temperature the Veloster N / i30 N gauges read
             // (x0.7435 - 49.2 °C; CN7 x0.75 - 48). Ours climbed 0x78 -> 0xBC over 15 min from cold (40 -> 91 °C, i30pd_port/OBD_PROBE.md),
-            // so it moves like an oil temperature, but no coolant or gauge reading of that drive anchors it yet.
+            // and it was settled against the coolant in the car (below).
             case DID_E001: if(n>=35){int raw=d[34]&255;boolean ok=raw>0&&raw<255;float oil=raw*0.7435f-49.2f;put(OIL_ECU,oil,ok,now);
                 // Settled in the car (2026-11-24, ecu_temp.csv from 14 C coolant, our 1.6 T-GDI): 6 C under the coolant at a cold
                 // start, over it after 10 min, up to 6 C above it on the road. The oil slot takes it on every PD engine (the 1.4

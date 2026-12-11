@@ -21,7 +21,7 @@ public final class GaugeLayout {
     public void set(int i,int signal,int style){
         slot(i);
         if(signal<0||signal>=Telemetry.LABELS.length||Telemetry.noSource(signal)||style<0||style>2)throw new IllegalArgumentException("gauge selection");
-        signals[i]=signal;styles[i]=style;
+        signals[i]=Telemetry.pick(signal);styles[i]=style;
     }
     public void swap(int a,int b){slot(a);slot(b);int n=signals[a];signals[a]=signals[b];signals[b]=n;n=styles[a];styles[a]=styles[b];styles[b]=n;}
     public void reset(){for(int i=0;i<SLOTS;i++){signals[i]=DEFAULT_SIGNALS[i];styles[i]=i<3?0:2;}}

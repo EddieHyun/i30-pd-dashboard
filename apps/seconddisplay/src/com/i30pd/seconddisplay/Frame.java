@@ -48,7 +48,8 @@ public final class Frame {
         if(line==null)return false;int b=line.indexOf('{');if(b<0)return false;line=line.substring(b).trim();
         if(line.startsWith("{\"labels\":[")){
             java.util.ArrayList<String> l=new java.util.ArrayList<String>();Matcher m=STR.matcher(line.substring(10));
-            while(m.find())l.add(m.group(1).replace("\\\"","\"").replace("\\\\","\\"));
+            while(m.find()){String k=m.group(1).replace("\\\"","\"").replace("\\\\","\\");
+                l.add(k.equals(com.veloster.vehicle.Telemetry.OIL_ECU_KEY_V1)?com.veloster.vehicle.Telemetry.LABELS[com.veloster.vehicle.Telemetry.OIL_ECU]:k);}   // slot 82's key from before (Telemetry.key)
             labels=l.toArray(new String[0]);kind=LABELS;return false;
         }
         if(line.startsWith("{\"hello\":")){fields(line);proto=num("hello",1);torque=num("torque",0);kind=HELLO;return false;}
