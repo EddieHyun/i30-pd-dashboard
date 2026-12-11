@@ -2431,6 +2431,8 @@ public final class UiText {
         EN.put("최초 등록일","First registration");
         EN.put("추가","Add");
         EN.put("추정","Est.");
+        EN.put("모드 색 켬 · 누르면 끔","Mode color on · tap to turn off");
+        EN.put("상단 바 안내","Guidance on the top bar");
         EN.put("축 회전수","Shaft");
         EN.put("축소","scaled down");
         EN.put("출구","Exit");
