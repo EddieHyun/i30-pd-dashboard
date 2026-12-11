@@ -1190,6 +1190,7 @@ public final class UiText {
         EN.put("보내기 실패","Send failed");
         EN.put("보내기 중지","Stop sending");
         EN.put("보내는 중","Sending");
+        EN.put("보낸 뒤 기록 삭제","Records cleared after sending");
         EN.put("보낸 부분은 차에 남음 · 다시 누르면 이어서 보내기","The car keeps what was sent · tap again to resume");
         EN.put("보낼 버전","To send");
         EN.put("보낼 수 없음","Cannot send");
@@ -2188,6 +2189,7 @@ public final class UiText {
         EN.put("전송 안 됨","Not sent");
         EN.put("전송 중","Sending");
         EN.put("전송됨","Sent");
+        EN.put("전송됨 · 기록 삭제","Sent · records cleared");
         EN.put("전송됨 · 정차 시 적용","Sent · applied when stopped");
         EN.put("전압","Volt");
         EN.put("전압 낮음","Voltage low");

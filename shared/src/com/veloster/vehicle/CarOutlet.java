@@ -228,6 +228,8 @@ public final class CarOutlet {
         if(c.equals("inf"))return info(line);   // track info the phone found (MediaLine inf:false)
         if(c.equals("up"))return BtUpdate.command(line);   // 폰으로 차 앱 업데이트 (BtUpdate)
         if(c.equals("wx"))return Wx.command(line);   // 날씨: the forecast the phone fetched for the car's cell (Wx)
+        if(c.equals("crashclr")){java.util.regex.Matcher t=java.util.regex.Pattern.compile("\"to\"\\s*:\\s*(\\d{1,18})").matcher(line);   // 신고 뒤 삭제: the records the phone reported
+            int n=t.find()?com.veloster.diagnostics.CarCrash.clear(com.veloster.diagnostics.ErrorLog.dir(),Long.parseLong(t.group(1))):0;return "{\"ack\":\"crashclr\",\"n\":"+n+"}";}
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
     }

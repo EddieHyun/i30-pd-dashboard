@@ -62,6 +62,16 @@ public final class Report {
         return "… 앞 "+from+"자 생략\n"+t.substring(from);
     }
 
+    /** 신고 뒤 삭제: logcat -v time's lines from the first one stamped after cut ("MM-dd HH:mm:ss.SSS"), "" when none; cut
+     *  null: all. The lines a report already took stay out of the next. */
+    public static String since(String log,String cut){
+        if(cut==null)return log;
+        for(int i=0;i<log.length();){int e=log.indexOf('\n',i);if(e<0)e=log.length();
+            if(e-i>=18&&Character.isDigit(log.charAt(i))&&log.substring(i,i+18).compareTo(cut)>0)return log.substring(i);
+            i=e+1;}
+        return "";
+    }
+
     // ---- the report ----
     /** The report both apps send, masked and within MAX_CHARS: the head lines, then the app's own sections (title, text),
      *  the crash records before the last section (the log, which gives way first). */

@@ -128,6 +128,11 @@ public final class CarCrash {
         File[] k=records(dir);for(int i=0;i<k.length-KEEP*2;i++)k[i].delete();
         return top;
     }
+    /** 신고 뒤 삭제 (owner 12-11): the records up to id to (car-<id>.txt) deleted, on the phone after a report went and on
+     *  the car by the phone's clearLine; how many went. */
+    public static int clear(File dir,long to){int n=0;for(File f:records(dir))if(id(f)<=to&&f.delete())n++;return n;}
+    /** The phone's command to the car (CarOutlet.command): its records up to to are gone from the phone, delete them there. */
+    public static String clearLine(long to){return "{\"cmd\":\"crashclr\",\"to\":"+to+"}";}
     /** The records in dir, oldest first. */
     public static File[] kept(File dir){return records(dir);}
     /** A record's short name for the pick list: its first line up to the version ("꺼짐 2026-12-11 14:03:22"). */

@@ -205,6 +205,9 @@ public final class MainActivity extends Activity {
         return new String[]{"차 연결: "+connectState()+" · "+method,"차 앱 버전: "+(c==null||c.get("app")==null?"모름":c.get("app")),"프로토콜: "+frame.proto};
     }
     void report(){ReportUi.open(this,reportState(),null,new Runnable(){public void run(){if(screen!=null)screen.refresh();}});}
+    /** 신고 뒤 삭제: the report went, its records are gone here; the car deletes its copies now (or on the next connection's
+     *  line: ReportUi.carClear), the settings' counts read 0. */
+    void reportCleared(){long to=getSharedPreferences("report",0).getLong("car_clear",0);if(to>0)send(com.veloster.diagnostics.CarCrash.clearLine(to));if(screen!=null)screen.refresh();}
     /** The extras below are the PC's test path (scripts: local socket, replay, shots, pages). The activity is exported (the
      *  launcher), so a release build drops them all: another app could otherwise point it at its own socket as the car. Only
      *  a build made with build.py --test (debuggable) reads them. */
@@ -491,7 +494,8 @@ public final class MainActivity extends Activity {
             case Frame.NAVI:com.veloster.vehicle.PhonePage.nav(frame.navi);break;   // the HUD pages' guidance row
             case Frame.LOC:if(!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
             case Frame.TRIPS:if(DriveLog.live(record,test))carTrips(frame.trips);break;   // 주행 요약: the car's drives (ACC off), new ones kept
-            case Frame.CRASH:{final int n=ReportUi.carTake(this,frame.crash);if(n>0){Log.i(TAG,"car crash records: "+n+" new");final int all=ReportUi.carCount(this);runOnUiThread(new Runnable(){public void run(){toast("차 오류 기록 · "+all);if(screen!=null)screen.refresh();}});}break;}   // 오류 자동 첨부: kept for 문제 신고, nothing sent
+            case Frame.CRASH:{String clr=ReportUi.carClear(this,frame.crash);if(clr!=null)send(clr);   // 신고 뒤 삭제: the reported ones deleted on the car too
+                final int n=ReportUi.carTake(this,frame.crash);if(n>0){Log.i(TAG,"car crash records: "+n+" new");final int all=ReportUi.carCount(this);runOnUiThread(new Runnable(){public void run(){toast("차 오류 기록 · "+all);if(screen!=null)screen.refresh();}});}break;}   // 오류 자동 첨부: kept for 문제 신고, nothing sent
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
