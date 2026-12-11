@@ -1038,7 +1038,7 @@ public final class MainActivity extends Activity {
                 put(it,ac,"밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)),toggle("dim",false));
                 if(prefs.getBoolean("dim",false))put(it,ac,"밤 밝기: "+prefs.getInt("night_level",30)+" %",new Runnable(){public void run(){level();}});}
                 break;}
-            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this)),cn=ReportUi.carCount(this);   // 문제 신고 · 앱 정보 (점검 5단계)
+            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this),ReportUi.version(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this)),cn=ReportUi.carCount(this);   // 문제 신고 · 앱 정보 (점검 5단계)
                 put(it,ac,"문제 신고"+(n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
                 if(cn>0)put(it,ac,"차 오류 기록 · "+cn,new Runnable(){public void run(){report();}});   // 오류 자동 첨부: the car's records, picked in 문제 신고
                 if(w>0)put(it,ac,"ⓘ 전송 대기 "+w+" · 인터넷 연결 시 전송",null);

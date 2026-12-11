@@ -67,7 +67,7 @@ final class ReportUi {
     static void open(final Activity a,final String[] state,final String head,final Runnable closed){
         new Thread("report-read"){public void run(){
             final SharedPreferences p=a.getSharedPreferences("report",0);final long logAt=System.currentTimeMillis(),carSeen=p.getLong("car_seen",0);
-            final File[] phone=Report.crashes(dir(a));final String crashes=Report.crashText(dir(a)),log=Report.clip(Report.since(logcat(),cut(p.getLong("log_from",0),logAt)),Report.MAX_CHARS);
+            final File[] phone=Report.crashes(dir(a),version(a));final String crashes=Report.crashText(phone),log=Report.clip(Report.since(logcat(),cut(p.getLong("log_from",0),logAt)),Report.MAX_CHARS);
             final File[] car=CarCrash.kept(carDir(a));final String[] carText=new String[car.length];
             for(int i=0;i<car.length;i++)try{carText[i]=Report.read(car[i]);}catch(IOException e){carText[i]="";}
             final Runnable clear=new Runnable(){public void run(){   // 신고 뒤 삭제 (owner 12-11): what the dialog showed, picked or not, once the form took it
@@ -97,7 +97,7 @@ final class ReportUi {
         final EditText note=new EditText(a);note.setHint("설명 (선택)");note.setSingleLine(true);box.addView(note);
         final CheckBox[] carPick=new CheckBox[car.length];
         for(int i=car.length-1;i>=0;i--){carPick[i]=check(a,box,"차 오류: "+CarCrash.title(carText[i]),dp);}   // newest on top
-        final CheckBox phonePick=crashes.isEmpty()?null:check(a,box,"폰 오류 기록 · "+Report.crashes(dir(a)).length,dp);
+        final CheckBox phonePick=crashes.isEmpty()?null:check(a,box,"폰 오류 기록 · "+Report.crashes(dir(a),version(a)).length,dp);
         final CheckBox logPick=check(a,box,"폰 앱 기록",dp);
         final TextView after=new TextView(a);after.setText("보낸 뒤 기록 삭제");after.setTextSize(12);after.setPadding(0,(int)(6*dp),0,0);box.addView(after);
         final TextView pre=new TextView(a);pre.setTextSize(11);pre.setTypeface(android.graphics.Typeface.MONOSPACE);pre.setPadding(0,(int)(12*dp),0,0);box.addView(pre);
