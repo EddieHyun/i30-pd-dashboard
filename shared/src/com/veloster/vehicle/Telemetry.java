@@ -90,6 +90,14 @@ public final class Telemetry {
     public static final String[] LABELS = {"엔진 회전수", "유온", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "가속 페달", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력 (계산)", "토크 (계산)", "부스트 (계산)", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "DCT 클러치 잔량 홀", "DCT 클러치 잔량 짝", "DCT 클러치 잔량 최저", "(빈 자리)", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간", "유온 (ECU)", "DCT 홀수축 회전수", "DCT 짝수축 회전수", "DCT 클러치1 슬립", "DCT 클러치2 슬립", "DCT 홀수축 물린 단", "DCT 짝수축 물린 단"};
     public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", "", "°C", "rpm", "rpm", "rpm", "rpm", "", ""};
     public static final long STALE_MS = 60000; // UI freshness threshold, not an OEM timeout.
+    /** hscan's fast driving values (81 ms blocks) go "—" FAST_STALE_MS after the last one, not STALE_MS: a stalled hscan with the
+     *  engine on kept the last speed / rpm as live for a minute (ENGINE_UI_RULES 2-3, owner 12-12). Slow ones (coolant, ambient,
+     *  doors, lamps, every OBD value) keep STALE_MS. */
+    public static final long FAST_STALE_MS = 2500;
+    static final boolean[] FAST=new boolean[LABELS.length];
+    static{for(int i:new int[]{0,7,8,9,10,11,12,13,POWER,TORQUE,BOOST,STEERING_SPEED,GEAR_SELECTOR,ENGINE_LOAD,YAW,THROTTLE_POS,FUEL_RATE,SPARK,BRAKE_SWITCH,STEER_TORQUE})FAST[i]=true;}
+    /** How long slot i keeps its last value before it reads stale. */
+    public static long staleMs(int i){return i==DCT_GEAR_ODD||i==DCT_GEAR_EVEN?GearRpm.GEARS_FRESH_MS:FAST[i]?FAST_STALE_MS:STALE_MS;}
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
     /** Display orientation follows the driver's reported left/right convention. Raw SAS stays unchanged. */
@@ -347,9 +355,9 @@ public final class Telemetry {
         for(int i=0;i<LABELS.length;i++) { counts[i]=0; valid[i]=false; changed[i]=false; seen[i]=false; history[i]=null; }
     }
     public synchronized Sample sample(int i, long now) {
-        boolean stale=seen[i] && now-times[i]>=(i==DCT_GEAR_ODD||i==DCT_GEAR_EVEN?GearRpm.GEARS_FRESH_MS:STALE_MS);   // 01A5's gears: only while asked every second (an old one is the shafts' estimate's to replace; the phone gets null)
+        boolean stale=seen[i] && now-times[i]>=staleMs(i);   // 01A5's gears 2.5 s (an old one is the shafts' estimate's to replace; the phone gets null), hscan's fast values 2.5 s, the rest 60 s
         // brake pressure rests at 1-2 bar with the pedal up; with the switch known released every screen reads 0, not "slightly pressed"
-        float v=i==10&&valid[BRAKE_SWITCH]&&values[BRAKE_SWITCH]==0&&now-times[BRAKE_SWITCH]<STALE_MS?0:values[i];
+        float v=i==10&&valid[BRAKE_SWITCH]&&values[BRAKE_SWITCH]==0&&now-times[BRAKE_SWITCH]<FAST_STALE_MS?0:values[i];
         return new Sample(v, valid[i] && !stale, changed[i] && !stale, seen[i], stale,seen[i]?Math.max(0,now-times[i]):Long.MAX_VALUE);
     }
     public synchronized Sample[] snapshot(long now) {
