@@ -2840,9 +2840,6 @@
   "텔레메트리": "Telemetry",
   "HUD 모드": "HUD mode",
   "HUD 모드 끔": "HUD mode off",
-  "반전": "Flip",
-  "좌우": "Left-right",
-  "상하": "Up-down",
   "화면 길게 누르면 HUD 모드 끔": "Hold the screen to turn HUD mode off",
   "DCT 잔량 후보": "DCT clutch life?",
   "값을 기다리는 중": "Waiting for a value",
@@ -2895,5 +2892,7 @@
   "칸 48개 초과": "Over 48 tiles",
   "칸 무게 32 초과": "Tile weight over 32",
   "가로 배치 그대로 · 차 화면 목록의 내 화면": "Landscape layout as is · My Screen in the car's screen list",
-  "그래프 칸은 차에서 —": "Graph tiles show — on the car"
+  "그래프 칸은 차에서 —": "Graph tiles show — on the car",
+  "켜기 · 좌우 반전": "On · left-right flip",
+  "켜기 · 상하 반전": "On · up-down flip"
 }

@@ -624,6 +624,10 @@ public final class MainActivity extends Activity {
         final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
         if(p.type==Pages.FREE){items.add("칸 편집");acts.add(new Runnable(){public void run(){board.editing=true;}});   // pages: the top bar's ☷ (Board.listOpen)
             items.add("차로 보내기");acts.add(new Runnable(){public void run(){sendLayout();}});}   // 내 화면 (owner 12-11)
+        items.add("## HUD 모드");acts.add(null);   // owner 12-11: one tap from ⚙, the flip with it (was 설정 → 화면 · 밤); off: hold the screen
+        for(final String f:new String[]{"x","y"}){items.add(f.equals("x")?"켜기 · 좌우 반전":"켜기 · 상하 반전");
+            acts.add(new Runnable(){public void run(){prefs.edit().putBoolean("hud",true).putString("hud_flip",f).apply();settingsChanged();}});}
+        items.add("ⓘ 화면 길게 누르면 HUD 모드 끔");acts.add(null);
         items.add("## 주행 기록");acts.add(null);
         if(recorder.on()||link!=null){items.add(recorder.on()?"기록 중지":"기록 시작");acts.add(new Runnable(){public void run(){if(recorder.on())stopRec(true);else startRec();}});}
         else{items.add("⊘ 기록 시작: 차 연결 필요");acts.add(null);}   // owner 12-10: only the car's lines go in a recording
@@ -908,9 +912,6 @@ public final class MainActivity extends Activity {
                 put(it,ac,"단위: "+(prefs.getBoolean("follow_units",true)?"차와 동일":"폰 설정"),toggle("follow_units",true));
                 chips(it,ac,"화면 방향",new String[]{"자동","가로","세로"},"orient",new String[]{"auto","land","port"});
                 put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
-                put(it,ac,"HUD 모드: "+onOff(prefs.getBoolean("hud",false)),toggle("hud",false));   // owner 2026-12-11: the phone flat on the dash, read off the windscreen
-                if(prefs.getBoolean("hud",false)){chips(it,ac,"반전",new String[]{"좌우","상하"},"hud_flip",new String[]{"x","y"});
-                    put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("화면 길게 누르면 HUD 모드 끔"),null);}
                 {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
                     String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
                     put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);
