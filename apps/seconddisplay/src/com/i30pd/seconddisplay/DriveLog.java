@@ -137,6 +137,8 @@ public final class DriveLog {
         write(new File(dir,"trips.jsonl"),t.summary()+"\n",true);
     }
     private static String text(File f)throws IOException{StringBuilder b=new StringBuilder();BufferedReader r=Recorder.reader(f);try{String l;while((l=r.readLine())!=null)b.append(l).append((char)10);}finally{r.close();}return b.toString();}
+    /** t becomes f: a rename (Linux, Android: over f at once); where it will not go over f (Windows, the host tests) f goes first. */
+    static boolean place(File t,File f){return t.renameTo(f)||f.delete()&&t.renameTo(f);}
     private static void write(File f,String s,boolean add)throws IOException{Writer w=new OutputStreamWriter(new FileOutputStream(f,add),"UTF-8");try{w.write(s);}finally{w.close();}}
 
     // ---- the drive under way, kept so a restart mid-drive goes on ----
@@ -145,7 +147,8 @@ public final class DriveLog {
             .append(",\"odo0\":").append(d(odo0)).append(",\"odo1\":").append(d(odo1)).append(",\"km_int\":").append(d(cur.km)).append(",\"pts\":[");
         for(int i=0;i<pts.size();i++){double[] p=pts.get(i);if(i>0)b.append(',');b.append('[').append(d(p[0])).append(',').append(d(p[1])).append(',').append(d(p[2])).append(',').append(d(p[3])).append(']');}
         b.append("],\"sc\":").append(sc.json(lastAt).trim()).append('}');
-        try{write(new File(dir,"open.json"),b.toString(),false);}catch(IOException e){/* next time */}
+        File t=new File(dir,"open.tmp");   // aside, then in place: a kill mid-write left half a file, and the drive under way was lost at the next start
+        try{write(t,b.toString(),false);if(!place(t,new File(dir,"open.json")))t.delete();}catch(IOException e){t.delete();/* next time */}
     }
     @SuppressWarnings("unchecked")
     private void resume(Map<String,Object> m,long wall){

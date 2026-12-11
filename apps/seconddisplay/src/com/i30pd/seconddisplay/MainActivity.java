@@ -627,8 +627,10 @@ public final class MainActivity extends Activity {
         try{return Pages.parse(read(pagesFile()),portrait);}catch(Exception e){return Pages.defaults();}
     }
     void savePages(){
-        try{java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(pagesFile()),"UTF-8");try{w.write(pages.toJson());}finally{w.close();}}
-        catch(IOException e){toast("저장 실패: "+e.getMessage());}
+        File t=new File(getFilesDir(),"pages.tmp");   // written aside, then put in place: a kill mid-write (an update, the system) left half a file, read back as the defaults (the user's set gone)
+        try{java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(t),"UTF-8");try{w.write(pages.toJson());}finally{w.close();}
+            if(!DriveLog.place(t,pagesFile()))throw new IOException("rename");}
+        catch(IOException e){t.delete();toast("저장 실패: "+e.getMessage());}
         graphKeys=pages.graphKeys();
         prefs.edit().putInt("page_land",pageAt[0]).putInt("page_port",pageAt[1]).apply();
     }
