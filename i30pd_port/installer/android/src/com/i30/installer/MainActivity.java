@@ -676,7 +676,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                         continue;
                     }
                     UsbDeviceConnection c = usb.openDevice(d);
-                    if (c == null || !c.claimInterface(intf, true)) throw new Flow.Stop("USB 장치를 열지 못했습니다. 케이블을 다시 꽂고 다시 실행하세요.");
+                    if (c == null || !c.claimInterface(intf, true)) { if (c != null) c.close(); throw new Flow.Stop("USB 장치를 열지 못했습니다. 케이블을 다시 꽂고 다시 실행하세요."); }   // closed: the next run can open it again
                     ui.say(String.format("USB 장치 찾음: %04x:%04x", d.getVendorId(), d.getProductId()));
                     return new UsbLink(c, intf, cancel);
                 }

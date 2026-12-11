@@ -273,9 +273,9 @@ $installBtn.Add_Click({ Start-Run 'install' })
 $diagBtn.Add_Click({ Start-Run 'diag' })
 $fastBtn.Add_Click({ Start-Run 'bootfast' })      # 설치기가 차를 확인한 뒤 '진행할까요?'를 묻는다(콘솔과 같음)
 $stockBtn.Add_Click({ Start-Run 'bootfastremove' })
-$usbBtn.Add_Click({ Start-Run 'usb' })
+$usbBtn.Add_Click({ Start-Run 'usb' })   # 설치기가 USB 메모리마다 이름·용량·형식을 보이고 묻는다
 $dashBtn.Add_Click({ Start-Run 'launchdash' })
-$hubBtn.Add_Click({ Start-Run 'launchhub' })   # 설치기가 USB 메모리마다 이름·용량·형식을 보이고 묻는다
+$hubBtn.Add_Click({ Start-Run 'launchhub' })
 $removeBtn.Add_Click({
   # 콘솔 삭제.cmd는 묻지 않지만, 창에서는 잘못 누르기 쉬워 한 번 묻는다.
   $q = "차에서 대시보드와 '내 앱', 그 설정을 지웁니다.`n`n☆ 버튼을 계기판으로 써 왔다면 원래대로(없음) 되돌립니다. " +
