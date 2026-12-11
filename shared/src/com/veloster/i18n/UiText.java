@@ -1069,8 +1069,8 @@ public final class UiText {
         EN.put("받기 → 차량으로 보내기 → 정차 시 설치","Download → Send to car → Install when parked");
         EN.put("받기 실패","Download failed");
         EN.put("받는 중","Downloading");
-        EN.put("받아 둠","Downloaded");
         EN.put("받은 값 없음","Nothing received");
+        EN.put("받은 버전","Downloaded");
         EN.put("받음","Received");
         EN.put("발전기 제어 회로 이상","Alternator control circuit");
         EN.put("발전기 필드 제어 회로 이상","Alternator field control circuit");
