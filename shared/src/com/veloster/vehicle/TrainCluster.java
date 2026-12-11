@@ -89,13 +89,13 @@ final class TrainCluster extends ClusterKit {
         for(int i=0;i<=Math.round(top()*10);i++){float b=i/10f,a=ang(b)+90;boolean maj=i%5==0;
             line(c,px(GX,GR+9,a),py(GY,GR+9,a),px(GX,GR+(maj?19:14),a),py(GY,GR+(maj?19:14),a),maj?2:1,b>=red?danger():maj?FG:MUT);
             if(maj)text(c,Telemetry.format("%.1f",b),px(GX,GR-22,a),py(GY,GR-22,a)+5,13,b>=red?danger():MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
-        text(c,t("최고"),GX,GY+GR-6,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        text(c,t("최고 / Peak"),GX,GY+GR-6,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         line(c,AX0+12,268,AX1-12,268,1,EDGE);
         String[] cl={prof.hasSpark?t("점화"):t("유온"),t("흡기"),t("부하"),t("스로틀")};
         for(int i=0;i<4;i++){float x=AX0+14+(i%2)*118,y=290+(i/2)*68;label(c,cl[i],x,y,acc);}
         // DCT
         label(c,t("단수"),BX0+14,PT+24,acc);
-        if(dct()){text(c,t("대기"),BX1-12,PT+24,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+        if(dct()){text(c,t("대기 / Ready gear"),BX1-12,PT+24,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
             clutchBox(c,OY,t("클러치 1 · 홀수"),ODD,acc);clutchBox(c,EY,t("클러치 2 · 짝수"),EVEN,acc);}
         else{text(c,t("추정"),BX0+20+width(t("단수"),13,Typeface.DEFAULT_BOLD),PT+24,12,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
             if(hintOn())text(c,t("변속 권장"),BX1-12,PT+24,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
@@ -202,7 +202,7 @@ final class TrainCluster extends ClusterKit {
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(col(acc)&0xffffff|Math.round(255*sel)<<24);r.set(l+1,y+1,rr-1,b-1);c.drawRoundRect(r,8,8,p);
             tint(acc,sel);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(13);p.setTextAlign(Paint.Align.LEFT);c.drawText(t(odd?"클러치 1 · 홀수":"클러치 2 · 짝수"),BX0+20,y+22,p);}
         if(drives)bold(c,t("주행"),BX1-20,y+22,13,GRN,Paint.Align.RIGHT);
-        else if(ready>0&&(ready%2==1)==odd)bold(c,t("대기"),BX1-20,y+22,13,acc,Paint.Align.RIGHT);
+        else if(ready>0&&(ready%2==1)==odd)bold(c,t("대기 / Ready gear"),BX1-20,y+22,13,acc,Paint.Align.RIGHT);
         for(int i=0;i<4;i++){int g=odd?2*i+1:2*i+2;float x=gx(i);String lab=odd?ODD[i]:EVEN[i];boolean isR=!odd&&i==3;
             boolean now=isR?v(Telemetry.GEAR_SELECTOR)==1:g==cur,wait=!isR&&g==ready;   // R: the lever (even shaft)
             if(now){round(c,x,y+32,x+54,y+70,6,FG);bold(c,lab,x+27,y+60,24,BG,Paint.Align.CENTER);}

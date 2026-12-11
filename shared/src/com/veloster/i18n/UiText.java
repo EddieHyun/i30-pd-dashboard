@@ -813,6 +813,7 @@ public final class UiText {
         EN.put("달리면서 가속","Accelerate");
         EN.put("대구","Daegu");
         EN.put("대기","Waiting");
+        EN.put("대기 / Ready gear","Ready");
         EN.put("대기 · 가속 페달 80 %↑로 자동 시작","Waiting · starts by itself at 80 %+ throttle");
         EN.put("대기 단","Ready gear");
         EN.put("대기 중","Waiting");
@@ -2528,6 +2529,7 @@ public final class UiText {
         EN.put("촉매 온도","Catalyst temp");
         EN.put("촉매 효율 저하 (기준 미달)","Catalyst efficiency low (below threshold)");
         EN.put("최고","Best");
+        EN.put("최고 / Peak","Peak");
         EN.put("최고 0→100 km/h 초","Best 0→100 km/h s");
         EN.put("최고 G","Top G");
         EN.put("최고 RPM","Peak rpm");
@@ -3001,6 +3003,7 @@ public final class UiText {
         KO.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경");
         KO.put("내 앱 / My Apps","내 앱");
         KO.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","내 앱 열기 · 끌어서 위치 변경");
+        KO.put("대기 / Ready gear","대기");
         KO.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨");
         KO.put("사용 안 함 / Off","사용 안 함");
         KO.put("설명 / Help","설명");
@@ -3010,6 +3013,7 @@ public final class UiText {
         KO.put("운행 종료 · 버튼","운행 종료");
         KO.put("저장 / Save","저장");
         KO.put("주행 / Taxi hired","주행");
+        KO.put("최고 / Peak","최고");
         KO.put("취소 / Cancel","취소");
         KO.put("측정 중 · 버튼","측정 중");
     }
