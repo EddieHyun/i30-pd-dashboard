@@ -228,6 +228,8 @@ public final class UiText {
         EN.put("GR86 삐삐삐","GR86 beep-beep-beep");
         EN.put("HUD 모드","HUD mode");
         EN.put("HUD 모드 끔","HUD mode off");
+        EN.put("HUD 주행","HUD Drive");
+        EN.put("HUD 크루징","HUD Cruise");
         EN.put("JSON 아님","Not JSON");
         EN.put("KIC 상설 서킷","KIC Permanent Circuit");
         EN.put("L · 가속 페달","L · accelerator");
@@ -2441,6 +2443,7 @@ public final class UiText {
         EN.put("차에서는 알림 채널만 소리 남","In the car only the alert channel sounds");
         EN.put("차와 같음","Same as car");
         EN.put("차와 동일","Same as car");
+        EN.put("차임","Chime");
         EN.put("차임 소리","Chime sound");
         EN.put("차임 속도","Chime speed");
         EN.put("차체 자세 제어(VSM) CAN 신호 끊김","Stability control (VSM) CAN signal lost");

@@ -217,6 +217,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.79] 2026-12-11
+HUD 화면 두 개: HUD 주행 · HUD 크루징 | Two HUD screens: HUD Drive, HUD Cruise
+HUD 주행: 변속등 줄 · 큰 속도 · 단수 · 부스트 · 온도 | HUD Drive: shift lights, speed, gear, boost, temps
+HUD 크루징: 큰 속도 · 외기 · 주행가능거리 · 시계 | HUD Cruise: big speed, outside, range, clock
+방향지시등 초록 화살표 · 경고에 엔진 경고등 · 문 열림 | Green turn arrows; warnings add engine lamp, door open
+
 [phone 0.78] 2026-12-11
 ⚙ 메뉴에서 바로 HUD 모드 켜기 (좌우 · 상하 반전) | HUD mode straight from ⚙ (left-right, up-down)
 설정 → 화면 · 밤의 HUD 모드 줄은 ⚙ 메뉴로 | HUD mode row moved from Settings → Screen · Night to ⚙
