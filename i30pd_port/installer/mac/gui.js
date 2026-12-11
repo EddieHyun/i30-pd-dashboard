@@ -1,7 +1,7 @@
 // i30 PD 대시보드 창 설치기 — macOS (원작 installer/mac/gui.js를 옮겨 고친 것). ZIP 맨 위의 "i30 PD 설치.command"가 files/의 이 파일을
 // osacompile(JavaScript, stay-open)로 맨 위에 "i30 PD 설치.app"으로 만들어 연다. 앱은 자기 옆 files/의 설치.command를 --gui로 돌리고
 // 출력을 줄 단위로 기록 칸에 보여 준다. 설치 규칙은 모두 설치.command에 있고 이 파일은 화면만 맡는다.
-// 콘솔 번호 → 단추: 1)·2) = [받을 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추, 삭제.command = [삭제],
+// 콘솔 번호 → 단추: 1)·2) = [설치할 버전] + [설치], 3) = [진단 기록], 4)·5) = [시동 안내 화면 (고급)]의 두 단추, 삭제.command = [삭제],
 // 6) = [USB 업데이트 메모리 만들기](--usb-stick, 고른 버전), 7)·8) = [계기판 띄우기]·[내 앱 띄우기](--launch dash|hub).
 // 설치.command --gui 상태 줄: @@STEP <제목>  @@WAIT <초> <안내>  @@ASK <질문>(NSAlert → y/n을 표준 입력으로)  @@FILE <경로>  @@DONE ok|fail <내용>
 // 새 설치기: 창이 뜨면 설치.command --check-update를 뒤에서 돌려 '@@UPDATE <버전>'이 오면 [업데이트]를 보인다. 누르면 --gui --update가
