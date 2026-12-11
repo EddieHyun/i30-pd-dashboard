@@ -204,6 +204,8 @@ public final class FloatPanel {
     private static boolean dy(){return PASS!=STAT;}
     /** The kept bitmap of the window's unmoving part (PASS STAT) and what it was drawn for. */
     private static android.graphics.Bitmap layer;private static int layerKey;
+    /** The window is gone (FloatService.onDestroy, after remove(), main thread like draw): its still layer goes with it. */
+    public static void release(){if(layer!=null&&!layer.isRecycled())layer.recycle();layer=null;layerKey=0;}
     /** Times the kept bitmap was drawn again (for the FLOAT log); off draws every part each frame, for a side-by-side look. */
     public static int layerBuilds;public static boolean layerOn=true;
     // ---- glide: bars, arcs and the rpm bar move from the last reading to the new one over GLIDE_MS (ease-out), the numbers jump as
@@ -647,7 +649,7 @@ public final class FloatPanel {
             key=key*31+(Float.isNaN(frac(sig,v))?1:0)+(Float.isNaN(peak(i,sig))?2:0)+(gs[j]==LINE&&drawn(i,sig)?4:0)+8*level(sig,v);}
         int bw=Math.max(1,width(shape,n,size)),bh=Math.max(1,bodyH(shape,n,size));
         if(layer==null||layerKey!=key||layer.getWidth()!=bw||layer.getHeight()!=bh){
-            if(layer==null||layer.getWidth()!=bw||layer.getHeight()!=bh)layer=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);
+            if(layer==null||layer.getWidth()!=bw||layer.getHeight()!=bh)layer=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);   // the old one to the GC: a hardware window may still hold it in its last frame
             else layer.eraseColor(0);
             PASS=STAT;try{parts(new Canvas(layer),shape,n,size,q,sigs,gs,first,false,now);}finally{PASS=ALL;}layerKey=key;layerBuilds++;}
         c.drawBitmap(layer,0,0,null);

@@ -208,7 +208,7 @@ public final class FloatService extends Service implements Runnable {
     public void onDestroy(){
         if(maintView!=null){try{windows.removeView(maintView);}catch(RuntimeException e){}maintView=null;}
         com.veloster.vehicle.MaintLog.flush();
-        alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacks(this);handler.removeCallbacks(slow);handler.removeCallbacks(settle);remove();VehicleDash.floatUp=false;   // the engine sound stops with the window (the engine's next tick, or its stop with the client)
+        alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacks(this);handler.removeCallbacks(slow);handler.removeCallbacks(settle);remove();com.veloster.vehicle.FloatPanel.release();VehicleDash.floatUp=false;   // the engine sound stops with the window (the engine's next tick, or its stop with the client)
         wanted=false;VehicleDataClient.hold(this,FloatService.class,false);   // the dashboard's own hold keeps it running when it is back
         super.onDestroy();
     }
