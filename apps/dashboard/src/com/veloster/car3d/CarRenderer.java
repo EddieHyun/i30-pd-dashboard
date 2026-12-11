@@ -170,6 +170,13 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private static final String FLAT_GLASS_FS = "precision mediump float; varying vec4 vC; void main(){ gl_FragColor=vec4(vC.rgb*vC.a,vC.a); }\n";
     private int probeEpoch = -1, probeN, probeW, probeH; private double probeSum, probeMax; private long probeSince; private String probeName = "";
 
+    /** The phone's 높음 left on its default: run once (GL thread) when the first SLOW_N frames drawn average over SLOW_MS
+     *  (GPU included: glFinish), so a slow phone goes back to 기본 by itself (owner 2026-12-11). */
+    volatile Runnable slow;
+    static final int SLOW_N = 20;
+    static final double SLOW_MS = 33;
+    private int slowN;
+    private double slowSum;
     private final com.veloster.neondrive.FrameStat stat = new com.veloster.neondrive.FrameStat("car3d");
     private final float[] glowNow = new float[CarState.GROUPS], paintNow = new float[3];   // this frame's copies (GL thread only), kept: no arrays per frame
     @Override public void onDrawFrame(GL10 unused) {
@@ -276,6 +283,10 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glDisable(GLES20.GL_BLEND);
         if (CarProbe.finish) GLES20.glFinish();   // the GPU's part too (the frame is drawn only on demand, at most ~30 a second)
         stat.end(t0);
+        if (slow != null && ++slowN > 3) {   // the first frames upload the mesh and textures: left out
+            slowSum += (System.nanoTime() - t0) / 1e6;
+            if (slowN == 3 + SLOW_N) { Runnable r = slow; slow = null; android.util.Log.i("Car3D", String.format(java.util.Locale.US, "high: first %d frames avg %.1f ms", SLOW_N, slowSum / SLOW_N)); if (slowSum / SLOW_N > SLOW_MS) r.run(); }
+        }
         probe(t0);
     }
 

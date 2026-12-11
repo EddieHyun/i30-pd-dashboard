@@ -122,6 +122,11 @@ final class CarView extends FrameLayout implements Runnable {
         load(context.getApplicationContext());
     }
 
+    /** 높음 too slow on this phone (CarRenderer.slow): r on the UI thread, once. */
+    void onSlow(final Runnable r) {
+        renderer.slow = r == null ? null : new Runnable() { public void run() { post(r); } };
+    }
+
     void setExit(Runnable exit) { onExit = exit; menu.dock(exit != null); }
 
     boolean menuShown(long now) { return menu.shown(now); }

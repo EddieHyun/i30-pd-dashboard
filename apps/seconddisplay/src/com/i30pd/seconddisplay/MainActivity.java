@@ -976,6 +976,9 @@ public final class MainActivity extends Activity {
     int aa(){int v=prefs.getInt("aa",4);return v==0||v==2?v:4;}
     /** 내 차 3D 품질 (2026-12-11): 높음 (the default) = full render size, sharper reflection, 60 frames a second while it moves; 기본 = as the head unit draws it. */
     boolean carHigh(){return prefs.getBoolean("car3d_high",true);}
+    /** 높음 on its default (never picked): a phone that draws it too slowly goes to 기본 by itself, saved (owner 2026-12-11). */
+    Runnable carSlow(){if(prefs.contains("car3d_high"))return null;
+        return new Runnable(){public void run(){if(prefs.contains("car3d_high"))return;android.util.Log.i("Car3D","3D 품질 → 기본 (slow phone)");prefs.edit().putBoolean("car3d_high",false).apply();board.carReset();}};}
     static String aaName(int s){return s<=0?"끔":s+"×";}
     private Runnable toggle(final String k,final boolean def){return new Runnable(){public void run(){prefs.edit().putBoolean(k,!prefs.getBoolean(k,def)).apply();
         if(k.startsWith("follow_"))applyCfg();settingsChanged();if(k.equals("follow_look"))screen.restyle();}};}
