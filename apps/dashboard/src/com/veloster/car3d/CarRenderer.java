@@ -52,7 +52,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private FloatBuffer quad;
     private int width = 800, height = 480;
     private final float[] proj = new float[16], view = new float[16], vp = new float[16], modelM = new float[16], mvp = new float[16], tmp = new float[16];
-    private final float[] eye = new float[3];
+    private final float[] eye = new float[3], wheelAt = new float[3];
     private static final float[] LIGHT = normalize(new float[] {0.45f, 0.8f, 0.4f});
     private static final float CLEAR_R = 0.035f, CLEAR_G = 0.04f, CLEAR_B = 0.055f;
     /** Halo colour per lamp group. */
@@ -66,6 +66,9 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     void setModel(CarModel m, Bitmap base, Bitmap glowMap) {
         synchronized (lock) {
             model = m; lampBase = base; lampGlow = glowMap; uploaded = false;
+            float wx = 0, zf = -9, zr = 9;   // the tyres' contact patches (높음's floor shadow): track, front and rear axle
+            for (CarModel.Chunk c : m.chunks) if (c.motion == CarModel.WHEEL) { wx = Math.max(wx, Math.abs(c.px) - 0.02f); zf = Math.max(zf, c.pz); zr = Math.min(zr, c.pz); }
+            wheelAt[0] = wx; wheelAt[1] = zf; wheelAt[2] = zr;
             for (CarModel.Chunk c : m.chunks) if (c.motion == CarModel.HINGE) { hingeAt[c.corner][0] = c.px; hingeAt[c.corner][1] = c.py; hingeAt[c.corner][2] = c.pz; }
         }
     }
@@ -118,8 +121,8 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private void select(int sh) {
         if (bodyV[sh] == null) {
             if (sh == 3) {
-                bodyV[3] = new Program(cubeVS(BODY_VS), cubeFS(BODY_FS)); lampV[3] = new Program(cubeVS(LAMP_VS), cubeFS(LAMP_FS));
-                glassV[3] = new Program(cubeVS(BODY_VS), cubeFS(GLASS_FS)); floorV[3] = new Program(FLOOR_VS, cubeFS(FLOOR_FS));
+                bodyV[3] = new Program(cubeVS(BODY_VS), hq(cubeFS(BODY_FS))); lampV[3] = new Program(cubeVS(LAMP_VS), hq(cubeFS(LAMP_FS)));
+                glassV[3] = new Program(cubeVS(BODY_VS), hq(cubeFS(GLASS_FS))); floorV[3] = new Program(FLOOR_VS, hq(cubeFS(FLOOR_FS)));
             } else {
                 bodyV[sh] = new Program(BODY_VS, sh == 0 ? FLAT_BODY_FS : sh == 1 ? noRefl(BODY_FS) : BODY_FS);
                 lampV[sh] = new Program(LAMP_VS, sh == 0 ? FLAT_LAMP_FS : sh == 1 ? noRefl(LAMP_FS) : LAMP_FS);
@@ -143,6 +146,20 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             .replace(" vec3 sky=env(uEnv,r)*uEnvGain;", " vec3 sky=textureCube(uEnvC,vR).rgb*uEnvGain;")
             .replace("uniform sampler2D uEnv; uniform float uRefl;", "uniform samplerCube uEnvC; uniform float uRefl;")
             .replace("env(uEnv,vec3(vd.x,-vd.y,vd.z))", "textureCube(uEnvC,vec3(vd.x,-vd.y,vd.z)).rgb");
+    }
+    /** The phone's 3D 품질 높음 (2026-12-11; the head unit never sets it): set before the surface is made. */
+    boolean high;
+    /** 높음's shader changes: highp where the GPU has it (mediump's 16 bits break the floor's sin hash and step the
+     *  reflections on a phone GPU), the reflection direction per pixel instead of per vertex, and a soft contact shadow
+     *  under each tyre on the floor. */
+    private String hq(String fs) {
+        if (!high) return fs;
+        return fs.replace("precision mediump float;", "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n")
+            .replace("textureCube(uEnvC,vR)", "textureCube(uEnvC,r)")
+            .replace("uniform vec3 uFloor;", "uniform vec3 uFloor; uniform vec3 uWh;")
+            .replace("float shadow=mix(0.18,1.0,smoothstep(0.55,1.25,sh));", "float shadow=mix(0.18,1.0,smoothstep(0.55,1.25,sh));"
+                + " float wx=abs(p.x)-uWh.x, wf=p.y-uWh.y, wr=p.y-uWh.z;"
+                + " shadow*=1.0-0.55*min(exp(-wx*wx/0.03-wf*wf/0.09)+exp(-wx*wx/0.03-wr*wr/0.09),1.0);");
     }
     /** The backdrop reflection as a flat grey: no atan / asin / texture lookup per pixel. */
     private static String noRefl(String fs) {
@@ -173,7 +190,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
             }
             if (skyBmp != null && !skyUploaded) {
                 if (texSky != 0) GLES20.glDeleteTextures(3, new int[] {texSky, texEnv, texEnvCube}, 0);
-                texSky = panorama(skyBmp); texEnv = panorama(envBmp); texEnvCube = cube(envBmp); skyUploaded = true;
+                texSky = panorama(skyBmp); texEnv = panorama(envBmp); texEnvCube = cube(envBmp, high ? 2 * CUBE : CUBE); skyUploaded = true;
             }
         }
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
@@ -325,7 +342,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     /** The blurred panorama as a 128-texel cube map (0.7 deg a texel, as the 512-wide panorama); linear, no mipmaps (the
      *  copy is blurred already). Built once per backdrop, about 0.1 M pixels on the CPU. */
     static final int CUBE = 128;
-    private static int cube(Bitmap b) {
+    private static int cube(Bitmap b, int n) {
         int w = b.getWidth(), h = b.getHeight(); int[] px = new int[w * h]; b.getPixels(px, 0, w, 0, 0, w, h);
         int[] t = new int[1];
         GLES20.glGenTextures(1, t, 0);
@@ -334,10 +351,10 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_CUBE_MAP, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_CUBE_MAP, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_CUBE_MAP, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
-        ByteBuffer buf = ByteBuffer.allocateDirect(CUBE * CUBE * 4).order(ByteOrder.nativeOrder());
+        ByteBuffer buf = ByteBuffer.allocateDirect(n * n * 4).order(ByteOrder.nativeOrder());
         for (int f = 0; f < 6; f++) {
-            rewind(buf); buf.put(CarScene.cubeFace(px, w, h, f, CUBE)); rewind(buf);
-            GLES20.glTexImage2D(GLES20.GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, GLES20.GL_RGBA, CUBE, CUBE, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buf);
+            rewind(buf); buf.put(CarScene.cubeFace(px, w, h, f, n)); rewind(buf);
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, GLES20.GL_RGBA, n, n, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buf);
         }
         return t[0];
     }
@@ -446,6 +463,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glUniform1f(floor.u("uSize"), 30f);
         v3(floor, "uFloor", CarScene.FLOOR[sc]);
         GLES20.glUniform1f(floor.u("uScene"), sc);
+        GLES20.glUniform3f(floor.u("uWh"), wheelAt[0], wheelAt[1], wheelAt[2]);
         GLES20.glUniform1f(floor.u("uRoad"), road);
         GLES20.glUniform4f(floor.u("uLamps"), g[CarState.HEAD], Math.max(g[CarState.TAIL], g[CarState.STOP]), g[CarState.REVERSE], g[CarState.POSITION]);
         GLES20.glUniform2f(floor.u("uTurn"), g[CarState.TURN_L], g[CarState.TURN_R]);

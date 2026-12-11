@@ -86,10 +86,16 @@ final class CarView extends FrameLayout implements Runnable {
     private final float[] lastGlow = new float[CarState.GROUPS], lastOpen = new float[CarState.OPENINGS];
     private float lastWheel = Float.NaN, lastRoll = Float.NaN;
 
-    CarView(Context context, DriveSignals signals, boolean feedAvailable, Host host) { this(context, signals, feedAvailable, host, -1); }
-    /** samples: the phone's 안티 엘리어싱 (0, 2, 4: CarRenderer.ConfigChooser); -1: the car's own choice. */
-    CarView(Context context, DriveSignals signals, boolean feedAvailable, Host host, int samples) {
+    CarView(Context context, DriveSignals signals, boolean feedAvailable, Host host) { this(context, signals, feedAvailable, host, -1, false); }
+    /** samples: the phone's 안티 엘리어싱 (0, 2, 4: CarRenderer.ConfigChooser); -1: the car's own choice. high: the phone's
+     *  3D 품질 높음 (2026-12-11): full render size, a sharper reflection (CarRenderer.high) and 60 frames a second while
+     *  the car moves on screen. The head unit never sets it. */
+    private final boolean high;
+    private final long frameMs;
+    CarView(Context context, DriveSignals signals, boolean feedAvailable, Host host, int samples, boolean high) {
         super(context);
+        this.high = high; frameMs = high ? 16 : FRAME_MS;
+        renderer.high = high;
         this.signals = signals; this.feedAvailable = feedAvailable; this.host = host;
         prefs = context.getSharedPreferences(PREFS, 0);
         // another type under a key (a hand-edited USB import: SettingsBackup keeps the file's type for a key never saved here) threw on every open
@@ -147,7 +153,7 @@ final class CarView extends FrameLayout implements Runnable {
     /** The render size: RENDER_SCALE, or CarProbe.scale (`setprop debug.car3d.scale 0.7`, or a cycle step). */
     private float appliedScale = -2;
     private void applyScale() {
-        float k = CarProbe.scale >= 0 ? CarProbe.scale : RENDER_SCALE;
+        float k = CarProbe.scale >= 0 ? CarProbe.scale : high ? 1f : RENDER_SCALE;
         if (k == appliedScale || getWidth() <= 0 || getHeight() <= 0) return;
         appliedScale = k;
         gl.getHolder().setFixedSize(Math.round(getWidth() * k), Math.round(getHeight() * k));
@@ -198,12 +204,12 @@ final class CarView extends FrameLayout implements Runnable {
         t.start();
     }
 
-    /** Decodes a backdrop panorama off the UI thread, plus a 512 x 128 blurred copy (halved step by step) for reflections. */
+    /** Decodes a backdrop panorama off the UI thread, plus a 512 x 128 blurred copy (halved step by step) for reflections (1024 x 256 at 높음). */
     private void loadBackdrop(final Context app, final int which) {
         Thread t = new Thread(new Runnable() { public void run() {
             try {
                 Bitmap sharp = bitmap(app, CarScene.FILES[which]), small = sharp;
-                while (small.getWidth() > 512) small = Bitmap.createScaledBitmap(small, small.getWidth() / 2, small.getHeight() / 2, true);
+                while (small.getWidth() > (high ? 1024 : 512)) small = Bitmap.createScaledBitmap(small, small.getWidth() / 2, small.getHeight() / 2, true);
                 if (which == scene) { renderer.setScene(which); renderer.setBackdrop(sharp, small); }
             } catch (Throwable e) {   // out of memory decoding the panorama: the backdrop stays as it was
                 com.veloster.diagnostics.ErrorLog.record("car3d_backdrop", e);
@@ -278,7 +284,7 @@ final class CarView extends FrameLayout implements Runnable {
         if (!loaded || touchDown) menu.keep(now);   // the visit's 4 s count from when the car shows; a finger down holds it
         syncMenu(now);
         if (hm < 0 || touchDown || (hm == 0 ? st != lastStatus || now - lastHud >= 500 : now - lastHud >= hm)) { hud.invalidate(); lastHud = now; lastStatus = st; }
-        postDelayed(this, changed || touchDown ? FRAME_MS : IDLE_MS);
+        postDelayed(this, changed || touchDown ? frameMs : IDLE_MS);
     }
 
     private long lastRender, lastHud;

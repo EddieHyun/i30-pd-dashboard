@@ -108,6 +108,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("hud"))prefs.edit().putBoolean("hud",in.getBooleanExtra("hud",false)).apply();   // --ez hud true · --es hud_flip x|y: HUD 모드 (test path)
         if(in.hasExtra("hud_flip"))prefs.edit().putString("hud_flip",in.getStringExtra("hud_flip")).apply();
         if(in.hasExtra("aa"))prefs.edit().putInt("aa",in.getIntExtra("aa",0)).apply();   // --ei aa 0|2|4: 안티 엘리어싱 (test path)
+        if(in.hasExtra("car3d_high"))prefs.edit().putBoolean("car3d_high",in.getBooleanExtra("car3d_high",true)).apply();   // --ez car3d_high false: 3D 품질 기본
         if(in.hasExtra("autostart"))prefs.edit().putBoolean("autostart",in.getBooleanExtra("autostart",false)).apply();   // --ez autostart true: 차 켜지면 자동 실행 without its steps (the emulators, test path)
         if(!prefs.getBoolean("report_added",false)){Pages.addReport(pages.land);Pages.addReport(pages.port);pages.align(portrait);prefs.edit().putBoolean("report_added",true).apply();savePages();}
         if(!prefs.getBoolean("telemetry_added",false)){Pages.addPhone(pages.land,Pages.TELEMETRY);Pages.addPhone(pages.port,Pages.TELEMETRY);pages.align(portrait);prefs.edit().putBoolean("telemetry_added",true).apply();savePages();}   // 텔레메트리 (owner 2026-12-10) into a set saved before it, once
@@ -913,7 +914,8 @@ public final class MainActivity extends Activity {
                 {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
                     String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
                     put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);
-                    put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));}
+                    put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));
+                    put(it,ac,new SettingsScreen.Chips("3D 품질",new String[]{"기본","높음"},carHigh()?1:0,false,new Pick(){public void picked(int v){prefs.edit().putBoolean("car3d_high",v==1).apply();board.carReset();settingsChanged();}}));}
                 {String n=prefs.getString("night","auto");   // 밤: with 화면 (점검 5단계, P9)
                 put(it,ac,"## 밤",null);
                 chips(it,ac,"낮·밤 전환",new String[]{"자동","항상 낮","항상 밤"},"night",new String[]{"auto","day","night"});
@@ -972,6 +974,8 @@ public final class MainActivity extends Activity {
     /** 안티 엘리어싱's steps (MSAA samples) and the saved one; the default 4x, what the phone had before the setting (owner 2026-12-10). */
     static final int[] AA={0,2,4};
     int aa(){int v=prefs.getInt("aa",4);return v==0||v==2?v:4;}
+    /** 내 차 3D 품질 (2026-12-11): 높음 (the default) = full render size, sharper reflection, 60 frames a second while it moves; 기본 = as the head unit draws it. */
+    boolean carHigh(){return prefs.getBoolean("car3d_high",true);}
     static String aaName(int s){return s<=0?"끔":s+"×";}
     private Runnable toggle(final String k,final boolean def){return new Runnable(){public void run(){prefs.edit().putBoolean(k,!prefs.getBoolean(k,def)).apply();
         if(k.startsWith("follow_"))applyCfg();settingsChanged();if(k.equals("follow_look"))screen.restyle();}};}

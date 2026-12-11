@@ -25,8 +25,9 @@ public final class PhoneCar {
     /** The setting changed: unknown until the next view picks its config. */
     public static void forgetSamples() { CarRenderer.ConfigChooser.chosen = -1; }
 
-    /** samples: 안티 엘리어싱 (0 끔, 2, 4; owner 2026-12-10), fixed for the view's life (the EGL config). */
-    public PhoneCar(Context c, final Telemetry t, int samples) {
+    /** samples: 안티 엘리어싱 (0 끔, 2, 4; owner 2026-12-10), fixed for the view's life (the EGL config); high: 3D 품질 높음
+     *  (CarView: full render size, sharper reflection, 60 frames a second while it moves). */
+    public PhoneCar(Context c, final Telemetry t, int samples, boolean high) {
         final PdSignals pd = new PdSignals(t);
         // The view counts in elapsedRealtime, the phone's Telemetry in uptimeMillis (they part when the phone sleeps).
         DriveSignals signals = new DriveSignals() {
@@ -43,7 +44,7 @@ public final class PhoneCar {
             public boolean plateButton() { return false; }
             public void plate(Runnable after) { }
             public boolean night() { return night; }
-        }, samples);
+        }, samples, high);
     }
     /** The app's day / night (MainActivity.night: 설정's 낮/밤, the car's lamps, the clock), set by the board each second. */
     public volatile boolean night;

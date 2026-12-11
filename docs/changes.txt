@@ -217,6 +217,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.77] 2026-12-11
+내 차 3D 품질 높음: 화면 해상도 그대로, 더 선명하게 | My Car 3D quality high: full resolution, sharper
+더 맑은 도장 반사 · 타이어 밑 그림자 | Clearer paint reflections, shadows under the tyres
+돌릴 때 초당 60장 · 설정에서 기본으로 낮춤 | 60 fps while turning, back to default in settings
+
 [phone 0.76] 2026-12-11
 HUD 모드: 앞유리 반사용 화면 반전 (좌우 · 상하) | HUD mode: flipped for the windscreen (left-right, up-down)
 HUD 모드는 화면 길게 눌러 끔 | Hold the screen to turn HUD mode off

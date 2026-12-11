@@ -422,13 +422,13 @@ final class Board extends View {
     private boolean carWanted(){Pages.Page pg=a.current();return carOk&&!hud&&carFront&&!shooting&&!listOpen&&pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D;}
     /** The activity came to the front or left it: the GL surface runs only in front. */
     void carShown(boolean front){carFront=front;syncCar.run();}
-    /** 안티 엘리어싱 changed: the view goes (its EGL config is fixed) and comes again with the new one when its page shows. */
+    /** 안티 엘리어싱 or 3D 품질 changed: the view goes (its EGL config is fixed) and comes again with the new one when its page shows. */
     void carReset(){com.veloster.car3d.PhoneCar.forgetSamples();if(car!=null&&getParent() instanceof android.widget.FrameLayout){car.stop();((android.widget.FrameLayout)getParent()).removeView(car.view());car=null;}syncCar.run();}
     private final Runnable syncCar=new Runnable(){public void run(){
         Pages.Page pg=a.current();boolean page=pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D,want=carWanted();
         if(!(getParent() instanceof android.widget.FrameLayout))return;android.widget.FrameLayout root=(android.widget.FrameLayout)getParent();
         if(want){
-            if(car==null){car=new com.veloster.car3d.PhoneCar(getContext(),a.remote.model,a.aa());car.night=night;root.addView(car.view(),new android.widget.FrameLayout.LayoutParams(-1,-1));}
+            if(car==null){car=new com.veloster.car3d.PhoneCar(getContext(),a.remote.model,a.aa(),a.carHigh());car.night=night;root.addView(car.view(),new android.widget.FrameLayout.LayoutParams(-1,-1));}
             android.widget.FrameLayout.LayoutParams lp=(android.widget.FrameLayout.LayoutParams)car.view().getLayoutParams();
             carTop=Math.round(bar());if(lp.topMargin!=carTop){lp.topMargin=carTop;car.view().setLayoutParams(lp);}
             car.view().setVisibility(VISIBLE);car.start();

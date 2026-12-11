@@ -88,6 +88,7 @@ public final class UiText {
         EN.put("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0","3D model \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0");
         EN.put("3D 모델 불러오기 실패","Could not load the 3D model");
         EN.put("3D 모델·램프·핸들 연동","3D model with live lamps and steering");
+        EN.put("3D 품질","3D quality");
         EN.put("3D 화면 그리기 불가","3D view unavailable");
         EN.put("3D 화면 표시 불가","Can't show the 3D screen");
         EN.put("3단 기어비 불일치","Incorrect 3rd gear ratio");
@@ -708,6 +709,7 @@ public final class UiText {
         EN.put("노크 제어 계통 오류","Knock control system error");
         EN.put("노킹","Knock");
         EN.put("노킹 센서 값은 버스에 없어","No knock-sensor value on the bus:");
+        EN.put("높음","High");
         EN.put("누르고 있기","Hold");
         EN.put("누르기","Tap");
         EN.put("누르기: 보기 · 길게: 올리기","Tap: view · Hold: put in use");
