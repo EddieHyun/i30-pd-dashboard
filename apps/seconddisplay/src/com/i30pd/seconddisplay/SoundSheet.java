@@ -88,7 +88,7 @@ final class SoundSheet implements ApplyBar.Src {
         if(r.kind==SoundSettings.CHOICE&&r.names.length<=5){   // a few choices: chips (점검 5단계, P6)
             SettingsScreen.Chips c=new SettingsScreen.Chips(r.name,r.names,r.index(v),ch,new MainActivity.Pick(){public void picked(int i){put(r,r.value(i));open();}});
             items.add(c.key());acts.add(c);return;}
-        items.add((ch?"▶ ":"")+r.name+" — "+value(r,v));   // ▶: changed, not sent (the row lit); Sheet translates each side
+        items.add((ch?"▶ ":"")+(r.key.equals("engine_sound")?"켜기":r.name)+" — "+value(r,v));   // ▶: changed, not sent (the row lit); Sheet translates each side. 엔진 사운드's switch: 켜기 under its heading of the same name (owner 12-12); the bar and the answers keep the full name
         acts.add(new Runnable(){public void run(){edit(r);}});
     }
     void edit(final SoundSettings.Row r){
