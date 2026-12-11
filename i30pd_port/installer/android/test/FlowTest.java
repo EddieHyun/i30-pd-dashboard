@@ -68,6 +68,12 @@ public class FlowTest {
         // a push failure: said once, and a full navi is not sent to the cable
         check(Flow.pushFail("대시보드", "전송 실패: 내비 응답 없음").equals("대시보드 전송 실패: 내비 응답 없음\n케이블·OTG 어댑터를 확인하고 Factory Test부터 다시 하세요."), "push fail once");
         check(Flow.pushFail("대시보드", "전송 실패: No space left on device").endsWith("\n" + Flow.NO_SPACE), "push fail: full navi");
+        // the APKs' sha256 from the release information (owner 12-12): only the asset's own digest
+        String rel = "{\"assets\":[{\"name\":\"dashboard-i30pd-platform.apk\",\"uploader\":{\"login\":\"x\"},\"digest\":\"sha256:" + "a".repeat(64) + "\"},"
+                + "{\"name\":\"myapps-i30pd-platform.apk\",\"digest\":null},{\"name\":\"i30pd-fonts.zip\",\"digest\":\"sha256:" + "b".repeat(64) + "\"}]}";
+        check(("a".repeat(64)).equals(Flow.digestOf(rel, "dashboard-i30pd-platform.apk")), "digest of the dashboard");
+        check(Flow.digestOf(rel, "myapps-i30pd-platform.apk") == null, "a null digest is none, not the next asset's");
+        check(Flow.digestOf(rel, "seconddisplay.apk") == null && Flow.digestOf(null, "x") == null, "no asset, no information");
         System.out.println("PASS release notes");
     }
     /** [폰 앱 설치] against a file:// release: get + sha256, already latest, hash mismatch, no phone.json, no APK. */

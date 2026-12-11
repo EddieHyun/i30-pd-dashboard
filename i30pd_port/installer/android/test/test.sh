@@ -12,6 +12,16 @@ import os,sys
 for n,k in (('dashboard-i30pd-platform.apk',170000),('myapps-i30pd-platform.apk',9000)):
     open(os.path.join(sys.argv[1],n),'wb').write(b'PK'+os.urandom(k))" "$T/server"; }
 apks
+# the release information the installs check the APKs' sha256 against (-Di30pd.api), made again with every new pair
+rel(){ mkdir -p "$1/tags"; python -X utf8 - "$1" "$T/server" "${2:-}" <<'PY'
+import hashlib, json, os, sys
+d, s, bad = sys.argv[1], sys.argv[2], sys.argv[3]
+a = [{"name": n, "digest": "sha256:" + ("0" * 64 if bad and n.startswith("dashboard") else hashlib.sha256(open(os.path.join(s, n), "rb").read()).hexdigest())}
+     for n in ("dashboard-i30pd-platform.apk", "myapps-i30pd-platform.apk")]
+for p in ("latest", "tags/test"): open(os.path.join(d, p), "w", encoding="utf-8").write(json.dumps({"tag_name": "v9", "assets": a}))
+PY
+}
+rel "$T/rel"
 javac -encoding UTF-8 -d "$T/cls" ../src/com/i30/installer/Adb.java ../src/com/i30/installer/Flow.java ../../../../shared/src/com/veloster/diagnostics/Report.java FlowTest.java
 java -ea -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest notes || { echo "FAIL: release notes"; exit 1; }
 java -ea -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest resume "$T/dl" || { echo "FAIL: download resume"; exit 1; }
@@ -20,11 +30,12 @@ PORT=$((20000 + RANDOM % 20000))
 python -X utf8 fake_adbd.py $PORT "$T/fake.log" "$T/server" & FAKE=$!
 for _ in $(seq 50); do grep -q ready "$T/fake.log" 2>/dev/null && break; sleep 0.1; done
 BASE="file:///$(cd "$T/server" && pwd -W 2>/dev/null || pwd)"
-run(){ java -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest $PORT "$BASE" "$T/key" "$1" > "$T/out$2.txt"; }
+RAPI="file:///$(cd "$T/rel" && pwd -W 2>/dev/null || pwd)/"
+run(){ java -Di30pd.api="$RAPI" -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest $PORT "$BASE" "$T/key" "$1" > "$T/out$2.txt"; }
 fail(){ echo "FAIL: $1"; echo "--- fake log"; cat "$T/fake.log"; for f in "$T"/out*.txt; do echo "--- $f"; cat "$f"; done; exit 1; }
 
 run install 1 || fail "1 new key install"
-apks   # a new release: different bytes, so 2 really installs
+apks; rel "$T/rel"   # a new release: different bytes, so 2 really installs
 run install 2 || fail "2 clash reinstall"
 run uninstall 3 || fail "3 uninstall"
 set +e; run install 4; rc=$?; set -e
@@ -65,6 +76,9 @@ runf "$BASE" 15 || fail "15 install with the font pack"
 runf "$BASE" 16 || fail "16 font pack again"
 mkdir -p "$T/server/download/test"; cp "$T/server/"*.apk "$T/server/download/test/"
 runf "$BASE/download/test" 17 || fail "17 tampered font pack"
+rel "$T/bad" bad   # a dashboard APK that is not the release's: stops before the car is touched
+set +e; java -Di30pd.api="file:///$(cd "$T/bad" && pwd -W 2>/dev/null || pwd)/" -Dsun.stdout.encoding=UTF-8 -cp "$T/cls" com.i30.installer.FlowTest $PORT "$BASE" "$T/key" install > "$T/out18.txt"; rc=$?; set -e
+[ $rc -eq 3 ] && grep -q 'SHA-256' "$T/out18.txt" || fail "18 a download that is not the release's should stop (rc=$rc)"
 
 L="$T/fake.log"
 grep -q 'FAKE ERROR' "$L" && fail "fake adbd rejected something"
@@ -106,6 +120,7 @@ assert t.index('# DROP') < t.index('conn10 0000'), 'drop marked between the part
 grep -q '다시 연결합니다' "$T/out9.txt" && grep -q '주행 기록을 만들었습니다' "$T/out9.txt" || fail "9-10 messages"
 [ ! -f "${Z%.zip}.txt" ] || fail "9 text left next to the zip"
 c 3 | grep -q 'pm path com.mnsoft.navi' || fail "3 uninstall looks at the navi first (stock: goes on)"
+grep -q 'PC 설치기 5번' "$T/out3.txt" && ! grep -q '순정 상태로' "$T/out3.txt" && grep -q '순정 상태로' "$T/out13.txt" || fail "3 시동 안내 1초 left: says to undo it on the PC (13: stock, 순정 상태)"
 c 11 | grep -q 'pm path com.mnsoft.navi' && ! c 11 | grep -qE 'pm uninstall|service call' || fail "11 the navi patch is on: nothing may be removed"
 grep -q '내비 → 원래대로' "$T/out11.txt" && ! grep -qE '삭제 완료|순정 상태' "$T/out11.txt" || fail "11 says what to do first, never 삭제 완료"
 c 12 | grep -qxF 'shell am start -n com.veloster.dashboard/.DashboardActivity' || fail "12 starts the dashboard's activity"
