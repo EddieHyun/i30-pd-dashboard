@@ -45,6 +45,10 @@ public final class HeaderTabsTest {
          t.setTabs(a,aw,0);   // screen 0 on show, first tab
          int[] b=new int[12];for(int i=0;i<11;i++)b[i]=i+1;b[11]=0;t.setTabs(b,aw,11);   // it left the favourites: now the last tab
          check(t.x(11)+aw[11]<=HeaderTabs.RIGHT+0.5f,"the same screen moved to the strip's end is brought into view");}
+        {HeaderTabs t=new HeaderTabs();int[] a=new int[8];float[] ko=new float[8],en=new float[8];for(int i=0;i<8;i++){a[i]=i;ko[i]=60;en[i]=80;}
+         t.setTabs(a,ko,7);check(t.x(7)+ko[7]<=HeaderTabs.RIGHT+0.5f,"korean labels: the last tab in view");
+         t.setTabs(a,en,7);check(t.x(7)+en[7]<=HeaderTabs.RIGHT+0.5f,"same screen, wider (English) labels: the current tab is brought into view again");
+         t.down(400,20);t.move(500,20);t.up();float s=t.scroll();t.setTabs(a,en,7);check(t.scroll()==s,"a drag still looks past it while nothing changes");}
         // 2026-11-28: the clock left of the strip (no logo), then the strip, then three 44 px buttons: list, gear, home
         float gx=HeaderTabs.GEAR_L+HeaderTabs.GEAR_W/2,gy=HeaderTabs.TOP+HeaderTabs.H/2;
         check(HeaderTabs.gear(gx,gy)&&!HeaderTabs.gear(gx,60)&&!HeaderTabs.gear(130,gy),"gear button hits only itself");

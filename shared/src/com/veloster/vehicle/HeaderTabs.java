@@ -48,6 +48,8 @@ public final class HeaderTabs {
     private long lastT,flingT;
     private float snappedR=STRIP_R;   // the strip's right edge then: the turn chip coming or going brings it into view again
     private int snapped=-1,snappedAt=-1;   // screen whose tab was last brought into view, and where its tab was then
+    private float snappedL=-1,snappedEnd=-1;   // the strip's left edge and the tab's right end in the strip then: another language,
+    // font, 12-hour clock or logo moves them (the English "Service" stood clipped to "S" at the strip's end until another screen)
     private boolean tracking,dragging;
 
     /** PitRenderer sets the shown screens, their widths and which one is current, each frame. */
@@ -55,8 +57,9 @@ public final class HeaderTabs {
         ids=screenIds;w=widths;current=currentIndex;
         scrollTo(scroll);                      // clamp to the new content
         int cur=current>=0&&current<ids.length?ids[current]:-1;
-        if(cur>=0&&(cur!=snapped||current!=snappedAt||RIGHT!=snappedR)){   // a new current screen, or its tab moved (it left the favourites: now last): bring it fully into view, once
-            snapped=cur;snappedAt=current;snappedR=RIGHT;flingV=0;
+        float end=cur>=0?xRel(current)+scroll+w[current]:-1;
+        if(cur>=0&&(cur!=snapped||current!=snappedAt||RIGHT!=snappedR||LEFT!=snappedL||end!=snappedEnd)){   // a new current screen, or its tab moved (it left the favourites: now last; wider labels; a wider clock): bring it fully into view, once
+            snapped=cur;snappedAt=current;snappedR=RIGHT;snappedL=LEFT;snappedEnd=end;flingV=0;
             float l=xRel(current),r=l+w[current],a=current>0?ARROW:0,b=current<ids.length-1?ARROW:0;   // clear of the arrow that shows when tabs lie past it
             if(l<a)scrollTo(scroll+l-a);else if(r>RIGHT-LEFT-b)scrollTo(scroll+r-(RIGHT-LEFT-b));
         }
