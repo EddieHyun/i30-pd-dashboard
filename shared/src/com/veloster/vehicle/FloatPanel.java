@@ -525,6 +525,8 @@ public final class FloatPanel {
         if(s==MATCH&&p.trans!=VehicleProfile.Trans.MT)return false;
         return !Float.isNaN(GearRpm.perKmh(p,CarEngine.stats.ratios,2));}
     private static final float[] PK=new float[9],TWO={Float.NaN,Float.NaN};
+    /** 클러치 슬립: the clutch that drives (GearRpm.drives), set with TWO. */
+    private static int slipDrives;
     private static final String[] GEARS={"—","1","2","3","4","5","6","7","8"};
     private static float raw(Telemetry.Sample[] q,int s){Telemetry.Sample m=s<q.length?q[s]:null;return m!=null&&m.valid?m.value:Float.NaN;}
     /** Gear g's rpm at this speed (to 50, as the screen), NaN for none or under 3 km/h. */
@@ -534,8 +536,9 @@ public final class FloatPanel {
     static float trainValue(Telemetry.Sample[] q,int sig){
         TWO[0]=TWO[1]=Float.NaN;
         if(q==null)return Float.NaN;
-        if(q==demo){switch(sig){case READY:return 4;case SLIP2:TWO[0]=0;TWO[1]=850;return 850;default:TWO[0]=2400;TWO[1]=5050;return 5050;}}   // the settings' example: 3rd, 4th waiting
-        if(sig==SLIP2){TWO[0]=Math.abs(raw(q,Telemetry.DCT_SLIP_ODD));TWO[1]=Math.abs(raw(q,Telemetry.DCT_SLIP_EVEN));
+        if(q==demo){switch(sig){case READY:return 4;case SLIP2:TWO[0]=0;TWO[1]=850;slipDrives=1;return 850;default:TWO[0]=2400;TWO[1]=5050;return 5050;}}   // the settings' example: 3rd, 4th waiting
+        if(sig==SLIP2){float so=raw(q,Telemetry.DCT_SLIP_ODD),se=raw(q,Telemetry.DCT_SLIP_EVEN),g=raw(q,8);TWO[0]=Math.abs(so);TWO[1]=Math.abs(se);
+            slipDrives=GearRpm.drives(raw(q,Telemetry.GEAR_SELECTOR),Float.isNaN(g)?0:(int)g,so,se);
             return Float.isNaN(TWO[0])?TWO[1]:Float.isNaN(TWO[1])?TWO[0]:Math.max(TWO[0],TWO[1]);}
         VehicleProfile p=gearProf;if(p==null)return Float.NaN;
         GearRpm.fill(p,CarEngine.stats.ratios,PK);float g=raw(q,8),kmh=raw(q,7);int cur=Float.isNaN(g)?0:(int)g;
@@ -559,10 +562,12 @@ public final class FloatPanel {
     private static String trainText(int sig,float v){
         if(sig==READY)return Float.isNaN(v)?"—":GEARS[Math.max(0,Math.min(8,(int)v))];
         if(sig==MATCH)return num(v);
-        return Float.isNaN(TWO[0])&&Float.isNaN(TWO[1])?"—":num(TWO[0])+"·"+num(TWO[1]);}
+        if(Float.isNaN(TWO[0])&&Float.isNaN(TWO[1]))return "—";
+        int d=sig==SLIP2?slipDrives:0;
+        return (d==1?"•":"")+num(TWO[0])+"·"+num(TWO[1])+(d==2?"•":"");}   // • beside the clutch that drives (owner 12-11), left odd, right even
     private static int trainKey(int sig,float v){
         if(sig==READY||sig==MATCH)return Float.isNaN(v)?Integer.MIN_VALUE:Math.round(v);
-        return (Float.isNaN(TWO[0])?-1:Math.round(TWO[0]))*65599+(Float.isNaN(TWO[1])?-1:Math.round(TWO[1]));}
+        return ((Float.isNaN(TWO[0])?-1:Math.round(TWO[0]))*65599+(Float.isNaN(TWO[1])?-1:Math.round(TWO[1])))*3+(sig==SLIP2?slipDrives:0);}
     /** The rpm one gear down: red at the redline (that downshift would over-rev), amber past the cold limit. */
     private static int trainLevel(int sig,float v){
         if(sig!=UPDN&&sig!=MATCH||Float.isNaN(v)||gearProf==null)return 0;

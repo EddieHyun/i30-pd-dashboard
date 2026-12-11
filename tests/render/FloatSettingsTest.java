@@ -49,7 +49,10 @@ public final class FloatSettingsTest {
          for(float[] x:v)q[(int)x[0]]=new Telemetry.Sample(x[1],true,false,true,false,0);
          FloatPanel.track(0,q,pr,1000);
          float r=FloatPanel.value(q,FloatPanel.READY);check(r==4&&"4".equals(FloatPanel.valText(q,FloatPanel.READY,r)),"대기 단 4: "+r);
-         r=FloatPanel.value(q,FloatPanel.SLIP2);check(r==850&&"12·850".equals(FloatPanel.valText(q,FloatPanel.SLIP2,r)),"슬립 12·850");
+         r=FloatPanel.value(q,FloatPanel.SLIP2);check(r==850&&"•12·850".equals(FloatPanel.valText(q,FloatPanel.SLIP2,r)),"슬립 •12·850: the odd clutch drives");
+         Telemetry.Sample[] ev=q.clone();ev[Telemetry.DCT_SLIP_ODD]=new Telemetry.Sample(-850,true,false,true,false,0);ev[Telemetry.DCT_SLIP_EVEN]=new Telemetry.Sample(3,true,false,true,false,0);
+         check("850·3•".equals(FloatPanel.valText(ev,FloatPanel.SLIP2,FloatPanel.value(ev,FloatPanel.SLIP2))),"the even clutch closed: the dot on the right");
+         ev[Telemetry.GEAR_SELECTOR]=new Telemetry.Sample(2,true,false,true,false,0);check("850·3".equals(FloatPanel.valText(ev,FloatPanel.SLIP2,FloatPanel.value(ev,FloatPanel.SLIP2))),"N: no dot");
          String up=Telemetry.format("%.0f",Math.round(kmh*pk[4]/50f)*50f),dn=Telemetry.format("%.0f",Math.round(kmh*pk[2]/50f)*50f);
          r=FloatPanel.value(q,FloatPanel.UPDN);String t=FloatPanel.valText(q,FloatPanel.UPDN,r);check(t.equals(up+"·"+dn),"올림·내림 "+t);
          check(FloatPanel.level(FloatPanel.UPDN,r)==(r>=pr.redline?2:0),"down past the redline is red");

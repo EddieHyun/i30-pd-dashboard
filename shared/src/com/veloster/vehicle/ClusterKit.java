@@ -176,20 +176,20 @@ abstract class ClusterKit {
     // Seven-segment digits: lit segments in on, unlit ones as a faint ghost (off may be 0 to skip them).
     private static final String[] SEG={"abcdef","bc","abdeg","abcdg","bcfg","acdfg","acdefg","abc","abcdefg","abcdfg"};
     private static String segs(char ch){return ch>='0'&&ch<='9'?SEG[ch-'0']:ch=='-'?"g":ch=='n'||ch=='N'?"ceg":ch=='P'?"abefg":ch=='R'?"eg":ch=='D'?"bcdeg":"";}   // gears P r n d
-    /** Draws str (digits, '-', ' ', '.', ':', the gear letters P R N D) right-aligned at x (or left when left), height h; returns its width. */
+    /** Draws str (digits, '-', ' ', '.', ':', '•' a mid dot, the gear letters P R N D) right-aligned at x (or left when left), height h; returns its width. */
     /** seg7's width for str at height h, nothing drawn. */
     protected static float seg7W(String str,float h){
         float w=h*0.5f,gap=h*0.17f,t=Math.max(2,h*0.115f),tw=-gap;
-        for(int i=0;i<str.length();i++){char ch=str.charAt(i);tw+=ch=='.'||ch==':'?t*1.6f:w+gap;}
+        for(int i=0;i<str.length();i++){char ch=str.charAt(i);tw+=ch=='.'||ch==':'||ch=='•'?t*1.6f:w+gap;}
         return tw;}
     protected float seg7(Canvas c,String str,float x,float y,float h,int on,int off,boolean left){
         float w=h*0.5f,gap=h*0.17f,t=Math.max(2,h*0.115f),tw=seg7W(str,h);
         float cx=left?x:x-tw;
         for(int i=0;i<str.length();i++){
             char ch=str.charAt(i);
-            if(ch=='.'||ch==':'){
+            if(ch=='.'||ch==':'||ch=='•'){
                 float dx=cx+t*0.3f-gap*0.35f;
-                if(ch=='.')fill(c,dx,y+h-t,dx+t,y+h,on);else{fill(c,dx,y+h*0.3f-t/2,dx+t,y+h*0.3f+t/2,on);fill(c,dx,y+h*0.68f-t/2,dx+t,y+h*0.68f+t/2,on);}
+                if(ch=='.')fill(c,dx,y+h-t,dx+t,y+h,on);else if(ch=='•')fill(c,dx,y+h*0.5f-t/2,dx+t,y+h*0.5f+t/2,on);else{fill(c,dx,y+h*0.3f-t/2,dx+t,y+h*0.3f+t/2,on);fill(c,dx,y+h*0.68f-t/2,dx+t,y+h*0.68f+t/2,on);}
                 cx+=t*1.6f;continue;
             }
             String lit=segs(ch);

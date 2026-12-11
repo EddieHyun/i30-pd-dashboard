@@ -50,4 +50,35 @@ public final class GearRpm {
             float e=Math.abs((float)Math.log(idle/(kmh*pk[g])));if(e<err){err=e;best=g;}}
         return best;
     }
+
+    /** A clutch closed: its slip (22 01A4, engine - its shaft) under this, rpm. */
+    static final float LOCK_RPM=50;
+    /** The clutch that drives (owner 12-11: the 파워트레인 clutch boxes and the float's slip cell): 1 the odd one (1 3 5 7),
+     *  2 the even one (2 4 6 R), 0 neither or not known (both boxes look plain). sel: GEAR_SELECTOR (0 P 1 R 2 N 3 D 4 M, NaN
+     *  none), cur: the gear (1..8, 0 none), slips: 01A4's (NaN none). P and N: neither. R: even. Else the TCU's clutches, the
+     *  one closed while the other is open; both or neither (a shift, a launch, stopped in D): the gear's parity. */
+    public static int drives(float sel,int cur,float slipOdd,float slipEven){
+        int s=Float.isNaN(sel)?-1:Math.round(sel);
+        if(s==0||s==2)return 0;
+        if(s==1)return 2;
+        boolean o=Math.abs(slipOdd)<LOCK_RPM,e=Math.abs(slipEven)<LOCK_RPM;   // NaN: open
+        if(o!=e)return o?1:2;
+        return cur>=1&&cur<=8?(cur%2==1?1:2):0;
+    }
+    /** A change of the driving clutch eases over this (a shift, a slip at the edge: no jump, no blink), ms. */
+    static final long FADE_MS=300;
+    /** Until when (the caller's clock) a Pick still moves: the phone's board keeps drawing meanwhile. */
+    private static volatile long until=Long.MIN_VALUE;
+    public static boolean fading(long now){return now<until;}
+    /** The clutch boxes' selected look, 0..1 each, moving toward drives() at 1 / FADE_MS. The first step, or one after the
+     *  screen was away longer than FADE_MS, goes there at once. */
+    public static final class Pick{
+        public float odd,even;private long at=Long.MIN_VALUE;
+        public void step(int d,long now){
+            float k=at==Long.MIN_VALUE||now-at>=FADE_MS||now<at?1:(now-at)/(float)FADE_MS;at=now;
+            odd=toward(odd,d==1?1:0,k);even=toward(even,d==2?1:0,k);
+            if(odd!=(d==1?1:0)||even!=(d==2?1:0))until=now+FADE_MS;
+        }
+        private static float toward(float x,float to,float k){return x<to?Math.min(to,x+k):Math.max(to,x-k);}
+    }
 }

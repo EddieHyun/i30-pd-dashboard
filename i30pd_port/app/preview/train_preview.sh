@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: train_preview.sh <this repo root> <out dir> [float]   (float: the 플로팅 파워트레인 칸 sheets only)
+# Usage: train_preview.sh <this repo root> <out dir> [float|clutch]   (float: the 플로팅 파워트레인 칸 sheets only; clutch: the driving clutch's box, 12-11)
 # 파워트레인 (36, TrainCluster) captures: themes, English, slip, cold engine, no TCU reply, the 6MT variant; the phone placements with their value cards.
 # Layout check only: the real compile against android.jar happens in the app build (app/README.md).
 set -euo pipefail

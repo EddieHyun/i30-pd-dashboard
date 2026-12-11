@@ -35,6 +35,7 @@ public final class TrainPreview {
         for(String line:Files.readAllLines(new File(a[0]).toPath(),StandardCharsets.UTF_8))if(line.startsWith("RAW "))raw.add(line.substring(4).replace(" ","").trim());
         File out=new File(a[1]);out.mkdirs();last=raw.size()*2/3;long now=1_000_000+last*80L;
         if(a.length>2&&"float".equals(a[2])){floats(out,now);return;}
+        if(a.length>2&&"clutch".equals(a[2])){clutch(out,now);return;}
         CarEngine.stats.maxBoost=1.12f;
         Telemetry d3=drive(3,62,3360,4,45,0.82f,94,92,now);
         for(String th:new String[]{"n","wine","mono","amber","bmw"}){Theme.select(th);shot(out,"train_3rd_"+th,d3,now);}
@@ -92,6 +93,25 @@ public final class TrainPreview {
             g.setColor(java.awt.Color.WHITE);g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF,java.awt.Font.PLAIN,14));
             g.drawString(FloatPanel.SHAPE_NAMES[sh]+(sh==FloatPanel.CARD?" · "+FloatPanel.SKIN_NAMES[sk]:"")+(f<1?" (축소)":""),x+8,y+18);}
         ImageIO.write(img,"png",new File(out,name+".png"));java.util.Arrays.fill(FloatPanel.cells,-1);
+    }
+    /** The driving clutch's box selected, the other dimmed (owner 12-11): odd (3rd) in each theme, even (4th), R, N, P, no
+     *  TCU reply, half way through a shift's fade, English; the phone placements; the float sheets. */
+    static void clutch(File out,long now)throws Exception{
+        CarEngine.stats.maxBoost=1.12f;Telemetry d3=drive(3,62,3360,4,45,0.82f,94,92,now),d4=drive(4,78,3005,5,30,0.4f,96,93,now);
+        for(String th:new String[]{"n","wine","mono","amber","bmw"}){Theme.select(th);shot(out,"odd_3rd_"+th,d3,now);}
+        Theme.select("n");shot(out,"even_4th_n",d4,now);
+        Telemetry r=drive(2,6,1200,0,10,0f,60,70,now);r.tm(8,0,true,now);r.tm(Telemetry.GEAR_SELECTOR,1,true,now);shot(out,"reverse_n",r,now);
+        Telemetry n=drive(3,40,1500,0,0,0f,60,60,now);n.tm(Telemetry.GEAR_SELECTOR,2,true,now);shot(out,"neutral_n",n,now);
+        Telemetry pk=drive(1,0,750,0,0,0f,40,40,now);pk.tm(8,0,true,now);pk.tm(Telemetry.GEAR_SELECTOR,0,true,now);shot(out,"park_n",pk,now);
+        shot(out,"no_tcu_n",base(),now);
+        PitRenderer pr=new PitRenderer();pr.setSymmetric(true);pr.setPage(ClusterPicker.page(ClusterPicker.TRAIN));   // 3rd to 4th: one renderer, 150 of 300 ms
+        BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+        pr.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,d3,now,0,false,null);
+        Telemetry d4b=drive(4,62,2500,3,45,0.6f,94,92,now+150);pr.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,d4b,now+150,0,false,null);
+        ImageIO.write(img,"png",new File(out,"shift_half_n.png"));
+        com.veloster.i18n.UiText.configure("en","en");shot(out,"odd_3rd_en",d3,now);com.veloster.i18n.UiText.configure("ko","ko");
+        phone(out,"phone_port_3rd_n",frame(d3,now),1080,2200,true,d3,now);phone(out,"phone_land_4th_n",frame(d4,now),2400,920,false,d4,now);
+        floats(out,now);
     }
     static void cost(String name,int screen){
         Telemetry model=base();PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(screen));
