@@ -48,10 +48,11 @@ public final class PitRenderer {
     private final TachoCluster tacho=new TachoCluster();
     private final NeonCluster neon=new NeonCluster();
     /** The screens after RPM, in ClusterPicker order (아날로그, 신스웨이브, 정비, 레트로 8종, 출력·토크): drawn here like 에코 and RPM. */
-    private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster(),new MusicCluster()};   // RetroCluster: 레트로 8종 (upstream 6289e95)
+    private final TrainCluster train=new TrainCluster();   // 파워트레인 (36)
+    private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster(),new MusicCluster(),train};   // RetroCluster: 레트로 8종 (upstream 6289e95)
     /** Background thread (VehicleDash): the screens that build a lot on first sight draw once off screen (ClusterKit.warm). */
     public void warm(int screen,VehicleProfile p,long now){if(screen==ClusterPicker.ARCADE)clusterRenderer.warm(screen-ClusterPicker.CLASSIC,p,now);else if(screen==ClusterPicker.NEON)neon.warm(p,now);}   // ClusterPicker order: 아날로그, 신스웨이브
-    private ClusterKit more(int pg){int s=pg+ClusterPicker.F1;return s==ClusterPicker.ANALOG?more[0]:s==ClusterPicker.NEON?more[1]:s==ClusterPicker.MAINT?more[2]:s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.POWER?more[4]:s==ClusterPicker.MUSIC?more[5]:null;}
+    private ClusterKit more(int pg){int s=pg+ClusterPicker.F1;return s==ClusterPicker.ANALOG?more[0]:s==ClusterPicker.NEON?more[1]:s==ClusterPicker.MAINT?more[2]:s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.POWER?more[4]:s==ClusterPicker.MUSIC?more[5]:s==ClusterPicker.TRAIN?more[6]:null;}
     private final ShowRenderer showRenderer=new ShowRenderer();
     private final ClusterRenderer clusterRenderer=new ClusterRenderer();
     public static final int PAGE_PERFORMANCE=1,PAGE_RACE=2,PAGE_RECORDS=3,PAGE_SHOW=4,PAGE_CLASSIC=5,PAGE_RETRO=6,PAGE_RALLY=7;
@@ -328,7 +329,7 @@ public final class PitRenderer {
         else if(symmetric&&page==PAGE_MANUAL){mtSport.shiftTarget=shiftTarget;mtSport.frame(c,samples,model,stats,profile,frameTime,null);}
         else if(symmetric&&page==PAGE_ECO)eco.frame(c,samples,model,stats,profile,frameTime,null);
         else if(symmetric&&page==PAGE_TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,model,stats,profile,frameTime,null);}
-        else if(symmetric&&more(page)!=null){neon.shiftTarget=shiftTarget;more(page).frame(c,samples,model,stats,profile,frameTime,music);}
+        else if(symmetric&&more(page)!=null){neon.shiftTarget=shiftTarget;train.shiftTarget=shiftTarget;more(page).frame(c,samples,model,stats,profile,frameTime,music);}
         else if(symmetric&&isCluster(page))clusterRenderer.draw(c,page-PAGE_CLASSIC,samples,frameTime,stats,profile,model,music);
         else if(symmetric&&ownView(page))ownViewCard(c,page);
         else if(mediaPage)drawCombined(c);else if(cluster)drawCluster(c);else drawDashboard(c);
@@ -1041,7 +1042,7 @@ public final class PitRenderer {
             else if(pg==PAGE_MANUAL)mtSport.frame(c,samples,thModel,stats,profile,frameTime,null);
             else if(pg==PAGE_ECO)eco.frame(c,samples,thModel,stats,profile,frameTime,null);
             else if(pg==PAGE_TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,thModel,stats,profile,frameTime,null);}
-            else if(more(pg)!=null){neon.shiftTarget=shiftTarget;more(pg).frame(c,samples,thModel,stats,profile,frameTime,null);}
+            else if(more(pg)!=null){neon.shiftTarget=shiftTarget;train.shiftTarget=shiftTarget;more(pg).frame(c,samples,thModel,stats,profile,frameTime,null);}
             else if(isCluster(pg))clusterRenderer.draw(c,pg-PAGE_CLASSIC,samples,frameTime,stats,profile,thModel,null);
             else if(ownView(pg))ownViewCard(c,pg);
         }

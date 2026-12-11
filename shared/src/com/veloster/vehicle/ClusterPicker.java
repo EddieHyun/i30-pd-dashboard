@@ -9,20 +9,25 @@ package com.veloster.vehicle;
 public final class ClusterPicker {
     /** Header tab label per screen (short: the tab is 160 px wide). */
     private static final String[] ALL_NAMES={"전체 조망","게이지","그래프","F1","퍼포먼스","레이스","기록","쇼",
-        "클래식","레트로","랠리","택시","80년대","HUD","8비트","아케이드","G 원","야간","드래그","엔진","카세트","워프","서킷","람다","에코","RPM","아날로그","신스웨이브","내 차","네온 드라이브","정비","","레트로 8종","출력·토크","음악"};
+        "클래식","레트로","랠리","택시","80년대","HUD","8비트","아케이드","G 원","야간","드래그","엔진","카세트","워프","서킷","람다","에코","RPM","아날로그","신스웨이브","내 차","네온 드라이브","정비","","레트로 8종","출력·토크","음악","","파워트레인"};
     public static final String[] NAMES=SettingsLayout.POWER_ON?ALL_NAMES:java.util.Arrays.copyOf(ALL_NAMES,33);   // 정식: 출력·토크(33)와 그 뒤(음악 34) 없음 — ponytail: 음악을 정식에 올릴 때 33을 WRC처럼 빈 번호로
     /** Second line on each tile. */
     private static final String[] ALL_DESC={"모든 값 한눈에","고른 값 게이지","시간 그래프","F1 스타일 계기판","랩 타이머","변속 표시·음악","주행 기록","쇼 화면",
         "계단 회전 곡선","주황 LCD","흰 네모 숫자","택시 미터기","80년대 디지털","전투기 HUD","8비트 게임","8비트 추격 시점","마찰원","야간 미니멀","드래그 출발 트리",
         "비행기 엔진 계기판","카세트 데크","우주선 워프","GPS 랩 타이머","Λ RPM·속도계","연비·연료비","원형 RPM·다운시프트",
-        "크롬 원형 바늘","사이버펑크 네온","3D 모델·램프·핸들 연동","도트 드라이브 화면","소모품 · 교환 주기","","80년대 · 좌우를 눌러 바꾸기","출력·토크 곡선 · 견인력 · 풀가속","앨범 아트 · 가사 · 곡 정보"};
+        "크롬 원형 바늘","사이버펑크 네온","3D 모델·램프·핸들 연동","도트 드라이브 화면","소모품 · 교환 주기","","80년대 · 좌우를 눌러 바꾸기","출력·토크 곡선 · 견인력 · 풀가속","앨범 아트 · 가사 · 곡 정보","","부스트 · 변속기 · 단별 RPM"};
     public static final String[] DESC=java.util.Arrays.copyOf(ALL_DESC,NAMES.length);
-    public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,TAXI=11,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NEON=27,MAINT=30,RETRO8=32,POWER=33,MUSIC=34,COUNT=NAMES.length,COLS=6,SLOTS=36;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
+    public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,TAXI=11,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NEON=27,MAINT=30,RETRO8=32,POWER=33,MUSIC=34,TRAIN=36,COUNT=NAMES.length,COLS=6,SLOTS=36;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
     /** Screens that are their own Android views over the dashboard (VehicleDash.syncOverlay), not PitRenderer pages. */
     public static final int CAR3D=28,NEON_DRIVE=29;   // 2026-11-27: 내 차 and 네온 드라이브 before WRC, so the stable release (without WRC) has the same numbers
     /** WRC's number on the test build. This build has no WRC: a test build's saved order, mask or screen may hold it, and
      *  it is dropped (validOrder, valid, has). The number stays free so both builds number every other screen the same. */
     static final int TEST_WRC=31;   // 2026-12-02: the WRC screen was removed from the test build too; its number stays a hole, so every other screen keeps its number in both builds (출력·토크 = 33, appended)
+    /** 커스텀 화면's number (12-11, removed the same day, owner): a hole like WRC's, so 파워트레인 keeps 36; a saved 35 is dropped. */
+    public static final int GONE_CUSTOM=35;
+    /** The numbers no screen has in any build. */
+    static boolean hole(int s){return s==TEST_WRC||s==GONE_CUSTOM;}
+    private static final long HOLES=(1L<<TEST_WRC)|(1L<<GONE_CUSTOM);
     public static final float LEFT=17,TOP=60,TILE_W=121,TILE_H=62,GAP=8;
     private ClusterPicker(){}
     /** The favourites line of the settings' screen list (2026-11-28): the screens above it are the header strip, in this
@@ -87,7 +92,7 @@ public final class ClusterPicker {
         int[] t=java.util.Arrays.copyOf(b,b.length+1);t[b.length]=cur;return t;
     }
     /** Not dashboards: the service log and the two screens you go into. The list keeps them on a row of their own. */
-    public static boolean own(int s){return s==MAINT||s==CAR3D||s==NEON_DRIVE||s==MUSIC;}   // 음악 too: a 31st dashboard tile would push this row past the 36
+    public static boolean own(int s){return s==MAINT||s==CAR3D||s==NEON_DRIVE||s==MUSIC||s==TRAIN;}   // 음악 and 파워트레인 too: a 31st dashboard tile would push this row past the 36
     /** The list's tiles (SLOTS, -1 = empty): the dashboards switched on, in order; then, from the next row, the own kind. */
     public static int[] grid(int[] order,long hidden){
         int[] g=new int[SLOTS];java.util.Arrays.fill(g,-1);int[] shown=slots(order,hidden,false);int n=0;
@@ -107,9 +112,9 @@ public final class ClusterPicker {
     }
     /** Every screen's bit. The hidden mask is a long since 레트로 8종 (screen 32, the 33rd): an int held 32. VehicleDash keeps
      *  it as two int preferences (cluster_hidden: screens 0-31 as before, 31 always clear here, cluster_hidden_hi: 32 and up). */
-    public static final long ALL=(COUNT>=64?-1L:(1L<<COUNT)-1)&~(1L<<TEST_WRC);   // no bit for a test build's WRC
+    public static final long ALL=(COUNT>=64?-1L:(1L<<COUNT)-1)&~HOLES;   // no bit for a test build's WRC nor 커스텀 화면
     /** A saved mask, or 0 (all shown) when it is out of range or hides every screen. */
-    public static long valid(long hidden){hidden&=~(1L<<TEST_WRC);if(POWER>=COUNT)hidden&=COUNT>=64?-1L:(1L<<COUNT)-1;return (hidden&~ALL)!=0||hidden==ALL?0:hidden;}
+    public static long valid(long hidden){hidden&=~HOLES;if(POWER>=COUNT)hidden&=COUNT>=64?-1L:(1L<<COUNT)-1;return (hidden&~ALL)!=0||hidden==ALL?0:hidden;}
     /** The mask from its two saved halves, and the halves of a mask. */
     public static long mask(int lo,int hi){return (lo&0xffffffffL)|((long)hi<<32);}
     public static int maskLo(long hidden){return (int)hidden;}
@@ -118,13 +123,13 @@ public final class ClusterPicker {
     public static int[] naturalOrder(){int[] o=new int[LISTED];for(int i=0;i<LISTED;i++)o[i]=nth(i);return o;}
     /** Default display order (2026-11-27): related screens together — everyday, shift / RPM, track and timing, rally,
      *  retro and themes, then the games and the screens you go into (아케이드, 네온 드라이브, 내 차) last. */
-    private static final int[] DEFAULT_ORDER=inBuild(new int[]{0,1,2,8,26,17,24,11,30, 25,23,5,3, 4,33,22,18,16,6, 10, 9,12,32,20,19,13,27,21,7, 14,15,29,28,34});
+    private static final int[] DEFAULT_ORDER=inBuild(new int[]{0,1,2,8,26,17,24,11,30, 25,23,5,3, 4,33,22,18,16,6, 10, 9,12,32,20,19,13,27,21,7, 14,15,29,28,34,36});
     /** The screens of o this build has (정식 without 출력·토크: 33 dropped). */
     private static int[] inBuild(int[] o){int[] w=new int[o.length];int k=0;for(int s:o)if(s<COUNT)w[k++]=s;return java.util.Arrays.copyOf(w,k);}
     /** Bump when DEFAULT_ORDER changes: a saved order from before is replaced by it once (VehicleDash). */
     public static final int ORDER_VERSION=4;   // the same as the test build's (3: screen numbers 28-30 changed there; 4: 정비 30, WRC 31, the saved order kept; 레트로 8종 32 needed no bump: validOrder puts a new screen after a saved order)
     /** A screen this build has (not a test build's WRC, not out of range). */
-    public static boolean has(int s){return s>=0&&s<COUNT&&s!=TEST_WRC;}
+    public static boolean has(int s){return s>=0&&s<COUNT&&!hole(s);}
     /** A v3 saved order in v4 numbers: WRC 30 -> 31 (test builds), and 정비 (30) right after 택시 (11), or last when 택시 is not in it. */
     public static int[] migrateOrder4(int[] saved){
         if(saved==null)return null;
@@ -141,26 +146,26 @@ public final class ClusterPicker {
      *  before screens were added keeps its arrangement, with the new screens after it. */
     public static int[] validOrder(int[] o){
         // a whole order passes through uncopied: the header asks on every frame (LISTED is COUNT-1 since WRC left, so "shorter than COUNT" was always true)
-        boolean wrc=false;if(o!=null)for(int s:o)if(s==TEST_WRC||s>=COUNT)wrc=true;
-        if(wrc){int[] w=new int[o.length];int k=0;for(int s:o)if(s!=TEST_WRC&&s<COUNT)w[k++]=s;o=java.util.Arrays.copyOf(w,k);}   // a test build's WRC; beta's 출력·토크 on 정식
+        boolean wrc=false;if(o!=null)for(int s:o)if(hole(s)||s>=COUNT)wrc=true;
+        if(wrc){int[] w=new int[o.length];int k=0;for(int s:o)if(!hole(s)&&s<COUNT)w[k++]=s;o=java.util.Arrays.copyOf(w,k);}   // a test build's WRC, 커스텀 화면; beta's 출력·토크 on 정식
         if(o!=null&&o.length<LISTED){   // the screens it lacks after it, in number order (an old order: the newer screens)
             boolean[] in=new boolean[COUNT];for(int s:o)if(s>=0&&s<COUNT)in[s]=true;
-            int[] w=java.util.Arrays.copyOf(o,COUNT);int k=o.length;for(int i=0;i<COUNT&&k<COUNT;i++)if(!in[i]&&i!=TEST_WRC)w[k++]=i;o=java.util.Arrays.copyOf(w,k);}
+            int[] w=java.util.Arrays.copyOf(o,COUNT);int k=o.length;for(int i=0;i<COUNT&&k<COUNT;i++)if(!in[i]&&!hole(i))w[k++]=i;o=java.util.Arrays.copyOf(w,k);}
         if(o==null||o.length!=LISTED)return defaultOrder();
         boolean[] seen=new boolean[COUNT];
         for(int s:o){if(!has(s)||seen[s])return defaultOrder();seen[s]=true;}
         return o;
     }
-    /** How many screens an order lists: every number below COUNT but a test build's WRC. */
-    public static final int LISTED=COUNT-(TEST_WRC<COUNT?1:0);
+    /** How many screens an order lists: every number below COUNT but the holes. */
+    public static final int LISTED=COUNT-Long.bitCount(HOLES&(COUNT>=64?-1L:(1L<<COUNT)-1));
     /** The order as saved: a test build's WRC at the end, so a test build reads it as a whole order and keeps the
      *  arrangement (a short one it fills by position). */
     /** The i-th screen this build has in number order (the 화면 choices of a drive mode), or -1 past the last. */
-    public static int nth(int i){return i<0||i>=LISTED?-1:i<TEST_WRC?i:i+1;}
-    /** A saved favourites count read with the saved order: a test build's WRC above the line is no favourite here. */
+    public static int nth(int i){if(i<0||i>=LISTED)return -1;for(int s=0;;s++)if(!hole(s)&&i--==0)return s;}
+    /** A saved favourites count read with the saved order: a test build's WRC (or 커스텀 화면) above the line is no favourite here. */
     public static int favOf(int[] savedOrder,int f){
-        if(savedOrder!=null)for(int i=0;i<Math.min(f,savedOrder.length);i++)if(savedOrder[i]==TEST_WRC)return validFav(f-1);
-        return validFav(f);
+        int n=0;if(savedOrder!=null)for(int i=0;i<Math.min(f,savedOrder.length);i++)if(hole(savedOrder[i]))n++;
+        return validFav(f-n);
     }
     public static int[] saved(int[] order){int[] o=java.util.Arrays.copyOf(order,order.length+1);o[order.length]=TEST_WRC;return o;}
     private static int pos(int[] order,int screen){for(int i=0;i<order.length;i++)if(order[i]==screen)return i;return 0;}

@@ -46,6 +46,8 @@ public final class Pages {
         if(key.equals("횡가속")||key.equals("종가속"))return new double[]{-1.2,1.2};
         if(key.contains("온도")||key.startsWith("유온"))return new double[]{0,150};
         if(key.equals("배터리 전압"))return new double[]{10,16};
+        if(key.endsWith("축 회전수"))return new double[]{0,7000};
+        if(key.endsWith("슬립"))return new double[]{-500,500};
         return new double[]{0,100};
     }
     public static final class Page {
@@ -180,6 +182,8 @@ public final class Pages {
         if(screen==0){com.veloster.vehicle.OverviewLayout o=new com.veloster.vehicle.OverviewLayout();for(int i=0;i<o.count();i++)if(o.signalAt(i)==sig)return true;return false;}
         else if(screen==ClusterPicker.F1)l=new int[]{0,7,2,com.veloster.vehicle.Telemetry.INTAKE};
         else if(screen==ClusterPicker.NEON_DRIVE)l=new int[]{7,9,10,com.veloster.vehicle.Telemetry.STEERING};   // its HUD
+        else if(screen==ClusterPicker.TRAIN)l=new int[]{0,7,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.SPARK,com.veloster.vehicle.Telemetry.INTAKE,
+            com.veloster.vehicle.Telemetry.ENGINE_LOAD,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.CLUTCH_ODD,com.veloster.vehicle.Telemetry.CLUTCH_EVEN,8};   // boost panel, the gear, the table's head
         else if(tileLayout(screen)==com.veloster.vehicle.Tiles.RACE)l=new int[]{com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,
             com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.FUEL_RATE,0,7,
             com.veloster.vehicle.Telemetry.STEERING,com.veloster.vehicle.Telemetry.STEERING_SPEED,com.veloster.vehicle.Telemetry.STEER_TORQUE,11,12,9,10,18,19,20,21};   // the bottom line, the boost, accel, brake, steer, G and TPMS cells
@@ -317,6 +321,7 @@ public final class Pages {
             case 5:return new float[][]{{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,10,450,390,30,776,450,14,30},{1,10,450,14,30,400,450,390,30}};   // the bottom line (one box, 12..788) in two: each half closed by the box's other end, both from x 10 like the cells above
             case 8:return new float[][]{{1,0,54,800,76},{.8f,266,136,268,256},{1,10,136,256,256,534,136,256,256},{1,0,392,400,84},{1,400,392,400,84}};
             case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,56,260,404}};   // the meter over the radio / receipt
+            case ClusterPicker.TRAIN:return new float[][]{{1,8,60,242,412,258,60,280,412},{.74f,546,60,246,412}};   // the table as large as a 1080x2200 phone allows; the band at its right gets value cards (owner 12-11: no empty sides)   // 파워트레인: boost and DCT side by side, the gear table under
             default:return null;}
     }
     /** The dashboard screens a page can show: every PitRenderer page, 게이지 · 그래프 as the phone's own card grids
