@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1211s] 2026-12-11
+유온 확정: "후보" 표시 없앰 | Oil temp settled: "candidate" label gone
+전에 고른 유온 (ECU) 칸은 유온으로 | Cells set to Oil temp (ECU) show Oil temp
+
 [car test-1211r] 2026-12-11
 내비 안내를 상단 바로: 회전 · 차선 · 제한속도 · 카메라 | Guidance on the top bar: turn, lanes, limit, camera
 오른쪽 아래 안내 카드는 내 차 3D · 네온만 | Bottom-right guidance card only on My car 3D, Neon Drive
@@ -288,6 +292,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.96] 2026-12-11
+유온 확정: "후보" 표시 없앰 | Oil temp settled: "candidate" label gone
+값 목록의 겹친 유온 한 줄 뺌 | Duplicate oil temp row removed from value list
 
 [phone 0.95] 2026-12-11
 차 주행 모드 따라가기가 모드 색보다 먼저 | Car's follow drive mode wins over mode color
