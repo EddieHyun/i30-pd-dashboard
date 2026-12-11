@@ -1,6 +1,6 @@
 # Every push to beta / main and every pull request: host tests, translations, the dashboard APK built and signed with the
 # public AOSP platform test key (the one the head unit accepts; fetched with pinned hashes, no secrets), My Apps compiled,
-# and the PC installer tests on Linux (mac path too) and Windows. Publishes nothing: releases stay with scripts/release.py.
+# the phone installer tests and compile, and the PC installer tests on Linux (mac path too) and Windows. Publishes nothing: releases stay with scripts/release.py.
 name: CI
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@v3
-        with: { packages: 'platforms;android-17 build-tools;34.0.0' }
+        with: { packages: 'platforms;android-17 platforms;android-34 build-tools;34.0.0' }
       - name: Translations up to date
         run: python3 scripts/generate_translations.py --check
       - name: Platform test key
@@ -32,6 +32,11 @@ jobs:
           BT="$ANDROID_SDK_ROOT/build-tools/34.0.0"
           python3 -X utf8 scripts/build.py hub --java "$JAVA_HOME/bin/java" --android-jar "$ANDROID_SDK_ROOT/platforms/android-17/android.jar" \
             --aapt2 "$BT/aapt2" --r8-jar "$BT/lib/d8.jar" --out build/ci-hub --version-name ci
+      - name: Phone installer tests and compile
+        run: |
+          bash i30pd_port/installer/android/test/test.sh
+          mkdir -p build/ci-phone && javac --release 8 -encoding UTF-8 -cp "$ANDROID_SDK_ROOT/platforms/android-34/android.jar" -d build/ci-phone \
+            i30pd_port/installer/android/src/com/i30/installer/*.java shared/src/com/veloster/diagnostics/Report.java
       - name: PC installer tests (Linux, mac script)
         run: |
           bash i30pd_port/installer/test/run.sh linux

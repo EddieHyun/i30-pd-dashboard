@@ -5,6 +5,7 @@
 # and an uninstall that stops while the navigation patch is still on.
 set -euo pipefail
 cd "$(dirname "$0")"
+command -v python >/dev/null || python(){ python3 "$@"; }   # CI on Linux: python3 only
 T=$(mktemp -d); trap 'kill $FAKE 2>/dev/null; rm -rf "$T"' EXIT
 mkdir -p "$T/server" "$T/key" "$T/cls"
 apks(){ python -X utf8 -c "
