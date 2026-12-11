@@ -26,6 +26,7 @@ public final class PhonePage extends ClusterKit {
         if(s==null||s.length<Telemetry.LABELS.length)return;
         float k=Math.min(w,h)/480f;
         CarEngine.CarState st=CarEngine.state;long at=st!=null&&st.samples==s?st.at:now;   // the samples' ages count from the state's time
+        ColdRpm.shown=st!=null&&st.samples==s?st.cold:prof!=null?ColdRpm.limit(ColdRpm.temp(s),prof):0;   // 냉간 한계: the state's, or (a replay, the demo) from these samples
         synchronized(P){Glide.bars(s,at,now);float g=Glide.rpm(s[0],at,now);P.rpmBar=Float.isNaN(g)?Float.NaN:Telemetry.displayValue(0,g);   // needles and bars glide (~12 lines a second, 30 fps), numbers do not
             P.kind=kind;P.W=w/k;P.H=h/k;P.s=s;P.model=m;P.st=CarEngine.stats;if(prof!=null)P.prof=prof;P.now=now;
             c.save();c.scale(k,k);P.draw(c);c.restore();}
@@ -120,6 +121,7 @@ public final class PhonePage extends ClusterKit {
         p.setColor(col(0xff5a1a22));c.drawArc(this.r,135+270*red/max,270-270*red/max,false,p);
         float rg=Float.isNaN(rpm)?rpm:rpmBar;   // the arc glides, the number below does not
         if(!Float.isNaN(rg)){float f=clamp(rg/max,0,1);p.setColor(col(rg>=tgt?RED:rg>=tgt-1000?AMBER:ACC));c.drawArc(this.r,135,270*f,false,p);}
+        ColdRpm.arc(c,this.r,135,270,max,red,wid,R*0.03f);   // 냉간 한계
         p.setStyle(Paint.Style.FILL);
         for(int k=0;k<=max;k+=500){float d=-135+270*k/max;boolean major=k%1000==0;
             line(c,px(cx,R*(major?0.66f:0.71f),d),py(cy,R*(major?0.66f:0.71f),d),px(cx,R*0.77f,d),py(cy,R*0.77f,d),major?3:1.5f,k>=red?RED:MUTED);
@@ -330,6 +332,7 @@ public final class PhonePage extends ClusterKit {
             boolean on=over?flash:!Float.isNaN(rg)&&rg>=at-max/n*0.5f;
             int col=over?RED:at>=tgt?RED:at>=tgt-1000?AMBER:ACC;
             fill(c,x+2,t,x+w-2,b,on?col:TRACK);}
+        {float cf=ColdRpm.at(max);if(!Float.isNaN(cf)){float x=l+(r-l)*cf;ColdRpm.mark(c,x-2,t-G*0.6f,x+2,b+G*0.6f);}}   // 냉간 한계: a line like the redline's (a tint would light the windscreen)
         float rx=l+(r-l)*clamp(red/max,0,1);fill(c,rx-2,t-G*0.6f,rx+2,b+G*0.6f,TEXT);
     }
     /** A turn signal: an arrow in green while the car's lamp is on (blinking as the cluster does), nothing when off. */
@@ -432,6 +435,7 @@ public final class PhonePage extends ClusterKit {
         bold(c,fmt("%.0f",rpm),l+20+width("rpm",rs*0.8f,Typeface.DEFAULT)+width("8888",rs,Typeface.DEFAULT_BOLD),yb-8,rs,TEXT,Paint.Align.RIGHT);
         float rg=Float.isNaN(rpm)?rpm:rpmBar;
         segbar(c,l+16,yb,r-16,yb+bh,Float.isNaN(rg)?0:rg/max,40,Float.isNaN(rg)?TRACK:rg>=tgt?RED:rg>=tgt-1000?AMBER:ACC);
+        ColdRpm.hbar(c,l+16,yb,r-16,yb+bh,max,4);   // 냉간 한계
         float rx=l+16+(r-32-l)*clamp(red/max,0,1);fill(c,rx-1,yb-4,rx+1,yb+bh+2,RED);   // the redline
         float lw=(r-l-32-2*G)/3;
         lamp(c,l+16,yl,l+16+lw,b-8,v(Telemetry.TCS),"TCS","TCS OFF",AMBER);

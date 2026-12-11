@@ -103,6 +103,7 @@ public final class ShowRenderer {
         p.setColor(T(LINE));p.setStrokeWidth(1);c.drawLine(gl,gb,gr,gb,p);
         int km=(int)(prof.maxRpm/1000f),stepk=km>6?2:1;
         for(int k=0;k<=km;k+=stepk){float x=gl+(gr-gl)*Math.min(1f,k*1000f/prof.maxRpm);c.drawLine(x,gb,x,gb+4,p);text(c,String.valueOf(k),x,gb+18,10,MUTED,Paint.Align.CENTER);}
+        {float f=ColdRpm.at(prof.maxRpm);if(!Float.isNaN(f)){float x=gl+(gr-gl)*f;ColdRpm.mark(c,x-1.5f,gt,x+1.5f,gb+4);}}   // 냉간 한계
         // moving dot on the curve
         if(!Float.isNaN(rpm)){
             float f=Math.max(0,Math.min(1,rpm/prof.maxRpm));float dx=gl+(gr-gl)*f,dy=gb-(gb-gt)*curve(f);

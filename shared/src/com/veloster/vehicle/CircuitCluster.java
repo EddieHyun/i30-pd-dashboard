@@ -108,6 +108,7 @@ final class CircuitCluster extends ClusterKit {
         if(sh!=null&&!(rpm>=red))strip.draw(c,sh,L,352,R,362,top,rpm,red,col(ACC),col(LN),col(BAD),col(0xff3a1a1e));   // RPM 바에 토크 농담
         else{fill(c,L,352,R,362,LN);fill(c,L+w*red/top,352,R,362,0xff3a1a1e);
             if(!Float.isNaN(rpm))fill(c,L,352,L+w*clamp(rpm/top,0,1),362,rpm>=red?BAD:ACC);}
+        ColdRpm.hbar(c,L,352,R,362,top,4);   // 냉간 한계
         {String ln=PowerBand.barsNote(red);if(ln!=null)text(c,ln,L,378,10,MU,Paint.Align.LEFT,Typeface.DEFAULT);}
         // top speed, this lap and the last
         text(c,t("최고 속도"),L,392,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);

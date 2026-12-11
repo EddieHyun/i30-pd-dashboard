@@ -102,7 +102,11 @@ final class CustomCluster extends ClusterKit {
             if(!Float.isNaN(f)&&f>0){f=Math.min(1,f);
                 if(gauge)arc(c,style==CustomLayout.RING?150:180,KeyPath.arc((style==CustomLayout.RING?240:180)*f),fc);   // half degrees: few distinct arcs (KeyPath)
                 else if(style==CustomLayout.VBAR){float tw=vbarW(l,r),a=t+cap+10;fill(c,r-8-tw,b-8-(b-8-a)*f,r-8,b-8,fc);}
-                else fill(c,l+8,b-8-track,l+8+(r-l-16)*f,b-8,fc);}}
+                else fill(c,l+8,b-8-track,l+8+(r-l-16)*f,b-8,fc);}
+            if(s==0&&(Float.isNaN(lay.min[i])||lay.min[i]==0)){float mx=Float.isNaN(lay.min[i])?8000:lay.max[i];   // 냉간 한계 on an rpm tile (a scale from 0)
+                if(gauge){boolean ring=style==CustomLayout.RING;oval.set(gx-gr,gy-gr,gx+gr,gy+gr);ColdRpm.arc(c,oval,ring?150:180,ring?240:180,mx,mx,gw,2);}
+                else if(style==CustomLayout.VBAR){float tw=vbarW(l,r);ColdRpm.vbar(c,r-8-tw,t+cap+10,r-8,b-8,mx,3);}
+                else ColdRpm.hbar(c,l+8,b-8-track,r-8,b-8,mx,3);}}
         if(lv==2)ThemeShapes.ring(c,p,l,t,r,b);
     }
     // ---- gauges (원형 240°, 반원 180°) and 세로 막대: their geometry from the tile, no allocation

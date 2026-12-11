@@ -55,6 +55,23 @@ public final class ColdRpm {
         Ink.P.setStyle(android.graphics.Paint.Style.FILL);Ink.P.setColor(TINT);c.drawRect(l,t,r,y,Ink.P);
         Ink.P.setColor(AMBER);c.drawRect(l-out,y-1.5f,r+out,y+1.5f,Ink.P);
     }
+    /** The limit's line as an amber rect l,t-r,b, for a screen whose scale is not a plain bar (it places it itself, see at). */
+    public static void mark(android.graphics.Canvas c,float l,float t,float r,float b){
+        if(shown<=0)return;Ink.P.setStyle(android.graphics.Paint.Style.FILL);Ink.P.setColor(AMBER);c.drawRect(l,t,r,b,Ink.P);
+    }
+    /** Where the limit falls on 0..max rpm as 0..1, NaN when there is none. */
+    public static float at(float max){int k=shown;return k<=0||max<=0?Float.NaN:Math.min(1,k/max);}
+    /** A clockwise ring on the oval o (w its stroke width): angle a0 at 0 rpm, a0+sweep at max. From the limit to `to` rpm
+     *  (the redline where the screen paints it red, else max) the ring is tinted; an amber tick crosses it at the limit,
+     *  sticking out by `out` on each side. Angles on the half degree, as KeyPath.arc (4.2 keeps one texture per arc). */
+    public static void arc(android.graphics.Canvas c,android.graphics.RectF o,float a0,float sweep,float max,float to,float w,float out){
+        int k=shown;if(k<=0||max<=0||k>=to)return;float a=half(a0+sweep*Math.min(1,k/max)),e=half(a0+sweep*Math.min(1,to/max));
+        android.graphics.Paint p=Ink.P;p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(w);p.setColor(TINT);
+        if(e>a)c.drawArc(o,a,e-a,false,p);
+        double r=Math.toRadians(a);float cx=(o.left+o.right)/2,cy=(o.top+o.bottom)/2,rad=(o.right-o.left)/2,cs=(float)Math.cos(r),sn=(float)Math.sin(r),r0=rad-w/2-out,r1=rad+w/2+out;
+        p.setStrokeWidth(Math.max(2,w*.35f));p.setColor(AMBER);c.drawLine(cx+cs*r0,cy+sn*r0,cx+cs*r1,cy+sn*r1,p);p.setStyle(android.graphics.Paint.Style.FILL);
+    }
+    private static float half(float deg){return Math.round(deg*2)/2f;}
     /** "냉간 3500" in amber at x, y (baseline). */
     public static void label(android.graphics.Canvas c,float x,float y,float size,android.graphics.Paint.Align a){
         int k=shown;if(k<=0)return;

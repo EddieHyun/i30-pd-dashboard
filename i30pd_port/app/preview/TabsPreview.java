@@ -234,6 +234,14 @@ public final class TabsPreview {
                 java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(sh,n,sz),FloatPanel.defaultY(sh,n,sz));
                 FloatPanel.draw(new android.graphics.Canvas(g2),sh,n,sz,gq,VehicleProfile.PETROL_DCT,now);
                 ImageIO.write(img,"png",new File(out,"x_floatall_"+fs[i]+".png"));}
+            if(ColdRpm.shown>0){int c0=FloatPanel.cells[0];FloatPanel.cells[0]=0;   // 냉간 한계 (PREVIEW_CTEMP): rpm as the first cell, on every shape that has bars or dials
+                for(int i=0;i<FG.length;i++){int sh=FG[i],n=FloatPanel.fitCount(sh,4),sz=1;if(sh==FloatPanel.MUSIC||sh==FloatPanel.LYRICS)continue;FloatPanel.shape=sh;FloatPanel.count=n;
+                    BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+                    new PitRenderer().draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now);
+                    java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(sh,n,sz),FloatPanel.defaultY(sh,n,sz));
+                    FloatPanel.draw(new android.graphics.Canvas(g2),sh,n,sz,gq,VehicleProfile.PETROL_DCT,now);
+                    ImageIO.write(img,"png",new File(out,"x_floatcold_"+fs[i]+".png"));}
+                FloatPanel.cells[0]=c0;}
             FloatPanel.count=count0;
             {   // the three quiet looks on all 19 shapes; coolant 112 degrees (signals 1 and 2) so the warning colours show, the white body's included
                 Telemetry.Sample[] wq=gq.clone();wq[1]=wq[2]=new Telemetry.Sample(112,true,false,true,false,0);

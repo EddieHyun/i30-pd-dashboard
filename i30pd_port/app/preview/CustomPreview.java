@@ -87,6 +87,9 @@ public final class CustomPreview {
         Theme.select("n");CustomCluster.layout=CustomLayout.parse(track());shot(out,"custom_track_warn_n",hot,now);
         CustomCluster.layout=CustomLayout.parse(phone());shot(out,"custom_phone_warn_n",hot,now);
         CustomCluster.layout=CustomLayout.parse(shapes());shot(out,"custom_shapes_warn_n",hot,now);
+        // 냉간 한계: oil and coolant 30 °C, the rpm bar (0..7000) and the rpm ring
+        Telemetry cold=new Telemetry();for(int n=0;n<=last;n++)TabsPreview.feed(cold,raw.get(n),1_000_000+n*80L);cold.tm(1,30,true,now);cold.tm(2,30,true,now);
+        CustomCluster.layout=CustomLayout.parse(track());shot(out,"custom_track_cold_n",cold,now);CustomCluster.layout=CustomLayout.parse(shapes());shot(out,"custom_shapes_cold_n",cold,now);
         com.veloster.i18n.UiText.configure("en","en");CustomCluster.layout=CustomLayout.DEFAULT;shot(out,"custom_default_en",model,now);com.veloster.i18n.UiText.configure("ko","ko");
         // cost: 클래식 against each layout, as drawn on the car (still layer on), the same frames of the log
         System.out.println("cost per frame (300 frames, still layer on): draw calls · measureText · PC ms");

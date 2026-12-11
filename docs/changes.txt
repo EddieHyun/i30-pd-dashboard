@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1211f] 2026-12-11
+냉간 RPM 선: 아날로그 · 퍼포먼스 · 레트로 · 랠리 | Cold rpm line: analog, performance, retro, rally
+신스웨이브 · 야간 · 서킷 · 80년대 · HUD | Synthwave, night, circuit, 80s, HUD
+8비트 · 엔진 · 람다 · 쇼 · 레트로 8종 · 게이지 | 8-bit, engine, lambda, show, retro 8, gauges
+플로팅 RPM 모양과 RPM 칸의 막대 · 원형 게이지 | Floating rpm shapes, rpm cells' bars and dials
+
 [car test-1211e] 2026-12-11
 '내 화면' 이름을 '커스텀 화면'으로 | 'My Screen' renamed 'Custom screen'
 커스텀 화면 칸 모양: 원형 게이지 · 반원 게이지 · 세로 막대 | Custom screen shapes: round, half gauge, vertical bar
@@ -221,6 +227,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.81] 2026-12-11
+냉간 RPM 선: RPM 다이얼 · HUD 주행 · 텔레메트리 · 게이지 | Cold rpm line: rpm dial, HUD Drive, telemetry, gauges
+차 화면 · 플로팅도 차와 같이 | Car screens and floating the same as the car
 
 [phone 0.80] 2026-12-11
 '내 화면' 이름을 '커스텀 화면'으로 | 'My Screen' renamed 'Custom screen'

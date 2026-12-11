@@ -19,6 +19,7 @@ final class EngineCluster extends ClusterKit {
         fill(c,0,52,800,480,0xff000000);
         float n1=Float.isNaN(rpm)?Float.NaN:rpm/prof.redline*100;
         dial(c,92,152,62,n1,0,110,92,100,"N1","RPM %",fmt("%.1f",n1));
+        {float f=ColdRpm.at(prof.redline*1.1f);if(!Float.isNaN(f))mark(c,92,152,62,f,ColdRpm.AMBER);}   // 냉간 한계 on N1 (0..110 % of the redline)
         dial(c,270,152,62,cool,40,130,105,115,"TEMP",t("냉각수 °C"),fmt("%.0f",cool));
         dial(c,448,152,62,load,0,110,95,105,"LOAD",t("부하 %"),fmt("%.0f",load));
         fill(c,20,254,540,255,0xff1d2328);

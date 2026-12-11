@@ -171,6 +171,7 @@ final class FloatLayouts extends ClusterKit {
             for(int i=0;i<nb;i++){boolean lt=FloatSkin.lit(i,nb,fc,d.zero,has);if(pass==ALL||pass==STAT||lt)fill(c,Math.round(x+i*bw),Math.round(y),Math.round(x+(i+1)*bw-2*k),Math.round(y+hh),lt&&pass!=STAT?(i>=nb*.8f?0xffff3d3d:acc):track);}return;}
         if(pass!=DYN)fill(c,x,y,x+w,y+h,track);if(pass==STAT||Float.isNaN(d.f)||!d.bar)return;float f=Math.max(0,Math.min(1,d.f)),z=d.zero,a=Math.min(z,f),b=Math.max(z,f);
         fill(c,x+w*a,y,Math.max(x+w*b,x+w*a+2),y+h,warn(d.lv,acc));
+        if(d.rpm)ColdRpm.hbar(c,x,y,x+w,y+h,8000,Math.max(k,h*.5f));   // 냉간 한계 (rpm as a cell)
         if(peak&&d.pk!=null&&!Float.isNaN(d.pf)){float px=x+w*Math.max(0,Math.min(1,d.pf));fill(c,px-k,y-2*k,px+k,y+h+2*k,plain?0xffffffff:txt);}
     }
     /** The rpm as a lit column (l..rr, from b up to t): the skin's accent, amber near the top, red at the redline end; the track
@@ -203,7 +204,7 @@ final class FloatLayouts extends ClusterKit {
             float cx=20*k,cy=20*k;
             if(st){body(c,W,H,k,H/2);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3*k);p.setColor(track);c.drawCircle(cx,cy,14*k,p);p.setStyle(Paint.Style.FILL);}
             if(dy){if(rOk){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3*k);r.set(cx-14*k,cy-14*k,cx+14*k,cy+14*k);p.setColor(rf>.85f?0xffff4b3c:acc);p.setStrokeCap(Paint.Cap.ROUND);c.drawArc(r,-90,KeyPath.arc(Math.max(1,360*rf)),false,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);}
-                fit(c,gear,cx,cy+6*k,17*k,22*k,txt,Paint.Align.CENTER,bold);}
+                fit(c,gear,cx,cy+6*k,17*k,22*k,txt,Paint.Align.CENTER,bold);r.set(cx-14*k,cy-14*k,cx+14*k,cy+14*k);ColdRpm.arc(c,r,-90,360,8000,8000,3*k,1.5f*k);}   // 냉간 한계 on the rpm ring
             for(int i=0;i<u;i++){float x=(44+i*81)*k;
                 if(st){if(i>0)fill(c,x-7*k,9*k,x-6*k,31*k,div);fitName(c,nm(d[i]),x,14*k,7.5f*k,72*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);}
                 if(dy){vu(c,d[i],x,33*k,16*k,72*k,k,Paint.Align.LEFT);peakTag(c,d[i],x,x+72*k,14*k,7.5f*k,true,k,Typeface.DEFAULT);}}
@@ -219,6 +220,7 @@ final class FloatLayouts extends ClusterKit {
                     for(int i=0;i<=10;i++){double an=Math.toRadians(135+27*i);float r1=rad-9*k,r2=rad-(i%5==0?15:12)*k;line(c,cx+(float)Math.cos(an)*r1,cy+(float)Math.sin(an)*r1,cx+(float)Math.cos(an)*r2,cy+(float)Math.sin(an)*r2,k,mut);}}
                 if(dy){boolean has=!Float.isNaN(a.f);float f=has?Math.max(0,Math.min(1,a.f)):0;
                     if(has){float lo=Math.min(a.zero,f),hi=Math.max(a.zero,f);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(6*k);p.setColor(warn(a.lv,acc));KeyPath.dialArc(c,r,135+270*lo,135+270*hi,rad,p);p.setStyle(Paint.Style.FILL);}
+                    if(a.rpm)ColdRpm.arc(c,r,135,270,8000,8000,6*k,1.5f*k);   // 냉간 한계 (rpm as the dial)
                     if(a.pk!=null&&!Float.isNaN(a.pf)){double an=Math.toRadians(135+270*Math.max(0,Math.min(1,a.pf)));line(c,cx+(float)Math.cos(an)*(rad-4*k),cy+(float)Math.sin(an)*(rad-4*k),cx+(float)Math.cos(an)*(rad+4*k),cy+(float)Math.sin(an)*(rad+4*k),2*k,plain?0xffffffff:txt);}
                     if(has){double an=Math.toRadians(135+270*f);p.setStrokeCap(Paint.Cap.ROUND);line(c,cx,cy,cx+(float)Math.cos(an)*(rad-6*k),cy+(float)Math.sin(an)*(rad-6*k),2*k,0xffff6b5b);p.setStrokeCap(Paint.Cap.BUTT);}
                     dot(c,cx,cy,4*k,0xffff6b5b);fit(c,a.val,cx,cy+33*k,13*k,40*k,warn(a.lv,txt),Paint.Align.CENTER,bold);   // in the opening under the hub, where the needle never goes
@@ -234,6 +236,7 @@ final class FloatLayouts extends ClusterKit {
         case GEAR:{   // the race screen's gear box in the middle, an rpm line over it, a reading in each corner
             if(st){body(c,W,H,k,-1);fill(c,94*k,18*k,154*k,96*k,box);fill(c,94*k,10*k,154*k,13*k,track);}
             if(dy){fit(c,gear,124*k,78*k,58*k,54*k,boxInk,Paint.Align.CENTER,bold);if(rOk)fill(c,94*k,10*k,94*k+60*k*rf,13*k,rf>.85f?0xffff4b3c:acc);}
+            if(dy)ColdRpm.hbar(c,94*k,10*k,154*k,13*k,8000,2*k);   // 냉간 한계 on the rpm line
             for(int i=0;i<Math.min(4,n);i++){boolean left=i%2==0;float x=(left?10:238)*k,y=(n<=2?36:i<2?10:62)*k;Paint.Align al=left?Paint.Align.LEFT:Paint.Align.RIGHT;
                 if(st)fitName(c,nm(d[i]),x,y+11*k,8*k,76*k,mut,al,Typeface.DEFAULT);if(dy){vu(c,d[i],x,y+34*k,20*k,78*k,k,al);peakTag(c,d[i],left?x:x-76*k,left?x+76*k:x,y+11*k,8*k,left,k,Typeface.DEFAULT);}}
             break;}
@@ -258,6 +261,7 @@ final class FloatLayouts extends ClusterKit {
                 narrow(a,14*k,60*k,k);   // before the fill: the lowest wheel fills the row
                 if(!Float.isNaN(a.f)&&a.bar){float f=Math.max(0,Math.min(1,a.f)),lo=Math.min(a.zero,f),hi=Math.max(a.zero,f);int col=warn(a.lv,acc);
                     fill(c,l+(rr-l)*lo,y+3*k,Math.max(l+(rr-l)*hi,l+(rr-l)*lo+2),y+27*k,col&0xffffff|0x55000000);float e=l+(rr-l)*f;fill(c,e-k,y+3*k,e+k,y+27*k,col);}
+                if(a.rpm)ColdRpm.hbar(c,l,y+3*k,rr,y+27*k,8000,0);   // 냉간 한계 (rpm as a row)
                 if(a.pk!=null&&!Float.isNaN(a.pf)){float e=l+(rr-l)*Math.max(0,Math.min(1,a.pf));fill(c,e-.5f*k,y+3*k,e+.5f*k,y+27*k,plain?0xffffffff:txt);}   // the peak, a hairline across the row
                 fitName(c,nm(a),l+8*k,y+19*k,9*k,66*k,txt,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);vu(c,a,rr-8*k,y+20*k,14*k,76*k,k,Paint.Align.RIGHT);}
             break;}
@@ -268,6 +272,7 @@ final class FloatLayouts extends ClusterKit {
                     fitName(c,nm(a)+(a.unit.isEmpty()?"":" "+a.unit.replace("°","")),cx,101*k,7.5f*k,52*k,mut,Paint.Align.CENTER,Typeface.DEFAULT);}
                 if(dy){if(!Float.isNaN(a.f)&&a.bar){float f=Math.max(0,Math.min(1,a.f)),lo=Math.min(a.zero,f),hi=Math.max(a.zero,f),yb=b0-(b0-t0)*lo;fill(c,cx-8*k,Math.min(b0-(b0-t0)*hi,yb-2),cx+8*k,yb,warn(a.lv,acc));}
                     if(a.pk!=null&&!Float.isNaN(a.pf)){float py=b0-(b0-t0)*Math.max(0,Math.min(1,a.pf));fill(c,cx-10*k,py-k,cx+10*k,py+k,plain?0xffffffff:txt);}   // the peak, a bar across
+                    if(a.rpm)ColdRpm.vbar(c,cx-8*k,t0,cx+8*k,b0,8000,2*k);   // 냉간 한계 (rpm as a bar)
                     fit(c,a.val,cx,86*k,15*k,50*k,warn(a.lv,txt),Paint.Align.CENTER,bold);}}
             break;}
         case TWIN:{   // a 270 degree dial with a needle per reading (open at the bottom like the round gauges): the value in the opening, name and unit under it
@@ -278,6 +283,7 @@ final class FloatLayouts extends ClusterKit {
                 if(!dy)continue;
                 boolean has=!Float.isNaN(a.f);float f=has?Math.max(0,Math.min(1,a.f)):0;
                 if(has){float lo=Math.min(a.zero,f),hi=Math.max(a.zero,f);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5*k);p.setColor(warn(a.lv,acc));KeyPath.dialArc(c,r,135+270*lo,135+270*hi,rad,p);p.setStyle(Paint.Style.FILL);}
+                if(a.rpm)ColdRpm.arc(c,r,135,270,8000,8000,5*k,1.5f*k);   // 냉간 한계 (rpm as a dial)
                 if(has){double an=Math.toRadians(135+270*f);line(c,cx,cy,cx+(float)Math.cos(an)*(rad-7*k),cy+(float)Math.sin(an)*(rad-7*k),2*k,0xffff6b5b);}
                 ringPeak(c,a,cx,cy,rad,k);dot(c,cx,cy,3*k,0xffff6b5b);
                 fit(c,a.val,cx,cy+31*k,14*k,44*k,warn(a.lv,txt),Paint.Align.CENTER,bold);}   // under the hub, between the ring's ends, where the needle never goes
@@ -285,6 +291,7 @@ final class FloatLayouts extends ClusterKit {
         case WEDGE:{   // rpm as a row of bars that grow to the right, the gear at its end, readings under it
             if(st)body(c,W,H,k,-1);int seg=24;
             for(int i=0;i<seg;i++){float x=(10+i*7.75f)*k,hh=(4+14f*i/(seg-1))*k;boolean on=rOk&&(i+.5f)/seg<rf;if(pass!=STAT)fill(c,x,26*k-hh,x+5.75f*k,26*k,on?led(i,seg):track);}   // drawn each frame: the bars sit between pixels, a lit one over a kept track would blend at its edges
+            if(dy){float cf=ColdRpm.at(8000);if(!Float.isNaN(cf)){float x=(10+Math.round(cf*seg)*7.75f-1)*k;ColdRpm.mark(c,x-k,4*k,x+k,28*k);}}   // 냉간 한계: a line between the bars (a tint over the wedge read as a block)
             if(dy)fit(c,gear,238*k,27*k,(pix?14:26)*k,36*k,txt,Paint.Align.RIGHT,bold);
             for(int i=0;i<n;i++){FloatSkin.Cell a=d[i];float x=(i%2)*124*k,y=(34+(i/2)*44)*k;
                 if(st){if(i%2==1)fill(c,x,y+6*k,x+1,y+38*k,div);if(i>=2&&i%2==0)fill(c,8*k,y,W-8*k,y+1,div);fitName(c,nm(a),x+12*k,y+13*k,8*k,100*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);}
@@ -320,6 +327,7 @@ final class FloatLayouts extends ClusterKit {
                 if(has){float lo=Math.min(a.zero,f),hi=Math.max(a.zero,f);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5*k);p.setColor(warn(a.lv,acc));KeyPath.dialArc(c,r,135+270*lo,135+270*hi,rad,p);p.setStyle(Paint.Style.FILL);
                     double an=Math.toRadians(135+270*f);line(c,cx,cy,cx+(float)Math.cos(an)*(rad-7*k),cy+(float)Math.sin(an)*(rad-7*k),2*k,0xffff6b5b);}
                 ringPeak(c,a,cx,cy,rad,k);   // the peak (최고값)
+                if(a.rpm)ColdRpm.arc(c,r,135,270,8000,8000,5*k,1.5f*k);   // 냉간 한계 (rpm as the dial)
                 dot(c,cx,cy,3*k,0xffff6b5b);fit(c,a.val,cx,cy+30*k,14*k,44*k,warn(a.lv,txt),Paint.Align.CENTER,bold);}   // under the hub, where the needle never goes
             lane(c,C+2*k,W-8*k,top+6*k,end-6*k,k,rOk,rf,st,dy);
             float R=vcRow(n),rk=Math.min(1,R/64f)*k;
@@ -334,6 +342,7 @@ final class FloatLayouts extends ClusterKit {
         default:{   // SHIFT: a shift-light strip the window's width, the readings in a row under it
             if(st)body(c,W,H,k,-1);int leds=n*5;float lw=(W-16*k)/leds;
             for(int i=0;i<leds;i++){boolean on=rOk&&(i+.5f)/leds<rf;if(pass!=STAT)fill(c,8*k+i*lw+k,6*k,8*k+(i+1)*lw-k,10*k,on?led(i,leds):track);}   // each frame, as the rpm bars above
+            if(dy)ColdRpm.hbar(c,8*k,6*k,W-8*k,10*k,8000,2*k);   // 냉간 한계 over the shift lights
             for(int i=0;i<n;i++){float x=i*70*k;
                 if(st){if(i>0)fill(c,x,18*k,x+1,56*k,div);fitName(c,nm(d[i]),x+10*k,28*k,8*k,54*k,mut,Paint.Align.LEFT,Typeface.DEFAULT);}
                 if(dy){vu(c,d[i],x+10*k,52*k,17*k,54*k,k,Paint.Align.LEFT);peakTag(c,d[i],x+10*k,x+64*k,28*k,8*k,true,k,Typeface.DEFAULT);}}

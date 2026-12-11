@@ -55,6 +55,9 @@ public final class ColdRpmTest {
         // drawing: a number turns amber only at or past the shown limit
         ColdRpm.shown=3500;check(ColdRpm.over(3500)&&!ColdRpm.over(3400)&&!ColdRpm.over(Float.NaN),"over");
         ColdRpm.shown=0;check(!ColdRpm.over(7000),"nothing shown: never");
+        // the place on a screen's own scale (80년대 bars, 레트로 8종 segments, 엔진 N1, 쇼): 0..1, capped, NaN when none or no scale
+        ColdRpm.shown=3500;check(ColdRpm.at(7000)==0.5f&&ColdRpm.at(3000)==1&&Float.isNaN(ColdRpm.at(0)),"at");
+        ColdRpm.shown=0;check(Float.isNaN(ColdRpm.at(8000)),"at: nothing shown");
         System.out.println("PASS "+checks+" cold rpm checks");
     }
 }

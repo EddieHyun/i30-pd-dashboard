@@ -676,6 +676,7 @@ final class PixelCluster extends ClusterKit {
         sh(c,"EXP",20,114,13,W);
         int blocks=24,litN=Float.isNaN(rpm)?0:Math.round(rpm/prof.maxRpm*blocks),red=Math.round(prof.redline/prof.maxRpm*blocks);
         for(int i=0;i<blocks;i++){fill(c,58+i*8,102,65+i*8,116,0xff000000);fill(c,59+i*8,103,64+i*8,115,i<litN?(i>=red?(blink(now,200)?0xffff3b3b:W):i>=red-3?Y:0xff4ad66d):0xff2a2a3a);}
+        ColdRpm.hbar(c,58,102,250,116,prof.maxRpm,3);   // 냉간 한계
         if(!Float.isNaN(rpm)&&rpm>prof.redline)sh(c,"MAX!",258,114,13,0xffff3b3b);
         sh(c,"HP",20,142,13,W);
         float range=v(Telemetry.RANGE),hearts=Float.isNaN(range)?0:range/100;

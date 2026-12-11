@@ -146,6 +146,9 @@ final class RetroCluster extends ClusterKit {
     private static float frac(float x,float lo,float hi){return Float.isNaN(x)?0:clamp((x-lo)/(hi-lo),0,1);}
     private static int lit(float x,float lo,float hi,int n){return Math.round(frac(x,lo,hi)*n);}
     private float rpmMax(){return prof.maxRpm>0?prof.maxRpm:8000;}
+    /** 냉간 한계: the segment (of n on the rpm scale) the limit falls on, -1 when none; each style paints that one in amber, in its own shape. */
+    private int coldSeg(int n){float f=ColdRpm.at(rpmMax());return Float.isNaN(f)?-1:Math.max(0,Math.min(n-1,Math.round(f*n)-1));}
+    private static final int COLD=ColdRpm.AMBER;
     /** n characters, right-justified, clamped to n digits; dashes when unknown. */
     private static String num(float x,int n){
         if(Float.isNaN(x)){char[] d=new char[n];java.util.Arrays.fill(d,'-');return new String(d);}
@@ -281,6 +284,7 @@ final class RetroCluster extends ClusterKit {
         float bv=v(Telemetry.BAT_VOLTAGE);seg7(c,Float.isNaN(bv)?"--.-":right(oneDec(Math.min(99.9f,bv)),4),142,392,16,battLow()?P_R:P_G,0,false);
         seg7(c,power(),330,392,16,P_G,0,false);
         for(int i=0;i<48;i++){float r=(i+1)*max/48;if(Float.isNaN(rpm)||rpm<r-max/96)break;float x=podBarX(i),h=podBarH(i);fill(c,x,246-h,x+4.6f,246,zone(r,P_G,P_A,P_R));}
+        {int i=coldSeg(48);if(i>=0){float x=podBarX(i),h=podBarH(i);fill(c,x,246-h,x+4.6f,246,COLD);}}   // 냉간 한계
         gearSeg(c,486,298,84,P_A);
         seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),760,298,46,P_G,0,false);
         n=lit(v(Telemetry.BOOST),-0.7f,boostTop(),16);for(int i=0;i<n;i++)fill(c,600+i*10,372,608+i*10,386,i>=13?P_A:P_G);
@@ -331,6 +335,7 @@ final class RetroCluster extends ClusterKit {
         int nt=0;while(nt<40&&!Float.isNaN(rpm)&&rpm>=(nt+1)*max/40-max/80)nt++;
         glowStart(A_TX,A_CY,84,106);for(int i=0;i<nt;i++)glowSeg(c,arcDeg(i,40),6.5f,zone((i+1)*max/40,A_C,A_O,A_R));glowEnd(c);
         for(int i=0;i<nt;i++)ringLit(c,A_TX,A_CY,84,106,arcDeg(i,40),6.5f,zone((i+1)*max/40,A_C,A_O,A_R));
+        {int i=coldSeg(40);if(i>=0)ringLit(c,A_TX,A_CY,84,106,arcDeg(i,40),6.5f,COLD);}   // 냉간 한계
         seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),A_TX+44,A_CY-46,30,A_C,0,false);
         seg7(c,power(),A_TX+22,A_CY+14,18,A_C,0,false);
         gearSeg(c,414,A_CY+40,56,A_O);
@@ -369,6 +374,7 @@ final class RetroCluster extends ClusterKit {
     private void curve(Canvas c){
         float v=v(7),rpm=v(0),max=rpmMax();
         for(int i=0;i<64;i++){float r=(i+1)*max/64;if(Float.isNaN(rpm)||rpm<r-max/128)break;fill(c,zx(i),388-zh(i),zx(i)+5.2f,388,zone(r,Z_G,Z_O,Z_R));}
+        {int i=coldSeg(64);if(i>=0)fill(c,zx(i),388-zh(i),zx(i)+5.2f,388,COLD);}   // 냉간 한계
         seg7(c,num(v,3),470,80,72,Z_G,0,false);
         seg7(c,num(v(2),3),282,104,40,Z_G,0,false);
         gearSeg(c,572,96,64,Z_O);
@@ -410,6 +416,7 @@ final class RetroCluster extends ClusterKit {
         dm(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),236,198,6,4.6f,L_O,false);
         String g=gear();if(g.length()>1&&manualGate(g))g=g.substring(1);dm(c,g.length()==1?g:"-",500,190,9,7,L_O,false);
         for(int i=0;i<44;i++){float r=(i+1)*max/44;if(Float.isNaN(rpm)||rpm<r-max/88)break;fill(c,236+i*8,284,242+i*8,300,r>prof.redline?L_R:L_O);}
+        {int i=coldSeg(44);if(i>=0)fill(c,236+i*8,284,242+i*8,300,0xffffffff);}   // 냉간 한계: white, amber would vanish among the orange
         dm(c,clock(),236,312,2.6f,2,L_O,false);
         turns(c,478,578,104,12,L_O,false);
         float vv=v(7),th=v(9);   // LAUNCH: standing (under 3 km/h) with the throttle past half
@@ -463,6 +470,7 @@ final class RetroCluster extends ClusterKit {
     private void rainbow(Canvas c){
         float v=v(7),rpm=v(0),max=rpmMax();
         for(int i=0;i<20;i++){float r=(i+1)*max/20;if(Float.isNaN(rpm)||rpm<r-max/40)break;fill(c,172+i*23,76,189+i*23,140,rainbow(r));}
+        {int i=coldSeg(20);if(i>=0){float x=172+i*23+17;fill(c,x-3,72,x+1,144,COLD);}}   // 냉간 한계: a bar at the column's right edge (a whole column would read as one more colour)
         seg7(c,num(v,3),446,154,58,W_Y,0,false);
         gearSeg(c,606,160,46,W_PK);
         seg7(c,num(v(2),3),246,166,28,W_BL,0,false);
@@ -504,6 +512,7 @@ final class RetroCluster extends ClusterKit {
     private void road(Canvas c){
         float v=v(7),rpm=v(0),max=rpmMax(),cool=v(2),oil=v(1);
         for(int k=0;k<R_N;k++){float r=(k+1)*max/R_N;if(Float.isNaN(rpm)||rpm<r-max/(2*R_N))break;rung(c,k,zone(r,R_G,R_A,R_R));}
+        {int k=coldSeg(R_N);if(k>=0)rung(c,k,COLD);}   // 냉간 한계
         seg7(c,num(v,3),346,340,58,R_G,0,false);
         seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),60,362,24,R_G,0,true);
         gearSeg(c,528,346,58,R_A);
@@ -561,6 +570,7 @@ final class RetroCluster extends ClusterKit {
         seg7(c,power(),520,302,20,T_A,0,false);
         float b=v(Telemetry.BOOST);seg7(c,Float.isNaN(b)?"--.-":right(oneDec(clamp(b,-9.9f,9.9f)),4),520,350,20,T_A,0,false);
         for(int i=0;i<T_N;i++){float r=(i+1)*max/T_N;if(Float.isNaN(rpm)||rpm<r-max/(2*T_N))break;tSeg(c,i,zone(r,T_Y,T_A,T_R));}
+        {int i=coldSeg(T_N);if(i>=0)tSeg(c,i,0xffffffff);}   // 냉간 한계: white, amber would vanish among this style's amber
         seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),766,340,28,T_A,0,false);
         turns(c,30,770,72,11,T_A,false);
         boolean[] w=warn();for(int i=0;i<w.length;i++)if(w[i])bold(c,WARN[i],220+i*90,78,13,i==1?T_R:T_A,Paint.Align.CENTER);
@@ -600,6 +610,7 @@ final class RetroCluster extends ClusterKit {
         int nr=0;while(nr<C_N&&!Float.isNaN(rpm)&&rpm>=(nr+1)*max/C_N-max/(2*C_N))nr++;
         glowStart(C_RX,C_CY,120,142);for(int i=0;i<nr;i++)glowSeg(c,cDeg(i),6,(i+1)*max/C_N>prof.redline?C_R:C_Y);glowEnd(c);
         for(int i=0;i<nr;i++)ringLit(c,C_RX,C_CY,120,142,cDeg(i),6,(i+1)*max/C_N>prof.redline?C_R:C_Y);
+        {int i=coldSeg(C_N);if(i>=0)ringLit(c,C_RX,C_CY,120,142,cDeg(i),6,COLD);}   // 냉간 한계
         seg7(c,num(v,3),C_LX+46,C_CY-22,50,C_G,0,false);
         n=lit(v(Telemetry.BOOST),-0.7f,boostTop(),10);for(int i=0;i<n;i++)fill(c,C_LX-50+i*10,C_CY+80,C_LX-42+i*10,C_CY+94,i>=8?C_R:C_Y);
         seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),C_RX+52,C_CY-46,32,C_G,0,false);
