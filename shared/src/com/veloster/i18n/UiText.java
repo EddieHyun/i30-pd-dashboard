@@ -225,6 +225,8 @@ public final class UiText {
         EN.put("GPS 없음","no GPS");
         EN.put("GPS로 속도계 오차 재는 중 · %d %%","Measuring the speedometer against GPS · %d %%");
         EN.put("GR86 삐삐삐","GR86 beep-beep-beep");
+        EN.put("HUD 모드","HUD mode");
+        EN.put("HUD 모드 끔","HUD mode off");
         EN.put("JSON 아님","Not JSON");
         EN.put("KIC 상설 서킷","KIC Permanent Circuit");
         EN.put("L · 가속 페달","L · accelerator");
@@ -1026,6 +1028,7 @@ public final class UiText {
         EN.put("바로가기: ","Shortcut: ");
         EN.put("반원 계기","Half dial");
         EN.put("반응 시간","Reaction");
+        EN.put("반전","Flip");
         EN.put("받기","Download");
         EN.put("받기 → 차량으로 보내기 → 정차 시 설치","Download → Send to car → Install when parked");
         EN.put("받기 실패","Download failed");
@@ -1298,6 +1301,7 @@ public final class UiText {
         EN.put("상태","Status");
         EN.put("상태 새로 확인","Refresh status");
         EN.put("상태 확인 실패: ","Status check failed: ");
+        EN.put("상하","Up-down");
         EN.put("상향등","High beam");
         EN.put("새 기기","New device");
         EN.put("새 버전","New version");
@@ -2230,6 +2234,7 @@ public final class UiText {
         EN.put("좋습니다","Good");
         EN.put("좌","Left");
         EN.put("좌 방향지시등","Left turn signal");
+        EN.put("좌우","Left-right");
         EN.put("좌회전","Turn left");
         EN.put("주·연","week·year");
         EN.put("주·연 4자리","4-digit week·year");
@@ -2839,6 +2844,7 @@ public final class UiText {
         EN.put("화면 · 밤","Screen · Night");
         EN.put("화면 · 플로팅 · 단위 · 소리 설정 전체 · 기록 · 정비 빼고","All screen · floating · unit · sound settings · no records or service");
         EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
+        EN.put("화면 길게 누르면 HUD 모드 끔","Hold the screen to turn HUD mode off");
         EN.put("화면 바꾸기","Change screen");
         EN.put("화면 방향","Orientation");
         EN.put("화면 배치 · 순서","Screens · order");

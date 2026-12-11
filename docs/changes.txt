@@ -217,6 +217,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.76] 2026-12-11
+HUD 모드: 앞유리 반사용 화면 반전 (좌우 · 상하) | HUD mode: flipped for the windscreen (left-right, up-down)
+HUD 모드는 화면 길게 눌러 끔 | Hold the screen to turn HUD mode off
+HUD 화면: 큰 속도 · 단수 · RPM 막대 · 경고 | HUD screen: big speed, gear, RPM bar, warnings
+
 [phone 0.75] 2026-12-11
 자유 배치 화면 메뉴에 '차로 보내기' | 'Send to car' in the free layout menu
 가로 배치 그대로 차의 '내 화면'으로 | Landscape layout goes to the car's 'My Screen'

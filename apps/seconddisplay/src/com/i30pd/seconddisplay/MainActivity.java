@@ -105,12 +105,15 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
         if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
+        if(in.hasExtra("hud"))prefs.edit().putBoolean("hud",in.getBooleanExtra("hud",false)).apply();   // --ez hud true · --es hud_flip x|y: HUD 모드 (test path)
+        if(in.hasExtra("hud_flip"))prefs.edit().putString("hud_flip",in.getStringExtra("hud_flip")).apply();
         if(in.hasExtra("aa"))prefs.edit().putInt("aa",in.getIntExtra("aa",0)).apply();   // --ei aa 0|2|4: 안티 엘리어싱 (test path)
         if(in.hasExtra("autostart"))prefs.edit().putBoolean("autostart",in.getBooleanExtra("autostart",false)).apply();   // --ez autostart true: 차 켜지면 자동 실행 without its steps (the emulators, test path)
         if(!prefs.getBoolean("report_added",false)){Pages.addReport(pages.land);Pages.addReport(pages.port);pages.align(portrait);prefs.edit().putBoolean("report_added",true).apply();savePages();}
         if(!prefs.getBoolean("telemetry_added",false)){Pages.addPhone(pages.land,Pages.TELEMETRY);Pages.addPhone(pages.port,Pages.TELEMETRY);pages.align(portrait);prefs.edit().putBoolean("telemetry_added",true).apply();savePages();}   // 텔레메트리 (owner 2026-12-10) into a set saved before it, once
-        if(in.hasExtra("screens")){pages.land.clear();pages.port.clear();   // --es screens 1,2,28,29 (test builds): those 계기판 screens as the pages, not saved
-            for(String x:in.getStringExtra("screens").split(","))try{int n=Integer.parseInt(x.trim());
+        if(in.hasExtra("screens")){pages.land.clear();pages.port.clear();   // --es screens 1,2,28,29 (test builds): those 계기판 screens as the pages, not saved; p5: PhonePage 5 (HUD)
+            for(String x:in.getStringExtra("screens").split(","))try{if(x.trim().startsWith("p")){int k=Integer.parseInt(x.trim().substring(1));pages.land.add(Pages.phone(k));pages.port.add(Pages.phone(k));continue;}
+                int n=Integer.parseInt(x.trim());
                 for(int o=0;o<2;o++){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=n;p.rows=Pages.rowsFor(n,o==1);(o==1?pages.port:pages.land).add(p);}}catch(NumberFormatException e){/* skipped */}}
         pageAt[0]=pageAt[1]=prefs.getInt(portrait?"page_port":"page_land",0);pageExtra(in);graphKeys=pages.graphKeys();
         if(pages.dropped>0&&!in.hasExtra("screens"))savePages();   // copies of a page saved before 0.38: cleaned when read (Pages.dedup), the file too
@@ -256,6 +259,8 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
         if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
+        if(in.hasExtra("hud"))prefs.edit().putBoolean("hud",in.getBooleanExtra("hud",false)).apply();   // --ez hud true · --es hud_flip x|y: HUD 모드 (test path)
+        if(in.hasExtra("hud_flip"))prefs.edit().putString("hud_flip",in.getStringExtra("hud_flip")).apply();
         pageExtra(in);board.pageChanged();
         if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
         String r=in.getStringExtra("replay");if(r!=null){replay(new File(recDir,r),in.getFloatExtra("speed",1));replayPaused=in.getBooleanExtra("paused",false);}
@@ -347,8 +352,11 @@ public final class MainActivity extends Activity {
         String o=prefs.getString("orient","auto");
         setRequestedOrientation(o.equals("land")?ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:o.equals("port")?ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT:ActivityInfo.SCREEN_ORIENTATION_USER);
         keepOn();
+        board.hud(prefs.getBoolean("hud",false),"y".equals(prefs.getString("hud_flip","x")));
         night(night());
     }
+    /** HUD 모드 off (a hold on the flipped board, Board.onLongPress): the phone as always again. */
+    void hudOff(){prefs.edit().putBoolean("hud",false).apply();settingsChanged();toast("HUD 모드 끔");}
     /** 화면 켜 두기: while the car talks, a replay runs, or within 5 min of the last line (or of the start); the engine off
      *  and the phone left in its holder, the screen sleeps (review 2 보통 1: it stayed on all night). Checked each 30 s. */
     static final long KEEP_MS=300000,DEAD_MS=5000,STALL_MS=10000;private final long startAt=SystemClock.uptimeMillis();
@@ -371,6 +379,7 @@ public final class MainActivity extends Activity {
     private android.animation.ValueAnimator dimAnim;private float dimNow=-1;   // -1: not overriding
     void night(boolean on){
         if(on==nightShown&&board.nightSet)return;nightShown=on;board.nightSet=true;board.night=on;
+        if(board.hud){if(dimAnim!=null){dimAnim.cancel();dimAnim=null;}brightness(1f);return;}   // HUD 모드: full brightness, the glass needs it (off: slides back from 1 below)
         final boolean dim=on&&prefs.getBoolean("dim",false);
         if(dimAnim!=null){dimAnim.cancel();dimAnim=null;}
         if(!dim&&dimNow<0)return;   // nothing held: the phone's own brightness stays
@@ -898,6 +907,9 @@ public final class MainActivity extends Activity {
                 put(it,ac,"단위: "+(prefs.getBoolean("follow_units",true)?"차와 동일":"폰 설정"),toggle("follow_units",true));
                 chips(it,ac,"화면 방향",new String[]{"자동","가로","세로"},"orient",new String[]{"auto","land","port"});
                 put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
+                put(it,ac,"HUD 모드: "+onOff(prefs.getBoolean("hud",false)),toggle("hud",false));   // owner 2026-12-11: the phone flat on the dash, read off the windscreen
+                if(prefs.getBoolean("hud",false)){chips(it,ac,"반전",new String[]{"좌우","상하"},"hud_flip",new String[]{"x","y"});
+                    put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("화면 길게 누르면 HUD 모드 끔"),null);}
                 {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
                     String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
                     put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);

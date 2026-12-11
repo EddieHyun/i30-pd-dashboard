@@ -9,12 +9,14 @@ import android.graphics.Typeface;
  *  G circle, MAX lines from Telemetry.Peak and DriveStats) laid out for the phone's own shape, any ratio, edge to edge: drawn
  *  in units where the short side is 480. Draws the published state only (CarEngine.state, CarEngine.stats). */
 public final class PhonePage extends ClusterKit {
-    public static final int DRIVE=0,PERF=1,STATUS=2,REPORT=3,TELEMETRY=4;   // REPORT: ReportPage (Board draws it)
-    public static final String[] NAMES={"주행","성능","상태","리포트","텔레메트리"};
+    public static final int DRIVE=0,PERF=1,STATUS=2,REPORT=3,TELEMETRY=4,HUD=5;   // REPORT: ReportPage (Board draws it)
+    public static final String[] NAMES={"주행","성능","상태","리포트","텔레메트리","HUD"};
     /** 텔레메트리's last seconds: Board copies MainActivity's Trail into it before each frame (null or empty: no graph). */
     public static Trail.Copy trail;
     /** The car's 변속 목표 rpm (RemoteConfig), 0: the redline. */
     public static int shiftTarget;
+    /** The car's 속도 차임 km/h (RemoteConfig.overKmh), 0: off. HUD's speed turns red over it. */
+    public static int overKmh;
     private static final PhonePage P=new PhonePage();
     private int kind;private float W,H;
     { themed=true; }
@@ -39,7 +41,7 @@ public final class PhonePage extends ClusterKit {
 
     @Override protected void draw(Canvas c){
         fill(c,0,0,W,H,BG);
-        switch(kind){case DRIVE:driveDial(c);break;case PERF:perfGauges(c);break;case TELEMETRY:telemetry(c);break;default:statusCar(c);break;}
+        switch(kind){case DRIVE:driveDial(c);break;case PERF:perfGauges(c);break;case TELEMETRY:telemetry(c);break;case HUD:hud(c);break;default:statusCar(c);break;}
     }
 
     // ---- 주행 ----
@@ -235,6 +237,64 @@ public final class PhonePage extends ClusterKit {
             float x=right?tx+28:tx-28;Paint.Align al=right?Paint.Align.LEFT:Paint.Align.RIGHT;
             bold(c,fmt("%.0f",v),x,ty+vs*0.3f,vs,warnCol(w,TEXT),al);
             float tt=v(ts[i]);if(!Float.isNaN(tt))text(c,fmt("%.0f",tt)+" °C",x,ty+vs*0.3f+vs*0.55f,vs*0.38f,MUTED,al,Typeface.DEFAULT);}
+    }
+    // ---- HUD (owner 2026-12-11): read off the windscreen (the phone flat on the dash; MainActivity's HUD 모드 flips the
+    // board). Pure black (the glass shows black as nothing), bright ink only, no panels or labels: the RPM bar in the
+    // shift colours, the speed huge (red over the 속도 차임), the gear, and one warning when there is one. ----
+    private static final String[] HUD_WARN={"냉각수","유온","배터리","연료","클러치","타이어"},HUD_FMT={"%.0f","%.0f","%.1f","%.0f","%.0f","%.0f"};
+    /** The signals warned about (warn()), each with its name in HUD_WARN. */
+    private static final int[] HUD_SIG={2,Telemetry.OIL_ECU,Telemetry.BAT_VOLTAGE,Telemetry.FUEL_LEVEL,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN,
+        Telemetry.TPMS_FL,Telemetry.TPMS_FR,Telemetry.TPMS_RL,Telemetry.TPMS_RR},HUD_NAME={0,1,2,3,4,4,5,5,5,5};
+    /** Landscape: the bar across the top, the speed left, the gear right, the warning band at the foot. Portrait: the bar,
+     *  the speed, the gear, the warning band, top to bottom. The band's room is kept when there is none (no size jumps). */
+    private void hud(Canvas c){
+        c.drawColor(0xff000000);
+        float bh=Math.min(W,H)*0.13f,wb=Math.min(W,H)*0.17f,top=G+bh+2*G,foot=H-G-wb-G;
+        hudBar(c,G*2,G,W-G*2,G+bh);
+        float kmh=v(7);boolean over=overKmh>0&&!Float.isNaN(kmh)&&kmh>overKmh;
+        int sc=over?danger():TEXT;
+        String g=gear();int gc=manualGate(g)||g.length()==1&&Character.isDigit(g.charAt(0))?ACC:TEXT;
+        String unit=Telemetry.UNITS[7];
+        if(land()){float gx=W*0.68f;
+            hudSpeed(c,fmt("%.0f",kmh),unit,G*2,top,gx-G,foot,sc);
+            hudGear(c,g,gx,top,W-G*2,foot,gc);}
+        else{float sy=top+(foot-top)*0.62f;
+            hudSpeed(c,fmt("%.0f",kmh),unit,G*2,top,W-G*2,sy,sc);
+            hudGear(c,g,G*2,sy+G,W-G*2,foot,gc);}
+        hudWarn(c,G*2,H-G-wb,W-G*2,H-G);
+    }
+    /** Digits' height to their size (Pretendard and Roboto bold: ~0.72): sizes fit the box by the digits, not the em. */
+    private static final float CAP=0.73f;
+    /** The speed as big as "888" fits, the unit under it, the two centred in the box. */
+    private void hudSpeed(Canvas c,String txt,String unit,float l,float t,float r,float b,int color){
+        float us=Math.max(18,(b-t)*0.08f),gap=us*0.6f,size=fit("888",r-l,(b-t-us-gap)/CAP),y=t+(b-t-(size*CAP+gap+us))/2+size*CAP;
+        bold(c,txt,(l+r)/2,y,size,color,Paint.Align.CENTER);
+        text(c,unit,(l+r)/2,y+gap+us,us,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+    }
+    /** The gear as big as "M8" fits, centred in the box. */
+    private void hudGear(Canvas c,String g,float l,float t,float r,float b,int color){
+        float gs=fit("M8",r-l,(b-t)/CAP);bold(c,g,(l+r)/2,(t+b+gs*CAP)/2,gs,color,Paint.Align.CENTER);
+    }
+    /** The RPM bar: segments filling blue, amber 1000 under the shift point, red at it; past it the whole bar flashes. The
+     *  redline a white tick. */
+    private void hudBar(Canvas c,float l,float t,float r,float b){
+        float rpm=v(0),max=prof.maxRpm,red=prof.redline,tgt=shiftTarget>0?shiftTarget:red,rg=Float.isNaN(rpm)?rpm:rpmBar;
+        boolean over=!Float.isNaN(rpm)&&rpm>=tgt;
+        int on=over?(blink(now,160)?RED:TEXT):Float.isNaN(rg)?TRACK:rg>=tgt?RED:rg>=tgt-1000?AMBER:ACC;
+        segbar(c,l,t,r,b,over?1:Float.isNaN(rg)?0:rg/max,24,on);
+        float rx=l+(r-l)*clamp(red/max,0,1);fill(c,rx-2,t-G*0.6f,rx+2,b+G*0.6f,TEXT);
+    }
+    /** The worst warning (danger before caution, then this order): its name and value in its colour, an outline around. */
+    private void hudWarn(Canvas c,float l,float t,float r,float b){
+        int at=-1,worst=0;float val=Float.NaN;
+        for(int i=0;i<HUD_SIG.length;i++){float x=v(HUD_SIG[i]);int w=warn(HUD_SIG[i],x);if(w>worst){worst=w;at=i;val=x;}}
+        if(at<0)return;
+        int col=warnCol(worst,AMBER);
+        outline(c,l,t,r,b,12,4,col);
+        float s=(b-t)*0.55f,y=(t+b)/2+s*0.36f;int n=HUD_NAME[at];String u=Telemetry.UNITS[HUD_SIG[at]];
+        bold(c,t(HUD_WARN[n]),l+24,y,s,col,Paint.Align.LEFT);
+        bold(c,fmt(HUD_FMT[n],val),r-24-width(u,s*0.6f,Typeface.DEFAULT_BOLD)-8,y,s,col,Paint.Align.RIGHT);
+        text(c,u,r-24,y,s*0.6f,col,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
     }
     // ---- 텔레메트리 (owner 2026-12-10): what the driver did and how the car answered, made for replaying a drive. Values
     // the car sends only; one it does not send reads "—". Strings come from fmt's memo and constants, nothing joined. ----
