@@ -2775,9 +2775,6 @@
   "텔레메트리": "Telemetry",
   "HUD 모드": "HUD mode",
   "HUD 모드 끔": "HUD mode off",
-  "반전": "Flip",
-  "좌우": "Left-right",
-  "상하": "Up-down",
   "화면 길게 누르면 HUD 모드 끔": "Hold the screen to turn HUD mode off",
   "미사용 화면": "Unused",
   "사용 화면": "In use",
@@ -2834,5 +2831,7 @@
   "DCT 홀수축 물린 단": "DCT odd shaft gear",
   "DCT 짝수축 물린 단": "DCT even shaft gear",
   "상단 바 안내": "Guidance on the top bar",
-  "모드 색 켬 · 누르면 끔": "Mode color on · tap to turn off"
+  "모드 색 켬 · 누르면 끔": "Mode color on · tap to turn off",
+  "켜기 · 좌우 반전": "On · left-right flip",
+  "켜기 · 상하 반전": "On · up-down flip"
 }

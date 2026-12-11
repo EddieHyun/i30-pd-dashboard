@@ -1007,7 +1007,6 @@ public final class UiText {
         EN.put("바로가기: ","Shortcut: ");
         EN.put("반원 계기","Half dial");
         EN.put("반응 시간","Reaction");
-        EN.put("반전","Flip");
         EN.put("받기","Download");
         EN.put("받기 → 차량으로 보내기 → 정차 시 설치","Download → Send to car → Install when parked");
         EN.put("받기 실패","Download failed");
@@ -1277,7 +1276,6 @@ public final class UiText {
         EN.put("상태","Status");
         EN.put("상태 새로 확인","Refresh status");
         EN.put("상태 확인 실패: ","Status check failed: ");
-        EN.put("상하","Up-down");
         EN.put("상향등","High beam");
         EN.put("새 기기","New device");
         EN.put("새 버전","New version");
@@ -2178,7 +2176,6 @@ public final class UiText {
         EN.put("좋습니다","Good");
         EN.put("좌","Left");
         EN.put("좌 방향지시등","Left turn signal");
-        EN.put("좌우","Left-right");
         EN.put("좌회전","Turn left");
         EN.put("주·연","week·year");
         EN.put("주·연 4자리","4-digit week·year");
@@ -2518,6 +2515,8 @@ public final class UiText {
         EN.put("커져서 쉬는 중","grew twice, resting a few boots");
         EN.put("커짐, 다음 부팅에 다시","grew, again next boot");
         EN.put("켜기","Enable");
+        EN.put("켜기 · 상하 반전","On · up-down flip");
+        EN.put("켜기 · 좌우 반전","On · left-right flip");
         EN.put("켜지면 대기","waits when on");
         EN.put("켜짐 (짧게 누르면 계기판)","On (short press opens the dashboard)");
         EN.put("켠 사용 화면 1개 이상 필요","At least one screen on");
