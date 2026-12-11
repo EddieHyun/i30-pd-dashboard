@@ -19,7 +19,7 @@ final class UpdateCard extends SettingsScreen.Card {
     static final int FILL=0,QUIET=1,GHOST=2,DIM=3;   // big button looks: the main action, 취소, 다시 보내기, cannot now
     private static final int GREEN=0xff8fe3a6;
     private final MainActivity a;
-    boolean small;String icon="i30",name,sub,chip;int chipKind=BLUE;
+    boolean small;String name,sub,chip;int chipKind=BLUE;
     int seg=-1;Runnable[] segTap;   // 0 정식, 1 테스트; null tap: the switch held (a send under way)
     String big,bigSub;float bar=-1;   // bar: 0..1 done, 2 = under way of unknown size, <0 none
     int step=-1;   // 0..2 the step now, 3 all done, <0 no steps
@@ -30,7 +30,7 @@ final class UpdateCard extends SettingsScreen.Card {
 
     /** The row text: everything shown, so a refresh rebuilds this card only when it changed. */
     String key(){StringBuilder b=new StringBuilder("@card ");
-        for(Object o:new Object[]{small,icon,name,sub,chip,chipKind,seg,segTap!=null,big,bigSub,Math.round(bar*200),step,note,noteWarn,btn,btnKind,btnTap!=null,more!=null})b.append(o).append('\u0001');
+        for(Object o:new Object[]{small,name,sub,chip,chipKind,seg,segTap!=null,big,bigSub,Math.round(bar*200),step,note,noteWarn,btn,btnKind,btnTap!=null,more!=null})b.append(o).append('\u0001');
         if(log!=null)for(String s:log)b.append(s).append('\u0002');
         return b.toString();}
     void put(java.util.List<String> it,java.util.List<Runnable> ac){it.add(key());ac.add(this);}
@@ -71,11 +71,14 @@ final class UpdateCard extends SettingsScreen.Card {
         float text=0;for(int i=0;i<col.getChildCount();i++){TextView v=(TextView)col.getChildAt(i);text=Math.max(text,v.getPaint().measureText(String.valueOf(v.getText())));}
         return text+chip.getPaint().measureText(String.valueOf(chip.getText()))+look.px(18)<=w;}
     private static LinearLayout.LayoutParams lp(Sheet look,int w,int h,int top){LinearLayout.LayoutParams l=new LinearLayout.LayoutParams(w,h);l.topMargin=look.px(top);return l;}
-    /** The car's dashboard: "i30" in a lit box; the phone app: its own launcher icon. */
+    /** Each app's own launcher icon: the phone app's, and the car dashboard's (owner 12-11: was "i30" in a box, read as no
+     *  icon), assets/car_icon.png, which build.py copies from apps/dashboard/res/drawable-nodpi/ic_launcher.png;
+     *  its face is 86 % of the picture against the phone icon's 97 %, so drawn 1.14× to match it. */
     private View icon(Sheet look){
-        if(small){ImageView v=new ImageView(a);v.setImageResource(a.getApplicationInfo().icon);v.setScaleType(ImageView.ScaleType.FIT_CENTER);return v;}
-        TextView v=look.label(icon,13,Sheet.BLUE,true);v.setGravity(Gravity.CENTER);
-        v.setBackgroundDrawable(look.new Box(Sheet.col(Sheet.PANEL_ON),Sheet.col(Sheet.BLUE),true,false));return v;}
+        ImageView v=new ImageView(a);v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        if(small)v.setImageResource(a.getApplicationInfo().icon);
+        else try{java.io.InputStream in=a.getAssets().open("car_icon.png");try{v.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));v.setScaleX(1.14f);v.setScaleY(1.14f);}finally{in.close();}}catch(java.io.IOException e){/* not built in: blank */}
+        return v;}
     private TextView chip(Sheet look){
         int ink=chipKind==OK?GREEN:chipKind==WARN?com.veloster.vehicle.PitRenderer.AMBER:Sheet.BLUE;
         TextView v=look.label(chip,12,ink,true);v.setMaxLines(1);v.setEllipsize(android.text.TextUtils.TruncateAt.END);v.setGravity(Gravity.CENTER);v.setPadding(look.px(9),look.px(5),look.px(9),look.px(5));
