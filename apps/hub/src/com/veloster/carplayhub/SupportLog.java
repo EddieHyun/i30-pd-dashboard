@@ -5,7 +5,6 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * 문의용 상태 한 줄과 로그 저장의 순수 부분 (no Android: tests/SupportLogTest). HubActivity reads the values and writes the file.
@@ -40,32 +39,8 @@ final class SupportLog {
     /** FAT32 has no ':' in names. */
     static String fileName(Date when){return "i30-log-"+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(when)+".txt";}
 
-    /** logcat -v threadtime: "12-06 15:30:12.345  1234  1250 I Tag: text" (pid = third field). */
-    static boolean ours(String line,Set<String> pids){
-        if(line.contains("com.veloster."))return true;   // crashes and ActivityManager start / died lines of our apps
-        // the third field by index, no split: logcat -d gives tens of thousands of lines (12-07 car: 31 GCs while saving)
-        int i=0,n=line.length();
-        for(int f=0;f<2;f++){while(i<n&&line.charAt(i)<=' ')i++;while(i<n&&line.charAt(i)>' ')i++;}
-        while(i<n&&line.charAt(i)<=' ')i++;
-        int e=i;while(e<n&&line.charAt(e)>' ')e++;
-        if(e==i)return false;
-        for(String p:pids)if(p.length()==e-i&&line.regionMatches(i,p,0,e-i))return true;
-        return false;
-    }
-
-    private static final Pattern PRIVATE_TAG=Pattern.compile("(?i)\\s[VDIWEF]\\s+[^:]*(pbap|phonebook|contact|calllog|sms|mms|bluetoothmap|message)[^:]*:");
-    private static final Pattern EMAIL=Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
-    private static final Pattern PHONE=Pattern.compile("(?<![0-9.])(\\+?82[- ]?|0)[0-9]{1,2}[- ]?[0-9]{3,4}[- ]?[0-9]{4}(?![0-9])");
-    private static final Pattern MAC=Pattern.compile("(?i)\\b([0-9a-f]{2}:){5}[0-9a-f]{2}\\b");
-    // ponytail: any number with 4+ decimals is treated as a coordinate (a GPS fix has 5+); also hides rare long timings
-    private static final Pattern COORD=Pattern.compile("-?[0-9]{1,3}\\.[0-9]{4,}");
-
-    /** null: drop the line. */
-    static String scrub(String line){
-        if(PRIVATE_TAG.matcher(line).find())return null;
-        line=EMAIL.matcher(line).replaceAll("***@***");
-        line=MAC.matcher(line).replaceAll("XX:XX:XX:XX:XX:XX");
-        line=COORD.matcher(line).replaceAll("#.####");
-        return PHONE.matcher(line).replaceAll("***-****-****");
-    }
+    /** Our two apps' lines only (CarCrash.ours: the pid field, or our package named). */
+    static boolean ours(String line,Set<String> pids){return com.veloster.diagnostics.CarCrash.ours(line,pids);}
+    /** null: drop the line (CarCrash.scrub: one place with the crash records the phone gets). */
+    static String scrub(String line){return com.veloster.diagnostics.CarCrash.scrub(line);}
 }

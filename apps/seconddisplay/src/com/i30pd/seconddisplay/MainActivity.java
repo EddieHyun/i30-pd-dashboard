@@ -90,7 +90,7 @@ public final class MainActivity extends Activity {
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
-            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
+            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim)&&!"accoff".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();
@@ -489,6 +489,7 @@ public final class MainActivity extends Activity {
             case Frame.NAVI:com.veloster.vehicle.PhonePage.nav(frame.navi);break;   // the HUD pages' guidance row
             case Frame.LOC:if(!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
             case Frame.TRIPS:if(DriveLog.live(record,test))carTrips(frame.trips);break;   // 주행 요약: the car's drives (ACC off), new ones kept
+            case Frame.CRASH:{final int n=ReportUi.carTake(this,frame.crash);if(n>0){Log.i(TAG,"car crash records: "+n+" new");final int all=ReportUi.carCount(this);runOnUiThread(new Runnable(){public void run(){toast("차 오류 기록 · "+all);if(screen!=null)screen.refresh();}});}break;}   // 오류 자동 첨부: kept for 문제 신고, nothing sent
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
@@ -1039,8 +1040,9 @@ public final class MainActivity extends Activity {
                 put(it,ac,"밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)),toggle("dim",false));
                 if(prefs.getBoolean("dim",false))put(it,ac,"밤 밝기: "+prefs.getInt("night_level",30)+" %",new Runnable(){public void run(){level();}});}
                 break;}
-            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this));   // 문제 신고 · 앱 정보 (점검 5단계)
+            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this)),cn=ReportUi.carCount(this);   // 문제 신고 · 앱 정보 (점검 5단계)
                 put(it,ac,"문제 신고"+(n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
+                if(cn>0)put(it,ac,"차 오류 기록 · "+cn,new Runnable(){public void run(){report();}});   // 오류 자동 첨부: the car's records, picked in 문제 신고
                 if(w>0)put(it,ac,"ⓘ 전송 대기 "+w+" · 인터넷 연결 시 전송",null);
                 put(it,ac,"앱 정보 · 라이선스",new Runnable(){public void run(){aboutDialog();}});
                 break;}

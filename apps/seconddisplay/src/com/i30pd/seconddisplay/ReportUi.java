@@ -8,10 +8,12 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.veloster.diagnostics.CarCrash;
 import com.veloster.diagnostics.Report;
 import com.veloster.vehicle.PhoneText;
 import java.io.BufferedReader;
@@ -47,24 +49,54 @@ final class ReportUi {
         if(f==null)return 0;
         p.edit().putLong("seen",Report.when(f)).apply();return Report.atStart(f)?2:1;
     }
+    /** The car app's crash · stall records (CarCrash) the phone got, kept until they go with a report. */
+    static File carDir(Context c){return new File(dir(c),"car");}
+    static int carCount(Context c){return CarCrash.kept(carDir(c)).length;}
+    /** A car line's records (Frame.CRASH, each connection): the ones not had yet kept; how many came new. */
+    static int carTake(Context c,java.util.List<java.util.Map<String,Object>> l){
+        SharedPreferences p=c.getSharedPreferences("report",0);long seen=p.getLong("car_seen",0);
+        int n=0;if(l!=null)for(java.util.Map<String,Object> m:l){Object id=m.get("id");if(id instanceof Number&&((Number)id).longValue()>seen)n++;}
+        if(n==0)return 0;
+        p.edit().putLong("car_seen",CarCrash.take(carDir(c),l,seen)).apply();return n;
+    }
     /** The report dialog. state: the app's own lines (the car link ..), head: a line over it (after a crash), closed: when
-     *  the dialog goes, whatever was pressed. The log is read off the screen thread. */
+     *  the dialog goes, whatever was pressed. The log and the records are read off the screen thread. */
     static void open(final Activity a,final String[] state,final String head,final Runnable closed){
         new Thread("report-read"){public void run(){
-            final String text=Report.text(APP,version(a),device(),state,Report.crashText(dir(a)),"앱 기록",logcat());
-            a.runOnUiThread(new Runnable(){public void run(){if(!a.isFinishing())show(a,text,head,closed);}});}}.start();
+            final String crashes=Report.crashText(dir(a)),log=Report.clip(logcat(),Report.MAX_CHARS);
+            final File[] car=CarCrash.kept(carDir(a));final String[] carText=new String[car.length];
+            for(int i=0;i<car.length;i++)try{carText[i]=Report.read(car[i]);}catch(IOException e){carText[i]="";}
+            a.runOnUiThread(new Runnable(){public void run(){if(!a.isFinishing())show(a,state,head,closed,crashes,car,carText,log);}});}}.start();
     }
-    private static void show(final Activity a,final String text,String head,final Runnable closed){
+    /** What goes is picked (오류 자동 첨부, owner 12-11): each car record, the phone's own crash records, the phone's log, all on
+     *  at first; the text below is what 보내기 sends. The car records that went are deleted from the phone. */
+    private static void show(final Activity a,final String[] state,String head,final Runnable closed,final String crashes,final File[] car,final String[] carText,final String log){
         float dp=a.getResources().getDisplayMetrics().density;
         LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
         final EditText note=new EditText(a);note.setHint("설명 (선택)");note.setSingleLine(true);box.addView(note);
+        final CheckBox[] carPick=new CheckBox[car.length];
+        for(int i=car.length-1;i>=0;i--){carPick[i]=check(a,box,"차 오류: "+CarCrash.title(carText[i]),dp);}   // newest on top
+        final CheckBox phonePick=crashes.isEmpty()?null:check(a,box,"폰 오류 기록 · "+Report.crashes(dir(a)).length,dp);
+        final CheckBox logPick=check(a,box,"폰 앱 기록",dp);
         final TextView pre=new TextView(a);pre.setTextSize(11);pre.setTypeface(android.graphics.Typeface.MONOSPACE);pre.setPadding(0,(int)(12*dp),0,0);box.addView(pre);
+        final String[] text=new String[1];
+        final Runnable compose=new Runnable(){public void run(){
+            StringBuilder c=new StringBuilder();for(int i=0;i<car.length;i++)if(carPick[i].isChecked())c.append(carText[i]).append('\n');   // oldest first: a clip keeps the newest
+            text[0]=Report.text(APP,version(a),device(),state,phonePick==null?"":phonePick.isChecked()?crashes:null,c.toString(),logPick.isChecked()?"앱 기록":null,log);
+            pre.setText(text[0]);}};
+        android.widget.CompoundButton.OnCheckedChangeListener re=new android.widget.CompoundButton.OnCheckedChangeListener(){public void onCheckedChanged(android.widget.CompoundButton b,boolean on){compose.run();}};
+        for(CheckBox k:carPick)k.setOnCheckedChangeListener(re);if(phonePick!=null)phonePick.setOnCheckedChangeListener(re);logPick.setOnCheckedChangeListener(re);
+        final Runnable sent=new Runnable(){public void run(){for(int i=0;i<car.length;i++)if(carPick[i].isChecked())car[i].delete();}};
         Sheet s=new Sheet(a,"문제 신고").setMessage(head).setView(box).setNegativeButton("닫기",null)
-            .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(a,note.getText().toString().trim(),text);}});
-        if(Report.formReady())s.setNeutralButton("다른 방법",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){share(a,note.getText().toString().trim(),text);}});
+            .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(a,note.getText().toString().trim(),text[0]);sent.run();}});
+        if(Report.formReady())s.setNeutralButton("다른 방법",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){share(a,note.getText().toString().trim(),text[0]);sent.run();}});
         Dialog d=s.show();
-        pre.setText(text);pre.setTextColor(Sheet.col(Sheet.MUTED));   // after show: Sheet puts a dialog's texts through the translation, the record goes as it is
+        compose.run();pre.setTextColor(Sheet.col(Sheet.MUTED));   // after show: Sheet puts a dialog's texts through the translation, the record goes as it is
         if(closed!=null)d.setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface x){closed.run();}});
+    }
+    private static CheckBox check(Activity a,LinearLayout box,String name,float dp){
+        CheckBox c=new CheckBox(a);c.setText(name);c.setChecked(true);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=(int)(6*dp);box.addView(c,lp);return c;
     }
     private static void toast(final Context c,final String s){
         new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){Toast.makeText(c,PhoneText.tr(s),Toast.LENGTH_LONG).show();}});

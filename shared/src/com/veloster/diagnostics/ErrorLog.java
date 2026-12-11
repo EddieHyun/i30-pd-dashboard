@@ -7,6 +7,8 @@ import java.io.FileOutputStream;
 public final class ErrorLog implements Thread.UncaughtExceptionHandler {
     public static final int LIMIT=32768;
     private static volatile ErrorLog installed;
+    /** The app's version and process id (logcat's pid field) for the crash records (CarCrash); null on the host. */
+    public static volatile String version="?",pid;
     private final File directory;
     private final Thread.UncaughtExceptionHandler previous;
     public ErrorLog(File directory,Thread.UncaughtExceptionHandler previous){this.directory=directory;this.previous=previous;}
@@ -16,8 +18,23 @@ public final class ErrorLog implements Thread.UncaughtExceptionHandler {
         Thread.setDefaultUncaughtExceptionHandler(logger);installed=logger;
     }
     public static void record(String source,Throwable error){ErrorLog logger=installed;if(logger!=null)logger.write(source,error);}
+    /** The installed logger's folder (the crash records the outlet hands to the phone), null before install. */
+    public static File dir(){ErrorLog logger=installed;return logger==null?null:logger.directory;}
     public void uncaughtException(Thread thread,Throwable error){
-        try{write("uncaught",error);}finally{if(previous!=null)previous.uncaughtException(thread,error);else error.printStackTrace(System.err);}
+        try{write("uncaught",error);long now=System.currentTimeMillis();CarCrash.keep(directory,now,CarCrash.text(now,CarCrash.CRASH,version,thread.getName(),error,null,recentLog()));}
+        catch(Throwable ignored){/* the record is best effort */}
+        finally{if(previous!=null)previous.uncaughtException(thread,error);else error.printStackTrace(System.err);}
+    }
+    /** This process's last logcat lines (oldest first), empty when unknown: logcat -t, our pid only (CarCrash.ours). */
+    public static java.util.List<String> recentLog(){
+        java.util.List<String> out=new java.util.ArrayList<String>();String me=pid;if(me==null)return out;
+        try{Process p=new ProcessBuilder("logcat","-d","-v","threadtime","-t","400").redirectErrorStream(true).start();
+            try{java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(),"UTF-8"));
+                java.util.List<String> pids=java.util.Collections.singletonList(me);
+                for(String l;(l=in.readLine())!=null;)if(CarCrash.ours(l,pids))out.add(l);}
+            finally{p.destroy();}}
+        catch(Throwable ignored){/* no logcat: the stack alone */}
+        return out;
     }
     private static String label(String value){
         if(value==null)return "unknown";

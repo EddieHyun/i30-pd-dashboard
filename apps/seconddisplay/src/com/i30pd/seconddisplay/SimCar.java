@@ -39,6 +39,8 @@ final class SimCar {
     static String news;
     /** A {"navi"} line the car sends (--es simnav '{"navi":1,"t":"우회전",..}': the HUD pages' guidance row, CarOutlet.naviLine). */
     static volatile String navi;
+    /** --ei simcrash N: the car hands N made-up crash · stall records on connecting (오류 자동 첨부, test path only). */
+    static volatile int crashes;
     /** The car's language setting (--es simlang ko|en; captures in either language whatever the emulator's). */
     static String lang="auto";
     static void app(String s){if(s==null)return;int i=s.indexOf('@');app=i<0?s:s.substring(0,i);try{built=i<0?0:Long.parseLong(s.substring(i+1));}catch(NumberFormatException e){built=0;}}
@@ -106,6 +108,11 @@ final class SimCar {
         final BufferedReader r=new BufferedReader(new InputStreamReader(s.getInputStream(),"UTF-8"));
         Thread rx=new Thread("sim-car-cmd"){public void run(){try{String l;while((l=r.readLine())!=null)cmds.add(l);}catch(IOException e){/* closed */}}};rx.setDaemon(true);rx.start();
         send(out,CarOutlet.hello());send(out,DemoDrive.labels());
+        if(crashes>0){java.io.File d=new java.io.File(System.getProperty("java.io.tmpdir"),"simcrash");long now=System.currentTimeMillis();
+            java.util.List<String> log=java.util.Arrays.asList("12-11 14:03:10.000  4321  4330 I VehicleDash: ENGINE start","12-11 14:03:11.000  4321  4330 I VehicleDash: gps 37.56789,126.97812");
+            for(int i=0;i<crashes;i++)com.veloster.diagnostics.CarCrash.keep(d,now-3600000L*(i+1),i%2==0?com.veloster.diagnostics.CarCrash.text(now-3600000L*(i+1),com.veloster.diagnostics.CarCrash.CRASH,"test-sim","main",new IllegalStateException("SECRET"),null,log)
+                :com.veloster.diagnostics.CarCrash.text(now-3600000L*(i+1),com.veloster.diagnostics.CarCrash.STALL+" 8s","test-sim","main",null,Thread.currentThread().getStackTrace(),log));
+            String l=com.veloster.diagnostics.CarCrash.outLine(d,now);if(l!=null)send(out,l);}
         Map<String,Object> sent=cfg();send(out,CarOutlet.cfgLine(sent,null));int cs=cfgSeq;
         send(out,com.veloster.vehicle.BtUpdate.status());   // 차 업데이트: the build and a transfer's state, as CarOutlet.stream sends it
         long t0=System.currentTimeMillis(),lastState=0,lastHb=0,lastMaint=0;String lastMaintLine=null,sentNav=null;int n=0,ts=-1;

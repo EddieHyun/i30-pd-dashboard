@@ -1633,7 +1633,9 @@ public final class UiText {
         EN.put("앱","Apps");
         EN.put("앱 관리","Manage apps");
         EN.put("앱 기록","App log");
+        EN.put("앱 꺼짐","App crash");
         EN.put("앱 다시 시작","App restarts");
+        EN.put("앱 멈춤","App freeze");
         EN.put("앱 버전 · 업데이트 내역","App version · Update history");
         EN.put("앱 실행 · 내비 설정 바로가기","App launcher · navigation settings shortcuts");
         EN.put("앱 업데이트 필요","App update needed");
@@ -2418,6 +2420,8 @@ public final class UiText {
         EN.put("차 연결 중 · 재생 불가","Connected to the car · no replay");
         EN.put("차 연결 필요","Car connection needed");
         EN.put("차 연결 후 보내기","Send once the car is connected");
+        EN.put("차 오류","Car error");
+        EN.put("차 오류 기록","Car error records");
         EN.put("차 요약","Car summary");
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");
@@ -2812,8 +2816,10 @@ public final class UiText {
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
         EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
+        EN.put("폰 앱 기록","Phone app log");
         EN.put("폰 앱 채널","Phone app channel");
         EN.put("폰 연결","Phone link");
+        EN.put("폰 오류 기록","Phone error records");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");
         EN.put("폰에서 만든 칸 배치","Tiles laid out on the phone");
