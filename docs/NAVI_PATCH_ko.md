@@ -40,7 +40,7 @@ adb shell "getprop ro.build.version.incremental; pm path com.mnsoft.navi; dumpsy
      | `cache` | 56 KB | 안드로이드 캐시 |
      | `HippoLog`, `UserData/faultLog` | — | 로그(순정 펌웨어 업데이트 백업도 `HippoLog`를 뺌, `faultLog`는 순정이 없으면 만듦) |
    - 남기는 것: `databases`, `shared_prefs`, 나머지 `UserData`(즐겨찾기·집/회사·최근 목적지·설정 `EngineProperty.db` 등), 그 밖의 파일.
-   - **최근 2개만 남김**: 새 백업이 성공한 뒤 `navi-data-*.tgz`·`navi-data-before-remove-*.tgz`(설치·[원래대로] 함께) 중 방금 만든 것과 그다음 최신 1개만 두고 지웁니다(이름 속 시각 기준, 방금 만든 것은 시계가 틀려도 안 지움). 직접 만든 `navi-data-before-restore.tgz`나 다른 이름은 건드리지 않습니다. 오래된 백업을 따로 두고 싶으면 PC로 옮겨 두세요. (11-30 실차 첫 설치 때의 전체 백업 `navi-data-20261130-183304.tgz`도 이 규칙으로 두 번 뒤에 지워짐.)
+   - **최근 1개만 남김**(12-11, 원작 2904562와 같게): 새 백업이 성공한 뒤 `navi-data-*.tgz`·`navi-data-before-remove-*.tgz`(설치·[원래대로] 함께) 중 방금 만든 것만 두고 지웁니다(방금 만든 것은 시계가 틀려도 안 지움). 직접 만든 `navi-data-before-restore.tgz`나 다른 이름은 건드리지 않습니다. 오래된 백업을 따로 두고 싶으면 PC로 옮겨 두세요. (11-30 실차 첫 설치 때의 전체 백업 `navi-data-20261130-183304.tgz`도 이 규칙으로 지워짐.)
    - 압축은 gzip 유지: 뺀 뒤 남는 데이터가 실차 약 7 MB라 압축 시간이 몇 초이고, 묶기만(`tar`) 하면 파일이 2배 이상이 되어 같은 파티션을 더 씁니다(에뮬레이터 가짜 데이터: 전체 33.5 MB·17초 → 뺀 뒤 gzip 0.98 MB·2초, tar 2.1 MB·0초).
 3. **보관본이 있으면 다시 고치지 않음**: 계기판 앱 안의 이전 패치(`files/navi-osd.apk`, [원래대로] 뒤에는 `files/navi-osd-spare.apk`)가 지금 순정 apk·odex 해시, 패치 버전, 이 계기판 빌드의 bridge 해시와 모두 같으면 4단계를 건너뛰고 그 APK로 바로 설치합니다(실차 약 1분 반 절약). 하나라도 다르면(펌웨어·계기판 업데이트) 새로 고칩니다.
 4. 별도 dalvikvm에서 순정 odex를 고침(실차 약 1분 반, 에뮬레이터 약 13분) → **versionCode를 순정 + 1로**(시동 안내 SystemUI·메뉴 패치와 같은 방법) → 플랫폼 시험 키로 서명 → `pm install -r`(내비가 한 번 다시 시작).
@@ -53,7 +53,7 @@ adb shell "getprop ro.build.version.incremental; pm path com.mnsoft.navi; dumpsy
 - 패치가 깔려 있는데 **순정 파일이 바뀜(펌웨어 업데이트)** → 옛 패치가 새 순정보다 우선하므로 데이터를 지키며 지움(아래 [원래대로]와 같은 방법), 보관본 삭제.
 - 패치가 없는데 순정 파일이 같음(누가 지움) → 보관본 다시 설치(안전망).
 
-**[원래대로]와 내비 데이터:** 패치가 순정보다 versionCode가 높으므로 `pm uninstall`은 버전을 내리는 것이고, 안드로이드는 이때 내비 데이터를 지웁니다(`-k`를 줘도 지움 — 에뮬레이터 확인). 그래서 계기판의 [원래대로]는 ① 데이터를 `vndashboard/navi-data-before-remove-*.tgz`로 백업(위와 같은 폴더 제외, 최근 2개 규칙) → ② 엔진 `BIN`은 같은 파티션의 `/data/local/tmp/vn-navi-BIN`으로 **옮겨 둠**(복사 없음) → ③ `pm uninstall` → ④ `BIN`을 제자리로, 백업을 다시 풀고 내비 uid로 소유자를 맞춥니다(`lib` 링크는 안드로이드가 새로 만든 것을 유지). 백업이 안 되면 지우지 않습니다. 패치 APK는 `files/navi-osd-spare.apk`로 남아(부팅 뒤 자동 재설치는 안 함) 다음 [패치 설치] 때 3단계로 빠르게 다시 깔립니다. **adb로 직접 `pm uninstall com.mnsoft.navi`를 하면 내비 데이터가 지워지니** 그때는 3절로 복원하세요.
+**[원래대로]와 내비 데이터:** 패치가 순정보다 versionCode가 높으므로 `pm uninstall`은 버전을 내리는 것이고, 안드로이드는 이때 내비 데이터를 지웁니다(`-k`를 줘도 지움 — 에뮬레이터 확인). 그래서 계기판의 [원래대로]는 ① 데이터를 `vndashboard/navi-data-before-remove-*.tgz`로 백업(위와 같은 폴더 제외, 최근 1개 규칙) → ② 엔진 `BIN`은 같은 파티션의 `/data/local/tmp/vn-navi-BIN`으로 **옮겨 둠**(복사 없음) → ③ `pm uninstall` → ④ `BIN`을 제자리로, 백업을 다시 풀고 내비 uid로 소유자를 맞춥니다(`lib` 링크는 안드로이드가 새로 만든 것을 유지). 백업이 안 되면 지우지 않습니다. 패치 APK는 `files/navi-osd-spare.apk`로 남아(부팅 뒤 자동 재설치는 안 함) 다음 [패치 설치] 때 3단계로 빠르게 다시 깔립니다. **adb로 직접 `pm uninstall com.mnsoft.navi`를 하면 내비 데이터가 지워지니** 그때는 3절로 복원하세요.
 
 ## 3. 내비 데이터 복원 (필요할 때만)
 
@@ -113,7 +113,7 @@ adb shell rm /data/local/tmp/navi-restore.sh
 - [ ] `adb shell dumpsys package com.mnsoft.navi | grep versionCode` → 업데이트 쪽이 순정 + 1(2)
 - [ ] 시동 끄고(완전히) 다시 켬 → 부팅 직후부터 '설치됨'(`pm path`가 `/data/app`), 내비가 부팅 뒤 **다시 시작되지 않는지**(3분 지나도 안내가 끊기지 않음)
 - [ ] [원래대로] → '설치 안 됨', `pm path`가 `/system/app`, 내비 즐겨찾기 그대로, `vndashboard/navi-data-before-remove-*.tgz` 생김
-- [ ] (원하면) 다시 [패치 설치] → '순정 내비 고치는 중' 없이 바로 설치 단계로(보관본 재사용, 2절 3단계), `vndashboard/`에 백업이 2개만 남는지
+- [ ] (원하면) 다시 [패치 설치] → '순정 내비 고치는 중' 없이 바로 설치 단계로(보관본 재사용, 2절 3단계), `vndashboard/`에 백업이 1개만 남는지
 - [ ] 설치 진행 중 설정 → 내비 칸이 끝까지 진행률(%)로 보이는지('설치 안 됨'으로 바뀌지 않음)
 
 ## 5. 내비·펌웨어 업데이트 전 — 반드시 [원래대로]

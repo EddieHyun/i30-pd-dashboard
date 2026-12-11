@@ -276,8 +276,9 @@ public final class NaviPatchService extends IntentService {
 
     /** Room the install needs on top of the archive: the patch APK three times (kept, staged, /data/app), dalvik-cache, slack. */
     static final long ROOM_MARGIN = 20L << 20;
-    /** Backups kept in vndashboard/ (install and 원래대로 together); older ones go once a new one is written. */
-    static final int KEEP_BACKUPS = 2;
+    /** Backups kept in vndashboard/ (install and 원래대로 together): only the newest; older ones go once a new one is
+     *  written (upstream 2904562: one backup, the storage is the /data partition). */
+    static final int KEEP_BACKUPS = 1;
     /** 원래대로 keeps the patch here (KEPT is what restore() puts back after a cold boot, so not that name). */
     static final String SPARE = "navi-osd-spare.apk";
 
