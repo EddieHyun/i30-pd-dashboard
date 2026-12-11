@@ -997,7 +997,7 @@ public final class UiText {
         EN.put("모두 순정 그대로","All factory settings unchanged");
         EN.put("모드 바꾸면 아래 화면으로","Switch to the screens below with the mode");
         EN.put("모드 색","Mode colour");
-        EN.put("모드 색 켬 · 누르면 끔","Mode color on · tap to turn off");
+        EN.put("모드 색 켬 · 누르면 끔","Mode colour on · tap to turn off");
         EN.put("모드 화면","Mode screen");
         EN.put("모드를 바꾸면 아래 화면으로","Changing mode opens the screen below");
         EN.put("모든 값","All values");
@@ -2004,7 +2004,7 @@ public final class UiText {
         EN.put("음악 화면","Music screen");
         EN.put("음악 화면 가사 크기","Lyric size on the music screen");
         EN.put("음악 화면 가사 크기 · 누르면 다음 크기","Music screen lyrics size · tap for the next");
-        EN.put("음악 화면 색","Music color");
+        EN.put("음악 화면 색","Music colour");
         EN.put("응답 없음","No reply");
         EN.put("응답 없음 (미장착일 수 있음)","no reply (may not be fitted)");
         EN.put("응답이 없습니다.","No answer.");
@@ -2713,13 +2713,13 @@ public final class UiText {
         EN.put("키","Keys");
         EN.put("타이어","Tyres");
         EN.put("타이어 DOT","Tyre DOT");
-        EN.put("타이어 공기압","Tire pressure");
+        EN.put("타이어 공기압","Tyre pressure");
         EN.put("타이어 공기압 (4바퀴 묶음)","Tyre pressures (all four)");
-        EN.put("타이어 공기압 낮음","Low tire pressure");
+        EN.put("타이어 공기압 낮음","Low tyre pressure");
         EN.put("타이어 교체","Tyre change");
         EN.put("타이어 기록","Tyre records");
         EN.put("타이어 옆면 DOT 끝 4자리 (비워도 됨)","Last 4 digits of the DOT on the sidewall (optional)");
-        EN.put("타이어 온도","Tire temp");
+        EN.put("타이어 온도","Tyre temp");
         EN.put("타이어 위치 교환","Tyre rotation");
         EN.put("타코","Tacho");
         EN.put("태백 스피드웨이","Taebaek Speedway");
