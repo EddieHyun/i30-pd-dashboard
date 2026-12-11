@@ -2,7 +2,10 @@ package com.veloster.vehicle;
 
 /** Fixed overview geometry and per-signal display choices, separate from gauges. */
 public final class OverviewLayout {
-    private static final int[] ORDER={7,0,8,9,10,2,1,29,14,13,17,11,12,18,22,26,27,Telemetry.CLUTCH_ODD,Telemetry.DCT_LIFE_A_ODD,Telemetry.POWER};   // power + torque share one card (the 20th, the grid is full); battery SOC (25) left out: no source on an i30 PD
+    /** The DCT 잔량 후보 C·D·E card (PitRenderer.lifeCard): off in main, on in beta while the clutch life is checked again (owner 12-11). */
+    public static final boolean DCT_CAND=false;
+    private static final int[] ORDER=DCT_CAND?new int[]{7,0,8,9,10,2,1,29,14,13,17,11,12,18,22,26,27,Telemetry.CLUTCH_ODD,Telemetry.DCT_LIFE_A_ODD,Telemetry.POWER}
+        :new int[]{7,0,8,9,10,2,1,29,14,13,17,11,12,18,22,26,27,Telemetry.CLUTCH_ODD,Telemetry.POWER};   // power + torque share one card (the 20th, the grid is full); battery SOC (25) left out: no source on an i30 PD
     private final int[] styles=new int[Telemetry.LABELS.length];
     private static void check(int i){if(i<0||i>=Telemetry.LABELS.length)throw new IllegalArgumentException("overview signal");}
     public OverviewLayout(){for(int i=0;i<styles.length;i++)styles[i]=2;}

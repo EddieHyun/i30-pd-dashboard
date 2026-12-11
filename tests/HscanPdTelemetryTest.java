@@ -488,7 +488,7 @@ public final class HscanPdTelemetryTest {
         pw.clear();check(!pw.sample(Telemetry.TORQUE,24200).seen,"clear forgets TQ_STND");
         check(!Telemetry.noSource(Telemetry.POWER)&&!Telemetry.noSource(Telemetry.TORQUE),"power / torque offered on the PD");
         com.veloster.vehicle.OverviewLayout ov=new com.veloster.vehicle.OverviewLayout();
-        check(ov.count()==20&&ov.grouped(Telemetry.POWER)&&ov.top(Telemetry.POWER)+ov.height(Telemetry.POWER)<=480,"overview: power + torque card fits the fourth row");
+        check(ov.count()==(com.veloster.vehicle.OverviewLayout.DCT_CAND?20:19)&&ov.grouped(Telemetry.POWER)&&ov.top(Telemetry.POWER)+ov.height(Telemetry.POWER)<=480,"overview: power + torque card fits the fourth row");
         System.out.println("PASS "+checks+" i30 PD HSCAN model checks");
     }
     private static byte[] hex(String h){String[] p=h.trim().split(" ");byte[] b=new byte[p.length];for(int i=0;i<p.length;i++)b[i]=(byte)Integer.parseInt(p[i],16);return b;}
