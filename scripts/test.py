@@ -137,7 +137,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="vn-render-tests-") as temporary:
         subprocess.run([str(javac), "-encoding", "UTF-8", "-proc:none", "-nowarn", "-sourcepath", os.pathsep.join((str(ROOT / "shared/src"), str(ROOT / "apps/seconddisplay/src"), str(ROOT / "apps/neondrive/src"))), "-d", temporary,
                         *map(str, sorted((preview / "android/graphics").glob("*.java")) + sorted((preview / "stubs").glob("*.java"))
-                             + [ROOT / "shared/src/com/veloster/vehicle/PitRenderer.java"] + render)], check=True)
+                             + [ROOT / "shared/src/com/veloster/vehicle/PitRenderer.java"] + sorted((ROOT / "tests/render").glob("*.java")))], check=True)   # the tests and their tools (LayoutSubmit)
         for test in render:
             subprocess.run([str(java), *pinned, "-ea", "-Djava.awt.headless=true", "-cp", temporary, "com.veloster.vehicle." + test.stem], check=True, cwd=ROOT)
         # The header's logo is as wide as its text in the font in use (설정 → 글꼴): its ◀ checked in the wide ones too (12-10).

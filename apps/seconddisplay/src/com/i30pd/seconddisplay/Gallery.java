@@ -32,4 +32,26 @@ final class Gallery {
         return out;
     }
     private static String s(Map<String,Object> m,String k){Object v=m.get(k);return v instanceof String?(String)v:"";}
+
+    /** 올리기 (커스텀 화면 올리기, owner 12-11): a new post in Discussions → 커스텀 화면 | Custom screens, filled: the name as
+     *  its title, the web editor's link under the headings the check reads (tests/render/LayoutSubmit; the editor's own
+     *  [올리기] writes the same, GalleryParseTest). Needs a GitHub account; the owner's approval puts it in 둘러보기. */
+    static final String SHARE="https://github.com/sung9155/i30-pd-dashboard/discussions/new?category=%EC%BB%A4%EC%8A%A4%ED%85%80-%ED%99%94%EB%A9%B4-custom-screens";
+    static final String DESC_HEAD="### 설명 | Description",LAYOUT_HEAD="### 레이아웃 | Layout";
+    static String shareUrl(String layout,String name){
+        String body=DESC_HEAD+"\n\n\n\n"+LAYOUT_HEAD+"\n\n"+com.veloster.vehicle.CustomLayout.LINK+pack(layout)+"\n";
+        return SHARE+"&title="+enc(name==null||name.trim().isEmpty()?"커스텀 화면":name.trim())+"&body="+enc(body);
+    }
+    /** The editor's link part (docs/layout/codec.js pack): deflate-raw, base64url without padding. */
+    static String pack(String file){
+        java.util.zip.Deflater d=new java.util.zip.Deflater(java.util.zip.Deflater.BEST_COMPRESSION,true);
+        d.setInput(file.getBytes(java.nio.charset.StandardCharsets.UTF_8));d.finish();
+        java.io.ByteArrayOutputStream o=new java.io.ByteArrayOutputStream();byte[] buf=new byte[4096];
+        while(!d.finished())o.write(buf,0,d.deflate(buf));d.end();
+        byte[] z=o.toByteArray();String a="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";StringBuilder b=new StringBuilder();
+        for(int i=0;i<z.length;i+=3){int n=(z[i]&255)<<16|(i+1<z.length?(z[i+1]&255)<<8:0)|(i+2<z.length?z[i+2]&255:0);
+            b.append(a.charAt(n>>18&63)).append(a.charAt(n>>12&63));if(i+1<z.length)b.append(a.charAt(n>>6&63));if(i+2<z.length)b.append(a.charAt(n&63));}
+        return b.toString();
+    }
+    private static String enc(String s){try{return java.net.URLEncoder.encode(s,"UTF-8").replace("+","%20");}catch(java.io.UnsupportedEncodingException e){throw new RuntimeException(e);}}
 }

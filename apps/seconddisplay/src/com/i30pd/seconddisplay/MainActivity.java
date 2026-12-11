@@ -232,13 +232,13 @@ public final class MainActivity extends Activity {
             finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
             Log.i(TAG,"viewshot done");}},after>0?after*1000L:2500);
     }
-    /** --es open theme | cartheme (테마 고르기, --es themepick ID) | edits | settings | settings:N (that group) | menu | send (차로 보내기) | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo (--ez paused, --ei seek S: 재생 바 held at S s) | sound | tile | maint:oil (the test path's way into the edit screens). */
+    /** --es open theme | cartheme (테마 고르기, --es themepick ID) | edits | settings | settings:N (that group) | menu | send (차로 보내기) | share (올리기) | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo (--ez paused, --ei seek S: 재생 바 held at S s) | sound | tile | maint:oil (the test path's way into the edit screens). */
     private void open(final Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         ThemePick.test=in.getStringExtra("themepick");   // --es themepick ID: that theme tapped in the preview (theme, cartheme)
         board.postDelayed(new Runnable(){public void run(){
             if(o.equals("theme"))phoneTheme();else if(o.equals("cartheme")){settings(SettingsScreen.CAR);carSheet.edit("theme");}else
-            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("send"))sendLayout();else if(o.equals("pages"))pagesMenu();else if(o.equals("browse"))browse();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo")){demo();replayPaused=in.getBooleanExtra("paused",false);if(in.hasExtra("seek"))replaySeek.set(in.getIntExtra("seek",0)*1000L);}else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("send"))sendLayout();else if(o.equals("share"))shareLayout();else if(o.equals("pages"))pagesMenu();else if(o.equals("browse"))browse();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo")){demo();replayPaused=in.getBooleanExtra("paused",false);if(in.hasExtra("seek"))replaySeek.set(in.getIntExtra("seek",0)*1000L);}else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es carkeep a.zip,b.zip: files/NAME kept as if the phone had fetched them (설정 → 업데이트's list), the last one the
@@ -661,7 +661,8 @@ public final class MainActivity extends Activity {
         final Pages.Page p=current();
         final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
         if(p.type==Pages.FREE){items.add("칸 편집");acts.add(new Runnable(){public void run(){board.editing=true;}});   // pages: the top bar's ☷ (Board.listOpen)
-            items.add("차로 보내기");acts.add(new Runnable(){public void run(){sendLayout();}});}   // 커스텀 화면 (owner 12-11)
+            items.add("차로 보내기");acts.add(new Runnable(){public void run(){sendLayout();}});   // 커스텀 화면 (owner 12-11)
+            items.add("올리기");acts.add(new Runnable(){public void run(){shareLayout();}});}   // 커스텀 화면 올리기 (owner 12-11)
         items.add("## HUD 모드");acts.add(null);   // owner 12-11: one tap from ⚙, the flip with it (was 설정 → 화면 · 밤); off: hold the screen
         for(final String f:new String[]{"x","y"}){items.add(f.equals("x")?"켜기 · 좌우 반전":"켜기 · 상하 반전");
             acts.add(new Runnable(){public void run(){prefs.edit().putBoolean("hud",true).putString("hud_flip",f).apply();settingsChanged();}});}
@@ -746,6 +747,21 @@ public final class MainActivity extends Activity {
         dlg("차로 보내기").setMessage(m).setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 edits.setting("custom_layout",json,System.currentTimeMillis(),"커스텀 화면");saveEdits();if(link!=null)sendEdits();
                 toast(link!=null?"전송됨 · 정차 시 적용":"연결 시 전송");if(screen!=null)screen.refresh();}})
+            .setNegativeButton("취소",null).show();
+    }
+    /** 올리기 (커스텀 화면 올리기, owner 12-11): this 칸 배치 page's landscape placement, as 차로 보내기 sends it, opened as a
+     *  new post in GitHub Discussions (the browser: a GitHub account there). Checked there and listed in 둘러보기 after the
+     *  owner's approval. Nothing is sent from the app. */
+    void shareLayout(){
+        int i=page();if(peek!=null||i<0||i>=pages.land.size())return;
+        final Pages.Page p=pages.land.get(i);final String json=Pages.carLayout(p);int graphs=Pages.graphs(p);
+        try{com.veloster.vehicle.CustomLayout.parse(json);}
+        catch(IllegalArgumentException e){toast(com.veloster.vehicle.PhoneText.tr("보낼 수 없음")+" · "+com.veloster.vehicle.PhoneText.tr(e.getMessage()));return;}
+        String m=com.veloster.vehicle.PhoneText.tr("GitHub 계정 필요 · 승인 뒤 둘러보기에 실림")+"\n"+com.veloster.vehicle.PhoneText.tr("가로 배치 그대로");
+        if(graphs>0)m+="\n"+com.veloster.vehicle.PhoneText.tr("그래프 칸 제외")+" · "+graphs;
+        dlg("올리기").setMessage(m).setPositiveButton("열기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Gallery.shareUrl(json,p.name))));}
+                catch(android.content.ActivityNotFoundException e){toast("브라우저 없음");}}})
             .setNegativeButton("취소",null).show();
     }
     // ---- 정비 기록 · 설정 편집 (Edits → the head unit's RemoteEdits) ----

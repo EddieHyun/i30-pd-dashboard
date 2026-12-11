@@ -17,7 +17,8 @@ import javax.imageio.ImageIO;
  *  (name_en, desc, desc_en, author, order; the car ignores them). Checked as the car checks it (CustomLayout.parse): every
  *  value known, no tile dropped, the 12 x 6 grid filled. index.json and the previews are made from them:
  *  <id>-<first 8 hex of the file's sha256>.png, the body of the car's 커스텀 화면 drawn by PitRenderer at half size, so a
- *  changed file without a new preview fails here (and in CI). To make them: GALLERY_WRITE=1 python scripts/test.py */
+ *  changed file without a new preview fails here (and in CI). To make them: GALLERY_WRITE=1 python scripts/test.py
+ *  u<number>.json: a post in Discussions (커스텀 화면 | Custom screens) the owner approved, written by LayoutSubmit. */
 public final class LayoutGalleryTest {
     static final File DIR=new File("docs/layout/gallery");
     static final String[] KEYS={"name","name_en","desc","desc_en","author"};
@@ -32,7 +33,8 @@ public final class LayoutGalleryTest {
             CustomLayout l=CustomLayout.parse(text);
             if(l.unknown>0||l.dropped>0)throw new AssertionError(n+": unknown "+l.unknown+", dropped "+l.dropped);
             int cells=0;for(int i=0;i<l.n;i++)cells+=l.w[i]*l.h[i];
-            if(cells!=CustomLayout.COLS*CustomLayout.ROWS)throw new AssertionError(n+": "+cells+" of 72 cells filled");
+            boolean posted=id.matches("u[0-9]{1,9}");   // 커스텀 화면 올리기: u<Discussion number>, added by layout-share.yml after the owner's approval
+            if(!posted&&cells!=CustomLayout.COLS*CustomLayout.ROWS)throw new AssertionError(n+": "+cells+" of 72 cells filled");   // the templates full; a post may leave cells empty
             Map<String,Object> j=SettingsBackup.parseJson(text);
             for(String k:KEYS)if(!(j.get(k) instanceof String)||((String)j.get(k)).trim().isEmpty())throw new AssertionError(n+": no "+k);
             if(!(j.get("order") instanceof Integer))throw new AssertionError(n+": no order");

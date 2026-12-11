@@ -78,6 +78,11 @@ a{color:var(--accent)}
       <div class="row"><button id="openapp" data-t="openapp" style="display:none">앱에서 열기</button></div>
     </div>
     <div class="card" style="margin-top:16px">
+      <h2 data-t="shareh">갤러리</h2>
+      <div class="row"><button class="primary" id="share" data-t="share">올리기</button></div>
+      <p class="hint" data-t="sharehelp">GitHub 계정 필요 · 승인 뒤 둘러보기에 실림</p>
+    </div>
+    <div class="card" style="margin-top:16px">
       <h2 data-t="fileh">파일</h2>
       <div class="row"><button id="save" data-t="save">파일 저장</button><button id="load" data-t="load">파일 열기</button><input type="file" id="open" accept=".json,application/json"></div>
       <div class="row"><select id="tpl" aria-label="template"></select></div>
@@ -101,6 +106,7 @@ var TXT={
  qrhelp:["폰 앱: ☷ 사용 화면 → 추가 → QR로 가져오기 · 새 칸 배치로 추가 → 차로 보내기","Phone app: ☷ Screens → Add → Import from QR · added as a new tile page → Send to car"],
  openapp:["앱에서 열기","Open in the app"],fileh:["파일","File"],save:["파일 저장","Save file"],load:["파일 열기","Open file"],copy:["링크 복사","Copy link"],
  example:["예시","Example"],tpl:["템플릿에서 시작","Start from a template"],clear:["모두 지우기","Clear all"],about:["i30 PD Dashboard · 데이터만 담음 · 서버 없음","i30 PD Dashboard · data only · no server"],
+ shareh:["갤러리","Gallery"],share:["올리기","Share"],sharehelp:["GitHub 계정 필요 · 승인 뒤 둘러보기에 실림","GitHub account needed · in Browse after approval"],
  auto:["(기본값)","(default)"],count:["칸 {n}/{max} · 무게 {w}/{wmax}","Tiles {n}/{max} · weight {w}/{wmax}"],
  dense:["QR 버전 {v} · 촘촘함 · 읽기 어려울 수 있음","QR version {v} · dense · may be hard to read"],ok:["QR 버전 {v} · {b} B","QR version {v} · {b} B"],
  big:["너무 큼 · 파일로 저장","Too large · save as a file"],empty:["칸 없음","No tiles"],copied:["복사됨","Copied"],loaded:["불러옴","Loaded"],
@@ -233,6 +239,13 @@ $("save").onclick=function(){if(!lay.tiles.length)return msg(t("empty"),"warn");
 $("load").onclick=function(){$("open").click();};
 $("open").onchange=function(){var f=this.files[0];if(!f)return;if(f.size>T.limits.bytes)return msg(t("badfile"),"bad");f.text().then(function(s){load(s)?msg(t("loaded")):msg(t("badfile"),"bad");});this.value="";};
 $("copy").onclick=function(){if(!link)return;navigator.clipboard.writeText(T.link+link.slice(link.indexOf("#d=")+3)).then(function(){msg(t("copied"));});};
+// 올리기 (커스텀 화면 올리기, owner 12-11): a new post in GitHub Discussions → 커스텀 화면 | Custom screens, filled with the
+// link (the headings Actions reads, tests/render/LayoutSubmit; the phone app's 올리기 the same, GalleryParseTest). Checked
+// there, a preview as a comment; in 둘러보기 only after the owner's approval. Nothing sent from this page.
+var SHARE="https://github.com/sung9155/i30-pd-dashboard/discussions/new?category="+encodeURIComponent("커스텀-화면-custom-screens");
+$("share").onclick=function(){if(!link)return msg(t("empty"),"warn");
+  var body="### 설명 | Description\n\n\n\n### 레이아웃 | Layout\n\n"+T.link+link.slice(link.indexOf("#d=")+3)+"\n";
+  window.open(SHARE+"&title="+encodeURIComponent(lay.name.trim()||(lang?"Custom screen":"커스텀 화면"))+"&body="+encodeURIComponent(body),"_blank","noopener");};
 $("clear").onclick=function(){lay={name:lay.name,tiles:[]};sel=-1;showEdit();changed();};
 $("example").onclick=function(){load('{"format":"i30pd-layout","v":1,"name":"'+(lang?"Track":"트랙")+'","tiles":[{"kind":"bar","style":"ring","sig":"rpm","x":0,"y":0,"w":4,"h":4,"warn":{"hi":6500}},{"kind":"num","sig":"speed","x":4,"y":0,"w":4,"h":2},{"kind":"gear","x":4,"y":2,"w":4,"h":2},{"kind":"bar","style":"arc","sig":"boost","x":8,"y":0,"w":4,"h":3},{"kind":"bar","style":"vbar","sig":"accel","x":8,"y":3,"w":2,"h":3,"color":"green"},{"kind":"bar","style":"vbar","sig":"brake","x":10,"y":3,"w":2,"h":3,"color":"danger"},{"kind":"bar","sig":"coolant","x":0,"y":4,"w":4,"h":2},{"kind":"num","sig":"oil","x":4,"y":4,"w":2,"h":2},{"kind":"num","sig":"intake","x":6,"y":4,"w":2,"h":2}]}');};
 /** A file (the format, docs/LAYOUT_FORMAT.md) into the editor, checked as the car checks: kinds and values from the lists, tiles pulled into the grid, overlaps dropped. */

@@ -254,6 +254,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.88] 2026-12-11
+칸 화면 메뉴에 올리기: GitHub에 내 배치 공유 | Share in the tile screen menu: post your layout on GitHub
+승인되면 모두의 둘러보기에 | In everyone's Browse once approved
+GitHub 계정 필요, 앱은 보내지 않음 | GitHub account needed, the app sends nothing
+
 [phone 0.87] 2026-12-11
 차 주행 모드 따라 테마 바뀜 (차량 설정 따르기) | Theme follows the car's drive mode (follow car)
 차 화면 설정에 주행 모드 따라가기 · ECO · SPORT 테마 | Car screen settings: follow drive mode, ECO and SPORT themes

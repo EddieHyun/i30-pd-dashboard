@@ -79,6 +79,14 @@
 - **웹 편집기 → QR → 폰**: https://sung9155.github.io/i30-pd-dashboard/layout/ (beta의 `docs/layout/`, 서버·키 없음). 12×6 격자에서 칸을 만들고 테마 색 근사 미리보기, 결과는 QR 코드·파일. QR에는 주소 하나: `…/layout/#d=` + 이 파일을 deflate(raw)해 base64url로 쓴 것(`#` 뒤라 서버로 안 감). 폰 앱 ☷ 사용 화면 → 추가 → **QR로 가져오기**(앱 안 카메라, 인터넷 없음, ZXing 일부) → 새 칸 배치 페이지로 추가(있는 것을 덮지 않음) → [차로 보내기]. 폰 기본 카메라로 찍으면 편집기가 열리고 Android에선 [앱에서 열기](`i30pd://layout?d=…`)로 앱이 받는다. 크기: 보통 10~16칸 QR 버전 14~19, 32칸 다 채움(이름·눈금·경고 모두) 버전 24(`tests/LayoutQrTest`). 버전 25 넘으면 편집기가 "촘촘함" 경고, 40 넘으면 QR 대신 파일 저장 안내.
 - 편집기의 값·모양·테마 목록은 앱 코드에서 만든 `docs/layout/tables.js`(`tests/LayoutTablesTest`가 코드와 같은지 검사, 다르면 CI 실패).
 
+## 올리기 (커뮤니티 1단계, 2026-12-11)
+
+- **사용자**: 웹 편집기 [올리기] 또는 폰 칸 배치 메뉴 → [올리기] → 브라우저에 GitHub Discussions 새 글(카테고리 **커스텀 화면 | Custom screens**)이 제목 = 이름, 본문 = `### 설명 | Description`(비워도 됨) · `### 레이아웃 | Layout`(편집기 `#d=` 링크)로 채워져 열린다. GitHub 계정 필요. 손으로 쓴 글도 됨(링크 또는 JSON).
+- **검사** (`.github/workflows/layout-share.yml` → `scripts/layout_share.py check` → `tests/render/LayoutSubmit`): 글은 데이터로만 읽음(셸·스크립트에 넣지 않음, 쓰기 권한 없는 단계). 글 64 KB, 레이아웃은 차와 같은 검사(12 KB·48칸·무게 32) + 모르는 값·겹친 칸 거절, 빈 칸은 경고만. 결과 댓글 하나(고치면 같은 댓글을 갱신) + 미리보기 PNG(브랜치 `layout-previews`). 댓글에 글의 이름은 글자·숫자만.
+- **승인**: owner(admin)가 글에 라벨 **갤러리 승인 | Approved** → 워크플로가 admin인지 다시 보고 `docs/layout/gallery/u<글 번호>.json`을 beta에 커밋(차가 읽은 대로 다시 쓴 파일, 작성자 = `@GitHub 아이디`만, 이름 한 언어를 양쪽에) → Pages·CI 실행 → 폰 둘러보기·편집기 템플릿에. 승인 없이는 갤러리에 안 들어감. 승인 뒤 글을 고쳐도 갤러리는 그대로(다시 넣으려면 라벨을 뗐다 다시).
+- **손으로**: Actions → Layout share → Run workflow(글 번호, approve). 빼기: 그 `u<번호>.json`을 지우고 `GALLERY_WRITE=1 python scripts/test.py`.
+- 한도: 갤러리 목록 256 KB(`Gallery.MAX_INDEX`, 칸 배치 하나 약 2~4 KB → 수십 개). 넘을 때가 오면 목록을 나눔.
+
 ## 다음 단계 (하지 않은 것)
 
-3단계 graph·위젯, 4단계 커스텀 화면 여러 개·USB 레이아웃 폴더, 5단계 커뮤니티. 새 종류·모양은 같은 `v` 안에서 **키 추가만**(옛 앱은 `—` 또는 가로 막대로 그림), 뜻을 바꿔야 하면 `v`를 올린다.
+3단계 graph·위젯, 4단계 커스텀 화면 여러 개·USB 레이아웃 폴더, 5단계 커뮤니티(1단계 올리기는 위). 새 종류·모양은 같은 `v` 안에서 **키 추가만**(옛 앱은 `—` 또는 가로 막대로 그림), 뜻을 바꿔야 하면 `v`를 올린다.

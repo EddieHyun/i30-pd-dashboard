@@ -231,6 +231,7 @@ public final class UiText {
         EN.put("GPS 없음","no GPS");
         EN.put("GPS로 속도계 오차 재는 중 · %d %%","Measuring the speedometer against GPS · %d %%");
         EN.put("GR86 삐삐삐","GR86 beep-beep-beep");
+        EN.put("GitHub 계정 필요 · 승인 뒤 둘러보기에 실림","GitHub account needed · in Browse after approval");
         EN.put("HUD 모드","HUD mode");
         EN.put("HUD 모드 끔","HUD mode off");
         EN.put("HUD 주행","HUD Drive");
@@ -342,6 +343,7 @@ public final class UiText {
         EN.put("가로 띠","Bar");
         EN.put("가로 막대","Row bars");
         EN.put("가로 배치","Landscape layout");
+        EN.put("가로 배치 그대로","Landscape layout as is");
         EN.put("가로 배치 그대로 · 차 화면 목록의 커스텀 화면","Landscape layout as is · Custom screen in the car's screen list");
         EN.put("가로 페이지","Landscape pages");
         EN.put("가로 페이지 초기화","Reset landscape pages");
@@ -929,6 +931,7 @@ public final class UiText {
         EN.put("레이스 파워 밴드","Race power band");
         EN.put("레이스 화면 맨 아래 줄","Race screen, bottom line");
         EN.put("레이스 화면 맨 아래 줄을 파워 밴드로 · 배터리·주행가능거리 줄은 숨김","Bottom line of the race page shows the power band · hides battery / range line");
+        EN.put("레이아웃","Layout");
         EN.put("레이아웃 파일 아님","Not a layout file");
         EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
@@ -1209,6 +1212,7 @@ public final class UiText {
         EN.put("분 전"," min ago");
         EN.put("불러오는 중…","Loading…");
         EN.put("불투명","Opaque");
+        EN.put("브라우저 없음","No browser");
         EN.put("브레이크","Brake");
         EN.put("브레이크 (누르고 있기)","Brake (hold)");
         EN.put("브레이크 디스크 과열","Brake disc overheated");
@@ -1796,6 +1800,7 @@ public final class UiText {
         EN.put("연속 커브 (왼쪽)","Curves ahead (left)");
         EN.put("연타 · 5번","Rapid · 5 taps");
         EN.put("연하게","Light");
+        EN.put("열기","Open");
         EN.put("열기  ›","Open  ›");
         EN.put("열린 채 고착","Stuck open");
         EN.put("영 수 증","RECEIPT");
@@ -1851,6 +1856,7 @@ public final class UiText {
         EN.put("오후","PM");
         EN.put("옥타브 위로","Up an octave");
         EN.put("온도","Temperatures");
+        EN.put("올리기","Share");
         EN.put("올릴 자리","Where");
         EN.put("올림 변속 순간 크랙 · 0 %면 끔","A crack as you shift up · 0 % = off");
         EN.put("올림 변속 크랙 · 0 %면 끔","Upshift crack · 0 % = off");
