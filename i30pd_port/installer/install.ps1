@@ -193,7 +193,7 @@ function UsbOffNote(){
 # 진단 기록에서 사람을 가릴 수 있는 것: MAC 주소, 휴대폰 번호, 메일 주소, adb 기기 번호, 경로 속 Windows 사용자 이름.
 function Mask([string]$t){
   $t = $t -replace '\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b','<MAC>'
-  $t = $t -replace '\b01[016789][-. ]?\d{3,4}[-. ]?\d{4}\b','<전화번호>'
+  $t = $t -replace '(?<![\d.])(?:\+?82[-. ]?1|01)[016789][-. ]?\d{3,4}[-. ]?\d{4}(?![\d.])','<전화번호>'   # Report.mask와 같은 식(+82 10 …도)
   $t = $t -replace '[\w.+-]+@[\w-]+(?:\.[\w-]+)+','<메일>'
   if($serial){ $t = $t.Replace($serial,'<기기번호>') }
   if($env:USERPROFILE){ $t = $t.Replace($env:USERPROFILE,'%USERPROFILE%') }
