@@ -34,16 +34,21 @@ public final class FloatSettings {
     public static final String[] CALC_NAMES={"순간 연비","트립 연비","트립 거리","트립 연료비","코너 최저 속도","코너 최대 G","제로백"};
     public static boolean calc(int s){return s>=ECO_NOW&&s<=ZERO100;}
     public static String calcName(int s){return calc(s)?CALC_NAMES[s-ECO_NOW]:null;}
+    /** 파워트레인 칸 (owner 12-11, FloatPanel draws them): 대기 단 (7DCT), both clutches' slip, the rpm one gear up · down, a 6MT's rev-match target. */
+    public static final int READY=2022,SLIP2=2023,UPDN=2024,MATCH=2025;
+    public static final int[] TRAIN={READY,SLIP2,UPDN,MATCH};
+    public static final String[] TRAIN_NAMES={"대기 단","클러치 슬립","올림·내림","레브 매칭"};
     /** A cell's choices (what the car takes from the phone): -1 자동, CHOICE_VALS, every other Telemetry signal (the car's
-     *  chooser offers them by group, FloatPanel.group), the tyre pressure / temperature, DCT and 날씨 values, then CALC. */
+     *  chooser offers them by group, FloatPanel.group), the tyre pressure / temperature, DCT and 날씨 values, then CALC and the 파워트레인 칸. */
     static final int[] CELL_VALS;static final String[] CELL_NAMES;
     static{
-        int n=Telemetry.LABELS.length,k=0;int[] v=new int[1+n+4+CALC.length];String[] m=new String[v.length];
+        int n=Telemetry.LABELS.length,k=0;int[] v=new int[1+n+4+CALC.length+TRAIN.length];String[] m=new String[v.length];
         v[k]=-1;m[k++]="자동";
         for(int i=0;i<CHOICE_VALS.length;i++){v[k]=CHOICE_VALS[i];m[k++]=CHOICE_NAMES[i];}
         for(int i=0;i<n;i++){boolean in=false;for(int c:CHOICE_VALS)in|=c==i;if(!in){v[k]=i;m[k++]=Telemetry.LABELS[i];}}
         v[k]=2000;m[k++]="타이어 공기압";v[k]=2001;m[k++]="타이어 온도";v[k]=2002;m[k++]="DCT 클러치";v[k]=2021;m[k++]="날씨";   // FloatPanel.WX
         for(int i=0;i<CALC.length;i++){v[k]=CALC[i];m[k++]=CALC_NAMES[i];}
+        for(int i=0;i<TRAIN.length;i++){v[k]=TRAIN[i];m[k++]=TRAIN_NAMES[i];}   // 파워트레인 칸 (12-11)
         CELL_VALS=v;CELL_NAMES=m;
     }
     public static final SoundSettings.Row[] ROWS;

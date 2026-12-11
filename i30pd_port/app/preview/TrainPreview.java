@@ -34,6 +34,7 @@ public final class TrainPreview {
         raw=new ArrayList<>();
         for(String line:Files.readAllLines(new File(a[0]).toPath(),StandardCharsets.UTF_8))if(line.startsWith("RAW "))raw.add(line.substring(4).replace(" ","").trim());
         File out=new File(a[1]);out.mkdirs();last=raw.size()*2/3;long now=1_000_000+last*80L;
+        if(a.length>2&&"float".equals(a[2])){floats(out,now);return;}
         CarEngine.stats.maxBoost=1.12f;
         Telemetry d3=drive(3,62,3360,4,45,0.82f,94,92,now);
         for(String th:new String[]{"n","wine","mono","amber","bmw"}){Theme.select(th);shot(out,"train_3rd_"+th,d3,now);}
@@ -59,6 +60,38 @@ public final class TrainPreview {
         car=mt(m4,now,4500,true,false);phone(out,"phone_port_mt_n",car,1080,2200,true,m4,now);phone(out,"phone_land_mt_n",car,2400,920,false,m4,now);
         System.out.println("cost per frame (300 frames of the log, a reply's DCT values): draw calls · measureText · PC ms");
         cost("클래식 (8)",ClusterPicker.CLASSIC);cost("레이스 (5)",ClusterPicker.F1+PitRenderer.PAGE_RACE);cost("RPM (25)",ClusterPicker.TACHO);cost("파워트레인 (36)",ClusterPicker.TRAIN);
+    }
+    /** 플로팅 파워트레인 칸 (12-11): each shape (자기 모양: the plain look; 카드: every 색감) with 대기 단 · 클러치 슬립 · 올림·내림 + 부스트
+     *  on a 7DCT in 3rd (4th waiting), and 올림·내림 · 레브 매칭 + RPM · 부스트 on a 6MT in 4th; one sheet each, Korean and English. */
+    static void floats(File out,long now)throws Exception{
+        FloatPanel.glideOn=false;FloatPanel.skin=0;FloatPanel.dn=DayNight.NIGHT;DayNight.HOLD.night=true;
+        Telemetry dct=drive(3,62,3360,4,45,0.82f,94,92,now);
+        float[] mk=GearRpm.fill(VehicleProfile.PETROL_MT,null,new float[9]);Telemetry mt=mt(4,78,78*mk[4],0,4,now);
+        int[] dc={FloatPanel.READY,FloatPanel.SLIP2,FloatPanel.UPDN,Telemetry.BOOST},mc={FloatPanel.UPDN,FloatPanel.MATCH,0,Telemetry.BOOST};
+        for(int lang=0;lang<2;lang++){com.veloster.i18n.UiText.configure(lang==0?"ko":"en",lang==0?"ko":"en");String sfx=lang==0?"":"_en";
+            sheet(out,"float_dct"+sfx,dct.snapshot(now),VehicleProfile.PETROL_DCT,dc,now);
+            sheet(out,"float_mt"+sfx,mt.snapshot(now),VehicleProfile.PETROL_MT,mc,now);}
+        com.veloster.i18n.UiText.configure("ko","ko");
+    }
+    static void sheet(File out,String name,Telemetry.Sample[] q,VehicleProfile prof,int[] cells,long now)throws Exception{
+        java.util.Arrays.fill(FloatPanel.cells,-1);System.arraycopy(cells,0,FloatPanel.cells,0,cells.length);
+        java.util.List<int[]> looks=new ArrayList<>();   // {shape, skin}
+        for(int sk=0;sk<FloatPanel.skinCount();sk++)looks.add(new int[]{FloatPanel.CARD,sk});
+        for(int sh:FloatPanel.FORMS)if(sh!=FloatPanel.CARD&&sh!=FloatPanel.MUSIC&&sh!=FloatPanel.LYRICS)looks.add(new int[]{sh,0});
+        int cw=420,chh=300,cols=5,rows=(looks.size()+cols-1)/cols;
+        BufferedImage img=new BufferedImage(cols*cw,rows*chh,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
+        g.setColor(new java.awt.Color(0x3b4a52));g.fillRect(0,0,img.getWidth(),img.getHeight());
+        for(int i=0;i<looks.size();i++){int sh=looks.get(i)[0],sk=looks.get(i)[1],n=FloatPanel.fitCount(sh,4);
+            FloatPanel.shape=sh;FloatPanel.count=n;FloatPanel.skinDay=sk;FloatPanel.skinNight=sk;
+            int w=FloatPanel.width(sh,n,1),h=FloatPanel.height(sh,n,1);float f=Math.min(1,Math.min((cw-16f)/w,(chh-36f)/h));
+            int x=(i%cols)*cw,y=(i/cols)*chh;
+            BufferedImage win=new BufferedImage(Math.max(1,w),Math.max(1,h),BufferedImage.TYPE_INT_ARGB);
+            FloatPanel.drawStill(new android.graphics.Canvas(win.createGraphics()),sh,n,1,q,prof,now);
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(win,x+8,y+28,Math.round(w*f),Math.round(h*f),null);
+            g.setColor(java.awt.Color.WHITE);g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF,java.awt.Font.PLAIN,14));
+            g.drawString(FloatPanel.SHAPE_NAMES[sh]+(sh==FloatPanel.CARD?" · "+FloatPanel.SKIN_NAMES[sk]:"")+(f<1?" (축소)":""),x+8,y+18);}
+        ImageIO.write(img,"png",new File(out,name+".png"));java.util.Arrays.fill(FloatPanel.cells,-1);
     }
     static void cost(String name,int screen){
         Telemetry model=base();PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(screen));

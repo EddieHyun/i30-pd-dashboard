@@ -32,7 +32,8 @@ final class FloatSkin extends ClusterKit {
     /** Short English names for the 8-bit font's narrow lines (the long ones only); the rest stay as they are. */
     private static final String[] SHORT={"TIRE PRESSURE","TIRES","TIRE TEMP","TIRE T","DCT CLUTCH","CLUTCH","ENGINE LOAD","LOAD","CLUTCH ODD","CL ODD","CLUTCH EVEN","CL EVEN",
         "FUEL LEVEL","FUEL","OUTSIDE AIR","OUTSIDE","AMBIENT","OUTSIDE","BATTERY","BATT","DPF SOOT","SOOT","DPF TEMP","DPF T","DPF TEMPERATURE","DPF T","BATTERY VOLTAGE","BATT","COOLANT","COOLANT","AVG FUEL","AVG","RANGE","RANGE",
-        "INSTANT ECONOMY","ECON","TRIP ECONOMY","TRIP ECON","TRIP DISTANCE","TRIP","TRIP FUEL COST","COST","CORNER MIN SPEED","CORNER V","CORNER MAX G","CORNER G"};
+        "INSTANT ECONOMY","ECON","TRIP ECONOMY","TRIP ECON","TRIP DISTANCE","TRIP","TRIP FUEL COST","COST","CORNER MIN SPEED","CORNER V","CORNER MAX G","CORNER G",
+        "READY GEAR","READY","CLUTCH SLIP","SLIP","UP / DOWN","UP/DN","REV MATCH","MATCH"};
     /** en, or its short form from SHORT (no new string). */
     static String shortEn(String en){for(int i=0;i<SHORT.length;i+=2)if(SHORT[i].equals(en))return SHORT[i+1];return en;}
     static final Cell CELL=new Cell();
@@ -137,7 +138,8 @@ final class FloatSkin extends ClusterKit {
                 fit(c,d.sn,x+9*k,y+14*k,9*k,cw*.6f,dim,Paint.Align.LEFT,faceBold());text(c,d.unit,x+cw-9*k,y+14*k,9*k,dim,Paint.Align.RIGHT,faceBold());}
             if(!dy())break;
             String s=d.val.startsWith("+")?d.val.substring(1):d.val;if(s.equals("—"))s="--";
-            seg7(c,s.replaceAll("[0-9]","8"),x+cw-9*k,y+19*k,24*k,ghost,0,false);float tw=seg7(c,s,x+cw-9*k,y+19*k,24*k,on,0,false);
+            float sh=24*k,room=cw-(d.val.startsWith("+")?29:18)*k,sw=seg7W(s,sh);if(sw>room)sh*=room/sw;float sy=y+19*k+24*k-sh;   // two values (올림·내림 2400 5050) lower rather than past the edge
+            seg7(c,s.replaceAll("[0-9]","8"),x+cw-9*k,sy,sh,ghost,0,false);float tw=seg7(c,s,x+cw-9*k,sy,sh,on,0,false);
             if(d.val.startsWith("+")){float px=x+cw-9*k-tw-11*k;fill(c,px,y+30*k,px+7*k,y+32.4f*k,on);fill(c,px+2.3f*k,y+27.7f*k,px+4.7f*k,y+34.7f*k,on);}
             if(d.bar){int n=12;for(int i=0;i<n;i++){float hh=(2+i*.7f)*k;fill(c,x+(9+i*8.6f)*k,y+58*k-hh,x+(15.4f+i*8.6f)*k,y+58*k,lit(i,n,f,d.zero,has)?(i>=10?0xffff4d6a:on):0x1a5ef2d2);}}
             break;}
@@ -163,7 +165,7 @@ final class FloatSkin extends ClusterKit {
             float room=(cw-24*k-hiW)/(6*ls);if(st())pixel(c,clip(d.en.length()<=room?d.en:d.es,room),x+12*k,y+19*k-7*ls,ls,0xffffd84a);   // a long name: its short form, then cut
             if(!dy())break;
             if(pk)pixel(c,hi,x+cw-12*k-(hi.length()*6-1)*ls,y+19*k-7*ls,ls,0xffff6aa0);
-            String pv=d.val.equals("—")?"--":d.val;int sc=vs;while(sc>1&&(pv.length()*6-1)*sc>cw-20*k)sc--;if((pv.length()*6-1)*sc>cw-20*k)FloatLayouts.cuts++;   // the value only shrinks, never cut
+            String pv=d.val.equals("—")?"--":d.val;if(pv.length()*6-1>cw-20*k)pv=FloatPanel.kilo(pv,cw-20*k);int sc=vs;while(sc>1&&(pv.length()*6-1)*sc>cw-20*k)sc--;if((pv.length()*6-1)*sc>cw-20*k)FloatLayouts.cuts++;   // the value only shrinks, never cut
             pixel(c,pv,x+12*k,y+26*k+(vs-sc)*3.5f,sc,warn(d.lv,0xffffffff));
             if(d.bar){int n=9;for(int i=0;i<n;i++)fill(c,Math.round(x+(12+i*11)*k),Math.round(y+47*k),Math.round(x+(21+i*11)*k),Math.round(y+53*k),lit(i,n,f,d.zero,has)?(i>=7?0xffff3d3d:0xff3ddc5a):0xff2a2a2a);}
             break;}
