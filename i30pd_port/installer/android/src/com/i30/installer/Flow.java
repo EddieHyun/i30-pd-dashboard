@@ -77,7 +77,7 @@ final class Flow {
     static final String[] PROPS = {"ro.product.name", "ro.product.device", "ro.build.product", "ro.build.version.incremental",
             "ro.build.fingerprint", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config", "persist.sys.dipo.state", "persist.sys.key.custom"};
     /** Our apps' tags, crashes and installs only: the whole log has phone names, numbers and contacts from Bluetooth. */
-    static final String LOG_TAGS = "VehicleDash:V VNCarPlayHub:V VNQuickEntry:V NDashboard:V DtcDialog:V AndroidRuntime:E PackageManager:I";
+    static final String LOG_TAGS = "VehicleDash:V VNCarPlayHub:V VNQuickEntry:V NDashboard:V DtcDialog:V VNDiag:V AndroidRuntime:E PackageManager:I";   // VNDiag: a stall of either app (DiagnosticApplication)
 
     /** Drive recording: the receive-only hscan dumper (i30pd_port/src/com/i30/diag/HscanDump.java), shipped inside this APK. */
     static final String DUMP = "/data/local/tmp/hscandump.jar";
