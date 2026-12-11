@@ -131,9 +131,19 @@ public final class Report {
     }
     /** The crash records, oldest first. */
     public static File[] crashes(File dir){return named(dir,"crash-");}
+    /** The records this version left (" · 버전 <version> · " in the first line), oldest first: an older build's are not shown
+     *  (owner 12-12: a 0.72 crash stayed as 오류 기록 1 for good); they stay in the folder until prune. */
+    public static File[] crashes(File dir,String version){
+        String mark=" · 버전 "+version+" · ";java.util.List<File> out=new java.util.ArrayList<File>();
+        for(File f:crashes(dir))try{String t=read(f);int n=t.indexOf('
+');if((n<0?t:t.substring(0,n)).contains(mark))out.add(f);}catch(IOException e){/* gone */}
+        return out.toArray(new File[0]);
+    }
     /** All records as one text, newest first. */
-    public static String crashText(File dir){
-        File[] l=crashes(dir);StringBuilder b=new StringBuilder();
+    public static String crashText(File dir){return crashText(crashes(dir));}
+    /** These records (oldest first) as one text, newest first. */
+    public static String crashText(File[] l){
+        StringBuilder b=new StringBuilder();
         for(int i=l.length-1;i>=0;i--)try{b.append(read(l[i])).append('\n');}catch(IOException e){/* gone */}
         return b.toString();
     }

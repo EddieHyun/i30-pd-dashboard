@@ -54,6 +54,9 @@ public final class ReportTest {
         check(!rec.contains("5C:AB")&&!rec.contains("1234-5678")&&rec.contains("<MAC>"),"the record is masked as it is written");
         check(Report.atStart(recs[0])&&Report.when(recs[0])>0,"lived under 15 s: a start crash");
         check(Report.unseen(dir,0)!=null&&Report.unseen(dir,Report.when(recs[0]))==null,"noticed once");
+        {File old=Report.keepCrash(dir,Report.when(recs[0])-1000,60000,Report.crash(Report.when(recs[0])-1000,60000,"0.72 (72)","main",new RuntimeException("old")));
+         check(Report.crashes(dir,"0.16 (16)").length==1&&Report.crashes(dir,"0.16 (16)")[0].equals(recs[0])&&Report.crashes(dir,"0.72 (72)").length==1&&Report.crashes(dir,"0.1 (1)").length==0,"this version's records only (owner 12-12: an older build's are not shown)");
+         check(!Report.crashText(Report.crashes(dir,"0.16 (16)")).contains("RuntimeException: old"),"an older build's record not in the report text");old.delete();}
         check(!Report.atStart(Report.keepCrash(dir,Report.when(recs[0])+1,60000,"late")),"a later crash is not a start crash");
         String big=new String(new char[30000]).replace('\0','x');
         long base=Report.when(recs[0])+10;
