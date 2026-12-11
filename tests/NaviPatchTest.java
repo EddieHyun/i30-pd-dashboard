@@ -133,6 +133,9 @@ public class NaviPatchTest {
     "navi-data-20261202-100000.tgz","settings.txt","navi-data-20261129-000000.tgz.part","navi-data-20261203-080000.tgz"},2,"navi-data-20261203-080000.tgz");
   check(old.equals(Arrays.asList("navi-data-before-remove-20261201-090000.tgz","navi-data-20261130-183304.tgz")),"all but the newest other and the one just written: "+old);
   check(NaviPatcher.oldBackups(new String[]{"navi-data-20261130-183304.tgz","navi-data-20261202-100000.tgz"},2,"navi-data-20261202-100000.tgz").isEmpty()&&NaviPatcher.oldBackups(null,2,"x").isEmpty(),"nothing to delete under the limit");
+  // NaviPatchService.KEEP_BACKUPS = 1 (upstream 2904562): only the one just written stays
+  check(NaviPatcher.oldBackups(new String[]{"navi-data-20261130-183304.tgz","navi-data-before-remove-20261201-090000.tgz","settings.txt","navi-data-20261203-080000.tgz"},1,"navi-data-20261203-080000.tgz")
+    .equals(Arrays.asList("navi-data-before-remove-20261201-090000.tgz","navi-data-20261130-183304.tgz")),"keep 1: every other backup of ours goes");
   List<String> clock=NaviPatcher.oldBackups(new String[]{"navi-data-20261130-183304.tgz","navi-data-before-remove-20261129-120000.tgz","navi-data-20261122-155050.tgz"},2,"navi-data-20261122-155050.tgz");
   check(clock.equals(Collections.singletonList("navi-data-before-remove-20261129-120000.tgz")),"a clock behind the old names never deletes the new backup (emulator 2026-11-30): "+clock);
   // 패치 설치 again: the kept patch only when every hash matches
