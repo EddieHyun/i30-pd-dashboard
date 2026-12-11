@@ -48,6 +48,7 @@ public final class DriveLogTest {
         check(r.trips.get(1).kmh==null&&r.graph(r.trips.get(1)).kmh.length==x.kmh.length,"the graph comes from its own file");
         // a restart mid-drive: open.json goes on with the same drive
         long m0=u+40*DriveLog.JOIN_MS;DriveLog a1=new DriveLog(dir,m0);long m=drive(a1,m0,300,60,2000,d2);
+        check(new File(dir,"open.json").isFile()&&!new File(dir,"open.tmp").exists(),"the drive under way written aside, then put in place (no open.tmp left)");
         DriveLog a2=new DriveLog(dir,m+60000);check(a2.driving(),"restarted a minute later: still the same drive");
         m=drive(a2,m+60000,300,60,2000,d2);DriveLog.Trip z=a2.tick(m+DriveLog.JOIN_MS+1);check(z!=null&&z.km>10-60*DriveLog.SAVE_MS/3600000.0-0.05&&z.km<10.1,"both halves in one drive, less the unsaved last seconds (SAVE_MS): "+(z==null?0:z.km));
         DriveLog a3=new DriveLog(dir,m);drive(a3,m,300,60,2000,d2);DriveLog a4=new DriveLog(dir,m+300000+DriveLog.JOIN_MS+5000);
