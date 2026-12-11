@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1212a] 2026-12-12
+야간 시계 12시간 · 영어 진단 탭 이름 | Night clock 12-hour, Diagnostics tab name
+hscan 값이 끊기면 2.5초 뒤 — 표시 | hscan values show — 2.5 s after they stop
+표기: 흡기 °C · 원 · G 원 최대값 · F1 곡 없음 | Labels: intake °C, won, G circle peaks, F1 music
+내 앱 1.54: 화면 제목 · MODE 안내 · USB 업데이트 실패 | My Apps 1.54: titles, MODE note, USB update failure
+설치기: 받은 파일 SHA-256 확인 · 앱 오류 기록 | Installer: SHA-256 check, app error logs
+
 [car test-1211u] 2026-12-11
 영어 표기 고침: 택시 · 람다 · 파워트레인 · 철자 | English fixes: Taxi, Lambda, Powertrain, spelling
 언어 · 글꼴 바꾼 뒤 상단 바 탭 잘림 고침 | Top bar tab no longer clipped after a language change
