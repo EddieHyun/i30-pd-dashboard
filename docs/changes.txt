@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1211o] 2026-12-11
+커스텀 화면 삭제 (너무 어려움) | Custom screen removed (too hard to use)
+그 화면을 골랐으면 전체 조망으로 | On it before: back to Overview
+
 [car test-1211n] 2026-12-11
 플로팅 새 칸: 대기 단 · 클러치 슬립 (DCT) | Floating cells: ready gear, clutch slip (DCT)
 올림·내림 단 RPM 한 칸, 수동은 레브 매칭 칸도 | Rpm one gear up · down, rev match on a manual
@@ -268,6 +272,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.92] 2026-12-11
+커스텀 화면 삭제: 차로 보내기 · QR · 둘러보기 · 올리기 | Custom screen removed: send to car, QR, browse, share
+칸 배치 페이지 · 원형 · 반원 · 세로 막대는 그대로 | Tile pages and their gauge shapes stay
 
 [phone 0.91] 2026-12-11
 업데이트 화면 차 대시보드 카드에 차 앱 아이콘 | Car app icon on the update screen's car card
