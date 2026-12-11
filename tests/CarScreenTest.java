@@ -9,8 +9,9 @@ import java.util.Map;
 public final class CarScreenTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] x){
-        check(CarScreen.KEYS.length==9&&CarScreen.NAMES.length==9&&CarScreen.HEADS.length==9&&CarScreen.HEADS[0]!=null,"nine settings, a name and a place each");
+        check(CarScreen.KEYS.length==12&&CarScreen.NAMES.length==12&&CarScreen.HEADS.length==12&&CarScreen.HEADS[0]!=null,"twelve settings (모드 테마 12-11), a name and a place each");
         for(int i=0;i<Theme.IDS.length;i++)check(CarScreen.themeName(Theme.IDS[i]).equals(SettingsLayout.THEME_NAMES[i]),"theme "+Theme.IDS[i]);
+        check(CarScreen.show("mode_theme_eco",null).equals("에메랄드")&&CarScreen.show("mode_theme_sport",null).equals("레드")&&CarScreen.kind("mode_theme_eco")==CarScreen.THEME&&CarScreen.kind("mode_theme")==CarScreen.BOOL,"모드 테마: the suggested pair until the car says");
         check(CarScreen.show("theme","n").equals("N")&&CarScreen.show("theme","red").equals("레드")&&CarScreen.show("theme","navy").equals("네이비"),"theme names, not ids");
         check(CarScreen.show("redline",0).equals("자동")&&CarScreen.show("redline",6500.0).equals("6,500 rpm")&&CarScreen.show("shift_target",null).equals("기본"),"rpm: 0 자동");
         check(CarScreen.show("clock_12h",true).equals("켬")&&CarScreen.show("lyric_color",0).equals("앨범 아트")&&CarScreen.show("lyric_size",1).equals("보통"),"switches and steps");

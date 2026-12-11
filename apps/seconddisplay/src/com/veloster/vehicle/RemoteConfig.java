@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /** The head unit's screen settings (CarOutlet cfg lines) put where the shared drawing reads them, as VehicleDash does on the
- *  car. Two groups the phone can follow or not: look (테마, 모드 색, 차 색, 8비트 하늘) and units · display (the rest). The
+ *  car. Two groups the phone can follow or not: look (테마, 모드 테마, 모드 색, 차 색, 8비트 하늘) and units · display (the rest). The
  *  last settings received are kept (line(), saved by the app) and used while the head unit is away. The torque unit is not
  *  here: the hello carries it and the values are decoded with it (RemoteState.torque). In this package for the drawing's
  *  package-private switches. Plain Java: host-tested. */
@@ -29,6 +29,7 @@ public final class RemoteConfig {
         Map<String,Object> l=look?car:Collections.<String,Object>emptyMap(),u=units?car:Collections.<String,Object>emptyMap();
         Theme.select(look&&car.get("theme") instanceof String?(String)car.get("theme"):ownTheme);
         CarPaint.select(s(l,"car_paint","blue"));Weather.selectSky(s(l,"sky_8bit","auto"));modeColor=b(l,"mode_color");
+        Theme.modeThemeOn=b(l,"mode_theme");Theme.ecoTheme=s(l,"mode_theme_eco",Theme.ECO_DEFAULT);Theme.sportTheme=s(l,"mode_theme_sport",Theme.SPORT_DEFAULT);   // 모드 테마: the car's, only while following its look
         PlatePixels.wide=s(l,PlatePixels.WIDE_KEY,"");PlatePixels.narrow=s(l,PlatePixels.NARROW_KEY,"");   // the owner's plates (blank: i30 PD)
         RpmText.set(i(u,"rpm_step",RpmText.DEFAULT));clock12=b(u,"clock_12h");PitRenderer.headerLogo=b(u,"header_logo");PitRenderer.headerLogoN=b(u,"header_logo_n");
         shiftTarget=i(u,"shift_target",0);FloatPanel.shiftTarget=shiftTarget;VehicleProfile.setRedline(i(u,"redline",0));
@@ -44,8 +45,8 @@ public final class RemoteConfig {
     }
     /** The head unit's taxi meter (a taxi line, Frame.taxi) into the 택시 screen: shown as counted there, never counted here. */
     public static void taxi(Map<String,Object> v){if(v!=null)ClusterRenderer.TAXI.restore(v);}
-    /** Each frame: 모드 색 (the drive mode's accent) when the car's 모드 색 is on, as VehicleDash.modeLook. */
-    public void mode(Telemetry.Sample s){Theme.mode(modeColor&&s!=null&&s.valid?(int)s.value:-1);}
+    /** Each frame: 모드 테마 and 모드 색 (the drive mode's theme, its accent) when the car's are on, as VehicleDash.modeLook. */
+    public void mode(Telemetry.Sample s){int m=s!=null&&s.valid?(int)s.value:-1;Theme.mode(modeColor?m:-1);Theme.show(Theme.forMode(m));}
 
     private static String s(Map<String,Object> m,String k,String d){Object v=m.get(k);return v instanceof String?(String)v:d;}
     private static boolean b(Map<String,Object> m,String k){return Boolean.TRUE.equals(m.get(k));}

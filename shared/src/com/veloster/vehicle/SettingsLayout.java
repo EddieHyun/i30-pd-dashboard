@@ -130,7 +130,16 @@ public final class SettingsLayout {
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
-    private static float paneTop(int cat){return cat==PICK?TOP+TITLE_H:TOP;}
+    private static float paneTop(int cat){return cat==PICK?TOP+TITLE_H:cat==THEME?TOP+THEME_BAR_H:TOP;}
+    /** 테마 pane: the 주행 모드 따라가기 row above the tiles (owner 12-11): its switch, then ECO · NORMAL · SPORT (segL, 3 cells). */
+    public static final float THEME_BAR_H=46;
+    /** Short choices side by side at a row's right (12-10, from beta): n cells SEG_W wide; segHit is the cell under x, or -1. */
+    public static final float SEG_W=84,SEG_H=34;
+    public static float segL(int n,int k){return PANE_R-16-(n-k)*SEG_W;}
+    public static int segHit(float x,int n){float a=segL(n,0);if(x<a||x>=a+n*SEG_W)return -1;return (int)((x-a)/SEG_W);}
+    /** A switch at a row's right: SW_W x SW_H. */
+    public static final float SW_W=46,SW_H=26;
+    public static boolean themeBar(float y){return y>=TOP&&y<TOP+THEME_BAR_H-GAP;}
     private static int rows(int cat){return (count(cat)+cols(cat)-1)/cols(cat);}
     public static float itemW(int cat){int n=cols(cat);return (PANE_R-PANE_L-GAP*(n-1))/n;}
     /** The 사운드 and RPM panes (the − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */

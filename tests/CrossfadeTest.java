@@ -35,6 +35,22 @@ public final class CrossfadeTest {
         Theme.mode(1);check(!flt.look(0,0,true,7000,OLD)&&!flt.look(4,4,true,7016,OLD),"no window: remembered without a fade (none when it comes back)");
         Theme.select("n");Theme.mode(-1);DayNight.HOLD.night=true;
     }
+    /** 모드 테마 (owner 12-11): SPORT / ECO in their own theme over the chosen one, faded, the chosen one kept for settings. */
+    private static void modeTheme(){
+        Theme.select("n");Theme.mode(-1);Theme.show(null);Theme.modeThemeOn=false;
+        check(Theme.forMode(1)==null&&Theme.forMode(3)==null,"off: no mode theme, as before");
+        Theme.modeThemeOn=true;Theme.ecoTheme=Theme.ECO_DEFAULT;Theme.sportTheme=Theme.SPORT_DEFAULT;
+        check(Theme.forMode(0)==null&&Theme.forMode(-1)==null&&Theme.forMode(2)==null,"NORMAL, no mode, an unknown code: the chosen theme");
+        check("red".equals(Theme.forMode(1).id)&&"emerald".equals(Theme.forMode(3).id),"the suggested pair: SPORT red, ECO emerald");
+        Crossfade dash=new Crossfade();dash.look(4,4,false,0,OLD);int before=olds;
+        Theme.show(Theme.forMode(1));
+        check("red".equals(Theme.current().id)&&"n".equals(Theme.chosen().id),"SPORT shows red, the chosen theme stays N");
+        check(dash.look(4,4,false,1000,OLD)&&olds==before+1&&"n".equals(oldTheme)&&"red".equals(Theme.current().id)&&Theme.shown()!=null,"faded from N, red after (shown put back)");
+        Theme.select("teal");check("red".equals(Theme.current().id)&&"teal".equals(Theme.chosen().id),"a pick while in SPORT changes the chosen theme only");
+        Theme.show(Theme.forMode(0));check("teal".equals(Theme.current().id)&&dash.look(4,4,false,2000,OLD)&&"red".equals(oldTheme),"back to NORMAL: from red to the chosen theme");
+        Theme.sportTheme="nope";check("n".equals(Theme.forMode(1).id),"an unknown saved id: N, never null");
+        Theme.modeThemeOn=false;Theme.sportTheme=Theme.SPORT_DEFAULT;Theme.show(null);Theme.select("n");
+    }
     public static void main(String[] args){
         check(Crossfade.alpha(0)==255&&Crossfade.alpha(250)==128&&Crossfade.alpha(499)>0,"255 at the change, half way at 250 ms");
         check(Crossfade.alpha(500)==0&&Crossfade.alpha(10000)==0&&Crossfade.alpha(-5)==0,"gone from 0.5 s on, and for a clock step back");
@@ -48,6 +64,7 @@ public final class CrossfadeTest {
         check(f.begin(4,4)==a,"the same bitmap next time (no allocation per change)");
         check(f.begin(8,4)!=a,"a new one only when the size changes");
         lookChanges();
+        modeTheme();
         System.out.println("PASS "+checks+" crossfade checks");
     }
 }

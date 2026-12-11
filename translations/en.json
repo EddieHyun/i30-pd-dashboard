@@ -2817,5 +2817,8 @@
   "DCT 홀수축 회전수": "DCT odd shaft speed",
   "DCT 짝수축 회전수": "DCT even shaft speed",
   "DCT 클러치1 슬립": "DCT clutch 1 slip",
-  "DCT 클러치2 슬립": "DCT clutch 2 slip"
+  "DCT 클러치2 슬립": "DCT clutch 2 slip",
+  "주행 모드 따라가기": "Follow drive mode",
+  "ECO 테마": "ECO theme",
+  "SPORT 테마": "SPORT theme"
 }
