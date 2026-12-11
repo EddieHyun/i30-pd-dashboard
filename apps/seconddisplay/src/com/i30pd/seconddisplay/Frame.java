@@ -12,9 +12,9 @@ import java.util.regex.Pattern;
 public final class Frame {
     private static final Pattern STR=Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""),
         FIELD=Pattern.compile("\"(\\w+)\":(\"[^\"]*\"|true|false|-?[0-9.eE+-]+)");
-    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9,POWER=10,UP=11,MEDIA=12,LOC=13,TRIPS=15;
+    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9,POWER=10,UP=11,MEDIA=12,LOC=13,TRIPS=15,CRASH=16,ARTP=18;
     /** What only a live line may change: the car's settings, curve, meter, records and answers (a replay of an old drive is not this car now). */
-    public static boolean liveOnly(int kind){return kind==CFG||kind==POWER||kind==TAXI||kind==MAINT||kind==ACK||kind==UP||kind==MEDIA||kind==LOC||kind==TRIPS;}
+    public static boolean liveOnly(int kind){return kind==CFG||kind==POWER||kind==TAXI||kind==MAINT||kind==ACK||kind==UP||kind==MEDIA||kind==LOC||kind==TRIPS||kind==CRASH||kind==ARTP;}
     /** The last cfg line's values (null in it: back to the default) and whether it was the whole set. */
     public Map<String,Object> cfg;public boolean cfgFull;
     /** The last taxi line's values (protocol 4: the head unit's meter, TaxiCluster.line). */
@@ -25,10 +25,14 @@ public final class Frame {
     public String power;
     /** The last {"media"} line (CarOutlet, MediaLine): the car's track now and whether it has its art. */
     public Map<String,Object> media;
+    /** The last {"artp"} line (CarOutlet.artStep): a part of the car's album art, or none / same (issue #11). */
+    public Map<String,Object> artp;
     /** The last {"loc":1,"g":"37.6,127.0"} line's cell (Wx.locLine): where the car is, to 0.1°, for the weather (WxFetch). */
     public String loc;
     /** The last {"trips":1,"l":[..]} line's drive summaries (the car's TripSummary, newest first). */
     public java.util.List<Map<String,Object>> trips;
+    /** The last {"crash":1,"l":[{"id":ms,"t":text}..]} line's records (the car app's CarCrash, newest first). */
+    public java.util.List<Map<String,Object>> crash;
     private String[] labels;
     /** Values by label of the last state line; null until labels and a state line came. */
     public Map<String,Double> values;
@@ -56,13 +60,10 @@ public final class Frame {
         if(line.startsWith("{\"hb\":")){kind=HEARTBEAT;return false;}
         if(line.startsWith("{\"up\":")){fields(line);kind=UP;return false;}   // 차 업데이트 (CarUpdate, BtUpdate): the car's side of a transfer
         if(line.startsWith("{\"media\":")){try{media=com.veloster.vehicle.SettingsBackup.parseJson(line);kind=MEDIA;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
+        if(line.startsWith("{\"artp\":")){try{artp=com.veloster.vehicle.SettingsBackup.parseJson(line);kind=ARTP;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
         if(line.startsWith("{\"loc\":")){fields(line);String g=fields.get("g");if(g!=null&&WxFetch.cell(g)!=null){loc=g;kind=LOC;}return false;}
-        if(line.startsWith("{\"trips\":")){
-            try{Object l=com.veloster.vehicle.SettingsBackup.parseJson(line).get("l");java.util.List<Map<String,Object>> out=new java.util.ArrayList<Map<String,Object>>();
-                if(l instanceof java.util.List)for(Object o:(java.util.List<?>)l)if(o instanceof Map){@SuppressWarnings("unchecked") Map<String,Object> m=(Map<String,Object>)o;out.add(m);}
-                trips=out;kind=TRIPS;}
-            catch(RuntimeException e){/* a broken line: skipped */}
-            return false;}
+        if(line.startsWith("{\"trips\":")){try{trips=list(line);kind=TRIPS;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
+        if(line.startsWith("{\"crash\":")){try{crash=list(line);kind=CRASH;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
         if(line.startsWith("{\"power\":")){fields(line);power=fields.get("c");kind=POWER;return false;}
         if(line.startsWith("{\"pong\":")){fields(line);try{pong=Long.parseLong(fields.get("pong"));}catch(NumberFormatException e){pong=-1;}kind=PONG;return false;}
         if(line.startsWith("{\"ack\":")){fields(line);try{ack=com.veloster.vehicle.SettingsBackup.parseJson(line);}catch(RuntimeException e){ack=null;}kind=ACK;return false;}
@@ -102,6 +103,12 @@ public final class Frame {
     public static String gears(boolean on){return "{\"cmd\":\"gears\",\"on\":"+on+"}";}
     /** Longest line taken (chars): a backup reply is tens of KB; past this a line is skipped whole. */
     public static final int MAX_LINE=1<<20;
+    /** A {"x":1,"l":[{..},..]} line's objects. */
+    private static java.util.List<Map<String,Object>> list(String line){
+        Object l=com.veloster.vehicle.SettingsBackup.parseJson(line).get("l");java.util.List<Map<String,Object>> out=new java.util.ArrayList<Map<String,Object>>();
+        if(l instanceof java.util.List)for(Object o:(java.util.List<?>)l)if(o instanceof Map){@SuppressWarnings("unchecked") Map<String,Object> m=(Map<String,Object>)o;out.add(m);}
+        return out;
+    }
     /** BufferedReader.readLine with a ceiling: a line over max comes back "" (nothing to show), so a stream without a newline
      *  cannot fill the memory. "\r" at the end goes. Null at the end of the stream. */
     public static String readLine(java.io.Reader r,StringBuilder b,int max)throws java.io.IOException{

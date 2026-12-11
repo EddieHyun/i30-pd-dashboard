@@ -114,8 +114,65 @@ public final class CarOutlet {
         catch(RuntimeException e){/* a broken line: nothing */}
         return null;
     }
+    /** {"cmd":"nolyr","k":key}: the phone looked the track up and LRCLIB has no synced lyrics (Lrc.NONE, no ack). */
+    static String noLyrics(String line){
+        try{Object k=SettingsBackup.parseJson(line).get("k");if(k instanceof String&&lyrIn.size()<4)lyrIn.add(new Object[]{k,Lrc.NONE});}
+        catch(RuntimeException e){/* a broken line: nothing */}
+        return null;
+    }
     private static String text(Object o){return o instanceof String?(String)o:"";}
     private static final ArtCache.Parts ART=new ArtCache.Parts(),LYR=new ArtCache.Parts();
+    /** Album art to the phone (issue #11, 12-12): the phone asks for the art of a track the car has art for ({"cmd":"artreq",
+     *  "k":key,"len":bytes of the art it keeps, 0 none}); the car makes it (artSource, off the stream's thread) and sends
+     *  {"artp":1,"k","o","n","d":base64} parts of ART_PART bytes, the next after the phone's {"cmd":"artack","k","ok"} and
+     *  ART_GAP_MS, each only just after a state line (or on a quiet engine), so a part never stands between two of them and
+     *  the state lines keep their pace (OutletArtTest). {"artp":0,"k"}: none; {"artp":2,"k"}: the same length as the
+     *  phone's (it has this art). One track at a time a phone, the newest asked; no ack in ART_ACK_MS: given up. The hello's
+     *  "artp":1 tells the phone it may ask (an older car: it never does). */
+    public interface ArtSource{byte[] jpeg(String key);}
+    public static volatile ArtSource artSource;
+    static final int ART_PART=2048;static final long ART_GAP_MS=150,ART_ACK_MS=3000;
+    private static final byte[] ART_NONE=new byte[0];
+    private static final java.util.concurrent.ExecutorService ARTPREP=java.util.concurrent.Executors.newSingleThreadExecutor(new java.util.concurrent.ThreadFactory(){
+        public Thread newThread(Runnable r){Thread t=new Thread(r,"car-outlet-art");t.setDaemon(true);return t;}});
+    /** The art job of one phone: what it asked last, the art being made or sent, where the sending is. */
+    public static final class ArtOut{String ask;int askLen;boolean making;String key;byte[] art;int off,len;boolean waiting;long next,due;}
+    /** {"cmd":"artreq","k","len"}: what the phone wants next (the phone app's 가짜 차 runs the same steps). */
+    public static void artAsk(ArtOut a,String line){
+        String k=artKey(line);if(k==null)return;java.util.regex.Matcher n=java.util.regex.Pattern.compile("\"len\"\\s*:\\s*(\\d{1,9})").matcher(line);
+        synchronized(a){a.ask=k;a.askLen=n.find()?Integer.parseInt(n.group(1)):0;}
+    }
+    private static String artKey(String line){
+        try{Object k=SettingsBackup.parseJson(line).get("k");return k instanceof String&&!((String)k).isEmpty()?(String)k:null;}catch(RuntimeException e){return null;}
+    }
+    /** The stream's thread, after a state line or on a quiet engine: starts making what was asked, or the next line to send
+     *  (a part, none, same), or null. */
+    public static String artStep(final ArtOut a,long now){
+        synchronized(a){
+            if(a.ask!=null&&!a.making){final String k=a.ask;final int len=a.askLen;a.ask=null;a.making=true;a.art=null;a.waiting=false;
+                try{ARTPREP.execute(new Runnable(){public void run(){byte[] b=null;
+                    try{ArtSource s=artSource;b=s==null?null:s.jpeg(k);}catch(RuntimeException|OutOfMemoryError e){b=null;}
+                    synchronized(a){a.making=false;if(a.ask!=null)return;   // asked for another meanwhile: that one next
+                        a.key=k;a.art=b==null||b.length==0?ART_NONE:b;a.len=len;a.off=0;a.next=0;a.waiting=false;}}});}
+                catch(java.util.concurrent.RejectedExecutionException e){a.making=false;}
+                return null;}
+            if(a.art==null||a.making)return null;
+            if(a.waiting){if(now>a.due)a.art=null;return null;}   // no ack: given up (the phone takes iTunes)
+            if(now<a.next)return null;
+            StringBuilder b=new StringBuilder(64);
+            if(a.art==ART_NONE||a.art.length==a.len){b.append("{\"artp\":").append(a.art==ART_NONE?0:2).append(",\"k\":");MediaLine.json(b,a.key);a.art=null;return b.append('}').toString();}
+            int n=Math.min(ART_PART,a.art.length-a.off);
+            b.ensureCapacity(n*4/3+160);b.append("{\"artp\":1,\"k\":");MediaLine.json(b,a.key);
+            b.append(",\"o\":").append(a.off).append(",\"n\":").append(a.art.length).append(",\"d\":\"").append(BtUpdate.b64(a.art,a.off,n)).append("\"}");
+            a.off+=n;a.waiting=true;a.due=now+ART_ACK_MS;return b.toString();
+        }
+    }
+    /** The phone's ack of a part: the next one after ART_GAP_MS, or the end; refused: given up. */
+    public static void artAck(ArtOut a,String line,long now){
+        String k=artKey(line);boolean ok=line.matches(".*\"ok\"\\s*:\\s*true.*");
+        synchronized(a){if(a.art==null||k==null||!k.equals(a.key)||!a.waiting)return;
+            a.waiting=false;a.next=now+ART_GAP_MS;if(!ok||a.off>=a.art.length)a.art=null;}
+    }
     static String art(String line){return part("art",line);}
     /** One part of art or lyrics; the ack names the kind and what the car holds so far. */
     static String part(String kind,String line){
@@ -137,7 +194,11 @@ public final class CarOutlet {
     /** One connected client's answers. */
     static final class Client{final java.util.concurrent.ConcurrentLinkedQueue<String> q=new java.util.concurrent.ConcurrentLinkedQueue<String>();
         /** This phone shows a 대기 단 (command "gears"): the car asks 22 01A5 every second meanwhile (ObdSchedule). */
-        boolean gears;}
+        boolean gears;
+        /** The writer has ended (finally): a "gears" line the reader still had buffered must not count it again. */
+        boolean gone;
+        /** Album art to this phone (artreq). */
+        final ArtOut art=new ArtOut();}
     /** An edit's id as RemoteEdits sees it (unique on this head unit) -> {the client, the id it sent}: two phones may both
      *  number from 1, and each answer (also the later "applied") goes back only to the phone that asked, with its own id.
      *  The newest 256 are kept. */
@@ -184,7 +245,7 @@ public final class CarOutlet {
         return b.append("}}").toString();
     }
     private static void str(StringBuilder b,String s){b.append('"');for(char c:s.toCharArray()){if(c=='"'||c=='\\')b.append('\\').append(c);else if(c<0x20)b.append(String.format("\\u%04x",(int)c));else b.append(c);}b.append('"');}
-    public static String hello(){return "{\"hello\":"+PROTO+",\"hz\":"+HZ+",\"torque\":"+Telemetry.torqueUnit+",\"keys\":"+Telemetry.LABELS.length+"}";}
+    public static String hello(){return "{\"hello\":"+PROTO+",\"hz\":"+HZ+",\"torque\":"+Telemetry.torqueUnit+",\"keys\":"+Telemetry.LABELS.length+",\"artp\":1}";}   // artp: the car sends its album art when asked (artreq)
     /** A command from the client (one JSON line) and the line to send back, or null. {"cmd":"ping","t":x} -> {"pong":x}
      *  (the client's round trip); {"cmd":"rec","on":true|false} -> {"ack":"rec","on":..} and remoteRec (the phone keeps its
      *  own recording; nothing on the head unit acts on it yet). Anything else: null. */
@@ -201,12 +262,17 @@ public final class CarOutlet {
             if(from!=null){java.util.regex.Matcher i=ID.matcher(line);
                 if(i.find())synchronized(routes){int id=nextId++;if(nextId>1000000000)nextId=1;routes.put(id,new Object[]{from,i.group(1)});line=line.substring(0,i.start(1))+id+line.substring(i.end(1));}}
             editCmds.add(line);return null;}   // answered from the main thread (reply)
+        if(c.equals("artreq")){if(from!=null)artAsk(from.art,line);return null;}   // the phone wants the car's art (issue #11)
+        if(c.equals("artack")){if(from!=null)artAck(from.art,line,System.currentTimeMillis());return null;}
         if(c.equals("art"))return art(line);if(c.equals("lyr"))return part("lyr",line);   // album art the phone found (MediaLine art:false)
-        if(c.equals("inf"))return info(line);   // track info the phone found (MediaLine inf:false)
+        if(c.equals("inf"))return info(line);
+        if(c.equals("nolyr"))return noLyrics(line);   // LRCLIB has none (12-11): 가사 없음; an older car ignores the line   // track info the phone found (MediaLine inf:false)
         if(c.equals("up"))return BtUpdate.command(line);   // 폰으로 차 앱 업데이트 (BtUpdate)
         if(c.equals("wx"))return Wx.command(line);   // 날씨: the forecast the phone fetched for the car's cell (Wx)
+        if(c.equals("crashclr")){java.util.regex.Matcher t=java.util.regex.Pattern.compile("\"to\"\\s*:\\s*(\\d{1,18})").matcher(line);   // 신고 뒤 삭제: the records the phone reported
+            int n=t.find()?com.veloster.diagnostics.CarCrash.clear(com.veloster.diagnostics.ErrorLog.dir(),Long.parseLong(t.group(1))):0;return "{\"ack\":\"crashclr\",\"n\":"+n+"}";}
         if(c.equals("gears")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");   // 대기 단 on the phone's page now (owner 12-11)
-            if(from!=null)synchronized(from){if(from.gears!=on){from.gears=on;ObdSchedule.phoneGears(on);}}return null;}
+            if(from!=null)synchronized(from){if(!from.gone&&from.gears!=on){from.gears=on;ObdSchedule.phoneGears(on);}}return null;}
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
     }
@@ -225,7 +291,8 @@ public final class CarOutlet {
     public static void stream(final java.io.InputStream in,final OutputStream out,boolean bt)throws IOException{
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
-        int ts=-1,ms=-1,ps=-1,ds=-1,rs=-1;
+        if(in!=null){String l=com.veloster.diagnostics.CarCrash.outLine(com.veloster.diagnostics.ErrorLog.dir(),System.currentTimeMillis());if(l!=null)send(out,l);}   // 오류 자동 첨부: the kept crash · stall records, once a connection (a phone that does not know the line skips it)
+        int ts=-1,ms=-1,ps=-1,ds=-1,rs=-1,ys=-1;
         Thread rx=null;final Client me=new Client();final Line line=new Line();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
@@ -246,13 +313,15 @@ public final class CarOutlet {
                     if((la!=locLa||lo!=locLo)&&(locLa==Integer.MIN_VALUE||now-locAt>=300000||now<locAt)){locLa=la;locLo=lo;locAt=now;send(out,Wx.locLine(la,lo));}}
                 for(String r;(r=me.q.poll())!=null;)send(out,r);
                 for(String r;(r=replies.poll())!=null;)send(out,r);
-                if(s!=null&&s.seq!=sent){sent=s.seq;line.send(out,s);last=now;}
+                boolean fresh=false;
+                if(s!=null&&s.seq!=sent){sent=s.seq;line.send(out,s);last=now;fresh=true;}
                 else if(now-last>=1000){send(out,"{\"hb\":"+(s==null?0:s.at)+"}");last=now;}   // the client tells a quiet engine from a lost link
+                if(in!=null&&(fresh||now-last>=200)){String l=artStep(me.art,now);if(l!=null)send(out,l);}   // album art: just after a state line, or on a quiet engine
                 if(in!=null&&!upSent&&(sent!=-1||now-t0>=1000)){upSent=true;send(out,BtUpdate.status());}   // 차 업데이트 (a client that talks back): this app's build and a transfer's state, after the first state line
                 synchronized(WAKE){CarEngine.CarState n=CarEngine.state;   // asleep until the next state (kick) or 1000/HZ ms for the rest and the heartbeat
                     if(n==null||n.seq==sent)try{WAKE.wait(1000/HZ);}catch(InterruptedException e){return;}}
             }
-        }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();synchronized(me){if(me.gears){me.gears=false;ObdSchedule.phoneGears(false);}}}   // a phone gone: its 대기 단 too
+        }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();synchronized(me){me.gone=true;if(me.gears){me.gears=false;ObdSchedule.phoneGears(false);}}}   // a phone gone: its 대기 단 too
     }
     private static final Object WAKE=new Object();
     /** The engine published a state: the clients send it now, not on their next 100 ms look (2026-12-08: a 10 Hz poll of a

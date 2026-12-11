@@ -90,7 +90,7 @@ public final class MainActivity extends Activity {
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
-            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
+            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.crashes=getIntent().getIntExtra("simcrash",0);SimCar.carArt=getIntent().getBooleanExtra("simcarart",false);ReportUi.url=getIntent().getStringExtra("formurl");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simretro"))SimCar.put("retro_style",getIntent().getIntExtra("simretro",0));if(getIntent().hasExtra("simcoins"))SimCar.put("eco_coins",getIntent().getBooleanExtra("simcoins",false));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim)&&!"accoff".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();
@@ -203,6 +203,9 @@ public final class MainActivity extends Activity {
         return new String[]{"차 연결: "+connectState()+" · "+method,"차 앱 버전: "+(c==null||c.get("app")==null?"모름":c.get("app")),"프로토콜: "+frame.proto};
     }
     void report(){ReportUi.open(this,reportState(),null,new Runnable(){public void run(){if(screen!=null)screen.refresh();}});}
+    /** 신고 뒤 삭제: the report went, its records are gone here; the car deletes its copies now (or on the next connection's
+     *  line: ReportUi.carClear), the settings' counts read 0. */
+    void reportCleared(){long to=getSharedPreferences("report",0).getLong("car_clear",0);if(to>0)send(com.veloster.diagnostics.CarCrash.clearLine(to));if(screen!=null)screen.refresh();}
     /** The extras below are the PC's test path (scripts: local socket, replay, shots, pages). The activity is exported (the
      *  launcher), so a release build drops them all: another app could otherwise point it at its own socket as the car. Only
      *  a build made with build.py --test (debuggable) reads them. */
@@ -305,9 +308,20 @@ public final class MainActivity extends Activity {
     /** The 리포트 page's inputs (Board, each frame). */
     void reportIn(com.veloster.vehicle.ReportPage.In r){
         List<DriveLog.Trip> l=driveLog.trips;DriveLog.Trip s=selTrip;if(s==null||!l.contains(s))s=l.isEmpty()?null:l.get(0);
+        String cl=prefs.getString(CLUTCH,null);if(cl!=clutchSrc){clutchSrc=cl;clutch=com.veloster.vehicle.ClutchLife.parse(cl);}r.clutch=clutch;   // parsed once per change
         r.trips=l;r.sel=driveLog.graph(s);r.car=lastCar;r.live=link!=null&&fresh()&&replayFile==null&&!test;r.driving=driveLog.driving();r.wall=System.currentTimeMillis();
     }
     void selectTrip(DriveLog.Trip t){selTrip=t;}
+    /** DCT 클러치 잔량 추이 (ClutchLife, prefs CLUTCH): the car's odd / even values, looked at once a minute, a point a day at most. */
+    static final String CLUTCH="clutch_life";
+    private final com.veloster.vehicle.ClutchLife.Recorder clutchRec=new com.veloster.vehicle.ClutchLife.Recorder();private long clutchAt;
+    private String clutchSrc;private com.veloster.vehicle.ClutchLife.Log clutch=com.veloster.vehicle.ClutchLife.EMPTY;
+    private void clutchLog(Map<String,Double> v,long wall){
+        if(wall>=clutchAt&&wall-clutchAt<60000)return;
+        Double o=v.get(LastCar.KEYS[LastCar.LIFE_ODD]),e=v.get(LastCar.KEYS[LastCar.LIFE_EVEN]),k=v.get(LastCar.KEYS[LastCar.ODO]);if(o==null||e==null)return;
+        clutchAt=wall;String l=clutchRec.feed(prefs.getString(CLUTCH,null),com.veloster.vehicle.MaintItems.today(),k==null?Float.NaN:k.floatValue(),o.floatValue(),e.floatValue());
+        if(l!=null)prefs.edit().putString(CLUTCH,l).apply();
+    }
     /** 리포트 list → hold a drive → one confirm → gone (owner 12-09). The drive under way is not in the list. */
     void deleteTrip(final DriveLog.Trip t){
         if(!driveLog.trips.contains(t)){toast("주행 중 · 종료 후 삭제");return;}
@@ -426,7 +440,7 @@ public final class MainActivity extends Activity {
             try{status="";
                 l=transport.open();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
-                if(prefs.getBoolean("auto_rec",true))startRec();
+                if(!test&&prefs.getBoolean("auto_rec",true))startRec();   // 가짜 차 · 시험 소켓: no drive file (owner 12-12; sim rec is kept on purpose: test false)
                 runOnUiThread(new Runnable(){public void run(){linkChanged();}});
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
@@ -450,17 +464,17 @@ public final class MainActivity extends Activity {
     /** One line from the head unit or a replay (record: keep it in the drive file). */
     synchronized void handle(String line,boolean record){
         long now=SystemClock.uptimeMillis();
-        if(record&&recorder.on())recorder.line(System.currentTimeMillis(),line);
+        if(record&&recorder.on()&&!line.startsWith("{\"artp\":"))recorder.line(System.currentTimeMillis(),line);   // not the car's album art parts (issue #11)
         if(record&&replayFile!=null)stopReplay();   // the car is here: a replay's key list would remap its values (review 2 보통 3)
         boolean state=frame.feed(line);
         if(!record&&Frame.liveOnly(frame.kind))state=false;   // a replay: what the car keeps or decides (its settings, curve, meter,
         // records, answers) is not this car now
         else switch(frame.kind){
             case Frame.LABELS:remote.labels(frame.labels());break;
-            case Frame.HELLO:RemoteState.torque(frame.torque);break;
+            case Frame.HELLO:RemoteState.torque(frame.torque);art.carSends("1".equals(frame.fields.get("artp")));break;   // the car sends its album art when asked
             case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
             case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
-                runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);prefs.edit().putString("car_cfg",cfg.line()).apply();sound.carChanged();floatSet.carChanged();carSheet.carChanged();String th=Theme.current().id;applyCfg();
+                runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);if(!test)prefs.edit().putString("car_cfg",cfg.line()).apply();sound.carChanged();floatSet.carChanged();carSheet.carChanged();String th=Theme.current().id;applyCfg();
                     if(screen!=null&&!th.equals(Theme.current().id))screen.restyle();   // the car's theme came (차 화면 → 차에 적용): the whole screen in it, not only the rows that changed
                     editsChanged();linkChanged();}});break;}
             case Frame.POWER:if(frame.power!=null)com.veloster.vehicle.PowerCurve.shared().decode(frame.power);break;   // the car's learned curve: 학습 %, RPM bar shades, MAX
@@ -474,17 +488,22 @@ public final class MainActivity extends Activity {
                 if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
             case Frame.UP:carUp.line(frame);break;
             case Frame.MEDIA:art.line(frame.media);break;
-            case Frame.LOC:if(!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
+            case Frame.ARTP:art.carPart(frame.artp);break;   // the car's album art (issue #11)
+            case Frame.LOC:if(!test&&!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
             case Frame.TRIPS:if(DriveLog.live(record,test))carTrips(frame.trips);break;   // 주행 요약: the car's drives (ACC off), new ones kept
+            case Frame.CRASH:{String clr=ReportUi.carClear(this,frame.crash);if(clr!=null)send(clr);   // 신고 뒤 삭제: the reported ones deleted on the car too
+                final int n=ReportUi.carTake(this,frame.crash);if(n>0){Log.i(TAG,"car crash records: "+n+" new");final int all=ReportUi.carCount(this);runOnUiThread(new Runnable(){public void run(){toast("차 오류 기록 · "+all);if(screen!=null)screen.refresh();}});}break;}   // 오류 자동 첨부: kept for 문제 신고, nothing sent
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
         if(state&&record){carUp.up.stateLine(now);   // 차 업데이트 paces its parts by these gaps
             Double kmh=frame.values.get(Telemetry.LABELS[7]);liveKmh=kmh==null?Double.NaN:kmh;liveAt=now;}   // the car's speed (driving()): a replay's (record false) never
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
+            if(!tripsDue){tripsDue=true;runOnUiThread(trips);}   // 에코 · VFD · 워프 trips: on the UI thread, which draws them (the car: its main thread)
             if(DriveLog.live(record,test)){long wall=System.currentTimeMillis();   // the car's own drive: never a replay, the demo or the test path
                 tripDone(driveLog.feed(frame.values,wall));
                 if(lastCar.feed(frame.values,wall)&&wall-lastSaved>10000)saveLast();
+                clutchLog(frame.values,wall);
                 if(beforeReport!=null){final int[] b=beforeReport;beforeReport=null;runOnUiThread(new Runnable(){public void run(){
                     Pages.Page p=current();if(p.type==Pages.PHONE&&p.screen==Pages.REPORT){pageAt[0]=b[0];pageAt[1]=b[1];board.pageChanged();}}});}}
             values=frame.values;shiftHu="true".equals(frame.fields.get("shift"));warnings();
@@ -493,6 +512,11 @@ public final class MainActivity extends Activity {
             trail.add(at,now,val(9),val(10),val(Telemetry.BRAKE_SWITCH),val(Telemetry.STEERING),val(11),val(12));}
         if(frame.kind!=Frame.NONE){if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;if(board!=null)board.wake();}
     }
+    /** The trips the car's engine tick counts (ClusterRenderer.trips), here from the latest state: until 1.11 nothing counted
+     *  them on the phone (에코: its bottles empty, its fare 0). One post at a time. */
+    private volatile boolean tripsDue;
+    private final Runnable trips=new Runnable(){public void run(){tripsDue=false;com.veloster.vehicle.CarEngine.CarState s=com.veloster.vehicle.CarEngine.state;
+        if(s!=null)com.veloster.vehicle.ClusterRenderer.trips(s.samples,s.profile,s.at);}};
     /** The last state line's value of signal i as sent (Telemetry.displayValue), NaN when it did not send it. */
     private float val(int i){Double d=values.get(Telemetry.LABELS[i]);return d==null?Float.NaN:d.floatValue();}
     /** Tiles that just went over their limit beep (once, 2 s apart at most), on any page. */
@@ -550,31 +574,33 @@ public final class MainActivity extends Activity {
             Log.i(TAG,"REPLAY index "+x.n+" points, "+f.length()/1024+" KB in "+(SystemClock.uptimeMillis()-t0)+" ms");}catch(IOException e){/* no seeking: it plays on */}}}.start();
         replayer=new Thread("replay"){public void run(){
             while(alive&&replayFile==f){
-                try{play(f);}
+                try{if(!play(f)&&alive&&replayFile==f){toast("차 값 없음");stopReplay();break;}}   // no state line in it (a file of hello and labels only, kept before 12-10): it looped from the top without a pause, a core busy
                 catch(IOException e){status="재생 파일 없음 · "+f;SystemClock.sleep(2000);}
                 if(!replayLoop)break;
             }}};
         replayer.start();replaySound.sync();
     }
-    /** The file once from the start, or from where a seek puts it (the labels line in force fed first); returns at its end. */
-    private void play(File f)throws IOException{
+    /** The file once from the start, or from where a seek puts it (the labels line in force fed first); returns at its end,
+     *  false when it read the whole file from the start without a state line (none in it). */
+    private boolean play(File f)throws IOException{
         BufferedReader r=ReplaySeek.open(f,0);
-        try{long prev=-1,fedAt=0;boolean jump=true;String last=null;   // jump: the start or a seek: lines without waiting up to the first state line (paused too)
+        try{long prev=-1,fedAt=0;boolean jump=true,sought=false;String last=null;   // jump: the start or a seek: lines without waiting up to the first state line (paused too)
             while(alive&&replayFile==f){
                 ReplaySeek ix=replayIdx;
                 if(ix!=null&&replaySeek.get()>=0){int i=ix.find(replaySeek.getAndSet(-1));r.close();
                     if(ix.labels(i)>=0){BufferedReader q=ReplaySeek.open(f,ix.labels(i));try{String l=q.readLine();if(l!=null)handle(l,false);}finally{q.close();}}
-                    r=ReplaySeek.open(f,ix.offset(i));prev=-1;jump=true;replayAt=ix.time(i);traces.clear();continue;}   // the graphs' last minute was another moment
+                    r=ReplaySeek.open(f,ix.offset(i));prev=-1;jump=true;replayAt=ix.time(i);traces.clear();sought=true;continue;}   // the graphs' last minute was another moment
                 if((replayPaused||replayHold)&&!jump){long now=SystemClock.uptimeMillis();   // paused: the moment held, fed again so the screen does not go grey (연결 끊김)
                     if(last!=null&&now-fedAt>=500){fedAt=now;handle(last,false);}SystemClock.sleep(30);continue;}
-                String l=r.readLine();if(l==null)return;
+                String l=r.readLine();if(l==null)return last!=null||sought;
                 long t=Recorder.time(l);
                 if(!jump){long d=t>0&&prev>0&&t>prev?Math.min(2000,(long)((t-prev)/replaySpeed)):t<0?(long)(100/replaySpeed):0,end=SystemClock.uptimeMillis()+d;
                     for(long left=d;left>0&&alive&&replayFile==f&&replaySeek.get()<0&&!replayPaused&&!replayHold;left=end-SystemClock.uptimeMillis())SystemClock.sleep(Math.min(50,left));   // a seek or a pause cuts the wait
                     if(replaySeek.get()>=0&&replayIdx!=null)continue;}   // the seek first: this line was before it
                 if(t>0){prev=t;replayAt=t;}
                 handle(l,false);
-                if(frame.kind==Frame.STATE){last=l;jump=false;}}}   // the moment sought is on screen
+                if(frame.kind==Frame.STATE){last=l;jump=false;}}   // the moment sought is on screen
+            return true;}   // stopped
         finally{r.close();}
     }
     // ---- 데모 주행 (DemoDrive): played as a replay, so nothing of it is kept ----
@@ -604,8 +630,10 @@ public final class MainActivity extends Activity {
         try{return Pages.parse(read(pagesFile()),portrait);}catch(Exception e){return Pages.defaults();}
     }
     void savePages(){
-        try{java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(pagesFile()),"UTF-8");try{w.write(pages.toJson());}finally{w.close();}}
-        catch(IOException e){toast("저장 실패: "+e.getMessage());}
+        File t=new File(getFilesDir(),"pages.tmp");   // written aside, then put in place: a kill mid-write (an update, the system) left half a file, read back as the defaults (the user's set gone)
+        try{java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(t),"UTF-8");try{w.write(pages.toJson());}finally{w.close();}
+            if(!DriveLog.place(t,pagesFile()))throw new IOException("rename");}
+        catch(IOException e){t.delete();toast("저장 실패: "+e.getMessage());}
         graphKeys=pages.graphKeys();
         prefs.edit().putInt("page_land",pageAt[0]).putInt("page_port",pageAt[1]).apply();
     }
@@ -724,7 +752,8 @@ public final class MainActivity extends Activity {
             .setNegativeButton("취소",null).show();
     }
     // ---- 정비 기록 · 설정 편집 (Edits → the head unit's RemoteEdits) ----
-    void saveEdits(){prefs.edit().putString("edits",edits.save()).apply();}
+    /** Kept for the next start; the test path's (가짜 차: its answers took edits made for the real car) only in memory (owner 12-12). */
+    void saveEdits(){if(test)return;prefs.edit().putString("edits",edits.save()).apply();}
     /** The waiting edits go once the car's values came (Edits.due). */
     void sendEdits(){for(String l:edits.due())send(l);saveEdits();}
     private void editsChanged(){sound.state();floatSet.state();carSheet.state();if(screen!=null)screen.refresh();}   // the [차에 적용] bars: where the edits are, the time they finished
@@ -862,7 +891,7 @@ public final class MainActivity extends Activity {
 
     void records(){
         final List<File> l=Recorder.list(recDir);
-        if(l.isEmpty()){toast("기록 없음 ("+recDir+")");return;}
+        if(l.isEmpty()){toast("기록 없음");return;}   // was with the folder's full path in the toast
         String[] n=new String[l.size()];long all=0;for(int i=0;i<n.length;i++){n[i]=Recorder.describe(l.get(i))+(l.get(i).equals(recorder.current())&&recorder.on()?" · 기록 중":"");all+=l.get(i).length();}
         dlg("주행 기록: "+l.size()).setMessage("합계 "+Recorder.size(all)).setItems(n,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){recordActions(l.get(w));}}).show();
     }
@@ -877,6 +906,7 @@ public final class MainActivity extends Activity {
     void csv(final File f){
         new Thread("csv"){public void run(){
             try{File dir=new File(getExternalFilesDir(null),"export");dir.mkdirs();File out=new File(dir,f.getName().replace(".jsonl",".csv"));
+                File[] old=dir.listFiles();if(old!=null)for(File x:old)if(x.getName().endsWith(".csv")&&!x.equals(out))x.delete();   // the last CSV only: each one stayed (a 20 MB drive, a CSV as big) and nothing cleared them
                 java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(out),"UTF-8");int rows;
                 try{w.write('﻿');rows=Recorder.toCsv(f,w);}finally{w.close();}   // BOM: spreadsheets read the Korean headers as UTF-8
                 final Uri u=Uri.parse("content://"+ShareProvider.AUTH+"/export/"+out.getName());final int r=rows;
@@ -928,16 +958,17 @@ public final class MainActivity extends Activity {
                 put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
                 {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
                     String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
-                    put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);
-                    put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));}
+                    put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));
+                    put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);}   // under its name, as in the other groups (owner 12-12)
                 {String n=prefs.getString("night","auto");   // 밤: with 화면 (점검 5단계, P9)
                 put(it,ac,"## 밤",null);
                 chips(it,ac,"낮·밤 전환",new String[]{"자동","항상 낮","항상 밤"},"night",new String[]{"auto","day","night"});
                 put(it,ac,"밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)),toggle("dim",false));
                 if(prefs.getBoolean("dim",false))put(it,ac,"밤 밝기: "+prefs.getInt("night_level",30)+" %",new Runnable(){public void run(){level();}});}
                 break;}
-            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this));   // 문제 신고 · 앱 정보 (점검 5단계)
+            case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this),ReportUi.version(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this)),cn=ReportUi.carCount(this);   // 문제 신고 · 앱 정보 (점검 5단계)
                 put(it,ac,"문제 신고"+(n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
+                if(cn>0)put(it,ac,"차 오류 기록 · "+cn,new Runnable(){public void run(){report();}});   // 오류 자동 첨부: the car's records, picked in 문제 신고
                 if(w>0)put(it,ac,"ⓘ 전송 대기 "+w+" · 인터넷 연결 시 전송",null);
                 put(it,ac,"앱 정보 · 라이선스",new Runnable(){public void run(){aboutDialog();}});
                 break;}
@@ -1253,11 +1284,11 @@ public final class MainActivity extends Activity {
     /** The download under way: 0..100 (size unknown: 0), -1 none; 취소 sets updCancel (the next progress step throws). */
     volatile int updPct=-1;private final java.util.concurrent.atomic.AtomicBoolean updCancel=new java.util.concurrent.atomic.AtomicBoolean();
     /** Downloaded and checked, its installer screen still to open (prefs upd_pending, a process killed meanwhile too): when
-     *  this app is in front again and, Android 8+, allowed to install (이 출처 허용). */
+     *  this app is in front again and, Android 8+, allowed to install. */
     private File updPending;volatile boolean front;
     /** The phone card's one button (owner 12-10): 받기 (progress in the card, 취소) → sha256 check → the installer screen.
      *  It stopped and went on only after the app was killed (owner 12-10): the installer started when the download ended
-     *  with this app behind (Android 10+ drops an activity started from the background) or before 이 출처 허용 was on (the
+     *  with this app behind (Android 10+ drops an activity started from the background) or before installs were allowed (the
      *  settings and back, Android 11+ kills the app there) was lost, and the dialog that held the download, once tapped
      *  away, left a 받는 중 toast for every tap. Now nothing waits on a dialog: the card shows where it is, an install not
      *  possible now waits (upd_pending) and goes on in onResume, the same after a restart. */
@@ -1283,21 +1314,27 @@ public final class MainActivity extends Activity {
     /** Kept and checked for the newer build: 설치 in the card. */
     File updReady(Update.Info u){File f=u==null?null:updateFile(u);return f!=null&&f.isFile()&&f.length()>0&&(updGet==null||!updGet.isAlive())?f:null;}
     /** The package installer on f: driving, a notification; this app behind or not allowed to install yet, it waits for
-     *  onResume (the settings screen for 이 출처 허용 opened once). A content URI (Android 7+: a file URI throws at targetSdk
+     *  onResume (askAllow: the settings screen once). A content URI (Android 7+: a file URI throws at targetSdk
      *  24+), a file URI before. */
     void install(File f){
         if(driving()){notifyUpdate("새 버전","정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
         updPending=f;prefs.edit().putString("upd_pending",f.getPath()).apply();
         if(!front)return;
-        if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
-            toast("이 출처 허용 켜고 돌아오기");
-            try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}
-            catch(RuntimeException e){toast("폰 설정 → 앱 → 알 수 없는 앱 설치");}
-            return;}
+        if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){askAllow();return;}
         updPending=null;prefs.edit().remove("upd_pending").apply();
         Uri u=android.os.Build.VERSION.SDK_INT>=24?Uri.parse("content://"+ShareProvider.AUTH+"/update/"+f.getName()):Uri.fromFile(f);
         try{startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u,ShareProvider.APK).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK));}
         catch(RuntimeException e){toast("설치 화면 열기 실패");}
+    }
+    /** Installs from this app need the phone's own switch once. Its name differs from phone to phone, so the note names no
+     *  setting (owner 12-12, as the phone installer 2026-12-12.2): a short box, then the settings screen; back with it on,
+     *  installPending goes on (upd_pending, the update's prefs and the channel are kept: Android 11- restarts the app there). */
+    private void askAllow(){
+        if(isFinishing())return;
+        dlg("설치 허용 필요").setMessage("다음 화면에서 허용 켜기\n돌아오면 이어서 설치").setNegativeButton("닫기",null)
+            .setPositiveButton("설정 열기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+                try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}
+                catch(RuntimeException e){toast("폰 설정에서 이 앱 설치 허용");}}}).show();
     }
     /** Back in front: an install that waited goes on (allowed now, the file still the newer build's and whole). */
     private void installPending(){

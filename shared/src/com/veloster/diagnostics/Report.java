@@ -66,11 +66,18 @@ public final class Report {
     /** The report both apps send, masked and within MAX_CHARS: the head lines, then the app's own sections (title, text),
      *  the crash records before the last section (the log, which gives way first). */
     public static String text(String app,String version,String device,String[] state,String crashes,String logTitle,String log){
+        return text(app,version,device,state,crashes==null?"":crashes,null,logTitle,log);
+    }
+    /** The same with the picks of 문제 신고 (ReportUi): crashes null leaves out [최근 오류], car null or empty leaves out
+     *  [차 오류] (the car app's records, CarCrash: a third of the room, the newest kept), logTitle null leaves out the log. */
+    public static String text(String app,String version,String device,String[] state,String crashes,String car,String logTitle,String log){
         StringBuilder b=new StringBuilder();
         b.append("앱: ").append(app).append('\n').append("앱 버전: ").append(version).append('\n').append("기기: ").append(device).append('\n');
         if(state!=null)for(String s:state)if(s!=null)b.append(s).append('\n');
-        String c=crashes==null||crashes.isEmpty()?"없음\n":clip(mask(crashes),MAX_CHARS/3);
-        b.append("\n[최근 오류]\n").append(c).append("\n[").append(logTitle).append("]\n");
+        if(crashes!=null)b.append("\n[최근 오류]\n").append(crashes.isEmpty()?"없음\n":clip(mask(crashes),MAX_CHARS/3));
+        if(car!=null&&!car.isEmpty())b.append("\n[차 오류]\n").append(clip(mask(car),MAX_CHARS/3));
+        if(logTitle==null)return mask(b.toString());
+        b.append("\n[").append(logTitle).append("]\n");
         String head=mask(b.toString());
         return head+clip(mask(log==null?"":log),Math.max(1000,MAX_CHARS-head.length()));
     }
