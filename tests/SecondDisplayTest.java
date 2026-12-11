@@ -256,10 +256,13 @@ public final class SecondDisplayTest {
         r.start(t0);File first=r.current();
         r.line(t0,CarOutlet.hello());r.line(t0+1,"{\"labels\":[\"엔진 회전수\",\"차량 속도\",\"a,b\"]}");
         r.line(t0+100,"{\"seq\":1,\"shift\":false,\"v\":[700.0,null,1]}");r.line(t0+1100,"{\"hb\":5}");r.line(t0+1600,"{\"seq\":2,\"shift\":true,\"v\":[6500.5,12.0,2]}");
+        check(first.length()==0,"held in the writer under FLUSH_MS");
+        r.line(t0+Recorder.FLUSH_MS,"{\"hb\":6}");long kept=first.length();
+        check(kept>0&&Recorder.span(first)[2]==6,"flushed after FLUSH_MS: a killed app keeps the drive up to here ("+kept+" B)");
         r.stop();
         check(first.getName().endsWith(".jsonl")&&first.getName().startsWith("drive_"),"name: "+first.getName());
-        long[] sp=Recorder.span(first);check(sp[1]-sp[0]==1600&&sp[2]==5,"span "+java.util.Arrays.toString(sp));
-        check(Recorder.describe(first).endsWith(" · 0:01 · 1 KB"),"describe: "+Recorder.describe(first));
+        long[] sp=Recorder.span(first);check(sp[1]-sp[0]==Recorder.FLUSH_MS&&sp[2]==6,"span "+java.util.Arrays.toString(sp));
+        check(Recorder.describe(first).endsWith(" · 0:05 · 1 KB"),"describe: "+Recorder.describe(first));
         check(Recorder.size(0).equals("0 KB")&&Recorder.size(300).equals("1 KB")&&Recorder.size(406528).equals("397 KB")&&Recorder.size(4299162).equals("4.1 MB")&&Recorder.size(250L<<20).equals("250 MB")&&Recorder.size(1288490189L).equals("1.2 GB"),"sizes");
         {long[] e=Recorder.ends(first);check(e[0]==sp[0]&&e[1]==sp[1],"ends from head and tail = span: "+java.util.Arrays.toString(e));}
         java.io.StringWriter w=new java.io.StringWriter();int rows=Recorder.toCsv(first,w);
