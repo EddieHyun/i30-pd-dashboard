@@ -176,6 +176,15 @@ public final class TabsPreview {
         int[] targets={ClusterPicker.F1+2,ClusterPicker.GAUGES,-1};   // SPORT set to the race page, ECO to the gauges
         rec.appVersion="test-1209-89586dca";   // 언어 · 단위 → 앱 버전 · 업데이트 내역, 진단 → the status row
         for(int k=0;k<cats.length;k++){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k],rec,model,now,false,false);}
+        {   // 주행 모드 따라가기 (모드 테마, 12-11): the 테마 pane per tab (the dashboard shows the tab's theme while it is open), English, then pages in ECO and SPORT
+            String[] tabs={"eco","normal","sport"};Theme.modeThemeOn=true;rec.setSettings(SettingsLayout.THEME,"auto",-1,targets);
+            for(int k=0;k<3;k++){rec.themeTab=k;Theme.show(k==1?null:Theme.tab(k));save(out,"9_settings_theme_mode_"+tabs[k],rec,model,now,false,false);}
+            com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_theme_mode_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
+            rec.themeTab=1;Theme.show(null);rec.setPicker(false,false,0);
+            int[] pages={PitRenderer.PAGE_RACE,PitRenderer.PAGE_CLASSIC};String[] pn={"race","classic"};
+            for(int pi=0;pi<pages.length;pi++){rec.setPage(pages[pi]);for(int code:new int[]{3,0,1}){Theme.show(Theme.forMode(code));save(out,"9_mode_theme_"+pn[pi]+"_"+(code==3?"eco":code==1?"sport":"normal"),rec,model,now,false,false);}}
+            Theme.show(null);Theme.modeThemeOn=false;rec.setPage(PitRenderer.PAGE_CLASSIC+5);rec.setPicker(true,true,(1<<2)|(1<<7)|(1<<12)|(1<<20));
+        }
         rec.setSettings(SettingsLayout.NAVI,"auto",-1,targets);com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
         rec.navi.state=2;save(out,"9_settings_navi_patched",rec,model,now,false,false);   // 내비 패치 적용 중
         rec.navi.hud=true;rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.NAVI));save(out,"9_settings_navi_end",rec,model,now,false,false);   // scrolled: 안내 카드 on, 앞길 지도 · 제한속도 · 카메라, the note (12-11)
@@ -234,6 +243,14 @@ public final class TabsPreview {
                 java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(sh,n,sz),FloatPanel.defaultY(sh,n,sz));
                 FloatPanel.draw(new android.graphics.Canvas(g2),sh,n,sz,gq,VehicleProfile.PETROL_DCT,now);
                 ImageIO.write(img,"png",new File(out,"x_floatall_"+fs[i]+".png"));}
+            Theme.modeThemeOn=true;   // 모드 테마 (12-11): the floating window in ECO / NORMAL / SPORT, over the page in the same mode
+            for(int i=0;i<Math.min(4,FG.length);i++)for(int code:new int[]{3,0,1}){int sh=FG[i],n=FloatPanel.fitCount(sh,4),sz=1;FloatPanel.shape=sh;FloatPanel.count=n;Theme.show(Theme.forMode(code));
+                BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+                new PitRenderer().draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now);
+                java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(sh,n,sz),FloatPanel.defaultY(sh,n,sz));
+                FloatPanel.draw(new android.graphics.Canvas(g2),sh,n,sz,gq,VehicleProfile.PETROL_DCT,now);
+                ImageIO.write(img,"png",new File(out,"x_floatmode_"+fs[i]+"_"+(code==3?"eco":code==1?"sport":"normal")+".png"));}
+            Theme.show(null);Theme.modeThemeOn=false;
             if(ColdRpm.shown>0){int c0=FloatPanel.cells[0];FloatPanel.cells[0]=0;   // 냉간 한계 (PREVIEW_CTEMP): rpm as the first cell, on every shape that has bars or dials
                 for(int i=0;i<FG.length;i++){int sh=FG[i],n=FloatPanel.fitCount(sh,4),sz=1;if(sh==FloatPanel.MUSIC||sh==FloatPanel.LYRICS)continue;FloatPanel.shape=sh;FloatPanel.count=n;
                     BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);

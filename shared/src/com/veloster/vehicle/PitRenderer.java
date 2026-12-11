@@ -517,6 +517,7 @@ public final class PitRenderer {
         if(cat==SettingsLayout.SPICK)text(c,UiText.t(SPICK_TITLES[Math.min(SPICK_TITLES.length-1,SettingsLayout.spick)]),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
         else if(pickSlot>=0)text(c,ClusterPicker.MODE_NAMES[pickSlot]+" "+UiText.t("모드 화면"),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
         boolean paneScroll=SettingsLayout.rowScroll(cat);float paneSc=paneScroll?settingsScroll:0;   // the 사운드 pane scrolls: its rows overflow the pane
+        if(cat==SettingsLayout.THEME)drawThemeBar(c);
         if(paneScroll){c.save();c.clipRect(SettingsLayout.PANE_L-6,SettingsLayout.TOP,800,SettingsLayout.BOTTOM);}
         for(int p=0;p<SettingsLayout.count(cat);p++){   // p: the place, i: the row (엔진 사운드 maps them, SettingsLayout.row)
             int i=SettingsLayout.row(cat,p);float l=SettingsLayout.left(cat,p),t=SettingsLayout.top(cat,p)-paneSc;
@@ -524,7 +525,7 @@ public final class PitRenderer {
             String name,sub=null,value=null;boolean sel=false,dim=false,danger=false,info=false,noSw=false;int swatch=0,swatchBg=0xff000000,sw=-1,segSel=0;String[] seg=null;   // sw: a switch (0 끔, 1 켬); seg: short choices side by side   // danger: a wipe (red name); info: not a button (the 진단 status line)
             switch(cat){
                 case SettingsLayout.SCREENS:dim=(hidden&(1L<<i))!=0;name=ClusterPicker.NAMES[i];sub=dim?"미사용":"사용";break;
-                case SettingsLayout.THEME:{Theme th=Theme.of(Theme.IDS[i]);sel=th==Theme.current();name=SettingsLayout.THEME_NAMES[i];swatch=th.accent;   // no code line (RD, WN): the name and the swatch
+                case SettingsLayout.THEME:{Theme th=Theme.of(Theme.IDS[i]);sel=th==(Theme.modeThemeOn?Theme.tab(themeTab):Theme.chosen());name=SettingsLayout.THEME_NAMES[i];swatch=th.accent;   // no code line (RD, WN): the name and the swatch
                     swatchBg=th.map(0xff101315);break;}
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){name="8비트 화면 하늘";sub="자동: 와이퍼·외기온·낮 전조등";value=Weather.skyLabel();break;}
@@ -1362,6 +1363,22 @@ public final class PitRenderer {
         paint.setColor(T(lit?BLUE:0xff1d2326));c.drawRoundRect(rr,h/2,h/2,paint);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(T(lit?BLUE:LINE));c.drawRoundRect(rr,h/2,h/2,paint);paint.setStyle(Paint.Style.FILL);
         paint.setColor(T(lit?DARK_INK:dim?0xff3a4246:on?BLUE:MUTED));c.drawCircle(on?r-h/2:l+h/2,cy,h/2-4,paint);
+    }
+    /** 테마 pane with 주행 모드 따라가기 on (VehicleDash): the mode whose theme the tiles pick (0 ECO, 1 NORMAL, 2 SPORT). */
+    public int themeTab=1;
+    private static final String[] THEME_TABS={"ECO","NORMAL","SPORT"};
+    /** The 주행 모드 따라가기 row over the theme tiles: the switch, then a cell per mode with its theme's swatch. */
+    private void drawThemeBar(Canvas c){
+        boolean on=Theme.modeThemeOn;float l=SettingsLayout.PANE_L,t=SettingsLayout.TOP,h=SettingsLayout.THEME_BAR_H-SettingsLayout.GAP,cy=t+h/2,sl=SettingsLayout.segL(3,0);
+        box(c,l,t,SettingsLayout.PANE_R,t+h,0xff101315);
+        text(c,UiText.t("주행 모드 따라가기"),l+16,cy+7,18,WHITE,true);
+        drawSwitch(c,sl-14,cy,on,false);
+        float sh=SettingsLayout.SEG_H,st=cy-sh/2,w=SettingsLayout.SEG_W-4;
+        for(int k=0;k<3;k++){float x=SettingsLayout.segL(3,k);boolean pick=on&&k==themeTab;Theme th=Theme.tab(k);
+            panel(c,x,st,w,sh,pick?0xff233b46:0xff0d1012,pick?BLUE:LINE);
+            paint.setColor(on?th.accent:0xff3a4246);c.drawRect(x+7,cy-6,x+19,cy+6,paint);   // the real colour, not remapped
+            paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(13);float m=NumText.width(THEME_TABS[k],paint),room=w-30;
+            text(c,THEME_TABS[k],x+24,cy+5,m>room?13*room/m:13,!on?MUTED:pick?BLUE:0xffc8d3d8,true);}
     }
     /** Short choices side by side (SettingsLayout.segL), the chosen one framed. */
     private void drawSeg(Canvas c,String[] names,int pick,float cy,boolean dim){

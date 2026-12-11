@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1211k] 2026-12-11
+주행 모드 따라가기: ECO · SPORT마다 테마 | Follow drive mode: a theme for ECO and SPORT
+설정 → 테마 맨 위 줄, 기본 끔 | Settings → Theme, top row, off by default
+계기판 · 플로팅 색이 0.5초에 부드럽게 | Dashboard and floating colours fade in 0.5 s
+기본 짝: ECO 에메랄드 · SPORT 레드 | Suggested: ECO emerald, SPORT red
+
 [car test-1211j] 2026-12-11
 앱 꺼짐 · 멈춤 기록 보관 (최근 5개) | App crash and freeze records kept (last 5)
 폰 연결 때 폰으로 넘김, 위치 · 주소 없음 | Handed to the phone on connecting, no place or address
@@ -247,6 +253,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.87] 2026-12-11
+차 주행 모드 따라 테마 바뀜 (차량 설정 따르기) | Theme follows the car's drive mode (follow car)
+차 화면 설정에 주행 모드 따라가기 · ECO · SPORT 테마 | Car screen settings: follow drive mode, ECO and SPORT themes
 
 [phone 0.86] 2026-12-11
 차 오류 기록 받기, 설정에 건수 | Car error records received, count in settings

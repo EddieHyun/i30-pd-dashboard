@@ -42,6 +42,14 @@ public final class VehicleDash extends View implements Runnable {
     private boolean picker,editing;
     /** Options: accent colour follows the drive mode; SPORT/ECO open their screen (ClusterPicker.onMode). */
     private static volatile boolean modeColor;private boolean modeScreen;
+    /** 테마 pane with 주행 모드 따라가기 on: the mode being picked (0 ECO, 1 NORMAL = the chosen theme, 2 SPORT), shown while the
+     *  pane is open (themePreview, so the pick is seen whatever mode the car is in). */
+    private int themeTab=1;private static volatile Theme themePreview;
+    /** 모드 테마 (owner 12-11): the switch and the ECO / SPORT themes. */
+    static void modeThemeLoad(SharedPreferences p){
+        try{Theme.modeThemeOn=p.getBoolean("mode_theme",false);Theme.ecoTheme=p.getString("mode_theme_eco",Theme.ECO_DEFAULT);Theme.sportTheme=p.getString("mode_theme_sport",Theme.SPORT_DEFAULT);}
+        catch(ClassCastException e){Theme.modeThemeOn=false;}
+    }
     /** GPS speed calibration (설정 → 진단): learned all the time, applied to the shown speed and the runs only when on. */
     private static long speedCalSavedAt;private static int speedCalSavedN=-1;   // the 과속 차임 and the speed calibration are CarEngine's
     private int lastMode=-1,modeBack=-1;
@@ -122,7 +130,7 @@ public final class VehicleDash extends View implements Runnable {
         float to=Math.max(0,Math.min(SettingsLayout.maxScreenScroll(),settingsScroll+d));if(to!=settingsScroll){settingsScroll=to;invalidate();}   // at either end: nothing to redraw
         postDelayed(this,30);}};
     /** Closes settings (완료, 돌아가기, the back key). Every choice is already saved. */
-    private void closeSettingsNow(){RevPreview.held=false;picker=false;editing=false;pickSlot=-1;SettingsLayout.spick=-1;renderer.devOpen=false;floatEdit=-1;gripRow=-1;dragRow=-1;sliderDrag=-1;removeCallbacks(dragTick);fontDrop();invalidate();}
+    private void closeSettingsNow(){themePreview=null;RevPreview.held=false;picker=false;editing=false;pickSlot=-1;SettingsLayout.spick=-1;renderer.devOpen=false;floatEdit=-1;gripRow=-1;dragRow=-1;sliderDrag=-1;removeCallbacks(dragTick);fontDrop();invalidate();}
     // ---- 글꼴 (FontManager, from reikop/veloster-n-dashboard): read when the pane shows, applied as root off the UI thread ----
     private FontManager fontManager;private FontManager.Snapshot fontSnap;private int fontPick=-1,fontTop;
     /** fontBusy: a scan or an apply is running; fontTried: this opening of the pane scanned once (a failed scan waits for 새로고침). */
@@ -446,7 +454,7 @@ public final class VehicleDash extends View implements Runnable {
         try{Weather.selectSky(a.getSharedPreferences("pit_vehicle_ui",0).getString("sky_8bit","auto"));}
         catch(ClassCastException e){Weather.selectSky("auto");}
         wxLoad(a.getSharedPreferences("pit_vehicle_ui",0));
-        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=SettingsLayout.NAVI_ON&&p.getBoolean("tbt_band",true);RaceRenderer.powerLine=SettingsLayout.POWER_ON&&p.getBoolean("power_line",false);PowerBand.onBars=SettingsLayout.POWER_ON&&p.getBoolean("power_bars",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);PitRenderer.headerLogoN=p.getBoolean("header_logo_n",false);speedCalLoad(p);modeScreen=p.getBoolean("mode_screen",false);
+        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);modeColor=p.getBoolean("mode_color",false);PitRenderer.tbtBand=SettingsLayout.NAVI_ON&&p.getBoolean("tbt_band",true);RaceRenderer.powerLine=SettingsLayout.POWER_ON&&p.getBoolean("power_line",false);PowerBand.onBars=SettingsLayout.POWER_ON&&p.getBoolean("power_bars",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);PitRenderer.headerLogoN=p.getBoolean("header_logo_n",false);speedCalLoad(p);modeScreen=p.getBoolean("mode_screen",false);modeThemeLoad(p);
             naviOsd=SettingsLayout.NAVI_ON&&p.getBoolean("navi_osd",false);naviHud=SettingsLayout.NAVI_ON&&p.getBoolean("navi_hud",false);naviMini=p.getBoolean("navi_mini",true);naviSafety=p.getBoolean("navi_safety",true);naviAlpha=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHAS.length-1,p.getInt("navi_alpha",0)));
             for(int k=0;k<modeTargets.length;k++)modeTargets[k]=ClusterPicker.validTarget(p.getInt("mode_screen_"+ClusterPicker.MODE_NAMES[k].toLowerCase(java.util.Locale.US),ClusterPicker.MODE_DEFAULT[k]));}
         catch(ClassCastException e){/* Both options off for an incompatible saved value. */}
@@ -673,7 +681,7 @@ public final class VehicleDash extends View implements Runnable {
     private void applySynced(){
         SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);
         try{Theme.select(p.getString("theme","n"));CarPaint.select(p.getString("car_paint","blue"));Weather.selectSky(p.getString("sky_8bit","auto"));
-            modeColor=p.getBoolean("mode_color",false);PitRenderer.headerLogo=p.getBoolean("header_logo",false);wxLoad(p);
+            modeColor=p.getBoolean("mode_color",false);modeThemeLoad(p);PitRenderer.headerLogo=p.getBoolean("header_logo",false);wxLoad(p);
             Telemetry.setTorqueUnit(p.getInt("torque_unit",0));RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));renderer.clock12=p.getBoolean("clock_12h",false);
             shiftTarget=p.getInt("shift_target",0);redline=p.getInt("redline",0);VehicleProfile.setRedline(redline);FloatPanel.shiftTarget=shiftTarget;coldLoad(p);
             AnalogCluster.style=p.getInt("analog_look",0);RetroCluster.style=RetroCluster.validStyle(p.getInt("retro_style",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
@@ -963,6 +971,7 @@ public final class VehicleDash extends View implements Runnable {
             for(int k=0;k<FloatPanel.MAX_CELLS;k++){int v=p.getInt("float_cell_"+k,-1);FloatPanel.cells[k]=FloatPanel.pseudo(v)||v>=0&&v<Telemetry.LABELS.length?v:-1;int g=p.getInt("float_graph_"+k,0);FloatPanel.graphs[k]=g>=0&&g<FloatPanel.GRAPH_NAMES.length?g:0;}}
         catch(ClassCastException e){FloatPanel.shape=FloatPanel.OFF;}
         try{modeColor=p.getBoolean("mode_color",false);}catch(ClassCastException e){modeColor=false;}   // 모드 색 on the floating window too (modeLook)
+        modeThemeLoad(p);   // and 모드 테마
         try{MusicCluster.lyricSize=LyricLayout.clean(p.getInt("lyric_size",1));}catch(ClassCastException e){MusicCluster.lyricSize=1;}   // 음악 화면 가사 글씨: here, so a phone edit (startIfOn) puts it in place too
         try{AlbumColor.on=p.getInt("lyric_color",0)!=1;}catch(ClassCastException e){AlbumColor.on=true;}   // 음악 화면 색 (음악 화면 and the floating 가사, not the lyrics): 0 앨범 아트, 1 테마
         FloatPanel.keepWayBack();
@@ -1376,6 +1385,7 @@ public final class VehicleDash extends View implements Runnable {
         renderer.setPage(page);
         renderer.setSpeedCal(CarEngine.speedCalOn,CarEngine.speedCal.ratio(),CarEngine.speedCal.samples());
         Telemetry.Sample ms=DATA.sample(Telemetry.DRIVE_MODE,now);int mode=ms.valid?(int)ms.value:-1;
+        themePreview=picker&&editing&&settingsCat==SettingsLayout.THEME&&pickSlot<0&&Theme.modeThemeOn?Theme.tab(themeTab):null;
         if(!fadeCapture)modeLook(ms);
         if(mode!=lastMode){
             if(modeScreen&&!picker){int[] st=ClusterPicker.onMode(lastMode,mode,screen,modeBack,hidden,modeTargets);modeBack=st[1];if(st[0]!=screen){screen=st[0];showCluster();}}
@@ -1402,7 +1412,7 @@ public final class VehicleDash extends View implements Runnable {
     private final Crossfade fade=new Crossfade();private boolean fadeCapture;
     private final Crossfade.Old fadeOld=new Crossfade.Old(){public void draw(Canvas bc){fadeCapture=true;try{onDraw(bc);}finally{fadeCapture=false;}}};
     /** 모드 색: the drive mode's accent over the theme, from the one sample (the dashboard's frame, the floating window's tick). */
-    public static void modeLook(Telemetry.Sample s){Theme.mode(modeColor&&s!=null&&s.valid?(int)s.value:-1);}
+    public static void modeLook(Telemetry.Sample s){int m=s!=null&&s.valid?(int)s.value:-1;Theme.mode(modeColor?m:-1);Theme p=themePreview;Theme.show(p!=null?p:Theme.forMode(m));}   // 모드 테마: the mode's theme (Crossfade fades it in)
     public static void modeLook(Telemetry.Sample[] q){modeLook(q!=null&&q.length>Telemetry.DRIVE_MODE?q[Telemetry.DRIVE_MODE]:null);}
     private void requestMedia(final int command){
         if(blocked||!mediaPending.compareAndSet(false,true))return;
@@ -1684,6 +1694,10 @@ public final class VehicleDash extends View implements Runnable {
             }
             if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){floatTap(x,y);invalidate();return true;}
             if(settingsCat==SettingsLayout.FONT&&pickSlot<0){int t=SettingsLayout.fontHit(x,y);if(t>=0&&t==SettingsLayout.fontHit(downX,downY))fontAction(t);invalidate();return true;}
+            if(settingsCat==SettingsLayout.THEME&&pickSlot<0&&SettingsLayout.themeBar(y)){   // 주행 모드 따라가기: a mode cell picks it (and turns it on), the rest of the row is the switch
+                if(!SettingsLayout.themeBar(downY))return true;int sg=segTap(x,3);
+                if(sg>=0){themeTab=sg;Theme.modeThemeOn=true;}else{Theme.modeThemeOn=!Theme.modeThemeOn;if(!Theme.modeThemeOn)themeTab=1;}
+                activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("mode_theme",Theme.modeThemeOn).apply();renderer.themeTab=themeTab;invalidate();return true;}
             int pane=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat;float paneSc=SettingsLayout.rowScroll(pane)?settingsScroll:0;
             int i=SettingsLayout.item(pane,x,y,paneSc);
             if(i<0||i!=SettingsLayout.item(pane,downX,downY,paneSc))return true;
@@ -1710,7 +1724,10 @@ public final class VehicleDash extends View implements Runnable {
             }
             else switch(settingsCat){
                 case SettingsLayout.SCREENS:hidden=ClusterPicker.toggle(hidden,i);showCluster();break;
-                case SettingsLayout.THEME:Theme.select(Theme.IDS[i]);e.putString("theme",Theme.current().id);break;
+                case SettingsLayout.THEME:   // 주행 모드 따라가기: ECO / SPORT tabs pick that mode's theme, NORMAL the theme itself
+                    if(Theme.modeThemeOn&&themeTab==0){Theme.ecoTheme=Theme.IDS[i];e.putString("mode_theme_eco",Theme.ecoTheme);break;}
+                    if(Theme.modeThemeOn&&themeTab==2){Theme.sportTheme=Theme.IDS[i];e.putString("mode_theme_sport",Theme.sportTheme);break;}
+                    Theme.select(Theme.IDS[i]);e.putString("theme",Theme.chosen().id);break;
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){Weather.nextSky();e.putString("sky_8bit",Weather.skyId());break;}   // the sky tile cycles 자동 -> 맑음 -> 흐림
                     if(i>CarPaint.IDS.length){plateDialog(activity,i==SettingsLayout.PAINT_WIDE_PLATE,new Runnable(){public void run(){invalidate();}});break;}   // the two plate rows

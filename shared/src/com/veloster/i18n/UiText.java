@@ -210,6 +210,7 @@ public final class UiText {
         EN.put("DiPlay 연결 먼저 종료 · 시험 AP 끄고 백업한 AP·Wi-Fi 복원","Close DiPlay first · test AP off, backed-up AP and Wi-Fi restored");
         EN.put("DiPlay와 iPhone에 입력","Enter in DiPlay and iPhone");
         EN.put("ECO 초록 · SPORT 주황","ECO green · SPORT orange");
+        EN.put("ECO 테마","ECO theme");
         EN.put("EGR 센서 회로 낮음","EGR sensor circuit low");
         EN.put("EGR 센서 회로 높음","EGR sensor circuit high");
         EN.put("EGR 유량 과다","EGR flow too high");
@@ -262,6 +263,7 @@ public final class UiText {
         EN.put("SHIFT 경고 · 빨간 구간","SHIFT warning · red zone");
         EN.put("SHIFT 경고 · 빨간 구간 · 이름을 누르면 기본값","SHIFT warnings · red zones · tap the name for the default");
         EN.put("SOC","SOC");
+        EN.put("SPORT 테마","SPORT theme");
         EN.put("TCS/ESC 끄기 스위치 이상","TCS/ESC off switch malfunction");
         EN.put("USB 디버깅","USB debugging");
         EN.put("USB 디버깅 ","USB debugging ");
@@ -2294,6 +2296,7 @@ public final class UiText {
         EN.put("주행 기록","Drive records");
         EN.put("주행 리포트","Drive report");
         EN.put("주행 모드","Drive mode");
+        EN.put("주행 모드 따라가기","Follow drive mode");
         EN.put("주행 모드 색","Drive mode colour");
         EN.put("주행 시간","Trip time");
         EN.put("주행 요약","Trip summary");

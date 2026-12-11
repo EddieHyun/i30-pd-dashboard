@@ -77,7 +77,18 @@ public final class Theme {
         new Theme("neon","NE",SHAPE_CUT,1,false,false,0xffff3b30,0xff000000,new int[]{0x07020f,0x0c0518,0x130a24,0x3a2160,0x24153d,0xf2f6ff,0x9a88bd,0x19f0ff,0x0a2c3c,0xff2bd6}),
         new Theme("sage","SG",SHAPE_CUT,1,false,false,0xffff3b30,0xff000000,new int[]{0x000000,0x040605,0x0a0d0b,0x2a332d,0x18201b,0xf0f5f1,0x8b978f,0x9dbfa6,0x18281e,0xd9b36a}),
     };
-    private static volatile Theme current=ALL[0];
+    private static volatile Theme current=ALL[0],shown;
+    /** 모드 테마 (owner 12-11): ECO and SPORT each in a theme of their own while on, NORMAL (and no mode yet) in the chosen
+     *  theme. Off = as before. The suggested pair: emerald (green, like ECO) and red. */
+    public static final String ECO_DEFAULT="emerald",SPORT_DEFAULT="red";
+    public static volatile boolean modeThemeOn;public static volatile String ecoTheme=ECO_DEFAULT,sportTheme=SPORT_DEFAULT;
+    /** The theme for a CLU13 mode code (1 SPORT, 3 ECO) while 모드 테마 is on, else null (the chosen theme). */
+    public static Theme forMode(int code){return !modeThemeOn?null:code==3?byId(ecoTheme):code==1?byId(sportTheme):null;}
+    /** Settings' 테마 pane tab (0 ECO, 1 NORMAL = the chosen theme, 2 SPORT): the theme its tiles pick. */
+    public static Theme tab(int k){return k==0?byId(ecoTheme):k==2?byId(sportTheme):current;}
+    /** Shown over the chosen theme (forMode, or settings' preview of the mode being picked); null = the chosen one. */
+    public static void show(Theme t){shown=t;}
+    public static Theme shown(){return shown;}
     /** Drive-mode accent (option): ECO green, SPORT red-orange over any theme's accent; 0 = the theme's own. */
     private static final int ECO_ACCENT=0x6fe39a,ECO_DIM=0x103a22,SPORT_ACCENT=0xff5a36,SPORT_DIM=0x3a160c;
     private static volatile int modeAccent,modeDim,modeCode=-1;
@@ -88,7 +99,10 @@ public final class Theme {
     public static int modeCode(){return modeCode;}
     public static void mode(int code){modeCode=code;modeAccent=code==3?ECO_ACCENT:code==1?SPORT_ACCENT:0;modeDim=code==3?ECO_DIM:code==1?SPORT_DIM:0;}
 
-    public static Theme current(){return current;}
+    /** The theme everything draws in: the drive mode's (show) or the chosen one. */
+    public static Theme current(){Theme s=shown;return s!=null?s:current;}
+    /** The theme picked in settings (saved as "theme"), whatever the drive mode shows. */
+    public static Theme chosen(){return current;}
     /** Unknown or null ids fall back to N (a corrupt saved preference must still open). */
     public static void select(String id){current=byId(id);}
     public static String next(String id){
