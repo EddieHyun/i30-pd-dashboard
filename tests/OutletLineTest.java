@@ -22,6 +22,11 @@ public final class OutletLineTest {
         }
         Telemetry.speedScale=1;Telemetry.setTorqueUnit(0);
         check(states==400,"every state compared");
+        {   // 대기 단 from a phone: a "gears on" the reader still had buffered after the writer ended must not leave 01A5 asked every second
+            int was=ObdSchedule.phonesShowing();CarOutlet.Client gone=new CarOutlet.Client();
+            CarOutlet.command("{\"cmd\":\"gears\",\"on\":true}",gone);check(ObdSchedule.phonesShowing()==was+1,"gears on counts the phone");
+            synchronized(gone){gone.gone=true;if(gone.gears){gone.gears=false;ObdSchedule.phoneGears(false);}}   // CarOutlet.stream's finally
+            CarOutlet.command("{\"cmd\":\"gears\",\"on\":true}",gone);check(ObdSchedule.phonesShowing()==was,"a late gears on after the connection ended counts nothing: "+ObdSchedule.phonesShowing());}
         System.out.println("PASS: OutletLineTest ("+states+" states)");
     }
 }
