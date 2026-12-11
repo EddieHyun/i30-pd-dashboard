@@ -42,6 +42,8 @@ public final class ModeKey extends BroadcastReceiver {
     }
     private static SharedPreferences prefs(Context context){return context.getSharedPreferences("mode_key",Context.MODE_PRIVATE);}
     static boolean on(Context context){return prefs(context).getBoolean("on",false);}
+    /** On and not blocked by the stock MODE list (read only when on): what 돌아갈 길 counts. */
+    static boolean works(Context context){boolean on=on(context);return QuickEntryPolicy.modeWorks(on,on?list(context):null);}
     /** MODE 길게 → 내 앱 (a second switch, default off, only with the first on): a held MODE opens My Apps instead. */
     static boolean hold(Context context){return prefs(context).getBoolean("hold",false);}
     static void hold(Context context,boolean on){prefs(context).edit().putBoolean("hold",on).commit();}
