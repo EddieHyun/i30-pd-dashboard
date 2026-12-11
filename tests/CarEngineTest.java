@@ -57,6 +57,21 @@ public final class CarEngineTest {
          check(ticks>=735&&ticks<=742,"about 740 ticks a minute, one per block ("+ticks+")");
          check(vd.contains("PACE.ticked(now);CarEngine.tick(DATA,now,shiftTarget);")&&vd.contains("if(PACE.fallbackDue(now))engineTick();")
              &&read("apps/dashboard/src/com/veloster/dashboard/HscanDataClient.java").contains("if (delivered) VehicleDash.hscanArrived();"),"wired: the block asks, the engine thread ticks, the fallback goes on");}
+        // 2026-12-12 (ENGINE_UI_RULES 2-3): hscan stops with the engine on: speed / rpm go "—" after 2.5 s, and the chime and the
+        // shift beep stop judging on the old values; a slow value (coolant) keeps its minute
+        {Telemetry h=new Telemetry();com.veloster.vehicle.SpeedChime.kmh=100;long t0=t+100000;int top=ShiftGuide.target(0,h.profile());
+         h.tm(2,90,true,t0);
+         for(int i=0;i<10;i++){t0+=81;h.tm(7,130,true,t0);h.tm(0,top+300,true,t0);h.tm(8,3,true,t0);CarEngine.step(h,t0,0,0,ClusterPicker.OVERVIEW,new int[]{-1,-1,-1});}
+         check(CarEngine.chimeDue,"over 100 km/h: the chime is due");
+         long cut=t0;boolean rang=false;
+         for(long now=cut+100;now<=cut+3000;now+=100){CarEngine.step(h,now,0,0,ClusterPicker.OVERVIEW,new int[]{-1,-1,-1});if(now>=cut+Telemetry.FAST_STALE_MS)rang|=CarEngine.chimeDue||CarEngine.beep;}
+         Telemetry.Sample sp=h.sample(7,cut+3000),rp=h.sample(0,cut+3000),cool=h.sample(2,cut+3000);
+         check(!sp.valid&&sp.stale&&!rp.valid&&rp.stale,"3 s without hscan: speed and rpm read stale (shown —)");
+         check(h.sample(7,cut+2400).valid,"a 2.4 s gap still shows the last speed");
+         check(!rang,"no chime or shift beep on the stale values");
+         check(cool.valid&&!cool.stale&&!h.sample(2,cut+60000).valid,"coolant keeps STALE_MS (60 s)");
+         check(Telemetry.staleMs(Telemetry.CLUTCH_ODD)==Telemetry.STALE_MS&&Telemetry.staleMs(Telemetry.TORQUE)==Telemetry.FAST_STALE_MS,"OBD values slow, hscan's fast");
+         com.veloster.vehicle.SpeedChime.kmh=0;}
         System.out.println("PASS: CarEngineTest");
     }
     private static String read(String p)throws Exception{return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(p)),"UTF-8");}
