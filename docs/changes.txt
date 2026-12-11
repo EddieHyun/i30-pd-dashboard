@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car v1.33.0] 2026-12-11
+새 화면 36 파워트레인: 부스트 · 변속기 · 단별 RPM | New screen 36 Powertrain: boost, gearbox, rpm per gear
+DCT 대기 단 · 구동 클러치 강조 · 플로팅 변속 칸 | DCT ready gear, driving clutch lit, floating gearbox cells
+주행 모드 따라가기: ECO · SPORT마다 테마 | Follow drive mode: a theme for ECO and SPORT
+상단 바 안내: 회전 · 카메라 한 칩, 냉간 RPM 선 더 | Top bar: turn and camera in one chip, cold rpm line on more
+시동 끄면 주행 요약을 폰으로 · 내 차 낮 배경 · 유온 | Trip summary to the phone, My Car day scenes, oil temp
+
 [car v1.32.1] 2026-12-11
 전체 조망 DCT 잔량 후보 카드 뺌 (다시 확인 중) | Overview: DCT clutch life candidates removed (rechecking)
 
@@ -29,6 +36,13 @@
 내 차: 사이드 미러 · 앞 범퍼 깜빡이 | My Car: mirror and front bar blinkers
 네온 드라이브: 주행 모드 따라 색 · 효과 (원작) | Neon Drive: colors and effects by drive mode (upstream)
 상단 바 탭 겹침 고침 · 내비 패치 안내 · 앱 정보 | Header tab overlap fixed, navi patch guide, About
+
+[phone 0.96] 2026-12-11
+새 화면 파워트레인: 구동 클러치 · 대기 단 | New Powertrain page: driving clutch, ready gear
+시동 끄면 차의 주행 요약 카드 | Trip summary card from the car at engine off
+차의 주행 모드 테마 따라가기 · 냉간 RPM 선 | Follows the car's drive mode theme, cold rpm line
+내 차 낮 배경 · 업데이트 화면에 차 앱 아이콘 | My Car day scenes, car app icon on the update screen
+유온 표기 정리 ("후보" 없앰) | Oil temp label settled ("candidate" gone)
 
 [phone 0.74] 2026-12-11
 페이지 → 사용 화면, 다른 화면 → 미사용 | Pages → In use, other screens → Unused
