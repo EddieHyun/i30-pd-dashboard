@@ -55,7 +55,11 @@ public final class UsbUpdateActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (state != RUN) open(i); }
 
     private void open(Intent i) {
-        if (i != null && i.getBooleanExtra(EXTRA_DONE, false) && loadRows()) { state = DONE; render(); return; }
+        if (i != null && i.getBooleanExtra(EXTRA_DONE, false) && loadRows()) {
+            state = allDone(step) ? DONE : FAIL;   // a row still on WAIT: its build is not the one installed (12-12: it used to say 완료)
+            if (state == FAIL) { note = t("일부 설치 안 됨 · 다시 확인"); detail = ""; }
+            render(); return;
+        }
         scan(i == null ? null : i.getStringExtra(EXTRA_ROOT));
     }
 
@@ -164,7 +168,7 @@ public final class UsbUpdateActivity extends Activity {
         TextView was = Look.label(this, from[i], 22, Look.MUT, false), arrow = Look.label(this, "  →  ", 22, Look.MUT, false), now = Look.label(this, to[i], 24, done ? Look.ON : Look.TXT, true);
         was.setSingleLine(true); now.setSingleLine(true);
         r.addView(was); r.addView(arrow); r.addView(now, new LinearLayout.LayoutParams(0, -2, 1));
-        String s = step[i] == UsbInstaller.COPY ? t("확인 중…") : step[i] == UsbInstaller.INSTALL ? t("설치 중…") : done ? t("완료") : state == RUN ? t("대기") : "";
+        String s = step[i] == UsbInstaller.COPY ? t("확인 중…") : step[i] == UsbInstaller.INSTALL ? t("설치 중…") : done ? t("완료") : state == RUN ? t("대기") : state == FAIL && step[i] == UsbInstaller.WAIT ? t("설치 안 됨") : "";
         TextView mark = Look.label(this, s, 20, done ? Look.ON : step[i] == UsbInstaller.WAIT ? Look.MUT : Look.TXT, done);
         mark.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         r.addView(mark, new LinearLayout.LayoutParams(140, -2));
@@ -274,6 +278,8 @@ public final class UsbUpdateActivity extends Activity {
     }
 
     /** The rows of the install that replaced My Apps, each marked done when its build is the one installed now. */
+    static boolean allDone(int[] steps) { for (int s : steps) if (s != UsbInstaller.OK) return false; return true; }
+
     private boolean loadRows() {
         String saved = prefs().getString(ROWS, null);
         prefs().edit().remove(ROWS).apply();
