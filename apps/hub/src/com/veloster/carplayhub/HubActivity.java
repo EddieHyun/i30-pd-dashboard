@@ -233,20 +233,21 @@ public final class HubActivity extends Activity {
         int mode=QuickEntryService.mode(this);
         settingRow(right,UiText.t("바로가기 버튼"),QuickEntryService.status(this),mode!=QuickEntryPolicy.OFF,new Runnable(){public void run(){quickEntry();}});
         final boolean hod=QuickEntryService.hideOnDash(this),button=mode==QuickEntryPolicy.FLOATING;   // only the edge button can step aside
-        settingRow(right,UiText.t("계기판에서 숨김"),UiText.t(!button?"바로가기 버튼 필요":hod?"켬":"끔"),hod&&button,new Runnable(){public void run(){hideOnDash();}});
+        // a row whose switch it depends on is off: the tap says so instead of flipping a value the row does not show
+        settingRow(right,UiText.t("계기판에서 숨김"),UiText.t(!button?"바로가기 버튼 필요":hod?"켬":"끔"),hod&&button,new Runnable(){public void run(){if(button)hideOnDash();else fail(UiText.t("바로가기 버튼 필요"));}});
         String star=StarKey.status(this);
         final boolean starOn=!star.equals(UiText.t("꺼짐"))&&!star.equals(UiText.t("확인 불가")),starToggle=StarKey.toggle(this);
         settingRow(right,UiText.t("☆ 버튼 → 계기판"),star,starOn,new Runnable(){public void run(){starKey();}});
         // ☆ toggle: with the dashboard on screen ☆ does the stock function it had before; one tap, like 계기판에서 숨김
         settingRow(right,UiText.t("계기판에서는 ☆ 원래 기능"),UiText.t(!starOn?"☆ 버튼 → 계기판 필요":!starToggle?"끔":StarKey.lendable(this)?"켬":"켬 (☆ 원래 기능 없음)"),starOn&&starToggle,
-            new Runnable(){public void run(){StarKey.toggle(HubActivity.this,!StarKey.toggle(HubActivity.this));render();}});
+            new Runnable(){public void run(){if(!starOn){fail(UiText.t("☆ 버튼 → 계기판 필요"));return;}StarKey.toggle(HubActivity.this,!StarKey.toggle(HubActivity.this));render();}});
         // MODE (steering wheel) goes between the dashboard and one picked app; needs the stock MODE list empty (read here, shown in the row)
         final boolean modeOn=ModeKey.on(this);final int[] modeList=modeOn?ModeKey.list(this):null;
         settingRow(right,UiText.t("MODE 버튼 → 계기판"),ModeKey.status(this,modeOn,modeList),modeOn&&!QuickEntryPolicy.modeListBlocks(modeList),new Runnable(){public void run(){modeKey();}});
         // a held MODE opens My Apps instead; one tap, like 계기판에서는 ☆ 원래 기능
         final boolean modeHold=ModeKey.hold(this);
         settingRow(right,UiText.t("MODE 길게 → 내 앱"),UiText.t(!modeOn?"MODE 버튼 → 계기판 필요":modeHold?"켬":"끔"),modeOn&&modeHold,
-            new Runnable(){public void run(){ModeKey.hold(HubActivity.this,!ModeKey.hold(HubActivity.this));render();}});
+            new Runnable(){public void run(){if(!modeOn){fail(UiText.t("MODE 버튼 → 계기판 필요"));return;}ModeKey.hold(HubActivity.this,!ModeKey.hold(HubActivity.this));render();}});
         TextView help=label(UiText.t("가장자리 작은 버튼 · 짧게 = 계기판, 길게 = 내 앱 · 부팅 뒤에도 표시\n순정 홈에 없는 앱이라 처음엔 켜 두기"),14,MUT,false);
         help.setLineSpacing(6,1);help.setPadding(18,14,18,14);help.setBackgroundDrawable(shape(0,LINE,12));
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=12;right.addView(help,hp);
