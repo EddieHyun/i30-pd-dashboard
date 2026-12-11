@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1211n] 2026-12-11
+플로팅 새 칸: 대기 단 · 클러치 슬립 (DCT) | Floating cells: ready gear, clutch slip (DCT)
+올림·내림 단 RPM 한 칸, 수동은 레브 매칭 칸도 | Rpm one gear up · down, rev match on a manual
+칸 고르기 → 변속·구동 묶음 끝, 없는 값은 안 보임 | Cell picker → Transmission group, only what the car has
+
 [car test-1211m] 2026-12-11
 폰에서 문제 신고를 보내면 차의 오류 기록도 삭제 | Car crash records cleared once the phone report goes
 
