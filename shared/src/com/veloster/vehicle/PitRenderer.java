@@ -733,7 +733,7 @@ public final class PitRenderer {
     }
     private String floatValue(int sig){
         if(FloatPanel.quad(sig))return samples==null?"—":FloatPanel.inline(samples,sig);
-        if(FloatPanel.calc(sig)){float v=FloatPanel.value(samples,sig);return Float.isNaN(v)?"—":FloatPanel.valText(samples,sig,v)+" "+FloatPanel.unit(sig);}   // 계산 값: the trip, the last corner / 0-100
+        if(FloatPanel.calc(sig)||FloatPanel.train(sig)){float v=FloatPanel.value(samples,sig);return Float.isNaN(v)?"—":FloatPanel.valText(samples,sig,v)+" "+FloatPanel.unit(sig);}   // 계산 값: the trip, the last corner / 0-100
         if(sig==FloatPanel.WX)return Wx.temp.isEmpty()?"—":UiText.t(Wx.name)+" "+Wx.temp;
         if(samples==null||sig<0||sig>=samples.length||samples[sig]==null||!samples[sig].valid)return "—";
         String u=Telemetry.UNITS[sig];return Tiles.text(sig,samples[sig].value)+(u==null||u.isEmpty()?"":" "+u);

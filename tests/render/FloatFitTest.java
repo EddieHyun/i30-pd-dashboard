@@ -36,9 +36,9 @@ public final class FloatFitTest {
         for(int w=0;w<4;w++)q[Telemetry.TIRE_TEMP_FL+w]=new Telemetry.Sample(Float.NaN,false,false,false,false,0);   // the pressures alone: their numbers are the cell's
         Canvas.textHook=FloatFitTest::hook;FloatPanel.skin=0;FloatPanel.glideOn=false;
         int n0=0;
-        try{for(int pass=0;pass<3;pass++){quads=pass==1;boolean calc=pass==2;   // 2: the 계산 값 (owner 12-10), at their example values, economy in L/100km (the longest unit)
-            Telemetry.Sample[] qq=calc?FloatPanel.example():q;EcoCluster.l100=calc;
-            for(int i=0;i<FloatPanel.MAX_CELLS;i++)FloatPanel.cells[i]=calc?FloatSettings.CALC[i%FloatSettings.CALC.length]:quads?FloatPanel.QUAD_P:-1;
+        try{for(int pass=0;pass<4;pass++){quads=pass==1;boolean calc=pass==2,train=pass==3;   // 3: the 파워트레인 칸 (12-11) at their example values (올림·내림 2400·5050 rpm), then boost (레브 매칭 is a 6MT's; 자동 would bring the example's DCT 클러치 138·138, too wide on the 8-bit font's narrowest slots since that cell came)   // 2: the 계산 값 (owner 12-10), at their example values, economy in L/100km (the longest unit)
+            Telemetry.Sample[] qq=calc||train?FloatPanel.example():q;EcoCluster.l100=calc;
+            for(int i=0;i<FloatPanel.MAX_CELLS;i++)FloatPanel.cells[i]=train?(i<3?FloatPanel.TRAIN[i]:Telemetry.BOOST):calc?FloatSettings.CALC[i%FloatSettings.CALC.length]:quads?FloatPanel.QUAD_P:-1;
             for(int sh:FloatPanel.FORMS)for(int sk=0;sk<FloatPanel.skinCount();sk++)for(int n:FloatPanel.counts(sh))for(int size=0;size<FloatPanel.SIZES.length;size++)for(int sc:SCALES)for(int night=0;night<2;night++){
                 if(quads&&sh==FloatPanel.MUSIC)continue;   // 음악 shows plain readings only
                 DayNight.HOLD.night=night==1;FloatPanel.dn=night==1?DayNight.NIGHT:DayNight.DAY;FloatPanel.skinDay=sk;FloatPanel.skinNight=sk;FloatPanel.shape=sh;FloatPanel.count=n;FloatPanel.size=size;FloatPanel.scale=sc;

@@ -760,6 +760,7 @@ public final class UiText {
         EN.put("대구","Daegu");
         EN.put("대기","Waiting");
         EN.put("대기 · 가속 페달 80 %↑로 자동 시작","Waiting · starts by itself at 80 %+ throttle");
+        EN.put("대기 단","Ready gear");
         EN.put("대기 중","Waiting");
         EN.put("대기(1회 감지)","Pending (detected once)");
         EN.put("대기압 센서 범위·성능 이상","Barometric sensor range / performance");
@@ -877,6 +878,7 @@ public final class UiText {
         EN.put("레드라인에서 점화 컷 · 0 %면 끔","Ignition cut at the redline · 0 % = off");
         EN.put("레드존","Redline");
         EN.put("레드존 rpm (0 자동)","Redline rpm (0 auto)");
+        EN.put("레브 매칭","Rev match");
         EN.put("레이스","Race");
         EN.put("레이스 SHIFT ▲ · F1 LED · 이름을 누르면 기본값","Race SHIFT ▲ · F1 LEDs · tap the name for the default");
         EN.put("레이스 버저","Race buzzer");
@@ -1771,6 +1773,7 @@ public final class UiText {
         EN.put("온도","Temperatures");
         EN.put("올릴 자리","Where");
         EN.put("올림 변속 순간 크랙 · 0 %면 끔","A crack as you shift up · 0 % = off");
+        EN.put("올림·내림","Up / down");
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
         EN.put("완료","Done");
@@ -2547,6 +2550,7 @@ public final class UiText {
         EN.put("클러치 미끄러짐 과다","Excessive clutch slip");
         EN.put("클러치 밟고 블립이 그 단의 목표 RPM에 맞을 때","Clutch in, the blip on that gear's target rpm");
         EN.put("클러치 스위치 입력 회로 이상","Clutch switch input circuit");
+        EN.put("클러치 슬립","Clutch slip");
         EN.put("클러치 온도","Clutch temp");
         EN.put("클러치 온도 높음","Clutch hot");
         EN.put("클러치 위치 센서 범위·성능 이상","Clutch position sensor range/performance");
