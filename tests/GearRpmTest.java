@@ -38,6 +38,8 @@ public final class GearRpmTest {
         check(GearRpm.drives(3,3,-400,-30)==2,"a shift: the TCU's closed clutch before the gear number");
         check(GearRpm.drives(3,1,700,700)==1&&GearRpm.drives(N,4,N,N)==2&&GearRpm.drives(4,3,0,0)==1,"both open, both closed or no slip: the gear's parity");
         check(GearRpm.drives(N,0,N,N)==0,"nothing known: plain");
+        check(GearRpm.drives(3,3,700,700,0,4)==2&&GearRpm.drives(3,4,700,700,5,0)==1,"01A5: the gear's shaft empty, the other holds one: that one");
+        check(GearRpm.drives(3,3,700,700,3,4)==1&&GearRpm.drives(N,0,N,N,0,4)==2&&GearRpm.drives(3,5,-1,-400,0,4)==1,"01A5 agrees, no gear number, slips first");
         // the boxes ease over FADE_MS: first frame at once, then 1 / FADE_MS, a long gap at once
         GearRpm.Pick pick=new GearRpm.Pick();pick.step(1,1000);
         check(pick.odd==1&&pick.even==0&&!GearRpm.fading(1000),"the first frame: there at once");

@@ -101,6 +101,8 @@ public final class Frame {
     public static String ping(long t){return "{\"cmd\":\"ping\",\"t\":"+t+"}";}
     public static String taxi(String a){return "{\"cmd\":\"taxi\",\"a\":\""+a+"\"}";}
     public static String rec(boolean on){return "{\"cmd\":\"rec\",\"on\":"+on+"}";}
+    /** This phone shows a 대기 단 (the 파워트레인 screen) or no longer: the car asks the TCU's 01A5 every second meanwhile. */
+    public static String gears(boolean on){return "{\"cmd\":\"gears\",\"on\":"+on+"}";}
     /** Longest line taken (chars): a backup reply is tens of KB; past this a line is skipped whole. */
     public static final int MAX_LINE=1<<20;
     /** A {"x":1,"l":[{..},..]} line's objects. */

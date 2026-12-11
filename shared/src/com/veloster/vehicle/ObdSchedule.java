@@ -72,12 +72,17 @@ public final class ObdSchedule {
     public volatile boolean diesel;
     /** A request's period on this engine. */
     public long period(Poll p){return p.key==Telemetry.DID_TCU_GEARS&&gearsWanted()?FIRST_MS:diesel?p.every:p.petrolEvery;}
-    /** 22 01A5 (the gear each 7DCT shaft has engaged) every FIRST_MS while a 대기 단 is on show (the 파워트레인 screen, the float's
+    /** 22 01A5 (the gear each 7DCT shaft has engaged) right after each 01A4 answer, about every FIRST_MS, while a 대기 단 is on show (the 파워트레인 screen, the float's
      *  대기 단 / 클러치 슬립 cells: they call wantGears each frame), else its own 60 s (owner 12-11). One TCU request more a second
      *  only then, inside BUDGET. Wall clock (ObdLive's). */
     private static volatile long gearsUntil;
     public static void wantGears(){gearsUntil=System.currentTimeMillis()+3000;}
-    static boolean gearsWanted(){return System.currentTimeMillis()<gearsUntil;}
+    static boolean gearsWanted(){return System.currentTimeMillis()<gearsUntil||phones.get()>0;}
+    /** Phones showing a 대기 단 now (CarOutlet command "gears", owner 12-11): each says so when its page changes, and a phone
+     *  whose link drops is let go (CarOutlet.stream). */
+    private static final java.util.concurrent.atomic.AtomicInteger phones=new java.util.concurrent.atomic.AtomicInteger();
+    static void phoneGears(boolean on){if(on)phones.incrementAndGet();else phones.decrementAndGet();}
+    static int phonesShowing(){return phones.get();}
     /** At most this period: the values a gauge shows moving (load 43, the DCT clutch 01A4). Due together with slower ones they go
      *  first: one request at a time and each waits for its reply (~3 a second in the car, 2026-12-05), so taken by due time alone
      *  43 came every 1.3-2 s instead of 1 s. */
@@ -117,6 +122,7 @@ public final class ObdSchedule {
         p.refused=!ok&&nrc!=0&&p.answered==0&&!otherTester(now)?p.refused+1:0;
         if(p.refused>=REFUSED_MAX)p.unsupported=nrc;
         p.misses=ok?0:p.misses+1;p.sent++;if(ok)p.answered++;
+        if(ok&&p.key==Telemetry.DID_CLUTCH&&gearsWanted())for(Poll g:polls)if(g.key==Telemetry.DID_TCU_GEARS&&g.active())g.due=Math.min(g.due,now);   // 01A5 right after 01A4 (owner 12-11)
         long e=period(p);if(ok&&e<=FIRST_MS&&sent<=now)now=Math.max(sent,now-e/2);p.due=now+(p.active()?(ok?e:missedEvery(p,e)):p.answered>0?Math.min(RETRY_MS,Math.max(3000,e*3)):restMs(p));}
     /** A slow value (fuel level, asked every 30 s) whose reply was missed is asked again in FAST_MS, not a period on: two
      *  misses at 30 s let it pass STALE_MS (60 s) and show "-" (owners of 1.6T and 1.4T petrol cars, 2026-11-12), and at start

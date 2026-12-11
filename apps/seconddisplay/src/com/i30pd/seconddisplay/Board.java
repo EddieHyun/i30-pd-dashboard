@@ -174,6 +174,7 @@ final class Board extends View {
      *  page dots fading. */
     private int drawnLines=-1;private volatile boolean asleep;
     private boolean busy(long now){
+        a.gearsSync();   // the car's 01A5 pace follows this page
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
         int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)||com.veloster.vehicle.GearRpm.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)|(listOpen&&thumbWant!=null&&!touching?512:0)|(!listOpen&&replayBar.busy(now)?1024:0)
             |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.NEON_DRIVE&&a.fresh()?256:0);   // 네온 드라이브: the road and the scenery move on their own

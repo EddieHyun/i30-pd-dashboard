@@ -288,7 +288,7 @@ public final class MainActivity extends Activity {
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");int n=in.getIntExtra("page",0);
         if("port".equals(o)||"land".equals(o))pageAt["port".equals(o)?1:0]=n;else pageAt[0]=pageAt[1]=n;}
     @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();replaySound.sync();}   // shown: 차 켜지면 자동 실행's note goes
-    @Override protected void onPause(){super.onPause();front=false;if(board!=null)board.carShown(false);replaySound.sync();}   // 재생 엔진음 stops behind
+    @Override protected void onPause(){super.onPause();front=false;gearsSync();if(board!=null)board.carShown(false);replaySound.sync();}   // 재생 엔진음 stops behind
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
     void immersive(){getWindow().getDecorView().setSystemUiVisibility(   // the window, not the page: 설정 hides the page (SettingsScreen)
         View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
@@ -636,6 +636,12 @@ public final class MainActivity extends Activity {
     /** The set the screen shows now. */
     List<Pages.Page> list(){return pages.of(portrait);}
     int page(){return Math.max(0,Math.min(list().size()-1,pageAt[portrait?1:0]));}
+    /** 대기 단 (owner 12-11): the car asks the TCU's 01A5 every second while this phone shows the 파워트레인 screen in front.
+     *  Told on a change only, afresh on a new link (the car lets a dropped one go by itself). UI thread (Board's frame, onPause). */
+    private Transport.Link gearsLink;private boolean gearsOn;
+    void gearsSync(){Transport.Link l=link;Pages.Page p=l==null?null:current();boolean on=front&&p!=null&&p.type==Pages.DASH&&p.screen==com.veloster.vehicle.ClusterPicker.TRAIN;
+        if(l!=gearsLink){gearsLink=l;gearsOn=false;}
+        if(l!=null&&on!=gearsOn){gearsOn=on;send(Frame.gears(on));}}
     Pages.Page current(){return peek!=null?peek:list().get(page());}
     /** A layout picked from ☷'s 다른 화면: on show over the set until the next page turn, never saved (as the dashboard's
      *  list shows a screen that is not a favourite). 페이지로 추가 (hold it in ☷) keeps it. */
