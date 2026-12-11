@@ -30,8 +30,8 @@ public final class Telemetry {
      *  23 / 24 = the gear it is in / going to, 13..14 = the overall ratio of gear [24] x1000 (1st 16.913 .. 7th 2.591). */
     public static final int DCT_SHAFT_ODD=83,DCT_SHAFT_EVEN=84,DCT_SLIP_ODD=85,DCT_SLIP_EVEN=86;
     /** The gear each 7DCT shaft has engaged, the TCU's own (22 01A5 data 24 odd: 1 3 5 7, 25 even: 2 4 6, 8 = R; 0 none), owner
-     *  12-11: every one of our 299 01A5 replies beside a 01A4 within a second agreed with the shafts' rpm (P / N 1 and 8, 4th
-     *  cruising with nothing on the odd shaft). Asked every second only while a 대기 단 is on show (ObdSchedule.wantGears). */
+     *  12-11: of our 299 01A5 replies (pi MicomD), the 45 with a 01A4 within a second match the gears the shafts' rpm give, the
+     *  few others being shafts that spin near a ratio with no gear engaged (P / N 1 and 8, 4th cruising with nothing on odd). Asked every second only while a 대기 단 is on show (ObdSchedule.wantGears). */
     public static final int DCT_GEAR_ODD=87,DCT_GEAR_EVEN=88;
     public static final int DID_TCU_GEARS=0x1A5;
     public static final int DID_E001=0xE001;
