@@ -120,7 +120,7 @@ final class Flow {
         ui.say("\n■ 차 화면에서 먼저 (직접)");
         ui.say("  (1) 설정 → 시스템 정보 → 저장 공간 화면");
         ui.say("  (2) 내용 영역 좌하단 모서리 5회 탭 → 우하단 모서리 1회 탭 (엔지니어 모드)");
-        ui.say("  (3) 암호 입력 → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  전송");
+        ui.say("  (3) 암호 0567 입력 → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  전송");
         ui.say("      (이미 설치돼 있으면 '내 앱' → USB 디버깅 → ON 으로 대신할 수 있습니다)");
         ui.say("  (4) 폰 — OTG 어댑터(USB-C→A 암) — A-A 케이블 — 차 USB 포트 연결");
 

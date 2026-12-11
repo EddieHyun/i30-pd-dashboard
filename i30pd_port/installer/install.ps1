@@ -675,7 +675,7 @@ foreach($app in $(if($NoApps){ @() } else { $Apps })){
 Head '2) 차 화면에서 먼저 (사람이 직접)'
 Note '  (1) 설정 → 시스템 정보 → 저장 공간 화면' Gray
 Note '  (2) 내용 영역 좌하단 모서리 5회 탭 → 우하단 모서리 1회 탭 (엔지니어 모드)' Gray
-Note '  (3) 암호 입력 → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  전송' Gray
+Note '  (3) 암호 0567 입력 → Diagnosis → Factory Test 에서  0A 01 → 65 01 → 0A 02  전송' Gray
 Note '  (4) USB A-A 데이터 케이블 연결 (C-C 케이블은 인식 안 됨)' Gray
 if(-not $Yes -and -not $Gui){ Read-Host '위 단계가 끝나고 USB를 연결했으면 Enter' | Out-Null }
 
