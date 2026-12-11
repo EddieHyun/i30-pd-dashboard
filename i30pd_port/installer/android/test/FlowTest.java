@@ -86,17 +86,17 @@ public class FlowTest {
         json.accept(sha);
         File got = Flow.phoneApp(base, 13, "0.13", dir, ui);
         check(got != null && Flow.sha256(got).equals(sha) && got.getParentFile().getName().equals("update"), "phone: downloaded and checked");
-        check(result.get().contains("받음 0.14-abc sha256 확인"), "phone: result line " + result.get());
+        check(result.get().contains("다운로드 완료 0.14-abc sha256 확인"), "phone: result line " + result.get());
         check(Flow.phoneApp(base, 14, "0.14-abc", dir, ui) == null && result.get().contains("최신 0.14-abc"), "phone: already latest");
         // a higher version on the phone (test 0.30) is never pushed down to the offered one (stable 0.18)
         check(Flow.phoneApp(base, 30, "0.30-99190a50", dir, ui) == null && result.get().contains("최신 0.14-abc"), "phone: no downgrade");
         json.accept(sha.replace(sha.charAt(0), sha.charAt(0) == 'a' ? 'b' : 'a'));
-        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), "받은 파일 손상 · 다시 받기", "phone: hash mismatch refused");
+        stop(() -> Flow.phoneApp(base, -1, null, dir, ui), "다운로드한 파일 손상 · 다시 다운로드", "phone: hash mismatch refused");
         check(!new File(dir, "update/seconddisplay.apk").exists() && result.get().contains("해시 불일치"), "phone: bad file deleted");
         json.accept(sha);
         src.delete();
         stop(() -> Flow.phoneApp(base, -1, null, dir, ui), Flow.PHONE_FAIL, "phone: no APK asset");
-        check(result.get().contains("APK 못 받음"), "phone: no APK result " + result.get());
+        check(result.get().contains("APK 다운로드 실패"), "phone: no APK result " + result.get());
         new File(rel, "phone.json").delete();
         stop(() -> Flow.phoneApp(base, -1, null, dir, ui), Flow.PHONE_FAIL, "phone: no phone.json");
         java.nio.file.Files.write(new File(rel, "phone.json").toPath(), "{\"versionCode\":14,\"sha256\":\"x\",\"apk\":\"../evil.apk\"}".getBytes("UTF-8"));
@@ -137,11 +137,11 @@ public class FlowTest {
             Flow.download(base + "/f.zip", f, ui, 0);
             check(java.util.Arrays.equals(java.nio.file.Files.readAllBytes(f.toPath()), body), "resume: same bytes " + f.length());
             check(ranges.size() == 2 && ranges.get(0).equals("null") && ranges.get(1).matches("bytes=\\d+-"), "resume: Range on the 2nd try " + ranges);
-            check(said.stream().anyMatch(l -> l.startsWith("f.zip: 다시 받기 2/3 (")), "resume: says it tries again " + said);
+            check(said.stream().anyMatch(l -> l.startsWith("f.zip: 다시 다운로드 2/3 (")), "resume: says it tries again " + said);
             ranges.clear();
             s.createContext("/none.zip", x -> { ranges.add("404"); x.sendResponseHeaders(404, -1); x.close(); });
             try { Flow.download(base + "/none.zip", new File(dir, "none.zip"), ui, 0); throw new AssertionError("404: no stop"); }
-            catch (Flow.Stop e) { check(e.getMessage().startsWith("받기 실패: none.zip (HTTP 404 · "), "404 message: " + e.getMessage()); }
+            catch (Flow.Stop e) { check(e.getMessage().startsWith("다운로드 실패: none.zip (HTTP 404 · "), "404 message: " + e.getMessage()); }
             check(ranges.size() == 1, "404: asked once " + ranges);
         } finally { s.stop(0); }
         System.out.println("PASS download resume");

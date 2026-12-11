@@ -168,7 +168,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         root.addView(testCard, lp(-1, -2, 0, dp(8)));
         // what each channel installs right now (GitHub release: version, date, the notes in a few lines): one line here,
         // the notes in a dialog on a tap, so they never squeeze the progress log below
-        notes = text("버전 정보를 받는 중...", 13, ACCENT, false);
+        notes = text("버전 정보 불러오는 중...", 13, ACCENT, false);
         notes.setPadding(dp(2), dp(8), 0, dp(8));
         notes.setOnClickListener(v -> notesDialog());
         LinearLayout notesRow = new LinearLayout(this);   // the line and 새로고침 beside it: a release published while the app is open shows without restarting
@@ -245,7 +245,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         String[] st = k ? new String[]{
             "폰 앱 설치: 이 앱의 [i30 보조화면 설치] (정식 · 테스트 모두)",
             "차와 처음 연결: 폰 앱 [차에 연결] → 'i30' 고르기 → 차 화면에서 허용 → 차 설정 → 진단 → 폰 연결에서 이 폰 고르기",
-            "와이파이에서 새 버전 받기: 폰 앱 설정 → 업데이트 → 차 앱 업데이트 → [새 버전 확인]",
+            "와이파이에서 새 버전 다운로드: 폰 앱 설정 → 업데이트 → 차 앱 업데이트 → [새 버전 확인]",
             "차에 연결한 채 [차량으로 설치 파일 보내기] → [보내기]",
             "정차 중에 차가 한 번 물으면 설치"
         } : new String[]{
@@ -355,7 +355,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         if (fetching) return;
         fetching = true;
         on(refreshBtn, false);
-        notes.setText("버전 정보를 받는 중...");
+        notes.setText("버전 정보 불러오는 중...");
         new Thread(() -> {
             String[] s = Flow.release(false, 4), t = Flow.release(true, 4);
             String[] v = Flow.newerVersions();
@@ -369,8 +369,8 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 if (s != null) rel[0] = s;
                 if (t != null) rel[1] = t;
                 pick(testSel);
-                if (user) say(s == null && t == null ? "\n버전 정보를 받지 못했습니다. 인터넷 연결을 확인하세요."
-                        : "\n버전 정보를 새로 받았습니다: 정식 " + (s == null ? "(받지 못함)" : s[0]) + " · 테스트 " + (t == null ? "(받지 못함)" : t[0]));
+                if (user) say(s == null && t == null ? "\n버전 정보를 불러오지 못했습니다. 인터넷 연결을 확인하세요."
+                        : "\n버전 정보를 새로 불러왔습니다: 정식 " + (s == null ? "(불러오기 실패)" : s[0]) + " · 테스트 " + (t == null ? "(불러오기 실패)" : t[0]));
                 if (branch != null) {
                     updBranch = branch;
                     updVer = v[branch.equals("main") ? 0 : 1];
@@ -410,9 +410,9 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 PackageManager pm = getPackageManager();
                 PackageInfo got = pm.getPackageArchiveInfo(apk.getPath(), 0);
                 long mine = pm.getPackageInfo(getPackageName(), 0).getLongVersionCode();
-                if (got == null || !getPackageName().equals(got.packageName)) throw new Flow.Stop("받은 파일이 이 설치 앱이 아닙니다.");
+                if (got == null || !getPackageName().equals(got.packageName)) throw new Flow.Stop("다운로드한 파일이 이 설치 앱이 아닙니다.");
                 // the source says newer, but the release may still carry the old APK for a few minutes
-                if (got.getLongVersionCode() <= mine) throw new Flow.Stop("아직 새 APK가 올라오지 않았습니다 (받은 것 " + got.versionName + "). 잠시 뒤 다시 눌러 보세요.");
+                if (got.getLongVersionCode() <= mine) throw new Flow.Stop("아직 새 APK가 올라오지 않았습니다 (다운로드된 버전 " + got.versionName + "). 잠시 뒤 다시 눌러 보세요.");
                 say(got.versionName + " 확인. 뜨는 설치 화면에서 [업데이트](또는 [설치])를 누르세요. 끝나면 앱을 다시 여세요.");
                 Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(DiagProvider.uri(apk), "application/vnd.android.package-archive")
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -420,7 +420,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             } catch (Flow.Stop e) {
                 say("\n" + e.getMessage());
             } catch (Exception e) {
-                say("\n업데이트 오류: " + e + "\n" + Flow.RELEASES + " 에서 i30pd-installer-android.apk를 직접 받을 수도 있습니다.");
+                say("\n업데이트 오류: " + e + "\n" + Flow.RELEASES + " 에서 i30pd-installer-android.apk를 직접 다운로드할 수도 있습니다.");
                 askSend("업데이트 오류");
             }
             runOnUiThread(() -> enable(true));
@@ -473,14 +473,14 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private final String[][] rel = new String[2][];
     /** One line under the channel cards; the notes themselves open in notesDialog(). */
     private void showNotes() {
-        notes.setText(rel[testSel ? 1 : 0] == null ? "버전 정보를 받지 못했습니다 (설치는 그대로 됩니다) — 눌러서 전체 설명 주소 보기"
+        notes.setText(rel[testSel ? 1 : 0] == null ? "버전 정보를 불러오지 못했습니다 (설치는 그대로 됩니다) — 눌러서 전체 설명 주소 보기"
                 : "▸ 이번 버전에 들어 있는 것 보기");
     }
     /** The selected channel's notes summary and the link to the full notes, scrollable on its own. */
     private void notesDialog() {
         boolean t = testSel;String[] r = rel[t ? 1 : 0];
         String url = Flow.RELEASES + (t ? "/tag/test" : "/latest");
-        TextView body = text((r == null ? "버전 정보를 받지 못했습니다. 인터넷 연결을 확인하세요." : r[1]) + "\n\n전체 설명: " + url, 15, TEXT, false);
+        TextView body = text((r == null ? "버전 정보를 불러오지 못했습니다. 인터넷 연결을 확인하세요." : r[1]) + "\n\n전체 설명: " + url, 15, TEXT, false);
         body.setPadding(dp(20), dp(12), dp(20), dp(12));
         body.setLinkTextColor(ACCENT);
         android.text.util.Linkify.addLinks(body, android.text.util.Linkify.WEB_URLS);
