@@ -1,0 +1,12 @@
+{"format":"i30pd-layout","v":1,"name":"시험 · 곧 삭제","name_en":"시험 · 곧 삭제","desc":"시험 배치 3 · 곧 삭제","desc_en":"시험 배치 3 · 곧 삭제","author":"@sung9155","order":1010,"discussion":10,"tiles":[
+ {"kind":"bar","style":"ring","sig":"rpm","x":0,"y":0,"w":4,"h":4,"range":[0,7000],"warn":{"hi":6500}},
+ {"kind":"gear","x":4,"y":0,"w":4,"h":3,"color":"amber"},
+ {"kind":"num","sig":"speed","x":4,"y":3,"w":4,"h":1},
+ {"kind":"bar","style":"arc","sig":"lat_g","x":8,"y":0,"w":4,"h":2,"range":[0,1.2]},
+ {"kind":"num","sig":"lon_g","x":8,"y":2,"w":2,"h":2},
+ {"kind":"num","sig":"steer","x":10,"y":2,"w":2,"h":2},
+ {"kind":"bar","style":"vbar","sig":"accel","x":0,"y":4,"w":2,"h":2,"color":"green"},
+ {"kind":"bar","style":"vbar","sig":"brake","x":2,"y":4,"w":2,"h":2,"color":"danger"},
+ {"kind":"num","sig":"oil","x":4,"y":4,"w":2,"h":2,"warn":{"hi":130}},
+ {"kind":"num","sig":"coolant","x":6,"y":4,"w":2,"h":2,"warn":{"hi":105}}
+]}
