@@ -385,7 +385,7 @@ public final class UiText {
         EN.put("값이 오면 하루 한 번 저장","Saved once a day when values arrive");
         EN.put("강 (+9 dB)","High (+9 dB)");
         EN.put("강원","Gangwon");
-        EN.put("강제 재시작","Restart head unit");
+        EN.put("강제 재시작","Force restart");
         EN.put("개"," full");
         EN.put("개 변경됨 · 눌러서 확인"," changed · tap to see");
         EN.put("개발자 설정","Developer options");
