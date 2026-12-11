@@ -245,6 +245,7 @@ public final class UiText {
         EN.put("MODE 길게 → 내 앱","Hold MODE → My Apps");
         EN.put("MODE 버튼 → 계기판","MODE button → dashboard");
         EN.put("MODE 버튼 → 계기판 필요","Needs MODE button → dashboard");
+        EN.put("MODE로 열 앱 없음","No app to open with MODE");
         EN.put("N 계기판","N Dashboard");
         EN.put("OBD 응답 없음","No OBD answer");
         EN.put("OBD 응답 있음","OBD answering");
@@ -266,6 +267,7 @@ public final class UiText {
         EN.put("TCS/ESC 끄기 스위치 이상","TCS/ESC off switch malfunction");
         EN.put("USB 디버깅","USB debugging");
         EN.put("USB 디버깅 ","USB debugging ");
+        EN.put("USB 디버깅 / 내 앱 칸","USB debug");
         EN.put("USB 디버깅 OFF 보냄(Factory Test 0A 01 → 65 00 → 0A 02) · 안 끊기면 시동 다시","USB debugging OFF sent (Factory Test 0A 01 → 65 00 → 0A 02) · if the PC stays, restart the engine");
         EN.put("USB 디버깅 ON 보냄(Factory Test와 같은 명령) · 몇 초 뒤 PC 연결 · 내비 재시작하면 일반 USB(CarPlay)","USB debugging ON sent (as Factory Test) · connect the PC in a few seconds · a navi restart returns to normal USB (CarPlay)");
         EN.put("USB 디버깅 · 시동 안내 건너뛰기 · 블루투스 등","USB debugging · skip the start-up notice · Bluetooth and more");
@@ -1019,6 +1021,7 @@ public final class UiText {
         EN.put("목적지 왼쪽","Destination on the left");
         EN.put("목표 ","Target ");
         EN.put("무기한","Forever");
+        EN.put("무선 시험","Wi-Fi test");
         EN.put("묶음 zip만","Bundle zip only");
         EN.put("묶음 깨짐","Bundle damaged");
         EN.put("문 열림","Door open");
@@ -2073,6 +2076,7 @@ public final class UiText {
         EN.put("일반 USB 모드로 · PC·파이 연결 끊김","Back to normal USB · PC or Pi disconnects");
         EN.put("일반 설치 앱은 자동 표시됩니다. 목록에서 숨겨도 앱은 삭제되지 않습니다.","Ordinary installed apps appear automatically. Hiding an app does not uninstall it.");
         EN.put("일반유","Regular");
+        EN.put("일부 설치 안 됨 · 다시 확인","Some apps not installed · check again");
         EN.put("일시정지","Paused");
         EN.put("읽기 거부","refused");
         EN.put("읽기 실패","Read failed");
@@ -3000,6 +3004,7 @@ public final class UiText {
         EN.put("흰색","White");
         EN.put("힘껏 가속하는 중!","Full acceleration!");
         EN.put("＋ 추가","＋ Add");
+        KO.put("USB 디버깅 / 내 앱 칸","USB 디버깅");
         KO.put("가장자리 버튼 + 알림 / Floating + notification","가장자리 버튼 + 알림");
         KO.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경");
         KO.put("내 앱 / My Apps","내 앱");

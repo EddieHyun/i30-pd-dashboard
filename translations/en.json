@@ -2987,5 +2987,9 @@
   "모드 색 켬 · 누르면 끔": "Mode colour on · tap to turn off",
   "대기 / Ready gear": "Ready",
   "최고 / Peak": "Peak",
-  "단 / Gear label": "Gear"
+  "단 / Gear label": "Gear",
+  "MODE로 열 앱 없음": "No app to open with MODE",
+  "무선 시험": "Wi-Fi test",
+  "USB 디버깅 / 내 앱 칸": "USB debug",
+  "일부 설치 안 됨 · 다시 확인": "Some apps not installed · check again"
 }

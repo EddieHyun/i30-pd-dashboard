@@ -114,7 +114,8 @@ public final class HubActivity extends Activity {
         LinearLayout root = new LinearLayout(this); root.setOrientation(1); root.setPadding(16, 8, 16, 10); root.setBackgroundColor(BG);
         LinearLayout bar = new LinearLayout(this); bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
         boolean home="apps".equals(page);
-        TextView title=label(home?UiText.t("내 앱"):"‹ "+UiText.t("내 앱"),24,TXT,true);
+        String sub="android".equals(page)?"기본앱":"stock".equals(page)?"바꾼 순정 설정":"bluetooth".equals(page)?"블루투스":"radio".equals(page)?"무선 시험":null;   // where it is: '‹ 내 앱 · 기본앱' (12-12)
+        TextView title=label(home?UiText.t("내 앱"):"‹ "+UiText.t("내 앱")+(sub==null?"":" · "+UiText.t(sub)),24,TXT,true);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if(!home)tap(title,new Runnable(){public void run(){page="apps";render();}});
         bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         pill(bar,"Language / 언어",150,new Runnable(){public void run(){LanguageSettings.show(HubActivity.this,new Runnable(){public void run(){render();QuickEntryService.restore(HubActivity.this);}});}});
@@ -221,7 +222,7 @@ public final class HubActivity extends Activity {
         card(content,"+ "+UiText.t("목록 편집"),0,LINE,MUT,38,0,new Runnable(){public void run(){editApps(all);}});
         heading(content,UiText.t("도구"));
         LinearLayout tools=new LinearLayout(this);content.addView(tools);
-        card(tools,UiText.t("USB 디버깅"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){usbDebug();}});
+        card(tools,UiText.t("USB 디버깅 / 내 앱 칸"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){usbDebug();}});
         card(tools,UiText.t("블루투스"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){openBluetooth();}});
         card(tools,UiText.t("엔지니어링"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){openEngineering();}});
         LinearLayout tools2=new LinearLayout(this);content.addView(tools2);   // a second row of two, so 강제 재시작 stays on screen without scrolling
@@ -306,7 +307,7 @@ public final class HubActivity extends Activity {
         final List<ResolveInfo> apps=new ArrayList<ResolveInfo>();String current=ModeKey.app(this);
         for(ResolveInfo item:launchable())
             if(!"com.veloster.dashboard".equals(item.activityInfo.packageName)&&QuickEntryPolicy.modeListed(item.activityInfo.packageName,name(item),current))apps.add(item);
-        if(apps.isEmpty()){fail(UiText.t("표시할 앱 없음 · 목록 편집에서 선택"));return;}
+        if(apps.isEmpty()){fail(UiText.t("MODE로 열 앱 없음"));return;}   // the MODE list is not the home list's 목록 편집
         String[] names=new String[apps.size()];int picked=-1,projection=-1;
         for(int i=0;i<names.length;i++){
             String name=apps.get(i).activityInfo.packageName;
