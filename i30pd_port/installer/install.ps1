@@ -14,7 +14,7 @@
               -UsbStick(차에 꽂을 USB 업데이트 메모리 만들기: -Channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 UsbStickMake)
               -Launch dash|hub(설치된 계기판·'내 앱'을 차 화면에 띄우기만: 아이콘·바로가기가 사라졌을 때. 아래 $LaunchApps)
               -Fonts(글꼴 팩도 넣기: 묻지 않고 예. 설치는 차 /sdcard, -UsbStick은 USB 메모리. 아래 FontPackGet)
-              시험용: -JavaPath <java.exe> -ToolDir <도구 폴더(받기 생략)>
+              시험용: -JavaPath <java.exe> -ToolDir <도구 폴더(다운로드 생략)>
   새 설치기: 시작할 때 이 설치기가 나온 릴리스($InstallerChannel: 정식 = 최신 릴리스, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
              묻고 ZIP을 푼 폴더의 파일을 바꾼 뒤 같은 인자로 다시 시작한다. 시험용: I30PD_API(릴리스 API 주소, 가짜 서버)
   -Migrate: 옛 구조(모든 파일이 한 폴더)를 files 폴더로 정리만 하고 끝낸다(아래 '옛 구조 정리', "i30 PD 설치.cmd"가 부른다).
@@ -126,7 +126,7 @@ if((Split-Path -Leaf $ROOT) -ne 'files' -and (Test-Path -LiteralPath (Join-Path 
 if($Migrate){ exit 0 }
 $TOP = $(if((Split-Path -Leaf $ROOT) -eq 'files'){ Split-Path -Parent $ROOT } else { $ROOT })   # ZIP을 푼 폴더
 if($TOP -ne $ROOT -and ((Test-Path -LiteralPath (Join-Path $TOP 'install.ps1')) -or (Test-Path -LiteralPath (Join-Path $TOP '설치.cmd')) -or (Test-Path -LiteralPath (Join-Path $TOP '창 설치기.cmd'))) -and (Test-Path -LiteralPath (Join-Path $TOP 'i30 PD 설치.cmd'))){ RemoveOurs $TOP @('install.ps1','설치.cmd','창 설치기.cmd') }   # 옛 설치기 업데이트용 두 파일(과 2026-11-29c가 남긴 창 설치기.cmd): 첫 실행 때 지운다
-$InstallerVersion = '2026-12-09c'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+$InstallerVersion = '2026-12-11'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 $InstallerChannel = 'stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 $VerifiedBuild = 'eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 # 비블루링크 D-Audio Plus LOW(HYUNDAILOWI, device daudiopluslow_*): 2026-01-14 펌웨어 비교상 USB 설정·차량 데이터 데몬이
@@ -305,7 +305,7 @@ function SelfUpdate(){
     Remove-Item -Recurse -Force -LiteralPath $up -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $up | Out-Null
     Invoke-WebRequest -Uri $a.browser_download_url -OutFile $zip -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop
-  } catch { Log "새 설치기 확인 못 함: $($_.Exception.Message)"; Skip "새 설치기를 받지 못했습니다(인터넷 확인): $($_.Exception.Message)"; return }
+  } catch { Log "새 설치기 확인 못 함: $($_.Exception.Message)"; Skip "새 설치기를 다운로드하지 못했습니다(인터넷 확인): $($_.Exception.Message)"; return }
   $v = $null; $bad = $null
   try {
     $len = (Get-Item -LiteralPath $zip).Length; $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
@@ -319,7 +319,7 @@ function SelfUpdate(){
       else { $bad = 'install.ps1에서 버전을 읽지 못함' }
     }
   } catch { $bad = "ZIP을 풀지 못함($($_.Exception.Message))" }
-  if($bad){ Skip "받은 새 설치기($ch)의 확인이 맞지 않아 쓰지 않습니다: $bad"; Note "새 설치기($ch)를 받았지만 확인이 맞지 않아 쓰지 않습니다: $bad. 지금 설치기로 계속합니다." Yellow; return }
+  if($bad){ Skip "다운로드한 새 설치기($ch)의 확인이 맞지 않아 쓰지 않습니다: $bad"; Note "새 설치기($ch)를 다운로드했지만 확인이 맞지 않아 쓰지 않습니다: $bad. 지금 설치기로 계속합니다." Yellow; return }
   Log "새 설치기 확인($which): $v, 지금 $InstallerVersion"
   if([string]::CompareOrdinal($v, $InstallerVersion) -le 0){ return }
   if($CheckUpdate){ Write-Host "@@UPDATE $v"; exit 0 }
@@ -384,7 +384,7 @@ function ReleaseInfo([string]$which,[bool]$test){
   } catch { Log "릴리스 정보 실패($which): $($_.Exception.Message)"; return $null }
 }
 function ShowNotes($rel,[string]$url){
-  if(-not $rel){ Note "버전 정보를 받지 못했습니다(인터넷 확인). 설치는 그대로 계속합니다. 전체 설명: $url" DarkGray; return }
+  if(-not $rel){ Note "버전 정보를 다운로드하지 못했습니다(인터넷 확인). 설치는 그대로 계속합니다. 전체 설명: $url" DarkGray; return }
   Head "이번 버전에 들어 있는 것 ($($rel.title))"
   foreach($l in $rel.lines){ Note $l Gray }
   Note "전체 설명: $url" DarkGray
@@ -395,7 +395,7 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
   $Rel = @{ stable = (ReleaseInfo 'latest' $false); test = (ReleaseInfo 'tags/test' $true) }
   if($Channel -ne 'stable' -and $Channel -ne 'test'){
     if($Yes -or $Gui){ $Channel = 'stable' } else {
-      Head '받을 버전'
+      Head '설치할 버전'
       Note ('  1) 정식 (권장)' + $(if($Rel.stable){ " $($Rel.stable.title)" }) + ' — 실차에서 확인된 버전') Gray
       Note ('  2) 테스트' + $(if($Rel.test){ " $($Rel.test.title)" }) + ' — 새 기능, 아직 실차 검증 전. 문제가 있으면 정식으로 다시 설치하면 됩니다') Gray
       Note '  3) 진단 기록 모으기 — 설치하지 않고, 문제를 알릴 때 보낼 파일만 만듭니다' Gray
@@ -437,12 +437,12 @@ function FontPackGet(){
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}
     $r = Invoke-WebRequest -Uri "$Api/$which" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
     $a = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq 'i30pd-fonts.zip' })[0]
-  } catch { Note "글꼴 팩: 릴리스 정보를 받지 못해 건너뜁니다($($_.Exception.Message))." Yellow; return $null }
+  } catch { Note "글꼴 팩: 릴리스 정보를 다운로드하지 못해 건너뜁니다($($_.Exception.Message))." Yellow; return $null }
   if(-not $a -or -not $a.digest){ Note '글꼴 팩: 이 버전에는 없어 건너뜁니다.' Yellow; return $null }
   $zip = Join-Path $dir 'i30pd-fonts.zip'
-  try { Fetch $a.browser_download_url $zip '글꼴 팩 받는 중' } catch { Note "글꼴 팩: 받지 못해 건너뜁니다($($_.Exception.Message))." Yellow; return $null }
+  try { Fetch $a.browser_download_url $zip '글꼴 팩 다운로드 중' } catch { Note "글꼴 팩: 다운로드하지 못해 건너뜁니다($($_.Exception.Message))." Yellow; return $null }
   $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
-  if((Get-Item -LiteralPath $zip).Length -ne [int64]$a.size -or $a.digest -ne "sha256:$sha"){ Note '글꼴 팩: 받은 파일이 릴리스 정보와 달라 건너뜁니다.' Yellow; return $null }
+  if((Get-Item -LiteralPath $zip).Length -ne [int64]$a.size -or $a.digest -ne "sha256:$sha"){ Note '글꼴 팩: 다운로드한 파일이 릴리스 정보와 달라 건너뜁니다.' Yellow; return $null }
   try { Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $dir 'x') -Force -ErrorAction Stop } catch { Note "글꼴 팩: 풀지 못해 건너뜁니다." Yellow; return $null }
   $src = Join-Path $dir 'x\i30dashboard\fonts'; $sums = Join-Path $src 'SHA256SUMS'; $files = @()
   if(Test-Path -LiteralPath $sums){
@@ -454,7 +454,7 @@ function FontPackGet(){
     }
   }
   if(-not $files.Count){ Note '글꼴 팩: 안의 파일이 SHA256SUMS와 달라 건너뜁니다.' Yellow; return $null }
-  Note "글꼴 팩 받음, 확인함 (SHA-256 $($sha.Substring(0, 12))…)" DarkGray
+  Note "글꼴 팩 다운로드 완료, 확인함 (SHA-256 $($sha.Substring(0, 12))…)" DarkGray
   return [pscustomobject]@{ src = $src; files = @($files) + 'SHA256SUMS' }
 }
 function FontPackUsb([string]$root){
@@ -466,7 +466,7 @@ function FontPackUsb([string]$root){
       $s = Join-Path $fp.src $f; $d = Join-Path $dst $f; $h = (Get-FileHash -LiteralPath $s -Algorithm SHA256).Hash
       if((Test-Path -LiteralPath $d) -and (Get-FileHash -LiteralPath $d -Algorithm SHA256).Hash -eq $h){ $skip++; continue }
       Copy-Item -LiteralPath $s -Destination $d -Force -ErrorAction Stop
-      if((Get-FileHash -LiteralPath $d -Algorithm SHA256).Hash -ne $h){ throw "$f 이(가) 받은 것과 다름" }
+      if((Get-FileHash -LiteralPath $d -Algorithm SHA256).Hash -ne $h){ throw "$f 이(가) 다운로드한 것과 다름" }
       $n++
     }
   } catch { Note "글꼴 팩: USB 메모리에 쓰지 못했습니다($($_.Exception.Message)). 업데이트 파일은 그대로입니다." Yellow; return }
@@ -541,18 +541,18 @@ function UsbFormat($d, [bool]$big){
 # 받은 i30-update 폴더: manifest.txt의 app= 줄마다 그 파일의 크기·SHA-256이 맞는지. 맞으면 넣을 파일 이름들, 아니면 Die.
 function UsbFiles([string]$src){
   $m = Join-Path $src 'manifest.txt'; $sig = Join-Path $src 'manifest.sig'
-  if(-not (Test-Path -LiteralPath $m) -or -not (Test-Path -LiteralPath $sig) -or (Get-Item -LiteralPath $sig).Length -ne 256){ Die '받은 USB 업데이트 파일에 manifest가 없습니다. 다시 해 보세요.' 2 }
-  $lines = @([IO.File]::ReadAllLines($m)); if($lines[0] -ne 'I30USB1'){ Die '받은 USB 업데이트 파일의 형식이 다릅니다. 새 설치기가 필요할 수 있습니다.' 2 }
+  if(-not (Test-Path -LiteralPath $m) -or -not (Test-Path -LiteralPath $sig) -or (Get-Item -LiteralPath $sig).Length -ne 256){ Die '다운로드한 USB 업데이트 파일에 manifest가 없습니다. 다시 해 보세요.' 2 }
+  $lines = @([IO.File]::ReadAllLines($m)); if($lines[0] -ne 'I30USB1'){ Die '다운로드한 USB 업데이트 파일의 형식이 다릅니다. 새 설치기가 필요할 수 있습니다.' 2 }
   $files = @('manifest.txt', 'manifest.sig'); $names = @()
   foreach($l in $lines){
     if($l -notmatch '^app=([^,]+),\d+,(\d+),([0-9a-f]{64}),([a-z0-9.-]+\.apk),(.+)$'){ continue }
     $f = Join-Path $src $Matches[4]; $want = $Matches[3]; $len = [int64]$Matches[2]
     $names += $(if($Matches[1] -eq 'com.veloster.dashboard'){ "대시보드 $($Matches[5])" } else { "'내 앱' $($Matches[5])" })
     if(-not (Test-Path -LiteralPath $f) -or (Get-Item -LiteralPath $f).Length -ne $len -or (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower() -ne $want){
-      Die "받은 USB 업데이트 파일의 $($Matches[4])이(가) manifest와 다릅니다. 다시 해 보세요." 2 }
+      Die "다운로드한 USB 업데이트 파일의 $($Matches[4])이(가) manifest와 다릅니다. 다시 해 보세요." 2 }
     $files += $Matches[4]
   }
-  if($files.Count -lt 3){ Die '받은 USB 업데이트 파일에 앱이 없습니다.' 2 }
+  if($files.Count -lt 3){ Die '다운로드한 USB 업데이트 파일에 앱이 없습니다.' 2 }
   Note ("들어 있는 것: " + ($names -join ' · ')) Gray
   return ,$files
 }
@@ -565,17 +565,17 @@ function UsbStickMake(){
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}
     $r = Invoke-WebRequest -Uri "$Api/$which" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
     $a = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq 'i30-usb-update.zip' })[0]
-  } catch { Die "릴리스 정보를 받지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
+  } catch { Die "릴리스 정보를 다운로드하지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
   if(-not $a){
     Die ("$ch 버전에는 아직 USB 업데이트 파일(i30-usb-update.zip)이 없습니다.`n" +
          "USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다. 다른 버전(정식/테스트)을 골라 다시 하거나, 평소처럼 [설치]로 업데이트하세요.") 2 }
   $zip = Join-Path $dir 'i30-usb-update.zip'
-  try { Fetch $a.browser_download_url $zip 'i30-usb-update.zip 받는 중' } catch { Die "USB 업데이트 파일을 받지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
+  try { Fetch $a.browser_download_url $zip 'i30-usb-update.zip 다운로드 중' } catch { Die "USB 업데이트 파일을 다운로드하지 못했습니다(인터넷 확인): $($_.Exception.Message)" 2 }
   $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
-  if((Get-Item -LiteralPath $zip).Length -ne [int64]$a.size -or ($a.digest -and $a.digest -ne "sha256:$sha")){ Die '받은 파일이 릴리스 정보(크기·SHA-256)와 다릅니다. 다시 해 보세요.' 2 }
-  try { Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $dir 'x') -Force -ErrorAction Stop } catch { Die "받은 파일을 풀지 못했습니다: $($_.Exception.Message)" 2 }
+  if((Get-Item -LiteralPath $zip).Length -ne [int64]$a.size -or ($a.digest -and $a.digest -ne "sha256:$sha")){ Die '다운로드한 파일이 릴리스 정보(크기·SHA-256)와 다릅니다. 다시 해 보세요.' 2 }
+  try { Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $dir 'x') -Force -ErrorAction Stop } catch { Die "다운로드한 파일을 풀지 못했습니다: $($_.Exception.Message)" 2 }
   $src = Join-Path $dir 'x\i30-update'; $files = UsbFiles $src
-  Note "받음, 확인함 (SHA-256 $($sha.Substring(0, 12))…)" DarkGray
+  Note "다운로드 완료, 확인함 (SHA-256 $($sha.Substring(0, 12))…)" DarkGray
 
   Head 'USB 메모리 고르기'
   $disks = @(UsbDisks)   # not ,@() in UsbDisks: Where-Object on that one array object would let every disk through
@@ -609,7 +609,7 @@ function UsbStickMake(){
   BarEnd
   foreach($f in $files){   # 쓴 것을 다시 읽어 확인
     if((Get-FileHash -LiteralPath (Join-Path $dst $f) -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath (Join-Path $src $f) -Algorithm SHA256).Hash){
-      Die "USB 메모리에 쓴 $f 이(가) 받은 것과 다릅니다. USB 메모리가 망가졌을 수 있습니다. 다른 USB 메모리로 다시 하세요." 1 }
+      Die "USB 메모리에 쓴 $f 이(가) 다운로드한 것과 다릅니다. USB 메모리가 망가졌을 수 있습니다. 다른 USB 메모리로 다시 하세요." 1 }
   }
   Note "넣었습니다: $dst (다시 읽어 SHA-256 확인함)" Green
   if($Fonts -or (AskNo $FontAsk)){ FontPackUsb $vol.Root }
@@ -637,9 +637,9 @@ if(-not $script:adbExe){
 }
 if(-not $script:adbExe){
   Note 'adb(platform-tools)가 없습니다.' Gray
-  if(-not (Ask 'Google 공식 주소에서 받을까요?')){ Die 'adb가 없어 중단합니다.' 2 }
+  if(-not (Ask 'Google 공식 주소에서 다운로드할까요?')){ Die 'adb가 없어 중단합니다.' 2 }
   $zip = Join-Path $LogDir 'platform-tools.zip'
-  Note '내려받는 중...' Gray
+  Note '다운로드 중...' Gray
   try { Invoke-WebRequest -Uri $PT_URL -OutFile $zip -UseBasicParsing -ErrorAction Stop } catch { Die "다운로드 실패: $($_.Exception.Message)" 2 }
   try { Expand-Archive -LiteralPath $zip -DestinationPath $ROOT -Force -ErrorAction Stop } catch { Die "압축 해제 실패: $($_.Exception.Message)" 2 }
   $script:adbExe = Join-Path $ROOT 'platform-tools\adb.exe'
@@ -655,20 +655,20 @@ foreach($app in $(if($NoApps){ @() } else { $Apps })){
   $local = Join-Path $TOP $app.apk; if(-not (Test-Path $local)){ $local = Join-Path $ROOT $app.apk }   # 'i30 PD 설치' 옆(또는 files)에 둔 APK
   # 브라우저로 받은 GitHub 페이지(HTML)가 .apk 이름으로 저장된 경우가 있어, 'PK'로 시작할 때만 폴더 것을 쓴다.
   $ok=$false; if(Test-Path $local){ $fs=[IO.File]::OpenRead($local); $mg=New-Object byte[] 2; [void]$fs.Read($mg,0,2); $fs.Close(); $ok=($mg[0] -eq 0x50 -and $mg[1] -eq 0x4B) }
-  if((Test-Path $local) -and -not $ok){ Note "$($app.apk): 폴더 파일이 APK가 아니라 무시하고 내려받습니다." Yellow }
+  if((Test-Path $local) -and -not $ok){ Note "$($app.apk): 폴더 파일이 APK가 아니라 무시하고 다운로드합니다." Yellow }
   if($ok){ $app | Add-Member -NotePropertyName path -NotePropertyValue $local -Force; Note "$($app.apk): 설치기 폴더에 있는 파일을 씁니다 (위에서 고른 버전과 상관없이 이 파일이 설치됩니다)" Yellow; continue }
   $url = "$ApkBase/$($app.apk)"; $dst = Join-Path $LogDir $app.apk
-  Note "$($app.apk): 폴더에 없어 내려받습니다..." Gray
-  try { Fetch $url $dst "$($app.apk) 받는 중" } catch {
+  Note "$($app.apk): 폴더에 없어 다운로드합니다..." Gray
+  try { Fetch $url $dst "$($app.apk) 다운로드 중" } catch {
     Die ("APK 다운로드 실패: $($app.apk)`n" +
-         "인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 받은 APK 두 개를 'i30 PD 설치' 옆에 두고 실행하면 됩니다.`n" +
+         "인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 다운로드한 APK 두 개를 'i30 PD 설치' 옆에 두고 실행하면 됩니다.`n" +
          "$url`n$($_.Exception.Message)") 2
   }
   # APK(=ZIP)는 'PK'(0x50 0x4B)로 시작. 404 안내문 등이 저장된 경우를 거른다.
   $fs=[IO.File]::OpenRead($dst); $magic=New-Object byte[] 2; [void]$fs.Read($magic,0,2); $fs.Close()
-  if($magic[0] -ne 0x50 -or $magic[1] -ne 0x4B){ Die "받은 파일이 APK가 아닙니다($($app.apk)). 공개 여부/URL 확인: $url" 2 }
+  if($magic[0] -ne 0x50 -or $magic[1] -ne 0x4B){ Die "다운로드한 파일이 APK가 아닙니다($($app.apk)). 공개 여부/URL 확인: $url" 2 }
   $app | Add-Member -NotePropertyName path -NotePropertyValue $dst -Force
-  Note ("$($app.apk): 받음 ({0} KB)" -f [math]::Round((Get-Item $dst).Length/1KB)) DarkGray
+  Note ("$($app.apk): 다운로드 완료 ({0} KB)" -f [math]::Round((Get-Item $dst).Length/1KB)) DarkGray
 }
 
 # --- 차 화면 안내 + 연결 대기 -------------------------------------------------
@@ -710,7 +710,7 @@ function DriverHelp(){
   Note '  (하드웨어 ID 끝에 &MI_01 처럼 MI_ 가 붙어 있으면 Android Composite ADB Interface 를 고릅니다.)' Gray
   Note '  (INF 파일에 장치 번호를 직접 추가하지 마세요 — 서명이 깨져 Windows가 설치를 거부합니다.)' DarkGray
   $inf = Join-Path $LogDir 'usb_driver\android_winusb.inf'
-  if(-not (Test-Path $inf) -and (Ask 'Google 공식 USB 드라이버를 받을까요?')){
+  if(-not (Test-Path $inf) -and (Ask 'Google 공식 USB 드라이버를 다운로드할까요?')){
     $zip = Join-Path $LogDir 'usb_driver.zip'
     try { Invoke-WebRequest -Uri $USB_URL -OutFile $zip -UseBasicParsing -ErrorAction Stop; Expand-Archive -LiteralPath $zip -DestinationPath $LogDir -Force -ErrorAction Stop }
     catch { Note "드라이버 다운로드 실패: $($_.Exception.Message)" Yellow }
@@ -804,13 +804,13 @@ $build = $pv['ro.build.version.incremental']; $device = $pv['ro.product.device']
 $board = if($device -match 'daudiopluslow'){ 'D-Audio Plus LOW (블루링크 없음)' } elseif($device -match 'daudioplus'){ 'D-Audio Plus (블루링크)' } else { "확인 안 됨 ($device)" }
 Note "내비: $board / 빌드 $build / USB $($pv['sys.usb.state'])" DarkGray
 $cur = Versions
-Note "차에 깔린 버전: $cur" DarkGray
+Note "차에 설치된 버전: $cur" DarkGray
 # 받을 버전을 바로 아래에: 정식은 차의 대시보드와 이름이 같으면 그 사실을 알린다(테스트 빌드 이름은 릴리스 정보에 없다).
 if(-not $NoApps -and $Rel -and $Channel -and $Rel[$Channel]){
   $tag = ($Rel[$Channel].title -split ' ')[0]
-  if($Channel -eq 'test'){ Note "받을 버전: 테스트 ($($Rel.test.title))" DarkGray }
-  elseif((" $cur ").Contains(" $tag ")){ Note "받을 버전: $tag — 차에 이미 같은 버전이 있습니다. 그대로 다시 설치합니다." DarkGray }
-  else { Note "받을 버전: $tag" DarkGray }
+  if($Channel -eq 'test'){ Note "설치할 버전: 테스트 ($($Rel.test.title))" DarkGray }
+  elseif((" $cur ").Contains(" $tag ")){ Note "설치할 버전: $tag — 차에 이미 같은 버전이 있습니다. 그대로 다시 설치합니다." DarkGray }
+  else { Note "설치할 버전: $tag" DarkGray }
 }
 
 # --- 진단 기록 모드: 읽기만 한다 -------------------------------------------------
@@ -872,13 +872,13 @@ if($BootFastRemove){
 if($BootFast){
   Head '시동 안내 화면 10초 → 1초'
   Note '시동 때 뜨는 순정 안내 화면("실제 교통 법규를 준수하여…")이 10초 대신 약 1초 뒤 스스로 닫히게 합니다.' Gray
-  Note '순정 시스템 화면(SystemUI)을 이 차에서 받아 이 PC에서 고쳐 설치합니다. 고친 파일은 어디에도 올리지 않고 끝나면 이 PC에서도 지웁니다.' Gray
+  Note '순정 시스템 화면(SystemUI)을 이 차에서 가져와 이 PC에서 고쳐 설치합니다. 고친 파일은 어디에도 올리지 않고 끝나면 이 PC에서도 지웁니다.' Gray
   Note '내비 소프트웨어 업데이트 전에는 반드시 설치기 5번(원래대로)을 먼저 하세요. 업데이트 뒤 고친 화면이 남아 있으면 내비가 이상해질 수 있습니다.' Yellow
   $p = SysUiPath
   if($p -match '^/data/app/'){
     $vc = SysUiCode
     if($vc -eq '18'){ Note '이미 설치돼 있습니다(시동 안내 1초). 되돌리려면 설치기 5번.' Green; UsbOffNote; Done '이미 설치돼 있습니다(시동 안내 1초).' }
-    Die "SystemUI에 이미 다른 업데이트가 깔려 있습니다($p, versionCode $vc). 손대지 않고 멈춥니다." 1
+    Die "SystemUI에 이미 다른 업데이트가 설치돼 있습니다($p, versionCode $vc). 손대지 않고 멈춥니다." 1
   }
   if($p -notmatch '^/system/app/HKMC_SystemUI\.apk$'){ Die "순정 SystemUI 위치가 예상과 다릅니다($p). 손대지 않고 멈춥니다." 1 }
   if(-not (Ask '진행할까요?')){ Cancel }
@@ -889,11 +889,11 @@ if($BootFast){
   function Sha($f){ (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower() }
   BootClean; New-Item -ItemType Directory -Force -Path (Join-Path $cap 'framework') | Out-Null
 
-  Note '① 이 차의 SystemUI 받기' White
+  Note '① 이 차의 SystemUI 가져오기' White
   foreach($f in 'HKMC_SystemUI.apk','HKMC_SystemUI.odex'){
     $o = AdbWait 120 $f @('-s',$serial,'pull',"/system/app/$f",(Join-Path $cap $f))
-    if($null -eq $o){ BootClean; Stuck "$f 받기" $BootHint }
-    if(-not (Test-Path (Join-Path $cap $f))){ BDie "차에서 $f 를 받지 못했습니다.`n$("$o".Trim())" 1 }
+    if($null -eq $o){ BootClean; Stuck "$f 가져오기" $BootHint }
+    if(-not (Test-Path (Join-Path $cap $f))){ BDie "차에서 $f 를 가져오지 못했습니다.`n$("$o".Trim())" 1 }
   }
   $ha = Sha (Join-Path $cap 'HKMC_SystemUI.apk'); $ho = Sha (Join-Path $cap 'HKMC_SystemUI.odex')
   $known = @($SysUiKnown.Keys | Where-Object { $SysUiKnown[$_][0] -eq $ha -and $SysUiKnown[$_][1] -eq $ho })
@@ -903,18 +903,18 @@ if($BootFast){
   Note "  확인된 빌드: $($known[0])" DarkGray
   foreach($b in $SysUiBoot){
     $o = AdbWait 120 "$b.odex" @('-s',$serial,'pull',"/system/framework/$b.odex",(Join-Path $cap "framework\$b.odex"))
-    if($null -eq $o){ BootClean; Stuck "$b.odex 받기" $BootHint }
-    if(-not (Test-Path (Join-Path $cap "framework\$b.odex"))){ BDie "차에서 $b.odex 를 받지 못했습니다.`n$("$o".Trim())" 1 }
+    if($null -eq $o){ BootClean; Stuck "$b.odex 가져오기" $BootHint }
+    if(-not (Test-Path (Join-Path $cap "framework\$b.odex"))){ BDie "차에서 $b.odex 를 가져오지 못했습니다.`n$("$o".Trim())" 1 }
   }
 
-  Note '② 도구 준비 (처음 한 번만 받습니다)' White
+  Note '② 도구 준비 (처음 한 번만 다운로드합니다)' White
   $java = $JavaPath
   if(-not $java){ $j = Get-ChildItem -Path (Join-Path $LogDir 'jre17') -Recurse -Filter java.exe -ErrorAction SilentlyContinue | Select-Object -First 1; if($j){ $java = $j.FullName } }
   if(-not $java){ try { $c = (Get-Command java -ErrorAction Stop).Source; if((& $c -version 2>&1 | Out-String) -match 'version "(\d+)' -and [int]$Matches[1] -ge 11){ $java = $c } } catch {} }
   if(-not $java){
-    Note '  Java(Eclipse Temurin 17, 약 44 MB) 받는 중...' Gray
+    Note '  Java(Eclipse Temurin 17, 약 44 MB) 다운로드 중...' Gray
     $z = Join-Path $LogDir 'jre17.zip'
-    try { Invoke-WebRequest -Uri $JreUrl -OutFile $z -UseBasicParsing -ErrorAction Stop } catch { BDie "Java를 받지 못했습니다(인터넷 확인).`n$JreUrl`n$($_.Exception.Message)" 2 }
+    try { Invoke-WebRequest -Uri $JreUrl -OutFile $z -UseBasicParsing -ErrorAction Stop } catch { BDie "Java를 다운로드하지 못했습니다(인터넷 확인).`n$JreUrl`n$($_.Exception.Message)" 2 }
     if((Sha $z) -ne $JreSha){ Remove-Item -Force $z; BDie 'Java 파일 해시가 맞지 않아 쓰지 않습니다. 다시 실행해 보세요.' 2 }
     Expand-Archive -LiteralPath $z -DestinationPath (Join-Path $LogDir 'jre17') -Force; Remove-Item -Force $z
     $java = (Get-ChildItem -Path (Join-Path $LogDir 'jre17') -Recurse -Filter java.exe | Select-Object -First 1).FullName
@@ -925,8 +925,8 @@ if($BootFast){
   foreach($t in $BootTools){
     $f = Join-Path $td $t.f
     if((Test-Path $f) -and (Sha $f) -eq $t.h){ continue }
-    Note "  $($t.f) 받는 중..." Gray
-    try { Invoke-WebRequest -Uri $t.u -OutFile "$f.part" -UseBasicParsing -ErrorAction Stop } catch { BDie "$($t.f) 를 받지 못했습니다(인터넷 확인).`n$($t.u)`n$($_.Exception.Message)" 2 }
+    Note "  $($t.f) 다운로드 중..." Gray
+    try { Invoke-WebRequest -Uri $t.u -OutFile "$f.part" -UseBasicParsing -ErrorAction Stop } catch { BDie "$($t.f) 를 다운로드하지 못했습니다(인터넷 확인).`n$($t.u)`n$($_.Exception.Message)" 2 }
     if($t.b64){ [IO.File]::WriteAllBytes($f, [Convert]::FromBase64String([IO.File]::ReadAllText("$f.part").Trim())); Remove-Item -Force "$f.part" }
     else { Move-Item -Force "$f.part" $f }
     if((Sha $f) -ne $t.h){ Remove-Item -Force $f; BDie "$($t.f) 해시가 맞지 않아 쓰지 않습니다." 2 }
@@ -939,22 +939,22 @@ if($BootFast){
     foreach($w in 'latest','tags/test'){
       $u = $(if($w -eq 'latest'){ "$Releases/latest/download/$BuilderJar" } else { "$Releases/download/test/$BuilderJar" })
       try { Invoke-WebRequest -Uri $u -OutFile $bj -UseBasicParsing -ErrorAction Stop }
-      catch { Log "빌더 받기 실패: $u $($_.Exception.Message)"; Remove-Item -Force -LiteralPath $bj -ErrorAction SilentlyContinue; continue }
+      catch { Log "빌더 다운로드 실패: $u $($_.Exception.Message)"; Remove-Item -Force -LiteralPath $bj -ErrorAction SilentlyContinue; continue }
       try {
         $r = Invoke-WebRequest -Uri "$Api/$w" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
         $ba = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets | Where-Object { $_.name -eq $BuilderJar })[0]
-      } catch { Log "빌더 릴리스 정보 받기 실패($w): $($_.Exception.Message)" }
+      } catch { Log "빌더 릴리스 정보 다운로드 실패($w): $($_.Exception.Message)" }
       break
     }
     if(Test-Path -LiteralPath $bj){
       $len = (Get-Item -LiteralPath $bj).Length; $sha = Sha $bj
       if(-not $ba -or -not $ba.digest -or $len -ne [int64]$ba.size -or $ba.digest -ne "sha256:$sha"){
-        Log "빌더 확인 실패: 릴리스 정보 $($ba.size) B $($ba.digest), 받은 파일 $len B sha256:$sha"; Remove-Item -Force -LiteralPath $bj
+        Log "빌더 확인 실패: 릴리스 정보 $($ba.size) B $($ba.digest), 다운로드한 파일 $len B sha256:$sha"; Remove-Item -Force -LiteralPath $bj
         BDie "빌더($BuilderJar)가 릴리스 정보(크기·SHA-256)와 맞는지 확인하지 못해 쓰지 않습니다. 다시 실행해 보세요." 2 }
     }
   }
   $ok = $false; if(Test-Path $bj){ $fs=[IO.File]::OpenRead($bj); $mg=New-Object byte[] 2; [void]$fs.Read($mg,0,2); $fs.Close(); $ok=($mg[0] -eq 0x50 -and $mg[1] -eq 0x4B) }
-  if(-not $ok){ BDie "빌더($BuilderJar)를 받지 못했습니다. $Releases" 2 }
+  if(-not $ok){ BDie "빌더($BuilderJar)를 다운로드하지 못했습니다. $Releases" 2 }
 
   Note '③ 고치기 (1~2분)' White
   $bo = (& $java -jar $bj $cap $td $outApk 2>&1 | Out-String); $rc = $LASTEXITCODE; Log $bo
@@ -1068,7 +1068,7 @@ foreach($app in $Apps){
   if($o -match 'Success'){ Note "$($app.name) 설치 완료" Green }
   else { Die "$($app.name) 설치 실패:`n$($o.Trim())" 1 }
 }
-Note "지금 차에 깔린 버전: $(Versions)" Green
+Note "지금 차에 설치된 버전: $(Versions)" Green
 if($Fonts -or (AskNo $FontAsk)){ FontPackCar }
 
 # --- '내 앱' 실행 -----------------------------------------------------------

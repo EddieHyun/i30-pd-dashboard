@@ -28,7 +28,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"; ME="$(basename "$0")"; ARGS=("$@")   # AR
 TOP="$ROOT"; [ "${ROOT##*/}" = files ] && TOP="${ROOT%/*}"   # ZIP을 푼 폴더(리눅스 ZIP은 ROOT와 같다)
 # OS: Darwin(맥) / Linux. I30PD_OS로 바꿀 수 있다(시험 도구가 Windows Git Bash에서 리눅스 경로를 돌릴 때).
 OS="${I30PD_OS:-$(uname -s)}"; [ "$OS" = Darwin ] || OS=Linux
-INSTALLER_VERSION='2026-12-09b'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
+INSTALLER_VERSION='2026-12-11'   # 화면 맨 위에 찍혀, 스크린샷만으로 옛 설치기인지 알 수 있다. 고칠 때마다 올린다.
 INSTALLER_CHANNEL='stable'   # 이 설치기가 나온 곳: stable = 최신 정식 릴리스, test = 'test' 사전 배포. ZIP을 만들 때 scripts/release.py installers가 적는다.
 VERIFIED_BUILD='eng.vmadmin.20260114.084130'   # 블루링크 D-Audio Plus(HYUNDAIA) — 실차 설치 확인
 LOW_BUILD='eng.vmadmin.20260114.084725'        # 블루링크 없는 D-Audio Plus LOW — 2026-10-31 실차 설치·동작 확인
@@ -217,16 +217,16 @@ self_update() {
   [ "$INSTALLER_CHANNEL" = test ] && { ch=테스트; which=tags/test; }
   [ "$OS" = Darwin ] && { main=files/설치.command; asset=i30pd-installer-mac.zip; }
   rm -rf "$up"; mkdir -p "$up/new"
-  curl -fsS --max-time 8 -H 'User-Agent: i30pd-installer' -o "$up/release.json" "$API/$which" 2>>"$LOG" || { log "새 설치기 확인 못 함($which)"; skip_ '새 설치기를 받지 못했습니다(인터넷 확인).'; return 0; }
+  curl -fsS --max-time 8 -H 'User-Agent: i30pd-installer' -o "$up/release.json" "$API/$which" 2>>"$LOG" || { log "새 설치기 확인 못 함($which)"; skip_ '새 설치기를 다운로드하지 못했습니다(인터넷 확인).'; return 0; }
   meta="$(asset_meta "$up/release.json" "$asset")"; [ -n "$meta" ] || { log "새 설치기 확인: 릴리스($which)에 $asset 없음(또는 읽지 못함)"; skip_ "릴리스($ch)에 $asset 이 없습니다."; return 0; }
   set -- $meta   # 크기 digest 주소
-  curl -fsSL --connect-timeout 15 --max-time 60 -o "$up/installer.zip" "$3" 2>>"$LOG" || { log "새 설치기 받기 실패: $3"; skip_ '새 설치기를 받지 못했습니다(인터넷 확인).'; return 0; }
+  curl -fsSL --connect-timeout 15 --max-time 60 -o "$up/installer.zip" "$3" 2>>"$LOG" || { log "새 설치기 다운로드 실패: $3"; skip_ '새 설치기를 다운로드하지 못했습니다(인터넷 확인).'; return 0; }
   if [ "$(wc -c < "$up/installer.zip" | tr -d ' ')" != "$1" ]; then bad='크기가 릴리스 정보와 다름'
   elif [ "$2" != - ] && [ "$2" != "sha256:$(sha_ "$up/installer.zip")" ]; then bad='SHA-256이 릴리스 정보와 다름'
   elif ! { if command -v unzip >/dev/null; then unzip -qo "$up/installer.zip" -d "$up/new"; else python3 -I -m zipfile -e "$up/installer.zip" "$up/new"; fi; } >>"$LOG" 2>&1; then bad='ZIP을 풀지 못함'
   elif [ ! -f "$up/new/$main" ]; then bad="ZIP에 $main 이 없음"
   else v="$(sed -n "s/^INSTALLER_VERSION='\([0-9]\{4\}-[0-9][0-9]-[0-9][0-9][^']*\)'.*/\1/p" "$up/new/$main" | head -1)"; [ -n "$v" ] || bad="$main 에서 버전을 읽지 못함"; fi
-  if [ -n "$bad" ]; then skip_ "받은 새 설치기($ch)의 확인이 맞지 않아 쓰지 않습니다: $bad"; warn "새 설치기($ch)를 받았지만 확인이 맞지 않아 쓰지 않습니다: $bad. 지금 설치기로 계속합니다."; return 0; fi
+  if [ -n "$bad" ]; then skip_ "다운로드한 새 설치기($ch)의 확인이 맞지 않아 쓰지 않습니다: $bad"; warn "새 설치기($ch)를 다운로드했지만 확인이 맞지 않아 쓰지 않습니다: $bad. 지금 설치기로 계속합니다."; return 0; fi
   log "새 설치기 확인($which): $v, 지금 $INSTALLER_VERSION"
   { [ "$v" != "$INSTALLER_VERSION" ] && [ "$(printf '%s\n%s\n' "$v" "$INSTALLER_VERSION" | LC_ALL=C sort | tail -1)" = "$v" ]; } || return 0
   [ -n "$CHECK_UPDATE" ] && { printf '@@UPDATE %s
@@ -255,7 +255,7 @@ self_update
 [ -n "$CHECK_UPDATE" ] && exit 0
 [ -n "$UPDATE" ] && { ok '이미 최신 설치기입니다.'; finish 0 '이미 최신 설치기입니다.'; }
 
-SLOW='--connect-timeout 15 --speed-limit 1000 --speed-time 30'   # 내려받기: 연결 15초, 30초 동안 1 KB/s도 안 오면 그만둔다(끊긴 인터넷에서 멈춘 듯 보이지 않게)
+SLOW='--connect-timeout 15 --speed-limit 1000 --speed-time 30'   # 다운로드: 연결 15초, 30초 동안 1 KB/s도 안 오면 그만둔다(끊긴 인터넷에서 멈춘 듯 보이지 않게)
 # --- 릴리스 정보: 고를 버전의 번호·날짜와 노트 요약 (install.ps1 NotesSummary, 휴대폰 앱 Flow.summary와 같은 규칙) ---
 # 첫 줄 = 화면용 제목, 나머지 = 노트 요약. 받지 못하면 아무것도 내지 않는다. JSON은 macOS 기본 JavaScript(osascript)로 읽는다.
 rel_info() {   # $1 = latest | tags/test, $2 = 1 이면 테스트
@@ -317,7 +317,7 @@ sys.stdout.buffer.write(('\n'.join([title] + summary(r.get('body') or '', 6)) + 
 PY
 }
 show_notes() {   # $1 = rel_info 결과, $2 = 전체 노트 주소
-  if [ -z "$1" ]; then note "버전 정보를 받지 못했습니다(인터넷 확인). 설치는 그대로 계속합니다. 전체 설명: $2"; return; fi
+  if [ -z "$1" ]; then note "버전 정보를 다운로드하지 못했습니다(인터넷 확인). 설치는 그대로 계속합니다. 전체 설명: $2"; return; fi
   head_ "이번 버전에 들어 있는 것 ($(printf '%s\n' "$1" | head -1))"
   printf '%s\n' "$1" | tail -n +2 | while IFS= read -r l; do note "$l"; done
   note "전체 설명: $2"
@@ -328,7 +328,7 @@ if [ -z "$UNINSTALL$DIAG$BOOT_FAST$BOOT_REMOVE$LAUNCH" ] && [ -z "$APK_BASE" ]; 
   REL_S="$(rel_info latest 0)"; REL_T="$(rel_info tags/test 1)"
   if [ "$CHANNEL" != stable ] && [ "$CHANNEL" != test ]; then
     if [ -n "$YES$GUI" ]; then CHANNEL=stable; else
-      head_ '받을 버전'
+      head_ '설치할 버전'
       note "  1) 정식 (권장)${REL_S:+ $(printf '%s\n' "$REL_S" | head -1)} — 실차에서 확인된 버전"
       note "  2) 테스트${REL_T:+ $(printf '%s\n' "$REL_T" | head -1)} — 새 기능, 아직 실차 검증 전. 문제가 있으면 정식으로 다시 설치하면 됩니다"
       note '  3) 진단 기록 모으기 — 설치하지 않고, 문제를 알릴 때 보낼 파일만 만듭니다'
@@ -388,22 +388,22 @@ usb_fat() {   # $1 = diskN: FAT32 파티션이 있으면 USB_MNT에 마운트 �
   [ -n "$USB_FS" ] || USB_FS='형식 없음'
   [ -n "$USB_MNT" ]
 }
-usb_files() {   # $1 = 받은 i30-update 폴더: manifest의 app= 줄마다 그 파일의 크기·SHA-256 → USB_FILES(넣을 파일), USB_NAMES
+usb_files() {   # $1 = 다운로드한 i30-update 폴더: manifest의 app= 줄마다 그 파일의 크기·SHA-256 → USB_FILES(넣을 파일), USB_NAMES
   local m="$1/manifest.txt" l pkg len want file name
-  { [ -f "$m" ] && [ -f "$1/manifest.sig" ] && [ "$(wc -c < "$1/manifest.sig" | tr -d ' ')" = 256 ]; } || die '받은 USB 업데이트 파일에 manifest가 없습니다. 다시 해 보세요.' 2
-  [ "$(head -1 "$m")" = I30USB1 ] || die '받은 USB 업데이트 파일의 형식이 다릅니다. 새 설치기가 필요할 수 있습니다.' 2
+  { [ -f "$m" ] && [ -f "$1/manifest.sig" ] && [ "$(wc -c < "$1/manifest.sig" | tr -d ' ')" = 256 ]; } || die '다운로드한 USB 업데이트 파일에 manifest가 없습니다. 다시 해 보세요.' 2
+  [ "$(head -1 "$m")" = I30USB1 ] || die '다운로드한 USB 업데이트 파일의 형식이 다릅니다. 새 설치기가 필요할 수 있습니다.' 2
   USB_FILES='manifest.txt manifest.sig'; USB_NAMES=''
   for l in $(grep '^app=' "$m"); do   # 줄에 띄어쓰기가 없다(형식: UsbBundle.java)
     IFS=, read -r pkg _ len want file name <<EOF
 ${l#app=}
 EOF
-    case "$file" in ''|*[!a-z0-9.-]*) die '받은 USB 업데이트 파일의 manifest가 이상합니다.' 2 ;; esac
+    case "$file" in ''|*[!a-z0-9.-]*) die '다운로드한 USB 업데이트 파일의 manifest가 이상합니다.' 2 ;; esac
     { [ -f "$1/$file" ] && [ "$(wc -c < "$1/$file" | tr -d ' ')" = "$len" ] && [ "$(sha_ "$1/$file")" = "$want" ]; } \
-      || die "받은 USB 업데이트 파일의 $file 이(가) manifest와 다릅니다. 다시 해 보세요." 2
+      || die "다운로드한 USB 업데이트 파일의 $file 이(가) manifest와 다릅니다. 다시 해 보세요." 2
     USB_FILES="$USB_FILES $file"
     if [ "$pkg" = com.veloster.dashboard ]; then USB_NAMES="$USB_NAMES${USB_NAMES:+ · }대시보드 $name"; else USB_NAMES="$USB_NAMES${USB_NAMES:+ · }'내 앱' $name"; fi
   done
-  [ "$USB_FILES" != 'manifest.txt manifest.sig' ] || die '받은 USB 업데이트 파일에 앱이 없습니다.' 2
+  [ "$USB_FILES" != 'manifest.txt manifest.sig' ] || die '다운로드한 USB 업데이트 파일에 앱이 없습니다.' 2
   note "들어 있는 것: $USB_NAMES"
 }
 # --- 글꼴 팩 (선택, 기본 안 넣음, owner 2026-12-09) — install.ps1 FontPack*과 같은 규칙 ------------------------------------
@@ -421,12 +421,12 @@ font_get() {
   [ "$CHANNEL" = test ] && which=tags/test
   rm -rf "$dir"; mkdir -p "$dir/x"
   curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$dir/release.json" "$API/$which" 2>>"$LOG" \
-    || { warn '글꼴 팩: 릴리스 정보를 받지 못해 건너뜁니다.'; return 1; }
+    || { warn '글꼴 팩: 릴리스 정보를 다운로드하지 못해 건너뜁니다.'; return 1; }
   set -- $(asset_meta "$dir/release.json" i30pd-fonts.zip)   # 크기 digest 주소
   { [ -n "$3" ] && [ "$2" != - ]; } || { warn '글꼴 팩: 이 버전에는 없어 건너뜁니다.'; return 1; }
-  fetch "$3" "$dir/f.zip" '글꼴 팩 받는 중' || { warn '글꼴 팩: 받지 못해 건너뜁니다.'; return 1; }
+  fetch "$3" "$dir/f.zip" '글꼴 팩 다운로드 중' || { warn '글꼴 팩: 다운로드하지 못해 건너뜁니다.'; return 1; }
   { [ "$(wc -c < "$dir/f.zip" | tr -d ' ')" = "$1" ] && [ "$2" = "sha256:$(sha_ "$dir/f.zip")" ]; } \
-    || { warn '글꼴 팩: 받은 파일이 릴리스 정보와 달라 건너뜁니다.'; return 1; }
+    || { warn '글꼴 팩: 다운로드한 파일이 릴리스 정보와 달라 건너뜁니다.'; return 1; }
   { if command -v unzip >/dev/null; then unzip -qo "$dir/f.zip" -d "$dir/x"; else python3 -I -m zipfile -e "$dir/f.zip" "$dir/x"; fi; } >>"$LOG" 2>&1 \
     || { warn '글꼴 팩: 풀지 못해 건너뜁니다.'; return 1; }
   FP_SRC="$dir/x/i30dashboard/fonts"; FP_FILES=''
@@ -438,7 +438,7 @@ font_get() {
   done < "$FP_SRC/SHA256SUMS"
   [ -n "$FP_FILES" ] || { warn '글꼴 팩: 비어 있어 건너뜁니다.'; return 1; }
   FP_FILES="$FP_FILES SHA256SUMS"
-  note "글꼴 팩 받음, 확인함 (SHA-256 $(sha_ "$dir/f.zip" | cut -c1-12)…)"
+  note "글꼴 팩 다운로드 완료, 확인함 (SHA-256 $(sha_ "$dir/f.zip" | cut -c1-12)…)"
 }
 font_usb() {   # $1 = USB 메모리(리눅스: 만든 폴더) 맨 위
   local dst="$1/i30dashboard/fonts" n=0 skip=0 f
@@ -474,17 +474,17 @@ usb_stick() {
   note '차에 꽂을 USB 메모리에 업데이트 파일(i30-update 폴더)을 넣습니다. 차와 PC를 케이블로 잇지 않아도 됩니다.'
   command -v curl >/dev/null || die 'curl이 없습니다. 리눅스는  sudo apt install curl  로 설치한 뒤 다시 실행하세요.' 2
   rm -rf "$dir"; mkdir -p "$dir/x"
-  curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$dir/release.json" "$API/$which" 2>>"$LOG" || die '릴리스 정보를 받지 못했습니다(인터넷 확인).' 2
+  curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$dir/release.json" "$API/$which" 2>>"$LOG" || die '릴리스 정보를 다운로드하지 못했습니다(인터넷 확인).' 2
   set -- $(asset_meta "$dir/release.json" i30-usb-update.zip)   # 크기 digest 주소
   [ -n "$3" ] || die "$ch 버전에는 아직 USB 업데이트 파일(i30-usb-update.zip)이 없습니다.
 USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다. 다른 버전(정식/테스트)을 골라 다시 하거나, 평소처럼 [설치]로 업데이트하세요." 2
-  fetch "$3" "$dir/i30-usb-update.zip" 'i30-usb-update.zip 받는 중' || die 'USB 업데이트 파일을 받지 못했습니다(인터넷 확인).' 2
+  fetch "$3" "$dir/i30-usb-update.zip" 'i30-usb-update.zip 다운로드 중' || die 'USB 업데이트 파일을 다운로드하지 못했습니다(인터넷 확인).' 2
   { [ "$(wc -c < "$dir/i30-usb-update.zip" | tr -d ' ')" = "$1" ] && { [ "$2" = - ] || [ "$2" = "sha256:$(sha_ "$dir/i30-usb-update.zip")" ]; }; } \
-    || die '받은 파일이 릴리스 정보(크기·SHA-256)와 다릅니다. 다시 해 보세요.' 2
+    || die '다운로드한 파일이 릴리스 정보(크기·SHA-256)와 다릅니다. 다시 해 보세요.' 2
   { if command -v unzip >/dev/null; then unzip -qo "$dir/i30-usb-update.zip" -d "$dir/x"; else python3 -I -m zipfile -e "$dir/i30-usb-update.zip" "$dir/x"; fi; } >>"$LOG" 2>&1 \
-    || die '받은 파일을 풀지 못했습니다(unzip 또는 python3 필요).' 2
+    || die '다운로드한 파일을 풀지 못했습니다(unzip 또는 python3 필요).' 2
   src="$dir/x/i30-update"; usb_files "$src"
-  note "받음, 확인함 (SHA-256 $(sha_ "$dir/i30-usb-update.zip" | cut -c1-12)…)"
+  note "다운로드 완료, 확인함 (SHA-256 $(sha_ "$dir/i30-usb-update.zip" | cut -c1-12)…)"
   if [ "$OS" = Linux ]; then   # 리눅스: 디스크는 건드리지 않는다
     out="$HOME/i30-usb-update"; rm -rf "$out/i30-update"; mkdir -p "$out" && cp -R "$src" "$out/" || die "$out 에 쓰지 못했습니다." 2
     ok "만들었습니다: $out/i30-update"
@@ -537,7 +537,7 @@ USB 업데이트는 '내 앱' 1.19 이상이 든 릴리스에만 올라옵니다
     || { bar_end; die "USB 메모리에 쓰지 못했습니다($dst)." 1; }
   sync; bar_end
   for f in $USB_FILES; do   # 쓴 것을 다시 읽어 확인
-    [ "$(sha_ "$dst/$f")" = "$(sha_ "$src/$f")" ] || die "USB 메모리에 쓴 $f 이(가) 받은 것과 다릅니다. USB 메모리가 망가졌을 수 있습니다. 다른 USB 메모리로 다시 하세요." 1
+    [ "$(sha_ "$dst/$f")" = "$(sha_ "$src/$f")" ] || die "USB 메모리에 쓴 $f 이(가) 다운로드한 것과 다릅니다. USB 메모리가 망가졌을 수 있습니다. 다른 USB 메모리로 다시 하세요." 1
   done
   ok "넣었습니다: $dst (다시 읽어 SHA-256 확인함)"
   { [ -n "$FONTS" ] || ask_no "$FONT_ASK"; } && font_usb "$USB_MNT"
@@ -560,8 +560,8 @@ fi
 command -v curl >/dev/null || die 'curl이 없습니다. 리눅스는  sudo apt install curl  로 설치한 뒤 다시 실행하세요.' 2
 if [ -z "$ADB" ] && [ -n "$PT_URL" ]; then
   note 'adb(platform-tools)가 없습니다.'
-  ask 'Google 공식 주소에서 받을까요?' || die 'adb가 없어 중단합니다.' 2
-  note '내려받는 중...'
+  ask 'Google 공식 주소에서 다운로드할까요?' || die 'adb가 없어 중단합니다.' 2
+  note '다운로드 중...'
   curl -fsSL $SLOW -o "$LOGDIR/platform-tools.zip" "$PT_URL" || die "다운로드 실패: $PT_URL
 인터넷 연결을 확인한 뒤 다시 실행하세요." 2
   # unzip이 없는 리눅스도 있다: python3의 zipfile로 대신 푼다(그때는 실행 권한을 붙인다).
@@ -589,13 +589,13 @@ for apk in $([ -z "$NO_APPS" ] && echo $APKS); do
   # 브라우저로 받은 GitHub 페이지(HTML)가 .apk 이름으로 저장된 경우가 있어, 'PK'로 시작할 때만 폴더 것을 쓴다.
   lp="$(local_apk $apk)"
   if [ -f "$lp" ] && [ "$(head -c 2 "$lp")" = 'PK' ]; then warn "$apk: 설치기 폴더에 있는 파일을 씁니다 (위에서 고른 버전과 상관없이 이 파일이 설치됩니다)"; continue; fi
-  [ -f "$lp" ] && warn "$apk: 폴더 파일이 APK가 아니라 무시하고 내려받습니다."
-  note "$apk: 폴더에 없어 내려받습니다..."
+  [ -f "$lp" ] && warn "$apk: 폴더 파일이 APK가 아니라 무시하고 다운로드합니다."
+  note "$apk: 폴더에 없어 다운로드합니다..."
   fetch "$APK_BASE/$apk" "$LOGDIR/$apk" "$apk" || die "APK 다운로드 실패: $APK_BASE/$apk
-인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 받은 APK 두 개를 $([ "$TOP" = "$ROOT" ] && echo "$ME" || echo "'i30 PD 설치'") 옆에 두고 실행하면 됩니다." 2
+인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 다운로드한 APK 두 개를 $([ "$TOP" = "$ROOT" ] && echo "$ME" || echo "'i30 PD 설치'") 옆에 두고 실행하면 됩니다." 2
   # APK(=ZIP)는 'PK'로 시작. 404 안내문 등이 저장된 경우를 거른다.
-  [ "$(head -c 2 "$LOGDIR/$apk")" = 'PK' ] || die "받은 파일이 APK가 아닙니다($apk): $APK_BASE/$apk" 2
-  note "$apk: 받음 ($(( $(wc -c < "$LOGDIR/$apk") / 1024 )) KB)"
+  [ "$(head -c 2 "$LOGDIR/$apk")" = 'PK' ] || die "다운로드한 파일이 APK가 아닙니다($apk): $APK_BASE/$apk" 2
+  note "$apk: 다운로드 완료 ($(( $(wc -c < "$LOGDIR/$apk") / 1024 )) KB)"
 done
 
 # --- 차 화면 안내 + 연결 대기 -------------------------------------------------
@@ -683,13 +683,13 @@ versions() {
   printf '%s' "$o"
 }
 cur="$(versions)"
-note "차에 깔린 버전: $cur"
+note "차에 설치된 버전: $cur"
 # 받을 버전을 바로 아래에: 정식은 차의 대시보드와 이름이 같으면 그 사실을 알린다(테스트 빌드 이름은 릴리스 정보에 없다).
 if [ -z "$NO_APPS" ]; then
-  if [ "$CHANNEL" = test ] && [ -n "${REL_T:-}" ]; then note "받을 버전: 테스트 ($(printf '%s\n' "$REL_T" | head -1))"
+  if [ "$CHANNEL" = test ] && [ -n "${REL_T:-}" ]; then note "설치할 버전: 테스트 ($(printf '%s\n' "$REL_T" | head -1))"
   elif [ "$CHANNEL" = stable ] && [ -n "${REL_S:-}" ]; then
     tag="$(printf '%s\n' "$REL_S" | head -1 | cut -d' ' -f1)"
-    case " $cur " in *" $tag "*) note "받을 버전: $tag — 차에 이미 같은 버전이 있습니다. 그대로 다시 설치합니다." ;; *) note "받을 버전: $tag" ;; esac
+    case " $cur " in *" $tag "*) note "설치할 버전: $tag — 차에 이미 같은 버전이 있습니다. 그대로 다시 설치합니다." ;; *) note "설치할 버전: $tag" ;; esac
   fi
 fi
 
@@ -762,13 +762,13 @@ fi
 if [ -n "$BOOT_FAST" ]; then
   head_ '시동 안내 화면 10초 → 1초'
   note '시동 때 뜨는 순정 안내 화면("실제 교통 법규를 준수하여…")이 10초 대신 약 1초 뒤 스스로 닫히게 합니다.'
-  note '순정 시스템 화면(SystemUI)을 이 차에서 받아 이 PC에서 고쳐 설치합니다. 고친 파일은 어디에도 올리지 않고 끝나면 이 PC에서도 지웁니다.'
+  note '순정 시스템 화면(SystemUI)을 이 차에서 가져와 이 PC에서 고쳐 설치합니다. 고친 파일은 어디에도 올리지 않고 끝나면 이 PC에서도 지웁니다.'
   warn '내비 소프트웨어 업데이트 전에는 반드시 설치기 5번(원래대로)을 먼저 하세요. 업데이트 뒤 고친 화면이 남아 있으면 내비가 이상해질 수 있습니다.'
   p="$(sysui_path)"
   case "$p" in
     /data/app/*) vc="$(sysui_code)"
       [ "$vc" = 18 ] && { ok '이미 설치돼 있습니다(시동 안내 1초). 되돌리려면 설치기 5번.'; usb_off; finish 0 '이미 설치돼 있습니다(시동 안내 1초).'; }
-      die "SystemUI에 이미 다른 업데이트가 깔려 있습니다($p, versionCode $vc). 손대지 않고 멈춥니다." 1 ;;
+      die "SystemUI에 이미 다른 업데이트가 설치돼 있습니다($p, versionCode $vc). 손대지 않고 멈춥니다." 1 ;;
     /system/app/HKMC_SystemUI.apk) ;;
     *) die "순정 SystemUI 위치가 예상과 다릅니다($p). 손대지 않고 멈춥니다." 1 ;;
   esac
@@ -778,10 +778,10 @@ if [ -n "$BOOT_FAST" ]; then
   bdie() { boot_clean; die "$1" "$2"; }
   boot_clean; mkdir -p "$CAP/framework"
 
-  note '① 이 차의 SystemUI 받기'
+  note '① 이 차의 SystemUI 가져오기'
   for f in HKMC_SystemUI.apk HKMC_SystemUI.odex; do
-    adb_wait 120 "$f" -s "$SERIAL" pull "/system/app/$f" "$CAP/$f" || { boot_clean; stuck "$f 받기" "$BOOT_HINT"; }
-    [ -f "$CAP/$f" ] || bdie "차에서 $f 를 받지 못했습니다.
+    adb_wait 120 "$f" -s "$SERIAL" pull "/system/app/$f" "$CAP/$f" || { boot_clean; stuck "$f 가져오기" "$BOOT_HINT"; }
+    [ -f "$CAP/$f" ] || bdie "차에서 $f 를 가져오지 못했습니다.
 $OUT" 1
   done
   ha="$(sha_ "$CAP/HKMC_SystemUI.apk")"; ho="$(sha_ "$CAP/HKMC_SystemUI.odex")"; known=''
@@ -793,21 +793,21 @@ EOF_KNOWN
 이 기능을 원하시면 이 기록 파일을 보내 주세요(내비 빌드 $build)." 3
   note "  확인된 빌드: $known"
   for b in $SYSUI_BOOT; do
-    adb_wait 120 "$b.odex" -s "$SERIAL" pull "/system/framework/$b.odex" "$CAP/framework/$b.odex" || { boot_clean; stuck "$b.odex 받기" "$BOOT_HINT"; }
-    [ -f "$CAP/framework/$b.odex" ] || bdie "차에서 $b.odex 를 받지 못했습니다.
+    adb_wait 120 "$b.odex" -s "$SERIAL" pull "/system/framework/$b.odex" "$CAP/framework/$b.odex" || { boot_clean; stuck "$b.odex 가져오기" "$BOOT_HINT"; }
+    [ -f "$CAP/framework/$b.odex" ] || bdie "차에서 $b.odex 를 가져오지 못했습니다.
 $OUT" 1
   done
 
-  note '② 도구 준비 (처음 한 번만 받습니다)'
+  note '② 도구 준비 (처음 한 번만 다운로드합니다)'
   JAVA="$JAVA_PATH"
   [ -z "$JAVA" ] && JAVA="$(find "$LOGDIR/jre17" -path '*/bin/java' -type f 2>/dev/null | head -1)"
   if [ -z "$JAVA" ] && command -v java >/dev/null; then
     v="$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1)"; [ "${v:-0}" -ge 11 ] 2>/dev/null && JAVA="$(command -v java)"
   fi
   if [ -z "$JAVA" ]; then
-    [ -n "$JRE" ] || bdie "이 컴퓨터 종류($(uname -s) $(uname -m))는 Java를 자동으로 받을 수 없습니다. Java 11 이상을 설치한 뒤 다시 실행하세요." 2
-    set -- $JRE; note '  Java(Eclipse Temurin 17, 약 45 MB) 받는 중...'
-    curl -fsSL -o "$LOGDIR/jre17.tar.gz" "$JRE_BASE/$1" || bdie "Java를 받지 못했습니다(인터넷 확인).
+    [ -n "$JRE" ] || bdie "이 컴퓨터 종류($(uname -s) $(uname -m))는 Java를 자동으로 다운로드할 수 없습니다. Java 11 이상을 설치한 뒤 다시 실행하세요." 2
+    set -- $JRE; note '  Java(Eclipse Temurin 17, 약 45 MB) 다운로드 중...'
+    curl -fsSL -o "$LOGDIR/jre17.tar.gz" "$JRE_BASE/$1" || bdie "Java를 다운로드하지 못했습니다(인터넷 확인).
 $JRE_BASE/$1" 2
     [ "$(sha_ "$LOGDIR/jre17.tar.gz")" = "$2" ] || { rm -f "$LOGDIR/jre17.tar.gz"; bdie 'Java 파일 해시가 맞지 않아 쓰지 않습니다. 다시 실행해 보세요.' 2; }
     mkdir -p "$LOGDIR/jre17" && tar -xzf "$LOGDIR/jre17.tar.gz" -C "$LOGDIR/jre17" && rm -f "$LOGDIR/jre17.tar.gz"
@@ -817,8 +817,8 @@ $JRE_BASE/$1" 2
   TD="${TOOL_DIR:-$CF/tools}"; mkdir -p "$TD"
   while read -r f u h enc; do
     [ -f "$TD/$f" ] && [ "$(sha_ "$TD/$f")" = "$h" ] && continue
-    note "  $f 받는 중..."
-    curl -fsSL -o "$TD/$f.part" "$u" || bdie "$f 를 받지 못했습니다(인터넷 확인).
+    note "  $f 다운로드 중..."
+    curl -fsSL -o "$TD/$f.part" "$u" || bdie "$f 를 다운로드하지 못했습니다(인터넷 확인).
 $u" 2
     if [ "$enc" = b64 ]; then { base64 -d < "$TD/$f.part" > "$TD/$f" 2>/dev/null || base64 -D -i "$TD/$f.part" -o "$TD/$f"; } && rm -f "$TD/$f.part"
     else mv -f "$TD/$f.part" "$TD/$f"; fi
@@ -837,13 +837,13 @@ EOF_TOOLS
       curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$CF/release.json" "$API/$bw" 2>>"$LOG" && bmeta="$(asset_meta "$CF/release.json" "$BUILDER_JAR")"
       break
     done
-    [ -f "$BJ" ] || bdie "빌더($BUILDER_JAR)를 받지 못했습니다. $RELEASES" 2
+    [ -f "$BJ" ] || bdie "빌더($BUILDER_JAR)를 다운로드하지 못했습니다. $RELEASES" 2
     set -- $bmeta   # 크기 digest 주소
     { [ -n "$2" ] && [ "$2" != - ] && [ "$(wc -c < "$BJ" | tr -d ' ')" = "$1" ] && [ "$2" = "sha256:$(sha_ "$BJ")" ]; } \
-      || { log "빌더 확인 실패($bw): 릴리스 정보 '$bmeta', 받은 파일 $(wc -c < "$BJ" | tr -d ' ') B sha256:$(sha_ "$BJ")"; rm -f "$BJ"
+      || { log "빌더 확인 실패($bw): 릴리스 정보 '$bmeta', 다운로드한 파일 $(wc -c < "$BJ" | tr -d ' ') B sha256:$(sha_ "$BJ")"; rm -f "$BJ"
            bdie "빌더($BUILDER_JAR)가 릴리스 정보(크기·SHA-256)와 맞는지 확인하지 못해 쓰지 않습니다. 다시 실행해 보세요." 2; }
   fi
-  [ "$(head -c 2 "$BJ" 2>/dev/null)" = 'PK' ] || bdie "빌더($BUILDER_JAR)를 받지 못했습니다. $RELEASES" 2
+  [ "$(head -c 2 "$BJ" 2>/dev/null)" = 'PK' ] || bdie "빌더($BUILDER_JAR)를 다운로드하지 못했습니다. $RELEASES" 2
 
   note '③ 고치기 (1~2분)'
   bo="$("$JAVA" -jar "$BJ" "$CAP" "$TD" "$OUT_APK" 2>&1)"; rc=$?; log "$bo"
@@ -959,7 +959,7 @@ $OUT" 1
   printf '%s' "$res" | grep -q Success && ok "$name 설치 완료" || die "$name 설치 실패:
 $res" 1
 done
-ok "지금 차에 깔린 버전: $(versions)"
+ok "지금 차에 설치된 버전: $(versions)"
 { [ -n "$FONTS" ] || ask_no "$FONT_ASK"; } && font_car
 
 # --- '내 앱' 실행 -----------------------------------------------------------
