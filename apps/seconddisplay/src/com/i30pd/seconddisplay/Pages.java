@@ -17,7 +17,7 @@ import java.util.Map;
 public final class Pages {
     public static final int DASH=0,FLOAT=1,FREE=2,PHONE=3;
     /** PhonePage.REPORT (kept here too: this class runs in the host tests without the drawing). */
-    public static final int REPORT=3,TELEMETRY=4;   // PHONE: 주행 · 성능 · 상태 · 리포트 · 텔레메트리 (PhonePage), screen = which
+    public static final int REPORT=3,TELEMETRY=4,HUD=5;   // PHONE: 주행 · 성능 · 상태 · 리포트 · 텔레메트리 · HUD (PhonePage), screen = which
     public static final int LAND_COLS=12,LAND_ROWS=6,PORT_COLS=6,PORT_ROWS=12;
     public static int cols(boolean portrait){return portrait?PORT_COLS:LAND_COLS;}
     public static int rows(boolean portrait){return portrait?PORT_ROWS:LAND_ROWS;}
@@ -242,7 +242,7 @@ public final class Pages {
      *  클래식 · 택시; then 게이지 · 그래프 (cards()). */
     public static Pages defaults(){
         Pages p=new Pages();
-        for(int k=0;k<PHONE_PAGES;k++){p.land.add(phone(k));p.port.add(phone(k));}   // 3: 리포트 (2026-12-08), 4: 텔레메트리 (2026-12-10)
+        for(int k=0;k<=TELEMETRY;k++){p.land.add(phone(k));p.port.add(phone(k));}   // 3: 리포트 (2026-12-08), 4: 텔레메트리 (2026-12-10); HUD (2026-12-11) waits in 미사용
         for(int s:new int[]{0,3,5,8,ClusterPicker.TAXI}){p.land.add(dash(s,landRows(s)));p.port.add(dash(s,portRows(s)));}   // one list (align): 세로's order
         return p;
     }
@@ -344,7 +344,7 @@ public final class Pages {
         return o;
     }
     /** PhonePage.NAMES's count (kept here too: host tests). */
-    public static final int PHONE_PAGES=TELEMETRY+1;
+    public static final int PHONE_PAGES=HUD+1;
     private static boolean has(List<Page> set,int type,int screen){for(Page p:set)if(p.type==type&&p.screen==screen)return true;return false;}
     /** A page as saved (its JSON): the same screen with the same edits (placement, cards, tiles, name) is the same text. */
     public static String key(Page p){StringBuilder b=new StringBuilder();set(b,java.util.Collections.singletonList(p),false);return b.toString();}

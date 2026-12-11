@@ -40,6 +40,15 @@ final class Board extends View {
     private void cell(Canvas c,RectF b,int edge,int width){
         c.save();c.scale(dp,dp);SpareCell.panel(c,p,path,q,b.left/dp,b.top/dp,b.right/dp,b.bottom/dp,T(PANEL),edge,width);c.restore();}
     boolean editing,night,nightSet,listOpen;
+    /** HUD 모드 (owner 2026-12-11): the phone flat under the windscreen, read in its reflection. The board alone is flipped
+     *  by its view transform (setScaleX / setScaleY -1 about the centre: drawn as always, no per-frame cost; touches are
+     *  mapped back by the framework); no status bar (bar() 0), no ☷ or 편집; a hold anywhere turns it off
+     *  (MainActivity.hudOff). 내 차's 3D surface cannot be flipped by a view transform: not shown then. */
+    boolean hud;
+    void hud(boolean on,boolean upDown){
+        hud=on;setScaleX(on&&!upDown?-1:1);setScaleY(on&&upDown?-1:1);
+        if(on){listOpen=false;listEdit=false;editing=false;}
+        removeCallbacks(syncCar);post(syncCar);invalidate();}
     /** ☷ 편집 (hold in the list, owner 2026-12-10): pages dragged into order, 켬 · 끔; 완료 or back leaves it. */
     boolean listEdit;
     /** ☷'s scroll, px down; 다른 화면 as drawn last (Pages.others), what a tap on them picks. */
@@ -74,6 +83,7 @@ final class Board extends View {
                 else if(!reportTap(x,y))taxiTap(x,y);
                 invalidate();return true;}
             @Override public void onLongPress(MotionEvent e){
+                if(hud){Board.this.a.hudOff();return;}   // HUD 모드: a hold anywhere is the way out (no bar to reach 설정)
                 if(listOpen){int i=PageGrid.hit(e.getX(),e.getY()-bar()),n=Board.this.a.list().size();
                     if(i>n&&i-n-1<others.size())Board.this.a.raise(others.get(i-n-1));   // 미사용: hold = 올리기, a window asks where (owner 2026-12-11; was: added at the end at once)
                     else if(!listEdit){listEdit=true;if(i>=0&&i<n){listDrag=i;listDragging=false;ldX=e.getX();ldY=e.getY();}invalidate();}   // anywhere else: 편집, the page held goes on into a drag
@@ -338,7 +348,7 @@ final class Board extends View {
         if(Pages.cards(pg)){cards(c,pg,w,h,now);return;}
         if(pg.screen==ClusterPicker.CAR3D){cutNow=null;   // 내 차: its own view over this (syncCar); here what shows without it
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
-            if(!carOk&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
+            if((!carOk||hud)&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
         java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);spareTiles(c,ps,pg,w,now);return;}
@@ -410,7 +420,7 @@ final class Board extends View {
     private com.veloster.car3d.PhoneCar car;private boolean carOn,carFront=true;private int carTop=-1;
     private final boolean carOk=com.veloster.car3d.PhoneCar.supported(getContext());
     /** Its page shows and nothing of the board's goes over it (the page list, the off-screen shots). */
-    private boolean carWanted(){Pages.Page pg=a.current();return carOk&&carFront&&!shooting&&!listOpen&&pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D;}
+    private boolean carWanted(){Pages.Page pg=a.current();return carOk&&!hud&&carFront&&!shooting&&!listOpen&&pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D;}
     /** The activity came to the front or left it: the GL surface runs only in front. */
     void carShown(boolean front){carFront=front;syncCar.run();}
     /** 안티 엘리어싱 changed: the view goes (its EGL config is fixed) and comes again with the new one when its page shows. */
@@ -528,6 +538,7 @@ final class Board extends View {
         Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);VehicleProfile prof=st!=null?st.profile:model().profile();
         if(pg.screen==com.veloster.vehicle.PhonePage.REPORT){a.reportIn(report);com.veloster.vehicle.ReportPage.draw(c,w,h,report);return;}
         com.veloster.vehicle.PhonePage.shiftTarget=a.cfg.shiftTarget;
+        {Object k=a.cfg.car.get("speed_chime_kmh");com.veloster.vehicle.PhonePage.overKmh=k instanceof Number?((Number)k).intValue():0;}   // HUD: red over the car's 속도 차임
         if(pg.screen==com.veloster.vehicle.PhonePage.TELEMETRY){if(fakeVals!=null)tele.n=0;else a.trail.copy(tele);}   // a preview without the car: no graph
         com.veloster.vehicle.PhonePage.trail=tele;
         com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,h,q,model(),prof,now);
@@ -640,7 +651,7 @@ final class Board extends View {
 
     // ---- 상단바 (PhoneBar: the dashboard header's look), fixed above the page ----
     /** The room the pages leave for the bar: always there (owner 2026-12-07: fixed, never hides). */
-    private float bar(){return barPx;}private float barPx;
+    private float bar(){return hud?0:barPx;}private float barPx;   // HUD 모드: none
     /** 0 연결됨, 1 재생, 2 재연결 중 (dropped a moment ago, or open with nothing coming), 3 끊김. */
     int linkNow(){return link(SystemClock.uptimeMillis());}
     private int link(long now){
@@ -681,14 +692,13 @@ final class Board extends View {
     }
     private static float val(Telemetry.Sample[] q,int i){return q!=null&&i<q.length&&q[i].valid&&!Float.isNaN(q[i].value)?Telemetry.displayValue(i,q[i].value):Float.NaN;}
     private void chrome(Canvas c,int w,int h,long now){
-        fillInfo(now);
-        com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);
+        if(!hud){fillInfo(now);com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);}
         List<Pages.Page> L=a.list();int n=Pages.onCount(L);float fade=1-Math.max(0,Math.min(1,(now-dotsAt-2000)/500f));   // a dot for each page on (the turns' pages)
         if(n>1&&!editing&&fade>0&&replayBar.alpha(now)<=0){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.peek!=null?-1:a.page();
             for(int i=0,j=0;i<L.size();i++){if(L.get(i).off)continue;p.setColor(i==pg?0xffffff|Math.round(255*fade)<<24:0xffffff|Math.round(0x60*fade)<<24);c.drawCircle(x0+j*gap,h-8*dp,(i==pg?4:3)*dp,p);j++;}}
     }
-    private boolean menuHit(float x,float y){return com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
-    private boolean gearHit(float x,float y){return !editing&&com.veloster.vehicle.PhoneBar.gearAt(x,y,getWidth(),dp,safe[1]);}
+    private boolean menuHit(float x,float y){return !hud&&com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
+    private boolean gearHit(float x,float y){return !hud&&!editing&&com.veloster.vehicle.PhoneBar.gearAt(x,y,getWidth(),dp,safe[1]);}
 
     // ---- touch ----
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
