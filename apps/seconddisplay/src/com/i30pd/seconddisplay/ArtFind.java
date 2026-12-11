@@ -126,6 +126,17 @@ final class ArtFind {
         try{String[] f=new String(b,"UTF-8").split("\n",-1);return f.length==3?f:null;}catch(java.io.UnsupportedEncodingException e){return null;}
     }
     /** The car's 가사 없음 for a track LRCLIB has no synced lyrics for (CarOutlet.noLyrics). */
+    /** Tracks the search found no art for (owner 12-12): not asked again for this long, across starts (each start asked up to
+     *  20 again on Wi-Fi: ArtFill.auto). */
+    static final long MISS_MS=7L*86400000L;
+    /** A kept list ("key\twall ms" lines) read at now: the keys still within MISS_MS (a clock set back: kept), each once. */
+    static java.util.Map<String,Long> missed(String text,long now){
+        java.util.Map<String,Long> m=new java.util.LinkedHashMap<String,Long>();if(text==null)return m;
+        for(String l:text.split("\n")){int t=l.lastIndexOf('\t');if(t<=0)continue;
+            try{long at=Long.parseLong(l.substring(t+1).trim());if(now-at<MISS_MS)m.put(l.substring(0,t),at);}catch(NumberFormatException e){/* a broken line */}}
+        return m;
+    }
+    static String missedLine(String key,long at){return key.replace('\n',' ').replace('\t',' ')+"\t"+at+"\n";}
     static String noLyricsLine(String key){StringBuilder b=new StringBuilder(80).append("{\"cmd\":\"nolyr\",\"k\":");com.veloster.vehicle.MediaLine.json(b,key);return b.append('}').toString();}
     /** {"cmd":"inf","k","al","yr","g"} for the car (CarOutlet.info): one short line. */
     static String infoLine(String key,String[] f){

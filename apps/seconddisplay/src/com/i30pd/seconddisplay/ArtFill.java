@@ -46,10 +46,30 @@ final class ArtFill {
         try{state.lyrics(k,com.veloster.vehicle.Lrc.parse(new String(b,"UTF-8")));}catch(java.io.UnsupportedEncodingException|RuntimeException e){/* no lyric line */}
     }
     private final java.util.Set<String> sent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>()),missed=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    /** missed, kept 7 days in a file (ArtFind.MISS_MS, owner 12-12): files/art_missed.txt, rewritten at the start without the old ones. */
+    private File missFile;
+    private void missLoad(){
+        try{java.util.Map<String,Long> m=ArtFind.missed(new String(bytes(missFile),"UTF-8"),System.currentTimeMillis());missed.addAll(m.keySet());
+            StringBuilder b=new StringBuilder();for(java.util.Map.Entry<String,Long> e:m.entrySet())b.append(ArtFind.missedLine(e.getKey(),e.getValue()));
+            java.io.FileOutputStream o=new java.io.FileOutputStream(missFile);try{o.write(b.toString().getBytes("UTF-8"));}finally{o.close();}}
+        catch(IOException e){/* none yet */}
+    }
+    /** A track the search found no art for: not asked again for 7 days. The work thread. */
+    private void miss(String k){
+        if(!missed.add(k))return;
+        try{java.io.FileOutputStream o=new java.io.FileOutputStream(missFile,true);try{o.write(ArtFind.missedLine(k,System.currentTimeMillis()).getBytes("UTF-8"));}finally{o.close();}}
+        catch(IOException e){/* this run only */}
+    }
     private final java.util.concurrent.LinkedBlockingQueue<Map<String,Object>> acks=new java.util.concurrent.LinkedBlockingQueue<Map<String,Object>>();
     /** Debug builds (--es artfix dir): search.json and cover.jpg from files/<dir> instead of the network (the API 24 emulator has no TLS to it). */
     String fix;
-    ArtFill(MainActivity a){this.a=a;cache=new ArtCache(new File(a.getFilesDir(),"art"),200,10L<<20);lyr=new ArtCache(new File(a.getFilesDir(),"lyr2"),200,8L<<20,true);final File d=new File(a.getFilesDir(),"lyr");later(new Runnable(){public void run(){File[] fs=d.listFiles();if(fs!=null){for(File x:fs)x.delete();d.delete();}}});inf=new ArtCache(new File(a.getFilesDir(),"inf"),500,1L<<20,true);}
+    ArtFill(MainActivity a){this.a=a;
+        // the test path (가짜 차, 시험 소켓: a.test) keeps its tracks' art, lyrics and info in their own folders, emptied at
+        // each start, and lists no track (owner 12-12: sim's made-up songs stayed in the phone's caches and art_recent)
+        final String t=a.test?"sim_":"";final File fd=a.getFilesDir();
+        if(a.test)for(String n:new String[]{"art","lyr2","inf"}){File[] fs=new File(fd,t+n).listFiles();if(fs!=null)for(File x:fs)x.delete();}
+        cache=new ArtCache(new File(fd,t+"art"),200,10L<<20);lyr=new ArtCache(new File(fd,t+"lyr2"),200,8L<<20,true);final File d=new File(fd,"lyr");later(new Runnable(){public void run(){File[] fs=d.listFiles();if(fs!=null){for(File x:fs)x.delete();d.delete();}}});inf=new ArtCache(new File(fd,t+"inf"),500,1L<<20,true);
+        missFile=new File(fd,t+"art_missed.txt");if(a.test)missFile.delete();later(new Runnable(){public void run(){missLoad();}});}
 
     /** A {"media"} line (the reader thread). */
     void line(Map<String,Object> m){
@@ -147,15 +167,15 @@ final class ArtFill {
         try{String json=fix!=null?read("search.json"):text(ArtFind.url(artist,title),1<<20);
             byte[] i=ArtFind.info(json,artist,title);inf.put(k,i==null?NONE:i);if(k.equals(key))info(k,i);
             if(!art)return null;
-            String u=ArtFind.pick(json,artist,title);if(u==null){missed.add(k);Log.i(MainActivity.TAG,"ART none: "+title);return null;}
+            String u=ArtFind.pick(json,artist,title);if(u==null){miss(k);Log.i(MainActivity.TAG,"ART none: "+title);return null;}
             byte[] img=fix!=null?bytes(new File(dir(),"cover.jpg")):get(u,300*1024);
-            if(!ArtCache.image(img)){missed.add(k);return null;}
+            if(!ArtCache.image(img)){miss(k);return null;}
             cache.put(k,img);Log.i(MainActivity.TAG,"ART found "+img.length+" B: "+title);return img;}
         catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"ART fetch: "+e);return null;}   // offline or a timeout: quiet, the next track tries again
     }
     /** On Wi-Fi (netWatch, the start): covers for the tracks heard without art, a few at a time, one a second. */
     void auto(){
-        if(!wifi())return;
+        if(a.test||!wifi())return;   // the test path: the real list is not its business
         later(new Runnable(){public void run(){
             String[] r=a.prefs.getString("art_recent","").split("\n\n");int n=0;
             for(String e:r){int i=e.indexOf('\n');if(i<0)continue;String ar=e.substring(0,i),t=e.substring(i+1),k=ArtCache.key(ar,t);
@@ -169,7 +189,7 @@ final class ArtFill {
     }
     /** The last 50 tracks heard without the car's art or lyrics, newest first ("artist\ntitle", blank line between). */
     private void recent(String artist,String title,boolean carArt){
-        if(carArt||title.isEmpty())return;
+        if(carArt||title.isEmpty()||a.test)return;   // the test path's tracks are not heard ones
         String e=artist+"\n"+title;String[] r=a.prefs.getString("art_recent","").split("\n\n");
         StringBuilder b=new StringBuilder(e);int n=1;for(String x:r)if(!x.isEmpty()&&!x.equals(e)&&n++<50)b.append("\n\n").append(x);
         a.prefs.edit().putString("art_recent",b.toString()).apply();
