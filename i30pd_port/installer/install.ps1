@@ -187,7 +187,7 @@ function Die($m,$code){
 function Done([string]$m = ''){ if($Gui){ Write-Host (("@@DONE ok $m").TrimEnd()) }; exit 0 }   # 창 설치기: 완료 칸에 $m
 function Cancel(){ Note '사용자 취소.' Yellow; if($Gui){ Write-Host '@@DONE fail 사용자 취소' }; exit 1 }
 function UsbOffNote(){
-  Note 'USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다. 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02' Gray
+  Note 'USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다 (계기판 '시동 때 USB 디버깅 켜기'가 꺼져 있을 때). 바로 끄려면 Factory Test에서  0A 01 → 65 00 → 0A 02' Gray
   Note "  (또는 '내 앱' → USB 디버깅 → OFF). 끄면 노트북 연결이 끊깁니다." Gray
 }
 # 진단 기록에서 사람을 가릴 수 있는 것: MAC 주소, 휴대폰 번호, 메일 주소, adb 기기 번호, 경로 속 Windows 사용자 이름.
