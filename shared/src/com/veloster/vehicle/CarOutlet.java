@@ -167,7 +167,9 @@ public final class CarOutlet {
     /** One connected client's answers. */
     static final class Client{final java.util.concurrent.ConcurrentLinkedQueue<String> q=new java.util.concurrent.ConcurrentLinkedQueue<String>();
         /** This phone shows a 대기 단 (command "gears"): the car asks 22 01A5 every second meanwhile (ObdSchedule). */
-        boolean gears;}
+        boolean gears;
+        /** The writer has ended (finally): a "gears" line the reader still had buffered must not count it again. */
+        boolean gone;}
     /** An edit's id as RemoteEdits sees it (unique on this head unit) -> {the client, the id it sent}: two phones may both
      *  number from 1, and each answer (also the later "applied") goes back only to the phone that asked, with its own id.
      *  The newest 256 are kept. */
@@ -240,7 +242,7 @@ public final class CarOutlet {
         if(c.equals("crashclr")){java.util.regex.Matcher t=java.util.regex.Pattern.compile("\"to\"\\s*:\\s*(\\d{1,18})").matcher(line);   // 신고 뒤 삭제: the records the phone reported
             int n=t.find()?com.veloster.diagnostics.CarCrash.clear(com.veloster.diagnostics.ErrorLog.dir(),Long.parseLong(t.group(1))):0;return "{\"ack\":\"crashclr\",\"n\":"+n+"}";}
         if(c.equals("gears")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");   // 대기 단 on the phone's page now (owner 12-11)
-            if(from!=null)synchronized(from){if(from.gears!=on){from.gears=on;ObdSchedule.phoneGears(on);}}return null;}
+            if(from!=null)synchronized(from){if(!from.gone&&from.gears!=on){from.gears=on;ObdSchedule.phoneGears(on);}}return null;}
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
     }
@@ -289,7 +291,7 @@ public final class CarOutlet {
                 synchronized(WAKE){CarEngine.CarState n=CarEngine.state;   // asleep until the next state (kick) or 1000/HZ ms for the rest and the heartbeat
                     if(n==null||n.seq==sent)try{WAKE.wait(1000/HZ);}catch(InterruptedException e){return;}}
             }
-        }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();synchronized(me){if(me.gears){me.gears=false;ObdSchedule.phoneGears(false);}}}   // a phone gone: its 대기 단 too
+        }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();synchronized(me){me.gone=true;if(me.gears){me.gears=false;ObdSchedule.phoneGears(false);}}}   // a phone gone: its 대기 단 too
     }
     private static final Object WAKE=new Object();
     /** The engine published a state: the clients send it now, not on their next 100 ms look (2026-12-08: a 10 Hz poll of a
