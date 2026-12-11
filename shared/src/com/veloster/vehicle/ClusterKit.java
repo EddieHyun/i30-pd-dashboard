@@ -147,6 +147,10 @@ abstract class ClusterKit {
     protected void mono(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.MONOSPACE);}
     private final NumText.Memo widths=new NumText.Memo();
     protected float width(String str,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return widths.width(str,p);}   // as wide as text() draws it
+    /** text(), shrunk to fit width w (an English label longer than the Korean one stays inside its box). */
+    protected void fitText(Canvas c,String str,float x,float y,float size,float w,int color,Paint.Align align,Typeface face){
+        float tw=width(str,size,face);text(c,str,x,y,tw>w?Math.max(8,size*w/tw):size,color,align,face);
+    }
     /** One line at x/baseline y inside width w; wider than that it flows (looping, with a gap) instead of ending in …. */
     protected void marquee(Canvas c,String str,float x,float y,float w,float size,int color,Typeface face,float pxPerSec){
         float tw=width(str,size,face);
