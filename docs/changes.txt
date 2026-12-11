@@ -237,6 +237,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.84] 2026-12-11
+칸 화면 둘러보기: 출퇴근 · 와인딩 · 연비 · 정비 · 부스트 | Browse tile screens: commute, winding, eco, health, boost
+미리보기 보고 새 칸 화면으로 가져오기 | Preview, then import as a new tile screen
+인터넷 없으면 저장된 목록 | Saved list when offline
+
 [phone 0.83] 2026-12-11
 시동 끄면 주행 요약 알림 | Trip summary notice at engine off
 리포트 맨 위에 차가 센 주행 요약 | Car's trip summary on top of the report
