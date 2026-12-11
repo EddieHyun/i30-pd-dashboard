@@ -22,7 +22,7 @@ Add-Type -AssemblyName System.Drawing
 
 $ROOT = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Script = Join-Path $ROOT 'install.ps1'
-$UsbOff = "USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다. 바로 끄려면 Factory Test에서 0A 01 → 65 00 → 0A 02 (또는 '내 앱' → USB 디버깅 → OFF)"
+$UsbOff = "USB 디버깅 끄기: 시동을 껐다 켜면 저절로 꺼집니다 (계기판 '시동 때 USB 디버깅 켜기'가 꺼져 있을 때). 바로 끄려면 Factory Test에서 0A 01 → 65 00 → 0A 02 (또는 '내 앱' → USB 디버깅 → OFF)"
 $Smoke = $env:VN_GUI_SMOKE; $Auto = $env:VN_GUI_AUTORUN
 
 # 이 설치기의 버전·채널 (install.ps1 맨 위의 두 줄)
