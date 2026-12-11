@@ -35,7 +35,7 @@ final class EngineCluster extends ClusterKit {
         mono(c,Fmt.f("%.1f",top),522,284+38-18,11,SUB,Paint.Align.RIGHT);
         // right column
         fill(c,552,60,553,472,0xff1d2328);
-        mono(c,"IAT",566,80,15,CY,Paint.Align.LEFT);mono(c,fmt("%+.0f",iat)+"c",620,80,15,WH,Paint.Align.LEFT);
+        mono(c,"IAT",566,80,15,CY,Paint.Align.LEFT);mono(c,fmt("%.0f",iat)+"°C",620,80,15,WH,Paint.Align.LEFT);
         mono(c,"BATT",690,80,15,CY,Paint.Align.LEFT);mono(c,fmt("%.1f",v(Telemetry.BAT_VOLTAGE))+"V",786,80,15,WH,Paint.Align.RIGHT);
         round(c,562,94,788,308,4,0xff020405);outline(c,562,94,788,308,4,1,0xff1d2328);
         int n=0;
@@ -51,7 +51,7 @@ final class EngineCluster extends ClusterKit {
         if(!Float.isNaN(fuel)&&fuel==0&&!Float.isNaN(spd)&&spd>0)n=msg(c,n,"FUEL CUT",CY);
         float co=v(Telemetry.CLUTCH_ODD),ce=v(Telemetry.CLUTCH_EVEN);   // 7DCT clutch odd / even, once the TCU answers
         if(!(Float.isNaN(co)&&Float.isNaN(ce))){int lv=Math.max(Telemetry.clutchLevel(co),Telemetry.clutchLevel(ce));
-            n=msg(c,n,(lv==2?"CLUTCH HOT ":"CLUTCH ")+fmt("%.0f",co)+"/"+fmt("%.0f",ce)+"C",lv==2?RD:lv==1?AM:WH);}
+            n=msg(c,n,(lv==2?"CLUTCH HOT ":"CLUTCH ")+fmt("%.0f",co)+"/"+fmt("%.0f",ce)+"°C",lv==2?RD:lv==1?AM:WH);}
         float mode=v(Telemetry.DRIVE_MODE);
         n=msg(c,n,"DRIVE MODE "+(Float.isNaN(mode)?"—":Telemetry.driveModeLabel((int)mode)),WH);
         msg(c,n,"ODO "+fmt("%.0f",v(Telemetry.ODOMETER)),WH);

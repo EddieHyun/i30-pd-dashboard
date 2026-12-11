@@ -176,7 +176,7 @@ final class EcoCluster extends ClusterKit {
         row(c,t("거리"),fmt("%.1f",km)+" km",250);
         line(c,564,262,766,262,1,LINE);
         leaf(c,572,284,8);bold(c,t("절약된 연료"),588,290,16,MUT,Paint.Align.LEFT);
-        text(c,won(Math.round(savedL*price(prof)/10)*10)+t("원"),766,291,20,GRN,Paint.Align.RIGHT,numFace());
+        {String u=t("원");text(c,won(Math.round(savedL*price(prof)/10)*10)+(u.equals("원")?u:" "+u),766,291,20,GRN,Paint.Align.RIGHT,numFace());}   // "100 won", Korean "100원"
         if(now<toastUntil){round(c,574,184,756,224,10,0xeb070a0b);outline(c,574,184,756,224,10,1,AMB);bold(c,t("이번 주행 초기화"),665,210,16,AMB,Paint.Align.CENTER);}
     }
     /** Opened by a tap on the fare: the grade (petrol: 일반유 or 고급유, each keeps its own price; diesel: 경유), the price in 100 and 10 won
