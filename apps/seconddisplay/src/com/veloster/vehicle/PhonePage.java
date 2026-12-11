@@ -251,6 +251,25 @@ public final class PhonePage extends ClusterKit {
     private static final int[] HUD_SIG={2,Telemetry.OIL_ECU,Telemetry.BAT_VOLTAGE,Telemetry.FUEL_LEVEL,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN,
         Telemetry.TPMS_FL,Telemetry.TPMS_FR,Telemetry.TPMS_RL,Telemetry.TPMS_RR},HUD_NAME={0,1,2,3,4,4,5,5,5,5};
     private static final String[] HUD_FLAG={"문 열림","주차 브레이크","엔진 경고등"};
+    /** The car's last {"navi"} line (CarOutlet.naviLine), its texts made once when it comes; null: no guidance, no camera. */
+    public static final class Nav{
+        final String turn,dist,left,cam,avgText;final int angle,lim,avg;final boolean over;
+        Nav(String turn,int angle,int m,float dk,int min,int lim,int cam,int avg,boolean over){
+            this.turn=turn;this.angle=angle;this.dist=turn==null?"":Tbt.distance(m);this.lim=lim;this.cam=lim>0?SpeedCam.distance(cam):"";this.avg=avg;this.over=over;this.avgText=t("평균")+" "+avg;
+            this.left=(dk>0?Fmt.f("%.1f km",dk):"")+(min>=0?(dk>0?" · ":"")+min+t("분"):"");}
+        /** A row to show: a turn or a camera (what is left to the destination rides along only). */
+        boolean row(){return turn!=null||lim>0;}
+        boolean both(){return turn!=null&&lim>0;}
+    }
+    public static volatile Nav nav;
+    /** MainActivity: a {"navi"} line (null: the link went away). */
+    public static void nav(java.util.Map<String,Object> j){
+        if(j==null||!Integer.valueOf(1).equals(num(j.get("navi")))){nav=null;return;}
+        Object t=j.get("t");
+        nav=new Nav(t instanceof String?(String)t:null,num(j.get("a")),num(j.get("m")),j.get("dk") instanceof Number?((Number)j.get("dk")).floatValue():-1,
+            j.containsKey("min")?num(j.get("min")):-1,num(j.get("lim")),num(j.get("cam")),j.containsKey("avg")?num(j.get("avg")):-1,Boolean.TRUE.equals(j.get("over")));
+    }
+    private static Integer num(Object o){return o instanceof Number?((Number)o).intValue():0;}
     private void hud(Canvas c){
         c.drawColor(0xff000000);
         if(kind==HUD_CRUISE)hudCruise(c);else hudDrive(c);
@@ -258,8 +277,9 @@ public final class PhonePage extends ClusterKit {
     /** HUD 주행: shift lights across the top, the speed and the gear big, boost · coolant · oil small at the foot (a warning
      *  takes their place), the turn signals at the sides. */
     private void hudDrive(Canvas c){
-        float m=Math.min(W,H),bh=m*0.11f,foot=m*0.2f,top=G+bh+3*G,bot=H-G-foot-G;
-        hudLights(c,G*2,G,W-G*2,G+bh);
+        Nav n=nav;boolean row=n!=null&&n.row();   // guidance: a taller foot row for it, a warning over the shift lights
+        float m=Math.min(W,H),bh=m*0.11f,foot=m*(row?land()||!n.both()?0.3f:0.5f:0.2f),top=G+bh+3*G,bot=H-G-foot-G;
+        if(!(row&&hudWarn(c,G*2,G,W-G*2,G+bh)))hudLights(c,G*2,G,W-G*2,G+bh);
         float kmh=v(7);String g=gear();
         if(land()){float a=m*0.15f,gx=W*0.66f;
             hudTurn(c,G+a*0.5f,(top+bot)/2,a,-1);hudTurn(c,W-G-a*0.5f,(top+bot)/2,a,1);
@@ -270,6 +290,7 @@ public final class PhonePage extends ClusterKit {
             hudTurn(c,G+a*0.5f,(sy+bot)/2,a,-1);hudTurn(c,W-G-a*0.5f,(sy+bot)/2,a,1);
             hudGear(c,g,G+a+G,sy+G,W-G-a-G,bot,gearCol(g));}
         float l=G*2,r=W-G*2,t=H-G-foot,b=H-G;
+        if(row){hudNav(c,n,l,t,r,b);return;}
         if(hudWarn(c,l,t,r,b))return;
         float cw=(r-l)/3;
         hudSmall(c,"부스트",fmt("%.2f",v(Telemetry.BOOST)),Telemetry.UNITS[Telemetry.BOOST],l,t,l+cw,b,TEXT);
@@ -279,11 +300,12 @@ public final class PhonePage extends ClusterKit {
     /** HUD 크루징: the speed alone and biggest, the turn signals beside it; under it the gear, outside, range and the clock;
      *  over it the 속도 차임 setting and a warning when there is one. No RPM until the shift point: then a red band flashes. */
     private void hudCruise(Canvas c){
-        float m=Math.min(W,H),head=m*0.15f,foot=m*0.17f,top=G+head+G,bot=H-G-foot-G;   // bot: landscape's foot row
+        Nav n=nav;boolean row=n!=null&&n.row();   // guidance: its row in place of the foot row, taller; a camera's limit hides the chime (speedCol)
+        float m=Math.min(W,H),head=m*0.15f,foot=m*(row?0.3f:0.17f),top=G+head+G,bot=H-G-foot-G;   // bot: landscape's foot row
         float rpm=v(0),tgt=shiftTarget>0?shiftTarget:prof.redline;
         if(!Float.isNaN(rpm)&&rpm>=tgt&&blink(now,160))fill(c,G*2,G,W-G*2,G+m*0.035f,RED);
         boolean warned=hudWarn(c,W*0.22f,G+m*0.045f,W*0.78f,G+head);
-        if(overKmh>0&&!warned){float s=head*0.42f;text(c,t("차임"),W/2-G,G+head*0.75f,s*0.7f,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+        if(overKmh>0&&!warned&&!(n!=null&&n.lim>0)){float s=head*0.42f;text(c,t("차임"),W/2-G,G+head*0.75f,s*0.7f,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
             bold(c,String.valueOf(overKmh),W/2+G,G+head*0.75f,s,MUTED,Paint.Align.LEFT);}
         float kmh=v(7),l=G*2,r=W-G*2;
         String g=gear();float out=v(14),rg=v(Telemetry.RANGE);
@@ -292,19 +314,50 @@ public final class PhonePage extends ClusterKit {
         if(land()){float a=m*0.17f,t=H-G-foot,b=H-G,cw=(r-l)/4;
             hudTurn(c,G+a*0.6f,(top+bot)/2,a,-1);hudTurn(c,W-G-a*0.6f,(top+bot)/2,a,1);
             hudSpeed(c,fmt("%.0f",kmh),Telemetry.UNITS[7],G+a*1.2f+G,top,W-G-a*1.2f-G,bot,speedCol(kmh));
+            if(row){hudNav(c,n,l,t,r,b);return;}
             hudSmall(c,null,g,null,l,t,l+cw,b,gearCol(g));
             hudSmall(c,null,fmt("%.0f",out),"°C",l+cw,t,l+2*cw,b,oc);
             hudSmall(c,null,fmt("%.0f",rg),"km",l+2*cw,t,l+3*cw,b,rc);
             hudSmall(c,null,clock,null,l+3*cw,t,r,b,TEXT);}
-        else{float a=m*0.16f,fp=m*0.24f,t=H-G-fp,b=H-G,sy=top+(t-top)*0.62f,cw=(r-l)/3;   // portrait: the gear between the signals, three below
+        else{float a=m*0.16f,fp=m*(row?n.both()?0.5f:0.3f:0.24f),t=H-G-fp,b=H-G,sy=top+(t-top)*0.62f,cw=(r-l)/3;   // portrait: the gear between the signals, three below
             hudSpeed(c,fmt("%.0f",kmh),Telemetry.UNITS[7],l,top,r,sy,speedCol(kmh));
             hudTurn(c,G+a*0.6f,(sy+t)/2,a,-1);hudTurn(c,W-G-a*0.6f,(sy+t)/2,a,1);
             hudGear(c,g,G+a*1.2f+G,sy+2*G,W-G-a*1.2f-G,t-2*G,gearCol(g));
+            if(row){hudNav(c,n,l,t,r,b);return;}
             hudSmall(c,null,fmt("%.0f",out),"°C",l,t,l+cw,b,oc);
             hudSmall(c,null,fmt("%.0f",rg),"km",l+cw,t,l+2*cw,b,rc);
             hudSmall(c,null,clock,null,l+2*cw,t,r,b,TEXT);}
     }
-    private int speedCol(float kmh){return overKmh>0&&!Float.isNaN(kmh)&&kmh>overKmh?danger():TEXT;}
+    /** Red over the camera's limit while the navi announces one, else over the car's 속도 차임 (one line at a time, never both). */
+    private int speedCol(float kmh){Nav n=nav;int over=n!=null&&n.lim>0?n.lim:overKmh;return over>0&&!Float.isNaN(kmh)&&kmh>over?danger():TEXT;}
+    /** The guidance row: the turn's arrow, its distance big and what it is under it; at the right a camera's limit sign with
+     *  its distance (a section: the average, red over the limit); what is left to the destination between, when it fits. */
+    private void hudNav(Canvas c,Nav n,float l,float t,float r,float b){
+        if(n.both()&&r-l<(b-t)*5){float mid=t+(b-t)*0.55f;navPart(c,n,1,l,t,r,mid);navPart(c,n,2,l,mid+G,r,b);}   // narrow (portrait): the camera under the turn
+        else navPart(c,n,3,l,t,r,b);
+    }
+    /** parts: 1 the turn, 2 the camera, 3 both side by side. */
+    private void navPart(Canvas c,Nav n,int parts,float l,float t,float r,float b){
+        float h=b-t,x=l,xr=r;boolean turned=false;
+        if(n.lim>0&&(parts&2)!=0){float rad=h*0.42f,cx=r-rad,cy=(t+b)/2;
+            dot(c,cx,cy,rad,0xffffffff);ring(c,cx,cy,rad*0.86f,rad*0.2f,RED);
+            String lim=String.valueOf(n.lim);bold(c,lim,cx,cy+rad*0.3f,rad*(lim.length()>2?0.72f:0.88f),0xff000000,Paint.Align.CENTER);
+            boolean hot=n.over||n.avg>n.lim;float ds=h*0.34f,dx=cx-rad-G*1.5f;
+            if(n.avg>=0){bold(c,n.cam,dx,t+h*0.45f,ds,TEXT,Paint.Align.RIGHT);
+                text(c,n.avgText,dx,b-h*0.08f,h*0.26f,hot?danger():MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);}
+            else bold(c,n.cam,dx,cy+ds*0.36f,ds,hot?danger():TEXT,Paint.Align.RIGHT);
+            xr=dx-Math.max(width(n.cam,ds,Typeface.DEFAULT_BOLD),n.avg>=0?width(n.avgText,h*0.26f,Typeface.DEFAULT_BOLD):0)-G*3;}
+        if(n.turn!=null&&(parts&1)!=0){turned=true;float s=h*0.44f,cx=l+h*0.5f,cy=(t+b)/2;
+            c.save();c.translate(cx,cy);c.rotate(n.angle);   // an arrow pointing up, about 2s tall (PitRenderer.arrowPath), turned
+            path.reset();path.moveTo(0,-s);path.lineTo(s*.75f,-s*.15f);path.lineTo(s*.28f,-s*.15f);path.lineTo(s*.28f,s);path.lineTo(-s*.28f,s);
+            path.lineTo(-s*.28f,-s*.15f);path.lineTo(-s*.75f,-s*.15f);path.close();poly(c,TEXT);c.restore();
+            x=l+h+G;float ds=Math.min(h*0.5f,fit("8.8 km",Math.max(1,xr-x),h*0.5f));
+            bold(c,n.dist,x,t+h*0.52f,ds,TEXT,Paint.Align.LEFT);
+            String lb=t(n.turn);text(c,lb,x,b-h*0.08f,h*0.26f,ACC,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+            x+=Math.max(width(n.dist,ds,Typeface.DEFAULT_BOLD),width(lb,h*0.26f,Typeface.DEFAULT_BOLD))+G*3;}
+        float ls=h*0.24f;
+        if(n.left.length()>0&&xr-x>=width(n.left,ls,Typeface.DEFAULT_BOLD))text(c,n.left,turned?xr:x,(t+b)/2+ls*0.36f,ls,MUTED,turned?Paint.Align.RIGHT:Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+    }
     private int gearCol(String g){return manualGate(g)||g.length()==1&&Character.isDigit(g.charAt(0))?ACC:TEXT;}
     private final String[] clockMemo=new String[2*24*60];
     private String hudClock(int hh,int mm){int i=(clock12?1440:0)+hh*60+mm;String s=clockMemo[i];   // one string a minute, kept (no garbage a frame)

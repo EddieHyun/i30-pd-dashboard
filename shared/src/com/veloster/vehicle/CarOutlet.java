@@ -96,6 +96,26 @@ public final class CarOutlet {
     /** {"media":..} the track now (MediaLine), when it changes; a phone that does not know it skips it. */
     private static volatile String media;private static volatile int mediaSeq;
     public static void media(String line){if(line!=null&&!line.equals(media)){media=line;mediaSeq++;}}
+    /** {"navi":1,..} the stock navigation's guidance for the phone's HUD pages (2026-12-11): the next turn ("t" Tbt's Korean
+     *  label, the phone translates it; "a" its arrow, degrees clockwise from up; "m" metres in Tbt.distance's steps), what is
+     *  left to the destination ("dk" km to 0.1, "min"), a speed camera or a section ahead ("lim" km/h, "cam" metres in
+     *  SpeedCam.distance's steps, "avg" the section's average, "over" the navi's own judgement); {"navi":0} with none of them.
+     *  From Tbt (the cluster's dump) and SpeedCam (the navi's log): both without the navigation patch and without the
+     *  dashboard on screen. VehicleDash.naviOut looks twice a second; a line goes out only when it changed. */
+    private static volatile String navi;private static volatile int naviSeq;
+    public static void navi(String line){if(line!=null&&!line.equals(navi)){navi=line;naviSeq++;}}
+    public static final String NAVI_NONE="{\"navi\":0}";
+    public static String naviLine(Tbt.State s,SpeedCam.State c){
+        boolean turn=s.maneuver&&s.metres>0,left=s.active&&(s.destKm>0||s.minutes>=0);
+        if(!turn&&!c.on&&!left)return NAVI_NONE;
+        StringBuilder b=new StringBuilder(160).append("{\"navi\":1");
+        if(turn){b.append(",\"t\":");MediaLine.json(b,s.label);b.append(",\"a\":").append(Math.round(Tbt.arrow(s))).append(",\"m\":").append(step(s.metres));}
+        if(left){if(s.destKm>0)b.append(",\"dk\":").append(Math.round(s.destKm*10)/10f);if(s.minutes>=0)b.append(",\"min\":").append(s.minutes);}
+        if(c.on){b.append(",\"lim\":").append(c.limit).append(",\"cam\":").append(step(c.metres));if(c.section())b.append(",\"avg\":").append(c.avg);if(c.over())b.append(",\"over\":true");}
+        return b.append('}').toString();
+    }
+    /** Metres as a HUD says them: 10 m steps under 1 km, then 100 m (Tbt.distance, SpeedCam.distance); -1 for none. */
+    static int step(float m){return Float.isNaN(m)||m<0?-1:m<1000?Math.round(m/10)*10:Math.round(m/100)*100;}
     /** Album art from the phone ({"cmd":"art","k":ArtCache.key,"o":offset,"n":total,"d":base64}, a few KB a part, the next part
      *  after the ack): whole images for the main thread (VehicleDash: the cache and the playing track), {key, bytes}. */
     public static final java.util.concurrent.ConcurrentLinkedQueue<Object[]> artIn=new java.util.concurrent.ConcurrentLinkedQueue<Object[]>();
@@ -217,7 +237,7 @@ public final class CarOutlet {
     public static void stream(final java.io.InputStream in,final OutputStream out,boolean bt)throws IOException{
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
-        int ts=-1,ms=-1,ps=-1,ds=-1;
+        int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1;
         Thread rx=null;final Client me=new Client();final Line line=new Line();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
@@ -233,6 +253,7 @@ public final class CarOutlet {
                 if(maintSeq!=ms){ms=maintSeq;String l=maint;if(l!=null)send(out,l);}   // 정비 records and change times
                 if(powerSeq!=ps){ps=powerSeq;String l=power;if(l!=null)send(out,l);}   // the learned curve
                 if(mediaSeq!=ds){ds=mediaSeq;String l=media;if(l!=null)send(out,l);}   // the track now
+                if(naviSeq!=ns){ns=naviSeq;String l=navi;if(l!=null)send(out,l);}   // the navigation's guidance (the HUD pages)
                 if(in!=null&&GpsFix.seq!=gpsSeen&&GpsFix.any()){gpsSeen=GpsFix.seq;int la=Wx.cell(GpsFix.lat),lo=Wx.cell(GpsFix.lon);   // 날씨: the car's 0.1° cell for the phone, at once and then when it changes (5 min apart at most)
                     if((la!=locLa||lo!=locLo)&&(locLa==Integer.MIN_VALUE||now-locAt>=300000||now<locAt)){locLa=la;locLo=lo;locAt=now;send(out,Wx.locLine(la,lo));}}
                 for(String r;(r=me.q.poll())!=null;)send(out,r);

@@ -23,10 +23,19 @@ public final class HudPageTest {
         v.put(L[Telemetry.BOOST],scene==1?1.2:0.1);v.put(L[14],scene==0?2.0:12.0);v.put(L[Telemetry.RANGE],420.0);
         if(scene==0)v.put(L[Telemetry.TURN_LEFT],1.0);
         RemoteState rs=new RemoteState();rs.apply(v,"PETROL","DCT",10000);
-        PhonePage.overKmh=scene==2?110:scene==0?110:0;
+        PhonePage.overKmh=chime>=0?chime:scene==2?110:scene==0?110:0;
         BufferedImage img=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);
         PhonePage.draw(new Canvas(img.createGraphics()),kind,w,h,CarEngine.state.samples,rs.model,CarEngine.state.profile,10400);   // 10400: the blinks (800, 160 ms) on
         return img;
+    }
+
+    /** >= 0: the 속도 차임 for the next draws, whatever the scene. */
+    static int chime=-1;
+    /** A {"navi"} line as the car sends it (CarOutlet.naviLine). */
+    static void nav(String line){PhonePage.nav(SettingsBackup.parseJson(line));}
+    static int reds(BufferedImage img){
+        int n=0;for(int y=0;y<img.getHeight();y+=2)for(int x=0;x<img.getWidth();x+=2){int c=img.getRGB(x,y);if((c>>16&255)>180&&(c>>8&255)<120&&(c&255)<120)n++;}
+        return n;
     }
 
     public static void main(String[] a)throws Exception{
@@ -45,6 +54,22 @@ public final class HudPageTest {
                 if(scene==2)check(red(img,w,h),what+": the speed red over the chime");
                 if(scene==0)check(green(img,w,h),what+": the left signal");
                 if(out!=null&&s==PhoneCardsRenderTest.SHAPES[0])ImageIO.write(img,"png",new File(out,"hud_"+"AB".charAt(style)+scene+"_"+(turn==0?"port":"land")+".png"));}}
+        // 내비 안내 (2026-12-11): the row shows with a turn or a camera; the speed red over the camera's limit (62 over 50, under
+        // the chime's 110); a known limit takes the chime's place (128 under 130, over 110: not red, the same picture as no chime)
+        for(int style=0;style<2;style++){int kind=style==0?PhonePage.HUD:PhonePage.HUD_CRUISE;
+            for(float[] s:PhoneCardsRenderTest.SHAPES)for(int turn=0;turn<2;turn++){
+                int w=(int)(turn==0?s[0]:s[1]),h=(int)(turn==0?s[1]:s[0]);String what="style "+style+" "+w+"x"+h;
+                PhonePage.nav=null;BufferedImage plain=draw(kind,0,true,w,h);
+                nav("{\"navi\":1,\"t\":\"우회전\",\"a\":90,\"m\":300,\"dk\":12.3,\"min\":15,\"lim\":70,\"cam\":230}");BufferedImage under=draw(kind,0,true,w,h);
+                check(differ(plain,under),what+": the guidance row");
+                nav("{\"navi\":1,\"t\":\"우회전\",\"a\":90,\"m\":300,\"dk\":12.3,\"min\":15,\"lim\":50,\"cam\":230}");BufferedImage over=draw(kind,0,true,w,h);
+                check(reds(over)>reds(under)+200,what+": the speed red over the camera's limit, "+reds(over)+" against "+reds(under));
+                nav("{\"navi\":1,\"lim\":130,\"cam\":800}");chime=110;BufferedImage lim=draw(kind,2,true,w,h);chime=0;
+                check(!differ(lim,draw(kind,2,true,w,h)),what+": the chime left alone while a limit is known");chime=-1;
+                nav("{\"navi\":0}");check(!differ(plain,draw(kind,0,true,w,h)),what+": no guidance, the page as before");
+                if(out!=null&&s==PhoneCardsRenderTest.SHAPES[0]){ImageIO.write(over,"png",new File(out,"hud_"+"AB".charAt(style)+"nav_"+(turn==0?"port":"land")+".png"));}
+                n+=5;}}
+        PhonePage.nav=null;
         PhonePage.overKmh=0;
         System.out.println("PASS HudPageTest: "+n+" pictures");
     }

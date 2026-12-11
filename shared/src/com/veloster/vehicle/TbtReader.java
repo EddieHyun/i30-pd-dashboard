@@ -7,7 +7,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 
 /**
- * Reads the stock navigation's guidance (Tbt) every POLL_MS while the dashboard is up: the dump of the cluster service
+ * Reads the stock navigation's guidance (Tbt) every POLL_MS while the dashboard is up or a phone reads the outlet (hold): the dump of the cluster service
  * `com.hkmc.micom.cluster`, which keeps the last values the navigation sent to the instrument cluster. The service checks
  * android.permission.DUMP; the platform-signed app declares it. A daemon thread of its own: a slow dump never holds a
  * frame. The text is a few KB, well under a pipe's buffer, so the dump writes it all before we read.
@@ -18,7 +18,11 @@ final class TbtReader {
     private static volatile Thread thread;
     private TbtReader(){}
 
-    static synchronized void start(){
+    /** Who wants the guidance: the dashboard on screen (its band, chip and card), an outlet client (the phone's HUD pages,
+     *  VehicleDash.naviOut). The dump is read while either does. */
+    static final int VIEW=1,OUTLET=2;private static int holders;
+    static synchronized void hold(int who,boolean on){holders=on?holders|who:holders&~who;if(holders!=0)start();else thread=null;}
+    private static synchronized void start(){
         if(!SettingsLayout.NAVI_ON)return;   // 정식: 길안내 없음, the cluster dump is not read
         if(thread!=null)return;
         Thread t=new Thread("tbt"){public void run(){
@@ -34,7 +38,6 @@ final class TbtReader {
         }};
         t.setDaemon(true);thread=t;t.start();
     }
-    static synchronized void stop(){thread=null;}
 
     private static String dump(IBinder b) throws Exception {
         ParcelFileDescriptor[] p=ParcelFileDescriptor.createPipe();

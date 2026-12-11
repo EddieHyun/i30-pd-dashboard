@@ -40,6 +40,16 @@ public final class TbtTest {
         check(Tbt.parse(dump("TURN","270.0","300.0","12.0","",company)).minutes<0,"no minutes sent: none shown, not 0");
         check(Tbt.parse("garbage").active==false&&Tbt.parse(null)==Tbt.NONE,"unreadable text");
         Tbt.set(left,1000);check(Tbt.current(2000)==left&&Tbt.current(1000+7000)==Tbt.NONE,"a stale reading drops");
+        // the phone's HUD line (CarOutlet.naviLine, 2026-12-11): the turn, what is left, a camera; {"navi":0} with none
+        String cp="12-01 17:49:22.530 I/CoNA    ( 1058): E 17:49:22.53 [NEngRG][P][Camera][206169] [pos:1,2 ";
+        check(com.veloster.vehicle.CarOutlet.naviLine(none,com.veloster.vehicle.SpeedCam.NONE).equals("{\"navi\":0}"),"nothing: navi 0");
+        String l1=com.veloster.vehicle.CarOutlet.naviLine(left,com.veloster.vehicle.SpeedCam.NONE);
+        check(l1.equals("{\"navi\":1,\"t\":\"좌회전\",\"a\":270,\"m\":300,\"dk\":12.0,\"min\":30}"),"a turn and what is left: "+l1);
+        check(com.veloster.vehicle.CarOutlet.naviLine(toDest,com.veloster.vehicle.SpeedCam.NONE).equals("{\"navi\":1,\"dk\":15.5,\"min\":39}"),"no turn yet: what is left only");
+        String l2=com.veloster.vehicle.CarOutlet.naviLine(Tbt.parse(dump("TURN","90.0","1234.0","12.0","30",company)),com.veloster.vehicle.SpeedCam.parse(cp+"ico:1 cam:110928 lnk:6292993 rd:4899 rt:220 spdLmt:80 avgSpd:84 orgSpdLmt:80 chkType:1 startT:255 endT:255]"));
+        check(l2.contains("\"m\":1200,")&&l2.endsWith(",\"lim\":80,\"cam\":4900,\"avg\":84,\"over\":true}"),"1.2 km in 100 m steps, a section over its limit: "+l2);
+        String l3=com.veloster.vehicle.CarOutlet.naviLine(none,com.veloster.vehicle.SpeedCam.parse(cp+"ico:101 cam:924 lnk:6291968 rd:91 rt:4294967295 spdLmt:60 orgSpdLmt:60 chkType:0 startT:255 endT:255]"));
+        check(l3.equals("{\"navi\":1,\"lim\":60,\"cam\":90}"),"a camera without a route: "+l3);
         System.out.println("PASS "+checks+" guidance checks");
     }
 }
