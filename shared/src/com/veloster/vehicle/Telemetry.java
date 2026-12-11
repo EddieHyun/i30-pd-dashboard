@@ -33,6 +33,11 @@ public final class Telemetry {
      *  x4 rpm, signed (engine rpm - shaft: about 0 on the clutch that drives, the other one the gap to its pre-selected gear),
      *  23 / 24 = the gear it is in / going to, 13..14 = the overall ratio of gear [24] x1000 (1st 16.913 .. 7th 2.591). */
     public static final int DCT_SHAFT_ODD=83,DCT_SHAFT_EVEN=84,DCT_SLIP_ODD=85,DCT_SLIP_EVEN=86;
+    /** The gear each 7DCT shaft has engaged, the TCU's own (22 01A5 data 24 odd: 1 3 5 7, 25 even: 2 4 6, 8 = R; 0 none), owner
+     *  12-11: every one of our 299 01A5 replies beside a 01A4 within a second agreed with the shafts' rpm (P / N 1 and 8, 4th
+     *  cruising with nothing on the odd shaft). Asked every second only while a 대기 단 is on show (ObdSchedule.wantGears). */
+    public static final int DCT_GEAR_ODD=87,DCT_GEAR_EVEN=88;
+    public static final int DID_TCU_GEARS=0x1A5;
     public static final int DID_E001=0xE001;
     public static final int DID_TCU_LIFE=0x1A7;
     /** Puts the clutch life from a TCU 22 01A7 reply (55 data bytes): byte 8 odd, byte 10 even, a byte over 100 withheld ("—"). */
@@ -74,8 +79,8 @@ public final class Telemetry {
     /** Sink key for the BCM's mode 22 DID C00B reply: four wheels of [pressure, temperature + 50, 01, 00] after a four-byte header. */
     public static final int DID_TIRE=0xC00B;
     public static final int DID_DPF2=0xE0F1;   // the DPF block a DAG3 asks (it never asks ED03)
-    public static final String[] LABELS = {"엔진 회전수", "유온", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "가속 페달", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력 (계산)", "토크 (계산)", "부스트 (계산)", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "DCT 클러치 잔량 홀", "DCT 클러치 잔량 짝", "DCT 클러치 잔량 최저", "(빈 자리)", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간", "유온 (ECU 후보)", "DCT 홀수축 회전수", "DCT 짝수축 회전수", "DCT 클러치1 슬립", "DCT 클러치2 슬립"};
-    public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", "", "°C", "rpm", "rpm", "rpm", "rpm"};
+    public static final String[] LABELS = {"엔진 회전수", "유온", "냉각수 온도", "앞 왼쪽 휠", "앞 오른쪽 휠", "뒤 왼쪽 휠", "뒤 오른쪽 휠", "차량 속도", "EMS 기어", "가속 페달", "브레이크 압력", "횡가속", "종가속", "조향각", "외기 온도", "출력 (계산)", "토크 (계산)", "부스트 (계산)", "앞 왼쪽 공기압", "앞 오른쪽 공기압", "뒤 왼쪽 공기압", "뒤 오른쪽 공기압", "TCS", "ESC", "ABS", "배터리 SOC", "배터리 전압", "조향 속도", "e-LSD 수치", "흡기 온도", "변속 레버", "주행거리", "엔진 부하", "요레이트", "주행 모드", "주차 브레이크", "스로틀 개도", "순간 연료소모", "주행가능거리", "평균 연비", "보정 토크", "마찰 토크", "점화 시기", "브레이크 스위치", "조향 토크", "운전석 문", "와이퍼", "조수석 문", "트렁크", "후드", "좌 방향지시등", "우 방향지시등", "변속 권장", "전조등", "미등", "상향등", "클러치 (수동)", "연료 잔량", "촉매 온도", "절대 부하", "DPF 차압", "DPF 온도", "DPF 재생", "DPF 재생 트리거", "DPF 재생 후 거리", "DPF 평균 재생 간격", "DCT 홀수단 클러치 온도", "DCT 짝수단 클러치 온도", "DPF 포집량", "산화촉매 앞 배기 온도", "앞 왼쪽 타이어 온도", "앞 오른쪽 타이어 온도", "뒤 왼쪽 타이어 온도", "뒤 오른쪽 타이어 온도", "DCT 클러치 잔량 홀", "DCT 클러치 잔량 짝", "DCT 클러치 잔량 최저", "(빈 자리)", "엔진 경고등", "엔진 가동 시간", "공회전 시간", "주행 시간", "유온 (ECU 후보)", "DCT 홀수축 회전수", "DCT 짝수축 회전수", "DCT 클러치1 슬립", "DCT 클러치2 슬립", "DCT 홀수축 물린 단", "DCT 짝수축 물린 단"};
+    public static final String[] UNITS = {"rpm", "°C", "°C", "km/h", "km/h", "km/h", "km/h", "km/h", "", "%", "bar", "G", "G", "°", "°C", "PS", "N·m", "bar", "psi", "psi", "psi", "psi", "", "", "", "%", "V", "°/s", "", "°C", "", "km", "%", "°/s", "", "", "%", "L/h", "km", "km/L", "%", "%", "°", "", "Nm", "", "", "", "", "", "", "", "", "", "", "", "", "%", "°C", "%", "kPa", "°C", "", "%", "km", "km", "°C", "°C", "g", "°C", "°C", "°C", "°C", "°C", "%", "%", "%", "%", "", "", "", "", "°C", "rpm", "rpm", "rpm", "rpm", "", ""};
     public static final long STALE_MS = 60000; // UI freshness threshold, not an OEM timeout.
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];
@@ -425,6 +430,7 @@ public final class Telemetry {
                 if(ok)put(1,oil,true,now);} break;
             // FF FE (65534) is the TCU's "no value": a PD's floating window showed 65534 C on both clutches, parked (2026-11-25).
             // A clutch never nears 500 C (the warning is far below), so anything above is withheld and the cell reads "—".
+            case DID_TCU_GEARS: if(n>=26){int o=d[24]&255,e=d[25]&255;put(DCT_GEAR_ODD,o,o==0||o%2==1&&o<=7,now);put(DCT_GEAR_EVEN,e,e==0||e%2==0&&e<=8,now);} break;
             case DID_CLUTCH: if(n>=33){int o=u16(d,29),e=u16(d,31);put(CLUTCH_ODD,o,o<=500,now);put(CLUTCH_EVEN,e,e<=500,now);
                 int so=u16(d,9),se=u16(d,11);put(DCT_SHAFT_ODD,so/10f,so<0xff00,now);put(DCT_SHAFT_EVEN,se/10f,se<0xff00,now);   // 0xffxx: none
                 put(DCT_SLIP_ODD,(short)u16(d,15)/4f,true,now);put(DCT_SLIP_EVEN,(short)u16(d,17)/4f,true,now);} break;

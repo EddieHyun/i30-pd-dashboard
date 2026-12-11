@@ -115,6 +115,8 @@ hscan 슬롯 이름(EMS11, CLU11 …)은 공개 DBC(commaai/opendbc `hyundai_201
 | 84 | `DCT_SHAFT_EVEN` | DCT 짝수축 회전수 | rpm | OBD 22 `01A4` (TCU) | `u16be(d,11)/10` | ✅ |
 | 85 | `DCT_SLIP_ODD` | DCT 클러치1 슬립 | rpm | OBD 22 `01A4` (TCU) | `s16be(d,15)/4` (엔진 − 홀수축, 물린 쪽 ≈ 0) | ✅ |
 | 86 | `DCT_SLIP_EVEN` | DCT 클러치2 슬립 | rpm | OBD 22 `01A4` (TCU) | `s16be(d,17)/4` | ✅ 같은 응답 13..14 = 목표 단 총 기어비 ×1000, 24 = 목표 단 |
+| 87 | `DCT_GEAR_ODD` | DCT 홀수축 물린 단 | — | OBD 22 `01A5` (TCU) | `d[24]` (1·3·5·7, 0 = 없음) | ✅ 파이 기록 299개가 1초 안 01A4 축 회전수와 모두 일치(12-11). 대기 단 실제 값 |
+| 88 | `DCT_GEAR_EVEN` | DCT 짝수축 물린 단 | — | OBD 22 `01A5` (TCU) | `d[25]` (2·4·6, 8 = R, 0 = 없음) | ✅ P·N에서 1·8. 01A5는 대기 단이 보일 때만 1초, 아니면 60초 |
 | 74 · 75 · 76 | `DCT_LIFE_ODD` `DCT_LIFE_EVEN` `DCT_LIFE_LOW` | DCT 클러치 잔량 홀 · 짝 · 최저 | % | (없음) | `Telemetry.DCT_LIFE_KNOWN = false`라 `noSource` | ✗ 후보 E(`22 01A7` `d[8]`·`d[10]`)는 2026-12-10 진단기 두 대와 불일치로 취소. 전체 조망 `DCT 잔량 후보` 카드가 C·D·E와 `01A7` 원시 워드를 보여 줌, 상태 줄 `\| tcu 01A5/01A6/01A7: <hex>` ([`docs/DCT_CLUTCH_LIFE_ko.md`](../docs/DCT_CLUTCH_LIFE_ko.md)) |
 | 77 | `RETIRED_77` | (빈 자리) | | | | 예전 후보 B 자리. `noSource`라 이 값을 골라 둔 칸은 기본값으로 돌아감 |
 

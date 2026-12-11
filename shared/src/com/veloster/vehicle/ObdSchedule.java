@@ -71,7 +71,13 @@ public final class ObdSchedule {
     /** The engine is a diesel (ObdLive sets it from the profile each turn): the petrol-only longer periods do not apply. */
     public volatile boolean diesel;
     /** A request's period on this engine. */
-    public long period(Poll p){return diesel?p.every:p.petrolEvery;}
+    public long period(Poll p){return p.key==Telemetry.DID_TCU_GEARS&&gearsWanted()?FIRST_MS:diesel?p.every:p.petrolEvery;}
+    /** 22 01A5 (the gear each 7DCT shaft has engaged) every FIRST_MS while a 대기 단 is on show (the 파워트레인 screen, the float's
+     *  대기 단 / 클러치 슬립 cells: they call wantGears each frame), else its own 60 s (owner 12-11). One TCU request more a second
+     *  only then, inside BUDGET. Wall clock (ObdLive's). */
+    private static volatile long gearsUntil;
+    public static void wantGears(){gearsUntil=System.currentTimeMillis()+3000;}
+    static boolean gearsWanted(){return System.currentTimeMillis()<gearsUntil;}
     /** At most this period: the values a gauge shows moving (load 43, the DCT clutch 01A4). Due together with slower ones they go
      *  first: one request at a time and each waits for its reply (~3 a second in the car, 2026-12-05), so taken by due time alone
      *  43 came every 1.3-2 s instead of 1 s. */
@@ -81,7 +87,8 @@ public final class ObdSchedule {
     /** The active request that has waited longest past its due time, or null when nothing is due yet. */
     public Poll next(long now){
         Poll best=null;
-        for(Poll p:polls)if((p.active()||p.retrying())&&p.due<=now&&(best==null||before(p,best)))best=p;
+        for(Poll p:polls){if(p.key==Telemetry.DID_TCU_GEARS&&p.active()&&p.due>now+FIRST_MS&&gearsWanted())p.due=now;   // on show now: not a minute away
+            if((p.active()||p.retrying())&&p.due<=now&&(best==null||before(p,best)))best=p;}
         return best;
     }
     private boolean before(Poll a,Poll b){boolean fa=a.active()&&period(a)<=FIRST_MS,fb=b.active()&&period(b)<=FIRST_MS;return fa!=fb?fa:a.due<b.due;}
