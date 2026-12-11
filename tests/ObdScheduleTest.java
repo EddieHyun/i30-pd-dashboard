@@ -12,6 +12,18 @@ public final class ObdScheduleTest {
          check(!fired&&!z.silent(true),"a reply resets the silence");
          for(int i=1;i<ObdSchedule.SILENT_MAX;i++)check(!z.silent(false),"not yet "+i);
          check(z.silent(false),"SILENT_MAX in a row: register again");check(!z.silent(false),"then counted afresh");}
+        // 2026-12-11 (and 12-05, 12-07): ACC off 24 s and on again, the micom's 0x2F status packet 1 s before ACCON, then no reply
+        // for the rest of the drive. Nothing is asked while ACC is off, nor for 5 s after ACCON or that packet; a plain start waits not.
+        {ObdSchedule.AccHold h=new ObdSchedule.AccHold();long R=ObdSchedule.AccHold.RESUME_MS;
+         check(!h.hold(0),"unknown ACC: asks as before");
+         h.acc(0,0,true);check(!h.hold(0),"app started with ACC on: asks at once");
+         h.micomStatus(10);check(!h.hold(10),"the status packet at a plain engine start (no ACC off seen): no wait");
+         h.acc(6,1000,false);check(h.hold(1000)&&h.hold(30000),"DELAYMODE: paused");
+         h.micomStatus(24000);check(h.hold(24500),"the status packet while off: still paused");
+         h.acc(0,25000,false);check(h.hold(25000)&&h.hold(25000+R-1)&&!h.hold(25000+R),"ACCON again: 5 s, then asks");
+         h.micomStatus(40000);check(h.hold(40000+R-1)&&!h.hold(40000+R),"a later status packet once an ACC off was seen: 5 s");
+         ObdSchedule.AccHold f=new ObdSchedule.AccHold();f.acc(6,0,true);check(f.hold(0),"app started in DELAYMODE: paused");
+         f.acc(0,100,false);check(f.hold(100)&&!f.hold(100+R),"then ACCON: 5 s");}
         check(s.perSecond()<=ObdSchedule.BUDGET,"the live table fits the request budget ("+s.perSecond()+"/s)");
         for(ObdSchedule.Poll p:s.polls())check(p.every>=1000,"nothing is asked more than once a second");
         check(ObdSchedule.gapAfter(5)==ObdSchedule.GAP_MS&&ObdSchedule.gapAfter(37)>ObdSchedule.GAP_MS

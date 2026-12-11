@@ -104,7 +104,9 @@
 **3-8. 색 전환(테마·주야간)은 `Crossfade` 한 곳.** 화면마다 따로 페이드를 만들지 않는다. `/sdcard/i30pd_nofade`로 끔.
 - 주행 모드 따라가기(모드 테마, owner 12-11)는 `Theme.show`(고른 테마 `Theme.chosen` 위에 보이는 테마)로만 바꾼다. 매 프레임 `modeLook`이 정하고 `Crossfade.look`이 알아채 페이드. 고른 테마를 저장하거나 설정 표시할 때는 `chosen()`.
 - 음악 화면 색(앨범 아트, owner 12-10)은 `AlbumColor` 한 곳: 아트마다 한 번 32×32로 색을 뽑아 기억하고, 곡이 바뀌면 0.7초 동안 두 색만 보간(비트맵 없음). 음악 화면·플로팅 가사·폰이 같이 쓴다. 재생 바·키·패널(옅게)에만 쓰고 가사 글씨는 흰색 계열(지금 줄 = 크기·굵기, 앞뒤 = MUTED·DIM, 플로팅은 색감의 잉크)으로 둔다(owner 12-10).
-- 확인: `CrossfadeTest`, `AlbumColorTest`.
+- 음악 화면 배경(owner 12-12)은 곡마다 한 번: 흐린 앨범 아트(96×52에서 블러 → 800×428)·색 덩어리 2개(제자리)·정사각 아트·칸 7개(반투명 채움·테두리)를 불투명 한 장(`MusicCluster.Look`, 비트맵 두 칸 = 지금 곡·지난 곡)에 구워 두고, 프레임은 그 한 장을 1:1로 붙인 뒤 글자·재생 바·RPM 막대만 그림. 같은 그림이 새 Bitmap으로 다시 오면(URI 소스) 다시 굽지 않음. 테마·음악 화면 색이 바뀌어도 다시 구움(키).
+- 음악 화면은 값이 올 때만 바뀌게(owner 12-12 2차 "너무 끊기네"): 가사 노래방 채우기·떠다니는 색 덩어리 없음, 가사는 줄 단위로만. 차는 평소 5장/s, 곡 바뀜 크로스페이드·제목 밀려 들어옴 동안만 `pace(50)`(`PitRenderer.musicMoving`), 폰도 그때만 매 프레임(`Board` 2048). 차 연동 효과(RPM·페달 따라 아트 테두리 빛, 변속 빨간 깜빡임)는 실차에서 끊겨 뺌(owner 12-12 3차), 설정·폰 동기화 항목도 없음.
+- 확인: `CrossfadeTest`, `AlbumColorTest`, `MusicLookTest`.
 
 **3-9. 무거운 그리기 뒤엔 다음 프레임을 미룬다(`CarEngine.afterFrame`, 300 ms 초과 시).** 막힘 때 eglSwapBuffers에 프레임이 쌓이지 않게.
 
@@ -158,11 +160,15 @@
 | `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임 | — |
 | `... \| obd <항목별 ok/sent [마지막 나쁜 답] [retry Ns]>` | 5 s status·1분 진단 줄 | OBD 실제 주기·무응답, `retry Ns` = 쉬는 중인 값과 다음 재시도까지 남은 초 | 0x43·01A4 ≈ 1 s |
 | `OBD 15 requests unanswered: listener ...` | ObdLive | 마이컴 무응답 | 0이어야 함 |
+| `OBD acc <상태>: paused` / `OBD acc 0: ask again in 5 s` / `OBD micom status 2F: <hex>, acc A[, asking]` / `OBD replies back after N s`, obd 요약 끝 ` \| acc hold A` | ObdLive (`ObdSchedule.AccHold`) | ACC 꺼진 동안(DELAYMODE) OBD 멈춤, ACCON·마이컴 0x2F 상태 패킷 뒤 5초 쉼(12-11, 시동 껐다 켠 뒤 마이컴 무응답 대책). 무응답이 풀리면 몇 초 만인지 | 시동 껐다 켤 때만, 처음 켤 땐 안 쉼 |
+| `FLOAT long press: My Apps` | FloatService | 플로팅 0.7초 길게 눌러 내 앱 화면 열림(계기판이 내 앱을 여는 유일한 길) | 누를 때만 |
+| `... \| tcu 01A5: <hex> \| tcu 01A6: <hex> \| tcu 01A7: <hex>` (obd 요약 맨 끝) | 5 s status·1분 진단 줄 | 변속기 `22 01A5`·`01A6`·`01A7` 마지막 응답 전체(우리 요청이든 진단기 것이든). DCT 클러치 잔량 식 찾기용(12-10) | 01A7 30 s, 01A5 60 s, 01A6 300 s마다 갱신 |
 | `CAM first <제한> km/h camera\|section`, `CAM logcat: ...` | SpeedCamReader | 단속 카메라 첫 줄 수신·logcat 오류 | 단속 구간 지날 때 1번 |
 | `Media asked the stock apps for the track and its art` | MediaReceiver 등록·소스 바뀜 | 순정 앱에 곡·아트 다시 보내기 요청(방송은 sticky 아님) | 시작 때 1번 + 소스 바뀔 때마다 |
 | `NEWS seen <본 버전>, newest <맨 위 버전>, updated\|first install: N shown` | 업데이트 내역 판정(차: 정차 때 계기판 처음 열 때, 폰 앱 tag `SecondDisplay`: 시작) | 업데이트 뒤 한 번만 뜨는지 | 프로세스당 1번, 같은 버전 재설치·첫 설치는 0 shown |
 | `Media mode 0x..` | MediaReceiver | 소스 모드 값. 내 음악 값은 펌웨어에서 못 찾음 → 이름 붙은 첫 내 음악 방송 바로 앞의 모르는 값으로 학습 | 내 음악 켰을 때 값 기록 |
 | `Media art from the phone: N B, shown/kept` | VehicleDash engineMain | 폰이 찾아 보낸 앨범 아트(차 아트 캐시 artist+title, 300장·30 MB) | — |
+| `Media art for the phone: N B from kept/track/none in X ms` | car-outlet-art 스레드(CarOutlet.artSource → ArtworkLoader.forPhone) | 폰 artreq에 차 아트를 300 px JPEG로(캐시 → 지금 곡 바이트·URI), 조각 2 KB·150 ms 간격·조각마다 artack, 상태 줄 사이에만 | 폰 `ART from the car N B` |
 | `phone settings applied: [키들] [(no dashboard view)\|(app starts again)]` | RemoteEdits.Car.apply (engineMain) | 폰이 보낸 설정이 0 km/h에서 저장되고 플로팅·소리 값이 다시 읽힘. 플로팅 설정이면 다음 `FLOAT ... shape= n= size= ... scale=` 줄이 바뀜 | 폰에서 보낼 때마다 1번 |
 | `Media lyrics from the phone: N lines\|none, shown/kept` | VehicleDash engineMain | 폰이 LRCLIB에서 찾아 보낸 시간 맞춘 가사(차는 곡 40개를 메모리에만). `none` = 폰이 찾아봤는데 없음(`{"cmd":"nolyr"}`) → 가사 칸에 흐린 "가사 없음 · LRCLIB"(12-11), 찾는 중·인터넷 없음은 아무것도 안 옴 | 가사 없는 곡마다 연결당 1번 |
 | `Media info from the phone: album true/false, year true/false, genre true/false, shown/kept` | VehicleDash engineMain | 폰이 iTunes 검색에서 받아 보낸 곡 정보(앨범·발매 연도·장르, 차는 곡 100개를 메모리에만). 순정 BT 앨범 이름이 있으면 그것이 먼저 | 곡 정보 없는 곡마다 연결당 1번 |

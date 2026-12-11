@@ -143,7 +143,7 @@ public final class FloatService extends Service implements Runnable {
             long d=System.nanoTime()-t;mDraws++;mDrawNs+=d;mDrawMax=Math.max(mDrawMax,d);mHwCanvas=c.isHardwareAccelerated();}};
         v.setOnTouchListener(new View.OnTouchListener(){
             float downX,downY;int startX,startY;boolean moved,held;
-            final Runnable longPress=new Runnable(){public void run(){if(panel!=v)return;held=true;open(HUB,"com.veloster.carplayhub.HubActivity");}};
+            final Runnable longPress=new Runnable(){public void run(){if(panel!=v)return;held=true;android.util.Log.i("VehicleDash","FLOAT long press: My Apps");open(HUB,"com.veloster.carplayhub.HubActivity");}};   // the only way the dashboard opens 내 앱 (12-11: taken for "My Apps came up after its install")
             public boolean onTouch(View view,MotionEvent e){
                 switch(e.getAction()){
                     case MotionEvent.ACTION_DOWN:downX=e.getRawX();downY=e.getRawY();startX=layout.x;startY=layout.y;moved=false;held=false;handler.postDelayed(longPress,700);return true;

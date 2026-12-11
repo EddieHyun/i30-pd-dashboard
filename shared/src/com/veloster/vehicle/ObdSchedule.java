@@ -138,6 +138,26 @@ public final class ObdSchedule {
     public static final int SILENT_MAX=15;private int silent;
     /** After each request: whether anything came back. True once SILENT_MAX in a row heard nothing (then counted afresh). */
     public boolean silent(boolean heard){silent=heard?0:silent+1;if(silent<SILENT_MAX)return false;silent=0;return true;}
+    /** The ACC hold. 12-05, 12-07 and 12-11 (logs): ACC off (DELAYMODE) and the engine started again without the head unit
+     *  restarting; ~1 s before ACCON the micom sent a status packet on device 0x2F (0xC4 NORMAL_MSG_TRANSMISSION_STATUS_RES,
+     *  MiComDefine) while our multi-frame request (22 E001 / 22 01A4) was in flight, and from then on it relayed no diagnostic
+     *  reply at all until the head unit restarted (re-registering, 12-07 even restarting the app, did nothing). Likely, not proven:
+     *  the micom's transport stuck on the request it held across the switch. So nothing is asked while ACC is not ACCON, nor for
+     *  RESUME_MS after ACCON comes back or after that status packet (only once an ACC off was seen: an app started with ACC on,
+     *  a plain engine start, asks at once). Pure, host-tested (ObdScheduleTest); ObdLive keeps one. */
+    public static final class AccHold {
+        public static final long RESUME_MS=5000;
+        private int acc=-1;private boolean offSeen;private long until=Long.MIN_VALUE/2;
+        /** A stock ACC status (0 ACCON, 6 DELAYMODE, 7 PRESYSTEMOFF, 255 OFF); initial: the sticky one at registration. True if it changed. */
+        public synchronized boolean acc(int st,long now,boolean initial){
+            int was=acc;acc=st;if(st>0)offSeen=true;
+            if(!initial&&st==0&&was>0)until=now+RESUME_MS;
+            return was!=st;}
+        /** The micom's 0x2F status packet. */
+        public synchronized void micomStatus(long now){if(offSeen)until=Math.max(until,now+RESUME_MS);}
+        public synchronized boolean hold(long now){return acc>0||now<until;}
+        public synchronized int acc(){return acc;}
+    }
     /** Not sent this time (another tester holds the ECU): due again a period on, no miss counted. */
     public void skip(Poll p,long now){p.due=now+period(p);}
     /** Every request's tally on one short line ("ED1D 0/3 7F 22 31 off, 43 40/40, ..."): the 5 s diagnostics line
