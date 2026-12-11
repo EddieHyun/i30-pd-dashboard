@@ -44,7 +44,7 @@ public final class CarOutlet {
     }
     public static String labels(){
         StringBuilder b=new StringBuilder("{\"labels\":[");
-        for(int i=0;i<Telemetry.LABELS.length;i++){if(i>0)b.append(',');b.append('"').append(Telemetry.LABELS[i].replace("\\","\\\\").replace("\"","\\\"")).append('"');}
+        for(int i=0;i<Telemetry.LABELS.length;i++){if(i>0)b.append(',');b.append('"').append(Telemetry.key(i).replace("\\","\\\\").replace("\"","\\\"")).append('"');}
         return b.append("]}").toString();
     }
     /** CarBtOut: the Bluetooth outlet is up; its stream loop ends when it goes false. */

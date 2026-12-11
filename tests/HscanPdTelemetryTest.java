@@ -456,7 +456,7 @@ public final class HscanPdTelemetryTest {
             hv.hscanPd(0xc7,0x20,b(0,0x11,22,22,22,23),4200);check(Math.abs(hv.sample(Telemetry.TPMS_FL,4200).value-22*1.4503774f)<0.01f,"TPMS in 0.1 bar steps (22 -> 31.9 psi)");
             hv.hscanPd(0xc7,0x20,b(0,0x00,0,0,255,255),4300);check(!hv.sample(Telemetry.TPMS_FL,4300).valid,"TPMS status 0 = not yet reporting");
         }
-        // ECU oil temperature candidate (22 E001 data byte 34, x0.7435 - 49.2) and the N-mode oil / coolant reply on a PD.
+        // ECU oil temperature (22 E001 data byte 34, x0.7435 - 49.2, settled 2026-11-24) and the N-mode oil / coolant reply on a PD.
         Telemetry o=new Telemetry();byte[] e=new byte[48];e[34]=(byte)0xBC;o.obd(Telemetry.DID_E001,e,5000);
         equal(o,Telemetry.OIL_ECU,90.58f,5000);
         e[34]=0;o.obd(Telemetry.DID_E001,e,5001);check(!o.sample(Telemetry.OIL_ECU,5001).valid,"E001 oil byte 00 withheld");

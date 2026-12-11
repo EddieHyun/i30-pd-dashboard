@@ -33,7 +33,7 @@ ecu 26 22 01A5: 62 01 A5 FF F0 00 00 00 36 00 36 00 C9 FF 34 00 03 00 06 00 01 0
 
 | ECU | DID | reply | length | note |
 |-----|-----|-------|:------:|------|
-| EMS 0x27 | E001 | positive `62 E0 01 …` | 51 B | large multi-signal block; oil temperature candidate somewhere inside |
+| EMS 0x27 | E001 | positive `62 E0 01 …` | 51 B | large multi-signal block; oil temperature at data byte 34 (`×0.7435 − 49.2`, settled 2026-11-24, `SIGNALS.md` 1) |
 | EMS 0x27 | ED02 | `7F 22 31` | — | not supported |
 | EMS 0x27 | E011 | `7F 22 31` | — | not supported |
 | EMS 0x27 | E021 | `7F 22 31` | — | not supported |
@@ -130,7 +130,8 @@ to show the clutch temperatures.
 
 ### To finish E001 / E003 / E00A
 
-One more drive would pin them: get the engine fully hot, read the dash's own oil-temperature gauge at
+Oil temperature: done — E001 data byte 34 `×0.7435 − 49.2` °C, settled in the car on 2026-11-24 (`SIGNALS.md` 1).
+For E003 / E00A, one more drive would pin them: get the engine fully hot, read the dash's own oil-temperature gauge at
 a moment, and do a wide-open pull — the probe logs a round every 5 minutes on its own, so keep the
 cable connected and note the dash reading near a round. The gauge value anchors the oil-temp byte and
 scale; the pull moves the boost and knock bytes.
@@ -263,7 +264,8 @@ climbs monotonically with warm-up: `0B4C → 0C54 → 145F → 1B5F` = 2892 / 31
 **÷100 °C that is 28.9 → 31.6 → 52.2 → 70.1 °C** — a believable oil/coolant warm-up curve from a cold
 start. Best guess: engine oil (or coolant) temperature, scale ≈ ÷100 °C. Still to confirm against the
 OBDb E001 field map or the dash's own gauge before it is shown; the other E001 movers ([14..20] etc.)
-track rpm/airflow at the sample instant, not temperature. Boost (E003) and knock (E00A) still need a
+track rpm/airflow at the sample instant, not temperature. (Later: the oil temperature is data byte 34, settled
+2026-11-24 — `SIGNALS.md` 1.) Boost (E003) and knock (E00A) still need a
 wide-open pull on a round tick.
 
 ### Correction — the [11..12] "oil temperature" is wrong (rounds 5–7, ~30 min)

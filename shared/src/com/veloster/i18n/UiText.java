@@ -1992,7 +1992,7 @@ public final class UiText {
         EN.put("유리 톡","Glass tap");
         EN.put("유리 톡톡","Glass tap");
         EN.put("유온","Oil");
-        EN.put("유온 (ECU 후보)","Oil temp (ECU, candidate)");
+        EN.put("유온 (ECU)","Oil temp (ECU)");
         EN.put("유턴","U-turn");
         EN.put("유형 %02X","Type %02X");
         EN.put("음량","Volume");

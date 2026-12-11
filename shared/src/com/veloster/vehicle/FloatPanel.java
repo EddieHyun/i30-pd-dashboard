@@ -345,7 +345,7 @@ public final class FloatPanel {
      *  battery, outside air, and in the box under them (shown while no track plays) the range left, short enough for the large box. */
     public static final int[] AUTO_VR_PETROL={Telemetry.BOOST,2,QUAD_P,QUAD_T,DCT2,Telemetry.INTAKE,Telemetry.RANGE,Telemetry.ENGINE_LOAD,Telemetry.AVG_FUEL},
         AUTO_VR_DIESEL={Telemetry.BOOST,2,QUAD_P,QUAD_T,DCT2,Telemetry.DPF_SOOT,Telemetry.RANGE,Telemetry.ENGINE_LOAD,Telemetry.AVG_FUEL};
-    public static int resolve(int c,int k,VehicleProfile p){boolean diesel=p!=null&&p.fuel==VehicleProfile.Fuel.DIESEL;
+    public static int resolve(int c,int k,VehicleProfile p){c=Telemetry.pick(c);boolean diesel=p!=null&&p.fuel==VehicleProfile.Fuel.DIESEL;
         if(c>=0&&(p==null||available(c,p)))return c;
         int s=shape==OFF?lastShape:shape;int[] a=s==VRPM?(diesel?AUTO_VR_DIESEL:AUTO_VR_PETROL):s==VCAP?(diesel?AUTO_VC_DIESEL:AUTO_VC_PETROL):diesel?AUTO_DIESEL:AUTO_PETROL;
         int j=0;for(int x:a)if(p==null||available(x,p)){if(j==k)return x;j++;}   // a reading this car lacks (no DCT clutches on a 6MT) gives its place to the next
