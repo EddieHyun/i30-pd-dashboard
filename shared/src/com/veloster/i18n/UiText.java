@@ -659,6 +659,7 @@ public final class UiText {
         EN.put("내 앱에 표시할 앱","Apps to show in My Apps");
         EN.put("내 차","My Car");
         EN.put("내 차 3D","My car 3D");
+        EN.put("내 차 3D · 네온 드라이브 화면에","On My car 3D · Neon Drive");
         EN.put("내 차 · 네온 드라이브","My Car · Neon Drive");
         EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
         EN.put("내림 변속 때 짧은 팝 · 0 %면 끔","Short pops as you shift down · 0 % = off");
@@ -995,6 +996,7 @@ public final class UiText {
         EN.put("모두 순정 그대로","All factory settings unchanged");
         EN.put("모드 바꾸면 아래 화면으로","Switch to the screens below with the mode");
         EN.put("모드 색","Mode colour");
+        EN.put("모드 색 켬 · 누르면 끔","Mode color on · tap to turn off");
         EN.put("모드 화면","Mode screen");
         EN.put("모드를 바꾸면 아래 화면으로","Changing mode opens the screen below");
         EN.put("모든 값","All values");
@@ -1334,6 +1336,7 @@ public final class UiText {
         EN.put("상단 바","Top bar");
         EN.put("상단 바 날씨","Top bar weather");
         EN.put("상단 바 로고","Top bar logo");
+        EN.put("상단 바 안내","Guidance on the top bar");
         EN.put("상단 바에 다음 회전","Next turn on the top bar");
         EN.put("상승 2음","Rising 2 tones");
         EN.put("상승 3음","Rising tones");
@@ -2946,6 +2949,7 @@ public final class UiText {
         EN.put("회"," times");
         EN.put("회로 간헐 불량","Circuit intermittent");
         EN.put("회전","Turn");
+        EN.put("회전 · 차선 · 제한속도 · 카메라","Turn · lanes · limit · camera");
         EN.put("회전교차로","Roundabout");
         EN.put("횡","lat");
         EN.put("횡가속","Lateral G");

@@ -159,6 +159,9 @@ public final class SettingsLayout {
     /** 테마 pane: the 주행 모드 따라가기 row above the tiles (owner 12-11): its switch, then ECO · NORMAL · SPORT (segL, 3 cells). */
     public static final float THEME_BAR_H=46;
     public static boolean themeBar(float y){return y>=TOP&&y<TOP+THEME_BAR_H-GAP;}
+    /** The '모드 색 켬' note under the row's name (shown while 모드 색 is on and 주행 모드 따라가기 off): a tap turns 모드 색 off (owner 12-11). */
+    public static boolean themeNote(float x,float y){return themeBar(y)&&y>=TOP+(THEME_BAR_H-GAP)/2+2&&x>=PANE_L&&x<PANE_L+THEME_NOTE_W;}
+    public static final float THEME_NOTE_W=200;
     private static int rows(int cat){return (count(cat)+cols(cat)-1)/cols(cat);}
     public static float itemW(int cat){int n=cols(cat);return (PANE_R-PANE_L-GAP*(n-1))/n;}
     /** The 엔진 사운드 and 알림음 panes (long, with − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */

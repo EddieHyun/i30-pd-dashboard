@@ -411,7 +411,7 @@ public final class PitRenderer {
         // the screen on show rides at the end when it is not one), then the list of every screen, the gear and home.
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
         clock();float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell,headerLogoN?HeaderTabs.LOGO_W:logoW());else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
-        String chip=chipText(Tbt.current(frameTime));HeaderTabs.chip(chip==null?0:chipWx>0?WX_CHIP_W:HeaderTabs.CHIP_W);   // the next turn at the strip's end: the tabs give way to it too
+        String chip=chipText(Tbt.current(frameTime));HeaderTabs.chip(chip==null?0:chipWx>0?WX_CHIP_W:chipW);   // the next turn at the strip's end: the tabs give way to it too
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];
         for(int i=0;i<shownTabs.length;i++){tabW[i]=tabWidth(UiText.t(ClusterPicker.NAMES[shownTabs[i]]));if(shownTabs[i]==cur)curTab=i;}
@@ -420,7 +420,7 @@ public final class PitRenderer {
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
         k=k*31+width;k=k*31+hh;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
-        k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipCam*7+chipWx*131)*31+1);   // an empty chip (arrived) is not "no chip"
+        k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
         if(head==null||k!=headKey){
@@ -606,7 +606,7 @@ public final class PitRenderer {
                     else{sel=headerLogo;name="상단 바 로고";sub="켜면 시계는 오른쪽으로";value=!headerLogo?"끔":headerLogoN?"N":"i30 PD";}
                     break;
                 case SettingsLayout.NAVI:{NaviView n=navi;boolean patched=n.state==2||n.state==3||n.state==5;   // NaviPatchStatus: 2 PATCHED, 3 OUTDATED, 5 FACTORY_CHANGED
-                    if(i==SettingsLayout.NAVI_TBT){sel=tbtBand;name="길안내 띠";sub="상단 바에 다음 회전";value=sel?"켬":"끔";}   // from 화면 옵션 (12-10)
+                    if(i==SettingsLayout.NAVI_TBT){sel=tbtBand;name="상단 바 안내";sub="회전 · 차선 · 제한속도 · 카메라";value=sel?"켬":"끔";}   // from 화면 옵션 (12-10)
                     else if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
                         value=n.busy?Math.max(0,Math.min(100,n.percent))+" %":SettingsLayout.NAVI_PATCH_STATES[Math.max(0,Math.min(SettingsLayout.NAVI_PATCH_STATES.length-1,n.state))];
                         sel=n.state==2&&!n.busy;
@@ -617,7 +617,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.NAVI_OSD){sel=n.osd;name="알림 (OSD)";value=n.osd?"켬":"끔";
                         sub="내비 알림을 계기판 모양으로 · 패치 필요";}
                     else if(i==SettingsLayout.NAVI_HUD){sel=n.hud;name="안내 카드";value=n.hud?"켬":"끔";
-                        sub="오른쪽 아래에 다음 회전 · 차선";}
+                        sub="내 차 3D · 네온 드라이브 화면에";}
                     else if(i==SettingsLayout.NAVI_MINI){sel=n.mini&&n.hud;dim=!n.hud;name="앞길 지도";value=n.mini?"켬":"끔";sub="안내 카드에 앞길 모양 · 패치 필요";}
                     else if(i==SettingsLayout.NAVI_SAFETY){sel=n.safety&&n.hud;dim=!n.hud;name="제한속도 · 카메라";value=n.safety?"켬":"끔";sub="안내 카드에 · 패치 필요";}
                     else{name="투명도";sub="알림 · 안내 카드";seg=SettingsLayout.NAVI_ALPHA_NAMES;segSel=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha));}
@@ -1164,17 +1164,28 @@ public final class PitRenderer {
      *  the page any more: the card covered the race tab's steering panel. */
     static final float NEAR_M=300;
     private int chipDeg;
-    /** The chip's distance, or null for no chip (no turn announced, or 길안내 띠 off). Coarser than the band's 10 m so the
-     *  header bitmap is repainted every 50 m, not every poll (sets chipDeg, the arrow, for the header's key). */
+    /** 상단 바 안내 (owner 12-11, 설정 → 내비 → 상단 바 안내 = tbtBand): one chip at the tab strip's end with the next turn
+     *  (arrow, distance), the lanes and the limit sign with the camera's distance, each only while it is there; nothing at
+     *  all without guidance (the weather chip then, as before). The bottom-right card of 12-11 covered the pages' cells
+     *  (36's gear rows, 휠 다이노, the list) and is gone from the pages with this header (NaviHud). The turn and the camera
+     *  are the stock navigation's (Tbt, SpeedCam: no patch); lanes and the road's limit come with the navigation patch v2
+     *  (NaviHud sets naviLanes / naviLimit). Returns the chip's key text, or null for no chip; sets the chip fields and its
+     *  width (chipW): a part that does not fit what the tabs leave goes, lanes first, then the plain limit sign. */
     private String chipText(Tbt.State s){
-        chipCam=0;chipWx=0;
+        chipCam=0;chipWx=0;chipTurn=null;chipCamT=null;chipLanes=null;chipLimit=0;chipW=0;
         if(tbtBand){
-            SpeedCam.State cam=SpeedCam.current(frameTime);   // 단속 카메라 · 구간단속 takes the chip while it lasts (a near turn still has the band)
-            if(cam.on){chipCam=cam.limit*2+(cam.over()?1:0);String d=SpeedCam.distance(cam.metres);return cam.section()?UiText.t("평균")+" "+cam.avg+" · "+d:d;}
-            if(s.maneuver){
-                float m=s.metres;chipDeg=Math.round(Tbt.arrow(s));
-                if(Float.isNaN(m)||m<=0)return "";
-                return m<=NEAR_M?Tbt.distance(m):m<1000?Math.round(m/50)*50+" m":Fmt.f("%.1f km",m/1000);}}   // near: as the band says it
+            SpeedCam.State cam=SpeedCam.current(frameTime);   // 단속 카메라 · 구간단속
+            if(cam.on){chipCam=cam.limit*2+(cam.over()?1:0);String d=SpeedCam.distance(cam.metres);chipCamT=cam.section()?UiText.t("평균")+" "+cam.avg+" · "+d:d;}
+            if(s.maneuver){float m=s.metres;chipDeg=Math.round(Tbt.arrow(s));   // coarser than the band's 10 m: the header bitmap is repainted every 50 m
+                chipTurn=Float.isNaN(m)||m<=0?"":m<=NEAR_M?Tbt.distance(m):m<1000?Math.round(m/50)*50+" m":Fmt.f("%.1f km",m/1000);}
+            NaviLanes ln=naviLanes;if(ln!=null&&ln.count>0)chipLanes=ln;
+            if(chipCam==0&&(chipTurn!=null||chipLanes!=null))chipLimit=naviLimit;   // the road's limit beside guidance only (a camera brings its own)
+            if(chipTurn!=null||chipCam>0||chipLanes!=null){
+                float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);
+                if(chipNeed()>room)chipLanes=null;
+                if(chipNeed()>room)chipLimit=0;
+                chipW=Math.min(room,chipNeed());
+                return (chipTurn==null?"-":chipTurn)+"|"+(chipCamT==null?"":chipCamT)+"|"+chipLimit+"|"+(chipLanes==null?0:System.identityHashCode(chipLanes));}}
         // 날씨 (Wx, 12-10): what is left of the chip's place, a narrow chip; with 상단 바 날씨 off, only a 결빙 warning
         int lv=Wx.level;boolean warn=Wx.iceOn&&lv>=Wx.FROST;
         if(!Wx.headerOn&&!warn)return null;
@@ -1186,6 +1197,17 @@ public final class PitRenderer {
     private int chipWx;
     /** A tap on the weather chip (VehicleDash): the band with the details for a while. */
     public boolean wxHit(float x,float y){return chipWx>0&&HeaderTabs.onChip(x,y);}
+    /** 상단 바 안내's parts (chipText). */
+    private String chipTurn,chipCamT;private NaviLanes chipLanes;private int chipLimit;private float chipW;
+    /** Set by NaviHud from the patched navigation (patch v2): the engine's lane guidance (null: none) and the road's limit (0). */
+    public static volatile NaviLanes naviLanes;public static volatile int naviLimit;
+    /** The tabs keep at least TABS_MIN beside the chip (one tab and its arrows); the chip is at least CHIP_MIN. */
+    static final float TABS_MIN=110,CHIP_MIN=150,LANE_W=17,CHIP_PAD=8;
+    private float chipTurnW(){return chipTurn==null?0:36+Math.max(textWidth(chipTurn.length()>0?chipTurn:"—",22,true),20)+8;}
+    private float chipCamW(){return chipCam>0?36+textWidth(chipCamT,20,true)+8:chipLimit>0?36:0;}
+    /** The chip's width for its parts now, with the gaps between them. */
+    private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanes==null?0:chipLanes.count*LANE_W+6;int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0);
+        return 4+CHIP_PAD+w+ln+c+Math.max(0,n-1)*6;}
     private void drawChip(Canvas h,String dist){
         float l=HeaderTabs.RIGHT+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
         if(chipWx>0){int lv=Wx.level;boolean risk=Wx.iceOn&&lv==Wx.RISK,warn=Wx.iceOn&&lv>=Wx.FROST;
@@ -1195,15 +1217,29 @@ public final class PitRenderer {
             else wxIcon(h,cx,cy,Wx.kind,Wx.night);
             String d=dist.length()>0?dist:"—";float w=textWidth(d,22,true),room=r-l-40;
             text(h,d,l+36,b-11,w>room?22*room/w:22,ink,true);return;}
-        if(chipCam>0){boolean hot=(chipCam&1)!=0;
-            panel(h,l,t,r-l,b-t,hot?0xff3a0c14:0xff0d2a38,hot?RED:BLUE);
-            camSign(h,l+22,(t+b)/2,15,chipCam/2);
-            float w=textWidth(dist,20,true),room=r-l-50;
-            text(h,dist,l+44,b-12,w>room?20*room/w:20,hot?RED:WHITE,true);return;}
-        panel(h,l,t,r-l,b-t,0xff0d2a38,BLUE);
-        arrow(h,l+22,(t+b)/2,13,chipDeg,WHITE);
-        String d=dist.length()>0?dist:"—";float w=textWidth(d,22,true),room=r-l-50;
-        text(h,d,l+44,b-11,w>room?22*room/w:22,WHITE,true);
+        boolean hot=(chipCam&1)!=0;
+        panel(h,l,t,r-l,b-t,hot?0xff3a0c14:0xff0d2a38,hot?RED:BLUE);
+        float tw=chipTurnW(),cw=chipCamW(),lw=chipLanes==null?0:chipLanes.count*LANE_W+6,need=tw+lw+cw,gaps=(tw>0?1:0)+(cw>0?1:0)+(lw>0?1:0)-1,
+            k=Math.min(1,(r-l-CHIP_PAD-Math.max(0,gaps)*6-lw-(chipCam>0||chipLimit>0?36:0)-(tw>0?36:0))/Math.max(1,need-lw-(chipCam>0||chipLimit>0?36:0)-(tw>0?36:0)));   // the texts shrink when the room is short
+        float x=l+CHIP_PAD/2,cy=(t+b)/2;
+        if(tw>0){arrow(h,x+18,cy,13,chipDeg,WHITE);String d=chipTurn.length()>0?chipTurn:"—";text(h,d,x+36,b-11,22*k,WHITE,true);x+=36+textWidth(d,22*k,true)+8+6;}
+        if(lw>0){   // the lanes as the card drew them: the lanes to take lit, the rest dim, dashed lines between
+            int lit=WHITE,dim=(WHITE&0x00ffffff)|0x50000000;float bottom=b-6;
+            for(int i=0;i<chipLanes.count;i++){float lx=x+3+i*LANE_W;
+                if(i>0){paint.setStyle(Paint.Style.FILL);paint.setColor(0x40ffffff);for(float yy=t+7;yy<bottom-1;yy+=6)h.drawRect(lx-.5f,yy,lx+.5f,yy+3,paint);}
+                boolean take=chipLanes.take(i);
+                for(int q=0;q<3;q++){int ic=chipLanes.icons[i][q];if(ic<0)continue;laneArrow(h,lx+LANE_W/2,bottom,NaviLanes.angle(ic),take&&chipLanes.poss[i][q]>=2?lit:dim);}}
+            x+=lw+6;}
+        if(chipCam>0){camSign(h,x+18,cy,15,chipCam/2);text(h,chipCamT,x+36,b-12,20*k,hot?RED:WHITE,true);}
+        else if(chipLimit>0)camSign(h,x+18,cy,15,chipLimit);
+    }
+    /** A lane's arrow in the chip (as OsdArt's card draws it, smaller): a stem, then the arrow turned to the lane's way; the U-turn
+     *  goes up, over and down. Colours are N palette ones (themed by stroke / arrow). */
+    private void laneArrow(Canvas c,float cx,float bottom,float angle,int color){
+        float top=bottom-12;
+        if(Math.abs(angle)>=180){float sd=angle<0?-5:5;stroke(c,cx-sd/2,bottom,cx-sd/2,top-6,color,2);stroke(c,cx-sd/2,top-6,cx+sd/2,top-6,color,2);arrow(c,cx+sd/2,top+1,4.5f,180,color);return;}
+        double a=Math.toRadians(angle);float ex=cx+(float)Math.sin(a)*6,ey=top-(float)Math.cos(a)*6;
+        stroke(c,cx,bottom,cx,top,color,2);stroke(c,cx,top,ex,ey,color,2);arrow(c,ex,ey,4.5f,angle,color);
     }
     /** chipCam: limit*2 + over (0 = a turn chip). */
     private int chipCam;
@@ -1374,7 +1410,8 @@ public final class PitRenderer {
     private void drawThemeBar(Canvas c){
         boolean on=Theme.modeThemeOn;float l=SettingsLayout.PANE_L,t=SettingsLayout.TOP,h=SettingsLayout.THEME_BAR_H-SettingsLayout.GAP,cy=t+h/2,sl=SettingsLayout.segL(3,0);
         box(c,l,t,SettingsLayout.PANE_R,t+h,0xff101315);
-        text(c,UiText.t("주행 모드 따라가기"),l+16,cy+7,18,WHITE,true);
+        if(modeColor&&!on){text(c,UiText.t("주행 모드 따라가기"),l+16,cy,18,WHITE,true);text(c,UiText.t("모드 색 켬 · 누르면 끔"),l+16,cy+16,13,AMBER,true);}   // 12-11: 모드 색's SPORT orange over the chosen theme looked like the theme had not taken
+        else text(c,UiText.t("주행 모드 따라가기"),l+16,cy+7,18,WHITE,true);
         drawSwitch(c,sl-14,cy,on,false);
         float sh=SettingsLayout.SEG_H,st=cy-sh/2,w=SettingsLayout.SEG_W-4;
         for(int k=0;k<3;k++){float x=SettingsLayout.segL(3,k);boolean pick=on&&k==themeTab;Theme th=Theme.tab(k);

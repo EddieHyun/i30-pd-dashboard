@@ -103,6 +103,29 @@ public final class TabsPreview {
          Tbt.set(Tbt.parse(d),now);
          PitRenderer tb=new PitRenderer();tb.setSymmetric(true);tb.setPage(PitRenderer.PAGE_RACE);tb.tbtBig=true;save(out,"4c_race_tbt_big",tb,model,now,false,false);
          Tbt.set(Tbt.NONE,now);}
+        {   // 상단 바 안내 (owner 12-11): turn + lanes + limit / camera in one header chip, on 36 파워트레인, 휠 다이노, the list, the race and classic pages, a narrow header (logo + 12 h), and off
+         String d=String.join("\n","Navigation Cluster:","  TBT SubInfo:","    distance      = 12.4 METER","    minutes       = 21","",
+             "  TBT Info:","    Display Type  = TURN","    Direction     = 90.0","    Distance      = 350.0 METER","");
+         String P="12-01 17:56:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
+         byte[] ln=new byte[NaviLanes.SIZE];ln[1]=5;for(int i=0;i<5;i++){ln[19+3*i]=(byte)(i<2?0:3);ln[3+i]=(byte)(i==2||i==3?3:i<2?1:0);}
+         PitRenderer pt=new PitRenderer();pt.setSymmetric(true);pt.setPage(ClusterPicker.page(ClusterPicker.TRAIN));
+         PitRenderer pw=new PitRenderer();pw.setSymmetric(true);pw.setPage(ClusterPicker.page(ClusterPicker.POWER));pw.clusterTap(696,72);
+         PitRenderer cl=new PitRenderer();cl.setSymmetric(true);cl.setPage(PitRenderer.PAGE_CLASSIC);
+         Object[][] cases={{"turn_lanes_limit",d,null,ln,50},{"turn_cam",d,"rd:230 rt:4294967295 spdLmt:70 orgSpdLmt:70 chkType:0]",null,0},
+             {"cam_only",null,"rd:230 rt:4294967295 spdLmt:70 orgSpdLmt:70 chkType:0]",null,0},{"lanes_only",null,null,ln,60},
+             {"all",d,"rd:120 rt:4294967295 spdLmt:70 orgSpdLmt:70 OverSpeed chkType:0]",ln,0},{"section",d,"rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]",ln,0},{"none",null,null,null,0}};
+         for(Object[] k:cases){String n=(String)k[0];
+             Tbt.set(k[1]==null?Tbt.NONE:Tbt.parse((String)k[1]),now);SpeedCam.set(k[2]==null?SpeedCam.NONE:SpeedCam.parse(P+k[2]),now);
+             PitRenderer.naviLanes=k[3]==null?null:NaviLanes.from((byte[])k[3]);PitRenderer.naviLimit=(Integer)k[4];
+             save(out,"nav_race_"+n,rec,model,now,false,false);
+             if(n.equals("all")||n.equals("turn_lanes_limit")){save(out,"nav_36_"+n,pt,model,now,false,false);save(out,"nav_dyno_"+n,pw,model,now,false,false);save(out,"nav_classic_"+n,cl,model,now,false,false);
+                 save(out,"nav_overview_"+n,new PitRenderer(),model,now,false,false);
+                 rec.setPicker(true,false,0);save(out,"nav_list_"+n,rec,model,now,false,false);rec.setPicker(false,false,0);
+                 PitRenderer.headerLogo=true;rec.clock12=true;save(out,"nav_race_narrow_"+n,rec,model,now,false,false);PitRenderer.headerLogo=false;rec.clock12=false;
+                 com.veloster.i18n.UiText.configure("en","en");save(out,"nav_race_en_"+n,rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
+                 PitRenderer.tbtBand=false;save(out,"nav_race_off_"+n,rec,model,now,false,false);save(out,"nav_36_off_"+n,pt,model,now,false,false);PitRenderer.tbtBand=true;}}
+         Tbt.set(Tbt.parse(d.replace("350.0 METER","120.0 METER")),now);save(out,"nav_race_near_band",rec,model,now,false,false);   // within 300 m: the band under the bar too
+         Tbt.set(Tbt.NONE,now);SpeedCam.set(SpeedCam.NONE,0);PitRenderer.naviLanes=null;PitRenderer.naviLimit=0;}
         {   // 설정 → 언어 · 단위 → 상단 바 로고: the "i30 PD" logo at the left end, the clock before the list button; 24- and 12-hour, with and without the turn chip
          String d=String.join(String.valueOf((char)10),"Navigation Cluster:","  TBT Info:","    Display Type  = TURN","    Direction     = 270.0","    Distance      = 350.0 METER","");
          PitRenderer.headerLogo=true;

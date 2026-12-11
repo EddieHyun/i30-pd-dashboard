@@ -150,7 +150,7 @@ public final class Theme {
 
     /** Theme colour for an N palette colour; alpha comes from the input. Colours outside the table pass through. */
     public int map(int nColor){
-        if(modeAccent!=0){int rgb=nColor&0xffffff;
+        if(modeAccent!=0&&shown==null){int rgb=nColor&0xffffff;   // 모드 테마 shows the mode's own theme: 모드 색 does not paint over it (owner 12-11: 모드 테마 > 모드 색 > 고른 테마)
             for(int k:N_ROLES[ACCENT])if(k==rgb)return (nColor&0xff000000)|modeAccent;
             for(int k:N_ROLES[ACCENT_DIM])if(k==rgb)return (nColor&0xff000000)|modeDim;}
         return own(nColor);

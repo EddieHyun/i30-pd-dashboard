@@ -1741,7 +1741,10 @@ public final class VehicleDash extends View implements Runnable {
             if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){floatTap(x,y);invalidate();return true;}
             if(settingsCat==SettingsLayout.FONT&&pickSlot<0){int t=SettingsLayout.fontHit(x,y);if(t>=0&&t==SettingsLayout.fontHit(downX,downY))fontAction(t);invalidate();return true;}
             if(settingsCat==SettingsLayout.THEME&&pickSlot<0&&SettingsLayout.themeBar(y)){   // 주행 모드 따라가기: a mode cell picks it (and turns it on), the rest of the row is the switch
-                if(!SettingsLayout.themeBar(downY))return true;int sg=segTap(x,3);
+                if(!SettingsLayout.themeBar(downY))return true;
+                if(modeColor&&!Theme.modeThemeOn&&SettingsLayout.themeNote(x,y)&&SettingsLayout.themeNote(downX,downY)){modeColor=false;   // the '모드 색 켬' note (12-11: its SPORT orange looked like the theme had not taken)
+                    activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("mode_color",false).apply();invalidate();return true;}
+                int sg=segTap(x,3);
                 if(sg>=0){themeTab=sg;Theme.modeThemeOn=true;}else{Theme.modeThemeOn=!Theme.modeThemeOn;if(!Theme.modeThemeOn)themeTab=1;}
                 activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("mode_theme",Theme.modeThemeOn).apply();renderer.themeTab=themeTab;invalidate();return true;}
             int pane=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat;float paneSc=SettingsLayout.rowScroll(pane)?settingsScroll:0;

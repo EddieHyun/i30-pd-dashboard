@@ -113,6 +113,7 @@ final class NaviHud extends View {
             receiver = null;
         }
         hide();   // the last messages stay known for the next visit
+        PitRenderer.naviLanes = null; PitRenderer.naviLimit = 0;
     }
 
     private void hide() { art = null; key = ""; drewCamera = false; PitRenderer.hudShowing = false; setVisibility(GONE); }
@@ -197,7 +198,11 @@ final class NaviHud extends View {
     private void update() {
         long now = SystemClock.elapsedRealtime();
         int screen = VehicleDash.shownScreen();
-        if (!VehicleDash.naviHud || screen < 0 || VehicleDash.settingsOpen()) { hide(); return; }
+        // 상단 바 안내 (owner 12-11): the header chip shows the engine's lanes and the road's limit (PitRenderer.chipText)
+        PitRenderer.naviLanes = lanes != null && now - lanesAt < STALE_MS ? lanes : null;
+        PitRenderer.naviLimit = now - safety.roadAt < STALE_MS || now - safety.trapAt < WARN_MS ? noCamera(safety).shownLimit() : 0;
+        // the card only where no header is (내 차 3D bottom right, 네온 드라이브's pace note): the pages with one have the chip
+        if (!VehicleDash.naviHud || screen < 0 || VehicleDash.settingsOpen() || header(screen)) { hide(); return; }
         Tbt.State s = Tbt.current(now);
         NaviTurn pt = patchTurn(now);
         NaviTurn t = pt != null ? pt : NaviTurn.ofTbt(s);
@@ -264,7 +269,8 @@ final class NaviHud extends View {
     boolean cameraAnnounced() {
         long now = SystemClock.elapsedRealtime();
         if (!safety.cameraAhead() || now - Math.max(safety.trapAt, safety.camAt) > CAMERA_FRESH_MS) return false;
-        if (VehicleDash.naviHud && VehicleDash.shownScreen() != ClusterPicker.NEON_DRIVE) return true;
+        int sc = VehicleDash.shownScreen();
+        if (header(sc) ? PitRenderer.tbtBand : VehicleDash.naviHud && sc != ClusterPicker.NEON_DRIVE) return true;   // the turn is shown (header chip or card)
         NaviTurn pt = patchTurn(now);
         Tbt.State s = Tbt.current(now);
         if (pt == null && !s.maneuver) return true;
