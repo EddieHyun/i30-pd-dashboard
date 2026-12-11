@@ -129,7 +129,7 @@ final class CarUpdateUi {
             if(relFile!=null||a.online())d.btnTap=new Runnable(){public void run(){prefetch(r);}};
             else{d.btnKind=UpdateCard.DIM;d.note=offlineText();}}
         else if(k!=null){
-            int st=CarUpdate.state(c,k);d.big=k.name;d.bigSub=mb(k.zipSize)+" · 받아 둠";
+            int st=CarUpdate.state(c,k);d.big=k.name;d.bigSub=mb(k.zipSize)+" · 받은 버전";   // owner 12-12: 받아 둠 → 받은 버전
             if(st==CarUpdate.ON_CAR||st==CarUpdate.OLD){d.chip="최신";d.chipKind=UpdateCard.OK;d.step=3;d.bigSub=st==CarUpdate.ON_CAR?"차에 설치됨":"차에 더 새 버전";d.btn="최신 버전";d.btnKind=UpdateCard.DIM;}
             else if(live==null){d.chip="차 연결 없음";d.chipKind=UpdateCard.WARN;d.step=1;d.btn="차로 보내기";d.btnKind=UpdateCard.DIM;d.note="차 연결 필요";}
             else if(st==CarUpdate.NEW){d.chip="새 버전";d.step=1;
