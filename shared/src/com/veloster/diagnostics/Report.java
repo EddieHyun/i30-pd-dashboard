@@ -135,8 +135,7 @@ public final class Report {
      *  (owner 12-12: a 0.72 crash stayed as 오류 기록 1 for good); they stay in the folder until prune. */
     public static File[] crashes(File dir,String version){
         String mark=" · 버전 "+version+" · ";java.util.List<File> out=new java.util.ArrayList<File>();
-        for(File f:crashes(dir))try{String t=read(f);int n=t.indexOf('
-');if((n<0?t:t.substring(0,n)).contains(mark))out.add(f);}catch(IOException e){/* gone */}
+        for(File f:crashes(dir))try{String t=read(f);int n=t.indexOf('\n');if((n<0?t:t.substring(0,n)).contains(mark))out.add(f);}catch(IOException e){/* gone */}
         return out.toArray(new File[0]);
     }
     /** All records as one text, newest first. */
