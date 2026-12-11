@@ -300,7 +300,7 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 [phone 0.97] 2026-12-11
 시간 맞는 가사 없으면 일반 가사 (LRCLIB) | No timed lyrics: untimed ones from LRCLIB
 음악 화면 가사 탭: 위 = 앞 줄, 아래 = 다음 줄 | Music screen lyrics: tap top = back, bottom = next
-곡 길이 모를 땐 가사 안 찾음 · 못 찾은 곡 다시 찾음 | No lookup before the length; missed songs tried again
+곡 길이 모를 땐 안 찾음 · 저장된 가사 한 번 다시 찾음 | No lookup before the length; kept lyrics looked up again
 
 [phone 0.96] 2026-12-11
 유온 확정: "후보" 표시 없앰 | Oil temp settled: "candidate" label gone

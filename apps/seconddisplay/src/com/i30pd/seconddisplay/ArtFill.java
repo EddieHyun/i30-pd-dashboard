@@ -17,13 +17,13 @@ final class ArtFill {
     private final java.util.concurrent.ExecutorService work=java.util.concurrent.Executors.newSingleThreadExecutor();
     /** The track now (null: none), its title, artist, key, whether the car has art; the cover for the bar. */
     volatile Map<String,Object> media;volatile String title="",artist="",key="";volatile boolean carArt=true,carLy=true;volatile Bitmap art;
-    /** Synced lyrics (LRCLIB, ArtFind.pickLyrics), 200 tracks; NO_LYR: looked up, there are none (not asked again). The one-byte
-     *  NONE kept before 0.69 is asked once more (artist names in brackets, Unicode dashes, the second search), and so is the
-     *  "-2" kept before plain lyrics (12-11: no synced one may still have plain ones); NO_LYR "-3": neither. Plain lyrics are kept
-     *  as Lrc's plain text ("#plain ..."), told apart by that. */
+    /** Synced lyrics (LRCLIB, ArtFind.pickLyrics), 200 tracks, in files/lyr2; NO_LYR: looked up, neither synced nor plain ones
+     *  (not asked again). Plain lyrics are kept as Lrc's plain text ("#plain ..."), told apart by that. The files/lyr of 0.96 and
+     *  before is dropped, not read: it kept synced lyrics of any length (looked up before the length came, or ahead without one:
+     *  12-11, a 198 s upload kept for the car's 277 s 델리 스파이스) and "-" / "-2" nones that plain lyrics may now fill. */
     private final ArtCache lyr;static final byte[] NONE={'-'},NO_LYR={'-','3'};
     private static boolean none(byte[] b){return java.util.Arrays.equals(b,NO_LYR);}
-    private byte[] kept(String k){byte[] b=lyr.get(k);return b!=null&&b.length<=2&&!none(b)?null:b;}
+    private byte[] kept(String k){return lyr.get(k);}
     /** Track info from the same iTunes search (ArtFind.info: album, year, genre), 500 tracks; NONE: it had none. */
     private final ArtCache inf;
     private final java.util.Set<String> lsent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>()),isent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
@@ -49,7 +49,7 @@ final class ArtFill {
     private final java.util.concurrent.LinkedBlockingQueue<Map<String,Object>> acks=new java.util.concurrent.LinkedBlockingQueue<Map<String,Object>>();
     /** Debug builds (--es artfix dir): search.json and cover.jpg from files/<dir> instead of the network (the API 24 emulator has no TLS to it). */
     String fix;
-    ArtFill(MainActivity a){this.a=a;cache=new ArtCache(new File(a.getFilesDir(),"art"),200,10L<<20);lyr=new ArtCache(new File(a.getFilesDir(),"lyr"),200,8L<<20,true);inf=new ArtCache(new File(a.getFilesDir(),"inf"),500,1L<<20,true);}
+    ArtFill(MainActivity a){this.a=a;cache=new ArtCache(new File(a.getFilesDir(),"art"),200,10L<<20);lyr=new ArtCache(new File(a.getFilesDir(),"lyr2"),200,8L<<20,true);final File d=new File(a.getFilesDir(),"lyr");later(new Runnable(){public void run(){File[] fs=d.listFiles();if(fs!=null){for(File x:fs)x.delete();d.delete();}}});inf=new ArtCache(new File(a.getFilesDir(),"inf"),500,1L<<20,true);}
 
     /** A {"media"} line (the reader thread). */
     void line(Map<String,Object> m){
@@ -110,7 +110,7 @@ final class ArtFill {
         if(b==null&&!missed.contains(k))b=fetch(k,artist,title);
         if(b!=null)send("art",k,b);
     }
-    /** Lyrics for the car (ly:false): kept, or looked up when online; none found is kept too (NONE), so it is asked once. */
+    /** Lyrics for the car (ly:false): kept, or looked up when online; none found is kept too (NO_LYR), so it is asked once. */
     private void giveLyrics(String k,String artist,String title,int sec){
         byte[] b=kept(k);if(b==null&&!online()){lsent.remove(k);return;}   // offline: asked again when the network is back
         if(b==null)b=fetchLyrics(k,artist,title,sec);
