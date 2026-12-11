@@ -1,0 +1,37 @@
+# GitHub Pages (owner 12-11): the site is main's docs/ as it was (설치 안내 /install/ and the rest, served as they were from
+# "main /docs"). The custom screen editor (/layout/) left with 커스텀 화면 (owner 12-11). main is not touched outside the
+# stable release: this file lives on beta, so main's docs reach the site at the next beta push or a manual run (Actions →
+# Pages → Run workflow). The daily schedule runs only once this file is also on main (GitHub runs schedules from the default branch).
+name: Pages
+on:
+  push:
+    branches: [beta]
+  schedule:
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main, path: main }
+      - name: main's docs
+        run: |
+          mkdir site
+          cp -a main/docs/. site/
+          ls site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
