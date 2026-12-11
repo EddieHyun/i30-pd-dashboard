@@ -20,6 +20,7 @@ final class ArtFill {
     /** Synced lyrics (LRCLIB, ArtFind.pickLyrics), 200 tracks; NO_LYR: looked up, there are none (not asked again). The one-byte
      *  NONE kept before 0.69 is asked once more (artist names in brackets, Unicode dashes, the second search). */
     private final ArtCache lyr;static final byte[] NONE={'-'},NO_LYR={'-','2'};
+    private static boolean none(byte[] b){return java.util.Arrays.equals(b,NO_LYR);}
     private byte[] kept(String k){byte[] b=lyr.get(k);return b!=null&&b.length==1?null:b;}
     /** Track info from the same iTunes search (ArtFind.info: album, year, genre), 500 tracks; NONE: it had none. */
     private final ArtCache inf;
@@ -38,6 +39,7 @@ final class ArtFill {
     }
     private void gone(){int sx=src;src=-1;if(sx>=0)state.update(sx,false,null,false,null,false,0,false,0,true,0);}
     private void lyrics(String k,byte[] b){
+        if(none(b)){state.lyrics(k,com.veloster.vehicle.Lrc.NONE);return;}   // 가사 없음 on the 음악 screen
         if(b==null||b.length<3)return;
         try{state.lyrics(k,com.veloster.vehicle.Lrc.parse(new String(b,"UTF-8")));}catch(java.io.UnsupportedEncodingException|RuntimeException e){/* no lyric line */}
     }
@@ -109,6 +111,7 @@ final class ArtFill {
         byte[] b=kept(k);if(b==null&&!online()){lsent.remove(k);return;}   // offline: asked again when the network is back
         if(b==null)b=fetchLyrics(k,artist,title,sec);
         lyrics(k,b);if(b!=null&&b.length>2)send("lyr",k,b);
+        else if(none(b))tell(ArtFind.noLyricsLine(k));   // LRCLIB has none: the car says 가사 없음 (an older car ignores it)
     }
     private byte[] fetchLyrics(String k,String artist,String title,int sec){
         try{String json=fix!=null?read("lyrics.json"):text(ArtFind.lyricsUrl(artist,title),4*1024*1024);   // a hit song lists every upload: 570 KB seen (512 KB missed it)
@@ -118,6 +121,7 @@ final class ArtFill {
             byte[] b=l.getBytes("UTF-8");lyr.put(k,b);Log.i(MainActivity.TAG,"LYR found "+b.length+" B: "+title);return b;}
         catch(IOException|RuntimeException e){Log.i(MainActivity.TAG,"LYR fetch: "+e+": "+title);return null;}   // offline, a timeout: quiet, asked again next time
     }
+    private void tell(String line){Transport.Link l=a.link;if(l==null)return;try{l.send(line);}catch(IOException e){Log.i(MainActivity.TAG,"nolyr send: "+e.getMessage());}}
     /** Parts (art or lyr) to the car, each after its ack (3 s at most). */
     private void send(String kind,String k,byte[] b){
         Transport.Link l=a.link;if(l==null||!k.equals(key))return;
