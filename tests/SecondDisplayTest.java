@@ -14,8 +14,16 @@ import java.util.List;
  *  recordings (prune, CSV). */
 public final class SecondDisplayTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+    /** Night mode switching (the phone's own dark theme at sunset) must not recreate the activity: that closed the car's
+     *  link and the recording, and cancelled a car update (Mi A1, 12-12). The app draws its own colours. */
+    private static void manifest()throws java.io.IOException{
+        String m=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/AndroidManifest.xml")),"UTF-8");
+        java.util.regex.Matcher x=java.util.regex.Pattern.compile("configChanges=\"([^\"]*)\"").matcher(m);int n=0;
+        while(x.find()){n++;check(java.util.Arrays.asList(x.group(1).split("\\|")).contains("uiMode"),"configChanges without uiMode: "+x.group(1));}
+        check(n>0,"configChanges found");
+    }
     public static void main(String[] args)throws Exception{
-        adapter();pages();recorder();
+        adapter();pages();recorder();manifest();
         System.out.println("PASS: SecondDisplayTest");
     }
 
