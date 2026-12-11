@@ -297,6 +297,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.98] 2026-12-12
+앱이 꺼질 때 기록 손실: 마지막 5초까지 | Recording loss when the app stops: last 5 s at most
+창을 연 채 화면을 돌리면 크기 다시 맞춤 | Windows refit when the screen turns
+리포트 타이어 psi: 이름 바로 뒤로 | Report tyres: psi beside the name
+CSV 내보내기: 이전 CSV 지움 | CSV export: the previous CSV removed
+
 [phone 0.97] 2026-12-11
 시간 맞는 가사 없으면 일반 가사 (LRCLIB) | No timed lyrics: untimed ones from LRCLIB
 음악 화면 가사 탭: 위 = 앞 줄, 아래 = 다음 줄 | Music screen lyrics: tap top = back, bottom = next
