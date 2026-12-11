@@ -87,10 +87,10 @@ c 3 | grep -q 'service call com.hkmc.micom.mode 34 s16 com.mobis.intent.action.C
 D=$(sed -n 's/^DIAG //p' "$T/out7.txt"); [ -f "$D" ] || fail "7 no diagnostics file"
 grep -q 'persist.sys.key.custom: com.hkmc.intent.action.MYMENU_SHORTCUT' "$D" && grep -q 'versionName=1.9' "$D" && grep -q 'draw avg' "$D" || fail "7 diagnostics content"
 grep -q 'VN-ERROR 1 1794880000000 rear_view' "$D" && grep -q 'errors.previous.log: 없음' "$D" && grep -q "읽지 못함 (run-as: Package" "$D" || fail "7 error records"
-grep -A1 '^\[i30 보조화면 받기\]' "$D" | grep -q 'i30 보조화면 정보 오류\|phone.json 형식 오류' || fail "7 diagnostics has the phone app line"
+grep -A1 '^\[i30 보조화면 다운로드]' "$D" | grep -q 'i30 보조화면 정보 오류\|phone.json 형식 오류' || fail "7 diagnostics has the phone app line"
 ! grep -qE '00:1A:7D|1234-5678|kim@example' "$D" && grep -q '<MAC>' "$D" && grep -q '<전화번호>' "$D" && grep -q '<메일>' "$D" || fail "7 diagnostics must be masked"
 [ "$(grep -c 'draw avg' "$D")" -le 1000 ] || fail "7 log tail is capped"
-grep -q '전에 받아 둔' "$T/out8.txt" && ! c 8 | grep -q '^push ' || fail "8 falls back to the kept APKs"
+grep -q '이전에 다운로드한' "$T/out8.txt" && ! c 8 | grep -q '^push ' || fail "8 falls back to the kept APKs"
 for n in 9 10; do
   c $n | grep -q '^push /data/local/tmp/hscandump.jar 7' && c $n | grep -q 'HscanDump [0-9]* raw' || fail "$n pushes the dumper and runs it"
   ! c $n | grep -qE 'pm |service call|rm ' || fail "$n recording must not change the car"
@@ -116,5 +116,5 @@ grep -q 'ASK 글꼴 팩도 넣을까요?' "$T/out1.txt" || fail "1 asks about th
 [ "$(c 15 | grep -c '^push /sdcard/i30dashboard/fonts/')" = 3 ] && c 15 | grep -q '^push /sdcard/i30dashboard/fonts/VN-Test.ttf 3004$' \
   && ! c 15 | grep -q evil && grep -q '새로 3 · 이미 있음 0' "$T/out15.txt" || fail "15 font pack pushed (3 files, nothing outside the folder)"
 ! c 16 | grep -q '^push /sdcard' && grep -q '새로 0 · 이미 있음 3' "$T/out16.txt" || fail "16 font pack already there: skipped"
-! c 17 | grep -q '^push /sdcard' && grep -q '글꼴 팩: 받은 파일이 릴리스 정보와 달라 건너뜁니다' "$T/out17.txt" && grep -q '설치 완료\|건너뜀' "$T/out17.txt" || fail "17 tampered font pack skipped, install goes on"
+! c 17 | grep -q '^push /sdcard' && grep -q '글꼴 팩: 다운로드한 파일이 릴리스 정보와 달라 건너뜁니다' "$T/out17.txt" && grep -q '설치 완료\|건너뜀' "$T/out17.txt" || fail "17 tampered font pack skipped, install goes on"
 echo "OK: phone installer flow (16 scenarios + phone app + download resume + no USB host)"

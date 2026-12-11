@@ -50,7 +50,7 @@ final class Flow {
     /** A failure the user should read as is (no stack trace). */
     static final class Stop extends Exception { Stop(String m) { super(m); } }
 
-    static final String VERSION = "2026-12-11";   // shown on screen and compared with the published source; raise on every change
+    static final String VERSION = "2026-12-11.1";   // shown on screen and compared with the published source; raise on every change
     static final String RELEASES = "https://github.com/sung9155/i30-pd-dashboard/releases";
     static final String RAW = "https://raw.githubusercontent.com/sung9155/i30-pd-dashboard/";
     static final String VERIFIED_BUILD = "eng.vmadmin.20260114.084130", LOW_BUILD = "eng.vmadmin.20260114.084725",
@@ -96,23 +96,23 @@ final class Flow {
 
     /** Returns the diagnostics file in DIAG mode, otherwise null. */
     static File run(String base, Mode mode, File dir, Car car, Ui ui) throws Exception { return run(base, null, mode, dir, car, ui); }
-    /** The line under "차에 깔린 버전": what this run installs. title = the release line ("v1.16.2 · 2026-11-21"); a stable
+    /** The line under "차에 설치된 버전": what this run installs. title = the release line ("v1.16.2 · 2026-11-21"); a stable
      *  release whose name the car's dashboard already has says so (a test build's name is not in the release data). */
     static String wantLine(String onCar, String title, boolean test) {
-        if (test) return "받을 버전: 테스트 (" + title + ")";
+        if (test) return "설치할 버전: 테스트 (" + title + ")";
         String tag = title.split(" ")[0];
-        return "받을 버전: " + tag + ((" " + onCar + " ").contains(" " + tag + " ") ? " — 차에 이미 같은 버전이 있습니다. 그대로 다시 설치합니다." : "");
+        return "설치할 버전: " + tag + ((" " + onCar + " ").contains(" " + tag + " ") ? " — 차에 이미 같은 버전이 있습니다. 그대로 다시 설치합니다." : "");
     }
     /** No USB host (2026-12-11 report: OnePlus 8 Pro went through Factory Test to "USB devices: none"): said before anything else.
      *  ponytail: [그래도 시도] kept (ask, default stays a stop) for a ROM that declares the feature wrong; the report shows the answer. */
     static final String NO_HOST = "USB 호스트(OTG) 미지원 폰 · 그래도 시도?", NO_HOST_STOP = "USB 호스트(OTG) 미지원 · PC 설치기 또는 다른 폰";
-    /** want: the chosen release's title for the "받을 버전" line, or null. */
+    /** want: the chosen release's title for the "설치할 버전" line, or null. */
     static File run(String base, String want, Mode mode, File dir, Car car, Ui ui) throws Exception {
         if (!car.host() && !ui.ask(NO_HOST)) throw new Stop(NO_HOST_STOP);
         File[] apk = new File[APPS.length];
         File fonts = null;
         if (mode == Mode.INSTALL) {
-            ui.say("■ 앱 파일 받기");
+            ui.say("■ 앱 파일 다운로드");
             for (int i = 0; i < APPS.length; i++) apk[i] = fetch(base, APPS[i][0], dir, ui);
             if (ui.ask(FONT_ASK)) fonts = fontPack(base.endsWith("/download/test"), dir, ui);
         }
@@ -134,7 +134,7 @@ final class Flow {
                     && !ui.ask("검증된 빌드(" + VERIFIED_BUILD + ")와 다릅니다. 값이 틀릴 수 있습니다. 그래도 계속할까요?"))
                 throw new Stop("사용자 취소.");
             String onCar = versions(adb);
-            ui.say("차에 깔린 버전: " + onCar);
+            ui.say("차에 설치된 버전: " + onCar);
             if (mode == Mode.INSTALL && want != null) ui.say(wantLine(onCar, want, base.endsWith("/download/test")));
 
             if (mode == Mode.UNINSTALL) {
@@ -162,7 +162,7 @@ final class Flow {
             } else {
                 ui.say("\n■ 앱 설치");
                 for (int i = 0; i < APPS.length; i++) install(adb, APPS[i], apk[i], ui);
-                ui.say("지금 차에 깔린 버전: " + versions(adb));
+                ui.say("지금 차에 설치된 버전: " + versions(adb));
                 if (fonts != null) pushFonts(adb, fonts, ui);
                 adb.shell(launchCmd(1), 30_000);
                 adb.shell(WAY_BACK_ASK, 30_000);
@@ -219,7 +219,7 @@ final class Flow {
      */
     private static File record(Adb adb, File dir, Car car, Ui ui) throws Exception {
         File jar = new File(dir, "hscandump.jar");
-        if (!jar.isFile()) throw new Stop("기록 도구(hscandump.jar)가 앱 안에 없습니다. 휴대폰 설치 앱을 다시 받아 설치하세요.");
+        if (!jar.isFile()) throw new Stop("기록 도구(hscandump.jar)가 앱 안에 없습니다. 휴대폰 설치 앱을 다시 다운로드해 설치하세요.");
         File txt = new File(new File(dir, "diag"), "i30pd_drive_" + stamp("yyyyMMdd_HHmmss") + ".txt");
         if (!txt.getParentFile().isDirectory() && !txt.getParentFile().mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
         ui.say("\n■ 주행 기록 (차에는 아무것도 보내지 않고 읽기만 합니다, 최대 " + RECORD_SECS / 60 + "분)");
@@ -315,7 +315,7 @@ final class Flow {
         b.append("\n[기록: ").append(LOG_TAGS).append("]\n").append(tail(adb.shell("logcat -d -v time -s " + LOG_TAGS, 60_000), 3000));
         b.append(errorRecords(adb));
         File pr = new File(dir, "phone_result.txt");
-        b.append("\n[i30 보조화면 받기]\n").append(pr.isFile() ? new String(Files.readAllBytes(pr.toPath()), StandardCharsets.UTF_8) : "안 함").append('\n');
+        b.append("\n[i30 보조화면 다운로드]\n").append(pr.isFile() ? new String(Files.readAllBytes(pr.toPath()), StandardCharsets.UTF_8) : "안 함").append('\n');
         ui.waiting(null);
         File out = new File(new File(dir, "diag"), "i30pd_diag_" + stamp("yyyyMMdd_HHmmss") + ".txt");
         if (!out.getParentFile().isDirectory() && !out.getParentFile().mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
@@ -381,9 +381,9 @@ final class Flow {
         } catch (Stop e) {
             if (!dst.isFile() || ui.cancelled()) throw e;
             ui.say(e.getMessage());
-            if (!ui.ask(name + "을(를) 받지 못했습니다. 전에 받아 둔 파일(" + new SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(new Date(dst.lastModified())) + ")로 계속할까요?"))
+            if (!ui.ask(name + "을(를) 다운로드하지 못했습니다. 이전에 다운로드한 파일(" + new SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(new Date(dst.lastModified())) + ")로 계속할까요?"))
                 throw e;
-            ui.say(name + ": 전에 받아 둔 파일을 씁니다");
+            ui.say(name + ": 이전에 다운로드한 파일을 씁니다");
             return dst;
         }
         Files.move(part.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING);
@@ -396,7 +396,7 @@ final class Flow {
      *  far it got, in its first line (that line is what the font pack's skip line shows). */
     static void download(String url, File dst, Ui ui) throws Exception { download(url, dst, ui, 2_000); }
     static void download(String url, File dst, Ui ui, long pauseMs) throws Exception {
-        String name = dst.getName().replace(".part", ""), what = name + " 받는 중", why = null;
+        String name = dst.getName().replace(".part", ""), what = name + " 다운로드 중", why = null;
         long got = 0;
         for (int t = 1; t <= TRIES; t++) {
             if (ui.cancelled()) throw new Stop("취소했습니다.");
@@ -428,16 +428,16 @@ final class Flow {
                 why = (code > 0 ? "HTTP " + code + " · " : "") + got / 1024 + (size > 0 ? " / " + size / 1024 : "") + " KB · " + e;
                 // missing (404, a file:// path that is not there): another try gets the same answer
                 if (e instanceof java.io.FileNotFoundException || code >= 400 && code < 500 && code != 408 && code != 429 || t == TRIES) break;
-                ui.say(name + ": 다시 받기 " + (t + 1) + "/" + TRIES + (got > 0 ? " (" + got / 1024 + " KB부터)" : "") + " · " + e.getClass().getSimpleName());
+                ui.say(name + ": 다시 다운로드 " + (t + 1) + "/" + TRIES + (got > 0 ? " (" + got / 1024 + " KB부터)" : "") + " · " + e.getClass().getSimpleName());
                 Thread.sleep(pauseMs * t);
             } finally { ui.progress(null, 0); }
         }
-        if (why != null) throw new Stop("받기 실패: " + name + " (" + why + ")\n인터넷 연결을 확인하세요.\n" + url);
+        if (why != null) throw new Stop("다운로드 실패: " + name + " (" + why + ")\n인터넷 연결을 확인하세요.\n" + url);
         // An APK (and the font pack) is a ZIP ('PK'); this rejects a saved 404 page.
         byte[] magic = new byte[2];
         try (InputStream in = new FileInputStream(dst)) { if (in.read(magic) != 2) magic[0] = 0; }
-        if (magic[0] != 'P' || magic[1] != 'K') throw new Stop("받은 파일 형식 오류: " + name + " (" + dst.length() + " B)\n" + url);
-        ui.say(name + ": 받음 (" + dst.length() / 1024 + " KB)");
+        if (magic[0] != 'P' || magic[1] != 'K') throw new Stop("다운로드한 파일 형식 오류: " + name + " (" + dst.length() + " B)\n" + url);
+        ui.say(name + ": 다운로드 완료 (" + dst.length() / 1024 + " KB)");
     }
 
     /** 글꼴 팩 (owner 2026-12-09, default no): the extra fonts that are not in the dashboard APK (설정 → 글꼴 '글꼴 팩 필요'). The
@@ -448,7 +448,7 @@ final class Flow {
     /** The release API; the desktop test points it at a folder (-Di30pd.api=file:///...). */
     static String api() { return System.getProperty("i30pd.api", API); }
     static File fontPack(boolean test, File dir, Ui ui) throws Exception {
-        ui.say("■ 글꼴 팩 받기");
+        ui.say("■ 글꼴 팩 다운로드");
         File zip = new File(dir, FONT_ZIP), out = new File(dir, "fonts");
         try {
             String json = get(api() + (test ? "tags/test" : "latest"), 15_000);
@@ -456,7 +456,7 @@ final class Flow {
             String digest = at < 0 ? null : field(json, "digest", at), url = at < 0 ? null : field(json, "browser_download_url", at);
             if (digest == null || !digest.matches("sha256:[0-9a-f]{64}") || url == null) { ui.say("글꼴 팩: 이 버전에는 없어 건너뜁니다"); return null; }
             download(url, zip, ui);
-            if (!sha256(zip).equals(digest.substring(7))) { ui.say("글꼴 팩: 받은 파일이 릴리스 정보와 달라 건너뜁니다"); return null; }
+            if (!sha256(zip).equals(digest.substring(7))) { ui.say("글꼴 팩: 다운로드한 파일이 릴리스 정보와 달라 건너뜁니다"); return null; }
             File[] old = out.listFiles();
             if (old != null) for (File f : old) if (!f.delete()) throw new IOException("지우지 못함 " + f);
             if (!out.isDirectory() && !out.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
@@ -477,11 +477,11 @@ final class Flow {
                 ok++;
             }
             if (ok == 0) { ui.say("글꼴 팩: 안의 파일이 SHA256SUMS와 달라 건너뜁니다"); return null; }
-            ui.say("글꼴 팩: 받음, 확인함 (" + ok + "개)");
+            ui.say("글꼴 팩: 다운로드 완료, 확인함 (" + ok + "개)");
             return out;
         } catch (Exception e) {
             if (ui.cancelled()) throw e;
-            ui.say("글꼴 팩: 받지 못해 건너뜁니다 · " + (e instanceof Stop ? e.getMessage() : e.toString()).split("\n")[0]);
+            ui.say("글꼴 팩: 다운로드하지 못해 건너뜁니다 · " + (e instanceof Stop ? e.getMessage() : e.toString()).split("\n")[0]);
             return null;
         } finally { if (!zip.delete()) zip.deleteOnExit(); }
     }
@@ -508,14 +508,14 @@ final class Flow {
      *  (v1.30.0 on); test: the phone-test pre-release (docs/PHONE_RELEASE.md). Nothing here touches a car. */
     static final String PHONE_PKG = "com.i30pd.seconddisplay", PHONE_APK = "seconddisplay.apk";
     static String phoneBase(boolean test) { return test ? RELEASES + "/download/phone-test" : RELEASES + "/latest/download"; }
-    static final String PHONE_FAIL = "받기 실패 · 인터넷 확인";
+    static final String PHONE_FAIL = "다운로드 실패 · 인터넷 확인";
     /** phone.json, then the APK it names, checked against its sha256. installed: the phone's versionCode (-1 none). Returns the APK,
      *  or null when the phone already has that version. The result line goes to dir/phone_result.txt for [진단 기록]. */
     static File phoneApp(String base, long installed, String installedName, File dir, Ui ui) throws Exception {
         String result = "실패";
         try {
             String json;
-            try { json = get(base + "/phone.json", 15_000); } catch (IOException e) { result = "phone.json 못 받음 (" + e + ")"; throw new Stop(PHONE_FAIL); }
+            try { json = get(base + "/phone.json", 15_000); } catch (IOException e) { result = "phone.json 다운로드 실패 (" + e + ")"; throw new Stop(PHONE_FAIL); }
             Matcher code = Pattern.compile("\"versionCode\"\\s*:\\s*(\\d+)").matcher(json);
             String name = field(json, "versionName", 0), sha = field(json, "sha256", 0), apk = field(json, "apk", 0);
             if (!code.find() || sha == null || !sha.matches("[0-9a-fA-F]{64}") || !PHONE_APK.equals(apk)) {
@@ -524,19 +524,19 @@ final class Flow {
             long want = Long.parseLong(code.group(1));
             // a higher versionCode already on the phone (e.g. test 0.30, stable 0.18): never offer the lower one
             if (installed >= want) { result = "최신 " + name; ui.say("이미 최신 (" + short_(installedName) + ")"); return null; }
-            ui.say("i30 보조화면: 깔린 " + (installed < 0 ? "없음" : short_(installedName)) + " · 받을 " + short_(name));
+            ui.say("i30 보조화면: 설치된 버전 " + (installed < 0 ? "없음" : short_(installedName)) + " · 최신 버전 " + short_(name));
             File cache = new File(dir, "update");   // DiagProvider serves update/ to the system installer
             if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
             File dst = new File(cache, PHONE_APK);
             try { download(base + "/" + PHONE_APK, dst, ui); }
-            catch (Stop e) { result = "APK 못 받음 (" + e.getMessage().replace('\n', ' ') + ")"; if (!dst.delete()) dst.deleteOnExit(); throw new Stop(PHONE_FAIL); }
+            catch (Stop e) { result = "APK 다운로드 실패 (" + e.getMessage().replace('\n', ' ') + ")"; if (!dst.delete()) dst.deleteOnExit(); throw new Stop(PHONE_FAIL); }
             String got = sha256(dst);
             if (!got.equalsIgnoreCase(sha)) {
                 result = "해시 불일치 " + got;
                 if (!dst.delete()) dst.deleteOnExit();
-                throw new Stop("받은 파일 손상 · 다시 받기");
+                throw new Stop("다운로드한 파일 손상 · 다시 다운로드");
             }
-            result = "받음 " + name + " sha256 확인";
+            result = "다운로드 완료 " + name + " sha256 확인";
             return dst;
         } finally {
             try { Files.write(new File(dir, "phone_result.txt").toPath(), (stamp("yyyy-MM-dd HH:mm") + " " + result).getBytes(StandardCharsets.UTF_8)); }

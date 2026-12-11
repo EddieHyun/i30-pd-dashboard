@@ -221,9 +221,9 @@ final class Adb implements Closeable {
             String id = new String(r, pos, 4, StandardCharsets.US_ASCII);
             if (id.equals("DONE")) break;
             int len = ByteBuffer.wrap(r, pos + 4, 4).order(ByteOrder.LITTLE_ENDIAN).getInt();
-            if ((!id.equals("DATA") && !id.equals("FAIL")) || len < 0 || len > 1 << 16) throw new IOException("받기 실패: 응답이 깨졌습니다");
+            if ((!id.equals("DATA") && !id.equals("FAIL")) || len < 0 || len > 1 << 16) throw new IOException("가져오기 실패: 응답이 깨졌습니다");
             r = await(pos + 8 + len, deadline);
-            if (id.equals("FAIL")) throw new IOException("받기 실패: " + new String(r, pos + 8, len, StandardCharsets.UTF_8));
+            if (id.equals("FAIL")) throw new IOException("가져오기 실패: " + new String(r, pos + 8, len, StandardCharsets.UTF_8));
             file.write(r, pos + 8, len);
             pos += 8 + len;
         }
@@ -235,7 +235,7 @@ final class Adb implements Closeable {
     }
 
     private byte[] await(int size, long deadline) throws IOException {
-        while (inbox.size() < size) { if (closed) throw new IOException("받기 실패: 내비가 연결을 닫았습니다"); pump(deadline); }
+        while (inbox.size() < size) { if (closed) throw new IOException("가져오기 실패: 내비가 연결을 닫았습니다"); pump(deadline); }
         return inbox.toByteArray();
     }
 
