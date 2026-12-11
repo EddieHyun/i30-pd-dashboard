@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1211a] 2026-12-11
+예전 내비 패치는 '패치됨 · 새 버전 있음' (원작) | Older navi patch: patched · update available (upstream)
+순정 내비가 바뀐 때만 다시 설치 (원작) | Reinstall only when the stock navi changed (upstream)
+내비 데이터 백업은 최근 하나만 (원작) | Navi data backup: newest only (upstream)
+내비 알림 그림 · 글자 따로, 순정과 같은 닫힘 (원작) | Navi alerts: image and text apart, stock timing (upstream)
+네온 드라이브 회전 안내는 300 m 안에서만 (원작) | Neon Drive turn note within 300 m only (upstream)
+
 [car test-1210x] 2026-12-10
 DCT 클러치 잔량 다시 확인 중: 진단기와 안 맞음 | DCT clutch life under check again: scanners disagree
 전체 조망 카드 DCT 잔량 후보 C · D · E와 원시값 | Overview card: life candidates C, D, E and raw bytes
