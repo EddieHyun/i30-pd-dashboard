@@ -1029,8 +1029,8 @@ public final class MainActivity extends Activity {
                 put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
                 {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
                     String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
-                    put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);
                     put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));
+                    put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);   // under its name, as in the other groups (owner 12-12)
                     put(it,ac,new SettingsScreen.Chips("3D 품질",new String[]{"기본","높음"},carHigh()?1:0,false,new Pick(){public void picked(int v){prefs.edit().putBoolean("car3d_high",v==1).apply();board.carReset();settingsChanged();}}));}
                 {String n=prefs.getString("night","auto");   // 밤: with 화면 (점검 5단계, P9)
                 put(it,ac,"## 밤",null);
