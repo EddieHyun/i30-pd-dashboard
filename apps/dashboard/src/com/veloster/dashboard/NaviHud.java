@@ -28,6 +28,8 @@ import com.veloster.vehicle.VehicleDash;
  */
 final class NaviHud extends View {
     private static final int MARGIN = 8, POLL_MS = 500;
+    /** Neon Drive: the pace note only from this close to the turn (upstream 54afa09). */
+    static final int RALLY_NEAR_M = 300;
     private Bitmap art;
     private String key = "", hiddenFor;
     private boolean started;
@@ -74,6 +76,7 @@ final class NaviHud extends View {
         if (screen != ClusterPicker.NEON_DRIVE && screen != ClusterPicker.CAR3D) { hide(); return; }
         OsdSkin skin = OsdArt.skinNow();
         boolean rally = screen == ClusterPicker.NEON_DRIVE;
+        if (rally && !(s.metres <= RALLY_NEAR_M)) { hide(); return; }   // NaN (no distance) too
         String k = skin.key() + "|" + rally + "|" + t.code + "|" + t.angle + "|" + t.distanceText() + "|" + s.label;
         if (!k.equals(key)) {
             try { art = rally ? OsdArt.turnRally(skin, t, 360) : OsdArt.turn(skin, t, com.veloster.i18n.UiText.t(s.label), 360); }
