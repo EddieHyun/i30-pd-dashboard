@@ -593,6 +593,7 @@ public final class UiText {
         EN.put("낮","Day");
         EN.put("낮 색","Day look");
         EN.put("낮 색감 고르기","Choose the day look");
+        EN.put("낮 서킷","Circuit");
         EN.put("낮·밤","Day · night");
         EN.put("낮·밤 색","Day / night looks");
         EN.put("낮·밤 전환","Day / night");
@@ -904,6 +905,7 @@ public final class UiText {
         EN.put("마찰원","Friction circle");
         EN.put("막대","Bar");
         EN.put("많음","More");
+        EN.put("맑은 낮","Clear day");
         EN.put("맑은 차임","Clear chime");
         EN.put("맑음","Clear");
         EN.put("맞춤 소리 화면","Match-sound screens");
@@ -1950,6 +1952,7 @@ public final class UiText {
         EN.put("읽기 전용 · 삭제는 정비소 진단기로","Read only · clear with a workshop scanner");
         EN.put("잎 1개 = 20점","1 leaf = 20 points");
         EN.put("자동","Auto");
+        EN.put("자동 (낮·밤)","Day/night");
         EN.put("자동 (주행 기록으로 판단)","Auto (from driving)");
         EN.put("자동 · 가장 가까운 서킷","Auto · nearest circuit");
         EN.put("자동 실행 켬","Auto open on");
@@ -2771,6 +2774,7 @@ public final class UiText {
         EN.put("후진","Reverse");
         EN.put("후진 기어비 불일치","Incorrect reverse gear ratio");
         EN.put("휠 얼라인먼트","Wheel alignment");
+        EN.put("흐린 낮","Overcast");
         EN.put("흐림","Overcast");
         EN.put("흡기","Intake");
         EN.put("흡기 계통 공기 샘","Intake air leak");

@@ -161,7 +161,8 @@ def main():
     if args.app == "seconddisplay":   # 내 차 (PhoneCar): the dashboard's mesh, lamp atlas, backdrops and the mesh's licence
         phone_assets = out / "assets" / "car3d"
         phone_assets.mkdir(parents=True)
-        for name in ("i30n.bin", "LICENSE.txt", "lamp_base.png", "lamp_glow.png", "bg_studio.jpg", "bg_sunset.jpg", "bg_garage.jpg", "bg_night.jpg"):   # 내 차 (PhoneCar)
+        for name in ("i30n.bin", "LICENSE.txt", "lamp_base.png", "lamp_glow.png", "bg_studio.jpg", "bg_sunset.jpg", "bg_garage.jpg", "bg_night.jpg",
+                     "bg_day_road.jpg", "bg_day_circuit.jpg", "bg_day_overcast.jpg"):   # 내 차 (PhoneCar)
             shutil.copyfile(ROOT / "apps/dashboard/assets/car3d" / name, phone_assets / name)
         resources += ["-A", out / "assets"]
     # --version-name: the release's own name (v1.16.1, test-1120-abc1234) in place of the manifest's, so the installers and

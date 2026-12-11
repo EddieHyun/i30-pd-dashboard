@@ -5,8 +5,10 @@ package com.veloster.car3d;
  * Colours are linear 0..1 RGB triples.
  */
 public final class CarScene {
-    public static final int STUDIO = 0, SUNSET = 1, GARAGE = 2, NIGHT_ROAD = 3, COUNT = 4;
-    public static final String[] NAMES = {"스튜디오", "노을", "차고", "야간 도로"};
+    public static final int STUDIO = 0, SUNSET = 1, GARAGE = 2, NIGHT_ROAD = 3, DAY_ROAD = 4, DAY_CIRCUIT = 5, OVERCAST = 6, COUNT = 7;
+    public static final String[] NAMES = {"스튜디오", "노을", "차고", "야간 도로", "맑은 낮", "낮 서킷", "흐린 낮"};
+    /** The stored choice 자동 (owner 12-11): DAY_ROAD by day, NIGHT_ROAD by night (the car's day / night, as the floating window). */
+    public static final int AUTO = -1;
 
     /**
      * The car mesh (scripts/car3d_model.py's format): the Sketchfab "hyundai i30 n" by amogusstrikesback2 (CC BY 4.0,
@@ -14,22 +16,26 @@ public final class CarScene {
      */
     public static final String MODEL = "car3d/i30n.bin";
     /** The 360-degree panorama of each backdrop (scripts/car3d_backdrops.py), drawn behind the car and reflected by it. */
-    public static final String[] FILES = {"car3d/bg_studio.jpg", "car3d/bg_sunset.jpg", "car3d/bg_garage.jpg", "car3d/bg_night.jpg"};
+    public static final String[] FILES = {"car3d/bg_studio.jpg", "car3d/bg_sunset.jpg", "car3d/bg_garage.jpg", "car3d/bg_night.jpg", "car3d/bg_day_road.jpg", "car3d/bg_day_circuit.jpg", "car3d/bg_day_overcast.jpg"};
     /** List swatch: sky, horizon, floor. */
-    static final float[][] SKY_TOP = {{0.03f, 0.035f, 0.05f}, {0.10f, 0.07f, 0.22f}, {0.09f, 0.09f, 0.10f}, {0.008f, 0.012f, 0.035f}};
-    static final float[][] SKY_HORIZON = {{0.5f, 0.5f, 0.52f}, {1.0f, 0.50f, 0.25f}, {0.36f, 0.36f, 0.38f}, {0.9f, 0.6f, 0.3f}};
+    static final float[][] SKY_TOP = {{0.03f, 0.035f, 0.05f}, {0.10f, 0.07f, 0.22f}, {0.09f, 0.09f, 0.10f}, {0.008f, 0.012f, 0.035f}, {0.16f, 0.36f, 0.72f}, {0.16f, 0.36f, 0.72f}, {0.52f, 0.55f, 0.60f}};
+    static final float[][] SKY_HORIZON = {{0.5f, 0.5f, 0.52f}, {1.0f, 0.50f, 0.25f}, {0.36f, 0.36f, 0.38f}, {0.9f, 0.6f, 0.3f}, {0.80f, 0.88f, 0.96f}, {0.80f, 0.88f, 0.96f}, {0.78f, 0.80f, 0.82f}};
     /** Floor near the car. */
-    static final float[][] FLOOR = {{0.10f, 0.105f, 0.125f}, {0.075f, 0.06f, 0.07f}, {0.24f, 0.24f, 0.25f}, {0.045f, 0.045f, 0.05f}};
-    /** How mirror-like the floor is (polished studio floor, dusty road, epoxy, wet asphalt) and the reflection strength on the car. */
-    static final float[] FLOOR_REFLECT = {0.35f, 0.12f, 0.16f, 0.55f};
-    static final float[] ENV_GAIN = {1.0f, 1.0f, 0.9f, 1.5f};
+    static final float[][] FLOOR = {{0.10f, 0.105f, 0.125f}, {0.075f, 0.06f, 0.07f}, {0.24f, 0.24f, 0.25f}, {0.045f, 0.045f, 0.05f}, {0.20f, 0.20f, 0.21f}, {0.21f, 0.21f, 0.22f}, {0.27f, 0.28f, 0.29f}};
+    /** How mirror-like the floor is (polished studio floor, dusty road, epoxy, wet asphalt, dry asphalt by day, damp asphalt) and the reflection strength on the car. */
+    static final float[] FLOOR_REFLECT = {0.35f, 0.12f, 0.16f, 0.55f, 0.10f, 0.10f, 0.30f};
+    static final float[] ENV_GAIN = {1.0f, 1.0f, 0.9f, 1.5f, 1.0f, 1.0f, 1.0f};
     /** Key light colour (its direction stays) and how much ambient light there is. */
-    static final float[][] KEY = {{1f, 1f, 1f}, {1.0f, 0.72f, 0.5f}, {1.0f, 0.97f, 0.9f}, {0.32f, 0.35f, 0.48f}};
-    static final float[] AMBIENT = {1f, 0.9f, 1.1f, 0.7f};
+    static final float[][] KEY = {{1f, 1f, 1f}, {1.0f, 0.72f, 0.5f}, {1.0f, 0.97f, 0.9f}, {0.32f, 0.35f, 0.48f}, {1.0f, 0.98f, 0.94f}, {1.0f, 0.98f, 0.94f}, {0.75f, 0.77f, 0.80f}};
+    static final float[] AMBIENT = {1f, 0.9f, 1.1f, 0.7f, 1.25f, 1.25f, 1.3f};
 
     private CarScene() {}
 
     public static int valid(int scene) { return scene >= 0 && scene < COUNT ? scene : STUDIO; }
+    /** A stored choice: a backdrop or AUTO. */
+    public static int choice(int stored) { return stored == AUTO ? AUTO : valid(stored); }
+    /** The backdrop a choice shows now. */
+    public static int shown(int choice, boolean night) { return choice != AUTO ? valid(choice) : night ? NIGHT_ROAD : DAY_ROAD; }
 
     /**
      * One face (GL order +X -X +Y -Y +Z -Z) of the reflection cube map, RGBA bytes, n x n, sampled (bilinear) from the
