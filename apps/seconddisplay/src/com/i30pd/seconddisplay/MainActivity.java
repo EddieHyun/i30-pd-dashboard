@@ -91,7 +91,7 @@ public final class MainActivity extends Activity {
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         dynoIn();com.veloster.vehicle.VirtualDyno.changed=new Runnable(){public void run(){runOnUiThread(new Runnable(){public void run(){dynoPin();}});}};   // 휠 다이노 tab's [기준으로] on the phone: sent to the car
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
-            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
+            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);ReportUi.url=getIntent().getStringExtra("formurl");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim)&&!"accoff".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();

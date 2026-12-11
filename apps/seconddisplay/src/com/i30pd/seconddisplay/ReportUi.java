@@ -28,6 +28,9 @@ import java.io.InputStreamReader;
 final class ReportUi {
     private ReportUi(){}
     static final String APP="i30 보조화면";
+    /** The form's address; the test path's local stand-in (--es sim .. --es formurl http://10.0.2.2:PORT/) when set. */
+    static volatile String url;
+    static String formUrl(){String u=url;return u!=null?u:Report.formUrl();}
     static File dir(Context c){return new File(c.getFilesDir(),"report");}
     static String version(Context c){
         try{android.content.pm.PackageInfo p=c.getPackageManager().getPackageInfo(c.getPackageName(),0);return p.versionName+" ("+p.versionCode+")";}
@@ -125,7 +128,7 @@ final class ReportUi {
         if(!Report.formReady()){share(a,note,text);return;}
         final Context c=a.getApplicationContext();
         new Thread("report-send"){public void run(){
-            boolean ok=Report.send(dir(c),Report.formUrl(),Report.body(Report.ENTRY,APP,version(c),device(),note,text));
+            boolean ok=Report.send(dir(c),formUrl(),Report.body(Report.ENTRY,APP,version(c),device(),note,text));
             if(ok){clear.run();if(a instanceof MainActivity)a.runOnUiThread(new Runnable(){public void run(){((MainActivity)a).reportCleared();}});}
             toast(c,ok?"전송됨 · 기록 삭제":"저장됨 · 나중에 전송");}}.start();
     }
@@ -143,6 +146,6 @@ final class ReportUi {
     /** Kept reports go when a network is up (the start, the network's return), quietly; call only with a network. */
     static void flush(final Context c){
         if(!Report.formReady()||Report.waiting(dir(c))==0||!flushing.compareAndSet(false,true))return;
-        new Thread("report-flush"){public void run(){try{Report.flush(dir(c),Report.formUrl());}finally{flushing.set(false);}}}.start();
+        new Thread("report-flush"){public void run(){try{Report.flush(dir(c),formUrl());}finally{flushing.set(false);}}}.start();
     }
 }
