@@ -279,7 +279,7 @@ final class Flow {
         String sending = app[2] + " 전송 (USB)";
         ui.waiting("① 전송 중 (최대 60초)");
         try { adb.push(apk, remote, 60_000, p -> ui.progress(sending, p)); }
-        catch (IOException e) { if (ui.cancelled()) throw e; throw new Stop(app[2] + " 전송 실패: " + e.getMessage() + "\n케이블·OTG 어댑터를 확인하고 Factory Test부터 다시 하세요."); }
+        catch (IOException e) { if (ui.cancelled()) throw e; throw new Stop(pushFail(app[2], e.getMessage())); }
         ui.say("  ② 설치 (내비)");
         ui.waiting("② 설치 중 (최대 2분)");
         ui.progress(app[2] + " 설치 (내비)", -1);   // the package manager says nothing until it is done
@@ -296,8 +296,15 @@ final class Flow {
             }
         }
         adb.shell("rm -f " + remote, 15_000);
-        if (!o.contains("Success")) throw new Stop(app[2] + " 설치 실패:\n" + o.trim());
+        if (!o.contains("Success")) throw new Stop(app[2] + " 설치 실패:\n" + o.trim() + (o.contains("INSUFFICIENT_STORAGE") ? "\n" + NO_SPACE : ""));
         ui.say(app[2] + " 설치 완료");
+    }
+
+    static final String NO_SPACE = "내비 저장 공간 부족 · 내비의 파일·앱을 정리한 뒤 다시";
+    /** A push failure: Adb's own "전송 실패: " is not said twice; a full navi (adbd's strerror) says so instead of the cable hint. */
+    static String pushFail(String app, String why) {
+        why = why == null ? "" : why.replaceFirst("^전송 실패: ", "");
+        return app + " 전송 실패: " + why + "\n" + (why.contains("No space") ? NO_SPACE : "케이블·OTG 어댑터를 확인하고 Factory Test부터 다시 하세요.");
     }
 
     /** Reads only: fixed properties, our two packages' versions, our apps' log and their private error records. Masked, then saved
