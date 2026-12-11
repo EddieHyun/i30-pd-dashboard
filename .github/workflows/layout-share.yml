@@ -1,5 +1,5 @@
 # 커스텀 화면 올리기 (owner 12-11): a post in Discussions → 커스텀 화면 | Custom screens (the web editor's and the phone
-# app's [올리기] open it filled) is checked and drawn, the result a comment on it (one, kept up to date); the owner's label
+# app's [올리기] open it filled) is checked and drawn, the result a comment on it (each edit checked again); the owner's label
 # "갤러리 승인 | Approved" adds it to docs/layout/gallery on beta (u<number>, credited by GitHub login only) and deploys Pages.
 # The post is untrusted: fetched to a file and read only by scripts/layout_share.py (tests/render/LayoutSubmit, as data,
 # never in a shell line), in a job that can write nothing. The jobs that write run our own files only: the preview and
@@ -69,16 +69,12 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/contents/$png?ref=layout-previews" --silent 2>/dev/null && exit 0   # the same layout drawn before
           jq -n --arg c "$(base64 -w0 out/preview.png)" --arg m "preview $png" '{message:$m,content:$c,branch:"layout-previews"}' > put.json
           gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$png" --input put.json --silent
-      - name: Comment (the last one of ours, updated)
+      - name: Comment
+        # a new one on every check (an edit too): the owner sees what is there now before approving. GITHUB_TOKEN cannot
+        # edit its own discussion comments ("Resource not accessible by integration", 12-11).
         run: |
           id=$(cat out/id.txt); [[ "$id" =~ ^D_[A-Za-z0-9_-]+$ ]] || exit 1
-          old=$(gh api graphql -f id="$id" -f query='query($id:ID!){node(id:$id){... on Discussion{comments(last:100){nodes{id viewerDidAuthor body}}}}}' \
-            --jq '[.data.node.comments.nodes[]|select(.viewerDidAuthor and (.body|contains("<!-- i30pd-layout-check")))]|last|.id // empty')
-          if [ -n "$old" ]; then
-            gh api graphql -f c="$old" -F b=@out/comment.md -f query='mutation($c:ID!,$b:String!){updateDiscussionComment(input:{commentId:$c,body:$b}){comment{id}}}' --silent
-          else
-            gh api graphql -f d="$id" -F b=@out/comment.md -f query='mutation($d:ID!,$b:String!){addDiscussionComment(input:{discussionId:$d,body:$b}){comment{id}}}' --silent
-          fi
+          gh api graphql -f d="$id" -F b=@out/comment.md -f query='mutation($d:ID!,$b:String!){addDiscussionComment(input:{discussionId:$d,body:$b}){comment{id}}}' --silent
 
   approve:
     needs: read
