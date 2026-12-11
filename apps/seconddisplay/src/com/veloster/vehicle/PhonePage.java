@@ -332,6 +332,7 @@ public final class PhonePage extends ClusterKit {
             boolean on=over?flash:!Float.isNaN(rg)&&rg>=at-max/n*0.5f;
             int col=over?RED:at>=tgt?RED:at>=tgt-1000?AMBER:ACC;
             fill(c,x+2,t,x+w-2,b,on?col:TRACK);}
+        {float cf=ColdRpm.at(max);if(!Float.isNaN(cf)){float x=l+(r-l)*cf;ColdRpm.mark(c,x-2,t-G*0.6f,x+2,b+G*0.6f);}}   // 냉간 한계: a line like the redline's (a tint would light the windscreen)
         float rx=l+(r-l)*clamp(red/max,0,1);fill(c,rx-2,t-G*0.6f,rx+2,b+G*0.6f,TEXT);
     }
     /** A turn signal: an arrow in green while the car's lamp is on (blinking as the cluster does), nothing when off. */
