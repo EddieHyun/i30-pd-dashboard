@@ -18,7 +18,7 @@ public final class StillLayerTest {
             {Telemetry.CLUTCH_ODD,on?260:80},{Telemetry.CLUTCH_EVEN,on?140:75},{8,on?4:2},{2,88},{Telemetry.TPMS_FL,on?24:34},{Telemetry.TPMS_FR,34},{Telemetry.TPMS_RL,33},{Telemetry.TPMS_RR,33}};
         for(float[] x:v)m.tm((int)x[0],x[1],true,t);
     }
-    static int[] page={PitRenderer.PAGE_RACE,PitRenderer.PAGE_CLASSIC,-1};   // -1: 전체 조망
+    static int[] page={PitRenderer.PAGE_RACE,PitRenderer.PAGE_CLASSIC,-1,ClusterPicker.page(ClusterPicker.CUSTOM)};   // -1: 전체 조망; 내 화면 (12-11)
     public static void main(String[] a){
         Telemetry m=new Telemetry();long t=2_000_000;
         int worst=0,diffs=0,frames=0;

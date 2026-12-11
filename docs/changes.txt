@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1211d] 2026-12-11
+화면 목록 끝에 '내 화면': 폰에서 만든 칸 배치 | 'My Screen' at the end of the list: tiles from the phone
+칸 종류 숫자 · 막대 · 단수, 테마 색 그대로 | Tile kinds number, bar, gear in theme colors
+정차 시 적용, USB 설정 백업에 같이 저장 | Applied when stopped, kept in the USB settings backup
+
 [car test-1211c] 2026-12-11
 내 차 낮 배경: 맑은 낮 · 낮 서킷 · 흐린 낮 | My Car day scenes: clear day, circuit, overcast
 배경 맨 위 자동: 낮엔 맑은 낮, 밤엔 야간 도로 | Scene list: auto on top, clear day or night road
@@ -211,6 +216,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.75] 2026-12-11
+자유 배치 화면 메뉴에 '차로 보내기' | 'Send to car' in the free layout menu
+가로 배치 그대로 차의 '내 화면'으로 | Landscape layout goes to the car's 'My Screen'
+그래프 칸은 차에서 — | Graph tiles show — on the car
 
 [phone 0.74] 2026-12-11
 폰을 돌려도 보던 화면 그대로 | Turning the phone keeps the screen on show

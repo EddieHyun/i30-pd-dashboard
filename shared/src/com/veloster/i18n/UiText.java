@@ -58,6 +58,7 @@ public final class UiText {
         EN.put("1 MB 왕복","1 MB both ways");
         EN.put("1.6 터보 4기통","1.6 turbo I4");
         EN.put("100에서 급제동","Brake hard from 100");
+        EN.put("12 KB 초과","Over 12 KB");
         EN.put("1년","1 year");
         EN.put("1단 기어비 불일치","Incorrect 1st gear ratio");
         EN.put("1단 아래 맞춤 소리","Sound: matched 1 gear down");
@@ -224,6 +225,7 @@ public final class UiText {
         EN.put("GPS 없음","no GPS");
         EN.put("GPS로 속도계 오차 재는 중 · %d %%","Measuring the speedometer against GPS · %d %%");
         EN.put("GR86 삐삐삐","GR86 beep-beep-beep");
+        EN.put("JSON 아님","Not JSON");
         EN.put("KIC 상설 서킷","KIC Permanent Circuit");
         EN.put("L · 가속 페달","L · accelerator");
         EN.put("LED 매트릭스","LED matrix");
@@ -325,6 +327,7 @@ public final class UiText {
         EN.put("가로 띠","Bar");
         EN.put("가로 막대","Row bars");
         EN.put("가로 배치","Landscape layout");
+        EN.put("가로 배치 그대로 · 차 화면 목록의 내 화면","Landscape layout as is · My Screen in the car's screen list");
         EN.put("가로 페이지","Landscape pages");
         EN.put("가로 페이지 초기화","Reset landscape pages");
         EN.put("가로 페이지만","Landscape pages only");
@@ -395,6 +398,7 @@ public final class UiText {
         EN.put("게이트 선택 위치 회로 이상","Gate select position circuit");
         EN.put("게이트 선택 제어 오류","Gate select control error");
         EN.put("게이트웨이와 통신 끊김","Lost communication with gateway");
+        EN.put("격자는 12×6만","12 × 6 grid only");
         EN.put("견인력","Traction");
         EN.put("결빙 경고","Ice warning");
         EN.put("결빙 주의","Ice possible");
@@ -504,6 +508,7 @@ public final class UiText {
         EN.put("그래프","Graphs");
         EN.put("그래프 ","Graph ");
         EN.put("그래프 (1분)","Graph (1 min)");
+        EN.put("그래프 칸은 차에서 —","Graph tiles show — on the car");
         EN.put("그래프는 기본 스킨의 카드·띠에서만","Graphs only with the Default skin on a card or bar");
         EN.put("그래프를 길게 눌러 항목 변경","Hold a graph to change its signal");
         EN.put("그리기 오류","Draw error");
@@ -629,6 +634,7 @@ public final class UiText {
         EN.put("내 차 3D","My car 3D");
         EN.put("내 차 · 네온 드라이브","My Car · Neon Drive");
         EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
+        EN.put("내 화면","My Screen");
         EN.put("내림 변속 때 짧은 팝 · 0 %면 끔","Short pops as you shift down · 0 % = off");
         EN.put("내림 변속 팝 · 0 %면 끔","Downshift pop · 0 % = off");
         EN.put("내보내기","Export");
@@ -901,6 +907,7 @@ public final class UiText {
         EN.put("레이스 파워 밴드","Race power band");
         EN.put("레이스 화면 맨 아래 줄","Race screen, bottom line");
         EN.put("레이스 화면 맨 아래 줄을 파워 밴드로 · 배터리·주행가능거리 줄은 숨김","Bottom line of the race page shows the power band · hides battery / range line");
+        EN.put("레이아웃 파일 아님","Not a layout file");
         EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
         EN.put("레트로 8종","Retro 8");
@@ -1221,6 +1228,7 @@ public final class UiText {
         EN.put("비활성화됨","Deactivated");
         EN.put("빈 곳","Empty spot");
         EN.put("빈 칸 배치","Blank tile layout");
+        EN.put("빈 파일","Empty file");
         EN.put("빈 페이지","Blank page");
         EN.put("빈차","Vacant");
         EN.put("빠른 반응","Fast response");
@@ -1602,6 +1610,7 @@ public final class UiText {
         EN.put("앱 다시 시작","App restarts");
         EN.put("앱 버전 · 업데이트 내역","App version · Update history");
         EN.put("앱 실행 · 내비 설정 바로가기","App launcher · navigation settings shortcuts");
+        EN.put("앱 업데이트 필요","App update needed");
         EN.put("앱 정보 · 라이선스","About · Licenses");
         EN.put("앱 화면 열기 실패 · 알림에서 다시","Could not open the app · retry from the notification");
         EN.put("앱에 든 글꼴 파일 손상: ","A font file inside the app is damaged: ");
@@ -2527,6 +2536,7 @@ public final class UiText {
         EN.put("칸 3 모양","Cell 3 style");
         EN.put("칸 4","Cell 4");
         EN.put("칸 4 모양","Cell 4 style");
+        EN.put("칸 48개 초과","Over 48 tiles");
         EN.put("칸 5","Cell 5");
         EN.put("칸 5 모양","Cell 5 style");
         EN.put("칸 6","Cell 6");
@@ -2537,10 +2547,12 @@ public final class UiText {
         EN.put("칸 값 바꾸기","Change value");
         EN.put("칸 구성","Tiles");
         EN.put("칸 막대","Segments");
+        EN.put("칸 무게 32 초과","Tile weight over 32");
         EN.put("칸 배치","Tile layout");
         EN.put("칸 배치 삭제","Delete tile layout");
         EN.put("칸 삭제","Delete tile");
         EN.put("칸 수","Cells");
+        EN.put("칸 없음","No tiles");
         EN.put("칸 추가","Add tile");
         EN.put("칸 편집","Edit tiles");
         EN.put("칸 편집 안내","Edit tiles");
@@ -2757,6 +2769,7 @@ public final class UiText {
         EN.put("폰 연결","Phone link");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");
+        EN.put("폰에서 만든 칸 배치","Tiles laid out on the phone");
         EN.put("폰에서 받은 새 버전","New version from the phone");
         EN.put("폴라 화이트","Polar White");
         EN.put("표시 항목","Signal");

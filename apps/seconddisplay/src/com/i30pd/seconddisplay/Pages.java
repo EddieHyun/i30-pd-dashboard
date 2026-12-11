@@ -382,6 +382,13 @@ public final class Pages {
         return s;
     }
 
+    /** 내 화면 (owner 2026-12-11): a 칸 배치 page as the car's layout file (CustomLayout v1, docs/LAYOUT_FORMAT.md). Pass the
+     *  landscape set's page: its 12 x 6 placement is the car's grid. Values by id (the Korean name when this build has none). */
+    public static String carLayout(Page p){
+        StringBuilder b=com.veloster.vehicle.CustomLayout.head(p.name);
+        for(Tile t:p.tiles)com.veloster.vehicle.CustomLayout.tile(b,KINDS[t.kind],t.key,t.name,t.x,t.y,t.w,t.h,t.min,t.max,t.hi,t.lo);
+        return b.append("]}").toString();
+    }
     // ---- JSON ----
     public String toJson(){
         StringBuilder b=new StringBuilder("{\"app\":\"i30pd-seconddisplay\",\"v\":2,\"land\":");

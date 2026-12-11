@@ -41,7 +41,10 @@ public final class RemoteConfig {
         UiText.configure(UiText.selection(s(u,"language","auto")),java.util.Locale.getDefault().getLanguage());
         for(int k=0;k<Telemetry.LABELS.length;k++){int st=i(u,"overview_style_"+k,2);try{overview.style(k,st<0||st>2?2:st);}catch(IllegalArgumentException e){/* not a card */}}
         for(int k=0;k<Tiles.KEYS.length;k++)for(int j=0;j<Tiles.picked[k].length;j++)Tiles.picked[k][j]=i(u,Tiles.key(k,j),-1);
+        String cl=s(u,"custom_layout","");   // 내 화면 (35) as the car shows it: parsed when it changes, not on every cfg
+        if(!cl.equals(customText)){customText=cl;CustomLayout x=cl.isEmpty()?null:CustomLayout.orNull(cl);CustomCluster.layout=x!=null?x:CustomLayout.DEFAULT;}
     }
+    private String customText="";
     /** The head unit's taxi meter (a taxi line, Frame.taxi) into the 택시 screen: shown as counted there, never counted here. */
     public static void taxi(Map<String,Object> v){if(v!=null)ClusterRenderer.TAXI.restore(v);}
     /** Each frame: 모드 색 (the drive mode's accent) when the car's 모드 색 is on, as VehicleDash.modeLook. */

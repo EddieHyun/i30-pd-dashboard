@@ -2874,5 +2874,18 @@
   "신호 단속": "Red light camera",
   "이동식 단속": "Mobile speed camera",
   "과속 단속": "Speed camera",
-  "단속 카메라": "Enforcement camera"
+  "단속 카메라": "Enforcement camera",
+  "내 화면": "My Screen",
+  "폰에서 만든 칸 배치": "Tiles laid out on the phone",
+  "빈 파일": "Empty file",
+  "12 KB 초과": "Over 12 KB",
+  "JSON 아님": "Not JSON",
+  "레이아웃 파일 아님": "Not a layout file",
+  "앱 업데이트 필요": "App update needed",
+  "격자는 12×6만": "12 × 6 grid only",
+  "칸 없음": "No tiles",
+  "칸 48개 초과": "Over 48 tiles",
+  "칸 무게 32 초과": "Tile weight over 32",
+  "가로 배치 그대로 · 차 화면 목록의 내 화면": "Landscape layout as is · My Screen in the car's screen list",
+  "그래프 칸은 차에서 —": "Graph tiles show — on the car"
 }
