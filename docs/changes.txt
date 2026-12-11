@@ -304,6 +304,13 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.00] 2026-12-12
+영어 설정 칩: 긴 이름은 두 줄 | English setting chips: long names on two lines
+값 없는 기록 재생: 바로 멈춤 | Replaying a file with no values stops at once
+화면 배치 · 진행 중 주행: 저장 중 꺼져도 유지 | Page set, drive under way: kept if the app stops mid-save
+옛 버전 오류 기록 숨김 · 다른 화면 이름 잠깐 표시 | Old versions' error records hidden; picked screen named
+아트 못 찾은 곡 7일간 다시 안 찾음 · 문구 정리 | Tracks without art not searched again for 7 days; wording
+
 [phone 0.99] 2026-12-12
 폰 다크 모드 전환 때 차 연결 · 기록 유지 | Phone dark mode switch: car link, recording kept
 
