@@ -697,7 +697,7 @@ fi
 # 정해 둔 속성, 두 앱의 버전, 우리 앱 태그·충돌·설치 기록만. 차 기록 전체에는 블루투스로 붙은 폰 이름·번호·연락처가 섞인다.
 if [ -n "$DIAG" ]; then
   head_ '진단 기록 모으기 (차에는 아무것도 바꾸지 않습니다)'
-  TAGS='VehicleDash:V VNCarPlayHub:V VNQuickEntry:V NDashboard:V DtcDialog:V AndroidRuntime:E PackageManager:I'
+  TAGS='VehicleDash:V VNCarPlayHub:V VNQuickEntry:V NDashboard:V DtcDialog:V VNDiag:V AndroidRuntime:E PackageManager:I'
   desk="$HOME/Desktop"; [ "$OS" = Linux ] && desk="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
   [ -d "$desk" ] || desk="$HOME"; [ -d "$desk" ] || desk="$LOGDIR"
   out="$desk/i30pd_진단기록_$(date +%Y%m%d_%H%M%S).txt"
