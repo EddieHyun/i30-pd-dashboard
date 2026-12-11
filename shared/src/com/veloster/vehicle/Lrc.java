@@ -6,6 +6,8 @@ public final class Lrc {
     public static final int MAX_LINES=400,MAX_CHARS=200;
     public final long[] at;public final String[] line;
     private Lrc(long[] at,String[] line){this.at=at;this.line=line;}
+    /** The phone looked it up and LRCLIB has none (cmd nolyr): kept like lyrics, shown as 가사 없음 (MediaState.Snapshot.noLyrics). */
+    public static final Lrc NONE=new Lrc(new long[0],new String[0]);
 
     /** Null when the text has fewer than 3 timed lines (not synced lyrics). */
     public static Lrc parse(String text){

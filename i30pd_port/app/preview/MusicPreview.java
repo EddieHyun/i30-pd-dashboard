@@ -61,6 +61,17 @@ public final class MusicPreview {
         floatShot(out,"float_100_en_short",model,now,cover,"Coastline Drive","Moonbird",LRC_EN,28500,100,0,false);
         floatShot(out,"float_100_nolyrics",model,now,cover,"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix","Redline Club",null,60000,100,0,false);
         floatShot(out,"float_100_nothing",model,now,null,null,null,null,0,100,0,false);
+        // 가사 없음 (owner 12-11): the phone looked, LRCLIB has none; a short dim line, in the screen's theme and type
+        for(String lang:new String[]{"ko","en"}){com.veloster.i18n.UiText.configure(lang,lang);String f="nolyr_"+lang+"_";
+            shot(out,f+"music",model,now,cover,"항상 엔진을 켜둘께","델리 스파이스","",NONE,95000);
+            shot(out,f+"music_noart",model,now,null,"항상 엔진을 켜둘께","델리 스파이스","",NONE,95000);
+            info(out,f+"music_info_long",model,now,cover,"Endless Tollway (feat. The Whole Rest Area Choir) - Extended Tunnel Night Remix Version","Redline Club, Blue Wiper, Gravel Choir","",
+                "The Very Long Compilation Of Every Night Drive Song We Ever Made (Deluxe Anniversary Edition)","1999","Electronic Dance Music",NONE,130000);
+            for(int sk:new int[]{0,1,3,10})floatShot(out,f+"float_skin"+sk,model,now,cover,"항상 엔진을 켜둘께","델리 스파이스",NONE,95000,100,sk,false);
+            floatShot(out,f+"float_long_150",model,now,cover,"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix","Redline Club",NONE,60000,150,0,false);
+            floatShot(out,f+"float_long_80",model,now,cover,"Midnight Expressway (feat. Everyone From The Rest Area) - Extended Tunnel Remix","Redline Club",NONE,60000,80,0,false);}
+        com.veloster.i18n.UiText.configure("ko","ko");
+        {String keep0=Theme.current().id;for(String th:new String[]{"wine","amber","mono"}){Theme.select(th);shot(out,"nolyr_theme_"+th,model,now,cover,"항상 엔진을 켜둘께","델리 스파이스","",NONE,95000);}Theme.select(keep0);}
         floatShot(out,"float_100_camera",model,now,cover,"해안도로의 밤","달새",LRC_KO,20500,100,0,true);
         floatShot(out,"float_100_white_en",model,now,cover,"Coastline Drive","Moonbird",LRC_EN,24800,100,10,false);
         floatShot(out,"float_150_camera_nothing",model,now,null,null,null,null,0,150,0,true);
@@ -108,6 +119,9 @@ public final class MusicPreview {
         FloatMusic.FADE.snap();floatShot(out,"albumcolor_float_race_vivid",model,now,arts[3],"Coastline Drive","Moonbird",LRC_EN,24800,100,1,false);
         FloatMusic.FADE.snap();floatShot(out,"albumcolor_float_retro_vivid",model,now,arts[3],"해안도로의 밤","달새",LRC_KO,20500,100,3,false);
     }
+    /** lrc as the car keeps it: NONE = the phone looked and LRCLIB has none (Lrc.NONE, 가사 없음). */
+    static final String NONE="-";
+    static Lrc lrc(String s){return NONE.equals(s)?Lrc.NONE:Lrc.parse(s);}
     /** A made-up album art (no real cover): base, a round shape in a, a bar in b, a soft light. */
     static android.graphics.Bitmap madeArt(int base,int a,int b){
         BufferedImage i=new BufferedImage(300,300,BufferedImage.TYPE_INT_ARGB);java.awt.Graphics2D g=i.createGraphics();
@@ -121,7 +135,7 @@ public final class MusicPreview {
     static void floatShot(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,String title,String artist,String lrc,long pos,int sc,int sk,boolean camera)throws Exception{
         MediaState ms=new MediaState();MediaState.Snapshot t=null;FloatPanel.glideOn=false;   // a still: the 가사 bar where its value is, not on its way from the last shot
         if(title!=null){ms.mode(0x36);ms.update(1,true,title,true,artist,true,pos,true,200000,false,now);ms.playback(1,1);
-            if(lrc!=null)ms.lyrics(ArtCache.key(artist,title),Lrc.parse(lrc));t=ms.snapshot(now);}
+            if(lrc!=null)ms.lyrics(ArtCache.key(artist,title),lrc(lrc));t=ms.snapshot(now);}
         FloatPanel.music(t,art);FloatPanel.shape=FloatPanel.LYRICS;FloatPanel.count=1;FloatPanel.size=1;FloatPanel.scale=sc;FloatPanel.skin=0;
         FloatPanel.dn=DayNight.NIGHT;FloatPanel.skinNight=sk;FloatPanel.skinDay=sk;FloatPanel.cells[0]=7;
         SpeedCam.set(camera?SpeedCam.parse("[Camera][1] [pos:0 rd:230 spdLmt:70 chkType:0]"):SpeedCam.NONE,now);
@@ -131,7 +145,7 @@ public final class MusicPreview {
         g.translate(20,20);
         FloatPanel.draw(new android.graphics.Canvas(g),FloatPanel.LYRICS,1,1,model.snapshot(now),VehicleProfile.PETROL_DCT,now);
         ImageIO.write(img,"png",new File(out,name+".png"));
-        System.out.println(name+": "+(lrc==null||title==null?0:FloatMusic.LAY.lyricLines())+" lyric lines, bar "+FloatPanel.name(FloatPanel.lyricBar));
+        System.out.println(name+": "+(lrc==null||title==null||NONE.equals(lrc)?0:FloatMusic.LAY.lyricLines())+" lyric lines, bar "+FloatPanel.name(FloatPanel.lyricBar));
         SpeedCam.set(SpeedCam.NONE,0);FloatPanel.scale=100;
     }
     /** shot with the phone's track info (album al, year, genre) for that track, the stock app's album (album, "" none) first. */
@@ -142,7 +156,7 @@ public final class MusicPreview {
     static void shot(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,String title,String artist,String album,String lrc,long pos)throws Exception{
         MediaState ms=new MediaState();
         if(title!=null){ms.mode(0x36);ms.update(1,true,title,true,artist,true,pos,true,200000,false,now);ms.album(1,album);ms.playback(1,1);
-            if(lrc!=null)ms.lyrics(ArtCache.key(artist,title),Lrc.parse(lrc));}
+            if(lrc!=null)ms.lyrics(ArtCache.key(artist,title),lrc(lrc));}
         MediaState.Snapshot t=ms.snapshot(now);
         BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
         PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MUSIC));r.setArtwork(art);

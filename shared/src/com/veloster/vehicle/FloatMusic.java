@@ -211,6 +211,7 @@ final class FloatMusic {
             float lh=21*k,y=(top+bot)/2-(tl.length*lh+(two?18*k:0))/2+16*k;
             for(String s:tl){say(c,s,cx,y,17*k,sInk,Paint.Align.CENTER,sFace);y+=lh;}
             if(two)say(c,fit(t.artist,12*k,reg,lw),cx,y+2*k,12*k,sMut,Paint.Align.CENTER,reg);
+            if(t.noLyrics)say(c,fit(com.veloster.i18n.UiText.t("가사 없음 · LRCLIB"),9*k,reg,lw),cx,bot,9*k,(sMut&0x00ffffff)|((int)(((sMut>>>24)&0xff)*.6f)<<24),Paint.Align.CENTER,reg);   // the phone looked: none (12-11)
             return;}
         Lrc l=t.lyrics;long pos=t.nowMs();float ls=LyricLayout.scale(FloatPanel.lyricSize);   // 가사 글씨 (owner 12-10)
         LAY.place(l,pos<0?-1:l.index(pos),top,bot,lw,17*k*ls,12*k*ls,9*k,sFace,reg);   // a long line no smaller than 9 (the bar row's name)

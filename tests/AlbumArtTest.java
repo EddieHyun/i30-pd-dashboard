@@ -121,6 +121,15 @@ public final class AlbumArtTest {
         check(ly.lyrics("moonbird\ncoastline drive",lrc1)&&ly.snapshot(10).lyrics==lrc1&&lml.next(ly.snapshot(10),true,10).contains("\"ly\":true"),"lyrics shown, the line says so");
         ly.update(1,true,"Other",true,"Someone",false,0,false,0,false,20);check(ly.snapshot(20).lyrics==null,"another track: none");
         ly.update(1,true,"Coastline Drive",true,"Moonbird",false,0,false,0,false,30);check(ly.snapshot(30).lyrics==lrc1,"back to it: kept");
+        // 가사 없음 (12-11): the phone looked, LRCLIB has none; one short line, no ack; an older car ignores the cmd
+        String nl=ArtFind.noLyricsLine("delispice\n항상 엔진을 켜둘께");check(nl.equals("{\"cmd\":\"nolyr\",\"k\":\"delispice\\n항상 엔진을 켜둘께\"}"),nl);
+        check(CarOutlet.command(nl)==null,"no answer to nolyr");Object[] nn=CarOutlet.lyrIn.poll();
+        check(nn!=null&&"delispice\n항상 엔진을 켜둘께".equals(nn[0])&&nn[1]==com.veloster.vehicle.Lrc.NONE,"nolyr queued as Lrc.NONE");
+        MediaState nm=new MediaState();nm.mode(0x36);nm.update(1,true,"항상 엔진을 켜둘께",true,"Delispice",true,0,true,200000,false,0);
+        check(!nm.snapshot(0).noLyrics,"still looking: no 가사 없음");
+        check(nm.lyrics(ArtCache.key("Delispice","항상 엔진을 켜둘께"),com.veloster.vehicle.Lrc.NONE)&&nm.snapshot(5).noLyrics&&nm.snapshot(5).lyrics==null,"none: 가사 없음, no lyric lines");
+        check(new MediaLine().next(nm.snapshot(5),true,5).contains("\"ly\":false"),"none: the car still says ly false (another phone may have them)");
+        check(!ly.lyrics("moonbird\ncoastline drive",com.veloster.vehicle.Lrc.NONE)&&ly.snapshot(40).lyrics==lrc1&&!ly.snapshot(40).noLyrics,"none never over real lyrics");
         // track info (album, year, genre) from the same iTunes result, cached, sent as one line, the stock album first
         String ij="{\"results\":[{\"artistName\":\"Other\",\"trackName\":\"Tollgate\",\"collectionName\":\"Wrong\",\"releaseDate\":\"1999-01-01T00:00:00Z\",\"primaryGenreName\":\"Rock\",\"artworkUrl100\":\"https://x/100x100bb.jpg\"},"
             +"{\"artistName\":\"Redline\",\"trackName\":\"Tollgate\",\"collectionName\":\"Night Signals - EP\",\"releaseDate\":\"2019-05-24T07:00:00Z\",\"primaryGenreName\":\"K-Pop\",\"artworkUrl100\":\"https://x/100x100bb.jpg\"}]}";

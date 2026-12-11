@@ -121,6 +121,7 @@ final class MusicCluster extends ClusterKit {
         fitted(c,m.artist.length()==0?"—":m.artist,BL+16,y+6,20,15,w,MUTED,false);y+=6;
         if(al){y+=32;fitted(c,m.album,BL+16,y,16,13,w,DIM,false);}
         if(mt){y+=26;fitted(c,m.meta,BL+16,y,14,12,w,DIM,false);}   // 2019 · K-Pop (the phone's iTunes search)
+        if(m.noLyrics)text(c,t("가사 없음 · LRCLIB"),BL+16,INFO_B-14,12,DIM,Paint.Align.LEFT,Typeface.DEFAULT);   // the phone looked: none (12-11)
     }
     private void nothing(Canvas c){
         bold(c,"MEDIA",BL+16,TOP+24,12,BLUE,Paint.Align.LEFT);

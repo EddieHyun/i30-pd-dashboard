@@ -349,6 +349,7 @@ public final class UiText {
         EN.put("가사","Lyrics");
         EN.put("가사 글씨","Lyrics size");
         EN.put("가사 막대","Lyrics bar");
+        EN.put("가사 없음 · LRCLIB","No lyrics · LRCLIB");
         EN.put("가사 위 막대에 보일 값 · 누르면 바로 적용","The value on the bar above the lyrics · a tap applies it");
         EN.put("가속","Accel");
         EN.put("가속 · 스로틀","Pedal/Thr");

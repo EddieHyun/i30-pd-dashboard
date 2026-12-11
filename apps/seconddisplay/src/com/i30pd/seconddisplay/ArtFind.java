@@ -101,6 +101,8 @@ final class ArtFind {
         if(b==null||b.length<2)return null;
         try{String[] f=new String(b,"UTF-8").split("\n",-1);return f.length==3?f:null;}catch(java.io.UnsupportedEncodingException e){return null;}
     }
+    /** The car's 가사 없음 for a track LRCLIB has no synced lyrics for (CarOutlet.noLyrics). */
+    static String noLyricsLine(String key){StringBuilder b=new StringBuilder(80).append("{\"cmd\":\"nolyr\",\"k\":");com.veloster.vehicle.MediaLine.json(b,key);return b.append('}').toString();}
     /** {"cmd":"inf","k","al","yr","g"} for the car (CarOutlet.info): one short line. */
     static String infoLine(String key,String[] f){
         StringBuilder b=new StringBuilder(160).append("{\"cmd\":\"inf\",\"k\":");com.veloster.vehicle.MediaLine.json(b,key);

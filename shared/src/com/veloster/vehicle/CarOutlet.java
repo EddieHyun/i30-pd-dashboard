@@ -138,6 +138,12 @@ public final class CarOutlet {
         catch(RuntimeException e){/* a broken line: nothing */}
         return null;
     }
+    /** {"cmd":"nolyr","k":key}: the phone looked the track up and LRCLIB has no synced lyrics (Lrc.NONE, no ack). */
+    static String noLyrics(String line){
+        try{Object k=SettingsBackup.parseJson(line).get("k");if(k instanceof String&&lyrIn.size()<4)lyrIn.add(new Object[]{k,Lrc.NONE});}
+        catch(RuntimeException e){/* a broken line: nothing */}
+        return null;
+    }
     private static String text(Object o){return o instanceof String?(String)o:"";}
     private static final ArtCache.Parts ART=new ArtCache.Parts(),LYR=new ArtCache.Parts();
     static String art(String line){return part("art",line);}
@@ -227,7 +233,8 @@ public final class CarOutlet {
                 if(i.find())synchronized(routes){int id=nextId++;if(nextId>1000000000)nextId=1;routes.put(id,new Object[]{from,i.group(1)});line=line.substring(0,i.start(1))+id+line.substring(i.end(1));}}
             editCmds.add(line);return null;}   // answered from the main thread (reply)
         if(c.equals("art"))return art(line);if(c.equals("lyr"))return part("lyr",line);   // album art the phone found (MediaLine art:false)
-        if(c.equals("inf"))return info(line);   // track info the phone found (MediaLine inf:false)
+        if(c.equals("inf"))return info(line);
+        if(c.equals("nolyr"))return noLyrics(line);   // LRCLIB has none (12-11): 가사 없음; an older car ignores the line   // track info the phone found (MediaLine inf:false)
         if(c.equals("up"))return BtUpdate.command(line);   // 폰으로 차 앱 업데이트 (BtUpdate)
         if(c.equals("wx"))return Wx.command(line);   // 날씨: the forecast the phone fetched for the car's cell (Wx)
         if(c.equals("crashclr")){java.util.regex.Matcher t=java.util.regex.Pattern.compile("\"to\"\\s*:\\s*(\\d{1,18})").matcher(line);   // 신고 뒤 삭제: the records the phone reported

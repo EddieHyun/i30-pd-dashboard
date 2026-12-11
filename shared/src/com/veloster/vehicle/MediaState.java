@@ -59,13 +59,15 @@ public final class MediaState {
         public final int playState;
         /** The track's synced lyrics, or null. */
         public final Lrc lyrics;
+        /** The phone looked them up and there are none (Lrc.NONE): 가사 없음, not while it is still looking or offline. */
+        public final boolean noLyrics;
         /** Where the track is now: the received position, run on while it plays (ms), -1 unknown. */
         public long nowMs(){if(positionMs<0)return -1;long p=positionMs+(playState==1&&timeAgeMs>0?timeAgeMs:0);return durationMs>0?Math.min(p,durationMs):p;}
         private Snapshot(String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
             source=s;title=t;artist=a;Info in=track==null?null:track.info;
             album=track==null?"":track.album.length()>0||in==null?track.album:in.album;meta=in==null?"":in.meta;year=in==null?"":in.year;info=in!=null;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
             noticeAgeMs=noticeAge;artworkRevision=track==null?0:track.artworkRevision;
-            artworkUri=track==null?"":track.artworkUri;artworkBytes=track==null?null:track.artworkBytes;lyrics=track==null?null:track.lyrics;
+            artworkUri=track==null?"":track.artworkUri;artworkBytes=track==null?null:track.artworkBytes;lyrics=track==null||track.lyrics==Lrc.NONE?null:track.lyrics;noLyrics=track!=null&&track.lyrics==Lrc.NONE;
             playState=track==null?-1:(track.advancing&&age>=0&&age<3000?1:track.playState);   // a climbing position overrides a stuck OEM flag
         }
         public boolean hasProgress(){return positionMs>=0 && durationMs>0;}
@@ -166,7 +168,7 @@ public final class MediaState {
     /** Lyrics from the phone for the track named by key: kept, and shown when that track is the one playing (any source). */
     public synchronized boolean lyrics(String key,Lrc l){
         if(key==null||key.isEmpty()||l==null)return false;
-        synchronized(LYRICS){LYRICS.put(key,l);}
+        synchronized(LYRICS){Lrc had=LYRICS.get(key);if(l==Lrc.NONE&&had!=null&&had!=Lrc.NONE)return false;LYRICS.put(key,l);}   // none never over real lyrics
         boolean on=false;for(Track t:tracks)if(t!=null&&key.equals(ArtCache.key(t.artist,t.title))){t.lyrics=l;on|=t==(active>=0?tracks[active]:null);}
         return on;
     }
