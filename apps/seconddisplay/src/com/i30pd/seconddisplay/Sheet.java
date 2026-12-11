@@ -86,13 +86,25 @@ public final class Sheet {
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(root);d.setCanceledOnTouchOutside(true);
         Window w=d.getWindow();w.setBackgroundDrawable(new ColorDrawable(0));
         w.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);   // the page shows over the lock screen (MainActivity): its dialogs too, not behind it
-        android.util.DisplayMetrics m=a.getResources().getDisplayMetrics();
-        w.setLayout(Math.min(m.widthPixels-px(24),px(560)),-2);
+        fit(d,root);
         d.show();last=d;
-        // tall lists: at most 90 % of the screen, the list scrolls inside
-        root.measure(View.MeasureSpec.makeMeasureSpec(Math.min(m.widthPixels-px(24),px(560)),View.MeasureSpec.EXACTLY),View.MeasureSpec.UNSPECIFIED);
-        if(root.getMeasuredHeight()>m.heightPixels*0.9f)w.setLayout(Math.min(m.widthPixels-px(24),px(560)),Math.round(m.heightPixels*0.9f));
+        fit(d,root);
+        // a turn while open (configChanges: the activity stays, the dialog kept the old shape): wider than the screen, its
+        // buttons cut off (문제 신고 opened in landscape, 12-12); sized again on each change of the screen's width
+        final View top=a.getWindow().getDecorView();final LinearLayout r=root;
+        final View.OnLayoutChangeListener turn=new View.OnLayoutChangeListener(){public void onLayoutChange(View v,int l,int t,int rt,int b,int ol,int ot,int orr,int ob){
+            if(rt-l!=orr-ol&&d.isShowing())fit(d,r);}};
+        top.addOnLayoutChangeListener(turn);
+        d.getWindow().getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){   // not the dismiss listener: callers set their own
+            public void onViewAttachedToWindow(View v){}
+            public void onViewDetachedFromWindow(View v){top.removeOnLayoutChangeListener(turn);}});
         return d;
+    }
+    /** The screen's width less a margin (at most 560 dp); tall lists at most 90 % of the screen, the list scrolls inside. */
+    private void fit(Dialog d,View root){
+        android.util.DisplayMetrics m=a.getResources().getDisplayMetrics();int wd=Math.min(m.widthPixels-px(24),px(560));
+        root.measure(View.MeasureSpec.makeMeasureSpec(wd,View.MeasureSpec.EXACTLY),View.MeasureSpec.UNSPECIFIED);
+        d.getWindow().setLayout(wd,root.getMeasuredHeight()>m.heightPixels*0.9f?Math.round(m.heightPixels*0.9f):-2);
     }
     /** One row: a heading, a note, or a box with the name left and its value right (also the 설정 screen's rows). */
     View row(String s,View.OnClickListener tap,boolean first){
