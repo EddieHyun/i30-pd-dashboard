@@ -458,6 +458,7 @@ public final class Pages {
             String t=String.valueOf(m.get("type"));if(t.equals("game"))continue;   // the games left the phone app (owner 2026-12-09): a saved or imported one is dropped quietly
             p.type=t.equals("free")?FREE:t.equals("float")?FLOAT:t.equals("phone")?PHONE:DASH;
             p.name=str(m.get("name"));p.screen=num(m.get("screen"),8);p.shape=num(m.get("shape"),1);p.off=Boolean.TRUE.equals(m.get("off"));
+            if(p.type==DASH&&p.screen==ClusterPicker.GONE_CUSTOM)continue;   // 커스텀 화면 (35) left the car (owner 12-11): its page dropped quietly
             if(p.type==DASH&&m.get("rows") instanceof List){List<float[]> rs=new ArrayList<float[]>();
                 for(Object r:(List<Object>)m.get("rows"))if(r instanceof List&&((List<Object>)r).size()>=5){List<Object> l=(List<Object>)r;float[] f=new float[1+(l.size()-1)/4*4];
                     for(int k=0;k<f.length;k++){float v=(float)dbl(l.get(k));f[k]=Float.isNaN(v)?0:Math.max(0,v);}if(f[0]>0)rs.add(f);}
