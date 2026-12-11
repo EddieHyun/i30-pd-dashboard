@@ -2415,7 +2415,7 @@ public final class UiText {
         EN.put("직접 선택","Chosen by you");
         EN.put("직접 입력","Enter");
         EN.put("직진","Straight");
-        EN.put("진단","DTC");
+        EN.put("진단","Diagnostics");
         EN.put("진단 서비스 연결 실패","Diagnostic service unavailable");
         EN.put("진하게","Solid");
         EN.put("짝","Paired");
