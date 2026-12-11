@@ -24,7 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** The pages on screen. Landscape and portrait each show their own set (Pages.of, one list placed for each shape): turning
- *  the phone switches set, the page shown in each is kept. 계기판 pages: the dashboard's own PitRenderer, 800 x 480 kept in proportion;
+ *  the phone switches set and keeps the page on show (the same index in both). 계기판 pages: the dashboard's own PitRenderer, 800 x 480 kept in proportion;
  *  칸 배치: the grid, every tile drawn by tile() whichever set it is in (number, bar, last-minute graph, gear). Then the
  *  shift flash, the status line, page dots and the menu button. Swipe for the next page; 칸 편집 drags tiles (the corner
  *  dot resizes). ~30 frames a second while shown. */

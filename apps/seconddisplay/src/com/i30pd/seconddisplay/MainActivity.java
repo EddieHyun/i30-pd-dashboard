@@ -59,7 +59,8 @@ public final class MainActivity extends Activity {
     volatile File replayFile;volatile float replaySpeed=1;volatile boolean replayLoop=true;Thread replayer;
     Recorder recorder;File recDir;
     Pages pages;SharedPreferences prefs;Board board;
-    /** The page shown in each set (0 landscape, 1 portrait); which set is up follows the screen (Board.onSizeChanged). */
+    /** The page shown in each set (0 landscape, 1 portrait), the same index in both (go): the sets are one list, so turning
+     *  the phone keeps the page, placed for the new shape (owner 2026-12-11). Which set is up follows the screen (Board.onSizeChanged). */
     final int[] pageAt=new int[2];volatile boolean portrait;
     /** Graph tiles' last minute, by key (the line thread writes, the screen reads). */
     final java.util.concurrent.ConcurrentHashMap<String,Trace> traces=new java.util.concurrent.ConcurrentHashMap<String,Trace>();
@@ -111,7 +112,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("screens")){pages.land.clear();pages.port.clear();   // --es screens 1,2,28,29 (test builds): those 계기판 screens as the pages, not saved
             for(String x:in.getStringExtra("screens").split(","))try{int n=Integer.parseInt(x.trim());
                 for(int o=0;o<2;o++){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=n;p.rows=Pages.rowsFor(n,o==1);(o==1?pages.port:pages.land).add(p);}}catch(NumberFormatException e){/* skipped */}}
-        pageAt[0]=prefs.getInt("page_land",0);pageAt[1]=prefs.getInt("page_port",0);pageExtra(in);graphKeys=pages.graphKeys();
+        pageAt[0]=pageAt[1]=prefs.getInt(portrait?"page_port":"page_land",0);pageExtra(in);graphKeys=pages.graphKeys();
         if(pages.dropped>0&&!in.hasExtra("screens"))savePages();   // copies of a page saved before 0.38: cleaned when read (Pages.dedup), the file too
         if(!in.hasExtra("page")&&in.getStringExtra("replay")==null)reportFirst();
         reportFrom(in);
@@ -273,9 +274,9 @@ public final class MainActivity extends Activity {
             throw new InterruptedException();}
         public void close(){closed=true;android.net.LocalSocket x=s;if(x!=null)try{x.close();}catch(IOException e){/* gone */}}
         public String waiting(){return "시험 송신기 기다림 · "+name;}};}
-    /** --ei page N: in the set --es orient names, else the one shown. */
-    private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");
-        pageAt["port".equals(o)?1:"land".equals(o)?0:portrait?1:0]=in.getIntExtra("page",0);}
+    /** --ei page N: in the set --es orient names, else in both (go). */
+    private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");int n=in.getIntExtra("page",0);
+        if("port".equals(o)||"land".equals(o))pageAt["port".equals(o)?1:0]=n;else pageAt[0]=pageAt[1]=n;}
     @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();replaySound.sync();}   // shown: 차 켜지면 자동 실행's note goes
     @Override protected void onPause(){super.onPause();front=false;if(board!=null)board.carShown(false);replaySound.sync();}   // 재생 엔진음 stops behind
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
@@ -581,7 +582,7 @@ public final class MainActivity extends Activity {
         pages.move(from,to);for(int s=0;s<2;s++)pageAt[s]=pages.of(s==1).indexOf(cur[s]);}   // both sets (one list), each keeps its page on show
     /** ☷ 편집's 켬 · 끔: the last page on stays on. */
     void togglePage(int i){if(!pages.toggle(i)){toast("켠 사용 화면 1개 이상 필요");return;}savePages();board.invalidate();}
-    void go(int p){peek=null;int n=list().size();if(n==0)return;pageAt[portrait?1:0]=((p%n)+n)%n;board.pageChanged();
+    void go(int p){peek=null;int n=list().size();if(n==0)return;pageAt[0]=pageAt[1]=((p%n)+n)%n;board.pageChanged();   // both sets (one list): turning the phone keeps the page (owner 2026-12-11)
         prefs.edit().putInt("page_land",pageAt[0]).putInt("page_port",pageAt[1]).apply();}
 
     static String pageName(Pages.Page p){
