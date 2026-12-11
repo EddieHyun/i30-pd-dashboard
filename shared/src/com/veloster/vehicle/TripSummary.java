@@ -1,0 +1,98 @@
+package com.veloster.vehicle;
+
+import java.util.Locale;
+
+/** 시동 끈 뒤 주행 요약 (owner 2026-12-11): one drive from the engine's first rpm to ACC off (the stock
+ *  ACTION_ACC_STATUS_CHANGED, VehicleDash.accWatch) or QUIET_MS without the engine, summed on the main thread
+ *  (VehicleDash.engineMain, once per state: primitives only, nothing made per state). end() makes its line, in the phone's
+ *  DriveLog.Trip keys ("car": its id, the start's wall ms); keep() holds the newest KEEP (prefs "trip_sum"), and the outlet
+ *  sends them all on each connection ({"trips":1,"l":[..]}), so a phone away at ACC off gets them next time.
+ *  급가속 · 급제동: the speed's change over about a second (RATE_MS, the speed sample's own time), LAUNCH_KMH_S up or
+ *  BRAKE_KMH_S down; one count per episode (again after it fell under half). Plain Java: host-tested (TripSummaryTest). */
+public final class TripSummary {
+    // ponytail: first values, 0.28 G and 0.31 G (Progressive's hard brake is 7 mph/s = 11.3 km/h/s); tune from a real drive.
+    public static final float LAUNCH_KMH_S=10f,BRAKE_KMH_S=11f;
+    public static final long RATE_MS=1000,GAP_MS=5000,QUIET_MS=120000;
+    public static final int KEEP=5;public static final double MIN_KM=0.2;
+    private static final int RING=32;
+
+    private long startWall,endWall,lastAt=-1,onAt=-1,ms,spAt=Long.MIN_VALUE;
+    private double km,fuelKm,fuelL;
+    private float maxKmh=Float.NaN,maxRpm=Float.NaN,maxBoost=Float.NaN,maxCool=Float.NaN,maxOil=Float.NaN,odo0=Float.NaN,odo1=Float.NaN;
+    private int launches,brakes;private boolean inLaunch,inBrake;
+    private final long[] rt=new long[RING];private final float[] rv=new float[RING];private int head,n;
+
+    /** A drive under way (the engine was seen running since the last end). */
+    public boolean active(){return startWall!=0;}
+
+    /** One engine state: now = its elapsed ms, wall = the clock. The samples as the screens read them (valid, under 1 s old).
+     *  Returns the ended drive's line when the engine has been away QUIET_MS (no ACC broadcast on this head unit), else null. */
+    public String feed(Telemetry.Sample[] s,long now,long wall){
+        Telemetry.Sample sp=s[7];
+        float oil=f(s[Telemetry.OIL_ECU]);if(Float.isNaN(oil))oil=f(s[1]);
+        return feed(now,wall,f(s[0]),sp.valid&&sp.ageMs<=1000?sp.value*Telemetry.speedScale:Float.NaN,now-sp.ageMs,
+            f(s[Telemetry.BOOST]),f(s[2]),oil,f(s[Telemetry.FUEL_RATE]),f(s[Telemetry.ODOMETER]));
+    }
+    private static float f(Telemetry.Sample x){return x!=null&&x.valid&&x.ageMs<=1000?x.value:Float.NaN;}
+
+    /** The same with the values themselves (NaN: not received); kmhAt is the speed sample's time. */
+    public String feed(long now,long wall,float rpm,float kmh,long kmhAt,float boost,float cool,float oil,float fuelLh,float odo){
+        boolean on=Float.isNaN(rpm)?!Float.isNaN(kmh)&&kmh>0:rpm>0;
+        if(!active()){if(!on)return null;startWall=wall;}
+        if(!on){lastAt=-1;return onAt>=0&&now-onAt>QUIET_MS?end(wall):null;}
+        long dt=lastAt>=0&&now>lastAt&&now-lastAt<=GAP_MS?now-lastAt:0;lastAt=now;onAt=now;endWall=wall;ms+=dt;
+        if(!Float.isNaN(kmh)){double dk=kmh*dt/3600000.0;km+=dk;maxKmh=max(maxKmh,kmh);
+            if(!Float.isNaN(fuelLh)&&fuelLh>=0){fuelL+=fuelLh*dt/3600000.0;fuelKm+=dk;}
+            if(kmhAt!=spAt){spAt=kmhAt;harsh(kmhAt,kmh);}}
+        maxRpm=max(maxRpm,rpm);maxBoost=max(maxBoost,boost);maxCool=max(maxCool,cool);maxOil=max(maxOil,oil);
+        if(!Float.isNaN(odo)&&odo>0){if(Float.isNaN(odo0))odo0=odo;odo1=odo;}
+        return null;
+    }
+    private static float max(float a,float b){return Float.isNaN(b)?a:Float.isNaN(a)?b:Math.max(a,b);}
+    /** The speed's rate against the newest sample at least RATE_MS older (up to twice that: a hole is no rate). */
+    private void harsh(long t,float v){
+        float rate=Float.NaN;
+        for(int i=0;i<n;i++){int k=(head-1-i+RING)%RING;long d=t-rt[k];if(d>=RATE_MS){if(d<=2*RATE_MS)rate=(v-rv[k])*1000f/d;break;}}
+        rt[head]=t;rv[head]=v;head=(head+1)%RING;if(n<RING)n++;
+        if(Float.isNaN(rate))return;
+        if(rate>=LAUNCH_KMH_S){if(!inLaunch)launches++;inLaunch=true;}else if(rate<LAUNCH_KMH_S/2)inLaunch=false;
+        if(rate<=-BRAKE_KMH_S){if(!inBrake)brakes++;inBrake=true;}else if(rate>-BRAKE_KMH_S/2)inBrake=false;
+    }
+
+    /** ACC off (or QUIET_MS): the drive's line, or null when nothing was driven (under MIN_KM); starts over either way. */
+    public String end(long wall){
+        if(!active())return null;
+        double d=km;float o=odo1-odo0;if(!Float.isNaN(o)&&o>=0&&o<2000&&o-km>1.5)d=o;   // the odometer (whole km) only where the sum missed a stretch
+        String line=d<MIN_KM?null:line(startWall,endWall>0?endWall:wall,ms,d);
+        reset();return line;
+    }
+    private String line(long start,long end,long ms,double d){
+        StringBuilder b=new StringBuilder(320).append("{\"v\":1,\"car\":").append(start).append(",\"start\":").append(start).append(",\"end\":").append(end)
+            .append(",\"ms\":").append(ms).append(",\"km\":").append(n(d)).append(",\"max_kmh\":").append(n(maxKmh))
+            .append(",\"fuel_km\":").append(n(fuelKm)).append(",\"fuel_l\":").append(n(fuelL)).append(",\"boost\":").append(n(maxBoost))
+            .append(",\"rpm\":").append(n(maxRpm)).append(",\"cool\":").append(n(maxCool)).append(",\"oil\":").append(n(maxOil))
+            .append(",\"smooth\":-1,\"launch\":").append(launches).append(",\"brake\":").append(brakes).append('}');
+        return b.toString();
+    }
+    private static String n(double v){return Double.isNaN(v)||Double.isInfinite(v)?"null":String.format(Locale.US,"%.3f",v);}
+    private void reset(){startWall=endWall=0;lastAt=onAt=-1;ms=0;spAt=Long.MIN_VALUE;km=fuelKm=fuelL=0;
+        maxKmh=maxRpm=maxBoost=maxCool=maxOil=odo0=odo1=Float.NaN;launches=brakes=0;inLaunch=inBrake=false;head=n=0;}
+
+    /** The kept lines (newest first, one a line) with line on top, KEEP at most. */
+    public static String keep(String kept,String line){
+        StringBuilder b=new StringBuilder(line);int k=1;
+        if(kept!=null)for(String l:kept.split("\n"))if(!l.isEmpty()&&k<KEEP&&!l.equals(line)){b.append('\n').append(l);k++;}
+        return b.toString();
+    }
+    /** The outlet's line for the kept drives, null when none. */
+    public static String outLine(String kept){
+        if(kept==null||kept.isEmpty())return null;
+        return "{\"trips\":1,\"l\":["+kept.replace("\n",",")+"]}";
+    }
+    /** One log line for an ended drive (VehicleDash: TRIP end ...). */
+    public static String log(String line){
+        java.util.Map<String,Object> m=SettingsBackup.parseJson(line);
+        return String.format(Locale.US,"%.1f km, %d min, max %.0f km/h, launches %s, brakes %s",num(m.get("km")),Math.round(num(m.get("ms"))/60000),num(m.get("max_kmh")),m.get("launch"),m.get("brake"));
+    }
+    private static double num(Object o){return o instanceof Number?((Number)o).doubleValue():Double.NaN;}
+}

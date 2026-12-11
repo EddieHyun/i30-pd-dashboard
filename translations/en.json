@@ -2907,5 +2907,8 @@
   "카메라 열기 실패": "Camera did not open",
   "가져오기 실패": "Import failed",
   "QR 형식 아님": "Not a layout QR code",
-  "QR 화면": "QR screen"
+  "QR 화면": "QR screen",
+  "주행 요약": "Trip summary",
+  "차 요약": "Car summary",
+  "그래프 없음": "No graph"
 }

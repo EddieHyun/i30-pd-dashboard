@@ -1065,7 +1065,32 @@ public final class VehicleDash extends View implements Runnable {
         Gps.hold(engineCtx,ENGINE,on);
         SpeedCamReader.set(on);   // 단속 카메라 · 구간단속 from the navi's log, with the car data (not the screen)
         if(!on)TbtReader.hold(TbtReader.OUTLET,false);   // the phone's guidance (naviOut) goes with the car data
+        if(on)accWatch(engineCtx);   // 주행 요약: ACC off ends the drive
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
+    }
+    // ---- 시동 끈 뒤 주행 요약 (TripSummary, owner 12-11): summed in engineMain, ended at ACC off, kept and sent to the phone ----
+    static final TripSummary TRIP=new TripSummary();
+    static final String ACC_ACTION="com.hkmc.intent.action.ACTION_ACC_STATUS_CHANGED",ACC_EXTRA="android.ibox.mode.EXTRA_ACC_STATUS";
+    private static android.content.BroadcastReceiver accRx;
+    /** The stock ACC status (sticky, from the system: 0 ACCON, 6 DELAYMODE = ACC off, 7 PRESYSTEMOFF, 255 OFF; the power
+     *  goes 3 min + 6 s after 6, logs 2026-08..11; the stock BT drops the phone ~5 s after 6). Registered once, for the
+     *  process's life; the kept drives go to the outlet from here too. Main thread. */
+    private static void accWatch(android.content.Context c){
+        if(accRx!=null)return;
+        CarOutlet.trips(TripSummary.outLine(c.getSharedPreferences("trip_sum",0).getString("kept",null)));
+        accRx=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context x,android.content.Intent i){
+            Object v=i.getExtras()==null?null:i.getExtras().get(ACC_EXTRA);int st=v instanceof Number?((Number)v).intValue():-1;if(v instanceof String)try{st=Integer.parseInt((String)v);}catch(NumberFormatException e){/* not a number */}
+            if(isInitialStickyBroadcast())return;
+            android.util.Log.i("VehicleDash","TRIP acc "+st+(TRIP.active()?" (driving)":""));
+            if(st==6||st==7||st==255)tripEnd(TRIP.end(System.currentTimeMillis()),"acc off");}};
+        try{c.registerReceiver(accRx,new android.content.IntentFilter(ACC_ACTION));}catch(RuntimeException e){android.util.Log.w("VehicleDash","TRIP acc: "+e);}
+    }
+    /** An ended drive (null: nothing driven): on top of the kept ones, and out to a phone now. */
+    private static void tripEnd(String line,String why){
+        if(line==null)return;
+        SharedPreferences p=engineCtx.getSharedPreferences("trip_sum",0);String kept=TripSummary.keep(p.getString("kept",null),line);
+        p.edit().putString("kept",kept).apply();CarOutlet.trips(TripSummary.outLine(kept));
+        android.util.Log.i("VehicleDash","TRIP end ("+why+"): "+TripSummary.log(line));
     }
     /** While an outlet is up: the screen settings a second display follows (CarOutlet.config), read once and then only from
      *  the preferences' change callbacks (main thread, at a settings save), never polled. Held here: the callback is weak. */
@@ -1149,6 +1174,7 @@ public final class VehicleDash extends View implements Runnable {
         ClusterRenderer.meters(st.samples,st.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
         if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);naviOut(now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
+        tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");   // 주행 요약: the sums (nothing made per state)
         {Telemetry.Sample v=st.samples[7];BtInstall.tick(v!=null&&v.valid?v.value:Float.NaN);}   // 차 업데이트: asks at 정차 only
         soundTick(engineCtx);
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();

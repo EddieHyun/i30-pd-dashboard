@@ -518,6 +518,7 @@ public final class UiText {
         EN.put("그래프","Graphs");
         EN.put("그래프 ","Graph ");
         EN.put("그래프 (1분)","Graph (1 min)");
+        EN.put("그래프 없음","No graph");
         EN.put("그래프 칸 제외","Graph tiles left out");
         EN.put("그래프는 기본 스킨의 카드·띠에서만","Graphs only with the Default skin on a card or bar");
         EN.put("그래프를 길게 눌러 항목 변경","Hold a graph to change its signal");
@@ -2277,6 +2278,7 @@ public final class UiText {
         EN.put("주행 모드","Drive mode");
         EN.put("주행 모드 색","Drive mode colour");
         EN.put("주행 시간","Trip time");
+        EN.put("주행 요약","Trip summary");
         EN.put("주행 중","Driving");
         EN.put("주행 중 불가 · 정차 후","Not while driving · stop first");
         EN.put("주행 중 설치 불가","No install while driving");
@@ -2399,6 +2401,7 @@ public final class UiText {
         EN.put("차 연결 중 · 재생 불가","Connected to the car · no replay");
         EN.put("차 연결 필요","Car connection needed");
         EN.put("차 연결 후 보내기","Send once the car is connected");
+        EN.put("차 요약","Car summary");
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");
         EN.put("차 켜지면 자동 실행","Open when the car starts");
