@@ -31,7 +31,7 @@ public final class PhoneTextTest {
         UiText.configure("ko","en");check(PhoneText.tr("낮·밤 전환: 항상 밤").equals("낮·밤 전환: 항상 밤"),"Korean: unchanged");UiText.configure("en","en");
         // one word, two meanings (2026-12-08: the 주행 page showed the taxi lamp's "Hired"): the page names read as pages, and a
         // the taxi lamp has its own key ("주행 / Taxi hired", Korean "주행")
-        String[] want={"Drive","Performance","Status","Report","Telemetry","HUD"};
+        String[] want={"Drive","Performance","Status","Report","Telemetry","HUD Drive","HUD Cruise"};
         Matcher nm=Pattern.compile("NAMES=\\{([^}]*)\\}").matcher(new String(Files.readAllBytes(new File("apps/seconddisplay/src/com/veloster/vehicle/PhonePage.java").toPath()),StandardCharsets.UTF_8));
         check(nm.find(),"PhonePage.NAMES");String[] names=nm.group(1).replace(String.valueOf((char)34),"").split(",");
         check(names.length==want.length,"page names: "+nm.group(1));

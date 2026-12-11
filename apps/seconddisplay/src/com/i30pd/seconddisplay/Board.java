@@ -539,6 +539,7 @@ final class Board extends View {
         if(pg.screen==com.veloster.vehicle.PhonePage.REPORT){a.reportIn(report);com.veloster.vehicle.ReportPage.draw(c,w,h,report);return;}
         com.veloster.vehicle.PhonePage.shiftTarget=a.cfg.shiftTarget;
         {Object k=a.cfg.car.get("speed_chime_kmh");com.veloster.vehicle.PhonePage.overKmh=k instanceof Number?((Number)k).intValue():0;}   // HUD: red over the car's 속도 차임
+        com.veloster.vehicle.PhonePage.clock12=a.cfg.clock12;
         if(pg.screen==com.veloster.vehicle.PhonePage.TELEMETRY){if(fakeVals!=null)tele.n=0;else a.trail.copy(tele);}   // a preview without the car: no graph
         com.veloster.vehicle.PhonePage.trail=tele;
         com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,h,q,model(),prof,now);

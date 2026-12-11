@@ -17,7 +17,7 @@ import java.util.Map;
 public final class Pages {
     public static final int DASH=0,FLOAT=1,FREE=2,PHONE=3;
     /** PhonePage.REPORT (kept here too: this class runs in the host tests without the drawing). */
-    public static final int REPORT=3,TELEMETRY=4,HUD=5;   // PHONE: 주행 · 성능 · 상태 · 리포트 · 텔레메트리 · HUD (PhonePage), screen = which
+    public static final int REPORT=3,TELEMETRY=4,HUD=5,HUD_CRUISE=6;   // PHONE: 주행 · 성능 · 상태 · 리포트 · 텔레메트리 · HUD 주행 · HUD 크루징 (PhonePage), screen = which
     public static final int LAND_COLS=12,LAND_ROWS=6,PORT_COLS=6,PORT_ROWS=12;
     public static int cols(boolean portrait){return portrait?PORT_COLS:LAND_COLS;}
     public static int rows(boolean portrait){return portrait?PORT_ROWS:LAND_ROWS;}
@@ -344,7 +344,7 @@ public final class Pages {
         return o;
     }
     /** PhonePage.NAMES's count (kept here too: host tests). */
-    public static final int PHONE_PAGES=HUD+1;
+    public static final int PHONE_PAGES=HUD_CRUISE+1;
     private static boolean has(List<Page> set,int type,int screen){for(Page p:set)if(p.type==type&&p.screen==screen)return true;return false;}
     /** A page as saved (its JSON): the same screen with the same edits (placement, cards, tiles, name) is the same text. */
     public static String key(Page p){StringBuilder b=new StringBuilder();set(b,java.util.Collections.singletonList(p),false);return b.toString();}
