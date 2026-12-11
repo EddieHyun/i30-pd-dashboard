@@ -245,14 +245,14 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         String[] st = k ? new String[]{
             "폰 앱 설치: 이 앱의 [i30 보조화면 설치] (정식 · 테스트 모두)",
             "차와 처음 연결: 폰 앱 [차에 연결] → 'i30' 고르기 → 차 화면에서 허용 → 차 설정 → 진단 → 폰 연결에서 이 폰 고르기",
-            "와이파이에서 새 버전 다운로드: 폰 앱 설정 → 업데이트 → 차 앱 업데이트 → [새 버전 확인]",
-            "차에 연결한 채 [차량으로 설치 파일 보내기] → [보내기]",
+            "와이파이에서 새 버전 다운로드: 폰 앱 설정 → 업데이트 → 차 대시보드 카드 [받기]",
+            "차에 연결한 채 같은 카드 [차로 보내기] (끊기면 [다시 보내기])",
             "정차 중에 차가 한 번 물으면 설치"
         } : new String[]{
             "Install the phone app: [i30 보조화면 설치] in this app (Stable or Test)",
             "First link: phone app [Connect to car] → pick 'i30' → allow on the car → car Settings → Diagnostics → Phone link → pick this phone",
-            "On Wi-Fi, get the new version: phone app Settings → Update → Car app update → [Check for updates]",
-            "With the car linked: [Send update to car] → [Send]",
+            "On Wi-Fi, get the new version: phone app Settings → Update → Car Dashboard card [Download]",
+            "With the car linked, the same card: [Send to car] (cut off: [Send again])",
             "While parked, the car asks once, then installs"
         };
         String[] nt = k ? new String[]{"차 앱 v1.30.0 이상 필요", "끊기면 다시 눌러 이어 보내기", "서명과 버전을 확인한 파일만 설치"}
