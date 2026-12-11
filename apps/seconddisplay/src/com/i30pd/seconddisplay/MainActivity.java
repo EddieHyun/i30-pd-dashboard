@@ -571,31 +571,33 @@ public final class MainActivity extends Activity {
             Log.i(TAG,"REPLAY index "+x.n+" points, "+f.length()/1024+" KB in "+(SystemClock.uptimeMillis()-t0)+" ms");}catch(IOException e){/* no seeking: it plays on */}}}.start();
         replayer=new Thread("replay"){public void run(){
             while(alive&&replayFile==f){
-                try{play(f);}
+                try{if(!play(f)&&alive&&replayFile==f){toast("차 값 없음");stopReplay();break;}}   // no state line in it (a file of hello and labels only, kept before 12-10): it looped from the top without a pause, a core busy
                 catch(IOException e){status="재생 파일 없음 · "+f;SystemClock.sleep(2000);}
                 if(!replayLoop)break;
             }}};
         replayer.start();replaySound.sync();
     }
-    /** The file once from the start, or from where a seek puts it (the labels line in force fed first); returns at its end. */
-    private void play(File f)throws IOException{
+    /** The file once from the start, or from where a seek puts it (the labels line in force fed first); returns at its end,
+     *  false when it read the whole file from the start without a state line (none in it). */
+    private boolean play(File f)throws IOException{
         BufferedReader r=ReplaySeek.open(f,0);
-        try{long prev=-1,fedAt=0;boolean jump=true;String last=null;   // jump: the start or a seek: lines without waiting up to the first state line (paused too)
+        try{long prev=-1,fedAt=0;boolean jump=true,sought=false;String last=null;   // jump: the start or a seek: lines without waiting up to the first state line (paused too)
             while(alive&&replayFile==f){
                 ReplaySeek ix=replayIdx;
                 if(ix!=null&&replaySeek.get()>=0){int i=ix.find(replaySeek.getAndSet(-1));r.close();
                     if(ix.labels(i)>=0){BufferedReader q=ReplaySeek.open(f,ix.labels(i));try{String l=q.readLine();if(l!=null)handle(l,false);}finally{q.close();}}
-                    r=ReplaySeek.open(f,ix.offset(i));prev=-1;jump=true;replayAt=ix.time(i);traces.clear();continue;}   // the graphs' last minute was another moment
+                    r=ReplaySeek.open(f,ix.offset(i));prev=-1;jump=true;replayAt=ix.time(i);traces.clear();sought=true;continue;}   // the graphs' last minute was another moment
                 if((replayPaused||replayHold)&&!jump){long now=SystemClock.uptimeMillis();   // paused: the moment held, fed again so the screen does not go grey (연결 끊김)
                     if(last!=null&&now-fedAt>=500){fedAt=now;handle(last,false);}SystemClock.sleep(30);continue;}
-                String l=r.readLine();if(l==null)return;
+                String l=r.readLine();if(l==null)return last!=null||sought;
                 long t=Recorder.time(l);
                 if(!jump){long d=t>0&&prev>0&&t>prev?Math.min(2000,(long)((t-prev)/replaySpeed)):t<0?(long)(100/replaySpeed):0,end=SystemClock.uptimeMillis()+d;
                     for(long left=d;left>0&&alive&&replayFile==f&&replaySeek.get()<0&&!replayPaused&&!replayHold;left=end-SystemClock.uptimeMillis())SystemClock.sleep(Math.min(50,left));   // a seek or a pause cuts the wait
                     if(replaySeek.get()>=0&&replayIdx!=null)continue;}   // the seek first: this line was before it
                 if(t>0){prev=t;replayAt=t;}
                 handle(l,false);
-                if(frame.kind==Frame.STATE){last=l;jump=false;}}}   // the moment sought is on screen
+                if(frame.kind==Frame.STATE){last=l;jump=false;}}   // the moment sought is on screen
+            return true;}   // stopped
         finally{r.close();}
     }
     // ---- 데모 주행 (DemoDrive): played as a replay, so nothing of it is kept ----
