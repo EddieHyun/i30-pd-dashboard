@@ -9,7 +9,7 @@ import java.util.List;
 import javax.imageio.ImageIO;
 
 /**
- * 내 화면 (35, CustomLayout) captures and its drawing cost next to 클래식's: the whole dashboard frame from a real hscan log.
+ * 커스텀 화면 (35, CustomLayout) captures and its drawing cost next to 클래식's: the whole dashboard frame from a real hscan log.
  * Layouts: the example the screen starts with, a track layout (bars, the gear, the several-value tiles), what the phone's
  * [차로 보내기] writes (a graph tile and an unknown value: "—"), and the heaviest file the checks let in (32 tiles).
  * Cost: frames drawn as on the car (still layer on), per frame: draw calls, measureText, PC ms (relative only).
@@ -33,12 +33,12 @@ public final class CustomPreview {
     /** As the phone's [차로 보내기] writes a 자유 page: Korean value names, a label, a graph tile. */
     static String phone(){
         StringBuilder b=CustomLayout.head("내 칸 배치");
-        CustomLayout.tile(b,"num","엔진 회전수","",0,0,6,3,Double.NaN,Double.NaN,6500,Double.NaN);
-        CustomLayout.tile(b,"num","차량 속도","",6,0,6,3,Double.NaN,Double.NaN,Double.NaN,Double.NaN);
-        CustomLayout.tile(b,"bar","부스트 (계산)","부스트",0,3,4,2,-1,2,1.6,Double.NaN);
-        CustomLayout.tile(b,"graph","냉각수 온도","",4,3,4,3,Double.NaN,Double.NaN,Double.NaN,Double.NaN);
-        CustomLayout.tile(b,"gear","","",8,3,4,3,Double.NaN,Double.NaN,Double.NaN,Double.NaN);
-        CustomLayout.tile(b,"num","외기 온도","",0,5,4,1,Double.NaN,Double.NaN,Double.NaN,Double.NaN);
+        CustomLayout.tile(b,"num",null,"엔진 회전수","",0,0,6,3,Double.NaN,Double.NaN,6500,Double.NaN);
+        CustomLayout.tile(b,"num",null,"차량 속도","",6,0,6,3,Double.NaN,Double.NaN,Double.NaN,Double.NaN);
+        CustomLayout.tile(b,"bar",null,"부스트 (계산)","부스트",0,3,4,2,-1,2,1.6,Double.NaN);
+        CustomLayout.tile(b,"graph",null,"냉각수 온도","",4,3,4,3,Double.NaN,Double.NaN,Double.NaN,Double.NaN);
+        CustomLayout.tile(b,"gear",null,"","",8,3,4,3,Double.NaN,Double.NaN,Double.NaN,Double.NaN);
+        CustomLayout.tile(b,"num",null,"외기 온도","",0,5,4,1,Double.NaN,Double.NaN,Double.NaN,Double.NaN);
         return b.append("]}").toString();
     }
     /** The heaviest a file may be: 32 one-cell tiles (weight 32). */
@@ -49,25 +49,49 @@ public final class CustomPreview {
         // the third row two cells tall so the screen is not half empty
         return b.append("]}").toString();
     }
+    /** 2단계 shapes (12-11): the web editor's example (원형 RPM, 반원 boost, 세로 막대 pedals) and the gauges in every size. */
+    static String shapes(){
+        return "{\"format\":\"i30pd-layout\",\"v\":1,\"name\":\"트랙\",\"tiles\":["
+            +"{\"kind\":\"bar\",\"style\":\"ring\",\"sig\":\"rpm\",\"x\":0,\"y\":0,\"w\":4,\"h\":4,\"warn\":{\"hi\":6500}},"
+            +"{\"kind\":\"num\",\"sig\":\"speed\",\"x\":4,\"y\":0,\"w\":4,\"h\":2},"
+            +"{\"kind\":\"gear\",\"x\":4,\"y\":2,\"w\":4,\"h\":2},"
+            +"{\"kind\":\"bar\",\"style\":\"arc\",\"sig\":\"boost\",\"x\":8,\"y\":0,\"w\":4,\"h\":3},"
+            +"{\"kind\":\"bar\",\"style\":\"vbar\",\"sig\":\"accel\",\"x\":8,\"y\":3,\"w\":2,\"h\":3,\"color\":\"green\"},"
+            +"{\"kind\":\"bar\",\"style\":\"vbar\",\"sig\":\"brake\",\"x\":10,\"y\":3,\"w\":2,\"h\":3,\"color\":\"danger\"},"
+            +"{\"kind\":\"bar\",\"style\":\"ring\",\"sig\":\"coolant\",\"x\":0,\"y\":4,\"w\":2,\"h\":2},"
+            +"{\"kind\":\"bar\",\"style\":\"arc\",\"sig\":\"oil\",\"x\":2,\"y\":4,\"w\":2,\"h\":2},"
+            +"{\"kind\":\"bar\",\"style\":\"ring\",\"sig\":\"intake\",\"x\":4,\"y\":4,\"w\":1,\"h\":1},"
+            +"{\"kind\":\"bar\",\"style\":\"arc\",\"sig\":\"throttle\",\"x\":5,\"y\":4,\"w\":1,\"h\":1},"
+            +"{\"kind\":\"bar\",\"style\":\"vbar\",\"sig\":\"load\",\"x\":4,\"y\":5,\"w\":2,\"h\":1},"
+            +"{\"kind\":\"bar\",\"sig\":\"battery\",\"x\":6,\"y\":4,\"w\":2,\"h\":2}]}";
+    }
+    /** The heaviest with shapes: 32 tiles of rings, arcs and vertical bars (1 x 2 cells). */
+    static String gauges32(){
+        String[] s={"rpm","speed","coolant","oil","intake","boost","accel","brake","throttle","spark","load","battery","fuel_level","range","avg_fuel","ambient"},st={"ring","arc","vbar"};
+        StringBuilder b=new StringBuilder("{\"format\":\"i30pd-layout\",\"v\":1,\"name\":\"게이지 32\",\"tiles\":[");
+        for(int i=0;i<32;i++){if(i>0)b.append(',');b.append("{\"kind\":\"bar\",\"style\":\"").append(st[i%3]).append("\",\"sig\":\"").append(s[i%s.length]).append("\",\"x\":").append(i%12).append(",\"y\":").append(i/12*2).append(",\"w\":1,\"h\":2}");}
+        return b.append("]}").toString();
+    }
     public static void main(String[] a)throws Exception{
         List<String> raw=new ArrayList<>();
         for(String line:Files.readAllLines(new File(a[0]).toPath(),StandardCharsets.UTF_8))if(line.startsWith("RAW "))raw.add(line.substring(4).replace(" ","").trim());
         File out=new File(a[1]);out.mkdirs();
         Telemetry model=new Telemetry();int last=raw.size()*2/3;long now=1_000_000;
         for(int n=0;n<=last;n++){now=1_000_000+n*80L;TabsPreview.feed(model,raw.get(n),now);}
-        String[][] lay={{"default",CustomLayout.EXAMPLE},{"track",track()},{"phone",phone()},{"heavy32",heavy()}};
+        String[][] lay={{"default",CustomLayout.EXAMPLE},{"track",track()},{"phone",phone()},{"heavy32",heavy()},{"shapes",shapes()},{"gauges32",gauges32()}};
         for(String[] l:lay){CustomCluster.layout=CustomLayout.parse(l[1]);
-            for(String th:new String[]{"n","wine","mono"}){Theme.select(th);shot(out,"custom_"+l[0]+"_"+th,model,now);}}
+            for(String th:new String[]{"n","wine","mono","amber","bmw"}){Theme.select(th);shot(out,"custom_"+l[0]+"_"+th,model,now);}}
         // warnings: coolant 112 (red ring), the file's own boost warning, a low tyre (amber), a hot clutch
         Telemetry hot=new Telemetry();for(int n=0;n<=last;n++)TabsPreview.feed(hot,raw.get(n),1_000_000+n*80L);
         float[][] v={{2,112},{Telemetry.BOOST,1.7f},{Telemetry.TPMS_FL,27},{Telemetry.CLUTCH_ODD,210},{0,6700},{8,3}};for(float[] x:v)hot.tm((int)x[0],x[1],true,now);
         Theme.select("n");CustomCluster.layout=CustomLayout.parse(track());shot(out,"custom_track_warn_n",hot,now);
         CustomCluster.layout=CustomLayout.parse(phone());shot(out,"custom_phone_warn_n",hot,now);
+        CustomCluster.layout=CustomLayout.parse(shapes());shot(out,"custom_shapes_warn_n",hot,now);
         com.veloster.i18n.UiText.configure("en","en");CustomCluster.layout=CustomLayout.DEFAULT;shot(out,"custom_default_en",model,now);com.veloster.i18n.UiText.configure("ko","ko");
         // cost: 클래식 against each layout, as drawn on the car (still layer on), the same frames of the log
         System.out.println("cost per frame (300 frames, still layer on): draw calls · measureText · PC ms");
         cost("클래식 (8)",ClusterPicker.CLASSIC,null,raw);
-        for(String[] l:lay)cost("내 화면 "+l[0],ClusterPicker.CUSTOM,l[1],raw);
+        for(String[] l:lay)cost("커스텀 화면 "+l[0],ClusterPicker.CUSTOM,l[1],raw);
         CustomCluster.layout=CustomLayout.DEFAULT;
     }
     static void shot(File out,String name,Telemetry model,long now)throws Exception{

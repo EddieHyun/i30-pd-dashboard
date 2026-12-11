@@ -138,7 +138,7 @@ public final class MainActivity extends Activity {
         String r=in.getStringExtra("replay");
         if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
             replay(f,in.getFloatExtra("speed",1));replayPaused=in.getBooleanExtra("paused",false);}   // --ez paused true: 재생 바 shown, paused (the previews)
-        feed(in);shots(in);open(in);carKeep(in);viewshot(in);
+        feed(in);shots(in);open(in);carKeep(in);viewshot(in);viewLink(in);
         updateIntent(in);checkUpdate(false,true);
         askStart();whatsNew(in);
         if(crashed==1)board.postDelayed(new Runnable(){public void run(){if(isFinishing())return;
@@ -266,7 +266,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
         String r=in.getStringExtra("replay");if(r!=null){replay(new File(recDir,r),in.getFloatExtra("speed",1));replayPaused=in.getBooleanExtra("paused",false);}
         board.nightSet=false;applyScreen();
-        feed(in);shots(in);open(in);carKeep(in);viewshot(in);
+        feed(in);shots(in);open(in);carKeep(in);viewshot(in);viewLink(in);
         updateIntent(in);
     }
     /** --es local name: the test path's sender on a local socket instead of Bluetooth (on the PC: adb reverse
@@ -623,7 +623,7 @@ public final class MainActivity extends Activity {
         final Pages.Page p=current();
         final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
         if(p.type==Pages.FREE){items.add("칸 편집");acts.add(new Runnable(){public void run(){board.editing=true;}});   // pages: the top bar's ☷ (Board.listOpen)
-            items.add("차로 보내기");acts.add(new Runnable(){public void run(){sendLayout();}});}   // 내 화면 (owner 12-11)
+            items.add("차로 보내기");acts.add(new Runnable(){public void run(){sendLayout();}});}   // 커스텀 화면 (owner 12-11)
         items.add("## HUD 모드");acts.add(null);   // owner 12-11: one tap from ⚙, the flip with it (was 설정 → 화면 · 밤); off: hold the screen
         for(final String f:new String[]{"x","y"}){items.add(f.equals("x")?"켜기 · 좌우 반전":"켜기 · 상하 반전");
             acts.add(new Runnable(){public void run(){prefs.edit().putBoolean("hud",true).putString("hud_flip",f).apply();settingsChanged();}});}
@@ -695,17 +695,18 @@ public final class MainActivity extends Activity {
                 edits.restore(j,System.currentTimeMillis(),"설정 복원");saveEdits();if(link!=null)sendEdits();toast(link!=null?"전송됨 · 정차 시 적용":"연결 시 전송");if(screen!=null)screen.refresh();}})
             .setNegativeButton("취소",null).show();
     }
-    /** 내 화면 (owner 12-11): this 칸 배치 page as the car's screen 35, copied when sent (not kept in step), through the car's
+    /** 커스텀 화면 (owner 12-11): this 칸 배치 page as the car's screen 35, copied when sent (not kept in step), through the car's
      *  settings line (RemoteEdits, at 0 km/h). The landscape set's placement: the car's 12 x 6 grid. Checked here as the car will. */
     void sendLayout(){
         int i=page();if(peek!=null||i<0||i>=pages.land.size())return;
-        final String json=Pages.carLayout(pages.land.get(i));final com.veloster.vehicle.CustomLayout l;
+        final String json=Pages.carLayout(pages.land.get(i));final com.veloster.vehicle.CustomLayout l;int graphs=Pages.graphs(pages.land.get(i));
         try{l=com.veloster.vehicle.CustomLayout.parse(json);}
         catch(IllegalArgumentException e){toast(com.veloster.vehicle.PhoneText.tr("보낼 수 없음")+" · "+com.veloster.vehicle.PhoneText.tr(e.getMessage()));return;}
-        String m=com.veloster.vehicle.PhoneText.tr("가로 배치 그대로 · 차 화면 목록의 내 화면")+"\n"+com.veloster.vehicle.PhoneText.tr("정차 시 적용");
-        if(l.unknown>0)m+="\n"+com.veloster.vehicle.PhoneText.tr("그래프 칸은 차에서 —");
+        String m=com.veloster.vehicle.PhoneText.tr("가로 배치 그대로 · 차 화면 목록의 커스텀 화면")+"\n"+com.veloster.vehicle.PhoneText.tr("정차 시 적용");
+        if(graphs>0)m+="\n"+com.veloster.vehicle.PhoneText.tr("그래프 칸 제외")+" · "+graphs;   // owner 12-11: left out, not "—" on the car
+        if(l.unknown>0)m+="\n"+com.veloster.vehicle.PhoneText.tr("차에 없는 값은 —");
         dlg("차로 보내기").setMessage(m).setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
-                edits.setting("custom_layout",json,System.currentTimeMillis(),"내 화면");saveEdits();if(link!=null)sendEdits();
+                edits.setting("custom_layout",json,System.currentTimeMillis(),"커스텀 화면");saveEdits();if(link!=null)sendEdits();
                 toast(link!=null?"전송됨 · 정차 시 적용":"연결 시 전송");if(screen!=null)screen.refresh();}})
             .setNegativeButton("취소",null).show();
     }
@@ -759,6 +760,7 @@ public final class MainActivity extends Activity {
         items.add("계기판 화면");acts.add(new Runnable(){public void run(){pickScreen(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=s;p.rows=Pages.rowsFor(s,portrait);add(p);}});}});
         items.add("주행 · 성능 · 상태");acts.add(new Runnable(){public void run(){choose("주행 · 성능 · 상태",com.veloster.vehicle.PhonePage.NAMES,new Pick(){public void picked(int s){add(Pages.phone(s));}});}});
         items.add("빈 칸 배치");acts.add(new Runnable(){public void run(){Pages.Page p=new Pages.Page();p.type=Pages.FREE;p.name="새 화면";add(p);board.editing=true;}});
+        items.add("QR로 가져오기");acts.add(new Runnable(){public void run(){scanQr();}});   // 커스텀 화면 2단계: the web editor's code
         items.add("## 백업");acts.add(null);
         items.add("내보내기");acts.add(new Runnable(){public void run(){exportPages();}});
         items.add("가져오기 · 클립보드");acts.add(new Runnable(){public void run(){ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
@@ -825,6 +827,26 @@ public final class MainActivity extends Activity {
         final EditText e=new EditText(this);e.setText(now);e.setSingleLine();if(number)e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);
         dlg(title).setView(e).setPositiveButton("확인",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.done(e.getText().toString().trim());}}).setNegativeButton("취소",null).show();
     }
+    static final int REQ_QR=32;
+    /** QR로 가져오기 (owner 12-11): the web editor's QR code read in the app (QrScan, no internet). */
+    void scanQr(){try{startActivityForResult(new Intent(this,QrScan.class),REQ_QR);}catch(RuntimeException e){toast("카메라 열기 실패");}}
+    /** A layout from a QR code or a link (…/layout/#d=…, i30pd://layout?d=…) as a new 칸 배치 page at the end, landscape
+     *  12 x 6 as the file is (portrait gets its twin); nothing on show is replaced. Checked as the car checks (CustomLayout). */
+    void importLayout(String text){
+        Pages.Page p;
+        try{com.veloster.vehicle.CustomLayout l=com.veloster.vehicle.CustomLayout.parse(com.veloster.vehicle.CustomLayout.unpack(text));
+            p=Pages.fromLayout(l);if(p.tiles.isEmpty())throw new IllegalArgumentException("칸 없음");}
+        catch(IllegalArgumentException e){toast(com.veloster.vehicle.PhoneText.tr("가져오기 실패")+" · "+com.veloster.vehicle.PhoneText.tr(e.getMessage()));return;}
+        int at=Pages.find(pages.land,p);if(at>=0){board.listOpen=false;go(at);toast("이미 있음");return;}
+        pages.add(p,false);board.listOpen=false;go(list().size()-1);savePages();
+        toast(com.veloster.vehicle.PhoneText.tr("가져오기 완료")+" · "+p.name);
+    }
+    /** A link that opened the app (the web editor's [앱에서 열기], the camera app's QR): its layout. */
+    private void viewLink(Intent in){
+        if(in==null||!Intent.ACTION_VIEW.equals(in.getAction())||in.getData()==null)return;
+        final String d=in.getDataString();in.setData(null);   // once: not again on a rotation
+        board.postDelayed(new Runnable(){public void run(){importLayout(d);}},500);
+    }
     void exportPages(){
         String j=pages.toJson();
         try{File f=new File(getExternalFilesDir(null),"pages_export.json");java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(f),"UTF-8");try{w.write(j);}finally{w.close();}}catch(IOException e){/* the share still carries it */}
@@ -837,6 +859,7 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int req,int res,Intent data){
         if(req==REQ_BT_ON){if(res==RESULT_OK)connectCar();else toast("블루투스 켜기 거부됨");connectChanged();return;}
         if(req==REQ_AUTO){autoOn();return;}   // back from a 차 켜지면 자동 실행 step (전체 화면 알림, companion, battery)
+        if(req==REQ_QR){if(res==RESULT_OK&&data!=null)importLayout(data.getStringExtra(QrScan.EXTRA_TEXT));return;}
         if(req==1&&res==RESULT_OK&&data!=null&&data.getData()!=null){
             try{java.io.InputStream in=getContentResolver().openInputStream(data.getData());
                 java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;

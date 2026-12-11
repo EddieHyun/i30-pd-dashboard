@@ -48,7 +48,7 @@ public final class PitRenderer {
     private final TachoCluster tacho=new TachoCluster();
     private final NeonCluster neon=new NeonCluster();
     /** The screens after RPM, in ClusterPicker order (아날로그, 신스웨이브, 정비, 레트로 8종, 출력·토크): drawn here like 에코 and RPM. */
-    private final CustomCluster custom=new CustomCluster();   // 내 화면 (35): its still layer is page 4 here
+    private final CustomCluster custom=new CustomCluster();   // 커스텀 화면 (35): its still layer is page 4 here
     private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster(),new MusicCluster(),custom};   // RetroCluster: 레트로 8종 (upstream 6289e95)
     /** Background thread (VehicleDash): the screens that build a lot on first sight draw once off screen (ClusterKit.warm). */
     public void warm(int screen,VehicleProfile p,long now){if(screen==ClusterPicker.ARCADE)clusterRenderer.warm(screen-ClusterPicker.CLASSIC,p,now);else if(screen==ClusterPicker.NEON)neon.warm(p,now);}   // ClusterPicker order: 아날로그, 신스웨이브
@@ -294,7 +294,7 @@ public final class PitRenderer {
         if(!symmetric)return media||cluster?0:3;   // 전체 조망 (drawDashboard)
         if(page==PAGE_RACE&&!media)return 1;
         if(page==PAGE_CLASSIC)return 2;   // 클래식 (ClusterRenderer layout 0)
-        if(more(page)==custom)return 4;   // 내 화면 (CustomCluster)
+        if(more(page)==custom)return 4;   // 커스텀 화면 (CustomCluster)
         return 0;
     }
     private void drawStill(Canvas c,int width,int height,int which,boolean cluster,Telemetry model,long now,boolean media){

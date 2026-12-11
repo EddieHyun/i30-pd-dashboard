@@ -242,6 +242,10 @@ public final class UiText {
         EN.put("OBD 응답 있음","OBD answering");
         EN.put("P/N 스위치 입력 회로 이상","Park / neutral switch circuit");
         EN.put("PC·파이 adb 연결 모드 · 켜는 동안 USB 카플레이 동글 안 됨 · 시동 끄면 꺼짐","adb mode for a PC or Pi · USB CarPlay dongle off meanwhile · off at engine off");
+        EN.put("QR 형식 아님","Not a layout QR code");
+        EN.put("QR 화면","QR screen");
+        EN.put("QR로 가져오기","Import from QR");
+        EN.put("QR을 네모 안에","QR code inside the square");
         EN.put("R · 부스트","R · boost");
         EN.put("RED ALERT · 급제동","RED ALERT · hard braking");
         EN.put("REV 미리 듣기 (시험)","REV preview (trial)");
@@ -332,7 +336,7 @@ public final class UiText {
         EN.put("가로 띠","Bar");
         EN.put("가로 막대","Row bars");
         EN.put("가로 배치","Landscape layout");
-        EN.put("가로 배치 그대로 · 차 화면 목록의 내 화면","Landscape layout as is · My Screen in the car's screen list");
+        EN.put("가로 배치 그대로 · 차 화면 목록의 커스텀 화면","Landscape layout as is · Custom screen in the car's screen list");
         EN.put("가로 페이지","Landscape pages");
         EN.put("가로 페이지 초기화","Reset landscape pages");
         EN.put("가로 페이지만","Landscape pages only");
@@ -359,6 +363,7 @@ public final class UiText {
         EN.put("가장자리 버튼 불가 · 알림만 (다른 앱 위 표시 권한)","Edge button unavailable · notification only (overlay permission)");
         EN.put("가장자리 작은 버튼 · 짧게 = 계기판, 길게 = 내 앱 · 부팅 뒤에도 표시\n순정 홈에 없는 앱이라 처음엔 켜 두기","Small edge button · short = dashboard, long = My Apps · stays after a reboot\nThe stock home lacks these apps: keep it on at first");
         EN.put("가져오기","Import");
+        EN.put("가져오기 실패","Import failed");
         EN.put("가져오기 완료","Imported");
         EN.put("가짜 차","Simulated car");
         EN.put("가혹","Severe");
@@ -513,7 +518,7 @@ public final class UiText {
         EN.put("그래프","Graphs");
         EN.put("그래프 ","Graph ");
         EN.put("그래프 (1분)","Graph (1 min)");
-        EN.put("그래프 칸은 차에서 —","Graph tiles show — on the car");
+        EN.put("그래프 칸 제외","Graph tiles left out");
         EN.put("그래프는 기본 스킨의 카드·띠에서만","Graphs only with the Default skin on a card or bar");
         EN.put("그래프를 길게 눌러 항목 변경","Hold a graph to change its signal");
         EN.put("그리기 오류","Draw error");
@@ -639,7 +644,6 @@ public final class UiText {
         EN.put("내 차 3D","My car 3D");
         EN.put("내 차 · 네온 드라이브","My Car · Neon Drive");
         EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
-        EN.put("내 화면","My Screen");
         EN.put("내림 변속 때 짧은 팝 · 0 %면 끔","Short pops as you shift down · 0 % = off");
         EN.put("내림 변속 팝 · 0 %면 끔","Downshift pop · 0 % = off");
         EN.put("내보내기","Export");
@@ -1030,6 +1034,7 @@ public final class UiText {
         EN.put("바로가기 시작 실패 · 설정·권한 확인","Quick entry failed · check settings and permissions");
         EN.put("바로가기 종료 실패","Could not stop quick entry");
         EN.put("바로가기: ","Shortcut: ");
+        EN.put("반원 게이지","Half gauge");
         EN.put("반원 계기","Half dial");
         EN.put("반응 시간","Reaction");
         EN.put("받기","Download");
@@ -2431,6 +2436,7 @@ public final class UiText {
         EN.put("차에 복원","Restore to car");
         EN.put("차에 설치","Install to car");
         EN.put("차에 설치됨","On the car");
+        EN.put("차에 없는 값은 —","Values the car lacks show —");
         EN.put("차에 연결","Connect to car");
         EN.put("차에 연결 → 차에 설치 → 차 화면 확인","Connect → Install → Confirm on car");
         EN.put("차에 연결로 i30 페어링 후 켜기","Pair i30 in Connect to car, then turn on");
@@ -2526,6 +2532,9 @@ public final class UiText {
         EN.put("측정 중 · 버튼","Timing");
         EN.put("측정하는 중","MEASURING");
         EN.put("카드","Card");
+        EN.put("카메라 권한 필요","Camera permission needed");
+        EN.put("카메라 없음","No camera");
+        EN.put("카메라 열기 실패","Camera did not open");
         EN.put("카세트","Cassette");
         EN.put("카세트 VU","Cassette VU");
         EN.put("카세트 데크","Cassette deck");
@@ -2576,6 +2585,7 @@ public final class UiText {
         EN.put("캠 위치 센서 B(배기) 회로 높음","Cam position sensor B (exhaust) high");
         EN.put("캠 위치 센서 B(배기) 회로 이상","Camshaft position sensor B (exhaust) circuit malfunction");
         EN.put("캡슐","Pill");
+        EN.put("커스텀 화면","Custom screen");
         EN.put("커져서 쉬는 중","grew twice, resting a few boots");
         EN.put("커짐, 다음 부팅에 다시","grew, again next boot");
         EN.put("켜기","Enable");

@@ -117,6 +117,8 @@ def main():
                 ROOT / "shared/src/com/veloster/vehicle/NaviLanes.java", ROOT / "shared/src/com/veloster/vehicle/NaviSafety.java", ROOT / "shared/src/com/veloster/vehicle/RoadAhead.java"]
     # 내비 패치 (from upstream 76f968f): the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
     sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer")]
+    # QR로 가져오기 (커스텀 화면 2단계): ZXing's QR reading part, for the web → phone round trip (LayoutQrTest)
+    sources += sorted((ROOT / "third_party/zxing/src").rglob("*.java"))
     libs = os.pathsep.join(str(ROOT / "third_party/dexlib2" / n) for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar"))
     tests = sorted((ROOT / "tests").glob("*Test.java"))
     sources += tests

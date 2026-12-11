@@ -35,7 +35,7 @@ public final class Edits {
     /** what: the setting's name as the list shows it. */
     public Edit setting(String key,Object v,long at,String what){
         String j=v instanceof String?"\""+((String)v).replace("\\","\\\\").replace("\"","\\\"")+"\"":String.valueOf(v);
-        return add("key:"+key,what,"{\"cmd\":\"edit\",\"id\":%d,\"at\":"+at+",\"key\":\""+key+"\",\"v\":"+j.replace("%","%%")+"}",at);   // a % in a string (내 화면's names) is no format
+        return add("key:"+key,what,"{\"cmd\":\"edit\",\"id\":%d,\"at\":"+at+",\"key\":\""+key+"\",\"v\":"+j.replace("%","%%")+"}",at);   // a % in a string (커스텀 화면's names) is no format
     }
     /** 차 설정 되돌리기: a whole backup (SettingsBackup JSON, one line) for the car to import at 0 km/h. */
     public Edit restore(String json,long at,String what){

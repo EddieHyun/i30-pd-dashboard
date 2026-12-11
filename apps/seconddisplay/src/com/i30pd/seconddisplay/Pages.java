@@ -22,8 +22,12 @@ public final class Pages {
     public static int cols(boolean portrait){return portrait?PORT_COLS:LAND_COLS;}
     public static int rows(boolean portrait){return portrait?PORT_ROWS:LAND_ROWS;}
     /** Tile kinds. */
-    public static final int NUM=0,BAR=1,GRAPH=2,GEAR=3;
-    public static final String[] KINDS={"num","bar","graph","gear"},KIND_NAMES={"숫자","막대","그래프 (1분)","단수"};
+    public static final int NUM=0,BAR=1,GRAPH=2,GEAR=3,RING=4,ARC=5,VBAR=6;
+    /** RING · ARC · VBAR (2단계, owner 12-11): the bar's shapes, the car's "bar" tile with its style (CustomLayout.STYLES).
+     *  An older app reads them as numbers (index -1 → NUM). */
+    public static final String[] KINDS={"num","bar","graph","gear","ring","arc","vbar"},KIND_NAMES={"숫자","막대","그래프 (1분)","단수","원형 게이지","반원 게이지","세로 막대"};
+    /** Kinds with a scale (최소 · 최대): the bar and its shapes, the graph. */
+    public static boolean scaled(int kind){return kind==BAR||kind==GRAPH||kind>=RING;}
 
     public static final class Tile {
         /** The value's label in the outlet (Telemetry.LABELS, or a newer head unit's); GEAR ignores it. */
@@ -382,12 +386,28 @@ public final class Pages {
         return s;
     }
 
-    /** 내 화면 (owner 2026-12-11): a 칸 배치 page as the car's layout file (CustomLayout v1, docs/LAYOUT_FORMAT.md). Pass the
-     *  landscape set's page: its 12 x 6 placement is the car's grid. Values by id (the Korean name when this build has none). */
+    /** 커스텀 화면 (owner 2026-12-11): a 칸 배치 page as the car's layout file (CustomLayout v1, docs/LAYOUT_FORMAT.md). Pass the
+     *  landscape set's page: its 12 x 6 placement is the car's grid. Values by id (the Korean name when this build has none).
+     *  Graph tiles stay on the phone (owner 12-11: the car has no history to draw them; graphs(p) says how many). */
     public static String carLayout(Page p){
         StringBuilder b=com.veloster.vehicle.CustomLayout.head(p.name);
-        for(Tile t:p.tiles)com.veloster.vehicle.CustomLayout.tile(b,KINDS[t.kind],t.key,t.name,t.x,t.y,t.w,t.h,t.min,t.max,t.hi,t.lo);
+        for(Tile t:p.tiles){if(t.kind==GRAPH)continue;boolean shape=t.kind>=RING;
+            com.veloster.vehicle.CustomLayout.tile(b,shape?"bar":KINDS[t.kind],shape?com.veloster.vehicle.CustomLayout.STYLES[t.kind-RING+1]:null,t.key,t.name,t.x,t.y,t.w,t.h,t.min,t.max,t.hi,t.lo);}
         return b.append("]}").toString();
+    }
+    public static int graphs(Page p){int n=0;for(Tile t:p.tiles)if(t.kind==GRAPH)n++;return n;}
+    /** A layout file (the web editor's, by QR code) as a new 칸 배치 page on the landscape 12 x 6 grid: values by the phone's
+     *  names (an id the phone has no name for, a several-value tile, kept as its id: "—" here, the same tile when sent back),
+     *  a tile kind this build lacks left out. Colours are the car's only (the phone's tiles follow the theme). */
+    public static Page fromLayout(com.veloster.vehicle.CustomLayout l){
+        Page p=new Page();p.type=FREE;p.name=l.name.isEmpty()?"QR 화면":l.name;
+        for(int i=0;i<l.n;i++){int k=l.kind[i];if(k==com.veloster.vehicle.CustomLayout.OTHER)continue;
+            Tile t=new Tile();t.kind=k==com.veloster.vehicle.CustomLayout.GEAR?GEAR:k==com.veloster.vehicle.CustomLayout.NUM?NUM:l.style[i]==0?BAR:RING+l.style[i]-1;
+            int s=l.sig[i];t.key=k==com.veloster.vehicle.CustomLayout.GEAR?"":s>=0&&s<com.veloster.vehicle.Telemetry.LABELS.length?com.veloster.vehicle.Telemetry.LABELS[s]:s>=0?com.veloster.vehicle.CustomLayout.id(s):"";
+            if(t.key.isEmpty()&&t.kind!=GEAR)continue;
+            t.name=l.label[i]==null?"":l.label[i];t.min=l.min[i];t.max=l.max[i];t.hi=l.hi[i];t.lo=l.lo[i];
+            t.x=l.x[i];t.y=l.y[i];t.w=l.w[i];t.h=l.h[i];p.tiles.add(t);}   // the file's own checks placed them: none outside, none overlapping
+        return p;
     }
     // ---- JSON ----
     public String toJson(){

@@ -9,7 +9,7 @@ package com.veloster.vehicle;
 public final class ClusterPicker {
     /** Header tab label per screen (short: the tab is 160 px wide). */
     private static final String[] ALL_NAMES={"전체 조망","게이지","그래프","F1","퍼포먼스","레이스","기록","쇼",
-        "클래식","레트로","랠리","택시","80년대","HUD","8비트","아케이드","G 원","야간","드래그","엔진","카세트","워프","서킷","람다","에코","RPM","아날로그","신스웨이브","내 차","네온 드라이브","정비","","레트로 8종","출력·토크","음악","내 화면"};
+        "클래식","레트로","랠리","택시","80년대","HUD","8비트","아케이드","G 원","야간","드래그","엔진","카세트","워프","서킷","람다","에코","RPM","아날로그","신스웨이브","내 차","네온 드라이브","정비","","레트로 8종","출력·토크","음악","커스텀 화면"};
     public static final String[] NAMES=SettingsLayout.POWER_ON?ALL_NAMES:java.util.Arrays.copyOf(ALL_NAMES,33);   // 정식: 출력·토크(33)와 그 뒤(음악 34) 없음 — ponytail: 음악을 정식에 올릴 때 33을 WRC처럼 빈 번호로
     /** Second line on each tile. */
     private static final String[] ALL_DESC={"모든 값 한눈에","고른 값 게이지","시간 그래프","F1 스타일 계기판","랩 타이머","변속 표시·음악","주행 기록","쇼 화면",
@@ -87,7 +87,7 @@ public final class ClusterPicker {
         int[] t=java.util.Arrays.copyOf(b,b.length+1);t[b.length]=cur;return t;
     }
     /** Not dashboards: the service log and the two screens you go into. The list keeps them on a row of their own. */
-    public static boolean own(int s){return s==MAINT||s==CAR3D||s==NEON_DRIVE||s==MUSIC||s==CUSTOM;}   // 음악 and 내 화면 too: a 31st dashboard tile would push this row past the 36
+    public static boolean own(int s){return s==MAINT||s==CAR3D||s==NEON_DRIVE||s==MUSIC||s==CUSTOM;}   // 음악 and 커스텀 화면 too: a 31st dashboard tile would push this row past the 36
     /** The list's tiles (SLOTS, -1 = empty): the dashboards switched on, in order; then, from the next row, the own kind. */
     public static int[] grid(int[] order,long hidden){
         int[] g=new int[SLOTS];java.util.Arrays.fill(g,-1);int[] shown=slots(order,hidden,false);int n=0;

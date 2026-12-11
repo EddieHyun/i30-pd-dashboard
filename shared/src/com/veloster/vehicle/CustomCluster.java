@@ -6,10 +6,11 @@ import android.graphics.Path;
 import android.graphics.Typeface;
 
 /**
- * 내 화면 (screen 35, owner 2026-12-11): the tiles of a CustomLayout on the body (800 x 428 under the header), 12 x 6 cells.
+ * 커스텀 화면 (screen 35, owner 2026-12-11): the tiles of a CustomLayout on the body (800 x 428 under the header), 12 x 6 cells.
  * A number tile: caption, unit, the value right-aligned as large as the tile takes; a bar tile the same with a bar along
- * its foot; the gear tile one large gear. Drawn in two layers like 클래식 (PitRenderer still page 4): panels, captions,
- * units and empty tracks once into the still bitmap (STILL), each frame only the values, the bars' fill and the warning
+ * its foot, or (2단계, its style) a 240° ring or a 180° arc with the number inside, or a bar standing at its right side;
+ * the gear tile one large gear. Drawn in two layers like 클래식 (PitRenderer still page 4): panels, captions,
+ * units and empty tracks (the gauges' arcs too) once into the still bitmap (STILL), each frame only the values, the bars' fill and the warning
  * rings (LIVE). A value's text is made again only when its digits change (Tiles.textKey), its size fitted then: no
  * String.format or measureText in a frame that changes nothing. Reads only the frame's samples (CarEngine.state's).
  */
@@ -62,7 +63,8 @@ final class CustomCluster extends ClusterKit {
         float l=left(lay,i),t=top(lay,i),r=right(lay,i),b=bottom(lay,i),th=b-t;
         int kind=lay.kind[i],s=lay.sig[i];
         boolean bar=kind==CustomLayout.BAR,has=kind!=CustomLayout.OTHER&&(kind==CustomLayout.GEAR||s>=0&&Tiles.available(s,prof));
-        float cap=Math.min(12,Math.max(9,th*0.17f)),track=bar?Math.max(5,Math.min(14,th*0.07f)):0;
+        int style=lay.style[i];boolean flat=bar&&style==CustomLayout.PLAIN,gauge=bar&&(style==CustomLayout.RING||style==CustomLayout.ARC);
+        float cap=Math.min(12,Math.max(9,th*0.17f)),track=flat?Math.max(5,Math.min(14,th*0.07f)):0;
         if(sp()){
             if(!ThemeShapes.cell(c,p,path,r2,l,t,r,b,col(PANEL),col(LINE))){fill(c,l,t,r,b,PANEL);outline(c,l,t,r,b,0,1,LINE);}
             String n=caption(lay,i),u=unit(lay,i);
@@ -71,7 +73,9 @@ final class CustomCluster extends ClusterKit {
             float cs=nw>room?Math.max(7,cap*room/nw):cap;
             if(!n.isEmpty())text(c,n,l+8,t+cap+6,cs,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
             if(!u.isEmpty())text(c,u,r-8,t+cap+6,cap-1,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
-            if(bar)fill(c,l+8,b-8-track,r-8,b-8,TRACK);
+            if(flat)fill(c,l+8,b-8-track,r-8,b-8,TRACK);
+            else if(gauge){gauge(lay,i,l,t,r,b,cap);arc(c,style==CustomLayout.RING?150:180,style==CustomLayout.RING?240:180,TRACK);}
+            else if(style==CustomLayout.VBAR){float tw=vbarW(l,r);fill(c,r-8-tw,t+cap+10,r-8,b-8,TRACK);}
         }
         if(!lp())return;
         if(!has){value(c,i,"—",Long.MIN_VALUE+1,l,t,r,b,cap,track,MUTED,true,40);return;}   // nothing to show (a later kind, a value this car lacks): a modest dash in the middle
@@ -86,12 +90,40 @@ final class CustomCluster extends ClusterKit {
         float hi=lay.hi[i],lo=lay.lo[i];
         if(!Float.isNaN(v)&&(!Float.isNaN(hi)||!Float.isNaN(lo)))lv=!Float.isNaN(hi)&&v>=hi?2:!Float.isNaN(lo)&&v<=lo?1:0;   // the file's own warnings over the value's
         int warn=lv==2?danger():lv==1?AMBER:0;
-        value(c,i,key[i]!=k?text(lay.sig[i],s,v):shown[i],k,l,t,r,b,cap,track,warn!=0?warn:bar?WHITE:role(lay,i,WHITE),false,150);
+        String str=key[i]!=k?text(lay.sig[i],s,v):shown[i];int fg=warn!=0?warn:bar?WHITE:role(lay,i,WHITE);
+        if(gauge){gauge(lay,i,l,t,r,b,cap);boolean ring=style==CustomLayout.RING;   // the number inside the arc
+            centred(c,i,str,k,gx,ring?gy:gy-gr*0.1f,gr*(ring?1.45f:1.5f),gr*(ring?0.8f:0.62f),fg,ring?0.36f:0);}
+        else if(style==CustomLayout.VBAR)value(c,i,str,k,l,t,r-vbarW(l,r)-6,b,cap,0,fg,false,150);
+        else value(c,i,str,k,l,t,r,b,cap,track,fg,false,150);
         if(bar){float g=s<Tiles.TIRES?Glide.bar(s,v):v,f;   // the bar glides (speed, boost, pedal), the number does not
             if(!Float.isNaN(lay.min[i]))f=(g-lay.min[i])/(lay.max[i]-lay.min[i]);
             else f=s==Telemetry.BOOST?g/boostTop():Tiles.fraction(s,g);
-            if(!Float.isNaN(f)&&f>0)fill(c,l+8,b-8-track,l+8+(r-l-16)*Math.min(1,f),b-8,warn!=0?warn:role(lay,i,BLUE));}
+            int fc=warn!=0?warn:role(lay,i,BLUE);
+            if(!Float.isNaN(f)&&f>0){f=Math.min(1,f);
+                if(gauge)arc(c,style==CustomLayout.RING?150:180,KeyPath.arc((style==CustomLayout.RING?240:180)*f),fc);   // half degrees: few distinct arcs (KeyPath)
+                else if(style==CustomLayout.VBAR){float tw=vbarW(l,r),a=t+cap+10;fill(c,r-8-tw,b-8-(b-8-a)*f,r-8,b-8,fc);}
+                else fill(c,l+8,b-8-track,l+8+(r-l-16)*f,b-8,fc);}}
         if(lv==2)ThemeShapes.ring(c,p,l,t,r,b);
+    }
+    // ---- gauges (원형 240°, 반원 180°) and 세로 막대: their geometry from the tile, no allocation
+    private float gx,gy,gr,gw;
+    /** The arc's centre gx, gy, radius gr and stroke gw in the tile under its caption, as large as it fits, centred. */
+    private void gauge(CustomLayout lay,int i,float l,float t,float r,float b,float cap){
+        float a=t+cap+8,bt=b-6,w=r-l-12,h=bt-a;gw=Math.max(3,Math.min(12,Math.min(w,h)*0.09f));
+        boolean ring=lay.style[i]==CustomLayout.RING;float tall=ring?1.5f:1f;   // a 240° arc reaches half its radius below the centre, a 180° one none
+        gr=Math.max(4,Math.min(w/2-gw/2,(h-gw)/tall));gx=(l+r)/2;gy=a+gw/2+gr+Math.max(0,(h-gw-gr*tall)/2);
+    }
+    private final android.graphics.RectF oval=new android.graphics.RectF();
+    private void arc(Canvas c,float from,float sweep,int color){
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(gw);p.setStrokeCap(Paint.Cap.BUTT);p.setColor(col(color));
+        oval.set(gx-gr,gy-gr,gx+gr,gy+gr);c.drawArc(oval,from,sweep,false,p);p.setStyle(Paint.Style.FILL);
+    }
+    private static float vbarW(float l,float r){return Math.max(6,Math.min(16,(r-l)*0.14f));}
+    /** The value centred on x within w x h, its baseline at y + size × drop: sized when the key changes, as value(). */
+    private void centred(Canvas c,int i,String str,long k,float x,float y,float w,float h,int color,float drop){
+        if(key[i]!=k){key[i]=k;shown[i]=str;float sz=Math.max(9,Math.min(h*1.3f,150));float tw=width(str,sz,Typeface.DEFAULT_BOLD);
+            if(tw>w)sz=Math.max(8,sz*w/tw);size[i]=sz;}
+        bold(c,shown[i],x,y+size[i]*drop,size[i],color,Paint.Align.CENTER);
     }
     private static long pair(float a,float b){return (Float.isNaN(a)?100003L:Math.round(a))*100019L+(Float.isNaN(b)?100003L:Math.round(b));}
     /** The tile's text for a new key: one value, or a several-value tile's numbers in a line. */

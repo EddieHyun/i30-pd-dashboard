@@ -661,7 +661,7 @@ public final class VehicleDash extends View implements Runnable {
         try{Wx.headerOn=p.getBoolean("header_weather",true);}catch(ClassCastException e){Wx.headerOn=true;}
         try{Wx.iceOn=p.getBoolean("ice_warn",true);}catch(ClassCastException e){Wx.iceOn=true;}
     }
-    /** 내 화면 (35): the layout the phone sent (RemoteEdits checked it), read once here, not in a frame; a damaged or missing one: the example. */
+    /** 커스텀 화면 (35): the layout the phone sent (RemoteEdits checked it), read once here, not in a frame; a damaged or missing one: the example. */
     static void customLoad(SharedPreferences p){
         String s=null;try{s=p.getString("custom_layout",null);}catch(ClassCastException e){/* the example */}
         CustomLayout l=s==null?null:CustomLayout.orNull(s);CustomCluster.layout=l!=null?l:CustomLayout.DEFAULT;

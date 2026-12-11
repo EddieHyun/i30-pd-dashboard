@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: custom_preview.sh <this repo root> <out dir>
-# 내 화면 (35, CustomCluster) captures in three themes, warnings, English; and the drawing cost next to 클래식 (draw calls,
+# 커스텀 화면 (35, CustomCluster) captures in three themes, warnings, English; and the drawing cost next to 클래식 (draw calls,
 # measureText and PC ms a frame: relative only).
 # Layout check only: the real compile against android.jar happens in the app build (app/README.md).
 set -euo pipefail

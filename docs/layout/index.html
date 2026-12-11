@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>커스텀 화면 편집기 · i30 PD Dashboard</title>
+<!-- A custom screen (the car's screen 35) laid out on the 12 x 6 grid, given to the phone app as a QR code or a file.
+     One static page: no server, no key, nothing sent anywhere (the layout lives in the link's #d= part, which the browser
+     never sends). Lists (values, shapes, themes) come from the app's code: tables.js, checked by tests/LayoutTablesTest. -->
+<style>
+:root{--bg:#0b0f12;--panel:#12171a;--line:#2a3236;--text:#e1edf2;--muted:#91a5ae;--accent:#a4d9ef;--danger:#ff4059;--amber:#ffb84d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;font-weight:700}
+header .sp{flex:1}
+header select{flex:0 0 auto;min-width:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:16px;max-width:1240px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h2{font-size:13px;letter-spacing:.04em;color:var(--muted);margin:0 0 8px;font-weight:600;text-transform:uppercase}
+#stage{position:relative;width:100%;aspect-ratio:800/428;touch-action:none;user-select:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.row label{min-width:72px;color:var(--muted);font-size:13px}
+input,select,button{font:inherit;color:var(--text);background:#0b1013;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input[type=number]{width:96px}
+input[type=text]{flex:1;min-width:120px}
+select{flex:1;min-width:120px}
+button{cursor:pointer;background:#1a2328}
+button.primary{background:var(--accent);color:#081014;border-color:var(--accent);font-weight:700}
+button.danger{border-color:#5a2a30;color:#ffb3bd}
+button:disabled{opacity:.45;cursor:default}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.warn{color:var(--amber)}.bad{color:var(--danger)}
+#qr{display:block;width:100%;max-width:320px;margin:8px auto;background:#fff;border-radius:6px;image-rendering:pixelated}
+#qrinfo{text-align:center;font-size:13px}
+.badge{display:inline-block;font-size:12px;color:var(--amber);border:1px solid #5a4520;border-radius:10px;padding:1px 8px}
+#open{display:none}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title">커스텀 화면 편집기</h1>
+  <span class="badge" data-t="approx">미리보기는 근사</span>
+  <span class="sp"></span>
+  <select id="theme" aria-label="theme"></select>
+  <select id="lang" aria-label="language"><option value="ko">한국어</option><option value="en">English</option></select>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <div class="row"><label for="name" data-t="name">이름</label><input type="text" id="name" maxlength="24"></div>
+      <div id="stage"><canvas id="cv"></canvas></div>
+      <p class="hint" data-t="help">빈 곳 누르기: 칸 추가 · 끌기: 이동 · 오른쪽 아래 모서리: 크기 · 누르기: 편집</p>
+      <p class="hint" id="count"></p>
+    </div>
+    <div class="card" id="edit" style="margin-top:16px">
+      <h2 data-t="tile">칸</h2>
+      <div id="noedit" class="hint" data-t="pick">칸을 누르면 여기서 고칩니다</div>
+      <div id="editor" hidden>
+        <div class="row"><label data-t="shape">모양</label><select id="shape"></select></div>
+        <div class="row" id="sigrow"><label data-t="value">값</label><select id="sig"></select></div>
+        <div class="row"><label data-t="label">이름</label><input type="text" id="label" maxlength="16"></div>
+        <div class="row" id="rangerow"><label data-t="range">눈금</label><input type="number" id="min" step="any"><span>–</span><input type="number" id="max" step="any"></div>
+        <div class="row" id="warnrow"><label data-t="warn">경고</label><span>≥</span><input type="number" id="hi" step="any"><span>≤</span><input type="number" id="lo" step="any"></div>
+        <div class="row"><button class="danger" id="del" data-t="del">칸 삭제</button></div>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div class="card">
+      <h2 data-t="qrh">QR 코드</h2>
+      <canvas id="qr" width="320" height="320"></canvas>
+      <div id="qrinfo"></div>
+      <p class="hint" data-t="qrhelp">폰 앱: ☷ 사용 화면 → 추가 → QR로 가져오기 · 새 칸 배치로 추가 → 차로 보내기</p>
+      <div class="row"><button id="openapp" data-t="openapp" style="display:none">앱에서 열기</button></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2 data-t="fileh">파일</h2>
+      <div class="row"><button id="save" data-t="save">파일 저장</button><button id="load" data-t="load">파일 열기</button><input type="file" id="open" accept=".json,application/json"></div>
+      <div class="row"><button id="copy" data-t="copy">링크 복사</button><button id="example" data-t="example">예시</button><button id="clear" data-t="clear">모두 지우기</button></div>
+      <p class="hint" id="msg"></p>
+    </div>
+    <p class="hint"><span data-t="about">i30 PD Dashboard · 데이터만 담음 · 서버 없음</span> · <a href="https://github.com/sung9155/i30-pd-dashboard/blob/beta/docs/LAYOUT_FORMAT.md">LAYOUT_FORMAT</a></p>
+  </aside>
+</main>
+<script src="tables.js"></script>
+<script src="qrcodegen.js"></script>
+<script src="codec.js"></script>
+<script>
+"use strict";
+var T=I30_TABLES,COLS=T.limits.cols,ROWS=T.limits.rows;
+var TXT={
+ title:["커스텀 화면 편집기","Custom screen editor"],approx:["미리보기는 근사","Approximate preview"],name:["이름","Name"],
+ help:["빈 곳 누르기: 칸 추가 · 끌기: 이동 · 오른쪽 아래 모서리: 크기 · 누르기: 편집","Tap empty: add tile · Drag: move · Bottom-right corner: size · Tap: edit"],
+ tile:["칸","Tile"],pick:["칸을 누르면 여기서 고칩니다","Tap a tile to edit it here"],shape:["모양","Shape"],value:["값","Value"],label:["이름","Name"],
+ range:["눈금","Scale"],warn:["경고","Warning"],del:["칸 삭제","Delete tile"],qrh:["QR 코드","QR code"],
+ qrhelp:["폰 앱: ☷ 사용 화면 → 추가 → QR로 가져오기 · 새 칸 배치로 추가 → 차로 보내기","Phone app: ☷ Screens → Add → Import from QR · added as a new tile page → Send to car"],
+ openapp:["앱에서 열기","Open in the app"],fileh:["파일","File"],save:["파일 저장","Save file"],load:["파일 열기","Open file"],copy:["링크 복사","Copy link"],
+ example:["예시","Example"],clear:["모두 지우기","Clear all"],about:["i30 PD Dashboard · 데이터만 담음 · 서버 없음","i30 PD Dashboard · data only · no server"],
+ auto:["(기본값)","(default)"],count:["칸 {n}/{max} · 무게 {w}/{wmax}","Tiles {n}/{max} · weight {w}/{wmax}"],
+ dense:["QR 버전 {v} · 촘촘함 · 읽기 어려울 수 있음","QR version {v} · dense · may be hard to read"],ok:["QR 버전 {v} · {b} B","QR version {v} · {b} B"],
+ big:["너무 큼 · 파일로 저장","Too large · save as a file"],empty:["칸 없음","No tiles"],copied:["복사됨","Copied"],loaded:["불러옴","Loaded"],
+ badfile:["레이아웃 파일 아님","Not a layout file"],full:["칸 48개 · 무게 32까지","Up to 48 tiles · weight 32"],
+ shapes:[["숫자","막대","원형 게이지","반원 게이지","세로 막대","단수"],["Number","Bar","Round gauge","Half gauge","Vertical bar","Gear"]]
+};
+var lang=(localStorage.getItem("lang")||(navigator.language||"ko")).slice(0,2)==="ko"?0:1;
+function t(k,v){var s=TXT[k][lang];for(var x in v||{})s=s.replace("{"+x+"}",v[x]);return s;}
+// the editor's shapes: kind + style as the file has them (CustomLayout.KINDS / STYLES)
+var SHAPES=[{kind:"num"},{kind:"bar"},{kind:"bar",style:"ring"},{kind:"bar",style:"arc"},{kind:"bar",style:"vbar"},{kind:"gear"}];
+(function(){var need={};T.styles.forEach(function(s){if(s)need[s]=1;});SHAPES.forEach(function(s){delete need[s.style];});
+  if(Object.keys(need).length||T.kinds.join()!=="num,bar,gear")console.warn("tables.js has shapes this page lacks",need);})();   // LayoutTablesTest keeps the lists; this page draws these
+var SIG={};T.signals.forEach(function(s){SIG[s.id]=s;});
+var lay={name:"",tiles:[]},sel=-1,themeIx=0;
+
+// ---- drawing: the car's 커스텀 화면 (CustomCluster) approximately, in the theme's colours ----
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d"),W=800,H=428,L=8,TOP=4,CW=784/COLS,CH=420/ROWS,GAP=2;
+function th(){return T.themes[themeIx];}
+function rect(x){return {l:L+x.x*CW+GAP,t:TOP+x.y*CH+GAP,r:L+(x.x+x.w)*CW-GAP,b:TOP+(x.y+x.h)*CH-GAP};}
+function sample(x){var s=SIG[x.sig];if(!s)return null;var lo=x.range?x.range[0]:s.range[0],hi=x.range?x.range[1]:s.range[1];return {v:lo+(hi-lo)*0.62,f:0.62};}
+function fmt(s,v){if(!s)return "—";var u=s.unit;if(["rpm","km/h","%","km","°C","psi"].indexOf(u)>=0)return String(Math.round(v));var a=Math.abs(v);return v.toFixed(a>=100?0:a>=10?1:2);}
+function fit(str,w,h,bold){var sz=Math.min(h*1.3,150);ctx.font=(bold?"700 ":"")+sz+"px system-ui,sans-serif";var tw=ctx.measureText(str).width;if(tw>w)sz=Math.max(8,sz*w/tw);ctx.font=(bold?"700 ":"")+sz+"px system-ui,sans-serif";return sz;}
+function draw(){
+  var c=th(),dpr=window.devicePixelRatio||1,box=cv.getBoundingClientRect();cv.width=Math.round(box.width*dpr);cv.height=Math.round(box.height*dpr);
+  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);ctx.fillStyle=c.bg;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(255,255,255,0.05)";ctx.lineWidth=1;
+  for(var i=0;i<=COLS;i++){ctx.beginPath();ctx.moveTo(L+i*CW,TOP);ctx.lineTo(L+i*CW,TOP+ROWS*CH);ctx.stroke();}
+  for(var j=0;j<=ROWS;j++){ctx.beginPath();ctx.moveTo(L,TOP+j*CH);ctx.lineTo(L+COLS*CW,TOP+j*CH);ctx.stroke();}
+  lay.tiles.forEach(function(x,i){tile(x,c,i===sel);});
+  document.getElementById("count").textContent=t("count",{n:lay.tiles.length,max:T.limits.tiles,w:lay.tiles.length,wmax:T.limits.weight});
+}
+function tile(x,c,on){
+  var r=rect(x),w=r.r-r.l,h=r.b-r.t,cap=Math.min(12,Math.max(9,h*0.17)),s=SIG[x.sig],gear=x.kind==="gear";
+  ctx.fillStyle=c.panel;ctx.strokeStyle=on?c.accent:c.line;ctx.lineWidth=on?2:1;
+  ctx.beginPath();if(c.round&&ctx.roundRect)ctx.roundRect(r.l,r.t,w,h,8);else ctx.rect(r.l,r.t,w,h);ctx.fill();ctx.stroke();
+  var name=x.label||(gear?"GEAR":s?s.cap:""),unit=gear||!s?"":s.unit;
+  ctx.font="700 "+cap+"px system-ui,sans-serif";ctx.fillStyle=c.muted;ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  var room=w-16;if(ctx.measureText(name).width+ctx.measureText(unit).width+6>room)unit="";
+  ctx.save();ctx.beginPath();ctx.rect(r.l,r.t,w,h);ctx.clip();ctx.fillText(name,r.l+8,r.t+cap+6);ctx.textAlign="right";ctx.fillText(unit,r.r-8,r.t+cap+6);ctx.restore();
+  var sm=gear?null:sample(x),txt=gear?"3":sm?fmt(s,sm.v):"—",fg=c.text,fc=x.color&&c[x.color==="text"?"text":x.color]?c[x.color]:c.accent;
+  if(x.warn&&sm&&x.warn.hi!=null&&sm.v>=x.warn.hi)fg=fc=c.danger;
+  var top=r.t+cap+10;ctx.textAlign="center";
+  if(gear){var sz=fit(txt,room,(r.b-top-8)*1.05,true);ctx.fillStyle=c.accent;ctx.fillText(txt,(r.l+r.r)/2,(top+r.b)/2+sz*0.36);return;}
+  if(x.kind==="bar"&&(x.style==="ring"||x.style==="arc")){
+    var ring=x.style==="ring",a=r.t+cap+8,bt=r.b-6,gw0=r.r-r.l-12,hh=bt-a,gw=Math.max(3,Math.min(12,Math.min(gw0,hh)*0.09)),tall=ring?1.5:1,
+        gr=Math.max(4,Math.min(gw0/2-gw/2,(hh-gw)/tall)),gx=(r.l+r.r)/2,gy=a+gw/2+gr+Math.max(0,(hh-gw-gr*tall)/2),from=ring?150:180,sw=ring?240:180;
+    ctx.lineWidth=gw;ctx.lineCap="butt";ctx.strokeStyle=c.track;ctx.beginPath();ctx.arc(gx,gy,gr,from*Math.PI/180,(from+sw)*Math.PI/180);ctx.stroke();
+    if(sm){ctx.strokeStyle=fc;ctx.beginPath();ctx.arc(gx,gy,gr,from*Math.PI/180,(from+sw*sm.f)*Math.PI/180);ctx.stroke();}
+    var z=fit(txt,gr*(ring?1.45:1.5),gr*(ring?0.8:0.62),true);ctx.fillStyle=fg;ctx.fillText(txt,gx,ring?gy+z*0.36:gy-gr*0.1);return;}
+  if(x.kind==="bar"&&x.style==="vbar"){
+    var tw=Math.max(6,Math.min(16,w*0.14)),x1=r.r-8-tw;ctx.fillStyle=c.track;ctx.fillRect(x1,top,tw,r.b-8-top);
+    if(sm){ctx.fillStyle=fc;var fh=(r.b-8-top)*sm.f;ctx.fillRect(x1,r.b-8-fh,tw,fh);}
+    var z2=Math.min((r.b-top-8)*1.3,150);ctx.font="700 "+z2+"px system-ui,sans-serif";var ww=ctx.measureText(txt).width,rm=x1-6-r.l-16;if(ww>rm)z2=Math.max(9,z2*rm/ww);
+    ctx.font="700 "+z2+"px system-ui,sans-serif";ctx.textAlign="right";ctx.fillStyle=fg;ctx.fillText(txt,x1-6-8,Math.min(r.b-8,(top+r.b)/2+z2*0.36));return;}
+  var bar=x.kind==="bar",track=bar?Math.max(5,Math.min(14,h*0.07)):0,base=r.b-(track>0?track+14:8);
+  var z3=Math.max(10,Math.min((track>0?base-top:r.b-top-8)*1.3,150));ctx.font="700 "+z3+"px system-ui,sans-serif";var w3=ctx.measureText(txt).width;if(w3>room)z3=Math.max(9,z3*room/w3);
+  ctx.font="700 "+z3+"px system-ui,sans-serif";ctx.textAlign="right";ctx.fillStyle=x.color&&!bar?fc:fg;ctx.fillText(txt,r.r-8,track>0?base:Math.min(r.b-8,(top+r.b)/2+z3*0.36));
+  if(bar){ctx.fillStyle=c.track;ctx.fillRect(r.l+8,r.b-8-track,room,track);if(sm){ctx.fillStyle=fc;ctx.fillRect(r.l+8,r.b-8-track,room*sm.f,track);}}
+}
+
+// ---- editing on the grid ----
+function at(cx,cy){for(var i=lay.tiles.length-1;i>=0;i--){var x=lay.tiles[i];if(cx>=x.x&&cx<x.x+x.w&&cy>=x.y&&cy<x.y+x.h)return i;}return -1;}
+function free(x,y,w,h,skip){if(x<0||y<0||x+w>COLS||y+h>ROWS)return false;for(var i=0;i<lay.tiles.length;i++){if(i===skip)continue;var o=lay.tiles[i];if(x<o.x+o.w&&o.x<x+w&&y<o.y+o.h&&o.y<y+h)return false;}return true;}
+function cell(e){var b=cv.getBoundingClientRect(),px=(e.clientX-b.left)*W/b.width,py=(e.clientY-b.top)*H/b.height;return {x:(px-L)/CW,y:(py-TOP)/CH};}
+var drag=null;
+cv.addEventListener("pointerdown",function(e){
+  var p=cell(e),cx=Math.floor(p.x),cy=Math.floor(p.y),i=at(cx,cy);
+  if(i<0){if(cx<0||cy<0||cx>=COLS||cy>=ROWS)return;if(lay.tiles.length>=Math.min(T.limits.tiles,T.limits.weight)){msg(t("full"),"warn");return;}
+    var w=3,h=2;while(!free(cx,cy,w,h,-1)&&(w>1||h>1)){if(w>=h&&w>1)w--;else h--;}if(!free(cx,cy,w,h,-1))return;
+    lay.tiles.push({kind:"num",sig:"speed",x:cx,y:cy,w:w,h:h});sel=lay.tiles.length-1;changed();showEdit();return;}
+  sel=i;showEdit();var x=lay.tiles[i],corner=p.x>x.x+x.w-0.35&&p.y>x.y+x.h-0.35;
+  drag={i:i,resize:corner,dx:p.x-x.x,dy:p.y-x.y,moved:false};cv.setPointerCapture(e.pointerId);draw();
+});
+cv.addEventListener("pointermove",function(e){
+  if(!drag)return;var p=cell(e),x=lay.tiles[drag.i];
+  if(drag.resize){var w=Math.max(1,Math.round(p.x-x.x)),h=Math.max(1,Math.round(p.y-x.y));if((w!==x.w||h!==x.h)&&free(x.x,x.y,w,h,drag.i)){x.w=w;x.h=h;drag.moved=true;draw();}}
+  else{var nx=Math.round(p.x-drag.dx),ny=Math.round(p.y-drag.dy);if((nx!==x.x||ny!==x.y)&&free(nx,ny,x.w,x.h,drag.i)){x.x=nx;x.y=ny;drag.moved=true;draw();}}
+});
+cv.addEventListener("pointerup",function(){if(drag&&drag.moved)changed();drag=null;});
+
+// ---- the tile's panel ----
+var $=function(id){return document.getElementById(id);};
+function fillSelects(){
+  $("shape").innerHTML=TXT.shapes[lang].map(function(n,i){return "<option value="+i+">"+n+"</option>";}).join("");
+  $("sig").innerHTML=T.signals.map(function(s){return "<option value='"+s.id+"'>"+esc(lang?s.en:s.ko)+(s.unit?" ("+esc(s.unit)+")":"")+"</option>";}).join("");
+  $("theme").innerHTML=T.themes.map(function(c,i){return "<option value="+i+">"+esc(lang?c.en:c.ko)+"</option>";}).join("");$("theme").value=themeIx;
+}
+function esc(s){return String(s).replace(/[&<>'"]/g,function(c){return "&#"+c.charCodeAt(0)+";";});}
+function shapeOf(x){for(var i=0;i<SHAPES.length;i++)if(SHAPES[i].kind===x.kind&&(SHAPES[i].style||"")===(x.style||""))return i;return 0;}
+function showEdit(){
+  var x=lay.tiles[sel];$("editor").hidden=!x;$("noedit").hidden=!!x;if(!x)return;
+  $("shape").value=shapeOf(x);$("sig").value=x.sig||"speed";$("label").value=x.label||"";
+  $("min").value=x.range?x.range[0]:"";$("max").value=x.range?x.range[1]:"";$("hi").value=x.warn&&x.warn.hi!=null?x.warn.hi:"";$("lo").value=x.warn&&x.warn.lo!=null?x.warn.lo:"";
+  var s=SIG[x.sig];$("min").placeholder=s?s.range[0]:"";$("max").placeholder=s?s.range[1]:"";$("hi").placeholder=$("lo").placeholder=t("auto");
+  $("sigrow").hidden=x.kind==="gear";$("rangerow").hidden=x.kind!=="bar";$("warnrow").hidden=x.kind==="gear";
+}
+function num(id){var v=$(id).value.trim();if(v==="")return null;var n=Number(v);return isFinite(n)&&Math.abs(n)<=T.limits.number?n:null;}
+function fromPanel(){
+  var x=lay.tiles[sel];if(!x)return;var sh=SHAPES[+$("shape").value];x.kind=sh.kind;if(sh.style)x.style=sh.style;else delete x.style;
+  if(x.kind==="gear")delete x.sig;else x.sig=$("sig").value;
+  var lb=$("label").value.trim();if(lb)x.label=lb.slice(0,T.limits.label);else delete x.label;
+  var a=num("min"),b=num("max");if(x.kind==="bar"&&a!=null&&b!=null&&a<b)x.range=[a,b];else delete x.range;
+  var hi=num("hi"),lo=num("lo");if(x.kind!=="gear"&&(hi!=null||lo!=null)){x.warn={};if(hi!=null)x.warn.hi=hi;if(lo!=null)x.warn.lo=lo;}else delete x.warn;
+  showEdit();changed();
+}
+["shape","sig","label","min","max","hi","lo"].forEach(function(id){$(id).addEventListener("change",fromPanel);});
+$("label").addEventListener("input",function(){var x=lay.tiles[sel];if(x){x.label=this.value.slice(0,T.limits.label);draw();}});
+$("del").onclick=function(){if(sel<0)return;lay.tiles.splice(sel,1);sel=-1;showEdit();changed();};
+$("name").addEventListener("input",function(){lay.name=this.value.slice(0,T.limits.name);changed();});
+
+// ---- the QR code and the link (the layout in #d=, never sent to a server) ----
+var link="",busy=0;
+function changed(){draw();clearTimeout(busy);busy=setTimeout(makeQr,250);}
+async function makeQr(){
+  var q=$("qr"),g=q.getContext("2d"),info=$("qrinfo");
+  if(!lay.tiles.length){g.fillStyle="#fff";g.fillRect(0,0,q.width,q.height);info.textContent=t("empty");link="";history.replaceState(null,"",location.pathname);return;}
+  link=await I30_CODEC.pack(I30_CODEC.file(lay),location.origin+location.pathname+"#d=");
+  history.replaceState(null,"",link.slice(link.indexOf("#")));
+  var qq=I30_CODEC.qr(T.link+link.slice(link.indexOf("#d=")+3));   // the code always carries the published address: the phone reads it the same anywhere
+  if(!qq){g.fillStyle="#fff";g.fillRect(0,0,q.width,q.height);info.innerHTML="<span class=bad>"+t("big")+"</span>";return;}
+  var n=qq.size+8,k=Math.floor(q.width/n);g.fillStyle="#fff";g.fillRect(0,0,q.width,q.height);g.fillStyle="#000";var o=Math.floor((q.width-k*n)/2)+4*k;
+  for(var y=0;y<qq.size;y++)for(var x=0;x<qq.size;x++)if(qq.getModule(x,y))g.fillRect(o+x*k,o+y*k,k,k);
+  var bytes=new TextEncoder().encode(I30_CODEC.file(lay)).length;
+  info.innerHTML=qq.version>25?"<span class=warn>"+t("dense",{v:qq.version})+"</span>":t("ok",{v:qq.version,b:bytes});
+}
+function msg(s,cls){var m=$("msg");m.textContent=s;m.className="hint "+(cls||"");}
+
+// ---- files ----
+$("save").onclick=function(){if(!lay.tiles.length)return msg(t("empty"),"warn");var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([I30_CODEC.file(lay)],{type:"application/json"}));a.download=(lay.name||"custom-screen").replace(/[\\/:*?"<>|]/g,"_")+".json";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);};
+$("load").onclick=function(){$("open").click();};
+$("open").onchange=function(){var f=this.files[0];if(!f)return;if(f.size>T.limits.bytes)return msg(t("badfile"),"bad");f.text().then(function(s){load(s)?msg(t("loaded")):msg(t("badfile"),"bad");});this.value="";};
+$("copy").onclick=function(){if(!link)return;navigator.clipboard.writeText(T.link+link.slice(link.indexOf("#d=")+3)).then(function(){msg(t("copied"));});};
+$("clear").onclick=function(){lay={name:lay.name,tiles:[]};sel=-1;showEdit();changed();};
+$("example").onclick=function(){load('{"format":"i30pd-layout","v":1,"name":"'+(lang?"Track":"트랙")+'","tiles":[{"kind":"bar","style":"ring","sig":"rpm","x":0,"y":0,"w":4,"h":4,"warn":{"hi":6500}},{"kind":"num","sig":"speed","x":4,"y":0,"w":4,"h":2},{"kind":"gear","x":4,"y":2,"w":4,"h":2},{"kind":"bar","style":"arc","sig":"boost","x":8,"y":0,"w":4,"h":3},{"kind":"bar","style":"vbar","sig":"accel","x":8,"y":3,"w":2,"h":3,"color":"green"},{"kind":"bar","style":"vbar","sig":"brake","x":10,"y":3,"w":2,"h":3,"color":"danger"},{"kind":"bar","sig":"coolant","x":0,"y":4,"w":4,"h":2},{"kind":"num","sig":"oil","x":4,"y":4,"w":2,"h":2},{"kind":"num","sig":"intake","x":6,"y":4,"w":2,"h":2}]}');};
+/** A file (the format, docs/LAYOUT_FORMAT.md) into the editor, checked as the car checks: kinds and values from the lists, tiles pulled into the grid, overlaps dropped. */
+function load(text){
+  var j;try{j=JSON.parse(text);}catch(e){return false;}
+  if(!j||j.format!==T.format||typeof j.v!=="number"||j.v>T.v||!Array.isArray(j.tiles))return false;
+  var out={name:typeof j.name==="string"?j.name.slice(0,T.limits.name):"",tiles:[]};
+  j.tiles.slice(0,T.limits.tiles).forEach(function(o){
+    if(!o||T.kinds.indexOf(o.kind)<0)return;var w=clamp(o.w|0,1,COLS),h=clamp(o.h|0,1,ROWS),x={kind:o.kind,x:clamp(o.x|0,0,COLS-w),y:clamp(o.y|0,0,ROWS-h),w:w,h:h};
+    if(o.kind!=="gear"){if(!SIG[o.sig])return;x.sig=o.sig;}
+    if(o.kind==="bar"&&o.style&&T.styles.indexOf(o.style)>0)x.style=o.style;
+    if(typeof o.label==="string"&&o.label.trim())x.label=o.label.slice(0,T.limits.label);
+    if(Array.isArray(o.range)&&o.range.length===2&&o.range[0]<o.range[1])x.range=o.range;
+    if(o.warn&&typeof o.warn==="object"){var wv={};if(typeof o.warn.hi==="number")wv.hi=o.warn.hi;if(typeof o.warn.lo==="number")wv.lo=o.warn.lo;if(Object.keys(wv).length)x.warn=wv;}
+    if(T.colors.indexOf(o.color)>=0)x.color=o.color;
+    var keep=true;out.tiles.forEach(function(p){if(x.x<p.x+p.w&&p.x<x.x+x.w&&x.y<p.y+p.h&&p.y<x.y+x.h)keep=false;});if(keep&&out.tiles.length<T.limits.weight)out.tiles.push(x);});
+  if(!out.tiles.length)return false;lay=out;sel=-1;$("name").value=lay.name;showEdit();changed();return true;
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+// ---- language, theme, the link this page was opened with ----
+function applyLang(){document.documentElement.lang=lang?"en":"ko";document.title=t("title")+" · i30 PD Dashboard";
+  document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.getAttribute("data-t"));});fillSelects();showEdit();changed();}
+$("lang").value=lang?"en":"ko";$("lang").onchange=function(){lang=this.value==="en"?1:0;localStorage.setItem("lang",this.value);applyLang();};
+themeIx=Math.max(0,T.themes.findIndex(function(c){return c.id===(localStorage.getItem("theme")||"n");}));
+$("theme").onchange=function(){themeIx=+this.value;localStorage.setItem("theme",T.themes[themeIx].id);draw();};
+window.addEventListener("resize",draw);
+applyLang();
+(async function(){
+  var file=null;try{file=await I30_CODEC.unpack(location.hash);}catch(e){}
+  if(file&&load(file)){
+    if(/Android/i.test(navigator.userAgent)){var b=$("openapp"),d=location.hash.slice(location.hash.indexOf("d=")+2);b.style.display="";   // the phone app (MainActivity.viewLink) takes it from here
+      b.onclick=function(){location.href="intent://layout?d="+d+"#Intent;scheme=i30pd;package=com.i30pd.seconddisplay;S.browser_fallback_url="+encodeURIComponent(location.href)+";end";};}
+  }else $("example").click();
+})();
+</script>
+</body>
+</html>

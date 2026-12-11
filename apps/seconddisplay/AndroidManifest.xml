@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.i30pd.seconddisplay" android:versionCode="79" android:versionName="0.79">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.i30pd.seconddisplay" android:versionCode="80" android:versionName="0.80">
     <!-- targetSdk 36 (scripts/build.py). Until 0.17 it was 25: new phones warned at the install ("built for an older
          Android"), and with BLUETOOTH_CONNECT written here the system no longer gave it by itself, so 0.14 to 0.17 stopped
          at the start on Android 12+ (12-09). Now: Android 12+ asks 근처 기기 at the first start (BLUETOOTH_CONNECT: the car's
@@ -15,6 +15,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- QR로 가져오기 (커스텀 화면): asked only when the scan opens; a phone without a camera still installs -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <!-- 차 켜지면 자동 실행 (StartReceiver): Android 10+ opens the display through a full-screen notification; 설정's optional
          steps: 배터리 제한 없음 (the system's one-tap ask) and the car as a companion device (Android 10+: the display opens
          at once with the screen on too) -->
@@ -28,7 +32,21 @@
         <activity android:name="com.i30pd.seconddisplay.MainActivity" android:exported="true"
                   android:launchMode="singleTask" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+            <!-- 커스텀 화면 2단계 (owner 12-11): the web editor's link opens the app with its layout (MainActivity.viewLink):
+                 i30pd://layout?d=… from the page's [앱에서 열기]; the page's own https link too (not verified: the system asks
+                 which app, or opens the browser, where the page has the same button) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="i30pd" android:host="layout" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="sung9155.github.io" android:pathPrefix="/i30-pd-dashboard/layout" />
+            </intent-filter>
         </activity>
+        <!-- QR로 가져오기 (QrScan): the camera asked for when it opens -->
+        <activity android:name="com.i30pd.seconddisplay.QrScan" android:exported="false" android:screenOrientation="unspecified"
+                  android:configChanges="keyboardHidden" />
         <!-- the start after a crash at the start: the report alone (문제 알리기) -->
         <activity android:name="com.i30pd.seconddisplay.ReportActivity" android:exported="false" android:theme="@android:style/Theme.Black.NoTitleBar"
                   android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
