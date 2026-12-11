@@ -44,7 +44,7 @@ public final class PowerCurve {
         return o;
     }
     /** Highest value of a curve and the rpm of its bin (rpm NaN when empty). */
-    public static float[] peak(float[] a){float b=0;int at=-1;for(int i=0;i<N;i++)if(a[i]>b){b=a[i];at=i;}return new float[]{b,at<0?Float.NaN:rpmOf(at)};}
+    public static float[] peak(float[] a){float b=0;int at=-1;for(int i=0;i<Math.min(N,a.length);i++)if(a[i]>b){b=a[i];at=i;}return new float[]{b,at<0?Float.NaN:rpmOf(at)};}
     /** Value of a curve at an rpm, interpolated between the two bin centres; NaN outside what is known (no bin within one step). */
     public static float at(float[] a,float rpm){
         float f=(rpm-LO)/STEP-.5f;int i=(int)Math.floor(f);float u=f-i;
@@ -149,8 +149,8 @@ public final class PowerCurve {
     }
 
     // ---- taps on the screen (here so the host tests reach them) ----
-    public static final int TABS=4;
-    static final float HEADER=52,STRIP_Y=4,STRIP_B=40,TAB_W=194,BODY_H=428;
+    public static final int TABS=5;
+    static final float HEADER=52,STRIP_Y=4,STRIP_B=40,TAB_W=152,BODY_H=428;   // 5 tabs since 휠 다이노 (12-11)
     /** The tab a tap at x, y (screen coordinates, 800 wide, the 52 px header above the body) lands on, or -1 for none: the strip picks
      *  its own tab; anywhere else on the body the right half is the next tab and the left half the previous one, round the ends. */
     public static int tabAt(int view,float x,float y){

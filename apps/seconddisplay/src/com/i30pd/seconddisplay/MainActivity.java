@@ -89,6 +89,7 @@ public final class MainActivity extends Activity {
         testPath(getIntent());
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
+        dynoIn();com.veloster.vehicle.VirtualDyno.changed=new Runnable(){public void run(){runOnUiThread(new Runnable(){public void run(){dynoPin();}});}};   // 휠 다이노 tab's [기준으로] on the phone: sent to the car
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
             if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim)&&!"accoff".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
@@ -232,13 +233,13 @@ public final class MainActivity extends Activity {
             finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
             Log.i(TAG,"viewshot done");}},after>0?after*1000L:2500);
     }
-    /** --es open theme | cartheme (테마 고르기, --es themepick ID) | edits | settings | settings:N (that group) | menu | send (차로 보내기) | share (올리기) | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo (--ez paused, --ei seek S: 재생 바 held at S s) | sound | tile | maint:oil (the test path's way into the edit screens). */
+    /** --es open theme | cartheme (테마 고르기, --es themepick ID) | edits | settings | settings:N (that group) | menu | send (차로 보내기) | share (올리기) | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo (--ez paused, --ei seek S: 재생 바 held at S s) | dyno (휠 다이노) | dynoscan (its 기록에서 찾기) | sound | tile | maint:oil (the test path's way into the edit screens). */
     private void open(final Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         ThemePick.test=in.getStringExtra("themepick");   // --es themepick ID: that theme tapped in the preview (theme, cartheme)
         board.postDelayed(new Runnable(){public void run(){
             if(o.equals("theme"))phoneTheme();else if(o.equals("cartheme")){settings(SettingsScreen.CAR);carSheet.edit("theme");}else
-            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("send"))sendLayout();else if(o.equals("share"))shareLayout();else if(o.equals("pages"))pagesMenu();else if(o.equals("browse"))browse();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo")){demo();replayPaused=in.getBooleanExtra("paused",false);if(in.hasExtra("seek"))replaySeek.set(in.getIntExtra("seek",0)*1000L);}else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("dyno"))dyno();else if(o.equals("dynoscan"))dynoScan();else if(o.equals("send"))sendLayout();else if(o.equals("share"))shareLayout();else if(o.equals("pages"))pagesMenu();else if(o.equals("browse"))browse();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo")){demo();replayPaused=in.getBooleanExtra("paused",false);if(in.hasExtra("seek"))replaySeek.set(in.getIntExtra("seek",0)*1000L);}else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es carkeep a.zip,b.zip: files/NAME kept as if the phone had fetched them (설정 → 업데이트's list), the last one the
@@ -475,6 +476,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);prefs.edit().putString("car_cfg",cfg.line()).apply();sound.carChanged();floatSet.carChanged();carSheet.carChanged();String th=Theme.current().id;applyCfg();
                     if(screen!=null&&!th.equals(Theme.current().id))screen.restyle();   // the car's theme came (차 화면 → 차에 적용): the whole screen in it, not only the rows that changed
                     editsChanged();linkChanged();}});break;}
+            case Frame.DYNO:{final String c=frame.dyno;if(c!=null)runOnUiThread(new Runnable(){public void run(){prefs.edit().putString("car_dyno",c).apply();dynoIn();}});break;}   // the car's 휠 다이노 results
             case Frame.POWER:if(frame.power!=null)com.veloster.vehicle.PowerCurve.shared().decode(frame.power);break;   // the car's learned curve: 학습 %, RPM bar shades, MAX
             case Frame.MAINT:{final Map<String,Object> v=frame.maint;runOnUiThread(new Runnable(){public void run(){edits.car(v);sendEdits();editsChanged();
                 if(!test){lastCar.maint(edits,remote.model.profile(),com.veloster.vehicle.MaintItems.today());saveLast();}}});break;}
@@ -677,6 +679,7 @@ public final class MainActivity extends Activity {
         items.add("## 차");acts.add(null);
         {int n=edits.pending.size();items.add(n>0?"차 설정: 전송 대기 "+n:"차 설정");acts.add(new Runnable(){public void run(){settings(SettingsScreen.CAR);}});}   // 차 화면 · 플로팅 · 소리 · 정비 기록 · 백업: in 설정 (점검 3단계)
         items.add("모든 값");acts.add(new Runnable(){public void run(){allValues();}});
+        items.add("휠 다이노");acts.add(new Runnable(){public void run(){dyno();}});
         items.add("## 앱");acts.add(null);
         {final Update.Info u=newUpdate();if(u!=null){items.add("새 버전 "+u.name);acts.add(new Runnable(){public void run(){updateDialog();}});}}
         items.add("설정");acts.add(new Runnable(){public void run(){settings();}});
@@ -697,6 +700,7 @@ public final class MainActivity extends Activity {
         for(int i=0;i<ms.size()&&(maintAll||i<3);i++){final com.veloster.vehicle.MaintItems.Id it=ms.get(i);   // the first three, 더 보기 for the rest (mock 3)
             items.add(com.veloster.vehicle.MaintItems.label(it)+" — "+recText(edits.carRec(it)));acts.add(new Runnable(){public void run(){maintDialog(it);}});}
         if(ms.size()>3){items.add(maintAll?"접기: ▴":"더 보기: ▾");acts.add(new Runnable(){public void run(){maintAll=!maintAll;screen.refresh();}});}
+        fuelRows(items,acts);
         items.add("## "+com.veloster.vehicle.PhoneText.tr("차 설정 백업"));acts.add(null);
         items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("차 설정 전체 · 기록·정비 제외"));acts.add(null);
         items.add(link!=null?"지금 백업 받기":"⊘ 지금 백업 받기: 차 연결 없음");acts.add(link==null?null:new Runnable(){public void run(){
@@ -707,6 +711,19 @@ public final class MainActivity extends Activity {
         items.add(link==null?"⊘ 백업으로 복원: 차 연결 없음":fs.isEmpty()?"⊘ 백업으로 복원: 백업 없음":"! 백업으로 복원: 정차 시 · 앱 다시 시작");
         acts.add(link==null||fs.isEmpty()?null:new Runnable(){public void run(){String[] nm=new String[fs.size()];for(int i=0;i<nm.length;i++)nm[i]=BackupStore.when(fs.get(i));
             choose("백업으로 복원",nm,new Pick(){public void picked(int v){restore(fs.get(v));}});}});
+    }
+    /** 주유 기록 (the car's FuelCheck, in its maint line): newest first; the station is the phone's own note (blank allowed). */
+    private void fuelRows(List<String> items,List<Runnable> acts){
+        Object o=edits.car==null?null:edits.car.get("fuel");List<com.veloster.vehicle.FuelCheck.Refuel> l=com.veloster.vehicle.FuelCheck.parseLine(o instanceof String?(String)o:prefs.getString("car_fuel",""));
+        if(o instanceof String&&!o.equals(prefs.getString("car_fuel","")))prefs.edit().putString("car_fuel",(String)o).apply();   // kept for when the car is away
+        items.add("## "+com.veloster.vehicle.PhoneText.tr("주유 기록"));acts.add(null);
+        if(l.isEmpty()){items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("주유 기록 없음 · 연료 15 %↑ 오르면 자동"));acts.add(null);return;}
+        for(int i=l.size()-1;i>=0;i--){final com.veloster.vehicle.FuelCheck.Refuel r=l.get(i);final String key="fuel_station_"+r.wall,st=prefs.getString(key,"");
+            StringBuilder b=new StringBuilder(new java.text.SimpleDateFormat("MM-dd",Locale.US).format(new java.util.Date(r.wall)));
+            if(!Float.isNaN(r.odo))b.append(String.format(Locale.US," · %,d km",Math.round(r.odo)));
+            if(r.litres>0)b.append(String.format(Locale.US," · %.0f L",r.litres));
+            b.append(" · ").append(com.veloster.vehicle.PhoneText.tr(r.verdict));if(!st.isEmpty())b.append(" · ").append(st);
+            items.add(b.toString());acts.add(new Runnable(){public void run(){text("주유소 · 비우면 없음",st,false,new Text(){public void done(String s){prefs.edit().putString(key,s).apply();if(screen!=null)screen.refresh();}});}});}
     }
     /** The car's answer: kept (newest first); null: it did not check. */
     void backupIn(String json){
@@ -763,6 +780,66 @@ public final class MainActivity extends Activity {
                 try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Gallery.shareUrl(json,p.name))));}
                 catch(android.content.ActivityNotFoundException e){toast("브라우저 없음");}}})
             .setNegativeButton("취소",null).show();
+    }
+    // ---- 휠 다이노 (12-11): the car's results, the phone's own from its recordings (DynoScan), the car's settings through edits ----
+    /** Walls of the results found here (not on the car). */
+    private final java.util.Set<Long> dynoPhone=new java.util.HashSet<Long>();
+    /** The car's kept list (its last line, kept) and the phone's finds, one list; a find the car also has is left out. */
+    void dynoIn(){
+        com.veloster.vehicle.VirtualDyno.Saved sv=com.veloster.vehicle.VirtualDyno.saved(),ph=new com.veloster.vehicle.VirtualDyno.Saved();
+        String car=prefs.getString("car_dyno",null);ph.decode(prefs.getString("dyno_phone",""));
+        synchronized(sv){if(car==null||!sv.decode(car)){sv.list.clear();sv.version++;}
+            List<com.veloster.vehicle.VirtualDyno.Result> c=new ArrayList<com.veloster.vehicle.VirtualDyno.Result>(sv.list);dynoPhone.clear();
+            for(com.veloster.vehicle.VirtualDyno.Result r:ph.list)if(!DynoScan.dup(r,c)){sv.add(r);dynoPhone.add(r.wall);}}
+    }
+    void dynoSet(String key,Object v,String what){edits.setting(key,v,System.currentTimeMillis(),what);saveEdits();if(link!=null)sendEdits();toast(link!=null?"전송됨":"연결 시 전송");}
+    void dynoPin(){com.veloster.vehicle.VirtualDyno.Saved sv=com.veloster.vehicle.VirtualDyno.saved();long p;synchronized(sv){p=sv.pinned;}dynoSet("dyno_pin",String.valueOf(p),"다이노 기준");}
+    static String dynoRow(com.veloster.vehicle.VirtualDyno.Result r){
+        int m=com.veloster.vehicle.VirtualDyno.massKg,k=com.veloster.vehicle.VirtualDyno.kPct;float[] p=r.peakPs(m,k),q=r.peakNm(m,k);
+        return new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(r.wall))+" · "+("en".equals(com.veloster.i18n.UiText.language())?"G"+r.gear:r.gear+"단")+String.format(Locale.US," · %.0f PS @%d · %.0f N·m",p[0],Math.round(p[1]/50)*50,q[0]);
+    }
+    void dyno(){
+        final com.veloster.vehicle.VirtualDyno.Saved sv=com.veloster.vehicle.VirtualDyno.saved();final List<com.veloster.vehicle.VirtualDyno.Result> l;final long pin;
+        synchronized(sv){l=new ArrayList<com.veloster.vehicle.VirtualDyno.Result>(sv.list);pin=sv.pinned;}
+        final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
+        items.add("## 결과");acts.add(null);
+        if(l.isEmpty()){items.add("ⓘ 결과 없음 · 3단 풀가속 · 평지");acts.add(null);}
+        for(int i=l.size()-1;i>=0;i--){final com.veloster.vehicle.VirtualDyno.Result r=l.get(i);final boolean mine=dynoPhone.contains(r.wall);
+            items.add(dynoRow(r)+(r.wall==pin?" · 기준":"")+(mine?" · 폰":""));
+            acts.add(new Runnable(){public void run(){
+                String[] o=mine?new String[]{r.wall==pin?"기준 해제":"기준으로","지우기"}:new String[]{r.wall==pin?"기준 해제":"기준으로"};
+                choose(dynoRow(r),o,new Pick(){public void picked(int v){
+                    if(v==0){synchronized(sv){sv.pinned=sv.pinned==r.wall?0:r.wall;sv.version++;}dynoPin();return;}
+                    com.veloster.vehicle.VirtualDyno.Saved ph=new com.veloster.vehicle.VirtualDyno.Saved();ph.decode(prefs.getString("dyno_phone",""));
+                    for(com.veloster.vehicle.VirtualDyno.Result x:new ArrayList<com.veloster.vehicle.VirtualDyno.Result>(ph.list))if(x.wall==r.wall)ph.remove(x);
+                    prefs.edit().putString("dyno_phone",ph.encode()).apply();dynoIn();}});}});}
+        items.add("## 설정");acts.add(null);
+        items.add(String.format(Locale.US,"차량 무게: %,d kg",com.veloster.vehicle.VirtualDyno.massKg));acts.add(new Runnable(){public void run(){
+            text("차량 무게 · kg · 사람·짐 포함",String.valueOf(com.veloster.vehicle.VirtualDyno.massKg),true,new Text(){public void done(String s){int v=dynoInt(s);
+                if(v<com.veloster.vehicle.VirtualDyno.MASS_MIN||v>com.veloster.vehicle.VirtualDyno.MASS_MAX){toast("범위 밖");return;}dynoSet("dyno_mass",Integer.valueOf(v),"차량 무게");}});}});
+        items.add("다이노 보정: "+com.veloster.vehicle.VirtualDyno.kPct+" %");acts.add(new Runnable(){public void run(){
+            text("다이노 보정 · %",String.valueOf(com.veloster.vehicle.VirtualDyno.kPct),true,new Text(){public void done(String s){int v=dynoInt(s);
+                if(v<com.veloster.vehicle.VirtualDyno.K_MIN||v>com.veloster.vehicle.VirtualDyno.K_MAX){toast("범위 밖");return;}dynoSet("dyno_k",Integer.valueOf(v),"다이노 보정");}});}});
+        final float[] sh=com.veloster.vehicle.VirtualDyno.sheet;final float[] pk=com.veloster.vehicle.PowerCurve.peak(sh);
+        items.add("기준 다이노: "+(pk[0]>0?String.format(Locale.US,"%.0f PS @%d",pk[0],Math.round(pk[1]/50)*50):"없음"));acts.add(new Runnable(){public void run(){
+            text("기준 다이노 · rpm:PS, … · 비우면 없음",com.veloster.vehicle.VirtualDyno.sheetText(),false,new Text(){public void done(String s){
+                if(!s.isEmpty()&&!com.veloster.vehicle.VirtualDyno.sheetOk(s)){toast("다이노 기준 형식 오류");return;}dynoSet("dyno_sheet",s,"기준 다이노");}});}});
+        com.veloster.vehicle.VirtualDyno.Result last=l.isEmpty()?null:l.get(l.size()-1);
+        final int mk=com.veloster.vehicle.VirtualDyno.matchK(last,sh,com.veloster.vehicle.VirtualDyno.massKg);
+        if(mk>0){items.add("기준에 맞추기: 보정 "+mk+" %");acts.add(new Runnable(){public void run(){dynoSet("dyno_k",Integer.valueOf(mk),"다이노 보정");}});}
+        items.add("## 주행 기록");acts.add(null);
+        items.add("기록에서 찾기");acts.add(new Runnable(){public void run(){dynoScan();}});
+        dlg("휠 다이노").setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
+    }
+    static int dynoInt(String s){try{return Math.round(Float.parseFloat(s.trim()));}catch(NumberFormatException e){return -1;}}
+    /** Every recording through DynoScan (off the UI thread); the finds kept in the phone. */
+    void dynoScan(){
+        toast("기록 찾는 중");
+        new Thread("dyno-scan"){public void run(){
+            com.veloster.vehicle.VirtualDyno.Saved ph=new com.veloster.vehicle.VirtualDyno.Saved();ph.decode(prefs.getString("dyno_phone",""));int n=0;
+            for(File f:Recorder.list(recDir))try{for(com.veloster.vehicle.VirtualDyno.Result r:DynoScan.scan(f)){int was=ph.list.size();ph.add(r);if(ph.list.size()>was)n++;}}catch(IOException e){/* unreadable: next */}
+            final String enc=ph.encode();final int found=n;
+            runOnUiThread(new Runnable(){public void run(){prefs.edit().putString("dyno_phone",enc).apply();dynoIn();toast(found>0?"새 결과: "+found:"새 결과 없음");}});}}.start();
     }
     // ---- 정비 기록 · 설정 편집 (Edits → the head unit's RemoteEdits) ----
     void saveEdits(){prefs.edit().putString("edits",edits.save()).apply();}

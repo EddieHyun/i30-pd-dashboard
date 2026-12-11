@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1211l] 2026-12-11
+출력·토크에 휠 다이노 탭: 3단 풀가속으로 휠 출력 · 토크 | Wheel dyno tab: wheel power, torque from a 3rd gear pull
+기준 다이노 겹쳐 보기 · 결과 10개 보관 · 기준으로 | Baseline dyno overlay, last 10 runs, pin as baseline
+설정 → RPM: 차량 무게 · 다이노 보정 | Settings → RPM: vehicle weight, dyno correction
+주유 자동 기록 · 주유 뒤 점화 리타드 비교 | Refuels logged, spark retard compared after each
+정비 → 상태에 주유 · 연료 품질 카드 | Refuel · fuel quality card in Maintenance → Status
+
 [car test-1211k] 2026-12-11
 주행 모드 따라가기: ECO · SPORT마다 테마 | Follow drive mode: a theme for ECO and SPORT
 설정 → 테마 맨 위 줄, 기본 끔 | Settings → Theme, top row, off by default
@@ -253,6 +260,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.89] 2026-12-11
+메뉴 → 휠 다이노: 차 결과 · 기준 · 무게 · 보정 | Menu → Wheel dyno: car runs, baseline, weight, correction
+주행 기록에서 풀가속 찾아 다시 계산 | Pulls found in drive recordings, computed again
+기준 다이노 입력 · 기준에 맞추기 | Baseline dyno input, match baseline
+정비 기록에 주유 기록 · 주유소 메모 | Refuels in service records, station note
 
 [phone 0.88] 2026-12-11
 칸 화면 메뉴에 올리기: GitHub에 내 배치 공유 | Share in the tile screen menu: post your layout on GitHub

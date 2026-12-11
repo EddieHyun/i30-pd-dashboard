@@ -34,7 +34,9 @@ public final class SettingsLayout {
     public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_ENGINE?SOUND_ENGINES.length:0;}
     /** RPM pane rows (the numbers, 12-10): 변속 목표 and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
      *  (ColdRpm) on / off and its limit with − and +, then (POWER_ON) 레이스 파워 밴드 and RPM 바 토크 음영 from 주행 모드. */
-    public static final int RPM_SHIFT=0,RPM_RED=1,RPM_COLD=2,RPM_COLD_RPM=3,RPM_POWER=SettingsLayout.POWER_ON?4:-1,RPM_BARS=SettingsLayout.POWER_ON?5:-1;   // qualified: POWER_ON is declared below
+    public static final int RPM_SHIFT=0,RPM_RED=1,RPM_COLD=2,RPM_COLD_RPM=3,RPM_POWER=SettingsLayout.POWER_ON?4:-1,RPM_BARS=SettingsLayout.POWER_ON?5:-1;
+    /** 휠 다이노 (12-11): the car's mass and the 보정 knob, − / + rows after the power rows. */
+    public static final int RPM_DYNO_MASS=SettingsLayout.POWER_ON?6:-1,RPM_DYNO_K=SettingsLayout.POWER_ON?7:-1;   // qualified: POWER_ON is declared below
     /** 알림음 pane rows (FX, 12-10: the shift beep rows from RPM, then the chime and the effects): FX_BEEP the optional shift
      *  beep (ShiftBeep) 끔 → 계기판 → 항상, FX_BEEP_SOUND its sound, FX_BEEP_VOL the beep volume in percent (the downshift
      *  sounds too), FX_DOWN_SCOPE cycles DOWN_SCOPES (the screens with the downshift sounds and the shift beep held while the
@@ -149,7 +151,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_ICE+1;case RPM:return POWER_ON?RPM_BARS+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_ICE+1;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE?3:4):cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
@@ -171,7 +173,7 @@ public final class SettingsLayout {
     /** A switch at a row's right: SW_W x SW_H. */
     public static final float SW_W=46,SW_H=26;
     /** A row with a value, − and + (and the [기본값] chip while changed). */
-    public static boolean stepRow(int cat,int i){return cat==RPM&&(i==RPM_SHIFT||i==RPM_RED||i==RPM_COLD_RPM)
+    public static boolean stepRow(int cat,int i){return cat==RPM&&(i==RPM_SHIFT||i==RPM_RED||i==RPM_COLD_RPM||i>=0&&(i==RPM_DYNO_MASS||i==RPM_DYNO_K))
         ||cat==SOUND&&i>=SOUND_VOLUME&&i<=SOUND_STEP_LAST||cat==FX&&(i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL);}
     public static float itemH(int cat){if(rowScroll(cat))return SOUND_ROW_H;int r=Math.max(1,rows(cat));float b=cat==DIAG?BOTTOM-22:cat==NAVI?BOTTOM-NAVI_NOTE_H:BOTTOM;   // 진단 keeps a line under its rows for the credit, 내비 two for the patch note
         return Math.min(MAX_ITEM_H,(b-paneTop(cat)-vgap(cat)*(r-1)-(cat==LANG?INFO_GAP:0))/r);}

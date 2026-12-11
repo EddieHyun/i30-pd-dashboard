@@ -348,9 +348,18 @@ public final class VehicleDash extends View implements Runnable {
     }};
     /** Hold the 출력·토크 screen 1 s (under its tab strip): ask whether to clear the learned curve and the best run. */
     private final Runnable powerHold=new Runnable(){public void run(){
-        if(touching&&!blocked&&!picker&&getVisibility()==VISIBLE&&renderer.powerShown()&&PowerCluster.onBody(downY)){touching=false;powerAsk();invalidate();}
+        if(touching&&!blocked&&!picker&&getVisibility()==VISIBLE&&renderer.powerShown()&&PowerCluster.onBody(downY)){touching=false;if(renderer.powerView()==4)dynoAsk();else powerAsk();invalidate();}
     }};
     /** 곡선·기록 지우기 (the screen's hold, 설정 → 진단): the curve and the runs, not the settings. */
+    /** A hold on the 휠 다이노 tab: the result on show goes. */
+    private void dynoAsk(){
+        final VirtualDyno.Saved sv=VirtualDyno.saved();final VirtualDyno.Result r;synchronized(sv){r=sv.list.isEmpty()?null:sv.list.get(PowerCluster.shown(sv));}
+        if(r==null)return;
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("휠 다이노 결과 지우기"))
+            .setPositiveButton(UiText.t("지우기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+                synchronized(sv){sv.remove(r);}PowerCluster.dynoSel=0;dynoSaved();invalidate();}})
+            .setNegativeButton(UiText.t("취소"),null).show();
+    }
     private void powerAsk(){
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("출력·토크 곡선·기록 지우기"))
             .setMessage(UiText.t("이 차로 배운 곡선·최고 풀가속 기록 지우기"))
@@ -677,6 +686,15 @@ public final class VehicleDash extends View implements Runnable {
     static void coldLoad(SharedPreferences p){
         try{ColdRpm.on=p.getBoolean("shift_cold",true);}catch(ClassCastException e){ColdRpm.on=true;}
         try{ColdRpm.rpm=ColdRpm.clamp(p.getInt("shift_cold_rpm",ColdRpm.DEFAULT));}catch(ClassCastException e){ColdRpm.rpm=ColdRpm.DEFAULT;}
+        dynoLoad(p);
+    }
+    /** 휠 다이노 (VirtualDyno): dyno_mass kg and dyno_k % (설정 → RPM, or the phone), dyno_sheet (the phone's 기준 다이노), dyno_pin (the 기준 result). */
+    static void dynoLoad(SharedPreferences p){
+        int m=VirtualDyno.MASS_DEFAULT,k=VirtualDyno.K_DEFAULT;String sh="",pin="0";
+        try{m=p.getInt("dyno_mass",m);}catch(ClassCastException e){/* default */}
+        try{k=p.getInt("dyno_k",k);}catch(ClassCastException e){/* default */}
+        try{sh=p.getString("dyno_sheet","");pin=p.getString("dyno_pin","0");}catch(ClassCastException e){/* default */}
+        VirtualDyno.configure(m,k,sh,pin);
     }
     private void applySynced(){
         SharedPreferences p=activity.getSharedPreferences("pit_vehicle_ui",0);
@@ -1450,7 +1468,10 @@ public final class VehicleDash extends View implements Runnable {
             if(!applyingRemote&&CarOutlet.synced(k))at.edit().putLong(k,System.currentTimeMillis()).putString("v:"+k,String.valueOf(q.getAll().get(k))).apply();}};   // the later edit wins (RemoteEdits): the car's own changes are stamped too
         p.registerOnSharedPreferenceChangeListener(syncStamp);
         String n=at.getString(NOTICE,null);if(n!=null){PitRenderer.maintBanner=n;PitRenderer.maintBannerUntil=0;at.edit().remove(NOTICE).apply();}
-        if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;CarOutlet.power(PowerCurve.shared().encode());}   // 정식: no learning, a saved curve is left alone
+        if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;CarOutlet.power(PowerCurve.shared().encode());   // 정식: no learning, a saved curve is left alone
+            VirtualDyno.Saved sv=VirtualDyno.saved();synchronized(sv){if(sv.list.isEmpty())sv.decode(p.getString(DYNO_KEY,"1|0|"));}dynoLoad(p);CarOutlet.dyno(sv.encode());
+            VirtualDyno.changed=new Runnable(){public void run(){dynoSaved();}};}
+        FuelCheck.shared().decode(maintStore.get(FuelCheck.KEY));
     }
     // ---- 출력·토크: the learning runs on CarEngine's tick (the screen, the race page's line and the floating strip read the one PowerCurve) ----
     private static int powerSent;private static long powerSentAt=Long.MIN_VALUE/2;
@@ -1459,11 +1480,30 @@ public final class VehicleDash extends View implements Runnable {
     private static void powerTick(Telemetry.Sample[] s,long now){
         SharedPreferences p=powerPrefs;if(p==null||now>=powerAt&&now-powerAt<25)return;powerAt=now;
         PowerCluster.learn(pv(s,0),pv(s,Telemetry.TORQUE),pv(s,Telemetry.POWER),pv(s,9),pv(s,Telemetry.ENGINE_LOAD),pv(s,7),now);
+        dynoTick(s,now,p);
         PowerStore.maybeSave(p,now);
         PowerCurve c=PowerCurve.shared();int v=c.version*31+c.bestVersion*7+c.confVersion;
         if(CarOutlet.clients.get()==0)powerSent=0;   // no phone: not encoded; the next one gets it at once
         else if(v!=powerSent&&now-powerSentAt>=10000){powerSent=v;powerSentAt=now;CarOutlet.power(c.encode());}   // to the phone, at most every 10 s
     }
+    // ---- 휠 다이노 (VirtualDyno): fed on the same tick; a result is saved at once (one in minutes at most) ----
+    static final String DYNO_KEY="dyno_results";
+    private static final VirtualDyno dyno=new VirtualDyno();
+    private static void dynoTick(Telemetry.Sample[] s,long now,SharedPreferences p){
+        Telemetry.Sample v=s[7];long at=v.valid&&v.ageMs<1000?now-v.ageMs:now;   // the speed's own arrival: hscan comes in bursts
+        VirtualDyno.Result r=dyno.feed(at,pv(s,7),pv(s,0),pv(s,8),pv(s,9),pv(s,Telemetry.BRAKE_SWITCH),pv(s,12),pv(s,Telemetry.POWER),pv(s,Telemetry.AMBIENT),pv(s,Telemetry.INTAKE));
+        VirtualDyno.pulling=dyno.recording();
+        if(r==null)return;
+        if(!r.ok){VirtualDyno.lastWhy=VirtualDyno.whyText(r.why);VirtualDyno.lastWhyAt=now;android.util.Log.i("VehicleDash","DYNO miss "+r.why+" gear "+r.gear+" rpm "+Math.round(r.rpm0)+"-"+Math.round(r.rpm1)+String.format(java.util.Locale.US," grade %.1f",r.grade*100));return;}
+        r.wall=System.currentTimeMillis();VirtualDyno.Saved sv=VirtualDyno.saved();String enc;
+        synchronized(sv){sv.add(r);enc=sv.encode();}VirtualDyno.lastWhy="";PowerCluster.dynoSel=0;
+        p.edit().putString(DYNO_KEY,enc).apply();CarOutlet.dyno(enc);
+        float[] pk=r.peakPs(VirtualDyno.massKg,VirtualDyno.kPct);
+        android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"DYNO ok gear %d rpm %.0f-%.0f peak %.1f PS @ %.0f grade %.1f iat %.1f",r.gear,r.rpm0,r.rpm1,pk[0],pk[1],r.grade*100,r.iat));
+    }
+    /** The 휠 다이노 tab's [기준] / a hold's 지우기: the kept list changed. */
+    static void dynoSaved(){SharedPreferences p=powerPrefs;VirtualDyno.Saved sv=VirtualDyno.saved();String enc;synchronized(sv){enc=sv.encode();}
+        if(p!=null)p.edit().putString(DYNO_KEY,enc).putString("dyno_pin",String.valueOf(sv.pinned)).apply();CarOutlet.dyno(enc);}
     /** 곡선·기록 지우기 (설정 → 진단, or a hold on the 출력·토크 screen). */
     static void powerClear(){SharedPreferences p=powerPrefs;if(p!=null)PowerStore.clear(p);else PowerCurve.shared().reset();}
     /** CarEngine's tick: counts the drive, and once per start, after the first odometer, returns the reminder text for what is
@@ -1477,12 +1517,25 @@ public final class VehicleDash extends View implements Runnable {
         clutchAt=now;String log=clutchRec.feed(st.get(ClutchLife.KEY),MaintItems.today(),k.valid?k.value:Float.NaN,o.value,e.value);
         if(log!=null){st.put(ClutchLife.KEY,log);MaintenanceCluster.stale=true;}
     }
+    /** 주유 기록 · 연료 품질 (FuelCheck): each new tank level (OBD 2F, 30 s) once, the spark at each maint tick (250 ms); saved at
+     *  once on a refuel, else at most once a minute when something changed. */
+    private static long fuelLevelAt=Long.MIN_VALUE/2,fuelSavedAt=Long.MIN_VALUE/2;private static int fuelSaved=-1;
+    private static void fuelTick(Telemetry.Sample[] s,MaintItems.Store st,long now){
+        FuelCheck f=FuelCheck.shared();Telemetry.Sample lv=s[Telemetry.FUEL_LEVEL];boolean refuel=false;
+        if(lv.valid&&lv.ageMs<1000&&now-fuelLevelAt>=10000){fuelLevelAt=now;int n=f.refuels.size();long last=n==0?0:f.refuels.get(n-1).wall;
+            f.level(lv.value,System.currentTimeMillis(),pv(s,Telemetry.ODOMETER));
+            int m=f.refuels.size();if(m>0&&f.refuels.get(m-1).wall!=last){refuel=true;FuelCheck.Refuel r=f.refuels.get(m-1);MaintenanceCluster.stale=true;
+                android.util.Log.i("VehicleDash",String.format(java.util.Locale.US,"FUEL refuel %.0f%%->%.0f%% %.1f L odo %.0f",r.from,r.to,r.litres,r.odo));}}
+        Telemetry.Sample sp=s[Telemetry.SPARK];
+        if(sp.valid&&sp.ageMs<300)f.spark(sp.value,pv(s,0),pv(s,Telemetry.ENGINE_LOAD),pv(s,2),pv(s,Telemetry.INTAKE));
+        if(f.version()!=fuelSaved&&(refuel||now-fuelSavedAt>=60000||now<fuelSavedAt)){fuelSavedAt=now;fuelSaved=f.version();st.put(FuelCheck.KEY,f.encode());}
+    }
     private static String maintTick(Telemetry.Sample[] s,long now){
         powerTick(s,now);
         MaintItems.Store st=maintStore;if(st==null)return null;
         if(maintLastTick!=Long.MIN_VALUE&&now>=maintLastTick&&now-maintLastTick<250)return null;   // MaintLog keeps 200 ms anyway: no snapshot per frame
         maintLastTick=now;MaintLog.tick(s,now,System.currentTimeMillis());
-        clutchTick(s,st,now);
+        clutchTick(s,st,now);fuelTick(s,st,now);
         int starts=MaintLog.total().starts;Telemetry.Sample odo=s[Telemetry.ODOMETER];
         if(starts==maintCheckedStarts||!odo.valid||!(odo.value>0))return null;
         maintCheckedStarts=starts;
@@ -1760,6 +1813,10 @@ public final class VehicleDash extends View implements Runnable {
                         ColdRpm.rpm=zc==0?ColdRpm.DEFAULT:ColdRpm.clamp(ColdRpm.rpm+(zc==1?-ColdRpm.STEP:ColdRpm.STEP));e.putInt("shift_cold_rpm",ColdRpm.rpm);break;}
                     if(i==SettingsLayout.RPM_POWER){RaceRenderer.powerLine=!RaceRenderer.powerLine;e.putBoolean("power_line",RaceRenderer.powerLine);break;}   // from 화면 옵션 (12-10), same keys
                     if(i==SettingsLayout.RPM_BARS){PowerBand.onBars=!PowerBand.onBars;e.putBoolean("power_bars",PowerBand.onBars);break;}
+                    if(i==SettingsLayout.RPM_DYNO_MASS||i==SettingsLayout.RPM_DYNO_K){int zd=SettingsLayout.stepZone(x);if(zd<0||zd!=SettingsLayout.stepZone(downX))break;   // − / + 10 kg or 1 %; [기본값] back
+                        if(i==SettingsLayout.RPM_DYNO_MASS){VirtualDyno.massKg=zd==0?VirtualDyno.MASS_DEFAULT:Math.max(VirtualDyno.MASS_MIN,Math.min(VirtualDyno.MASS_MAX,VirtualDyno.massKg+(zd==1?-10:10)));e.putInt("dyno_mass",VirtualDyno.massKg);}
+                        else{VirtualDyno.kPct=zd==0?VirtualDyno.K_DEFAULT:Math.max(VirtualDyno.K_MIN,Math.min(VirtualDyno.K_MAX,VirtualDyno.kPct+(zd==1?-1:1)));e.putInt("dyno_k",VirtualDyno.kPct);}
+                        break;}
                     int z=SettingsLayout.stepZone(x);if(z<0||z!=SettingsLayout.stepZone(downX))break;
                     VehicleProfile prof=DATA.profile();int d=z==1?-100:z==2?100:0;
                     if(i==SettingsLayout.RPM_SHIFT){shiftTarget=d==0?0:ShiftGuide.clamp(ShiftGuide.target(shiftTarget,prof)+d,prof.shiftMin,prof.shiftTop());e.putInt("shift_target",shiftTarget);}

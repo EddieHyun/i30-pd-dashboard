@@ -21,11 +21,11 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.count(SettingsLayout.DONE)==0&&SettingsLayout.item(SettingsLayout.DONE,400,200)==-1,"완료 has no pane");
         check(SettingsLayout.count(SettingsLayout.MODE)==SettingsLayout.MODE_FIRST+ClusterPicker.MODES.length+4&&SettingsLayout.MODE_LYRICS==SettingsLayout.MODE_FIRST+ClusterPicker.MODES.length&&SettingsLayout.MODE_ICE==SettingsLayout.count(SettingsLayout.MODE)-1,"화면 옵션: 모드 색, 모드 화면, a row per mode, then 가사 글씨, 음악 화면 색, 상단 바 날씨 and 결빙 경고");
         for(int i=0;i<SettingsLayout.count(SettingsLayout.MODE);i++)check((SettingsLayout.modeSlot(i)>=0)==(i>=SettingsLayout.MODE_FIRST&&i<SettingsLayout.MODE_LYRICS),"mode slot "+i);
-        check(SettingsLayout.count(SettingsLayout.RPM)==(SettingsLayout.POWER_ON?6:4)&&!SettingsLayout.rowScroll(SettingsLayout.RPM),"RPM: the numbers (and 파워 밴드 · 토크 음영), no scroll");
+        check(SettingsLayout.count(SettingsLayout.RPM)==(SettingsLayout.POWER_ON?8:4)&&!SettingsLayout.rowScroll(SettingsLayout.RPM),"RPM: the numbers (and 파워 밴드 · 토크 음영 · 차량 무게 · 다이노 보정), no scroll");
         check(SettingsLayout.count(SettingsLayout.DIAG)==6&&SettingsLayout.DIAG_DEV==5&&SettingsLayout.DEV_BACK==0&&SettingsLayout.count(SettingsLayout.DEV)==(SettingsLayout.POWER_ON?5:4),"진단: 4 rows, status, 개발자 항목; DEV: ◂ 진단 then the developer rows");
         check(SettingsLayout.NAVI_TBT==0&&SettingsLayout.NAVI_STATE==1,"내비: 길안내 띠 first");
         for(int c:new int[]{SettingsLayout.RPM,SettingsLayout.FX})for(int i=0;i<SettingsLayout.count(c);i++)
-            check(SettingsLayout.stepRow(c,i)==(c==SettingsLayout.RPM?i==SettingsLayout.RPM_SHIFT||i==SettingsLayout.RPM_RED||i==SettingsLayout.RPM_COLD_RPM:i==SettingsLayout.FX_BEEP_VOL||i==SettingsLayout.FX_CHIME||i==SettingsLayout.FX_VOL),"− / + row "+c+" "+i);
+            check(SettingsLayout.stepRow(c,i)==(c==SettingsLayout.RPM?i==SettingsLayout.RPM_SHIFT||i==SettingsLayout.RPM_RED||i==SettingsLayout.RPM_COLD_RPM||i==SettingsLayout.RPM_DYNO_MASS||i==SettingsLayout.RPM_DYNO_K:i==SettingsLayout.FX_BEEP_VOL||i==SettingsLayout.FX_CHIME||i==SettingsLayout.FX_VOL),"− / + row "+c+" "+i);
         {int L=SettingsLayout.LANG,info=SettingsLayout.INFO;   // 정보 (앱 버전 · 업데이트 내역): the last row of 언어 · 단위, set apart as its own group
         check(SettingsLayout.count(L)==info+1&&SettingsLayout.top(L,info)-SettingsLayout.top(L,info-1)-SettingsLayout.itemH(L)>=SettingsLayout.INFO_GAP,"정보 last in 언어 · 단위, after a gap");}
         check(SettingsLayout.count(SettingsLayout.PICK)==ClusterPicker.LISTED+1&&SettingsLayout.top(SettingsLayout.PICK,0)>=SettingsLayout.TOP+SettingsLayout.TITLE_H,"chooser: every screen and 원래 화면, under its title");

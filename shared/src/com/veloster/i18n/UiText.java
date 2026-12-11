@@ -93,6 +93,7 @@ public final class UiText {
         EN.put("3D 화면 표시 불가","Can't show the 3D screen");
         EN.put("3단 기어비 불일치","Incorrect 3rd gear ratio");
         EN.put("3단 아래 맞춤 소리","Sound: matched 3 gears down");
+        EN.put("3단 풀가속","3rd gear full throttle");
         EN.put("3번 실린더 기여도 불균형","Cylinder 3 contribution / balance");
         EN.put("3번 실린더 실화 감지","Cylinder 3 misfire detected");
         EN.put("3번 예열 플러그 회로 이상","Glow plug 3 circuit malfunction");
@@ -211,6 +212,7 @@ public final class UiText {
         EN.put("DiPlay와 iPhone에 입력","Enter in DiPlay and iPhone");
         EN.put("ECO 초록 · SPORT 주황","ECO green · SPORT orange");
         EN.put("ECO 테마","ECO theme");
+        EN.put("ECU 계산","ECU calc");
         EN.put("EGR 센서 회로 낮음","EGR sensor circuit low");
         EN.put("EGR 센서 회로 높음","EGR sensor circuit high");
         EN.put("EGR 유량 과다","EGR flow too high");
@@ -418,6 +420,8 @@ public final class UiText {
         EN.put("게이트웨이와 통신 끊김","Lost communication with gateway");
         EN.put("격자는 12×6만","12 × 6 grid only");
         EN.put("견인력","Traction");
+        EN.put("결과","Results");
+        EN.put("결과 없음","No results");
         EN.put("결빙 경고","Ice warning");
         EN.put("결빙 주의","Ice possible");
         EN.put("경고","Warning");
@@ -434,6 +438,7 @@ public final class UiText {
         EN.put("경로 계산 중","Calculating route");
         EN.put("경로 다시 찾는 중","Rerouting");
         EN.put("경북","Gyeongbuk");
+        EN.put("경사","Slope");
         EN.put("경유","Diesel");
         EN.put("계기 + 목록","Dial + list");
         EN.put("계기 묶음","Dials");
@@ -515,6 +520,7 @@ public final class UiText {
         EN.put("구간","bins");
         EN.put("구간 시간","Stage time");
         EN.put("구간 아래에서 가속하면 측정","starts when you accelerate through the range");
+        EN.put("구간 짧음","Too short");
         EN.put("구간단속","Zone");
         EN.put("구동력 kN","Wheel force kN");
         EN.put("구성(코딩) 안 됨","Not configured (coded)");
@@ -576,8 +582,10 @@ public final class UiText {
         EN.put("기록 중","Recording");
         EN.put("기록 중지","Stop recording");
         EN.put("기록 지우기","Clear records");
+        EN.put("기록 찾는 중","Searching recordings");
         EN.put("기록됨","Recorded");
         EN.put("기록실","Records");
+        EN.put("기록에서 찾기","Find in recordings");
         EN.put("기록은 앱을 닫으면 초기화","Records reset when the app closes");
         EN.put("기록이 주행거리보다 큼","Record above odometer");
         EN.put("기록이 주행거리보다 큼 · 눌러서 확인","Record above the odometer · tap to check");
@@ -601,6 +609,12 @@ public final class UiText {
         EN.put("기존 무선 설정 백업이 남아 있음 (복구 필요)","A backup of the earlier wireless settings is still here (restore needed)");
         EN.put("기존 무선 설정으로 복구","Restore wireless settings");
         EN.put("기존 설정 복구","Restore original settings");
+        EN.put("기준","baseline");
+        EN.put("기준 결과","Baseline run");
+        EN.put("기준 다이노","Baseline dyno");
+        EN.put("기준 해제","Unpin");
+        EN.put("기준에 맞추기","Match baseline");
+        EN.put("기준으로","Pin as baseline");
         EN.put("기타","Other");
         EN.put("기타 값 (앱 미지원)","Other values (not in app)");
         EN.put("긴 비프","Long beep");
@@ -786,6 +800,9 @@ public final class UiText {
         EN.put("다음 재시작 때 디버깅으로 켜짐 (끄기로 되돌리기)","Debugging on at the next restart (turn off to undo)");
         EN.put("다음 정기검사일","Next inspection date");
         EN.put("다이노","Dyno");
+        EN.put("다이노 기준","Dyno baseline");
+        EN.put("다이노 기준 형식 오류","Dyno baseline format error");
+        EN.put("다이노 보정","Dyno correction");
         EN.put("다이아 커팅","Diamond cut");
         EN.put("다이얼","Dial");
         EN.put("단","gear");
@@ -971,6 +988,7 @@ public final class UiText {
         EN.put("맑은 차임","Clear chime");
         EN.put("맑음","Clear");
         EN.put("맞음","Matched");
+        EN.put("맞추면 보정","Match with");
         EN.put("맞춤 소리 화면","Match-sound screens");
         EN.put("맨 뒤","Last");
         EN.put("맨 아래 칸","Last cell");
@@ -1114,6 +1132,7 @@ public final class UiText {
         EN.put("번 칸"," cell");
         EN.put("번호판","Plate");
         EN.put("범위","Range");
+        EN.put("범위 밖","Out of range");
         EN.put("벨트 프리텐셔너 6회 작동","Seat belt pretensioner activated 6 times");
         EN.put("벨트 프리텐셔너만 작동한 충돌 기록","Crash recorded with only the seat belt pretensioners activated");
         EN.put("변경 사항 없음","No changes");
@@ -1176,6 +1195,7 @@ public final class UiText {
         EN.put("보낼 수 없음","Cannot send");
         EN.put("보냄","Sent");
         EN.put("보안 앱 → 자동 시작 허용","Security app → allow Autostart");
+        EN.put("보정","Correction");
         EN.put("보정 토크","Corrected torque");
         EN.put("보정값 메모리 오류","Calibration memory error");
         EN.put("보정값 없음","Missing calibration");
@@ -1273,6 +1293,7 @@ public final class UiText {
         EN.put("삐빅 · 낮게","Double beep · low");
         EN.put("삐빅 · 높게","Double beep · high");
         EN.put("삑","Beep");
+        EN.put("사람·짐 포함","with people, cargo");
         EN.put("사선","Slant");
         EN.put("사선 분할","Slant split");
         EN.put("사선 컷","Cut");
@@ -1330,6 +1351,8 @@ public final class UiText {
         EN.put("상태 새로 확인","Refresh status");
         EN.put("상태 확인 실패: ","Status check failed: ");
         EN.put("상향등","High beam");
+        EN.put("새 결과","New results");
+        EN.put("새 결과 없음","No new results");
         EN.put("새 기기","New device");
         EN.put("새 버전","New version");
         EN.put("새 버전 받기","Download update");
@@ -1756,6 +1779,7 @@ public final class UiText {
         EN.put("연결 후 주행 시 자동 생성","Appears after a connected drive");
         EN.put("연결됨","Connected");
         EN.put("연료","Fuel");
+        EN.put("연료 15 %↑ 오르면 자동","auto when fuel rises 15 %↑");
         EN.put("연료 L/h","Fuel L/h");
         EN.put("연료 게이지 센서 간헐 불량","Fuel level sensor intermittent");
         EN.put("연료 게이지 센서 범위·성능 이상","Fuel level sensor range / performance");
@@ -2069,6 +2093,7 @@ public final class UiText {
         EN.put("자동 판단","Auto judgement");
         EN.put("자동 확인","confirmed automatically");
         EN.put("자동: 와이퍼·외기온·낮 전조등","Auto: wipers, outside temp, daytime lamps");
+        EN.put("자료 모으는 중","Collecting data");
         EN.put("자체 삭제 불가 · PC 설치기나 휴대폰 설치 앱의 [삭제]로","Cannot remove itself here · use [Remove] in the PC or phone installer");
         EN.put("작게","Small");
         EN.put("작동","Active");
@@ -2184,7 +2209,10 @@ public final class UiText {
         EN.put("점검","Check");
         EN.put("점화","Spark");
         EN.put("점화 °","Spark °");
+        EN.put("점화 리타드 늘어남","More spark retard");
+        EN.put("점화 리타드 줄어듦","Less spark retard");
         EN.put("점화 맵 · 최근 60초","Spark map · last 60 s");
+        EN.put("점화 비슷","Spark about the same");
         EN.put("점화 시기","Spark timing");
         EN.put("점화 코일 회로 이상","Ignition coil circuit");
         EN.put("점화·노킹 모니터","Spark & knock monitor");
@@ -2279,6 +2307,10 @@ public final class UiText {
         EN.put("주변 기기 검색 · 기기를 페어링 모드로","Scan nearby · put the device in pairing mode");
         EN.put("주변 기기 검색 중","Searching for nearby devices");
         EN.put("주소","Address");
+        EN.put("주유 · 연료 품질","Refuel · fuel quality");
+        EN.put("주유 기록","Refuels");
+        EN.put("주유 기록 없음","No refuel yet");
+        EN.put("주유소","Station");
         EN.put("주의","caution");
         EN.put("주의\n· 순정 내비·시스템 업데이트 전 [원래대로] 먼저\n· 순정에 없는 수정 · 내비 오류 생길 수 있음\n· 책임은 본인","Warning\n· Before a navi or system update: [Restore factory] first\n· Not a factory change · the navi may misbehave\n· At your own risk");
         EN.put("주의: 시험 핫스팟 백업 남음 · 삭제 전 [바꾼 순정 설정]에서 복구","Note: test hotspot backup left · restore it in [Changed stock settings] first");
@@ -2444,6 +2476,7 @@ public final class UiText {
         EN.put("차고","Garage");
         EN.put("차대번호(VIN) 미기록·불일치","VIN not programmed / mismatch");
         EN.put("차량 계산값","From the car");
+        EN.put("차량 무게","Vehicle weight");
         EN.put("차량 색","Car colour");
         EN.put("차량 속도","Vehicle speed");
         EN.put("차량 신호 없음 · 누르면 메뉴·시험 버튼","No car signal · tap for the menu and test buttons");
@@ -2561,6 +2594,9 @@ public final class UiText {
         EN.put("취소","Cancel");
         EN.put("취소 / Cancel","Cancel");
         EN.put("취소됨","Canceled");
+        EN.put("측정 안 됨 · 경사","No result · slope");
+        EN.put("측정 안 됨 · 구간 짧음","No result · too short");
+        EN.put("측정 안 됨 · 휠 스핀","No result · wheel spin");
         EN.put("측정 완료","Run complete");
         EN.put("측정 준비","Arm");
         EN.put("측정 준비를 눌러 시작","Tap Arm to start");
@@ -2770,6 +2806,7 @@ public final class UiText {
         EN.put("파일 확인 실패","File check failed");
         EN.put("판","Rev");
         EN.put("판 확인","version");
+        EN.put("판단 보류 · 흡기 온도 차","On hold · intake temp differs");
         EN.put("판정 로직상 고장","Algorithm-based failure");
         EN.put("팝 빈도","Pop rate");
         EN.put("팝 연발 길이","Pop run length");
@@ -2787,6 +2824,7 @@ public final class UiText {
         EN.put("펄스 부족","Too few pulses");
         EN.put("페달","Pedal");
         EN.put("페달 50% 이하로 충분합니다","Under 50 % pedal is enough");
+        EN.put("페달 90 %↑ · 2초 · 1,500 rpm↑","Pedal 90 %↑ · 2 s · 1,500 rpm↑");
         EN.put("페달 뗀 뒤 팝 시간","Pops after a lift, how long");
         EN.put("페달 뗀 뒤 팝이 이어지는 시간 · 100 %가 원래","How long pops go on after a lift · 100 % = as before");
         EN.put("페리","Ferry");
@@ -2818,7 +2856,11 @@ public final class UiText {
         EN.put("편집","Edit");
         EN.put("평균","Avg");
         EN.put("평균 연비","Avg economy");
+        EN.put("평지","flat road");
+        EN.put("평지 · 브레이크 없이","Flat road · no brake");
         EN.put("포천 레이스웨이","Pocheon Raceway");
+        EN.put("폰","phone");
+        EN.put("폰 → 다이노 → 기준 입력","Phone → Dyno → baseline");
         EN.put("폰 설정","Phone setting");
         EN.put("폰 설정 → 블루투스에서 페어링","Pair in phone settings → Bluetooth");
         EN.put("폰 설정 → 앱 → 알 수 없는 앱 설치","Phone settings → Apps → Install unknown apps");
@@ -2935,6 +2977,12 @@ public final class UiText {
         EN.put("후드 열림","Hood open");
         EN.put("후진","Reverse");
         EN.put("후진 기어비 불일치","Incorrect reverse gear ratio");
+        EN.put("휠","Wheel");
+        EN.put("휠 다이노","Wheel dyno");
+        EN.put("휠 다이노 · 사람·짐 포함","Wheel dyno · with people, cargo");
+        EN.put("휠 다이노 · 실제 다이노에 맞추기","Wheel dyno · match a real dyno");
+        EN.put("휠 다이노 결과 지우기","Delete wheel dyno run");
+        EN.put("휠 스핀","Wheel spin");
         EN.put("휠 얼라인먼트","Wheel alignment");
         EN.put("흐린 낮","Overcast");
         EN.put("흐림","Overcast");

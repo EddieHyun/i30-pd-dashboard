@@ -119,6 +119,8 @@ public final class RemoteEdits {
         // the link, the phone resent it): already in, not applied twice
         if((k.equals("theme")||k.startsWith("mode_theme_"))&&!known(Theme.IDS,(String)val))return ack(id,"refused",k,"모르는 테마");
         if(k.equals("custom_layout")){try{CustomLayout.parse((String)val);}catch(IllegalArgumentException e){return ack(id,"refused",k,e.getMessage());}}   // the file's own checks (size, grid, tiles, weight)
+        if(k.equals("dyno_sheet")&&((String)val).length()>0&&!VirtualDyno.sheetOk((String)val))return ack(id,"refused",k,"다이노 기준 형식 오류");
+        if(k.equals("dyno_mass")&&((Integer)val<VirtualDyno.MASS_MIN||(Integer)val>VirtualDyno.MASS_MAX)||k.equals("dyno_k")&&((Integer)val<VirtualDyno.K_MIN||(Integer)val>VirtualDyno.K_MAX))return ack(id,"refused",k,"범위 밖");
         if(k.equals("lyric_size")&&((Integer)val<0||(Integer)val>=FloatSettings.SIZES.length))return ack(id,"refused",k,"범위 밖");
         if(k.equals("lyric_color")&&((Integer)val<0||(Integer)val>1))return ack(id,"refused",k,"범위 밖");
         {SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null&&!sr.ok(val))return ack(id,"refused",k,"범위 밖");}   // the dashboard's own range
@@ -129,7 +131,8 @@ public final class RemoteEdits {
     /** The type each synced setting is stored as (what VehicleDash reads it with). */
     static Class<?> type(String k){
         SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null)return sr.kind==SoundSettings.BOOL?Boolean.class:Integer.class;
-        if(k.equals("theme")||k.startsWith("mode_theme_")||k.equals("car_paint")||k.equals("sky_8bit")||k.equals("custom_layout"))return String.class;
+        if(k.equals("theme")||k.startsWith("mode_theme_")||k.equals("car_paint")||k.equals("sky_8bit")||k.equals("custom_layout")||k.equals("dyno_sheet")||k.equals("dyno_pin"))return String.class;
+        if(k.equals("dyno_mass")||k.equals("dyno_k"))return Integer.class;
         if(k.equals("torque_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
             ||k.equals("retro_style")||k.equals("lyric_size")||k.equals("lyric_color")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
         return Boolean.class;   // mode_color, clock_12h, header_logo, lambda_down_always, eco_l100, eco_coins, speed_cal
@@ -145,7 +148,9 @@ public final class RemoteEdits {
         for(MaintItems.Id it:MaintItems.Id.values()){MaintItems.Rec r=MaintItems.load(st,it);long a=maintAt(st,it);if(!r.any()&&r.dot<=0&&r.everyKm<0&&r.everyMo<0&&a==0)continue;
             b.append(sep).append('"').append(it.name().toLowerCase(Locale.US)).append("\":{\"km\":").append(r.km).append(",\"date\":").append(r.date)
                 .append(",\"every_km\":").append(r.everyKm).append(",\"every_mo\":").append(r.everyMo).append(",\"dot\":").append(r.dot).append(",\"at\":").append(a).append('}');sep=",";}
-        b.append("},\"at\":{");sep="";
+        String fu=FuelCheck.shared().line();if(fu.length()>0)b.append("},\"fuel\":\"").append(fu.replace("\\","").replace("\"","")).append("\",\"at\":{");   // 주유 기록 (12-11)
+        else b.append("},\"at\":{");
+        sep="";
         for(String k:keys){long a=car.prefAt(k);if(a<=0)continue;b.append(sep).append('"').append(k).append("\":").append(a);sep=",";}
         return b.append("}}").toString();
     }

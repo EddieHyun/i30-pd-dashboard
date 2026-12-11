@@ -44,9 +44,9 @@ public final class PowerCurveTest {
         check(!q3.decode("junk")&&!q3.decode("1|1,2|3|")&&!q3.decode("9|"+enc.substring(2))&&q3.version==v0&&q3.bins()==1,"junk is refused, nothing changed");
         q3.reset();check(q3.bins()==0&&q3.best==null&&q3.last==null&&q3.version>v0&&q3.bestVersion>0,"곡선·기록 지우기 clears the curve and the runs");
         PowerCurve e0=new PowerCurve();check(new PowerCurve().decode(e0.encode())&&!new PowerCurve().encode().contains(";"),"an empty curve round-trips");
-        // taps: the strip picks its tab, the halves step round the four tabs, the header and below the body are none
-        check(PowerCurve.tabAt(0,16+194*2+50,52+20)==2&&PowerCurve.tabAt(3,30,52+20)==0&&PowerCurve.tabAt(1,5,52+20)==-1&&PowerCurve.tabAt(1,16+194*4+4,52+20)==-1,"a tap on the strip picks its tab");
-        check(PowerCurve.tabAt(0,600,300)==1&&PowerCurve.tabAt(3,600,300)==0&&PowerCurve.tabAt(0,100,300)==3&&PowerCurve.tabAt(2,100,300)==1&&PowerCurve.tabAt(1,399,300)==0&&PowerCurve.tabAt(1,400,300)==2,"right half = next tab, left half = previous, round the ends (400 is right)");
+        // taps: the strip picks its tab, the halves step round the five tabs, the header and below the body are none
+        check(PowerCurve.tabAt(0,16+152*2+50,52+20)==2&&PowerCurve.tabAt(3,30,52+20)==0&&PowerCurve.tabAt(1,5,52+20)==-1&&PowerCurve.tabAt(1,16+152*5+4,52+20)==-1&&PowerCurve.tabAt(0,16+152*4+50,52+20)==4,"a tap on the strip picks its tab");
+        check(PowerCurve.tabAt(0,600,300)==1&&PowerCurve.tabAt(3,600,300)==4&&PowerCurve.tabAt(4,600,300)==0&&PowerCurve.tabAt(0,100,300)==4&&PowerCurve.tabAt(2,100,300)==1&&PowerCurve.tabAt(1,399,300)==0&&PowerCurve.tabAt(1,400,300)==2,"right half = next tab, left half = previous, round the ends (400 is right)");
         check(PowerCurve.tabAt(0,600,30)==-1&&PowerCurve.tabAt(0,600,52+430)==-1,"the header and what is below the body are no tab taps");
         check(!PowerCurve.onBody(52+20)&&PowerCurve.onBody(52+60)&&!PowerCurve.onBody(20)&&PowerCurve.onBody(300),"a long press clears only from under the strip (never from the strip: a tab tap is no hold)");
         // RPM 바에 토크 농담: counts per bin, nothing shown until 30 % of 2000..(redline - 500) is sure, then lit fades where torque is weak

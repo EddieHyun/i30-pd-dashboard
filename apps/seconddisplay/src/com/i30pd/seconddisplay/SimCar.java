@@ -20,7 +20,8 @@ import java.util.TreeMap;
  *  NaN, out of range values mixed in), drop (the link closes every 20 s), park (0 km/h, idle), rec (normal, but the app keeps
  *  it as the car's drive: 주행 리포트, 마지막 차 상태), off (the car gone: no socket at all, as the head unit switched off).
  *  The 택시 meter counts here (SimTaxi) and goes out as the car's taxi line. accoff: ACC off, the drive so far ends in the car's
- *  TripSummary and its kept drives go out (주행 요약), then only heartbeats, as the head unit parked. */
+ *  TripSummary and its kept drives go out (주행 요약), then only heartbeats, as the head unit parked. fuel: normal, with a
+ *  refuel 3 days ago and more spark retard after it in the car's FuelCheck (주유 기록, 정비 → 상태). */
 final class SimCar {
     static final String SOCK="i30pd_sim";
     static volatile String mode="normal";
@@ -29,6 +30,9 @@ final class SimCar {
     static boolean off(){return "off".equals(mode);}
     /** A new mode; off: the server socket goes (a connect wakes its accept, closing it unbinds the name: the app's connect fails). */
     static void mode(String m){mode=m;android.util.Log.i("SimCar","mode "+m);
+        if("fuel".equals(m)){com.veloster.vehicle.FuelCheck f=com.veloster.vehicle.FuelCheck.shared();long w=System.currentTimeMillis()-3*86400000L;
+            f.level(22,w,61200);for(int i=0;i<300;i++)f.spark(14+(i%5)*.2f,2200+(i%6)*400,30+(i%4)*10,88,18);
+            f.level(86,w+600000,61203);f.level(86,w+620000,61203);for(int i=0;i<300;i++)f.spark(10.5f+(i%5)*.2f,2200+(i%6)*400,30+(i%4)*10,88,19);}
         if("accoff".equals(m))synchronized(TRIP){String l=TRIP.end(System.currentTimeMillis());if(l!=null){kept=com.veloster.vehicle.TripSummary.keep(kept,l);tripSeq++;}android.util.Log.i("SimCar","trip "+(l==null?"none":com.veloster.vehicle.TripSummary.log(l)));}
         if(off())new Thread("sim-car-wake"){public void run(){android.net.LocalSocket x=new android.net.LocalSocket();
             try{x.connect(new android.net.LocalSocketAddress(SOCK));}catch(IOException e){/* not listening */}finally{try{x.close();}catch(IOException e){/* gone */}}}}.start();}

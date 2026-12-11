@@ -12,9 +12,9 @@ import java.util.regex.Pattern;
 public final class Frame {
     private static final Pattern STR=Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""),
         FIELD=Pattern.compile("\"(\\w+)\":(\"[^\"]*\"|true|false|-?[0-9.eE+-]+)");
-    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9,POWER=10,UP=11,MEDIA=12,LOC=13,NAVI=14,TRIPS=15,CRASH=16;
+    public static final int NONE=0,STATE=1,LABELS=2,HELLO=3,HEARTBEAT=4,PONG=5,ACK=6,CFG=7,TAXI=8,MAINT=9,POWER=10,UP=11,MEDIA=12,LOC=13,NAVI=14,TRIPS=15,CRASH=16,DYNO=17;
     /** What only a live line may change: the car's settings, curve, meter, records and answers (a replay of an old drive is not this car now). */
-    public static boolean liveOnly(int kind){return kind==CFG||kind==POWER||kind==TAXI||kind==MAINT||kind==ACK||kind==UP||kind==MEDIA||kind==LOC||kind==NAVI||kind==TRIPS||kind==CRASH;}
+    public static boolean liveOnly(int kind){return kind==CFG||kind==POWER||kind==TAXI||kind==MAINT||kind==ACK||kind==UP||kind==MEDIA||kind==LOC||kind==NAVI||kind==TRIPS||kind==CRASH||kind==DYNO;}
     /** The last cfg line's values (null in it: back to the default) and whether it was the whole set. */
     public Map<String,Object> cfg;public boolean cfgFull;
     /** The last taxi line's values (protocol 4: the head unit's meter, TaxiCluster.line). */
@@ -23,6 +23,8 @@ public final class Frame {
     public Map<String,Object> maint,ack;
     /** The last {"power"} line's curve (PowerCurve.encode()): the car's learned 출력·토크. */
     public String power;
+    /** The last {"dyno"} line (VirtualDyno.Saved.encode()): the car's kept 휠 다이노 results. */
+    public String dyno;
     /** The last {"media"} line (CarOutlet, MediaLine): the car's track now and whether it has its art. */
     public Map<String,Object> media;
     /** The last {"navi"} line (CarOutlet.naviLine): the navigation's next turn, a camera ahead; {"navi":0} for none. */
@@ -63,6 +65,7 @@ public final class Frame {
         if(line.startsWith("{\"loc\":")){fields(line);String g=fields.get("g");if(g!=null&&WxFetch.cell(g)!=null){loc=g;kind=LOC;}return false;}
         if(line.startsWith("{\"trips\":")){try{trips=list(line);kind=TRIPS;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
         if(line.startsWith("{\"crash\":")){try{crash=list(line);kind=CRASH;}catch(RuntimeException e){/* a broken line: skipped */}return false;}
+        if(line.startsWith("{\"dyno\":")){fields(line);dyno=fields.get("c");kind=DYNO;return false;}
         if(line.startsWith("{\"power\":")){fields(line);power=fields.get("c");kind=POWER;return false;}
         if(line.startsWith("{\"pong\":")){fields(line);try{pong=Long.parseLong(fields.get("pong"));}catch(NumberFormatException e){pong=-1;}kind=PONG;return false;}
         if(line.startsWith("{\"ack\":")){fields(line);try{ack=com.veloster.vehicle.SettingsBackup.parseJson(line);}catch(RuntimeException e){ack=null;}kind=ACK;return false;}

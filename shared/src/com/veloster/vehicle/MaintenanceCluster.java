@@ -230,6 +230,14 @@ final class MaintenanceCluster extends ClusterKit {
             float lo=Float.isNaN(o)?e:Float.isNaN(e)?o:Math.min(o,e);if(!Float.isNaN(lo)){lf.fraction=lo/100;lf.state=OK;}items.add(lf);}
         if(prof.fuel==VehicleProfile.Fuel.DIESEL){Row dp=new Row();dp.name="DPF";dp.icon=I_FILTER;dp.value=t("재생")+" "+u.dpfRegens+t("회");
             if(u.dpfRegens>0)dp.aside=t("평균")+Fmt.f(" %,d km",Math.round((float)u.movingKm/u.dpfRegens));items.add(dp);}
+        {FuelCheck fc=FuelCheck.shared();FuelCheck.Refuel fu;synchronized(fc){fu=fc.latest();}   // 주유 기록 · 연료 품질 (FuelCheck, 12-11)
+            Row fq=new Row();fq.name=t("주유 · 연료 품질");fq.icon=I_FLUID;
+            if(fu==null)fq.value=t("주유 기록 없음");
+            else{java.util.Calendar cal=java.util.Calendar.getInstance();cal.setTimeInMillis(fu.wall);
+                fq.value=prof.fuel==VehicleProfile.Fuel.DIESEL?Fmt.f("%.0f L",fu.litres):t(fu.verdict);
+                fq.aside=String.format(java.util.Locale.US,"%02d-%02d",cal.get(java.util.Calendar.MONTH)+1,cal.get(java.util.Calendar.DAY_OF_MONTH))+" · "+Fmt.f("%.0f L",fu.litres);
+                if(fu.verdict.equals("점화 리타드 늘어남"))fq.state=SOON;}
+            items.add(fq);}
         split(p,items);p.cardsHead=t("기록 · 측정");
         float seen=Float.isNaN(odo)||Float.isNaN(u.odoAtOil)||odo<=u.odoAtOil?Float.NaN:(float)(100*u.seenKm/(odo-u.odoAtOil));
         p.tail=new String[]{t("가혹 근거")+(vd.severe&&vd.reason.length()>0?": "+reason(vd.reason):"")+" · "+t("앱이 켜져 있던 동안 센 값"),
