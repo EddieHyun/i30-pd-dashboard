@@ -442,7 +442,7 @@ public final class MainActivity extends Activity {
             try{status="";
                 l=transport.open();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
-                if(prefs.getBoolean("auto_rec",true))startRec();
+                if(!test&&prefs.getBoolean("auto_rec",true))startRec();   // 가짜 차 · 시험 소켓: no drive file (owner 12-12; sim rec is kept on purpose: test false)
                 runOnUiThread(new Runnable(){public void run(){linkChanged();}});
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
@@ -476,7 +476,7 @@ public final class MainActivity extends Activity {
             case Frame.HELLO:RemoteState.torque(frame.torque);break;
             case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
             case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
-                runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);prefs.edit().putString("car_cfg",cfg.line()).apply();sound.carChanged();floatSet.carChanged();carSheet.carChanged();String th=Theme.current().id;applyCfg();
+                runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);if(!test)prefs.edit().putString("car_cfg",cfg.line()).apply();sound.carChanged();floatSet.carChanged();carSheet.carChanged();String th=Theme.current().id;applyCfg();
                     if(screen!=null&&!th.equals(Theme.current().id))screen.restyle();   // the car's theme came (차 화면 → 차에 적용): the whole screen in it, not only the rows that changed
                     editsChanged();linkChanged();}});break;}
             case Frame.DYNO:{final String c=frame.dyno;if(c!=null)runOnUiThread(new Runnable(){public void run(){prefs.edit().putString("car_dyno",c).apply();dynoIn();}});break;}   // the car's 휠 다이노 results
@@ -492,7 +492,7 @@ public final class MainActivity extends Activity {
             case Frame.UP:carUp.line(frame);break;
             case Frame.MEDIA:art.line(frame.media);break;
             case Frame.NAVI:com.veloster.vehicle.PhonePage.nav(frame.navi);break;   // the HUD pages' guidance row
-            case Frame.LOC:if(!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
+            case Frame.LOC:if(!test&&!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
             case Frame.TRIPS:if(DriveLog.live(record,test))carTrips(frame.trips);break;   // 주행 요약: the car's drives (ACC off), new ones kept
             case Frame.CRASH:{String clr=ReportUi.carClear(this,frame.crash);if(clr!=null)send(clr);   // 신고 뒤 삭제: the reported ones deleted on the car too
                 final int n=ReportUi.carTake(this,frame.crash);if(n>0){Log.i(TAG,"car crash records: "+n+" new");final int all=ReportUi.carCount(this);runOnUiThread(new Runnable(){public void run(){toast("차 오류 기록 · "+all);if(screen!=null)screen.refresh();}});}break;}   // 오류 자동 첨부: kept for 문제 신고, nothing sent
@@ -824,7 +824,8 @@ public final class MainActivity extends Activity {
             runOnUiThread(new Runnable(){public void run(){prefs.edit().putString("dyno_phone",enc).apply();dynoIn();toast(found>0?"새 결과: "+found:"새 결과 없음");}});}}.start();
     }
     // ---- 정비 기록 · 설정 편집 (Edits → the head unit's RemoteEdits) ----
-    void saveEdits(){prefs.edit().putString("edits",edits.save()).apply();}
+    /** Kept for the next start; the test path's (가짜 차: its answers took edits made for the real car) only in memory (owner 12-12). */
+    void saveEdits(){if(test)return;prefs.edit().putString("edits",edits.save()).apply();}
     /** The waiting edits go once the car's values came (Edits.due). */
     void sendEdits(){for(String l:edits.due())send(l);saveEdits();}
     private void editsChanged(){sound.state();floatSet.state();carSheet.state();if(screen!=null)screen.refresh();}   // the [차에 적용] bars: where the edits are, the time they finished
