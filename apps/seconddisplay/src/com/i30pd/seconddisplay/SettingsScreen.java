@@ -40,8 +40,8 @@ final class SettingsScreen extends FrameLayout {
         View view(Sheet look){
             LinearLayout v=new LinearLayout(look.activity());v.setOrientation(LinearLayout.VERTICAL);
             TextView n=look.label(name,15,lit?Sheet.BLUE:Sheet.MUTED,true);n.setPadding(look.px(2),look.px(8),0,look.px(6));v.addView(n);
-            LinearLayout r=new LinearLayout(look.activity());r.setOrientation(LinearLayout.HORIZONTAL);
-            for(int i=0;i<names.length;i++){final int k=i;boolean on=i==sel;TextView c=look.label(names[i],names.length>3?13:14,on?Sheet.BLUE:Sheet.WHITE,true);c.setGravity(Gravity.CENTER);c.setSingleLine(true);
+            LinearLayout r=new LinearLayout(look.activity());r.setOrientation(LinearLayout.HORIZONTAL);r.setBaselineAligned(false);   // a folded name must not push its chip down
+            for(int i=0;i<names.length;i++){final int k=i;boolean on=i==sel;TextView c=look.label(names[i],names.length>3?13:14,on?Sheet.BLUE:Sheet.WHITE,true);c.setGravity(Gravity.CENTER);c.setMaxLines(2);   // a long name folds (English 배기: "Resonator delete" was cut)
                 c.setBackgroundDrawable(Sheet.press(look.new Box(col(on?Sheet.PANEL_ON:Sheet.PANEL),on?col(Sheet.BLUE):0,false,false),look.new Box(col(Sheet.PANEL_ON),col(Sheet.BLUE),false,false)));
                 if(!on)c.setOnClickListener(new OnClickListener(){public void onClick(View x){pick.picked(k);}});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,look.px(44),1);if(i>0)lp.leftMargin=look.px(6);r.addView(c,lp);}
