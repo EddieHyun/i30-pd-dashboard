@@ -142,7 +142,7 @@ final class Board extends View {
     /** A new page or screen: the others let their bitmaps go. */
     /** When the page last changed: the page dots show for 2 s after, then fade (they never sit on the tiles' edges). */
     private long dotsAt=SystemClock.uptimeMillis();
-    void pageChanged(){Pages.Page pg=a.current();dotsAt=SystemClock.uptimeMillis();recDirty=true;
+    void pageChanged(){Pages.Page pg=a.current();dotsAt=SystemClock.uptimeMillis();peekShown=null;recDirty=true;
         for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
         for(PitRenderer r:spareR)r.trim();spareKey=0;
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
@@ -731,9 +731,16 @@ final class Board extends View {
     private void chrome(Canvas c,int w,int h,long now){
         if(!hud){fillInfo(now);com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);}
         List<Pages.Page> L=a.list();int n=Pages.onCount(L);float fade=1-Math.max(0,Math.min(1,(now-dotsAt-2000)/500f));   // a dot for each page on (the turns' pages)
-        if(n>1&&!editing&&fade>0&&replayBar.alpha(now)<=0){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.peek!=null?-1:a.page();
+        Pages.Page pk=a.peek;
+        if(pk!=null&&!editing&&fade>0&&replayBar.alpha(now)<=0){   // a layout from ☷'s 다른 화면 (no dot of its own): its name where the dots go, as briefly (owner 12-12)
+            if(pk!=peekShown){peekShown=pk;peekName=com.veloster.vehicle.PhoneText.tr(pageName(pk));}
+            p.setTextSize(13*dp);p.setTextAlign(Paint.Align.CENTER);float tw=p.measureText(peekName),cy=h-12*dp;
+            p.setColor(0x000000|Math.round(0xb0*fade)<<24);peekBox.set(w/2f-tw/2-10*dp,cy-11*dp,w/2f+tw/2+10*dp,cy+7*dp);c.drawRoundRect(peekBox,9*dp,9*dp,p);
+            p.setColor(0xffffff|Math.round(255*fade)<<24);c.drawText(peekName,w/2f,cy+1*dp,p);return;}
+        if(n>1&&!editing&&fade>0&&replayBar.alpha(now)<=0){float gap=14*dp,x0=w/2f-(n-1)*gap/2;int pg=a.page();
             for(int i=0,j=0;i<L.size();i++){if(L.get(i).off)continue;p.setColor(i==pg?0xffffff|Math.round(255*fade)<<24:0xffffff|Math.round(0x60*fade)<<24);c.drawCircle(x0+j*gap,h-8*dp,(i==pg?4:3)*dp,p);j++;}}
     }
+    private Pages.Page peekShown;private String peekName="";private final android.graphics.RectF peekBox=new android.graphics.RectF();
     private boolean menuHit(float x,float y){return !hud&&com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
     private boolean gearHit(float x,float y){return !hud&&!editing&&com.veloster.vehicle.PhoneBar.gearAt(x,y,getWidth(),dp,safe[1]);}
 
