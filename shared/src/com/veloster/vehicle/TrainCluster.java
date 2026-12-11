@@ -175,9 +175,14 @@ final class TrainCluster extends ClusterKit {
             float nx=x+12+width(sl,13,Typeface.DEFAULT_BOLD);text(c,n,nx,y+16,15,0xffffffff,Paint.Align.LEFT,num());
             text(c,"rpm",nx+width(n,15,num())+3,y+15,11,0xffffffff,Paint.Align.LEFT,Typeface.DEFAULT);}
         else ratioLine(c,cur);
-        clutch(c,OY,acc,true,cur,ready,locked==1,so,raw(Telemetry.CLUTCH_ODD),odd);
-        clutch(c,EY,acc,false,cur,ready,locked==2,se,raw(Telemetry.CLUTCH_EVEN),even);
+        pick.step(GearRpm.drives(raw(Telemetry.GEAR_SELECTOR),cur,so,se),now);
+        clutch(c,OY,acc,true,cur,ready,locked==1,so,raw(Telemetry.CLUTCH_ODD),odd,pick.odd,pick.even);
+        clutch(c,EY,acc,false,cur,ready,locked==2,se,raw(Telemetry.CLUTCH_EVEN),even,pick.even,pick.odd);
     }
+    /** The driving clutch's box looks selected, the other one dimmed (owner 12-11), eased (GearRpm.Pick). */
+    private final GearRpm.Pick pick=new GearRpm.Pick();
+    /** Paint colour c at alpha a (0..1) of the theme's colour. */
+    private void tint(int c,float a){p.setStyle(Paint.Style.FILL);p.setColor(col(c)&0xffffff|Math.round(255*a)<<24);}
     /** The gear's overall ratio and, with a 변속 알림 target, the speed it shifts at. */
     private void ratioLine(Canvas c,int cur){
         float k=cur>=1&&cur<=prof.topGear?pk[cur]:Float.NaN;
@@ -188,7 +193,12 @@ final class TrainCluster extends ClusterKit {
             float x=BX1-12-width("km/h",11,Typeface.DEFAULT)-3;text(c,sp,x,PT+124,15,FG,Paint.Align.RIGHT,num());
             text(c,t("변속점"),x-width(sp,15,num())-6,PT+124,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);}
     }
-    private void clutch(Canvas c,float y,int acc,boolean odd,int cur,int ready,boolean drives,float slip,float temp,float shaft){
+    /** sel: how selected this box looks (0..1), dim: how selected the other one does (this one dims as much). */
+    private void clutch(Canvas c,float y,int acc,boolean odd,int cur,int ready,boolean drives,float slip,float temp,float shaft,float sel,float dim){
+        float l=BX0+8,rr=BX1-8,b=y+BOX;
+        if(sel>0){tint(acc,.16f*sel);r.set(l,y,rr,b);c.drawRoundRect(r,8,8,p);   // a light accent fill, the accent edge, the name in the accent
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(col(acc)&0xffffff|Math.round(255*sel)<<24);r.set(l+1,y+1,rr-1,b-1);c.drawRoundRect(r,8,8,p);
+            tint(acc,sel);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(13);p.setTextAlign(Paint.Align.LEFT);c.drawText(t(odd?"클러치 1 · 홀수":"클러치 2 · 짝수"),BX0+20,y+22,p);}
         if(drives)bold(c,t("주행"),BX1-20,y+22,13,GRN,Paint.Align.RIGHT);
         else if(ready>0&&(ready%2==1)==odd)bold(c,t("대기"),BX1-20,y+22,13,acc,Paint.Align.RIGHT);
         for(int i=0;i<4;i++){int g=odd?2*i+1:2*i+2;float x=gx(i);String lab=odd?ODD[i]:EVEN[i];boolean isR=!odd&&i==3;
@@ -200,6 +210,7 @@ final class TrainCluster extends ClusterKit {
         value(c,col3(0),y+120,fmt("%.0f",slip),"rpm",FG);   // the open clutch's slip is its gap to the waiting gear: no warning colour
         value(c,col3(1),y+120,fmt("%.0f",temp),"°C",lv==2?danger():lv==1?AMB:FG);
         value(c,col3(2),y+120,fmt("%.0f",shaft),"rpm",FG);
+        if(dim>0){tint(BG,.5f*dim);r.set(l,y,rr,b);c.drawRoundRect(r,8,8,p);}   // the waiting side: everything in it dimmed
     }
     private void value(Canvas c,float x,float y,String n,String unit,int color){
         text(c,n,x,y,22,color,Paint.Align.LEFT,num());if(!"—".equals(n))text(c,unit,x+width(n,22,num())+3,y,11,MUT,Paint.Align.LEFT,Typeface.DEFAULT);

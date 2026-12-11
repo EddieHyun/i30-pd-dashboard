@@ -31,6 +31,20 @@ public final class GearRpmTest {
         check(GearRpm.state(6600,6500,4500,0)==GearRpm.OVER&&GearRpm.state(5000,6500,4500,0)==GearRpm.POWER&&GearRpm.state(3000,6500,4500,0)==GearRpm.OK
             &&GearRpm.state(1200,6500,4500,0)==GearRpm.LOW&&GearRpm.state(3700,6500,4500,3500)==GearRpm.COLD&&GearRpm.state(6600,6500,4500,3500)==GearRpm.OVER,"low / ok / power / cold / over");
         check(GearRpm.bandFrom(Float.NaN,6500)==4600&&GearRpm.bandFrom(5200,6500)==5200&&GearRpm.bandFrom(6800,6500)==4600,"the power band: learned, else 70 % of the redline");
+        // the clutch that drives (12-11): P / N none, R even, the closed clutch, else the gear's parity, nothing known: none
+        float N=Float.NaN;
+        check(GearRpm.drives(0,1,-1,-400)==0&&GearRpm.drives(2,3,N,N)==0&&GearRpm.drives(1,0,N,N)==2,"P, N: neither; R: even");
+        check(GearRpm.drives(3,5,-1.25f,-414)==1&&GearRpm.drives(3,6,-340,-0.75f)==2,"D: the closed clutch (5th odd, 6th even)");
+        check(GearRpm.drives(3,3,-400,-30)==2,"a shift: the TCU's closed clutch before the gear number");
+        check(GearRpm.drives(3,1,700,700)==1&&GearRpm.drives(N,4,N,N)==2&&GearRpm.drives(4,3,0,0)==1,"both open, both closed or no slip: the gear's parity");
+        check(GearRpm.drives(N,0,N,N)==0,"nothing known: plain");
+        // the boxes ease over FADE_MS: first frame at once, then 1 / FADE_MS, a long gap at once
+        GearRpm.Pick pick=new GearRpm.Pick();pick.step(1,1000);
+        check(pick.odd==1&&pick.even==0&&!GearRpm.fading(1000),"the first frame: there at once");
+        pick.step(2,1150);check(Math.abs(pick.odd-.5f)<1e-4f&&Math.abs(pick.even-.5f)<1e-4f&&GearRpm.fading(1150),"half way at half the fade");
+        pick.step(2,1300);check(pick.odd==0&&pick.even==1,"there after the fade");
+        pick.step(0,1400);check(Math.abs(pick.even-2/3f)<1e-3f,"to plain: eases too");
+        pick.step(1,5000);check(pick.odd==1&&pick.even==0,"away longer than the fade: at once");
         System.out.println("PASS GearRpmTest ("+checks+" checks)");
     }
 }

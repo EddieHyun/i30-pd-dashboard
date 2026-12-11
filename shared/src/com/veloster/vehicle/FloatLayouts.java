@@ -127,6 +127,7 @@ final class FloatLayouts extends ClusterKit {
     private float pix(Canvas c,String s,float x,float y,float size,float max,int col,Paint.Align al,boolean name){
         s=s.replace("°","").replace("▲ ","HI").replace("▲","HI");int sc=Math.max(1,Math.round(size/7f));
         if(name&&(s.length()*6-1)*sc>max)s=FloatSkin.shortEn(s);
+        if(!name&&s.length()*6-1>max)s=s.replace("•","");   // the driving clutch's dot gives way first (클러치 슬립, 12-11)
         if(!name&&s.length()*6-1>max)s=FloatPanel.kilo(s,max);   // not even at one dot a pixel: 2400·5050 rpm as 2.4·5.1, else 24·51
         while(sc>1&&(s.length()*6-1)*sc>max)sc--;int fits=(int)((max+sc)/(6*sc));
         if(max<Float.MAX_VALUE&&fits<s.length()){if(name)s=s.substring(0,Math.max(1,fits));else cuts++;}
