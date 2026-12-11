@@ -11,7 +11,7 @@ public final class SettingsLayout {
     public static final int SCREENS=0,MODE=1,FLOAT=2,THEME=3,PAINT=4,LANG=5,FONT=6,RPM=7,SOUND=8,FX=9,NAVI=10,DIAG=11,DONE=12;
     public static final int[] GROUP_STARTS={THEME,RPM,NAVI,DONE};
     /** 내비 pane rows: 길안내 띠 (from 주행 모드, 12-10), the patch state (and the install's progress), 설치, 원래대로, then the two overlays and their opacity. */
-    public static final int NAVI_TBT=0,NAVI_STATE=1,NAVI_INSTALL=2,NAVI_REMOVE=3,NAVI_OSD=4,NAVI_HUD=5,NAVI_ALPHA=6;
+    public static final int NAVI_TBT=0,NAVI_STATE=1,NAVI_INSTALL=2,NAVI_REMOVE=3,NAVI_OSD=4,NAVI_HUD=5,NAVI_MINI=6,NAVI_SAFETY=7,NAVI_ALPHA=8;
     /** 내비 패치 states, NaviPatchStatus order: no navigation, not installed, installed, older, another update. */
     public static final String[] NAVI_PATCH_STATES={"순정 내비 없음","설치 안 됨","설치됨","패치됨 · 새 버전 있음","다른 업데이트","순정 내비 바뀜"};
     /** 내비 → 투명도 (the alerts and the turn card), opaque first: they are safety notices. Alpha per name. */
@@ -158,7 +158,7 @@ public final class SettingsLayout {
     public static float itemW(int cat){int n=cols(cat);return (PANE_R-PANE_L-GAP*(n-1))/n;}
     /** The 엔진 사운드 and 알림음 panes (long, with − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */
     public static final float SOUND_ROW_H=56;
-    public static boolean rowScroll(int cat){return cat==SOUND||cat==FX;}
+    public static boolean rowScroll(int cat){return cat==SOUND||cat==FX||cat==NAVI;}   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
     /** Short choices side by side at a row's right (12-10): n cells SEG_W wide; segHit is the cell under x, or -1. */
     public static final float SEG_W=84,SEG_H=34;
     public static float segL(int n,int k){return PANE_R-16-(n-k)*SEG_W;}
@@ -184,7 +184,7 @@ public final class SettingsLayout {
     public static float maxPaneScroll(int cat){
         if(cat==SCREENS)return maxScreenScroll();
         int n=count(cat);if(n==0)return 0;
-        return Math.max(0,top(cat,n-1)+itemH(cat)-BOTTOM);
+        return Math.max(0,top(cat,n-1)+itemH(cat)+(cat==NAVI?NAVI_NOTE_H:0)-BOTTOM);   // 내비: its note under the rows scrolls with them
     }
 
     // --- SCREENS as a reorderable, scrollable list (one row per screen, in display order) ---

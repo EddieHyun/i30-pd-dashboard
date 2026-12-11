@@ -515,7 +515,7 @@ public final class OsdArt {
     }
 
     /** The road ahead drawn into a box (l, t, w, h) of a card: the car at the bottom heading up. */
-    static void roadInto(Canvas c, Paint p, OsdSkin s, RoadAhead ra, long now, float l, float t, float w, float h) {
+    static void roadInto(Canvas c, Paint p, OsdSkin s, RoadAhead ra, long now, float l, float t, float w, float h, boolean camera) {
         float view = Math.min(350f, ra.knownAhead());
         RoadAhead.Shape sh = ra.shape(view);
         c.save();
@@ -555,7 +555,7 @@ public final class OsdArt {
             c.drawLine(tx, ty, ex, ey, p);
             head(c, p, ex, ey, (float) Math.toDegrees(dir), 36, lit);
         }
-        if (ra.cameraDistM >= 0 && now - ra.cameraAt < 15_000 && ra.cameraDistM <= view) {
+        if (camera && ra.cameraDistM >= 0 && now - ra.cameraAt < 15_000 && ra.cameraDistM <= view) {   // i30 PD: only where the card shows the camera
             int ci = sh.at(ra.cameraDistM);
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xffff5a4a);
@@ -619,7 +619,7 @@ public final class OsdArt {
             p.setStyle(Paint.Style.FILL);
             p.setColor((s.ink & 0x00ffffff) | 0x14000000);
             c.drawRoundRect(new RectF(x, G, x + ROAD_W, h - G), 6, 6, p);
-            roadInto(c, p, s, ra, now, x + 2, G + 2, ROAD_W - 4, h - 2 * G - 4);
+            roadInto(c, p, s, ra, now, x + 2, G + 2, ROAD_W - 4, h - 2 * G - 4, cam.length() > 0);
             x += ROAD_W + COL_GAP;
         }
         int right = w - G - (hasSign ? signW + COL_GAP : 0);

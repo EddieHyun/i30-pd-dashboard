@@ -38,7 +38,7 @@ public final class SettingsLayoutTest {
                 check(h>=40,"cat "+cat+" items tall enough to tap");
             }
         }
-        for(int pc:new int[]{SettingsLayout.SOUND,SettingsLayout.FX}){   // the − / + panes keep a tappable row and scroll: every row reachable
+        for(int pc:new int[]{SettingsLayout.SOUND,SettingsLayout.FX,SettingsLayout.NAVI}){   // the − / + panes keep a tappable row and scroll: every row reachable
         // The 사운드 pane keeps a tappable row and scrolls: every row is reachable when scrolled into the viewport.
         check(SettingsLayout.itemH(pc)>=40,"pane "+pc+" rows tall enough to tap");
         check(SettingsLayout.maxPaneScroll(pc)>0,"the sound pane scrolls (its rows overflow)");
@@ -117,7 +117,7 @@ public final class SettingsLayoutTest {
             &&SettingsLayout.catTop(SettingsLayout.RPM)-SettingsLayout.catTop(SettingsLayout.RPM-1)==step+SettingsLayout.GROUP_GAP&&(!SettingsLayout.NAVI_ON||SettingsLayout.catTop(SettingsLayout.NAVI)-SettingsLayout.catTop(SettingsLayout.NAVI-1)==step+SettingsLayout.GROUP_GAP&&SettingsLayout.catTop(SettingsLayout.DIAG)-SettingsLayout.catTop(SettingsLayout.NAVI)==step)
             &&SettingsLayout.catTop(SettingsLayout.FONT)-SettingsLayout.catTop(SettingsLayout.LANG)==step,"a gap before each group; 글꼴 in the 테마 group");
         check(SettingsLayout.CAT_H>=28,"categories tall enough to tap (28 since 내비 made thirteen rows; 31 with twelve)");
-        check(SettingsLayout.count(SettingsLayout.NAVI)==SettingsLayout.NAVI_ALPHA+1&&SettingsLayout.NAVI_ALPHA==6&&SettingsLayout.NAVI_ALPHAS.length==SettingsLayout.NAVI_ALPHA_NAMES.length&&SettingsLayout.NAVI_ALPHAS[0]==255&&SettingsLayout.NAVI_PATCH_STATES.length==6&&SettingsLayout.CATS[SettingsLayout.NAVI].equals("내비"),"내비 pane: 길안내 띠, state, 설치, 원래대로, OSD, HUD, opacity (opaque first)");
+        check(SettingsLayout.count(SettingsLayout.NAVI)==SettingsLayout.NAVI_ALPHA+1&&SettingsLayout.NAVI_ALPHA==8&&SettingsLayout.NAVI_MINI==SettingsLayout.NAVI_HUD+1&&SettingsLayout.NAVI_SAFETY==SettingsLayout.NAVI_HUD+2&&SettingsLayout.NAVI_ALPHAS.length==SettingsLayout.NAVI_ALPHA_NAMES.length&&SettingsLayout.NAVI_ALPHAS[0]==255&&SettingsLayout.NAVI_PATCH_STATES.length==6&&SettingsLayout.CATS[SettingsLayout.NAVI].equals("내비"),"내비 pane: 길안내 띠, state, 설치, 원래대로, OSD, 안내 카드, 앞길 지도, 제한속도 · 카메라, opacity (opaque first)");
         // 효과음: the four sounds that are not the engine
         check(SettingsLayout.count(SettingsLayout.FX)==12&&SettingsLayout.count(SettingsLayout.SOUND)==(SettingsLayout.ENGINE_SOUND?SettingsLayout.SOUND_MAIN.length+(SettingsLayout.soundAdv?SettingsLayout.SOUND_MORE.length:0):1)&&SettingsLayout.SOUND_REV==SettingsLayout.SOUND_BOOST+1&&SettingsLayout.SOUND_STEP_LAST==SettingsLayout.SOUND_BUBBLE&&SettingsLayout.SOUND_FAST==SettingsLayout.SOUND_STEP_LAST+1&&SettingsLayout.SOUND_BOOST==SettingsLayout.SOUND_YIELD+1&&SettingsLayout.SOUND_YIELD==SettingsLayout.SOUND_FAST+1,"effects pane, engine sound pane ends at 양보 and 속도 따라 키우기");
         // 차량 색 shown by colour family: every paint once

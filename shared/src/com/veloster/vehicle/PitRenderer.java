@@ -603,15 +603,17 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
                         value=n.busy?Math.max(0,Math.min(100,n.percent))+" %":SettingsLayout.NAVI_PATCH_STATES[Math.max(0,Math.min(SettingsLayout.NAVI_PATCH_STATES.length-1,n.state))];
                         sel=n.state==2&&!n.busy;
-                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+naviDetail(n.detail):""):n.state==2?"내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]":n.state==3?(n.version>0&&n.latest>0?"v"+n.version+" → v"+n.latest+" · ":"")+UiText.t("알림 그대로 동작 · 업데이트로 새 기능"):n.state==5?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"원래대로 되돌림".equals(n.step)?"순정 내비로 되돌림 · 내비 데이터 그대로":"알림(OSD)용 순정 내비 앱 수정 · 회전(HUD)은 패치 없이 동작";}
+                        sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+naviDetail(n.detail):""):n.state==2?"내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]":n.state==3?(n.version>0&&n.latest>0?"v"+n.version+" → v"+n.latest+" · ":"")+UiText.t("알림 그대로 동작 · 업데이트로 새 기능"):n.state==5?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"원래대로 되돌림".equals(n.step)?"순정 내비로 되돌림 · 내비 데이터 그대로":"알림(OSD)용 순정 내비 앱 수정 · 안내 카드는 패치 없이 동작";}
                     else if(i==SettingsLayout.NAVI_INSTALL){name=n.state==3?"패치 업데이트":patched?"다시 설치":"패치 설치";dim=n.busy||n.driving||n.state==0;
                         sub=n.driving?"주행 중에는 설치할 수 없음 · 정차 후":"내비 데이터 백업 후 1~2분 · 내비가 잠시 다시 시작됨";}
                     else if(i==SettingsLayout.NAVI_REMOVE){name="원래대로";dim=n.busy||!patched;sub="순정 내비·시스템 업데이트 전 먼저 · 패치만 지움 · 데이터 그대로";}
                     else if(i==SettingsLayout.NAVI_OSD){sel=n.osd;name="알림 (OSD)";value=n.osd?"켬":"끔";
                         sub="내비 알림을 계기판 모양으로 · 패치 필요";}
-                    else if(i==SettingsLayout.NAVI_HUD){sel=n.hud;name="회전 (HUD)";value=n.hud?"켬":"끔";
-                        sub="내 차 · 네온 드라이브";}
-                    else{name="투명도";sub="알림 · 회전 카드";seg=SettingsLayout.NAVI_ALPHA_NAMES;segSel=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha));}
+                    else if(i==SettingsLayout.NAVI_HUD){sel=n.hud;name="안내 카드";value=n.hud?"켬":"끔";
+                        sub="오른쪽 아래에 다음 회전 · 차선";}
+                    else if(i==SettingsLayout.NAVI_MINI){sel=n.mini&&n.hud;dim=!n.hud;name="앞길 지도";value=n.mini?"켬":"끔";sub="안내 카드에 앞길 모양 · 패치 필요";}
+                    else if(i==SettingsLayout.NAVI_SAFETY){sel=n.safety&&n.hud;dim=!n.hud;name="제한속도 · 카메라";value=n.safety?"켬":"끔";sub="안내 카드에 · 패치 필요";}
+                    else{name="투명도";sub="알림 · 안내 카드";seg=SettingsLayout.NAVI_ALPHA_NAMES;segSel=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha));}
                     break;}
                 case SettingsLayout.DEV:   // 진단 → 개발자 항목
                     if(i==SettingsLayout.DEV_BACK){name="◀ 진단";}
@@ -669,14 +671,14 @@ public final class PitRenderer {
             float vr=l+w-20;if(sw>=0){drawSwitch(c,vr,t+h/2,sw==1,dim);vr-=SettingsLayout.SW_W+14;}   // a value beside a switch (RPM 바 토크 음영's 학습 %) sits left of it
             if(value!=null){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);String v=UiText.t(value);text(c,v,vr-NumText.width(v,paint),t+h/2+7,18,sel||(cat==SettingsLayout.MODE&&i>=SettingsLayout.MODE_FIRST||cat==SettingsLayout.SOUND||cat==SettingsLayout.FX||cat==SettingsLayout.RPM)&&!dim?BLUE:MUTED,true);}
         }
-        if(paneScroll){c.restore();drawScrollHint(c,settingsScroll,SettingsLayout.maxPaneScroll(cat));}
-        if(cat==SettingsLayout.NAVI&&navi.busy){   // the install as a bar along the state row's foot
-            float l=SettingsLayout.left(cat,SettingsLayout.NAVI_STATE),t=SettingsLayout.top(cat,SettingsLayout.NAVI_STATE)+h-7,r=l+w,k=Math.max(0,Math.min(100,navi.percent))/100f;
+        if(cat==SettingsLayout.NAVI&&navi.busy){   // the install as a bar along the state row's foot (in the pane's scroll)
+            float l=SettingsLayout.left(cat,SettingsLayout.NAVI_STATE),t=SettingsLayout.top(cat,SettingsLayout.NAVI_STATE)-paneSc+h-7,r=l+w,k=Math.max(0,Math.min(100,navi.percent))/100f;
             box(c,l+16,t,r-16,t+4,0xff20292d);box(c,l+16,t,l+16+(r-l-32)*k,t+4,BLUE);}
-        if(cat==SettingsLayout.NAVI){   // what the patch is, and the warning, under the rows (SettingsLayout.NAVI_NOTE_H)
-            float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)+SettingsLayout.itemH(cat)+18,wd=SettingsLayout.PANE_R-SettingsLayout.PANE_L-12;
+        if(cat==SettingsLayout.NAVI){   // what the patch is, and the warning, under the rows (SettingsLayout.NAVI_NOTE_H), scrolling with them
+            float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)-paneSc+SettingsLayout.itemH(cat)+18,wd=SettingsLayout.PANE_R-SettingsLayout.PANE_L-12;
             fitted(c,UiText.t("내비 패치 = 순정 내비 앱을 이 차에서 고쳐 업데이트로 설치 · /system 원본은 그대로"),SettingsLayout.PANE_L+6,y,12,wd,MUTED);
             fitted(c,UiText.t("순정에 없는 수정 · 문제 생길 수 있음, 책임은 본인 · 내비·시스템 업데이트 전 [원래대로]"),SettingsLayout.PANE_L+6,y+17,12,wd,MUTED);}
+        if(paneScroll){c.restore();drawScrollHint(c,settingsScroll,SettingsLayout.maxPaneScroll(cat));}
         if(cat==SettingsLayout.DIAG){   // who made it, under the rows: an APK passed on alone carries no README or LICENSE
             float y=SettingsLayout.top(cat,SettingsLayout.count(cat)-1)+SettingsLayout.itemH(cat)+20;
             fitted(c,UiText.t("i30 PD 포팅")+" · sung9155 · github.com/sung9155/i30-pd-dashboard   "+UiText.t("원작")+" · reikop/veloster-n-dashboard",SettingsLayout.PANE_L+6,y,11,SettingsLayout.PANE_R-SettingsLayout.PANE_L-12,MUTED);}
@@ -687,7 +689,7 @@ public final class PitRenderer {
     /** NaviPatchService's detail, each ' · ' piece translated (paths and sizes pass through), cut to fit the row (Latin is narrower). */
     static String naviDetail(String d){StringBuilder b=new StringBuilder();for(String p:d.split(" · ")){if(b.length()>0)b.append(" · ");b.append(UiText.t(p));}
         int max="en".equals(UiText.language())?62:44;return b.length()>max?b.substring(0,max-1)+"…":b.toString();}
-    public static final class NaviView{public int state=1,percent=-1,alpha,version,latest;public String step="",detail="";public boolean busy,error,driving,osd,hud;}
+    public static final class NaviView{public int state=1,percent=-1,alpha,version,latest;public String step="",detail="";public boolean busy,error,driving,osd,hud,mini=true,safety=true;}
     public NaviView navi=new NaviView();
     /** 진단 → 개발자 항목 open (VehicleDash). */
     public boolean devOpen;
@@ -1236,10 +1238,10 @@ public final class PitRenderer {
         c.save();c.translate(x,y);c.rotate(deg);c.scale(size,size);paint.setStyle(Paint.Style.FILL);paint.setColor(T(color));c.drawPath(tbtArrow,paint);c.restore();}
     /** 설정 → 내비 → 길안내 띠 (default on): off, no band and no big view. */
     public static volatile boolean tbtBand=true;
-    /** NaviHud's turn card is on screen (설정 → 내비 → 회전 (HUD)): only over 내 차 and 네온 드라이브 now, the pages with no header. */
+    /** NaviHud's 안내 카드 is on screen (설정 → 내비 → 안내 카드, bottom right on every page since 12-11). */
     public static volatile boolean hudShowing;
     private void drawTbt(Canvas c,Tbt.State s){
-        if(!tbtBand||hudShowing&&!tbtBig){tbtShown=false;tbtBig=false;return;}   // 설정 → 내비 → 회전 (HUD) on: the card stands in for the band
+        if(!tbtBand||hudShowing&&!tbtBig){tbtShown=false;tbtBig=false;return;}   // 설정 → 내비 → 안내 카드 on screen: the card stands in for the band
         if(!s.active)tbtBig=false;
         tbtShown=s.maneuver&&s.metres>0&&s.metres<=NEAR_M||tbtBig&&s.active;if(!tbtShown)return;   // further off: the header chip only
         String dist=Tbt.distance(s.metres),left=(Float.isNaN(s.destKm)?"":Fmt.f("%.1f km",s.destKm))+(s.minutes>=0?" · "+s.minutes+UiText.t("분"):"");

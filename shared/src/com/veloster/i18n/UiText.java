@@ -476,6 +476,7 @@ public final class UiText {
         EN.put("공회전 회전수가 목표보다 낮음","Idle speed lower than target");
         EN.put("공회전 회전수가 목표보다 높음","Idle speed higher than target");
         EN.put("과거 기록","History");
+        EN.put("과속 단속","Speed camera");
         EN.put("과속 차임","Speed chime");
         EN.put("과속카메라 등 내비 알림을 계기판 모양으로 · 패치 필요 · 끄면 순정대로","Speed cameras and other alerts in the dashboard's look · needs the patch · off = factory");
         EN.put("과열","Overheated");
@@ -763,6 +764,7 @@ public final class UiText {
         EN.put("단 = 워프 단계","gear = warp stage");
         EN.put("단선","Open circuit");
         EN.put("단속","Camera");
+        EN.put("단속 카메라","Enforcement camera");
         EN.put("단속 표시 칸","Speed camera slot");
         EN.put("단수","Gear");
         EN.put("단수 중심","Gear centre");
@@ -1510,6 +1512,7 @@ public final class UiText {
         EN.put("신호 계산 오류","Signal calculation error");
         EN.put("신호 낮게 고착","Signal stuck low");
         EN.put("신호 높게 고착","Signal stuck high");
+        EN.put("신호 단속","Red light camera");
         EN.put("신호 무효","Signal invalid");
         EN.put("신호 변화율 낮음","Signal rate of change low");
         EN.put("신호 변화율 높음","Signal rate of change high");
@@ -1548,6 +1551,9 @@ public final class UiText {
         EN.put("아크","Arc");
         EN.put("안내 때 멈추기","Stop for prompts");
         EN.put("안내 때 줄이기","Lower for prompts");
+        EN.put("안내 카드","Guidance card");
+        EN.put("안내 카드에 · 패치 필요","On the card · needs the patch");
+        EN.put("안내 카드에 앞길 모양 · 패치 필요","Road ahead on the card · needs the patch");
         EN.put("안내·통화 양보","Give way to prompts and calls");
         EN.put("안드로이드 기본 · 차에서 무음","Android default · silent in car");
         EN.put("안드로이드 기본앱","Android utilities");
@@ -1558,12 +1564,12 @@ public final class UiText {
         EN.put("알 수 없음","unknown");
         EN.put("알림","Alerts");
         EN.put("알림 (OSD)","Alerts (OSD)");
-        EN.put("알림 · 회전 카드","Alerts · turn card");
+        EN.put("알림 · 안내 카드","Alerts · guidance card");
         EN.put("알림 권한","Notifications");
         EN.put("알림 그대로 동작 · 업데이트로 새 기능","Alerts still work · update for new parts");
         EN.put("알림 바로가기 실패 · 서비스 중지","Notification shortcut failed · service stopped");
         EN.put("알림 채널 · 앞 스피커","Alert channel · front speakers");
-        EN.put("알림(OSD)용 순정 내비 앱 수정 · 회전(HUD)은 패치 없이 동작","Stock navi app change for Alerts (OSD) · Turns (HUD) need no patch");
+        EN.put("알림(OSD)용 순정 내비 앱 수정 · 안내 카드는 패치 없이 동작","Stock navi app change for Alerts (OSD) · the guidance card needs no patch");
         EN.put("알림·회전 카드 · 누르면 바뀜","Alerts and turn card · tap to change");
         EN.put("알림만","Notification only");
         EN.put("알림만 / Notification only","Notification only");
@@ -1578,6 +1584,7 @@ public final class UiText {
         EN.put("앞 왼쪽 공기압","Front-left pressure");
         EN.put("앞 왼쪽 타이어 온도","Front-left tyre temperature");
         EN.put("앞 왼쪽 휠","Front-left wheel");
+        EN.put("앞길 지도","Road map");
         EN.put("앞바퀴","Front wheels");
         EN.put("앞오","FR");
         EN.put("앞왼","FL");
@@ -1744,6 +1751,8 @@ public final class UiText {
         EN.put("연료필터","Fuel filter");
         EN.put("연비","Economy");
         EN.put("연비·연료비","Economy · fuel cost");
+        EN.put("연속 커브 (오른쪽)","Curves ahead (right)");
+        EN.put("연속 커브 (왼쪽)","Curves ahead (left)");
         EN.put("연타 · 5번","Rapid · 5 taps");
         EN.put("연하게","Light");
         EN.put("열기  ›","Open  ›");
@@ -1776,11 +1785,13 @@ public final class UiText {
         EN.put("오른쪽 ","Right ");
         EN.put("오른쪽 갈림길","Keep right");
         EN.put("오른쪽 고가","Overpass right");
+        EN.put("오른쪽 급커브","Sharp curve right");
         EN.put("오른쪽 뒤 바퀴속도 센서 단선·단락","Right rear wheel speed sensor open or short circuit");
         EN.put("오른쪽 뒤 바퀴속도 센서 범위·성능 이상 (간헐)","Right rear wheel speed sensor range/performance (intermittent)");
         EN.put("오른쪽 뒤 바퀴속도 센서 신호 없음·무효","Right rear wheel speed sensor no signal or invalid signal");
         EN.put("오른쪽 뒤 바퀴속도 센서 회로 이상","Right rear wheel speed sensor circuit malfunction");
         EN.put("오른쪽 방향","Bear right");
+        EN.put("오른쪽 아래에 다음 회전 · 차선","Next turn and lanes, bottom right");
         EN.put("오른쪽 앞 바퀴속도 센서 단선·단락","Right front wheel speed sensor open or short circuit");
         EN.put("오른쪽 앞 바퀴속도 센서 범위·성능 이상 (간헐)","Right front wheel speed sensor range/performance (intermittent)");
         EN.put("오른쪽 앞 바퀴속도 센서 신호 없음·무효","Right front wheel speed sensor no signal or invalid signal");
@@ -1788,6 +1799,7 @@ public final class UiText {
         EN.put("오른쪽 지하차도","Underpass right");
         EN.put("오른쪽 진출","Exit right");
         EN.put("오른쪽 출구","Exit right");
+        EN.put("오른쪽 합류","Merge from right");
         EN.put("오른쪽 항목을 눌러","Tap an item on the right");
         EN.put("오른쪽으로 돌아요 · 꽉 잡으세요","Turning right · hold on");
         EN.put("오실로","Scope");
@@ -1817,6 +1829,7 @@ public final class UiText {
         EN.put("왼쪽 ","Left ");
         EN.put("왼쪽 갈림길","Keep left");
         EN.put("왼쪽 고가","Overpass left");
+        EN.put("왼쪽 급커브","Sharp curve left");
         EN.put("왼쪽 뒤 바퀴속도 센서 단선·단락","Left rear wheel speed sensor open or short circuit");
         EN.put("왼쪽 뒤 바퀴속도 센서 범위·성능 이상 (간헐)","Left rear wheel speed sensor range/performance (intermittent)");
         EN.put("왼쪽 뒤 바퀴속도 센서 신호 없음·무효","Left rear wheel speed sensor no signal or invalid signal");
@@ -1829,6 +1842,7 @@ public final class UiText {
         EN.put("왼쪽 지하차도","Underpass left");
         EN.put("왼쪽 진출","Exit left");
         EN.put("왼쪽 출구","Exit left");
+        EN.put("왼쪽 합류","Merge from left");
         EN.put("왼쪽: 보여 줄 값 · 오른쪽 버튼: 그래프 모양","Left: the reading · right button: the graph");
         EN.put("왼쪽에서 글꼴 선택","Pick a font on the left");
         EN.put("왼쪽으로 돌아요 · 꽉 잡으세요","Turning left · hold on");
@@ -1950,6 +1964,7 @@ public final class UiText {
         EN.put("이 헤드유닛용 아님 · i30 PD용 파일 필요","Not for this head unit · get the i30 PD file");
         EN.put("이 화면으로 이동","Go to this screen");
         EN.put("이동","Move");
+        EN.put("이동식 단속","Mobile speed camera");
         EN.put("이름","Name");
         EN.put("이름 바꾸기","Rename");
         EN.put("이름 없는 기기","Unnamed device");
@@ -2172,6 +2187,7 @@ public final class UiText {
         EN.put("제어기가 거부했습니다.","The unit refused.");
         EN.put("제조","Made");
         EN.put("제주","Jeju");
+        EN.put("제한속도 · 카메라","Limits · cameras");
         EN.put("조수석","Passenger");
         EN.put("조수석 문","Passenger door");
         EN.put("조수석용 G·기록","G and records for the passenger");
@@ -2828,7 +2844,6 @@ public final class UiText {
         EN.put("회"," times");
         EN.put("회로 간헐 불량","Circuit intermittent");
         EN.put("회전","Turn");
-        EN.put("회전 (HUD)","Turns (HUD)");
         EN.put("회전교차로","Roundabout");
         EN.put("횡","lat");
         EN.put("횡가속","Lateral G");

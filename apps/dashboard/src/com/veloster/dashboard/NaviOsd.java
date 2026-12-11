@@ -14,6 +14,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import com.veloster.vehicle.NaviSafety;
 import com.veloster.vehicle.OsdArt;
 import com.veloster.vehicle.OsdSkin;
 import com.veloster.vehicle.VehicleDash;
@@ -75,13 +76,82 @@ final class NaviOsd extends View {
         receiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
                 if (ACTION_HIDE.equals(intent.getAction())) { clear(); return; }
-                if (!VehicleDash.naviOsd) return;   // 설정 → 내비 알림 off: the navigation shows its own OSD
-                if (show(intent) && isOrderedBroadcast()) setResultCode(RESULT_HANDLED);
+                boolean handled;
+                if (cameraImage(intent)) handled = VehicleDash.naviOsd ? chipHasCamera() || cameraDuplicate() || showCamera(intent) : cameraDuplicate();
+                else handled = VehicleDash.naviOsd && show(intent);   // 설정 → 내비 알림 off: the navigation shows its own OSD
+                if (handled && isOrderedBroadcast()) setResultCode(RESULT_HANDLED);
             }
         };
         IntentFilter f = new IntentFilter(ACTION_SHOW);
         f.addAction(ACTION_HIDE);
         try { getContext().registerReceiver(receiver, f); } catch (RuntimeException e) { receiver = null; }
+    }
+
+    /**
+     * An image OSD that is most likely the camera announcement (NaviHud.cameraAnnounced: the engine draws camera and
+     * turn OSDs as the same kind of PNG, so it is matched by timing with the patch v2 camera data). A connected PC gets
+     * each one (NaviTrace), to check on a drive that only camera OSDs were taken. Upstream 42616f3.
+     */
+    private boolean cameraImage(Intent in) {
+        if (!"image".equals(in.getStringExtra("kind"))) return false;
+        NaviHud card = NaviHud.current;
+        if (card == null || !card.cameraAnnounced()) return false;
+        byte[] png = null;
+        try { png = in.getByteArrayExtra("image"); } catch (RuntimeException ignored) {}
+        if (NaviTrace.on()) {
+            String name = new java.text.SimpleDateFormat("MMdd-HHmmss-SSS", java.util.Locale.US).format(new java.util.Date());
+            NaviTrace.line(name + " OSD camera priority=" + in.getIntExtra("priority", 0) + " durationMs=" + in.getIntExtra("durationMs", 0) + " png=" + (png == null ? 0 : png.length));
+            NaviTrace.png(name, png);
+        }
+        return true;
+    }
+
+    /** i30 PD: the page's header chip shows a camera now (PitRenderer, from the navigation's log): no banner as well. */
+    private static boolean chipHasCamera() {
+        int screen = VehicleDash.shownScreen();
+        return screen >= 0 && screen != com.veloster.vehicle.ClusterPicker.CAR3D && screen != com.veloster.vehicle.ClusterPicker.NEON_DRIVE
+            && com.veloster.vehicle.PitRenderer.tbtBand && com.veloster.vehicle.SpeedCam.current(SystemClock.elapsedRealtime()).on;
+    }
+
+    /** The camera already on the card (내 차) is not shown twice (neither copy nor OEM OSD). */
+    private static boolean cameraDuplicate() {
+        NaviHud card = NaviHud.current;
+        return card != null && card.cameraShown();
+    }
+
+    /**
+     * 내비 알림 on: the camera banner drawn from the data (OsdArt.cameraBanner) in the image OSD's place, with its time
+     * and touch rules (OsdSlots). False (the OEM image as usual) when it cannot be drawn.
+     */
+    private boolean showCamera(Intent in) {
+        Bitmap b = cameraBanner();
+        if (b == null) return show(in);
+        NaviOsdRequest r = NaviOsdRequest.of("image", null, 0, in.getIntExtra("durationMs", 3000), true);
+        if (r == null) return show(in);
+        slotImage = b;
+        slotCamera = true;
+        slots.put(r, SystemClock.elapsedRealtime());
+        return refresh();
+    }
+
+    /** The image slot holds the camera banner drawn from the data (showCamera), and what it was drawn with. */
+    private boolean slotCamera;
+    private String cameraDrawn;
+
+    private static String cameraNow(NaviSafety s) { return s.cameraText() + "/" + s.shownLimit(); }
+
+    /** The camera banner from the card's latest data (null without a camera ahead). */
+    private Bitmap cameraBanner() {
+        NaviHud card = NaviHud.current;
+        if (card == null) return null;
+        try {
+            NaviSafety s = card.safety();
+            Bitmap b = OsdArt.cameraBanner(s, com.veloster.i18n.UiText.t(s.cameraKind()));
+            cameraDrawn = cameraNow(s);
+            return b;
+        } catch (RuntimeException | OutOfMemoryError e) {
+            return null;
+        }
     }
 
     /** Away: the navigation shows its own OSDs again. */
@@ -105,7 +175,7 @@ final class NaviOsd extends View {
             try { b = BitmapFactory.decodeByteArray(png, 0, png.length); } catch (RuntimeException | OutOfMemoryError e) { b = null; }
             if (b == null) return false;
         }
-        if (r.image) slotImage = b;
+        if (r.image) { slotImage = b; slotCamera = false; }
         slots.put(r, SystemClock.elapsedRealtime());
         return refresh();
     }
@@ -134,6 +204,7 @@ final class NaviOsd extends View {
     void clear() {
         slots.clear();
         slotImage = null;
+        slotCamera = false;
         shown = OsdSlots.NONE;
         removeCallbacks(expire);
         removeCallbacks(watch);
@@ -165,7 +236,12 @@ final class NaviOsd extends View {
         public void run() {
             if (request == null) return;
             if (!VehicleDash.naviOsd) { clear(); return; }
-            if (OsdArt.skinNow().key() != artKey) render();
+            NaviHud card = NaviHud.current;
+            if (slotCamera && shown == OsdSlots.IMAGE && card != null && !cameraNow(card.safety()).equals(cameraDrawn)) {   // the distance counts down
+                Bitmap b = cameraBanner();
+                if (b != null) { slotImage = image = b; render(); }
+            }
+            else if (OsdArt.skinNow().key() != artKey) render();
             else if (drawnAlpha != VehicleDash.naviAlphaValue()) invalidate();
             ViewGroup parent = (ViewGroup) getParent();
             if (parent != null && parent.getChildAt(parent.getChildCount() - 1) != NaviOsd.this) bringToFront();
