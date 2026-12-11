@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1211g] 2026-12-11
+폰 HUD로 내비 안내 보내기: 회전 · 거리 · 남은 거리 | Navi guidance to the phone HUD: turn, distance, left
+단속 카메라 제한속도 · 거리도 함께 | Speed camera limit and distance too
+계기판 화면이 안 보여도 안내 읽기 | Guidance read without the dashboard on screen
+
 [car test-1211f] 2026-12-11
 냉간 RPM 선: 아날로그 · 퍼포먼스 · 레트로 · 랠리 | Cold rpm line: analog, performance, retro, rally
 신스웨이브 · 야간 · 서킷 · 80년대 · HUD | Synthwave, night, circuit, 80s, HUD
@@ -227,6 +232,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.82] 2026-12-11
+HUD 주행 · 크루징에 내비 안내 줄: 화살표 · 거리 · 회전 | Navi row on HUD screens: arrow, distance, turn
+단속 카메라 제한속도 표지 · 거리 · 구간 평균 | Speed camera limit sign, distance, section average
+제한속도 넘으면 속도 빨강, 없으면 속도 차임 기준 | Speed red over the limit, else over the chime
+안내 없으면 원래 화면 그대로 | No guidance: the screen as before
 
 [phone 0.81] 2026-12-11
 냉간 RPM 선: RPM 다이얼 · HUD 주행 · 텔레메트리 · 게이지 | Cold rpm line: rpm dial, HUD Drive, telemetry, gauges

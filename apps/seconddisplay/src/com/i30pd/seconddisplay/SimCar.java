@@ -35,6 +35,8 @@ final class SimCar {
     static String app="v1.29.5";static long built;
     /** Its newest 업데이트 내역 (--es simnews test-1210m: the update card lists the kept build's above it). */
     static String news;
+    /** A {"navi"} line the car sends (--es simnav '{"navi":1,"t":"우회전",..}': the HUD pages' guidance row, CarOutlet.naviLine). */
+    static volatile String navi;
     /** The car's language setting (--es simlang ko|en; captures in either language whatever the emulator's). */
     static String lang="auto";
     static void app(String s){if(s==null)return;int i=s.indexOf('@');app=i<0?s:s.substring(0,i);try{built=i<0?0:Long.parseLong(s.substring(i+1));}catch(NumberFormatException e){built=0;}}
@@ -102,13 +104,14 @@ final class SimCar {
         send(out,CarOutlet.hello());send(out,DemoDrive.labels());
         Map<String,Object> sent=cfg();send(out,CarOutlet.cfgLine(sent,null));int cs=cfgSeq;
         send(out,com.veloster.vehicle.BtUpdate.status());   // 차 업데이트: the build and a transfer's state, as CarOutlet.stream sends it
-        long t0=System.currentTimeMillis(),lastState=0,lastHb=0,lastMaint=0;String lastMaintLine=null;int n=0;
+        long t0=System.currentTimeMillis(),lastState=0,lastHb=0,lastMaint=0;String lastMaintLine=null,sentNav=null;int n=0;
         java.util.Random rnd=new java.util.Random(7);
         while(true){
             String m=mode;long now=System.currentTimeMillis();
             if(m.equals("drop")&&now-t0>20000){android.util.Log.i("SimCar","drop");return;}
             if(m.equals("off"))return;
             taxi.presses();
+            {String nv=navi;if(nv!=null&&!nv.equals(sentNav)){sentNav=nv;send(out,nv);}}
             for(String l;(l=cmds.poll())!=null;){String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(l.contains("\"edit\""))android.util.Log.i("SimCar","edit "+(l.length()>300?l.substring(0,300)+"…":l)+" -> "+a);if(a!=null)send(out,a);}
             for(String a:RemoteEdits.tick(CAR))send(out,a);
             for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);   // 차 업데이트: the car's later answers (checked, refused)

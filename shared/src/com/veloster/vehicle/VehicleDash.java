@@ -1164,8 +1164,10 @@ public final class VehicleDash extends View implements Runnable {
     static void naviOut(long now){
         if(now-naviAt<500&&now>=naviAt)return;naviAt=now;
         boolean any=CarOutlet.clients.get()>0;TbtReader.hold(TbtReader.OUTLET,any);
-        if(any)CarOutlet.navi(CarOutlet.naviLine(Tbt.current(now),SpeedCam.current(now)));
+        if(!any)return;String l=CarOutlet.naviLine(Tbt.current(now),SpeedCam.current(now));CarOutlet.navi(l);
+        boolean on=!l.equals(CarOutlet.NAVI_NONE);if(on!=naviOn){naviOn=on;android.util.Log.i("VehicleDash","NAVI out "+(on?"on: "+l:"off"));}   // 실차: guidance began / ended for the phone
     }
+    private static boolean naviOn;
     private static int taxiStatus=-1;private static long taxiAt;
     /** The outlet's taxi meter: the phone's presses (a tap on the 운행 button or the receipt), then the meter's line, at once
      *  when 운행·종료 changed and at most once a second otherwise (CarOutlet.taxi). Main thread, like the screen's taps. */
