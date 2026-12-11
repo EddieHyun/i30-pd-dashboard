@@ -18,7 +18,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if ch:
             d, assets = os.path.join(root, ch), []
             for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-                if n.endswith('.zip'):
+                if n.endswith(('.zip', '.apk')):   # .apk: the installers check a downloaded APK's sha256 (run.sh 3b)
                     b = open(os.path.join(d, n), 'rb').read()
                     dig = '0' * 64 if os.path.exists(os.path.join(d, n + '.bad')) else hashlib.sha256(b).hexdigest()
                     assets.append({'name': n, 'size': len(b), 'digest': 'sha256:' + dig,

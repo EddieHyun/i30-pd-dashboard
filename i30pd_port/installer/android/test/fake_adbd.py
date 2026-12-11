@@ -98,6 +98,7 @@ def session(s, no):
                     failed_once = True; out = 'Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]'
                 else: out = '\tpkg: %s\r\nSuccess' % p; installed[PKG(p)] = files[p]
             elif c.startswith('pm uninstall '): out = 'Success'; installed.pop(c[13:], None)
+            elif c == 'pm path com.android.systemui': out = 'package:/data/app/com.android.systemui-1.apk' if no == 3 else 'package:/system/app/HKMC_SystemUI.apk'   # 3: 시동 안내 1초 left on
             elif c == 'pm path com.mnsoft.navi': out = 'package:/data/app/com.mnsoft.navi-1.apk' if no == 11 else 'package:/system/app/HKMC_Navi_ExSL.apk'
             elif c.startswith('pm path '): out = 'package:/data/app/%s-1.apk' % c[8:] if c[8:] in installed else ''
             elif c.startswith('dumpsys package '):

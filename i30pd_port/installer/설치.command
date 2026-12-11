@@ -595,6 +595,11 @@ for apk in $([ -z "$NO_APPS" ] && echo $APKS); do
 인터넷 연결을 확인한 뒤 다시 실행하세요. 인터넷이 안 되는 곳이라면, 다른 곳에서 다운로드한 APK 두 개를 $([ "$TOP" = "$ROOT" ] && echo "$ME" || echo "'i30 PD 설치'") 옆에 두고 실행하면 됩니다." 2
   # APK(=ZIP)는 'PK'로 시작. 404 안내문 등이 저장된 경우를 거른다.
   [ "$(head -c 2 "$LOGDIR/$apk")" = 'PK' ] || die "다운로드한 파일이 APK가 아닙니다($apk): $APK_BASE/$apk" 2
+  # 받은 APK의 SHA-256을 그 채널 릴리스 정보(digest)와 비교해 다르면 멈춘다(owner 12-12). 정보를 못 받거나 digest가 없으면 건너뛴다.
+  if [ -z "${RELJ+x}" ]; then RELJ="$LOGDIR/apk_release.json"; case "$APK_BASE" in */download/test) w=tags/test ;; *) w=latest ;; esac
+    curl -fsS --max-time 15 -H 'User-Agent: i30pd-installer' -o "$RELJ" "$API/$w" 2>>"$LOG" || { RELJ=''; warn '릴리스 정보를 못 받아 SHA-256 확인은 건너뜁니다.'; }; fi
+  dig=''; [ -n "$RELJ" ] && dig="$(asset_meta "$RELJ" "$apk" | cut -d' ' -f2)"
+  case "$dig" in sha256:*) [ "$dig" = "sha256:$(sha_ "$LOGDIR/$apk")" ] || { rm -f "$LOGDIR/$apk"; die "다운로드한 파일이 릴리스 정보(SHA-256)와 다릅니다($apk). 설치하지 않았습니다. 잠시 뒤 다시 하세요." 2; } ;; esac
   note "$apk: 다운로드 완료 ($(( $(wc -c < "$LOGDIR/$apk") / 1024 )) KB)"
 done
 
@@ -715,6 +720,13 @@ if [ -n "$DIAG" ]; then
     done
     echo; echo "[기록: $TAGS]"
     "$ADB" -s "$SERIAL" shell logcat -d -v time -s $TAGS 2>&1 | tr -d '\r' | tail -3000   # 설치기 기록에는 안 남긴다(아래에 그 기록을 붙임)
+    # 두 앱의 오류 기록(ErrorLog: 예외 종류·코드 위치만, files/diagnostics): 디버그 빌드라 run-as로 읽기만 한다(휴대폰 설치기와 같음, owner 12-12)
+    echo; echo '[앱 오류 기록]'
+    for apk in $APKS; do for f in errors.previous.log errors.log; do
+      o="$(adb_ -s "$SERIAL" shell run-as "$(pkg_of $apk)" cat "files/diagnostics/$f" | tr -d '\r')"
+      case "$o" in ''|*'No such file'*) echo "$(name_of $apk) $f: 없음" ;; VN-ERROR*) echo "$(name_of $apk) $f:"; printf '%s\n' "$o" | tail -400 ;;
+        *) echo "$(name_of $apk) $f: 읽지 못함 ($(printf '%s\n' "$o" | head -1))" ;; esac
+    done; done
     echo; echo '[이 PC 설치기 기록]'; cat "$LOG"
   } | mask > "$out"
   ok "만든 파일: $out"
@@ -956,6 +968,9 @@ $OUT" 1
     fi
   fi
   res="$OUT"; adb_wait 15 '정리' -s "$SERIAL" shell rm -f "$remote" >/dev/null
+  printf '%s' "$res" | grep -q VERSION_DOWNGRADE && die "$name 설치 실패:
+$res
+정식으로 돌아가려면 [삭제] 뒤 설치" 1   # 테스트 → 정식: 내 앱 versionCode가 내려감(-d는 실차 확인 뒤, owner 12-12)
   printf '%s' "$res" | grep -q Success && ok "$name 설치 완료" || die "$name 설치 실패:
 $res" 1
 done

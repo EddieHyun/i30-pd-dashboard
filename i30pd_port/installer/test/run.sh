@@ -45,6 +45,11 @@ grep -q 'shell am broadcast -f 32 -n com.veloster.dashboard/.BootReceiver -a com
 grep -q 'shell ls -l .*data/local/tmp/dashboard-i30pd-platform.apk' $F/calls.log && [ "$(grep -c '#] 100%' $F/out.txt)" -ge 4 ] || fail "1 progress bars (2 downloads, 2 pushes at 100 %)"
 run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && ! grep -q 'pm install' $F/calls.log && [ "$(grep -c '건너뜀' $F/out.txt)" = 2 ] || fail "2 same install skipped"
 apks; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] && [ "$(grep -c 'pm install' $F/calls.log)" = 2 ] || fail "3 new release installs"
+# a downloaded APK whose sha256 is not the release's (its digest) stops before the car (owner 12-12); the release's own goes on
+cp "$SRV"/*.apk "$R/stable/"; touch "$R/stable/dashboard-i30pd-platform.apk.bad"
+run "${A[@]}"; [ "$(cat $F/rc)" != 0 ] && grep -q 'SHA-256' $F/out.txt && ! grep -q 'pm install' $F/calls.log || fail "3b an APK that is not the release's stops"
+rm -f "$R/stable/dashboard-i30pd-platform.apk.bad"; run "${A[@]}"; [ "$(cat $F/rc)" = 0 ] || fail "3c the release's own APKs go on"
+rm -f "$R/stable/"*.apk
 # 앱 띄우기 (-Launch / --launch): the installed app's start activity only, nothing installed or removed
 if [ $WHO = win ]; then run -Launch dash; else run --launch dash; fi
 [ "$(cat $F/rc)" = 0 ] && grep -q 'shell am start -n com.veloster.dashboard/.DashboardActivity' $F/calls.log && ! grep -qE 'pm install|uninstall|push|service call' $F/calls.log   && grep -q '계기판 열림' $F/out.txt && grep -q "아이콘 다시: '내 앱'" $F/out.txt || fail "L1 launch the dashboard"
@@ -55,6 +60,7 @@ D="$(python -X utf8 "$F/madepath.py" "$F/out.txt")"; [ $WHO = win ] && D="$(cygp
 grep -q 'persist.sys.key.custom: com.veloster.carplayhub.STAR_KEY' "$D" && grep -q 'versionName=1.9' "$D" && grep -q 'draw avg' "$D" && grep -q '이 PC 설치기 기록' "$D" || fail "4 diag content"
 ! grep -qE '00:1A:7D|1234-5678|9876-5432|kim@example|FAKE123' "$D" && ! grep -qF "$([ $WHO = win ] && cygpath -w "$USERPROFILE" || echo "$F/home")" "$D" && grep -q '<MAC>' "$D" && grep -q '<전화번호>' "$D" && grep -q '<메일>' "$D" && grep -q '<기기번호>' "$D" || { cp "$D" "$F/diag_$WHO.txt"; fail "4 diag masking"; }
 [ "$(grep -c 'draw avg' "$D")" -le 1500 ] || fail "4 log capped"
+grep -q '^\[앱 오류 기록\]' "$D" && grep -q 'VN-ERROR 1 1794880000000 rear_view' "$D" && grep -q 'errors.previous.log: 없음' "$D" && grep -q '읽지 못함 (run-as: Package' "$D" || { cp "$D" "$F/diag_$WHO.txt"; fail "4 diag has the apps' error records (run-as, read only)"; }
 cp "$D" "$F/diag_$WHO.txt"; rm -f "$D"
 if [ $WHO = win ]; then FAKE_NAVI=patched run -Uninstall; else FAKE_NAVI=patched run --uninstall; fi   # 내비 패치 still on: stops before anything is removed
 [ "$(cat $F/rc)" != 0 ] && grep -q '내비 → 원래대로' $F/out.txt && ! grep -qE '삭제 완료|순정 상태' $F/out.txt && grep -q 'pm path com.mnsoft.navi' $F/calls.log || fail "5 uninstall with the navi patch on: says what to do first"

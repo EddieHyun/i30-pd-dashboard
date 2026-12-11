@@ -649,6 +649,21 @@ Note "adb: $script:adbExe" DarkGray
 Log ("환경: Windows $([Environment]::OSVersion.Version) / PowerShell $($PSVersionTable.PSVersion) / " + ((& $script:adbExe version 2>&1 | Select-Object -First 1) -join ''))
 
 # --- APK 준비 (폴더에 있으면 쓰고, 없으면 공개 레포에서 받기) -----------------
+# 받은 APK의 SHA-256을 그 채널 릴리스 정보(digest)와 비교해 다르면 멈춘다(owner 12-12). 정보를 못 받거나 digest가 없으면 건너뛴다.
+$script:RelAssets = $null
+function RelDigest([string]$name){
+  if($null -eq $script:RelAssets){
+    $w = $(if($ApkBase -match '/download/test$'){ 'tags/test' } else { 'latest' })
+    try {
+      try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}
+      $r = Invoke-WebRequest -Uri "$Api/$w" -UseBasicParsing -TimeoutSec 15 -Headers @{ 'User-Agent' = 'i30pd-installer' } -ErrorAction Stop
+      $script:RelAssets = @(([Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json).assets)
+    } catch { Note '릴리스 정보를 못 받아 SHA-256 확인은 건너뜁니다.' Yellow; $script:RelAssets = @() }
+  }
+  $a = @($script:RelAssets | Where-Object { $_.name -eq $name })[0]
+  if($a -and "$($a.digest)" -match '^sha256:[0-9a-f]{64}$'){ return "$($a.digest)".Substring(7) }
+  return $null
+}
 $NoApps = $Uninstall -or $Diag -or $BootFast -or $BootFastRemove -or $Launch   # these modes install no app
 if(-not $NoApps){ Head '0) 앱 파일 준비' }
 foreach($app in $(if($NoApps){ @() } else { $Apps })){
@@ -667,6 +682,9 @@ foreach($app in $(if($NoApps){ @() } else { $Apps })){
   # APK(=ZIP)는 'PK'(0x50 0x4B)로 시작. 404 안내문 등이 저장된 경우를 거른다.
   $fs=[IO.File]::OpenRead($dst); $magic=New-Object byte[] 2; [void]$fs.Read($magic,0,2); $fs.Close()
   if($magic[0] -ne 0x50 -or $magic[1] -ne 0x4B){ Die "다운로드한 파일이 APK가 아닙니다($($app.apk)). 공개 여부/URL 확인: $url" 2 }
+  $want = RelDigest $app.apk
+  if($want -and (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash.ToLower() -ne $want){
+    Remove-Item -Force -LiteralPath $dst; Die "다운로드한 파일이 릴리스 정보(SHA-256)와 다릅니다($($app.apk)). 설치하지 않았습니다. 잠시 뒤 다시 하세요." 2 }
   $app | Add-Member -NotePropertyName path -NotePropertyValue $dst -Force
   Note ("$($app.apk): 다운로드 완료 ({0} KB)" -f [math]::Round((Get-Item $dst).Length/1KB)) DarkGray
 }
@@ -830,6 +848,14 @@ if($Diag){
   $tags = @('VehicleDash:V','VNCarPlayHub:V','VNQuickEntry:V','NDashboard:V','DtcDialog:V','VNDiag:V','AndroidRuntime:E','PackageManager:I')
   $lc = & $script:adbExe -s $serial shell logcat -d -v time -s @tags 2>&1 | Out-String   # 설치기 기록에는 안 남긴다(아래에 그 기록을 붙임)
   [void]$sb.AppendLine().AppendLine("[기록: $($tags -join ' ')]").AppendLine(((($lc -split "`r?`n") | Select-Object -Last 3000) -join "`r`n"))
+  # 두 앱의 오류 기록(ErrorLog: 예외 종류·코드 위치만, files/diagnostics): 디버그 빌드라 run-as로 읽기만 한다(휴대폰 설치기와 같음, owner 12-12)
+  [void]$sb.AppendLine().AppendLine('[앱 오류 기록]')
+  foreach($app in $Apps){ foreach($f in 'errors.previous.log','errors.log'){
+    $o = ((Adb '-s' $serial 'shell' 'run-as' $app.pkg 'cat' "files/diagnostics/$f") -replace "`r",'').Trim()
+    if(-not $o -or $o -match 'No such file'){ [void]$sb.AppendLine("$($app.name) ${f}: 없음") }
+    elseif(-not $o.StartsWith('VN-ERROR')){ [void]$sb.AppendLine("$($app.name) ${f}: 읽지 못함 ($(($o -split "`n")[0]))") }
+    else { [void]$sb.AppendLine("$($app.name) ${f}:").AppendLine(((($o -split "`n") | Select-Object -Last 400) -join "`r`n")) }
+  } }
   [void]$sb.AppendLine().AppendLine('[이 PC 설치기 기록]').Append((Get-Content -Raw -LiteralPath $Log -Encoding UTF8))
   $desk = [Environment]::GetFolderPath('Desktop'); if(-not $desk -or -not (Test-Path $desk)){ $desk = $LogDir }
   $out = Join-Path $desk ("i30pd_진단기록_{0}.txt" -f (Get-Date -Format yyyyMMdd_HHmmss))
@@ -1066,6 +1092,7 @@ foreach($app in $Apps){
   }
   AdbWait 15 '정리' @('-s',$serial,'shell','rm','-f',$remote) | Out-Null
   if($o -match 'Success'){ Note "$($app.name) 설치 완료" Green }
+  elseif($o -match 'VERSION_DOWNGRADE'){ Die "$($app.name) 설치 실패:`n$($o.Trim())`n정식으로 돌아가려면 [삭제] 뒤 설치" 1 }   # 테스트 → 정식: 내 앱 versionCode가 내려감(-d는 실차 확인 뒤, owner 12-12)
   else { Die "$($app.name) 설치 실패:`n$($o.Trim())" 1 }
 }
 Note "지금 차에 설치된 버전: $(Versions)" Green

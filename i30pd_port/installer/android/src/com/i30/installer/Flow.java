@@ -105,6 +105,9 @@ final class Flow {
     }
     /** No USB host (2026-12-11 report: OnePlus 8 Pro went through Factory Test to "USB devices: none"): said before anything else.
      *  ponytail: [그래도 시도] kept (ask, default stays a stop) for a ROM that declares the feature wrong; the report shows the answer. */
+    /** pm install -r refuses a lower versionCode (test → 정식, when the test 내 앱 went up first): what to do (owner 12-12; -d after a car check). */
+    static final String DOWNGRADE = "정식으로 돌아가려면 [삭제] 뒤 설치";
+    static final String SYSUI = "com.android.systemui", SYSUI_LEFT = "시동 안내 화면 1초 패치가 남아 있습니다. PC 설치기 5번(시동 안내 화면 원래대로)으로 되돌리세요.";
     static final String NO_HOST = "USB 호스트(OTG) 미지원 폰 · 그래도 시도?", NO_HOST_STOP = "USB 호스트(OTG) 미지원 · PC 설치기 또는 다른 폰";
     /** want: the chosen release's title for the "설치할 버전" line, or null. */
     static File run(String base, String want, Mode mode, File dir, Car car, Ui ui) throws Exception {
@@ -113,7 +116,8 @@ final class Flow {
         File fonts = null;
         if (mode == Mode.INSTALL) {
             ui.say("■ 앱 파일 다운로드");
-            for (int i = 0; i < APPS.length; i++) apk[i] = fetch(base, APPS[i][0], dir, ui);
+            String rel = releaseJson(base.endsWith("/download/test"), ui);
+            for (int i = 0; i < APPS.length; i++) apk[i] = fetch(base, APPS[i][0], dir, ui, rel);
             if (ui.ask(FONT_ASK)) fonts = fontPack(base.endsWith("/download/test"), dir, ui);
         }
 
@@ -158,7 +162,11 @@ final class Flow {
                         throw new Stop(app[2] + " 삭제 실패 (앱이 아직 차에 있습니다):\n" + o.trim());
                     ui.say(app[2] + ": 설치돼 있지 않음");
                 }
-                ui.say("\n삭제 완료. 순정 상태로 돌아갔습니다.");
+                // 시동 안내 1초 (SystemUI under /data/app) is the PC installer's (4번 / 5번): this one only says so (owner 12-12)
+                if (adb.shell("pm path " + SYSUI, 30_000).contains("package:/data/app/")) {
+                    ui.say("\n" + SYSUI_LEFT);
+                    ui.say("앱 삭제 완료. 시동 안내 화면 1초만 남아 있습니다.");
+                } else ui.say("\n삭제 완료. 순정 상태로 돌아갔습니다.");
             } else {
                 ui.say("\n■ 앱 설치");
                 for (int i = 0; i < APPS.length; i++) install(adb, APPS[i], apk[i], ui);
@@ -296,7 +304,7 @@ final class Flow {
             }
         }
         adb.shell("rm -f " + remote, 15_000);
-        if (!o.contains("Success")) throw new Stop(app[2] + " 설치 실패:\n" + o.trim() + (o.contains("INSUFFICIENT_STORAGE") ? "\n" + NO_SPACE : ""));
+        if (!o.contains("Success")) throw new Stop(app[2] + " 설치 실패:\n" + o.trim() + (o.contains("INSUFFICIENT_STORAGE") ? "\n" + NO_SPACE : o.contains("VERSION_DOWNGRADE") ? "\n" + DOWNGRADE : ""));
         ui.say(app[2] + " 설치 완료");
     }
 
@@ -379,7 +387,22 @@ final class Flow {
     private static String prop(Adb adb, String k) throws IOException { return adb.shell("getprop " + k, 15_000).trim(); }
 
     /** Downloads into a per-channel folder and keeps the file, so a weak signal in the car can fall back to it. */
-    private static File fetch(String base, String name, File dir, Ui ui) throws Exception {
+    /** The channel's release information for the APKs' sha256 (owner 12-12), or null when it cannot be read: then the check is
+     *  skipped (said), the download still goes on. */
+    static String releaseJson(boolean test, Ui ui) {
+        try { return get(api() + (test ? "tags/test" : "latest"), 15_000); }
+        catch (IOException e) { ui.say("릴리스 정보를 못 받아 SHA-256 확인은 건너뜁니다"); return null; }
+    }
+    /** An asset's sha256 in the release information (GitHub's "digest"), or null when it has none: only before the next asset's
+     *  "name" (an asset with no digest must not take the next one's). */
+    static String digestOf(String json, String name) {
+        int at = json == null ? -1 : json.indexOf("\"" + name + "\"");
+        int next = at < 0 ? -1 : json.indexOf("\"name\"", at + name.length() + 2), k = at < 0 ? -1 : json.indexOf("\"digest\"", at);
+        String d = k < 0 || next >= 0 && k > next ? null : field(json, "digest", at);
+        return d != null && d.matches("sha256:[0-9a-f]{64}") ? d.substring(7) : null;
+    }
+    static final String DIGEST_STOP = "다운로드한 파일이 릴리스 정보(SHA-256)와 다릅니다. 설치하지 않았습니다. 잠시 뒤 다시 하세요.";
+    private static File fetch(String base, String name, File dir, Ui ui, String rel) throws Exception {
         File cache = new File(dir, base.endsWith("/test") ? "test" : "stable");
         if (!cache.isDirectory() && !cache.mkdirs()) throw new IOException("저장 폴더를 만들지 못했습니다");
         File dst = new File(cache, name), part = new File(cache, name + ".part");
@@ -392,6 +415,11 @@ final class Flow {
                 throw e;
             ui.say(name + ": 이전에 다운로드한 파일을 씁니다");
             return dst;
+        }
+        String want = digestOf(rel, name);   // a fresh download only: a kept file was checked when it came, and may be an older release's
+        if (want != null && !sha256(part).equals(want)) {
+            if (!part.delete()) part.deleteOnExit();
+            throw new Stop(name + ": " + DIGEST_STOP);
         }
         Files.move(part.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING);
         return dst;
