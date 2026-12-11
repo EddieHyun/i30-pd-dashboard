@@ -91,6 +91,8 @@ final class MusicCluster extends ClusterKit {
     }
     private void edge(Canvas c){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(LINE));c.drawRect(AL+.5f,TOP+.5f,AR-.5f,TOP+CV-.5f,p);p.setStyle(Paint.Style.FILL);}
     private Bitmap coverOf,scaled;
+    /** Off this screen (PitRenderer.trim): the scaled cover goes (ENGINE_UI_RULES 3-3); never the art itself (scaled may be it). */
+    @Override void trim(){super.trim();if(scaled!=null&&scaled!=coverOf&&!scaled.isRecycled())scaled.recycle();scaled=null;coverOf=null;}
     private final Paint bmp=new Paint(Paint.FILTER_BITMAP_FLAG);
     private void blitAt(Canvas c,Bitmap b,float x,float y){c.drawBitmap(b,x,y,bmp);}
 
