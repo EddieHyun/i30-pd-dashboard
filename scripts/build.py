@@ -101,8 +101,7 @@ def main():
     # sources reach (PitRenderer, FloatPanel and what they use), so the head unit's services never enter the phone's dex.
     # 네온 드라이브 too (apps/neondrive: its renderer and model, PhoneNeon), not its view.
     # 내 차's 3D view too (apps/dashboard/src/com/veloster/car3d, PhoneCar reaches CarView and its renderer only).
-    # QR로 가져오기 (QrScan): ZXing's QR reading part (third_party/zxing, Apache 2.0), reached the same way.
-    found = ["-sourcepath", os.pathsep.join((str(shared), str(ROOT / "apps/neondrive/src"), str(ROOT / "apps/dashboard/src"), str(ROOT / "third_party/zxing/src")))] if args.app == "seconddisplay" else []
+    found = ["-sourcepath", os.pathsep.join((str(shared), str(ROOT / "apps/neondrive/src"), str(ROOT / "apps/dashboard/src")))] if args.app == "seconddisplay" else []
     run("javac", [javac, "-encoding", "UTF-8", "-source", "7", "-target", "7",
                   "-classpath", classpath, *found, "-d", classes, "@" + str(listing)])
     # Only app classes enter D8; compile-only OEM declarations never enter the APK.

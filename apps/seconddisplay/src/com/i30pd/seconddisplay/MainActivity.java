@@ -139,7 +139,7 @@ public final class MainActivity extends Activity {
         String r=in.getStringExtra("replay");
         if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
             replay(f,in.getFloatExtra("speed",1));replayPaused=in.getBooleanExtra("paused",false);}   // --ez paused true: 재생 바 shown, paused (the previews)
-        feed(in);shots(in);open(in);carKeep(in);viewshot(in);viewLink(in);
+        feed(in);shots(in);open(in);carKeep(in);viewshot(in);
         updateIntent(in);tripIntent(in);checkUpdate(false,true);
         askStart();whatsNew(in);
         if(crashed==1)board.postDelayed(new Runnable(){public void run(){if(isFinishing())return;
@@ -236,13 +236,13 @@ public final class MainActivity extends Activity {
             finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
             Log.i(TAG,"viewshot done");}},after>0?after*1000L:2500);
     }
-    /** --es open theme | cartheme (테마 고르기, --es themepick ID) | edits | settings | settings:N (that group) | menu | send (차로 보내기) | share (올리기) | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo (--ez paused, --ei seek S: 재생 바 held at S s) | dyno (휠 다이노) | dynoscan (its 기록에서 찾기) | sound | tile | maint:oil (the test path's way into the edit screens). */
+    /** --es open theme | cartheme (테마 고르기, --es themepick ID) | edits | settings | settings:N (that group) | menu | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo (--ez paused, --ei seek S: 재생 바 held at S s) | dyno (휠 다이노) | dynoscan (its 기록에서 찾기) | sound | tile | maint:oil (the test path's way into the edit screens). */
     private void open(final Intent in){
         final String o=in.getStringExtra("open");if(o==null)return;
         ThemePick.test=in.getStringExtra("themepick");   // --es themepick ID: that theme tapped in the preview (theme, cartheme)
         board.postDelayed(new Runnable(){public void run(){
             if(o.equals("theme"))phoneTheme();else if(o.equals("cartheme")){settings(SettingsScreen.CAR);carSheet.edit("theme");}else
-            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("dyno"))dyno();else if(o.equals("dynoscan"))dynoScan();else if(o.equals("send"))sendLayout();else if(o.equals("share"))shareLayout();else if(o.equals("pages"))pagesMenu();else if(o.equals("browse"))browse();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo")){demo();replayPaused=in.getBooleanExtra("paused",false);if(in.hasExtra("seek"))replaySeek.set(in.getIntExtra("seek",0)*1000L);}else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("dyno"))dyno();else if(o.equals("dynoscan"))dynoScan();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo")){demo();replayPaused=in.getBooleanExtra("paused",false);if(in.hasExtra("seek"))replaySeek.set(in.getIntExtra("seek",0)*1000L);}else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es carkeep a.zip,b.zip: files/NAME kept as if the phone had fetched them (설정 → 업데이트's list), the last one the
@@ -270,7 +270,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
         String r=in.getStringExtra("replay");if(r!=null){replay(new File(recDir,r),in.getFloatExtra("speed",1));replayPaused=in.getBooleanExtra("paused",false);}
         board.nightSet=false;applyScreen();
-        feed(in);shots(in);open(in);carKeep(in);viewshot(in);viewLink(in);
+        feed(in);shots(in);open(in);carKeep(in);viewshot(in);
         updateIntent(in);tripIntent(in);
     }
     /** --es local name: the test path's sender on a local socket instead of Bluetooth (on the PC: adb reverse
@@ -666,9 +666,7 @@ public final class MainActivity extends Activity {
     void menu(){
         final Pages.Page p=current();
         final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
-        if(p.type==Pages.FREE){items.add("칸 편집");acts.add(new Runnable(){public void run(){board.editing=true;}});   // pages: the top bar's ☷ (Board.listOpen)
-            items.add("차로 보내기");acts.add(new Runnable(){public void run(){sendLayout();}});   // 커스텀 화면 (owner 12-11)
-            items.add("올리기");acts.add(new Runnable(){public void run(){shareLayout();}});}   // 커스텀 화면 올리기 (owner 12-11)
+        if(p.type==Pages.FREE){items.add("칸 편집");acts.add(new Runnable(){public void run(){board.editing=true;}});}   // pages: the top bar's ☷ (Board.listOpen)
         items.add("## HUD 모드");acts.add(null);   // owner 12-11: one tap from ⚙, the flip with it (was 설정 → 화면 · 밤); off: hold the screen
         for(final String f:new String[]{"x","y"}){items.add(f.equals("x")?"켜기 · 좌우 반전":"켜기 · 상하 반전");
             acts.add(new Runnable(){public void run(){prefs.edit().putBoolean("hud",true).putString("hud_flip",f).apply();settingsChanged();}});}
@@ -753,36 +751,6 @@ public final class MainActivity extends Activity {
         dlg("차에 복원").setMessage(com.veloster.vehicle.PhoneText.tr("이 백업으로 차 설정 복원 · 정차 시 적용 · 앱 다시 시작")+"\n"+BackupStore.when(f))
             .setPositiveButton("복원",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 edits.restore(j,System.currentTimeMillis(),"설정 복원");saveEdits();if(link!=null)sendEdits();toast(link!=null?"전송됨 · 정차 시 적용":"연결 시 전송");if(screen!=null)screen.refresh();}})
-            .setNegativeButton("취소",null).show();
-    }
-    /** 커스텀 화면 (owner 12-11): this 칸 배치 page as the car's screen 35, copied when sent (not kept in step), through the car's
-     *  settings line (RemoteEdits, at 0 km/h). The landscape set's placement: the car's 12 x 6 grid. Checked here as the car will. */
-    void sendLayout(){
-        int i=page();if(peek!=null||i<0||i>=pages.land.size())return;
-        final String json=Pages.carLayout(pages.land.get(i));final com.veloster.vehicle.CustomLayout l;int graphs=Pages.graphs(pages.land.get(i));
-        try{l=com.veloster.vehicle.CustomLayout.parse(json);}
-        catch(IllegalArgumentException e){toast(com.veloster.vehicle.PhoneText.tr("보낼 수 없음")+" · "+com.veloster.vehicle.PhoneText.tr(e.getMessage()));return;}
-        String m=com.veloster.vehicle.PhoneText.tr("가로 배치 그대로 · 차 화면 목록의 커스텀 화면")+"\n"+com.veloster.vehicle.PhoneText.tr("정차 시 적용");
-        if(graphs>0)m+="\n"+com.veloster.vehicle.PhoneText.tr("그래프 칸 제외")+" · "+graphs;   // owner 12-11: left out, not "—" on the car
-        if(l.unknown>0)m+="\n"+com.veloster.vehicle.PhoneText.tr("차에 없는 값은 —");
-        dlg("차로 보내기").setMessage(m).setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
-                edits.setting("custom_layout",json,System.currentTimeMillis(),"커스텀 화면");saveEdits();if(link!=null)sendEdits();
-                toast(link!=null?"전송됨 · 정차 시 적용":"연결 시 전송");if(screen!=null)screen.refresh();}})
-            .setNegativeButton("취소",null).show();
-    }
-    /** 올리기 (커스텀 화면 올리기, owner 12-11): this 칸 배치 page's landscape placement, as 차로 보내기 sends it, opened as a
-     *  new post in GitHub Discussions (the browser: a GitHub account there). Checked there and listed in 둘러보기 after the
-     *  owner's approval. Nothing is sent from the app. */
-    void shareLayout(){
-        int i=page();if(peek!=null||i<0||i>=pages.land.size())return;
-        final Pages.Page p=pages.land.get(i);final String json=Pages.carLayout(p);int graphs=Pages.graphs(p);
-        try{com.veloster.vehicle.CustomLayout.parse(json);}
-        catch(IllegalArgumentException e){toast(com.veloster.vehicle.PhoneText.tr("보낼 수 없음")+" · "+com.veloster.vehicle.PhoneText.tr(e.getMessage()));return;}
-        String m=com.veloster.vehicle.PhoneText.tr("GitHub 계정 필요 · 승인 뒤 둘러보기에 실림")+"\n"+com.veloster.vehicle.PhoneText.tr("가로 배치 그대로");
-        if(graphs>0)m+="\n"+com.veloster.vehicle.PhoneText.tr("그래프 칸 제외")+" · "+graphs;
-        dlg("올리기").setMessage(m).setPositiveButton("열기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
-                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Gallery.shareUrl(json,p.name))));}
-                catch(android.content.ActivityNotFoundException e){toast("브라우저 없음");}}})
             .setNegativeButton("취소",null).show();
     }
     // ---- 휠 다이노 (12-11): the car's results, the phone's own from its recordings (DynoScan), the car's settings through edits ----
@@ -895,8 +863,6 @@ public final class MainActivity extends Activity {
         items.add("계기판 화면");acts.add(new Runnable(){public void run(){pickScreen(new Pick(){public void picked(int s){Pages.Page p=new Pages.Page();p.type=Pages.DASH;p.screen=s;p.rows=Pages.rowsFor(s,portrait);add(p);}});}});
         items.add("주행 · 성능 · 상태");acts.add(new Runnable(){public void run(){choose("주행 · 성능 · 상태",com.veloster.vehicle.PhonePage.NAMES,new Pick(){public void picked(int s){add(Pages.phone(s));}});}});
         items.add("빈 칸 배치");acts.add(new Runnable(){public void run(){Pages.Page p=new Pages.Page();p.type=Pages.FREE;p.name="새 화면";add(p);board.editing=true;}});
-        items.add("QR로 가져오기");acts.add(new Runnable(){public void run(){scanQr();}});   // 커스텀 화면 2단계: the web editor's code
-        items.add("둘러보기");acts.add(new Runnable(){public void run(){browse();}});   // owner 12-11: the published custom screens (Gallery)
         items.add("## 백업");acts.add(null);
         items.add("내보내기");acts.add(new Runnable(){public void run(){exportPages();}});
         items.add("가져오기 · 클립보드");acts.add(new Runnable(){public void run(){ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
@@ -963,81 +929,6 @@ public final class MainActivity extends Activity {
         final EditText e=new EditText(this);e.setText(now);e.setSingleLine();if(number)e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);
         dlg(title).setView(e).setPositiveButton("확인",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.done(e.getText().toString().trim());}}).setNegativeButton("취소",null).show();
     }
-    static final int REQ_QR=32;
-    /** QR로 가져오기 (owner 12-11): the web editor's QR code read in the app (QrScan, no internet). */
-    void scanQr(){try{startActivityForResult(new Intent(this,QrScan.class),REQ_QR);}catch(RuntimeException e){toast("카메라 열기 실패");}}
-    /** A layout from a QR code or a link (…/layout/#d=…, i30pd://layout?d=…) as a new 칸 배치 page at the end, landscape
-     *  12 x 6 as the file is (portrait gets its twin); nothing on show is replaced. Checked as the car checks (CustomLayout). */
-    void importLayout(String text){
-        try{importFile(com.veloster.vehicle.CustomLayout.unpack(text),null);}
-        catch(IllegalArgumentException e){toast(com.veloster.vehicle.PhoneText.tr("가져오기 실패")+" · "+com.veloster.vehicle.PhoneText.tr(e.getMessage()));}
-    }
-    /** A layout file (CustomLayout) as a new 칸 배치 page, named name (null: the file's). */
-    void importFile(String file,String name){
-        Pages.Page p;
-        try{com.veloster.vehicle.CustomLayout l=com.veloster.vehicle.CustomLayout.parse(file);
-            p=Pages.fromLayout(l);if(p.tiles.isEmpty())throw new IllegalArgumentException("칸 없음");if(name!=null&&!name.isEmpty())p.name=name;}
-        catch(IllegalArgumentException e){toast(com.veloster.vehicle.PhoneText.tr("가져오기 실패")+" · "+com.veloster.vehicle.PhoneText.tr(e.getMessage()));return;}
-        int at=Pages.find(pages.land,p);if(at>=0){board.listOpen=false;go(at);toast("이미 있음");return;}
-        pages.add(p,false);board.listOpen=false;go(list().size()-1);savePages();
-        toast(com.veloster.vehicle.PhoneText.tr("가져오기 완료")+" · "+p.name);
-    }
-    /** 둘러보기 (owner 12-11): the custom screens on GitHub Pages (Gallery), each a preview, its name and what it shows; a tap
-     *  adds it as a new 칸 배치 page (importFile: nothing replaced). The list and previews are kept: no internet shows the last
-     *  list, none kept says 인터넷 필요. */
-    @SuppressWarnings("unchecked")
-    void browse(){
-        final boolean ko="ko".equals(com.veloster.i18n.UiText.language());final File dir=new File(getFilesDir(),"gallery"),idx=new File(dir,"index.json");dir.mkdirs();
-        final List<Gallery.Item> kept=Gallery.parse(readText(idx),ko);
-        final LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
-        final Sheet s=dlg("둘러보기");s.setView(box).setNegativeButton("닫기",null);final android.app.Dialog d=s.show();
-        final List<Gallery.Item>[] shown=new List[]{kept};final String[] note={kept==null?"ⓘ 불러오는 중…":null};
-        final Runnable fill=new Runnable(){public void run(){box.removeAllViews();
-            if(note[0]!=null)box.addView(s.row(note[0],null,true));
-            if(shown[0]!=null)for(Gallery.Item it:shown[0])box.addView(galleryRow(s,d,it,new File(dir,it.png)));}};
-        fill.run();
-        new Thread("gallery"){public void run(){
-            String j=null;try{j=Update.get(Gallery.BASE+"index.json",Gallery.MAX_INDEX);}catch(IOException|RuntimeException e){/* the kept list */}
-            final List<Gallery.Item> got=Gallery.parse(j,ko);
-            if(got!=null)writeText(idx,j);
-            runOnUiThread(new Runnable(){public void run(){if(!d.isShowing())return;
-                if(got==null&&kept==null){d.dismiss();toast("인터넷 필요");return;}
-                if(got!=null)shown[0]=got;note[0]=got==null?"ⓘ 저장된 목록 · 오프라인":null;fill.run();}});
-            if(got==null)return;
-            java.util.Set<String> want=new java.util.HashSet<String>();want.add("index.json");boolean news=false;
-            for(Gallery.Item it:got){want.add(it.png);File f=new File(dir,it.png);if(f.exists())continue;
-                try{byte[] b=Update.bytes(Gallery.BASE+it.png,512*1024);File t=new File(dir,it.png+".part");java.io.FileOutputStream o=new java.io.FileOutputStream(t);
-                    try{o.write(b);}finally{o.close();}news|=t.renameTo(f);}catch(IOException|RuntimeException e){/* the row keeps an empty preview */}}
-            File[] old=dir.listFiles();if(old!=null)for(File f:old)if(!want.contains(f.getName()))f.delete();   // previews of layouts no longer listed
-            if(news)runOnUiThread(new Runnable(){public void run(){if(d.isShowing())fill.run();}});
-        }}.start();
-    }
-    /** One layout: its preview (the car's 커스텀 화면 in N, 800 x 428 at half size), the name with 가져오기, what it shows. */
-    private View galleryRow(Sheet s,final android.app.Dialog d,final Gallery.Item it,File png){
-        LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.VERTICAL);int p=s.px(8);r.setPadding(p,p,p,p);
-        r.setBackgroundDrawable(Sheet.press(s.new Box(Sheet.col(Sheet.PANEL),Sheet.col(Sheet.LINE),false,false),s.new Box(Sheet.col(Sheet.PANEL_ON),Sheet.col(Sheet.BLUE),false,true)));
-        final android.widget.ImageView img=new android.widget.ImageView(this){@Override protected void onMeasure(int w,int h){int x=View.MeasureSpec.getSize(w);setMeasuredDimension(x,x*214/400);}};   // the preview's own shape
-        img.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);img.setBackgroundColor(0xff040506);
-        android.graphics.Bitmap bm=png.exists()?android.graphics.BitmapFactory.decodeFile(png.getPath()):null;if(bm!=null)img.setImageBitmap(bm);
-        r.addView(img,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout top=new LinearLayout(this);top.setOrientation(LinearLayout.HORIZONTAL);top.setGravity(android.view.Gravity.CENTER_VERTICAL);top.setPadding(s.px(4),s.px(8),s.px(4),0);
-        top.addView(s.label(it.name,16,Sheet.WHITE,true),new LinearLayout.LayoutParams(0,-2,1));top.addView(s.label("가져오기",15,Sheet.BLUE,true));r.addView(top);
-        TextView ds=s.label(it.desc,13,Sheet.MUTED,false);ds.setPadding(s.px(4),s.px(6),s.px(4),s.px(2));r.addView(ds);
-        r.setOnClickListener(new View.OnClickListener(){public void onClick(View v){d.dismiss();importFile(it.layout,it.name);}});
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=s.px(8);r.setLayoutParams(lp);return r;
-    }
-    static String readText(File f){
-        try{java.io.InputStream in=new java.io.FileInputStream(f);java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
-            try{while((n=in.read(buf))>0)b.write(buf,0,n);}finally{in.close();}return b.toString("UTF-8");}
-        catch(IOException e){return null;}
-    }
-    static void writeText(File f,String s){try{java.io.FileOutputStream o=new java.io.FileOutputStream(f);try{o.write(s.getBytes("UTF-8"));}finally{o.close();}}catch(IOException e){/* asked again next time */}}
-    /** A link that opened the app (the web editor's [앱에서 열기], the camera app's QR): its layout. */
-    private void viewLink(Intent in){
-        if(in==null||!Intent.ACTION_VIEW.equals(in.getAction())||in.getData()==null)return;
-        final String d=in.getDataString();in.setData(null);   // once: not again on a rotation
-        board.postDelayed(new Runnable(){public void run(){importLayout(d);}},500);
-    }
     void exportPages(){
         String j=pages.toJson();
         try{File f=new File(getExternalFilesDir(null),"pages_export.json");java.io.Writer w=new java.io.OutputStreamWriter(new java.io.FileOutputStream(f),"UTF-8");try{w.write(j);}finally{w.close();}}catch(IOException e){/* the share still carries it */}
@@ -1050,7 +941,6 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int req,int res,Intent data){
         if(req==REQ_BT_ON){if(res==RESULT_OK)connectCar();else toast("블루투스 켜기 거부됨");connectChanged();return;}
         if(req==REQ_AUTO){autoOn();return;}   // back from a 차 켜지면 자동 실행 step (전체 화면 알림, companion, battery)
-        if(req==REQ_QR){if(res==RESULT_OK&&data!=null)importLayout(data.getStringExtra(QrScan.EXTRA_TEXT));return;}
         if(req==1&&res==RESULT_OK&&data!=null&&data.getData()!=null){
             try{java.io.InputStream in=getContentResolver().openInputStream(data.getData());
                 java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;

@@ -118,7 +118,6 @@ public final class RemoteEdits {
         if(at>0&&car.prefAt(k)==at&&val.equals(cur))return ack(id,"applied",k,"");   // the same edit again (its answer was lost with
         // the link, the phone resent it): already in, not applied twice
         if((k.equals("theme")||k.startsWith("mode_theme_"))&&!known(Theme.IDS,(String)val))return ack(id,"refused",k,"모르는 테마");
-        if(k.equals("custom_layout")){try{CustomLayout.parse((String)val);}catch(IllegalArgumentException e){return ack(id,"refused",k,e.getMessage());}}   // the file's own checks (size, grid, tiles, weight)
         if(k.equals("dyno_sheet")&&((String)val).length()>0&&!VirtualDyno.sheetOk((String)val))return ack(id,"refused",k,"다이노 기준 형식 오류");
         if(k.equals("dyno_mass")&&((Integer)val<VirtualDyno.MASS_MIN||(Integer)val>VirtualDyno.MASS_MAX)||k.equals("dyno_k")&&((Integer)val<VirtualDyno.K_MIN||(Integer)val>VirtualDyno.K_MAX))return ack(id,"refused",k,"범위 밖");
         if(k.equals("lyric_size")&&((Integer)val<0||(Integer)val>=FloatSettings.SIZES.length))return ack(id,"refused",k,"범위 밖");
@@ -131,7 +130,7 @@ public final class RemoteEdits {
     /** The type each synced setting is stored as (what VehicleDash reads it with). */
     static Class<?> type(String k){
         SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null)return sr.kind==SoundSettings.BOOL?Boolean.class:Integer.class;
-        if(k.equals("theme")||k.startsWith("mode_theme_")||k.equals("car_paint")||k.equals("sky_8bit")||k.equals("custom_layout")||k.equals("dyno_sheet")||k.equals("dyno_pin"))return String.class;
+        if(k.equals("theme")||k.startsWith("mode_theme_")||k.equals("car_paint")||k.equals("sky_8bit")||k.equals("dyno_sheet")||k.equals("dyno_pin"))return String.class;
         if(k.equals("dyno_mass")||k.equals("dyno_k"))return Integer.class;
         if(k.equals("torque_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
             ||k.equals("retro_style")||k.equals("lyric_size")||k.equals("lyric_color")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;

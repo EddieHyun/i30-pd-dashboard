@@ -48,12 +48,11 @@ public final class PitRenderer {
     private final TachoCluster tacho=new TachoCluster();
     private final NeonCluster neon=new NeonCluster();
     /** The screens after RPM, in ClusterPicker order (아날로그, 신스웨이브, 정비, 레트로 8종, 출력·토크): drawn here like 에코 and RPM. */
-    private final CustomCluster custom=new CustomCluster();
-    private final TrainCluster train=new TrainCluster();   // 파워트레인 (36)   // 커스텀 화면 (35): its still layer is page 4 here
-    private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster(),new MusicCluster(),custom,train};   // RetroCluster: 레트로 8종 (upstream 6289e95)
+    private final TrainCluster train=new TrainCluster();   // 파워트레인 (36)
+    private final ClusterKit[] more={new AnalogCluster(),neon,new MaintenanceCluster(),new RetroCluster(),new PowerCluster(),new MusicCluster(),train};   // RetroCluster: 레트로 8종 (upstream 6289e95)
     /** Background thread (VehicleDash): the screens that build a lot on first sight draw once off screen (ClusterKit.warm). */
     public void warm(int screen,VehicleProfile p,long now){if(screen==ClusterPicker.ARCADE)clusterRenderer.warm(screen-ClusterPicker.CLASSIC,p,now);else if(screen==ClusterPicker.NEON)neon.warm(p,now);}   // ClusterPicker order: 아날로그, 신스웨이브
-    private ClusterKit more(int pg){int s=pg+ClusterPicker.F1;return s==ClusterPicker.ANALOG?more[0]:s==ClusterPicker.NEON?more[1]:s==ClusterPicker.MAINT?more[2]:s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.POWER?more[4]:s==ClusterPicker.MUSIC?more[5]:s==ClusterPicker.CUSTOM?more[6]:s==ClusterPicker.TRAIN?more[7]:null;}
+    private ClusterKit more(int pg){int s=pg+ClusterPicker.F1;return s==ClusterPicker.ANALOG?more[0]:s==ClusterPicker.NEON?more[1]:s==ClusterPicker.MAINT?more[2]:s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.POWER?more[4]:s==ClusterPicker.MUSIC?more[5]:s==ClusterPicker.TRAIN?more[6]:null;}
     private final ShowRenderer showRenderer=new ShowRenderer();
     private final ClusterRenderer clusterRenderer=new ClusterRenderer();
     public static final int PAGE_PERFORMANCE=1,PAGE_RACE=2,PAGE_RECORDS=3,PAGE_SHOW=4,PAGE_CLASSIC=5,PAGE_RETRO=6,PAGE_RALLY=7;
@@ -298,13 +297,12 @@ public final class PitRenderer {
         if(!symmetric)return media||cluster?0:3;   // 전체 조망 (drawDashboard)
         if(page==PAGE_RACE&&!media)return 1;
         if(page==PAGE_CLASSIC)return 2;   // 클래식 (ClusterRenderer layout 0)
-        if(more(page)==custom)return 4;   // 커스텀 화면 (CustomCluster)
         return 0;
     }
     private void drawStill(Canvas c,int width,int height,int which,boolean cluster,Telemetry model,long now,boolean media){
         float odd=samples[Telemetry.CLUTCH_ODD].valid?samples[Telemetry.CLUTCH_ODD].value:Float.NaN,even=samples[Telemetry.CLUTCH_EVEN].valid?samples[Telemetry.CLUTCH_EVEN].value:Float.NaN;
         int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+System.identityHashCode(Theme.current());k=k*31+Theme.modeAccent();
-        k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):which==4?custom.stillKey(profile):overviewKey());
+        k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):overviewKey());
         if(k==0)k=1;
         if(stillBmp==null||k!=stillKey){
             stillBmp=canvasBitmap(stillBmp,width,height);Canvas b=new Canvas(stillBmp);b.scale(width/800f,height/480f);
@@ -331,7 +329,7 @@ public final class PitRenderer {
     private boolean lpP(){return stillLayer!=RaceRenderer.STILL;}
     /** The pass under way (RaceRenderer.ALL / STILL / LIVE), for every renderer that keeps layers. */
     private int stillLayer;
-    private void layer(int l){stillLayer=l;raceRenderer.layer=l;clusterRenderer.layer=l;custom.layer=l;}
+    private void layer(int l){stillLayer=l;raceRenderer.layer=l;clusterRenderer.layer=l;}
     /** The page on show (no header): the body of draw(), and of the settings' still backdrop. */
     private void drawPage(Canvas c,boolean cluster,Telemetry model,long now,boolean media){
         if(graphLayout!=null)graphRenderer.draw(c,model,now,graphLayout);

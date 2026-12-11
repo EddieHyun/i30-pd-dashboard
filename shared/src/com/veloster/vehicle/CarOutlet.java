@@ -178,8 +178,8 @@ public final class CarOutlet {
     }
     public static final String[] SYNC={"theme","mode_color","mode_theme","mode_theme_eco","mode_theme_sport","car_paint","sky_8bit","torque_unit","rpm_step","clock_12h","header_logo","header_logo_n",
         "shift_target","redline","analog_look","retro_style","lambda_down_always","eco_l100","eco_coins","speed_cal","speed_cal_ratio",
-        "speed_cal_samples","language","lyric_size","lyric_color",PlatePixels.WIDE_KEY,PlatePixels.NARROW_KEY,"custom_layout",
-        "dyno_mass","dyno_k","dyno_sheet","dyno_pin"};   // 휠 다이노 (12-11): mass kg, 보정 %, the 기준 dyno sheet ("rpm:PS,.."), the 기준 result (its wall ms as text)   // custom_layout: 커스텀 화면 (CustomLayout JSON, the phone's [차로 보내기])   // the plates: 내 차 · 네온 드라이브 · 아케이드 on the phone
+        "speed_cal_samples","language","lyric_size","lyric_color",PlatePixels.WIDE_KEY,PlatePixels.NARROW_KEY,
+        "dyno_mass","dyno_k","dyno_sheet","dyno_pin"};   // 휠 다이노 (12-11): mass kg, 보정 %, the 기준 dyno sheet ("rpm:PS,.."), the 기준 result (its wall ms as text)   // the plates: 내 차 · 네온 드라이브 · 아케이드 on the phone
     public static final String[] SYNC_PREFIX={"overview_style_","tile_"};
     public static boolean synced(String k){
         if(k==null)return false;for(String x:SYNC)if(x.equals(k))return true;for(String x:SYNC_PREFIX)if(k.startsWith(x))return true;

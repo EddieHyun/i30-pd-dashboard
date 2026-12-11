@@ -59,8 +59,6 @@ public final class AppInfo {
         {CAR,"글꼴 프리텐다드","Font Pretendard","Copyright (c) 2021 Kil Hyung-jin · SIL OFL 1.1",null,"github.com/orioncactus/pretendard"},
         {CAR,"글꼴 갈무리","Font Galmuri","Copyright © 2019–2025 Lee Minseo · SIL OFL 1.1",null,"github.com/quiple/galmuri"},
         {CAR,"글꼴 Chakra Petch","Font Chakra Petch","Copyright 2018 The Chakra Petch Project Authors · SIL OFL 1.1",null,"github.com/m4rc1e/Chakra-Petch"},
-        {PHONE,"QR 읽기 ZXing 3.5.3 (일부)","QR reading: ZXing 3.5.3 (part)","Copyright ZXing authors · Apache License 2.0 · 커스텀 화면 QR로 가져오기",
-            "Copyright ZXing authors · Apache License 2.0 · custom screen import from QR","github.com/zxing/zxing"},
         {CAR,"내비 패치 dexlib2 2.5.2","Navi patch: dexlib2 2.5.2","Copyright (c) 2010 Ben Gruver 외 · BSD 3-Clause","Copyright (c) 2010 Ben Gruver et al. · BSD 3-Clause","github.com/JesusFreke/smali"},
         {CAR,"내비 패치 Guava 27.1 · failureaccess 1.0.1","Navi patch: Guava 27.1 · failureaccess 1.0.1","Copyright Google · Apache License 2.0",null,"github.com/google/guava"},
     };

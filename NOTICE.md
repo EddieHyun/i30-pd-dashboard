@@ -64,10 +64,6 @@ This work is based on "hyundai i30 n" (https://sketchfab.com/3d-models/hyundai-i
 
 내비 패치(`com.veloster.navipatch`, 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) 76f968f·80e1dcc·9d73c74·6c8f2ee, MIT)는 차 안에서 순정 내비를 고칠 때 dexlib2 2.5.2(smali 프로젝트, Copyright (c) 2010 Ben Gruver 외, BSD 3-Clause, `third_party/dexlib2/LICENSE-smali.txt`)와 Guava 27.1-android·failureaccess 1.0.1(Copyright Google, Apache License 2.0, `third_party/dexlib2/LICENSE-apache-2.0.txt`)을 씁니다. jar는 고치지 않고 `third_party/dexlib2/`에 넣었으며, 빌드가 쓰는 부분만 계기판에 들어갑니다. 순정 내비 코드는 저장소·배포물에 들어가지 않고, 차에 있는 파일로 차 안에서 만듭니다.
 
-## 커스텀 화면 QR (ZXing · QR Code generator)
-
-폰 앱의 **QR로 가져오기**(`QrScan`)는 ZXing 3.5.3(Copyright ZXing authors, Apache License 2.0, `third_party/zxing/LICENSE-apache-2.0.txt`)에서 QR 코드를 읽는 데 필요한 소스 50개만 고치지 않고 `third_party/zxing/src/`에 넣어 씁니다. 웹 편집기(`docs/layout/`)의 QR 코드는 Project Nayuki의 QR Code generator library v1.8.0(MIT, 전문은 `docs/layout/qrcodegen.js` 머리)을 JavaScript로 옮긴 파일 하나로 그립니다.
-
 ## 내비 알림 (OSD)·안내 카드
 
 설정 → 내비의 알림·회전 카드(`NaviOsd`·`NaviOsdRequest`·`OsdArt`·`OsdSkin`·`NaviTurn`)는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard) 32729a1·67b640f·0e8a0be(MIT)에서 가져와 i30 PD 화면 번호에 맞췄습니다. 안내 카드(`NaviHud`)는 원작 `NaviTurnCard`(7b342f2·42616f3·4246592)와 합쳐, 회전은 패치 값이 있으면 그것을, 없으면 이 포크의 `Tbt`(클러스터 서비스 dump)를 씁니다. 차선·앞길 지도·제한속도·카메라(`NaviLanes`·`NaviSafety`·`RoadAhead`)도 원작에서 가져왔습니다.

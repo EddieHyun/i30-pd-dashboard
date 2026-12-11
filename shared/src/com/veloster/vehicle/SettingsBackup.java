@@ -87,7 +87,7 @@ public final class SettingsBackup {
         if(file.equals("neon_drive"))return !key.equals("lat")&&!key.equals("lon");
         if(!file.equals("pit_vehicle_ui"))return true;
         return !key.startsWith("maint_")&&!key.startsWith("speed_cal_")&&!key.equals(ASKED)&&!key.equals("power_curve")
-            &&!key.equals("dpf_regen_end_odo")&&!key.equals("usb_debug_at_boot");
+            &&!key.equals("dpf_regen_end_odo")&&!key.equals("usb_debug_at_boot")&&!key.equals("custom_layout");   // custom_layout: 커스텀 화면 (removed 12-11), an old one neither saved nor brought back
     }
     private static boolean known(String file){for(String f:USB_PREFS)if(f.equals(file))return true;return false;}
 
@@ -163,7 +163,7 @@ public final class SettingsBackup {
         if(k.startsWith("float_"))return "플로팅 창";
         if(k.startsWith("cluster_"))return "화면 배치 · 순서";
         if(k.startsWith("mode_")||k.equals("lyric_size")||k.equals("lyric_color"))return "화면 옵션";
-        if(k.startsWith("tile_")||k.startsWith("overview_style_")||k.equals("custom_layout"))return "칸 구성";
+        if(k.startsWith("tile_")||k.startsWith("overview_style_"))return "칸 구성";
         if(k.equals("theme")||k.equals("car_paint")||k.equals("sky_8bit")||k.startsWith("plate_")||k.startsWith("analog_")||k.startsWith("retro_"))return "테마 · 색";
         if(k.startsWith("engine_sound"))return "엔진 사운드";
         if(k.startsWith("shift_")||k.startsWith("downshift_")||k.startsWith("lambda_")||k.equals("redline")||k.equals("shift_target"))return "변속 알림";

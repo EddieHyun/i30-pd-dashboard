@@ -49,13 +49,11 @@ final class Update {
 
     interface Progress{void at(int percent);}
     /** GET into memory, at most max bytes (phone.json). */
-    static String get(String url,int max)throws IOException{return new String(bytes(url,max),"UTF-8");}
-    /** GET into memory, at most max bytes (둘러보기's previews too). */
-    static byte[] bytes(String url,int max)throws IOException{
+    static String get(String url,int max)throws IOException{
         HttpURLConnection c=open(url);
         try{InputStream in=c.getInputStream();java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[4096];int n;
             try{while((n=in.read(buf))>0){b.write(buf,0,n);if(b.size()>max)throw new IOException("too big");}}finally{in.close();}
-            return b.toByteArray();}
+            return b.toString("UTF-8");}
         finally{c.disconnect();}
     }
     /** The APK into to, kept only when its sha256 is the json's (else deleted, false). */

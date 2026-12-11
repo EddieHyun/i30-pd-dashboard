@@ -1,7 +1,7 @@
 # GitHub Pages (owner 12-11): the site is main's docs/ as it was (설치 안내 /install/ and the rest, served as they were from
-# "main /docs") plus the custom screen editor from beta's docs/layout/ (/layout/). main is not touched outside the stable
-# release: this file lives on beta, so main's docs reach the site at the next beta push or a manual run (Actions → Pages →
-# Run workflow). The daily schedule runs only once this file is also on main (GitHub runs schedules from the default branch).
+# "main /docs"). The custom screen editor (/layout/) left with 커스텀 화면 (owner 12-11). main is not touched outside the
+# stable release: this file lives on beta, so main's docs reach the site at the next beta push or a manual run (Actions →
+# Pages → Run workflow). The daily schedule runs only once this file is also on main (GitHub runs schedules from the default branch).
 name: Pages
 on:
   push:
@@ -25,15 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { ref: main, path: main }
-      - uses: actions/checkout@v5
-        with: { ref: beta, path: beta, sparse-checkout: docs/layout }
-      - name: main's docs + beta's editor
+      - name: main's docs
         run: |
           mkdir site
           cp -a main/docs/. site/
-          rm -rf site/layout
-          cp -a beta/docs/layout site/layout
-          ls site site/layout
+          ls site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

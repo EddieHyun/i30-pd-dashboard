@@ -167,8 +167,11 @@ public final class SecondDisplayTest {
         check(Pages.addPhone(flo.land,Pages.TELEMETRY)&&flo.land.get(2).screen==Pages.TELEMETRY&&!Pages.addPhone(flo.land,Pages.TELEMETRY),"텔레메트리 added once, after 리포트");
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:p.of(port))check(pg.type!=Pages.FREE,"no tile page by default");
         cuts(p);
-        for(int s:Pages.dashScreens())check(s!=31,"no empty number: "+s);
-        check(Pages.dashScreens().containsAll(java.util.Arrays.asList(1,2,28,29,34))&&Pages.dashScreens().size()==com.veloster.vehicle.ClusterPicker.COUNT-1,"every dashboard screen can be a page (2026-12-09: 게이지 · 그래프 · 내 차 · 네온 드라이브 too)");
+        for(int s:Pages.dashScreens())check(s!=31&&s!=35,"no empty number: "+s);
+        {Pages q=Pages.parse("{\"land\":[{\"type\":\"dash\",\"screen\":35},{\"type\":\"dash\",\"screen\":8}],\"port\":[{\"type\":\"dash\",\"screen\":35},{\"type\":\"dash\",\"screen\":8}]}",false);
+         boolean eight=false;for(Pages.Page x:q.land){check(x.type!=Pages.DASH||x.screen!=35,"a saved 커스텀 화면 (35) page is dropped (removed 12-11)");eight|=x.type==Pages.DASH&&x.screen==8;}
+         check(eight,"the rest kept");}
+        check(Pages.dashScreens().containsAll(java.util.Arrays.asList(1,2,28,29,34))&&Pages.dashScreens().size()==com.veloster.vehicle.ClusterPicker.LISTED,"every dashboard screen can be a page (2026-12-09: 게이지 · 그래프 · 내 차 · 네온 드라이브 too)");
         {List<Pages.Page> set=Pages.defaults().land,o=Pages.others(set);   // ☷'s 다른 화면 (owner 2026-12-09: every layout one tap away)
             check(o.size()==Pages.dashScreens().size()-5+2,"다른 화면 = every screen the set has no page of, and the two HUD pages: "+o.size());
             check(o.get(0).type==Pages.PHONE&&o.get(0).screen==Pages.HUD&&o.get(1).type==Pages.PHONE&&o.get(1).screen==Pages.HUD_CRUISE,"HUD 주행 · HUD 크루징 (2026-12-11) not pages by default: in 미사용, first");

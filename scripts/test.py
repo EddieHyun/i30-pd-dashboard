@@ -79,7 +79,6 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/CarOutlet.java", ROOT / "shared/src/com/veloster/vehicle/BtUpdate.java", ROOT / "shared/src/com/veloster/vehicle/BuildOrder.java", ROOT / "shared/src/com/veloster/vehicle/Changes.java", ROOT / "shared/src/com/veloster/vehicle/AppInfo.java",
                ROOT / "shared/src/com/veloster/vehicle/SettingsBackup.java", ROOT / "shared/src/com/veloster/vehicle/ArtCache.java", ROOT / "shared/src/com/veloster/vehicle/MediaLine.java", ROOT / "shared/src/com/veloster/vehicle/MediaState.java", ROOT / "shared/src/com/veloster/vehicle/Lrc.java",
                ROOT / "shared/src/com/veloster/vehicle/RemoteEdits.java",
-               ROOT / "shared/src/com/veloster/vehicle/CustomLayout.java",
                ROOT / "shared/src/com/veloster/vehicle/TripSummary.java",
                ROOT / "shared/src/com/veloster/vehicle/SoundSettings.java",
                ROOT / "shared/src/com/veloster/vehicle/FloatSettings.java",
@@ -106,7 +105,7 @@ def main():
     sources += [hub / "usb/UsbBundle.java"]
     # 세컨드 디스플레이: the outlet line parser, the pages, the drive recordings and the adapter to the dashboard's renderers
     sd = ROOT / "apps/seconddisplay/src"
-    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Recorder", "Trace", "Edits", "SmoothCombo", "Update", "DriveLog", "LastCar", "DemoDrive", "SoundPreview", "BackupStore", "CarPick", "CarUpdate", "ArtFind", "Polite", "AutoStart", "Transport", "Draft", "ApplyState", "CarScreen", "ThumbCache", "TextDrag", "WxFetch", "ReplaySeek", "Gallery", "DynoScan")] + [sd / "com/veloster/vehicle" / n for n in ("RemoteState.java", "PhoneText.java")]
+    sources += [sd / "com/i30pd/seconddisplay" / (name + ".java") for name in ("Frame", "Pages", "Recorder", "Trace", "Edits", "SmoothCombo", "Update", "DriveLog", "LastCar", "DemoDrive", "SoundPreview", "BackupStore", "CarPick", "CarUpdate", "ArtFind", "Polite", "AutoStart", "Transport", "Draft", "ApplyState", "CarScreen", "ThumbCache", "TextDrag", "WxFetch", "ReplaySeek", "DynoScan")] + [sd / "com/veloster/vehicle" / n for n in ("RemoteState.java", "PhoneText.java")]
     # 네온 드라이브 and 내 차 (ported from upstream): the signals, the model, the i30 sprite; the mesh reader and lamp state.
     neon = ROOT / "apps/neondrive/src/com/veloster/neondrive"
     sources += [neon / (name + ".java") for name in ("PdSignals", "DriveModel", "CarSprite", "Theme", "SolarClock", "PixelFont", "ModeLook")]
@@ -120,8 +119,6 @@ def main():
                 ROOT / "shared/src/com/veloster/vehicle/NaviLanes.java", ROOT / "shared/src/com/veloster/vehicle/NaviSafety.java", ROOT / "shared/src/com/veloster/vehicle/RoadAhead.java"]
     # 내비 패치 (from upstream 76f968f): the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
     sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer")]
-    # QR로 가져오기 (커스텀 화면 2단계): ZXing's QR reading part, for the web → phone round trip (LayoutQrTest)
-    sources += sorted((ROOT / "third_party/zxing/src").rglob("*.java"))
     libs = os.pathsep.join(str(ROOT / "third_party/dexlib2" / n) for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar"))
     tests = sorted((ROOT / "tests").glob("*Test.java"))
     sources += tests
@@ -129,7 +126,7 @@ def main():
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,
                         *map(str, sources)], check=True)
         for test in tests:
-            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "OsdSlotsTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "PhoneUpdateTest": "com.i30pd.seconddisplay.", "CarPickTest": "com.i30pd.seconddisplay.", "AutoStartTest": "com.i30pd.seconddisplay.", "BtUpdateTest": "com.i30pd.seconddisplay.", "AlbumArtTest": "com.i30pd.seconddisplay.", "TextDragTest": "com.i30pd.seconddisplay.", "OutletLineTest": "com.veloster.vehicle.", "WxTest": "com.veloster.vehicle.", "WxFetchTest": "com.i30pd.seconddisplay.", "GalleryParseTest": "com.i30pd.seconddisplay."}.get(test.stem, "") + test.stem   # tests of package-private classes
+            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "OsdSlotsTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "PhoneUpdateTest": "com.i30pd.seconddisplay.", "CarPickTest": "com.i30pd.seconddisplay.", "AutoStartTest": "com.i30pd.seconddisplay.", "BtUpdateTest": "com.i30pd.seconddisplay.", "AlbumArtTest": "com.i30pd.seconddisplay.", "TextDragTest": "com.i30pd.seconddisplay.", "OutletLineTest": "com.veloster.vehicle.", "WxTest": "com.veloster.vehicle.", "WxFetchTest": "com.i30pd.seconddisplay."}.get(test.stem, "") + test.stem   # tests of package-private classes
             subprocess.run([str(java), *pinned, "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
     # Renderer tests (tests/render): PitRenderer and every screen it draws, against the preview's Java2D stand-ins and stubs,
     # the way i30pd_port/app/preview/preview.sh builds them (-sourcepath finds the renderers).
@@ -138,7 +135,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="vn-render-tests-") as temporary:
         subprocess.run([str(javac), "-encoding", "UTF-8", "-proc:none", "-nowarn", "-sourcepath", os.pathsep.join((str(ROOT / "shared/src"), str(ROOT / "apps/seconddisplay/src"), str(ROOT / "apps/neondrive/src"))), "-d", temporary,
                         *map(str, sorted((preview / "android/graphics").glob("*.java")) + sorted((preview / "stubs").glob("*.java"))
-                             + [ROOT / "shared/src/com/veloster/vehicle/PitRenderer.java"] + sorted((ROOT / "tests/render").glob("*.java")))], check=True)   # the tests and their tools (LayoutSubmit)
+                             + [ROOT / "shared/src/com/veloster/vehicle/PitRenderer.java"] + render)], check=True)
         for test in render:
             subprocess.run([str(java), *pinned, "-ea", "-Djava.awt.headless=true", "-cp", temporary, "com.veloster.vehicle." + test.stem], check=True, cwd=ROOT)
         # The header's logo is as wide as its text in the font in use (설정 → 글꼴): its ◀ checked in the wide ones too (12-10).
