@@ -81,7 +81,8 @@ public final class ReportPage extends ClusterKit {
     private int warn(boolean bad,boolean old){return old?MUTED:bad?AMBER:TEXT;}
     private void tyres(Canvas c,float l,float t,float r,float b,double[] v,boolean old){
         float ls=Math.max(11,Math.min(16,(b-t)*0.24f));
-        text(c,t("타이어"),l,t+ls,ls,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);text(c,Telemetry.UNITS[Telemetry.TPMS_FL],r,t+ls,ls*0.85f,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+        String tl=t("타이어");text(c,tl,l,t+ls,ls,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);   // the unit after the label: at the cell's right edge it read as the next cell's ('psi 정비', 12-12)
+        text(c,Telemetry.UNITS[Telemetry.TPMS_FL],l+width(tl,ls,Typeface.DEFAULT)+6,t+ls,ls*0.85f,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         float y=t+ls+4,hh=Math.min((b-y)/2,50),s=Math.max(10,Math.min(hh*0.85f,(r-l)/2/Math.max(.01f,width("88",1,Typeface.DEFAULT_BOLD))*0.8f));
         for(int i=0;i<4;i++){double p=v[LastCar.FL+i];bold(c,f("%.0f",p),i%2==0?l:(l+r)/2+4,y+hh*(i/2+1)-3,s,warn(p<30,old),Paint.Align.LEFT);}
     }
