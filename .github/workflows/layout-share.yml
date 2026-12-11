@@ -41,7 +41,7 @@ jobs:
           [[ "$NUM" =~ ^[0-9]{1,9}$ ]] || { echo "::error::not a number"; exit 1; }
           gh api graphql -F n="$NUM" -f o="${GITHUB_REPOSITORY%/*}" -f r="${GITHUB_REPOSITORY#*/}" \
             -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){discussion(number:$n){id number title body author{login} category{slug}}}}' \
-            > "$RUNNER_TEMP/post.json"
+            > "$RUNNER_TEMP/post.json" || true   # no such post (an issue's number, deleted): the check says nothing
       - id: check
         run: |
           python3 -X utf8 scripts/layout_share.py check "$RUNNER_TEMP/post.json" out
@@ -98,7 +98,9 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - uses: actions/download-artifact@v4
-        with: { name: post, path: ${{ runner.temp }}/out }
+        with:
+          name: post
+          path: ${{ runner.temp }}/out
       - name: Into the gallery on beta
         run: |
           out="$RUNNER_TEMP/out"; png=$(cat "$out/preview.txt"); [[ "$png" =~ ^(u[0-9]{1,9})-[0-9a-f]{8}\.png$ ]] || exit 1; id=${BASH_REMATCH[1]}
