@@ -38,10 +38,10 @@ final class GCircleCluster extends ClusterKit {
             if(!Float.isNaN(px)&&!Float.isNaN(lat)&&!Float.isNaN(lon))line(c,px,py,CX+lat*pin*R,CY+lon*pin*R,6,heat((float)Math.hypot(lat,lon)));
         }
         if(!Float.isNaN(lat)&&!Float.isNaN(lon))peaks(lat,lon);
-        // peak labels on the side away from the live dot, so the dot never sits on a number
+        // peak labels on the side away from the live dot, so the dot never sits on a number; no sign, as in 세션 최대 (the side says which, 12-12)
         boolean live=!Float.isNaN(lat)&&!Float.isNaN(lon);float lx=live?CX+lat*pin*R:CX,ly=live?CY+lon*pin*R:CY;
         boolean dotRight=lx>CX,dotBelow=ly>CY;
-        mark(c,0,pkAcc,"+"+f2(pkAcc),dotRight?-8:8,16,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);mark(c,0,pkBrk,f2(pkBrk),dotRight?-8:8,-6,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);
+        mark(c,0,pkAcc,f2(pkAcc),dotRight?-8:8,16,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);mark(c,0,pkBrk,f2(Math.abs(pkBrk)),dotRight?-8:8,-6,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);
         mark(c,pkL,0,f2(pkL),0,dotBelow?-10:22,Paint.Align.CENTER);mark(c,pkR,0,f2(Math.abs(pkR)),0,dotBelow?-10:22,Paint.Align.CENTER);
         if(live){dot(c,lx,ly,9,0xffffffff);ring(c,lx,ly,15,2,ACC);}
         // right panel

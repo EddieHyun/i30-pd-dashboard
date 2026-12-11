@@ -98,7 +98,7 @@ final class PowerCluster extends ClusterKit {
         label(c,t("토크"),x,142,acc);
         text(c,tqText(nm),x+110,194,56,FG,Paint.Align.RIGHT,num());text(c,tqUnit(),x+116,194,16,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         String g=gear();if(manualGate(g))g=g.substring(1);
-        label(c,t("단"),x,224,acc);label(c,"km/h",x+96,224,acc);
+        label(c,t("단 / Gear label"),x,224,acc);   // a label like 출력 · 토크 ("Gear"); t("단") is the unit after a number ("gear")label(c,"km/h",x+96,224,acc);
         text(c,g,x+4,274,50,FG,Paint.Align.LEFT,num());text(c,fmt("%.0f",v(7)),x+164,274,50,FG,Paint.Align.RIGHT,num());
         String pp=Telemetry.POWER_PEAK.text(true,true),tp=Telemetry.TORQUE_PEAK.text(true,true);
         label(c,t("이번 주행"),x,306,acc);

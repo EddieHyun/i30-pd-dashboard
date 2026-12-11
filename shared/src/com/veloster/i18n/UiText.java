@@ -799,6 +799,7 @@ public final class UiText {
         EN.put("다이아 커팅","Diamond cut");
         EN.put("다이얼","Dial");
         EN.put("단","gear");
+        EN.put("단 / Gear label","Gear");
         EN.put("단 = 워프 단계","gear = warp stage");
         EN.put("단별 RPM","RPM per gear");
         EN.put("단선","Open circuit");
@@ -3003,6 +3004,7 @@ public final class UiText {
         KO.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경");
         KO.put("내 앱 / My Apps","내 앱");
         KO.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","내 앱 열기 · 끌어서 위치 변경");
+        KO.put("단 / Gear label","단");
         KO.put("대기 / Ready gear","대기");
         KO.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨");
         KO.put("사용 안 함 / Off","사용 안 함");

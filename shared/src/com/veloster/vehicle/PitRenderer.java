@@ -1341,7 +1341,7 @@ public final class PitRenderer {
         panel(c,18,436,52,44,mediaPage?0xff233b46:PANEL,mediaPage?BLUE:LINE);
         cover(c,24,438,40);
         text(c,music==null||music.source.length()==0?UiText.t("음악"):music.source,80,451,11,BLUE,true);
-        ellipsis(c,music==null||music.title.length()==0?"♪":music.title,80,472,13,120,MUTED);
+        ellipsis(c,music==null||music.title.length()==0?UiText.t("재생 중인 곡 없음"):music.title,80,472,13,120,MUTED);   // no track: say so (a lone ♪ read as a title, 12-12)
     }
     private void drawCombined(Canvas c){
         panel(c,18,60,464,388,PANEL,LINE);

@@ -161,7 +161,12 @@ public final class TabsPreview {
         String[] layouts={"9a_cluster_classic","9b_cluster_retro","9c_cluster_rally","9d_cluster_taxi","9e_cluster_80s","9f_cluster_hud","9g_cluster_8bit","9g_cluster_8bit_chase",
             "9i_cluster_gcircle","9j_cluster_night","9k_cluster_drag","9l_cluster_engine","9m_cluster_cassette","9n_cluster_warp","9o_cluster_circuit"};
         for(int i=0;i<layouts.length;i++){rec.setPage(PitRenderer.PAGE_CLASSIC+i);save(out,layouts[i],rec,model,now,false,false);}
-        rec.clock12=true;rec.setPage(PitRenderer.PAGE_CLASSIC+9);save(out,"9j_cluster_night_12h",rec,model,now,false,false);rec.clock12=false;   // 나이트 시계는 12시간 설정을 따름 (owner 12-12)
+        rec.clock12=true;rec.setPage(PitRenderer.PAGE_CLASSIC+9);save(out,"9j_cluster_night_12h",rec,model,now,false,false);rec.clock12=false;
+        com.veloster.i18n.UiText.configure("en","en");   // 12-12 small labels in English: F1's empty music cell, 출력·토크's Gear, G circle, engine
+        save(out,"2_f1_en",new PitRenderer(),model,now,true,false);
+        {PitRenderer pw=new PitRenderer();pw.setSymmetric(true);pw.setPage(ClusterPicker.POWER-ClusterPicker.F1);save(out,"9w_power_en",pw,model,now,false,false);}
+        rec.setPage(PitRenderer.PAGE_CLASSIC+8);save(out,"9i_cluster_gcircle_en",rec,model,now,false,false);rec.setPage(PitRenderer.PAGE_CLASSIC+11);save(out,"9l_cluster_engine_en",rec,model,now,false,false);
+        com.veloster.i18n.UiText.configure("ko","ko");   // 나이트 시계는 12시간 설정을 따름 (owner 12-12)
         rec.setPicker(true,false,0);save(out,"9_cluster_list",rec,model,now,false,false);rec.setPicker(false,false,0);
         {   // trim (the dashboard out of sight): every screen with kept bitmaps draws the same after letting go of them
             int[] pages=new int[layouts.length+6];for(int i=0;i<layouts.length;i++)pages[i]=PitRenderer.PAGE_CLASSIC+i;pages[layouts.length]=PitRenderer.PAGE_ECO;pages[layouts.length+1]=PitRenderer.PAGE_TACHO;for(int i=0;i<3;i++)pages[layouts.length+2+i]=PitRenderer.PAGE_TACHO+1+i;pages[layouts.length+5]=PitRenderer.PAGE_CLASSIC;
@@ -187,6 +192,9 @@ public final class TabsPreview {
         Telemetry.Sample sel=model.sample(Telemetry.GEAR_SELECTOR,now);   // G circle in the DCT manual gate (S -> "M" + gear), then the lever back
         model.hscanPd(0xc7,0x1d,new byte[]{0,8,0,0,0,0,0,0},now);rec.setPage(PitRenderer.PAGE_CLASSIC+java.util.Arrays.asList(layouts).indexOf("9i_cluster_gcircle"));
         save(out,"9i_cluster_gcircle_m",rec,model,now,false,false);
+        {Telemetry gm=new Telemetry();for(long t=now-3900;t<=now;t+=100){double ph=(t-now+3900)/3900.0*Math.PI*2;   // a lap of hard corners: peaks on all four sides (the peak labels)
+            gm.tm(11,(float)(0.62*Math.sin(ph)),true,t);gm.tm(12,(float)(0.48*Math.cos(ph)-0.1),true,t);gm.tm(7,80,true,t);gm.tm(0,4200,true,t);}
+         PitRenderer gp=new PitRenderer();gp.setSymmetric(true);gp.setPage(PitRenderer.PAGE_CLASSIC+java.util.Arrays.asList(layouts).indexOf("9i_cluster_gcircle"));save(out,"9i_cluster_gcircle_peaks",gp,gm,now,false,false);}
         for(int[] pv:new int[][]{{7,'R'},{6,'N'}}){model.hscanPd(0xc7,0x1d,new byte[]{0,(byte)pv[0],0,0,0,0,0,0},now);   // 80s: R / N lit in the gear segments (P needs no gear, the preview drives in 4th)
             rec.setPage(PitRenderer.PAGE_CLASSIC+java.util.Arrays.asList(layouts).indexOf("9e_cluster_80s"));save(out,"x_80s_gear_"+(char)pv[1],rec,model,now,false,false);}
         int back=!sel.valid?5:sel.value==0?0:sel.value==1?7:sel.value==2?6:sel.value==4?8:5;model.hscanPd(0xc7,0x1d,new byte[]{0,(byte)back,0,0,0,0,0,0},now);
@@ -667,16 +675,16 @@ public final class TabsPreview {
              k.background(ecoQ(model,now,r,ts>=11&&ts<=24),t);}
          String[] names={"9q_eco_cruise","9q_eco_idle","9q_eco_cut","9q_eco_coins","9q_eco_coins_hard","9q_eco_l100","9q_eco_price","9q_eco_diesel_regen","9q_eco_price_diesel"};
          float[] ecoT={14,2,25,25,37,14,14,14,14};
-         for(int n=0;n<names.length;n++){
+         for(int n=0;n<=names.length;n++){boolean en=n==names.length;if(en){n=3;com.veloster.i18n.UiText.configure("en","en");}   // last: 동전 in English ("100 won")
              EcoCluster.coins=n==3||n==4;EcoCluster.l100=n==5;
              VehicleProfile pf=n>=7?VehicleProfile.DIESEL_DCT:VehicleProfile.PETROL_DCT;
-             long t=t0+3600*4*250L+n*100000L;BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+             long t=t0+3600*4*250L+(en?names.length:n)*100000L;/* the clock only goes forward */BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
              for(int f=0;f<60;f++){float ts=ecoT[n]-3+f*0.05f;Telemetry.Sample[] q=ecoQ(model,now,ecoAt(K,ts),n==7);if(n==6&&f==0)EcoCluster.grade=1;
                  k.background(q,t+f*50L);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
                  if(f==59)new PitRenderer().draw(c,800,480,false,model,now,0,false,null);
                  if((n==6||n==8)&&f==58)k.tap(665,120);
                  k.frame(c,q,model,new DriveStats(),pf,t+f*50L,null);}
-             ImageIO.write(img,"png",new File(out,names[n]+".png"));}
+             ImageIO.write(img,"png",new File(out,names[n]+(en?"_en":"")+".png"));if(en){com.veloster.i18n.UiText.configure("ko","ko");break;}}
          EcoCluster.coins=false;EcoCluster.l100=false;EcoCluster.grade=0;
         }
         {   // 타코: {gear, km/h, rpm, clutch, brake bar, pedal %}; neutral after a frame in 5th, so the last gear is known
