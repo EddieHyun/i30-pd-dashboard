@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1211c] 2026-12-11
+내 차 낮 배경: 맑은 낮 · 낮 서킷 · 흐린 낮 | My Car day scenes: clear day, circuit, overcast
+배경 맨 위 자동: 낮엔 맑은 낮, 밤엔 야간 도로 | Scene list: auto on top, clear day or night road
+
 [car test-1211b] 2026-12-11
 안내 카드: 모든 화면 오른쪽 아래, 다음 회전 · 차선 (원작) | Guidance card: bottom right, turn and lanes (upstream)
 앞길 지도 · 제한속도 · 카메라를 카드에 (원작) | Road map, limits and cameras on the card (upstream)
@@ -207,6 +211,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 0.73] 2026-12-11
+내 차 낮 배경: 맑은 낮 · 낮 서킷 · 흐린 낮 | My Car day scenes: clear day, circuit, overcast
+배경 맨 위 자동: 앱의 낮 · 밤 따라 | Scene list: auto on top, follows the app's day and night
 
 [phone 0.72] 2026-12-11
 페이지 → 사용 화면, 다른 화면 → 미사용 | Pages → In use, other screens → Unused
