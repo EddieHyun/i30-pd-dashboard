@@ -255,7 +255,7 @@ public final class PitRenderer {
     }
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
         mediaPage=cluster && media;raceMedia=media;music=track;
-        frameTime=now;thModel=model;
+        frameTime=now;thModel=model;ClusterKit.clock12=clock12;
         // the engine's tick (CarEngine) took the snapshot and judged it; its last one up to CarEngine.STALE_MS; without one (host previews, the engine stopped) the judging alone
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         if(st==null){st=CarEngine.judge(model.snapshot(now),model.profile(),target,now);ClusterRenderer.meters(st.samples,st.profile,now);}

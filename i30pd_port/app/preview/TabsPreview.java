@@ -161,6 +161,7 @@ public final class TabsPreview {
         String[] layouts={"9a_cluster_classic","9b_cluster_retro","9c_cluster_rally","9d_cluster_taxi","9e_cluster_80s","9f_cluster_hud","9g_cluster_8bit","9g_cluster_8bit_chase",
             "9i_cluster_gcircle","9j_cluster_night","9k_cluster_drag","9l_cluster_engine","9m_cluster_cassette","9n_cluster_warp","9o_cluster_circuit"};
         for(int i=0;i<layouts.length;i++){rec.setPage(PitRenderer.PAGE_CLASSIC+i);save(out,layouts[i],rec,model,now,false,false);}
+        rec.clock12=true;rec.setPage(PitRenderer.PAGE_CLASSIC+9);save(out,"9j_cluster_night_12h",rec,model,now,false,false);rec.clock12=false;   // 나이트 시계는 12시간 설정을 따름 (owner 12-12)
         rec.setPicker(true,false,0);save(out,"9_cluster_list",rec,model,now,false,false);rec.setPicker(false,false,0);
         {   // trim (the dashboard out of sight): every screen with kept bitmaps draws the same after letting go of them
             int[] pages=new int[layouts.length+6];for(int i=0;i<layouts.length;i++)pages[i]=PitRenderer.PAGE_CLASSIC+i;pages[layouts.length]=PitRenderer.PAGE_ECO;pages[layouts.length+1]=PitRenderer.PAGE_TACHO;for(int i=0;i<3;i++)pages[layouts.length+2+i]=PitRenderer.PAGE_TACHO+1+i;pages[layouts.length+5]=PitRenderer.PAGE_CLASSIC;

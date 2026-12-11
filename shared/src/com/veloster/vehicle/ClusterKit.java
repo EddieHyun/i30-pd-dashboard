@@ -45,6 +45,9 @@ abstract class ClusterKit {
     protected MediaState.Snapshot music;
     /** The current track's album art (PitRenderer.setArtwork), or null. Shared: one cluster draws at a time. */
     protected static android.graphics.Bitmap artwork;
+    /** The header's 12-hour setting (PitRenderer.clock12), set every frame: the night screen's clock follows it (owner 12-12),
+     *  the other screens' clocks stay 24-hour by design. */
+    static boolean clock12;
     /** Remap colours through the selected theme (else the layout's own palette). */
     protected boolean themed;
 
