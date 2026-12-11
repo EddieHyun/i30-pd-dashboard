@@ -38,6 +38,12 @@ public class CarCrashTest {
             File ph=new File(root,"phone");long seen=CarCrash.take(ph,f.crash,0);
             check(CarCrash.kept(ph).length==5&&seen==now-1000,"phone keeps them");
             check(CarCrash.take(ph,f.crash,seen)==seen&&CarCrash.kept(ph).length==5,"same line again: nothing new");
+            check("{\"ack\":\"crashclr\",\"n\":0}".equals(com.veloster.vehicle.CarOutlet.command("{\"cmd\":\"crashclr\",\"to\":123456789012345678901}")),"car: no folder, an odd number: no throw");
+            // 신고 뒤 삭제: the phone's copies and the car's up to the reported id, by the outlet's command
+            check(CarCrash.clear(ph,seen-2000)==3&&CarCrash.kept(ph).length==2,"phone: up to the id");
+            check(CarCrash.clearLine(seen).equals("{\"cmd\":\"crashclr\",\"to\":"+seen+"}"),"clear line");
+            check(Report.since("12-11 14:00:00.000 I/A( 1): old\n--- x\n12-11 14:05:00.001 I/A( 1): new\n","12-11 14:05:00.000").equals("12-11 14:05:00.001 I/A( 1): new\n"),"log after the cut");
+            check(Report.since("12-11 14:00:00.000 I/A( 1): old\n","12-11 14:05:00.000").isEmpty()&&Report.since("x\n",null).equals("x\n"),"log: nothing new / no cut");
             // the report: picked sections only
             String r=Report.text("a","b","c",null,null,"car record\n","앱 기록","log");
             check(r.contains("[차 오류]\ncar record")&&!r.contains("[최근 오류]")&&r.contains("[앱 기록]\nlog"),"car section");

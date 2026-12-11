@@ -63,14 +63,32 @@ final class ReportUi {
      *  the dialog goes, whatever was pressed. The log and the records are read off the screen thread. */
     static void open(final Activity a,final String[] state,final String head,final Runnable closed){
         new Thread("report-read"){public void run(){
-            final String crashes=Report.crashText(dir(a)),log=Report.clip(logcat(),Report.MAX_CHARS);
+            final SharedPreferences p=a.getSharedPreferences("report",0);final long logAt=System.currentTimeMillis(),carSeen=p.getLong("car_seen",0);
+            final File[] phone=Report.crashes(dir(a));final String crashes=Report.crashText(dir(a)),log=Report.clip(Report.since(logcat(),cut(p.getLong("log_from",0),logAt)),Report.MAX_CHARS);
             final File[] car=CarCrash.kept(carDir(a));final String[] carText=new String[car.length];
             for(int i=0;i<car.length;i++)try{carText[i]=Report.read(car[i]);}catch(IOException e){carText[i]="";}
-            a.runOnUiThread(new Runnable(){public void run(){if(!a.isFinishing())show(a,state,head,closed,crashes,car,carText,log);}});}}.start();
+            final Runnable clear=new Runnable(){public void run(){   // 신고 뒤 삭제 (owner 12-11): what the dialog showed, picked or not, once the form took it
+                for(File f:phone)f.delete();for(File f:car)f.delete();
+                p.edit().putLong("log_from",logAt).putLong("car_clear",Math.max(carSeen,p.getLong("car_clear",0))).apply();}};
+            a.runOnUiThread(new Runnable(){public void run(){if(!a.isFinishing())show(a,state,head,closed,crashes,car,carText,log,clear);}});}}.start();
+    }
+    /** The log_from time as logcat -v time's stamp, null (the whole log) when none or not this year. ponytail: no year in the
+     *  stamp, so a report of December leaves January's log whole. */
+    static String cut(long from,long now){
+        if(from<=0)return null;
+        java.text.SimpleDateFormat y=new java.text.SimpleDateFormat("yyyy",java.util.Locale.US);
+        if(!y.format(new java.util.Date(from)).equals(y.format(new java.util.Date(now))))return null;
+        return new java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS",java.util.Locale.US).format(new java.util.Date(from));
+    }
+    /** The car still sends records the phone reported (each connection's line): the command to delete them there, else null. */
+    static String carClear(Context c,java.util.List<java.util.Map<String,Object>> l){
+        long to=c.getSharedPreferences("report",0).getLong("car_clear",0);
+        if(to>0&&l!=null)for(java.util.Map<String,Object> m:l){Object id=m.get("id");if(id instanceof Number&&((Number)id).longValue()<=to)return CarCrash.clearLine(to);}
+        return null;
     }
     /** What goes is picked (오류 자동 첨부, owner 12-11): each car record, the phone's own crash records, the phone's log, all on
-     *  at first; the text below is what 보내기 sends. The car records that went are deleted from the phone. */
-    private static void show(final Activity a,final String[] state,String head,final Runnable closed,final String crashes,final File[] car,final String[] carText,final String log){
+     *  at first; the text below is what 보내기 sends. Once the form took it, clear deletes the records shown (신고 뒤 삭제). */
+    private static void show(final Activity a,final String[] state,String head,final Runnable closed,final String crashes,final File[] car,final String[] carText,final String log,final Runnable clear){
         float dp=a.getResources().getDisplayMetrics().density;
         LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
         final EditText note=new EditText(a);note.setHint("설명 (선택)");note.setSingleLine(true);box.addView(note);
@@ -78,6 +96,7 @@ final class ReportUi {
         for(int i=car.length-1;i>=0;i--){carPick[i]=check(a,box,"차 오류: "+CarCrash.title(carText[i]),dp);}   // newest on top
         final CheckBox phonePick=crashes.isEmpty()?null:check(a,box,"폰 오류 기록 · "+Report.crashes(dir(a)).length,dp);
         final CheckBox logPick=check(a,box,"폰 앱 기록",dp);
+        final TextView after=new TextView(a);after.setText("보낸 뒤 기록 삭제");after.setTextSize(12);after.setPadding(0,(int)(6*dp),0,0);box.addView(after);
         final TextView pre=new TextView(a);pre.setTextSize(11);pre.setTypeface(android.graphics.Typeface.MONOSPACE);pre.setPadding(0,(int)(12*dp),0,0);box.addView(pre);
         final String[] text=new String[1];
         final Runnable compose=new Runnable(){public void run(){
@@ -86,12 +105,11 @@ final class ReportUi {
             pre.setText(text[0]);}};
         android.widget.CompoundButton.OnCheckedChangeListener re=new android.widget.CompoundButton.OnCheckedChangeListener(){public void onCheckedChanged(android.widget.CompoundButton b,boolean on){compose.run();}};
         for(CheckBox k:carPick)k.setOnCheckedChangeListener(re);if(phonePick!=null)phonePick.setOnCheckedChangeListener(re);logPick.setOnCheckedChangeListener(re);
-        final Runnable sent=new Runnable(){public void run(){for(int i=0;i<car.length;i++)if(carPick[i].isChecked())car[i].delete();}};
         Sheet s=new Sheet(a,"문제 신고").setMessage(head).setView(box).setNegativeButton("닫기",null)
-            .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(a,note.getText().toString().trim(),text[0]);sent.run();}});
-        if(Report.formReady())s.setNeutralButton("다른 방법",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){share(a,note.getText().toString().trim(),text[0]);sent.run();}});
+            .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){send(a,note.getText().toString().trim(),text[0],clear);}});
+        if(Report.formReady())s.setNeutralButton("다른 방법",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){share(a,note.getText().toString().trim(),text[0]);}});   // the share sheet cannot tell it went: nothing deleted
         Dialog d=s.show();
-        compose.run();pre.setTextColor(Sheet.col(Sheet.MUTED));   // after show: Sheet puts a dialog's texts through the translation, the record goes as it is
+        compose.run();pre.setTextColor(Sheet.col(Sheet.MUTED));after.setTextColor(Sheet.col(Sheet.MUTED));   // after show: Sheet puts a dialog's texts through the translation, the record goes as it is
         if(closed!=null)d.setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface x){closed.run();}});
     }
     private static CheckBox check(Activity a,LinearLayout box,String name,float dp){
@@ -101,13 +119,15 @@ final class ReportUi {
     private static void toast(final Context c,final String s){
         new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){Toast.makeText(c,PhoneText.tr(s),Toast.LENGTH_LONG).show();}});
     }
-    /** 보내기: the form (kept for later when it does not go), or the share sheet while the form is not set. */
-    static void send(final Activity a,final String note,final String text){
+    /** 보내기: the form (kept for later when it does not go), or the share sheet while the form is not set. Sent now: clear
+     *  runs (the records shown deleted), then the car is told (MainActivity.reportCleared); kept for later: nothing deleted. */
+    static void send(final Activity a,final String note,final String text,final Runnable clear){
         if(!Report.formReady()){share(a,note,text);return;}
         final Context c=a.getApplicationContext();
         new Thread("report-send"){public void run(){
             boolean ok=Report.send(dir(c),Report.formUrl(),Report.body(Report.ENTRY,APP,version(c),device(),note,text));
-            toast(c,ok?"전송됨":"저장됨 · 나중에 전송");}}.start();
+            if(ok){clear.run();if(a instanceof MainActivity)a.runOnUiThread(new Runnable(){public void run(){((MainActivity)a).reportCleared();}});}
+            toast(c,ok?"전송됨 · 기록 삭제":"저장됨 · 나중에 전송");}}.start();
     }
     /** The share sheet with the report as one text file (files/export, ShareProvider): the user picks the app and the person. */
     static void share(Activity a,String note,String text){
