@@ -174,6 +174,7 @@ public final class UiText {
         EN.put("DCT 잔량 후보 B 짝수단","DCT clutch life candidate B, even gears");
         EN.put("DCT 잔량 후보 B 홀수단","DCT clutch life candidate B, odd gears");
         EN.put("DCT 짝수단 클러치 온도","DCT even-gear clutch temperature");
+        EN.put("DCT 짝수축 물린 단","DCT even shaft gear");
         EN.put("DCT 짝수축 회전수","DCT even shaft speed");
         EN.put("DCT 클러치","DCT clutch");
         EN.put("DCT 클러치 온도 (홀·짝 묶음)","DCT clutch temperatures (odd · even)");
@@ -181,6 +182,7 @@ public final class UiText {
         EN.put("DCT 클러치1 슬립","DCT clutch 1 slip");
         EN.put("DCT 클러치2 슬립","DCT clutch 2 slip");
         EN.put("DCT 홀수단 클러치 온도","DCT odd-gear clutch temperature");
+        EN.put("DCT 홀수축 물린 단","DCT odd shaft gear");
         EN.put("DCT 홀수축 회전수","DCT odd shaft speed");
         EN.put("DOT 4자리 (주·연, 예 2324)","DOT 4 digits (week, year, e.g. 2324)");
         EN.put("DOT 확인 (주 01–53 + 연도 두 자리)","Check the DOT (week 01–53 + two-digit year)");

@@ -51,6 +51,15 @@ public final class GearRpm {
         return best;
     }
 
+    /** A 22 01A5 reply this old at most still says which gear waits (ms): it is asked every second while on show. */
+    static final long GEARS_FRESH_MS=2500;
+    /** The gear waiting on the other shaft: the TCU's own (gOdd / gEven: Telemetry.DCT_GEAR_*, NaN none) when fresh and the
+     *  driving gear is on its shaft (8 R or 0: none waits), else ready()'s estimate (a shift under way, no reply yet, 60 s). */
+    public static int waiting(int cur,float gOdd,float gEven,boolean fresh,float odd,float even,float[] pk){
+        if(fresh&&cur>=1&&cur<=7){float on=cur%2==1?gOdd:gEven,other=cur%2==1?gEven:gOdd;
+            if(on==cur&&!Float.isNaN(other)){int o=Math.round(other);return o>=1&&o<=7&&o%2!=cur%2?o:0;}}
+        return ready(cur,odd,even,pk);
+    }
     /** A clutch closed: its slip (22 01A4, engine - its shaft) under this, rpm. */
     static final float LOCK_RPM=50;
     /** The clutch that drives (owner 12-11: the 파워트레인 clutch boxes and the float's slip cell): 1 the odd one (1 3 5 7),

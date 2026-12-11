@@ -50,7 +50,7 @@ public final class Tiles {
         {1,2,Telemetry.OIL_ECU,29,14,58,CLUTCH,66,67},
         {17,37,39,38,57},
         {8,30,52,56,34,28,74,75,76,77,
-         Telemetry.DCT_SLIP_ODD,Telemetry.DCT_SLIP_EVEN,Telemetry.DCT_SHAFT_ODD,Telemetry.DCT_SHAFT_EVEN},
+         Telemetry.DCT_SLIP_ODD,Telemetry.DCT_SLIP_EVEN,Telemetry.DCT_SHAFT_ODD,Telemetry.DCT_SHAFT_EVEN,Telemetry.DCT_GEAR_ODD,Telemetry.DCT_GEAR_EVEN},
         {7,3,4,5,6,11,12,33,13,27,44,CORNER_MIN_SPEED,CORNER_MAX_LAT},
         {10,43,35,22,23,24},
         {TIRES,18,19,20,21,70,71,72,73},
@@ -62,7 +62,7 @@ public final class Tiles {
         boolean diesel=p.fuel==VehicleProfile.Fuel.DIESEL,mt=p.trans==VehicleProfile.Trans.MT;
         if(s==DPF||s==EXHAUST||s>=Telemetry.DPF_DP&&s<=Telemetry.DPF_AVG_KM||s==Telemetry.DPF_SOOT||s==Telemetry.EGT_CAT)return diesel;
         if(s==Telemetry.CLUTCH)return mt;
-        if(s==CLUTCH||s==Telemetry.CLUTCH_ODD||s==Telemetry.CLUTCH_EVEN||s>=Telemetry.DCT_LIFE_A_ODD&&s<=Telemetry.DCT_LIFE_B_EVEN||s>=Telemetry.DCT_SHAFT_ODD&&s<=Telemetry.DCT_SLIP_EVEN)return !mt;
+        if(s==CLUTCH||s==Telemetry.CLUTCH_ODD||s==Telemetry.CLUTCH_EVEN||s>=Telemetry.DCT_LIFE_A_ODD&&s<=Telemetry.DCT_LIFE_B_EVEN||s>=Telemetry.DCT_SHAFT_ODD&&s<=Telemetry.DCT_GEAR_EVEN)return !mt;
         if(s==Telemetry.SPARK)return !diesel;
         if(s==Telemetry.OIL_ECU)return false;   // the oil slot (1) carries it now; a tile picked before still shows it
         if(Telemetry.noSource(s))return false;

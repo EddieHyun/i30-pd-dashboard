@@ -140,6 +140,14 @@ public final class ObdScheduleTest {
          check(ObdSchedule.pick(java.util.Arrays.asList(nrc,pos),req)==pos,"a positive reply after a foreign 7F wins");
          check(ObdSchedule.pick(java.util.Arrays.asList(nrc,pend),req)==nrc,"only a refusal: the refusal (78 pending is not one)");
          check(ObdSchedule.pick(java.util.Arrays.asList(odd,kwp,pend),req)==null,"another DID's reply, another service's 7F, pending: no answer");}
+        // 12-11: 22 01A5 (the shafts' gears) every second only while a 대기 단 is on show, else a minute; on show it is asked at once
+        {ObdSchedule g=ObdSchedule.standard();ObdSchedule.Poll a5=null;for(ObdSchedule.Poll p:g.polls())if(p.key==Telemetry.DID_TCU_GEARS)a5=p;
+         check(g.period(a5)==60000,"01A5: a minute when nothing shows it");
+         long t0=System.currentTimeMillis();ObdSchedule.Poll qq;int guard=0;while((qq=g.next(t0))!=null&&guard++<100)g.done(qq,t0,t0,true);   // everything asked once
+         ObdSchedule.Poll later=g.next(t0+1500);while(later!=null&&later!=a5&&guard++<200){g.done(later,t0+1500,t0+1500,true);later=g.next(t0+1500);}
+         check(later==null,"01A5 waits its minute while not on show");
+         ObdSchedule.wantGears();check(g.period(a5)==1000&&g.next(t0+1500)==a5,"on show: every second, asked now");
+         double ps=0;for(ObdSchedule.Poll p:g.polls())ps+=1000.0/g.period(p);check(ps<=ObdSchedule.BUDGET,"still inside the budget ("+ps+"/s)");}
         System.out.println("PASS "+checks+" OBD schedule checks");
     }
 }

@@ -49,6 +49,7 @@ final class TrainCluster extends ClusterKit {
     private int accent(){int m=Theme.modeAccent();return m!=0?0xff000000|m:Theme.current().accent;}
     private static Typeface num(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}
     private float raw(int i){return i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)?s[i].value:Float.NaN;}
+    private boolean gearsFresh(){int i=Telemetry.DCT_GEAR_ODD;return i<s.length&&s[i].valid&&s[i].ageMs<=GearRpm.GEARS_FRESH_MS;}
     private boolean dct(){return prof.trans==VehicleProfile.Trans.DCT;}
     private float bandLo(){
         PowerCurve c=PowerCurve.shared();
@@ -160,7 +161,8 @@ final class TrainCluster extends ClusterKit {
     private void dctLive(Canvas c,int acc){
         bigGear(c);
         int cur=curGear();float kmh=raw(7),odd=raw(Telemetry.DCT_SHAFT_ODD),even=raw(Telemetry.DCT_SHAFT_EVEN);
-        int ready=cur>=1&&cur<=prof.topGear?GearRpm.ready(cur,odd,even,pk):0;
+        ObdSchedule.wantGears();   // 22 01A5 every second while this shows
+        int ready=cur>=1&&cur<=prof.topGear?GearRpm.waiting(cur,raw(Telemetry.DCT_GEAR_ODD),raw(Telemetry.DCT_GEAR_EVEN),gearsFresh(),odd,even,pk):0;
         float rr=ready>0&&kmh>=3?Math.round(kmh*pk[ready]/50f)*50f:Float.NaN;
         text(c,ready>0?(ready>cur?UP[ready]:DOWN[ready]):"—",BX1-12,PT+72,40,ready>0?acc:MUT,Paint.Align.RIGHT,num());
         if(!Float.isNaN(rr)){text(c,"rpm",BX1-12,PT+96,12,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);

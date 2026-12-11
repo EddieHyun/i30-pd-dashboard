@@ -45,6 +45,14 @@ public final class GearRpmTest {
         pick.step(2,1300);check(pick.odd==0&&pick.even==1,"there after the fade");
         pick.step(0,1400);check(Math.abs(pick.even-2/3f)<1e-3f,"to plain: eases too");
         pick.step(1,5000);check(pick.odd==1&&pick.even==0,"away longer than the fade: at once");
+        // 22 01A5 data 24 / 25 (12-11): the gear each shaft has engaged; our car 11-26 07:44 in 5th with 4th waiting, 11-17 09:12 4th, nothing on odd
+        k.obd(Telemetry.DID_TCU_GEARS,hex("FF F0 00 00 1E 52 00 36 FF 34 00 CE 03 5F FF FD 00 00 00 00 03 CA 0F CB 05 04"),2000);
+        check(k.sample(Telemetry.DCT_GEAR_ODD,2000).value==5&&k.sample(Telemetry.DCT_GEAR_EVEN,2000).value==4,"01A5: 5 odd, 4 even");
+        check(GearRpm.waiting(5,5,4,true,N,N,pk)==4&&GearRpm.waiting(4,5,4,true,N,N,pk)==5,"the TCU's own waiting gear, either shaft");
+        check(GearRpm.waiting(4,0,4,true,1543.7f,1956.4f,pk)==0,"nothing engaged on the other shaft: none, whatever the shafts' rpm say");
+        check(GearRpm.waiting(6,1,8,true,N,N,pk)==0,"R or a stale P reply under a forward gear: the estimate (none here)");
+        check(GearRpm.waiting(5,5,4,false,1543.7f,1956.4f,pk)==4&&GearRpm.waiting(6,5,4,true,2040f,1679.7f,pk)==5,"stale, or a shift past the reply: the shafts' estimate");
+        check(GearRpm.waiting(5,N,N,true,1543.7f,1956.4f,pk)==4,"no reply: the estimate");
         System.out.println("PASS GearRpmTest ("+checks+" checks)");
     }
 }
