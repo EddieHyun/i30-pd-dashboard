@@ -34,6 +34,9 @@ public final class QuickEntryPolicy {
     /** Sources in the stock MODE list: a short MODE press then steps the source inside the mode service and nothing
      *  reaches us. An empty list works; one that could not be read (null) is not known to block. */
     public static boolean modeListBlocks(int[] list){return list!=null&&list.length>0;}
+    /** MODE 버튼 → 계기판 as a way back (돌아갈 길): on, and the stock list does not block it. A switch left on while the
+     *  stock list got sources again opens nothing, so it is no way back. */
+    public static boolean modeWorks(boolean on,int[] list){return on&&!modeListBlocks(list);}
     /** The stock list for the owner to read when the switch is refused: the sources by the unit's own names (mode numbers
      *  from the stock Settings' SteeringModeButtonSetting), a number without a name as it is. "[Android Auto, CarPlay]". */
     public static String modeNames(int[] list){

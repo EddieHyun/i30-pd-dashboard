@@ -34,7 +34,7 @@ public final class StarKey extends BroadcastReceiver {
     }
     /** 돌아갈 길: the dashboard said whether its floating window is on (QuickEntryPolicy.wayBackNeeded decides). */
     static void wayBack(Context context,boolean floatOn){
-        boolean star=on(context),mode=ModeKey.on(context);int quick=QuickEntryService.mode(context);
+        boolean star=on(context),mode=ModeKey.works(context);int quick=QuickEntryService.mode(context);
         boolean need=QuickEntryPolicy.wayBackNeeded(floatOn,quick,star,mode);
         Log.i("VNCarPlayHub","way back: floating "+(floatOn?"on":"off")+", shortcut "+quick+", star "+star+", mode "+mode+(need?" -> edge button on":" -> as it is"));
         if(need)QuickEntryService.apply(context,QuickEntryPolicy.FLOATING);
@@ -42,7 +42,7 @@ public final class StarKey extends BroadcastReceiver {
     /** After this app's install or update: asks the dashboard for its floating window (its answer comes to this receiver);
      *  without a dashboard, the edge button is the only way back. A way back of our own on: nothing to ask. */
     static void askWayBack(Context context){
-        if(!QuickEntryPolicy.wayBackNeeded(false,QuickEntryService.mode(context),on(context),ModeKey.on(context)))return;
+        if(!QuickEntryPolicy.wayBackNeeded(false,QuickEntryService.mode(context),on(context),ModeKey.works(context)))return;
         try{context.getPackageManager().getPackageInfo("com.veloster.dashboard",0);}
         catch(android.content.pm.PackageManager.NameNotFoundException e){wayBack(context,false);return;}
         context.sendBroadcast(new Intent(QuickEntryPolicy.WAY_BACK_ASK).setClassName("com.veloster.dashboard","com.veloster.dashboard.BootReceiver")

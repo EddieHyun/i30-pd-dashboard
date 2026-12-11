@@ -91,6 +91,10 @@ public final class QuickEntryPolicyTest {
                 boolean need=QuickEntryPolicy.wayBackNeeded(fl,q,st,md);if(need)on++;
                 check(need==(!fl&&(q==QuickEntryPolicy.OFF||q==7)&&!st&&!md),"way back: floating "+fl+", shortcut "+q+", star "+st+", mode "+md);}
         check(on==2,"only all-off turns the button on (an unknown shortcut value reads as off)");
+        // MODE left on with sources back in the stock list opens nothing: not a way back (overnight 12-12)
+        check(QuickEntryPolicy.modeWorks(true,new int[0])&&QuickEntryPolicy.modeWorks(true,null),"MODE on, empty or unread list: a way back");
+        check(!QuickEntryPolicy.modeWorks(true,new int[]{0x73})&&!QuickEntryPolicy.modeWorks(false,new int[0]),"MODE blocked by the stock list, or off: no way back");
+        check(QuickEntryPolicy.wayBackNeeded(false,QuickEntryPolicy.OFF,false,QuickEntryPolicy.modeWorks(true,new int[]{0x73,0x74})),"floating, shortcut, ☆ off and a blocked MODE: the edge button goes on");
         System.out.println("PASS: quick-entry opt-in restore, lock/screen visibility, drag bounds, rotation position, star key restore and toggle, MODE key list check and press, USB change reading, way back");
     }
 }
