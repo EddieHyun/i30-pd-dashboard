@@ -17,8 +17,7 @@ final class BtTransport implements Transport {
     volatile String peer;
 
     public Link open()throws IOException,InterruptedException{
-        closed=false;
-        while(!closed){
+        while(!closed){   // close() is for good (the activity's end): a reset here undid one that came while the link loop was between tries, and a destroyed display kept listening
             BluetoothAdapter ad=BluetoothAdapter.getDefaultAdapter();
             if(ad==null){waiting="블루투스 없음";Thread.sleep(5000);continue;}
             if(!ad.isEnabled()){waiting="블루투스 꺼짐 · 켜지면 대기";Thread.sleep(2000);continue;}
