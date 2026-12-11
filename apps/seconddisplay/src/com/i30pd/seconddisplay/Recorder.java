@@ -20,17 +20,22 @@ public final class Recorder {
     private final File dir;private Writer w;private File cur;
     /** A state line went in: a file without one (the link dropped before the car sent values) goes at stop. */
     private boolean any;
+    /** When the writer was last flushed: the app killed with the file open (an update, the system) lost the writer's last
+     *  8 KB and ended on half a line (Mi A1 12-11: 17:33, 18:28, 18:42 files cut at a 4 KB edge). */
+    private long flushed;
+    /** Flushed at most this often (ms): at most this much of a drive goes with the process. */
+    public static final long FLUSH_MS=5000;
     public Recorder(File dir){this.dir=dir;}
     public synchronized boolean on(){return w!=null;}
     public synchronized File current(){return cur;}
     public synchronized void start(long wallMs)throws IOException{
         stop();dir.mkdirs();
         cur=new File(dir,new java.text.SimpleDateFormat("'drive_'yyyyMMdd_HHmmss'.jsonl'",Locale.US).format(new java.util.Date(wallMs)));
-        w=new OutputStreamWriter(new FileOutputStream(cur,true),"UTF-8");any=false;
+        w=new OutputStreamWriter(new FileOutputStream(cur,true),"UTF-8");any=false;flushed=wallMs;
     }
     public synchronized void line(long wallMs,String line){
         if(w==null)return;
-        try{w.write(wallMs+" "+line+"\n");if(!any&&line.contains("\"v\":["))any=true;}catch(IOException e){stop();}   // the storage went away: stop quietly
+        try{w.write(wallMs+" "+line+"\n");if(!any&&line.contains("\"v\":["))any=true;if(wallMs-flushed>=FLUSH_MS){w.flush();flushed=wallMs;}}catch(IOException e){stop();}   // the storage went away: stop quietly
     }
     /** Ends the file; one without a state line goes (a link that dropped at once left a 0-byte file each time, 12-09; one
      *  with only the hello and labels lines showed as an empty drive, owner 12-10). */
