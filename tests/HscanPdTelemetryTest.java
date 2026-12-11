@@ -345,7 +345,7 @@ public final class HscanPdTelemetryTest {
         t.obd(0x3c,0x0b,0x54,3402);check(Math.abs(t.sample(Telemetry.CAT_TEMP,3402).value-250f)<1f,"catalyst temp ~250 C");
         t.obd(0x43,0x00,0x31,3403);check(Math.abs(t.sample(Telemetry.ABS_LOAD,3403).value-19.2f)<0.5f,"absolute load ~19%");
         t.obd(0x0b,new byte[]{0x67},3404);check(t.boostCheck(3404).startsWith("MAP 103 kPa"),"MAP 01 0B kept for the boost-scale line: "+t.boostCheck(3404));
-        check(Telemetry.LABELS.length==Telemetry.UNITS.length&&Telemetry.LABELS.length==Telemetry.OIL_ECU+1,"label/unit tables cover the added signals");
+        check(Telemetry.LABELS.length==Telemetry.UNITS.length&&Telemetry.LABELS.length==Telemetry.DCT_SLIP_EVEN+1,"label/unit tables cover the added signals");
         // Engine lamp from OBD 01 PID 01 A bit 7 (the tm_hscan "MIL" is every ECU's warnings ORed and flickered on a 1.4T).
         {Telemetry m=new Telemetry();check(!m.sample(Telemetry.MIL,1000).valid,"MIL unknown before any 01 01 reply");
         m.obd(0x01,new byte[]{0x00,0x07,(byte)0xe5,0x00},1000);check(!m.sample(Telemetry.MIL,1000).valid,"one reply alone does not decide the MIL");

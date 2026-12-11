@@ -172,6 +172,7 @@ public final class UiText {
         EN.put("DCT 오일","DCT oil");
         EN.put("DCT 잔량 후보","DCT clutch life?");
         EN.put("DCT 짝수단 클러치 온도","DCT even-gear clutch temperature");
+        EN.put("DCT 짝수축 회전수","DCT even shaft speed");
         EN.put("DCT 클러치","DCT clutch");
         EN.put("DCT 클러치 온도 (홀·짝 묶음)","DCT clutch temperatures (odd · even)");
         EN.put("DCT 클러치 잔량","DCT clutch life");
@@ -181,7 +182,10 @@ public final class UiText {
         EN.put("DCT 클러치 잔량 홀","DCT clutch life odd");
         EN.put("DCT 클러치 잔량 홀 · 짝","DCT clutch life odd · even");
         EN.put("DCT 클러치 홀 · 짝","DCT clutch odd · even");
+        EN.put("DCT 클러치1 슬립","DCT clutch 1 slip");
+        EN.put("DCT 클러치2 슬립","DCT clutch 2 slip");
         EN.put("DCT 홀수단 클러치 온도","DCT odd-gear clutch temperature");
+        EN.put("DCT 홀수축 회전수","DCT odd shaft speed");
         EN.put("DOT 4자리 (주·연, 예 2324)","DOT 4 digits (week, year, e.g. 2324)");
         EN.put("DOT 확인 (주 01–53 + 연도 두 자리)","Check the DOT (week 01–53 + two-digit year)");
         EN.put("DPF (차압·온도·재생 묶음)","DPF (pressure · temperature · regeneration)");
@@ -587,6 +591,7 @@ public final class UiText {
         EN.put("기어","Gear");
         EN.put("기어 선택 위치 제어 오류","Gear shift position control error");
         EN.put("기어 선택 위치 회로 이상","Gear shift position circuit");
+        EN.put("기어비","Ratio");
         EN.put("기어비 불일치","Incorrect gear ratio");
         EN.put("기온 · 날씨 그림","Temperature · weather icon");
         EN.put("기존 무선 설정 백업이 남아 있음 (복구 필요)","A backup of the earlier wireless settings is still here (restore needed)");
@@ -635,6 +640,7 @@ public final class UiText {
         EN.put("낮은 차임","Low chime");
         EN.put("낮은 톤","Low tone");
         EN.put("낮은 판","Older build");
+        EN.put("낮음","Low");
         EN.put("내 앱","My Apps");
         EN.put("내 앱 / My Apps","My Apps");
         EN.put("내 앱 버튼 숨기기","Hide the My Apps button");
@@ -780,6 +786,7 @@ public final class UiText {
         EN.put("다이얼","Dial");
         EN.put("단","gear");
         EN.put("단 = 워프 단계","gear = warp stage");
+        EN.put("단별 RPM","RPM per gear");
         EN.put("단선","Open circuit");
         EN.put("단속","Camera");
         EN.put("단속 카메라","Enforcement camera");
@@ -898,6 +905,7 @@ public final class UiText {
         EN.put("디지털","Digital");
         EN.put("디지털 3틱","Digital 3 ticks");
         EN.put("딩","Ding");
+        EN.put("뗌","Out");
         EN.put("라바 오렌지","Lava Orange");
         EN.put("라운드","Round");
         EN.put("람다","Lambda");
@@ -957,6 +965,7 @@ public final class UiText {
         EN.put("맑은 낮","Clear day");
         EN.put("맑은 차임","Clear chime");
         EN.put("맑음","Clear");
+        EN.put("맞음","Matched");
         EN.put("맞춤 소리 화면","Match-sound screens");
         EN.put("맨 뒤","Last");
         EN.put("맨 아래 칸","Last cell");
@@ -1050,6 +1059,7 @@ public final class UiText {
         EN.put("발전기 필드 제어 회로 이상","Alternator field control circuit");
         EN.put("발전기 필드 회로 낮음","Alternator field circuit low");
         EN.put("발전기 필드 회로 높음","Alternator field circuit high");
+        EN.put("밟음","In");
         EN.put("밤","Night");
         EN.put("밤 밝기","Night brightness");
         EN.put("밤 색","Night look");
@@ -1150,6 +1160,7 @@ public final class UiText {
         EN.put("변속기 출력축 속도 센서 회로 이상","Transmission output shaft speed sensor circuit malfunction");
         EN.put("변속등","Shift lights");
         EN.put("변속등 머리","Shift-light header");
+        EN.put("변속점","Shift at");
         EN.put("보관본 이동 실패","Could not move the kept copy");
         EN.put("보내기","Send");
         EN.put("보내기 실패","Send failed");
@@ -1181,6 +1192,7 @@ public final class UiText {
         EN.put("부스트","Boost");
         EN.put("부스트 (계산)","Boost (calc.)");
         EN.put("부스트 bar","Boost bar");
+        EN.put("부스트 · 변속기 · 단별 RPM","Boost · gearbox · RPM per gear");
         EN.put("부스트 →","Boost →");
         EN.put("부정 출발","Red light");
         EN.put("부족","Missing");
@@ -1497,6 +1509,7 @@ public final class UiText {
         EN.put("스타게이징 블루","Stargazing Blue");
         EN.put("스튜디오","Studio");
         EN.put("스포츠 머플러","Sport muffler");
+        EN.put("슬립","Slip");
         EN.put("승차감","Ride comfort");
         EN.put("시간","time");
         EN.put("시간  ","Time  ");
@@ -2345,6 +2358,7 @@ public final class UiText {
         EN.put("지금 챙길 것","Due now");
         EN.put("지금 화면 다음","After this screen");
         EN.put("지금 확인","Check now");
+        EN.put("지금보다","vs now");
         EN.put("지금은 연료를 안 씁니다","No fuel being used");
         EN.put("지난","Last");
         EN.put("지난 뒤","Since");
@@ -2482,6 +2496,7 @@ public final class UiText {
         EN.put("최고 G","Top G");
         EN.put("최고 RPM","Peak rpm");
         EN.put("최고 감속G","Peak decel G");
+        EN.put("최고 단","Top gear");
         EN.put("최고 대비","vs best");
         EN.put("최고 랩","Best");
         EN.put("최고 랩 대비","vs best lap");
@@ -2507,6 +2522,8 @@ public final class UiText {
         EN.put("최초 등록일","First registration");
         EN.put("추가","Add");
         EN.put("추이","Trend");
+        EN.put("추정","Est.");
+        EN.put("축 회전수","Shaft");
         EN.put("축소","scaled down");
         EN.put("출구","Exit");
         EN.put("출렁임","Sway");
@@ -2634,10 +2651,13 @@ public final class UiText {
         EN.put("클러스터","Cluster");
         EN.put("클러치","Clutch");
         EN.put("클러치 (수동)","Clutch (manual)");
+        EN.put("클러치 1 · 홀수","Clutch 1 · odd");
+        EN.put("클러치 2 · 짝수","Clutch 2 · even");
         EN.put("클러치 과열","Clutch overheating");
         EN.put("클러치 미끄러짐 과다","Excessive clutch slip");
         EN.put("클러치 밟고 블립이 그 단의 목표 RPM에 맞을 때","Clutch in, the blip on that gear's target rpm");
         EN.put("클러치 스위치 입력 회로 이상","Clutch switch input circuit");
+        EN.put("클러치 온도","Clutch temp");
         EN.put("클러치 온도 높음","Clutch hot");
         EN.put("클러치 위치 센서 범위·성능 이상","Clutch position sensor range/performance");
         EN.put("클러치 위치 센서 회로 낮음","Clutch position sensor circuit low");
@@ -2650,6 +2670,7 @@ public final class UiText {
         EN.put("클러치 작동기 회로 단선","Clutch actuator circuit open");
         EN.put("클러치 잔량","Clutch life");
         EN.put("클러치 짝수","Clutch even");
+        EN.put("클러치 페달","Clutch pedal");
         EN.put("클러치 홀","Clutch odd");
         EN.put("클러치 홀 %s° · 짝 %s°","Clutch odd %s° · even %s°");
         EN.put("클러치 홀수","Clutch odd");
@@ -2723,6 +2744,7 @@ public final class UiText {
         EN.put("틸","Teal");
         EN.put("파란 점","Blue dot");
         EN.put("파랑","Blue");
+        EN.put("파워","Power");
         EN.put("파워 밴드","Power band");
         EN.put("파워 밴드 띠","Power band strip");
         EN.put("파워밴드","Power band");
@@ -2828,6 +2850,8 @@ public final class UiText {
         EN.put("하루 한 번 · 1 % 바뀔 때 저장","Saved once a day · on a 1 % change");
         EN.put("하이브리드 구동","Hybrid propulsion");
         EN.put("학습","learned");
+        EN.put("한 단 내림 · 레브 매칭","One down · rev match");
+        EN.put("한 단 올림","One up");
         EN.put("한 번 더 누르면 초기화","Tap again to reset");
         EN.put("한국어","Korean");
         EN.put("한글 부족 · 빠진 글자는 대체 글꼴로","Missing Korean glyphs · fallback font fills them");

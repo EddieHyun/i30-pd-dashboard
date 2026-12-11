@@ -6,22 +6,22 @@ public final class ClusterPickerTest {
     private static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
     public static void main(String[] args){
         final int P=com.veloster.vehicle.SettingsLayout.POWER_ON?1:0;   // 정식 (POWER_ON false): no 출력·토크, 33 is no screen, every other number the same
-        check(ClusterPicker.COUNT==33+3*P&&ClusterPicker.NAMES.length==ClusterPicker.COUNT&&ClusterPicker.DESC.length==ClusterPicker.COUNT&&ClusterPicker.POWER==33&&(P==0?!ClusterPicker.has(33)&&ClusterPicker.validTarget(33)==-1:ClusterPicker.NAMES[ClusterPicker.POWER].equals("출력·토크")&&ClusterPicker.MUSIC==34&&ClusterPicker.NAMES[ClusterPicker.MUSIC].equals("음악")&&ClusterPicker.own(ClusterPicker.MUSIC)&&ClusterPicker.CUSTOM==35&&ClusterPicker.NAMES[ClusterPicker.CUSTOM].equals("커스텀 화면")&&ClusterPicker.own(ClusterPicker.CUSTOM)),"36 screens (33 on 정식: no 출력·토크, 음악, 커스텀 화면), one name and line each");
+        check(ClusterPicker.COUNT==33+4*P&&ClusterPicker.NAMES.length==ClusterPicker.COUNT&&ClusterPicker.DESC.length==ClusterPicker.COUNT&&ClusterPicker.POWER==33&&(P==0?!ClusterPicker.has(33)&&ClusterPicker.validTarget(33)==-1:ClusterPicker.NAMES[ClusterPicker.POWER].equals("출력·토크")&&ClusterPicker.MUSIC==34&&ClusterPicker.NAMES[ClusterPicker.MUSIC].equals("음악")&&ClusterPicker.own(ClusterPicker.MUSIC)&&ClusterPicker.CUSTOM==35&&ClusterPicker.NAMES[ClusterPicker.CUSTOM].equals("커스텀 화면")&&ClusterPicker.own(ClusterPicker.CUSTOM)&&ClusterPicker.TRAIN==36&&ClusterPicker.NAMES[ClusterPicker.TRAIN].equals("파워트레인")&&ClusterPicker.own(ClusterPicker.TRAIN)),"37 screens (33 on 정식: no 출력·토크, 음악, 커스텀 화면, 파워트레인), one name and line each");
         check(ClusterPicker.NAMES[ClusterPicker.ECO].equals("에코")&&ClusterPicker.NAMES[ClusterPicker.TACHO].equals("RPM")&&ClusterPicker.TACHO==25,"에코, then the RPM screen");
-        check(ClusterPicker.ANALOG==26&&ClusterPicker.NEON==27&&ClusterPicker.NAMES[ClusterPicker.NEON].equals("신스웨이브")&&ClusterPicker.RETRO8==32&&ClusterPicker.NAMES[ClusterPicker.RETRO8].equals("레트로 8종")&&!ClusterPicker.has(31)&&ClusterPicker.LISTED==32+3*P,"아날로그, 신스웨이브 after RPM; 레트로 8종 32, the test build's WRC number 31 free");
+        check(ClusterPicker.ANALOG==26&&ClusterPicker.NEON==27&&ClusterPicker.NAMES[ClusterPicker.NEON].equals("신스웨이브")&&ClusterPicker.RETRO8==32&&ClusterPicker.NAMES[ClusterPicker.RETRO8].equals("레트로 8종")&&!ClusterPicker.has(31)&&ClusterPicker.LISTED==32+4*P,"아날로그, 신스웨이브 after RPM; 레트로 8종 32, the test build's WRC number 31 free");
         check(ClusterPicker.CAR3D==28&&ClusterPicker.NEON_DRIVE==29&&ClusterPicker.NAMES[ClusterPicker.CAR3D].equals("내 차")&&ClusterPicker.NAMES[ClusterPicker.NEON_DRIVE].equals("네온 드라이브"),"내 차 and 네온 드라이브 last (their own views)");
-        check(ClusterPicker.RETRO8==32&&ClusterPicker.POWER==ClusterPicker.COUNT-3*P&&ClusterPicker.NAMES[ClusterPicker.RETRO8].equals("레트로 8종")&&ClusterPicker.NAMES[9].equals("레트로"),"레트로 8종 (upstream's 레트로 tab) after every older number; our 레트로 keeps its name");
-        check(ClusterPicker.COUNT<=ClusterPicker.SLOTS&&ClusterPicker.COUNT<=64,"every screen has a tile, and the hidden mask (bit per screen) fits a long");
+        check(ClusterPicker.RETRO8==32&&ClusterPicker.POWER==ClusterPicker.COUNT-4*P&&ClusterPicker.NAMES[ClusterPicker.RETRO8].equals("레트로 8종")&&ClusterPicker.NAMES[9].equals("레트로"),"레트로 8종 (upstream's 레트로 tab) after every older number; our 레트로 keeps its name");
+        check(ClusterPicker.LISTED<=ClusterPicker.SLOTS&&ClusterPicker.COUNT<=64,"every screen has a tile, and the hidden mask (bit per screen) fits a long");
         check(ClusterPicker.mask(1<<31,1)==((1L<<31)|(1L<<32))&&ClusterPicker.maskLo((1L<<31)|(1L<<32))==(1<<31)&&ClusterPicker.maskHi((1L<<31)|(1L<<32))==1&&ClusterPicker.mask(5,0)==5L,"the mask is saved as two ints: a saved 32-screen mask reads back unchanged");
         check(ClusterPicker.NAMES[ClusterPicker.MANUAL].equals("람다"),"the 람다 (twin Λ) screen before it");
         {int[] old=new int[23];for(int i=0;i<23;i++)old[i]=22-i;int[] o=ClusterPicker.validOrder(old);
-         check(o.length==32+3*P&&o[0]==22&&o[22]==0&&o[23]==23&&o[24]==24&&o[25]==25&&o[29]==29&&o[30]==30&&o[31]==32&&(P==0||o[32]==33&&o[33]==34&&o[34]==35),"an order saved with 23 screens keeps its arrangement, the newer screens last (no 31)");}
+         check(o.length==32+4*P&&o[0]==22&&o[22]==0&&o[23]==23&&o[24]==24&&o[25]==25&&o[29]==29&&o[30]==30&&o[31]==32&&(P==0||o[32]==33&&o[33]==34&&o[34]==35&&o[35]==36),"an order saved with 23 screens keeps its arrangement, the newer screens last (no 31)");}
         {int[] old=new int[22];for(int i=0;i<22;i++)old[i]=21-i;int[] o=ClusterPicker.validOrder(old);
-         check(o.length==32+3*P&&o[0]==21&&o[21]==0&&o[22]==22&&o[23]==23&&o[24]==24&&o[25]==25,"an order saved with 22 screens keeps its arrangement, the new screens last");}
+         check(o.length==32+4*P&&o[0]==21&&o[21]==0&&o[22]==22&&o[23]==23&&o[24]==24&&o[25]==25,"an order saved with 22 screens keeps its arrangement, the new screens last");}
         {int[] old=new int[26];for(int i=0;i<26;i++)old[i]=25-i;int[] o=ClusterPicker.validOrder(old);
-         check(o.length==32+3*P&&o[0]==25&&o[25]==0&&o[26]==26&&o[27]==27&&o[28]==28&&o[29]==29,"an order saved with 26 screens keeps its arrangement, 아날로그 to 내 차 after it");}
+         check(o.length==32+4*P&&o[0]==25&&o[25]==0&&o[26]==26&&o[27]==27&&o[28]==28&&o[29]==29,"an order saved with 26 screens keeps its arrangement, 아날로그 to 내 차 after it");}
         {int[] old=new int[28];for(int i=0;i<28;i++)old[i]=27-i;int[] o=ClusterPicker.validOrder(old);
-         check(o.length==32+3*P&&o[0]==27&&o[27]==0&&o[28]==28&&o[29]==29&&o[30]==30&&o[31]==32&&(P==0||o[32]==33&&o[33]==34&&o[34]==35),"an order saved with 28 screens (v1.19) keeps its arrangement, 내 차 to 레트로 8종 after it");}
+         check(o.length==32+4*P&&o[0]==27&&o[27]==0&&o[28]==28&&o[29]==29&&o[30]==30&&o[31]==32&&(P==0||o[32]==33&&o[33]==34&&o[34]==35&&o[35]==36),"an order saved with 28 screens (v1.19) keeps its arrangement, 내 차 to 레트로 8종 after it");}
         check(ClusterPicker.NAMES[ClusterPicker.OVERVIEW].equals("전체 조망")&&ClusterPicker.NAMES[ClusterPicker.GAUGES].equals("게이지")&&ClusterPicker.NAMES[ClusterPicker.GRAPHS].equals("그래프"),"overview, gauges, graphs first");
         check(ClusterPicker.NAMES[ClusterPicker.F1].equals("F1")&&ClusterPicker.NAMES[ClusterPicker.CLASSIC].equals("클래식"),"then F1, the symmetric pages, the drawn layouts");
         check(ClusterPicker.page(ClusterPicker.F1+1)==1&&ClusterPicker.page(ClusterPicker.CLASSIC)==5&&ClusterPicker.page(ClusterPicker.MANUAL-1)==19&&ClusterPicker.page(ClusterPicker.MANUAL)==20&&ClusterPicker.page(ClusterPicker.ECO)==21&&ClusterPicker.page(ClusterPicker.TACHO)==22,"screen after F1 maps to its PitRenderer page (서킷 19, 수동 20)");
@@ -29,7 +29,7 @@ public final class ClusterPickerTest {
             float x=ClusterPicker.left(i)+10,y=ClusterPicker.top(i)+10;
             check(ClusterPicker.hit(x,y)==i,"tile "+i+" hits itself");
         }
-        check(ClusterPicker.SLOTS>=ClusterPicker.COUNT,"a tile for every screen");
+        check(ClusterPicker.SLOTS>=ClusterPicker.LISTED,"a tile for every screen (31 is none)");
         check(ClusterPicker.hit(ClusterPicker.left(1)-2,ClusterPicker.top(1)+10)==-1,"gap between tiles is no tile");
         check(ClusterPicker.hit(400,30)==-1,"header is outside the list");
         int last=ClusterPicker.SLOTS-1;
@@ -40,7 +40,7 @@ public final class ClusterPickerTest {
         check(ClusterPicker.prev(1,none)==0&&ClusterPicker.prev(0,none)==ClusterPicker.COUNT-1,"swipe-back steps back and wraps");
         long hidden=(1L<<1)|(1L<<2)|(1L<<(ClusterPicker.COUNT-1));
         check(ClusterPicker.next(0,hidden)==3,"stepping skips hidden screens");
-        check((P==1?ClusterPicker.next(34,hidden)==0&&ClusterPicker.next(30,hidden)==32:ClusterPicker.next(32,hidden)==0&&ClusterPicker.next(30,hidden)==0),"and wraps past a hidden last screen (31 is none here)");
+        check((P==1?ClusterPicker.next(35,hidden)==0&&ClusterPicker.next(30,hidden)==32:ClusterPicker.next(32,hidden)==0&&ClusterPicker.next(30,hidden)==0),"and wraps past a hidden last screen (31 is none here)");
         check(ClusterPicker.shown(2,hidden)==3&&ClusterPicker.shown(4,hidden)==4,"a hidden saved screen opens the next shown one");
         check(ClusterPicker.toggle(none,6)==(1L<<6)&&ClusterPicker.toggle(1L<<6,6)==0,"toggle hides and shows");
         long allButOne=((1L<<ClusterPicker.COUNT)-1)&~(1L<<9)&~(1L<<31);   // every screen but one hidden
@@ -48,13 +48,13 @@ public final class ClusterPickerTest {
         check(ClusterPicker.next(9,allButOne)==9,"one shown screen: a tap stays on it");
 
         int[] list=ClusterPicker.slots(hidden,false);
-        check(list.length==ClusterPicker.LISTED-3&&list[0]==0&&list[1]==3&&list[list.length-1]==(P==1?34:30),"list shows only the shown screens, in order");
+        check(list.length==ClusterPicker.LISTED-3&&list[0]==0&&list[1]==3&&list[list.length-1]==(P==1?35:30),"list shows only the shown screens, in order");
         check(ClusterPicker.slots(hidden,true).length==ClusterPicker.LISTED,"edit mode shows every screen");
         for(int s:ClusterPicker.slots(0,true))check(s!=31,"no list holds 31");
-        check(ClusterPicker.nth(0)==0&&ClusterPicker.nth(30)==30&&ClusterPicker.nth(31)==32&&(P==0?ClusterPicker.nth(32)==-1:ClusterPicker.nth(32)==33&&ClusterPicker.nth(33)==34&&ClusterPicker.nth(34)==35&&ClusterPicker.nth(35)==-1)&&ClusterPicker.nth(-1)==-1,"the drive-mode choices skip 31");
-        check(ClusterPicker.naturalOrder().length==32+3*P&&ClusterPicker.naturalOrder()[31]==32&&(P==0||ClusterPicker.naturalOrder()[32]==33&&ClusterPicker.naturalOrder()[33]==34&&ClusterPicker.naturalOrder()[34]==35),"natural order: 0-30, 32, 33");
+        check(ClusterPicker.nth(0)==0&&ClusterPicker.nth(30)==30&&ClusterPicker.nth(31)==32&&(P==0?ClusterPicker.nth(32)==-1:ClusterPicker.nth(32)==33&&ClusterPicker.nth(33)==34&&ClusterPicker.nth(34)==35&&ClusterPicker.nth(35)==36&&ClusterPicker.nth(36)==-1)&&ClusterPicker.nth(-1)==-1,"the drive-mode choices skip 31");
+        check(ClusterPicker.naturalOrder().length==32+4*P&&ClusterPicker.naturalOrder()[31]==32&&(P==0||ClusterPicker.naturalOrder()[32]==33&&ClusterPicker.naturalOrder()[33]==34&&ClusterPicker.naturalOrder()[34]==35&&ClusterPicker.naturalOrder()[35]==36),"natural order: 0-30, 32, 33");
         {long h=(1L<<32)|(1L<<5);check(ClusterPicker.mask(ClusterPicker.maskLo(h),ClusterPicker.maskHi(h))==h&&ClusterPicker.maskHi(h)==1,"레트로 8종's bit saved in the second int");}
-        check(ClusterPicker.valid(-1)==0&&ClusterPicker.valid((1L<<ClusterPicker.COUNT)-1)==0&&ClusterPicker.valid(((1L<<ClusterPicker.COUNT)-1)&~(1L<<31))==0&&ClusterPicker.valid(hidden)==hidden&&ClusterPicker.valid(1L<<32)==(1L<<32)&&ClusterPicker.valid(1L<<30)==(1L<<30)&&ClusterPicker.valid(1L<<31)==0&&ClusterPicker.valid((1L<<31)|(1L<<4))==(1L<<4)&&ClusterPicker.valid(1L<<33)==(P==1?1L<<33:0)&&ClusterPicker.valid(1L<<34)==(P==1?1L<<34:0)&&ClusterPicker.valid(1L<<35)==(P==1?1L<<35:0)&&ClusterPicker.valid(1L<<36)==0,"hiding every screen shows everything; 30, 32 and 33 can be hidden; a test build's WRC bit (31) is dropped; a bit past the last screen resets");
+        check(ClusterPicker.valid(-1)==0&&ClusterPicker.valid((1L<<ClusterPicker.COUNT)-1)==0&&ClusterPicker.valid(((1L<<ClusterPicker.COUNT)-1)&~(1L<<31))==0&&ClusterPicker.valid(hidden)==hidden&&ClusterPicker.valid(1L<<32)==(1L<<32)&&ClusterPicker.valid(1L<<30)==(1L<<30)&&ClusterPicker.valid(1L<<31)==0&&ClusterPicker.valid((1L<<31)|(1L<<4))==(1L<<4)&&ClusterPicker.valid(1L<<33)==(P==1?1L<<33:0)&&ClusterPicker.valid(1L<<34)==(P==1?1L<<34:0)&&ClusterPicker.valid(1L<<35)==(P==1?1L<<35:0)&&ClusterPicker.valid(1L<<36)==(P==1?1L<<36:0)&&ClusterPicker.valid(1L<<37)==0,"hiding every screen shows everything; 30, 32 and 33 can be hidden; a test build's WRC bit (31) is dropped; a bit past the last screen resets");
         // Mode screen, defaults: SPORT -> F1, ECO -> 원래 화면 (stay), NORMAL -> 원래 화면 (stay).
         int[] def=ClusterPicker.MODE_DEFAULT;
         check(def[0]==ClusterPicker.F1&&def[1]==-1&&def[2]==-1,"default mode screens: SPORT opens F1, the rest stay");
@@ -84,22 +84,22 @@ public final class ClusterPickerTest {
          check(perm,"default order lists every screen once (no 31)");
          {int t=-1;for(int i=0;i<d.length;i++)if(d[i]==12)t=i;check(t>0&&d[t-1]==9&&d[t+1]==ClusterPicker.RETRO8,"default order: 레트로 8종 after 80년대, as the test build");}
          check(java.util.Arrays.equals(ClusterPicker.validOrder(null),d),"no saved order: the default");
-         int n=d.length;check(d[0]==ClusterPicker.OVERVIEW&&d[n-1-2*P]==ClusterPicker.CAR3D&&d[n-2-2*P]==ClusterPicker.NEON_DRIVE&&d[n-3-2*P]==15&&(P==0||d[n-2]==ClusterPicker.MUSIC&&d[n-1]==ClusterPicker.CUSTOM),"overview first; 아케이드, 네온 드라이브, 내 차 (screens you go into) last, then 음악 (added 12-09), 커스텀 화면 (12-11)");}
+         int n=d.length;check(d[0]==ClusterPicker.OVERVIEW&&d[n-1-3*P]==ClusterPicker.CAR3D&&d[n-2-3*P]==ClusterPicker.NEON_DRIVE&&d[n-3-3*P]==15&&(P==0||d[n-3]==ClusterPicker.MUSIC&&d[n-2]==ClusterPicker.CUSTOM&&d[n-1]==ClusterPicker.TRAIN),"overview first; 아케이드, 네온 드라이브, 내 차 (screens you go into) last, then 음악 (added 12-09), 커스텀 화면 (12-11)");}
         check(ClusterPicker.MAINT==30&&ClusterPicker.NAMES[ClusterPicker.MAINT].equals("정비")&&ClusterPicker.ORDER_VERSION==4,"정비 30, order version 4 (as the test build)");
         {int[] d=ClusterPicker.defaultOrder();int t=-1;for(int i=0;i<d.length;i++)if(d[i]==11)t=i;check(t>=0&&d[t+1]==ClusterPicker.MAINT,"default order: 정비 right after 택시");}
         {int[] saved=new int[30];for(int i=0;i<30;i++)saved[i]=29-i;   // a v1.20 (v3) order, reversed: 11 at index 18
          int[] o=ClusterPicker.validOrder(ClusterPicker.migrateOrder4(saved));
-         check(o.length==32+3*P&&o[0]==29&&o[18]==11&&o[19]==ClusterPicker.MAINT&&o[30]==0&&o[31]==ClusterPicker.RETRO8&&(P==0||o[32]==ClusterPicker.POWER&&o[33]==ClusterPicker.MUSIC&&o[34]==ClusterPicker.CUSTOM),"v3 order kept, 정비 inserted after 택시 ("+java.util.Arrays.toString(o)+")");
+         check(o.length==32+4*P&&o[0]==29&&o[18]==11&&o[19]==ClusterPicker.MAINT&&o[30]==0&&o[31]==ClusterPicker.RETRO8&&(P==0||o[32]==ClusterPicker.POWER&&o[33]==ClusterPicker.MUSIC&&o[34]==ClusterPicker.CUSTOM&&o[35]==ClusterPicker.TRAIN),"v3 order kept, 정비 inserted after 택시 ("+java.util.Arrays.toString(o)+")");
          int[] q=ClusterPicker.migrateOrder4(new int[]{0,1,2});check(q[q.length-1]==ClusterPicker.MAINT,"no 택시 in the saved order: 정비 at the end");}
         // A test build's WRC (30 in its v3 numbers, 31 in v4): this build has none, the rest of a test build's order stays.
         {int[] t3=new int[31];for(int i=0;i<31;i++)t3[i]=30-i;   // a test build's v3 order with WRC 30 first
          int[] o=ClusterPicker.validOrder(ClusterPicker.migrateOrder4(t3));
-         check(o.length==32+3*P&&o[0]==29&&o[19]==ClusterPicker.MAINT&&o[30]==0&&o[31]==ClusterPicker.RETRO8&&(P==0||o[32]==ClusterPicker.POWER&&o[33]==ClusterPicker.MUSIC&&o[34]==ClusterPicker.CUSTOM),"a test v3 order: WRC goes, 정비 after 택시 ("+java.util.Arrays.toString(o)+")");
+         check(o.length==32+4*P&&o[0]==29&&o[19]==ClusterPicker.MAINT&&o[30]==0&&o[31]==ClusterPicker.RETRO8&&(P==0||o[32]==ClusterPicker.POWER&&o[33]==ClusterPicker.MUSIC&&o[34]==ClusterPicker.CUSTOM&&o[35]==ClusterPicker.TRAIN),"a test v3 order: WRC goes, 정비 after 택시 ("+java.util.Arrays.toString(o)+")");
          check(ClusterPicker.renumber4(30)==31&&!ClusterPicker.has(31)&&ClusterPicker.validTarget(31)==-1,"a test build's WRC screen is none here");
          check(ClusterPicker.valid(ClusterPicker.renumberMask4((1L<<30)|(1L<<2)))==(1L<<2),"a hidden test WRC bit is dropped, the rest kept");}
         {int[] t4=new int[33];for(int i=0;i<33;i++)t4[i]=32-i;int[] o=ClusterPicker.validOrder(t4);   // a test build's order, 레트로 8종 then WRC first
-         check(o.length==32+3*P&&o[0]==32&&o[1]==30&&o[31]==0&&(P==0||o[32]==ClusterPicker.POWER&&o[33]==ClusterPicker.MUSIC&&o[34]==ClusterPicker.CUSTOM),"a test v4 order keeps its arrangement without WRC");
-         int[] s=ClusterPicker.saved(o);check(s.length==33+3*P&&s[32+3*P]==31&&java.util.Arrays.equals(ClusterPicker.validOrder(s),o),"saved with WRC at the end, read back the same");}
+         check(o.length==32+4*P&&o[0]==32&&o[1]==30&&o[31]==0&&(P==0||o[32]==ClusterPicker.POWER&&o[33]==ClusterPicker.MUSIC&&o[34]==ClusterPicker.CUSTOM&&o[35]==ClusterPicker.TRAIN),"a test v4 order keeps its arrangement without WRC");
+         int[] s=ClusterPicker.saved(o);check(s.length==33+4*P&&s[32+4*P]==31&&java.util.Arrays.equals(ClusterPicker.validOrder(s),o),"saved with WRC at the end, read back the same");}
         // The favourites line (2026-11-28): the screens above it are the header strip, the rest only the list.
         {int[] d=ClusterPicker.defaultOrder();int N=ClusterPicker.LISTED,LINE=ClusterPicker.LINE;
          int[] rows=ClusterPicker.rows(d,0L,7);
@@ -134,7 +134,7 @@ public final class ClusterPickerTest {
          r=ClusterPicker.moveRow(d,all,7,0,5);check(java.util.Arrays.equals(r,rows),"the last screen in use cannot go under the 미사용 line");
          check(ClusterPicker.validFav(0)==1&&ClusterPicker.validFav(99)==N&&ClusterPicker.validFav(7)==7&&ClusterPicker.FAV_DEFAULT==7,"the saved count: 1 to every screen, 7 by default");
          int[] g=ClusterPicker.grid(d,0);int M=ClusterPicker.MAINT,C3=ClusterPicker.CAR3D,ND=ClusterPicker.NEON_DRIVE;
-         check(g.length==ClusterPicker.SLOTS&&g[0]==d[0]&&g[28+P]>=0&&(P==1||g[29]==-1)&&g[30]==M&&g[31]==ND&&g[32]==C3&&g[33]==(P==1?ClusterPicker.MUSIC:-1)&&g[34]==(P==1?ClusterPicker.CUSTOM:-1)&&g[35]==-1,"the list: 30 dashboards (출력·토크 last, no WRC here), then 정비 · 네온 드라이브 · 내 차 · 음악 · 커스텀 화면 on a row of their own");
+         check(g.length==ClusterPicker.SLOTS&&g[0]==d[0]&&g[28+P]>=0&&(P==1||g[29]==-1)&&g[30]==M&&g[31]==ND&&g[32]==C3&&g[33]==(P==1?ClusterPicker.MUSIC:-1)&&g[34]==(P==1?ClusterPicker.CUSTOM:-1)&&g[35]==(P==1?ClusterPicker.TRAIN:-1),"the list: 30 dashboards (출력·토크 last, no WRC here), then 정비 · 네온 드라이브 · 내 차 · 음악 · 커스텀 화면 on a row of their own");
          for(int i=0;i<29+P;i++)check(g[i]!=M&&g[i]!=C3&&g[i]!=ND,"no tool or 3D screen among the dashboards (slot "+i+")");
          long hid=1L<<d[0];g=ClusterPicker.grid(d,hid);check(g[0]==d[1]&&g[27+P]>=0&&g[28+P]==-1&&g[30]==M,"a screen switched off is not in the list");
          g=ClusterPicker.grid(d,1L<<ClusterPicker.RETRO8);for(int x:g)check(x!=ClusterPicker.RETRO8,"screen 32 switched off (a bit an int mask did not have) is not in the list");

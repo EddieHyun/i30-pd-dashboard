@@ -86,6 +86,10 @@ var I30_TABLES={
 ,{"id":"idle_time","ko":"\uacf5\ud68c\uc804 \uc2dc\uac04","en":"Idle time","cap":"IDLE TIME","unit":"","range":[0,100]}
 ,{"id":"drive_time","ko":"\uc8fc\ud589 \uc2dc\uac04","en":"Trip time","cap":"DRIVE TIME","unit":"","range":[0,100]}
 ,{"id":"oil_ecu","ko":"\uc720\uc628 (ECU \ud6c4\ubcf4)","en":"Oil temp (ECU, candidate)","cap":"OIL ECU","unit":"\u00b0C","range":[0,150]}
+,{"id":"dct_shaft_odd","ko":"DCT \ud640\uc218\ucd95 \ud68c\uc804\uc218","en":"DCT odd shaft speed","cap":"\u2014","unit":"rpm","range":[0,7000]}
+,{"id":"dct_shaft_even","ko":"DCT \uc9dd\uc218\ucd95 \ud68c\uc804\uc218","en":"DCT even shaft speed","cap":"\u2014","unit":"rpm","range":[0,7000]}
+,{"id":"dct_slip_odd","ko":"DCT \ud074\ub7ec\uce581 \uc2ac\ub9bd","en":"DCT clutch 1 slip","cap":"\u2014","unit":"rpm","range":[-500,500]}
+,{"id":"dct_slip_even","ko":"DCT \ud074\ub7ec\uce582 \uc2ac\ub9bd","en":"DCT clutch 2 slip","cap":"\u2014","unit":"rpm","range":[-500,500]}
 ,{"id":"tpms","ko":"\ud0c0\uc774\uc5b4 \uacf5\uae30\uc555 (4\ubc14\ud034 \ubb36\uc74c)","en":"Tyre pressures (all four)","cap":"TPMS","unit":"psi","range":[0,100]}
 ,{"id":"clutch_dct","ko":"DCT \ud074\ub7ec\uce58 \uc628\ub3c4 (\ud640\u00b7\uc9dd \ubb36\uc74c)","en":"DCT clutch temperatures (odd \u00b7 even)","cap":"CLUTCH","unit":"\u00b0C","range":[0,100]}
 ,{"id":"dpf","ko":"DPF (\ucc28\uc555\u00b7\uc628\ub3c4\u00b7\uc7ac\uc0dd \ubb36\uc74c)","en":"DPF (pressure \u00b7 temperature \u00b7 regeneration)","cap":"DPF","unit":"","range":[0,100]}

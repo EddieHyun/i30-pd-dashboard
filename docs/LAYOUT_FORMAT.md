@@ -61,6 +61,7 @@
 | `abs_load` | 절대 부하 | `dpf_dp` `dpf_temp` `dpf_regen` `dpf_trigger` `dpf_since_km` `dpf_avg_km` `dpf_soot` | DPF | `egt_cat` | 산화촉매 앞 배기 온도 |
 | `clutch_odd` `clutch_even` | DCT 클러치 온도 | `tire_temp_fl` … `tire_temp_rr` | 타이어 온도 | `dct_life_odd` `dct_life_even` `dct_life_low` | DCT 클러치 잔량 |
 | `mil` | 엔진 경고등 | `run_time` `idle_time` `drive_time` | 엔진 가동·공회전·주행 시간 | `oil_ecu` | 유온 (ECU 후보) |
+| `dct_shaft_odd` `dct_shaft_even` | DCT 축 회전수 | `dct_slip_odd` `dct_slip_even` | DCT 클러치 슬립 | | |
 
 여러 값 묶음: `tpms`(4바퀴 공기압), `clutch_dct`(홀·짝 클러치 온도), `dpf`(포집량·트리거·차압 중 있는 것), `exhaust`(DPF 앞·촉매 앞), 세션 통계 `corner_min_speed`, `corner_max_lat`. 단위(토크 N·m/kgf·m 등)는 앱 설정이 정한다.
 

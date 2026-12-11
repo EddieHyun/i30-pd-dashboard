@@ -111,6 +111,10 @@ hscan 슬롯 이름(EMS11, CLU11 …)은 공개 DBC(commaai/opendbc `hyundai_201
 |---|---|---|---|---|---|---|
 | 66 | `CLUTCH_ODD` | 클러치 온도 홀수단 (1·3·5·7) | °C | OBD 22 `01A4` (TCU) | `u16be(d,29)` (500 초과 = 없음. TCU의 "값 없음" `FF FE`가 65534로 읽히던 것을 막음) | ✅ 경고 기준 150 / 180 °C(`CLUTCH_WARM` / `CLUTCH_HOT`)는 추정 |
 | 67 | `CLUTCH_EVEN` | 클러치 온도 짝수단 (2·4·6·R) | °C | OBD 22 `01A4` (TCU) | `u16be(d,31)` (500 초과 = 없음) | ✅ |
+| 83 | `DCT_SHAFT_ODD` | DCT 홀수축 회전수 | rpm | OBD 22 `01A4` (TCU) | `u16be(d,9)/10` (FF00 이상 = 없음) | ✅ 파이 기록 11,279개로 확인(12-11). 쉬는 축 ÷ 차속으로 대기 단 계산 |
+| 84 | `DCT_SHAFT_EVEN` | DCT 짝수축 회전수 | rpm | OBD 22 `01A4` (TCU) | `u16be(d,11)/10` | ✅ |
+| 85 | `DCT_SLIP_ODD` | DCT 클러치1 슬립 | rpm | OBD 22 `01A4` (TCU) | `s16be(d,15)/4` (엔진 − 홀수축, 물린 쪽 ≈ 0) | ✅ |
+| 86 | `DCT_SLIP_EVEN` | DCT 클러치2 슬립 | rpm | OBD 22 `01A4` (TCU) | `s16be(d,17)/4` | ✅ 같은 응답 13..14 = 목표 단 총 기어비 ×1000, 24 = 목표 단 |
 | 74 · 75 · 76 | `DCT_LIFE_ODD` `DCT_LIFE_EVEN` `DCT_LIFE_LOW` | DCT 클러치 잔량 홀 · 짝 · 최저 | % | (없음) | `Telemetry.DCT_LIFE_KNOWN = false`라 `noSource` | ✗ 후보 E(`22 01A7` `d[8]`·`d[10]`)는 2026-12-10 진단기 두 대와 불일치로 취소. 전체 조망 `DCT 잔량 후보` 카드가 C·D·E와 `01A7` 원시 워드를 보여 줌, 상태 줄 `\| tcu 01A5/01A6/01A7: <hex>` ([`docs/DCT_CLUTCH_LIFE_ko.md`](../docs/DCT_CLUTCH_LIFE_ko.md)) |
 | 77 | `RETIRED_77` | (빈 자리) | | | | 예전 후보 B 자리. `noSource`라 이 값을 골라 둔 칸은 기본값으로 돌아감 |
 

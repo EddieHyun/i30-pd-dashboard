@@ -16,7 +16,7 @@ public final class CustomLayoutTest {
             "fuel_flow","range","avg_fuel","torque_corr","torque_friction","spark","brake_switch","steer_torque","door_driver","wiper","door_passenger","trunk","hood","turn_left",
             "turn_right","shift_hint","headlamp","tail_lamp","high_beam","clutch_pedal","fuel_level","cat_temp","abs_load","dpf_dp","dpf_temp","dpf_regen","dpf_trigger",
             "dpf_since_km","dpf_avg_km","clutch_odd","clutch_even","dpf_soot","egt_cat","tire_temp_fl","tire_temp_fr","tire_temp_rl","tire_temp_rr","dct_life_odd","dct_life_even",
-            "dct_life_low","","mil","run_time","idle_time","drive_time","oil_ecu"};
+            "dct_life_low","","mil","run_time","idle_time","drive_time","oil_ecu","dct_shaft_odd","dct_shaft_even","dct_slip_odd","dct_slip_even"};
         for(int i=0;i<frozen.length;i++)check(CustomLayout.id(i).equals(frozen[i]),"id "+i+" stays "+frozen[i]+" (was renamed to "+CustomLayout.id(i)+")");
         check(Telemetry.LABELS.length==frozen.length||CustomLayout.id(Telemetry.LABELS.length-1).length()>0,"every Telemetry value has an id: add the new one to CustomLayout.IDS (and here)");
         for(int i=0;i<Telemetry.LABELS.length;i++)if(i!=Telemetry.RETIRED_77){String id=CustomLayout.id(i);

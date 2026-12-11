@@ -34,7 +34,7 @@ public final class CustomLayout {
         "avg_fuel","torque_corr","torque_friction","spark","brake_switch","steer_torque","door_driver","wiper","door_passenger","trunk","hood","turn_left","turn_right","shift_hint",
         "headlamp","tail_lamp","high_beam","clutch_pedal","fuel_level","cat_temp","abs_load","dpf_dp","dpf_temp","dpf_regen","dpf_trigger","dpf_since_km","dpf_avg_km",
         "clutch_odd","clutch_even","dpf_soot","egt_cat","tire_temp_fl","tire_temp_fr","tire_temp_rl","tire_temp_rr","dct_life_odd","dct_life_even","dct_life_low","",
-        "mil","run_time","idle_time","drive_time","oil_ecu"};   // 77: a retired slot, no id
+        "mil","run_time","idle_time","drive_time","oil_ecu","dct_shaft_odd","dct_shaft_even","dct_slip_odd","dct_slip_even"};   // 77: a retired slot, no id
     static final String[] BUNDLE_IDS={"tpms","clutch_dct","dpf","corner_min_speed","corner_max_lat","exhaust"};   // Tiles.TIRES .. EXHAUST
     /** A value's id ("" for none). */
     public static String id(int sig){return sig>=0&&sig<IDS.length?IDS[sig]:sig>=Tiles.TIRES&&sig-Tiles.TIRES<BUNDLE_IDS.length?BUNDLE_IDS[sig-Tiles.TIRES]:"";}

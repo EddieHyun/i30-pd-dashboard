@@ -17,6 +17,8 @@ public final class GearRatios {
         if(g<1||g>8||clutch||!(kmh>=MIN_KMH)||!(rpm>=MIN_RPM)||now-since<HOLD_MS)return;
         float x=rpm/kmh;perKmh[g]=perKmh[g]==0?x:perKmh[g]+(x-perKmh[g])*0.05f;
     }
+    /** rpm per km/h of gear g as learned; NaN before g has been driven. */
+    public float perKmh(int g){return g<1||g>8||perKmh[g]==0?Float.NaN:perKmh[g];}
     /** The rpm gear g would turn at this speed, to 50 rpm; NaN before g has been driven. */
     public float rpmIn(float kmh,int g){
         return g<1||g>8||perKmh[g]==0||Float.isNaN(kmh)?Float.NaN:Math.round(kmh*perKmh[g]/50f)*50f;
