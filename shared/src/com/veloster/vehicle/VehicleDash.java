@@ -1100,6 +1100,7 @@ public final class VehicleDash extends View implements Runnable {
         CarOutlet.trips(TripSummary.outLine(c.getSharedPreferences("trip_sum",0).getString("kept",null)));
         accRx=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context x,android.content.Intent i){
             Object v=i.getExtras()==null?null:i.getExtras().get(ACC_EXTRA);int st=v instanceof Number?((Number)v).intValue():-1;if(v instanceof String)try{st=Integer.parseInt((String)v);}catch(NumberFormatException e){/* not a number */}
+            ObdLive.acc(st,isInitialStickyBroadcast());   // OBD waits out an ACC off and on again (12-11)
             if(isInitialStickyBroadcast())return;
             android.util.Log.i("VehicleDash","TRIP acc "+st+(TRIP.active()?" (driving)":""));
             if(st==6||st==7||st==255)tripEnd(TRIP.end(System.currentTimeMillis()),"acc off");}};

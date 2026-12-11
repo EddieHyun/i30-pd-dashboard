@@ -26,6 +26,11 @@ public final class ObdLive {
     public interface Gate { boolean open(); }
     /** DtcReader raises this while it reads trouble codes; the poller pauses so the two never share the channel. */
     public static volatile boolean diagBusy;
+    /** ACC off and on again under a live head unit: no request then, nor for 5 s after (ObdSchedule.AccHold, 12-11). */
+    static final ObdSchedule.AccHold ACC=new ObdSchedule.AccHold();
+    /** The stock ACC status from VehicleDash.accWatch (initial: the sticky one at registration). */
+    public static void acc(int st,boolean initial){
+        if(ACC.acc(st,System.currentTimeMillis(),initial))android.util.Log.i("VehicleDash","OBD acc "+st+(st==0?(initial?"":": ask again in "+ObdSchedule.AccHold.RESUME_MS/1000+" s"):": paused"));}
     /** A request of ours is in flight (DtcReader waits for it to end before it sends its own). */
     static volatile boolean asking;
     /** Our last request that timed out: its reply, arriving late, is ours and not another tester's. */
@@ -67,10 +72,13 @@ public final class ObdLive {
     private final List<byte[]> replies=new ArrayList<byte[]>();
     private int expectEcu=-1;
     private volatile boolean running;
+    /** When the requests began to go unanswered (0: answered), for the "replies back" line. */
+    private long deadAt;
     private static volatile ObdSchedule current;
     /** The live requests' tally for the diagnostics line; empty before the poller starts (or off the PD). */
     public static String summary(){ObdSchedule s=current;if(s==null)return "";StringBuilder b=new StringBuilder(" | obd ").append(s.summary(System.currentTimeMillis()));
         if(passive>0)b.append(" | passive ").append(passive);
+        if(ACC.hold(System.currentTimeMillis()))b.append(" | acc hold ").append(ACC.acc());
         if(listening(System.currentTimeMillis()))b.append(" | listen");
         synchronized(RAW){if(!RAW.isEmpty()){java.util.List<String> keys=new java.util.ArrayList<String>(RAW.keySet());   // two raw blocks a line, in turn
             for(int i=0;i<Math.min(2,keys.size());i++){String k=keys.get((rawTurn+i)%keys.size());b.append(" | raw ").append(k).append(": ").append(RAW.get(k));}
@@ -150,7 +158,7 @@ public final class ObdLive {
         long nextProbe=-1;int rounds=0;ObdSchedule sched=ObdSchedule.standard();current=sched;this.sink=sink;
         try{
             while(running){
-                if(diagBusy||gate==null||!gate.open()){nap(500);continue;}
+                if(diagBusy||gate==null||!gate.open()||ACC.hold(System.currentTimeMillis())){nap(500);continue;}
                 sched.diesel=VehicleDash.profileNow().fuel==VehicleProfile.Fuel.DIESEL;
                 long now=System.currentTimeMillis();
                 if(nextProbe<0)nextProbe=now+PROBE_FIRST;
@@ -163,11 +171,13 @@ public final class ObdLive {
                 if(p.ecu==EMS&&listening(now)){sched.skip(p,now);continue;}   // another tester holds the engine: listen, ask the rest
                 long sentAt=System.currentTimeMillis();
                 byte[] r=askRaw(svc,p.ecu,p.req,p.req[0]==0x01?REPLY_MS:SLOW_REPLY_MS);
+                if(r!=null&&deadAt!=0){android.util.Log.i("VehicleDash","OBD replies back after "+(System.currentTimeMillis()-deadAt)/1000+" s");deadAt=0;}
                 if(sched.silent(r!=null)){   // nothing heard for a while (the engine restarted under a live app): register again
+                    if(deadAt==0)deadAt=sentAt;
                     try{call(svc,2,listener,token);}catch(Throwable e){}
                     IBinder again=null;try{again=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);if(again!=null)call(again,1,listener,token);}catch(Throwable e){again=null;}
                     if(again!=null)svc=again;
-                    android.util.Log.i("VehicleDash","OBD "+ObdSchedule.SILENT_MAX+" requests unanswered: listener registered again"+(again!=null?"":" (service missing, kept the old one)"));}
+                    android.util.Log.i("VehicleDash","OBD "+ObdSchedule.SILENT_MAX+" requests unanswered: listener registered again"+(again!=null?"":" (service missing, kept the old one)")+", acc "+ACC.acc());}
                 boolean ok=positive(r,p.req);
                 if(p.dropAfter()>0&&p.ecu==EMS)dpfLog(p,r,ok);   // the diesel-only PIDs
                 if(!ok){StringBuilder x=new StringBuilder();if(r!=null)for(int i=0;i<Math.min(3,r.length);i++)x.append(i==0?"":" ").append(String.format("%02X",r[i]&255));p.bad=r==null?"none":x.toString();}
@@ -271,6 +281,9 @@ public final class ObdLive {
             if(code==3){
                 int rcv=data.readByte()&255;data.readByte();int fl=data.readByte()&255;
                 byte[] d=data.createByteArray();
+                if(rcv==0xc7&&(fl&0x80)==0x80&&(fl&0x7f)==0x2f&&d!=null){   // the micom's transmission status (ObdSchedule.AccHold)
+                    ACC.micomStatus(System.currentTimeMillis());StringBuilder x=new StringBuilder();for(byte b:d)x.append(String.format("%02X",b&255));
+                    android.util.Log.i("VehicleDash","OBD micom status 2F: "+x+", acc "+ACC.acc()+(asking?", asking":""));}
                 if(rcv==0xc7&&(fl&0x80)!=0&&d!=null){int k=fl&0x7f;boolean mine,asking;
                     synchronized(lock){mine=k==expectEcu;asking=expectEcu>=0;if(mine){replies.add(d);lock.notifyAll();}}
                     if(!mine){if(asking)synchronized(STRAY){STRAY[k]++;StringBuilder x=new StringBuilder();
