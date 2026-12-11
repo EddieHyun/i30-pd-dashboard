@@ -93,6 +93,10 @@ public final class CarOutlet {
      *  once on connecting, then when it changes. A phone that does not know the line skips it (no protocol bump). */
     private static volatile String power;private static volatile int powerSeq;
     public static void power(String encoded){String l=encoded==null?null:"{\"power\":1,\"c\":\""+encoded+"\"}";if(l!=null&&!l.equals(power)){power=l;powerSeq++;}}
+    /** {"trips":1,"l":[..]} the kept drive summaries (TripSummary, newest first): once on connecting, then when a drive ends.
+     *  The phone takes the ones it does not have (DriveLog.car); one that does not know the line skips it (no protocol bump). */
+    private static volatile String trips;private static volatile int tripsSeq;
+    public static void trips(String line){if(line!=null&&!line.equals(trips)){trips=line;tripsSeq++;}}
     /** {"media":..} the track now (MediaLine), when it changes; a phone that does not know it skips it. */
     private static volatile String media;private static volatile int mediaSeq;
     public static void media(String line){if(line!=null&&!line.equals(media)){media=line;mediaSeq++;}}
@@ -217,7 +221,7 @@ public final class CarOutlet {
     public static void stream(final java.io.InputStream in,final OutputStream out,boolean bt)throws IOException{
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
-        int ts=-1,ms=-1,ps=-1,ds=-1;
+        int ts=-1,ms=-1,ps=-1,ds=-1,rs=-1;
         Thread rx=null;final Client me=new Client();final Line line=new Line();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
@@ -233,6 +237,7 @@ public final class CarOutlet {
                 if(maintSeq!=ms){ms=maintSeq;String l=maint;if(l!=null)send(out,l);}   // 정비 records and change times
                 if(powerSeq!=ps){ps=powerSeq;String l=power;if(l!=null)send(out,l);}   // the learned curve
                 if(mediaSeq!=ds){ds=mediaSeq;String l=media;if(l!=null)send(out,l);}   // the track now
+                if(tripsSeq!=rs){rs=tripsSeq;String l=trips;if(l!=null)send(out,l);}   // 주행 요약: the kept drives
                 if(in!=null&&GpsFix.seq!=gpsSeen&&GpsFix.any()){gpsSeen=GpsFix.seq;int la=Wx.cell(GpsFix.lat),lo=Wx.cell(GpsFix.lon);   // 날씨: the car's 0.1° cell for the phone, at once and then when it changes (5 min apart at most)
                     if((la!=locLa||lo!=locLo)&&(locLa==Integer.MIN_VALUE||now-locAt>=300000||now<locAt)){locLa=la;locLo=lo;locAt=now;send(out,Wx.locLine(la,lo));}}
                 for(String r;(r=me.q.poll())!=null;)send(out,r);

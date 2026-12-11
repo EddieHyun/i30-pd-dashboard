@@ -93,7 +93,7 @@ public final class ReportPage extends ClusterKit {
         if(in.driving)text(c,t("주행 중"),r-14,t+28,17,OK,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
         if(d==null){text(c,t("기록 없음"),(l+r)/2,(t+b)/2,22,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
             text(c,t("연결 후 주행 시 자동 생성"),(l+r)/2,(t+b)/2+28,16,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);return;}
-        if(!in.driving)text(c,when(d.start),r-14,t+28,17,ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+        if(!in.driving)text(c,(d.car>0?t("차 요약")+" · ":"")+when(d.start),r-14,t+28,17,ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);   // 차 요약: the car's own sums (TripSummary, ACC off)
         String[] lab={"거리","주행 시간","평균","최고","연비","승차감","부스트","RPM","냉각수","유온","급가속","급제동"};
         String[] val={f("%.1f",d.km),hm(d.ms),f("%.0f",d.avgKmh()),f("%.0f",d.maxKmh),f("%.1f",d.kmPerL()),d.smooth<0?"—":String.valueOf(d.smooth),
             f("%.2f",d.maxBoost),f("%.0f",d.maxRpm),f("%.0f",d.maxCool),f("%.0f",d.maxOil),String.valueOf(d.launches),String.valueOf(d.brakes)};
@@ -105,6 +105,7 @@ public final class ReportPage extends ClusterKit {
             stat(c,cl,ct,cl+cw-10,ct+ch-6,lab[i],val[i],unit[i],ink);}
         float gt=b-12-gh,gm=gt+gh/2;
         graph(c,l+14,gt,r-14,gm-4,d.kmh,"km/h",ACC);graph(c,l+14,gm+4,r-14,b-12,d.rpm,"rpm",AMBER);
+        if(d.kmh!=null&&d.kmh.length<2)text(c,t("그래프 없음"),(l+r)/2,(gt+gm)/2+5,15,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);   // the car's summary alone: the phone was away
     }
     /** A small line graph of a drive's buckets (-1: none, the line breaks), its top value at the left. */
     private void graph(Canvas c,float l,float t,float r,float b,int[] v,String unit,int color){

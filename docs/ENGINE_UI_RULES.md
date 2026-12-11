@@ -164,3 +164,5 @@
 | `phone settings applied: [키들] [(no dashboard view)\|(app starts again)]` | RemoteEdits.Car.apply (engineMain) | 폰이 보낸 설정이 0 km/h에서 저장되고 플로팅·소리 값이 다시 읽힘. 플로팅 설정이면 다음 `FLOAT ... shape= n= size= ... scale=` 줄이 바뀜 | 폰에서 보낼 때마다 1번 |
 | `Media lyrics from the phone: N lines, shown/kept` | VehicleDash engineMain | 폰이 LRCLIB에서 찾아 보낸 시간 맞춘 가사(차는 곡 40개를 메모리에만) | — |
 | `Media info from the phone: album true/false, year true/false, genre true/false, shown/kept` | VehicleDash engineMain | 폰이 iTunes 검색에서 받아 보낸 곡 정보(앨범·발매 연도·장르, 차는 곡 100개를 메모리에만). 순정 BT 앨범 이름이 있으면 그것이 먼저 | 곡 정보 없는 곡마다 연결당 1번 |
+| `TRIP acc <상태>[ (driving)]` | VehicleDash.accWatch (순정 `ACTION_ACC_STATUS_CHANGED`, sticky 첫 값은 안 찍음) | ACC 상태 바뀜: 0 켬, 6 ACC 꺼짐(지연), 7 꺼지기 직전, 255 꺼짐. 6 뒤 3분 0초에 7, 6초 뒤 255(8~11월 기록 9회) | 시동 켜고 끌 때마다 1번 |
+| `TRIP end (acc off\|engine away): X km, N min, max V km/h, launches A, brakes B` | VehicleDash.tripEnd (engineMain·ACC) | 주행 요약이 만들어져 보관(최근 5개, prefs `trip_sum`)되고 폰으로 나감. 급가속 ≥ 10 km/h/s, 급제동 ≥ 11 km/h/s(1초 변화율, TripSummary) | 주행마다 1번(0.2 km 미만은 없음) |

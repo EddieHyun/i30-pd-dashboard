@@ -2790,5 +2790,8 @@
   "미사용에 안 남음 · 되돌릴 수 없음": "Not kept in unused · cannot be undone",
   "i30 보조화면 사용 화면": "i30 Second Display screens",
   "사용 화면 내보내기": "Export screens",
-  "사용 화면 형식 오류": "Not a screens file"
+  "사용 화면 형식 오류": "Not a screens file",
+  "주행 요약": "Trip summary",
+  "차 요약": "Car summary",
+  "그래프 없음": "No graph"
 }

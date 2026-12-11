@@ -19,7 +19,8 @@ import java.util.TreeMap;
  *  MODE (--es sim again switches it live): normal 12 Hz, slow 2 Hz, fast 30 Hz, hb (heartbeat only), junk (broken lines,
  *  NaN, out of range values mixed in), drop (the link closes every 20 s), park (0 km/h, idle), rec (normal, but the app keeps
  *  it as the car's drive: 주행 리포트, 마지막 차 상태), off (the car gone: no socket at all, as the head unit switched off).
- *  The 택시 meter counts here (SimTaxi) and goes out as the car's taxi line. */
+ *  The 택시 meter counts here (SimTaxi) and goes out as the car's taxi line. accoff: ACC off, the drive so far ends in the car's
+ *  TripSummary and its kept drives go out (주행 요약), then only heartbeats, as the head unit parked. */
 final class SimCar {
     static final String SOCK="i30pd_sim";
     static volatile String mode="normal";
@@ -28,6 +29,7 @@ final class SimCar {
     static boolean off(){return "off".equals(mode);}
     /** A new mode; off: the server socket goes (a connect wakes its accept, closing it unbinds the name: the app's connect fails). */
     static void mode(String m){mode=m;android.util.Log.i("SimCar","mode "+m);
+        if("accoff".equals(m))synchronized(TRIP){String l=TRIP.end(System.currentTimeMillis());if(l!=null){kept=com.veloster.vehicle.TripSummary.keep(kept,l);tripSeq++;}android.util.Log.i("SimCar","trip "+(l==null?"none":com.veloster.vehicle.TripSummary.log(l)));}
         if(off())new Thread("sim-car-wake"){public void run(){android.net.LocalSocket x=new android.net.LocalSocket();
             try{x.connect(new android.net.LocalSocketAddress(SOCK));}catch(IOException e){/* not listening */}finally{try{x.close();}catch(IOException e){/* gone */}}}}.start();}
 
@@ -91,6 +93,8 @@ final class SimCar {
         public void restore(Map<String,Object> json){android.util.Log.i("SimCar","restore "+json.keySet());}
     };
     private static volatile int cfgSeq;private static long askAt;
+    /** 주행 요약: the car's sums of the demo drive, its kept lines, their change count. */
+    private static final com.veloster.vehicle.TripSummary TRIP=new com.veloster.vehicle.TripSummary();private static volatile String kept;private static volatile int tripSeq;
     private static String man(java.io.File d)throws IOException{java.io.FileInputStream in=new java.io.FileInputStream(new java.io.File(d,"manifest.txt"));
         try{byte[] b=new byte[2048];int n=0,k;while(n<b.length&&(k=in.read(b,n,b.length-n))>0)n+=k;return new String(b,0,n,"US-ASCII");}finally{in.close();}}
 
@@ -102,7 +106,7 @@ final class SimCar {
         send(out,CarOutlet.hello());send(out,DemoDrive.labels());
         Map<String,Object> sent=cfg();send(out,CarOutlet.cfgLine(sent,null));int cs=cfgSeq;
         send(out,com.veloster.vehicle.BtUpdate.status());   // 차 업데이트: the build and a transfer's state, as CarOutlet.stream sends it
-        long t0=System.currentTimeMillis(),lastState=0,lastHb=0,lastMaint=0;String lastMaintLine=null;int n=0;
+        long t0=System.currentTimeMillis(),lastState=0,lastHb=0,lastMaint=0;String lastMaintLine=null;int n=0,ts=-1;
         java.util.Random rnd=new java.util.Random(7);
         while(true){
             String m=mode;long now=System.currentTimeMillis();
@@ -122,13 +126,15 @@ final class SimCar {
                 int ti=(int)((now-t0)/40000%TRACKS.length);String[] tr=TRACKS[ti];   // a track every 40 s, over BT, no art of its own
                 if(ti!=simTrack){simTrack=ti;simMedia.mode(0x36);simMedia.update(1,true,tr[1],true,tr[0],true,0,true,tr.length>2?Integer.parseInt(tr[2].trim())*1000:200000,false,android.os.SystemClock.elapsedRealtime());simMedia.playback(1,1);}
                 String ml=simLine.next(simMedia.snapshot(android.os.SystemClock.elapsedRealtime()),simArt.contains(com.veloster.vehicle.ArtCache.key(tr[0],tr[1])),now);if(ml!=null)send(out,ml);}
+            if(tripSeq!=ts){ts=tripSeq;String l=com.veloster.vehicle.TripSummary.outLine(kept);if(l!=null)send(out,l);}   // as CarOutlet: on connecting, then when one ends
             if(cfgSeq!=cs){cs=cfgSeq;Map<String,Object> c=cfg();String l=CarOutlet.cfgLine(c,sent);sent=c;if(l!=null)send(out,l);}
             if(now-lastMaint>=2000){lastMaint=now;String l=RemoteEdits.line(CAR,CarOutlet.SYNC);if(l!=null&&!l.equals(lastMaintLine)){lastMaintLine=l;send(out,l);}}
             long gap=m.equals("slow")?500:m.equals("fast")?33:81;
-            if(!m.equals("hb")&&now-lastState>=gap){lastState=now;
+            if(!m.equals("hb")&&!m.equals("accoff")&&now-lastState>=gap){lastState=now;
                 boolean pk=m.equals("park");DemoDrive d=pk?parked:demo;String line=d.line(pk?5:(now-t0)/1000.0);kmh=d.kmh();odo=d.odo();   // park: its own drive held at 5 s (0 km/h), not the moving one frozen
                 if(m.equals("junk")&&++n%7==0)line=junk(line,rnd);
-                send(out,line);lastHb=now;String tl=taxi.feed(kmh,now);if(tl!=null)send(out,tl);}
+                send(out,line);lastHb=now;String tl=taxi.feed(kmh,now);if(tl!=null)send(out,tl);
+                double[] q=d.now();synchronized(TRIP){TRIP.feed(android.os.SystemClock.elapsedRealtime(),now,(float)q[0],(float)kmh,android.os.SystemClock.elapsedRealtime(),(float)q[1],(float)q[2],(float)q[3],(float)q[4],(float)odo);}}
             else if(now-lastHb>=1000){lastHb=now;send(out,"{\"hb\":"+(now-t0)+"}");}
             Thread.sleep(10);
         }

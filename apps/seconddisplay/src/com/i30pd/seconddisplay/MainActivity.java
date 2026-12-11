@@ -91,7 +91,7 @@ public final class MainActivity extends Activity {
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
             if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
-            transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
+            transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim)&&!"accoff".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();
         if(!test)WxJob.schedule(this);   // 날씨 미리 받기: every 3 h with a network, set again at each start
@@ -135,7 +135,7 @@ public final class MainActivity extends Activity {
         if(r!=null){File f=new File(r);if(!f.isAbsolute()){f=new File(recDir,r);if(!f.exists())f=new File(getExternalFilesDir(null),r);}
             replay(f,in.getFloatExtra("speed",1));replayPaused=in.getBooleanExtra("paused",false);}   // --ez paused true: 재생 바 shown, paused (the previews)
         feed(in);shots(in);open(in);carKeep(in);viewshot(in);
-        updateIntent(in);checkUpdate(false,true);
+        updateIntent(in);tripIntent(in);checkUpdate(false,true);
         askStart();whatsNew(in);
         if(crashed==1)board.postDelayed(new Runnable(){public void run(){if(isFinishing())return;
             dlg("오류 기록 있음").setMessage("지난 실행 중 오류 발생").setNegativeButton("닫기",null).setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){report();}}).show();}},1500);
@@ -251,7 +251,7 @@ public final class MainActivity extends Activity {
     /** The test path again on a running display: page, orientation, shift rpm, edit, replay. */
     @Override protected void onNewIntent(Intent in){
         super.onNewIntent(in);testPath(in);
-        {SimCar.tracks(in.getStringExtra("simtrack"));String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode(sm);if(!sm.equals("off"))test=!sm.equals("rec");Log.i(TAG,"sim mode "+sm+" test="+test);}}
+        {SimCar.tracks(in.getStringExtra("simtrack"));String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode(sm);if(!sm.equals("off"))test=!sm.equals("rec")&&!sm.equals("accoff");Log.i(TAG,"sim mode "+sm+" test="+test);}}
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
         if(in.hasExtra("night"))prefs.edit().putString("night",in.getStringExtra("night")).apply();
@@ -261,7 +261,7 @@ public final class MainActivity extends Activity {
         String r=in.getStringExtra("replay");if(r!=null){replay(new File(recDir,r),in.getFloatExtra("speed",1));replayPaused=in.getBooleanExtra("paused",false);}
         board.nightSet=false;applyScreen();
         feed(in);shots(in);open(in);carKeep(in);viewshot(in);
-        updateIntent(in);
+        updateIntent(in);tripIntent(in);
     }
     /** --es local name: the test path's sender on a local socket instead of Bluetooth (on the PC: adb reverse
      *  localabstract:name tcp:port, and a sender listening there). */
@@ -312,6 +312,41 @@ public final class MainActivity extends Activity {
             .setNegativeButton("취소",null).show();}
     private void tripDone(final DriveLog.Trip t){if(t==null)return;selTrip=t;Log.i(TAG,"drive kept: "+String.format(Locale.US,"%.1f km",t.km));
         toast(String.format(Locale.US,"주행 리포트 · %.1f km",t.km));}
+    /** 주행 요약 (the car's TripSummary lines, newest first): the ones not had yet go into the drives (DriveLog.car, the phone's
+     *  own drive of the same time becomes one with it); the newest new one is the report's drive and, ended in the last day,
+     *  one notification. Reader thread. */
+    private void carTrips(List<Map<String,Object>> l){
+        if(l==null)return;DriveLog.Trip top=null;
+        for(int i=l.size()-1;i>=0;i--){DriveLog.Trip t=driveLog.car(l.get(i));if(t!=null){top=t;Log.i(TAG,"car trip "+t.car+String.format(Locale.US,": %.1f km, launches %d, brakes %d",t.km,t.launches,t.brakes));}}
+        if(top==null)return;selTrip=top;
+        if(System.currentTimeMillis()-top.end<DAY_MS)notifyTrip(top);
+    }
+    static final String ACT_TRIP="com.i30pd.seconddisplay.TRIP";static final int TRIP_NOTE=3;   // 1 update, 2 StartReceiver (cancelled at each resume)
+    /** 주행 요약's notification (replaced by the next); a tap opens the 리포트 page on that drive. */
+    void notifyTrip(DriveLog.Trip t){
+        try{Intent i=new Intent(this,MainActivity.class).setAction(ACT_TRIP).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            android.app.PendingIntent pi=android.app.PendingIntent.getActivity(this,TRIP_NOTE,i,android.app.PendingIntent.FLAG_UPDATE_CURRENT|(android.os.Build.VERSION.SDK_INT>=23?android.app.PendingIntent.FLAG_IMMUTABLE:0));
+            android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE);
+            if(android.os.Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new android.app.NotificationChannel("trip",com.veloster.vehicle.PhoneText.tr("주행 요약"),android.app.NotificationManager.IMPORTANCE_DEFAULT));
+            android.app.Notification n=(android.os.Build.VERSION.SDK_INT>=26?new android.app.Notification.Builder(this,"trip"):new android.app.Notification.Builder(this)).setSmallIcon(android.R.drawable.ic_menu_recent_history)
+                .setContentTitle(com.veloster.vehicle.PhoneText.tr("주행 요약")+String.format(Locale.US," · %.1f km",t.km)).setContentText(tripText(t)).setContentIntent(pi).setAutoCancel(true).build();
+            nm.notify(TRIP_NOTE,n);}
+        catch(RuntimeException e){Log.w(TAG,"notify trip: "+e);}
+    }
+    /** The notification's line: time · average · fuel · harsh counts (numbers and short nouns). */
+    static String tripText(DriveLog.Trip t){
+        long m=Math.round(t.ms/60000.0);double kpl=t.kmPerL();
+        StringBuilder b=new StringBuilder().append(m/60).append(':').append(m%60<10?"0":"").append(m%60)
+            .append(String.format(Locale.US," · %.0f km/h",t.avgKmh()));
+        if(!Double.isNaN(kpl))b.append(String.format(Locale.US," · %.1f km/L",kpl));
+        b.append(" · ").append(com.veloster.vehicle.PhoneText.tr("급가속")).append(' ').append(t.launches).append(" · ").append(com.veloster.vehicle.PhoneText.tr("급제동")).append(' ').append(t.brakes);
+        return b.toString();
+    }
+    private void tripIntent(Intent in){
+        if(!ACT_TRIP.equals(in.getAction()))return;beforeReport=null;
+        for(int set=0;set<2;set++){List<Pages.Page> l=pages.of(set==1);for(int i=0;i<l.size();i++){Pages.Page p=l.get(i);if(p.type==Pages.PHONE&&p.screen==Pages.REPORT){pageAt[set]=i;break;}}}
+        if(board!=null)board.pageChanged();
+    }
     private void saveLast(){lastSaved=System.currentTimeMillis();prefs.edit().putString("last_car",lastCar.save()).apply();}
     /** The phone's battery for the bar (PhoneBar BATT): the sticky ACTION_BATTERY_CHANGED, no permission, no polling: the
      *  system sends it when the level or the charger changes. -1: not known yet. */
@@ -431,6 +466,7 @@ public final class MainActivity extends Activity {
             case Frame.UP:carUp.line(frame);break;
             case Frame.MEDIA:art.line(frame.media);break;
             case Frame.LOC:if(!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
+            case Frame.TRIPS:if(DriveLog.live(record,test))carTrips(frame.trips);break;   // 주행 요약: the car's drives (ACC off), new ones kept
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }

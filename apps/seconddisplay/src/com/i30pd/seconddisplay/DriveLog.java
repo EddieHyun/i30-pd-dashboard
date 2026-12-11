@@ -33,6 +33,8 @@ public final class DriveLog {
     public static final class Trip {
         public long start,end,ms;public double km,maxKmh,fuelKm,fuelL,maxBoost=Double.NaN,maxRpm=Double.NaN,maxCool=Double.NaN,maxOil=Double.NaN;
         public int smooth=-1,launches,brakes;
+        /** The car's summary in it (TripSummary, sent at ACC off): its id (the car's start, wall ms), 0 = the phone's alone. */
+        public long car;
         /** The graph (null until loaded for a summary from the list): speed km/h and rpm a bucket, -1 where nothing came. */
         public int[] kmh,rpm;public long bucket=BUCKET_MS;
         public double avgKmh(){return ms<=0?Double.NaN:km/(ms/3600000.0);}
@@ -42,14 +44,15 @@ public final class DriveLog {
             StringBuilder b=new StringBuilder("{\"v\":1,\"start\":").append(start).append(",\"end\":").append(end).append(",\"ms\":").append(ms)
                 .append(",\"km\":").append(d(km)).append(",\"max_kmh\":").append(d(maxKmh)).append(",\"fuel_km\":").append(d(fuelKm)).append(",\"fuel_l\":").append(d(fuelL))
                 .append(",\"boost\":").append(d(maxBoost)).append(",\"rpm\":").append(d(maxRpm)).append(",\"cool\":").append(d(maxCool)).append(",\"oil\":").append(d(maxOil))
-                .append(",\"smooth\":").append(smooth).append(",\"launch\":").append(launches).append(",\"brake\":").append(brakes).append('}');
-            return b.toString();
+                .append(",\"smooth\":").append(smooth).append(",\"launch\":").append(launches).append(",\"brake\":").append(brakes);
+            if(car>0)b.append(",\"car\":").append(car);
+            return b.append('}').toString();
         }
         String graph(){StringBuilder b=new StringBuilder("{\"b\":").append(bucket).append(",\"kmh\":");ints(b,kmh);b.append(",\"rpm\":");ints(b,rpm);return b.append('}').toString();}
         static Trip of(Map<String,Object> m){
             if(m==null||!(m.get("start") instanceof Number))return null;
             Trip t=new Trip();t.start=l(m,"start");t.end=l(m,"end");t.ms=l(m,"ms");t.km=x(m,"km");t.maxKmh=x(m,"max_kmh");t.fuelKm=x(m,"fuel_km");t.fuelL=x(m,"fuel_l");
-            t.maxBoost=x(m,"boost");t.maxRpm=x(m,"rpm");t.maxCool=x(m,"cool");t.maxOil=x(m,"oil");t.smooth=(int)l(m,"smooth");t.launches=(int)l(m,"launch");t.brakes=(int)l(m,"brake");
+            t.maxBoost=x(m,"boost");t.maxRpm=x(m,"rpm");t.maxCool=x(m,"cool");t.maxOil=x(m,"oil");t.smooth=(int)l(m,"smooth");t.launches=(int)l(m,"launch");t.brakes=(int)l(m,"brake");t.car=l(m,"car");
             if(m.containsKey("smooth")&&!(m.get("smooth") instanceof Number))t.smooth=-1;
             return t;
         }
@@ -188,6 +191,24 @@ public final class DriveLog {
         try{File tmp=new File(dir,"trips.tmp");write(tmp,b.toString(),false);File f=new File(dir,"trips.jsonl");f.delete();if(!tmp.renameTo(f))return false;}catch(IOException e){return false;}
         List<Trip> l=new ArrayList<Trip>(keep);Collections.reverse(l);trips=l;
         return true;
+    }
+    /** 주행 요약 from the car (its TripSummary line, sent at ACC off and again on each connection): the drive it is, or null
+     *  when it was had already (or is under MIN_KM). The phone's own drive of the same time becomes that one (the car saw all
+     *  of it: its numbers, the phone's graph and 승차감); one under way ends now (the car says so). Else a drive of its own,
+     *  no graph. */
+    public synchronized Trip car(Map<String,Object> m){
+        Trip c=Trip.of(m);if(c==null||c.car<=0||c.km<MIN_KM)return null;
+        for(Trip t:trips)if(t.car==c.car)return null;
+        Trip mine=null;
+        if(cur!=null&&cur.start<=c.end+60000&&lastAt>=c.start)mine=finish();   // the drive under way is this one
+        if(mine==null)for(Trip t:trips)if(t.car==0&&t.start<=c.end&&t.end>=c.start){mine=t;break;}
+        List<Trip> keep=new ArrayList<Trip>(trips);
+        if(mine!=null){mine.car=c.car;mine.end=Math.max(mine.end,c.end);mine.ms=c.ms;mine.km=c.km;mine.maxKmh=c.maxKmh;mine.fuelKm=c.fuelKm;mine.fuelL=c.fuelL;
+            mine.maxBoost=c.maxBoost;mine.maxRpm=c.maxRpm;mine.maxCool=c.maxCool;mine.maxOil=c.maxOil;mine.launches=c.launches;mine.brakes=c.brakes;}
+        else{c.kmh=new int[0];c.rpm=new int[0];keep.add(c);}
+        Collections.sort(keep,new java.util.Comparator<Trip>(){public int compare(Trip a,Trip b){return a.start<b.start?-1:a.start>b.start?1:0;}});   // oldest first: a late one in its place
+        rewrite(keep);
+        return mine!=null?mine:c;
     }
     /** The graph of a drive from the list (loaded once). */
     public synchronized Trip graph(Trip t){

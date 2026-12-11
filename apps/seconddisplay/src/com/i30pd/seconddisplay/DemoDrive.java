@@ -19,6 +19,8 @@ public final class DemoDrive {
 
     /** km/h and odometer now (SimCar: 0 km/h lets the phone's settings go in). */
     double kmh(){return kmh;}double odo(){return odo;}
+    /** rpm, boost, coolant, oil, fuel L/h now (SimCar's 주행 요약, the car's TripSummary). */
+    double[] now(){return new double[]{rpm,boost,cool,oil,rate};}
     /** The labels line (Telemetry.LABELS: the dashboard's own keys). */
     public static String labels(){StringBuilder b=new StringBuilder("{\"labels\":[");
         for(int i=0;i<Telemetry.LABELS.length;i++){if(i>0)b.append(',');b.append('"').append(Telemetry.LABELS[i]).append('"');}return b.append("]}").toString();}
