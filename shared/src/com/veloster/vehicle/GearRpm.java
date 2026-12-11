@@ -66,13 +66,21 @@ public final class GearRpm {
      *  2 the even one (2 4 6 R), 0 neither or not known (both boxes look plain). sel: GEAR_SELECTOR (0 P 1 R 2 N 3 D 4 M, NaN
      *  none), cur: the gear (1..8, 0 none), slips: 01A4's (NaN none). P and N: neither. R: even. Else the TCU's clutches, the
      *  one closed while the other is open; both or neither (a shift, a launch, stopped in D): the gear's parity. */
-    public static int drives(float sel,int cur,float slipOdd,float slipEven){
+    public static int drives(float sel,int cur,float slipOdd,float slipEven){return drives(sel,cur,slipOdd,slipEven,Float.NaN,Float.NaN);}
+    /** gOdd / gEven: the gear each shaft has engaged (22 01A5, fresh; NaN none). Where the slips do not settle it, a shaft with
+     *  nothing engaged cannot drive: the gear's parity, unless its shaft is empty and the other one holds a forward gear. */
+    public static int drives(float sel,int cur,float slipOdd,float slipEven,float gOdd,float gEven){
         int s=Float.isNaN(sel)?-1:Math.round(sel);
         if(s==0||s==2)return 0;
         if(s==1)return 2;
         boolean o=Math.abs(slipOdd)<LOCK_RPM,e=Math.abs(slipEven)<LOCK_RPM;   // NaN: open
         if(o!=e)return o?1:2;
-        return cur>=1&&cur<=8?(cur%2==1?1:2):0;
+        boolean fo=gOdd>=1&&gOdd<=7,fe=gEven>=2&&gEven<=6;   // a forward gear engaged on that shaft
+        int par=cur>=1&&cur<=8?(cur%2==1?1:2):0;
+        if(par==1&&gOdd==0&&fe)return 2;
+        if(par==2&&gEven==0&&fo)return 1;
+        if(par==0&&fo!=fe)return fo?1:2;
+        return par;
     }
     /** A change of the driving clutch eases over this (a shift, a slip at the edge: no jump, no blink), ms. */
     static final long FADE_MS=300;

@@ -147,6 +147,9 @@ public final class ObdScheduleTest {
          ObdSchedule.Poll later=g.next(t0+1500);while(later!=null&&later!=a5&&guard++<200){g.done(later,t0+1500,t0+1500,true);later=g.next(t0+1500);}
          check(later==null,"01A5 waits its minute while not on show");
          ObdSchedule.wantGears();check(g.period(a5)==1000&&g.next(t0+1500)==a5,"on show: every second, asked now");
+         g.done(a5,t0+1500,t0+1500,true);ObdSchedule.Poll c1=null;for(ObdSchedule.Poll p:g.polls())if(p.key==Telemetry.DID_CLUTCH)c1=p;
+         ObdSchedule.Poll n2=g.next(t0+2600);while(n2!=null&&n2!=c1&&guard++<300){g.done(n2,t0+2600,t0+2600,true);n2=g.next(t0+2600);}
+         check(n2==c1,"01A4 due again");g.done(c1,t0+2600,t0+2700,true);check(g.next(t0+2700)==a5,"01A5 right after 01A4's answer");
          double ps=0;for(ObdSchedule.Poll p:g.polls())ps+=1000.0/g.period(p);check(ps<=ObdSchedule.BUDGET,"still inside the budget ("+ps+"/s)");}
         System.out.println("PASS "+checks+" OBD schedule checks");
     }

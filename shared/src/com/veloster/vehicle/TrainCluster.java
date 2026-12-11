@@ -177,7 +177,7 @@ final class TrainCluster extends ClusterKit {
             float nx=x+12+width(sl,13,Typeface.DEFAULT_BOLD);text(c,n,nx,y+16,15,0xffffffff,Paint.Align.LEFT,num());
             text(c,"rpm",nx+width(n,15,num())+3,y+15,11,0xffffffff,Paint.Align.LEFT,Typeface.DEFAULT);}
         else ratioLine(c,cur);
-        pick.step(GearRpm.drives(raw(Telemetry.GEAR_SELECTOR),cur,so,se),now);
+        boolean fr=gearsFresh();pick.step(GearRpm.drives(raw(Telemetry.GEAR_SELECTOR),cur,so,se,fr?raw(Telemetry.DCT_GEAR_ODD):Float.NaN,fr?raw(Telemetry.DCT_GEAR_EVEN):Float.NaN),now);
         clutch(c,OY,acc,true,cur,ready,locked==1,so,raw(Telemetry.CLUTCH_ODD),odd,pick.odd,pick.even);
         clutch(c,EY,acc,false,cur,ready,locked==2,se,raw(Telemetry.CLUTCH_EVEN),even,pick.even,pick.odd);
     }
