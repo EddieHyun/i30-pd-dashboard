@@ -65,6 +65,9 @@ public class FlowTest {
         check(Flow.pick(null, null, "2026-11-20") == null, "pick: offline");
         check(Flow.apkUrl("main").equals(Flow.RELEASES + "/latest/download/i30pd-installer-android.apk"), "apkUrl main");
         check(Flow.apkUrl("beta").equals(Flow.RELEASES + "/download/test/i30pd-installer-android.apk"), "apkUrl beta");
+        // a push failure: said once, and a full navi is not sent to the cable
+        check(Flow.pushFail("대시보드", "전송 실패: 내비 응답 없음").equals("대시보드 전송 실패: 내비 응답 없음\n케이블·OTG 어댑터를 확인하고 Factory Test부터 다시 하세요."), "push fail once");
+        check(Flow.pushFail("대시보드", "전송 실패: No space left on device").endsWith("\n" + Flow.NO_SPACE), "push fail: full navi");
         System.out.println("PASS release notes");
     }
     /** [폰 앱 설치] against a file:// release: get + sha256, already latest, hash mismatch, no phone.json, no APK. */
