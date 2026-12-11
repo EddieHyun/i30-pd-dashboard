@@ -173,8 +173,8 @@ public final class AlbumArtTest {
         im.update(1,true,"Tollgate",true,"Redline",false,0,false,0,false,40);check(im.snapshot(40).album.equals("Night Signals"),"back to it: kept");
         check(new MediaState.Info("","","Pop").meta.equals("Pop")&&new MediaState.Info("","2001","").meta.equals("2001")&&new MediaState.Info("A","","").meta.isEmpty(),"meta");
         {long now=100L*86400000L;String kept=ArtFind.missedLine("a b",now-ArtFind.MISS_MS+60000)+ArtFind.missedLine("old",now-ArtFind.MISS_MS-1)+"broken\n"+ArtFind.missedLine("x\ty",now);
-         java.util.Map<String,Long> m=ArtFind.missed(kept,now);
-         check(m.containsKey("a b")&&!m.containsKey("old")&&m.containsKey("x y")&&m.size()==2,"art not found: kept 7 days, older ones and broken lines gone: "+m.keySet());}
+         java.util.Map<String,Long> mi=ArtFind.missed(kept,now);
+         check(mi.containsKey("a b")&&!mi.containsKey("old")&&mi.containsKey("x y")&&mi.size()==2,"art not found: kept 7 days, older ones and broken lines gone: "+mi.keySet());}
         System.out.println("AlbumArtTest ok");
     }
 }
