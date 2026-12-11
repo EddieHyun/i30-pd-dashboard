@@ -212,6 +212,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.74] 2026-12-11
+폰을 돌려도 보던 화면 그대로 | Turning the phone keeps the screen on show
+
 [phone 0.73] 2026-12-11
 내 차 낮 배경: 맑은 낮 · 낮 서킷 · 흐린 낮 | My Car day scenes: clear day, circuit, overcast
 배경 맨 위 자동: 앱의 낮 · 밤 따라 | Scene list: auto on top, follows the app's day and night
