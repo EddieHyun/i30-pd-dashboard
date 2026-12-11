@@ -938,6 +938,7 @@ public final class UiText {
         EN.put("모노","Mono");
         EN.put("모두 순정 그대로","All factory settings unchanged");
         EN.put("모드 색","Mode colour");
+        EN.put("모드 색 켬 · 누르면 끔","Mode color on · tap to turn off");
         EN.put("모드 화면","Mode screen");
         EN.put("모드를 바꾸면 아래 화면으로","Changing mode opens the screen below");
         EN.put("모든 값","All values");
@@ -1267,6 +1268,7 @@ public final class UiText {
         EN.put("상단 바","Top bar");
         EN.put("상단 바 날씨","Top bar weather");
         EN.put("상단 바 로고","Top bar logo");
+        EN.put("상단 바 안내","Guidance on the top bar");
         EN.put("상승 2음","Rising 2 tones");
         EN.put("상승 3음","Rising tones");
         EN.put("상태","Status");
@@ -2431,8 +2433,6 @@ public final class UiText {
         EN.put("최초 등록일","First registration");
         EN.put("추가","Add");
         EN.put("추정","Est.");
-        EN.put("모드 색 켬 · 누르면 끔","Mode color on · tap to turn off");
-        EN.put("상단 바 안내","Guidance on the top bar");
         EN.put("축 회전수","Shaft");
         EN.put("축소","scaled down");
         EN.put("출구","Exit");
