@@ -269,6 +269,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 0.91] 2026-12-11
+업데이트 화면 차 대시보드 카드에 차 앱 아이콘 | Car app icon on the update screen's car card
+
 [phone 0.90] 2026-12-11
 문제 신고 전송 뒤 오류 기록 삭제 | Records cleared after a report goes
 차 오류 · 폰 오류 · 폰 앱 기록, 차에 남은 것도 | Car and phone errors, app log, the car's copies too
