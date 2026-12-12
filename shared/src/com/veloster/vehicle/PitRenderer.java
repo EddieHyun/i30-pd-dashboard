@@ -66,6 +66,8 @@ public final class PitRenderer {
     public static final int PAGE_TACHO=ClusterPicker.TACHO-ClusterPicker.F1;
     /** 8비트 · 아케이드 (PixelCluster) on the phone only (Board.pixelDash): whole screen px per scene px, the scene widened by
      *  l, r, b scene px to fill the phone's area; off: the car's picture. The car never calls it. */
+    /** The phone's RPM 세로 배치: the 타코 dial without its arc cells (TachoCluster.bare), set round the recording. */
+    public static void tachoBare(boolean on){TachoCluster.bare=on;}
     public static void pixelPhone(boolean on,int l,int r,int b){PixelCluster.phone=on;PixelCluster.extL=on?l:0;PixelCluster.extR=on?r:0;PixelCluster.extB=on?b:0;}
     /** The screens PixelCluster draws: 8비트 (side) and 아케이드 (chase). */
     public static boolean pixelScreen(int screen){return screen==ClusterPicker.ARCADE-1||screen==ClusterPicker.ARCADE;}

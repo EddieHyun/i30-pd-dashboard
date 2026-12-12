@@ -357,7 +357,7 @@ final class Board extends View {
         int sub=pg.screen==ClusterPicker.POWER?renderer(pg.screen).powerView():pg.screen==ClusterPicker.RETRO8?com.veloster.vehicle.PitRenderer.retroStyle():0;boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
         java.util.List<float[]> ps=own?Pages.cutOwn(Pages.fit(pg,w,h,sub),w,h):Pages.cut(Pages.fit(pg,w,h,sub),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
-        for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
+        for(float[] o:ps)if(o[8]>0&&o[0]>=0)k=Math.max(k,o[6]/o[2]);   // card pieces are drawn at their own size
         boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
         int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;
         if(android.os.Build.VERSION.SDK_INT>=23){
@@ -368,23 +368,42 @@ final class Board extends View {
             int key=pg.screen*31+bw*7+bh;
             if(nd||pg.screen==ClusterPicker.MUSIC&&musicMoving()||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 네온 드라이브: the road moves every frame
                 Canvas pc=pic.beginRecording(bw,bh);
+                com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);   // RPM 세로: the dial without its four arc cells (they are cards below)
                 try{screen(pc,pg.screen,bw,bh,now);}
-                finally{pic.endRecording();}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
+                finally{com.veloster.vehicle.PitRenderer.tachoBare(false);pic.endRecording();}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
                 recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
             if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
-            for(int i=0;i<ps.size();i++){float[] o=ps.get(i);c.save();dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);c.clipRect(dst);
-                if(o[8]==0)for(int j=i+1;j<ps.size();j++){float[] q=ps.get(j);   // a fill under later pieces: only where they leave it (the GPU filled the screen ~3x over)
+            float[][] rd=own?Pages.rounds(pg.screen,sub):null;
+            for(int i=0;i<ps.size();i++){float[] o=ps.get(i);if(o[8]>0&&o[0]<0){card(c,o,now);continue;}c.save();dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);c.clipRect(dst);round(c,rd,o);
+                if(o[8]==0&&rd==null)for(int j=i+1;j<ps.size();j++){float[] q=ps.get(j);   // a fill under later pieces: only where they leave it (the GPU filled the screen ~3x over); round dials: under all, their corners show it
                     if(android.os.Build.VERSION.SDK_INT>=26)c.clipOutRect(q[4],q[5],q[4]+q[6],q[5]+q[7]);else c.clipRect(q[4],q[5],q[4]+q[6],q[5]+q[7],android.graphics.Region.Op.DIFFERENCE);}
                 if(c.getClipBounds(clipTmp)){c.translate(o[4],o[5]);
                 c.scale(o[6]/(o[2]*k),o[7]/(o[3]*k));c.translate(-o[0]*k,-o[1]*k);c.drawPicture(pic);}c.restore();}
         }else{
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
-        screen(new Canvas(cutBmp),pg.screen,bw,bh,now);
-        for(float[] o:ps){int x0=Math.min(bw-1,Math.round(o[0]*k)),y0=Math.min(bh-1,Math.round(o[1]*k));
+        com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);
+        try{screen(new Canvas(cutBmp),pg.screen,bw,bh,now);}finally{com.veloster.vehicle.PitRenderer.tachoBare(false);}
+        float[][] rd=own?Pages.rounds(pg.screen,sub):null;
+        for(float[] o:ps){if(o[8]>0&&o[0]<0){card(c,o,now);continue;}int x0=Math.min(bw-1,Math.round(o[0]*k)),y0=Math.min(bh-1,Math.round(o[1]*k));
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
-            c.drawBitmap(cutBmp,src,dst,o[8]>0?cutPaint:null);}
+            c.save();round(c,rd,o);c.drawBitmap(cutBmp,src,dst,o[8]>0?cutPaint:null);c.restore();}
         }
         if(!own)spareTiles(c,ps,pg,w,now);
+    }
+    /** Round dials (Pages.rounds): a piece holding a dial's centre is clipped to that dial, another clips the dials out. */
+    private final Path roundPath=new Path();
+    private void round(Canvas c,float[][] rd,float[] o){
+        if(rd==null||o[8]<=0)return;float s=o[6]/o[2];boolean in=false;roundPath.reset();
+        for(float[] r:rd)if(r[0]>=o[0]&&r[0]<=o[0]+o[2]&&r[1]>=o[1]&&r[1]<=o[1]+o[3]){roundPath.addCircle(o[4]+(r[0]-o[0])*s,o[5]+(r[1]-o[1])*s,r[2]*s,Path.Direction.CW);in=true;}
+        if(in){c.clipPath(roundPath);return;}
+        for(float[] r:rd)roundPath.addCircle(o[4]+(r[0]-o[0])*s,o[5]+(r[1]-o[1])*s,r[2]*s,Path.Direction.CW);
+        if(android.os.Build.VERSION.SDK_INT>=26)c.clipOutPath(roundPath);else c.clipPath(roundPath,android.graphics.Region.Op.DIFFERENCE);
+    }
+    /** A card piece (Pages.cards): SpareCell's whole card with the value, its gap round it. */
+    private void card(Canvas c,float[] o,long now){
+        CarEngine.CarState st=state(now);Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);
+        int s=Pages.cardSig(o);float k=o[6]/Pages.CARD_PW,g=(Pages.CARD_PW-Pages.CARD_W)/2;
+        c.save();c.translate(o[4]+g*k,o[5]+g*k);c.scale(k,k);spareCell.draw(c,s,Tiles.value(s,q,null));c.restore();
     }
     // ---- 8비트 · 아케이드 (owner 2026-12-10: sharper on the phone): the pixel scene at a whole number n of screen px per scene
     // px (4 car px), square, so no dot is a px wider than its neighbour (scaled 1.35 x, dots were 5 and 6 px; landscape

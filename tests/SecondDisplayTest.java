@@ -239,7 +239,7 @@ public final class SecondDisplayTest {
                 float l=1e9f,r=-1,t=1e9f,bt=-1;int pc=0;
                 check(ps.get(0)[8]==0&&ps.get(0)[6]==wh[0]&&ps.get(0)[7]==wh[1],at+": the background under all");
                 for(int i=0;i<ps.size();i++){float[] o=ps.get(i);
-                    check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen "+java.util.Arrays.toString(o));
+                    check(o[8]>0&&Pages.cardSig(o)>=0||o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen (or a value card) "+java.util.Arrays.toString(o));
                     check(o[4]>=-.5f&&o[5]>=-.5f&&o[4]+o[6]<=wh[0]+.5f&&o[5]+o[7]<=wh[1]+.5f,at+": inside the phone "+java.util.Arrays.toString(o));
                     if(o[8]==0)continue;pc++;
                     check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,at+": not stretched");
@@ -256,7 +256,8 @@ public final class SecondDisplayTest {
               for(float[] wh:phones){List<float[]> ps=Pages.cutOwn(Pages.fit(pg,wh[0],wh[1],sub),wh[0],wh[1]);String at=s+"/"+sub+" "+(int)wh[0]+"x"+(int)wh[1];
                 float l=1e9f,r=-1,t=1e9f,bt=-1,first=0,firstH=0;
                 for(int i=0;i<ps.size();i++){float[] o=ps.get(i);
-                  check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen "+java.util.Arrays.toString(o));
+                  if(o[8]>0&&o[0]<0)check(Pages.cardSig(o)<com.veloster.vehicle.Telemetry.LABELS.length&&o[2]==Pages.CARD_PW&&o[3]==Pages.CARD_PH,at+": a whole value card "+java.util.Arrays.toString(o));
+                  else check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen "+java.util.Arrays.toString(o));
                   check(o[4]>=-.5f&&o[5]>=-.5f&&o[4]+o[6]<=wh[0]+.5f&&o[5]+o[7]<=wh[1]+.5f,at+": inside the phone "+java.util.Arrays.toString(o));
                   if(o[8]==0)continue;check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,at+": not stretched");if(firstH==0){firstH=o[7];t=o[5];}if(o[5]==t)first+=o[6];
                   l=Math.min(l,o[4]);r=Math.max(r,o[4]+o[6]);t=Math.min(t,o[5]);bt=Math.max(bt,o[5]+o[7]);
