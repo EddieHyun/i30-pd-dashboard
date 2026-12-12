@@ -311,6 +311,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.01] 2026-12-12
+차 연결 중 알림: 다른 앱을 써도 연결 · 기록 유지 | Car link notification: link and recording kept
+1분 안에 다시 연결되면 같은 기록 파일에 이어 씀 | Back within a minute: the same drive file
+첫 값 받기 전 상단 바 · 설정은 연결 중 | Bar and settings show Connecting until data comes
+
 [phone 1.00] 2026-12-12
 영어 설정 칩: 긴 이름은 두 줄 | English setting chips: long names on two lines
 값 없는 기록 재생: 바로 멈춤 | Replaying a file with no values stops at once
