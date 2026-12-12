@@ -206,9 +206,15 @@ final class EcoCluster extends ClusterKit {
             prices[g]=Math.max(PRICE_MIN,Math.min(PRICE_MAX,price(prof)+STEPS[k]));editUntil=now+6000;changed=true;return true;}
         if(now<editUntil&&x>=564&&x<=766&&y>=262&&y<=298){coinSound=!coinSound;if(coinSound&&coins){clink=500;clinkGain=1;}editUntil=now+6000;changed=true;return true;}   // a sample clink
         if(x>=564&&x<=766&&y>=94&&y<=146){editUntil=now<editUntil?0:now+6000;return true;}
-        if(x>=L_L&&x<=L_R&&y>=TOP&&y<=BOT){coins=!coins;hintDone=true;resync=true;changed=true;return true;}
-        if(x>=C_L&&x<=C_R&&y>=124&&y<=266){l100=!l100;changed=true;return true;}
+        if(phoneTap(x,y)!=null){changed=true;return true;}
         return false;
+    }
+    /** The taps the phone takes too (i30 보조화면, sent to the car as settings): the left panel (동전 ↔ 페트병), the number
+     *  (km/L ↔ L/100km). The setting's key, or null. The fare's editor stays the car's. */
+    String phoneTap(float x,float y){
+        if(x>=L_L&&x<=L_R&&y>=TOP&&y<=BOT){coins=!coins;hintDone=true;resync=true;return "eco_coins";}
+        if(x>=C_L&&x<=C_R&&y>=124&&y<=266){l100=!l100;return "eco_l100";}
+        return null;
     }
 
     // ---- motion ----
