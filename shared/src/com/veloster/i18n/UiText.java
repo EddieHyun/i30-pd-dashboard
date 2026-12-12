@@ -351,6 +351,7 @@ public final class UiText {
         EN.put("가사","Lyrics");
         EN.put("가사 글씨","Lyrics size");
         EN.put("가사 막대","Lyrics bar");
+        EN.put("가사 싱크","Lyrics sync");
         EN.put("가사 없음 · LRCLIB","No lyrics · LRCLIB");
         EN.put("가사 위 막대에 보일 값 · 누르면 바로 적용","The value on the bar above the lyrics · a tap applies it");
         EN.put("가속","Accel");
@@ -614,6 +615,7 @@ public final class UiText {
         EN.put("기타 값 (앱 미지원)","Other values (not in app)");
         EN.put("긴 비프","Long beep");
         EN.put("길게","long");
+        EN.put("길게 누르면 계속 · 곡마다 저장","Hold to repeat · saved per song");
         EN.put("길게: 페이지로 추가","Hold: add as page");
         EN.put("길안내 띠","Guidance band");
         EN.put("깨진 조각","Broken part");
@@ -764,6 +766,7 @@ public final class UiText {
         EN.put("눌러서 입력","Tap to enter");
         EN.put("눌러서 화면 고르기","Tap to choose a screen");
         EN.put("눌러서 확인","tap to check");
+        EN.put("느리게","Later");
         EN.put("늦어진 정도로 추정합니다.","is estimated as retard.");
         EN.put("다른 OBD 장치와 겹침?","Another OBD device?");
         EN.put("다른 방법","Other way");
@@ -1282,6 +1285,7 @@ public final class UiText {
         EN.put("빈 칸 배치","Blank tile layout");
         EN.put("빈 페이지","Blank page");
         EN.put("빈차","Vacant");
+        EN.put("빠르게","Earlier");
         EN.put("빠른 반응","Fast response");
         EN.put("빠른 상승 4음","Quick rising 4 tones");
         EN.put("빠름","Fast");
@@ -1545,6 +1549,7 @@ public final class UiText {
         EN.put("시간","time");
         EN.put("시간  ","Time  ");
         EN.put("시간 %d초 × ","Time %d s × ");
+        EN.put("시간 가사 없음","No timed lyrics");
         EN.put("시간 그래프","Values over time");
         EN.put("시간 없는 가사 · LRCLIB","Untimed lyrics · LRCLIB");
         EN.put("시간 요금 · %d초당 100원","Time fare · 100 won per %d s");
@@ -2013,6 +2018,7 @@ public final class UiText {
         EN.put("음악 화면 가사 크기","Lyric size on the music screen");
         EN.put("음악 화면 가사 크기 · 누르면 다음 크기","Music screen lyrics size · tap for the next");
         EN.put("음악 화면 색","Music colour");
+        EN.put("음악 화면 설정","Music screen settings");
         EN.put("응답 없음","No reply");
         EN.put("응답 없음 (미장착일 수 있음)","no reply (may not be fitted)");
         EN.put("응답이 없습니다.","No answer.");

@@ -2994,5 +2994,11 @@
   "설치 허용 필요": "Install permission needed",
   "다음 화면에서 허용 켜기": "Turn on the permission on the next screen",
   "돌아오면 이어서 설치": "Installs when you come back",
-  "폰 설정에서 이 앱 설치 허용": "Allow installs for this app in phone settings"
+  "폰 설정에서 이 앱 설치 허용": "Allow installs for this app in phone settings",
+  "음악 화면 설정": "Music screen settings",
+  "가사 싱크": "Lyrics sync",
+  "느리게": "Later",
+  "빠르게": "Earlier",
+  "시간 가사 없음": "No timed lyrics",
+  "길게 누르면 계속 · 곡마다 저장": "Hold to repeat · saved per song"
 }

@@ -372,6 +372,12 @@ public final class VehicleDash extends View implements Runnable {
         EcoCluster.holding=false;
         if(touching&&!blocked&&getVisibility()==VISIBLE&&renderer.ecoShown()&&EcoCluster.onFare(downX,downY)){touching=false;EcoCluster.reset(SystemClock.elapsedRealtime());invalidate();}
     }};
+    /** 음악 화면 설정 (owner 12-12): 가사 싱크 held down steps on every MUSIC_REPEAT_MS after 0.45 s (길게 누르면 계속); the tap
+     *  that ends a hold is not one more step. */
+    private int musicDir;private boolean musicHeld;static final long MUSIC_REPEAT_MS=150;
+    private final Runnable musicHold=new Runnable(){public void run(){if(musicDir==0)return;musicHeld=true;renderer.musicStep(musicDir);saveMusic();invalidate();postDelayed(this,MUSIC_REPEAT_MS);}};
+    /** The 음악 screen's own settings into pit_vehicle_ui (the outlet tells the phone: CarOutlet.SYNC). */
+    private void saveMusic(){if(MusicCluster.consumeEdited())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(LyricSync.KEY,LyricSync.save()).putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).apply();}
     private void saveEco(){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("eco_coins",EcoCluster.coins).putBoolean("eco_l100",EcoCluster.l100)
         .putInt("eco_grade",EcoCluster.grade).putInt("eco_price_0",EcoCluster.prices[0]).putInt("eco_price_1",EcoCluster.prices[1]).putInt("eco_price_2",EcoCluster.prices[2]).putBoolean("eco_hint_done",EcoCluster.hintDone).putBoolean("eco_coin_sound",EcoCluster.coinSound).apply();}
     /** A 에코 picture from res/raw (PNG), or null. */
@@ -986,6 +992,7 @@ public final class VehicleDash extends View implements Runnable {
         try{MusicCluster.lyricSize=LyricLayout.clean(p.getInt("lyric_size",1));}catch(ClassCastException e){MusicCluster.lyricSize=1;}   // 음악 화면 가사 글씨: here, so a phone edit (startIfOn) puts it in place too
         try{if(p.contains("lyric_size")&&!p.getBoolean("lyric_size_v2",false)){MusicCluster.lyricSize=MusicCluster.fromOld(MusicCluster.lyricSize);   // a size picked on the old steps (owner 12-12): the same size on the new
             p.edit().putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).apply();}}catch(ClassCastException e){/* as read */}
+        try{LyricSync.load(p.getString(LyricSync.KEY,""));}catch(ClassCastException e){LyricSync.load("");}   // 가사 싱크 per track (owner 12-12): here too, so a phone edit takes
         try{AlbumColor.on=p.getInt("lyric_color",0)!=1;}catch(ClassCastException e){AlbumColor.on=true;}   // 음악 화면 색 (음악 화면 and the floating 가사, not the lyrics): 0 앨범 아트, 1 테마
         FloatPanel.keepWayBack();
     }
@@ -1679,6 +1686,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!blocked&&!picker&&((gauges&&gaugeEditor.hit(x,y)>=0)||(graphs&&graphLayout.hit(x,y)>=0)))postDelayed(editHold,600);   // not under the screen list
             if(!blocked&&!picker&&tileLayout()>=0&&Tiles.hit(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             if(!blocked&&!picker&&renderer.ecoShown()&&EcoCluster.onFare(x,y)){EcoCluster.holding=true;postDelayed(ecoHold,1000);}
+            removeCallbacks(musicHold);musicHeld=false;musicDir=!blocked&&!picker&&symmetric?renderer.musicHoldDir(x,y):0;if(musicDir!=0)postDelayed(musicHold,450);
             return true;
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&gripRow>=0){   // a row held by its grip: drag it once the finger has moved
@@ -1695,13 +1703,14 @@ public final class VehicleDash extends View implements Runnable {
         }
         if(event.getAction()==MotionEvent.ACTION_MOVE&&header.move(x,y,event.getEventTime())){touching=false;removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;invalidate();return true;}
         if(event.getAction()==MotionEvent.ACTION_MOVE){if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16){touching=false;removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;}return true;}
-        if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL){if(RevPreview.held){RevPreview.held=false;invalidate();}}
+        if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL){if(RevPreview.held){RevPreview.held=false;invalidate();}removeCallbacks(musicHold);musicDir=0;}
         if(event.getAction()==MotionEvent.ACTION_CANCEL) { touching=false;gripRow=-1;dragRow=-1;sliderDrag=-1;removeCallbacks(dragTick);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;header.up();return true; }
         if(event.getAction()!=MotionEvent.ACTION_UP)return true;
         removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;
         if(header.up(event.getEventTime())){touching=false;return true;}   // a strip scroll is never a tap
         boolean tap=touching && Math.abs(x-downX)<16 && Math.abs(y-downY)<16;
         touching=false;
+        if(musicHeld){musicHeld=false;invalidate();return true;}   // 가사 싱크 held: its steps are done
         if(tap&&!blocked&&!picker&&PitRenderer.maintBanner!=null&&SystemClock.elapsedRealtime()<PitRenderer.maintBannerUntil&&y>=PitRenderer.BANNER_T&&y<=PitRenderer.BANNER_B&&downY>=PitRenderer.BANNER_T&&downY<=PitRenderer.BANNER_B){   // the 정비 reminder opens 정비
             PitRenderer.maintBannerUntil=0;PitRenderer.maintBanner=null;screen=ClusterPicker.MAINT;showCluster();invalidate();return true;}
         if(tap&&!blocked&&HeaderTabs.list(x,y)&&HeaderTabs.list(downX,downY)){   // the list of every screen, again to close it (from the settings: they close)
@@ -1787,8 +1796,6 @@ public final class VehicleDash extends View implements Runnable {
                 case SettingsLayout.MODE:   // 화면 옵션
                     if(i==SettingsLayout.MODE_COLOR)modeColor=!modeColor;
                     else if(i==SettingsLayout.MODE_SCREEN){modeScreen=!modeScreen;modeBack=-1;}
-                    else if(i==SettingsLayout.MODE_LYRICS){int sg=segTap(x,FloatSettings.SIZES.length);   // a cell picks it, the rest of the row steps on
-                        MusicCluster.lyricSize=sg>=0?sg:(LyricLayout.clean(MusicCluster.lyricSize)+1)%MusicCluster.SCALE.length;e.putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true);}
                     else if(i==SettingsLayout.MODE_LYR_COLOR){int sg=segTap(x,2);AlbumColor.on=sg>=0?sg==0:!AlbumColor.on;e.putInt("lyric_color",AlbumColor.on?0:1);}   // 앨범 아트 · 테마
                     else if(i==SettingsLayout.MODE_WEATHER){Wx.headerOn=!Wx.headerOn;e.putBoolean("header_weather",Wx.headerOn);}
                     else if(i==SettingsLayout.MODE_ICE){Wx.iceOn=!Wx.iceOn;e.putBoolean("ice_warn",Wx.iceOn);if(!Wx.iceOn)Wx.bandUntil=0;}
@@ -1900,7 +1907,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!lapHeld)lap.tap(SystemClock.elapsedRealtime());
             invalidate();return true;
         }
-        if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc==MusicCluster.TOGGLE?0:kc);if(EcoCluster.consumeChanged())saveEco();
+        if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc==MusicCluster.TOGGLE?0:kc);if(EcoCluster.consumeChanged())saveEco();saveMusic();
             if(page==PitRenderer.PAGE_MANUAL)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("lambda_down_always",LambdaCluster.downAlways).apply();
             if(page>PitRenderer.PAGE_TACHO)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("analog_look",AnalogCluster.style).putInt("retro_style",RetroCluster.style).apply();
             if(page==ClusterPicker.page(ClusterPicker.MAINT))maintPending();invalidate();return true;}   // 아날로그: the dial look

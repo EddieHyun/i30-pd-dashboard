@@ -39,6 +39,29 @@ public final class MusicLookTest {
         check(!mc.fading()&&!r.musicMoving(),"the fade ends, the page still again");
         r.trim();draw(r,ms.snapshot(4000),4000);
         check(MusicCluster.looks-n0==3&&!mc.fading(),"back on screen: made again, shown at once");
+        // 음악 화면 설정 (owner 12-12 3rd): the gear opens it, 빠르게 / 느리게 move this track's lyrics, 가사 글씨 picks a size, outside closes
+        LyricSync.load("");MusicCluster.consumeEdited();int size0=MusicCluster.lyricSize;
+        MediaState.Snapshot at12=ms.snapshot(4000);
+        check(at12.lyricMs()==at12.nowMs()&&!mc.panel,"no offset, closed");
+        check(r.clusterTap(MusicCluster.GX,MusicCluster.GY)&&mc.panel,"the gear opens the settings");
+        draw(r,at12,4100);
+        check(r.musicHoldDir((MusicCluster.FA_L+MusicCluster.FA_R)/2,(MusicCluster.SB_T+MusicCluster.SB_B)/2)==1&&r.musicHoldDir((MusicCluster.SL_L+MusicCluster.SL_R)/2,(MusicCluster.SB_T+MusicCluster.SB_B)/2)==-1,"빠르게 / 느리게 under the finger");
+        check(r.clusterTap((MusicCluster.FA_L+MusicCluster.FA_R)/2,(MusicCluster.SB_T+MusicCluster.SB_B)/2)&&MusicCluster.consumeEdited(),"a tap on 빠르게: changed");
+        r.musicStep(1);
+        String k=LyricSync.key(at12);
+        check(LyricSync.get(k)==1000&&at12.lyricMs()==at12.nowMs()+1000,"two steps: the lyrics a second earlier: "+LyricSync.get(k));
+        String saved=LyricSync.save();LyricSync.load("");check(LyricSync.get(k)==0,"cleared");LyricSync.load(saved);check(LyricSync.get(k)==1000&&LyricSync.ok(saved),"saved and read back: "+saved);
+        check(LyricSync.text(1000).startsWith("+1.0")&&LyricSync.text(-500).startsWith("-0.5")&&LyricSync.text(0).startsWith("0.0"),"the value shown");
+        r.clusterTap((MusicCluster.RS_L+MusicCluster.RS_R)/2,(MusicCluster.SB_T+MusicCluster.SB_B)/2);check(LyricSync.get(k)==0&&LyricSync.save().isEmpty(),"초기화: back to 0, nothing kept");
+        r.clusterTap(MusicCluster.SL_L+MusicCluster.SZ_W*3.5f,(MusicCluster.SZ_T+MusicCluster.SZ_B)/2);check(MusicCluster.lyricSize==3&&MusicCluster.consumeEdited(),"가사 글씨: the fourth size");
+        r.clusterTap(MusicCluster.SL_L+MusicCluster.SZ_W*.5f,(MusicCluster.SZ_T+MusicCluster.SZ_B)/2);check(MusicCluster.lyricSize==0,"가사 글씨: the first size");
+        check(r.clusterTap(100,100)&&!mc.panel,"a tap outside closes it");
+        for(int i=0;i<LyricSync.MAX+5;i++)LyricSync.set("k"+i,500);check(LyricSync.save().split(";").length==LyricSync.MAX&&LyricSync.get("k0")==0&&LyricSync.get("k"+(LyricSync.MAX+4))==500,"the newest MAX kept");
+        LyricSync.set("x",99999);check(LyricSync.get("x")==LyricSync.LIMIT,"at most 30 s");
+        check(!LyricSync.ok("a=b")&&!LyricSync.ok("nokey")&&LyricSync.ok("")&&LyricSync.ok("a|b|200=500;c=-1000"),"what the phone may send");
+        Lrc plain=Lrc.parse(Lrc.plainText("one\ntwo",100000));MediaState pm=new MediaState();pm.mode(0x36);pm.update(1,true,"P",true,"Q",true,5000,true,100000,false,1000);pm.playback(1,1);pm.lyrics(ArtCache.key("Q","P"),plain);
+        MediaState.Snapshot ps=pm.snapshot(1000);LyricSync.set(LyricSync.key(ps),2000);check(ps.lyricMs()==ps.nowMs(),"plain lyrics: no offset");
+        LyricSync.load("");MusicCluster.lyricSize=size0;
         System.out.println("MusicLookTest PASS");
     }
     static void draw(PitRenderer r,MediaState.Snapshot t,long now){

@@ -126,6 +126,9 @@ public final class MusicPreview {
         shot(out,"new_art_lyrics",model,now,cover2,"Coastline Drive","Moonbird","Night Signals",LRC,22500);
         shot(out,"new_art_lyrics_start",model,now,cover2,"Coastline Drive","Moonbird","Night Signals",LRC,21200);
         shot(out,"new_long_ko",model,now,cover2,"해안도로의 밤","달새","",LRC_KO,13000);
+        panel=2;shot(out,"settings_lyrics",model,now,cover2,"Coastline Drive","Moonbird","Night Signals",LRC_EN,24800);
+        com.veloster.i18n.UiText.configure("en","en");shot(out,"settings_lyrics_en",model,now,cover2,"Coastline Drive","Moonbird","Night Signals",LRC_EN,24800);com.veloster.i18n.UiText.configure("ko","ko");
+        panel=1;shot(out,"settings_nolyrics",model,now,cover2,"Lantern Rain","Blue Wiper","Wet Roads",null,95000);panel=0;
         shot(out,"new_art_nolyrics",model,now,cover2,"Lantern Rain","Blue Wiper","Wet Roads",null,95000);
         for(long mid:new long[]{150,350,700})change(out,"change_"+mid,model,now,cover,cover2,mid);
         for(int i=0;i<arts.length;i+=3){FloatMusic.FADE.snap();floatShot(out,"albumcolor_float_"+names[i],model,now,arts[i],"해안도로의 밤","달새",LRC_KO,20500,100,0,false);}
@@ -194,6 +197,9 @@ public final class MusicPreview {
         BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
         PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MUSIC));r.setArtwork(art);
         r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,t);   // cluster=false: only F1 is the cluster screen (VehicleDash), true lit the F1 tab
+        if(panel>0){r.clusterTap(MusicCluster.GX,MusicCluster.GY);if(panel>1)r.musicStep(1);   // 음악 화면 설정 open (owner 12-12 3rd), 2: this track +0.5 s
+            r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,t);LyricSync.load("");}
         ImageIO.write(img,"png",new File(out,name+".png"));
     }
+    static int panel;
 }

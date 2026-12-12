@@ -80,9 +80,11 @@ final class Board extends View {
                     else if(i==n)Board.this.a.pagesMenu();else if(i>n&&i-n-1<others.size())Board.this.a.raise(others.get(i-n-1));}   // 미사용: where to put it
                 else if(listOpen){int i=PageGrid.hit(x,y-bar()),n=Board.this.a.list().size();listOpen=false;
                     if(i==n)Board.this.a.pagesMenu();else if(i>=0&&i<n)Board.this.a.go(i);else if(i>n&&i-n-1<others.size())Board.this.a.peek(others.get(i-n-1));}   // 다른 화면: shown at once
+                else if(musicHeld)musicHeld=false;   // 가사 싱크 held: its steps are done
                 else if(!reportTap(x,y)&&!musicTap(x,y))taxiTap(x,y);
                 invalidate();return true;}
             @Override public void onLongPress(MotionEvent e){
+                if(musicDir!=0)return;   // 가사 싱크 held: not the menu
                 if(hud){Board.this.a.hudOff();return;}   // HUD 모드: a hold anywhere is the way out (no bar to reach 설정)
                 if(listOpen){int i=PageGrid.hit(e.getX(),e.getY()-bar()),n=Board.this.a.list().size();
                     if(i>n&&i-n-1<others.size())Board.this.a.raise(others.get(i-n-1));   // 미사용: hold = 올리기, a window asks where (owner 2026-12-11; was: added at the end at once)
@@ -524,18 +526,33 @@ final class Board extends View {
     private java.util.List<float[]> cutNow;private float cutTop;
     /** A tap on the 택시 page: the meter's 운행 button or its receipt, sent to the head unit, which presses it (the phone
      *  never counts). Away: nothing is sent. */
-    /** 음악: a tap on plain lyrics (no times) steps them a line back (upper half) or on (lower half), as on the car (Lrc.tap). */
+    /** 음악: a tap goes to the screen as on the car (MusicCluster.tap): plain lyrics (no times) step a line back (upper half)
+     *  or on (lower half), the gear opens the screen's own settings (가사 싱크 · 가사 글씨, owner 12-12), sent to the car as
+     *  settings; its media keys do nothing here. */
     private boolean musicTap(float x,float y){
-        Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;ArtFill m=a.art;
-        if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.MUSIC||ps==null||m==null)return false;
-        long now=SystemClock.uptimeMillis();com.veloster.vehicle.MediaState.Snapshot t=m.track(now);
-        if(t==null||t.lyrics==null||!t.lyrics.plain)return false;
-        y-=cutTop;
-        for(float[] o:ps)if(o[8]>0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7]){
-            float sx=o[0]+(x-o[4])*o[2]/o[6],sy=o[1]+(y-o[5])*o[3]/o[7];
-            if(t.lyrics.tap(sx,sy,t.nowMs())){invalidate();return true;}}
-        return false;
+        float[] s=musicAt(x,y);PitRenderer r=renderers.get(ClusterPicker.MUSIC);if(s==null||r==null)return false;
+        boolean took=r.phoneMusicTap(s[0],s[1]);
+        if(took){musicSend();invalidate();}return took;
     }
+    /** Where (x, y) on the 음악 page is on the car's 800 x 480 screen (through the pieces placed), or null. */
+    private float[] musicAt(float x,float y){
+        Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
+        if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.MUSIC||ps==null)return null;
+        y-=cutTop;
+        for(float[] o:ps)if(o[8]>0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7])return new float[]{o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]};
+        return null;
+    }
+    /** A 음악 setting changed here: to the car through the settings path (it echoes it back in its config). */
+    private void musicSend(){
+        if(!PitRenderer.musicEdited())return;long at=System.currentTimeMillis();
+        a.edits.setting(com.veloster.vehicle.LyricSync.KEY,com.veloster.vehicle.LyricSync.save(),at,"가사 싱크");
+        a.edits.setting("lyric_size",PitRenderer.lyricSize(),at,"가사 글씨");
+        a.saveEdits();if(a.link!=null)a.sendEdits();
+    }
+    /** 가사 싱크 held down: a step every 150 ms after 0.45 s, as on the car; the tap that ends it is not one more. */
+    private int musicDir;private boolean musicHeld;
+    private final Runnable musicHold=new Runnable(){public void run(){PitRenderer r=renderers.get(ClusterPicker.MUSIC);if(musicDir==0||r==null)return;
+        musicHeld=true;r.musicStep(musicDir);musicSend();invalidate();postDelayed(this,150);}};
     private void taxiTap(float x,float y){
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
         if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.TAXI||ps==null)return;
@@ -751,6 +768,9 @@ final class Board extends View {
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
     @Override public boolean onTouchEvent(MotionEvent e){
         Pages.Page pg=a.current();int act=e.getActionMasked();touching=act!=MotionEvent.ACTION_UP&&act!=MotionEvent.ACTION_CANCEL;if(!touching&&listOpen)invalidate();   // ☷: previews wait for the finger
+        if(act==MotionEvent.ACTION_DOWN){removeCallbacks(musicHold);musicHeld=false;float[] s=listOpen?null:musicAt(e.getX(),e.getY());PitRenderer r=renderers.get(ClusterPicker.MUSIC);
+            musicDir=s==null||r==null?0:r.musicHoldDir(s[0],s[1]);if(musicDir!=0)postDelayed(musicHold,450);}
+        else if(!touching){removeCallbacks(musicHold);musicDir=0;}
         if(listOpen&&listEdit&&dragTouch(e))return true;
         if(!listOpen&&!editing){boolean took=replayBar.touch(e,SystemClock.uptimeMillis());if(took||act==MotionEvent.ACTION_DOWN&&a.replayFile!=null)invalidate();if(took)return true;}   // 재생 바: its own touches; any other brings it up
         if(onReport()&&!listOpen){float y=e.getY()-bar();float[] L=report.list;   // the drive list scrolls up and down; sideways still turns the page

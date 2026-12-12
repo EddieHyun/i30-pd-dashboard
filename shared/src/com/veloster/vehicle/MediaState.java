@@ -63,6 +63,8 @@ public final class MediaState {
         public final boolean noLyrics;
         /** Where the track is now: the received position, run on while it plays (ms), -1 unknown. */
         public long nowMs(){if(positionMs<0)return -1;long p=positionMs+(playState==1&&timeAgeMs>0?timeAgeMs:0);return durationMs>0?Math.min(p,durationMs):p;}
+        /** Where the synced lyrics are now: nowMs moved by the track's 가사 싱크 (LyricSync, owner 12-12), -1 unknown. */
+        public long lyricMs(){long p=nowMs();return p<0?p:Math.max(0,p+LyricSync.get(this));}
         private Snapshot(String s,String t,String a,long p,long d,long age,boolean n,long noticeAge,Track track){
             source=s;title=t;artist=a;Info in=track==null?null:track.info;
             album=track==null?"":track.album.length()>0||in==null?track.album:in.album;meta=in==null?"":in.meta;year=in==null?"":in.year;info=in!=null;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;

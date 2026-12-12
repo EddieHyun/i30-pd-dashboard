@@ -120,6 +120,14 @@ public final class PitRenderer {
     /** False when the shown layout draws its own track controls (the corner album-art button is hidden). */
     public boolean mediaToggleShown(){return !(symmetric&&(isCluster(page)&&clusterRenderer.ownsMediaToggle(page-PAGE_CLASSIC)||more(page)!=null&&more(page).ownsMediaToggle()));}
     /** Body tap on a Cluster layout (taxi meter button and the like); true when it was used. */
+    /** 음악 화면 설정's 느리게 / 빠르게 under the finger (-1 / +1, 0 none) and one step of it (MusicCluster). */
+    public int musicHoldDir(float x,float y){return symmetric&&more(page) instanceof MusicCluster?((MusicCluster)more[5]).holdDir(x,y):0;}
+    public void musicStep(int d){if(symmetric&&more(page) instanceof MusicCluster)((MusicCluster)more[5]).step(d);}
+    /** The phone's 음악 page: a tap as on the car, its media keys doing nothing there. */
+    public boolean phoneMusicTap(float x,float y){boolean t=clusterTap(x,y);CassetteCluster.consumeKeyCmd();return t;}
+    /** A 음악 화면 설정 changed (once), and its 가사 글씨: the phone sends them to the car. */
+    public static boolean musicEdited(){return MusicCluster.consumeEdited();}
+    public static int lyricSize(){return MusicCluster.lyricSize;}
     public boolean clusterTap(float x,float y){return symmetric&&(isCluster(page)&&clusterRenderer.tap(page-PAGE_CLASSIC,x,y)||page==PAGE_ECO&&eco.tap(x,y)||page==PAGE_MANUAL&&mtSport.tap(x,y)||more(page)!=null&&more(page).tap(x,y));}
     /** The 에코 screen shows (VehicleDash: the fare hold, the coin sound, the frame rate). */
     public boolean ecoShown(){return symmetric&&page==PAGE_ECO;}
@@ -536,8 +544,7 @@ public final class PitRenderer {
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow);break;}
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
                 case SettingsLayout.MODE:   // 화면 옵션: the modes, then the music screen
-                    if(i==SettingsLayout.MODE_LYRICS){name="가사 글씨";sub="음악 화면 가사 크기";seg=FloatSettings.SIZES;segSel=LyricLayout.clean(MusicCluster.lyricSize);}
-                    else if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
+                    if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="상단 바 날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";

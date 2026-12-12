@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1212f] 2026-12-12
+음악 화면 톱니: 곡마다 가사 싱크 · 가사 글씨 | Music gear: per-song lyrics sync, lyrics size
+가사 글씨는 설정 화면에서 음악 화면으로 옮김 | Lyrics size moved from Settings to the Music screen
+
 [car test-1212e] 2026-12-12
 네온 드라이브 시계 24시간 (12시간은 야간 화면만) | Neon Drive clock in 24-hour (12-hour on Night only)
 내 앱 1.55: 영어 바꾼 순정 설정 개수 표기 고침 | My Apps 1.55: changed factory settings count in English
@@ -337,6 +341,7 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 속도 · 기어 크게, 가사 · 곡 정보와 같은 색 | Larger speed and gear, in the track's colours
 세로 음악 화면: 아트 · 가사 · 주행 칸을 위아래로 | Upright Music: art, lyrics and drive cell stacked
 차 연동 효과(아트 테두리 빛 · 변속 깜빡임) 뺌 | Car-linked glow removed (art edge, shift flash)
+음악 화면 톱니: 곡마다 가사 싱크 · 가사 글씨 | Music gear: per-song lyrics sync, lyrics size
 
 [phone 1.04] 2026-12-12
 음악 화면 끊김 줄임: 곡 바뀔 때만 매 프레임 그림 | Music screen smoother: every frame only on a new track

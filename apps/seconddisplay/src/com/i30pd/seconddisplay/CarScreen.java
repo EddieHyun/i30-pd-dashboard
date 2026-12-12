@@ -14,10 +14,10 @@ import java.util.TreeMap;
  * not n, red), and the draft: the phone's changes only, over the car's values, as 소리 · 플로팅 (Draft). No Android: host-tested.
  */
 public final class CarScreen {
-    public static final String[] KEYS={"theme","mode_theme","mode_theme_eco","mode_theme_sport","mode_color","clock_12h","header_logo","shift_target","redline","lyric_size","lyric_color","eco_coins"};
-    public static final String[] NAMES={"테마","주행 모드 따라가기","ECO 테마","SPORT 테마","주행 모드 색","시계 12시간","상단 바 로고","변속 목표","레드존","가사 글씨","음악 화면 색","에코 동전"};
+    public static final String[] KEYS={"theme","mode_theme","mode_theme_eco","mode_theme_sport","mode_color","clock_12h","header_logo","shift_target","redline","lyric_color","eco_coins"};
+    public static final String[] NAMES={"테마","주행 모드 따라가기","ECO 테마","SPORT 테마","주행 모드 색","시계 12시간","상단 바 로고","변속 목표","레드존","음악 화면 색","에코 동전"};
     /** The heading over a key (null: under the one before). */
-    public static final String[] HEADS={"색",null,null,null,null,"상단 바",null,"변속",null,"음악 화면",null,"에코"};
+    public static final String[] HEADS={"색",null,null,null,null,"상단 바",null,"변속",null,"음악 화면","에코"};
     public static final String[] LYRIC_COLORS={"앨범 아트","테마"};
     public static final int THEME=0,BOOL=1,RPM=2,CHOICE=3;
 

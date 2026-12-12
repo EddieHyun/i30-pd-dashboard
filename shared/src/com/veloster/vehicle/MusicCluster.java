@@ -46,8 +46,11 @@ final class MusicCluster extends ClusterKit {
 
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
-    /** ◀◀ previous, ▶/❚❚ play or pause (the race panel's toggle), ▶▶ next. */
+    /** ◀◀ previous, ▶/❚❚ play or pause (the race panel's toggle), ▶▶ next; the gear opens the screen's own settings (a tap
+     *  outside them closes them). */
     @Override boolean tap(float x,float y){
+        if(panel)return panelTap(x,y);
+        if(x>=BR-46&&x<=BR&&y>=TOP&&y<=TOP+40){panel=true;return true;}
         MediaState.Snapshot m=music;if(m!=null&&m.lyrics!=null&&m.lyrics.tap(x,y,m.nowMs()))return true;   // plain lyrics: a line back / on (Lrc.tap)
         if(y<KEY_T-6||y>KEY_B+6)return false;
         for(int i=0;i<3;i++)if(x>=KEY_L[i]-5&&x<=KEY_R[i]+5){CassetteCluster.keyCmd=i==0?-1:i==2?1:TOGGLE;pressed=i;pressedAt=now;return true;}
@@ -78,11 +81,12 @@ final class MusicCluster extends ClusterKit {
             bold(c,k[i],(KEY_L[i]+KEY_R[i])/2,(KEY_T+KEY_B)/2+8,22,i==1?WHITE:acc,Paint.Align.CENTER);}
 
         if(!on)nothing(c);
-        else if(m.lyrics!=null)lyrics(c,m,pos,playing);
+        else if(m.lyrics!=null)lyrics(c,m,playing);
         else{bold(c,source(m),BL+16,TOP+24,12,acc,Paint.Align.LEFT);
-            if(m.playState>=0)bold(c,t(playing?"재생 중":"일시정지"),BR-16,TOP+24,12,playing?acc:MUTED,Paint.Align.RIGHT);
-            big(c,m);}
+            if(m.playState>=0)bold(c,t(playing?"재생 중":"일시정지"),ST_X,TOP+24,12,playing?acc:MUTED,Paint.Align.RIGHT);
+            if(!panel)big(c,m);}
         strip(c);
+        if(panel)panel(c,on?m:null);
     }
     /** The cells' fill alpha over the backdrop (owner 12-12: the blurred art shows through, the text stays readable). */
     static final int SEE=0x80;
@@ -137,7 +141,7 @@ final class MusicCluster extends ClusterKit {
         int see=fillNow&0xffffff|SEE<<24,panel=PANEL&0xffffff|SEE<<24;
         cell(c,AL,CTL_T,AR,BOT,see,LINE);
         for(int i=0;i<3;i++)cell(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,panel,LINE);
-        cell(c,BL,TOP,BR,INFO_B,see,LINE);
+        cell(c,BL,TOP,BR,INFO_B,see,LINE);gear(c);
         cell(c,BL,STRIP_T,BR,BOT,see,LINE);stripStill(c);
     }
     /** Whether a and b look the same: their size and a 5 x 5 grid of pixels (no copy: getPixel). */
@@ -191,7 +195,7 @@ final class MusicCluster extends ClusterKit {
     private void edge(Canvas c){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(LINE));c.drawRect(AL+.5f,TOP+.5f,AR-.5f,TOP+CV-.5f,p);p.setStyle(Paint.Style.FILL);}
     /** Off this screen (PitRenderer.trim): the looks go (ENGINE_UI_RULES 3-3); never the art itself (a cover may be it). Back
      *  on screen the track shows at once, no fade. */
-    @Override void trim(){super.trim();recycle(backS);cur=null;old=null;seen=false;lookAt=-1;trackT=null;}
+    @Override void trim(){super.trim();recycle(backS);cur=null;old=null;seen=false;lookAt=-1;trackT=null;panel=false;}
 
     /** A new track (title or artist): its title slides in from the right over SLIDE_MS (not on the first sight). */
     private void track(MediaState.Snapshot m,boolean on){
@@ -207,17 +211,18 @@ final class MusicCluster extends ClusterKit {
     /** Synced lyrics: the title (and play state), the artist · album (and source) in two short lines, then the lyrics
      *  (LyricLayout): the line now large, bold and white (owner 12-10: not the art's or the theme's colour, those are the bar's,
      *  the keys' and the panel's), the ones next to it muted, further ones dim; a gap is ♪. 가사 글씨 (lyricSize) scales both sizes. */
-    private void lyrics(Canvas c,MediaState.Snapshot m,long pos,boolean playing){
+    private void lyrics(Canvas c,MediaState.Snapshot m,boolean playing){
         String st=m.playState>=0?t(playing?"재생 중":"일시정지"):"",src=source(m);
         float sw=st.isEmpty()?0:width(st,12,Typeface.DEFAULT_BOLD)+12,rw=width(src,11,Typeface.DEFAULT_BOLD)+12;
         float dx=slide();if(dx>0){c.save();c.clipRect(BL+1,TOP+1,BR-1,TOP+62);c.translate(dx,0);}   // a new track's title slides in
-        fitted(c,m.title,BL+16,TOP+28,20,16,BR-BL-32-sw,WHITE,true);
+        fitted(c,m.title,BL+16,TOP+28,20,16,BR-BL-32-sw-GEAR_W,WHITE,true);
         fitted(c,sub(m),BL+16,TOP+50,14,12,BR-BL-32-rw,MUTED,false);
         if(dx>0)c.restore();
-        if(!st.isEmpty())bold(c,st,BR-16,TOP+27,12,playing?acc:MUTED,Paint.Align.RIGHT);
+        if(!st.isEmpty())bold(c,st,ST_X,TOP+27,12,playing?acc:MUTED,Paint.Align.RIGHT);
         bold(c,src,BR-16,TOP+50,11,acc,Paint.Align.RIGHT);
         fill(c,BL+16,TOP+62,BR-16,TOP+63,LINE);
-        Lrc l=m.lyrics;
+        if(panel)return;   // the settings cover the lines
+        Lrc l=m.lyrics;long pos=m.lyricMs();   // 가사 싱크 (LyricSync)
         float s=scale(lyricSize);
         if(l.plain)text(c,t("시간 없는 가사 · LRCLIB"),BL+16,INFO_B-10,12,DIM,Paint.Align.LEFT,Typeface.DEFAULT);   // no times: spread over the track, taps step it
         int i=pos<0&&!l.plain?-1:l.shown(Math.max(0,pos));
@@ -284,6 +289,59 @@ final class MusicCluster extends ClusterKit {
         valKeys[k]=key;return vals[k]=Tiles.text(sig,x);
     }
     private final String[] vals=new String[6];private final long[] valKeys=new long[6];
+
+    // ---- 음악 화면 설정 (owner 12-12 3rd): the gear (in the still) opens a window over the lyrics: 가사 싱크 for this track
+    // (LyricSync, synced lyrics only) and 가사 글씨 (lyricSize, moved here from 설정 → 화면 옵션). Closed: nothing drawn.
+    /** The gear's room right of the play state, its middle. */
+    static final float GEAR_W=26,ST_X=BR-16-GEAR_W,GX=BR-22,GY=TOP+22;
+    /** The window and its rows: the sync buttons (slower, the value between, faster, reset), the four sizes. */
+    static final float PX0=BL+10,PY0=TOP+68,PX1=BR-10,PY1=PY0+196,CL_L=PX1-74,CL_T=PY0+6,CL_B=PY0+34,
+        SB_T=PY0+56,SB_B=PY0+96,SL_L=PX0+112,SL_R=PX0+196,FA_L=PX0+280,FA_R=PX0+364,RS_L=PX0+376,RS_R=PX1-16,
+        SZ_T=PY0+112,SZ_B=PY0+152,SZ_W=(RS_R-SL_L)/4;
+    /** The window is open (a tap on the gear; a tap outside it, 닫기 or leaving the screen closes it). */
+    boolean panel;
+    /** A setting changed here: the host saves it (VehicleDash: pit_vehicle_ui) or sends it to the car (the phone's Board). */
+    static volatile boolean edited;
+    static boolean consumeEdited(){boolean e=edited;edited=false;return e;}
+    private void gear(Canvas c){
+        ring(c,GX,GY,5.5f,3,acc);
+        for(int k=0;k<8;k++){double a=k*Math.PI/4;float cx=(float)Math.cos(a),cy=(float)Math.sin(a);line(c,GX+cx*7,GY+cy*7,GX+cx*10.5f,GY+cy*10.5f,3,acc);}
+    }
+    private static boolean in(float x,float y,float l,float t,float r,float b){return x>=l-4&&x<=r+4&&y>=t-4&&y<=b+4;}
+    private boolean syncs(MediaState.Snapshot m){return m!=null&&m.title.length()>0&&m.lyrics!=null&&!m.lyrics.plain;}
+    private boolean panelTap(float x,float y){
+        MediaState.Snapshot m=music;
+        if(!in(x,y,PX0,PY0,PX1,PY1)||in(x,y,CL_L,CL_T,PX1-10,CL_B)){panel=false;return true;}
+        int d=holdDir(x,y);if(d!=0){step(d);return true;}
+        if(syncs(m)&&in(x,y,RS_L,SB_T,RS_R,SB_B)){LyricSync.set(LyricSync.key(m),0);edited=true;return true;}
+        if(y>=SZ_T-4&&y<=SZ_B+4&&x>=SL_L&&x<=RS_R){lyricSize=Math.max(0,Math.min(SCALE.length-1,(int)((x-SL_L)/SZ_W)));edited=true;}
+        return true;
+    }
+    /** -1 / +1: the finger is on 느리게 / 빠르게 (the host repeats step while it stays, 길게 누르면 계속); 0 elsewhere. */
+    int holdDir(float x,float y){
+        if(!panel||!syncs(music))return 0;
+        return in(x,y,SL_L,SB_T,SL_R,SB_B)?-1:in(x,y,FA_L,SB_T,FA_R,SB_B)?1:0;
+    }
+    /** The lyrics half a second earlier (+1) or later (-1) on this track. */
+    void step(int d){MediaState.Snapshot m=music;if(!syncs(m))return;String k=LyricSync.key(m);LyricSync.set(k,LyricSync.get(k)+d*LyricSync.STEP);edited=true;}
+    private void panel(Canvas c,MediaState.Snapshot m){
+        cell(c,PX0,PY0,PX1,PY1,fillNow|0xff000000,acc);
+        bold(c,t("음악 화면 설정"),PX0+16,PY0+25,14,WHITE,Paint.Align.LEFT);
+        cell(c,CL_L,CL_T,PX1-10,CL_B,PANEL,LINE);bold(c,t("닫기"),(CL_L+PX1-10)/2,CL_B-9,12,WHITE,Paint.Align.CENTER);
+        fill(c,PX0+16,PY0+42,PX1-16,PY0+43,LINE);
+        boolean on=syncs(m);int ink=on?WHITE:DIM;
+        bold(c,t("가사 싱크"),PX0+16,PY0+76,13,acc,Paint.Align.LEFT);
+        if(!on)text(c,t("시간 가사 없음"),PX0+16,PY0+93,11,DIM,Paint.Align.LEFT,Typeface.DEFAULT);
+        cell(c,SL_L,SB_T,SL_R,SB_B,PANEL,LINE);bold(c,t("느리게"),(SL_L+SL_R)/2,SB_B-15,13,ink,Paint.Align.CENTER);
+        cell(c,FA_L,SB_T,FA_R,SB_B,PANEL,LINE);bold(c,t("빠르게"),(FA_L+FA_R)/2,SB_B-15,13,ink,Paint.Align.CENTER);
+        cell(c,RS_L,SB_T,RS_R,SB_B,PANEL,LINE);bold(c,t("초기화"),(RS_L+RS_R)/2,SB_B-15,12,on?MUTED:DIM,Paint.Align.CENTER);
+        bold(c,on?LyricSync.text(LyricSync.get(LyricSync.key(m))):"—",(SL_R+FA_L)/2,SB_B-12,20,ink,Paint.Align.CENTER);
+        bold(c,t("가사 글씨"),PX0+16,PY0+136,13,acc,Paint.Align.LEFT);
+        int sel=LyricLayout.clean(lyricSize);
+        for(int i=0;i<SCALE.length;i++){float l=SL_L+i*SZ_W,r=l+SZ_W-6;boolean s=i==sel;
+            cell(c,l,SZ_T,r,SZ_B,s?0xff233b46:PANEL,s?acc:LINE);fitText(c,t(FloatSettings.SIZES[i]),(l+r)/2,SZ_B-15,13,r-l-8,s?acc:WHITE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
+        text(c,t("길게 누르면 계속 · 곡마다 저장"),PX0+16,PY1-14,11,DIM,Paint.Align.LEFT,Typeface.DEFAULT);
+    }
 
     // ---- the race page's look: the theme's cell shape (cut corners by default) and text fitted to a width
     private final RectF cellRect=new RectF();
