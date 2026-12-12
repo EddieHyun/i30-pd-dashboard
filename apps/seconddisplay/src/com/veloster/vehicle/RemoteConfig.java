@@ -36,6 +36,7 @@ public final class RemoteConfig {
         AnalogCluster.style=i(u,"analog_look",0);RetroCluster.style=RetroCluster.validStyle(i(u,"retro_style",0));
         MusicCluster.lyricSize=LyricLayout.clean(i(u,"lyric_size",1));   // 음악 화면 가사 글씨 (owner 12-10)
         AlbumColor.on=i(u,"lyric_color",0)!=1;   // 음악 화면 색: 0 앨범 아트, 1 테마 (owner 12-10)
+        MusicCluster.carFx=!Boolean.FALSE.equals(u.get("music_fx"));   // 차 연동 효과: on unless the car says off (owner 12-12)
         LambdaCluster.downAlways=b(u,"lambda_down_always");EcoCluster.l100=b(u,"eco_l100");EcoCluster.coins=b(u,"eco_coins");
         speedCal=b(u,"speed_cal");speedCalSamples=i(u,"speed_cal_samples",0);
         Object r=u.get("speed_cal_ratio");speedCalRatio=r instanceof Number?((Number)r).floatValue():Float.NaN;

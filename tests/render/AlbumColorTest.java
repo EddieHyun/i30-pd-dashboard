@@ -56,7 +56,7 @@ public final class AlbumColorTest {
                 PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MUSIC));
                 draw(r,art,1000);
                 int c=AlbumColor.of(art),acc=(c!=0?c:theme)|0xff000000,bg=c!=0?AlbumColor.mix(fill,c,AlbumColor.TINT):fill;
-                check(at(24)==white,"line now white: "+Integer.toHexString(at(24)));
+                check(at(24*MusicCluster.scale(1))==white,"line now white: "+Integer.toHexString(at(24*MusicCluster.scale(1))));
                 check(of("재생 중")==(acc&0xffffff),"accent "+Integer.toHexString(of("재생 중"))+" = "+Integer.toHexString(acc));
                 check(Theme.contrast(white|0xff000000,bg)>=4.5,"white reads on the panel: "+Theme.contrast(white|0xff000000,bg));
                 check(c==0?bg==fill:(Math.max((bg>>16)&255,Math.max((bg>>8)&255,bg&255))<72),"the panel stays dark "+Integer.toHexString(bg));}
@@ -67,16 +67,16 @@ public final class AlbumColorTest {
             check(AlbumColor.measured==m0,"the same art measured again: "+(AlbumColor.measured-m0));
             // a new track: from the last colour to the new one over MS, the middle frame half-way
             draw(r,VIVID,2000);draw(r,BRIGHT,3000);
-            check(of("재생 중")==(vivid&0xffffff)&&at(24)==white,"the fade starts at the last colour, the line white");
+            check(of("재생 중")==(vivid&0xffffff)&&at(24*MusicCluster.scale(1))==white,"the fade starts at the last colour, the line white");
             check(AlbumColor.fading(3000+AlbumColor.MS/2)&&!AlbumColor.fading(3000+AlbumColor.MS),"fading for MS only");
             draw(r,BRIGHT,3000+AlbumColor.MS/2);
             int mid=AlbumColor.mix(vivid,bright,.5f);
-            check(of("재생 중")==(mid&0xffffff)&&at(24)==white,"half-way at MS/2: "+Integer.toHexString(of("재생 중"))+" / "+Integer.toHexString(mid));
+            check(of("재생 중")==(mid&0xffffff)&&at(24*MusicCluster.scale(1))==white,"half-way at MS/2: "+Integer.toHexString(of("재생 중"))+" / "+Integer.toHexString(mid));
             draw(r,BRIGHT,3000+AlbumColor.MS);
-            check(of("재생 중")==(bright&0xffffff)&&at(24)==white,"the new colour at MS");
+            check(of("재생 중")==(bright&0xffffff)&&at(24*MusicCluster.scale(1))==white,"the new colour at MS");
             // 테마: as before (the theme's accent on the plain panel)
             AlbumColor.on=false;draw(r,VIVID,9000);draw(r,VIVID,9000+AlbumColor.MS);
-            check(of("재생 중")==(theme&0xffffff)&&at(24)==white,"테마: the theme's accent, the line white");
+            check(of("재생 중")==(theme&0xffffff)&&at(24*MusicCluster.scale(1))==white,"테마: the theme's accent, the line white");
             AlbumColor.on=true;
             // the floating 가사: the lyrics in the look's ink on 기본 (not the art's colour) and 레트로
             Telemetry.Sample[] q=FloatPanel.example().clone();FloatPanel.skin=0;FloatPanel.glideOn=false;FloatPanel.dn=DayNight.DAY;DayNight.HOLD.night=false;

@@ -352,7 +352,7 @@ public final class PitRenderer {
         else if(symmetric&&page==PAGE_MANUAL){mtSport.shiftTarget=shiftTarget;mtSport.frame(c,samples,model,stats,profile,frameTime,null);}
         else if(symmetric&&page==PAGE_ECO)eco.frame(c,samples,model,stats,profile,frameTime,null);
         else if(symmetric&&page==PAGE_TACHO){tacho.shiftTarget=shiftTarget;tacho.frame(c,samples,model,stats,profile,frameTime,null);}
-        else if(symmetric&&more(page)!=null){neon.shiftTarget=shiftTarget;train.shiftTarget=shiftTarget;more(page).frame(c,samples,model,stats,profile,frameTime,music);}
+        else if(symmetric&&more(page)!=null){neon.shiftTarget=shiftTarget;train.shiftTarget=shiftTarget;((MusicCluster)more[5]).shiftTarget=shiftTarget;more(page).frame(c,samples,model,stats,profile,frameTime,music);}
         else if(symmetric&&isCluster(page))clusterRenderer.draw(c,page-PAGE_CLASSIC,samples,frameTime,stats,profile,model,music);
         else if(symmetric&&ownView(page))ownViewCard(c,page);
         else if(mediaPage)drawCombined(c);else if(cluster)drawCluster(c);else drawDashboard(c);
@@ -547,6 +547,7 @@ public final class PitRenderer {
                 case SettingsLayout.MODE:   // 화면 옵션: the modes, then the music screen
                     if(i==SettingsLayout.MODE_LYRICS){name="가사 글씨";sub="음악 화면 가사 크기";seg=FloatSettings.SIZES;segSel=LyricLayout.clean(MusicCluster.lyricSize);}
                     else if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
+                    else if(i==SettingsLayout.MODE_MUSIC_FX){sel=MusicCluster.carFx;name="차 연동 효과";sub="RPM 빛 · 변속 번쩍";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="상단 바 날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
