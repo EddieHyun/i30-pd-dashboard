@@ -795,6 +795,7 @@ public final class UiText {
         EN.put("다음 재시작 때 디버깅으로 켜짐 (OFF로 되돌리기)","Debugging turns on at the next restart (press OFF to undo)");
         EN.put("다음 재시작 때 디버깅으로 켜짐 (끄기로 되돌리기)","Debugging on at the next restart (turn off to undo)");
         EN.put("다음 정기검사일","Next inspection date");
+        EN.put("다음 화면에서 허용 켜기","Turn on the permission on the next screen");
         EN.put("다이노","Dyno");
         EN.put("다이노 기준","Dyno baseline");
         EN.put("다이노 기준 형식 오류","Dyno baseline format error");
@@ -842,6 +843,7 @@ public final class UiText {
         EN.put("도착","Arrived");
         EN.put("도트 드라이브 화면","Pixel night drive");
         EN.put("돌아가기","Back");
+        EN.put("돌아오면 이어서 설치","Installs when you come back");
         EN.put("동승석 벨트 버클 스위치 고장","Passenger seat belt buckle switch failure");
         EN.put("동승석 벨트 버클 스위치 단선·전원 단락","Passenger seat belt buckle switch open circuit or short to power");
         EN.put("동승석 벨트 버클 스위치 신호 불안정","Passenger seat belt buckle switch signal unstable");
@@ -1424,6 +1426,7 @@ public final class UiText {
         EN.put("설치 중 계기판 잠시 닫힘","The dashboard closes briefly while it installs");
         EN.put("설치 중 계기판·내 앱 잠시 닫힘","Dashboard and My Apps close briefly while installing");
         EN.put("설치 중…","Installing…");
+        EN.put("설치 허용 필요","Install permission needed");
         EN.put("설치 화면 열기 실패","Can't open the installer");
         EN.put("설치 화면에서 [설치]","Press [Install] on the install screen");
         EN.put("설치된 앱과 서명 다름 · 설치기로 다시 설치","Signature differs from the installed app · reinstall with the installer");
@@ -2025,7 +2028,6 @@ public final class UiText {
         EN.put("이 차가 낸 값","What this car made");
         EN.put("이 차가 낸 값으로 배운 곡선과 최고 풀가속 기록 · 다시 달리면 채워짐","Curve learned from this car and the best full-throttle run · refills as you drive");
         EN.put("이 차로 배운 곡선·최고 풀가속 기록 지우기","Clear the learned curve and best full-throttle runs");
-        EN.put("이 출처 허용 켜고 돌아오기","Turn on Allow from this source, then come back");
         EN.put("이 페이지로 이동","Go to this page");
         EN.put("이 폰","This phone");
         EN.put("이 폰 테마","Phone theme");
@@ -2856,10 +2858,10 @@ public final class UiText {
         EN.put("폰 → 다이노 → 기준 입력","Phone → Dyno → baseline");
         EN.put("폰 설정","Phone setting");
         EN.put("폰 설정 → 블루투스에서 페어링","Pair in phone settings → Bluetooth");
-        EN.put("폰 설정 → 앱 → 알 수 없는 앱 설치","Phone settings → Apps → Install unknown apps");
         EN.put("폰 설정 → 휴대전화 정보","Phone settings → About phone");
         EN.put("폰 설정 되돌리기","Phone settings restore");
         EN.put("폰 설정 적용 · %d개","Phone settings applied · %d");
+        EN.put("폰 설정에서 이 앱 설치 허용","Allow installs for this app in phone settings");
         EN.put("폰 앱 기록","Phone app log");
         EN.put("폰 앱 채널","Phone app channel");
         EN.put("폰 연결","Phone link");

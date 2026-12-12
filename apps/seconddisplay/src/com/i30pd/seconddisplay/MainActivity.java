@@ -1378,11 +1378,11 @@ public final class MainActivity extends Activity {
     /** The download under way: 0..100 (size unknown: 0), -1 none; 취소 sets updCancel (the next progress step throws). */
     volatile int updPct=-1;private final java.util.concurrent.atomic.AtomicBoolean updCancel=new java.util.concurrent.atomic.AtomicBoolean();
     /** Downloaded and checked, its installer screen still to open (prefs upd_pending, a process killed meanwhile too): when
-     *  this app is in front again and, Android 8+, allowed to install (이 출처 허용). */
+     *  this app is in front again and, Android 8+, allowed to install. */
     private File updPending;volatile boolean front;
     /** The phone card's one button (owner 12-10): 받기 (progress in the card, 취소) → sha256 check → the installer screen.
      *  It stopped and went on only after the app was killed (owner 12-10): the installer started when the download ended
-     *  with this app behind (Android 10+ drops an activity started from the background) or before 이 출처 허용 was on (the
+     *  with this app behind (Android 10+ drops an activity started from the background) or before installs were allowed (the
      *  settings and back, Android 11+ kills the app there) was lost, and the dialog that held the download, once tapped
      *  away, left a 받는 중 toast for every tap. Now nothing waits on a dialog: the card shows where it is, an install not
      *  possible now waits (upd_pending) and goes on in onResume, the same after a restart. */
@@ -1408,21 +1408,27 @@ public final class MainActivity extends Activity {
     /** Kept and checked for the newer build: 설치 in the card. */
     File updReady(Update.Info u){File f=u==null?null:updateFile(u);return f!=null&&f.isFile()&&f.length()>0&&(updGet==null||!updGet.isAlive())?f:null;}
     /** The package installer on f: driving, a notification; this app behind or not allowed to install yet, it waits for
-     *  onResume (the settings screen for 이 출처 허용 opened once). A content URI (Android 7+: a file URI throws at targetSdk
+     *  onResume (askAllow: the settings screen once). A content URI (Android 7+: a file URI throws at targetSdk
      *  24+), a file URI before. */
     void install(File f){
         if(driving()){notifyUpdate("새 버전","정차 후 설치");toast("주행 중 · 정차 후 설치");return;}
         updPending=f;prefs.edit().putString("upd_pending",f.getPath()).apply();
         if(!front)return;
-        if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
-            toast("이 출처 허용 켜고 돌아오기");
-            try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}
-            catch(RuntimeException e){toast("폰 설정 → 앱 → 알 수 없는 앱 설치");}
-            return;}
+        if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){askAllow();return;}
         updPending=null;prefs.edit().remove("upd_pending").apply();
         Uri u=android.os.Build.VERSION.SDK_INT>=24?Uri.parse("content://"+ShareProvider.AUTH+"/update/"+f.getName()):Uri.fromFile(f);
         try{startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u,ShareProvider.APK).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK));}
         catch(RuntimeException e){toast("설치 화면 열기 실패");}
+    }
+    /** Installs from this app need the phone's own switch once. Its name differs from phone to phone, so the note names no
+     *  setting (owner 12-12, as the phone installer 2026-12-12.2): a short box, then the settings screen; back with it on,
+     *  installPending goes on (upd_pending, the update's prefs and the channel are kept: Android 11- restarts the app there). */
+    private void askAllow(){
+        if(isFinishing())return;
+        dlg("설치 허용 필요").setMessage("다음 화면에서 허용 켜기\n돌아오면 이어서 설치").setNegativeButton("닫기",null)
+            .setPositiveButton("설정 열기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+                try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}
+                catch(RuntimeException e){toast("폰 설정에서 이 앱 설치 허용");}}}).show();
     }
     /** Back in front: an install that waited goes on (allowed now, the file still the newer build's and whole). */
     private void installPending(){
