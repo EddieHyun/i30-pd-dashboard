@@ -295,7 +295,10 @@ public final class Pages {
      *  up, under the fixed 상단바) puts its two bottom strip rows side by side, so the rows are as wide as the screen and the
      *  pieces do not part; a portrait F1 under 1.7 : 1 pairs its strips the same way. 택시 on 19.5:9 and up keeps gaps
      *  of 18 to 26 % between the meter and the receipt (its 5:3 pieces cannot grow wider without stretching). */
-    public static float[][] fit(Page pg,float w,float h){
+    public static float[][] fit(Page pg,float w,float h){return fit(pg,w,h,0);}
+    /** sub: the screen's own view where its layout differs by view (출력·토크's tab, PitRenderer.powerView). */
+    public static float[][] fit(Page pg,float w,float h,int sub){
+        if(designed(pg,w,h,sub))return pick(ownPort(pg.screen,sub),w,h);
         if(w>h*2.1f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,landRows(pg.screen)))
             return new float[][]{{1,0,52,800,64},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62,0,434,400,46,400,434,400,46}};
         if(h>w&&h<w*1.7f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,portRows(pg.screen)))   // a tablet, or a phone's short area under the bar
@@ -324,7 +327,80 @@ public final class Pages {
             case 8:return new float[][]{{1,0,54,800,76},{.8f,266,136,268,256},{1,10,136,256,256,534,136,256,256},{1,0,392,400,84},{1,400,392,400,84}};
             case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,56,260,404}};   // the meter over the radio / receipt
             case ClusterPicker.TRAIN:return new float[][]{{1,8,60,242,412,258,60,280,412},{.74f,546,60,246,412}};   // the table as large as a 1080x2200 phone allows; the band at its right gets value cards (owner 12-11: no empty sides)   // 파워트레인: boost and DCT side by side, the gear table under
-            default:return null;}
+            default:{float[][][] d=ownPort(s,0);return d==null?null:d[0];}}
+    }
+    /** 세로 전용 배치 (owner 2026-12-12: not the landscape screen shrunk into a strip with a value list under it): the screen's
+     *  own pieces re-stacked for a standing phone, its main gauge on top and large, the rest in rows under it. Centred
+     *  (Pages.cut without spare: no value tiles in another look), uniform scale. Variants for the phone's height (pick). */
+    public static boolean designed(Page pg,float w,float h,int sub){return h>w&&pg.type==DASH&&ownPort(pg.screen,sub)!=null;}
+    /** Of a screen's variants, the one whose rows come nearest the area's height (h / w), on a log scale: between their
+     *  height at their shares and at the full width it fits (the rows grow); too tall shrinks every row (side bands), too
+     *  short leaves gaps between rows. */
+    static float[][] pick(float[][][] vs,float w,float h){
+        float[][] best=vs[0];double d=Double.MAX_VALUE,r=h/w;
+        for(float[][] v:vs){float lo=height(v,false),hi=height(v,true);double x=r<lo?Math.log(lo/r):r>hi?Math.log(r/hi):0;if(x<d){d=x;best=v;}}
+        return best;
+    }
+    /** The rows' height, a share of the width: each row at its share, or at the full width. */
+    static float height(float[][] rows,boolean full){
+        float y=0;for(float[] r:rows){float sw=0,sh=0;for(int i=1;i+3<r.length;i+=4){sw+=r[i+2];sh=Math.max(sh,r[i+3]);}if(sw>0)y+=sh/sw*(full?1:Math.min(1,r[0]));}return y;
+    }
+    private static float[][][] ownPort(int s,int sub){
+        switch(s){
+            case ClusterPicker.TACHO:return new float[][][]{   // RPM: the tacho (and its four side arcs) on top; 외기온 · 연료 · 배터리 · 주행 가능, then 다운 (클러치) · 페달
+                {{1,120,56,560,424},{1,0,60,118,112,682,60,118,112,0,344,118,124,682,344,118,124},{.6f,0,174,118,168,682,174,118,168}},
+                {{1,120,56,560,424},{1,0,60,118,112,682,60,118,112},{.7f,0,174,118,168,682,174,118,168},{1,0,344,118,124,682,344,118,124}}};
+            case ClusterPicker.POWER:   // 출력·토크 by its tab: 다이노 · 풀가속 · 휠 다이노 the plot as wide as the phone, the numbers column under it;
+                // 파워밴드 its band, the two cards one under the other; 견인력 (one plot the screen's width) stays whole, value tiles under it
+                if(sub==1)return null;
+                if(sub==2)return new float[][][]{{{1,0,52,800,42},{1,0,94,800,206},{.8f,12,302,384,158},{.8f,404,302,384,158}}};
+                return new float[][][]{{{1,0,52,800,42},{1,0,94,566,386},{.55f,566,94,234,386}}};
+            case ClusterPicker.ANALOG:return new float[][][]{   // 아날로그: the tacho, then the speedometer with boost · gear · coolant beside it
+                {{.8f,462,86,334,380},{.8f,4,86,344,380,348,86,114,380}}};
+            case 9:return new float[][][]{   // 레트로: the shift bar, speed · gear, the boost and TPMS panels, its four cells in two rows
+                {{1,8,52,788,42},{.55f,262,94,276,282},{1,8,94,254,282,536,94,262,282},{1,8,378,392,98},{1,400,378,396,98}}};
+            case 10:return new float[][][]{   // 랠리: the shift bar, the gear, speed · boost, tyres · coolant, the bottom cells, the lamps
+                {{1,8,52,788,42},{.6f,266,94,268,248},{1,8,94,258,72,534,94,264,72},{1,8,162,258,180,534,162,264,180},{1,8,340,790,74},{1,8,412,790,64}},
+                {{1,8,52,788,42},{.6f,266,94,268,248},{1,8,94,258,72,534,94,264,72},{1,8,162,258,180,534,162,264,180},{1,8,340,392,74},{1,400,340,398,74},{1,8,412,394,64},{1,402,412,396,64}}};
+            case 6:return new float[][][]{   // 기록: the five runs (three, two), this drive's maxima (six, or three and three)
+                {{1,10,58,466,196},{1,478,58,316,196},{1,10,254,782,208}},
+                {{1,10,58,466,196},{1,478,58,316,196},{1,10,254,388,208},{1,400,254,392,208}}};
+            case 7:return new float[][][]{   // 쇼: the turbo gauge, powerband · traction under it, the bottom line
+                {{.6f,264,54,272,398},{1,10,54,250,398,540,54,256,398},{1,10,450,786,30}}};
+            case 12:return new float[][][]{   // 80년대: the speed bar, the digits (and the warning words), the rpm bar, the cells in two rows
+                {{1,16,88,778,70},{1,30,166,300,156},{1,330,166,466,192},{1,30,322,322,30},{1,16,354,404,112},{1,420,354,376,112}}};
+            case 13:return new float[][][]{   // HUD: the pitch ladder, the speed and rpm tapes, the bottom scale
+                {{.6f,262,84,276,360},{1,40,84,222,380,538,84,222,380},{1,30,436,740,44}}};
+            case 16:return new float[][][]{   // G 원: the circle, the readouts under it
+                {{.8f,36,52,400,428},{.5f,480,66,320,410}}};
+            case 17:return new float[][][]{   // 야간: the clock line, the gear, the speed, the rpm line (dark between, as the screen is)
+                {{1,0,56,800,44},{.3f,600,120,80,100},{1,200,110,400,310},{1,100,404,600,40}}};
+            case 18:return new float[][][]{   // 드래그: the tree, Arm, the run and its table
+                {{.4f,60,52,180,348},{.6f,12,398,276,78},{1,290,52,510,150},{1,290,200,510,190}}};
+            case 19:return new float[][][]{   // 엔진: the dials, the info, the bars, gear · speed · fuel
+                {{1,10,66,178,184,188,66,178,184},{1,366,66,178,184,552,58,248,184},{1,10,252,538,204},{1,552,316,248,92,552,408,248,70}},
+                {{1,10,66,178,184,188,66,178,184},{1,366,66,178,184,552,58,248,184},{1,10,252,538,204},{1,552,316,248,92},{1,552,408,248,70}}};
+            case 20:return new float[][][]{   // 카세트: the tape, its keys, the VU meters, the counter, the speed window
+                {{1,20,58,512,300},{1,40,354,462,104},{1,538,60,256,124,538,186,256,124},{.7f,538,312,256,50},{1,538,362,256,114}},
+                {{1,20,58,512,300},{1,538,60,256,124},{1,538,186,256,124},{1,538,362,256,114},{1,40,354,462,104,538,312,256,50}}};
+            case 21:return new float[][][]{   // 워프: the view ahead, its panels
+                {{1,240,52,320,300},{1,18,356,510,118},{.7f,532,356,252,118}},
+                {{1,290,52,220,300},{1,18,356,510,118},{.7f,532,356,252,118}}};
+            case 22:return new float[][][]{   // 서킷: the map, the lap panel under it
+                {{.85f,12,54,460,424},{.6f,476,54,324,426}}};
+            case ClusterPicker.MANUAL:return new float[][][]{   // 람다: the rpm Λ with the middle column, the speed Λ under it
+                {{1,30,80,280,400,316,66,164,410},{.55f,476,84,316,396}}};
+            case ClusterPicker.ECO:return new float[][][]{   // 에코: km/L with speed · gear · rpm, the bottles and the trip cost, the last 2 min
+                {{.7f,260,58,270,244},{1,18,56,218,244,548,56,236,244},{1,18,300,766,178}}};
+            case 27:return new float[][][]{   // 신스웨이브: the shift bar, the speed, gear · the values beside, the bottom cells
+                {{1,16,58,780,40},{.7f,222,150,356,230},{1,16,104,200,274,600,150,196,226},{1,16,376,780,104}},
+                {{1,16,58,780,40},{.7f,222,150,356,230},{1,16,104,200,274,600,150,196,226},{1,16,376,310,104},{1,326,376,470,104}}};
+            case 4:return new float[][][]{   // 퍼포먼스: rpm · speed · gear, then throttle · intake beside the G circle, coolant · brake, the lap timer
+                {{1,206,60,390,274},{.75f,8,60,196,274,596,60,196,274},{1,8,334,196,136,204,334,170,136,376,334,416,136}},
+                {{1,206,60,390,274},{1,8,60,196,274,596,60,196,274},{1,8,334,196,136,204,334,170,136},{1,376,334,416,136}}};
+            case ClusterPicker.MAINT:return new float[][][]{   // 정비: the tabs, the items, the records
+                {{1,0,52,800,46},{1,256,96,544,384},{.55f,6,96,250,384}}};
+            default:return null;}   // ponytail: 8비트 · 아케이드 draw one pixel scene at a whole scale (Board.pixelDash), no pieces: whole, tiles under it
     }
     /** The dashboard screens a page can show: every PitRenderer page, 게이지 · 그래프 as the phone's own card grids
      *  (cards()), 네온 드라이브 by its own renderer (Board, PhoneNeon), 내 차 as its own 3D view over the page (Board.syncCar). */
