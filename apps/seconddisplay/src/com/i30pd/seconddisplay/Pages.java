@@ -379,6 +379,7 @@ public final class Pages {
                 // 파워밴드 its band, the two cards one under the other; 견인력 (one plot the screen's width) stays whole, value tiles under it
                 if(sub==1)return null;
                 if(sub==2)return new float[][][]{{{1,0,52,800,42},{1,0,94,800,206},{.8f,12,302,384,158},{.8f,404,302,384,158}}};
+                if(sub==4)return new float[][][]{{{1,0,52,800,42},{1,0,94,548,386},{.55f,548,94,252,386}}};   // 휠 다이노: its card column starts at x 548
                 return new float[][][]{{{1,0,52,800,42},{1,0,94,566,386},{.55f,566,94,234,386}}};
             case ClusterPicker.ANALOG:return new float[][][]{   // 아날로그: the tacho, then the speedometer with boost · gear · coolant beside it
                 {{.8f,462,86,334,380},{.8f,4,86,344,380,348,86,114,380}}};

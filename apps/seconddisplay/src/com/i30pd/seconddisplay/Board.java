@@ -557,10 +557,10 @@ final class Board extends View {
     private boolean powerTap(float x,float y){
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
         if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.POWER||ps==null)return false;
-        y-=cutTop;
+        y-=cutTop;if(y<0)return false;com.veloster.vehicle.PitRenderer r=renderer(pg.screen);
         for(float[] o:ps)if(o[8]>0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7])
-            return renderer(pg.screen).clusterTap(o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]);   // the view changes, so does the placement (Pages.fit sub)
-        return false;
+            return r.clusterTap(o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]);   // the view changes, so does the placement (Pages.fit sub)
+        return r.clusterTap(x<getWidth()/2f?200:600,300);   // beside the pieces: the phone's halves, as the car's body halves
     }
     private void taxiTap(float x,float y){
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
