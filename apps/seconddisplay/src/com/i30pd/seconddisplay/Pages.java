@@ -229,8 +229,15 @@ public final class Pages {
     public static final float CARD_PW=CARD_W+6,CARD_PH=CARD_H+6;   // 6: SPARE_GAP
     static float[] cards(float share,int... sig){float[] r=new float[1+4*sig.length];r[0]=share;
         for(int i=0;i<sig.length;i++){r[1+4*i]=-1-sig[i];r[2+4*i]=HEADER;r[3+4*i]=CARD_PW;r[4+4*i]=CARD_PH;}return r;}
+    /** Two value cards one over the other as one piece, h car px tall (its width keeps the cards' shape): beside a car piece
+     *  of that height (RPM 세로: 클러치 · 페달) the row stays one height. {-1-top, -1-bottom, w, h}. */
+    static float[] stack(float h,int top,int bottom){return new float[]{-1-top,-1-bottom,CARD_PW*h/(2*CARD_PH),h};}
     /** A placed piece's card value (Telemetry index), or -1: a piece of the car screen. */
     public static int cardSig(float[] o){return o[0]<0?Math.round(-1-o[0]):-1;}
+    /** A stack's lower card value (stack()), or -1: one card. */
+    public static int cardSig2(float[] o){return o[0]<0&&o[1]<0?Math.round(-1-o[1]):-1;}
+    /** A row: its share, then the pieces (each {x, y, w, h}). */
+    static float[] row(float share,float[]... ps){float[] r=new float[1+4*ps.length];r[0]=share;for(int i=0;i<ps.length;i++)System.arraycopy(ps[i],0,r,1+4*i,4);return r;}
     /** The gap around a spare tile, car px (the layouts' own tiles sit about 4 px apart). */
     static final float SPARE_GAP=6;
     /** Heights with the rows that have a share narrowed by u (0: full width, 1: down to their share), the rest full. */
@@ -390,15 +397,21 @@ public final class Pages {
                 default:return new float[][][]{{{1,20,62,770,38},{.85f,40,118,328,328},{1,368,118,66,328,434,118,326,328},{.5f,300,436,200,34}}};}   // the dials round (rounds)
             case 14:case 15:return new float[][][]{WHOLE};   // 8비트 · 아케이드: one scene, widened down to the bottom with its own status window (PixelCluster.stats), no tiles
             case ClusterPicker.TACHO:{final int B=com.veloster.vehicle.Telemetry.BOOST,I=com.veloster.vehicle.Telemetry.INTAKE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD,
-                    A=com.veloster.vehicle.Telemetry.AMBIENT,F=com.veloster.vehicle.Telemetry.FUEL_LEVEL,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,R=com.veloster.vehicle.Telemetry.RANGE;
-                return new float[][][]{   // RPM (owner 12-12 2nd: no half or arc frames): the dial alone on top (PitRenderer.tachoBare), its arc cells and
-                    // the four corner values as whole cards, then 다운 (클러치) · 페달
-                    {{1,196,54,408,408},cards(1,B,I,2,L),cards(1,A,F,V,R),{.6f,0,174,118,168,682,174,118,168}}};}
+                    A=com.veloster.vehicle.Telemetry.AMBIENT,F=com.veloster.vehicle.Telemetry.FUEL_LEVEL,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,R=com.veloster.vehicle.Telemetry.RANGE,
+                    O=1,T=com.veloster.vehicle.Telemetry.THROTTLE_POS,FR=com.veloster.vehicle.Telemetry.FUEL_RATE,SP=com.veloster.vehicle.Telemetry.SPARK;
+                final float[] dial={196,54,408,408},clutch={0,174,118,168},pedal={682,174,118,168};
+                return new float[][][]{   // RPM (owner 12-12 3rd: a standing gauge screen, no empty sides): the dial alone on top (PitRenderer.tachoBare),
+                    // 클러치 · 페달 with its arc cells and corner values as whole cards in columns under it, and 유온 · 스로틀 · 연료 · 점화 to fill
+                    {row(.9f,dial),row(1,clutch,stack(168,B,I),stack(168,2,L),pedal),cards(1,A,F,V,R),cards(1,O,T,FR,SP)},   // 16:9: four columns
+                    {row(.9f,dial),row(1,clutch,stack(168,B,I),pedal),row(1,stack(168,2,L),stack(168,A,F),stack(168,V,R)),cards(1,O,T,FR,SP)}};}   // 20:9: three, larger
             case ClusterPicker.POWER:   // 출력·토크 by its tab: 다이노 · 풀가속 · 휠 다이노 the plot as wide as the phone, the numbers column under it;
                 // 파워밴드 its band, the two cards one under the other; 견인력 (one plot the screen's width) stays whole, value tiles under it
                 if(sub==1)return null;
                 if(sub==2)return new float[][][]{{{1,0,52,800,42},{1,0,94,800,206},{.8f,12,302,384,158},{.8f,404,302,384,158}}};
                 if(sub==4)return new float[][][]{{{1,0,52,800,42},{1,0,94,548,386},{.55f,548,94,252,386}}};   // 휠 다이노: its card column starts at x 548
+                if(sub==0){final int P=com.veloster.vehicle.Telemetry.POWER,Q=com.veloster.vehicle.Telemetry.TORQUE,B=com.veloster.vehicle.Telemetry.BOOST,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD;
+                    final float[] strip={1,0,52,800,42},plot={1,0,94,566,386};   // 다이노 (owner 12-12 3rd): the numbers column as whole cards in two columns (MAX on 출력 · 토크: 이번 주행)
+                    return new float[][][]{{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B,9,L)},{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B),cards(1,9,L)}};}
                 return new float[][][]{{{1,0,52,800,42},{1,0,94,566,386},{.55f,566,94,234,386}}};
             case ClusterPicker.ANALOG:return new float[][][]{   // 아날로그: the tacho, then the speedometer with boost · gear · coolant beside it
                 {{.8f,450,95,340,340},{.8f,10,95,340,340,300,82,162,358}}};   // the dials round (rounds): the small gauges, gear and lamp between them whole
@@ -436,7 +449,8 @@ public final class Pages {
             case ClusterPicker.MANUAL:return new float[][][]{   // 람다: the rpm Λ with the middle column, the speed Λ under it
                 {{1,30,80,280,400,316,60,164,420},{.55f,476,84,316,396}}};   // the middle column from the G grid's top
             case ClusterPicker.ECO:return new float[][][]{   // 에코: km/L with speed · gear · rpm, the bottles and the trip cost, the last 2 min
-                {{.7f,260,58,270,244},{1,18,56,218,244,548,56,236,244},{1,18,300,766,178}}};
+                {{.7f,260,58,270,244},{1,18,56,218,244,548,56,236,244},{1,18,300,766,178}},
+                {{.7f,260,58,270,244},{1,18,56,218,244,548,56,236,244},{1,18,300,766,178},cards(1,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.RANGE)}};   // 20:9: 연료 잔량 · 주행가능거리 under it, no gaps
             case 27:return new float[][][]{   // 신스웨이브: the shift bar, the speed, gear · the values beside, the bottom cells
                 {{1,16,58,780,40},{.7f,222,150,356,230},{1,16,104,200,274,600,150,196,226},{1,16,376,780,104}},
                 {{1,16,58,780,40},{.7f,222,150,356,230},{1,16,104,200,274,600,150,196,226},{1,16,376,310,104},{1,326,376,470,104}}};

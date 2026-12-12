@@ -165,6 +165,9 @@ def main():
                      "bg_day_road.jpg", "bg_day_circuit.jpg", "bg_day_overcast.jpg"):   # 내 차 (PhoneCar)
             shutil.copyfile(ROOT / "apps/dashboard/assets/car3d" / name, phone_assets / name)
         shutil.copyfile(ROOT / "apps/dashboard/res/drawable-nodpi/ic_launcher.png", out / "assets" / "car_icon.png")   # 업데이트's car card (UpdateCard)
+        (out / "assets" / "eco").mkdir()
+        for name in ("eco_car_rear.png", "eco_car_paint.png"):   # 에코's car in the coin view (Board.ecoLoad)
+            shutil.copyfile(ROOT / "apps/dashboard/res/raw" / name, out / "assets" / "eco" / name)
         resources += ["-A", out / "assets"]
     # --version-name: the release's own name (v1.16.1, test-1120-abc1234) in place of the manifest's, so the installers and
     # the diagnostics can tell which build is on the car. versionCode stays: the head unit refuses a lower one on reinstall.

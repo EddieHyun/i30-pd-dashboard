@@ -256,7 +256,7 @@ public final class SecondDisplayTest {
               for(float[] wh:phones){List<float[]> ps=Pages.cutOwn(Pages.fit(pg,wh[0],wh[1],sub),wh[0],wh[1]);String at=s+"/"+sub+" "+(int)wh[0]+"x"+(int)wh[1];
                 float l=1e9f,r=-1,t=1e9f,bt=-1,first=0,firstH=0;
                 for(int i=0;i<ps.size();i++){float[] o=ps.get(i);
-                  if(o[8]>0&&o[0]<0)check(Pages.cardSig(o)<com.veloster.vehicle.Telemetry.LABELS.length&&o[2]==Pages.CARD_PW&&o[3]==Pages.CARD_PH,at+": a whole value card "+java.util.Arrays.toString(o));
+                  if(o[8]>0&&o[0]<0)check(Pages.cardSig(o)<com.veloster.vehicle.Telemetry.LABELS.length&&(o[1]<0?Pages.cardSig2(o)<com.veloster.vehicle.Telemetry.LABELS.length&&Math.abs(o[2]/o[3]-Pages.CARD_PW/(2*Pages.CARD_PH))<1e-3:o[2]==Pages.CARD_PW&&o[3]==Pages.CARD_PH),at+": a whole value card (or two, a stack) "+java.util.Arrays.toString(o));
                   else check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen "+java.util.Arrays.toString(o));
                   check(o[4]>=-.5f&&o[5]>=-.5f&&o[4]+o[6]<=wh[0]+.5f&&o[5]+o[7]<=wh[1]+.5f,at+": inside the phone "+java.util.Arrays.toString(o));
                   if(o[8]==0)continue;check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,at+": not stretched");if(firstH==0){firstH=o[7];t=o[5];}if(o[5]==t)first+=o[6];
@@ -271,7 +271,7 @@ public final class SecondDisplayTest {
           check(Pages.fit(nd,2400,950)[0][2]==0,"네온 드라이브 whole from y 0: its own clock at the top, no car header"); }
         // the car's header (tabs, clock, its buttons: y 0-52) never on the phone, under its own 상단바 (owner 2026-12-09: two bars)
         for(int s:Pages.dashScreens())for(boolean port:new boolean[]{false,true})for(float[] o:Pages.cut(s==com.veloster.vehicle.ClusterPicker.NEON_DRIVE?null:Pages.rowsFor(s,port),port?1080:2400,port?2000:950,150,Pages.tileSize(Pages.tileLayout(s))))
-            check(o[8]==0||o[1]>=Pages.HEADER,"screen "+s+(port?" portrait":" landscape")+": no car header, a piece from y "+o[1]);   // fills: a 1 px column at x 0 (the background)
+            check(o[8]==0||o[0]<0||o[1]>=Pages.HEADER,"screen "+s+(port?" portrait":" landscape")+": no car header, a piece from y "+o[1]);   // fills: a 1 px column at x 0 (the background)
         Pages q=Pages.parse(p.toJson());check(q.port.get(6).rows.length==7&&q.port.get(6).rows[1][0]==.7f,"rows kept in JSON");
         Pages o=Pages.parse("{\"port\":[{\"type\":\"dash\",\"screen\":3,\"rows\":[[1,0,0,\"x\",10,5],[0,1,1,1,1],[1,2]]}]}");
         check(o.port.get(3).rows.length==1&&o.port.get(3).rows[0].length==5&&o.port.get(3).rows[0][3]==0,"bad rows: a stray number dropped, share 0 or too short skipped");

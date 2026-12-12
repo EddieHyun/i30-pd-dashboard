@@ -344,6 +344,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.11] 2026-12-12
+세로 RPM: 클러치 · 페달 옆 카드 열, 빈 곳 없이 | Portrait RPM: card columns beside clutch and pedal, no gaps
+세로 다이노: 출력 · 토크 · 단 · 속도 카드 두 줄 | Portrait dyno: power, torque, gear and speed cards
+에코: 차 그림 표시, 페트병 · 연료비 누적 | Eco: the car shown, bottles and fuel cost counted
+에코: 왼쪽 탭으로 동전 ↔ 페트병 | Eco: tap the left panel for coins or bottles
+
 [phone 1.10] 2026-12-12
 재생 시간이 차와 바로 맞음 (되감기 · 일시정지) | Play time follows the car at once (seek, pause)
 

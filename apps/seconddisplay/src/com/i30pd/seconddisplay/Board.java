@@ -81,7 +81,7 @@ final class Board extends View {
                 else if(listOpen){int i=PageGrid.hit(x,y-bar()),n=Board.this.a.list().size();listOpen=false;
                     if(i==n)Board.this.a.pagesMenu();else if(i>=0&&i<n)Board.this.a.go(i);else if(i>n&&i-n-1<others.size())Board.this.a.peek(others.get(i-n-1));}   // 다른 화면: shown at once
                 else if(musicHeld)musicHeld=false;   // 가사 싱크 held: its steps are done
-                else if(!reportTap(x,y)&&!musicTap(x,y)&&!powerTap(x,y))taxiTap(x,y);
+                else if(!reportTap(x,y)&&!musicTap(x,y)&&!powerTap(x,y)&&!ecoTap(x,y))taxiTap(x,y);
                 invalidate();return true;}
             @Override public void onLongPress(MotionEvent e){
                 if(musicDir!=0)return;   // 가사 싱크 held: not the menu
@@ -402,8 +402,9 @@ final class Board extends View {
     /** A card piece (Pages.cards): SpareCell's whole card with the value, its gap round it. */
     private void card(Canvas c,float[] o,long now){
         CarEngine.CarState st=state(now);Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);
-        int s=Pages.cardSig(o);float k=o[6]/Pages.CARD_PW,g=(Pages.CARD_PW-Pages.CARD_W)/2;
-        c.save();c.translate(o[4]+g*k,o[5]+g*k);c.scale(k,k);spareCell.draw(c,s,Tiles.value(s,q,null));c.restore();
+        int s=Pages.cardSig(o),s2=Pages.cardSig2(o);float k=o[6]/Pages.CARD_PW,g=(Pages.CARD_PW-Pages.CARD_W)/2;
+        c.save();c.translate(o[4]+g*k,o[5]+g*k);c.scale(k,k);spareCell.draw(c,s,Tiles.value(s,q,null));
+        if(s2>=0){c.translate(0,Pages.CARD_PH);spareCell.draw(c,s2,Tiles.value(s2,q,null));}c.restore();   // a stack (Pages.stack): the second card under it
     }
     // ---- 8비트 · 아케이드 (owner 2026-12-10: sharper on the phone): the pixel scene at a whole number n of screen px per scene
     // px (4 car px), square, so no dot is a px wider than its neighbour (scaled 1.35 x, dots were 5 and 6 px; landscape
@@ -464,12 +465,23 @@ final class Board extends View {
     /** The car screen s, bw x bh (5 : 3): PitRenderer's page with the car's track (ArtFill: the 음악 screen, the music panels),
      *  or 네온 드라이브's own renderer (PhoneNeon). */
     private com.veloster.neondrive.PhoneNeon neon;
+    /** 에코's car (the coin view): the dashboard's two images, assets/eco (build.py). Read again after a trim let them go. */
+    private boolean ecoNone;
+    private void ecoLoad(){
+        try{android.graphics.Bitmap car=asset("eco/eco_car_rear.png"),paint=asset("eco/eco_car_paint.png");if(car!=null&&paint!=null)PitRenderer.ecoCar(car,paint);else ecoNone=true;}
+        catch(java.io.IOException|OutOfMemoryError e){ecoNone=true;android.util.Log.w(MainActivity.TAG,"eco car",e);}   // none: the coin view without the car, as before
+    }
+    private android.graphics.Bitmap asset(String name)throws java.io.IOException{
+        android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();o.inScaled=false;o.inPreferredConfig=android.graphics.Bitmap.Config.ARGB_8888;
+        java.io.InputStream in=getContext().getAssets().open(name);try{return android.graphics.BitmapFactory.decodeStream(in,null,o);}finally{in.close();}
+    }
     private void screen(Canvas c,int s,int bw,int bh,long now){
         ArtFill m=a.art;com.veloster.vehicle.MediaState.Snapshot t=m!=null&&a.fresh()?m.track(now):null;
         if(s==ClusterPicker.NEON_DRIVE){boolean on=t!=null&&t.title.length()>0;
             if(thumbK<1){c.drawBitmap(neonThumb(bw,bh,now,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null),0,0,null);return;}
             if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();
             neon.draw(c,bw,bh,model(),now,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null);return;}
+        if(s==ClusterPicker.ECO&&!PitRenderer.ecoCar()&&!ecoNone)ecoLoad();
         PitRenderer r=renderer(s);r.setArtwork(t!=null&&t.title.length()>0?m.art:null);
         r.draw(c,bw,bh,s==ClusterPicker.F1,model(),now,a.cfg.shiftTarget,false,t);
     }
@@ -577,9 +589,20 @@ final class Board extends View {
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
         if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.POWER||ps==null)return false;
         y-=cutTop;if(y<0)return false;com.veloster.vehicle.PitRenderer r=renderer(pg.screen);
-        for(float[] o:ps)if(o[8]>0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7])
+        for(float[] o:ps)if(o[8]>0&&o[0]>=0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7])   // a value card (다이노 세로): as beside the pieces
             return r.clusterTap(o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]);   // the view changes, so does the placement (Pages.fit sub)
         return r.clusterTap(x<getWidth()/2f?200:600,300);   // beside the pieces: the phone's halves, as the car's body halves
+    }
+    /** 에코: its left panel and number switch as on the car (EcoCluster.phoneTap), sent to it as settings (it echoes them back). */
+    private boolean ecoTap(float x,float y){
+        Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
+        if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.ECO||ps==null)return false;
+        y-=cutTop;
+        for(float[] o:ps)if(o[8]>0&&o[0]>=0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7]){
+            String k=renderer(pg.screen).phoneEcoTap(o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]);if(k==null)return false;
+            a.edits.setting(k,PitRenderer.ecoSetting(k),System.currentTimeMillis(),k.equals("eco_coins")?"에코 보기":"에코 연비 단위");
+            a.saveEdits();if(a.link!=null)a.sendEdits();recDirty=true;invalidate();return true;}
+        return false;
     }
     private void taxiTap(float x,float y){
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;

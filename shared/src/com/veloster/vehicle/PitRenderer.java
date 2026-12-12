@@ -133,6 +133,12 @@ public final class PitRenderer {
     public boolean clusterTap(float x,float y){return symmetric&&(isCluster(page)&&clusterRenderer.tap(page-PAGE_CLASSIC,x,y)||page==PAGE_ECO&&eco.tap(x,y)||page==PAGE_MANUAL&&mtSport.tap(x,y)||more(page)!=null&&more(page).tap(x,y));}
     /** The 에코 screen shows (VehicleDash: the fare hold, the coin sound, the frame rate). */
     public boolean ecoShown(){return symmetric&&page==PAGE_ECO;}
+    /** 에코 on the phone: a tap's setting key (EcoCluster.phoneTap) or null, and that setting's value now. */
+    public String phoneEcoTap(float x,float y){return ecoShown()?eco.phoneTap(x,y):null;}
+    public static boolean ecoSetting(String key){return "eco_coins".equals(key)?EcoCluster.coins:EcoCluster.l100;}
+    /** The 에코 car images (the phone reads them from its assets: no res/raw there); false while they are missing. */
+    public static boolean ecoCar(){return EcoCluster.CAR!=null;}
+    public static void ecoCar(android.graphics.Bitmap car,android.graphics.Bitmap paint){EcoCluster.CAR=car;EcoCluster.PAINT=paint;}
     /** The 출력·토크 screen shows (VehicleDash: the hold that clears the curve, the frame rate). */
     /** 음악: a crossfade, a title sliding in or the shift flash (MusicCluster.moving): the page draws faster just then. */
     public boolean musicMoving(){return symmetric&&more(page) instanceof MusicCluster&&((MusicCluster)more[5]).moving();}

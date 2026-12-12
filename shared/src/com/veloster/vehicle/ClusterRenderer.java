@@ -48,7 +48,10 @@ public final class ClusterRenderer {
      *  the process and counted on CarEngine's tick (VehicleDash.engineTick), whatever is on screen — only the floating window,
      *  내 차 3D, or no dashboard view at all; the screens only draw them. Until 2026-12 the dashboard's frame fed them. */
     static final TaxiCluster TAXI=new TaxiCluster();static final VfdCluster VFD=new VfdCluster();static final WarpCluster WARP=new WarpCluster();static final EcoCluster ECO=new EcoCluster();
-    public static void meters(Telemetry.Sample[] s,VehicleProfile p,long now){TAXI.background(s,now);VFD.background(s,now);WARP.background(s,now);ECO.prof=p;ECO.background(s,now);}
+    public static void meters(Telemetry.Sample[] s,VehicleProfile p,long now){TAXI.background(s,now);trips(s,p,now);}
+    /** The trips alone: the phone (RemoteState) counts them from the received values; its 택시 fare is the car's (TAXI.restore).
+     *  Until phone 1.11 nothing counted them there: 에코's bottles stayed empty, its fare at 0. */
+    public static void trips(Telemetry.Sample[] s,VehicleProfile p,long now){VFD.background(s,now);WARP.background(s,now);ECO.prof=p;ECO.background(s,now);}
     /** Every extra screen lets go of its kept bitmaps (see ClusterKit.trim). */
     public void trim(){for(ClusterKit k:extra)if(k!=null)k.trim();}
     /** Background thread: see ClusterKit.warm. layout = ClusterPicker index from 클래식. */

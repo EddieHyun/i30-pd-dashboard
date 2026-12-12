@@ -22,6 +22,8 @@ public final class SpareCell {
         fit(c,UiText.t(Telemetry.LABELS[sig]),10,22,13,W-20,MUTED,Typeface.DEFAULT);
         fit(c,Tiles.text(sig,value),10,63,32,W-20,BLUE,Typeface.DEFAULT_BOLD);
         fit(c,Telemetry.UNITS[sig],10,85,11,W-20,MUTED,Typeface.DEFAULT);
+        Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);   // 출력 · 토크: this drive's peak, as 전체 조망's card
+        if(mx!=null){p.setTypeface(Typeface.DEFAULT);p.setTextSize(11);float m=Math.min(NumText.width(mx,p),W-56);fit(c,mx,W-10-m,85,11,m,MUTED,Typeface.DEFAULT);}
     }
     private static TaxiCluster taxi;
     /** 택시 page: the meter's own readout cell in its frame (TaxiCluster.spare), not 전체 조망's card (owner 2026-12-08). */

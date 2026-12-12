@@ -1723,6 +1723,8 @@ public final class UiText {
         EN.put("에코","Eco");
         EN.put("에코 동전","Eco coins");
         EN.put("에코 동전 소리","Eco coin sound");
+        EN.put("에코 보기","Eco view");
+        EN.put("에코 연비 단위","Eco economy unit");
         EN.put("에코 점수","Eco score");
         EN.put("에코 코치","Eco coach");
         EN.put("에코 화면 동전","Eco screen coins");
