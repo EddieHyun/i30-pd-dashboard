@@ -77,8 +77,25 @@ public final class MediaState {
     public synchronized void playback(int source,int state){
         if(source<0||source>=tracks.length||state< -1||state>1)return;
         if(tracks[source]==null)tracks[source]=new Track();
+        if(tracks[source].playState!=state)moved++;
         tracks[source].playState=state;
     }
+    /** A play flag that is right (Android Auto's "state", the phone's copy of the car's): a pause stops the clock at once where
+     *  it had run to, not on for up to 3 s by the climbing-position guess (advancing, for BT's stuck flag) and then back
+     *  (issue #11, 12-12). */
+    public synchronized void playbackSure(int source,int state,long now){
+        if(source<0||source>=tracks.length||state< -1||state>1)return;
+        Track t=tracks[source];if(t==null)tracks[source]=t=new Track();
+        if(state==0){
+            boolean ran=t.playState==1||t.advancing&&t.timeAt>=0&&now-t.timeAt<3000;
+            if(ran&&t.position>=0&&t.timeAt>=0&&now>t.timeAt){t.position+=now-t.timeAt;if(t.duration>0)t.position=Math.min(t.position,t.duration);}
+            if(t.timeAt>=0)t.timeAt=now;
+            if(t.advancing)moved++;t.advancing=false;
+        }
+        playback(source,state);
+    }
+    /** Counts the position reports and play changes: the outlet sends a seek, a pause or a stall at once (VehicleDash.mediaOut). */
+    public volatile int moved;
     public synchronized void dismissNotice(){
         if(active>=0&&tracks[active]!=null)announced=active+"\n"+tracks[active].title+"\n"+tracks[active].artist;
         pendingAt=-1;noticeUntil=0;
@@ -124,7 +141,7 @@ public final class MediaState {
         if(hasArtist)t.artist=clean(artist);
         if(hasPosition){
             if(t.position>=0&&t.timeAt>=0&&position>=0&&now-t.timeAt>400){long dp=position-t.position,dt=now-t.timeAt;t.advancing=dp>dt/2&&dp<dt*4;}   // climbing with real time = playing
-            t.position=position>=0?position:-1;t.timeAt=now;
+            t.position=position>=0?position:-1;t.timeAt=now;moved++;
         }
         if(hasDuration)t.duration=duration>0?duration:-1;
         boolean switched=(!modeKnown||source==MY_MUSIC&&unknownMode>=0&&myMode<0) && hasTitle && t.title.length()>0 && active!=source;
