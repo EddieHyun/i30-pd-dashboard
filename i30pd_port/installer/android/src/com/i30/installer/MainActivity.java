@@ -230,7 +230,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         root.addView(scroll, lp(-1, 0, 1, dp(10)));
         setContentView(root);
         enable(true);
-        pick(false);
+        pick(getPreferences(0).getBoolean(TEST_SEL, false));   // the picked channel outlives the app (Android 11-: allowing installs restarts it)
         refresh(false);
         say("[진단 기록]은 차를 연결해 상태와 앱 기록만 읽어 공유할 파일을 만듭니다. 차에는 아무것도 바꾸지 않습니다.");
         say("[주행 기록]은 운전하는 동안 차 신호를 읽기만 해서 기록합니다(최대 60분). 연결해 두고 운전한 뒤 [기록 끝]을 누르면 공유 화면이 뜹니다.");
@@ -335,6 +335,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     }
     /** Picks a channel: the cards' looks and titles, and the notes line. */
     private void pick(boolean test) {
+        if (test != getPreferences(0).getBoolean(TEST_SEL, false)) getPreferences(0).edit().putBoolean(TEST_SEL, test).apply();
         testSel = test;
         String[] s = rel[0], t = rel[1];
         stableTitle.setText((test ? "○ " : "● ") + "정식 (권장)" + (s == null ? "" : " " + s[0]));
@@ -384,6 +385,29 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     @Override protected void onResume() {
         super.onResume();
         if (fetchedAt > 0 && android.os.SystemClock.elapsedRealtime() - fetchedAt > 5 * 60_000) refresh(false);
+        // back from the 허용 screen: [i30 보조화면 설치] goes on by itself once it is on (after a restart too: Android 11- kills
+        // this app when the switch changes); still off, a line in the log
+        if (getPreferences(0).getBoolean(PHONE_PENDING, false)) {
+            getPreferences(0).edit().putBoolean(PHONE_PENDING, false).apply();
+            if (getPackageManager().canRequestPackageInstalls()) phoneInstall();
+            else say("설치 허용 꺼져 있음 · [i30 보조화면 설치] 다시");
+        }
+    }
+
+    static final String TEST_SEL = "test_sel", PHONE_PENDING = "phone_pending";
+    /** Installs from this app need the phone's own switch once. Its name differs from phone to phone, so the note names no
+     *  setting: a short box first, then the settings screen. phone: [i30 보조화면 설치] goes on when back (onResume). */
+    private void askAllow(boolean phone) {
+        String next = phone ? "돌아오면 이어서 설치" : "돌아와서 [업데이트] 다시";
+        say("설치 허용 필요 · 허용 켜기 → " + next);
+        runOnUiThread(() -> {
+            if (isFinishing()) return;
+            new AlertDialog.Builder(this).setTitle("설치 허용 필요").setMessage("다음 화면에서 허용 켜기\n" + next)
+                    .setPositiveButton("설정 열기", (d, w) -> {
+                        if (phone) getPreferences(0).edit().putBoolean(PHONE_PENDING, true).apply();
+                        startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                    }).setNegativeButton("닫기", null).show();
+        });
     }
 
     /** [업데이트]: downloads the newer phone installer, checks it really is newer and ours, and opens the system installer on it.
@@ -391,8 +415,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     private void update() {
         if (busy || updBranch == null) return;
         if (!getPackageManager().canRequestPackageInstalls()) {
-            say("\n먼저 이 앱에서 설치를 허용해 주세요. 열리는 설정 화면에서 [이 출처 허용]을 켜고 돌아와 [업데이트]를 다시 누르세요.");
-            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            askAllow(false);
             return;
         }
         String branch = updBranch, ver = updVer;
@@ -445,8 +468,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
                 catch (PackageManager.NameNotFoundException ignored) { /* not installed */ }
                 File apk = Flow.phoneApp(Flow.phoneBase(test), code, name, getFilesDir(), this);
                 if (apk != null && !getPackageManager().canRequestPackageInstalls()) {
-                    say("설치 허용 필요 · [이 출처 허용] 켜고 다시");
-                    runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))));
+                    askAllow(true);
                 } else if (apk != null) {
                     say("확인됨 · 설치 화면에서 [설치]");
                     Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(DiagProvider.uri(apk), "application/vnd.android.package-archive")
