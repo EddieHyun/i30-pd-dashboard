@@ -25,21 +25,30 @@ public final class Recorder {
     private long flushed;
     /** Flushed at most this often (ms): at most this much of a drive goes with the process. */
     public static final long FLUSH_MS=5000;
+    /** A link back within this long of its drop goes on in the same file (owner 12-12: a drive was cut into a file a drop). */
+    public static final long RESUME_MS=60000;
+    /** When pause() closed the file (wall ms), -1: none to go on with. */
+    private long pausedAt=-1;
     public Recorder(File dir){this.dir=dir;}
     public synchronized boolean on(){return w!=null;}
     public synchronized File current(){return cur;}
+    /** A new file, or the paused one again when the link came back within RESUME_MS (the car's hello and labels lines go in
+     *  again there: the replay, seek and CSV take a later labels line already). */
     public synchronized void start(long wallMs)throws IOException{
+        boolean resume=w==null&&pausedAt>=0&&cur!=null&&cur.isFile()&&wallMs>=pausedAt&&wallMs-pausedAt<=RESUME_MS;
         stop();dir.mkdirs();
-        cur=new File(dir,new java.text.SimpleDateFormat("'drive_'yyyyMMdd_HHmmss'.jsonl'",Locale.US).format(new java.util.Date(wallMs)));
-        w=new OutputStreamWriter(new FileOutputStream(cur,true),"UTF-8");any=false;flushed=wallMs;
+        if(!resume)cur=new File(dir,new java.text.SimpleDateFormat("'drive_'yyyyMMdd_HHmmss'.jsonl'",Locale.US).format(new java.util.Date(wallMs)));
+        w=new OutputStreamWriter(new FileOutputStream(cur,true),"UTF-8");any=resume;flushed=wallMs;
     }
+    /** The link dropped: the file ends as at stop(), kept to go on with by a start() within RESUME_MS. */
+    public synchronized void pause(long wallMs){stop();if(cur!=null)pausedAt=wallMs;}
     public synchronized void line(long wallMs,String line){
         if(w==null)return;
         try{w.write(wallMs+" "+line+"\n");if(!any&&line.contains("\"v\":["))any=true;if(wallMs-flushed>=FLUSH_MS){w.flush();flushed=wallMs;}}catch(IOException e){stop();}   // the storage went away: stop quietly
     }
     /** Ends the file; one without a state line goes (a link that dropped at once left a 0-byte file each time, 12-09; one
      *  with only the hello and labels lines showed as an empty drive, owner 12-10). */
-    public synchronized void stop(){boolean was=w!=null;if(w!=null)try{w.close();}catch(IOException e){/* gone */}w=null;if(cur!=null&&(cur.length()==0||was&&!any)&&cur.delete())cur=null;}
+    public synchronized void stop(){pausedAt=-1;boolean was=w!=null;if(w!=null)try{w.close();}catch(IOException e){/* gone */}w=null;if(cur!=null&&(cur.length()==0||was&&!any)&&cur.delete())cur=null;}
 
     /** The recordings, newest first. */
     public static List<File> list(File dir){

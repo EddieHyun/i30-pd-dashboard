@@ -287,6 +287,14 @@ public final class SecondDisplayTest {
         check(Recorder.prune(dir,1,0,System.currentTimeMillis(),third)==0&&third.exists(),"never the one being written");
         r.start(t0+3*86400000L);File empty=r.current();r.stop();check(!empty.exists()&&third.exists(),"a link that dropped at once leaves no 0-byte file");
         r.start(t0+4*86400000L);File noVals=r.current();r.line(t0,CarOutlet.hello());r.line(t0,"{\"labels\":[\"a\"]}");r.line(t0,"{\"hb\":1}");r.stop();check(!noVals.exists(),"no state line (dropped before values): no empty drive left");
+        {long t=t0+5*86400000L;r.start(t);File a=r.current();r.line(t,"{\"seq\":1,\"v\":[1]}");r.pause(t+1000);
+            check(!r.on()&&a.exists(),"pause: the file closed and kept");
+            r.start(t+1000+Recorder.RESUME_MS);check(r.current().equals(a)&&Recorder.span(a)[2]==1,"back within RESUME_MS: the same file (owner 12-12)");
+            r.line(t+70000,"{\"labels\":[\"a\"]}");r.line(t+70001,"{\"seq\":2,\"v\":[2]}");r.pause(t+71000);
+            r.start(t+71001+Recorder.RESUME_MS);File b=r.current();r.stop();check(!b.equals(a)&&Recorder.span(a)[2]==3,"back later: a new file, the first one whole");
+            r.start(t+200000);File c=r.current();r.line(t+200000,"{\"seq\":1,\"v\":[1]}");r.stop();r.start(t+202000);check(!r.current().equals(c),"after a stop (기록 중지): a new file, never the stopped one");r.stop();
+            r.start(t+300000);File d=r.current();r.line(t+300000,"{\"hb\":1}");r.pause(t+300001);check(!d.exists(),"paused without a state line: gone as at stop");
+            r.start(t+302000);check(!r.current().equals(d),"and nothing to go on with");r.stop();}
         File zero=new File(dir,"drive_20200101_000000.jsonl");zero.createNewFile();check(Recorder.prune(dir,0,0,System.currentTimeMillis(),null)==1&&!zero.exists()&&third.exists(),"old 0-byte files go at the next prune");
     }
 }
