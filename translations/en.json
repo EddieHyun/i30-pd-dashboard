@@ -2991,5 +2991,7 @@
   "MODE로 열 앱 없음": "No app to open with MODE",
   "무선 시험": "Wi-Fi test",
   "USB 디버깅 / 내 앱 칸": "USB debug",
-  "일부 설치 안 됨 · 다시 확인": "Some apps not installed · check again"
+  "일부 설치 안 됨 · 다시 확인": "Some apps not installed · check again",
+  "차 연동 효과": "Car-linked glow",
+  "RPM 빛 · 변속 번쩍": "RPM glow · shift flash"
 }

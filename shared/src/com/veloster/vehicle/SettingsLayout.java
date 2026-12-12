@@ -109,7 +109,7 @@ public final class SettingsLayout {
     public static final boolean POWER_ON=true;
     /** 화면 옵션 pane (MODE, 12-10): 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, then the music
      *  screen's 가사 글씨 and 음악 화면 색 (lyric_color: the old 가사 색 key, kept). 길안내 띠 went to 내비, the power rows to RPM. */
-    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYRICS=MODE_FIRST+3,MODE_LYR_COLOR=MODE_LYRICS+1,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1;   // 날씨 (Wx, 12-10): 상단 바 날씨, 결빙 경고
+    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYRICS=MODE_FIRST+3,MODE_LYR_COLOR=MODE_LYRICS+1,MODE_MUSIC_FX=MODE_LYR_COLOR+1,MODE_WEATHER=MODE_MUSIC_FX+1,MODE_ICE=MODE_WEATHER+1;   // 날씨 (Wx, 12-10): 상단 바 날씨, 결빙 경고
     /** A mode row (MODE_FIRST ...): its ClusterPicker.MODES slot, or -1. */
     public static int modeSlot(int row){int k=row-MODE_FIRST;return k>=0&&k<3?k:-1;}
     public static final float TITLE_H=30;
@@ -184,8 +184,8 @@ public final class SettingsLayout {
     public static final float NAVI_NOTE_H=38;
     /** The space that sets 정보 (INFO) apart from the rest of 언어 · 단위: its own group. */
     public static final float INFO_GAP=10;
-    /** Row gap: 언어 · 단위 has 9 rows since 정보 (12-09); 3 keeps them over 40 tall. 화면 옵션 (7) and 진단 (6) since 12-10: the usual gap. */
-    private static float vgap(int cat){return cat==LANG?3:GAP;}
+    /** Row gap: 언어 · 단위 has 9 rows since 정보 (12-09); 3 keeps them over 40 tall. 화면 옵션 has 10 since 차 연동 효과 (12-12): 1. 진단 (6): the usual gap. */
+    private static float vgap(int cat){return cat==LANG?3:cat==MODE?1:GAP;}
     public static float left(int cat,int i){return PANE_L+(i%cols(cat))*(itemW(cat)+GAP);}
     public static float top(int cat,int i){return paneTop(cat)+(i/cols(cat))*(itemH(cat)+vgap(cat))+(cat==LANG&&i>=INFO?INFO_GAP:0);}
     /** How far a pane can scroll (0 = it fits). The 화면 list and the 사운드 pane overflow; the rest fit. */

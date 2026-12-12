@@ -41,7 +41,9 @@ public class Canvas {
     public void translate(float x,float y){g.translate(x,y);}
     public void rotate(float deg){g.rotate(Math.toRadians(deg));}
     public void rotate(float deg,float px,float py){g.rotate(Math.toRadians(deg),px,py);}
-    public void drawBitmap(Bitmap b,float x,float y,Paint p){ops++;if(b!=null&&b.isRecycled())throw new RuntimeException("Canvas: trying to use a recycled bitmap");if(b==null||b.img==null)return;g.drawImage(b.img,Math.round(x),Math.round(y),null);}
+    public void drawBitmap(Bitmap b,float x,float y,Paint p){ops++;if(b!=null&&b.isRecycled())throw new RuntimeException("Canvas: trying to use a recycled bitmap");if(b==null||b.img==null)return;
+        java.awt.Composite cw=g.getComposite();int a=p==null?255:p.color>>>24;if(a<255)g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,a/255f));
+        g.drawImage(b.img,Math.round(x),Math.round(y),null);g.setComposite(cw);}
     public boolean clipRect(float l,float t,float r,float b){g.clip(new Rectangle2D.Float(l,t,r-l,b-t));return true;}
     public void drawColor(int color){ops++;AffineTransform t=g.getTransform();g.setTransform(new AffineTransform());g.setColor(new Color(color,true));
         g.fillRect(0,0,10000,10000);g.setTransform(t);}
@@ -67,7 +69,10 @@ public class Canvas {
         int sx=s==null?0:s.left,sy=s==null?0:s.top,sw=s==null?b.img.getWidth():s.right-s.left,sh=s==null?b.img.getHeight():s.bottom-s.top;
         Object was=g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,p!=null&&(p.flags&2)!=0?RenderingHints.VALUE_INTERPOLATION_BILINEAR:RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        java.awt.Composite cw=g.getComposite();int a=p==null?255:p.color>>>24;   // the paint's alpha (the 음악 screen's crossfades)
+        if(a<255)g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,a/255f));
         g.drawImage(b.img,Math.round(dst.left),Math.round(dst.top),Math.round(dst.right),Math.round(dst.bottom),sx,sy,sx+sw,sy+sh,null);
+        g.setComposite(cw);
         if(was!=null)g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,was);
     }
     // Like Android's font fallback: Roboto for the glyphs it has, the CJK base font for the rest (Hangul).

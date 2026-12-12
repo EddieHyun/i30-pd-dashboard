@@ -30,7 +30,7 @@ final class CarSheet implements ApplyBar.Src {
     void edit(final String k){
         final Object v=dr().view(car(),k);final String name=CarScreen.NAMES[CarScreen.index(k)];
         switch(CarScreen.kind(k)){
-            case CarScreen.BOOL:put(k,!Boolean.TRUE.equals(v));return;
+            case CarScreen.BOOL:put(k,!CarScreen.on(k,v));return;
             case CarScreen.THEME:{final String[] ids=com.veloster.vehicle.Theme.IDS;   // with its preview; the pick stays a draft for [차에 적용]
                 a.chooseTheme(name,String.valueOf(v),"선택",new MainActivity.Pick(){public void picked(int w){put(k,ids[w]);}});return;}
             case CarScreen.CHOICE:{String[] c=CarScreen.choices(k);String[] nm=new String[c.length];int at=v instanceof Number?((Number)v).intValue():-1;

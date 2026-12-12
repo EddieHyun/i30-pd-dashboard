@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1212b] 2026-12-12
+음악 화면: 흐린 앨범 아트 배경 · 앨범 색 덩어리 흐름 | Music: blurred album art backdrop, drifting colour
+지금 가사 줄이 노래 따라 차오름 · 다음 줄 더 많이 | Lyric line fills as sung, more lines ahead
+차 연동 효과: RPM·페달 따라 아트 테두리 빛, 변속 때 빨강 | Car-linked glow: RPM and pedal, red at the shift point
+곡 바뀔 때 아트 크로스페이드 · 제목 미끄러져 들어옴 | Track change: art crossfade, title slides in
+가사 글씨 기본 한 단계 크게 (고른 크기는 그대로) | Larger default lyrics (a picked size stays)
+
 [car test-1212a] 2026-12-12
 야간 시계 12시간 · 영어 진단 탭 이름 | Night clock 12-hour, Diagnostics tab name
 hscan 값이 끊기면 2.5초 뒤 — 표시 | hscan values show — 2.5 s after they stop
@@ -310,6 +317,13 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.02] 2026-12-12
+음악 화면: 흐린 앨범 아트 배경 · 앨범 색 덩어리 흐름 | Music: blurred album art backdrop, drifting colour
+지금 가사 줄이 노래 따라 차오름 · 다음 줄 더 많이 | Lyric line fills as sung, more lines ahead
+차 연동 효과: 차 RPM·페달 따라 아트 테두리 빛 | Car-linked glow from the car's RPM and pedal
+곡 바뀔 때 아트 크로스페이드 · 제목 미끄러져 들어옴 | Track change: art crossfade, title slides in
+설정 → 차 화면: 차 연동 효과 켬 · 끔 | Settings → Car screen: Car-linked glow on / off
 
 [phone 1.01] 2026-12-12
 차 연결 중 알림: 다른 앱을 써도 연결 · 기록 유지 | Car link notification: link and recording kept

@@ -18,6 +18,8 @@ public class Bitmap {
     private boolean recycled;
     public void recycle(){recycled=true;}
     public boolean isRecycled(){return recycled;}
+    public void setHasAlpha(boolean a){}   // preview: drawn the same either way
+    public int getPixel(int x,int y){return img.getRGB(x,y);}
     public void getPixels(int[] px,int off,int stride,int x,int y,int w,int h){img.getRGB(x,y,w,h,px,off,stride);}
     public void setPixels(int[] px,int off,int stride,int x,int y,int w,int h){img.setRGB(x,y,w,h,px,off,stride);}
     /** Preview only: a PNG the renderer reads as an app resource. */

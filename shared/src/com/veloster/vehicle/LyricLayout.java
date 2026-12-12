@@ -28,6 +28,11 @@ final class LyricLayout {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private Lrc of;private String[][] wrapNow,wrapOther;private float[] fitNow,fitOther;
     private int at=Integer.MIN_VALUE;private float kTop,kBot,kW,kNow,kOther,kMin;private Typeface kFaceNow,kFace;
+    /** Ahead (the 음악 screen, owner 12-12): at most this many sung lines above, dim, the line now right under them and the
+     *  lines to come below it, all muted (-1: the line now in the middle, as many either side as fit; the floating window). */
+    int before=-1;
+    /** Counts the placings: the caller measures what it needs of the placed lines again only when this moved. */
+    int stamp;
 
     /** Lays out lyrics l with line i sung (-1 before the first) between top and bottom, w wide: the line now at sizeNow in
      *  faceNow, the rest at size in face, a line too long for two lines smaller (not under min). The same arguments as last
@@ -37,7 +42,7 @@ final class LyricLayout {
             of=l;kW=w;kNow=sizeNow;kOther=size;kMin=min;kFaceNow=faceNow;kFace=face;int m=l.line.length;
             wrapNow=new String[m][];wrapOther=new String[m][];fitNow=new float[m];fitOther=new float[m];at=Integer.MIN_VALUE;}
         if(i==at&&top==kTop&&bottom==kBot)return;
-        at=i;kTop=top;kBot=bottom;n=0;
+        at=i;kTop=top;kBot=bottom;n=0;stamp++;
         boolean note=i<0||l.line[i].isEmpty();
         String[] now=note?NOTE:lines(i,true);float sn=note?sizeNow:fitNow[i],lhNow=sn*1.22f;
         int room=Math.max(1,(int)((bottom-top)/lhNow));
@@ -45,13 +50,18 @@ final class LyricLayout {
             String[] c=java.util.Arrays.copyOf(now,room);StringBuilder rest=new StringBuilder(c[room-1]);for(int k=room;k<now.length;k++)rest.append(' ').append(now[k]);
             p.setTypeface(faceNow);p.setTextSize(sn);c[room-1]=cut(rest.toString(),w,p);now=c;}
         float gap=size*.4f,gapNow=sizeNow*.4f,hNow=now.length*lhNow,cy=(top+bottom)/2,t0=cy-hNow/2;
+        int above=Integer.MAX_VALUE;
+        if(before>=0){float h=0;above=0;   // ahead: the line now under the last `before` sung lines (those that leave it room)
+            for(int j=i-1;j>=0&&above<before;j--){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float hh=s.length*fitOther[j]*1.25f+(above==0?gapNow:gap);
+                if(top+h+hh+hNow>bottom)break;h+=hh;above++;}
+            t0=top+h;}
         for(int k=0;k<now.length;k++)put(now[k],t0+k*lhNow+sn*.95f,sn,0);
-        float up=t0-gapNow;int tierUp=1;   // above: the lines before, nearest first
-        for(int j=i-1;j>=0&&n<MAX;j--){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float sz=fitOther[j],lh=sz*1.25f,h=s.length*lh;
-            if(up-h<top||n+s.length>MAX)break;for(int k=s.length-1;k>=0;k--)put(s[k],up-h+k*lh+sz*.95f,sz,tierUp);up-=h+gap;tierUp=2;}
+        float up=t0-gapNow;int tierUp=before>=0?2:1,shownUp=0;   // above: the lines before, nearest first
+        for(int j=i-1;j>=0&&n<MAX&&shownUp<above;j--){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float sz=fitOther[j],lh=sz*1.25f,h=s.length*lh;
+            if(up-h<top-.5f||n+s.length>MAX)break;for(int k=s.length-1;k>=0;k--)put(s[k],up-h+k*lh+sz*.95f,sz,tierUp);up-=h+gap;tierUp=2;shownUp++;}
         float down=t0+hNow+gapNow;int tierDown=1;   // below: the lines after
         for(int j=Math.max(0,i+1);j<l.line.length&&n<MAX;j++){if(l.line[j].isEmpty())continue;String[] s=lines(j,false);float sz=fitOther[j],lh=sz*1.25f,h=s.length*lh;
-            if(down+h>bottom||n+s.length>MAX)break;for(int k=0;k<s.length;k++)put(s[k],down+k*lh+sz*.95f,sz,tierDown);down+=h+gap;tierDown=2;}
+            if(down+h>bottom||n+s.length>MAX)break;for(int k=0;k<s.length;k++)put(s[k],down+k*lh+sz*.95f,sz,tierDown);down+=h+gap;if(before<0)tierDown=2;}
     }
     private static final String[] NOTE={"♪"};
     private void put(String s,float yy,float sz,int t){text[n]=s;y[n]=yy;size[n]=sz;tier[n]=t;n++;}

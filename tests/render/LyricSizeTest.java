@@ -34,8 +34,9 @@ public final class LyricSizeTest {
      *  larger than sizeNow nor smaller than FLOOR of it (or min) and is the whole line sung, cut with … only when its rows
      *  fill the room. */
     static int lyrics(String where,float l,float r,float top,float bottom,float cap,float sizeNow,float min,int now,String line){
-        List<float[]> in=new ArrayList<float[]>();StringBuilder said=new StringBuilder();int rows=0;float sn=0;
-        for(Object[] o:texts){float[] b=(float[])o[1];float cx=(b[0]+b[1])/2;if(b[2]>top&&b[2]<Math.min(cap,bottom+b[3])&&cx>=l&&cx<=r){in.add(b);   // centred in the room: not the empty cover's ♪
+        List<float[]> in=new ArrayList<float[]>();StringBuilder said=new StringBuilder();int rows=0;float sn=0;java.util.Set<String> seen=new java.util.HashSet<String>();
+        for(Object[] o:texts){float[] b=(float[])o[1];float cx=(b[0]+b[1])/2;if(!seen.add(o[0]+"@"+b[0]+","+b[2]))continue;   // the line now's sung part: the same text again over its unsung one (owner 12-12)
+            if(b[2]>top&&b[2]<Math.min(cap,bottom+b[3])&&cx>=l&&cx<=r){in.add(b);   // centred in the room: not the empty cover's ♪
             if((int)b[4]==(now&0xffffff)){said.append((String)o[0]);rows++;sn=b[3];}}}
         in.sort((x,y)->Float.compare(x[2],y[2]));
         for(int i=0;i<in.size();i++){float[] b=in.get(i);
@@ -72,6 +73,9 @@ public final class LyricSizeTest {
     }
     public static void main(String[] a){
         check(LyricLayout.SCALE.length==FloatSettings.SIZES.length&&LyricLayout.scale(1)==1f,"4 steps, 보통 = 1");
+        check(MusicCluster.SCALE.length==FloatSettings.SIZES.length&&MusicCluster.scale(1)>1f,"음악 screen: 4 steps, 보통 larger than before (owner 12-12)");
+        for(int old=1;old<4;old++)check(MusicCluster.scale(MusicCluster.fromOld(old))==LyricLayout.scale(old),"a size picked before stays: "+old);
+        check(MusicCluster.fromOld(0)==0,"작게 stays 작게");
         check(FloatSettings.row("float_lyric_size").def==1&&CarOutlet.synced("float_lyric_size")&&CarOutlet.synced("lyric_size"),"보통 by default, both synced to the phone");
         check(FloatPanel.CHOICES.length<=SettingsLayout.LYR_SIZE_SLOT,"the 가사 막대 sheet keeps slots 17-19 free for 가사 글씨");
         float[] b0=SettingsLayout.lyricSizeBox(0),b3=SettingsLayout.lyricSizeBox(3),t=SettingsLayout.tile5(SettingsLayout.LYR_SIZE_SLOT+2);
@@ -82,7 +86,7 @@ public final class LyricSizeTest {
             // 음악 screen: every step x the line sung, N theme
             Theme.select("n");Theme.mode(-1);
             for(int rap=0;rap<2;rap++)for(int step=0;step<4;step++)for(long pos:rap==1?AT_RAP:AT){
-                MusicCluster.lyricSize=step;float s=LyricLayout.scale(step);String lrc=rap==1?RAP:LRC;
+                MusicCluster.lyricSize=step;float s=MusicCluster.scale(step);String lrc=rap==1?RAP:LRC;
                 BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);music(img,track(pos,lrc));
                 int n=lyrics("음악 "+(rap==1?"rap ":"")+"step "+step+" at "+pos,MusicCluster.BL+16,MusicCluster.BR-16,MusicCluster.TOP+68,MusicCluster.INFO_B-6,MusicCluster.STRIP_T,24*s,12,musicNow(),sung(lrc,pos));
                 if(step==1&&rap==0)maxLines=Math.max(maxLines,n);shots++;}
@@ -94,7 +98,7 @@ public final class LyricSizeTest {
                 int want=musicNow();
                 check(Theme.contrast(want,Theme.current().map(MusicCluster.MUSIC_FILL))>=4.5,th+": the line now reads");
                 music(new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB),track(14000));
-                int px=inColour(want,24);check(px>=1,th+": the line now white "+Integer.toHexString(want)+": "+px+" texts");}
+                int px=inColour(want,24*MusicCluster.scale(1));check(px>=1,th+": the line now white "+Integer.toHexString(want)+": "+px+" texts");}
             Theme.select("n");MusicCluster.lyricSize=1;
             // floating 가사: every step x window size x 배율 80 / 150 x the line sung, two looks (plain, white)
             Telemetry.Sample[] q=FloatPanel.example().clone();FloatPanel.skin=0;FloatPanel.glideOn=false;FloatPanel.dn=DayNight.DAY;DayNight.HOLD.night=false;

@@ -111,7 +111,8 @@
 **3-8. 색 전환(테마·주야간)은 `Crossfade` 한 곳.** 화면마다 따로 페이드를 만들지 않는다. `/sdcard/i30pd_nofade`로 끔.
 - 주행 모드 따라가기(모드 테마, owner 12-11)는 `Theme.show`(고른 테마 `Theme.chosen` 위에 보이는 테마)로만 바꾼다. 매 프레임 `modeLook`이 정하고 `Crossfade.look`이 알아채 페이드. 고른 테마를 저장하거나 설정 표시할 때는 `chosen()`.
 - 음악 화면 색(앨범 아트, owner 12-10)은 `AlbumColor` 한 곳: 아트마다 한 번 32×32로 색을 뽑아 기억하고, 곡이 바뀌면 0.7초 동안 두 색만 보간(비트맵 없음). 음악 화면·플로팅 가사·폰이 같이 쓴다. 재생 바·키·패널(옅게)에만 쓰고 가사 글씨는 흰색 계열(지금 줄 = 크기·굵기, 앞뒤 = MUTED·DIM, 플로팅은 색감의 잉크)으로 둔다(owner 12-10).
-- 확인: `CrossfadeTest`, `AlbumColorTest`.
+- 음악 화면 배경(owner 12-12)은 곡마다 한 번: 흐린 앨범 아트(96×52에서 블러 → 800×428로 구움)·색 덩어리·정사각 아트를 비트맵 두 칸(지금 곡·지난 곡)에 다시 그려 쓰고(`MusicCluster.Look`), 프레임은 1:1로 붙이기만. 같은 그림이 새 Bitmap으로 다시 오면(URI 소스) 다시 굽지 않음. 가사 채우기(노래방)도 흰색 계열(안 부른 쪽 = 흰색 반투명).
+- 확인: `CrossfadeTest`, `AlbumColorTest`, `MusicLookTest`.
 
 **3-9. 무거운 그리기 뒤엔 다음 프레임을 미룬다(`CarEngine.afterFrame`, 300 ms 초과 시).** 막힘 때 eglSwapBuffers에 프레임이 쌓이지 않게.
 
