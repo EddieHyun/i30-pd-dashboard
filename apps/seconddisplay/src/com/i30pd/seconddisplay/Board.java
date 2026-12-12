@@ -352,8 +352,9 @@ final class Board extends View {
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
             if((!carOk||hud)&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
-        java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
-        if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);spareTiles(c,ps,pg,w,now);return;}
+        int sub=pg.screen==ClusterPicker.POWER?renderer(pg.screen).powerView():0;boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
+        java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h,sub),w,h,own?Float.MAX_VALUE:Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
+        if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
         int bw=Math.max(1,Math.min(nd?1600:2400,Math.round(800*k*thumbK))),bh=Math.round(bw*0.6f);k=bw/800f;
@@ -381,7 +382,7 @@ final class Board extends View {
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
             c.drawBitmap(cutBmp,src,dst,o[8]>0?cutPaint:null);}
         }
-        spareTiles(c,ps,pg,w,now);
+        if(!own)spareTiles(c,ps,pg,w,now);
     }
     // ---- 8비트 · 아케이드 (owner 2026-12-10: sharper on the phone): the pixel scene at a whole number n of screen px per scene
     // px (4 car px), square, so no dot is a px wider than its neighbour (scaled 1.35 x, dots were 5 and 6 px; landscape
