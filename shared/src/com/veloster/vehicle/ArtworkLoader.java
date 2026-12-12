@@ -42,7 +42,7 @@ public final class ArtworkLoader {
             Bitmap decoded=null;
             try{
                 byte[] bytes=track.artworkBytes;String key=ArtCache.key(track.artist,track.title);ArtCache cache=ArtCache.shared;
-                if(bytes==null && track.artworkUri.length()>0)try{bytes=read(track.artworkUri);}catch(Exception e){android.util.Log.i("VehicleDash","Album artwork unavailable: "+e);}
+                if(bytes==null && track.artworkUri.length()>0)try{bytes=read(context,track.artworkUri);}catch(Exception e){android.util.Log.i("VehicleDash","Album artwork unavailable: "+e);}
                 decoded=decode(bytes);
                 if(decoded!=null&&track.artworkBytes==null&&cache!=null)cache.put(key,bytes);   // a file the stock app may overwrite (iPod, CarPlay, USB): kept by track
                 if(decoded==null&&cache!=null)decoded=decode(cache.get(key));   // none from the stock app (or unreadable): the one kept for this track
@@ -62,7 +62,33 @@ public final class ArtworkLoader {
         options.inJustDecodeBounds=false;
         return BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
     }
-    private byte[] read(String value)throws Exception{
+    /** The art for the phone (CarOutlet.artSource, its own thread; issue #11): the kept one for the track (ArtCache), else
+     *  the playing track's own (its bytes, or the stock app's file) when it is that track; as a JPEG of at most PHONE_PX a
+     *  side (85 %), or the kept bytes as they are when they are a JPEG that small already (the phone's own iTunes cover
+     *  comes back the same, so its "len" matches: nothing sent). Null: none. */
+    public static final int PHONE_PX=300;
+    public static byte[] forPhone(Context c,String key,MediaState.Snapshot t){
+        long t0=android.os.SystemClock.uptimeMillis();ArtCache cache=ArtCache.shared;byte[] b=cache==null?null:cache.get(key);String from="kept";
+        if(b==null&&t!=null&&key.equals(ArtCache.key(t.artist,t.title))){from="track";b=t.artworkBytes;
+            if(b==null&&t.artworkUri.length()>0)try{b=read(c,t.artworkUri);}catch(Exception e){b=null;}}
+        byte[] out=null;
+        try{out=small(b);}catch(OutOfMemoryError e){out=null;}
+        android.util.Log.i("VehicleDash","Media art for the phone: "+(out==null?"none":out.length+" B from "+from)+" in "+(android.os.SystemClock.uptimeMillis()-t0)+" ms");
+        return out;
+    }
+    private static byte[] small(byte[] b){
+        if(b==null||b.length==0||b.length>2*1024*1024)return null;
+        BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(b,0,b.length,o);
+        int w=o.outWidth,h=o.outHeight;if(w<=0||h<=0||w>8192||h>8192)return null;
+        if(Math.max(w,h)<=PHONE_PX&&b[0]==(byte)0xff&&b[1]==(byte)0xd8)return b;   // a small JPEG: as it is
+        o.inJustDecodeBounds=false;o.inSampleSize=1;while(Math.max(w,h)/(o.inSampleSize*2)>=PHONE_PX)o.inSampleSize*=2;
+        Bitmap d=BitmapFactory.decodeByteArray(b,0,b.length,o);if(d==null)return null;
+        float k=Math.min(1f,PHONE_PX/(float)Math.max(d.getWidth(),d.getHeight()));
+        Bitmap s=k<1f?Bitmap.createScaledBitmap(d,Math.max(1,Math.round(d.getWidth()*k)),Math.max(1,Math.round(d.getHeight()*k)),true):d;
+        try{ByteArrayOutputStream out=new ByteArrayOutputStream(32*1024);if(!s.compress(Bitmap.CompressFormat.JPEG,85,out))return null;return out.toByteArray();}
+        finally{if(s!=d)s.recycle();d.recycle();}
+    }
+    private static byte[] read(Context context,String value)throws Exception{
         Uri uri=Uri.parse(value);
         if(uri.getScheme()==null)uri=Uri.fromFile(new File(value));
         String scheme=uri.getScheme();

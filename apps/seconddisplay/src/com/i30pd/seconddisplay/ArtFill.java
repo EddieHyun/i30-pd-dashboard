@@ -110,7 +110,47 @@ final class ArtFill {
             later(new Runnable(){public void run(){give(k,ar,t);}});}},6000);
     }
     /** The link went: what was sent goes with it (a new connection may be a car without it). */
-    void offline(){gone();media=null;title="";artist="";key="";art=null;shownKey="";sent.clear();lsent.clear();isent.clear();}
+    void offline(){gone();media=null;title="";artist="";key="";art=null;shownKey="";sent.clear();lsent.clear();isent.clear();
+        carSends=false;synchronized(askedAt){askedAt.clear();noneAt.clear();}}
+    /** The car sends its own album art when asked (its hello's "artp", issue #11): the art the car shows comes first, iTunes
+     *  only when it has none or does not answer in ASK_WAIT_MS; so a phone without internet gets the car's art too. */
+    private volatile boolean carSends;
+    void carSends(boolean on){carSends=on;}
+    /** This connection: when the car was asked for a track's art, when it said it has none (uptime ms). */
+    private final java.util.Map<String,Long> askedAt=new java.util.HashMap<String,Long>(),noneAt=new java.util.HashMap<String,Long>();
+    private final ArtCache.Parts carParts=new ArtCache.Parts();
+    static final long ASK_WAIT_MS=8000,ASK_AGAIN_MS=30000;
+    /** Asks the car for k's art once a connection, with the length of the one kept here (the car answers "same" for it);
+     *  again ASK_AGAIN_MS after a none (its art may come late). True while the answer is awaited: no iTunes cover meanwhile.
+     *  The work thread. */
+    private boolean askCar(final String k,int have){
+        long now=android.os.SystemClock.uptimeMillis();
+        synchronized(askedAt){Long none=noneAt.get(k),at=askedAt.get(k);
+            if(none!=null&&now-none<ASK_AGAIN_MS)return false;
+            if(at!=null&&(none==null||at>none))return now-at<ASK_WAIT_MS;   // asked: its answer, else iTunes
+            askedAt.put(k,now);}
+        Transport.Link l=a.link;if(l==null)return false;
+        StringBuilder b=new StringBuilder(96).append("{\"cmd\":\"artreq\",\"k\":");com.veloster.vehicle.MediaLine.json(b,k);
+        try{l.send(b.append(",\"len\":").append(have).append('}').toString());}catch(IOException e){return false;}
+        final String ar=artist,t=title;
+        a.board.postDelayed(new Runnable(){public void run(){if(k.equals(key))later(new Runnable(){public void run(){fill(k,ar,t);}});}},ASK_WAIT_MS+200);   // no answer: iTunes
+        return true;
+    }
+    /** An {"artp"} line (the reader thread): a part of the car's art (acked; whole: kept and shown, in place of an iTunes
+     *  one), none (iTunes), or the same as ours (nothing). */
+    void carPart(Map<String,Object> m){
+        if(m==null)return;final String k=s(m.get("k"));Integer kind=num(m.get("artp"));if(k.isEmpty()||kind==null)return;
+        if(kind.intValue()==0){synchronized(askedAt){noneAt.put(k,android.os.SystemClock.uptimeMillis());}
+            final String ar=artist,t=title;if(k.equals(key))later(new Runnable(){public void run(){fill(k,ar,t);}});return;}
+        if(kind.intValue()!=1)return;   // 2: the car's is the one kept here
+        byte[] got=null;boolean ok=false;
+        try{got=carParts.add(k,num(m.get("o")).intValue(),num(m.get("n")).intValue(),com.veloster.vehicle.BtUpdate.unb64(s(m.get("d"))));ok=true;}
+        catch(RuntimeException e){/* out of order or broken: refused, the car gives up */}
+        StringBuilder b=new StringBuilder(96).append("{\"cmd\":\"artack\",\"k\":");com.veloster.vehicle.MediaLine.json(b,k);tell(b.append(",\"ok\":").append(ok).append('}').toString());
+        if(got==null||!ArtCache.image(got))return;
+        final byte[] img=got;later(new Runnable(){public void run(){
+            cache.put(k,img);if(k.equals(key))art=decode(img);Log.i(MainActivity.TAG,"ART from the car "+img.length+" B");}});
+    }
     /** An {"ack":"art"} line (the reader thread). */
     void ack(Map<String,Object> v){if(acks.size()<16)acks.add(v);}
 
@@ -119,7 +159,8 @@ final class ArtFill {
     private void fill(String k,String artist,String title){
         if(k.isEmpty()||!k.equals(key))return;
         byte[] b=cache.get(k);boolean noInf=!inf.has(k);long ms=k.equals(key)?dur:-1;
-        if((b==null||noInf)&&online()&&!missed.contains(k)&&(ms>0||!tried.contains(k))){byte[] f=fetch(k,artist,title,b==null,ms,ms>0);if(b==null)b=f;}   // art kept before 0.56: searched again for the info
+        boolean car=carArt&&carSends&&askCar(k,b==null?0:b.length)&&b==null;   // the car's art on its way: no iTunes cover meanwhile
+        if((b==null&&!car||noInf)&&online()&&!missed.contains(k)&&(ms>0||!tried.contains(k))){byte[] f=fetch(k,artist,title,b==null&&!car,ms,ms>0);if(b==null)b=f;}   // art kept before 0.56: searched again for the info
         if(b!=null&&k.equals(key))art=decode(b);
         lyrics(k,kept(k));   // the lyric line of the 음악 screen: what this phone keeps
         info(k,inf.get(k));

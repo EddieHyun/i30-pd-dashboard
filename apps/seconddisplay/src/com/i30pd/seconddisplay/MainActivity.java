@@ -91,7 +91,7 @@ public final class MainActivity extends Activity {
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         dynoIn();com.veloster.vehicle.VirtualDyno.changed=new Runnable(){public void run(){runOnUiThread(new Runnable(){public void run(){dynoPin();}});}};   // 휠 다이노 tab's [기준으로] on the phone: sent to the car
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
-            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);ReportUi.url=getIntent().getStringExtra("formurl");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simretro"))SimCar.put("retro_style",getIntent().getIntExtra("simretro",0));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
+            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);SimCar.carArt=getIntent().getBooleanExtra("simcarart",false);ReportUi.url=getIntent().getStringExtra("formurl");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simretro"))SimCar.put("retro_style",getIntent().getIntExtra("simretro",0));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim)&&!"accoff".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();
@@ -468,14 +468,14 @@ public final class MainActivity extends Activity {
     /** One line from the head unit or a replay (record: keep it in the drive file). */
     synchronized void handle(String line,boolean record){
         long now=SystemClock.uptimeMillis();
-        if(record&&recorder.on())recorder.line(System.currentTimeMillis(),line);
+        if(record&&recorder.on()&&!line.startsWith("{\"artp\":"))recorder.line(System.currentTimeMillis(),line);   // not the car's album art parts (issue #11)
         if(record&&replayFile!=null)stopReplay();   // the car is here: a replay's key list would remap its values (review 2 보통 3)
         boolean state=frame.feed(line);
         if(!record&&Frame.liveOnly(frame.kind))state=false;   // a replay: what the car keeps or decides (its settings, curve, meter,
         // records, answers) is not this car now
         else switch(frame.kind){
             case Frame.LABELS:remote.labels(frame.labels());break;
-            case Frame.HELLO:RemoteState.torque(frame.torque);break;
+            case Frame.HELLO:RemoteState.torque(frame.torque);art.carSends("1".equals(frame.fields.get("artp")));break;   // the car sends its album art when asked
             case Frame.PONG:if(frame.pong>0)rtt=now-frame.pong;break;
             case Frame.CFG:{final Map<String,Object> v=frame.cfg;final boolean full=frame.cfgFull;
                 runOnUiThread(new Runnable(){public void run(){cfg.merge(v,full);if(!test)prefs.edit().putString("car_cfg",cfg.line()).apply();sound.carChanged();floatSet.carChanged();carSheet.carChanged();String th=Theme.current().id;applyCfg();
@@ -493,6 +493,7 @@ public final class MainActivity extends Activity {
                 if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
             case Frame.UP:carUp.line(frame);break;
             case Frame.MEDIA:art.line(frame.media);break;
+            case Frame.ARTP:art.carPart(frame.artp);break;   // the car's album art (issue #11)
             case Frame.NAVI:com.veloster.vehicle.PhonePage.nav(frame.navi);break;   // the HUD pages' guidance row
             case Frame.LOC:if(!test&&!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
             case Frame.TRIPS:if(DriveLog.live(record,test))carTrips(frame.trips);break;   // 주행 요약: the car's drives (ACC off), new ones kept

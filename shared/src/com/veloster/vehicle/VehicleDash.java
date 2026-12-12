@@ -1088,6 +1088,7 @@ public final class VehicleDash extends View implements Runnable {
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
         if(on)BtInstall.start(engineCtx);   // 폰으로 차 앱 업데이트: a result left by the last process, this APK's sha256
         if(ArtCache.shared==null)ArtCache.shared=new ArtCache(new java.io.File(engineCtx.getFilesDir(),"art"));   // album art by track
+        if(CarOutlet.artSource==null)CarOutlet.artSource=new CarOutlet.ArtSource(){public byte[] jpeg(String k){return ArtworkLoader.forPhone(engineCtx,k,mediaState.snapshot(SystemClock.elapsedRealtime()));}};   // the car's art to the phone (artreq, issue #11)
         inputLog(on);outlet(on);CarBtOut.set(on);cfgWatch(engineCtx,on&&(CarOutlet.open||CarOutlet.btOpen));
         if(on&&(CarOutlet.open||CarOutlet.btOpen))mediaReceiver.start(engineCtx);else if(!on)mediaStop();   // the phone's track line
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car

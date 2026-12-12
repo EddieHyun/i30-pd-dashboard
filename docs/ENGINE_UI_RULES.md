@@ -178,6 +178,7 @@
 | `NEWS seen <본 버전>, newest <맨 위 버전>, updated\|first install: N shown` | 업데이트 내역 판정(차: 정차 때 계기판 처음 열 때, 폰 앱 tag `SecondDisplay`: 시작) | 업데이트 뒤 한 번만 뜨는지 | 프로세스당 1번, 같은 버전 재설치·첫 설치는 0 shown |
 | `Media mode 0x..` | MediaReceiver | 소스 모드 값. 내 음악 값은 펌웨어에서 못 찾음 → 이름 붙은 첫 내 음악 방송 바로 앞의 모르는 값으로 학습 | 내 음악 켰을 때 값 기록 |
 | `Media art from the phone: N B, shown/kept` | VehicleDash engineMain | 폰이 찾아 보낸 앨범 아트(차 아트 캐시 artist+title, 300장·30 MB) | — |
+| `Media art for the phone: N B from kept/track/none in X ms` | car-outlet-art 스레드(CarOutlet.artSource → ArtworkLoader.forPhone) | 폰 artreq에 차 아트를 300 px JPEG로(캐시 → 지금 곡 바이트·URI), 조각 2 KB·150 ms 간격·조각마다 artack, 상태 줄 사이에만 | 폰 `ART from the car N B` |
 | `phone settings applied: [키들] [(no dashboard view)\|(app starts again)]` | RemoteEdits.Car.apply (engineMain) | 폰이 보낸 설정이 0 km/h에서 저장되고 플로팅·소리 값이 다시 읽힘. 플로팅 설정이면 다음 `FLOAT ... shape= n= size= ... scale=` 줄이 바뀜 | 폰에서 보낼 때마다 1번 |
 | `Media lyrics from the phone: N lines\|N plain lines\|none, shown/kept` | VehicleDash engineMain | 폰이 LRCLIB에서 찾아 보낸 시간 맞춘 가사(차는 곡 40개를 메모리에만). `none` = 폰이 찾아봤는데 없음(`{"cmd":"nolyr"}`) → 가사 칸에 흐린 "가사 없음 · LRCLIB"(12-11), 찾는 중·인터넷 없음은 아무것도 안 옴. `plain lines` = 길이 맞는 시간 가사가 없어 시간 없는 일반 가사(곡 길이에 고르게 펼침, 가사 칸 위·아래 탭으로 한 줄씩, 12-11 owner) | 가사 없는 곡마다 연결당 1번 |
 | `Media info from the phone: album true/false, year true/false, genre true/false, shown/kept` | VehicleDash engineMain | 폰이 iTunes 검색에서 받아 보낸 곡 정보(앨범·발매 연도·장르, 차는 곡 100개를 메모리에만). 순정 BT 앨범 이름이 있으면 그것이 먼저 | 곡 정보 없는 곡마다 연결당 1번 |
