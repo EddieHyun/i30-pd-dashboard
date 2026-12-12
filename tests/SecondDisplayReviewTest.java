@@ -46,6 +46,10 @@ public final class SecondDisplayReviewTest {
         int ins=ma.indexOf("    void install(File f){"),ie=ma.indexOf("    private void installPending(){");String in=ins>0&&ie>ins?ma.substring(ins,ie):"";
         check(in.indexOf("if(!front)return;")>0&&in.indexOf("canRequestPackageInstalls()")>in.indexOf("if(!front)return;")&&in.indexOf("ACTION_VIEW")>in.indexOf("canRequestPackageInstalls()")
             &&in.indexOf("prefs.edit().putString(\"upd_pending\"")<in.indexOf("if(!front)return;"),"install: pending first, then front, then 이 출처 허용, then the installer");
+        // owner 12-12 (as the phone installer 2026-12-12.2): not allowed yet, a short themed box names no setting (its name differs
+        // from phone to phone), then the settings screen; no toast, no 이 출처 허용
+        check(in.contains("canRequestPackageInstalls()){askAllow();return;}")&&ma.contains("dlg(\"설치 허용 필요\").setMessage(\"다음 화면에서 허용 켜기\\n돌아오면 이어서 설치\")")
+            &&ma.contains(".setPositiveButton(\"설정 열기\"")&&!ma.contains("이 출처 허용"),"install: 설치 허용 필요 box, no setting name");
         check(ma.contains("front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();")&&ma.contains("front=false;"),"onResume goes on with a waiting install");
         int pu=ma.indexOf("    void phoneUpdate(){"),pe=ma.indexOf("    private long updShownAt;");check(pu>0&&pe>pu&&!ma.substring(pu,pe).contains("dlg(")&&!ma.contains("updDlg"),"no dialog holds the download");
         check(ma.contains("if(link==lk&&lk.stalled(STALL_MS)){Log.i(TAG,\"write stalled \"+STALL_MS+\" ms, closing\");lk.close();return;}"),"a stalled write closes the link");
