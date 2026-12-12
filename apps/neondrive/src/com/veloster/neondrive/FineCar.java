@@ -20,14 +20,15 @@ import java.io.InputStreamReader;
  * 네온 드라이브's car at the phone's own pixels (owner 12-12: CarSprite's 3 px dots read blocky; a hand-drawn car did not
  * look like the i30). The 내 차 3D mesh (assets/car3d/i30n.bin, "hyundai i30 n" by amogusstrikesback2, CC BY 4.0) rendered
  * in Blender from the chase camera with pink and sky-blue rim lights (scripts/neon_car_render.py, neon_car_pack.py) for
- * each view angle 0, 4 .. 24 deg; the right-turn angles are those frames mirrored, the plate (not symmetric) is drawn on
- * top unmirrored. Per angle the assets hold the paint lit white, the rest of the car, and the tail, brake and turn lamps'
+ * each view angle -24, -20 .. 24 deg, both turns rendered (owner 12-12: mirrored frames turned the badges' letters round);
+ * the plate is drawn on top. Per angle the assets hold the paint lit white, the rest of the car, and the tail, brake and turn lamps'
  * light. Baked once per paint: the paint tinted with CarPaint plus the rest, and the road reflection. Shared by every
  * FineCar (the page and its preview thread); never recycled, a replaced bitmap is left to the GC. Only the phone sets one
  * (PhoneNeon); the car's dashboard keeps CarSprite.
  */
 public final class FineCar {
-    public static final int FRAMES = 7, STEP = 4;
+    /** Angles a side (0 .. 24 deg): FRAMES * 2 - 1 frames, -24 first. */
+    public static final int FRAMES = 7, STEP = 4, ALL = FRAMES * 2 - 1;
     /** The render's size on the road (owner 12-12: too big): 0.75 puts its 1.8 m inside the 3.6 m lane as the road's own
      *  projection draws it (RoadRenderer: F 1068 at the car's 15.3 m). The frames stay 3 px a logical px, so 4 at this size. */
     public static final float SCALE = 0.75f;
@@ -84,25 +85,13 @@ public final class FineCar {
 
     // ---------------------------------------------------------------- drawing (each frame)
     private int cur;
-    private boolean mir;
     /** Picks the frame for a view angle (deg; + = turning left, the left flank shows), like CarSprite.frameFor. */
     public void pick(float angle) {
-        int i = Math.round(Math.abs(angle) / STEP);
-        cur = Math.min(FRAMES - 1, i); mir = angle < 0 && cur > 0;
+        cur = Math.max(0, Math.min(ALL - 1, Math.round(angle / STEP) + FRAMES - 1));
     }
-    /** Point x of the picked frame (index LAMP_LX ...), mirrored for the right-turn angles (left and right swapped). */
-    public float x(int i) {
-        float[] a = at[cur];
-        if (!mir) return a[i];
-        int j = i == LAMP_LX ? LAMP_RX : i == LAMP_RX ? LAMP_LX : i == PIPE_LX ? PIPE_RX : i == PIPE_RX ? PIPE_LX : i;
-        return -a[j];
-    }
-    public float y(int i) {
-        float[] a = at[cur];
-        if (!mir) return a[i];
-        int j = i == LAMP_LY ? LAMP_RY : i == LAMP_RY ? LAMP_LY : i == PIPE_LY ? PIPE_RY : i == PIPE_RY ? PIPE_LY : i;
-        return a[j];
-    }
+    /** Point x, y of the picked frame (index LAMP_LX ...). */
+    public float x(int i) { return at[cur][i]; }
+    public float y(int i) { return at[cur][i]; }
     public float top() { return at[cur][BT]; }
     public float bottom() { return at[cur][BB]; }
 
@@ -135,23 +124,16 @@ public final class FineCar {
     public void drawReflection(Canvas c, Paint p, float ax, float gy, float alpha) {
         if (alpha <= 0.01f) return;
         float[] a = at[cur];
-        int save = c.save();
-        if (mir) c.scale(-1, 1, ax, 0);
         r.set(ax + a[BL], gy, ax + a[BR], gy + a[RFL_B]);
         p.setAlpha((int) (255 * alpha));
         c.drawBitmap(refl[cur], null, r, p);
-        c.restoreToCount(save);
     }
     private final Matrix m = new Matrix();
     private final float[] src = new float[8], dst = new float[8];
-    /** The plate (never mirrored) on the picked frame's plate face, fitted to its four corners. */
+    /** The plate on the picked frame's plate face, fitted to its four corners. */
     public void drawPlate(Canvas c, Paint p, float ax, float ay) {
         float[] a = at[cur];
-        for (int k = 0; k < 4; k++) {   // mirrored: x flipped, left and right corners swapped
-            int s = mir ? k ^ 1 : k;
-            dst[2 * k] = ax + (mir ? -a[PLATE + 2 * s] : a[PLATE + 2 * s]);
-            dst[2 * k + 1] = ay + a[PLATE + 2 * s + 1];
-        }
+        for (int k = 0; k < 8; k++) dst[k] = (k & 1) == 0 ? ax + a[PLATE + k] : ay + a[PLATE + k];
         int w = plate.getWidth(), h = plate.getHeight();
         src[0] = 0; src[1] = 0; src[2] = w; src[3] = 0; src[4] = 0; src[5] = h; src[6] = w; src[7] = h;
         m.setPolyToPoly(src, 0, dst, 0, 4);
@@ -160,12 +142,9 @@ public final class FineCar {
     }
     private void blit(Canvas c, Paint p, Bitmap b, int box, float ax, float ay, int alpha) {
         float[] a = at[cur];
-        int save = c.save();
-        if (mir) c.scale(-1, 1, ax, 0);
         r.set(ax + a[box], ay + a[box + 1], ax + a[box + 2], ay + a[box + 3]);
         p.setAlpha(alpha);
         c.drawBitmap(b, null, r, p);
-        c.restoreToCount(save);
     }
 
     // ---------------------------------------------------------------- loading and baking
@@ -179,23 +158,27 @@ public final class FineCar {
             return b;
         } finally { in.close(); }
     }
-    private static String name(int f, String layer) { return (f * STEP < 10 ? "0" : "") + f * STEP + "_" + layer + ".webp"; }
+    /** Frame f's file: 08_paint.webp turning left 8 deg, r08_paint.webp right (scripts/neon_car_pack.py). */
+    private static String name(int f, String layer) {
+        int a = (f - FRAMES + 1) * STEP;
+        return (a < 0 ? "r" : "") + (Math.abs(a) < 10 ? "0" : "") + Math.abs(a) + "_" + layer + ".webp";
+    }
 
     private static void loadShared() throws java.io.IOException {
-        float[][] at = new float[FRAMES][];
+        float[][] at = new float[ALL][];
         BufferedReader rd = new BufferedReader(new InputStreamReader(am.open(DIR + "car.txt"), "US-ASCII"));
         try {
-            for (int f = 0; f < FRAMES; f++) {
+            for (int k = 0; k < ALL; k++) {   // a line an angle, -24 first
                 String[] v = rd.readLine().trim().split(" ");
                 float[] a = new float[N];
                 for (int i = 0; i < N - 1; i++) a[i] = Float.parseFloat(v[i + 1]) * SCALE;
-                at[f] = a;
+                at[Integer.parseInt(v[0]) / STEP + FRAMES - 1] = a;
             }
         } finally { rd.close(); }
-        Bitmap[][] lamp = new Bitmap[FRAMES][3];
+        Bitmap[][] lamp = new Bitmap[ALL][3];
         String[] names = {"tail", "brake", "turn"};
-        Bitmap[] sheen = new Bitmap[FRAMES];
-        for (int f = 0; f < FRAMES; f++) {
+        Bitmap[] sheen = new Bitmap[ALL];
+        for (int f = 0; f < ALL; f++) {
             for (int l = 0; l < 3; l++) lamp[f][l] = png(name(f, names[l]));
             Bitmap m = png(name(f, "sheen"));
             sheen[f] = m.extractAlpha();   // ALPHA_8: drawn in the paint's colour
@@ -207,13 +190,13 @@ public final class FineCar {
     /** Per frame: the paint tinted (its lighting kept), the rest added over it (their edges share the coverage), and the
      *  reflection, the lower 45 % upside down at half size fading out. */
     private static void bakeBodies(int paint) throws java.io.IOException {
-        Bitmap[] body = new Bitmap[FRAMES], refl = new Bitmap[FRAMES];
+        Bitmap[] body = new Bitmap[ALL], refl = new Bitmap[ALL];
         Paint tint = new Paint(Paint.FILTER_BITMAP_FLAG), filter = new Paint(Paint.FILTER_BITMAP_FLAG), add = new Paint();
         int mul = 0;   // CarRenderer.setPaint's swatch x 0.82, so the lights do not wash it out
         for (int sh = 0; sh <= 16; sh += 8) mul |= Math.round(((paint >> sh) & 255) * 0.82f) << sh;
         tint.setColorFilter(new LightingColorFilter(mul, 0));
         add.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
-        for (int f = 0; f < FRAMES; f++) {
+        for (int f = 0; f < ALL; f++) {
             Bitmap pt = png(name(f, "paint")), rest = png(name(f, "rest"));
             int w = pt.getWidth(), h = pt.getHeight();
             Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);

@@ -30,7 +30,12 @@ CAR3D = os.path.join(ROOT, 'apps', 'dashboard', 'assets', 'car3d')
 DIST, CAMH, F, RES = 6.4, 1.95, 620.0, 3.0
 # The render: logical px wide / high; the anchor (the ground under the rear axle) at (W/2, ANCHOR_Y).
 LW, LH, ANCHOR_Y = 400, 230, 186
-STEP, FRAMES = 4, 7
+STEP, FRAMES = 4, 7   # angles 0, 4 .. 24 (the left flank shows) and -4 .. -24 (the right): frames -6 .. 6
+
+
+def tag(a):
+    """File name of an angle: 04 left, r04 right (rendered, not mirrored: the badges read right)."""
+    return '%02d' % a if a >= 0 else 'r%02d' % -a
 TAIL, STOP, TURN_L, TURN_R, PAINT = 3, 4, 5, 6, 8
 
 
@@ -282,7 +287,7 @@ def main():
     argv = sys.argv[sys.argv.index('--') + 1:]
     out = argv[0]
     samples = int(argv[argv.index('--samples') + 1]) if '--samples' in argv else 64
-    frames = [int(x) for x in argv[argv.index('--frames') + 1].split(',')] if '--frames' in argv else list(range(FRAMES))
+    frames = [int(x) for x in argv[argv.index('--frames') + 1].split(',')] if '--frames' in argv else list(range(-(FRAMES - 1), FRAMES))
     only = argv[argv.index('--passes') + 1].split(',') if '--passes' in argv else list(PASSES)
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -329,10 +334,10 @@ def main():
         for name, on in PASSES.items():
             if name not in only: continue
             set_pass(mats, **on)
-            sc.render.filepath = os.path.join(out, '%02d_%s.png' % (f * STEP, name))
+            sc.render.filepath = os.path.join(out, '%s_%s.png' % (tag(f * STEP), name))
             bpy.ops.render.render(write_still=True)
             print('rendered', f * STEP, name, flush=True)
-    with open(os.path.join(out, 'points.json' if len(frames) == FRAMES else 'points_%s.json' % '_'.join(map(str, frames))), 'w') as fp:
+    with open(os.path.join(out, 'points.json' if len(frames) == 2 * FRAMES - 1 else 'points_%s.json' % '_'.join(map(str, frames))), 'w') as fp:
         json.dump(meta, fp, indent=1)
 
 
