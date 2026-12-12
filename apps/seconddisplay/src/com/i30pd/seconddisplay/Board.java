@@ -300,10 +300,10 @@ final class Board extends View {
     private android.graphics.Bitmap neonThumb(final int bw,final int bh,final long now,final String title,final String artist,final float progress,final android.graphics.Bitmap art){
         final int key=(thumbGen*31+bw)*31+bh;android.graphics.Bitmap b=neonPic;
         if(b!=null&&neonPicKey==key){neonPic=null;return b;}
-        if(!neonBusy){neonBusy=true;final Telemetry t=model();final boolean h24=!a.cfg.clock12;
+        if(!neonBusy){neonBusy=true;final Telemetry t=model();
             new Thread("neon preview"){public void run(){
                 final android.graphics.Bitmap o=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);
-                try{new com.veloster.neondrive.PhoneNeon().draw(new Canvas(o),bw,bh,t,now,h24,title,artist,progress,art);}
+                try{new com.veloster.neondrive.PhoneNeon().draw(new Canvas(o),bw,bh,t,now,title,artist,progress,art);}
                 catch(RuntimeException e){android.util.Log.w(MainActivity.TAG,"neon preview",e);}   // kept as far as it drew
                 post(new Runnable(){public void run(){neonPic=o;neonPicKey=key;neonBusy=false;neonWait=null;invalidate();}});}}.start();}
         throw new NotYet();
@@ -448,7 +448,7 @@ final class Board extends View {
         if(s==ClusterPicker.NEON_DRIVE){boolean on=t!=null&&t.title.length()>0;
             if(thumbK<1){c.drawBitmap(neonThumb(bw,bh,now,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null),0,0,null);return;}
             if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();
-            neon.draw(c,bw,bh,model(),now,!a.cfg.clock12,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null);return;}
+            neon.draw(c,bw,bh,model(),now,on?t.title:"",on?t.artist:"",on&&t.hasProgress()?t.progress():-1f,on?m.art:null);return;}
         PitRenderer r=renderer(s);r.setArtwork(t!=null&&t.title.length()>0?m.art:null);
         r.draw(c,bw,bh,s==ClusterPicker.F1,model(),now,a.cfg.shiftTarget,false,t);
     }
@@ -542,7 +542,6 @@ final class Board extends View {
         if(pg.screen==com.veloster.vehicle.PhonePage.REPORT){a.reportIn(report);com.veloster.vehicle.ReportPage.draw(c,w,h,report);return;}
         com.veloster.vehicle.PhonePage.shiftTarget=a.cfg.shiftTarget;
         {Object k=a.cfg.car.get("speed_chime_kmh");com.veloster.vehicle.PhonePage.overKmh=k instanceof Number?((Number)k).intValue():0;}   // HUD: red over the car's 속도 차임
-        com.veloster.vehicle.PhonePage.clock12=a.cfg.clock12;
         if(pg.screen==com.veloster.vehicle.PhonePage.TELEMETRY){if(fakeVals!=null)tele.n=0;else a.trail.copy(tele);}   // a preview without the car: no graph
         com.veloster.vehicle.PhonePage.trail=tele;
         com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,h,q,model(),prof,now);

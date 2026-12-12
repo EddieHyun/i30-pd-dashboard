@@ -278,7 +278,7 @@ final class EcoCluster extends ClusterKit {
             bottle(c,bigPath,83+(shelfX(n)-83)*e,272+(shelfY(n)-272)*e,60,112,1+(17/60f-1)*e,1+(36/112f-1)*e,1,AMB,true);}
         if(done>8)bold(c,"+"+(done-8),222,164,15,MUT,Paint.Align.RIGHT);
         bold(c,t("페트병 2 L"),222,86,16,MUT,Paint.Align.RIGHT);
-        text(c,done+t("개"),222,116,30,FG,Paint.Align.RIGHT,numFace());
+        text(c,done+t("개 (가득 찬 병)"),222,116,30,FG,Paint.Align.RIGHT,numFace());
         bold(c,"+ "+Math.round(frac()*100)+" %",222,138,16,AMB,Paint.Align.RIGHT);
     }
     private Bitmap shelfBmp;private int shelfFor=-1;private static final int SHELF_X=134,SHELF_Y=154,SHELF_W=100,SHELF_H=124;

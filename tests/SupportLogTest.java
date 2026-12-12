@@ -17,6 +17,12 @@ public final class SupportLogTest {
         check(line.equals("계기판 test-1205-b65bd0ab (test) · 내 앱 1.42 · 바꾼 순정 설정 2개 · USB 디버깅 ON"),line);
         line=SupportLog.status(null,"1.42",-1,"");
         check(line.equals("계기판 알 수 없음 · 내 앱 1.42 · 바꾼 순정 설정 알 수 없음 · USB 디버깅 알 수 없음"),line);
+        UiText.configure("en","ko");   // 개 is a count's unit, none in English (12-12 car: "Changed factory settings 2 full")
+        line=SupportLog.status("test-1205-b65bd0ab","1.42",2,"mtp,adb");
+        check(line.endsWith(" · Changed factory settings 2 · USB debugging ON"),line);
+        check((2+UiText.t("개 (가득 찬 병)")).equals("2 full"),"eco bottles keep full");
+        UiText.configure("ko","ko");
+        check((2+UiText.t("개 (가득 찬 병)")).equals("2개"),"eco bottles ko");
         String name=SupportLog.fileName(new java.util.Date(0));
         check(name.matches("i30-log-19700101-\\d{6}\\.txt")&&!name.contains(":"),"FAT32 name: "+name);
         // pid filter (threadtime) and our package mentioned by another process
