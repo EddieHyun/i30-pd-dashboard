@@ -14,11 +14,11 @@
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
 [car v1.34.0] 2026-12-12
-음악 화면: 흐린 앨범 아트 배경 · 줄 단위 가사 · 가사 없음 표시 | Music: blurred art backdrop, line lyrics, no-lyrics note
-폰으로 앨범 아트 · 재생 시간을 바로 보냄 | Album art and play time sent to the phone at once
+음악 화면: 흐린 아트 배경 · 줄 단위 가사 · 가사 없음 | Music: blurred art backdrop, line lyrics, no-lyrics note
+음악 화면 아래 칸: 부스트 · 유온 · 냉각수 · 흡기 | Music screen bottom: boost, oil, coolant, intake
+폰으로 앨범 아트 · 재생 시간 · 오류 기록 | Album art, play time and crash records to the phone
 내비 패치 v2: 안내 카드 차선 · 제한속도 · 카메라 (원작) | Navi patch v2: lanes, limits, cameras on the card (upstream)
-설정 묶음 정리 · 야간 시계 12시간 · 진단 탭 · 영어 표기 | Settings regrouped, Night 12-hour, Diagnostics, English
-시동 껐다 켤 때 OBD 멈춤 대책 · 오류 기록을 폰으로 | OBD quick-restart fix, crash records to the phone
+설정 묶음 정리 · 야간 12시간 · 진단 탭 · OBD 재시동 대책 | Settings, Night 12-hour, Diagnostics, OBD restart fix
 
 [car v1.33.0] 2026-12-11
 새 화면 36 파워트레인: 부스트 · 변속기 · 단별 RPM | New screen 36 Powertrain: boost, gearbox, rpm per gear
@@ -45,8 +45,8 @@ DCT 대기 단 · 구동 클러치 강조 · 플로팅 변속 칸 | DCT ready ge
 상단 바 탭 겹침 고침 · 내비 패치 안내 · 앱 정보 | Header tab overlap fixed, navi patch guide, About
 
 [phone 1.11] 2026-12-12
-세로 전용 배치: RPM · 출력·토크 · 8비트 · 네온 등 | Portrait layouts: RPM, Power · Torque, 8-bit, Neon and more
-음악 화면: 흐린 아트 배경 · 줄 단위 가사 · 가사 없음 | Music: blurred art backdrop, line lyrics, no-lyrics note
+세로 전용 배치: RPM · 출력·토크 · 음악 · 8비트 · 네온 등 | Portrait layouts: RPM, Power · Torque, Music, 8-bit and more
+음악: 흐린 아트 배경 · 줄 단위 가사 · 가사 없음 · 아래 칸 값 | Music: backdrop, line lyrics, no-lyrics note, more values
 앨범 아트를 차에서 받음 · 재생 시간 바로 맞춤 | Album art from the car, play time in step at once
 문제 신고에 차 오류 기록 · 보낸 뒤 삭제 | Car crash records in reports, cleared once sent
 기록 손실 줄임 · 다크 모드 전환 때 연결 유지 | Less recording loss, link kept on a dark mode switch
