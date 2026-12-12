@@ -318,6 +318,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.03] 2026-12-12
+세로 화면 새 배치: 주인공 게이지를 위에 크게 | Portrait layouts: the main gauge on top, large
+RPM · 출력·토크 · 아날로그 등 21개 화면 | RPM, Power · Torque, Analog and 18 more
+가로를 줄인 띠 + 아래 값 목록 대신 화면 자체 조각 | Own pieces, not a shrunk strip over a value list
+16:9 ~ 20:9 폰 높이에 맞는 배치를 자동 선택 | Placement picked for 16:9 to 20:9 phones
+
 [phone 1.02] 2026-12-12
 음악 화면: 흐린 앨범 아트 배경 · 앨범 색 덩어리 흐름 | Music: blurred album art backdrop, drifting colour
 지금 가사 줄이 노래 따라 차오름 · 다음 줄 더 많이 | Lyric line fills as sung, more lines ahead
