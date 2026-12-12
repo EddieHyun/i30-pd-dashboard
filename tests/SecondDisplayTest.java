@@ -246,7 +246,7 @@ public final class SecondDisplayTest {
                     l=Math.min(l,o[4]);r=Math.max(r,o[4]+o[6]);t=Math.min(t,o[5]);bt=Math.max(bt,o[5]+o[7]);
                     for(int j=0;j<i;j++){float[] q=ps.get(j);if(q[8]==0)continue;check(!(o[4]+.5f<q[4]+q[6]&&q[4]+.5f<o[4]+o[6]&&o[5]+.5f<q[5]+q[7]&&q[5]+.5f<o[5]+o[7]),at+": pieces "+i+","+j+" overlap");}}
                 if(pg.rows!=null&&(wh[1]>wh[0])==port)check(l<1&&r>wh[0]-1&&t<1&&bt>wh[1]-1,at+": edge to edge "+l+" "+r+" "+t+" "+bt);}}
-        check(n==10&&Pages.rowsFor(4,true)==null&&Pages.rowsFor(4,false)==null,"전체 조망 · F1 · 레이스 · 클래식 · 택시 placed both ways; others whole");
+        check(n==10&&Pages.rowsFor(14,true)==null&&Pages.rowsFor(14,false)==null,"전체 조망 · F1 · 레이스 · 클래식 · 택시 placed both ways; others whole");
         { // 세로 전용 배치 (owner 12-12): each designed screen on 16:9 to 20:9 phones under the 상단바: its own pieces, uniform, inside, apart,
           // the main gauge (the first row) as wide as the phone or nearly, side bands and gaps small; none on a landscape phone
           int d=0;float[][] phones={{1080,1794},{1080,2034},{1080,2214},{1080,2274},{720,1152},{1440,3016}};
