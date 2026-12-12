@@ -292,6 +292,7 @@ final class PixelCluster extends ClusterKit {
         }
         else{scroll+=vk*dt*1.4f;sideScene(c,vk,brake,left,boost,rpm);}
         hud(c,g,rpm,boost,v);
+        if(phone&&extB>=40)stats(c);
         musicNotes(c,vk);
         if(musicPanel())drawMusic(c);
     }
@@ -710,6 +711,22 @@ final class PixelCluster extends ClusterKit {
             sh(c,msg!=null?msg:mode==SPORT?"BATTLE MODE... PUSH IT!":mode==ECO?"ECO RUN... EASY ON THE GAS":"CRUISING...",46,446,17,W);if(blink(now,600))sh(c,"v",752,448,15,Y);
         }
     }
+    /** The phone held upright: the scene's widening below holds a status window, the message box's black and white frames,
+     *  two columns of values (label white, value yellow as the HUD's score), as many rows as fit. */
+    private static final String[] ST_NAME={"OIL","COOLANT","INTAKE","OUTSIDE","BATTERY","FUEL","LOAD","PEDAL","BRAKE","ECONOMY","POWER","LAT G"},
+        ST_FMT={"%.0f","%.0f","%.0f","%.0f","%.1f","%.0f","%.0f","%.0f","%.1f","%.1f","%.0f","%+.2f"},
+        ST_UNIT={"C","C","C","C","V","%","%","%","BAR","KM/L","PS","G"};
+    private static final int[] ST_SIG={1,2,Telemetry.INTAKE,Telemetry.AMBIENT,Telemetry.BAT_VOLTAGE,Telemetry.FUEL_LEVEL,Telemetry.ENGINE_LOAD,9,10,Telemetry.AVG_FUEL,Telemetry.POWER,11};
+    private void stats(Canvas c){
+        float l=-extL*4+16,r=800+extR*4-16,t=488,b=480+extB*4-16,cw=(r-l-12)/2;
+        int rows=Math.max(1,Math.min(ST_SIG.length/2,(int)((b-t)/150))),i=0;float chh=(b-t-12*(rows-1))/rows;
+        for(int row=0;row<rows;row++)for(int col=0;col<2;col++,i++){
+            float x=l+col*(cw+12),y=t+row*(chh+12),vv=v(ST_SIG[i]);
+            fill(c,x,y,x+cw,y+chh,0xff000000);outline(c,x+4,y+4,x+cw-4,y+chh-4,0,4,W);outline(c,x+11,y+11,x+cw-11,y+chh-11,0,2,W);
+            sh(c,ST_NAME[i],x+24,y+40,13,W);
+            String val=Float.isNaN(vv)?"---":Fmt.f(ST_FMT[i],vv);float uw=fontWidth(ST_UNIT[i],13);
+            sh(c,ST_UNIT[i],x+cw-24,y+chh-24,13,W,Paint.Align.RIGHT);sh(c,val,x+cw-32-uw,y+chh-24,chh>=130?68:34,Y,Paint.Align.RIGHT);}
+    }
     /** The game's HUD: hearts and distance, best, the wheel (a lit block, yellow past 90 deg where it stops), speed, and the
      *  banner: the countdown, GO!, CRASH!, GAME OVER. */
     private void gameHud(Canvas c){
@@ -797,7 +814,7 @@ final class PixelCluster extends ClusterKit {
     }
     /** Font pixel size for a text size: 2 for HUD labels (14 px caps), 4 for the big numbers; never 1, 3 or 5, so every
      * HUD pixel is half or all of a scene pixel. */
-    private static int fontPx(float size){return size>=26?4:2;}
+    private static int fontPx(float size){return size>=60?8:size>=26?4:2;}   // 8: the phone's status window values (stats)
     private static float fontWidth(String s,float size){int k=fontPx(size);return s.length()*6*k-k;}
     /** Glyph of a character: lower case shown as capitals except s, v (the ▼ prompt) and x; anything else as '-'. */
     static int glyph(char ch){int g=FONT_CHARS.indexOf(ch);if(g<0)g=FONT_CHARS.indexOf(Character.toUpperCase(ch));return g<0?FONT_CHARS.indexOf('-'):g;}

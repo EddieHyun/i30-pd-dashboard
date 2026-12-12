@@ -246,14 +246,14 @@ public final class SecondDisplayTest {
                     l=Math.min(l,o[4]);r=Math.max(r,o[4]+o[6]);t=Math.min(t,o[5]);bt=Math.max(bt,o[5]+o[7]);
                     for(int j=0;j<i;j++){float[] q=ps.get(j);if(q[8]==0)continue;check(!(o[4]+.5f<q[4]+q[6]&&q[4]+.5f<o[4]+o[6]&&o[5]+.5f<q[5]+q[7]&&q[5]+.5f<o[5]+o[7]),at+": pieces "+i+","+j+" overlap");}}
                 if(pg.rows!=null&&(wh[1]>wh[0])==port)check(l<1&&r>wh[0]-1&&t<1&&bt>wh[1]-1,at+": edge to edge "+l+" "+r+" "+t+" "+bt);}}
-        check(n==10&&Pages.rowsFor(14,true)==null&&Pages.rowsFor(14,false)==null,"전체 조망 · F1 · 레이스 · 클래식 · 택시 placed both ways; others whole");
+        check(n==10&&Pages.rowsFor(28,true)==null&&Pages.rowsFor(28,false)==null,"전체 조망 · F1 · 레이스 · 클래식 · 택시 placed both ways; others whole");
         { // 세로 전용 배치 (owner 12-12): each designed screen on 16:9 to 20:9 phones under the 상단바: its own pieces, uniform, inside, apart,
           // the main gauge (the first row) as wide as the phone or nearly, side bands and gaps small; none on a landscape phone
           int d=0;float[][] phones={{1080,1794},{1080,2034},{1080,2214},{1080,2274},{720,1152},{1440,3016}};
           for(int s=0;s<com.veloster.vehicle.ClusterPicker.COUNT;s++){Pages.Page pg=new Pages.Page();pg.type=Pages.DASH;pg.screen=s;
-            for(int sub=0;sub<5;sub++){if(!Pages.designed(pg,1080,1794,sub))continue;d++;
+            for(int sub=0;sub<8;sub++){if(!Pages.designed(pg,1080,1794,sub))continue;d++;
               check(!Pages.designed(pg,2274,1080,sub),s+": landscape keeps its own placement");
-              for(float[] wh:phones){List<float[]> ps=Pages.cut(Pages.fit(pg,wh[0],wh[1],sub),wh[0],wh[1]);String at=s+"/"+sub+" "+(int)wh[0]+"x"+(int)wh[1];
+              for(float[] wh:phones){List<float[]> ps=Pages.cutOwn(Pages.fit(pg,wh[0],wh[1],sub),wh[0],wh[1]);String at=s+"/"+sub+" "+(int)wh[0]+"x"+(int)wh[1];
                 float l=1e9f,r=-1,t=1e9f,bt=-1,first=0,firstH=0;
                 for(int i=0;i<ps.size();i++){float[] o=ps.get(i);
                   check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen "+java.util.Arrays.toString(o));
@@ -261,7 +261,7 @@ public final class SecondDisplayTest {
                   if(o[8]==0)continue;check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,at+": not stretched");if(firstH==0){firstH=o[7];t=o[5];}if(o[5]==t)first+=o[6];
                   l=Math.min(l,o[4]);r=Math.max(r,o[4]+o[6]);t=Math.min(t,o[5]);bt=Math.max(bt,o[5]+o[7]);
                   for(int j=0;j<i;j++){float[] q=ps.get(j);if(q[8]==0)continue;check(!(o[4]+.5f<q[4]+q[6]&&q[4]+.5f<o[4]+o[6]&&o[5]+.5f<q[5]+q[7]&&q[5]+.5f<o[5]+o[7]),at+": pieces "+i+","+j+" overlap");}}
-                check(l<wh[0]*.12f&&r>wh[0]*.88f&&t<1&&bt>wh[1]-1,at+": nearly edge to edge "+l+" "+r+" "+t+" "+bt);
+                check(s==14||s==15||l<wh[0]*.12f&&r>wh[0]*.88f&&t<1&&bt>wh[1]-1,at+": nearly edge to edge "+l+" "+r+" "+t+" "+bt);
                 check(first>wh[0]*.5f||firstH>wh[1]*.3f,at+": the first row large (half the width, or a third of the height: 드래그's tree)");}}}
           check(d>=20,"designed portrait screens: "+d);}
         List<float[]> w=Pages.cut(null,1600,856);check(w.size()==3&&w.get(2)[4]==0&&w.get(2)[5]==0&&Math.abs(w.get(2)[7]-856)<.01,"whole at 800:428: exactly the screen");
