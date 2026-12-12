@@ -178,7 +178,7 @@ final class Board extends View {
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
         int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)||com.veloster.vehicle.GearRpm.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)|(listOpen&&thumbWant!=null&&!touching?512:0)|(!listOpen&&replayBar.busy(now)?1024:0)
             |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.NEON_DRIVE&&a.fresh()?256:0)
-            |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.MUSIC&&musicMoving()?2048:0);   // 네온 드라이브: the road and the scenery move on their own; 음악: only its crossfade, sliding title and shift flash (owner 12-12: it drew every vsync while a track played)
+            |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.MUSIC&&musicMoving()?2048:0);   // 네온 드라이브: the road and the scenery move on their own; 음악: only its crossfade and sliding title (owner 12-12: it drew every vsync while a track played)
         if(listOpen&&!editing)why&=~(1|2|16|256);   // ☷ covers the page: a car line no longer redraws page and list (12 a second), the list's own changes do
         frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll+" draw avg "+(frames>0?drawNs/frames/1000/1000f:0)+" max "+drawMax/1000/1000f+" ms");frames=0;whyAll=0;frameAt=now;drawNs=0;drawMax=0;}
         return why!=0;
