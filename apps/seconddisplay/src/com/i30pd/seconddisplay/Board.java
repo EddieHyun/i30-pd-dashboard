@@ -61,7 +61,7 @@ final class Board extends View {
     private final long[] gt=new long[Trace.N];private final float[] gv=new float[Trace.N];
 
     Board(MainActivity a){
-        super(a);this.a=a;replayBar=new ReplayBar(a);dp=getResources().getDisplayMetrics().density;listFling=new android.widget.OverScroller(a);setBackgroundColor(0xff000000);
+        super(a);this.a=a;replayBar=new ReplayBar(a);dp=getResources().getDisplayMetrics().density;listFling=new android.widget.OverScroller(a);setBackgroundColor(0xff000000);com.veloster.neondrive.FineCar.assets(a.getAssets());
         gestures=new GestureDetector(a,new GestureDetector.SimpleOnGestureListener(){
             @Override public boolean onDown(MotionEvent e){listFling.forceFinished(true);return true;}
             @Override public boolean onFling(MotionEvent e1,MotionEvent e2,float vx,float vy){
@@ -342,7 +342,7 @@ final class Board extends View {
     }
 
     // ---- 계기판: the car's screen drawn by its own code (PitRenderer) once into a bitmap, its pieces placed to fill the phone ----
-    private android.graphics.Bitmap cutBmp;private android.graphics.Picture pic=new android.graphics.Picture();private final android.graphics.Picture thumbPic=new android.graphics.Picture();
+    private android.graphics.Bitmap cutBmp;private android.graphics.Picture pic=new android.graphics.Picture(),hudPic=new android.graphics.Picture();private boolean neonSplit;private final android.graphics.Picture thumbPic=new android.graphics.Picture();
     /** A preview being made: its px per screen px (makeThumb), else 1. The car's screen is recorded at that size. */
     private float thumbK=1;
     private final android.graphics.Rect clipTmp=new android.graphics.Rect();private boolean recDirty=true;private int recKey,recLines;private long recAt;private final Paint cutPaint=new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -370,8 +370,11 @@ final class Board extends View {
             if(nd||pg.screen==ClusterPicker.MUSIC&&musicMoving()||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 네온 드라이브: the road moves every frame
                 Canvas pc=pic.beginRecording(bw,bh);
                 com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);   // RPM 세로: the dial without its four arc cells (they are cards below)
+                neonSplit=nd&&own&&thumbK>=1;   // 네온 세로: the HUD bands from their own recording, not the road behind them (owner 12-12)
+                if(neonSplit){if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();neon.split(true);}
                 try{screen(pc,pg.screen,bw,bh,now);}
                 finally{com.veloster.vehicle.PitRenderer.tachoBare(false);pic.endRecording();}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
+                if(neonSplit){Canvas hc=hudPic.beginRecording(bw,bh);try{neon.drawHud(hc,bw,bh);}finally{hudPic.endRecording();neon.split(false);}}
                 recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
             if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
             float[][] rd=own?Pages.rounds(pg.screen,sub):null;
@@ -379,7 +382,8 @@ final class Board extends View {
                 if(o[8]==0&&rd==null)for(int j=i+1;j<ps.size();j++){float[] q=ps.get(j);   // a fill under later pieces: only where they leave it (the GPU filled the screen ~3x over); round dials: under all, their corners show it
                     if(android.os.Build.VERSION.SDK_INT>=26)c.clipOutRect(q[4],q[5],q[4]+q[6],q[5]+q[7]);else c.clipRect(q[4],q[5],q[4]+q[6],q[5]+q[7],android.graphics.Region.Op.DIFFERENCE);}
                 if(c.getClipBounds(clipTmp)){c.translate(o[4],o[5]);
-                c.scale(o[6]/(o[2]*k),o[7]/(o[3]*k));c.translate(-o[0]*k,-o[1]*k);c.drawPicture(pic);}c.restore();}
+                boolean band=neonSplit&&(o[8]==0||o[3]<200);if(band)c.drawColor(0xff0b0517);   // the HUD bands and the gaps' fill: a plain dark ground, the scene is the tall piece
+                if(!(neonSplit&&o[8]==0)){c.scale(o[6]/(o[2]*k),o[7]/(o[3]*k));c.translate(-o[0]*k,-o[1]*k);c.drawPicture(band?hudPic:pic);}}c.restore();}
         }else{
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
         com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);

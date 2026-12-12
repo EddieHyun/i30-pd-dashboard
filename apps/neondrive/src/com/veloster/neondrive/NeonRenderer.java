@@ -242,13 +242,14 @@ public final class NeonRenderer {
     public void draw(Canvas c, int width, int height, DriveModel.State s) {
         float scale = Math.min(width / W, height / H);
         if (scale != baked) bake(scale);
-        c.drawColor(0xff05010d);
+        if (sceneLayer) c.drawColor(0xff05010d);
         int save = c.save();
         viewScale = scale; viewOffX = (width - W * scale) / 2; viewOffY = (height - H * scale) / 2;
         c.translate(viewOffX, viewOffY);
         c.scale(scale, scale);
         c.clipRect(0, 0, W, H);
         float t = s.now / 1000f;
+        if (sceneLayer) {
         road.setCurvature(s.bend * DriveModel.CURVE_MAX);
         int tint = look.colour(ModeLook.TINT), hot = look.colour(ModeLook.HOT);
         road.setTint(tint, look.value(ModeLook.ROAD));
@@ -297,10 +298,13 @@ public final class NeonRenderer {
         drawModeOver(c, s, t, hot);
         c.restoreToCount(scene);
         drawModeBanner(c, s.now, tint, hot);
+        }
+        if (hudLayer) {
         if (hud) { drawHud(c, s); if (tripOn) drawTripBar(c, s); }
         if (clockOn) drawClock(c);
         if (!clockOn && !hud) drawModeLabel(c, s, 24);
         drawUi(c);
+        }
         c.restoreToCount(save);
     }
 
@@ -483,6 +487,11 @@ public final class NeonRenderer {
         carSheet.setPixels(sprite.pixels, 0, sprite.sheetW(), 0, 0, sprite.sheetW(), sprite.sheetH());
     }
     /** The phone's fine car (null: the sprite, the dashboard's). */
+    private boolean sceneLayer = true, hudLayer = true;
+    /** What draw draws: the scene (sky, road, car), the HUD (speed, gear, clock, trip, track), or both (the default). The
+     *  phone's portrait 네온 shows the HUD in its own bands under and over the scene (owner 12-12: the road showed again
+     *  behind the speed band); the scene's model and theme step with the scene only. */
+    public void layers(boolean scene, boolean hud) { sceneLayer = scene; hudLayer = hud; }
     public void setFineCar(FineCar f) { fine = f; }
     // Turning left swings the nose left, so the car's LEFT flank faces the camera (positive angles); yaw is +right.
 
@@ -548,32 +557,58 @@ public final class NeonRenderer {
         FineCar fc = fine;
         fc.pick(angle);
         float shake = idleMotion && s.stoppedFor > 0.3f && !s.parked ? (((int) (t * 18)) & 1) : 0;
-        float ay = CAR_Y + s.pitch * 3f + s.bob + shake, carW = FineCar.SHADOW_W;
+        float k = FineCar.SCALE, ay = CAR_Y + (s.pitch * 3f + s.bob) * k + shake, carW = FineCar.SHADOW_W;
         fc.drawReflection(c, finePaint, cx, CAR_Y, 0.14f + 0.12f * night);
         p.setStyle(Paint.Style.FILL);
         p.setColor(0x99000000);
-        r.set(cx - carW * 0.46f, CAR_Y - 12, cx + carW * 0.46f, CAR_Y + 10);
+        r.set(cx - carW * 0.46f, CAR_Y - 12 * k, cx + carW * 0.46f, CAR_Y + 10 * k);
         c.drawOval(r, p);
-        glow(c, glowRed, cx, CAR_Y + 10, carW * 1.5f, 50, (s.lamps ? 0.14f * (0.3f + 0.7f * night) : 0f) + 0.55f * s.brake);
+        glow(c, glowRed, cx, CAR_Y + 10 * k, carW * 1.5f, 50 * k, (s.lamps ? 0.14f * (0.3f + 0.7f * night) : 0f) + 0.55f * s.brake);
         float lx = cx + fc.x(FineCar.LAMP_LX), ly = ay + fc.y(FineCar.LAMP_LY), rx = cx + fc.x(FineCar.LAMP_RX), ry = ay + fc.y(FineCar.LAMP_RY);
-        if (s.left) glow(c, glowAmber, lx - 20, CAR_Y + 4, 230, 62, 0.75f);
-        if (s.right) glow(c, glowAmber, rx + 20, CAR_Y + 4, 230, 62, 0.75f);
+        if (s.left) glow(c, glowAmber, lx - 20 * k, CAR_Y + 4 * k, 230 * k, 62 * k, 0.75f);
+        if (s.right) glow(c, glowAmber, rx + 20 * k, CAR_Y + 4 * k, 230 * k, 62 * k, 0.75f);
         fc.drawBody(c, finePaint, cx, ay);
+        drawSheen(c, s, fc, cx, ay);
         fc.drawPlate(c, finePaint, cx, ay);
-        // Tail lamps on with the real switch (the spoiler stop lamp only with the brake), brake over them, turn amber.
-        if (s.lamps && s.brake < 0.98f) fc.drawLamps(c, finePaint, cx, ay, 0xd8142e, 1f, 0);
-        if (s.brake > 0.01f) { fc.drawLamps(c, finePaint, cx, ay, 0xff2236, s.brake, 1); fc.drawLamps(c, finePaint, cx, ay, 0xffb4b4, 0.45f * s.brake, 1); }
-        if (s.left) fc.drawLamps(c, finePaint, cx, ay, 0xffb21a, 1f, 2);
-        if (s.right) fc.drawLamps(c, finePaint, cx, ay, 0xffb21a, 1f, 3);
+        // Tail lamps on with the real switch, brake over them (with the high-mount stop lamp), turn amber: the render's light.
+        if (s.lamps && s.brake < 0.98f) fc.drawLight(c, finePaint, cx, ay, FineCar.TAIL, 1f, 0);
+        fc.drawLight(c, finePaint, cx, ay, FineCar.BRAKE, s.brake, 0);
+        if (s.left) fc.drawLight(c, finePaint, cx, ay, FineCar.TURN, 1f, 2);
+        if (s.right) fc.drawLight(c, finePaint, cx, ay, FineCar.TURN, 1f, 3);
         float glowA = ((s.lamps ? 0.75f * (0.4f + 0.6f * night) : 0f) + 0.85f * s.brake) * (0.45f + 0.55f * s.brake);
-        glow(c, glowRed, lx, ly, 120 + 60 * s.brake, 56 + 26 * s.brake, glowA);
-        glow(c, glowRed, rx, ry, 120 + 60 * s.brake, 56 + 26 * s.brake, glowA);
-        if (s.brake > 0.02f) glow(c, glowRed, cx + fc.x(FineCar.STOP_X), ay + fc.y(FineCar.STOP_Y), 90, 26, s.brake);
-        if (s.left) { glow(c, glowAmber, lx, ly, 150, 96, 0.85f); glow(c, glowWhite, lx, ly, 22, 12, 0.8f); }
-        if (s.right) { glow(c, glowAmber, rx, ry, 150, 96, 0.85f); glow(c, glowWhite, rx, ry, 22, 12, 0.8f); }
+        glow(c, glowRed, lx, ly, (120 + 60 * s.brake) * k, (56 + 26 * s.brake) * k, glowA);
+        glow(c, glowRed, rx, ry, (120 + 60 * s.brake) * k, (56 + 26 * s.brake) * k, glowA);
+        if (s.brake > 0.02f) glow(c, glowRed, cx + fc.x(FineCar.STOP_X), ay + fc.y(FineCar.STOP_Y), 90 * k, 26 * k, s.brake);
+        if (s.left) { glow(c, glowAmber, lx, ly, 150 * k, 96 * k, 0.85f); glow(c, glowWhite, lx, ly, 22 * k, 12 * k, 0.8f); }
+        if (s.right) { glow(c, glowAmber, rx, ry, 150 * k, 96 * k, 0.85f); glow(c, glowWhite, rx, ry, 22 * k, 12 * k, 0.8f); }
         float x0 = cx + fc.x(FineCar.PIPE_LX), y0 = ay + fc.y(FineCar.PIPE_LY), x1 = cx + fc.x(FineCar.PIPE_RX), y1 = ay + fc.y(FineCar.PIPE_RY);
         drawExhaust(c, s, x0, y0, x1, y1);
         drawIdleExhaust(c, s, t, x0, y0, x1, y1);
+    }
+
+    /** Passing street lamps glint on the car (owner 12-12: the baked reflection stood still): a soft band down the glossy,
+     *  upward-facing surfaces (FineCar's sheen mask), roof to bumper as drawRoadside's lamp goes by, in the lamps' pink; it
+     *  stands still with the car. At night in the city only, where the lamps are lit. Thin clipped slices, a bell across
+     *  the band (no shader: nothing allocated a frame). */
+    static final float SHEEN_FROM_M = 14f, SHEEN_TO_M = -5f;
+    private static final float[] SHEEN_SLICE = {0.08f, 0.2f, 0.42f, 0.7f, 0.92f, 1f, 0.92f, 0.7f, 0.42f, 0.2f, 0.08f};
+    private void drawSheen(Canvas c, DriveModel.State s, FineCar fc, float cx, float ay) {
+        float lit = (1f - weight(Theme.MORNING) - weight(Theme.DAY)) * mixed(Theme.GLOW);
+        if (lit < 0.02f) return;
+        double metres = s.distance * DriveModel.METRES_PER_UNIT;
+        float top = ay + fc.top(), h = fc.bottom() - fc.top(), slice = h * 0.018f;
+        long n0 = (long) Math.floor((metres + SHEEN_TO_M) / OBJECT_GAP_M) - 1, n1 = (long) Math.ceil((metres + SHEEN_FROM_M) / OBJECT_GAP_M);
+        for (long n = n0; n <= n1; n++) for (int side = -1; side <= 1; side += 2) {
+            if ((n * 2 + (side > 0 ? 1 : 0)) % 3 != 0) continue;   // drawRoadside's lamps
+            float ahead = (float) (n * OBJECT_GAP_M + (side > 0 ? OBJECT_GAP_M / 2 : 0) - metres);
+            float u = (SHEEN_FROM_M - ahead) / (SHEEN_FROM_M - SHEEN_TO_M);
+            if (u <= 0f || u >= 1f) continue;
+            float a = lit * 0.8f * (float) Math.sin(Math.PI * u), y = top + h * u;
+            for (int i = 0; i < SHEEN_SLICE.length; i++) {
+                float y0 = y + (i - SHEEN_SLICE.length / 2f) * slice;
+                fc.drawSheen(c, finePaint, cx, ay, y0, y0 + slice, 0xff6ad8, a * SHEEN_SLICE[i], 0);
+            }
+        }
     }
 
     /** The 좁은 번호판 (PlatePixels: "i30 PD" unless set) centred on the frame's plate, dark on the white face, at 2 screen

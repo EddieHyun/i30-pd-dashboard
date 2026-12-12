@@ -39,8 +39,8 @@ public final class AppInfo {
     private static final String[][] ITEMS={
         {CAR,"3D 모델 \"hyundai i30 n\"","3D model \"hyundai i30 n\"","amogusstrikesback2 · CC BY 4.0 · 내 차 3D · 도트 · 에코 차 그림으로 변환 · 비공식 모델",
             "amogusstrikesback2 · CC BY 4.0 · converted for the 3D, pixel and Eco cars · unofficial model","sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f"},
-        {PHONE,"3D 모델 \"hyundai i30 n\"","3D model \"hyundai i30 n\"","amogusstrikesback2 · CC BY 4.0 · 내 차 3D · 도트 차 그림으로 변환 · 비공식 모델",
-            "amogusstrikesback2 · CC BY 4.0 · converted for the 3D and pixel cars · unofficial model","sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f"},
+        {PHONE,"3D 모델 \"hyundai i30 n\"","3D model \"hyundai i30 n\"","amogusstrikesback2 · CC BY 4.0 · 내 차 3D · 도트 · 네온 드라이브 차 그림으로 변환 · 비공식 모델",
+            "amogusstrikesback2 · CC BY 4.0 · converted for the 3D, pixel and Neon Drive cars · unofficial model","sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f"},
         {BOTH,"서킷 지도","Circuit maps","© OpenStreetMap 기여자 · ODbL 1.0","© OpenStreetMap contributors · ODbL 1.0","openstreetmap.org/copyright"},
         {BOTH,"택시 사업구역 경계","Taxi zone borders","통계청 SGIS 행정구역 (공공누리 제1유형) · vuski/admdongkor 가공 · CC BY 4.0",
             "Statistics Korea SGIS boundaries (KOGL Type 1) · processed by vuski/admdongkor · CC BY 4.0","github.com/vuski/admdongkor"},

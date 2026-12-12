@@ -1,0 +1,14 @@
+네온 드라이브의 차 그림 (FineCar)
+
+이 폴더의 이미지는 3D 모델 "hyundai i30 n"을 Blender로 렌더한 것입니다.
+  원작: "hyundai i30 n" by amogusstrikesback2
+  https://sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f
+  라이선스: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+바꾼 점: 내 차 3D용으로 변환한 메시(assets/car3d/i30n.bin, assets/car3d/LICENSE.txt)를
+뒤 추격 시점 7개 각도로 렌더하고 네온 조명을 더해, 도장·나머지·램프 빛 층으로 나눴습니다
+(scripts/neon_car_render.py, scripts/neon_car_pack.py). 이 이미지들도 CC BY 4.0입니다.
+Hyundai, i30, N 이름과 엠블럼은 현대자동차의 상표입니다.
+
+The images here are Blender renders of "hyundai i30 n" by amogusstrikesback2 (CC BY 4.0),
+the 내 차 3D mesh seen from the chase camera at 7 angles with neon lights, split into paint,
+rest and lamp light layers. They are CC BY 4.0 too. Hyundai, i30 and N are Hyundai Motor's marks.
