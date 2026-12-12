@@ -6,15 +6,15 @@ import java.util.Locale;
 import java.util.Map;
 
 /** 마지막 차 상태: the last values the connected car sent, kept for when it is away: odometer, fuel and range, the four tyre
- *  pressures, the battery, the 정비 item due first (the car's own records, Edits), and when each came. Each value keeps its
+ *  pressures, the battery, the DCT clutch life, the 정비 item due first (the car's own records, Edits), and when each came. Each value keeps its
  *  own last one (a line without the tyres does not wipe them). Saved as one JSON line (prefs "last_car"). Plain Java:
  *  host-tested. */
 public final class LastCar {
-    public static final String[] KEYS={"주행거리","연료 잔량","주행가능거리","앞 왼쪽 공기압","앞 오른쪽 공기압","뒤 왼쪽 공기압","뒤 오른쪽 공기압","배터리 전압"};
-    public static final int ODO=0,FUEL=1,RANGE=2,FL=3,FR=4,RL=5,RR=6,BAT=7;
+    public static final String[] KEYS={"주행거리","연료 잔량","주행가능거리","앞 왼쪽 공기압","앞 오른쪽 공기압","뒤 왼쪽 공기압","뒤 오른쪽 공기압","배터리 전압","DCT 클러치 잔량 홀","DCT 클러치 잔량 짝"};
+    public static final int ODO=0,FUEL=1,RANGE=2,FL=3,FR=4,RL=5,RR=6,BAT=7,LIFE_ODD=8,LIFE_EVEN=9;
     /** Older than this: the card shows it greyed. */
     public static final long OLD_MS=24*3600000L;
-    public final double[] v={Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN};
+    public final double[] v={Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN,Double.NaN};
     /** When the last value came (wall ms, 0: never). */
     public long at;
     /** The 정비 item due first: its name and the odometer it is due at (NaN: none known). */

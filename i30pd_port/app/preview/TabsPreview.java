@@ -36,6 +36,9 @@ public final class TabsPreview {
         }
         long now=1_000_000+last*step;
         {String ct=System.getProperty("preview.ctemp");if(ct!=null&&!ct.isEmpty()){float t=Float.parseFloat(ct);model.tm(1,t,true,now);model.tm(2,t,true,now);}}   // PREVIEW_CTEMP=30: 냉간 한계 (oil and coolant)
+        {byte[] l=new byte[55];int[] v={0xFF,0xFF,0xFF,0xE0,0x02,0x00,0xD2,0xFF,0x2B,0xFF,0x30,0,0,0,0,0,0,0,0,0xFF,0x2B};for(int i=0;i<v.length;i++)l[i]=(byte)v[i];
+            int[] t={0x36,0x24,0x00,0xAB,0x00,0xAB,0x03,0xE0,0x05,0x2E,0xFF,0x83,0xFF,0x83,0x03,0x5A,0x01,0x7E};for(int i=0;i<t.length;i++)l[37+i]=(byte)t[i];
+            model.obd(Telemetry.DID_TCU_LIFE,l,now);}   // DCT 잔량 후보 from our car's 22 01A7 (2026-11-12; the log has no OBD)
         {String fs=System.getProperty("preview.floatscale");if(fs!=null&&!fs.isEmpty())FloatPanel.scale=FloatPanel.cleanScale(Integer.parseInt(fs));}   // PREVIEW_FLOATSCALE=150: 플로팅 배율 (the gallery and the 플로팅 settings)
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);
@@ -350,6 +353,12 @@ public final class TabsPreview {
                 new PitRenderer().draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now);
                 java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(sh,n,sz),FloatPanel.defaultY(sh,n,sz));
                 FloatPanel.draw(new android.graphics.Canvas(g2),sh,n,sz,model.snapshot(now),VehicleProfile.PETROL_DCT,now);ImageIO.write(img,"png",new File(out,"x_float_"+cn[ci]+".png"));}
+            for(String lg:new String[]{"ko","en"}){com.veloster.i18n.UiText.configure(lg,lg);FloatPanel.cells[2]=Telemetry.DCT_LIFE_LOW;FloatPanel.cells[3]=Telemetry.DCT_LIFE_ODD;   // DCT 클러치 잔량: the lower one, and the odd clutch
+                BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);new PitRenderer().draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now);
+                java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(1,4,1),FloatPanel.defaultY(1,4,1));
+                FloatPanel.draw(new android.graphics.Canvas(g2),1,4,1,model.snapshot(now),VehicleProfile.PETROL_DCT,now);ImageIO.write(img,"png",new File(out,"x_float_card4_dct_life_"+lg+".png"));
+                FloatPanel.cells[2]=-1;FloatPanel.cells[3]=-1;}
+            com.veloster.i18n.UiText.configure("ko","ko");
             {   // music: the 음악 띠 under four shapes and the 음악 shape (1 and 2 cells, two sizes, nothing playing)
                 MediaState mm=new MediaState();mm.mode(0x36);mm.update(1,true,"한강 따라 달리는 밤의 드라이브 (Night Drive Remix)",true,"City Lights Band",true,83000,true,214000,false,now);mm.playback(1,1);
                 MediaState none=new MediaState();
@@ -522,7 +531,6 @@ public final class TabsPreview {
         rec.setBeep(true,2,70,new int[]{0,2,-1},1);rec.setSettings(SettingsLayout.RPM,"auto",-1,targets);SettingsLayout.floatBeep=true;save(out,"9_settings_rpm_beep",rec,model,now,false,false);SettingsLayout.floatBeep=false;rec.setBeep(false,0,70,new int[]{-1,-1,-1},0);
         rec.setModeOptions(true,true);rec.setSettings(SettingsLayout.MODE,"auto",-1,targets);save(out,"9_settings_mode_on",rec,model,now,false,false);
         rec.setSettings(SettingsLayout.MODE,"auto",0,targets);save(out,"9_settings_mode_pick",rec,model,now,false,false);
-        rec.setSettings(SettingsLayout.MODE,"auto",-1,targets);rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.MODE));save(out,"9_settings_mode_end",rec,model,now,false,false);rec.setOrder(null,0);   // 상단 바 날씨 · 결빙 경고 at the end
         {Telemetry.Sample[] q=model.snapshot(now);q[7]=new Telemetry.Sample(103,true,false,true,false,0);   // GPS speed calibration off / on: the speedometer's 103 shown as a true 100
          for(int on=0;on<2;on++){Telemetry.speedScale=on==1?0.971f:1;BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
           new PitRenderer().draw(c,800,480,false,model,now,0,false,null);android.graphics.Paint bg=new android.graphics.Paint(1);bg.setColor(Theme.current().map(0xff040506));c.drawRect(0,53,800,480,bg);
@@ -628,7 +636,7 @@ public final class TabsPreview {
         for(int k=0;k<dl.length;k++)cluster(out,"x_"+dn[k]+"_diesel_regen",dl[k],model,now,rec.stats(),VehicleProfile.DIESEL_DCT);
         // hold-to-edit tiles (Tiles): a few picks on each layout, then back to the defaults
         Tiles.picked[Tiles.CLASSIC]=new int[]{1,Telemetry.CAT_TEMP,Telemetry.BOOST,Telemetry.THROTTLE_POS,Tiles.TIRES,Telemetry.CLUTCH_ODD,Telemetry.BAT_VOLTAGE,Tiles.CORNER_MAX_LAT};
-        Tiles.picked[Tiles.RACE]=new int[]{Tiles.TIRES,Tiles.CLUTCH,Telemetry.CAT_TEMP,Telemetry.BAT_VOLTAGE};
+        Tiles.picked[Tiles.RACE]=new int[]{Tiles.TIRES,Tiles.CLUTCH,Telemetry.CAT_TEMP,Telemetry.DCT_LIFE_LOW};
         Tiles.picked[Tiles.F1]=new int[]{Tiles.TIRES,Tiles.CLUTCH};
         Tiles.picked[Tiles.RETRO]=new int[]{Tiles.TIRES,Tiles.CLUTCH,Telemetry.AMBIENT,Telemetry.FUEL_LEVEL};
         rec.setPage(PitRenderer.PAGE_CLASSIC);save(out,"x_tiles_classic",rec,model,now,false,false);
@@ -705,10 +713,14 @@ public final class TabsPreview {
          r=new MaintItems.Rec();r.km=odo-37000;MaintItems.save(mst,MaintItems.Id.AIR,r);   // 3,000 of 40,000 km left: under 10 %, amber before the reminder's 1,000 km
          r=new MaintItems.Rec();r.km=odo+900;MaintItems.save(mst,MaintItems.Id.SPARK,r);   // a record above the odometer
          MaintItems.setFirstRegDate(mst,20180301);mst.put("maint_dtc_count","0");mst.put("maint_dtc_date",String.valueOf(today));
+         mst.put(ClutchLife.KEY,"20240310 61000 61 64;20240702 66200 59 63;20241015 71800 57 61;20250120 76400 55 60;20250503 80900 53 58;20250811 85300 51 56;20251102 89700 49 54;20260214 93800 47 52;20260520 97600 46 51;20260830 101000 44 49;20261210 104123 43 48;");   // made-up DCT 클러치 잔량 추이 (상태 card, its graph below)
          MaintenanceCluster.store=mst;
          String[] mtn={"9v_maint_change","9v_maint_tires","9v_maint_status"};
          for(int lang=0;lang<2;lang++)for(int i=0;i<3;i++){MaintenanceCluster.tab=i;if(lang==1)com.veloster.i18n.UiText.configure("en","en");
              rec.setPage(ClusterPicker.page(ClusterPicker.MAINT));save(out,mtn[i]+(lang==1?"_en":""),rec,model,now+i*1000L+lang*5000L,false,false);}
+         for(int lang=0;lang<2;lang++){MaintenanceCluster.tab=2;MaintenanceCluster.detail=true;com.veloster.i18n.UiText.configure(lang==1?"en":"ko",lang==1?"en":"ko");   // 상태 → DCT 클러치 잔량 pressed
+             rec.setPage(ClusterPicker.page(ClusterPicker.MAINT));save(out,"9v_maint_life_graph"+(lang==1?"_en":""),rec,model,now+30000L+lang*1000L,false,false);}
+         MaintenanceCluster.detail=false;
          com.veloster.i18n.UiText.configure("ko","ko");
          // every 교환 item recorded: the cards shrink to one line
          int k=0;for(MaintItems.Id id:MaintItems.Id.values())if(id.ordinal()<MaintItems.Id.TIRE_ROTATE.ordinal()&&MaintItems.load(mst,id).km<0){

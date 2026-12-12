@@ -117,9 +117,8 @@ hscan 슬롯 이름(EMS11, CLU11 …)은 공개 DBC(commaai/opendbc `hyundai_201
 | 86 | `DCT_SLIP_EVEN` | DCT 클러치2 슬립 | rpm | OBD 22 `01A4` (TCU) | `s16be(d,17)/4` | ✅ 같은 응답 13..14 = 목표 단 총 기어비 ×1000, 24 = 목표 단 |
 | 87 | `DCT_GEAR_ODD` | DCT 홀수축 물린 단 | — | OBD 22 `01A5` (TCU) | `d[24]` (1·3·5·7, 0 = 없음) | ✅ 파이 기록 01A5 299개 중 1초 안 01A4가 있는 45개를 축 회전수와 대조해 맞음(몇 개는 기어 없이 돈 축을 추정이 잘못 본 것, 12-11). 대기 단 실제 값 |
 | 88 | `DCT_GEAR_EVEN` | DCT 짝수축 물린 단 | — | OBD 22 `01A5` (TCU) | `d[25]` (2·4·6, 8 = R, 0 = 없음) | ✅ P·N에서 1·8. 01A5는 대기 단이 차·폰에 보일 때만 1초, 아니면 60초. 2.5초 지나면 무효(폰 줄에 null) |
-| 74 | `DCT_LIFE_A_ODD` | DCT 01A5 홀수단 | % | OBD 22 `01A5` (TCU) | `u16be(d,20) / 10` (1000 초과 = 없음) | △ 우리 차 104,000 km에서 97.1. 클러치 잔량으로 보이지만 스캐너 값이나 주행거리 보고로 확정 전 ([`docs/DCT_CLUTCH_LIFE_ko.md`](../docs/DCT_CLUTCH_LIFE_ko.md)) |
-| 75 | `DCT_LIFE_A_EVEN` | DCT 01A5 짝수단 | % | OBD 22 `01A5` (TCU) | `u16be(d,22) / 10` (1000 초과 = 없음) | △ 우리 차 97.0 |
-| 76·77 | `DCT_LIFE_B_ODD` `DCT_LIFE_B_EVEN` | (안 씀) | | | | 예전 `22 01A6` 후보 자리. 01A6은 학습 테이블로 밝혀져(2026-11-26) 비워 둠 |
+| 74 · 75 · 76 | `DCT_LIFE_ODD` `DCT_LIFE_EVEN` `DCT_LIFE_LOW` | DCT 클러치 잔량 홀 · 짝 · 최저 | % | (없음) | `Telemetry.DCT_LIFE_KNOWN = false`라 `noSource` | ✗ 후보 E(`22 01A7` `d[8]`·`d[10]`)는 2026-12-10 진단기 두 대와 불일치로 취소. 전체 조망 `DCT 잔량 후보` 카드가 C·D·E와 `01A7` 원시 워드를 보여 줌, 상태 줄 `\| tcu 01A5/01A6/01A7: <hex>` ([`docs/DCT_CLUTCH_LIFE_ko.md`](../docs/DCT_CLUTCH_LIFE_ko.md)) |
+| 77 | `RETIRED_77` | (빈 자리) | | | | 예전 후보 B 자리. `noSource`라 이 값을 골라 둔 칸은 기본값으로 돌아감 |
 
 ## 디젤 전용
 

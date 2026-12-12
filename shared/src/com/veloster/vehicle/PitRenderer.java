@@ -136,7 +136,7 @@ public final class PitRenderer {
     public boolean powerShown(){return symmetric&&more(page) instanceof PowerCluster;}
     /** 레트로 8종's style (the car's, RemoteConfig): the phone's upright placement follows it. */
     public static int retroStyle(){return RetroCluster.validStyle(RetroCluster.style);}
-    /** The 출력·토크 tab on show (4 = 휠 다이노), -1 when another screen. */
+    /** The 출력·토크 tab on show, -1 when another screen. */
     public int powerView(){ClusterKit k=more(page);return symmetric&&k instanceof PowerCluster?((PowerCluster)k).view:-1;}
     private final HeaderTabs header=new HeaderTabs();
     /** The tab strip VehicleDash hit-tests and scrolls; the same instance draws it. */

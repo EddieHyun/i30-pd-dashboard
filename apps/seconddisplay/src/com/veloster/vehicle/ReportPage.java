@@ -20,6 +20,9 @@ public final class ReportPage extends ClusterKit {
         public final java.util.ArrayList<float[]> rows=new java.util.ArrayList<float[]>();public final java.util.ArrayList<DriveLog.Trip> rowTrip=new java.util.ArrayList<DriveLog.Trip>();
         /** Out: the list's area px (the scroll's), and the units a px is. */
         public final float[] list=new float[4];public float unit=1;
+        /** DCT 클러치 잔량 추이: the log (MainActivity), whether its graph is open (Board), and out: the 차 상태 cell that opens it, px
+         *  (all 0 when not drawn). */
+        public ClutchLife.Log clutch=ClutchLife.EMPTY;public boolean clutchOpen;public final float[] clutchBox=new float[4];
     }
     private static final ReportPage P=new ReportPage();
     { themed=true; }
@@ -30,7 +33,7 @@ public final class ReportPage extends ClusterKit {
 
     public static void draw(Canvas c,int w,int h,In in){
         float k=Math.min(w,h)/480f;
-        synchronized(P){P.in=in;P.k=k;P.W=w/k;P.H=h/k;in.rows.clear();in.rowTrip.clear();in.unit=1/k;
+        synchronized(P){P.in=in;P.k=k;P.W=w/k;P.H=h/k;in.rows.clear();in.rowTrip.clear();in.unit=1/k;java.util.Arrays.fill(in.clutchBox,0);
             c.save();c.scale(k,k);P.draw(c);c.restore();}
     }
     @Override protected void draw(Canvas c){
@@ -68,14 +71,17 @@ public final class ReportPage extends ClusterKit {
         if(!any){text(c,t("받은 값 없음"),(l+r)/2,(t+b)/2,20,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);return;}
         int ink=old?MUTED:TEXT;
         double[] v=lc.v;double ml=lc.maintLeft();
-        int cols=r-l>(b-t)*1.3f?3:2,rows=(6+cols-1)/cols;float x0=l+14,y0=t+40,cw=(r-l-28)/cols,ch=(b-12-y0)/rows;
-        for(int i=0;i<6;i++){float cl=x0+(i%cols)*cw,ct=y0+(i/cols)*ch,cr=cl+cw-10,cb=ct+ch-6;
+        boolean life=Telemetry.DCT_LIFE_KNOWN&&(!Double.isNaN(v[LastCar.LIFE_ODD])||in.clutch.n>0);int cells=life?7:6;   // a DCT: its clutch life, which opens the trend; wide: 4 + 3, not a third row
+        int cols=r-l>(b-t)*1.3f?(cells>6?4:3):2,rows=(cells+cols-1)/cols;float x0=l+14,y0=t+40,cw=(r-l-28)/cols,ch=(b-12-y0)/rows;
+        for(int i=0;i<cells;i++){float cl=x0+(i%cols)*cw,ct=y0+(i/cols)*ch,cr=cl+cw-10,cb=ct+ch-6;
             switch(i){
                 case 0:stat(c,cl,ct,cr,cb,"주행거리",f("%,.0f",v[LastCar.ODO]),"km",ink);break;
                 case 1:stat(c,cl,ct,cr,cb,"연료",f("%.0f",v[LastCar.FUEL]),"%",warn(v[LastCar.FUEL]<15,old));break;
                 case 2:stat(c,cl,ct,cr,cb,"주행 가능",f("%.0f",v[LastCar.RANGE]),"km",warn(v[LastCar.RANGE]<50,old));break;
                 case 3:stat(c,cl,ct,cr,cb,"배터리",f("%.1f",v[LastCar.BAT]),"V",warn(v[LastCar.BAT]<12.2,old));break;
                 case 4:tyres(c,cl,ct,cr,cb,v,old);break;
+                case 6:stat(c,cl,ct,cr,cb,"클러치 잔량",f("%.0f",v[LastCar.LIFE_ODD])+" · "+f("%.0f",v[LastCar.LIFE_EVEN]),"%",in.clutchOpen?ACC:ink);
+                    in.clutchBox[0]=cl*k;in.clutchBox[1]=ct*k;in.clutchBox[2]=cr*k;in.clutchBox[3]=cb*k;break;
                 default:stat(c,cl,ct,cr,cb,lc.maint.isEmpty()?"정비":lc.maint,f("%,.0f",ml),"km",warn(ml<1000,old));break;}}
     }
     private int warn(boolean bad,boolean old){return old?MUTED:bad?AMBER:TEXT;}
@@ -89,6 +95,7 @@ public final class ReportPage extends ClusterKit {
 
     // ---- the drive's report ----
     private void report(Canvas c,float l,float t,float r,float b){
+        if(in.clutchOpen){panel(c,l,t,r,b,null,ACC);ClutchGraph.draw(c,l,t,r,b,in.clutch,false);return;}
         DriveLog.Trip d=in.sel;
         panel(c,l,t,r,b,"주행 리포트",LINE);
         if(in.driving)text(c,t("주행 중"),r-14,t+28,17,OK,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);

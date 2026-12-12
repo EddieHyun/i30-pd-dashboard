@@ -29,7 +29,7 @@ final class MaintenanceCluster extends ClusterKit {
     static volatile MaintItems.Id pendingEdit;
     static volatile int pendingAction;
     /** ACT_DONE comes with pendingEdit: the big card's 교환했어요 (a confirm, then the same as the dialog's 오늘 교환함). */
-    static final int ACT_MODE=1,ACT_FIRST_REG=2,ACT_DTC=3,ACT_DONE=4;
+    static final int ACT_MODE=1,ACT_FIRST_REG=2,ACT_DTC=3,ACT_DONE=4,ACT_CLUTCH=5;
     /** Last trouble-code read (DtcDialog): count and date, from the store. */
     static int dtcCount(MaintItems.Store s){String v=s==null?"":s.get("maint_dtc_count");try{return v.length()==0?-1:Integer.parseInt(v);}catch(NumberFormatException e){return -1;}}
 
@@ -48,9 +48,15 @@ final class MaintenanceCluster extends ClusterKit {
     private final Page[] pages={new Page(),new Page(),new Page()};
     private String mode="",odoText="";private final float[] psi=new float[4];private int tpmsLow;private float chipL=800;
     private long builtAt=Long.MIN_VALUE;private MaintItems.Store builtStore;
+    /** 상태 → DCT 클러치 잔량 pressed: its trend (ClutchGraph) over the right side, baked into one bitmap when opened (and when
+     *  the log, theme or language changes), so a frame only copies it; any tap closes it and frees the bitmap. */
+    static volatile boolean detail;
+    private String lifeLog;private ClutchLife.Log life=ClutchLife.EMPTY;
+    private android.graphics.Bitmap graph;private String graphLog,graphLang;private Theme graphTheme;
 
     @Override boolean tap(float x,float y){
-        int p=MaintLayout.pill(x,y);if(p>=0){tab=p;return true;}
+        int p=MaintLayout.pill(x,y);if(p>=0){tab=p;detail=false;return true;}
+        if(detail){detail=false;return true;}
         if(y>=MaintLayout.PILL_T&&y<=MaintLayout.PILL_T+MaintLayout.PILL_H&&x>=chipL){pendingAction=ACT_MODE;return true;}
         Page pg=pages[tab];
         if(MaintLayout.hero(x,y)){Row h=pg.hero;if(h==null)return false;
@@ -60,7 +66,7 @@ final class MaintenanceCluster extends ClusterKit {
         int i=MaintLayout.hit(pg.grid.cards,x,y);if(i>=0)return open(pg.cards.get(i));
         i=MaintLayout.hit(pg.grid.chips,x,y);return i>=0&&open(pg.chips.get(i));
     }
-    private static boolean open(Row r){if(r.id!=null){pendingEdit=r.id;return true;}if(r.action!=0){pendingAction=r.action;return true;}return false;}
+    private static boolean open(Row r){if(r.id!=null){pendingEdit=r.id;return true;}if(r.action==ACT_CLUTCH){detail=true;return true;}if(r.action!=0){pendingAction=r.action;return true;}return false;}
 
     @Override protected void draw(Canvas c){
         if(now/1000!=builtAt/1000||stale||store!=builtStore)build();
@@ -75,6 +81,8 @@ final class MaintenanceCluster extends ClusterKit {
         fit(c,odoText,chipL-12,pt+24,chipL-12-360,16,WHITE,Paint.Align.RIGHT,true);
         Page pg=pages[tab];
         if(tab==1)tireHero(c);else hero(c,pg);
+        if(detail&&tab==2){lifeGraph(c);return;}
+        if(graph!=null)graph=recycle(graph);
         MaintLayout.Grid g=pg.grid;
         if(pg.cards.size()>0)text(c,pg.cardsHead,MaintLayout.RIGHT_L+2,g.cardsLabel+15,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         for(int i=0;i<pg.cards.size();i++)card(c,pg.cards.get(i),g.cards[i],g.tall);
@@ -85,6 +93,15 @@ final class MaintenanceCluster extends ClusterKit {
             for(int i=0;i<pg.tail.length;i++)fit(c,pg.tail[i],MaintLayout.RIGHT_L+14,t+22+i*21,w,i==0?12:13,i==0?MUTED:SOFT,Paint.Align.LEFT,false);}
     }
 
+    private void lifeGraph(Canvas c){
+        float l=MaintLayout.RIGHT_L,t=MaintLayout.TOP,r=MaintLayout.RIGHT_R,b=MaintLayout.BOTTOM;
+        String lang=com.veloster.i18n.UiText.language();Theme th=Theme.current();
+        if(graph==null||graphLog!=lifeLog||graphTheme!=th||!lang.equals(graphLang)){   // references: no string built per frame
+            if(graph==null)graph=bitmap((int)(r-l),(int)(b-t));graph.eraseColor(0);graphLog=lifeLog;graphTheme=th;graphLang=lang;
+            ClutchGraph.draw(new Canvas(graph),0,0,r-l,b-t,life,true);}
+        c.drawBitmap(graph,l,t,null);
+    }
+    @Override void trim(){super.trim();graph=recycle(graph);}
     private static int color(int st){return st==PAST?danger():st==SOON?AMBER:st==OK?BLUE:WHITE;}
     private static int ink(int st){return st==PAST?danger():st==SOON?AMBER:WHITE;}
     private static int tint(int color,int alpha){return (color&0xffffff)|(alpha<<24);}
@@ -207,6 +224,10 @@ final class MaintenanceCluster extends ClusterKit {
         Row fr=new Row();fr.name=t("최초 등록일");fr.icon=I_CHECK;fr.action=ACT_FIRST_REG;if(first>0)fr.value=date(first);else fr.chip=true;items.add(fr);
         if(prof.trans==VehicleProfile.Trans.DCT){Row cl=new Row();cl.name=t("DCT 클러치");cl.icon=I_DISC;cl.value=t("과열")+" "+u.clutchHot+t("회");
             cl.aside=t("최고 온도")+" "+fmt("%.0f °C",u.clutchMax);if(u.clutchHot>0)cl.state=SOON;items.add(cl);}
+        if(Telemetry.DCT_LIFE_KNOWN&&prof.trans==VehicleProfile.Trans.DCT){String lg=s==null?"":s.get(ClutchLife.KEY);if(lg!=lifeLog){lifeLog=lg;life=ClutchLife.parse(lg);}
+            Row lf=new Row();lf.name=t("DCT 클러치 잔량 홀 · 짝");lf.icon=I_DISC;lf.action=ACT_CLUTCH;float o=v(Telemetry.DCT_LIFE_ODD),e=v(Telemetry.DCT_LIFE_EVEN);
+            lf.value=fmt("%.0f",o)+" · "+fmt("%.0f",e)+" %";lf.aside=t("추이")+" ▸";
+            float lo=Float.isNaN(o)?e:Float.isNaN(e)?o:Math.min(o,e);if(!Float.isNaN(lo)){lf.fraction=lo/100;lf.state=OK;}items.add(lf);}
         if(prof.fuel==VehicleProfile.Fuel.DIESEL){Row dp=new Row();dp.name="DPF";dp.icon=I_FILTER;dp.value=t("재생")+" "+u.dpfRegens+t("회");
             if(u.dpfRegens>0)dp.aside=t("평균")+Fmt.f(" %,d km",Math.round((float)u.movingKm/u.dpfRegens));items.add(dp);}
         split(p,items);p.cardsHead=t("기록 · 측정");

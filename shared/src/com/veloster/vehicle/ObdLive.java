@@ -87,6 +87,7 @@ public final class ObdLive {
         synchronized(PROBED){if(!PROBED.isEmpty()){b.append(" | probe");for(java.util.Map.Entry<String,String> e:PROBED.entrySet())b.append(' ').append(e.getKey()).append('=').append(e.getValue());}}
         synchronized(OTHER){if(!OTHER.isEmpty()){b.append(" | other");for(String o:OTHER)b.append(" [").append(o).append(']');}}
         synchronized(STRAY){for(int i=0;i<128;i++)if(STRAY[i]>0)b.append(" | stray ").append(String.format("%02X",i)).append(' ').append(STRAY[i]).append(' ').append(strayHead[i]);}
+        synchronized(TCU_RAW){for(java.util.Map.Entry<String,String> e:TCU_RAW.entrySet())b.append(" | tcu ").append(e.getKey()).append(": ").append(e.getValue());}
         return b.toString();}
     /** Replies that came back from another device than the one asked (per TP_DEVICE code), with the last one's first bytes:
      *  shows an ECU answering under another code (a diesel engine, say), which the matching would otherwise drop unseen. */
@@ -127,7 +128,7 @@ public final class ObdLive {
         // The stock N Mode app's feeder asks E001 (oil) itself when it hears no one else ask it: its replies are not a tester
         // holding the engine, so they do not count towards the listen-only spell (a DAG3 asks other blocks too).
         if(!own&&(p==null||p.key!=Telemetry.DID_E001))noteForeign(ecu);
-        keepRaw(ecu,r);
+        keepRaw(ecu,r);keepTcu(ecu,r);
         if(p!=null&&k!=null){byte[] d=new byte[r.length-p.req.length];System.arraycopy(r,p.req.length,d,0,d.length);k.value(p.key,d);passive++;return;}
         StringBuilder head=new StringBuilder(String.format("%02X",ecu));for(int i=0;i<Math.min(3,r.length);i++)head.append(String.format(" %02X",r[i]&255));
         synchronized(OTHER){if(OTHER.size()>=40||!OTHER.add(head.toString()+" "+r.length+"B"))return;}
@@ -181,12 +182,21 @@ public final class ObdLive {
                 if(p.dropAfter()>0&&p.ecu==EMS)dpfLog(p,r,ok);   // the diesel-only PIDs
                 if(!ok){StringBuilder x=new StringBuilder();if(r!=null)for(int i=0;i<Math.min(3,r.length);i++)x.append(i==0?"":" ").append(String.format("%02X",r[i]&255));p.bad=r==null?"none":x.toString();}
                 sched.done(p,sentAt,System.currentTimeMillis(),ok,ObdSchedule.refusedNrc(r,p.req));
-                if(ok){byte[] d=new byte[r.length-p.req.length];System.arraycopy(r,p.req.length,d,0,d.length);sink.value(p.key,d);}
+                if(ok){keepTcu(p.ecu,r);byte[] d=new byte[r.length-p.req.length];System.arraycopy(r,p.req.length,d,0,d.length);sink.value(p.key,d);}
                 nap(ObdSchedule.gapAfter(r==null?0:r.length));
             }
         }finally{try{call(svc,2,listener,token);}catch(Throwable e){}}
     }
     /** Raw DPF replies (and the drop) into the log, so a diesel owner's diagnostics record shows what the ECU sends. */
+    /** The latest TCU 22 01A5 / 01A6 / 01A7 reply in full hex ("01A7" -> 110 hex digits), ours or another tester's: every
+     *  status line carries them so a record taken beside a scanner shows the whole blocks (DCT clutch life, not found yet). */
+    private static final java.util.Map<String,String> TCU_RAW=new java.util.TreeMap<String,String>();
+    static void keepTcu(int ecu,byte[] r){
+        if(ecu!=TCU||r==null||r.length<4||(r[0]&255)!=0x62||(r[1]&255)!=0x01)return;int did=r[2]&255;if(did<0xA5||did>0xA7)return;
+        StringBuilder b=new StringBuilder(2*r.length);for(int i=3;i<r.length;i++)b.append(String.format("%02X",r[i]&255));
+        synchronized(TCU_RAW){TCU_RAW.put(String.format("01%02X",did),b.toString());}
+    }
+    static String tcuRaw(String did){synchronized(TCU_RAW){return TCU_RAW.get(did);}}
     private void dpfLog(ObdSchedule.Poll p,byte[] r,boolean ok){
         long now=System.currentTimeMillis();int k=p.key&255;
         if(ok&&now-dpfLogged[k]<10000)return;
@@ -202,7 +212,7 @@ public final class ObdLive {
             if(!running||diagBusy)return;
             if(p[0]==EMS&&listening(System.currentTimeMillis()))continue;   // the engine is another tester's for now: keep the last answer
             byte[] req=new byte[p.length-1];for(int i=1;i<p.length;i++)req[i-1]=(byte)p[i];
-            byte[] r=askRaw(svc,p[0],req,1200);keepRaw(p[0],r);
+            byte[] r=askRaw(svc,p[0],req,1200);keepRaw(p[0],r);keepTcu(p[0],r);
             StringBuilder b=new StringBuilder();
             if(r!=null)for(byte x:r)b.append(String.format("%02X ",x&255));
             StringBuilder q=new StringBuilder();for(int i=1;i<p.length;i++)q.append(String.format(i==2?" %02X":"%02X",p[i]));

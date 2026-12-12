@@ -83,6 +83,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/FloatSettings.java",
                ROOT / "shared/src/com/veloster/vehicle/TestFiles.java",
                ROOT / "shared/src/com/veloster/vehicle/MaintItems.java",
+               ROOT / "shared/src/com/veloster/vehicle/ClutchLife.java",
                ROOT / "shared/src/com/veloster/vehicle/MaintLog.java",
                ROOT / "shared/src/com/veloster/vehicle/MaintJudge.java",
                ROOT / "shared/src/com/veloster/vehicle/MaintLayout.java",

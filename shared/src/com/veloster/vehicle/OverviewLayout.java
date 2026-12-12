@@ -4,7 +4,7 @@ package com.veloster.vehicle;
 public final class OverviewLayout {
     /** The DCT 잔량 후보 C·D·E card (PitRenderer.lifeCard): off in main, on in beta while the clutch life is checked again (owner 12-11). */
     public static final boolean DCT_CAND=false;
-    private static final int[] ORDER=DCT_CAND?new int[]{7,0,8,9,10,2,1,29,14,13,17,11,12,18,22,26,27,Telemetry.CLUTCH_ODD,Telemetry.DCT_LIFE_A_ODD,Telemetry.POWER}
+    private static final int[] ORDER=DCT_CAND?new int[]{7,0,8,9,10,2,1,29,14,13,17,11,12,18,22,26,27,Telemetry.CLUTCH_ODD,Telemetry.DCT_LIFE_ODD,Telemetry.POWER}
         :new int[]{7,0,8,9,10,2,1,29,14,13,17,11,12,18,22,26,27,Telemetry.CLUTCH_ODD,Telemetry.POWER};   // power + torque share one card (the 20th, the grid is full); battery SOC (25) left out: no source on an i30 PD
     private final int[] styles=new int[Telemetry.LABELS.length];
     private static void check(int i){if(i<0||i>=Telemetry.LABELS.length)throw new IllegalArgumentException("overview signal");}
@@ -15,7 +15,7 @@ public final class OverviewLayout {
     public int style(int signal){check(signal);return styles[signal];}
     public void style(int signal,int value){check(signal);if(value<0||value>2)throw new IllegalArgumentException("overview style");styles[signal]=value;}
     /** Number -> bar -> arc -> number; style IDs match the gauge renderer. */
-    public boolean grouped(int signal){return signal==Telemetry.TPMS_FL||signal==Telemetry.TCS||signal==Telemetry.CLUTCH_ODD||signal==Telemetry.DCT_LIFE_A_ODD||signal==Telemetry.POWER;}
+    public boolean grouped(int signal){return signal==Telemetry.TPMS_FL||signal==Telemetry.TCS||signal==Telemetry.CLUTCH_ODD||signal==Telemetry.DCT_LIFE_ODD||signal==Telemetry.POWER;}
     public void cycle(int signal){if(grouped(signal))return;style(signal,style(signal)==2?1:style(signal)==1?0:2);}
     public boolean headline(int signal){return slot(signal)<5;}
     public float left(int signal){int n=slot(signal);return 18+(n%5)*155;}
