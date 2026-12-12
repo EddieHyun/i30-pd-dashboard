@@ -161,21 +161,19 @@ public final class NeonRenderer {
     }
     public boolean clock() { return clockOn; }
     private static final String[] DAY_KO = {"일", "월", "화", "수", "목", "금", "토"}, DAY_EN = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
-    /** The clock for a wall time, in the 12/24-hour form asked and the dashboard's language (NeonView, the phone's PhoneNeon).
-     *  Returns the local time of day in minutes (the day / night theme). */
-    public double setClockAt(boolean on, boolean h24, long wall) {
+    /** The clock for a wall time, 24-hour (12-hour is the night screen's only, owner 12-12) in the dashboard's language
+     *  (NeonView, the phone's PhoneNeon). Returns the local time of day in minutes (the day / night theme). */
+    public double setClockAt(boolean on, long wall) {
         java.util.Calendar cal = java.util.Calendar.getInstance();
         cal.setTimeInMillis(wall);
         boolean ko = "ko".equals(com.veloster.i18n.UiText.language());
         int h = cal.get(java.util.Calendar.HOUR_OF_DAY), m = cal.get(java.util.Calendar.MINUTE);
         double nowMin = h * 60 + m + cal.get(java.util.Calendar.SECOND) / 60.0;
-        String suffix = "";
-        if (!h24) { suffix = h < 12 ? (ko ? "오전" : "AM") : (ko ? "오후" : "PM"); h = h % 12 == 0 ? 12 : h % 12; }
-        String time = String.format(java.util.Locale.US, h24 ? "%02d:%02d" : "%d:%02d", h, m);
+        String time = String.format(java.util.Locale.US, "%02d:%02d", h, m);
         int dow = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1, mon = cal.get(java.util.Calendar.MONTH) + 1, day = cal.get(java.util.Calendar.DAY_OF_MONTH);
         String date = ko ? String.format(java.util.Locale.US, "%d월 %d일 (%s)", mon, day, DAY_KO[dow])
             : String.format(java.util.Locale.US, "%s %02d/%02d", DAY_EN[dow], mon, day);
-        setClock(on, time, suffix, date);
+        setClock(on, time, "", date);
         return nowMin;
     }
 

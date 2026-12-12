@@ -244,8 +244,6 @@ public final class PhonePage extends ClusterKit {
     // board). Pure black (the glass shows black as nothing), bright ink only, no panels: the speed biggest, one context, the
     // rest only when it happens (turn signals, the shift point, one warning). What other HUDs show and why:
     // i30pd_port/logs/2026-12-11/hud_layout_v2/research.md. Two pages (owner 12-11: both): HUD 주행 and HUD 크루징. ----
-    /** The car's 12 h clock setting (RemoteConfig.clock12). */
-    public static boolean clock12;
     private static final String[] HUD_WARN={"냉각수","유온","배터리","연료","클러치","타이어"},HUD_FMT={"%.0f","%.0f","%.1f","%.0f","%.0f","%.0f"};
     /** The signals warned about (warn()), each with its name in HUD_WARN. */
     private static final int[] HUD_SIG={2,Telemetry.OIL_ECU,Telemetry.BAT_VOLTAGE,Telemetry.FUEL_LEVEL,Telemetry.CLUTCH_ODD,Telemetry.CLUTCH_EVEN,
@@ -359,9 +357,9 @@ public final class PhonePage extends ClusterKit {
         if(n.left.length()>0&&xr-x>=width(n.left,ls,Typeface.DEFAULT_BOLD))text(c,n.left,turned?xr:x,(t+b)/2+ls*0.36f,ls,MUTED,turned?Paint.Align.RIGHT:Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
     }
     private int gearCol(String g){return manualGate(g)||g.length()==1&&Character.isDigit(g.charAt(0))?ACC:TEXT;}
-    private final String[] clockMemo=new String[2*24*60];
-    private String hudClock(int hh,int mm){int i=(clock12?1440:0)+hh*60+mm;String s=clockMemo[i];   // one string a minute, kept (no garbage a frame)
-        if(s==null){s=(clock12?String.valueOf((hh+11)%12+1):(hh<10?"0":"")+hh)+":"+(mm<10?"0":"")+mm;clockMemo[i]=s;}
+    private final String[] clockMemo=new String[24*60];
+    private String hudClock(int hh,int mm){int i=hh*60+mm;String s=clockMemo[i];   // one string a minute, kept (no garbage a frame); 24-hour: 12-hour is the night screen's only (owner 12-12)
+        if(s==null){s=(hh<10?"0":"")+hh+":"+(mm<10?"0":"")+mm;clockMemo[i]=s;}
         return s;}
     /** Digits' height to their size (Pretendard and Roboto bold: ~0.72): sizes fit the box by the digits, not the em. */
     private static final float CAP=0.73f;

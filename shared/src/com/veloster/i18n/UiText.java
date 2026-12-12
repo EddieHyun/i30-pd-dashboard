@@ -388,7 +388,8 @@ public final class UiText {
         EN.put("강 (+9 dB)","High (+9 dB)");
         EN.put("강원","Gangwon");
         EN.put("강제 재시작","Force restart");
-        EN.put("개"," full");
+        EN.put("개","");
+        EN.put("개 (가득 찬 병)"," full");
         EN.put("개 변경됨 · 눌러서 확인"," changed · tap to see");
         EN.put("개발자 설정","Developer options");
         EN.put("개발자 항목","Developer items");
@@ -2312,7 +2313,7 @@ public final class UiText {
         EN.put("주유소","Station");
         EN.put("주의","caution");
         EN.put("주의\n· 순정 내비·시스템 업데이트 전 [원래대로] 먼저\n· 순정에 없는 수정 · 내비 오류 생길 수 있음\n· 책임은 본인","Warning\n· Before a navi or system update: [Restore factory] first\n· Not a factory change · the navi may misbehave\n· At your own risk");
-        EN.put("주의: 시험 핫스팟 백업 남음 · 삭제 전 [바꾼 순정 설정]에서 복구","Note: test hotspot backup left · restore it in [Changed stock settings] first");
+        EN.put("주의: 시험 핫스팟 백업 남음 · 삭제 전 [바꾼 순정 설정]에서 복구","Note: test hotspot backup left · restore it in [Changed factory settings] first");
         EN.put("주인공 + 목록","Hero + list");
         EN.put("주차","Park");
         EN.put("주차 보조 제어기와 통신 끊김","Lost communication with parking assist");
@@ -3008,6 +3009,7 @@ public final class UiText {
         EN.put("＋ 추가","＋ Add");
         KO.put("USB 디버깅 / 내 앱 칸","USB 디버깅");
         KO.put("가장자리 버튼 + 알림 / Floating + notification","가장자리 버튼 + 알림");
+        KO.put("개 (가득 찬 병)","개");
         KO.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경");
         KO.put("내 앱 / My Apps","내 앱");
         KO.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","내 앱 열기 · 끌어서 위치 변경");

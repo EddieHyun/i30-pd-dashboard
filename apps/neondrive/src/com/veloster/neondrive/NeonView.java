@@ -33,12 +33,12 @@ final class NeonView extends View implements Runnable {
     private long clockSecond = Long.MIN_VALUE;
     /** Local time of day in minutes (the day / night theme), worked out with the clock once a second, not with a new Calendar every frame. */
     private double nowMin;
-    /** Formats the clock (and sets nowMin) once a second, following the system 12/24-hour setting and language. */
+    /** Formats the clock (and sets nowMin) once a second, 24-hour (not the system 12/24-hour setting: 12-hour is the night screen's only, owner 12-12), in the dashboard's language. */
     private void updateClock() {
         long wall = System.currentTimeMillis();
         if (wall / 1000 == clockSecond && clockOn == renderer.clock()) return;
         clockSecond = wall / 1000;
-        nowMin = renderer.setClockAt(clockOn, android.text.format.DateFormat.is24HourFormat(getContext()), wall);
+        nowMin = renderer.setClockAt(clockOn, wall);
     }
 
     NeonView(Context context, DriveSignals signals, boolean feedAvailable) { this(context, signals, feedAvailable, null); }
