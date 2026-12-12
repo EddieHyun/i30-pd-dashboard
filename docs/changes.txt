@@ -336,6 +336,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.06] 2026-12-12
+세로 새 배치: 8비트 · 아케이드 · 레트로 8종 · 네온 | Portrait: 8-bit, Arcade, Retro 8 and Neon
+8비트 · 아케이드 장면 아래 8비트 값 창 | 8-bit status window under the pixel scene
+출력·토크 탭을 폰에서도 눌러 바꿈 | Power · Torque tabs tap to switch on the phone
+칸 사이 큰 빈 곳 줄임 (RPM 20:9 등) | Smaller gaps between pieces (RPM at 20:9 and more)
+
 [phone 1.05] 2026-12-12
 음악 화면 아래 칸: 부스트 · 유온 · 냉각수 · 흡기 추가 | Music screen bottom: boost, oil, coolant, intake
 속도 · 기어 크게, 가사 · 곡 정보와 같은 색 | Larger speed and gear, in the track's colours

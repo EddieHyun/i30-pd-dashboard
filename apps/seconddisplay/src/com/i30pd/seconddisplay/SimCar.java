@@ -84,6 +84,8 @@ final class SimCar {
     private static final DemoDrive demo=new DemoDrive(),parked=new DemoDrive();
     private static volatile double kmh,odo=23456.7;
     static{prefs.put("theme","n");prefs.put("torque_unit",0);prefs.put("float_on",true);}
+    /** --ei simretro N (test path): the car's 레트로 8종 style, as its settings would send it. */
+    static void put(String k,Object v){synchronized(prefs){prefs.put(k,v);}}
     private static final RemoteEdits.Car CAR=new RemoteEdits.Car(){
         public float speed(){return (float)kmh;}
         public float odo(){return (float)odo;}

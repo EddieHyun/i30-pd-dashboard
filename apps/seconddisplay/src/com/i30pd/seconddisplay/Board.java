@@ -81,7 +81,7 @@ final class Board extends View {
                 else if(listOpen){int i=PageGrid.hit(x,y-bar()),n=Board.this.a.list().size();listOpen=false;
                     if(i==n)Board.this.a.pagesMenu();else if(i>=0&&i<n)Board.this.a.go(i);else if(i>n&&i-n-1<others.size())Board.this.a.peek(others.get(i-n-1));}   // 다른 화면: shown at once
                 else if(musicHeld)musicHeld=false;   // 가사 싱크 held: its steps are done
-                else if(!reportTap(x,y)&&!musicTap(x,y))taxiTap(x,y);
+                else if(!reportTap(x,y)&&!musicTap(x,y)&&!powerTap(x,y))taxiTap(x,y);
                 invalidate();return true;}
             @Override public void onLongPress(MotionEvent e){
                 if(musicDir!=0)return;   // 가사 싱크 held: not the menu
@@ -354,8 +354,8 @@ final class Board extends View {
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
             if((!carOk||hud)&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
-        int sub=pg.screen==ClusterPicker.POWER?renderer(pg.screen).powerView():0;boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
-        java.util.List<float[]> ps=Pages.cut(Pages.fit(pg,w,h,sub),w,h,own?Float.MAX_VALUE:Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
+        int sub=pg.screen==ClusterPicker.POWER?renderer(pg.screen).powerView():pg.screen==ClusterPicker.RETRO8?com.veloster.vehicle.PitRenderer.retroStyle():0;boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
+        java.util.List<float[]> ps=own?Pages.cutOwn(Pages.fit(pg,w,h,sub),w,h):Pages.cut(Pages.fit(pg,w,h,sub),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0)k=Math.max(k,o[6]/o[2]);
         boolean nd=pg.screen==ClusterPicker.NEON_DRIVE;   // its scenery is baked at the picture's size: 1600 wide at most (10 MB a time of day)
@@ -553,6 +553,15 @@ final class Board extends View {
     private int musicDir;private boolean musicHeld;
     private final Runnable musicHold=new Runnable(){public void run(){PitRenderer r=renderers.get(ClusterPicker.MUSIC);if(musicDir==0||r==null)return;
         musicHeld=true;r.musicStep(musicDir);musicSend();invalidate();postDelayed(this,150);}};
+    /** 출력·토크: the car's tab strip and left / right halves step the tabs (PowerCluster.tap), here as on the car. */
+    private boolean powerTap(float x,float y){
+        Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
+        if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.POWER||ps==null)return false;
+        y-=cutTop;
+        for(float[] o:ps)if(o[8]>0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7])
+            return renderer(pg.screen).clusterTap(o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]);   // the view changes, so does the placement (Pages.fit sub)
+        return false;
+    }
     private void taxiTap(float x,float y){
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
         if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.TAXI||ps==null)return;

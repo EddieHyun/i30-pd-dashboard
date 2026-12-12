@@ -129,12 +129,16 @@ public final class Pages {
      *  the right when at least spare px (Board fills it with value tiles, spare()); narrower, the pieces widen to the edge
      *  instead (owner 2026-12-08: the cells together at one side, tiles only at the right, never narrow tiles on both sides).
      *  tile {w, h}: the spare tile, car px (tileSize); a row too short for one spare wide widens its cells too. */
-    public static List<float[]> cut(float[][] rows,float w,float h,float spare,float[] tile){
+    public static List<float[]> cut(float[][] rows,float w,float h,float spare,float[] tile){return cut(rows,w,h,spare,tile,false);}
+    /** A 세로 전용 배치 (designed): rows with a share give way first when it is too tall, a narrowed row's pieces stay together. */
+    public static List<float[]> cutOwn(float[][] rows,float w,float h){return cut(rows,w,h,Float.MAX_VALUE,null,true);}
+    private static List<float[]> cut(float[][] rows,float w,float h,float spare,float[] tile,boolean own){
         if(rows==null)rows=WHOLE;
         int n=rows.length;float[] sw=new float[n],sh=new float[n],y0=new float[n],k=new float[n];
         for(int r=0;r<n;r++){for(int i=1;i+3<rows[r].length;i+=4){sw[r]+=rows[r][i+2];sh[r]=Math.max(sh[r],rows[r][i+3]);}if(rows[r].length>4)y0[r]=rows[r][2];}
         float t=1,tmax=1;for(int r=0;r<n;r++)if(rows[r][0]>0)tmax=Math.max(tmax,1/rows[r][0]);
         float tall=tall(rows,sw,sh,w,1,k);
+        if(own&&tall>h){float lo=0,hi=1;for(int i=0;i<30;i++){float u=(lo+hi)/2;if(squeeze(rows,sw,sh,w,u,k)>h)lo=u;else hi=u;}tall=squeeze(rows,sw,sh,w,hi,k);}
         if(tall>h){for(int r=0;r<n;r++)k[r]*=h/tall;}
         else if(tall(rows,sw,sh,w,tmax,k)<=h)t=tmax;
         else{float lo=1,hi=tmax;for(int i=0;i<30;i++){t=(lo+hi)/2;if(tall(rows,sw,sh,w,t,k)>h)hi=t;else lo=t;}t=lo;tall(rows,sw,sh,w,t,k);}
@@ -146,7 +150,7 @@ public final class Pages {
         float[] ry=new float[n];for(int r=0;r<n;r++){if(sw[r]<=0)continue;ry[r]=y;y+=sh[r]*k[r]+gap;}
         float topY=0;   // each row's band also covers half the gap to its neighbours (a tall phone: no dark strip between rows)
         for(int r=0;r<n;r++){if(sw[r]<=0)continue;float[] row=rows[r];int m=(row.length-1)/4;
-            float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1?0:left/2,gx=m>1?left/(m-1):0;y=ry[r];
+            float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1&&!own?0:left/2,gx=m>1&&!own?left/(m-1):0;y=ry[r];   // designed: a narrowed row's pieces stay together, centred (no hole in the middle)
             float sx=1;if(spare<Float.MAX_VALUE){x=0;gx=0;if(left>0&&(left<spare||tile[0]*rh/(tile[1]+SPARE_GAP)<spare||rh<(tile[1]+SPARE_GAP)*k[r]*0.75f))sx=w/(sw[r]*k[r]);}   // a strip row (a header, a bottom line): no tile as tall as its cells   // left, the band at the right; too narrow for a tile: wider cells
             int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:top&&h-(y+rh)>=spare?y+rh:Math.max(h,y+rh);   // one row at the top: its band down to the edge when no tile fits below (a 16:10 tablet under WHOLE)
             float st=Math.max(0,y0[r]+sh[r]*(topY-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
@@ -222,6 +226,10 @@ public final class Pages {
     public static final float CARD_W=147,CARD_H=98;
     /** The gap around a spare tile, car px (the layouts' own tiles sit about 4 px apart). */
     static final float SPARE_GAP=6;
+    /** Heights with the rows that have a share narrowed by u (0: full width, 1: down to their share), the rest full. */
+    private static float squeeze(float[][] rows,float[] sw,float[] sh,float w,float u,float[] k){
+        float y=0;for(int r=0;r<rows.length;r++){if(sw[r]<=0){k[r]=0;continue;}k[r]=w*(1-u*(1-Math.min(1,rows[r][0])))/sw[r];y+=sh[r]*k[r];}return y;
+    }
     /** The rows' height when a share s grows to min(1, s*t); each row's scale into k. */
     private static float tall(float[][] rows,float[] sw,float[] sh,float w,float t,float[] k){
         float y=0;for(int r=0;r<rows.length;r++){if(sw[r]<=0){k[r]=0;continue;}k[r]=w*Math.min(1,rows[r][0]*t)/sw[r];y+=sh[r]*k[r];}return y;
@@ -350,9 +358,23 @@ public final class Pages {
     }
     private static float[][][] ownPort(int s,int sub){
         switch(s){
+            case ClusterPicker.NEON_DRIVE:{float[] top={1,0,0,140,62,470,8,300,34},bot={1,0,392,215,80,712,312,88,80,548,392,252,86};   // 네온: the road, sun and car tall in the middle; clock · time · distance above, speed · gear · track below
+                return new float[][][]{{top,{1,200,62,400,418},bot},{top,{1,240,62,320,418},bot},{top,{1,262,62,276,418},bot}};}
+            case ClusterPicker.RETRO8:switch(sub){   // 레트로 8종 (sub: the car's style): each style's speed readout on top, its other panels under it
+                case 0:return new float[][][]{{{1,20,64,770,38},{.85f,20,100,366,322},{.85f,414,100,368,322}}};
+                case 1:return new float[][][]{{{1,140,70,530,32},{.7f,140,138,288,272},{.7f,428,138,244,272},{1,0,95,145,125,0,280,145,128,655,95,145,125,655,280,145,128}}};
+                case 2:return new float[][][]{{{.8f,298,68,204,104},{.6f,196,68,100,104,504,68,100,104},{1,140,196,524,214},{.4f,22,184,120,214,658,184,122,214},{1,24,66,166,104,610,66,166,104}}};
+                case 3:return new float[][][]{{{1,205,58,392,284},{.7f,205,346,392,120},{.6f,20,60,176,288,603,60,178,288},{1,20,346,176,120,603,346,178,120}}};
+                case 4:return new float[][][]{{{1,150,62,500,356},{1,25,70,112,50,25,128,112,50,25,186,112,50},{1,25,244,112,50,25,302,112,50,25,360,112,50},{.2f,664,72,116,316},{.6f,300,428,160,36}}};
+                case 5:{float[] road={1,37,62,528,270},spd={.7f,228,330,168,84},rg={1,50,330,140,84,466,330,96,84},oil={1,37,426,520,34};
+                    return new float[][][]{{road,spd,rg,{1,590,66,184,52,590,126,184,52,590,186,184,52},{1,590,246,184,52,590,306,184,52,590,366,184,52},oil},
+                        {road,spd,rg,{1,590,66,184,52,590,126,184,52},{1,590,186,184,52,590,246,184,52},{1,590,306,184,52,590,366,184,52},oil}};}
+                case 6:return new float[][][]{{{1,20,60,770,36},{.8f,262,84,276,312},{1,20,84,234,312,546,84,236,312},{.6f,250,398,300,40}}};
+                default:return new float[][][]{{{1,20,62,770,38},{.85f,36,102,330,320},{1,362,102,72,320,432,102,336,320},{.5f,300,436,200,34}}};}
+            case 14:case 15:return new float[][][]{WHOLE};   // 8비트 · 아케이드: one scene, widened down to the bottom with its own status window (PixelCluster.stats), no tiles
             case ClusterPicker.TACHO:return new float[][][]{   // RPM: the tacho (and its four side arcs) on top; 외기온 · 연료 · 배터리 · 주행 가능, then 다운 (클러치) · 페달
                 {{1,120,56,560,424},{1,0,60,118,112,682,60,118,112,0,344,118,124,682,344,118,124},{.6f,0,174,118,168,682,174,118,168}},
-                {{1,120,56,560,424},{1,0,60,118,112,682,60,118,112},{.7f,0,174,118,168,682,174,118,168},{1,0,344,118,124,682,344,118,124}}};
+                {{1,120,56,560,424},{1,0,60,118,112,682,60,118,112},{.6f,0,174,118,168,682,174,118,168},{1,0,344,118,124,682,344,118,124}}};
             case ClusterPicker.POWER:   // 출력·토크 by its tab: 다이노 · 풀가속 · 휠 다이노 the plot as wide as the phone, the numbers column under it;
                 // 파워밴드 its band, the two cards one under the other; 견인력 (one plot the screen's width) stays whole, value tiles under it
                 if(sub==1)return null;
