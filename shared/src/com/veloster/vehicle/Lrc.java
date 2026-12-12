@@ -56,7 +56,7 @@ public final class Lrc {
     /** A tap on the 음악 screen's lyrics (MusicCluster's 800 x 480 places, the car's and the phone's): plain lyrics only, the
      *  upper half a line back, the lower half a line on. True when it stepped. */
     // ponytail: MusicCluster's BL, BR, TOP+64 and INFO_B written out (the host tests build Lrc without MusicCluster); move with them
-    static final float TAP_L=298,TAP_R=782,TAP_T=124,TAP_B=390;
+    static final float TAP_L=298,TAP_R=782,TAP_T=124,TAP_B=356;
     public boolean tap(float x,float y,long ms){
         if(!plain||x<TAP_L||x>TAP_R||y<TAP_T||y>TAP_B)return false;
         int i=Math.max(0,index(ms)),now=shown(ms),to=Math.max(0,Math.min(line.length-1,now+(y<(TAP_T+TAP_B)/2?-1:1)));

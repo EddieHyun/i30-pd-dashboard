@@ -106,11 +106,11 @@ public final class AlbumArtTest {
          check(ArtFind.pickPlain(pj,"Nobody","항상 엔진을 켜둘께",277)==null&&ArtFind.pickPlain("[]","a","b",10)==null,"plain: the same artist only");
          check(pl.shown(0)==0&&pl.shown(140000)==2&&pl.shown(-1)==0,"plain: the track's progress");
          float lx=540;   // MusicCluster: the lyrics between x 298 and 782, y 124 and 390
-         check(pl.tap(lx,370,0)&&pl.shown(0)==1&&pl.shown(140000)==3,"a tap low: a line on, the progress goes on from there");
+         check(pl.tap(lx,340,0)&&pl.shown(0)==1&&pl.shown(140000)==3,"a tap low: a line on, the progress goes on from there");
          check(pl.tap(lx,140,0)&&pl.tap(lx,140,0)==false&&pl.shown(0)==0,"a tap high: back, not before the first");
          check(!pl.tap(100,300,0),"a tap off the lyrics: nothing");
          com.veloster.vehicle.Lrc sy=com.veloster.vehicle.Lrc.parse("[00:01.00] a\n[00:02.00] b\n[00:03.00] c");
-         check(!sy.plain&&!sy.tap(lx,370,1500)&&sy.shown(1500)==0,"synced lyrics: taps do nothing");
+         check(!sy.plain&&!sy.tap(lx,340,1500)&&sy.shown(1500)==0,"synced lyrics: taps do nothing");
          check(com.veloster.vehicle.Lrc.parse("#plain 1000\na\nb")==null&&com.veloster.vehicle.Lrc.parse("#plain x\na\nb\nc")==null,"plain: 3 lines and a length");}
         check(ArtFind.pickLyrics(lj,"Other","Coastline Drive",155)==null&&ArtFind.pickLyrics(lj,"Moonbird","Other",155)==null,"another artist or title: none");
         String kj="[{\"artistName\":\"IU\",\"trackName\":\"Through the Night (밤편지)\",\"duration\":253.0,\"syncedLyrics\":\"[00:01.00] a\n[00:02.00] b\n[00:03.00] alias\"},{\"artistName\":\"IU\",\"trackName\":\"밤편지\",\"duration\":253.0,\"syncedLyrics\":\"[00:01.00] a\n[00:02.00] b\n[00:03.00] same\"}]";

@@ -12,7 +12,8 @@ import android.graphics.Typeface;
  * the times and the stock media keys (◀◀ ▶/❚❚ ▶▶, VehicleDash.requestMedia through CassetteCluster.keyCmd). Right, the wide
  * part: with lyrics the title and artist in two short lines, then the synced lyrics the phone sent (LyricLayout: the line now
  * large and centred, as many before and after as fit, a long line on two lines); without, the source, play state and the
- * title, artist and album large. Bottom right: speed, gear and an RPM bar. The race page's music panel look (PitRenderer
+ * title, artist and album large. Bottom right, one cell (owner 12-12 3rd): speed and gear large, then the RPM bar and
+ * boost · oil · coolant · intake, in the track's colours (values white as the lyrics, labels and the bar the music colour). The race page's music panel look (PitRenderer
  * drawCombined): its colours, the theme's cell shape. Long titles end in … (one rule everywhere on this screen).
  * Owner 12-12: the art blurred large behind it all with two soft blobs of the music colour, the cells see-through; the art's
  * edge glows with RPM and pedal, red flashing at the shift point (차 연동 효과); a new track crossfades and slides its title
@@ -24,7 +25,7 @@ final class MusicCluster extends ClusterKit {
         MUSIC_FILL=0xff12212a,COVER=0xff1c303b,DIM=0xff5f7079;
     /** The art (CV square at AL, TOP), the keys' cell under it (to BOT) with the bar and the three keys; the right panel (BL..BR,
      *  to INFO_B); the drive strip. Owner 12-09: the art narrower, its cell no wider than the picture, the room to the lyrics. */
-    static final float AL=18,TOP=60,CV=272,AR=AL+CV,CTL_T=TOP+CV+8,BOT=468,BAR_Y=374,KEY_T=402,KEY_B=456,BL=AR+8,BR=782,INFO_B=390,STRIP_T=400;
+    static final float AL=18,TOP=60,CV=272,AR=AL+CV,CTL_T=TOP+CV+8,BOT=468,BAR_Y=374,KEY_T=402,KEY_B=456,BL=AR+8,BR=782,INFO_B=356,STRIP_T=364;
     static final float[] KEY_L={34,117,200},KEY_R={108,191,274};
     MusicCluster(){themed=true;lay.before=1;}
     /** 가사 글씨 (owner 12-10, pit_vehicle_ui "lyric_size", synced to the phone): a step of SCALE, 1 = 보통. */
@@ -114,13 +115,13 @@ final class MusicCluster extends ClusterKit {
     private final RectF dst=new RectF();
     private void look(Bitmap a){
         if(a!=null&&a.isRecycled())a=null;
-        int bg=album.bgTo(),key=((col(BLUE)*31+col(LINE))*31+col(PANEL))*31+bg+Theme.current().shape;   // what the still is drawn in
+        int bg=album.bgTo(),key=(((col(BLUE)*31+col(LINE))*31+col(PANEL))*31+bg+Theme.current().shape)*31+com.veloster.i18n.UiText.language().hashCode();   // what the still is drawn in (its labels: the language)
         if(cur!=null&&cur.key==key&&cur.albumOn==AlbumColor.on&&(cur.art==a||same(cur.art,a))){cur.art=a;return;}   // the same picture sent again (a URI source re-reads its file): kept
         Look l=new Look();looks++;l.art=a;l.key=key;l.albumOn=AlbumColor.on;l.slot=cur==null?0:1-cur.slot;
-        int shown=fillNow;fillNow=bg;   // the cells in the colour the fade ends on (col() leaves fillNow as it is)
-        try{Bitmap b=backS[l.slot]=slot(backS[l.slot],800,BODY_H);Canvas bc=new Canvas(b);bc.translate(0,-52);still(bc,a,AlbumColor.target(a,col(BLUE)));b.setHasAlpha(false);}   // opaque: a frame copies it without blending
+        int shown=fillNow,shownAcc=acc,to=AlbumColor.target(a,col(BLUE));fillNow=bg;acc=to;   // the cells and labels in the colours the fade ends on (col() leaves fillNow and acc as they are)
+        try{Bitmap b=backS[l.slot]=slot(backS[l.slot],800,BODY_H);Canvas bc=new Canvas(b);bc.translate(0,-52);still(bc,a,to);b.setHasAlpha(false);}   // opaque: a frame copies it without blending
         catch(OutOfMemoryError e){backS[l.slot]=null;}
-        finally{fillNow=shown;}
+        finally{fillNow=shown;acc=shownAcc;}
         if(cur!=null&&seen&&backS[cur.slot]!=null&&backS[l.slot]!=null){old=cur;lookAt=now;}else{old=null;lookAt=-1;}   // ponytail: mid-fade the older one just goes (its slot is the new one's)
         cur=l;seen=true;
     }
@@ -142,7 +143,7 @@ final class MusicCluster extends ClusterKit {
         cell(c,AL,CTL_T,AR,BOT,see,LINE);
         for(int i=0;i<3;i++)cell(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,panel,LINE);
         cell(c,BL,TOP,BR,INFO_B,see,LINE);
-        cell(c,BL,STRIP_T,BL+134,BOT,panel,LINE);cell(c,BL+142,STRIP_T,BL+212,BOT,panel,LINE);cell(c,BL+220,STRIP_T,BR,BOT,panel,LINE);
+        cell(c,BL,STRIP_T,BR,BOT,see,LINE);stripStill(c);
     }
     /** Whether a and b look the same: their size and a 5 x 5 grid of pixels (no copy: getPixel). */
     static boolean same(Bitmap a,Bitmap b){
@@ -276,22 +277,37 @@ final class MusicCluster extends ClusterKit {
     }
     private String sub="",subA,subB,subC;
 
-    /** Speed, gear, RPM: small, the drive in a corner. */
-    private void strip(Canvas c){
-        float t=STRIP_T,b=BOT;   // the cells are in the still
-        text(c,"km/h",BL+122,t+22,11,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
-        bold(c,fmt("%.0f",v(7)),BL+122,b-14,32,WHITE,Paint.Align.RIGHT);
-        String g=gear();if(g==null||g.isEmpty())g="—";
-        text(c,"GEAR",BL+177,t+22,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);
-        bold(c,g,BL+177,b-14,g.length()>1?24:32,WHITE,Paint.Align.CENTER);
-        float l=BL+220;
-        float rpm=v(0),max=prof.maxRpm>0?prof.maxRpm:7000;
-        text(c,"rpm",l+14,t+22,11,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
-        bold(c,fmt("%.0f",Float.isNaN(rpm)?Float.NaN:RpmText.step(rpm)),BR-14,t+24,18,WHITE,Paint.Align.RIGHT);
-        float bl=l+14,br=BR-14,by=b-24;fill(c,bl,by,br,by+8,LINE);
-        if(!Float.isNaN(rpm))fill(c,bl,by,bl+(br-bl)*clamp(rpm/max,0,1),by+8,rpm>=max*.85f?danger():BLUE);
-        ColdRpm.hbar(c,bl,by,br,by+8,max,4);
+    /** The drive cell (owner 12-12 3rd: in the track's colours, two or three values more): speed and gear large on the left,
+     *  then the RPM number and bar, under them boost · oil (the ECU's, Telemetry 1) · coolant · intake. Labels, units, the
+     *  divider and the bar's track are in the still (stripStill, the music colour); a frame draws the values (white, bold as
+     *  the title) and the bar's fill. Every value is one the engine already has (hscan, oil from the 5 s 22 E001): nothing asked more. */
+    static final float SP_X=BL+16,GR_X=BL+120,DIV_X=BL+190,RL=BL+204,RR=BR-16,LAB_Y=STRIP_T+22,BAR_T=STRIP_T+31,BAR_B=BAR_T+8,
+        SUB_Y=STRIP_T+64,VAL_Y=BOT-14,SUB_W=(RR-RL)/4;
+    static final int[] SUB={Telemetry.BOOST,1,2,Telemetry.INTAKE};
+    static final String[] SUB_KO={"부스트","유온","냉각수","흡기"};
+    private void stripStill(Canvas c){
+        bold(c,"km/h",SP_X,LAB_Y,11,acc,Paint.Align.LEFT);bold(c,"GEAR",GR_X,LAB_Y,11,acc,Paint.Align.LEFT);
+        fill(c,DIV_X,STRIP_T+12,DIV_X+1,BOT-12,acc&0xffffff|0x60<<24);
+        bold(c,"rpm",RL,LAB_Y,11,acc,Paint.Align.LEFT);
+        fill(c,RL,BAR_T,RR,BAR_B,acc&0xffffff|0x48<<24);
+        for(int i=0;i<SUB.length;i++)fitText(c,t(SUB_KO[i])+" "+Telemetry.UNITS[SUB[i]],RL+i*SUB_W,SUB_Y,11,SUB_W-6,acc,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
     }
+    private void strip(Canvas c){
+        bold(c,val(0,7,v(7)),SP_X,VAL_Y+1,52,WHITE,Paint.Align.LEFT);
+        String g=gear();if(g==null||g.isEmpty())g="—";
+        bold(c,g,GR_X,VAL_Y+1,g.length()>1?36:52,WHITE,Paint.Align.LEFT);
+        float rpm=v(0),max=prof.maxRpm>0?prof.maxRpm:7000;
+        bold(c,val(1,0,rpm),RR,LAB_Y+2,20,WHITE,Paint.Align.RIGHT);
+        if(!Float.isNaN(rpm))fill(c,RL,BAR_T,RL+(RR-RL)*clamp(rpm/max,0,1),BAR_B,rpm>=max*.85f?danger():acc);
+        ColdRpm.hbar(c,RL,BAR_T,RR,BAR_B,max,4);
+        for(int i=0;i<SUB.length;i++)bold(c,val(2+i,SUB[i],v(SUB[i])),RL+i*SUB_W,VAL_Y,20,WHITE,Paint.Align.LEFT);
+    }
+    /** Tiles.text(sig, x), made again only when its digits change (String.format on Dalvik allocates; ENGINE_UI_RULES 3-4). */
+    private String val(int k,int sig,float x){
+        long key=Tiles.textKey(sig,x);if(vals[k]!=null&&valKeys[k]==key)return vals[k];
+        valKeys[k]=key;return vals[k]=Tiles.text(sig,x);
+    }
+    private final String[] vals=new String[6];private final long[] valKeys=new long[6];
 
     // ---- the race page's look: the theme's cell shape (cut corners by default) and text fitted to a width
     private final RectF cellRect=new RectF();
