@@ -31,8 +31,6 @@ final class LyricLayout {
     /** Ahead (the 음악 screen, owner 12-12): at most this many sung lines above, dim, the line now right under them and the
      *  lines to come below it, all muted (-1: the line now in the middle, as many either side as fit; the floating window). */
     int before=-1;
-    /** Counts the placings: the caller measures what it needs of the placed lines again only when this moved. */
-    int stamp;
 
     /** Lays out lyrics l with line i sung (-1 before the first) between top and bottom, w wide: the line now at sizeNow in
      *  faceNow, the rest at size in face, a line too long for two lines smaller (not under min). The same arguments as last
@@ -42,7 +40,7 @@ final class LyricLayout {
             of=l;kW=w;kNow=sizeNow;kOther=size;kMin=min;kFaceNow=faceNow;kFace=face;int m=l.line.length;
             wrapNow=new String[m][];wrapOther=new String[m][];fitNow=new float[m];fitOther=new float[m];at=Integer.MIN_VALUE;}
         if(i==at&&top==kTop&&bottom==kBot)return;
-        at=i;kTop=top;kBot=bottom;n=0;stamp++;
+        at=i;kTop=top;kBot=bottom;n=0;
         boolean note=i<0||l.line[i].isEmpty();
         String[] now=note?NOTE:lines(i,true);float sn=note?sizeNow:fitNow[i],lhNow=sn*1.22f;
         int room=Math.max(1,(int)((bottom-top)/lhNow));

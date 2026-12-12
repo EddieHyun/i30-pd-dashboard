@@ -37,6 +37,8 @@ public final class AlbumColor {
             if(at>=0)until=now+MS;}
         bg=shownBg(now);return shownAcc(now);
     }
+    /** The fill color() fades to (the 음악 screen's still is drawn in it once, not in each step of the fade). */
+    int bgTo(){return toBg;}
     /** What color() fades to, without a fade (a still: the settings' sheets are kept as a bitmap). */
     static int target(Bitmap art,int theme){int c=on?of(art):0;return (c!=0?c:theme)|0xff000000;}
     /** The next color() shows its target at once (the previews' and tests' stills). */
