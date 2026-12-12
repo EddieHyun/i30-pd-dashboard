@@ -454,6 +454,9 @@ public final class Pages {
             case 4:return new float[][][]{   // 퍼포먼스: rpm · speed · gear, then throttle · intake beside the G circle, coolant · brake, the lap timer
                 {{1,206,60,390,274},{.75f,8,60,196,274,596,60,196,274},{1,8,334,196,136,204,334,170,136,376,334,416,136}},
                 {{1,206,60,390,274},{1,8,60,196,274,596,60,196,274},{1,8,334,196,136,204,334,170,136},{1,376,334,416,136}}};
+            case ClusterPicker.MUSIC:return new float[][][]{   // 음악 (owner 12-12 3rd): the art with its keys on top, the lyrics, the drive cell
+                {{.62f,6,52,290,422},{1,294,52,498,308},{1,294,360,498,114}},
+                {{.76f,6,52,290,422},{1,294,52,498,308},{1,294,360,498,114}}};
             case ClusterPicker.MAINT:return new float[][][]{   // 정비: the tabs, the items, the records
                 {{1,0,52,800,46},{1,256,96,544,384},{.55f,6,96,250,384}}};
             default:return null;}   // ponytail: 8비트 · 아케이드 draw one pixel scene at a whole scale (Board.pixelDash), no pieces: whole, tiles under it

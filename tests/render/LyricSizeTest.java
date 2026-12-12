@@ -68,8 +68,9 @@ public final class LyricSizeTest {
     /** 음악 screen's line now: white (owner 12-10), the theme's WHITE, whatever the accent or the art. */
     static int musicNow(){return Theme.current().map(MusicCluster.WHITE);}
     static void music(BufferedImage img,MediaState.Snapshot t){
-        PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MUSIC));texts.clear();
-        r.draw(new Canvas(img.createGraphics()),800,480,false,new Telemetry(),1000,0,false,t);
+        PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MUSIC));
+        r.draw(new Canvas(img.createGraphics()),800,480,false,new Telemetry(),1000,0,false,t);   // the first frame bakes the still (its labels land in the hook at the still's own places)
+        texts.clear();r.draw(new Canvas(img.createGraphics()),800,480,false,new Telemetry(),1000,0,false,t);   // a frame's own texts
     }
     public static void main(String[] a){
         check(LyricLayout.SCALE.length==FloatSettings.SIZES.length&&LyricLayout.scale(1)==1f,"4 steps, 보통 = 1");
