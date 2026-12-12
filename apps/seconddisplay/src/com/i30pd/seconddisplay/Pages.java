@@ -150,8 +150,8 @@ public final class Pages {
             float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1&&!own?0:left/2,gx=m>1&&!own?left/(m-1):0;y=ry[r];   // designed: a narrowed row's pieces stay together, centred (no hole in the middle)
             float sx=1;if(spare<Float.MAX_VALUE){x=0;gx=0;if(left>0&&(left<spare||tile[0]*rh/(tile[1]+SPARE_GAP)<spare||rh<(tile[1]+SPARE_GAP)*k[r]*0.75f))sx=w/(sw[r]*k[r]);}   // a strip row (a header, a bottom line): no tile as tall as its cells   // left, the band at the right; too narrow for a tile: wider cells
             int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:top&&h-(y+rh)>=spare?y+rh:Math.max(h,y+rh);   // one row at the top: its band down to the edge when no tile fits below (a 16:10 tablet under WHOLE)
-            float st=Math.max(0,y0[r]+sh[r]*(topY-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
-            out.add(new float[]{0,st,1,Math.max(1,sb-st),0,topY,w,bot-topY,0});topY=bot;
+            float st=Math.max(Math.min(y0[r],HEADER),y0[r]+sh[r]*(topY-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
+            out.add(row[1]<0?new float[]{799,479,1,1,0,topY,w,bot-topY,0}:new float[]{0,st,1,Math.max(1,sb-st),0,topY,w,bot-topY,0});topY=bot;   // a card row: the background corner
             for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r]*sx,row[i+3]*k[r],1});x+=row[i+2]*k[r]*sx+gx;}}
         out.addAll(pieces);
         return out;
@@ -221,6 +221,13 @@ public final class Pages {
     }
     /** SpareCell's card, car px: 전체 조망's (OverviewLayout.width, height). */
     public static final float CARD_W=147,CARD_H=98;
+    /** A value card piece (세로 전용 배치, owner 12-12: no card cut in half, no slanted or arc frame moved under the gauge):
+     *  {-1-sig, HEADER, CARD_PW, CARD_PH} in a row like a car piece, Board draws SpareCell's whole card there (its gap round it). */
+    public static final float CARD_PW=CARD_W+6,CARD_PH=CARD_H+6;   // 6: SPARE_GAP
+    static float[] cards(float share,int... sig){float[] r=new float[1+4*sig.length];r[0]=share;
+        for(int i=0;i<sig.length;i++){r[1+4*i]=-1-sig[i];r[2+4*i]=HEADER;r[3+4*i]=CARD_PW;r[4+4*i]=CARD_PH;}return r;}
+    /** A placed piece's card value (Telemetry index), or -1: a piece of the car screen. */
+    public static int cardSig(float[] o){return o[0]<0?Math.round(-1-o[0]):-1;}
     /** The gap around a spare tile, car px (the layouts' own tiles sit about 4 px apart). */
     static final float SPARE_GAP=6;
     /** Heights with the rows that have a share narrowed by u (0: full width, 1: down to their share), the rest full. */
@@ -315,6 +322,8 @@ public final class Pages {
         return pg.rows;
     }
     /** 택시 landscape as first saved (the meter cut at 296, the radio at 288: a dark line between): replaced on load. */
+    /** 레이스 세로 as saved until phone 1.07: the bottom line in two halves (its middle cut); replaced on load. */
+    static final float[][] RACE_PORT_OLD={{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,10,450,390,30,776,450,14,30},{1,10,450,14,30,400,450,390,30}};
     static final float[][] TAXI_OLD={{1,0,52,530,244,530,52,270,236},{1,0,296,530,184,530,288,270,184}};
     private static float[][] landRows(int s){
         switch(s){
@@ -331,11 +340,18 @@ public final class Pages {
         switch(s){
             case 0:return overview();
             case 3:return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64},{1,398,370,394,64},{1,0,434,400,46},{1,400,434,400,46}};
-            case 5:return new float[][]{{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,10,450,390,30,776,450,14,30},{1,10,450,14,30,400,450,390,30}};   // the bottom line (one box, 12..788) in two: each half closed by the box's other end, both from x 10 like the cells above
+            case 5:return new float[][]{{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,10,450,780,30}};   // the bottom line one box (owner 12-12: no card in halves)
             case 8:return new float[][]{{1,0,54,800,76},{.8f,266,136,268,256},{1,10,136,256,256,534,136,256,256},{1,0,392,400,84},{1,400,392,400,84}};
             case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,56,260,404}};   // the meter over the radio / receipt
             case ClusterPicker.TRAIN:return new float[][]{{1,8,60,242,412,258,60,280,412},{.74f,546,60,246,412}};   // the table as large as a 1080x2200 phone allows; the band at its right gets value cards (owner 12-11: no empty sides)   // 파워트레인: boost and DCT side by side, the gear table under
             default:{float[][][] d=ownPort(s,0);return d==null?null:d[0];}}
+    }
+    /** Round dials of a 세로 배치, {cx, cy, r} car px, or null: a piece holding one's centre shows that dial alone (clipped
+     *  round, no neighbour's edge in its corners), another piece leaves them out (no dial's sliver at its side). */
+    public static float[][] rounds(int s,int sub){
+        if(s==ClusterPicker.ANALOG)return new float[][]{{180,266,168},{620,266,168}};
+        if(s==ClusterPicker.RETRO8&&sub==7)return new float[][]{{205,282,163},{595,282,163}};
+        return null;
     }
     /** 세로 전용 배치 (owner 2026-12-12: not the landscape screen shrunk into a strip with a value list under it): the screen's
      *  own pieces re-stacked for a standing phone, its main gauge on top and large, the rest in rows under it. Centred
@@ -358,20 +374,23 @@ public final class Pages {
             case ClusterPicker.NEON_DRIVE:{float[] top={1,0,0,140,62,470,8,300,34},bot={1,0,392,215,80,712,312,88,80,548,392,252,86};   // 네온: the road, sun and car tall in the middle; clock · time · distance above, speed · gear · track below
                 return new float[][][]{{top,{1,200,62,400,418},bot},{top,{1,240,62,320,418},bot},{top,{1,262,62,276,418},bot}};}
             case ClusterPicker.RETRO8:switch(sub){   // 레트로 8종 (sub: the car's style): each style's speed readout on top, its other panels under it
-                case 0:return new float[][][]{{{1,20,64,770,38},{.85f,20,100,366,322},{.85f,414,100,368,322}}};
-                case 1:return new float[][][]{{{1,140,70,530,32},{.7f,140,138,288,272},{.7f,428,138,244,272},{1,0,95,145,125,0,280,145,128,655,95,145,125,655,280,145,128}}};
+                case 0:{float[] strip={1,20,64,770,38},spd={.85f,20,100,366,322},rpm={.85f,414,100,368,322};   // a tall phone: three cards under them, not gaps (owner 12-12)
+                    return new float[][][]{{strip,spd,rpm},{strip,spd,rpm,cards(1,com.veloster.vehicle.Telemetry.INTAKE,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.AMBIENT)}};}
+                case 1:return new float[][][]{{{1,140,70,530,32},{.7f,140,138,283,272},{.7f,423,138,249,272},cards(1,com.veloster.vehicle.Telemetry.BAT_VOLTAGE,2,1,com.veloster.vehicle.Telemetry.BOOST)}};   // the edge arcs (half dials at the car's sides) as cards
                 case 2:return new float[][][]{{{.8f,298,68,204,104},{.6f,196,68,100,104,504,68,100,104},{1,140,196,524,214},{.4f,22,184,120,214,658,184,122,214},{1,24,66,166,104,610,66,166,104}}};
                 case 3:return new float[][][]{{{1,205,58,392,284},{.7f,205,346,392,120},{.6f,20,60,176,288,603,60,178,288},{1,20,346,176,120,603,346,178,120}}};
                 case 4:return new float[][][]{{{1,150,62,500,356},{1,25,70,112,50,25,128,112,50,25,186,112,50},{1,25,244,112,50,25,302,112,50,25,360,112,50},{.2f,664,72,116,316},{.6f,300,428,160,36}}};
                 case 5:{float[] road={1,37,62,528,270},spd={.7f,228,330,168,84},rg={1,50,330,140,84,466,330,96,84},oil={1,37,426,520,34};
                     return new float[][][]{{road,spd,rg,{1,590,66,184,52,590,126,184,52,590,186,184,52},{1,590,246,184,52,590,306,184,52,590,366,184,52},oil},
                         {road,spd,rg,{1,590,66,184,52,590,126,184,52},{1,590,186,184,52,590,246,184,52},{1,590,306,184,52,590,366,184,52},oil}};}
-                case 6:return new float[][][]{{{1,20,60,770,36},{.8f,262,84,276,312},{1,20,84,234,312,546,84,236,312},{.6f,250,398,300,40}}};
-                default:return new float[][][]{{{1,20,62,770,38},{.85f,36,102,330,320},{1,362,102,72,320,432,102,336,320},{.5f,300,436,200,34}}};}
+                case 6:return new float[][][]{{{1,20,58,770,28},{.8f,262,84,276,312},{1,20,84,234,312,546,84,236,312},{.6f,250,398,300,40}}};
+                default:return new float[][][]{{{1,20,62,770,38},{.85f,40,118,328,328},{1,368,118,66,328,434,118,326,328},{.5f,300,436,200,34}}};}   // the dials round (rounds)
             case 14:case 15:return new float[][][]{WHOLE};   // 8비트 · 아케이드: one scene, widened down to the bottom with its own status window (PixelCluster.stats), no tiles
-            case ClusterPicker.TACHO:return new float[][][]{   // RPM: the tacho (and its four side arcs) on top; 외기온 · 연료 · 배터리 · 주행 가능, then 다운 (클러치) · 페달
-                {{1,120,56,560,424},{1,0,60,118,112,682,60,118,112,0,344,118,124,682,344,118,124},{.6f,0,174,118,168,682,174,118,168}},
-                {{1,120,56,560,424},{1,0,60,118,112,682,60,118,112},{.6f,0,174,118,168,682,174,118,168},{1,0,344,118,124,682,344,118,124}}};
+            case ClusterPicker.TACHO:{final int B=com.veloster.vehicle.Telemetry.BOOST,I=com.veloster.vehicle.Telemetry.INTAKE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD,
+                    A=com.veloster.vehicle.Telemetry.AMBIENT,F=com.veloster.vehicle.Telemetry.FUEL_LEVEL,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,R=com.veloster.vehicle.Telemetry.RANGE;
+                return new float[][][]{   // RPM (owner 12-12 2nd: no half or arc frames): the dial alone on top (PitRenderer.tachoBare), its arc cells and
+                    // the four corner values as whole cards, then 다운 (클러치) · 페달
+                    {{1,196,54,408,408},cards(1,B,I,2,L),cards(1,A,F,V,R),{.6f,0,174,118,168,682,174,118,168}}};}
             case ClusterPicker.POWER:   // 출력·토크 by its tab: 다이노 · 풀가속 · 휠 다이노 the plot as wide as the phone, the numbers column under it;
                 // 파워밴드 its band, the two cards one under the other; 견인력 (one plot the screen's width) stays whole, value tiles under it
                 if(sub==1)return null;
@@ -379,30 +398,30 @@ public final class Pages {
                 if(sub==4)return new float[][][]{{{1,0,52,800,42},{1,0,94,548,386},{.55f,548,94,252,386}}};   // 휠 다이노: its card column starts at x 548
                 return new float[][][]{{{1,0,52,800,42},{1,0,94,566,386},{.55f,566,94,234,386}}};
             case ClusterPicker.ANALOG:return new float[][][]{   // 아날로그: the tacho, then the speedometer with boost · gear · coolant beside it
-                {{.8f,462,86,334,380},{.8f,4,86,344,380,348,86,114,380}}};
+                {{.8f,450,95,340,340},{.8f,10,95,340,340,300,82,162,358}}};   // the dials round (rounds): the small gauges, gear and lamp between them whole
             case 9:return new float[][][]{   // 레트로: the shift bar, speed · gear, the boost and TPMS panels, its four cells in two rows
                 {{1,8,52,788,42},{.55f,262,94,276,282},{1,8,94,254,282,536,94,262,282},{1,8,378,392,98},{1,400,378,396,98}}};
             case 10:return new float[][][]{   // 랠리: the shift bar, the gear, speed · boost, tyres · coolant, the bottom cells, the lamps
-                {{1,8,52,788,42},{.6f,266,94,268,248},{1,8,94,258,72,534,94,264,72},{1,8,162,258,180,534,162,264,180},{1,8,340,790,74},{1,8,412,790,64}},
-                {{1,8,52,788,42},{.6f,266,94,268,248},{1,8,94,258,72,534,94,264,72},{1,8,162,258,180,534,162,264,180},{1,8,340,392,74},{1,400,340,398,74},{1,8,412,394,64},{1,402,412,396,64}}};
+                {{1,8,56,788,40},{.6f,266,98,268,262},{1,8,98,258,68,534,98,264,68},{1,8,166,258,194,534,166,264,194},{1,8,361,790,70},{1,8,433,790,42}},   // each box with its own frame (owner 12-12)
+                {{1,8,56,788,40},{.6f,266,98,268,262},{1,8,98,258,68,534,98,264,68},{1,8,166,258,194,534,166,264,194},{1,8,361,392,70},{1,400,361,398,70},{1,8,433,394,42},{1,402,433,396,42}}};
             case 6:return new float[][][]{   // 기록: the five runs (three, two), this drive's maxima (six, or three and three)
                 {{1,10,58,466,196},{1,478,58,316,196},{1,10,254,782,208}},
                 {{1,10,58,466,196},{1,478,58,316,196},{1,10,254,388,208},{1,400,254,392,208}}};
             case 7:return new float[][][]{   // 쇼: the turbo gauge, powerband · traction under it, the bottom line
-                {{.6f,264,54,272,398},{1,10,54,250,398,540,54,256,398},{1,10,450,786,30}}};
+                {{.6f,264,54,272,382},{1,10,54,250,382,540,54,256,382},{1,10,438,786,40}}};
             case 12:return new float[][][]{   // 80년대: the speed bar, the digits (and the warning words), the rpm bar, the cells in two rows
                 {{1,16,88,778,70},{1,30,166,300,156},{1,330,166,466,192},{1,30,322,322,30},{1,16,354,404,112},{1,420,354,376,112}}};
             case 13:return new float[][][]{   // HUD: the pitch ladder, the speed and rpm tapes, the bottom scale
-                {{.6f,262,84,276,360},{1,40,84,222,380,538,84,222,380},{1,30,436,740,44}}};
+                {{.6f,262,84,267,344},{1,40,84,222,342,529,84,231,342},{1,30,436,740,44}}};   // the tapes end above the bottom line's ODO and clock; cut at 529: the ladder's +0.6 ends there, CLU of 108/100C starts there
             case 16:return new float[][][]{   // G 원: the circle, the readouts under it
                 {{.8f,36,52,400,428},{.5f,480,66,320,410}}};
             case 17:return new float[][][]{   // 야간: the clock line, the gear, the speed, the rpm line (dark between, as the screen is)
                 {{1,0,56,800,44},{.3f,600,120,80,100},{1,200,110,400,310},{1,100,404,600,40}}};
             case 18:return new float[][][]{   // 드래그: the tree, Arm, the run and its table
-                {{.4f,60,52,180,348},{.6f,12,398,276,78},{1,290,52,510,150},{1,290,200,510,190}}};
+                {{.4f,60,52,180,324},{.6f,12,376,276,98},{1,290,52,510,146},{1,290,198,510,280}}};   // the table with its note and the run's plot
             case 19:return new float[][][]{   // 엔진: the dials, the info, the bars, gear · speed · fuel
-                {{1,10,66,178,184,188,66,178,184},{1,366,66,178,184,552,58,248,184},{1,10,252,538,204},{1,552,316,248,92,552,408,248,70}},
-                {{1,10,66,178,184,188,66,178,184},{1,366,66,178,184,552,58,248,184},{1,10,252,538,204},{1,552,316,248,92},{1,552,408,248,70}}};
+                {{1,10,66,178,184,188,66,178,184},{1,366,66,178,184,556,58,238,252},{1,10,252,538,204},{1,556,316,240,92,556,412,240,66}},   // the info box whole, right of the dividing line
+                {{1,10,66,178,184,188,66,178,184},{1,366,66,178,184,556,58,238,252},{1,10,252,538,204},{1,556,316,240,92},{1,556,412,240,66}}};
             case 20:return new float[][][]{   // 카세트: the tape, its keys, the VU meters, the counter, the speed window
                 {{1,20,58,512,300},{1,40,354,462,104},{1,538,60,256,124,538,186,256,124},{.7f,538,312,256,50},{1,538,362,256,114}},
                 {{1,20,58,512,300},{1,538,60,256,124},{1,538,186,256,124},{1,538,362,256,114},{1,40,354,462,104,538,312,256,50}}};
@@ -412,7 +431,7 @@ public final class Pages {
             case 22:return new float[][][]{   // 서킷: the map, the lap panel under it
                 {{.85f,12,54,460,424},{.6f,476,54,324,426}}};
             case ClusterPicker.MANUAL:return new float[][][]{   // 람다: the rpm Λ with the middle column, the speed Λ under it
-                {{1,30,80,280,400,316,66,164,410},{.55f,476,84,316,396}}};
+                {{1,30,80,280,400,316,60,164,420},{.55f,476,84,316,396}}};   // the middle column from the G grid's top
             case ClusterPicker.ECO:return new float[][][]{   // 에코: km/L with speed · gear · rpm, the bottles and the trip cost, the last 2 min
                 {{.7f,260,58,270,244},{1,18,56,218,244,548,56,236,244},{1,18,300,766,178}}};
             case 27:return new float[][][]{   // 신스웨이브: the shift bar, the speed, gear · the values beside, the bottom cells
@@ -564,7 +583,8 @@ public final class Pages {
                 for(Object r:(List<Object>)m.get("rows"))if(r instanceof List&&((List<Object>)r).size()>=5){List<Object> l=(List<Object>)r;float[] f=new float[1+(l.size()-1)/4*4];
                     for(int k=0;k<f.length;k++){float v=(float)dbl(l.get(k));f[k]=Float.isNaN(v)?0:Math.max(0,v);}if(f[0]>0)rs.add(f);}
                 if(!rs.isEmpty())p.rows=rs.toArray(new float[0][]);
-                if(p.screen==ClusterPicker.TAXI&&java.util.Arrays.deepEquals(p.rows,TAXI_OLD))p.rows=landRows(ClusterPicker.TAXI);}   // saved before the one cut line
+                if(p.screen==ClusterPicker.TAXI&&java.util.Arrays.deepEquals(p.rows,TAXI_OLD))p.rows=landRows(ClusterPicker.TAXI);
+                if(p.screen==5&&java.util.Arrays.deepEquals(p.rows,RACE_PORT_OLD))p.rows=portRows(5);}   // saved before the one cut line
             if(cards(p)){p.dense=Boolean.TRUE.equals(m.get("dense"));p.window=num(m.get("window"),60000)==300000?300000:60000;
                 if(m.get("vals") instanceof List){List<Object> l=(List<Object>)m.get("vals");
                     for(int k=0;k<l.size()&&k<MAX_GAUGES;k++)p.vals[k]=validValue(valueOf(str(l.get(k))));}

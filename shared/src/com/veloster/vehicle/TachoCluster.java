@@ -21,6 +21,8 @@ import android.graphics.Typeface;
  */
 final class TachoCluster extends ClusterKit {
     int shiftTarget=6000;   // set by PitRenderer from 설정 → RPM
+    /** The phone's 세로 배치 (PitRenderer.tachoBare): the dial without its four arc cells, which show as cards under it. */
+    static boolean bare;
     private static final float W=800,H=428,CX=400,CY=206,R=166,A0=135,SW=270,AR0=R+40,AR1=R+110;
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,TRACK=0xff17212a,FG=0xffe9eef1,MUT=0xff8b979d,
         RED=0xffff3b30,BLUE=0xff4aa8ff,GRN=0xff3ddc84,YEL=0xffffd23f,CYAN=0xff5fe3e0,TICK=0xffc9d3d8,DIM=0xff141c21;
@@ -45,7 +47,7 @@ final class TachoCluster extends ClusterKit {
         c.save();c.translate(0,52);
         int acc=accent();
         shade=PowerBand.active(prof.redline);   // RPM 바에 토크 농담
-        String key=prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+(prof.trans==VehicleProfile.Trans.MT);
+        String key=prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+(prof.trans==VehicleProfile.Trans.MT)+"/"+bare;
         // The face follows the shade too, but a shade that keeps changing (the curve learning on a pull) redraws it at most
         // every 500 ms; the old 1.4 MB picture is freed before the new one is made.
         if(face==null||!key.equals(faceKey)||shade!=faceShade&&(now-faceAt>=500||now<faceAt)){face=recycle(face);face=buildFace(acc);faceKey=key;faceShade=shade;faceAt=now;}
@@ -96,10 +98,10 @@ final class TachoCluster extends ClusterKit {
         text(c,fmt("%.0f",kmh),CX,CY+166,54,FG,Paint.Align.CENTER,num());
         // sector cells: the arc graph on the inner edge, the number on the outer
         float boost=v(Telemetry.BOOST),cool=v(2),iat=v(Telemetry.INTAKE),load=v(Telemetry.ENGINE_LOAD);
-        sector(c,184,220,fmt("%+.2f",boost),"bar",(boost+.6f)/2.1f,false,acc);     // boost + intake flank 9 o'clock,
+        if(!bare){        sector(c,184,220,fmt("%+.2f",boost),"bar",(boost+.6f)/2.1f,false,acc);     // boost + intake flank 9 o'clock,
         sector(c,320,356,fmt("%.0f",cool),"°C",(cool-40)/80,true,acc);              // coolant + load mirror them at 3 o'clock
         sector(c,140,176,fmt("%.0f",iat),"°C",(iat+20)/80,true,acc);
-        sector(c,4,40,fmt("%.0f",load),"%",load/100,false,acc);
+        sector(c,4,40,fmt("%.0f",load),"%",load/100,false,acc);}
         // grid cells
         value(c,false,true,fmt("%.0f",v(Telemetry.AMBIENT)),"°C");
         value(c,true,true,fmt("%.0f",v(Telemetry.FUEL_LEVEL)),"%");
@@ -151,7 +153,7 @@ final class TachoCluster extends ClusterKit {
         bold(c,t(mt?"다운":"클러치"),26,148,13,acc,Paint.Align.LEFT);bold(c,t("페달"),W-98,148,13,acc,Paint.Align.LEFT);
         int bars=mt?3:2;float bw=mt?20:30,x0=W-112+8,gap=(82-bars*bw)/(bars-1);String[] names=mt?new String[]{"C","B","A"}:new String[]{"B","A"};
         for(int i=0;i<bars;i++){float x=x0+i*(bw+gap);fill(c,x,158,x+bw,250,TRACK);text(c,names[i],x+bw/2,272,14,MUT,Paint.Align.CENTER,num());}
-        sectorCell(c,184,220,t("부스트"),acc);sectorCell(c,320,356,t("냉각수"),acc);sectorCell(c,140,176,t("흡기"),acc);sectorCell(c,4,40,t("부하"),acc);
+        if(!bare){sectorCell(c,184,220,t("부스트"),acc);sectorCell(c,320,356,t("냉각수"),acc);sectorCell(c,140,176,t("흡기"),acc);sectorCell(c,4,40,t("부하"),acc);}
         dot(c,CX,CY,R+18,0xff0b1014);ring(c,CX,CY,R+18,1.5f,0xff1c252b);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(10);p.setColor(0xd9ff3b30);r.set(CX-(R-8),CY-(R-8),CX+R-8,CY+R-8);
         c.drawArc(r,ang(prof.redline),ang(prof.maxRpm)-ang(prof.redline),false,p);
