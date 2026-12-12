@@ -15,6 +15,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 연결 알림 (LinkService, owner 12-12): a foreground service while the car is linked; Android 14+ its type's permission -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- 차 켜지면 자동 실행 (StartReceiver): Android 10+ opens the display through a full-screen notification; 설정's optional
          steps: 배터리 제한 없음 (the system's one-tap ask) and the car as a companion device (Android 10+: the display opens
          at once with the screen on too) -->
@@ -47,6 +50,8 @@
         <!-- 날씨 미리 받기 (WxJob, owner 12-10): every 3 h with a network. BIND_JOB_SERVICE is the system's guard on the service,
              not a permission the app asks for. -->
         <service android:name="com.i30pd.seconddisplay.WxJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
+        <!-- 연결 알림: connectedDevice (the car over Bluetooth); stopWithTask: the display swiped away ends it with the link -->
+        <service android:name="com.i30pd.seconddisplay.LinkService" android:exported="false" android:foregroundServiceType="connectedDevice" android:stopWithTask="true" />
         <provider android:name="com.i30pd.seconddisplay.ShareProvider" android:authorities="com.i30pd.seconddisplay.files"
                   android:exported="false" android:grantUriPermissions="true" />
     </application>

@@ -10,7 +10,7 @@ import android.graphics.Typeface;
  *  narrow screen it drops pieces by priority (speed and the link's state last, then the rate, then the rest) instead of
  *  clipping. Numbers draw at fixed digit width (ClusterKit.text → NumText). Units are dp. */
 public final class PhoneBar extends ClusterKit {
-    /** What the bar shows; Board fills it each frame. link: 0 연결됨, 1 재생, 2 재연결 중, 3 연결 끊김. quality 0..4 (signal bars). */
+    /** What the bar shows; Board fills it each frame. link: 0 연결됨, 1 재생, 2 재연결 중, 3 연결 끊김, 4 연결 중 (the link open, no line yet: owner 12-12). quality 0..4 (signal bars). */
     public static final class Info {
         public int link=3,quality,hz;public long ms=-1;public float speed=Float.NaN;
         public String method="",unit="km/h",gear="",clock="",page="";public boolean editing,logo,logoN,rec,listOn;
@@ -19,7 +19,7 @@ public final class PhoneBar extends ClusterKit {
         /** The car's track (ArtFill): title "" = none; its cover when the phone has one. */
         public String title="",artist="";public android.graphics.Bitmap art;
     }
-    public static final String[] STATE={"연결됨","재생 중","재연결 중","연결 끊김"};   // 재생 중: "재생" alone is the DPF regeneration in the catalog (Regens)
+    public static final String[] STATE={"연결됨","재생 중","재연결 중","연결 끊김","연결 중"};   // 재생 중: "재생" alone is the DPF regeneration in the catalog (Regens)
     /** Pieces, in drawing order; PRI: lower stays longer. */
     public static final int LOGO=0,LINK=1,SIGNAL=2,METHOD=3,HZ=4,MS=5,REC=6,PAGE=7,GEAR=8,SPEED=9,CLOCK=10,BATT=11,MENU=12,SET=13,MUSIC=14,N=15;
     static final int[] PRI={8,1,3,6,2,3,5,7,4,1,5,9,0,1,6};   // MUSIC: after the logo and the page name, before the method
@@ -116,7 +116,7 @@ public final class PhoneBar extends ClusterKit {
             default:return in.editing?72:44;
         }
     }
-    private int linkCol(){return in.link==0?OK:in.link==1?REPLAY:in.link==2?AMBER:danger();}
+    private int linkCol(){return in.link==0?OK:in.link==1?REPLAY:in.link==2||in.link==4?AMBER:danger();}
 
     private void paint(Canvas c,float w){
         float t=6,b=H-6,cy=H/2,base=cy+6;
@@ -125,7 +125,7 @@ public final class PhoneBar extends ClusterKit {
         else if(wd[LOGO]>0){float k=(H-12)/38f,lx=x[LOGO];line(c,lx+6*k,t+8*k,lx,t+27*k,4,RED);line(c,lx+14*k,t+8*k,lx+8*k,t+27*k,4,BLUE);
             bold(c,"i30 PD",lx+23*k,t+25*k,23*k,WHITE,Paint.Align.LEFT);}
         if(wd[LINK]>0){button(c,x[LINK],t,wd[LINK],b-t,false);linkChip(c,x[LINK],t,b);}
-        if(wd[SIGNAL]>0){float sx=x[SIGNAL];int col=in.link==0?OK:in.link==2?AMBER:danger();
+        if(wd[SIGNAL]>0){float sx=x[SIGNAL];int col=in.link==0?OK:in.link==2||in.link==4?AMBER:danger();
             for(int k=0;k<4;k++){float bh=6+k*4;fill(c,sx+k*5.5f,cy+9-bh,sx+k*5.5f+3.5f,cy+9,k<in.quality?col:0xff2a3033);}}
         if(wd[METHOD]>0)text(c,t(in.method),x[METHOD],base-1,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         if(wd[HZ]>0)unit(c,x[HZ]+wd[HZ],base,String.valueOf(in.hz),hzUnit(),12,18,in.link==0||in.link==1?WHITE:MUTED);

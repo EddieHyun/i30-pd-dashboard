@@ -50,7 +50,7 @@ public final class SecondDisplayReviewTest {
         int pu=ma.indexOf("    void phoneUpdate(){"),pe=ma.indexOf("    private long updShownAt;");check(pu>0&&pe>pu&&!ma.substring(pu,pe).contains("dlg(")&&!ma.contains("updDlg"),"no dialog holds the download");
         check(ma.contains("if(link==lk&&lk.stalled(STALL_MS)){Log.i(TAG,\"write stalled \"+STALL_MS+\" ms, closing\");lk.close();return;}"),"a stalled write closes the link");
         check(sh.contains("if(off){s=s.substring(2);tap=null;}")&&sh.contains("if(off){r.setClickable(false);r.setAlpha(0.45f);}"),"Sheet: ⊘ is dim and takes no tap");
-        check(ma.contains("if(edits.offline()>0)toast(\"보내기 실패 · 연결 시 재전송\");editsChanged();linkChanged();")&&ma.contains("runOnUiThread(new Runnable(){public void run(){linkChanged();}});"),"a cut send: 보내기 실패; the buttons follow the link both ways");
+        check(ma.contains("if(edits.offline()>0)toast(\"보내기 실패 · 연결 시 재전송\");editsChanged();linkChanged();")&&ma.contains("runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);}});"),"a cut send: 보내기 실패; the buttons follow the link both ways");
         check(cu.contains("\"보내기 실패 · 연결 시 이어서 보내기\"")&&cu.contains("else a.toast(\"보내기 실패\");"),"차 업데이트 cut: 보내기 실패");
         // 데모 주행 (owner 12-10): the engine sound too, the one 엔진음 choice (off by default); 재생 바 over it (its loop the
         // track: seek, pause, speed); a car linked still refuses the demo; stopping goes quiet

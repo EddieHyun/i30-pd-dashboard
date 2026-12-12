@@ -689,11 +689,12 @@ final class Board extends View {
     // ---- 상단바 (PhoneBar: the dashboard header's look), fixed above the page ----
     /** The room the pages leave for the bar: always there (owner 2026-12-07: fixed, never hides). */
     private float bar(){return hud?0:barPx;}private float barPx;   // HUD 모드: none
-    /** 0 연결됨, 1 재생, 2 재연결 중 (dropped a moment ago, or open with nothing coming), 3 끊김. */
+    /** 0 연결됨, 1 재생, 2 재연결 중 (dropped a moment ago, or a link gone quiet), 3 끊김, 4 연결 중 (open, no line from the car
+     *  yet: was 재연결 중 right after connecting, owner 12-12). */
     int linkNow(){return link(SystemClock.uptimeMillis());}
     private int link(long now){
         if(a.replayFile!=null)return 1;
-        if(a.link!=null)return a.fresh()?0:a.lastAt>0&&now-a.lastAt<15000||a.lastAt==0?2:3;
+        if(a.link!=null)return !a.heard()?4:a.fresh()?0:now-a.lastAt<15000?2:3;
         return a.everLinked&&a.lastAt>0&&now-a.lastAt<15000?2:3;
     }
     /** A notch or hole: left, top, right px kept clear (Android 9+). */

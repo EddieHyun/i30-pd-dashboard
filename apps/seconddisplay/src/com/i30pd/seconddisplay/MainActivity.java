@@ -287,7 +287,8 @@ public final class MainActivity extends Activity {
     /** --ei page N: in the set --es orient names, else in both (go). */
     private void pageExtra(Intent in){if(!in.hasExtra("page"))return;String o=in.getStringExtra("orient");int n=in.getIntExtra("page",0);
         if("port".equals(o)||"land".equals(o))pageAt["port".equals(o)?1:0]=n;else pageAt[0]=pageAt[1]=n;}
-    @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();replaySound.sync();}   // shown: 차 켜지면 자동 실행's note goes
+    @Override protected void onResume(){super.onResume();front=true;immersive();keep.run();if(board!=null)board.carShown(true);StartReceiver.cancel(this);installPending();replaySound.sync();
+        if(link!=null&&!LinkService.on)linkNote(true);}   // refused in the background (Android 12+): again now the display shows   // shown: 차 켜지면 자동 실행's note goes
     @Override protected void onPause(){super.onPause();front=false;gearsSync();if(board!=null)board.carShown(false);replaySound.sync();}   // 재생 엔진음 stops behind
     @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
     void immersive(){getWindow().getDecorView().setSystemUiVisibility(   // the window, not the page: 설정 hides the page (SettingsScreen)
@@ -385,6 +386,7 @@ public final class MainActivity extends Activity {
         up=false;
         if(isFinishing()&&!isChangingConfigurations()){AutoStart.State s=StartReceiver.state(prefs);   // closed by the user: not again in this drive (AutoStart)
             AutoStart.closed(s,System.currentTimeMillis(),link!=null||aclCar);StartReceiver.save(prefs,s);}
+        ui.removeCallbacks(linkGone);LinkService.hide(this);   // the display closed: the link with it
         alive=false;transport.close();stopReplay();recorder.stop();tx.shutdown();if(tone!=null)tone.release();super.onDestroy();}
 
     /** Orientation, screen-on and night brightness from the settings. */
@@ -440,10 +442,10 @@ public final class MainActivity extends Activity {
         while(alive){
             Transport.Link l=null;
             try{status="";
-                l=transport.open();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
+                l=transport.open();linkAt=SystemClock.uptimeMillis();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
                 if(!test&&prefs.getBoolean("auto_rec",true))startRec();   // 가짜 차 · 시험 소켓: no drive file (owner 12-12; sim rec is kept on purpose: test false)
-                runOnUiThread(new Runnable(){public void run(){linkChanged();}});
+                runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);}});
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
                 wxSent=null;wxNow();   // 날씨: the kept forecast for the new connection
@@ -454,7 +456,7 @@ public final class MainActivity extends Activity {
                 while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
-            finally{link=null;com.veloster.vehicle.PhonePage.nav(null);if(l!=null)l.close();if(recorder.on())stopRec(false);if(lastCar.any())saveLast();carUp.offline();art.offline();runOnUiThread(new Runnable(){public void run(){if(edits.offline()>0)toast("보내기 실패 · 연결 시 재전송");editsChanged();linkChanged();}});}
+            finally{link=null;com.veloster.vehicle.PhonePage.nav(null);if(l!=null)l.close();if(recorder.on())recorder.pause(System.currentTimeMillis());if(lastCar.any())saveLast();carUp.offline();art.offline();runOnUiThread(new Runnable(){public void run(){if(edits.offline()>0)toast("보내기 실패 · 연결 시 재전송");editsChanged();linkChanged();linkNote(false);}});}
             if(alive){status="";rtt=-1;SystemClock.sleep(500);}
         }
     }
@@ -512,7 +514,8 @@ public final class MainActivity extends Activity {
             for(String k:graphKeys){Trace t=traces.get(k);if(t==null){t=new Trace();traces.put(k,t);}Double d=values.get(k);t.add(now,d==null?Double.NaN:d);}
             long at;try{at=Long.parseLong(frame.fields.get("at"));}catch(RuntimeException e){at=now;}   // a sender without "at": the phone's clock
             trail.add(at,now,val(9),val(10),val(Telemetry.BRAKE_SWITCH),val(Telemetry.STEERING),val(11),val(12));}
-        if(frame.kind!=Frame.NONE){if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;if(board!=null)board.wake();}
+        if(frame.kind!=Frame.NONE){if(record&&lastAt<linkAt)runOnUiThread(heardNote);   // the first line on this link: 연결 중 → 연결됨 (owner 12-12)
+            if(lastAt>0&&record)maxGap=Math.max(maxGap,now-lastAt);lastAt=now;lines++;if(board!=null)board.wake();}
     }
     /** The last state line's value of signal i as sent (Telemetry.displayValue), NaN when it did not send it. */
     private float val(int i){Double d=values.get(Telemetry.LABELS[i]);return d==null?Float.NaN:d.floatValue();}
@@ -534,6 +537,19 @@ public final class MainActivity extends Activity {
         Double v=values.get(Telemetry.LABELS[0]);return v!=null&&v>=r&&fresh();
     }
     boolean fresh(){return lastAt>0&&SystemClock.uptimeMillis()-lastAt<2000;}
+    /** When this link opened (uptime ms): the car has sent a line on it once lastAt is past it. */
+    volatile long linkAt;
+    /** A line came on the open link: before it, the bar and 설정 say 연결 중 (owner 12-12). */
+    boolean heard(){return link!=null&&lastAt>=linkAt;}
+    // ---- 연결 알림 (LinkService, owner 12-12): up while the car is linked, so the system keeps the app behind another ----
+    private final android.os.Handler ui=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable linkGone=new Runnable(){public void run(){if(link==null)LinkService.hide(MainActivity.this);}};
+    private final Runnable heardNote=new Runnable(){public void run(){if(link!=null)LinkService.show(MainActivity.this,"연결됨");}};
+    /** UI thread. The link came (연결 중 till its first line) or went (재연결 중 for Recorder.RESUME_MS, the drive file's wait
+     *  too, then down: a link back in that minute keeps it without a new start, which the background could refuse). */
+    void linkNote(boolean up){ui.removeCallbacks(linkGone);
+        if(up)LinkService.show(this,heard()?"연결됨":"연결 중");
+        else if(LinkService.on){LinkService.show(this,"재연결 중");ui.postDelayed(linkGone,Recorder.RESUME_MS);}}
 
     // ---- recording ----
     void startRec(){
@@ -1214,7 +1230,7 @@ public final class MainActivity extends Activity {
         android.bluetooth.BluetoothAdapter ad=android.bluetooth.BluetoothAdapter.getDefaultAdapter();
         if(ad==null)return "블루투스 없음";
         try{if(!ad.isEnabled())return "블루투스 꺼짐";
-            if(link!=null)return "연결됨 · "+hz+" Hz";
+            if(link!=null)return heard()?"연결됨 · "+hz+" Hz":"연결 중";
             if(bonding!=null)return "페어링 중";
             if(!choosing&&carBonded(ad))return aclCar?"연결 중":"페어링됨";
             if(scanning)return "차 찾는 중";

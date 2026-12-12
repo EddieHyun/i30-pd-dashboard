@@ -113,6 +113,16 @@ if [ -n "$TEST" ]; then
     adb shell am force-stop $P; start "test.7late" --ei crashtest 20; sleep 14   # a crash 20 s in: not a start crash
     adb shell input keyevent 4; adb shell am force-stop $P; start "test.8notice"
 
+    # 연결 알림 (LinkService, owner 12-12): the fake car linked → a connectedDevice foreground service (types=0x00000010),
+    # kept behind the launcher (procState 4 = foreground service), 재연결 중 after the car went, down a minute later
+    echo "== test build: 연결 알림" | tee -a "$S"
+    fgs(){ echo "  $1: $(adb shell dumpsys activity services $P | grep -m1 -o 'isForeground=[a-z]* foregroundId=[0-9]* types=0x[0-9a-f]*' | tr -d '') $(adb shell dumpsys notification --noredact | grep -A40 "pkg=$P user" | grep -m1 -o 'android.title=String ([^)]*)' | tr -d '') $(adb shell dumpsys activity processes $P | grep -m1 -o 'curProcState=[0-9]*' | tr -d '')" | tee -a "$S"; }
+    adb shell input keyevent 4; adb shell am force-stop $P; start "fgs.1linked" --es sim normal; fgs "linked"
+    adb shell input keyevent 3; sleep 10; fgs "behind"; look "fgs.2behind"
+    adb shell am start -n $P/.MainActivity --es sim off > /dev/null; sleep 10; adb shell input keyevent 3; sleep 2; fgs "car gone"
+    sleep 65; fgs "a minute on"; fatal "fgs.3down"
+    adb shell am force-stop $P
+
     # 차 켜지면 자동 실행 (StartReceiver): the car's Bluetooth link faked (FAKE_CAR, test builds only; the emulator has no
     # car), the display closed by the system (am kill: not the user, so it may open), then the screen on, off, and locked
     echo "== test build: 차 켜지면 자동 실행" | tee -a "$S"
