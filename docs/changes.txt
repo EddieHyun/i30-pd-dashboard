@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1212h] 2026-12-12
+재생 시간: 일시정지하면 바로 멈춤 (안드로이드 오토) | Play time stops at once on pause (Android Auto)
+되감기 · 끊김을 폰에 바로 알림 | Seeks and stalls sent to the phone at once
+
 [car test-1212g] 2026-12-12
 폰이 앨범 아트를 차에서 받음 (인터넷 없어도) | Album art sent to the phone (no internet needed)
 안드로이드 오토 · 유튜브 뮤직 곡 아트도 | Android Auto and YouTube Music art too
@@ -339,6 +343,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.10] 2026-12-12
+재생 시간이 차와 바로 맞음 (되감기 · 일시정지) | Play time follows the car at once (seek, pause)
 
 [phone 1.09] 2026-12-12
 앨범 아트를 차에서 먼저 받음 (차 1212g부터) | Album art from the car first (car 1212g on)

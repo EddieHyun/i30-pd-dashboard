@@ -3,8 +3,12 @@ package com.veloster.vehicle;
 /** The outlet's now-playing line, {"media":1,"src","title","artist","album","pos","dur","play","art","k"} (pos, dur: ms, -1
  *  unknown; play: 1 playing, 0 paused, -1 unknown; art: the head unit has art for it, its own or kept; ly: it has synced lyrics for it; inf: it has the phone's track info (MediaState.Info); k: ArtCache.key, what
  *  the phone sends art back for), or {"media":0} when nothing plays. Only when it changes: a new track or source, art, play
- *  state, or the position off where it should be by more than 3 s (a seek); the phone runs the clock in between. Plain Java. */
+ *  state, or the position off where it should be by more than 1 s (a seek, a stall; issue #11, was 3 s), looked at as each
+ *  position report comes (VehicleDash.mediaOut, MediaState.moved); the phone runs the clock in between. Plain Java. */
 public final class MediaLine {
+    /** Off by more than this from the clock the phone runs: sent. Above the rounding of a source that reports whole seconds (up to
+     *  1 s apart from the run clock while it plays on), so a steady track sends nothing. */
+    static final long SEEK_MS=1000;
     private String sent="";private long sentPos=-1,sentAt;private boolean sentPlaying;
     public String next(MediaState.Snapshot s,boolean art,long now){
         if(s==null||s.title.length()==0){if(sent.equals("0"))return null;sent="0";return "{\"media\":0}";}
@@ -13,7 +17,7 @@ public final class MediaLine {
         String id=s.source+"\n"+s.title+"\n"+s.artist+"\n"+s.album+"\n"+s.durationMs+"\n"+s.playState+"\n"+art+"\n"+(s.lyrics!=null);
         boolean playing=s.playState==1;
         long expect=sentPos<0?-1:sentPos+(sentPlaying?now-sentAt:0);
-        if(id.equals(sent)&&(pos<0||expect>=0&&Math.abs(pos-expect)<=3000))return null;
+        if(id.equals(sent)&&(pos<0||expect>=0&&Math.abs(pos-expect)<=SEEK_MS))return null;
         sent=id;sentPos=pos;sentAt=now;sentPlaying=playing;
         StringBuilder b=new StringBuilder(256).append("{\"media\":1,\"src\":");json(b,s.source);
         b.append(",\"title\":");json(b,s.title);b.append(",\"artist\":");json(b,s.artist);b.append(",\"album\":");json(b,s.album);

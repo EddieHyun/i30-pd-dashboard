@@ -1303,8 +1303,8 @@ public final class VehicleDash extends View implements Runnable {
     /** The media receiver goes only when nobody needs the track: not the dashboard, not the window's music, not an outlet
      *  (the phone shows the track and fills its art, B-1: on while the engine runs for the outlet). */
     private static void mediaStop(){if(floatArt==null&&!(engineOn&&(CarOutlet.open||CarOutlet.btOpen)))mediaReceiver.stop();}
-    private static final MediaLine mediaLine=new MediaLine();private static long mediaAt;private static String artKey="";private static boolean artKept;
-    /** The outlet's track line (at most once a second) and the art the phone sent (main thread, engineMain). */
+    private static final MediaLine mediaLine=new MediaLine();private static long mediaAt;private static int mediaMoved;private static String artKey="";private static boolean artKept;
+    /** The outlet's track line (once a second, and at once on a position report or a play change) and the art the phone sent (main thread, engineMain). */
     private static void mediaOut(long now){
         ArtCache cache=ArtCache.shared;
         for(Object[] a;(a=CarOutlet.artIn.poll())!=null;){String k=(String)a[0];byte[] img=(byte[])a[1];
@@ -1314,7 +1314,8 @@ public final class VehicleDash extends View implements Runnable {
             android.util.Log.i("VehicleDash","Media lyrics from the phone: "+(l==Lrc.NONE?"none":l.at.length+(l.plain?" plain lines":" lines"))+(shown?", shown":", kept"));}
         for(Object[] a;(a=CarOutlet.infIn.poll())!=null;){MediaState.Info in=(MediaState.Info)a[1];boolean shown=mediaState.info((String)a[0],in);mediaAt=0;
             android.util.Log.i("VehicleDash","Media info from the phone: album "+!in.album.isEmpty()+", year "+!in.year.isEmpty()+", genre "+!in.genre.isEmpty()+(shown?", shown":", kept"));}
-        if(CarOutlet.clients.get()==0||now-mediaAt<1000&&now>=mediaAt)return;mediaAt=now;
+        int mv=mediaState.moved;   // a position report or a play change: looked at now, not up to a second on (issue #11)
+        if(CarOutlet.clients.get()==0||now-mediaAt<1000&&now>=mediaAt&&mv==mediaMoved)return;mediaAt=now;mediaMoved=mv;
         MediaState.Snapshot t=mediaState.snapshot(SystemClock.elapsedRealtime());String k=ArtCache.key(t.artist,t.title);
         if(!k.equals(artKey)){artKey=k;artKept=cache!=null&&cache.has(k);}   // one look at the disk per track
         CarOutlet.media(mediaLine.next(t,t.artworkBytes!=null||t.artworkUri.length()>0||artKept,now));

@@ -63,20 +63,20 @@ public final class MediaReceiver extends BroadcastReceiver {
         int source=MediaState.source(intent.getAction());if(source<0)return;
         try{
             // Android Auto uses start_time/end_time; the other widget producers use audio_*.
-            String position=source==4?"start_time":"audio_current_time";
+            String position=source==4?"start_time":"audio_current_time";long now=SystemClock.elapsedRealtime();
             String duration=source==4?"end_time":"audio_total_time";
             state.update(source,intent.hasExtra("filename"),intent.getStringExtra("filename"),
                 intent.hasExtra("artist"),intent.getStringExtra("artist"),
                 intent.hasExtra(position),intent.getLongExtra(position,-1),
                 intent.hasExtra(duration),intent.getLongExtra(duration,-1),
-                intent.getBooleanExtra("invisible",false),SystemClock.elapsedRealtime());
+                intent.getBooleanExtra("invisible",false),now);
             if(intent.hasExtra("album"))state.album(source,intent.getStringExtra("album"));
             byte[] raw=intent.getByteArrayExtra("artwork_raw_image");
             state.artwork(source,intent.hasExtra("artwork_uri"),intent.getStringExtra("artwork_uri"),raw,intent.getBooleanExtra("default",false));
             if(raw!=null&&!intent.getBooleanExtra("default",false))keep(state.key(source),raw);
             if(source==1&&intent.hasExtra("playing_state"))state.playback(source,intent.getBooleanExtra("playing_state",false)?1:0);
             else if(source==4&&intent.hasExtra("state")){
-                int status=intent.getIntExtra("state",0);state.playback(source,status==2?1:status==1?0:-1);
+                int status=intent.getIntExtra("state",0);state.playbackSure(source,status==2?1:status==1?0:-1,now);   // AA's flag is right: a pause stops the clock at once
             }else if(source!=1&&source!=4&&intent.hasExtra("playstate")){
                 // OEM partial widget broadcasts use -1 for an omitted field.
                 int status=intent.getIntExtra("playstate",-1);if(status==0||status==1)state.playback(source,status);
