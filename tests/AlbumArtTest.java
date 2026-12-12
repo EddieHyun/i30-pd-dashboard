@@ -13,6 +13,7 @@ import java.util.List;
 public final class AlbumArtTest {
     static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     static String lrclib(String n)throws java.io.IOException{return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("tests/data/lrclib",n+".json")),"UTF-8");}
+    static String it(String artist,String title,long ms,String id){return "{\"artistName\":\""+artist+"\",\"trackName\":\""+title+"\",\"trackTimeMillis\":"+ms+",\"artworkUrl100\":\"https://is1.mzstatic.com/"+id+"/100x100bb.jpg\"}";}
     static byte[] jpeg(int n,int seed){byte[] b=new byte[n];for(int i=0;i<n;i++)b[i]=(byte)(i*31+seed);b[0]=(byte)0xff;b[1]=(byte)0xd8;b[2]=(byte)0xff;return b;}
 
     public static void main(String[] a)throws Exception{
@@ -42,6 +43,25 @@ public final class AlbumArtTest {
         check("https://is1.mzstatic.com/b/300x300bb.jpg".equals(ArtFind.pick(json,"Redline","Tollgate")),ArtFind.pick(json,"Redline","Tollgate"));
         check(ArtFind.pick(json,"Redline","Nothing")==null,"no title match");
         check(ArtFind.pick("{\"results\":[{\"artistName\":\"A\",\"trackName\":\"T\",\"artworkUrl100\":\"http://x/100x100bb.jpg\"}]}","A","T")==null,"https only");
+
+        // issue #11: the US store names Korean songs in English (real answers, 12-12): the car's length picks it
+        String iu="{\"results\":["+it("IU","Through the Night",253300,"a")+","+it("IU","Through the Night",253300,"b")+","+it("Dragon Stone","Through the Night (Acoustic)",256600,"c")
+            +","+it("Lee Jae Joon","밤편지 (feat. Kim Kyung Min)",216200,"d")+","+it("형제사진관","밤편지 (Cover Version)",286300,"e")+"]}";
+        check(ArtFind.pick(iu,"아이유","밤편지")==null,"no length: none (a different song's art is worse than none)");
+        check(String.valueOf(ArtFind.pick(iu,"아이유","밤편지",253000)).contains("/a/300x300"),"the length: the top one "+ArtFind.pick(iu,"아이유","밤편지",253000));
+        check(ArtFind.pick(iu,"아이유","밤편지",256600)==null,"another artist's within 2 s: not taken");
+        check(ArtFind.pick(iu,"아이유","밤편지",286300)==null,"a cover by another artist, its title in brackets: not the top artist's");
+        String lim="{\"results\":["+it("Lim Young Woong","Love Always Run Away (Inst.)",242800,"i")+","+it("Lim Young Woong","Love Always Run Away",242800,"a")+","+it("Lim Young Woong","Trust in Me",242800,"t")+"]}";
+        check(String.valueOf(ArtFind.pick(lim,"임영웅","사랑은 늘 도망가",242000)).contains("/a/300x300"),"not the Inst., the first after it "+ArtFind.pick(lim,"임영웅","사랑은 늘 도망가",242000));
+        check(ArtFind.pick(lim,"임영웅","사랑은 늘 도망가",246000)==null,"3.2 s off: none");
+        String ssk="{\"results\":["+it("Sung Si Kyung","두 사람",256100,"a")+","+it("코케","두 사람",178700,"k")+"]}";
+        check(String.valueOf(ArtFind.pick(ssk,"성시경","두 사람")).contains("/a/300x300"),"the title by the top result's artist (Latin name)");
+        check(ArtFind.pick("{\"results\":["+it("코케","두 사람",178700,"k")+","+it("Sung Si Kyung","두 사람",256100,"a")+"]}","성시경","두 사람")!=null,"the top one's title match");
+        check(ArtFind.pick("{\"results\":["+it("Other","x",1000,"o")+","+it("코케","두 사람",178700,"k")+"]}","성시경","두 사람")==null,"another artist's title, not the top: none");
+        check(String.valueOf(ArtFind.pick("{\"results\":["+it("IU","Through the Night (밤편지)",253300,"a")+"]}","아이유","밤편지")).contains("/a/"),"the title in brackets");
+        check(ArtFind.info(iu.replace("\"trackTimeMillis\":253300,","\"trackTimeMillis\":253300,\"primaryGenreName\":\"K-Pop\","),"아이유","밤편지",253000)!=null,"info by the length too");
+        check(ArtFind.url("G-DRAGON (권지용)","Untitled").endsWith("term=G-DRAGON+Untitled"),ArtFind.url("G-DRAGON (권지용)","Untitled"));
+        check(ArtFind.url2("악뮤 (AKMU)","x").endsWith("term=AKMU+x")&&ArtFind.url2("IU","x")==null&&ArtFind.url2("(G)I-DLE","x")==null,"the other name: "+ArtFind.url2("악뮤 (AKMU)","x"));
 
         // parts through the car's command path
         byte[] img=jpeg(15000,7);List<String> ps=ArtFind.parts("redline\ntollgate",img);
@@ -174,7 +194,7 @@ public final class AlbumArtTest {
         check(new MediaState.Info("","","Pop").meta.equals("Pop")&&new MediaState.Info("","2001","").meta.equals("2001")&&new MediaState.Info("A","","").meta.isEmpty(),"meta");
         {long now=100L*86400000L;String kept=ArtFind.missedLine("a b",now-ArtFind.MISS_MS+60000)+ArtFind.missedLine("old",now-ArtFind.MISS_MS-1)+"broken\n"+ArtFind.missedLine("x\ty",now);
          java.util.Map<String,Long> mi=ArtFind.missed(kept,now);
-         check(mi.containsKey("a b")&&!mi.containsKey("old")&&mi.containsKey("x y")&&mi.size()==2,"art not found: kept 7 days, older ones and broken lines gone: "+mi.keySet());}
+         check(mi.containsKey("a b")&&!mi.containsKey("old")&&mi.containsKey("x y")&&mi.size()==2,"art not found: kept 3 days, older ones and broken lines gone: "+mi.keySet());}
         System.out.println("AlbumArtTest ok");
     }
 }

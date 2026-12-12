@@ -336,6 +336,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.07] 2026-12-12
+앨범 아트: 한글 제목 곡도 곡 길이로 찾음 | Album art: Korean titles found by track length
+가수 영어 이름으로 한 번 더 찾음 (악뮤 (AKMU) 등) | Second search by the artist's other name
+못 찾은 곡은 3일 뒤 다시 찾음, 지금 한 번 새로 찾음 | Not found: tried again after 3 days, once anew now
+
 [phone 1.06] 2026-12-12
 세로 새 배치: 8비트 · 아케이드 · 레트로 8종 · 네온 | Portrait: 8-bit, Arcade, Retro 8 and Neon
 8비트 · 아케이드 장면 아래 8비트 값 창 | 8-bit status window under the pixel scene

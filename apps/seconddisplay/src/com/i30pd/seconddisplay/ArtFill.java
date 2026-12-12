@@ -46,7 +46,11 @@ final class ArtFill {
         try{state.lyrics(k,com.veloster.vehicle.Lrc.parse(new String(b,"UTF-8")));}catch(java.io.UnsupportedEncodingException|RuntimeException e){/* no lyric line */}
     }
     private final java.util.Set<String> sent=java.util.Collections.synchronizedSet(new java.util.HashSet<String>()),missed=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
-    /** missed, kept 7 days in a file (ArtFind.MISS_MS, owner 12-12): files/art_missed.txt, rewritten at the start without the old ones. */
+    /** missed, kept in a file (ArtFind.MISS_MS, owner 12-12): files/art_missed2.txt, rewritten at the start without the old
+     *  ones. The art_missed.txt of 1.06 and before is dropped once (issue #11: those were looked for by the exact title only,
+     *  the length match may find them now). tried: looked for without the track's length and none found, this run only (not
+     *  missed: the length comes a moment later, and the search again with it). */
+    private final java.util.Set<String> tried=java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     private File missFile;
     private void missLoad(){
         try{java.util.Map<String,Long> m=ArtFind.missed(new String(bytes(missFile),"UTF-8"),System.currentTimeMillis());missed.addAll(m.keySet());
@@ -69,7 +73,7 @@ final class ArtFill {
         final String t=a.test?"sim_":"";final File fd=a.getFilesDir();
         if(a.test)for(String n:new String[]{"art","lyr2","inf"}){File[] fs=new File(fd,t+n).listFiles();if(fs!=null)for(File x:fs)x.delete();}
         cache=new ArtCache(new File(fd,t+"art"),200,10L<<20);lyr=new ArtCache(new File(fd,t+"lyr2"),200,8L<<20,true);final File d=new File(fd,"lyr");later(new Runnable(){public void run(){File[] fs=d.listFiles();if(fs!=null){for(File x:fs)x.delete();d.delete();}}});inf=new ArtCache(new File(fd,t+"inf"),500,1L<<20,true);
-        missFile=new File(fd,t+"art_missed.txt");if(a.test)missFile.delete();later(new Runnable(){public void run(){missLoad();}});}
+        missFile=new File(fd,t+"art_missed2.txt");if(a.test)missFile.delete();later(new Runnable(){public void run(){new File(fd,t+"art_missed.txt").delete();missLoad();}});}
 
     /** A {"media"} line (the reader thread). */
     void line(Map<String,Object> m){
@@ -80,10 +84,14 @@ final class ArtFill {
         long now=android.os.SystemClock.uptimeMillis();int sx=Math.max(0,com.veloster.vehicle.MediaState.sourceOf(s(m.get("src"))));if(sx!=src)gone();
         Integer ps=num(m.get("pos")),pl=num(m.get("play"));pos=ps==null?-1:ps;posAt=now;play=pl==null?-1:pl;src=sx;
         state.update(sx,true,t,true,ar,true,pos,true,d==null?-1:d,false,now);state.album(sx,s(m.get("album")));state.playback(sx,play);
-        if(!k.equals(shownKey)){shownKey=k;art=null;recent(ar,t,car&&carLy);}
-        secs=sec;ask(k,ar,t,sec,car);
+        long ms=d==null?-1:d.longValue();
+        if(!k.equals(shownKey)){shownKey=k;art=null;recent(ar,t,car&&carLy,ms);}
+        else if(ms>0&&dur<=0)recent(ar,t,car&&carLy,ms);   // the length came: kept with the track for auto
+        secs=sec;dur=ms;ask(k,ar,t,sec,car);
     }
     private volatile int secs;
+    /** The track's length in ms from the car, -1 unknown (a track change sends -1 for a moment): the iTunes length match. */
+    private volatile long dur=-1;
     /** The network came back (MainActivity's netWatch): the track now asked again, what found nothing offline included. */
     void again(){Map<String,Object> m=media;String k=key;if(m!=null&&!k.isEmpty()&&online())ask(k,artist,title,secs,carArt);}
     /** The cover for the bar, and the art and lyrics for the car when it has none. */
@@ -110,8 +118,8 @@ final class ArtFill {
     /** The cover for the bar: kept, or fetched when online. */
     private void fill(String k,String artist,String title){
         if(k.isEmpty()||!k.equals(key))return;
-        byte[] b=cache.get(k);boolean noInf=!inf.has(k);
-        if((b==null||noInf)&&online()&&!missed.contains(k)){byte[] f=fetch(k,artist,title,b==null);if(b==null)b=f;}   // art kept before 0.56: searched again for the info
+        byte[] b=cache.get(k);boolean noInf=!inf.has(k);long ms=k.equals(key)?dur:-1;
+        if((b==null||noInf)&&online()&&!missed.contains(k)&&(ms>0||!tried.contains(k))){byte[] f=fetch(k,artist,title,b==null,ms,ms>0);if(b==null)b=f;}   // art kept before 0.56: searched again for the info
         if(b!=null&&k.equals(key))art=decode(b);
         lyrics(k,kept(k));   // the lyric line of the 음악 screen: what this phone keeps
         info(k,inf.get(k));
@@ -127,7 +135,8 @@ final class ArtFill {
     /** The car has no art for this track: ours, in parts, each after the car's ack (3 s at most); one try per connection. */
     private void give(String k,String artist,String title){
         byte[] b=cache.get(k);if(b==null&&!online()){sent.remove(k);return;}   // offline: asked again when the network is back
-        if(b==null&&!missed.contains(k))b=fetch(k,artist,title);
+        long ms=k.equals(key)?dur:-1;
+        if(b==null&&!missed.contains(k))b=fetch(k,artist,title,true,ms,ms>0);
         if(b!=null)send("art",k,b);
     }
     /** Lyrics for the car (ly:false): kept, or looked up when online; none found is kept too (NO_LYR), so it is asked once. */
@@ -160,14 +169,17 @@ final class ArtFill {
         catch(IOException e){Log.i(MainActivity.TAG,kind+" send: "+e.getMessage());}
         catch(InterruptedException e){Thread.currentThread().interrupt();}
     }
-    private byte[] fetch(String k,String artist,String title){return fetch(k,artist,title,true);}
-    /** iTunes: the search (its track info kept: inf, NONE when it has none), then the cover unless !art; kept in the cache. Null
-     *  when not found (remembered: not asked again this run). */
-    private byte[] fetch(String k,String artist,String title,boolean art){
+    /** iTunes: the search (its track info kept: inf, NONE when it has none), then the cover unless !art; kept in the cache. The
+     *  artist's other name in brackets is searched too when the first finds nothing (ArtFind.url2). durMs: the track's length
+     *  for the length match (-1 unknown). Null when not found; sure: remembered (missed, NONE), else only tried this run (the
+     *  track's length was not known yet). */
+    private byte[] fetch(String k,String artist,String title,boolean art,long durMs,boolean sure){
         try{String json=fix!=null?read("search.json"):text(ArtFind.url(artist,title),1<<20);
-            byte[] i=ArtFind.info(json,artist,title);inf.put(k,i==null?NONE:i);if(k.equals(key))info(k,i);
+            String u=ArtFind.pick(json,artist,title,durMs),q=u==null&&fix==null?ArtFind.url2(artist,title):null;
+            if(q!=null){String j2=text(q,1<<20);String u2=ArtFind.pick(j2,artist,title,durMs);if(u2!=null){json=j2;u=u2;}}   // none: once more by the other name
+            byte[] i=ArtFind.info(json,artist,title,durMs);if(i!=null||sure)inf.put(k,i==null?NONE:i);if(k.equals(key))info(k,i);
             if(!art)return null;
-            String u=ArtFind.pick(json,artist,title);if(u==null){miss(k);Log.i(MainActivity.TAG,"ART none: "+title);return null;}
+            if(u==null){if(sure)miss(k);else tried.add(k);Log.i(MainActivity.TAG,"ART none"+(sure?"":" yet")+": "+title);return null;}
             byte[] img=fix!=null?bytes(new File(dir(),"cover.jpg")):get(u,300*1024);
             if(!ArtCache.image(img)){miss(k);return null;}
             cache.put(k,img);Log.i(MainActivity.TAG,"ART found "+img.length+" B: "+title);return img;}
@@ -178,20 +190,22 @@ final class ArtFill {
         if(a.test||!wifi())return;   // the test path: the real list is not its business
         later(new Runnable(){public void run(){
             String[] r=a.prefs.getString("art_recent","").split("\n\n");int n=0;
-            for(String e:r){int i=e.indexOf('\n');if(i<0)continue;String ar=e.substring(0,i),t=e.substring(i+1),k=ArtCache.key(ar,t);
+            for(String e:r){String[] p=e.split("\n");if(p.length<2)continue;String ar=p[0],t=p[1],k=ArtCache.key(ar,t);
+                long ms=-1;if(p.length>2)try{ms=Long.parseLong(p[2]);}catch(NumberFormatException x){/* none */}
                 if(k.isEmpty())continue;
                 // no lyrics here: the list keeps no length, and lyrics are looked up only with it (ArtFind.lyricsAskable, 12-11)
                 if(cache.has(k)&&inf.has(k)||missed.contains(k))continue;
-                if(fetch(k,ar,t,!cache.has(k))==null&&!online())return;
+                if(fetch(k,ar,t,!cache.has(k),ms,true)==null&&!online())return;   // sure: a listed one is not asked again each start
                 if(polite.anyBlocked(android.os.SystemClock.uptimeMillis()))return;   // 429: the rest waits for the next time
                 if(++n>=20)return;
                 try{Thread.sleep(1000);}catch(InterruptedException x){return;}}}});
     }
-    /** The last 50 tracks heard without the car's art or lyrics, newest first ("artist\ntitle", blank line between). */
-    private void recent(String artist,String title,boolean carArt){
+    /** The last 50 tracks heard without the car's art or lyrics, newest first ("artist\ntitle[\nlength ms]", blank line
+     *  between; the length since 1.07, for the length match). */
+    private void recent(String artist,String title,boolean carArt,long ms){
         if(carArt||title.isEmpty()||a.test)return;   // the test path's tracks are not heard ones
-        String e=artist+"\n"+title;String[] r=a.prefs.getString("art_recent","").split("\n\n");
-        StringBuilder b=new StringBuilder(e);int n=1;for(String x:r)if(!x.isEmpty()&&!x.equals(e)&&n++<50)b.append("\n\n").append(x);
+        String id=artist+"\n"+title,e=ms>0?id+"\n"+ms:id;String[] r=a.prefs.getString("art_recent","").split("\n\n");
+        StringBuilder b=new StringBuilder(e);int n=1;for(String x:r)if(!x.isEmpty()&&!x.equals(id)&&!x.startsWith(id+"\n")&&n++<50)b.append("\n\n").append(x);
         a.prefs.edit().putString("art_recent",b.toString()).apply();
     }
     private boolean online(){return fix!=null||a.online();}
