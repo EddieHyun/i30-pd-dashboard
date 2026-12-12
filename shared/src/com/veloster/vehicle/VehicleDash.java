@@ -986,7 +986,6 @@ public final class VehicleDash extends View implements Runnable {
         try{MusicCluster.lyricSize=LyricLayout.clean(p.getInt("lyric_size",1));}catch(ClassCastException e){MusicCluster.lyricSize=1;}   // 음악 화면 가사 글씨: here, so a phone edit (startIfOn) puts it in place too
         try{if(p.contains("lyric_size")&&!p.getBoolean("lyric_size_v2",false)){MusicCluster.lyricSize=MusicCluster.fromOld(MusicCluster.lyricSize);   // a size picked on the old steps (owner 12-12): the same size on the new
             p.edit().putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).apply();}}catch(ClassCastException e){/* as read */}
-        try{MusicCluster.carFx=p.getBoolean("music_fx",true);}catch(ClassCastException e){MusicCluster.carFx=true;}   // 차 연동 효과, on by default (owner 12-12)
         try{AlbumColor.on=p.getInt("lyric_color",0)!=1;}catch(ClassCastException e){AlbumColor.on=true;}   // 음악 화면 색 (음악 화면 and the floating 가사, not the lyrics): 0 앨범 아트, 1 테마
         FloatPanel.keepWayBack();
     }
@@ -1359,7 +1358,7 @@ public final class VehicleDash extends View implements Runnable {
             else if(symmetric&&page==PitRenderer.PAGE_ECO)delay=EcoCluster.animating||EcoCluster.holding?40:250;   // 25 frames a second while anything moves; still: 4
             else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MAINT))delay=250;   // 정비: rows worked out once a second, nothing moves (a tap redraws at once)
             else if(symmetric&&page==PitRenderer.PAGE_RECORDS)delay=100;   // the live run timer shows tenths; nothing else moves
-            else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MUSIC))delay=renderer.musicMoving()?pace(50):200;   // 음악: the bar, the lyric line and a small drive strip, 5 a second; a crossfade, the title sliding in, the shift flash at the race pages' pace
+            else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MUSIC))delay=renderer.musicMoving()?pace(50):200;   // 음악: the bar, the lyric line and a small drive strip, 5 a second; a crossfade and the title sliding in at the race pages' pace
             else if(symmetric&&page>=PitRenderer.PAGE_RACE)delay=pace(50);  // shift blink, upshift pop, live run timers
             else if(!(cluster&&media&&!gauges) && mediaState.snapshot(now).notice)delay=16;
             else delay=pace(100);   // the tab pages: needles and bars
@@ -1790,7 +1789,6 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_SCREEN){modeScreen=!modeScreen;modeBack=-1;}
                     else if(i==SettingsLayout.MODE_LYRICS){int sg=segTap(x,FloatSettings.SIZES.length);   // a cell picks it, the rest of the row steps on
                         MusicCluster.lyricSize=sg>=0?sg:(LyricLayout.clean(MusicCluster.lyricSize)+1)%MusicCluster.SCALE.length;e.putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true);}
-                    else if(i==SettingsLayout.MODE_MUSIC_FX){MusicCluster.carFx=!MusicCluster.carFx;e.putBoolean("music_fx",MusicCluster.carFx);}
                     else if(i==SettingsLayout.MODE_LYR_COLOR){int sg=segTap(x,2);AlbumColor.on=sg>=0?sg==0:!AlbumColor.on;e.putInt("lyric_color",AlbumColor.on?0:1);}   // 앨범 아트 · 테마
                     else if(i==SettingsLayout.MODE_WEATHER){Wx.headerOn=!Wx.headerOn;e.putBoolean("header_weather",Wx.headerOn);}
                     else if(i==SettingsLayout.MODE_ICE){Wx.iceOn=!Wx.iceOn;e.putBoolean("ice_warn",Wx.iceOn);if(!Wx.iceOn)Wx.bandUntil=0;}

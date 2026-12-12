@@ -12,13 +12,15 @@ import android.graphics.Typeface;
  * the times and the stock media keys (◀◀ ▶/❚❚ ▶▶, VehicleDash.requestMedia through CassetteCluster.keyCmd). Right, the wide
  * part: with lyrics the title and artist in two short lines, then the synced lyrics the phone sent (LyricLayout: the line now
  * large and centred, as many before and after as fit, a long line on two lines); without, the source, play state and the
- * title, artist and album large. Bottom right, one cell (owner 12-12 3rd): speed and gear large, then the RPM bar and
- * boost · oil · coolant · intake, in the track's colours (values white as the lyrics, labels and the bar the music colour). The race page's music panel look (PitRenderer
- * drawCombined): its colours, the theme's cell shape. Long titles end in … (one rule everywhere on this screen).
- * Owner 12-12: the art blurred large behind it all with two soft blobs of the music colour, the cells see-through; the art's
- * edge glows with RPM and pedal, red flashing at the shift point (차 연동 효과); a new track crossfades and slides its title
- * in. Owner 12-12 (2nd, "너무 끊기네"): no 노래방 fill, the blobs stay put, and everything that does not move (backdrop,
- * blobs, the cover, every cell) is one opaque picture made once a track (Look): a frame copies it and draws the text over.
+ * title, artist and album large. Bottom right, one cell (owner 12-12 3rd): speed and gear large, then the RPM bar
+ * and boost · oil · coolant · intake, in the track's colours (values white as the lyrics, labels and the bar the music
+ * colour). The race page's music panel look (PitRenderer drawCombined): its colours, the theme's cell shape. Long titles
+ * end in … (one rule everywhere on this screen).
+ * Owner 12-12: the art blurred large behind it all with two soft blobs of the music colour, the cells see-through; a new
+ * track crossfades and slides its title in. Owner 12-12 (2nd, "너무 끊기네"): no 노래방 fill, the blobs stay put, and
+ * everything that does not move (backdrop, blobs, the cover, every cell) is one opaque picture made once a track (Look): a
+ * frame copies it and draws the text over. 3rd: 차 연동 효과 (the art's edge glowing with RPM, red at the shift point) out,
+ * it stuttered in the car.
  */
 final class MusicCluster extends ClusterKit {
     static final int BG=PitRenderer.BG,PANEL=PitRenderer.PANEL,LINE=PitRenderer.LINE,BLUE=PitRenderer.BLUE,WHITE=PitRenderer.WHITE,MUTED=PitRenderer.MUTED,
@@ -35,11 +37,6 @@ final class MusicCluster extends ClusterKit {
     static final float[] SCALE={1f,1.25f,1.5f,1.8f};
     static float scale(int step){return SCALE[LyricLayout.clean(step)];}
     static int fromOld(int old){old=LyricLayout.clean(old);return old<=1?0:old-1;}
-    /** 차 연동 효과 (owner 12-12, pit_vehicle_ui "music_fx", synced to the phone, on by default): the art's edge glows with
-     *  RPM and pedal, red flashing at the shift point. */
-    static volatile boolean carFx=true;
-    /** 설정 → RPM's shift point (PitRenderer, every frame). */
-    int shiftTarget=6000;
     /** 음악 화면 색 (owner 12-10): the accent and panel fill from the art, faded on a new track (AlbumColor); 테마: as before.
      *  Not the lyrics: they stay white (owner 12-10). */
     final AlbumColor album=new AlbumColor();
@@ -67,7 +64,6 @@ final class MusicCluster extends ClusterKit {
         float f=lookAt<0?1:AlbumColor.ease((now-lookAt)/(float)FADE_MS);if(f>=1)old=null;
         if(f<1)blit(c,backS[old.slot],0,52,1);   // the last track's under the new one while it fades in
         if(backS[cur.slot]!=null)blit(c,backS[cur.slot],0,52,f);else still(c,null,0);   // no room for the picture: drawn as it is
-        flashing=false;if(carFx)glow(c,drive());
         long pos=on?m.nowMs():-1,dur=on?m.durationMs:-1;
         String ts=MediaState.time(pos),te=MediaState.time(dur);   // the times either side of the bar
         float bl=KEY_L[0]+width(ts,13,Typeface.DEFAULT)+8,br=KEY_R[2]-width(te,13,Typeface.DEFAULT)-8;
@@ -103,10 +99,9 @@ final class MusicCluster extends ClusterKit {
     static int looks;
     /** Whether a crossfade is running (MusicLookTest). */
     boolean fading(){return old!=null;}
-    /** Whether a frame now differs from the next without new values: a crossfade, a title sliding in, the shift flash
-     *  (VehicleDash and the phone draw faster only then; the page is otherwise still between values). */
-    boolean moving(){return old!=null||slide()>0||flashing;}
-    private boolean flashing;
+    /** Whether a frame now differs from the next without new values: a crossfade, a title sliding in (VehicleDash and the
+     *  phone draw faster only then; the page is otherwise still between values). */
+    boolean moving(){return old!=null||slide()>0;}
     /** When cur came (the crossfade from old, FADE_MS); -1: shown at once (the first sight, back on screen). */
     private long lookAt=-1;
     static final long FADE_MS=700;
@@ -194,25 +189,6 @@ final class MusicCluster extends ClusterKit {
     private void blit(Canvas c,Bitmap b,float x,float y,float alpha){
         if(b==null||alpha<=0)return;flat.setAlpha(Math.round(Math.min(1,alpha)*255));c.drawBitmap(b,Math.round(x),Math.round(y),flat);}
     private void edge(Canvas c){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(LINE));c.drawRect(AL+.5f,TOP+.5f,AR-.5f,TOP+CV-.5f,p);p.setStyle(Paint.Style.FILL);}
-    /** 차 연동: 0 idle .. 1 hard (RPM toward the shift point and the pedal, both already glided by PitRenderer). */
-    private float drive(){
-        float rpm=v(0),ped=v(9),top=shiftTarget>0?shiftTarget:prof.redline>0?prof.redline:6000;
-        float rf=Float.isNaN(rpm)?0:clamp((rpm-1000)/Math.max(1000,top-1000),0,1),pf=Float.isNaN(ped)?0:clamp(ped/100,0,1);
-        return clamp(.6f*rf+.4f*pf,0,1);
-    }
-    /** The art's edge: the music colour growing with e, three widening rings; at the shift point (설정 → RPM, a gear up
-     *  left) red, flashing as the shift lights do. */
-    private void glow(Canvas c,float e){
-        float rpm=v(0),g=v(8);
-        boolean shift=!Float.isNaN(rpm)&&shiftTarget>0&&rpm>=shiftTarget&&!Float.isNaN(g)&&g>=1&&g<prof.topGear;
-        flashing=shift;int col=shift?danger():acc;float a=shift?(blink(now,180)?1:.25f):e;
-        if(a<.08f)return;
-        p.setStyle(Paint.Style.STROKE);
-        for(int k=0;k<3;k++){float w=shift?4:3,o=w*(k+.5f);p.setStrokeWidth(w);   // rings side by side, fading outwards
-            p.setColor(Math.round(a*(k==0?230:k==1?120:55))<<24|col&0xffffff);
-            c.drawRect(AL-o,TOP-o,AR+o,TOP+CV+o,p);}
-        p.setStyle(Paint.Style.FILL);
-    }
     /** Off this screen (PitRenderer.trim): the looks go (ENGINE_UI_RULES 3-3); never the art itself (a cover may be it). Back
      *  on screen the track shows at once, no fade. */
     @Override void trim(){super.trim();recycle(backS);cur=null;old=null;seen=false;lookAt=-1;trackT=null;}

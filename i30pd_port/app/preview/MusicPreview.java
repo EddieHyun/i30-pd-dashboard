@@ -115,16 +115,14 @@ public final class MusicPreview {
             r.setArtwork(arts[0]);r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now+1000,0,false,t);   // a new one: the fade starts
             r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now+1000+AlbumColor.MS/2,0,false,t);   // half-way
             ImageIO.write(img,"png",new File(out,"albumcolor_fade_mid.png"));}
-        // owner 12-12: blurred art behind, the line now filling, 차 연동 효과 (RPM · pedal glow, red at the shift point), a track change mid-way
+        // owner 12-12: blurred art behind, a track change mid-way; 3rd: the bottom cell at the log's hardest pull (boost)
         android.graphics.Bitmap cover2=a.length>4?android.graphics.Bitmap.of(ImageIO.read(new File(a[4]))):cover;
-        {Telemetry hot=new Telemetry();long hn=1_000_000,best=0;float top=-1;   // the log's hardest pull for the glow
+        {Telemetry hot=new Telemetry();long hn=1_000_000,best=0;float top=-1;   // the log's hardest pull
             for(int k=0;k<raw.size();k++){long t=1_000_000+k*80L;TabsPreview.feed(hot,raw.get(k),t);if(k%5==0){Telemetry.Sample[] sm=hot.snapshot(t);float v=sm[0].valid?sm[0].value+(sm[9].valid?sm[9].value*40:0):0;if(v>top){top=v;best=k;}}}
             hot=new Telemetry();for(int k=0;k<=best;k++){hn=1_000_000+k*80L;TabsPreview.feed(hot,raw.get(k),hn);}
             Telemetry.Sample[] sm=hot.snapshot(hn);System.out.println("fx: rpm "+sm[0].value+" pedal "+sm[9].value);
-            fxShot(out,"fx_glow",hot,hn,cover2,0,true);
-            fxShot(out,"fx_off",hot,hn,cover2,0,false);
-            fxShot(out,"fx_shift",hot,hn,cover2,Math.max(1500,Math.round(sm[0].value)-200),true);
-            fxShot(out,"fx_idle",model,now,cover2,0,true);}
+            driveShot(out,"drive_hard",hot,hn,cover2);
+            driveShot(out,"drive_idle",model,now,cover2);}
         shot(out,"new_art_lyrics",model,now,cover2,"Coastline Drive","Moonbird","Night Signals",LRC,22500);
         shot(out,"new_art_lyrics_start",model,now,cover2,"Coastline Drive","Moonbird","Night Signals",LRC,21200);
         shot(out,"new_long_ko",model,now,cover2,"해안도로의 밤","달새","",LRC_KO,13000);
@@ -134,14 +132,13 @@ public final class MusicPreview {
         FloatMusic.FADE.snap();floatShot(out,"albumcolor_float_race_vivid",model,now,arts[3],"Coastline Drive","Moonbird",LRC_EN,24800,100,1,false);
         FloatMusic.FADE.snap();floatShot(out,"albumcolor_float_retro_vivid",model,now,arts[3],"해안도로의 밤","달새",LRC_KO,20500,100,3,false);
     }
-    /** The 음악 screen at the log's moment with 차 연동 효과 on or off, the shift point at target (0: the profile's). */
-    static void fxShot(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,int target,boolean fx)throws Exception{
-        MusicCluster.carFx=fx;MediaState ms=new MediaState();ms.mode(0x36);ms.update(1,true,"Coastline Drive",true,"Moonbird",true,22500,true,200000,false,now);ms.playback(1,1);ms.lyrics(ArtCache.key("Moonbird","Coastline Drive"),Lrc.parse(LRC));
+    /** The 음악 screen at the log's moment (the bottom cell's values). */
+    static void driveShot(File out,String name,Telemetry model,long now,android.graphics.Bitmap art)throws Exception{
+        MediaState ms=new MediaState();ms.mode(0x36);ms.update(1,true,"Coastline Drive",true,"Moonbird",true,22500,true,200000,false,now);ms.playback(1,1);ms.lyrics(ArtCache.key("Moonbird","Coastline Drive"),Lrc.parse(LRC));
         BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
         PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MUSIC));r.setArtwork(art);
-        long at=now-(now%360);   // a lit phase of the shift flash (180 ms on, 180 off)
-        r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,at,target,false,ms.snapshot(at));
-        ImageIO.write(img,"png",new File(out,name+".png"));MusicCluster.carFx=true;
+        r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,ms.snapshot(now));
+        ImageIO.write(img,"png",new File(out,name+".png"));
     }
     /** A track change mid ms after it: the last track's art and title, then the next's (art b) fading and sliding in. */
     static void change(File out,String name,Telemetry model,long now,android.graphics.Bitmap a,android.graphics.Bitmap b,long mid)throws Exception{

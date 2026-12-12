@@ -258,7 +258,6 @@ public final class UiText {
         EN.put("RPM 막대","RPM bar");
         EN.put("RPM 바 토크 음영","RPM bar torque shading");
         EN.put("RPM 바에 토크 농담","Torque shading on RPM bars");
-        EN.put("RPM 빛 · 변속 번쩍","RPM glow · shift flash");
         EN.put("RPM 숫자 단위","RPM number step");
         EN.put("RPM 숫자만 · 바늘·막대는 그대로","RPM numbers only · needles and bars as they are");
         EN.put("SHIFT 경고 · 빨간 구간","SHIFT warning · red zone");
@@ -2461,7 +2460,6 @@ public final class UiText {
         EN.put("차 연결 중 · 재생 불가","Connected to the car · no replay");
         EN.put("차 연결 필요","Car connection needed");
         EN.put("차 연결 후 보내기","Send once the car is connected");
-        EN.put("차 연동 효과","Car-linked glow");
         EN.put("차 오류","Car error");
         EN.put("차 오류 기록","Car error records");
         EN.put("차 요약","Car summary");
