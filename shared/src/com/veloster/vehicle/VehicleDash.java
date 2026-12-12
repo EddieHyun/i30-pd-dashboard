@@ -1359,7 +1359,7 @@ public final class VehicleDash extends View implements Runnable {
             else if(symmetric&&page==PitRenderer.PAGE_ECO)delay=EcoCluster.animating||EcoCluster.holding?40:250;   // 25 frames a second while anything moves; still: 4
             else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MAINT))delay=250;   // 정비: rows worked out once a second, nothing moves (a tap redraws at once)
             else if(symmetric&&page==PitRenderer.PAGE_RECORDS)delay=100;   // the live run timer shows tenths; nothing else moves
-            else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MUSIC))delay=200;   // 음악: the bar, the lyric line and a small drive strip; 5 a second
+            else if(symmetric&&page==ClusterPicker.page(ClusterPicker.MUSIC))delay=renderer.musicMoving()?pace(50):200;   // 음악: the bar, the lyric line and a small drive strip, 5 a second; a crossfade, the title sliding in, the shift flash at the race pages' pace
             else if(symmetric&&page>=PitRenderer.PAGE_RACE)delay=pace(50);  // shift blink, upshift pop, live run timers
             else if(!(cluster&&media&&!gauges) && mediaState.snapshot(now).notice)delay=16;
             else delay=pace(100);   // the tab pages: needles and bars

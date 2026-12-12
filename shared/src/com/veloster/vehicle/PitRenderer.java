@@ -124,6 +124,8 @@ public final class PitRenderer {
     /** The 에코 screen shows (VehicleDash: the fare hold, the coin sound, the frame rate). */
     public boolean ecoShown(){return symmetric&&page==PAGE_ECO;}
     /** The 출력·토크 screen shows (VehicleDash: the hold that clears the curve, the frame rate). */
+    /** 음악: a crossfade, a title sliding in or the shift flash (MusicCluster.moving): the page draws faster just then. */
+    public boolean musicMoving(){return symmetric&&more(page) instanceof MusicCluster&&((MusicCluster)more[5]).moving();}
     public boolean powerShown(){return symmetric&&more(page) instanceof PowerCluster;}
     /** The 출력·토크 tab on show (4 = 휠 다이노), -1 when another screen. */
     public int powerView(){ClusterKit k=more(page);return symmetric&&k instanceof PowerCluster?((PowerCluster)k).view:-1;}

@@ -178,12 +178,12 @@ final class Board extends View {
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
         int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)||com.veloster.vehicle.GearRpm.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)|(listOpen&&thumbWant!=null&&!touching?512:0)|(!listOpen&&replayBar.busy(now)?1024:0)
             |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.NEON_DRIVE&&a.fresh()?256:0)
-            |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.MUSIC&&musicPlaying(now)?2048:0);   // 음악: the blobs drift and the line fills while a track plays (owner 12-12)   // 네온 드라이브: the road and the scenery move on their own
+            |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.MUSIC&&musicMoving()?2048:0);   // 네온 드라이브: the road and the scenery move on their own; 음악: only its crossfade, sliding title and shift flash (owner 12-12: it drew every vsync while a track played)
         if(listOpen&&!editing)why&=~(1|2|16|256);   // ☷ covers the page: a car line no longer redraws page and list (12 a second), the list's own changes do
         frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll+" draw avg "+(frames>0?drawNs/frames/1000/1000f:0)+" max "+drawMax/1000/1000f+" ms");frames=0;whyAll=0;frameAt=now;drawNs=0;drawMax=0;}
         return why!=0;
     }
-    private boolean musicPlaying(long now){ArtFill m=a.art;com.veloster.vehicle.MediaState.Snapshot t=m==null?null:m.track(now);return t!=null&&t.playState==1;}
+    private boolean musicMoving(){PitRenderer r=renderers.get(ClusterPicker.MUSIC);return r!=null&&r.musicMoving();}
     /** --ez frame_log true (debug): frames drawn and why, each 10 s (logcat sdframes), for the before/after numbers. */
     boolean frameLog;private int frames,whyAll;private long frameAt,drawNs,drawMax;   // draw: paint()'s time on the UI thread (recording included), the frames' mean and max
     /** A car line came (MainActivity.handle, the reader thread): a sleeping board draws at the next vsync. */
@@ -364,7 +364,7 @@ final class Board extends View {
             // Recorded again only on a new line, or every 100 ms for what moves on its own (blinks, the clock): the car's screen
             // costs 28-37 ms a frame on a Mi A1 (its shared renderer); the frames between replay the last recording.
             int key=pg.screen*31+bw*7+bh;
-            if(nd||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 네온 드라이브: the road moves every frame
+            if(nd||pg.screen==ClusterPicker.MUSIC&&musicMoving()||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 네온 드라이브: the road moves every frame
                 Canvas pc=pic.beginRecording(bw,bh);
                 try{screen(pc,pg.screen,bw,bh,now);}
                 finally{pic.endRecording();}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류

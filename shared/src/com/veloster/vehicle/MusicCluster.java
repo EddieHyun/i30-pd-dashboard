@@ -14,10 +14,10 @@ import android.graphics.Typeface;
  * large and centred, as many before and after as fit, a long line on two lines); without, the source, play state and the
  * title, artist and album large. Bottom right: speed, gear and an RPM bar. The race page's music panel look (PitRenderer
  * drawCombined): its colours, the theme's cell shape. Long titles end in … (one rule everywhere on this screen).
- * Owner 12-12: the art blurred large behind it all with two soft blobs of the music colour drifting, the cells see-through;
- * the line now fills from the left as it is sung; the art's edge glows with RPM and pedal, red flashing at the shift point
- * (차 연동 효과); a new track crossfades its art and backdrop and slides its title in. The blur and the blob are made once a
- * picture (Look), a frame only draws them (ENGINE_UI_RULES 3-4).
+ * Owner 12-12: the art blurred large behind it all with two soft blobs of the music colour, the cells see-through; the art's
+ * edge glows with RPM and pedal, red flashing at the shift point (차 연동 효과); a new track crossfades and slides its title
+ * in. Owner 12-12 (2nd, "너무 끊기네"): no 노래방 fill, the blobs stay put, and everything that does not move (backdrop,
+ * blobs, the cover, every cell) is one opaque picture made once a track (Look): a frame copies it and draws the text over.
  */
 final class MusicCluster extends ClusterKit {
     static final int BG=PitRenderer.BG,PANEL=PitRenderer.PANEL,LINE=PitRenderer.LINE,BLUE=PitRenderer.BLUE,WHITE=PitRenderer.WHITE,MUTED=PitRenderer.MUTED,
@@ -35,7 +35,7 @@ final class MusicCluster extends ClusterKit {
     static float scale(int step){return SCALE[LyricLayout.clean(step)];}
     static int fromOld(int old){old=LyricLayout.clean(old);return old<=1?0:old-1;}
     /** 차 연동 효과 (owner 12-12, pit_vehicle_ui "music_fx", synced to the phone, on by default): the art's edge glows with
-     *  RPM and pedal, the backdrop breathes with them, red flashing at the shift point. */
+     *  RPM and pedal, red flashing at the shift point. */
     static volatile boolean carFx=true;
     /** 설정 → RPM's shift point (PitRenderer, every frame). */
     int shiftTarget=6000;
@@ -64,11 +64,9 @@ final class MusicCluster extends ClusterKit {
         acc=album.color(on?artwork:null,col(BLUE),col(MUSIC_FILL),now);fillNow=album.bg;   // 음악 화면 색: two ints a frame, the art measured once
         look(on?artwork:null);track(m,on);
         float f=lookAt<0?1:AlbumColor.ease((now-lookAt)/(float)FADE_MS);if(f>=1)old=null;
-        float e=carFx?drive():0;
-        backdrop(c,f,e);
-        cover(c,f);glow(c,e);
-        int seeThrough=fillNow&0xffffff|SEE<<24;
-        cell(c,AL,CTL_T,AR,BOT,seeThrough,LINE);
+        if(f<1)blit(c,backS[old.slot],0,52,1);   // the last track's under the new one while it fades in
+        if(backS[cur.slot]!=null)blit(c,backS[cur.slot],0,52,f);else still(c,null,0);   // no room for the picture: drawn as it is
+        flashing=false;if(carFx)glow(c,drive());
         long pos=on?m.nowMs():-1,dur=on?m.durationMs:-1;
         String ts=MediaState.time(pos),te=MediaState.time(dur);   // the times either side of the bar
         float bl=KEY_L[0]+width(ts,13,Typeface.DEFAULT)+8,br=KEY_R[2]-width(te,13,Typeface.DEFAULT)-8;
@@ -79,10 +77,9 @@ final class MusicCluster extends ClusterKit {
         boolean playing=on&&m.playState==1;
         String[] k={"◀◀",playing?"❚❚":"▶","▶▶"};
         for(int i=0;i<3;i++){boolean down=i==pressed&&now-pressedAt<250&&now>=pressedAt;
-            cell(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,down?0xff233b46:PANEL&0xffffff|SEE<<24,down?acc:LINE);
+            if(down)cell(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,0xff233b46,acc);   // the rest are in the still
             bold(c,k[i],(KEY_L[i]+KEY_R[i])/2,(KEY_T+KEY_B)/2+8,22,i==1?WHITE:acc,Paint.Align.CENTER);}
 
-        cell(c,BL,TOP,BR,INFO_B,seeThrough,LINE);
         if(!on)nothing(c);
         else if(m.lyrics!=null)lyrics(c,m,pos,playing);
         else{bold(c,source(m),BL+16,TOP+24,12,acc,Paint.Align.LEFT);
@@ -92,17 +89,23 @@ final class MusicCluster extends ClusterKit {
     }
     /** The cells' fill alpha over the backdrop (owner 12-12: the blurred art shows through, the text stays readable). */
     static final int SEE=0x80;
-    /** A track's pictures, made once when its art or colour changes, into one of two kept slots (the other holds the last
-     *  track's while it fades out; ENGINE_UI_RULES 3-4: bitmaps reused, made only on first sight): the art's square at CV, the
-     *  backdrop (the art blurred over the body, darkened, at 1:1), a soft blob in the music colour at 1:1. No art: no cover,
-     *  no backdrop (the page's own background). */
-    static final class Look{Bitmap art;int slot;boolean hasArt;int theme;boolean albumOn;int blobColor;}
+    /** A track's still, made once when its art, colour or theme changes, into one of two kept bitmaps (the other holds the
+     *  last track's while it fades out; ENGINE_UI_RULES 3-3, 3-4: made only on first sight, reused): the body (800 x BODY_H,
+     *  opaque) with the art blurred over it, darkened (no art: the page's background), two soft blobs in the music colour, the
+     *  art in its square (or the empty cover) and every cell, see-through. A frame copies it 1:1 (owner 12-12: it drew the
+     *  backdrop, two moving blobs, the cover and seven see-through cells each frame, 13 ms against 9 before them on a 4.2
+     *  emulator, and the blobs and the fill moved in jumps at the page's 5 frames a second). */
+    static final class Look{Bitmap art;int slot;int key;boolean albumOn;}
     private Look cur,old;
-    private final Bitmap[] coverS=new Bitmap[2],backS=new Bitmap[2],blobS=new Bitmap[2];
+    private final Bitmap[] backS=new Bitmap[2];
     /** Looks made (MusicLookTest: one a picture, none a frame). */
     static int looks;
     /** Whether a crossfade is running (MusicLookTest). */
     boolean fading(){return old!=null;}
+    /** Whether a frame now differs from the next without new values: a crossfade, a title sliding in, the shift flash
+     *  (VehicleDash and the phone draw faster only then; the page is otherwise still between values). */
+    boolean moving(){return old!=null||slide()>0||flashing;}
+    private boolean flashing;
     /** When cur came (the crossfade from old, FADE_MS); -1: shown at once (the first sight, back on screen). */
     private long lookAt=-1;
     static final long FADE_MS=700;
@@ -111,20 +114,35 @@ final class MusicCluster extends ClusterKit {
     private final RectF dst=new RectF();
     private void look(Bitmap a){
         if(a!=null&&a.isRecycled())a=null;
-        int th=col(BLUE);
-        if(cur!=null&&cur.theme==th&&cur.albumOn==AlbumColor.on&&(cur.art==a||same(cur.art,a))){cur.art=a;return;}   // the same picture sent again (a URI source re-reads its file): kept
-        Look l=new Look();looks++;l.art=a;l.theme=th;l.albumOn=AlbumColor.on;l.blobColor=AlbumColor.target(a,th);l.slot=cur==null?0:1-cur.slot;
-        int k=l.slot;soft.setAlpha(255);
-        if(a!=null&&a.getWidth()>0&&a.getHeight()>0)try{
-            int w=a.getWidth(),h=a.getHeight(),sq=Math.min(w,h);
-            coverS[k]=slot(coverS[k],Math.round(CV),Math.round(CV));src.set((w-sq)/2,(h-sq)/2,(w+sq)/2,(h+sq)/2);dst.set(0,0,CV,CV);
-            new Canvas(coverS[k]).drawBitmap(a,src,dst,soft);
-            backS[k]=slot(backS[k],800,BODY_H);backdrop(a,backS[k]);backS[k].setHasAlpha(false);   // opaque: a frame copies it without blending
-            l.hasArt=true;}
-        catch(OutOfMemoryError e){l.hasArt=false;}
-        blobS[k]=slot(blobS[k],BLOB_D,BLOB_D);blob(l.blobColor,blobS[k]);
-        if(cur!=null&&seen){old=cur;lookAt=now;}else lookAt=-1;   // ponytail: mid-fade the older one just goes (its slot is the new one's)
+        int bg=album.bgTo(),key=((col(BLUE)*31+col(LINE))*31+col(PANEL))*31+bg+Theme.current().shape;   // what the still is drawn in
+        if(cur!=null&&cur.key==key&&cur.albumOn==AlbumColor.on&&(cur.art==a||same(cur.art,a))){cur.art=a;return;}   // the same picture sent again (a URI source re-reads its file): kept
+        Look l=new Look();looks++;l.art=a;l.key=key;l.albumOn=AlbumColor.on;l.slot=cur==null?0:1-cur.slot;
+        int shown=fillNow;fillNow=bg;   // the cells in the colour the fade ends on (col() leaves fillNow as it is)
+        try{Bitmap b=backS[l.slot]=slot(backS[l.slot],800,BODY_H);Canvas bc=new Canvas(b);bc.translate(0,-52);still(bc,a,AlbumColor.target(a,col(BLUE)));b.setHasAlpha(false);}   // opaque: a frame copies it without blending
+        catch(OutOfMemoryError e){backS[l.slot]=null;}
+        finally{fillNow=shown;}
+        if(cur!=null&&seen&&backS[cur.slot]!=null&&backS[l.slot]!=null){old=cur;lookAt=now;}else{old=null;lookAt=-1;}   // ponytail: mid-fade the older one just goes (its slot is the new one's)
         cur=l;seen=true;
+    }
+    /** What does not move, in screen coordinates (look() draws it into the still; a frame only when the still could not be
+     *  made: then without the blurred art). */
+    private void still(Canvas c,Bitmap a,int blobColor){
+        boolean art=a!=null&&a.getWidth()>0&&a.getHeight()>0;soft.setAlpha(255);
+        Bitmap s=art?blurred(a):null;
+        if(s!=null){dst.set(0,52,800,480);c.drawBitmap(s,null,dst,soft);s.recycle();}else fill(c,0,52,800,480,BG);
+        if(blobColor!=0){Bitmap bl=blob(blobColor);float r=BLOB_D/2f;   // two soft blobs, where they used to drift around
+            soft.setAlpha(BLOB_A);dst.set(250-r,220-r,250+r,220+r);c.drawBitmap(bl,null,dst,soft);
+            soft.setAlpha(BLOB_A*4/5);dst.set(590-r,330-r,590+r,330+r);c.drawBitmap(bl,null,dst,soft);soft.setAlpha(255);bl.recycle();}
+        if(art){int w=a.getWidth(),h=a.getHeight(),sq=Math.min(w,h);src.set((w-sq)/2,(h-sq)/2,(w+sq)/2,(h+sq)/2);dst.set(AL,TOP,AR,TOP+CV);c.drawBitmap(a,src,dst,soft);}
+        else{fill(c,AL,TOP,AR,TOP+CV,COVER);
+            bold(c,"♪",AL+CV/2,TOP+CV*.61f,CV*.35f,BLUE,Paint.Align.CENTER);
+            text(c,"ALBUM ART",AL+CV/2,TOP+CV*.84f,13,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);}
+        edge(c);
+        int see=fillNow&0xffffff|SEE<<24,panel=PANEL&0xffffff|SEE<<24;
+        cell(c,AL,CTL_T,AR,BOT,see,LINE);
+        for(int i=0;i<3;i++)cell(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,panel,LINE);
+        cell(c,BL,TOP,BR,INFO_B,see,LINE);
+        cell(c,BL,STRIP_T,BL+134,BOT,panel,LINE);cell(c,BL+142,STRIP_T,BL+212,BOT,panel,LINE);cell(c,BL+220,STRIP_T,BR,BOT,panel,LINE);
     }
     /** Whether a and b look the same: their size and a 5 x 5 grid of pixels (no copy: getPixel). */
     static boolean same(Bitmap a,Bitmap b){
@@ -139,20 +157,19 @@ final class MusicCluster extends ClusterKit {
         return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
     }
     private boolean seen;
-    /** The body under the header, the backdrop's size. */
+    /** The body under the header, the still's size. */
     static final int BODY_H=428;
-    /** The backdrop: the art's middle in the body's shape, BW x BH, blurred (three box passes, near a Gaussian), darkened to
-     *  DARK, then drawn smooth over out (800 x BODY_H) once a track: a frame copies it 1:1. */
+    /** The art's middle in the body's shape, BW x BH, blurred (three box passes, near a Gaussian), darkened to DARK (the
+     *  caller draws it smooth over the body and recycles it). */
     static final int BW=96,BH=52,BLUR=4;static final float DARK=.42f;
-    void backdrop(Bitmap a,Bitmap out){
+    Bitmap blurred(Bitmap a){
         int w=a.getWidth(),h=a.getHeight(),bw=Math.min(w,Math.round(h*800f/BODY_H)),bh=Math.min(h,Math.round(bw*BODY_H/800f));
         src.set((w-bw)/2,(h-bh)/2,(w+bw)/2,(h+bh)/2);
         Bitmap small=Bitmap.createBitmap(BW,BH,Bitmap.Config.ARGB_8888);dst.set(0,0,BW,BH);new Canvas(small).drawBitmap(a,src,dst,soft);
         int[] px=new int[BW*BH];small.getPixels(px,0,BW,0,0,BW,BH);
         blur(px,BW,BH,BLUR);blur(px,BW,BH,BLUR);blur(px,BW,BH,BLUR);
         for(int i=0;i<px.length;i++){int p=px[i];px[i]=0xff000000|Math.round(((p>>16)&255)*DARK)<<16|Math.round(((p>>8)&255)*DARK)<<8|Math.round((p&255)*DARK);}
-        small.setPixels(px,0,BW,0,0,BW,BH);
-        dst.set(0,0,800,BODY_H);new Canvas(out).drawBitmap(small,null,dst,soft);small.recycle();
+        small.setPixels(px,0,BW,0,0,BW,BH);return small;
     }
     /** A box blur of radius r over w x h ARGB pixels, rows then columns, the edges held. */
     static void blur(int[] px,int w,int h,int r){
@@ -165,43 +182,16 @@ final class MusicCluster extends ClusterKit {
                     sr+=((in>>16)&255)-((out>>16)&255);sg+=((in>>8)&255)-((out>>8)&255);sb+=(in&255)-(out&255);}}}
     }
     private static int at(int line,int i,int w,int pass){return pass==0?line*w+i:i*w+line;}
-    /** A soft round blob in colour c over out (BLOB_D square): full in the middle, gone at the edge (smoothstep), made at
-     *  BLOB px and drawn smooth up to BLOB_D once a track; a frame copies it 1:1. */
-    static final int BLOB=48,BLOB_D=280;
-    void blob(int c,Bitmap out){
+    /** A soft round blob in colour c, BLOB px (full in the middle, gone at the edge: smoothstep), drawn smooth at BLOB_D. */
+    static final int BLOB=48,BLOB_D=280,BLOB_A=90;
+    static Bitmap blob(int c){
         int[] px=new int[BLOB*BLOB];float r=BLOB/2f;
         for(int y=0;y<BLOB;y++)for(int x=0;x<BLOB;x++){float d=(float)Math.hypot(x+.5f-r,y+.5f-r)/r,a=1-AlbumColor.ease(d);px[y*BLOB+x]=Math.round(a*255)<<24|c&0xffffff;}
-        Bitmap b=Bitmap.createBitmap(BLOB,BLOB,Bitmap.Config.ARGB_8888);b.setPixels(px,0,BLOB,0,0,BLOB,BLOB);
-        dst.set(0,0,BLOB_D,BLOB_D);new Canvas(out).drawBitmap(b,null,dst,soft);b.recycle();
+        Bitmap b=Bitmap.createBitmap(BLOB,BLOB,Bitmap.Config.ARGB_8888);b.setPixels(px,0,BLOB,0,0,BLOB,BLOB);return b;
     }
     /** b at x, y (whole pixels: a straight copy, no filtering) at alpha. */
     private void blit(Canvas c,Bitmap b,float x,float y,float alpha){
         if(b==null||alpha<=0)return;flat.setAlpha(Math.round(Math.min(1,alpha)*255));c.drawBitmap(b,Math.round(x),Math.round(y),flat);}
-    private Bitmap back(Look l){return l!=null&&l.hasArt?backS[l.slot]:null;}
-    private Bitmap coverOf(Look l){return l!=null&&l.hasArt?coverS[l.slot]:null;}
-    /** The blurred art over the body (the page's background when there is no art), two blobs drifting over it (26 s and
-     *  34 s rounds), brighter with e (차 연동). A new track's fades in over the last one's for FADE_MS. */
-    private void backdrop(Canvas c,float f,float e){
-        Bitmap ob=f<1?back(old):null,nb=back(cur);
-        if(nb==null)fill(c,0,52,800,480,BG);   // no art (now): the page's own
-        if(nb!=null){if(f<1)fill(c,0,52,800,480,BG);blit(c,ob,0,52,1);blit(c,nb,0,52,f);}
-        else blit(c,ob,0,52,1-f);
-        double t=now/1000.0;float aBase=(BLOB_A+BLOB_FX*e)/255f,r=BLOB_D/2f;
-        float ax=250+150*(float)Math.sin(t*2*Math.PI/26),ay=220+70*(float)Math.cos(t*2*Math.PI/26),bx=590+130*(float)Math.cos(t*2*Math.PI/34),by=330+80*(float)Math.sin(t*2*Math.PI/34+1);
-        for(int k=0;k<2;k++){Look l=k==0?old:cur;if(l==null||k==0&&f>=1)continue;float a=aBase*(k==0?1-f:f);Bitmap bl=blobS[l.slot];
-            blit(c,bl,ax-r,ay-r,a);blit(c,bl,bx-r,by-r,a*.8f);}
-    }
-    static final int BLOB_A=90,BLOB_FX=80;
-    /** The art in its square (the last track's under it while the new one fades in); without one the empty cover. */
-    private void cover(Canvas c,float f){
-        Bitmap ob=f<1?coverOf(old):null,nb=coverOf(cur);
-        if(nb==null||ob==null&&f<1){fill(c,AL,TOP,AR,TOP+CV,COVER);
-            bold(c,"♪",AL+CV/2,TOP+CV*.61f,CV*.35f,BLUE,Paint.Align.CENTER);
-            text(c,"ALBUM ART",AL+CV/2,TOP+CV*.84f,13,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);}
-        if(nb==null){blit(c,ob,AL,TOP,1-f);}
-        else{blit(c,ob,AL,TOP,1);blit(c,nb,AL,TOP,f);}
-        edge(c);
-    }
     private void edge(Canvas c){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(LINE));c.drawRect(AL+.5f,TOP+.5f,AR-.5f,TOP+CV-.5f,p);p.setStyle(Paint.Style.FILL);}
     /** 차 연동: 0 idle .. 1 hard (RPM toward the shift point and the pedal, both already glided by PitRenderer). */
     private float drive(){
@@ -212,10 +202,9 @@ final class MusicCluster extends ClusterKit {
     /** The art's edge: the music colour growing with e, three widening rings; at the shift point (설정 → RPM, a gear up
      *  left) red, flashing as the shift lights do. */
     private void glow(Canvas c,float e){
-        if(!carFx)return;
         float rpm=v(0),g=v(8);
         boolean shift=!Float.isNaN(rpm)&&shiftTarget>0&&rpm>=shiftTarget&&!Float.isNaN(g)&&g>=1&&g<prof.topGear;
-        int col=shift?danger():acc;float a=shift?(blink(now,180)?1:.25f):e;
+        flashing=shift;int col=shift?danger():acc;float a=shift?(blink(now,180)?1:.25f):e;
         if(a<.08f)return;
         p.setStyle(Paint.Style.STROKE);
         for(int k=0;k<3;k++){float w=shift?4:3,o=w*(k+.5f);p.setStrokeWidth(w);   // rings side by side, fading outwards
@@ -225,7 +214,7 @@ final class MusicCluster extends ClusterKit {
     }
     /** Off this screen (PitRenderer.trim): the looks go (ENGINE_UI_RULES 3-3); never the art itself (a cover may be it). Back
      *  on screen the track shows at once, no fade. */
-    @Override void trim(){super.trim();recycle(coverS);recycle(backS);recycle(blobS);cur=null;old=null;seen=false;lookAt=-1;trackT=null;}
+    @Override void trim(){super.trim();recycle(backS);cur=null;old=null;seen=false;lookAt=-1;trackT=null;}
 
     /** A new track (title or artist): its title slides in from the right over SLIDE_MS (not on the first sight). */
     private void track(MediaState.Snapshot m,boolean on){
@@ -255,27 +244,10 @@ final class MusicCluster extends ClusterKit {
         float s=scale(lyricSize);
         if(l.plain)text(c,t("시간 없는 가사 · LRCLIB"),BL+16,INFO_B-10,12,DIM,Paint.Align.LEFT,Typeface.DEFAULT);   // no times: spread over the track, taps step it
         int i=pos<0&&!l.plain?-1:l.shown(Math.max(0,pos));
-        lay.place(l,i,TOP+72,INFO_B-(l.plain?22:6),BR-BL-36,24*s,15*s,12,Typeface.DEFAULT_BOLD,Typeface.DEFAULT);   // a long line no smaller than 12 px
-        if(lay.stamp!=laidAt){laidAt=lay.stamp;nowW=0;   // the line now's rows measured once a placing, for the fill
-            for(int k=0;k<lay.n;k++){rowW[k]=lay.tier[k]==0?width(lay.text[k],lay.size[k],Typeface.DEFAULT_BOLD):0;nowW+=rowW[k];}}
-        float sung=sung(l,i,pos)*nowW;   // 노래방: the sung part of the line now, in px over its rows (NaN: no fill)
-        for(int k=0;k<lay.n;k++){int tr=lay.tier[k];
-            if(tr!=0||Float.isNaN(sung)){text(c,lay.text[k],(BL+BR)/2,lay.y[k],lay.size[k],tr==0?WHITE:tr==1?MUTED:DIM,Paint.Align.CENTER,tr==0?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);continue;}
-            float w=rowW[k],x0=(BL+BR)/2-w/2,got=clamp(sung,0,w),y=lay.y[k],z=lay.size[k];sung-=w;
-            text(c,lay.text[k],(BL+BR)/2,y,z,UNSUNG,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
-            if(got>0){c.save();c.clipRect(x0-2,y-z*1.2f,x0+got,y+z*.45f);text(c,lay.text[k],(BL+BR)/2,y,z,WHITE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);c.restore();}}
+        lay.place(l,i,TOP+72,INFO_B-(l.plain?22:6),BR-BL-36,24*s,15*s,12,Typeface.DEFAULT_BOLD,Typeface.DEFAULT);   // a long line no smaller than 12 px; again only when the line changes
+        for(int k=0;k<lay.n;k++){int tr=lay.tier[k];   // line by line (owner 12-12: no 노래방 fill)
+            text(c,lay.text[k],(BL+BR)/2,lay.y[k],lay.size[k],tr==0?WHITE:tr==1?MUTED:DIM,Paint.Align.CENTER,tr==0?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);}
     }
-    /** The line now's still-unsung part: white, see-through (owner 12-10: the lyrics stay white). */
-    static final int UNSUNG=WHITE&0xffffff|0x70<<24;
-    private int laidAt=-1;private float nowW;private final float[] rowW=new float[LyricLayout.MAX];
-    /** How much of line i is sung at pos, 0..1: its time over the time to the next line (no word times: LRCLIB's are per line),
-     *  the last line LAST_MS. NaN: no fill (plain lyrics, before the first line, a gap, no position). */
-    static float sung(Lrc l,int i,long pos){
-        if(l.plain||i<0||i>=l.line.length||l.line[i].isEmpty()||pos<0)return Float.NaN;
-        long a=l.at[i],b=i+1<l.at.length?l.at[i+1]:a+LAST_MS;
-        return b>a?clamp((pos-a)/(float)(b-a),0,1):1;
-    }
-    static final long LAST_MS=5000;
     private final LyricLayout lay=new LyricLayout();
     private static String source(MediaState.Snapshot m){return m.source.length()==0?"MEDIA":m.source;}
     /** No lyrics: the track in large type, over the room the lyrics would have (two lines for a long title). */
@@ -306,15 +278,13 @@ final class MusicCluster extends ClusterKit {
 
     /** Speed, gear, RPM: small, the drive in a corner. */
     private void strip(Canvas c){
-        float t=STRIP_T,b=BOT;int PANEL=MusicCluster.PANEL&0xffffff|SEE<<24;   // see-through, as the other cells
-        cell(c,BL,t,BL+134,b,PANEL,LINE);
+        float t=STRIP_T,b=BOT;   // the cells are in the still
         text(c,"km/h",BL+122,t+22,11,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         bold(c,fmt("%.0f",v(7)),BL+122,b-14,32,WHITE,Paint.Align.RIGHT);
-        cell(c,BL+142,t,BL+212,b,PANEL,LINE);
         String g=gear();if(g==null||g.isEmpty())g="—";
         text(c,"GEAR",BL+177,t+22,11,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);
         bold(c,g,BL+177,b-14,g.length()>1?24:32,WHITE,Paint.Align.CENTER);
-        float l=BL+220;cell(c,l,t,BR,b,PANEL,LINE);
+        float l=BL+220;
         float rpm=v(0),max=prof.maxRpm>0?prof.maxRpm:7000;
         text(c,"rpm",l+14,t+22,11,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         bold(c,fmt("%.0f",Float.isNaN(rpm)?Float.NaN:RpmText.step(rpm)),BR-14,t+24,18,WHITE,Paint.Align.RIGHT);
