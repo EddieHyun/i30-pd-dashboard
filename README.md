@@ -41,15 +41,15 @@
 <td width="50%"><img src="i30pd_port/app/screens/2_f1.png" alt="F1"><br><b>F1</b> [원작] — 큰 단수, 변속 LED, 페달·브레이크</td>
 </tr>
 <tr>
-<td><img src="i30pd_port/app/screens/9a_cluster_classic.png" alt="클래식"><br><b>클래식</b> — 계단 회전 곡선, 길게 눌러 칸 바꾸기</td>
+<td><img src="i30pd_port/app/screens/9a_cluster_classic.png" alt="클래식"><br><b>클래식</b> — 계단 회전 곡선, 길게 눌러 칸 바꾸기, 모습 4종</td>
 <td><img src="i30pd_port/app/screens/9t_cluster_analog.png" alt="아날로그"><br><b>아날로그</b> — 크롬 원형 바늘, 눌러서 5가지 모습</td>
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9r_tacho_cruise.png" alt="RPM"><br><b>RPM</b> — 다운시프트 목표 타코미터, 모습 5종(좌우 절반 탭)</td>
-<td><img src="i30pd_port/app/screens/9p_manual_e_4th80_match.png" alt="람다"><br><b>람다</b> — Λ RPM·속도계, 6MT 레브매칭</td>
+<td><img src="i30pd_port/app/screens/9p_manual_e_4th80_match.png" alt="람다"><br><b>람다</b> — Λ RPM·속도계, 6MT 레브매칭, 모습 3종</td>
 </tr>
 <tr>
-<td><img src="i30pd_port/app/screens/9u_cluster_neon.png" alt="신스웨이브"><br><b>신스웨이브</b> — 사이버펑크 네온</td>
+<td><img src="i30pd_port/app/screens/9u_cluster_neon.png" alt="신스웨이브"><br><b>신스웨이브</b> — 사이버펑크 네온, 모습 3종</td>
 <td><img src="i30pd_port/app/screens/9v_retro8_style0.png" alt="레트로 8종"><br><b>레트로 8종</b> [원작] — 80년대 디지털 계기판 8가지, 오른쪽·왼쪽 절반을 눌러 다음·이전 스타일</td>
 </tr>
 <tr>
@@ -58,7 +58,7 @@
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9q_eco_cruise.png" alt="에코"><br><b>에코</b> — 연비·연료비 택시 미터</td>
-<td><img src="i30pd_port/app/screens/9d_cluster_taxi.png" alt="택시"><br><b>택시</b> — 지역 요금표 미터기</td>
+<td><img src="i30pd_port/app/screens/9d_cluster_taxi.png" alt="택시"><br><b>택시</b> — 지역 요금표 미터기, 모습 4종</td>
 </tr>
 <tr>
 <td><img src="i30pd_port/app/screens/9g_cluster_8bit_chase.png" alt="아케이드"><br><b>아케이드</b> — 핸들에 따라 휘는 길, 정차 중 미니 게임</td>
@@ -74,7 +74,7 @@
 </tr>
 </table>
 
-그 밖의 화면: 게이지 · 그래프 [원작], 퍼포먼스 · 레이스 · 쇼, 레트로 · 랠리 · 80년대 · HUD · 8비트 · G 원 · 야간 · 드래그 · 엔진 · 카세트 · 워프 · 서킷(국내 6곳 GPS 랩) · 내 차(i30 N 3D 모델, 램프·핸들 연동, v1.25.0에서 반사를 가볍게 해 더 빨라짐) [원작].
+그 밖의 화면: 게이지 · 그래프 [원작], 퍼포먼스 · 레이스 · 쇼, 레트로 · 랠리 · 80년대 · HUD · 8비트 · G 원 · 야간(모습 4종) · 드래그 · 엔진 · 카세트 · 워프 · 서킷(국내 6곳 GPS 랩) · 내 차(i30 N 3D 모델, 램프·핸들 연동, v1.25.0에서 반사를 가볍게 해 더 빨라짐) [원작].
 
 **테마 21가지** (설정 → 테마)
 
