@@ -91,7 +91,7 @@ public final class MainActivity extends Activity {
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
         dynoIn();com.veloster.vehicle.VirtualDyno.changed=new Runnable(){public void run(){runOnUiThread(new Runnable(){public void run(){dynoPin();}});}};   // 휠 다이노 tab's [기준으로] on the phone: sent to the car
         {String lo=getIntent().getStringExtra("local"),sim=getIntent().getStringExtra("sim");
-            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);SimCar.carArt=getIntent().getBooleanExtra("simcarart",false);ReportUi.url=getIntent().getStringExtra("formurl");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simretro"))SimCar.put("retro_style",getIntent().getIntExtra("simretro",0));if(getIntent().hasExtra("simtacho"))SimCar.put("tacho_style",getIntent().getIntExtra("simtacho",0));if(getIntent().hasExtra("simtheme"))SimCar.put("theme",getIntent().getStringExtra("simtheme"));DemoDrive.scene(getIntent().getStringExtra("simscene"));if(getIntent().hasExtra("simcoins"))SimCar.put("eco_coins",getIntent().getBooleanExtra("simcoins",false));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
+            if(sim!=null){SimCar.mode(sim);SimCar.app(getIntent().getStringExtra("simapp"));SimCar.news=getIntent().getStringExtra("simnews");SimCar.navi=getIntent().getStringExtra("simnav");SimCar.crashes=getIntent().getIntExtra("simcrash",0);SimCar.carArt=getIntent().getBooleanExtra("simcarart",false);ReportUi.url=getIntent().getStringExtra("formurl");SimCar.tracks(getIntent().getStringExtra("simtrack"));if(getIntent().hasExtra("simretro"))SimCar.put("retro_style",getIntent().getIntExtra("simretro",0));if(getIntent().hasExtra("simtacho"))SimCar.put("tacho_style",getIntent().getIntExtra("simtacho",0));if(getIntent().hasExtra("simtheme"))SimCar.put("theme",getIntent().getStringExtra("simtheme"));simLook(getIntent());DemoDrive.scene(getIntent().getStringExtra("simscene"));if(getIntent().hasExtra("simcoins"))SimCar.put("eco_coins",getIntent().getBooleanExtra("simcoins",false));if(getIntent().hasExtra("simlang"))SimCar.lang=getIntent().getStringExtra("simlang");SimCar.start();lo=SimCar.SOCK;}   // 가짜 차 (test path only)
             transport=lo!=null?local(lo):new BtTransport();if(lo!=null){method=sim!=null?"가짜 차":"시험 소켓";test=!"rec".equals(sim)&&!"accoff".equals(sim);}}   // sim rec: kept as the car's drives (debug builds only)
         carUp=new CarUpdateUi(this);carUp.relFile=getIntent().getStringExtra("carrel");
         art=new ArtFill(this);if(test)art.fix=getIntent().getStringExtra("artfix");art.auto();
@@ -259,7 +259,7 @@ public final class MainActivity extends Activity {
     /** The test path again on a running display: page, orientation, shift rpm, edit, replay. */
     @Override protected void onNewIntent(Intent in){
         super.onNewIntent(in);testPath(in);
-        DemoDrive.scene(in.getStringExtra("simscene"));if(in.hasExtra("simtacho"))SimCar.put("tacho_style",in.getIntExtra("simtacho",0));if(in.hasExtra("simtheme"))SimCar.put("theme",in.getStringExtra("simtheme"));
+        DemoDrive.scene(in.getStringExtra("simscene"));if(in.hasExtra("simtacho"))SimCar.put("tacho_style",in.getIntExtra("simtacho",0));if(in.hasExtra("simtheme"))SimCar.put("theme",in.getStringExtra("simtheme"));simLook(in);
         {SimCar.tracks(in.getStringExtra("simtrack"));String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode(sm);if(!sm.equals("off"))test=!sm.equals("rec")&&!sm.equals("accoff");Log.i(TAG,"sim mode "+sm+" test="+test);}}
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
         if(in.hasExtra("shiftrpm"))prefs.edit().putInt("shift_rpm",in.getIntExtra("shiftrpm",0)).apply();
@@ -1531,4 +1531,6 @@ public final class MainActivity extends Activity {
         for(String s:remote.unknown){keys.add(s);Double d=v.get(s);shown.add("기타 · "+s+(d!=null?"  = "+Board.fmt(d):""));}
         dlg("값 선택").setItems(shown.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.done(keys.get(w));}}).show();
     }
+    /** 가짜 차 (test path only): --es simlook classic_look=2 puts a screen's 모습 (PitRenderer.lookKey) on the fake car. */
+    private static void simLook(android.content.Intent in){String l=in.getStringExtra("simlook");int e=l==null?-1:l.indexOf('=');if(e>0)SimCar.put(l.substring(0,e),Integer.parseInt(l.substring(e+1)));}
 }

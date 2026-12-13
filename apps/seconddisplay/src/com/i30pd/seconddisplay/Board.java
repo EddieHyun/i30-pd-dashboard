@@ -354,7 +354,7 @@ final class Board extends View {
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
             if((!carOk||hud)&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
-        int sub=pg.screen==ClusterPicker.POWER?renderer(pg.screen).powerView():pg.screen==ClusterPicker.RETRO8?com.veloster.vehicle.PitRenderer.retroStyle():pg.screen==ClusterPicker.TACHO?com.veloster.vehicle.PitRenderer.tachoStyle():0;boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
+        int sub=com.veloster.vehicle.PitRenderer.look(pg.screen);boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
         java.util.List<float[]> ps=own?Pages.cutOwn(Pages.fit(pg,w,h,sub),w,h):Pages.cut(Pages.fit(pg,w,h,sub),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0&&o[0]>=0)k=Math.max(k,o[6]/o[2]);   // card pieces are drawn at their own size

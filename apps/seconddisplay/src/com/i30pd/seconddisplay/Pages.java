@@ -321,7 +321,7 @@ public final class Pages {
      *  pieces do not part; a portrait F1 under 1.7 : 1 pairs its strips the same way. 택시 on 19.5:9 and up keeps gaps
      *  of 18 to 26 % between the meter and the receipt (its 5:3 pieces cannot grow wider without stretching). */
     public static float[][] fit(Page pg,float w,float h){return fit(pg,w,h,0);}
-    /** sub: the screen's own view where its layout differs by view (출력·토크's tab, PitRenderer.powerView). */
+    /** sub: the screen's own view where its layout differs by view (PitRenderer.look: 출력·토크's tab, a screen's 모습). */
     public static float[][] fit(Page pg,float w,float h,int sub){
         if(designed(pg,w,h,sub))return pick(ownPort(pg.screen,sub),w,h);
         if(w>h*2.1f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,landRows(pg.screen)))
