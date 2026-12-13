@@ -194,7 +194,7 @@ public final class TabsPreview {
          NightCluster.style=0;Theme.select(thWas);}
         {   // 클래식 모습 (owner 12-13): each look in three themes (through the still layer, as on the car), one with warnings lit, one with the banner
          String thWas=Theme.chosen().id;String[] thm={"n","red","emerald"};
-         for(int st=0;st<ClusterRenderer.CLASSIC_NAMES.length;st++){ClusterRenderer.classic=st;
+         for(int st:ClusterRenderer.CLASSIC_IDS){ClusterRenderer.classic=st;
              for(String th:thm){Theme.select(th);PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_CLASSIC);save(out,"v_classic_s"+st+"_"+th,cp,model,now,false,false);}
              Theme.select("n");Telemetry.Sample[] q=model.snapshot(now);float[][] w={{0,6650},{7,98},{8,3},{2,112},{Telemetry.DOOR_DRIVER,1},{Telemetry.PARK_BRAKE,1},{Telemetry.TPMS_FL,24},{Telemetry.MIL,1},{Telemetry.ABS,1}};
              for(float[] k:w)q[(int)k[0]]=new Telemetry.Sample(k[1],true,false,true,false,0);
@@ -641,28 +641,6 @@ public final class TabsPreview {
         }
         taxi(out,"9d_cluster_taxi_receipt",model,now,ms.snapshot(now),true);
         taxiArea(out,"9d_cluster_taxi_busan_out",model,now,ms.snapshot(now));
-        {   // 택시 모습 (owner 12-13): each look in three themes, running (8 min at 48 km/h) and ended (the receipt); the drums mid-roll; the look's name
-            MediaState.Snapshot tr=ms.snapshot(now);String[] thv={"n","red","emerald"};
-            for(int st=0;st<TaxiCluster.COUNT;st++)for(String th:thv)for(int e=0;e<2;e++){
-                TaxiCluster.style=st;String thWas=Theme.chosen().id;Theme.select(th);
-                TaxiCluster k=new TaxiCluster();Telemetry.Sample[] q=model.snapshot(now);q[7]=new Telemetry.Sample(48,true,false,true,false,0);
-                for(int i=0;i<480;i++)k.background(q,now+i*1000L);
-                if(e==1)k.press("button");
-                BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
-                new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,now+480*1000L,tr);
-                ImageIO.write(img,"png",new File(out,"v_taxi_s"+st+"_"+(e==0?"run":"end")+"_"+th+".png"));Theme.select(thWas);}
-            for(int st=0;st<TaxiCluster.COUNT;st++){TaxiCluster.style=st;
-                TaxiCluster k=new TaxiCluster();Telemetry.Sample[] q=model.snapshot(now);q[7]=new Telemetry.Sample(48,true,false,true,false,0);
-                long t=now;for(int i=0;i<470;i++){t=now+i*1000L;k.background(q,t);}
-                BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
-                k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,t,tr);
-                for(int i=1;i<=14;i++)k.background(q,t+i*1000L);   // a few more 100-won steps: the drums roll toward them
-                k.lookStep(0);   // the banner, as after a tap
-                k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,t+14000,tr);   // after a gap the roll starts here
-                new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,t+14000+180,tr);
-                ImageIO.write(img,"png",new File(out,"v_taxi_s"+st+"_roll.png"));}
-            TaxiCluster.style=0;
-        }
         for(int ci=0;ci<Circuits.count();ci++)circuit(out,"9o_circuit_"+Circuits.id(ci),ci,model,now);
         {   // in Seoul: 자동 shows the nearest circuit and how far; then the list, nearest first
             BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());

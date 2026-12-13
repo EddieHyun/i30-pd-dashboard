@@ -695,7 +695,7 @@ final class Board extends View {
         a.cfg.car.put(k,v);if(!a.test)a.prefs.edit().putString("car_cfg",a.cfg.line()).apply();
         a.edits.setting(k,v,System.currentTimeMillis(),label);a.saveEdits();if(a.link!=null)a.sendEdits();recDirty=true;
     }
-    /** 택시: its button and receipt (TaxiCluster.which, for the look on show) are sent to the car, whose meter it is. */
+    /** 택시: its button and receipt (TaxiCluster.which) are sent to the car, whose meter it is. */
     private boolean taxiTap(float x,float y){
         Pages.Page pg=a.current();if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.TAXI)return false;
         float[] m=carAt(x,y);String b=m==null?null:PitRenderer.taxiControl(m[0],m[1]);

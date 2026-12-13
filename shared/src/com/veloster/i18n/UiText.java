@@ -241,7 +241,6 @@ public final class UiText {
         EN.put("JSON 아님","Not JSON");
         EN.put("KIC 상설 서킷","KIC Permanent Circuit");
         EN.put("L · 가속 페달","L · accelerator");
-        EN.put("LED","LED");
         EN.put("LED 매트릭스","LED matrix");
         EN.put("MODE 길게 → 내 앱","Hold MODE → My Apps");
         EN.put("MODE 버튼 → 계기판","MODE button → dashboard");
@@ -564,7 +563,6 @@ public final class UiText {
         EN.put("급한 순서","Most urgent first");
         EN.put("급핸들","Hard steer");
         EN.put("기계 연결부 고장","Mechanical linkage failure");
-        EN.put("기계식","Mechanical");
         EN.put("기계식 종","Mechanical bell");
         EN.put("기계적 고장","Mechanical failure");
         EN.put("기기 주소 확인 불가","Device address unknown");
@@ -1385,7 +1383,6 @@ public final class UiText {
         EN.put("새로 시작","Start fresh");
         EN.put("새로고침","Refresh");
         EN.put("새로고침 → 글꼴 찾기","Refresh → find fonts");
-        EN.put("새벽","Dawn");
         EN.put("색","Colour");
         EN.put("색감","Look");
         EN.put("색감 고르기","Choose a look");
@@ -1562,7 +1559,6 @@ public final class UiText {
         EN.put("스킨·레이아웃마다 정해진 막대를 씁니다 (그래프 고르기 없음)","Skins and layouts have their own bars (no graph choice)");
         EN.put("스타게이징 블루","Stargazing Blue");
         EN.put("스튜디오","Studio");
-        EN.put("스포츠","Sport");
         EN.put("스포츠 머플러","Sport muffler");
         EN.put("슬립","Slip");
         EN.put("승차감","Ride comfort");
@@ -1946,7 +1942,6 @@ public final class UiText {
         EN.put("왼쪽: 보여 줄 값 · 오른쪽 버튼: 그래프 모양","Left: the reading · right button: the graph");
         EN.put("왼쪽에서 글꼴 선택","Pick a font on the left");
         EN.put("왼쪽으로 돌아요 · 꽉 잡으세요","Turning left · hold on");
-        EN.put("요금","Fare");
         EN.put("요금 · 정차","Fare · stopped");
         EN.put("요금 · 주행","Fare · moving");
         EN.put("요레이트","Yaw rate");
@@ -2641,7 +2636,6 @@ public final class UiText {
         EN.put("측정 중 · 버튼","Timing");
         EN.put("측정하는 중","MEASURING");
         EN.put("카드","Card");
-        EN.put("카드형","Cards");
         EN.put("카세트","Cassette");
         EN.put("카세트 VU","Cassette VU");
         EN.put("카세트 데크","Cassette deck");

@@ -21,22 +21,22 @@ import java.util.Locale;
  * lit rpm bar of which each frame shows a part); each frame draws text, plain rects and clip rects.
  */
 final class NeonCluster extends ClusterKit {
-    /** 모습 (owner 12-13): the look on show, kept as its setting (PitRenderer.lookKey); 0 = the original. */
-    static final String[] NAMES={"선셋","미드나잇","새벽"};static final int COUNT=NAMES.length;static int style;
+    /** 모습 (owner 12-13): the look on show, kept as its setting (PitRenderer.lookKey); 0 = the original. 2 was 새벽 (dropped,
+     *  owner 12-13): it was the last, so the others keep their numbers and a kept 2 reads as 선셋 (validStyle). */
+    static final String[] NAMES={"선셋","미드나잇"};static final int COUNT=NAMES.length;static int style;
     static int validStyle(int s){return s>=0&&s<COUNT?s:0;}
     int shiftTarget=6000;   // set by PitRenderer from 설정 → RPM
     private static final int BG=0xff07020f,MAG=0xffff2bd6,CYAN=0xff19f0ff,YEL=0xfff5ff3b,PURP=0xff7a2cff,FG=0xfff2f6ff,MUT=0xff8f7cb0,DIM=0xff1a1030,LBL=0xffc6b8e8;
     private static final int SEGS=48;private static final float BAR_L=24,BAR_R=776,BAR_T=18,BAR_B=34,SEG_GAP=3,SEG_W=(BAR_R-BAR_L-SEG_GAP*(SEGS-1))/SEGS;
     private static final float HOT=110,HORIZON=318;
     private Bitmap face,bar;private String faceKey="";private long bannerUntil;
-    /** The look's colours (pal): 선셋 the constants above, untouched by the theme (own palette in every theme); 미드나잇 · 새벽
-     *  their own, the decorative ones through the theme (ClusterKit.th, key a1). Meaning colours stay: YEL (the shift target),
+    /** The look's colours (pal): 선셋 the constants above, untouched by the theme (own palette in every theme); 미드나잇
+     *  its own, the decorative ones through the theme (ClusterKit.th, key a1). Meaning colours stay: YEL (the shift target),
      *  over (past it), danger (overheat), FG (the speed). */
     private int skyTop,skyBot,towA,towB,floor,gridH,gridV,hor,a1,a2,over,mut,dim,lbl,tileBg;private float skyK;
     private void pal(){
         switch(style){
             case 1:set(0xff02040c,0xff0c1a42,1f,0xff0a1430,0xff050a1a,0xff02050e,0x3a3a78ff,0x2e3a78ff,0xff3ad7ff,0xff5ce1ff,0xff9b7bff,0xff9b7bff,0xff7c8bb0,0xff0c1430,0xffb8c6e8,0xd8030612);break;   // 미드나잇
-            case 2:set(0xff120e2c,0xff8a5674,1.15f,0xff2a1834,0xff1e1028,0xff140a1e,0x26ffb48a,0x20ffb48a,0xffffb48a,0xffffc08e,0xffb79cff,0xffff7a8a,0xff9a86b0,0xff201632,0xffd8c4e4,0xd8140a20);break;   // 새벽
             default:set(0xff120630,BG,1.3f,0xff1a0c30,0xff0e0620,0xff0a0318,0x3a7a2cff,0x2e7a2cff,MAG,CYAN,MAG,MAG,MUT,DIM,LBL,0xd80a0318);return;}
         int k=a1;skyTop=th(skyTop,k);skyBot=th(skyBot,k);towA=th(towA,k);towB=th(towB,k);floor=th(floor,k);gridH=th(gridH,k);gridV=th(gridV,k);
         hor=th(hor,k);a2=th(a2,k);mut=th(mut,k);dim=th(dim,k);lbl=th(lbl,k);tileBg=th(tileBg,k);a1=th(a1,k);   // a1 last: it is the key
@@ -129,10 +129,9 @@ final class NeonCluster extends ClusterKit {
         Bitmap b=bitmap(800,428);Canvas c=new Canvas(b);
         // night sky fading into the background, dark towers on the horizon (no lit windows)
         for(int y=0;y<(int)HORIZON;y+=4)fill(c,0,y,800,y+4,sky(y));
-        if(style==1)night(c);else if(style==2)sun(c);
+        if(style==1)night(c);
         java.util.Random rnd=new java.util.Random(2077);float x=0;
         while(x<800){float w=30+rnd.nextInt(50),h=14+rnd.nextInt(46);int tc=mix(towA,towB,rnd.nextFloat());
-            if(style==2&&x+w>SUN_X-SUN_R*.6f&&x<SUN_X+SUN_R*.6f)h=Math.min(h,12);   // 새벽: the towers low in front of the sun
             fill(c,x,HORIZON-h,x+w,HORIZON,tc);x+=w+rnd.nextInt(14);}
         // floor: a faint perspective grid running to the horizon
         fill(c,0,HORIZON,800,428,floor);
@@ -157,7 +156,6 @@ final class NeonCluster extends ClusterKit {
         for(int i=0;i<4;i++)mono(c,lab[i],618,120+i*48,14,lbl,Paint.Align.LEFT);   // brighter than MUT: over the dark sky 12 px MUT barely read
         return b;
     }
-    private static final float SUN_X=490,SUN_R=64;
     private int sky(float y){return mix(skyTop,skyBot,Math.min(1,y/HORIZON*skyK));}
     /** 미드나잇: stars (dim, a few brighter) above the towers, a crescent moon right of the speed box. */
     private void night(Canvas c){
@@ -165,12 +163,5 @@ final class NeonCluster extends ClusterKit {
         for(int i=0;i<90;i++){float x=r.nextFloat()*800,y=44+r.nextFloat()*(HORIZON-120),a=.25f+.75f*r.nextFloat()*r.nextFloat();
             dot(c,x,y,a>.7f?1.4f:.9f,mix(sky(y),star,a));}
         float mx=600,my=84;dot(c,mx,my,16,star);dot(c,mx+7,my-5,14,sky(my-5));dot(c,mx,my,24,(star&0xffffff)|0x14000000);   // glow last: over the cut too
-    }
-    /** 새벽: a low sun, off centre, sunk in the horizon behind the towers, its lower half cut by bands of sky. */
-    private void sun(Canvas c){
-        float cx=SUN_X,cy=HORIZON+4,rr=SUN_R;int top=th(0xffffd29a,0xffffc08e),bot=th(0xffff8a7a,0xffffc08e);   // right of KM/H: the label stays on the dark sky
-        for(float y=cy-rr;y<HORIZON;y++){float dy=y-cy,w=(float)Math.sqrt(Math.max(0,rr*rr-dy*dy));
-            float u=(y-(cy-rr))/rr;if(u>.45f&&((int)(y-(cy-rr))%(u>.75f?6:9))<(u>.75f?3:2))continue;   // the bands, wider lower down
-            fill(c,cx-w,y,cx+w,y+1,mix(top,bot,u));}
     }
 }

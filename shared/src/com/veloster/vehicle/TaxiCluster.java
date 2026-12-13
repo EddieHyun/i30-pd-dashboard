@@ -17,9 +17,6 @@ import java.util.Locale;
  * the car radio (now playing) until a trip ends; then it is that trip's receipt until tapped or the next trip starts.
  */
 final class TaxiCluster extends ClusterKit {
-    /** 모습 (owner 12-13): the look on show, kept as its setting (PitRenderer.lookKey); 0 = the original. */
-    static final String[] NAMES={"기본","기계식","LED","카드형"};static final int COUNT=NAMES.length;static int style;
-    static int validStyle(int s){return s>=0&&s<COUNT?s:0;}
     // Meter LEDs in the theme's accent (user choice 2026-11-03): the fare, horse and bar; the distance and time cells and
     // the radio too. Unlit segments and the window tints are the accent scaled toward black (opaque, no blending).
     private int RED,RED_OFF,AMB,AMB_OFF,WIN_BG,WIN_EDGE,LBL,HINT,WON,HORSE_BG,CELL_BG,ALBL,ALT,RADIO_BG,RADIO_EDGE,ledFor;
@@ -71,6 +68,7 @@ final class TaxiCluster extends ClusterKit {
     private static final boolean[][] HORSE=horse();
     /** The same frames as small bitmaps, painted on first use (one stamp per frame instead of ~250 squares). */
     private final Bitmap[] horseBmp=new Bitmap[HORSE.length];
+    @Override void trim(){super.trim();recycle(horseBmp);}
 
     /** The table in use: the trip's, or while vacant the one where the car is. */
     private TaxiTariff tariff=TaxiTariff.of("서울");
@@ -129,25 +127,13 @@ final class TaxiCluster extends ClusterKit {
         return r;
     }
     @Override protected void draw(Canvas c){
-        leds();style=validStyle(style);themeLook();float v=v(7),sur=sur();
+        leds();float v=v(7),sur=sur();
         // Gallop phase by elapsed time, so frames step at the right rate between 50 ms redraws: 95 ms a frame (0.95 s a
         // stride) at a walk, down to the source video's 40 ms (0.4 s) from 60 km/h.
         if(hired&&!Float.isNaN(v)&&v>0.5f&&frameAt>0)stride+=Math.min(500,now-frameAt)/Math.max(40f,100-v);
         stride%=HORSE.length;frameAt=now;frame=(int)stride;
-        int total=fare.total();roll(total);
-        if(style==0)draw0(c,v,sur,total);
-        else{
-            String key=style+"/"+thAcc+"/"+ownPal+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language();
-            if(face==null||!key.equals(faceKey)){face=recycle(face);face=buildFace();faceKey=key;}
-            c.drawBitmap(face,0,52,null);
-            if(style==1)drawDrum(c,v,sur,total);else if(style==2)drawLed(c,v,sur,total);else drawCard(c,v,sur,total);
-        }
-        if(ended)receipt(c,total,v);else radio(c);
-        lookDots(c,style,COUNT,476);
-        lookBanner(c,NAMES[style],style,COUNT,bannerUntil);
-    }
-    /** 기본: the meter as it was (horse, seven-segment fare in the theme's accent). */
-    private void draw0(Canvas c,float v,float sur,int total){
+        int total=fare.total();
+
         fill(c,0,52,800,480,0xff14110e);
         round(c,14,60,522,470,14,0xff1d1d20);round(c,22,68,514,462,10,0xff0c0c0d);
         text(c,"KOREA DIGITAL TAXIMETER",34,88,12,0xff5d5d63,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
@@ -179,150 +165,7 @@ final class TaxiCluster extends ClusterKit {
         key(c,34,386,268,452,hired?t("운행 종료 · 버튼"):waitStop?t("정차 후 다음 운행"):t("운행 시작"),26,hired?KEY_RED:waitStop?KEY_GREY:KEY_GREEN,0);
         fitText(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),282,414,13,226,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
         fitText(c,words()[1],282,438,13,226,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);   // English ran under the radio panel
-    }
-    // ---- 모습 1-3 (owner 12-13): the same meter drawn as an old mechanical one, LED digits, and cards. Only the drawing
-    // differs: the fare, its lamps and the one button mean the same in every look. The still parts are one bitmap (face).
-    private Bitmap face;private String faceKey="";
-    @Override void trim(){super.trim();recycle(horseBmp);face=recycle(face);faceKey="";}
-    private long bannerUntil;
-    @Override boolean lookStep(int dir){style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}
-    /** The fare as the drums show it: rolls up to the meter's fare (about 0.4 s a 100-won step), jumps back at a new trip. */
-    private float shownFare=-1;private long rollAt;
-    private void roll(int total){
-        long dt=rollAt==0||now<rollAt||now-rollAt>500?0:now-rollAt;rollAt=now;   // after a gap (another page) the roll starts now
-        if(shownFare<0||total<shownFare||total-shownFare>3000)shownFare=total;   // a new trip, or a jump (the phone's first line): no long spin
-        else if(shownFare<total)shownFare=Math.min(total,shownFare+Math.max(100,(total-shownFare)*2)*dt/400f);
-    }
-    private String hint(float v){
-        boolean slowNow=!Float.isNaN(v)&&v<=15;
-        return waitStop?t("멈추면 다음 운행 준비"):!hired?t("움직이면 자동 시작 · 버튼으로 바로 시작"):slowNow?Fmt.f(t("시간 요금 · %d초당 100원"),tariff.stepS):Fmt.f(t("다음 100원까지 %.0f m"),Math.ceil(fare.toNext()));
-    }
-    private String buttonLabel(){return hired?t("운행 종료 · 버튼"):waitStop?t("정차 후 다음 운행"):t("운행 시작");}
-    private String baseLine(){return Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f);}
-    private static final String[] LAMP={"빈차","주행","할증"};
-    private static final int LAMP_RED=0xffff3b2f,LAMP_GREEN=0xff2fe06a,LAMP_AMBER=0xffffb020;   // meaning colours: never themed
-    private boolean[] lampsOn(float sur){lampOn[0]=!hired;lampOn[1]=hired;lampOn[2]=sur>0;return lampOn;}
-    private final boolean[] lampOn=new boolean[3];
-    private static final int[] LAMP_COL={LAMP_RED,LAMP_GREEN,LAMP_AMBER};
-    private Bitmap buildFace(){
-        Bitmap b=bitmap(800,428);Canvas c=new Canvas(b);c.translate(0,-52);
-        if(style==1)faceDrum(c);else if(style==2)faceLed(c);else faceCard(c);
-        return b;
-    }
-    // 기계식: a hammered black case in a chrome rim, brass lettering, the fare on five rolling drums, flag plates for the lamps
-    private static final int M_CASE=0xff24211d,M_BRASS=0xffc9a24a,M_DRUM=0xff181715,M_DIGIT=0xfff2efe6,M_CHROME=0xff8c8f94;
-    private static final float DRUM_W=60,DRUM_GAP=6,DRUM_L=118,DRUM_T=154,DRUM_B=254;
-    private static final String[] DIG={"0","1","2","3","4","5","6","7","8","9"};
-    private int brass(){return th(M_BRASS,M_BRASS);}
-    private int brassDim(){return th(0xff7d6631,M_BRASS);}
-    private void faceDrum(Canvas c){
-        fill(c,0,52,800,480,0xff12100d);
-        round(c,14,60,522,470,16,M_CHROME);round(c,17,63,519,467,14,0xff4a4c50);round(c,21,67,515,463,11,M_CASE);
-        java.util.Random rnd=new java.util.Random(1975);   // the hammered finish: faint dots, drawn once
-        for(int i=0;i<1400;i++){float x=24+rnd.nextFloat()*488,y=70+rnd.nextFloat()*390;fill(c,x,y,x+2,y+2,rnd.nextBoolean()?0xff2c2925:0xff1d1a17);}
-        for(float[] q:new float[][]{{30,76},{506,76},{30,454},{506,454}}){dot(c,q[0],q[1],4,0xff6a6c70);dot(c,q[0]-1,q[1]-1,2,0xffb9bcc0);}
-        text(c,"TAXIMETER",42,90,13,brass(),Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        for(int i=0;i<3;i++){float x=34+i*158;round(c,x,98,x+148,130,4,0xff0e0d0b);}
-        round(c,34,140,502,270,8,M_CHROME);round(c,38,144,498,266,6,0xff0b0a09);
-        for(int k=0;k<5;k++){float l=DRUM_L+k*(DRUM_W+DRUM_GAP);round(c,l-2,DRUM_T-2,l+DRUM_W+2,DRUM_B+2,4,0xff050505);fill(c,l,DRUM_T,l+DRUM_W,DRUM_B,M_DRUM);}
-        bold(c,t("원"),494,246,26,brass(),Paint.Align.RIGHT);
-        fill(c,290,276,490,282,0xff0e0d0b);
-        String[] lab={t("주행 거리 km"),t("주행 시간"),t("저속 시간")};
-        for(int i=0;i<3;i++){float x=34+i*158;round(c,x,302,x+148,374,6,0xff5a5d62);round(c,x+2,304,x+146,372,5,0xff141210);
-            text(c,lab[i],x+10,322,12,brassDim(),Paint.Align.LEFT,Typeface.DEFAULT);fill(c,x+10,330,x+138,366,M_DRUM);}
-    }
-    private void drawDrum(Canvas c,float v,float sur,int total){
-        bold(c,areaLabel(),502,90,12,hired&&outside?LAMP_AMBER:0xff8a8070,Paint.Align.RIGHT);
-        boolean[] on=lampsOn(sur);
-        for(int i=0;i<3;i++){float x=34+i*158;   // flag plates: the raised one in its colour, the others dark metal
-            if(on[i]){round(c,x+2,100,x+146,128,3,LAMP_COL[i]);fill(c,x+6,102,x+142,104,0x40ffffff);}
-            bold(c,t(LAMP[i]),x+74,121,17,on[i]?0xff15120e:0xff4e4940,Paint.Align.CENTER);}
-        text(c,v>0.5f?t("요금 · 주행"):t("요금 · 정차"),46,162,13,brassDim(),Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        // the drums: tens and ones stand (the fare moves in hundreds); from the hundreds up each rolls as the one below it
-        // passes 9 (an odometer), so a 100-won step turns the hundreds drum and carries into the next
-        float roll=0;
-        for(int i=0;i<5;i++){
-            float l=DRUM_L+(4-i)*(DRUM_W+DRUM_GAP),cx=l+DRUM_W/2;double pw=Math.pow(10,i);
-            if(total<pw&&i>0)continue;   // no leading zeros
-            int d;float f;
-            if(i<2){d=(int)(total/pw)%10;f=0;}
-            else{double x=shownFare/pw;d=(int)Math.floor(x)%10;f=i==2?(float)(x-Math.floor(x)):roll;}
-            if(i>=2)roll=d==9?f:0;   // carried into the next drum
-            c.save();c.clipRect(l,DRUM_T,l+DRUM_W,DRUM_B);
-            float base=DRUM_T+(DRUM_B-DRUM_T)/2+23,h=DRUM_B-DRUM_T;
-            bold(c,DIG[d],cx,base-f*h,64,M_DIGIT,Paint.Align.CENTER);
-            if(f>0)bold(c,DIG[(d+1)%10],cx,base+(1-f)*h,64,M_DIGIT,Paint.Align.CENTER);
-            c.restore();
-            fill(c,l,DRUM_T,l+DRUM_W,DRUM_T+18,0x70000000);fill(c,l,DRUM_B-18,l+DRUM_W,DRUM_B,0x70000000);   // the drum's curve: darker at top and bottom
-        }
-        text(c,hint(v),46,290,12,brassDim(),Paint.Align.LEFT,Typeface.DEFAULT);
-        fill(c,290,276,290+200*fare.progress(),282,brass());
-        String[] val={Fmt.f("%.2f",km),mmss(tripSec),mmss(slowSec)};
-        for(int i=0;i<3;i++)bold(c,val[i],34+i*158+132,360,26,M_DIGIT,Paint.Align.RIGHT);
-        float[] k=BUTTON[1];key(c,k[0],k[1]-2,k[2],k[3]+2,buttonLabel(),26,hired?KEY_RED:waitStop?KEY_GREY:KEY_SLATE,hired?0:waitStop?0:LAMP_GREEN);
-        fitText(c,baseLine(),282,414,13,226,0xff8a8070,Paint.Align.LEFT,Typeface.DEFAULT);
-        fitText(c,words()[1],282,438,13,226,0xff8a8070,Paint.Align.LEFT,Typeface.DEFAULT);
-    }
-    // LED: a black panel, the fare in red seven-segment LEDs behind a smoked window, the speed and the cells in green
-    private static final int L_RED=0xffff3324,L_GREEN=0xff3dff6a;
-    private int ledRed(){return th(L_RED,L_RED);}
-    private int ledGreen(){return th(L_GREEN,L_RED);}
-    private void faceLed(Canvas c){
-        fill(c,0,52,800,480,0xff060606);
-        round(c,14,60,522,470,14,0xff1b1b1d);round(c,20,66,516,464,10,0xff030303);
-        text(c,"TAXI METER",34,88,12,0xff4a4a4e,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        for(int i=0;i<3;i++){float x=34+i*158;round(c,x,98,x+148,130,5,0xff0b0b0c);outline(c,x,98,x+148,130,5,1,0xff222225);}
-        round(c,34,140,502,290,8,dim(ledRed(),0.06f));outline(c,34,140,502,290,8,1.5f,dim(ledRed(),0.22f));
-        round(c,44,170,156,262,6,dim(ledGreen(),0.05f));
-        text(c,"km/h",100,186,12,dim(ledGreen(),0.6f),Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
-        bold(c,t("원"),494,252,22,ledRed(),Paint.Align.RIGHT);
-        fill(c,290,272,490,280,dim(ledRed(),0.17f));
-        String[] lab={t("주행 거리 km"),t("주행 시간"),t("저속 시간")};
-        for(int i=0;i<3;i++){float x=34+i*158;round(c,x,302,x+148,374,6,0xff080808);outline(c,x,302,x+148,374,6,1,0xff1e1e20);
-            text(c,lab[i],x+10,320,12,0xff6a6a70,Paint.Align.LEFT,Typeface.DEFAULT);}
-    }
-    private void drawLed(Canvas c,float v,float sur,int total){
-        bold(c,areaLabel(),502,88,12,hired&&outside?LAMP_AMBER:0xff7a7a80,Paint.Align.RIGHT);
-        boolean[] on=lampsOn(sur);
-        for(int i=0;i<3;i++){float x=34+i*158;if(on[i])round(c,x+3,101,x+145,127,4,dim(LAMP_COL[i],0.18f));
-            bold(c,t(LAMP[i]),x+74,121,18,on[i]?LAMP_COL[i]:0xff262628,Paint.Align.CENTER);}
-        text(c,v>0.5f?t("요금 · 주행"):t("요금 · 정차"),46,162,13,dim(ledRed(),0.6f),Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        String shown=String.valueOf(total);while(shown.length()<5)shown=" "+shown;
-        segGlow=3;seg7(c,shown,452,162,90,ledRed(),dim(ledRed(),0.12f),false);segGlow=0;
-        seg7(c,Float.isNaN(v)?"--":String.valueOf(Math.round(v)),146,198,48,ledGreen(),dim(ledGreen(),0.10f),false);
-        text(c,hint(v),46,282,12,dim(ledRed(),0.62f),Paint.Align.LEFT,Typeface.DEFAULT);
-        fill(c,290,272,290+200*fare.progress(),280,ledRed());
-        String[] val={Fmt.f("%.2f",km),mmss(tripSec),mmss(slowSec)};
-        for(int i=0;i<3;i++)seg7(c,val[i],34+i*158+138,330,34,ledGreen(),dim(ledGreen(),0.10f),false);
-        float[] k=BUTTON[2];key(c,k[0],k[1]-2,k[2],k[3]+2,buttonLabel(),26,hired?KEY_RED:waitStop?KEY_GREY:KEY_GREEN,0);
-        fitText(c,baseLine(),282,414,13,226,0xff7a7a80,Paint.Align.LEFT,Typeface.DEFAULT);
-        fitText(c,words()[1],282,438,13,226,0xff7a7a80,Paint.Align.LEFT,Typeface.DEFAULT);
-    }
-    // 카드형: dark cards, the fare in plain large figures, a status pill, one wide button
-    private static final int C_BG=0xff0d0f12,C_CARD=0xff171a1f,C_MUTED=0xff8b929c,C_ACC=0xff4da3ff;
-    private void faceCard(Canvas c){
-        fill(c,0,52,800,480,C_BG);
-        round(c,22,106,514,290,18,C_CARD);
-        text(c,t("요금"),40,138,15,C_MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        round(c,40,240,496,248,4,0xff262a31);
-        String[] lab={t("주행 거리 km"),t("주행 시간"),t("저속 시간")};
-        for(int i=0;i<3;i++){float x=22+i*166;round(c,x,302,x+158,380,14,C_CARD);text(c,lab[i],x+14,326,12,C_MUTED,Paint.Align.LEFT,Typeface.DEFAULT);}
-    }
-    private void drawCard(Canvas c,float v,float sur,int total){
-        boolean[] on=lampsOn(sur);float x=22;
-        for(int i=0;i<3;i++){if(!on[i])continue;String w=t(LAMP[i]);float pw=Math.max(84,width(w,17,Typeface.DEFAULT_BOLD)+32);
-            round(c,x,64,x+pw,96,16,LAMP_COL[i]);bold(c,w,x+pw/2,86,17,0xff111214,Paint.Align.CENTER);x+=pw+10;}
-        fitText(c,areaLabel(),514,86,13,514-x-8,hired&&outside?LAMP_AMBER:C_MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
-        fitText(c,baseLine(),496,138,12,300,C_MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
-        fitText(c,words()[1],496,156,11,300,0xff5f6670,Paint.Align.RIGHT,Typeface.DEFAULT);
-        bold(c,Fmt.f("%,d",total),452,226,78,0xfff4f6f8,Paint.Align.RIGHT);
-        bold(c,t("원"),460,226,26,0xfff4f6f8,Paint.Align.LEFT);
-        float pr=fare.progress();if(pr>0.02f)round(c,40,240,40+456*pr,248,4,th(C_ACC,C_ACC));
-        text(c,hint(v),40,276,13,C_MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
-        String[] val={Fmt.f("%.2f",km),mmss(tripSec),mmss(slowSec)};
-        for(int i=0;i<3;i++)bold(c,val[i],22+i*166+144,364,30,0xfff4f6f8,Paint.Align.RIGHT);
-        float[] k=BUTTON[3];int bc=hired?0xffe5484d:waitStop?0xff2a2e35:0xff30a46c;
-        round(c,k[0],k[1],k[2],k[3],(k[3]-k[1])/2,bc);fitText(c,buttonLabel(),(k[0]+k[2])/2,(k[1]+k[3])/2+9,24,k[2]-k[0]-40,waitStop?0xff8b929c:0xffffffff,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        if(ended)receipt(c,total,v);else radio(c);
     }
     /** One readout cell of the meter (주행 거리 · 시간 · 저속 시간): the tinted box, the label, the seven-segment value
      *  right-aligned. The phone's extra cells on its 택시 page draw this too (spare). */
@@ -404,27 +247,20 @@ final class TaxiCluster extends ClusterKit {
         text(c,t("누르면 음악으로"),(l+rr)/2,t+370,12,soft,Paint.Align.CENTER,Typeface.DEFAULT);
     }
     @Override boolean showsMusic(){return !ended;}   // the radio panel, until a receipt replaces it
-    /** The 운행 시작 · 종료 button of each look {l, t, r, b} (car body px); the receipt is the right panel in every look. */
-    private static final float[][] BUTTON={{34,388,268,450},{34,388,268,450},{34,388,268,450},{22,392,514,460}};
     /** The control at x, y (car body px): "button" (운행 시작 · 종료), "receipt" (the receipt back to the radio), or null. The
-     *  phone sends the name to the car (Board.taxiTap, press); the look on show answers for its own places. */
+     *  phone sends the name to the car (Board.taxiTap). One look only: 기계식 · LED · 카드형 were dropped (owner 12-13). */
     String which(float x,float y){
-        float[] k=BUTTON[validStyle(style)];
-        if(x>=k[0]&&x<=k[2]&&y>=k[1]&&y<=k[3])return "button";
+        if(x>=34&&x<=268&&y>=388&&y<=450)return "button";
         if(x>=538&&x<=784&&y>=64&&y<=452&&ended)return "receipt";
         return null;
     }
     @Override boolean control(float x,float y){return which(x,y)!=null;}
-    /** A control's tap; elsewhere the left or right half steps the look (모습). The button is taken even when it does
-     *  nothing (정차 후 다음 운행), so a tap there never changes the look. */
-    @Override boolean tap(float x,float y){String w=which(x,y);if(w==null)return lookStep(x<400?-1:1);act(w);return true;}
-    private boolean act(String w){
-        if("button".equals(w)){
+    @Override boolean tap(float x,float y){
+        if(x>=34&&x<=268&&y>=388&&y<=450){
             if(hired){hired=false;ended=true;waitStop=true;return true;}
             if(!waitStop){startTrip(sur());return true;}   // 운행 시작 by hand (also starts it parked)
-            return false;
         }
-        if("receipt".equals(w)&&ended){ended=false;return true;}   // receipt back to the radio
+        if(x>=538&&x<=784&&y>=64&&y<=452&&ended){ended=false;return true;}   // receipt back to the radio
         return false;
     }
     private static String mmss(float sec){int s=(int)sec;return Fmt.f("%02d:%02d",s/60,s%60);}
@@ -453,6 +289,6 @@ final class TaxiCluster extends ClusterKit {
     private static boolean b(java.util.Map<String,Object> m,String k){return Boolean.TRUE.equals(m.get(k));}
     private static float n(java.util.Map<String,Object> m,String k,float d){Object o=m.get(k);return o instanceof Number?((Number)o).floatValue():d;}
     /** A press sent from the phone (CarOutlet command "taxi"), on the main thread: the same tap as on the screen. */
-    boolean press(String a){return act(a);}
+    boolean press(String a){return "button".equals(a)?tap(150,420):"receipt".equals(a)&&tap(660,250);}
 
 }
