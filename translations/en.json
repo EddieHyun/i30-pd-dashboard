@@ -3022,5 +3022,9 @@
   "람다 목표 항상": "Λ targets always",
   "선셋": "Sunset",
   "미드나잇": "Midnight",
-  "새벽": "Dawn"
+  "새벽": "Dawn",
+  "기계식": "Mechanical",
+  "LED": "LED",
+  "카드형": "Cards",
+  "요금": "Fare"
 }
