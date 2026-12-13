@@ -17,6 +17,9 @@ import java.util.Locale;
  * the car radio (now playing) until a trip ends; then it is that trip's receipt until tapped or the next trip starts.
  */
 final class TaxiCluster extends ClusterKit {
+    /** 모습 (owner 12-13): the look on show, kept as its setting (PitRenderer.lookKey); 0 = the original. */
+    static final String[] NAMES={"기본"};static final int COUNT=NAMES.length;static int style;
+    static int validStyle(int s){return s>=0&&s<COUNT?s:0;}
     // Meter LEDs in the theme's accent (user choice 2026-11-03): the fare, horse and bar; the distance and time cells and
     // the radio too. Unlit segments and the window tints are the accent scaled toward black (opaque, no blending).
     private int RED,RED_OFF,AMB,AMB_OFF,WIN_BG,WIN_EDGE,LBL,HINT,WON,HORSE_BG,CELL_BG,ALBL,ALT,RADIO_BG,RADIO_EDGE,ledFor;
@@ -247,6 +250,14 @@ final class TaxiCluster extends ClusterKit {
         text(c,t("누르면 음악으로"),(l+rr)/2,t+370,12,soft,Paint.Align.CENTER,Typeface.DEFAULT);
     }
     @Override boolean showsMusic(){return !ended;}   // the radio panel, until a receipt replaces it
+    /** The control at x, y (car body px): "button" (운행 시작 · 종료), "receipt" (the receipt back to the radio), or null. The
+     *  phone sends the name to the car (Board.taxiTap); a look that moves them answers for its own places. */
+    String which(float x,float y){
+        if(x>=34&&x<=268&&y>=388&&y<=450)return "button";
+        if(x>=538&&x<=784&&y>=64&&y<=452&&ended)return "receipt";
+        return null;
+    }
+    @Override boolean control(float x,float y){return which(x,y)!=null;}
     @Override boolean tap(float x,float y){
         if(x>=34&&x<=268&&y>=388&&y<=450){
             if(hired){hired=false;ended=true;waitStop=true;return true;}

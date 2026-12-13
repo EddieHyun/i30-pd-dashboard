@@ -81,7 +81,7 @@ final class Board extends View {
                 else if(listOpen){int i=PageGrid.hit(x,y-bar()),n=Board.this.a.list().size();listOpen=false;
                     if(i==n)Board.this.a.pagesMenu();else if(i>=0&&i<n)Board.this.a.go(i);else if(i>n&&i-n-1<others.size())Board.this.a.peek(others.get(i-n-1));}   // 다른 화면: shown at once
                 else if(musicHeld)musicHeld=false;   // 가사 싱크 held: its steps are done
-                else if(!reportTap(x,y)&&!musicTap(x,y)&&!powerTap(x,y)&&!ecoTap(x,y)&&!lookTap(x))taxiTap(x,y);
+                else if(!reportTap(x,y)&&!musicTap(x,y)&&!powerTap(x,y)&&!ecoTap(x,y)&&!taxiTap(x,y))lookTap(x,y);
                 invalidate();return true;}
             @Override public void onLongPress(MotionEvent e){
                 if(musicDir!=0)return;   // 가사 싱크 held: not the menu
@@ -611,12 +611,24 @@ final class Board extends View {
             lookSet(k,PitRenderer.ecoSetting(k),k.equals("eco_coins")?"에코 보기":"에코 연비 단위");invalidate();return true;}
         return false;
     }
-    /** RPM, 레트로 8종, 아날로그: the right half the next look, the left half the previous one, as on the car (their tap), kept
-     *  (lookKept). 출력·토크 has its own (powerTap). */
-    private boolean lookTap(float x){
+    /** Screens with looks (PitRenderer.LOOK_SCREENS): a tap on the layout's own control (람다's Λ) is that control, as on the
+     *  car; anywhere else the phone's right half is the next look, the left half the previous one (PitRenderer.lookStep), kept
+     *  (lookKept). 출력·토크 (powerTap) and 택시's buttons (taxiTap) go first. */
+    private boolean lookTap(float x,float y){
         Pages.Page pg=a.current();int s=pg.screen;
-        if(pg.type!=Pages.DASH||s!=ClusterPicker.TACHO&&s!=ClusterPicker.RETRO8&&s!=ClusterPicker.ANALOG)return false;
-        return lookKept(renderer(s).clusterTap(x<getWidth()/2f?200:600,300),s);
+        if(pg.type!=Pages.DASH||s==ClusterPicker.POWER||s==ClusterPicker.MAINT||PitRenderer.lookKey(s)==null)return false;
+        PitRenderer r=renderer(s);float[] m=carAt(x,y);
+        if(m!=null&&r.lookControl(m[0],m[1])){
+            if(!r.clusterTap(m[0],m[1]))return false;
+            if(s==ClusterPicker.MANUAL)lookSet("lambda_down_always",PitRenderer.lambdaDownAlways(),"람다 목표 항상");
+            return true;}
+        return lookKept(r.lookStep(x<getWidth()/2f?-1:1),s);
+    }
+    /** The car body px under a phone tap (the piece it falls in), or null beside the pieces. */
+    private float[] carAt(float x,float y){
+        java.util.List<float[]> ps=cutNow;if(ps==null)return null;y-=cutTop;
+        for(float[] o:ps)if(o[8]>0&&o[0]>=0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7])return new float[]{o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]};
+        return null;
     }
     /** 넘긴 하위 페이지 (owner 12-13): after a tap that stepped screen s's look or tab, keep it (lookSet). */
     private boolean lookKept(boolean tapped,int s){
@@ -628,16 +640,13 @@ final class Board extends View {
         a.cfg.car.put(k,v);if(!a.test)a.prefs.edit().putString("car_cfg",a.cfg.line()).apply();
         a.edits.setting(k,v,System.currentTimeMillis(),label);a.saveEdits();if(a.link!=null)a.sendEdits();recDirty=true;
     }
-    private void taxiTap(float x,float y){
-        Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
-        if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.TAXI||ps==null)return;
-        y-=cutTop;
-        for(float[] o:ps)if(o[8]>0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7]){
-            float sx=o[0]+(x-o[4])*o[2]/o[6],sy=o[1]+(y-o[5])*o[3]/o[7];
-            String b=sx>=34&&sx<=268&&sy>=388&&sy<=450?"button":sx>=538&&sx<=784&&sy>=64&&sy<=452?"receipt":null;   // TaxiCluster.tap's places
-            if(b==null)return;
-            if(a.link==null){a.toast("연결 끊김 · 전송 안 됨");return;}
-            a.send(Frame.taxi(b));return;}
+    /** 택시: its button and receipt (TaxiCluster.which, for the look on show) are sent to the car, whose meter it is. */
+    private boolean taxiTap(float x,float y){
+        Pages.Page pg=a.current();if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.TAXI)return false;
+        float[] m=carAt(x,y);String b=m==null?null:PitRenderer.taxiControl(m[0],m[1]);
+        if(b==null)return false;
+        if(a.link==null){a.toast("연결 끊김 · 전송 안 됨");return true;}
+        a.send(Frame.taxi(b));return true;
     }
     // ---- 주행 · 성능 · 상태: the phone's own pages, drawn for this shape ----
     private void phone(Canvas c,Pages.Page pg,int w,int h,long now){

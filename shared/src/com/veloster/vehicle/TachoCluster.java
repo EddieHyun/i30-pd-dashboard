@@ -38,7 +38,8 @@ final class TachoCluster extends ClusterKit {
     static int validStyle(int s){return s>=0&&s<COUNT?s:0;}
     private long bannerUntil;
     /** Right half: the next look; left half: the previous one. */
-    @Override boolean tap(float x,float y){style=(validStyle(style)+(x<400?COUNT-1:1))%COUNT;bannerUntil=now+1800;return true;}
+    @Override boolean tap(float x,float y){return lookStep(x<400?-1:1);}
+    @Override boolean lookStep(int dir){style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}
 
     private static final float W=800,H=428,CX=400,CY=206,R=166,A0=135,SW=270,AR0=R+40,AR1=R+110;
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,TRACK=0xff17212a,FG=0xffe9eef1,MUT=0xff8b979d,
@@ -102,17 +103,7 @@ final class TachoCluster extends ClusterKit {
     private int slotInk(int i){return i>=n?UPC:tok[i]?GRN:INK[tg[i]];}
     private String slotText(int i){return (i>=n?"↑ ":"")+target(tr[i]);}
     private static final int UPC=0xff64d2ff;
-    /** Looks 1-4 in the colour theme (owner 12-13): the N theme (no drive-mode colour) keeps each look's own palette; any
-     *  other theme or the drive mode's colour moves a decorative colour to its accent, keeping own's brightness against key.
-     *  Meaning colours (gear inks, redline, the green match, warnings, the shift lights, the up gear's cyan) never go through it. */
-    private boolean ownPal=true;private int thAcc;
-    private int th(int own,int key){
-        if(ownPal)return own;
-        float k=lum(own)/Math.max(1f,lum(key));int out=0;
-        for(int sh=16;sh>=0;sh-=8){int a=(thAcc>>sh)&255;out|=Math.min(255,Math.round(k<=1?a*k:a+(255-a)*Math.min(1,k-1)))<<sh;}
-        return (own&0xff000000)|out;
-    }
-    private static float lum(int c){return (2*((c>>16)&255)+5*((c>>8)&255)+(c&255))/8f;}
+    // looks 1-4 in the colour theme: ClusterKit.th (themeLook once a frame)
     /** Target slots each look keeps: three on a 6MT, the gear down and the gear up on a DCT. */
     private int slots(){return mt?3:2;}
     private int gearInk(int base){return match?GRN:flash&&on?BLUE:base;}
@@ -131,7 +122,7 @@ final class TachoCluster extends ClusterKit {
         style=validStyle(style);tintKey=style==0?CYAN:0;
         c.save();c.translate(0,52);
         int acc=accent();
-        thAcc=acc;ownPal=Theme.modeAccent()==0&&"n".equals(Theme.current().id);
+        themeLook();
         shade=style==0?PowerBand.active(prof.redline):null;   // RPM 바에 토크 농담 (look 0)
         state();
         String key=style+"/"+prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+mt+"/"+bare;

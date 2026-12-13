@@ -25,7 +25,8 @@ final class RetroCluster extends ClusterKit {
     private long bannerUntil;
 
     /** Right half: the next style; left half: the previous one. */
-    @Override boolean tap(float x,float y){style=(style+(x<400?COUNT-1:1))%COUNT;bannerUntil=now+1800;return true;}
+    @Override boolean tap(float x,float y){return lookStep(x<400?-1:1);}
+    @Override boolean lookStep(int dir){style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}
 
     // ---- the cached unlit layer ---------------------------------------------------------------------------------
     private Bitmap glass;

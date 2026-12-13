@@ -8,6 +8,9 @@ import java.util.Locale;
 
 /** Night minimal: one dim speed number, a thin rpm line, the gear; warnings light their slot only while on. */
 final class NightCluster extends ClusterKit {
+    /** 모습 (owner 12-13): the look on show, kept as its setting (PitRenderer.lookKey); 0 = the original. */
+    static final String[] NAMES={"기본"};static final int COUNT=NAMES.length;static int style;
+    static int validStyle(int s){return s>=0&&s<COUNT?s:0;}
     private final PowerBand.Strip strip=new PowerBand.Strip();   // RPM 바에 토크 농담
     private static final int SP=0xffa9b6be,DIM=0xff3a4248,ACC=0xffa4d9ef;   // accent is the N palette accent so the theme remaps it
     { themed=true; }   // the minimal night layout follows the theme's accent

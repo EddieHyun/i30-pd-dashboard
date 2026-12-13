@@ -75,6 +75,34 @@ abstract class ClusterKit {
     protected abstract void draw(Canvas c);
     /** A tap on the body while this layout shows; true when it used it. */
     boolean tap(float x,float y){return false;}
+    /** 모습 (owner 12-13): the next look (dir +1, the right half) or the previous one (-1, the left half), wrapping; false
+     *  when the layout has no looks. The phone calls it for a tap beside its own controls (control). */
+    boolean lookStep(int dir){return false;}
+    /** True where a tap at x, y (car body px) is the layout's own control (a button, the Λ), not a look step. */
+    boolean control(float x,float y){return false;}
+    /** The looks' step: (i + dir) mod n. */
+    protected static int stepped(int i,int dir,int n){return ((i+dir)%n+n)%n;}
+    /** Looks' decorative colours in the colour theme (owner 12-13): the N theme with no drive-mode colour keeps the look's own
+     *  palette; any other theme, or the drive mode's colour, moves a decorative colour to that accent, keeping own's brightness
+     *  against key. Meaning colours (gear inks, the redline, the green match, warnings, shift lights) never go through th.
+     *  themeLook() once a frame before drawing (and before a face bitmap is built: put thAcc and ownPal in its key). */
+    protected boolean ownPal=true;protected int thAcc=0xffa4d9ef;
+    protected void themeLook(){int m=Theme.modeAccent();Theme t=Theme.current();ownPal=m==0&&"n".equals(t.id);thAcc=m!=0?0xff000000|m:t.accent;}
+    protected int th(int own,int key){
+        if(ownPal)return own;
+        float k=lum(own)/Math.max(1f,lum(key));int out=0;
+        for(int sh=16;sh>=0;sh-=8){int a=(thAcc>>sh)&255;out|=Math.min(255,Math.round(k<=1?a*k:a+(255-a)*Math.min(1,k-1)))<<sh;}
+        return (own&0xff000000)|out;
+    }
+    protected static float lum(int c){return (2*((c>>16)&255)+5*((c>>8)&255)+(c&255))/8f;}
+    /** The look's name for 1.8 s after a step ("‹ name i/n ›", top middle of the body) and the look dots (y: their centre). */
+    protected void lookBanner(Canvas c,String name,int i,int n,long until){
+        if(now>=until)return;
+        String l="‹  "+t(name)+"  "+(i+1)+"/"+n+"  ›";float w=width(l,18,Typeface.DEFAULT_BOLD)+40;
+        round(c,400-w/2,60,400+w/2,96,8,0xee101315);outline(c,400-w/2,60,400+w/2,96,8,1.5f,0xff4b5a62);
+        bold(c,l,400,85,18,0xffe1edf2,Paint.Align.CENTER);
+    }
+    protected void lookDots(Canvas c,int i,int n,float y){for(int k=0;k<n;k++)dot(c,400+(k-(n-1)/2f)*12,y,2.4f,k==i?0xff8a949a:0xff23282b);}
     /** True while the layout shows the now-playing track itself, so the track-change bar stays off. */
     boolean showsMusic(){return false;}
     /** True when the layout has its own track controls, so the corner album-art button is not drawn or tappable. */

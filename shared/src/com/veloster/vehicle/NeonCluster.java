@@ -21,6 +21,9 @@ import java.util.Locale;
  * lit rpm bar of which each frame shows a part); each frame draws text, plain rects and clip rects.
  */
 final class NeonCluster extends ClusterKit {
+    /** 모습 (owner 12-13): the look on show, kept as its setting (PitRenderer.lookKey); 0 = the original. */
+    static final String[] NAMES={"기본"};static final int COUNT=NAMES.length;static int style;
+    static int validStyle(int s){return s>=0&&s<COUNT?s:0;}
     int shiftTarget=6000;   // set by PitRenderer from 설정 → RPM
     private static final int BG=0xff07020f,MAG=0xffff2bd6,CYAN=0xff19f0ff,YEL=0xfff5ff3b,PURP=0xff7a2cff,FG=0xfff2f6ff,MUT=0xff8f7cb0,DIM=0xff1a1030,LBL=0xffc6b8e8;
     private static final int SEGS=48;private static final float BAR_L=24,BAR_R=776,BAR_T=18,BAR_B=34,SEG_GAP=3,SEG_W=(BAR_R-BAR_L-SEG_GAP*(SEGS-1))/SEGS;

@@ -52,7 +52,8 @@ final class AnalogCluster extends ClusterKit {
     static volatile int style;
     private long styleShownAt=Long.MIN_VALUE/2;
     /** A tap anywhere on the screen: the next look. */
-    @Override boolean tap(float x,float y){style=(look()+1)%STYLE_NAMES.length;styleShownAt=now;return true;}
+    @Override boolean tap(float x,float y){return lookStep(x<400?-1:1);}   // halves, as every screen with looks (owner 12-13; was: any tap the next)
+    @Override boolean lookStep(int dir){style=stepped(look(),dir,STYLE_NAMES.length);styleShownAt=now;return true;}
     private static int look(){int s=style;return s<0||s>=STYLE_NAMES.length?0:s;}
     private Bitmap face;private String faceKey="";
     /** Needles point to 12 o'clock from the pivot at (0,0), with a short counterweight; built once, turned with the canvas. */

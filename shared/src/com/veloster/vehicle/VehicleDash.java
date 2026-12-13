@@ -451,7 +451,7 @@ public final class VehicleDash extends View implements Runnable {
         applySound();
         fonts(a);
         if(EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}ShiftBeep.loadCassette(a);
-        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);PitRenderer.looks(p.getInt("analog_look",0),p.getInt("retro_style",0),p.getInt("tacho_style",0),p.getInt("power_view",0),p.getInt("maint_tab",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
+        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);lookLoad(p);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
             EcoCluster.grade=p.getInt("eco_grade",0)==1?1:0;
             for(int g=0;g<3;g++)EcoCluster.prices[g]=Math.max(0,Math.min(EcoCluster.PRICE_MAX,p.getInt("eco_price_"+g,0)));EcoCluster.hintDone=p.getBoolean("eco_hint_done",false);EcoCluster.coinSound=p.getBoolean("eco_coin_sound",false);}
         catch(ClassCastException e){/* defaults */}
@@ -702,7 +702,7 @@ public final class VehicleDash extends View implements Runnable {
             modeColor=p.getBoolean("mode_color",false);modeThemeLoad(p);PitRenderer.headerLogo=p.getBoolean("header_logo",false);wxLoad(p);
             Telemetry.setTorqueUnit(p.getInt("torque_unit",0));RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));renderer.clock12=p.getBoolean("clock_12h",false);
             shiftTarget=p.getInt("shift_target",0);redline=p.getInt("redline",0);VehicleProfile.setRedline(redline);FloatPanel.shiftTarget=shiftTarget;coldLoad(p);
-            PitRenderer.looks(p.getInt("analog_look",0),p.getInt("retro_style",0),p.getInt("tacho_style",0),p.getInt("power_view",0),p.getInt("maint_tab",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
+            lookLoad(p);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
             EcoCluster.l100=p.getBoolean("eco_l100",false);EcoCluster.coins=p.getBoolean("eco_coins",false);speedCalLoad(p);
             for(int i=0;i<Telemetry.LABELS.length;i++)try{overviewLayout.style(i,p.getInt("overview_style_"+i,2));}catch(IllegalArgumentException e){/* kept */}
             for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
@@ -1291,8 +1291,9 @@ public final class VehicleDash extends View implements Runnable {
     static final String RATIOS_KEY="gear_ratios";private static long ratiosSavedAt=Long.MIN_VALUE/2;private static int ratiosSavedN=-1;
     static String ratiosTag(VehicleProfile p){return p.fuel.name()+"_"+p.trans.name();}
     /** 넘긴 하위 페이지 (owner 12-13): every screen's look and tab in pit_vehicle_ui (settings backup, the phone's SYNC). */
-    private void lookSave(){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("analog_look",AnalogCluster.style).putInt("retro_style",RetroCluster.style)
-        .putInt("tacho_style",TachoCluster.style).putInt("power_view",PowerCluster.view).putInt("maint_tab",MaintenanceCluster.tab).apply();}
+    private void lookSave(){SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();
+        for(int sc:PitRenderer.LOOK_SCREENS)e.putInt(PitRenderer.lookKey(sc),PitRenderer.look(sc));e.apply();}
+    private static void lookLoad(SharedPreferences p){for(int sc:PitRenderer.LOOK_SCREENS)PitRenderer.look(sc,p.getInt(PitRenderer.lookKey(sc),0));}
     /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
     private static void speedCalLoad(SharedPreferences p){
         CarEngine.speedCalOn=p.getBoolean("speed_cal",false);

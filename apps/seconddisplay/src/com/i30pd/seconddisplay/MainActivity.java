@@ -436,10 +436,10 @@ public final class MainActivity extends Activity {
     /** The phone's brightness setting as 0..1 (read only), where a dim starts from and returns to. */
     private float systemLevel(){try{return Math.max(0.02f,android.provider.Settings.System.getInt(getContentResolver(),android.provider.Settings.System.SCREEN_BRIGHTNESS)/255f);}catch(android.provider.Settings.SettingNotFoundException e){return 0.5f;}}
     /** The car's screen settings or this phone's own, by the two 차량 설정 따르기 switches. */
+    private void keepLook(String k){Object v=edits.waiting(k);if(v!=null)cfg.car.put(k,v);}
     /** 넘긴 하위 페이지 (owner 12-13): a look picked here that the car has not taken yet (it applies edits at 정차) stays as
      *  picked over the car's older value, at start and as cfg lines come, until the car's answer. */
-    static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","eco_coins"};
-    void applyCfg(){for(String k:LOOK_KEYS){Object v=edits.waiting(k);if(v!=null)cfg.car.put(k,v);}
+    void applyCfg(){for(int sc:com.veloster.vehicle.PitRenderer.LOOK_SCREENS)keepLook(com.veloster.vehicle.PitRenderer.lookKey(sc));keepLook("eco_coins");keepLook("lambda_down_always");
         cfg.apply(prefs.getBoolean("follow_look",true),prefs.getString("theme","n"),prefs.getBoolean("follow_units",true));if(board!=null)board.pageChanged();}
 
     // ---- lines in ----

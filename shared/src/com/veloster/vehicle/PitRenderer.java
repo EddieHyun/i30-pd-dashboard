@@ -149,14 +149,40 @@ public final class PitRenderer {
     public static int retroStyle(){return RetroCluster.validStyle(RetroCluster.style);}
     /** The RPM screen's look (TachoCluster, the car's via RemoteConfig): the phone's upright placement follows it. */
     public static int tachoStyle(){return TachoCluster.validStyle(TachoCluster.style);}
-    /** 넘긴 하위 페이지 (owner 12-13): the setting that keeps screen s's look or tab (ClusterPicker id), null for none. */
-    public static String lookKey(int s){return s==ClusterPicker.TACHO?"tacho_style":s==ClusterPicker.RETRO8?"retro_style":s==ClusterPicker.ANALOG?"analog_look":s==ClusterPicker.POWER?"power_view":s==ClusterPicker.MAINT?"maint_tab":null;}
-    /** The look or tab lookKey(s) keeps, as now. */
-    public static int look(int s){return s==ClusterPicker.TACHO?tachoStyle():s==ClusterPicker.RETRO8?retroStyle():s==ClusterPicker.ANALOG?AnalogCluster.style:s==ClusterPicker.POWER?PowerCluster.view:s==ClusterPicker.MAINT?MaintenanceCluster.tab:s==ClusterPicker.ECO?(EcoCluster.coins?1:0):0;}
-    /** Puts back the kept looks and tabs (the car's settings at start, the phone's copy of them). */
-    public static void looks(int analog,int retro,int tacho,int power,int maint){
-        AnalogCluster.style=analog;RetroCluster.style=RetroCluster.validStyle(retro);TachoCluster.style=TachoCluster.validStyle(tacho);
-        PowerCluster.view=power<0||power>=PowerCurve.TABS?0:power;MaintenanceCluster.tab=MaintenanceCluster.validTab(maint);}
+    /** 넘긴 하위 페이지 (owner 12-13): the screens that keep a look or tab, and the setting each is kept in. */
+    public static final int[] LOOK_SCREENS={ClusterPicker.TACHO,ClusterPicker.RETRO8,ClusterPicker.ANALOG,ClusterPicker.POWER,ClusterPicker.MAINT,
+        ClusterPicker.CLASSIC,ClusterPicker.NIGHT,ClusterPicker.TAXI,ClusterPicker.NEON,ClusterPicker.MANUAL};
+    private static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","classic_look","night_look","taxi_look","neon_look","lambda_look"};
+    /** The setting that keeps screen s's look or tab (ClusterPicker id), null for none. */
+    public static String lookKey(int s){for(int i=0;i<LOOK_SCREENS.length;i++)if(LOOK_SCREENS[i]==s)return LOOK_KEYS[i];return null;}
+    /** The look or tab screen s shows now (에코: its left panel, for the phone's previews). */
+    public static int look(int s){
+        switch(s){case ClusterPicker.TACHO:return tachoStyle();case ClusterPicker.RETRO8:return retroStyle();case ClusterPicker.ANALOG:return AnalogCluster.style;
+            case ClusterPicker.POWER:return PowerCluster.view;case ClusterPicker.MAINT:return MaintenanceCluster.tab;case ClusterPicker.CLASSIC:return ClusterRenderer.validClassic(ClusterRenderer.classic);
+            case ClusterPicker.NIGHT:return NightCluster.validStyle(NightCluster.style);case ClusterPicker.TAXI:return TaxiCluster.validStyle(TaxiCluster.style);
+            case ClusterPicker.NEON:return NeonCluster.validStyle(NeonCluster.style);case ClusterPicker.MANUAL:return LambdaCluster.validStyle(LambdaCluster.style);
+            case ClusterPicker.ECO:return EcoCluster.coins?1:0;default:return 0;}
+    }
+    /** Puts back a kept look or tab (the car's settings at start, the phone's copy of them); out of range = the first. */
+    public static void look(int s,int v){
+        switch(s){case ClusterPicker.TACHO:TachoCluster.style=TachoCluster.validStyle(v);break;case ClusterPicker.RETRO8:RetroCluster.style=RetroCluster.validStyle(v);break;
+            case ClusterPicker.ANALOG:AnalogCluster.style=v;break;case ClusterPicker.POWER:PowerCluster.view=v<0||v>=PowerCurve.TABS?0:v;break;
+            case ClusterPicker.MAINT:MaintenanceCluster.tab=MaintenanceCluster.validTab(v);break;case ClusterPicker.CLASSIC:ClusterRenderer.classic=ClusterRenderer.validClassic(v);break;
+            case ClusterPicker.NIGHT:NightCluster.style=NightCluster.validStyle(v);break;case ClusterPicker.TAXI:TaxiCluster.style=TaxiCluster.validStyle(v);break;
+            case ClusterPicker.NEON:NeonCluster.style=NeonCluster.validStyle(v);break;case ClusterPicker.MANUAL:LambdaCluster.style=LambdaCluster.validStyle(v);break;default:}
+    }
+    /** 모습 one on for the page on show (the phone's tap beside a control: dir -1 the left half, +1 the right); false = no looks. */
+    public boolean lookStep(int dir){
+        return symmetric&&(isCluster(page)&&clusterRenderer.step(page-PAGE_CLASSIC,dir)||page==PAGE_MANUAL&&mtSport.lookStep(dir)||page==PAGE_TACHO&&tacho.lookStep(dir)||more(page)!=null&&more(page).lookStep(dir));
+    }
+    /** A tap at x, y (car body px) on the page on show is one of its own controls (the Λ, the taxi button), not a look step. */
+    public boolean lookControl(float x,float y){
+        return symmetric&&(isCluster(page)&&clusterRenderer.control(page-PAGE_CLASSIC,x,y)||page==PAGE_MANUAL&&mtSport.control(x,y)||more(page)!=null&&more(page).control(x,y));
+    }
+    /** 택시: the meter's control at x, y (car body px) for the phone to send ("button", "receipt"), or null. */
+    public static String taxiControl(float x,float y){return ClusterRenderer.TAXI.which(x,y);}
+    /** 람다's "targets always at full strength" (the Λ tap), for the phone to send. */
+    public static boolean lambdaDownAlways(){return LambdaCluster.downAlways;}
     /** Sets the RPM look (the phone's tap, sent to the car as tacho_style). */
     public static void tachoStyle(int s){TachoCluster.style=TachoCluster.validStyle(s);}
     /** The 출력·토크 tab on show (4 = 휠 다이노), -1 when another screen. */

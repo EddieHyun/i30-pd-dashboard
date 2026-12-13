@@ -17,6 +17,9 @@ import java.util.Locale;
  * G meter, four small arcs, and the last shift's numbers (DCT: with the clutch temperatures above them).
  */
 final class LambdaCluster extends ClusterKit {
+    /** 모습 (owner 12-13): the look on show, kept as its setting (PitRenderer.lookKey); 0 = the original. */
+    static final String[] NAMES={"기본"};static final int COUNT=NAMES.length;static int style;
+    static int validStyle(int s){return s>=0&&s<COUNT?s:0;}
     private static final int CYAN=0xff5fe3e0,WH=0xfff2f6f8,DIM=0xff17302f,OR=0xffff8a3a,LINE_=0xff36575a,GREY=0xff7f9a9c,
         GREEN=0xff3ddc84,BLUE=0xff4aa8ff,RED=0xffff4059,AMBER=0xffffb84d,INK=0xff000000;
     /** One colour per gear (index = gear), from the owner's sketch: 5 teal, 4 yellow, 3 red, 2 purple. */

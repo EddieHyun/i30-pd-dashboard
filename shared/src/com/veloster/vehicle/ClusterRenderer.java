@@ -61,6 +61,14 @@ public final class ClusterRenderer {
     public boolean ownsMediaToggle(int layout){return layout>=3&&layout-3<extra.length&&extra[layout-3]!=null&&extra[layout-3].ownsMediaToggle();}
     /** Body tap on layout (ClusterPicker index); true when the layout used it. */
     public boolean tap(int layout,float x,float y){return layout>=3&&layout-3<extra.length&&extra[layout-3]!=null&&extra[layout-3].tap(x,y);}
+    /** 모습 (owner 12-13): layout's look one on (ClusterKit.lookStep); 클래식 (layout 0) is drawn here (classicStep). */
+    public boolean step(int layout,int dir){return layout==0?classicStep(dir):layout>=3&&layout-3<extra.length&&extra[layout-3]!=null&&extra[layout-3].lookStep(dir);}
+    /** A tap at x, y on layout is its own control (ClusterKit.control). */
+    public boolean control(int layout,float x,float y){return layout>=3&&layout-3<extra.length&&extra[layout-3]!=null&&extra[layout-3].control(x,y);}
+    /** 클래식's looks: the look on show (classic_look), its names. */
+    static final String[] CLASSIC_NAMES={"기본"};static int classic;
+    static int validClassic(int s){return s>=0&&s<CLASSIC_NAMES.length?s:0;}
+    private boolean classicStep(int dir){return false;}
     // ---- still layer (2026-12-05, as RaceRenderer): the 클래식 layout draws what does not move (background, tile panels, names,
     // units, empty tracks, unlit rpm columns, the gear numbers over them, the bottom captions) once into PitRenderer's bitmap
     // (STILL), and each frame only what moves (LIVE). Only layout 0 knows the layers; the others always draw ALL.
