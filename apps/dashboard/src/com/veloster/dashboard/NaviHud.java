@@ -302,6 +302,8 @@ final class NaviHud extends View {
                 if (dd != null) b.append(" d=").append(java.util.Arrays.toString(dd));
                 byte[] bb = in.getByteArrayExtra("bytes");
                 if (bb != null) hex(b.append(" b="), bb);
+                NaviLanes ln = in.getIntExtra("type", -1) == 6127 ? NaviLanes.from(bb) : null;   // lane by lane: icon hex / possibility, ? = not in the tables
+                if (ln != null) b.append(" lanes=").append(ln.raw());
                 String n = in.getStringExtra("name");
                 if (n != null) b.append(" name=").append(n);
             }

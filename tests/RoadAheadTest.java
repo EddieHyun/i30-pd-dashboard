@@ -79,7 +79,7 @@ public final class RoadAheadTest {
         check(r.turnDistM == -1, "guidance off");
         r.cluster(40, new int[] {50, 0, 0, 1, 410, 1, 0, 7, 3, 0, 0}, null, 0);
         check(r.limit == 50, "limit");
-        byte[] lanes = new byte[81]; lanes[1] = 3; lanes[3 + 2] = 2;
+        byte[] lanes = new byte[81]; lanes[1] = 3; lanes[3 + 2] = 2; lanes[19 + 3 * 2] = 1;   // lane 3 ahead, to take
         r.cluster(6127, null, lanes, 0);
         check(r.laneCount == 3 && r.take[2] && !r.take[0], "lanes");
         System.out.println("PASS road ahead: segments, path filter, curvature bend, branches, pruning, offset wrap, staleness, guidance");
