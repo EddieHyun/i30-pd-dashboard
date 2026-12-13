@@ -132,7 +132,7 @@ public final class PitRenderer {
     /** A 음악 화면 설정 changed (once), and its 가사 글씨: the phone sends them to the car. */
     public static boolean musicEdited(){return MusicCluster.consumeEdited();}
     public static int lyricSize(){return MusicCluster.lyricSize;}
-    public boolean clusterTap(float x,float y){return symmetric&&(isCluster(page)&&clusterRenderer.tap(page-PAGE_CLASSIC,x,y)||page==PAGE_ECO&&eco.tap(x,y)||page==PAGE_MANUAL&&mtSport.tap(x,y)||more(page)!=null&&more(page).tap(x,y));}
+    public boolean clusterTap(float x,float y){return symmetric&&(isCluster(page)&&clusterRenderer.tap(page-PAGE_CLASSIC,x,y)||page==PAGE_ECO&&eco.tap(x,y)||page==PAGE_MANUAL&&mtSport.tap(x,y)||page==PAGE_TACHO&&tacho.tap(x,y)||more(page)!=null&&more(page).tap(x,y));}
     /** The 에코 screen shows (VehicleDash: the fare hold, the coin sound, the frame rate). */
     public boolean ecoShown(){return symmetric&&page==PAGE_ECO;}
     /** 에코 on the phone: a tap's setting key (EcoCluster.phoneTap) or null, and that setting's value now. */
@@ -147,6 +147,18 @@ public final class PitRenderer {
     public boolean powerShown(){return symmetric&&more(page) instanceof PowerCluster;}
     /** 레트로 8종's style (the car's, RemoteConfig): the phone's upright placement follows it. */
     public static int retroStyle(){return RetroCluster.validStyle(RetroCluster.style);}
+    /** The RPM screen's look (TachoCluster, the car's via RemoteConfig): the phone's upright placement follows it. */
+    public static int tachoStyle(){return TachoCluster.validStyle(TachoCluster.style);}
+    /** 넘긴 하위 페이지 (owner 12-13): the setting that keeps screen s's look or tab (ClusterPicker id), null for none. */
+    public static String lookKey(int s){return s==ClusterPicker.TACHO?"tacho_style":s==ClusterPicker.RETRO8?"retro_style":s==ClusterPicker.ANALOG?"analog_look":s==ClusterPicker.POWER?"power_view":s==ClusterPicker.MAINT?"maint_tab":null;}
+    /** The look or tab lookKey(s) keeps, as now. */
+    public static int look(int s){return s==ClusterPicker.TACHO?tachoStyle():s==ClusterPicker.RETRO8?retroStyle():s==ClusterPicker.ANALOG?AnalogCluster.style:s==ClusterPicker.POWER?PowerCluster.view:s==ClusterPicker.MAINT?MaintenanceCluster.tab:s==ClusterPicker.ECO?(EcoCluster.coins?1:0):0;}
+    /** Puts back the kept looks and tabs (the car's settings at start, the phone's copy of them). */
+    public static void looks(int analog,int retro,int tacho,int power,int maint){
+        AnalogCluster.style=analog;RetroCluster.style=RetroCluster.validStyle(retro);TachoCluster.style=TachoCluster.validStyle(tacho);
+        PowerCluster.view=power<0||power>=PowerCurve.TABS?0:power;MaintenanceCluster.tab=MaintenanceCluster.validTab(maint);}
+    /** Sets the RPM look (the phone's tap, sent to the car as tacho_style). */
+    public static void tachoStyle(int s){TachoCluster.style=TachoCluster.validStyle(s);}
     /** The 출력·토크 tab on show (4 = 휠 다이노), -1 when another screen. */
     public int powerView(){ClusterKit k=more(page);return symmetric&&k instanceof PowerCluster?((PowerCluster)k).view:-1;}
     private final HeaderTabs header=new HeaderTabs();
@@ -649,7 +661,7 @@ public final class PitRenderer {
                         sub=on||usbStatus.equals(UiText.t("설정: OFF"))||usbStatus.isEmpty()?UiText.t("켜면 USB 카플레이 동글 안 됨"):usbStatus;}   // the state is the value; the line says why it is off, or that it is unknown
                     else if(i==SettingsLayout.DEV_USB_BOOT){sel=usbAtBoot;name="시동 때 USB 디버깅 켜기";value=usbAtBoot?"켬":"끔";sub="시동마다 켬 · USB 카플레이 동글 안 됨";}
                     else if(i==SettingsLayout.DEV_CLEAR){name="시험 기록 지우기";sub="시험 로그만 · 설정·기록은 그대로";danger=true;}
-                    else{name="출력·토크 곡선·기록 지우기";sub="배운 곡선 · 최고 기록 · 다시 달리면 채워짐";danger=true;}   // DEV_POWER
+                    else{name="출력·토크 곡선·기록 지우기";sub="배운 곡선·기어비 · 최고 기록 · 다시 달리면 채워짐";danger=true;}   // DEV_POWER
                     break;
                 default:if(i==SettingsLayout.DIAG_HUB){name="내 앱";sub="앱 실행 · 내비 설정 바로가기";value="열기  ›";}
                     else if(i==SettingsLayout.DIAG_PHONE){sel=btOutName!=null;noSw=true;name="폰 연결";value=btOutName==null?"끔":btOutName;

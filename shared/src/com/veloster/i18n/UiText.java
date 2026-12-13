@@ -247,6 +247,7 @@ public final class UiText {
         EN.put("MODE 버튼 → 계기판 필요","Needs MODE button → dashboard");
         EN.put("MODE로 열 앱 없음","No app to open with MODE");
         EN.put("N 계기판","N Dashboard");
+        EN.put("N 퍼포먼스","N performance");
         EN.put("OBD 응답 없음","No OBD answer");
         EN.put("OBD 응답 있음","OBD answering");
         EN.put("P/N 스위치 입력 회로 이상","Park / neutral switch circuit");
@@ -500,6 +501,7 @@ public final class UiText {
         EN.put("공회전 회전수가 목표보다 낮음","Idle speed lower than target");
         EN.put("공회전 회전수가 목표보다 높음","Idle speed higher than target");
         EN.put("과거 기록","History");
+        EN.put("과다","Over");
         EN.put("과속 단속","Speed camera");
         EN.put("과속 차임","Speed chime");
         EN.put("과속카메라 등 내비 알림을 계기판 모양으로 · 패치 필요 · 끄면 순정대로","Speed cameras and other alerts in the dashboard's look · needs the patch · off = factory");
@@ -550,6 +552,7 @@ public final class UiText {
         EN.put("글꼴 팩 파일 다름: ","Font pack file differs: ");
         EN.put("글꼴 팩 필요","Font pack needed");
         EN.put("글꼴을 찾는 중…","Looking for fonts…");
+        EN.put("글래스","Glass");
         EN.put("급가속","Hard acceleration");
         EN.put("급우회전","Sharp right");
         EN.put("급제동","Hard braking");
@@ -786,6 +789,7 @@ public final class UiText {
         EN.put("다시 조회","Read again");
         EN.put("다시 확인","Check again");
         EN.put("다운","Down");
+        EN.put("다운시프트","Downshift");
         EN.put("다운시프트 맞춤 소리 나는 화면","Screens with rev-match sounds");
         EN.put("다운시프트 맞춤 소리가 나는 화면 · 누르면 바뀜","Where the downshift match sounds play · tap to change");
         EN.put("다운시프트 버블","Downshift bubble");
@@ -948,6 +952,7 @@ public final class UiText {
         EN.put("레이스","Race");
         EN.put("레이스 SHIFT ▲ · F1 LED","Race SHIFT ▲ · F1 LEDs");
         EN.put("레이스 SHIFT ▲ · F1 LED · 이름을 누르면 기본값","Race SHIFT ▲ · F1 LEDs · tap the name for the default");
+        EN.put("레이스 바","Race bar");
         EN.put("레이스 버저","Race buzzer");
         EN.put("레이스 파워 밴드","Race power band");
         EN.put("레이스 화면 맨 아래 줄","Race screen, bottom line");
@@ -990,6 +995,7 @@ public final class UiText {
         EN.put("맑은 차임","Clear chime");
         EN.put("맑음","Clear");
         EN.put("맞음","Matched");
+        EN.put("맞음 ±100","Match ±100");
         EN.put("맞추면 보정","Match with");
         EN.put("맞춤 소리 화면","Match-sound screens");
         EN.put("맨 뒤","Last");
@@ -1025,6 +1031,7 @@ public final class UiText {
         EN.put("목적지 방향","Towards destination");
         EN.put("목적지 오른쪽","Destination on the right");
         EN.put("목적지 왼쪽","Destination on the left");
+        EN.put("목표","Target");
         EN.put("목표 ","Target ");
         EN.put("무기한","Forever");
         EN.put("무선 시험","Wi-Fi test");
@@ -1035,6 +1042,7 @@ public final class UiText {
         EN.put("문제 신고","Report a problem");
         EN.put("문제 신고 · 앱 정보","Report · App info");
         EN.put("미니멀","Minimal");
+        EN.put("미니멀 링","Minimal ring");
         EN.put("미드나이트 퍼플","Midnight Purple");
         EN.put("미등","Position lamps");
         EN.put("미디어 소스 · 차에서 무음","Media source · silent in car");
@@ -1109,6 +1117,7 @@ public final class UiText {
         EN.put("배기온 센서 회로 이상","Exhaust gas temperature sensor circuit malfunction");
         EN.put("배운 rpm별 토크로 RPM 바를 진하게·연하게 · 학습 30 %부터 보임","RPM bars darker where the learned torque is strong · shows from 30 % learned");
         EN.put("배운 곡선 · 최고 기록 · 다시 달리면 채워짐","Learned curve · best run · refills as you drive");
+        EN.put("배운 곡선·기어비 · 최고 기록 · 다시 달리면 채워짐","Learned curve, gears · best run · refills as you drive");
         EN.put("배율","Scale");
         EN.put("배치","Layout");
         EN.put("배치 고르기","Choose a layout");
@@ -1271,6 +1280,7 @@ public final class UiText {
         EN.put("블루투스 켜짐","Bluetooth is on");
         EN.put("블루투스 확인 중","Checking Bluetooth");
         EN.put("블루투스로 전송 · 정차 시 차에서 설치","Sent over Bluetooth · the car installs when stopped");
+        EN.put("블립 부족","Short");
         EN.put("블립이 목표 RPM에 맞을 때","When the blip hits the target rpm");
         EN.put("비","Rain");
         EN.put("비상","Hazard");
@@ -2949,6 +2959,7 @@ public final class UiText {
         EN.put("화면 · 플로팅 · 단위 · 소리 설정 전체 · 기록 · 정비 빼고","All screen · floating · unit · sound settings · no records or service");
         EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
         EN.put("화면 길게 누르면 HUD 모드 끔","Hold the screen to turn HUD mode off");
+        EN.put("화면 모습","Screen look");
         EN.put("화면 바꾸기","Change screen");
         EN.put("화면 방향","Orientation");
         EN.put("화면 배치 · 순서","Screens · order");

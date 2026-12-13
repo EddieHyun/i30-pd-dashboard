@@ -142,6 +142,7 @@ public final class SecondDisplayTest {
         c.put(k,new int[40]);check(c.get(k)!=null&&!c.look(theme,1,"ko"),"kept while nothing changes");
         pg.off=true;check(com.i30pd.seconddisplay.ThumbCache.key(pg,1080,1920).equals(k),"끔 only dims: the same preview");
         check(!com.i30pd.seconddisplay.ThumbCache.key(pg,1920,1080).equals(k),"another shape: another preview");
+        {int ty=pg.type;pg.type=Pages.DASH;check(!com.i30pd.seconddisplay.ThumbCache.key(pg,1080,1920,3).equals(com.i30pd.seconddisplay.ThumbCache.key(pg,1080,1920,0)),"another look: another preview (넘긴 하위 페이지)");pg.type=ty;}
         float[][] r0=pg.rows;pg.rows=Pages.rowsFor(8,true);check(!com.i30pd.seconddisplay.ThumbCache.key(pg,1080,1920).equals(k),"another placement: another preview");pg.rows=r0;
         int s0=pg.screen;pg.screen=8;check(!com.i30pd.seconddisplay.ThumbCache.key(pg,1080,1920).equals(k),"another screen: another preview");pg.screen=s0;
         Pages.Page g=new Pages.Page();g.type=Pages.DASH;g.screen=com.veloster.vehicle.ClusterPicker.GAUGES;String gk=com.i30pd.seconddisplay.ThumbCache.key(g,1080,1920);g.vals[0]=7;

@@ -700,6 +700,25 @@ public final class TabsPreview {
              BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
              new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),pf,now+i*1000,null);
              ImageIO.write(img,"png",new File(out,tcn[i]+".png"));}
+         // the five looks (a tap steps them): 6MT 4th 62 km/h before the blip, the blip on the 3rd's target, coasting in N
+         // after 4th, and a 7DCT in 4th
+         float m3=RevMatch.rpmIn(VehicleProfile.PETROL_MT,null,62,3);
+         float[][] sc={{4,62,2300,1,30,0},{4,62,Math.round(m3/10)*10+40,1,30,20},{0,62,900,1,0,0},{4,90,2970,0,0,30},{4,90,2970,0,0,30},{4,62,2300,1,30,0}};
+         String[] scn={"a_blip_before","b_blip_match","c_neutral","d_dct","e_dct_start","t_"};   // e: right after the start, nothing learned (the 7DCT table); t_: themes
+         String[] thm={"red","emerald","purple"};
+         for(int st=0;st<TachoCluster.COUNT;st++){TachoCluster.style=st;
+             for(int ii=0;ii<sc.length+thm.length-1;ii++){int i=Math.min(ii,sc.length-1);float[] r=sc[i];String thWas=Theme.chosen().id;if(i==5)Theme.select(thm[ii-5]);
+                 TachoCluster k2=new TachoCluster();k2.shiftTarget=6000;Telemetry.Sample[] q=model.snapshot(now);
+                 q[8]=new Telemetry.Sample(r[0],true,false,true,false,0);q[7]=new Telemetry.Sample(r[1],true,false,true,false,0);q[0]=new Telemetry.Sample(r[2],true,false,true,false,0);
+                 q[Telemetry.CLUTCH]=new Telemetry.Sample(r[3],true,false,true,false,0);q[10]=new Telemetry.Sample(r[4],true,false,true,false,0);q[9]=new Telemetry.Sample(r[5],true,false,true,false,0);
+                 VehicleProfile pf=i==3||i==4?VehicleProfile.PETROL_DCT:VehicleProfile.PETROL_MT;
+                 if(i==2){Telemetry.Sample[] w=model.snapshot(now);w[8]=new Telemetry.Sample(4,true,false,true,false,0);w[7]=new Telemetry.Sample(64,true,false,true,false,0);w[0]=new Telemetry.Sample(2400,true,false,true,false,0);
+                     BufferedImage tmp=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);k2.frame(new android.graphics.Canvas(tmp.createGraphics()),w,model,new DriveStats(),pf,now,null);}
+                 DriveStats ds=new DriveStats();if(i==3){float[][] dr={{3,47},{4,33},{5,25.6f}};for(float[] d:dr){ds.ratios.update(0,d[0],60*d[1],60,false);ds.ratios.update(2000,d[0],60*d[1],60,false);}}   // a DCT's ratios as learned driving
+                 BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
+                 new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k2.frame(c,q,model,ds,pf,now+500+i*1000,null);
+                 ImageIO.write(img,"png",new File(out,"9r_tacho_s"+st+"_"+scn[i]+(i==5?thm[ii-5]:"")+".png"));Theme.select(thWas);}}
+         TachoCluster.style=0;
         }
         {   // 정비 (screen 30): an in-memory store with a few records around the replay's odometer, each tab, Korean and English
          final java.util.HashMap<String,String> mk=new java.util.HashMap<String,String>();

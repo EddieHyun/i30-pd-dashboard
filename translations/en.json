@@ -2566,6 +2566,7 @@
   "열기  ›": "Open  ›",
   "켜면 USB 카플레이 동글 안 됨": "On: no USB CarPlay dongle",
   "배운 곡선 · 최고 기록 · 다시 달리면 채워짐": "Learned curve · best run · refills as you drive",
+  "배운 곡선·기어비 · 최고 기록 · 다시 달리면 채워짐": "Learned curve, gears · best run · refills as you drive",
   "내보내기 · 가져오기 · FAT32 USB": "Export · import · FAT32 USB stick",
   "시험 로그만 · 설정·기록은 그대로": "Test logs only · settings and records stay",
   "시동마다 켬 · USB 카플레이 동글 안 됨": "On at every start · no USB CarPlay dongle",
@@ -3004,5 +3005,15 @@
   "에코 보기": "Eco view",
   "에코 연비 단위": "Eco economy unit",
   "초 평균": "s avg",
-  "전체": "All"
+  "전체": "All",
+  "미니멀 링": "Minimal ring",
+  "레이스 바": "Race bar",
+  "N 퍼포먼스": "N performance",
+  "글래스": "Glass",
+  "다운시프트": "Downshift",
+  "블립 부족": "Short",
+  "과다": "Over",
+  "맞음 ±100": "Match ±100",
+  "목표": "Target",
+  "화면 모습": "Screen look"
 }

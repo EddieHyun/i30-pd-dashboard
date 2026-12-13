@@ -392,6 +392,21 @@ public final class Pages {
             out[v]=r;}
         return out;
     }
+    /** RPM's looks 1-4 (sub: TachoCluster.style, owner 12-13): the dial (레이스 바: the bar and the gear) on top, the downshift
+     *  targets, the blip bar with the pedals, the eight values (the look's own block), then value cards for a tall phone. */
+    private static float[][][] tachoPort(int sub){
+        final float[] more=cards(1,1,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.FUEL_RATE,com.veloster.vehicle.Telemetry.SPARK);   // 유온 · 스로틀 · 순간 연료 · 점화
+        switch(sub){
+            case 1:{float[] ring={14,60,398,346},tg={440,60,344,100},bl={440,170,344,94},in={440,286,344,140};   // 미니멀 링
+                return new float[][][]{{row(.8f,ring),row(1,tg),row(1,bl),row(1,in)},{row(1,ring),row(1,tg),row(1,bl),row(1,in),more}};}
+            case 2:{float[] bar={24,56,752,152},gear={20,228,284,198},ped={572,216,208,134},tg={312,214,248,140},bl={316,354,452,62},inL={16,426,384,48},inR={398,426,386,48};   // 레이스 바
+                return new float[][][]{{row(1,bar),row(1,gear,ped),row(.7f,tg),row(1,bl),row(1,inL),row(1,inR),more},
+                    {row(1,bar),row(1,gear,ped),row(1,tg),row(1,bl),row(1,inL),row(1,inR),more,cards(1,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.CAT_TEMP,com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.TPMS_FL)}};}
+            case 3:{float[] dial={198,58,404,406},left={14,64,186,286},spd={66,414,134,58},ped={604,68,178,130},in={604,206,182,266};   // N 퍼포먼스
+                return new float[][][]{{row(.75f,dial),row(.85f,left,in),row(.55f,ped,spd)},{row(.95f,dial),row(.85f,left,in),row(.75f,ped,spd),more}};}
+            default:{float[] dial={30,76,364,364},tg={420,66,366,94},bl={420,172,366,90},in={420,274,366,192};   // 글래스
+                return new float[][][]{{row(.7f,dial),row(1,tg),row(1,bl),row(1,in)},{row(.9f,dial),row(1,tg),row(1,bl),row(1,in),more}};}}
+    }
     private static float[][][] ownPort(int s,int sub){
         switch(s){
             case 0:return overviewPort();
@@ -410,7 +425,7 @@ public final class Pages {
                 case 6:return new float[][][]{{{1,20,58,770,28},{.8f,262,84,276,312},{1,20,84,234,312,546,84,236,312},{.6f,250,398,300,40}}};
                 default:return new float[][][]{{{1,20,62,770,38},{.85f,40,118,328,328},{1,368,118,66,328,434,118,326,328},{.5f,300,436,200,34}}};}   // the dials round (rounds)
             case 14:case 15:return new float[][][]{WHOLE};   // 8비트 · 아케이드: one scene, widened down to the bottom with its own status window (PixelCluster.stats), no tiles
-            case ClusterPicker.TACHO:{final int B=com.veloster.vehicle.Telemetry.BOOST,I=com.veloster.vehicle.Telemetry.INTAKE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD,
+            case ClusterPicker.TACHO:if(sub>0)return tachoPort(sub);{final int B=com.veloster.vehicle.Telemetry.BOOST,I=com.veloster.vehicle.Telemetry.INTAKE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD,
                     A=com.veloster.vehicle.Telemetry.AMBIENT,F=com.veloster.vehicle.Telemetry.FUEL_LEVEL,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,R=com.veloster.vehicle.Telemetry.RANGE,
                     O=1,T=com.veloster.vehicle.Telemetry.THROTTLE_POS,FR=com.veloster.vehicle.Telemetry.FUEL_RATE,SP=com.veloster.vehicle.Telemetry.SPARK;
                 final float[] dial={196,54,408,408},clutch={0,174,118,168},pedal={682,174,118,168};

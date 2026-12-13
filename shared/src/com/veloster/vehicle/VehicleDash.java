@@ -451,7 +451,7 @@ public final class VehicleDash extends View implements Runnable {
         applySound();
         fonts(a);
         if(EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}ShiftBeep.loadCassette(a);
-        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);AnalogCluster.style=p.getInt("analog_look",0);RetroCluster.style=RetroCluster.validStyle(p.getInt("retro_style",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
+        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);PitRenderer.looks(p.getInt("analog_look",0),p.getInt("retro_style",0),p.getInt("tacho_style",0),p.getInt("power_view",0),p.getInt("maint_tab",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
             EcoCluster.grade=p.getInt("eco_grade",0)==1?1:0;
             for(int g=0;g<3;g++)EcoCluster.prices[g]=Math.max(0,Math.min(EcoCluster.PRICE_MAX,p.getInt("eco_price_"+g,0)));EcoCluster.hintDone=p.getBoolean("eco_hint_done",false);EcoCluster.coinSound=p.getBoolean("eco_coin_sound",false);}
         catch(ClassCastException e){/* defaults */}
@@ -702,7 +702,7 @@ public final class VehicleDash extends View implements Runnable {
             modeColor=p.getBoolean("mode_color",false);modeThemeLoad(p);PitRenderer.headerLogo=p.getBoolean("header_logo",false);wxLoad(p);
             Telemetry.setTorqueUnit(p.getInt("torque_unit",0));RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));renderer.clock12=p.getBoolean("clock_12h",false);
             shiftTarget=p.getInt("shift_target",0);redline=p.getInt("redline",0);VehicleProfile.setRedline(redline);FloatPanel.shiftTarget=shiftTarget;coldLoad(p);
-            AnalogCluster.style=p.getInt("analog_look",0);RetroCluster.style=RetroCluster.validStyle(p.getInt("retro_style",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
+            PitRenderer.looks(p.getInt("analog_look",0),p.getInt("retro_style",0),p.getInt("tacho_style",0),p.getInt("power_view",0),p.getInt("maint_tab",0));LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
             EcoCluster.l100=p.getBoolean("eco_l100",false);EcoCluster.coins=p.getBoolean("eco_coins",false);speedCalLoad(p);
             for(int i=0;i<Telemetry.LABELS.length;i++)try{overviewLayout.style(i,p.getInt("overview_style_"+i,2));}catch(IllegalArgumentException e){/* kept */}
             for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
@@ -1211,6 +1211,9 @@ public final class VehicleDash extends View implements Runnable {
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
          if(!Float.isNaN(r)&&n!=speedCalSavedN&&now-speedCalSavedAt>60000){speedCalSavedAt=now;speedCalSavedN=n;
              engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putFloat("speed_cal_ratio",r).putInt("speed_cal_samples",n).apply();}}
+        {GearRatios gr=CarEngine.stats.ratios;int n=gr.changes();   // 배운 기어비 (owner 12-13): kept for the next start, once a minute when it moved
+         if(n!=ratiosSavedN&&now-ratiosSavedAt>60000){ratiosSavedAt=now;ratiosSavedN=n;
+             engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().putString(RATIOS_KEY,gr.encode(ratiosTag(st.profile))).apply();}}
         String mt=maintTick(st.samples,now);if(mt!=null&&away)maintPending=mt;
         if(shown&&(d.newsArmed||d.newsDlg!=null))d.newsTick(st.samples);   // 업데이트 내역: once after an update, the dashboard opened while stopped
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's peaks and line graphs go on while it is down (its own tick records them when up)
@@ -1284,9 +1287,16 @@ public final class VehicleDash extends View implements Runnable {
         if(CarOutlet.clients.get()==0){editsLineAt=Long.MIN_VALUE/2;return;}   // no phone: the 19 settings are not read every 2 s
         if(now-editsLineAt>=2000||now<editsLineAt){editsLineAt=now;CarOutlet.maint(RemoteEdits.line(EDIT_CAR,CarOutlet.SYNC));}
     }
+    /** 배운 기어비: pit_vehicle_ui (so 설정 백업 keeps it), tagged with the gearbox it was learned on. */
+    static final String RATIOS_KEY="gear_ratios";private static long ratiosSavedAt=Long.MIN_VALUE/2;private static int ratiosSavedN=-1;
+    static String ratiosTag(VehicleProfile p){return p.fuel.name()+"_"+p.trans.name();}
+    /** 넘긴 하위 페이지 (owner 12-13): every screen's look and tab in pit_vehicle_ui (settings backup, the phone's SYNC). */
+    private void lookSave(){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("analog_look",AnalogCluster.style).putInt("retro_style",RetroCluster.style)
+        .putInt("tacho_style",TachoCluster.style).putInt("power_view",PowerCluster.view).putInt("maint_tab",MaintenanceCluster.tab).apply();}
     /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
     private static void speedCalLoad(SharedPreferences p){
         CarEngine.speedCalOn=p.getBoolean("speed_cal",false);
+        if(ratiosSavedN<0){CarEngine.stats.ratios.restore(p.getString(RATIOS_KEY,null),ratiosTag(DATA.profile()));ratiosSavedN=CarEngine.stats.ratios.changes();}
         if(speedCalSavedN<0){speedCalSavedN=p.getInt("speed_cal_samples",0);CarEngine.speedCal.restore(p.getFloat("speed_cal_ratio",Float.NaN),speedCalSavedN);}
     }
     public static boolean diesel(){return DATA.profile().fuel==VehicleProfile.Fuel.DIESEL;}
@@ -1515,7 +1525,8 @@ public final class VehicleDash extends View implements Runnable {
     static void dynoSaved(){SharedPreferences p=powerPrefs;VirtualDyno.Saved sv=VirtualDyno.saved();String enc;synchronized(sv){enc=sv.encode();}
         if(p!=null)p.edit().putString(DYNO_KEY,enc).putString("dyno_pin",String.valueOf(sv.pinned)).apply();CarOutlet.dyno(enc);}
     /** 곡선·기록 지우기 (설정 → 진단, or a hold on the 출력·토크 screen). */
-    static void powerClear(){SharedPreferences p=powerPrefs;if(p!=null)PowerStore.clear(p);else PowerCurve.shared().reset();}
+    static void powerClear(){SharedPreferences p=powerPrefs;if(p!=null)PowerStore.clear(p);else PowerCurve.shared().reset();
+        CarEngine.stats.ratios.reset();ratiosSavedN=CarEngine.stats.ratios.changes();if(engineCtx!=null)engineCtx.getSharedPreferences("pit_vehicle_ui",0).edit().remove(RATIOS_KEY).apply();}   // 배운 기어비 too
     /** CarEngine's tick: counts the drive, and once per start, after the first odometer, returns the reminder text for what is
      *  due (MaintJudge.due), else null. */
     private static long maintLastTick=Long.MIN_VALUE;
@@ -1914,9 +1925,9 @@ public final class VehicleDash extends View implements Runnable {
             if(!lapHeld)lap.tap(SystemClock.elapsedRealtime());
             invalidate();return true;
         }
-        if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc==MusicCluster.TOGGLE?0:kc);if(EcoCluster.consumeChanged())saveEco();saveMusic();
+        if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>=PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc==MusicCluster.TOGGLE?0:kc);if(EcoCluster.consumeChanged())saveEco();saveMusic();
             if(page==PitRenderer.PAGE_MANUAL)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("lambda_down_always",LambdaCluster.downAlways).apply();
-            if(page>PitRenderer.PAGE_TACHO)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("analog_look",AnalogCluster.style).putInt("retro_style",RetroCluster.style).apply();
+            lookSave();   // 넘긴 하위 페이지: kept whatever screen took the tap (owner 12-13)
             if(page==ClusterPicker.page(ClusterPicker.MAINT))maintPending();invalidate();return true;}   // 아날로그: the dial look
         if(tap&&!blocked&&gauges&&x>=650&&x<=788&&downX>=650&&downX<=788&&y>=54&&y<=78&&downY>=54&&downY<=78){gaugeEditor.toggleGrid();return true;}
         if(tap&&!blocked&&graphs&&y>=54&&y<=79&&downY>=54&&downY<=79){

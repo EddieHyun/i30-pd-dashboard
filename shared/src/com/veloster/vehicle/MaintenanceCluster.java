@@ -23,7 +23,8 @@ final class MaintenanceCluster extends ClusterKit {
     { themed=true; }
     /** pit_vehicle_ui behind maint_* keys (VehicleDash); null draws every item as not recorded. */
     static volatile MaintItems.Store store;
-    static volatile int tab;
+    static volatile int tab;   // kept as maint_tab (owner 12-13)
+    static int validTab(int t){return t<0||t>2?0:t;}
     /** Set after a dialog saved: rebuild on the next frame rather than at the next second. */
     static volatile boolean stale;
     static volatile MaintItems.Id pendingEdit;

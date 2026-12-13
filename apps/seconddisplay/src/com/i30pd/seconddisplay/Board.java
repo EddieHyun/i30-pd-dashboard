@@ -81,7 +81,7 @@ final class Board extends View {
                 else if(listOpen){int i=PageGrid.hit(x,y-bar()),n=Board.this.a.list().size();listOpen=false;
                     if(i==n)Board.this.a.pagesMenu();else if(i>=0&&i<n)Board.this.a.go(i);else if(i>n&&i-n-1<others.size())Board.this.a.peek(others.get(i-n-1));}   // 다른 화면: shown at once
                 else if(musicHeld)musicHeld=false;   // 가사 싱크 held: its steps are done
-                else if(!reportTap(x,y)&&!musicTap(x,y)&&!powerTap(x,y)&&!ecoTap(x,y))taxiTap(x,y);
+                else if(!reportTap(x,y)&&!musicTap(x,y)&&!powerTap(x,y)&&!ecoTap(x,y)&&!lookTap(x))taxiTap(x,y);
                 invalidate();return true;}
             @Override public void onLongPress(MotionEvent e){
                 if(musicDir!=0)return;   // 가사 싱크 held: not the menu
@@ -249,7 +249,7 @@ final class Board extends View {
     private final PageGrid.Thumbs thumbs=new PageGrid.Thumbs(){public android.graphics.Bitmap get(int i){
         List<Pages.Page> l=a.list();int n=l.size();Pages.Page pg=i<n?l.get(i):i>n&&i-n-1<others.size()?others.get(i-n-1):null;
         if(pg==null)return null;
-        String k=ThumbCache.key(pg,getWidth(),getHeight());android.graphics.Bitmap b=thumbCache.get(k);
+        String k=ThumbCache.key(pg,getWidth(),getHeight(),PitRenderer.look(pg.screen));android.graphics.Bitmap b=thumbCache.get(k);
         if(b==null&&thumbDir!=null&&!notOnDisk.contains(k)){b=readThumb(k);if(b!=null)thumbCache.put(k,b);else notOnDisk.add(k);}
         if(b==null&&thumbWant==null&&!k.equals(neonWait)){thumbWant=pg;thumbWantKey=k;}
         return b;}};
@@ -354,7 +354,7 @@ final class Board extends View {
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
             if((!carOk||hud)&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
-        int sub=pg.screen==ClusterPicker.POWER?renderer(pg.screen).powerView():pg.screen==ClusterPicker.RETRO8?com.veloster.vehicle.PitRenderer.retroStyle():0;boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
+        int sub=pg.screen==ClusterPicker.POWER?renderer(pg.screen).powerView():pg.screen==ClusterPicker.RETRO8?com.veloster.vehicle.PitRenderer.retroStyle():pg.screen==ClusterPicker.TACHO?com.veloster.vehicle.PitRenderer.tachoStyle():0;boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
         java.util.List<float[]> ps=own?Pages.cutOwn(Pages.fit(pg,w,h,sub),w,h):Pages.cut(Pages.fit(pg,w,h,sub),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0&&o[0]>=0)k=Math.max(k,o[6]/o[2]);   // card pieces are drawn at their own size
@@ -598,8 +598,8 @@ final class Board extends View {
         if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.POWER||ps==null)return false;
         y-=cutTop;if(y<0)return false;com.veloster.vehicle.PitRenderer r=renderer(pg.screen);
         for(float[] o:ps)if(o[8]>0&&o[0]>=0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7])   // a value card (다이노 세로): as beside the pieces
-            return r.clusterTap(o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]);   // the view changes, so does the placement (Pages.fit sub)
-        return r.clusterTap(x<getWidth()/2f?200:600,300);   // beside the pieces: the phone's halves, as the car's body halves
+            return lookKept(r.clusterTap(o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]),pg.screen);   // the view changes, so does the placement (Pages.fit sub)
+        return lookKept(r.clusterTap(x<getWidth()/2f?200:600,300),pg.screen);   // beside the pieces: the phone's halves, as the car's body halves
     }
     /** 에코: its left panel and number switch as on the car (EcoCluster.phoneTap), sent to it as settings (it echoes them back). */
     private boolean ecoTap(float x,float y){
@@ -608,9 +608,25 @@ final class Board extends View {
         y-=cutTop;
         for(float[] o:ps)if(o[8]>0&&o[0]>=0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7]){
             String k=renderer(pg.screen).phoneEcoTap(o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]);if(k==null)return false;
-            a.edits.setting(k,PitRenderer.ecoSetting(k),System.currentTimeMillis(),k.equals("eco_coins")?"에코 보기":"에코 연비 단위");
-            a.saveEdits();if(a.link!=null)a.sendEdits();recDirty=true;invalidate();return true;}
+            lookSet(k,PitRenderer.ecoSetting(k),k.equals("eco_coins")?"에코 보기":"에코 연비 단위");invalidate();return true;}
         return false;
+    }
+    /** RPM, 레트로 8종, 아날로그: the right half the next look, the left half the previous one, as on the car (their tap), kept
+     *  (lookKept). 출력·토크 has its own (powerTap). */
+    private boolean lookTap(float x){
+        Pages.Page pg=a.current();int s=pg.screen;
+        if(pg.type!=Pages.DASH||s!=ClusterPicker.TACHO&&s!=ClusterPicker.RETRO8&&s!=ClusterPicker.ANALOG)return false;
+        return lookKept(renderer(s).clusterTap(x<getWidth()/2f?200:600,300),s);
+    }
+    /** 넘긴 하위 페이지 (owner 12-13): after a tap that stepped screen s's look or tab, keep it (lookSet). */
+    private boolean lookKept(boolean tapped,int s){
+        String k=PitRenderer.lookKey(s);if(tapped&&k!=null)lookSet(k,PitRenderer.look(s),"화면 모습");return tapped;
+    }
+    /** A look picked here: in this phone's copy of the car's settings at once (so the next cfg apply, a restart or the lists'
+     *  pictures keep it, with or without the car), and to the car as an edit (it echoes it back, as every setting). */
+    private void lookSet(String k,Object v,String label){
+        a.cfg.car.put(k,v);if(!a.test)a.prefs.edit().putString("car_cfg",a.cfg.line()).apply();
+        a.edits.setting(k,v,System.currentTimeMillis(),label);a.saveEdits();if(a.link!=null)a.sendEdits();recDirty=true;
     }
     private void taxiTap(float x,float y){
         Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;

@@ -3,20 +3,41 @@ package com.veloster.vehicle;
 /**
  * rpm per km/h of each gear, learned while driving, for gearboxes without a ratio table here (the 7DCT, a diesel): a
  * gear counts once it has held HOLD_MS with the clutch closed, above MIN_KMH and MIN_RPM, and then follows the reading
- * slowly (a smoothing factor of 0.05 a sample). A gear never driven yet has no ratio. No Android: host-tested.
+ * slowly (a smoothing factor of 0.05 a sample). A gear never driven yet has no ratio here (GearRpm / RevMatch fall back
+ * to the petrol tables). Kept across starts (owner 12-13): encode() is saved once a minute when changed() moved, restore()
+ * at start. No Android: host-tested.
  */
 public final class GearRatios {
     public static final long HOLD_MS=1500;public static final float MIN_KMH=20,MIN_RPM=1000;
     private final float[] perKmh=new float[9];
-    private int gear=-1;private long since;
+    private int gear=-1;private long since;private int changes;
 
     /** Every frame; clutch: a 6MT clutch pedal in (a DCT passes false). */
     public void update(long now,float gearValue,float rpm,float kmh,boolean clutch){
         int g=Float.isNaN(gearValue)?-1:(int)gearValue;
         if(g!=gear){gear=g;since=now;return;}
         if(g<1||g>8||clutch||!(kmh>=MIN_KMH)||!(rpm>=MIN_RPM)||now-since<HOLD_MS)return;
-        float x=rpm/kmh;perKmh[g]=perKmh[g]==0?x:perKmh[g]+(x-perKmh[g])*0.05f;
+        float x=rpm/kmh;perKmh[g]=perKmh[g]==0?x:perKmh[g]+(x-perKmh[g])*0.05f;changes++;
     }
+    /** Counts learned updates: save when it moved since the last save. */
+    public int changes(){return changes;}
+    /** The learned values as "tag:g1,g2,...,g8" (0 = not learned); tag names the gearbox they were learned on. */
+    public String encode(String tag){
+        StringBuilder b=new StringBuilder(tag).append(':');
+        for(int g=1;g<=8;g++){if(g>1)b.append(',');b.append(perKmh[g]);}
+        return b.toString();
+    }
+    /** Puts back what encode(tag) wrote; a text for another gearbox (tag differs) or a damaged one leaves nothing learned. */
+    public void restore(String text,String tag){
+        java.util.Arrays.fill(perKmh,0);
+        if(text==null||!text.startsWith(tag+":"))return;
+        String[] v=text.substring(tag.length()+1).split(",");if(v.length!=8)return;
+        float[] t=new float[9];
+        try{for(int g=1;g<=8;g++){float x=Float.parseFloat(v[g-1]);if(!(x>=0&&x<1000))return;t[g]=x;}}catch(NumberFormatException e){return;}
+        System.arraycopy(t,0,perKmh,0,9);
+    }
+    /** 지우기: nothing learned (the tables show until the gears are driven again). */
+    public void reset(){java.util.Arrays.fill(perKmh,0);changes++;}
     /** rpm per km/h of gear g as learned; NaN before g has been driven. */
     public float perKmh(int g){return g<1||g>8||perKmh[g]==0?Float.NaN:perKmh[g];}
     /** The rpm gear g would turn at this speed, to 50 rpm; NaN before g has been driven. */

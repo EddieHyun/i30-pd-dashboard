@@ -33,7 +33,7 @@ final class PowerCluster extends ClusterKit {
     static final float PS_DIV=7025f;   // PS = N·m x rpm / 7025 (the app's own: tq x rpm / 716.2 / 9.81)
 
     final PowerCurve pc=PowerCurve.shared();   // one curve for the screen, the race page's line and the floating strip
-    int view;                                   // 0..4, the tab on show
+    static int view;                            // 0..4, the tab on show: one for every renderer (the car, the phone, the lists' pictures), kept as power_view (owner 12-13)
     private final Bitmap[] plots=new Bitmap[5];private final String[] plotKeys={"","","","",""};private final long[] plotAts=new long[5];   // one cached picture per view
     private final PowerBand band=new PowerBand();
 
@@ -159,10 +159,10 @@ final class PowerCluster extends ClusterKit {
     }
 
     // ---- 2. 견인력 ----
-    /** rpm per km/h of a gear (0 = unknown): the 6MT's table, else what was learned driving. */
+    /** rpm per km/h of a gear (0 = unknown): learned driving, else the petrol tables (GearRpm). */
     private float k(int g){
-        float r=prof.trans==VehicleProfile.Trans.MT?Telemetry.mtRpmIn(100,g):st==null?Float.NaN:st.ratios.rpmIn(100,g);
-        return Float.isNaN(r)?0:r/100f;
+        float r=GearRpm.perKmh(prof,st==null?null:st.ratios,g);
+        return Float.isNaN(r)?0:r;
     }
     private static final float F_PER=0.37699f;   // 2π x 3.6 / 60: wheel force (N) = N·m x (rpm per km/h) x this
     private float force(float nm,float k){return nm*k*F_PER/1000f;}   // kN

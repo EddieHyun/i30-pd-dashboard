@@ -45,6 +45,9 @@ public final class EditsTest {
         for(String l:e.due()){f.feed(RemoteEdits.edit(l,car));e.ack(f.ack);}
         check(e.pending.isEmpty()&&e.results.get(0).contains("차 값 유지"),"car later: "+e.results.get(0));
         check(e.carRec(MaintItems.Id.OIL).km==51500,"the car's record as the phone shows it");
+        {Edits w=new Edits();w.setting("tacho_style",3,1000,"화면 모습");w.setting("eco_coins",true,1000,"에코 보기");w.setting("theme","red",1000);
+         check(Integer.valueOf(3).equals(w.waiting("tacho_style"))&&Boolean.TRUE.equals(w.waiting("eco_coins"))&&w.waiting("theme")==null&&w.waiting("retro_style")==null,"a waiting look's value (넘긴 하위 페이지)");
+         w.setting("tacho_style",4,2000,"화면 모습");check(Integer.valueOf(4).equals(w.waiting("tacho_style")),"the newer pick");}
         System.out.println("PASS EditsTest: away queue, values first, replace, wait, reconnect, car later, refusal");
     }
 }

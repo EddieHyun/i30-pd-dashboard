@@ -3,7 +3,8 @@ package com.veloster.vehicle;
 /**
  * Downshift targets for the 수동 screen and the rev-match cue: the rpm each gear one to three below the current one
  * would turn at this speed. The petrol 6MT uses the 1.6 T-GDi 6MT ratio table (Telemetry.mtRpmIn); any other gearbox
- * (the 7DCT, a diesel) uses the ratios learned while driving (GearRatios), so a gear shows once it has been driven.
+ * (the 7DCT, a diesel) uses the ratios learned while driving (GearRatios); a petrol 7DCT gear not learned yet uses the 7DCT
+ * table (GearRpm), so the targets show right after the start; a diesel's show once the gear has been driven.
  * Only gears the engine can take count: from LOW_RPM up to the redline; one that would over-rev is left out, not warned
  * about (the owner's call: people read a positive cue faster than a negative one). The rev match itself (clutch in, the
  * rpm within MATCH_RPM of a target) needs a clutch pedal, so it is the 6MT's only. No Android: host-tested.
@@ -19,10 +20,12 @@ public final class RevMatch {
         Telemetry.Sample k=s[Telemetry.CLUTCH],b=s[10],sw=s[Telemetry.BRAKE_SWITCH];
         return k.valid&&k.value>0||Telemetry.braking(sw.valid?sw.value:Float.NaN,b.valid?b.value:Float.NaN);
     }
-    /** The rpm gear g would turn at this speed: the table on a petrol 6MT, else the learned ratio (NaN if none yet). */
+    /** The rpm gear g would turn at this speed: the table on a petrol 6MT, else the learned ratio, else (petrol 7DCT, a
+     *  gear not driven yet, right after the start: owner 12-13) the 7DCT table (GearRpm.perKmh); NaN for a diesel until learned. */
     public static float rpmIn(VehicleProfile p,GearRatios learned,float kmh,int g){
         if(applies(p))return Telemetry.mtRpmIn(kmh,g);
-        return learned==null?Float.NaN:learned.rpmIn(kmh,g);
+        float l=learned==null?Float.NaN:learned.rpmIn(kmh,g);if(!Float.isNaN(l)||Float.isNaN(kmh))return l;
+        float k=GearRpm.perKmh(p,null,g);return Float.isNaN(k)?k:Math.round(kmh*k/50f)*50f;
     }
     /** Fills gear[] / rpm[] (length 3, one gear down first) with the gears worth showing; returns how many. A 6MT gets
      *  up to three gears down (skip shifts); a DCT only the next one down (the paddle steps one gear at a time). */

@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1213b] 2026-12-13
+RPM 화면 모습 5종 · 좌우 절반 탭으로 바꾸기 | RPM screen: 5 looks, tap a half to change
+블립 막대: 다음 아래 단 목표까지 남은 rpm | Blip bar: rpm left to the next gear's target
+DCT 다운시프트 목표 시동 직후부터 | DCT downshift targets right after the start
+고른 모습 · 탭 기억 (출력·토크 · 정비 포함) | Picked looks and tabs kept (power, service too)
+
 [car test-1213a] 2026-12-13
 부스트 · 출력 · 토크 이름에서 (계산) 뺌 | (calc.) dropped from boost, power, torque names
 
@@ -349,6 +355,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.15] 2026-12-13
+RPM 화면 모습 5종 · 세로 배치 따로 | RPM screen: 5 looks, own upright layouts
+레트로 · 아날로그 · RPM 좌우 절반 탭으로 모습 바꾸기 | Retro, analog, RPM: tap a half to change look
+고른 모습 · 탭 기억, 목록 미리보기도 | Picked looks and tabs kept, list previews too
+DCT 다운시프트 목표 시동 직후부터 | DCT downshift targets right after the start
 
 [phone 1.14] 2026-12-13
 전체 조망 세로: 빈 띠 대신 값 카드 줄 | Overview portrait: value card rows instead of gaps

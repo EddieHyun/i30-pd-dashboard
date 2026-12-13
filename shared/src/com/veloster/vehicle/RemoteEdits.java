@@ -134,7 +134,7 @@ public final class RemoteEdits {
         if(k.equals("theme")||k.startsWith("mode_theme_")||k.equals("car_paint")||k.equals("sky_8bit")||k.equals("dyno_sheet")||k.equals("dyno_pin")||k.equals(LyricSync.KEY))return String.class;
         if(k.equals("dyno_mass")||k.equals("dyno_k"))return Integer.class;
         if(k.equals("torque_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
-            ||k.equals("retro_style")||k.equals("lyric_size")||k.equals("lyric_color")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
+            ||k.equals("retro_style")||k.equals("tacho_style")||k.equals("power_view")||k.equals("maint_tab")||k.equals("lyric_size")||k.equals("lyric_color")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
         return Boolean.class;   // mode_color, clock_12h, header_logo, lambda_down_always, eco_l100, eco_coins, speed_cal
     }
     private static boolean known(String[] ids,String s){for(String x:ids)if(x.equals(s))return true;return false;}

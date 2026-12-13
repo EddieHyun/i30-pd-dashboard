@@ -27,6 +27,19 @@ public final class RevMatchTest {
         lr.update(0,3,1800,60,false);lr.update(1000,3,1800,60,false);check(Float.isNaN(lr.rpmIn(80,3)),"not before 1.5 s");
         lr.update(1600,3,1800,60,false);check(lr.rpmIn(80,3)==2400,"3rd learned: 30 rpm per km/h, 2400 at 80");
         lr.update(1700,4,1500,60,false);lr.update(2000,4,9999,10,false);check(Float.isNaN(lr.rpmIn(80,4)),"a new gear starts its hold; under 20 km/h never counts");
+        // 7DCT right after the start (owner 12-13): a gear not learned yet uses the 7DCT table, a learned one its own value; a diesel waits
+        com.veloster.vehicle.VehicleProfile dct=com.veloster.vehicle.VehicleProfile.of(com.veloster.vehicle.VehicleProfile.Fuel.PETROL,com.veloster.vehicle.VehicleProfile.Trans.DCT);
+        com.veloster.vehicle.VehicleProfile dsl=com.veloster.vehicle.VehicleProfile.of(com.veloster.vehicle.VehicleProfile.Fuel.DIESEL,com.veloster.vehicle.VehicleProfile.Trans.DCT);
+        check(RevMatch.rpmIn(dct,null,80,3)==4250&&RevMatch.rpmIn(dct,lr,80,3)==2400&&RevMatch.rpmIn(dct,lr,80,2)==6550,"DCT: the table (3rd 6.594 x 8.1 at 80 = 4250) until learned");
+        check(Float.isNaN(RevMatch.rpmIn(dsl,null,80,3))&&RevMatch.rpmIn(dsl,lr,80,3)==2400&&Float.isNaN(RevMatch.rpmIn(dct,null,Float.NaN,3)),"diesel: learned only");
+        {int[] gg=new int[3];float[] rr=new float[3];Telemetry.Sample[] ss=new Telemetry.Sample[9];for(int i=0;i<ss.length;i++)ss[i]=new Telemetry.Sample(Float.NaN,false,false,false,false,0);
+         ss[8]=new Telemetry.Sample(5,true,false,true,false,0);ss[7]=new Telemetry.Sample(80,true,false,true,false,0);check(RevMatch.targets(ss,dct,null,gg,rr)==1&&gg[0]==4&&rr[0]==3100,"DCT at start: 4th's target from the table (4.756 x 8.1 x 80 = 3082 -> 3100)");}
+        // kept across starts: encode / restore, only for the same gearbox
+        String saved=lr.encode("PETROL_DCT");com.veloster.vehicle.GearRatios back=new com.veloster.vehicle.GearRatios();
+        back.restore(saved,"PETROL_DCT");check(back.rpmIn(80,3)==2400&&Float.isNaN(back.perKmh(4)),"restored: 3rd learned, 4th not");
+        back.restore(saved,"DIESEL_DCT");check(Float.isNaN(back.perKmh(3)),"another gearbox: nothing restored");
+        back.restore("PETROL_DCT:1,2,x",  "PETROL_DCT");check(Float.isNaN(back.perKmh(1)),"damaged: nothing");
+        int ch=lr.changes();lr.reset();check(lr.changes()!=ch&&Float.isNaN(lr.perKmh(3)),"지우기: nothing learned, a save is due");
         // 람다 downshift sounds: once as the blip lands on a gear's target, a different gear at once, the same not within 800 ms
         RevMatch.Cue q=new RevMatch.Cue();
         check(q.fire(0,0)==0&&q.fire(1,100)==1&&q.fire(1,140)==0,"one sound per landing, not every frame in the window");

@@ -17,6 +17,11 @@ public final class DemoDrive {
     /** The longest physics step (s): a fast demo (2×..8×) or a seek (a new drive, line(t): from 0 to t) steps through. */
     static final double STEP_S=0.1;
 
+    /** --es simscene "gear,kmh,rpm,clutch,brake,pedal,mt" (test path, SimCar): every line holds those values (mt 1: a 6MT);
+     *  "off" back to the drive. */
+    static volatile double[] scene;
+    static void scene(String s){if(s==null)return;if(s.equals("off")){scene=null;return;}
+        String[] p=s.split(",");double[] d=new double[7];for(int i=0;i<7&&i<p.length;i++)d[i]=Double.parseDouble(p[i].trim());scene=d;}
     /** km/h and odometer now (SimCar: 0 km/h lets the phone's settings go in). */
     double kmh(){return kmh;}double odo(){return odo;}
     /** rpm, boost, coolant, oil, fuel L/h now (SimCar's 주행 요약, the car's TripSummary). */
@@ -36,7 +41,9 @@ public final class DemoDrive {
         v[Telemetry.PARK_BRAKE]=0;v[Telemetry.THROTTLE_POS]=ped;v[Telemetry.FUEL_RATE]=rate;v[Telemetry.RANGE]=fuel*5.5;v[Telemetry.AVG_FUEL]=12.8;v[Telemetry.FUEL_LEVEL]=fuel;
         v[Telemetry.BRAKE_SWITCH]=brk>0?1:0;v[Telemetry.TCS]=0;v[Telemetry.ESC]=0;v[Telemetry.ABS]=0;v[Telemetry.DRIVE_MODE]=0;
         v[Telemetry.CLUTCH_ODD]=95+kmh*0.2;v[Telemetry.CLUTCH_EVEN]=90+kmh*0.15;v[Telemetry.OIL_ECU]=oil;v[Telemetry.AMBIENT]=12;
-        StringBuilder b=new StringBuilder("{\"seq\":").append(++seq).append(",\"at\":").append(Math.round(t*1000)).append(",\"fuel\":\"PETROL\",\"trans\":\"DCT\",\"shift\":").append(rpm>6200).append(",\"v\":[");
+        double[] sc=scene;boolean mt=false;   // a held moment (test path): gear, km/h, rpm, clutch, brake, pedal, 6MT
+        if(sc!=null){v[8]=sc[0];v[3]=v[4]=v[5]=v[6]=v[7]=sc[1];v[0]=sc[2];v[Telemetry.CLUTCH]=sc[3];v[10]=sc[4];v[9]=v[Telemetry.THROTTLE_POS]=sc[5];v[Telemetry.BRAKE_SWITCH]=sc[4]>0?1:0;mt=sc[6]>0;}
+        StringBuilder b=new StringBuilder("{\"seq\":").append(++seq).append(",\"at\":").append(Math.round(t*1000)).append(",\"fuel\":\"PETROL\",\"trans\":\"").append(mt?"MT":"DCT").append("\",\"shift\":").append(rpm>6200).append(",\"v\":[");
         for(int i=0;i<v.length;i++){if(i>0)b.append(',');b.append(Double.isNaN(v[i])?"null":String.format(Locale.US,"%.3f",v[i]));}
         return b.append("]}").toString();
     }

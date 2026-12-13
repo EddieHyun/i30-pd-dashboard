@@ -50,6 +50,13 @@ public final class Edits {
     private static String slotOf(Edit e){if(e.line.contains("\"restore\":"))return "restore";int m=e.line.indexOf("\"maint\":\"");if(m>=0)return "maint:"+e.line.substring(m+9,e.line.indexOf('"',m+9));
         int k=e.line.indexOf("\"key\":\"");return k<0?"":"key:"+e.line.substring(k+7,e.line.indexOf('"',k+7));}
 
+    /** The value of a setting edit still waiting for the car (sent or not), or null: a whole number or true / false only. */
+    public Object waiting(String key){
+        for(Edit e:pending){if(!("key:"+key).equals(slotOf(e)))continue;int v=e.line.indexOf("\"v\":");if(v<0)return null;
+            String t=e.line.substring(v+4,e.line.length()-1);if(t.equals("true")||t.equals("false"))return Boolean.valueOf(t);
+            try{return Integer.valueOf(t);}catch(NumberFormatException x){return null;}}
+        return null;
+    }
     /** The car's values came (a {"maint"} line): the waiting edits may go now. */
     public void car(Map<String,Object> m){car=m;}
     /** The lines to send now: none before the car's values came, each waiting edit once per connection. */
