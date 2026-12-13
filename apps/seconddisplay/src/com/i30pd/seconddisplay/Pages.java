@@ -460,7 +460,9 @@ public final class Pages {
                 {{.6f,262,84,267,344},{1,40,84,222,342,529,84,231,342},{1,30,436,740,44}}};   // the tapes end above the bottom line's ODO and clock; cut at 529: the ladder's +0.6 ends there, CLU of 108/100C starts there
             case 16:return new float[][][]{   // G 원: the circle, the readouts under it
                 {{.8f,36,52,400,428},{.5f,480,66,320,410}}};
-            case 17:return new float[][][]{   // 야간: the clock line, the gear, the speed, the rpm line (dark between, as the screen is)
+            case 17:if(sub==1)return new float[][][]{{{1,180,120,440,280},{.5f,250,446,300,28}}};   // 야간 속도만: the speed and km/h alone, the warning slot at the bottom
+                if(sub==2)return new float[][][]{{{1,90,236,620,104},{.5f,250,446,300,28}}};   // 야간 RPM 선: the gear · line · speed strip, the warning slot
+                return new float[][][]{   // 야간 (and 아주 어둡게, the same places dimmed): the clock line, the gear, the speed, the rpm line (dark between, as the screen is)
                 {{1,0,56,800,44},{.3f,600,120,80,100},{1,200,110,400,310},{1,100,404,600,40}}};
             case 18:return new float[][][]{   // 드래그: the tree, Arm, the run and its table
                 {{.4f,60,52,180,324},{.6f,12,376,276,98},{1,290,52,510,146},{1,290,198,510,280}}};   // the table with its note and the run's plot
@@ -475,7 +477,9 @@ public final class Pages {
                 {{1,290,52,220,300},{1,18,356,510,118},{.7f,532,356,252,118}}};
             case 22:return new float[][][]{   // 서킷: the map, the lap panel under it
                 {{.85f,12,54,460,424},{.6f,476,54,324,426}}};
-            case ClusterPicker.MANUAL:return new float[][][]{   // 람다: the rpm Λ with the middle column, the speed Λ under it
+            case ClusterPicker.MANUAL:if(sub==1)return new float[][][]{{{.9f,205,70,390,402},{1,16,84,184,386,598,96,190,372}}};   // 람다 원형: the dial, then the gear column · lamps beside speed · last shift
+                if(sub==2)return new float[][][]{{{1,20,62,760,172},{1,20,236,436,216},{.6f,480,220,300,252}}};   // 람다 막대: the bar with its chips, the gear row · rpm · gear · lamps, speed · last shift
+                return new float[][][]{   // 람다: the rpm Λ with the middle column, the speed Λ under it
                 {{1,30,80,280,400,316,60,164,420},{.55f,476,84,316,396}}};   // the middle column from the G grid's top
             case ClusterPicker.ECO:return new float[][][]{   // 에코: km/L with speed · gear · rpm, the bottles and the trip cost, the last 2 min
                 {{.7f,260,58,270,244},{1,18,56,218,244,548,56,236,244},{1,18,300,766,178}},
