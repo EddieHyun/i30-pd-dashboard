@@ -221,7 +221,7 @@ public final class Report {
         if(record!=null&&!record.isEmpty()){int n=record.indexOf('\n');String[] h=(n<0?record:record.substring(0,n)).split(" · ");
             if(h.length>1)v=h[1].replace("버전 ","");
             java.util.regex.Matcher m=ERR.matcher(record);
-            if(m.find())err=m.group(1);else if(h[0].startsWith(CarCrash.STALL))err=CarCrash.STALL;}
+            if(m.find())err=m.group(1);else if(h[0].startsWith("앱 멈춤"))err="앱 멈춤";}   // CarCrash.STALL: the installer builds Report without CarCrash
         return mask("["+kind+"] "+v+(err.isEmpty()?"":" "+err));
     }
     /** The body: the note, then the report (already masked: text()) in a code block. */
