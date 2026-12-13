@@ -693,6 +693,40 @@ public final class TabsPreview {
          Theme.mode(1);BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
          new PitRenderer().draw(c,800,480,false,model,now,0,false,null);new LambdaCluster().frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_MT,now,null);
          ImageIO.write(img,"png",new File(out,"9p_manual_sport_color.png"));Theme.mode(-1);}
+        {   // 람다 모습 (owner 12-13): each look × 6MT before the blip (clutch, brake) · on the 3rd's target · cruising after a
+            // heel-and-toe 4>3 · a 7DCT braking in 4th with learned ratios; the match in the red and emerald themes; v_lambda_*
+         float m3=RevMatch.rpmIn(VehicleProfile.PETROL_MT,null,62,3);
+         float[][] sc={{4,62,2300,1,30,0},{4,62,Math.round(m3/10)*10+40,1,30,20},{3,60,2800,0,0,25},{4,90,90*14.6f,0,18,0}};
+         String[] scn={"a_mt_before","b_mt_match","c_mt_last","d_dct"};
+         DriveStats dct=new DriveStats();float[] perKmh={0,49.5f,29.4f,19.4f,14.6f,11.6f,9.5f,8.0f};
+         for(int gg=1;gg<=7;gg++){dct.ratios.update(0,gg,perKmh[gg]*150,150,false);dct.ratios.update(2000,gg,perKmh[gg]*150,150,false);}
+         {long t=10_000;for(int i=0;i<10;i++,t+=20)dct.coach.updateAuto(t,90*11.6f,90,5,0,dct.ratios);for(int i=0;i<12;i++,t+=20)dct.coach.updateAuto(t,1250+i*5,90,4,i<6?-0.25f:-0.1f,dct.ratios);for(int i=0;i<30;i++,t+=20)dct.coach.updateAuto(t,1314,90,4,-0.1f,dct.ratios);}
+         String[] thm={"","","red","emerald"};
+         for(int st=0;st<LambdaCluster.COUNT;st++)for(int i=0;i<sc.length+2;i++){float[] r=sc[i<sc.length?i:1];String th=i<sc.length?"":thm[i-sc.length+2];
+             String thWas=Theme.chosen().id;if(!th.isEmpty())Theme.select(th);LambdaCluster.style=st;
+             Telemetry.Sample[] q=model.snapshot(now);boolean dctScene=i==3;
+             q[8]=new Telemetry.Sample(r[0],true,false,true,false,0);q[7]=new Telemetry.Sample(r[1],true,false,true,false,0);q[0]=new Telemetry.Sample(r[2],true,false,true,false,0);
+             q[Telemetry.CLUTCH]=new Telemetry.Sample(r[3],true,false,true,false,0);q[10]=new Telemetry.Sample(r[4],true,false,true,false,0);q[9]=new Telemetry.Sample(r[5],true,false,true,false,0);
+             q[Telemetry.BRAKE_SWITCH]=new Telemetry.Sample(r[4]>5?1:0,true,false,true,false,0);q[Telemetry.SHIFT_HINT]=new Telemetry.Sample(0,true,false,true,false,0);
+             if(dctScene){q[Telemetry.CLUTCH_ODD]=new Telemetry.Sample(112,true,false,true,false,0);q[Telemetry.CLUTCH_EVEN]=new Telemetry.Sample(156,true,false,true,false,0);}
+             DriveStats dst=dctScene?dct:new DriveStats();if(!dctScene){dst.coach.count=11;dst.coach.last=new ShiftCoach.Shift(4,3,true,40,0.42f,0.08f);}
+             BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
+             new PitRenderer().draw(c,800,480,false,model,now,0,false,null);LambdaCluster k=new LambdaCluster();
+             k.frame(c,q,model,dst,dctScene?VehicleProfile.PETROL_DCT:VehicleProfile.PETROL_MT,now,null);
+             ImageIO.write(img,"png",new File(out,"v_lambda_s"+st+"_"+(i<sc.length?scn[i]:"t_"+th)+".png"));Theme.select(thWas);
+             if(i==0){   // the touch rule: on the figure the targets switch, elsewhere a step by half (and back)
+                 float[][] fig={{172,280},{400,290},{400,140}};boolean dWas=LambdaCluster.downAlways;
+                 if(!k.control(fig[st][0],fig[st][1])||!k.tap(fig[st][0],fig[st][1])||LambdaCluster.downAlways==dWas||LambdaCluster.style!=st)throw new AssertionError("lambda figure tap, look "+st);
+                 LambdaCluster.downAlways=dWas;
+                 if(k.control(780,470)||!k.tap(780,470)||LambdaCluster.style!=(st+1)%LambdaCluster.COUNT)throw new AssertionError("lambda right tap, look "+st);
+                 LambdaCluster.style=st;if(k.control(10,470)||!k.tap(10,470)||LambdaCluster.style!=(st+LambdaCluster.COUNT-1)%LambdaCluster.COUNT)throw new AssertionError("lambda left tap, look "+st);
+                 LambdaCluster.style=st;}}
+         {LambdaCluster.style=1;Telemetry.Sample[] q=model.snapshot(now);   // the banner after a step
+          BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
+          new PitRenderer().draw(c,800,480,false,model,now,0,false,null);LambdaCluster k=new LambdaCluster();k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_MT,now,null);
+          k.lookStep(1);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_MT,now+100,null);ImageIO.write(img,"png",new File(out,"v_lambda_banner.png"));}
+         LambdaCluster.style=0;
+        }
         {   // 에코: a scripted 3-minute trip fed through the trip counter, then frames in each state and view
          java.io.File rr=new java.io.File(System.getProperty("preview.root"),"apps/dashboard/res/raw");
          EcoCluster.CAR=android.graphics.Bitmap.of(ImageIO.read(new File(rr,"eco_car_rear.png")));EcoCluster.PAINT=android.graphics.Bitmap.of(ImageIO.read(new File(rr,"eco_car_paint.png")));
