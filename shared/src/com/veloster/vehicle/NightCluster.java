@@ -1,44 +1,92 @@
 package com.veloster.vehicle;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import java.util.Calendar;
 import java.util.Locale;
 
-/** Night minimal: one dim speed number, a thin rpm line, the gear; warnings light their slot only while on. */
+/** Night minimal: one dim speed number, a thin rpm line, the gear; warnings light their slot only while on. Four looks
+ *  (owner 12-13, a tap on a half steps them): 0 기본, 1 속도만 (the speed alone), 2 RPM 선 (a hairline rpm line, gear and
+ *  speed small and dim), 3 아주 어둡게 (기본 with every colour, numbers too, at DARK). Every look keeps the warning slot, the
+ *  engine lamp and the turn arrows at full strength. Looks 1-3 keep their still parts in a face bitmap. */
 final class NightCluster extends ClusterKit {
     /** 모습 (owner 12-13): the look on show, kept as its setting (PitRenderer.lookKey); 0 = the original. */
-    static final String[] NAMES={"기본"};static final int COUNT=NAMES.length;static int style;
+    static final String[] NAMES={"기본","속도만","RPM 선","아주 어둡게"};static final int COUNT=NAMES.length;static int style;
     static int validStyle(int s){return s>=0&&s<COUNT?s:0;}
     private final PowerBand.Strip strip=new PowerBand.Strip();   // RPM 바에 토크 농담
     private static final int SP=0xffa9b6be,DIM=0xff3a4248,ACC=0xffa4d9ef;   // accent is the N palette accent so the theme remaps it
+    private static final int SP1=0xff8c979e,CAP=0xff4b565e,GEAR2=0xff35505c,SPD2=0xff4b565e,TRACK2=0xff15191c;   // looks 1 and 2
+    private static final float DARK=0.42f;   // 아주 어둡게: every colour of 기본 at this share
     { themed=true; }   // the minimal night layout follows the theme's accent
+    private Bitmap face;private String faceKey="";private long bannerUntil;private float dimK=1;
+
+    @Override boolean tap(float x,float y){return lookStep(x<400?-1:1);}
+    @Override boolean lookStep(int dir){style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}
+    @Override protected int col(int c){int m=super.col(c);if(dimK>=1)return m;
+        return (m&0xff000000)|Math.round(((m>>16)&255)*dimK)<<16|Math.round(((m>>8)&255)*dimK)<<8|Math.round((m&255)*dimK);}
+    @Override void trim(){super.trim();face=recycle(face);faceKey="";}
 
     @Override protected void draw(Canvas c){
-        float v=v(7),rpm=v(0),cool=v(2);
-        fill(c,0,52,800,480,0xff000000);
-        Calendar k=wallClock();
-        {int h=k.get(Calendar.HOUR_OF_DAY);String m=HeaderClock.mark(h,clock12);   // the 12-hour setting, the screen whose clock is its point
-         bold(c,HeaderClock.digits(h,k.get(Calendar.MINUTE),clock12)+(m.isEmpty()?"":" "+m),24,88,20,DIM,Paint.Align.LEFT);}
-        bold(c,fmt("%.0f",cool)+"°C",776,88,20,0xff2c3338,Paint.Align.RIGHT);
+        style=validStyle(style);themeLook();
+        float cool=v(2);
+        if(style==0){fill(c,0,52,800,480,0xff000000);caps(c);main(c);}
+        else{
+            String key=style+"/"+thAcc+"/"+ownPal+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+prof.maxRpm+"/"+prof.redline;
+            if(face==null||!key.equals(faceKey)){face=recycle(face);face=bitmap(800,428);Canvas f=new Canvas(face);f.translate(0,-52);
+                fill(f,0,52,800,480,0xff000000);dimK=style==3?DARK:1;still(f);dimK=1;faceKey=key;}
+            c.drawBitmap(face,0,52,null);
+            if(style==1)speed(c);else if(style==2)line(c);else{dimK=DARK;main(c);dimK=1;}
+        }
         if(v(Telemetry.MIL)>0)MilLamp.draw(c,686,81,18,MilLamp.AMBER);   // engine warning lamp: a small amber glyph by the temperature, nothing when off
-        text(c,fmt("%.0f",v),400,354,236,SP,Paint.Align.CENTER,Typeface.DEFAULT);
-        bold(c,"km/h",400,386,18,0xff4b565e,Paint.Align.CENTER);
-        bold(c,gear(),632,184,64,ACC,Paint.Align.CENTER);bold(c,"GEAR",632,206,13,0xff2f3a44,Paint.Align.CENTER);
-        float x0=120,x1=680,y=424,f=Float.isNaN(rpm)?0:clamp(rpm/prof.maxRpm,0,1);
-        PowerCurve.Shade sh=PowerBand.active(prof.redline);boolean warm=!Float.isNaN(rpm)&&rpm>prof.redline-1000;
-        if(sh!=null&&!warm)strip.draw(c,sh,x0,y,x1,y+3,prof.maxRpm,rpm,Float.MAX_VALUE,col(ACC),col(0xff0d1114),0,0);   // RPM 바에 토크 농담
-        else{fill(c,x0,y,x1,y+3,0xff0d1114);fill(c,x0,y,x0+(x1-x0)*f,y+3,warm?0xffa8742a:ACC);}
-        float rx=x0+(x1-x0)*prof.redline/prof.maxRpm;fill(c,rx,y-6,rx+2,y+9,0xff4a1d1a);
-        ColdRpm.hbar(c,x0,y,x1,y+3,prof.maxRpm,5);   // 냉간 한계
-        bold(c,fmt("%,.0f",RpmText.step(rpm)),x1,y-10,15,0xff3b464e,Paint.Align.RIGHT);
-        {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,x0,y-10,12,0xff3b464e,Paint.Align.LEFT,Typeface.DEFAULT);}
         arrow(c,48,1,v(Telemetry.TURN_LEFT)>0&&blink(now,800));arrow(c,752,-1,v(Telemetry.TURN_RIGHT)>0&&blink(now,800));
         // warning slot: dark unless something needs attention
         String warn=warning(cool);
         if(warn==null)fill(c,250,448,550,472,0xff07090a);
         else{fill(c,250,448,550,472,danger());bold(c,warn,400,466,15,0xff000000,Paint.Align.CENTER);}
+        lookDots(c,style,COUNT,438);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);
+    }
+    /** A look's still parts (its face, dimK set). */
+    private void still(Canvas c){
+        if(style==1)bold(c,"km/h",400,386,18,th(CAP,ACC),Paint.Align.CENTER);
+        else if(style==2)bold(c,"km/h",690,328,12,th(0xff2c3338,ACC),Paint.Align.RIGHT);
+        else caps(c);
+    }
+    /** 기본's captions. */
+    private void caps(Canvas c){bold(c,"km/h",400,386,18,0xff4b565e,Paint.Align.CENTER);bold(c,"GEAR",632,206,13,0xff2f3a44,Paint.Align.CENTER);}
+    /** 기본 (and 아주 어둡게, dimmed): what moves. */
+    private void main(Canvas c){
+        float v=v(7),rpm=v(0),cool=v(2);
+        Calendar k=wallClock();
+        {int h=k.get(Calendar.HOUR_OF_DAY);String m=HeaderClock.mark(h,clock12);   // the 12-hour setting, the screen whose clock is its point
+         bold(c,HeaderClock.digits(h,k.get(Calendar.MINUTE),clock12)+(m.isEmpty()?"":" "+m),24,88,20,DIM,Paint.Align.LEFT);}
+        bold(c,fmt("%.0f",cool)+"°C",776,88,20,0xff2c3338,Paint.Align.RIGHT);
+        text(c,fmt("%.0f",v),400,354,236,SP,Paint.Align.CENTER,Typeface.DEFAULT);
+        bold(c,gear(),632,184,64,ACC,Paint.Align.CENTER);
+        float x0=120,x1=680,y=424;
+        rpmLine(c,x0,x1,y,3,rpm,ACC,0xff0d1114);
+        float rx=x0+(x1-x0)*prof.redline/prof.maxRpm;fill(c,rx,y-6,rx+2,y+9,0xff4a1d1a);
+        bold(c,fmt("%,.0f",RpmText.step(rpm)),x1,y-10,15,0xff3b464e,Paint.Align.RIGHT);
+        {String ln=PowerBand.barsNote(prof.redline);if(ln!=null)text(c,ln,x0,y-10,12,0xff3b464e,Paint.Align.LEFT,Typeface.DEFAULT);}
+    }
+    /** The rpm line x0..x1 at y, h thick: the torque shading when learnt, else the lit share (amber near the redline); the cold limit over it. */
+    private void rpmLine(Canvas c,float x0,float x1,float y,float h,float rpm,int lit,int track){
+        float f=Float.isNaN(rpm)?0:clamp(rpm/prof.maxRpm,0,1);
+        PowerCurve.Shade sh=PowerBand.active(prof.redline);boolean warm=!Float.isNaN(rpm)&&rpm>prof.redline-1000;
+        if(sh!=null&&!warm)strip.draw(c,sh,x0,y,x1,y+h,prof.maxRpm,rpm,Float.MAX_VALUE,col(lit),col(track),0,0);   // RPM 바에 토크 농담
+        else{fill(c,x0,y,x1,y+h,track);fill(c,x0,y,x0+(x1-x0)*f,y+h,warm?0xffa8742a:lit);}
+        ColdRpm.hbar(c,x0,y,x1,y+h,prof.maxRpm,5);   // 냉간 한계
+    }
+    /** 속도만: the speed, large and dim. */
+    private void speed(Canvas c){text(c,fmt("%.0f",v(7)),400,340,260,SP1,Paint.Align.CENTER,Typeface.DEFAULT);}
+    /** RPM 선: a hairline across the middle (lit part, the redline tick in the face over it), gear and speed small over its ends. */
+    private void line(Canvas c){
+        float x0=110,x1=690,y=300,rpm=v(0);
+        rpmLine(c,x0,x1,y,2,rpm,ACC,TRACK2);
+        float rx=x0+(x1-x0)*prof.redline/prof.maxRpm;fill(c,rx,y-6,rx+2,y+8,0xff4a1d1a);
+        bold(c,gear(),x0,y-18,34,th(GEAR2,ACC),Paint.Align.LEFT);
+        bold(c,fmt("%.0f",v(7)),x1,y-18,34,SPD2,Paint.Align.RIGHT);
     }
     private String warning(float cool){
         if(v(Telemetry.DOOR_DRIVER)>0||v(Telemetry.DOOR_PASSENGER)>0)return t("문 열림");

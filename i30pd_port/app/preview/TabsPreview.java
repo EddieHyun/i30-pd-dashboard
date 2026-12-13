@@ -162,6 +162,12 @@ public final class TabsPreview {
             "9i_cluster_gcircle","9j_cluster_night","9k_cluster_drag","9l_cluster_engine","9m_cluster_cassette","9n_cluster_warp","9o_cluster_circuit"};
         for(int i=0;i<layouts.length;i++){rec.setPage(PitRenderer.PAGE_CLASSIC+i);save(out,layouts[i],rec,model,now,false,false);}
         rec.clock12=true;rec.setPage(PitRenderer.PAGE_CLASSIC+9);save(out,"9j_cluster_night_12h",rec,model,now,false,false);rec.clock12=false;
+        {   // 야간 모습 (owner 12-13): each look in N, red, emerald, then with a door open (the warning slot lit)
+         String thWas=Theme.chosen().id;rec.setPage(PitRenderer.PAGE_CLASSIC+9);
+         for(int st=0;st<NightCluster.COUNT;st++){NightCluster.style=st;
+             for(String th:new String[]{"n","red","emerald"}){Theme.select(th);save(out,"v_night_s"+st+"_"+th,rec,model,now,false,false);}
+             Theme.select("n");model.tm(Telemetry.DOOR_DRIVER,1,true,now);save(out,"v_night_s"+st+"_warn",rec,model,now,false,false);model.tm(Telemetry.DOOR_DRIVER,0,true,now);}
+         NightCluster.style=0;Theme.select(thWas);}
         com.veloster.i18n.UiText.configure("en","en");   // 12-12 small labels in English: F1's empty music cell, 출력·토크's Gear, G circle, engine
         save(out,"2_f1_en",new PitRenderer(),model,now,true,false);
         {PitRenderer pw=new PitRenderer();pw.setSymmetric(true);pw.setPage(ClusterPicker.POWER-ClusterPicker.F1);save(out,"9w_power_en",pw,model,now,false,false);}

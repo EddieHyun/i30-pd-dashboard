@@ -259,6 +259,7 @@ public final class UiText {
         EN.put("RPM 막대","RPM bar");
         EN.put("RPM 바 토크 음영","RPM bar torque shading");
         EN.put("RPM 바에 토크 농담","Torque shading on RPM bars");
+        EN.put("RPM 선","RPM line");
         EN.put("RPM 숫자 단위","RPM number step");
         EN.put("RPM 숫자만 · 바늘·막대는 그대로","RPM numbers only · needles and bars as they are");
         EN.put("SHIFT 경고 · 빨간 구간","SHIFT warning · red zone");
@@ -1489,6 +1490,7 @@ public final class UiText {
         EN.put("속도계가 실제보다 %.1f %% 높게 나옴","The speedometer reads %.1f %% high");
         EN.put("속도계가 실제와 같음","The speedometer reads true");
         EN.put("속도를 줄이는 중이에요","Slowing down");
+        EN.put("속도만","Speed only");
         EN.put("손글씨","handwriting");
         EN.put("손을 떼면 적용 · 끌면 취소","Applies on release · drag off to cancel");
         EN.put("쇼","Show");
@@ -1629,6 +1631,7 @@ public final class UiText {
         EN.put("아래 띠","Bottom strip");
         EN.put("아이스","Ice");
         EN.put("아이언 그레이","Iron Grey");
+        EN.put("아주 어둡게","Extra dark");
         EN.put("아주 크게","Extra large");
         EN.put("아직 잡힌 값 없음","Not caught yet");
         EN.put("아케이드","Arcade");
