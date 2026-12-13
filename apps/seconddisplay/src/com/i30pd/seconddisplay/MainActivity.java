@@ -1351,7 +1351,7 @@ public final class MainActivity extends Activity {
     boolean driving(){return Update.driving(liveAt,liveKmh,SystemClock.uptimeMillis());}
     /** The connected car's speed and when its last state line came (uptime), set by handle() from the car's lines only. */
     volatile double liveKmh=Double.NaN;volatile long liveAt;
-    boolean online(){try{android.net.NetworkInfo n=((android.net.ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();return n!=null&&n.isConnected();}catch(RuntimeException e){return true;}}
+    boolean online(){return ReportUi.online(this);}
     /** 오프라인 · 마지막 확인 MM-dd HH:mm (t: the last check, 0 none). */
     static String offlineSince(long t){return "오프라인"+(t>0?" · 마지막 확인 "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t)):"");}
     /** One small GET of phone.json: at the start and once a day with 자동 확인 on and a network up, failures quiet; 지금 확인

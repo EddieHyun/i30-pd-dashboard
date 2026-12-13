@@ -111,6 +111,22 @@ public final class ReportTest {
         for(int i=0;i<14;i++)Report.keep(q,"a="+i,1000+i);
         check(Report.waiting(q)==10,"ten kept at most: "+Report.waiting(q));
         srv2.stop(0);
+        // ---- GitHub 이슈: title, the filled-in page, cut within URL_MAX ----
+        String car="앱 꺼짐 2026-12-11 14:00:00 · 1.34.1 · main\njava.lang.NullPointerException\n  at a.B.c(B.java:1)\n";
+        check(Report.issueTitle("차 오류","?",car).equals("[차 오류] 1.34.1 NullPointerException"),"car title: "+Report.issueTitle("차 오류","?",car));
+        check(Report.issueTitle("폰 오류","?",crashes).equals("[폰 오류] 0.16 (16) SecurityException"),"phone title: "+Report.issueTitle("폰 오류","?",crashes));
+        check(Report.issueTitle("차 오류","?","앱 멈춤 2026-12-11 14:00:00 · 1.34.1 · main\n  at x\n").equals("[차 오류] 1.34.1 앱 멈춤"),"stall title");
+        check(Report.issueTitle("문제 신고","1.18 (35)",null).equals("[문제 신고] 1.18 (35)"),"no record");
+        String small=Report.issueUrl("[차 오류] 1.34.1 X","전화 010-1234-5678","앱: i30 보조화면\na+b & c=d #1\n");
+        check(small.startsWith(Report.ISSUES+"?labels=bug&title=%5B%EC%B0%A8%20")&&!small.contains("+")&&!Report.cut(small),"small: "+small);
+        String back=URLDecoder.decode(small.substring(small.indexOf("&body=")+6),"UTF-8");
+        check(back.equals("설명: 전화 <전화번호>\n\n```\n앱: i30 보조화면\na+b & c=d #1\n```\n"),"body round trip: "+back);
+        String iu=Report.issueUrl("[폰 오류] 1.18 X",null,"앱: i30 보조화면\n"+log);
+        check(iu.length()<=Report.URL_MAX&&iu.length()>Report.URL_MAX-200&&Report.cut(iu),"cut within URL_MAX: "+iu.length());
+        String bb=URLDecoder.decode(iu.substring(iu.indexOf("&body=")+6),"UTF-8");
+        check(bb.startsWith("```\n앱: i30 보조화면\nline 0 ")&&bb.endsWith("가나다라마바사\n…\n```\n"+Report.CUT+"\n"),"head kept, cut at a line end: "+bb.substring(bb.length()-80));
+        String emoji=Report.issueUrl("t",null,new String(new char[3000]).replace("\0","😀"));   // one line of pairs: not split
+        URLDecoder.decode(emoji.substring(emoji.indexOf("&body=")+6),"UTF-8");check(emoji.length()<=Report.URL_MAX&&!emoji.contains("%3F"),"surrogate pair kept whole");
         System.out.println("ReportTest OK");
     }
 }

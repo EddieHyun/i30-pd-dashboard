@@ -234,6 +234,7 @@ public final class UiText {
         EN.put("GPS 없음","no GPS");
         EN.put("GPS로 속도계 오차 재는 중 · %d %%","Measuring the speedometer against GPS · %d %%");
         EN.put("GR86 삐삐삐","GR86 beep-beep-beep");
+        EN.put("GitHub 이슈로도 올리기 · 공개 · 계정 필요","Also post as a GitHub issue · public · account needed");
         EN.put("HUD 모드","HUD mode");
         EN.put("HUD 모드 끔","HUD mode off");
         EN.put("HUD 주행","HUD Drive");
@@ -1250,6 +1251,7 @@ public final class UiText {
         EN.put("분 전"," min ago");
         EN.put("불러오는 중…","Loading…");
         EN.put("불투명","Opaque");
+        EN.put("브라우저 없음","No browser");
         EN.put("브레이크","Brake");
         EN.put("브레이크 (누르고 있기)","Brake (hold)");
         EN.put("브레이크 디스크 과열","Brake disc overheated");
@@ -1676,6 +1678,7 @@ public final class UiText {
         EN.put("앞 왼쪽 휠","Front-left wheel");
         EN.put("앞길 지도","Road map");
         EN.put("앞바퀴","Front wheels");
+        EN.put("앞부분만 · 전체는 클립보드에 복사됨","Start only · full text copied to clipboard");
         EN.put("앞오","FR");
         EN.put("앞왼","FL");
         EN.put("앞으로 이동 (←)","Move forward (←)");
@@ -2095,6 +2098,7 @@ public final class UiText {
         EN.put("인젝터 전원 그룹 B 회로 이상","Injector supply group B circuit");
         EN.put("인젝터 회로 이상","Injector circuit");
         EN.put("인천","Incheon");
+        EN.put("인터넷 없음","No internet");
         EN.put("인터넷 연결 시 전송","sent when online");
         EN.put("인텐스 블루","Intense Blue");
         EN.put("인텐스 카퍼","Intense Copper");

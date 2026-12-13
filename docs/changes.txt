@@ -378,6 +378,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.19] 2026-12-14
+문제 신고: GitHub 이슈로도 올리기 (공개 · 계정 필요) | Report: also as a GitHub issue (public, account needed)
+길면 앞부분만 · 전체는 클립보드 | Long reports: start only, full text on the clipboard
+
 [phone 1.18] 2026-12-13
 클래식 스포츠 · 신스웨이브 새벽 모습 뺌 | Classic Sport and synthwave Dawn looks removed
 택시 화면은 기본 모습 하나로 | Taxi screen back to one look

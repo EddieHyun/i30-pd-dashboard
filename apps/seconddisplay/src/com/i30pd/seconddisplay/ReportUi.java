@@ -100,6 +100,8 @@ final class ReportUi {
         final CheckBox phonePick=crashes.isEmpty()?null:check(a,box,"폰 오류 기록 · "+Report.crashes(dir(a),version(a)).length,dp);
         final CheckBox logPick=check(a,box,"폰 앱 기록",dp);
         final TextView after=new TextView(a);after.setText("보낸 뒤 기록 삭제");after.setTextSize(12);after.setPadding(0,(int)(6*dp),0,0);box.addView(after);
+        final TextView gh=new TextView(a);gh.setText("GitHub 이슈로도 올리기 · 공개 · 계정 필요");gh.setTextSize(12);gh.setPadding(0,(int)(10*dp),0,(int)(4*dp));   // owner 12-14: small, below; the form stays the one button
+        gh.setPaintFlags(gh.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);box.addView(gh);
         final TextView pre=new TextView(a);pre.setTextSize(11);pre.setTypeface(android.graphics.Typeface.MONOSPACE);pre.setPadding(0,(int)(12*dp),0,0);box.addView(pre);
         final String[] text=new String[1];
         final Runnable compose=new Runnable(){public void run(){
@@ -113,6 +115,12 @@ final class ReportUi {
         if(Report.formReady())s.setNeutralButton("다른 방법",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){share(a,note.getText().toString().trim(),text[0]);}});   // the share sheet cannot tell it went: nothing deleted
         Dialog d=s.show();
         compose.run();pre.setTextColor(Sheet.col(Sheet.MUTED));after.setTextColor(Sheet.col(Sheet.MUTED));   // after show: Sheet puts a dialog's texts through the translation, the record goes as it is
+        gh.setTextColor(Sheet.col(online(a)?Sheet.BLUE:Sheet.MUTED));if(!online(a))gh.setAlpha(0.5f);   // no network: dimmed, a tap says so
+        gh.setOnClickListener(new android.view.View.OnClickListener(){public void onClick(android.view.View v){
+            String k="문제 신고",r=null;
+            for(int i=car.length-1;i>=0&&r==null;i--)if(carPick[i].isChecked()){k="차 오류";r=carText[i];}   // the newest car record picked, else the phone's
+            if(r==null&&phonePick!=null&&phonePick.isChecked()){k="폰 오류";r=crashes;}
+            issue(a,Report.issueTitle(k,APP+" "+version(a),r),note.getText().toString().trim(),text[0]);}});
         if(closed!=null)d.setOnDismissListener(new DialogInterface.OnDismissListener(){public void onDismiss(DialogInterface x){closed.run();}});
     }
     private static CheckBox check(Activity a,LinearLayout box,String name,float dp){
@@ -132,6 +140,17 @@ final class ReportUi {
             if(ok){clear.run();if(a instanceof MainActivity)a.runOnUiThread(new Runnable(){public void run(){((MainActivity)a).reportCleared();}});}
             toast(c,ok?"전송됨 · 기록 삭제":"저장됨 · 나중에 전송");}}.start();
     }
+    /** GitHub 이슈로도 올리기: the new-issue page filled in (Report.issueUrl), in the browser; the user posts it from their own
+     *  account. Too long for the address: the head goes, the whole body to the clipboard. Nothing is deleted: the app cannot
+     *  tell it was posted (the records go with 보내기 only, owner 12-14). */
+    static void issue(Activity a,String title,String note,String text){
+        if(!online(a)){toast(a,"인터넷 없음");return;}
+        String u=Report.issueUrl(title,note,text);
+        if(Report.cut(u)){((android.content.ClipboardManager)a.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("i30 report",Report.issueBody(note,text)));
+            toast(a,Report.CUT);}
+        try{a.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u)));}catch(RuntimeException e){toast(a,"브라우저 없음");}
+    }
+    static boolean online(Context c){try{android.net.NetworkInfo n=((android.net.ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();return n!=null&&n.isConnected();}catch(RuntimeException e){return true;}}
     /** The share sheet with the report as one text file (files/export, ShareProvider): the user picks the app and the person. */
     static void share(Activity a,String note,String text){
         try{File d=new File(a.getExternalFilesDir(null),"export");d.mkdirs();File f=new File(d,"i30pd_phone_report.txt");   // one file, written over each time
