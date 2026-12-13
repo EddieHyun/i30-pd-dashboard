@@ -632,6 +632,7 @@ public final class UiText {
         EN.put("끊김","Disconnected");
         EN.put("끌기","Drag");
         EN.put("끌기: 순서 · ✓: 켬 · 끔 · 누르기: 메뉴","Drag: order · ✓: on/off · Tap: menu");
+        EN.put("끌어서 순서","Drag to reorder");
         EN.put("끔","Off");
         EN.put("끔 · i30 PD · N · 켜면 시계는 오른쪽 버튼 앞으로","Off · i30 PD · N · when on, the clock moves before the right-hand buttons");
         EN.put("끝","End");
@@ -2123,6 +2124,7 @@ public final class UiText {
         EN.put("자동 확인","confirmed automatically");
         EN.put("자동: 와이퍼·외기온·낮 전조등","Auto: wipers, outside temp, daytime lamps");
         EN.put("자료 모으는 중","Collecting data");
+        EN.put("자리 없음","No room");
         EN.put("자체 삭제 불가 · PC 설치기나 휴대폰 설치 앱의 [삭제]로","Cannot remove itself here · use [Remove] in the PC or phone installer");
         EN.put("작게","Small");
         EN.put("작동","Active");
@@ -2296,6 +2298,10 @@ public final class UiText {
         EN.put("제조","Made");
         EN.put("제주","Jeju");
         EN.put("제한속도 · 카메라","Limits · cameras");
+        EN.put("조망 모양","Overview style");
+        EN.put("조망 배치","Overview layout");
+        EN.put("조망 편집","Edit overview");
+        EN.put("조망 항목","Overview items");
         EN.put("조수석","Passenger");
         EN.put("조수석 문","Passenger door");
         EN.put("조수석용 G·기록","G and records for the passenger");
@@ -2948,6 +2954,7 @@ public final class UiText {
         EN.put("핫스팟 설정 읽기 실패 · 백업 못 해 바꾼 것 없음","Hotspot settings unreadable · no backup, nothing changed");
         EN.put("핫스팟 요청 실패·시간 초과 · 원상복구 필요","Hotspot request failed or timed out · restore needed");
         EN.put("핫스팟 이미 켜짐 · 바꾼 것 없음","Hotspot already on · nothing changed");
+        EN.put("항목","Items");
         EN.put("항상","Always");
         EN.put("항상 (플로팅에서도)","Always (floating too)");
         EN.put("항상 = 플로팅 창에서도","Always = in the floating window too");

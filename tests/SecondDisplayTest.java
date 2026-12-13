@@ -254,7 +254,7 @@ public final class SecondDisplayTest {
           for(int s=0;s<com.veloster.vehicle.ClusterPicker.COUNT;s++){Pages.Page pg=new Pages.Page();pg.type=Pages.DASH;pg.screen=s;
             for(int sub=0;sub<8;sub++){if(!Pages.designed(pg,1080,1794,sub))continue;d++;
               check(!Pages.designed(pg,2274,1080,sub),s+": landscape keeps its own placement");
-              for(float[] wh:phones){List<float[]> ps=Pages.cutOwn(Pages.fit(pg,wh[0],wh[1],sub),wh[0],wh[1]);String at=s+"/"+sub+" "+(int)wh[0]+"x"+(int)wh[1];
+              for(float[] wh:phones){List<float[]> ps=Pages.placeOwn(pg,wh[0],wh[1],sub);String at=s+"/"+sub+" "+(int)wh[0]+"x"+(int)wh[1];
                 float l=1e9f,r=-1,t=1e9f,bt=-1,first=0,firstH=0;
                 for(int i=0;i<ps.size();i++){float[] o=ps.get(i);
                   if(o[8]>0&&o[0]<0)check(Pages.cardSig(o)<com.veloster.vehicle.Telemetry.LABELS.length&&(o[1]<0?Pages.cardSig2(o)<com.veloster.vehicle.Telemetry.LABELS.length&&Math.abs(o[2]/o[3]-Pages.CARD_PW/(2*Pages.CARD_PH))<1e-3:o[2]==Pages.CARD_PW&&o[3]==Pages.CARD_PH),at+": a whole value card (or two, a stack) "+java.util.Arrays.toString(o));

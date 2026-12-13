@@ -37,7 +37,7 @@
 
 <table>
 <tr>
-<td width="50%"><img src="i30pd_port/app/screens/1_overview.png" alt="전체 조망"><br><b>전체 조망</b> [원작] — 값 19칸, 칸을 누르면 숫자·막대·원호</td>
+<td width="50%"><img src="i30pd_port/app/screens/1_overview.png" alt="전체 조망"><br><b>전체 조망</b> [원작] — 값 19칸, 칸을 누르면 숫자·막대·원호, 길게 눌러 순서·크기·켜고 끄기</td>
 <td width="50%"><img src="i30pd_port/app/screens/2_f1.png" alt="F1"><br><b>F1</b> [원작] — 큰 단수, 변속 LED, 페달·브레이크</td>
 </tr>
 <tr>

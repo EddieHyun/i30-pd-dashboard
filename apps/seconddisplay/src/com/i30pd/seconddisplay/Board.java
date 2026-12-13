@@ -92,10 +92,62 @@ final class Board extends View {
                     return;}
                 DriveLog.Trip t=reportRow(e.getX(),e.getY());if(t!=null){Board.this.a.deleteTrip(t);return;}
                 int card=cardAt(e.getX(),e.getY());if(card>=0){Board.this.a.cardDialog(Board.this.a.current(),card,cardSig[card],cardLook[card]);return;}   // 게이지 · 그래프: hold a card to change it, as on the dashboard
+                if(ovPage()){float[] m=carAt(e.getX(),e.getY());int s=m==null?-1:Board.this.a.cfg.overview.hit(m[0],m[1]);if(s>=0){ovStart(s,e.getX(),e.getY());return;}}   // 전체 조망: hold a card to edit, as on the dashboard
                 Board.this.a.menu();}
         });
     }
     boolean portrait(){return a.portrait;}
+    // ---- 전체 조망 편집 (owner 12-13): as on the car. The car's veil and chips (PitRenderer.ovEdit) come with the pieces in
+    // either shape; the bar at the foot (항목 · 기본값 · 완료) is the phone's. A drag, a chip, 기본값 or the list is sent to the car
+    // as one setting (OverviewLayout.KEY, lookSet), so the car and the phone show one layout. ----
+    boolean ovEdit;private int ovSig=-1,ovOver=-1;private boolean ovMoved,ovFresh;private float ovX,ovY;private final RectF ovR=new RectF();
+    private boolean ovPage(){Pages.Page pg=a.current();return pg.type==Pages.DASH&&pg.screen==0;}
+    private static final float OV_BAR=60;   // dp
+    private int ovBarAt(float x,float y){return y<getHeight()-OV_BAR*dp?0:1+Math.min(2,(int)(x*3/Math.max(1,getWidth())));}
+    private void ovStart(int s,float x,float y){ovEdit=true;ovSig=s;ovOver=s;ovMoved=false;ovFresh=true;ovX=x;ovY=y;recDirty=true;invalidate();}
+    void ovStop(){if(!ovEdit)return;ovEdit=false;ovSig=-1;PitRenderer r=renderers.get(0);if(r!=null){r.ovEdit=false;r.ovDrag=-1;}recDirty=true;invalidate();}
+    private void ovChanged(boolean send){recDirty=true;if(send)lookSet(com.veloster.vehicle.OverviewLayout.KEY,a.cfg.overview.save(),"조망 배치");invalidate();}
+    private boolean ovTouch(MotionEvent e){
+        if(!ovPage()||listOpen||hud){ovStop();return false;}
+        com.veloster.vehicle.OverviewLayout o=a.cfg.overview;float x=e.getX(),y=e.getY();float[] m=carAt(x,y);PitRenderer r=renderer(0);
+        switch(e.getActionMasked()){
+            case MotionEvent.ACTION_DOWN:ovX=x;ovY=y;ovMoved=false;ovFresh=false;ovSig=-1;
+                if(ovBarAt(x,y)==0&&m!=null){int s=o.hit(m[0],m[1]);if(s>=0&&o.chip(s,m[0],m[1])==0){ovSig=s;ovOver=s;}}
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if(ovSig>=0&&(ovMoved||Math.hypot(x-ovX,y-ovY)>=10*dp)){ovMoved=true;r.ovDrag=ovSig;int t=m==null?-1:o.hit(m[0],m[1]);
+                    if(t>=0&&t!=ovOver){ovOver=t;if(t!=ovSig){o.move(ovSig,o.index(t));ovChanged(false);}}
+                    invalidate();}
+                return true;
+            case MotionEvent.ACTION_CANCEL:r.ovDrag=-1;if(ovMoved)ovChanged(true);ovSig=-1;ovMoved=false;return true;
+            case MotionEvent.ACTION_UP:break;
+            default:return true;}
+        if(ovMoved){r.ovDrag=-1;ovSig=-1;ovMoved=false;ovChanged(true);return true;}
+        if(ovFresh){ovFresh=false;return true;}   // the hold that opened 편집
+        if(Math.hypot(x-ovX,y-ovY)>=10*dp)return true;
+        int b=ovBarAt(x,y);
+        if(b==1)ovItems();else if(b==2){o.reset();ovChanged(true);}else if(b==3)ovStop();
+        else if(m!=null){int s=o.hit(m[0],m[1]);if(s>=0){int ch=o.chip(s,m[0],m[1]);
+            if(ch==com.veloster.vehicle.OverviewLayout.CHIP_HIDE)o.on(s,false);else if(ch==com.veloster.vehicle.OverviewLayout.CHIP_SIZE)o.size(s,o.nextSize(s));
+            else{o.cycle(s);lookSet("overview_style_"+s,o.style(s),"조망 모양");}
+            ovChanged(true);}}
+        return true;
+    }
+    /** 항목: every card with its state; a tap turns it on or off and the list comes back. */
+    private void ovItems(){
+        final com.veloster.vehicle.OverviewLayout o=a.cfg.overview;String[] it=new String[o.all()];
+        for(int k=0;k<it.length;k++){int s=o.item(k);boolean on=o.on(s);
+            it[k]=(on?"▶ ":"")+com.veloster.vehicle.PhoneText.tr(PitRenderer.overviewName(o,s))+": "+(!on?com.veloster.vehicle.PhoneText.tr("끔"):!o.placed(s)?com.veloster.vehicle.PhoneText.tr("자리 없음"):com.veloster.vehicle.OverviewLayout.SIZE_NAMES[o.size(s)]);}
+        a.dlg("조망 항목").setItems(it,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+            int s=o.item(w);o.on(s,!o.on(s));ovChanged(true);ovItems();}}).setNegativeButton("닫기",null).show();
+    }
+    private void ovBar(Canvas c,int w,int h){
+        float t=h-OV_BAR*dp;p.setColor(T(0xf2000000|(PitRenderer.BG&0xffffff)));c.drawRect(0,t,w,h,p);
+        String[] n={"항목","기본값","완료"};p.setTextAlign(Paint.Align.CENTER);p.setTextSize(17*dp);p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        for(int k=0;k<3;k++){ovR.set(k*w/3f+6*dp,t+8*dp,(k+1)*w/3f-6*dp,h-8*dp);cell(c,ovR,T(k==2?BLUE:LINE),k==2?2:1);
+            p.setColor(T(k==2?BLUE:WHITE));c.drawText(com.veloster.vehicle.PhoneText.tr(n[k]),ovR.centerX(),ovR.centerY()+6*dp,p);}
+        p.setTextAlign(Paint.Align.LEFT);p.setTypeface(android.graphics.Typeface.DEFAULT);
+    }
     /** ☷ 편집's drag: a page held and moved follows the finger, the others make room as it passes (MainActivity.movePage);
      *  saved when it lets go. A touch elsewhere is the detector's (taps, the list's scroll). */
     private int listDrag=-1;private boolean listDragging,railing;private float ldX,ldY,dragX,dragY,rail0;
@@ -155,7 +207,8 @@ final class Board extends View {
     PitRenderer renderer(int s){
         PitRenderer x=renderers.get(s);if(x==null){x=new PitRenderer();renderers.put(s,x);}
         boolean sym=s>ClusterPicker.F1;x.setSymmetric(sym);x.setPage(sym?ClusterPicker.page(s):0);
-        x.clock12=a.cfg.clock12;x.setSpeedCal(a.cfg.speedCal,a.cfg.speedCalRatio,a.cfg.speedCalSamples);x.setOverviewLayout(a.cfg.overview);return x;   // the car's settings (RemoteConfig)
+        x.clock12=a.cfg.clock12;x.setSpeedCal(a.cfg.speedCal,a.cfg.speedCalRatio,a.cfg.speedCalSamples);x.setOverviewLayout(a.cfg.overview);Pages.ov=a.cfg.overview;   // the car's settings (RemoteConfig)
+        x.ovEdit=s==0&&ovEdit&&!shooting;return x;
     }
 
     /** A colour change (the car's 테마 or 모드 색 coming in) fades over 0.5 s like the dashboard's (Crossfade.look). */
@@ -233,7 +286,8 @@ final class Board extends View {
                 if(frameLog)android.util.Log.i("sdthumb","thumb "+thumbWant.type+"/"+thumbWant.screen+" "+(System.nanoTime()-t1)/100000/10f+" ms, kept "+thumbCache.size()+" "+thumbCache.bytes()/1024+" KB");}
             else if(thumbWant==null&&listAt>0){if(frameLog)android.util.Log.i("sdthumb","all shown "+(now-listAt)+" ms");listAt=0;}}   // --ez frame_log true: each preview's time, and the list's from the first made to the last
         chrome(c,w,h,now);
-        if(!listOpen&&!editing&&!shooting)replayBar.draw(c,w,h,dp,now);
+        if(ovEdit&&ovPage()&&!listOpen&&!shooting)ovBar(c,w,h);
+        else if(!listOpen&&!editing&&!shooting)replayBar.draw(c,w,h,dp,now);
     }
 
     // ---- ☷'s previews (owner 2026-12-10): each page drawn once, small, by the same code as on screen (the car's last values,
@@ -349,13 +403,14 @@ final class Board extends View {
     private final android.graphics.Rect src=new android.graphics.Rect();private final android.graphics.RectF dst=new android.graphics.RectF();
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
+        if(ovEdit&&!shooting&&pg.screen==0)h-=Math.round(OV_BAR*dp);   // 조망 편집: every card above the bar, its chips in reach
         if(Pages.cards(pg)){cards(c,pg,w,h,now);return;}
         if(pg.screen==ClusterPicker.CAR3D){cutNow=null;   // 내 차: its own view over this (syncCar); here what shows without it
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
             if((!carOk||hud)&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
         int sub=com.veloster.vehicle.PitRenderer.look(pg.screen);boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
-        java.util.List<float[]> ps=own?Pages.cutOwn(Pages.fit(pg,w,h,sub),w,h):Pages.cut(Pages.fit(pg,w,h,sub),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
+        java.util.List<float[]> ps=own?Pages.placeOwn(pg,w,h,sub):Pages.cut(Pages.fit(pg,w,h,sub),w,h,Pages.SPARE_MIN_DP*dp,Pages.tileSize(Pages.tileLayout(pg.screen)));cutNow=ps;cutTop=bar();float k=0;
         if(!pixelOld&&com.veloster.vehicle.PitRenderer.pixelScreen(pg.screen)&&android.os.Build.VERSION.SDK_INT>=23){pixelDash(c,pg,ps,now);if(!own)spareTiles(c,ps,pg,w,now);return;}
         for(float[] o:ps)if(o[8]>0&&o[0]>=0)k=Math.max(k,o[6]/o[2]);   // card pieces are drawn at their own size
         neonK=k;   // 네온 드라이브's car is baked at the largest piece's px, not the picture's (capped at 1600 wide)
@@ -856,6 +911,7 @@ final class Board extends View {
             musicDir=s==null||r==null?0:r.musicHoldDir(s[0],s[1]);if(musicDir!=0)postDelayed(musicHold,450);}
         else if(!touching){removeCallbacks(musicHold);musicDir=0;}
         if(listOpen&&listEdit&&dragTouch(e))return true;
+        if(ovEdit&&ovTouch(e))return true;
         if(!listOpen&&!editing){boolean took=replayBar.touch(e,SystemClock.uptimeMillis());if(took||act==MotionEvent.ACTION_DOWN&&a.replayFile!=null)invalidate();if(took)return true;}   // 재생 바: its own touches; any other brings it up
         if(onReport()&&!listOpen){float y=e.getY()-bar();float[] L=report.list;   // the drive list scrolls up and down; sideways still turns the page
             switch(e.getActionMasked()){

@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1213e] 2026-12-13
+전체 조망 맞춤: 칸 길게 눌러 편집 | Overview: hold a card to edit
+끌어서 순서 · 칸 크기 1×1 ~ 2×2 | Drag to reorder, card sizes 1×1 to 2×2
+항목 켜고 끄기 · 기본값 되돌리기 | Items on or off, back to default
+큰 칸: 게이지와 눈금까지 | Larger cards: gauge and scale too
+폰과 같은 배치 | Same layout on the phone
+
 [car test-1213d] 2026-12-13
 상단 바 차로 화살표 순정 내비와 같게 | Header lane arrows as the stock navigation
 포켓 차로 테두리 | Turn-bay lanes outlined
@@ -365,6 +372,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.17] 2026-12-13
+전체 조망 맞춤: 칸 길게 눌러 편집 | Overview: hold a card to edit
+끌어서 순서 · 칸 크기 · 항목 켜고 끄기 | Drag to reorder, card sizes, items on or off
+차와 같은 배치 (차로 보냄) | Same layout as the car (sent to it)
 
 [phone 1.16] 2026-12-13
 클래식 · 야간 · 택시 · 신스웨이브 · 람다 모습 · 좌우 절반 탭 | Classic, night, taxi, synthwave, Lambda looks, tap a half

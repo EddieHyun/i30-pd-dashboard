@@ -287,6 +287,10 @@ public final class PitRenderer {
     public void setPage(int value){page=value;}
     public void setLap(LapTimer timer){lap=timer;}
     public void setOverviewLayout(OverviewLayout value){if(value!=null)overviewLayout=value;}
+    /** 전체 조망 편집 (owner 12-13): each card veiled with its two chips (hide, size), empty places outlined; ovDrag the card
+     *  being dragged (-1 none). ovList: the 항목 list over the page (the car's; the phone opens its own list). */
+    public boolean ovEdit,ovList;public int ovDrag=-1;
+    public OverviewLayout overviewLayout(){return overviewLayout;}
     private static final String[] PREFIX={"엔진 RPM","오일 온도","냉각수 온도","앞 왼쪽 휠","앞 오른쪽 휠","뒤 왼쪽 휠","뒤 오른쪽 휠","속도 km/h","현재 기어","스로틀 %","브레이크 압력 bar","횡가속","종가속","조향각","외기 온도","출력 (계산)","토크 (계산)","부스트 (계산)","앞 왼쪽 공기압","앞 오른쪽 공기압","뒤 왼쪽 공기압","뒤 오른쪽 공기압","TCS","ESC","ABS","배터리 SOC","배터리 전압","조향 속도","e-LSD 수치","흡기 온도"};
     private int index(String prefix){for(int i=0;i<PREFIX.length;i++)if(PREFIX[i].equals(prefix))return i;return -1;}
     private String value(String prefix){int i=index(prefix);
@@ -336,6 +340,7 @@ public final class PitRenderer {
             else{tbtShown=false;tbtBig=false;}   // not drawn here: nothing for tbtHit to take taps for
         }
         if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown())drawArtworkToggle(c);
+        if(ovEdit&&overviewShown())drawOvEdit(c);
         {String mb=maintBanner;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
          if(mb!=null&&maintBannerUntil==0&&!picker&&!model.rearCamera()&&!ownView(page))maintBannerUntil=frameTime+6000;
          if(!picker&&mb!=null&&frameTime<maintBannerUntil){
@@ -367,25 +372,28 @@ public final class PitRenderer {
         if(stillBmp==null||k!=stillKey){
             stillBmp=canvasBitmap(stillBmp,width,height);Canvas b=new Canvas(stillBmp);b.scale(width/800f,height/480f);
             cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);
-            layer(RaceRenderer.STILL);try{drawPage(b,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
+            boolean frozen=which==3&&ovEdit;   // 편집: the whole page with its veil and chips in the one bitmap, made again on each change
+            layer(frozen?RaceRenderer.ALL:RaceRenderer.STILL);try{drawPage(b,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
             stillKey=k;
         }
         // below the header only (2026-12-06): chrome() drew the header first, and the whole bitmap (its background) covered it
         c.save();c.clipRect(0,52,800,480);cellRect.set(0,0,800,480);c.drawBitmap(stillBmp,null,cellRect,null);c.restore();
+        if(which==3&&ovEdit)return;   // 편집: the values wait (parked, editing); nothing drawn over the bitmap
         layer(RaceRenderer.LIVE);try{drawPage(c,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
     }
     /** What 전체 조망's still layer depends on: each card's place, style and title, the profile, the face and colours. */
     private int overviewKey(){
-        String[] names={"SPEED / km/h","ENGINE / rpm","EMS GEAR","ACCEL / %","BRAKE / bar"};
-        int k=profile.trans.ordinal();k=k*31+System.identityHashCode(Typeface.DEFAULT);
+        int k=profile.trans.ordinal();k=k*31+System.identityHashCode(Typeface.DEFAULT);k=k*31+overviewLayout.gen;k=k*31+(ovEdit?1:0);k=k*31+ovDrag;
         for(int slot=0;slot<overviewLayout.count();slot++){int i=overviewLayout.signalAt(slot);k=k*31+i;
             if(overviewLayout.grouped(i))continue;boolean head=overviewLayout.headline(i);k=k*31+overviewLayout.style(i)+(head?100:0);
             k=k*31+Float.floatToIntBits(overviewLayout.left(i)+3*overviewLayout.top(i)+7*overviewLayout.width(i)+11*overviewLayout.height(i));
-            k=k*31+(head?names[slot]:UiText.t(Telemetry.LABELS[i])).hashCode()+Telemetry.UNITS[i].hashCode();}
+            k=k*31+(head?HEAD[overviewLayout.headIndex(i)]:UiText.t(Telemetry.LABELS[i])).hashCode()+Telemetry.UNITS[i].hashCode();}
         int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);
         return k;
     }
     private boolean spP(){return stillLayer!=RaceRenderer.LIVE;}
+    /** 전체 조망 is the page on show (not under the list or the settings). */
+    public boolean overviewShown(){return !symmetric&&!cluster&&!mediaPage&&!picker&&graphLayout==null&&gaugeLayout==null;}
     private boolean lpP(){return stillLayer!=RaceRenderer.STILL;}
     /** The pass under way (RaceRenderer.ALL / STILL / LIVE), for every renderer that keeps layers. */
     private int stillLayer;
@@ -1671,19 +1679,63 @@ public final class PitRenderer {
         text(c,UiText.t("목표 ")+shiftTarget+" rpm",604,471,12,BLUE,true);
         button(c,"+",740,452,42,27,false,BLUE);
     }
+    private static final String[] HEAD={"SPEED / km/h","ENGINE / rpm","EMS GEAR","ACCEL / %","BRAKE / bar"};
     private void drawDashboard(Canvas c){
-        String[] names={"SPEED / km/h","ENGINE / rpm","EMS GEAR","ACCEL / %","BRAKE / bar"};
-        for(int slot=0;slot<overviewLayout.count();slot++){
-            int i=overviewLayout.signalAt(slot);boolean head=overviewLayout.headline(i);
-            if((i==Telemetry.CLUTCH_ODD||i==Telemetry.DCT_LIFE_ODD)&&profile.trans==VehicleProfile.Trans.MT)continue;   // a 6MT has no clutch temperatures: the slot stays empty
-            if(overviewLayout.grouped(i)){if(lpP())groupCard(c,i);}else overviewCard(c,i,head?names[slot]:UiText.t(Telemetry.LABELS[i]));   // grouped cards: whole, live
+        OverviewLayout o=overviewLayout;
+        if(ovEdit&&spP())for(int r=0;r<OverviewLayout.ROWS;r++)for(int q=0;q<OverviewLayout.COLS;q++)if(o.free(r,q)){   // 편집: the empty places
+            float x=OverviewLayout.X0+q*OverviewLayout.CW,y=OverviewLayout.Y0+r*OverviewLayout.CH;panel(c,x,y,OverviewLayout.CW-OverviewLayout.GX,OverviewLayout.CH-OverviewLayout.GY,BG,LINE);}
+        for(int slot=0;slot<o.count();slot++){
+            int i=o.signalAt(slot);
+            if((i==Telemetry.CLUTCH_ODD||i==Telemetry.DCT_LIFE_ODD)&&profile.trans==VehicleProfile.Trans.MT&&!ovEdit)continue;   // a 6MT has no clutch temperatures: the slot stays empty
+            float x=o.left(i),y=o.top(i),w=o.width(i),h=o.height(i);int sz=o.size(i);
+            if(o.grouped(i)){if(lpP()){   // grouped cards: whole, live; 2 x 2 the same card twice as large
+                if(sz==OverviewLayout.S22){c.save();c.translate(x,y);c.scale(2,2);groupCard(c,i,0,0,w/2,h/2);c.restore();}else groupCard(c,i,x,y,w,h);}}
+            else{String title=o.headline(i)?HEAD[o.headIndex(i)]:UiText.t(Telemetry.LABELS[i]);
+                if(sz==OverviewLayout.S11)overviewCard(c,i,title,x,y,w,h);else bigCard(c,i,title,x,y,w,h,sz);}
+            if(ovEdit&&lpP())editMarks(c,i,x,y,w,h);
         }
     }
-    private void groupCard(Canvas c,int i){
-        float x=overviewLayout.left(i),y=overviewLayout.top(i),w=overviewLayout.width(i);
-        if(i==Telemetry.CLUTCH_ODD){clutchCard(c,x,y,w,overviewLayout.height(i));return;}
-        if(i==Telemetry.DCT_LIFE_ODD){lifeCard(c,x,y,w,overviewLayout.height(i));return;}
-        panel(c,x,y,w,overviewLayout.height(i),PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
+    /** 편집: the card veiled, the accent edge (thicker while dragged), the hide chip at its bottom left and the size chip at its
+     *  bottom right (OverviewLayout.chip). Live pass: over the grouped cards too. */
+    private void editMarks(Canvas c,int i,float x,float y,float w,float h){
+        box(c,x,y,x+w,y+h,0x99000000);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(i==ovDrag?4:2);paint.setColor(T(BLUE));c.drawRect(x+1,y+1,x+w-1,y+h-1,paint);paint.setStyle(Paint.Style.FILL);
+        float[] r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_HIDE);
+        panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],0xff111415,BLUE);float m=(r[0]+r[2])/2,n=(r[1]+r[3])/2;
+        stroke(c,m-6,n-6,m+6,n+6,WHITE,2.5f);stroke(c,m-6,n+6,m+6,n-6,WHITE,2.5f);
+        r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_SIZE);
+        panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],0xff233b46,BLUE);centered(c,OverviewLayout.SIZE_NAMES[overviewLayout.size(i)],(r[0]+r[2])/2,r[3]-8,15,WHITE,true);
+    }
+    /** 편집's bar over the header and, with ovList, the 항목 list (every card: 켬 · 끔, its size, 자리 없음). The car's only:
+     *  the phone draws its own bar and opens a list (it shows the page from under the header). */
+    private void drawOvEdit(Canvas c){
+        box(c,0,0,800,52,BG);box(c,0,51,800,52,LINE);
+        text(c,UiText.t("조망 편집"),20,33,20,WHITE,true);fitted(c,UiText.t("끌어서 순서"),150,32,13,270,MUTED);
+        String[] b={UiText.t("항목"),UiText.t("기본값"),UiText.t("완료")};
+        for(int k=0;k<3;k++){float[] r=OverviewLayout.barRect(k+1);boolean on=k==2||k==0&&ovList;
+            panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],on?0xff233b46:0xff111415,on?BLUE:LINE);centered(c,b[k],(r[0]+r[2])/2,r[3]-12,15,on?BLUE:WHITE,true);}
+        if(!ovList)return;
+        box(c,0,52,800,480,0xf2000000|(BG&0xffffff));
+        OverviewLayout o=overviewLayout;
+        for(int k=0;k<o.all();k++){int s=o.item(k);float[] r=OverviewLayout.listRect(k);boolean on=o.on(s);
+            panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],on?0xff1c303b:0xff101315,on?BLUE:LINE);
+            panel(c,r[0]+10,r[1]+9,18,18,on?BLUE:BG,on?BLUE:MUTED);
+            String name=UiText.t(overviewName(o,s));
+            String note=!on?UiText.t("끔"):!o.placed(s)?UiText.t("자리 없음"):OverviewLayout.SIZE_NAMES[o.size(s)];
+            paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(13);float nw=NumText.width(note,paint);
+            fitted(c,name,r[0]+38,r[3]-12,16,r[2]-r[0]-60-nw,on?WHITE:MUTED);
+            text(c,note,r[2]-10-nw,r[3]-12,13,on&&!o.placed(s)?AMBER:MUTED,false);}
+    }
+    private static final String[] HEAD_KO={"차량 속도","엔진 회전수","EMS 기어","가속 페달","브레이크 압력"};
+    /** The list's names of the grouped cards (their own titles). */
+    private static final String[] GROUP_KO={"타이어 공기압","TCS · ESC · ABS","DCT 클러치","DCT 잔량 후보","출력 · 토크"};
+    private static int groupIndex(int s){return s==Telemetry.TPMS_FL?0:s==Telemetry.TCS?1:s==Telemetry.CLUTCH_ODD?2:s==Telemetry.DCT_LIFE_ODD?3:4;}
+    /** The list's name of a card (the phone's list too). */
+    public static String overviewName(OverviewLayout o,int s){return o.headline(s)?HEAD_KO[o.headIndex(s)]:o.grouped(s)?GROUP_KO[groupIndex(s)]:Telemetry.LABELS[s];}
+    private void groupCard(Canvas c,int i,float x,float y,float w,float h){
+        if(i==Telemetry.CLUTCH_ODD){clutchCard(c,x,y,w,h);return;}
+        if(i==Telemetry.DCT_LIFE_ODD){lifeCard(c,x,y,w,h);return;}
+        panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
         if(i==Telemetry.POWER){
             fitted(c,UiText.t("출력 · 토크"),x+10,y+20,13,w-20,MUTED);
             for(int n=0;n<2;n++){
@@ -1712,8 +1764,7 @@ public final class PitRenderer {
             }
         }
     }
-    private void overviewCard(Canvas c,int i,String title){
-        float x=overviewLayout.left(i),y=overviewLayout.top(i),w=overviewLayout.width(i),h=overviewLayout.height(i);
+    private void overviewCard(Canvas c,int i,String title,float x,float y,float w,float h){
         boolean head=overviewLayout.headline(i),ok=samples[i].valid&&!Float.isNaN(samples[i].value)&&!Float.isInfinite(samples[i].value);
         int style=overviewLayout.style(i),color=samples[i].changed?0xffe9f7ff:BLUE;
         if(spP()){panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,head&&i==0?RED:BLUE);
@@ -1748,4 +1799,38 @@ public final class PitRenderer {
         }
         if(!head&&!live)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
     }
+    /** A value card larger than 1 x 1 (owner 12-13): the number larger and its gauge with the scale's ends, whatever the
+     *  1 x 1 style. 2 x 1: the number at the left, a bar at the right; 1 x 2: the number on top, an arc under it; 2 x 2: a
+     *  large number at the left, a large arc at the right. Still pass: panel, title, unit, empty track and the ends. */
+    private void bigCard(Canvas c,int i,String title,float x,float y,float w,float h,int sz){
+        boolean head=overviewLayout.headline(i),ok=samples[i].valid&&!Float.isNaN(samples[i].value)&&!Float.isInfinite(samples[i].value),live=stillLayer==RaceRenderer.LIVE;
+        int color=samples[i].changed?0xffe9f7ff:BLUE;
+        float lo=GaugeRenderer.min(i,Telemetry.UNITS[i]),hi=GaugeRenderer.max(i,Telemetry.UNITS[i]);
+        boolean position=ok&&(i!=8||(samples[i].value>=1&&samples[i].value<=7));
+        float f=position?Math.max(0,Math.min(1,(Glide.bar(i,Telemetry.displayValue(i,samples[i].value))-lo)/(hi-lo))):0;
+        boolean big=sz==OverviewLayout.S22;
+        if(spP()){panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,head&&i==0?RED:BLUE);
+            fitted(c,title,x+10,y+(big?26:22),big?16:13,w-20,MUTED);
+            text(c,Telemetry.UNITS[i],x+10,y+(sz==OverviewLayout.S21?88:sz==OverviewLayout.S12?94:150),big?15:11,MUTED,false);}
+        if(sz==OverviewLayout.S21){
+            float l=x+w*0.52f,r=x+w-14,t=y+46,b=t+10;
+            if(!live){box(c,l,t,r,b,LINE);scaleEnds(c,lo,hi,l,r,b+20,11);
+                if(lo<0){float z=l+(r-l)*(-lo)/(hi-lo);stroke(c,z,t-3,z,b+3,MUTED,1);}}
+            if(lpP()&&position)box(c,l,t,l+(r-l)*f,b,BLUE);
+        }else{
+            float cx=big?x+w*0.73f:x+w/2,cy=big?y+116:y+150,rad=big?62:42,sw=big?9:6;
+            if(!live){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(sw);paint.setColor(T(LINE));rr.set(cx-rad,cy-rad,cx+rad,cy+rad);c.drawArc(rr,150,240,false,paint);paint.setStyle(Paint.Style.FILL);
+                scaleEnds(c,lo,hi,cx-rad*0.87f,cx+rad*0.87f,cy+rad*0.5f+(big?24:18),big?13:11);}
+            if(lpP()&&position){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(sw);paint.setColor(T(BLUE));rr.set(cx-rad,cy-rad,cx+rad,cy+rad);c.drawArc(rr,150,KeyPath.arc(240*f),false,paint);paint.setStyle(Paint.Style.FILL);
+                double a=Math.toRadians(150+240*f);stroke(c,cx,cy,cx+(float)Math.cos(a)*(rad-sw-4),cy+(float)Math.sin(a)*(rad-sw-4),WHITE,big?2.5f:1.5f);paint.setColor(T(BLUE));c.drawCircle(cx,cy,big?4:3,paint);}
+        }
+        if(lpP()){String number=ok||i==8?value(PREFIX[i]):"—";
+            if(sz==OverviewLayout.S21)fittedNumber(c,number,x+10,y+66,head?40:36,w*0.52f-22,color);
+            else if(sz==OverviewLayout.S12)fittedNumber(c,number,x+10,y+68,head?40:36,w-20,color);
+            else fittedNumber(c,number,x+10,y+118,head?66:60,w*0.46f-10,color);}
+    }
+    /** A gauge's two ends under it: lo centred at l, hi at r. */
+    private void scaleEnds(Canvas c,float lo,float hi,float l,float r,float y,float size){
+        centered(c,scaleText(lo),l,y,size,MUTED,false);centered(c,scaleText(hi),r,y,size,MUTED,false);}
+    private static String scaleText(float v){return Fmt.f(Math.abs(v)<10&&v!=Math.round(v)?"%.1f":"%.0f",v);}
 }

@@ -42,6 +42,18 @@ public final class TabsPreview {
         {String fs=System.getProperty("preview.floatscale");if(fs!=null&&!fs.isEmpty())FloatPanel.scale=FloatPanel.cleanScale(Integer.parseInt(fs));}   // PREVIEW_FLOATSCALE=150: 플로팅 배율 (the gallery and the 플로팅 settings)
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);
+        {   // 전체 조망 사용자 맞춤 (owner 12-13): sizes, hidden cards, 편집 (veil, chips, empty places), the 항목 list
+            OverviewLayout ol=new OverviewLayout();PitRenderer q=new PitRenderer();q.setOverviewLayout(ol);
+            ol.size(7,OverviewLayout.S22);ol.size(0,OverviewLayout.S21);ol.size(Telemetry.BOOST,OverviewLayout.S12);ol.on(13,false);ol.on(11,false);ol.on(12,false);
+            save(out,"1_overview_custom_a",q,model,now,false,false);
+            q.ovEdit=true;save(out,"1_overview_edit",q,model,now,false,false);
+            q.ovList=true;save(out,"1_overview_edit_list",q,model,now,false,false);q.ovList=false;q.ovEdit=false;
+            ol.reset();ol.size(Telemetry.POWER,OverviewLayout.S22);ol.move(Telemetry.POWER,0);ol.size(1,OverviewLayout.S12);ol.size(2,OverviewLayout.S12);ol.size(Telemetry.TPMS_FL,OverviewLayout.S22);
+            save(out,"1_overview_custom_b",q,model,now,false,false);
+            ol.reset();for(int k=0;k<ol.all();k++)ol.on(ol.item(k),false);int[] big={7,0,8,Telemetry.BOOST,1,2};for(int s:big)ol.on(s,true);
+            ol.size(7,OverviewLayout.S22);ol.size(0,OverviewLayout.S22);ol.size(8,OverviewLayout.S12);ol.size(Telemetry.BOOST,OverviewLayout.S21);ol.size(1,OverviewLayout.S11);ol.size(2,OverviewLayout.S11);
+            save(out,"1_overview_custom_c",q,model,now,false,false);
+            ol.load("");}
         {   // 단속 카메라 · 구간단속 (SpeedCam): the header chip, and the floating window's 단속 표시 칸 (a cell shows it instead of its reading)
             String P="12-01 17:56:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
             String[][] cs={{"0_before",null},{"1_cam","rd:230 rt:4294967295 spdLmt:70 orgSpdLmt:70 chkType:0]"},{"2_cam_over","rd:120 rt:4294967295 spdLmt:70 orgSpdLmt:70 OverSpeed chkType:0]"},

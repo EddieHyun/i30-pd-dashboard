@@ -341,6 +341,44 @@ public final class VehicleDash extends View implements Runnable {
     private final Runnable lapHold=new Runnable(){public void run(){
         if(touching&&!blocked&&getVisibility()==VISIBLE&&onLap(downX,downY)&&lap.hold(SystemClock.elapsedRealtime())){lapHeld=true;invalidate();}
     }};
+    /** 전체 조망 편집 (owner 12-13): hold any card but 출력 · 토크 (its hold clears the MAX) 0.6 s; the card held drags on at once. */
+    private final Runnable ovHold=new Runnable(){public void run(){
+        if(touching&&!blocked&&!picker&&getVisibility()==VISIBLE&&renderer.overviewShown()&&overviewLayout.hit(downX,downY)>=0){
+            touching=false;renderer.ovEdit=true;ovDragSig=overviewLayout.hit(downX,downY);ovMoved=false;ovFresh=true;ovOver=ovDragSig;invalidate();}
+    }};
+    private int ovDragSig=-1,ovOver=-1;private boolean ovMoved,ovFresh;
+    /** While 편집 is on every touch is the editor's: 끌기 (order), the chips (hide, size), a tap on a card (its 1 x 1 style), the
+     *  bar (항목 · 기본값 · 완료) and the 항목 list. Each change is saved at once (pit_vehicle_ui overview_items: synced with the phone). */
+    private boolean ovTouch(MotionEvent e,float x,float y){
+        if(!renderer.overviewShown()||blocked){ovEnd();return false;}
+        OverviewLayout o=overviewLayout;int act=e.getActionMasked();
+        if(act==MotionEvent.ACTION_DOWN){downX=x;downY=y;ovMoved=false;ovFresh=false;ovDragSig=-1;
+            if(!renderer.ovList&&y>52){int s=o.hit(x,y);if(s>=0&&o.chip(s,x,y)==0){ovDragSig=s;ovOver=s;}}
+            return true;}
+        if(act==MotionEvent.ACTION_MOVE){
+            if(ovDragSig>=0&&(ovMoved||Math.hypot(x-downX,y-downY)>=16)){ovMoved=true;renderer.ovDrag=ovDragSig;
+                int t=o.hit(x,y),c=(int)((x-OverviewLayout.X0)/OverviewLayout.CW),r=(int)((y-OverviewLayout.Y0)/OverviewLayout.CH);
+                boolean free=t<0&&x>=OverviewLayout.X0&&y>=OverviewLayout.Y0&&c<OverviewLayout.COLS&&r<OverviewLayout.ROWS&&o.free(r,c);
+                int key=t>=0?t:free?-100-r*OverviewLayout.COLS-c:ovOver;   // between cards: nothing changes
+                if(key!=ovOver){ovOver=key;
+                    if(t>=0&&t!=ovDragSig)o.move(ovDragSig,o.index(t));
+                    else if(free){int to=o.dropIndex(x,y);o.move(ovDragSig,to>o.index(ovDragSig)?to-1:to);}
+                    invalidate();}}
+            return true;}
+        if(act==MotionEvent.ACTION_CANCEL){renderer.ovDrag=-1;ovDragSig=-1;invalidate();return true;}
+        if(act!=MotionEvent.ACTION_UP)return true;
+        if(ovMoved){renderer.ovDrag=-1;ovDragSig=-1;ovMoved=false;ovSave();invalidate();return true;}
+        if(ovFresh){ovFresh=false;return true;}   // the hold that opened 편집
+        if(Math.abs(x-downX)>=16||Math.abs(y-downY)>=16)return true;
+        if(y<=52){int b=OverviewLayout.barAt(x,y);if(b==1)renderer.ovList=!renderer.ovList;else if(b==2){o.reset();ovSave();}else if(b==3)ovEnd();invalidate();return true;}
+        if(renderer.ovList){int k=OverviewLayout.listAt(x,y);if(k>=0){int s=o.item(k);o.on(s,!o.on(s));ovSave();invalidate();}return true;}
+        int s=o.hit(x,y);if(s<0)return true;int ch=o.chip(s,x,y);
+        if(ch==OverviewLayout.CHIP_HIDE)o.on(s,false);else if(ch==OverviewLayout.CHIP_SIZE)o.size(s,o.nextSize(s));
+        else{o.cycle(s);activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("overview_style_"+s,o.style(s)).apply();}
+        ovSave();invalidate();return true;
+    }
+    private void ovSave(){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(OverviewLayout.KEY,overviewLayout.save()).apply();}
+    private void ovEnd(){renderer.ovEdit=false;renderer.ovList=false;renderer.ovDrag=-1;ovDragSig=-1;ovMoved=false;ovFresh=false;invalidate();}
     /** Hold the overview's 출력 · 토크 card: this drive's power and torque MAX start over (a lifted finger or a move clears touching). */
     private final Runnable peakHold=new Runnable(){public void run(){
         if(touching&&!blocked&&!picker&&getVisibility()==VISIBLE&&overviewDown==Telemetry.POWER&&overviewLayout.hit(downX,downY)==Telemetry.POWER){
@@ -427,6 +465,7 @@ public final class VehicleDash extends View implements Runnable {
             overviewLayout.style(i,a.getSharedPreferences("pit_vehicle_ui",0).getInt("overview_style_"+i,2));
         }catch(IllegalArgumentException e){/* Retain default for an invalid saved style. */}
         catch(ClassCastException e){/* Retain default for incompatible preferences. */}
+        try{overviewLayout.load(a.getSharedPreferences("pit_vehicle_ui",0).getString(OverviewLayout.KEY,""));}catch(ClassCastException e){overviewLayout.load("");}   // 조망 맞춤 (owner 12-13)
         // Kept as saved (0 = never set); the renderer and the -/+ buttons resolve it with the detected powertrain.
         // in try (2026-12-08): a USB import or backup can hold another type for a key never saved here, and these threw at every start
         try{shiftTarget=a.getSharedPreferences("pit_vehicle_ui",0).getInt("shift_target",0);}catch(ClassCastException e){shiftTarget=0;}
@@ -705,6 +744,7 @@ public final class VehicleDash extends View implements Runnable {
             lookLoad(p);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
             EcoCluster.l100=p.getBoolean("eco_l100",false);EcoCluster.coins=p.getBoolean("eco_coins",false);speedCalLoad(p);
             for(int i=0;i<Telemetry.LABELS.length;i++)try{overviewLayout.style(i,p.getInt("overview_style_"+i,2));}catch(IllegalArgumentException e){/* kept */}
+            overviewLayout.load(p.getString(OverviewLayout.KEY,""));
             for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
         catch(ClassCastException e){restartApp();return;}
         renderer.trim();invalidate();
@@ -1687,6 +1727,7 @@ public final class VehicleDash extends View implements Runnable {
         float x=event.getX()*800/getWidth(), y=event.getY()*480/getHeight();
         if(neonPage!=null&&neonPage.view().getParent()!=null)neonPage.keepBar();   // a touch here came through 네온 드라이브's header gap
         if(carPage!=null&&carPage.view().getParent()!=null)carPage.keepMenu();   // ... or 내 차's header strip
+        if(renderer.ovEdit&&ovTouch(event,x,y))return true;
         if(event.getAction()==MotionEvent.ACTION_DOWN) {
             removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;touching=true;downX=x;downY=y;lastMoveY=y;header.down(x,y);
             if(!blocked&&!picker&&header.onStrip(x,y))postDelayed(clusterHold,600);
@@ -1701,7 +1742,7 @@ public final class VehicleDash extends View implements Runnable {
             removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;lapHeld=false;if(!blocked&&!picker&&onLap(x,y))postDelayed(lapHold,700);
             if(!blocked&&!picker&&renderer.powerShown()&&PowerCluster.onBody(y))postDelayed(powerHold,1000);
             overviewDown=!cluster&&!gauges&&!graphs&&!symmetric&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
-            removeCallbacks(peakHold);if(!picker&&overviewDown==Telemetry.POWER)postDelayed(peakHold,600);
+            removeCallbacks(peakHold);removeCallbacks(ovHold);if(!picker&&overviewDown==Telemetry.POWER)postDelayed(peakHold,600);else if(!picker&&overviewDown>=0)postDelayed(ovHold,600);
             if(!blocked&&!picker&&((gauges&&gaugeEditor.hit(x,y)>=0)||(graphs&&graphLayout.hit(x,y)>=0)))postDelayed(editHold,600);   // not under the screen list
             if(!blocked&&!picker&&tileLayout()>=0&&Tiles.hit(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             if(!blocked&&!picker&&renderer.ecoShown()&&EcoCluster.onFare(x,y)){EcoCluster.holding=true;postDelayed(ecoHold,1000);}

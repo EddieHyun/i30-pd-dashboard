@@ -3027,5 +3027,12 @@
   "기계식": "Mechanical",
   "LED": "LED",
   "카드형": "Cards",
-  "요금": "Fare"
+  "요금": "Fare",
+  "조망 편집": "Edit overview",
+  "끌어서 순서": "Drag to reorder",
+  "항목": "Items",
+  "자리 없음": "No room",
+  "조망 항목": "Overview items",
+  "조망 배치": "Overview layout",
+  "조망 모양": "Overview style"
 }
