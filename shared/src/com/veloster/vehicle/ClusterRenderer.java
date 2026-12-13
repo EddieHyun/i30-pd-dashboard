@@ -273,7 +273,7 @@ public final class ClusterRenderer {
         if(sport)bigItalic(c,g,DCX,DCY+17,g.length()>1?30:48,hero,Paint.Align.CENTER);else text(c,g,DCX,DCY+15,g.length()>1?28:42,hero,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
         val(c,fmt("%.0f",v(7)),DCX,DCY+88,44,WHITE,Paint.Align.CENTER);
         val(c,fmt("%,.0f",RpmText.step(rpm)),DCX,DCY-44,15,!Float.isNaN(rpm)&&rpm>=prof.redline?REDLINE:ColdRpm.over(rpm)?ColdRpm.AMBER:MUTED,Paint.Align.CENTER);
-        ColdRpm.label(c,DCX,DCY+62,11,Paint.Align.CENTER);
+        ColdRpm.label(c,DCX,DCY+118,11,Paint.Align.CENTER);   // under km/h, in the dial's open bottom (at +62 it covered the speed)
     }
     /** Classic's own colour: the community gauge's yellow in N, the theme accent everywhere else. */
     private static int hero(){return Theme.current().id.equals("n")?YELLOW:Theme.current().accent;}

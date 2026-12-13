@@ -478,7 +478,7 @@ public final class Pages {
             case 22:return new float[][][]{   // 서킷: the map, the lap panel under it
                 {{.85f,12,54,460,424},{.6f,476,54,324,426}}};
             case ClusterPicker.MANUAL:if(sub==1)return new float[][][]{{{.9f,205,70,390,402},{1,16,84,184,386,598,96,190,372}}};   // 람다 원형: the dial, then the gear column · lamps beside speed · last shift
-                if(sub==2)return new float[][][]{{{1,20,62,760,172},{1,20,236,436,216},{.6f,480,220,300,252}}};   // 람다 막대: the bar with its chips, the gear row · rpm · gear · lamps, speed · last shift
+                if(sub==2)return new float[][][]{{{1,20,62,760,164},{1,20,236,436,216},{.6f,480,212,300,260}}};   // 람다 막대: the bar with its chips (to 226: the speed's top starts at 216, right), the gear row · rpm · gear · lamps, speed · last shift
                 return new float[][][]{   // 람다: the rpm Λ with the middle column, the speed Λ under it
                 {{1,30,80,280,400,316,60,164,420},{.55f,476,84,316,396}}};   // the middle column from the G grid's top
             case ClusterPicker.ECO:return new float[][][]{   // 에코: km/L with speed · gear · rpm, the bottles and the trip cost, the last 2 min
