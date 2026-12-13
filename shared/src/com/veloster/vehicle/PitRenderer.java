@@ -1296,7 +1296,9 @@ public final class PitRenderer {
             for(int i=0;i<chipLanes.count;i++){float lx=x+3+i*lwi;
                 if(i>0){paint.setStyle(Paint.Style.FILL);paint.setColor(0x40ffffff);for(float yy=t+7;yy<bottom-1;yy+=6)h.drawRect(lx-.5f,yy,lx+.5f,yy+3,paint);}
                 boolean take=chipLanes.take(i);
-                for(int q=0;q<3;q++){int ic=chipLanes.icons[i][q];if(ic<0)continue;laneArrow(h,lx+lwi/2,bottom,NaviLanes.angle(ic),take&&chipLanes.poss[i][q]>=2?lit:dim,sc);}}
+                int ways=0;float uturn=0;for(int q=0;q<3;q++){float an=NaviLanes.angle(chipLanes.icons[i][q]);if(Float.isNaN(an))continue;ways++;if(Math.abs(an)>=180)uturn=Math.signum(an);}
+                float cx=lx+lwi/2-(ways>1?uturn*2*sc:0);   // U-turn + another way: the stem a little away from the U-turn's side, as the stock icon
+                for(int q=0;q<3;q++){int ic=chipLanes.icons[i][q];if(ic<0)continue;laneArrow(h,cx,bottom,NaviLanes.angle(ic),take&&chipLanes.poss[i][q]>=2?lit:dim,sc,ways>1);}}
             // 포켓 차로 (left / right pocket, NaviLanes): an outline along the outer side and under them, as the stock row draws
             // its turn bay (12-13 photo: U-turn + left framed). Count = the pocket nibble, read from the firmware, not yet seen on the car.
             int lp=Math.min(chipLanes.leftPocket,chipLanes.count),rp=Math.min(chipLanes.rightPocket,chipLanes.count);float x0=x+1.5f,x1=x+4.5f+chipLanes.count*lwi,yb=b-4;
@@ -1306,14 +1308,28 @@ public final class PitRenderer {
         if(chipCam>0){camSign(h,x+18,cy,15,chipCam/2);text(h,chipCamT,x+36,b-12,20*k,hot?RED:WHITE,true);}
         else if(chipLimit>0)camSign(h,x+18,cy,15,chipLimit);
     }
-    /** A lane's arrow in the chip (as OsdArt's card draws it, smaller): a stem, then the arrow turned to the lane's way; the U-turn
-     *  goes up, over and down. Colours are N palette ones (themed by stroke / arrow). */
-    private void laneArrow(Canvas c,float cx,float bottom,float angle,int color,float s){
-        float top=bottom-12,tip=6*s,head=4.5f*s;
-        if(Math.abs(angle)>=180){float sd=(angle<0?-7:7)*s;stroke(c,cx-sd/2,bottom,cx-sd/2,top-6,color,2);stroke(c,cx-sd/2,top-6,cx+sd/2,top-6,color,2);stroke(c,cx+sd/2,top-6,cx+sd/2,top,color,2);arrow(c,cx+sd/2,top+3,head,180,color);return;}
-        double a=Math.toRadians(angle);float ex=cx+(float)Math.sin(a)*tip,ey=top-(float)Math.cos(a)*tip;
-        stroke(c,cx,bottom,cx,top,color,2);stroke(c,cx,top,ex,ey,color,2);arrow(c,ex,ey,head,angle,color);
+    /** A lane's arrow in the chip, as the stock row draws it: a stem up, then an arm to the way with a clear head at its
+     *  end (head after the arm, inside the lane); the U-turn goes up, over and down. Several ways of one lane share the
+     *  stem (U-turn + left, ahead + right). NaN (no image / an unknown number): nothing. s = lane width / LANE_W, the
+     *  height stays (the chip's height does not change when the lanes narrow). Paths reused (no allocation here). */
+    private void laneArrow(Canvas c,float cx,float bottom,float angle,int color,float s,boolean shared){
+        if(Float.isNaN(angle))return;
+        float y0=bottom-14,hl=5.5f*Math.max(s,.8f);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(color));
+        if(Math.abs(angle)>=180){float side=angle<0?-1:1,u=7*s,r=u/2,
+                top=shared?bottom-11:y0-r*1.6f,from=shared?bottom-5:y0,leg=shared?bottom-8:y0+3;   // shared: a low hook under the other way's arm (stock U-turn + left)
+            laneP.reset();laneP.moveTo(cx,bottom);laneP.lineTo(cx,from);laneP.quadTo(cx,top,cx+side*r,top);laneP.quadTo(cx+side*u,top,cx+side*u,from);laneP.lineTo(cx+side*u,leg);
+            c.drawPath(laneP,paint);laneHead(c,cx+side*u,leg,180,hl*(shared?.7f:.85f),color);return;}
+        if(angle==0){stroke(c,cx,bottom,cx,y0-1,color,2);laneHead(c,cx,y0-1,0,hl,color);return;}
+        double a=Math.toRadians(angle);float arm=3.5f*s,ex=cx+(float)Math.sin(a)*arm,ey=y0-(float)Math.cos(a)*arm;
+        laneP.reset();laneP.moveTo(cx,bottom);laneP.lineTo(cx,y0);laneP.lineTo(ex,ey);c.drawPath(laneP,paint);
+        laneHead(c,ex,ey,angle,hl,color);
     }
+    /** A filled head whose base centre is at (x, y), pointing to deg, len long and 1.5 len wide. */
+    private void laneHead(Canvas c,float x,float y,float deg,float len,int color){
+        c.save();c.translate(x,y);c.rotate(deg);c.scale(len,len);paint.setStyle(Paint.Style.FILL);paint.setColor(T(color));c.drawPath(laneHeadP,paint);c.restore();}
+    private final Path laneP=new Path(),laneHeadP=laneHeadPath();
+    private static Path laneHeadPath(){Path a=new Path();a.moveTo(0,-1);a.lineTo(.75f,.05f);a.lineTo(-.75f,.05f);a.close();return a;}
     /** chipCam: limit*2 + over (0 = a turn chip). */
     private int chipCam;
     /** A speed-limit sign: white disc, red ring, the limit in black. */

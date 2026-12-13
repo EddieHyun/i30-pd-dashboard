@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1214a] 2026-12-14
+상단 바 차로: 유턴+좌회전 같은 겹친 방향을 한 칸에 | Header lanes: combined turns in one lane
+좌 · 우회전 화살촉 또렷하게 | Clearer left and right turn arrowheads
+모르는 차로 그림은 직진 대신 비워 둠 | Unknown lane images left blank, not ahead
+내 차 3D · 네온 안내 카드도 같게 | Same on the 3D car and neon cards
+
 [car test-1213f] 2026-12-13
 클래식 스포츠 · 신스웨이브 새벽 모습 뺌 | Classic Sport and synthwave Dawn looks removed
 택시 화면은 기본 모습 하나로 | Taxi screen back to one look

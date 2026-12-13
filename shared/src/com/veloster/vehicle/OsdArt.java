@@ -491,6 +491,7 @@ public final class OsdArt {
 
     /** A lane arrow from (cx, bottom) up, bending to angle (degrees, positive right; +-180 U-turn). */
     static void laneArrow(Canvas c, Paint p, float cx, float bottom, float size, float angle, int color) {
+        if (Float.isNaN(angle)) return;   // no image / a number not in the engine's tables (NaviLanes.angle)
         float sw = Math.max(2, size * 0.14f), stem = size * 0.55f, top = bottom - stem;
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(sw);

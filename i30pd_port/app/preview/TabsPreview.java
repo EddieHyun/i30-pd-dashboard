@@ -119,7 +119,7 @@ public final class TabsPreview {
          String d=String.join("\n","Navigation Cluster:","  TBT SubInfo:","    distance      = 12.4 METER","    minutes       = 21","",
              "  TBT Info:","    Display Type  = TURN","    Direction     = 90.0","    Distance      = 350.0 METER","");
          String P="12-01 17:56:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
-         byte[] ln=new byte[NaviLanes.SIZE];ln[1]=5;for(int i=0;i<5;i++){ln[19+3*i]=(byte)(i<2?0:3);ln[3+i]=(byte)(i==2||i==3?3:i<2?1:0);}
+         byte[] ln=new byte[NaviLanes.SIZE];ln[1]=5;for(int i=0;i<5;i++){ln[19+3*i]=(byte)(i<2?1:3);ln[3+i]=(byte)(i==2||i==3?3:i<2?1:0);}
          PitRenderer pt=new PitRenderer();pt.setSymmetric(true);pt.setPage(ClusterPicker.page(ClusterPicker.TRAIN));
          PitRenderer pw=new PitRenderer();pw.setSymmetric(true);pw.setPage(ClusterPicker.page(ClusterPicker.POWER));pw.clusterTap(696,72);
          PitRenderer cl=new PitRenderer();cl.setSymmetric(true);cl.setPage(PitRenderer.PAGE_CLASSIC);
@@ -139,12 +139,18 @@ public final class TabsPreview {
          Tbt.set(Tbt.parse(d.replace("350.0 METER","120.0 METER")),now);save(out,"nav_race_near_band",rec,model,now,false,false);   // within 300 m: the band under the bar too
          // 12-13 owner's photo (same moment as the stock row): U-turn · left · left · ahead · ahead · slight right ×2 = 5 7 7 1 1 2 2, left pocket 2,
          // all on the route; then a few other rows: 4 lanes one to take with a shared ahead+right, 8 lanes with a right pocket, and the narrow header
-         {int[][] rows={{5,7,7,1,1,2,2},{7,1,1,3},{7,7,1,1,1,1,3,4}};int[][] icon2={{},{0,0,3,0},{}};int[][] takeL={{1,1,1,1,1,1,1},{0,0,1,0},{0,0,1,1,1,1,0,0}};int[] pocket={0x20,0x00,0x01};
-          String[] names={"photo","four","eight"};
+         // 12-14 owner's photo (U-turn + left in the left pocket · ahead ×3 · right in the right pocket): the two-way lane comes as the
+         // engine's part images 0x0e (left) + 0x0a (U-turn), as its log shows idx 14 + 10; then two- and three-way rows:
+         // ahead+left · ahead · ahead+right, left+right · U-turn · slight right+right · ahead+left+right
+         {int[][] rows={{5,7,7,1,1,2,2},{7,1,0x10,3},{7,7,1,1,1,1,3,4},{0x0e,1,1,1,3},{0x09,1,0x10},{0x1f,5,0x15,0x2f}};
+          int[][] icon2={{},{0,0,0x12,0},{},{0x0a,0,0,0,0},{0x0c,0,0x12},{0x20,0,0x12,0x31}};int[][] icon3={{},{},{},{},{},{0,0,0,0x35}};
+          int[][] takeL={{1,1,1,1,1,1,1},{0,0,1,0},{0,0,1,1,1,1,0,0},{1,1,1,1,1},{1,0,0},{0,1,0,0}};int[] pocket={0x30,0x00,0x01,0x11,0x00,0x10};
+          String[] names={"photo","four","eight","photo1214","combo3","combo4"};
           for(int r=0;r<rows.length;r++){byte[] q=new byte[NaviLanes.SIZE];q[1]=(byte)rows[r].length;q[2]=(byte)pocket[r];
               for(int i=0;i<rows[r].length;i++){q[19+3*i]=(byte)rows[r][i];int p0=takeL[r][i]==1?3:1;q[3+i]=(byte)p0;
-                  if(icon2[r].length>i&&icon2[r][i]>0){q[19+3*i+1]=(byte)icon2[r][i];q[3+i]=(byte)(p0|p0<<2);}}
-              PitRenderer.naviLanes=NaviLanes.from(q);PitRenderer.naviLimit=50;Tbt.set(Tbt.NONE,now);SpeedCam.set(SpeedCam.NONE,0);
+                  if(icon2[r].length>i&&icon2[r][i]>0){q[19+3*i+1]=(byte)icon2[r][i];q[3+i]=(byte)(p0|p0<<2);}
+                  if(icon3[r].length>i&&icon3[r][i]>0){q[19+3*i+2]=(byte)icon3[r][i];q[3+i]=(byte)(p0|p0<<2|p0<<4);}}
+              PitRenderer.naviLanes=NaviLanes.from(q);PitRenderer.naviLimit=r==3?60:50;Tbt.set(Tbt.NONE,now);SpeedCam.set(SpeedCam.NONE,0);
               save(out,"lanes_36_"+names[r],pt,model,now,false,false);
               Tbt.set(Tbt.parse(d),now);save(out,"lanes_36_turn_"+names[r],pt,model,now,false,false);
               SpeedCam.set(SpeedCam.parse(P+"rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"),now);

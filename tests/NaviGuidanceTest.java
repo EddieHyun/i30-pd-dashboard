@@ -7,24 +7,38 @@ public final class NaviGuidanceTest {
 
     public static void main(String[] a) {
         byte[] d = new byte[81];
-        d[1] = 3; d[2] = 0x01;                        // 3 lanes, right pocket 1
+        d[1] = 3; d[2] = 0x11;                        // 3 lanes, left pocket lane 1, right pocket the rightmost lane
         d[3] = 1; d[19] = 7;                          // lane 1: left, may
-        d[4] = 2 | (1 << 2); d[22] = 0; d[23] = 2;    // lane 2: ahead (take) + slight right (may)
+        d[4] = 2 | (1 << 2); d[22] = 0x10; d[23] = 0x12;   // lane 2: ahead (take) + right (may), the engine's two-way parts
         d[5] = 0; d[25] = 3;                          // lane 3: right, not on the route
         d[71] = 4;                                    // bus priority on lane 3
         NaviLanes l = NaviLanes.from(d);
-        check(l != null && l.count == 3 && l.rightPocket == 1, "parsed");
+        check(l != null && l.count == 3 && l.leftPocket == 1 && l.rightPocket == 1, "parsed, pocket masks");
         check(!l.take(0) && l.take(1) && !l.take(2), "take lane 2 only");
         check(l.best(0) == 1 && l.best(2) == 0, "possibilities");
-        check(l.icons[1][0] == 0 && l.icons[1][1] == 2 && l.icons[1][2] == -1, "lane 2 icons, empty third");
+        check(l.icons[1][0] == 0x10 && l.icons[1][1] == 0x12 && l.icons[1][2] == -1, "lane 2 icons, empty third");
+        check(NaviLanes.angle(l.icons[1][0]) == 0 && NaviLanes.angle(l.icons[1][1]) == 90, "ahead + right drawn as such, not two aheads");
         check(l.has(l.bus, 2) && !l.has(l.bus, 1), "bus lane");
         check(l.takeText().equals("2"), "take text");
         check(NaviLanes.angle(1) == 0 && NaviLanes.angle(2) == 45 && NaviLanes.angle(3) == 90 && NaviLanes.angle(5) == -180
-            && NaviLanes.angle(7) == -90 && NaviLanes.angle(8) == -45 && NaviLanes.angle(0) == 0, "angles (car 12-13: 5 U-turn, 7 left, 1 ahead, 2 slight right)");
+            && NaviLanes.angle(7) == -90 && NaviLanes.angle(8) == -45, "one-way images (car 12-13: 5 U-turn, 7 left, 1 ahead, 2 slight right)");
+        // 12-14 owner's photo: U-turn + left in the left pocket came as two-way parts (engine log 12-02: idx 14 + 10 for the same lane)
+        check(NaviLanes.angle(0x0e) == -90 && NaviLanes.angle(0x0a) == -180 && NaviLanes.angle(0x1a) == -180 && NaviLanes.angle(0x19) == 135
+            && NaviLanes.angle(0x1f) == -90 && NaviLanes.angle(0x21) == 45 && NaviLanes.angle(0x2f) == 0 && NaviLanes.angle(0x35) == 90
+            && NaviLanes.angle(0x29) == -180 && NaviLanes.angle(0x22) == 180, "two- and three-way parts (logged idx 16 18 31 33 47 49 53)");
+        check(Float.isNaN(NaviLanes.angle(0)) && Float.isNaN(NaviLanes.angle(0x2e)) && Float.isNaN(NaviLanes.angle(0x3a)) && Float.isNaN(NaviLanes.angle(200)),
+            "no image and unknown numbers are not drawn as ahead");
+        byte[] u = d.clone(); u[19] = 0x2e;
+        NaviLanes odd = NaviLanes.from(u);
+        check(odd.odd() && !l.odd() && odd.raw().contains("2e/1?"), "unknown number flagged in the log line");
+        check(l.raw().equals("3 lanes L1 R1 | 07/1 | 10/2 12/1 | 03/0 bus 4"), "log line: " + l.raw());
+        byte[] pk = new byte[81]; pk[1] = 6; pk[2] = 0x36;   // left pocket lanes 1-2, right pocket 2nd and 3rd from the right
+        NaviLanes p2 = NaviLanes.from(pk);
+        check(p2.leftPocket == 2 && p2.rightPocket == 3, "pocket masks to framed lane counts");
         byte[] clear = new byte[81];
         check(NaviLanes.from(clear) == null && NaviLanes.from(new byte[10]) == null, "clear and short give none");
         NaviLanes plain = NaviLanes.plain(3);
-        check(plain.count == 3 && plain.takeText().length() == 0 && plain.icons[0][0] == 0 && plain.icons[0][1] == -1, "road lane count: plain lanes");
+        check(plain.count == 3 && plain.takeText().length() == 0 && NaviLanes.angle(plain.icons[0][0]) == 0 && plain.icons[0][1] == -1, "road lane count: plain lanes ahead");
         check(NaviLanes.plain(0) == null && NaviLanes.plain(12).count == 8, "plain lane bounds");
 
         NaviSafety s = new NaviSafety();
