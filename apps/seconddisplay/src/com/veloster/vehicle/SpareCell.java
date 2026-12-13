@@ -16,10 +16,13 @@ public final class SpareCell {
     private final Paint p=new Paint(3);private final Path path=new Path();private final RectF r=new RectF();
     private static int T(int c){return Theme.current().map(c);}
 
+    /** The caption's least size, car px at the scale the caller draws at (Board: 11 dp, design review 3: a tile's caption
+     *  came out about 7 sp on a 20:9 phone). */
+    public float minLabel;
     public void draw(Canvas c,int sig,float value){
         panel(c,p,path,r,0,0,W,H,T(PANEL),T(LINE),1);
         p.setStyle(Paint.Style.FILL);p.setColor(T(BLUE));c.drawRect(10,0,53,2,p);
-        fit(c,UiText.t(Telemetry.LABELS[sig]),10,22,13,W-20,MUTED,Typeface.DEFAULT);
+        fit(c,UiText.t(Telemetry.LABELS[sig]),10,22,Math.max(13,minLabel),W-20,MUTED,Typeface.DEFAULT);
         fit(c,Tiles.text(sig,value),10,63,32,W-20,BLUE,Typeface.DEFAULT_BOLD);
         fit(c,Telemetry.UNITS[sig],10,85,11,W-20,MUTED,Typeface.DEFAULT);
         Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);   // 출력 · 토크: this drive's peak, as 전체 조망's card
@@ -32,7 +35,7 @@ public final class SpareCell {
         String v=Tiles.text(sig,value).replace('—','-').replaceAll("[^0-9.: -]","");if(v.isEmpty())v="-";
         String l=UiText.t(Telemetry.LABELS[sig]).replaceAll("\\s*\\(.*",""),u=Telemetry.UNITS[sig],s=u.isEmpty()?l:l+" "+u;
         if(s.length()*6.5f>W-40)s=l;   // ponytail: char-count guess; the unit goes first, (…) always, TaxiCluster.spare shrinks the rest
-        taxi.spare(c,W,H,s,v);
+        taxi.spare(c,W,H,s,v,minLabel);
     }
     /** The dashboard's cell (PitRenderer.panel) for every value box the phone draws itself (자유 배치 tiles, 주행 · 성능 · 상태,
      *  the cover boxes): the theme's shape (ThemeShapes.cell; N: the 12 px cut corners), fill and edge already themed. A wider
