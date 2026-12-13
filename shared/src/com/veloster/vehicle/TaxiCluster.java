@@ -175,9 +175,9 @@ final class TaxiCluster extends ClusterKit {
         seg7(c,value,x+w-10,y+28,h-38,AMB,AMB_OFF,false);
     }
     /** A cell in the meter's frame (draw(): the bezel, its dark face), w x h: the phone's 택시 page extra values. */
-    void spare(Canvas c,float w,float h,String label,String value){
-        round(c,0,0,w,h,14,0xff1d1d20);round(c,5,5,w-5,h-5,10,0xff0c0c0d);float m=width(label,12,Typeface.DEFAULT),room=w-40;
-        cell(c,10,10,w-20,h-20,label,value,m>room?Math.max(9,12*room/m):12);   // a long label shrinks to the cell
+    void spare(Canvas c,float w,float h,String label,String value,float least){
+        float ls=Math.max(12,least);round(c,0,0,w,h,14,0xff1d1d20);round(c,5,5,w-5,h-5,10,0xff0c0c0d);float m=width(label,ls,Typeface.DEFAULT),room=w-40;
+        cell(c,10,10,w-20,h-20,label,value,m>room?Math.max(9,ls*room/m):ls);   // a long label shrinks to the cell; least: the phone's caption floor
     }
     /** Taxi dash radio: source, play state, title over two lines, artist, progress, in the meter's amber. */
     private void radio(Canvas c){

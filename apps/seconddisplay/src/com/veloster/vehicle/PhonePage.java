@@ -73,10 +73,38 @@ public final class PhonePage extends ClusterKit {
     /** The car from above with the tyres' pressure and temperature, the temperatures, battery, fuel, the clutches around. */
     private void statusCar(Canvas c){
         if(land()){float cw=(W-4*G)*0.3f,mw=(W-4*G)*0.4f;
-            temps(c,G,G,G+cw,H-G);tpms(c,2*G+cw,G,2*G+cw+mw,H-G);misc(c,3*G+cw+mw,G,W-G,H-G);}
-        else{float ch=(H-4*G)*0.4f,rest=H-4*G-ch;
+            cells(c,G,G,G+cw,H-G,LAND_L);tpms(c,2*G+cw,G,2*G+cw+mw,H-G);cells(c,3*G+cw+mw,G,W-G,H-G,LAND_R);}
+        else{float ch=(H-4*G)*0.34f;
             tpms(c,G,G,W-G,G+ch);float y=2*G+ch,m=(W-G)/2;
-            temps(c,G,y,m,H-G);misc(c,m+G,y,W-G,H-G);}
+            cells(c,G,y,m,H-G,PORT_L);cells(c,m+G,y,W-G,H-G,PORT_R);}
+    }
+    /** 상태's cells, one value each (design review 3: 주행 가능 · 평균 in one cell came out half the size of its neighbours).
+     *  A row of two ids shares the column's width (wide landscape columns); portrait stacks five a column instead. */
+    private static final int COOL=0,OIL=1,AIR=2,OUT=3,BAT=4,FUEL=5,RANGE=6,AVG=7,DCT=8,DCT_ODD=9,DCT_EVEN=10;
+    private static final int[][] LAND_L={{COOL},{OIL},{AIR},{OUT}},LAND_R={{BAT},{FUEL},{RANGE,AVG},{DCT}},
+        PORT_L={{COOL},{OIL},{AIR},{OUT},{BAT}},PORT_R={{FUEL},{RANGE},{AVG},{DCT_ODD},{DCT_EVEN}};
+    private void cells(Canvas c,float l,float t,float r,float b,int[][] rows){
+        float rh=(b-t-(rows.length-1)*G)/rows.length;
+        for(int i=0;i<rows.length;i++){float y=t+i*(rh+G),cw=(r-l-(rows[i].length-1)*G)/rows[i].length;
+            for(int j=0;j<rows[i].length;j++){float x=l+j*(cw+G);cell(c,rows[i][j],x,y,x+cw,y+rh);}}
+    }
+    private void cell(Canvas c,int id,float l,float t,float r,float b){
+        int sig;String lab,tpl;
+        switch(id){
+            case COOL:sig=2;lab="냉각수";tpl="-88";break;
+            case OIL:sig=Telemetry.OIL_ECU;lab="유온";tpl="-88";break;
+            case AIR:sig=Telemetry.INTAKE;lab="흡기";tpl="-88";break;
+            case OUT:sig=Telemetry.AMBIENT;lab="외기";tpl="-88";break;
+            case BAT:sig=Telemetry.BAT_VOLTAGE;lab="배터리";tpl="88.8";break;
+            case FUEL:sig=Telemetry.FUEL_LEVEL;lab="연료";tpl="888";break;
+            case RANGE:sig=Telemetry.RANGE;lab="주행 가능";tpl="888";break;
+            case AVG:sig=Telemetry.AVG_FUEL;lab="평균 연비";tpl="88.8";break;
+            case DCT_ODD:sig=Telemetry.CLUTCH_ODD;lab=t("DCT 클러치")+" "+t("홀수단");tpl="888";break;
+            case DCT_EVEN:sig=Telemetry.CLUTCH_EVEN;lab=t("DCT 클러치")+" "+t("짝수단");tpl="888";break;
+            default:{float co=v(Telemetry.CLUTCH_ODD),ce=v(Telemetry.CLUTCH_EVEN);int cw=Math.max(warn(Telemetry.CLUTCH_ODD,co),warn(Telemetry.CLUTCH_EVEN,ce));
+                panel(c,l,t,r,b,"DCT 클러치 홀 · 짝",cw);number(c,fmt("%.0f",co)+" · "+fmt("%.0f",ce),"888 · 888","°C",l+16,t+36,r-16,b-8,warnCol(cw,TEXT));return;}}
+        float v=v(sig);int w=warn(sig,v);
+        panel(c,l,t,r,b,lab,w);number(c,fmt(tpl.indexOf('.')>0?"%.1f":"%.0f",v),tpl,Telemetry.UNITS[sig],l+16,t+36,r-16,b-8,warnCol(w,TEXT));
     }
     // ---- pieces ----
     private void panel(Canvas c,float l,float t,float r,float b,String label,int warn){
@@ -145,7 +173,7 @@ public final class PhonePage extends ClusterKit {
         panel(c,l,t,r,b,null,0);
         float m=(t+b)/2,x=l+16,w=r-16-x;
         float th=v(9),br=v(10);
-        pedal(c,t("가속"),fmt("%.0f",th)+" %",x,w,r,t,m-4,Float.isNaN(th)?0:Glide.bar(9,th)/100,OK);
+        pedal(c,t("가속"),fmt("%.0f",th)+" %",x,w,r,t,m-4,Float.isNaN(th)?0:Glide.bar(9,th)/100,ACC);
         pedal(c,t("브레이크"),fmt("%.1f",br)+" bar",x,w,r,m,b-8,Float.isNaN(br)?0:br/80,RED);
     }
     /** One pedal in t..b: the name and value on a line, the bar under it (a short panel shrinks the text, never overlaps it). */
@@ -177,7 +205,7 @@ public final class PhonePage extends ClusterKit {
         if(!Float.isNaN(lat)&&!Float.isNaN(lon))dot(c,cx+R*clamp(lat,-1.2f,1.2f)/1.2f*1.2f,cy-R*clamp(lon,-1.2f,1.2f)/1.2f*1.2f,R*0.08f,RED);
         float g=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
         bold(c,fmt("%.2f",g),r-16,t+34,26,TEXT,Paint.Align.RIGHT);
-        if(!Float.isNaN(mg))text(c,"MAX "+fmt("%.2f",mg),r-16,b-14,18,AMBER,Paint.Align.RIGHT,Typeface.DEFAULT);
+        if(!Float.isNaN(mg))text(c,"MAX "+fmt("%.2f",mg),r-16,b-14,18,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         text(c,t("횡")+" "+fmt("%+.2f",lat)+"   "+t("종")+" "+fmt("%+.2f",lon),l+16,b-14,18,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
     }
     /** A 240° boost dial, -1 .. the scale's top, the zero and the MAX marked. */
@@ -200,28 +228,11 @@ public final class PhonePage extends ClusterKit {
     /** 출력 / 토크: the value now, big, and its MAX line (Telemetry.Peak: "MAX 207 PS @5820"). */
     private void peakPanel(Canvas c,float l,float t,float r,float b,int sig,String label){
         panel(c,l,t,r,b,label,0);
-        String ln=PowerBand.learning(prof.redline);if(ln!=null)text(c,ln,r-16,t+30,18,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);   // under 100 %: how far the car's curve is (the dashboard's 출력·토크 screen too)
-        String mx=Telemetry.peak(sig).text(true,true);
-        String ml=mx!=null?mx:"MAX —";float ms=Math.min(Math.min(24,(b-t)*0.12f),(r-l-32)/Math.max(.01f,width(ml,1,Typeface.DEFAULT_BOLD)));
-        number(c,fmt("%.0f",v(sig)),"888",Telemetry.UNITS[sig],l+16,t+40,r-16,b-ms-22,TEXT);
-        text(c,ml,r-16,b-14,ms,ACC,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
-    }
-    private void temps(Canvas c,float l,float t,float r,float b){
-        int[] sig={2,Telemetry.OIL_ECU,Telemetry.INTAKE,Telemetry.AMBIENT};String[] lab={"냉각수","유온","흡기","외기"};
-        float rh=(b-t-3*G)/4;
-        for(int i=0;i<4;i++){float y=t+i*(rh+G);float v=v(sig[i]);int w=warn(sig[i],v);
-            panel(c,l,y,r,y+rh,lab[i],w);number(c,fmt("%.0f",v),"-88","°C",l+16,y+36,r-16,y+rh-8,warnCol(w,TEXT));}
-    }
-    private void misc(Canvas c,float l,float t,float r,float b){
-        float rh=(b-t-3*G)/4;
-        float bv=v(Telemetry.BAT_VOLTAGE);int bw=warn(Telemetry.BAT_VOLTAGE,bv);
-        panel(c,l,t,r,t+rh,"배터리",bw);number(c,fmt("%.1f",bv),"88.8","V",l+16,t+36,r-16,t+rh-8,warnCol(bw,TEXT));
-        float y=t+rh+G,fl=v(Telemetry.FUEL_LEVEL);int fw=warn(Telemetry.FUEL_LEVEL,fl);
-        panel(c,l,y,r,y+rh,"연료",fw);number(c,fmt("%.0f",fl),"888","%",l+16,y+36,r-16,y+rh-8,warnCol(fw,TEXT));
-        y+=rh+G;panel(c,l,y,r,y+rh,"주행 가능 · 평균",0);
-        number(c,fmt("%.0f",v(Telemetry.RANGE))+" km · "+fmt("%.1f",v(Telemetry.AVG_FUEL)),"888 km · 88.8","km/L",l+16,y+36,r-16,y+rh-8,TEXT);
-        y+=rh+G;float co=v(Telemetry.CLUTCH_ODD),ce=v(Telemetry.CLUTCH_EVEN);int cw=Math.max(warn(Telemetry.CLUTCH_ODD,co),warn(Telemetry.CLUTCH_EVEN,ce));
-        panel(c,l,y,r,b,"DCT 클러치 홀 · 짝",cw);number(c,fmt("%.0f",co)+" · "+fmt("%.0f",ce),"888 · 888","°C",l+16,y+36,r-16,b-8,warnCol(cw,TEXT));
+        String ln=PowerBand.learning(prof.redline),mx=Telemetry.peak(sig).text(true,true);float v=v(sig);   // ln: under 100 %, how far the car's curve is (the dashboard's 출력·토크 screen too)
+        float ms=mx==null?0:Math.min(Math.min(18,(b-t)*0.12f),(r-l-32)/Math.max(.01f,width(mx,1,Typeface.DEFAULT)));
+        if(Float.isNaN(v))text(c,ln!=null?ln:"—",(l+r)/2,(t+b)/2+14,Math.max(16,Math.min(26,(b-t)*0.12f)),MUTED,Paint.Align.CENTER,Typeface.DEFAULT);   // no value yet: what is missing, not a big dash (design review 3)
+        else{if(ln!=null)text(c,ln,r-16,t+30,18,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);number(c,fmt("%.0f",v),"888",Telemetry.UNITS[sig],l+16,t+40,r-16,b-ms-22,TEXT);}
+        if(mx!=null)text(c,mx,r-16,b-14,ms,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);   // MAX as on every page: muted, plain
     }
     /** The car from above, a tyre at each corner with its pressure (and temperature when the car sends it). */
     private void tpms(Canvas c,float l,float t,float r,float b){

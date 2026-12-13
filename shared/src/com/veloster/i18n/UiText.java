@@ -1195,7 +1195,7 @@ public final class UiText {
         EN.put("부산단디명조","Busan Dandi Myeongjo");
         EN.put("부산단디손글씨","Busan Dandi Script");
         EN.put("부스트","Boost");
-        EN.put("부스트 (계산)","Boost (calc.)");
+        EN.put("부스트 (계산)","Boost");
         EN.put("부스트 bar","Boost bar");
         EN.put("부스트 · 변속기 · 단별 RPM","Boost · gearbox · RPM per gear");
         EN.put("부스트 →","Boost →");
@@ -2171,6 +2171,7 @@ public final class UiText {
         EN.put("전원(배터리) 단락","Short to power (battery)");
         EN.put("전자 부저","Electronic buzzer");
         EN.put("전조등","Headlamps");
+        EN.put("전체","All");
         EN.put("전체 기본 배치로 복원","Reset all gauges");
         EN.put("전체 목록에만 표시","List only");
         EN.put("전체 조망","Overview");
@@ -2495,6 +2496,7 @@ public final class UiText {
         EN.put("체감","Feels");
         EN.put("체크섬 오류","Checksum error");
         EN.put("초","s");
+        EN.put("초 평균","s avg");
         EN.put("초기화","Reset");
         EN.put("촉매","Cat");
         EN.put("촉매 뒤 연료 보정 농후","Post-catalyst fuel trim too rich");
@@ -2540,7 +2542,7 @@ public final class UiText {
         EN.put("출구","Exit");
         EN.put("출렁임","Sway");
         EN.put("출력","Power");
-        EN.put("출력 (계산)","Power (calc.)");
+        EN.put("출력 (계산)","Power");
         EN.put("출력 · 토크","Power · torque");
         EN.put("출력 경로","Output route");
         EN.put("출력·토크","Power · Torque");
@@ -2729,7 +2731,7 @@ public final class UiText {
         EN.put("텔레매틱스와 통신 끊김","Lost communication with telematics");
         EN.put("텔레메트리","Telemetry");
         EN.put("토크","Torque");
-        EN.put("토크 (계산)","Torque (calc.)");
+        EN.put("토크 (계산)","Torque");
         EN.put("토크 농담 학습","torque shade learned");
         EN.put("토크 단위","Torque unit");
         EN.put("통과 속도","Trap speed");
@@ -2966,6 +2968,7 @@ public final class UiText {
         KO.put("내 앱 열기 · 길게 끌어서 위치 변경 / My Apps","내 앱 열기 · 끌어서 위치 변경");
         KO.put("단 / Gear label","단");
         KO.put("대기 / Ready gear","대기");
+        KO.put("부스트 (계산)","부스트");
         KO.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨");
         KO.put("사용 안 함 / Off","사용 안 함");
         KO.put("설명 / Help","설명");
@@ -2976,8 +2979,10 @@ public final class UiText {
         KO.put("저장 / Save","저장");
         KO.put("주행 / Taxi hired","주행");
         KO.put("최고 / Peak","최고");
+        KO.put("출력 (계산)","출력");
         KO.put("취소 / Cancel","취소");
         KO.put("측정 중 · 버튼","측정 중");
+        KO.put("토크 (계산)","토크");
     }
     private UiText() {}
     public static String selection(String selected){return "ko".equals(selected)||"en".equals(selected)?selected:"auto";}

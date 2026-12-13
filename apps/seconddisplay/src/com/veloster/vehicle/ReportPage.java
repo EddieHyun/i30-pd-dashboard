@@ -112,18 +112,23 @@ public final class ReportPage extends ClusterKit {
             int ink=i==5&&d.smooth>=0?(d.smooth>=80?OK:d.smooth>=50?TEXT:AMBER):i>=10&&!val[i].equals("0")?AMBER:TEXT;
             stat(c,cl,ct,cl+cw-10,ct+ch-6,lab[i],val[i],unit[i],ink);}
         float gt=b-12-gh,gm=gt+gh/2;
-        graph(c,l+14,gt,r-14,gm-4,d.kmh,"km/h",ACC);graph(c,l+14,gm+4,r-14,b-12,d.rpm,"rpm",AMBER);
+        graph(c,l+14,gt,r-14,gm-4,d.kmh,"km/h",ACC,d.bucket);graph(c,l+14,gm+4,r-14,b-12,d.rpm,"rpm",AMBER,d.bucket);
         if(d.kmh!=null&&d.kmh.length<2)text(c,t("그래프 없음"),(l+r)/2,(gt+gm)/2+5,15,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);   // the car's summary alone: the phone was away
     }
-    /** A small line graph of a drive's buckets (-1: none, the line breaks), its top value at the left. */
-    private void graph(Canvas c,float l,float t,float r,float b,int[] v,String unit,int color){
+    /** A small line graph of a drive's buckets (-1: none, the line breaks) from its lowest to its highest point, both written
+     *  at the left (owner: a graph shows its min and max); the right says they are bucket averages, so they can sit under the
+     *  drive's 최고 above (design review 3). */
+    private void graph(Canvas c,float l,float t,float r,float b,int[] v,String unit,int color,long bucket){
         fill(c,l,t,r,b,TRACK);
         if(v==null||v.length<2)return;
-        int mx=1;for(int x:v)mx=Math.max(mx,x);
+        int mx=Integer.MIN_VALUE,mn=Integer.MAX_VALUE;for(int x:v)if(x>=0){mx=Math.max(mx,x);mn=Math.min(mn,x);}
+        if(mx<mn)return;float span=Math.max(1,mx-mn),top=t+22,bot=b-18;
         path.reset();boolean pen=false;float n=v.length-1;
-        for(int i=0;i<v.length;i++){if(v[i]<0){pen=false;continue;}float x=l+(r-l)*i/n,y=b-3-(b-t-24)*v[i]/(float)mx;if(pen)path.lineTo(x,y);else path.moveTo(x,y);pen=true;}
+        for(int i=0;i<v.length;i++){if(v[i]<0){pen=false;continue;}float x=l+(r-l)*i/n,y=bot-(bot-top)*(v[i]-mn)/span;if(pen)path.lineTo(x,y);else path.moveTo(x,y);pen=true;}
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.5f);p.setColor(col(color));c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);
         text(c,mx+" "+unit,l+6,t+16,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        text(c,String.valueOf(mn),l+6,b-4,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        text(c,bucket/1000+t("초 평균"),r-6,t+16,13,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
 
     // ---- totals and the list ----
@@ -136,6 +141,8 @@ public final class ReportPage extends ClusterKit {
         in.list[0]=l*k;in.list[1]=lt*k;in.list[2]=r*k;in.list[3]=b*k;
         if(ts.isEmpty()){panel(c,l,lt,r,b,null,LINE);text(c,t("기록 없음"),(l+r)/2,(lt+b)/2,18,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);return;}
         float max=Math.max(0,ts.size()*(ROW+G)-G-(b-lt));in.scroll=clamp(in.scroll,0,max);
+        float end=lt+ts.size()*(ROW+G);
+        if(b-end>=ROW){total(c,l,end,r,b,"전체",DriveLog.total(ts,0,Long.MAX_VALUE));b=end-G;}   // few drives: all of them summed fills the column's foot (design review 3), not an empty band
         c.save();c.clipRect(l,lt,r,b);
         for(int i=0;i<ts.size();i++){float y=lt+i*(ROW+G)-in.scroll;if(y+ROW<lt)continue;if(y>b)break;
             DriveLog.Trip d=ts.get(i);boolean on=d==in.sel;

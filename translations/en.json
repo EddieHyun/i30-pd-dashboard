@@ -222,9 +222,9 @@
   "종가속": "Longitudinal G",
   "조향각": "Steering angle",
   "외기 온도": "Ambient temperature",
-  "출력 (계산)": "Power (calc.)",
-  "토크 (계산)": "Torque (calc.)",
-  "부스트 (계산)": "Boost (calc.)",
+  "출력 (계산)": "Power",
+  "토크 (계산)": "Torque",
+  "부스트 (계산)": "Boost",
   "잔량인지 확인 중 · 주행거리와 함께 알려 주세요": "Is it clutch life? Report it with your mileage",
   "다른 OBD 장치와 겹침?": "Another OBD device?",
   "홀 · 짝, % (아직 어느 쪽인지 모름)": "odd · even, % (which pair is real: unknown)",
@@ -2945,5 +2945,7 @@
   "돌아오면 이어서 설치": "Installs when you come back",
   "폰 설정에서 이 앱 설치 허용": "Allow installs for this app in phone settings",
   "에코 보기": "Eco view",
-  "에코 연비 단위": "Eco economy unit"
+  "에코 연비 단위": "Eco economy unit",
+  "초 평균": "s avg",
+  "전체": "All"
 }

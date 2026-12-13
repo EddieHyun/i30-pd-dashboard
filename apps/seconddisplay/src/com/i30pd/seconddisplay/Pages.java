@@ -376,8 +376,22 @@ public final class Pages {
     static float height(float[][] rows,boolean full){
         float y=0;for(float[] r:rows){float sw=0,sh=0;for(int i=1;i+3<r.length;i+=4){sw+=r[i+2];sh=Math.max(sh,r[i+3]);}if(sw>0)y+=sh/sw*(full?1:Math.min(1,r[0]));}return y;
     }
+    /** 전체 조망 세로 (design review 3, 12-13): three cards a row as before, and the height a 16:9 phone leaves over goes into
+     *  rows of value cards (SpareCell, the same card), not into gaps between rows; the short last row gets one so its cards
+     *  stay the others' size. 7 · 8 · 9 rows for 16:9 · 18:9 · 20:9 (pick). */
+    private static float[][][] overviewPort(){
+        final int[] more={com.veloster.vehicle.Telemetry.ENGINE_LOAD,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.FUEL_RATE,
+            com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.CAT_TEMP};
+        float[][][] out=new float[3][][];
+        for(int v=0;v<3;v++){float[][] o=overview(),r=new float[7+v][];System.arraycopy(o,0,r,0,6);
+            float[] c=cards(1,more[0]);r[6]=java.util.Arrays.copyOf(o[6],o[6].length+4);System.arraycopy(c,1,r[6],o[6].length,4);
+            for(int j=0;j<v;j++)r[7+j]=cards(1,more[1+3*j],more[2+3*j],more[3+3*j]);
+            out[v]=r;}
+        return out;
+    }
     private static float[][][] ownPort(int s,int sub){
         switch(s){
+            case 0:return overviewPort();
             case ClusterPicker.NEON_DRIVE:{float[] top={1,0,0,140,62,470,8,300,34},bot={1,0,392,215,80,712,312,88,80,548,392,252,86};   // 네온: the road, sun and car tall in the middle; clock · time · distance above, speed · gear · track below
                 return new float[][][]{{top,{1,200,62,400,418},bot},{top,{1,240,62,320,418},bot},{top,{1,262,62,276,418},bot}};}
             case ClusterPicker.RETRO8:switch(sub){   // 레트로 8종 (sub: the car's style): each style's speed readout on top, its other panels under it
