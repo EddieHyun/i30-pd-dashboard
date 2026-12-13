@@ -10,9 +10,12 @@ package com.veloster.vehicle;
  * at bit 2k, [19+3i+k] lane i icon k, little-endian u16 lane masks (lane n = bit n-1): [67] overpass, [69] underpass,
  * [71] bus priority, [73] skip, [75] hipass, [77] hipass lane number, [79] non-hipass.
  *
- * Icon: the engine's angle code (ConvertGuidance::convertLaneDirectionToAngleCode): 0 ahead, 1 / 2 slight right /
- * left, 3 / 4 right / left, 5 / 6 sharp right / left, 7 / 8 U-turn left / right. Right and left are read from the
- * U-turn joining the left-hand group in right-hand traffic; to confirm on a drive.
+ * Icon: the engine's angle code (ConvertGuidance::convertLaneDirectionToAngleCode), clockwise in 45° steps from 1:
+ * 1 ahead, 2 slight right, 3 right, 4 sharp right, 5 U-turn (to the left, right-hand traffic), 6 sharp left, 7 left,
+ * 8 slight left; 0 is drawn ahead. Checked on the car 2026-12-13 (owner's photos, the same moment): the stock lanes
+ * U-turn · left · left · ahead · ahead · slight right · slight right came as 5 7 7 1 1 2 2 (the old table, 0 ahead /
+ * 1 slight right / ... / 7 U-turn left, drew them as sharp right · U-turn · U-turn · slight right ×2 · slight left ×2).
+ * 3, 4, 6, 8 follow the same step and were not seen yet.
  * Possibility: the engine writes 0 none, 1, 2, 3 from its direction state and turns a non-hipass lane's 2 into 1 next
  * to hipass lanes, so 2 (and 3) read as the lane to take, 1 as a lane that may be used. Also to confirm on a drive.
  */
@@ -65,14 +68,9 @@ public final class NaviLanes {
 
     public boolean has(int mask, int lane) { return (mask & (1 << lane)) != 0; }
 
-    /** Arrow angle of an icon code, degrees, 0 ahead, positive right; 180 / -180 for the U-turns. */
-    public static float angle(int icon) {
-        switch (icon) {
-            case 1: return 45; case 2: return -45; case 3: return 90; case 4: return -90;
-            case 5: return 135; case 6: return -135; case 7: return -180; case 8: return 180;
-            default: return 0;
-        }
-    }
+    /** Arrow angle of an icon code, degrees, 0 ahead, positive right; -180 for the U-turn (drawn turning left). */
+    public static float angle(int icon) { return icon < 0 || icon > 8 ? 0 : ANGLE[icon]; }
+    private static final float[] ANGLE = {0, 0, 45, 90, 135, -180, -135, -90, -45};
 
     /** "2,3" (lanes to take, 1-based from the left); empty when none. */
     public String takeText() {

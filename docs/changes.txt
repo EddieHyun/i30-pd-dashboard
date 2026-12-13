@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1213d] 2026-12-13
+상단 바 차로 화살표 순정 내비와 같게 | Header lane arrows as the stock navigation
+포켓 차로 테두리 | Turn-bay lanes outlined
+칸이 좁으면 차로를 좁게 | Narrower lanes when the bar is short
+
 [car test-1213c] 2026-12-13
 클래식 · 야간 · 택시 · 신스웨이브 · 람다 모습 더함 | Classic, night, taxi, synthwave, Lambda: new looks
 좌우 절반 탭으로 모습 바꾸기 · 기억 | Tap a half to change the look, kept
