@@ -764,6 +764,19 @@ public final class TabsPreview {
               BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
               new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,now+n*70,null);
               ImageIO.write(img,"png",new File(out,n==0?"9u_neon_glitch.png":"9u_neon_hot.png"));}
+         // 신스웨이브 모습 (a tap steps them): each look in three themes at a cruise, and near the shift target (the glitch)
+         for(int st=0;st<NeonCluster.COUNT;st++){NeonCluster.style=st;String thWas=Theme.chosen().id;
+             for(String th:new String[]{"n","red","emerald","glitch"}){Theme.select(th.equals("glitch")?"n":th);NeonCluster k=new NeonCluster();k.shiftTarget=6000;
+                 boolean gl=th.equals("glitch");Telemetry.Sample[] q=with(model,now,ix,new float[]{gl?118:84,gl?5750:2600,gl?3:5,gl?100:24,0,0.1f,0.2f,4,92,gl?1.3f:-0.3f,96});
+                 BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
+                 new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,now+70,null);
+                 ImageIO.write(img,"png",new File(out,"v_neon_s"+st+"_"+th+".png"));}
+             Theme.select(thWas);}
+         {NeonCluster.style=1;NeonCluster k=new NeonCluster();k.shiftTarget=6000;Telemetry.Sample[] q=with(model,now,ix,new float[]{84,2600,5,24,0,0.1f,0.2f,4,92,-0.3f,96});   // the banner after a step
+          BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
+          new PitRenderer().draw(c,800,480,false,model,now,0,false,null);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,now,null);k.tap(600,200);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_DCT,now+10,null);
+          ImageIO.write(img,"png",new File(out,"v_neon_banner.png"));}
+         NeonCluster.style=0;
          // 아날로그: every dial look (a tap steps through them), the needles eased in
          for(int s=0;s<AnalogCluster.STYLE_NAMES.length;s++){AnalogCluster.style=s;AnalogCluster k=new AnalogCluster();BufferedImage img=null;
               Telemetry.Sample[] q=with(model,now,ix,new float[]{96,4300,4,55,0,0,0,0,90,0.8f,98});

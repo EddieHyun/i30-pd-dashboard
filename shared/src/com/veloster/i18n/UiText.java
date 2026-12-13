@@ -1046,6 +1046,7 @@ public final class UiText {
         EN.put("미니멀","Minimal");
         EN.put("미니멀 링","Minimal ring");
         EN.put("미드나이트 퍼플","Midnight Purple");
+        EN.put("미드나잇","Midnight");
         EN.put("미등","Position lamps");
         EN.put("미디어 소스 · 차에서 무음","Media source · silent in car");
         EN.put("미러 접기","Fold mirrors");
@@ -1381,6 +1382,7 @@ public final class UiText {
         EN.put("새로 시작","Start fresh");
         EN.put("새로고침","Refresh");
         EN.put("새로고침 → 글꼴 찾기","Refresh → find fonts");
+        EN.put("새벽","Dawn");
         EN.put("색","Colour");
         EN.put("색감","Look");
         EN.put("색감 고르기","Choose a look");
@@ -1405,6 +1407,7 @@ public final class UiText {
         EN.put("서킷까지 %s","%s to the circuit");
         EN.put("서툰이야기 (Poor Story)","Poor Story");
         EN.put("선 그래프","Line");
+        EN.put("선셋","Sunset");
         EN.put("선택","Select");
         EN.put("선택: 동반 기기 등록","Optional: companion device");
         EN.put("선택: 배터리 제한 없음","Optional: unrestricted battery");
