@@ -168,6 +168,18 @@ public final class TabsPreview {
              for(String th:new String[]{"n","red","emerald"}){Theme.select(th);save(out,"v_night_s"+st+"_"+th,rec,model,now,false,false);}
              Theme.select("n");model.tm(Telemetry.DOOR_DRIVER,1,true,now);save(out,"v_night_s"+st+"_warn",rec,model,now,false,false);model.tm(Telemetry.DOOR_DRIVER,0,true,now);}
          NightCluster.style=0;Theme.select(thWas);}
+        {   // 클래식 모습 (owner 12-13): each look in three themes (through the still layer, as on the car), one with warnings lit, one with the banner
+         String thWas=Theme.chosen().id;String[] thm={"n","red","emerald"};
+         for(int st=0;st<ClusterRenderer.CLASSIC_NAMES.length;st++){ClusterRenderer.classic=st;
+             for(String th:thm){Theme.select(th);PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_CLASSIC);save(out,"v_classic_s"+st+"_"+th,cp,model,now,false,false);}
+             Theme.select("n");Telemetry.Sample[] q=model.snapshot(now);float[][] w={{0,6650},{7,98},{8,3},{2,112},{Telemetry.DOOR_DRIVER,1},{Telemetry.PARK_BRAKE,1},{Telemetry.TPMS_FL,24},{Telemetry.MIL,1},{Telemetry.ABS,1}};
+             for(float[] k:w)q[(int)k[0]]=new Telemetry.Sample(k[1],true,false,true,false,0);
+             BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
+             new PitRenderer().draw(c,800,480,false,model,now,0,false,null);new ClusterRenderer().draw(c,0,q,now,new DriveStats(),VehicleProfile.PETROL_DCT,model,null);
+             ImageIO.write(img,"png",new File(out,"v_classic_s"+st+"_warn.png"));}
+         ClusterRenderer.classic=0;PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_CLASSIC);save(out,"v_classic_tmp",cp,model,now,false,false);
+         cp.clusterTap(600,300);save(out,"v_classic_s1_banner",cp,model,now+200,false,false);new File(out,"v_classic_tmp.png").delete();
+         ClusterRenderer.classic=0;Theme.select(thWas);}
         com.veloster.i18n.UiText.configure("en","en");   // 12-12 small labels in English: F1's empty music cell, 출력·토크's Gear, G circle, engine
         save(out,"2_f1_en",new PitRenderer(),model,now,true,false);
         {PitRenderer pw=new PitRenderer();pw.setSymmetric(true);pw.setPage(ClusterPicker.POWER-ClusterPicker.F1);save(out,"9w_power_en",pw,model,now,false,false);}
