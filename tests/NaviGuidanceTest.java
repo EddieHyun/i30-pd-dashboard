@@ -8,8 +8,8 @@ public final class NaviGuidanceTest {
     public static void main(String[] a) {
         byte[] d = new byte[81];
         d[1] = 3; d[2] = 0x01;                        // 3 lanes, right pocket 1
-        d[3] = 1; d[19] = 4;                          // lane 1: left, may
-        d[4] = 2 | (1 << 2); d[22] = 0; d[23] = 2;    // lane 2: ahead (take) + slight left (may)
+        d[3] = 1; d[19] = 7;                          // lane 1: left, may
+        d[4] = 2 | (1 << 2); d[22] = 0; d[23] = 2;    // lane 2: ahead (take) + slight right (may)
         d[5] = 0; d[25] = 3;                          // lane 3: right, not on the route
         d[71] = 4;                                    // bus priority on lane 3
         NaviLanes l = NaviLanes.from(d);
@@ -19,7 +19,8 @@ public final class NaviGuidanceTest {
         check(l.icons[1][0] == 0 && l.icons[1][1] == 2 && l.icons[1][2] == -1, "lane 2 icons, empty third");
         check(l.has(l.bus, 2) && !l.has(l.bus, 1), "bus lane");
         check(l.takeText().equals("2"), "take text");
-        check(NaviLanes.angle(3) == 90 && NaviLanes.angle(4) == -90 && NaviLanes.angle(7) == -180 && NaviLanes.angle(0) == 0, "angles");
+        check(NaviLanes.angle(1) == 0 && NaviLanes.angle(2) == 45 && NaviLanes.angle(3) == 90 && NaviLanes.angle(5) == -180
+            && NaviLanes.angle(7) == -90 && NaviLanes.angle(8) == -45 && NaviLanes.angle(0) == 0, "angles (car 12-13: 5 U-turn, 7 left, 1 ahead, 2 slight right)");
         byte[] clear = new byte[81];
         check(NaviLanes.from(clear) == null && NaviLanes.from(new byte[10]) == null, "clear and short give none");
         NaviLanes plain = NaviLanes.plain(3);

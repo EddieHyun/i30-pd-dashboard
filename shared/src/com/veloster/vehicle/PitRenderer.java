@@ -1191,6 +1191,7 @@ public final class PitRenderer {
             if(chipCam==0&&(chipTurn!=null||chipLanes!=null))chipLimit=naviLimit;   // the road's limit beside guidance only (a camera brings its own)
             if(chipTurn!=null||chipCam>0||chipLanes!=null){
                 float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);
+                chipLaneW=LANE_W;if(chipNeed()>room)chipLaneW=LANE_MIN;   // short of room: narrower lanes, then no lanes, then no plain limit sign
                 if(chipNeed()>room)chipLanes=null;
                 if(chipNeed()>room)chipLimit=0;
                 chipW=Math.min(room,chipNeed());
@@ -1207,15 +1208,15 @@ public final class PitRenderer {
     /** A tap on the weather chip (VehicleDash): the band with the details for a while. */
     public boolean wxHit(float x,float y){return chipWx>0&&HeaderTabs.onChip(x,y);}
     /** 상단 바 안내's parts (chipText). */
-    private String chipTurn,chipCamT;private NaviLanes chipLanes;private int chipLimit;private float chipW;
+    private String chipTurn,chipCamT;private NaviLanes chipLanes;private int chipLimit;private float chipW,chipLaneW=LANE_W;
     /** Set by NaviHud from the patched navigation (patch v2): the engine's lane guidance (null: none) and the road's limit (0). */
     public static volatile NaviLanes naviLanes;public static volatile int naviLimit;
     /** The tabs keep at least TABS_MIN beside the chip (one tab and its arrows); the chip is at least CHIP_MIN. */
-    static final float TABS_MIN=110,CHIP_MIN=150,LANE_W=17,CHIP_PAD=8;
+    static final float TABS_MIN=110,CHIP_MIN=150,LANE_W=17,LANE_MIN=12,CHIP_PAD=8;
     private float chipTurnW(){return chipTurn==null?0:36+Math.max(textWidth(chipTurn.length()>0?chipTurn:"—",22,true),20)+8;}
     private float chipCamW(){return chipCam>0?36+textWidth(chipCamT,20,true)+8:chipLimit>0?36:0;}
     /** The chip's width for its parts now, with the gaps between them. */
-    private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanes==null?0:chipLanes.count*LANE_W+6;int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0);
+    private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanes==null?0:chipLanes.count*chipLaneW+6;int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0);
         return 4+CHIP_PAD+w+ln+c+Math.max(0,n-1)*6;}
     private void drawChip(Canvas h,String dist){
         float l=HeaderTabs.RIGHT+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
@@ -1228,27 +1229,32 @@ public final class PitRenderer {
             text(h,d,l+36,b-11,w>room?22*room/w:22,ink,true);return;}
         boolean hot=(chipCam&1)!=0;
         panel(h,l,t,r-l,b-t,hot?0xff3a0c14:0xff0d2a38,hot?RED:BLUE);
-        float tw=chipTurnW(),cw=chipCamW(),lw=chipLanes==null?0:chipLanes.count*LANE_W+6,need=tw+lw+cw,gaps=(tw>0?1:0)+(cw>0?1:0)+(lw>0?1:0)-1,
+        float tw=chipTurnW(),cw=chipCamW(),lw=chipLanes==null?0:chipLanes.count*chipLaneW+6,need=tw+lw+cw,gaps=(tw>0?1:0)+(cw>0?1:0)+(lw>0?1:0)-1,
             k=Math.min(1,(r-l-CHIP_PAD-Math.max(0,gaps)*6-lw-(chipCam>0||chipLimit>0?36:0)-(tw>0?36:0))/Math.max(1,need-lw-(chipCam>0||chipLimit>0?36:0)-(tw>0?36:0)));   // the texts shrink when the room is short
         float x=l+CHIP_PAD/2,cy=(t+b)/2;
         if(tw>0){arrow(h,x+18,cy,13,chipDeg,WHITE);String d=chipTurn.length()>0?chipTurn:"—";text(h,d,x+36,b-11,22*k,WHITE,true);x+=36+textWidth(d,22*k,true)+8+6;}
-        if(lw>0){   // the lanes as the card drew them: the lanes to take lit, the rest dim, dashed lines between
-            int lit=WHITE,dim=(WHITE&0x00ffffff)|0x50000000;float bottom=b-6;
-            for(int i=0;i<chipLanes.count;i++){float lx=x+3+i*LANE_W;
+        if(lw>0){   // the lanes as the stock navigation's row: the lanes to take lit, the rest dim, dashed lines between
+            int lit=WHITE,dim=(WHITE&0x00ffffff)|0x50000000;float bottom=b-6,lwi=chipLaneW,sc=lwi/LANE_W;
+            for(int i=0;i<chipLanes.count;i++){float lx=x+3+i*lwi;
                 if(i>0){paint.setStyle(Paint.Style.FILL);paint.setColor(0x40ffffff);for(float yy=t+7;yy<bottom-1;yy+=6)h.drawRect(lx-.5f,yy,lx+.5f,yy+3,paint);}
                 boolean take=chipLanes.take(i);
-                for(int q=0;q<3;q++){int ic=chipLanes.icons[i][q];if(ic<0)continue;laneArrow(h,lx+LANE_W/2,bottom,NaviLanes.angle(ic),take&&chipLanes.poss[i][q]>=2?lit:dim);}}
+                for(int q=0;q<3;q++){int ic=chipLanes.icons[i][q];if(ic<0)continue;laneArrow(h,lx+lwi/2,bottom,NaviLanes.angle(ic),take&&chipLanes.poss[i][q]>=2?lit:dim,sc);}}
+            // 포켓 차로 (left / right pocket, NaviLanes): an outline along the outer side and under them, as the stock row draws
+            // its turn bay (12-13 photo: U-turn + left framed). Count = the pocket nibble, read from the firmware, not yet seen on the car.
+            int lp=Math.min(chipLanes.leftPocket,chipLanes.count),rp=Math.min(chipLanes.rightPocket,chipLanes.count);float x0=x+1.5f,x1=x+4.5f+chipLanes.count*lwi,yb=b-4;
+            if(lp>0){stroke(h,x0,t+7,x0,yb,0xc0ffffff,1.5f);stroke(h,x0,yb,x0+lp*lwi,yb,0xc0ffffff,1.5f);}
+            if(rp>0){stroke(h,x1,t+7,x1,yb,0xc0ffffff,1.5f);stroke(h,x1-rp*lwi,yb,x1,yb,0xc0ffffff,1.5f);}
             x+=lw+6;}
         if(chipCam>0){camSign(h,x+18,cy,15,chipCam/2);text(h,chipCamT,x+36,b-12,20*k,hot?RED:WHITE,true);}
         else if(chipLimit>0)camSign(h,x+18,cy,15,chipLimit);
     }
     /** A lane's arrow in the chip (as OsdArt's card draws it, smaller): a stem, then the arrow turned to the lane's way; the U-turn
      *  goes up, over and down. Colours are N palette ones (themed by stroke / arrow). */
-    private void laneArrow(Canvas c,float cx,float bottom,float angle,int color){
-        float top=bottom-12;
-        if(Math.abs(angle)>=180){float sd=angle<0?-5:5;stroke(c,cx-sd/2,bottom,cx-sd/2,top-6,color,2);stroke(c,cx-sd/2,top-6,cx+sd/2,top-6,color,2);arrow(c,cx+sd/2,top+1,4.5f,180,color);return;}
-        double a=Math.toRadians(angle);float ex=cx+(float)Math.sin(a)*6,ey=top-(float)Math.cos(a)*6;
-        stroke(c,cx,bottom,cx,top,color,2);stroke(c,cx,top,ex,ey,color,2);arrow(c,ex,ey,4.5f,angle,color);
+    private void laneArrow(Canvas c,float cx,float bottom,float angle,int color,float s){
+        float top=bottom-12,tip=6*s,head=4.5f*s;
+        if(Math.abs(angle)>=180){float sd=(angle<0?-7:7)*s;stroke(c,cx-sd/2,bottom,cx-sd/2,top-6,color,2);stroke(c,cx-sd/2,top-6,cx+sd/2,top-6,color,2);stroke(c,cx+sd/2,top-6,cx+sd/2,top,color,2);arrow(c,cx+sd/2,top+3,head,180,color);return;}
+        double a=Math.toRadians(angle);float ex=cx+(float)Math.sin(a)*tip,ey=top-(float)Math.cos(a)*tip;
+        stroke(c,cx,bottom,cx,top,color,2);stroke(c,cx,top,ex,ey,color,2);arrow(c,ex,ey,head,angle,color);
     }
     /** chipCam: limit*2 + over (0 = a turn chip). */
     private int chipCam;

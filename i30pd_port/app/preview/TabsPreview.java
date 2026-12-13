@@ -125,6 +125,18 @@ public final class TabsPreview {
                  com.veloster.i18n.UiText.configure("en","en");save(out,"nav_race_en_"+n,rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
                  PitRenderer.tbtBand=false;save(out,"nav_race_off_"+n,rec,model,now,false,false);save(out,"nav_36_off_"+n,pt,model,now,false,false);PitRenderer.tbtBand=true;}}
          Tbt.set(Tbt.parse(d.replace("350.0 METER","120.0 METER")),now);save(out,"nav_race_near_band",rec,model,now,false,false);   // within 300 m: the band under the bar too
+         // 12-13 owner's photo (same moment as the stock row): U-turn · left · left · ahead · ahead · slight right ×2 = 5 7 7 1 1 2 2, left pocket 2,
+         // all on the route; then a few other rows: 4 lanes one to take with a shared ahead+right, 8 lanes with a right pocket, and the narrow header
+         {int[][] rows={{5,7,7,1,1,2,2},{7,1,1,3},{7,7,1,1,1,1,3,4}};int[][] icon2={{},{0,0,3,0},{}};int[][] takeL={{1,1,1,1,1,1,1},{0,0,1,0},{0,0,1,1,1,1,0,0}};int[] pocket={0x20,0x00,0x01};
+          String[] names={"photo","four","eight"};
+          for(int r=0;r<rows.length;r++){byte[] q=new byte[NaviLanes.SIZE];q[1]=(byte)rows[r].length;q[2]=(byte)pocket[r];
+              for(int i=0;i<rows[r].length;i++){q[19+3*i]=(byte)rows[r][i];int p0=takeL[r][i]==1?3:1;q[3+i]=(byte)p0;
+                  if(icon2[r].length>i&&icon2[r][i]>0){q[19+3*i+1]=(byte)icon2[r][i];q[3+i]=(byte)(p0|p0<<2);}}
+              PitRenderer.naviLanes=NaviLanes.from(q);PitRenderer.naviLimit=50;Tbt.set(Tbt.NONE,now);SpeedCam.set(SpeedCam.NONE,0);
+              save(out,"lanes_36_"+names[r],pt,model,now,false,false);
+              Tbt.set(Tbt.parse(d),now);save(out,"lanes_36_turn_"+names[r],pt,model,now,false,false);
+              SpeedCam.set(SpeedCam.parse(P+"rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"),now);
+              PitRenderer.headerLogo=true;rec.clock12=true;save(out,"lanes_race_narrow_all_"+names[r],rec,model,now,false,false);PitRenderer.headerLogo=false;rec.clock12=false;}}
          Tbt.set(Tbt.NONE,now);SpeedCam.set(SpeedCam.NONE,0);PitRenderer.naviLanes=null;PitRenderer.naviLimit=0;}
         {   // 설정 → 언어 · 단위 → 상단 바 로고: the "i30 PD" logo at the left end, the clock before the list button; 24- and 12-hour, with and without the turn chip
          String d=String.join(String.valueOf((char)10),"Navigation Cluster:","  TBT Info:","    Display Type  = TURN","    Direction     = 270.0","    Distance      = 350.0 METER","");
