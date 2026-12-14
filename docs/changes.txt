@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1214j] 2026-12-14
+폰 연결 중 계기판 6초 멈춤 고침 | Fixed a 6 s dashboard freeze with the phone linked
+
 [car test-1214i] 2026-12-14
 화면 옵션 묶음 · 주행 모드 · 상단 바 · 기타 | Screen options grouped: drive mode, top bar, other
 로고 끔 · i30 PD · N 한 줄, 음악 패널에 화면 색 | Logo off / i30 PD / N in one row, music colour in its panel

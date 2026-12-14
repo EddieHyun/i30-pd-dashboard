@@ -1303,7 +1303,8 @@ public final class VehicleDash extends View implements Runnable {
         public int today(){return MaintItems.today();}
         public long now(){return System.currentTimeMillis();}
         public MaintItems.Store store(){return maintStore;}
-        public Object pref(String k){return engineCtx.getSharedPreferences("pit_vehicle_ui",0).getAll().get(k);}
+        public Object pref(String k){return syncVals.get(k);}   // 12-12 13:57 (test-1212-4f851b6e) 6 s main stall: this copied the whole file per
+        // key, line() asks all 42 SYNC keys: 42 copies of all of pit_vehicle_ui every 2 s on the main thread while a phone is linked
         /** When the car's value last changed. The listener (maintAttach) stamps changes while the dashboard runs; a change
          *  made without it (the floating window, an import, an older version) shows as a value that differs from the last
          *  one seen ("v:" + key) and is stamped now (later than it was: the car's value is favoured). */
@@ -1542,6 +1543,9 @@ public final class VehicleDash extends View implements Runnable {
     // from this loop and the floating window's (MaintLog counts a drive once), a reminder once per start.
     private static volatile MaintItems.Store maintStore;
     private static SharedPreferences.OnSharedPreferenceChangeListener syncStamp;   // held: the callback is weak
+    /** The synced settings' values (CarOutlet.synced keys of pit_vehicle_ui): read once at maintAttach, then kept by syncStamp.
+     *  Main thread (the change callbacks come on it), as editsOut that reads them. */
+    private static final java.util.Map<String,Object> syncVals=new java.util.HashMap<String,Object>();
     private static int maintCheckedStarts=-1;
     public static void maintAttach(android.content.Context c){
         if(maintStore!=null)return;
@@ -1550,7 +1554,9 @@ public final class VehicleDash extends View implements Runnable {
         MaintenanceCluster.store=maintStore;MaintLog.attach(maintStore);
         final SharedPreferences at=c.getApplicationContext().getSharedPreferences(SYNC_AT,0);
         syncStamp=new SharedPreferences.OnSharedPreferenceChangeListener(){public void onSharedPreferenceChanged(SharedPreferences q,String k){
-            if(!applyingRemote&&CarOutlet.synced(k))at.edit().putLong(k,System.currentTimeMillis()).putString("v:"+k,String.valueOf(q.getAll().get(k))).apply();}};   // the later edit wins (RemoteEdits): the car's own changes are stamped too
+            if(!CarOutlet.synced(k))return;Object v=q.getAll().get(k);if(v==null)syncVals.remove(k);else syncVals.put(k,v);   // a change: one read
+            if(!applyingRemote)at.edit().putLong(k,System.currentTimeMillis()).putString("v:"+k,String.valueOf(v)).apply();}};   // the later edit wins (RemoteEdits): the car's own changes are stamped too
+        for(java.util.Map.Entry<String,?> e:p.getAll().entrySet())if(CarOutlet.synced(e.getKey())&&e.getValue()!=null)syncVals.put(e.getKey(),e.getValue());
         p.registerOnSharedPreferenceChangeListener(syncStamp);
         String n=at.getString(NOTICE,null);if(n!=null){PitRenderer.maintBanner=n;PitRenderer.maintBannerUntil=0;at.edit().remove(NOTICE).apply();}
         if(SettingsLayout.POWER_ON){PowerStore.load(p);powerPrefs=p;CarOutlet.power(PowerCurve.shared().encode());   // 정식: no learning, a saved curve is left alone
