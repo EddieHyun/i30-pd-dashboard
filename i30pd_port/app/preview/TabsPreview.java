@@ -152,6 +152,9 @@ public final class TabsPreview {
                   if(icon3[r].length>i&&icon3[r][i]>0){q[19+3*i+2]=(byte)icon3[r][i];q[3+i]=(byte)(p0|p0<<2|p0<<4);}}
               PitRenderer.naviLanes=NaviLanes.from(q);PitRenderer.naviLimit=r==3?60:50;Tbt.set(Tbt.NONE,now);SpeedCam.set(SpeedCam.NONE,0);
               save(out,"lanes_36_"+names[r],pt,model,now,false,false);
+              // owner 12-14 (안 B): lanes with no turn arrow, the next point's distance after them (a DIRECTION reading: guided, no maneuver)
+              Tbt.set(Tbt.parse(d.replace("= TURN","= DIRECTION STRAIGHT").replace("350.0 METER",r==2?"1240.0 METER":"70.0 METER")),now);save(out,"lanes_36_dist_"+names[r],pt,model,now,false,false);
+              PitRenderer.headerLogo=true;rec.clock12=true;save(out,"lanes_race_narrow_dist_"+names[r],rec,model,now,false,false);PitRenderer.headerLogo=false;rec.clock12=false;Tbt.set(Tbt.NONE,now);
               Tbt.set(Tbt.parse(d),now);save(out,"lanes_36_turn_"+names[r],pt,model,now,false,false);
               SpeedCam.set(SpeedCam.parse(P+"rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"),now);
               PitRenderer.headerLogo=true;rec.clock12=true;save(out,"lanes_race_narrow_all_"+names[r],rec,model,now,false,false);PitRenderer.headerLogo=false;rec.clock12=false;}}
