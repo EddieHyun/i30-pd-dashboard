@@ -207,44 +207,6 @@ public final class Report {
         return sent;
     }
 
-    // ---- GitHub 이슈 (owner 12-14: an extra way beside the form, for those with an account): the issue page filled in, opened
-    //      in the browser; the user posts it from their own account. No token in the app. ----
-    public static final String ISSUES="https://github.com/sung9155/i30-pd-dashboard/issues/new";
-    /** The whole address at most this long (browsers and GitHub take about 8 KB): past it the record is cut. */
-    public static final int URL_MAX=8000;
-    public static final String CUT="앞부분만 · 전체는 클립보드에 복사됨";
-    private static final java.util.regex.Pattern ERR=java.util.regex.Pattern.compile("(?m)^\\s*(?:Caused by: )?(?:[\\w$]+\\.)*([\\w$]*(?:Exception|Error))\\b");
-    /** "[차 오류] 1.34.1 NullPointerException": kind, the version in the record's first line (" · " parts: "버전 0.16 (16)" or
-     *  "1.34.1") or the given one, the first exception's short name (none: the record's kind, e.g. 앱 멈춤). */
-    public static String issueTitle(String kind,String version,String record){
-        String v=version,err="";
-        if(record!=null&&!record.isEmpty()){int n=record.indexOf('\n');String[] h=(n<0?record:record.substring(0,n)).split(" · ");
-            if(h.length>1)v=h[1].replace("버전 ","");
-            java.util.regex.Matcher m=ERR.matcher(record);
-            if(m.find())err=m.group(1);else if(h[0].startsWith("앱 멈춤"))err="앱 멈춤";}   // CarCrash.STALL: the installer builds Report without CarCrash
-        return mask("["+kind+"] "+v+(err.isEmpty()?"":" "+err));
-    }
-    /** The body: the note, then the report (already masked: text()) in a code block. */
-    public static String issueBody(String note,String text){return lead(note)+text+(text.endsWith("\n")?"":"\n")+"```\n";}
-    private static String lead(String note){return (note==null||note.isEmpty()?"":"설명: "+mask(note)+"\n\n")+"```\n";}
-    /** The new-issue page with title, body and the bug label filled in, within URL_MAX: a longer report keeps its head (the
-     *  app lines, the records) cut at a line end, then … and CUT (the caller copies issueBody whole to the clipboard). */
-    public static String issueUrl(String title,String note,String text){
-        String head=ISSUES+"?labels=bug&title="+enc(title)+"&body=",all=enc(issueBody(note,text));
-        if(head.length()+all.length()<=URL_MAX)return head+all;
-        String pre=lead(note),post="…\n```\n"+CUT+"\n";
-        int room=URL_MAX-head.length()-enc(pre).length()-enc(post).length(),lo=0,hi=text.length();
-        while(lo<hi){int mid=(lo+hi+1)>>>1;if(enc(text.substring(0,mid)).length()<=room)lo=mid;else hi=mid-1;}   // the longest head that fits
-        if(lo>0&&Character.isHighSurrogate(text.charAt(lo-1)))lo--;
-        int nl=text.lastIndexOf('\n',lo-1);
-        return head+enc(pre+(nl>=0?text.substring(0,nl+1):text.substring(0,lo))+post);
-    }
-    public static boolean cut(String url){return url.endsWith(enc(CUT+"\n"));}
-    static String enc(String s){
-        try{return URLEncoder.encode(s,"UTF-8").replace("+","%20");}   // %20: a + in a query is not a space everywhere
-        catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
-    }
-
     // ---- files ----
     public static void write(File f,String s)throws IOException{FileOutputStream o=new FileOutputStream(f);try{o.write(s.getBytes("UTF-8"));}finally{o.close();}}
     public static String read(File f)throws IOException{
