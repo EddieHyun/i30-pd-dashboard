@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.Path;
 import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Bitmap;
 import android.graphics.RectF;
@@ -1691,16 +1692,24 @@ public final class PitRenderer {
         for(int i=0;i<20;i++)box(c,x+148+i*10.6f,403,x+155+i*10.6f,421,fraction>i/20f?color:LINE);
     }
     private final PowerBand.Strip f1Strip=new PowerBand.Strip();
+    private static Shader bulb(int rgb){int h=rgb&0xffffff;
+        return new RadialGradient(0,0,32,new int[]{0xffffffff,0xfffffff3,rgb,0xff000000|h,0x82000000|h,0x32000000|h,h},new float[]{0,.12f,.26f,.33f,.4f,.6f,1},Shader.TileMode.CLAMP);}
+    private static final Shader[] BULBS={bulb(0xff47ff75),bulb(0xffff2438),bulb(0xff617fff),bulb(0xff70dcff)};
+    private static final Shader BULB_RIM=new LinearGradient(0,-17,0,17,new int[]{0xffb4bcc6,0xff485059,0xff0b0c10,0xff676971},new float[]{0,.14f,.75f,1},Shader.TileMode.CLAMP),
+        BULB_GLASS=new RadialGradient(-3,-4,14,new int[]{0xff2a3038,0xff101317,0xff050607},new float[]{0,.6f,1},Shader.TileMode.CLAMP);
     private void drawCluster(Canvas c){
         float rpm=Math.max(0,Math.min(profile.maxRpm,numeric("엔진 RPM")));
         text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",20,83,11,cue.shift?RED:MUTED,true);
         text(c,shiftTarget+" rpm",690,83,11,MUTED,true);
-        for(int i=0;i<15;i++){
-            int color=i<5?BLUE:i<10?0xffd0ebf8:RED;
-            float x=155+i*35;
-            boolean lit=cue.shift?(frameTime/250)%2==0:i<cue.leds;
-            paint.setColor(T(lit?color:0xff252a2c));c.drawCircle(x,79,10,paint);
-            if(lit){paint.setColor(T(0x70ffffff));c.drawCircle(x-2,76,3,paint);}
+        int flash=cue.shift?((frameTime/390)%2==0?255:165):255;
+        for(int i=0;i<15;i++){   // 3D 변속등 (upstream 2d191424): green, red, blue in fives, all blue-white to shift
+            c.save();c.translate(152+i*33+6*(i/5),79);c.scale(.8f,.8f);
+            paint.setShader(BULB_RIM);c.drawCircle(0,0,16.5f,paint);paint.setShader(null);
+            paint.setColor(0xff070809);c.drawCircle(0,0,15,paint);
+            paint.setShader(BULB_GLASS);c.drawCircle(0,0,12,paint);paint.setShader(null);
+            if(cue.shift||i<cue.leds){paint.setShader(BULBS[cue.shift?3:i/5]);paint.setAlpha(flash);c.drawCircle(0,0,32,paint);paint.setShader(null);paint.setAlpha(255);}
+            else{paint.setColor(0x38ffffff);c.drawCircle(-4,-5,3,paint);}
+            c.restore();
         }
         PowerCurve.Shade sh=PowerBand.active(profile.redline);   // RPM 바에 토크 농담: the same bar, shaded by the learned torque
         if(sh!=null)f1Strip.draw(c,sh,18,105,782,108,profile.maxRpm,rpm,Float.MAX_VALUE,T(BLUE),T(LINE),0,0);

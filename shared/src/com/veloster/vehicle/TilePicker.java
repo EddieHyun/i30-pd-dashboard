@@ -35,9 +35,15 @@ final class TilePicker {
                 group(title,p,tiles,reset,current,gs[w-top],pick);
             }}).setNegativeButton(UiText.t("닫기"),null));
     }
+    /** "  · 35 °C" for a reading the car has now, "" for none (a bundle, a statistic, no value yet). */
+    static String now(Telemetry.Sample[] q,int s){
+        if(q==null||s<0||s>=q.length||s>=Telemetry.UNITS.length||q[s]==null||!q[s].valid||Float.isNaN(q[s].value))return "";
+        String u=Tiles.unit(s);return "  · "+Tiles.text(s,Telemetry.displayValue(s,q[s].value))+(u.isEmpty()?"":" "+u);
+    }
     private void group(final String title,final VehicleProfile p,final boolean tiles,final boolean reset,final int current,int g,final Pick pick){
         final int[] ss=Tiles.group(g,p,tiles);int at=-1;String[] names=new String[ss.length];
-        for(int i=0;i<ss.length;i++){names[i]=UiText.t(Tiles.label(ss[i]));if(ss[i]==current)at=i;}
+        CarEngine.CarState st=CarEngine.state;Telemetry.Sample[] now=st==null?null:st.samples;   // 지금 값 (F1 칸 고르기, upstream 2d191424): as the list opens
+        for(int i=0;i<ss.length;i++){names[i]=UiText.t(Tiles.label(ss[i]))+now(now,ss[i]);if(ss[i]==current)at=i;}
         show(new AlertDialog.Builder(activity).setTitle(UiText.t(Tiles.GROUPS[g]))
             .setSingleChoiceItems(names,at,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){pick.pick(ss[w]);dismiss();}})
             .setNegativeButton(UiText.t("뒤로"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){open(title,p,tiles,reset,current,pick);}}));
