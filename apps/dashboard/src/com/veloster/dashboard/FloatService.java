@@ -109,6 +109,7 @@ public final class FloatService extends Service implements Runnable {
         if(now0-hwCheckedAt>=2000){hwCheckedAt=now0;java.io.File sd=android.os.Environment.getExternalStorageDirectory();boolean want=!new java.io.File(sd,SW_FLAG).exists();if(want!=hw){hw=want;remove();}
             FloatPanel.glideOn=!new java.io.File(sd,"i30pd_float_noglide").exists();FloatPanel.layerOn=!new java.io.File(sd,"i30pd_float_nolayer").exists();}   // a new window with the other renderer
         int want=VehicleDash.rearCamera()||FloatPanel.shape==FloatPanel.OFF?-1:FloatPanel.shape*100+FloatPanel.count*10+FloatPanel.size+(FloatPanel.round()?1000:0)+(FloatPanel.musicStrip?10000:0)+(FloatPanel.powerStrip?20000:0)+FloatPanel.scale*100000;   // the round gauge has square cells, the 음악 띠 a taller window: their own
+        if(want<0&&scaler!=null)hideScaler();   // the camera, or 끔 from the phone
         if(want!=shown){remove();if(want>=0)add(FloatPanel.shape,FloatPanel.count,FloatPanel.size);}
         boolean music=panel!=null&&FloatPanel.musicShown();if(music!=musicOn){musicOn=music;VehicleDash.floatMusic(this,music);}
         if(music)FloatPanel.music(VehicleDash.floatTrack(),VehicleDash.floatArtwork());
@@ -153,7 +154,7 @@ public final class FloatService extends Service implements Runnable {
                         layout.x=Math.max(0,Math.min(800-w,startX+(int)dx));layout.y=Math.max(0,Math.min(480-h,startY+(int)dy));
                         try{windows.updateViewLayout(view,layout);}catch(RuntimeException ignored){/* removed meanwhile */}return true;}
                     case MotionEvent.ACTION_UP:handler.removeCallbacks(longPress);
-                        if(moved)prefs().edit().putInt("float_x_"+at,layout.x).putInt("float_y_"+at,layout.y).apply();
+                        if(moved){prefs().edit().putInt("float_x_"+at,layout.x).putInt("float_y_"+at,layout.y).apply();scaler();}   // 놓은 자리에 배율 − / + 5초 (from upstream e39d2eaa)
                         else if(!held)open(getPackageName(),"com.veloster.dashboard.DashboardActivity");
                         return true;
                     case MotionEvent.ACTION_CANCEL:handler.removeCallbacks(longPress);return true;
@@ -163,6 +164,47 @@ public final class FloatService extends Service implements Runnable {
         });
         try{windows.addView(v,layout);panel=v;shown=shape*100+n*10+size+(rnd?1000:0)+(FloatPanel.musicStrip?10000:0)+(FloatPanel.powerStrip?20000:0)+FloatPanel.scale*100000;/* the same key as run()'s want: without the 음악 띠 term the window went down and up again every tick */foreground(true);}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","Floating window refused",e);panel=null;shown=-1;stopSelf();}
+    }
+    /** After a drop: − 배율 + beside the window for 5 s (or until a touch elsewhere), saved as float_scale: the same 배율
+     *  as 설정 → 플로팅 and the phone (the preferences' change callback sends it, CarOutlet.synced). */
+    private android.widget.LinearLayout scaler;private android.widget.TextView scaleText,scaleMinus,scalePlus;
+    private final Runnable scalerGone=new Runnable(){public void run(){hideScaler();}};
+    private static final int SC_W=190,SC_H=48;
+    private void hideScaler(){handler.removeCallbacks(scalerGone);if(scaler!=null){try{windows.removeView(scaler);}catch(RuntimeException ignored){/* gone */}scaler=null;}}
+    private android.widget.TextView scaleKey(String t,int size,int width){
+        android.widget.TextView k=new android.widget.TextView(this);k.setGravity(Gravity.CENTER);k.setSingleLine();k.setText(t);
+        k.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,size);k.setTextColor(0xffeef6fb);
+        android.widget.LinearLayout.LayoutParams lp=new android.widget.LinearLayout.LayoutParams(width,-1,width==0?1:0);lp.leftMargin=lp.rightMargin=2;
+        scaler.addView(k,lp);return k;
+    }
+    private void scaler(){
+        if(panel==null||layout==null||VehicleDash.rearCamera()||DashboardActivity.resumed){hideScaler();return;}
+        WindowManager.LayoutParams p=new WindowManager.LayoutParams(SC_W,SC_H,WindowManager.LayoutParams.TYPE_PHONE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+        p.gravity=Gravity.TOP|Gravity.LEFT;
+        p.x=Math.max(0,Math.min(800-SC_W,layout.x+(layout.width-SC_W)/2));
+        p.y=layout.y+layout.height+6+SC_H<=480?layout.y+layout.height+6:Math.max(0,layout.y-6-SC_H);   // below the window, else above
+        boolean open=scaler==null;
+        if(open){
+            scaler=new android.widget.LinearLayout(this);scaler.setPadding(3,3,3,3);scaler.setBackground(rounded(0xf50b1118,0xff557387));
+            scaleMinus=scaleKey("−",26,52);scaleText=scaleKey("",18,0);scalePlus=scaleKey("+",26,52);
+            View.OnClickListener step=new View.OnClickListener(){public void onClick(View v){
+                if(scaler==null)return;int s=FloatPanel.cleanScale(FloatPanel.scale+(v==scalePlus?1:-1)*FloatPanel.SCALE_STEP);
+                if(s==FloatPanel.scale){scaler();return;}
+                FloatPanel.scale=s;prefs().edit().putInt("float_scale",s).apply();
+                run();scaler();}};   // run(): the window at its new size now, so the keys follow its edge
+            scaleMinus.setOnClickListener(step);scalePlus.setOnClickListener(step);
+            scaler.setOnTouchListener(new View.OnTouchListener(){public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_OUTSIDE)hideScaler();return false;}});
+        }
+        int s=FloatPanel.scale;scaleText.setText(s+" %");
+        key(scaleMinus,s>FloatPanel.SCALE_MIN);key(scalePlus,s<FloatPanel.SCALE_MAX);
+        try{if(open)windows.addView(scaler,p);else windows.updateViewLayout(scaler,p);}
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","Float scale keys refused",e);scaler=null;return;}
+        handler.removeCallbacks(scalerGone);handler.postDelayed(scalerGone,5000);
+    }
+    private static void key(android.widget.TextView k,boolean on){k.setEnabled(on);k.setTextColor(on?0xffeef6fb:0xff6f7f8a);k.setBackground(rounded(on?0xff1c2a35:0xff121a21,0));}
+    private static android.graphics.drawable.GradientDrawable rounded(int color,int edge){
+        android.graphics.drawable.GradientDrawable g=new android.graphics.drawable.GradientDrawable();g.setColor(color);g.setCornerRadius(8);if(edge!=0)g.setStroke(1,edge);return g;
     }
     private void remove(){
         if(panel!=null){try{windows.removeView(panel);}catch(RuntimeException ignored){/* already gone */}panel=null;foreground(false);}
@@ -208,7 +250,7 @@ public final class FloatService extends Service implements Runnable {
     public void onDestroy(){
         if(maintView!=null){try{windows.removeView(maintView);}catch(RuntimeException e){}maintView=null;}
         com.veloster.vehicle.MaintLog.flush();
-        alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacks(this);handler.removeCallbacks(slow);handler.removeCallbacks(settle);remove();com.veloster.vehicle.FloatPanel.release();VehicleDash.floatUp=false;   // the engine sound stops with the window (the engine's next tick, or its stop with the client)
+        hideScaler();alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacks(this);handler.removeCallbacks(slow);handler.removeCallbacks(settle);remove();com.veloster.vehicle.FloatPanel.release();VehicleDash.floatUp=false;   // the engine sound stops with the window (the engine's next tick, or its stop with the client)
         wanted=false;VehicleDataClient.hold(this,FloatService.class,false);   // the dashboard's own hold keeps it running when it is back
         super.onDestroy();
     }

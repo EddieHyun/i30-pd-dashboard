@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1214h] 2026-12-14
+플로팅 끌어 놓은 뒤 배율 − / + 5초 (원작) | Float scale − / + for 5 s after a drop (upstream)
+설정 · 폰의 플로팅 배율과 같은 값 | Same scale as settings and the phone
+
 [car test-1214g] 2026-12-14
 택시 말 · 다섯 자세, 속도 따라 걸음 (원작) | Taxi horse: five poses, pace by speed (upstream)
 꺼진 선은 흐리게 · 정차하면 마지막 자세 | Unlit lines faint, holds the last pose stopped
