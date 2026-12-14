@@ -424,7 +424,7 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 
 [phone 1.23] 2026-12-14
 세로: 모습 점·이름 띠가 잘리지 않음 | Portrait: look dots and name band no longer cut
-세로 휠 다이노·견인력 칸 다시 배치 · 유온 두 번 안 나옴 | Portrait wheel dyno and traction re-laid out; oil temp shown once
+세로 휠 다이노·견인력 칸 다시 배치 · 유온 두 번 안 나옴 | Portrait wheel dyno, traction re-laid; oil temp once
 
 [phone 1.22] 2026-12-14
 빠른 두 번 탭도 인식 · 주행 중 모습 바꾸기 | Quick double taps register: look change while driving
