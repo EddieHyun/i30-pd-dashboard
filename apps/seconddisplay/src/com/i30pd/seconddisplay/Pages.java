@@ -154,7 +154,8 @@ public final class Pages {
             float sx=1;if(spare<Float.MAX_VALUE){x=0;gx=0;if(left>0&&(left<spare||tile[0]*rh/(tile[1]+SPARE_GAP)<spare||rh<(tile[1]+SPARE_GAP)*k[r]*0.75f))sx=w/(sw[r]*k[r]);}   // a strip row (a header, a bottom line): no tile as tall as its cells   // left, the band at the right; too narrow for a tile: wider cells
             int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:top&&h-(y+rh)>=spare?y+rh:Math.max(h,y+rh);   // one row at the top: its band down to the edge when no tile fits below (a 16:10 tablet under WHOLE)
             float st=Math.max(Math.min(y0[r],HEADER),y0[r]+sh[r]*(topY-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
-            out.add(row[1]<0?new float[]{799,479,1,1,0,topY,w,bot-topY,0}:new float[]{0,st,1,Math.max(1,sb-st),0,topY,w,bot-topY,0});topY=bot;   // a card row: the background corner
+            if(own&&m==1&&(row.length-1)%4!=0){out.add(new float[]{row[1],st,1,Math.max(1,sb-st),0,topY,w/2,bot-topY,0});out.add(new float[]{row[1]+row[3]-1,st,1,Math.max(1,sb-st),w/2,topY,w-w/2,bot-topY,0});}   // edged()
+            else out.add(row[1]<0?new float[]{799,479,1,1,0,topY,w,bot-topY,0}:new float[]{0,st,1,Math.max(1,sb-st),0,topY,w,bot-topY,0});topY=bot;   // a card row: the background corner
             for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r]*sx,row[i+3]*k[r],1});x+=row[i+2]*k[r]*sx+gx;}}
         out.addAll(pieces);
         return out;
@@ -238,6 +239,9 @@ public final class Pages {
     /** A stack's lower card value (stack()), or -1: one card. */
     public static int cardSig2(float[] o){return o[0]<0&&o[1]<0?Math.round(-1-o[1]):-1;}
     /** A row: its share, then the pieces (each {x, y, w, h}). */
+    /** A one-piece row whose sides are filled with the piece's own edge columns, not the car screen's left one (RPM 글래스: a
+     *  gradient ground, column 0 darker than the dial's sides). Marked by one extra element (rows are 1 + 4n long). */
+    static float[] edged(float[] row){return java.util.Arrays.copyOf(row,row.length+1);}
     static float[] row(float share,float[]... ps){float[] r=new float[1+4*ps.length];r[0]=share;for(int i=0;i<ps.length;i++)System.arraycopy(ps[i],0,r,1+4*i,4);return r;}
     /** The gap around a spare tile, car px (the layouts' own tiles sit about 4 px apart). */
     static final float SPARE_GAP=6;
@@ -463,7 +467,7 @@ public final class Pages {
             case 3:{float[] dial={198,58,404,406},left={14,64,186,286},spd={66,414,134,58},ped={604,68,178,130},in={604,206,182,266};   // N 퍼포먼스
                 return new float[][][]{{row(.75f,dial),row(.85f,left,in),row(.55f,ped,spd)},{row(.95f,dial),row(.85f,left,in),row(.75f,ped,spd),more}};}
             default:{float[] dial={30,76,364,364},tg={420,66,366,94},bl={420,172,366,90},in={420,274,366,192};   // 글래스
-                return new float[][][]{{row(.7f,dial),row(1,tg),row(1,bl),row(1,in)},{row(.9f,dial),row(1,tg),row(1,bl),row(1,in),more}};}}
+                return new float[][][]{{edged(row(.7f,dial)),row(1,tg),row(1,bl),row(1,in)},{edged(row(.9f,dial)),row(1,tg),row(1,bl),row(1,in),more}};}}   // the purple ground beside the dial: its own edges (owner 12-14: dark bands)
     }
     private static float[][][] ownPort(int s,int sub){
         switch(s){
@@ -540,7 +544,8 @@ public final class Pages {
             case 22:return new float[][][]{   // 서킷: the map, the lap panel under it
                 {{.85f,12,54,460,424},{.6f,476,54,324,426}}};
             case ClusterPicker.MANUAL:if(sub==1)return new float[][][]{{{.9f,205,70,390,402},{1,16,84,184,386,598,96,190,372}}};   // 람다 원형: the dial, then the gear column · lamps beside speed · last shift
-                if(sub==2)return new float[][][]{{{1,20,62,760,164},{1,20,236,436,216},{.6f,480,212,300,260}}};   // 람다 막대: the bar with its chips (to 226: the speed's top starts at 216, right), the gear row · rpm · gear · lamps, speed · last shift
+                if(sub==2){final float[] bar={1,20,62,760,164},mid={1,20,236,436,216},spd={.6f,480,212,300,260};final int LB=com.veloster.vehicle.Telemetry.BOOST,LT=com.veloster.vehicle.Telemetry.THROTTLE_POS,LL=com.veloster.vehicle.Telemetry.ENGINE_LOAD;
+                    return new float[][][]{{bar,mid,spd},{bar,mid,spd,cards(1,LB,LT,LL)},{bar,mid,spd,cards(1,LB,LT,LL),cards(1,com.veloster.vehicle.Telemetry.INTAKE,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.FUEL_LEVEL)}};}   // 람다 막대 (a tall phone: value cards under it, not an empty bottom, owner 12-14): the bar with its chips (to 226: the speed's top starts at 216, right), the gear row · rpm · gear · lamps, speed · last shift
                 return new float[][][]{   // 람다: the rpm Λ with the middle column, the speed Λ under it
                 {{1,30,80,280,400,316,60,164,420},{.55f,476,84,316,396}}};   // the middle column from the G grid's top
             case ClusterPicker.ECO:return new float[][][]{   // 에코: km/L with speed · gear · rpm, the bottles and the trip cost, the last 2 min

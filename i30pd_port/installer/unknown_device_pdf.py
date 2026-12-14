@@ -133,7 +133,7 @@ story += [t, Spacer(1, 4),
           box(P('<b>주의:</b> A–A 케이블은 양쪽 기기가 모두 전원을 내보내는 연결입니다. 케이블을 잘라 개조하거나 전원선을 손대지 마세요.', cell), WARNBG, WARN),
 
           KeepTogether([P('그래도 안 되면', h1),
-          P('아래 네 가지를 ' + code('github.com/sung9155/i30-pd-dashboard/issues') + '에 올려 주세요. 기기가 달라 생기는 문제는 이 정보가 있어야 고칠 수 있습니다.', base),
+          P('아래 네 가지를 <a href="https://docs.google.com/forms/d/e/1FAIpQLSfh_wdzi5BnJwM95fYZ31K7xyMc_dbSt_hJFApyhgoX74KfBQ/viewform" color="#1f6f9f"><u>오류 신고 폼</u></a>에 적어 주세요(파일·사진은 보이는 내용을 글로). 폰 앱이 있으면 ' + ui('설정') + ' → ' + ui('문제 신고 · 앱 정보') + ' → ' + ui('문제 신고') + '로도 보냅니다. 기기가 달라 생기는 문제는 이 정보가 있어야 고칠 수 있습니다.', base),
           steps([
               '설치 기록 파일 ' + code('%LOCALAPPDATA%\\i30pd-installer\\install_날짜.log') + ' (오류 상태인 USB 장치 ID가 기록됩니다)',
               '장치 관리자에서 그 장치의 하드웨어 ID 화면 사진',
