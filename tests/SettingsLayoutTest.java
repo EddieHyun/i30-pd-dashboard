@@ -63,16 +63,19 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.item(SettingsLayout.THEME,SettingsLayout.CAT_L+10,SettingsLayout.TOP+10)==-1,"the category column is not a choice");
         check(SettingsLayout.downScreen(0,ClusterPicker.MANUAL)&&SettingsLayout.downScreen(0,ClusterPicker.TACHO)&&!SettingsLayout.downScreen(0,ClusterPicker.F1)&&SettingsLayout.downScreen(1,ClusterPicker.F1+2)&&!SettingsLayout.downScreen(1,ClusterPicker.CLASSIC)&&SettingsLayout.downScreen(2,ClusterPicker.CLASSIC),"downshift-sound screens: 람다 and RPM, then +F1/퍼포먼스/레이스, then all");
         // 플로팅 pane: every button is big enough to hit in a car, inside the pane, clear of the others and of the preview
-        int[] ft=SettingsLayout.F_TARGETS;
+        for(int tab=0;tab<SettingsLayout.F_TAB_TARGETS.length;tab++){SettingsLayout.floatTab=tab;   // the tabs and the cell's box, then the open tab's buttons (owner 12-14 안 B1)
+        int[] own=SettingsLayout.F_TAB_TARGETS[tab],ft=new int[SettingsLayout.F_COMMON.length+own.length];System.arraycopy(SettingsLayout.F_COMMON,0,ft,0,SettingsLayout.F_COMMON.length);System.arraycopy(own,0,ft,SettingsLayout.F_COMMON.length,own.length);
         for(int a=0;a<ft.length;a++){float[] b=SettingsLayout.floatBox(ft[a]);
             check(b[3]-b[1]>=36&&b[2]-b[0]>=52,"float button "+ft[a]+" at least 52 x 36");
-            check(b[0]>=SettingsLayout.PANE_L&&b[2]<=SettingsLayout.PANE_R&&b[1]>=SettingsLayout.TOP&&b[3]<=SettingsLayout.BOTTOM-14,"float button "+ft[a]+" inside the pane, above the hint");
-            check(b[0]>=SettingsLayout.FW_R||b[3]<=SettingsLayout.FW_B||b[1]>=SettingsLayout.FW_B,"float button "+ft[a]+" clear of the preview");
+            check(b[0]>=SettingsLayout.PANE_L&&b[2]<=SettingsLayout.PANE_R&&b[1]>=SettingsLayout.TOP&&b[3]<=SettingsLayout.BOTTOM,"float button "+ft[a]+" inside the pane");
+            check(b[0]>=SettingsLayout.FW_R||b[1]>=SettingsLayout.FW_B,"float button "+ft[a]+" clear of the preview");
             for(int c=a+1;c<ft.length;c++){float[] o=SettingsLayout.floatBox(ft[c]);
-                if(ft[a]==SettingsLayout.F_EDIT&&ft[c]>SettingsLayout.F_EDIT||ft[c]==SettingsLayout.F_EDIT)continue;
                 check(b[2]<=o[0]||o[2]<=b[0]||b[3]<=o[1]||o[3]<=b[1],"float buttons "+ft[a]+" and "+ft[c]+" do not overlap");}
             float cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
             if(ft[a]!=SettingsLayout.F_POWER||SettingsLayout.POWER_ON)check(SettingsLayout.floatHit(cx,cy,2,2,124,64)==ft[a],"a tap in the middle of "+ft[a]+" hits it");}
+        for(int o=0;o<SettingsLayout.F_TAB_TARGETS.length;o++)if(o!=tab)for(int t:SettingsLayout.F_TAB_TARGETS[o]){float[] b=SettingsLayout.floatBox(t);int h=SettingsLayout.floatHit((b[0]+b[2])/2,(b[1]+b[3])/2,2,2,124,64);
+            boolean mine=false;for(int m:ft)mine|=m==h;check(h==-1||mine,"tab "+tab+": a hidden tab's button "+t+" does nothing");}}
+        SettingsLayout.floatTab=SettingsLayout.F_TAB_ON;
         {float w=2*124,h=2*64,k=SettingsLayout.floatPreviewScale(w,h),x=SettingsLayout.floatPreviewX(w,h),y=SettingsLayout.floatPreviewY(w,h);
             check(k>1&&x>=SettingsLayout.FW_L&&x+w*k<=SettingsLayout.FW_R&&y+h*k<=SettingsLayout.FW_B-SettingsLayout.FW_CAPTION,"a 2 x 2 card at 보통 is shown larger than real, inside the well");
             check(SettingsLayout.floatPreviewScale(20,10)==2,"a tiny window at most twice its size");
@@ -99,12 +102,6 @@ public final class SettingsLayoutTest {
         for(int i=0;i<12;i++){float[] b=SettingsLayout.tile4(i);check(b[2]<=SettingsLayout.SH_R-10&&b[3]<=SettingsLayout.SH_B-10&&b[2]-b[0]>=130&&b[3]-b[1]>=100,"look tile "+i+" big and on the sheet");
             check(SettingsLayout.hit4((b[0]+b[2])/2,(b[1]+b[3])/2,12)==i,"look tile "+i+" hits");}
         check(SettingsLayout.hit4(30,30,12)==-2&&SettingsLayout.hit4(SettingsLayout.SH_L+4,SettingsLayout.SH_T+10,12)==-1,"outside closes, the sheet's edge does nothing");
-        // the 색감 row: 계기판 따라, 자동 / 낮 / 밤, the day look, the night look
-        int[] row={SettingsLayout.F_AUTO,SettingsLayout.F_DN,SettingsLayout.F_DN+1,SettingsLayout.F_DN+2,SettingsLayout.F_SKIN_DAY,SettingsLayout.F_SKIN};
-        for(int a=0;a<row.length;a++){float[] b=SettingsLayout.floatBox(row[a]);
-            check(b!=null&&b[0]>=248&&b[2]<=788&&b[2]-b[0]>=48,"색감 row button "+a+" on the row, wide enough");
-            if(a>0){float[] p=SettingsLayout.floatBox(row[a-1]);check(p[2]<b[0],"색감 row button "+a+" clear of the one before");}
-            check(SettingsLayout.floatHit((b[0]+b[2])/2,(b[1]+b[3])/2,1,1,124,64)==row[a],"색감 row button "+a+" hits");}
         check(SettingsLayout.F_DN_NAMES.length==3&&SettingsLayout.SKIN_SHEET_DAY!=SettingsLayout.SKIN_SHEET&&SettingsLayout.SKIN_SHEET_DAY!=SettingsLayout.FORM_SHEET,"three choices, a day sheet of its own");
         // groups: 화면 · 주행 모드 · 플로팅 | 테마 · 차량 색 · 언어 | RPM · 엔진 사운드 · 효과음 | 진단 | 완료, a gap between groups
         check(SettingsLayout.CATS[SettingsLayout.SCREENS].equals("화면")&&SettingsLayout.CATS[SettingsLayout.MODE].equals("화면 옵션")&&SettingsLayout.CATS[SettingsLayout.FLOAT].equals("플로팅")
@@ -142,15 +139,11 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.autoScroll(SettingsLayout.TOP+5)<0&&SettingsLayout.autoScroll(SettingsLayout.BOTTOM-5)>0&&SettingsLayout.autoScroll(260)==0,"auto-scroll near the edges only");
         check(SettingsLayout.scrolls(SettingsLayout.SCREENS)&&SettingsLayout.scrolls(SettingsLayout.SOUND)&&SettingsLayout.scrolls(SettingsLayout.FX)&&!SettingsLayout.scrolls(SettingsLayout.RPM)&&!SettingsLayout.scrolls(SettingsLayout.THEME),"the panes that scroll");
         // 플로팅: size / transparency bars snap to their stops
-        for(int i=0;i<4;i++)check(SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,SettingsLayout.sliderX(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,i))==i,"size stop "+i);
-        for(int i=0;i<8;i++)check(SettingsLayout.sliderStop(SettingsLayout.F_SCALE_BAR,SettingsLayout.F_SCALE_KNOB,8,SettingsLayout.sliderX(SettingsLayout.F_SCALE_BAR,SettingsLayout.F_SCALE_KNOB,8,i))==i,"scale stop "+i);
         check(SettingsLayout.F_SCALES.length==(FloatSettings.SCALE_MAX-FloatSettings.SCALE_MIN)/FloatSettings.SCALE_STEP+1&&SettingsLayout.F_SCALES[(100-FloatSettings.SCALE_MIN)/FloatSettings.SCALE_STEP].equals("100 %"),"배율 stops 80 ... 150 %, 100 % among them");
-        check(SettingsLayout.F_SIZE_BAR[2]<SettingsLayout.F_SCALE_LABEL_X&&SettingsLayout.F_SCALE_LABEL_X+44<SettingsLayout.F_SCALE_BAR[0],"배율's name between the 크기 bar and its own");
-        for(int i=0;i<3;i++)check(SettingsLayout.sliderStop(SettingsLayout.F_ALPHA_BAR,SettingsLayout.F_ALPHA_KNOB,3,SettingsLayout.sliderX(SettingsLayout.F_ALPHA_BAR,SettingsLayout.F_ALPHA_KNOB,3,i))==i,"alpha stop "+i);
-        check(SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,0)==0&&SettingsLayout.sliderStop(SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,4,800)==3,"a finger off the bar ends keeps to the ends");
-        check(SettingsLayout.floatHit(SettingsLayout.F_SIZE_BAR[0]+3,SettingsLayout.F_SIZE_BAR[1]+18,2,2,124,64)==SettingsLayout.F_SIZE&&SettingsLayout.floatHit(SettingsLayout.F_ALPHA_BAR[2]-3,SettingsLayout.F_ALPHA_BAR[1]+18,2,2,124,64)==SettingsLayout.F_ALPHA,"the bars hit anywhere along them");
+        for(int r=0;r<SettingsLayout.F_STEP_LABELS.length;r++){float[] m=SettingsLayout.floatStepBox(r,false),p=SettingsLayout.floatStepBox(r,true);   // 크기 tab: − value + per row
+            check(m[2]-m[0]>=SettingsLayout.STEP_W&&p[0]-m[2]>=60&&p[2]<=SettingsLayout.PANE_R,"크기 row "+r+": − and + with room for the value between");}
         check(SettingsLayout.floatBox(SettingsLayout.F_MUSIC)[0]>=SettingsLayout.FC_L&&SettingsLayout.floatBox(SettingsLayout.F_MUSIC)[1]>=SettingsLayout.F_HIDE_BOX[3],"음악 띠 in the right column, under the button hiding");
-        check(SettingsLayout.cols(SettingsLayout.THEME)==3,"themes in three columns");
+        check(SettingsLayout.cols(SettingsLayout.THEME)==7&&SettingsLayout.itemW(SettingsLayout.THEME)>=80,"themes 7 across under the preview, tiles 80 wide");
         check(SettingsLayout.top(SettingsLayout.THEME,Theme.IDS.length-1)+SettingsLayout.itemH(SettingsLayout.THEME)<=SettingsLayout.BOTTOM&&SettingsLayout.itemH(SettingsLayout.THEME)>=44,"20 themes fit without scrolling, rows still tappable");
         // − / + rows: wide buttons, a gap goes to the nearer one, the value and the name do nothing, [기본값] resets
         {float m=SettingsLayout.stepMinusL(),p=SettingsLayout.stepPlusL(),w=SettingsLayout.STEP_W;

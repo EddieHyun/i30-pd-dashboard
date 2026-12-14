@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1214l] 2026-12-14
+테마: 위에 화면 미리보기 · 견본 격자 7칸 | Theme: screen previews above a 7-wide grid
+주행 모드 따라가기 켜면 ECO·NORMAL·SPORT 나란히 | Mode follow on: ECO, NORMAL, SPORT side by side
+플로팅: 켜기 · 모양 · 크기 탭 | Floating: Enable, Shape and Size tabs
+크기 · 배율 · 투명도는 −/+ 단추 | Size, scale and opacity: − and + buttons
+
 [car test-1214k] 2026-12-14
 네이비 테마 견본 색 바로잡음 | Navy theme swatch shows navy
 화면 목록 맨위 버튼 삭제 · 끌기와 ▲▼만 | Screen list: top button removed, drag and ▲▼ only

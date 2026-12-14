@@ -484,7 +484,7 @@ public final class PitRenderer {
     private Bitmap body,head;private int bodyKey,headKey;
     /** The dashboard went out of sight: the page and header bitmaps, the screen list's previews and every screen's kept
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
-    public void trim(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();}   // mtSport and the kept shapes too (upstream db3dc11)
+    public void trim(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){
         if(old!=null&&old.getWidth()==w&&old.getHeight()==h){old.eraseColor(0);return old;}
         return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
@@ -618,7 +618,7 @@ public final class PitRenderer {
         if(cat==SettingsLayout.SPICK)text(c,UiText.t(SPICK_TITLES[Math.min(SPICK_TITLES.length-1,SettingsLayout.spick)]),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
         else if(pickSlot>=0)text(c,ClusterPicker.MODE_NAMES[pickSlot]+" "+UiText.t("모드 화면"),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
         boolean paneScroll=SettingsLayout.rowScroll(cat);float paneSc=paneScroll?settingsScroll:0;   // the 사운드 pane scrolls: its rows overflow the pane
-        if(cat==SettingsLayout.THEME)drawThemeBar(c);
+        if(cat==SettingsLayout.THEME){drawThemeBar(c);drawThemePreview(c);}
         if(paneScroll){c.save();c.clipRect(SettingsLayout.PANE_L-6,SettingsLayout.TOP,800,SettingsLayout.BOTTOM);}
         for(int p=0;p<SettingsLayout.count(cat);p++){   // p: the place, i: the row (엔진 사운드 maps them, SettingsLayout.row)
             int i=SettingsLayout.row(cat,p);float l=SettingsLayout.left(cat,p),t=SettingsLayout.top(cat,p)-paneSc;
@@ -746,6 +746,7 @@ public final class PitRenderer {
             }
             if(sw<0&&!noSw&&("켬".equals(value)||"끔".equals(value))){sw="켬".equals(value)?1:0;value=null;}   // 켬 / 끔: a switch (12-10)
             if(sw>=0||seg!=null)sel=false;   // the frame is for a chosen tile, the state is the switch or the segment
+            if(cat==SettingsLayout.THEME){themeTile(c,i,l,t,w,h,sel,swatch,swatchBg);continue;}   // 7 across under the preview (owner 12-14 안 A1)
             boolean done=cat==SettingsLayout.SPICK&&i==SettingsLayout.spickCount(SettingsLayout.spick);
             if(info){box(c,l,t,l+w,t+1,LINE);box(c,l,t+h-1,l+w,t+h,LINE);}   // a line, not a button: framed, no fill
             else box(c,l,t,l+w,t+h,sel?0xff1c303b:dim?0xff08090a:0xff101315);
@@ -903,53 +904,51 @@ public final class PitRenderer {
         else{paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(BLUE));
             if(FloatPanel.round())c.drawCircle(sx+cw*k/2,sy+ch*k/2,cw*k/2,paint);else c.drawRect(sx+2,sy+2,sx+cw*k-2,sy+ch*k-2,paint);paint.setStyle(Paint.Style.FILL);}
         text(c,UiText.t("칸을 누르면 값 바꾸기")+(k<.999f?" · "+UiText.t("축소"):k>1.001f?" · "+UiText.t("확대"):""),SettingsLayout.FW_L+10,SettingsLayout.FW_B-5,11,MUTED,false);
-        // right column
-        switchChip(c,SettingsLayout.F_ON_BOX,UiText.t("플로팅"),!off,false);   // the main switch
-        boolean ms=FloatPanel.musicStrip&&shape!=FloatPanel.MUSIC;   // the 음악 shape shows the track itself: the strip is dim there
-        if(shape==FloatPanel.LYRICS)chip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("가사 막대")+"  "+UiText.t(FloatPanel.name(FloatPanel.lyricBar))+"  ›",null,false,off);   // 가사 has no strip: the chip opens its bar's values
-        else switchChip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("음악 띠"),ms,shape==FloatPanel.MUSIC||off);
-        if(SettingsLayout.POWER_ON)switchChip(c,SettingsLayout.F_POWER_BOX,UiText.t("파워 밴드 띠"),FloatPanel.powerStrip,off);
-        switchChip(c,SettingsLayout.F_HIDE_BOX,UiText.t("내 앱 버튼 숨김"),FloatPanel.hideButton,off);
+        // the chosen cell's box under the preview: its name, 칸 값 바꾸기 and 단속 표시 칸
         float[] cb=SettingsLayout.F_CELL_BOX;panel(c,cb[0],cb[1],cb[2]-cb[0],cb[3]-cb[1],0xff101315,LINE);
         int sig=FloatPanel.signal(sel,profile);
-        fitted(c,String.format(Locale.US,UiText.t("%d번 칸"),sel+1)+" · "+UiText.t(FloatPanel.name(sig))+(!FloatPanel.graphsUsed()?"":" · "+UiText.t(FloatPanel.GRAPH_NAMES[FloatPanel.graphs[sel]])),cb[0]+12,cb[1]+16,14,cb[2]-cb[0]-24,off?MUTED:WHITE);
-        {boolean cam=FloatPanel.camSlotOn(shape,n,sel);   // 단속 표시 칸: this cell shows a speed camera while the navi warns of one
-         switchChip(c,SettingsLayout.F_CAM_BOX,UiText.t("단속 표시 칸"),cam,off||!SettingsLayout.NAVI_ON);}
+        fitted(c,String.format(Locale.US,UiText.t("%d번 칸"),sel+1)+" · "+UiText.t(FloatPanel.name(sig))+(!FloatPanel.graphsUsed()?"":" · "+UiText.t(FloatPanel.GRAPH_NAMES[FloatPanel.graphs[sel]])),cb[0]+12,cb[1]+22,14,cb[2]-cb[0]-24,off?MUTED:WHITE);
         chip(c,SettingsLayout.F_EDIT_BOX,UiText.t("칸 값 바꾸기")+"  ›",null,false,false);
-        // button rows
-        for(int r=0;r<SettingsLayout.F_ROW_LABELS.length;r++)text(c,UiText.t(SettingsLayout.F_ROW_LABELS[r]),SettingsLayout.PANE_L+6,SettingsLayout.F_ROW_Y[r]+SettingsLayout.F_ROW_H/2+5,14,MUTED,true);
-        text(c,UiText.t("칸 수"),SettingsLayout.F_COUNT_X-50,SettingsLayout.F_ROW_Y[(int)SettingsLayout.F_COUNT_ROW]+SettingsLayout.F_ROW_H/2+5,14,MUTED,true);
-        text(c,UiText.t("배율"),SettingsLayout.F_SCALE_LABEL_X,SettingsLayout.F_ROW_Y[2]+SettingsLayout.F_ROW_H/2+5,14,MUTED,true);
-        slider(c,SettingsLayout.F_SIZE_BAR,SettingsLayout.F_SIZE_KNOB,SettingsLayout.F_SIZES,size,off);
-        slider(c,SettingsLayout.F_SCALE_BAR,SettingsLayout.F_SCALE_KNOB,SettingsLayout.F_SCALES,(FloatPanel.scale-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP,off);
-        slider(c,SettingsLayout.F_ALPHA_BAR,SettingsLayout.F_ALPHA_KNOB,SettingsLayout.F_ALPHAS,FloatPanel.alpha,off);
-        for(int t:SettingsLayout.F_TARGETS){if(t<SettingsLayout.F_SHAPE||t==SettingsLayout.F_SIZE||t==SettingsLayout.F_SCALE||t==SettingsLayout.F_ALPHA)continue;int g=t/10*10,i=t-g;String label;boolean on;
-            switch(g){case SettingsLayout.F_SHAPE:label=SettingsLayout.F_SHAPES[i];on=shape==i+1;break;
-                case SettingsLayout.F_COUNT:label=SettingsLayout.F_COUNTS[i];on=n==FloatPanel.COUNTS[i];break;
-                case SettingsLayout.F_SIZE:label=SettingsLayout.F_SIZES[i];on=size==i;break;
-                case SettingsLayout.F_CORNER:label=SettingsLayout.F_CORNERS[i];on=FloatPanel.corner==i&&FloatPanel.skinNow()==0;break;
-                case SettingsLayout.F_COLOR:label=SettingsLayout.F_COLORS[i];on=FloatPanel.color==i&&(FloatPanel.skinNow()==0||FloatPanel.round());break;
-                default:label=SettingsLayout.F_ALPHAS[i];on=FloatPanel.alpha==i;}
-            chip(c,SettingsLayout.floatBox(t),UiText.t(label),null,on,off||g==SettingsLayout.F_COUNT&&!FloatPanel.fits(shape,FloatPanel.COUNTS[i]));}   // a count the shape would leave a hole in is dim
-        boolean rnd=FloatPanel.round(shape),auto=FloatPanel.skin<0;   // round gauges take the theme's colours; following the screen, the look is not picked here
-        switchChip(c,SettingsLayout.F_AUTO_BOX,UiText.t("계기판 따라"),auto&&!rnd,rnd||off);
-        boolean dimL=rnd||auto||off,pick=!rnd&&!auto,day=FloatPanel.dayNow();   // 자동 / 낮 / 밤 and the two looks: the side in use now is lit
-        for(int i=0;i<SettingsLayout.F_DN_NAMES.length;i++)chip(c,SettingsLayout.floatBox(SettingsLayout.F_DN+i),UiText.t(SettingsLayout.F_DN_NAMES[i]),null,pick&&FloatPanel.dn==i,dimL);
-        if(rnd)chip(c,new float[]{SettingsLayout.F_SKIN_DAY_BOX[0],SettingsLayout.F_SKIN_BOX[1],SettingsLayout.F_SKIN_BOX[2],SettingsLayout.F_SKIN_BOX[3]},UiText.t("원형 게이지는 테마 색"),null,false,true);
-        else{chip(c,SettingsLayout.F_SKIN_DAY_BOX,UiText.t("낮")+" "+UiText.t(FloatPanel.SKIN_NAMES[FloatPanel.skinDay])+" ›",null,pick&&day,dimL);
-            chip(c,SettingsLayout.F_SKIN_BOX,UiText.t("밤")+" "+UiText.t(FloatPanel.SKIN_NAMES[FloatPanel.skinNight])+" ›",null,pick&&!day,dimL);}
-        text(c,UiText.t("손을 떼면 적용 · 끌면 취소"),SettingsLayout.PANE_L+6,SettingsLayout.BOTTOM-4,11,MUTED,false);
-        chip(c,SettingsLayout.F_FORM_BOX,UiText.t(FloatPanel.SHAPE_NAMES[shape])+"  ›",null,false,off);
+        switchChip(c,SettingsLayout.F_CAM_BOX,UiText.t("단속 표시 칸"),FloatPanel.camSlotOn(shape,n,sel),off||!SettingsLayout.NAVI_ON);   // this cell shows a speed camera while the navi warns of one
+        // the right column in three tabs (owner 12-14 안 B1): 켜기 · 모양 · 크기
+        int tab=SettingsLayout.floatTab;float fl=SettingsLayout.FC_L,fr=SettingsLayout.FC_R;
+        for(int t=0;t<SettingsLayout.F_TABS.length;t++)chip(c,SettingsLayout.floatTabBox(t),UiText.t(SettingsLayout.F_TABS[t]),null,t==tab,false);
+        if(tab==SettingsLayout.F_TAB_ON){
+            switchChip(c,SettingsLayout.F_ON_BOX,UiText.t("플로팅"),!off,false);   // the main switch
+            switchChip(c,SettingsLayout.F_HIDE_BOX,UiText.t("내 앱 버튼 숨김"),FloatPanel.hideButton,off);
+            boolean ms=FloatPanel.musicStrip&&shape!=FloatPanel.MUSIC;   // the 음악 shape shows the track itself: the strip is dim there
+            if(shape==FloatPanel.LYRICS)chip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("가사 막대")+"  "+UiText.t(FloatPanel.name(FloatPanel.lyricBar))+"  ›",null,false,off);   // 가사 has no strip: the chip opens its bar's values
+            else switchChip(c,SettingsLayout.F_MUSIC_BOX,UiText.t("음악 띠"),ms,shape==FloatPanel.MUSIC||off);
+            if(SettingsLayout.POWER_ON)switchChip(c,SettingsLayout.F_POWER_BOX,UiText.t("파워 밴드 띠"),FloatPanel.powerStrip,off);
+        }else if(tab==SettingsLayout.F_TAB_SHAPE){
+            for(int r=0;r<SettingsLayout.F_SHAPE_LABELS.length;r++)text(c,UiText.t(SettingsLayout.F_SHAPE_LABELS[r]),fl+2,SettingsLayout.F_SHAPE_LABEL_Y[r],13,MUTED,true);
+            chip(c,SettingsLayout.F_FORM_BOX,UiText.t(FloatPanel.SHAPE_NAMES[shape])+"  ›",null,false,off);
+            for(int i=0;i<SettingsLayout.F_COUNTS.length;i++)chip(c,SettingsLayout.floatBox(SettingsLayout.F_COUNT+i),SettingsLayout.F_COUNTS[i],null,n==FloatPanel.COUNTS[i],off||!FloatPanel.fits(shape,FloatPanel.COUNTS[i]));   // a count the shape would leave a hole in is dim
+            boolean rnd=FloatPanel.round(shape),auto=FloatPanel.skin<0;   // round gauges take the theme's colours; following the screen, the look is not picked here
+            switchChip(c,SettingsLayout.F_AUTO_BOX,UiText.t("계기판 따라"),auto&&!rnd,rnd||off);
+            boolean dimL=rnd||auto||off,pick=!rnd&&!auto,day=FloatPanel.dayNow();   // 자동 / 낮 / 밤 and the two looks: the side in use now is lit
+            for(int i=0;i<SettingsLayout.F_DN_NAMES.length;i++)chip(c,SettingsLayout.floatBox(SettingsLayout.F_DN+i),UiText.t(SettingsLayout.F_DN_NAMES[i]),null,pick&&FloatPanel.dn==i,dimL);
+            if(rnd)chip(c,ROUND_LOOK_BOX,UiText.t("원형 게이지는 테마 색"),null,false,true);
+            else{chip(c,SettingsLayout.F_SKIN_DAY_BOX,UiText.t("낮")+" "+UiText.t(FloatPanel.SKIN_NAMES[FloatPanel.skinDay])+" ›",null,pick&&day,dimL);
+                chip(c,SettingsLayout.F_SKIN_BOX,UiText.t("밤")+" "+UiText.t(FloatPanel.SKIN_NAMES[FloatPanel.skinNight])+" ›",null,pick&&!day,dimL);}
+        }else{   // 크기 · 배율 · 투명도: − value +, a dot per stop under the value
+            floatStep(c,0,SettingsLayout.F_SIZES,size,off);
+            floatStep(c,1,SettingsLayout.F_SCALES,(FloatPanel.scale-FloatPanel.SCALE_MIN)/FloatPanel.SCALE_STEP,off);
+            floatStep(c,2,SettingsLayout.F_ALPHAS,FloatPanel.alpha,off);
+        }
         if(floatEdit==SettingsLayout.SKIN_SHEET||floatEdit==SettingsLayout.SKIN_SHEET_DAY||floatEdit==SettingsLayout.FORM_SHEET)cachedSheet(c,floatEdit);
         else{sheetBmp=null;if(floatEdit==SettingsLayout.BAR_SHEET)drawBarSheet(c);else if(floatEdit>=0)drawFloatSheet(c);}
     }
-    /** A bar that snaps to names.length stops: a track with a dot per stop, the knob a chip with the current name. */
-    private void slider(Canvas c,float[] bar,float knob,String[] names,int value,boolean dim){
-        int n=names.length;float cy=(bar[1]+bar[3])/2;
-        box(c,SettingsLayout.sliderX(bar,knob,n,0),cy-2,SettingsLayout.sliderX(bar,knob,n,n-1),cy+2,LINE);
-        for(int i=0;i<n;i++){float x=SettingsLayout.sliderX(bar,knob,n,i);box(c,x-3,cy-3,x+3,cy+3,dim?LINE:0xff2a3b44);}
-        int v=Math.max(0,Math.min(n-1,value));float kx=SettingsLayout.sliderX(bar,knob,n,v);
-        chip(c,new float[]{kx-knob/2,bar[1],kx+knob/2,bar[3]},UiText.t(names[v]),null,!dim,dim);
+    private static final float[] ROUND_LOOK_BOX={SettingsLayout.F_SKIN_DAY_BOX[0],SettingsLayout.F_SKIN_DAY_BOX[1],SettingsLayout.F_SKIN_BOX[2],SettingsLayout.F_SKIN_BOX[3]};
+    /** One − value + row of the 크기 tab (SettingsLayout.F_STEP_Y[row]): the name over it, − / + dim at the ends, a dot per stop (the one in use lit). */
+    private void floatStep(Canvas c,int row,String[] names,int value,boolean off){
+        float fl=SettingsLayout.FC_L,fr=SettingsLayout.FC_R,y=SettingsLayout.F_STEP_Y[row],sw=SettingsLayout.STEP_W;int n=names.length,v=Math.max(0,Math.min(n-1,value));
+        text(c,UiText.t(SettingsLayout.F_STEP_LABELS[row]),fl+2,y-6,13,MUTED,true);
+        stepButton(c,"−",fl,y,off||v==0);stepButton(c,"+",fr-sw,y,off||v==n-1);
+        float mid=(fl+fr)/2,room=fr-fl-2*sw-6;String s=UiText.t(names[v]);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(16);float m=NumText.width(s,paint);
+        centered(c,s,mid,y+24,m>room?16*room/m:16,off?MUTED:BLUE,true);
+        float gap=n>5?7:9,x0=mid-gap*(n-1)/2;
+        for(int i=0;i<n;i++){float x=x0+i*gap;box(c,x-2,y+34,x+2,y+38,i==v&&!off?BLUE:LINE);}
     }
     /** The 모양 / 색감 sheets draw 17-20 small windows: drawn once into a bitmap and shown from it until something they show changes
      *  (a tap on the sheet redrew every window and lagged). */
@@ -1155,6 +1154,7 @@ public final class PitRenderer {
     private int thumbPaint=-1;private Theme thumbTheme;
     /** Settings → 화면 is open and a preview of a row is still to be made (one a frame): the list wants frames until then. */
     public boolean previewsPending(){
+        if(themePreviewsPending())return true;
         if(!picker||!editing||settingsCat!=SettingsLayout.SCREENS||pickSlot>=0||thModel==null)return false;
         for(int s:ClusterPicker.rows(order,hidden,fav))if(s>=0&&s<thumbs.length&&thumbs[s]==null)return true;
         return false;
@@ -1574,6 +1574,64 @@ public final class PitRenderer {
     private void stepButton(Canvas c,String s,float x,float y,boolean dim){
         float w=SettingsLayout.STEP_W,h=SettingsLayout.STEP_H;panel(c,x,y,w,h,0xff141a1d,dim?LINE:BLUE);
         centered(c,s,x+w/2,y+h/2+9,26,dim?MUTED:BLUE,true);
+    }
+    /** A 테마 tile: the swatch (the real colours, not remapped) over the name; with 주행 모드 따라가기 on, the modes that use it on a strip at the top. */
+    private void themeTile(Canvas c,int i,float l,float t,float w,float h,boolean sel,int swatch,int swatchBg){
+        box(c,l,t,l+w,t+h,sel?0xff1c303b:0xff101315);
+        if(sel){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
+        Theme th=Theme.of(Theme.IDS[i]);String md=null;
+        if(Theme.modeThemeOn)for(int k=0;k<3;k++)if(Theme.tab(k)==th)md=md==null?THEME_TABS[k]:md+" · "+THEME_TABS[k];
+        float s=26,sx=l+(w-s)/2,sy=t+(md!=null?19:8);
+        paint.setColor(0xff303638);c.drawRect(sx,sy,sx+s,sy+s,paint);paint.setColor(swatchBg);c.drawRect(sx+1,sy+1,sx+s-1,sy+s-1,paint);
+        paint.setColor(swatch);c.drawRect(sx+5,sy+5,sx+s-5,sy+s-5,paint);
+        String n=UiText.t(SettingsLayout.THEME_NAMES[i]);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(13);float m=NumText.width(n,paint);
+        centered(c,n,l+w/2,t+h-9,m>w-8?13*(w-8)/m:13,sel?BLUE:WHITE,true);
+        if(md!=null){box(c,l+3,t+3,l+w-3,t+16,0xff04121a);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(10);float mw=NumText.width(md,paint);
+            centered(c,md,l+w/2,t+14,mw>w-10?10*(w-10)/mw:10,BLUE,true);}
+    }
+    // 테마 pane preview (owner 12-14 안 A1): the picked theme on 레이스 · RPM · 게이지, or 레이스 in the ECO · NORMAL · SPORT themes.
+    // Each is the screen's body drawn small in that theme (drawBodyFor, Theme.show for the call), kept until the theme it shows
+    // changes; one made a frame (thumbBudget, like the 화면 list), none while the pane is shut.
+    private final Bitmap[] themeThumbs=new Bitmap[3];private final Theme[] themeThumbOf=new Theme[3];private final int[] themeThumbScreen=new int[3];private int themeThumbPaint=-1;
+    private static final int[] THEME_PREV_SCREENS={ClusterPicker.F1+PAGE_RACE,ClusterPicker.F1+PAGE_TACHO,ClusterPicker.GAUGES};
+    private Theme themePreviewOf(int k){return Theme.modeThemeOn?Theme.tab(k):Theme.chosen();}
+    private int themePreviewScreen(int k){return Theme.modeThemeOn?THEME_PREV_SCREENS[0]:THEME_PREV_SCREENS[k];}
+    private boolean themeThumbOk(int k){Bitmap b=themeThumbs[k];int[] sz=Theme.modeThemeOn?SettingsLayout.THEME_PREV_MODE:SettingsLayout.THEME_PREV[k];
+        return b!=null&&themeThumbOf[k]==themePreviewOf(k)&&themeThumbScreen[k]==themePreviewScreen(k)&&b.getWidth()==sz[0]&&b.getHeight()==sz[1]&&themeThumbPaint==CarPaint.index();}
+    private Bitmap themeThumb(int k){
+        if(themeThumbOk(k)||thumbBudget<=0||thModel==null)return themeThumbs[k];
+        thumbBudget--;int[] sz=Theme.modeThemeOn?SettingsLayout.THEME_PREV_MODE:SettingsLayout.THEME_PREV[k];Theme th=themePreviewOf(k),was=Theme.shown();int s=themePreviewScreen(k);
+        Bitmap b=themeThumbs[k];if(b==null||b.getWidth()!=sz[0]||b.getHeight()!=sz[1]){ClusterKit.recycle(b);b=Bitmap.createBitmap(sz[0],sz[1],Bitmap.Config.ARGB_8888);}
+        Theme.show(th);
+        try{Canvas tc=new Canvas(b);tc.drawColor(T(BG));tc.scale(sz[0]/800f,sz[1]/428f);tc.translate(0,-52);drawBodyFor(tc,s);   // the body (y 52..480), as the 화면 list
+            themeThumbs[k]=b;themeThumbOf[k]=th;themeThumbScreen[k]=s;themeThumbPaint=CarPaint.index();}
+        catch(Throwable e){themeThumbs[k]=null;}
+        finally{Theme.show(was);}
+        return themeThumbs[k];
+    }
+    private boolean themePreviewsPending(){
+        if(!picker||!editing||settingsCat!=SettingsLayout.THEME||pickSlot>=0||thModel==null)return false;
+        for(int k=0;k<3;k++)if(!themeThumbOk(k))return true;
+        return false;
+    }
+    private void drawThemePreview(Canvas c){
+        thumbBudget=1;float l=SettingsLayout.PANE_L,t=SettingsLayout.TOP+SettingsLayout.THEME_BAR_H;
+        if(Theme.modeThemeOn){int[] sz=SettingsLayout.THEME_PREV_MODE;float step=(SettingsLayout.PANE_R-l-3*sz[0])/2+sz[0];
+            for(int k=0;k<3;k++){float x=l+k*step;boolean on=k==themeTab;previewFrame(c,themeThumb(k),x,t,sz[0],sz[1],on);
+                fitted(c,THEME_TABS[k]+" · "+UiText.t(SettingsLayout.THEME_NAMES[themeIndex(Theme.tab(k))]),x,t+sz[1]+16,12,sz[0],on?BLUE:MUTED);}
+            return;}
+        int[] a=SettingsLayout.THEME_PREV[0],b=SettingsLayout.THEME_PREV[1];float x1=l+a[0]+10,x2=SettingsLayout.PANE_R-b[0];
+        previewFrame(c,themeThumb(0),l,t,a[0],a[1],true);previewFrame(c,themeThumb(1),x1,t,b[0],b[1],false);previewFrame(c,themeThumb(2),x2,t,b[0],b[1],false);
+        text(c,UiText.t(ClusterPicker.NAMES[THEME_PREV_SCREENS[0]]),l,t+a[1]+16,12,MUTED,true);
+        text(c,UiText.t(ClusterPicker.NAMES[THEME_PREV_SCREENS[1]]),x1,t+b[1]+16,12,MUTED,true);text(c,UiText.t(ClusterPicker.NAMES[THEME_PREV_SCREENS[2]]),x2,t+b[1]+16,12,MUTED,true);
+        String nm=UiText.t(SettingsLayout.THEME_NAMES[themeIndex(Theme.chosen())]);text(c,nm,x1,t+a[1]+16,20,WHITE,true);
+        paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(20);fitted(c,UiText.t("누르면 바로 적용"),x1+NumText.width(nm,paint)+14,t+a[1]+16,12,SettingsLayout.PANE_R-x1-NumText.width(nm,paint)-14,MUTED);
+    }
+    private static int themeIndex(Theme th){for(int i=0;i<Theme.IDS.length;i++)if(Theme.IDS[i].equals(th.id))return i;return 0;}
+    /** A preview with its frame (the accent while it is the one being picked); an empty well until it is made. */
+    private void previewFrame(Canvas c,Bitmap b,float x,float y,float w,float h,boolean on){
+        if(b!=null)c.drawBitmap(b,x,y,null);else box(c,x,y,x+w,y+h,0xff0b0f12);
+        float k=on?2:1;int e=on?BLUE:LINE;box(c,x-k,y-k,x+w+k,y,e);box(c,x-k,y+h,x+w+k,y+h+k,e);box(c,x-k,y,x,y+h,e);box(c,x+w,y,x+w+k,y+h,e);
     }
     private void button(Canvas c,String s,float x,float y,float w,float h,boolean on,int accent){
         panel(c,x,y,w,h,on?0xff233b46:0xff111415,on?accent:LINE);

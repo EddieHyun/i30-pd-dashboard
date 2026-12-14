@@ -259,7 +259,8 @@ public final class TabsPreview {
         rec.setPicker(true,true,(1<<2)|(1<<7)|(1<<12)|(1<<20));rec.setModeOptions(true,false);rec.setSound(true,0,0,0,SettingsLayout.SOUND_DEFAULT);
         int[] targets={ClusterPicker.GAUGES,-1,ClusterPicker.F1+2};   // ECO · NORMAL · SPORT (12-14): ECO to the gauges, SPORT to the race page
         rec.appVersion="test-1209-89586dca";   // 언어 · 단위 → 앱 버전 · 업데이트 내역, 진단 → the status row
-        for(int k=0;k<cats.length;k++){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k],rec,model,now,false,false);}
+        for(int k=0;k<cats.length;k++){rec.setSettings(k,"auto",-1,targets);if(k==SettingsLayout.THEME)saveFull(out,"9_settings_"+cats[k],rec,model,now);else save(out,"9_settings_"+cats[k],rec,model,now);}
+        com.veloster.i18n.UiText.configure("en","ko");rec.setSettings(SettingsLayout.THEME,"auto",-1,targets);saveFull(out,"9_settings_theme_en",rec,model,now);com.veloster.i18n.UiText.configure("ko","ko");   // 테마 (owner 12-14 안 A1): previews over the grid
         {   // 화면 list once every row's preview is made (one a frame on the car, VehicleDash asks frames while previewsPending)
             rec.setSettings(SettingsLayout.SCREENS,"auto",-1,targets);BufferedImage scrap=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
             for(int n=0;n<200&&rec.previewsPending();n++)rec.draw(new android.graphics.Canvas(scrap.createGraphics()),800,480,false,model,now,0,false,null);
@@ -270,8 +271,8 @@ public final class TabsPreview {
             rec.setSettings(SettingsLayout.SCREENS,"auto",-1,targets);rec.undoUntil=now+3000;rec.undoText="게이지 미사용";save(out,"9_settings_screens_undo",rec,model,now,false,false);rec.undoUntil=0;}
         {   // 주행 모드 따라가기 (모드 테마, 12-11): the 테마 pane per tab (the dashboard shows the tab's theme while it is open), English, then pages in ECO and SPORT
             String[] tabs={"eco","normal","sport"};Theme.modeThemeOn=true;rec.setSettings(SettingsLayout.THEME,"auto",-1,targets);
-            for(int k=0;k<3;k++){rec.themeTab=k;Theme.show(k==1?null:Theme.tab(k));save(out,"9_settings_theme_mode_"+tabs[k],rec,model,now,false,false);}
-            com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_theme_mode_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
+            for(int k=0;k<3;k++){rec.themeTab=k;Theme.show(k==1?null:Theme.tab(k));saveFull(out,"9_settings_theme_mode_"+tabs[k],rec,model,now);}
+            com.veloster.i18n.UiText.configure("en","ko");saveFull(out,"9_settings_theme_mode_en",rec,model,now);com.veloster.i18n.UiText.configure("ko","ko");
             rec.themeTab=1;Theme.show(null);rec.setPicker(false,false,0);
             int[] pages={PitRenderer.PAGE_RACE,PitRenderer.PAGE_CLASSIC};String[] pn={"race","classic"};
             for(int pi=0;pi<pages.length;pi++){rec.setPage(pages[pi]);for(int code:new int[]{3,0,1}){Theme.show(Theme.forMode(code));save(out,"9_mode_theme_"+pn[pi]+"_"+(code==3?"eco":code==1?"sport":"normal"),rec,model,now,false,false);}}
@@ -478,6 +479,9 @@ public final class TabsPreview {
         {   // the 플로팅 pane: on with four cells, then a cell's chooser open (cell 2, the line graph picked)
             FloatPanel.shape=FloatPanel.CARD;FloatPanel.count=4;FloatPanel.graphs[1]=FloatPanel.LINE;FloatPanel.graphs[2]=FloatPanel.LED;
             rec.setSettings(SettingsLayout.FLOAT,"auto",-1,targets);rec.setFloatEdit(-1,0,-1,0,0);save(out,"9_settings_float_on",rec,model,now,false,false);
+            for(int t=0;t<SettingsLayout.F_TABS.length;t++){SettingsLayout.floatTab=t;save(out,"9_settings_float_tab"+t,rec,model,now,false,false);   // 켜기 · 모양 · 크기 (owner 12-14 안 B1)
+                com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_float_tab"+t+"_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");}
+            SettingsLayout.floatTab=0;
             rec.setFloatEdit(1,1,2,FloatPanel.LINE,1);save(out,"9_settings_float_sheet",rec,model,now,false,false);rec.setFloatEdit(1,1,7,FloatPanel.BAR,4);save(out,"9_settings_float_sheet_drive",rec,model,now,false,false);rec.setFloatEdit(1,1,FloatSettings.ECO_NOW,FloatPanel.BAR,2);save(out,"9_settings_float_sheet_fuel",rec,model,now,false,false);rec.setFloatEdit(-1,0,-1,0,0);   // 계산 값 (12-10): the trip after 터보·연료's readings
             FloatPanel.shape=FloatPanel.STRIP;save(out,"9_settings_float_strip",rec,model,now,false,false);FloatPanel.shape=FloatPanel.CARD;
             FloatPanel.setActiveSkin(0);FloatPanel.shape=FloatPanel.ROUND;save(out,"9_settings_float_round",rec,model,now,false,false);
@@ -970,6 +974,13 @@ public final class TabsPreview {
         GpsFix.lat=at[0];GpsFix.lon=at[1];GpsFix.accuracy=4;GpsFix.at=System.nanoTime()/1000000;   // fresh, without a new fix (seq) for the cluster to take
         k.frame(c,m.snapshot(now),m,new DriveStats(),VehicleProfile.PETROL_DCT,now,null);
         GpsFix.at=0;
+        ImageIO.write(img,"png",new File(dir,name+".png"));
+    }
+    private static void save(File dir,String name,PitRenderer r,Telemetry model,long now) throws Exception {save(dir,name,r,model,now,false,false);}
+    /** The 테마 previews are made one a frame (as on the car): draw until they are all there. */
+    private static void saveFull(File dir,String name,PitRenderer r,Telemetry model,long now) throws Exception {
+        BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+        for(int i=0;i<8;i++){r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,null);if(!r.previewsPending())break;}
         ImageIO.write(img,"png",new File(dir,name+".png"));
     }
     private static void save(File dir,String name,PitRenderer r,Telemetry model,long now,boolean cluster,boolean media) throws Exception {
