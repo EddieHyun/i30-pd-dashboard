@@ -95,6 +95,7 @@ final class Board extends View {
                 if(ovPage()){float[] m=carAt(e.getX(),e.getY());int s=m==null?-1:Board.this.a.cfg.overview.hit(m[0],m[1]);if(s>=0){ovStart(s,e.getX(),e.getY());return;}}   // 전체 조망: hold a card to edit, as on the dashboard
                 Board.this.a.menu();}
         });
+        gestures.setOnDoubleTapListener(null);   // every tap is a tap: with it a second tap within 300 ms was a double tap, no onSingleTapUp (모습 두 번 탭 while driving, −/+)
     }
     boolean portrait(){return a.portrait;}
     // ---- 전체 조망 편집 (owner 12-13): as on the car. The car's veil and chips (PitRenderer.ovEdit) come with the pieces in

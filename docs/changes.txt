@@ -422,6 +422,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.22] 2026-12-14
+빠른 두 번 탭도 인식 · 주행 중 모습 바꾸기 | Quick double taps register: look change while driving
+
 [phone 1.21] 2026-12-14
 모드 색 이름 · 로고 끔 · i30 PD · N | Mode colour name, logo off / i30 PD / N
 주행 중 모습 바꾸기 두 번 탭 · 이름 띠 · 아래 점 | Double tap to change a look while driving, name band, dots
