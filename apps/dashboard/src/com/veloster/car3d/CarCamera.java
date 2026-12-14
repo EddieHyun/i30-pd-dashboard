@@ -2,7 +2,8 @@ package com.veloster.car3d;
 
 /** from upstream af19dfe3. Time-based tracking shots in model space (+X left, +Z forward). Each rail has its own
  * camera position, look target and vertical FOV. Cut between rails instead of crossing the car.
- * i30 N mesh: the front wheel sits 0.1 m further forward than the Veloster's (pivot 0.767, 0.337, 1.263), its rail with it. */
+ * i30 N mesh: the front wheel sits 0.1 m further forward than the Veloster's (pivot 0.767, 0.337, 1.263), its rail with it; the
+ * driver's eye 0.17 m further forward, in front of the i30 N's seat back (z -0.3 .. -0.2, up to 1.24 m). */
 public final class CarCamera {
     public static final int WHEEL = 1, DRIVER = 2;
     // Give the interior and the wider, high-angle shot more time than the wheel detail.
@@ -11,7 +12,7 @@ public final class CarCamera {
     private static final float[][] RAILS = {
         { 2.4f,1.21f,5.75f, 0,.58f,0,36,   4.85f,.88f,3.15f, 0,.54f,.05f,36 },
         { 2.46f,.35f,2.52f, .77f,.37f,1.26f,37,   2.32f,.19f,.37f, .78f,.44f,1.34f,39 },
-        { .37f,1.16f,-.25f, .42f,.94f,1.00f,63,   .39f,1.18f,-.20f, .17f,.96f,1.05f,60 },
+        { .37f,1.16f,-.08f, .42f,.94f,1.00f,63,   .39f,1.18f,-.03f, .17f,.96f,1.05f,60 },
         { -3.9f,1.1f,-4.9f, 0,.59f,-.25f,36,   .45f,1.65f,-5.65f, 0,.62f,-.4f,35 },
         { -5.1f,.80f,-2.35f, 0,.58f,-.14f,36,   -5.35f,1.50f,1.47f, 0,.6f,.06f,36 },
         { 3.20f,9.1f,-4.7f, 0,.42f,.28f,43,    5.35f,6.25f,2.6f, 0,.45f,.14f,41 }
