@@ -10,8 +10,9 @@ public final class SettingsLayout {
      *  (MODE = 화면 옵션, PAINT = 차 · 번호판, FX = 알림음; 12-10 owner, car_settings_audit 4장: names and rows regrouped, the tabs and saved keys the same). */
     public static final int SCREENS=0,MODE=1,FLOAT=2,THEME=3,PAINT=4,LANG=5,FONT=6,RPM=7,SOUND=8,FX=9,NAVI=10,DIAG=11,DONE=12;
     public static final int[] GROUP_STARTS={THEME,RPM,NAVI,DONE};
-    /** 내비 pane rows: 길안내 띠 (from 주행 모드, 12-10), the patch state (and the install's progress), 설치, 원래대로, then the two overlays and their opacity. */
-    public static final int NAVI_TBT=0,NAVI_STATE=1,NAVI_INSTALL=2,NAVI_REMOVE=3,NAVI_OSD=4,NAVI_HUD=5,NAVI_MINI=6,NAVI_SAFETY=7,NAVI_ALPHA=8;
+    /** 내비 pane rows: the patch state (and the install's progress), 설치, 원래대로, then the two overlays and their opacity.
+     *  길안내 띠 went to 화면 옵션 → 상단 바 (MODE_TBT, owner 12-14). */
+    public static final int NAVI_STATE=0,NAVI_INSTALL=1,NAVI_REMOVE=2,NAVI_OSD=3,NAVI_HUD=4,NAVI_MINI=5,NAVI_SAFETY=6,NAVI_ALPHA=7;
     /** 내비 패치 states, NaviPatchStatus order: no navigation, not installed, installed, older, another update. */
     public static final String[] NAVI_PATCH_STATES={"순정 내비 없음","설치 안 됨","설치됨","패치됨 · 새 버전 있음","다른 업데이트","순정 내비 바뀜"};
     /** 내비 → 투명도 (the alerts and the turn card), opaque first: they are safety notices. Alpha per name. */
@@ -74,7 +75,7 @@ public final class SettingsLayout {
         SOUND_MORE={SOUND_LEAD,SOUND_FAST,SOUND_TURBO,SOUND_BOV,SOUND_POP_LEN,SOUND_LIMITER,SOUND_CRACK,SOUND_BUBBLE,SOUND_REV};
     public static volatile boolean soundAdv;
     /** The row at position p of pane cat: 엔진 사운드 maps through SOUND_MAIN / SOUND_MORE, the rest are their positions. */
-    public static int row(int cat,int p){if(cat!=SOUND||!ENGINE_SOUND||p<0)return p;return p<SOUND_MAIN.length?SOUND_MAIN[p]:p-SOUND_MAIN.length<SOUND_MORE.length?SOUND_MORE[p-SOUND_MAIN.length]:-1;}
+    public static int row(int cat,int p){if(cat==MODE)return p>=0&&p<MODE_ORDER.length?MODE_ORDER[p]:-1;if(cat!=SOUND||!ENGINE_SOUND||p<0)return p;return p<SOUND_MAIN.length?SOUND_MAIN[p]:p-SOUND_MAIN.length<SOUND_MORE.length?SOUND_MORE[p-SOUND_MAIN.length]:-1;}
     /** 안내·통화 양보 (SoundYield.OFF, DUCK, STOP) and 속도 따라 키우기 (SoundYield.speedBoost levels 0..3). */
     public static final String[] SOUND_YIELDS={"끔","안내 때 줄이기","안내 때 멈추기"},SOUND_BOOSTS={"끔","약 (+3 dB)","중 (+6 dB)","강 (+9 dB)"};
     /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click, drag start tones and speed chime; the shift and downshift beeps keep FX_BEEP_VOL. */
@@ -107,9 +108,21 @@ public final class SettingsLayout {
     /** 출력·토크 화면(33)·RPM 바 토크 농담·파워 밴드(레이스 줄·플로팅 띠): 정식(main)은 false로 셋을 숨김 — 화면 33은 없는 번호(번호는 beta와 같음),
      *  설정 줄·진단 '곡선 지우기'·플로팅 띠 칸이 빠지고, 학습도 안 돎. 저장된 설정·곡선은 무시. beta·test는 true. */
     public static final boolean POWER_ON=true;
-    /** 화면 옵션 pane (MODE, 12-10): 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, then the music
-     *  screen's 음악 화면 색 (lyric_color: the old 가사 색 key, kept; 가사 글씨 moved to the 음악 screen's own settings, owner 12-12). 길안내 띠 went to 내비, the power rows to RPM. */
-    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYR_COLOR=MODE_FIRST+3,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1;   // 날씨 (Wx, 12-10): 상단 바 날씨, 결빙 경고
+    /** 화면 옵션 pane (MODE): row ids. 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, 음악 화면 색 (lyric_color),
+     *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
+     *  still flips it) and 길안내 (tbt_band, from 내비). MODE_ORDER places them in three groups under MODE_HEADS. */
+    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYR_COLOR=MODE_FIRST+3,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1,
+        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1;
+    /** The pane top to bottom: 주행 모드 (모드 색 · 모드 화면 · ECO · NORMAL · SPORT, the 테마 bar's order) | 상단 바 (로고 · 시계 · 날씨 · 길안내) | 기타. */
+    public static final int[] MODE_ORDER=NAVI_ON?new int[]{MODE_COLOR,MODE_SCREEN,MODE_FIRST,MODE_FIRST+1,MODE_FIRST+2,MODE_LOGO,MODE_CLOCK,MODE_WEATHER,MODE_TBT,MODE_LYR_COLOR,MODE_ICE}
+        :new int[]{MODE_COLOR,MODE_SCREEN,MODE_FIRST,MODE_FIRST+1,MODE_FIRST+2,MODE_LOGO,MODE_CLOCK,MODE_WEATHER,MODE_LYR_COLOR,MODE_ICE};
+    public static final String[] MODE_HEADS={"주행 모드","상단 바","기타"};
+    public static final float MODE_HEAD_H=26;
+    /** The MODE_HEADS group that starts at place p, or -1. */
+    public static int modeHead(int p){return p==0?0:p==5?1:p==(NAVI_ON?9:8)?2:-1;}
+    private static int headsTo(int p){int n=0;for(int k=0;k<=p;k++)if(modeHead(k)>=0)n++;return n;}
+    /** 로고: 끔 · i30 PD · N (header_logo, header_logo_n); 시계: 24 / 12 (clock_12h). */
+    public static final String[] LOGOS={"끔","i30 PD","N"},CLOCKS={"24시간","12시간"};
     /** A mode row (MODE_FIRST ...): its ClusterPicker.MODES slot, or -1. */
     public static int modeSlot(int row){int k=row-MODE_FIRST;return k>=0&&k<3?k:-1;}
     public static final float TITLE_H=30;
@@ -124,10 +137,10 @@ public final class SettingsLayout {
     /** Language choices (LanguageSettings ids) and their names. */
     public static final String[] LANGS={"auto","ko","en"},LANG_NAMES={"시스템","한국어","English"};
     /** 언어 · 단위: after the languages, how numbers are shown (moved from 진단; the saved keys are the same). */
-    public static final int UNIT_SPEED=LANGS.length,UNIT_SPEED_RESET=UNIT_SPEED+1,UNIT_TORQUE=UNIT_SPEED+2,UNIT_RPM=UNIT_SPEED+3,HEADER_LOGO=UNIT_SPEED+4;   // HEADER_LOGO: 상단 바 로고 (PitRenderer.headerLogo)
+    public static final int UNIT_SPEED=LANGS.length,UNIT_SPEED_RESET=UNIT_SPEED+1,UNIT_TORQUE=UNIT_SPEED+2,UNIT_RPM=UNIT_SPEED+3;   // 상단 바 로고 went to 화면 옵션 (MODE_LOGO, owner 12-14)
     /** 정보, the end of 언어 · 단위 (owner 12-09: not under 진단): one row, the app's version on the right, a tap opens 업데이트 내역 (the last five).
      *  One row, not two: ten rows would be under 40 tall. */
-    public static final int INFO=HEADER_LOGO+1;
+    public static final int INFO=UNIT_RPM+1;
     /** 앱 정보 · 라이선스 (owner 12-09): a button at the 정보 row's right (AppInfo); the rest of the row opens 업데이트 내역. */
     public static final float INFO_BTN_W=180;
     public static float infoBtnL(){return PANE_R-INFO_BTN_W-6;}
@@ -137,21 +150,21 @@ public final class SettingsLayout {
     /** 진단 → 개발자 항목 (not a category, like PICK): ◀ 진단, USB 디버깅, 시동 때 USB 디버깅, 시험 기록 지우기, then
      *  (POWER_ON) 출력·토크 곡선·기록 지우기. */
     public static final int DEV_BACK=0,DEV_USB=1,DEV_USB_BOOT=2,DEV_CLEAR=3,DEV_POWER=4;
-    public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=28,CAT_GAP=2,GROUP_GAP=4,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
+    public static final float TOP=60,BOTTOM=472,CAT_L=12,CAT_W=152,CAT_H=30,CAT_GAP=1,GROUP_GAP=2,GAP=6,PANE_L=178,PANE_R=788,MAX_ITEM_H=72;
     private SettingsLayout(){}
 
     public static float catTop(int i){int g=0;for(int s:GROUP_STARTS)if(i>=s)g++;return TOP+(i-(!NAVI_ON&&i>NAVI?1:0))*(CAT_H+CAT_GAP)+g*GROUP_GAP;}   // without 내비, 진단 opens its group
     /** Category under the point, or -1. */
     public static int cat(float x,float y){
         if(x<CAT_L||x>CAT_L+CAT_W)return -1;
-        for(int i=0;i<CATS.length;i++){if(!shown(i))continue;float t=catTop(i);if(y>=t&&y<=t+CAT_H)return i;}
+        for(int i=0;i<CATS.length;i++){if(!shown(i))continue;float t=catTop(i);if(y>=t&&y<t+CAT_H)return i;}
         return -1;
     }
 
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_ICE+1;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_ORDER.length;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE?3:4):cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
@@ -166,7 +179,7 @@ public final class SettingsLayout {
     public static float itemW(int cat){int n=cols(cat);return (PANE_R-PANE_L-GAP*(n-1))/n;}
     /** The 엔진 사운드 and 알림음 panes (long, with − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */
     public static final float SOUND_ROW_H=56;
-    public static boolean rowScroll(int cat){return cat==SOUND||cat==FX||cat==NAVI;}   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
+    public static boolean rowScroll(int cat){return cat==SOUND||cat==FX||cat==NAVI||cat==MODE;}   // 화면 옵션: 11 rows in three groups since 12-14   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
     /** Short choices side by side at a row's right (12-10): n cells SEG_W wide; segHit is the cell under x, or -1. */
     public static final float SEG_W=84,SEG_H=34;
     public static float segL(int n,int k){return PANE_R-16-(n-k)*SEG_W;}
@@ -187,7 +200,7 @@ public final class SettingsLayout {
     /** Row gap: 언어 · 단위 has 9 rows since 정보 (12-09); 3 keeps them over 40 tall. 화면 옵션 (9) and 진단 (6): the usual gap. */
     private static float vgap(int cat){return cat==LANG?3:GAP;}
     public static float left(int cat,int i){return PANE_L+(i%cols(cat))*(itemW(cat)+GAP);}
-    public static float top(int cat,int i){return paneTop(cat)+(i/cols(cat))*(itemH(cat)+vgap(cat))+(cat==LANG&&i>=INFO?INFO_GAP:0);}
+    public static float top(int cat,int i){return paneTop(cat)+(i/cols(cat))*(itemH(cat)+vgap(cat))+(cat==LANG&&i>=INFO?INFO_GAP:0)+(cat==MODE?headsTo(i)*MODE_HEAD_H:0);}
     /** How far a pane can scroll (0 = it fits). The 화면 list and the 사운드 pane overflow; the rest fit. */
     public static float maxPaneScroll(int cat){
         if(cat==SCREENS)return maxScreenScroll();
@@ -232,13 +245,22 @@ public final class SettingsLayout {
         if(x>=mid&&x<=PANE_R)return 2;
         return x>=defL()-4&&x<=defL()+DEF_W+4?0:-1;   // the name and the value do nothing
     }
-    /** For an x inside a screen row: 1 = move up, 2 = move down, 0 = toggle (the row body). */
+    /** For an x inside a screen row: 1 = move up, 2 = move down, 3 = 맨 위로, 4 = the 사용 / 미사용 chip, 0 = the row body
+     *  (nothing since 12-14 owner: a scroll that stopped on a row sent a favourite under the 미사용 line). */
     public static int screenZone(float x){
         if(x>=upBtnL()&&x<upBtnL()+SBTN_W)return 1;
         if(x>=downBtnL()&&x<downBtnL()+SBTN_W)return 2;
         if(x>=topBtnL()&&x<topBtnL()+SBTN_W)return 3;
+        if(x>=useL()-6&&x<topBtnL()-2)return 4;
         return 0;
     }
+    /** The 사용 / 미사용 chip left of 맨 위로, SBTN_W tall. */
+    public static final float USE_W=84;
+    public static float useL(){return topBtnL()-USE_W-10;}
+    /** 되돌리기 after a 사용 / 미사용 change (3 s, owner 12-14): a bar over the list's foot. */
+    public static final float[] UNDO_BOX={PANE_L+110,BOTTOM-56,PANE_R-110,BOTTOM-8};
+    public static final long UNDO_MS=3000;
+    public static boolean onUndo(float x,float y){return x>=UNDO_BOX[0]&&x<=UNDO_BOX[2]&&y>=UNDO_BOX[1]&&y<=UNDO_BOX[3];}
     // --- 글꼴 pane (FontManager, its own layout like 플로팅): the font list on the left, FONT_ROWS rows a page with ▲ ▼ and
     //     새로고침 under it; the preview, the state box and 적용 / 재부팅 on the right ---
     public static final int FONT_ROWS=6,FONT_UP=1,FONT_DOWN=2,FONT_SCAN=3,FONT_APPLY=4,FONT_REBOOT=5,FONT_PICK=10;

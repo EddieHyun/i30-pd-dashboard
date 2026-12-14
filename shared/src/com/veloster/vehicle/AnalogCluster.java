@@ -53,7 +53,7 @@ final class AnalogCluster extends ClusterKit {
     private long styleShownAt=Long.MIN_VALUE/2;
     /** A tap anywhere on the screen: the next look. */
     @Override boolean tap(float x,float y){return lookStep(x<400?-1:1);}   // halves, as every screen with looks (owner 12-13; was: any tap the next)
-    @Override boolean lookStep(int dir){style=stepped(look(),dir,STYLE_NAMES.length);styleShownAt=now;return true;}
+    @Override boolean lookStep(int dir){if(lookArmed(this,now))style=stepped(look(),dir,STYLE_NAMES.length);styleShownAt=now;return true;}   // driving: two taps (M2)
     private static int look(){int s=style;return s<0||s>=STYLE_NAMES.length?0:s;}
     private Bitmap face;private String faceKey="";
     /** Needles point to 12 o'clock from the pivot at (0,0), with a short counterweight; built once, turned with the canvas. */
@@ -128,6 +128,7 @@ final class AnalogCluster extends ClusterKit {
                 needle(c,SMX,BOY,aBoost,smallNeedle,7,NEEDLE);needle(c,SMX,TMY,aTemp,smallNeedle,7,NEEDLE);
         }
         if(hot&&lk!=RACE){dot(c,LAMP_X,LAMP_Y,11,danger());bold(c,"H",LAMP_X,LAMP_Y+5,13,0xffffffff,Paint.Align.CENTER);}
+        lookDots(c,lk,STYLE_NAMES.length,470);   // every screen with looks (M2)
         if(now-styleShownAt<1500){round(c,SMX-90,392,SMX+90,422,6,0xcc000000);bold(c,t("다이얼")+": "+t(STYLE_NAMES[lk]),SMX,413,16,0xffffffff,Paint.Align.CENTER);}   // the look just picked
         c.restore();
     }

@@ -84,6 +84,16 @@ abstract class ClusterKit {
     boolean lookStep(int dir){return false;}
     /** True where a tap at x, y (car body px) is the layout's own control (a button, the Λ), not a look step. */
     boolean control(float x,float y){return false;}
+    /** 주행 중 (speed above 0; PitRenderer sets it every frame, from the car's samples on the phone too): a look step takes
+     *  two taps, the first only shows the look's name, a second within 1.8 s steps (owner 12-14, M2). Parked: one tap. */
+    static volatile boolean driving;
+    private static Object armedBy;private static long armedUntil;
+    /** True when the look should step now; false for a first tap while driving (the caller shows its banner only). */
+    static boolean lookArmed(Object who,long now){
+        if(!driving){armedBy=null;return true;}
+        if(armedBy==who&&now<armedUntil){armedBy=null;return true;}
+        armedBy=who;armedUntil=now+1800;return false;
+    }
     /** The looks' step: (i + dir) mod n. */
     protected static int stepped(int i,int dir,int n){return ((i+dir)%n+n)%n;}
     /** Looks' decorative colours in the colour theme (owner 12-13): the N theme with no drive-mode colour keeps the look's own
@@ -102,7 +112,11 @@ abstract class ClusterKit {
     /** The look's name for 1.8 s after a step ("‹ name i/n ›", top middle of the body) and the look dots (y: their centre). */
     protected void lookBanner(Canvas c,String name,int i,int n,long until){
         if(now>=until)return;
-        String l="‹  "+t(name)+"  "+(i+1)+"/"+n+"  ›";float w=width(l,18,Typeface.DEFAULT_BOLD)+40;
+        banner(c,"‹  "+t(name)+"  "+(i+1)+"/"+n+"  ›");
+    }
+    /** The same box with any line (람다's 목표 늘 진하게 switch). */
+    protected void banner(Canvas c,String l){
+        float w=width(l,18,Typeface.DEFAULT_BOLD)+40;
         round(c,400-w/2,60,400+w/2,96,8,0xee101315);outline(c,400-w/2,60,400+w/2,96,8,1.5f,0xff4b5a62);
         bold(c,l,400,85,18,0xffe1edf2,Paint.Align.CENTER);
     }

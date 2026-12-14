@@ -24,7 +24,7 @@ final class TaxiCluster extends ClusterKit {
     private void leds(){
         int a=Theme.current().accent;
         if(a==ledFor)return;
-        ledFor=a;
+        ledFor=a;recycle(horseBmp);   // the dot horse's stamps carry the LED colour
         RED=a;RED_OFF=dim(a,0.17f);WIN_BG=dim(a,0.03f);WIN_EDGE=dim(a,0.23f);LBL=dim(a,0.55f);HINT=dim(a,0.64f);WON=a;HORSE_BG=dim(a,0.07f);
         AMB=a;AMB_OFF=dim(a,0.15f);CELL_BG=dim(a,0.03f);ALBL=dim(a,0.55f);ALT=dim(a,0.78f);RADIO_BG=dim(a,0.07f);RADIO_EDGE=dim(a,0.23f);
     }
@@ -39,9 +39,44 @@ final class TaxiCluster extends ClusterKit {
     private boolean waitStop;
     private float km,slowSec,tripSec;
     private long last;
+    /** 모습 (owner 12-14): 0 점 말 (the beach-video gallop, as before 12-14), 1 Pro-1 (TaxiHorse); pit_vehicle_ui "taxi_look".
+     *  The old 1 · 2 · 3 (기계식 · LED · 카드형, dropped 12-13) are read as 0 once (VehicleDash.lookLoad, taxi_look_v2). */
+    static final String[] NAMES={"기본","Pro-1"};static final int COUNT=NAMES.length;static int style;
+    static int validStyle(int s){return s>=0&&s<COUNT?s:0;}
+    private long bannerUntil;
+    @Override boolean lookStep(int dir){if(lookArmed(this,now))style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}   // driving: two taps (M2)
+    private int frame;
+    private long frameAt;
+    private float stride;   // gallop phase in frames
+    /**
+     * One gallop stride (10 frames, 0.4 s at 25 fps) traced from a video of a horse running on a beach: the dark
+     * silhouette above the waterline, lined up on the torso and averaged into 48x28 cells (lit when 38 % covered).
+     * Row-major bits, 4 per hex digit.
+     */
+    private static final String[] STRIDE={
+        "00000000000000000000200000000007fc0000000007fc000000000ffc000000001ffc000000007ffc000001e0fffe000003ffff9e0003dfffff8f0007ffffff86000fffffff00003fcfffff00003f07ffff80000003ffff00000003cfff00000001c1ff00000001c01f80000003c003c0000006c001e0000006e001200000023003200000021806300000020c0c10000003060018000001820018000000c0000000000080000000",
+        "00000000000000000000000000000001f8000000000ffc000000000ffc000000001ffe000000007ffe000000c0fffe000007ffffde00079fffff8f000fffffff03001fffffff00003f1fffff00003e0fffff00000007ffff000000078fff0000000783ff0000000f800f8000001d8003800000198001c0000011c000c0000010c000c00000104000e00000102000b000001030009800000c18008c00000c08000400001000000000",
+        "00000000000000000000000000000000f80000000007fc000000001ffc000000000ffe000000007ffe000000807fff000007f1ffff00077fffffc7800fffffff83001fffffff80003c1fffff00003c1fffff0000301fffff0000001f1ffe0000000e07fe0000001c001e00000038001f00000070000b800000700009c00000e00008c00003b000086000001000083000001000081800001800080c00000c000c0e00000800000000",
+        "00000000000000000000000000000000f80000000003f8000000001ffc000000000ffe000000003ffe000001c03fff00000ffdffff0003ffffffc7800fffffff81801fffffff80003c1fffff0000301fffff0000001ffffe0000001f9ffe0000003e07fe00000038007e00000060007e000000600066000003c000630000018000418000008000c1800000800080c000008000804000008000806000008000c03000000000000000",
+        "00000000000000000000000000000000fc0000000001fc000000001ffe000000000ffe000000001fff000003f07fff80001fffffef8003ffffffc38007ffffff80001fffffff80003c1fffff0000381fffff0000001ffffe0000001fdffe0000003e03fe00000030007c00000070007c0000006000cc000000e0018c0000008001840000018003040000070002060000000006020000000004020000000004020000000002000000",
+        "00000000000000000000380000000000f80000000001fc000000000ffe000000001ffe000000001fff000003f87fff80001fffffc38003ffffffc18007ffffff80000fffffff80003e1fffff0000001fffff0000001ffffe0000001fcffe0000003c01fc00000078007c0000006800700000004c0060000000c800e00000039000e00000038001a0000000000620000000001c200000000000200000000000200000000000000000",
+        "00000000000000000000780000000000fc0000000003fc000000000ffe000000000fff000000e01fff800003feffef80000fffffc18001bfffffc00003ffffff80000fffffff80001f8fffff0000100fffff0000000fffff0000003fe3fe0000003f00fe0000003200780000002100f80000002080f00000002080f00000006180a0000000c10fe00000008001000000000001000000000003000000000001000000000000000000",
+        "00000000300000000000780000000001fc0000000007fe0000000007fe000000000fff000001f83fff800003ffffe780000fffffc18001ffffffc00003ffffff800007ffffff80001fcfffff80000f07ffff80000007ffff0000001ff1fe0000001dc07c00000019807c00000008c07c00000008604c0000000c30cc0000000c11fc0000001831e0000000000200000000000600000000000c000000000008000000000008000000",
+        "00000000f00000000003f80000000007fc0000000007fe000000000ffe000000001ffe000001f87fff000007ffffc700000fffffc30001bfffffc00003ffffff800003ffffff80000fe7ffff80001f03ffff80000203ffff00000003b3ff00000003307f000000073033800000033031c0000001b03040000000d830800000004fb10000000067ef0000000062000000000003000000000001000000000000000000000000000000",
+        "00000000f00000000003f80000000007fc000000001ffc000000001ffe000000001ffe000001e07fff000007ffffcf00000fffffc38003ffffff830003ffffff800007ffffff80000fefffff80001e07ffff80001c01ffff00000001e7ff00000000e07fc0000000e01de0000001e00e70000000c00230000000e00630000000703c200000007838200000002c006000000014004000000018000000000008000000000000000000"
+    };
+    private static boolean[][] horse(){
+        boolean[][] f=new boolean[STRIDE.length][48*28];
+        for(int k=0;k<STRIDE.length;k++)for(int i=0;i<48*28;i++)f[k][i]=(Character.digit(STRIDE[k].charAt(i>>2),16)>>(3-(i&3))&1)!=0;
+        return f;
+    }
+    /** Gallop frames on a 48x28 dot grid (STRIDE), decoded once. */
+    private static final boolean[][] HORSE=horse();
+    /** The same frames as small bitmaps, painted on first use (one stamp per frame instead of ~250 squares). */
+    private final Bitmap[] horseBmp=new Bitmap[HORSE.length];
     /** Pro-1 말 (TaxiHorse, from upstream 09c83c9c): vector poses, nothing cached per colour. */
     private final TaxiHorse horse=new TaxiHorse();
-    @Override void trim(){super.trim();horse.reset();}
+    @Override void trim(){super.trim();recycle(horseBmp);horse.reset();bannerUntil=0;}
 
     /** The table in use: the trip's, or while vacant the one where the car is. */
     private TaxiTariff tariff=TaxiTariff.of("서울");
@@ -100,7 +135,11 @@ final class TaxiCluster extends ClusterKit {
         return r;
     }
     @Override protected void draw(Canvas c){
-        leds();float v=v(7),sur=sur();
+        leds();float v=v(7),sur=sur();style=validStyle(style);
+        // 점 말: gallop phase by elapsed time, so frames step at the right rate between 50 ms redraws: 95 ms a frame (0.95 s a
+        // stride) at a walk, down to the source video's 40 ms (0.4 s) from 60 km/h.
+        if(style==0){if(hired&&!Float.isNaN(v)&&v>0.5f&&frameAt>0)stride+=Math.min(500,now-frameAt)/Math.max(40f,100-v);
+            stride%=HORSE.length;frameAt=now;frame=(int)stride;}
         int total=fare.total();
 
         fill(c,0,52,800,480,0xff14110e);
@@ -113,8 +152,13 @@ final class TaxiCluster extends ClusterKit {
         // fare window: horse + fare
         round(c,34,140,502,290,8,WIN_BG);outline(c,34,140,502,290,8,1.5f,WIN_EDGE);
         bold(c,v>0.5f?t("요금 · 주행"):t("요금 · 정차"),46,162,13,LBL,Paint.Align.LEFT);
-        fill(c,40,168,160,256,HORSE_BG);
-        horse.draw(c,hired,v,now,46,170,0.6f,RED,RED_OFF);
+        if(style==0){int hf=hired&&v>0.5f?frame:3;boolean[] dots=HORSE[hf];
+            fill(c,44,174,154,240,HORSE_BG);   // ponytail: lit dots only (about 250 squares), no ghost grid: cheap in software
+            if(horseBmp[hf]==null){Bitmap b=bitmap(108,63);Canvas bc=new Canvas(b);
+                for(int y=0;y<28;y++)for(int x=0;x<48;x++)if(dots[y*48+x])fill(bc,x*2.25f,y*2.25f,1.8f+x*2.25f,1.8f+y*2.25f,RED);horseBmp[hf]=b;}
+            blit(c,horseBmp[hf],0,0,108,63,46,176,154,239);}
+        else{fill(c,40,168,160,256,HORSE_BG);
+            horse.draw(c,hired,v,now,46,170,0.6f,RED,RED_OFF);}
         String shown=String.valueOf(total);while(shown.length()<5)shown=" "+shown;
         seg7(c,shown,452,160,90,RED,RED_OFF,false);
         fitText(c,t("원"),494,252,22,40,WON,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);   // "won" ran into the last digit
@@ -131,6 +175,7 @@ final class TaxiCluster extends ClusterKit {
         fitText(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),282,414,13,226,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
         fitText(c,words()[1],282,438,13,226,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);   // English ran under the radio panel
         if(ended)receipt(c,total,v);else radio(c);
+        lookDots(c,style,COUNT,476);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);   // 모습: the halves (owner 12-14)
     }
     /** One readout cell of the meter (주행 거리 · 시간 · 저속 시간): the tinted box, the label, the seven-segment value
      *  right-aligned. The phone's extra cells on its 택시 page draw this too (spare). */
@@ -213,20 +258,23 @@ final class TaxiCluster extends ClusterKit {
     }
     @Override boolean showsMusic(){return !ended;}   // the radio panel, until a receipt replaces it
     /** The control at x, y (car body px): "button" (운행 시작 · 종료), "receipt" (the receipt back to the radio), or null. The
-     *  phone sends the name to the car (Board.taxiTap). One look only: 기계식 · LED · 카드형 were dropped (owner 12-13). */
+     *  phone sends the name to the car (Board.taxiTap). 기계식 · LED · 카드형 were dropped (owner 12-13); 점 말 · Pro-1 are the looks (12-14). */
     String which(float x,float y){
         if(x>=34&&x<=268&&y>=388&&y<=450)return "button";
         if(x>=538&&x<=784&&y>=64&&y<=452&&ended)return "receipt";
         return null;
     }
     @Override boolean control(float x,float y){return which(x,y)!=null;}
+    /** The meter's controls first (the button takes its tap even when it has nothing to do: 정차 후 다음 운행), elsewhere the
+     *  halves step the look. */
     @Override boolean tap(float x,float y){
         if(x>=34&&x<=268&&y>=388&&y<=450){
             if(hired){hired=false;ended=true;waitStop=true;return true;}
-            if(!waitStop){startTrip(sur());return true;}   // 운행 시작 by hand (also starts it parked)
+            if(!waitStop)startTrip(sur());   // 운행 시작 by hand (also starts it parked)
+            return true;
         }
         if(x>=538&&x<=784&&y>=64&&y<=452&&ended){ended=false;return true;}   // receipt back to the radio
-        return false;
+        return lookStep(x<400?-1:1);
     }
     private static String mmss(float sec){int s=(int)sec;return Fmt.f("%02d:%02d",s/60,s%60);}
 

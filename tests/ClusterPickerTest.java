@@ -40,6 +40,7 @@ public final class ClusterPickerTest {
         check(ClusterPicker.prev(1,none)==0&&ClusterPicker.prev(0,none)==ClusterPicker.COUNT-1,"swipe-back steps back and wraps");
         long hidden=(1L<<1)|(1L<<2)|(1L<<(ClusterPicker.COUNT-1));
         check(ClusterPicker.next(0,hidden)==3,"stepping skips hidden screens");
+        {int[] o=ClusterPicker.naturalOrder();check(ClusterPicker.swipe(o,27,none,true)==30&&ClusterPicker.swipe(o,30,none,false)==27&&ClusterPicker.swipe(o,26,none,true)==27,"a swipe passes 내 차 and 네온 드라이브");}
         check((P==1?ClusterPicker.next(36,hidden)==0&&ClusterPicker.next(34,hidden)==36&&ClusterPicker.next(30,hidden)==32:ClusterPicker.next(32,hidden)==0&&ClusterPicker.next(30,hidden)==0),"and wraps past a hidden last screen (31 is none here)");
         check(ClusterPicker.shown(2,hidden)==3&&ClusterPicker.shown(4,hidden)==4,"a hidden saved screen opens the next shown one");
         check(ClusterPicker.toggle(none,6)==(1L<<6)&&ClusterPicker.toggle(1L<<6,6)==0,"toggle hides and shows");
@@ -57,8 +58,8 @@ public final class ClusterPickerTest {
         check(ClusterPicker.valid(-1)==0&&ClusterPicker.valid((1L<<ClusterPicker.COUNT)-1)==0&&ClusterPicker.valid(((1L<<ClusterPicker.COUNT)-1)&~(1L<<31))==0&&ClusterPicker.valid(hidden)==hidden&&ClusterPicker.valid(1L<<32)==(1L<<32)&&ClusterPicker.valid(1L<<30)==(1L<<30)&&ClusterPicker.valid(1L<<31)==0&&ClusterPicker.valid((1L<<31)|(1L<<4))==(1L<<4)&&ClusterPicker.valid(1L<<33)==(P==1?1L<<33:0)&&ClusterPicker.valid(1L<<34)==(P==1?1L<<34:0)&&ClusterPicker.valid(1L<<35)==0&&ClusterPicker.valid(1L<<36)==(P==1?1L<<36:0)&&ClusterPicker.valid(1L<<37)==(P==1?1L<<37:0)&&ClusterPicker.valid(1L<<38)==0,"hiding every screen shows everything; 30, 32 and 33 can be hidden; a test build's WRC bit (31) and 커스텀 화면's (35) are dropped; a bit past the last screen resets");
         // Mode screen, defaults: SPORT -> F1, ECO -> 원래 화면 (stay), NORMAL -> 원래 화면 (stay).
         int[] def=ClusterPicker.MODE_DEFAULT;
-        check(def[0]==ClusterPicker.F1&&def[1]==-1&&def[2]==-1,"default mode screens: SPORT opens F1, the rest stay");
-        check(ClusterPicker.modeSlot(1)==0&&ClusterPicker.modeSlot(3)==1&&ClusterPicker.modeSlot(0)==2&&ClusterPicker.modeSlot(2)==-1,"mode slots");
+        check(def[2]==ClusterPicker.F1&&def[0]==-1&&def[1]==-1&&"SPORT".equals(ClusterPicker.MODE_NAMES[2]),"default mode screens: SPORT opens F1, the rest stay");
+        check(ClusterPicker.modeSlot(3)==0&&ClusterPicker.modeSlot(0)==1&&ClusterPicker.modeSlot(1)==2&&ClusterPicker.modeSlot(2)==-1,"mode slots: ECO · NORMAL · SPORT, the 테마 bar's order");
         check(ClusterPicker.validTarget(-1)==-1&&ClusterPicker.validTarget(ClusterPicker.COUNT)==-1&&ClusterPicker.validTarget(4)==4,"saved targets checked");
         int[] st=ClusterPicker.onMode(-1,1,5,-1,0,def);check(st[0]==5,"first known mode moves nothing");
         st=ClusterPicker.onMode(0,1,5,-1,0,def);check(st[0]==ClusterPicker.F1&&st[1]==5,"SPORT opens F1, remembers the screen");
@@ -68,11 +69,11 @@ public final class ClusterPickerTest {
         st=ClusterPicker.onMode(1,1,3,5,0,def);check(st[0]==3&&st[1]==5,"same mode: nothing");
         st=ClusterPicker.onMode(1,-1,3,5,0,def);check(st[0]==3&&st[1]==5,"mode lost: nothing");
         // Customised: SPORT -> race (F1+2), ECO -> a chosen screen, NORMAL -> overview.
-        int race=ClusterPicker.F1+2;int[] mine={race,ClusterPicker.GAUGES,ClusterPicker.OVERVIEW};
+        int race=ClusterPicker.F1+2;int[] mine={ClusterPicker.GAUGES,ClusterPicker.OVERVIEW,race};   // ECO · NORMAL · SPORT
         st=ClusterPicker.onMode(0,1,9,-1,0,mine);check(st[0]==race&&st[1]==9,"SPORT opens the chosen screen");
         st=ClusterPicker.onMode(1,3,st[0],st[1],0,mine);check(st[0]==ClusterPicker.GAUGES&&st[1]==9,"ECO opens its chosen screen, keeps the return");
         st=ClusterPicker.onMode(3,0,st[0],st[1],0,mine);check(st[0]==ClusterPicker.OVERVIEW,"NORMAL opens its chosen screen");
-        st=ClusterPicker.onMode(0,1,4,-1,0,new int[]{ClusterPicker.COUNT+3,-1,-1});check(st[0]==4,"a bad saved target moves nothing");
+        st=ClusterPicker.onMode(0,1,4,-1,0,new int[]{-1,-1,ClusterPicker.COUNT+3});check(st[0]==4,"a bad saved target moves nothing");
         {int[] ok=ClusterPicker.defaultOrder();check(ClusterPicker.validOrder(ok)==ok,"a whole order comes back as it is, uncopied (the header asks on every frame)");}
         {int[] o=ClusterPicker.validOrder(null);int a=o[0],b=o[1],c=o[2],d=o[3];
             int[] m=ClusterPicker.move(o.clone(),0,2);check(m[0]==b&&m[1]==c&&m[2]==a&&m[3]==d,"move: the first screen dropped at position 2");

@@ -46,7 +46,7 @@ public final class TabsPreview {
             OverviewLayout ol=new OverviewLayout();PitRenderer q=new PitRenderer();q.setOverviewLayout(ol);
             ol.size(7,OverviewLayout.S22);ol.size(0,OverviewLayout.S21);ol.size(Telemetry.BOOST,OverviewLayout.S12);ol.on(13,false);ol.on(11,false);ol.on(12,false);
             save(out,"1_overview_custom_a",q,model,now,false,false);
-            q.ovEdit=true;save(out,"1_overview_edit",q,model,now,false,false);
+            OverviewLayout.maxChip=true;q.ovEdit=true;save(out,"1_overview_edit",q,model,now,false,false);   // the car's edit: 출력 · 토크's MAX 지움 chip (owner 12-14)
             q.ovList=true;save(out,"1_overview_edit_list",q,model,now,false,false);q.ovList=false;q.ovEdit=false;
             ol.reset();ol.size(Telemetry.POWER,OverviewLayout.S22);ol.move(Telemetry.POWER,0);ol.size(1,OverviewLayout.S12);ol.size(2,OverviewLayout.S12);ol.size(Telemetry.TPMS_FL,OverviewLayout.S22);
             save(out,"1_overview_custom_b",q,model,now,false,false);
@@ -194,6 +194,7 @@ public final class TabsPreview {
         String[] layouts={"9a_cluster_classic","9b_cluster_retro","9c_cluster_rally","9d_cluster_taxi","9e_cluster_80s","9f_cluster_hud","9g_cluster_8bit","9g_cluster_8bit_chase",
             "9i_cluster_gcircle","9j_cluster_night","9k_cluster_drag","9l_cluster_engine","9m_cluster_cassette","9n_cluster_warp","9o_cluster_circuit"};
         for(int i=0;i<layouts.length;i++){rec.setPage(PitRenderer.PAGE_CLASSIC+i);save(out,layouts[i],rec,model,now,false,false);}
+        TaxiCluster.style=1;rec.setPage(PitRenderer.PAGE_CLASSIC+3);save(out,"9d_cluster_taxi_pro1",rec,model,now,false,false);TaxiCluster.style=0;   // 택시 모습 2: Pro-1 (owner 12-14)
         rec.clock12=true;rec.setPage(PitRenderer.PAGE_CLASSIC+9);save(out,"9j_cluster_night_12h",rec,model,now,false,false);rec.clock12=false;
         {   // 야간 모습 (owner 12-13): each look in N, red, emerald, then with a door open (the warning slot lit)
          String thWas=Theme.chosen().id;rec.setPage(PitRenderer.PAGE_CLASSIC+9);
@@ -256,9 +257,13 @@ public final class TabsPreview {
         Theme.select(System.getProperty("preview.theme","n"));   // back to the theme this run renders in
         String[] cats={"screens","mode","float","theme","paint","lang","font","rpm","sound","fx","navi","diag"};   // settings (the gear), one shot per category, in SettingsLayout order
         rec.setPicker(true,true,(1<<2)|(1<<7)|(1<<12)|(1<<20));rec.setModeOptions(true,false);rec.setSound(true,0,0,0,SettingsLayout.SOUND_DEFAULT);
-        int[] targets={ClusterPicker.F1+2,ClusterPicker.GAUGES,-1};   // SPORT set to the race page, ECO to the gauges
+        int[] targets={ClusterPicker.GAUGES,-1,ClusterPicker.F1+2};   // ECO · NORMAL · SPORT (12-14): ECO to the gauges, SPORT to the race page
         rec.appVersion="test-1209-89586dca";   // 언어 · 단위 → 앱 버전 · 업데이트 내역, 진단 → the status row
         for(int k=0;k<cats.length;k++){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k],rec,model,now,false,false);}
+        {   // 화면 옵션 (owner 12-14): the 상단 바 and 기타 groups below, 모드 화면 on; the 화면 list's 되돌리기 after a 사용 chip
+            rec.setModeOptions(true,true);rec.setSettings(SettingsLayout.MODE,"auto",-1,targets);save(out,"9_settings_mode_on",rec,model,now,false,false);
+            rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.MODE));save(out,"9_settings_mode_end",rec,model,now,false,false);rec.setOrder(null,0);rec.setModeOptions(true,false);
+            rec.setSettings(SettingsLayout.SCREENS,"auto",-1,targets);rec.undoUntil=now+3000;rec.undoText="게이지 미사용";save(out,"9_settings_screens_undo",rec,model,now,false,false);rec.undoUntil=0;}
         {   // 주행 모드 따라가기 (모드 테마, 12-11): the 테마 pane per tab (the dashboard shows the tab's theme while it is open), English, then pages in ECO and SPORT
             String[] tabs={"eco","normal","sport"};Theme.modeThemeOn=true;rec.setSettings(SettingsLayout.THEME,"auto",-1,targets);
             for(int k=0;k<3;k++){rec.themeTab=k;Theme.show(k==1?null:Theme.tab(k));save(out,"9_settings_theme_mode_"+tabs[k],rec,model,now,false,false);}
@@ -738,7 +743,7 @@ public final class TabsPreview {
              k.frame(c,q,model,dst,dctScene?VehicleProfile.PETROL_DCT:VehicleProfile.PETROL_MT,now,null);
              ImageIO.write(img,"png",new File(out,"v_lambda_s"+st+"_"+(i<sc.length?scn[i]:"t_"+th)+".png"));Theme.select(thWas);
              if(i==0){   // the touch rule: on the figure the targets switch, elsewhere a step by half (and back)
-                 float[][] fig={{172,280},{400,290},{400,140}};boolean dWas=LambdaCluster.downAlways;
+                 float[][] fig={{172,280},{400,290},{400,200}};boolean dWas=LambdaCluster.downAlways;ClusterKit.driving=false;   // parked: one tap steps (M2); the switch on the column, the hub, the chips (H2)
                  if(!k.control(fig[st][0],fig[st][1])||!k.tap(fig[st][0],fig[st][1])||LambdaCluster.downAlways==dWas||LambdaCluster.style!=st)throw new AssertionError("lambda figure tap, look "+st);
                  LambdaCluster.downAlways=dWas;
                  if(k.control(780,470)||!k.tap(780,470)||LambdaCluster.style!=(st+1)%LambdaCluster.COUNT)throw new AssertionError("lambda right tap, look "+st);
@@ -748,6 +753,10 @@ public final class TabsPreview {
           BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
           new PitRenderer().draw(c,800,480,false,model,now,0,false,null);LambdaCluster k=new LambdaCluster();k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_MT,now,null);
           k.lookStep(1);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_MT,now+100,null);ImageIO.write(img,"png",new File(out,"v_lambda_banner.png"));}
+         {LambdaCluster.style=0;Telemetry.Sample[] q=model.snapshot(now);boolean dWas=LambdaCluster.downAlways;   // the switch on the gear column, its banner (H2, 12-14)
+          BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
+          new PitRenderer().draw(c,800,480,false,model,now,0,false,null);LambdaCluster k=new LambdaCluster();k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_MT,now,null);
+          k.tap(172,300);k.frame(c,q,model,new DriveStats(),VehicleProfile.PETROL_MT,now+100,null);ImageIO.write(img,"png",new File(out,"v_lambda_switch.png"));LambdaCluster.downAlways=dWas;}
          LambdaCluster.style=0;
         }
         {   // 에코: a scripted 3-minute trip fed through the trip counter, then frames in each state and view

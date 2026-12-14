@@ -58,6 +58,7 @@ public final class UiText {
         EN.put("1 MB 왕복","1 MB both ways");
         EN.put("1.6 터보 4기통","1.6 turbo I4");
         EN.put("100에서 급제동","Brake hard from 100");
+        EN.put("12시간","12 h");
         EN.put("1년","1 year");
         EN.put("1단 기어비 불일치","Incorrect 1st gear ratio");
         EN.put("1단 아래 맞춤 소리","Sound: matched 1 gear down");
@@ -71,6 +72,7 @@ public final class UiText {
         EN.put("1번 칸","Cell 1");
         EN.put("1분","1 min");
         EN.put("201 m (1/8마일)","201 m (1/8 mile)");
+        EN.put("24시간","24 h");
         EN.put("2단 기어비 불일치","Incorrect 2nd gear ratio");
         EN.put("2단 아래 맞춤 소리","Sound: matched 2 gears down");
         EN.put("2번 실린더 기여도 불균형","Cylinder 2 contribution / balance");
@@ -244,17 +246,21 @@ public final class UiText {
         EN.put("KIC 상설 서킷","KIC Permanent Circuit");
         EN.put("L · 가속 페달","L · accelerator");
         EN.put("LED 매트릭스","LED matrix");
+        EN.put("MAX 지움","Clear MAX");
         EN.put("MODE 길게 → 내 앱","Hold MODE → My Apps");
         EN.put("MODE 버튼 → 계기판","MODE button → dashboard");
         EN.put("MODE 버튼 → 계기판 필요","Needs MODE button → dashboard");
         EN.put("MODE로 열 앱 없음","No app to open with MODE");
+        EN.put("N","N");
         EN.put("N 계기판","N Dashboard");
+        EN.put("N 로고","N logo");
         EN.put("N 에이펙스","N Apex");
         EN.put("N 퍼포먼스","N performance");
         EN.put("OBD 응답 없음","No OBD answer");
         EN.put("OBD 응답 있음","OBD answering");
         EN.put("P/N 스위치 입력 회로 이상","Park / neutral switch circuit");
         EN.put("PC·파이 adb 연결 모드 · 켜는 동안 USB 카플레이 동글 안 됨 · 시동 끄면 꺼짐","adb mode for a PC or Pi · USB CarPlay dongle off meanwhile · off at engine off");
+        EN.put("Pro-1","Pro-1");
         EN.put("R · 부스트","R · boost");
         EN.put("RED ALERT · 급제동","RED ALERT · hard braking");
         EN.put("REV 미리 듣기 (시험)","REV preview (trial)");
@@ -302,6 +308,7 @@ public final class UiText {
         EN.put("Wi-Fi에서 자동 받기","downloads by itself on Wi-Fi");
         EN.put("XY · 잔상 3 s","XY · 3 s afterglow");
         EN.put("e-LSD 수치","e-LSD value");
+        EN.put("i30 PD","i30 PD");
         EN.put("i30 PD 내비 전용","i30 PD navi only");
         EN.put("i30 PD 포팅","i30 PD port");
         EN.put("i30 보조화면","i30 Second Display");
@@ -626,10 +633,12 @@ public final class UiText {
         EN.put("길게","long");
         EN.put("길게 누르면 계속 · 곡마다 저장","Hold to repeat · saved per song");
         EN.put("길게: 페이지로 추가","Hold: add as page");
+        EN.put("길안내","Guidance");
         EN.put("길안내 띠","Guidance band");
         EN.put("깨진 조각","Broken part");
         EN.put("꺼져 있음","Off");
         EN.put("꺼짐","Off");
+        EN.put("꺼짐 · 고르면 모드 화면 켬","Off · picking turns mode screen on");
         EN.put("꺼짐 · 켤 때 이 모양","Off · this shape when on");
         EN.put("끄기","Disable");
         EN.put("끊김","Disconnected");
@@ -799,6 +808,7 @@ public final class UiText {
         EN.put("다운시프트","Downshift");
         EN.put("다운시프트 맞춤 소리 나는 화면","Screens with rev-match sounds");
         EN.put("다운시프트 맞춤 소리가 나는 화면 · 누르면 바뀜","Where the downshift match sounds play · tap to change");
+        EN.put("다운시프트 목표 늘 진하게","Downshift targets always bright");
         EN.put("다운시프트 버블","Downshift bubble");
         EN.put("다운시프트 버블 (시험)","Downshift burble (trial)");
         EN.put("다운시프트 스위치 회로 이상","Downshift switch circuit");
@@ -1068,6 +1078,7 @@ public final class UiText {
         EN.put("미리보기 — ▶","Preview — ▶");
         EN.put("미리보기 열기 실패","Could not open the preview");
         EN.put("미사용","Off");
+        EN.put("미사용 · 고르면 사용","Unused · picking uses it");
         EN.put("미사용 · 상단 바와 목록에 안 나옴","Not in use · not on the bar or the list");
         EN.put("미사용 화면","Unused");
         EN.put("미사용에 안 남음 · 되돌릴 수 없음","Not kept in unused · cannot be undone");
@@ -1582,7 +1593,9 @@ public final class UiText {
         EN.put("시간 요금 · %d초당 100원","Time fare · 100 won per %d s");
         EN.put("시간 전"," h ago");
         EN.put("시간 초과 · 취소됨","Timed out · disarmed");
+        EN.put("시계","Clock");
         EN.put("시계 12시간","12-hour clock");
+        EN.put("시계 길게 눌러도 바뀜","Hold the clock to switch too");
         EN.put("시계 안 맞음 · 날짜 직접 입력","Clock not set · enter the date");
         EN.put("시계외","out of area");
         EN.put("시계외 %d%%","out of area %d%%");
@@ -1959,6 +1972,7 @@ public final class UiText {
         EN.put("왼쪽으로 돌아요 · 꽉 잡으세요","Turning left · hold on");
         EN.put("요금 · 정차","Fare · stopped");
         EN.put("요금 · 주행","Fare · moving");
+        EN.put("요금 초기화","Reset fare");
         EN.put("요레이트","Yaw rate");
         EN.put("요레이트·횡가속도 센서 신호 이상","Yaw rate / lateral acceleration sensor signal fault");
         EN.put("요레이트·횡가속도 센서 전기 계통 이상","Yaw rate / lateral acceleration sensor electrical fault");

@@ -194,14 +194,20 @@ public final class ClusterPicker {
         for(int k=1;k<=order.length;k++){int s=order[((at-k)%order.length+order.length)%order.length];if((hidden&(1L<<s))==0)return s;}
         return cur;
     }
+    /** A swipe on the body: next / prev, but past 내 차 and 네온 드라이브 (owner 12-14, M1): their own views take a drag (the
+     *  car turns, the road ignores it), so a swipe in would be stuck there. The list and the header still open them. */
+    public static int swipe(int[] order,int cur,long hidden,boolean forward){
+        long skip=hidden|(1L<<CAR3D)|(1L<<NEON_DRIVE);
+        return forward?next(order,cur,skip):prev(order,cur,skip);
+    }
     // Natural-order convenience for callers that keep the default order (drive-mode logic, host tests).
     public static int next(int cur,long hidden){return next(naturalOrder(),cur,hidden);}
     public static int prev(int cur,long hidden){return prev(naturalOrder(),cur,hidden);}
     public static int[] slots(long hidden,boolean editing){return slots(naturalOrder(),hidden,editing);}
     public static int shown(int s,long hidden){return shown(naturalOrder(),s,hidden);}
     /** Drive modes with a screen of their own, in settings order (CLU13 codes), and their default screens (-1 = 원래 화면). */
-    public static final int[] MODES={1,3,0},MODE_DEFAULT={F1,-1,-1};
-    public static final String[] MODE_NAMES={"SPORT","ECO","NORMAL"};
+    public static final int[] MODES={3,0,1},MODE_DEFAULT={-1,-1,F1};   // ECO · NORMAL · SPORT, as 테마's 주행 모드 따라가기 (owner 12-14)
+    public static final String[] MODE_NAMES={"ECO","NORMAL","SPORT"};
     /** Slot of a CLU13 mode code in MODES, or -1. */
     public static int modeSlot(int mode){for(int i=0;i<MODES.length;i++)if(MODES[i]==mode)return i;return -1;}
     /** A saved mode screen: a screen index, or -1 (원래 화면) when out of range. */

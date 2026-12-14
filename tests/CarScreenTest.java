@@ -9,7 +9,9 @@ import java.util.Map;
 public final class CarScreenTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] x){
-        check(CarScreen.KEYS.length==11&&CarScreen.NAMES.length==11&&CarScreen.HEADS.length==11&&CarScreen.HEADS[0]!=null,"eleven settings (모드 테마 12-11; 가사 글씨 to the 음악 screen 12-12), a name and a place each");
+        check(CarScreen.KEYS.length==12&&CarScreen.NAMES.length==12&&CarScreen.HEADS.length==12&&CarScreen.HEADS[0]!=null,"twelve keys (모드 테마 12-11; 가사 글씨 to the 음악 screen 12-12; header_logo_n with 로고 12-14), a name and a place each");
+        check(CarScreen.logo(null,null)==0&&CarScreen.logo(true,false)==1&&CarScreen.logo(true,true)==2&&CarScreen.logo(false,true)==0&&CarScreen.LOGOS.length==3,"로고: 끔 · i30 PD · N");
+        check("모드 색".equals(CarScreen.NAMES[CarScreen.index("mode_color")]),"모드 색, the car's name");
         for(int i=0;i<Theme.IDS.length;i++)check(CarScreen.themeName(Theme.IDS[i]).equals(SettingsLayout.THEME_NAMES[i]),"theme "+Theme.IDS[i]);
         check(CarScreen.show("mode_theme_eco",null).equals("에메랄드")&&CarScreen.show("mode_theme_sport",null).equals("레드")&&CarScreen.kind("mode_theme_eco")==CarScreen.THEME&&CarScreen.kind("mode_theme")==CarScreen.BOOL,"모드 테마: the suggested pair until the car says");
         check(CarScreen.show("theme","n").equals("N")&&CarScreen.show("theme","red").equals("레드")&&CarScreen.show("theme","navy").equals("네이비"),"theme names, not ids");

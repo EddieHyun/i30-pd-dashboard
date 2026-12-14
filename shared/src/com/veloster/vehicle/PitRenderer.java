@@ -152,8 +152,8 @@ public final class PitRenderer {
     public static int tachoStyle(){return TachoCluster.validStyle(TachoCluster.style);}
     /** 넘긴 하위 페이지 (owner 12-13): the screens that keep a look or tab, and the setting each is kept in. */
     public static final int[] LOOK_SCREENS={ClusterPicker.TACHO,ClusterPicker.RETRO8,ClusterPicker.ANALOG,ClusterPicker.POWER,ClusterPicker.MAINT,
-        ClusterPicker.CLASSIC,ClusterPicker.NIGHT,ClusterPicker.NEON,ClusterPicker.MANUAL,ClusterPicker.APEX};
-    private static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look"};
+        ClusterPicker.CLASSIC,ClusterPicker.NIGHT,ClusterPicker.NEON,ClusterPicker.MANUAL,ClusterPicker.APEX,ClusterPicker.TAXI};
+    private static final String[] LOOK_KEYS={"tacho_style","retro_style","analog_look","power_view","maint_tab","classic_look","night_look","neon_look","lambda_look","apex_look","taxi_look"};
     /** The setting that keeps screen s's look or tab (ClusterPicker id), null for none. */
     public static String lookKey(int s){for(int i=0;i<LOOK_SCREENS.length;i++)if(LOOK_SCREENS[i]==s)return LOOK_KEYS[i];return null;}
     /** The look or tab screen s shows now (에코: its left panel, for the phone's previews). */
@@ -162,7 +162,7 @@ public final class PitRenderer {
             case ClusterPicker.POWER:return PowerCluster.view;case ClusterPicker.MAINT:return MaintenanceCluster.tab;case ClusterPicker.CLASSIC:return ClusterRenderer.validClassic(ClusterRenderer.classic);
             case ClusterPicker.NIGHT:return NightCluster.validStyle(NightCluster.style);
             case ClusterPicker.NEON:return NeonCluster.validStyle(NeonCluster.style);case ClusterPicker.MANUAL:return LambdaCluster.validStyle(LambdaCluster.style);
-            case ClusterPicker.ECO:return EcoCluster.coins?1:0;case ClusterPicker.APEX:return ApexCluster.look();default:return 0;}
+            case ClusterPicker.ECO:return EcoCluster.coins?1:0;case ClusterPicker.APEX:return ApexCluster.look();case ClusterPicker.TAXI:return TaxiCluster.validStyle(TaxiCluster.style);default:return 0;}
     }
     /** Puts back a kept look or tab (the car's settings at start, the phone's copy of them); out of range = the first. */
     public static void look(int s,int v){
@@ -170,7 +170,7 @@ public final class PitRenderer {
             case ClusterPicker.ANALOG:AnalogCluster.style=v;break;case ClusterPicker.POWER:PowerCluster.view=v<0||v>=PowerCurve.TABS?0:v;break;
             case ClusterPicker.MAINT:MaintenanceCluster.tab=MaintenanceCluster.validTab(v);break;case ClusterPicker.CLASSIC:ClusterRenderer.classic=ClusterRenderer.validClassic(v);break;
             case ClusterPicker.NIGHT:NightCluster.style=NightCluster.validStyle(v);break;
-            case ClusterPicker.NEON:NeonCluster.style=NeonCluster.validStyle(v);break;case ClusterPicker.MANUAL:LambdaCluster.style=LambdaCluster.validStyle(v);break;case ClusterPicker.APEX:ApexCluster.look(v);break;default:}
+            case ClusterPicker.NEON:NeonCluster.style=NeonCluster.validStyle(v);break;case ClusterPicker.MANUAL:LambdaCluster.style=LambdaCluster.validStyle(v);break;case ClusterPicker.APEX:ApexCluster.look(v);break;case ClusterPicker.TAXI:TaxiCluster.style=TaxiCluster.validStyle(v);break;default:}
     }
     /** 모습 one on for the page on show (the phone's tap beside a control: dir -1 the left half, +1 the right); false = no looks. */
     public boolean lookStep(int dir){
@@ -337,6 +337,7 @@ public final class PitRenderer {
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         if(st==null){st=CarEngine.judge(model.snapshot(now),model.profile(),target,now);ClusterRenderer.meters(st.samples,st.profile,now);}
         samples=st.samples.clone();profile=st.profile;   // a copy: Glide below changes the rpm in it
+        ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
         Glide.rpm(samples,st.at,now);Glide.bars(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
         shiftTarget=st.shiftTarget;cue=st.cue;ColdRpm.shown=st.cold;
@@ -615,7 +616,8 @@ public final class PitRenderer {
         if(paneScroll){c.save();c.clipRect(SettingsLayout.PANE_L-6,SettingsLayout.TOP,800,SettingsLayout.BOTTOM);}
         for(int p=0;p<SettingsLayout.count(cat);p++){   // p: the place, i: the row (엔진 사운드 maps them, SettingsLayout.row)
             int i=SettingsLayout.row(cat,p);float l=SettingsLayout.left(cat,p),t=SettingsLayout.top(cat,p)-paneSc;
-            if(paneScroll&&(t+h<SettingsLayout.TOP||t>SettingsLayout.BOTTOM))continue;   // scrolled out of view
+            if(paneScroll&&(t+h<SettingsLayout.TOP||t-SettingsLayout.MODE_HEAD_H>SettingsLayout.BOTTOM))continue;   // scrolled out of view
+            if(cat==SettingsLayout.MODE){int hd=SettingsLayout.modeHead(p);if(hd>=0)text(c,UiText.t(SettingsLayout.MODE_HEADS[hd]),l+4,t-8,14,BLUE,true);}   // the group's name over its first row
             String name,sub=null,value=null;boolean sel=false,dim=false,danger=false,info=false,noSw=false;int swatch=0,swatchBg=0xff000000,sw=-1,segSel=0;String[] seg=null;   // sw: a switch (0 끔, 1 켬); seg: short choices side by side   // danger: a wipe (red name); info: not a button (the 진단 status line)
             switch(cat){
                 case SettingsLayout.SCREENS:dim=(hidden&(1L<<i))!=0;name=ClusterPicker.NAMES[i];sub=dim?"미사용":"사용";break;
@@ -626,13 +628,17 @@ public final class PitRenderer {
                     if(i>CarPaint.IDS.length){boolean wd=i==SettingsLayout.PAINT_WIDE_PLATE;name=wd?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)";   // the text is the owner's: not translated
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow);break;}
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
-                case SettingsLayout.MODE:   // 화면 옵션: the modes, then the music screen
+                case SettingsLayout.MODE:   // 화면 옵션: 주행 모드 | 상단 바 | 기타 (SettingsLayout.MODE_ORDER, owner 12-14)
                     if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
-                    else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="상단 바 날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_LOGO){name="로고";sub="켜면 시계는 오른쪽으로";seg=SettingsLayout.LOGOS;segSel=!headerLogo?0:headerLogoN?2:1;}
+                    else if(i==SettingsLayout.MODE_CLOCK){name="시계";sub="시계 길게 눌러도 바뀜";seg=SettingsLayout.CLOCKS;segSel=clock12?1:0;}
+                    else if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내";sub="회전 · 차선 · 제한속도 · 카메라";value=sel?"켬":"끔";}   // from 내비 (12-14)
+                    else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":"모드 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
-                    else{int k=SettingsLayout.modeSlot(i);name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;value=UiText.t(screenName(modeTargets[k]))+"  ›";}
+                    else{int k=SettingsLayout.modeSlot(i);name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;if(dim)sub="꺼짐 · 고르면 모드 화면 켬";   // H1 (owner 12-14): why it is grey
+                        value=UiText.t(screenName(modeTargets[k]))+"  ›";}
                     break;
                 case SettingsLayout.SPICK:{int t2=SettingsLayout.spick,n2=SettingsLayout.spickCount(t2);   // the sound sheet: its sounds, then 완료
                     if(i==n2){name="완료";info=false;sel=true;break;}
@@ -640,7 +646,7 @@ public final class PitRenderer {
                     name=t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_ENGINE?SettingsLayout.SOUND_ENGINES[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
                     sel=i==cur;break;}
                 case SettingsLayout.PICK:{int s=ClusterPicker.nth(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
-                    if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용";}break;}
+                    if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용 · 고르면 사용";}break;}
                 case SettingsLayout.RPM:   // the numbers; the shift beep rows are in 알림음 since 12-10
                     if(i==SettingsLayout.RPM_COLD){sel=ColdRpm.on;name="냉간 한계";sub="엔진 찰 때 RPM 게이지 선 · 80 °C까지";value=sel?"켬":"끔";break;}
                     if(i==SettingsLayout.RPM_COLD_RPM){name="냉간 RPM";dim=!ColdRpm.on;sub="60 °C 아래 한계";break;}
@@ -695,12 +701,10 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.UNIT_SPEED_RESET){name="속도 GPS 보정 값 초기화";sub="잰 값 지우기";dim=speedCalSamples==0;}
                     else if(i==SettingsLayout.UNIT_TORQUE){name="토크 단위";sub="출력·토크 칸 · 게이지 · 그래프";value=Telemetry.TORQUE_UNITS[Telemetry.torqueUnit];}
                     else if(i==SettingsLayout.UNIT_RPM){name="RPM 숫자 단위";sub="RPM 숫자만 · 바늘·막대는 그대로";value=RpmText.step+" rpm";}
-                    else if(i==SettingsLayout.INFO){name="앱 버전 · 업데이트 내역";sub="최근 5개 버전";value=appVersion;}   // 정보
-                    else{sel=headerLogo;name="상단 바 로고";sub="켜면 시계는 오른쪽으로";value=!headerLogo?"끔":headerLogoN?"N":"i30 PD";}
+                    else{name="앱 버전 · 업데이트 내역";sub="최근 5개 버전";value=appVersion;}   // 정보 (INFO); 상단 바 로고 went to 화면 옵션 (12-14)
                     break;
                 case SettingsLayout.NAVI:{NaviView n=navi;boolean patched=n.state==2||n.state==3||n.state==5;   // NaviPatchStatus: 2 PATCHED, 3 OUTDATED, 5 FACTORY_CHANGED
-                    if(i==SettingsLayout.NAVI_TBT){sel=tbtBand;name="상단 바 안내";sub="회전 · 차선 · 제한속도 · 카메라";value=sel?"켬":"끔";}   // from 화면 옵션 (12-10)
-                    else if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
+                    if(i==SettingsLayout.NAVI_STATE){name="내비 패치";
                         value=n.busy?Math.max(0,Math.min(100,n.percent))+" %":SettingsLayout.NAVI_PATCH_STATES[Math.max(0,Math.min(SettingsLayout.NAVI_PATCH_STATES.length-1,n.state))];
                         sel=n.state==2&&!n.busy;
                         sub=n.busy||n.error?UiText.t(n.step)+(n.detail.length()>0?" · "+naviDetail(n.detail):""):n.state==2?"내비 패치 적용 중 · 내비·시스템 업데이트 전 [원래대로]":n.state==3?(n.version>0&&n.latest>0?"v"+n.version+" → v"+n.latest+" · ":"")+UiText.t("알림 그대로 동작 · 업데이트로 새 기능"):n.state==5?"다른 순정 파일로 만든 패치 · 다시 설치 필요":n.state==4?"순정이 아닌 내비 업데이트가 깔려 있음":n.state==0?"이 내비에는 쓸 수 없음":"원래대로 되돌림".equals(n.step)?"순정 내비로 되돌림 · 내비 데이터 그대로":"알림(OSD)용 순정 내비 앱 수정 · 안내 카드는 패치 없이 동작";}
@@ -1067,7 +1071,12 @@ public final class PitRenderer {
         c.restore();
         for(int s:ord)if(thumbBudget<=0)break;else if(s>=0)thumb(s);   // a frame with none to make makes the next one down the list (the list redraws 10 a second)
         drawScrollHint(c,settingsScroll,SettingsLayout.maxScreenScroll());
+        if(undoUntil>frameTime){float[] b=SettingsLayout.UNDO_BOX;   // 되돌리기 (VehicleDash.undoScreens)
+            panel(c,b[0],b[1],b[2]-b[0],b[3]-b[1],0xff1c303b,BLUE);
+            centered(c,undoText+"  ·  "+UiText.t("되돌리기"),(b[0]+b[2])/2,(b[1]+b[3])/2+6,16,WHITE,true);}
     }
+    /** 되돌리기 bar: shown until undoUntil (elapsedRealtime), its line e.g. "레이스 미사용". */
+    public volatile long undoUntil;public volatile String undoText="";
     /** The favourites line, a row like the screens (dragged by its grip, ▲▼): above it the header strip's screens, below
      *  it the ones only the list shows. Arrows say which side is which. */
     private int rowFav;   // the favourites line's row in the list on show
@@ -1117,10 +1126,11 @@ public final class PitRenderer {
         float tx=L+SettingsLayout.THUMB_W+8;int ink=off?MUTED:WHITE;
         String name=UiText.t(ClusterPicker.NAMES[s]);text(c,name,tx,t+rh/2-3,17,ink,true);
         if(p<rowFav){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(17);star(c,tx+paint.measureText(name)+14,t+rh/2-9,7,off?0xff5a5330:STAR);}   // above the line: on the header strip (dim when 미사용)
-        text(c,UiText.t(ClusterPicker.DESC[s]),tx,t+rh/2+16,11,MUTED,false);
-        String use=UiText.t(off?"미사용":"사용");paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(13);
-        text(c,use,SettingsLayout.topBtnL()+dx-12-paint.measureText(use),t+rh/2+5,13,off?MUTED:BLUE,true);
-        float by=t+(rh-SettingsLayout.SBTN_W)/2;
+        float by=t+(rh-SettingsLayout.SBTN_W)/2,ul=SettingsLayout.useL()+dx;
+        fitted(c,UiText.t(ClusterPicker.DESC[s]),tx,t+rh/2+16,11,ul-tx-8,MUTED);
+        {float ur=ul+SettingsLayout.USE_W,ub=by+SettingsLayout.SBTN_W;int ue=off?0xff2a3036:BLUE;   // a chip: the only place that switches it (owner 12-14); boxes, no Path (the list scrolls)
+            box(c,ul,by,ur,ub,off?0xff0c0e10:0xff16232b);box(c,ul,by,ur,by+1.5f,ue);box(c,ul,ub-1.5f,ur,ub,ue);box(c,ul,by,ul+1.5f,ub,ue);box(c,ur-1.5f,by,ur,ub,ue);}
+        centered(c,UiText.t(off?"미사용":"사용"),ul+SettingsLayout.USE_W/2,by+SettingsLayout.SBTN_W/2+5,14,off?MUTED:BLUE,true);
         topBtn(c,SettingsLayout.topBtnL()+dx,by,p>0);
         moveBtn(c,SettingsLayout.upBtnL()+dx,by,true,p>0);
         moveBtn(c,SettingsLayout.downBtnL()+dx,by,false,p<n-1&&!(p==0&&rowFav==1));   // the only favourite stays above the line
@@ -1506,11 +1516,11 @@ public final class PitRenderer {
             text(c,MediaState.time(music.positionMs)+" / "+MediaState.time(music.durationMs),510,413,13,WHITE,false);
             box(c,510,428,766,432,LINE);box(c,510,428,510+256*music.progress(),432,BLUE);
         }
-        button(c,"−",210,452,42,27,false,BLUE);text(c,UiText.t("목표 ")+shiftTarget+" rpm",267,471,12,BLUE,true);
-        button(c,"+",440,452,42,27,false,BLUE);
-        button(c,UiText.t("이전"),494,452,86,27,false,BLUE);
-        button(c,music!=null&&music.playState==1?"Ⅱ":music!=null&&music.playState==0?"▶":"▶ / Ⅱ",588,452,98,27,false,BLUE);
-        button(c,UiText.t("다음"),694,452,88,27,false,BLUE);
+        button(c,"−",210,438,42,40,false,BLUE);text(c,UiText.t("목표 ")+shiftTarget+" rpm",267,464,12,BLUE,true);
+        button(c,"+",440,438,42,40,false,BLUE);
+        button(c,UiText.t("이전"),494,438,86,40,false,BLUE);
+        button(c,music!=null&&music.playState==1?"Ⅱ":music!=null&&music.playState==0?"▶":"▶ / Ⅱ",588,438,98,40,false,BLUE);
+        button(c,UiText.t("다음"),694,438,88,40,false,BLUE);
     }
     private void compactPedal(Canvas c,String label,String prefix,String unit,int x,int width,int color,float maximum){
         text(c,label,x,420,11,MUTED,true);
@@ -1737,9 +1747,9 @@ public final class PitRenderer {
         pedal(c,"BRAKE PRESSURE", "브레이크 압력 bar", "bar",406,RED,100);
         if(profile.trans==VehicleProfile.Trans.MT)clutchChip(c,406+230,382);   // 6MT: the clutch beside the brake (EMS12 CLU_ACK)
         else clutchTempChip(c,406+230,382);   // 7DCT: the clutch temperatures in the same place
-        button(c,"−",548,452,42,27,false,BLUE);
-        text(c,UiText.t("목표 ")+shiftTarget+" rpm",604,471,12,BLUE,true);
-        button(c,"+",740,452,42,27,false,BLUE);
+        button(c,"−",548,438,42,40,false,BLUE);
+        text(c,UiText.t("목표 ")+shiftTarget+" rpm",604,464,12,BLUE,true);
+        button(c,"+",740,438,42,40,false,BLUE);
     }
     private static final String[] HEAD={"SPEED / km/h","ENGINE / rpm","EMS GEAR","ACCEL / %","BRAKE / bar"};
     private void drawDashboard(Canvas c){
@@ -1767,6 +1777,8 @@ public final class PitRenderer {
         stroke(c,m-6,n-6,m+6,n+6,WHITE,2.5f);stroke(c,m-6,n+6,m+6,n-6,WHITE,2.5f);
         r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_SIZE);
         panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],0xff233b46,BLUE);centered(c,OverviewLayout.SIZE_NAMES[overviewLayout.size(i)],(r[0]+r[2])/2,r[3]-8,15,WHITE,true);
+        if(OverviewLayout.hasMax(i)){r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_MAX);   // 출력 · 토크: the MAX starts over here (owner 12-14; was the card's hold)
+            panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],0xff111415,BLUE);centered(c,UiText.t("MAX 지움"),(r[0]+r[2])/2,r[3]-10,14,WHITE,true);}
     }
     /** 편집's bar over the header and, with ovList, the 항목 list (every card: 켬 · 끔, its size, 자리 없음). The car's only:
      *  the phone draws its own bar and opens a list (it shows the page from under the header). */

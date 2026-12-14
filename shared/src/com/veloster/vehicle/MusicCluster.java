@@ -295,9 +295,9 @@ final class MusicCluster extends ClusterKit {
     /** The gear's room right of the play state, its middle. */
     static final float GEAR_W=26,ST_X=BR-16-GEAR_W,GX=BR-22,GY=TOP+22;
     /** The window and its rows: the sync buttons (slower, the value between, faster, reset), the four sizes. */
-    static final float PX0=BL+10,PY0=TOP+68,PX1=BR-10,PY1=PY0+196,CL_L=PX1-74,CL_T=PY0+6,CL_B=PY0+34,
+    static final float PX0=BL+10,PY0=TOP+68,PX1=BR-10,PY1=PY0+250,CL_L=PX1-74,CL_T=PY0+6,CL_B=PY0+34,
         SB_T=PY0+56,SB_B=PY0+96,SL_L=PX0+112,SL_R=PX0+196,FA_L=PX0+280,FA_R=PX0+364,RS_L=PX0+376,RS_R=PX1-16,
-        SZ_T=PY0+112,SZ_B=PY0+152,SZ_W=(RS_R-SL_L)/4;
+        SZ_T=PY0+112,SZ_B=PY0+152,SZ_W=(RS_R-SL_L)/4,CO_T=PY0+168,CO_B=PY0+208,CO_W=(RS_R-SL_L)/2;   // CO: 음악 화면 색 (owner 12-14, M5; 설정 → 화면 옵션 too)
     /** The window is open (a tap on the gear; a tap outside it, 닫기 or leaving the screen closes it). */
     boolean panel;
     /** A setting changed here: the host saves it (VehicleDash: pit_vehicle_ui) or sends it to the car (the phone's Board). */
@@ -315,6 +315,7 @@ final class MusicCluster extends ClusterKit {
         int d=holdDir(x,y);if(d!=0){step(d);return true;}
         if(syncs(m)&&in(x,y,RS_L,SB_T,RS_R,SB_B)){LyricSync.set(LyricSync.key(m),0);edited=true;return true;}
         if(y>=SZ_T-4&&y<=SZ_B+4&&x>=SL_L&&x<=RS_R){lyricSize=Math.max(0,Math.min(SCALE.length-1,(int)((x-SL_L)/SZ_W)));edited=true;}
+        if(y>=CO_T-4&&y<=CO_B+4&&x>=SL_L&&x<=RS_R){AlbumColor.on=x<SL_L+CO_W;edited=true;}   // 앨범 아트 · 테마 (lyric_color)
         return true;
     }
     /** -1 / +1: the finger is on 느리게 / 빠르게 (the host repeats step while it stays, 길게 누르면 계속); 0 elsewhere. */
@@ -340,6 +341,9 @@ final class MusicCluster extends ClusterKit {
         int sel=LyricLayout.clean(lyricSize);
         for(int i=0;i<SCALE.length;i++){float l=SL_L+i*SZ_W,r=l+SZ_W-6;boolean s=i==sel;
             cell(c,l,SZ_T,r,SZ_B,s?0xff233b46:PANEL,s?acc:LINE);fitText(c,t(FloatSettings.SIZES[i]),(l+r)/2,SZ_B-15,13,r-l-8,s?acc:WHITE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
+        bold(c,t("음악 화면 색"),PX0+16,PY0+192,13,acc,Paint.Align.LEFT);
+        for(int i=0;i<2;i++){float l=SL_L+i*CO_W,r=l+CO_W-6;boolean s=(i==0)==AlbumColor.on;
+            cell(c,l,CO_T,r,CO_B,s?0xff233b46:PANEL,s?acc:LINE);fitText(c,t(SettingsLayout.LYR_COLORS[i]),(l+r)/2,CO_B-15,13,r-l-8,s?acc:WHITE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
         text(c,t("길게 누르면 계속 · 곡마다 저장"),PX0+16,PY1-14,11,DIM,Paint.Align.LEFT,Typeface.DEFAULT);
     }
 

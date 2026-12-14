@@ -344,12 +344,14 @@ public final class VehicleDash extends View implements Runnable {
     private final Runnable lapHold=new Runnable(){public void run(){
         if(touching&&!blocked&&getVisibility()==VISIBLE&&onLap(downX,downY)&&lap.hold(SystemClock.elapsedRealtime())){lapHeld=true;invalidate();}
     }};
-    /** 전체 조망 편집 (owner 12-13): hold any card but 출력 · 토크 (its hold clears the MAX) 0.6 s; the card held drags on at once. */
+    /** 전체 조망 편집 (owner 12-13): hold any card 0.6 s (출력 · 토크 too since 12-14: its MAX chip is in the edit); the card held drags on at once. */
     private final Runnable ovHold=new Runnable(){public void run(){
         if(touching&&!blocked&&!picker&&getVisibility()==VISIBLE&&renderer.overviewShown()&&overviewLayout.hit(downX,downY)>=0){
             touching=false;renderer.ovEdit=true;ovDragSig=overviewLayout.hit(downX,downY);ovMoved=false;ovFresh=true;ovOver=ovDragSig;invalidate();}
     }};
     private int ovDragSig=-1,ovOver=-1;private boolean ovMoved,ovFresh;
+    /** The 화면 list before the last 사용 / 미사용 chip (its 되돌리기). */
+    private int[] undoOrder;private long undoHidden;private int undoFav;
     /** While 편집 is on every touch is the editor's: 끌기 (order), the chips (hide, size), a tap on a card (its 1 x 1 style), the
      *  bar (항목 · 기본값 · 완료) and the 항목 list. Each change is saved at once (pit_vehicle_ui overview_items: synced with the phone). */
     private boolean ovTouch(MotionEvent e,float x,float y){
@@ -377,16 +379,12 @@ public final class VehicleDash extends View implements Runnable {
         if(renderer.ovList){int k=OverviewLayout.listAt(x,y);if(k>=0){int s=o.item(k);o.on(s,!o.on(s));ovSave();invalidate();}return true;}
         int s=o.hit(x,y);if(s<0)return true;int ch=o.chip(s,x,y);
         if(ch==OverviewLayout.CHIP_HIDE)o.on(s,false);else if(ch==OverviewLayout.CHIP_SIZE)o.size(s,o.nextSize(s));
+        else if(ch==OverviewLayout.CHIP_MAX){Telemetry.POWER_PEAK.reset();Telemetry.TORQUE_PEAK.reset();Toast.makeText(activity,UiText.t("지움"),Toast.LENGTH_SHORT).show();invalidate();return true;}
         else{o.cycle(s);activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("overview_style_"+s,o.style(s)).apply();}
         ovSave();invalidate();return true;
     }
     private void ovSave(){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(OverviewLayout.KEY,overviewLayout.save()).apply();}
     private void ovEnd(){renderer.ovEdit=false;renderer.ovList=false;renderer.ovDrag=-1;ovDragSig=-1;ovMoved=false;ovFresh=false;invalidate();}
-    /** Hold the overview's 출력 · 토크 card: this drive's power and torque MAX start over (a lifted finger or a move clears touching). */
-    private final Runnable peakHold=new Runnable(){public void run(){
-        if(touching&&!blocked&&!picker&&getVisibility()==VISIBLE&&overviewDown==Telemetry.POWER&&overviewLayout.hit(downX,downY)==Telemetry.POWER){
-            touching=false;Telemetry.POWER_PEAK.reset();Telemetry.TORQUE_PEAK.reset();invalidate();}
-    }};
     /** Hold the 출력·토크 screen 1 s (under its tab strip): ask whether to clear the learned curve and the best run. */
     private final Runnable powerHold=new Runnable(){public void run(){
         if(touching&&!blocked&&!picker&&getVisibility()==VISIBLE&&renderer.powerShown()&&PowerCluster.onBody(downY)){touching=false;if(renderer.powerView()==4)dynoAsk();else powerAsk();invalidate();}
@@ -401,6 +399,13 @@ public final class VehicleDash extends View implements Runnable {
                 synchronized(sv){sv.remove(r);}PowerCluster.dynoSel=0;dynoSaved();invalidate();}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
+    /** 에코 요금 초기화 asks first, like 출력 · 토크 (owner 12-14). */
+    private void ecoAsk(){
+        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("요금 초기화"))
+            .setPositiveButton(UiText.t("초기화"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
+                EcoCluster.reset(SystemClock.elapsedRealtime());invalidate();}})
+            .setNegativeButton(UiText.t("취소"),null).show();
+    }
     private void powerAsk(){
         new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("출력·토크 곡선·기록 지우기"))
             .setMessage(UiText.t("이 차로 배운 곡선·최고 풀가속 기록 지우기"))
@@ -411,14 +416,14 @@ public final class VehicleDash extends View implements Runnable {
     /** Hold the 에코 fare 1 s: a new trip. */
     private final Runnable ecoHold=new Runnable(){public void run(){
         EcoCluster.holding=false;
-        if(touching&&!blocked&&getVisibility()==VISIBLE&&renderer.ecoShown()&&EcoCluster.onFare(downX,downY)){touching=false;EcoCluster.reset(SystemClock.elapsedRealtime());invalidate();}
+        if(touching&&!blocked&&getVisibility()==VISIBLE&&renderer.ecoShown()&&EcoCluster.onFare(downX,downY)){touching=false;ecoAsk();invalidate();}
     }};
     /** 음악 화면 설정 (owner 12-12): 가사 싱크 held down steps on every MUSIC_REPEAT_MS after 0.45 s (길게 누르면 계속); the tap
      *  that ends a hold is not one more step. */
     private int musicDir;private boolean musicHeld;static final long MUSIC_REPEAT_MS=150;
     private final Runnable musicHold=new Runnable(){public void run(){if(musicDir==0)return;musicHeld=true;renderer.musicStep(musicDir);saveMusic();invalidate();postDelayed(this,MUSIC_REPEAT_MS);}};
     /** The 음악 screen's own settings into pit_vehicle_ui (the outlet tells the phone: CarOutlet.SYNC). */
-    private void saveMusic(){if(MusicCluster.consumeEdited())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(LyricSync.KEY,LyricSync.save()).putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).apply();}
+    private void saveMusic(){if(MusicCluster.consumeEdited())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(LyricSync.KEY,LyricSync.save()).putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).putInt("lyric_color",AlbumColor.on?0:1).apply();}
     private void saveEco(){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("eco_coins",EcoCluster.coins).putBoolean("eco_l100",EcoCluster.l100)
         .putInt("eco_grade",EcoCluster.grade).putInt("eco_price_0",EcoCluster.prices[0]).putInt("eco_price_1",EcoCluster.prices[1]).putInt("eco_price_2",EcoCluster.prices[2]).putBoolean("eco_hint_done",EcoCluster.hintDone).putBoolean("eco_coin_sound",EcoCluster.coinSound).apply();}
     /** A 에코 picture from res/raw (PNG), or null. */
@@ -471,6 +476,7 @@ public final class VehicleDash extends View implements Runnable {
             overviewLayout.style(i,a.getSharedPreferences("pit_vehicle_ui",0).getInt("overview_style_"+i,2));
         }catch(IllegalArgumentException e){/* Retain default for an invalid saved style. */}
         catch(ClassCastException e){/* Retain default for incompatible preferences. */}
+        OverviewLayout.maxChip=true;   // the car resets its own peaks; the phone shows the car's
         try{overviewLayout.load(a.getSharedPreferences("pit_vehicle_ui",0).getString(OverviewLayout.KEY,""));}catch(ClassCastException e){overviewLayout.load("");}   // 조망 맞춤 (owner 12-13)
         // Kept as saved (0 = never set); the renderer and the -/+ buttons resolve it with the detected powertrain.
         // in try (2026-12-08): a USB import or backup can hold another type for a key never saved here, and these threw at every start
@@ -1343,8 +1349,10 @@ public final class VehicleDash extends View implements Runnable {
     static String ratiosTag(VehicleProfile p){return p.fuel.name()+"_"+p.trans.name();}
     /** 넘긴 하위 페이지 (owner 12-13): every screen's look and tab in pit_vehicle_ui (settings backup, the phone's SYNC). */
     private void lookSave(){SharedPreferences.Editor e=activity.getSharedPreferences("pit_vehicle_ui",0).edit();
-        for(int sc:PitRenderer.LOOK_SCREENS)e.putInt(PitRenderer.lookKey(sc),PitRenderer.look(sc));e.remove("taxi_look");e.apply();}   // 택시 has one look again (owner 12-13)
-    private static void lookLoad(SharedPreferences p){for(int sc:PitRenderer.LOOK_SCREENS)PitRenderer.look(sc,p.getInt(PitRenderer.lookKey(sc),0));}
+        for(int sc:PitRenderer.LOOK_SCREENS)e.putInt(PitRenderer.lookKey(sc),PitRenderer.look(sc));e.apply();}
+    private static void lookLoad(SharedPreferences p){
+        if(!p.getBoolean("taxi_look_v2",false))p.edit().putInt("taxi_look",0).putBoolean("taxi_look_v2",true).apply();   // an old 1 · 2 · 3 (기계식 · LED · 카드형, 12-13) is 기본, not Pro-1
+        for(int sc:PitRenderer.LOOK_SCREENS)PitRenderer.look(sc,p.getInt(PitRenderer.lookKey(sc),0));}
     /** The saved speed calibration, once a process (the view and the floating window both read the settings). */
     private static void speedCalLoad(SharedPreferences p){
         CarEngine.speedCalOn=p.getBoolean("speed_cal",false);
@@ -1662,8 +1670,7 @@ public final class VehicleDash extends View implements Runnable {
     /** Moving (speed above 3 km/h): no navigation patch install or removal then. */
     private boolean driving(){Telemetry.Sample sp=DATA.sample(7,SystemClock.elapsedRealtime());return sp.valid&&sp.value>3;}
     private void naviTap(int i,float x,SharedPreferences.Editor e){
-        if(i==SettingsLayout.NAVI_TBT){PitRenderer.tbtBand=!PitRenderer.tbtBand;e.putBoolean("tbt_band",PitRenderer.tbtBand);}   // from 화면 옵션 (12-10), same key
-        else if(i==SettingsLayout.NAVI_OSD){naviOsd=!naviOsd;e.putBoolean("navi_osd",naviOsd);}
+        if(i==SettingsLayout.NAVI_OSD){naviOsd=!naviOsd;e.putBoolean("navi_osd",naviOsd);}
         else if(i==SettingsLayout.NAVI_HUD){naviHud=!naviHud;e.putBoolean("navi_hud",naviHud);}
         else if(i==SettingsLayout.NAVI_MINI){naviMini=!naviMini;e.putBoolean("navi_mini",naviMini);}
         else if(i==SettingsLayout.NAVI_SAFETY){naviSafety=!naviSafety;e.putBoolean("navi_safety",naviSafety);}
@@ -1758,7 +1765,7 @@ public final class VehicleDash extends View implements Runnable {
             removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;lapHeld=false;if(!blocked&&!picker&&onLap(x,y))postDelayed(lapHold,700);
             if(!blocked&&!picker&&renderer.powerShown()&&PowerCluster.onBody(y))postDelayed(powerHold,1000);
             overviewDown=!cluster&&!gauges&&!graphs&&!symmetric&&!blocked&&!overviewCovered(y)?overviewLayout.hit(x,y):-1;
-            removeCallbacks(peakHold);removeCallbacks(ovHold);if(!picker&&overviewDown==Telemetry.POWER)postDelayed(peakHold,600);else if(!picker&&overviewDown>=0)postDelayed(ovHold,600);
+            removeCallbacks(ovHold);if(!picker&&overviewDown>=0)postDelayed(ovHold,600);   // 출력 · 토크 too (owner 12-14): its MAX chip is in the edit
             if(!blocked&&!picker&&((gauges&&gaugeEditor.hit(x,y)>=0)||(graphs&&graphLayout.hit(x,y)>=0)))postDelayed(editHold,600);   // not under the screen list
             if(!blocked&&!picker&&tileLayout()>=0&&Tiles.hit(tileLayout(),x,y)>=0)postDelayed(tileHold,600);
             if(!blocked&&!picker&&renderer.ecoShown()&&EcoCluster.onFare(x,y)){EcoCluster.holding=true;postDelayed(ecoHold,1000);}
@@ -1811,6 +1818,10 @@ public final class VehicleDash extends View implements Runnable {
             if(floatEdit<0&&k>=0&&k==SettingsLayout.cat(downX,downY)){pickSlot=-1;renderer.devOpen=false;SettingsLayout.spick=-1;if(k==SettingsLayout.DONE)closeSettingsNow();else{settingsCat=k;settingsScroll=0;if(k==SettingsLayout.NAVI)naviRefresh(true);}invalidate();return true;}
             if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){   // the 화면 list: 맨 위로 and ▲▼ reorder (across both lines too), a tap elsewhere moves the row across the 미사용 line
                 int p=SettingsLayout.screenRow(y,settingsScroll);
+                if(renderer.undoUntil>SystemClock.elapsedRealtime()&&SettingsLayout.onUndo(x,y)&&SettingsLayout.onUndo(downX,downY)){   // 되돌리기: the list as it was
+                    order=undoOrder;hidden=undoHidden;fav=undoFav;renderer.undoUntil=0;
+                    activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString("cluster_order",orderCsv(order)).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).putInt("cluster_fav",fav).apply();
+                    showCluster();invalidate();return true;}
                 if(p>=0&&p==SettingsLayout.screenRow(downY,settingsScroll)){
                     int[] rows=ClusterPicker.rows(order,hidden,fav);int sc=rows[p],z=SettingsLayout.screenZone(x),offAt=0;int[] r=null;
                     while(rows[offAt]!=ClusterPicker.OFF)offAt++;
@@ -1819,7 +1830,10 @@ public final class VehicleDash extends View implements Runnable {
                     else if(z==2)r=ClusterPicker.moveRow(order,hidden,fav,p,p+1);
                     else if(sc==ClusterPicker.LINE){}   // the favourites line has no 사용/미사용 and no 맨 위로
                     else if(z==3)r=ClusterPicker.moveRow(order,hidden,fav,p,0);
-                    else r=ClusterPicker.moveRow(order,hidden,fav,p,offAt);   // 사용 -> under the 미사용 line, 미사용 -> the end of the screens in use
+                    else if(z==4&&SettingsLayout.screenZone(downX)==4){   // the 사용 chip (owner 12-14): 사용 -> under the 미사용 line, 미사용 -> the end of the screens in use; 3 s to undo
+                        undoOrder=order.clone();undoHidden=hidden;undoFav=fav;r=ClusterPicker.moveRow(order,hidden,fav,p,offAt);
+                        renderer.undoText=UiText.t(ClusterPicker.NAMES[sc])+" "+UiText.t((hidden&(1L<<sc))!=0?"사용":"미사용");renderer.undoUntil=SystemClock.elapsedRealtime()+SettingsLayout.UNDO_MS;
+                        postDelayed(new Runnable(){public void run(){invalidate();}},SettingsLayout.UNDO_MS+50);}
                     if(r!=null){order=ClusterPicker.orderOf(r);fav=ClusterPicker.favOf(r);hidden=ClusterPicker.hiddenOf(r);}
                     activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString("cluster_order",orderCsv(order)).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).putInt("cluster_fav",fav).apply();
                     showCluster();invalidate();
@@ -1850,7 +1864,11 @@ public final class VehicleDash extends View implements Runnable {
             }
             else if(pickSlot>=0){   // chooser: a screen (or 원래 화면, the last tile) for that mode, then back to the mode rows
                 modeTargets[pickSlot]=ClusterPicker.nth(i);modeBack=-1;
-                e.putInt("mode_screen_"+ClusterPicker.MODE_NAMES[pickSlot].toLowerCase(java.util.Locale.US),modeTargets[pickSlot]);pickSlot=-1;
+                e.putInt("mode_screen_"+ClusterPicker.MODE_NAMES[pickSlot].toLowerCase(java.util.Locale.US),modeTargets[pickSlot]);
+                // H1 (owner 12-14): a choice means "use it" — 모드 화면 goes on (as 테마's 주행 모드 따라가기 does), a 미사용 screen becomes 사용
+                int ms=modeTargets[pickSlot];pickSlot=-1;
+                if(!modeScreen){modeScreen=true;e.putBoolean("mode_screen",true);}
+                if(ms>=0&&(hidden&(1L<<ms))!=0){hidden&=~(1L<<ms);showCluster();}   // showCluster saves the list
             }
             else if(pane==SettingsLayout.DEV){   // 진단 → 개발자 항목
                 if(i==SettingsLayout.DEV_BACK)renderer.devOpen=false;
@@ -1875,14 +1893,16 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_LYR_COLOR){int sg=segTap(x,2);AlbumColor.on=sg>=0?sg==0:!AlbumColor.on;e.putInt("lyric_color",AlbumColor.on?0:1);}   // 앨범 아트 · 테마
                     else if(i==SettingsLayout.MODE_WEATHER){Wx.headerOn=!Wx.headerOn;e.putBoolean("header_weather",Wx.headerOn);}
                     else if(i==SettingsLayout.MODE_ICE){Wx.iceOn=!Wx.iceOn;e.putBoolean("ice_warn",Wx.iceOn);if(!Wx.iceOn)Wx.bandUntil=0;}
+                    else if(i==SettingsLayout.MODE_LOGO){int sg=segTap(x,3);if(sg<0)sg=!PitRenderer.headerLogo?1:PitRenderer.headerLogoN?0:2;   // 끔 · i30 PD · N (from 언어 · 단위, 12-14); the name steps
+                        PitRenderer.headerLogo=sg>0;PitRenderer.headerLogoN=sg==2;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);}
+                    else if(i==SettingsLayout.MODE_CLOCK){int sg=segTap(x,2);renderer.clock12=sg>=0?sg==1:!renderer.clock12;e.putBoolean("clock_12h",renderer.clock12);}   // as the clock's hold
+                    else if(i==SettingsLayout.MODE_TBT){PitRenderer.tbtBand=!PitRenderer.tbtBand;e.putBoolean("tbt_band",PitRenderer.tbtBand);}   // from 내비 (12-14), same key
                     else pickSlot=SettingsLayout.modeSlot(i);
                     e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen);break;
                 case SettingsLayout.NAVI:naviTap(i,x,e);break;
                 case SettingsLayout.LANG:
                     if(i==SettingsLayout.UNIT_SPEED){CarEngine.speedCalOn=!CarEngine.speedCalOn;e.putBoolean("speed_cal",CarEngine.speedCalOn);break;}
                     if(i==SettingsLayout.UNIT_SPEED_RESET){if(speedCalSamples()>0)speedResetAsk();break;}   // asks first: measuring again needs a steady drive
-                    if(i==SettingsLayout.HEADER_LOGO){boolean on=PitRenderer.headerLogo,n=PitRenderer.headerLogoN;   // 끔 -> i30 PD -> N -> 끔
-                        PitRenderer.headerLogoN=on&&!n;PitRenderer.headerLogo=!on||!n;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);break;}
                     if(i==SettingsLayout.UNIT_TORQUE){Telemetry.setTorqueUnit((Telemetry.torqueUnit+1)%Telemetry.TORQUE_UNITS.length);e.putInt("torque_unit",Telemetry.torqueUnit);break;}
                     if(i==SettingsLayout.UNIT_RPM){RpmText.set(RpmText.next());e.putInt("rpm_step",RpmText.step);break;}
                     if(i==SettingsLayout.INFO){if(x>=SettingsLayout.infoBtnL()-6){if(downX>=SettingsLayout.infoBtnL()-6)newsDlg=aboutShow();break;}   // the button: 앱 정보 · 라이선스
@@ -1968,7 +1988,7 @@ public final class VehicleDash extends View implements Runnable {
         }
         // Horizontal swipe on the body switches screens (left = next shown screen, right = previous).
         if(!blocked&&downY>52&&Math.abs(x-downX)>=60&&Math.abs(x-downX)>Math.abs(y-downY)*1.5f){
-            screen=x<downX?ClusterPicker.next(order,screen,hidden):ClusterPicker.prev(order,screen,hidden);showCluster();invalidate();return true;
+            screen=ClusterPicker.swipe(order,screen,hidden,x<downX);showCluster();invalidate();return true;   // past 내 차 · 네온 드라이브 (M1)
         }
         // 돌아가기 puts the dashboard behind, as the home key does: finish() threw away the run times, the taxi fare and the
         // laps, and with the floating window up left the old screen's engine sound playing beside the new one's
@@ -1989,8 +2009,8 @@ public final class VehicleDash extends View implements Runnable {
             if(page==PitRenderer.PAGE_MANUAL)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("lambda_down_always",LambdaCluster.downAlways).apply();
             lookSave();   // 넘긴 하위 페이지: kept whatever screen took the tap (owner 12-13)
             if(page==ClusterPicker.page(ClusterPicker.MAINT))maintPending();invalidate();return true;}   // 아날로그: the dial look
-        if(tap&&!blocked&&gauges&&x>=650&&x<=788&&downX>=650&&downX<=788&&y>=54&&y<=78&&downY>=54&&downY<=78){gaugeEditor.toggleGrid();return true;}
-        if(tap&&!blocked&&graphs&&y>=54&&y<=79&&downY>=54&&downY<=79){
+        if(tap&&!blocked&&gauges&&x>=650&&x<=788&&downX>=650&&downX<=788&&y>=52&&y<=GaugeRenderer.GRID_B+2&&downY>=52&&downY<=GaugeRenderer.GRID_B+2){gaugeEditor.toggleGrid();return true;}
+        if(tap&&!blocked&&graphs&&y>=52&&y<=GaugeRenderer.GRID_B+2&&downY>=52&&downY<=GaugeRenderer.GRID_B+2){
             if(x>=628&&x<=702&&downX>=628&&downX<=702)graphEditor.window(60000);
             else if(x>=708&&x<=782&&downX>=708&&downX<=782)graphEditor.window(300000);
             return true;
@@ -2000,7 +2020,7 @@ public final class VehicleDash extends View implements Runnable {
             boolean large=media&&x>=518&&x<=758&&downX>=518&&downX<=758&&y>=72&&y<=312&&downY>=72&&downY<=312;
             if(small||large){media=!media;mediaState.dismissNotice();invalidate();return true;}
         }
-        if(tap && !blocked && cluster && y>=452 && y<=480 && downY>=452 && downY<=480) {
+        if(tap && !blocked && cluster && y>=436 && y<=480 && downY>=436 && downY<=480) {   // the F1 bottom keys, 40 tall since 12-14 (M8)
             if(media && x>=494 && x<=580 && downX>=494 && downX<=580){requestMedia(-1);return true;}
             if(media && x>=588 && x<=686 && downX>=588 && downX<=686){requestMedia(0);return true;}
             if(media && x>=694 && x<=782 && downX>=694 && downX<=782){requestMedia(1);return true;}

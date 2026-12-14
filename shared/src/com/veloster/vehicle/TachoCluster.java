@@ -39,7 +39,7 @@ final class TachoCluster extends ClusterKit {
     private long bannerUntil;
     /** Right half: the next look; left half: the previous one. */
     @Override boolean tap(float x,float y){return lookStep(x<400?-1:1);}
-    @Override boolean lookStep(int dir){style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}
+    @Override boolean lookStep(int dir){if(lookArmed(this,now))style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}   // driving: a first tap only names the look (M2)
 
     private static final float W=800,H=428,CX=400,CY=206,R=166,A0=135,SW=270,AR0=R+40,AR1=R+110;
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,TRACK=0xff17212a,FG=0xffe9eef1,MUT=0xff8b979d,

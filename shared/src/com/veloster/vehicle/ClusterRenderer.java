@@ -73,7 +73,7 @@ public final class ClusterRenderer {
     private static int classicAt(int s){for(int i=0;i<CLASSIC_IDS.length;i++)if(CLASSIC_IDS[i]==s)return i;return -1;}
     static int validClassic(int s){return classicAt(s)<0?0:s;}
     private long bannerUntil;
-    private boolean classicStep(int dir){classic=CLASSIC_IDS[ClusterKit.stepped(classicAt(validClassic(classic)),dir,CLASSIC_IDS.length)];bannerUntil=now+1800;return true;}
+    private boolean classicStep(int dir){if(ClusterKit.lookArmed(this,now))classic=CLASSIC_IDS[ClusterKit.stepped(classicAt(validClassic(classic)),dir,CLASSIC_IDS.length)];bannerUntil=now+1800;return true;}   // driving: two taps (M2)
     // ---- still layer (2026-12-05, as RaceRenderer): the 클래식 layout draws what does not move (background, tile panels, names,
     // units, empty tracks, unlit rpm columns, the gear numbers over them, the bottom captions) once into PitRenderer's bitmap
     // (STILL), and each frame only what moves (LIVE). Only layout 0 knows the layers; the others always draw ALL.

@@ -54,18 +54,20 @@ final class LambdaCluster extends ClusterKit {
     /** Tap the rpm Λ: downshift targets always at full colour instead of dim until the clutch / brake (saved by VehicleDash). */
     public static boolean downAlways;
     @Override boolean tap(float x,float y){
-        if(control(x,y)){downAlways=!downAlways;return true;}
+        if(control(x,y)){downAlways=!downAlways;switchUntil=now+1800;return true;}
         return lookStep(x<400?-1:1);
     }
-    /** The look's own figure (car body px): the Λ, the dial with its bubbles, the bar with its chips. */
+    /** The switch's place (car body px), small since 12-14 (owner, H2: the whole left Λ took the left half's 이전 모습): look 0
+     *  the gear column inside the Λ, 1 the hub (the gear), 2 the strip the target chips hang in. Elsewhere the halves step. */
     @Override boolean control(float x,float y){
         switch(validStyle(style)){
-            case 1:return x>=DCX-195&&x<=DCX+195&&y>=80&&y<=470;
-            case 2:return x>=BL-20&&x<=BR+20&&y>=96&&y<=230;
-            default:return x>=LCX-HALF-40&&x<=LCX+HALF+40&&y>=TOP-20&&y<=BOT+30;}
+            case 1:return (x-DCX)*(x-DCX)+(y-DCY)*(y-DCY)<=92*92;
+            case 2:return x>=BL&&x<=BR&&y>=BB+24&&y<=BB+80;
+            default:return x>=LCX-32&&x<=LCX+32&&y>=COL_Y0-24&&y<=COL_Y1+24;}
     }
+    private long switchUntil;   // the switch's banner
     private long bannerUntil;
-    @Override boolean lookStep(int dir){style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}
+    @Override boolean lookStep(int dir){if(lookArmed(this,now))style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}   // driving: a first tap only names the look (M2)
     private int lineC=LINE_,dimC=DIM;
     private Bitmap face;private String faceKey="";private final RectF arcR=new RectF();
     @Override void trim(){super.trim();face=recycle(face);faceKey="";}
@@ -79,6 +81,7 @@ final class LambdaCluster extends ClusterKit {
             c.drawBitmap(face,0,52,null);
             if(style==1)drawRound(c);else drawBar(c);}
         lookDots(c,style,COUNT,474);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);
+        if(now<switchUntil&&now>=bannerUntil)banner(c,t("다운시프트 목표 늘 진하게")+" · "+t(downAlways?"켬":"끔"));
     }
     private void draw0(Canvas c){
         lineC=LINE_;dimC=DIM;

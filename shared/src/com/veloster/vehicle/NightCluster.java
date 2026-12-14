@@ -23,7 +23,7 @@ final class NightCluster extends ClusterKit {
     private Bitmap face;private String faceKey="";private long bannerUntil;private float dimK=1;
 
     @Override boolean tap(float x,float y){return lookStep(x<400?-1:1);}
-    @Override boolean lookStep(int dir){style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}
+    @Override boolean lookStep(int dir){if(lookArmed(this,now))style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}   // driving: a first tap only names the look (M2)
     @Override protected int col(int c){int m=super.col(c);if(dimK>=1)return m;
         return (m&0xff000000)|Math.round(((m>>16)&255)*dimK)<<16|Math.round(((m>>8)&255)*dimK)<<8|Math.round((m&255)*dimK);}
     @Override void trim(){super.trim();face=recycle(face);faceKey="";}

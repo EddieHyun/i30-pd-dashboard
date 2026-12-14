@@ -46,7 +46,7 @@ final class NeonCluster extends ClusterKit {
         this.a1=a1;this.a2=a2;this.over=over;this.mut=mut;this.dim=dim;this.lbl=lbl;this.tileBg=tileBg;
     }
     @Override boolean tap(float x,float y){return lookStep(x<400?-1:1);}
-    @Override boolean lookStep(int dir){style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}
+    @Override boolean lookStep(int dir){if(lookArmed(this,now))style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}   // driving: a first tap only names the look (M2)
 
     private static Typeface num(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}
     private PowerCurve.Shade shade;
@@ -93,7 +93,7 @@ final class NeonCluster extends ClusterKit {
         tile(c,0,fmt("%.2f",gs));tile(c,1,fmt("%.0f",v(10)));tile(c,2,fmt("%.0f",v(Telemetry.INTAKE)));
         tile(c,3,fmt("%.1f",v(Telemetry.BAT_VOLTAGE)));tile(c,4,fmt("%.0f",v(Telemetry.RANGE)));
         c.restore();
-        lookBanner(c,NAMES[style],style,COUNT,bannerUntil);
+        lookDots(c,style,COUNT,475);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);   // dots: every screen with looks (M2)
     }
     private static final float TILE_T=332,TILE_B=414,TILE_W=144,TILE_GAP=8;
     private static final String[] TILE_LABEL={"G","BRAKE  bar","INTAKE  °C","BATTERY  V","RANGE  km"};

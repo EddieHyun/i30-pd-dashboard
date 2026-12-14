@@ -3053,5 +3053,19 @@
   "코너": "Corner",
   "그림": "Picture",
   "2초 궤적": "2 s trail",
-  "오일": "Oil"
+  "오일": "Oil",
+  "MAX 지움": "Clear MAX",
+  "요금 초기화": "Reset fare",
+  "시계": "Clock",
+  "24시간": "24 h",
+  "12시간": "12 h",
+  "시계 길게 눌러도 바뀜": "Hold the clock to switch too",
+  "길안내": "Guidance",
+  "꺼짐 · 고르면 모드 화면 켬": "Off · picking turns mode screen on",
+  "미사용 · 고르면 사용": "Unused · picking uses it",
+  "i30 PD": "i30 PD",
+  "N": "N",
+  "다운시프트 목표 늘 진하게": "Downshift targets always bright",
+  "N 로고": "N logo",
+  "Pro-1": "Pro-1"
 }

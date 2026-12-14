@@ -641,6 +641,7 @@ final class Board extends View {
         if(!PitRenderer.musicEdited())return;long at=System.currentTimeMillis();
         a.edits.setting(com.veloster.vehicle.LyricSync.KEY,com.veloster.vehicle.LyricSync.save(),at,"가사 싱크");
         a.edits.setting("lyric_size",PitRenderer.lyricSize(),at,"가사 글씨");
+        a.edits.setting("lyric_color",com.veloster.vehicle.AlbumColor.on?0:1,at,"음악 화면 색");
         a.saveEdits();if(a.link!=null)a.sendEdits();
     }
     /** 가사 싱크 held down: a step every 150 ms after 0.45 s, as on the car; the tap that ends it is not one more. */

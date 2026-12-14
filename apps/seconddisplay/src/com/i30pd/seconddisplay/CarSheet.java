@@ -20,6 +20,12 @@ final class CarSheet implements ApplyBar.Src {
         if(car().isEmpty()){it.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("차 값 받기 전 · 기본값 표시"));ac.add(null);}
         for(int i=0;i<CarScreen.KEYS.length;i++){final String k=CarScreen.KEYS[i];
             if(CarScreen.HEADS[i]!=null){it.add("## "+CarScreen.HEADS[i]);ac.add(null);}
+            if(k.equals("header_logo_n"))continue;   // in 로고's chips
+            if(k.equals("header_logo")){   // 로고: 끔 · i30 PD · N, two keys (owner 12-14, M7)
+                int at=CarScreen.logo(dr().view(car(),"header_logo"),dr().view(car(),"header_logo_n"));
+                SettingsScreen.Chips c=new SettingsScreen.Chips(CarScreen.NAMES[i],CarScreen.LOGOS,at,dr().changed(car(),"header_logo")||dr().changed(car(),"header_logo_n"),new MainActivity.Pick(){public void picked(int w){
+                    dr().put(car(),"header_logo",Boolean.valueOf(w>0));dr().put(car(),"header_logo_n",Boolean.valueOf(w==2));save();open();}});
+                it.add(c.key());ac.add(c);continue;}
             if(CarScreen.kind(k)==CarScreen.CHOICE){Object v=dr().view(car(),k);   // a few choices: chips (점검 5단계)
                 SettingsScreen.Chips c=new SettingsScreen.Chips(CarScreen.NAMES[i],CarScreen.choices(k),v instanceof Number?((Number)v).intValue():-1,dr().changed(car(),k),new MainActivity.Pick(){public void picked(int w){put(k,w);}});
                 it.add(c.key());ac.add(c);continue;}

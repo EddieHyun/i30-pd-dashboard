@@ -44,14 +44,14 @@ public final class GaugeRenderer {
     private static String axis(float value){return Fmt.f(value==(int)value?"%.0f":"%.1f",value);}
     public void draw(Canvas c,Telemetry data,long now,GaugeLayout layout){
         int save=c.save();c.clipRect(0,52,800,480);p.setColor(T(0xff070b0e));c.drawRect(0,52,800,480,p);
-        text(c,UiText.t("게이지를 길게 눌러 항목 · 모양 · 위치 편집"),300,71,13,MUTED);
-        p.setColor(T(0xff233b46));rr.set(650,54,788,78);c.drawRoundRect(rr,5,5,p);
-        text(c,layout.dense()?UiText.t("3 × 2 보기"):UiText.t("4 × 3 보기"),719,71,14,BLUE);
+        text(c,UiText.t("게이지를 길게 눌러 항목 · 모양 · 위치 편집"),300,78,13,MUTED);
+        p.setColor(T(0xff233b46));rr.set(650,GRID_T,788,GRID_B);c.drawRoundRect(rr,5,5,p);   // 40 tall (M8)
+        text(c,layout.dense()?UiText.t("3 × 2 보기"):UiText.t("4 × 3 보기"),719,79,15,BLUE);
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;Telemetry.Sample[] samples=st!=null?st.samples.clone():data.snapshot(now);Glide.rpm(samples,st!=null?st.at:now,now);   // the tick's snapshot (a copy: Glide changes the rpm)
         for(int slot=0;slot<layout.count();slot++){
             float t=layout.top(slot),cx=layout.left(slot)+layout.width()/2;
             // Scale the same card design uniformly; dense cards remain centered in their wider cell.
-            int cardSave=c.save();float scale=layout.dense()?124f/190:1;
+            int cardSave=c.save();float scale=layout.height()/CARD_H;
             c.translate(cx-126*scale,t);c.scale(scale,scale);
             card(c,layout.signal(slot),layout.style(slot),samples[layout.signal(slot)]);
             c.restoreToCount(cardSave);
@@ -61,6 +61,8 @@ public final class GaugeRenderer {
     /** One card at the origin, CARD_W x CARD_H: the page above places and scales it, and so does the phone's 게이지 page
      *  (PhoneCards: its own grid of the same card). */
     static final float CARD_W=252,CARD_H=190;
+    /** The 보기 (grid) button's top and bottom, 40 tall: VehicleDash taps it. */
+    public static final float GRID_T=53,GRID_B=93;
     void card(Canvas c,int i,int style,Telemetry.Sample s){
         {
             String u=Telemetry.UNITS[i];float l=0,t=0,cx=126;

@@ -120,7 +120,7 @@ public final class Telemetry {
      *  torque card. A one-frame spike does not count: a value counts only once it held (every sample at or above it) for
      *  HOLD_MS, so the peak is the highest 0.3 s plateau. A hole (invalid sample, or GAP_MS without one) starts the hold over;
      *  IDLE_MS without a valid sample (the engine was off) or a clock going back starts a new drive. Fed by put(); reset() is the
-     *  driver's (hold the overview card, or the tile list's 최대값 지우기). text() is built only when the peak or the torque unit changes. */
+     *  driver's (the overview edit's MAX chip, or the tile list's 최대값 지우기). text() is built only when the peak or the torque unit changes. */
     public static final class Peak {
         static final long HOLD_MS=300,GAP_MS=500,IDLE_MS=600000;
         private final int sig;private final long[] t=new long[32];private final float[] v=new float[32],r=new float[32];private int n;

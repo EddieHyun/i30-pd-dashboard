@@ -90,13 +90,18 @@ public final class OverviewLayout {
         return last+1;
     }
     // ---- 편집's touch places, car px (PitRenderer draws them there) ----
-    public static final int CHIP_HIDE=1,CHIP_SIZE=2;
-    /** A card's chip: hide at its bottom left, size at its bottom right, {l, t, r, b}. */
+    public static final int CHIP_HIDE=1,CHIP_SIZE=2,CHIP_MAX=3;
+    /** CHIP_MAX (owner 12-14): the 출력 · 토크 card's 'MAX 지움' at its top right, the car's only (the phone leaves it false: the
+     *  MAX is the car's). Its hold opens 편집 as every card's does; this chip is where the MAX starts over. */
+    public static boolean maxChip;
+    /** A card's chip: hide at its bottom left, size at its bottom right, MAX at its top right, {l, t, r, b}. */
     public static float[] chipRect(float x,float y,float w,float h,int which){
-        return which==CHIP_HIDE?new float[]{x+5,y+h-35,x+45,y+h-5}:new float[]{x+w-61,y+h-35,x+w-5,y+h-5};}
-    /** The chip of card s under (x, y): CHIP_HIDE, CHIP_SIZE or 0 (a few px round them count too). */
+        return which==CHIP_HIDE?new float[]{x+5,y+h-35,x+45,y+h-5}:which==CHIP_MAX?new float[]{x+w-95,y+5,x+w-5,y+37}:new float[]{x+w-61,y+h-35,x+w-5,y+h-5};}
+    /** Whether card s has the MAX chip. */
+    public static boolean hasMax(int s){return maxChip&&s==Telemetry.POWER;}
+    /** The chip of card s under (x, y): CHIP_HIDE, CHIP_SIZE, CHIP_MAX or 0 (a few px round them count too). */
     public int chip(int s,float x,float y){
-        for(int k=CHIP_HIDE;k<=CHIP_SIZE;k++){float[] r=chipRect(left(s),top(s),width(s),height(s),k);if(x>=r[0]-6&&x<=r[2]+6&&y>=r[1]-6&&y<=r[3]+6)return k;}
+        for(int k=CHIP_HIDE;k<=CHIP_MAX;k++){if(k==CHIP_MAX&&!hasMax(s))continue;float[] r=chipRect(left(s),top(s),width(s),height(s),k);if(x>=r[0]-6&&x<=r[2]+6&&y>=r[1]-6&&y<=r[3]+6)return k;}
         return 0;}
     /** 편집's bar over the header: 1 항목, 2 기본값, 3 완료. */
     public static float[] barRect(int k){return k==1?new float[]{430,7,530,45}:k==2?new float[]{540,7,660,45}:new float[]{670,7,790,45};}

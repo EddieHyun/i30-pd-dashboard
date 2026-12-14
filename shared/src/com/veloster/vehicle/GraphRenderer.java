@@ -22,11 +22,11 @@ public final class GraphRenderer {
     private static String number(int i,float value){return GraphSpan.number(i,value);}
     private static float span(int signal){return signal==0?100:signal==11||signal==12?0.1f:signal==17?0.1f:signal==13?10:2;}
     public void draw(Canvas c,Telemetry model,long now,GraphLayout layout){
-        text(c,UiText.t("그래프를 길게 눌러 항목 변경"),22,72,13,MUTED);
+        text(c,UiText.t("그래프를 길게 눌러 항목 변경"),22,78,13,MUTED);
         for(int i=0;i<2;i++){
             float x=628+80*i;boolean selected=layout.window()==(i==0?60000:300000);
-            p.setStyle(Paint.Style.FILL);p.setColor(T(selected?0xff294653:0xff142129));card.set(x,54,x+74,79);c.drawRoundRect(card,5,5,p);
-            text(c,i==0?UiText.t("1분"):UiText.t("5분"),x+24,72,14,selected?BLUE:MUTED);
+            p.setStyle(Paint.Style.FILL);p.setColor(T(selected?0xff294653:0xff142129));card.set(x,GaugeRenderer.GRID_T,x+74,GaugeRenderer.GRID_B);c.drawRoundRect(card,5,5,p);   // 40 tall (M8)
+            text(c,i==0?UiText.t("1분"):UiText.t("5분"),x+24,79,15,selected?BLUE:MUTED);
         }
         for(int slot=0;slot<GraphLayout.SLOTS;slot++){
             if(spans[slot]==null)spans[slot]=new GraphSpan();
