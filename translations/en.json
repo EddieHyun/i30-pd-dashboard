@@ -3042,5 +3042,10 @@
   "최고  0 → 100 km/h": "Best  0 → 100 km/h",
   "출발 후 12초 기록": "First 12 s after the launch",
   "측정 전 확인": "Before timing",
-  "확인 · 준비": "OK · arm"
+  "확인 · 준비": "OK · arm",
+  "주행 대기": "Waiting to drive",
+  "전면 추적": "Front chase",
+  "후면 추적": "Rear chase",
+  "사이드": "Side",
+  "오버헤드": "Overhead"
 }

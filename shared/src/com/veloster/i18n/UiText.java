@@ -1333,6 +1333,7 @@ public final class UiText {
         EN.put("사용 화면 편집","Edit in use");
         EN.put("사용 화면 형식 오류","Not a screens file");
         EN.put("사운드","Sound");
+        EN.put("사이드","Side");
         EN.put("사이버펑크 네온","Cyberpunk neon");
         EN.put("삭제","Delete");
         EN.put("삭제 실패","Delete failed");
@@ -1905,6 +1906,7 @@ public final class UiText {
         EN.put("오른쪽 합류","Merge from right");
         EN.put("오른쪽 항목을 눌러","Tap an item on the right");
         EN.put("오른쪽으로 돌아요 · 꽉 잡으세요","Turning right · hold on");
+        EN.put("오버헤드","Overhead");
         EN.put("오실로","Scope");
         EN.put("오실로스코프","Oscilloscope");
         EN.put("오일 온도","Oil temperature");
@@ -2212,6 +2214,7 @@ public final class UiText {
         EN.put("전류 낮음","Current low");
         EN.put("전류 높음","Current high");
         EN.put("전류 범위 벗어남","Current out of range");
+        EN.put("전면 추적","Front chase");
         EN.put("전방 레이더 초기 설정(정렬·보정) 미완료","Front radar initial setup (alignment / calibration) not completed");
         EN.put("전방 레이더와 통신 끊김","Lost communication with front radar");
         EN.put("전방 충돌 기록 (에어백 1단 전개) — 에어백 제어기 교환 필요","Frontal crash recorded (airbag stage 1 deployed) — airbag control unit must be replaced");
@@ -2373,6 +2376,7 @@ public final class UiText {
         EN.put("주행 가능 · 평균","Range · average");
         EN.put("주행 거리 km","Distance km");
         EN.put("주행 기록","Drive records");
+        EN.put("주행 대기","Waiting to drive");
         EN.put("주행 리포트","Drive report");
         EN.put("주행 모드","Drive mode");
         EN.put("주행 모드 따라가기","Follow drive mode");
@@ -3017,6 +3021,7 @@ public final class UiText {
         EN.put("효과음 음량","Effects volume");
         EN.put("후드","Hood");
         EN.put("후드 열림","Hood open");
+        EN.put("후면 추적","Rear chase");
         EN.put("후진","Reverse");
         EN.put("후진 기어비 불일치","Incorrect reverse gear ratio");
         EN.put("휠","Wheel");

@@ -1,4 +1,7 @@
+import com.veloster.car3d.CarCamera;
+import com.veloster.car3d.CarFrameGate;
 import com.veloster.car3d.CarModel;
+import com.veloster.car3d.CarScene;
 import com.veloster.car3d.CarState;
 import com.veloster.neondrive.DriveSignals;
 import java.nio.ByteBuffer;
@@ -284,6 +287,44 @@ public class Car3DTest {
         check(ink[0] > 800 && ink[1] >= 8 && ink[2] <= com.veloster.car3d.CarPlate.W - 8 && ink[3] >= 6 && ink[4] <= com.veloster.car3d.CarPlate.H - 6,
             "12\uAC00 3456: letters on the plate, clear of its edge " + java.util.Arrays.toString(ink));
         check(Math.abs((ink[1] + ink[2]) / 2f - com.veloster.car3d.CarPlate.W / 2f) < 12, "letters centred");
+        // from upstream 7839d225 / a51301e1: the car shows after its first whole frame; a new backdrop keeps the old one meanwhile
+        CarFrameGate gate = new CarFrameGate();
+        gate.surfaceCreated();
+        check(!gate.ready() && gate.drawn(-1) < 0, "partial frame stays behind the loading line");
+        int old = gate.drawn(CarScene.STUDIO);
+        check(!gate.ready() && gate.drawn(CarScene.STUDIO) < 0, "drawing alone does not show the car");
+        gate.surfaceCreated();
+        check(!gate.present(old) && !gate.ready(), "a swap from an old surface is ignored");
+        int ticket = gate.drawn(CarScene.STUDIO);
+        check(gate.present(ticket) && gate.ready(), "first whole frame shows the car");
+        check(!gate.present(ticket) && gate.drawn(CarScene.STUDIO) < 0, "no callback on later frames");
+        int sunset = gate.drawn(CarScene.SUNSET), night = gate.drawn(CarScene.NIGHT_ROAD);
+        check(gate.ready() && !gate.present(sunset) && gate.present(night), "the old backdrop stays; only the latest swap counts");
+        gate.paused();
+        check(gate.ready() && gate.drawn(CarScene.NIGHT_ROAD) < 0, "a brief pause keeps the car shown");
+        int pending = gate.drawn(CarScene.DAY_ROAD);
+        gate.paused();
+        check(!gate.present(pending) && gate.present(gate.drawn(CarScene.DAY_ROAD)), "a pending swap finishes on resume");
+        // from upstream af19dfe3: 자동 from 4 km/h, back to the hand camera when stopped or without a speed
+        CarCamera tour = new CarCamera();
+        check(!tour.update(false, 95, 0, 0) && !tour.update(true, 0, 0, 500) && !tour.update(true, 3, 0, 600), "off, stopped, under 4 km/h");
+        check(tour.update(true, 5, 0, 1000), "moving");
+        for (int i = 0; i < CarCamera.LABELS.length; i++)
+            for (int time = CarCamera.CUTS[i]; time < CarCamera.CUTS[i + 1]; time += 33) {
+                check(tour.update(true, 45, Float.NaN, 1000 + time) && tour.shot == i, "shot timing");
+                float[] p = tour.pose;
+                for (float f : p) check(!Float.isNaN(f) && !Float.isInfinite(f), "finite camera");
+                check(Math.hypot(p[0] - p[3], p[2] - p[5]) > .4 && p[1] > .1f, "camera above the road, apart from its target");
+                if (i == CarCamera.WHEEL) check(p[0] > 2 && p[1] < .6f && Math.abs(p[5] - 1.263f) < .15f, "low on the i30 N's front left wheel");
+                if (i == CarCamera.DRIVER) check(p[0] > 0 && p[0] < .65f && p[5] > p[2] && p[1] < 1.482f, "in the driver's seat (left), under the roof, looking ahead");
+            }
+        check(tour.update(true, 2, 1, 34600) && tour.shot == 0, "wraps; 1 km/h keeps it going");
+        check(!tour.update(true, 0, 0, 35100) && tour.shot < 0, "stopped");
+        check(!tour.update(true, Float.NaN, 0, 37000), "no speed");
+        CarState inf = new CarState();
+        DriveSignals.Snapshot wild = new DriveSignals.Snapshot(); wild.live = true; wild.steerDeg = Float.POSITIVE_INFINITY;
+        inf.update(wild, 0, 0, 0, 1000);
+        check(inf.wheelDeg == 0f, "an infinite steering angle is no angle");
         System.out.println("PASS: 3D car mesh (" + m.triangles + " triangles, " + m.chunks.length + " chunks), lamp groups, wheels, hinged parts, lamp, steering and opening logic");
     }
 }

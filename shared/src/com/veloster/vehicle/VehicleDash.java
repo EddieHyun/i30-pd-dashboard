@@ -252,7 +252,10 @@ public final class VehicleDash extends View implements Runnable {
             // A page whose screen was left is let go (upstream db3dc11): detached, 내 차's GL thread ends and its context, mesh,
             // lamp atlas and backdrops (~10 MB) go; 네온 드라이브's baked scenery and sprites too. The next visit builds it again.
             // Out of sight (!up) the pages stay for the return, until trimStandalone.
-            if(carPage!=null){if(!car)carPage.stop();overlay(carPage.view(),car);if(car)carPage.start();else if(up)carPage=null;}
+            // Paused (not stopped) on 내 차, its view stays attached (upstream a51301e1): a singleTop relaunch pauses and resumes in
+            // one frame, and a SurfaceView taken off and put back in that frame races the 4.2 renderer; stopStandalone takes it off.
+            boolean keepCar=!resumed&&screen==ClusterPicker.CAR3D&&carPage!=null&&carPage.view().getParent()!=null;
+            if(carPage!=null){if(!car)carPage.stop();overlay(carPage.view(),car||keepCar);if(car)carPage.start();else if(up)carPage=null;}
             if(neonPage!=null){if(!neon)neonPage.stop();overlay(neonPage.view(),neon);if(neon)neonPage.start();else if(up&&screen!=ClusterPicker.NEON_DRIVE)neonPage=null;}
         }catch(RuntimeException e){com.veloster.diagnostics.ErrorLog.record("own_view_page",e);android.util.Log.e("VehicleDash","screen "+screen+" unavailable",e);}
     }
@@ -857,6 +860,11 @@ public final class VehicleDash extends View implements Runnable {
             android.util.Log.i("VehicleDash","trim: collected, "+(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1024+" KB in use");}
         catch(InterruptedException e){/* the app is going away */}
     }}.start();}
+    /** The activity stopped: 내 차's view, kept attached through the pause (syncOverlay), comes off now. */
+    public static void stopStandalone(Activity a){
+        VehicleDash d=current.get();
+        if(d!=null&&d.activity==a&&!d.resumed&&d.carPage!=null)d.overlay(d.carPage.view(),false);
+    }
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.resumed=false;d.newsArmed=false;d.pausedAt=SystemClock.elapsedRealtime();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);

@@ -63,8 +63,15 @@ final class CarView extends FrameLayout implements Runnable {
     private final SharedPreferences prefs;
     private Runnable onExit;
     private boolean running, feedAvailable;
-    private volatile boolean loaded;
     private volatile String failure;
+    /** The car shows once its first whole frame is on screen (from upstream 7839d225): until then the HUD covers the GL
+     *  view with the loading line; a new backdrop keeps the old one on screen until it is drawn. */
+    private final CarFrameGate frameGate = new CarFrameGate();
+    /** 자동: the camera tours the car while it drives (CarCamera, from upstream af19dfe3); a drag, a pinch or a view
+     *  button turns it off. Stored. */
+    private final CarCamera tour = new CarCamera();
+    private boolean auto, tracking;
+    private int shownShot = -1;
     private int tests, paint = -1;
     private float gLong = Float.NaN, gLat = Float.NaN;
     private long lastFrame = Long.MIN_VALUE;
@@ -101,6 +108,7 @@ final class CarView extends FrameLayout implements Runnable {
         // another type under a key (a hand-edited USB import: SettingsBackup keeps the file's type for a key never saved here) threw on every open
         try { yaw = prefs.getFloat("yaw", DEFAULT_YAW); pitch = prefs.getFloat("pitch", DEFAULT_PITCH); dist = prefs.getFloat("dist", DEFAULT_DIST); }
         catch (ClassCastException e) { yaw = DEFAULT_YAW; pitch = DEFAULT_PITCH; dist = DEFAULT_DIST; }
+        try { auto = prefs.getBoolean("automatic_camera", false); } catch (ClassCastException e) { auto = false; }
         applyPaint();
         int sc; try { sc = prefs.getInt("scene", CarScene.STUDIO); } catch (ClassCastException e) { sc = CarScene.STUDIO; }
         choice = CarScene.choice(sc);
@@ -196,7 +204,6 @@ final class CarView extends FrameLayout implements Runnable {
                 try { m = CarModel.read(in); } finally { in.close(); }
                 Bitmap base = bitmap(app, "car3d/lamp_base.png"), glow = bitmap(app, "car3d/lamp_glow.png");
                 renderer.setModel(m, base, glow);
-                loaded = true;
                 android.util.Log.i("Car3D", "mesh " + m.chunks.length + " chunks, " + m.triangles + " triangles");
             } catch (Throwable e) {   // an OutOfMemoryError too: the message, not a dead app
                 failure = UiText.t("3D 모델 불러오기 실패");
@@ -209,13 +216,16 @@ final class CarView extends FrameLayout implements Runnable {
         t.start();
     }
 
-    /** Decodes a backdrop panorama off the UI thread, plus a 512 x 128 blurred copy (halved step by step) for reflections (1024 x 256 at 높음). */
+    /** Decodes a backdrop panorama off the UI thread, plus a 512 x 128 blurred copy (halved step by step) for reflections (1024 x 256 at 높음)
+     *  and its cube map faces (the GL thread only uploads them). */
     private void loadBackdrop(final Context app, final int which) {
         Thread t = new Thread(new Runnable() { public void run() {
             try {
                 Bitmap sharp = bitmap(app, CarScene.FILES[which]), small = sharp;
                 while (small.getWidth() > (high ? 1024 : 512)) small = Bitmap.createScaledBitmap(small, small.getWidth() / 2, small.getHeight() / 2, true);
-                if (which == scene) { renderer.setScene(which); renderer.setBackdrop(sharp, small); }
+                int n = high ? 2 * CarRenderer.CUBE : CarRenderer.CUBE;
+                java.nio.ByteBuffer[] faces = CarRenderer.faces(small, n);
+                if (which == scene) { renderer.setScene(which); renderer.setBackdrop(sharp, small, faces, n); }
             } catch (Throwable e) {   // out of memory decoding the panorama: the backdrop stays as it was
                 com.veloster.diagnostics.ErrorLog.record("car3d_backdrop", e);
                 android.util.Log.e("Car3D", "backdrop load failed", e);
@@ -239,7 +249,7 @@ final class CarView extends FrameLayout implements Runnable {
         if (running) return;
         running = true; lastFrame = Long.MIN_VALUE;
         CarProbe.load(); applyScale();
-        gl.onResume();
+        gl.onResume(); gl.requestRender();   // a brief pause (from upstream a51301e1): the kept surface draws again at once
         removeCallbacks(this); post(this);
     }
 
@@ -248,6 +258,7 @@ final class CarView extends FrameLayout implements Runnable {
         running = false; removeCallbacks(this);
         CarProbe.reset(); appliedScale = -2;
         gl.onPause();
+        frameGate.paused();
         prefs.edit().putFloat("yaw", yaw).putFloat("pitch", pitch).putFloat("dist", dist).apply();
     }
 
@@ -267,13 +278,19 @@ final class CarView extends FrameLayout implements Runnable {
         float[] g = host.g();   // the dashboard's own G sensor feed (OEM listener); the phone: the car's values
         gLong = g[0]; gLat = g[1];
         state.update(feedAvailable ? snap : null, g[0], g[1], tests, now);
-        boolean moving = false;
-        if (!touchDown && (Math.abs(yawVel) > 0.5f || Math.abs(pitchVel) > 0.5f)) {   // fling
+        // 자동: from 4 km/h with the car's own speed; parked (parking brake), in reverse, stopped or without a speed it goes
+        // back to the hand camera. Not while the test buttons are up, and not before the car shows.
+        boolean wasTracking = tracking;
+        tracking = tour.update(auto && frameGate.ready() && !chipsShown && feedAvailable && snap.live && !snap.parkBrake
+            && snap.gear != DriveSignals.GEAR_R, snap.speedKmh, g[1], now);
+        if (tour.shot != shownShot) { shownShot = tour.shot; hud.invalidate(); }
+        boolean moving = tracking || wasTracking;
+        if (!tracking && !touchDown && (Math.abs(yawVel) > 0.5f || Math.abs(pitchVel) > 0.5f)) {   // fling
             yaw += yawVel * dt; pitch = clampPitch(pitch + pitchVel * dt);
             float decay = (float) Math.exp(-dt * 3.5);
             yawVel *= decay; pitchVel *= decay; moving = true;
         }
-        renderer.setCamera(yaw, pitch, dist);
+        if (tracking) renderer.track(tour); else renderer.setCamera(yaw, pitch, dist);
         renderer.setState(state);
         CarProbe.tick(now); applyScale();
         boolean changed = applyPaint() | applyPlate() | moving || dragging || pinching || state.animating() || stateChanged() || CarProbe.spin;
@@ -286,7 +303,7 @@ final class CarView extends FrameLayout implements Runnable {
         // (anything else that changes it invalidates it itself); it was every loop, 30 a second.
         int hm = CarProbe.hudMs;
         long st = hm == 0 ? statusKey() : 0;
-        if (!loaded || touchDown) menu.keep(now);   // the visit's 4 s count from when the car shows; a finger down holds it
+        if (!frameGate.ready() || touchDown) menu.keep(now);   // the visit's 4 s count from when the car shows; a finger down holds it
         syncMenu(now);
         if (hm < 0 || touchDown || (hm == 0 ? st != lastStatus || now - lastHud >= 500 : now - lastHud >= hm)) { hud.invalidate(); lastHud = now; lastStatus = st; }
         postDelayed(this, changed || touchDown ? frameMs : IDLE_MS);
@@ -320,11 +337,21 @@ final class CarView extends FrameLayout implements Runnable {
     /** The renderer behind a guard: a GPU or shader failure shows a message instead of taking the dashboard down. */
     private final class Safe implements GLSurfaceView.Renderer {
         private boolean broken;
-        @Override public void onSurfaceCreated(GL10 g, EGLConfig c) { if (!broken) try { renderer.onSurfaceCreated(g, c); } catch (Throwable e) { fail(e); } }
+        @Override public void onSurfaceCreated(GL10 g, EGLConfig c) {
+            frameGate.surfaceCreated(); hud.postInvalidate();
+            if (!broken) try { renderer.onSurfaceCreated(g, c); } catch (Throwable e) { fail(e); }
+        }
         @Override public void onSurfaceChanged(GL10 g, int w, int h) { if (!broken) try { renderer.onSurfaceChanged(g, w, h); } catch (Throwable e) { fail(e); } }
         @Override public void onDrawFrame(GL10 g) {
             if (broken) { android.opengl.GLES20.glClearColor(0.035f, 0.04f, 0.055f, 1); android.opengl.GLES20.glClear(android.opengl.GLES20.GL_COLOR_BUFFER_BIT); return; }
-            try { renderer.onDrawFrame(g); } catch (Throwable e) { fail(e); }
+            try {
+                final int ticket = frameGate.drawn(renderer.drawFrame());
+                if (ticket < 0) return;   // an ordinary frame (camera, lamps): no callback
+                // GLSurfaceView swaps after this callback: its next loop, then the UI thread, shows the car (upstream 7839d225)
+                gl.queueEvent(new Runnable() { public void run() {
+                    hud.post(new Runnable() { public void run() { if (running && failure == null && frameGate.present(ticket)) hud.invalidate(); } });
+                }});
+            } catch (Throwable e) { fail(e); }
         }
         private void fail(Throwable e) {   // Throwable: an OutOfMemoryError on an upload is a message too
             broken = true;
@@ -367,6 +394,8 @@ final class CarView extends FrameLayout implements Runnable {
 
         @Override protected void onDraw(Canvas c) {
             lay.layout(getWidth(), getHeight());
+            boolean ready = frameGate.ready();
+            if (!ready) c.drawColor(0xff090a0e);   // the GL clear colour: no half-loaded car or empty sky shows
             c.save(); c.scale(lay.s, lay.s);
             // scrims so the text reads over a bright sky / floor
             if (chipsShown) { c.save(); c.translate(0, lay.by); p.setShader(bottom); c.drawRect(0, 320, lay.w, 480, p); c.restore(); }
@@ -405,6 +434,10 @@ final class CarView extends FrameLayout implements Runnable {
                 panel(c, x, VIEW_T, VIEW_W, VIEW_H, false);
                 text(c, UiText.t(VIEW_NAMES[i]), x + VIEW_W / 2, VIEW_T + 26, 15, WHITE, Paint.Align.CENTER);
             }
+            // 자동 under 앞, lit while on; the shot (or 주행 대기) under it
+            panel(c, VIEW_L, PLATE_T, VIEW_W, VIEW_H, auto);
+            text(c, UiText.t("자동"), VIEW_L + VIEW_W / 2, PLATE_T + 26, 15, auto ? BLUE : WHITE, Paint.Align.CENTER);
+            if (auto) text(c, UiText.t(tour.shot >= 0 ? CarCamera.LABELS[tour.shot] : "주행 대기"), VIEW_L + VIEW_W / 2, PLATE_T + VIEW_H + 17, 13, SUB, Paint.Align.CENTER);
             // factory colour swatch
             p.setColor(PANEL); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p);
             p.setColor(CarPaint.color(paint)); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R, p);
@@ -413,7 +446,7 @@ final class CarView extends FrameLayout implements Runnable {
             c.restore();
             if (sh > 0 && strip != null && !strip.isRecycled()) { r.set(0, 0, 800, STRIP_H); c.drawBitmap(strip, null, r, null); }   // recycled: the dashboard trimmed it, back on its next pass
             // message (loading / failure)
-            String msg = failure != null ? failure : !loaded ? UiText.t("불러오는 중…") : null;
+            String msg = failure != null ? failure : !ready ? UiText.t("불러오는 중…") : null;
             if (msg != null) text(c, msg, lay.w / 2, lay.h / 2 + 10, 18, failure != null ? RED : MUTED, Paint.Align.CENTER);
             // chips
             if (chipsShown) { c.save(); c.translate(0, lay.by); for (int i = 0; i < CHIP_TESTS.length; i++) chip(c, i); for (int i = 0; i < OPEN_TESTS.length; i++) openChip(c, i); c.restore(); }
@@ -543,7 +576,7 @@ final class CarView extends FrameLayout implements Runnable {
                 removeCallbacks(this); post(this);
                 return true;
             case MotionEvent.ACTION_POINTER_DOWN:
-                if (e.getPointerCount() == 2) { pinching = true; pinchStart = spread(e); distStart = dist; }
+                if (e.getPointerCount() == 2) { automatic(false); pinching = true; pinchStart = spread(e); distStart = dist; }
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (pinching && e.getPointerCount() >= 2) {
@@ -552,7 +585,7 @@ final class CarView extends FrameLayout implements Runnable {
                     return true;
                 }
                 float dx = e.getX() - lastX, dy = e.getY() - lastY;
-                if (!dragging && Math.hypot(e.getX() - downX, e.getY() - downY) > 12 * sx && !onControl(downX / sx, downY / sy)) dragging = true;
+                if (!dragging && Math.hypot(e.getX() - downX, e.getY() - downY) > 12 * sx && !onControl(downX / sx, downY / sy)) { dragging = true; automatic(false); }
                 if (dragging) {
                     float dts = Math.max(0.008f, (now - downAt) / 1000f); downAt = now;
                     float dyaw = -dx / sx * 0.45f, dpitch = dy / sy * 0.3f;
@@ -584,7 +617,7 @@ final class CarView extends FrameLayout implements Runnable {
         float yl = yc - topShift(), x = xc - lay.rx, y = yl - lay.ry;   // x, y: among the top-right buttons
         if (chipsShown && yc - lay.by >= openY(0) - 4) return true;
         if (sceneOpen && x >= BGL_L && x <= BGL_R && y >= PAL_T && y <= PAL_T + 12 + ROWS * PAL_ROW) return true;
-        if (x >= BG_X - 4 && x <= BG_X + BG_W + 4 && y >= PLATE_T - 4 && y <= PLATE_T + VIEW_H + 4) return true;
+        if ((x >= BG_X - 4 && x <= BG_X + BG_W + 4 || x >= VIEW_L - 4 && x <= VIEW_L + VIEW_W + 4) && y >= PLATE_T - 4 && y <= PLATE_T + VIEW_H + 4) return true;
         return yl <= VIEW_T + VIEW_H + 4 && xc <= BACK_L + BACK_W + 4 || (lay.ry == 0 || y >= VIEW_T - 4) && y <= VIEW_T + VIEW_H + 4 && x >= BG_X - 4;
     }
 
@@ -612,9 +645,10 @@ final class CarView extends FrameLayout implements Runnable {
         }
         if (x >= BG_X && x <= BG_X + BG_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) { sceneOpen = true; return; }
         if (host.plateButton() && x >= BG_X && x <= BG_X + BG_W && y >= PLATE_T && y <= PLATE_T + VIEW_H) { plateDialog(); return; }
+        if (x >= VIEW_L && x <= VIEW_L + VIEW_W && y >= PLATE_T && y <= PLATE_T + VIEW_H) { automatic(!auto); return; }
         for (int i = 0; i < VIEWS.length; i++) {
             float vx = VIEW_L + i * (VIEW_W + 6);
-            if (x >= vx && x <= vx + VIEW_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) { yaw = VIEWS[i][0]; pitch = VIEWS[i][1]; dist = VIEWS[i][2]; gl.requestRender(); return; }   // redraw now: with no car signal nothing else asks for a frame
+            if (x >= vx && x <= vx + VIEW_W && y >= VIEW_T && y <= VIEW_T + VIEW_H) { automatic(false); yaw = VIEWS[i][0]; pitch = VIEWS[i][1]; dist = VIEWS[i][2]; gl.requestRender(); return; }   // redraw now: with no car signal nothing else asks for a frame
         }
         if (Math.hypot(x - SWATCH_X, y - SWATCH_Y) <= SWATCH_R + 8) return;   // the colour is the dashboard's (설정 → 차 색)
         float yb = yc - lay.by;   // among the test buttons at the bottom
@@ -644,6 +678,13 @@ final class CarView extends FrameLayout implements Runnable {
         syncMenu(now);
     }
     private static boolean xIn(float x, float l, float w) { return x >= l && x <= l + w; }
+
+    /** 자동 on / off (stored); off the camera goes back to the hand camera where it was. */
+    private void automatic(boolean on) {
+        if (auto == on) return;
+        auto = on; hud.invalidate(); gl.requestRender();
+        prefs.edit().putBoolean("automatic_camera", on).apply();
+    }
 
     /** Test buttons are for this visit only. */
     void clearTests() { tests = 0; }

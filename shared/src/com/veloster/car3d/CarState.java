@@ -117,6 +117,7 @@ public final class CarState {
             steer = (float) (Math.sin(t * Math.PI / 3.0) * 420.0);
             speed = Math.max(speed, (float) (32.5 - 27.5 * Math.cos(t * Math.PI / 5.0)));
         }
+        if (Float.isInfinite(steer)) steer = Float.NaN;   // from upstream a324c370: no wheel thrown to the lock
         steerDeg = steer; speedKmh = live || (tests & TEST_STEER) != 0 ? speed : Float.NaN;
 
         target[NONE] = 0;
