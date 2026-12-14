@@ -426,10 +426,11 @@ final class Board extends View {
             if(nd||pg.screen==ClusterPicker.MUSIC&&musicMoving()||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 네온 드라이브: the road moves every frame
                 Canvas pc=pic.beginRecording(bw,bh);
                 com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);   // RPM 세로: the dial without its four arc cells (they are cards below)
+                lookStart(h>w);
                 neonSplit=nd&&own&&thumbK>=1;   // 네온 세로: the HUD bands from their own recording, not the road behind them (owner 12-12)
                 if(neonSplit){if(neon==null)neon=new com.veloster.neondrive.PhoneNeon();neon.split(true);}
                 try{screen(pc,pg.screen,bw,bh,now);}
-                finally{com.veloster.vehicle.PitRenderer.tachoBare(false);pic.endRecording();}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
+                finally{com.veloster.vehicle.PitRenderer.tachoBare(false);lookEnd(h>w);pic.endRecording();}   // a throw mid-draw left the Picture recording: Android 9+ then refused every later beginRecording, every 계기판 page stuck on 그리기 오류
                 if(neonSplit){Canvas hc=hudPic.beginRecording(bw,bh);try{neon.drawHud(hc,bw,bh);}finally{hudPic.endRecording();neon.split(false);}}
                 recDirty=false;recKey=key;recLines=a.lines;recAt=now;}
             if(cutBmp!=null){cutBmp.recycle();cutBmp=null;}
@@ -442,14 +443,32 @@ final class Board extends View {
                 if(!(neonSplit&&o[8]==0)){c.scale(o[6]/(o[2]*k),o[7]/(o[3]*k));c.translate(-o[0]*k,-o[1]*k);c.drawPicture(band?hudPic:pic);}}c.restore();}
         }else{
         if(cutBmp==null||cutBmp.getWidth()!=bw||cutBmp.getHeight()!=bh){if(cutBmp!=null)cutBmp.recycle();cutBmp=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.ARGB_8888);}
-        com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);
-        try{screen(new Canvas(cutBmp),pg.screen,bw,bh,now);}finally{com.veloster.vehicle.PitRenderer.tachoBare(false);}
+        com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);lookStart(h>w);
+        try{screen(new Canvas(cutBmp),pg.screen,bw,bh,now);}finally{com.veloster.vehicle.PitRenderer.tachoBare(false);lookEnd(h>w);}
         float[][] rd=own?Pages.rounds(pg.screen,sub):null;
         for(float[] o:ps){if(o[8]>0&&o[0]<0){card(c,o,now);continue;}int x0=Math.min(bw-1,Math.round(o[0]*k)),y0=Math.min(bh-1,Math.round(o[1]*k));
             src.set(x0,y0,Math.max(x0+1,Math.round((o[0]+o[2])*k)),Math.max(y0+1,Math.round((o[1]+o[3])*k)));dst.set(o[4],o[5],o[4]+o[6],o[5]+o[7]);
             c.save();round(c,rd,o);c.drawBitmap(cutBmp,src,dst,o[8]>0?cutPaint:null);c.restore();}
         }
+        if(h>w&&thumbK>=1)lookOverlay(c,w,h);   // 세로: every page's pieces would cut them
         if(!own)spareTiles(c,ps,pg,w,now);
+    }
+    // ---- 폰 세로 (owner 12-14): the look dots and the name band drawn whole over the board, not cut with the car's pieces ----
+    private int lkDot=-1,lkDots;private String lkBand;
+    private void lookStart(boolean port){com.veloster.vehicle.PitRenderer.lookOverlay(port&&thumbK>=1);}
+    private void lookEnd(boolean port){
+        boolean on=port&&thumbK>=1;lkDot=on?com.veloster.vehicle.PitRenderer.overlayDot():-1;lkDots=on?com.veloster.vehicle.PitRenderer.overlayDots():0;
+        lkBand=on?com.veloster.vehicle.PitRenderer.overlayBand():null;com.veloster.vehicle.PitRenderer.lookOverlay(false);}
+    private void lookOverlay(Canvas c,int w,int h){
+        p.setStyle(Paint.Style.FILL);
+        if(lkDots>1)for(int i=0;i<lkDots;i++){p.setColor(i==lkDot?0xff8a949a:0xff2f363a);c.drawCircle(w/2f+(i-(lkDots-1)/2f)*11*dp,h-7*dp,(i==lkDot?3f:2.4f)*dp,p);}
+        if(lkBand==null)return;
+        p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(15*dp);p.setTextAlign(Paint.Align.CENTER);
+        float bw=p.measureText(lkBand)+32*dp,top=10*dp,bh=34*dp;r.set(w/2f-bw/2,top,w/2f+bw/2,top+bh);
+        p.setColor(0xee101315);c.drawRoundRect(r,8*dp,8*dp,p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f*dp);p.setColor(0xff4b5a62);c.drawRoundRect(r,8*dp,8*dp,p);p.setStyle(Paint.Style.FILL);
+        p.setColor(0xffe1edf2);c.drawText(lkBand,w/2f,top+bh/2-(p.ascent()+p.descent())/2,p);
+        p.setTypeface(Typeface.DEFAULT);
     }
     /** Round dials (Pages.rounds): a piece holding a dial's centre is clipped to that dial, another clips the dials out. */
     private final Path roundPath=new Path();

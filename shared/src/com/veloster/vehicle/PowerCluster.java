@@ -350,10 +350,10 @@ final class PowerCluster extends ClusterKit {
         Bitmap b=target(4);Canvas c=new Canvas(b);fill(c,0,0,W,H,BG);
         round(c,WL-46,WT-20,WR+42,WB+40,8,CELL);float tt=tqTop();
         for(int q=0;q<=5;q++){float y=WB-(WB-WT)*q/5f;line(c,WL,y,WR,y,1,GRID);
-            text(c,Telemetry.format("%.0f",tt*q/5f),WL-8,y+5,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,Telemetry.format("%.0f",PS_TOP*q/5f),WR+8,y+5,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);}
+            text(c,Telemetry.format("%.0f",tt*q/5f),WL-8,y+5,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,Telemetry.format("%.0f",PS_TOP*q/5f),WR+3,y+5,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);}   // +3: "192" ends before the column (x 548), the phone's 세로 cut
         for(int rr=1000;rr<=rpmMaxS;rr+=1000){float x=xw(rr);line(c,x,WT,x,WB,1,GRID);text(c,String.valueOf(rr/1000),x,WB+20,14,MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
         text(c,"x1000 rpm",(WL+WR)/2,WB+36,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT);
-        text(c,tqUnit(),WL-8,WT-12,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,"PS",WR+8,WT-12,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,tqUnit(),WL-8,WT-12,13,acc,Paint.Align.RIGHT,Typeface.DEFAULT);text(c,"PS",WR+3,WT-12,13,PSC,Paint.Align.LEFT,Typeface.DEFAULT);
         // 기준: a kept result, else the dyno sheet (thin, faint); then this result's ECU power (thin) and its wheel curves (thick)
         float[] base=pin!=null&&pin!=r?PowerCurve.smooth(pin.curve(m,k)):sheet.length>0?sheet:null;
         if(base!=null){wcurve(c,base,false,mix(PSC,BG,.55f),tt,2);wcurve(c,VirtualDyno.nm(base),true,mix(acc,BG,.55f),tt,2);}

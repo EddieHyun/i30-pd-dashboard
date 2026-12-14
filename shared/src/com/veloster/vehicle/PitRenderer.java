@@ -69,6 +69,12 @@ public final class PitRenderer {
      *  l, r, b scene px to fill the phone's area; off: the car's picture. The car never calls it. */
     /** The phone's RPM 세로 배치: the 타코 dial without its arc cells (TachoCluster.bare), set round the recording. */
     public static void tachoBare(boolean on){TachoCluster.bare=on;}
+    /** 폰 세로 (Board): while on, the look dots and name band are noted (ClusterKit.overlay), not drawn; on starts empty. */
+    public static void lookOverlay(boolean on){ClusterKit.overlay=on;if(on){ClusterKit.ovDot=-1;ClusterKit.ovDots=0;ClusterKit.ovBand=null;}}
+    /** What the last noted frame had: {look, count} (count 0: none), the band's line or null. */
+    public static int overlayDot(){return ClusterKit.ovDot;}
+    public static int overlayDots(){return ClusterKit.ovDots;}
+    public static String overlayBand(){return ClusterKit.ovBand;}
     public static void pixelPhone(boolean on,int l,int r,int b){PixelCluster.phone=on;PixelCluster.extL=on?l:0;PixelCluster.extR=on?r:0;PixelCluster.extB=on?b:0;}
     /** The screens PixelCluster draws: 8비트 (side) and 아케이드 (chase). */
     public static boolean pixelScreen(int screen){return screen==ClusterPicker.ARCADE-1||screen==ClusterPicker.ARCADE;}

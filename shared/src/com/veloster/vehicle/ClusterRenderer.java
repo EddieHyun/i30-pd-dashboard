@@ -137,6 +137,7 @@ public final class ClusterRenderer {
         warnings(c,436,472);
         if(now<bannerUntil){   // the look's name for 1.8 s after a step (as ClusterKit.lookBanner)
             int at=classicAt(lk);String l="‹  "+com.veloster.i18n.UiText.t(CLASSIC_NAMES[at])+"  "+(at+1)+"/"+CLASSIC_NAMES.length+"  ›";
+            if(ClusterKit.overlay){ClusterKit.ovBand=l;return;}
             p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(18);float w=p.measureText(l)+40;
             p.setStyle(Paint.Style.FILL);p.setColor(0xee101315);r.set(400-w/2,60,400+w/2,96);c.drawRoundRect(r,8,8,p);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(0xff4b5a62);c.drawRoundRect(r,8,8,p);p.setStyle(Paint.Style.FILL);

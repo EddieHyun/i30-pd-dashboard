@@ -180,7 +180,7 @@ public final class Pages {
         com.veloster.vehicle.Telemetry.FUEL_RATE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,com.veloster.vehicle.Telemetry.THROTTLE_POS,
         com.veloster.vehicle.Telemetry.INTAKE,2,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.SPARK,
         com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.STEERING_SPEED,com.veloster.vehicle.Telemetry.STEERING,11,12,
-        0,7,1,9,10,com.veloster.vehicle.Telemetry.POWER,com.veloster.vehicle.Telemetry.TORQUE,18,19,20,21,3,4,5,6,com.veloster.vehicle.Telemetry.STEER_TORQUE,com.veloster.vehicle.Telemetry.ABS_LOAD};   // more than a band takes: what a page shows is skipped
+        0,7,9,10,com.veloster.vehicle.Telemetry.POWER,com.veloster.vehicle.Telemetry.TORQUE,18,19,20,21,3,4,5,6,com.veloster.vehicle.Telemetry.STEER_TORQUE,com.veloster.vehicle.Telemetry.ABS_LOAD};   // more than a band takes: what a page shows is skipped
     /** The narrowest band that takes spare tiles, dp: a tile narrower is hard to read; a narrower leftover widens the row's cells. */
     public static final float SPARE_MIN_DP=88;
     /** The narrowest spare tile, dp (the fill audit fails one under 80). */
@@ -493,11 +493,15 @@ public final class Pages {
                     {row(.9f,dial),row(1,clutch,stack(168,B,I),pedal),row(1,stack(168,2,L),stack(168,A,F),stack(168,V,R)),cards(1,O,T,FR,SP)}};}   // 20:9: three, larger
             case ClusterPicker.POWER:   // 출력·토크 by its tab: 다이노 · 풀가속 · 휠 다이노 the plot as wide as the phone, the numbers column under it;
                 // 파워밴드 its band, the two cards one under the other; 견인력 (one plot the screen's width) stays whole, value tiles under it
-                if(sub==1)return null;
+                final int P=com.veloster.vehicle.Telemetry.POWER,Q=com.veloster.vehicle.Telemetry.TORQUE,B=com.veloster.vehicle.Telemetry.BOOST,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD;
+                final float[] strip={1,0,52,800,42};
+                if(sub==1){final float[] plot={1,0,94,800,386};   // 견인력 (owner 12-14): its one plot the phone's width, the dyno's cards under it (was: the 다이노 rows, tiles)
+                    final int I=com.veloster.vehicle.Telemetry.INTAKE,A=com.veloster.vehicle.Telemetry.AMBIENT;   // rows' heights (w = 1): 16:9 1.67, 20:9 2.11
+                    return new float[][][]{{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B,9),cards(1,L,I,1)},{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B),cards(1,9,L),cards(1,I,1,A)}};}
                 if(sub==2)return new float[][][]{{{1,0,52,800,42},{1,0,94,800,206},{.8f,12,302,384,158},{.8f,404,302,384,158}}};
-                if(sub==4)return new float[][][]{{{1,0,52,800,42},{1,0,94,548,386},{.55f,548,94,252,386}}};   // 휠 다이노: its card column starts at x 548
-                if(sub==0){final int P=com.veloster.vehicle.Telemetry.POWER,Q=com.veloster.vehicle.Telemetry.TORQUE,B=com.veloster.vehicle.Telemetry.BOOST,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD;
-                    final float[] strip={1,0,52,800,42},plot={1,0,94,566,386};   // 다이노 (owner 12-12 3rd): the numbers column as whole cards in two columns (MAX on 출력 · 토크: 이번 주행)
+                if(sub==4){final float[] plot={1,0,94,548,386},two={1,547,92,240,165,547,257,240,165};   // 휠 다이노 (owner 12-14: the column was a narrow strip with sides): the result | 기준 with its buttons side by side, cards to fill
+                    return new float[][][]{{strip,plot,two,cards(1,P,Q),cards(1,0,B,9,L)},{strip,plot,two,cards(1,P,Q),cards(1,0,B),cards(1,9,L)}};}
+                if(sub==0){final float[] plot={1,0,94,566,386};   // 다이노 (owner 12-12 3rd): the numbers column as whole cards in two columns (MAX on 출력 · 토크: 이번 주행)
                     return new float[][][]{{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B,9,L)},{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B),cards(1,9,L)}};}
                 return new float[][][]{{{1,0,52,800,42},{1,0,94,566,386},{.55f,566,94,234,386}}};
             case ClusterPicker.ANALOG:return new float[][][]{   // 아날로그: the tacho, then the speedometer with boost · gear · coolant beside it

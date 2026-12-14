@@ -125,13 +125,14 @@ final class TachoCluster extends ClusterKit {
         themeLook();
         shade=style==0?PowerBand.active(prof.redline):null;   // RPM 바에 토크 농담 (look 0)
         state();
-        String key=style+"/"+prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+mt+"/"+bare;
+        String key=style+"/"+prof.maxRpm+"/"+prof.redline+"/"+shiftTarget+"/"+acc+"/"+Theme.current().id+"/"+com.veloster.i18n.UiText.language()+"/"+mt+"/"+bare+"/"+overlay;
         // The face follows the shade too, but a shade that keeps changing (the curve learning on a pull) redraws it at most
         // every 500 ms; the old 1.4 MB picture is freed before the new one is made.
         if(face==null||!key.equals(faceKey)||shade!=faceShade&&(now-faceAt>=500||now<faceAt)){face=recycle(face);face=buildFace(acc);faceKey=key;faceShade=shade;faceAt=now;}
         c.drawBitmap(face,0,0,null);
         switch(style){case 1:drawRing(c);break;case 2:drawBar(c);break;case 3:drawN(c);break;case 4:drawGlass(c);break;default:draw0(c,acc);}
-        if(now<bannerUntil){
+        if(overlay){ovDot=style;ovDots=COUNT;if(now<bannerUntil)ovBand="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";}   // 폰 세로: over the board
+        else if(now<bannerUntil){
             String name="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";float w=width(name,18,Typeface.DEFAULT_BOLD)+40;
             round(c,400-w/2,8,400+w/2,44,8,0xee101315);outline(c,400-w/2,8,400+w/2,44,8,1.5f,0xff4b5a62);
             bold(c,name,400,33,18,0xffe1edf2,Paint.Align.CENTER);
@@ -216,7 +217,7 @@ final class TachoCluster extends ClusterKit {
     private Bitmap buildFace(int acc){
         Bitmap b=bitmap((int)W,(int)H);Canvas c=new Canvas(b);
         switch(style){case 1:faceRing(c);break;case 2:faceBar(c);break;case 3:faceN(c);break;case 4:faceGlass(c);break;default:face0(c,acc);}
-        pages(c);
+        if(!overlay)pages(c);   // 폰 세로: the board's dots
         return b;
     }
     private void face0(Canvas c,int acc){

@@ -116,11 +116,15 @@ abstract class ClusterKit {
     }
     /** The same box with any line (람다's 목표 늘 진하게 switch). */
     protected void banner(Canvas c,String l){
+        if(overlay){ovBand=l;return;}
         float w=width(l,18,Typeface.DEFAULT_BOLD)+40;
         round(c,400-w/2,60,400+w/2,96,8,0xee101315);outline(c,400-w/2,60,400+w/2,96,8,1.5f,0xff4b5a62);
         bold(c,l,400,85,18,0xffe1edf2,Paint.Align.CENTER);
     }
-    protected void lookDots(Canvas c,int i,int n,float y){for(int k=0;k<n;k++)dot(c,400+(k-(n-1)/2f)*12,y,2.4f,k==i?0xff8a949a:0xff23282b);}
+    /** 폰 세로 전용 배치 (Board, owner 12-14): the look dots and the name band are noted here instead of drawn into the car
+     *  picture, whose pieces would cut them; the board draws them once over its pieces (PitRenderer.lookOverlay). Off on the car. */
+    static boolean overlay;static int ovDot=-1,ovDots;static String ovBand;
+    protected void lookDots(Canvas c,int i,int n,float y){if(overlay){ovDot=i;ovDots=n;return;}for(int k=0;k<n;k++)dot(c,400+(k-(n-1)/2f)*12,y,2.4f,k==i?0xff8a949a:0xff23282b);}
     /** True while the layout shows the now-playing track itself, so the track-change bar stays off. */
     boolean showsMusic(){return false;}
     /** True when the layout has its own track controls, so the corner album-art button is not drawn or tappable. */

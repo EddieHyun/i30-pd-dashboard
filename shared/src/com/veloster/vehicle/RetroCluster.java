@@ -43,7 +43,8 @@ final class RetroCluster extends ClusterKit {
         tube.update(RetroFascia.screen(style),entryPhase,v(7),now);
         drawGlass(c);
         // The style name shares the selector recess so it never covers a live warning or dial.
-        if(now<bannerUntil){
+        if(overlay){ovDot=style;ovDots=COUNT;if(now<bannerUntil)ovBand="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";}   // 폰 세로: over the board
+        else if(now<bannerUntil){
             String name="‹  "+t(NAMES[style])+"  "+(style+1)+"/"+COUNT+"  ›";
             float half=width(name,16,Typeface.DEFAULT_BOLD)/2+18;
             round(c,400-half,451,400+half,489,8,0xff090b0d);
