@@ -81,6 +81,7 @@ public final class UiText {
         EN.put("2번 인젝터 회로 이상","Injector 2 circuit malfunction");
         EN.put("2번 점화 코일 회로 이상","Ignition coil 2 circuit");
         EN.put("2번 칸","Cell 2");
+        EN.put("2초 궤적","2 s trail");
         EN.put("3 × 2 보기","3 x 2 grid");
         EN.put("30일","30 days");
         EN.put("30초","30 s");
@@ -248,6 +249,7 @@ public final class UiText {
         EN.put("MODE 버튼 → 계기판 필요","Needs MODE button → dashboard");
         EN.put("MODE로 열 앱 없음","No app to open with MODE");
         EN.put("N 계기판","N Dashboard");
+        EN.put("N 에이펙스","N Apex");
         EN.put("N 퍼포먼스","N performance");
         EN.put("OBD 응답 없음","No OBD answer");
         EN.put("OBD 응답 있음","OBD answering");
@@ -540,6 +542,7 @@ public final class UiText {
         EN.put("그리기 오류","Draw error");
         EN.put("그린","Green");
         EN.put("그린 아크","Green arcs");
+        EN.put("그림","Picture");
         EN.put("근거 부족","Too little seen");
         EN.put("근거 부족 · 일반 주기 적용","Too little seen · normal intervals");
         EN.put("근처 기기","Nearby devices");
@@ -1496,6 +1499,7 @@ public final class UiText {
         EN.put("속도 측정","Speed test");
         EN.put("속도 측정 · 받기","Speed test · receiving");
         EN.put("속도 측정 · 보내기","Speed test · sending");
+        EN.put("속도·RPM · 코너·엔진·타이어 탭","Speed · RPM · corner, engine, tyre tabs");
         EN.put("속도계가 실제보다 %.1f %% 낮게 나옴","The speedometer reads %.1f %% low");
         EN.put("속도계가 실제보다 %.1f %% 높게 나옴","The speedometer reads %.1f %% high");
         EN.put("속도계가 실제와 같음","The speedometer reads true");
@@ -1909,6 +1913,7 @@ public final class UiText {
         EN.put("오버헤드","Overhead");
         EN.put("오실로","Scope");
         EN.put("오실로스코프","Oscilloscope");
+        EN.put("오일","Oil");
         EN.put("오일 온도","Oil temperature");
         EN.put("오전","AM");
         EN.put("오프라인","Offline");
@@ -2713,6 +2718,7 @@ public final class UiText {
         EN.put("켠 페이지 1개 이상 필요","At least one page on");
         EN.put("켬","On");
         EN.put("켬 (☆ 원래 기능 없음)","On (☆ had no function)");
+        EN.put("코너","Corner");
         EN.put("코너 최대 G","Corner max G");
         EN.put("코너 최저 속도","Corner min speed");
         EN.put("코드 없음","No codes");
