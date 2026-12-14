@@ -11,4 +11,6 @@ public class Path {
     public void close(){shape.closePath();}
     public void arcTo(RectF o,float start,float sweep){shape.append(new java.awt.geom.Arc2D.Float(o.left,o.top,o.right-o.left,o.bottom-o.top,-start,-sweep,java.awt.geom.Arc2D.OPEN),true);}
     public void quadTo(float x1,float y1,float x2,float y2){shape.quadTo(x1,y1,x2,y2);}
+    public void cubicTo(float x1,float y1,float x2,float y2,float x3,float y3){shape.curveTo(x1,y1,x2,y2,x3,y3);}
+    public void addPath(Path src){shape.append(src.shape,false);}
 }

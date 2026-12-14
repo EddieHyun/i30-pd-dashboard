@@ -1,0 +1,118 @@
+package com.veloster.vehicle;
+
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+
+/** 한국형 미터기 말 (from upstream 09c83c9c · 44e2cea7 · 63eea749 · 5ce0bce1 · ff4ebca8): five Pro-1 lamp poses as vectors,
+ *  traced by the upstream author from the 중앙산전 Pro-1 GIF (NOTICE). Head and body always lit; legs, hooves and tail
+ *  step every 100~400 ms by speed; unlit lines stay faint under the glass; stopped, the last pose holds. Built once, no
+ *  per-frame allocation: the paths sit in the panel's own 180 x 135 coordinates and are scaled by the caller. */
+final class TaxiHorse {
+    private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private int frame=-1;
+    private long switchedAt;
+
+    TaxiHorse(){pen.setStyle(Paint.Style.STROKE);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);}
+
+    void reset(){frame=-1;}
+
+    /** Step time for a speed: 0 = stopped (hold the last pose). */
+    static int stepMs(float kmh){
+        if(Float.isNaN(kmh)||Float.isInfinite(kmh)||kmh<1f)return 0;
+        return kmh<10?400:kmh<30?300:kmh<80?200:100;
+    }
+
+    /** The pose shown now, -1 = at rest (the last one). */
+    int frame(boolean running,float kmh,long now){
+        int hold=running?stepMs(kmh):0;
+        if(hold==0)frame=-1;
+        else if(frame<0||now<switchedAt){frame=0;switchedAt=now;}
+        else if(now-switchedAt>=hold){frame=(frame+1)%Lamps.POSES.length;switchedAt=now-(now-switchedAt)%hold;}
+        return frame;
+    }
+
+    /** At (x,y) the panel's top left, scale k on the 180 x 135 panel; lit in the meter's LED colour, glass in its off colour. */
+    void draw(Canvas c,boolean running,float kmh,long now,float x,float y,float k,int lit,int glass){
+        int f=frame(running,kmh,now);
+        Path on=Lamps.POSES[f<0?Lamps.POSES.length-1:f];
+        int rgb=lit&0xffffff;
+        c.save();c.translate(x,y);c.scale(k,k);
+        stroke(c,Lamps.GLASS,3.5f,glass);
+        stroke(c,on,8,0x15000000|rgb);
+        stroke(c,on,5,0x36000000|rgb);
+        stroke(c,on,3.5f,lit);
+        c.restore();
+    }
+
+    private void stroke(Canvas c,Path path,float width,int color){pen.setStrokeWidth(width);pen.setColor(color);c.drawPath(path,pen);}
+
+    private static final class Lamps {
+        static final Path GLASS=new Path();
+        static final Path[] POSES={new Path(),new Path(),new Path(),new Path(),new Path()};
+
+        static {
+            Path reach=POSES[0];
+            reach.moveTo(54,70);reach.lineTo(49.5f,74);
+            reach.moveTo(35,84);reach.quadTo(25,95,20,103);
+            reach.moveTo(144,85);reach.lineTo(149,92);reach.lineTo(150,128);
+            reach.moveTo(146,46);reach.quadTo(163,45,168,38);
+            hoof(reach,38.5f,107.5f);
+
+            Path push=POSES[1];
+            push.moveTo(56.5f,82);push.lineTo(51,113);push.lineTo(48,118);
+            push.moveTo(138,74);push.lineTo(150,78);push.lineTo(159,96);
+            hoof(push,66,114);
+
+            Path fold=POSES[2];
+            fold.moveTo(64,82);fold.lineTo(61,96);fold.quadTo(66,105,74,105);
+            fold.moveTo(112,76);fold.lineTo(111,87);fold.lineTo(90,108);
+            hoof(fold,122,121);
+
+            Path tuck=POSES[3];
+            tuck.moveTo(73.5f,82);tuck.lineTo(75,100);tuck.quadTo(86,101,93,96);
+            tuck.moveTo(135,81);tuck.lineTo(138,86);tuck.lineTo(132.5f,109);
+            hoof(tuck,95.5f,119);
+
+            Path land=POSES[4];
+            land.moveTo(48,67);land.lineTo(41,71);land.lineTo(40,96);
+            land.moveTo(123,83);land.lineTo(121,100);land.lineTo(108,128);
+            hoof(land,9,108.5f);
+
+            Path tail=new Path();   // the lower tail lamp, shared by the last three poses
+            tail.moveTo(149,57);tail.quadTo(160,63.5f,169,63);
+            GLASS.addPath(tail);
+            Path body=outline();
+            for(int i=0;i<POSES.length;i++){
+                GLASS.addPath(POSES[i]);
+                if(i>=2)POSES[i].addPath(tail);
+                POSES[i].addPath(body);
+            }
+        }
+
+        private static void hoof(Path p,float x,float y){p.moveTo(x-1.5f,y+1.5f);p.lineTo(x+1.5f,y-1.5f);}
+
+        /** Chest, head, mane, back and belly: lit in every pose. */
+        private static Path outline(){
+            Path p=new Path();
+            p.moveTo(66,64);
+            p.cubicTo(75,73,60,79,59,68);
+            p.cubicTo(56,46,52,33,44,29);
+            p.quadTo(39,32,32,31);
+            p.quadTo(23,38,21,32.5f);
+            p.lineTo(28,22);p.lineTo(33,19.5f);
+            p.lineTo(33,11);p.lineTo(37,17.5f);
+            p.cubicTo(55,12,59,40,69,39);
+            p.cubicTo(83,37,95,48,110,41);
+            p.quadTo(122,35,139,52);
+            p.quadTo(142,62,125,73);
+            p.cubicTo(113,73,117,52,104,65);
+            p.quadTo(91,79,77,71);
+            p.moveTo(30,24);p.lineTo(31,24);
+            p.moveTo(47,17);p.lineTo(59,19);
+            p.moveTo(55,24);p.quadTo(60,26,65,23.5f);
+            p.moveTo(60,30);p.quadTo(65,33,70,29);
+            return p;
+        }
+    }
+}
