@@ -92,6 +92,7 @@ final class Board extends View {
                 int card=cardAt(e.getX(),e.getY());if(card>=0){Board.this.a.cardDialog(Board.this.a.current(),card,cardSig[card],cardLook[card]);return;}   // 게이지 · 그래프: hold a card to change it, as on the dashboard
                 Board.this.a.menu();}
         });
+        gestures.setOnDoubleTapListener(null);   // every tap is a tap: with it a second tap within 300 ms was a double tap, no onSingleTapUp (모습 두 번 탭 while driving, −/+)
     }
     boolean portrait(){return a.portrait;}
     /** ☷ 편집's drag: a page held and moved follows the finger, the others make room as it passes (MainActivity.movePage);
