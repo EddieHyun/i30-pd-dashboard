@@ -23,14 +23,160 @@ final class PageCeremony {
     private int accent;
     private float fade;
 
-    void finish(Canvas c,int screen,float t,int retro){
-        accent=Theme.current().accent;
-        fade=clamp((1-t)*5);
+    /** The incoming face settles (not the header, the tab strip or the navigation band drawn after): 7.5 % smaller (워프 15 %),
+     *  or 26 px to the left (그래프 · 기록 · 택시), back in place by t .46. 드래그 · 카세트 · 레트로 8종 move on their own. Ends in finish(). */
+    void begin(Canvas c,int screen,float t){
         c.save();
         c.clipRect(0,52,800,480);
+        if(screen==DRAG||screen==CASSETTE||screen==RETRO)return;
+        float travel=DashMotion.remaining(t,0,.46f);
+        if(screen==ClusterPicker.GRAPHS||screen==ClusterPicker.TAXI||screen==6)c.translate(-26*travel,0);   // 6: 기록
+        else{float z=1-(screen==21?.15f:.075f)*travel;c.translate(400*(1-z),266*(1-z));c.scale(z,z);}   // 21: 워프
+    }
+
+    /** The lights over the face begin() moved, then the face's own transform undone. */
+    void finish(Canvas c,int screen,float t,int retro,GaugeLayout gauges,OverviewLayout overview,int apex){
+        accent=Theme.current().accent|0xff000000;{int m=Theme.modeAccent();if(m!=0)accent=0xff000000|m;}
+        fade=clamp((1-t)*5);
         // Low ambient light rises as the face seats. Do not blank out the live instruments.
         if(t<.3f&&screen!=DRAG)box(c,0,52,800,480,0xff03080c,.37f*(1-t/.3f));
+        int look=PitRenderer.look(screen);
         switch(screen){
+            // ---- ours (12-14): each screen's own frame, dial rims and glass, in its 800 x 480 coordinates (look 0 where it has
+            // looks; the other looks, whose faces move, get the body's top and bottom edge)
+            case ClusterPicker.OVERVIEW:   // each card's top edge, row by row
+                if(overview!=null)for(int k=0;k<overview.count();k++){int sg=overview.signalAt(k);if(!overview.placed(sg))continue;
+                    float l=overview.left(sg),top=overview.top(sg);rail(c,l+4,l+overview.width(sg)-4,top,delay(t,.035f*k),accent);}
+                break;
+            case ClusterPicker.GAUGES:
+                if(gauges!=null)gauges(c,t,gauges);
+                break;
+            case ClusterPicker.GRAPHS:
+                for(int i=0;i<3;i++){
+                    float top=GraphLayout.top(i),f=delay(t,i*.09f);
+                    scan(c,80,top+12,775,top+92,f,accent);
+                    rail(c,15,785,top+118,f,accent);
+                }
+                break;
+            case ClusterPicker.F1:
+                rails(c,18,782,104,t,accent);
+                for(int side=-1;side<=1;side+=2)trace(c,400+side*108,120,400+side*108,368,delay(t,.12f),accent);
+                glint(c,294,120,506,368,delay(t,.24f));
+                rail(c,18,276,276,delay(t,.3f),accent);rail(c,782,524,276,delay(t,.3f),accent);
+                break;
+            case 4:   // 퍼포먼스
+                rim(c,694,203,76,127,286,t,accent);
+                rails(c,212,588,64,t,accent);
+                scan(c,212,66,588,328,delay(t,.18f),accent);
+                break;
+            case 5:   // 레이스
+                rails(c,12,788,82,t,accent);
+                for(int side=-1;side<=1;side+=2)trace(c,400+side*95,103,400+side*95,327,delay(t,.1f),accent);
+                glint(c,307,103,493,327,delay(t,.22f));
+                break;
+            case 6:   // 기록
+                for(int i=0;i<5;i++){float l=16+i*154.4f;rail(c,l+4,l+142,60,delay(t,i*.048f),accent);rail(c,l+4,l+142,257,delay(t,.2f+i*.048f),accent);}
+                break;
+            case 7:   // 쇼
+                rim(c,400,252,103,140,260,t,accent);
+                rim(c,663,240,97,0,360,delay(t,.16f),accent);
+                scan(c,18,85,250,400,delay(t,.12f),accent);
+                break;
+            case 10:   // 랠리
+                rails(c,12,788,96,t,accent);
+                glint(c,270,103,530,360,delay(t,.2f));
+                break;
+            case ClusterPicker.TAXI:
+                rails(c,20,520,96,t,accent);
+                glint(c,33,140,500,293,delay(t,.15f));
+                break;
+            case 12:   // 80년대
+                rail(c,42,520,132,t,accent);
+                glint(c,83,177,317,302,delay(t,.15f));
+                rails(c,20,780,362,delay(t,.25f),accent);
+                break;
+            case 13:   // HUD
+                rim(c,400,270,173,220,100,t,accent);
+                trace(c,150,432,150,102,t,accent);
+                trace(c,650,432,650,102,t,accent);
+                break;
+            case 14:   // 8비트: the message box
+                rails(c,28,775,415,t,accent);
+                break;
+            case 15:   // 아케이드: the turbo and speed boxes
+                rail(c,13,233,413,t,accent);rail(c,783,647,413,t,accent);
+                break;
+            case 16:   // G 원
+                rim(c,237,262,188,90,360,t,accent);
+                echo(c,237,262,170,t,accent);
+                for(int i=0;i<4;i++)rail(c,488,787,196+40*i,delay(t,.1f+i*.08f),accent);
+                break;
+            case ClusterPicker.NIGHT:
+                fade*=.53f;
+                if(look==2||look==0)rail(c,120,683,423,t,accent);else frame(c,t);
+                break;
+            case 19:   // 엔진 (aircraft gauges)
+                for(int i=0;i<3;i++)rim(c,92+178*i,152,62,180,210,delay(t,i*.08f),accent);
+                rail(c,25,533,252,delay(t,.2f),accent);
+                trace(c,560,60,560,470,delay(t,.15f),accent);
+                break;
+            case 21:   // 워프
+                for(int i=0;i<3;i++)echo(c,400,222,144,delay(t,i*.15f),accent);
+                rim(c,400,222,130,147,246,t,accent);
+                break;
+            case 22:   // 서킷
+                echo(c,242,260,167,t,accent);
+                scan(c,18,62,466,456,t,accent);
+                rail(c,487,780,146,delay(t,.12f),accent);
+                break;
+            case ClusterPicker.MANUAL:   // 람다
+                if(look==0)for(int i=0;i<2;i++){
+                    float x=i==0?172:628;
+                    for(int side=-1;side<=1;side+=2)trace(c,x+126*side,446,x+40*side,108,t,accent);
+                }else frame(c,t);
+                break;
+            case ClusterPicker.ECO:
+                for(int i=0;i<3;i++){float l=i==0?20:i==1?262:550,r=i==0?247:i==1?533:792;rail(c,l+4,r-4,62,delay(t,i*.08f),accent);}
+                scan(c,20,315,780,470,delay(t,.2f),accent);
+                break;
+            case ClusterPicker.TACHO:
+                if(look==0){rim(c,400,258,184,135,270,t,accent);rim(c,400,258,97,135,270,delay(t,.08f),accent);}
+                else frame(c,t);
+                break;
+            case ClusterPicker.ANALOG:
+                if(look==0){rim(c,180,266,150,135,270,t,accent);rim(c,620,266,150,135,270,delay(t,.08f),accent);}
+                else frame(c,t);
+                break;
+            case ClusterPicker.NEON:   // 신스웨이브: under the bar, over the cells
+                rails(c,14,786,92,t,accent);
+                rails(c,14,786,372,delay(t,.15f),accent);
+                break;
+            case ClusterPicker.MAINT:
+                rails(c,12,788,100,t,accent);
+                trace(c,256,105,256,468,delay(t,.15f),accent);
+                break;
+            case ClusterPicker.POWER:
+                rails(c,17,783,90,t,accent);
+                scan(c,20,92,555,455,delay(t,.15f),accent);
+                break;
+            case ClusterPicker.MUSIC:
+                glint(c,17,53,287,332,delay(t,.1f));
+                rails(c,300,780,363,t,accent);
+                break;
+            case ClusterPicker.TRAIN:
+                rim(c,129,202,96,135,270,t,accent);
+                rail(c,262,534,60,delay(t,.1f),accent);
+                scan(c,546,62,792,470,delay(t,.18f),accent);
+                break;
+            case ClusterPicker.APEX:
+                rim(c,207,260,197,135,270,t,accent);
+                if(apex==0)rim(c,526,238,98,135,270,delay(t,.12f),accent);
+                else scan(c,420,124,782,414,delay(t,.1f),accent);
+                rail(c,419,784,116,t,accent);
+                break;
+            case ClusterPicker.CLASSIC:case 9:   // 클래식 (its looks), 레트로
+                frame(c,t);
+                break;
             case DRAG:
                 // A pair of cool streaks runs along the guardrails, never across a signal lens.
                 for(int side=-1;side<=1;side+=2){
@@ -53,6 +199,34 @@ final class PageCeremony {
                 break;
         }
         c.restore();
+    }
+
+    /** The body's top and bottom edge, from the middle out: for faces that change with their look. */
+    private void frame(Canvas c,float t){rails(c,14,786,56,t,accent);rails(c,14,786,476,delay(t,.12f),accent);}
+    private void gauges(Canvas c,float t,GaugeLayout g){
+        float size=g.dense()?124f/190:1;
+        for(int i=0;i<g.count();i++){
+            float x=g.left(i)+g.width()/2,y=g.top(i);
+            float f=delay(t,.02f*i);
+            if(g.style(i)==0)rim(c,x,y+107*size,70*size,140,260,f,accent);
+            else rails(c,g.left(i)+14,g.left(i)+g.width()-14,y+42*size,f,accent);
+        }
+    }
+    private void echo(Canvas c,float x,float y,float radius,float t,int ink){
+        if(t<=0||t>=1)return;
+        float r=radius*(1-(1-t)*(1-t));
+        arc(c,x,y,r,0,360,10,ink,.12f*(1-t));
+        arc(c,x,y,r,0,360,2,ink,.86f*(1-t));
+    }
+    private void rails(Canvas c,float l,float r,float y,float t,int ink){rail(c,(l+r)/2,l,y,t,ink);rail(c,(l+r)/2,r,y,t,ink);}
+    private void scan(Canvas c,float l,float top,float r,float bottom,float t,int ink){
+        if(t<=0||t>=1)return;
+        float x=l+(r-l)*t;
+        box(c,Math.max(l,x-36),top,x,bottom,ink,.06f);
+        box(c,Math.max(l,x-12),top,x,bottom,ink,.13f);
+        line(c,x,top,x,bottom,2,ink,.81f);
+        line(c,x-4,top,x+4,top,3,WHITE,1);
+        line(c,x-4,bottom,x+4,bottom,3,WHITE,1);
     }
 
     private void retro(Canvas c,int style,float t){

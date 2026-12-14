@@ -285,10 +285,14 @@ public final class PitRenderer {
     public void setSymmetric(boolean value){symmetric=value;}
     /** Performance and race are variants of the symmetric page (symmetric must also be set), so every other tab check stays as is. */
     public void setPage(int value){
-        if(value!=page){int s=value+ClusterPicker.F1;if(s==ClusterPicker.DRAG||s==ClusterPicker.CASSETTE||s==ClusterPicker.RETRO8)motion.enter(s);else motion.cancelEntry();}
         page=value;
     }
-    // 진입 연출 (from upstream af19dfe3 · 4236b2ea · f67af01f): 드래그 · 카세트 · 레트로 8종에 들어올 때 한 번, 1.1~1.4초.
+    // 진입 연출 (from upstream af19dfe3 · 4236b2ea · f67af01f PageCeremony; every screen 12-14): once on arriving, 1.1 s (드래그 1.4).
+    /** Starts screen s's entrance (VehicleDash, on arriving from another screen). 내 차 and 네온 드라이브 are views of their own: none. */
+    public void enter(int s){if(ownView(s-ClusterPicker.F1))motion.cancelEntry();else motion.enter(s);}
+    public void cancelEntry(){motion.cancelEntry();}
+    /** An entrance is under way (VehicleDash draws faster meanwhile). */
+    public boolean entering(){return motion.entering(screen(cluster));}
     private final DashMotion motion=new DashMotion();private final PageCeremony ceremony=new PageCeremony();
     /** The 드래그 screen (its start tones: VehicleDash plays the cue it sets). */
     public DragCluster drag(){return (DragCluster)clusterRenderer.kit(ClusterPicker.DRAG-ClusterPicker.CLASSIC);}
@@ -340,7 +344,13 @@ public final class PitRenderer {
         this.cluster=cluster;int still=behind||mediaPage?0:stillPage(media);
         chrome(c,width,height,cluster,!behind&&still==0);   // a still page carries the background in its bitmap
         if(behind)settingsBackdrop(c,width,height,cluster,model,now,media);
-        else{backdropKey=0;if(still!=0)drawStill(c,width,height,still,cluster,model,now,media);else drawPage(c,cluster,model,now,media);}
+        else{backdropKey=0;
+            // 진입 연출: the face settles (scale / slide) and its trim lights once; values are live from the first frame
+            int scr=screen(cluster);boolean in=motion.advance(scr,frameTime);float ph=in?motion.phase():1;
+            ClusterKit ek=in?entryKit(scr):null;if(ek!=null)ek.entryPhase=ph;
+            if(in)ceremony.begin(c,scr,ph);
+            try{if(still!=0)drawStill(c,width,height,still,cluster,model,now,media);else drawPage(c,cluster,model,now,media);}
+            finally{if(in)ceremony.finish(c,scr,ph,RetroCluster.style,gaugeLayout,overviewLayout,ApexCluster.panel);if(ek!=null)ek.entryPhase=1;}}
         if(picker){tbtShown=false;drawPicker(c,screen(cluster));}
         else{   // the track notice, then the navigation's next turn over every page but 게이지 and 그래프 (2026-12-04: in one else-if chain the turn's branch hid the notice everywhere but on 게이지)
             if(graphLayout==null&&!mediaPage && music!=null && music.notice && !showsMusic())drawMedia(c,true);
@@ -410,11 +420,8 @@ public final class PitRenderer {
     private void drawPage(Canvas c,boolean cluster,Telemetry model,long now,boolean media){
         int scr=page+ClusterPicker.F1;
         if(picker){motion.cancelEntry();drag().dismissNotice();}
-        ClusterKit ek=symmetric&&stillLayer!=RaceRenderer.STILL&&graphLayout==null&&gaugeLayout==null&&motion.advance(scr,frameTime)?entryKit(scr):null;
-        if(ek!=null)ek.entryPhase=motion.phase();
         if(symmetric&&scr==ClusterPicker.DRAG)((DragCluster)clusterRenderer.kit(scr-ClusterPicker.CLASSIC)).shift=cue;   // 변속등: the race tab's cue (our shift target)
-        try{drawBody(c,cluster,model,now,media);}
-        finally{if(ek!=null){ceremony.finish(c,scr,ek.entryPhase,RetroCluster.style);ek.entryPhase=1;}}
+        drawBody(c,cluster,model,now,media);
     }
     private void drawBody(Canvas c,boolean cluster,Telemetry model,long now,boolean media){
         if(graphLayout!=null)graphRenderer.draw(c,model,now,graphLayout);

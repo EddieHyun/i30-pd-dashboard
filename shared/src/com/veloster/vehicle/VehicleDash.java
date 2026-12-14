@@ -449,6 +449,9 @@ public final class VehicleDash extends View implements Runnable {
     private void showCluster(){
         applyScreen();FloatPanel.screen=screen;
         if(ownView(screen)&&shownScreen!=screen&&shownScreen>=0&&!ownView(shownScreen))overlayBack=shownScreen;
+        // 진입 연출 (owner 12-14, upstream PageCeremony): once, on arriving from another screen here; not under the list or the
+        // settings, not on the app's return (resume, a shortcut: the same screen, or this view not yet resumed)
+        if(screen!=shownScreen){if(resumed&&getVisibility()==VISIBLE&&!picker)renderer.enter(screen);else renderer.cancelEntry();}
         shownScreen=screen;removeCallbacks(syncLater);post(syncLater);   // not inside onDraw (a drive-mode jump changes the screen there)
         activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("cluster_screen",screen).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).putString("cluster_order",orderCsv(order)).apply();
     }
@@ -1435,7 +1438,8 @@ public final class VehicleDash extends View implements Runnable {
             else if(symmetric&&page>=PitRenderer.PAGE_RACE)delay=pace(50);  // shift blink, upshift pop, live run timers
             else if(!(cluster&&media&&!gauges) && mediaState.snapshot(now).notice)delay=16;
             else delay=pace(100);   // the tab pages: needles and bars
-            if(introStart>0&&now-introStart<1500)delay=Math.min(delay,33);   // smooth the welcome sweep
+            if(introStart>0&&now-introStart<1500)delay=Math.min(delay,33);
+            if(!picker&&renderer.entering())delay=Math.min(delay,pace(33));   // 진입 연출: about a second   // smooth the welcome sweep
             if(header.flinging())delay=16;   // a flicked tab strip coasts
             if(behindHidden()&&carPage.menuShown()){   // 내 차 shows the header strip over its 3D view: its bitmap, repainted only when it changes
                 header.step(SystemClock.uptimeMillis());   // onDraw (which steps it) is not run under 내 차
@@ -1958,7 +1962,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!tap)return true;
             int i=ClusterPicker.hit(x,y),slot=i==ClusterPicker.hit(downX,downY)?i:-1;
             int[] list=ClusterPicker.grid(order,hidden);
-            if(slot>=0&&slot<list.length&&list[slot]>=0){screen=list[slot];showCluster();picker=false;}
+            if(slot>=0&&slot<list.length&&list[slot]>=0){screen=list[slot];picker=false;showCluster();}
             else{picker=false;editing=false;}
             invalidate();return true;
         }

@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1214e] 2026-12-14
+모든 화면 진입 연출 · 테두리 빛 (원작) | Entry effect on every screen, rim light (upstream)
+다른 화면에서 올 때만, 값은 처음부터 실제 값 | Only when coming from another screen, live values
+
 [car test-1214d] 2026-12-14
 N 에이펙스 화면 · 코너·엔진·타이어 탭 (원작) | N Apex screen: corner, engine, tyre tabs (upstream)
 타이어 탭 그림·숫자 보기, 마지막 탭 기억 (원작) | Tyres as picture or numbers, last tab kept (upstream)
