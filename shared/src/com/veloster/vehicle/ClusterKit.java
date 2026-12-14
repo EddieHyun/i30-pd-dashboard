@@ -45,6 +45,10 @@ abstract class ClusterKit {
     protected MediaState.Snapshot music;
     /** The current track's album art (PitRenderer.setArtwork), or null. Shared: one cluster draws at a time. */
     protected static android.graphics.Bitmap artwork;
+    /** The dashboard app's assets (VehicleDash sets them; null on the phone): 카세트 deck art, 레트로 dash plates. */
+    static volatile android.content.res.AssetManager ASSETS;
+    /** 0..1 while the screen's entrance runs (PitRenderer: 드래그 · 카세트 · 레트로 8종, PageCeremony), else 1. */
+    float entryPhase=1;
     /** The header's 12-hour setting (PitRenderer.clock12), set every frame: the night screen's clock follows it (owner 12-12),
      *  the other screens' clocks stay 24-hour by design. */
     static boolean clock12;

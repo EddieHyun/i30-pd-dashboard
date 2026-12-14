@@ -52,6 +52,8 @@ public final class ClusterRenderer {
     /** The trips alone: the phone (RemoteState) counts them from the received values; its 택시 fare is the car's (TAXI.restore).
      *  Until phone 1.11 nothing counted them there: 에코's bottles stayed empty, its fare at 0. */
     public static void trips(Telemetry.Sample[] s,VehicleProfile p,long now){VFD.background(s,now);WARP.background(s,now);ECO.prof=p;ECO.background(s,now);}
+    /** The screen of layout (ClusterPicker index from 클래식), or null. */
+    ClusterKit kit(int layout){return layout>=3&&layout-3<extra.length?extra[layout-3]:null;}
     /** Every extra screen lets go of its kept bitmaps (see ClusterKit.trim). */
     public void trim(){for(ClusterKit k:extra)if(k!=null)k.trim();}
     /** Background thread: see ClusterKit.warm. layout = ClusterPicker index from 클래식. */

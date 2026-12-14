@@ -11,6 +11,23 @@ public final class MediaReceiver extends BroadcastReceiver {
     private static final String MODE_CHANGED="com.hkmc.intent.action.MODE_CHANGED";
     private final MediaState state;
     private Context registered;
+    // 카세트 화면이 보이는 동안 (from upstream 348d43ee): 들어올 때·돌아올 때·소스가 바뀔 때 지금 곡을 다시 묻고, 1.5초 안에 제목이
+    // 안 오면 한 번 더. 재생 중 주기적으로 묻지는 않음.
+    private boolean cassette;
+    private android.os.Handler handler;
+    private final Runnable retry=new Runnable(){public void run(){if(cassette&&registered!=null&&state.titleMissing())ask(registered);}};
+    private void askAgainSoon(){
+        if(!cassette||registered==null)return;
+        if(handler==null)handler=new android.os.Handler(android.os.Looper.getMainLooper());
+        handler.removeCallbacks(retry);handler.postDelayed(retry,1500);
+    }
+    /** VehicleDash: the 카세트 screen came into view (or left it). */
+    public void cassetteVisible(boolean visible){
+        if(cassette==visible)return;
+        cassette=visible;
+        if(handler!=null)handler.removeCallbacks(retry);
+        if(visible&&registered!=null){ask(registered);askAgainSoon();}
+    }
     public MediaReceiver(MediaState state){this.state=state;}
     public void start(Context context){
         if(registered!=null)return;
@@ -23,7 +40,7 @@ public final class MediaReceiver extends BroadcastReceiver {
             // (upstream 51680d7; whether the OEM producers use sticky broadcasts is unverified, for normal ones this is null).
             if(sticky!=null)onReceive(context,sticky);
             for(String action:MediaState.ACTIONS){Intent last=context.registerReceiver(null,new IntentFilter(action));if(last!=null&&last!=sticky)onReceive(context,last);}
-            ask(context);
+            ask(context);askAgainSoon();
             try{
                 Class<?> type=Class.forName("com.hkmc.mode.ModeManager");
                 Object manager=type.getConstructor(Context.class).newInstance(context);
@@ -48,6 +65,7 @@ public final class MediaReceiver extends BroadcastReceiver {
         try{SAVE.execute(new Runnable(){public void run(){if(!c.has(key))c.put(key,img);}});}catch(RuntimeException e){/* shut down */}
     }
     public void stop(){
+        if(handler!=null)handler.removeCallbacks(retry);
         if(registered==null)return;
         try{registered.unregisterReceiver(this);}
         catch(RuntimeException e){android.util.Log.e("VehicleDash","Media receiver detach failed",e);}
@@ -57,7 +75,7 @@ public final class MediaReceiver extends BroadcastReceiver {
         if(intent==null)return;
         if(MODE_CHANGED.equals(intent.getAction())){
             if(intent.hasExtra("com.hkmc.mode.EXTRA_MODE_TYPE")){int m=intent.getIntExtra("com.hkmc.mode.EXTRA_MODE_TYPE",-1);state.mode(m);
-                android.util.Log.i("VehicleDash","Media mode 0x"+Integer.toHexString(m));if(context!=null)ask(context);}
+                android.util.Log.i("VehicleDash","Media mode 0x"+Integer.toHexString(m));if(context!=null){ask(context);askAgainSoon();}}
             return;
         }
         int source=MediaState.source(intent.getAction());if(source<0)return;

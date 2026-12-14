@@ -48,6 +48,14 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 앱 포함 글꼴(`apps/dashboard/assets/fonts/`: Asta Sans·프리텐다드, 나머지는 글꼴 팩 `fontpack/fonts/` → `i30pd-fonts.zip`; 글꼴 데이터는 고치지 않음, 원작과 같은 파일): SIL Open Font License 1.1(전문은 같은 폴더의 `OFL-*.txt`) — Asta Sans, Copyright 2024 The Asta Sans Project Authors([42dot/Asta-Sans](https://github.com/42dot/Asta-Sans) `fonts/ttf/`, 커밋 `69ecccd`); 프리텐다드, Copyright (c) 2021 Kil Hyung-jin, Reserved Font Name Pretendard([orioncactus/pretendard](https://github.com/orioncactus/pretendard), npm 1.3.9); 나눔스퀘어 네오, Copyright 2022 NAVER Corp.([네이버 글꼴 모음](https://hangeul.naver.com/font) 배포 zip); 나눔손글씨 펜·붓, Copyright (c) 2010 NHN Corporation, Reserved Font Name Nanum 외([google/fonts](https://github.com/google/fonts) `ofl/`); 서툰이야기(Poor Story), Copyright (c) YoonDesign Inc.(google/fonts `ofl/poorstory`). 그 밖의 조건(원문은 `LICENSE-*.txt`) — 부산단디고딕·명조·손글씨, Copyright © Busan Metropolitan City([부산시 누리집](https://www.busan.go.kr/bhbusan), 부산시 전용서체 조건: 무료 사용, 판매·배포 대가 청구 금지); 이서윤체, Copyright (c) 2021 Heungkuk Life Insurance Co., Ltd.([산돌구름](https://www.sandollcloud.com/free-font/17229/LeeSeoyun), 무료·상업 사용 가능, 판매·수정 재배포 금지). 이 두 조건은 앱에 함께 넣는 무료 배포를 명시적으로 다루지 않으며, 파일은 이름만 영문으로 바꿨습니다. 권리자가 요청하면 그 글꼴을 빼겠습니다.
 
+## 레트로 계기판
+
+레트로 8종의 대시보드 바탕(`apps/dashboard/assets/retro/`)은 원작(reikop/veloster-n-dashboard)에서 가져왔으며, 원작 NOTICE에 따라 1980년대 자동차 내장재에서 영감을 받아 OpenAI 이미지 생성 도구로 만든 그림입니다. 계기 테두리·표시창·눈금·수치·경고등은 앱이 그립니다.
+
+## 카세트 덱
+
+카세트 몸체·VU 미터 배경·금속 키·재생 표시창(`apps/dashboard/assets/deck/`)은 원작에서 가져왔으며, 원작 NOTICE에 따라 OpenAI 이미지 생성 도구로 만든 그림입니다. 릴·테이프·눈금·바늘·버튼 기호·곡 정보는 앱이 그리고, 앨범 표지는 재생 소스가 주는 그림입니다.
+
 ## 네온 드라이브 · 내 차
 
 네온 드라이브(`apps/neondrive/src/`: `DriveSignals`·`DriveModel`·`NeonRenderer`·`NeonView`·`RoadRenderer`·`PixelFont`·`SolarClock`·`Theme`, `tests/NeonDriveTest.java`, `tests/neondrive-preview/`)와 내 차(`apps/dashboard/src/com/veloster/car3d/`, `tests/Car3DTest.java`, `scripts/car3d_model.py`·`scripts/car3d_backdrops.py`)는 원작 [reikop/veloster-n-dashboard](https://github.com/reikop/veloster-n-dashboard)(`7de6571`, MIT)의 것을 옮겼습니다. i30 PD에서는 원작의 벨로스터 N hscand 해석 대신 계기판의 `Telemetry` 값을 쓰고(`PdSignals`), 네온 드라이브의 차는 원작의 AI 생성 벨로스터 N 그림 대신 아케이드 화면의 i30 N(`ArcadeCarFrames`, 위 "아케이드 화면의 차 그림")으로 그리며, 차 색은 계기판의 차량 색을 따릅니다. 따로 실행하는 네온 드라이브 앱은 넣지 않았습니다.
@@ -74,6 +82,7 @@ This work is based on "hyundai i30 n" (https://sketchfab.com/3d-models/hyundai-i
 
 - 현대자동차 순정 펌웨어, 순정 앱, 그 디컴파일 결과. 문서의 "PD 펌웨어 대조"는 공개된 펌웨어를 받아 확인한 사실(클래스·액티비티 이름 등)만 적은 것입니다.
 - 순정 시스템 앱을 수정·재서명하는 i30 PD용 도구, 펌웨어 업데이트 검증값을 다시 만드는 도구. 루트의 `menu-entry/`는 원작이 배포한 벨로스터 N용 메뉴 연결 도구 그대로이며 i30 PD에서는 확인하지 않았습니다.
+- 원작 드래그 화면의 바탕 그림(`drag/strip.jpg`)과 신호등 그림. 원작 NOTICE에 출처가 없어 넣지 않았고, 신호등은 앱이 직접 그립니다.
 - 서명용 개인키. APK는 원작 배포본과 같은 공개 AOSP platform 테스트 인증서로 서명했습니다. 이 인증서는 배포자 신원을 증명하지 않으니, 릴리스의 SHA-256과 받은 파일을 대조하세요.
 
 ## 상표

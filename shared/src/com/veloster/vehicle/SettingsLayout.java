@@ -41,7 +41,7 @@ public final class SettingsLayout {
      *  beep (ShiftBeep) 끔 → 계기판 → 항상, FX_BEEP_SOUND its sound, FX_BEEP_VOL the beep volume in percent (the downshift
      *  sounds too), FX_DOWN_SCOPE cycles DOWN_SCOPES (the screens with the downshift sounds and the shift beep held while the
      *  clutch is in), FX_DOWN1..+2 the sound for a blip matched one, two or three gears down (끔 or BEEP_SOUNDS). */
-    public static final int FX_BEEP=0,FX_BEEP_SOUND=1,FX_BEEP_VOL=2,FX_DOWN_SCOPE=3,FX_DOWN1=4,FX_CHIME=7,FX_CHIME_SOUND=8,FX_COIN=9,FX_CLICK=10,FX_VOL=11;
+    public static final int FX_BEEP=0,FX_BEEP_SOUND=1,FX_BEEP_VOL=2,FX_DOWN_SCOPE=3,FX_DOWN1=4,FX_CHIME=7,FX_CHIME_SOUND=8,FX_COIN=9,FX_CLICK=10,FX_DRAG=11,FX_VOL=12;   // FX_DRAG: 드래그 출발음 (upstream 7839d225)
     /** 변속 알림음's third step, 항상 (pref float_beep): the beep and the downshift sounds also while only the floating
      *  window is up (CarEngine's tick, VehicleDash.engineTick). Set with the beep on; the row steps 끔 -> 계기판 -> 항상 -> 끔. */
     static volatile boolean floatBeep;
@@ -77,7 +77,7 @@ public final class SettingsLayout {
     public static int row(int cat,int p){if(cat!=SOUND||!ENGINE_SOUND||p<0)return p;return p<SOUND_MAIN.length?SOUND_MAIN[p]:p-SOUND_MAIN.length<SOUND_MORE.length?SOUND_MORE[p-SOUND_MAIN.length]:-1;}
     /** 안내·통화 양보 (SoundYield.OFF, DUCK, STOP) and 속도 따라 키우기 (SoundYield.speedBoost levels 0..3). */
     public static final String[] SOUND_YIELDS={"끔","안내 때 줄이기","안내 때 멈추기"},SOUND_BOOSTS={"끔","약 (+3 dB)","중 (+6 dB)","강 (+9 dB)"};
-    /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click and speed chime; the shift and downshift beeps keep FX_BEEP_VOL. */
+    /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click, drag start tones and speed chime; the shift and downshift beeps keep FX_BEEP_VOL. */
     public static final int FX_VOL_DEFAULT=70,BEEP_VOL_DEFAULT=70;
     public static volatile int fxVol=FX_VOL_DEFAULT;
     /** Rows SOUND_VOLUME..SOUND_LEAD have − and + (screenZone 1 and 2); the rest of the row puts the default back.

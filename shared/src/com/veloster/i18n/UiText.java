@@ -432,6 +432,7 @@ public final class UiText {
         EN.put("경고등 켜진 뒤","Since the lamp came on");
         EN.put("경고등 켜짐","Lamp on");
         EN.put("경고음","Warning beep");
+        EN.put("경과 시간","Elapsed time");
         EN.put("경과 초","seconds");
         EN.put("경기","Gyeonggi");
         EN.put("경남","Gyeongnam");
@@ -901,6 +902,7 @@ public final class UiText {
         EN.put("동승석 쪽 커튼 에어백 회로 전원 단락","Passenger-side curtain airbag circuit short to power");
         EN.put("동승석 쪽 커튼 에어백 회로 접지 단락","Passenger-side curtain airbag circuit short to ground");
         EN.put("동승자","Passenger");
+        EN.put("동전 · 카세트 · 드래그 · 차임","Coin · cassette · drag · chime");
         EN.put("동전 · 카세트 · 차임","Coins · cassette · chime");
         EN.put("동전 소리","Coin sound");
         EN.put("되돌리기","Restore");
@@ -928,6 +930,8 @@ public final class UiText {
         EN.put("뒷문","Rear doors");
         EN.put("드래그","Drag");
         EN.put("드래그 출발 트리","Drag start tree");
+        EN.put("드래그 출발음","Drag start tones");
+        EN.put("드래그 화면 신호등","Drag screen start lights");
         EN.put("등록","Register");
         EN.put("등록 안 됨 · 알림으로 열기","Not registered · opens by notification");
         EN.put("디자인","Design");
@@ -1651,6 +1655,7 @@ public final class UiText {
         EN.put("안드로이드 기본앱","Android utilities");
         EN.put("안드로이드 설정","Android settings");
         EN.put("안전벨트 장력 센서 고장","Seat belt tension sensor failure");
+        EN.put("안전한 곳에서만 측정","Only in a safe place");
         EN.put("안티 엘리어싱","Anti-aliasing");
         EN.put("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀","Anti-aliasing · smoother edges · more battery");
         EN.put("알 수 없음","unknown");
@@ -2341,6 +2346,7 @@ public final class UiText {
         EN.put("주변 기기 검색","Find nearby devices");
         EN.put("주변 기기 검색 · 기기를 페어링 모드로","Scan nearby · put the device in pairing mode");
         EN.put("주변 기기 검색 중","Searching for nearby devices");
+        EN.put("주변 사람 · 차량 먼저 확인","Check for people and cars first");
         EN.put("주소","Address");
         EN.put("주유 · 연료 품질","Refuel · fuel quality");
         EN.put("주유 기록","Refuels");
@@ -2573,6 +2579,7 @@ public final class UiText {
         EN.put("촉매 온도","Catalyst temp");
         EN.put("촉매 효율 저하 (기준 미달)","Catalyst efficiency low (below threshold)");
         EN.put("최고","Best");
+        EN.put("최고  0 → 100 km/h","Best  0 → 100 km/h");
         EN.put("최고 / Peak","Peak");
         EN.put("최고 0→100 km/h 초","Best 0→100 km/h s");
         EN.put("최고 G","Top G");
@@ -2619,6 +2626,7 @@ public final class UiText {
         EN.put("출력·토크 칸 · 게이지 · 그래프","Power·torque cells · gauges · graphs");
         EN.put("출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜","Power · torque cells, gauges, graphs, floating · tap to change");
         EN.put("출발 · %d초","Go · %ds");
+        EN.put("출발 후 12초 기록","First 12 s after the launch");
         EN.put("출발선 위치는 추정","Start / finish line estimated");
         EN.put("출발선 지나면 1랩 시작","Lap 1 starts at the start / finish line");
         EN.put("충남","Chungnam");
@@ -2634,6 +2642,7 @@ public final class UiText {
         EN.put("측정 안 됨 · 구간 짧음","No result · too short");
         EN.put("측정 안 됨 · 휠 스핀","No result · wheel spin");
         EN.put("측정 완료","Run complete");
+        EN.put("측정 전 확인","Before timing");
         EN.put("측정 준비","Arm");
         EN.put("측정 준비를 눌러 시작","Tap Arm to start");
         EN.put("측정 중","timing");
@@ -2988,6 +2997,7 @@ public final class UiText {
         EN.put("화이트","White");
         EN.put("확대","scaled up");
         EN.put("확인","OK");
+        EN.put("확인 · 준비","OK · arm");
         EN.put("확인 불가","Unknown");
         EN.put("확인 실패","Check failed");
         EN.put("확인 안 된 amossu","An amossu this app has not checked");

@@ -484,12 +484,12 @@ public final class VehicleDash extends View implements Runnable {
             soundExhaust=Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0)));EngineSound.fast=p.getBoolean("engine_sound_fast",false);
             EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
             EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
-            SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));loadFloat(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));CassetteCluster.clickSound=p.getBoolean("cassette_click",true);
+            SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));loadFloat(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));CassetteCluster.clickSound=p.getBoolean("cassette_click",true);DragCluster.soundEnabled=p.getBoolean("drag_sound",true);
             for(int k=0;k<soundVals.length;k++)soundVals[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));}
         catch(ClassCastException e){/* Sound off for an incompatible saved value. */}
         applySound();
         fonts(a);
-        if(EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}ShiftBeep.loadCassette(a);
+        if(EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}ShiftBeep.loadCassette(a);ClusterKit.ASSETS=a.getApplicationContext().getAssets();
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);lookLoad(p);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
             EcoCluster.grade=p.getInt("eco_grade",0)==1?1:0;
             for(int g=0;g<3;g++)EcoCluster.prices[g]=Math.max(0,Math.min(EcoCluster.PRICE_MAX,p.getInt("eco_price_"+g,0)));EcoCluster.hintDone=p.getBoolean("eco_hint_done",false);EcoCluster.coinSound=p.getBoolean("eco_coin_sound",false);}
@@ -860,7 +860,7 @@ public final class VehicleDash extends View implements Runnable {
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.resumed=false;d.newsArmed=false;d.pausedAt=SystemClock.elapsedRealtime();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
-        d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaStop();d.artwork.close();
+        d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaReceiver.cassetteVisible(false);mediaStop();d.artwork.close();
         d.syncOverlay();
     }
     /** Close the screen list and anything it opened (language chooser). */
@@ -1405,6 +1405,10 @@ public final class VehicleDash extends View implements Runnable {
         dashHide(tick);
         {int ck=EcoCluster.clink;if(ck!=0){EcoCluster.clink=0;   // a coin reaches the road on the 에코 screen (negative: its bounce)
             if(EcoCluster.coinSound&&EcoCluster.coins&&resumed&&getVisibility()==VISIBLE&&renderer.ecoShown()&&!picker)beep.playCoin(mixPath(this),Math.abs(ck),SettingsLayout.fxVol/100f*EcoCluster.clinkGain);}}
+        {DragCluster dr=renderer.drag();int cue=dr.cue(tick);   // 드래그 신호등 출발음 (upstream 7839d225): one cue per lamp row, dropped if it cannot play now
+            if(cue!=0){boolean audible=resumed&&getVisibility()==VISIBLE&&!picker&&screen==ClusterPicker.DRAG&&SettingsLayout.fxVol>0;
+                if(!audible||beep.playDrag(mixPath(this),cue,SettingsLayout.fxVol/100f))dr.clearCue();}}
+        mediaReceiver.cassetteVisible(resumed&&getVisibility()==VISIBLE&&!picker&&screen==ClusterPicker.CASSETTE);   // 카세트에 들어오면 지금 곡을 다시 물음 (upstream 348d43ee)
         {int ck=CassetteCluster.cue;if(ck!=0){CassetteCluster.cue=0;   // a key of the 카세트 screen: latched, released or tapped
             if(CassetteCluster.clickSound&&resumed&&getVisibility()==VISIBLE&&!picker)beep.playCassette(mixPath(this),ck,SettingsLayout.fxVol/100f);}}
         if(getVisibility()==VISIBLE) {
@@ -1923,6 +1927,8 @@ public final class VehicleDash extends View implements Runnable {
                         SpeedChime.kmh=SpeedChime.step(SpeedChime.kmh,zv);e.putInt("speed_chime_kmh",SpeedChime.kmh);
                         if(SpeedChime.kmh>0)beep.playChime(mixPath(this),SpeedChime.sound,SettingsLayout.fxVol/100f);break;}   // a sample ring
                     if(i==SettingsLayout.FX_CHIME_SOUND){if(SpeedChime.kmh>0)SettingsLayout.spick=SettingsLayout.SPK_CHIME;break;}   // the sheet
+                    if(i==SettingsLayout.FX_DRAG){DragCluster.soundEnabled=!DragCluster.soundEnabled;e.putBoolean("drag_sound",DragCluster.soundEnabled);
+                        if(DragCluster.soundEnabled)beep.playDrag(mixPath(this),DragCluster.AMBER,SettingsLayout.fxVol/100f);break;}   // a sample amber tone
                     if(i!=SettingsLayout.FX_CLICK)break;
                     CassetteCluster.clickSound=!CassetteCluster.clickSound;e.putBoolean("cassette_click",CassetteCluster.clickSound);
                     if(CassetteCluster.clickSound)beep.playCassette(mixPath(this),ShiftBeep.LATCH,SettingsLayout.fxVol/100f);break;   // a sample click
@@ -1967,7 +1973,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!lapHeld)lap.tap(SystemClock.elapsedRealtime());
             invalidate();return true;
         }
-        if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>=PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc==MusicCluster.TOGGLE?0:kc);if(EcoCluster.consumeChanged())saveEco();saveMusic();
+        if(tap&&!blocked&&symmetric&&(PitRenderer.isCluster(page)||page==PitRenderer.PAGE_ECO||page==PitRenderer.PAGE_MANUAL||page>=PitRenderer.PAGE_TACHO)&&y>52&&downY>52&&renderer.clusterTap(x,y)){int kc=CassetteCluster.consumeKeyCmd();if(kc!=0)requestMedia(kc==MusicCluster.TOGGLE?0:kc);if(EcoCluster.consumeChanged())saveEco();if(DragCluster.consumeSoundChanged())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("drag_sound",DragCluster.soundEnabled).apply();saveMusic();
             if(page==PitRenderer.PAGE_MANUAL)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("lambda_down_always",LambdaCluster.downAlways).apply();
             lookSave();   // 넘긴 하위 페이지: kept whatever screen took the tap (owner 12-13)
             if(page==ClusterPicker.page(ClusterPicker.MAINT))maintPending();invalidate();return true;}   // 아날로그: the dial look

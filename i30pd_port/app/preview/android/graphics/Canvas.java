@@ -52,6 +52,8 @@ public class Canvas {
     public void drawCircle(float x,float y,float radius,Paint p){ops++;shape(new Ellipse2D.Float(x-radius,y-radius,radius*2,radius*2),p);}
     public void drawLine(float x,float y,float x2,float y2,Paint p){ops++;apply(p);g.draw(new Line2D.Float(x,y,x2,y2));}
     public void drawLines(float[] pts,int off,int n,Paint p){for(int i=off;i+3<off+n;i+=4)drawLine(pts[i],pts[i+1],pts[i+2],pts[i+3],p);}
+    public void drawPoints(float[] pts,int off,int n,Paint p){for(int i=off;i+1<off+n;i+=2)drawCircle(pts[i],pts[i+1],Math.max(.5f,p.width/2),p);}
+    public void drawBitmapMesh(Bitmap b,int cols,int rows,float[] verts,int vo,int[] colors,int co,Paint p){ops++;}   // preview: the tube picture is left out
     public void drawPath(Path path,Paint p){ops++;shape(path.shape,p);}
     // Android sweeps clockwise from 3 o'clock; Java2D counter-clockwise, hence the negated angles.
     /** Test hook: each drawArc as {width, height, start, sweep, stroke} (FloatCostTest: 4.2 bakes every new arc shape into a texture). */

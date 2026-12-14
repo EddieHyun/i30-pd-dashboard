@@ -284,7 +284,15 @@ public final class PitRenderer {
     public void setGraphLayout(GraphLayout value){graphLayout=value;}
     public void setSymmetric(boolean value){symmetric=value;}
     /** Performance and race are variants of the symmetric page (symmetric must also be set), so every other tab check stays as is. */
-    public void setPage(int value){page=value;}
+    public void setPage(int value){
+        if(value!=page){int s=value+ClusterPicker.F1;if(s==ClusterPicker.DRAG||s==ClusterPicker.CASSETTE||s==ClusterPicker.RETRO8)motion.enter(s);else motion.cancelEntry();}
+        page=value;
+    }
+    // 진입 연출 (from upstream af19dfe3 · 4236b2ea · f67af01f): 드래그 · 카세트 · 레트로 8종에 들어올 때 한 번, 1.1~1.4초.
+    private final DashMotion motion=new DashMotion();private final PageCeremony ceremony=new PageCeremony();
+    /** The 드래그 screen (its start tones: VehicleDash plays the cue it sets). */
+    public DragCluster drag(){return (DragCluster)clusterRenderer.kit(ClusterPicker.DRAG-ClusterPicker.CLASSIC);}
+    private ClusterKit entryKit(int s){return s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.DRAG||s==ClusterPicker.CASSETTE?clusterRenderer.kit(s-ClusterPicker.CLASSIC):null;}
     public void setLap(LapTimer timer){lap=timer;}
     public void setOverviewLayout(OverviewLayout value){if(value!=null)overviewLayout=value;}
     /** 전체 조망 편집 (owner 12-13): each card veiled with its two chips (hide, size), empty places outlined; ovDrag the card
@@ -400,6 +408,15 @@ public final class PitRenderer {
     private void layer(int l){stillLayer=l;raceRenderer.layer=l;clusterRenderer.layer=l;}
     /** The page on show (no header): the body of draw(), and of the settings' still backdrop. */
     private void drawPage(Canvas c,boolean cluster,Telemetry model,long now,boolean media){
+        int scr=page+ClusterPicker.F1;
+        if(picker){motion.cancelEntry();drag().dismissNotice();}
+        ClusterKit ek=symmetric&&stillLayer!=RaceRenderer.STILL&&graphLayout==null&&gaugeLayout==null&&motion.advance(scr,frameTime)?entryKit(scr):null;
+        if(ek!=null)ek.entryPhase=motion.phase();
+        if(symmetric&&scr==ClusterPicker.DRAG)((DragCluster)clusterRenderer.kit(scr-ClusterPicker.CLASSIC)).shift=cue;   // 변속등: the race tab's cue (our shift target)
+        try{drawBody(c,cluster,model,now,media);}
+        finally{if(ek!=null){ceremony.finish(c,scr,ek.entryPhase,RetroCluster.style);ek.entryPhase=1;}}
+    }
+    private void drawBody(Canvas c,boolean cluster,Telemetry model,long now,boolean media){
         if(graphLayout!=null)graphRenderer.draw(c,model,now,graphLayout);
         else if(gaugeLayout!=null)gaugeRenderer.draw(c,model,now,gaugeLayout);
         else if(symmetric&&page==PAGE_PERFORMANCE)performanceRenderer.draw(c,samples,lap,now,profile);
@@ -653,9 +670,10 @@ public final class PitRenderer {
                         name=k==0?"1단 아래 맞춤 소리":k==1?"2단 아래 맞춤 소리":"3단 아래 맞춤 소리";sub="블립이 목표 RPM에 맞을 때";
                         dim=d<0;value=UiText.t(d<0?"끔":SettingsLayout.BEEP_SOUNDS[d])+"  ›";}
                     else if(i==SettingsLayout.FX_CLICK){sel=CassetteCluster.clickSound;name="카세트 찰칵 소리";sub="카세트 화면 건반";value=CassetteCluster.clickSound?"켬":"끔";}
+                    else if(i==SettingsLayout.FX_DRAG){sel=DragCluster.soundEnabled;name="드래그 출발음";sub="드래그 화면 신호등";value=DragCluster.soundEnabled?"켬":"끔";}
                     else if(i==SettingsLayout.FX_COIN){sel=EcoCluster.coinSound;name="에코 동전 소리";sub="에코 화면 동전";value=EcoCluster.coinSound?"켬":"끔";}
                     else if(i==SettingsLayout.FX_CHIME){int k=SpeedChime.kmh;sel=k>0;name="차임 속도";sub="넘는 동안 반복";}   // short: the value and − / + sit at the right
-                    else if(i==SettingsLayout.FX_VOL){name="효과음 음량";sub="동전 · 카세트 · 차임";}
+                    else if(i==SettingsLayout.FX_VOL){name="효과음 음량";sub="동전 · 카세트 · 드래그 · 차임";}
                     else{name="차임 소리";dim=SpeedChime.kmh<=0;value=UiText.t(SpeedChime.NAMES[SpeedChime.sound])+"  ›";}
                     break;
                 case SettingsLayout.LANG:

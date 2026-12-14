@@ -37,7 +37,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/HeaderTabs.java",
                ROOT / "shared/src/com/veloster/vehicle/HeaderClock.java",
                ROOT / "shared/src/com/veloster/vehicle/NumText.java", ROOT / "shared/src/com/veloster/vehicle/RpmText.java",
-               ROOT / "shared/src/com/veloster/vehicle/GraphSpan.java",
+               ROOT / "shared/src/com/veloster/vehicle/GraphSpan.java", ROOT / "shared/src/com/veloster/vehicle/DragTrace.java",
                ROOT / "shared/src/com/veloster/vehicle/ClusterPicker.java",
                ROOT / "shared/src/com/veloster/vehicle/SettingsLayout.java",
                ROOT / "shared/src/com/veloster/vehicle/SparkRetard.java",
@@ -126,7 +126,7 @@ def main():
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,
                         *map(str, sources)], check=True)
         for test in tests:
-            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "OsdSlotsTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "PhoneUpdateTest": "com.i30pd.seconddisplay.", "CarPickTest": "com.i30pd.seconddisplay.", "AutoStartTest": "com.i30pd.seconddisplay.", "BtUpdateTest": "com.i30pd.seconddisplay.", "AlbumArtTest": "com.i30pd.seconddisplay.", "TextDragTest": "com.i30pd.seconddisplay.", "OutletLineTest": "com.veloster.vehicle.", "WxTest": "com.veloster.vehicle.", "WxFetchTest": "com.i30pd.seconddisplay."}.get(test.stem, "") + test.stem   # tests of package-private classes
+            cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "OsdSlotsTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "PhoneUpdateTest": "com.i30pd.seconddisplay.", "CarPickTest": "com.i30pd.seconddisplay.", "AutoStartTest": "com.i30pd.seconddisplay.", "BtUpdateTest": "com.i30pd.seconddisplay.", "AlbumArtTest": "com.i30pd.seconddisplay.", "TextDragTest": "com.i30pd.seconddisplay.", "OutletLineTest": "com.veloster.vehicle.", "WxTest": "com.veloster.vehicle.", "DragTraceTest": "com.veloster.vehicle.", "WxFetchTest": "com.i30pd.seconddisplay."}.get(test.stem, "") + test.stem   # tests of package-private classes
             subprocess.run([str(java), *pinned, "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
     # Renderer tests (tests/render): PitRenderer and every screen it draws, against the preview's Java2D stand-ins and stubs,
     # the way i30pd_port/app/preview/preview.sh builds them (-sourcepath finds the renderers).

@@ -174,7 +174,7 @@
 | `... \| tcu 01A5: <hex> \| tcu 01A6: <hex> \| tcu 01A7: <hex>` (obd 요약 맨 끝) | 5 s status·1분 진단 줄 | 변속기 `22 01A5`·`01A6`·`01A7` 마지막 응답 전체(우리 요청이든 진단기 것이든). DCT 클러치 잔량 식 찾기용(12-10) | 01A7 30 s, 01A5 60 s, 01A6 300 s마다 갱신 |
 | `NAVI out on: {"navi":1,..}` / `NAVI out off` | VehicleDash.naviOut (폰이 출구를 읽을 때) | 폰 HUD로 내비 안내 줄을 보내기 시작·끝(첫 줄 전체: 회전 `t`·거리 `m`·남은 `dk`/`min`·카메라 `lim`/`cam`) | 안내 시작·끝, 카메라 구간 들고 날 때 |
 | `CAM first <제한> km/h camera\|section`, `CAM logcat: ...` | SpeedCamReader | 단속 카메라 첫 줄 수신·logcat 오류 | 단속 구간 지날 때 1번 |
-| `Media asked the stock apps for the track and its art` | MediaReceiver 등록·소스 바뀜 | 순정 앱에 곡·아트 다시 보내기 요청(방송은 sticky 아님) | 시작 때 1번 + 소스 바뀔 때마다 |
+| `Media asked the stock apps for the track and its art` | MediaReceiver 등록·소스 바뀜·카세트 화면 진입 | 순정 앱에 곡·아트 다시 보내기 요청(방송은 sticky 아님) | 시작 때 1번 + 소스 바뀔 때마다 + 카세트 화면에 들어갈 때(곡 이름이 비면 1.5초 뒤 1번 더) |
 | `NEWS seen <본 버전>, newest <맨 위 버전>, updated\|first install: N shown` | 업데이트 내역 판정(차: 정차 때 계기판 처음 열 때, 폰 앱 tag `SecondDisplay`: 시작) | 업데이트 뒤 한 번만 뜨는지 | 프로세스당 1번, 같은 버전 재설치·첫 설치는 0 shown |
 | `Media mode 0x..` | MediaReceiver | 소스 모드 값. 내 음악 값은 펌웨어에서 못 찾음 → 이름 붙은 첫 내 음악 방송 바로 앞의 모르는 값으로 학습 | 내 음악 켰을 때 값 기록 |
 | `Media art from the phone: N B, shown/kept` | VehicleDash engineMain | 폰이 찾아 보낸 앨범 아트(차 아트 캐시 artist+title, 300장·30 MB) | — |

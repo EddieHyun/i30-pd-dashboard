@@ -102,6 +102,8 @@ public final class MediaState {
         if(active>=0&&tracks[active]!=null)announced=active+"\n"+tracks[active].title+"\n"+tracks[active].artist;
         pendingAt=-1;noticeUntil=0;
     }
+    /** A music source is on but its track has no title yet (or the source is not known): MediaReceiver asks once more. */
+    public synchronized boolean titleMissing(){return !modeKnown||active>=0&&active<tracks.length&&(tracks[active]==null||tracks[active].title.isEmpty());}
     public static int source(String action){for(int i=0;i<ACTIONS.length;i++)if(ACTIONS[i].equals(action))return i;return -1;}
     public synchronized void mode(int mode){
         int next=mode==0x31?0:mode==0x36?1:mode==0x34?2:mode==0x73?3:mode==0x74?4:mode==myMode&&myMode>=0?MY_MUSIC:-1;

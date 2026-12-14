@@ -25,6 +25,7 @@ public class Paint {
     public void setTextSize(float s){size=s;}
     public void setTextAlign(Align a){align=a;}
     public Shader setShader(Shader s){shader=s;return s;}
+    public ColorMatrixColorFilter setColorFilter(ColorMatrixColorFilter f){return f;}   // preview: drawn unfiltered
     Font file;
     Typeface face;public Typeface getTypeface(){return face;}public float getTextSize(){return size;}public Align getTextAlign(){return align;}public float getTextScaleX(){return scaleX;}
     public Typeface setTypeface(Typeface t){face=t;bold=t!=null&&t.bold;mono=t!=null&&t.mono;file=t==null?null:t.file;return t;}
