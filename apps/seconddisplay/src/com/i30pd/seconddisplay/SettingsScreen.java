@@ -39,10 +39,10 @@ final class SettingsScreen extends FrameLayout {
         String key(){StringBuilder b=new StringBuilder("chips:").append(name).append(':').append(sel).append(lit?"*":"");for(String n:names)b.append('|').append(n);return b.toString();}
         View view(Sheet look){
             LinearLayout v=new LinearLayout(look.activity());v.setOrientation(LinearLayout.VERTICAL);
-            TextView n=look.label(name,15,lit?Sheet.BLUE:Sheet.MUTED,true);n.setPadding(look.px(2),look.px(8),0,look.px(6));v.addView(n);
+            if(name.length()>0){TextView n=look.label(name,15,lit?Sheet.BLUE:Sheet.MUTED,true);n.setPadding(look.px(2),look.px(8),0,look.px(6));v.addView(n);}   // "": the heading over it names it
             LinearLayout r=new LinearLayout(look.activity());r.setOrientation(LinearLayout.HORIZONTAL);r.setBaselineAligned(false);   // a folded name must not push its chip down
-            for(int i=0;i<names.length;i++){final int k=i;boolean on=i==sel;TextView c=look.label(names[i],names.length>3?13:14,on?Sheet.BLUE:Sheet.WHITE,true);c.setGravity(Gravity.CENTER);c.setMaxLines(2);   // a long name folds (English 배기: "Resonator delete" was cut)
-                c.setBackgroundDrawable(Sheet.press(look.new Box(col(on?Sheet.PANEL_ON:Sheet.PANEL),on?col(Sheet.BLUE):0,false,false),look.new Box(col(Sheet.PANEL_ON),col(Sheet.BLUE),false,false)));
+            for(int i=0;i<names.length;i++){final int k=i;boolean on=i==sel;TextView c=look.label(names[i],names.length>3?13:14,on?Sheet.DARK_INK:Sheet.WHITE,true);c.setGravity(Gravity.CENTER);c.setMaxLines(2);   // a long name folds (English 배기: "Resonator delete" was cut)
+                c.setBackgroundDrawable(Sheet.press(look.new Box(col(on?Sheet.BLUE:Sheet.PANEL),on?col(Sheet.BLUE):0,false,false),look.new Box(col(Sheet.PANEL_ON),col(Sheet.BLUE),false,false)));   // the chosen one filled with the accent, dark ink (owner 12-14: its grey ink read as off)
                 if(!on)c.setOnClickListener(new OnClickListener(){public void onClick(View x){pick.picked(k);}});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,look.px(44),1);if(i>0)lp.leftMargin=look.px(6);r.addView(c,lp);}
             v.addView(r);LinearLayout.LayoutParams vl=new LinearLayout.LayoutParams(-1,-2);vl.bottomMargin=look.px(6);v.setLayoutParams(vl);return v;
@@ -162,9 +162,9 @@ final class SettingsScreen extends FrameLayout {
         LinearLayout w=new LinearLayout(a);w.setOrientation(LinearLayout.VERTICAL);w.addView(v,new LinearLayout.LayoutParams(-1,0,1));
         bar=new ApplyBar(a,bs);w.addView(bar,new LinearLayout.LayoutParams(-1,-2));syncChip();return w;
     }
-    /** The header's word: the bar's state (변경됨 N, 정차 시 적용, 차와 같음, 연결 없음). */
-    private void syncChip(){if(chip==null)return;ApplyState st=a.barSrc(group).state();
-        chip.setText(com.veloster.vehicle.PhoneText.tr(ApplyBar.chip(st)));int c=ApplyBar.chipColor(st);chip.setTextColor(col(c));
+    /** The header's word: the bar's state (변경됨 N, 정차 시 적용, 차와 같음; none without the car). */
+    private void syncChip(){if(chip==null)return;ApplyState st=a.barSrc(group).state();String w=ApplyBar.chip(st);chip.setVisibility(w.length()>0?VISIBLE:GONE);
+        chip.setText(com.veloster.vehicle.PhoneText.tr(w));int c=ApplyBar.chipColor(st);chip.setTextColor(col(c));
         chip.setBackgroundDrawable(look.new Box(0,col(Sheet.LINE),false,false));}
     private View pane0(){
         if(group==FLOAT){if(floatPane==null)floatPane=new FloatPane(a,a.floatSet);View v=floatPane.build(land);pane=floatPane.scroll();rows=null;   // 플로팅: the window over its controls

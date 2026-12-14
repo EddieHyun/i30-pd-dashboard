@@ -260,6 +260,10 @@ public final class TabsPreview {
         int[] targets={ClusterPicker.GAUGES,-1,ClusterPicker.F1+2};   // ECO · NORMAL · SPORT (12-14): ECO to the gauges, SPORT to the race page
         rec.appVersion="test-1209-89586dca";   // 언어 · 단위 → 앱 버전 · 업데이트 내역, 진단 → the status row
         for(int k=0;k<cats.length;k++){rec.setSettings(k,"auto",-1,targets);save(out,"9_settings_"+cats[k],rec,model,now,false,false);}
+        {   // 화면 list once every row's preview is made (one a frame on the car, VehicleDash asks frames while previewsPending)
+            rec.setSettings(SettingsLayout.SCREENS,"auto",-1,targets);BufferedImage scrap=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+            for(int n=0;n<200&&rec.previewsPending();n++)rec.draw(new android.graphics.Canvas(scrap.createGraphics()),800,480,false,model,now,0,false,null);
+            save(out,"9_settings_screens_thumbs",rec,model,now,false,false);rec.setOrder(null,SettingsLayout.maxScreenScroll()/2);save(out,"9_settings_screens_thumbs_mid",rec,model,now,false,false);rec.setOrder(null,0);}
         {   // 화면 옵션 (owner 12-14): the 상단 바 and 기타 groups below, 모드 화면 on; the 화면 list's 되돌리기 after a 사용 chip
             rec.setModeOptions(true,true);rec.setSettings(SettingsLayout.MODE,"auto",-1,targets);save(out,"9_settings_mode_on",rec,model,now,false,false);
             rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.MODE));save(out,"9_settings_mode_end",rec,model,now,false,false);rec.setOrder(null,0);rec.setModeOptions(true,false);
@@ -292,6 +296,7 @@ public final class TabsPreview {
         SettingsLayout.spick=SettingsLayout.SPK_DOWN1;save(out,"9_settings_sheet_down",rec,model,now,false,false);
         SettingsLayout.spick=SettingsLayout.SPK_ENGINE;rec.setSettings(SettingsLayout.SOUND,"auto",-1,targets);save(out,"9_settings_sheet_engine",rec,model,now,false,false);
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_sheet_engine_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");SettingsLayout.spick=-1;
+        SettingsLayout.spick=SettingsLayout.SPK_EXHAUST;save(out,"9_settings_sheet_exhaust",rec,model,now,false,false);SettingsLayout.spick=-1;   // 배기: a sheet like 엔진 (12-14)
         SettingsLayout.soundAdv=true;rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.SOUND));save(out,"9_settings_sound_adv",rec,model,now,false,false);rec.setOrder(null,0);SettingsLayout.soundAdv=false;   // 고급 open, scrolled to its end
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_dev_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.devOpen=false;
         PlatePixels.wide="12가 3456";PlatePixels.narrow="I30N";   // 차량 색 with both plates set by the owner

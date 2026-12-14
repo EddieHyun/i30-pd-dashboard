@@ -137,8 +137,8 @@ public final class SettingsLayoutTest {
         check(SettingsLayout.dropRow(SettingsLayout.TOP+1,0)==0&&SettingsLayout.dropRow(SettingsLayout.TOP-50,0)==0&&SettingsLayout.dropRow(SettingsLayout.BOTTOM+50,SettingsLayout.maxScreenScroll())==ClusterPicker.LISTED+1
             &&SettingsLayout.dropRow(SettingsLayout.TOP+SettingsLayout.SCREEN_ROW_H*1.5f,0)==1,"drop rows clamp to the list");
         check(SettingsLayout.screenRow(SettingsLayout.BOTTOM-1,SettingsLayout.maxScreenScroll())==ClusterPicker.LISTED+1,"the list has two rows more than screens: the favourites line and the 미사용 line");
-        check(SettingsLayout.screenZone(SettingsLayout.topBtnL()+5)==3&&SettingsLayout.screenZone(SettingsLayout.upBtnL()+5)==1&&SettingsLayout.screenZone(SettingsLayout.downBtnL()+5)==2&&SettingsLayout.screenZone(SettingsLayout.topBtnL()-5)==4&&SettingsLayout.screenZone(SettingsLayout.useL()-20)==0
-            &&SettingsLayout.topBtnL()+SettingsLayout.SBTN_W<=SettingsLayout.upBtnL(),"맨 위로, ▲, ▼ side by side; the 사용 chip left of them, the rest of the row nothing (12-14)");
+        check(SettingsLayout.screenZone(SettingsLayout.upBtnL()+5)==1&&SettingsLayout.screenZone(SettingsLayout.downBtnL()+5)==2&&SettingsLayout.screenZone(SettingsLayout.upBtnL()-5)==4&&SettingsLayout.screenZone(SettingsLayout.useL()-20)==0
+            &&SettingsLayout.useL()+SettingsLayout.USE_W<=SettingsLayout.upBtnL(),"▲, ▼ side by side; the 사용 chip left of them, no 맨 위로 (12-14 owner: the grip drags), the rest of the row nothing");
         check(SettingsLayout.autoScroll(SettingsLayout.TOP+5)<0&&SettingsLayout.autoScroll(SettingsLayout.BOTTOM-5)>0&&SettingsLayout.autoScroll(260)==0,"auto-scroll near the edges only");
         check(SettingsLayout.scrolls(SettingsLayout.SCREENS)&&SettingsLayout.scrolls(SettingsLayout.SOUND)&&SettingsLayout.scrolls(SettingsLayout.FX)&&!SettingsLayout.scrolls(SettingsLayout.RPM)&&!SettingsLayout.scrolls(SettingsLayout.THEME),"the panes that scroll");
         // 플로팅: size / transparency bars snap to their stops

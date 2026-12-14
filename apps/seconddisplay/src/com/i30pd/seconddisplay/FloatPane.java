@@ -289,8 +289,9 @@ final class FloatPane {
         @Override protected void onMeasure(int ws,int hs){int w=View.MeasureSpec.getSize(ws),n=names().length,c=cols(w),rows=(n+c-1)/c;
             setMeasuredDimension(w,Math.round(rows*44*dp+(rows-1)*6*dp+8*dp));}
         @Override protected void onDraw(Canvas g){String[] ns=names();int c=cols(getWidth()),v=value();boolean dim=dim();float cw=(getWidth()-(c-1)*6*dp)/c;
-            for(int i=0;i<ns.length;i++){float l=(i%c)*(cw+6*dp),t=(i/c)*50*dp;box(g,l,t,l+cw,t+44*dp,i==v,dim);
-                text(g,tr(ns[i]),l+cw/2,t+28*dp,14,dim?0xff4a565c:i==v?Sheet.BLUE:Sheet.WHITE,true,Paint.Align.CENTER,cw-12*dp);}}
+            for(int i=0;i<ns.length;i++){float l=(i%c)*(cw+6*dp),t=(i/c)*50*dp;boolean lit=i==v&&!dim;box(g,l,t,l+cw,t+44*dp,i==v,dim);
+                if(lit){p.setStyle(Paint.Style.FILL);p.setColor(col(Sheet.BLUE));g.drawRect(l,t,l+cw,t+44*dp,p);}   // the chosen one filled, as 설정's chips (owner 12-14)
+                text(g,tr(ns[i]),l+cw/2,t+28*dp,14,dim?0xff4a565c:lit?Sheet.DARK_INK:Sheet.WHITE,true,Paint.Align.CENTER,cw-12*dp);}}
         @Override public boolean onTouchEvent(MotionEvent e){
             if(e.getActionMasked()==MotionEvent.ACTION_UP){int c=cols(getWidth());float cw=(getWidth()-(c-1)*6*dp)/c;
                 int i=(int)(e.getY()/(50*dp))*c+(int)(e.getX()/(cw+6*dp));if(i>=0&&i<names().length&&i!=value())pick(i);}

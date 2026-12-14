@@ -637,7 +637,7 @@ public final class UiText {
         EN.put("깨진 조각","Broken part");
         EN.put("꺼져 있음","Off");
         EN.put("꺼짐","Off");
-        EN.put("꺼짐 · 고르면 모드 화면 켬","Off · picking turns mode screen on");
+        EN.put("꺼짐 · 아래 화면 고르면 켬","Off · picking a screen below turns it on");
         EN.put("꺼짐 · 켤 때 이 모양","Off · this shape when on");
         EN.put("끄기","Disable");
         EN.put("끊김","Disconnected");

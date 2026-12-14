@@ -1822,7 +1822,7 @@ public final class VehicleDash extends View implements Runnable {
             if(HeaderTabs.home(x,y)&&HeaderTabs.home(downX,downY)){closeSettingsNow();return true;}   // 돌아가기 = 완료 here
             int k=SettingsLayout.cat(x,y);
             if(floatEdit<0&&k>=0&&k==SettingsLayout.cat(downX,downY)){pickSlot=-1;renderer.devOpen=false;SettingsLayout.spick=-1;if(k==SettingsLayout.DONE)closeSettingsNow();else{settingsCat=k;settingsScroll=0;if(k==SettingsLayout.NAVI)naviRefresh(true);}invalidate();return true;}
-            if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){   // the 화면 list: 맨 위로 and ▲▼ reorder (across both lines too), a tap elsewhere moves the row across the 미사용 line
+            if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){   // the 화면 list: ▲▼ reorder (across both lines too), a tap elsewhere moves the row across the 미사용 line
                 int p=SettingsLayout.screenRow(y,settingsScroll);
                 if(renderer.undoUntil>SystemClock.elapsedRealtime()&&SettingsLayout.onUndo(x,y)&&SettingsLayout.onUndo(downX,downY)){   // 되돌리기: the list as it was
                     order=undoOrder;hidden=undoHidden;fav=undoFav;renderer.undoUntil=0;
@@ -1834,8 +1834,7 @@ public final class VehicleDash extends View implements Runnable {
                     if(sc==ClusterPicker.OFF){}   // the 미사용 line: nothing to press
                     else if(z==1)r=ClusterPicker.moveRow(order,hidden,fav,p,p-1);
                     else if(z==2)r=ClusterPicker.moveRow(order,hidden,fav,p,p+1);
-                    else if(sc==ClusterPicker.LINE){}   // the favourites line has no 사용/미사용 and no 맨 위로
-                    else if(z==3)r=ClusterPicker.moveRow(order,hidden,fav,p,0);
+                    else if(sc==ClusterPicker.LINE){}   // the favourites line has no 사용/미사용
                     else if(z==4&&SettingsLayout.screenZone(downX)==4){   // the 사용 chip (owner 12-14): 사용 -> under the 미사용 line, 미사용 -> the end of the screens in use; 3 s to undo
                         undoOrder=order.clone();undoHidden=hidden;undoFav=fav;r=ClusterPicker.moveRow(order,hidden,fav,p,offAt);
                         renderer.undoText=UiText.t(ClusterPicker.NAMES[sc])+" "+UiText.t((hidden&(1L<<sc))!=0?"사용":"미사용");renderer.undoUntil=SystemClock.elapsedRealtime()+SettingsLayout.UNDO_MS;
@@ -1865,6 +1864,7 @@ public final class VehicleDash extends View implements Runnable {
                 else if(t==SettingsLayout.SPK_BEEP){beepSound=i;e.putInt("shift_beep_sound",beepSound);beep.play(mixPath(this),beepSound,beepVol/100f);}
                 else if(t==SettingsLayout.SPK_CHIME){SpeedChime.sound=i;e.putInt("speed_chime_sound",i);beep.playChime(mixPath(this),i,SettingsLayout.fxVol/100f);}
                 else if(t==SettingsLayout.SPK_ENGINE){soundEngine=i;applySound();e.putInt("engine_sound_engine",soundEngine);sound.play(soundWanted()?soundRoute:-1);}
+                else if(t==SettingsLayout.SPK_EXHAUST){soundExhaust=Math.min(i,EngineSynth.exhausts()-1);applySound();e.putInt("engine_sound_exhaust",soundExhaust);sound.play(soundWanted()?soundRoute:-1);}
                 else{int dk=t-SettingsLayout.SPK_DOWN1;downSounds[dk]=i-1;e.putInt("downshift_sound_"+(dk+1),downSounds[dk]);   // 0 is 끔
                     if(downSounds[dk]>=0)beep.play(mixPath(this),downSounds[dk],beepVol/100f);}
             }
@@ -1940,7 +1940,7 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.SOUND_YIELD){EngineSound.yieldMode=(EngineSound.yieldMode+1)%SettingsLayout.SOUND_YIELDS.length;e.putInt("engine_sound_yield",EngineSound.yieldMode);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_BOOST){EngineSound.boostLevel=(EngineSound.boostLevel+1)%SettingsLayout.SOUND_BOOSTS.length;e.putInt("engine_sound_boost",EngineSound.boostLevel);}
                     else if(i==SettingsLayout.SOUND_ENGINE){SettingsLayout.spick=SettingsLayout.SPK_ENGINE;break;}   // the sheet
-                    else if(i==SettingsLayout.SOUND_EXHAUST)soundExhaust=(soundExhaust+1)%EngineSynth.exhausts();
+                    else if(i==SettingsLayout.SOUND_EXHAUST){SettingsLayout.spick=SettingsLayout.SPK_EXHAUST;break;}   // the sheet, like 엔진
                     else if(i==SettingsLayout.SOUND_REV){RevPreview.held=false;invalidate();break;}   // held from ACTION_DOWN; the tap's end lets go
                     else{int z=SettingsLayout.stepZone(x);if(z<0||z!=SettingsLayout.stepZone(downX))break;   // − / +; the label is the default
                         int sv=i-SettingsLayout.SOUND_VOLUME;soundVals[sv]=SettingsLayout.soundStep(i,soundVals[sv],z);e.putInt(SOUND_KEYS[sv],soundVals[sv]);}

@@ -29,9 +29,9 @@ final class ApplyBar extends LinearLayout {
     @Override protected void dispatchDraw(android.graphics.Canvas c){super.dispatchDraw(c);   // the line over it
         android.graphics.Paint p=new android.graphics.Paint();p.setColor(Sheet.col(Sheet.LINE));c.drawRect(0,0,getWidth(),Math.max(1,look.px(1)),p);}
 
-    /** The header's word for s (and its colour). */
+    /** The header's word for s (and its colour); "" without the car: the bar's button already says 차 연결 없음 (owner 12-14). */
     static String chip(ApplyState s){
-        if(!s.link)return "연결 없음";
+        if(!s.link)return "";
         switch(s.state){case ApplyState.CHANGED:return "변경됨 "+s.n;case ApplyState.SENDING:return s.step==2?"정차 시 적용":"전송 중";default:return "차와 같음";}}
     static int chipColor(ApplyState s){if(!s.link)return Sheet.MUTED;return s.state==ApplyState.CHANGED||s.state==ApplyState.SENDING?AMBER:GREEN;}
 

@@ -29,10 +29,10 @@ public final class SettingsLayout {
     /** Not a category: the sound grid sheet (12-10) over 알림음 / 엔진 사운드, for spick's list; its last tile is 완료. */
     public static final int SPICK=DEV+1;
     /** The list the sheet shows (-1 none): 알림음 종류, 1·2·3단 아래 맞춤 소리 (끔 first), 차임 소리, 엔진. Set by VehicleDash. */
-    public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_ENGINE=5;
+    public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_ENGINE=5,SPK_EXHAUST=6;
     public static volatile int spick=-1;
     /** Sounds in list t, without 완료. */
-    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_ENGINE?SOUND_ENGINES.length:0;}
+    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_ENGINE?SOUND_ENGINES.length:t==SPK_EXHAUST?SOUND_EXHAUSTS.length:0;}
     /** RPM pane rows (the numbers, 12-10): 변속 목표 and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
      *  (ColdRpm) on / off and its limit with − and +, then (POWER_ON) 레이스 파워 밴드 and RPM 바 토크 음영 from 주행 모드. */
     public static final int RPM_SHIFT=0,RPM_RED=1,RPM_COLD=2,RPM_COLD_RPM=3,RPM_POWER=SettingsLayout.POWER_ON?4:-1,RPM_BARS=SettingsLayout.POWER_ON?5:-1;
@@ -133,7 +133,7 @@ public final class SettingsLayout {
     public static final int PAINT_SKY=CarPaint.IDS.length,PAINT_WIDE_PLATE=PAINT_SKY+1,PAINT_NARROW_PLATE=PAINT_SKY+2;
     public static final int[] PAINT_ORDER={1,10,4,3, 0,9,7,5, 2,8,11,6, 13,12};
     /** Display names for Theme.IDS, in that order. */
-    public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","네이비","람보","그린","세이지","에메랄드","틸","네온","아이스","그라파이트","BMW","나이트","퍼플","마젠타","로즈","모노"};
+    public static final String[] THEME_NAMES={"N","레드","와인","코퍼","앰버","샴페인","람보","그린","세이지","에메랄드","틸","네온","아이스","그라파이트","BMW","나이트","네이비","퍼플","마젠타","로즈","모노"};
     /** Language choices (LanguageSettings ids) and their names. */
     public static final String[] LANGS={"auto","ko","en"},LANG_NAMES={"시스템","한국어","English"};
     /** 언어 · 단위: after the languages, how numbers are shown (moved from 진단; the saved keys are the same). */
@@ -167,7 +167,7 @@ public final class SettingsLayout {
             case MODE:return MODE_ORDER.length;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
-    public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE?3:4):cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
+    public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE||spick==SPK_EXHAUST?3:4):cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
     private static float paneTop(int cat){return cat==PICK||cat==SPICK?TOP+TITLE_H:cat==THEME?TOP+THEME_BAR_H:TOP;}
     /** 테마 pane: the 주행 모드 따라가기 row above the tiles (owner 12-11): its switch, then ECO · NORMAL · SPORT (segL, 3 cells). */
     public static final float THEME_BAR_H=46;
@@ -219,7 +219,6 @@ public final class SettingsLayout {
     /** Scroll step per tick while a row is held near the top or bottom edge (40 px), else 0. */
     public static float autoScroll(float y){return y<TOP+40?-8:y>BOTTOM-40?8:0;}
     public static float maxScreenScroll(){return Math.max(0,(ClusterPicker.LISTED+2)*SCREEN_ROW_H-(BOTTOM-TOP));}
-    public static float topBtnL(){return upBtnL()-SBTN_W-8;}   // 맨 위로
     public static float upBtnL(){return PANE_R-2*SBTN_W-14;}
     public static float downBtnL(){return PANE_R-SBTN_W-6;}
     /** Display position of the screen row under y given the scroll, or -1. */
@@ -245,18 +244,18 @@ public final class SettingsLayout {
         if(x>=mid&&x<=PANE_R)return 2;
         return x>=defL()-4&&x<=defL()+DEF_W+4?0:-1;   // the name and the value do nothing
     }
-    /** For an x inside a screen row: 1 = move up, 2 = move down, 3 = 맨 위로, 4 = the 사용 / 미사용 chip, 0 = the row body
+    /** For an x inside a screen row: 1 = move up, 2 = move down, 4 = the 사용 / 미사용 chip, 0 = the row body (맨 위로 gone
+     *  12-14 owner: the grip drags a row anywhere)
      *  (nothing since 12-14 owner: a scroll that stopped on a row sent a favourite under the 미사용 line). */
     public static int screenZone(float x){
         if(x>=upBtnL()&&x<upBtnL()+SBTN_W)return 1;
         if(x>=downBtnL()&&x<downBtnL()+SBTN_W)return 2;
-        if(x>=topBtnL()&&x<topBtnL()+SBTN_W)return 3;
-        if(x>=useL()-6&&x<topBtnL()-2)return 4;
+        if(x>=useL()-6&&x<upBtnL()-2)return 4;
         return 0;
     }
-    /** The 사용 / 미사용 chip left of 맨 위로, SBTN_W tall. */
+    /** The 사용 / 미사용 chip left of ▲, SBTN_W tall. */
     public static final float USE_W=84;
-    public static float useL(){return topBtnL()-USE_W-10;}
+    public static float useL(){return upBtnL()-USE_W-10;}
     /** 되돌리기 after a 사용 / 미사용 change (3 s, owner 12-14): a bar over the list's foot. */
     public static final float[] UNDO_BOX={PANE_L+110,BOTTOM-56,PANE_R-110,BOTTOM-8};
     public static final long UNDO_MS=3000;

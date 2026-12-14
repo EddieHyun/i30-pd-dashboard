@@ -8,7 +8,7 @@ import java.util.Arrays;
  * remap table. Semantic green / amber (ok / caution) are never remapped. No Android imports: host-tested.
  */
 public final class Theme {
-    public static final String[] IDS={"n","red","wine","copper","amber","champagne","navy","lambo","green","sage","emerald","teal","neon","ice","graphite","bmw","night","purple","magenta","rose","mono"};   // the settings list order: N, then by the swatch's hue (navy's swatch is its gold accent), mono last
+    public static final String[] IDS={"n","red","wine","copper","amber","champagne","lambo","green","sage","emerald","teal","neon","ice","graphite","bmw","night","navy","purple","magenta","rose","mono"};   // the settings list order: N, then by the swatch's hue, mono last
     public static final int SHAPE_CUT=0,SHAPE_HEX=1,SHAPE_ROUND=2;
 
     // N palette literals grouped by role (RGB only; alpha is kept from the caller).
@@ -30,13 +30,15 @@ public final class Theme {
     public final int shape,digitWeight;
     public final boolean mStripe,dangerRing;
     public final int danger,accent,onAccent;
+    /** The settings list's swatch: the accent, but navy's is its navy (its gold accent read as 샴페인's beige, owner 12-14). */
+    public final int swatch;
     private final int[] keys,values;   // sorted N RGB -> theme RGB
 
     private Theme(String id,String label,int shape,int digitWeight,boolean mStripe,boolean dangerRing,int danger,int onAccent,int[] roles){
         this.id=id;this.label=label;this.shape=shape;this.digitWeight=digitWeight;this.mStripe=mStripe;this.dangerRing=dangerRing;
         this.danger=danger;this.onAccent=onAccent;
-        if(roles==null){keys=values=null;accent=0xffa4d9ef;return;}
-        accent=0xff000000|roles[ACCENT];
+        if(roles==null){keys=values=null;accent=swatch=0xffa4d9ef;return;}
+        accent=0xff000000|roles[ACCENT];swatch="navy".equals(id)?NAVY_SWATCH:accent;
         int n=0;for(int[] r:N_ROLES)n+=r.length;
         long[] pairs=new long[n];int k=0;
         for(int role=0;role<N_ROLES.length;role++)for(int rgb:N_ROLES[role])pairs[k++]=((long)rgb<<32)|(roles[role]&0xffffffffL);
@@ -45,6 +47,7 @@ public final class Theme {
         for(int i=0;i<n;i++){keys[i]=(int)(pairs[i]>>>32);values[i]=(int)pairs[i];}
     }
 
+    private static final int NAVY_SWATCH=0xff2f5596;   // its panels' navy, bright enough to read on the black list
     private static final Theme[] ALL={
         new Theme("n","N",SHAPE_CUT,1,false,false,0xffff4059,0xff000000,null),
         //                                                                   BG       HEADER   PANEL    LINE     TRACK    TEXT     MUTED    ACCENT   ACC_DIM  RED

@@ -28,7 +28,7 @@ final class ThemePick {
         fill[0]=new Runnable(){public void run(){list.removeAllViews();
             for(int i=0;i<ids.length;i++){final int k=i;
                 LinearLayout r=(LinearLayout)s.row((i==at[0]?"▶ ":"")+CarScreen.themeName(ids[i])+(ids[i].equals(now)?" — 지금":""),new View.OnClickListener(){public void onClick(View v){at[0]=k;fill[0].run();}},i==0);
-                View sw=new View(r.getContext());sw.setBackgroundColor(Theme.of(ids[i]).accent);   // the car list's swatch
+                View sw=new View(r.getContext());sw.setBackgroundColor(Theme.of(ids[i]).swatch);   // the car list's swatch
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(s.px(16),s.px(16));lp.rightMargin=s.px(12);r.addView(sw,0,lp);
                 list.addView(r);}
             pv.setContentDescription(com.veloster.vehicle.PhoneText.tr("미리보기")+": "+com.veloster.vehicle.PhoneText.tr(CarScreen.themeName(ids[at[0]])));pv.invalidate();}};

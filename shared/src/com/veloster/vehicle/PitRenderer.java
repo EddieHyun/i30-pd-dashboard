@@ -627,12 +627,12 @@ public final class PitRenderer {
             String name,sub=null,value=null;boolean sel=false,dim=false,danger=false,info=false,noSw=false;int swatch=0,swatchBg=0xff000000,sw=-1,segSel=0;String[] seg=null;   // sw: a switch (0 끔, 1 켬); seg: short choices side by side   // danger: a wipe (red name); info: not a button (the 진단 status line)
             switch(cat){
                 case SettingsLayout.SCREENS:dim=(hidden&(1L<<i))!=0;name=ClusterPicker.NAMES[i];sub=dim?"미사용":"사용";break;
-                case SettingsLayout.THEME:{Theme th=Theme.of(Theme.IDS[i]);sel=th==(Theme.modeThemeOn?Theme.tab(themeTab):Theme.chosen());name=SettingsLayout.THEME_NAMES[i];swatch=th.accent;   // no code line (RD, WN): the name and the swatch
+                case SettingsLayout.THEME:{Theme th=Theme.of(Theme.IDS[i]);sel=th==(Theme.modeThemeOn?Theme.tab(themeTab):Theme.chosen());name=SettingsLayout.THEME_NAMES[i];swatch=th.swatch;   // no code line (RD, WN): the name and the swatch
                     swatchBg=th.map(0xff101315);break;}
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){name="8비트 화면 하늘";sub="자동: 와이퍼·외기온·낮 전조등";value=Weather.skyLabel();break;}
                     if(i>CarPaint.IDS.length){boolean wd=i==SettingsLayout.PAINT_WIDE_PLATE;name=wd?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)";   // the text is the owner's: not translated
-                        value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow);break;}
+                        value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow)+"  ›";break;}   // ›: a tap opens the plate dialog
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
                 case SettingsLayout.MODE:   // 화면 옵션: 주행 모드 | 상단 바 | 기타 (SettingsLayout.MODE_ORDER, owner 12-14)
                     if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
@@ -642,14 +642,14 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
-                        sub=i==0?"ECO 초록 · SPORT 주황":"모드 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
-                    else{int k=SettingsLayout.modeSlot(i);name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;if(dim)sub="꺼짐 · 고르면 모드 화면 켬";   // H1 (owner 12-14): why it is grey
+                        sub=i==0?"ECO 초록 · SPORT 주황":modeScreen?"모드 바꾸면 아래 화면으로":"꺼짐 · 아래 화면 고르면 켬";value=sel?"켬":"끔";}
+                    else{int k=SettingsLayout.modeSlot(i);name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;   // why it is grey: said once on 모드 화면 (owner 12-14)
                         value=UiText.t(screenName(modeTargets[k]))+"  ›";}
                     break;
                 case SettingsLayout.SPICK:{int t2=SettingsLayout.spick,n2=SettingsLayout.spickCount(t2);   // the sound sheet: its sounds, then 완료
                     if(i==n2){name="완료";info=false;sel=true;break;}
-                    int cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:t2==SettingsLayout.SPK_ENGINE?soundEngine:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
-                    name=t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_ENGINE?SettingsLayout.SOUND_ENGINES[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
+                    int cur=t2==SettingsLayout.SPK_BEEP?beepSound:t2==SettingsLayout.SPK_CHIME?SpeedChime.sound:t2==SettingsLayout.SPK_ENGINE?soundEngine:t2==SettingsLayout.SPK_EXHAUST?soundExhaust:downSounds[t2-SettingsLayout.SPK_DOWN1]+1;
+                    name=t2==SettingsLayout.SPK_CHIME?SpeedChime.NAMES[i]:t2==SettingsLayout.SPK_ENGINE?SettingsLayout.SOUND_ENGINES[i]:t2==SettingsLayout.SPK_EXHAUST?SettingsLayout.SOUND_EXHAUSTS[i]:t2==SettingsLayout.SPK_BEEP?SettingsLayout.BEEP_SOUNDS[i]:i==0?"끔":SettingsLayout.BEEP_SOUNDS[i-1];
                     sel=i==cur;break;}
                 case SettingsLayout.PICK:{int s=ClusterPicker.nth(i);sel=modeTargets[pickSlot]==s;name=screenName(s);
                     if(s>=0&&(hidden&(1L<<s))!=0){dim=true;sub="미사용 · 고르면 사용";}break;}
@@ -669,7 +669,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.SOUND_ADV){name="고급";sub="지연 보정 · 반응 속도 · 터보 · 시험 줄";value=SettingsLayout.soundAdv?"▲":"▼";}
                     else if(i==SettingsLayout.SOUND_ROUTE){name="출력 경로";dim=!soundOn;sub="차에서는 알림 채널만 소리 남";value=SettingsLayout.SOUND_ROUTES[soundRoute];}
                     else if(i==SettingsLayout.SOUND_ENGINE){name="엔진";dim=!soundOn;value=UiText.t(SettingsLayout.SOUND_ENGINES[soundEngine])+"  ›";}
-                    else if(i==SettingsLayout.SOUND_EXHAUST){name="배기";dim=!soundOn;value=SettingsLayout.SOUND_EXHAUSTS[soundExhaust];}
+                    else if(i==SettingsLayout.SOUND_EXHAUST){name="배기";dim=!soundOn;value=UiText.t(SettingsLayout.SOUND_EXHAUSTS[soundExhaust])+"  ›";}   // a sheet like 엔진 (12-14)
                     else if(i==SettingsLayout.SOUND_FAST){sel=EngineSound.fast;name="소리 반응 속도";dim=!soundOn;sub="소리 끊기면 보통으로";value=EngineSound.fast?"빠름":"보통";}
                     else if(i==SettingsLayout.SOUND_YIELD){int m=EngineSound.yieldMode;sel=m>0;name="안내·통화 양보";dim=!soundOn;
                         sub="내비 안내 · 음성인식 때 · 통화는 늘 멈춤";value=SettingsLayout.SOUND_YIELDS[m];}
@@ -734,7 +734,7 @@ public final class PitRenderer {
                     else{name="출력·토크 곡선·기록 지우기";sub="배운 곡선·기어비 · 최고 기록 · 다시 달리면 채워짐";danger=true;}   // DEV_POWER
                     break;
                 default:if(i==SettingsLayout.DIAG_HUB){name="내 앱";sub="앱 실행 · 내비 설정 바로가기";value="열기  ›";}
-                    else if(i==SettingsLayout.DIAG_PHONE){sel=btOutName!=null;noSw=true;name="폰 연결";value=btOutName==null?"끔":btOutName;
+                    else if(i==SettingsLayout.DIAG_PHONE){sel=btOutName!=null;noSw=true;name="폰 연결";value=(btOutName==null?UiText.t("끔"):btOutName)+"  ›";   // ›: a tap opens the phone list
                         sub=btOutName==null?"i30 보조화면":btOutState;}
                     else if(i==SettingsLayout.DIAG_BACKUP){name="설정 백업 (USB)";sub="내보내기 · 가져오기 · FAT32 USB";value="열기  ›";}
                     else if(i==SettingsLayout.DIAG_DEV){name="개발자 항목";sub="USB 디버깅 · 시험 기록 · 곡선 지우기";value="  ›";}
@@ -1109,14 +1109,8 @@ public final class PitRenderer {
         if(up){shape.moveTo(0,-6);shape.lineTo(-7,5);shape.lineTo(7,5);}else{shape.moveTo(0,6);shape.lineTo(-7,-5);shape.lineTo(7,-5);}
         shape.close();at(c,shape.kept(),cx,cy);
     }
-    /** 맨 위로: a bar over an up arrow. */
-    private void topBtn(Canvas c,float x,float y,boolean on){
-        float w=SettingsLayout.SBTN_W;box(c,x,y,x+w,y+w,on?0xff16232b:0xff0c0e10);
-        float cx=x+w/2,cy=y+w/2;int ink=on?BLUE:0xff2a3036;box(c,cx-8,cy-10,cx+8,cy-7,ink);
-        paint.setStyle(Paint.Style.FILL);paint.setColor(T(ink));shape.reset();shape.moveTo(0,-4);shape.lineTo(-8,8);shape.lineTo(8,8);shape.close();at(c,shape.kept(),cx,cy);
-    }
     /** One 화면 row at y t (shifted dx): grip, mini preview, name (a star when above the favourites line) and description,
-     *  사용/미사용, 맨 위로, ▲▼. lifted = being dragged. */
+     *  사용/미사용, ▲▼. lifted = being dragged. */
     private void screenRow(Canvas c,int p,int n,int s,float t,float dx,boolean lifted){
         if(s==ClusterPicker.LINE){lineRow(c,p,n,t,dx,lifted);return;}
         if(s==ClusterPicker.OFF){offRow(c,t);return;}
@@ -1137,7 +1131,6 @@ public final class PitRenderer {
         {float ur=ul+SettingsLayout.USE_W,ub=by+SettingsLayout.SBTN_W;int ue=off?0xff2a3036:BLUE;   // a chip: the only place that switches it (owner 12-14); boxes, no Path (the list scrolls)
             box(c,ul,by,ur,ub,off?0xff0c0e10:0xff16232b);box(c,ul,by,ur,by+1.5f,ue);box(c,ul,ub-1.5f,ur,ub,ue);box(c,ul,by,ul+1.5f,ub,ue);box(c,ur-1.5f,by,ur,ub,ue);}
         centered(c,UiText.t(off?"미사용":"사용"),ul+SettingsLayout.USE_W/2,by+SettingsLayout.SBTN_W/2+5,14,off?MUTED:BLUE,true);
-        topBtn(c,SettingsLayout.topBtnL()+dx,by,p>0);
         moveBtn(c,SettingsLayout.upBtnL()+dx,by,true,p>0);
         moveBtn(c,SettingsLayout.downBtnL()+dx,by,false,p<n-1&&!(p==0&&rowFav==1));   // the only favourite stays above the line
     }
@@ -1537,7 +1530,7 @@ public final class PitRenderer {
     }
     /** A settings − / + button: wide, the sign large and centred in the accent (the small grey sign was easy to miss). */
     /** The sound sheet's title, by SettingsLayout.spick. */
-    private static final String[] SPICK_TITLES={"알림음 종류","1단 아래 맞춤 소리","2단 아래 맞춤 소리","3단 아래 맞춤 소리","차임 소리","엔진"};
+    private static final String[] SPICK_TITLES={"알림음 종류","1단 아래 맞춤 소리","2단 아래 맞춤 소리","3단 아래 맞춤 소리","차임 소리","엔진","배기"};
     /** A 켬 / 끔 switch (12-10), right edge r, centred on cy: filled with the knob right while on. */
     private void drawSwitch(Canvas c,float r,float cy,boolean on,boolean dim){drawSwitch(c,r,cy,SettingsLayout.SW_W,SettingsLayout.SW_H,on,dim);}
     private void drawSwitch(Canvas c,float r,float cy,float w,float h,boolean on,boolean dim){
@@ -1559,7 +1552,7 @@ public final class PitRenderer {
         float sh=SettingsLayout.SEG_H,st=cy-sh/2,w=SettingsLayout.SEG_W-4;
         for(int k=0;k<3;k++){float x=SettingsLayout.segL(3,k);boolean pick=on&&k==themeTab;Theme th=Theme.tab(k);
             panel(c,x,st,w,sh,pick?0xff233b46:0xff0d1012,pick?BLUE:LINE);
-            paint.setColor(on?th.accent:0xff3a4246);c.drawRect(x+7,cy-6,x+19,cy+6,paint);   // the real colour, not remapped
+            paint.setColor(on?th.swatch:0xff3a4246);c.drawRect(x+7,cy-6,x+19,cy+6,paint);   // the real colour, not remapped
             paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(13);float m=NumText.width(THEME_TABS[k],paint),room=w-30;
             text(c,THEME_TABS[k],x+24,cy+5,m>room?13*room/m:13,!on?MUTED:pick?BLUE:0xffc8d3d8,true);}
     }

@@ -89,8 +89,8 @@ final class UpdateCard extends SettingsScreen.Card {
         s.setBackgroundDrawable(look.new Box(Sheet.col(0xff0a0d0f),Sheet.col(Sheet.LINE),false,false));
         String[] names={"정식","테스트"};
         for(int i=0;i<2;i++){final boolean on=i==seg;final Runnable r=segTap==null?null:segTap[i];
-            TextView v=look.label(names[i],14,on?Sheet.BLUE:Sheet.MUTED,on);v.setGravity(Gravity.CENTER);v.setMaxLines(1);v.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            if(on)v.setBackgroundDrawable(look.new Box(Sheet.col(Sheet.PANEL_ON),Sheet.col(Sheet.BLUE),false,false));
+            TextView v=look.label(names[i],14,on?Sheet.DARK_INK:Sheet.WHITE,true);v.setGravity(Gravity.CENTER);v.setMaxLines(1);v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            if(on)v.setBackgroundDrawable(look.new Box(Sheet.col(Sheet.BLUE),Sheet.col(Sheet.BLUE),false,false));   // filled like 설정's chips (owner 12-14)
             else if(r!=null){v.setBackgroundDrawable(Sheet.press(new android.graphics.drawable.ColorDrawable(0),look.new Box(Sheet.col(Sheet.PANEL_ON),0,false,false)));
                 v.setOnClickListener(new View.OnClickListener(){public void onClick(View x){r.run();}});}
             else v.setAlpha(0.45f);

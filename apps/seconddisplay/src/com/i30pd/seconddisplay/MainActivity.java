@@ -715,7 +715,7 @@ public final class MainActivity extends Activity {
         items.add("기록 목록");acts.add(new Runnable(){public void run(){records();}});
         items.add(demoOn()?"데모 중지":"데모 주행");acts.add(new Runnable(){public void run(){if(demoOn())stopReplay();else demo();}});
         if(replayFile!=null&&!demoOn()){items.add("재생 중지");acts.add(new Runnable(){public void run(){stopReplay();}});
-            items.add("재생 속도: "+replaySpeed+"×");acts.add(new Runnable(){public void run(){speedMenu();}});}
+            items.add("재생 속도: "+replaySpeed+"×"+Sheet.OPENS);acts.add(new Runnable(){public void run(){speedMenu();}});}
         items.add("## 차");acts.add(null);
         {int n=edits.pending.size();items.add(n>0?"차 설정: 전송 대기 "+n:"차 설정");acts.add(new Runnable(){public void run(){settings(SettingsScreen.CAR);}});}   // 차 화면 · 플로팅 · 소리 · 정비 기록 · 백업: in 설정 (점검 3단계)
         items.add("모든 값");acts.add(new Runnable(){public void run(){allValues();}});
@@ -723,7 +723,7 @@ public final class MainActivity extends Activity {
         items.add("## 앱");acts.add(null);
         {final Update.Info u=newUpdate();if(u!=null){items.add("새 버전 "+u.name);acts.add(new Runnable(){public void run(){updateDialog();}});}}
         items.add("설정");acts.add(new Runnable(){public void run(){settings();}});
-        dlg((peek!=null?"":(page()+1)+". ")+pageName(p)).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
+        dlg(pageName(p)).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){Runnable r=acts.get(w);if(r!=null)r.run();}}).show();
     }
     // ---- 차 설정 백업 (BackupStore; the car's RemoteEdits backup / restore) ----
     File backupDir(){return new File(getExternalFilesDir(null),"backups");}
@@ -738,7 +738,7 @@ public final class MainActivity extends Activity {
         for(Edits.Edit e:edits.pending)if(!e.line.contains("\"key\":")){items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("전송 대기")+": "+e.what+(e.waiting?" · "+com.veloster.vehicle.PhoneText.tr("정차 시 적용"):""));acts.add(null);}
         List<com.veloster.vehicle.MaintItems.Id> ms=com.veloster.vehicle.MaintItems.shown(remote.model.profile());
         for(int i=0;i<ms.size()&&(maintAll||i<3);i++){final com.veloster.vehicle.MaintItems.Id it=ms.get(i);   // the first three, 더 보기 for the rest (mock 3)
-            items.add(com.veloster.vehicle.MaintItems.label(it)+" — "+recText(edits.carRec(it)));acts.add(new Runnable(){public void run(){maintDialog(it);}});}
+            items.add(com.veloster.vehicle.MaintItems.label(it)+" — "+recText(edits.carRec(it))+Sheet.OPENS);acts.add(new Runnable(){public void run(){maintDialog(it);}});}
         if(ms.size()>3){items.add(maintAll?"접기: ▴":"더 보기: ▾");acts.add(new Runnable(){public void run(){maintAll=!maintAll;screen.refresh();}});}
         fuelRows(items,acts);
         items.add("## "+com.veloster.vehicle.PhoneText.tr("차 설정 백업"));acts.add(null);
@@ -746,7 +746,7 @@ public final class MainActivity extends Activity {
         items.add(link!=null?"지금 백업 받기":"⊘ 지금 백업 받기: 차 연결 없음");acts.add(link==null?null:new Runnable(){public void run(){
             if(link==null){toast("차 연결 없음");return;}backupWanted=true;send("{\"cmd\":\"edit\",\"id\":0,\"backup\":true}");toast("차 설정 받는 중");}});
         final List<File> fs=BackupStore.list(backupDir());
-        for(final File f:fs){items.add(BackupStore.when(f)+" — "+(f.length()/1024+1)+" KB");acts.add(new Runnable(){public void run(){backupActions(f);}});}
+        for(final File f:fs){items.add(BackupStore.when(f)+" — "+(f.length()/1024+1)+" KB"+Sheet.OPENS);acts.add(new Runnable(){public void run(){backupActions(f);}});}
         items.add("## "+com.veloster.vehicle.PhoneText.tr("차에 복원"));acts.add(null);   // hard to undo: apart, amber (mock 3)
         items.add(link==null?"⊘ 백업으로 복원: 차 연결 없음":fs.isEmpty()?"⊘ 백업으로 복원: 백업 없음":"! 백업으로 복원: 정차 시 · 앱 다시 시작");
         acts.add(link==null||fs.isEmpty()?null:new Runnable(){public void run(){String[] nm=new String[fs.size()];for(int i=0;i<nm.length;i++)nm[i]=BackupStore.when(fs.get(i));
@@ -824,10 +824,10 @@ public final class MainActivity extends Activity {
                     for(com.veloster.vehicle.VirtualDyno.Result x:new ArrayList<com.veloster.vehicle.VirtualDyno.Result>(ph.list))if(x.wall==r.wall)ph.remove(x);
                     prefs.edit().putString("dyno_phone",ph.encode()).apply();dynoIn();}});}});}
         items.add("## 설정");acts.add(null);
-        items.add(String.format(Locale.US,"차량 무게: %,d kg",com.veloster.vehicle.VirtualDyno.massKg));acts.add(new Runnable(){public void run(){
+        items.add(String.format(Locale.US,"차량 무게: %,d kg",com.veloster.vehicle.VirtualDyno.massKg)+Sheet.OPENS);acts.add(new Runnable(){public void run(){
             text("차량 무게 · kg · 사람·짐 포함",String.valueOf(com.veloster.vehicle.VirtualDyno.massKg),true,new Text(){public void done(String s){int v=dynoInt(s);
                 if(v<com.veloster.vehicle.VirtualDyno.MASS_MIN||v>com.veloster.vehicle.VirtualDyno.MASS_MAX){toast("범위 밖");return;}dynoSet("dyno_mass",Integer.valueOf(v),"차량 무게");}});}});
-        items.add("다이노 보정: "+com.veloster.vehicle.VirtualDyno.kPct+" %");acts.add(new Runnable(){public void run(){
+        items.add("다이노 보정: "+com.veloster.vehicle.VirtualDyno.kPct+" %"+Sheet.OPENS);acts.add(new Runnable(){public void run(){
             text("다이노 보정 · %",String.valueOf(com.veloster.vehicle.VirtualDyno.kPct),true,new Text(){public void done(String s){int v=dynoInt(s);
                 if(v<com.veloster.vehicle.VirtualDyno.K_MIN||v>com.veloster.vehicle.VirtualDyno.K_MAX){toast("범위 밖");return;}dynoSet("dyno_k",Integer.valueOf(v),"다이노 보정");}});}});
         final float[] sh=com.veloster.vehicle.VirtualDyno.sheet;final float[] pk=com.veloster.vehicle.PowerCurve.peak(sh);
@@ -946,7 +946,7 @@ public final class MainActivity extends Activity {
         if(p.type==Pages.DASH)o.add("화면 바꾸기");
         o.add(p.type==Pages.FREE?"삭제":"미사용으로");
         final String[] it=o.toArray(new String[0]);
-        dlg((i+1)+". "+pageName(p)).setItems(it,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String a=it[w];
+        dlg(pageName(p)).setItems(it,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String a=it[w];
             if(a.equals("이 화면으로 이동")){board.listOpen=false;go(i);}
             else if(a.equals("앞으로 이동 (←)")){movePage(i,i-1);go(Math.max(0,i-1));savePages();}
             else if(a.equals("뒤로 이동 (→)")){movePage(i,i+1);go(Math.min(l.size()-1,i+1));savePages();}
@@ -961,7 +961,7 @@ public final class MainActivity extends Activity {
     interface Text{void done(String s);}
     void pickScreen(final Pick k){
         final List<Integer> s=Pages.dashScreens();String[] names=new String[s.size()];
-        for(int i=0;i<names.length;i++){int v=s.get(i);names[i]=v+". "+ClusterPicker.NAMES[v]+" — "+ClusterPicker.DESC[v];}
+        for(int i=0;i<names.length;i++){int v=s.get(i);names[i]=ClusterPicker.NAMES[v]+" — "+ClusterPicker.DESC[v];}   // no inner screen number (owner 12-14)
         dlg("계기판 화면").setItems(names,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){k.picked(s.get(w));}}).show();
     }
     void text(String title,String now,boolean number,final Text k){
@@ -1051,21 +1051,21 @@ public final class MainActivity extends Activity {
     private void settingsRows(int g,List<String> it,List<Runnable> ac){
         switch(g){
             case 0:{boolean got=!cfg.car.isEmpty(),look=prefs.getBoolean("follow_look",true);String o=prefs.getString("orient","auto");
-                put(it,ac,"색 · 테마: "+(look?(got?"차와 동일":"차와 동일 · 수신 전"):"폰 설정"),toggle("follow_look",true));
-                if(!look)put(it,ac,"이 폰 테마: "+themeName(prefs.getString("theme","n")),new Runnable(){public void run(){phoneTheme();}});
-                put(it,ac,"단위: "+(prefs.getBoolean("follow_units",true)?"차와 동일":"폰 설정"),toggle("follow_units",true));
+                follow(it,ac,"색 · 테마","follow_look",look);   // 차와 동일 | 이 폰 (owner 12-14: the row that flipped read as one that opens)
+                if(!look)put(it,ac,"이 폰 테마: "+themeName(prefs.getString("theme","n"))+Sheet.OPENS,new Runnable(){public void run(){phoneTheme();}});
+                follow(it,ac,"단위","follow_units",prefs.getBoolean("follow_units",true));
                 chips(it,ac,"화면 방향",new String[]{"자동","가로","세로"},"orient",new String[]{"auto","land","port"});
                 put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
                 {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
                     String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
                     put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));
-                    put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("안티 엘리어싱 · 계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);   // under its name, as in the other groups (owner 12-12)
+                    put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("계단 현상 줄임 · 배터리 더 씀")+(u>=0&&u!=q?" · "+com.veloster.vehicle.PhoneText.tr("이 폰")+": "+aaName(u):""),null);   // under its name, as in the other groups (owner 12-12)
                     put(it,ac,new SettingsScreen.Chips("3D 품질",new String[]{"기본","높음"},carHigh()?1:0,false,new Pick(){public void picked(int v){prefs.edit().putBoolean("car3d_high",v==1).apply();board.carReset();settingsChanged();}}));}
                 {String n=prefs.getString("night","auto");   // 밤: with 화면 (점검 5단계, P9)
-                put(it,ac,"## 밤",null);
-                chips(it,ac,"낮·밤 전환",new String[]{"자동","항상 낮","항상 밤"},"night",new String[]{"auto","day","night"});
+                put(it,ac,"## 낮·밤",null);
+                chips(it,ac,"",new String[]{"자동","항상 낮","항상 밤"},"night",new String[]{"auto","day","night"});   // the heading names it (owner 12-14: 밤 over 낮·밤 전환)
                 put(it,ac,"밤에 어둡게: "+onOff(prefs.getBoolean("dim",false)),toggle("dim",false));
-                if(prefs.getBoolean("dim",false))put(it,ac,"밤 밝기: "+prefs.getInt("night_level",30)+" %",new Runnable(){public void run(){level();}});}
+                if(prefs.getBoolean("dim",false))put(it,ac,"밤 밝기: "+prefs.getInt("night_level",30)+" %"+Sheet.OPENS,new Runnable(){public void run(){level();}});}
                 break;}
             case SettingsScreen.APP:{int n=com.veloster.diagnostics.Report.crashes(ReportUi.dir(this),ReportUi.version(this)).length,w=com.veloster.diagnostics.Report.waiting(ReportUi.dir(this)),cn=ReportUi.carCount(this);   // 문제 신고 · 앱 정보 (점검 5단계)
                 put(it,ac,"문제 신고"+(n>0?": 오류 기록 "+n:""),new Runnable(){public void run(){report();}});
@@ -1074,7 +1074,7 @@ public final class MainActivity extends Activity {
                 put(it,ac,"앱 정보 · 라이선스",new Runnable(){public void run(){aboutDialog();}});
                 break;}
             case 2:{int sr=prefs.getInt("shift_rpm",0);
-                put(it,ac,"변속 램프: "+(sr<0?"끔":sr==0?"차와 동일":sr+" rpm"),new Runnable(){public void run(){
+                put(it,ac,"변속 램프: "+(sr<0?"끔":sr==0?"차와 동일":sr+" rpm")+Sheet.OPENS,new Runnable(){public void run(){
                     choose("변속 램프",new String[]{"끔","차와 동일","4500","5000","5500","6000","6500","직접 입력"},new Pick(){public void picked(int v){
                         if(v==7){text("변속 램프 rpm",String.valueOf(Math.max(0,prefs.getInt("shift_rpm",0))),true,new Text(){public void done(String s){try{prefs.edit().putInt("shift_rpm",Integer.parseInt(s)).apply();}catch(NumberFormatException x){toast("숫자만 입력");}settingsChanged();}});return;}
                         prefs.edit().putInt("shift_rpm",v==0?-1:v==1?0:4000+500*(v-1)).apply();settingsChanged();}});}});
@@ -1116,6 +1116,10 @@ public final class MainActivity extends Activity {
     private void chips(List<String> it,List<Runnable> ac,String name,String[] names,final String key,final String[] vals){
         String c=prefs.getString(key,vals[0]);int at=0;for(int i=0;i<vals.length;i++)if(vals[i].equals(c))at=i;
         put(it,ac,new SettingsScreen.Chips(name,names,at,false,new Pick(){public void picked(int v){prefs.edit().putString(key,vals[v]).apply();settingsChanged();}}));}
+    /** 색 · 테마 / 단위: 차와 동일 | 이 폰 as chips. */
+    private void follow(List<String> it,List<Runnable> ac,String name,final String key,boolean same){
+        put(it,ac,new SettingsScreen.Chips(name,new String[]{"차와 동일","이 폰"},same?0:1,false,new Pick(){public void picked(int v){
+            prefs.edit().putBoolean(key,v==0).apply();applyCfg();settingsChanged();if(key.equals("follow_look"))screen.restyle();}}));}
     private static int indexOf(int[] a,int v){for(int i=0;i<a.length;i++)if(a[i]==v)return i;return -1;}
     /** 안티 엘리어싱's steps (MSAA samples) and the saved one; the default 4x, what the phone had before the setting (owner 2026-12-10). */
     static final int[] AA={0,2,4};
@@ -1514,10 +1518,10 @@ public final class MainActivity extends Activity {
         final boolean graph=p.screen==ClusterPicker.GRAPHS;
         final List<String> items=new ArrayList<String>();final List<Runnable> acts=new ArrayList<Runnable>();
         final Runnable done=new Runnable(){public void run(){board.invalidate();savePages();}};
-        items.add("값: "+Telemetry.LABELS[sig]);acts.add(new Runnable(){public void run(){pickValue(new Text(){public void done(String s){
+        items.add("값: "+Telemetry.LABELS[sig]+Sheet.OPENS);acts.add(new Runnable(){public void run(){pickValue(new Text(){public void done(String s){
             int v=Pages.validValue(Board.index(s));if(v<0){toast("표시할 수 없는 값");return;}p.vals[i]=v;done.run();}});}});
         if(!graph){final String[] looks={"원형","막대","숫자"};
-            items.add("모양: "+looks[look]);acts.add(new Runnable(){public void run(){choose("모양",looks,new Pick(){public void picked(int v){p.looks[i]=v;done.run();}});}});
+            items.add("모양: "+looks[look]+Sheet.OPENS);acts.add(new Runnable(){public void run(){choose("모양",looks,new Pick(){public void picked(int v){p.looks[i]=v;done.run();}});}});
             items.add("크기: "+(p.dense?"작게":"크게"));acts.add(new Runnable(){public void run(){p.dense=!p.dense;done.run();}});}
         else{items.add("범위: "+(p.window==300000?"5분":"1분"));acts.add(new Runnable(){public void run(){p.window=p.window==300000?60000:300000;done.run();}});}
         items.add("기본값으로");acts.add(new Runnable(){public void run(){java.util.Arrays.fill(p.vals,-1);java.util.Arrays.fill(p.looks,-1);done.run();}});

@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import com.veloster.vehicle.SettingsLayout;
 
 /** 설정 → 차 화면: CarScreen's rows (▶: changed here), changed in place or by a short list, sent with the [차에 적용] bar as
  *  소리 · 플로팅; the changes kept in the preferences (a change made without the car stays). */
@@ -29,7 +30,11 @@ final class CarSheet implements ApplyBar.Src {
             if(CarScreen.kind(k)==CarScreen.CHOICE){Object v=dr().view(car(),k);   // a few choices: chips (점검 5단계)
                 SettingsScreen.Chips c=new SettingsScreen.Chips(CarScreen.NAMES[i],CarScreen.choices(k),v instanceof Number?((Number)v).intValue():-1,dr().changed(car(),k),new MainActivity.Pick(){public void picked(int w){put(k,w);}});
                 it.add(c.key());ac.add(c);continue;}
-            it.add((dr().changed(car(),k)?"▶ ":"")+CarScreen.NAMES[i]+" — "+CarScreen.show(k,dr().view(car(),k)));
+            if(k.equals("clock_12h")){   // 시계: 24 | 12 as the car's 화면 옵션 (owner 12-14), was a 시계 12시간 switch
+                SettingsScreen.Chips c=new SettingsScreen.Chips(CarScreen.NAMES[i],SettingsLayout.CLOCKS,Boolean.TRUE.equals(dr().view(car(),k))?1:0,dr().changed(car(),k),new MainActivity.Pick(){public void picked(int w){put(k,Boolean.valueOf(w==1));}});
+                it.add(c.key());ac.add(c);continue;}
+            int kd=CarScreen.kind(k);
+            it.add((dr().changed(car(),k)?"▶ ":"")+CarScreen.NAMES[i]+" — "+CarScreen.show(k,dr().view(car(),k))+(kd==CarScreen.THEME||kd==CarScreen.RPM?Sheet.OPENS:""));   // ›: a list or a dialog opens
             ac.add(new Runnable(){public void run(){edit(k);}});}
     }
     private void put(String k,Object v){dr().put(car(),k,v);save();open();}
