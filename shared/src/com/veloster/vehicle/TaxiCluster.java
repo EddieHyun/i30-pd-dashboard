@@ -138,7 +138,7 @@ final class TaxiCluster extends ClusterKit {
         leds();float v=v(7),sur=sur();style=validStyle(style);
         // 점 말: gallop phase by elapsed time, so frames step at the right rate between 50 ms redraws: 95 ms a frame (0.95 s a
         // stride) at a walk, down to the source video's 40 ms (0.4 s) from 60 km/h.
-        if(style==0){if(hired&&!Float.isNaN(v)&&v>0.5f&&frameAt>0)stride+=Math.min(500,now-frameAt)/Math.max(40f,100-v);
+        if(style==0){if(hired&&!Float.isNaN(v)&&v>0.5f&&frameAt>0)stride+=Math.max(0,Math.min(500,now-frameAt))/Math.max(40f,100-v);   // time back (replay seek, clock set) made the frame negative: crash (12-16)
             stride%=HORSE.length;frameAt=now;frame=(int)stride;}
         int total=fare.total();
 

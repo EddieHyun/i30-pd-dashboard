@@ -588,7 +588,8 @@ public final class PitRenderer {
             if(ClusterPicker.starred(order,fav,s))star(c,l+w-12,t+12,6.5f,STAR);
             if(s==cur){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
             centered(c,UiText.t(ClusterPicker.NAMES[s]),l+w/2,t+h*0.47f,19,off?MUTED:s==cur?BLUE:WHITE,true);
-            centered(c,UiText.t(ClusterPicker.DESC[s]),l+w/2,t+h-13,11,MUTED,false);
+            {String d=UiText.t(ClusterPicker.DESC[s]);paint.setTextSize(11);paint.setTypeface(Typeface.DEFAULT);float dw=NumText.width(d,paint);
+                centered(c,d,l+w/2,t+h-13,dw>w-8?11*(w-8)/dw:11,MUTED,false);}   // long ones ran into the next tile (12-15)
         }
     }
     /** The settings' dark cover, their categories on the left and the line beside them (in the still backdrop). */
