@@ -466,6 +466,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.37] 2026-12-16
+데모 주행 부스트 최고값이 공회전 rpm으로 나오던 것 고침 | Demo drive: boost peak no longer at idle rpm
+기록 재생 되감기 때 택시 화면이 꺼질 수 있던 것 고침 | Replay: taxi screen no longer closes on seek back
+
 [phone 1.36] 2026-12-15
 택시 가로 미터기 가운데 빈 띠 고침 | Taxi meter: empty band in landscape fixed
 F1 오른쪽 값 6개 · 글자 크게 | F1 side values: six, larger text
