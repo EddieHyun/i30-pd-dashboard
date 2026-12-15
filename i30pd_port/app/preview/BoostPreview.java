@@ -33,8 +33,8 @@ public final class BoostPreview {
         for(String line:Files.readAllLines(new File(a[0]).toPath(),StandardCharsets.UTF_8))if(line.startsWith("RAW "))raw.add(line.substring(4).replace(" ","").trim());
         File out=new File(a[1]);out.mkdirs();
         String[] themes={"n","red","emerald","amber"};
-        if(a.length>2&&a[2].equals("all")){   // every look: B1, G1-G5 (the gauges), B2 (the graph); N, red, cruising, the phone both ways
-            int[] looks={0,2,4,6,8,10,1};String[] names={"B1","G1","G2","G3","G4","G5","B2"};
+        if(a.length>2&&a[2].equals("all")){   // every look: B1, G1, G3-G5 (the gauges, G2 dropped), B2 (the graph); N, red, cruising, the phone both ways
+            int[] looks={0,2,6,8,10,1};String[] names={"B1","G1","G3","G4","G5","B2"};
             for(int k=0;k<looks.length;k++){BoostCluster.style=looks[k];String n=(k+1)+"_"+names[k];
                 Theme.select("red");ImageIO.write(pull(5050,true),"png",new File(out,n+"_red.png"));
                 Theme.select("n");ImageIO.write(pull(1650,false),"png",new File(out,n+"_cruise.png"));

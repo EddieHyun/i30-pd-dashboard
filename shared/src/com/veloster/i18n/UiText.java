@@ -1244,7 +1244,6 @@ public final class UiText {
         EN.put("보정 토크","Corrected torque");
         EN.put("보정값 메모리 오류","Calibration memory error");
         EN.put("보정값 없음","Missing calibration");
-        EN.put("보조 게이지","Add-on gauge");
         EN.put("보통","Normal");
         EN.put("보호 시간 초과","Protection time exceeded");
         EN.put("복구","Restore");

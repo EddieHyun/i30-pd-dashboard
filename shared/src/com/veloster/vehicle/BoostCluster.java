@@ -7,13 +7,13 @@ import android.graphics.Typeface;
 
 /**
  * 부스트 screen (ClusterPicker.BOOST, owner 2026-12-15: B1 picked, B2 a tap away; G1-G5 added as gauges to try, the owner
- * drops some later). Six gauges and one graph (PitRenderer.LOOK_SCREENS, "boost_look" = graph + 2 x gauge, so the first
- * B1 / B2 values 0 / 1 keep their meaning): the screen's left third is the previous gauge, its right third the next one,
- * its middle swaps the gauge and the graph.
+ * drops some: G2 보조 게이지 gone). Five gauges and one graph (PitRenderer.LOOK_SCREENS, "boost_look" = graph + 2 x slot,
+ * so the first B1 / B2 values 0 / 1 keep their meaning): the screen's left third is the previous gauge, its right third the
+ * next one, its middle swaps the gauge and the graph.
  *   gauges (all -0.2 .. top bar: the PD's signal sits near 0 at idle, so no vacuum side; this drive's peak in yellow):
  *     0 큰 바늘     one large dial, "+1.29 @ 4,610 rpm" under it; rpm, gear, throttle, intake on the right.
  *     1 레이싱 링   a 300° ring of 0.05 bar cells filled up to the boost, no needle, the number in the middle.
- *     2 보조 게이지 an add-on gauge: metal bezel, white face, a peak-hold needle, a small LCD.
+ *     2 (보조 게이지, dropped 12-15: a kept 4 / 5 reads as 큰 바늘; the other slots keep their numbers)
  *     3 큰 반원     a half circle across the screen, the number under it, the values in one strip along the bottom.
  *     4 LED 막대    one lamp per 0.1 bar, rising to the right; the peak's lamp stays outlined.
  *     5 디지털      a big seven-segment number under a thin arc.
@@ -27,13 +27,14 @@ final class BoostCluster extends ClusterKit {
     private static final float W=800,H=428;
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,TRACK=0xff17212a,FG=0xffe9eef1,MUT=0xff8b979d,
         YEL=0xffffd23f,CYAN=0xff5fe3e0;
-    { tintKey=CYAN;keep=new int[]{YEL,HOLD,FACE,FACE_INK,FACE_MUT,BEZ0,BEZ1,BEZ2}; }
-    // 보조 게이지: white face and a metal bezel, kept in every theme
-    private static final int HOLD=0xffff8a1f,FACE=0xfff3f2ec,FACE_INK=0xff15171a,FACE_MUT=0xff6d7276,BEZ0=0xff2b2f33,BEZ1=0xffc8cdd1,BEZ2=0xff7d848a;
+    { tintKey=CYAN;keep=new int[]{YEL}; }
     /** 모습: graph (bit 0) + 2 x gauge. */
-    static int style;static final int GAUGES=6,COUNT=2*GAUGES;
-    static final String[] NAMES={"큰 바늘","레이싱 링","보조 게이지","큰 반원","LED 막대","디지털"};static final String GRAPH="부스트·RPM";
-    static int validStyle(int v){return v>=0&&v<COUNT?v:0;}
+    static int style;static final int COUNT=12;
+    /** The gauges in their tap order, by slot (boost_look's number / 2); slot 2 was 보조 게이지. */
+    static final int[] SLOTS={0,1,3,4,5};
+    static final String[] NAMES={"큰 바늘","레이싱 링",null,"큰 반원","LED 막대","디지털"};static final String GRAPH="부스트·RPM";
+    static int validStyle(int v){return v>=0&&v<COUNT&&NAMES[v>>1]!=null?v:0;}
+    private static int order(int slot){for(int i=0;i<SLOTS.length;i++)if(SLOTS[i]==slot)return i;return 0;}
     static int gauge(){return validStyle(style)>>1;}
     static boolean graph(){return (validStyle(style)&1)!=0;}
     /** The boost scale's bottom, bar: the PD petrol signal reads about -0.02 at idle (owner 12-15), lower ones sit on the stop. */
@@ -49,7 +50,7 @@ final class BoostCluster extends ClusterKit {
     @Override boolean tap(float x,float y){
         if(!control(x,y))return lookStep(x<W/3?-1:1);
         if(lookArmed(this,now))style=validStyle(style)^1;bannerUntil=now+1800;return true;}   // driving: a first tap only names the look (M2)
-    @Override boolean lookStep(int dir){if(lookArmed(this,now))style=2*stepped(gauge(),dir,GAUGES);bannerUntil=now+1800;return true;}   // a step shows the gauge
+    @Override boolean lookStep(int dir){if(lookArmed(this,now))style=2*SLOTS[stepped(order(gauge()),dir,SLOTS.length)];bannerUntil=now+1800;return true;}   // a step shows the gauge
 
     private int accent(){int m=Theme.modeAccent();return m!=0?0xff000000|m:Theme.current().accent;}
     private static Typeface num(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}
@@ -83,13 +84,13 @@ final class BoostCluster extends ClusterKit {
         else{if(still==null||still.isRecycled()||k!=stillKey){if(still==null||still.isRecycled())still=bitmap((int)W,(int)H);
                 Canvas b=new Canvas(still);fill(b,0,0,W,H,BG);still(b,look,acc);stillKey=k;}
             c.drawBitmap(still,0,0,null);}
-        switch(look){case -1:graphLive(c,acc);break;case 1:ringLive(c,acc);break;case 2:auxLive(c,acc);break;case 3:semiLive(c,acc);break;case 4:ledLive(c,acc);break;case 5:digiLive(c,acc);break;default:dialLive(c,acc);}
+        switch(look){case -1:graphLive(c,acc);break;case 1:ringLive(c,acc);break;case 3:semiLive(c,acc);break;case 4:ledLive(c,acc);break;case 5:digiLive(c,acc);break;default:dialLive(c,acc);}
         c.restore();
-        int g=gauge();lookDots(c,g,GAUGES,474);
-        if(look<0){if(now<bannerUntil)banner(c,t(GRAPH));}else lookBanner(c,NAMES[g],g,GAUGES,bannerUntil);
+        int g=gauge(),o=order(g);lookDots(c,o,SLOTS.length,474);
+        if(look<0){if(now<bannerUntil)banner(c,t(GRAPH));}else lookBanner(c,NAMES[g],o,SLOTS.length,bannerUntil);
     }
     private void still(Canvas b,int look,int acc){
-        switch(look){case -1:graphStill(b,acc);break;case 1:ringStill(b,acc);break;case 2:auxStill(b,acc);break;case 3:semiStill(b,acc);break;case 4:ledStill(b,acc);break;case 5:digiStill(b,acc);break;default:dialStill(b,acc);}
+        switch(look){case -1:graphStill(b,acc);break;case 1:ringStill(b,acc);break;case 3:semiStill(b,acc);break;case 4:ledStill(b,acc);break;case 5:digiStill(b,acc);break;default:dialStill(b,acc);}
     }
     private void panel(Canvas c,float l,float t,float rr,float b){round(c,l,t,rr,b,10,CELL);outline(c,l,t,rr,b,10,1,EDGE);}
     private void label(Canvas c,String str,float x,float y,int acc){bold(c,str,x,y,13,acc,Paint.Align.LEFT);}
@@ -140,7 +141,7 @@ final class BoostCluster extends ClusterKit {
         value(c,fmt("%.0f",v(Telemetry.INTAKE)),"°C",SX,397,40);
     }
 
-    // ---- 1 부스트·RPM ----
+    // ---- graph 부스트·RPM ----
     static final float GL=60,GR=528,GT=56,GB=372;
     private float gx(float rpm){return GL+(GR-GL)*clamp((rpm-RPM_LO)/(RPM_HI-RPM_LO),0,1);}
     private float gy(float bar){return GB-(GB-GT)*frac(bar);}
@@ -185,7 +186,7 @@ final class BoostCluster extends ClusterKit {
         value(c,fmt("%.0f",v(Telemetry.THROTTLE_POS)),"%",SX,396,30);value(c,fmt("%.0f",v(Telemetry.INTAKE)),"°C",SX+110,396,30);
     }
 
-    // ==== G1-G5 (owner 12-15: gauges to try) ====
+    // ==== G1, G3-G5 (owner 12-15: gauges to try; G2 dropped) ====
     private void arc(Canvas c,float cx,float cy,float rad,float a,float sw,float width,int color){
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setColor(col(color));r.set(cx-rad,cy-rad,cx+rad,cy+rad);c.drawArc(r,a,sw,false,p);p.setStyle(Paint.Style.FILL);
     }
@@ -209,7 +210,7 @@ final class BoostCluster extends ClusterKit {
         value(c,fmt("%.0f",v(Telemetry.INTAKE)),"°C",612,ST+64,32);
     }
 
-    // ---- 2 레이싱 링: a 300° ring of 0.05 bar cells, filled, no needle; the number in the middle ----
+    // ---- 1 레이싱 링: a 300° ring of 0.05 bar cells, filled, no needle; the number in the middle ----
     static final float RX=278,RY=200,RR=160,RA=120,RSW=300,RW=34;
     private float rAng(float bar){return RA+RSW*frac(bar);}
     private int cells(){return Math.round((top()-LO)*20);}
@@ -234,35 +235,7 @@ final class BoostCluster extends ClusterKit {
         sideLive(c,acc);
     }
 
-    // ---- 3 보조 게이지: an add-on boost gauge, metal bezel, white face, a peak-hold needle and a small LCD ----
-    static final float AX=278,AY=216,AR=176;
-    private void auxStill(Canvas c,int acc){
-        panel(c,8,8,SPLIT-4,420);panel(c,SPLIT+4,8,792,420);
-        dot(c,AX,AY,AR+20,BEZ0);ring(c,AX,AY,AR+12,9,BEZ1);ring(c,AX,AY,AR+6,3,BEZ2);dot(c,AX,AY,AR+2,FACE);
-        arc(c,AX,AY,AR-14,ang(1.5f),ang(top())-ang(1.5f),8,danger());   // the top end, as add-on gauges mark it
-        for(int i=Math.round(LO*10);i<=Math.round(top()*10);i++){float b=i/10f,a=ang(b)+90;boolean maj=i%5==0;
-            line(c,px(AX,AR-6,a),py(AY,AR-6,a),px(AX,AR-(maj?30:20),a),py(AY,AR-(maj?30:20),a),maj?4:2,FACE_INK);
-            if(maj)text(c,i==0?"0":Telemetry.format("%.1f",b),px(AX,AR-52,a),py(AY,AR-52,a)+8,24,FACE_INK,Paint.Align.CENTER,num());}
-        bold(c,"BOOST",AX,AY-58,20,FACE_INK,Paint.Align.CENTER);text(c,"bar",AX,AY-36,15,FACE_MUT,Paint.Align.CENTER,Typeface.DEFAULT);
-        round(c,AX-62,AY+42,AX+62,AY+92,7,0xff1b2228);outline(c,AX-62,AY+42,AX+62,AY+92,7,2,BEZ2);
-        seg7(c,"8.88",AX+50,AY+52,30,mix(acc,0xff1b2228,.12f),0,false);   // no unlit minus: at 0 bar it read as a real one (owner 12-15)
-        text(c,t("최고"),AX,AY+128,13,FACE_MUT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
-        side(c,acc);
-    }
-    private void needle(Canvas c,float cx,float cy,float a,float tail,float len,float w,int color){
-        line(c,px(cx,-tail,a),py(cy,-tail,a),px(cx,len,a),py(cy,len,a),w,color);
-    }
-    private void auxLive(Canvas c,int acc){
-        float bg=boostNeedle(),pk=peak();
-        float bn=boostNum();if(!Float.isNaN(bn))seg7(c,Telemetry.format("%.2f",bn),AX+50,AY+52,30,acc,0,false);
-        text(c,peakLine(),AX,AY+150,17,FACE_INK,Paint.Align.CENTER,num());
-        if(!Float.isNaN(pk))needle(c,AX,AY,ang(pk)+90,0,AR-24,4,HOLD);   // the peak-hold needle stays where the boost got to
-        if(!Float.isNaN(bg)){float a=ang(bg)+90;needle(c,AX,AY,a,30,AR-14,9,FACE_INK);needle(c,AX,AY,a,28,AR-16,5,acc);}
-        dot(c,AX,AY,16,FACE_INK);dot(c,AX,AY,6,BEZ2);
-        sideLive(c,acc);
-    }
-
-    // ---- 4 큰 반원: a wide half circle across the screen, the number under it; values along the bottom ----
+    // ---- 3 큰 반원: a wide half circle across the screen, the number under it; values along the bottom ----
     static final float HX=400,HY=300,HR=250,HW=30;
     private float hAng(float bar){return 180+180*frac(bar);}
     private void semiStill(Canvas c,int acc){
@@ -283,7 +256,7 @@ final class BoostCluster extends ClusterKit {
         stripLive(c,acc);
     }
 
-    // ---- 5 LED 막대: one lamp per 0.1 bar, rising left to right; the top one held at this drive's peak ----
+    // ---- 4 LED 막대: one lamp per 0.1 bar, rising left to right; the top one held at this drive's peak ----
     static final float LL=24,LR=776,LB=270,LH0=34,LH1=150;
     private int lamps(){return Math.round((top()-LO)*10);}
     private float lampX(int i,int n){return LL+(LR-LL)*i/n;}
@@ -311,7 +284,7 @@ final class BoostCluster extends ClusterKit {
         stripLive(c,acc);
     }
 
-    // ---- 6 디지털: big seven-segment number, a thin arc over it ----
+    // ---- 5 디지털: big seven-segment number, a thin arc over it ----
     static final float GX=278,GY=246,GRAD=180,GA=150,GSW=240,SEGH=96;
     private float gAng(float bar){return GA+GSW*frac(bar);}
     private void digiStill(Canvas c,int acc){

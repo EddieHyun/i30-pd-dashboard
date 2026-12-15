@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1215e] 2026-12-15
+부스트 게이지 5종 · 흰 보조 게이지 뺌 | Five boost gauges, add-on gauge removed
+보조 게이지를 고른 적 있으면 큰 바늘로 | Add-on gauge picks go back to the big dial
+
 [car test-1215d] 2026-12-15
 부스트 게이지 6종 · 왼쪽·오른쪽 누르면 바꿈 | Six boost gauges, tap left or right to switch
 레이싱 링 · 보조 게이지 · 큰 반원 · LED 막대 · 디지털 | Race ring, add-on gauge, wide arc, LED bar, digital
@@ -454,6 +458,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.32] 2026-12-15
+부스트 게이지 5종 · 흰 보조 게이지 뺌 | Five boost gauges, add-on gauge removed
 
 [phone 1.31] 2026-12-15
 부스트 세로: 게이지 위, 아래는 값 카드 격자 | Boost portrait: gauge on top, value cards below
