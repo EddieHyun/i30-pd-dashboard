@@ -14,7 +14,7 @@
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
 [car test-1216f] 2026-12-16
-부스트 눈금 아래 끝 -0.2 bar로 (아날로그 · 엔진 · 네온 · 레이스 · 레트로 · 80년대 · 워프 · 8비트 · N 에이펙스 · 람다 · 플로팅) | Boost scales bottom out at -0.2 bar (analog, engine, neon, race, retro, 80s, warp, 8-bit, N Apex, lambda, float)
+부스트 눈금 -0.2 bar부터: 아날로그 · 레이스 · 레트로 등 나머지 화면 | Boost scales from -0.2 bar on the remaining screens
 
 [car test-1216e] 2026-12-16
 타이어 3자리 온도 · 랠리 냉각수 · 흡기 겹침 고침 | Tyre temps and rally coolant/intake no longer overlap
