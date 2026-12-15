@@ -142,10 +142,11 @@ public final class Pages {
         if(tall>h){for(int r=0;r<n;r++)k[r]*=h/tall;}
         else if(tall(rows,sw,sh,w,tmax,k)<=h)t=tmax;
         else{float lo=1,hi=tmax;for(int i=0;i<30;i++){t=(lo+hi)/2;if(tall(rows,sw,sh,w,t,k)>h)hi=t;else lo=t;}t=lo;tall(rows,sw,sh,w,t,k);}
+        float used0=0;for(int r=0;r<n;r++)if(sw[r]>0)used0+=sh[r]*k[r];
         if(spare<Float.MAX_VALUE)noStretch(sw,sh,k,w,h,spare,tile);
         float used=0;int live=0;for(int r=0;r<n;r++)if(sw[r]>0){used+=sh[r]*k[r];live++;}
         boolean top=spare<Float.MAX_VALUE&&live==1;   // one row (a page without its own placement): at the top, the height left below for tiles (spare())
-        float gap=live>1?Math.max(0,h-used)/(live-1):0,y=live>1||top?0:Math.max(0,h-used)/2;
+        float gap=live>1?Math.max(0,h-used0)/(live-1):0,y=live>1||top?0:Math.max(0,h-used)/2;
         List<float[]> out=new ArrayList<float[]>(),pieces=new ArrayList<float[]>();
         out.add(new float[]{799,479,1,1,0,0,w,h,0});
         float[] ry=new float[n];for(int r=0;r<n;r++){if(sw[r]<=0)continue;ry[r]=y;y+=sh[r]*k[r]+gap;}
@@ -167,11 +168,12 @@ public final class Pages {
      *  header, a bottom line: too short for a tile) of another width than its rows widens to the edge at its own shape, the
      *  taller rows giving it the height. A side under 4 % of the width stays, the row centred. */
     private static void noStretch(float[] sw,float[] sh,float[] k,float w,float h,float spare,float[] tile){
-        int n=sw.length;float band=Math.max(spare,(tile[0]+SPARE_GAP)*spare/210);   // a wide tile (F1's 258 x 38) needs more for its text: 11 car px over 4.5 dp (SPARE_MIN_DP 88)
+        int n=sw.length;float band=spare;   // a layout tile too small to read there: SpareCell's card instead (spareLayout)
         float e=-1;boolean one=true;for(int r=0;r<n;r++){if(sw[r]<=0)continue;float x=sw[r]*k[r];if(e<0)e=x;else one&=Math.abs(x-e)<1;}
         if(e<0)return;
         if(one){float left=w-e;if(left>w*0.04f&&left<band)for(int r=0;r<n;r++)k[r]*=(w-band-1)/e;return;}   // -1: the band at least that wide
         boolean[] strip=new boolean[n];float hs=0,ho=0;
+        if(tile[0]+SPARE_GAP>11*SPARE_MIN_DP/6f)tile=tileSize(-1);   // a band this narrow takes SpareCell's card, not the layout's wide tile (spareLayout): a header that fits a 258 x 38 tile but not the card left a 23 dp band of 2.5 dp text (16:9 세로, 상단바 숨김)
         for(int r=0;r<n;r++){if(sw[r]<=0)continue;float rh=sh[r]*k[r];
             strip[r]=rh<(tile[1]+SPARE_GAP)*k[r]*0.75f||tile[0]*rh/(tile[1]+SPARE_GAP)<spare;
             if(strip[r]){if(w-sw[r]*k[r]>0.5f)k[r]=w/sw[r];hs+=sh[r]*k[r];}else ho+=sh[r]*k[r];}
@@ -240,10 +242,17 @@ public final class Pages {
      *  the rest spread as even gaps. Never squashed: the tile keeps its shape. */
     public static List<float[]> spareGrid(float[] band,float tw,float th,float minW){
         float g=SPARE_GAP,cw=tw+g,ch=th+g;int cols=Math.max(1,Math.min(Math.round(band[2]/(cw*band[4])),(int)(band[2]*tw/(cw*minW))));float s=band[2]/(cols*cw);   // about the row's own size, none narrower than minW px
-        int rows=Math.max(1,Math.round(band[3]/(ch*s)));if(band[3]/(rows*ch)*tw<minW)rows=Math.max(1,(int)(band[3]/(ch*s)));s=Math.min(s,band[3]/(rows*ch));   // a row fewer when one more makes them too narrow (a column just wide enough, noStretch)
+        int rows=Math.max(1,Math.round(band[3]/(ch*s)));if(band[3]/(rows*ch)*tw<minW*0.85f)rows=Math.max(1,(int)(band[3]/(ch*s)));s=Math.min(s,band[3]/(rows*ch));   // a row fewer when one more makes them too narrow (a column just wide enough, noStretch)
         float px=band[2]/cols,py=band[3]/rows;List<float[]> out=new ArrayList<float[]>();
         for(int j=0;j<rows;j++)for(int i=0;i<cols;i++)out.add(new float[]{band[0]+i*px+(px-tw*s)/2,band[1]+j*py+(py-th*s)/2,s});
         return out;
+    }
+    /** The tiles spare bands take: the layout's own (Tiles), or SpareCell's card (-1) where its own, one to the band's width,
+     *  shows its 11 car px text under 6 dp (owner 12-15: F1's 258 x 38 strip made a column of 20 at 4.5 dp). d: px per dp. */
+    public static int spareLayout(int screen,List<float[]> bands,float d){
+        int lay=tileLayout(screen);if(lay<0)return lay;float[] t=tileSize(lay);
+        for(float[] b:bands)if(11*b[2]/(t[0]+SPARE_GAP)/d<6)return -1;
+        return lay;
     }
     /** SpareCell's card, car px: 전체 조망's (OverviewLayout.width, height). */
     public static final float CARD_W=147,CARD_H=98;

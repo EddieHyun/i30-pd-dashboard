@@ -7,11 +7,11 @@ import java.util.List;
  *  band over EDGE % (no piece reaching that edge), a gap between pieces over GAP %, or the dashboard's smallest text
  *  (TEXT_PX on its 800x480 screen) under MIN_DP once scaled. Prints the table (-Dfill.table=true: all rows). */
 public final class SecondDisplayFillTest {
-    static final float EDGE=2,GAP=16,TEXT_PX=11,MIN_DP=4.5f,TILE_DP=80,STRETCH=0.5f;   // TILE_DP: the narrowest readable spare tile; STRETCH: % a row's cells may widen   // 4.5: a 720p phone shows the 800-wide strips (LED · RPM bars) at 0.9x
+    static final float EDGE=2,GAP=16,TEXT_PX=11,MIN_DP=4.5f,TILE_DP=72,STRETCH=0.5f;   // TILE_DP: the narrowest readable spare tile; STRETCH: % a row's cells may widen   // 4.5: a 720p phone shows the 800-wide strips (LED · RPM bars) at 0.9x
     /* side: each row's own empty side band or gap that no spare tile takes; one a tile fits in (Pages.SPARE_MIN_DP) fails.
      * narrow: a spare tile under TILE_DP wide; wide: a row's cells widened over STRETCH % (a leftover too narrow for a tile). */
     /** w, h, density: portrait phones (16:9 Mi A1, 18:9, 19.5:9, 20:9, low and high resolution) and a tablet; landscape turned. */
-    static final float[][] SHAPES={{1080,1920,2.625f},{1080,2160,2.75f},{1080,2340,2.625f},{1080,2400,2.625f},{720,1280,2},{1440,3200,3.5f},{1600,2560,2}};
+    static final float[][] SHAPES={{1080,1920,2.625f},{1080,2160,2.75f},{1080,2340,2.625f},{1080,2400,2.625f},{720,1280,2},{1440,3200,3.5f},{1600,2560,2},{1080,2520,2.625f}};   // 21:9 last; a big 화면 배율 only in the round check below (its dp text is the same px)
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     /** {left, right, top, bottom, gap x, gap y} in % and the smallest text in dp. */
     static float[] audit(float[][] rows,int screen,float w,float h,float d){
@@ -20,14 +20,14 @@ public final class SecondDisplayFillTest {
         java.util.TreeMap<Float,java.util.List<float[]>> byRow=new java.util.TreeMap<Float,java.util.List<float[]>>();
         for(float[] o:ps){if(o[8]==0)continue;l=Math.min(l,o[4]);r=Math.max(r,o[4]+o[6]);t=Math.min(t,o[5]);b=Math.max(b,o[5]+o[7]);k=Math.min(k,o[6]/o[2]);
             java.util.List<float[]> row=byRow.get(o[5]);if(row==null)byRow.put(o[5],row=new java.util.ArrayList<float[]>());row.add(o);}
-        if(byRow.size()==1&&h-b<spareMin)b=h;   // one row at the top, under a tile left below: its own band reaches the edge (Pages.cut)
+        if(h-b<spareMin)b=h;   // under a tile row left below (one row at the top, or the height noStretch freed): the last row's own band reaches the edge (Pages.cut)   // one row at the top, under a tile left below: its own band reaches the edge (Pages.cut)
         float prevBottom=-1;
         for(java.util.List<float[]> row:byRow.values()){float x=-1,bot=0;
             for(float[] o:row){if(x>=0)gx=Math.max(gx,o[4]-x);x=o[4]+o[6];bot=Math.max(bot,o[5]+o[7]);}
             if(prevBottom>=0)gy=Math.max(gy,row.get(0)[5]-prevBottom);prevBottom=bot;}
         // each row on its own: its empty spans (sides, between pieces) that Board's spare tiles do not take (under SPARE_MIN_DP)
         float side=0;java.util.List<float[]> spare=Pages.spare(ps,w,spareMin);
-        float tile=Float.MAX_VALUE,wide=0;float[] ts=Pages.tileSize(Pages.tileLayout(screen));
+        float tile=Float.MAX_VALUE,wide=0;float[] ts=Pages.tileSize(Pages.spareLayout(screen,spare,d));   // as Board.spareTiles
         for(float[] q:spare){l=Math.min(l,q[0]);r=Math.max(r,q[0]+q[2]);b=Math.max(b,q[1]+q[3]);   // a spare band holds value tiles: it reaches the edge
             for(float[] o:Pages.spareGrid(q,ts[0],ts[1],Pages.TILE_MIN_DP*d)){tile=Math.min(tile,ts[0]*o[2]/d);k=Math.min(k,o[2]);}}   // and their text counts in the smallest
         for(float[] o:ps)if(o[8]>0)wide=Math.max(wide,100*((o[6]/o[2])/(o[7]/o[3])-1));
@@ -48,7 +48,7 @@ public final class SecondDisplayFillTest {
         for(boolean port:new boolean[]{false,true})for(Pages.Page pg:concat(p.of(port),whole)){
             if(pg.type!=Pages.DASH)continue;   // 주행 · 성능 · 상태 (PhonePage) fill by their own layout: their gutter is checked on the shots
             if(Pages.cards(pg)||pg.screen==ClusterPicker.CAR3D)continue;   // 게이지 · 그래프: the phone's own card grid (PhoneCardsRenderTest); 내 차: its 3D view over the whole page
-            for(float[] s:SHAPES){float w=port?s[0]:s[1],h=port?s[1]:s[0];h-=Pages.barDp(Math.min(w,h)/s[2])*s[2];float[] m=audit(Pages.fit(pg,w,h),pg.screen,w,h,s[2]);n++;   // under the fixed 상단바
+            for(float[] s:SHAPES)for(boolean hide:new boolean[]{false,true}){float w=port?s[0]:s[1],h=port?s[1]:s[0];if(!hide)h-=Pages.barDp(Math.min(w,h)/s[2])*s[2];float[] m=audit(Pages.fit(pg,w,h),pg.screen,w,h,s[2]);n++;   // under the 상단바, and 상단바 숨기기
                 String why=(m[0]>EDGE?"L ":"")+(m[1]>EDGE?"R ":"")+(m[2]>EDGE?"T ":"")+(m[3]>EDGE?"B ":"")+(m[4]>GAP?"gapX ":"")+(m[5]>GAP?"gapY ":"")+(m[6]<MIN_DP?"text ":"")+(m[8]>=Pages.SPARE_MIN_DP?"side ":"")+(m[9]>0&&m[9]<TILE_DP?"narrow ":"")+(m[10]>STRETCH?"wide ":"");   // an empty band a value tile fits in and none was put
                 boolean known=!port&&pg.screen==ClusterPicker.TAXI&&w>h*2.2f&&why.trim().equals("gapX");   // ponytail: 택시 on 19.5:9 and up, the known limit (Pages.fit): reported, not failed
                 if(!why.isEmpty()&&!known)bad++;
@@ -56,12 +56,14 @@ public final class SecondDisplayFillTest {
                     port?"세로":"가로",pg.screen,(int)w,(int)h,m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[9],m[10],why.isEmpty()?"통과":(known?"알려진 한계 ":"실패 ")+why.trim()));}}
         if(out.length()>0)System.out.print("| 화면 | 해상도 | 왼 % | 오른 % | 위 % | 아래 % | 가로 틈 % | 세로 틈 % | 최소 글자 dp | 줄 빈 띠 % | 타일 dp | 늘림 % | 결과 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"+out);
         check(bad==0,bad+" of "+n+" fail the fill audit (table above)");
-        // round stays round (owner 12-15: 16:9 landscape dials came out 8 % wide): every screen and look, placed as Board.dash does, 4:3 too
-        for(int s:Pages.dashScreens())for(boolean port:new boolean[]{false,true})for(int sub=0;sub<9;sub++)for(float[] q:concat2(SHAPES,new float[]{1536,2048,2})){
-            float w=port?q[0]:q[1],h=(port?q[1]:q[0])-Pages.barDp(Math.min(q[0],q[1])/q[2])*q[2];
+        // round stays round (owner 12-15: 16:9 landscape dials came out 8 % wide): every screen and look, placed as Board.dash does,
+        // 4:3 tablet, a big 화면 배율 (3.5 on 1080 wide) and 상단바 숨기기 (the whole height) too
+        float[][] shapes=concat2(concat2(SHAPES,new float[]{1536,2048,2}),new float[]{1080,2400,3.5f});
+        for(int s:Pages.dashScreens())for(boolean port:new boolean[]{false,true})for(int sub=0;sub<9;sub++)for(boolean hide:new boolean[]{false,true})for(float[] q:shapes){
+            float w=port?q[0]:q[1],h=(port?q[1]:q[0])-(hide?0:Pages.barDp(Math.min(q[0],q[1])/q[2])*q[2]);
             Pages.Page pg=new Pages.Page();pg.type=Pages.DASH;pg.screen=s;pg.rows=Pages.rowsFor(s,port);if(Pages.cards(pg)||s==ClusterPicker.CAR3D)continue;
             List<float[]> ps=Pages.designed(pg,w,h,sub)?Pages.placeOwn(pg,w,h,sub):Pages.cut(Pages.fit(pg,w,h,sub),w,h,Pages.SPARE_MIN_DP*q[2],Pages.tileSize(Pages.tileLayout(s)));
-            for(float[] o:ps)if(o[8]>0&&o[0]>=0)check(Math.abs((o[6]/o[2])/(o[7]/o[3])-1)*100<=STRETCH,(port?"세로 ":"가로 ")+s+" look "+sub+" "+(int)w+"x"+(int)h+": a piece scaled unevenly");}
+            for(float[] o:ps)if(o[8]>0&&o[0]>=0)check(Math.abs((o[6]/o[2])/(o[7]/o[3])-1)*100<=STRETCH,(port?"세로 ":"가로 ")+s+" look "+sub+" "+(int)w+"x"+(int)h+(hide?" bar hidden":"")+": a piece scaled unevenly");}
         System.out.println("PASS SecondDisplayFillTest: "+n+" page x phone shapes edge to edge");
     }
 }

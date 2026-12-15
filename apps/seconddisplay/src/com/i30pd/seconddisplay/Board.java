@@ -594,8 +594,8 @@ final class Board extends View {
     private final com.veloster.vehicle.SpareCell spareCell=new com.veloster.vehicle.SpareCell();
     private int spareKey;private long spareAt;private int spareLines;
     private void spareTiles(Canvas c,java.util.List<float[]> ps,Pages.Page pg,int w,long now){
-        java.util.List<float[]> cells=new java.util.ArrayList<float[]>();int lay=Pages.tileLayout(pg.screen);float[] ts=Pages.tileSize(lay);
-        for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp))cells.addAll(Pages.spareGrid(b,ts[0],ts[1],Pages.TILE_MIN_DP*dp));
+        java.util.List<float[]> cells=new java.util.ArrayList<float[]>(),bands=Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp);int lay=Pages.spareLayout(pg.screen,bands,dp);float[] ts=Pages.tileSize(lay);
+        for(float[] b:bands)cells.addAll(Pages.spareGrid(b,ts[0],ts[1],Pages.TILE_MIN_DP*dp));
         if(cells.isEmpty())return;
         CarEngine.CarState st=state(now);
         Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);VehicleProfile prof=st!=null?st.profile:model().profile();
@@ -604,7 +604,7 @@ final class Board extends View {
             if(lay>=0){if(!Tiles.available(s,prof))continue;for(int i=0;i<Tiles.RECTS[lay].length;i++)own|=Tiles.signal(lay,i,prof)==s;}
             if(!own)sig[n++]=s;}
         boolean taxi=pg.screen==ClusterPicker.TAXI;
-        p.setColor(taxi?0xff14110e:com.veloster.vehicle.Theme.current().map(0xff040506));for(float[] b:Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp))c.drawRect(b[0],b[1],b[0]+b[2],b[1]+b[3],p);   // the band under the tiles: the dashboard's background, not the stretched edge column
+        p.setColor(taxi?0xff14110e:com.veloster.vehicle.Theme.current().map(0xff040506));for(float[] b:bands)c.drawRect(b[0],b[1],b[0]+b[2],b[1]+b[3],p);   // the band under the tiles: the dashboard's background, not the stretched edge column
         if(lay<0){for(int i=0;i<n;i++){float[] o=cells.get(i);c.save();c.translate(o[0],o[1]);c.scale(o[2],o[2]);spareCell.minLabel=11*dp/o[2];
                 if(taxi)spareCell.taxi(c,sig[i],Tiles.value(sig[i],q,null));else spareCell.draw(c,sig[i],Tiles.value(sig[i],q,null));c.restore();}return;}
         float[][] rects=Tiles.RECTS[lay];int per=rects.length,batches=(n+per-1)/per;float k=0;for(int i=0;i<n;i++)k=Math.max(k,cells.get(i)[2]);

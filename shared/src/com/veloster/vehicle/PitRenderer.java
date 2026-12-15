@@ -1119,10 +1119,10 @@ public final class PitRenderer {
         box(c,L,t+4,R,t+rh-4,lifted?0xff1c303b:off?0xff08090a:0xff101315);
         if(lifted){box(c,L,t+4,R,t+6,BLUE);box(c,L,t+rh-6,R,t+rh-4,BLUE);box(c,L,t+4,L+2,t+rh-4,BLUE);box(c,R-2,t+4,R,t+rh-4,BLUE);}
         for(int k=-1;k<=1;k++)box(c,L+5,t+rh/2+k*6-1,L+19,t+rh/2+k*6+1,BLUE);   // the grip
-        float tx0=L+24,tw=SettingsLayout.THUMB_W-28,th=rh-18;
+        float tx0=L+24,ty0=t+(rh-TH)/2;   // the body's own 800:428 shape, centred in the row (a 76x44 box stretched it 8 % tall)
         Bitmap tb=thumb(s);
-        if(tb!=null){cellRect.set(tx0,t+9,tx0+tw,t+9+th);c.drawBitmap(tb,null,cellRect,paint);}
-        else box(c,tx0,t+9,tx0+tw,t+9+th,0xff05070a);
+        if(tb!=null)c.drawBitmap(tb,tx0,ty0,paint);
+        else box(c,tx0,ty0,tx0+TW,ty0+TH,0xff05070a);
         float tx=L+SettingsLayout.THUMB_W+8;int ink=off?MUTED:WHITE;
         String name=UiText.t(ClusterPicker.NAMES[s]);text(c,name,tx,t+rh/2-3,17,ink,true);
         if(p<rowFav){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(17);star(c,tx+paint.measureText(name)+14,t+rh/2-9,7,off?0xff5a5330:STAR);}   // above the line: on the header strip (dim when 미사용)
@@ -1147,7 +1147,7 @@ public final class PitRenderer {
     private void at(Canvas c,Path p,float x,float y){c.save();c.translate(x,y);c.drawPath(p,paint);c.restore();}
     // Mini previews for the screen list: each layout rendered once at thumbnail size and cached, rebuilt when the
     // car paint or theme changes (so the 8-bit and themed previews stay right).
-    private static final int TW=96,TH=54;
+    private static final int TW=(int)SettingsLayout.THUMB_W-28,TH=Math.round(TW*428/800f);   // 76 x 41: one scale both ways
     private final Bitmap[] thumbs=new Bitmap[ClusterPicker.COUNT];
     private Telemetry thModel;
     private final GaugeLayout thGauge=new GaugeLayout();
@@ -1170,7 +1170,7 @@ public final class PitRenderer {
             try{
                 Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.ARGB_8888);
                 Canvas tc=new Canvas(b);tc.drawColor(T(BG));
-                tc.scale(TW/800f,TH/428f);tc.translate(0,-52);   // show the body (y 52..480) only
+                tc.scale(TW/800f,TW/800f);tc.translate(0,-52);   // show the body (y 52..480) only
                 drawBodyFor(tc,s);
                 thumbs[s]=b;
             }catch(Throwable e){thumbs[s]=null;}

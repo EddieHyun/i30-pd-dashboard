@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1216b] 2026-12-16
+설정 → 화면 목록 미리보기가 세로로 늘어나던 것 고침 | Screen list previews no longer stretched tall
+
 [car test-1216a] 2026-12-16
 화면 목록 긴 설명이 옆 칸을 덮던 것 고침 | Screen list: long lines no longer run into the next tile
 택시 화면이 시계가 뒤로 갈 때 꺼지던 것 고침 | Taxi screen no longer closes when the clock goes back
@@ -462,6 +465,12 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.36] 2026-12-15
+택시 가로 미터기 가운데 빈 띠 고침 | Taxi meter: empty band in landscape fixed
+F1 오른쪽 값 6개 · 글자 크게 | F1 side values: six, larger text
+클래식 세로 빈칸에 값 칸 | Classic portrait gap filled with values
+상단바 숨기기 · 16:9 세로에서 작은 글자 칸 없앰 | No tiny tiles with the top bar hidden
 
 [phone 1.35] 2026-12-15
 내비 목적지: 차 연결 전 찾아 두고 연결 때 한 번에 보내기 | Navi destination: pick before connecting, send in one tap
