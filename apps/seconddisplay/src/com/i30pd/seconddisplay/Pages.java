@@ -431,10 +431,12 @@ public final class Pages {
             case ClusterPicker.APEX:return new float[][]{{1,0,52,412,428},{1,413,56,383,418}};   // N 에이펙스: the dial over the tabbed panel
             default:{float[][][] d=ownPort(s,0);return d==null?null:d[0];}}
     }
+    /** 아날로그's 레이스 look (AnalogCluster.RACE, package-private there). */
+    public static final int ANALOG_RACE=4;
     /** Round dials of a 세로 배치, {cx, cy, r} car px, or null: a piece holding one's centre shows that dial alone (clipped
      *  round, no neighbour's edge in its corners), another piece leaves them out (no dial's sliver at its side). */
     public static float[][] rounds(int s,int sub){
-        if(s==ClusterPicker.ANALOG)return new float[][]{{180,266,168},{620,266,168}};
+        if(s==ClusterPicker.ANALOG&&sub!=ANALOG_RACE)return new float[][]{{180,266,168},{620,266,168}};   // 레이스: its carbon square around the one dial
         if(s==ClusterPicker.RETRO8&&sub==7)return new float[][]{{205,282,163},{595,282,163}};
         return null;
     }
@@ -508,7 +510,13 @@ public final class Pages {
                 if(sub==0){final float[] plot={1,0,94,566,386};   // 다이노 (owner 12-12 3rd): the numbers column as whole cards in two columns (MAX on 출력 · 토크: 이번 주행)
                     return new float[][][]{{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B,9,L)},{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B),cards(1,9,L)}};}
                 return new float[][][]{{{1,0,52,800,42},{1,0,94,566,386},{.55f,566,94,234,386}}};
-            case ClusterPicker.ANALOG:return new float[][][]{   // 아날로그: the tacho, then the speedometer with boost · gear · coolant beside it
+            case ClusterPicker.ANALOG:if(sub==ANALOG_RACE){   // 다이얼 레이스 (owner 12-15: was cut as the two-dial looks): the one tacho alone on top, its side bars as cards under it
+                    final float[] dial={194,60,412,412};   // the bezel (r 198 at 400,266) with a little carbon round it
+                    final float[] side=cards(1,com.veloster.vehicle.Telemetry.BOOST,2,1),more=cards(1,com.veloster.vehicle.Telemetry.INTAKE,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.ENGINE_LOAD),
+                        env=cards(1,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.BAT_VOLTAGE);
+                    return new float[][][]{{row(.9f,dial),side,more,env},   // 16:9
+                        {row(.9f,dial),side,more,env,cards(1,com.veloster.vehicle.Telemetry.FUEL_RATE,com.veloster.vehicle.Telemetry.SPARK,com.veloster.vehicle.Telemetry.RANGE)}};}   // 20:9
+                return new float[][][]{   // 아날로그: the tacho, then the speedometer with boost · gear · coolant beside it
                 {{.8f,450,95,340,340},{.8f,10,95,340,340,300,82,162,358}}};   // the dials round (rounds): the small gauges, gear and lamp between them whole
             case 9:return new float[][][]{   // 레트로: the shift bar, speed · gear, the boost and TPMS panels, its four cells in two rows
                 {{1,8,52,788,42},{.55f,262,94,276,282},{1,8,94,254,282,536,94,262,282},{1,8,378,392,98},{1,400,378,396,98}}};

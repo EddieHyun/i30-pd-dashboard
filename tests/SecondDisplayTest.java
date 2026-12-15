@@ -265,7 +265,9 @@ public final class SecondDisplayTest {
                   for(int j=0;j<i;j++){float[] q=ps.get(j);if(q[8]==0)continue;check(!(o[4]+.5f<q[4]+q[6]&&q[4]+.5f<o[4]+o[6]&&o[5]+.5f<q[5]+q[7]&&q[5]+.5f<o[5]+o[7]),at+": pieces "+i+","+j+" overlap");}}
                 check(s==14||s==15||l<wh[0]*.12f&&r>wh[0]*.88f&&t<1&&bt>wh[1]-1,at+": nearly edge to edge "+l+" "+r+" "+t+" "+bt);
                 check(first>wh[0]*.5f||firstH>wh[1]*.3f,at+": the first row large (half the width, or a third of the height: 드래그's tree)");}}}
-          check(d>=20,"designed portrait screens: "+d);}
+          check(d>=20,"designed portrait screens: "+d);
+          { Pages.Page an=new Pages.Page();an.type=Pages.DASH;an.screen=com.veloster.vehicle.ClusterPicker.ANALOG;   // 다이얼 레이스 (owner 12-15): its one tacho on top, not cut as the two dials
+            check(Pages.rounds(an.screen,Pages.ANALOG_RACE)==null&&Pages.rounds(an.screen,0)!=null&&Pages.fit(an,1080,1794,Pages.ANALOG_RACE)[0][1]==194,"아날로그 레이스 세로: the tacho alone, no two-dial clip"); }}
         List<float[]> w=Pages.cut(null,1600,856);check(w.size()==3&&w.get(2)[4]==0&&w.get(2)[5]==0&&Math.abs(w.get(2)[7]-856)<.01,"whole at 800:428: exactly the screen");
         w=Pages.cut(null,2400,1080);check(Math.abs(w.get(2)[7]-1080)<.01&&Math.abs(w.get(2)[4]-(2400-1080*800/428f)/2)<.01&&w.get(1)[6]==2400,"whole on 20:9: full height, the sides from its own edge band");
         { Pages.Page nd=new Pages.Page();nd.type=Pages.DASH;nd.screen=com.veloster.vehicle.ClusterPicker.NEON_DRIVE;

@@ -442,6 +442,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.27] 2026-12-15
+세로: 다이얼 레이스 다이얼 하나 크게 · 아래 값 칸 | Portrait: Dial Race one big dial, value cards below
+
 [phone 1.26] 2026-12-15
 ⚙ → 내비 목적지: 장소 찾아 순정 내비로 (원작) | ⚙ → Navi destination: find a place, send (upstream)
 인터넷 없으면 검색어만 보내 내비가 직접 검색 | Offline: send the words, the navi searches
