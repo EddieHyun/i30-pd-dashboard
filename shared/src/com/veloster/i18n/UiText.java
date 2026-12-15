@@ -1260,8 +1260,11 @@ public final class UiText {
         EN.put("부스트","Boost");
         EN.put("부스트 (계산)","Boost");
         EN.put("부스트 bar","Boost bar");
+        EN.put("부스트 · RPM","Boost · RPM");
         EN.put("부스트 · 변속기 · 단별 RPM","Boost · gearbox · RPM per gear");
         EN.put("부스트 →","Boost →");
+        EN.put("부스트 바늘 · RPM 그래프","Boost dial · RPM graph");
+        EN.put("부스트·RPM","Boost·RPM");
         EN.put("부정 출발","Red light");
         EN.put("부족","Missing");
         EN.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","After a reboot only the shortcut returns · drag to move\nNo overlay permission → notification only\nAfter a force-stop, open My Apps to restore");
@@ -2119,6 +2122,7 @@ public final class UiText {
         EN.put("이번 주행","This drive");
         EN.put("이번 주행 연료비","Trip fuel cost");
         EN.put("이번 주행 초기화","Trip reset");
+        EN.put("이번 주행 최고","Drive peak");
         EN.put("이벤트 후 신호 이상","Signal incorrect after event");
         EN.put("이서윤체","LeeSeoyun");
         EN.put("이전","Previous");
@@ -2497,6 +2501,7 @@ public final class UiText {
         EN.put("직접 선택","Chosen by you");
         EN.put("직접 입력","Enter");
         EN.put("직진","Straight");
+        EN.put("진공","Vacuum");
         EN.put("진단","Diagnostics");
         EN.put("진단 서비스 연결 실패","Diagnostic service unavailable");
         EN.put("진하게","Solid");
@@ -2635,6 +2640,7 @@ public final class UiText {
         EN.put("최근 10초","Last 10 s");
         EN.put("최근 2분","Last 2 min");
         EN.put("최근 30초","Last 30 s");
+        EN.put("최근 3초","Last 3 s");
         EN.put("최근 5개 버전","The last five versions");
         EN.put("최근 5개 버전 · 누르면 열림","Last 5 versions · tap to open");
         EN.put("최근 60초","Last 60 s");
@@ -2771,6 +2777,7 @@ public final class UiText {
         EN.put("크루즈 제어기와 통신 끊김","Lost communication with cruise module");
         EN.put("큰","Big");
         EN.put("큰 값 + 목록","Big + list");
+        EN.put("큰 바늘","Big dial");
         EN.put("클래식","Classic");
         EN.put("클러스터","Cluster");
         EN.put("클러치","Clutch");

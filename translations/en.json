@@ -3081,5 +3081,12 @@
   "차 응답 없음": "No answer from the car",
   "내비로 보냄": "Sent to navi",
   "순정 내비 사용 불가": "Stock navi unavailable",
-  "잠시 후 다시": "Try again shortly"
+  "잠시 후 다시": "Try again shortly",
+  "부스트 바늘 · RPM 그래프": "Boost dial · RPM graph",
+  "큰 바늘": "Big dial",
+  "부스트·RPM": "Boost·RPM",
+  "부스트 · RPM": "Boost · RPM",
+  "이번 주행 최고": "Drive peak",
+  "최근 3초": "Last 3 s",
+  "진공": "Vacuum"
 }

@@ -174,6 +174,10 @@ final class PageCeremony {
                 else scan(c,420,124,782,414,delay(t,.1f),accent);
                 rail(c,419,784,116,t,accent);
                 break;
+            case ClusterPicker.BOOST:
+                if(look==0){rim(c,BoostCluster.DX,52+BoostCluster.DY,BoostCluster.DR,135,270,t,accent);scan(c,BoostCluster.SPLIT+4,60,792,472,delay(t,.12f),accent);}
+                else{scan(c,8,60,BoostCluster.SPLIT-4,472,t,accent);rail(c,BoostCluster.SPLIT+20,776,202,delay(t,.12f),accent);}
+                break;
             case ClusterPicker.CLASSIC:case 9:   // 클래식 (its looks), 레트로
                 frame(c,t);
                 break;

@@ -194,6 +194,7 @@ public final class Pages {
         else if(screen==ClusterPicker.NEON_DRIVE)l=new int[]{7,9,10,com.veloster.vehicle.Telemetry.STEERING};   // its HUD
         else if(screen==ClusterPicker.TRAIN)l=new int[]{0,7,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.SPARK,com.veloster.vehicle.Telemetry.INTAKE,
             com.veloster.vehicle.Telemetry.ENGINE_LOAD,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.CLUTCH_ODD,com.veloster.vehicle.Telemetry.CLUTCH_EVEN,8};   // boost panel, the gear, the table's head
+        else if(screen==ClusterPicker.BOOST)l=new int[]{0,8,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.INTAKE};   // 부스트: the dial or graph and its column
         else if(screen==ClusterPicker.APEX)l=new int[]{0,7,8,9,10,11,12,1,2,18,19,20,21,13,17,15,16,14,26,com.veloster.vehicle.Telemetry.INTAKE,70,71,72,73};   // N 에이펙스: the dial and every tab's values
         else if(tileLayout(screen)==com.veloster.vehicle.Tiles.RACE)l=new int[]{com.veloster.vehicle.Telemetry.BAT_VOLTAGE,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL,
             com.veloster.vehicle.Telemetry.ODOMETER,com.veloster.vehicle.Telemetry.BOOST,com.veloster.vehicle.Telemetry.FUEL_RATE,0,7,
@@ -429,6 +430,7 @@ public final class Pages {
             case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,56,260,404}};   // the meter over the radio / receipt
             case ClusterPicker.TRAIN:return new float[][]{{1,8,60,242,412,258,60,280,412},{.74f,546,60,246,412}};   // the table as large as a 1080x2200 phone allows; the band at its right gets value cards (owner 12-11: no empty sides)   // 파워트레인: boost and DCT side by side, the gear table under
             case ClusterPicker.APEX:return new float[][]{{1,0,52,412,428},{1,413,56,383,418}};   // N 에이펙스: the dial over the tabbed panel
+            case ClusterPicker.BOOST:return new float[][]{{1,0,52,552,428},{.55f,552,52,248,428}};   // 부스트: the dial (or the graph) over its value column
             default:{float[][][] d=ownPort(s,0);return d==null?null:d[0];}}
     }
     /** 아날로그's 레이스 look (AnalogCluster.RACE, package-private there). */
