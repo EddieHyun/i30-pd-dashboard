@@ -243,7 +243,7 @@ public final class MainActivity extends Activity {
         ThemePick.test=in.getStringExtra("themepick");   // --es themepick ID: that theme tapped in the preview (theme, cartheme)
         board.postDelayed(new Runnable(){public void run(){
             if(o.equals("theme"))phoneTheme();else if(o.equals("cartheme")){settings(SettingsScreen.CAR);carSheet.edit("theme");}else
-            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("dyno"))dyno();else if(o.equals("dynoscan"))dynoScan();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo")){demo();replayPaused=in.getBooleanExtra("paused",false);if(in.hasExtra("seek"))replaySeek.set(in.getIntExtra("seek",0)*1000L);}else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
+            if(o.equals("edits"))settings(SettingsScreen.CAR);else if(o.equals("report"))report();else if(o.equals("settings"))settings();else if(o.equals("about"))aboutDialog();else if(o.equals("news"))newsDialog("업데이트 내역 · "+myName(),Changes.recent(news(Changes.PHONE)));else if(o.startsWith("settings:"))settings(Integer.parseInt(o.substring(9)));else if(o.equals("menu"))menu();else if(o.equals("dest"))Dest.open(MainActivity.this);else if(o.equals("dyno"))dyno();else if(o.equals("dynoscan"))dynoScan();else if(o.equals("pages"))pagesMenu();else if(o.equals("level"))level();else if(o.equals("sound"))sound.open();else if(o.equals("preview"))sound.preview();else if(o.equals("float"))floatSet.open();else if(o.equals("backups"))backups();else if(o.startsWith("list")){board.listOpen=true;board.listEdit=o.startsWith("listedit");board.listScroll=o.indexOf(':')>0?Float.parseFloat(o.substring(o.indexOf(':')+1)):0;board.invalidate();}else if(o.equals("demo")){demo();replayPaused=in.getBooleanExtra("paused",false);if(in.hasExtra("seek"))replaySeek.set(in.getIntExtra("seek",0)*1000L);}else if(o.equals("tile")){Pages.Page p=current();if(p.type==Pages.FREE&&!p.tiles.isEmpty())tileDialog(p,p.tiles.get(0),false);}
             else if(o.startsWith("maint:"))for(com.veloster.vehicle.MaintItems.Id it:com.veloster.vehicle.MaintItems.Id.values())if(it.name().equalsIgnoreCase(o.substring(6)))maintDialog(it);}},800);
     }
     /** --es carkeep a.zip,b.zip: files/NAME kept as if the phone had fetched them (설정 → 업데이트's list), the last one the
@@ -453,7 +453,7 @@ public final class MainActivity extends Activity {
                 l=transport.open();linkAt=SystemClock.uptimeMillis();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
                 if(!test&&prefs.getBoolean("auto_rec",true))startRec();   // 가짜 차 · 시험 소켓: no drive file (owner 12-12; sim rec is kept on purpose: test false)
-                runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);}});
+                runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);Dest.linked(MainActivity.this);}});   // 보낼 목적지 kept before the car (owner 12-15)
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
                 wxSent=null;wxNow();   // 날씨: the kept forecast for the new connection
@@ -724,7 +724,7 @@ public final class MainActivity extends Activity {
         {int n=edits.pending.size();items.add(n>0?"차 설정: 전송 대기 "+n:"차 설정");acts.add(new Runnable(){public void run(){settings(SettingsScreen.CAR);}});}   // 차 화면 · 플로팅 · 소리 · 정비 기록 · 백업: in 설정 (점검 3단계)
         items.add("모든 값");acts.add(new Runnable(){public void run(){allValues();}});
         items.add("휠 다이노");acts.add(new Runnable(){public void run(){dyno();}});
-        items.add("내비 목적지"+Sheet.OPENS);acts.add(new Runnable(){public void run(){Dest.open(MainActivity.this);}});   // from upstream 7c68a868: to the stock navigation
+        items.add((Dest.pending(this)!=null?"내비 목적지: 전송 대기":"내비 목적지")+Sheet.OPENS);acts.add(new Runnable(){public void run(){Dest.open(MainActivity.this);}});   // from upstream 7c68a868: to the stock navigation
         items.add("## 앱");acts.add(null);
         {final Update.Info u=newUpdate();if(u!=null){items.add("새 버전 "+u.name);acts.add(new Runnable(){public void run(){updateDialog();}});}}
         items.add("설정");acts.add(new Runnable(){public void run(){settings();}});

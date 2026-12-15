@@ -26,6 +26,12 @@ public final class PlacesTest {
         List<Places.Place> r=Places.front(kept,l.get(1),10);
         check(r.size()==2&&r.get(0).name.equals(l.get(1).name),"the newest first, once");
         check(Places.load("broken",10).isEmpty(),"a broken list: empty");
+        List<Places.Place> m=Places.move(kept,1,0);
+        check(m.get(0).key().equals(kept.get(1).key())&&m.get(1).key().equals(kept.get(0).key())&&kept.get(0).key().equals(l.get(0).key()),"moved to the top, the old list kept");
+        check(Places.move(kept,0,99).get(1).key().equals(kept.get(0).key())&&Places.move(kept,5,0).size()==2,"moves past the end clamp");
+        Places.Place home=Places.named(kept.get(0),"  home ");
+        check(home!=null&&home.name.equals("home")&&home.key().equals(kept.get(0).key())&&Places.named(kept.get(0)," ")==null,"renamed: same place, blank refused");
+        check(Places.RECENT==20,"recent keeps 20");
         check("내비로 보냄".equals(Places.result("sent"))&&Places.result("dup")==null&&"정차 중에만".equals(Places.result("moving"))&&"보내기 실패".equals(Places.result("bad")),"answers");
         System.out.println("PASS: PlacesTest");
     }

@@ -7,28 +7,49 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import java.util.ArrayList;
 import java.util.List;
 
-/** 내비 목적지 (from upstream 7c68a868, its N Web destination page): ⚙ → 내비 목적지. Online: 찾기 asks Photon and lists the
- *  places; always: 내비에서 검색 sends the words for the stock navigation to search itself, and 최근 · 즐겨찾기 (kept on the phone)
- *  go again without a network. A pick → 보내기 → the car (CarOutlet "dest" → NaviDest), stopped only; its answer as a toast. */
+/** 내비 목적지 (from upstream 7c68a868, its N Web destination page): ⚙ → 내비 목적지. Online: 찾기 asks Photon (on the phone,
+ *  the car is not needed) and lists the places; always: 내비에서 검색 sends the words for the stock navigation to search
+ *  itself, and 최근 · 즐겨찾기 (kept on the phone) go again without a network. A pick → 보내기 → the car (CarOutlet "dest" →
+ *  NaviDest), stopped only; its answer as a toast. No car yet (owner 12-15): 보내기 keeps it as 보낼 목적지, offered at the
+ *  next connection with one tap (or sent by itself: 연결 시 자동 보내기). */
 final class Dest {
     private Dest(){}
-    static final String RECENT="dest_recent",STARS="dest_stars";
+    static final String RECENT="dest_recent",STARS="dest_stars",PENDING="dest_pending",AUTO="dest_auto";
     private static volatile String waiting;   // the id sent, until the car answers
+    private static String offered;   // the 보낼 목적지 offered at a connection: once per run, not again at each reconnect
+
+    static List<Places.Place> stars(MainActivity a){return Places.load(a.prefs.getString(STARS,null),Places.STARS);}
+    static List<Places.Place> recent(MainActivity a){return Places.load(a.prefs.getString(RECENT,null),Places.RECENT);}
+    static Places.Place pending(MainActivity a){List<Places.Place> l=Places.load(a.prefs.getString(PENDING,null),1);return l.isEmpty()?null:l.get(0);}
+    private static void put(MainActivity a,String key,List<Places.Place> l){a.prefs.edit().putString(key,Places.save(l)).apply();}
 
     static void open(final MainActivity a){
         final boolean online=a.online();
         final EditText q=new EditText(a);q.setSingleLine();q.setInputType(InputType.TYPE_CLASS_TEXT);q.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         q.setHint(online?"장소 · 주소":"검색어");
         final Sheet s=a.dlg("내비 목적지");final Dialog[] d=new Dialog[1];
-        LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);box.addView(q);
-        list(a,s,box,d,"즐겨찾기",Places.load(a.prefs.getString(STARS,null),Places.STARS));
-        list(a,s,box,d,"최근",Places.load(a.prefs.getString(RECENT,null),Places.RECENT));
+        LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
+        final Places.Place pend=pending(a);
+        if(pend!=null){box.addView(s.row("## 보낼 목적지",null,true));
+            box.addView(s.row(pend.name+" — "+(a.link!=null?"보내기":"연결 대기")+Sheet.OPENS,new View.OnClickListener(){public void onClick(View v){d[0].dismiss();offer(a,pend);}},false));}
+        box.addView(q);
+        if(!online)box.addView(s.row("ⓘ 찾기: 인터넷 필요",null,false));   // quietly: no 찾기 button, the lists still go
+        final List<Places.Place> st=stars(a),rc=recent(a);
+        list(a,s,box,d,"즐겨찾기",st);
+        list(a,s,box,d,"최근",rc);
+        if(!rc.isEmpty())box.addView(s.row("! 최근 전체 지우기",new View.OnClickListener(){public void onClick(View v){d[0].dismiss();
+            a.dlg("최근 전체 지우기").setMessage(rc.size()+"개").setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){open(a);}})
+                .setPositiveButton("지우기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){a.prefs.edit().remove(RECENT).apply();open(a);}}).show();}},false));
+        final boolean auto=a.prefs.getBoolean(AUTO,false);
+        box.addView(s.row("## 보내기",null,false));
+        box.addView(s.row("연결 시 자동 보내기: "+(auto?"켬":"끔"),new View.OnClickListener(){public void onClick(View v){a.prefs.edit().putBoolean(AUTO,!auto).apply();d[0].dismiss();open(a);}},false));
         s.setView(box).setNegativeButton("닫기",null)
             .setNeutralButton("내비에서 검색",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){
                 Places.Place p=Places.words(q.getText().toString());if(p==null)a.toast("검색어 입력");else confirm(a,p);}});
-        if(online)s.setPositiveButton("찾기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){search(a,q.getText().toString());}});   // offline: no 찾기, quietly
+        if(online)s.setPositiveButton("찾기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){search(a,q.getText().toString());}});
         d[0]=s.show();
     }
     private static void list(final MainActivity a,Sheet s,LinearLayout box,final Dialog[] d,String head,List<Places.Place> l){
@@ -37,7 +58,8 @@ final class Dest {
         for(final Places.Place p:l)box.addView(s.row(row(p),new View.OnClickListener(){public void onClick(View v){if(d[0]!=null)d[0].dismiss();confirm(a,p);}},false));
     }
     /** A row: the name, under it the address (or what a search is). */
-    private static String row(Places.Place p){return p.name+"\n"+(p.route?(p.addr.isEmpty()?p.lat+", "+p.lon:p.addr):"내비에서 검색");}
+    private static String row(Places.Place p){return p.name+"\n"+where(p);}
+    private static String where(Places.Place p){return p.route?(p.addr.isEmpty()?p.lat+", "+p.lon:p.addr):"내비에서 검색";}
 
     private static void search(final MainActivity a,String text){
         final Places.Place w=Places.words(text);if(w==null){a.toast("검색어 입력");return;}
@@ -65,16 +87,52 @@ final class Dest {
         String[] it=new String[l.size()];for(int i=0;i<it.length;i++)it[i]=row(l.get(i));
         s.setItems(it,new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int k){confirm(a,l.get(k));}}).setNegativeButton("닫기",null).show();
     }
-    /** The place, then 보내기 (to the car), ☆ (kept on the phone). */
+    /** The place: 보내기 (no car: 연결 시 보내기, kept as 보낼 목적지) and what can be done to it in the kept lists. */
     static void confirm(final MainActivity a,final Places.Place p){
-        final List<Places.Place> stars=Places.load(a.prefs.getString(STARS,null),Places.STARS);final int at=Places.find(stars,p);
-        a.dlg(p.name).setMessage((p.route?(p.addr.isEmpty()?p.lat+", "+p.lon:p.addr):"내비에서 검색")+"\n정차 중에만")
-            .setNeutralButton(at>=0?"★ 해제":"☆ 즐겨찾기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){
-                if(at>=0)stars.remove(at);else stars.add(0,p);
-                while(stars.size()>Places.STARS)stars.remove(stars.size()-1);
-                a.prefs.edit().putString(STARS,Places.save(stars)).apply();a.toast(at>=0?"즐겨찾기 해제":"즐겨찾기 추가");}})
+        final List<Places.Place> st=stars(a),rc=recent(a);final int at=Places.find(st,p),inRecent=Places.find(rc,p);
+        final List<String> it=new ArrayList<String>();final List<Runnable> act=new ArrayList<Runnable>();
+        if(at<0){it.add("☆ 즐겨찾기 추가");act.add(new Runnable(){public void run(){
+            if(st.size()>=Places.STARS){a.toast("즐겨찾기 가득 · "+Places.STARS+"개");return;}
+            List<Places.Place> l=new ArrayList<Places.Place>(st);l.add(p);put(a,STARS,l);a.toast("즐겨찾기 추가");confirm(a,p);}});}   // at the end: 집 · 회사 stay on top
+        else{it.add("이름 바꾸기"+Sheet.OPENS);act.add(new Runnable(){public void run(){rename(a,at);}});
+            if(at>0){it.add("맨 위로");act.add(move(a,at,0));it.add("위로");act.add(move(a,at,at-1));}
+            if(at<st.size()-1){it.add("아래로");act.add(move(a,at,at+1));}
+            it.add("★ 즐겨찾기 해제");act.add(new Runnable(){public void run(){List<Places.Place> l=new ArrayList<Places.Place>(st);l.remove(at);put(a,STARS,l);a.toast("즐겨찾기 해제");open(a);}});}
+        if(inRecent>=0){it.add("최근에서 지우기");act.add(new Runnable(){public void run(){List<Places.Place> l=new ArrayList<Places.Place>(rc);l.remove(inRecent);put(a,RECENT,l);open(a);}});}
+        a.dlg(at>=0?"★ "+p.name:p.name).setMessage(where(p)+"\n정차 중에만")
+            .setItems(it.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){act.get(w).run();}})
             .setNegativeButton("닫기",null)
-            .setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){send(a,p);}}).show();
+            .setPositiveButton(a.link!=null?"보내기":"연결 시 보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){go(a,p);}}).show();
+    }
+    private static Runnable move(final MainActivity a,final int from,final int to){return new Runnable(){public void run(){
+        List<Places.Place> l=Places.move(stars(a),from,to);put(a,STARS,l);confirm(a,l.get(Math.max(0,Math.min(l.size()-1,to))));}};}
+    private static void rename(final MainActivity a,final int at){
+        final List<Places.Place> st=stars(a);if(at>=st.size())return;final Places.Place p=st.get(at);
+        final EditText e=new EditText(a);e.setSingleLine();e.setInputType(InputType.TYPE_CLASS_TEXT);e.setText(p.name);e.setSelection(p.name.length());e.setHint("예: 집 · 회사");
+        a.dlg("이름 바꾸기").setView(e).setNegativeButton("취소",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){confirm(a,p);}})
+            .setPositiveButton("저장",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){
+                Places.Place n=Places.named(p,e.getText().toString());if(n==null){a.toast("이름 입력");confirm(a,p);return;}
+                List<Places.Place> l=new ArrayList<Places.Place>(st);l.set(at,n);put(a,STARS,l);confirm(a,n);}}).show();
+    }
+    /** 보내기: into 최근 at once (sent or kept), then to the car, or kept as 보낼 목적지 until it connects. */
+    private static void go(MainActivity a,Places.Place p){
+        put(a,RECENT,Places.front(recent(a),p,Places.RECENT));
+        if(a.link==null){List<Places.Place> one=new ArrayList<Places.Place>();one.add(p);put(a,PENDING,one);a.toast("연결 시 보내기");return;}
+        send(a,p);
+    }
+    /** The car connected (MainActivity.linkLoop, on the UI thread): 보낼 목적지 offered once, or sent by itself after 3 s (the
+     *  car's first lines in, so it knows its speed: NaviDest takes stopped only). */
+    static void linked(final MainActivity a){
+        final Places.Place p=pending(a);if(p==null||p.key().equals(offered))return;offered=p.key();
+        if(a.prefs.getBoolean(AUTO,false)){a.board.postDelayed(new Runnable(){public void run(){Places.Place q=pending(a);if(q!=null&&a.link!=null)send(a,q);}},3000);return;}
+        offer(a,p);
+    }
+    /** 보낼 목적지: 보내기 · 나중에 (connected), 지우기. */
+    static void offer(final MainActivity a,final Places.Place p){
+        Sheet s=a.dlg("보낼 목적지").setMessage(p.name+"\n"+where(p)+"\n"+(a.link!=null?"정차 중에만":"연결 시 보내기"))
+            .setNeutralButton("지우기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){a.prefs.edit().remove(PENDING).apply();}});
+        if(a.link==null){s.setNegativeButton("닫기",null).show();return;}   // no car: nothing to press but 지우기
+        s.setNegativeButton("나중에",null).setPositiveButton("보내기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){send(a,p);}}).show();
     }
     private static final java.util.Map<String,Places.Place> sent=new java.util.HashMap<String,Places.Place>();
     static void send(final MainActivity a,Places.Place p){
@@ -84,13 +142,13 @@ final class Dest {
         a.send(Places.line(p,id));
         a.board.postDelayed(new Runnable(){public void run(){if(id.equals(waiting)){waiting=null;a.toast("차 응답 없음");}}},4000);   // an older car answers nothing
     }
-    /** {"ack":"dest","id","r"} from the car (the reader thread). */
+    /** {"ack":"dest","id","r"} from the car (the reader thread). Sent: the same 보낼 목적지 is done. */
     static void ack(final MainActivity a,java.util.Map<String,Object> v){
         Object id=v.get("id"),r=v.get("r");if(!(id instanceof String)||!id.equals(waiting))return;
         waiting=null;final Places.Place p;synchronized(sent){p=sent.remove(id);}
         final String said=Places.result(r instanceof String?(String)r:"");
         a.runOnUiThread(new Runnable(){public void run(){
-            if(p!=null&&"내비로 보냄".equals(said))a.prefs.edit().putString(RECENT,Places.save(Places.front(Places.load(a.prefs.getString(RECENT,null),Places.RECENT),p,Places.RECENT))).apply();
+            Places.Place q=pending(a);if(p!=null&&q!=null&&"내비로 보냄".equals(said)&&q.key().equals(p.key()))a.prefs.edit().remove(PENDING).apply();
             if(said!=null)a.toast(said);}});
     }
 }

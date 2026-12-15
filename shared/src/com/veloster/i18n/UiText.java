@@ -345,6 +345,7 @@ public final class UiText {
         EN.put("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)","○ Where neighbouring gear curves cross = best shift point (grey = none, shift at the redline)");
         EN.put("○ 차 연결 없음","○ Car not connected");
         EN.put("● 차 연결됨","● Car connected");
+        EN.put("★ 즐겨찾기 해제","★ Remove favorite");
         EN.put("★ 해제","★ Remove");
         EN.put("☆ 버튼","☆ button");
         EN.put("☆ 버튼 → 계기판","☆ button → Dashboard");
@@ -354,6 +355,7 @@ public final class UiText {
         EN.put("☆ 설정 안 됨 · 이 내비 미지원일 수 있음","☆ not set · this navi may not support it");
         EN.put("☆ 원래 기능으로 되돌림","☆ back to its own function");
         EN.put("☆ 즐겨찾기","☆ Favorite");
+        EN.put("☆ 즐겨찾기 추가","☆ Add favorite");
         EN.put("☆ 짧게 → 계기판","☆ short press → dashboard");
         EN.put("✓ 적용됨","✓ Applied");
         EN.put("가로","Landscape");
@@ -1034,6 +1036,7 @@ public final class UiText {
         EN.put("맨 뒤","Last");
         EN.put("맨 아래 칸","Last cell");
         EN.put("맨 앞","First");
+        EN.put("맨 위로","To top");
         EN.put("멈추면 다음 운행 준비","Stop to ready the next trip");
         EN.put("멈춤","Stop");
         EN.put("메모리 오류","Memory error");
@@ -1240,6 +1243,7 @@ public final class UiText {
         EN.put("보내는 중","Sending");
         EN.put("보낸 뒤 기록 삭제","Records cleared after sending");
         EN.put("보낸 부분은 차에 남음 · 다시 누르면 이어서 보내기","The car keeps what was sent · tap again to resume");
+        EN.put("보낼 목적지","Destination to send");
         EN.put("보낼 버전","To send");
         EN.put("보낼 수 없음","Cannot send");
         EN.put("보냄","Sent");
@@ -1672,6 +1676,7 @@ public final class UiText {
         EN.put("쓸 수 없는 USB 업데이트","Unusable USB update");
         EN.put("아날로그","Analog");
         EN.put("아래 띠","Bottom strip");
+        EN.put("아래로","Down");
         EN.put("아이스","Ice");
         EN.put("아이언 그레이","Iron Grey");
         EN.put("아주 어둡게","Extra dark");
@@ -1833,8 +1838,11 @@ public final class UiText {
         EN.put("연결","Connection");
         EN.put("연결 · 주행 기록","Connection · Drive log");
         EN.put("연결 끊김","Disconnected");
+        EN.put("연결 대기","Waiting for car");
         EN.put("연결 시 기록","Record on connect");
+        EN.put("연결 시 보내기","Send on connect");
         EN.put("연결 시 이어서 보내기","resumes when connected");
+        EN.put("연결 시 자동 보내기","Send on connect");
         EN.put("연결 시 재전송","resent when connected");
         EN.put("연결 시 적용 가능","Apply when connected");
         EN.put("연결 시 전송","Sent on connect");
@@ -1901,6 +1909,7 @@ public final class UiText {
         EN.put("옆 세로","Side column");
         EN.put("예: 12가 3456 · 비우면 i30 PD","e.g. your plate as on the car · empty = i30 PD");
         EN.put("예: I30N · 비우면 i30 PD","e.g. I30N · empty = i30 PD");
+        EN.put("예: 집 · 회사","e.g. Home · Work");
         EN.put("예상","PREDICTED");
         EN.put("예상치 못한 작동","Unexpected operation");
         EN.put("예시 값","Sample values");
@@ -2064,6 +2073,7 @@ public final class UiText {
         EN.put("원형 게이지는 테마 색","Round gauges use the theme colours");
         EN.put("위","Top");
         EN.put("위 줄에 다음 회전 · 300 m 앞부터 크게","Next turn in the top bar · bigger from 300 m");
+        EN.put("위로","Up");
         EN.put("위치 꺼짐 · 검색 결과가 없을 수 있음","Location off · the search may find nothing");
         EN.put("위치를 바꿀 칸","Choose a slot to swap");
         EN.put("유량(오일) 부족","Low fluid (oil) level");
@@ -2108,6 +2118,7 @@ public final class UiText {
         EN.put("이름","Name");
         EN.put("이름 바꾸기","Rename");
         EN.put("이름 없는 기기","Unnamed device");
+        EN.put("이름 입력","Enter a name");
         EN.put("이모빌라이저 — 엔진 제어기 메모리 오류","Immobiliser — engine control unit memory error");
         EN.put("이모빌라이저 — 인증 시도 횟수 초과","Immobiliser — too many authentication attempts");
         EN.put("이모빌라이저 — 키 인증 실패","Immobiliser — key authentication failed");
@@ -2141,6 +2152,7 @@ public final class UiText {
         EN.put("인젝터 회로 이상","Injector circuit");
         EN.put("인천","Incheon");
         EN.put("인터넷 연결 시 전송","sent when online");
+        EN.put("인터넷 필요","Needs internet");
         EN.put("인텐스 블루","Intense Blue");
         EN.put("인텐스 카퍼","Intense Copper");
         EN.put("일"," d");
@@ -2442,6 +2454,7 @@ public final class UiText {
         EN.put("중통 제거","Resonator delete");
         EN.put("즐겨찾기","Favorites");
         EN.put("즐겨찾기 · 상단 바에 표시","Favourites · on the top bar");
+        EN.put("즐겨찾기 가득","Favorites full");
         EN.put("즐겨찾기 추가","Favorite added");
         EN.put("즐겨찾기 해제","Favorite removed");
         EN.put("증발가스 누설 (주유구 캡 풀림·없음)","Evaporative emission leak (fuel filler cap loose or missing)");
@@ -2650,6 +2663,8 @@ public final class UiText {
         EN.put("최근 5개 버전","The last five versions");
         EN.put("최근 5개 버전 · 누르면 열림","Last 5 versions · tap to open");
         EN.put("최근 60초","Last 60 s");
+        EN.put("최근 전체 지우기","Clear all recent");
+        EN.put("최근에서 지우기","Remove from recent");
         EN.put("최대","Max");
         EN.put("최대 횡G","Max lat G");
         EN.put("최대값 지우기","Clear the MAX");

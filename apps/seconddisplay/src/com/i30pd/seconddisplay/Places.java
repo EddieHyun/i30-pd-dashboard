@@ -12,7 +12,7 @@ import java.util.Map;
  *  the same limits again (NaviDest). Plain Java: host-tested (PlacesTest). */
 final class Places {
     private Places(){}
-    static final int RECENT=10,STARS=30;
+    static final int RECENT=20,STARS=30;
     static final class Place{
         final boolean route;final String name,addr,lat,lon;
         Place(boolean route,String name,String addr,String lat,String lon){this.route=route;this.name=name;this.addr=addr;this.lat=lat;this.lon=lon;}
@@ -86,6 +86,13 @@ final class Places {
         for(Place x:l)if(!x.key().equals(p.key())&&out.size()<max)out.add(x);
         return out;
     }
+    /** l with its i-th moved to to (clamped): 위로 · 아래로 · 맨 위로 in 즐겨찾기. */
+    static List<Place> move(List<Place> l,int i,int to){
+        List<Place> out=new ArrayList<Place>(l);if(i<0||i>=out.size())return out;
+        Place p=out.remove(i);out.add(Math.max(0,Math.min(out.size(),to)),p);return out;
+    }
+    /** p under a new name (이름 바꾸기); a search's words are its name, so they change too. Blank: null. */
+    static Place named(Place p,String name){String n=clean(name,100);return n.isEmpty()?null:new Place(p.route,n,p.addr,p.lat,p.lon);}
     static int find(List<Place> l,Place p){for(int i=0;i<l.size();i++)if(l.get(i).key().equals(p.key()))return i;return -1;}
     /** The car's answer as the toast; null: nothing to say (dup: sent already). */
     static String result(String r){
