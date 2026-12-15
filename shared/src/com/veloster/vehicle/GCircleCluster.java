@@ -42,7 +42,9 @@ final class GCircleCluster extends ClusterKit {
         boolean live=!Float.isNaN(lat)&&!Float.isNaN(lon);float lx=live?CX+lat*pin*R:CX,ly=live?CY+lon*pin*R:CY;
         boolean dotRight=lx>CX,dotBelow=ly>CY;
         mark(c,0,pkAcc,f2(pkAcc),dotRight?-8:8,16,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);mark(c,0,pkBrk,f2(Math.abs(pkBrk)),dotRight?-8:8,-6,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);
-        mark(c,pkL,0,f2(pkL),0,dotBelow?-10:22,Paint.Align.CENTER);mark(c,pkR,0,f2(Math.abs(pkR)),0,dotBelow?-10:22,Paint.Align.CENTER);
+        // above the axis the side words (CY-8) take the rim end: a peak from about 0.6 g would print on them (12-16), so those go below
+        float side=R-8-Math.max(width(t("우회전"),13,Typeface.DEFAULT_BOLD),width(t("좌회전"),13,Typeface.DEFAULT_BOLD))-6;
+        mark(c,pkL,0,f2(pkL),0,dotBelow&&!onSide(pkL,side)?-10:22,Paint.Align.CENTER);mark(c,pkR,0,f2(Math.abs(pkR)),0,dotBelow&&!onSide(pkR,side)?-10:22,Paint.Align.CENTER);
         if(live){dot(c,lx,ly,9,0xffffffff);ring(c,lx,ly,15,2,ACC);}
         // right panel
         float x0=490,g=Float.isNaN(lat)||Float.isNaN(lon)?Float.NaN:(float)Math.hypot(lat,lon);
@@ -62,6 +64,7 @@ final class GCircleCluster extends ClusterKit {
             bold(c,l[i],x+10,y+20,12,MU,Paint.Align.LEFT);bold(c,f2(pv[i])+" g",x+136,y+40,26,TX,Paint.Align.RIGHT);}
     }
     private void peaks(float a,float o){pkAcc=Math.max(pkAcc,o);pkBrk=Math.min(pkBrk,o);pkL=Math.max(pkL,a);pkR=Math.min(pkR,a);}
+    private boolean onSide(float g,float side){return Math.min(Math.abs(g),1)*R+width(f2(Math.abs(g)),14,Typeface.DEFAULT_BOLD)/2>side;}
     private void mark(Canvas c,float a,float o,String s,float dx,float dy,Paint.Align al){
         if(Math.abs(a)<0.1f&&Math.abs(o)<0.1f)return;   // tiny peaks would pile up on the centre
         float k=Telemetry.pinG(a,o,1),x=CX+a*k*R,y=CY+o*k*R;dot(c,x,y,4,PEAK);bold(c,s,x+dx,y+dy,14,PEAK,al);   // a peak past 1 g sits on the rim, its label still reads the value

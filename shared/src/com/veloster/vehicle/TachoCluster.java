@@ -335,6 +335,10 @@ final class TachoCluster extends ClusterKit {
     }
     private static final String[] PED_MT={"C","B","A"},PED_DCT={"B","A"};
     /** A value and its unit after it. */
+    /** In a grid: a value that would run into the next column ("+1.20 bar" met the coolant figure, 12-16) is drawn smaller to fit maxW. */
+    private void valUnit(Canvas c,String val,String unit,float x,float y,float size,int ink,int label,Typeface f,float maxW){
+        float w=width(val,size,f)+4+width(unit,Math.max(11,size*.42f),Typeface.DEFAULT);valUnit(c,val,unit,x,y,w>maxW?size*maxW/w:size,ink,label,f);
+    }
     private void valUnit(Canvas c,String val,String unit,float x,float y,float size,int ink,int label,Typeface f){
         text(c,val,x,y,size,ink,Paint.Align.LEFT,f);text(c,unit,x+width(val,size,f)+4,y,Math.max(11,size*.42f),label,Paint.Align.LEFT,Typeface.DEFAULT);
     }
@@ -379,7 +383,7 @@ final class TachoCluster extends ClusterKit {
             text(c,slotText(i),x,94,34,i<n&&tok[i]?GRN:i>=n?UPC:M_W,Paint.Align.LEFT,light());}
         if(mt)blip(c,448,152,240,M_W,M_DIM,light());else dctTemps(c,448,180,130,30,M_W,M_DIM,light());
         pedals(c,712,126,188,72,M_PED);
-        for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],448+(j%4)*86,282+(j/4)*84,24,M_W,M_DIM,light());
+        for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],448+(j%4)*86,282+(j/4)*84,24,M_W,M_DIM,light(),78);
     }
 
     // ==== look 2: 레이스 바 ====
@@ -428,7 +432,7 @@ final class TachoCluster extends ClusterKit {
         float ph=mt?30:44;
         for(int i=0;i<np;i++){float y=172+i*(ph+12),w=172*clamp(lv[i],0,1);if(w>.5f)fill(c,604,y,604+w,y+ph,B_PED[mt?i:i+1]);}
         if(mt)blip(c,330,330,430,0xffffffff,B_GRY,num());else dctTemps(c,330,354,230,30,0xffffffff,B_GRY,num());
-        for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],28+j*95.5f,416,20,0xffffffff,B_GRY,num());
+        for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],28+j*95.5f,416,20,0xffffffff,B_GRY,num(),80);
     }
 
     // ==== look 3: N 퍼포먼스 ====
@@ -485,7 +489,7 @@ final class TachoCluster extends ClusterKit {
             italic(true);text(c,slotText(i),30,y+54,28,i<n&&tok[i]?GRN:i>=n?UPC:0xffffffff,Paint.Align.LEFT,num());italic(false);}
         if(mt)blip(c,24,262,166,th(N_TXT,N_G0),th(N_NUM,th(N_G0,N_G0)),num());else dctTemps(c,24,232,86,30,th(N_TXT,N_G0),th(N_NUM,th(N_G0,N_G0)),num());
         nPed[2]=th(N_G0,N_G0);pedals(c,620,22,128,150,nPed);
-        for(int j=0;j<8;j++){float x=606+(j%2)*92,y=156+(j/2)*66;valUnit(c,info(j),INFO_U[j],x+8,y+46,20,0xffffffff,th(N_NUM,th(N_G0,N_G0)),num());}
+        for(int j=0;j<8;j++){float x=606+(j%2)*92,y=156+(j/2)*66;valUnit(c,info(j),INFO_U[j],x+8,y+46,20,0xffffffff,th(N_NUM,th(N_G0,N_G0)),num(),74);}
     }
 
     // ==== look 4: 글래스 ====
@@ -534,6 +538,6 @@ final class TachoCluster extends ClusterKit {
             text(c,slotText(i),x+30,82,26,i<n&&tok[i]?GRN:i>=n?UPC:0xffffffff,Paint.Align.LEFT,light());}
         if(mt)blip(c,440,156,220,0xffffffff,G_LBL,light());else dctTemps(c,440,182,110,28,0xffffffff,G_LBL,light());
         gPed[2]=th(G_C0,G_C0);pedals(c,690,132,180,76,gPed);
-        for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],440+(j%4)*86,286+(j/4)*86,24,0xffffffff,G_LBL,light());
+        for(int j=0;j<8;j++)valUnit(c,info(j),INFO_U[j],440+(j%4)*86,286+(j/4)*86,24,0xffffffff,G_LBL,light(),78);
     }
 }

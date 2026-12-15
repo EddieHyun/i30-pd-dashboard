@@ -90,6 +90,7 @@ public final class Sheet {
         Window w=d.getWindow();w.setBackgroundDrawable(new ColorDrawable(0));
         w.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);   // the page shows over the lock screen (MainActivity): its dialogs too, not behind it
         fit(d,root);
+        if(a.isFinishing()||android.os.Build.VERSION.SDK_INT>=17&&a.isDestroyed())return d;   // a late answer (내비 목적지 검색: up to 18 s with no internet) after the page closed: no window to put it on (BadTokenException)
         d.show();last=d;
         fit(d,root);
         // a turn while open (configChanges: the activity stays, the dialog kept the old shape): wider than the screen, its
