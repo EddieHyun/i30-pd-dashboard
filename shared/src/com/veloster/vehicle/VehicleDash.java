@@ -1141,6 +1141,14 @@ public final class VehicleDash extends View implements Runnable {
         if(on)BtInstall.start(engineCtx);   // 폰으로 차 앱 업데이트: a result left by the last process, this APK's sha256
         if(ArtCache.shared==null)ArtCache.shared=new ArtCache(new java.io.File(engineCtx.getFilesDir(),"art"));   // album art by track
         if(CarOutlet.artSource==null)CarOutlet.artSource=new CarOutlet.ArtSource(){public byte[] jpeg(String k){return ArtworkLoader.forPhone(engineCtx,k,mediaState.snapshot(SystemClock.elapsedRealtime()));}};   // the car's art to the phone (artreq, issue #11)
+        if(NaviDest.sink==null){NaviDest.data=DATA;NaviDest.sink=new NaviDest.Sink(){   // 내비 목적지 from the phone (from upstream 7c68a868 NaviDestination)
+            final android.content.ComponentName to=new android.content.ComponentName(NaviDest.PACKAGE,NaviDest.RECEIVER);
+            public long now(){return SystemClock.elapsedRealtime();}
+            public boolean present(){try{android.content.pm.ActivityInfo r=engineCtx.getPackageManager().getReceiverInfo(to,0);return r.enabled&&r.exported&&r.applicationInfo.enabled;}
+                catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException e){return false;}}
+            public boolean send(NaviDest d){android.content.Intent i=new android.content.Intent(d.action()).setComponent(to);Object[] x=d.extras();
+                for(int k=0;k<x.length;k+=2){if(x[k+1] instanceof Integer)i.putExtra(NaviDest.EXTRA+x[k],((Integer)x[k+1]).intValue());else i.putExtra(NaviDest.EXTRA+x[k],(String)x[k+1]);}
+                engineCtx.sendBroadcast(i);android.util.Log.i("VehicleDash","NAVI dest "+(d.route?"route":"search")+" sent");return true;}};}
         inputLog(on);outlet(on);CarBtOut.set(on);cfgWatch(engineCtx,on&&(CarOutlet.open||CarOutlet.btOpen));
         if(on&&(CarOutlet.open||CarOutlet.btOpen))mediaReceiver.start(engineCtx);else if(!on)mediaStop();   // the phone's track line
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car

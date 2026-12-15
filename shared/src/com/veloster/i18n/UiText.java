@@ -340,6 +340,7 @@ public final class UiText {
         EN.put("○ 이웃 단 곡선이 만나는 속도 = 최적 변속점 (안 만나면 회색 = 레드라인에서)","○ Where neighbouring gear curves cross = best shift point (grey = none, shift at the redline)");
         EN.put("○ 차 연결 없음","○ Car not connected");
         EN.put("● 차 연결됨","● Car connected");
+        EN.put("★ 해제","★ Remove");
         EN.put("☆ 버튼","☆ button");
         EN.put("☆ 버튼 → 계기판","☆ button → Dashboard");
         EN.put("☆ 버튼 → 계기판 필요","Needs ☆ button → dashboard");
@@ -347,6 +348,7 @@ public final class UiText {
         EN.put("☆ 버튼: ","☆ button: ");
         EN.put("☆ 설정 안 됨 · 이 내비 미지원일 수 있음","☆ not set · this navi may not support it");
         EN.put("☆ 원래 기능으로 되돌림","☆ back to its own function");
+        EN.put("☆ 즐겨찾기","☆ Favorite");
         EN.put("☆ 짧게 → 계기판","☆ short press → dashboard");
         EN.put("✓ 적용됨","✓ Applied");
         EN.put("가로","Landscape");
@@ -420,6 +422,8 @@ public final class UiText {
         EN.put("검색 종료 실패","Could not stop discovery");
         EN.put("검색 종료 확인 실패","Could not confirm the scan stopped");
         EN.put("검색된 기기","Discovered devices");
+        EN.put("검색어","Search words");
+        EN.put("검색어 입력","Enter search words");
         EN.put("게이지","Gauges");
         EN.put("게이지 ","Gauge ");
         EN.put("게이지 모양","Gauge style");
@@ -699,6 +703,7 @@ public final class UiText {
         EN.put("내비 데이터 복원 실패","Navi data restore failed");
         EN.put("내비 데이터 복원 안 함","Navi data not put back");
         EN.put("내비 데이터 크기 확인 실패","Navi data size check failed");
+        EN.put("내비 목적지","Navi destination");
         EN.put("내비 빌드","Head unit build");
         EN.put("내비 시스템 공간 부족","Navi system space is low");
         EN.put("내비 안내 · 음성인식 때 · 통화는 늘 멈춤","Navigation prompts · voice · calls always stop it");
@@ -714,7 +719,9 @@ public final class UiText {
         EN.put("내비 효과음 · 차에서 무음","Navi effects · silent in car");
         EN.put("내비가 설치 거절 · 다시 확인","Navi refused the install · check again");
         EN.put("내비게이션 재시작","Restart head unit");
+        EN.put("내비로 보냄","Sent to navi");
         EN.put("내비에 설치됨","Installed");
+        EN.put("내비에서 검색","Search in navi");
         EN.put("냉각 계통 성능 이상","Cooling system performance");
         EN.put("냉각 팬 1 제어 회로 이상","Cooling fan 1 control circuit malfunction");
         EN.put("냉각 팬 1 회로 낮음","Cooling fan 1 circuit low");
@@ -1535,6 +1542,7 @@ public final class UiText {
         EN.put("순정 글꼴 파일 없음: ","Factory font files are missing: ");
         EN.put("순정 내비 고치는 중 (1~2분)","Patching the factory navigation (1-2 min)");
         EN.put("순정 내비 바뀜","Factory navigation changed");
+        EN.put("순정 내비 사용 불가","Stock navi unavailable");
         EN.put("순정 내비 없음","No factory navigation");
         EN.put("순정 내비 파일 없음","No stock navi files");
         EN.put("순정 내비 패치 설치","Install the stock navi patch");
@@ -2166,6 +2174,9 @@ public final class UiText {
         EN.put("잘못된 요청","Bad request");
         EN.put("잘못된 통신 데이터 수신","Invalid communication data received");
         EN.put("잠금 화면에서 바로 열기","Open at once on the lock screen");
+        EN.put("잠시 후 다시","Try again shortly");
+        EN.put("장소","Place");
+        EN.put("장소 · 주소","Place · address");
         EN.put("재부팅","Reboot");
         EN.put("재부팅 뒤 반영","Applies after a reboot");
         EN.put("재부팅 실패: ","Could not reboot: ");
@@ -2418,7 +2429,10 @@ public final class UiText {
         EN.put("중지됨","Stopped");
         EN.put("중지됨 · 보낸 부분은 차에 남음","Stopped · the car keeps what was sent");
         EN.put("중통 제거","Resonator delete");
+        EN.put("즐겨찾기","Favorites");
         EN.put("즐겨찾기 · 상단 바에 표시","Favourites · on the top bar");
+        EN.put("즐겨찾기 추가","Favorite added");
+        EN.put("즐겨찾기 해제","Favorite removed");
         EN.put("증발가스 누설 (주유구 캡 풀림·없음)","Evaporative emission leak (fuel filler cap loose or missing)");
         EN.put("증발가스 벤트 밸브 회로 낮음","EVAP vent valve circuit low");
         EN.put("증발가스 벤트 밸브 회로 높음","EVAP vent valve circuit high");
@@ -2524,6 +2538,7 @@ public final class UiText {
         EN.put("차 오류","Car error");
         EN.put("차 오류 기록","Car error records");
         EN.put("차 요약","Car summary");
+        EN.put("차 응답 없음","No answer from the car");
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");
         EN.put("차 켜지면 자동 실행","Open when the car starts");
@@ -2582,6 +2597,7 @@ public final class UiText {
         EN.put("차체 자세 제어기(ESC)에서 잘못된 데이터 수신","Invalid data received from stability control module (ESC)");
         EN.put("차체 자세 제어기(ESC)와 통신 끊김","Lost communication with stability control module (ESC)");
         EN.put("창이 떠 있는 동안 '내 앱'의 가장자리 버튼을 숨김 · 길게 누르면 '내 앱'","While the window is up, My Apps' edge button hides · long-press the window for My Apps");
+        EN.put("찾기","Find");
         EN.put("처리 실패: ","Operation failed: ");
         EN.put("처리 중","Working");
         EN.put("처리 중 · 끝나면 닫힘","Working · closes when done");
@@ -2615,6 +2631,7 @@ public final class UiText {
         EN.put("최고 속도","Top speed");
         EN.put("최고 온도","Max temp");
         EN.put("최고 횡G","Peak lat G");
+        EN.put("최근","Recent");
         EN.put("최근 10초","Last 10 s");
         EN.put("최근 2분","Last 2 min");
         EN.put("최근 30초","Last 30 s");
@@ -2987,6 +3004,7 @@ public final class UiText {
         EN.put("항상 = 플로팅 창에서도","Always = in the floating window too");
         EN.put("항상 낮","Always day");
         EN.put("항상 밤","Always night");
+        EN.put("해제","Remove");
         EN.put("핸들","Steering");
         EN.put("허용","Allow");
         EN.put("현대 전용 코드","Hyundai-specific code");

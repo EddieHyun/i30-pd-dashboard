@@ -492,6 +492,7 @@ public final class MainActivity extends Activity {
                 if(!test){lastCar.maint(edits,remote.model.profile(),com.veloster.vehicle.MaintItems.today());saveLast();}}});break;}
             case Frame.ACK:{final Map<String,Object> v=frame.ack;
                 if(v!=null&&("art".equals(v.get("ack"))||"lyr".equals(v.get("ack")))){art.ack(v);break;}
+                if(v!=null&&"dest".equals(v.get("ack"))){Dest.ack(MainActivity.this,v);break;}   // 내비 목적지: the car's answer
                 if(v!=null&&"backup".equals(v.get("state"))){final String j=BackupStore.extract(line);runOnUiThread(new Runnable(){public void run(){backupIn(j);}});break;}
                 if(v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
                 int n=edits.results.size();String top=n>0?edits.results.get(0):null;edits.ack(v);saveEdits();
@@ -720,6 +721,7 @@ public final class MainActivity extends Activity {
         {int n=edits.pending.size();items.add(n>0?"차 설정: 전송 대기 "+n:"차 설정");acts.add(new Runnable(){public void run(){settings(SettingsScreen.CAR);}});}   // 차 화면 · 플로팅 · 소리 · 정비 기록 · 백업: in 설정 (점검 3단계)
         items.add("모든 값");acts.add(new Runnable(){public void run(){allValues();}});
         items.add("휠 다이노");acts.add(new Runnable(){public void run(){dyno();}});
+        items.add("내비 목적지"+Sheet.OPENS);acts.add(new Runnable(){public void run(){Dest.open(MainActivity.this);}});   // from upstream 7c68a868: to the stock navigation
         items.add("## 앱");acts.add(null);
         {final Update.Info u=newUpdate();if(u!=null){items.add("새 버전 "+u.name);acts.add(new Runnable(){public void run(){updateDialog();}});}}
         items.add("설정");acts.add(new Runnable(){public void run(){settings();}});

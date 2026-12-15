@@ -304,6 +304,7 @@ public final class CarOutlet {
             int n=t.find()?com.veloster.diagnostics.CarCrash.clear(com.veloster.diagnostics.ErrorLog.dir(),Long.parseLong(t.group(1))):0;return "{\"ack\":\"crashclr\",\"n\":"+n+"}";}
         if(c.equals("gears")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");   // 대기 단 on the phone's page now (owner 12-11)
             if(from!=null)synchronized(from){if(!from.gone&&from.gears!=on){from.gears=on;ObdSchedule.phoneGears(on);}}return null;}
+        if(c.equals("dest"))return NaviDest.command(line);   // 내비 목적지 (from upstream 7c68a868): to the stock navigation, stopped only
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
     }

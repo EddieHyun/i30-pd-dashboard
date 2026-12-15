@@ -111,7 +111,7 @@ public final class Sheet {
     }
     /** One row: a heading, a note, or a box with the name left and its value right (also the 설정 screen's rows). */
     View row(String s,View.OnClickListener tap,boolean first){
-        if(s.startsWith("## ")){TextView h=label(s.substring(3),13,MUTED,true);h.setPadding(px(2),px(first?2:14),0,px(6));return h;}
+        if(s.startsWith("## ")){TextView h=label(s.substring(3),13,MUTED,true);h.setPadding(px(2),px(first?2:14),0,px(6));h.setTag(ROW);return h;}
         boolean note=s.startsWith("ⓘ ")||s.startsWith("· ");
         boolean off=s.startsWith("⊘ ");if(off){s=s.substring(2);tap=null;}   // owner 12-10: no car, no send that looks sent
         boolean on=s.startsWith("▶ ");if(on)s=s.substring(2);else if(s.startsWith("   "))s=s.substring(3);
@@ -131,8 +131,10 @@ public final class Sheet {
         else if(opens){TextView v=label("›",16,MUTED,true);v.setPadding(px(10),0,0,0);r.addView(v);}
         if(!note){r.setBackgroundDrawable(press(new Box(col(on?PANEL_ON:PANEL),on?col(BLUE):0,false,on),new Box(col(PANEL_ON),col(BLUE),false,true)));}
         r.setOnClickListener(tap);if(off){r.setClickable(false);r.setAlpha(0.45f);}
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=px(note?0:6);r.setLayoutParams(lp);return r;
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=px(note?0:6);r.setLayoutParams(lp);r.setTag(ROW);return r;
     }
+    /** A row() put in a dialog's own view (내비 목적지's lists): already in the look, style() leaves it. */
+    private static final String ROW="sheet-row";
     /** A long press while only an empty line (blank, zero-width) is selected: held here (true), so the text never starts a drag
      *  whose shadow is 0 px (TextDrag: the 12-10 crash). Any other long press goes on to the text as before (select, drag, paste).
      *  ponytail: also holds a long press outside such a selection; a tap clears it first. */
@@ -141,6 +143,7 @@ public final class Sheet {
         return s>=0&&e>s&&e<=t.getText().length()&&TextDrag.blank(t.getText().subSequence(s,e));}};
     /** Inputs inside a dialog's own view, in the same colours. */
     private void style(View v){
+        if(ROW.equals(v.getTag()))return;
         if(v instanceof TextView){TextView t=(TextView)v;if(!(v instanceof EditText))t.setText(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getText())));   // typed text stays as typed (a tile named 부스트 came back Boost)
             if(t.getHint()!=null)t.setHint(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getHint())));
             if(v instanceof EditText||t.isTextSelectable())t.setOnLongClickListener(BLANK_DRAG);}

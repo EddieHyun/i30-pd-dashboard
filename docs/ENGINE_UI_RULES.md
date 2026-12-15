@@ -187,3 +187,4 @@
 | `DYNO ok gear G rpm A-B peak P PS @ R grade X iat T` / `DYNO miss <구간 짧음\|휠 스핀\|경사> gear G rpm A-B grade X` | VehicleDash.dynoTick (engineMain, powerTick 25 ms) | 휠 다이노 풀가속(페달 90 %↑ · 2초 · 1,500 rpm↑) 하나가 끝남: 결과 저장·폰 전송, 또는 측정 안 됨 이유 | 풀가속마다 1번 |
 | `FUEL refuel A%->B% L L odo KM` | VehicleDash.fuelTick (maintTick 250 ms) | 연료 잔량(01 2F, 30 s)이 15 %↑ 두 번 연속 올라 주유 기록 생김. 이 뒤 몇 주행의 점화 시기(0x0c)를 주유 전 탱크와 칸별 비교 | 주유마다 1번 |
 | `STALL main <ms> ms, kept` (tag `VNDiag`) | DiagnosticApplication 감시 스레드(2 s마다 메인에 묻기) | 메인 스레드가 6 s 넘게 응답 없음 → 멈춤 기록 1개(`files/diagnostics/car-<ms>.txt`, 메인 스택+자기 로그 15줄). 크래시도 같은 곳에 `앱 꺼짐` 기록. 최근 5개·30일, 폰 연결 때 `{"crash":1,..}` 한 줄로 넘김(오류 자동 첨부, 12-11) | 0이어야 함 |
+| `NAVI dest route\|search sent` | VehicleDash (NaviDest.sink, 폰 연결 읽기 스레드) | 폰 내비 목적지(`{"cmd":"dest",..}`, 원작 7c68a868)를 순정 내비 수신기 `com.mnsoft.navi/.message.NaviOpenAPIRecevier`에 방송함. 정차 중·수신기 있음·2.5초 간격·같은 id 한 번일 때만. 길 안내 시작 여부는 모름 | 폰에서 보낼 때마다 1번 |
