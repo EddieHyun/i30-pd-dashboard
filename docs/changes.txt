@@ -455,6 +455,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.31] 2026-12-15
+부스트 세로: 게이지 위, 아래는 값 카드 격자 | Boost portrait: gauge on top, value cards below
+또렷한 글자 · RPM 막대 카드 | Sharp text, RPM card with a bar
+
 [phone 1.30] 2026-12-15
 부스트 게이지 6종 · 왼쪽·오른쪽 누르면 바꿈 | Six boost gauges, tap left or right to switch
 가운데 누르면 부스트·RPM 그래프 | Tap the middle for the boost vs RPM graph

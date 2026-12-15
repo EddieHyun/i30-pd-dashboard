@@ -19,12 +19,16 @@ public final class SpareCell {
     /** The caption's least size, car px at the scale the caller draws at (Board: 11 dp, design review 3: a tile's caption
      *  came out about 7 sp on a 20:9 phone). */
     public float minLabel;
+    /** RPM's card with a bar under the number (부스트 세로, owner 12-15): rpm over the redline, as the car's column. */
+    public boolean rpmBar;
     public void draw(Canvas c,int sig,float value){
         panel(c,p,path,r,0,0,W,H,T(PANEL),T(LINE),1);
         p.setStyle(Paint.Style.FILL);p.setColor(T(BLUE));c.drawRect(10,0,53,2,p);
         fit(c,UiText.t(Telemetry.LABELS[sig]),10,22,Math.max(13,minLabel),W-20,MUTED,Typeface.DEFAULT);
         fit(c,Tiles.text(sig,value),10,63,32,W-20,BLUE,Typeface.DEFAULT_BOLD);
         fit(c,Telemetry.UNITS[sig],10,85,11,W-20,MUTED,Typeface.DEFAULT);
+        if(rpmBar&&sig==0){float f=Tiles.fraction(0,value);p.setStyle(Paint.Style.FILL);p.setColor(T(LINE));c.drawRect(10,70,W-10,74,p);
+            if(!Float.isNaN(f)){p.setColor(T(BLUE));c.drawRect(10,70,10+(W-20)*Math.max(0,Math.min(1,f)),74,p);}}
         Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);   // 출력 · 토크: this drive's peak, as 전체 조망's card
         if(mx!=null){p.setTypeface(Typeface.DEFAULT);p.setTextSize(11);float m=Math.min(NumText.width(mx,p),W-56);fit(c,mx,W-10-m,85,11,m,MUTED,Typeface.DEFAULT);}
     }

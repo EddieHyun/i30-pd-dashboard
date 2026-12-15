@@ -158,9 +158,10 @@ public final class TrainPreview {
         com.i30pd.seconddisplay.Pages.Page pg=new com.i30pd.seconddisplay.Pages.Page();pg.type=com.i30pd.seconddisplay.Pages.DASH;pg.screen=screen;pg.rows=com.i30pd.seconddisplay.Pages.rowsFor(screen,port);
         int sub=PitRenderer.look(screen);boolean own=com.i30pd.seconddisplay.Pages.designed(pg,w,h,sub);   // 세로 전용 배치, as Board places it: no spare cards
         if(own)ps=com.i30pd.seconddisplay.Pages.placeOwn(pg,w,h,sub);
+        float ck=car.getWidth()/800f;   // car image px per car px (BoostPreview.hires: drawn at the phone's scale)
         for(float[] o:ps)if(o[0]>=0)
-            g.drawImage(car,Math.round(o[4]),Math.round(o[5]),Math.round(o[4]+o[6]),Math.round(o[5]+o[7]),Math.round(o[0]),Math.round(o[1]),Math.round(o[0]+o[2]),Math.round(o[1]+o[3]),null);
-        if(own){Telemetry.Sample[] q=m.snapshot(now);SpareCell sc=new SpareCell();   // its value cards, as Board.card
+            g.drawImage(car,Math.round(o[4]),Math.round(o[5]),Math.round(o[4]+o[6]),Math.round(o[5]+o[7]),Math.round(o[0]*ck),Math.round(o[1]*ck),Math.round((o[0]+o[2])*ck),Math.round((o[1]+o[3])*ck),null);
+        if(own){Telemetry.Sample[] q=m.snapshot(now);SpareCell sc=new SpareCell();sc.rpmBar=screen==ClusterPicker.BOOST;   // its value cards, as Board.card
             for(float[] o:ps){if(o[8]==0||o[0]>=0)continue;int s=com.i30pd.seconddisplay.Pages.cardSig(o);float k=o[6]/com.i30pd.seconddisplay.Pages.CARD_PW,gp=(com.i30pd.seconddisplay.Pages.CARD_PW-com.i30pd.seconddisplay.Pages.CARD_W)/2;
                 android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());c.translate(o[4]+gp*k,o[5]+gp*k);c.scale(k,k);sc.draw(c,s,Tiles.value(s,q,null));}}
         java.util.List<float[]> cells=new ArrayList<>();

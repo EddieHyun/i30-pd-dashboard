@@ -14,7 +14,13 @@ import javax.imageio.ImageIO;
  * Usage: BoostPreview <log> <out dir> [variant ...]
  */
 public final class BoostPreview {
-    static List<String> raw;static Telemetry lastModel;static long lastAt;
+    static List<String> raw;static Telemetry lastModel;static long lastAt;static PitRenderer lastR;
+    /** The last frame again at k phone px per car px, as the phone's portrait draws it (a Picture scaled, the still parts drawn). */
+    static BufferedImage hires(float k){
+        PitRenderer.lookOverlay(true);BufferedImage img=new BufferedImage(Math.round(800*k),Math.round(480*k),BufferedImage.TYPE_INT_RGB);
+        android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());c.scale(k,k);lastR.draw(c,800,480,false,lastModel,lastAt,0,false,null);
+        PitRenderer.lookOverlay(false);return img;
+    }
     /** Boost of the owner's mapped car along a pull, bar: spools from 2,000, 1.29 at 4,610, tapers to 1.05 by 6,000. */
     static float boostAt(float rpm){
         if(rpm<2000)return -0.05f+0.05f*(rpm-1500)/500;   // the PD signal: about -0.02 at idle, no vacuum
@@ -33,7 +39,8 @@ public final class BoostPreview {
                 Theme.select("red");ImageIO.write(pull(5050,true),"png",new File(out,n+"_red.png"));
                 Theme.select("n");ImageIO.write(pull(1650,false),"png",new File(out,n+"_cruise.png"));
                 BufferedImage car=pull(5050,true);ImageIO.write(car,"png",new File(out,n+".png"));
-                TrainPreview.phoneOf(out,"phone_port_"+n,car,1080,2200,true,lastModel,ClusterPicker.BOOST);
+                TrainPreview.phoneOf(out,"phone_port_"+n,hires(2.6f),1080,2200,true,lastModel,ClusterPicker.BOOST);
+                TrainPreview.phoneOf(out,"phone_port169_"+n,hires(2.6f),1080,1794,true,lastModel,ClusterPicker.BOOST);
                 TrainPreview.phoneOf(out,"phone_land_"+n,car,2400,920,false,lastModel,ClusterPicker.BOOST);}
             BoostCluster.style=0;return;}
         for(int v=0;v<2;v++){BoostCluster.style=v;String n="B"+(v+1);
@@ -59,7 +66,7 @@ public final class BoostPreview {
         if(pulling)for(rpm=2000;rpm<=end;rpm+=60){t+=80;put(m,t,rpm,100,boostAt(rpm)*0.95f);r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,m,t,0,false,null);}
         else for(int i=0;i<40;i++){t+=80;rpm=end+40*(float)Math.sin(i/5f);put(m,t,rpm,18,-0.02f+0.03f*(float)Math.sin(i/3f));r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,m,t,0,false,null);}
         r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,m,t+40,0,false,null);
-        lastModel=m;lastAt=t+40;return img;
+        lastModel=m;lastAt=t+40;lastR=r;return img;
     }
     static void put(Telemetry m,long t,float rpm,float pedal,float boost){
         float kmh=rpm/68f;

@@ -476,11 +476,20 @@ public final class Pages {
     private static float[][][] ownPort(int s,int sub){
         switch(s){
             case 0:return overviewPort();
-            case ClusterPicker.BOOST:if(sub==6||sub==8){   // 큰 반원 · LED 막대 (as wide as the car screen): the gauge the phone's width, then the bottom strip's four values one under another
-                final float[] g={1,0,52,800,332};float[][][] v=new float[3][][];float[] share={.6f,.75f,.9f};
-                for(int k=0;k<3;k++){v[k]=new float[5][];v[k][0]=g;for(int i=0;i<4;i++)v[k][1+i]=new float[]{share[k],10+196*i,390,192,80};}
+            case ClusterPicker.BOOST:{   // 부스트 세로 (owner 12-15): the gauge (or the graph) on top as large as the phone allows, the values as cards under it,
+                // boost-related first (the car's column: RPM · gear · throttle · intake), a 20:9 phone gets more rows
+                final int T=com.veloster.vehicle.Telemetry.THROTTLE_POS,I=com.veloster.vehicle.Telemetry.INTAKE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD,
+                    A=com.veloster.vehicle.Telemetry.AMBIENT,O=com.veloster.vehicle.Telemetry.OIL_ECU,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,
+                    S=com.veloster.vehicle.Telemetry.SPARK,F=com.veloster.vehicle.Telemetry.FUEL_RATE,B=com.veloster.vehicle.Telemetry.BOOST;
+                final int P=com.veloster.vehicle.Telemetry.POWER,Q=com.veloster.vehicle.Telemetry.TORQUE,FL=com.veloster.vehicle.Telemetry.FUEL_LEVEL,C=com.veloster.vehicle.Telemetry.CAT_TEMP;
+                boolean wide=sub==6||sub==8;   // 큰 반원 · LED 막대: as wide as the car screen, so a shorter gauge and two larger cards a row
+                int[] sig=(sub&1)!=0?new int[]{B,0,8,T,I,L,9,P,Q,7,A,O,2,V,S,F,FL,C}   // the graph: its boost number was in the column
+                    :new int[]{0,8,T,I,L,9,P,Q,7,A,O,2,V,S,F,FL,C,com.veloster.vehicle.Telemetry.RANGE};
+                int per=wide?2:3;float[] g=row(1,wide?new float[]{4,56,792,328}:new float[]{4,56,548,420});
+                float[][][] v=new float[4][][];   // 3 to 6 card rows: the one nearest the phone's height (pick)
+                for(int n=0;n<4;n++){v[n]=new float[4+n][];v[n][0]=g;
+                    for(int r=0;r<3+n;r++)v[n][1+r]=cards(1,java.util.Arrays.copyOfRange(sig,r*per,r*per+per));}
                 return v;}
-                return null;
             case ClusterPicker.NEON_DRIVE:{float[] top={1,0,0,140,62,470,8,300,34},bot={1,0,392,215,80,712,312,88,80,548,392,252,86};   // 네온: the road, sun and car tall in the middle; clock · time · distance above, speed · gear · track below
                 return new float[][][]{{top,{1,200,62,400,418},bot},{top,{1,240,62,320,418},bot},{top,{1,262,62,276,418},bot}};}
             case ClusterPicker.RETRO8:switch(sub){   // 레트로 8종 (sub: the car's style): each style's speed readout on top, its other panels under it
