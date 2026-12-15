@@ -476,6 +476,11 @@ public final class Pages {
     private static float[][][] ownPort(int s,int sub){
         switch(s){
             case 0:return overviewPort();
+            case ClusterPicker.BOOST:if(sub==6||sub==8){   // 큰 반원 · LED 막대 (as wide as the car screen): the gauge the phone's width, then the bottom strip's four values one under another
+                final float[] g={1,0,52,800,332};float[][][] v=new float[3][][];float[] share={.6f,.75f,.9f};
+                for(int k=0;k<3;k++){v[k]=new float[5][];v[k][0]=g;for(int i=0;i<4;i++)v[k][1+i]=new float[]{share[k],10+196*i,390,192,80};}
+                return v;}
+                return null;
             case ClusterPicker.NEON_DRIVE:{float[] top={1,0,0,140,62,470,8,300,34},bot={1,0,392,215,80,712,312,88,80,548,392,252,86};   // 네온: the road, sun and car tall in the middle; clock · time · distance above, speed · gear · track below
                 return new float[][][]{{top,{1,200,62,400,418},bot},{top,{1,240,62,320,418},bot},{top,{1,262,62,276,418},bot}};}
             case ClusterPicker.RETRO8:switch(sub){   // 레트로 8종 (sub: the car's style): each style's speed readout on top, its other panels under it

@@ -27,6 +27,15 @@ public final class BoostPreview {
         for(String line:Files.readAllLines(new File(a[0]).toPath(),StandardCharsets.UTF_8))if(line.startsWith("RAW "))raw.add(line.substring(4).replace(" ","").trim());
         File out=new File(a[1]);out.mkdirs();
         String[] themes={"n","red","emerald","amber"};
+        if(a.length>2&&a[2].equals("all")){   // every look: B1, G1-G5 (the gauges), B2 (the graph); N, red, cruising, the phone both ways
+            int[] looks={0,2,4,6,8,10,1};String[] names={"B1","G1","G2","G3","G4","G5","B2"};
+            for(int k=0;k<looks.length;k++){BoostCluster.style=looks[k];String n=(k+1)+"_"+names[k];
+                Theme.select("red");ImageIO.write(pull(5050,true),"png",new File(out,n+"_red.png"));
+                Theme.select("n");ImageIO.write(pull(1650,false),"png",new File(out,n+"_cruise.png"));
+                BufferedImage car=pull(5050,true);ImageIO.write(car,"png",new File(out,n+".png"));
+                TrainPreview.phoneOf(out,"phone_port_"+n,car,1080,2200,true,lastModel,ClusterPicker.BOOST);
+                TrainPreview.phoneOf(out,"phone_land_"+n,car,2400,920,false,lastModel,ClusterPicker.BOOST);}
+            BoostCluster.style=0;return;}
         for(int v=0;v<2;v++){BoostCluster.style=v;String n="B"+(v+1);
             for(String th:themes){Theme.select(th);ImageIO.write(pull(5050,true),"png",new File(out,n+(th.equals("n")?"":"_"+th)+".png"));}
             Theme.select("n");ImageIO.write(pull(1650,false),"png",new File(out,n+"_cruise.png"));

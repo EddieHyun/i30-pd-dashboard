@@ -697,6 +697,7 @@ final class Board extends View {
         if(m!=null&&r.lookControl(m[0],m[1])){
             if(!r.clusterTap(m[0],m[1]))return false;
             if(s==ClusterPicker.MANUAL)lookSet("lambda_down_always",PitRenderer.lambdaDownAlways(),"람다 목표 항상");
+            if(s==ClusterPicker.BOOST)lookKept(true,s);   // 부스트: its middle swaps the gauge and the graph
             return true;}
         return lookKept(r.lookStep(x<getWidth()/2f?-1:1),s);
     }

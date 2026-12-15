@@ -244,6 +244,7 @@ public final class UiText {
         EN.put("JSON 아님","Not JSON");
         EN.put("KIC 상설 서킷","KIC Permanent Circuit");
         EN.put("L · 가속 페달","L · accelerator");
+        EN.put("LED 막대","LED bar");
         EN.put("LED 매트릭스","LED matrix");
         EN.put("MAX 지움","Clear MAX");
         EN.put("MODE 길게 → 내 앱","Hold MODE → My Apps");
@@ -984,6 +985,7 @@ public final class UiText {
         EN.put("레이스 파워 밴드","Race power band");
         EN.put("레이스 화면 맨 아래 줄","Race screen, bottom line");
         EN.put("레이스 화면 맨 아래 줄을 파워 밴드로 · 배터리·주행가능거리 줄은 숨김","Bottom line of the race page shows the power band · hides battery / range line");
+        EN.put("레이싱 링","Race ring");
         EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
         EN.put("레트로 8종","Retro 8");
@@ -1242,6 +1244,7 @@ public final class UiText {
         EN.put("보정 토크","Corrected torque");
         EN.put("보정값 메모리 오류","Calibration memory error");
         EN.put("보정값 없음","Missing calibration");
+        EN.put("보조 게이지","Add-on gauge");
         EN.put("보통","Normal");
         EN.put("보호 시간 초과","Protection time exceeded");
         EN.put("복구","Restore");
@@ -2777,6 +2780,7 @@ public final class UiText {
         EN.put("큰","Big");
         EN.put("큰 값 + 목록","Big + list");
         EN.put("큰 바늘","Big dial");
+        EN.put("큰 반원","Wide arc");
         EN.put("클래식","Classic");
         EN.put("클러스터","Cluster");
         EN.put("클러치","Clutch");

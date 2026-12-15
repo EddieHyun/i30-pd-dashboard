@@ -155,10 +155,16 @@ public final class TrainPreview {
         BufferedImage img=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
         g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         float dp=2.75f;java.util.List<float[]> ps=com.i30pd.seconddisplay.Pages.cut(com.i30pd.seconddisplay.Pages.rowsFor(screen,port),w,h,com.i30pd.seconddisplay.Pages.SPARE_MIN_DP*dp,com.i30pd.seconddisplay.Pages.tileSize(-1));
-        for(float[] o:ps)
+        com.i30pd.seconddisplay.Pages.Page pg=new com.i30pd.seconddisplay.Pages.Page();pg.type=com.i30pd.seconddisplay.Pages.DASH;pg.screen=screen;pg.rows=com.i30pd.seconddisplay.Pages.rowsFor(screen,port);
+        int sub=PitRenderer.look(screen);boolean own=com.i30pd.seconddisplay.Pages.designed(pg,w,h,sub);   // 세로 전용 배치, as Board places it: no spare cards
+        if(own)ps=com.i30pd.seconddisplay.Pages.placeOwn(pg,w,h,sub);
+        for(float[] o:ps)if(o[0]>=0)
             g.drawImage(car,Math.round(o[4]),Math.round(o[5]),Math.round(o[4]+o[6]),Math.round(o[5]+o[7]),Math.round(o[0]),Math.round(o[1]),Math.round(o[0]+o[2]),Math.round(o[1]+o[3]),null);
+        if(own){Telemetry.Sample[] q=m.snapshot(now);SpareCell sc=new SpareCell();   // its value cards, as Board.card
+            for(float[] o:ps){if(o[8]==0||o[0]>=0)continue;int s=com.i30pd.seconddisplay.Pages.cardSig(o);float k=o[6]/com.i30pd.seconddisplay.Pages.CARD_PW,gp=(com.i30pd.seconddisplay.Pages.CARD_PW-com.i30pd.seconddisplay.Pages.CARD_W)/2;
+                android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());c.translate(o[4]+gp*k,o[5]+gp*k);c.scale(k,k);sc.draw(c,s,Tiles.value(s,q,null));}}
         java.util.List<float[]> cells=new ArrayList<>();
-        for(float[] b:com.i30pd.seconddisplay.Pages.spare(ps,w,com.i30pd.seconddisplay.Pages.SPARE_MIN_DP*dp)){
+        if(!own)for(float[] b:com.i30pd.seconddisplay.Pages.spare(ps,w,com.i30pd.seconddisplay.Pages.SPARE_MIN_DP*dp)){
             g.setColor(new java.awt.Color(Theme.current().map(0xff040506)));g.fillRect(Math.round(b[0]),Math.round(b[1]),Math.round(b[2]),Math.round(b[3]));
             cells.addAll(com.i30pd.seconddisplay.Pages.spareGrid(b,com.i30pd.seconddisplay.Pages.CARD_W,com.i30pd.seconddisplay.Pages.CARD_H,com.i30pd.seconddisplay.Pages.TILE_MIN_DP*dp));}
         Telemetry.Sample[] q=m.snapshot(now);SpareCell sc=new SpareCell();int i=0;
