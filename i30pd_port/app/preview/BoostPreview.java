@@ -17,8 +17,8 @@ public final class BoostPreview {
     static List<String> raw;static Telemetry lastModel;static long lastAt;
     /** Boost of the owner's mapped car along a pull, bar: spools from 2,000, 1.29 at 4,610, tapers to 1.05 by 6,000. */
     static float boostAt(float rpm){
-        if(rpm<2000)return -0.35f+0.2f*(rpm-1500)/500;
-        if(rpm<3300)return -0.15f+1.37f*(float)Math.sin(Math.PI/2*(rpm-2000)/1300);
+        if(rpm<2000)return -0.05f+0.05f*(rpm-1500)/500;   // the PD signal: about -0.02 at idle, no vacuum
+        if(rpm<3300)return 1.22f*(float)Math.sin(Math.PI/2*(rpm-2000)/1300);
         if(rpm<=4610)return 1.22f+0.07f*(rpm-3300)/1310;
         return Math.max(1.05f,1.29f-0.24f*(rpm-4610)/1390);
     }
@@ -46,9 +46,9 @@ public final class BoostPreview {
         // earlier in the drive: the pull that set the peak
         float rpm=2000;
         for(;rpm<6000;rpm+=58){t+=80;put(m,t,rpm,100,boostAt(rpm));}
-        for(int i=0;i<40;i++){t+=80;rpm=Math.max(1600,rpm-120);put(m,t,rpm,10,-0.5f);}
+        for(int i=0;i<40;i++){t+=80;rpm=Math.max(1600,rpm-120);put(m,t,rpm,10,-0.04f);}
         if(pulling)for(rpm=2000;rpm<=end;rpm+=60){t+=80;put(m,t,rpm,100,boostAt(rpm)*0.95f);r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,m,t,0,false,null);}
-        else for(int i=0;i<40;i++){t+=80;rpm=end+40*(float)Math.sin(i/5f);put(m,t,rpm,18,-0.42f+0.04f*(float)Math.sin(i/3f));r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,m,t,0,false,null);}
+        else for(int i=0;i<40;i++){t+=80;rpm=end+40*(float)Math.sin(i/5f);put(m,t,rpm,18,-0.02f+0.03f*(float)Math.sin(i/3f));r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,m,t,0,false,null);}
         r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,m,t+40,0,false,null);
         lastModel=m;lastAt=t+40;return img;
     }

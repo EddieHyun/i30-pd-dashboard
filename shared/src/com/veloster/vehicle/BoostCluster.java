@@ -8,7 +8,7 @@ import android.graphics.Typeface;
 /**
  * 부스트 screen (ClusterPicker.BOOST, owner 2026-12-15: B1 picked, B2 a tap away). Two looks, a tap anywhere swaps them
  * (PitRenderer.LOOK_SCREENS, "boost_look"):
- *   0 큰 바늘     one large boost dial (-1 .. top bar, the vacuum dimmed), this drive's peak as a yellow mark and
+ *   0 큰 바늘     one large boost dial (-0.2 .. top bar: the PD's signal sits near 0 at idle, so no vacuum side), this drive's peak as a yellow mark and
  *                "+1.29 @ 4,610 rpm" under it; rpm, gear, throttle, intake on the right.
  *   1 부스트·RPM  boost against rpm: the last 3 s as a fading trail, this drive's highest boost per 250 rpm (DriveStats.boostByRpm,
  *                kept on the main thread) as a yellow curve; the same values on the right.
@@ -25,8 +25,8 @@ final class BoostCluster extends ClusterKit {
     static int style;static final int COUNT=2;
     static final String[] NAMES={"큰 바늘","부스트·RPM"};
     static int validStyle(int v){return v>=0&&v<COUNT?v:0;}
-    /** The boost scale's bottom (vacuum), bar. */
-    static final float LO=-1f;
+    /** The boost scale's bottom, bar: the PD petrol signal reads about -0.02 at idle (owner 12-15), lower ones sit on the stop. */
+    static final float LO=-0.2f;
     /** The graph's rpm axis. */
     static final float RPM_LO=1000,RPM_HI=7000;
     /** Both looks share the split (the phone's pieces, Pages): the main panel left of SPLIT, the values right of it. */
@@ -90,8 +90,7 @@ final class BoostCluster extends ClusterKit {
         p.setStyle(Paint.Style.FILL);
         for(int i=Math.round(LO*10);i<=Math.round(top()*10);i++){float b=i/10f,a=ang(b)+90;boolean maj=i%5==0;
             line(c,px(DX,DR+12,a),py(DY,DR+12,a),px(DX,DR+(maj?28:20),a),py(DY,DR+(maj?28:20),a),maj?3:1.5f,i==0?acc:maj?FG:MUT);
-            if(maj)text(c,i==0?"0":Telemetry.format("%.1f",b),px(DX,DR-30,a),py(DY,DR-30,a)+6,17,i==0?acc:i<0?MUT:FG,Paint.Align.CENTER,num());}
-        text(c,t("진공"),px(DX,DR-62,ang(-0.5f)+90),py(DY,DR-62,ang(-0.5f)+90)+5,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+            if(maj)text(c,i==0?"0":Telemetry.format("%.1f",b),px(DX,DR-30,a),py(DY,DR-30,a)+6,17,i==0?acc:FG,Paint.Align.CENTER,num());}
         text(c,t("이번 주행 최고"),DX,DY+DR-34,13,MUT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         side(c,acc);
     }
@@ -101,7 +100,7 @@ final class BoostCluster extends ClusterKit {
         if(!Float.isNaN(bg)){float z=ang(0),a=ang(bg);p.setColor(col(bg>=0?acc:mix(acc,BG,.45f)));c.drawArc(r,Math.min(z,a),Math.abs(a-z),false,p);}
         p.setStyle(Paint.Style.FILL);
         if(!Float.isNaN(pk)){float a=ang(pk)+90;line(c,px(DX,DR-10,a),py(DY,DR-10,a),px(DX,DR+30,a),py(DY,DR+30,a),4,YEL);}
-        if(!Float.isNaN(bg)){float a=ang(bg)+90;line(c,px(DX,-22,a),py(DY,-22,a),px(DX,DR-6,a),py(DY,DR-6,a),5,FG);}
+        if(!Float.isNaN(bg)){float a=ang(bg)+90;line(c,px(DX,-22,a),py(DY,-22,a),px(DX,DR-46,a),py(DY,DR-46,a),5,FG);}   // stops short of the numbers: it rests on 0 most of a drive
         dot(c,DX,DY,13,EDGE);dot(c,DX,DY,7,FG);
         text(c,fmt("%+.2f",boostNum()),DX,DY+92,64,FG,Paint.Align.CENTER,num());
         text(c,peakLine(),DX,DY+DR-10,19,YEL,Paint.Align.CENTER,num());
@@ -133,7 +132,8 @@ final class BoostCluster extends ClusterKit {
     private void graphStill(Canvas c,int acc){
         panel(c,8,8,SPLIT-4,420);panel(c,SPLIT+4,8,792,420);
         label(c,t("부스트 · RPM"),24,34,acc);text(c,"bar",SPLIT-20,34,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
-        for(int i=Math.round(LO*2);i<=Math.round(top()*2);i++){float b=i/2f,y=gy(b);
+        line(c,GL,GB,GR,GB,1,EDGE);   // the -0.2 floor, unlabelled
+        for(int i=0;i<=Math.round(top()*2);i++){float b=i/2f,y=gy(b);
             line(c,GL,y,GR,y,i==0?1.5f:1,i==0?mix(acc,BG,.6f):EDGE);
             text(c,i==0?"0":Telemetry.format("%.1f",b),GL-8,y+5,13,i==0?acc:MUT,Paint.Align.RIGHT,num());}
         for(int r0=(int)RPM_LO;r0<=RPM_HI;r0+=1000){float x=gx(r0);line(c,x,GT,x,GB,1,EDGE);
