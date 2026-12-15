@@ -24,7 +24,7 @@ final class EngineCluster extends ClusterKit {
         dial(c,448,152,62,load,0,110,95,105,"LOAD",t("부하 %"),fmt("%.0f",load));
         fill(c,20,254,540,255,0xff1d2328);
         row(c,0,"FF",fmt("%.1f",fuel),"L/h",Float.isNaN(fuel)?Float.NaN:fuel/40,WH,Float.NaN);
-        row(c,1,"MAP",fmt("%+.2f",boost),"bar",Float.isNaN(boost)?Float.NaN:(boost+1)/(top+1),!Float.isNaN(boost)&&boost>top*0.9f?AM:WH,(top*0.9f+1)/(top+1));
+        row(c,1,"MAP",fmt("%+.2f",boost),"bar",Float.isNaN(boost)?Float.NaN:BoostCluster.scale(boost,top),!Float.isNaN(boost)&&boost>top*0.9f?AM:WH,BoostCluster.scale(top*0.9f,top));   // -0.2 .. top
         if(prof.fuel==VehicleProfile.Fuel.DIESEL){float tr=v(Telemetry.DPF_TRIGGER);   // no ignition timing: the DPF regeneration trigger
             float dp=v(Telemetry.DPF_DP);int ink=v(Telemetry.DPF_REGEN)>0?AM:WH;
             int k=Tiles.dpfLead(v(Telemetry.DPF_SOOT),tr,dp);float x=v(k);   // soot g, else trigger %, else delta pressure

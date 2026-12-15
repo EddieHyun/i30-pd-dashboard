@@ -64,7 +64,7 @@ final class AnalogCluster extends ClusterKit {
     private static Path needle(float len,float tail,float w){
         Path n=new Path();n.moveTo(-w,tail);n.lineTo(-1.2f,-len);n.lineTo(1.2f,-len);n.lineTo(w,tail);n.close();return n;
     }
-    private static float boostMin(){return -1;}
+    private static float boostMin(){return BoostCluster.LO;}   // -0.2 like every boost scale (owner 12-16)
     private float rpmTop(){return prof.maxRpm;}
 
     @Override protected void draw(Canvas c){
@@ -236,7 +236,7 @@ final class AnalogCluster extends ClusterKit {
             if(maj&&k%40==0)text(c,String.valueOf(k),px(SX,BR-26,d),py(BY,BR-26,d)+5,14,M_NUM,Paint.Align.CENTER,Typeface.DEFAULT);}
         for(int k=0;k<=rpmTop();k+=500){float d=-SPAN+2*SPAN*k/rpmTop();boolean maj=k%1000==0;tick(c,TX,BY,BR-2,maj?10:5,d,maj?1.5f:1,k>=prof.redline?RED_ZONE:maj?M_TICK:M_LINE);
             if(maj)text(c,String.valueOf(k/1000),px(TX,BR-26,d),py(BY,BR-26,d)+5,15,k>=prof.redline?RED_ZONE:M_NUM,Paint.Align.CENTER,Typeface.DEFAULT);}
-        for(float k=-1;k<=bt+0.01f;k+=0.5f){float d=-SMALL_SPAN+2*SMALL_SPAN*(k+1)/(bt+1);tick(c,SMX,BOY,SR-2,Math.abs(k-Math.round(k))<0.01f?7:4,d,1,M_TICK);}
+        for(float k=boostMin();k<=bt+0.01f;k=k<0?0:k+0.5f){float d=-SMALL_SPAN+2*SMALL_SPAN*(k-boostMin())/(bt-boostMin());tick(c,SMX,BOY,SR-2,k>=0&&Math.abs(k-Math.round(k))<0.01f?7:4,d,1,k<0?M_LINE:M_TICK);}   // the -0.2 end dim, then every 0.5 from 0
         for(int k=(int)T_MIN;k<=T_MAX;k+=10){float d=-SMALL_SPAN+2*SMALL_SPAN*(k-T_MIN)/(T_MAX-T_MIN);tick(c,SMX,TMY,SR-2,k%30==10?7:4,d,1,k>=HOT?RED_ZONE:M_TICK);}
         text(c,"km/h",SX,BY+92,12,0xff6d747c,Paint.Align.CENTER,Typeface.DEFAULT);text(c,"r/min",TX,BY+92,12,0xff6d747c,Paint.Align.CENTER,Typeface.DEFAULT);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(M_LINE);r.set(SMX-34,BY-22,SMX+34,BY+28);c.drawRoundRect(r,6,6,p);p.setStyle(Paint.Style.FILL);
@@ -261,7 +261,7 @@ final class AnalogCluster extends ClusterKit {
         text(c,Float.isNaN(kmh)?"—":fmt("%.0f",kmh),RX,RY+152,30,0xffffffff,Paint.Align.CENTER,num());
         needle(c,RX,RY,aRace,raceNeedle,16,R_NEEDLE);dot(c,RX,RY,6,R_NEEDLE);
         // side bars: boost left, coolant right
-        vbar(c,BOOST_L,Float.isNaN(boost)?Float.NaN:(boost+1)/(bt+1),0xff2fd6ff);
+        vbar(c,BOOST_L,Float.isNaN(boost)?Float.NaN:BoostCluster.scale(boost,bt),0xff2fd6ff);
         vbar(c,COOL_L,Float.isNaN(cool)?Float.NaN:(cool-T_MIN)/(T_MAX-T_MIN),hot?danger():0xff3ddc84);
         text(c,fmt("%+.2f",boost),BOOST_L+BAR_W/2,BAR_B+26,16,0xffffffff,Paint.Align.CENTER,num());
         text(c,fmt("%.0f",cool)+"°",COOL_L+BAR_W/2,BAR_B+26,16,hot?danger():0xffffffff,Paint.Align.CENTER,num());
@@ -311,8 +311,8 @@ final class AnalogCluster extends ClusterKit {
         bold(c,"x1000 r/min",TX,BY-50,13,NUM,Paint.Align.CENTER);
         // gear drum between the dials
         round(c,SMX-40,BY-26,SMX+40,BY+30,6,0xff8c8c8c);round(c,SMX-36,BY-22,SMX+36,BY+26,4,DRUM);
-        // boost: -1 .. top, ticks every 0.5 bar
-        for(float k=-1;k<=bt+0.01f;k+=0.5f){float d=-SMALL_SPAN+2*SMALL_SPAN*(k+1)/(bt+1);boolean maj=Math.abs(k-Math.round(k))<0.01f;tick(c,SMX,BOY,SR-3,maj?9:5,d,maj?2:1,TICK);
+        // boost: -0.2 .. top, a dim tick at the -0.2 end, then every 0.5 bar from 0 (numbers 0, 1, 2)
+        for(float k=boostMin();k<=bt+0.01f;k=k<0?0:k+0.5f){float d=-SMALL_SPAN+2*SMALL_SPAN*(k-boostMin())/(bt-boostMin());boolean maj=k>=0&&Math.abs(k-Math.round(k))<0.01f;tick(c,SMX,BOY,SR-3,maj?9:5,d,maj?2:1,k<0?mix(TICK,FACE,.5f):TICK);
             if(maj)text(c,String.valueOf(Math.round(k)),px(SMX,SR-18,d),py(BOY,SR-18,d)+5,12,NUM,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
         bold(c,t("부스트"),SMX,BOY+31,11,NUM,Paint.Align.CENTER);
         // coolant: C .. H, red from 110 °C

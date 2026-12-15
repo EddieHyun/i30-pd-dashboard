@@ -229,7 +229,7 @@ final class LambdaCluster extends ClusterKit {
         mono(c,Fmt.f("%.2f G",Float.isNaN(lat)||Float.isNaN(lon)?0:Math.hypot(lat,lon)),cx+wt/2,bot+18,12,WH,Paint.Align.RIGHT);
         float m=v(Telemetry.DRIVE_MODE);int mode=Float.isNaN(m)?-1:(int)m;   // the drive mode, in its own colour (SPORT red, ECO green)
         mono(c,mode<0?"MODE —":Telemetry.driveModeLabel(mode),cx-wt/2,bot+18,12,mode==1?RED:mode==3?GREEN:GREY,Paint.Align.LEFT);
-        mini(c,364,196,"COOLANT",v(2),40,120,"%.0f");mini(c,436,196,"BOOST",v(Telemetry.BOOST),-1,1.5f,"%+.1f");
+        mini(c,364,196,"COOLANT",v(2),40,120,"%.0f");mini(c,436,196,"BOOST",v(Telemetry.BOOST),BoostCluster.LO,1.5f,"%+.1f");
         float y2=mt?290:254;   // DCT: the second row up, for the clutch temperatures under it
         mini(c,364,y2,"INTAKE",v(Telemetry.INTAKE),0,80,"%.0f");mini(c,436,y2,"BATT",v(Telemetry.BAT_VOLTAGE),10,15,"%.1f");
         if(!mt){mono(c,"CLUTCH",cx,284,10,GREY,Paint.Align.CENTER);

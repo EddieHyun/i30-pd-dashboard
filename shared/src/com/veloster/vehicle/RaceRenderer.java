@@ -237,11 +237,11 @@ public final class RaceRenderer {
     private void boost(Canvas c,float boost){
         cell(c,"BOOST",fmt("%+.2f",boost),"bar",L,232,LC,316,36,WHITE);
         if(lp())text(c,"MAX "+fmt("%+.2f",st.maxBoost),LC-8,248,12,MUTED,Paint.Align.RIGHT);
-        // -0.8 bar up to the boost top (1.5, wider on a tuned car), lit from 0 toward the value.
-        float top=st==null?DriveStats.boostTop(Float.NaN):st.boostTop(),span=top+.8f;
-        float x0=L+8,x1=LC-8,y=256,zero=x0+(x1-x0)*.8f/span;
+        // -0.2 bar up to the boost top (1.5, wider on a tuned car), lit from 0 toward the value (owner 12-16: -0.2 like every boost scale).
+        float top=st==null?DriveStats.boostTop(Float.NaN):st.boostTop(),span=top-BoostCluster.LO;
+        float x0=L+8,x1=LC-8,y=256,zero=x0+(x1-x0)*-BoostCluster.LO/span;
         if(sp()){p.setColor(T(TRACK));c.drawRect(x0,y,x1,y+8,p);}
-        if(lp()&&!Float.isNaN(boost)){float x=x0+(x1-x0)*Math.max(0,Math.min(1,(Glide.bar(Telemetry.BOOST,boost)+.8f)/span));   // the bar glides, the number does not
+        if(lp()&&!Float.isNaN(boost)){float x=x0+(x1-x0)*Math.max(0,Math.min(1,(Glide.bar(Telemetry.BOOST,boost)-BoostCluster.LO)/span));   // the bar glides, the number does not
             p.setColor(T(boost>=top*0.8f?RED:boost>=0?BLUE:MUTED));c.drawRect(Math.min(zero,x),y,Math.max(zero,x),y+8,p);}
         if(lp()){p.setColor(T(WHITE));c.drawRect(zero-1,y-3,zero+1,y+11,p);}   // live, over the bar (drawn twice its soft edges would darken)
     }

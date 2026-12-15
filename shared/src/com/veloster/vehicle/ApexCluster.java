@@ -214,9 +214,10 @@ final class ApexCluster extends ClusterKit {
         number(c,fmt("%+.2f",bst),539,211,39,113,ICE);
         number(c,"bar",539,236,15,74,MUTED);
         line(c,560,138,560,238,1,EDGE);
-        // the last ten seconds over a fixed -1 .. +2 bar; gaps stay blank
+        // the last ten seconds over a fixed -0.2 .. +2 bar (owner 12-16); lines at 2, 1, 0 (marked) and the -0.2 floor; gaps stay blank
         float l=577,rr=769,top=148,b=222;
-        for(int i=0;i<4;i++)line(c,l,top+(b-top)*i/3,rr,top+(b-top)*i/3,1,i==2?0xff54718a:EDGE);
+        for(int i=0;i<3;i++){float y=b-(b-top)*BoostCluster.scale(2-i,2);line(c,l,y,rr,y,1,i==2?0xff54718a:EDGE);}
+        line(c,l,b,rr,b,1,EDGE);
         fit(c,"−10 s",l,242,12,MUTED,60,Paint.Align.LEFT,true);
         number(c,"0 s",rr,242,12,56,MUTED);
         if(model!=null){
@@ -225,7 +226,7 @@ final class ApexCluster extends ClusterKit {
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.7f);p.setColor(col(BLUE));
             for(int i=0;i<boost.size();i++){
                 if(!boost.valid[i]||boost.times[i]<now-10000){px=Float.NaN;continue;}
-                float x=rr-(rr-l)*(now-boost.times[i])/10000f,y=b-(b-top)*clamp((boost.values[i]+1)/3,0,1);
+                float x=rr-(rr-l)*(now-boost.times[i])/10000f,y=b-(b-top)*clamp(BoostCluster.scale(boost.values[i],2),0,1);
                 if(!Float.isNaN(px)&&!boost.breakBefore[i]&&boost.times[i]-boost.times[i-1]<=350)c.drawLine(px,py,x,y,p);
                 px=x;py=y;
             }

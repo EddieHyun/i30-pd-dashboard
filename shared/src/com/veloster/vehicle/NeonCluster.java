@@ -83,7 +83,7 @@ final class NeonCluster extends ClusterKit {
         text(c,g,115,252,g.length()>1?78:112,a2,Paint.Align.CENTER,num());if(gate)mono(c,"M",168,146,18,a1,Paint.Align.CENTER);
         // readouts
         boolean hot=!Float.isNaN(cool)&&cool>=HOT;
-        row(c,146,fmt("%+.2f",boost),Float.isNaN(boost)?Float.NaN:(boost+1)/(boostTop()+1),a1);
+        row(c,146,fmt("%+.2f",boost),Float.isNaN(boost)?Float.NaN:BoostCluster.scale(boost,boostTop()),a1);
         row(c,194,fmt("%.0f",cool),Float.isNaN(cool)?Float.NaN:(cool-40)/90,hot?danger():a1);
         row(c,242,fmt("%.0f",oil),Float.isNaN(oil)?Float.NaN:(oil-40)/110,a1);
         row(c,290,fmt("%.0f",pedal),Float.isNaN(pedal)?Float.NaN:pedal/100,a2);

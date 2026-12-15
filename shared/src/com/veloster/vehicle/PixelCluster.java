@@ -687,7 +687,7 @@ final class PixelCluster extends ClusterKit {
         sh(c,Fmt.f("COIN x%03d",coins),780,128,13,Y,Paint.Align.RIGHT);
         Calendar k=wallClock();sh(c,Fmt.f("TIME %02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),780,150,13,W,Paint.Align.RIGHT);
         boolean hot=!Float.isNaN(boost)&&boost>0.4f;
-        int tb=Float.isNaN(boost)?0:Math.round(clamp((boost+0.7f)/(boostTop()+0.7f),0,1)*12);
+        int tb=Float.isNaN(boost)?0:Math.round(clamp(BoostCluster.scale(boost,boostTop()),0,1)*12);
         float ty=chase?436:168;
         if(chase){   // chase view: black plates under the turbo and speed readouts, so they sit apart from the car and the kerbs
             String bs=Float.isNaN(boost)?"-.-BAR":Fmt.f("%+.1fBAR",Math.abs(boost)<0.05f?0f:boost),sp0=Float.isNaN(v)?"---":Fmt.f("%03d",Math.round(v));

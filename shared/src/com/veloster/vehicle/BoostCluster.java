@@ -39,6 +39,8 @@ final class BoostCluster extends ClusterKit {
     static boolean graph(){return (validStyle(style)&1)!=0;}
     /** The boost scale's bottom, bar: the PD petrol signal reads about -0.02 at idle (owner 12-15), lower ones sit on the stop. */
     static final float LO=-0.2f;
+    /** Where bar sits on a boost scale from LO to top (unclamped): every boost scale starts at -0.2 (owner 12-16, item 287). */
+    static float scale(float bar,float top){return (bar-LO)/(top-LO);}
     /** The graph's rpm axis. */
     static final float RPM_LO=1000,RPM_HI=7000;
     /** Both looks share the split (the phone's pieces, Pages): the main panel left of SPLIT, the values right of it. */

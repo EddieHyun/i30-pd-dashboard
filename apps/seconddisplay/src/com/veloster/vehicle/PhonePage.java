@@ -189,11 +189,11 @@ public final class PhonePage extends ClusterKit {
         if(!Float.isNaN(mx))text(c,"MAX "+fmt("%.2f",mx),r-16,t+30,18,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         float bh=Math.min(16,(b-t)*0.12f);
         number(c,fmt("%.2f",v),"-0.00","bar",l+16,t+40,r-16,b-bh-20,TEXT);
-        float x0=l+16,x1=r-16,z=x0+(x1-x0)/(top+1);   // -1 .. top, the zero marked
+        float x0=l+16,x1=r-16,z=x0+(x1-x0)*BoostCluster.scale(0,top);   // -0.2 .. top (owner 12-16), the zero marked
         fill(c,x0,b-bh-10,x1,b-10,TRACK);
-        if(!Float.isNaN(v)){float gv=Glide.bar(Telemetry.BOOST,v),x=x0+(x1-x0)*clamp((gv+1)/(top+1),0,1);fill(c,Math.min(z,x),b-bh-10,Math.max(z,x),b-10,v>0?ACC:MUTED);}
+        if(!Float.isNaN(v)){float gv=Glide.bar(Telemetry.BOOST,v),x=x0+(x1-x0)*clamp(BoostCluster.scale(gv,top),0,1);fill(c,Math.min(z,x),b-bh-10,Math.max(z,x),b-10,v>0?ACC:MUTED);}
         line(c,z,b-bh-16,z,b-4,2,TEXT);
-        if(!Float.isNaN(mx)){float x=x0+(x1-x0)*clamp((mx+1)/(top+1),0,1);line(c,x,b-bh-16,x,b-4,3,RED);}
+        if(!Float.isNaN(mx)){float x=x0+(x1-x0)*clamp(BoostCluster.scale(mx,top),0,1);line(c,x,b-bh-16,x,b-4,3,RED);}
     }
     /** The race screen's G circle: rings at 0.5 and 1 G, the dot, the max so far. */
     private void gPanel(Canvas c,float l,float t,float r,float b){
@@ -208,19 +208,19 @@ public final class PhonePage extends ClusterKit {
         if(!Float.isNaN(mg))text(c,"MAX "+fmt("%.2f",mg),r-16,b-14,18,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         text(c,t("횡")+" "+fmt("%+.2f",lat)+"   "+t("종")+" "+fmt("%+.2f",lon),l+16,b-14,18,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
     }
-    /** A 240° boost dial, -1 .. the scale's top, the zero and the MAX marked. */
+    /** A 240° boost dial, -0.2 .. the scale's top (owner 12-16), the zero and the MAX marked. */
     private void boostDial(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,"부스트",0);
         float v=v(Telemetry.BOOST),top=boostTop(),mx=st!=null?st.maxBoost:Float.NaN;
-        float cx=(l+r)/2,cy=(t+b)/2+(b-t)*0.08f,R=Math.min((r-l)*0.42f,(b-t-40)*0.45f),span=top+1;
+        float cx=(l+r)/2,cy=(t+b)/2+(b-t)*0.08f,R=Math.min((r-l)*0.42f,(b-t-40)*0.45f);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(R*0.12f);this.r.set(cx-R,cy-R,cx+R,cy+R);
         p.setColor(col(TRACK));c.drawArc(this.r,150,240,false,p);
-        if(!Float.isNaN(v)){float z=150+240*(1/span),a=150+240*clamp((Glide.bar(Telemetry.BOOST,v)+1)/span,0,1);p.setColor(col(v>0?ACC:MUTED));c.drawArc(this.r,Math.min(z,a),Math.abs(a-z),false,p);}
+        if(!Float.isNaN(v)){float z=150+240*BoostCluster.scale(0,top),a=150+240*clamp(BoostCluster.scale(Glide.bar(Telemetry.BOOST,v),top),0,1);p.setColor(col(v>0?ACC:MUTED));c.drawArc(this.r,Math.min(z,a),Math.abs(a-z),false,p);}
         p.setStyle(Paint.Style.FILL);
-        for(float k=-1;k<=top+.001f;k+=0.5f){float d=-120+240*(k+1)/span;boolean whole=Math.abs(k-Math.round(k))<.01f;
-            line(c,px(cx,R*0.72f,d),py(cy,R*0.72f,d),px(cx,R*0.82f,d),py(cy,R*0.82f,d),whole?3:1.5f,MUTED);
+        for(float k=BoostCluster.LO;k<=top+.001f;k=k<0?0:k+0.5f){float d=-120+240*BoostCluster.scale(k,top);boolean whole=k>=0&&Math.abs(k-Math.round(k))<.01f;   // a dim tick at the -0.2 end, then every 0.5 from 0
+            line(c,px(cx,R*0.72f,d),py(cy,R*0.72f,d),px(cx,R*0.82f,d),py(cy,R*0.82f,d),whole?3:1.5f,k<0?TRACK:MUTED);
             if(whole)text(c,String.valueOf(Math.round(k)),px(cx,R*0.58f,d),py(cy,R*0.58f,d)+R*0.05f,R*0.13f,TEXT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
-        if(!Float.isNaN(mx)){float d=-120+240*clamp((mx+1)/span,0,1);line(c,px(cx,R*0.86f,d),py(cy,R*0.86f,d),px(cx,R*1.14f,d),py(cy,R*1.14f,d),4,RED);
+        if(!Float.isNaN(mx)){float d=-120+240*clamp(BoostCluster.scale(mx,top),0,1);line(c,px(cx,R*0.86f,d),py(cy,R*0.86f,d),px(cx,R*1.14f,d),py(cy,R*1.14f,d),4,RED);
             text(c,"MAX "+fmt("%.2f",mx),r-16,t+30,18,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);}
         bold(c,fmt("%.2f",v),cx,cy+R*0.18f,R*0.30f,TEXT,Paint.Align.CENTER);
         text(c,"bar",cx,cy+R*0.42f,R*0.14f,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);
