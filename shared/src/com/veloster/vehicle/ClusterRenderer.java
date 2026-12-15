@@ -458,7 +458,7 @@ public final class ClusterRenderer {
             wide(c,fmt("%.0f",val),i%2==0?80:194,i<2?256:330,40,crit?D():!Float.isNaN(val)&&val<TIRE_LOW?AMBER:0xffffffff);
             float tt=v(Telemetry.TIRE_TEMP_FL+i);if(!Float.isNaN(tt))wide(c,fmt("%.0f",tt)+"°C",i%2==0?80:194,i<2?276:350,12,0xffbbbbbb);}
         frame(c,538,170,788,356,fr);caption(c,"COOLANT · INTAKE",663,190);
-        wide(c,fmt("%.0f",v(2)),606,290,44,temp(v(2),100,110));wide(c,fmt("%.0f",v(Telemetry.INTAKE)),722,290,44,temp(v(Telemetry.INTAKE),60,80));
+        wide(c,fmt("%.0f",v(2)),606,290,44,temp(v(2),100,110),108);wide(c,fmt("%.0f",v(Telemetry.INTAKE)),722,290,44,temp(v(Telemetry.INTAKE),60,80),108);   // two to a frame: 3 digits each met in the middle (12-16)
         float mode=v(Telemetry.DRIVE_MODE);
         frame(c,12,364,262,428,fr);wide(c,Float.isNaN(mode)?"—":Telemetry.driveModeLabel((int)mode),137,408,26,0xffffffff);
         frame(c,270,364,396,428,0xff22dddd);wide(c,fmt("%.0f",RpmText.step(rpm)),333,406,22,0xffffffff);
@@ -470,6 +470,7 @@ public final class ClusterRenderer {
     private void frame(Canvas c,float l,float t,float rr,float b,int color){
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(col(color));r.set(l,t,rr,b);c.drawRoundRect(r,7,7,p);p.setStyle(Paint.Style.FILL);
     }
+    private void wide(Canvas c,String str,float x,float y,float size,int color,float maxW){p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);float w=p.measureText(str)*1.25f;wide(c,str,x,y,w>maxW?size*maxW/w:size,color);}
     private void wide(Canvas c,String str,float x,float y,float size,int color){text(c,str,x,y,size,color,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1.25f,0);}
     private void caption(Canvas c,String str,float x,float y){text(c,str,x,y,12,0xffcccccc,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);}
 

@@ -735,7 +735,13 @@ final class Board extends View {
     private void phone(Canvas c,Pages.Page pg,int w,int h,long now){
         CarEngine.CarState st=state(now);
         Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);VehicleProfile prof=st!=null?st.profile:model().profile();
-        if(pg.screen==com.veloster.vehicle.PhonePage.REPORT){a.reportIn(report);com.veloster.vehicle.ReportPage.draw(c,w,h,report);return;}
+        if(pg.screen==com.veloster.vehicle.PhonePage.REPORT){a.reportIn(report);
+            // 리포트 doesn't move while the car isn't live: its recording replayed until what it shows changes. Drawn anew each
+            // frame it was 11 ms on the UI thread + 12 ms issuing, over the 33 ms of a frame on a Mi A1: 25 fps (night QA 12-16)
+            long sig=reportSig(w,h);
+            if(android.os.Build.VERSION.SDK_INT<23||!c.isHardwareAccelerated()||report.live||shooting){repSig=0;com.veloster.vehicle.ReportPage.draw(c,w,h,report);return;}
+            if(sig!=repSig){repSig=0;Canvas pc=repPic.beginRecording(w,h);try{com.veloster.vehicle.ReportPage.draw(pc,w,h,report);}finally{repPic.endRecording();}repSig=sig;}
+            c.drawPicture(repPic);return;}
         com.veloster.vehicle.PhonePage.shiftTarget=a.cfg.shiftTarget;
         {Object k=a.cfg.car.get("speed_chime_kmh");com.veloster.vehicle.PhonePage.overKmh=k instanceof Number?((Number)k).intValue():0;}   // HUD: red over the car's 속도 차임
         if(pg.screen==com.veloster.vehicle.PhonePage.TELEMETRY){if(fakeVals!=null)tele.n=0;else a.trail.copy(tele);}   // a preview without the car: no graph
@@ -746,6 +752,19 @@ final class Board extends View {
     private final com.veloster.vehicle.Trail.Copy tele=new com.veloster.vehicle.Trail.Copy();
     /** 리포트: what it shows (MainActivity.reportIn fills it), its rows for a tap, the list's scroll. */
     final com.veloster.vehicle.ReportPage.In report=new com.veloster.vehicle.ReportPage.In();
+    private final android.graphics.Picture repPic=new android.graphics.Picture();private long repSig;
+    /** All 리포트 draws from (ReportPage.In, the shape, the theme and language, the minute for "n분 전"): 0 never. */
+    private long reportSig(int w,int h){
+        com.veloster.vehicle.ReportPage.In r=report;long s=17;
+        s=s*31+w;s=s*31+h;s=s*31+Float.floatToIntBits(r.scroll);s=s*31+(r.wall/60000);s=s*31+(r.driving?1:0)+(r.clutchOpen?2:0);
+        s=s*31+System.identityHashCode(r.trips);if(r.trips!=null){int n=r.trips.size();s=s*31+n;
+            for(int i=0;i<n;i++){DriveLog.Trip t=r.trips.get(i);s=s*31+System.identityHashCode(t);s=s*31+Double.doubleToLongBits(t.km)+t.ms+t.end;}}   // one in progress grows in place
+        s=s*31+System.identityHashCode(r.sel);if(r.sel!=null)s=s*31+(r.sel.kmh==null?-1:r.sel.kmh.length);
+        s=s*31+System.identityHashCode(r.car);if(r.car!=null)s=s*31+r.car.at;
+        s=s*31+System.identityHashCode(r.clutch)+(r.clutch==null?0:r.clutch.n);
+        s=s*31+System.identityHashCode(com.veloster.vehicle.Theme.current());s=s*31+com.veloster.i18n.UiText.language().hashCode();
+        return s==0?1:s;
+    }
     private boolean onReport(){Pages.Page pg=a.current();return pg.type==Pages.PHONE&&pg.screen==com.veloster.vehicle.PhonePage.REPORT&&!editing;}
     /** A tap on a drive in the list: its report. */
     private boolean reportTap(float x,float y){

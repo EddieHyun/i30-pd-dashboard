@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1216e] 2026-12-16
+타이어 3자리 온도 · 랠리 냉각수 · 흡기 겹침 고침 | Tyre temps and rally coolant/intake no longer overlap
+아날로그 유온 줄 · 견인력 kN 값 자리 다듬음 | Analog oil line and traction kN label tidied
+G 원 가속 · 제동 최대값이 글자와 안 겹치게 | G circle accel/brake peaks clear of the words
+
 [car test-1216d] 2026-12-16
 G 원 좌우 최대값이 회전 글자와 겹치던 것 고침 | G circle: side peaks clear of the turn words
 출력 · 토크: PS 눈금 가림 · 축 제목 잘림 고침 | Power and torque: PS scale and axis title fixed
@@ -475,6 +480,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.40] 2026-12-16
+리포트 화면 그리기 가볍게 | Report page draws lighter
+타이어 · 랠리 · 아날로그 · G 원 겹침 고침 | Tyre, rally, analog and G circle overlaps fixed
 
 [phone 1.39] 2026-12-16
 내비 목적지 검색이 늦게 끝나도 꺼지지 않게 | Navi destination: late search answer no longer crashes

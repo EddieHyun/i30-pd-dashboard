@@ -41,7 +41,9 @@ final class GCircleCluster extends ClusterKit {
         // peak labels on the side away from the live dot, so the dot never sits on a number; no sign, as in 세션 최대 (the side says which, 12-12)
         boolean live=!Float.isNaN(lat)&&!Float.isNaN(lon);float lx=live?CX+lat*pin*R:CX,ly=live?CY+lon*pin*R:CY;
         boolean dotRight=lx>CX,dotBelow=ly>CY;
-        mark(c,0,pkAcc,f2(pkAcc),dotRight?-8:8,16,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);mark(c,0,pkBrk,f2(Math.abs(pkBrk)),dotRight?-8:8,-6,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);
+        // near 1 g the number reaches 제동 (y 72) / 가속 (y 476) on the axis: then it starts past the word's half width (12-16)
+        float ha=CY+Math.min(Math.abs(pkAcc),1)*R+16>458?width(t("가속"),13,Typeface.DEFAULT_BOLD)/2+6:8,hb=CY-Math.min(Math.abs(pkBrk),1)*R-6<88?width(t("제동"),13,Typeface.DEFAULT_BOLD)/2+6:8;
+        mark(c,0,pkAcc,f2(pkAcc),dotRight?-ha:ha,16,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);mark(c,0,pkBrk,f2(Math.abs(pkBrk)),dotRight?-hb:hb,-6,dotRight?Paint.Align.RIGHT:Paint.Align.LEFT);
         // above the axis the side words (CY-8) take the rim end: a peak from about 0.6 g would print on them (12-16), so those go below
         float side=R-8-Math.max(width(t("우회전"),13,Typeface.DEFAULT_BOLD),width(t("좌회전"),13,Typeface.DEFAULT_BOLD))-6;
         mark(c,pkL,0,f2(pkL),0,dotBelow&&!onSide(pkL,side)?-10:22,Paint.Align.CENTER);mark(c,pkR,0,f2(Math.abs(pkR)),0,dotBelow&&!onSide(pkR,side)?-10:22,Paint.Align.CENTER);

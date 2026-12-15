@@ -112,7 +112,8 @@ final class AnalogCluster extends ClusterKit {
                 text(c,rpmText,TX,BY+74,30,!Float.isNaN(rpm)&&rpm>=prof.redline?RED_ZONE:0xffffffff,Paint.Align.CENTER,Typeface.DEFAULT);
                 text(c,g,SMX,BY+18,40,0xffffffff,Paint.Align.CENTER,Typeface.DEFAULT);
                 text(c,fmt("%+.2f",boost),SMX,BOY+34,13,M_NUM,Paint.Align.CENTER,Typeface.DEFAULT);
-                text(c,fmt("%.0f",cool)+"°  OIL "+fmt("%.0f",oil),SMX,TMY+34,12,hot?RED_ZONE:M_NUM,Paint.Align.CENTER,Typeface.DEFAULT);
+                {String co=fmt("%.0f",cool)+"°  OIL "+fmt("%.0f",oil);float w=width(co,12,Typeface.DEFAULT);   // inside the gauge's open bottom: 3 digits each reached the rim ends (12-16)
+                text(c,co,SMX,TMY+34,w>72?12*72/w:12,hot?RED_ZONE:M_NUM,Paint.Align.CENTER,Typeface.DEFAULT);}
                 text(c,odoText+" km",SX,BY+122,13,0xff6d747c,Paint.Align.CENTER,Typeface.DEFAULT);
                 break;
             case RACE:race(c,kmh,rpm,boost,cool,oil,hot,g,odoText,bt);break;

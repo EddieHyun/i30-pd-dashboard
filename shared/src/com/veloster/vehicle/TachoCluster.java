@@ -422,8 +422,8 @@ final class TachoCluster extends ClusterKit {
         // the gear block
         if(mt)text(c,"CLU",40,196,19,clutch?B_OR:0xff2a2f35,Paint.Align.LEFT,num());
         italic(true);text(c,gs,168,322,170,gearInk(0xffffffff),Paint.Align.CENTER,num());italic(false);
-        text(c,rpmText(),30,356,30,!Float.isNaN(rpm)&&rpm>=prof.redline?B_RED:0xffffffff,Paint.Align.LEFT,num());
-        text(c,fmt("%.0f",kmh),296,356,30,0xffffffff,Paint.Align.RIGHT,num());
+        text(c,rpmText(),30,354,30,!Float.isNaN(rpm)&&rpm>=prof.redline?B_RED:0xffffffff,Paint.Align.LEFT,num());
+        text(c,fmt("%.0f",kmh),296,354,30,0xffffffff,Paint.Align.RIGHT,num());   // 354, not 356: the comma of "6,500" sat on the RPM word below (12-16)
         // targets
         if(n==0)text(c,"—",336,198,26,B_GRY,Paint.Align.LEFT,num());
         for(int i=0;i<ns&&i<3;i++){float y=166+i*44;int col=slotInk(i);fill(c,316,y,321,y+40,col);

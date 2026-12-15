@@ -1884,7 +1884,7 @@ public final class PitRenderer {
                 text(c,corners[n],l,t,10,MUTED,false);
                 text(c,value(PREFIX[i+n]),l+20,t,20,BLUE,true);
                 float tt=samples[Telemetry.TIRE_TEMP_FL+n].value;
-                if(samples[Telemetry.TIRE_TEMP_FL+n].valid&&!Float.isNaN(tt))text(c,Fmt.f("%.0f°",tt),l+47,t,10,MUTED,false);
+                if(samples[Telemetry.TIRE_TEMP_FL+n].valid&&!Float.isNaN(tt))fitted(c,Fmt.f("%.0f°",tt),l+47,t,10,19,MUTED);   // 3 digits narrowed: they reached the next FR/RR (12-16)
             }
             text(c,"psi",x+10,y+88,11,MUTED,false);
         }else{

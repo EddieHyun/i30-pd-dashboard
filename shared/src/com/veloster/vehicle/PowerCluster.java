@@ -177,7 +177,9 @@ final class PowerCluster extends ClusterKit {
             float kk=rpm/kmh,f=force(nm,kk);float x=TL+kmh/vmax*(TR-TL),y=TB-clamp(f/fmax,0,1.02f)*(TB-TT);
             int g=(int)(Float.isNaN(raw(8))?0:raw(8));int col=g>=1&&g<=7?INK[g]:FG;
             line(c,x,TT,x,TB,1.5f,mix(FG,BG,.6f));dot(c,x,y,9,col);ring(c,x,y,9,2,BG);
-            String s2=Telemetry.format("%.1f",f)+" kN";text(c,s2,Math.min(x+14,TR-60),Math.max(y-12,TT+16),16,col,Paint.Align.LEFT,num());}
+            String s2=Telemetry.format("%.1f",f)+" kN",ln=PowerBand.learning(prof.redline);float tx=Math.min(x+14,TR-60),ty=Math.max(y-12,TT+16);
+            if(ln!=null&&ty<TT+36&&tx+width(s2,16,num())>TR-14-width(ln,13,Typeface.DEFAULT))ty=Math.max(y+28,TT+44);   // top right is the 학습 % line: go under the dot (12-16)
+            text(c,s2,tx,ty,16,col,Paint.Align.LEFT,num());}
         String ln=PowerBand.learning(prof.redline);if(ln!=null)text(c,ln,TR-8,TT+17,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
     private static final float TL=64,TR=772,TT=56,TB=372;
