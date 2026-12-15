@@ -220,7 +220,7 @@ final class Board extends View {
         a.cfg.mode(st!=null?st.samples[Telemetry.DRIVE_MODE]:null);
         fade.look(w,h,false,now,new com.veloster.vehicle.Crossfade.Old(){public void draw(Canvas o){paint(o,w,h);}});
         long t0=frameLog?System.nanoTime():0;paint(c,w,h);if(frameLog){long d=System.nanoTime()-t0;drawNs+=d;drawMax=Math.max(drawMax,d);}fade.draw(c,now);removeCallbacks(nextFrame);removeCallbacks(draw);
-        if(carWanted()!=carOn||carOn&&carTop!=Math.round(bar())){removeCallbacks(syncCar);post(syncCar);}   // the page list opened or closed, the bar moved   // one chain: an extra invalidate() (page change) started a second chain (40-60 fps)
+        if(carWanted()!=carOn||carOn&&carTop!=carBar()){removeCallbacks(syncCar);post(syncCar);}   // the page list opened or closed, the bar moved   // one chain: an extra invalidate() (page change) started a second chain (40-60 fps)
         if(busy(now)){asleep=false;postOnAnimation(nextFrame);}   // every 2nd vsync: a 33 ms delay past a vsync became 50 ms (20 fps)
         else{asleep=true;postDelayed(draw,1000);}   // nothing moves: a frame a second (clock, Hz, stale), a car line wakes it (wake)
     }
@@ -537,7 +537,7 @@ final class Board extends View {
         if(want){
             if(car==null){car=new com.veloster.car3d.PhoneCar(getContext(),a.remote.model,a.aa(),a.carHigh(),a.carSlow());car.night=night;root.addView(car.view(),new android.widget.FrameLayout.LayoutParams(-1,-1));}
             android.widget.FrameLayout.LayoutParams lp=(android.widget.FrameLayout.LayoutParams)car.view().getLayoutParams();
-            carTop=Math.round(bar());if(lp.topMargin!=carTop){lp.topMargin=carTop;car.view().setLayoutParams(lp);}
+            carTop=carBar();if(lp.topMargin!=carTop){lp.topMargin=carTop;car.view().setLayoutParams(lp);}
             car.view().setVisibility(VISIBLE);car.start();
         }else if(car!=null){car.stop();
             if(page)car.view().setVisibility(GONE);else{root.removeView(car.view());car=null;}}   // still its page (the list is open): kept, its mesh stays loaded
@@ -868,8 +868,17 @@ final class Board extends View {
     static String fmt(double v){double x=Math.abs(v);String s=String.format(Locale.US,x>=100?"%.0f":x>=10?"%.1f":"%.2f",v);return s.matches("-0[.0]*")?s.substring(1):s;}
 
     // ---- 상단바 (PhoneBar: the dashboard header's look), fixed above the page ----
-    /** The room the pages leave for the bar: always there (owner 2026-12-07: fixed, never hides). */
-    private float bar(){return hud?0:barPx;}private float barPx;   // HUD 모드: none
+    /** The room the pages leave for the bar: there unless 상단바 숨기기 (owner 12-15; was fixed, never hiding, 2026-12-07). */
+    private float bar(){return hud||barHide&&!listOpen?0:barPx;}private float barPx;   // HUD 모드: none
+    /** 상단바 숨기기 (설정 → 화면, off by default): the pages take the whole screen (their shape: Pages.cut, round stays round);
+     *  a touch at the top edge (a pull down from it too) shows the bar over the page for 3 s, a touch on it keeps it; hidden,
+     *  a link other than 연결됨 · 재생 shows as a dot in the corner. ☷'s list has the bar with it. */
+    boolean barHide;private long barUntil;private boolean barPull;
+    private boolean barOn(long now){return !hud&&(!barHide||listOpen||now<barUntil);}
+    private void barPeek(){barUntil=SystemClock.uptimeMillis()+3000;removeCallbacks(barGone);postDelayed(barGone,3050);invalidate();}
+    private final Runnable barGone=new Runnable(){public void run(){invalidate();}};
+    /** 내 차's 3D view sits under the bar while it shows. */
+    private int carBar(){return Math.round(barOn(SystemClock.uptimeMillis())?barPx:0);}
     /** 0 연결됨, 1 재생, 2 재연결 중 (dropped a moment ago, or a link gone quiet), 3 끊김, 4 연결 중 (open, no line from the car
      *  yet: was 재연결 중 right after connecting, owner 12-12). */
     int linkNow(){return link(SystemClock.uptimeMillis());}
@@ -911,7 +920,8 @@ final class Board extends View {
     }
     private static float val(Telemetry.Sample[] q,int i){return q!=null&&i<q.length&&q[i].valid&&!Float.isNaN(q[i].value)?Telemetry.displayValue(i,q[i].value):Float.NaN;}
     private void chrome(Canvas c,int w,int h,long now){
-        if(!hud){fillInfo(now);com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);}
+        if(barOn(now)){fillInfo(now);com.veloster.vehicle.PhoneBar.draw(c,w,h,dp,safe[1],safe[0],safe[2],info,now);}
+        else if(barHide&&!hud){int lk=link(now);if(lk>=2){p.setColor(lk==3?0xffff4059:0xffffb020);c.drawCircle(w-safe[2]-7*dp,safe[1]+7*dp,3*dp,p);}}   // hidden: 끊김 red, 재연결 · 연결 중 amber (PhoneBar's), no dot when fine
         List<Pages.Page> L=a.list();int n=Pages.onCount(L);float fade=1-Math.max(0,Math.min(1,(now-dotsAt-2000)/500f));   // a dot for each page on (the turns' pages)
         Pages.Page pk=a.peek;
         if(pk!=null&&!editing&&fade>0&&replayBar.alpha(now)<=0){   // a layout from ☷'s 다른 화면 (no dot of its own): its name where the dots go, as briefly (owner 12-12)
@@ -923,8 +933,8 @@ final class Board extends View {
             for(int i=0,j=0;i<L.size();i++){if(L.get(i).off)continue;p.setColor(i==pg?0xffffff|Math.round(255*fade)<<24:0xffffff|Math.round(0x60*fade)<<24);c.drawCircle(x0+j*gap,h-8*dp,(i==pg?4:3)*dp,p);j++;}}
     }
     private Pages.Page peekShown;private String peekName="";private final android.graphics.RectF peekBox=new android.graphics.RectF();
-    private boolean menuHit(float x,float y){return !hud&&com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
-    private boolean gearHit(float x,float y){return !hud&&!editing&&com.veloster.vehicle.PhoneBar.gearAt(x,y,getWidth(),dp,safe[1]);}
+    private boolean menuHit(float x,float y){return barOn(SystemClock.uptimeMillis())&&com.veloster.vehicle.PhoneBar.menuAt(x,y,getWidth(),dp,safe[1]);}
+    private boolean gearHit(float x,float y){return barOn(SystemClock.uptimeMillis())&&!editing&&com.veloster.vehicle.PhoneBar.gearAt(x,y,getWidth(),dp,safe[1]);}
 
     // ---- touch ----
     private Pages.Tile drag;private boolean resize,moved;private float downX,downY;private int ox,oy,ow,oh;
@@ -933,6 +943,10 @@ final class Board extends View {
         if(act==MotionEvent.ACTION_DOWN){removeCallbacks(musicHold);musicHeld=false;float[] s=listOpen?null:musicAt(e.getX(),e.getY());PitRenderer r=renderers.get(ClusterPicker.MUSIC);
             musicDir=s==null||r==null?0:r.musicHoldDir(s[0],s[1]);if(musicDir!=0)postDelayed(musicHold,450);}
         else if(!touching){removeCallbacks(musicHold);musicDir=0;}
+        if(barHide&&!hud&&!listOpen){long now=SystemClock.uptimeMillis();   // 상단바 숨기기: the top edge brings the bar, not the page under it
+            if(act==MotionEvent.ACTION_DOWN)barPull=!barOn(now)&&e.getY()<safe[1]+28*dp;
+            if(barPull){if(act==MotionEvent.ACTION_DOWN||act==MotionEvent.ACTION_UP)barPeek();return true;}
+            if(act==MotionEvent.ACTION_DOWN&&barOn(now)&&e.getY()<barPx)barPeek();}   // a touch on it: 3 s more
         if(listOpen&&listEdit&&dragTouch(e))return true;
         if(ovEdit&&ovTouch(e))return true;
         if(!listOpen&&!editing){boolean took=replayBar.touch(e,SystemClock.uptimeMillis());if(took||act==MotionEvent.ACTION_DOWN&&a.replayFile!=null)invalidate();if(took)return true;}   // 재생 바: its own touches; any other brings it up

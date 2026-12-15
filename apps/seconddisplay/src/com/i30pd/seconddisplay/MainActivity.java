@@ -108,6 +108,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
         if(in.hasExtra("hud"))prefs.edit().putBoolean("hud",in.getBooleanExtra("hud",false)).apply();   // --ez hud true · --es hud_flip x|y: HUD 모드 (test path)
         if(in.hasExtra("hud_flip"))prefs.edit().putString("hud_flip",in.getStringExtra("hud_flip")).apply();
+        if(in.hasExtra("bar_hide"))prefs.edit().putBoolean("bar_hide",in.getBooleanExtra("bar_hide",false)).apply();   // --ez bar_hide true: 상단바 숨기기 (test path)
         if(in.hasExtra("aa"))prefs.edit().putInt("aa",in.getIntExtra("aa",0)).apply();   // --ei aa 0|2|4: 안티 엘리어싱 (test path)
         if(in.hasExtra("car3d_high"))prefs.edit().putBoolean("car3d_high",in.getBooleanExtra("car3d_high",true)).apply();   // --ez car3d_high false: 3D 품질 기본
         if(in.hasExtra("autostart"))prefs.edit().putBoolean("autostart",in.getBooleanExtra("autostart",false)).apply();   // --ez autostart true: 차 켜지면 자동 실행 without its steps (the emulators, test path)
@@ -267,6 +268,7 @@ public final class MainActivity extends Activity {
         if(in.hasExtra("dim"))prefs.edit().putBoolean("dim",in.getBooleanExtra("dim",false)).apply();
         if(in.hasExtra("hud"))prefs.edit().putBoolean("hud",in.getBooleanExtra("hud",false)).apply();   // --ez hud true · --es hud_flip x|y: HUD 모드 (test path)
         if(in.hasExtra("hud_flip"))prefs.edit().putString("hud_flip",in.getStringExtra("hud_flip")).apply();
+        if(in.hasExtra("bar_hide"))prefs.edit().putBoolean("bar_hide",in.getBooleanExtra("bar_hide",false)).apply();   // --ez bar_hide true: 상단바 숨기기 (test path)
         pageExtra(in);board.pageChanged();
         if(in.hasExtra("edit"))board.editing=in.getBooleanExtra("edit",false);
         String r=in.getStringExtra("replay");if(r!=null){replay(new File(recDir,r),in.getFloatExtra("speed",1));replayPaused=in.getBooleanExtra("paused",false);}
@@ -396,6 +398,7 @@ public final class MainActivity extends Activity {
         setRequestedOrientation(o.equals("land")?ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:o.equals("port")?ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT:ActivityInfo.SCREEN_ORIENTATION_USER);
         keepOn();
         board.hud(prefs.getBoolean("hud",false),"y".equals(prefs.getString("hud_flip","x")));
+        if(board.barHide!=prefs.getBoolean("bar_hide",false)){board.barHide=!board.barHide;board.invalidate();}
         night(night());
     }
     /** HUD 모드 off (a hold on the flipped board, Board.onLongPress): the phone as always again. */
@@ -1058,6 +1061,7 @@ public final class MainActivity extends Activity {
                 follow(it,ac,"단위","follow_units",prefs.getBoolean("follow_units",true));
                 chips(it,ac,"화면 방향",new String[]{"자동","가로","세로"},"orient",new String[]{"auto","land","port"});
                 put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
+                put(it,ac,"상단바 숨기기: "+onOff(prefs.getBoolean("bar_hide",false)),toggle("bar_hide",false));   // owner 12-15: the top edge shows it for 3 s
                 {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
                     String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
                     put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));

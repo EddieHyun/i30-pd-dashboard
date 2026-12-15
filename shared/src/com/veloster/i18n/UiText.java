@@ -1395,6 +1395,7 @@ public final class UiText {
         EN.put("상단 바 로고","Top bar logo");
         EN.put("상단 바 안내","Guidance on the top bar");
         EN.put("상단 바에 다음 회전","Next turn on the top bar");
+        EN.put("상단바 숨기기","Hide top bar");
         EN.put("상승 2음","Rising 2 tones");
         EN.put("상승 3음","Rising tones");
         EN.put("상태","Status");

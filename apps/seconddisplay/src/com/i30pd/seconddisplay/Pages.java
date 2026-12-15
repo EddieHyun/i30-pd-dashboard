@@ -142,6 +142,7 @@ public final class Pages {
         if(tall>h){for(int r=0;r<n;r++)k[r]*=h/tall;}
         else if(tall(rows,sw,sh,w,tmax,k)<=h)t=tmax;
         else{float lo=1,hi=tmax;for(int i=0;i<30;i++){t=(lo+hi)/2;if(tall(rows,sw,sh,w,t,k)>h)hi=t;else lo=t;}t=lo;tall(rows,sw,sh,w,t,k);}
+        if(spare<Float.MAX_VALUE)noStretch(sw,sh,k,w,h,spare,tile);
         float used=0;int live=0;for(int r=0;r<n;r++)if(sw[r]>0){used+=sh[r]*k[r];live++;}
         boolean top=spare<Float.MAX_VALUE&&live==1;   // one row (a page without its own placement): at the top, the height left below for tiles (spare())
         float gap=live>1?Math.max(0,h-used)/(live-1):0,y=live>1||top?0:Math.max(0,h-used)/2;
@@ -151,26 +152,45 @@ public final class Pages {
         float topY=0;   // each row's band also covers half the gap to its neighbours (a tall phone: no dark strip between rows)
         for(int r=0;r<n;r++){if(sw[r]<=0)continue;float[] row=rows[r];int m=(row.length-1)/4;
             float rh=sh[r]*k[r],left=w-sw[r]*k[r],x=m>1&&!own?0:left/2,gx=m>1&&!own?left/(m-1):0;y=ry[r];   // designed: a narrowed row's pieces stay together, centred (no hole in the middle)
-            float sx=1;if(spare<Float.MAX_VALUE){x=0;gx=0;if(left>0&&(left<spare||tile[0]*rh/(tile[1]+SPARE_GAP)<spare||rh<(tile[1]+SPARE_GAP)*k[r]*0.75f))sx=w/(sw[r]*k[r]);}   // a strip row (a header, a bottom line): no tile as tall as its cells   // left, the band at the right; too narrow for a tile: wider cells
+            if(spare<Float.MAX_VALUE){x=left>0&&left<spare?left/2:0;gx=0;}   // left, the band at the right (noStretch); a side too narrow for a tile: centred
             int nx=r+1;while(nx<n&&sw[nx]<=0)nx++;float bot=nx<n?(y+rh+ry[nx])/2:top&&h-(y+rh)>=spare?y+rh:Math.max(h,y+rh);   // one row at the top: its band down to the edge when no tile fits below (a 16:10 tablet under WHOLE)
             float st=Math.max(Math.min(y0[r],HEADER),y0[r]+sh[r]*(topY-y)/rh),sb=Math.min(480,y0[r]+sh[r]*(bot-y)/rh);   // inside the car screen: the column stretched where it would run past
             if(own&&m==1&&(row.length-1)%4!=0){out.add(new float[]{row[1],st,1,Math.max(1,sb-st),0,topY,w/2,bot-topY,0});out.add(new float[]{row[1]+row[3]-1,st,1,Math.max(1,sb-st),w/2,topY,w-w/2,bot-topY,0});}   // edged()
             else out.add(row[1]<0?new float[]{799,479,1,1,0,topY,w,bot-topY,0}:new float[]{0,st,1,Math.max(1,sb-st),0,topY,w,bot-topY,0});topY=bot;   // a card row: the background corner
-            for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r]*sx,row[i+3]*k[r],1});x+=row[i+2]*k[r]*sx+gx;}}
+            for(int i=1;i+3<row.length;i+=4){pieces.add(new float[]{row[i],row[i+1],row[i+2],row[i+3],x,y,row[i+2]*k[r],row[i+3]*k[r],1});x+=row[i+2]*k[r]+gx;}}
         out.addAll(pieces);
         return out;
+    }
+    /** Rows of a placement with spare tiles, none stretched on one axis (owner 12-15: the dials came out as ovals when a side
+     *  too narrow for a tile widened the cells, a 16:9 phone's landscape by 8 %). A side under a tile column: the rows shrink
+     *  till one fits (Board's value tiles there), rows of one width together (one column down them, spare()); a strip (a
+     *  header, a bottom line: too short for a tile) of another width than its rows widens to the edge at its own shape, the
+     *  taller rows giving it the height. A side under 4 % of the width stays, the row centred. */
+    private static void noStretch(float[] sw,float[] sh,float[] k,float w,float h,float spare,float[] tile){
+        int n=sw.length;float band=Math.max(spare,(tile[0]+SPARE_GAP)*spare/210);   // a wide tile (F1's 258 x 38) needs more for its text: 11 car px over 4.5 dp (SPARE_MIN_DP 88)
+        float e=-1;boolean one=true;for(int r=0;r<n;r++){if(sw[r]<=0)continue;float x=sw[r]*k[r];if(e<0)e=x;else one&=Math.abs(x-e)<1;}
+        if(e<0)return;
+        if(one){float left=w-e;if(left>w*0.04f&&left<band)for(int r=0;r<n;r++)k[r]*=(w-band-1)/e;return;}   // -1: the band at least that wide
+        boolean[] strip=new boolean[n];float hs=0,ho=0;
+        for(int r=0;r<n;r++){if(sw[r]<=0)continue;float rh=sh[r]*k[r];
+            strip[r]=rh<(tile[1]+SPARE_GAP)*k[r]*0.75f||tile[0]*rh/(tile[1]+SPARE_GAP)<spare;
+            if(strip[r]){if(w-sw[r]*k[r]>0.5f)k[r]=w/sw[r];hs+=sh[r]*k[r];}else ho+=sh[r]*k[r];}
+        if(hs+ho>h){float f=ho>0?Math.max(0,h-hs)/ho:h/hs;for(int r=0;r<n;r++)if(ho==0||!strip[r])k[r]*=f;}   // only strips: all shrink, centred
+        for(int r=0;r<n;r++){if(sw[r]<=0||strip[r])continue;float left=w-sw[r]*k[r];if(left>w*0.04f&&left<band)k[r]=(w-band-1)/sw[r];}
     }
     /** The side bands a placement leaves (a row narrower than the screen, or a gap inside a row), each {x, y, w, h, scale} in
      *  screen px (scale: the row's pieces' px per car px), at least minW wide: Board puts extra value tiles there (SPARE). */
     public static List<float[]> spare(List<float[]> cut,float w,float minW){
         java.util.TreeMap<Float,List<float[]>> rows=new java.util.TreeMap<Float,List<float[]>>();
         for(float[] o:cut){if(o[8]==0)continue;List<float[]> r=rows.get(o[5]);if(r==null)rows.put(o[5],r=new ArrayList<float[]>());r.add(o);}
-        List<float[]> out=new ArrayList<float[]>();
+        List<float[]> out=new ArrayList<float[]>();float[] last=null;
         for(Map.Entry<Float,List<float[]>> e:rows.entrySet()){List<float[]> r=e.getValue();float y=e.getKey(),h=0,x=0;
             java.util.Collections.sort(r,new java.util.Comparator<float[]>(){public int compare(float[] p,float[] q){return Float.compare(p[4],q[4]);}});
             float sc=0;for(float[] o:r){h=Math.max(h,o[7]);sc=Math.max(sc,o[7]/o[3]);}
             for(float[] o:r){if(o[4]-x>=minW)out.add(new float[]{x,y,o[4]-x,h,sc});x=o[4]+o[6];}
-            if(w-x>=minW)out.add(new float[]{x,y,w-x,h,sc});}
+            if(w-x<minW)last=null;
+            else if(last!=null&&Math.abs(last[0]-x)<1){last[3]=y+h-last[1];last[4]=Math.max(last[4],sc);}   // rows ending at one x: one column of tiles down them (a header strip too short for its own)
+            else out.add(last=new float[]{x,y,w-x,h,sc});}
         float h=cut.get(0)[7],b=0,sc=1;for(float[] o:cut)if(o[8]!=0){b=Math.max(b,o[5]+o[7]);sc=o[7]/o[3];}
         if(rows.size()==1&&h-b>=minW)out.add(new float[]{0,b,w,h-b,sc});   // a one-row page at the top: the height below
         return out;
@@ -220,7 +240,7 @@ public final class Pages {
      *  the rest spread as even gaps. Never squashed: the tile keeps its shape. */
     public static List<float[]> spareGrid(float[] band,float tw,float th,float minW){
         float g=SPARE_GAP,cw=tw+g,ch=th+g;int cols=Math.max(1,Math.min(Math.round(band[2]/(cw*band[4])),(int)(band[2]*tw/(cw*minW))));float s=band[2]/(cols*cw);   // about the row's own size, none narrower than minW px
-        int rows=Math.max(1,Math.round(band[3]/(ch*s)));s=Math.min(s,band[3]/(rows*ch));
+        int rows=Math.max(1,Math.round(band[3]/(ch*s)));if(band[3]/(rows*ch)*tw<minW)rows=Math.max(1,(int)(band[3]/(ch*s)));s=Math.min(s,band[3]/(rows*ch));   // a row fewer when one more makes them too narrow (a column just wide enough, noStretch)
         float px=band[2]/cols,py=band[3]/rows;List<float[]> out=new ArrayList<float[]>();
         for(int j=0;j<rows;j++)for(int i=0;i<cols;i++)out.add(new float[]{band[0]+i*px+(px-tw*s)/2,band[1]+j*py+(py-th*s)/2,s});
         return out;

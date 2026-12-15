@@ -7,7 +7,7 @@ import java.util.List;
  *  band over EDGE % (no piece reaching that edge), a gap between pieces over GAP %, or the dashboard's smallest text
  *  (TEXT_PX on its 800x480 screen) under MIN_DP once scaled. Prints the table (-Dfill.table=true: all rows). */
 public final class SecondDisplayFillTest {
-    static final float EDGE=2,GAP=16,TEXT_PX=11,MIN_DP=4.5f,TILE_DP=80,STRETCH=35;   // TILE_DP: the narrowest readable spare tile; STRETCH: % a row's cells may widen   // 4.5: a 720p phone shows the 800-wide strips (LED · RPM bars) at 0.9x
+    static final float EDGE=2,GAP=16,TEXT_PX=11,MIN_DP=4.5f,TILE_DP=80,STRETCH=0.5f;   // TILE_DP: the narrowest readable spare tile; STRETCH: % a row's cells may widen   // 4.5: a 720p phone shows the 800-wide strips (LED · RPM bars) at 0.9x
     /* side: each row's own empty side band or gap that no spare tile takes; one a tile fits in (Pages.SPARE_MIN_DP) fails.
      * narrow: a spare tile under TILE_DP wide; wide: a row's cells widened over STRETCH % (a leftover too narrow for a tile). */
     /** w, h, density: portrait phones (16:9 Mi A1, 18:9, 19.5:9, 20:9, low and high resolution) and a tablet; landscape turned. */
@@ -38,8 +38,9 @@ public final class SecondDisplayFillTest {
     }
     /** An empty span x0..x1 on the row at y: 0 when a spare band covers it, else its width. */
     static float unfilled(float x0,float x1,float y,java.util.List<float[]> spare){
-        if(x1-x0<1)return 0;for(float[] s:spare)if(s[1]==y&&s[0]<=x0+0.5f&&s[0]+s[2]>=x1-0.5f)return 0;return x1-x0;
+        if(x1-x0<1)return 0;for(float[] s:spare)if(s[1]<=y+0.5f&&s[1]+s[3]>y&&s[0]<=x0+0.5f&&s[0]+s[2]>=x1-0.5f)return 0;return x1-x0;
     }
+    static float[][] concat2(float[][] a,float[] b){float[][] r=java.util.Arrays.copyOf(a,a.length+1);r[a.length]=b;return r;}
     static java.util.List<Pages.Page> concat(java.util.List<Pages.Page> a,java.util.List<Pages.Page> b){java.util.List<Pages.Page> l=new java.util.ArrayList<Pages.Page>(a);l.addAll(b);return l;}
     public static void main(String[] a){
         Pages p=Pages.defaults();boolean all=Boolean.getBoolean("fill.table");int n=0,bad=0;StringBuilder out=new StringBuilder();
@@ -55,6 +56,12 @@ public final class SecondDisplayFillTest {
                     port?"세로":"가로",pg.screen,(int)w,(int)h,m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[9],m[10],why.isEmpty()?"통과":(known?"알려진 한계 ":"실패 ")+why.trim()));}}
         if(out.length()>0)System.out.print("| 화면 | 해상도 | 왼 % | 오른 % | 위 % | 아래 % | 가로 틈 % | 세로 틈 % | 최소 글자 dp | 줄 빈 띠 % | 타일 dp | 늘림 % | 결과 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"+out);
         check(bad==0,bad+" of "+n+" fail the fill audit (table above)");
+        // round stays round (owner 12-15: 16:9 landscape dials came out 8 % wide): every screen and look, placed as Board.dash does, 4:3 too
+        for(int s:Pages.dashScreens())for(boolean port:new boolean[]{false,true})for(int sub=0;sub<9;sub++)for(float[] q:concat2(SHAPES,new float[]{1536,2048,2})){
+            float w=port?q[0]:q[1],h=(port?q[1]:q[0])-Pages.barDp(Math.min(q[0],q[1])/q[2])*q[2];
+            Pages.Page pg=new Pages.Page();pg.type=Pages.DASH;pg.screen=s;pg.rows=Pages.rowsFor(s,port);if(Pages.cards(pg)||s==ClusterPicker.CAR3D)continue;
+            List<float[]> ps=Pages.designed(pg,w,h,sub)?Pages.placeOwn(pg,w,h,sub):Pages.cut(Pages.fit(pg,w,h,sub),w,h,Pages.SPARE_MIN_DP*q[2],Pages.tileSize(Pages.tileLayout(s)));
+            for(float[] o:ps)if(o[8]>0&&o[0]>=0)check(Math.abs((o[6]/o[2])/(o[7]/o[3])-1)*100<=STRETCH,(port?"세로 ":"가로 ")+s+" look "+sub+" "+(int)w+"x"+(int)h+": a piece scaled unevenly");}
         System.out.println("PASS SecondDisplayFillTest: "+n+" page x phone shapes edge to edge");
     }
 }
