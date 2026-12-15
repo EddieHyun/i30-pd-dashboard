@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1216g] 2026-12-16
+부스트 눈금 위 끝 2.0 bar부터 · 쇼 화면도 -0.2부터 | Boost scales run to 2.0 bar, show screen from -0.2
+
 [car test-1216f] 2026-12-16
 부스트 눈금 -0.2 bar부터: 아날로그 · 레이스 · 레트로 등 나머지 화면 | Boost scales from -0.2 bar on the remaining screens
 
@@ -483,6 +486,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.42] 2026-12-16
+부스트 눈금 위 끝 2.0 bar부터 | Boost scales run to 2.0 bar
 
 [phone 1.41] 2026-12-16
 주행 · 성능 부스트 눈금 아래 끝 -0.2 bar로 | Drive and performance boost scales bottom out at -0.2 bar

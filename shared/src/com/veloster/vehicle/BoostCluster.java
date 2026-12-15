@@ -57,7 +57,7 @@ final class BoostCluster extends ClusterKit {
     private int accent(){int m=Theme.modeAccent();return m!=0?0xff000000|m:Theme.current().accent;}
     private static Typeface num(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}
     /** Scale top: 2.0 bar, wider in 0.5 steps past it (the owner's mapped 1.29 sits well inside). */
-    private float top(){return Math.max(2f,boostTop());}
+    private float top(){return boostTop();}
     private float frac(float bar){return clamp((bar-LO)/(top()-LO),0,1);}
     private float boostNum(){return v(Telemetry.BOOST);}
     private float boostNeedle(){return Glide.bar(Telemetry.BOOST,boostNum());}

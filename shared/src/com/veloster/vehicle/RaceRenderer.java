@@ -237,7 +237,7 @@ public final class RaceRenderer {
     private void boost(Canvas c,float boost){
         cell(c,"BOOST",fmt("%+.2f",boost),"bar",L,232,LC,316,36,WHITE);
         if(lp())text(c,"MAX "+fmt("%+.2f",st.maxBoost),LC-8,248,12,MUTED,Paint.Align.RIGHT);
-        // -0.2 bar up to the boost top (1.5, wider on a tuned car), lit from 0 toward the value (owner 12-16: -0.2 like every boost scale).
+        // -0.2 bar up to the boost top (2.0, wider on a tuned car), lit from 0 toward the value (owner 12-16: -0.2 like every boost scale).
         float top=st==null?DriveStats.boostTop(Float.NaN):st.boostTop(),span=top-BoostCluster.LO;
         float x0=L+8,x1=LC-8,y=256,zero=x0+(x1-x0)*-BoostCluster.LO/span;
         if(sp()){p.setColor(T(TRACK));c.drawRect(x0,y,x1,y+8,p);}
