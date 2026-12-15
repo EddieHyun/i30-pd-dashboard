@@ -256,7 +256,29 @@ public final class Pages {
      *  of that height (RPM 세로: 클러치 · 페달) the row stays one height. {-1-top, -1-bottom, w, h}. */
     static float[] stack(float h,int top,int bottom){return new float[]{-1-top,-1-bottom,CARD_PW*h/(2*CARD_PH),h};}
     /** A placed piece's card value (Telemetry index), or -1: a piece of the car screen. */
-    public static int cardSig(float[] o){return o[0]<0?Math.round(-1-o[0]):-1;}
+    public static int cardSig(float[] o){return o[0]<0&&o[0]>STRIPS?Math.round(-1-o[0]):-1;}
+    /** A time strip piece (세로 그래프, owner 12-15 시안 P3): {STRIPS - window s, up to three values packed (7 bits each, +1),
+     *  three cards wide, h}: Board draws TimeStack there, the values over the window on one time axis, the ticks once. */
+    static final float STRIPS=-1000;
+    public static float[] strips(float h,int winSec,int... sig){int code=0;for(int i=sig.length-1;i>=0;i--)code=code*128+sig[i]+1;return new float[]{1,STRIPS-winSec,code,3*CARD_PW,h};}
+    public static boolean strip(float[] o){return o[0]<=STRIPS;}
+    public static long stripWindow(float[] o){return Math.round(STRIPS-o[0])*1000L;}
+    /** The strip piece's values into out, how many. */
+    public static int stripSigs(float[] o,int[] out){int code=Math.round(o[1]),n=0;while(code>0&&n<out.length){out[n++]=code%128-1;code/=128;}return n;}
+    /** 드래그 세로: the tree, Arm, the run and its table with the run's plot. */
+    static final float[][] DRAG_RUN={{.4f,60,52,180,324},{.6f,12,376,276,98},{1,290,52,510,146},{1,290,198,510,280}};
+    /** 세로 그래프 화면 (owner 12-15: 부스트 그래프 · 출력·토크 · 에코 · 드래그): base (the graph on top, large), then the time strips
+     *  of st (winSec), then minRows..maxRows rows of per cards from more. Strips 270-480 units tall: the variants for pick,
+     *  the ones nearest a 120-unit strip each first (ties). */
+    static float[][][] graphPort(float[][] base,int winSec,int[] st,int[] more,int per,int minRows,int maxRows){return graphPort(base,winSec,st,more,per,minRows,maxRows,270);}
+    static float[][][] graphPort(float[][] base,int winSec,int[] st,int[] more,int per,int minRows,int maxRows,float minH){
+        java.util.List<float[][]> v=new ArrayList<float[][]>();
+        for(int d=0;d<=375-minH;d+=15)for(int sg=-1;sg<=1;sg+=2){if(d==0&&sg>0)continue;float h=375+sg*d;if(h<minH||h>480)continue;
+            for(int n=minRows;n<=maxRows;n++){float[][] r=java.util.Arrays.copyOf(base,base.length+1+n);r[base.length]=strips(h,winSec,st);
+                for(int i=0;i<n;i++)r[base.length+1+i]=cards(1,java.util.Arrays.copyOfRange(more,i*per,i*per+per));
+                v.add(r);}}
+        return v.toArray(new float[0][][]);
+    }
     /** A stack's lower card value (stack()), or -1: one card. */
     public static int cardSig2(float[] o){return o[0]<0&&o[1]<0?Math.round(-1-o[1]):-1;}
     /** A row: its share, then the pieces (each {x, y, w, h}). */
@@ -413,7 +435,7 @@ public final class Pages {
     public static float[][] fit(Page pg,float w,float h){return fit(pg,w,h,0);}
     /** sub: the screen's own view where its layout differs by view (PitRenderer.look: 출력·토크's tab, a screen's 모습). */
     public static float[][] fit(Page pg,float w,float h,int sub){
-        if(designed(pg,w,h,sub))return pick(ownPort(pg.screen,sub),w,h);
+        if(designed(pg,w,h,sub))return pg.screen==ClusterPicker.DRAG&&h<w*1.85f?DRAG_RUN:pick(ownPort(pg.screen,sub),w,h);   // 드래그 on a 16:9 phone: no room for the strips under its tall tree
         if(w>h*2.1f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,landRows(pg.screen)))
             return new float[][]{{1,0,52,800,64},{1,0,116,288,256,288,116,224,256,512,116,288,256},{1,0,372,400,62,400,372,400,62,0,434,400,46,400,434,400,46}};
         if(h>w&&h<w*1.7f&&pg.screen==ClusterPicker.F1&&java.util.Arrays.deepEquals(pg.rows,portRows(pg.screen)))   // a tablet, or a phone's short area under the bar
@@ -505,6 +527,7 @@ public final class Pages {
                 boolean wide=sub==6||sub==8;   // 큰 반원 · LED 막대: as wide as the car screen, so a shorter gauge and two larger cards a row
                 int[] sig=(sub&1)!=0?new int[]{B,0,8,T,I,L,9,P,Q,7,A,O,2,V,S,F,FL,C}   // the graph: its boost number was in the column
                     :new int[]{0,8,T,I,L,9,P,Q,7,A,O,2,V,S,F,FL,C,com.veloster.vehicle.Telemetry.RANGE};
+                if((sub&1)!=0)return graphPort(new float[][]{row(1,new float[]{4,56,548,420})},30,new int[]{B,0,T},new int[]{8,I,L,9,P,Q,7,A,O,2,V,S},3,1,4);   // 부스트 그래프 (owner 12-15 P3): the graph, boost · rpm · throttle over 30 s, cards
                 int per=wide?2:3;float[] g=row(1,wide?new float[]{4,56,792,328}:new float[]{4,56,548,420});
                 float[][][] v=new float[4][][];   // 3 to 6 card rows: the one nearest the phone's height (pick)
                 for(int n=0;n<4;n++){v[n]=new float[4+n][];v[n][0]=g;
@@ -537,15 +560,12 @@ public final class Pages {
                 // 파워밴드 its band, the two cards one under the other; 견인력 (one plot the screen's width) stays whole, value tiles under it
                 final int P=com.veloster.vehicle.Telemetry.POWER,Q=com.veloster.vehicle.Telemetry.TORQUE,B=com.veloster.vehicle.Telemetry.BOOST,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD;
                 final float[] strip={1,0,52,800,42};
-                if(sub==1){final float[] plot={1,0,94,800,386};   // 견인력 (owner 12-14): its one plot the phone's width, the dyno's cards under it (was: the 다이노 rows, tiles)
-                    final int I=com.veloster.vehicle.Telemetry.INTAKE,A=com.veloster.vehicle.Telemetry.AMBIENT;   // rows' heights (w = 1): 16:9 1.67, 20:9 2.11
-                    return new float[][][]{{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B,9),cards(1,L,I,1)},{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B),cards(1,9,L),cards(1,I,1,A)}};}
+                final int I0=com.veloster.vehicle.Telemetry.INTAKE,A0=com.veloster.vehicle.Telemetry.AMBIENT;   // owner 12-15 P3: each plot on top, its values over 30 s under it on one time axis, cards
+                if(sub==1)return graphPort(new float[][]{strip,{1,0,94,800,386}},30,new int[]{7,12,9},new int[]{P,Q,8,0,B,L,I0,1,A0},3,0,3);   // 견인력: speed · 종가속 · pedal
+                if(sub==4)return graphPort(new float[][]{strip,{1,0,94,548,386},{1,547,92,240,165,547,257,240,165}},30,new int[]{P,12,7},new int[]{P,Q,0,B,9,L},3,1,2);   // 휠 다이노: 출력 · 종가속 · speed
+                if(sub==0)return graphPort(new float[][]{strip,{1,0,94,566,386}},30,new int[]{P,Q,0},new int[]{P,Q,8,B,9,L},3,1,2);   // 다이노: 출력 · 토크 · rpm (the cards: 이번 주행 MAX)
                 if(sub==2)return new float[][][]{{{1,0,52,800,42},{1,0,94,800,206},{.8f,12,302,384,158},{.8f,404,302,384,158}}};
-                if(sub==4){final float[] plot={1,0,94,548,386},two={1,547,92,240,165,547,257,240,165};   // 휠 다이노 (owner 12-14: the column was a narrow strip with sides): the result | 기준 with its buttons side by side, cards to fill
-                    return new float[][][]{{strip,plot,two,cards(1,P,Q),cards(1,0,B,9,L)},{strip,plot,two,cards(1,P,Q),cards(1,0,B),cards(1,9,L)}};}
-                if(sub==0){final float[] plot={1,0,94,566,386};   // 다이노 (owner 12-12 3rd): the numbers column as whole cards in two columns (MAX on 출력 · 토크: 이번 주행)
-                    return new float[][][]{{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B,9,L)},{strip,plot,cards(1,P,Q),cards(1,8,7),cards(1,0,B),cards(1,9,L)}};}
-                return new float[][][]{{{1,0,52,800,42},{1,0,94,566,386},{.55f,566,94,234,386}}};
+                return graphPort(new float[][]{strip,{1,0,94,800,386}},30,new int[]{7,0,9},new int[]{P,Q,8,B,L,I0,1,A0,2},3,1,3);   // 풀가속: the runs with their numbers beside, speed · rpm · pedal
             case ClusterPicker.ANALOG:if(sub==ANALOG_RACE){   // 다이얼 레이스 (owner 12-15: was cut as the two-dial looks): the one tacho alone on top, its side bars as cards under it
                     final float[] dial={194,60,412,412};   // the bezel (r 198 at 400,266) with a little carbon round it
                     final float[] side=cards(1,com.veloster.vehicle.Telemetry.BOOST,2,1),more=cards(1,com.veloster.vehicle.Telemetry.INTAKE,com.veloster.vehicle.Telemetry.THROTTLE_POS,com.veloster.vehicle.Telemetry.ENGINE_LOAD),
@@ -574,8 +594,7 @@ public final class Pages {
                 if(sub==2)return new float[][][]{{{1,90,236,620,104},{.5f,250,446,300,28}}};   // 야간 RPM 선: the gear · line · speed strip, the warning slot
                 return new float[][][]{   // 야간 (and 아주 어둡게, the same places dimmed): the clock line, the gear, the speed, the rpm line (dark between, as the screen is)
                 {{1,0,56,800,44},{.3f,600,120,80,100},{1,200,110,400,310},{1,100,404,600,40}}};
-            case 18:return new float[][][]{   // 드래그: the tree, Arm, the run and its table
-                {{.4f,60,52,180,324},{.6f,12,376,276,98},{1,290,52,510,146},{1,290,198,510,280}}};   // the table with its note and the run's plot
+            case 18:return graphPort(DRAG_RUN,30,new int[]{7,0},new int[]{8,9,com.veloster.vehicle.Telemetry.BOOST},3,0,1,210);   // 드래그: the run, then (owner 12-15 P3) speed · rpm over 30 s (two: the room under the tree)
             case 19:return new float[][][]{   // 엔진: the dials, the info, the bars, gear · speed · fuel
                 {{1,10,66,178,184,188,66,178,184},{1,366,66,178,184,556,58,238,252},{1,10,252,538,204},{1,556,316,240,92,556,412,240,66}},   // the info box whole, right of the dividing line
                 {{1,10,66,178,184,188,66,178,184},{1,366,66,178,184,556,58,238,252},{1,10,252,538,204},{1,556,316,240,92},{1,556,412,240,66}}};
@@ -592,9 +611,8 @@ public final class Pages {
                     return new float[][][]{{bar,mid,spd},{bar,mid,spd,cards(1,LB,LT,LL)},{bar,mid,spd,cards(1,LB,LT,LL),cards(1,com.veloster.vehicle.Telemetry.INTAKE,com.veloster.vehicle.Telemetry.AMBIENT,com.veloster.vehicle.Telemetry.FUEL_LEVEL)}};}   // 람다 막대 (a tall phone: value cards under it, not an empty bottom, owner 12-14): the bar with its chips (to 226: the speed's top starts at 216, right), the gear row · rpm · gear · lamps, speed · last shift
                 return new float[][][]{   // 람다: the rpm Λ with the middle column, the speed Λ under it
                 {{1,30,80,280,400,316,60,164,420},{.55f,476,84,316,396}}};   // the middle column from the G grid's top
-            case ClusterPicker.ECO:return new float[][][]{   // 에코: km/L with speed · gear · rpm, the bottles and the trip cost, the last 2 min
-                {{.7f,260,58,270,244},{1,18,56,218,244,548,56,236,244},{1,18,300,766,178}},
-                {{.7f,260,58,270,244},{1,18,56,218,244,548,56,236,244},{1,18,300,766,178},cards(1,com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.RANGE)}};   // 20:9: 연료 잔량 · 주행가능거리 under it, no gaps
+            case ClusterPicker.ECO:return graphPort(new float[][]{{.7f,260,58,270,244},{1,18,56,218,244,548,56,236,244},{1,18,300,766,178}},120,   // 에코: km/L with speed · gear · rpm, the bottles and the trip cost, the last 2 min;
+                    new int[]{7,com.veloster.vehicle.Telemetry.FUEL_RATE},new int[]{com.veloster.vehicle.Telemetry.FUEL_LEVEL,com.veloster.vehicle.Telemetry.RANGE,com.veloster.vehicle.Telemetry.AVG_FUEL},3,0,1);   // owner 12-15 P3: speed · 순간 연료 over the same 2 min, cards
             case 27:return new float[][][]{   // 신스웨이브: the shift bar, the speed, gear · the values beside, the bottom cells
                 {{1,16,58,780,40},{.7f,222,150,356,230},{1,16,104,200,274,600,150,196,226},{1,16,376,780,104}},
                 {{1,16,58,780,40},{.7f,222,150,356,230},{1,16,104,200,274,600,150,196,226},{1,16,376,310,104},{1,326,376,470,104}}};

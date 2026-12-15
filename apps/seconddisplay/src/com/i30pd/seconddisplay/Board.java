@@ -480,7 +480,10 @@ final class Board extends View {
         if(android.os.Build.VERSION.SDK_INT>=26)c.clipOutPath(roundPath);else c.clipPath(roundPath,android.graphics.Region.Op.DIFFERENCE);
     }
     /** A card piece (Pages.cards): SpareCell's whole card with the value, its gap round it. */
+    private final com.veloster.vehicle.TimeStack strips=new com.veloster.vehicle.TimeStack();private final int[] stripSig=new int[3];
     private void card(Canvas c,float[] o,long now){
+        if(Pages.strip(o)){float g=(Pages.CARD_PW-Pages.CARD_W)/2*o[6]/(3*Pages.CARD_PW);int n=Pages.stripSigs(o,stripSig);   // 세로 그래프 (owner 12-15 P3): values on one time axis
+            strips.draw(c,o[4]+g,o[5]+g,o[4]+o[6]-g,o[5]+o[7]-g,stripSig,n,Pages.stripWindow(o),model(),now,dp);return;}
         CarEngine.CarState st=state(now);Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);
         int s=Pages.cardSig(o),s2=Pages.cardSig2(o);float k=o[6]/Pages.CARD_PW,g=(Pages.CARD_PW-Pages.CARD_W)/2;
         c.save();c.translate(o[4]+g*k,o[5]+g*k);c.scale(k,k);spareCell.minLabel=11*dp/k;spareCell.rpmBar=a.current().screen==ClusterPicker.BOOST;   // 부스트 세로: RPM with its bar
@@ -575,7 +578,7 @@ final class Board extends View {
         cutNow=null;
         if(pg.screen==ClusterPicker.GRAPHS){int n=Pages.graphRows(h,Math.min(w,h+bar()));
             for(int i=0;i<n;i++)cardSig[i]=Pages.cardValue(pg,i);
-            cardsView.graphs(c,w,h,n,cardSig,pg.window,model(),now);return;}
+            cardsView.dp=dp;cardsView.graphs(c,w,h,n,cardSig,pg.window,model(),now);return;}
         int[] g=Pages.gaugeGrid(w,h,dp,pg.dense);
         for(int i=0;i<g[0]*g[1];i++){cardSig[i]=Pages.cardValue(pg,i);cardLook[i]=Pages.cardLook(pg,i,g[0]);}
         cardsView.gauges(c,w,h,g[0],g[1],cardSig,cardLook,model(),now);

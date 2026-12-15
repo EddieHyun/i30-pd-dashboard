@@ -30,9 +30,16 @@ public final class PhoneCards {
             float[] r=rect(i);r[0]=(i%cols)*cw;r[1]=(i/cols)*ch;r[2]=r[0]+cw;r[3]=r[1]+ch;}
         while(rects.size()>n)rects.remove(rects.size()-1);
     }
-    /** n graphs stacked over w x h, each over the last window ms (60000 or 300000) of the phone's own history. */
+    private final TimeStack stack=new TimeStack();
+    /** Phone px per dp (Board sets it): the portrait stack's text. */
+    public float dp=2.75f;
+    /** n graphs stacked over w x h, each over the last window ms (60000 or 300000) of the phone's own history. Portrait
+     *  (owner 12-15, 시안 P3): one panel, the strips on one time axis, the ticks once at the bottom (TimeStack). */
     public void graphs(Canvas c,int w,int h,int n,int[] sig,long window,Telemetry model,long now){
         ground(c,w,h);
+        if(h>w){float g=6*dp;stack.draw(c,g,g,w-g,h-g,sig,n,window,model,now,dp);
+            for(int i=0;i<n;i++){float[] q=stack.rects.get(i),r=rect(i);System.arraycopy(q,0,r,0,4);}
+            while(rects.size()>n)rects.remove(rects.size()-1);return;}
         float u=h/(n*ROW_H),lw=w/u;
         c.save();c.scale(u,u);
         for(int i=0;i<n;i++){if(spans[i]==null)spans[i]=new GraphSpan();

@@ -325,10 +325,14 @@ public final class UiText {
         EN.put("— 풀가속하면 채워짐","— fills in as you pull hard");
         EN.put("− / + 로 조절 · 동전·카세트·차임 · 변속 알림음은 RPM 화면에서","Tap − / + · coin, cassette, chime · shift beeps are set on the RPM screen");
         EN.put("− / + 로 조절 · 한 번 들려줌","Adjust with − / + · plays it once");
+        EN.put("−10초","-10 s");
+        EN.put("−15초","-15 s");
         EN.put("−1분","-1 min");
+        EN.put("−2분","-2 min");
         EN.put("−2분30초","-2m30s");
         EN.put("−30초","-30 s");
         EN.put("−5분","-5 min");
+        EN.put("−5초","-5 s");
         EN.put("ⓘ 내비·플로팅에 가려질 수 있음","ⓘ It may hide under the navi or floating window");
         EN.put("ⓘ 다음: 차 설정 → 진단 → 폰 연결 → 이 폰","ⓘ Next: car settings → Diagnostics → Phone link → this phone");
         EN.put("ⓘ 이 폰","ⓘ This phone");

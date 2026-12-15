@@ -162,7 +162,10 @@ public final class TrainPreview {
         for(float[] o:ps)if(o[0]>=0)
             g.drawImage(car,Math.round(o[4]),Math.round(o[5]),Math.round(o[4]+o[6]),Math.round(o[5]+o[7]),Math.round(o[0]*ck),Math.round(o[1]*ck),Math.round((o[0]+o[2])*ck),Math.round((o[1]+o[3])*ck),null);
         if(own){Telemetry.Sample[] q=m.snapshot(now);SpareCell sc=new SpareCell();sc.rpmBar=screen==ClusterPicker.BOOST;   // its value cards, as Board.card
-            for(float[] o:ps){if(o[8]==0||o[0]>=0)continue;int s=com.i30pd.seconddisplay.Pages.cardSig(o);float k=o[6]/com.i30pd.seconddisplay.Pages.CARD_PW,gp=(com.i30pd.seconddisplay.Pages.CARD_PW-com.i30pd.seconddisplay.Pages.CARD_W)/2;
+            for(float[] o:ps){if(o[8]==0||o[0]>=0)continue;
+                if(com.i30pd.seconddisplay.Pages.strip(o)){int[] sg=new int[3];int sn=com.i30pd.seconddisplay.Pages.stripSigs(o,sg);float gg=3*o[6]/(3*com.i30pd.seconddisplay.Pages.CARD_PW);   // 세로 그래프: as Board.card
+                    new TimeStack().draw(new android.graphics.Canvas(img.createGraphics()),o[4]+gg,o[5]+gg,o[4]+o[6]-gg,o[5]+o[7]-gg,sg,sn,com.i30pd.seconddisplay.Pages.stripWindow(o),m,now,w/392.7f);continue;}
+                int s=com.i30pd.seconddisplay.Pages.cardSig(o);float k=o[6]/com.i30pd.seconddisplay.Pages.CARD_PW,gp=(com.i30pd.seconddisplay.Pages.CARD_PW-com.i30pd.seconddisplay.Pages.CARD_W)/2;
                 android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());c.translate(o[4]+gp*k,o[5]+gp*k);c.scale(k,k);sc.draw(c,s,Tiles.value(s,q,null));}}
         java.util.List<float[]> cells=new ArrayList<>();
         if(!own)for(float[] b:com.i30pd.seconddisplay.Pages.spare(ps,w,com.i30pd.seconddisplay.Pages.SPARE_MIN_DP*dp)){

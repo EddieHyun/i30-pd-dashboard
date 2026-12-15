@@ -240,7 +240,7 @@ public final class SecondDisplayTest {
                 float l=1e9f,r=-1,t=1e9f,bt=-1;int pc=0;
                 check(ps.get(0)[8]==0&&ps.get(0)[6]==wh[0]&&ps.get(0)[7]==wh[1],at+": the background under all");
                 for(int i=0;i<ps.size();i++){float[] o=ps.get(i);
-                    check(o[8]>0&&Pages.cardSig(o)>=0||o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen (or a value card) "+java.util.Arrays.toString(o));
+                    check(o[8]>0&&(Pages.cardSig(o)>=0||Pages.strip(o))||o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen (or a value card) "+java.util.Arrays.toString(o));
                     check(o[4]>=-.5f&&o[5]>=-.5f&&o[4]+o[6]<=wh[0]+.5f&&o[5]+o[7]<=wh[1]+.5f,at+": inside the phone "+java.util.Arrays.toString(o));
                     if(o[8]==0)continue;pc++;
                     check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,at+": not stretched");
@@ -257,7 +257,9 @@ public final class SecondDisplayTest {
               for(float[] wh:phones){List<float[]> ps=Pages.placeOwn(pg,wh[0],wh[1],sub);String at=s+"/"+sub+" "+(int)wh[0]+"x"+(int)wh[1];
                 float l=1e9f,r=-1,t=1e9f,bt=-1,first=0,firstH=0;
                 for(int i=0;i<ps.size();i++){float[] o=ps.get(i);
-                  if(o[8]>0&&o[0]<0)check(Pages.cardSig(o)<com.veloster.vehicle.Telemetry.LABELS.length&&(o[1]<0?Pages.cardSig2(o)<com.veloster.vehicle.Telemetry.LABELS.length&&Math.abs(o[2]/o[3]-Pages.CARD_PW/(2*Pages.CARD_PH))<1e-3:o[2]==Pages.CARD_PW&&o[3]==Pages.CARD_PH),at+": a whole value card (or two, a stack) "+java.util.Arrays.toString(o));
+                  if(o[8]>0&&Pages.strip(o)){int[] q=new int[3];int k=Pages.stripSigs(o,q);boolean ok=k>=2&&o[2]==3*Pages.CARD_PW&&Pages.stripWindow(o)>=10000&&Pages.stripWindow(o)<=com.veloster.vehicle.Telemetry.HISTORY_MS;
+                    for(int j=0;j<k;j++)ok&=q[j]>=0&&q[j]<com.veloster.vehicle.Telemetry.LABELS.length;check(ok,at+": a time strip piece "+java.util.Arrays.toString(o));}
+                  else if(o[8]>0&&o[0]<0)check(Pages.cardSig(o)<com.veloster.vehicle.Telemetry.LABELS.length&&(o[1]<0?Pages.cardSig2(o)<com.veloster.vehicle.Telemetry.LABELS.length&&Math.abs(o[2]/o[3]-Pages.CARD_PW/(2*Pages.CARD_PH))<1e-3:o[2]==Pages.CARD_PW&&o[3]==Pages.CARD_PH),at+": a whole value card (or two, a stack) "+java.util.Arrays.toString(o));
                   else check(o[0]>=0&&o[1]>=0&&o[0]+o[2]<=800&&o[1]+o[3]<=480,at+": inside the car screen "+java.util.Arrays.toString(o));
                   check(o[4]>=-.5f&&o[5]>=-.5f&&o[4]+o[6]<=wh[0]+.5f&&o[5]+o[7]<=wh[1]+.5f,at+": inside the phone "+java.util.Arrays.toString(o));
                   if(o[8]==0)continue;check(Math.abs(o[6]/o[2]-o[7]/o[3])<1e-3,at+": not stretched");if(firstH==0){firstH=o[7];t=o[5];}if(o[5]==t)first+=o[6];
@@ -266,6 +268,16 @@ public final class SecondDisplayTest {
                 check(s==14||s==15||l<wh[0]*.12f&&r>wh[0]*.88f&&t<1&&bt>wh[1]-1,at+": nearly edge to edge "+l+" "+r+" "+t+" "+bt);
                 check(first>wh[0]*.5f||firstH>wh[1]*.3f,at+": the first row large (half the width, or a third of the height: 드래그's tree)");}}}
           check(d>=20,"designed portrait screens: "+d);
+          { // 세로 그래프 (owner 12-15 시안 P3): the graph screens put their values over time under the graph, on one time axis
+            int[][] g={{com.veloster.vehicle.ClusterPicker.BOOST,1},{com.veloster.vehicle.ClusterPicker.POWER,0},{com.veloster.vehicle.ClusterPicker.POWER,1},{com.veloster.vehicle.ClusterPicker.POWER,3},
+                {com.veloster.vehicle.ClusterPicker.POWER,4},{com.veloster.vehicle.ClusterPicker.ECO,0},{com.veloster.vehicle.ClusterPicker.DRAG,0}};
+            for(int[] x:g){Pages.Page pg=new Pages.Page();pg.type=Pages.DASH;pg.screen=x[0];int strips=0;
+              for(float[] o:Pages.placeOwn(pg,1080,x[0]==com.veloster.vehicle.ClusterPicker.DRAG?2214:1794,x[1]))if(o[8]>0&&Pages.strip(o))strips++;   // 드래그: a 20:9 phone
+              check(strips==1,x[0]+"/"+x[1]+": one time strip piece, "+strips);}
+            Pages.Page bo=new Pages.Page();bo.type=Pages.DASH;bo.screen=com.veloster.vehicle.ClusterPicker.BOOST;
+            for(float[] o:Pages.placeOwn(bo,1080,1794,0))check(!(o[8]>0&&Pages.strip(o)),"부스트 게이지: no strips");
+            int[] q=new int[3];float[] o=Pages.strips(300,30,com.veloster.vehicle.Telemetry.BOOST,0,com.veloster.vehicle.Telemetry.THROTTLE_POS);float[] pc={o[1],o[2],o[3],o[4]};
+            check(Pages.strip(pc)&&Pages.cardSig(pc)==-1&&Pages.stripWindow(pc)==30000&&Pages.stripSigs(pc,q)==3&&q[0]==com.veloster.vehicle.Telemetry.BOOST&&q[1]==0&&q[2]==com.veloster.vehicle.Telemetry.THROTTLE_POS,"a strip piece reads back its window and values"); }
           { Pages.Page an=new Pages.Page();an.type=Pages.DASH;an.screen=com.veloster.vehicle.ClusterPicker.ANALOG;   // 다이얼 레이스 (owner 12-15): its one tacho on top, not cut as the two dials
             check(Pages.rounds(an.screen,Pages.ANALOG_RACE)==null&&Pages.rounds(an.screen,0)!=null&&Pages.fit(an,1080,1794,Pages.ANALOG_RACE)[0][1]==194,"아날로그 레이스 세로: the tacho alone, no two-dial clip"); }}
         List<float[]> w=Pages.cut(null,1600,856);check(w.size()==3&&w.get(2)[4]==0&&w.get(2)[5]==0&&Math.abs(w.get(2)[7]-856)<.01,"whole at 800:428: exactly the screen");

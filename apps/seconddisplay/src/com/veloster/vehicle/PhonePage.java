@@ -563,6 +563,7 @@ public final class PhonePage extends ClusterKit {
      *  right up) below on a ±scale that fits the window. A second's tick lines scroll with the car's time. */
     private void tracePanel(Canvas c,float l,float t,float r,float b){
         panel(c,l,t,r,b,"최근 10초",0);
+        if(!land()){traceStack(c,l,t,r,b);return;}
         float x=r-16;
         for(int i=0;i<3;i++){String k=t(KEY[i]);text(c,k,x,t+30,16,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);x-=width(k,16,Typeface.DEFAULT_BOLD)+8;fill(c,x-14,t+19,x,t+27,KEY_COL[i]);x-=26;}
         float x0=l+16,x1=r-16,y0=t+44,y1=b-12,ym=y0+(y1-y0)*0.5f,s0=ym+10;
@@ -580,6 +581,24 @@ public final class PhonePage extends ClusterKit {
         series(c,tr,tr.acc,end,x0,x1,ym,-(ym-y0)/100,OK);
         series(c,tr,tr.brk,end,x0,x1,ym,-(ym-y0)/100,RED);
         c.restore();
+    }
+    /** 세로 (owner 12-15 시안 P3): 가속 · 브레이크 · 조향 one strip each on one time axis, the seconds in line, the ticks once at the bottom. */
+    private void traceStack(Canvas c,float l,float t,float r,float b){
+        float x0=l+16,x1=r-16,y0=t+40,y1=b-30,gap=8,hh=(y1-y0-2*gap)/3,span=x1-x0;
+        Trail.Copy tr=trail;int n=tr==null?0:tr.n;long end=n>0?tr.end(now):0;
+        float big=0;for(int i=0;i<n;i++)if(end-tr.t[i]<=Trail.WINDOW_MS&&!Float.isNaN(tr.steer[i]))big=Math.max(big,Math.abs(tr.steer[i]));
+        int sc=0;while(sc<STEER_MAX.length-1&&big>STEER_MAX[sc])sc++;
+        for(int k=0;k<3;k++){int i=2-k;float top=y0+k*(hh+gap),pt=top+22,bot=top+hh;   // 가속, 브레이크, 조향
+            fill(c,x0,top+7,x0+14,top+15,KEY_COL[i]);text(c,t(KEY[i]),x0+20,top+17,15,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+            if(i==0)text(c,STEER_SCALE[sc],x1,top+17,13,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);else text(c,"%",x1,top+17,13,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+            if(n>0)for(long s=end/1000*1000;s>end-Trail.WINDOW_MS;s-=1000){float sx=x1-(end-s)*span/Trail.WINDOW_MS;line(c,sx,pt,sx,bot,1,TRACK);}
+            float mid=(pt+bot)/2;line(c,x0,i==0?mid:bot,x1,i==0?mid:bot,1,LINE);if(i!=0)line(c,x0,pt,x1,pt,1,TRACK);
+            if(n==0)continue;
+            c.save();c.clipRect(x0,pt-2,x1,bot+2);
+            if(i==0)series(c,tr,tr.steer,end,x0,x1,mid,-(bot-pt)/2/STEER_MAX[sc],ACC);else series(c,tr,i==1?tr.brk:tr.acc,end,x0,x1,bot,-(bot-pt)/100,i==1?RED:OK);
+            c.restore();}
+        if(n==0)bold(c,"—",(x0+x1)/2,(y0+y1)/2+10,28,MUTED,Paint.Align.CENTER);
+        text(c,t("−10초"),x0,b-10,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);text(c,t("−5초"),(x0+x1)/2,b-10,13,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);text(c,t("지금"),x1,b-10,13,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
     }
     /** One value's line: y = zero + value * perUnit, a gap where it is missing or the points are over GAP_MS apart. */
     private void series(Canvas c,Trail.Copy tr,float[] v,long end,float x0,float x1,float zero,float perUnit,int color){
