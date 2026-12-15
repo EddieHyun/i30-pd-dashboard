@@ -30,15 +30,17 @@ public final class OutletPaceTest {
         Thread.sleep(2300);   // the engine stops publishing: heartbeats only
         CarOutlet.open=false;c.join(2000);
         check(!c.isAlive(),"the loop ends when the outlet closes");
-        java.util.List<Long> late=new java.util.ArrayList<Long>(),gaps=new java.util.ArrayList<Long>();long bytes=0;
-        for(int i=0;i<sent;i++){long[] s=out.states.get(i);late.add(s[0]-s[1]);bytes+=s[2];if(i>0)gaps.add(s[0]-out.states.get(i-1)[0]);}
+        java.util.List<Long> late=new java.util.ArrayList<Long>(),gaps=new java.util.ArrayList<Long>();long bytes=0,ahead=0;
+        for(int i=0;i<sent;i++){long[] s=out.states.get(i);late.add(s[0]-s[1]);bytes+=s[2];
+            if(i>0){long[] p=out.states.get(i-1);gaps.add(s[0]-p[0]);ahead=Math.max(ahead,(s[1]-p[1])-(s[0]-p[0]));}}
         java.util.Collections.sort(late);java.util.Collections.sort(gaps);
         String pace=sent+"/"+n+" states sent, late median "+late.get(late.size()/2)+" max "+late.get(late.size()-1)
             +" ms, gaps p10/median/p90 "+gaps.get(gaps.size()/10)+"/"+gaps.get(gaps.size()/2)+"/"+gaps.get(gaps.size()*9/10)+" ms, "+bytes/sent+" B a line here";
         System.out.println("pace: "+pace);
         check(sent==n,"every published state sent once: "+sent+" of "+n);
         check(late.get(late.size()/2)<=20,"sent as published, not on the next poll: median "+late.get(late.size()/2)+" ms");
-        check(gaps.get(0)>=40,"never faster than the source: min gap "+gaps.get(0)+" ms");
+        // against the ticks' own times: a busy PC oversleeps and then ticks back to back (min gap 0 here 12-15, CI green)
+        check(ahead<=20,"never faster than the source: a gap "+ahead+" ms shorter than the ticks'");
         check(out.beats-beats0>=2,"a quiet engine still gets a heartbeat a second: "+(out.beats-beats0)+" in 2.3 s");
         System.out.println("PASS OutletPaceTest: "+pace);
     }

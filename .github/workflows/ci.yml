@@ -20,6 +20,8 @@ jobs:
         with: { packages: 'platforms;android-17 platforms;android-34 build-tools;34.0.0' }
       - name: Translations up to date
         run: python3 scripts/generate_translations.py --check
+      - name: Python tests (translations, release, USB update, installer)
+        run: python3 -X utf8 -m unittest discover -s tests -p "test_*.py"   # not run by CI before: en.json "개" failed unseen (12-15)
       - name: Platform test key
         run: bash scripts/ci_keys.sh "$RUNNER_TEMP/keys"
       - name: Host tests, build and sign the dashboard

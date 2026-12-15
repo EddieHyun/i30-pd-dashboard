@@ -23,8 +23,10 @@ class TranslationTests(unittest.TestCase):
                 for match in re.finditer(r'UiText\.t\(("(?:\\.|[^"\\])*")\)', file.read_text(encoding="utf-8")):
                     key = json.loads(match[1])
                     self.assertIn(key, catalog, str(file) + ": " + key)
+        # "개" after a count is no word in English ("2" not "2 full"): empty on purpose, b2eefb4e (owner 12-12)
+        bare_count = {"개"}
         for key, value in catalog.items():
-            self.assertTrue(value.strip(), key)
+            self.assertTrue(value.strip() or key in bare_count, key)
             self.assertIsNone(re.search("[가-힣]", value), key)
         korean = json.loads((ROOT / "translations/ko.json").read_text(encoding="utf-8"))
         self.assertTrue(set(korean) <= set(catalog))
