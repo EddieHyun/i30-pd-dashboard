@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1216c] 2026-12-16
+화면 목록 설명 짧게 | Screen list descriptions shortened
+부스트 눈금 -0.2 bar부터 (파워트레인 · 카세트 · 값 칸 막대) | Boost scales from -0.2 bar (powertrain, cassette, tile bars)
+HUD 오른쪽 글자 · 80년대 ENGINE 줄 자리 다듬음 | HUD right labels and 80s ENGINE row tidied
+
 [car test-1216b] 2026-12-16
 설정 → 화면 목록 미리보기가 세로로 늘어나던 것 고침 | Screen list previews no longer stretched tall
 
@@ -465,6 +470,13 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.38] 2026-12-16
+세로 HUD 겹침 · 80년대 글자 잘림 고침 | Portrait HUD overlap and 80s cut text fixed
+세로 파워트레인 값 카드 크게 | Portrait powertrain: larger value cards
+재생 중 알림은 재생 바 위에 | While replaying, messages show above the bar
+데모 공회전 부스트 실차처럼 | Demo idle boost reads like the car
+부스트 눈금 -0.2 bar부터 | Boost scales from -0.2 bar
 
 [phone 1.37] 2026-12-16
 데모 주행 부스트 최고값이 공회전 rpm으로 나오던 것 고침 | Demo drive: boost peak no longer at idle rpm

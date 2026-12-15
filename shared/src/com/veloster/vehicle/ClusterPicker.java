@@ -15,7 +15,7 @@ public final class ClusterPicker {
     private static final String[] ALL_DESC={"모든 값 한눈에","고른 값 게이지","시간 그래프","F1 스타일 계기판","랩 타이머","변속 표시·음악","주행 기록","쇼 화면",
         "계단 회전 곡선","주황 LCD","흰 네모 숫자","택시 미터기","80년대 디지털","전투기 HUD","8비트 게임","8비트 추격 시점","마찰원","야간 미니멀","드래그 출발 트리",
         "비행기 엔진 계기판","카세트 데크","우주선 워프","GPS 랩 타이머","Λ RPM·속도계","연비·연료비","원형 RPM·다운시프트",
-        "크롬 원형 바늘","사이버펑크 네온","3D 모델·램프·핸들 연동","도트 드라이브 화면","소모품 · 교환 주기","","80년대 · 좌우를 눌러 바꾸기","출력·토크 곡선 · 견인력 · 풀가속","앨범 아트 · 가사 · 곡 정보","","부스트 · 변속기 · 단별 RPM","속도·RPM · 코너·엔진·타이어 탭","부스트 바늘 · RPM 그래프"};
+        "크롬 원형 바늘","사이버펑크 네온","3D 차·램프 연동","도트 드라이브 화면","소모품 교환 주기","","레트로 8가지","출력·토크 곡선","앨범 아트·가사","","변속기·단별 RPM","코너·엔진·타이어","부스트 바늘·그래프"};
     public static final String[] DESC=java.util.Arrays.copyOf(ALL_DESC,NAMES.length);
     public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,TAXI=11,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NIGHT=17,DRAG=18,CASSETTE=20,NEON=27,MAINT=30,RETRO8=32,POWER=33,MUSIC=34,TRAIN=36,APEX=37,BOOST=38,COUNT=NAMES.length,COLS=6,SLOTS=42;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
     /** Screens that are their own Android views over the dashboard (VehicleDash.syncOverlay), not PitRenderer pages. */

@@ -89,7 +89,7 @@ public final class UiText {
         EN.put("30초","30 s");
         EN.put("3D 모델 \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0","3D model \"hyundai i30 n\" · amogusstrikesback2 · CC BY 4.0");
         EN.put("3D 모델 불러오기 실패","Could not load the 3D model");
-        EN.put("3D 모델·램프·핸들 연동","3D model with live lamps and steering");
+        EN.put("3D 차·램프 연동","Live 3D car");
         EN.put("3D 품질","3D quality");
         EN.put("3D 화면 그리기 불가","3D view unavailable");
         EN.put("3D 화면 표시 불가","Can't show the 3D screen");
@@ -136,7 +136,6 @@ public final class UiText {
         EN.put("7일","7 days");
         EN.put("80→120 km/h","80→120 km/h");
         EN.put("80년대","80s");
-        EN.put("80년대 · 좌우를 눌러 바꾸기","80s · tap left / right to change");
         EN.put("80년대 디지털","80s digital");
         EN.put("8비트","8-bit");
         EN.put("8비트 게임","8-bit game");
@@ -994,6 +993,7 @@ public final class UiText {
         EN.put("레이싱 링","Race ring");
         EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
+        EN.put("레트로 8가지","8 retro styles");
         EN.put("레트로 8종","Retro 8");
         EN.put("로고","Logo");
         EN.put("로그 모으는 중…","Collecting log…");
@@ -1052,7 +1052,7 @@ public final class UiText {
         EN.put("모드 화면","Mode screen");
         EN.put("모드를 바꾸면 아래 화면으로","Changing mode opens the screen below");
         EN.put("모든 값","All values");
-        EN.put("모든 값 한눈에","Every value at a glance");
+        EN.put("모든 값 한눈에","All values");
         EN.put("모든 게이지 항목·모양 초기화","Reset every gauge's item and shape");
         EN.put("모든 화면","Every screen");
         EN.put("모든 화면·플로팅의 RPM 숫자 · 바늘·막대는 그대로 · 누르면 바뀜","RPM numbers on every screen and floating · needles and bars unchanged · tap to change");
@@ -1233,6 +1233,7 @@ public final class UiText {
         EN.put("변속기 출력축 속도 센서 범위·성능 이상","Transmission output shaft speed sensor range/performance");
         EN.put("변속기 출력축 속도 센서 신호 없음","Transmission output shaft speed sensor no signal");
         EN.put("변속기 출력축 속도 센서 회로 이상","Transmission output shaft speed sensor circuit malfunction");
+        EN.put("변속기·단별 RPM","Gearbox, gear rpm");
         EN.put("변속등","Shift lights");
         EN.put("변속등 머리","Shift-light header");
         EN.put("변속점","Shift at");
@@ -1271,9 +1272,8 @@ public final class UiText {
         EN.put("부스트 (계산)","Boost");
         EN.put("부스트 bar","Boost bar");
         EN.put("부스트 · RPM","Boost · RPM");
-        EN.put("부스트 · 변속기 · 단별 RPM","Boost · gearbox · RPM per gear");
         EN.put("부스트 →","Boost →");
-        EN.put("부스트 바늘 · RPM 그래프","Boost dial · RPM graph");
+        EN.put("부스트 바늘·그래프","Boost dial, graph");
         EN.put("부스트·RPM","Boost·RPM");
         EN.put("부정 출발","Red light");
         EN.put("부족","Missing");
@@ -1331,7 +1331,7 @@ public final class UiText {
         EN.put("비우면 없음","blank = none");
         EN.put("비우면 자동","blank = auto");
         EN.put("비작동","Inactive");
-        EN.put("비행기 엔진 계기판","Airliner engine display");
+        EN.put("비행기 엔진 계기판","Airliner engines");
         EN.put("비활성화됨","Deactivated");
         EN.put("빈 곳","Empty spot");
         EN.put("빈 칸 배치","Blank tile layout");
@@ -1519,7 +1519,7 @@ public final class UiText {
         EN.put("소리 늦음 줄이기 · 0이면 끔","Less sound lag · 0 = off");
         EN.put("소리 반응 속도","Sound response");
         EN.put("소리 재생 실패","Can't play sound");
-        EN.put("소모품 · 교환 주기","Wear items · intervals");
+        EN.put("소모품 교환 주기","Service intervals");
         EN.put("속도","Speed");
         EN.put("속도 GPS 보정 값 초기화","Reset the GPS speed correction");
         EN.put("속도 km/h","Speed km/h");
@@ -1529,7 +1529,6 @@ public final class UiText {
         EN.put("속도 측정","Speed test");
         EN.put("속도 측정 · 받기","Speed test · receiving");
         EN.put("속도 측정 · 보내기","Speed test · sending");
-        EN.put("속도·RPM · 코너·엔진·타이어 탭","Speed · RPM · corner, engine, tyre tabs");
         EN.put("속도계가 실제보다 %.1f %% 낮게 나옴","The speedometer reads %.1f %% low");
         EN.put("속도계가 실제보다 %.1f %% 높게 나옴","The speedometer reads %.1f %% high");
         EN.put("속도계가 실제와 같음","The speedometer reads true");
@@ -1727,7 +1726,7 @@ public final class UiText {
         EN.put("앞으로 이동 (←)","Move forward (←)");
         EN.put("액셀","Throttle");
         EN.put("앨범 아트","Album art");
-        EN.put("앨범 아트 · 가사 · 곡 정보","Album art · lyrics · track");
+        EN.put("앨범 아트·가사","Album art, lyrics");
         EN.put("앰버","Amber");
         EN.put("앰버 트리플","Amber triple");
         EN.put("앱","Apps");
@@ -2067,7 +2066,7 @@ public final class UiText {
         EN.put("원상복구 확인 · AP 설정 · Wi-Fi 상태","Restore verified · AP settings, Wi-Fi state");
         EN.put("원작","Original");
         EN.put("원형","Dial");
-        EN.put("원형 RPM·다운시프트","Round rpm · downshift");
+        EN.put("원형 RPM·다운시프트","Round rpm, downshift");
         EN.put("원형 게이지","Round gauges");
         EN.put("원형 게이지는 링이 값을 따라 차오릅니다 (그래프 고르기 없음)","A round gauge fills its ring with the reading (no graph to choose)");
         EN.put("원형 게이지는 테마 색","Round gauges use the theme colours");
@@ -2684,7 +2683,7 @@ public final class UiText {
         EN.put("출력 · 토크","Power · torque");
         EN.put("출력 경로","Output route");
         EN.put("출력·토크","Power · Torque");
-        EN.put("출력·토크 곡선 · 견인력 · 풀가속","Power / torque curve · traction · full-throttle runs");
+        EN.put("출력·토크 곡선","Power, torque curves");
         EN.put("출력·토크 곡선·기록 지우기","Clear power curve and runs");
         EN.put("출력·토크 칸 · 게이지 · 그래프","Power·torque cells · gauges · graphs");
         EN.put("출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜","Power · torque cells, gauges, graphs, floating · tap to change");
@@ -2775,6 +2774,7 @@ public final class UiText {
         EN.put("코너","Corner");
         EN.put("코너 최대 G","Corner max G");
         EN.put("코너 최저 속도","Corner min speed");
+        EN.put("코너·엔진·타이어","Corner, engine, tyres");
         EN.put("코드 없음","No codes");
         EN.put("코드 지운 뒤","Since codes cleared");
         EN.put("코리아 인터내셔널 서킷","Korea International Circuit");

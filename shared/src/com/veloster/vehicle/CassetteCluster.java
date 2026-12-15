@@ -113,7 +113,7 @@ final class CassetteCluster extends ClusterKit {
         for(int i=0;i<5;i++)key(c,i,i==pressed||i==tapKey&&now<tapUntil);
         // VU meters
         vu(c,62,pedalFace,true,motion.throttle.value(),tl,t("L · 가속 페달"),fmt("%.0f",pedal)+" %");
-        vu(c,188,boostFace,false,motion.boost.value(),boost/top,t("R · 부스트"),fmt("%.2f",boost)+" bar");
+        vu(c,188,boostFace,false,motion.boost.value(),(boost-BoostCluster.LO)/(top-BoostCluster.LO),t("R · 부스트"),fmt("%.2f",boost)+" bar");
         counter(c,has,known);
     }
 
@@ -332,16 +332,16 @@ final class CassetteCluster extends ClusterKit {
         p.setStrokeWidth(1.5f);p.setColor(BLACK);c.drawArc(r,-90+angle(0),SWEEP*red,false,p);
         p.setStrokeWidth(4);p.setColor(RED);c.drawArc(r,-90+angle(red),SWEEP*(1-red),false,p);
         // Five labeled intervals put a major tick at the start of the red arc.
-        int minor=pedal?4:Math.min(5,Math.round(limit*2));
-        int count=5*minor;
+        // boost: a tick each 0.1 bar from -0.2 (owner 12-16: -0.2 to the top, the PD idles near 0), a number each 0.5
+        int count=pedal?20:Math.round((limit-BoostCluster.LO)*10);
         for(int i=0;i<=count;i++){
-            float fraction=i/(float)count,d=angle(fraction);
+            float fraction=i/(float)count,d=angle(fraction),bar=BoostCluster.LO+i/10f;
             int color=fraction>=red?RED:BLACK;
-            boolean numbered=i%minor==0;
+            boolean numbered=pedal?i%4==0:Math.round(bar*10)%5==0;
             float end=RAD+(numbered?8:4);
             line(c,px(CX,RAD,d),py(CY,RAD,d),px(CX,end,d),py(CY,end,d),numbered?1.7f:1,color);
             if(numbered){
-                String mark=pedal?String.valueOf(Math.round(fraction*100)):Fmt.f("%.1f",fraction*limit);
+                String mark=pedal?String.valueOf(Math.round(fraction*100)):Fmt.f("%.1f",bar);
                 bold(c,mark,px(CX,86,d),py(CY,86,d)+4,12,color,Paint.Align.CENTER);
             }
         }

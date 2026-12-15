@@ -26,6 +26,10 @@ final class ReplayBar {
     /** Where it is, px (set when drawn): panel, the buttons' right edges, the track's ends. */
     private float x0,y0,x1,y1,bPlay,bSpeed,bSound,tx0,tx1,dp=1;
     ReplayBar(MainActivity a){this.a=a;}
+    /** A message (MainActivity.toast) while the bar shows: drawn just over it, as long as a long toast. The system toast sat
+     *  on the bar's times (12-16, "연결 끊김 · 전송 안 됨"); setGravity does nothing to a text toast from Android 11. */
+    private String said;private long saidAt;
+    void say(String s,long now){said=s;saidAt=now;shownAt=now;}
 
     /** A file played, or the demo. */
     private boolean on(){return a.replayFile!=null;}
@@ -80,6 +84,8 @@ final class ReplayBar {
             c.drawCircle(fx,ty,(down==3?11:8)*dp,p);}
         else{p.setTextAlign(Paint.Align.LEFT);p.setColor(mute);c.drawText("—",tx0,ly,p);
             p.setColor(A|th.map(PitRenderer.LINE)&0xffffff);r.set(tx0,ty-2*dp,tx1,ty+2*dp);c.drawRoundRect(r,2*dp,2*dp,p);}
+        if(said!=null&&now-saidAt<3500){p.setTextSize(14*dp);p.setTextAlign(Paint.Align.CENTER);float sw=Math.min(p.measureText(said)+32*dp,x1-x0),sb=y0-8*dp;
+            r.set((x0+x1-sw)/2,sb-36*dp,(x0+x1+sw)/2,sb);p.setColor(A|0x303030);c.drawRoundRect(r,18*dp,18*dp,p);p.setColor(A|0xffffff);c.drawText(said,(x0+x1)/2,sb-13*dp,p);}   // the toast's own grey pill
     }
     private int speedAt(){float v=a.replaySpeed;int k=1;for(int i=0;i<SPEEDS.length;i++)if(Math.abs(SPEEDS[i]-v)<Math.abs(SPEEDS[k]-v))k=i;return k;}
 

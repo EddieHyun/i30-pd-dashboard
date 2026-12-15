@@ -479,7 +479,6 @@ public final class Pages {
             case 5:return new float[][]{{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,10,450,780,30}};   // the bottom line one box (owner 12-12: no card in halves)
             case 8:return new float[][]{{1,0,54,800,76},{.8f,266,136,268,256},{1,10,136,256,256,534,136,256,256},{1,0,392,400,84},{1,400,392,400,84}};
             case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,56,260,404}};   // the meter over the radio / receipt
-            case ClusterPicker.TRAIN:return new float[][]{{1,8,60,242,412,258,60,280,412},{.74f,546,60,246,412}};   // the table as large as a 1080x2200 phone allows; the band at its right gets value cards (owner 12-11: no empty sides)   // 파워트레인: boost and DCT side by side, the gear table under
             case ClusterPicker.APEX:return new float[][]{{1,0,52,412,428},{1,413,56,383,418}};   // N 에이펙스: the dial over the tabbed panel
             case ClusterPicker.BOOST:return new float[][]{{1,0,52,552,428},{.55f,552,52,248,428}};   // 부스트: the dial (or the graph) over its value column
             default:{float[][][] d=ownPort(s,0);return d==null?null:d[0];}}
@@ -527,6 +526,12 @@ public final class Pages {
     private static float[][][] ownPort(int s,int sub){
         switch(s){
             case 0:return overviewPort();
+            case ClusterPicker.TRAIN:{   // 파워트레인 세로 (12-16): boost · DCT side by side, the gear table under them with two whole cards beside it
+                // (was the Board's spare band: eight tiny cards in a narrow column), a taller phone one or two card rows more
+                final int O=com.veloster.vehicle.Telemetry.OIL_ECU,A=com.veloster.vehicle.Telemetry.AMBIENT,V=com.veloster.vehicle.Telemetry.BAT_VOLTAGE,
+                    F=com.veloster.vehicle.Telemetry.FUEL_LEVEL,C=com.veloster.vehicle.Telemetry.CAT_TEMP,R=com.veloster.vehicle.Telemetry.FUEL_RATE,G=com.veloster.vehicle.Telemetry.RANGE;
+                final float[] top=row(1,new float[]{8,60,242,412},new float[]{258,60,280,412}),tab=row(1,new float[]{546,60,246,412},stack(412,O,2));
+                return new float[][][]{{top,tab},{top,tab,cards(1,A,V,F)},{top,tab,cards(1,A,V,F),cards(1,C,R,G)}};}
             case ClusterPicker.BOOST:{   // 부스트 세로 (owner 12-15): the gauge (or the graph) on top as large as the phone allows, the values as cards under it,
                 // boost-related first (the car's column: RPM · gear · throttle · intake), a 20:9 phone gets more rows
                 final int T=com.veloster.vehicle.Telemetry.THROTTLE_POS,I=com.veloster.vehicle.Telemetry.INTAKE,L=com.veloster.vehicle.Telemetry.ENGINE_LOAD,
@@ -594,9 +599,9 @@ public final class Pages {
             case 7:return new float[][][]{   // 쇼: the turbo gauge, powerband · traction under it, the bottom line
                 {{.6f,264,54,272,382},{1,10,54,250,382,540,54,256,382},{1,10,438,786,40}}};
             case 12:return new float[][][]{   // 80년대: the speed bar, the digits (and the warning words), the rpm bar, the cells in two rows
-                {{1,16,88,778,70},{1,30,166,300,156},{1,330,166,466,192},{1,30,322,322,30},{1,16,354,404,112},{1,420,354,376,112}}};
+                {{1,16,88,778,70},{1,30,166,300,156},{1,334,166,462,190},{1,30,322,322,30},{1,16,354,404,112},{1,420,354,376,112}}};   // the tach from 334 (ENGINE ends at 331), to 356 (the boxes' top line at 358)
             case 13:return new float[][][]{   // HUD: the pitch ladder, the speed and rpm tapes, the bottom scale
-                {{.6f,262,84,267,344},{1,40,84,222,342,529,84,231,342},{1,30,436,740,44}}};   // the tapes end above the bottom line's ODO and clock; cut at 529: the ladder's +0.6 ends there, CLU of 108/100C starts there
+                {{.6f,262,84,276,344},{1,40,84,222,342,540,84,220,342},{1,30,436,740,44}}};   // the tapes end above the bottom line's ODO and clock; the right one from 540, past the ladder's clip (538: its 45° bank tick and horizon end came along as a stray ' and -, 12-16), CLU kept right of 542 (HudCluster.rightPair)
             case 16:return new float[][][]{   // G 원: the circle, the readouts under it
                 {{.8f,36,52,400,428},{.5f,480,66,320,410}}};
             case 17:if(sub==1)return new float[][][]{{{1,180,120,440,280},{.5f,250,446,300,28}}};   // 야간 속도만: the speed and km/h alone, the warning slot at the bottom

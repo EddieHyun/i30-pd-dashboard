@@ -703,7 +703,9 @@ public final class MainActivity extends Activity {
     // ---- dialogs ----
     /** Every dialog in the dashboard settings' look (Sheet). */
     Sheet dlg(String title){return new Sheet(this,title);}
-    void toast(final String s){runOnUiThread(new Runnable(){public void run(){Toast.makeText(MainActivity.this,com.veloster.vehicle.PhoneText.tr(s),Toast.LENGTH_LONG).show();}});}
+    void toast(final String s){runOnUiThread(new Runnable(){public void run(){String t=com.veloster.vehicle.PhoneText.tr(s);
+        if(board!=null&&board.replayBarOn()){board.replayBar.say(t,SystemClock.uptimeMillis());board.invalidate();return;}   // 재생 바 위에 (ReplayBar.say)
+        Toast.makeText(MainActivity.this,t,Toast.LENGTH_LONG).show();}});}
 
     void menu(){
         final Pages.Page p=current();

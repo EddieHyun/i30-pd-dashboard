@@ -28,7 +28,7 @@ final class VfdCluster extends ClusterKit {
         // warning words, lit only while on
         String[] w={"DOOR","PARK","BRAKE","SHIFT","ENGINE"};   // ENGINE = the MIL (engine warning lamp), lit amber like the others
         boolean[] on={v(Telemetry.DOOR_DRIVER)>0||v(Telemetry.DOOR_PASSENGER)>0,v(Telemetry.PARK_BRAKE)>0,v(10)>35,!Float.isNaN(rpm)&&rpm>prof.redline-500,v(Telemetry.MIL)>0};
-        for(int i=0;i<w.length;i++)mono(c,w[i],70+i*62,346,15,on[i]?AMB:AMB_GHOST,Paint.Align.CENTER);
+        for(int i=0;i<w.length;i++)mono(c,w[i],64+i*60,346,15,on[i]?AMB:AMB_GHOST,Paint.Align.CENTER);   // ENGINE ends by 331, left of the tach (336): the phone's 세로 cuts the tach from 334 (its "NE" came along, 12-16)
         // rising tach 0..8000
         for(int i=0;i<40;i++){
             float r=(i+1)*200,x=336+i*11,h=14+i*3.4f;boolean isOn=!Float.isNaN(rpm)&&rpm>=r-100;

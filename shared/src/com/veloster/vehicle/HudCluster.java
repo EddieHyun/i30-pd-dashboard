@@ -65,9 +65,12 @@ final class HudCluster extends ClusterKit {
         if(!Float.isNaN(rpm)&&rpm>prof.redline-500&&blink(now,400)){outline(c,CX-52,184,CX+52,214,0,2.5f,G);mono(c,"SHIFT",CX,206,22,G,Paint.Align.CENTER);}
         if(!Float.isNaN(brake)&&brake>35)mono(c,"BRAKE "+fmt("%.2f",lon)+" G",CX,334,18,G,Paint.Align.CENTER);
     }
-    /** Right block row: value right-aligned at 636, label at 576 or pushed left of a long value ("100/98C" ran into CLU, car 12-06). */
+    /** Right block row: value right-aligned at 636, label at 576 or pushed left of a long value ("100/98C" ran into CLU, car 12-06);
+     *  the label never left of 542 (a long value gets smaller): the phone's 세로 cuts the block at 540, past the ladder's clip
+     *  (538), and "117/107C" put CLU at 528, cut to "LU" (12-16). */
     private void rightPair(Canvas c,String label,String value,float y){
-        mono(c,label,Math.min(576,636-width(value,16,android.graphics.Typeface.MONOSPACE)-6),y,14,GD,Paint.Align.RIGHT);mono(c,value,636,y,16,G,Paint.Align.RIGHT);}
+        float lw=width(label,14,android.graphics.Typeface.MONOSPACE),vw=width(value,16,android.graphics.Typeface.MONOSPACE),room=636-6-542-lw,vs=vw>room?16*room/vw:16;
+        mono(c,label,Math.min(576,636-width(value,vs,android.graphics.Typeface.MONOSPACE)-6),y,14,GD,Paint.Align.RIGHT);mono(c,value,636,y,vs,G,Paint.Align.RIGHT);}
     private static float rx(float x,float y,double a){return CX+(float)(x*Math.cos(a)-y*Math.sin(a));}
     private static float ry(float x,float y,double a){return CY+(float)(x*Math.sin(a)+y*Math.cos(a));}
     private void segR(Canvas c,float x1,float y1,float x2,float y2,double a,float w){line(c,rx(x1,y1,a),ry(x1,y1,a),rx(x2,y2,a),ry(x2,y2,a),w,G);}

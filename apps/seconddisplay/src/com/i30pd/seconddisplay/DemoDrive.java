@@ -65,7 +65,7 @@ public final class DemoDrive {
         while(gear>1&&kmh*RPM_PER_KMH[gear]<1250)gear--;
         if(kmh<1)gear=1;
         rpm=kmh<1?780+20*Math.sin(t*3):Math.max(1100,kmh*RPM_PER_KMH[gear]);
-        lon=acc/3.6/9.81;boost=ped>60&&rpm>=2000?1.3:ped>25?0.35:-0.55;   // full boost needs revs: the launch at 780 rpm showed 최고 +1.30 @ 760 rpm (12-16)
+        lon=acc/3.6/9.81;boost=ped>60&&rpm>=2000?1.3:ped>25?0.35:ped>0?0:kmh<1?-0.02:-0.05;   // full boost needs revs: the launch at 780 rpm showed 최고 +1.30 @ 760 rpm (12-16); idle and coasting as the PD's signal reads (about -0.02 bar, it hardly goes into vacuum: owner 12-16), not -0.55
         odo+=kmh*dt/3600;cool=Math.min(91,cool+dt*0.08);oil=Math.min(103,oil+dt*0.06);fuel=Math.max(5,fuel-kmh*dt/3600/13/0.5);
         rate=kmh<1?0.8:0.8+ped*0.18;
     }

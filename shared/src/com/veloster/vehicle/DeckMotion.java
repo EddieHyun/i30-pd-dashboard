@@ -67,7 +67,7 @@ final class DeckMotion {
         last=now;
         throttle.follow(pedal,dt);
         includePeak(pressureBar);
-        boost.follow(pressureBar/boostRange,dt);
+        boost.follow((pressureBar-BoostCluster.LO)/(boostRange-BoostCluster.LO),dt);   // -0.2 at the left stop (CassetteCluster.scaleMarks)
         boolean known=track!=null&&track.hasProgress();
         boolean same=track!=null&&previous!=null&&track.source.equals(previous.source)
             &&track.title.equals(previous.title)&&track.durationMs==previous.durationMs;

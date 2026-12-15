@@ -57,6 +57,8 @@ final class Board extends View {
     private final GestureDetector gestures;private float dp;
     /** 재생 바: over the page's foot while a recording plays (ReplayBar). */
     final ReplayBar replayBar;
+    /** The bar is drawn now (a recording plays, no list, editor or shot over it): MainActivity.toast says it there. */
+    boolean replayBarOn(){return a.replayFile!=null&&!listOpen&&!editing&&!shooting&&!(ovEdit&&ovPage());}
     private int rate,lastLines;private long rateAt;
     private final long[] gt=new long[Trace.N];private final float[] gv=new float[Trace.N];
 
