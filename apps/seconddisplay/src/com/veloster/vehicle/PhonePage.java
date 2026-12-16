@@ -262,9 +262,9 @@ public final class PhonePage extends ClusterKit {
     private static final String[] HUD_FLAG={"문 열림","주차 브레이크","엔진 경고등"};
     /** The car's last {"navi"} line (CarOutlet.naviLine), its texts made once when it comes; null: no guidance, no camera. */
     public static final class Nav{
-        final String turn,dist,left,cam,avgText;final int angle,lim,avg;final boolean over;
-        Nav(String turn,int angle,int m,float dk,int min,int lim,int cam,int avg,boolean over){
-            this.turn=turn;this.angle=angle;this.dist=turn==null?"":Tbt.distance(m);this.lim=lim;this.cam=lim>0?SpeedCam.distance(cam):"";this.avg=avg;this.over=over;this.avgText=t("평균")+" "+avg;
+        final String turn,dist,left,cam,avgText;final int angle,mark,lim,avg;final boolean over;
+        Nav(String turn,int angle,int mark,int m,float dk,int min,int lim,int cam,int avg,boolean over){
+            this.turn=turn;this.angle=angle;this.mark=mark;this.dist=turn==null?"":Tbt.distance(m);this.lim=lim;this.cam=lim>0?SpeedCam.distance(cam):"";this.avg=avg;this.over=over;this.avgText=t("평균")+" "+avg;
             this.left=(dk>0?Fmt.f("%.1f km",dk):"")+(min>=0?(dk>0?" · ":"")+min+t("분"):"");}
         /** A row to show: a turn or a camera (what is left to the destination rides along only). */
         boolean row(){return turn!=null||lim>0;}
@@ -275,7 +275,7 @@ public final class PhonePage extends ClusterKit {
     public static void nav(java.util.Map<String,Object> j){
         if(j==null||!Integer.valueOf(1).equals(num(j.get("navi")))){nav=null;return;}
         Object t=j.get("t");
-        nav=new Nav(t instanceof String?(String)t:null,num(j.get("a")),num(j.get("m")),j.get("dk") instanceof Number?((Number)j.get("dk")).floatValue():-1,
+        nav=new Nav(t instanceof String?(String)t:null,num(j.get("a")),num(j.get("k")),num(j.get("m")),j.get("dk") instanceof Number?((Number)j.get("dk")).floatValue():-1,
             j.containsKey("min")?num(j.get("min")):-1,num(j.get("lim")),num(j.get("cam")),j.containsKey("avg")?num(j.get("avg")):-1,Boolean.TRUE.equals(j.get("over")));
     }
     private static Integer num(Object o){return o instanceof Number?((Number)o).intValue():0;}
@@ -358,7 +358,8 @@ public final class PhonePage extends ClusterKit {
             else bold(c,n.cam,dx,cy+ds*0.36f,ds,hot?danger():TEXT,Paint.Align.RIGHT);
             xr=dx-Math.max(width(n.cam,ds,Typeface.DEFAULT_BOLD),n.avg>=0?width(n.avgText,h*0.26f,Typeface.DEFAULT_BOLD):0)-G*3;}
         if(n.turn!=null&&(parts&1)!=0){turned=true;float s=h*0.44f,cx=l+h*0.5f,cy=(t+b)/2;
-            PitRenderer.turnArrow(c,p,path,arrowPts,cx,cy,s,n.angle,col(TEXT));   // the car's header icon (↱ for a right turn)
+            int ink=col(TEXT);   // the car's header icon: ↱ for a right turn, the roundabout / exit / fork / pin / bridge / tunnel / ferry marks (Tbt.mark)
+            if(!NaviMarks.draw(c,p,path,arrowPts,cx,cy,s,n.mark,n.angle,ink,(ink&0x00ffffff)|0x50000000))PitRenderer.turnArrow(c,p,path,arrowPts,cx,cy,s,n.angle,ink);
             x=l+h+G;float ds=Math.min(h*0.5f,fit("8.8 km",Math.max(1,xr-x),h*0.5f));
             bold(c,n.dist,x,t+h*0.52f,ds,TEXT,Paint.Align.LEFT);
             String lb=t(n.turn);text(c,lb,x,b-h*0.08f,h*0.26f,ACC,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);

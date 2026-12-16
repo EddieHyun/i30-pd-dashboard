@@ -69,6 +69,12 @@ public final class HudPageTest {
                 nav("{\"navi\":0}");check(!differ(plain,draw(kind,0,true,w,h)),what+": no guidance, the page as before");
                 if(out!=null&&s==PhoneCardsRenderTest.SHAPES[0]){ImageIO.write(over,"png",new File(out,"hud_"+"AB".charAt(style)+"nav_"+(turn==0?"port":"land")+".png"));}
                 n+=5;}}
+        {   // 안내 표시 (owner 12-16): a roundabout's mark ("k", Tbt.mark) instead of the turned arrow
+            int w=(int)PhoneCardsRenderTest.SHAPES[0][1],h=(int)PhoneCardsRenderTest.SHAPES[0][0];
+            nav("{\"navi\":1,\"t\":\"회전교차로\",\"a\":90,\"m\":300}");BufferedImage arrow=draw(PhonePage.HUD,0,true,w,h);
+            nav("{\"navi\":1,\"t\":\"회전교차로\",\"a\":90,\"m\":300,\"k\":16}");BufferedImage ring=draw(PhonePage.HUD,0,true,w,h);
+            check(differ(arrow,ring),"the roundabout mark, not the arrow");n++;
+            if(out!=null)ImageIO.write(ring,"png",new File(out,"hud_nav_roundabout_land.png"));}
         PhonePage.nav=null;
         PhonePage.overKmh=0;
         System.out.println("PASS HudPageTest: "+n+" pictures");

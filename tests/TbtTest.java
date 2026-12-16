@@ -50,6 +50,8 @@ public final class TbtTest {
         check(l2.contains("\"m\":1200,")&&l2.endsWith(",\"lim\":80,\"cam\":4900,\"avg\":84,\"over\":true}"),"1.2 km in 100 m steps, a section over its limit: "+l2);
         String l3=com.veloster.vehicle.CarOutlet.naviLine(none,com.veloster.vehicle.SpeedCam.parse(cp+"ico:101 cam:924 lnk:6291968 rd:91 rt:4294967295 spdLmt:60 orgSpdLmt:60 chkType:0 startT:255 endT:255]"));
         check(l3.equals("{\"navi\":1,\"lim\":60,\"cam\":90}"),"a camera without a route: "+l3);
+        String l4=com.veloster.vehicle.CarOutlet.naviLine(Tbt.parse(dump("Unknown display type(0x63)","0.0","300.0","12.0","30",company)),com.veloster.vehicle.SpeedCam.NONE);
+        check(l4.contains("\"a\":90,\"m\":300,\"k\":16,")&&!l1.contains("\"k\""),"a roundabout's mark for the phone (Tbt.mark), none for a turn: "+l4);
         System.out.println("PASS "+checks+" guidance checks");
     }
 }

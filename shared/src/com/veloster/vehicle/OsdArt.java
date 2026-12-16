@@ -602,11 +602,12 @@ public final class OsdArt {
         int iconW = hasTurn ? ICON + ICON_GAP : 0;
         int textW = (int) Math.ceil(Math.max(dw, nw));
         int laneRowW = hasLanes ? lanes.count * LANE_W : 0;
+        int markH = hasLanes && ((lanes.hipass | lanes.overpass | lanes.underpass) & ((1 << lanes.count) - 1)) != 0 ? 14 : 0;   // 하이패스 · 고가 · 지하 기호 줄
         int midW = Math.max(iconW + textW, laneRowW);
         boolean hasSign = limit > 0 || cam.length() > 0;
         int signW = hasSign ? SIGN_W : 0;
         int topH = Math.max(Math.max(textH, hasTurn ? ICON : 0), hasSign ? (limit > 0 ? 48 : 0) + (cam.length() > 0 ? 18 : 0) : 0);
-        int innerH = topH + (hasLanes ? LANE_GAP + LANE_H : 0);
+        int innerH = topH + (hasLanes ? LANE_GAP + markH + LANE_H : 0);
         int h = G + Math.max(innerH, hasRoad ? 84 : 0) + G;
         int w = G + (hasRoad ? ROAD_W + COL_GAP : 0) + midW + (hasSign ? COL_GAP + signW : 0) + G;
         w = Math.max(120, Math.min(maxWidth, w));
@@ -662,6 +663,7 @@ public final class OsdArt {
                     }
                     if (any) { p.setStyle(Paint.Style.FILL); p.setColor(pass == 0 ? dim : pass == 1 ? s.ink : NaviLanes.REC_BLUE); c.drawPath(q, p); }
                 }
+                if (markH > 0) NaviMarks.lane(c, p, new Path(), lanes, i, lx, lx + lw, rowTop - markH + 4, 1.2f, s.ink);   // 하이패스 H 칩, 고가 Π, 지하차도 ∩
             }
         }
         if (hasSign) {   // the limit sign with the camera distance under it, centred top to bottom in the card
@@ -788,6 +790,12 @@ public final class OsdArt {
         p.setStrokeCap(aa ? Paint.Cap.ROUND : Paint.Cap.SQUARE);
         p.setStrokeJoin(Paint.Join.ROUND);
         float jx = x + size * 0.5f, jy = y + size * 0.5f, bottom = y + size * 0.96f;
+        // roundabout, exit, fork, destination, over- / underpass, ferry: the header chip's marks (NaviMarks, owner 12-16)
+        if (t.mark != 0 && NaviMarks.draw(c, p, new Path(), new float[PitRenderer.ARROW_PTS], jx, jy, size * 0.46f, t.mark, t.angle, color, dim)) {
+            p.setStyle(Paint.Style.FILL);
+            p.setStrokeWidth(0);
+            return;
+        }
         int side = t.side();
         switch (t.kind) {
             case NaviTurn.UTURN: {
