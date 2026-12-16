@@ -1361,7 +1361,7 @@ public final class PitRenderer {
                 boolean take=chipLanes.take(i);
                 int ways=0;float uturn=0;for(int q=0;q<3;q++){float an=NaviLanes.angle(chipLanes.icons[i][q]);if(Float.isNaN(an))continue;ways++;if(Math.abs(an)>=180)uturn=Math.signum(an);}
                 float cx=lx+lwi/2-(ways>1?uturn*2*sc:0);   // U-turn + another way: the stem a little away from the U-turn's side, as the stock icon
-                for(int q=0;q<3;q++){int ic=chipLanes.icons[i][q];if(ic<0)continue;int ps=chipLanes.poss[i][q];laneArrow(h,cx,bottom,NaviLanes.angle(ic),ps==2?NaviLanes.REC_BLUE:take&&ps>=2?lit:dim,sc,ways>1);}}
+                laneArrows(h,cx,bottom,i,take,lit,dim,sc,ways>1);}
             // 포켓 차로 (left / right pocket, NaviLanes): an outline along the outer side and under them, as the stock row draws
             // its turn bay (12-13 photo: U-turn + left framed). Count = the pocket nibble, read from the firmware, not yet seen on the car.
             int lp=Math.min(chipLanes.leftPocket,chipLanes.count),rp=Math.min(chipLanes.rightPocket,chipLanes.count);float x0=x+1.5f,x1=x+4.5f+chipLanes.count*lwi,yb=b-4;
@@ -1385,28 +1385,53 @@ public final class PitRenderer {
         p.setColor(0xffe6eeff);c.drawRect(x+w*.14f,y+bh*.14f,x+w*.86f,y+bh*.54f,p);   // windscreen
         c.drawRect(x+w*.14f,y+bh*.7f,x+w*.32f,y+bh*.84f,p);c.drawRect(x+w*.68f,y+bh*.7f,x+w*.86f,y+bh*.84f,p);   // lamps
     }
-    /** A lane's arrow in the chip, as the stock row draws it: a stem up, then an arm to the way with a clear head at its
-     *  end (head after the arm, inside the lane); the U-turn goes up, over and down. Several ways of one lane share the
-     *  stem (U-turn + left, ahead + right). NaN (no image / an unknown number): nothing. s = lane width / LANE_W, the
-     *  height stays (the chip's height does not change when the lanes narrow). Paths reused (no allocation here). */
-    private void laneArrow(Canvas c,float cx,float bottom,float angle,int color,float s,boolean shared){
-        if(Float.isNaN(angle))return;
-        float y0=bottom-14,hl=5.5f*Math.max(s,.8f);
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(color));
+    /** A lane's ways in the chip as the stock row draws them: a stem up, then an arm to the way with a clear head at its
+     *  end; the U-turn goes up, over and down. Several ways of one lane share the stem (U-turn + left, ahead + right).
+     *  NaN (no image / an unknown number): nothing. s = lane width / LANE_W, the height stays. Each way is one outline
+     *  (arrowOutline) and the ways of one colour are one path filled once, so a dim (see-through) arrow is not darker
+     *  where a stem, a bend or a head overlap (owner 12-16). Dim first, then lit, then 추천 blue on top. */
+    private void laneArrows(Canvas c,float cx,float bottom,int i,boolean take,int lit,int dim,float s,boolean shared){
+        for(int pass=0;pass<3;pass++){boolean any=false;lanePath.reset();
+            for(int q=0;q<3;q++){int ic=chipLanes.icons[i][q];if(ic<0)continue;int ps=chipLanes.poss[i][q];
+                if((ps==2?2:take&&ps>=2?1:0)!=pass)continue;float an=NaviLanes.angle(ic);if(Float.isNaN(an))continue;
+                laneOutline(lanePath,cx,bottom,an,s,shared);any=true;}
+            if(any){paint.setStyle(Paint.Style.FILL);paint.setColor(T(pass==0?dim:pass==1?lit:NaviLanes.REC_BLUE));c.drawPath(lanePath.kept(),paint);}}
+    }
+    private void laneOutline(Path q,float cx,float bottom,float angle,float s,boolean shared){
+        float y0=bottom-14,hl=5.5f*Math.max(s,.8f);float[] v=pts;int n=0;v[n++]=cx;v[n++]=bottom;
         if(Math.abs(angle)>=180){float side=angle<0?-1:1,u=7*s,r=u/2,
                 top=shared?bottom-11:y0-r*1.6f,from=shared?bottom-5:y0,leg=shared?bottom-8:y0+3;   // shared: a low hook under the other way's arm (stock U-turn + left)
-            laneP.reset();laneP.moveTo(cx,bottom);laneP.lineTo(cx,from);laneP.quadTo(cx,top,cx+side*r,top);laneP.quadTo(cx+side*u,top,cx+side*u,from);laneP.lineTo(cx+side*u,leg);
-            c.drawPath(laneP,paint);laneHead(c,cx+side*u,leg,180,hl*(shared?.7f:.85f),color);return;}
-        if(angle==0){stroke(c,cx,bottom,cx,y0-1,color,2);laneHead(c,cx,y0-1,0,hl,color);return;}
-        double a=Math.toRadians(angle);float arm=3.5f*s,ex=cx+(float)Math.sin(a)*arm,ey=y0-(float)Math.cos(a)*arm;
-        laneP.reset();laneP.moveTo(cx,bottom);laneP.lineTo(cx,y0);laneP.lineTo(ex,ey);c.drawPath(laneP,paint);
-        laneHead(c,ex,ey,angle,hl,color);
+            v[n++]=cx;v[n++]=from;n=quad(v,n,cx,from,cx,top,cx+side*r,top);n=quad(v,n,cx+side*r,top,cx+side*u,top,cx+side*u,from);
+            v[n++]=cx+side*u;v[n++]=leg;float k=hl*(shared?.7f:.85f);arrowOutline(q,v,n/2,2,k,k*.75f);return;}
+        if(angle==0){v[n++]=cx;v[n++]=y0-1;}
+        else{double a=Math.toRadians(angle);float arm=3.5f*s;v[n++]=cx;v[n++]=y0;v[n++]=cx+(float)Math.sin(a)*arm;v[n++]=y0-(float)Math.cos(a)*arm;}
+        arrowOutline(q,v,n/2,2,hl,hl*.75f);
     }
-    /** A filled head whose base centre is at (x, y), pointing to deg, len long and 1.5 len wide. */
-    private void laneHead(Canvas c,float x,float y,float deg,float len,int color){
-        c.save();c.translate(x,y);c.rotate(deg);c.scale(len,len);paint.setStyle(Paint.Style.FILL);paint.setColor(T(color));c.drawPath(laneHeadP,paint);c.restore();}
-    private final Path laneP=new Path(),laneHeadP=laneHeadPath();
-    private static Path laneHeadPath(){Path a=new Path();a.moveTo(0,-1);a.lineTo(.75f,.05f);a.lineTo(-.75f,.05f);a.close();return a;}
+    private final KeyPath lanePath=new KeyPath();private final float[] pts=new float[ARROW_PTS];
+    /** Room for an arrow's points (x, y pairs, at most 16) and arrowOutline's normals after them. */
+    static final int ARROW_PTS=64;
+    /** A quadratic curve from (x0, y0) (already in v) by (x1, y1) to (x2, y2), as 4 more points. */
+    static int quad(float[] v,int n,float x0,float y0,float x1,float y1,float x2,float y2){
+        for(int i=1;i<=4;i++){float t=i/4f,u=1-t;v[n++]=u*u*x0+2*u*t*x1+t*t*x2;v[n++]=u*u*y0+2*u*t*y1+t*t*y2;}return n;}
+    /** An arrow as one closed outline (owner 12-16: the bend drew darker): the polyline v[0..2n) w wide, mitred at the
+     *  bends and flat at the start, with a head hl long and 2 hw wide on the end along the last segment, added to q as
+     *  one contour. Filled once, nothing is painted twice: a stroke and a separate head, or two lines with round caps,
+     *  overlapped at the bend and under the head, darker in a see-through colour and a seam at the edges. The left side
+     *  goes first, so every contour turns the same way and several in one path fill as their union. Points on top of
+     *  the previous one are dropped. v holds up to 16 points; the normals go after them (ARROW_PTS). */
+    static void arrowOutline(Path q,float[] v,int n,float w,float hl,float hw){
+        int m=1;for(int i=1;i<n;i++){float dx=v[2*i]-v[2*m-2],dy=v[2*i+1]-v[2*m-1];if(dx*dx+dy*dy<1e-4f)continue;v[2*m]=v[2*i];v[2*m+1]=v[2*i+1];m++;}
+        if(m<2)return;float h=w/2;
+        for(int i=0;i<m-1;i++){float dx=v[2*i+2]-v[2*i],dy=v[2*i+3]-v[2*i+1],l=(float)Math.sqrt(dx*dx+dy*dy);v[32+2*i]=dy/l;v[33+2*i]=-dx/l;}   // left normals
+        for(int side=0;side<2;side++){float sg=side==0?1:-1;   // the left side forward, the head, the right side back
+            for(int j=0;j<m;j++){int i=side==0?j:m-1-j;float nx,ny;
+                if(i==0){nx=v[32];ny=v[33];}else if(i==m-1){nx=v[2*m+28];ny=v[2*m+29];}
+                else{float ax=v[30+2*i],ay=v[31+2*i],bx=v[32+2*i],by=v[33+2*i],dd=Math.max(.25f,1+ax*bx+ay*by);nx=(ax+bx)/dd;ny=(ay+by)/dd;}   // mitre
+                float px=v[2*i]+sg*nx*h,py=v[2*i+1]+sg*ny*h;
+                if(j==0&&side==0)q.moveTo(px,py);else q.lineTo(px,py);
+                if(side==0&&i==m-1){float ex=v[2*i],ey=v[2*i+1];q.lineTo(ex+nx*hw,ey+ny*hw);q.lineTo(ex-ny*hl,ey+nx*hl);q.lineTo(ex-nx*hw,ey-ny*hw);}}}
+        q.close();
+    }
     /** chipCam: limit*2 + over (0 = a turn chip). */
     private int chipCam;
     /** A speed-limit sign: white disc, red ring, the limit in black. */
@@ -1440,22 +1465,21 @@ public final class PitRenderer {
         String tl=UiText.t(Wx.title);text(c,tl,78,91,24,WHITE,true);
         float x=78+textWidth(tl,24,true)+16;ellipsis(c,Wx.detail,x,89,15,770-x,risk?0xffffb3ba:warn?0xffffd9a0:MUTED);
     }
-    private void arrow(Canvas c,float x,float y,float size,float deg,int color){turnArrow(c,paint,shape,x,y,size,deg,T(color));}
+    private void arrow(Canvas c,float x,float y,float size,float deg,int color){turnArrow(c,paint,shape,pts,x,y,size,deg,T(color));}
     /** The turn as the stock icon (owner 12-16: 우회전 ↱, not a turned →): a stem up, bent to the way, a head at the end;
      *  ahead straight up; the U-turn a hook to the left (KR, Tbt.arrow gives 180). In a box ±size around (x, y), deg
-     *  clockwise from up in any range (Tbt.arrow: 45 slight, 90 turn, 135 sharp, roundabout exits in 30° steps). The
-     *  header chip, the 300 m band, the big view and the phone's HUD. q: a scratch KeyPath (the stem, drawn kept). */
-    static void turnArrow(Canvas c,Paint p,KeyPath q,float x,float y,float size,float deg,int color){
-        float d=((deg%360)+540)%360-180,k=size,ex,ey;   // the stem in pixels (a stroke under a scaled canvas is not the same on every renderer)
-        p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.28f*k);p.setStrokeJoin(Paint.Join.ROUND);q.reset();
-        if(Math.abs(d)>=170){q.moveTo(x+.4f*k,y+k);q.lineTo(x+.4f*k,y-.3f*k);q.quadTo(x+.4f*k,y-.8f*k,x,y-.8f*k);q.quadTo(x-.4f*k,y-.8f*k,x-.4f*k,y-.3f*k);q.lineTo(x-.4f*k,y);ex=-.4f;ey=0;d=180;}
-        else if(Math.abs(d)<10){q.moveTo(x,y+k);q.lineTo(x,y-.4f*k);ex=0;ey=-.4f;d=0;}
+     *  clockwise from up in any range (Tbt.arrow: 45 slight, 90 turn, 135 sharp, roundabout exits in 30° steps). One
+     *  outline filled once (arrowOutline). The header chip, the 300 m band, the big view and the phone's HUD.
+     *  q: a scratch KeyPath (drawn kept), v: ARROW_PTS scratch floats. */
+    static void turnArrow(Canvas c,Paint p,KeyPath q,float[] v,float x,float y,float size,float deg,int color){
+        float d=((deg%360)+540)%360-180,k=size;int n=0;
+        if(Math.abs(d)>=170){v[n++]=x+.4f*k;v[n++]=y+k;   // up the right leg, over, down the left one
+            for(int i=0;i<=8;i++){double a=Math.PI*i/8;v[n++]=x+.4f*k*(float)Math.cos(a);v[n++]=y-.3f*k-.3f*k*(float)Math.sin(a);}
+            v[n++]=x-.4f*k;v[n++]=y;}
+        else if(Math.abs(d)<10){v[n++]=x;v[n++]=y+k;v[n++]=x;v[n++]=y-.4f*k;}
         else{double a=Math.toRadians(d);float sn=(float)Math.sin(a),cs=(float)Math.cos(a),sx=(cs<0?-.6f:-.45f)*sn,jy=cs>=0?-.1f-.25f*cs:-.1f+.65f*cs;   // the stem on the other side so the head stays in the box; a sharp turn bends high and comes back down
-            float arm=cs<0?.75f:.5f;ex=sx+arm*sn;ey=jy-arm*cs;q.moveTo(x+sx*k,y+k);q.lineTo(x+sx*k,y+jy*k);q.lineTo(x+ex*k,y+ey*k);}
-        c.drawPath(q.kept(),p);p.setStrokeJoin(Paint.Join.MITER);
-        c.save();c.translate(x+ex*k,y+ey*k);c.rotate(d);c.scale(k,k);p.setStyle(Paint.Style.FILL);c.drawPath(TURN_HEAD,p);c.restore();}
-    private static final Path TURN_HEAD=new Path();
-    static{TURN_HEAD.moveTo(0,-.6f);TURN_HEAD.lineTo(.46f,.04f);TURN_HEAD.lineTo(-.46f,.04f);TURN_HEAD.close();}
+            float arm=cs<0?.75f:.5f;v[n++]=x+sx*k;v[n++]=y+k;v[n++]=x+sx*k;v[n++]=y+jy*k;v[n++]=x+(sx+arm*sn)*k;v[n++]=y+(jy-arm*cs)*k;}
+        q.reset();arrowOutline(q,v,n/2,.28f*k,.6f*k,.46f*k);p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawPath(q.kept(),p);}
     /** 설정 → 내비 → 길안내 띠 (default on): off, no band and no big view. */
     public static volatile boolean tbtBand=true;
     /** NaviHud's 안내 카드 is on screen (설정 → 내비 → 안내 카드, bottom right on every page since 12-11). */

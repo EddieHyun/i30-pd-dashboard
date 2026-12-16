@@ -346,6 +346,7 @@ public final class PhonePage extends ClusterKit {
         else navPart(c,n,3,l,t,r,b);
     }
     /** parts: 1 the turn, 2 the camera, 3 both side by side. */
+    private final float[] arrowPts=new float[PitRenderer.ARROW_PTS];
     private void navPart(Canvas c,Nav n,int parts,float l,float t,float r,float b){
         float h=b-t,x=l,xr=r;boolean turned=false;
         if(n.lim>0&&(parts&2)!=0){float rad=h*0.42f,cx=r-rad,cy=(t+b)/2;
@@ -357,7 +358,7 @@ public final class PhonePage extends ClusterKit {
             else bold(c,n.cam,dx,cy+ds*0.36f,ds,hot?danger():TEXT,Paint.Align.RIGHT);
             xr=dx-Math.max(width(n.cam,ds,Typeface.DEFAULT_BOLD),n.avg>=0?width(n.avgText,h*0.26f,Typeface.DEFAULT_BOLD):0)-G*3;}
         if(n.turn!=null&&(parts&1)!=0){turned=true;float s=h*0.44f,cx=l+h*0.5f,cy=(t+b)/2;
-            PitRenderer.turnArrow(c,p,path,cx,cy,s,n.angle,col(TEXT));   // the car's header icon (↱ for a right turn)
+            PitRenderer.turnArrow(c,p,path,arrowPts,cx,cy,s,n.angle,col(TEXT));   // the car's header icon (↱ for a right turn)
             x=l+h+G;float ds=Math.min(h*0.5f,fit("8.8 km",Math.max(1,xr-x),h*0.5f));
             bold(c,n.dist,x,t+h*0.52f,ds,TEXT,Paint.Align.LEFT);
             String lb=t(n.turn);text(c,lb,x,b-h*0.08f,h*0.26f,ACC,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);

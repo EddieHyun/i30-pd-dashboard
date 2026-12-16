@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1216m] 2026-12-16
+안내 화살표: 꺾임·머리 겹침 없앰 | Guidance arrows: even bends
+
 [car test-1216l] 2026-12-16
 버스 전용차로: 파란 버스 아이콘 | Bus-only lane: blue bus icon
 
