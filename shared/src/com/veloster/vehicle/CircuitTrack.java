@@ -22,14 +22,36 @@ final class CircuitTrack {
     private int lapsSeen;
     /** Metres from the car to each track at the last fix. */
     final double[] dist=new double[Circuits.count()];
+    /** S1 · S2 · S3 (from upstream 61c961de): the lines on KIC's full course from the FIA 2013 Korean GP map (its two
+     *  intermediate markers projected on this centreline, upstream docs/WEB_GAUGE_AUDIT_ko.md), elsewhere thirds of the lap. */
+    static final int[] KIC_GATES={52600,79600},THIRDS={33333,66667};
+    /** The best of each sector this session (ms, -1: none); the laps' own sectors are in lap.finishedSectors. */
+    final long[] sectorBest={-1,-1,-1};
+    /** 코너별 최대 횡G this lap and the last (null off a circuit). */
+    CornerPeaks corners;
+    /** A lap was given up for a GPS outage (shown until the line starts the next one). */
+    boolean lost;
+
+    /** No fix for GpsFix.STALE_MS: the lap being timed goes, the timing waits for the line again (CarEngine.onMain, which runs
+     *  with or without a screen). now: the fix clock (System.nanoTime in ms). */
+    void expire(long now){if(fixT>0&&now-fixT>=GpsFix.STALE_MS&&lap.state()==CircuitLap.TIMING)interrupt();}
+    private void interrupt(){if(lap.state()==CircuitLap.TIMING)lost=true;lap.interrupt();vmax=Float.NaN;if(corners!=null)corners.interrupt();}
+    /** A lateral G reading (g) at its time on the fix clock: kept for the corner it was in, placed at the next fix. */
+    void lateral(float g,long at){if(corners!=null&&lap.state()==CircuitLap.TIMING)corners.sample(g,at);}
 
     void fix(double lat,double lon,long t){
         for(int i=0;i<dist.length;i++)dist[i]=Circuits.distanceFast(i,lat,lon);
         int c=chosen;
         if(c<0){c=Circuits.pick(lat,lon,circuit);if(c<0)c=nearest();}
         if(c!=circuit){circuit=c;atCircuit();}
+        if(fixT>0&&(t<=fixT||t-fixT>=GpsFix.STALE_MS))interrupt();   // a gap: no line or sector guessed across it, timing or waiting
+        boolean near=circuit>=0&&dist[circuit]<=Circuits.OFF_M;
+        if(!near&&corners!=null)corners.interrupt();   // off the track: no corner to give a reading to
         lap.fix(lat,lon,t);fixT=t;fixNano=System.nanoTime()/1000000;
+        if(lap.state()==CircuitLap.TIMING){lost=false;
+            if(near)corners.fix(trackPath.along(lap.x(),lap.y()),t,lap.reverse(),lap.laps!=lapsSeen);}
         if(lap.laps!=lapsSeen){
+            if(lap.laps>lapsSeen)for(int i=0;i<3;i++){long ms=lap.finishedSectors[i];if(ms>0&&(sectorBest[i]<0||ms<sectorBest[i]))sectorBest[i]=ms;}
             if(lap.laps>lapsSeen&&lap.last>0&&circuit>=0)Records.add(Records.lapKey(Circuits.name(circuit)),lap.last/1000f);   // 기록실
             lapsSeen=lap.laps;lastVmax=vmax;vmax=Float.NaN;}
     }
@@ -37,11 +59,14 @@ final class CircuitTrack {
     void speed(float v){if(lap.state()==CircuitLap.TIMING&&!Float.isNaN(v))vmax=Float.isNaN(vmax)?v:Math.max(vmax,v);}
     /** A new circuit (or none, or 초기화): the laps start over, on that circuit's line. */
     void atCircuit(){
-        lap.reset();track=null;trackPath=null;gen++;vmax=lastVmax=Float.NaN;lapsSeen=0;
+        lap.reset();track=null;trackPath=null;corners=null;fixT=0;gen++;vmax=lastVmax=Float.NaN;lapsSeen=0;lost=false;
+        java.util.Arrays.fill(sectorBest,-1);
         if(circuit<0)return;
         double[] s=Circuits.start(circuit);
         track=Circuits.outline(circuit,s[0],s[1]);trackPath=new TrackPath(track);
         lap.track(s[0],s[1],trackPath,Circuits.directionKnown(circuit));
+        int[] g="kic".equals(Circuits.id(circuit))?KIC_GATES:THIRDS;lap.gates(g[0],g[1]);
+        corners=new CornerPeaks(Circuits.id(circuit),trackPath);
     }
     /** The list's pick (-1: 자동) or 초기화 (pick = chosen): start over and take the last fix again. */
     void choose(int pick,boolean reset){
@@ -53,4 +78,8 @@ final class CircuitTrack {
     int nearest(){int b=0;for(int i=1;i<dist.length;i++)if(dist[i]<dist[b])b=i;return b;}
     /** The lap clock now (ms), -1 when no lap is timed. */
     long current(){return lap.state()==CircuitLap.TIMING?fixT+(System.nanoTime()/1000000-fixNano)-lap.startAt:-1;}
+    /** This lap's finished sectors so far (ms, -1: not yet or not measured). */
+    long sectorNow(int i){long a=lap.firstSplit(),b=lap.secondSplit();
+        if(lap.state()!=CircuitLap.TIMING)return -1;
+        return i==0?a:i==1?(a>0&&b>a?b-a:-1):-1;}
 }

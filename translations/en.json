@@ -822,7 +822,10 @@
   "출발선 위치는 추정": "Start / finish line estimated",
   "최고 랩 대비": "vs best lap",
   "예상": "PREDICTED",
-  "이번 랩 / 지난 랩": "this lap / last lap",
+  "최고 속도 이번 / 직전": "Top speed this / last",
+  "이번 랩": "This lap",
+  "직전 랩": "Last lap",
+  "베스트": "Best",
   "클러치": "Clutch",
   "한 번 더 누르면 초기화": "Tap again to reset",
   "서킷 선택": "Choose circuit",
@@ -3110,5 +3113,8 @@
   "연결 시 보내기": "Send on connect",
   "예: 집 · 회사": "e.g. Home · Work",
   "이름 입력": "Enter a name",
-  "즐겨찾기 가득": "Favorites full"
+  "즐겨찾기 가득": "Favorites full",
+  "차 업데이트 완료": "Car update complete",
+  "차 업데이트 실패": "Car update failed",
+  "음성 입력": "Voice input"
 }

@@ -70,10 +70,11 @@ final class CircuitCluster extends ClusterKit {
         text(c,sub,ML+14,MT+44,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);
         if(listing)list(c);
         else if(run.circuit>=0){
-            map(c);
-            if(GpsFix.any()&&run.dist[run.circuit]>1000)hint(c,String.format(Locale.US,t("서킷까지 %s"),km(run.dist[run.circuit])),MB-16);
-            else if(lap.state()==CircuitLap.WAIT)hint(c,GpsFix.any()?t("출발선 지나면 1랩 시작"):t("GPS 신호를 기다리는 중"),MB-16);
-        }else hint(c,t("GPS 신호를 기다리는 중"),(MT+MB)/2);
+            map(c);sectors(c);
+            if(GpsFix.any()&&!GpsFix.fresh())hint(c,t("GPS 끊김"),HINT_Y,BAD);   // the lap in progress was given up (CircuitTrack.expire)
+            else if(GpsFix.any()&&run.dist[run.circuit]>1000)hint(c,String.format(Locale.US,t("서킷까지 %s"),km(run.dist[run.circuit])),HINT_Y,MU);
+            else if(lap.state()==CircuitLap.WAIT)hint(c,GpsFix.any()?t("출발선 지나면 1랩 시작"):t("GPS 신호를 기다리는 중"),HINT_Y,MU);
+        }else hint(c,t("GPS 신호를 기다리는 중"),(MT+MB)/2,MU);
         side(c);
     }
     /** The right column: lap clock, live gap, laps, speed / gear / rpm, top speeds, temperatures, 초기화. */
@@ -111,9 +112,15 @@ final class CircuitCluster extends ClusterKit {
         ColdRpm.hbar(c,L,352,R,362,top,4);   // 냉간 한계
         {String ln=PowerBand.barsNote(red);if(ln!=null)text(c,ln,L,378,10,MU,Paint.Align.LEFT,Typeface.DEFAULT);}
         // top speed, this lap and the last
-        text(c,t("최고 속도"),L,392,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);
-        bold(c,fmt("%.0f",run.vmax)+" / "+fmt("%.0f",run.lastVmax)+" km/h",R,392,15,TX,Paint.Align.RIGHT);
-        text(c,t("이번 랩 / 지난 랩"),L,408,10,MU,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,t("최고 속도 이번 / 직전"),L,394,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);
+        bold(c,fmt("%.0f",run.vmax)+" / "+fmt("%.0f",run.lastVmax)+" km/h",R,394,15,TX,Paint.Align.RIGHT);
+        // 코너별 최대 횡G (from upstream 61c961de): the corner just driven, this lap's peak and the change from the last lap's
+        CornerPeaks cp=run.corners;int ci=cp==null?-1:cp.latest();
+        text(c,ci<0?t("코너 최대 G"):t("코너 최대 G")+Fmt.f(" · C%02d",cp.number(ci)),L,416,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);
+        String gv=ci<0||cp.now(ci)<0?"— G":Fmt.f("%.2f G",cp.now(ci)/100f);
+        bold(c,gv,R,416,15,TX,Paint.Align.RIGHT);
+        if(ci>=0&&cp.now(ci)>=0&&cp.before(ci)>=0)
+            text(c,Fmt.f("%+.2f",(cp.now(ci)-cp.before(ci))/100f),R-width(gv,15,Typeface.DEFAULT_BOLD)-8,416,12,MU,Paint.Align.RIGHT,Typeface.DEFAULT);
         // temperatures: coolant, and the DCT clutches where there are any
         float cool=v(2),odd=v(Telemetry.CLUTCH_ODD),even=v(Telemetry.CLUTCH_EVEN);
         int cl=Tiles.level(2,cool);
@@ -138,17 +145,33 @@ final class CircuitCluster extends ClusterKit {
             if(r>0&&GpsFix.any())text(c,km(run.dist[o[r-1]]),MR-22,y+27,13,MU,Paint.Align.RIGHT,Typeface.DEFAULT);
         }
     }
-    private void hint(Canvas c,String s,float y){
+    private void hint(Canvas c,String s,float y,int color){
         float size=15;while(size>11&&width(s,size,Typeface.DEFAULT_BOLD)>MR-ML-24)size--;
-        bold(c,s,(ML+MR)/2,y,size,MU,Paint.Align.CENTER);
+        bold(c,s,(ML+MR)/2,y,size,color,Paint.Align.CENTER);
+    }
+    /** The sector table under the map (from upstream 61c961de): S1 · S2 · S3 of this lap, the last lap and the session's best. */
+    private static final float TABLE=66,HINT_Y=MB-TABLE-12;
+    private void sectors(Canvas c){
+        float top=MB-TABLE,x0=ML+84,cw=(MR-14-x0)/3;
+        line(c,ML+12,top,MR-12,top,1,LN);
+        String[] rows={t("이번 랩"),t("직전 랩"),t("베스트")};
+        for(int k=0;k<3;k++)bold(c,"S"+(k+1),x0+cw*(k+1)-8,top+15,11,MU,Paint.Align.RIGHT);
+        for(int r=0;r<3;r++){float y=top+31+r*15;
+            text(c,rows[r],ML+16,y,11,MU,Paint.Align.LEFT,Typeface.DEFAULT);
+            for(int k=0;k<3;k++){
+                long ms=r==0?run.sectorNow(k):r==1?(lap.laps>0?lap.finishedSectors[k]:-1):run.sectorBest[k];
+                boolean best=r==0&&ms>0&&run.sectorBest[k]>0&&ms<run.sectorBest[k];   // this lap beats the best so far
+                bold(c,LapTimer.format(ms),x0+cw*(k+1)-8,y,13,ms<0?MU:best?GOOD:r==2?ACC:TX,Paint.Align.RIGHT);
+            }
+        }
     }
     /** The circuit's track and line (a stamped bitmap), the lap so far over it, and the car. */
     private void map(Canvas c){
-        if(trackBmp==null||bmpFor!=run.gen||bmpTheme!=Theme.current())drawTrack();
+        if(trackBmp==null||bmpFor!=run.gen||bmpTheme!=Theme.current()||bmpRev!=lap.reverse())drawTrack();
         blit(c,trackBmp,0,0,(int)(MR-ML),(int)(MB-MT),ML,MT,MR,MB);
         float[] b=lap.curPath();int bn=lap.curPoints();
         for(int i=1;i<bn;i++)line(c,sx(b[i*2-2]),sy(b[i*2-1]),sx(b[i*2]),sy(b[i*2+1]),3,ACC);
-        double[] d=Double.isNaN(lap.x())||run.dist[run.circuit]>1000?null:dot();   // far off (on the way there): no dot
+        double[] d=Double.isNaN(lap.x())||run.dist[run.circuit]>1000||!GpsFix.fresh()?null:dot();   // far off (on the way there) or GPS lost: no dot
         if(d==null)return;
         if(bn>0)line(c,sx(b[bn*2-2]),sy(b[bn*2-1]),sx(d[0]),sy(d[1]),3,ACC);   // the lap's line runs on to the dot
         float px=clamp(sx(d[0]),ML+10,MR-10),py=clamp(sy(d[1]),MT+34,MB-30);   // off the map (paddock, the road in): pinned to its edge
@@ -159,6 +182,7 @@ final class CircuitCluster extends ClusterKit {
     private Bitmap trackBmp;
     private int bmpFor=-1;
     private Theme bmpTheme;
+    private boolean bmpRev;
     /** The circuit's fixed view: its centre in metres, pixels per metre, and where the centre sits on screen. */
     private double vx,vy;
     private float vk,vox,voy;
@@ -169,8 +193,8 @@ final class CircuitCluster extends ClusterKit {
         float[] a=run.track;int an=a.length/2;
         double x0=Double.MAX_VALUE,x1=-Double.MAX_VALUE,y0=Double.MAX_VALUE,y1=-Double.MAX_VALUE;
         for(int i=0;i<an;i++){x0=Math.min(x0,a[i*2]);x1=Math.max(x1,a[i*2]);y0=Math.min(y0,a[i*2+1]);y1=Math.max(y1,a[i*2+1]);}
-        vx=(x0+x1)/2;vy=(y0+y1)/2;float w=MR-ML-48,h=MB-MT-96;
-        vk=(float)Math.min(Math.min(w/Math.max(1,x1-x0),h/Math.max(1,y1-y0)),Math.min(w,h)/300);vox=(ML+MR)/2;voy=(MT+36+MB-36)/2;
+        vx=(x0+x1)/2;vy=(y0+y1)/2;float w=MR-ML-48,h=MB-MT-96-TABLE;
+        vk=(float)Math.min(Math.min(w/Math.max(1,x1-x0),h/Math.max(1,y1-y0)),Math.min(w,h)/300);vox=(ML+MR)/2;voy=(MT+36+MB-TABLE-36)/2;
         recycle(trackBmp);trackBmp=bitmap((int)(MR-ML),(int)(MB-MT));Canvas bc=new Canvas(trackBmp);bc.translate(-ML,-MT);   // screen coordinates
         for(int i=0;i<an;i++){   // the track: thick, joints rounded with a dot
             int j=(i+1)%an;line(bc,sx(a[i*2]),sy(a[i*2+1]),sx(a[j*2]),sy(a[j*2+1]),10,TRACK);dot(bc,sx(a[i*2]),sy(a[i*2+1]),5,TRACK);
@@ -179,7 +203,14 @@ final class CircuitCluster extends ClusterKit {
         float lx=sx(lap.lineX()),ly=sy(lap.lineY()),half=Math.max(14,(float)CircuitLap.HALF_M*vk),nx=(float)-lap.dirY(),ny=(float)lap.dirX();
         line(bc,lx-nx*half,ly+ny*half,lx+nx*half,ly-ny*half,6,0xfff2f2f4);
         for(int s=-2;s<2;s+=2){float f0=s/2f,f1=(s+1)/2f;line(bc,lx+nx*half*f0,ly-ny*half*f0,lx+nx*half*f1,ly-ny*half*f1,6,0xff111111);}
-        bmpFor=run.gen;bmpTheme=Theme.current();
+        // S1 · S2 ends: a short bar across the track and its name (the timing's lines, in the driving direction once known)
+        TrackPath tp=run.trackPath;
+        if(tp!=null)for(int k=0;k<2;k++){double at=lap.gate(k)*tp.length;if(lap.reverse())at=tp.length-at;
+            double[] p0=tp.at(at-4),p1=tp.at(at+4);double dx=p1[0]-p0[0],dy=p1[1]-p0[1],n=Math.max(1e-6,Math.hypot(dx,dy));
+            float gx=sx((p0[0]+p1[0])/2),gy=sy((p0[1]+p1[1])/2),ux=(float)(-dy/n),uy=(float)(-dx/n);   // across the track, screen y down
+            line(bc,gx-ux*9,gy-uy*9,gx+ux*9,gy+uy*9,3,ACC);
+            bold(bc,"S"+(k+1),gx+ux*20,gy+uy*20+4,11,ACC,Paint.Align.CENTER);}
+        bmpFor=run.gen;bmpTheme=Theme.current();bmpRev=lap.reverse();
     }
     @Override boolean tap(float x,float y){
         if(x>=ML&&x<=MR&&y>=MT&&y<MT+48){listing=!listing;return true;}   // the name: open / close the list

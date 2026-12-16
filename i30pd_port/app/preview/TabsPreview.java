@@ -968,13 +968,17 @@ public final class TabsPreview {
             if(lap==2&&i>n*0.45)break;
             double[] a=Circuits.point(ci,i),b=Circuits.point(ci,(i+1)%n);
             double kx=111320*Math.cos(Math.toRadians(a[0])),len=Math.hypot((b[1]-a[1])*kx,(b[0]-a[0])*110540),v=lap==1?want*1.03:want;
-            for(double d=next;d<len;d+=v){double f=d/len;t+=1000;CircuitTrack.NOW.fix(a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1]),(long)t);next=d+v-len;}
-            if(next<0)next=0;
+            double d=next;for(;d<len;d+=v){double f=d/len;CircuitTrack.NOW.lateral((float)(0.85+0.04*lap+0.25*Math.sin(t/7000.0)),(long)t+500);t+=1000;CircuitTrack.NOW.fix(a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1]),(long)t);}
+            next=d-len;   // a segment shorter than the step is crossed, not skipped (a 130 m jump the sectors rightly refused)
         }
         GpsFix.lat=at[0];GpsFix.lon=at[1];GpsFix.accuracy=4;GpsFix.at=System.nanoTime()/1000000;   // fresh, without a new fix (seq) for the cluster to take
         k.frame(c,m.snapshot(now),m,new DriveStats(),VehicleProfile.PETROL_DCT,now,null);
-        GpsFix.at=0;
         ImageIO.write(img,"png",new File(dir,name+".png"));
+        if(ci==1){   // KIC: the GPS gone for 6 s mid-lap (CircuitTrack.expire): the lap given up, no dot, GPS 끊김
+            GpsFix.at=System.nanoTime()/1000000-6000;CircuitTrack.NOW.expire(CircuitTrack.NOW.fixT+6000);
+            k.frame(c,m.snapshot(now),m,new DriveStats(),VehicleProfile.PETROL_DCT,now,null);
+            ImageIO.write(img,"png",new File(dir,name+"_gps_lost.png"));}
+        GpsFix.at=0;
     }
     private static void save(File dir,String name,PitRenderer r,Telemetry model,long now) throws Exception {save(dir,name,r,model,now,false,false);}
     /** The 테마 previews are made one a frame (as on the car): draw until they are all there. */

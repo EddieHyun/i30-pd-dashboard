@@ -1,6 +1,6 @@
 package com.veloster.vehicle;
 
-/** The last GPS position Gps received, for the taxi meter. No Android, so the preview and host tests can set it. */
+/** The last GPS position Gps received, for the taxi meter and the circuit laps. No Android, so the preview and host tests can set it. */
 public final class GpsFix {
     private GpsFix(){}
     public static volatile double lat,lon;
@@ -17,5 +17,6 @@ public final class GpsFix {
     public static void set(double latitude,double longitude,float acc,float kmh,long atMs){lat=latitude;lon=longitude;accuracy=acc;speedKmh=kmh;at=Math.max(1,atMs);seq++;}
     public static boolean any(){return at>0;}
     /** Fresh enough to place the car (the receiver sends about one a second). */
-    public static boolean fresh(){long t=at;return t>0&&System.nanoTime()/1000000-t<5000;}
+    static final long STALE_MS=5000;   // also a lap's GPS outage (CircuitTrack, from upstream 61c961de)
+    public static boolean fresh(){long t=at;return t>0&&System.nanoTime()/1000000-t<STALE_MS;}
 }

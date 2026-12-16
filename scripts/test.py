@@ -54,6 +54,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/Circuits.java",
                ROOT / "shared/src/com/veloster/vehicle/TrackPath.java",
                ROOT / "shared/src/com/veloster/vehicle/CircuitData.java",
+               ROOT / "shared/src/com/veloster/vehicle/CornerPeaks.java",
                ROOT / "shared/src/com/veloster/vehicle/CircuitTrack.java",
                ROOT / "shared/src/com/veloster/vehicle/GpsFix.java",
                ROOT / "shared/src/com/veloster/vehicle/CarPaint.java",

@@ -1184,6 +1184,7 @@ public final class UiText {
         EN.put("번호판","Plate");
         EN.put("범위","Range");
         EN.put("범위 밖","Out of range");
+        EN.put("베스트","Best");
         EN.put("벨트 프리텐셔너 6회 작동","Seat belt pretensioner activated 6 times");
         EN.put("벨트 프리텐셔너만 작동한 충돌 기록","Crash recorded with only the seat belt pretensioners activated");
         EN.put("변경 사항 없음","No changes");
@@ -2083,6 +2084,7 @@ public final class UiText {
         EN.put("유턴","U-turn");
         EN.put("유형 %02X","Type %02X");
         EN.put("음량","Volume");
+        EN.put("음성 입력","Voice input");
         EN.put("음악","Music");
         EN.put("음악 띠","Music strip");
         EN.put("음악 제어 요청 실패","Music control failed");
@@ -2133,7 +2135,7 @@ public final class UiText {
         EN.put("이미 페어링됨 · 연결은 해당 앱에서","Already paired · connect in its app");
         EN.put("이번","This run");
         EN.put("이번 달","This month");
-        EN.put("이번 랩 / 지난 랩","this lap / last lap");
+        EN.put("이번 랩","This lap");
         EN.put("이번 주","This week");
         EN.put("이번 주기 저압 경고","Low-pressure warnings this period");
         EN.put("이번 주행","This drive");
@@ -2515,6 +2517,7 @@ public final class UiText {
         EN.put("지웠습니다. 다시 조회합니다.","Cleared. Reading again.");
         EN.put("직각","Square");
         EN.put("직렬 6기통 터보","Inline-6 turbo");
+        EN.put("직전 랩","Last lap");
         EN.put("직전 코너 최대 횡가속","Last corner's peak lateral G");
         EN.put("직전 코너 최저 속도","Last corner's lowest speed");
         EN.put("직접 선택","Chosen by you");
@@ -2552,6 +2555,8 @@ public final class UiText {
         EN.put("차 앱 업데이트","Car app update");
         EN.put("차 업데이트","Car update");
         EN.put("차 업데이트 내역","Car update history");
+        EN.put("차 업데이트 실패","Car update failed");
+        EN.put("차 업데이트 완료","Car update complete");
         EN.put("차 연결","Car link");
         EN.put("차 연결 없음","Car not connected");
         EN.put("차 연결 중 · 데모 불가","Connected to the car · no demo");
@@ -2652,6 +2657,7 @@ public final class UiText {
         EN.put("최고 부스트","Peak boost");
         EN.put("최고 부스트 순간","At peak boost");
         EN.put("최고 속도","Top speed");
+        EN.put("최고 속도 이번 / 직전","Top speed this / last");
         EN.put("최고 온도","Max temp");
         EN.put("최고 횡G","Peak lat G");
         EN.put("최근","Recent");
