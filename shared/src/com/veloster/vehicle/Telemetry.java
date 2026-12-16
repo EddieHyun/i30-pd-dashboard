@@ -618,6 +618,8 @@ public final class Telemetry {
      * Every byte layout/scale is the commaai/opendbc hyundai_2015_ccan definition (the database openpilot
      * uses), so e.g. brake pressure here is the exact value openpilot reads. Oil temperature (no sensor),
      * transmission temperature, wheel speeds and SOC have no matching slot and stay unknown rather than showing a guess. */
+    /** 앞유리 성에 (FRONT) on, from DATC13 (hscanPd 0x06), and when it last came (the hscan clock); TunnelAlert reads it. */
+    public volatile boolean frontDefrost;public volatile long frontDefrostAt=Long.MIN_VALUE/2;
     public synchronized void hscanPd(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||b==null)return;
         if(funcLow==0x02&&b.length==4){
@@ -625,6 +627,10 @@ public final class Telemetry {
             int vanz=(b[1]&255)|((b[2]&1)<<8);
             hscanSpeed=true;
             put(7,vanz*0.5f+((b[0]>>6)&3)*0.125f,vanz<511,now);
+        }else if(funcLow==0x06&&b.length==8){
+            // DATC13 (opendbc): CF_Datc_FrDefLed @14|2, the 앞유리 성에 (FRONT) lamp: b1 bit6 on while FRONT is on (12-16 button
+            // capture, 81.3..95.1 s). The intake (IntakeDisp @10|2) stays 0 on the PD, so the recirculation itself is not known.
+            frontDefrost=((b[1]>>6)&3)==1;frontDefrostAt=now;
         }else if(funcLow==0x03&&b.length==4){
             // CLU12 odometer: CF_Clu_Odometer 0|24 little-endian * 0.1 km (opendbc hyundai_2015_ccan).
             // In-car: 103374.9 km, monotonically rising.

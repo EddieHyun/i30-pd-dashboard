@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1216i] 2026-12-16
+터널 앞 300 m 내기 전환 알림 · 나온 뒤 외기 복귀 | Tunnel ahead: recirculate alert, fresh air after
+상단 바 · 플로팅 단속 칸에 표시, 설정 → 화면 옵션 | Shown in the header and floating alert cell
+
 [car test-1216h] 2026-12-16
 서킷: GPS 5초 끊기면 그 랩 버림 · 지도에 GPS 끊김 (원작) | Circuit: lap dropped after 5 s without GPS (upstream)
 서킷 S1 · S2 · S3 구간 기록 (원작) | Circuit S1-S3 sector times (upstream)
