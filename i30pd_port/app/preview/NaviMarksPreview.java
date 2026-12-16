@@ -111,7 +111,7 @@ public final class NaviMarksPreview {
                 if(max>cap+2){fails++;bad.append(" ").append(cs[0]).append(" size ").append(size).append(pass==0?" ink ":" dim ").append(Integer.toHexString(max));}}}
         for(int m=0;m<2;m++){byte[] d=new byte[NaviLanes.SIZE];d[1]=1;d[19]=1;d[m==0?67:69]=1;   // 고가 Π · 지하 ∩
             BufferedImage img=new BufferedImage(40,40,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
-            NaviMarks.lane(c,new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG),new KeyPath(),NaviLanes.from(d),0,10,27,12,1,0x80ffffff);checked++;
+            NaviMarks.lane(c,new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG),new KeyPath(),NaviLanes.from(d),0,10,27,12,1,0x80ffffff,0);checked++;
             int max=0;for(int y=0;y<40;y++)for(int x=0;x<40;x++)max=Math.max(max,img.getRGB(x,y)&0xff);
             if(max>0x82){fails++;bad.append(" lane ").append(m).append(" ").append(Integer.toHexString(max));}}
         return (fails==0?"PASS":"FAIL")+" 한 번 칠하기: "+checked+"개 그림, 겹쳐 진해진 곳 "+fails+bad;

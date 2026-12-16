@@ -1362,7 +1362,7 @@ public final class PitRenderer {
                 int ways=0;float uturn=0;for(int q=0;q<3;q++){float an=NaviLanes.angle(chipLanes.icons[i][q]);if(Float.isNaN(an))continue;ways++;if(Math.abs(an)>=180)uturn=Math.signum(an);}
                 float cx=lx+lwi/2-(ways>1?uturn*2*sc:0);   // U-turn + another way: the stem a little away from the U-turn's side, as the stock icon
                 laneArrows(h,cx,bottom,i,take,lit,dim,sc,ways>1);
-                NaviMarks.lane(h,paint,shape,chipLanes,i,lx,lx+lwi,t+5,1,T(lit));}   // 하이패스 H 칩, 고가 Π, 지하차도 ∩ (owner 12-16)
+                NaviMarks.lane(h,paint,shape,chipLanes,i,lx,lx+lwi,t+5,1,T(lit),chipLanes.has(chipLanes.bus,i)?NaviLanes.BUS_SLOT:T(hot?0xff3a0c14:0xff0d2a38));}   // 하이패스 H 칩, 고가 Π, 지하차도 ∩ + 꺼지는 머리 (owner 12-16, 12-17)
             // 포켓 차로 (left / right pocket, NaviLanes): an outline along the outer side and under them, as the stock row draws
             // its turn bay (12-13 photo: U-turn + left framed). Count = the pocket nibble, read from the firmware, not yet seen on the car.
             int lp=Math.min(chipLanes.leftPocket,chipLanes.count),rp=Math.min(chipLanes.rightPocket,chipLanes.count);float x0=x+1.5f,x1=x+4.5f+chipLanes.count*lwi,yb=b-4;

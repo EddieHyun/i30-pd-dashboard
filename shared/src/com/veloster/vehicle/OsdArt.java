@@ -663,7 +663,7 @@ public final class OsdArt {
                     }
                     if (any) { p.setStyle(Paint.Style.FILL); p.setColor(pass == 0 ? dim : pass == 1 ? s.ink : NaviLanes.REC_BLUE); c.drawPath(q, p); }
                 }
-                if (markH > 0) NaviMarks.lane(c, p, new Path(), lanes, i, lx, lx + lw, rowTop - markH + 4, 1.2f, s.ink);   // 하이패스 H 칩, 고가 Π, 지하차도 ∩
+                if (markH > 0) NaviMarks.lane(c, p, new Path(), lanes, i, lx, lx + lw, rowTop - markH + 4, 1.2f, s.ink, 0);   // 하이패스 H 칩, 고가 Π, 지하차도 ∩
             }
         }
         if (hasSign) {   // the limit sign with the camera distance under it, centred top to bottom in the card
