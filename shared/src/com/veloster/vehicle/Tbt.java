@@ -18,8 +18,10 @@ public final class Tbt {
     /** One reading. active = a route is being guided; maneuver = a turn or exit is announced (show the band). */
     public static final class State{
         public final boolean active,maneuver;public final String type,label;public final float direction,metres,destKm;public final int minutes;public final String dest;
+        /** The guidance's mark (mark(type)): 0 = a turn arrow. */
+        public final int mark;
         State(boolean active,boolean maneuver,String type,String label,float direction,float metres,float destKm,int minutes,String dest){
-            this.active=active;this.maneuver=maneuver;this.type=type;this.label=label;this.direction=direction;this.metres=metres;this.destKm=destKm;this.minutes=minutes;this.dest=dest;}
+            this.active=active;this.maneuver=maneuver;this.type=type;this.label=label;this.direction=direction;this.metres=metres;this.destKm=destKm;this.minutes=minutes;this.dest=dest;this.mark=mark(type);}
     }
     public static final State NONE=new State(false,false,"","",Float.NaN,Float.NaN,Float.NaN,-1,"");
     private static volatile State current=NONE;private static volatile long at;
@@ -78,6 +80,35 @@ public final class Tbt {
         return null;
     }
     static String iconLabel(int c){Object[] i=icon(c);return i==null?"다음 안내":(String)i[0];}
+
+    /** 회전 화살표 말고 다른 표시(NaviMarks, owner 12-16): kind*16 + 방향(0 가운데, 1 오른쪽, 2 왼쪽) + 4 시계 방향
+     *  회전교차로(192-203). 0 = 회전 화살표(직진 · 회전 · 유턴 · 모르는 번호). */
+    public static final int MARK_ROUND=1,MARK_EXIT=2,MARK_FORK=3,MARK_DEST=4,MARK_OVER=5,MARK_UNDER=6,MARK_FERRY=7;
+    public static int markKind(int m){return m>>4;}
+    /** 1 오른쪽, -1 왼쪽, 0 가운데. */
+    public static int markSide(int m){return (m&3)==1?1:(m&3)==2?-1:0;}
+    public static boolean markClockwise(int m){return (m&4)!=0;}
+    static int mark(int kind,int side){return kind*16+(side>0?1:side<0?2:0);}
+    /** The mark for a display type: the projection icons by icon(), the firmware's names by their words. 86 '출구' has no
+     *  side: drawn on the right (most KR exits). */
+    static int mark(String t){
+        if(t==null)return 0;
+        if(t.startsWith("Unknown")){int c=iconCode(t);
+            if(c>=96&&c<=107)return mark(MARK_ROUND,0);if(c>=192&&c<=203)return mark(MARK_ROUND,0)+4;
+            switch(c){case 81:case 84:case 86:return mark(MARK_EXIT,1);case 82:case 91:return mark(MARK_EXIT,-1);
+                case 172:return mark(MARK_FORK,0);case 173:return mark(MARK_FORK,1);case 174:return mark(MARK_FORK,-1);
+                case 112:return mark(MARK_DEST,0);case 113:return mark(MARK_DEST,1);case 114:return mark(MARK_DEST,-1);
+                case 176:return mark(MARK_FERRY,0);}
+            return 0;}
+        int side=t.contains("RIGHT")?1:t.contains("LEFT")?-1:0;
+        if(t.contains("ROUNDABOUT")||t.contains("ROUNABOUT"))return mark(MARK_ROUND,0);
+        if(t.startsWith("EXIT")||t.startsWith("PREPARE EXIT"))return mark(MARK_EXIT,side==0?1:side);
+        if(t.startsWith("FORK"))return mark(MARK_FORK,side);
+        if(t.startsWith("ARRIVED")||t.equals("NEAR DESTINATION"))return mark(MARK_DEST,side);
+        if(t.startsWith("OVERPASS"))return mark(MARK_OVER,side==0?1:side);
+        if(t.startsWith("UNDERPASS"))return mark(MARK_UNDER,side==0?1:side);
+        return 0;
+    }
 
     /** What to do, in a few Korean words, from the firmware's display type (and Direction for a plain turn). */
     static String label(String t,float dir){

@@ -27,6 +27,9 @@ public final class NaviTurn {
     /** Turn angle in degrees, 0 ahead, positive to the right, +-180 back. */
     public final float angle;
     public final int distanceInt, distanceDecimal;
+    /** The mark drawn instead of a turn arrow (Tbt.mark's code, NaviMarks): from the code, or Tbt's own for ofTbt so the
+     *  card shows what the header chip shows. 0 = the turn icon as before. */
+    public final int mark;
 
     private NaviTurn(int code, int sideStreets, int direction, int distanceInt, int unit, int bar, int decimal) {
         this.code = code & 0xff;
@@ -42,10 +45,11 @@ public final class NaviTurn {
             a = d > 180 ? d - 360 : d;
         }
         this.angle = a;
+        this.mark = markOf(this.code, this.kind);
     }
 
     /** A turn whose angle is already known (ofTbt): the code picks the icon, NaN angle = the code's own. */
-    private NaviTurn(int code, float angle, int distanceInt, int unit, int decimal) {
+    private NaviTurn(int code, float angle, int distanceInt, int unit, int decimal, int mark) {
         this.code = code & 0xff;
         this.sideStreets = 0;
         this.unit = unit;
@@ -55,6 +59,24 @@ public final class NaviTurn {
         this.kind = kindOf(this.code);
         float a = Float.isNaN(angle) ? angleOf(this.code) : angle;
         this.angle = Float.isNaN(a) ? 0 : a > 180 ? a - 360 : a;
+        this.mark = mark;
+    }
+
+    /** The mark for a code of this table: roundabouts, arrivals, ramps out, highway forks, over- and underpasses (their
+     *  side roads, 0x51 0x52 0x54 0x55, are a way off beside them: an exit, as Tbt reads 81 82 84), ferries. */
+    static int markOf(int code, int kind) {
+        int side = sideOf(code);
+        switch (kind) {
+            case ROUNDABOUT: return Tbt.mark(Tbt.MARK_ROUND, 0) + (code >= 0xc0 ? 4 : 0);
+            case ARRIVE: return Tbt.mark(Tbt.MARK_DEST, side);
+            case RAMP_OUT: return Tbt.mark(Tbt.MARK_EXIT, side == 0 ? 1 : side);
+            case HIGHWAY: return Tbt.mark(Tbt.MARK_FORK, side);
+            case FERRY: return Tbt.mark(Tbt.MARK_FERRY, 0);
+            case OVERPASS: case UNDERPASS:
+                if (code == 0x51 || code == 0x52 || code == 0x54 || code == 0x55) return Tbt.mark(Tbt.MARK_EXIT, side);
+                return Tbt.mark(kind == OVERPASS ? Tbt.MARK_OVER : Tbt.MARK_UNDER, side);
+            default: return 0;
+        }
     }
 
     /**
@@ -69,7 +91,7 @@ public final class NaviTurn {
         else if (s.metres < 1000) d = Math.round(s.metres / 10) * 10;
         else { int t = Math.round(s.metres / 100); d = t / 10; dec = t % 10; unit = KM; }
         int icon = Tbt.iconCode(s.type);
-        if (icon >= 0) return new NaviTurn(icon, Float.NaN, d, unit, dec);
+        if (icon >= 0) return new NaviTurn(icon, Float.NaN, d, unit, dec, s.mark);
         float a = Tbt.arrow(s);
         String l = s.label;
         boolean right = a > 0;
@@ -77,7 +99,7 @@ public final class NaviTurn {
             : l.equals("직진") ? 0x41 : l.equals("갈림길") ? (Math.abs(a) < 1 ? 0x41 : right ? 0x90 : 0x91)
             : l.endsWith("출구") ? (Math.abs(a) < 1 ? 0xa3 : right ? 0xa4 : 0xa5)
             : l.endsWith("고가") ? (right ? 0x57 : 0x52) : l.endsWith("지하차도") ? (right ? 0x5a : 0x55) : CODE_DIRECTION_TURN;
-        return new NaviTurn(code, code == CODE_DIRECTION_TURN || code == 0x61 ? a : Float.NaN, d, unit, dec);
+        return new NaviTurn(code, code == CODE_DIRECTION_TURN || code == 0x61 ? a : Float.NaN, d, unit, dec, s.mark);
     }
 
     /** Byte path, message 0x4E. Null when too short. */
@@ -107,7 +129,9 @@ public final class NaviTurn {
     }
 
     /** Ramp, arrive, grade and highway icons: -1 left, 0 centre, 1 right. */
-    public int side() {
+    public int side() { return sideOf(code); }
+
+    static int sideOf(int code) {
         switch (code) {
             case 0xa1: case 0xa4: case 0x71: case 0xad: case 0x51: case 0x54: case 0x57: case 0x5a: return 1;
             case 0xa2: case 0xa5: case 0x72: case 0xae: case 0x52: case 0x55: return -1;
