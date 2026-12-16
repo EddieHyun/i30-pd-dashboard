@@ -642,6 +642,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내";sub="회전 · 차선 · 제한속도 · 카메라";value=sel?"켬":"끔";}   // from 내비 (12-14)
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_TUNNEL){sel=TunnelAlert.on;name="터널 내기 알림";sub="터널 앞 내기 · 나오면 외기";value=sel?"켬":"끔";}   // item 291
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":modeScreen?"모드 바꾸면 아래 화면으로":"꺼짐 · 아래 화면 고르면 켬";value=sel?"켬":"끔";}
                     else{int k=SettingsLayout.modeSlot(i);name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;   // why it is grey: said once on 모드 화면 (owner 12-14)
@@ -1275,7 +1276,10 @@ public final class PitRenderer {
      *  (NaviHud sets naviLanes / naviLimit). Returns the chip's key text, or null for no chip; sets the chip fields and its
      *  width (chipW): a part that does not fit what the tabs leave goes, lanes first, then the plain limit sign. */
     private String chipText(Tbt.State s){
-        chipCam=0;chipWx=0;chipTurn=null;chipCamT=null;chipLanes=null;chipLaneD=null;chipLimit=0;chipW=0;
+        chipCam=0;chipWx=0;chipTurn=null;chipCamT=null;chipLanes=null;chipLaneD=null;chipLimit=0;chipW=0;chipTun=null;
+        {int tun=TunnelAlert.shared().shown(frameTime);   // 터널 내기 알림 (item 291): a few seconds, then the guidance again
+         if(tun!=TunnelAlert.NONE){chipTun=UiText.t(tun==TunnelAlert.ENTER?"터널 · 내기 전환":"외기 복귀");
+             float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);chipW=Math.min(room,CHIP_PAD+40+textWidth(chipTun,20,true)+10);return "tun|"+chipTun;}}
         if(tbtBand){
             SpeedCam.State cam=SpeedCam.current(frameTime);   // 단속 카메라 · 구간단속
             if(cam.on){chipCam=cam.limit*2+(cam.over()?1:0);String d=SpeedCam.distance(cam.metres);chipCamT=cam.section()?UiText.t("평균")+" "+cam.avg+" · "+d:d;}
@@ -1321,8 +1325,19 @@ public final class PitRenderer {
     private float chipLanesW(){return chipLanes==null?0:chipLanes.count*chipLaneW+6+(chipLaneD==null?0:textWidth(chipLaneD,chipLaneDs,true)+6);}
     private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanesW();int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0);
         return 4+CHIP_PAD+w+ln+c+Math.max(0,n-1)*6;}
+    /** 터널 내기 알림's text in the chip (null: none). */
+    private String chipTun;private final RectF tunArc=new RectF();
     private void drawChip(Canvas h,String dist){
         float l=HeaderTabs.RIGHT+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
+        if(chipTun!=null){   // a plain rectangle like the turn chip; a tunnel mouth (an arch on the road), then the words
+            paint.setStyle(Paint.Style.FILL);paint.setColor(T(0xff0d2a38));h.drawRect(l,t,r,b,paint);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(T(BLUE));h.drawRect(l+.5f,t+.5f,r-.5f,b-.5f,paint);
+            float cx=l+CHIP_PAD/2+20,cy=(t+b)/2+2;tunArc.set(cx-13,cy-11,cx+13,cy+15);
+            paint.setStrokeWidth(2.4f);paint.setColor(T(WHITE));h.drawArc(tunArc,180,180,false,paint);
+            stroke(h,cx-13,cy+2,cx-13,cy+9,WHITE,2.4f);stroke(h,cx+13,cy+2,cx+13,cy+9,WHITE,2.4f);stroke(h,cx-17,cy+9,cx+17,cy+9,WHITE,2);
+            paint.setStyle(Paint.Style.FILL);
+            float room=r-l-CHIP_PAD-44,w=textWidth(chipTun,20,true);
+            text(h,chipTun,l+CHIP_PAD/2+40,b-12,w>room?20*room/w:20,WHITE,true);return;}
         if(chipWx>0){int lv=Wx.level;boolean risk=Wx.iceOn&&lv==Wx.RISK,warn=Wx.iceOn&&lv>=Wx.FROST;
             panel(h,l,t,r-l,b-t,risk?0xff3a0c14:warn?0xff3a2608:0xff0d2a38,risk?RED:warn?AMBER:BLUE);
             float cx=l+20,cy=(t+b)/2;int ink=risk?RED:warn?AMBER:WHITE;

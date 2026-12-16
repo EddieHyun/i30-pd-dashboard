@@ -695,6 +695,7 @@ public final class UiText {
         EN.put("내 차 3D · 네온 드라이브 화면에","On My car 3D · Neon Drive");
         EN.put("내 차 · 네온 드라이브","My Car · Neon Drive");
         EN.put("내 차·네온 드라이브에 다음 회전 카드 · 누르면 숨김","Next turn card on My Car and Neon Drive · tap to hide");
+        EN.put("내기","Recirc");
         EN.put("내림 변속 때 짧은 팝 · 0 %면 끔","Short pops as you shift down · 0 % = off");
         EN.put("내림 변속 팝 · 0 %면 끔","Downshift pop · 0 % = off");
         EN.put("내보내기","Export");
@@ -1966,7 +1967,9 @@ public final class UiText {
         EN.put("완료","Done");
         EN.put("외","and");
         EN.put("외기","Outside");
+        EN.put("외기 복귀","Fresh air again");
         EN.put("외기 온도","Ambient temperature");
+        EN.put("외기로","Fresh air");
         EN.put("외기온","Outside");
         EN.put("외기온 센서 범위·성능 이상","Ambient air temperature sensor range / performance");
         EN.put("외기온 센서 회로 낮음","Ambient air temperature sensor low");
@@ -2854,6 +2857,10 @@ public final class UiText {
         EN.put("탭: 계속 · 길게: 초기화","Tap: resume · Hold: clear");
         EN.put("탭: 다음 랩 · 길게: 정지","Tap: next lap · Hold: stop");
         EN.put("탭: 시작","Tap: start");
+        EN.put("터널","Tunnel");
+        EN.put("터널 · 내기 전환","Tunnel · Recirculate");
+        EN.put("터널 내기 알림","Tunnel recirc alert");
+        EN.put("터널 앞 내기 · 나오면 외기","Recirc before a tunnel · fresh air after");
         EN.put("터보 과급 계통 성능 이상","Turbo boost system performance");
         EN.put("터보 과급 압력 과다 (오버부스트)","Turbo boost pressure too high (overboost)");
         EN.put("터보 과급 압력 부족 (언더부스트)","Turbo boost pressure too low (underboost)");

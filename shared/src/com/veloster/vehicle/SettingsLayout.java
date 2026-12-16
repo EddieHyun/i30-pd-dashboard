@@ -112,10 +112,12 @@ public final class SettingsLayout {
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
      *  still flips it) and 길안내 (tbt_band, from 내비). MODE_ORDER places them in three groups under MODE_HEADS. */
     public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYR_COLOR=MODE_FIRST+3,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1,
-        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1;
+        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1,MODE_TUNNEL=MODE_TBT+1;
     /** The pane top to bottom: 주행 모드 (모드 색 · 모드 화면 · ECO · NORMAL · SPORT, the 테마 bar's order) | 상단 바 (로고 · 시계 · 날씨 · 길안내) | 기타. */
-    public static final int[] MODE_ORDER=NAVI_ON?new int[]{MODE_COLOR,MODE_SCREEN,MODE_FIRST,MODE_FIRST+1,MODE_FIRST+2,MODE_LOGO,MODE_CLOCK,MODE_WEATHER,MODE_TBT,MODE_LYR_COLOR,MODE_ICE}
+    private static final int[] MODE_ORDER0=NAVI_ON?new int[]{MODE_COLOR,MODE_SCREEN,MODE_FIRST,MODE_FIRST+1,MODE_FIRST+2,MODE_LOGO,MODE_CLOCK,MODE_WEATHER,MODE_TBT,MODE_LYR_COLOR,MODE_ICE}
         :new int[]{MODE_COLOR,MODE_SCREEN,MODE_FIRST,MODE_FIRST+1,MODE_FIRST+2,MODE_LOGO,MODE_CLOCK,MODE_WEATHER,MODE_LYR_COLOR,MODE_ICE};
+    public static final int[] MODE_ORDER=TunnelAlert.ENABLED?java.util.Arrays.copyOf(MODE_ORDER0,MODE_ORDER0.length+1):MODE_ORDER0;   // 터널 내기 알림: 보류 (owner 12-16)
+    static{if(TunnelAlert.ENABLED)MODE_ORDER[MODE_ORDER0.length]=MODE_TUNNEL;}
     public static final String[] MODE_HEADS={"주행 모드","상단 바","기타"};
     public static final float MODE_HEAD_H=26;
     /** The MODE_HEADS group that starts at place p, or -1. */
@@ -184,7 +186,7 @@ public final class SettingsLayout {
     public static float itemW(int cat){int n=cols(cat);return (PANE_R-PANE_L-GAP*(n-1))/n;}
     /** The 엔진 사운드 and 알림음 panes (long, with − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */
     public static final float SOUND_ROW_H=56;
-    public static boolean rowScroll(int cat){return cat==SOUND||cat==FX||cat==NAVI||cat==MODE;}   // 화면 옵션: 11 rows in three groups since 12-14   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
+    public static boolean rowScroll(int cat){return cat==SOUND||cat==FX||cat==NAVI||cat==MODE;}   // 화면 옵션: 12 rows in three groups (터널 내기 알림 12-16)   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
     /** Short choices side by side at a row's right (12-10): n cells SEG_W wide; segHit is the cell under x, or -1. */
     public static final float SEG_W=84,SEG_H=34;
     public static float segL(int n,int k){return PANE_R-16-(n-k)*SEG_W;}
