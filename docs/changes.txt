@@ -16,6 +16,7 @@
 [car test-1216k] 2026-12-16
 차로 안내: 추천 차로 파란 화살표 | Lanes: recommended lane in blue
 버스 전용차로: 옅은 파랑 칸 + 버스 | Bus-only lane: light blue, BUS
+상단 바 회전 표시: 꺾인 화살표 | Header turn icon: bent arrow
 
 [car test-1216h] 2026-12-16
 서킷: GPS 5초 끊기면 그 랩 버림 · 지도에 GPS 끊김 (원작) | Circuit: lap dropped after 5 s without GPS (upstream)

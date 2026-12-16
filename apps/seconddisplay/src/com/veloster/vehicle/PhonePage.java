@@ -357,9 +357,7 @@ public final class PhonePage extends ClusterKit {
             else bold(c,n.cam,dx,cy+ds*0.36f,ds,hot?danger():TEXT,Paint.Align.RIGHT);
             xr=dx-Math.max(width(n.cam,ds,Typeface.DEFAULT_BOLD),n.avg>=0?width(n.avgText,h*0.26f,Typeface.DEFAULT_BOLD):0)-G*3;}
         if(n.turn!=null&&(parts&1)!=0){turned=true;float s=h*0.44f,cx=l+h*0.5f,cy=(t+b)/2;
-            c.save();c.translate(cx,cy);c.rotate(n.angle);   // an arrow pointing up, about 2s tall (PitRenderer.arrowPath), turned
-            path.reset();path.moveTo(0,-s);path.lineTo(s*.75f,-s*.15f);path.lineTo(s*.28f,-s*.15f);path.lineTo(s*.28f,s);path.lineTo(-s*.28f,s);
-            path.lineTo(-s*.28f,-s*.15f);path.lineTo(-s*.75f,-s*.15f);path.close();poly(c,TEXT);c.restore();
+            PitRenderer.turnArrow(c,p,path,cx,cy,s,n.angle,col(TEXT));   // the car's header icon (↱ for a right turn)
             x=l+h+G;float ds=Math.min(h*0.5f,fit("8.8 km",Math.max(1,xr-x),h*0.5f));
             bold(c,n.dist,x,t+h*0.52f,ds,TEXT,Paint.Align.LEFT);
             String lb=t(n.turn);text(c,lb,x,b-h*0.08f,h*0.26f,ACC,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
