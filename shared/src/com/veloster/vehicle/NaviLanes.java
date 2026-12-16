@@ -22,12 +22,19 @@ package com.veloster.vehicle;
  * one straight arrow). 0 is no image (the table's 0xff): nothing drawn. A direction the engine marks not valid would
  * keep its angle code instead (0 ahead, 1 / 2 slight right / left, ...); not seen in the drive logs.
  * Possibility: the engine's lane valid type 1, 2, 3 comes as 3, 2, 1 (GuidanceEngine::convertHtoecLaneValidType, then
- * the JSON writer). In the drive logs 1 is on every lane without advice and 2 / 3 show up near a turn, so 2 reads as
- * the lane to take and 1 as one not to (estimate, to confirm on a drive): 2 and 3 are drawn lit, 1 dim. Non-hipass
- * lanes next to hipass lanes get 1 for 2.
+ * the JSON writer). Engine log 11-24..12-11 ([NEngRG][P][Lane] valid): going on, the ahead lanes 1 and the turn lane 3
+ * ([7/3][1/1][1/1], ahead+right [16/1 18/3]); before a turn one lane 2 and the rest 3 ([1/3][1/3][2/2]). So 2 = 추천
+ * 차로 (drawn REC_BLUE, as the stock row), 3 = a lane the route can use (lit), 1 = off the route (dim). Non-hipass lanes
+ * next to hipass lanes get 1 for 2.
  */
 public final class NaviLanes {
     public static final int SIZE = 81;
+    /** 버스 전용차로 (bus mask) and 추천 차로 (possibility 2): fixed blues, not the theme's, as the stock row (owner 12-16).
+     *  Bus lanes show in the engine log as lane:1 with no arrow ([NEngRG][P][Lane], drives 11-24..12-11: the leftmost lane on
+     *  median-bus roads; hipass is lane:2). */
+    public static final int BUS_BLUE = 0xff1f63e6, REC_BLUE = 0xff4a9bff;
+    /** How a bus lane is drawn (PitRenderer.busLane): 0 light blue + 버스, 1 blue outline, 2 solid blue. owner picks (12-16). */
+    public static int busLook = 0;
     /** Lanes framed as a pocket from the left / right edge (0 none). */
     public final int count, leftPocket, rightPocket;
     /** [lane][0..2]: icon code, -1 for none. */

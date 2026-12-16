@@ -146,6 +146,15 @@ public final class TabsPreview {
               Tbt.set(Tbt.parse(d),now);save(out,"lanes_36_turn_"+names[r],pt,model,now,false,false);
               SpeedCam.set(SpeedCam.parse(P+"rd:4899 rt:220 spdLmt:90 avgSpd:86 orgSpdLmt:90 chkType:1]"),now);
               PitRenderer.headerLogo=true;rec.clock12=true;save(out,"lanes_race_narrow_all_"+names[r],rec,model,now,false,false);PitRenderer.headerLogo=false;rec.clock12=false;}}
+         {   // 12-16 버스 전용차로 + 추천 차로: median bus lane (engine lane:1, no arrow) · left off the route · ahead 추천 (poss 2) · ahead ·
+             // a curb bus lane with slight right; each bus look (NaviLanes.busLook) for the owner to pick
+          byte[] q=new byte[NaviLanes.SIZE];q[1]=5;int[] bi={0,7,1,1,2},bp={0,1,2,3,1};for(int i=0;i<5;i++){q[19+3*i]=(byte)bi[i];q[3+i]=(byte)bp[i];}q[71]=0x11;
+          PitRenderer.naviLanes=NaviLanes.from(q);PitRenderer.naviLimit=50;SpeedCam.set(SpeedCam.NONE,0);
+          for(int lk=0;lk<3;lk++){NaviLanes.busLook=lk;
+              Tbt.set(Tbt.parse(d),now);save(out,"bus_36_turn_look"+lk,pt,model,now,false,false);
+              Tbt.set(Tbt.parse(d.replace("= TURN","= DIRECTION STRAIGHT").replace("350.0 METER","70.0 METER")),now);save(out,"bus_36_dist_look"+lk,pt,model,now,false,false);
+              PitRenderer.headerLogo=true;rec.clock12=true;save(out,"bus_race_narrow_look"+lk,rec,model,now,false,false);PitRenderer.headerLogo=false;rec.clock12=false;}
+          NaviLanes.busLook=0;}
          Tbt.set(Tbt.NONE,now);SpeedCam.set(SpeedCam.NONE,0);PitRenderer.naviLanes=null;PitRenderer.naviLimit=0;}
         {   // 설정 → 언어 · 단위 → 상단 바 로고: the "i30 PD" logo at the left end, the clock before the list button; 24- and 12-hour, with and without the turn chip
          String d=String.join(String.valueOf((char)10),"Navigation Cluster:","  TBT Info:","    Display Type  = TURN","    Direction     = 270.0","    Distance      = 350.0 METER","");
