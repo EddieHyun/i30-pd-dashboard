@@ -1175,6 +1175,7 @@ public final class UiText {
         EN.put("백업 폴더 생성 실패","Could not make the backup folder");
         EN.put("백업 형식 오류","Backup format error");
         EN.put("백업으로 복원","Restore from backup");
+        EN.put("버스","BUS");
         EN.put("버스 오프","Bus off");
         EN.put("버튼 + 알림","Button + notification");
         EN.put("버튼 숨김: 내 앱 → 계기판에서 숨김","Hide the button: My Apps → Hide on the dashboard");

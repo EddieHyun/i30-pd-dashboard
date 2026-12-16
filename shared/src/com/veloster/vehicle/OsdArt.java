@@ -650,13 +650,13 @@ public final class OsdArt {
             for (int i = 0; i < lanes.count; i++) {
                 float lx = row0 + i * lw;
                 if (i > 0) { p.setStyle(Paint.Style.FILL); p.setColor(line); for (float yy = rowTop + 2; yy < rowBottom - 2; yy += 7) c.drawRect(lx - 1, yy, lx + 1, yy + 4, p); }
+                if (lanes.has(lanes.bus, i)) PitRenderer.busLane(c, p, lx + 2, rowTop + 2, lx + lw - 2, rowBottom, lanes.icons[i][0] >= 0);   // 버스 전용차로
                 boolean take = lanes.take(i);
                 for (int k = 0; k < 3; k++) {
                     int ic = lanes.icons[i][k];
                     if (ic < 0) continue;
-                    laneArrow(c, p, lx + lw / 2, rowBottom - 4, Math.min(lw - 4, 26), NaviLanes.angle(ic), take && lanes.poss[i][k] >= 2 ? lit : dim);
+                    laneArrow(c, p, lx + lw / 2, rowBottom - 4, Math.min(lw - 4, 26), NaviLanes.angle(ic), lanes.poss[i][k] == 2 ? NaviLanes.REC_BLUE : take && lanes.poss[i][k] >= 2 ? s.ink : dim);   // 추천 차로 blue, the rest the skin's ink (its lit may be a blue)
                 }
-                if (lanes.has(lanes.bus, i)) { p.setStyle(Paint.Style.FILL); p.setColor(0xff3d8bff); c.drawRect(lx + 4, rowBottom - 1, lx + lw - 4, rowBottom + 1, p); }
             }
         }
         if (hasSign) {   // the limit sign with the camera distance under it, centred top to bottom in the card
