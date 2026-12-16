@@ -32,9 +32,7 @@ public final class NaviLanes {
     /** 버스 전용차로 (bus mask) and 추천 차로 (possibility 2): fixed blues, not the theme's, as the stock row (owner 12-16).
      *  Bus lanes show in the engine log as lane:1 with no arrow ([NEngRG][P][Lane], drives 11-24..12-11: the leftmost lane on
      *  median-bus roads; hipass is lane:2). */
-    public static final int BUS_BLUE = 0xff1f63e6, REC_BLUE = 0xff4a9bff;
-    /** How a bus lane is drawn (PitRenderer.busLane): 0 light blue + BUS, 1 blue outline, 2 solid blue. owner picks (12-16). */
-    public static int busLook = 0;
+    public static final int BUS_BLUE = 0xff2f74ff, BUS_SLOT = 0x402f74ff, REC_BLUE = 0xff4a9bff;   // bus icon, its slot, 추천 차로 arrow
     /** Lanes framed as a pocket from the left / right edge (0 none). */
     public final int count, leftPocket, rightPocket;
     /** [lane][0..2]: icon code, -1 for none. */

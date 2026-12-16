@@ -1247,7 +1247,7 @@ public final class PitRenderer {
         if(lw>0){   // the lanes as the stock navigation's row: the lanes to take lit, the rest dim, dashed lines between
             int lit=WHITE,dim=(WHITE&0x00ffffff)|0x50000000;float bottom=b-6,lwi=chipLaneW,sc=lwi/LANE_W;
             for(int i=0;i<chipLanes.count;i++){float lx=x+3+i*lwi;
-                if(chipLanes.has(chipLanes.bus,i))busLane(h,paint,lx+1,t+5,lx+lwi-1,b-4,chipLanes.icons[i][0]>=0);
+                if(chipLanes.has(chipLanes.bus,i))busLane(h,paint,lx+1,t+5,lx+lwi-1,b-4,chipLanes.icons[i][0]>=0?17:0);
                 if(i>0){paint.setStyle(Paint.Style.FILL);paint.setColor(0x40ffffff);for(float yy=t+7;yy<bottom-1;yy+=6)h.drawRect(lx-.5f,yy,lx+.5f,yy+3,paint);}
                 boolean take=chipLanes.take(i);
                 int ways=0;float uturn=0;for(int q=0;q<3;q++){float an=NaviLanes.angle(chipLanes.icons[i][q]);if(Float.isNaN(an))continue;ways++;if(Math.abs(an)>=180)uturn=Math.signum(an);}
@@ -1263,16 +1263,18 @@ public final class PitRenderer {
         if(chipCam>0){camSign(h,x+18,cy,15,chipCam/2);text(h,chipCamT,x+36,b-12,20*k,hot?RED:WHITE,true);}
         else if(chipLimit>0)camSign(h,x+18,cy,15,chipLimit);
     }
-    /** 버스 전용차로 in a lane slot (상단 바 칩, 안내 카드), NaviLanes.busLook: 0 light blue with BUS down the slot (in English in every language, owner 12-16) (no
-     *  letters when the lane has an arrow), 1 a blue outline, 2 solid blue. Fixed colours: the same in every theme. */
-    static void busLane(Canvas c,Paint p,float l,float t,float r,float b,boolean arrow){
-        int look=NaviLanes.busLook;
-        if(look==1){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(NaviLanes.BUS_BLUE);c.drawRect(l+1,t+1,r-1,b-1,p);p.setStyle(Paint.Style.FILL);return;}
-        p.setStyle(Paint.Style.FILL);p.setColor(look==2?NaviLanes.BUS_BLUE:(NaviLanes.BUS_BLUE&0x00ffffff)|0x66000000);c.drawRect(l,t,r,b,p);
-        if(look!=0||arrow)return;
-        String s="BUS";float room=b-t-2,sz=Math.min(r-l-3,room/s.length());if(sz<6)return;   // one letter per row
-        p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(sz);p.setColor(0xffffffff);float y=t+1+(room-sz*s.length())/2;
-        for(int k=0;k<s.length();k++){String ch=s.substring(k,k+1);y+=sz;c.drawText(ch,(l+r-p.measureText(ch))/2,y-sz*.12f,p);}
+    /** 버스 전용차로 in a lane slot (상단 바 칩, 안내 카드; owner 12-16: a bus icon): a light blue slot and a blue bus seen
+     *  from the front (windscreen, lamps, wheels), in the slot's room above the arrow when the lane has one (arrowH),
+     *  nothing but the slot when that is too small. Fixed colours: the same in every theme, and a box, not an arrow, so
+     *  it does not read as the blue 추천 차로 arrow. */
+    static void busLane(Canvas c,Paint p,float l,float t,float r,float b,float arrowH){
+        p.setStyle(Paint.Style.FILL);p.setColor(NaviLanes.BUS_SLOT);c.drawRect(l,t,r,b,p);
+        float room=b-t-arrowH-2,w=Math.min(r-l-3,room/1.2f);if(w<8)return;
+        float h=w*1.2f,x=(l+r-w)/2,y=t+1+(room-h)/2,bh=h*.86f;
+        p.setColor(NaviLanes.BUS_BLUE);c.drawRect(x,y,x+w,y+bh,p);   // body
+        c.drawRect(x+w*.08f,y+bh,x+w*.3f,y+h,p);c.drawRect(x+w*.7f,y+bh,x+w*.92f,y+h,p);   // wheels
+        p.setColor(0xffe6eeff);c.drawRect(x+w*.14f,y+bh*.14f,x+w*.86f,y+bh*.54f,p);   // windscreen
+        c.drawRect(x+w*.14f,y+bh*.7f,x+w*.32f,y+bh*.84f,p);c.drawRect(x+w*.68f,y+bh*.7f,x+w*.86f,y+bh*.84f,p);   // lamps
     }
     /** A lane's arrow in the chip, as the stock row draws it: a stem up, then an arm to the way with a clear head at its
      *  end (head after the arm, inside the lane); the U-turn goes up, over and down. Several ways of one lane share the
