@@ -130,7 +130,10 @@ final class NaviHud extends View {
     private void take(Intent in) {
         record(in);
         long now = SystemClock.elapsedRealtime();
-        if (ACTION_RAW.equals(in.getAction())) return;   // the ADAS horizon (patch v2): VehicleDash.tunnelWatch feeds RoadAhead
+        if (ACTION_RAW.equals(in.getAction())) {   // the ADAS horizon (patch v2): the road ahead
+            if ("A".equals(in.getStringExtra("src"))) RoadAhead.shared().adas(in.getIntExtra("type", -1), in.getByteArrayExtra("data"), now);
+            return;
+        }
         if (!in.hasExtra("fn") && in.hasExtra("type"))
             RoadAhead.shared().cluster(in.getIntExtra("type", -1), in.getIntArrayExtra("ints"), in.getByteArrayExtra("bytes"), now);
         NaviTurn t;

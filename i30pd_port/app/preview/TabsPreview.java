@@ -93,17 +93,6 @@ public final class TabsPreview {
             Wx.level=Wx.NONE;Wx.kind=Wx.K_NONE;Wx.temp="";Wx.tempNum="—";Wx.name="날씨";Wx.title="";Wx.detail="";Wx.bandUntil=0;Wx.version++;
             FloatPanel.shape=sh0;FloatPanel.cells[1]=c0;
         }
-        {   // 터널 내기 알림 (TunnelAlert, item 291): the header chip and the floating 단속 표시 칸, entry and exit, Korean and English
-            int sh0=FloatPanel.shape;FloatPanel.shape=FloatPanel.CARD;Telemetry.Sample[] cq=model.snapshot(now);
-            for(String lang:new String[]{"ko","en"}){com.veloster.i18n.UiText.configure(lang,lang);
-                for(int k:new int[]{TunnelAlert.ENTER,TunnelAlert.EXIT}){TunnelAlert.shared().show(k,60000,now);
-                    BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
-                    PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_RACE);cp.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now,0,false,null);
-                    java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(FloatPanel.CARD,4,1),FloatPanel.defaultY(FloatPanel.CARD,4,1)+80);
-                    FloatPanel.draw(new android.graphics.Canvas(g2),FloatPanel.CARD,4,1,cq,VehicleProfile.PETROL_DCT,now);
-                    ImageIO.write(img,"png",new File(out,"x_tunnel_"+(k==TunnelAlert.ENTER?"enter":"exit")+"_"+lang+".png"));}}
-            TunnelAlert.shared().show(TunnelAlert.NONE,0,0);com.veloster.i18n.UiText.configure("ko","ko");FloatPanel.shape=sh0;
-        }
         BufferedImage intro=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
         PitRenderer ip=new PitRenderer();android.graphics.Canvas ic=new android.graphics.Canvas(intro.createGraphics());
         ip.draw(ic,800,480,false,model,now);ip.drawIntro(ic,0.42f);

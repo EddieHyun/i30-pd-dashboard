@@ -117,8 +117,7 @@ def main():
     # 내비 알림·회전 (from upstream 32729a1 0e8a0be): the OSD look per screen, the turn from the cluster dump, the OSD request
     sources += [ROOT / "shared/src/com/veloster/vehicle" / (name + ".java") for name in ("OsdSkin", "NaviTurn")]
     sources += [ROOT / "apps/dashboard/src/com/veloster/dashboard/NaviOsdRequest.java", ROOT / "apps/dashboard/src/com/veloster/dashboard/OsdSlots.java",
-                ROOT / "shared/src/com/veloster/vehicle/NaviLanes.java", ROOT / "shared/src/com/veloster/vehicle/NaviSafety.java", ROOT / "shared/src/com/veloster/vehicle/RoadAhead.java",
-               ROOT / "shared/src/com/veloster/vehicle/TunnelAlert.java"]
+                ROOT / "shared/src/com/veloster/vehicle/NaviLanes.java", ROOT / "shared/src/com/veloster/vehicle/NaviSafety.java", ROOT / "shared/src/com/veloster/vehicle/RoadAhead.java"]
     # 내비 패치 (from upstream 76f968f): the patch maker and the V1 signer, with dexlib2 (third_party/dexlib2)
     sources += [ROOT / "apps/dashboard/src/com/veloster/navipatch" / (name + ".java") for name in ("NaviPatcher", "ApkV1Signer")]
     libs = os.pathsep.join(str(ROOT / "third_party/dexlib2" / n) for n in ("dexlib2-2.5.2.jar", "guava-27.1-android.jar", "failureaccess-1.0.1.jar"))

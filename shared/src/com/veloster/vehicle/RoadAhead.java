@@ -210,27 +210,6 @@ public final class RoadAhead {
         return best == null ? null : new int[] {best.lanes, best.roadClass, best.onRoute, best.tunnel, best.bridge, bestA};
     }
 
-    /** 터널 (TunnelAlert): out[0] = metres to the next tunnel's start ahead (-1 none known), out[1] = its length (-1 when its
-     *  end is past what is known), out[2] = 1 when the car's own segment is a tunnel. False (out untouched) without a live
-     *  horizon. SEG tunnel = 1 is a tunnel (OsdArt draws it so); no allocation. */
-    public synchronized boolean tunnel(long now, int[] out) {
-        if (!live(now)) return false;
-        int start = Integer.MAX_VALUE, here = Integer.MIN_VALUE, hereT = 0;
-        for (Seg s : segs) {
-            int a = ahead(s.off, pos);
-            if (a <= 0) { if (a > here) { here = a; hereT = s.tunnel; } }
-            else if (s.tunnel == 1 && a < start) start = a;
-        }
-        int end = -1;
-        if (start != Integer.MAX_VALUE) {
-            int e = Integer.MAX_VALUE;
-            for (Seg s : segs) { int a = ahead(s.off, pos); if (a > start && s.tunnel != 1 && a < e) e = a; }
-            if (e != Integer.MAX_VALUE) end = e - start;
-        }
-        out[0] = start == Integer.MAX_VALUE ? -1 : start; out[1] = end; out[2] = hereT == 1 ? 1 : 0;
-        return true;
-    }
-
     /** The lane count of the road the car is on (its direction, ADAS SEG), 1..6; 0 unknown or no live horizon. */
     public synchronized int lanesHere(long now) {
         if (!live(now)) return 0;

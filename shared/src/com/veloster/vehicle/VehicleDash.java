@@ -727,7 +727,6 @@ public final class VehicleDash extends View implements Runnable {
     static void wxLoad(SharedPreferences p){
         try{Wx.headerOn=p.getBoolean("header_weather",true);}catch(ClassCastException e){Wx.headerOn=true;}
         try{Wx.iceOn=p.getBoolean("ice_warn",true);}catch(ClassCastException e){Wx.iceOn=true;}
-        try{TunnelAlert.on=p.getBoolean("tunnel_alert",true);}catch(ClassCastException e){TunnelAlert.on=true;}   // 터널 내기 알림 (item 291)
     }
     static void coldLoad(SharedPreferences p){
         try{ColdRpm.on=p.getBoolean("shift_cold",true);}catch(ClassCastException e){ColdRpm.on=true;}
@@ -1157,7 +1156,6 @@ public final class VehicleDash extends View implements Runnable {
         SpeedCamReader.set(on);   // 단속 카메라 · 구간단속 from the navi's log, with the car data (not the screen)
         if(!on)TbtReader.hold(TbtReader.OUTLET,false);   // the phone's guidance (naviOut) goes with the car data
         if(on)accWatch(engineCtx);   // 주행 요약: ACC off ends the drive
-        if(on)tunnelWatch(engineCtx);   // 터널 내기 알림: the navigation's tunnel, the dashboard up or not
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
     }
     // ---- 시동 끈 뒤 주행 요약 (TripSummary, owner 12-11): summed in engineMain, ended at ACC off, kept and sent to the phone ----
@@ -1177,28 +1175,6 @@ public final class VehicleDash extends View implements Runnable {
             android.util.Log.i("VehicleDash","TRIP acc "+st+(TRIP.active()?" (driving)":""));
             if(st==6||st==7||st==255)tripEnd(TRIP.end(System.currentTimeMillis()),"acc off");}};
         try{c.registerReceiver(accRx,new android.content.IntentFilter(ACC_ACTION));}catch(RuntimeException e){android.util.Log.w("VehicleDash","TRIP acc: "+e);}
-    }
-    // ---- 터널 내기 알림 (TunnelAlert, item 291) ----
-    static final String TUNNEL_ACTION="com.mnsoft.navi.notify.tunnel.enter_state",NAVI_RAW="com.veloster.navi.RAW";
-    private static android.content.BroadcastReceiver tunnelRx;private static final int[] TUN_SEG=new int[3];
-    /** The stock navigation's enter_state (boolean "state", no patch) and the patch v2's ADAS horizon (RoadAhead: here, not in
-     *  NaviHud, so the floating window has it too). Registered once, for the process's life, like accWatch. Main thread. */
-    private static void tunnelWatch(android.content.Context c){
-        if(tunnelRx!=null)return;
-        tunnelRx=new android.content.BroadcastReceiver(){@Override public void onReceive(android.content.Context x,android.content.Intent i){
-            long now=SystemClock.elapsedRealtime();
-            if(NAVI_RAW.equals(i.getAction())){if("A".equals(i.getStringExtra("src")))RoadAhead.shared().adas(i.getIntExtra("type",-1),i.getByteArrayExtra("data"),now);return;}
-            if(isInitialStickyBroadcast())return;
-            TunnelAlert.shared().stock(i.getBooleanExtra("state",false),now);}};
-        android.content.IntentFilter f=new android.content.IntentFilter(TUNNEL_ACTION);f.addAction(NAVI_RAW);
-        try{c.registerReceiver(tunnelRx,f);}catch(RuntimeException e){android.util.Log.w("VehicleDash","TUNNEL watch: "+e);}
-    }
-    /** One engine state: the tunnel decision (TunnelAlert), each one logged as a "TUNNEL ..." line. */
-    private static void tunnelTick(Telemetry.Sample[] s,long now){
-        if(!TunnelAlert.on)return;
-        Telemetry.Sample v=s[7];boolean front=DATA.frontDefrost&&Math.abs(now-DATA.frontDefrostAt)<5000;
-        String l=TunnelAlert.shared().update(now,v!=null&&v.valid?v.value:Float.NaN,front,RoadAhead.shared().tunnel(now,TUN_SEG)?TUN_SEG:null);
-        if(l!=null)android.util.Log.i("VehicleDash",l);
     }
     /** An ended drive (null: nothing driven): on top of the kept ones, and out to a phone now. */
     private static void tripEnd(String line,String why){
@@ -1289,7 +1265,6 @@ public final class VehicleDash extends View implements Runnable {
         ClusterRenderer.meters(st.samples,st.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
         if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);naviOut(now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
-        tunnelTick(st.samples,now);   // 터널 내기 알림
         tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");   // 주행 요약: the sums (nothing made per state)
         {Telemetry.Sample v=st.samples[7];BtInstall.tick(v!=null&&v.valid?v.value:Float.NaN);}   // 차 업데이트: asks at 정차 only
         soundTick(engineCtx);
@@ -1922,7 +1897,6 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_LYR_COLOR){int sg=segTap(x,2);AlbumColor.on=sg>=0?sg==0:!AlbumColor.on;e.putInt("lyric_color",AlbumColor.on?0:1);}   // 앨범 아트 · 테마
                     else if(i==SettingsLayout.MODE_WEATHER){Wx.headerOn=!Wx.headerOn;e.putBoolean("header_weather",Wx.headerOn);}
                     else if(i==SettingsLayout.MODE_ICE){Wx.iceOn=!Wx.iceOn;e.putBoolean("ice_warn",Wx.iceOn);if(!Wx.iceOn)Wx.bandUntil=0;}
-                    else if(i==SettingsLayout.MODE_TUNNEL){TunnelAlert.on=!TunnelAlert.on;e.putBoolean("tunnel_alert",TunnelAlert.on);}
                     else if(i==SettingsLayout.MODE_LOGO){int sg=segTap(x,3);if(sg<0)sg=!PitRenderer.headerLogo?1:PitRenderer.headerLogoN?0:2;   // 끔 · i30 PD · N (from 언어 · 단위, 12-14); the name steps
                         PitRenderer.headerLogo=sg>0;PitRenderer.headerLogoN=sg==2;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);}
                     else if(i==SettingsLayout.MODE_CLOCK){int sg=segTap(x,2);renderer.clock12=sg>=0?sg==1:!renderer.clock12;e.putBoolean("clock_12h",renderer.clock12);}   // as the clock's hold
