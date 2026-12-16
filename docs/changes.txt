@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1217a] 2026-12-17
+안내 글자: 살짝 꺾기 = 오른쪽·왼쪽 방향, 급회전 구분 | Guidance: bear and sharp turns named
+크게 보기: 음악 버튼이 닫기 안내를 가리지 않음 | Big guidance: music key no longer hides the hint
+
 [car test-1216n] 2026-12-16
 안내 표시: 회전교차로 원 · 출구 · 갈림길 Y자 · 목적지 핀 | Guidance: roundabout, exit, fork, destination pin
 안내 표시: 고가 다리 · 지하차도 터널 · 페리 | Guidance: overpass, underpass, ferry icons

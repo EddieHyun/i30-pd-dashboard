@@ -128,8 +128,9 @@ public final class Tbt {
         if(t.startsWith("UNDERPASS"))return right?"오른쪽 지하차도":"왼쪽 지하차도";
         if(t.startsWith("TURN")||t.startsWith("PREPARE TURN")){
             if(Float.isNaN(dir))return "회전";
-            float d=((dir%360)+360)%360;
-            return d<20||d>340?"직진":d<160?"우회전":d<=200?"유턴":"좌회전";
+            float d=((dir%360)+540)%360-180,a=Math.abs(d);   // -180..180, the bounds as turnArrow: straight under 10°, U-turn from 170°
+            if(a<10)return "직진";if(a>=170)return "유턴";   // in between halfway past the icons' 45 / 90 / 135 (12-17 TURN 22.5 read 우회전)
+            return a<67.5f?(d>0?"오른쪽 방향":"왼쪽 방향"):a<112.5f?(d>0?"우회전":"좌회전"):d>0?"급우회전":"급좌회전";
         }
         if(t.startsWith("DIRECTION"))return "목적지 방향";
         return "";

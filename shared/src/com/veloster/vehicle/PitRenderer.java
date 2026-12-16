@@ -365,7 +365,7 @@ public final class PitRenderer {
             if(graphLayout==null&&gaugeLayout==null){drawTbt(c,Tbt.current(frameTime));drawWxBand(c);}
             else{tbtShown=false;tbtBig=false;}   // not drawn here: nothing for tbtHit to take taps for
         }
-        if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown())drawArtworkToggle(c);
+        if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown()&&!(tbtBig&&tbtShown))drawArtworkToggle(c);   // not over the big guidance view (12-17: it hid 누르면 닫기; the view takes the taps there anyway)
         if(ovEdit&&overviewShown())drawOvEdit(c);
         {String mb=maintBanner;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
          if(mb!=null&&maintBannerUntil==0&&!picker&&!model.rearCamera()&&!ownView(page))maintBannerUntil=frameTime+6000;

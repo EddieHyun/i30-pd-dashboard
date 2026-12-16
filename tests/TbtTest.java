@@ -21,6 +21,10 @@ public final class TbtTest {
         check(left.maneuver&&left.label.equals("좌회전")&&Tbt.distance(left.metres).equals("300 m")&&Tbt.arrow(left)==270,"turn left in 300 m");
         Tbt.State right=Tbt.parse(dump("PREPARE TURN","90.0","0.8","12.0","30",company));
         check(right.label.equals("우회전")&&Tbt.distance(right.metres).equals("800 m"),"a fraction below 100 reads as km: "+Tbt.distance(right.metres));
+        // TURN by Direction, the same steps as the icons 66 / 67 / 68 and the arrow (12-17 car: 22.5 read 우회전)
+        String[][] turns={{"22.5","오른쪽 방향"},{"45.0","오른쪽 방향"},{"90.0","우회전"},{"135.0","급우회전"},{"165.0","급우회전"},
+            {"180.0","유턴"},{"200.0","급좌회전"},{"270.0","좌회전"},{"315.0","왼쪽 방향"},{"337.5","왼쪽 방향"},{"5.0","직진"},{"-22.5","왼쪽 방향"}};
+        for(String[] t:turns){String l=Tbt.parse(dump("TURN",t[0],"300.0","12.0","30",company)).label;check(l.equals(t[1]),"TURN "+t[0]+": "+l);}
         Tbt.State exit=Tbt.parse(dump("EXIT RIGHT","0.0","1500.0","12.0","30",company));
         check(exit.label.equals("오른쪽 출구")&&Tbt.arrow(exit)==45&&Tbt.distance(exit.metres).equals("1.5 km"),"exit right");
         Tbt.State u=Tbt.parse(dump("U TURN","180.0","200.0","1.0","3",company));
