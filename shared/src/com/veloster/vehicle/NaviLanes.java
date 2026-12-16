@@ -33,7 +33,7 @@ public final class NaviLanes {
      *  Bus lanes show in the engine log as lane:1 with no arrow ([NEngRG][P][Lane], drives 11-24..12-11: the leftmost lane on
      *  median-bus roads; hipass is lane:2). */
     public static final int BUS_BLUE = 0xff1f63e6, REC_BLUE = 0xff4a9bff;
-    /** How a bus lane is drawn (PitRenderer.busLane): 0 light blue + 버스, 1 blue outline, 2 solid blue. owner picks (12-16). */
+    /** How a bus lane is drawn (PitRenderer.busLane): 0 light blue + BUS, 1 blue outline, 2 solid blue. owner picks (12-16). */
     public static int busLook = 0;
     /** Lanes framed as a pocket from the left / right edge (0 none). */
     public final int count, leftPocket, rightPocket;
