@@ -650,7 +650,7 @@ public final class OsdArt {
             for (int i = 0; i < lanes.count; i++) {
                 float lx = row0 + i * lw;
                 if (i > 0) { p.setStyle(Paint.Style.FILL); p.setColor(line); for (float yy = rowTop + 2; yy < rowBottom - 2; yy += 7) c.drawRect(lx - 1, yy, lx + 1, yy + 4, p); }
-                if (lanes.has(lanes.bus, i)) PitRenderer.busLane(c, p, lx + 2, rowTop + 2, lx + lw - 2, rowBottom, lanes.icons[i][0] >= 0);   // 버스 전용차로
+                if (lanes.has(lanes.bus, i)) PitRenderer.busLane(c, p, lx + 2, rowTop + 2, lx + lw - 2, rowBottom, lanes.icons[i][0] >= 0 ? Math.min(lw - 4, 26) * 1.2f + 6 : 0);   // 버스 전용차로
                 boolean take = lanes.take(i);
                 for (int k = 0; k < 3; k++) {
                     int ic = lanes.icons[i][k];
