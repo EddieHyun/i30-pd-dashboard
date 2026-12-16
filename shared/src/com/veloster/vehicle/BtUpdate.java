@@ -150,6 +150,14 @@ public final class BtUpdate {
     }
     static synchronized void fail(String w){clear();state="fail";why=w;log("refused: "+w);
         try{write(new File(dir,RESULT),("fail\n"+w.replace('\n',' ')+"\n").getBytes("UTF-8"));}catch(IOException e){/* in memory */}}
+    /** The pending install ("name" or "name\nsha256" since 12-16) against what runs now: null when it is that build,
+     *  else why not. The sha256 is checked when both are known (from upstream 61c961de's verifyRestart, the idea only). */
+    public static String installed(String want,String name,String sha){
+        String[] w=want.split("\n");
+        if(!w[0].equals(name))return "설치 안 됨 · "+name;
+        if(w.length>1&&sha!=null&&!w[1].equalsIgnoreCase(sha))return "설치 확인 실패 · 다른 파일";
+        return null;
+    }
     /** Everything received goes (the result too: a new transfer starts clean). */
     static void clear(){File[] fs=dir.listFiles();if(fs!=null)for(File f:fs)f.delete();state="idle";sha=null;size=have=0;why="";name="";}
 

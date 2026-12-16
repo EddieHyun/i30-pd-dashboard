@@ -321,6 +321,14 @@ public final class BtUpdateTest {
         final String[] got={null};Thread w=new Thread(){public void run(){try{lk.send("{\"cmd\":\"up\"}");got[0]="sent";}catch(IOException e){got[0]="threw";}}};w.start();
         Thread.sleep(300);check(lk.stalled(200)&&!lk.stalled(60000),"a write blocked 300 ms: stalled past 200 ms, not past a minute");
         lk.close();w.join(2000);check("threw".equals(got[0])&&!lk.stalled(0),"closed: the blocked write throws, nothing left writing");
+        // after the restart (from upstream 61c961de verifyRestart, the idea only): the version and the APK sha256 say how it went
+        String sha="ab"+"0".repeat(62);
+        check(com.veloster.vehicle.BtUpdate.installed("1.50"+(char)10+sha,"1.50",sha.toUpperCase())==null,"same name and sha: installed");
+        check(com.veloster.vehicle.BtUpdate.installed("1.50"+(char)10+sha,"1.49",sha).startsWith("설치 안 됨"),"the old version still runs: not installed");
+        check(com.veloster.vehicle.BtUpdate.installed("1.50"+(char)10+sha,"1.50","cd"+"0".repeat(62)).startsWith("설치 확인 실패"),"same name, another file: failed");
+        check(com.veloster.vehicle.BtUpdate.installed("1.50","1.50",sha)==null&&com.veloster.vehicle.BtUpdate.installed("1.50"+(char)10+sha,"1.50",null)==null,"an old pending line or no sha read: the name decides");
+        String bi=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/BtInstall.java")),"UTF-8");
+        check(bi.contains("boolean parked=!Float.isNaN(kmh)&&kmh<1;")&&!bi.contains("RemoteEdits.parked(kmh)"),"the car asks only at a stop the speed signal shows now (no speed is not a stop)");
         System.out.println("PASS: BtUpdateTest");
     }
     /** How many speed tests' 1 MB the car got whole (its log). */

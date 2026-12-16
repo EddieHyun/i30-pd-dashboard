@@ -75,6 +75,10 @@ final class CarUpdateUi {
         Map<String,String> c=new HashMap<String,String>(f.fields),was=car;boolean first=was==null;
         if(was!=null)for(String k:new String[]{"app","code","apk","built","news"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));   // a reply line says only where it stands
         car=c;up.line(c);
+        String u=c.get("up");   // the car's install result, once each (it repeats it at every connection): a short note
+        if("done".equals(u)||"fail".equals(u)){String told=u+":"+("done".equals(u)?c.get("name"):c.get("why"));
+            if(!told.equals(a.prefs.getString("car_up_told",null))){a.prefs.edit().putString("car_up_told",told).apply();
+                a.toast("done".equals(u)?"차 업데이트 완료 · "+c.get("name"):"차 업데이트 실패 · "+c.get("why"));}}
         String app=c.get("app");
         if(app!=null&&(first||!app.equals(was.get("app"))))a.prefs.edit().putString("car_app",app).putString("car_last",app+"\n"+CarUpdate.num(c,"code")+"\n"+CarUpdate.num(c,"built")+"\n"+c.get("apk")+"\n"+(c.get("news")==null?"":c.get("news"))).apply();   // news: the car's newest 업데이트 내역 (newer)
         if(first)auto();

@@ -23,19 +23,25 @@ public final class BtInstall {
         BtUpdate.out=new BtUpdate.Log(){public void i(String s){android.util.Log.i("VehicleDash",s);}};
         final File dir=new File(app.getFilesDir(),"bt-update");
         android.content.SharedPreferences p=app.getSharedPreferences(PREFS,0);
-        String want=p.getString("pending",null);
-        if(want!=null){   // the last process started an install and ended (replaced, or killed): what is installed now says how it went
-            p.edit().remove("pending").commit();UsbInstaller.clean(app);
-            BtUpdate.dir=dir;dir.mkdirs();
-            boolean ok=want.equals(myName());BtUpdate.result(ok,ok?want:"설치 안 됨 · "+myName());}
+        final String want=p.getString("pending",null);
+        if(want!=null){p.edit().remove("pending").commit();UsbInstaller.clean(app);}   // the last process started an install and ended (replaced, or killed)
         BtUpdate.init(dir,CHECK);
         new Thread("bt-update-self"){public void run(){   // this app's APK sha256: the phone compares it with the release's
             try{android.content.pm.PackageInfo pi=app.getPackageManager().getPackageInfo(app.getPackageName(),0);
                 BtUpdate.appName=pi.versionName;BtUpdate.appCode=pi.versionCode;BtUpdate.appBuilt=BuildOrder.built(new File(pi.applicationInfo.sourceDir));
                 BtUpdate.appSha=BtUpdate.sha256(new File(pi.applicationInfo.sourceDir));}
             catch(Exception e){android.util.Log.w("VehicleDash","BTUP self: "+e);}
+            if(want!=null){String why=BtUpdate.installed(want,myName(),BtUpdate.appSha);   // what is installed now says how it went: its version and the APK's sha256
+                told(why==null,why==null?want.split("\n")[0]:why);}
             try{BtUpdate.appNews=Changes.top(Changes.parse(Changes.read(app.getAssets().open(Changes.ASSET)),Changes.CAR));}
             catch(Exception e){android.util.Log.w("VehicleDash","BTUP news: "+e);}}}.start();
+    }
+    /** The result to the phone (now or at its next connection) and a short note on the car's screen. */
+    private static void told(final boolean ok,final String text){
+        BtUpdate.result(ok,text);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){
+            try{android.widget.Toast.makeText(app,ok?com.veloster.i18n.UiText.t("업데이트 완료")+" · "+text:text,android.widget.Toast.LENGTH_LONG).show();}
+            catch(RuntimeException e){/* no window: the phone still hears */}}});
     }
     private static String myName(){try{return app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;}catch(Exception e){return "?";}}
 
@@ -75,7 +81,7 @@ public final class BtInstall {
      *  stop; moving again → it goes, the install waits for the next stop. */
     public static void tick(float kmh){
         if(app==null)return;
-        String st=BtUpdate.state();boolean parked=RemoteEdits.parked(kmh);
+        String st=BtUpdate.state();boolean parked=!Float.isNaN(kmh)&&kmh<1;   // a stop the speed signal shows now: no speed (hscan stale, ACC) is not one
         if(!parked){asked=false;if(st.equals("ask")){BtUpdate.to("park");dismiss();}return;}
         if(st.equals("park")&&!asked){asked=true;BtUpdate.to("ask");ask();}
     }
@@ -99,16 +105,16 @@ public final class BtInstall {
         new Thread("bt-update-install"){public void run(){
             UsbInstaller inst=new UsbInstaller(app);UsbInstaller.Offer[] o=new UsbInstaller.Offer[1];
             try{UsbBundle.App d=offer(BtUpdate.dir,o,true);
-                app.getSharedPreferences(PREFS,0).edit().putString("pending",d.name).commit();
+                app.getSharedPreferences(PREFS,0).edit().putString("pending",d.name+"\n"+d.sha256).commit();
                 android.util.Log.i("VehicleDash","BTUP install "+d.name);
                 inst.install(o[0],new UsbInstaller.Progress(){public void step(int a,int p){}public void percent(int p){}});
-                app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();BtUpdate.result(true,d.name);}   // only when the process lived through it
+                app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();told(true,d.name);}   // only when the process lived through it
             catch(Exception e){app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();
                 if(UsbInstaller.refused(e)&&o[0]!=null)try{   // no INSTALL_PACKAGES: the stock installer screen, one tap
                     android.content.Intent i=inst.installerIntent(o[0],o[0].apps.get(0));
-                    app.getSharedPreferences(PREFS,0).edit().putString("pending",o[0].apps.get(0).name).commit();
+                    app.getSharedPreferences(PREFS,0).edit().putString("pending",o[0].apps.get(0).name+"\n"+o[0].apps.get(0).sha256).commit();
                     app.startActivity(i);BtUpdate.to("park");CarOutlet.reply(BtUpdate.status());android.util.Log.i("VehicleDash","BTUP silent install refused, installer screen: "+e);return;}   // not installed there: the next stop asks again
                     catch(Exception x){e=x;}
-                BtUpdate.result(false,"설치 실패 · "+(e.getMessage()==null?e.toString():e.getMessage()));}}}.start();
+                told(false,"설치 실패 · "+(e.getMessage()==null?e.toString():e.getMessage()));}}}.start();
     }
 }
