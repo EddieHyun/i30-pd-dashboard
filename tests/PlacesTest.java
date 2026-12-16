@@ -6,7 +6,7 @@ import java.util.List;
  *  NaviDest takes), and the kept lists. */
 public final class PlacesTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
-    public static void main(String[] a){
+    public static void main(String[] a)throws Exception{
         String json="{\"features\":["
             +"{\"geometry\":{\"type\":\"Point\",\"coordinates\":[126.9706,37.5547]},\"properties\":{\"countrycode\":\"KR\",\"name\":\"서울역\",\"city\":\"서울\",\"district\":\"중구\",\"street\":\"한강대로\",\"housenumber\":\"405\"}},"
             +"{\"geometry\":{\"type\":\"Point\",\"coordinates\":[126.9706,37.5547]},\"properties\":{\"countrycode\":\"KR\",\"name\":\"서울역\"}},"
@@ -33,6 +33,12 @@ public final class PlacesTest {
         check(home!=null&&home.name.equals("home")&&home.key().equals(kept.get(0).key())&&Places.named(kept.get(0)," ")==null,"renamed: same place, blank refused");
         check(Places.RECENT==20,"recent keeps 20");
         check("내비로 보냄".equals(Places.result("sent"))&&Places.result("dup")==null&&"정차 중에만".equals(Places.result("moving"))&&"보내기 실패".equals(Places.result("bad")),"answers");
+        // 음성 입력 (owner 12-16): the mic only with a recognizer the app can see (Android 11+: the manifest's queries), its words into the box
+        String dest=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/src/com/i30pd/seconddisplay/Dest.java")),"UTF-8");
+        String man=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/AndroidManifest.xml")),"UTF-8");
+        String act=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/src/com/i30pd/seconddisplay/MainActivity.java")),"UTF-8");
+        check(dest.contains("if(voice(a)){")&&dest.contains("else box.addView(q);")&&dest.contains("\"ko-KR\"")&&man.contains("android.speech.action.RECOGNIZE_SPEECH")
+            &&act.contains("Dest.heard(this,res,data)")&&dest.contains("if(res!=android.app.Activity.RESULT_OK||data==null||q==null)return;"),"voice input: hidden without a recognizer, Korean, a failure quiet");
         System.out.println("PASS: PlacesTest");
     }
 }

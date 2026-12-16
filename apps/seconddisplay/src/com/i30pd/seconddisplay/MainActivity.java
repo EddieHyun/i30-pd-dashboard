@@ -986,6 +986,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req,int res,Intent data){
         if(req==REQ_BT_ON){if(res==RESULT_OK)connectCar();else toast("블루투스 켜기 거부됨");connectChanged();return;}
+        if(req==Dest.REQ_VOICE){Dest.heard(this,res,data);return;}   // 내비 목적지 음성 입력
         if(req==REQ_AUTO){autoOn();return;}   // back from a 차 켜지면 자동 실행 step (전체 화면 알림, companion, battery)
         if(req==1&&res==RESULT_OK&&data!=null&&data.getData()!=null){
             try{java.io.InputStream in=getContentResolver().openInputStream(data.getData());

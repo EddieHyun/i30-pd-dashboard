@@ -6,6 +6,7 @@ import android.text.InputType;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +36,16 @@ final class Dest {
         final Places.Place pend=pending(a);
         if(pend!=null){box.addView(s.row("## 보낼 목적지",null,true));
             box.addView(s.row(pend.name+" — "+(a.link!=null?"보내기":"연결 대기")+Sheet.OPENS,new View.OnClickListener(){public void onClick(View v){d[0].dismiss();offer(a,pend);}},false));}
-        box.addView(q);
+        if(voice(a)){   // 음성 입력 (owner 12-16): the phone's own recognizer, Korean; no recognizer, no button
+            LinearLayout row=new LinearLayout(a);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.addView(q,new LinearLayout.LayoutParams(0,-2,1));
+            ImageView mic=new ImageView(a);mic.setImageResource(android.R.drawable.ic_btn_speak_now);mic.setContentDescription(com.veloster.vehicle.PhoneText.tr("음성 입력"));
+            mic.setColorFilter(Sheet.col(Sheet.BLUE),android.graphics.PorterDuff.Mode.SRC_IN);int pad=s.px(10);mic.setPadding(pad,pad,pad,pad);
+            mic.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
+                voiceBox=q;voiceDlg=d[0];
+                try{a.startActivityForResult(voiceIntent(),REQ_VOICE);}catch(RuntimeException e){voiceBox=null;voiceDlg=null;}}});   // gone since: quietly
+            row.addView(mic,new LinearLayout.LayoutParams(s.px(48),s.px(48)));box.addView(row);}
+        else box.addView(q);
         if(!online)box.addView(s.row("ⓘ 찾기: 인터넷 필요",null,false));   // quietly: no 찾기 button, the lists still go
         final List<Places.Place> st=stars(a),rc=recent(a);
         list(a,s,box,d,"즐겨찾기",st);
@@ -51,6 +61,27 @@ final class Dest {
                 Places.Place p=Places.words(q.getText().toString());if(p==null)a.toast("검색어 입력");else confirm(a,p);}});
         if(online)s.setPositiveButton("찾기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){search(a,q.getText().toString());}});
         d[0]=s.show();
+    }
+    /** 음성 입력: MainActivity hands its result here (REQ_VOICE, above its own codes 2..16). */
+    static final int REQ_VOICE=32;
+    private static EditText voiceBox;private static Dialog voiceDlg;
+    static android.content.Intent voiceIntent(){
+        android.content.Intent i=new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"ko-KR");i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS,1);
+        return i;
+    }
+    /** A speech recognizer on this phone (the manifest's queries lets Android 11+ see it). */
+    static boolean voice(MainActivity a){try{return !a.getPackageManager().queryIntentActivities(voiceIntent(),0).isEmpty();}catch(RuntimeException e){return false;}}
+    /** The words heard go in the search box; online they are looked up at once (찾기). Canceled, nothing heard or no network
+     *  (the recognizer's own error): nothing, the box as it was. */
+    static void heard(MainActivity a,int res,android.content.Intent data){
+        EditText q=voiceBox;Dialog d=voiceDlg;voiceBox=null;voiceDlg=null;
+        if(res!=android.app.Activity.RESULT_OK||data==null||q==null)return;
+        java.util.ArrayList<String> r=data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+        String t=r==null||r.isEmpty()||r.get(0)==null?"":r.get(0).trim();if(t.isEmpty())return;
+        q.setText(t);q.setSelection(t.length());
+        if(a.online()&&d!=null&&d.isShowing()){d.dismiss();search(a,t);}
     }
     private static void list(final MainActivity a,Sheet s,LinearLayout box,final Dialog[] d,String head,List<Places.Place> l){
         if(l.isEmpty())return;
