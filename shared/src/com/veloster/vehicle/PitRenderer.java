@@ -1329,11 +1329,22 @@ public final class PitRenderer {
         String tl=UiText.t(Wx.title);text(c,tl,78,91,24,WHITE,true);
         float x=78+textWidth(tl,24,true)+16;ellipsis(c,Wx.detail,x,89,15,770-x,risk?0xffffb3ba:warn?0xffffd9a0:MUTED);
     }
-    private final Path tbtArrow=arrowPath();
-    /** An arrow pointing up, about 2 units tall, centred on the origin: built once, turned and scaled by the canvas. */
-    private static Path arrowPath(){Path a=new Path();a.moveTo(0,-1);a.lineTo(.75f,-.15f);a.lineTo(.28f,-.15f);a.lineTo(.28f,1);a.lineTo(-.28f,1);a.lineTo(-.28f,-.15f);a.lineTo(-.75f,-.15f);a.close();return a;}
-    private void arrow(Canvas c,float x,float y,float size,float deg,int color){
-        c.save();c.translate(x,y);c.rotate(deg);c.scale(size,size);paint.setStyle(Paint.Style.FILL);paint.setColor(T(color));c.drawPath(tbtArrow,paint);c.restore();}
+    private void arrow(Canvas c,float x,float y,float size,float deg,int color){turnArrow(c,paint,shape,x,y,size,deg,T(color));}
+    /** The turn as the stock icon (owner 12-16: 우회전 ↱, not a turned →): a stem up, bent to the way, a head at the end;
+     *  ahead straight up; the U-turn a hook to the left (KR, Tbt.arrow gives 180). In a box ±size around (x, y), deg
+     *  clockwise from up in any range (Tbt.arrow: 45 slight, 90 turn, 135 sharp, roundabout exits in 30° steps). The
+     *  header chip, the 300 m band, the big view and the phone's HUD. q: a scratch KeyPath (the stem, drawn kept). */
+    static void turnArrow(Canvas c,Paint p,KeyPath q,float x,float y,float size,float deg,int color){
+        float d=((deg%360)+540)%360-180,k=size,ex,ey;   // the stem in pixels (a stroke under a scaled canvas is not the same on every renderer)
+        p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.28f*k);p.setStrokeJoin(Paint.Join.ROUND);q.reset();
+        if(Math.abs(d)>=170){q.moveTo(x+.4f*k,y+k);q.lineTo(x+.4f*k,y-.3f*k);q.quadTo(x+.4f*k,y-.8f*k,x,y-.8f*k);q.quadTo(x-.4f*k,y-.8f*k,x-.4f*k,y-.3f*k);q.lineTo(x-.4f*k,y);ex=-.4f;ey=0;d=180;}
+        else if(Math.abs(d)<10){q.moveTo(x,y+k);q.lineTo(x,y-.4f*k);ex=0;ey=-.4f;d=0;}
+        else{double a=Math.toRadians(d);float sn=(float)Math.sin(a),cs=(float)Math.cos(a),sx=(cs<0?-.6f:-.45f)*sn,jy=cs>=0?-.1f-.25f*cs:-.1f+.65f*cs;   // the stem on the other side so the head stays in the box; a sharp turn bends high and comes back down
+            float arm=cs<0?.75f:.5f;ex=sx+arm*sn;ey=jy-arm*cs;q.moveTo(x+sx*k,y+k);q.lineTo(x+sx*k,y+jy*k);q.lineTo(x+ex*k,y+ey*k);}
+        c.drawPath(q.kept(),p);p.setStrokeJoin(Paint.Join.MITER);
+        c.save();c.translate(x+ex*k,y+ey*k);c.rotate(d);c.scale(k,k);p.setStyle(Paint.Style.FILL);c.drawPath(TURN_HEAD,p);c.restore();}
+    private static final Path TURN_HEAD=new Path();
+    static{TURN_HEAD.moveTo(0,-.6f);TURN_HEAD.lineTo(.46f,.04f);TURN_HEAD.lineTo(-.46f,.04f);TURN_HEAD.close();}
     /** 설정 → 내비 → 길안내 띠 (default on): off, no band and no big view. */
     public static volatile boolean tbtBand=true;
     /** NaviHud's 안내 카드 is on screen (설정 → 내비 → 안내 카드, bottom right on every page since 12-11). */

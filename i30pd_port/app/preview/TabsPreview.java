@@ -155,6 +155,12 @@ public final class TabsPreview {
               Tbt.set(Tbt.parse(d.replace("= TURN","= DIRECTION STRAIGHT").replace("350.0 METER","70.0 METER")),now);save(out,"bus_36_dist_look"+lk,pt,model,now,false,false);
               PitRenderer.headerLogo=true;rec.clock12=true;save(out,"bus_race_narrow_look"+lk,rec,model,now,false,false);PitRenderer.headerLogo=false;rec.clock12=false;}
           NaviLanes.busLook=0;}
+         {   // 12-16 회전 아이콘 (owner: 우회전 ↱, not →): each turn at 120 m, the header chip and the 300 m band
+          PitRenderer.naviLanes=null;PitRenderer.naviLimit=0;
+          String[][] tv={{"right","TURN","90.0"},{"left","TURN","270.0"},{"slight_right","TURN","45.0"},{"slight_left","TURN","315.0"},
+              {"sharp_right","TURN","135.0"},{"sharp_left","TURN","225.0"},{"uturn","U TURN","0.0"},{"ahead","TURN","0.0"}};
+          for(String[] v:tv){Tbt.set(Tbt.parse(d.replace("= TURN","= "+v[1]).replace("= 90.0","= "+v[2]).replace("350.0 METER","120.0 METER")),now);
+              save(out,"turn_race_"+v[0],rec,model,now,false,false);}}
          Tbt.set(Tbt.NONE,now);SpeedCam.set(SpeedCam.NONE,0);PitRenderer.naviLanes=null;PitRenderer.naviLimit=0;}
         {   // 설정 → 언어 · 단위 → 상단 바 로고: the "i30 PD" logo at the left end, the clock before the list button; 24- and 12-hour, with and without the turn chip
          String d=String.join(String.valueOf((char)10),"Navigation Cluster:","  TBT Info:","    Display Type  = TURN","    Direction     = 270.0","    Distance      = 350.0 METER","");
