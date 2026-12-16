@@ -490,29 +490,26 @@ public final class OsdArt {
     // ---- the guidance card (guide): road ahead, turn, lanes, limit / camera, from the cluster and ADAS data ----
 
     /** A lane arrow from (cx, bottom) up, bending to angle (degrees, positive right; +-180 U-turn). */
-    static void laneArrow(Canvas c, Paint p, float cx, float bottom, float size, float angle, int color) {
-        if (Float.isNaN(angle)) return;   // no image / a number not in the engine's tables (NaviLanes.angle)
-        float sw = Math.max(2, size * 0.14f), stem = size * 0.55f, top = bottom - stem;
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(sw);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        p.setColor(color);
+    /** A lane's way added to q as one outline (PitRenderer.arrowOutline); false for none (no image / a number not in the
+     *  engine's tables, NaviLanes.angle). */
+    static boolean laneArrow(Path q, float cx, float bottom, float size, float angle) {
+        if (Float.isNaN(angle)) return false;
+        float sw = Math.max(2, size * 0.14f), stem = size * 0.55f, top = bottom - stem, hs = size * 1.3f;
+        float[] v = new float[PitRenderer.ARROW_PTS];
+        int n = 0;
+        v[n++] = cx; v[n++] = bottom; v[n++] = cx; v[n++] = top;
         if (Math.abs(angle) >= 180) {   // U-turn: up, over and down on the side it turns to
             float side = angle < 0 ? -1 : 1, r = size * 0.22f;
-            Path u = new Path();
-            u.moveTo(cx, bottom);
-            u.lineTo(cx, top);
-            u.quadTo(cx, top - r * 1.4f, cx + side * r, top - r * 1.4f);
-            u.quadTo(cx + side * 2 * r, top - r * 1.4f, cx + side * 2 * r, top);
-            c.drawPath(u, p);
-            head(c, p, cx + side * 2 * r, top + size * 0.1f, 180, size * 1.3f, color);
-            return;
+            n = PitRenderer.quad(v, n, cx, top, cx, top - r * 1.4f, cx + side * r, top - r * 1.4f);
+            n = PitRenderer.quad(v, n, cx + side * r, top - r * 1.4f, cx + side * 2 * r, top - r * 1.4f, cx + side * 2 * r, top);
+            headed(q, v, n, sw, cx + side * 2 * r, top + size * 0.1f, 180, hs);
+            return true;
         }
         double a = Math.toRadians(angle);
-        float len = size * 0.42f, ex = cx + (float) (Math.sin(a) * len), ey = top - (float) (Math.cos(a) * len);
-        c.drawLine(cx, bottom, cx, top, p);
-        c.drawLine(cx, top, ex, ey, p);
-        head(c, p, ex, ey, angle, size * 1.3f, color);
+        float len = size * 0.42f;
+        v[n++] = 0; v[n++] = 0;   // the arm's end: headed puts it under the head
+        headed(q, v, n, sw, cx + (float) (Math.sin(a) * len), top - (float) (Math.cos(a) * len), angle, hs);
+        return true;
     }
 
     /** The road ahead drawn into a box (l, t, w, h) of a card: the car at the bottom heading up. */
@@ -553,8 +550,11 @@ public final class OsdArt {
             float tx = cx + sh.x[ti] * k, ty = cy - sh.y[ti] * k;
             double dir = sh.h[ti] + Math.toRadians(ra.turnAngle);
             float ex = tx + (float) Math.sin(dir) * 16, ey = ty - (float) Math.cos(dir) * 16;
-            c.drawLine(tx, ty, ex, ey, p);
-            head(c, p, ex, ey, (float) Math.toDegrees(dir), 36, lit);
+            Path q = new Path();
+            headed(q, new float[] {tx, ty, 0, 0}, 4, 3, ex, ey, (float) Math.toDegrees(dir), 36);
+            p.setStyle(Paint.Style.FILL);
+            c.drawPath(q, p);
+            p.setStyle(Paint.Style.STROKE);
         }
         if (camera && ra.cameraDistM >= 0 && now - ra.cameraAt < 15_000 && ra.cameraDistM <= view) {   // i30 PD: only where the card shows the camera
             int ci = sh.at(ra.cameraDistM);
@@ -652,10 +652,15 @@ public final class OsdArt {
                 if (i > 0) { p.setStyle(Paint.Style.FILL); p.setColor(line); for (float yy = rowTop + 2; yy < rowBottom - 2; yy += 7) c.drawRect(lx - 1, yy, lx + 1, yy + 4, p); }
                 if (lanes.has(lanes.bus, i)) PitRenderer.busLane(c, p, lx + 2, rowTop + 2, lx + lw - 2, rowBottom, lanes.icons[i][0] >= 0 ? Math.min(lw - 4, 26) * 1.2f + 6 : 0);   // 버스 전용차로
                 boolean take = lanes.take(i);
-                for (int k = 0; k < 3; k++) {
-                    int ic = lanes.icons[i][k];
-                    if (ic < 0) continue;
-                    laneArrow(c, p, lx + lw / 2, rowBottom - 4, Math.min(lw - 4, 26), NaviLanes.angle(ic), lanes.poss[i][k] == 2 ? NaviLanes.REC_BLUE : take && lanes.poss[i][k] >= 2 ? s.ink : dim);   // 추천 차로 blue, the rest the skin's ink (its lit may be a blue)
+                for (int pass = 0; pass < 3; pass++) {   // one path per colour, filled once (PitRenderer.arrowOutline): dim, the skin's ink (its lit may be a blue), 추천 차로 blue
+                    Path q = new Path();
+                    boolean any = false;
+                    for (int k = 0; k < 3; k++) {
+                        int ic = lanes.icons[i][k];
+                        if (ic < 0 || (lanes.poss[i][k] == 2 ? 2 : take && lanes.poss[i][k] >= 2 ? 1 : 0) != pass) continue;
+                        any |= laneArrow(q, lx + lw / 2, rowBottom - 4, Math.min(lw - 4, 26), NaviLanes.angle(ic));
+                    }
+                    if (any) { p.setStyle(Paint.Style.FILL); p.setColor(pass == 0 ? dim : pass == 1 ? s.ink : NaviLanes.REC_BLUE); c.drawPath(q, p); }
                 }
             }
         }
@@ -787,13 +792,12 @@ public final class OsdArt {
         switch (t.kind) {
             case NaviTurn.UTURN: {
                 float r = size * 0.17f, cx = x + size * 0.47f, top = y + size * 0.34f;
-                stroke(c, p, color);
-                Path u = new Path();
-                u.moveTo(cx + r, bottom); u.lineTo(cx + r, top);
-                u.arcTo(new RectF(cx - r, top - r, cx + r, top + r), 0, -180);
-                u.lineTo(cx - r, y + size * 0.62f);
-                c.drawPath(u, p);
-                head(c, p, cx - r, y + size * 0.62f, 180, size, color);
+                float[] v = new float[PitRenderer.ARROW_PTS];
+                int n = 0;
+                v[n++] = cx + r; v[n++] = bottom;
+                for (int i = 0; i <= 8; i++) { double a = Math.PI * i / 8; v[n++] = cx + r * (float) Math.cos(a); v[n++] = top - r * (float) Math.sin(a); }
+                v[n++] = 0; v[n++] = 0;
+                arrow(c, p, v, n, sw, cx - r, y + size * 0.62f, 180, size, color);
                 break;
             }
             case NaviTurn.ROUNDABOUT: {
@@ -809,8 +813,7 @@ public final class OsdArt {
                 double a = Math.toRadians(back ? -155 : t.angle);
                 float sx = jx + (float) Math.sin(a) * r, sy = cy - (float) Math.cos(a) * r;
                 float ex = jx + (float) Math.sin(a) * size * 0.40f, ey = cy - (float) Math.cos(a) * size * 0.40f;
-                c.drawLine(sx, sy, ex, ey, p);
-                head(c, p, ex, ey, back ? -155 : t.angle, size, color);
+                arrow(c, p, new float[] {sx, sy, 0, 0}, 4, sw, ex, ey, back ? -155 : t.angle, size, color);
                 break;
             }
             case NaviTurn.ARRIVE: {
@@ -878,12 +881,8 @@ public final class OsdArt {
                 float len = size * 0.34f;
                 if (Math.abs(t.angle) > 100 && t.kind != NaviTurn.RAMP_IN) { jy = y + size * 0.36f; len = size * 0.32f; }   // sharp: turn higher, clear of the stem
                 float ex = jx + (float) Math.sin(a) * len, ey = jy - (float) Math.cos(a) * len;
-                Path w = new Path();
-                w.moveTo(sx, bottom);
-                w.lineTo(jx, jy + (t.kind == NaviTurn.RAMP_IN && side != 0 ? size * 0.08f : 0));
-                w.lineTo(ex, ey);
-                c.drawPath(w, p);
-                head(c, p, ex, ey, t.kind == NaviTurn.RAMP_IN ? 0 : t.angle, size, color);
+                arrow(c, p, new float[] {sx, bottom, jx, jy + (t.kind == NaviTurn.RAMP_IN && side != 0 ? size * 0.08f : 0), 0, 0}, 6, sw, ex, ey,
+                        t.kind == NaviTurn.RAMP_IN ? 0 : t.angle, size, color);
             }
         }
         p.setStyle(Paint.Style.FILL);
@@ -894,20 +893,25 @@ public final class OsdArt {
 
     private static void fill(Canvas c, Paint p, int color) { p.setStyle(Paint.Style.FILL); p.setColor(color); }
 
-    /** A filled arrowhead with its tip beyond (x, y) along the angle. */
-    private static void head(Canvas c, Paint p, float x, float y, float angle, float size, int color) {
+    /** The polyline v (n floats, its last point a placeholder) to an arrowhead at (x, y) along the angle (tip 0.55 of the
+     *  head beyond it, base 0.45 behind), added to q as one outline (PitRenderer.arrowOutline): no stroke under the head,
+     *  no second fill over the bend. */
+    private static void headed(Path q, float[] v, int n, float w, float x, float y, float angle, float size) {
         double a = Math.toRadians(angle);
         float dx = (float) Math.sin(a), dy = -(float) Math.cos(a), len = size * 0.24f, half = size * 0.17f;
-        float tx = x + dx * len * 0.55f, ty = y + dy * len * 0.55f, bx = x - dx * len * 0.45f, by = y - dy * len * 0.45f;
-        Path h = new Path();
-        h.moveTo(tx, ty);
-        h.lineTo(bx - dy * half, by + dx * half);
-        h.lineTo(bx + dy * half, by - dx * half);
-        h.close();
+        float[] u = v.length >= PitRenderer.ARROW_PTS ? v : java.util.Arrays.copyOf(v, PitRenderer.ARROW_PTS);
+        u[n - 2] = x - dx * len * 0.45f; u[n - 1] = y - dy * len * 0.45f;
+        PitRenderer.arrowOutline(q, u, n / 2, w, len, half);
+    }
+
+    /** headed, filled once in the colour. */
+    private static void arrow(Canvas c, Paint p, float[] v, int n, float w, float x, float y, float angle, float size, int color) {
+        Path q = new Path();
+        headed(q, v, n, w, x, y, angle, size);
         Paint.Style st = p.getStyle();
         p.setStyle(Paint.Style.FILL);
         p.setColor(color);
-        c.drawPath(h, p);
+        c.drawPath(q, p);
         p.setStyle(st);
     }
 
