@@ -59,7 +59,8 @@ public final class Tbt {
      *  (one per 45 degrees, counterclockwise; 192-203 the clockwise twins), 112-114 destination ahead/right/left,
      *  172-174 fork / keep right / keep left, 176 ferry. From our car's logs (2026-11-27, the navi engine's own
      *  [PE02] lines and the dumps): 84 a right-hand exit / ramp (closer in it became UNDERPASS LEFT with Direction 90,
-     *  the road to the right beside the underpass), 91 a left-hand one (SCC NextTurnType 3 = a left maneuver); their exact
+     *  the road to the right beside the underpass; 12-17 again, the underpass lane off the route, the right pocket lit),
+     *  91 a left-hand one (SCC NextTurnType 3 = a left maneuver); their exact
      *  names are in the navi engine on the map SD (libExSLNavi), not in the firmware images. Others in 83-91: unknown.
      *  {label, arrow degrees clockwise from up}; null when unknown. */
     static Object[] icon(int c){
@@ -125,7 +126,8 @@ public final class Tbt {
         boolean right=t.contains("RIGHT"),left=t.contains("LEFT");
         if(t.startsWith("EXIT")||t.startsWith("SERVICE")||t.startsWith("PREPARE EXIT"))return right?"오른쪽 출구":left?"왼쪽 출구":"출구";
         if(t.startsWith("OVERPASS"))return right?"오른쪽 고가":"왼쪽 고가";
-        if(t.startsWith("UNDERPASS"))return right?"오른쪽 지하차도":"왼쪽 지하차도";
+        if(t.startsWith("UNDERPASS"))return right?"지하차도 옆 왼쪽":"지하차도 옆 오른쪽";   // the side road beside it, not into it (owner 12-17 car): LEFT = the underpass on the left, we keep right
+        // OVERPASS LEFT / RIGHT: not seen on the car yet; read as the bridge on that side (to check)
         if(t.startsWith("TURN")||t.startsWith("PREPARE TURN")){
             if(Float.isNaN(dir))return "회전";
             float d=((dir%360)+540)%360-180,a=Math.abs(d);   // -180..180, the bounds as turnArrow: straight under 10°, U-turn from 170°
@@ -142,7 +144,8 @@ public final class Tbt {
         if(t.contains("U TURN"))return 180;
         if(t.equals("FOLLOW STREET")||t.equals("CHANGE LANE"))return 0;
         if(!t.startsWith("TURN")&&!t.startsWith("PREPARE TURN")&&!t.contains("ROUNDABOUT")&&!t.contains("ROUNABOUT")&&!t.startsWith("DIRECTION")){
-            if(t.contains("RIGHT"))return 45;if(t.contains("LEFT"))return -45;return 0;}
+            float u=t.startsWith("UNDERPASS")?-1:1;   // the underpass's side road: away from it (see label)
+            if(t.contains("RIGHT"))return 45*u;if(t.contains("LEFT"))return -45*u;return 0;}
         return Float.isNaN(s.direction)?0:s.direction;
     }
     /** "300 m" / "1.2 km" / "". */

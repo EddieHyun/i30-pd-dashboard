@@ -1942,7 +1942,6 @@ public final class UiText {
         EN.put("오른쪽 앞 바퀴속도 센서 범위·성능 이상 (간헐)","Right front wheel speed sensor range/performance (intermittent)");
         EN.put("오른쪽 앞 바퀴속도 센서 신호 없음·무효","Right front wheel speed sensor no signal or invalid signal");
         EN.put("오른쪽 앞 바퀴속도 센서 회로 이상","Right front wheel speed sensor circuit malfunction");
-        EN.put("오른쪽 지하차도","Underpass right");
         EN.put("오른쪽 진출","Exit right");
         EN.put("오른쪽 출구","Exit right");
         EN.put("오른쪽 합류","Merge from right");
@@ -1990,7 +1989,6 @@ public final class UiText {
         EN.put("왼쪽 앞 바퀴속도 센서 범위·성능 이상 (간헐)","Left front wheel speed sensor range/performance (intermittent)");
         EN.put("왼쪽 앞 바퀴속도 센서 신호 없음·무효","Left front wheel speed sensor no signal or invalid signal");
         EN.put("왼쪽 앞 바퀴속도 센서 회로 이상","Left front wheel speed sensor circuit malfunction");
-        EN.put("왼쪽 지하차도","Underpass left");
         EN.put("왼쪽 진출","Exit left");
         EN.put("왼쪽 출구","Exit left");
         EN.put("왼쪽 합류","Merge from left");
@@ -2518,6 +2516,8 @@ public final class UiText {
         EN.put("지울 시험 기록 없음","No test records to clear");
         EN.put("지움","Cleared");
         EN.put("지웠습니다. 다시 조회합니다.","Cleared. Reading again.");
+        EN.put("지하차도 옆 오른쪽","Right of underpass");
+        EN.put("지하차도 옆 왼쪽","Left of underpass");
         EN.put("직각","Square");
         EN.put("직렬 6기통 터보","Inline-6 turbo");
         EN.put("직전 랩","Last lap");

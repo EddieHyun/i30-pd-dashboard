@@ -98,7 +98,7 @@ public final class NaviTurn {
         int code = l.equals("유턴") ? 0x48 : l.equals("회전교차로") ? 0x61 : l.equals("도착") || l.startsWith("목적지") ? 0x70
             : l.equals("직진") ? 0x41 : l.equals("갈림길") ? (Math.abs(a) < 1 ? 0x41 : right ? 0x90 : 0x91)
             : l.endsWith("출구") ? (Math.abs(a) < 1 ? 0xa3 : right ? 0xa4 : 0xa5)
-            : l.endsWith("고가") ? (right ? 0x57 : 0x52) : l.endsWith("지하차도") ? (right ? 0x5a : 0x55) : CODE_DIRECTION_TURN;
+            : l.endsWith("고가") ? (right ? 0x57 : 0x52) : l.startsWith("지하차도 옆") ? (right ? 0x54 : 0x55) : CODE_DIRECTION_TURN;   // Tbt: the side road beside an underpass (12-17)
         return new NaviTurn(code, code == CODE_DIRECTION_TURN || code == 0x61 ? a : Float.NaN, d, unit, dec, s.mark);
     }
 

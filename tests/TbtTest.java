@@ -1,4 +1,5 @@
 import com.veloster.vehicle.Tbt;
+import com.veloster.vehicle.NaviTurn;
 
 /** The stock navigation's guidance from the ClusterService dump (the layout of a real 2026-11-12 dump, made-up values). */
 public final class TbtTest {
@@ -25,6 +26,12 @@ public final class TbtTest {
         String[][] turns={{"22.5","오른쪽 방향"},{"45.0","오른쪽 방향"},{"90.0","우회전"},{"135.0","급우회전"},{"165.0","급우회전"},
             {"180.0","유턴"},{"200.0","급좌회전"},{"270.0","좌회전"},{"315.0","왼쪽 방향"},{"337.5","왼쪽 방향"},{"5.0","직진"},{"-22.5","왼쪽 방향"}};
         for(String[] t:turns){String l=Tbt.parse(dump("TURN",t[0],"300.0","12.0","30",company)).label;check(l.equals(t[1]),"TURN "+t[0]+": "+l);}
+        // UNDERPASS LEFT = the side road to the right of an underpass on the left, not into it (owner 12-17 car)
+        Tbt.State ul=Tbt.parse(dump("UNDERPASS LEFT","270.0","150.0","4.9","3",company)),ur=Tbt.parse(dump("UNDERPASS RIGHT","90.0","150.0","4.9","3",company));
+        check(ul.label.equals("지하차도 옆 오른쪽")&&Tbt.arrow(ul)==45&&Tbt.markSide(ul.mark)==-1,"underpass left: keep right beside it, "+ul.label+" "+Tbt.arrow(ul));
+        check(ur.label.equals("지하차도 옆 왼쪽")&&Tbt.arrow(ur)==-45&&Tbt.markSide(ur.mark)==1,"underpass right: keep left beside it");
+        check(NaviTurn.ofTbt(ul).code==0x54&&NaviTurn.ofTbt(ur).code==0x55,"underpass: the card's side-road codes");
+        check(Tbt.parse(dump("OVERPASS RIGHT","0.0","150.0","4.9","3",company)).label.equals("오른쪽 고가"),"overpass unchanged (not seen on the car)");
         Tbt.State exit=Tbt.parse(dump("EXIT RIGHT","0.0","1500.0","12.0","30",company));
         check(exit.label.equals("오른쪽 출구")&&Tbt.arrow(exit)==45&&Tbt.distance(exit.metres).equals("1.5 km"),"exit right");
         Tbt.State u=Tbt.parse(dump("U TURN","180.0","200.0","1.0","3",company));
