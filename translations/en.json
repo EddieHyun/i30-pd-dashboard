@@ -3123,5 +3123,6 @@
   "터널 앞 내기 · 나오면 외기": "Recirc before a tunnel · fresh air after",
   "터널": "Tunnel",
   "내기": "Recirc",
-  "외기로": "Fresh air"
+  "외기로": "Fresh air",
+  "%s 방면": "toward %s"
 }

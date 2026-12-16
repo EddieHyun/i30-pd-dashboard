@@ -40,6 +40,7 @@ public final class UiText {
         EN.put("%d일 %d시간","%d d %d h");
         EN.put("%s · 서울 요금","%s · Seoul fare");
         EN.put("%s 남음","%s left");
+        EN.put("%s 방면","toward %s");
         EN.put("%s 요금","%s fare");
         EN.put("%s 지남","%s over");
         EN.put("'내 앱' → 강제 재시작으로 재부팅","Reboot with 'My Apps' → force restart");

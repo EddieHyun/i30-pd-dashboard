@@ -12,6 +12,10 @@ public final class TbtTest {
             +"  TBT Info:\n    Display Type  = "+type+"\n    Side Street   = 0 1 2 3 \n    Direction     = "+dir+"\n    Distance      = "+dist+" METER\n    BarGraph Level= 0\n\n"
             +"  OperationStatus = 1\n  LineInfo = \n  DestName = "+dest+"\n  TurnList = \n  SLIF Navi Info:\n    Speed limit = 0\n";
     }
+    /** The same with a CrossName line (방면) after TurnList. */
+    static String dump(String type,String dir,String dist,String sub,String min,String dest,String cross){
+        return dump(type,dir,dist,sub,min,dest).replace("  TurnList = \n","  TurnList = \n  CrossName = "+cross+"\n");
+    }
     public static void main(String[] a){
         String company="0xf4 0x00 0x8c 0xd6 0xac 0xc0 ";   // "회사" in UTF-16LE after the marker
         Tbt.State none=Tbt.parse(dump("NO ROUTE GUIDANCE(COMPASS)","262.5","0.0","0.0","0",""));
@@ -32,6 +36,18 @@ public final class TbtTest {
         check(ur.label.equals("지하차도 옆 왼쪽")&&Tbt.arrow(ur)==-45&&Tbt.markSide(ur.mark)==1,"underpass right: keep left beside it");
         check(NaviTurn.ofTbt(ul).code==0x54&&NaviTurn.ofTbt(ur).code==0x55,"underpass: the card's side-road codes");
         check(Tbt.parse(dump("OVERPASS RIGHT","0.0","150.0","4.9","3",company)).label.equals("오른쪽 고가"),"overpass unchanged (not seen on the car)");
+        // 방면 (owner 12-17): CrossName from the 11-27 car log (one 0xf0 byte, then UTF-16LE), only with a named maneuver
+        String signs="0xf0 0xe0 0xc2 0xac 0xb9 0x49 0x00 0x43 0x00 0x2c 0x00 0x20 0x00 0xd9 0xb3 0xc4 0xd0 0x38 0xd6 0x18 0xc2 0xf5 0xac 0xd0 0xc6 0x2c 0x00 0x20 0x00 0x81 0xbd 0x24 0xc6 0xb0 0xc0 0x49 0x00 0x43 0x00 ";
+        String road="0xf0 0xd9 0xb3 0x80 0xbd 0x00 0xb3 0x5c 0xb8 ";
+        Tbt.State ulx=Tbt.parse(dump("UNDERPASS LEFT","90.0","300.0","4.9","3",company,signs));
+        com.veloster.i18n.UiText.configure("ko","ko");
+        check(ulx.toward.equals("신리IC, 동탄호수공원")&&!ulx.road&&Tbt.towardText(ulx).equals("신리IC, 동탄호수공원 방면"),"방면: the first two signs, "+ulx.toward);
+        com.veloster.i18n.UiText.configure("en","en");check(Tbt.towardText(ulx).equals("toward 신리IC, 동탄호수공원"),"English: "+Tbt.towardText(ulx));com.veloster.i18n.UiText.configure("auto","en");
+        Tbt.State ux=Tbt.parse(dump("U TURN","180.0","300.0","1.0","3",company,road));
+        check(ux.road&&Tbt.towardText(ux).equals("동부대로"),"a road's name as it is: "+Tbt.towardText(ux));
+        check(Tbt.parse(dump("Unknown display type(0x48)","0.0","400.0","1.0","3",company,road)).toward.isEmpty(),"no 방면 at a projection icon (still the last maneuver's on the car)");
+        check(left.toward.isEmpty(),"none without CrossName");
+        check(Tbt.parse(dump("DIRECTION TO DESTINATION","270.0","0.0","15.5","39","0xf4 0x00 0x8c 0xd6 0xac 0xc0 0x00 0x00 ")).dest.equals("회사"),"DestName with the 0xf4 0x00 marker still reads");
         Tbt.State exit=Tbt.parse(dump("EXIT RIGHT","0.0","1500.0","12.0","30",company));
         check(exit.label.equals("오른쪽 출구")&&Tbt.arrow(exit)==45&&Tbt.distance(exit.metres).equals("1.5 km"),"exit right");
         Tbt.State u=Tbt.parse(dump("U TURN","180.0","200.0","1.0","3",company));

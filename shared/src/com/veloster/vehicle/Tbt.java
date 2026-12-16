@@ -18,12 +18,19 @@ public final class Tbt {
     /** One reading. active = a route is being guided; maneuver = a turn or exit is announced (show the band). */
     public static final class State{
         public final boolean active,maneuver;public final String type,label;public final float direction,metres,destKm;public final int minutes;public final String dest;
+        /** 방면 (owner 12-17): the stock CrossName of a named maneuver, at most two names ("신리IC, 동탄호수공원"), "" none;
+         *  road = it is the road turned onto ("동부대로"), shown as it is, else with 방면 (towardText). */
+        public final String toward;public final boolean road;
         /** The guidance's mark (mark(type)): 0 = a turn arrow. */
         public final int mark;
-        State(boolean active,boolean maneuver,String type,String label,float direction,float metres,float destKm,int minutes,String dest){
-            this.active=active;this.maneuver=maneuver;this.type=type;this.label=label;this.direction=direction;this.metres=metres;this.destKm=destKm;this.minutes=minutes;this.dest=dest;this.mark=mark(type);}
+        State(boolean active,boolean maneuver,String type,String label,float direction,float metres,float destKm,int minutes,String dest,String cross){
+            this.active=active;this.maneuver=maneuver;this.type=type;this.label=label;this.direction=direction;this.metres=metres;this.destKm=destKm;this.minutes=minutes;this.dest=dest;this.mark=mark(type);
+            String[] n=cross.trim().split("\s*,\s*");String t=n.length>1?n[0]+", "+n[1]:n[0];
+            this.toward=t;this.road=n.length==1&&ROAD.matcher(t).matches();}
     }
-    public static final State NONE=new State(false,false,"","",Float.NaN,Float.NaN,Float.NaN,-1,"");
+    /** A road's name, not a place: 동부대로, 동탄산단9길, 치동지하차도, ○○교, ○○터널. */
+    static final java.util.regex.Pattern ROAD=java.util.regex.Pattern.compile(".*(로|길|차도|교|터널)");
+    public static final State NONE=new State(false,false,"","",Float.NaN,Float.NaN,Float.NaN,-1,"","");
     private static volatile State current=NONE;private static volatile long at;
     /** The last reading, NONE when older than STALE_MS (the reader stopped or the service went away). */
     public static State current(long now){return now-at>STALE_MS?NONE:current;}
@@ -46,7 +53,10 @@ public final class Tbt {
         boolean active=kr||!(type.startsWith("NO ROUTE")||type.equals("NO INFO")||type.equals("NO SYMBOL")||type.startsWith("Unknown")||type.equals("OFF MAP")||type.equals("OFF ROAD"));
         String label=kr?iconLabel(icon):label(type,dir);
         boolean maneuver=active&&label.length()>0&&!type.startsWith("DIRECTION")&&!type.startsWith("CALC")&&!type.startsWith("RECALC");
-        return new State(active,maneuver,type,label,dir,dist,dkm,min,utf16(field(nav,"DestName")));
+        // CrossName (car 2026-11-27): the next maneuver's signpost ("신리IC, 동탄호수공원, 북오산IC, 세교신도시" at UNDERPASS LEFT,
+        // "오산IC, 오산") or the road turned onto ("동부대로" at U TURN, "동탄산단9길" at TURN). Kept after arrival and still the
+        // last maneuver's at a projection icon 400 m off (0x48 before the U-turn), so only with a named maneuver.
+        return new State(active,maneuver,type,label,dir,dist,dkm,min,utf16(field(nav,"DestName")),maneuver&&icon<0?utf16(field(nav,"CrossName")):"");
     }
     /** The number in "Unknown display type(0x5b)", or -1. */
     static int iconCode(String t){
@@ -177,9 +187,12 @@ public final class Tbt {
         try{return i==0?Float.NaN:Float.parseFloat(v.substring(0,i));}catch(NumberFormatException e){return Float.NaN;}
     }
     /** "0xf4 0x00 0xb0 0xc6 ..." → the UTF-16LE text after the 0xf4 0x00 marker. */
+    /** "신리IC, 동탄호수공원 방면" / "동부대로" (State.toward as shown), "" none. */
+    public static String towardText(State s){return s.toward.isEmpty()?"":s.road?s.toward:com.veloster.i18n.UiText.t("%s 방면").replace("%s",s.toward);}
     static String utf16(String hex){
         if(hex==null)return "";String[] p=hex.trim().split("\\s+");
-        int start=p.length>=2&&p[0].equalsIgnoreCase("0xf4")&&p[1].equalsIgnoreCase("0x00")?2:0;
+        // a header byte (0xf?) first: DestName "0xf4 0x00" then UTF-16LE, CrossName one "0xf0" (an odd count of bytes)
+        int start=p.length>=2&&p[0].length()==4&&p[0].toLowerCase(Locale.US).startsWith("0xf")?p.length%2==1?1:p[1].equalsIgnoreCase("0x00")?2:0:0;
         StringBuilder b=new StringBuilder();
         for(int i=start;i+1<p.length;i+=2){try{int lo=Integer.decode(p[i]),hi=Integer.decode(p[i+1]);int c=hi<<8|lo;if(c==0)break;b.append((char)c);}catch(NumberFormatException e){break;}}
         return b.toString();

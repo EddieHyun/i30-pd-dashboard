@@ -1276,7 +1276,7 @@ public final class PitRenderer {
      *  (NaviHud sets naviLanes / naviLimit). Returns the chip's key text, or null for no chip; sets the chip fields and its
      *  width (chipW): a part that does not fit what the tabs leave goes, lanes first, then the plain limit sign. */
     private String chipText(Tbt.State s){
-        chipCam=0;chipWx=0;chipTurn=null;chipCamT=null;chipLanes=null;chipLaneD=null;chipLimit=0;chipW=0;chipTun=null;
+        chipCam=0;chipWx=0;chipTurn=null;chipCamT=null;chipLanes=null;chipLaneD=null;chipLimit=0;chipSign=false;chipW=0;chipTun=null;
         {int tun=TunnelAlert.shared().shown(frameTime);   // 터널 내기 알림 (item 291): a few seconds, then the guidance again
          if(tun!=TunnelAlert.NONE){chipTun=UiText.t(tun==TunnelAlert.ENTER?"터널 · 내기 전환":"외기 복귀");
              float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);chipW=Math.min(room,CHIP_PAD+40+textWidth(chipTun,20,true)+10);return "tun|"+chipTun;}}
@@ -1290,6 +1290,12 @@ public final class PitRenderer {
             // None when Tbt has none or is stale (Tbt.current: NONE after 6 s).
             if(chipTurn==null&&chipLanes!=null&&s.active&&!Float.isNaN(s.metres)&&s.metres>0)chipLaneD=chipDist(s.metres);
             if(chipCam==0&&(chipTurn!=null||chipLanes!=null))chipLimit=naviLimit;   // the road's limit beside guidance only (a camera brings its own)
+            // owner 12-17: the lanes jumped sideways each time the 50 came and went (the chip's right end is fixed, it grew to the
+            // left). With the patch in (a limit or lanes seen once), the sign's place at the right end stays while guided, empty
+            // without a limit; the camera's sign takes it too and its distance goes to the chip's left end, so nothing right of
+            // the lanes changes width and they stay put.
+            if(naviLimit>0||naviLanes!=null)patchSeen=true;
+            chipSign=chipCam>0||chipLimit>0||patchSeen&&(chipTurn!=null||chipLanes!=null);
             if(chipTurn!=null||chipCam>0||chipLanes!=null){
                 float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);
                 // short of room: the lanes' distance smaller, narrower lanes, no distance, no lanes, then no plain limit sign
@@ -1297,7 +1303,7 @@ public final class PitRenderer {
                 if(chipNeed()>room)chipLaneW=LANE_MIN;
                 if(chipNeed()>room)chipLaneD=null;
                 if(chipNeed()>room){chipLanes=null;chipLaneD=null;}
-                if(chipNeed()>room)chipLimit=0;
+                if(chipNeed()>room){chipLimit=0;chipSign=chipCam>0;}
                 chipW=Math.min(room,chipNeed());
                 return (chipTurn==null?"-":chipTurn)+"|"+(chipCamT==null?"":chipCamT)+"|"+chipLimit+"|"+(chipLanes==null?0:System.identityHashCode(chipLanes))+"|"+(chipLaneD==null?"":chipLaneD+chipLaneDs);}}
         // 날씨 (Wx, 12-10): what is left of the chip's place, a narrow chip; with 상단 바 날씨 off, only a 결빙 warning
@@ -1313,18 +1319,24 @@ public final class PitRenderer {
     public boolean wxHit(float x,float y){return chipWx>0&&HeaderTabs.onChip(x,y);}
     /** 상단 바 안내's parts (chipText). */
     private String chipTurn,chipCamT,chipLaneD;private NaviLanes chipLanes;private int chipLimit;private float chipW,chipLaneW=LANE_W,chipLaneDs=LANE_D;
+    /** The sign's place at the chip's right end is kept (chipText); patchSeen: the navigation patch has sent a limit or lanes. */
+    private boolean chipSign,patchSeen;
     /** "70 m" / "350 m" / "1.2 km": 10 m within NEAR_M, then 50 m (the header bitmap is repainted on a change, not every 10 m). */
     private static String chipDist(float m){return m<=NEAR_M?Tbt.distance(m):m<1000?Math.round(m/50)*50+" m":Fmt.f("%.1f km",m/1000);}
     /** Set by NaviHud from the patched navigation (patch v2): the engine's lane guidance (null: none) and the road's limit (0). */
     public static volatile NaviLanes naviLanes;public static volatile int naviLimit;
     /** The tabs keep at least TABS_MIN beside the chip (one tab and its arrows); the chip is at least CHIP_MIN. */
     static final float TABS_MIN=110,CHIP_MIN=150,LANE_W=17,LANE_MIN=12,LANE_D=16,LANE_D_MIN=13,CHIP_PAD=8;
-    private float chipTurnW(){return chipTurn==null?0:36+Math.max(textWidth(chipTurn.length()>0?chipTurn:"—",22,true),20)+8;}
-    private float chipCamW(){return chipCam>0?36+textWidth(chipCamT,20,true)+8:chipLimit>0?36:0;}
+    private float chipTurnW(){return chipTurn==null?0:36+distW(chipTurn.length()>0?chipTurn:"—",22)+8;}
+    /** The camera's part at the left end: a camera and its distance (the sign is in the right end's place). */
+    private float chipCamW(){return chipCam>0?24+distW(chipCamT,20)+8:0;}
+    private float chipSignW(){return chipSign?36:0;}
+    /** A distance's room: at least its digits as 0s ("000 m", "0.0 km"), so 350 m -> 340 m does not move the tabs a pixel. */
+    private float distW(String d,float sz){return Math.max(textWidth(d,sz,true),textWidth(d.endsWith("km")?d.length()>6?"00.0 km":"0.0 km":"000 m",sz,true));}
     /** The chip's width for its parts now, with the gaps between them. */
-    private float chipLanesW(){return chipLanes==null?0:chipLanes.count*chipLaneW+6+(chipLaneD==null?0:textWidth(chipLaneD,chipLaneDs,true)+6);}
-    private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanesW();int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0);
-        return 4+CHIP_PAD+w+ln+c+Math.max(0,n-1)*6;}
+    private float chipLanesW(){return chipLanes==null?0:chipLanes.count*chipLaneW+6+(chipLaneD==null?0:distW(chipLaneD,chipLaneDs)+6);}
+    private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanesW(),sg=chipSignW();int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0)+(sg>0?1:0);
+        return 4+CHIP_PAD+w+ln+c+sg+Math.max(0,n-1)*6;}
     /** 터널 내기 알림's text in the chip (null: none). */
     private String chipTun;private final RectF tunArc=new RectF();
     private void drawChip(Canvas h,String dist){
@@ -1349,10 +1361,12 @@ public final class PitRenderer {
         // a plain rectangle (owner 12-14): the tabs' cut corners put an edge lane, its pocket line or the sign outside; the weather chip keeps the tab shape
         paint.setStyle(Paint.Style.FILL);paint.setColor(T(hot?0xff3a0c14:0xff0d2a38));h.drawRect(l,t,r,b,paint);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(T(hot?RED:BLUE));h.drawRect(l+.5f,t+.5f,r-.5f,b-.5f,paint);paint.setStyle(Paint.Style.FILL);
-        float tw=chipTurnW(),cw=chipCamW(),lw=chipLanesW(),need=tw+lw+cw,gaps=(tw>0?1:0)+(cw>0?1:0)+(lw>0?1:0)-1,
-            k=Math.min(1,(r-l-CHIP_PAD-Math.max(0,gaps)*6-lw-(chipCam>0||chipLimit>0?36:0)-(tw>0?36:0))/Math.max(1,need-lw-(chipCam>0||chipLimit>0?36:0)-(tw>0?36:0)));   // the texts shrink when the room is short
+        float tw=chipTurnW(),cw=chipCamW(),lw=chipLanesW(),sw=chipSignW(),gaps=(tw>0?1:0)+(cw>0?1:0)+(lw>0?1:0)+(sw>0?1:0)-1,
+            fixed=lw+sw+(cw>0?32:0)+(tw>0?44:0),
+            k=Math.min(1,(r-l-CHIP_PAD-Math.max(0,gaps)*6-fixed)/Math.max(1,tw+cw-(cw>0?32:0)-(tw>0?44:0)));   // the texts shrink when the room is short
         float x=l+CHIP_PAD/2,cy=(t+b)/2;
-        if(tw>0){mark(h,x+18,cy,13,chipMark,chipDeg,WHITE);String d=chipTurn.length()>0?chipTurn:"—";text(h,d,x+36,b-11,22*k,WHITE,true);x+=36+textWidth(d,22*k,true)+8+6;}
+        if(cw>0){camera(h,x+11,cy,hot?RED:WHITE,hot?0xff3a0c14:0xff0d2a38);text(h,chipCamT,x+24,b-12,20*k,hot?RED:WHITE,true);x+=24+distW(chipCamT,20*k)+8+6;}
+        if(tw>0){mark(h,x+18,cy,13,chipMark,chipDeg,WHITE);String d=chipTurn.length()>0?chipTurn:"—";text(h,d,x+36,b-11,22*k,WHITE,true);x+=36+distW(d,22*k)+8+6;}
         if(lw>0){   // the lanes as the stock navigation's row: the lanes to take lit, the rest dim, dashed lines between
             int lit=WHITE,dim=(WHITE&0x00ffffff)|0x50000000;float bottom=b-6,lwi=chipLaneW,sc=lwi/LANE_W;
             for(int i=0;i<chipLanes.count;i++){float lx=x+3+i*lwi;
@@ -1370,8 +1384,12 @@ public final class PitRenderer {
             if(rp>0){stroke(h,x1,t+7,x1,yb,0xc0ffffff,1.5f);stroke(h,x1-rp*lwi,yb,x1,yb,0xc0ffffff,1.5f);}
             if(chipLaneD!=null)text(h,chipLaneD,x+10+chipLanes.count*lwi,cy+chipLaneDs*.36f,chipLaneDs,WHITE,true);   // the lanes' distance (owner 12-14)
             x+=lw+6;}
-        if(chipCam>0){camSign(h,x+18,cy,15,chipCam/2);text(h,chipCamT,x+36,b-12,20*k,hot?RED:WHITE,true);}
-        else if(chipLimit>0)camSign(h,x+18,cy,15,chipLimit);
+        if(chipCam>0||chipLimit>0)camSign(h,x+18,cy,15,chipCam>0?chipCam/2:chipLimit);
+    }
+    /** A small camera (the chip's 단속 카메라 distance): a body with a lens and a bump on top. */
+    private void camera(Canvas c,float x,float y,int color,int bg){
+        paint.setStyle(Paint.Style.FILL);paint.setColor(T(color));c.drawRect(x-9,y-5,x+9,y+7,paint);c.drawRect(x-4,y-8,x+3,y-5,paint);
+        paint.setColor(T(bg));c.drawCircle(x,y+1,3.6f,paint);
     }
     /** 버스 전용차로 in a lane slot (상단 바 칩, 안내 카드; owner 12-16: a bus icon): a light blue slot and a blue bus seen
      *  from the front (windscreen, lamps, wheels), in the slot's room above the arrow when the lane has one (arrowH),
@@ -1499,7 +1517,9 @@ public final class PitRenderer {
             panel(c,18,TBT_T,764,TBT_B-TBT_T,0xf0101a20,BLUE);
             mark(c,50,82,17,s.mark,deg,WHITE);
             text(c,dist,82,92,26,WHITE,true);
-            text(c,UiText.t(s.label),82+textWidth(dist,26,true)+14,90,18,BLUE,true);
+            String lb=UiText.t(s.label),to=Tbt.towardText(s);float lx=82+textWidth(dist,26,true)+14,lr=770-(left.length()>0?textWidth(left,14,false)+16:0);
+            text(c,lb,lx,90,18,BLUE,true);
+            if(to.length()>0){float tx=lx+textWidth(lb,18,true);ellipsis(c," · "+to,tx,90,18,lr-tx,WHITE);}   // 방면 (owner 12-17, Tbt.toward)
             if(left.length()>0)text(c,left,770-textWidth(left,14,false),88,14,MUTED,false);
             return;
         }
@@ -1507,6 +1527,7 @@ public final class PitRenderer {
         mark(c,220,250,110,s.mark,deg,WHITE);
         text(c,dist.length()>0?dist:"—",380,230,72,WHITE,true);
         text(c,UiText.t(s.label),384,292,34,BLUE,true);
+        {String to=Tbt.towardText(s);if(to.length()>0)ellipsis(c,to,384,326,24,370,WHITE);}   // 방면 (owner 12-17)
         if(s.dest.length()>0)text(c,UiText.t("목적지")+"  "+s.dest,384,350,18,MUTED,false);
         if(left.length()>0)text(c,UiText.t("남은 거리")+"  "+left,384,380,18,MUTED,false);
         text(c,UiText.t("누르면 닫기 · 순정 내비 안내"),36,456,12,MUTED,false);

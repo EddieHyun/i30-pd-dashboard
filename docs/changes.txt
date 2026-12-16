@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1217d] 2026-12-17
+상단바 차로 줄 고정: 제한속도·카메라가 떠도 안 밀림 | Header lanes stay put with limit or camera
+단속 카메라 거리는 칩 왼쪽 끝으로 | Camera distance at the chip's left end
+길안내 띠·크게 보기에 방면 · 도로 이름 | Direction signs and road name in the turn band
+
 [car test-1217c] 2026-12-17
 지하차도 그림: 터널 ∩ 밑으로 화살표가 꺼지는 모양 | Underpass icon: arrow sinking under the arch
 
