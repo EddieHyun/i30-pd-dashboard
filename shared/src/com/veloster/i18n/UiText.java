@@ -1916,6 +1916,7 @@ public final class UiText {
         EN.put("연속 커브 (왼쪽)","Curves ahead (left)");
         EN.put("연타 · 5번","Rapid · 5 taps");
         EN.put("연하게","Light");
+        EN.put("열 때 · 바꿀 때 연출","On open · on switch");
         EN.put("열기  ›","Open  ›");
         EN.put("열린 채 고착","Stuck open");
         EN.put("영 수 증","RECEIPT");
@@ -3091,6 +3092,7 @@ public final class UiText {
         EN.put("화면 배치 · 테마 · 플로팅 창 · %s 저장","Screens · theme · floating window · saved %s");
         EN.put("화면 옵션","Screen options");
         EN.put("화면 잠금 추적 불가 · 알림만","Lock state unknown · notification only");
+        EN.put("화면 전환 효과","Screen transition");
         EN.put("화면 켜 두기","Keep screen on");
         EN.put("화면이 켜져 있어도 바로 열기","Open at once with the screen on too");
         EN.put("화이트","White");

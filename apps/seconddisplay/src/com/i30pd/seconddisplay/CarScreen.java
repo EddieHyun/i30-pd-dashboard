@@ -14,11 +14,11 @@ import java.util.TreeMap;
  * not n, red), and the draft: the phone's changes only, over the car's values, as 소리 · 플로팅 (Draft). No Android: host-tested.
  */
 public final class CarScreen {
-    public static final String[] KEYS={"theme","mode_theme","mode_theme_eco","mode_theme_sport","mode_color","clock_12h","header_logo","header_logo_n","shift_target","redline","lyric_color","eco_coins"};
+    public static final String[] KEYS={"theme","mode_theme","mode_theme_eco","mode_theme_sport","mode_color","clock_12h","header_logo","header_logo_n","shift_target","redline","lyric_color","eco_coins","screen_fx"};
     /** 모드 색 as the car names it (owner 12-14, M4); 로고 = header_logo with header_logo_n, one row of three chips (M7). */
-    public static final String[] NAMES={"테마","주행 모드 따라가기","ECO 테마","SPORT 테마","모드 색","시계","로고","N 로고","변속 목표","레드존","음악 화면 색","에코 동전"};
+    public static final String[] NAMES={"테마","주행 모드 따라가기","ECO 테마","SPORT 테마","모드 색","시계","로고","N 로고","변속 목표","레드존","음악 화면 색","에코 동전","화면 전환 효과"};
     /** The heading over a key (null: under the one before). */
-    public static final String[] HEADS={"색",null,null,null,null,"상단 바",null,null,"변속",null,"음악 화면","에코"};
+    public static final String[] HEADS={"색",null,null,null,null,"상단 바",null,null,"변속",null,"음악 화면","에코","기타"};
     /** 로고: 끔 · i30 PD · N (the car's 화면 옵션 → 상단 바 → 로고). */
     public static final String[] LOGOS=SettingsLayout.LOGOS;
     /** The 로고 chip for header_logo / header_logo_n (null = not said: off). */
@@ -26,6 +26,8 @@ public final class CarScreen {
     public static final String[] LYRIC_COLORS={"앨범 아트","테마"};
     public static final int THEME=0,BOOL=1,RPM=2,CHOICE=3;
 
+    /** A switch that is on until the car says otherwise (화면 전환 효과, owner 12-18: on by default on the car). */
+    public static boolean defaultOn(String k){return k.equals("screen_fx");}
     public static int index(String k){for(int i=0;i<KEYS.length;i++)if(KEYS[i].equals(k))return i;return -1;}
     public static int kind(String k){return k.equals("theme")||k.startsWith("mode_theme_")?THEME:k.equals("shift_target")||k.equals("redline")?RPM:k.equals("lyric_size")||k.equals("lyric_color")?CHOICE:BOOL;}
     public static String[] choices(String k){return k.equals("lyric_size")?FloatSettings.row("float_lyric_size").names:k.equals("lyric_color")?LYRIC_COLORS:null;}
@@ -33,6 +35,7 @@ public final class CarScreen {
     public static String themeName(String id){for(int i=0;i<Theme.IDS.length&&i<SettingsLayout.THEME_NAMES.length;i++)if(Theme.IDS[i].equals(id))return SettingsLayout.THEME_NAMES[i];return id;}
     /** A value as the row shows it (null: the car has not said: 기본). */
     public static String show(String k,Object v){
+        if(v==null&&defaultOn(k))return "켬";
         if(v==null)return k.equals("mode_theme_eco")?themeName(Theme.ECO_DEFAULT):k.equals("mode_theme_sport")?themeName(Theme.SPORT_DEFAULT):"기본";   // 모드 테마's suggested pair until the car says
         switch(kind(k)){
             case THEME:return themeName(String.valueOf(v));

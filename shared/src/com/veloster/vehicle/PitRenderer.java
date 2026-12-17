@@ -296,7 +296,11 @@ public final class PitRenderer {
     }
     // 진입 연출 (from upstream af19dfe3 · 4236b2ea · f67af01f PageCeremony; every screen 12-14): once on arriving, 1.1 s (드래그 1.4).
     /** Starts screen s's entrance (VehicleDash, on arriving from another screen). 내 차 and 네온 드라이브 are views of their own: none. */
-    public void enter(int s){if(ownView(s-ClusterPicker.F1))motion.cancelEntry();else motion.enter(s);}
+    public void enter(int s){if(!screenFx||ownView(s-ClusterPicker.F1))motion.cancelEntry();else motion.enter(s);}
+    /** 화면 전환 효과 (owner 12-18, pit_vehicle_ui screen_fx, on by default): off = the new screen at once, no entrance. */
+    public static volatile boolean screenFx=true;
+    /** The last draw baked a still layer (drawStill): a one-off cost VehicleDash leaves out of its frame pace (drawCost). */
+    public boolean baked;
     public void cancelEntry(){motion.cancelEntry();}
     /** An entrance is under way (VehicleDash draws faster meanwhile). */
     public boolean entering(){return motion.entering(screen(cluster));}
@@ -337,7 +341,7 @@ public final class PitRenderer {
         draw(c,width,height,cluster,model,now,target,false,null);
     }
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
-        mediaPage=cluster && media;raceMedia=media;music=track;
+        mediaPage=cluster && media;raceMedia=media;music=track;baked=false;
         frameTime=now;thModel=model;ClusterKit.clock12=clock12;
         // the engine's tick (CarEngine) took the snapshot and judged it; its last one up to CarEngine.STALE_MS; without one (host previews, the engine stopped) the judging alone
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
@@ -400,7 +404,7 @@ public final class PitRenderer {
             cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);
             boolean frozen=which==3&&ovEdit;   // 편집: the whole page with its veil and chips in the one bitmap, made again on each change
             layer(frozen?RaceRenderer.ALL:RaceRenderer.STILL);try{drawPage(b,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
-            stillKey=k;
+            stillKey=k;baked=true;
         }
         // below the header only (2026-12-06): chrome() drew the header first, and the whole bitmap (its background) covered it
         c.save();c.clipRect(0,52,800,480);cellRect.set(0,0,800,480);c.drawBitmap(stillBmp,null,cellRect,null);c.restore();
@@ -642,6 +646,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내";sub="회전 · 차선 · 제한속도 · 카메라";value=sel?"켬":"끔";}   // from 내비 (12-14)
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_FX){sel=screenFx;name="화면 전환 효과";sub="열 때 · 바꿀 때 연출";value=sel?"켬":"끔";}   // owner 12-18
                     else if(i==SettingsLayout.MODE_TUNNEL){sel=TunnelAlert.on;name="터널 내기 알림";sub="터널 앞 내기 · 나오면 외기";value=sel?"켬":"끔";}   // item 291
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":modeScreen?"모드 바꾸면 아래 화면으로":"꺼짐 · 아래 화면 고르면 켬";value=sel?"켬":"끔";}

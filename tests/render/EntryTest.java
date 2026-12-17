@@ -16,6 +16,10 @@ public final class EntryTest {
         draw(r,m,2000+DashMotion.ENTRY_MS,false);check(!r.entering(),"over after ENTRY_MS");
         r.enter(ClusterPicker.CAR3D);check(!r.entering(),"내 차: none (a view of its own)");
         r.cancelEntry();
+        PitRenderer.screenFx=false;r.enter(ClusterPicker.TACHO);check(!r.entering(),"화면 전환 효과 끔 (owner 12-18): no entrance, the screen at once");
+        draw(r,m,3000,false);check(!r.entering(),"and none on the next frame");PitRenderer.screenFx=true;
+        {PitRenderer q=new PitRenderer();q.setSymmetric(true);q.setPage(PitRenderer.PAGE_RACE);   // the still layer's bake: left out of drawCost
+         draw(q,m,4000,false);check(q.baked,"a new screen's first frame bakes its still layer");draw(q,m,4100,false);check(!q.baked,"the next frames do not");}
         long t=10000;
         for(int s=0;s<ClusterPicker.COUNT;s++){
             if(!ClusterPicker.has(s)||s==ClusterPicker.CAR3D||s==ClusterPicker.NEON_DRIVE)continue;
