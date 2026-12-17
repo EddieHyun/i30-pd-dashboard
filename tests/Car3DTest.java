@@ -52,6 +52,14 @@ public class Car3DTest {
                 for (int j = 0; j < i; j++) { float[] b = r.get(j); check(a[1] != b[1] ? Math.abs(a[1] - b[1]) >= 46 + 7.99f : Math.abs(a[0] - b[0]) >= Math.min(a[2], b[2]) + 7.99f, at + ": test buttons " + i + " and " + j + " apart"); }
             }
         }
+        // the phone's 재생 바 (12-17): lift px kept clear, every test button above it and still under the top buttons
+        for (int[] v : new int[][]{{1920, 984}, {1080, 1776}, {720, 1184}}) {
+            h.lift = 210; h.layout(v[0], v[1]);
+            float floor = (v[1] - h.lift) / h.s;
+            for (int i = 0; i < 8; i++) check(h.chipY(i) + h.by + 46 <= floor + 0.01f && h.chipY(i) + h.by >= 10 + h.ry + 46, v[0] + "x" + v[1] + ": lamp button " + i + " above the bar");
+            for (int i = 0; i < 6; i++) check(h.openY(i) + h.by + 46 <= floor + 0.01f && h.openY(i) + h.by >= 10 + h.ry + 46, v[0] + "x" + v[1] + ": opening button " + i + " above the bar");
+        }
+        h.lift = 0;
     }
 
     public static void main(String[] args) throws Exception {

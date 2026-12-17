@@ -15,11 +15,13 @@ public final class CarHud {
     private static final int[] NARROW_SLOT = {0, 1, 4, 5, 6, 7, 2, 3};
     /** View px per HUD px, the HUD's size, the top-right buttons' and the test buttons' offsets. */
     public float s = 1, w = 800, h = 480, rx, ry, by;
+    /** View px kept clear at the bottom (the phone's 재생 바 while a recording plays): the test buttons sit above it. 0 on the car. */
+    public float lift;
 
     public void layout(int vw, int vh) {
         if (vw <= 0 || vh <= 0) return;
         s = Math.min(vw / (vw >= vh ? 800f : 480f), vh / 480f);
-        w = vw / s; h = vh / s; rx = w - 800; ry = narrow() ? 78 : 0; by = h - 480;
+        w = vw / s; h = vh / s; rx = w - 800; ry = narrow() ? 78 : 0; by = h - 480 - lift / s;
     }
     public boolean narrow() { return w < 799.5f; }
     private int slot(int i) { return narrow() ? NARROW_SLOT[i] : i; }

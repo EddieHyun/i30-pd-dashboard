@@ -292,6 +292,7 @@ final class Board extends View {
         if(ovEdit&&ovPage()&&!listOpen&&!shooting)ovBar(c,w,h);
         else if(!listOpen&&!editing&&!shooting)replayBar.draw(c,w,h,dp,now);
         if(carOn&&carOver!=null&&a.replayFile!=null)carOver.invalidate();   // 내 차: the 재생 바 over its 3D view
+        if(car!=null)car.lift(a.replayFile!=null&&replayBar.top()>0?h-replayBar.top():0);   // its test buttons above the bar the whole replay (12-17: covered), not moving as it fades
     }
 
     // ---- ☷'s previews (owner 2026-12-10): each page drawn once, small, by the same code as on screen (the car's last values,
@@ -408,6 +409,7 @@ final class Board extends View {
     /** Any phone shape, edge to edge: Pages.cut places the page's pieces (or the whole screen) and fills between them. */
     private void dash(Canvas c,Pages.Page pg,int w,int h,long now){
         if(ovEdit&&!shooting&&pg.screen==0)h-=Math.round(OV_BAR*dp);   // 조망 편집: every card above the bar, its chips in reach
+        if(w>h&&(pg.screen==ClusterPicker.MUSIC||pg.screen==ClusterPicker.TAXI)&&replayBarOn()&&replayBar.top()>bar())h=Math.min(h,Math.round(replayBar.top()-bar()));   // 재생 중 가로 음악 · 택시: their buttons (◀◀ ▶ ▶▶, 운행 시작) above the 재생 바 the whole replay (12-17: under it)
         if(Pages.cards(pg)){cards(c,pg,w,h,now);return;}
         if(pg.screen==ClusterPicker.CAR3D){cutNow=null;   // 내 차: its own view over this (syncCar); here what shows without it
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);

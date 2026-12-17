@@ -51,6 +51,8 @@ public final class PhoneCar {
     /** The app's day / night (MainActivity.night: 설정's 낮/밤, the car's lamps, the clock), set by the board each second. */
     public volatile boolean night;
     public View view() { return view; }
+    /** The 재생 바's height, px (0 when none): the test buttons move up over it. */
+    public void lift(float px) { view.lift(px); }
     public void start() { if (running) return; running = true; view.resume(); }
     public void stop() { if (!running) return; running = false; view.pause(); view.clearTests(); }
 }

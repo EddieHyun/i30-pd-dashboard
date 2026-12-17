@@ -33,6 +33,8 @@ final class ReplayBar {
 
     /** A file played, or the demo. */
     private boolean on(){return a.replayFile!=null;}
+    /** The panel's top, px (0 until first drawn): 내 차 keeps its test buttons above it (Board). */
+    float top(){return y0;}
     float alpha(long now){
         if(!on())return 0;
         if(a.replayPaused||down!=0)return 1;

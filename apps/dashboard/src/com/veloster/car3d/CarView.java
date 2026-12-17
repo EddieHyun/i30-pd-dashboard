@@ -686,6 +686,9 @@ final class CarView extends FrameLayout implements Runnable {
         prefs.edit().putBoolean("automatic_camera", on).apply();
     }
 
+    /** px kept clear at the bottom (CarHud.lift). */
+    void lift(float px) { if (lay.lift != px) { lay.lift = px; hud.invalidate(); } }
+
     /** Test buttons are for this visit only. */
     void clearTests() { tests = 0; }
 }
