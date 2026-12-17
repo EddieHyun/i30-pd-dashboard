@@ -81,12 +81,15 @@ final class NaviMarks {
     }
     /** 고가: 화살표 밑에 흐린 다리(상판 + 교각 둘), 화살표는 그쪽으로 조금 — OVERPASS LEFT / RIGHT는 실차에서 아직 못 봄(확인 전).
      *  지하차도: UNDERPASS LEFT는 지하차도로 들어가는 게 아니라 지하차도(왼쪽) 옆 오른쪽 길로 빠지는 안내(owner 12-17 실차,
-     *  11-27 84 진출 · 12-17 차로 칸: 지하차도 차로는 경로 밖, 오른쪽 포켓이 추천). 흐린 지하차도 그림은 sg 쪽, 밝은 화살표는 반대쪽으로 비켜 올라감. */
+     *  11-27 84 진출 · 12-17 차로 칸: 지하차도 차로는 경로 밖, 오른쪽 포켓이 추천). 흐린 지하차도 그림은 sg 쪽, 밝은 화살표는 반대쪽으로 비켜 올라감.
+     *  sg 0 = 지하차도로 곧장 들어감(91, 12-17): 땅 밑으로 꺼지는 길과 아치를 밝게. */
     static void pass(Canvas c,Paint p,Path q,float[] v,float x,float y,float k,float sg,boolean over,int ink,int dim){
         float w=.26f*k,ax=x+sg*.22f*k;
         q.reset();
         if(over){float dy=y+.15f*k;rect(q,x-k,dy-.09f*k,x+k,dy+.09f*k);rect(q,x-.75f*k,dy,x-.58f*k,y+k);rect(q,x+.58f*k,dy,x+.75f*k,y+k);
             fill(c,p,q,dim);q.reset();v[0]=ax;v[1]=y+k;v[2]=ax;v[3]=y-.4f*k;PitRenderer.arrowOutline(q,v,2,w,.55f*k,.42f*k);fill(c,p,q,ink);return;}
+        if(sg==0){float r=.5f*k;   // straight in (91, 12-17): the road itself sinks under the arch, bright; the tip above the ground half see-through
+            sunk(q,x,y+.1f*k,r,y+k,false);fill(c,p,q,ink);sunk(q,x,y+.1f*k,r,y+k,true);fill(c,p,q,(ink&0x00ffffff)|(ink>>>25)<<24);return;}
         float ux=x+sg*.5f*k,ox=x-sg*.42f*k,sx=x-sg*.08f*k;
         sunk(q,ux,y+.02f*k,.34f*k,y+k,false);fill(c,p,q,dim);sunk(q,ux,y+.02f*k,.34f*k,y+k,true);fill(c,p,q,(dim&0x00ffffff)|(dim>>>25)<<24);
         q.reset();v[0]=sx;v[1]=y+k;v[2]=sx;v[3]=y+.5f*k;v[4]=ox;v[5]=y+.05f*k;v[6]=ox;v[7]=y-.38f*k;PitRenderer.arrowOutline(q,v,4,w*.9f,.5f*k,.38f*k);

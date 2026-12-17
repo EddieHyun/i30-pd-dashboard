@@ -34,7 +34,13 @@ public final class Tbt {
     private static volatile State current=NONE;private static volatile long at;
     /** The last reading, NONE when older than STALE_MS (the reader stopped or the service went away). */
     public static State current(long now){return now-at>STALE_MS?NONE:current;}
-    public static void set(State s,long now){current=s;at=now;}
+    /** Keeps the reading; true when it held the last distance over a sudden 0. A guided maneuver's 0 m right after a
+     *  reading of 100 m or more of the same type can't be arrival (1.5 s polls, 100 m = 240 km/h): keep the last distance
+     *  until a real one comes (owner 12-17, 0 m while the navi's own pop-up was up). A real arrival counts down under 100 m first. */
+    public static boolean set(State s,long now){
+        State p=current;boolean hold=s.maneuver&&s.metres==0&&p.maneuver&&p.type.equals(s.type)&&p.metres>=100&&now-at<=STALE_MS;
+        if(hold)s=new State(s.active,s.maneuver,s.type,s.label,s.direction,p.metres,s.destKm,s.minutes,s.dest,s.toward);
+        current=s;at=now;return hold;}
     static final long STALE_MS=6000;
     private Tbt(){}
 
@@ -43,8 +49,12 @@ public final class Tbt {
         String nav=section(dump,"Navigation Cluster:");if(nav==null)return NONE;
         String info=section(nav,"TBT Info:"),sub=section(nav,"TBT SubInfo:");
         String type=field(info,"Display Type");if(type==null)return NONE;
-        float dir=num(field(info,"Direction")),dist=num(field(info,"Distance")),dkm=num(field(sub,"distance"));float mf=num(field(sub,"minutes"));int min=Float.isNaN(mf)?-1:(int)mf;
-        if(!Float.isNaN(dist)&&dist<100&&dist!=Math.floor(dist))dist*=1000;   // a fraction below 100: km, like the SubInfo
+        String dt=field(info,"Distance");float dir=num(field(info,"Direction")),dist=num(dt),dkm=num(field(sub,"distance"));float mf=num(field(sub,"minutes"));int min=Float.isNaN(mf)?-1:(int)mf;
+        // From 1 km the dump says "1.4 KILO METER" (car 12-17); "1.0 KILO METER" was read as 1 m and showed 0 m at every whole km.
+        // A fraction below 100 still reads as km, like the SubInfo.
+        String st=field(sub,"distance");if(st!=null&&st.contains("NONE"))dkm/=1000;   // under 1 km to go: "900.0 DISTANCE NONE" in metres (car 12-17 17:37)
+        if(dt!=null&&dt.contains("unknown"))dist=Float.NaN;   // ARRIVED "65535.15 unknown scale(0x0f)" (11-27): no distance
+        if(!Float.isNaN(dist)&&(dt.contains("KILO")||dist<100&&dist!=Math.floor(dist)))dist*=1000;
         // Farther from a maneuver the navi sends a "projection icon" (64 and up), which the firmware's DisplayType table
         // lacks: dumpsys prints "Unknown display type(0x5b)" (seen on the car 2026-11-27 at 600 / 800 m, Distance in metres,
         // matching the SCC NextTurnDist). The icon numbers are the cluster's own (documented by the Gen5W community, see
@@ -70,8 +80,11 @@ public final class Tbt {
      *  172-174 fork / keep right / keep left, 176 ferry. From our car's logs (2026-11-27, the navi engine's own
      *  [PE02] lines and the dumps): 84 a right-hand exit / ramp (closer in it became UNDERPASS LEFT with Direction 90,
      *  the road to the right beside the underpass; 12-17 again, the underpass lane off the route, the right pocket lit),
-     *  91 a left-hand one (SCC NextTurnType 3 = a left maneuver); their exact
-     *  names are in the navi engine on the map SD (libExSLNavi), not in the firmware images. Others in 83-91: unknown.
+     *  91 straight into an underpass: the navi engine's [Turn] ico 40 (지하차도 진입, the stock list's arrow into the
+     *  tunnel; 43 is its side road) went out as cluster type 91 (12-05 log, 서천지하차도 "화성, 병점역"), as the Gen5W
+     *  table's 0x5b (NaviTurn). Read as a left-hand exit until 12-17 (owner: "직진인데 왼쪽으로 틀라고 나온다"). The 12-17
+     *  morning 91 became UNDERPASS LEFT (its side road) within 400 m: what a near entry looks like is not seen yet.
+     *  The exact names are in the navi engine on the map SD (libExSLNavi), not in the firmware images. Others in 83-90: unknown.
      *  {label, arrow degrees clockwise from up}; null when unknown. */
     static Object[] icon(int c){
         switch(c){
@@ -81,7 +94,7 @@ public final class Tbt {
             case 68:return new Object[]{"급우회전",135f};case 69:return new Object[]{"급좌회전",-135f};
             case 72:case 73:return new Object[]{"유턴",180f};
             case 81:return new Object[]{"오른쪽 출구",45f};case 82:return new Object[]{"왼쪽 출구",-45f};case 86:return new Object[]{"출구",0f};
-            case 84:return new Object[]{"오른쪽 진출",45f};case 91:return new Object[]{"왼쪽 진출",-45f};   // seen on the car, side from the logs
+            case 84:return new Object[]{"오른쪽 진출",45f};case 91:return new Object[]{"지하차도 진입",0f};   // seen on the car
             case 112:return new Object[]{"목적지",0f};case 113:return new Object[]{"목적지 오른쪽",90f};case 114:return new Object[]{"목적지 왼쪽",-90f};
             case 172:return new Object[]{"갈림길",0f};case 173:return new Object[]{"오른쪽 갈림길",30f};case 174:return new Object[]{"왼쪽 갈림길",-30f};
             case 176:return new Object[]{"페리",0f};
@@ -106,7 +119,7 @@ public final class Tbt {
         if(t==null)return 0;
         if(t.startsWith("Unknown")){int c=iconCode(t);
             if(c>=96&&c<=107)return mark(MARK_ROUND,0);if(c>=192&&c<=203)return mark(MARK_ROUND,0)+4;
-            switch(c){case 81:case 84:case 86:return mark(MARK_EXIT,1);case 82:case 91:return mark(MARK_EXIT,-1);
+            switch(c){case 81:case 84:case 86:return mark(MARK_EXIT,1);case 82:return mark(MARK_EXIT,-1);case 91:return mark(MARK_UNDER,0);
                 case 172:return mark(MARK_FORK,0);case 173:return mark(MARK_FORK,1);case 174:return mark(MARK_FORK,-1);
                 case 112:return mark(MARK_DEST,0);case 113:return mark(MARK_DEST,1);case 114:return mark(MARK_DEST,-1);
                 case 176:return mark(MARK_FERRY,0);}

@@ -63,7 +63,7 @@ public final class NaviMarksPreview {
         // 고른 안(owner 12-16): 회전교차로 B, 출구 A, 갈림길 A, 목적지 B(핀), 고가 · 지하차도 B, 페리 A
         Object[][] marks={
             {"99 회전교차로 90°",code(99),0f},{"96 회전교차로 0°",code(96),0f},{"105 회전교차로 270°",code(105),0f},{"102 회전교차로 180°",code(102),0f},
-            {"84 오른쪽 진출 (실차)",code(84),0f},{"91 왼쪽 진출 (실차)",code(91),0f},{"86 출구",code(86),0f},
+            {"84 오른쪽 진출 (실차)",code(84),0f},{"91 지하차도 진입 (실차)",code(91),0f},{"86 출구",code(86),0f},
             {"173 오른쪽 갈림길",code(173),0f},{"174 왼쪽 갈림길",code(174),0f},{"172 갈림길",code(172),0f},
             {"112 목적지",code(112),0f},{"113 목적지 오른쪽",code(113),0f},{"114 목적지 왼쪽",code(114),0f},
             {"OVERPASS RIGHT","OVERPASS RIGHT",0f},{"UNDERPASS LEFT (실차)","UNDERPASS LEFT",90f},

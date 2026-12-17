@@ -49,7 +49,7 @@ public class NaviTurnTest {
   check(Tbt.markKind(Tbt.parse(dump("Unknown display type(0x63)","0","300")).mark)==Tbt.MARK_ROUND&&!Tbt.markClockwise(Tbt.parse(dump("Unknown display type(0x63)","0","300")).mark)
       &&Tbt.markClockwise(Tbt.parse(dump("Unknown display type(0xc3)","0","300")).mark),"marks: roundabouts, clockwise twins");
   int m84=Tbt.parse(dump("Unknown display type(0x54)","0","300")).mark,m91=Tbt.parse(dump("Unknown display type(0x5b)","0","300")).mark;
-  check(Tbt.markKind(m84)==Tbt.MARK_EXIT&&Tbt.markSide(m84)==1&&Tbt.markKind(m91)==Tbt.MARK_EXIT&&Tbt.markSide(m91)==-1,"marks: 84 / 91 exits, sides (car 11-27)");
+  check(Tbt.markKind(m84)==Tbt.MARK_EXIT&&Tbt.markSide(m84)==1&&Tbt.markKind(m91)==Tbt.MARK_UNDER&&Tbt.markSide(m91)==0,"marks: 84 exit right (11-27), 91 straight into an underpass (12-05 ico 40)");
   check(Tbt.markKind(Tbt.parse(dump("Unknown display type(0xad)","0","300")).mark)==Tbt.MARK_FORK&&Tbt.markKind(Tbt.parse(dump("Unknown display type(0x71)","0","300")).mark)==Tbt.MARK_DEST
       &&Tbt.markKind(Tbt.parse(dump("Unknown display type(0xb0)","0","300")).mark)==Tbt.MARK_FERRY,"marks: fork, destination, ferry");
   check(Tbt.markKind(Tbt.parse(dump("UNDERPASS LEFT","90","300")).mark)==Tbt.MARK_UNDER&&Tbt.markSide(Tbt.parse(dump("OVERPASS RIGHT","0","300")).mark)==1

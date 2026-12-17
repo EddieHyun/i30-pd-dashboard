@@ -26,11 +26,13 @@ final class TbtReader {
         if(!SettingsLayout.NAVI_ON)return;   // 정식: 길안내 없음, the cluster dump is not read
         if(thread!=null)return;
         Thread t=new Thread("tbt"){public void run(){
-            IBinder b=null;int fails=0;boolean logged=false;
+            IBinder b=null;int fails=0;boolean logged=false,held=false;
             while(thread==this){
                 try{
                     if(b==null)b=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);
-                    if(b!=null){String text=dump(b);Tbt.set(Tbt.parse(text),SystemClock.elapsedRealtime());
+                    if(b!=null){String text=dump(b);
+                        if(Tbt.set(Tbt.parse(text),SystemClock.elapsedRealtime())&&!held){held=true;   // once: the dump behind a sudden 0 m (12-17)
+                            android.util.Log.i("VehicleDash","TBT 0 m held: "+Tbt.section(text,"Navigation Cluster:"));}
                         if(!logged){logged=true;android.util.Log.i("VehicleDash","TBT dump "+text.length()+" chars, guidance "+Tbt.parse(text).active);}}
                 }catch(Throwable e){b=null;if(fails++<3)android.util.Log.w("VehicleDash","TBT dump: "+e);}
                 SystemClock.sleep(POLL_MS);

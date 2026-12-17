@@ -2520,6 +2520,7 @@ public final class UiText {
         EN.put("지웠습니다. 다시 조회합니다.","Cleared. Reading again.");
         EN.put("지하차도 옆 오른쪽","Right of underpass");
         EN.put("지하차도 옆 왼쪽","Left of underpass");
+        EN.put("지하차도 진입","Into underpass");
         EN.put("직각","Square");
         EN.put("직렬 6기통 터보","Inline-6 turbo");
         EN.put("직전 랩","Last lap");

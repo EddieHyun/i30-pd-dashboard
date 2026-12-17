@@ -58,7 +58,10 @@ public final class TbtTest {
         check(sl.label.equals("왼쪽 방향")&&Tbt.arrow(sl)==-45,"projection icon 71: slight left");
         check(Tbt.parse(dump("Unknown display type(0x51)","0.0","900.0","2.9","1",company)).label.equals("오른쪽 출구"),"icon 81: exit right");
         Tbt.State kr=Tbt.parse(dump("Unknown display type(0x5b)","0.0","600.0","2.9","1",company));   // icon 91, seen on the car 2026-11-27
-        check(kr.active&&kr.maneuver&&kr.metres==600&&Tbt.arrow(kr)==-45&&kr.label.equals("왼쪽 진출"),"icon 91: a left-hand exit / ramp");
+        check(kr.active&&kr.maneuver&&kr.metres==600&&Tbt.arrow(kr)==0&&kr.label.equals("지하차도 진입")&&Tbt.markKind(kr.mark)==Tbt.MARK_UNDER&&Tbt.markSide(kr.mark)==0,
+            "icon 91: straight into an underpass (engine ico 40, 12-05), not a left exit (12-17)");
+        check(NaviTurn.ofTbt(kr).mark==kr.mark&&NaviTurn.ofTbt(kr).angle==0,"the card: the same straight underpass");
+        check(Float.isNaN(Tbt.parse(dump("ARRIVED","0.0","65535.15","1.0","1",company).replace("65535.15 METER","65535.15 unknown scale(0x0f)")).metres),"ARRIVED's unknown scale: no distance");
         Tbt.State r84=Tbt.parse(dump("Unknown display type(0x54)","0.0","400.0","2.9","1",company));
         check(r84.label.equals("오른쪽 진출")&&Tbt.arrow(r84)==45,"icon 84: a right-hand exit / ramp");
         Tbt.State unk=Tbt.parse(dump("Unknown display type(0x55)","0.0","400.0","2.9","1",company));
@@ -66,6 +69,23 @@ public final class TbtTest {
         check(!Tbt.parse(dump("Unknown display type(0x5b)","0.0","0.0","0.0","0","")).active,"domestic code without a distance: none");
         check(Tbt.parse(dump("TURN","270.0","300.0","12.0","",company)).minutes<0,"no minutes sent: none shown, not 0");
         check(Tbt.parse("garbage").active==false&&Tbt.parse(null)==Tbt.NONE,"unreadable text");
+        // whole km (car 12-17): "1.0 KILO METER" read as 1 m showed 0 m at 1.0 / 4.0 km
+        Tbt.State km1=Tbt.parse(dump("Unknown display type(0x54)","0.0","1.0","12.0","1",company).replace("= 1.0 METER","= 1.0 KILO METER"));
+        check(km1.metres==1000&&Tbt.distance(km1.metres).equals("1.0 km"),"1.0 KILO METER: "+km1.metres);
+        check(Tbt.parse(dump("Unknown display type(0x5b)","0.0","5.5","12.0","1",company).replace("= 5.5 METER","= 5.5 KILO METER")).metres==5500,"5.5 KILO METER");
+        check(Tbt.parse(dump("TURN","90.0","200.0","900.0","40",company).replace("900.0 METER","900.0 DISTANCE NONE")).destKm==0.9f,"under 1 km to go: metres (12-17)");
+        // a sudden 0 m from 900 m of the same exit: keep 900 until a real one comes; a countdown to 0 is arrival
+        String ex84="EXIT RIGHT";   // a named maneuver (a projection icon at 0 is no guidance at all, parse)
+        Tbt.set(Tbt.parse(dump(ex84,"0.0","900.0","1.0","1",company)),100);
+        check(Tbt.set(Tbt.parse(dump(ex84,"0.0","0.0","1.0","1",company)),1600)&&Tbt.current(1600).metres==900,"900 then 0: held at 900");
+        check(Tbt.set(Tbt.parse(dump(ex84,"0.0","0.0","1.0","1",company)),3100)&&Tbt.current(3100).metres==900,"still 0: still 900");
+        check(!Tbt.set(Tbt.parse(dump(ex84,"0.0","800.0","1.0","1",company)),4600)&&Tbt.current(4600).metres==800,"a real value again: 800");
+        Tbt.set(Tbt.parse(dump("TURN","22.5","20.0","1.0","1",company)),10000);
+        check(!Tbt.set(Tbt.parse(dump("TURN","22.5","0.0","1.0","1",company)),11500)&&Tbt.current(11500).metres==0,"20 then 0: arrival shows 0 m");
+        Tbt.set(Tbt.parse(dump("TURN","22.5","300.0","1.0","1",company)),20000);
+        check(!Tbt.set(Tbt.parse(dump("U TURN","180.0","0.0","1.0","1",company)),21500),"another maneuver's 0: not held");
+        Tbt.set(Tbt.parse(dump("TURN","22.5","300.0","1.0","1",company)),30000);
+        check(!Tbt.set(Tbt.parse(dump("TURN","22.5","0.0","1.0","1",company)),40000),"after a gap (stale): not held");
         Tbt.set(left,1000);check(Tbt.current(2000)==left&&Tbt.current(1000+7000)==Tbt.NONE,"a stale reading drops");
         // the phone's HUD line (CarOutlet.naviLine, 2026-12-11): the turn, what is left, a camera; {"navi":0} with none
         String cp="12-01 17:49:22.530 I/CoNA    ( 1058): E 17:49:22.53 [NEngRG][P][Camera][206169] [pos:1,2 ";
