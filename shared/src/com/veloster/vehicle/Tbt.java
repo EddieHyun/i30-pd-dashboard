@@ -189,6 +189,10 @@ public final class Tbt {
     /** "0xf4 0x00 0xb0 0xc6 ..." → the UTF-16LE text after the 0xf4 0x00 marker. */
     /** "신리IC, 동탄호수공원 방면" / "동부대로" (State.toward as shown), "" none. */
     public static String towardText(State s){return s.toward.isEmpty()?"":s.road?s.toward:com.veloster.i18n.UiText.t("%s 방면").replace("%s",s.toward);}
+    /** The header chip's short form: the first name only ("신리IC 방면", "동부대로"), "" none. */
+    public static String towardShort(State s){
+        if(s.toward.isEmpty())return "";int c=s.toward.indexOf(',');String n=c<0?s.toward:s.toward.substring(0,c);
+        return s.road?n:com.veloster.i18n.UiText.t("%s 방면").replace("%s",n);}
     static String utf16(String hex){
         if(hex==null)return "";String[] p=hex.trim().split("\\s+");
         // a header byte (0xf?) first: DestName "0xf4 0x00" then UTF-16LE, CrossName one "0xf0" (an odd count of bytes)
