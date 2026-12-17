@@ -520,7 +520,7 @@ public final class PitRenderer {
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
         k=k*31+width;k=k*31+hh;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
-        k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
+        k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
         if(head==null||k!=headKey){
@@ -530,7 +530,7 @@ public final class PitRenderer {
             if(headerLogo)drawLogo(h);
             drawClock(h);
             h.save();h.clipRect(header.visL(),0,header.visR(),52);   // the tabs stop short of an arrow's zone (owner 12-10: the ◀ sat on the current tab)
-            for(int i=0;i<header.count();i++)button(h,UiText.t(ClusterPicker.NAMES[header.screenAt(i)]),header.x(i),HeaderTabs.TOP,header.width(i),HeaderTabs.H,i==curTab,BLUE);
+            for(int i=0;i<header.count();i++)if(header.shown(i))button(h,UiText.t(ClusterPicker.NAMES[header.screenAt(i)]),header.x(i),HeaderTabs.TOP,header.width(i),HeaderTabs.H,i==curTab,BLUE);
             h.restore();
             if(header.moreLeft())arrow(h,HeaderTabs.LEFT+HeaderTabs.ARROW/2-1,-1);
             if(header.moreRight())arrow(h,HeaderTabs.RIGHT-HeaderTabs.ARROW/2+1,1);
@@ -1333,8 +1333,9 @@ public final class PitRenderer {
     private float towW(float sz){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(sz);return Math.min(paint.measureText(chipTow),TOW_MAX);}
     /** The sign's part at the left end: the limit sign, and a camera's distance after it. */
     private float chipCamW(){return chipCam>0?36+distW(chipCamT,20)+8:chipLimit>0?36:0;}
-    /** A distance's room: at least its digits as 0s ("000 m", "0.0 km"), so 350 m -> 340 m does not move the tabs a pixel. */
-    private float distW(String d,float sz){return Math.max(textWidth(d,sz,true),textWidth(d.endsWith("km")?d.length()>6?"00.0 km":"0.0 km":"000 m",sz,true));}
+    /** A distance's room: at least its digits as 0s, "000 m" or "00.0 km" (1.2 km and 12.5 km alike), so 350 m -> 340 m or
+     *  9.9 -> 10.0 km does not move the tabs or the chip a pixel (12-17 emulator: 12.5 km widened it). */
+    private float distW(String d,float sz){return Math.max(textWidth(d,sz,true),textWidth(d.endsWith("km")?"00.0 km":"000 m",sz,true));}
     /** The chip's width for its parts now, with the gaps between them. */
     private float chipLanesW(){return chipLanes==null?0:chipLanes.count*chipLaneW+6+(chipLaneD==null?0:distW(chipLaneD,chipLaneDs)+6);}
     private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanesW();int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0);
@@ -1514,7 +1515,7 @@ public final class PitRenderer {
         String dist=Tbt.distance(s.metres),left=(Float.isNaN(s.destKm)?"":Fmt.f("%.1f km",s.destKm))+(s.minutes>=0?" · "+s.minutes+UiText.t("분"):"");
         float deg=Tbt.arrow(s);
         if(!tbtBig){
-            panel(c,18,TBT_T,764,TBT_B-TBT_T,0xf0101a20,BLUE);
+            panel(c,18,TBT_T,764,TBT_B-TBT_T,0xff101a20,BLUE);   // opaque: the cells' titles showed through (12-17 emulator)
             mark(c,50,82,17,s.mark,deg,WHITE);
             text(c,dist,82,92,26,WHITE,true);
             String lb=UiText.t(s.label),to=Tbt.towardText(s);float lx=82+textWidth(dist,26,true)+14,lr=770-(left.length()>0?textWidth(left,14,false)+16:0);
@@ -1527,9 +1528,9 @@ public final class PitRenderer {
         mark(c,220,250,110,s.mark,deg,WHITE);
         text(c,dist.length()>0?dist:"—",380,230,72,WHITE,true);
         text(c,UiText.t(s.label),384,292,34,BLUE,true);
-        {String to=Tbt.towardText(s);if(to.length()>0)ellipsis(c,to,384,326,24,370,WHITE);}   // 방면 (owner 12-17)
-        if(s.dest.length()>0)text(c,UiText.t("목적지")+"  "+s.dest,384,350,18,MUTED,false);
-        if(left.length()>0)text(c,UiText.t("남은 거리")+"  "+left,384,380,18,MUTED,false);
+        {String to=Tbt.towardText(s);if(to.length()>0)ellipsis(c,to,384,328,24,370,WHITE);}   // 방면 (owner 12-17)
+        if(s.dest.length()>0)text(c,UiText.t("목적지")+"  "+s.dest,384,364,18,MUTED,false);   // a line's gap under the 방면 (it sat close at 350, 12-17)
+        if(left.length()>0)text(c,UiText.t("남은 거리")+"  "+left,384,392,18,MUTED,false);
         text(c,UiText.t("누르면 닫기 · 순정 내비 안내"),36,456,12,MUTED,false);
     }
     private float textWidth(String s,float size,boolean bold){paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);return paint.measureText(s);}

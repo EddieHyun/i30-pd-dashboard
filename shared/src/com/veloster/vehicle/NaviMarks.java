@@ -45,11 +45,12 @@ final class NaviMarks {
     static void bar(Path q,float[] v,float x0,float y0,float x1,float y1,float w){v[0]=x0;v[1]=y0;v[2]=x1;v[3]=y1;PitRenderer.arrowOutline(q,v,2,w,0,w/2);}
     static void fill(Canvas c,Paint p,Path q,int color){p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawPath(q instanceof KeyPath?((KeyPath)q).kept():q,p);}
 
-    /** 회전교차로: 고리 · 들어오는 줄기 · 나가는 화살표를 한 경로로. 출구가 들어온 쪽(±30°)이면 그 옆(215°, 시계 방향
-     *  교차로는 145°)으로 나가게 해서 줄기와 겹치지 않는다. */
+    /** 회전교차로: 고리 · 들어오는 줄기 · 나가는 화살표를 한 경로로. 출구는 아래쪽 줄기 옆(120°~240° 사이)으로 오지 않게
+     *  120° · 240°까지만 둔다: 150°(시계 방향 0xc5)는 화살표 머리가 줄기에 붙어 Q처럼 보였다(12-17 에뮬레이터). 들어온 쪽은
+     *  반시계 교차로 240°, 시계 방향 교차로 120°. */
     static void roundabout(Canvas c,Paint p,Path q,float[] v,float x,float y,float k,float deg,boolean cw,int ink){
         float d=((deg%360)+360)%360,cy=y-.12f*k,rr=.38f*k,w=.2f*k;
-        if(Math.abs(d-180)<30)d=cw?145:215;
+        if(Math.abs(d-180)<1)d=cw?120:240;else if(d>120&&d<180)d=120;else if(d>180&&d<240)d=240;
         double ex=Math.toRadians(d);float sx=(float)Math.sin(ex),sy=-(float)Math.cos(ex);
         q.reset();ring(q,x,cy,rr,.16f*k);bar(q,v,x,y+k,x,cy+rr,w);
         v[0]=x+sx*rr;v[1]=cy+sy*rr;v[2]=x+sx*(rr+.12f*k);v[3]=cy+sy*(rr+.12f*k);PitRenderer.arrowOutline(q,v,2,w,.42f*k,.36f*k);

@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1217g] 2026-12-17
+상단바 탭: 안 들어가는 탭은 숨김 | Header tabs: hide a tab that doesn't fit
+길안내 띠 배경 불투명 · 크게 보기 방면 줄 간격 | Opaque turn band · wider sign spacing
+시계 방향 회전교차로 그림 · 10 km 넘어도 칩 폭 그대로 | Clockwise roundabout icon · fixed chip width
+
 [car test-1217f] 2026-12-17
 상단바 안내 칩에 방면 · 도로 이름 | Direction sign name in the header chip
 
@@ -530,6 +535,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.46] 2026-12-17
+세로 HUD: 방면 한 줄 · 남은 거리 · 점과 안 겹침 | Portrait HUD: sign line, remaining, dots clear
+가로 HUD 영어: 긴 방면은 … | Landscape HUD: long sign cut with …
+남은 시간 앱 언어 따라감 | Remaining time follows app language
 
 [phone 1.45] 2026-12-17
 HUD 안내에 방면 · 도로 이름 | Direction sign name in HUD guidance

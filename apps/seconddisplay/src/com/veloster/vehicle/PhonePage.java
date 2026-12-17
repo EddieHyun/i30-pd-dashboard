@@ -262,10 +262,16 @@ public final class PhonePage extends ClusterKit {
     private static final String[] HUD_FLAG={"문 열림","주차 브레이크","엔진 경고등"};
     /** The car's last {"navi"} line (CarOutlet.naviLine), its texts made once when it comes; null: no guidance, no camera. */
     public static final class Nav{
-        final String turn,dist,left,cam,avgText,toward;final int angle,mark,lim,avg;final boolean over;
+        final String turn,dist,cam,toward,towSep;final int angle,mark,lim,avg;final boolean over;final float dk;final int min;
+        /** In the app's language (UiText), made again when it changes: a line that came before the car's language setting
+         *  kept "6min" beside a Korean turn (12-17 emulator). */
+        String left,avgText;private String lang;
         Nav(String turn,int angle,int mark,int m,float dk,int min,int lim,int cam,int avg,boolean over,String toward){
-            this.turn=turn;this.toward=toward==null?"":toward;this.angle=angle;this.mark=mark;this.dist=turn==null?"":Tbt.distance(m);this.lim=lim;this.cam=lim>0?SpeedCam.distance(cam):"";this.avg=avg;this.over=over;this.avgText=t("평균")+" "+avg;
-            this.left=(dk>0?Fmt.f("%.1f km",dk):"")+(min>=0?(dk>0?" · ":"")+min+t("분"):"");}
+            this.turn=turn;this.toward=toward==null?"":toward;this.towSep=this.toward.isEmpty()?"":" · "+this.toward;this.angle=angle;this.mark=mark;this.dist=turn==null?"":Tbt.distance(m);this.lim=lim;this.cam=lim>0?SpeedCam.distance(cam):"";this.avg=avg;this.over=over;
+            this.dk=dk;this.min=min;words();}
+        /** left · avgText for the language now (hudNav, each frame: a new string only when the language changed). */
+        void words(){String lg=com.veloster.i18n.UiText.language();if(lg!=null&&lg.equals(lang))return;lang=lg;
+            avgText=t("평균")+" "+avg;left=(dk>0?Fmt.f("%.1f km",dk):"")+(min>=0?(dk>0?" · ":"")+min+t("분"):"");}
         /** A row to show: a turn or a camera (what is left to the destination rides along only). */
         boolean row(){return turn!=null||lim>0;}
         boolean both(){return turn!=null&&lim>0;}
@@ -288,7 +294,7 @@ public final class PhonePage extends ClusterKit {
      *  takes their place), the turn signals at the sides. */
     private void hudDrive(Canvas c){
         Nav n=nav;boolean row=n!=null&&n.row();   // guidance: a taller foot row for it, a warning over the shift lights
-        float m=Math.min(W,H),bh=m*0.11f,foot=m*(row?land()||!n.both()?0.3f:0.5f:0.2f),top=G+bh+3*G,bot=H-G-foot-G;
+        float m=Math.min(W,H),bh=m*0.11f,foot=m*(row?land()||n.turn==null?0.3f:0.56f:0.2f),top=G+bh+3*G,bot=H-G-foot-G;
         if(!(row&&hudWarn(c,G*2,G,W-G*2,G+bh)))hudLights(c,G*2,G,W-G*2,G+bh);
         float kmh=v(7);String g=gear();
         if(land()){float a=m*0.15f,gx=W*0.66f;
@@ -329,7 +335,7 @@ public final class PhonePage extends ClusterKit {
             hudSmall(c,null,fmt("%.0f",out),"°C",l+cw,t,l+2*cw,b,oc);
             hudSmall(c,null,fmt("%.0f",rg),"km",l+2*cw,t,l+3*cw,b,rc);
             hudSmall(c,null,clock,null,l+3*cw,t,r,b,TEXT);}
-        else{float a=m*0.16f,fp=m*(row?n.both()?0.5f:0.3f:0.24f),t=H-G-fp,b=H-G,sy=top+(t-top)*0.62f,cw=(r-l)/3;   // portrait: the gear between the signals, three below
+        else{float a=m*0.16f,fp=m*(row?n.turn!=null?0.56f:0.3f:0.24f),t=H-G-fp,b=H-G,sy=top+(t-top)*0.62f,cw=(r-l)/3;   // portrait: the gear between the signals, three below
             hudSpeed(c,fmt("%.0f",kmh),Telemetry.UNITS[7],l,top,r,sy,speedCol(kmh));
             hudTurn(c,G+a*0.6f,(sy+t)/2,a,-1);hudTurn(c,W-G-a*0.6f,(sy+t)/2,a,1);
             hudGear(c,g,G+a*1.2f+G,sy+2*G,W-G-a*1.2f-G,t-2*G,gearCol(g));
@@ -341,12 +347,23 @@ public final class PhonePage extends ClusterKit {
     /** Red over the camera's limit while the navi announces one, else over the car's 속도 차임 (one line at a time, never both). */
     private int speedCol(float kmh){Nav n=nav;int over=n!=null&&n.lim>0?n.lim:overKmh;return over>0&&!Float.isNaN(kmh)&&kmh>over?danger():TEXT;}
     /** The guidance row: the turn's arrow, its distance big and what it is under it; at the right a camera's limit sign with
-     *  its distance (a section: the average, red over the limit); what is left to the destination between, when it fits. */
+     *  its distance (a section: the average, red over the limit); what is left to the destination between, when it fits.
+     *  Portrait (12-17 emulator: no 방면, nothing left shown, the page dots on the words): the turn, its 방면 on a line of its
+     *  own, then what is left at the left and the camera at the right, all above the page dots (DOTS). */
     private void hudNav(Canvas c,Nav n,float l,float t,float r,float b){
-        if(n.both()&&r-l<(b-t)*5){float mid=t+(b-t)*0.55f;navPart(c,n,1,l,t,r,mid);navPart(c,n,2,l,mid+G,r,b);}   // narrow (portrait): the camera under the turn
+        n.words();
+        if(!land()){b-=DOTS;
+            if(n.turn!=null){float hh=b-t,h1=hh*0.5f,ts=h1*0.26f,y=t+h1+ts*1.05f;
+                navPart(c,n,1|4|8,l,t,r,t+h1);
+                if(n.toward.length()>0){float x=l+h1+G;text(c,clip(n.toward,ts,r-x),x,y,ts,TEXT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);}
+                navPart(c,n,2,l,y+ts*0.6f+G,r,b);return;}}
+        if(n.both()&&r-l<(b-t)*5){float mid=t+(b-t)*0.55f;navPart(c,n,1,l,t,r,mid);navPart(c,n,2,l,mid+G,r,b);}   // narrow: the camera under the turn
         else navPart(c,n,3,l,t,r,b);
     }
-    /** parts: 1 the turn, 2 the camera, 3 both side by side. */
+    /** Room kept under the portrait guidance for the page dots (Board.chrome: 8 dp from the bottom, 4 dp round). */
+    static final float DOTS=2*G;
+    /** parts: 1 the turn, 2 the camera, 3 both side by side; 4: the turn without its 방면, 8: without what is left (portrait
+     *  puts both on lines of their own). */
     private final float[] arrowPts=new float[PitRenderer.ARROW_PTS];
     private void navPart(Canvas c,Nav n,int parts,float l,float t,float r,float b){
         float h=b-t,x=l,xr=r;boolean turned=false;
@@ -358,17 +375,27 @@ public final class PhonePage extends ClusterKit {
                 text(c,n.avgText,dx,b-h*0.08f,h*0.26f,hot?danger():MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);}
             else bold(c,n.cam,dx,cy+ds*0.36f,ds,hot?danger():TEXT,Paint.Align.RIGHT);
             xr=dx-Math.max(width(n.cam,ds,Typeface.DEFAULT_BOLD),n.avg>=0?width(n.avgText,h*0.26f,Typeface.DEFAULT_BOLD):0)-G*3;}
+        float ls=h*0.24f;
         if(n.turn!=null&&(parts&1)!=0){turned=true;float s=h*0.44f,cx=l+h*0.5f,cy=(t+b)/2;
             int ink=col(TEXT);   // the car's header icon: ↱ for a right turn, the roundabout / exit / fork / pin / bridge / tunnel / ferry marks (Tbt.mark)
             if(!NaviMarks.draw(c,p,path,arrowPts,cx,cy,s,n.mark,n.angle,ink,(ink&0x00ffffff)|0x50000000))PitRenderer.turnArrow(c,p,path,arrowPts,cx,cy,s,n.angle,ink);
-            x=l+h+G;float ds=Math.min(h*0.5f,fit("8.8 km",Math.max(1,xr-x),h*0.5f));
+            x=l+h+G;float ds=Math.min(h*0.5f,fit("8.8 km",Math.max(1,xr-x),h*0.5f)),bs=h*0.26f;
             bold(c,n.dist,x,t+h*0.52f,ds,TEXT,Paint.Align.LEFT);
-            String lb=t(n.turn);if(n.toward.length()>0){String lt=lb+" · "+n.toward;if(width(lt,h*0.26f,Typeface.DEFAULT_BOLD)<=xr-x)lb=lt;}   // 방면 when it fits (12-17)
-            text(c,lb,x,b-h*0.08f,h*0.26f,ACC,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-            x+=Math.max(width(n.dist,ds,Typeface.DEFAULT_BOLD),width(lb,h*0.26f,Typeface.DEFAULT_BOLD))+G*3;}
-        float ls=h*0.24f;
-        if(n.left.length()>0&&xr-x>=width(n.left,ls,Typeface.DEFAULT_BOLD))text(c,n.left,turned?xr:x,(t+b)/2+ls*0.36f,ls,MUTED,turned?Paint.Align.RIGHT:Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+            String lb=t(n.turn);float lw=width(lb,bs,Typeface.DEFAULT_BOLD);
+            text(c,lb,x,b-h*0.08f,bs,ACC,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+            if((parts&4)==0&&n.toward.length()>0){   // 방면 after it (12-17); short of room: cut with … (12-17 emulator: English dropped it), what is left kept when both fit
+                float leftW=n.left.length()>0?width(n.left,ls,Typeface.DEFAULT_BOLD)+G*3:0,room=xr-x-lw,full=width(n.towSep,bs,Typeface.DEFAULT_BOLD);
+                float tr=full<=room-leftW?full:room-leftW>=bs*4?room-leftW:room;
+                if(tr>=bs*3){String tw=clip(n.towSep,bs,tr);text(c,tw,x+lw,b-h*0.08f,bs,ACC,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);lw+=width(tw,bs,Typeface.DEFAULT_BOLD);}}
+            x+=Math.max(width(n.dist,ds,Typeface.DEFAULT_BOLD),lw)+G*3;}
+        if((parts&8)==0&&n.left.length()>0&&xr-x>=width(n.left,ls,Typeface.DEFAULT_BOLD))text(c,n.left,turned?xr:x,(t+b)/2+ls*0.36f,ls,MUTED,turned?Paint.Align.RIGHT:Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
     }
+    /** s in bold at size, cut to room with … (the last one kept: no new string a frame while the guidance stands). */
+    private String clip(String s,float size,float room){
+        if(s==clipIn&&size==clipSize&&room==clipRoom)return clipOut;
+        String o=s;if(width(s,size,Typeface.DEFAULT_BOLD)>room){int k=s.length();while(k>1&&width(s.substring(0,k)+"…",size,Typeface.DEFAULT_BOLD)>room)k--;o=s.substring(0,k)+"…";}
+        clipIn=s;clipSize=size;clipRoom=room;clipOut=o;return o;}
+    private String clipIn,clipOut;private float clipSize,clipRoom;
     private int gearCol(String g){return manualGate(g)||g.length()==1&&Character.isDigit(g.charAt(0))?ACC:TEXT;}
     private final String[] clockMemo=new String[24*60];
     private String hudClock(int hh,int mm){int i=hh*60+mm;String s=clockMemo[i];   // one string a minute, kept (no garbage a frame); 24-hour: 12-hour is the night screen's only (owner 12-12)
