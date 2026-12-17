@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1218d] 2026-12-18
+화면 전환 효과 켬/끔 (화면 옵션) | Screen transition on/off
+
 [car test-1218c] 2026-12-18
 길안내 0 m에도 회전 화살표와 0 m 표시 | Turn arrow and 0 m at the turn
 회전 없는 구간: 목적지 핀·남은 거리·도착 시각 | Pin, distance left, arrival
@@ -559,6 +562,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.56] 2026-12-18
+차 화면 설정에 화면 전환 효과 | Screen transition in car settings
 
 [phone 1.55] 2026-12-18
 HUD 길안내 0 m에도 회전 화살표 | HUD: turn arrow at 0 m
