@@ -111,6 +111,7 @@ public final class BtUpdateTest {
         String end=phone.send(new Wire(phone,-1),b,10000);
         check(end.equals("park")&&BtUpdate.name().equals("v1.29.6"),"checked, waits for 정차: "+end);
         synchronized(logs){check(logs.contains("BTUP resume at "+part+" of "+b.size),"resumed at the car's have: "+logs);}
+        check(logNum("BTUP got ","got ")==b.size-part&&logNum("BTUP got ","sent ")==b.size-part&&noteKB()==(b.size-part)/1024,"resumed: both logs count this connection's bytes, not the job's (12-18): "+logNum("BTUP got ","sent ")+" "+noteKB());
         check(BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"the car's file is the APK");
         check(BtUpdate.command("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size+",\"man\":\"\",\"sig\":\"\"}").startsWith("{\"up\":\"park\""),"the same file again: where it stands");
         BtUpdate.to("ask");BtUpdate.to("install");BtUpdate.result(true,"v1.29.6");
@@ -133,6 +134,7 @@ public final class BtUpdateTest {
         check(phone.delta&&copiedB>=b.size-4*BtUpdate.BS&&sentB+copiedB==b.size&&sentB<4*BtUpdate.BS,"delta: only the changed block goes: sent "+sentB+", copied "+copiedB+" of "+b.size);
         check(phone.size==sentB&&count(said,"\"a\":\"copy\"")>0&&count(said,"\"a\":\"sums\"")==1,"delta: the screen counts what is sent: "+phone.size);
         check(logNum("BTUP got ","copied ")==copiedB&&logNum("BTUP got ","sent ")==sentB,"the car's log: sent, copied, ms");
+        check(noteKB()==sentB/1024,"delta: the phone's note says what it sent, not the file (12-18: 8707 KB for 1296): "+noteKB());
         BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
         // the match itself: a moved block found, the runs rebuild the file
         java.util.List<long[]> runs=BtUpdate.match(nb,BtUpdate.sums(baseApk,BtUpdate.BS),BtUpdate.BS);
@@ -172,6 +174,7 @@ public final class BtUpdateTest {
         check(cut&&BtUpdate.state().equals("recv")&&dHave>0&&dHave<b.size&&CarUpdate.deltaFails==1,"delta cut mid-way: "+BtUpdate.state()+" "+dHave);
         said.clear();oEnd=phone.send(lines(said,new Wire(phone,-1)),b,10000,true);
         synchronized(logs){check(oEnd.equals("park")&&phone.delta&&logs.contains("BTUP resume at "+dHave+" of "+b.size)&&CarUpdate.deltaFails==0&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"delta resumed at the car's have: "+oEnd);}
+        {long ds=logNum("BTUP part done ","sent ");check(logNum("BTUP got ","got ")==b.size-dHave&&logNum("BTUP got ","sent ")==ds&&noteKB()==ds/1024,"delta resumed: the logs count this connection's bytes: "+ds+" "+logNum("BTUP got ","sent ")+" "+noteKB());}
         BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
         // 1g. the rebuilt APK wrong (the base changed under its sums): the car refuses it at the sha256, nothing to install; then whole
         byte[] bad2=bb.clone();bad2[100]^=1;Files.write(baseApk.toPath(),bad2);
@@ -406,6 +409,9 @@ public final class BtUpdateTest {
     /** The number after key in the newest log line that starts with line. */
     static long logNum(String line,String key){synchronized(logs){for(int i=logs.size()-1;i>=0;i--)if(logs.get(i).startsWith(line)){
         java.util.regex.Matcher m=java.util.regex.Pattern.compile(key+"([0-9]+) B").matcher(logs.get(i));return m.find()?Long.parseLong(m.group(1)):-1;}}return -2;}
+    /** The KB in the newest "BTUP phone: sent K KB from .." (the phone's note in the car's log). */
+    static long noteKB(){synchronized(logs){for(int i=logs.size()-1;i>=0;i--)if(logs.get(i).startsWith("BTUP phone: sent ")){
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("sent ([0-9]+) KB").matcher(logs.get(i));return m.find()?Long.parseLong(m.group(1)):-1;}}return -2;}
     /** How many speed tests' 1 MB the car got whole (its log). */
     static int ups(){int n=0;synchronized(logs){for(String l:logs)if(l.startsWith("BTUP probe up 1024 KB in "))n++;}return n;}
     static long jnum(String l,String k){java.util.regex.Matcher m=java.util.regex.Pattern.compile("\""+k+"\":([0-9]+)").matcher(l);return m.find()?Long.parseLong(m.group(1)):-1;}

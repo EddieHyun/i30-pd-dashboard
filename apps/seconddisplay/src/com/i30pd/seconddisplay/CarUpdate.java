@@ -223,13 +223,13 @@ final class CarUpdate {
             Map<String,String> r;do r=answer(30000,stale);while("done".equals(r.get("up")));String up=r.get("up");
             if(!up.equals("recv"))return up;   // checked or installing already: where it stands
             long from=num(r,"have");if(from>0)log.i("BTUP resume at "+from+" of "+b.size);
-            final RandomAccessFile f=new RandomAccessFile(b.apk,"r");
+            final RandomAccessFile f=new RandomAccessFile(b.apk,"r");long sent;
             try{Src src=new Src(){byte[] at(long o,int n)throws IOException{byte[] x=new byte[n];f.seek(o);f.readFully(x);return x;}};
                 if(d&&from<b.size){Delta dl=plan(k,b);
                     if(dl!=null){src=dl;delta=true;copied=dl.copied;phase=String.format(Locale.US,"바뀐 부분 %.1f MB",dl.data/1048576.0);}}
-                pump(k,"part",from,b.size,src,"recv");}
+                sent=pump(k,"part",from,b.size,src,"recv");}
             finally{f.close();}
-            note(k,String.format(Locale.US,"sent %d KB from %d%s, %.1f KB/s at the end, win %d, state gaps avg/max %s, late>300ms %d",(b.size-from)/1024,from,delta?" (delta)":"",kbs,win,gaps(),gapLate));
+            note(k,String.format(Locale.US,"sent %d KB from %d%s, %.1f KB/s at the end, win %d, state gaps avg/max %s, late>300ms %d",sent/1024,from,delta?" (delta)":"",kbs,win,gaps(),gapLate));   // this send's bytes (12-18: was the file's rest, a delta's copies too)
             phase="차에서 확인 중";k.send("{\"cmd\":\"up\",\"a\":\"end\",\"sha\":\""+b.sha+"\"}");
             for(long until=System.currentTimeMillis()+timeoutMs;;){Map<String,String> a=answer(Math.max(1,until-System.currentTimeMillis()));
                 if(!"check".equals(a.get("up"))&&!"recv".equals(a.get("up")))return a.get("up");}
@@ -307,7 +307,8 @@ final class CarUpdate {
         else if(kbs==0&&now-t0>=500)kbs=acked/1024.0*1000/(now-t0);}
     /** The parts from..size, at most win in flight; each answered by the car's have (its file length). An answer that is not
      *  the part's end (a part lost or out of order) sends again from the car's have once those in flight are answered. */
-    private void pump(Link k,String a,long from,long total,Src src,String ack)throws IOException,InterruptedException{
+    /** The bytes this pump really sent (a delta's copies not). */
+    private long pump(Link k,String a,long from,long total,Src src,String ack)throws IOException,InterruptedException{
         long next=from,acked=from;ArrayDeque<Long> ends=new ArrayDeque<Long>();boolean resync=false;int good=0;long logAt=System.currentTimeMillis();
         have=src.sent(from);markB=have;size=src.sent(total);long sent0=have;
         while(acked<total){
@@ -330,6 +331,7 @@ final class CarUpdate {
         long ms=Math.max(1,System.currentTimeMillis()-t0);
         long sent=src.sent(total)-sent0;
         log.i(String.format(Locale.US,"BTUP %s done %d B in %d ms = %d KB/s, win=%d, state gaps avg/max %s, late>300ms %d, sent %d B, copied %d B",a,total-from,ms,sent/1024*1000/ms,win,gaps(),gapLate,sent,total-from-sent));
+        return sent;
     }
     /** The car's next answer; a refusal throws, none in time throws (the link is gone or the car stopped reading). */
     private Map<String,String> answer(long ms)throws IOException,InterruptedException{return answer(ms,null);}

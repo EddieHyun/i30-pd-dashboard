@@ -367,4 +367,17 @@ public final class CarOutlet {
     /** Clients streaming now: the lines only they read (records, meter, curve) are not built while none is. */
     public static final java.util.concurrent.atomic.AtomicInteger clients=new java.util.concurrent.atomic.AtomicInteger();
     private static void send(OutputStream out,String line)throws IOException{byte[] b=(line+"\n").getBytes("UTF-8");synchronized(out){out.write(b);out.flush();}}
+    /** An ACL up counts this long into a nap only: a try's own ACL (no audio link to the receiver: each try brings one up)
+     *  can come just after the try failed, and woke the nap at once, try after try with no back-off. */
+    static final long ACL_AFTER=2000;
+    private static final Object NAP=new Object();private static boolean napping,woke;private static long napAt;
+    /** Ends a nap now if it is at least after ms old; nothing when none is going (a wake while connected or trying is not kept
+     *  for the next wait). CarBtOut's wait between tries (here: host tests). */
+    public static void btWake(long after){synchronized(NAP){if(napping&&System.nanoTime()/1000000-napAt>=after){woke=true;NAP.notifyAll();}}}
+    /** Waits ms, or less when woken: true then. */
+    public static boolean btNap(long ms)throws InterruptedException{
+        synchronized(NAP){napping=true;woke=false;napAt=System.nanoTime()/1000000;
+            try{long end=napAt+ms;for(long l;!woke&&(l=end-System.nanoTime()/1000000)>0;)NAP.wait(l);return woke;}
+            finally{napping=false;}}
+    }
 }

@@ -1230,7 +1230,7 @@ public final class MainActivity extends Activity {
     final android.content.BroadcastReceiver btWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){
         String a=i.getAction();android.bluetooth.BluetoothDevice d=i.getParcelableExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE);
         String addr=d==null?null:d.getAddress(),car=car();
-        if(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED.equals(a)){aclCar=false;scanning=false;bonding=null;}
+        if(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED.equals(a)){aclCar=false;scanning=false;bonding=null;if(i.getIntExtra(android.bluetooth.BluetoothAdapter.EXTRA_STATE,0)==android.bluetooth.BluetoothAdapter.STATE_ON&&transport instanceof BtTransport)((BtTransport)transport).on();}
         if(android.bluetooth.BluetoothDevice.ACTION_FOUND.equals(a)&&addr!=null&&scanning){String n=i.getStringExtra(android.bluetooth.BluetoothDevice.EXTRA_NAME);
             if(n==null)try{n=d.getName();}catch(RuntimeException e){/* no permission */}
             if(n!=null||!found.containsKey(addr))found.put(addr,n==null?addr:n);}

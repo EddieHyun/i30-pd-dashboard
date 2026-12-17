@@ -48,7 +48,7 @@ public final class BtUpdate {
     public static final int BS=4096,SUMS_LINE=512;public static final String BASE_BAD="기준 파일 다름";
     /** This app's own APK (BtInstall: sourceDir; null: not known, no delta). */
     public static volatile File appFile;
-    private static byte[] sums;private static String sumsOf;private static long gotData,gotCopy;
+    private static byte[] sums;private static String sumsOf;private static long gotData,gotCopy,gotFrom;   // this connection's: a resume starts them again (12-18: the log said the whole job's)
     static File dir;static Check check;
     static String state="idle",why="",name="";static long size,have;static String sha;
     /** This app as installed (BtInstall): versionName, versionCode, APK sha256 (null until hashed), its commit time
@@ -113,7 +113,7 @@ public final class BtUpdate {
         String s=str(l,"sha");long n=num(l,"size");
         if(s==null||!s.matches("[0-9a-f]{64}")||n<=0||n>64L*1024*1024)throw new IOException("잘못된 요청");
         if(busy()||s.equals(sha)&&(state.equals("park")||state.equals("ask")))return status();   // the same file again: where it stands
-        if(s.equals(sha)&&state.equals("recv")&&n==size){log("resume at "+have+" of "+size);return recv();}
+        if(s.equals(sha)&&state.equals("recv")&&n==size){log("resume at "+have+" of "+size);partT0=System.currentTimeMillis();gotFrom=have;gotData=gotCopy=0;return recv();}
         clear();
         String m=str(l,"man"),g=str(l,"sig");
         byte[] man=unb64(m),sig=unb64(g);   // the release bundle's signed manifest, always (owner 12-09: no APK without it)
@@ -123,7 +123,7 @@ public final class BtUpdate {
         if(check.free(dir)<2*n+(8L<<20))throw new IOException("저장 공간 부족");   // the parts, then the installer's own copy
         check.first(dir,s,n);
         write(new File(dir,META),(s+"\n"+n+"\n").getBytes("US-ASCII"));new File(dir,PART).delete();
-        sha=s;size=n;have=0;state="recv";partT0=System.currentTimeMillis();gotData=gotCopy=0;log("begin "+n+" B");
+        sha=s;size=n;have=0;state="recv";partT0=System.currentTimeMillis();gotData=gotCopy=gotFrom=0;log("begin "+n+" B");
         return recv();
     }
     private static String recv(){return "{\"up\":\"recv\",\"have\":"+have+",\"size\":"+size+"}";}
@@ -163,7 +163,8 @@ public final class BtUpdate {
         if(have!=size)return recv();
         if(!sha.equals(str(l,"sha")))throw new IOException("sha256 다름");
         state="check";final long took=System.currentTimeMillis()-partT0;
-        log("got "+size+" B in "+took+" ms"+(took>0?" = "+size*1000/1024/took+" KB/s":"")+", sent "+gotData+" B, copied "+gotCopy+" B");
+        final long got=size-gotFrom;
+        log("got "+got+" B"+(gotFrom>0?" from "+gotFrom:"")+" in "+took+" ms"+(took>0?" = "+got*1000/1024/took+" KB/s":"")+", sent "+gotData+" B, copied "+gotCopy+" B");
         new Thread("bt-update-check"){public void run(){checkAll();}}.start();   // seconds on the head unit: not on the link's reader
         return status();
     }
