@@ -29,7 +29,7 @@ public final class BtInstall {
         new Thread("bt-update-self"){public void run(){   // this app's APK sha256: the phone compares it with the release's
             try{android.content.pm.PackageInfo pi=app.getPackageManager().getPackageInfo(app.getPackageName(),0);
                 BtUpdate.appName=pi.versionName;BtUpdate.appCode=pi.versionCode;BtUpdate.appBuilt=BuildOrder.built(new File(pi.applicationInfo.sourceDir));
-                BtUpdate.appSha=BtUpdate.sha256(new File(pi.applicationInfo.sourceDir));}
+                File f=new File(pi.applicationInfo.sourceDir);BtUpdate.appSha=BtUpdate.sha256(f);BtUpdate.appFile=f;}   // appFile: the base a delta copies from
             catch(Exception e){android.util.Log.w("VehicleDash","BTUP self: "+e);}
             if(want!=null){String why=BtUpdate.installed(want,myName(),BtUpdate.appSha);   // what is installed now says how it went: its version and the APK's sha256
                 told(why==null,why==null?want.split("\n")[0]:why);}

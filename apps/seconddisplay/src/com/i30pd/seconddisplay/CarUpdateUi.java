@@ -74,6 +74,7 @@ final class CarUpdateUi {
     void line(Frame f){
         Map<String,String> c=new HashMap<String,String>(f.fields),was=car;boolean first=was==null;
         if(was!=null)for(String k:new String[]{"app","code","apk","built","news"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));   // a reply line says only where it stands
+        if(was!=null&&!c.containsKey("app")&&was.containsKey("delta"))c.put("delta",was.get("delta"));   // 바뀐 부분만: as the car's last state line said (a state line without it: an older car app)
         car=c;up.line(c);
         String u=c.get("up");   // the car's install result, once each (it repeats it at every connection): a short note
         if("done".equals(u)||"fail".equals(u)){String told=u+":"+("done".equals(u)?c.get("name"):c.get("why"));
@@ -260,7 +261,7 @@ final class CarUpdateUi {
                 final Transport.Link l=a.link;if(l==null)throw new IOException("연결 안 됨");
                 resume=true;lastPicked=picked;a.prefs.edit().putString("car_sending",picked.sha).apply();   // its bundle stays on the phone until this ends (a fetch meanwhile does not take it)
                 CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("중지됨");l.send(line);}};
-                String st=up.send(k,b,300000);
+                Map<String,String> c=car;String st=up.send(k,b,300000,c!=null&&"1".equals(c.get("delta")));   // 바뀐 부분만: a car that says it can
                 sent();up.note(k,"phone rtt "+a.rtt+" ms");
                 Log.i(MainActivity.TAG,"BTUP car says "+st);}
             catch(CarUpdate.Refused e){sent();msg="거부 · "+e.getMessage();picked.apk.delete();}

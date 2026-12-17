@@ -189,10 +189,29 @@ final class CarUpdate {
     long eta(){double k=kbs;return k>0?(long)((size-have)/1024.0/k):-1;}
     String gaps(){return gapN==0?"—":String.format(Locale.US,"%d / %d ms",gapSum/gapN,gapMax);}
 
+    /** 바뀐 부분만 (owner 12-17): failed this many times in a row (a link cut while sending that way counts), the next send
+     *  goes whole. ponytail: in memory, a restart of the phone app tries the delta again. */
+    static final int DELTA_TRIES=2;static int deltaFails;
+    /** For the screen: this send carries only the changed bytes (size: those), copied: the bytes the car takes from its own APK. */
+    volatile boolean delta;volatile long copied;
+
+    /** Sends the bundle whole (from where the car has it); see the other. */
+    String send(Link k,Bundle b,final long timeoutMs)throws IOException,InterruptedException{return send(k,b,timeoutMs,false);}
     /** Sends the bundle (from where the car has it) and waits for the car's checks. The car's last answer: park, ask, …; a
-     *  refusal throws Refused. Blocks: its own thread. */
-    String send(Link k,Bundle b,final long timeoutMs)throws IOException,InterruptedException{
-        start("보내는 중",b.size);
+     *  refusal throws Refused. carDelta: the car said "delta":1 (its state line, ask's answer): only the bytes its installed
+     *  APK lacks go (BtUpdate.match), unless that way failed DELTA_TRIES times. The car's base not the one matched against, or
+     *  the rebuilt APK's sha256 wrong: whole, at once. Blocks: its own thread. */
+    String send(Link k,Bundle b,final long timeoutMs,boolean carDelta)throws IOException,InterruptedException{
+        boolean d=carDelta&&deltaFails<DELTA_TRIES;
+        try{String r=send1(k,b,timeoutMs,d);if(delta)deltaFails=0;return r;}
+        catch(Refused e){
+            if(!delta||!(BtUpdate.BASE_BAD.equals(e.getMessage())||"sha256 다름".equals(e.getMessage())))throw e;
+            deltaFails++;log.i("BTUP delta refused ("+e.getMessage()+"): whole");
+            return send1(k,b,timeoutMs,false);}
+        catch(IOException e){if(delta&&!stop)deltaFails++;throw e;}
+    }
+    private String send1(Link k,Bundle b,final long timeoutMs,boolean d)throws IOException,InterruptedException{
+        start("보내는 중",b.size);delta=false;copied=0;
         try{in.clear();
             k.send("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size
                 +(b.man==null?"":",\"man\":\""+BtUpdate.b64(b.man,0,b.man.length)+"\",\"sig\":\""+BtUpdate.b64(b.sig,0,b.sig.length)+"\"")+"}");
@@ -202,14 +221,46 @@ final class CarUpdate {
             if(!up.equals("recv"))return up;   // checked or installing already: where it stands
             long from=num(r,"have");if(from>0)log.i("BTUP resume at "+from+" of "+b.size);
             final RandomAccessFile f=new RandomAccessFile(b.apk,"r");
-            try{pump(k,"part",from,b.size,new Src(){public byte[] at(long o,int n)throws IOException{byte[] d=new byte[n];f.seek(o);f.readFully(d);return d;}},"recv");}
+            try{Src src=new Src(){byte[] at(long o,int n)throws IOException{byte[] x=new byte[n];f.seek(o);f.readFully(x);return x;}};
+                if(d&&from<b.size){Delta dl=plan(k,b);
+                    if(dl!=null){src=dl;delta=true;copied=dl.copied;phase=String.format(Locale.US,"바뀐 부분 %.1f MB",dl.data/1048576.0);}}
+                pump(k,"part",from,b.size,src,"recv");}
             finally{f.close();}
-            note(k,String.format(Locale.US,"sent %d KB from %d, %.1f KB/s at the end, win %d, state gaps avg/max %s, late>300ms %d",(b.size-from)/1024,from,kbs,win,gaps(),gapLate));
+            note(k,String.format(Locale.US,"sent %d KB from %d%s, %.1f KB/s at the end, win %d, state gaps avg/max %s, late>300ms %d",(b.size-from)/1024,from,delta?" (delta)":"",kbs,win,gaps(),gapLate));
             phase="차에서 확인 중";k.send("{\"cmd\":\"up\",\"a\":\"end\",\"sha\":\""+b.sha+"\"}");
             for(long until=System.currentTimeMillis()+timeoutMs;;){Map<String,String> a=answer(Math.max(1,until-System.currentTimeMillis()));
                 if(!"check".equals(a.get("up"))&&!"recv".equals(a.get("up")))return a.get("up");}
         }finally{done();}
     }
+    /** 바뀐 부분만: the car's block sums of its installed APK, then the new APK matched against them; null: the car cannot
+     *  read its APK (it sends whole then). */
+    private Delta plan(Link k,Bundle b)throws IOException,InterruptedException{
+        long t0=System.currentTimeMillis();byte[] sums=null;String base=null;int bs=0;
+        for(int i=0,t=1;i<t;){
+            k.send("{\"cmd\":\"up\",\"a\":\"sums\",\"i\":"+i+"}");
+            Map<String,String> r;do r=answer(30000);while(!"sums".equals(r.get("up")));
+            if(r.get("err")!=null){log.i("BTUP sums: "+r.get("err")+": whole");return null;}
+            t=(int)num(r,"t");bs=(int)num(r,"bs");base=r.get("base");if(sums==null)sums=new byte[t*12];
+            byte[] x=BtUpdate.unb64(r.get("d"));
+            if(x==null||num(r,"i")!=i||bs<=0||base==null||x.length%12!=0||i*12L+x.length>sums.length)throw new IOException("데이터 손상");
+            System.arraycopy(x,0,sums,i*12,x.length);if(x.length==0)break;i+=x.length/12;}
+        byte[] nw=new byte[(int)b.size];RandomAccessFile f=new RandomAccessFile(b.apk,"r");try{f.readFully(nw);}finally{f.close();}
+        Delta dl=new Delta(BtUpdate.match(nw,sums==null?new byte[0]:sums,bs),nw,base);
+        log.i(String.format(Locale.US,"BTUP delta: base %s, %d blocks, send %d B, copy %d B, %d runs, %d ms",base.substring(0,12),sums==null?0:sums.length/12,dl.data,dl.copied,dl.runs.size(),System.currentTimeMillis()-t0));
+        return dl;
+    }
+    /** The new APK as runs (BtUpdate.match): data in parts, copies as one line each (at most COPY_MAX: the car copies on its
+     *  reader thread). */
+    static final int COPY_MAX=1<<20;
+    static final class Delta extends Src{
+        final java.util.List<long[]> runs;final byte[] nw;final String base;long data,copied;
+        Delta(java.util.List<long[]> r,byte[] n,String b){runs=r;nw=n;base=b;for(long[] x:r)if(x[1]<0)data+=x[2];else copied+=x[2];}
+        long[] at(long o){for(long[] x:runs)if(o<x[0]+x[2])return x;throw new IllegalArgumentException("past the end "+o);}
+        byte[] at(long o,int n){return java.util.Arrays.copyOfRange(nw,(int)o,(int)o+n);}
+        int len(long o,long total){long[] x=at(o);return (int)Math.min(x[1]<0?PART:COPY_MAX,x[0]+x[2]-o);}
+        String line(String a,long o,int n,long total)throws IOException{long[] x=at(o);if(x[1]<0)return super.line(a,o,n,total);
+            return "{\"cmd\":\"up\",\"a\":\"copy\",\"o\":"+o+",\"n\":"+n+",\"s\":"+(x[1]+o-x[0])+",\"b\":\""+base+"\"}";}
+        long sent(long o){long s=0;for(long[] x:runs){if(o<=x[0])break;if(x[1]<0)s+=Math.min(x[2],o-x[0]);}return s;}}
     /** 속도 측정: 1 MB to the car and 1 MB back, as KB/s each way; the line gaps meanwhile. Also into the car's log.
      *  취소 (owner 12-10, CarUpdateUi.cancelProbe): stop, and this thread interrupted out of its wait. The car keeps nothing of
      *  a speed test (BtUpdate.probe: two counters in memory, no file), so nothing is to be cleaned there; the answers to parts
@@ -222,7 +273,7 @@ final class CarUpdate {
                 if(!"probe".equals(r.get("up"))&&!"echo".equals(r.get("up")))break;}
             final byte[] junk=new byte[PART];new java.util.Random(1).nextBytes(junk);
             long t0=System.currentTimeMillis();
-            pump(k,"probe",0,PROBE,new Src(){public byte[] at(long o,int n){return n==junk.length?junk:java.util.Arrays.copyOf(junk,n);}},"probe");
+            pump(k,"probe",0,PROBE,new Src(){byte[] at(long o,int n){return n==junk.length?junk:java.util.Arrays.copyOf(junk,n);}},"probe");
             long up=System.currentTimeMillis()-t0;phase="속도 측정 · 받기";have=0;
             t0=System.currentTimeMillis();long got=0,next=0;int fly=0;
             while(got<PROBE){
@@ -238,7 +289,13 @@ final class CarUpdate {
     }
     void note(Link k,String s){try{k.send("{\"cmd\":\"up\",\"a\":\"note\",\"s\":\""+s.replace("\"","'").replace("\\","/")+"\"}");}catch(IOException e){/* gone */}}
 
-    interface Src{byte[] at(long o,int n)throws IOException;}
+    /** What pump sends: by default the bytes at o in parts of PART; sent(o): the bytes really sent up to target offset o (the
+     *  screen's progress; a delta's copies take none). */
+    abstract static class Src{abstract byte[] at(long o,int n)throws IOException;
+        int len(long o,long total){return (int)Math.min(PART,total-o);}
+        String line(String a,long o,int n,long total)throws IOException{byte[] d=at(o,n);
+            return "{\"cmd\":\"up\",\"a\":\""+a+"\",\"o\":"+o+",\"n\":"+n+(a.equals("probe")?",\"t\":"+total:"")+",\"d\":\""+BtUpdate.b64(d,0,n)+"\"}";}
+        long sent(long o){return o;}}
     private long mark,markB,t0;
     private void start(String p,long n){running=true;phase=p;have=0;size=n;kbs=0;win=WIN;gapMax=gapSum=gapN=gapLate=0;t0=mark=System.currentTimeMillis();markB=0;}
     private void done(){running=false;}
@@ -249,27 +306,27 @@ final class CarUpdate {
      *  the part's end (a part lost or out of order) sends again from the car's have once those in flight are answered. */
     private void pump(Link k,String a,long from,long total,Src src,String ack)throws IOException,InterruptedException{
         long next=from,acked=from;ArrayDeque<Long> ends=new ArrayDeque<Long>();boolean resync=false;int good=0;long logAt=System.currentTimeMillis();
-        have=from;markB=from;
+        have=src.sent(from);markB=have;size=src.sent(total);long sent0=have;
         while(acked<total){
             while(!resync&&next<total&&ends.size()<win){
                 long g=System.currentTimeMillis()-lastState;
                 if(!ends.isEmpty()&&lastState>0&&g>GAP_BAD&&g<5000){win=Math.max(1,win/2);good=0;break;}   // a state line is late: fewer parts in the air
-                int n=(int)Math.min(PART,total-next);byte[] d=src.at(next,n);
-                k.send("{\"cmd\":\"up\",\"a\":\""+a+"\",\"o\":"+next+",\"n\":"+n+(a.equals("probe")?",\"t\":"+total:"")+",\"d\":\""+BtUpdate.b64(d,0,n)+"\"}");
+                int n=src.len(next,total);k.send(src.line(a,next,n,total));
                 ends.add(next+n);next+=n;}
             Map<String,String> r=answer(15000);
             if(!ack.equals(r.get("up")))continue;
             long h=num(r,"have");Long e=ends.poll();
             if(e==null||h!=e)resync=true;
-            acked=h;have=h;
+            acked=h;have=src.sent(h);
             if(resync&&ends.isEmpty()){next=acked;resync=false;}
             if(++good>=16&&win<WIN_MAX){win++;good=0;}
-            speed(acked);
+            speed(have);
             long now=System.currentTimeMillis();
             if(now-logAt>=5000){logAt=now;log.i(String.format(Locale.US,"BTUP %s %d/%d kbs=%.1f win=%d gaps=%s late=%d",a,acked,total,kbs,win,gaps(),gapLate));}
         }
         long ms=Math.max(1,System.currentTimeMillis()-t0);
-        log.i(String.format(Locale.US,"BTUP %s done %d B in %d ms = %d KB/s, win=%d, state gaps avg/max %s, late>300ms %d",a,total-from,ms,(total-from)/1024*1000/ms,win,gaps(),gapLate));
+        long sent=src.sent(total)-sent0;
+        log.i(String.format(Locale.US,"BTUP %s done %d B in %d ms = %d KB/s, win=%d, state gaps avg/max %s, late>300ms %d, sent %d B, copied %d B",a,total-from,ms,sent/1024*1000/ms,win,gaps(),gapLate,sent,total-from-sent));
     }
     /** The car's next answer; a refusal throws, none in time throws (the link is gone or the car stopped reading). */
     private Map<String,String> answer(long ms)throws IOException,InterruptedException{

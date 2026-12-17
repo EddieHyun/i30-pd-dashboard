@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1217h] 2026-12-17
+폰으로 업데이트: 바뀐 부분만 받기 | Phone update: changed parts only
+
 [car test-1217g] 2026-12-17
 상단바 탭: 안 들어가는 탭은 숨김 | Header tabs: hide a tab that doesn't fit
 길안내 띠 배경 불투명 · 크게 보기 방면 줄 간격 | Opaque turn band · wider sign spacing
@@ -535,6 +538,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.47] 2026-12-17
+차 업데이트: 바뀐 부분만 보내기 | Car update: only changed parts
+진행 표시는 보낼 양 기준 | Progress counts what is sent
 
 [phone 1.46] 2026-12-17
 세로 HUD: 방면 한 줄 · 남은 거리 · 점과 안 겹침 | Portrait HUD: sign line, remaining, dots clear
