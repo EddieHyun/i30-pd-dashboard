@@ -73,7 +73,7 @@ def main():
         if args.app == "seconddisplay":
             import re
             changes.need(summaries, "phone", re.search(r'android:versionName="([^"]+)"', (ROOT / "apps/seconddisplay/AndroidManifest.xml").read_text(encoding="utf-8"))[1])
-        assets[changes.ASSET] = summaries.read_bytes().replace(b"\r\n", b"\n")   # the same bytes whatever the checkout's line endings
+        assets[changes.ASSET] = changes.asset(summaries.read_text(encoding="utf-8"))   # LF, each app's newest changes.KEEP builds
         abi = out / "compile-only-abi"
         abi.mkdir()
         stubs = sorted((ROOT / "compile-stubs" / "src").rglob("*.java"))

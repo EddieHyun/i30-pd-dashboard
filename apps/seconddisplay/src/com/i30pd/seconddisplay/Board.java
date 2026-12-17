@@ -291,6 +291,7 @@ final class Board extends View {
         chrome(c,w,h,now);
         if(ovEdit&&ovPage()&&!listOpen&&!shooting)ovBar(c,w,h);
         else if(!listOpen&&!editing&&!shooting)replayBar.draw(c,w,h,dp,now);
+        if(carOn&&carOver!=null&&a.replayFile!=null)carOver.invalidate();   // 내 차: the 재생 바 over its 3D view
     }
 
     // ---- ☷'s previews (owner 2026-12-10): each page drawn once, small, by the same code as on screen (the car's last values,
@@ -306,7 +307,7 @@ final class Board extends View {
     private final PageGrid.Thumbs thumbs=new PageGrid.Thumbs(){public android.graphics.Bitmap get(int i){
         List<Pages.Page> l=a.list();int n=l.size();Pages.Page pg=i<n?l.get(i):i>n&&i-n-1<others.size()?others.get(i-n-1):null;
         if(pg==null)return null;
-        String k=ThumbCache.key(pg,getWidth(),getHeight(),PitRenderer.look(pg.screen));android.graphics.Bitmap b=thumbCache.get(k);
+        String k=ThumbCache.key(pg,getWidth(),getHeight(),PitRenderer.look(pg.screen))+(pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D?"|s"+(carStill()==null?0:stillAt):"");android.graphics.Bitmap b=thumbCache.get(k);   // 내 차: a new still, a new preview
         if(b==null&&thumbDir!=null&&!notOnDisk.contains(k)){b=readThumb(k);if(b!=null)thumbCache.put(k,b);else notOnDisk.add(k);}
         if(b==null&&thumbWant==null&&!k.equals(neonWait)){thumbWant=pg;thumbWantKey=k;}
         return b;}};
@@ -373,7 +374,7 @@ final class Board extends View {
     private java.io.File thumbDir;private final java.util.HashSet<String> notOnDisk=new java.util.HashSet<String>();
     /** The look changed (ThumbCache.look): its folder, the others' deleted. */
     private void thumbDisk(){
-        thumbGen++;notOnDisk.clear();
+        thumbGen++;notOnDisk.clear();stillRead=false;carStill=null;
         String id=Integer.toHexString((com.veloster.vehicle.Theme.current().id+"|"+com.veloster.vehicle.CarPaint.index()+"|"+com.veloster.i18n.UiText.language()+"|"+a.myName()+"|"+a.myCode()).hashCode());
         java.io.File root=new java.io.File(getContext().getCacheDir(),"thumbs");thumbDir=new java.io.File(root,id);
         java.io.File[] old=root.listFiles();if(old!=null)for(java.io.File d:old)if(!d.getName().equals(id)){java.io.File[] f=d.listFiles();if(f!=null)for(java.io.File x:f)x.delete();d.delete();}
@@ -410,6 +411,9 @@ final class Board extends View {
         if(Pages.cards(pg)){cards(c,pg,w,h,now);return;}
         if(pg.screen==ClusterPicker.CAR3D){cutNow=null;   // 내 차: its own view over this (syncCar); here what shows without it
             p.setColor(com.veloster.vehicle.Theme.current().map(0xff070b0e));c.drawRect(0,0,w,h,p);
+            android.graphics.Bitmap st=carStill();   // ☷'s preview and the page under the list: the 3D view's last still, filling
+            if(st!=null&&carOk&&!hud&&(shooting||!carOn)){float k=Math.max(w/(float)st.getWidth(),h/(float)st.getHeight()),sw=st.getWidth()*k,sh=st.getHeight()*k;
+                dst.set((w-sw)/2,(h-sh)/2,(w+sw)/2,(h+sh)/2);c.save();c.clipRect(0,0,w,h);c.drawBitmap(st,null,dst,cutPaint);c.restore();}
             if((!carOk||hud)&&!shooting){p.setColor(T(MUTED));p.setTextSize(16*dp);p.setTextAlign(Paint.Align.CENTER);c.drawText(com.veloster.vehicle.PhoneText.tr("3D 화면 표시 불가"),w/2f,h/2f,p);}
             return;}
         int sub=com.veloster.vehicle.PitRenderer.look(pg.screen);boolean own=Pages.designed(pg,w,h,sub);   // 세로 전용 배치: centred, the layout's own pieces only (no spare tiles)
@@ -529,23 +533,50 @@ final class Board extends View {
     }
     // ---- 내 차: the dashboard's 3D view (car3d.CarView, an OpenGL surface) over the page's area, under the status line ----
     private com.veloster.car3d.PhoneCar car;private boolean carOn,carFront=true;private int carTop=-1;
+    /** Over the 3D view: the 재생 바 and the edge drags that turn the page, as on the other pages (12-17). */
+    private CarOver carOver;
+    float dpx(){return dp;}
+    /** The 3D view while it shows, else null. */
+    View carView(){return car!=null&&carOn?car.view():null;}
+    // ☷'s 내 차 preview (12-17: a black tile): a still of the 3D view taken 3 s after it shows (PixelCopy, Android 7+), kept
+    // beside the previews (raw 565, the look's folder: a new paint or theme, a new still), its time in the previews' key
+    private static final String STILL="car3d-still";private android.graphics.Bitmap carStill;private boolean stillRead;private long stillAt;
+    private android.graphics.Bitmap carStill(){
+        if(!stillRead&&thumbDir!=null){stillRead=true;carStill=readThumb(STILL);stillAt=carStill==null?0:a.prefs.getLong("car3d_still_at",0);}
+        return carStill;}
+    private final Runnable stillShot=new Runnable(){public void run(){
+        if(!carOn||car==null||android.os.Build.VERSION.SDK_INT<24)return;
+        final android.view.SurfaceView sv=surface(car.view());if(sv==null||sv.getWidth()<2||sv.getHeight()<2||!sv.getHolder().getSurface().isValid())return;
+        final android.graphics.Bitmap full=android.graphics.Bitmap.createBitmap(sv.getWidth(),sv.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+        try{android.view.PixelCopy.request(sv,full,new android.view.PixelCopy.OnPixelCopyFinishedListener(){public void onPixelCopyFinished(int r){
+            if(r==android.view.PixelCopy.SUCCESS){float k=Math.min(1f,540f/full.getWidth());
+                android.graphics.Bitmap sm=android.graphics.Bitmap.createScaledBitmap(full,Math.max(1,Math.round(full.getWidth()*k)),Math.max(1,Math.round(full.getHeight()*k)),true).copy(android.graphics.Bitmap.Config.RGB_565,false);
+                if(sm!=null){carStill=sm;stillRead=true;stillAt=System.currentTimeMillis();a.prefs.edit().putLong("car3d_still_at",stillAt).apply();writeThumb(STILL,sm);}}
+            full.recycle();}},getHandler());}
+        catch(RuntimeException e){full.recycle();android.util.Log.i(MainActivity.TAG,"car still: "+e);}}};
+    private static android.view.SurfaceView surface(View v){
+        if(v instanceof android.view.SurfaceView)return (android.view.SurfaceView)v;
+        if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++){android.view.SurfaceView s=surface(g.getChildAt(i));if(s!=null)return s;}}
+        return null;}
     private final boolean carOk=com.veloster.car3d.PhoneCar.supported(getContext());
     /** Its page shows and nothing of the board's goes over it (the page list, the off-screen shots). */
     private boolean carWanted(){Pages.Page pg=a.current();return carOk&&!hud&&carFront&&!shooting&&!listOpen&&pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D;}
     /** The activity came to the front or left it: the GL surface runs only in front. */
     void carShown(boolean front){carFront=front;syncCar.run();}
     /** 안티 엘리어싱 or 3D 품질 changed: the view goes (its EGL config is fixed) and comes again with the new one when its page shows. */
-    void carReset(){com.veloster.car3d.PhoneCar.forgetSamples();if(car!=null&&getParent() instanceof android.widget.FrameLayout){car.stop();((android.widget.FrameLayout)getParent()).removeView(car.view());car=null;}syncCar.run();}
+    void carReset(){com.veloster.car3d.PhoneCar.forgetSamples();if(car!=null&&getParent() instanceof android.widget.FrameLayout){car.stop();((android.widget.FrameLayout)getParent()).removeView(car.view());((android.widget.FrameLayout)getParent()).removeView(carOver);car=null;carOver=null;}syncCar.run();}
     private final Runnable syncCar=new Runnable(){public void run(){
         Pages.Page pg=a.current();boolean page=pg.type==Pages.DASH&&pg.screen==ClusterPicker.CAR3D,want=carWanted();
         if(!(getParent() instanceof android.widget.FrameLayout))return;android.widget.FrameLayout root=(android.widget.FrameLayout)getParent();
         if(want){
-            if(car==null){car=new com.veloster.car3d.PhoneCar(getContext(),a.remote.model,a.aa(),a.carHigh(),a.carSlow());car.night=night;root.addView(car.view(),new android.widget.FrameLayout.LayoutParams(-1,-1));}
+            if(car==null){car=new com.veloster.car3d.PhoneCar(getContext(),a.remote.model,a.aa(),a.carHigh(),a.carSlow());car.night=night;root.addView(car.view(),new android.widget.FrameLayout.LayoutParams(-1,-1));
+                carOver=new CarOver(a,Board.this);root.addView(carOver,new android.widget.FrameLayout.LayoutParams(-1,-1));}   // over it, the board's size
             android.widget.FrameLayout.LayoutParams lp=(android.widget.FrameLayout.LayoutParams)car.view().getLayoutParams();
             carTop=carBar();if(lp.topMargin!=carTop){lp.topMargin=carTop;car.view().setLayoutParams(lp);}
-            car.view().setVisibility(VISIBLE);car.start();
-        }else if(car!=null){car.stop();
-            if(page)car.view().setVisibility(GONE);else{root.removeView(car.view());car=null;}}   // still its page (the list is open): kept, its mesh stays loaded
+            boolean was=carOn;car.view().setVisibility(VISIBLE);carOver.setVisibility(VISIBLE);car.start();
+            if(!was){removeCallbacks(stillShot);postDelayed(stillShot,3000);}
+        }else if(car!=null){car.stop();removeCallbacks(stillShot);
+            if(page){car.view().setVisibility(GONE);carOver.setVisibility(GONE);}else{root.removeView(car.view());root.removeView(carOver);car=null;carOver=null;}}   // still its page (the list is open): kept, its mesh stays loaded
         carOn=want;
     }};
     /** The car screen s, bw x bh (5 : 3): PitRenderer's page with the car's track (ArtFill: the 음악 screen, the music panels),

@@ -76,6 +76,9 @@ public final class Sheet {
         if(view!=null){style(view);body.addView(view);}
         if(pane!=null){root.addView(pane,new LinearLayout.LayoutParams(-1,0,1));}
         else{ScrollView sv=new ScrollView(a);sv.addView(body);sv.setFillViewport(false);
+            // a list taller than the box (내비 목적지 in landscape, 12-17): its last row fades out above the buttons, not cut
+            // flat against them, and scrolled to the end it stands clear of them
+            body.setPadding(0,px(8),0,px(16));sv.setVerticalFadingEdgeEnabled(true);sv.setFadingEdgeLength(px(32));
         root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));}
         LinearLayout btns=new LinearLayout(a);btns.setOrientation(LinearLayout.HORIZONTAL);btns.setGravity(Gravity.END);btns.setPadding(0,px(8),0,0);
         for(final int k:new int[]{1,0,2})if(btnText[k]!=null){

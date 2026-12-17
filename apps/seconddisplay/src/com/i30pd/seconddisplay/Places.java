@@ -33,7 +33,8 @@ final class Places {
         try{return "https://photon.komoot.io/api/?q="+java.net.URLEncoder.encode(q,"UTF-8")+"&limit=15&bbox=124,33,132,39";}
         catch(java.io.UnsupportedEncodingException e){throw new IllegalStateException(e);}
     }
-    /** Photon's GeoJSON: points in Korea, named or with an address, each place once. */
+    /** Photon's GeoJSON: points in Korea, named or with an address, each place once (dup: the same name and address or a
+     *  near spot, 12-17 "서울역" listed 회현동 세종대로 지하2 twice). */
     @SuppressWarnings("unchecked")
     static List<Place> photon(String json){
         List<Place> out=new ArrayList<Place>();java.util.HashSet<String> seen=new java.util.HashSet<String>();
@@ -51,9 +52,24 @@ final class Places {
             String addr=clean(a.toString(),160),name=clean(p.get("name") instanceof String?(String)p.get("name"):"",100);
             if(name.isEmpty()){name=clean(addr,100);addr="";}
             if(name.isEmpty())continue;
-            Place pl=new Place(true,name,addr,deg(lat),deg(lon));if(seen.add(pl.key()))out.add(pl);
+            Place pl=new Place(true,name,addr,deg(lat),deg(lon));if(seen.add(pl.key())&&!dup(out,pl))out.add(pl);
         }
         return out;
+    }
+    /** Closer than this (m), the same spot whatever its name; the same name, this far apart is still the same place. */
+    static final double SAME_SPOT_M=20,SAME_NAME_M=150;
+    /** p is already listed: the same name and address, or the same name close by, or any place on the same spot. */
+    static boolean dup(List<Place> l,Place p){
+        for(Place o:l){if(o.route!=p.route)continue;boolean name=o.name.equals(p.name);
+            if(name&&o.addr.equals(p.addr))return true;
+            double m=metres(o,p);if(m<SAME_SPOT_M||name&&m<SAME_NAME_M)return true;}
+        return false;
+    }
+    /** Two places apart, metres (flat: a city block, not across the country). */
+    static double metres(Place a,Place b){
+        try{double la=Double.parseDouble(a.lat),lb=Double.parseDouble(b.lat),dx=(Double.parseDouble(a.lon)-Double.parseDouble(b.lon))*Math.cos(Math.toRadians((la+lb)/2)),dy=la-lb;
+            return Math.sqrt(dx*dx+dy*dy)*111195;}
+        catch(NumberFormatException e){return Double.MAX_VALUE;}
     }
     static String deg(double d){return String.format(Locale.US,"%.6f",d);}
     /** The car's command (CarOutlet "dest", NaviDest); id: hex, new for each press of 보내기. */

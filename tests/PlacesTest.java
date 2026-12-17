@@ -16,6 +16,16 @@ public final class PlacesTest {
         check(l.size()==2,"Korea only, each place once: "+l.size());
         check(l.get(0).name.equals("서울역")&&l.get(0).addr.equals("서울 중구 한강대로 405")&&l.get(0).lat.equals("37.554699"),"name and address: "+l.get(0).addr+" "+l.get(0).lat);
         check(l.get(1).name.equals("부산 중앙대로 206")&&l.get(1).addr.isEmpty(),"no name: the address is the name");
+        // the same place listed twice by Photon (12-17 서울역): same name and address, same name close by, any name on one spot
+        String dupJson="{\"features\":["
+            +"{\"geometry\":{\"type\":\"Point\",\"coordinates\":[126.9726,37.5559]},\"properties\":{\"countrycode\":\"KR\",\"name\":\"서울역\",\"city\":\"서울\",\"street\":\"세종대로\"}},"
+            +"{\"geometry\":{\"type\":\"Point\",\"coordinates\":[126.9700,37.5540]},\"properties\":{\"countrycode\":\"KR\",\"name\":\"서울역\",\"city\":\"서울\",\"street\":\"세종대로\"}},"
+            +"{\"geometry\":{\"type\":\"Point\",\"coordinates\":[126.97265,37.55595]},\"properties\":{\"countrycode\":\"KR\",\"name\":\"서울역\",\"city\":\"서울\",\"street\":\"한강대로\"}},"
+            +"{\"geometry\":{\"type\":\"Point\",\"coordinates\":[126.97261,37.55591]},\"properties\":{\"countrycode\":\"KR\",\"name\":\"서울역 광장\"}},"
+            +"{\"geometry\":{\"type\":\"Point\",\"coordinates\":[126.9680,37.5500]},\"properties\":{\"countrycode\":\"KR\",\"name\":\"서울역\",\"city\":\"서울\",\"street\":\"청파로\"}},"
+            +"{\"geometry\":{\"type\":\"Point\",\"coordinates\":[127.0,37.6]},\"properties\":{\"countrycode\":\"KR\",\"name\":\"서울역\"}}]}";
+        List<Places.Place> d=Places.photon(dupJson);
+        check(d.size()==3&&d.get(1).addr.equals("서울 청파로")&&d.get(2).addr.isEmpty(),"one row per place, far ones and other addresses kept: "+d.size());
         String line=Places.line(l.get(0),"0123456789abcdef");
         check(line.startsWith("{\"cmd\":\"dest\",\"id\":\"0123456789abcdef\",\"t\":\"route\",\"n\":\"서울역\"")&&line.contains("\"lo\":\"126.970596\""),line);
         check(com.veloster.vehicle.CarOutlet.command(line).contains("\"r\":\"wait\""),"the car takes the line (no car data here: wait, not bad)");

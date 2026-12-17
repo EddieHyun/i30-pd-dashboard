@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1217k] 2026-12-17
+업데이트 내역 다시 보임 | Update history shows again
+
 [car test-1217j] 2026-12-17
 길안내 남은 시간 대신 도착 시각(도착 17:40) | Arrival time instead of minutes left
 
@@ -546,6 +549,13 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.50] 2026-12-17
+업데이트 내역 · 차 업데이트 확인 | History · car update check
+목적지 검색 키 · 같은 곳 한 줄 | Search key · same place once
+가로 목적지 창 마지막 줄 보임 | Landscape: last row visible
+내 차 3D 넘김 · 재생 바 · 미리보기 | My car 3D: swipe · replay
+신고: 마지막 연결 차 앱 버전 | Report: last car app version
 
 [phone 1.49] 2026-12-17
 HUD 남은 시간 대신 도착 시각 | HUD: arrival time instead of minutes

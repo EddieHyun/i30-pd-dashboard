@@ -40,7 +40,8 @@ final class CarUpdateUi {
     private java.security.PublicKey key()throws IOException{
         if(key==null)try{key=com.veloster.carplayhub.usb.UsbBundle.key(com.veloster.carplayhub.usb.UsbUpdateKey.DER);}catch(java.security.GeneralSecurityException e){throw new IOException("서명 확인 실패");}
         return key;}
-    static final long AUTO_MS=6*3600000L;
+    /** 자동 확인 at most this often: 6 h, 테스트 1 h (12-17: a test published at 18:14 still read 최신 at 21:14). */
+    static final long AUTO_MS=6*3600000L,AUTO_TEST_MS=3600000L;
     /** Test path (--es carrel name, debug builds): the release JSON from files/name, not GitHub (the API 24 emulator has no
      *  trust anchor for it). */
     String relFile;
@@ -91,12 +92,12 @@ final class CarUpdateUi {
     /** The link gone: as 취소 for a speed test under way (owner 12-10: the same clean end). */
     void offline(){car=null;cancelProbe();}
 
-    /** At the start, when a network comes up (MainActivity's receiver) and when the car connects: on Wi-Fi only, at most every
-     *  6 h unless the release's bundle is neither kept nor the car's build, the release and its bundle. Never on mobile data,
+    /** At the start, every 30 s with the phone app's own check (it returns early until due), when a network comes up
+     *  (MainActivity's receiver) and when the car connects: on Wi-Fi only, at most every 6 h (테스트 1 h) unless the release's bundle is neither kept nor the car's build, the release and its bundle. Never on mobile data,
      *  never offline. */
     void auto(){
         if(relFile!=null||!wifi())return;
-        if(System.currentTimeMillis()-a.prefs.getLong("car_rel_at",0)<AUTO_MS&&(!CarUpdate.need(keptFor(rel),rel)||onCar(rel)))return;
+        if(System.currentTimeMillis()-a.prefs.getLong("car_rel_at",0)<(test()?AUTO_TEST_MS:AUTO_MS)&&(!CarUpdate.need(keptFor(rel),rel)||onCar(rel)))return;
         check(false);
     }
 
@@ -203,7 +204,7 @@ final class CarUpdateUi {
      *  build: on Wi-Fi, or when asked (새 버전 확인). Offline: nothing, the row says so. A failure is quiet unless asked. */
     void check(final boolean manual){
         if(relChecking)return;
-        if(relFile==null&&!a.online()){relState=offlineText();refresh();return;}
+        if(relFile==null&&!a.online()){if(manual){relState=offlineText();refresh();}return;}   // with the phone app's own check: quiet
         relChecking=true;relState=null;refresh();
         final boolean t=test();
         new Thread("car-rel"){public void run(){

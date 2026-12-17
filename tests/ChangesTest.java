@@ -53,8 +53,13 @@ public final class ChangesTest {
             z=new ZipOutputStream(new FileOutputStream(apk));z.putNextEntry(new ZipEntry("classes.dex"));z.write(1);z.closeEntry();z.close();
             check(Changes.fromApk(apk)==null&&Changes.fromApk(new File(apk.getPath()+".none"))==null,"a build before 업데이트 내역, a missing file");}
         finally{apk.delete();}
-        boolean big=false;try{Changes.read(new ByteArrayInputStream(new byte[70000]));}catch(java.io.IOException e){big=true;}
-        check(big,"a file past 64 KB is refused");
+        // past 64 KB: the head, whole builds only (12-17: the whole file was refused, no 업데이트 내역 on any test build)
+        StringBuilder huge=new StringBuilder();for(int i=999;huge.length()<Changes.LIMIT+5000;i--)huge.append("[car test-").append(i).append("] 2026-12-17\n긴 줄 ").append(i).append(" | Long line ").append(i).append('\n');
+        String head=Changes.read(new ByteArrayInputStream(huge.toString().getBytes(StandardCharsets.UTF_8)));
+        List<Changes.Entry> hl=Changes.parse(head,Changes.CAR);
+        check(head.getBytes(StandardCharsets.UTF_8).length<=Changes.LIMIT&&hl.size()>100&&hl.get(0).id.equals("test-999")&&head.endsWith("\n")
+            &&hl.get(hl.size()-1).ko.size()==1,"a file past 64 KB: its newest builds, the last one whole ("+hl.size()+")");
+        check(Changes.read(new ByteArrayInputStream(new byte[70000])).isEmpty(),"past 64 KB without a build line: nothing");
 
         // the repository's file: every build of both apps has 1..5 lines in both languages, no Korean in the English
         String real=new String(Files.readAllBytes(new File("docs/changes.txt").toPath()),StandardCharsets.UTF_8);int n=0;

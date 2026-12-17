@@ -61,6 +61,14 @@ final class Dest {
                 Places.Place p=Places.words(q.getText().toString());if(p==null)a.toast("검색어 입력");else confirm(a,p);}});
         if(online)s.setPositiveButton("찾기",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){search(a,q.getText().toString());}});
         d[0]=s.show();
+        // the keyboard's 검색 key (12-17: it only closed the keyboard): 찾기, offline 내비에서 검색
+        q.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener(){public boolean onEditorAction(android.widget.TextView v,int id,android.view.KeyEvent e){
+            boolean key=e!=null&&e.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER;
+            if(id!=EditorInfo.IME_ACTION_SEARCH&&!key)return false;
+            if(key&&e.getAction()!=android.view.KeyEvent.ACTION_DOWN)return true;   // the down did it
+            Places.Place p=Places.words(q.getText().toString());if(p==null){a.toast("검색어 입력");return true;}   // the box stays open
+            d[0].dismiss();if(online)search(a,p.name);else confirm(a,p);
+            return true;}});
     }
     /** 음성 입력: MainActivity hands its result here (REQ_VOICE, above its own codes 2..16). */
     static final int REQ_VOICE=32;

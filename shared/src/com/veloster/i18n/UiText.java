@@ -50,6 +50,7 @@ public final class UiText {
         EN.put("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 계기판 → 설정 → 진단에서 끄기","'USB debugging at start' is on · back on next start · turn off in Dashboard → Settings → Diagnostics");
         EN.put("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 그 칸도 끄기","'USB debugging at start' is on · back on next start · turn that off too");
         EN.put("(단수)","(gear)");
+        EN.put("(마지막 연결)","(last connection)");
         EN.put("(빈 자리)","(unused)");
         EN.put("(안 들어옴)","(none)");
         EN.put(", 상세 설명 없음)",", no detailed description)");
@@ -1029,6 +1030,7 @@ public final class UiText {
         EN.put("마지막 런","Last run");
         EN.put("마지막 받은 값","Last received values");
         EN.put("마지막 보충","Last top-up");
+        EN.put("마지막 연결","last connection");
         EN.put("마지막 적용","Last applied");
         EN.put("마지막 조회","Last read");
         EN.put("마지막 차","Last car");

@@ -2352,6 +2352,8 @@
   "거부 ·": "Refused ·",
   "오프라인": "Offline",
   "마지막 확인": "last check",
+  "마지막 연결": "last connection",
+  "(마지막 연결)": "(last connection)",
   "저장됨": "Saved",
   "저장된 버전 없음": "No downloaded version",
   "서명 목록 없음": "no signed list",

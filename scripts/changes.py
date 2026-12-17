@@ -81,6 +81,33 @@ def apk_top(apk, app="car"):
     return entries[0][0] if entries else None
 
 
+# What goes into the APKs: each app's newest KEEP builds (12-17: beta's whole file grew past Changes.LIMIT, 64 KB, and the
+# apps showed no 업데이트 내역 at all). The apps show 5 (Changes.RECENT) and, once after an update, the builds above the one
+# seen; main's file (each app's stable builds, 9 and 7 on 12-17) stays whole.
+KEEP = 30
+LIMIT = 65536   # Changes.LIMIT
+
+
+def asset(text, keep=KEEP):
+    """docs/changes.txt as the APKs carry it: LF, no comments or blank lines, each app's newest `keep` builds in file order."""
+    seen = {a: 0 for a in APPS}
+    out, take = [], False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = re.match(r"\[(car|phone) ", line)
+        if m:
+            seen[m[1]] += 1
+            take = seen[m[1]] <= keep
+        if take:
+            out.append(line)
+    data = ("\n".join(out) + "\n").encode("utf-8")
+    if len(data) > LIMIT:
+        sys.exit(f"업데이트 내역: the APK's copy is {len(data)} B, over {LIMIT} B (Changes.LIMIT); lower changes.KEEP")
+    return data
+
+
 if __name__ == "__main__":
     for a, es in load().items():
         print(a, f"{len(es)} builds, newest", es[0][0] if es else None)

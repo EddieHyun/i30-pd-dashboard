@@ -200,10 +200,14 @@ public final class MainActivity extends Activity {
             t.setPadding(0,s.px(head?16:name?10:text?6:2),0,0);l.addView(t);}
         s.setView(l).setPositiveButton("닫기",null).show();
     }
+    /** The car's build: now, else the last one seen (prefs car_app, 12-17: 모름 though the update card knew it), else 모름. */
+    private String carVersion(Map<String,String> c){
+        if(c!=null&&c.get("app")!=null)return c.get("app");
+        String last=prefs.getString("car_app",null);return last!=null?last+" (마지막 연결)":"모름";}
     /** 문제 알리기's lines of this app's own state. */
     String[] reportState(){
         Map<String,String> c=carUp==null?null:carUp.car;
-        return new String[]{"차 연결: "+connectState()+" · "+method,"차 앱 버전: "+(c==null||c.get("app")==null?"모름":c.get("app")),"프로토콜: "+frame.proto};
+        return new String[]{"차 연결: "+connectState()+" · "+method,"차 앱 버전: "+carVersion(c),"프로토콜: "+frame.proto};
     }
     void report(){ReportUi.open(this,reportState(),null,new Runnable(){public void run(){if(screen!=null)screen.refresh();}});}
     /** 신고 뒤 삭제: the report went, its records are gone here; the car deletes its copies now (or on the next connection's
@@ -1102,7 +1106,7 @@ public final class MainActivity extends Activity {
             case SettingsScreen.CAR:carSheet.rows(it,ac);break;
             case SettingsScreen.UPDATE:{final Update.Info u=newUpdate();
                 // the checks and the speed test first, never folded (owner 12-10; they were under 더 보기 below the cards)
-                long t=Math.max(prefs.getLong("car_rel_at",0),prefs.getLong("upd_ok_at",0));
+                long t=prefs.getLong("car_rel_at",0);   // the car's release (12-17: the phone app's time here hid a 6 h old car check)
                 put(it,ac,"새 버전 확인: "+(carUp.checking()||checking?"확인 중":t>0?"마지막 확인 "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t)):"지금 확인"),new Runnable(){public void run(){
                     if(!online()){updState=offlineSince(prefs.getLong("upd_ok_at",0));carUp.check(true);screen.refresh();return;}   // no internet (the car's phone often has none): no try, the cards say so
                     updState="확인 중";carUp.check(true);checkUpdate(true,false);screen.refresh();}});
@@ -1371,8 +1375,10 @@ public final class MainActivity extends Activity {
      *  (manual) always, and says what it found. */
     void checkUpdate(final boolean manual,boolean start){
         long now=System.currentTimeMillis();
+        if(!manual&&carUp!=null&&prefs.getBoolean("upd_auto",true))carUp.auto();   // the car's release on its own clock (테스트 1 h, Wi-Fi)
         if(!manual&&(!prefs.getBoolean("upd_auto",true)||!start&&now-prefs.getLong("upd_at",0)<DAY_MS||!online()))return;
         if(checking)return;checking=true;prefs.edit().putLong("upd_at",now).apply();
+        if(carUp!=null)carUp.check(manual);   // the car's release with it (12-17), quiet without internet
         new Thread("upd-check"){public void run(){
             try{final String base=Update.base(phoneTest());final Update.Info u=Update.parse(Update.get(base+"phone.json",16384),base);if(u==null)throw new java.io.IOException("phone.json");
                 if(!base.equals(Update.base(phoneTest()))){checking=false;runOnUiThread(new Runnable(){public void run(){checkUpdate(true,false);}});return;}   // 폰 앱 채널 changed meanwhile: ask the new one

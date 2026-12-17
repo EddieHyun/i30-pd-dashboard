@@ -62,11 +62,18 @@ public final class Changes {
         List<String> l=all.get(0).lines(korean);return l.get(0)+(l.size()>1?" +"+(l.size()-1):"");
     }
 
-    /** The whole file from a stream (an asset), closed here; at most 64 KB. */
+    /** At most this much is read (build.py trims the asset per app well under it: scripts/changes.py KEEP). */
+    public static final int LIMIT=65536;
+    /** The file from a stream (an asset), closed here. Past LIMIT only its head, cut before the last build line that starts in
+     *  it: the newest builds (the file is newest first), never half a build (12-17: beta's 78 KB file was refused whole, so
+     *  every test build showed no 업데이트 내역). */
     public static String read(InputStream in)throws IOException{
-        try{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[4096];
-            for(int n;(n=in.read(b))>0;){o.write(b,0,n);if(o.size()>65536)throw new IOException("changes too big");}
-            return o.toString("UTF-8");}
+        try{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[4096];boolean more=false;
+            for(int n;(n=in.read(b))>0;){o.write(b,0,n);if(o.size()>LIMIT){more=true;break;}}
+            if(!more)return o.toString("UTF-8");
+            byte[] all=o.toByteArray();int end=0;
+            for(int i=Math.min(all.length,LIMIT)-1;i>0;i--)if(all[i]=='['&&all[i-1]=='\n'){end=i;break;}   // ASCII: never inside a UTF-8 letter
+            return new String(all,0,end,"UTF-8");}
         finally{in.close();}
     }
     /** An APK's own summaries (the dashboard inside an update bundle, before the phone sends it); null: a build before 업데이트 내역,
