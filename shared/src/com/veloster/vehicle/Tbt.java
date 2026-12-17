@@ -25,7 +25,7 @@ public final class Tbt {
         public final int mark;
         State(boolean active,boolean maneuver,String type,String label,float direction,float metres,float destKm,int minutes,String dest,String cross){
             this.active=active;this.maneuver=maneuver;this.type=type;this.label=label;this.direction=direction;this.metres=metres;this.destKm=destKm;this.minutes=minutes;this.dest=dest;this.mark=mark(type);
-            String[] n=cross.trim().split("\s*,\s*");String t=n.length>1?n[0]+", "+n[1]:n[0];
+            String[] n=cross.trim().split("\\s*,\\s*");String t=n.length>1?n[0]+", "+n[1]:n[0];
             this.toward=t;this.road=n.length==1&&ROAD.matcher(t).matches();}
     }
     /** A road's name, not a place: 동부대로, 동탄산단9길, 치동지하차도, ○○교, ○○터널. */
