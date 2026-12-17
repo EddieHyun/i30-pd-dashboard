@@ -118,7 +118,7 @@ public final class TabsPreview {
         save(out,"4e_show",show,model,now,false,false);
         rec.setPage(PitRenderer.PAGE_RACE);save(out,"4c_race",rec,model,now,false,false);
         {   // 길안내: the stock navigation's next turn as a band over the page, then opened big
-         String d=String.join("\n","Navigation Cluster:","  TBT SubInfo:","    distance      = 12.4 METER","    minutes       = 21","",
+         String d=String.join("\n","Navigation Cluster:","  TBT SubInfo:","    distance      = 12.4 METER","    minutes       = 21","    time type     = 1","",
              "  TBT Info:","    Display Type  = TURN","    Direction     = 270.0","    Distance      = 350.0 METER","","  DestName = 0xf4 0x00 0x8c 0xd6 0xac 0xc0 ","");
          Tbt.set(Tbt.parse(d),now);save(out,"4c_race_tbt",rec,model,now,false,false);   // 350 m: the header chip only
          save(out,"1_overview_tbt",new PitRenderer(),model,now,false,false);
@@ -127,7 +127,7 @@ public final class TabsPreview {
          PitRenderer tb=new PitRenderer();tb.setSymmetric(true);tb.setPage(PitRenderer.PAGE_RACE);tb.tbtBig=true;save(out,"4c_race_tbt_big",tb,model,now,false,false);
          Tbt.set(Tbt.NONE,now);}
         {   // 상단 바 안내 (owner 12-11): turn + lanes + limit / camera in one header chip, on 36 파워트레인, 휠 다이노, the list, the race and classic pages, a narrow header (logo + 12 h), and off
-         String d=String.join("\n","Navigation Cluster:","  TBT SubInfo:","    distance      = 12.4 METER","    minutes       = 21","",
+         String d=String.join("\n","Navigation Cluster:","  TBT SubInfo:","    distance      = 12.4 METER","    minutes       = 21","    time type     = 1","",
              "  TBT Info:","    Display Type  = TURN","    Direction     = 90.0","    Distance      = 350.0 METER","");
          String P="12-01 17:56:30.710 I/Navi    ( 1038): E  [NEngRG][P][Camera][1] [pos:0,0,0 ico:1 cam:1 lnk:1 ";
          byte[] ln=new byte[NaviLanes.SIZE];ln[1]=5;for(int i=0;i<5;i++){ln[19+3*i]=(byte)(i<2?1:3);ln[3+i]=(byte)(i==2||i==3?3:i<2?1:0);}

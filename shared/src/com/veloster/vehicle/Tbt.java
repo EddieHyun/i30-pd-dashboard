@@ -9,7 +9,7 @@ import java.util.Locale;
  *
  * The display types are the firmware's own names (automotive.jar Navigation$DisplayType, 48 of them). Confirmed on the
  * car (2026-11-12): "NO ROUTE GUIDANCE(COMPASS)" without a route, "DIRECTION TO DESTINATION" with a destination before
- * a turn is due, the SubInfo distance in km although it is labelled METER, minutes to go, and DestName as UTF-16LE
+ * a turn is due, the SubInfo distance in km although it is labelled METER, the arrival time's minute (time type 1, read as minutes to go until 12-17), and DestName as UTF-16LE
  * bytes after 0xf4 0x00. Not yet seen during guidance (to confirm with `carpi tbt` on a guided drive): the unit of the
  * TBT Info distance and which way Direction counts; read here as metres (km when below 100 with a fraction, like the
  * SubInfo) and as degrees clockwise from straight ahead.
@@ -17,14 +17,18 @@ import java.util.Locale;
 public final class Tbt {
     /** One reading. active = a route is being guided; maneuver = a turn or exit is announced (show the band). */
     public static final class State{
-        public final boolean active,maneuver;public final String type,label;public final float direction,metres,destKm;public final int minutes;public final String dest;
+        public final boolean active,maneuver;public final String type,label;public final float direction,metres,destKm;public final String dest;
+        /** The arrival time's minute (0-59), -1 none: the SubInfo "minutes" with time type 1 is the clock's minute of the
+         *  arrival, not minutes to go (car 12-17: 41 with 30 m left at 17:40; the stock screen "12.4 km / 5:40 PM").
+         *  Time type 3 = none (minutes 255, no route); no other type seen. The hour is not in the dump: eta(). */
+        public final int etaMin;
         /** 방면 (owner 12-17): the stock CrossName of a named maneuver, at most two names ("신리IC, 동탄호수공원"), "" none;
          *  road = it is the road turned onto ("동부대로"), shown as it is, else with 방면 (towardText). */
         public final String toward;public final boolean road;
         /** The guidance's mark (mark(type)): 0 = a turn arrow. */
         public final int mark;
-        State(boolean active,boolean maneuver,String type,String label,float direction,float metres,float destKm,int minutes,String dest,String cross){
-            this.active=active;this.maneuver=maneuver;this.type=type;this.label=label;this.direction=direction;this.metres=metres;this.destKm=destKm;this.minutes=minutes;this.dest=dest;this.mark=mark(type);
+        State(boolean active,boolean maneuver,String type,String label,float direction,float metres,float destKm,int etaMin,String dest,String cross){
+            this.active=active;this.maneuver=maneuver;this.type=type;this.label=label;this.direction=direction;this.metres=metres;this.destKm=destKm;this.etaMin=etaMin;this.dest=dest;this.mark=mark(type);
             String[] n=cross.trim().split("\\s*,\\s*");String t=n.length>1?n[0]+", "+n[1]:n[0];
             this.toward=t;this.road=n.length==1&&ROAD.matcher(t).matches();}
     }
@@ -39,7 +43,7 @@ public final class Tbt {
      *  until a real one comes (owner 12-17, 0 m while the navi's own pop-up was up). A real arrival counts down under 100 m first. */
     public static boolean set(State s,long now){
         State p=current;boolean hold=s.maneuver&&s.metres==0&&p.maneuver&&p.type.equals(s.type)&&p.metres>=100&&now-at<=STALE_MS;
-        if(hold)s=new State(s.active,s.maneuver,s.type,s.label,s.direction,p.metres,s.destKm,s.minutes,s.dest,s.toward);
+        if(hold)s=new State(s.active,s.maneuver,s.type,s.label,s.direction,p.metres,s.destKm,s.etaMin,s.dest,s.toward);
         current=s;at=now;return hold;}
     static final long STALE_MS=6000;
     private Tbt(){}
@@ -49,7 +53,7 @@ public final class Tbt {
         String nav=section(dump,"Navigation Cluster:");if(nav==null)return NONE;
         String info=section(nav,"TBT Info:"),sub=section(nav,"TBT SubInfo:");
         String type=field(info,"Display Type");if(type==null)return NONE;
-        String dt=field(info,"Distance");float dir=num(field(info,"Direction")),dist=num(dt),dkm=num(field(sub,"distance"));float mf=num(field(sub,"minutes"));int min=Float.isNaN(mf)?-1:(int)mf;
+        String dt=field(info,"Distance");float dir=num(field(info,"Direction")),dist=num(dt),dkm=num(field(sub,"distance"));float mf=num(field(sub,"minutes"));int min=num(field(sub,"time type"))==1&&mf>=0&&mf<60?(int)mf:-1;
         // From 1 km the dump says "1.4 KILO METER" (car 12-17); "1.0 KILO METER" was read as 1 m and showed 0 m at every whole km.
         // A fraction below 100 still reads as km, like the SubInfo.
         String st=field(sub,"distance");if(st!=null&&st.contains("NONE"))dkm/=1000;   // under 1 km to go: "900.0 DISTANCE NONE" in metres (car 12-17 17:37)
@@ -171,6 +175,13 @@ public final class Tbt {
             if(t.contains("RIGHT"))return 45*u;if(t.contains("LEFT"))return -45*u;return 0;}
         return Float.isNaN(s.direction)?0:s.direction;
     }
+    /** "17:40": the arrival time from its minute, the nearest such time from now (the hour is not sent); "" none. */
+    public static String eta(State s,long wallMs){
+        if(s.etaMin<0)return "";java.util.Calendar c=java.util.Calendar.getInstance();c.setTimeInMillis(wallMs);
+        return eta(s.etaMin,c.get(java.util.Calendar.HOUR_OF_DAY),c.get(java.util.Calendar.MINUTE));}
+    public static String eta(int m,int nowH,int nowM){return String.format(Locale.US,"%d:%02d",(nowH+(m<nowM?1:0))%24,m);}
+    /** "도착 17:40" for the band and the phone, "" none. */
+    public static String etaText(State s,long wallMs){String e=eta(s,wallMs);return e.isEmpty()?"":com.veloster.i18n.UiText.t("도착 %s").replace("%s",e);}
     /** "300 m" / "1.2 km" / "". */
     public static String distance(float m){
         if(Float.isNaN(m)||m<=0)return "";

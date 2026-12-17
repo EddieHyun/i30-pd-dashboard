@@ -67,6 +67,7 @@
   "갈림길": "Fork",
   "차로 변경": "Change lane",
   "도착": "Arrived",
+  "도착 %s": "Arrive %s",
   "목적지 근처": "Near destination",
   "경로 계산 중": "Calculating route",
   "경로 다시 찾는 중": "Rerouting",

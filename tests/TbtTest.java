@@ -21,7 +21,7 @@ public final class TbtTest {
         Tbt.State none=Tbt.parse(dump("NO ROUTE GUIDANCE(COMPASS)","262.5","0.0","0.0","0",""));
         check(!none.active&&!none.maneuver,"no route: nothing to show");
         Tbt.State toDest=Tbt.parse(dump("DIRECTION TO DESTINATION","270.0","0.0","15.5","39",company));
-        check(toDest.active&&!toDest.maneuver&&toDest.dest.equals("회사")&&toDest.destKm==15.5f&&toDest.minutes==39,"destination set, no turn yet: "+toDest.dest);
+        check(toDest.active&&!toDest.maneuver&&toDest.dest.equals("회사")&&toDest.destKm==15.5f&&toDest.etaMin==39,"destination set, no turn yet: "+toDest.dest);
         Tbt.State left=Tbt.parse(dump("TURN","270.0","300.0","12.0","30",company));
         check(left.maneuver&&left.label.equals("좌회전")&&Tbt.distance(left.metres).equals("300 m")&&Tbt.arrow(left)==270,"turn left in 300 m");
         Tbt.State right=Tbt.parse(dump("PREPARE TURN","90.0","0.8","12.0","30",company));
@@ -67,7 +67,7 @@ public final class TbtTest {
         Tbt.State unk=Tbt.parse(dump("Unknown display type(0x55)","0.0","400.0","2.9","1",company));
         check(unk.active&&unk.label.equals("다음 안내")&&Tbt.arrow(unk)==0,"an icon we can't name: guidance, straight arrow");
         check(!Tbt.parse(dump("Unknown display type(0x5b)","0.0","0.0","0.0","0","")).active,"domestic code without a distance: none");
-        check(Tbt.parse(dump("TURN","270.0","300.0","12.0","",company)).minutes<0,"no minutes sent: none shown, not 0");
+        check(Tbt.parse(dump("TURN","270.0","300.0","12.0","",company)).etaMin<0,"no minutes sent: none shown, not 0");
         check(Tbt.parse("garbage").active==false&&Tbt.parse(null)==Tbt.NONE,"unreadable text");
         // whole km (car 12-17): "1.0 KILO METER" read as 1 m showed 0 m at 1.0 / 4.0 km
         Tbt.State km1=Tbt.parse(dump("Unknown display type(0x54)","0.0","1.0","12.0","1",company).replace("= 1.0 METER","= 1.0 KILO METER"));
@@ -89,10 +89,16 @@ public final class TbtTest {
         Tbt.set(left,1000);check(Tbt.current(2000)==left&&Tbt.current(1000+7000)==Tbt.NONE,"a stale reading drops");
         // the phone's HUD line (CarOutlet.naviLine, 2026-12-11): the turn, what is left, a camera; {"navi":0} with none
         String cp="12-01 17:49:22.530 I/CoNA    ( 1058): E 17:49:22.53 [NEngRG][P][Camera][206169] [pos:1,2 ";
+        // the arrival time (12-17): time type 1's minutes = its minute; the hour from now, the nearest such time ahead
+        check(Tbt.eta(40,17,38).equals("17:40")&&Tbt.eta(5,17,50).equals("18:05")&&Tbt.eta(10,23,55).equals("0:10")&&Tbt.eta(38,17,38).equals("17:38"),"eta: nearest future time");
+        check(Tbt.parse(dump("TURN","90.0","200.0","12.0","255",company).replace("time type     = 1","time type     = 3")).etaMin<0,"time type 3 (255, no route): none");
+        check(Tbt.parse(dump("TURN","90.0","200.0","12.0","41",company).replace("time type     = 1","time type     = 2")).etaMin<0,"another time type, not seen: none, not a guess");
+        long t1738=new java.util.GregorianCalendar(2026,11,17,17,38).getTimeInMillis();
+        com.veloster.i18n.UiText.configure("ko","ko");check(Tbt.etaText(toDest,t1738).equals("도착 17:39"),"band text: "+Tbt.etaText(toDest,t1738));com.veloster.i18n.UiText.configure("auto","en");
         check(com.veloster.vehicle.CarOutlet.naviLine(none,com.veloster.vehicle.SpeedCam.NONE).equals("{\"navi\":0}"),"nothing: navi 0");
-        String l1=com.veloster.vehicle.CarOutlet.naviLine(left,com.veloster.vehicle.SpeedCam.NONE);
-        check(l1.equals("{\"navi\":1,\"t\":\"좌회전\",\"a\":270,\"m\":300,\"dk\":12.0,\"min\":30}"),"a turn and what is left: "+l1);
-        check(com.veloster.vehicle.CarOutlet.naviLine(toDest,com.veloster.vehicle.SpeedCam.NONE).equals("{\"navi\":1,\"dk\":15.5,\"min\":39}"),"no turn yet: what is left only");
+        String l1=com.veloster.vehicle.CarOutlet.naviLine(left,com.veloster.vehicle.SpeedCam.NONE,t1738);
+        check(l1.equals("{\"navi\":1,\"t\":\"좌회전\",\"a\":270,\"m\":300,\"dk\":12.0,\"eta\":\"18:30\"}"),"a turn and what is left: "+l1);
+        check(com.veloster.vehicle.CarOutlet.naviLine(toDest,com.veloster.vehicle.SpeedCam.NONE,t1738).equals("{\"navi\":1,\"dk\":15.5,\"eta\":\"17:39\"}"),"no turn yet: what is left only");
         String l2=com.veloster.vehicle.CarOutlet.naviLine(Tbt.parse(dump("TURN","90.0","1234.0","12.0","30",company)),com.veloster.vehicle.SpeedCam.parse(cp+"ico:1 cam:110928 lnk:6292993 rd:4899 rt:220 spdLmt:80 avgSpd:84 orgSpdLmt:80 chkType:1 startT:255 endT:255]"));
         check(l2.contains("\"m\":1200,")&&l2.endsWith(",\"lim\":80,\"cam\":4900,\"avg\":84,\"over\":true}"),"1.2 km in 100 m steps, a section over its limit: "+l2);
         String l3=com.veloster.vehicle.CarOutlet.naviLine(none,com.veloster.vehicle.SpeedCam.parse(cp+"ico:101 cam:924 lnk:6291968 rd:91 rt:4294967295 spdLmt:60 orgSpdLmt:60 chkType:0 startT:255 endT:255]"));
