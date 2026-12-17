@@ -1309,7 +1309,8 @@ public final class VehicleDash extends View implements Runnable {
     static void naviOut(long now){
         if(now-naviAt<500&&now>=naviAt)return;naviAt=now;
         boolean any=CarOutlet.clients.get()>0;TbtReader.hold(TbtReader.OUTLET,any);
-        if(!any)return;String l=CarOutlet.naviLine(Tbt.current(now),SpeedCam.current(now));CarOutlet.navi(l);
+        if(!any){CarOutlet.navi(CarOutlet.NAVI_NONE);return;}   // no phone: forget the guidance, else the next link's first line was an old drive's turn (12-18)
+        String l=CarOutlet.naviLine(Tbt.current(now),SpeedCam.current(now));CarOutlet.navi(l);
         boolean on=!l.equals(CarOutlet.NAVI_NONE);if(on!=naviOn){naviOn=on;android.util.Log.i("VehicleDash","NAVI out "+(on?"on: "+l:"off"));}   // 실차: guidance began / ended for the phone
     }
     private static boolean naviOn;
