@@ -74,7 +74,7 @@ public final class NaviTurn {
             case FERRY: return Tbt.mark(Tbt.MARK_FERRY, 0);
             case OVERPASS: case UNDERPASS:
                 if (code == 0x51 || code == 0x52 || code == 0x54 || code == 0x55) return Tbt.mark(Tbt.MARK_EXIT, side);
-                return Tbt.mark(kind == OVERPASS ? Tbt.MARK_OVER : Tbt.MARK_UNDER, side);
+                return kind == OVERPASS ? Tbt.mark(Tbt.MARK_OVER, side) : 0;   // underpass: the arrow as before (12-17 car)
             default: return 0;
         }
     }

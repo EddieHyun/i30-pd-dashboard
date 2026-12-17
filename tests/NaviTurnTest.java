@@ -49,13 +49,13 @@ public class NaviTurnTest {
   check(Tbt.markKind(Tbt.parse(dump("Unknown display type(0x63)","0","300")).mark)==Tbt.MARK_ROUND&&!Tbt.markClockwise(Tbt.parse(dump("Unknown display type(0x63)","0","300")).mark)
       &&Tbt.markClockwise(Tbt.parse(dump("Unknown display type(0xc3)","0","300")).mark),"marks: roundabouts, clockwise twins");
   int m84=Tbt.parse(dump("Unknown display type(0x54)","0","300")).mark,m91=Tbt.parse(dump("Unknown display type(0x5b)","0","300")).mark;
-  check(Tbt.markKind(m84)==Tbt.MARK_EXIT&&Tbt.markSide(m84)==1&&Tbt.markKind(m91)==Tbt.MARK_EXIT&&Tbt.markSide(m91)==-1,"marks: 84 / 91 exits, sides (car 11-27)");
+  check(Tbt.markKind(m84)==Tbt.MARK_EXIT&&Tbt.markSide(m84)==1&&m91==0,"marks: 84 exit; 91 (into an underpass, car 12-17) stays an arrow");
   check(Tbt.markKind(Tbt.parse(dump("Unknown display type(0xad)","0","300")).mark)==Tbt.MARK_FORK&&Tbt.markKind(Tbt.parse(dump("Unknown display type(0x71)","0","300")).mark)==Tbt.MARK_DEST
       &&Tbt.markKind(Tbt.parse(dump("Unknown display type(0xb0)","0","300")).mark)==Tbt.MARK_FERRY,"marks: fork, destination, ferry");
-  check(Tbt.markKind(Tbt.parse(dump("UNDERPASS LEFT","90","300")).mark)==Tbt.MARK_UNDER&&Tbt.markSide(Tbt.parse(dump("OVERPASS RIGHT","0","300")).mark)==1
+  check(Tbt.parse(dump("UNDERPASS LEFT","90","300")).mark==0&&Tbt.markSide(Tbt.parse(dump("OVERPASS RIGHT","0","300")).mark)==1
       &&Tbt.parse(dump("TURN","90","300")).mark==0&&Tbt.parse(dump("Unknown display type(0x55)","0","300")).mark==0,"marks: names; a turn and an unknown number stay arrows");
   check(NaviTurn.ofTbt(Tbt.parse(dump("Unknown display type(0x54)","0","300"))).mark==m84,"card: the chip's mark for a Tbt turn");
-  check(Tbt.markKind(NaviTurn.fromInts(new int[]{0x62,0,0,300,0,0,15,15}).mark)==Tbt.MARK_ROUND&&Tbt.markKind(NaviTurn.fromInts(new int[]{0x5b,0,0,300,0,0,15,15}).mark)==Tbt.MARK_UNDER
-      &&Tbt.markKind(NaviTurn.fromInts(new int[]{0x55,0,0,300,0,0,15,15}).mark)==Tbt.MARK_EXIT&&NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}).mark==0,"patch codes: roundabout, underpass, side road = exit, a turn stays an arrow");
+  check(Tbt.markKind(NaviTurn.fromInts(new int[]{0x62,0,0,300,0,0,15,15}).mark)==Tbt.MARK_ROUND&&NaviTurn.fromInts(new int[]{0x5b,0,0,300,0,0,15,15}).mark==0
+      &&Tbt.markKind(NaviTurn.fromInts(new int[]{0x55,0,0,300,0,0,15,15}).mark)==Tbt.MARK_EXIT&&NaviTurn.fromInts(new int[]{0x43,0,0,300,0,0,15,15}).mark==0,"patch codes: roundabout, side road = exit; an underpass and a turn stay arrows");
  }
 }

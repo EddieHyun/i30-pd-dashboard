@@ -95,7 +95,7 @@ public final class Tbt {
         if(t==null)return 0;
         if(t.startsWith("Unknown")){int c=iconCode(t);
             if(c>=96&&c<=107)return mark(MARK_ROUND,0);if(c>=192&&c<=203)return mark(MARK_ROUND,0)+4;
-            switch(c){case 81:case 84:case 86:return mark(MARK_EXIT,1);case 82:case 91:return mark(MARK_EXIT,-1);
+            switch(c){case 81:case 84:case 86:return mark(MARK_EXIT,1);case 82:return mark(MARK_EXIT,-1);   // 91 is not a left exit (12-17 car: straight into an underpass): its arrow as before
                 case 172:return mark(MARK_FORK,0);case 173:return mark(MARK_FORK,1);case 174:return mark(MARK_FORK,-1);
                 case 112:return mark(MARK_DEST,0);case 113:return mark(MARK_DEST,1);case 114:return mark(MARK_DEST,-1);
                 case 176:return mark(MARK_FERRY,0);}
@@ -106,7 +106,7 @@ public final class Tbt {
         if(t.startsWith("FORK"))return mark(MARK_FORK,side);
         if(t.startsWith("ARRIVED")||t.equals("NEAR DESTINATION"))return mark(MARK_DEST,side);
         if(t.startsWith("OVERPASS"))return mark(MARK_OVER,side==0?1:side);
-        if(t.startsWith("UNDERPASS"))return mark(MARK_UNDER,side==0?1:side);
+        // UNDERPASS: the arrow as before (12-17 car: UNDERPASS LEFT is the road beside the underpass, not into it)
         return 0;
     }
 
