@@ -1384,7 +1384,7 @@ public final class PitRenderer {
         if(!tbtBand||hudShowing&&!tbtBig){tbtShown=false;tbtBig=false;return;}   // 설정 → 내비 → 안내 카드 on screen: the card stands in for the band
         if(!s.active)tbtBig=false;
         tbtShown=s.maneuver&&s.metres>0&&s.metres<=NEAR_M||tbtBig&&s.active;if(!tbtShown)return;   // further off: the header chip only
-        String dist=Tbt.distance(s.metres),left=(Float.isNaN(s.destKm)?"":Fmt.f("%.1f km",s.destKm))+(s.minutes>=0?" · "+s.minutes+UiText.t("분"):"");
+        String dist=Tbt.distance(s.metres),left=(Float.isNaN(s.destKm)?"":Fmt.f("%.1f km",s.destKm))+(s.etaMin>=0?(Float.isNaN(s.destKm)?"":" · ")+Tbt.etaText(s,System.currentTimeMillis()):"");
         float deg=Tbt.arrow(s);
         if(!tbtBig){
             panel(c,18,TBT_T,764,TBT_B-TBT_T,0xf0101a20,BLUE);

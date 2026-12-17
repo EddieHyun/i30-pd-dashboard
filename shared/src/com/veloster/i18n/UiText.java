@@ -822,6 +822,7 @@ public final class UiText {
         EN.put("도난 방지(스마트키) 제어기와 통신 끊김","Lost communication with security module");
         EN.put("도어 제어기와 통신 끊김","Lost communication with door module");
         EN.put("도착","Arrived");
+        EN.put("도착 %s","Arrive %s");
         EN.put("도트 드라이브 화면","Pixel night drive");
         EN.put("돌아가기","Back");
         EN.put("돌아오면 이어서 설치","Installs when you come back");
@@ -2384,6 +2385,7 @@ public final class UiText {
         EN.put("지울 시험 기록 없음","No test records to clear");
         EN.put("지움","Cleared");
         EN.put("지웠습니다. 다시 조회합니다.","Cleared. Reading again.");
+        EN.put("지하차도 진입","Into underpass");
         EN.put("직각","Square");
         EN.put("직렬 6기통 터보","Inline-6 turbo");
         EN.put("직전 코너 최대 횡가속","Last corner's peak lateral G");
