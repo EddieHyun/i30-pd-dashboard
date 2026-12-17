@@ -1789,14 +1789,20 @@ public final class PitRenderer {
         else if(sig==Tiles.EXHAUST){txt=Tiles.text(Telemetry.DPF_TEMP,clutchT(Telemetry.DPF_TEMP))+" / "+Tiles.text(Telemetry.EGT_CAT,clutchT(Telemetry.EGT_CAT));size=18;}
         else if(sig==Tiles.DPF){int k=Tiles.dpfLead(clutchT(Telemetry.DPF_SOOT),clutchT(Telemetry.DPF_TRIGGER),clutchT(Telemetry.DPF_DP));
             txt=Tiles.text(k,clutchT(k));lv=clutchT(Telemetry.DPF_REGEN)>0?1:0;
-            text(c,Telemetry.UNITS[k],unitX,310,11,MUTED,false);}
+            f1Unit(c,Telemetry.UNITS[k],i,unitX);}
         else{float v=Tiles.value(sig,samples,stats);lv=Tiles.level(sig,v);txt=Tiles.text(sig,v);}
         text(c,Tiles.caption(sig),capX,307,11,MUTED,true);
         boolean several=sig==Tiles.TIRES||sig==Tiles.CLUTCH||sig==Tiles.EXHAUST;   // a longer line starts right after the caption, clear of the unit
         text(c,txt,several?capX+85:valX,310,txt.length()>6&&size==22?18:size,lv==2?D():lv==1?AMBER:WHITE,true);
-        if(sig!=Tiles.DPF)text(c,Tiles.unit(sig),unitX,310,11,MUTED,false);
+        if(sig!=Tiles.DPF)f1Unit(c,Tiles.unit(sig),i,unitX);
         Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);
         if(mx!=null)fitted(c,mx,capX+60,309,10,valX-capX-66,MUTED);   // power / torque: this drive's peak between caption and value
+    }
+    /** An F1 tile's unit at x, moved left to end 3 px inside the tile (12-17: the right tile's "km/L" from 760 ran past its
+     *  edge at 782, cut to "km/" where the phone replays the tile alone). */
+    private void f1Unit(Canvas c,String u,int i,float x){
+        paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(11);
+        text(c,u,Math.min(x,Tiles.RECTS[Tiles.F1][i][2]-3-widths.width(u,paint)),310,11,MUTED,false);
     }
     /** 7DCT clutch temperatures (odd / even gears), Telemetry.clutchLevel colours; the card fills at red. */
     private void clutchCard(Canvas c,float x,float y,float w,float h){

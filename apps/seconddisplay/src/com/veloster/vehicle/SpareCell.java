@@ -24,9 +24,10 @@ public final class SpareCell {
     public void draw(Canvas c,int sig,float value){
         panel(c,p,path,r,0,0,W,H,T(PANEL),T(LINE),1);
         p.setStyle(Paint.Style.FILL);p.setColor(T(BLUE));c.drawRect(10,0,53,2,p);
-        fit(c,UiText.t(Telemetry.LABELS[sig]),10,22,Math.max(13,minLabel),W-20,MUTED,Typeface.DEFAULT);
+        float ls=Math.max(13,minLabel);   // a caption grown to its least size sits under the strip, not through it (12-17)
+        fit(c,UiText.t(Telemetry.LABELS[sig]),10,Math.max(22,4+ls),ls,W-20,MUTED,Typeface.DEFAULT);
         fit(c,Tiles.text(sig,value),10,63,32,W-20,BLUE,Typeface.DEFAULT_BOLD);
-        fit(c,Telemetry.UNITS[sig],10,85,11,W-20,MUTED,Typeface.DEFAULT);
+        fit(c,Telemetry.UNITS[sig],10,85,Math.max(11,minLabel*9/11),W-20,MUTED,Typeface.DEFAULT);   // the unit 9 dp at least (12-17: 7 px on a K88)
         if(rpmBar&&sig==0){float f=Tiles.fraction(0,value);p.setStyle(Paint.Style.FILL);p.setColor(T(LINE));c.drawRect(10,70,W-10,74,p);
             if(!Float.isNaN(f)){p.setColor(T(BLUE));c.drawRect(10,70,10+(W-20)*Math.max(0,Math.min(1,f)),74,p);}}
         Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);   // 출력 · 토크: this drive's peak, as 전체 조망's card

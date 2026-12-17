@@ -240,20 +240,28 @@ public final class Pages {
     /** The tiles a spare band {x, y, w, h, scale} takes, {x, y, scale} each (a tile is tw x th car px at scale): as many columns and
      *  rows as come nearest the row's own scale (the page's cells' size); one uniform scale fills the band's width or height,
      *  the rest spread as even gaps. Never squashed: the tile keeps its shape. */
-    public static List<float[]> spareGrid(float[] band,float tw,float th,float minW){
+    public static List<float[]> spareGrid(float[] band,float tw,float th,float minW){return spareGrid(band,tw,th,minW,false);}
+    /** more: SpareCell's cards (their text keeps its least size, a layout tile's would shrink), a card near twice the
+     *  narrowest takes one column more, more rows down the band (12-17: K88's F1 band, 4 cards 156 dp wide -> 18 at 78). */
+    public static List<float[]> spareGrid(float[] band,float tw,float th,float minW,boolean more){
         float g=SPARE_GAP,cw=tw+g,ch=th+g;int cols=Math.max(1,Math.min(Math.round(band[2]/(cw*band[4])),(int)(band[2]*tw/(cw*minW))));float s=band[2]/(cols*cw);   // about the row's own size, none narrower than minW px
+        if(more&&tw*s>1.8f*minW&&band[2]/((cols+1)*cw)*tw>=minW*0.85f)s=band[2]/(++cols*cw);
         int rows=Math.max(1,Math.round(band[3]/(ch*s)));if(band[3]/(rows*ch)*tw<minW*0.85f)rows=Math.max(1,(int)(band[3]/(ch*s)));s=Math.min(s,band[3]/(rows*ch));   // a row fewer when one more makes them too narrow (a column just wide enough, noStretch)
         float px=band[2]/cols,py=band[3]/rows;List<float[]> out=new ArrayList<float[]>();
         for(int j=0;j<rows;j++)for(int i=0;i<cols;i++)out.add(new float[]{band[0]+i*px+(px-tw*s)/2,band[1]+j*py+(py-th*s)/2,s});
         return out;
     }
     /** The tiles spare bands take: the layout's own (Tiles), or SpareCell's card (-1) where its own, one to the band's width,
-     *  shows its 11 car px text under 6 dp (owner 12-15: F1's 258 x 38 strip made a column of 20 at 4.5 dp). d: px per dp. */
+     *  shows its 11 car px text under TILE_TEXT_DP (owner 12-15: F1's 258 x 38 strip made a column of 20 at 4.5 dp). d: px per dp. */
     public static int spareLayout(int screen,List<float[]> bands,float d){
         int lay=tileLayout(screen);if(lay<0)return lay;float[] t=tileSize(lay);
-        for(float[] b:bands)if(11*b[2]/(t[0]+SPARE_GAP)/d<6)return -1;
+        for(float[] b:bands)if(11*b[2]/(t[0]+SPARE_GAP)/d<TILE_TEXT_DP)return -1;
         return lay;
     }
+    /** The least a layout tile's 11 car px text may be in a spare band, dp; under it the band takes SpareCell's card (12-17:
+     *  F1's strip at 6.9 dp, about 9 px, on an 800 x 1280 213 dpi K88 was too small; the card's text is 11 dp or more. 8, not
+     *  more: 클래식's own tiles at 8.4 dp on a Mi A1 stay, the same design as the page). */
+    public static final float TILE_TEXT_DP=8;
     /** SpareCell's card, car px: 전체 조망's (OverviewLayout.width, height). */
     public static final float CARD_W=147,CARD_H=98;
     /** A value card piece (세로 전용 배치, owner 12-12: no card cut in half, no slanted or arc frame moved under the gauge):

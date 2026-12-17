@@ -630,7 +630,7 @@ final class Board extends View {
     private int spareKey;private long spareAt;private int spareLines;
     private void spareTiles(Canvas c,java.util.List<float[]> ps,Pages.Page pg,int w,long now){
         java.util.List<float[]> cells=new java.util.ArrayList<float[]>(),bands=Pages.spare(ps,w,Pages.SPARE_MIN_DP*dp);int lay=Pages.spareLayout(pg.screen,bands,dp);float[] ts=Pages.tileSize(lay);
-        for(float[] b:bands)cells.addAll(Pages.spareGrid(b,ts[0],ts[1],Pages.TILE_MIN_DP*dp));
+        for(float[] b:bands)cells.addAll(Pages.spareGrid(b,ts[0],ts[1],Pages.TILE_MIN_DP*dp,lay<0&&pg.screen!=ClusterPicker.TAXI));   // 택시: its meter cells as they were
         if(cells.isEmpty())return;
         CarEngine.CarState st=state(now);
         Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);VehicleProfile prof=st!=null?st.profile:model().profile();

@@ -27,9 +27,9 @@ public final class SecondDisplayFillTest {
             if(prevBottom>=0)gy=Math.max(gy,row.get(0)[5]-prevBottom);prevBottom=bot;}
         // each row on its own: its empty spans (sides, between pieces) that Board's spare tiles do not take (under SPARE_MIN_DP)
         float side=0;java.util.List<float[]> spare=Pages.spare(ps,w,spareMin);
-        float tile=Float.MAX_VALUE,wide=0;float[] ts=Pages.tileSize(Pages.spareLayout(screen,spare,d));   // as Board.spareTiles
+        float tile=Float.MAX_VALUE,wide=0;int lay=Pages.spareLayout(screen,spare,d);float[] ts=Pages.tileSize(lay);   // as Board.spareTiles
         for(float[] q:spare){l=Math.min(l,q[0]);r=Math.max(r,q[0]+q[2]);b=Math.max(b,q[1]+q[3]);   // a spare band holds value tiles: it reaches the edge
-            for(float[] o:Pages.spareGrid(q,ts[0],ts[1],Pages.TILE_MIN_DP*d)){tile=Math.min(tile,ts[0]*o[2]/d);k=Math.min(k,o[2]);}}   // and their text counts in the smallest
+            for(float[] o:Pages.spareGrid(q,ts[0],ts[1],Pages.TILE_MIN_DP*d,lay<0&&screen!=ClusterPicker.TAXI)){tile=Math.min(tile,ts[0]*o[2]/d);k=Math.min(k,o[2]);}}   // and their text counts in the smallest
         for(float[] o:ps)if(o[8]>0)wide=Math.max(wide,100*((o[6]/o[2])/(o[7]/o[3])-1));
         for(java.util.List<float[]> row:byRow.values()){java.util.List<float[]> rr=new java.util.ArrayList<float[]>(row);
             java.util.Collections.sort(rr,new java.util.Comparator<float[]>(){public int compare(float[] p,float[] q){return Float.compare(p[4],q[4]);}});
