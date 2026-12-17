@@ -203,21 +203,24 @@ final class CarUpdate {
      *  the rebuilt APK's sha256 wrong: whole, at once. Blocks: its own thread. */
     String send(Link k,Bundle b,final long timeoutMs,boolean carDelta)throws IOException,InterruptedException{
         boolean d=carDelta&&deltaFails<DELTA_TRIES;
-        try{String r=send1(k,b,timeoutMs,d);if(delta)deltaFails=0;return r;}
+        try{String r=send1(k,b,timeoutMs,d,null);if(delta)deltaFails=0;return r;}
         catch(Refused e){
             if(!delta||!(BtUpdate.BASE_BAD.equals(e.getMessage())||"sha256 다름".equals(e.getMessage())))throw e;
             deltaFails++;log.i("BTUP delta refused ("+e.getMessage()+"): whole");
-            return send1(k,b,timeoutMs,false);}
+            return send1(k,b,timeoutMs,false,e.getMessage());}
         catch(IOException e){if(delta&&!stop)deltaFails++;throw e;}
     }
-    private String send1(Link k,Bundle b,final long timeoutMs,boolean d)throws IOException,InterruptedException{
+    /** stale: the refusal that ended the delta just before: the lines still in the air then (up to win parts and copies)
+     *  each come back refused the same way, late over Bluetooth, after this send's in.clear(); they are skipped until
+     *  begin's own answer, which the car sends after them all (12-18: the whole send after a refused delta ended on them). */
+    private String send1(Link k,Bundle b,final long timeoutMs,boolean d,String stale)throws IOException,InterruptedException{
         start("보내는 중",b.size);delta=false;copied=0;
         try{in.clear();
             k.send("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size
                 +(b.man==null?"":",\"man\":\""+BtUpdate.b64(b.man,0,b.man.length)+"\",\"sig\":\""+BtUpdate.b64(b.sig,0,b.sig.length)+"\"")+"}");
             // begin never answers "done" (from done it starts over): one is an earlier install's result still on its way
             // (CarOutlet.replies), not this answer. Taken as it, send returned "done" for a file the car was refusing.
-            Map<String,String> r;do r=answer(30000);while("done".equals(r.get("up")));String up=r.get("up");
+            Map<String,String> r;do r=answer(30000,stale);while("done".equals(r.get("up")));String up=r.get("up");
             if(!up.equals("recv"))return up;   // checked or installing already: where it stands
             long from=num(r,"have");if(from>0)log.i("BTUP resume at "+from+" of "+b.size);
             final RandomAccessFile f=new RandomAccessFile(b.apk,"r");
@@ -329,11 +332,13 @@ final class CarUpdate {
         log.i(String.format(Locale.US,"BTUP %s done %d B in %d ms = %d KB/s, win=%d, state gaps avg/max %s, late>300ms %d, sent %d B, copied %d B",a,total-from,ms,sent/1024*1000/ms,win,gaps(),gapLate,sent,total-from-sent));
     }
     /** The car's next answer; a refusal throws, none in time throws (the link is gone or the car stopped reading). */
-    private Map<String,String> answer(long ms)throws IOException,InterruptedException{
-        Map<String,String> r=in.poll(ms,TimeUnit.MILLISECONDS);
-        if(r==null)throw new IOException("응답 없음");
-        if("fail".equals(r.get("up")))throw new Refused(r.get("why")==null?"거부":r.get("why"));
-        return r;
+    private Map<String,String> answer(long ms)throws IOException,InterruptedException{return answer(ms,null);}
+    /** skip: a refusal with this reason is an earlier one's echo (send1's stale), not this answer. */
+    private Map<String,String> answer(long ms,String skip)throws IOException,InterruptedException{
+        for(;;){Map<String,String> r=in.poll(ms,TimeUnit.MILLISECONDS);
+            if(r==null)throw new IOException("응답 없음");
+            if("fail".equals(r.get("up"))){String w=r.get("why")==null?"거부":r.get("why");if(w.equals(skip))continue;throw new Refused(w);}
+            return r;}
     }
     /** A kept build's 업데이트 내역 the car does not have yet: the builds above the car's own newest (carTop: its state line's
      *  news, the top of its own changes.txt), at most NEWER; the car's not among them (a car app whose state line has no news, another

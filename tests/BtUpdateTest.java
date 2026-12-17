@@ -156,6 +156,15 @@ public final class BtUpdateTest {
         BtUpdate.appSha=baseSha;
         synchronized(logs){check(oEnd.equals("park")&&logs.contains("BTUP refused: "+BtUpdate.BASE_BAD)&&logs.contains("BTUP delta refused ("+BtUpdate.BASE_BAD+"): whole")&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"another base: refused, then whole: "+oEnd);}
         BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        // 1e2. the same over a link whose answers come late (Bluetooth): the lines already in the air when the copy is refused
+        //      come back refused too, after the whole send began; they must not end it (12-18)
+        final java.util.concurrent.ExecutorService air=java.util.concurrent.Executors.newSingleThreadExecutor(r2->{Thread th=new Thread(r2);th.setDaemon(true);return th;});final Wire aw=new Wire(phone,-1);
+        CarUpdate.deltaFails=0;int refusedAt=count(logs,"BTUP refused: "+BtUpdate.BASE_BAD);
+        oEnd=phone.send(new CarUpdate.Link(){public void send(final String l){if(l.contains("\"a\":\"copy\""))BtUpdate.appSha="22".repeat(32);
+            air.execute(new Runnable(){public void run(){try{Thread.sleep(20);aw.send(l);}catch(Exception e){/* none */}}});}},b,10000,true);
+        BtUpdate.appSha=baseSha;air.shutdown();
+        check(oEnd.equals("park")&&count(logs,"BTUP refused: "+BtUpdate.BASE_BAD)==refusedAt+1&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"late answers: refused once, then whole: "+oEnd);
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
         // 1f. a cut link mid-delta: on from the car's have, still delta
         CarUpdate.deltaFails=0;   // 1e's refusal counted one
         cut=false;try{phone.send(new Wire(phone,4),b,10000,true);}catch(IOException e){cut=e.getMessage().equals("link cut");}
