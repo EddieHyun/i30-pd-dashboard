@@ -144,6 +144,9 @@ public final class UiText {
         EN.put("8비트 하늘","8-bit sky");
         EN.put("8비트 화면 하늘","8-bit screen sky");
         EN.put("90일","90 days");
+        EN.put("A = Factory Test 줄 · B = setSystem(5/6) · 누른 뒤 30초 기록","A = Factory Test lines · B = setSystem(5/6) · 30 s log after a press");
+        EN.put("A 끄기","A off");
+        EN.put("A 켜기","A on");
         EN.put("ABS 밸브 릴레이 이상","ABS valve relay malfunction");
         EN.put("ABS 제어기에서 잘못된 데이터 수신","Invalid data received from ABS control module");
         EN.put("ABS 제어기와 통신 끊김","Lost communication with ABS control module");
@@ -158,6 +161,8 @@ public final class UiText {
         EN.put("Android Auto 연결 없음","Android Auto not connected");
         EN.put("AndroidManifest.xml 없음","No AndroidManifest.xml");
         EN.put("Asta Sans (Pleos · 42dot)","Asta Sans (Pleos · 42dot)");
+        EN.put("B 끄기 · 복구","B off · restore");
+        EN.put("B 켜기","B on");
         EN.put("BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실","BEST and MAX are this drive's · tap a run for the kept records");
         EN.put("BT 이름","BT name");
         EN.put("BT 주소","BT address");
@@ -293,6 +298,7 @@ public final class UiText {
         EN.put("USB 메모리를 확인하는 중…","Checking USB sticks…");
         EN.put("USB 모드 전환 거부됨","USB mode change refused");
         EN.put("USB 모드 전환 실패: ","USB mode request failed: ");
+        EN.put("USB 시험","USB test");
         EN.put("USB 쓰기 실패","Could not write to USB");
         EN.put("USB 업데이트","USB update");
         EN.put("USB에 i30-update 폴더 없음","No i30-update folder on the USB");
@@ -318,6 +324,7 @@ public final class UiText {
         EN.put("i30 보조화면 페이지","i30 Second Display page");
         EN.put("i30 켜짐","i30 on");
         EN.put("km마다 (0 = 거리 없음)","Every km (0 = none)");
+        EN.put("persist = debug · 다음 부팅 디버깅 · B 끄기로 복구","persist = debug · debugging at next boot · B off restores");
         EN.put("rpm별 토크로 진하기 · 학습 30 %부터","Shade by torque per rpm · from 30 % learned");
         EN.put("sha256 다름","sha256 differs");
         EN.put("· 내비 패치만 지움 · 순정 내비로\n· 내비 데이터 백업 뒤 그대로 둠\n· 내비 잠시 재시작\n· 끝나면 내비 패치 줄에 결과\n· 다시 쓰려면 [패치 설치]","· Removes only the navi patch · stock navi again\n· Navi data backed up and kept\n· Navi restarts briefly\n· Result on the Navi patch row\n· To use it again: [Install patch]");
@@ -601,6 +608,7 @@ public final class UiText {
         EN.put("기록 없음 · 눌러서 입력","No record · tap to enter");
         EN.put("기록 용량","Recording space");
         EN.put("기록 읽기 실패","Could not read the log");
+        EN.put("기록 저장","Save log");
         EN.put("기록 중","Recording");
         EN.put("기록 중지","Stop recording");
         EN.put("기록 지우기","Clear records");
@@ -1411,6 +1419,7 @@ public final class UiText {
         EN.put("상승 2음","Rising 2 tones");
         EN.put("상승 3음","Rising tones");
         EN.put("상태","Status");
+        EN.put("상태 다시 읽기","Read again");
         EN.put("상태 새로 확인","Refresh status");
         EN.put("상태 확인 실패: ","Status check failed: ");
         EN.put("상향등","High beam");
@@ -1642,6 +1651,7 @@ public final class UiText {
         EN.put("시험 소켓","Test socket");
         EN.put("시험 송신기 기다림","Waiting for test sender");
         EN.put("시험 접속정보 보기","Show test credentials");
+        EN.put("시험 진행 중","Test running");
         EN.put("시험 핫스팟","Trial hotspot");
         EN.put("시험 핫스팟 켜기","Test hotspot");
         EN.put("신스웨이브","Synthwave");
@@ -2176,6 +2186,8 @@ public final class UiText {
         EN.put("자동 (주행 기록으로 판단)","Auto (from driving)");
         EN.put("자동 · 가장 가까운 서킷","Auto · nearest circuit");
         EN.put("자동 실행 켬","Auto open on");
+        EN.put("자동 왕복 A","Auto round A");
+        EN.put("자동 왕복 B","Auto round B");
         EN.put("자동 판단","Auto judgement");
         EN.put("자동 확인","confirmed automatically");
         EN.put("자동: 와이퍼·외기온·낮 전조등","Auto: wipers, outside temp, daytime lamps");

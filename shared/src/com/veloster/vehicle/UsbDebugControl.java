@@ -17,7 +17,7 @@ public final class UsbDebugControl {
      *  result 1 on, 0 off; a dashboard without this query leaves the initial -1. Reads only. */
     public static final String AT_BOOT_QUERY="com.veloster.dashboard.USB_AT_BOOT_QUERY";
     /** The PD procedure's Factory Test lines: enter factory mode, USB debug on (65 01) or off (65 00), leave factory mode. */
-    static byte[][] factoryLines(boolean enabled){return new byte[][]{{0x0A,0x01},{0x65,(byte)(enabled?1:0)},{0x0A,0x02}};}
+    public static byte[][] factoryLines(boolean enabled){return new byte[][]{{0x0A,0x01},{0x65,(byte)(enabled?1:0)},{0x0A,0x02}};}
 
     public static boolean request(Context context,boolean enabled)throws Exception {
         if(!immediate()){

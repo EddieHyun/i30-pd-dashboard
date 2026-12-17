@@ -101,7 +101,7 @@ def main():
                ROOT / "shared/src/com/veloster/diagnostics/ErrorLog.java", ROOT / "shared/src/com/veloster/diagnostics/Report.java", ROOT / "shared/src/com/veloster/diagnostics/CarCrash.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/HscanFrameDecoder.java",
                ROOT / "apps/dashboard/src/com/veloster/dashboard/BootQuiet.java"]
-    sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "RebootRequest", "QuickEntryPolicy", "StatsResetPolicy", "StatsHeader", "SupportLog")]
+    sources += [hub / (name + ".java") for name in ("RadioTrial", "BluetoothSession", "UsbWatch", "RebootRequest", "QuickEntryPolicy", "StatsResetPolicy", "StatsHeader", "SupportLog")]
     # USB 업데이트 (from upstream bcc6141): the signed bundle manifest and the APK checks My Apps runs before installing.
     sources += [hub / "usb/UsbBundle.java"]
     # 세컨드 디스플레이: the outlet line parser, the pages, the drive recordings and the adapter to the dashboard's renderers

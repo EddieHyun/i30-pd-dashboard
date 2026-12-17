@@ -3126,5 +3126,17 @@
   "터널": "Tunnel",
   "내기": "Recirc",
   "외기로": "Fresh air",
-  "%s 방면": "toward %s"
+  "%s 방면": "toward %s",
+  "A = Factory Test 줄 · B = setSystem(5/6) · 누른 뒤 30초 기록": "A = Factory Test lines · B = setSystem(5/6) · 30 s log after a press",
+  "A 켜기": "A on",
+  "A 끄기": "A off",
+  "B 켜기": "B on",
+  "B 끄기 · 복구": "B off · restore",
+  "USB 시험": "USB test",
+  "persist = debug · 다음 부팅 디버깅 · B 끄기로 복구": "persist = debug · debugging at next boot · B off restores",
+  "기록 저장": "Save log",
+  "상태 다시 읽기": "Read again",
+  "시험 진행 중": "Test running",
+  "자동 왕복 A": "Auto round A",
+  "자동 왕복 B": "Auto round B"
 }

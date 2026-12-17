@@ -53,6 +53,7 @@ public final class HubActivity extends Activity {
     private SharedPreferences prefs;
     private WifiManager wifi;
     private BluetoothPanel bluetoothPanel;
+    private UsbAbPanel usbAb;   // hidden USB 디버깅 A/B 시험: the USB 디버깅 card held (docs/USB_DEBUG_AB_ko.md)
     private RebootRequest rebootRequest;
     private AlertDialog rebootDialog;
     private final String trialSsid = "VN-CarPlay";
@@ -105,7 +106,8 @@ public final class HubActivity extends Activity {
     }
     protected void onDestroy(){QuickEntryService.unobserve(quickEntryStatus);if(bluetoothPanel!=null)bluetoothPanel.stop();super.onDestroy();}
     private void showIntent(Intent intent) {
-        page = "radio".equals(intent.getStringExtra("page")) ? "radio" : "apps";
+        String asked=intent.getStringExtra("page");
+        page = "radio".equals(asked)||"usbab".equals(asked) ? asked : "apps";   // usbab: am start --es page usbab (the Pi), opening only
         render();
         // Exported intents can only open/read. State-changing actions require a visible button and confirmation.
     }
@@ -114,7 +116,7 @@ public final class HubActivity extends Activity {
         LinearLayout root = new LinearLayout(this); root.setOrientation(1); root.setPadding(16, 8, 16, 10); root.setBackgroundColor(BG);
         LinearLayout bar = new LinearLayout(this); bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
         boolean home="apps".equals(page);
-        String sub="android".equals(page)?"기본앱":"stock".equals(page)?"바꾼 순정 설정":"bluetooth".equals(page)?"블루투스":"radio".equals(page)?"무선 시험":null;   // where it is: '‹ 내 앱 · 기본앱' (12-12)
+        String sub="android".equals(page)?"기본앱":"stock".equals(page)?"바꾼 순정 설정":"bluetooth".equals(page)?"블루투스":"radio".equals(page)?"무선 시험":"usbab".equals(page)?"USB 시험":null;   // where it is: '‹ 내 앱 · 기본앱' (12-12)
         TextView title=label(home?UiText.t("내 앱"):"‹ "+UiText.t("내 앱")+(sub==null?"":" · "+UiText.t(sub)),24,TXT,true);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if(!home)tap(title,new Runnable(){public void run(){page="apps";render();}});
         bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
@@ -138,6 +140,7 @@ public final class HubActivity extends Activity {
         }
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         if ("radio".equals(page)) radioPage(); else if("android".equals(page)) androidAppsPage(); else if("stock".equals(page)) stockPage(); else if("bluetooth".equals(page))bluetoothPanel.show(content);
+        else if("usbab".equals(page)){if(usbAb==null)usbAb=new UsbAbPanel(this);usbAb.show(content);}
     }
     // ---- look: dark cards, one accent; sizes in px for the 800 x 480 head unit ----
     private static final int BG=Look.BG,CARD=Look.CARD,LINE=Look.LINE,TXT=Look.TXT,MUT=Look.MUT,ACC=Look.ACC,ON=Look.ON,RED=Look.RED;
@@ -222,7 +225,8 @@ public final class HubActivity extends Activity {
         card(content,"+ "+UiText.t("목록 편집"),0,LINE,MUT,38,0,new Runnable(){public void run(){editApps(all);}});
         heading(content,UiText.t("도구"));
         LinearLayout tools=new LinearLayout(this);content.addView(tools);
-        card(tools,UiText.t("USB 디버깅 / 내 앱 칸"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){usbDebug();}});
+        TextView usb=card(tools,UiText.t("USB 디버깅 / 내 앱 칸"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){usbDebug();}});
+        usb.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){page="usbab";render();return true;}});   // hidden A/B test
         card(tools,UiText.t("블루투스"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){openBluetooth();}});
         card(tools,UiText.t("엔지니어링"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){openEngineering();}});
         LinearLayout tools2=new LinearLayout(this);content.addView(tools2);   // a second row of two, so 강제 재시작 stays on screen without scrolling
@@ -453,7 +457,7 @@ public final class HubActivity extends Activity {
         }},"vn-usb-mode").start();
     }
     private String versionOf(String name){try{return getPackageManager().getPackageInfo(name,0).versionName;}catch(Exception e){return null;}}
-    private static String prop(String key){
+    static String prop(String key){
         try{return (String)Class.forName("android.os.SystemProperties").getMethod("get",String.class,String.class).invoke(null,key,"");}catch(Exception e){return "";}
     }
     private volatile boolean logBusy;
