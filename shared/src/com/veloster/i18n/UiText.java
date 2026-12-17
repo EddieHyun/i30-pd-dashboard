@@ -1080,6 +1080,7 @@ public final class UiText {
         EN.put("목적지 방향","Towards destination");
         EN.put("목적지 오른쪽","Destination on the right");
         EN.put("목적지 왼쪽","Destination on the left");
+        EN.put("목적지까지","To destination");
         EN.put("목표","Target");
         EN.put("목표 ","Target ");
         EN.put("무기한","Forever");

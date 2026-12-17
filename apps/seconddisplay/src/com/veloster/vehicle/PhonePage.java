@@ -262,16 +262,17 @@ public final class PhonePage extends ClusterKit {
     private static final String[] HUD_FLAG={"문 열림","주차 브레이크","엔진 경고등"};
     /** The car's last {"navi"} line (CarOutlet.naviLine), its texts made once when it comes; null: no guidance, no camera. */
     public static final class Nav{
-        final String turn,dist,cam,toward,towSep;final int angle,mark,lim,avg;final boolean over;final float dk;final String eta;
+        final String turn,dist,cam;String toward,towSep;final int angle,mark,lim,avg;final boolean over,dest;final float dk;final String eta;
         /** In the app's language (UiText), made again when it changes: a line that came before the car's language setting
          *  kept "6min" beside a Korean turn (12-17 emulator). */
         String left,avgText;private String lang;
         Nav(String turn,int angle,int mark,int m,float dk,String eta,int lim,int cam,int avg,boolean over,String toward){
             this.turn=turn;this.toward=toward==null?"":toward;this.towSep=this.toward.isEmpty()?"":" · "+this.toward;this.angle=angle;this.mark=mark;this.dist=turn==null?"":Tbt.distance(m);this.lim=lim;this.cam=lim>0?SpeedCam.distance(cam):"";this.avg=avg;this.over=over;
-            this.dk=dk;this.eta=eta;words();}
+            this.dk=dk;this.eta=eta;this.dest=Tbt.TO_DEST.equals(turn)&&eta!=null;words();}   // on the way to the destination (owner 12-18): the arrival in the 방면's place
         /** left · avgText for the language now (hudNav, each frame: a new string only when the language changed). */
         void words(){String lg=com.veloster.i18n.UiText.language();if(lg!=null&&lg.equals(lang))return;lang=lg;
-            avgText=t("평균")+" "+avg;left=(dk>0?Fmt.f("%.1f km",dk):"")+(eta!=null?(dk>0?" · ":"")+t("도착 %s").replace("%s",eta):"");}   // the car's arrival time (12-17; an older car's "min" was its minute, dropped)
+            avgText=t("평균")+" "+avg;left=(dk>0?Fmt.f("%.1f km",dk):"")+(eta!=null?(dk>0?" · ":"")+t("도착 %s").replace("%s",eta):"");
+            if(dest){toward=t("도착 %s").replace("%s",eta);towSep=" · "+toward;left="";}}   // what is left is the turn's distance already   // the car's arrival time (12-17; an older car's "min" was its minute, dropped)
         /** A row to show: a turn or a camera (what is left to the destination rides along only). */
         boolean row(){return turn!=null||lim>0;}
         boolean both(){return turn!=null&&lim>0;}

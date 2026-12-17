@@ -204,7 +204,7 @@ final class NaviHud extends View {
         NaviTurn pt = patchTurn(now);
         NaviTurn t = pt != null ? pt : NaviTurn.ofTbt(s);
         if (t != null && !t.active()) t = null;
-        String label = t == null ? null : pt != null ? name : UiText.t(s.label);
+        String label = t == null ? null : pt != null ? name : Tbt.toDest(s) ? UiText.t(Tbt.TO_DEST) + " · " + Tbt.etaText(s, System.currentTimeMillis()) : UiText.t(s.label);
         if (t == null) dismissedCode = -1;
         else if (t.code != shownCode) dismissedCode = -1;   // a new turn shows again after a tap
         shownCode = t == null ? -1 : t.code;

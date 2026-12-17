@@ -1283,9 +1283,10 @@ public final class PitRenderer {
         if(tbtBand){
             SpeedCam.State cam=SpeedCam.current(frameTime);   // 단속 카메라 · 구간단속
             if(cam.on){chipCam=cam.limit*2+(cam.over()?1:0);String d=SpeedCam.distance(cam.metres);chipCamT=cam.section()?UiText.t("평균")+" "+cam.avg+" · "+d:d;}
-            if(s.maneuver){float m=s.metres;chipDeg=Math.round(Tbt.arrow(s));chipMark=s.mark;chipTurn=Float.isNaN(m)||m<=0?"":chipDist(m);}
+            if(s.maneuver){float m=s.metres;chipDeg=Math.round(Tbt.arrow(s));chipMark=s.mark;chipTurn=Float.isNaN(m)||m<0?"":chipDist(m);}   // 0 m as it is (owner 12-18); "—" without a distance (ARRIVED)
+            else if(Tbt.toDest(s)){chipDeg=0;chipMark=Tbt.DEST_MARK;chipTurn=chipDist(s.destKm*1000);}   // no turn yet (owner 12-18 시안 A): the pin, what is left, the arrival after it
             NaviLanes ln=naviLanes;if(ln!=null&&ln.count>0)chipLanes=ln;
-            if(chipTurn!=null){String tw=Tbt.towardShort(s);if(tw.length()>0)chipTow=tw;}   // 방면 after the distance (owner 12-17: 안 A)
+            if(chipTurn!=null){String tw=s.maneuver?Tbt.towardShort(s):Tbt.etaText(s,System.currentTimeMillis());if(tw.length()>0)chipTow=tw;}   // 방면 after the distance (owner 12-17: 안 A)
             // owner 12-14 (안 B): lanes with no turn arrow get the next point's distance after them, small, as the stock row's
             // "70 m". The lanes' own distance is not in 6127 (the packer drops remainDistance); Tbt's is the nearest we have.
             // None when Tbt has none or is stale (Tbt.current: NONE after 6 s).
@@ -1511,12 +1512,13 @@ public final class PitRenderer {
     private void drawTbt(Canvas c,Tbt.State s){
         if(!tbtBand||hudShowing&&!tbtBig){tbtShown=false;tbtBig=false;return;}   // 설정 → 내비 → 안내 카드 on screen: the card stands in for the band
         if(!s.active)tbtBig=false;
-        tbtShown=s.maneuver&&s.metres>0&&s.metres<=NEAR_M||tbtBig&&s.active;if(!tbtShown)return;   // further off: the header chip only
-        String dist=Tbt.distance(s.metres),left=(Float.isNaN(s.destKm)?"":Fmt.f("%.1f km",s.destKm))+(s.etaMin>=0?(Float.isNaN(s.destKm)?"":" · ")+Tbt.etaText(s,System.currentTimeMillis()):"");
-        float deg=Tbt.arrow(s);
+        tbtShown=s.maneuver&&s.metres>=0&&s.metres<=NEAR_M||tbtBig&&s.active;if(!tbtShown)return;   // further off: the header chip only; 0 m too (owner 12-18)
+        boolean dest=Tbt.toDest(s);   // no turn on the way (owner 12-18): the pin, what is left big, the arrival under it, as the chip
+        String dist=dest?Tbt.distance(s.destKm*1000):Tbt.distance(s.metres),left=(Float.isNaN(s.destKm)?"":Fmt.f("%.1f km",s.destKm))+(s.etaMin>=0?(Float.isNaN(s.destKm)?"":" · ")+Tbt.etaText(s,System.currentTimeMillis()):"");
+        float deg=dest?0:Tbt.arrow(s);int mk=dest?Tbt.DEST_MARK:s.mark;
         if(!tbtBig){
             panel(c,18,TBT_T,764,TBT_B-TBT_T,0xff101a20,BLUE);   // opaque: the cells' titles showed through (12-17 emulator)
-            mark(c,50,82,17,s.mark,deg,WHITE);
+            mark(c,50,82,17,mk,deg,WHITE);
             text(c,dist,82,92,26,WHITE,true);
             String lb=UiText.t(s.label),to=Tbt.towardText(s);float lx=82+textWidth(dist,26,true)+14,lr=770-(left.length()>0?textWidth(left,14,false)+16:0);
             text(c,lb,lx,90,18,BLUE,true);
@@ -1525,12 +1527,12 @@ public final class PitRenderer {
             return;
         }
         panel(c,18,60,764,410,0xff0b1216,BLUE);
-        mark(c,220,250,110,s.mark,deg,WHITE);
+        mark(c,220,250,110,mk,deg,WHITE);
         text(c,dist.length()>0?dist:"—",380,230,72,WHITE,true);
-        text(c,UiText.t(s.label),384,292,34,BLUE,true);
-        {String to=Tbt.towardText(s);if(to.length()>0)ellipsis(c,to,384,328,24,370,WHITE);}   // 방면 (owner 12-17)
+        text(c,UiText.t(dest?Tbt.TO_DEST:s.label),384,292,34,BLUE,true);
+        {String to=dest?Tbt.etaText(s,System.currentTimeMillis()):Tbt.towardText(s);if(to.length()>0)ellipsis(c,to,384,328,24,370,WHITE);}   // 방면 (owner 12-17); on the way to the destination its arrival
         if(s.dest.length()>0)text(c,UiText.t("목적지")+"  "+s.dest,384,364,18,MUTED,false);   // a line's gap under the 방면 (it sat close at 350, 12-17)
-        if(left.length()>0)text(c,UiText.t("남은 거리")+"  "+left,384,392,18,MUTED,false);
+        if(left.length()>0&&!dest)text(c,UiText.t("남은 거리")+"  "+left,384,392,18,MUTED,false);
         text(c,UiText.t("누르면 닫기 · 순정 내비 안내"),36,456,12,MUTED,false);
     }
     private float textWidth(String s,float size,boolean bold){paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);return paint.measureText(s);}

@@ -175,16 +175,27 @@ public final class Tbt {
             if(t.contains("RIGHT"))return 45*u;if(t.contains("LEFT"))return -45*u;return 0;}
         return Float.isNaN(s.direction)?0:s.direction;
     }
+    /** 회전 없이 목적지로 가는 구간 (owner 12-18, 시안 A): "DIRECTION TO DESTINATION" with a route (an arrival time; time
+     *  type 3 = no route stays hidden) and what is left. Shown as a turn would be: the pin (DEST_MARK), what is left as its
+     *  distance, TO_DEST and the arrival time in the 방면's place. Car chip · big view · 내 차 3D card · the phone's HUD. */
+    public static boolean toDest(State s){return s.active&&!s.maneuver&&s.type.startsWith("DIRECTION")&&s.destKm>0&&s.etaMin>=0;}
+    public static final String TO_DEST="목적지까지";
+    public static final int DEST_MARK=MARK_DEST*16;
     /** "17:40": the arrival time from its minute, the nearest such time from now (the hour is not sent); "" none. */
     public static String eta(State s,long wallMs){
         if(s.etaMin<0)return "";java.util.Calendar c=java.util.Calendar.getInstance();c.setTimeInMillis(wallMs);
         return eta(s.etaMin,c.get(java.util.Calendar.HOUR_OF_DAY),c.get(java.util.Calendar.MINUTE));}
     public static String eta(int m,int nowH,int nowM){return String.format(Locale.US,"%d:%02d",(nowH+(m<nowM?1:0))%24,m);}
     /** "도착 17:40" for the band and the phone, "" none. */
-    public static String etaText(State s,long wallMs){String e=eta(s,wallMs);return e.isEmpty()?"":com.veloster.i18n.UiText.t("도착 %s").replace("%s",e);}
-    /** "300 m" / "1.2 km" / "". */
+    public static synchronized String etaText(State s,long wallMs){
+        // the header chip asks every frame (toDest): made again only when the minute, the arrival or the language changes
+        String lg=com.veloster.i18n.UiText.language();long k=s.etaMin*100000000L+wallMs/60000;
+        if(k==etaKey&&lg==etaLang)return etaMemo;
+        String e=eta(s,wallMs),t=e.isEmpty()?"":com.veloster.i18n.UiText.t("도착 %s").replace("%s",e);etaMemo=t;etaKey=k;etaLang=lg;return t;}
+    private static String etaMemo="",etaLang;private static long etaKey=Long.MIN_VALUE;
+    /** "300 m" / "1.2 km" / "0 m" (owner 12-18: a 0 that Tbt.set does not hold is said as it is) / "" none. */
     public static String distance(float m){
-        if(Float.isNaN(m)||m<=0)return "";
+        if(Float.isNaN(m)||m<0)return "";
         return m<1000?String.format(Locale.US,"%d m",Math.round(m/10)*10):String.format(Locale.US,"%.1f km",m/1000);
     }
 

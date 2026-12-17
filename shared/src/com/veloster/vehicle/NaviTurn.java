@@ -85,11 +85,14 @@ public final class NaviTurn {
      * names map to the nearest icon, a plain turn to CODE_DIRECTION_TURN at Tbt.arrow. Null when no turn is announced.
      */
     public static NaviTurn ofTbt(Tbt.State s) {
-        if (s == null || !s.maneuver) return null;
+        boolean dest = s != null && Tbt.toDest(s);   // no turn on the way to the destination: the pin and what is left (owner 12-18)
+        if (s == null || !s.maneuver && !dest) return null;
+        float m = dest ? s.destKm * 1000 : s.metres;
         int d, unit = M, dec = 15;
-        if (Float.isNaN(s.metres) || s.metres <= 0) d = 0xffff;
-        else if (s.metres < 1000) d = Math.round(s.metres / 10) * 10;
-        else { int t = Math.round(s.metres / 100); d = t / 10; dec = t % 10; unit = KM; }
+        if (Float.isNaN(m) || m < 0) d = 0xffff;   // 0 m shows as it is (owner 12-18)
+        else if (m < 1000) d = Math.round(m / 10) * 10;
+        else { int t = Math.round(m / 100); d = t / 10; dec = t % 10; unit = KM; }
+        if (dest) return new NaviTurn(0x70, Float.NaN, d, unit, dec, Tbt.DEST_MARK);
         int icon = Tbt.iconCode(s.type);
         if (icon >= 0) return new NaviTurn(icon, Float.NaN, d, unit, dec, s.mark);
         float a = Tbt.arrow(s);

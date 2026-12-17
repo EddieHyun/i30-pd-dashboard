@@ -75,6 +75,19 @@ public final class HudPageTest {
             nav("{\"navi\":1,\"t\":\"회전교차로\",\"a\":90,\"m\":300,\"k\":16}");BufferedImage ring=draw(PhonePage.HUD,0,true,w,h);
             check(differ(arrow,ring),"the roundabout mark, not the arrow");n++;
             if(out!=null)ImageIO.write(ring,"png",new File(out,"hud_nav_roundabout_land.png"));}
+        for(int turn=0;turn<2;turn++){   // owner 12-18: 0 m (not held) keeps its arrow and says "0 m"; no turn on the way to the
+            // destination: the pin, what is left as its distance, the arrival (both HUD pages, both ways)
+            int w=(int)(turn==0?PhoneCardsRenderTest.SHAPES[0][0]:PhoneCardsRenderTest.SHAPES[0][1]),h=(int)(turn==0?PhoneCardsRenderTest.SHAPES[0][1]:PhoneCardsRenderTest.SHAPES[0][0]);
+            String way=turn==0?"port":"land";
+            for(int style=0;style<2;style++){int kind=style==0?PhonePage.HUD:PhonePage.HUD_CRUISE;
+                PhonePage.nav=null;BufferedImage plain=draw(kind,0,true,w,h);
+                nav("{\"navi\":1,\"t\":\"우회전\",\"a\":90,\"m\":0,\"dk\":11.4,\"eta\":\"0:41\",\"x\":\"신리IC 방면\"}");BufferedImage zero=draw(kind,0,true,w,h);
+                check(differ(plain,zero)&&"0 m".equals(PhonePage.nav.dist),way+" "+style+": 0 m shows its turn");
+                nav("{\"navi\":1,\"t\":\"목적지까지\",\"a\":0,\"m\":11400,\"k\":64,\"dk\":11.4,\"eta\":\"0:41\"}");BufferedImage dest=draw(kind,0,true,w,h);
+                check(differ(plain,dest)&&PhonePage.nav.toward.endsWith(" 0:41")&&PhonePage.nav.left.isEmpty()&&"11.4 km".equals(PhonePage.nav.dist),way+" "+style+": the pin, 11.4 km, the arrival");
+                nav("{\"navi\":1,\"dk\":11.4}");check(!differ(plain,draw(kind,0,true,w,h)),way+" "+style+": no route (time type 3): nothing");
+                if(out!=null){ImageIO.write(zero,"png",new File(out,"hud_"+"AB".charAt(style)+"nav0m_"+way+".png"));ImageIO.write(dest,"png",new File(out,"hud_"+"AB".charAt(style)+"navdest_"+way+".png"));}
+                n+=3;}}
         PhonePage.nav=null;
         PhonePage.overKmh=0;
         System.out.println("PASS HudPageTest: "+n+" pictures");
