@@ -111,7 +111,7 @@ public final class CarOutlet {
      *  label, the phone translates it; "a" its arrow, degrees clockwise from up; "m" metres in Tbt.distance's steps; "k" Tbt.mark
      *  when it is not a plain turn: roundabout, exit, fork, destination, over- / underpass, ferry), what is
      *  left to the destination ("dk" km to 0.1, "min"), a speed camera or a section ahead ("lim" km/h, "cam" metres in
-     *  SpeedCam.distance's steps, "avg" the section's average, "over" the navi's own judgement), "x" the turn's 방면 or road (Tbt.towardText); {"navi":0} with none of them.
+     *  SpeedCam.distance's steps, "avg" the section's average, "over" the navi's own judgement), "x" the turn's 방면 or road as the header chip has it (Tbt.towardShort); {"navi":0} with none of them.
      *  From Tbt (the cluster's dump) and SpeedCam (the navi's log): both without the navigation patch and without the
      *  dashboard on screen. VehicleDash.naviOut looks twice a second; a line goes out only when it changed. */
     private static volatile String navi;private static volatile int naviSeq;
@@ -122,7 +122,7 @@ public final class CarOutlet {
         if(!turn&&!c.on&&!left)return NAVI_NONE;
         StringBuilder b=new StringBuilder(160).append("{\"navi\":1");
         if(turn){b.append(",\"t\":");MediaLine.json(b,s.label);b.append(",\"a\":").append(Math.round(Tbt.arrow(s))).append(",\"m\":").append(step(s.metres));if(s.mark!=0)b.append(",\"k\":").append(s.mark);
-            String to=Tbt.towardText(s);if(to.length()>0){b.append(",\"x\":");MediaLine.json(b,to);}}   // 방면 (12-17)
+            String to=Tbt.towardShort(s);if(to.length()>0){b.append(",\"x\":");MediaLine.json(b,to);}}   // 방면, the header chip's (12-17)
         if(left){if(s.destKm>0)b.append(",\"dk\":").append(Math.round(s.destKm*10)/10f);if(s.minutes>=0)b.append(",\"min\":").append(s.minutes);}
         if(c.on){b.append(",\"lim\":").append(c.limit).append(",\"cam\":").append(step(c.metres));if(c.section())b.append(",\"avg\":").append(c.avg);if(c.over())b.append(",\"over\":true");}
         return b.append('}').toString();

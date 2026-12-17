@@ -1285,7 +1285,7 @@ public final class PitRenderer {
             if(cam.on){chipCam=cam.limit*2+(cam.over()?1:0);String d=SpeedCam.distance(cam.metres);chipCamT=cam.section()?UiText.t("평균")+" "+cam.avg+" · "+d:d;}
             if(s.maneuver){float m=s.metres;chipDeg=Math.round(Tbt.arrow(s));chipMark=s.mark;chipTurn=Float.isNaN(m)||m<=0?"":chipDist(m);}
             NaviLanes ln=naviLanes;if(ln!=null&&ln.count>0)chipLanes=ln;
-            if(chipToward>0&&chipTurn!=null&&(chipToward!=TOW_NO_LANES||chipLanes==null)){String tw=Tbt.towardShort(s);if(tw.length()>0)chipTow=tw;}   // 방면 (시안, owner 12-17)
+            if(chipTurn!=null){String tw=Tbt.towardShort(s);if(tw.length()>0)chipTow=tw;}   // 방면 after the distance (owner 12-17: 안 A)
             // owner 12-14 (안 B): lanes with no turn arrow get the next point's distance after them, small, as the stock row's
             // "70 m". The lanes' own distance is not in 6127 (the packer drops remainDistance); Tbt's is the nearest we have.
             // None when Tbt has none or is stale (Tbt.current: NONE after 6 s).
@@ -1304,7 +1304,7 @@ public final class PitRenderer {
                 if(chipNeed()>room){chipLanes=null;chipLaneD=null;}
                 if(chipNeed()>room)chipLimit=0;
                 chipW=Math.min(room,chipNeed());
-                return (chipTurn==null?"-":chipTurn)+"|"+(chipCamT==null?"":chipCamT)+"|"+chipLimit+"|"+(chipLanes==null?0:System.identityHashCode(chipLanes))+"|"+(chipLaneD==null?"":chipLaneD+chipLaneDs)+"|"+(chipTow==null?"":chipToward+chipTow);}}
+                return (chipTurn==null?"-":chipTurn)+"|"+(chipCamT==null?"":chipCamT)+"|"+chipLimit+"|"+(chipLanes==null?0:System.identityHashCode(chipLanes))+"|"+(chipLaneD==null?"":chipLaneD+chipLaneDs)+"|"+(chipTow==null?"":chipTow);}}
         // 날씨 (Wx, 12-10): what is left of the chip's place, a narrow chip; with 상단 바 날씨 off, only a 결빙 warning
         int lv=Wx.level;boolean warn=Wx.iceOn&&lv>=Wx.FROST;
         if(!Wx.headerOn&&!warn)return null;
@@ -1325,11 +1325,10 @@ public final class PitRenderer {
     /** The tabs keep at least TABS_MIN beside the chip (one tab and its arrows); the chip is at least CHIP_MIN. */
     static final float TABS_MIN=110,CHIP_MIN=150,LANE_W=17,LANE_MIN=12,LANE_D=16,LANE_D_MIN=13,CHIP_PAD=8;
     private float chipTurnW(){if(chipTurn==null)return 0;String d=chipTurn.length()>0?chipTurn:"—";
-        return chipTow!=null&&chipToward==TOW_TWO_LINES?36+Math.max(distW(d,18),towW(13))+8:36+distW(d,22)+(chipTow==null?0:6+towW(17))+8;}
-    /** 상단 바 칩의 방면 (시안 owner 12-17, 기본 끔): TOW_LINE 거리 뒤 한 줄(칩이 왼쪽으로 늘어남), TOW_TWO_LINES 거리 아래
-     *  작은 둘째 줄, TOW_NO_LANES 차로가 없을 때만 거리 뒤. 모두 첫 지명만, TOW_MAX 넘으면 말줄임. 차로 줄은 오른쪽 끝에 그대로. */
-    public static volatile int chipToward=0;
-    static final int TOW_LINE=1,TOW_TWO_LINES=2,TOW_NO_LANES=3;static final float TOW_MAX=120;
+        return 36+distW(d,22)+(chipTow==null?0:6+towW(17))+8;}
+    /** 상단 바 칩의 방면 (owner 12-17, 시안 A·B·C 중 A): 거리 뒤 한 줄, 칩이 왼쪽으로 늘어남. 첫 지명만(Tbt.towardShort),
+     *  TOW_MAX 넘으면 말줄임, 자리가 모자라면 먼저 뺌. 차로 줄은 오른쪽 끝에 그대로. */
+    static final float TOW_MAX=120;
     private String chipTow;
     private float towW(float sz){paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(sz);return Math.min(paint.measureText(chipTow),TOW_MAX);}
     /** The sign's part at the left end: the limit sign, and a camera's distance after it. */
@@ -1371,10 +1370,9 @@ public final class PitRenderer {
         if(cw>0){camSign(h,x+18,cy,15,chipCam>0?chipCam/2:chipLimit);   // the sign first (owner 12-17): it comes and goes at the chip's moving end
             if(chipCam>0){text(h,chipCamT,x+36,b-12,20*k,hot?RED:WHITE,true);x+=36+distW(chipCamT,20*k)+8+6;}else x+=36+6;}
         if(tw>0){mark(h,x+18,cy,13,chipMark,chipDeg,WHITE);String d=chipTurn.length()>0?chipTurn:"—";
-            if(chipTow!=null&&chipToward==TOW_TWO_LINES){text(h,d,x+36,t+20,18*k,WHITE,true);ellipsis(h,chipTow,x+36,b-5,13,TOW_MAX,WHITE);x+=36+Math.max(distW(d,18*k),towW(13))+8+6;}
-            else{text(h,d,x+36,b-11,22*k,WHITE,true);float dw=distW(d,22*k);
-                if(chipTow!=null)ellipsis(h,chipTow,x+36+dw+6,b-12,17,TOW_MAX,WHITE);
-                x+=36+dw+(chipTow==null?0:6+towW(17))+8+6;}}
+            text(h,d,x+36,b-11,22*k,WHITE,true);float dw=distW(d,22*k);
+            if(chipTow!=null)ellipsis(h,chipTow,x+36+dw+6,b-12,17,TOW_MAX,WHITE);
+            x+=36+dw+(chipTow==null?0:6+towW(17))+8+6;}
         if(lw>0){   // the lanes as the stock navigation's row: the lanes to take lit, the rest dim, dashed lines between
             int lit=WHITE,dim=(WHITE&0x00ffffff)|0x50000000;float bottom=b-6,lwi=chipLaneW,sc=lwi/LANE_W;
             for(int i=0;i<chipLanes.count;i++){float lx=x+3+i*lwi;
