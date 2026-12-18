@@ -130,7 +130,7 @@ public final class RemoteEdits {
         SoundSettings.Row sr=SoundSettings.remote(k);if(sr!=null)return sr.kind==SoundSettings.BOOL?Boolean.class:Integer.class;
         if(k.equals("theme")||k.startsWith("mode_theme_")||k.equals("car_paint")||k.equals("sky_8bit"))return String.class;
         if(k.equals("torque_unit")||k.equals("rpm_step")||k.equals("shift_target")||k.equals("redline")||k.equals("analog_look")
-            ||k.equals("retro_style")||k.equals("lyric_size")||k.equals("lyric_color")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
+            ||k.equals("retro_style")||k.equals("boost_look")||k.equals("lyric_size")||k.equals("lyric_color")||k.startsWith("overview_style_")||k.startsWith("tile_"))return Integer.class;
         return Boolean.class;   // mode_color, clock_12h, header_logo, lambda_down_always, eco_l100, eco_coins, speed_cal
     }
     private static boolean known(String[] ids,String s){for(String x:ids)if(x.equals(s))return true;return false;}

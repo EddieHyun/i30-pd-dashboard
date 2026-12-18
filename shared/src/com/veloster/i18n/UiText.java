@@ -239,6 +239,7 @@ public final class UiText {
         EN.put("JSON 아님","Not JSON");
         EN.put("KIC 상설 서킷","KIC Permanent Circuit");
         EN.put("L · 가속 페달","L · accelerator");
+        EN.put("LED 막대","LED bar");
         EN.put("LED 매트릭스","LED matrix");
         EN.put("MODE 길게 → 내 앱","Hold MODE → My Apps");
         EN.put("MODE 버튼 → 계기판","MODE button → dashboard");
@@ -932,6 +933,7 @@ public final class UiText {
         EN.put("레이스 파워 밴드","Race power band");
         EN.put("레이스 화면 맨 아래 줄","Race screen, bottom line");
         EN.put("레이스 화면 맨 아래 줄을 파워 밴드로 · 배터리·주행가능거리 줄은 숨김","Bottom line of the race page shows the power band · hides battery / range line");
+        EN.put("레이싱 링","Race ring");
         EN.put("레인보우","Rainbow");
         EN.put("레트로","Retro");
         EN.put("레트로 8종","Retro 8");
@@ -1200,8 +1202,11 @@ public final class UiText {
         EN.put("부스트","Boost");
         EN.put("부스트 (계산)","Boost");
         EN.put("부스트 bar","Boost bar");
+        EN.put("부스트 · RPM","Boost · RPM");
         EN.put("부스트 · 변속기 · 단별 RPM","Boost · gearbox · RPM per gear");
         EN.put("부스트 →","Boost →");
+        EN.put("부스트 바늘·그래프","Boost dial, graph");
+        EN.put("부스트·RPM","Boost·RPM");
         EN.put("부정 출발","Red light");
         EN.put("부족","Missing");
         EN.put("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨","After a reboot only the shortcut returns · drag to move\nNo overlay permission → notification only\nAfter a force-stop, open My Apps to restore");
@@ -2036,6 +2041,7 @@ public final class UiText {
         EN.put("이번 주행","This drive");
         EN.put("이번 주행 연료비","Trip fuel cost");
         EN.put("이번 주행 초기화","Trip reset");
+        EN.put("이번 주행 최고","Drive peak");
         EN.put("이벤트 후 신호 이상","Signal incorrect after event");
         EN.put("이서윤체","LeeSeoyun");
         EN.put("이전","Previous");
@@ -2528,6 +2534,7 @@ public final class UiText {
         EN.put("최근 10초","Last 10 s");
         EN.put("최근 2분","Last 2 min");
         EN.put("최근 30초","Last 30 s");
+        EN.put("최근 3초","Last 3 s");
         EN.put("최근 5개 버전","The last five versions");
         EN.put("최근 5개 버전 · 누르면 열림","Last 5 versions · tap to open");
         EN.put("최근 60초","Last 60 s");
@@ -2658,6 +2665,8 @@ public final class UiText {
         EN.put("크루즈 제어기와 통신 끊김","Lost communication with cruise module");
         EN.put("큰","Big");
         EN.put("큰 값 + 목록","Big + list");
+        EN.put("큰 바늘","Big dial");
+        EN.put("큰 반원","Wide arc");
         EN.put("클래식","Classic");
         EN.put("클러스터","Cluster");
         EN.put("클러치","Clutch");

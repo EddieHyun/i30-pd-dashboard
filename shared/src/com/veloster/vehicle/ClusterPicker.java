@@ -2,22 +2,22 @@ package com.veloster.vehicle;
 
 /**
  * Every dashboard screen: the header strip's favourites (the screens above the settings' line, see rows), and the list
- * the header's list button (or a long press on the strip) opens: 6 x 6 tiles over the body (grid). Overview, Gauges,
+ * the header's list button (or a long press on the strip) opens: 6 x 7 tiles over the body (grid). Overview, Gauges,
  * Graphs and F1 are VehicleDash flags; the screens after F1 are PitRenderer pages (page(s)). Screens switched off are a
  * bit mask (bit i = screen i): on neither the strip nor the list. Saved by VehicleDash. No Android: host-tested.
  */
 public final class ClusterPicker {
     /** Header tab label per screen (short: the tab is 160 px wide). */
     private static final String[] ALL_NAMES={"전체 조망","게이지","그래프","F1","퍼포먼스","레이스","기록","쇼",
-        "클래식","레트로","랠리","택시","80년대","HUD","8비트","아케이드","G 원","야간","드래그","엔진","카세트","워프","서킷","람다","에코","RPM","아날로그","신스웨이브","내 차","네온 드라이브","정비","","레트로 8종","출력·토크","음악","","파워트레인"};
+        "클래식","레트로","랠리","택시","80년대","HUD","8비트","아케이드","G 원","야간","드래그","엔진","카세트","워프","서킷","람다","에코","RPM","아날로그","신스웨이브","내 차","네온 드라이브","정비","","레트로 8종","출력·토크","음악","","파워트레인","","부스트"};   // 37: N 에이펙스 on the test build, a hole here (TEST_APEX)
     public static final String[] NAMES=SettingsLayout.POWER_ON?ALL_NAMES:java.util.Arrays.copyOf(ALL_NAMES,33);   // 정식: 출력·토크(33)와 그 뒤(음악 34) 없음 — ponytail: 음악을 정식에 올릴 때 33을 WRC처럼 빈 번호로
     /** Second line on each tile. */
     private static final String[] ALL_DESC={"모든 값 한눈에","고른 값 게이지","시간 그래프","F1 스타일 계기판","랩 타이머","변속 표시·음악","주행 기록","쇼 화면",
         "계단 회전 곡선","주황 LCD","흰 네모 숫자","택시 미터기","80년대 디지털","전투기 HUD","8비트 게임","8비트 추격 시점","마찰원","야간 미니멀","드래그 출발 트리",
         "비행기 엔진 계기판","카세트 데크","우주선 워프","GPS 랩 타이머","Λ RPM·속도계","연비·연료비","원형 RPM·다운시프트",
-        "크롬 원형 바늘","사이버펑크 네온","3D 모델·램프·핸들 연동","도트 드라이브 화면","소모품 · 교환 주기","","80년대 · 좌우를 눌러 바꾸기","출력·토크 곡선 · 견인력 · 풀가속","앨범 아트 · 가사 · 곡 정보","","부스트 · 변속기 · 단별 RPM"};
+        "크롬 원형 바늘","사이버펑크 네온","3D 모델·램프·핸들 연동","도트 드라이브 화면","소모품 · 교환 주기","","80년대 · 좌우를 눌러 바꾸기","출력·토크 곡선 · 견인력 · 풀가속","앨범 아트 · 가사 · 곡 정보","","부스트 · 변속기 · 단별 RPM","","부스트 바늘·그래프"};
     public static final String[] DESC=java.util.Arrays.copyOf(ALL_DESC,NAMES.length);
-    public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,TAXI=11,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NEON=27,MAINT=30,RETRO8=32,POWER=33,MUSIC=34,TRAIN=36,COUNT=NAMES.length,COLS=6,SLOTS=36;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
+    public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,TAXI=11,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NEON=27,MAINT=30,RETRO8=32,POWER=33,MUSIC=34,TRAIN=36,BOOST=38,COUNT=NAMES.length,COLS=6,SLOTS=42;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
     /** Screens that are their own Android views over the dashboard (VehicleDash.syncOverlay), not PitRenderer pages. */
     public static final int CAR3D=28,NEON_DRIVE=29;   // 2026-11-27: 내 차 and 네온 드라이브 before WRC, so the stable release (without WRC) has the same numbers
     /** WRC's number on the test build. This build has no WRC: a test build's saved order, mask or screen may hold it, and
@@ -25,10 +25,13 @@ public final class ClusterPicker {
     static final int TEST_WRC=31;   // 2026-12-02: the WRC screen was removed from the test build too; its number stays a hole, so every other screen keeps its number in both builds (출력·토크 = 33, appended)
     /** 커스텀 화면's number (12-11, removed the same day, owner): a hole like WRC's, so 파워트레인 keeps 36; a saved 35 is dropped. */
     public static final int GONE_CUSTOM=35;
-    /** The numbers no screen has in any build. */
-    static boolean hole(int s){return s==TEST_WRC||s==GONE_CUSTOM;}
-    private static final long HOLES=(1L<<TEST_WRC)|(1L<<GONE_CUSTOM);
-    public static final float LEFT=17,TOP=60,TILE_W=121,TILE_H=62,GAP=8;
+    /** N 에이펙스's number on the test build (12-14). This build has no N 에이펙스 but has 부스트 (38, v1.34.5): 37 is a hole
+     *  like WRC's, so both builds number 부스트 the same and a test build's saved 37 is dropped. */
+    static final int TEST_APEX=37;
+    /** The numbers no screen has in this build. */
+    static boolean hole(int s){return s==TEST_WRC||s==GONE_CUSTOM||s==TEST_APEX;}
+    private static final long HOLES=(1L<<TEST_WRC)|(1L<<GONE_CUSTOM)|(1L<<TEST_APEX);
+    public static final float LEFT=17,TOP=60,TILE_W=121,TILE_H=52,GAP=8;   // 7 rows (부스트 made 31 dashboards; was 62 x 6 rows)
     private ClusterPicker(){}
     /** The favourites line of the settings' screen list (2026-11-28): the screens above it are the header strip, in this
      *  order; the others are picked from the list (the header's list button). The line is a row of its own among the
@@ -123,7 +126,7 @@ public final class ClusterPicker {
     public static int[] naturalOrder(){int[] o=new int[LISTED];for(int i=0;i<LISTED;i++)o[i]=nth(i);return o;}
     /** Default display order (2026-11-27): related screens together — everyday, shift / RPM, track and timing, rally,
      *  retro and themes, then the games and the screens you go into (아케이드, 네온 드라이브, 내 차) last. */
-    private static final int[] DEFAULT_ORDER=inBuild(new int[]{0,1,2,8,26,17,24,11,30, 25,23,5,3, 4,33,22,18,16,6, 10, 9,12,32,20,19,13,27,21,7, 14,15,29,28,34,36});
+    private static final int[] DEFAULT_ORDER=inBuild(new int[]{0,1,2,8,26,17,24,11,30, 25,23,5,3, 4,33,38,22,18,16,6, 10, 9,12,32,20,19,13,27,21,7, 14,15,29,28,34,36});   // 부스트 (38, 12-15) beside 출력·토크
     /** The screens of o this build has (정식 without 출력·토크: 33 dropped). */
     private static int[] inBuild(int[] o){int[] w=new int[o.length];int k=0;for(int s:o)if(s<COUNT)w[k++]=s;return java.util.Arrays.copyOf(w,k);}
     /** Bump when DEFAULT_ORDER changes: a saved order from before is replaced by it once (VehicleDash). */

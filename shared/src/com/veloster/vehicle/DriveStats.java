@@ -30,6 +30,8 @@ public final class DriveStats {
     public float maxG=Float.NaN,maxLat=Float.NaN,maxDecel=Float.NaN,maxBoost=Float.NaN,maxRpm=Float.NaN,maxSpeed=Float.NaN;
     /** 7DCT clutch temperatures, hottest this session (the TCU is asked every 2 s, so a sample up to 5 s old counts). */
     public float maxClutchOdd=Float.NaN,maxClutchEven=Float.NaN;
+    /** 부스트 screen (12-15): the rpm the highest boost came at, and the highest boost per RPM_BIN of rpm (NaN: none yet). */
+    public float maxBoostRpm=Float.NaN;public final float[] boostByRpm=nan(32);static final float RPM_BIN=250;
     // Warm-up / cool-down.
     public boolean warmUp;private long lastHardAt=Long.MIN_VALUE/2,stoppedAt=-1,hardFrameAt=Long.MIN_VALUE;
     /** Hard-use time per frame (start ms, length ms), oldest first, kept for HARD_WINDOW_MS; and whether the current stop
@@ -74,6 +76,8 @@ public final class DriveStats {
     public void update(long now,float speed,long speedAt,float rpm,float boost,float lat,float lon,long gAt,float coolant,float throttle){
         corner(speed,lat,gAt);pull(boost,throttle,now);
         this.now=now;
+        if(!Float.isNaN(boost)&&!Float.isNaN(rpm)){if(Float.isNaN(maxBoost)||boost>maxBoost)maxBoostRpm=rpm;
+            int b=(int)(rpm/RPM_BIN);if(b>=0&&b<boostByRpm.length)boostByRpm[b]=max(boostByRpm[b],boost);}
         maxRpm=max(maxRpm,rpm);maxBoost=max(maxBoost,boost);maxSpeed=max(maxSpeed,speed);
         if(!Float.isNaN(lat))maxLat=max(maxLat,Math.abs(lat));
         if(!Float.isNaN(lon)&&lon<0)maxDecel=max(maxDecel,-lon);
@@ -187,7 +191,7 @@ public final class DriveStats {
     public int trailCount(){return tCount;}
     public float trailX(int i){return tx[(tHead-tCount+i+TRAIL)%TRAIL];}
     public float trailY(int i){return ty[(tHead-tCount+i+TRAIL)%TRAIL];}
-    /** Top of a boost bar: 1.5 bar, widened in 0.5 bar steps once the highest boost seen goes past it (tuned cars). */
-    public static float boostTop(float peak){return Float.isNaN(peak)?1.5f:Math.max(1.5f,(float)Math.ceil((peak+0.05f)*2)/2);}
+    /** Top of a boost bar: 2.0 bar (owner 12-16: every boost scale -0.2 .. 2.0), widened in 0.5 bar steps once the highest boost seen goes past it. */
+    public static float boostTop(float peak){return Float.isNaN(peak)?2f:Math.max(2f,(float)Math.ceil((peak+0.05f)*2)/2);}
     public float boostTop(){return boostTop(maxBoost);}
 }

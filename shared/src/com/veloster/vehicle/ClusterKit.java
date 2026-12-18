@@ -75,6 +75,32 @@ abstract class ClusterKit {
     protected abstract void draw(Canvas c);
     /** A tap on the body while this layout shows; true when it used it. */
     boolean tap(float x,float y){return false;}
+    /** 모습 (beta 12-13; on the stable build only 부스트 uses it): the next look (dir +1) or the previous one (-1), wrapping;
+     *  false when the layout has no looks. */
+    boolean lookStep(int dir){return false;}
+    /** True where a tap at x, y (car body px) is the layout's own control, not a look step. */
+    boolean control(float x,float y){return false;}
+    /** The looks' step: (i + dir) mod n. */
+    protected static int stepped(int i,int dir,int n){return ((i+dir)%n+n)%n;}
+    /** Looks' decorative colours in the colour theme: the N theme with no drive-mode colour keeps the look's own palette;
+     *  any other theme, or the drive mode's colour, moves a decorative colour to that accent. themeLook() once a frame. */
+    protected boolean ownPal=true;protected int thAcc=0xffa4d9ef;
+    protected void themeLook(){int m=Theme.modeAccent();Theme t=Theme.current();ownPal=m==0&&"n".equals(t.id);thAcc=m!=0?0xff000000|m:t.accent;}
+    /** The look's name for 1.8 s after a step ("‹ name i/n ›", top middle of the body). */
+    protected void lookBanner(Canvas c,String name,int i,int n,long until){
+        if(now>=until)return;
+        banner(c,"‹  "+t(name)+"  "+(i+1)+"/"+n+"  ›");
+    }
+    /** The same box with any line. */
+    protected void banner(Canvas c,String l){
+        if(overlay){ovBand=l;return;}
+        float w=width(l,18,Typeface.DEFAULT_BOLD)+40;
+        round(c,400-w/2,60,400+w/2,96,8,0xee101315);outline(c,400-w/2,60,400+w/2,96,8,1.5f,0xff4b5a62);
+        bold(c,l,400,85,18,0xffe1edf2,Paint.Align.CENTER);
+    }
+    /** The phone's portrait pieces would cut the dots and the band (beta Board); off here: always drawn into the picture. */
+    static boolean overlay;static int ovDot=-1,ovDots;static String ovBand;
+    protected void lookDots(Canvas c,int i,int n,float y){if(overlay){ovDot=i;ovDots=n;return;}for(int k=0;k<n;k++)dot(c,400+(k-(n-1)/2f)*12,y,2.4f,k==i?0xff8a949a:0xff23282b);}
     /** True while the layout shows the now-playing track itself, so the track-change bar stays off. */
     boolean showsMusic(){return false;}
     /** True when the layout has its own track controls, so the corner album-art button is not drawn or tappable. */

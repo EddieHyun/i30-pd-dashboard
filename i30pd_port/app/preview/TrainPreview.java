@@ -148,10 +148,13 @@ public final class TrainPreview {
     static void shot(File out,String name,Telemetry model,long now)throws Exception{ImageIO.write(frame(model,now),"png",new File(out,name+".png"));}
     /** As the app places it (Board: Pages.cut with spare tiles at 2.75 px per dp, a 1080 px wide phone), the band left over
      *  filled with value cards (SpareCell) of what the screen does not show. */
-    static void phone(File out,String name,BufferedImage car,int w,int h,boolean port,Telemetry m,long now)throws Exception{
+    static void phone(File out,String name,BufferedImage car,int w,int h,boolean port,Telemetry m,long now)throws Exception{phone(out,name,car,w,h,port,m,now,ClusterPicker.TRAIN);}
+    /** The same for another screen (BoostPreview), the model's latest time. */
+    static void phoneOf(File out,String name,BufferedImage car,int w,int h,boolean port,Telemetry m,int screen)throws Exception{phone(out,name,car,w,h,port,m,BoostPreview.lastAt,screen);}
+    static void phone(File out,String name,BufferedImage car,int w,int h,boolean port,Telemetry m,long now,int screen)throws Exception{
         BufferedImage img=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);java.awt.Graphics2D g=img.createGraphics();
         g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        float dp=2.75f;java.util.List<float[]> ps=com.i30pd.seconddisplay.Pages.cut(com.i30pd.seconddisplay.Pages.rowsFor(ClusterPicker.TRAIN,port),w,h,com.i30pd.seconddisplay.Pages.SPARE_MIN_DP*dp,com.i30pd.seconddisplay.Pages.tileSize(-1));
+        float dp=2.75f;java.util.List<float[]> ps=com.i30pd.seconddisplay.Pages.cut(com.i30pd.seconddisplay.Pages.rowsFor(screen,port),w,h,com.i30pd.seconddisplay.Pages.SPARE_MIN_DP*dp,com.i30pd.seconddisplay.Pages.tileSize(-1));
         for(float[] o:ps)
             g.drawImage(car,Math.round(o[4]),Math.round(o[5]),Math.round(o[4]+o[6]),Math.round(o[5]+o[7]),Math.round(o[0]),Math.round(o[1]),Math.round(o[0]+o[2]),Math.round(o[1]+o[3]),null);
         java.util.List<float[]> cells=new ArrayList<>();
@@ -159,7 +162,7 @@ public final class TrainPreview {
             g.setColor(new java.awt.Color(Theme.current().map(0xff040506)));g.fillRect(Math.round(b[0]),Math.round(b[1]),Math.round(b[2]),Math.round(b[3]));
             cells.addAll(com.i30pd.seconddisplay.Pages.spareGrid(b,com.i30pd.seconddisplay.Pages.CARD_W,com.i30pd.seconddisplay.Pages.CARD_H,com.i30pd.seconddisplay.Pages.TILE_MIN_DP*dp));}
         Telemetry.Sample[] q=m.snapshot(now);SpareCell sc=new SpareCell();int i=0;
-        for(int sig:com.i30pd.seconddisplay.Pages.SPARE){if(i==cells.size())break;if(com.i30pd.seconddisplay.Pages.shown(ClusterPicker.TRAIN,sig))continue;
+        for(int sig:com.i30pd.seconddisplay.Pages.SPARE){if(i==cells.size())break;if(com.i30pd.seconddisplay.Pages.shown(screen,sig))continue;
             float[] o=cells.get(i++);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());c.translate(o[0],o[1]);c.scale(o[2],o[2]);sc.draw(c,sig,Tiles.value(sig,q,null));}
         ImageIO.write(img,"png",new File(out,name+".png"));
     }
