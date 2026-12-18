@@ -42,9 +42,10 @@ public final class FloatService extends Service implements Runnable {
     private int mTicks,mInval,mDraws;private long mDrawNs,mDrawMax,mTickNs,mTickMax,mGapMax,mLastTick,mLogAt;private boolean mHwCanvas;
     private final Choreographer.FrameCallback frame=new Choreographer.FrameCallback(){public void doFrame(long ns){
         if(!alive)return;
-        long now=android.os.SystemClock.elapsedRealtime();
+        long now=android.os.SystemClock.elapsedRealtime();com.veloster.vehicle.FloatPanel.frameMs(ns/1e6);
         if(now-mLastTick>=TICK_MS)run();
         else if(panel!=null&&now-mGlideAt>=GLIDE_FRAME_MS&&(FloatPanel.gliding(now)||fade.running(now)||com.veloster.vehicle.AlbumColor.fading(now))){mGlideAt=now;panel.invalidate();}   // a bar on its way (or the 가사 colour of a new track): about 30 frames a second until it lands
+        if(panel!=null&&com.veloster.vehicle.FloatPanel.scrollDue(ns/1e6))panel.invalidate();   // the 음악 띠 line's next pixel: on its own vsync (every second), not the 50 ms tick
         Choreographer.getInstance().postFrameCallback(this);}};
     private String mDnSource;
     /** A colour change fades (Crossfade.look: day / night, 테마, 모드 색): the old look is drawn once more, into the one bitmap,
@@ -83,7 +84,7 @@ public final class FloatService extends Service implements Runnable {
     public IBinder onBind(Intent intent){return null;}
     public void onCreate(){
         super.onCreate();FloatPanel.dayNightReset();
-        windows=(WindowManager)getSystemService(Context.WINDOW_SERVICE);
+        windows=(WindowManager)getSystemService(Context.WINDOW_SERVICE);com.veloster.vehicle.FloatPanel.displayHz(windows.getDefaultDisplay().getRefreshRate());
         com.veloster.i18n.LanguageSettings.init(this);VehicleDash.fonts(this);wanted=true;
         alive=true;
         long hold=BootQuiet.holdMs(android.os.SystemClock.elapsedRealtime());

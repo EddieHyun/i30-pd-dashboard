@@ -45,6 +45,11 @@ public final class FloatPanel {
     public static boolean musicShown(){int s=shape;return musical(s)||musicStrip&&s!=OFF;}
     /** The track and its album art (null for none) for the next tick and draw. */
     public static void music(MediaState.Snapshot track,android.graphics.Bitmap art){FloatMusic.track=track;FloatMusic.art=art;}
+    /** The scrolling 음악 line's clock (FloatService's Choreographer): the vsync time of the frame about to draw, the display's
+     *  rate (a step every second vsync), and whether the line would move at this vsync. */
+    public static void frameMs(double ms){FloatMusic.frameMs=ms;}
+    public static void displayHz(float hz){if(hz>=20&&hz<=200)FloatMusic.stepHz=hz/2;}
+    public static boolean scrollDue(double ms){return FloatMusic.due(ms);}
     /** 파워 밴드 띠: the one-line power band under the window (under the 음악 띠 when both are on), the same shapes as the 음악 띠. */
     public static volatile boolean powerStrip;
     static final int PSTRIP_H=26;private static final Paint PSTRIP_P=new Paint(Paint.ANTI_ALIAS_FLAG);   // reused each frame: colour, size and alignment are set each time
@@ -273,7 +278,7 @@ public final class FloatPanel {
         if(pstrip(s)){Telemetry.Sample rm=q[0],pm=q.length>Telemetry.POWER?q[Telemetry.POWER]:null;h=h*31+(rm!=null&&rm.valid?Math.round(rm.value/60):-1)+PowerCurve.shared().version*7+PowerCurve.shared().confVersion*5+(pm!=null&&pm.valid?Math.round(pm.value):-1)*13;}   // the tick on the band and the PS
         if(s==LYRICS){int sig=lyricBar;float v=value(q,sig),f=frac(sig,v);   // the 가사 bar: its text, colour and end to the pixel
             h=h*31+sig;h=h*31+key(sig,v);h=h*31+level(sig,v);h=h*31+lyricSize;h=h*31+(Float.isNaN(f)?-1:Math.round(Math.max(0,Math.min(1,f))*FloatMusic.LW*kOf(size)));}
-        if(musical(s)||strip(s))h=h*31+FloatMusic.key(strip(s)?now:-1);   // a scrolling 음악 띠 line moves every tick
+        if(musical(s)||strip(s))h=h*31+FloatMusic.key(strip(s)?now:-1);   // a scrolling 음악 띠 line is FloatMusic.due's (its own vsyncs)
         if((s==VRPM||s==VCAP)&&musicStrip)h=h*31+(vrMusic(s)?FloatMusic.key(now):7);
         h=h*31+s;boolean changed=h!=lastLook;lastLook=h;return changed;
     }
@@ -471,7 +476,7 @@ public final class FloatPanel {
         if(!dnPrimed){dnPrimed=true;DayNight.HOLD.night=raw;}else DayNight.HOLD.update(raw,now);
         dnSource=DayNight.source(dim,il,lamp,phase);}
     public static void draw(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
-        dayNight(q,now);
+        dayNight(q,now);FloatMusic.frameStart();
         cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;tun=shape>OFF?TunnelAlert.shared().shown(now):TunnelAlert.NONE;int cc=camCell(shape,n);
         for(int i=0;i<n;i++){SIG[i]=i==cc?(cam.on?CAM:tun!=TunnelAlert.NONE?TUN:ICE):signal(i,prof);G[i]=graphs[i];}
         gearProf=prof;

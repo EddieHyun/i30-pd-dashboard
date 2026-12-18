@@ -11,7 +11,7 @@ import android.graphics.Typeface;
  * line) and the 음악 shape (album art, title, artist, progress, then cell 0 large with the gear and cell 1 small). The track is
  * the OEM widget broadcasts' (MediaState) that VehicleDash and FloatService hand over before each tick and draw, in the
  * window's plain colours; the strip takes the 색감 (FloatSkin) body and ink. The strip reads 가수 - 제목 and scrolls when it
- * does not fit (the window then redraws every tick, about 20 a second, only while it scrolls); the shape cuts with an ellipsis.
+ * does not fit (one whole pixel every second vsync, FloatService.frame asks for those frames: due); the shape cuts with an ellipsis.
  */
 final class FloatMusic {
     /** The strip's height under the body and the gap above it, the music shape's size, at size 보통. */
@@ -32,17 +32,35 @@ final class FloatMusic {
         return ((t.title.hashCode()*31+t.artist.hashCode())*31+t.playState)*31+(a==null?0:System.identityHashCode(a));}
     static int key(long now){MediaState.Snapshot t=track;if(t==null)return 0;
         int h=t.title.hashCode()*31+t.artist.hashCode();h=h*31+t.playState;h=h*31+(t.hasProgress()?(int)(position(t)/1000):-1);
-        if(now>=0&&marquee)h=h*31+(int)(now/50);   // the strip's line is scrolling: a new frame each tick
         if(t.lyrics!=null)h=h*31+t.lyrics.shown(t.lyricMs());   // the 가사 shape: a new line sung
         Bitmap a=art;return h*31+(a==null?0:System.identityHashCode(a));}
     /** The strip's line was wider than its room at the last draw, so it scrolls. */
     static volatile boolean marquee;
-    /** The strip's line: 가수 - 제목, or whichever of the two there is. */
-    static String line(MediaState.Snapshot t){return t.artist.isEmpty()?t.title:t.title.isEmpty()?t.artist:t.artist+" - "+t.title;}
-    /** Scroll speed (px a second at size 1), the gap before the line comes round again, the pause at the start of each round. */
-    static final float SPEED=30,ROUND_GAP=40;static final long PAUSE=1500;
-    /** How far the line has scrolled at now: still for PAUSE, then SPEED*k a second until it has gone round (span = line + gap). */
-    static float offset(long now,float span,float k){long cycle=PAUSE+(long)(span/(SPEED*k)*1000),t=(now%cycle+cycle)%cycle;return t<PAUSE?0:(t-PAUSE)*SPEED*k/1000f;}
+    /** The strip's line: 가수 - 제목, or whichever of the two there is (kept: built once a track, not every frame). */
+    static String line(MediaState.Snapshot t){if(t.title!=lnT||t.artist!=lnA){lnT=t.title;lnA=t.artist;
+            lnS=t.artist.isEmpty()?t.title:t.title.isEmpty()?t.artist:t.artist+" - "+t.title;}return lnS;}
+    private static String lnT,lnA,lnS;
+    /** The gap before the line comes round again (px at size 1), the pause at the start of each round. */
+    static final float ROUND_GAP=40;static final long PAUSE=1500;
+    // ---- the scroll (owner 12-18 "흘러가는 게 랙"): it moved 1.5 px a 50 ms tick, at fractional places the GPU rounds to whole
+    // pixels (1, 2, 1, 2 px), on tick gaps of 50-100 ms. Now one whole pixel (two from size 1.5) on every second vsync, from the
+    // vsync's own time, so each step is the same distance after the same time (30 px a second at 60 Hz, as before at size 1). ----
+    /** The vsync time of the frame being drawn (ms, System.nanoTime's clock), set by FloatService.frame; 0 (previews, host
+     *  tests): the draw's now. Steps a second (the display's rate / 2, FloatService sets it). */
+    static volatile double frameMs;static volatile float stepHz=30;
+    /** The line that scrolls, when its round began, its span and step, the offset last drawn; on: it scrolled at the last draw. */
+    private static String scText;private static double scFrom;private static float scSpan;private static int scPx,scOff;private static volatile boolean scOn;
+    /** How far (whole px) the line has scrolled: still for PAUSE, then a step at a time until it has gone round (span = line +
+     *  gap). A new line starts its round from the pause. +0.25 step: vsync times jitter by a fraction of a ms around the step. */
+    static int offset(String text,float span,float k,long now){double t=frameMs>0?frameMs:now;
+        if(!text.equals(scText)||t<scFrom){scText=text;scFrom=t;}
+        scSpan=span;scPx=Math.max(1,Math.round(k));scOn=true;return scOff=at(t);}
+    private static int at(double t){int pause=Math.round(PAUSE*stepHz/1000),run=(int)Math.ceil(scSpan/scPx);
+        long s=(long)Math.floor((t-scFrom)*stepHz/1000+.25),m=s%(pause+run);return m<pause?0:(int)(m-pause)*scPx;}
+    /** The scrolling line would stand somewhere else at vsync time t: draw the window again (FloatService.frame, UI thread). */
+    static boolean due(double t){return scOn&&marquee&&at(t)!=scOff;}
+    /** A frame begins (FloatPanel.draw): nothing scrolls until the strip or the box draws its line again. */
+    static void frameStart(){scOn=false;}
     /** The cells of the music shape (size 보통): cell 0 the large value under the progress line, cell 1 the small one right of it. */
     static float[] rect(int n,int i){return n<2?new float[]{118,62,W,H}:i==0?new float[]{118,62,200,H}:new float[]{200,62,W,H};}
 
@@ -113,7 +131,7 @@ final class FloatMusic {
         else{String line=line(t);float lw=width(line,size,sFace);boolean still=FloatPanel.stillNow();marquee=!still&&lw>room;
             if(still&&lw>room){line=fit(line,size,sFace,room);lw=width(line,size,sFace);}   // the settings' previews: cut, not scrolled (a still picture is not redrawn to scroll)
             c.save();c.clipRect(lx,0,lx+room,h);
-            float span=lw+ROUND_GAP*k,off=marquee?offset(now,span,k):0;
+            float span=lw+ROUND_GAP*k,off=marquee?offset(line,span,k,now):0;
             say(c,line,lx-off,base,size,sInk,Paint.Align.LEFT,sFace);if(marquee)say(c,line,lx-off+span,base,size,sInk,Paint.Align.LEFT,sFace);   // the next round follows the gap
             c.restore();}
         bar(c,lx,by,right,2.5f*k,progress(t));
@@ -166,7 +184,7 @@ final class FloatMusic {
             y+=a+4*k;}
         String title=tr.title.isEmpty()?tr.artist:tr.title;float base=y+ts,lw=width(title,ts,sFace);boolean mq=!FloatPanel.stillNow()&&lw>w;marquee=mq;
         if(!mq)say(c,fit(title,ts,sFace,w),x,base,ts,sInk,Paint.Align.LEFT,sFace);
-        else{c.save();c.clipRect(x,t,right,b);float span=lw+ROUND_GAP*k,off=offset(now,span,k);
+        else{c.save();c.clipRect(x,t,right,b);float span=lw+ROUND_GAP*k,off=offset(title,span,k,now);
             say(c,title,x-off,base,ts,sInk,Paint.Align.LEFT,sFace);say(c,title,x-off+span,base,ts,sInk,Paint.Align.LEFT,sFace);c.restore();}
         if(!tr.title.isEmpty()&&!tr.artist.isEmpty())say(c,fit(tr.artist,as,sFace,w),x,base+as+4*k,as,sMut,Paint.Align.LEFT,sFace);
         bar(c,x,barY,right,2.5f*k,progress(tr));
