@@ -53,7 +53,7 @@ final class WarpCluster extends ClusterKit {
         mono(c,"WARP",40,376,14,MU,Paint.Align.LEFT);bold(c,m?g.substring(1):g,40,442,66,AC,Paint.Align.LEFT);if(m)bold(c,"M",80,404,18,AC,Paint.Align.LEFT);
         text(c,t("단 = 워프 단계"),92,442,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);
         mono(c,"ENERGY",150,376,12,MU,Paint.Align.LEFT);
-        float ef=Float.isNaN(boost)?0:clamp((boost+0.7f)/(top+0.7f),0,1);
+        float ef=Float.isNaN(boost)?0:clamp(BoostCluster.scale(boost,top),0,1);
         for(int i=0;i<10;i++)fill(c,150+i*10,384,158+i*10,408,i<Math.round(ef*10)?(i>7?0xffffb35a:AC):0xff18203a);
         mono(c,fmt("%+.2f",boost)+Fmt.f(" / %.1f bar",top),258,428,12,TX,Paint.Align.RIGHT);   // right-aligned to the bar's end so it stays inside the panel
         // inertia radar

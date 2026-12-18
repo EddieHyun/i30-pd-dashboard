@@ -27,7 +27,7 @@ final class CassetteCluster extends ClusterKit {
         float rpm=v(0),pedal=v(9),boost=v(Telemetry.BOOST),spd=v(7),top=boostTop();
         float dt=last==0||now-last>2000?0:(now-last)/1000f;last=now;
         rot+=dt*(0.4f+(Float.isNaN(rpm)?0:rpm)/1500);
-        float tl=Float.isNaN(pedal)?0:pedal/100,tr=Float.isNaN(boost)?0:clamp((boost+0.7f)/(top+0.7f),0,1);
+        float tl=Float.isNaN(pedal)?0:pedal/100,tr=Float.isNaN(boost)?0:clamp(BoostCluster.scale(boost,top),0,1);
         needleL+=(tl-needleL)*Math.min(1,dt*(tl>needleL?10:4));needleR+=(tr-needleR)*Math.min(1,dt*(tr>needleR?10:4));
         boolean has=music!=null&&music.title!=null&&!music.title.isEmpty();
         boolean known=has&&music.hasProgress();   // position and duration both reported

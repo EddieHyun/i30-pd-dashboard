@@ -23,9 +23,9 @@ public final class ShowRenderer {
     private final RectF oval=new RectF();
     private static final int BG=0xff05070a,PANEL=0xff0e1318,LINE=0xff263038,TRACK=0xff1b2228,
         WHITE=0xffe6f1f6,MUTED=0xff86969f,BLUE=0xff5bc8f5,RED=0xffff4a5e,GREEN=0xff3ddc84,AMBER=0xffffb84d;
-    private static final float BMIN=-1.0f,A0=140,SW=260;
-    /** Gauge top: 1.5 bar, wider once this session has seen more boost (tuned cars). */
-    private float bmax=1.5f,maxSeen=Float.NaN;
+    private static final float BMIN=BoostCluster.LO,A0=140,SW=260;
+    /** Gauge -0.2 .. 2.0 bar (owner 12-16), wider once this session has seen more boost (tuned cars). */
+    private float bmax=2f,maxSeen=Float.NaN;
     private Telemetry.Sample[] s;
     private VehicleProfile prof=VehicleProfile.PETROL_DCT;
     private long now,last;
@@ -151,10 +151,10 @@ public final class ShowRenderer {
         }
         p.setStrokeCap(Paint.Cap.BUTT);
         // ticks + labels every 0.5 bar
-        for(float bl=BMIN;bl<=bmax+0.01f;bl+=0.5f){
+        for(float bl=BMIN;bl<=bmax+0.01f;bl=bl<0?0:bl+0.5f){
             float ang=(float)Math.toRadians(A0+SW*((bl-BMIN)/(bmax-BMIN)));
             float c1=(float)Math.cos(ang),s1=(float)Math.sin(ang);
-            boolean major=Math.abs(bl)<0.01f||Math.abs(bl-bmax)<0.01f||Math.abs(bl-BMIN)<0.01f;
+            boolean major=Math.abs(bl)<0.01f||Math.abs(bl-bmax)<0.01f;
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(major?3:2);p.setColor(T(major?WHITE:MUTED));
             c.drawLine(cx+c1*(rad-12),cy+s1*(rad-12),cx+c1*(rad+2),cy+s1*(rad+2),p);
             p.setStyle(Paint.Style.FILL);
@@ -175,15 +175,15 @@ public final class ShowRenderer {
         }
         p.setColor(T(PANEL));c.drawCircle(cx,cy,20,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(T(accent));c.drawCircle(cx,cy,20,p);p.setStyle(Paint.Style.FILL);
         // tick labels last, on a panel-coloured rim: the needle passes under them instead of hiding them (+1.0 at 1.1 bar)
-        for(float bl=BMIN;bl<=bmax+0.01f;bl+=0.5f){
+        for(float bl=BMIN;bl<=bmax+0.01f;bl=bl<0?0:bl+0.5f){
             float ang=(float)Math.toRadians(A0+SW*((bl-BMIN)/(bmax-BMIN)));
             float lx=cx+(float)Math.cos(ang)*(rad-30),ly=cy+(float)Math.sin(ang)*(rad-30)+4;
-            boolean major=Math.abs(bl)<0.01f||Math.abs(bl-bmax)<0.01f||Math.abs(bl-BMIN)<0.01f;String s=(bl>0?"+":"")+Fmt.f("%.1f",bl);
+            boolean major=Math.abs(bl)<0.01f||Math.abs(bl-bmax)<0.01f;String s=(bl>0?"+":"")+Fmt.f("%.1f",bl);
             for(int k=0;k<4;k++)text(c,s,lx+(k==0?-1.5f:k==1?1.5f:0),ly+(k==2?-1.5f:k==3?1.5f:0),11,PANEL,Paint.Align.CENTER);
             text(c,s,lx,ly,11,major?WHITE:MUTED,Paint.Align.CENTER);
         }
         // numeric readout
-        // numeric readout below the arc's end labels (-1.0 and the top), which it overlapped at cy + 0.62 rad
+        // numeric readout below the arc's end labels (-0.2 and the top), which it overlapped at cy + 0.62 rad
         text(c,fmt("%+.2f",boost),cx,cy+rad*0.83f,40,WHITE,Paint.Align.CENTER);
         text(c,"bar",cx,cy+rad*0.83f+20,13,MUTED,Paint.Align.CENTER);
         if(peakBoost!=Float.NEGATIVE_INFINITY)text(c,"PEAK "+fmt("%+.2f",peakBoost),cx,b-16,12,AMBER,Paint.Align.CENTER);

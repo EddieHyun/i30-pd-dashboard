@@ -52,9 +52,9 @@ final class VfdCluster extends ClusterKit {
         seg7(c,one?g:" ",392,386,64,AMB,AMB_GHOST,false);
         if(m)mono(c,"M",398,386,18,AMB,Paint.Align.LEFT);
         else if(!one)bold(c,g,368,446,40,AMB,Paint.Align.CENTER);
-        // boost bar: -0.7 .. top, zero tick, TURBO lamp past 0.4 bar
-        float span=top+0.7f,bf=Float.isNaN(boost)?0:(boost+0.7f)/span,z=434+0.7f/span*150;
-        for(int i=0;i<20;i++){float val=-0.7f+(i+.5f)*span/20;boolean isOn=i<Math.round(bf*20);fill(c,434+i*7.5f,388,439.5f+i*7.5f,406,isOn?(val>top*0.8f?AMB:ON):GHOST);}
+        // boost bar: -0.2 .. top (owner 12-16), zero tick, vacuum segments dim, TURBO lamp past 0.4 bar
+        float span=top-BoostCluster.LO,bf=Float.isNaN(boost)?0:(boost-BoostCluster.LO)/span,z=434-BoostCluster.LO/span*150;
+        for(int i=0;i<20;i++){float val=BoostCluster.LO+(i+.5f)*span/20;boolean isOn=i<Math.round(bf*20);fill(c,434+i*7.5f,388,439.5f+i*7.5f,406,isOn?(val>top*0.8f?AMB:val<0?DIM:ON):GHOST);}
         fill(c,z-1,384,z,410,DIM);mono(c,"0",z,422,12,DIM,Paint.Align.CENTER);mono(c,Fmt.f("%.1f",top),584,422,12,DIM,Paint.Align.RIGHT);
         boolean turbo=!Float.isNaN(boost)&&boost>0.4f;
         if(turbo)round(c,434,430,504,452,4,AMB);else outline(c,434,430,504,452,4,1,AMB_GHOST);

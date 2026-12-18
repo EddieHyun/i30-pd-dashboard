@@ -287,7 +287,7 @@ final class RetroCluster extends ClusterKit {
         {int i=coldSeg(48);if(i>=0){float x=podBarX(i),h=podBarH(i);fill(c,x,246-h,x+4.6f,246,COLD);}}   // 냉간 한계
         gearSeg(c,486,298,84,P_A);
         seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),760,298,46,P_G,0,false);
-        n=lit(v(Telemetry.BOOST),-0.7f,boostTop(),16);for(int i=0;i<n;i++)fill(c,600+i*10,372,608+i*10,386,i>=13?P_A:P_G);
+        n=lit(v(Telemetry.BOOST),BoostCluster.LO,boostTop(),16);for(int i=0;i<n;i++)fill(c,600+i*10,372,608+i*10,386,i>=13?P_A:P_G);
     }
 
     // =============================================================================================================
@@ -381,7 +381,7 @@ final class RetroCluster extends ClusterKit {
         boolean[] w=warn();
         for(int i=0;i<6;i++){float l=i<3?30:614,t=70+(i%3)*34;lamp(c,l,t,l+156,t+28,Z_LAMPS[i],i<5?w[i]:battLow(),i==1||i==5?Z_R:Z_O);}
         turns(c,330,470,206,12,Z_G,false);
-        int nf=lit(v(9),0,100,12),nb=lit(v(Telemetry.BOOST),-0.7f,boostTop(),12);
+        int nf=lit(v(9),0,100,12),nb=lit(v(Telemetry.BOOST),BoostCluster.LO,boostTop(),12);
         for(int i=0;i<12;i++){float y=388-(i+1)*14.5f,w2=28+i*6.5f;if(i<nf)fill(c,34,y,34+w2,y+10,i>=10?Z_O:Z_G);if(i<nb)fill(c,766-w2,y,766,y+10,i>=10?Z_O:Z_G);}
     }
 
@@ -479,7 +479,7 @@ final class RetroCluster extends ClusterKit {
         for(int k=0;k<nt;k++)hill(c,525,k,k>=10?W_PK:W_G);
         boolean[] w={on(Telemetry.TCS),on(Telemetry.ESC),on(Telemetry.ABS),tpmsLow(),shift(),braking()};
         for(int i=0;i<6;i++){float t=70+i*58;lamp(c,24,t,136,t+50,W_TILES[i],w[i],W_TILE_COL[i]);}
-        int[] n={lit(v(Telemetry.BOOST),-0.7f,boostTop(),18),lit(v(2),40,130,18),lit(v(1),40,150,18),lit(v(Telemetry.BAT_VOLTAGE),10,16,18)};
+        int[] n={lit(v(Telemetry.BOOST),BoostCluster.LO,boostTop(),18),lit(v(2),40,130,18),lit(v(1),40,150,18),lit(v(Telemetry.BAT_VOLTAGE),10,16,18)};
         for(int j=0;j<4;j++)for(int i=0;i<n[j];i++)fill(c,672+j*27,380-i*16-12,692+j*27,380-i*16,W_COL_COL[j]);
         seg7(c,power(),420,438,18,W_G,0,false);
         turns(c,170,630,446,12,W_G,false);
@@ -612,7 +612,7 @@ final class RetroCluster extends ClusterKit {
         for(int i=0;i<nr;i++)ringLit(c,C_RX,C_CY,120,142,cDeg(i),6,(i+1)*max/C_N>prof.redline?C_R:C_Y);
         {int i=coldSeg(C_N);if(i>=0)ringLit(c,C_RX,C_CY,120,142,cDeg(i),6,COLD);}   // 냉간 한계
         seg7(c,num(v,3),C_LX+46,C_CY-22,50,C_G,0,false);
-        n=lit(v(Telemetry.BOOST),-0.7f,boostTop(),10);for(int i=0;i<n;i++)fill(c,C_LX-50+i*10,C_CY+80,C_LX-42+i*10,C_CY+94,i>=8?C_R:C_Y);
+        n=lit(v(Telemetry.BOOST),BoostCluster.LO,boostTop(),10);for(int i=0;i<n;i++)fill(c,C_LX-50+i*10,C_CY+80,C_LX-42+i*10,C_CY+94,i>=8?C_R:C_Y);
         seg7(c,num(Float.isNaN(rpm)?rpm:RpmText.step(rpm),4),C_RX+52,C_CY-46,32,C_G,0,false);
         gearSeg(c,C_RX+12,C_CY+16,50,C_Y);
         int nt=lit(v(2),40,130,16),no=lit(v(1),40,150,16);

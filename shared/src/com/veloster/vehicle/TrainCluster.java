@@ -57,7 +57,7 @@ final class TrainCluster extends ClusterKit {
         return GearRpm.bandFrom(pcLo,prof.redline);
     }
     private float top(){return boostTop();}
-    private float ang(float bar){return A0+SWEEP*clamp(bar/top(),0,1);}
+    private float ang(float bar){return A0+SWEEP*clamp((bar-BoostCluster.LO)/(top()-BoostCluster.LO),0,1);}   // -0.2 to the top like 부스트 (owner): the PD's idle about -0.02 sits just right of the start
     private float kx(float kmh){return TX0+(TX1-TX0)*clamp(kmh/KMAX,0,1);}
     private float rowH(){return (ROW_B-ROW_T)/prof.topGear;}
     private float rowY(int g){return ROW_T+(prof.topGear-g)*rowH();}   // the top gear first
@@ -86,7 +86,7 @@ final class TrainCluster extends ClusterKit {
         label(c,t("부스트"),AX0+14,PT+24,acc);text(c,"bar",AX1-14,PT+24,13,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(12);p.setColor(col(TRACK));r.set(GX-GR,GY-GR,GX+GR,GY+GR);c.drawArc(r,A0,SWEEP,false,p);
         float red=top()*0.85f;p.setColor(col(mix(danger(),BG,.45f)));c.drawArc(r,ang(red),A0+SWEEP-ang(red),false,p);p.setStyle(Paint.Style.FILL);
-        for(int i=0;i<=Math.round(top()*10);i++){float b=i/10f,a=ang(b)+90;boolean maj=i%5==0;
+        for(int i=Math.round(BoostCluster.LO*10);i<=Math.round(top()*10);i++){float b=i/10f,a=ang(b)+90;boolean maj=i%5==0;
             line(c,px(GX,GR+9,a),py(GY,GR+9,a),px(GX,GR+(maj?19:14),a),py(GY,GR+(maj?19:14),a),maj?2:1,b>=red?danger():maj?FG:MUT);
             if(maj)text(c,Telemetry.format("%.1f",b),px(GX,GR-22,a),py(GY,GR-22,a)+5,13,b>=red?danger():MUT,Paint.Align.CENTER,Typeface.DEFAULT);}
         text(c,t("최고 / Peak"),GX,GY+GR-6,12,MUT,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
@@ -139,9 +139,9 @@ final class TrainCluster extends ClusterKit {
     // ---- per frame ----
     private void boost(Canvas c,int acc){
         float b=v(Telemetry.BOOST),pk0=st==null?Float.NaN:st.maxBoost;
-        if(!Float.isNaN(b)&&b>0){float a=ang(b);boolean hot=b>=top()*0.85f;
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(12);p.setColor(col(hot?danger():acc));r.set(GX-GR,GY-GR,GX+GR,GY+GR);
-            c.drawArc(r,A0,KeyPath.arc(a-A0),false,p);p.setStyle(Paint.Style.FILL);}
+        if(!Float.isNaN(b)){float a=ang(b),z=ang(0);boolean hot=b>=top()*0.85f;   // from 0 (a vacuum the other way, dimmer), as 부스트's dial
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(12);p.setColor(col(hot?danger():b>=0?acc:mix(acc,BG,.45f)));r.set(GX-GR,GY-GR,GX+GR,GY+GR);
+            c.drawArc(r,Math.min(z,a),KeyPath.arc(Math.abs(a-z)),false,p);p.setStyle(Paint.Style.FILL);}
         if(!Float.isNaN(pk0)&&pk0>0){float a=ang(pk0)+90;line(c,px(GX,GR-8,a),py(GY,GR-8,a),px(GX,GR+8,a),py(GY,GR+8,a),3,YEL);}
         text(c,fmt("%.2f",b),GX,GY+16,44,FG,Paint.Align.CENTER,num());
         text(c,fmt("%.2f",pk0),GX,GY+GR+18,20,YEL,Paint.Align.CENTER,num());

@@ -184,7 +184,7 @@ public final class ClusterRenderer {
         }
         float val=Tiles.value(sig,s,st);int lv=Tiles.level(sig,val);
         float gv=Glide.bar(sig,val);   // the bar glides (speed, boost, pedal), the number does not
-        float frac=sig==Telemetry.BOOST?gv/(st==null?DriveStats.boostTop(Float.NaN):st.boostTop()):Tiles.fraction(sig,gv);
+        float frac=sig==Telemetry.BOOST?(gv-BoostCluster.LO)/((st==null?DriveStats.boostTop(Float.NaN):st.boostTop())-BoostCluster.LO):Tiles.fraction(sig,gv);   // boost -0.2 to the top (owner 12-16)
         boolean tyre=sig>=Telemetry.TPMS_FL&&sig<=Telemetry.TPMS_RR;
         int bar=lv==2?D():lv==1?AMBER:tyre?(Float.isNaN(val)?TRACK:GREEN):hero;
         meter(c,l,t,rr,b,Tiles.caption(sig),Tiles.unit(sig),Tiles.text(sig,val),lv==2?D():lv==1&&!tyre?AMBER:WHITE,frac,bar,lv==2);
