@@ -1777,7 +1777,18 @@ public final class VehicleDash extends View implements Runnable {
     // ---- 시험용 바로가기 (owner 12-18, docs/TEST_SHORTCUTS.md): adb shell am broadcast -a com.veloster.dashboard.TEST --es c "..."
     // (TestReceiver: the DUMP permission keeps every other app out). Main thread; one "TEST ..." line each, tag I30TEST. ----
     private static Thread fakeRun;
-    private static void testLog(String s){android.util.Log.i(TestShortcut.TAG,s);}
+    private static void testLog(String s){android.util.Log.i(TestShortcut.TAG,s);
+        if(rowsBusy&&(s.startsWith("TEST rows")||s.startsWith("TEST tap")||s.startsWith("TEST refused rows")||s.startsWith("TEST refused tap")))rowsNext();}   // its last line: the next one (posted, after this one's row lines)
+    /** rows · tap one at a time (QA 12-19: two "rows N" back to back mixed their lines under the last page's name): one sent
+     *  while another waits for its frame is queued and runs after that one's last line (testLog), or after ROWS_MAX_MS.
+     *  ponytail: the end is told by the line's start, a new rows / tap line must keep "TEST rows" · "TEST tap" in front. */
+    private static final java.util.ArrayDeque<String> rowsQ=new java.util.ArrayDeque<String>();
+    private static boolean rowsBusy;private static int rowsSeq;private static android.content.Context rowsCtx;
+    private static final long ROWS_MAX_MS=5000;
+    private static void rowsStart(android.content.Context c){rowsBusy=true;rowsCtx=c;final int n=++rowsSeq;
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable(){public void run(){if(rowsBusy&&rowsSeq==n)rowsNext();}},ROWS_MAX_MS);}
+    private static void rowsNext(){rowsSeq++;final String n=rowsQ.poll();if(n==null){rowsBusy=false;return;}
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){test(rowsCtx,n,-1);}});}   // -1: its turn (the slot stays held)
     /** A command; the screen ones (screen, settings) first bring the dashboard up and run again once it is (up to 4 s). */
     public static void test(final android.content.Context c,final String cmd){test(c,cmd,0);}
     private static void test(final android.content.Context c,final String cmd,final int tries){
@@ -1819,8 +1830,9 @@ public final class VehicleDash extends View implements Runnable {
                     +String.format(java.util.Locale.US,", draw %.1f ms last %.1f ms, %d frames",d.drawCost,d.lastFrameMs,d.drawFrames))
                     +", engine "+engineOn+", "+(sp.valid?sp.value+" km/h":"no speed")+(live?", hscan live":"")+", theme "+p.getString("theme","n")+", screen_fx "+p.getBoolean("screen_fx",false)+", float "+(FloatPanel.shape!=FloatPanel.OFF?"on":"off"));return;}
             if(verb.equals("rows")||verb.equals("tap")){
+                if(tries==0&&rowsBusy){rowsQ.add(cmd);return;}if(tries<=0)rowsStart(c);   // one at a time (rowsQ); 1: rows N's own second step
                 if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}
-                if(verb.equals("rows")&&w.length>1){test(c,"settings "+w[1],0);new android.os.Handler().postDelayed(new Runnable(){public void run(){test(c,"rows",0);}},600);return;}   // rows N: that page first
+                if(verb.equals("rows")&&w.length>1){test(c,"settings "+w[1],0);new android.os.Handler().postDelayed(new Runnable(){public void run(){test(c,"rows",1);}},600);return;}   // rows N: that page first
                 if(d==null||!d.resumed){testLog("TEST "+verb+": no dashboard (settings N first)");return;}
                 d.testRows(w,0);return;}
             if(verb.equals("hscan")||verb.equals("bt")){final boolean bt=verb.equals("bt");String how=w.length>1?w[1]:"";
@@ -1868,6 +1880,8 @@ public final class VehicleDash extends View implements Runnable {
             java.util.List<PitRenderer.Row> rs=renderer.rows;
             if(rs==null||rs.isEmpty()){if(tries<20){testRows(w,tries+1);return;}renderer.rows=null;testLog("TEST "+w[0]+": no frame drawn");return;}
             renderer.rows=null;
+            {java.util.ArrayList<PitRenderer.Row> u=new java.util.ArrayList<PitRenderer.Row>();   // two frames drawn before this read (a page's entrance): each row once, the later one
+                for(PitRenderer.Row x:rs){int k=-1;for(int j=0;j<u.size();j++)if(u.get(j).p==x.p)k=j;if(k<0)u.add(x);else u.set(k,x);}rs=u;}
             if(w[0].equals("rows")){testLog("TEST rows "+pane+" "+paneName(pane)+": "+rs.size());
                 for(PitRenderer.Row r:rs)testLog("TEST row "+r.p+" "+rowKey(pane,r)+" \""+UiText.t(r.name)+"\" = "+shown(r)+(r.dim?" (grey)":""));return;}
             if(w.length<2){testLog("TEST tap NAME|KEY|PLACE [VALUE | - | + | default]");return;}
@@ -1930,6 +1944,7 @@ public final class VehicleDash extends View implements Runnable {
         t.head="screen "+screen+" "+UiText.t(ClusterPicker.NAMES[screen])+" look "+PitRenderer.look(screen)+(list?", list open":"")+(set?", settings "+PANE_KEYS[settingsCat]+(floatEdit>=0?" (sheet)":""):"")
             +(activity!=null&&!activity.hasWindowFocus()?", a window over it (dlg.N)":"")+(resumed?"":", behind")+(blocked?", blocked (driving)":"")+", float "+(FloatPanel.shape!=FloatPanel.OFF?"on":"off");
         CarEngine.CarState cs=CarEngine.state;t.values=Taps.values(cs==null?null:cs.samples);
+        if(!set&&!list&&!blocked&&renderer.ovEdit&&renderer.overviewShown()){t.head+=", overview edit";ovTaps(t);return t;}   // 조망 편집 (QA 12-19): only the editor takes touches (ovTouch), the header and cells are under it
         // the header (HeaderTabs): the tabs shown, the chip at the strip's end, the clock, ☷ ⚙ ⌂
         for(int i=0;i<header.count();i++)if(header.shown(i)){int s=header.screenAt(i);float l=Math.max(header.x(i),header.visL()),r=Math.min(header.x(i)+header.width(i),header.visR());
             if(r>l)t.add("tab."+s,UiText.t(ClusterPicker.NAMES[s]),i==header.current()?"current":"",l,HeaderTabs.TOP,r,HeaderTabs.TOP+HeaderTabs.H,A|Taps.HOLD);}
@@ -1975,6 +1990,20 @@ public final class VehicleDash extends View implements Runnable {
             if(rw!=null&&rw.seg!=null)for(int g=0;g<rw.seg.length;g++){float sy=tp+(h-SettingsLayout.SEG_H)/2;
                 t.add(k+".seg"+g,UiText.t(rw.seg[g]),g==rw.segSel?"selected":"",SettingsLayout.segL(rw.seg.length,g),sy,SettingsLayout.segL(rw.seg.length,g)+SettingsLayout.SEG_W,sy+SettingsLayout.SEG_H,A);}}
         return t;
+    }
+    /** 전체 조망 편집 on: its bar (항목 · 기본값 · 완료), then the 항목 list or each card with its chips (✕ · size · MAX 지움), from
+     *  the places ovTouch hit-tests (OverviewLayout.barRect · listRect · chipRect, the cards' boxes). A press is a touch there. */
+    private void ovTaps(Taps t){
+        final int A=Taps.TAP;OverviewLayout o=overviewLayout;String[] id={"items","default","done"},bn={"항목","기본값","완료"};
+        for(int k=1;k<=3;k++){float[] r=OverviewLayout.barRect(k);t.add("overview."+id[k-1],UiText.t(bn[k-1]),k==1&&renderer.ovList?"open":"",r[0],r[1],r[2],r[3],A);}
+        if(renderer.ovList){for(int k=0;k<o.all();k++){int s=o.item(k);float[] r=OverviewLayout.listRect(k);
+                t.add("overview.item."+k,UiText.t(PitRenderer.overviewName(o,s)),!o.on(s)?"off":o.placed(s)?"on "+OverviewLayout.SIZE_NAMES[o.size(s)]:"on, no place",r[0],r[1],r[2],r[3],A);}
+            return;}
+        for(int k=0;k<o.count();k++){int s=o.signalAt(k);float l=o.left(s),tp=o.top(s),w=o.width(s),h=o.height(s);String n=UiText.t(PitRenderer.overviewName(o,s));
+            t.add("overview."+s,n,"tap: style, swipe: move",l,tp,l+w,tp+h,A|Taps.SWIPE);
+            float[] r=OverviewLayout.chipRect(l,tp,w,h,OverviewLayout.CHIP_HIDE);t.add("overview."+s+".hide",n+" ✕","",r[0],r[1],r[2],r[3],A);
+            r=OverviewLayout.chipRect(l,tp,w,h,OverviewLayout.CHIP_SIZE);t.add("overview."+s+".size",n+" "+OverviewLayout.SIZE_NAMES[o.size(s)],"",r[0],r[1],r[2],r[3],A);
+            if(OverviewLayout.hasMax(s)){r=OverviewLayout.chipRect(l,tp,w,h,OverviewLayout.CHIP_MAX);t.add("overview."+s+".max",n+" "+UiText.t("MAX 지움"),"",r[0],r[1],r[2],r[3],A);}}
     }
     /** The 플로팅 sheet open (floatEdit): its tiles from the boxes it is drawn and hit-tested with (SettingsLayout.tile5 · tile4 ·
      *  sheetTab · sheetValue · sheetGraph · lyricSizeBox), and the margin that closes it. */

@@ -118,6 +118,7 @@ public final class Sheet {
         if(s.startsWith("## ")){TextView h=label(s.substring(3),13,MUTED,true);h.setPadding(px(2),px(first?2:14),0,px(6));h.setTag(ROW);return h;}
         boolean note=s.startsWith("ⓘ ")||s.startsWith("· ");
         boolean off=s.startsWith("⊘ ");if(off){s=s.substring(2);tap=null;}   // owner 12-10: no car, no send that looks sent
+        if(note)tap=null;   // a note is no button: no press in ui · the accessibility list (QA 12-19), a tap no longer closes the menu
         boolean on=s.startsWith("▶ ");if(on)s=s.substring(2);else if(s.startsWith("   "))s=s.substring(3);
         boolean warn=!on&&s.startsWith("! ");if(warn)s=s.substring(2);   // hard to undo (차에 복원): the name amber
         boolean opens=s.endsWith(OPENS);if(opens)s=s.substring(0,s.length()-OPENS.length());   // a tap opens a list or a dialog: › after the value (owner 12-14)
@@ -134,7 +135,7 @@ public final class Sheet {
         else if(value!=null){TextView v=label(value,16,lit?BLUE:MUTED,true);if(opens)v.append("  ›");v.setGravity(Gravity.END);v.setPadding(px(10),0,0,0);v.setMaxWidth(px(220));r.addView(v);}
         else if(opens){TextView v=label("›",16,MUTED,true);v.setPadding(px(10),0,0,0);r.addView(v);}
         if(!note){r.setBackgroundDrawable(press(new Box(col(on?PANEL_ON:PANEL),on?col(BLUE):0,false,on),new Box(col(PANEL_ON),col(BLUE),false,true)));}
-        r.setOnClickListener(tap);if(off){r.setClickable(false);r.setAlpha(0.45f);}
+        if(tap!=null)r.setOnClickListener(tap);if(off){r.setClickable(false);r.setAlpha(0.45f);}
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=px(note?0:6);r.setLayoutParams(lp);r.setTag(ROW);return r;
     }
     /** A row() put in a dialog's own view (내비 목적지's lists): already in the look, style() leaves it. */

@@ -23,7 +23,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `music 가수\|제목\|초` | 지금 곡 정보(BT 곡처럼) |
 | `nav TURN 270 300 [초]` | 내비 안내 줄(순정 클러스터 덤프와 같은 모양, 기본 30초). 형식 이름의 빈칸은 `_`(`U_TURN`) |
 | `dump` | `TEST state app …, screen N look L[, settings K], draw X ms last Y ms, F frames, engine …, … km/h, theme …, screen_fx …, float …` |
-| `rows` · `rows 1` | 열린 설정 묶음(또는 `rows N` = `settings N` 뒤)의 줄을 그린 그대로 한 줄씩: `TEST row 자리 키 "화면 글자" = 값`. 키는 `SettingsLayout` 상수 이름(`MODE_FX`, `SOUND_ON`, `FX_VOL` …), 없으면 `#자리`. 고르기 줄은 `값 [가|나|다]`, 켬/끔 줄은 `켬`·`끔`, 누르면 다른 화면이 열리는 줄은 `… ›` |
+| `rows` · `rows 1` | 열린 설정 묶음(또는 `rows N` = `settings N` 뒤)의 줄을 그린 그대로 한 줄씩: `TEST row 자리 키 "화면 글자" = 값`. 키는 `SettingsLayout` 상수 이름(`MODE_FX`, `SOUND_ON`, `FX_VOL` …), 없으면 `#자리`. 고르기 줄은 `값 [가|나|다]`, 켬/끔 줄은 `켬`·`끔`, 누르면 다른 화면이 열리는 줄은 `… ›`. `rows`·`tap`을 연달아 보내면 차례로 하나씩(앞 것의 결과 줄이 나온 뒤, 최대 5초) |
 | `tap MODE_FX` · `tap 화면전환효과 끔` · `tap MODE_CLOCK 12시간` · `tap FX_VOL +` · `tap FX_VOL default` · `tap 3` | 줄을 키·화면 글자(띄어쓰기 없이, 한·영)·자리 번호로 찾아 손가락 탭과 같은 경로(`onTouchEvent`)로 누른다: 저장·폰 동기화·다시 그리기가 손으로 누른 것과 같다. 값 없음 = 한 번 탭(켬/끔은 뒤집기, ›는 그 화면 열기). 켬/끔 줄에 `켬`·`끔`(`on`·`off`), 고르기 줄에 칸 이름, − / + 줄에 `-` · `+` · `default`. 이미 그 값이면 안 누름. 화면 밖 줄은 먼저 그 줄로 스크롤. 결과 `TEST tap 키 "이름": 전 -> 후`(다른 화면이 열리면 `opened …`) |
 | `hscan cut [초]` · `hscan back` | hscan 블록을 N초(기본 5, 최대 60) 버린다: 들어온 것처럼 세지 않으니 빠른 값(차속·RPM·기어·페달·G…)이 2.5초 뒤 `—`, 끝나면 다음 블록부터 돌아온다. 요청 주기는 그대로(받은 뒤 버림). `launch` 가짜 값도 같이 버림(K88에서 보기). `TEST hscan cut over` · 실제 hscan이면 `TEST hscan data again N ms after the cut, M ms after the hold` |
 | `bt cut [초]` · `bt back` | 폰으로 가는 블루투스(RFCOMM) 연결을 차 쪽에서 닫고 N초(기본 5, 최대 60) 다시 붙지 않는다. 폰에는 실제 끊김과 똑같이 보인다(블루투스 자체·오디오 연결은 그대로). 그 뒤는 평소 재시도(5초부터)대로. 다시 붙으면 `TEST bt back: linked N ms after the cut, M ms after the hold`. `back`은 기다림도 끝냄 |
@@ -52,7 +52,7 @@ adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TES
 
 `--es c`: `set KEY VALUE` · `get [KEY..]` · `dump`(앱 버전·페이지·방향·설정 열림·연결·주행·`phone_screen_fx`·`bar_hide`·테마)는 폰 설정(`sd`)에.
 
-- `rows [묶음]`(번호 = `SettingsScreen.NAMES` 순서 0 화면 · 밤 … 8 차 화면, 또는 이름): 그 묶음을 열고 줄마다 `TEST row 자리 "글자"`(누를 수 있으면 ` ›`). 고르기 칩 줄은 `이름: 고른 값 [가|나]`.
+- `rows [묶음]`(번호 = `SettingsScreen.NAMES` 순서 0 화면 · 밤 … 8 차 화면, 또는 이름): 그 묶음을 열고 줄마다 `TEST row 자리 "글자"`(누를 수 있으면 ` ›`). 연달아 보내도 묶음마다 제 이름·줄로 나온다. 고르기 칩 줄은 `이름: 고른 값 [가|나]`.
 - `tap 이름 [값]`: 줄 이름(글자의 `:`·`—` 앞, 한·영)이나 자리 번호로 찾아 그 줄의 탭(onClick이 부르는 것 그대로, 칩 줄은 그 칩)을 실행. 켬/끔 줄에 `켬`·`끔`, 칩 줄에 칩 이름. 이미 그 값이면 안 누름. `TEST tap 이름: 전 -> 후`. 플로팅 묶음은 자기 배치라 없음.
 - `bt cut [초]` · `bt back`: 차와의 연결을 폰 쪽에서 닫고 N초(기본 5, 최대 60) 듣지 않는다(차에는 폰이 사라진 것처럼). 그 뒤 다시 듣고, 붙으면 `TEST bt back: linked N ms after the cut, …`. 가짜 차(`--es local`)에도 같은 경로. 가짜 차 엑스트라(`sim`·`simnav`·`simtrack`·`simscene`·`feed`·`replay` 등)는 시험 빌드에서만, 실제 차가 움직이면 거절(`TEST refused …`). `settings:N`의 N은 폰 설정 묶음 번호.
 
@@ -71,7 +71,7 @@ id 규칙: 차 — `tab.<화면 번호>`·`head.list`·`head.gear`·`head.home`�
 위에 뜬 것·화면 안쪽 칸 (12-19 추가, 차·폰 같은 목록):
 - 창(앱 대화상자·폰 톱니 메뉴): `dlg.<i>`(줄 순서, 글자로도 됨)·`dlg.close`(뒤로). 첫 줄에 `a window over it (dlg.N)`(폰 `a sheet over it`). 누르면 그 줄의 클릭을 그대로 부른다.
 - 차 설정 위 시트: 모양 `sheet.shape.<i>`, 색감 `sheet.look.<i>`, 막대 `sheet.bar.<i>`·`sheet.lyric.<i>`, 칸 고르기 `sheet.auto`·`sheet.group.<g>`·`sheet.value.<i>`·`sheet.graph.<g>`·`sheet.cancel`·`sheet.done`, 닫기 `sheet.close`.
-- 화면 안쪽 칸: 모습 반쪽 `look.prev`·`look.next`, 칸 길게 `tile.<i>`(hold), 화면별 `overview.<i>`·`gauge.<i>`·`graph.<i>`·`f1.…`·`race.…`·`taxi.<0|1>`·`eco.…`·`apex.tab.<i>`·`apex.view.<i>`·`boost.switch`·`lambda.switch`·`power.…`·`maint.…`·`circuit.…`·`drag.…`·`music.…`·`cassette.key<i>`·`8bit.key<i>`. 폰 계기판 페이지도 폰이 받는 칸(taxi·eco·lambda·boost·power·music)과 `look.prev/next`. 상자는 터치 판정 함수를 격자로 찔러 얻는다(`Taps.probe`, `ui` 때만).
+- 화면 안쪽 칸: 모습 반쪽 `look.prev`·`look.next`, 칸 길게 `tile.<i>`(hold), 화면별 `overview.<i>`(조망 편집 중에는 막대 `overview.items`·`overview.default`·`overview.done`, 카드 `overview.<i>`와 칩 `.hide`·`.size`·`.max`, 항목 목록 `overview.item.<k>`)·`gauge.<i>`·`graph.<i>`·`f1.…`·`race.…`·`taxi.<0|1>`·`eco.…`·`apex.tab.<i>`·`apex.view.<i>`·`boost.switch`·`lambda.switch`·`power.…`·`maint.…`·`circuit.…`·`drag.…`·`music.…`·`cassette.key<i>`·`8bit.key<i>`. 폰 계기판 페이지도 폰이 받는 칸(taxi·eco·lambda·boost·power·music)과 `look.prev/next`. 상자는 터치 판정 함수를 격자로 찔러 얻는다(`Taps.probe`, `ui` 때만).
 - 소리 나는 칸은 글자에 `(sound: no test)`가 붙는다. 누르지 않는다.
 
 ```sh

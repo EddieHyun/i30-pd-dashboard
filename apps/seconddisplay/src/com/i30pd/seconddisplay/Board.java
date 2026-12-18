@@ -806,7 +806,8 @@ final class Board extends View {
         {Object k=a.cfg.car.get("speed_chime_kmh");com.veloster.vehicle.PhonePage.overKmh=k instanceof Number?((Number)k).intValue():0;}   // HUD: red over the car's 속도 차임
         if(pg.screen==com.veloster.vehicle.PhonePage.TELEMETRY){if(fakeVals!=null)tele.n=0;else a.trail.copy(tele);}   // a preview without the car: no graph
         com.veloster.vehicle.PhonePage.trail=tele;
-        com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,h,q,model(),prof,now);
+        boolean hudPage=pg.screen==com.veloster.vehicle.PhonePage.HUD||pg.screen==com.veloster.vehicle.PhonePage.HUD_CRUISE;
+        com.veloster.vehicle.PhonePage.draw(c,pg.screen,w,hudPage?h:h-Math.round(8*dp),q,model(),prof,now);   // the page dots (chrome: 12 to 4 dp from the bottom) clear of the last card's edge (QA 12-19: 부스트's bottom under them)
     }
     /** 텔레메트리's last seconds, copied from MainActivity's Trail each frame (its own arrays: nothing allocated). */
     private final com.veloster.vehicle.Trail.Copy tele=new com.veloster.vehicle.Trail.Copy();

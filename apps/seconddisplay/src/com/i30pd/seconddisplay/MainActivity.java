@@ -347,7 +347,7 @@ public final class MainActivity extends Activity {
                 if(driving()&&!test)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST refused "+w[0]+": driving ("+liveKmh+" km/h)");
                 else if(w[0].equals("rows")&&w.length>1){int g=-1;try{g=Integer.parseInt(w[1]);}catch(NumberFormatException e){for(int i=0;i<SettingsScreen.NAMES.length;i++)if(com.veloster.vehicle.TestShortcut.same(w[1],SettingsScreen.NAMES[i]))g=i;}
                     if(g<0||g>=SettingsScreen.NAMES.length)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST rows "+w[1]+": no such group (0.."+(SettingsScreen.NAMES.length-1)+")");
-                    else{settings(g);board.postDelayed(new Runnable(){public void run(){screen.testRows();}},400);}}
+                    else{final int gr=g;settings(g);board.postDelayed(new Runnable(){public void run(){if(!screen.open()||screen.group!=gr)settings(gr);screen.testRows();}},400);}}   // QA 12-19: rows N back to back: each prints its own group (opened again, at once, if the next one took the screen)
                 else if(screen==null)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST "+w[0]+": settings not open (rows N)");
                 else if(w[0].equals("rows"))screen.testRows();
                 else if(w.length<2)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST tap NAME|PLACE [VALUE]");
