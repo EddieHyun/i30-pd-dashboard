@@ -22,6 +22,9 @@ public final class Taps {
         for(El e:list)if(e.id.equalsIgnoreCase(id))return e;
         String k=id.replace(" ","");El f=null;
         for(El e:list){String l=e.label.replace(" ","");int c=l.indexOf(':');if(l.equalsIgnoreCase(k)||c>0&&l.substring(0,c).equalsIgnoreCase(k)){if(f!=null)return null;f=e;}}
+        if(f!=null||k.isEmpty())return f;
+        k=k.toLowerCase(java.util.Locale.ROOT);   // else the start of it: "폰화면전환효과" for the row "폰 화면 전환 효과 끔"
+        for(El e:list)if(e.label.replace(" ","").toLowerCase(java.util.Locale.ROOT).startsWith(k)){if(f!=null)return null;f=e;}
         return f;
     }
     /** The values that are in (Telemetry's names and units, the engine's last state), "" when none: what the screens show. */

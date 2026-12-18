@@ -15,6 +15,10 @@ public final class TapsTest {
         assert t.find("HEAD.GEAR")!=null&&t.find("설정").id.equals("head.gear");
         assert t.find("레이스")==null:"two with that text: no guess";
         assert t.find("nothing")==null;
+        t.add("set.16","폰 화면 전환 효과 끔","",0,0,1,1,Taps.TAP);
+        assert t.find("폰화면전환효과").id.equals("set.16"):"a toggle row by its name, the state after it";
+        assert t.find("레")==null:"a start several have: no guess";
+        t.list.remove(t.list.size()-1);
         String s=t.text();
         assert s.startsWith("UI screen 3 레이스\nUI values 차량 속도 0 km/h\n");
         assert s.contains("UI tab.3 \"레이스\" [200,8 260,46] current tap hold\n");
