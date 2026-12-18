@@ -84,10 +84,20 @@ public final class HeaderTabs {
     public float visL(){return LEFT+(moreLeft()?ARROW:0);}
     public float visR(){return RIGHT-(moreRight()?ARROW:0);}
 
+    /** Whether tab i is drawn (and taken): wholly between the arrows, the current tab, or any while the strip moves. A tab cut
+     *  by the strip's end showed half a word (12-17 emulator: "클래", "게이" beside the guidance chip); at rest it is left out
+     *  and the arrow says there is more. */
+    public boolean shown(int i){
+        if(i<0||i>=w.length)return false;
+        if(i==current||moving())return true;
+        float l=x(i);return l>=visL()-0.5f&&l+w[i]<=visR()+0.5f;
+    }
+    /** A drag or a flick under way: the tabs slide in and out whole, cut at the ends, until it stops. */
+    public boolean moving(){return dragging||flingV!=0;}
     /** Tab under the point, or -1; only the part of a tab visible inside the strip counts (not under an arrow). */
     public int hit(float x,float y){
         if(!inStrip(x,y)||x<visL()||x>visR())return -1;
-        for(int i=0;i<ids.length;i++){float l=x(i);if(x>=l&&x<=l+w[i])return i;}
+        for(int i=0;i<ids.length;i++){float l=x(i);if(x>=l&&x<=l+w[i])return shown(i)?i:-1;}
         return -1;
     }
     public boolean onStrip(float x,float y){return inStrip(x,y);}

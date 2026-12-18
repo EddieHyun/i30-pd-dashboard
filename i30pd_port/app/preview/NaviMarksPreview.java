@@ -63,7 +63,7 @@ public final class NaviMarksPreview {
         // 고른 안(owner 12-16): 회전교차로 B, 출구 A, 갈림길 A, 목적지 B(핀), 고가 · 지하차도 B, 페리 A
         Object[][] marks={
             {"99 회전교차로 90°",code(99),0f},{"96 회전교차로 0°",code(96),0f},{"105 회전교차로 270°",code(105),0f},{"102 회전교차로 180°",code(102),0f},
-            {"84 오른쪽 진출 (실차)",code(84),0f},{"91 왼쪽 진출 (실차)",code(91),0f},{"86 출구",code(86),0f},
+            {"84 오른쪽 진출 (실차)",code(84),0f},{"91 지하차도 진입 (실차)",code(91),0f},{"86 출구",code(86),0f},
             {"173 오른쪽 갈림길",code(173),0f},{"174 왼쪽 갈림길",code(174),0f},{"172 갈림길",code(172),0f},
             {"112 목적지",code(112),0f},{"113 목적지 오른쪽",code(113),0f},{"114 목적지 왼쪽",code(114),0f},
             {"OVERPASS RIGHT","OVERPASS RIGHT",0f},{"UNDERPASS LEFT (실차)","UNDERPASS LEFT",90f},
@@ -111,7 +111,7 @@ public final class NaviMarksPreview {
                 if(max>cap+2){fails++;bad.append(" ").append(cs[0]).append(" size ").append(size).append(pass==0?" ink ":" dim ").append(Integer.toHexString(max));}}}
         for(int m=0;m<2;m++){byte[] d=new byte[NaviLanes.SIZE];d[1]=1;d[19]=1;d[m==0?67:69]=1;   // 고가 Π · 지하 ∩
             BufferedImage img=new BufferedImage(40,40,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
-            NaviMarks.lane(c,new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG),new KeyPath(),NaviLanes.from(d),0,10,27,12,1,0x80ffffff);checked++;
+            NaviMarks.lane(c,new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG),new KeyPath(),NaviLanes.from(d),0,10,27,12,1,0x80ffffff,0);checked++;
             int max=0;for(int y=0;y<40;y++)for(int x=0;x<40;x++)max=Math.max(max,img.getRGB(x,y)&0xff);
             if(max>0x82){fails++;bad.append(" lane ").append(m).append(" ").append(Integer.toHexString(max));}}
         return (fails==0?"PASS":"FAIL")+" 한 번 칠하기: "+checked+"개 그림, 겹쳐 진해진 곳 "+fails+bad;

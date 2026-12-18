@@ -74,7 +74,7 @@ public final class NaviTurn {
             case FERRY: return Tbt.mark(Tbt.MARK_FERRY, 0);
             case OVERPASS: case UNDERPASS:
                 if (code == 0x51 || code == 0x52 || code == 0x54 || code == 0x55) return Tbt.mark(Tbt.MARK_EXIT, side);
-                return kind == OVERPASS ? Tbt.mark(Tbt.MARK_OVER, side) : 0;   // underpass: the arrow as before (12-17 car)
+                return Tbt.mark(kind == OVERPASS ? Tbt.MARK_OVER : Tbt.MARK_UNDER, side);
             default: return 0;
         }
     }
@@ -85,11 +85,14 @@ public final class NaviTurn {
      * names map to the nearest icon, a plain turn to CODE_DIRECTION_TURN at Tbt.arrow. Null when no turn is announced.
      */
     public static NaviTurn ofTbt(Tbt.State s) {
-        if (s == null || !s.maneuver) return null;
+        boolean dest = s != null && Tbt.toDest(s);   // no turn on the way to the destination: the pin and what is left (owner 12-18)
+        if (s == null || !s.maneuver && !dest) return null;
+        float m = dest ? s.destKm * 1000 : s.metres;
         int d, unit = M, dec = 15;
-        if (Float.isNaN(s.metres) || s.metres <= 0) d = 0xffff;
-        else if (s.metres < 1000) d = Math.round(s.metres / 10) * 10;
-        else { int t = Math.round(s.metres / 100); d = t / 10; dec = t % 10; unit = KM; }
+        if (Float.isNaN(m) || m < 0) d = 0xffff;   // 0 m shows as it is (owner 12-18)
+        else if (m < 1000) d = Math.round(m / 10) * 10;
+        else { int t = Math.round(m / 100); d = t / 10; dec = t % 10; unit = KM; }
+        if (dest) return new NaviTurn(0x70, Float.NaN, d, unit, dec, Tbt.DEST_MARK);
         int icon = Tbt.iconCode(s.type);
         if (icon >= 0) return new NaviTurn(icon, Float.NaN, d, unit, dec, s.mark);
         float a = Tbt.arrow(s);
@@ -98,7 +101,7 @@ public final class NaviTurn {
         int code = l.equals("유턴") ? 0x48 : l.equals("회전교차로") ? 0x61 : l.equals("도착") || l.startsWith("목적지") ? 0x70
             : l.equals("직진") ? 0x41 : l.equals("갈림길") ? (Math.abs(a) < 1 ? 0x41 : right ? 0x90 : 0x91)
             : l.endsWith("출구") ? (Math.abs(a) < 1 ? 0xa3 : right ? 0xa4 : 0xa5)
-            : l.endsWith("고가") ? (right ? 0x57 : 0x52) : l.endsWith("지하차도") ? (right ? 0x5a : 0x55) : CODE_DIRECTION_TURN;
+            : l.endsWith("고가") ? (right ? 0x57 : 0x52) : l.startsWith("지하차도 옆") ? (right ? 0x54 : 0x55) : CODE_DIRECTION_TURN;   // Tbt: the side road beside an underpass (12-17)
         return new NaviTurn(code, code == CODE_DIRECTION_TURN || code == 0x61 ? a : Float.NaN, d, unit, dec, s.mark);
     }
 

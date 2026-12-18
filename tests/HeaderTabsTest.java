@@ -82,6 +82,12 @@ public final class HeaderTabsTest {
             h.setTabs(ids,w,n-1);check(h.x(n-1)+w[n-1]<=HeaderTabs.RIGHT+0.5f,"logo: the current tab still in view");
             HeaderTabs.chip(false);}
         HeaderTabs.clockCell(HeaderClock.cell(false));check(HeaderTabs.LEFT==left24&&HeaderClock.left()==0&&HeaderTabs.END==HeaderTabs.STRIP_R,"logo off: as before");
+        // 12-17 emulator: a tab cut by the strip's end showed half a word beside the guidance chip; at rest it is left out
+        HeaderTabs.chip(200);h.setTabs(ids,w,0);
+        int cut=-1;for(int i=0;i<n;i++){float l=h.x(i);if(l<h.visR()&&l+w[i]>h.visR()+0.5f)cut=i;}
+        check(cut>0&&!h.shown(cut)&&h.hit((h.x(cut)+h.visR())/2,gy)==-1&&h.shown(0),"a cut tab is not drawn nor taken, the current one is");
+        h.down(400,gy);h.move(380,gy,10);check(h.moving()&&h.shown(cut),"while the strip is dragged the cut tabs slide in");
+        h.up();check(!h.moving(),"a slow drag ends at rest");HeaderTabs.chip(0);
         System.out.println("PASS "+checks+" header tab checks");
     }
 }
