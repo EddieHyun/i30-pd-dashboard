@@ -54,13 +54,16 @@ public final class PhoneBar extends ClusterKit {
     /** The bar's whole height in px. */
     public static float px(float w,float h,float dp,float top){return top+height(Math.min(w,h)/dp)*dp;}
     /** The page list button (or 완료 while editing) in px, for the tap. */
-    public static boolean menuAt(float px,float py,float w,float dp,float top){
-        synchronized(P){return P.wd[MENU]>0&&px>=P.x[MENU]*dp-4*dp&&px<(P.wd[SET]>0?P.x[SET]-GAP/2:Float.MAX_VALUE/dp)*dp&&py<=top+P.H*dp;}
+    public static boolean menuAt(float px,float py,float w,float dp,float top){float[] b=menuBox(w,dp,top);return b!=null&&px>=b[0]&&px<b[2]&&py<=b[3];}
+    /** Their boxes in px {l, t, r, b} (null: not on the bar): what menuAt and gearAt take, and 화면 설명's (Taps) places. */
+    public static float[] menuBox(float w,float dp,float top){
+        synchronized(P){return P.wd[MENU]>0?new float[]{P.x[MENU]*dp-4*dp,0,P.wd[SET]>0?(P.x[SET]-GAP/2)*dp:w,top+P.H*dp}:null;}
+    }
+    public static float[] gearBox(float w,float dp,float top){
+        synchronized(P){return P.wd[SET]>0?new float[]{(P.x[SET]-GAP/2)*dp,0,w,top+P.H*dp}:null;}
     }
     /** The gear (settings) in px, for the tap. */
-    public static boolean gearAt(float px,float py,float w,float dp,float top){
-        synchronized(P){return P.wd[SET]>0&&px>=(P.x[SET]-GAP/2)*dp&&py<=top+P.H*dp;}
-    }
+    public static boolean gearAt(float px,float py,float w,float dp,float top){float[] b=gearBox(w,dp,top);return b!=null&&px>=b[0]&&py<=b[3];}
 
     /** How much the bar squeezed to fit the battery (owner 2026-12-08: the charging state always shows, even on a 360 dp
      *  portrait phone): 0 none, 1 gaps 4 dp, 2 + the Hz unit gone (and the rate may go), 3 + km/h small, 4 + km/h gone (and the signal bars may go). Only when the battery

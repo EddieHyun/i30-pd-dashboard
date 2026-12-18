@@ -56,6 +56,31 @@ adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TES
 - `tap 이름 [값]`: 줄 이름(글자의 `:`·`—` 앞, 한·영)이나 자리 번호로 찾아 그 줄의 탭(onClick이 부르는 것 그대로, 칩 줄은 그 칩)을 실행. 켬/끔 줄에 `켬`·`끔`, 칩 줄에 칩 이름. 이미 그 값이면 안 누름. `TEST tap 이름: 전 -> 후`. 플로팅 묶음은 자기 배치라 없음.
 - `bt cut [초]` · `bt back`: 차와의 연결을 폰 쪽에서 닫고 N초(기본 5, 최대 60) 듣지 않는다(차에는 폰이 사라진 것처럼). 그 뒤 다시 듣고, 붙으면 `TEST bt back: linked N ms after the cut, …`. 가짜 차(`--es local`)에도 같은 경로. 가짜 차 엑스트라(`sim`·`simnav`·`simtrack`·`simscene`·`feed`·`replay` 등)는 시험 빌드에서만, 실제 차가 움직이면 거절(`TEST refused …`). `settings:N`의 N은 폰 설정 묶음 번호.
 
+## 화면 설명 · 이름으로 누르기 (차·폰 같은 명령)
+
+캔버스에 직접 그린 화면도 글로 읽고 이름으로 누른다. 차는 `--es c "..."`를 `com.veloster.dashboard.TEST`로, 폰은 `-p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TEST`로.
+
+| 명령 | 하는 것 |
+|---|---|
+| `ui` | 지금 화면: 첫 줄(화면 번호·이름·모습, 목록·설정·창, 플로팅), `values`(지금 들어오는 차 값), 그다음 누를 수 있는 것 한 줄씩 `UI <id> "<화면 글자>" [l,t r,b] <상태> <tap hold swipe>`, 끝 `UI end N elements`. 파일: 차 `/sdcard/i30pd_ui.txt`, 폰 `/sdcard/Android/data/com.i30pd.seconddisplay/files/ui.txt` |
+| `press <id> [tap\|hold\|left\|right\|up\|down]` | 그 요소를 손가락으로 누른 것과 같게(가운데에 터치 이벤트를 보내 앱의 터치 코드를 그대로 탐). id 대신 화면 글자도 됨(하나뿐일 때, 폰 설정 줄은 `:` 앞 이름). 끝나면 `TEST press … : now <첫 줄>` |
+| `touch X Y [how]` | 좌표로(차 800×480, 폰 px). `ui`에 없는 화면 안쪽 칸용(`tap`은 설정 줄 누르기) |
+
+id 규칙: 차 — `tab.<화면 번호>`·`head.list`·`head.gear`·`head.home`·`head.clock`·`head.chip`, 목록 `list.<화면 번호>`, 설정 분류 `cat.<키>`(screens options float theme paint lang font rpm sound fx navi diag done), 줄 `<키>.<줄 번호>`와 그 안의 `.minus`·`.plus`·`.default`·`.seg<k>`, 화면 줄 `screens.<번호>.use/.up/.down`, 플로팅 `float.…`, 본문 `body`(left = 다음 화면). 폰 — `bar.list`·`bar.gear`, ☷ 목록 `page.<i>`·`page.add`·`other.<i>`·`page.done`, 본문 `body`(left = 다음 페이지, hold = 메뉴), 설정 화면 `set.<n>`(화면 글자로 찾는 게 편함). 스크롤로 가려진 설정 줄은 `press`가 먼저 내려 준다(차).
+
+```sh
+adb shell am broadcast -a com.veloster.dashboard.TEST --es c ui; adb logcat -d -s I30TEST | grep ' UI '
+adb shell am broadcast -a com.veloster.dashboard.TEST --es c "'press head.gear'"
+adb shell am broadcast -a com.veloster.dashboard.TEST --es c "'press cat.options'"
+adb shell am broadcast -a com.veloster.dashboard.TEST --es c "'press body left'"     # 다음 화면
+```
+
+- 좌표는 그리는 쪽과 터치 판정이 같이 쓰는 함수(`SettingsLayout`·`HeaderTabs`·`ClusterPicker`, 폰 `PhoneBar` 상자·`PageGrid.hits`)에서 온다. 따로 적은 좌표표 없음(`Taps`, 시험 `TapsTest`).
+- 설정 줄 글자·값은 `ui`/`press` 때 한 프레임만 기록(`PitRenderer.rows`). 평소 프레임엔 아무것도 모으지 않는다.
+- **표준 접근성**: 같은 목록을 가상 노드(`TapsNodes`, Android 4.1+)로도 내보내 `uiautomator dump`·Mobile MCP 요소 목록에 버튼으로 보이고, 클릭·길게·스크롤이 `press`와 같다. 노드 글자 = 화면 글자, 설명 = id(상태). 접근성 서비스가 읽을 때만 만든다. 설정 줄 글자는 첫 dump 뒤 한 프레임 늦게 들어오니 설정 화면은 dump를 두 번.
+- 주행 중(차속 > 0) `press`·`tap`은 거절, `ui`는 읽기만이라 됨. 팝업 창(안드로이드 대화상자)은 표준 위젯이라 `uiautomator dump`로 본다(첫 줄에 `a window over it`).
+- 안 되는 것: 차 설정 위에 뜬 시트(플로팅 칸 고르기 등)와 각 화면 안쪽 칸(모습 바꾸기·칸 길게)은 목록에 없음 → `tap X Y`.
+
 ## 못 하는 것
 
 - 차 설정 중 화면 목록(0, `screen`으로)·플로팅(2)·글꼴(6)은 자기 배치라 `rows`·`tap`이 없다. 줄을 누른 뒤 뜨는 확인 창(대화 상자)은 누르지 못한다.

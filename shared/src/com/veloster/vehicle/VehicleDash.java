@@ -1548,6 +1548,7 @@ public final class VehicleDash extends View implements Runnable {
         long introEl=now-introStart;
         if(introEl<1500&&PitRenderer.screenFx)renderer.drawIntro(c,introEl/1500f);   // the opening sweep: 화면 전환 효과 too (owner 12-18)
         if(!fadeCapture&&fade.draw(c,now))postInvalidateOnAnimation();
+        if(uiWait!=null&&!fadeCapture)post(uiWait);   // "ui" / "press": the frame with the settings rows recorded is drawn
     }
     /** A colour change fades (Crossfade.look): this frame in the old colours, once into the one bitmap, then 0.5 s over the new. */
     private final Crossfade fade=new Crossfade();private boolean fadeCapture;
@@ -1785,11 +1786,14 @@ public final class VehicleDash extends View implements Runnable {
         Telemetry.Sample sp=DATA.sample(7,now);boolean live=now-hscanAt<Telemetry.FAST_STALE_MS,moving=sp.valid&&sp.value>0&&fakeRun==null||live&&HSCAN_CUT.on(now);   // a real car under "hscan cut": its speed unknown, taken as moving
         final VehicleDash d=current.get();
         try{
-            if(verb.equals("screen")||verb.equals("settings")){
+            if(verb.equals("ui")){if(d==null){testLog("UI no dashboard"+uiValues());return;}d.ui(null,null,0);return;}   // 화면 설명: read only, any speed
+            if(verb.equals("screen")||verb.equals("settings")||verb.equals("press")||verb.equals("touch")){
                 if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}   // 4-2: no screen change on the move
                 if(d==null||!d.resumed){if(tries>=8){testLog("TEST "+verb+": no dashboard");return;}
                     if(tries==0)c.startActivity(new android.content.Intent(c,com.veloster.dashboard.DashboardActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
                     new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable(){public void run(){test(c,cmd,tries+1);}},500);return;}
+                if(verb.equals("press")){if(w.length<2){testLog("TEST press ID [tap|hold|left|right|up|down] (ids: ui)");return;}d.ui(w[1],w.length>2?w[2]:"tap",0);return;}
+                if(verb.equals("touch")){if(w.length<3){testLog("TEST touch X Y [hold|left|right|up|down] (800 x 480)");return;}d.touch(new Taps().add("touch","","",Float.parseFloat(w[1]),Float.parseFloat(w[2]),Float.parseFloat(w[1]),Float.parseFloat(w[2]),7),w.length>3?w[3]:"tap","TEST touch "+w[1]+" "+w[2]);return;}
                 if(verb.equals("screen")){int s=-1;String n=w.length>1?w[1]:"";
                     try{s=Integer.parseInt(n);}catch(NumberFormatException e){for(int i=0;i<ClusterPicker.NAMES.length;i++)if(ClusterPicker.NAMES[i].replace(" ","").equalsIgnoreCase(n))s=i;}
                     if(!ClusterPicker.has(s)){testLog("TEST screen "+n+": no such screen");return;}
@@ -1907,6 +1911,116 @@ public final class VehicleDash extends View implements Runnable {
         if(r.seg!=null){StringBuilder b=new StringBuilder(r.seg[r.segSel]).append(" [");for(int j=0;j<r.seg.length;j++)b.append(j>0?"|":"").append(r.seg[j]);return b.append(']').toString();}
         String v=r.value==null?"":r.value.replace("  ›"," ›").trim();
         return (r.sw>=0?(r.sw==1?"켬":"끔")+(v.isEmpty()?"":" "+v):v.isEmpty()?r.info?"(info)":r.sel?"(chosen)":"(button)":v)+(r.sel&&r.sw<0&&!v.isEmpty()?" (chosen)":"");
+    }
+    // ---- 화면 설명 · 이름으로 누르기 (owner 12-18, docs/TEST_SHORTCUTS.md "ui" · "press" · "tap"; Taps). Made only when asked: the
+    // settings rows' text comes from one frame drawn with renderer.rows on (PitRenderer.Row), the places from the layout functions
+    // onTouchEvent hit-tests with, a press is a touch through onTouchEvent. ----
+    /** The settings categories as ids (cat.KEY), SettingsLayout.CATS order then PICK · DEV · SPICK; a row is rowKey (the 설정 줄 key). */
+    static final String[] PANE_KEYS={"screens","options","float","theme","paint","lang","font","rpm","sound","fx","navi","diag","done","pick","dev","sheet"};
+    private Taps lastTaps;private long lastTapsAt;
+    private static String uiValues(){CarEngine.CarState st=CarEngine.state;String v=Taps.values(st==null?null:st.samples);return v.length()==0?"":" | values "+v;}
+    /** Every element on show now (main thread). The settings rows' names and values only with rows (a frame drawn with renderer.rows on). */
+    Taps taps(java.util.List<PitRenderer.Row> rows){
+        Taps t=new Taps();int A=Taps.TAP;
+        boolean set=picker&&editing,list=picker&&!editing;
+        t.head="screen "+screen+" "+UiText.t(ClusterPicker.NAMES[screen])+" look "+PitRenderer.look(screen)+(list?", list open":"")+(set?", settings "+PANE_KEYS[settingsCat]+(floatEdit>=0?" (sheet "+floatEdit+": tap X Y)":""):"")
+            +(activity!=null&&!activity.hasWindowFocus()?", a window over it (dialog: uiautomator dump)":"")+(resumed?"":", behind")+(blocked?", blocked (driving)":"")+", float "+(FloatPanel.shape!=FloatPanel.OFF?"on":"off");
+        CarEngine.CarState cs=CarEngine.state;t.values=Taps.values(cs==null?null:cs.samples);
+        // the header (HeaderTabs): the tabs shown, the chip at the strip's end, the clock, ☷ ⚙ ⌂
+        for(int i=0;i<header.count();i++)if(header.shown(i)){int s=header.screenAt(i);float l=Math.max(header.x(i),header.visL()),r=Math.min(header.x(i)+header.width(i),header.visR());
+            if(r>l)t.add("tab."+s,UiText.t(ClusterPicker.NAMES[s]),i==header.current()?"current":"",l,HeaderTabs.TOP,r,HeaderTabs.TOP+HeaderTabs.H,A|Taps.HOLD);}
+        if(HeaderTabs.RIGHT<HeaderTabs.END)t.add("head.chip",UiText.t(renderer.wxHit(HeaderTabs.RIGHT+1,HeaderTabs.TOP+1)?"날씨":"길안내"),"",HeaderTabs.RIGHT,HeaderTabs.TOP,HeaderTabs.END,HeaderTabs.TOP+HeaderTabs.H,A);
+        t.add("head.clock",UiText.t("시계"),renderer.clock12?"12h":"24h",HeaderClock.left(),HeaderTabs.TOP,HeaderClock.right(),HeaderTabs.TOP+HeaderTabs.H,Taps.HOLD);
+        t.add("head.list",UiText.t("화면 목록"),list?"open":"",HeaderTabs.LIST_L,HeaderTabs.TOP,HeaderTabs.LIST_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
+        t.add("head.gear",UiText.t("설정"),set?"open":"",HeaderTabs.GEAR_L,HeaderTabs.TOP,HeaderTabs.GEAR_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
+        t.add("head.home",UiText.t("돌아가기"),"",HeaderTabs.HOME_L,HeaderTabs.TOP,HeaderTabs.HOME_L+HeaderTabs.GEAR_W,HeaderTabs.TOP+HeaderTabs.H,A);
+        if(list){int[] g=ClusterPicker.grid(order,hidden);   // the list of every screen: a tile opens it
+            for(int i=0;i<g.length;i++)if(g[i]>=0)t.add("list."+g[i],UiText.t(ClusterPicker.NAMES[g[i]]),g[i]==screen?"current":"",ClusterPicker.left(i),ClusterPicker.top(i),ClusterPicker.left(i)+ClusterPicker.TILE_W,ClusterPicker.top(i)+ClusterPicker.TILE_H,A);
+            return t;}
+        if(!set){t.add("body",UiText.t(ClusterPicker.NAMES[screen]),"left = next screen, right = previous",0,52,800,480,A|Taps.HOLD|Taps.SWIPE);return t;}
+        for(int i=0;i<SettingsLayout.CATS.length;i++)if(SettingsLayout.shown(i)){float c=SettingsLayout.catTop(i);
+            t.add("cat."+PANE_KEYS[i],UiText.t(SettingsLayout.CATS[i]),i==settingsCat?"selected":"",SettingsLayout.CAT_L,c,SettingsLayout.CAT_L+SettingsLayout.CAT_W,c+SettingsLayout.CAT_H,A);}
+        if(floatEdit>=0)return t;   // a sheet over the pane: its own grid (tap X Y)
+        if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){int[] r=ClusterPicker.rows(order,hidden,fav);   // the 화면 list: a row's ▲ ▼ and 사용 / 미사용
+            for(int p=0;p<r.length;p++){if(r[p]<0)continue;float y=SettingsLayout.TOP+p*SettingsLayout.SCREEN_ROW_H-settingsScroll,y2=y+SettingsLayout.SCREEN_ROW_H;String k="screens."+r[p],n=UiText.t(ClusterPicker.NAMES[r[p]]),u=(hidden&(1L<<r[p]))!=0?"미사용":"사용";
+                t.add(k+".use",n,u,SettingsLayout.useL(),y,SettingsLayout.upBtnL()-2,y2,A);t.add(k+".up",n+" ▲","",SettingsLayout.upBtnL(),y,SettingsLayout.upBtnL()+SettingsLayout.SBTN_W,y2,A);t.add(k+".down",n+" ▼","",SettingsLayout.downBtnL(),y,SettingsLayout.downBtnL()+SettingsLayout.SBTN_W,y2,A);}
+            return t;}
+        if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){   // 플로팅: SettingsLayout.floatBox, what floatHit takes
+            int[] tg=SettingsLayout.floatTargets();int[] all=new int[SettingsLayout.F_COMMON.length+tg.length];System.arraycopy(SettingsLayout.F_COMMON,0,all,0,SettingsLayout.F_COMMON.length);System.arraycopy(tg,0,all,SettingsLayout.F_COMMON.length,tg.length);
+            for(int f:all){if(f==SettingsLayout.F_POWER&&!SettingsLayout.POWER_ON)continue;float[] b=SettingsLayout.floatBox(f);if(b==null)continue;String[] nk=floatName(f);
+                t.add("float."+nk[0],UiText.t(nk[1]),f>=SettingsLayout.F_TAB&&f<SettingsLayout.F_TAB+3&&f-SettingsLayout.F_TAB==SettingsLayout.floatTab?"selected":"",b[0],b[1],b[2],b[3],A);}
+            return t;}
+        if(settingsCat==SettingsLayout.FONT&&pickSlot<0){String[] fk={"","up","down","refresh","apply","reboot"};
+            for(int f=SettingsLayout.FONT_UP;f<SettingsLayout.FONT_PICK+SettingsLayout.FONT_ROWS;f++){float[] b=SettingsLayout.fontBox(f);if(b==null)continue;
+                t.add("font."+(f>=SettingsLayout.FONT_PICK?"row"+(f-SettingsLayout.FONT_PICK):fk[f]),f>=SettingsLayout.FONT_PICK?"":UiText.t(new String[]{"","▲","▼","새로고침","적용","재부팅"}[f]),"",b[0],b[1],b[2],b[3],A);}
+            return t;}
+        int pane=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat;
+        float sc=SettingsLayout.rowScroll(pane)?settingsScroll:0,w=SettingsLayout.itemW(pane),h=SettingsLayout.itemH(pane);
+        if(pane==SettingsLayout.THEME){float b=SettingsLayout.TOP+SettingsLayout.THEME_BAR_H-SettingsLayout.GAP;t.add("theme.follow",UiText.t("주행 모드 따라가기"),Theme.modeThemeOn?"on":"off",SettingsLayout.PANE_L,SettingsLayout.TOP,SettingsLayout.segL(3,0)-4,b,A);
+            String[] m={"ECO","NORMAL","SPORT"};for(int k=0;k<3;k++)t.add("theme.follow."+m[k].toLowerCase(java.util.Locale.US),m[k],Theme.modeThemeOn&&themeTab==k?"selected":"",SettingsLayout.segL(3,k),SettingsLayout.TOP,SettingsLayout.segL(3,k)+SettingsLayout.SEG_W,b,A);}
+        for(int p=0;p<SettingsLayout.count(pane);p++){int i=SettingsLayout.row(pane,p);float l=SettingsLayout.left(pane,p),tp=SettingsLayout.top(pane,p)-sc;
+            PitRenderer.Row rw=null;if(rows!=null)for(PitRenderer.Row x:rows)if(x.p==p){rw=x;break;}
+            PitRenderer.Row kr=new PitRenderer.Row();kr.i=i;kr.p=p;String k=rowKey(pane,kr),name=rw!=null&&rw.name!=null?rw.name:"",st=rw==null?"":rw.sw==1?"on":rw.sw==0?"off":rw.sel?"selected":rw.value!=null?"= "+rw.value:"";
+            if(rw!=null&&rw.dim)st=(st+" dimmed").trim();
+            if(tp+h<SettingsLayout.TOP||tp>SettingsLayout.BOTTOM)st=(st+" (scrolled away: press scrolls)").trim();
+            t.add(k,name,st,l,tp,l+w,tp+h,A|(pane==SettingsLayout.SOUND&&i==SettingsLayout.SOUND_REV?Taps.HOLD:0));
+            if(SettingsLayout.stepRow(pane,i)){float by=tp+(h-SettingsLayout.STEP_H)/2;
+                t.add(k+".minus",name+" −","",SettingsLayout.stepMinusL(),by,SettingsLayout.stepMinusL()+SettingsLayout.STEP_W,by+SettingsLayout.STEP_H,A);
+                t.add(k+".plus",name+" +","",SettingsLayout.stepPlusL(),by,SettingsLayout.stepPlusL()+SettingsLayout.STEP_W,by+SettingsLayout.STEP_H,A);
+                float dy=tp+(h-SettingsLayout.DEF_H)/2;t.add(k+".default",name+" "+UiText.t("기본값"),"",SettingsLayout.defL(),dy,SettingsLayout.defL()+SettingsLayout.DEF_W,dy+SettingsLayout.DEF_H,A);}
+            if(rw!=null&&rw.seg!=null)for(int g=0;g<rw.seg.length;g++){float sy=tp+(h-SettingsLayout.SEG_H)/2;
+                t.add(k+".seg"+g,rw.seg[g],g==rw.segSel?"selected":"",SettingsLayout.segL(rw.seg.length,g),sy,SettingsLayout.segL(rw.seg.length,g)+SettingsLayout.SEG_W,sy+SettingsLayout.SEG_H,A);}}
+        return t;
+    }
+    private static String[] floatName(int f){
+        if(f>=SettingsLayout.F_TAB&&f<SettingsLayout.F_TAB+3)return new String[]{"tab"+(f-SettingsLayout.F_TAB),SettingsLayout.F_TABS[f-SettingsLayout.F_TAB]};
+        if(f>=SettingsLayout.F_STEP&&f<SettingsLayout.F_STEP+6){int r=(f-SettingsLayout.F_STEP)/2;boolean plus=(f-SettingsLayout.F_STEP)%2==1;return new String[]{new String[]{"size","scale","alpha"}[r]+(plus?".plus":".minus"),SettingsLayout.F_STEP_LABELS[r]+(plus?" +":" −")};}
+        if(f>=SettingsLayout.F_DN&&f<SettingsLayout.F_DN+3)return new String[]{"daynight"+(f-SettingsLayout.F_DN),SettingsLayout.F_DN_NAMES[f-SettingsLayout.F_DN]};
+        if(f>=SettingsLayout.F_COUNT&&f<SettingsLayout.F_COUNT+3)return new String[]{"count"+SettingsLayout.F_COUNTS[f-SettingsLayout.F_COUNT],"칸 수 "+SettingsLayout.F_COUNTS[f-SettingsLayout.F_COUNT]};
+        switch(f){case SettingsLayout.F_ON:return new String[]{"on","플로팅 창"};case SettingsLayout.F_HIDE:return new String[]{"hide","내 앱 버튼 숨기기"};case SettingsLayout.F_MUSIC:return new String[]{"music","음악"};
+            case SettingsLayout.F_POWER:return new String[]{"power","파워 밴드"};case SettingsLayout.F_EDIT:return new String[]{"edit","칸 값 바꾸기"};case SettingsLayout.F_CAM:return new String[]{"cam","단속 표시 칸"};
+            case SettingsLayout.F_FORM:return new String[]{"shape","모양"};case SettingsLayout.F_AUTO:return new String[]{"follow","계기판 따라"};case SettingsLayout.F_SKIN_DAY:return new String[]{"look.day","낮 색감"};case SettingsLayout.F_SKIN:return new String[]{"look.night","밤 색감"};}
+        return new String[]{String.valueOf(f),""};
+    }
+    /** "ui" (id null) or "press id how": one frame with the settings rows recorded, then the dump or the touch. A settings row
+     *  scrolled away is scrolled into the pane first (as "settings N px"), once. */
+    void ui(final String id,final String how,final int tries){
+        renderer.rows=new java.util.ArrayList<PitRenderer.Row>();invalidate();
+        final Runnable done=new Runnable(){boolean ran;public void run(){if(ran)return;ran=true;removeCallbacks(this);uiWait=null;
+            java.util.List<PitRenderer.Row> rows=renderer.rows;renderer.rows=null;Taps t=taps(rows);lastTaps=t;lastTapsAt=SystemClock.uptimeMillis();
+            if(id==null&&how!=null){if(nodes!=null)sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);return;}   // a service asked: it reads again, with the rows' text
+            if(id==null){String s=t.text();for(String line:s.split("\n"))testLog(line);uiFile(s);return;}
+            Taps.El e=t.find(id);
+            if(e==null){testLog("TEST press "+id+": no such element (ui lists them)");return;}
+            if(picker&&editing&&tries==0&&SettingsLayout.scrolls(settingsCat)&&(e.cy()<SettingsLayout.TOP||e.cy()>SettingsLayout.BOTTOM)){
+                settingsScroll=Math.max(0,Math.min(SettingsLayout.maxPaneScroll(settingsCat),settingsScroll+e.cy()-(SettingsLayout.TOP+SettingsLayout.BOTTOM)/2));ui(id,how,1);return;}
+            touch(e,how,"TEST press "+e.id+" \""+e.label+"\"");}};
+        uiWait=done;postDelayed(done,600);   // not drawn (behind, 내 차): the layout as it stands
+    }
+    private Runnable uiWait;
+    /** The dump also as a file: adb pull /sdcard/i30pd_ui.txt. */
+    private static void uiFile(String s){try{java.io.FileOutputStream o=new java.io.FileOutputStream("/sdcard/i30pd_ui.txt");try{o.write(s.getBytes("UTF-8"));}finally{o.close();}}catch(java.io.IOException e){testLog("UI file: "+e);}}
+    /** A finger on element e (800 x 480): Taps.gesture through dispatchTouchEvent, as a real touch takes the same path. */
+    void touch(Taps.El e,String how,final String what){
+        final float[][] g=Taps.gesture(e,how,1200,240);
+        if(g==null){testLog(what+": tap | hold | left | right | up | down");return;}
+        final float kx=getWidth()/800f,ky=getHeight()/480f;final long down=SystemClock.uptimeMillis();
+        for(int k=0;k<g.length;k++){final int i=k;postDelayed(new Runnable(){public void run(){
+            int act=i==0?MotionEvent.ACTION_DOWN:i==g.length-1?MotionEvent.ACTION_UP:MotionEvent.ACTION_MOVE;
+            MotionEvent m=MotionEvent.obtain(down,SystemClock.uptimeMillis(),act,g[i][0]*kx,g[i][1]*ky,0);dispatchTouchEvent(m);m.recycle();
+            if(i==g.length-1)postDelayed(new Runnable(){public void run(){testLog(what+" "+(g.length==2&&g[1][2]>100?"hold":g.length>2?"swipe":"tap")+": now "+taps(null).head);
+                if(nodes!=null)sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);}},300);}},(long)g[k][2]);}
+    }
+    /** 표준 접근성 (Android 4.1+): the same elements as virtual nodes, so uiautomator dump lists them and a click presses them. */
+    private TapsNodes nodes;
+    @Override public android.view.accessibility.AccessibilityNodeProvider getAccessibilityNodeProvider(){
+        if(nodes==null)nodes=new TapsNodes(this,new TapsNodes.Host(){
+            public Taps taps(){long now=SystemClock.uptimeMillis();   // stale: as it stands, and a frame with the settings rows' text on its way
+                if(lastTaps==null||now-lastTapsAt>1000){lastTaps=VehicleDash.this.taps(null);lastTapsAt=now;if(uiWait==null)ui(null,"a11y",0);}return lastTaps;}
+            public void press(Taps.El e,String how){touch(e,how,"A11Y press "+e.id);}
+            public float sx(){return getWidth()/800f;}
+            public float sy(){return getHeight()/480f;}});
+        return nodes;
     }
     public static void openScreen(Activity a,int s){VehicleDash d=current.get();if(d==null||d.activity!=a||!ClusterPicker.has(s))return;d.screen=s;d.picker=false;d.showCluster();d.invalidate();}
     /** A tap on 정비 asked for a dialog (MaintenanceCluster.pendingEdit / pendingAction). */

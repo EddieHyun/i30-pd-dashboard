@@ -140,5 +140,9 @@ public final class PageGrid extends ClusterKit {
     private void fit(Canvas c,String s,float x,float y,float size,float room,int color,Typeface face){
         float w=width(s,size,face);text(c,s,x,y,w>room?size*room/w:size,color,Paint.Align.CENTER,face);}
     /** The tile under px x, y (hits: pages, then ＋ 추가 at names.length, then 다른 화면), -1 none. */
+    /** Tile i's box as drawn last (hits), px, or null: 화면 설명's (Taps) places, the ones hit takes. */
+    public static float[] box(int i){synchronized(P){float[] r=i>=0&&i<hits.size()?hits.get(i):null;return r==null?null:r.clone();}}
+    public static int count(){synchronized(P){return hits.size();}}
+    public static float[] doneBox(){synchronized(P){return done==null?null:done.clone();}}
     public static int hit(float x,float y){synchronized(P){for(int i=0;i<hits.size();i++){float[] r=hits.get(i);if(r!=null&&x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3])return i;}return -1;}}
 }

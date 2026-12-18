@@ -265,6 +265,49 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent in){super.onNewIntent(in);testPath(in);test(in);}
     /** 시험용 바로가기 (docs/TEST_SHORTCUTS.md): the display up now, for TestReceiver (adb only: DUMP). */
     static volatile MainActivity live;
+    /** 화면 설명 · 이름으로 누르기 (owner 12-18, docs/TEST_SHORTCUTS.md, com.veloster.vehicle.Taps): the board's elements (Board.taps), or
+     *  with 설정 up its clickable views (set.N, their text); made on request. */
+    private com.veloster.vehicle.Taps uiTaps(List<View> views){
+        com.veloster.vehicle.Taps t;
+        if(screen!=null&&screen.isShown()){t=new com.veloster.vehicle.Taps();uiViews(screen,views);int[] at=new int[2];
+            for(int i=0;i<views.size();i++){View v=views.get(i);v.getLocationInWindow(at);t.add("set."+i,uiText(v).trim(),v.isSelected()?"selected":"",at[0],at[1],at[0]+v.getWidth(),at[1]+v.getHeight(),com.veloster.vehicle.Taps.TAP|(v.isLongClickable()?com.veloster.vehicle.Taps.HOLD:0));}}
+        else t=board.taps();
+        int o=portrait?1:0;List<Pages.Page> l=pages.of(portrait);Pages.Page pg=pageAt[o]<l.size()?l.get(pageAt[o]):null;
+        t.head="page "+pageAt[o]+"/"+l.size()+(pg==null?"":(pg.type==Pages.DASH?" screen ":" phone ")+pg.screen)+(portrait?", port":", land")+(screen!=null?", settings":"")+(board.listOpen?", list open":"")
+            +(link!=null?", linked":", no car")+(test?" (test)":"")+(driving()?", driving "+liveKmh+" km/h":"")+(hasWindowFocus()?"":", a window over it (dialog: uiautomator dump)");
+        return t;
+    }
+    private static void uiViews(View v,List<View> out){
+        if(!v.isShown())return;
+        if(v.isClickable()&&uiText(v).trim().length()>0){out.add(v);return;}
+        if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++)uiViews(g.getChildAt(i),out);}
+    }
+    private static String uiText(View v){
+        if(v instanceof android.widget.TextView)return ((android.widget.TextView)v).getText().toString().replace('\n',' ');
+        if(!(v instanceof android.view.ViewGroup))return v.getContentDescription()==null?"":v.getContentDescription().toString();
+        StringBuilder b=new StringBuilder();android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++){String s=uiText(g.getChildAt(i)).trim();if(s.length()>0)b.append(b.length()>0?" ":"").append(s);}
+        return b.toString();
+    }
+    /** "ui", "press ID [tap|hold|left|right|up|down]", "touch X Y [how]" (px; "tap" is the settings rows' own): true when it was one of them. */
+    private boolean ui(String[] w){
+        final String T=com.veloster.vehicle.TestShortcut.TAG;
+        if(!w[0].equals("ui")&&!w[0].equals("press")&&!w[0].equals("touch"))return false;
+        if(!w[0].equals("ui")&&driving()&&!test){Log.i(T,"TEST refused "+w[0]+": driving ("+liveKmh+" km/h)");return true;}
+        List<View> views=new java.util.ArrayList<View>();com.veloster.vehicle.Taps t=uiTaps(views);
+        if(w[0].equals("ui")){String s=t.text();for(String line:s.split("\n"))Log.i(T,line);
+            try{java.io.File f=new java.io.File(getExternalFilesDir(null),"ui.txt");java.io.FileOutputStream o=new java.io.FileOutputStream(f);try{o.write(s.getBytes("UTF-8"));}finally{o.close();}}catch(Exception e){Log.i(T,"UI file: "+e);}
+            return true;}
+        com.veloster.vehicle.Taps.El e;String how;
+        try{if(w[0].equals("touch")){float x=Float.parseFloat(w[1]),y=Float.parseFloat(w[2]);e=new com.veloster.vehicle.Taps().add("touch","","",x,y,x,y,7);how=w.length>3?w[3]:"tap";}
+            else{e=t.find(w[1]);how=w.length>2?w[2]:"tap";}}
+        catch(RuntimeException x){Log.i(T,"TEST "+w[0]+": press ID [how] | touch X Y [how] (px)");return true;}
+        if(e==null){Log.i(T,"TEST press "+w[1]+": no such element (ui lists them)");return true;}
+        final String what="TEST "+(w[0].equals("touch")?"touch "+w[1]+" "+w[2]:"press "+e.id+" \""+e.label+"\"")+" "+how;
+        final Runnable after=new Runnable(){public void run(){Log.i(T,what+": now "+uiTaps(new java.util.ArrayList<View>()).head);}};
+        if(e.id.startsWith("set.")){View v=views.get(Integer.parseInt(e.id.substring(4)));if(how.equals("hold"))v.performLongClick();else v.performClick();board.postDelayed(after,300);return true;}
+        if(com.veloster.vehicle.Taps.gesture(e,how,0,1)==null){Log.i(T,what+": tap | hold | left | right | up | down");return true;}
+        board.touch(e,how,after);return true;
+    }
     /** The extras the made-up car takes (a release build drops them, as testPath; never beside a car that moves). */
     private static final String[] FAKE={"sim","simnav","simtrack","simscene","simtacho","simtheme","feed","replay","report_from"};
     /** onNewIntent's test path, also from TestReceiver (adb's broadcast, any build): fake data refused while the car moves,
@@ -272,7 +315,7 @@ public final class MainActivity extends Activity {
     void test(Intent in){
         boolean debug=(getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0,moving=driving()&&!test;
         for(String k:FAKE)if(in.hasExtra(k)&&(moving||!debug)){in.removeExtra(k);Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST refused "+k+": "+(moving?"driving ("+liveKmh+" km/h)":"not a test build"));}
-        String c=in.getStringExtra("c");
+        String c=in.getStringExtra("c");if(c!=null&&ui(c.trim().split(" +")))c=null;
         if(c!=null){String[] w=c.trim().split(" +");StringBuilder b=new StringBuilder("TEST ");java.util.Map<String,?> all=prefs.getAll();
             if(w[0].equals("set")&&w.length>2){String v=c.trim().split(" +",3)[2];Object was=all.get(w[1]),o=com.veloster.vehicle.TestShortcut.typed(was,v);SharedPreferences.Editor e=prefs.edit();
                 if(o instanceof Boolean)e.putBoolean(w[1],(Boolean)o);else if(o instanceof Integer)e.putInt(w[1],(Integer)o);else if(o instanceof Long)e.putLong(w[1],(Long)o);else if(o instanceof Float)e.putFloat(w[1],(Float)o);else e.putString(w[1],(String)o);

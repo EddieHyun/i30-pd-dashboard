@@ -685,6 +685,7 @@ public final class UiText {
         EN.put("남음","left");
         EN.put("낮","Day");
         EN.put("낮 색","Day look");
+        EN.put("낮 색감","Day look");
         EN.put("낮 색감 고르기","Choose the day look");
         EN.put("낮 서킷","Circuit");
         EN.put("낮·밤","Day · night");
@@ -1152,6 +1153,7 @@ public final class UiText {
         EN.put("밤","Night");
         EN.put("밤 밝기","Night brightness");
         EN.put("밤 색","Night look");
+        EN.put("밤 색감","Night look");
         EN.put("밤 색감 고르기","Choose the night look");
         EN.put("밤에 어둡게","Dim at night");
         EN.put("방금","Just now");
@@ -3090,6 +3092,7 @@ public final class UiText {
         EN.put("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32","Screens · floating · units · sounds to i30pd_settings.json on USB · FAT32");
         EN.put("화면 길게 누르면 HUD 모드 끔","Hold the screen to turn HUD mode off");
         EN.put("화면 모습","Screen look");
+        EN.put("화면 목록","Screen list");
         EN.put("화면 바꾸기","Change screen");
         EN.put("화면 방향","Orientation");
         EN.put("화면 배치 · 순서","Screens · order");

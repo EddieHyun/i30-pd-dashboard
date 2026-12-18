@@ -1068,4 +1068,43 @@ final class Board extends View {
             default:return true;
         }
     }
+    // ---- 화면 설명 · 이름으로 누르기 (owner 12-18, docs/TEST_SHORTCUTS.md; com.veloster.vehicle.Taps): the bar's ☷ ⚙ (PhoneBar's
+    // boxes, what menuAt / gearAt take), ☷'s tiles (PageGrid.hits as drawn, what PageGrid.hit takes), the page. px. Made on request. ----
+    com.veloster.vehicle.Taps taps(){
+        com.veloster.vehicle.Taps t=new com.veloster.vehicle.Taps();int A=com.veloster.vehicle.Taps.TAP,H=com.veloster.vehicle.Taps.HOLD;
+        float w=getWidth(),h=getHeight(),b=bar();long now=SystemClock.uptimeMillis();
+        CarEngine.CarState st=state(now);t.values=com.veloster.vehicle.Taps.values(st!=null?st.samples:model().snapshot(now));
+        if(barOn(now)){float[] m=com.veloster.vehicle.PhoneBar.menuBox(w,dp,safe[1]),g=com.veloster.vehicle.PhoneBar.gearBox(w,dp,safe[1]);
+            if(m!=null)t.add("bar.list",com.veloster.vehicle.PhoneText.tr(editing?"완료":"화면 목록"),listOpen?"open":"",m[0],m[1],m[2],m[3],A);
+            if(g!=null&&!editing)t.add("bar.gear",com.veloster.vehicle.PhoneText.tr("설정"),"",g[0],g[1],g[2],g[3],A);}
+        if(listOpen){List<Pages.Page> l=a.list();int n=l.size(),cur=a.peek!=null?-1:a.page();
+            for(int i=0;i<PageGrid.count();i++){float[] r=PageGrid.box(i);if(r==null)continue;
+                Pages.Page o=i<n?l.get(i):i>n&&i-n-1<others.size()?others.get(i-n-1):null;if(i>n&&o==null)continue;
+                t.add(i<n?"page."+i:i==n?"page.add":"other."+(i-n-1),i==n?com.veloster.vehicle.PhoneText.tr("추가"):pageName(o),i==cur?"current":i<n&&o.off?"off":"",r[0],r[1]+b,r[2],r[3]+b,A|H);}
+            float[] d=PageGrid.doneBox();if(listEdit&&d!=null)t.add("page.done",com.veloster.vehicle.PhoneText.tr("완료"),"",d[0],d[1]+b,d[2],d[3]+b,A);
+            return t;}
+        t.add("body",pageName(),"left = next page, right = previous, hold = menu",0,b,w,h,A|H|com.veloster.vehicle.Taps.SWIPE);
+        return t;
+    }
+    /** A finger on e (px): Taps.gesture through dispatchTouchEvent, the path a real touch takes; then done (the main thread). */
+    void touch(com.veloster.vehicle.Taps.El e,String how,final Runnable done){
+        final float[][] g=com.veloster.vehicle.Taps.gesture(e,how,1200,getWidth()/3f);
+        if(g==null){if(done!=null)done.run();return;}
+        final long down=SystemClock.uptimeMillis();
+        for(int k=0;k<g.length;k++){final int i=k;postDelayed(new Runnable(){public void run(){
+            int act=i==0?MotionEvent.ACTION_DOWN:i==g.length-1?MotionEvent.ACTION_UP:MotionEvent.ACTION_MOVE;
+            MotionEvent m=MotionEvent.obtain(down,SystemClock.uptimeMillis(),act,g[i][0],g[i][1],0);dispatchTouchEvent(m);m.recycle();
+            if(i==g.length-1&&done!=null)postDelayed(done,300);}},(long)g[k][2]);}
+    }
+    /** 표준 접근성: the same list as virtual nodes (uiautomator dump, Mobile MCP), a click = press. */
+    private com.veloster.vehicle.TapsNodes nodes;
+    @Override public android.view.accessibility.AccessibilityNodeProvider getAccessibilityNodeProvider(){
+        if(nodes==null)nodes=new com.veloster.vehicle.TapsNodes(this,new com.veloster.vehicle.TapsNodes.Host(){
+            private com.veloster.vehicle.Taps last;private long at;
+            public com.veloster.vehicle.Taps taps(){long now=SystemClock.uptimeMillis();if(last==null||now-at>500){last=Board.this.taps();at=now;}return last;}
+            public void press(com.veloster.vehicle.Taps.El e,String how){touch(e,how,new Runnable(){public void run(){last=null;sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);}});}
+            public float sx(){return 1;}
+            public float sy(){return 1;}});
+        return nodes;
+    }
 }
