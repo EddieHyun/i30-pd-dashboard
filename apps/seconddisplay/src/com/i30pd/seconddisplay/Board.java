@@ -1081,6 +1081,7 @@ final class Board extends View {
             for(int i=0;i<PageGrid.count();i++){float[] r=PageGrid.box(i);if(r==null)continue;
                 Pages.Page o=i<n?l.get(i):i>n&&i-n-1<others.size()?others.get(i-n-1):null;if(i>n&&o==null)continue;
                 t.add(i<n?"page."+i:i==n?"page.add":"other."+(i-n-1),i==n?com.veloster.vehicle.PhoneText.tr("추가"):pageName(o),i==cur?"current":i<n&&o.off?"off":"",r[0],r[1]+b,r[2],r[3]+b,A|H);}
+            if(PageGrid.maxScroll>0)t.add("page.scroll",com.veloster.vehicle.PhoneText.tr("화면 목록"),Math.round(listScroll)+" / "+Math.round(PageGrid.maxScroll)+" px (up = further down)",0,b,w,h,com.veloster.vehicle.Taps.SWIPE);   // the tiles past the screen are not drawn: scroll to them
             float[] d=PageGrid.doneBox();if(listEdit&&d!=null)t.add("page.done",com.veloster.vehicle.PhoneText.tr("완료"),"",d[0],d[1]+b,d[2],d[3]+b,A);
             return t;}
         t.add("body",pageName(),"left = next page, right = previous, hold = menu",0,b,w,h,A|H|com.veloster.vehicle.Taps.SWIPE);

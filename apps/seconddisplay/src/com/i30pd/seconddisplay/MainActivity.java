@@ -270,7 +270,8 @@ public final class MainActivity extends Activity {
     private com.veloster.vehicle.Taps uiTaps(List<View> views){
         com.veloster.vehicle.Taps t;
         if(screen!=null&&screen.isShown()){t=new com.veloster.vehicle.Taps();uiViews(screen,views);int[] at=new int[2];
-            for(int i=0;i<views.size();i++){View v=views.get(i);v.getLocationInWindow(at);t.add("set."+i,uiText(v).trim(),v.isSelected()?"selected":"",at[0],at[1],at[0]+v.getWidth(),at[1]+v.getHeight(),com.veloster.vehicle.Taps.TAP|(v.isLongClickable()?com.veloster.vehicle.Taps.HOLD:0));}}
+            for(int i=0;i<views.size();i++){View v=views.get(i);v.getLocationInWindow(at);String s=uiText(v).trim(),nm=uiName(v);
+                t.add("set."+i,nm!=null&&!s.startsWith(nm)?nm+": "+s:s,v.isSelected()?"selected":"",at[0],at[1],at[0]+v.getWidth(),at[1]+v.getHeight(),com.veloster.vehicle.Taps.TAP|(v.isLongClickable()?com.veloster.vehicle.Taps.HOLD:0));}}
         else t=board.taps();
         int o=portrait?1:0;List<Pages.Page> l=pages.of(portrait);Pages.Page pg=pageAt[o]<l.size()?l.get(pageAt[o]):null;
         t.head="page "+pageAt[o]+"/"+l.size()+(pg==null?"":(pg.type==Pages.DASH?" screen ":" phone ")+pg.screen)+(portrait?", port":", land")+(screen!=null?", settings":"")+(board.listOpen?", list open":"")
@@ -279,8 +280,18 @@ public final class MainActivity extends Activity {
     }
     private static void uiViews(View v,List<View> out){
         if(!v.isShown())return;
-        if(v.isClickable()&&uiText(v).trim().length()>0){out.add(v);return;}
+        int n=out.size();   // the innermost clickable views: a pane that takes touches (to keep them) is not a button when its rows are
         if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++)uiViews(g.getChildAt(i),out);}
+        if(out.size()==n&&(v.isClickable()||v.isLongClickable())&&uiText(v).trim().length()>0)out.add(v);
+    }
+    /** A chip's row name (SettingsScreen.Chips: the name over a row of chips): only for a view whose parent holds two or more
+     *  clickable ones, the first plain text in the parent's parent; null for anything else. */
+    private static String uiName(View v){
+        if(!(v.getParent() instanceof android.view.ViewGroup))return null;android.view.ViewGroup row=(android.view.ViewGroup)v.getParent();int n=0;
+        for(int i=0;i<row.getChildCount();i++)if(row.getChildAt(i).isClickable())n++;
+        if(n<2||!(row.getParent() instanceof android.view.ViewGroup))return null;android.view.ViewGroup g=(android.view.ViewGroup)row.getParent();
+        for(int i=0;i<g.getChildCount();i++){View c=g.getChildAt(i);if(c!=row&&c instanceof android.widget.TextView&&!c.isClickable()){String s=((android.widget.TextView)c).getText().toString().trim();if(s.length()>0)return s;}}
+        return null;
     }
     private static String uiText(View v){
         if(v instanceof android.widget.TextView)return ((android.widget.TextView)v).getText().toString().replace('\n',' ');
