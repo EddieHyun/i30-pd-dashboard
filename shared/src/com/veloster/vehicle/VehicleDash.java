@@ -1942,7 +1942,7 @@ public final class VehicleDash extends View implements Runnable {
             t.add("cat."+PANE_KEYS[i],UiText.t(SettingsLayout.CATS[i]),i==settingsCat?"selected":"",SettingsLayout.CAT_L,c,SettingsLayout.CAT_L+SettingsLayout.CAT_W,c+SettingsLayout.CAT_H,A);}
         if(floatEdit>=0)return t;   // a sheet over the pane: its own grid (tap X Y)
         if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){int[] r=ClusterPicker.rows(order,hidden,fav);   // the 화면 list: a row's ▲ ▼ and 사용 / 미사용
-            for(int p=0;p<r.length;p++){if(r[p]<0)continue;float y=SettingsLayout.TOP+p*SettingsLayout.SCREEN_ROW_H-settingsScroll,y2=y+SettingsLayout.SCREEN_ROW_H;String k="screens."+r[p],n=UiText.t(ClusterPicker.NAMES[r[p]]),u=(hidden&(1L<<r[p]))!=0?"미사용":"사용";
+            for(int p=0;p<r.length;p++){if(r[p]<0)continue;float y=SettingsLayout.TOP+p*SettingsLayout.SCREEN_ROW_H-settingsScroll,y2=y+SettingsLayout.SCREEN_ROW_H;String k="screens."+r[p],n=UiText.t(ClusterPicker.NAMES[r[p]]),u=(hidden&(1L<<r[p]))!=0?"unused":"used";if(y2<SettingsLayout.TOP||y>SettingsLayout.BOTTOM)u+=" (scrolled away: press scrolls)";
                 t.add(k+".use",n,u,SettingsLayout.useL(),y,SettingsLayout.upBtnL()-2,y2,A);t.add(k+".up",n+" ▲","",SettingsLayout.upBtnL(),y,SettingsLayout.upBtnL()+SettingsLayout.SBTN_W,y2,A);t.add(k+".down",n+" ▼","",SettingsLayout.downBtnL(),y,SettingsLayout.downBtnL()+SettingsLayout.SBTN_W,y2,A);}
             return t;}
         if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){   // 플로팅: SettingsLayout.floatBox, what floatHit takes
@@ -1960,7 +1960,7 @@ public final class VehicleDash extends View implements Runnable {
             String[] m={"ECO","NORMAL","SPORT"};for(int k=0;k<3;k++)t.add("theme.follow."+m[k].toLowerCase(java.util.Locale.US),m[k],Theme.modeThemeOn&&themeTab==k?"selected":"",SettingsLayout.segL(3,k),SettingsLayout.TOP,SettingsLayout.segL(3,k)+SettingsLayout.SEG_W,b,A);}
         for(int p=0;p<SettingsLayout.count(pane);p++){int i=SettingsLayout.row(pane,p);float l=SettingsLayout.left(pane,p),tp=SettingsLayout.top(pane,p)-sc;
             PitRenderer.Row rw=null;if(rows!=null)for(PitRenderer.Row x:rows)if(x.p==p){rw=x;break;}
-            PitRenderer.Row kr=new PitRenderer.Row();kr.i=i;kr.p=p;String k=rowKey(pane,kr),name=rw!=null&&rw.name!=null?rw.name:"",st=rw==null?"":rw.sw==1?"on":rw.sw==0?"off":rw.sel?"selected":rw.value!=null?"= "+rw.value:"";
+            PitRenderer.Row kr=new PitRenderer.Row();kr.i=i;kr.p=p;String k=rowKey(pane,kr),name=rw!=null&&rw.name!=null?UiText.t(rw.name):"",st=rw==null?"":rw.sw==1?"on":rw.sw==0?"off":rw.sel?"selected":rw.value!=null?"= "+UiText.t(rw.value):"";
             if(rw!=null&&rw.dim)st=(st+" dimmed").trim();
             if(tp+h<SettingsLayout.TOP||tp>SettingsLayout.BOTTOM)st=(st+" (scrolled away: press scrolls)").trim();
             t.add(k,name,st,l,tp,l+w,tp+h,A|(pane==SettingsLayout.SOUND&&i==SettingsLayout.SOUND_REV?Taps.HOLD:0));
@@ -1969,7 +1969,7 @@ public final class VehicleDash extends View implements Runnable {
                 t.add(k+".plus",name+" +","",SettingsLayout.stepPlusL(),by,SettingsLayout.stepPlusL()+SettingsLayout.STEP_W,by+SettingsLayout.STEP_H,A);
                 float dy=tp+(h-SettingsLayout.DEF_H)/2;t.add(k+".default",name+" "+UiText.t("기본값"),"",SettingsLayout.defL(),dy,SettingsLayout.defL()+SettingsLayout.DEF_W,dy+SettingsLayout.DEF_H,A);}
             if(rw!=null&&rw.seg!=null)for(int g=0;g<rw.seg.length;g++){float sy=tp+(h-SettingsLayout.SEG_H)/2;
-                t.add(k+".seg"+g,rw.seg[g],g==rw.segSel?"selected":"",SettingsLayout.segL(rw.seg.length,g),sy,SettingsLayout.segL(rw.seg.length,g)+SettingsLayout.SEG_W,sy+SettingsLayout.SEG_H,A);}}
+                t.add(k+".seg"+g,UiText.t(rw.seg[g]),g==rw.segSel?"selected":"",SettingsLayout.segL(rw.seg.length,g),sy,SettingsLayout.segL(rw.seg.length,g)+SettingsLayout.SEG_W,sy+SettingsLayout.SEG_H,A);}}
         return t;
     }
     private static String[] floatName(int f){
@@ -1998,8 +1998,13 @@ public final class VehicleDash extends View implements Runnable {
         uiWait=done;postDelayed(done,600);   // not drawn (behind, 내 차): the layout as it stands
     }
     private Runnable uiWait;
-    /** The dump also as a file: adb pull /sdcard/i30pd_ui.txt. */
-    private static void uiFile(String s){try{java.io.FileOutputStream o=new java.io.FileOutputStream("/sdcard/i30pd_ui.txt");try{o.write(s.getBytes("UTF-8"));}finally{o.close();}}catch(java.io.IOException e){testLog("UI file: "+e);}}
+    /** The dump also as a file: adb pull /sdcard/i30pd_ui.txt, or (no storage permission) the app's own external folder. */
+    private void uiFile(String s){
+        java.io.File x=getContext().getExternalFilesDir(null);
+        for(java.io.File f:new java.io.File[]{new java.io.File("/sdcard/i30pd_ui.txt"),x==null?null:new java.io.File(x,"ui.txt")})if(f!=null)
+            try{java.io.FileOutputStream o=new java.io.FileOutputStream(f);try{o.write(s.getBytes("UTF-8"));}finally{o.close();}testLog("UI file "+f);return;}catch(java.io.IOException e){/* the next place */}
+        testLog("UI file: no place to write (logcat has it)");
+    }
     /** A finger on element e (800 x 480): Taps.gesture through dispatchTouchEvent, as a real touch takes the same path. */
     void touch(Taps.El e,String how,final String what){
         final float[][] g=Taps.gesture(e,how,1200,240);

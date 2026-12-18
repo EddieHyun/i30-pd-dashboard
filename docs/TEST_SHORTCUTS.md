@@ -62,7 +62,7 @@ adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TES
 
 | 명령 | 하는 것 |
 |---|---|
-| `ui` | 지금 화면: 첫 줄(화면 번호·이름·모습, 목록·설정·창, 플로팅), `values`(지금 들어오는 차 값), 그다음 누를 수 있는 것 한 줄씩 `UI <id> "<화면 글자>" [l,t r,b] <상태> <tap hold swipe>`, 끝 `UI end N elements`. 파일: 차 `/sdcard/i30pd_ui.txt`, 폰 `/sdcard/Android/data/com.i30pd.seconddisplay/files/ui.txt` |
+| `ui` | 지금 화면: 첫 줄(화면 번호·이름·모습, 목록·설정·창, 플로팅), `values`(지금 들어오는 차 값), 그다음 누를 수 있는 것 한 줄씩 `UI <id> "<화면 글자>" [l,t r,b] <상태> <tap hold swipe>`, 끝 `UI end N elements`. 파일: 차 `/sdcard/i30pd_ui.txt`(저장소 권한이 없으면 `/sdcard/Android/data/com.veloster.dashboard/files/ui.txt`, 줄 `UI file …`), 폰 `/sdcard/Android/data/com.i30pd.seconddisplay/files/ui.txt` |
 | `press <id> [tap\|hold\|left\|right\|up\|down]` | 그 요소를 손가락으로 누른 것과 같게(가운데에 터치 이벤트를 보내 앱의 터치 코드를 그대로 탐). id 대신 화면 글자도 됨(하나뿐일 때, 폰 설정 줄은 `:` 앞 이름). 끝나면 `TEST press … : now <첫 줄>` |
 | `touch X Y [how]` | 좌표로(차 800×480, 폰 px). `ui`에 없는 화면 안쪽 칸용(`tap`은 설정 줄 누르기) |
 
