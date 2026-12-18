@@ -52,3 +52,16 @@ adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TES
 
 - 차 앱: 블루투스·hscan 끊김 흉내는 없다(K88·에뮬레이터엔 원래 없음). 폰은 `--es sim drop|off`로.
 - 설정 화면 안 개별 줄 누르기는 없다: 값은 `set`으로 바꾸고 화면은 `settings N`으로 확인.
+
+## 시간 비교 (2026-12-18, K88 · Android 8.1, 차 앱 + 폰 앱)
+
+같은 묶음: 차 화면 10장 캡처 · 화면 전환 효과 끔/켬 확인 · 가짜 정지 출발 숫자 · 폰 설정 2장.
+
+| 방식 | 걸린 시간 | 실패 | 사람이 고칠 일 |
+|---|---|---|---|
+| 캡처 + 좌표 탭 | 121초 (차 82 + 폰 39), 가짜 출발 불가 | 1 (목록이 열린 채라 첫 탭이 닫음) | 캡처 보고 좌표 찾기 약 10번 |
+| 이 명령 | 54초 (스크립트, 출발 18초 포함) | 0 (처음 만들 때 2: 업데이트 내역 창, `-p` 없음) | 없음 |
+| Mobile MCP (claude -p) | 250초, 0/4 | 전부 (탭이 안 됨) | — |
+
+- Mobile MCP의 기기 서버(mobilecli.dex)는 Android 9 이상 API(`setHiddenApiExemptions`)를 불러 8.1 K88·7.0 에뮬레이터·4.2 헤드유닛에서 탭·스와이프가 안 된다. 캡처·앱 실행만 됨.
+- 요소 목록(`mobile_list_elements_on_screen`)은 두 앱 모두 `FrameLayout` 하나뿐: 직접 그린 화면이라 글자·버튼 좌표가 안 나온다. Android 9+ 폰에서도 좌표는 캡처를 보고 잡아야 한다.
