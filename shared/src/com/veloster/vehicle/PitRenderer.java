@@ -286,7 +286,7 @@ public final class PitRenderer {
             if(graphLayout==null&&gaugeLayout==null){drawTbt(c,Tbt.current(frameTime));drawWxBand(c);}
             else{tbtShown=false;tbtBig=false;}   // not drawn here: nothing for tbtHit to take taps for
         }
-        if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown())drawArtworkToggle(c);
+        if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown()&&!(tbtBig&&tbtShown))drawArtworkToggle(c);   // not over the big guidance view (12-17: it hid 누르면 닫기; the view takes the taps there anyway)
         {String mb=maintBanner;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
          if(mb!=null&&maintBannerUntil==0&&!picker&&!model.rearCamera()&&!ownView(page))maintBannerUntil=frameTime+6000;
          if(!picker&&mb!=null&&frameTime<maintBannerUntil){
@@ -1732,7 +1732,7 @@ public final class PitRenderer {
                 text(c,corners[n],l,t,10,MUTED,false);
                 text(c,value(PREFIX[i+n]),l+20,t,20,BLUE,true);
                 float tt=samples[Telemetry.TIRE_TEMP_FL+n].value;
-                if(samples[Telemetry.TIRE_TEMP_FL+n].valid&&!Float.isNaN(tt))text(c,Fmt.f("%.0f°",tt),l+47,t,10,MUTED,false);
+                if(samples[Telemetry.TIRE_TEMP_FL+n].valid&&!Float.isNaN(tt))fitted(c,Fmt.f("%.0f°",tt),l+47,t,10,19,MUTED);   // 3 digits narrowed: they reached the next FR/RR (12-16)
             }
             text(c,"psi",x+10,y+88,11,MUTED,false);
         }else{
