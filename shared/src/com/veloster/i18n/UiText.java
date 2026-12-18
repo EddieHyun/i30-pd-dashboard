@@ -2405,7 +2405,7 @@ public final class UiText {
         EN.put("조향각 센서와 통신 끊김","Lost communication with steering angle sensor");
         EN.put("조회 기록 없음","Not read yet");
         EN.put("조회 중…","Reading…");
-        EN.put("좁은 번호판 (도트 차)","Narrow plate (pixel cars)");
+        EN.put("좁은 번호판 (도트 차)","Narrow plate (pixel)");
         EN.put("종","lon");
         EN.put("종가속","Longitudinal G");
         EN.put("종료 후 삭제","delete after it ends");

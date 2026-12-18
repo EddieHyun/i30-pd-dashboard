@@ -1817,7 +1817,7 @@ public final class VehicleDash extends View implements Runnable {
             if(verb.equals("dump")){String ver="?";try{ver=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* ? */}
                 testLog("TEST state app "+ver+", "+(d==null?"no dashboard":"screen "+d.screen+" look "+PitRenderer.look(d.screen)+(d.picker&&d.editing?", settings "+d.settingsCat:d.picker?", list":"")+(d.resumed?"":" (behind)")
                     +String.format(java.util.Locale.US,", draw %.1f ms last %.1f ms, %d frames",d.drawCost,d.lastFrameMs,d.drawFrames))
-                    +", engine "+engineOn+", "+(sp.valid?sp.value+" km/h":"no speed")+(live?", hscan live":"")+", theme "+p.getString("theme","n")+", screen_fx "+p.getBoolean("screen_fx",false)+", float "+p.getBoolean("float_on",false));return;}
+                    +", engine "+engineOn+", "+(sp.valid?sp.value+" km/h":"no speed")+(live?", hscan live":"")+", theme "+p.getString("theme","n")+", screen_fx "+p.getBoolean("screen_fx",false)+", float "+(FloatPanel.shape!=FloatPanel.OFF?"on":"off"));return;}
             if(verb.equals("rows")||verb.equals("tap")){
                 if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}
                 if(verb.equals("rows")&&w.length>1){test(c,"settings "+w[1],0);new android.os.Handler().postDelayed(new Runnable(){public void run(){test(c,"rows",0);}},600);return;}   // rows N: that page first
@@ -2033,7 +2033,7 @@ public final class VehicleDash extends View implements Runnable {
         if(f>=SettingsLayout.F_TAB&&f<SettingsLayout.F_TAB+3)return new String[]{"tab"+(f-SettingsLayout.F_TAB),SettingsLayout.F_TABS[f-SettingsLayout.F_TAB]};
         if(f>=SettingsLayout.F_STEP&&f<SettingsLayout.F_STEP+6){int r=(f-SettingsLayout.F_STEP)/2;boolean plus=(f-SettingsLayout.F_STEP)%2==1;return new String[]{new String[]{"size","scale","alpha"}[r]+(plus?".plus":".minus"),SettingsLayout.F_STEP_LABELS[r]+(plus?" +":" −")};}
         if(f>=SettingsLayout.F_DN&&f<SettingsLayout.F_DN+3)return new String[]{"daynight"+(f-SettingsLayout.F_DN),SettingsLayout.F_DN_NAMES[f-SettingsLayout.F_DN]};
-        if(f>=SettingsLayout.F_COUNT&&f<SettingsLayout.F_COUNT+3)return new String[]{"count"+SettingsLayout.F_COUNTS[f-SettingsLayout.F_COUNT],"칸 수 "+SettingsLayout.F_COUNTS[f-SettingsLayout.F_COUNT]};
+        if(f>=SettingsLayout.F_COUNT&&f<SettingsLayout.F_COUNT+3)return new String[]{"count"+SettingsLayout.F_COUNTS[f-SettingsLayout.F_COUNT],UiText.t("칸 수")+" "+SettingsLayout.F_COUNTS[f-SettingsLayout.F_COUNT]};
         switch(f){case SettingsLayout.F_ON:return new String[]{"on","플로팅 창"};case SettingsLayout.F_HIDE:return new String[]{"hide","내 앱 버튼 숨기기"};case SettingsLayout.F_MUSIC:return new String[]{"music","음악"};
             case SettingsLayout.F_POWER:return new String[]{"power","파워 밴드"};case SettingsLayout.F_EDIT:return new String[]{"edit","칸 값 바꾸기"};case SettingsLayout.F_CAM:return new String[]{"cam","단속 표시 칸"};
             case SettingsLayout.F_FORM:return new String[]{"shape","모양"};case SettingsLayout.F_AUTO:return new String[]{"follow","계기판 따라"};case SettingsLayout.F_SKIN_DAY:return new String[]{"look.day","낮 색감"};case SettingsLayout.F_SKIN:return new String[]{"look.night","밤 색감"};}
