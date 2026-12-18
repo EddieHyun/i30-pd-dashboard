@@ -297,7 +297,7 @@ final class PowerCluster extends ClusterKit {
         if(r==null){text(c,"—",x+12,y+70,36,MUT,Paint.Align.LEFT,num());return;}
         text(c,Telemetry.format("%.0f",r.peakPs),x+12,y+70,44,FG,Paint.Align.LEFT,num());text(c,"PS @"+Math.round(RpmText.step(r.peakPsRpm)),x+14+width(Telemetry.format("%.0f",r.peakPs),44,num()),y+70,14,MUT,Paint.Align.LEFT,Typeface.DEFAULT);
         text(c,tqText(r.peakNm)+" "+tqUnit()+" @"+Math.round(RpmText.step(r.peakNmRpm)),x+12,y+94,15,FG,Paint.Align.LEFT,num());
-        String t1=Float.isNaN(r.t0100)?"—":Telemetry.format("%.1f",r.t0100),t2=Float.isNaN(r.t60120)?"—":Telemetry.format("%.1f",r.t60120);
+        String t1=Float.isNaN(r.t0100)?"—":Telemetry.format("%.2f",r.t0100),t2=Float.isNaN(r.t60120)?"—":Telemetry.format("%.2f",r.t60120);   // 2 places as 기록 (owner 12-18)
         text(c,"0-100  "+t1+" s",x+12,y+118,15,Float.isNaN(r.t0100)?MUT:FG,Paint.Align.LEFT,num());text(c,"60-120  "+t2+" s",x+236,y+118,15,Float.isNaN(r.t60120)?MUT:FG,Paint.Align.RIGHT,num());
     }
     private Bitmap buildRun(int acc,PowerCurve.Run a){

@@ -17,7 +17,10 @@ import java.util.Locale;
  * Each run requires confirmation of the safety notice.
  * Once armed, staying stopped for 1.5 s stages the tree, three ambers count down, green waits up to 10 s for the launch.
  * Times run from the launch (speed > 0.5 km/h): reaction from green (a launch before green lights red), 0-60,
- * 0-100 km/h, 201 m (1/8 mile, integrated speed) and the speed there. Best of the session alongside. One run per arm:
+ * 0-100 km/h, 201 m (1/8 mile) and the speed there. Since 12-18 (owner: one calculation) the screen does not time them: it
+ * shows DriveStats' launch (launchAt · launch60 · launch100 · eighthS · eighthTrap, timed between samples on the engine's
+ * tick), the same numbers as the 기록 screen and 기록실 (0-100, 201 m). The tree, the reaction from green, the start tones,
+ * the 12 s trace and its gear changes stay here. Best of this screen's runs alongside. One run per arm:
  * the run's end, the green timeout, the 취소 key or leaving the tab disarms.
  */
 final class DragCluster extends ClusterKit {
@@ -65,7 +68,7 @@ final class DragCluster extends ClusterKit {
 
     @Override void trim(){
         super.trim();
-        notice=armed=false;stoppedAt=treeAt=launchAt=-1;lastAt=0;light=-1;pending=0;
+        notice=armed=false;stoppedAt=treeAt=launchAt=-1;launch=0;lastAt=0;light=-1;pending=0;
     }
     private long stoppedAt=-1,treeAt=-1,launchAt=-1,lastAt;
     private boolean foul,armed,notice;
@@ -73,8 +76,9 @@ final class DragCluster extends ClusterKit {
     private int outcome;
     private static final long GREEN_WAIT=10000;
     private static final int KL=14,KT=400,KR=254,KB=466;   // the key, under the tree
-    private float dist;
-    private final float[] cur=new float[5],best={Float.NaN,Float.NaN,Float.NaN,Float.NaN,Float.NaN};   // reaction, 0-60, 0-100, 201 m, trap
+    /** DriveStats' launch (its launchAt) this run shows; 0 until the engine has seen it. */
+    private long launch;
+    final float[] cur=new float[5],best={Float.NaN,Float.NaN,Float.NaN,Float.NaN,Float.NaN};   // reaction, 0-60, 0-100, 201 m, trap
     { themed=true; java.util.Arrays.fill(cur,Float.NaN); }
 
     @Override protected void draw(Canvas c){
@@ -86,16 +90,15 @@ final class DragCluster extends ClusterKit {
         long green=treeAt<0?-1:treeAt+2000;
         if(launchAt<0&&green>=0&&now-green>GREEN_WAIT){treeAt=-1;armed=false;outcome=2;}
         if(!stopped&&!Float.isNaN(v)&&treeAt>=0&&launchAt<0){
-            launchAt=now;foul=now<green;dist=0;trace.reset();java.util.Arrays.fill(cur,Float.NaN);cur[0]=(now-green)/1000f;
+            launchAt=now;launch=0;foul=now<green;trace.reset();java.util.Arrays.fill(cur,Float.NaN);cur[0]=(now-green)/1000f;
         }
-        float e=launchAt<0?Float.NaN:(now-launchAt)/1000f;
-        if(launchAt>=0&&!Float.isNaN(v)){
-            dist+=v/3.6f*gap/1000f;
-            if(Float.isNaN(cur[1])&&v>=60)cur[1]=e;
-            if(Float.isNaN(cur[2])&&v>=100)cur[2]=e;
-            if(Float.isNaN(cur[3])&&dist>=201){cur[3]=e;cur[4]=v;}
-            trace.record(now-launchAt,v,revs(),s[8],prof.trans==VehicleProfile.Trans.MT?s[Telemetry.CLUTCH]:null);
+        if(launchAt>=0&&st!=null){
+            if(launch==0&&st.launchAt>treeAt){launch=st.launchAt;foul=launch<green;cur[0]=(launch-green)/1000f;}   // the crossing between samples, not this frame's time
+            if(launch!=0&&st.launchAt==launch){cur[1]=st.launch60;cur[2]=st.launch100;cur[3]=st.eighthS;cur[4]=st.eighthTrap;}
         }
+        long start=launch!=0?launch:launchAt;
+        float e=launchAt<0?Float.NaN:(now-start)/1000f,dist=dist();
+        if(launchAt>=0&&!Float.isNaN(v))trace.record(now-start,v,revs(),s[8],prof.trans==VehicleProfile.Trans.MT?s[Telemetry.CLUTCH]:null);
         if(launchAt>=0&&e>20)finish();   // also with no speed coming in: the run must end and the key work again
         boolean staged=treeAt>=0&&launchAt<0;
         float since=treeAt<0?-1:(now-treeAt)/1000f;
@@ -114,7 +117,7 @@ final class DragCluster extends ClusterKit {
         shaded(c,0,363,268,480,foot);
         fill(c,267,52,269,480,0xff2a4762);
         action(c);
-        header(c,state,ink,v,e);
+        header(c,state,ink,v,e,dist);
         times(c);
         graph(c);
         if(notice)safetyNotice(c);
@@ -179,7 +182,9 @@ final class DragCluster extends ClusterKit {
         bold(c,name,x+36,442,24,ink,L);
     }
 
-    private void header(Canvas c,String state,int ink,float speed,float elapsed){
+    /** Metres since the launch: DriveStats' (its 400 m count), 0 before the engine has seen the launch. */
+    private float dist(){return st!=null&&launch!=0&&st.quarterStart==launch?st.quarterDist:0;}
+    private void header(Canvas c,String state,int ink,float speed,float elapsed,float dist){
         shaded(c,269,52,800,195,face);
         bold(c,"DRAG",288,85,21,TX,L);
         speaker(c);
@@ -196,7 +201,7 @@ final class DragCluster extends ClusterKit {
         bold(c,gear(),506,160,26,up?0xff0a1828:ACC,C);
         boolean live=launchAt>=0;
         float time=live?elapsed:best[2];
-        String readout=Float.isNaN(time)?"—":Fmt.f("%.3f",time);
+        String readout=Float.isNaN(time)?"—":Fmt.f("%.2f",time);   // 2 places as 기록 (owner 12-18: the same number)
         bold(c,readout,754,162,51,live?ink:TX,R);
         bold(c,"s",777,161,23,MU,R);
         String label=live?t("경과 시간"):t("최고  0 → 100 km/h");
@@ -356,7 +361,7 @@ final class DragCluster extends ClusterKit {
         if(armed){armed=false;treeAt=-1;outcome=0;pending=0;}else notice=true;
         return true;
     }
-    private static String val(float x,int i){return Float.isNaN(x)?"—":i==4?Fmt.f("%.0f km/h",x):Fmt.f("%.3f s",x);}
+    private static String val(float x,int i){return Float.isNaN(x)?"—":i==4?Fmt.f("%.0f km/h",x):Fmt.f("%.2f s",x);}
     private static Shader lens(int color,int edge){
         return new RadialGradient(0,0,2,
             new int[]{0xfffafff7,color,edge,0xaf000000|(edge&0xffffff),0x50000000|(edge&0xffffff),edge&0xffffff},

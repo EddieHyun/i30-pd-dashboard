@@ -19,6 +19,8 @@ public final class Records {
     public static String runKey(int run){return "run_"+run;}
     /** 100-0 braking distance (m) and its time (s), and the 400 m time (s): each a list of its own, smaller is better. */
     public static final String BRAKE="brake_100",BRAKE_TIME="brake_100_s",QUARTER="quarter_400";
+    /** 201 m (1/8 mile) from a stop, seconds (owner 12-18: the 드래그 screen's distance, timed by DriveStats). */
+    public static final String EIGHTH="eighth_201";
     /** By the circuit's name, not its index: the list of circuits can grow or be reordered. */
     public static String lapKey(String circuit){return "lap_"+circuit;}
 

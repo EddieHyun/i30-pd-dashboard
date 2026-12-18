@@ -1605,6 +1605,7 @@ public final class VehicleDash extends View implements Runnable {
     private static void powerTick(Telemetry.Sample[] s,long now){
         SharedPreferences p=powerPrefs;if(p==null||now>=powerAt&&now-powerAt<25)return;powerAt=now;
         PowerCluster.learn(pv(s,0),pv(s,Telemetry.TORQUE),pv(s,Telemetry.POWER),pv(s,9),pv(s,Telemetry.ENGINE_LOAD),pv(s,7),now);
+        PowerCurve.shared().launch(CarEngine.stats.launchAt,CarEngine.stats.launch100);   // 풀가속 0-100 = 기록 · 드래그's (owner 12-18)
         dynoTick(s,now,p);
         PowerStore.maybeSave(p,now);
         PowerCurve c=PowerCurve.shared();int v=c.version*31+c.bestVersion*7+c.confVersion;

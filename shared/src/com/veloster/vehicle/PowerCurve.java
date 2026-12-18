@@ -9,7 +9,8 @@ package com.veloster.vehicle;
  * to the true one the more hard pulls the car gets and never falls (a reset button clears it, see reset()). Raw units (N·m, PS).
  *
  * Runs: start when the pedal has been over RUN_ON % for ON_MS, end when it is under RUN_OFF % for OFF_MS (a DCT shift lifts for less) or after GAP_MS without a
- * sample; keeps the last run and the best one (highest power). 0-100 needs a start under 5 km/h, 60-120 a crossing of both.
+ * sample; keeps the last run and the best one (highest power). 0-100 is DriveStats' (launch()), for a run that began with a
+ * launch from a standstill; 60-120 a crossing of both.
  * ponytail: a run keeps at most MAXPTS samples (the last ones past that are dropped: 600 is 20 s at 30 Hz).
  */
 public final class PowerCurve {
@@ -118,7 +119,6 @@ public final class PowerCurve {
             if(psv>peakPs){peakPs=psv;peakPsRpm=r;}
             if(tqv>peakNm){peakNm=tqv;peakNmRpm=r;}
             if(Float.isNaN(v))return;
-            if(startKmh<=5&&Float.isNaN(t0100)&&v>=100)t0100=(t-ms[0])/1000f;
             if(prev<60&&v>=60&&t60<0)t60=t;   // crossed 60 going up within the run
             if(t60>=0&&Float.isNaN(t60120)&&v>=120)t60120=(t-t60)/1000f;
             prev=v;
@@ -126,6 +126,15 @@ public final class PowerCurve {
         public float seconds(){return n<2?0:(ms[Math.min(n,MAXPTS)-1]-ms[0])/1000f;}
     }
     public Run cur,last,best;private long onSince=-1,lastAt,lowSince=-1;
+    /** A launch that began this long before the run's first sample still belongs to it: the pedal is held ON_MS before a run
+     *  starts, and a hard launch is past 5 km/h by then. */
+    static final long LAUNCH_SLACK_MS=3000;
+    /** 0-100 (owner 12-18: one calculation for 기록 · 드래그 · 풀가속): DriveStats' launch100 for its launch at `at`, taken by the run
+     *  in progress when the launch began with it (LAUNCH_SLACK_MS before its first sample at most). VehicleDash.powerTick, after DriveStats. */
+    public void launch(long at,float t0100){
+        Run r=cur;if(r==null||r.n==0||Float.isNaN(t0100)||!Float.isNaN(r.t0100))return;
+        if(at>=r.ms[0]-LAUNCH_SLACK_MS&&at<=r.ms[Math.min(r.n,MAXPTS)-1])r.t0100=t0100;
+    }
     public boolean recording(){return cur!=null;}
 
     /** Every frame. pedal = accelerator % (the demand), nm/psv raw (N·m, PS), kmh may be NaN. A pedal lift shorter than OFF_MS

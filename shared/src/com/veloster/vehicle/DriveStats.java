@@ -24,7 +24,11 @@ public final class DriveStats {
     public float brakeLastM=Float.NaN,brakeLastS=Float.NaN,brakeBestM=Float.NaN;public boolean brakeRunning;public long brakeStart,brakeFinishedAt;
     /** 400 m from a standstill: time (s) and trap speed (km/h) at 400 m, last and best this drive. */
     public float quarterLastS=Float.NaN,quarterTrap=Float.NaN,quarterBestS=Float.NaN,quarterDist;public boolean quarterRunning;public long quarterStart,quarterFinishedAt;
-    static final float BRAKE_FROM=100,QUARTER_M=400;static final long BRAKE_LIMIT_MS=8000,QUARTER_LIMIT_MS=40000;
+    /** One launch from a standstill (owner 12-18: one calculation for 기록 · 드래그 · 출력·토크 풀가속): when it crossed STOP_KMH
+     *  (= quarterStart; 0 none yet), and its 0-60, its 0-100 (= last[0] of the same launch), its 201 m time (s) and speed there
+     *  (km/h). NaN until reached; a new launch sets them NaN. The 드래그 screen shows these, it does not time them itself. */
+    public long launchAt;public float launch60=Float.NaN,launch100=Float.NaN,eighthS=Float.NaN,eighthTrap=Float.NaN;
+    static final float BRAKE_FROM=100,QUARTER_M=400,EIGHTH_M=201;static final long BRAKE_LIMIT_MS=8000,QUARTER_LIMIT_MS=40000;
     private boolean brakeArmed,quarterArmed;private float brakeDist,brakeMin;
     // Peaks.
     public float maxG=Float.NaN,maxLat=Float.NaN,maxDecel=Float.NaN,maxBoost=Float.NaN,maxRpm=Float.NaN,maxSpeed=Float.NaN;
@@ -135,6 +139,7 @@ public final class DriveStats {
                     long end=cross(prevSpeed,prevSpeedAt,speed,t,to);
                     last[i]=(end-runStart[i])/1000f;if(Float.isNaN(best[i])||last[i]<best[i])best[i]=last[i];
                     running[i]=false;finishedAt[i]=end;Records.add(Records.runKey(i),last[i]);   // 기록실
+                    if(i==0&&runStart[0]==launchAt)launch100=last[0];
                 }
             }else if(armed[i]&&speed>=from&&!Float.isNaN(prevSpeed)&&prevSpeed<from){
                 running[i]=true;runStart[i]=cross(prevSpeed,prevSpeedAt,speed,t,from);
@@ -165,6 +170,12 @@ public final class DriveStats {
         if(quarterRunning){
             if(speed<STOP_KMH||t-quarterStart>QUARTER_LIMIT_MS){quarterRunning=false;return;}   // stopped again, or gave up
             float d=metres(prevSpeed,prevSpeedAt,speed,t);
+            if(Float.isNaN(launch60)&&prevSpeed<60&&speed>=60)launch60=(cross(prevSpeed,prevSpeedAt,speed,t,60)-quarterStart)/1000f;
+            if(Float.isNaN(eighthS)&&quarterDist+d>=EIGHTH_M){   // 1/8 mile, placed like the 400 m below
+                double f=(EIGHTH_M-quarterDist)/d;long end=prevSpeedAt+Math.round((t-prevSpeedAt)*f);
+                eighthS=(end-quarterStart)/1000f;eighthTrap=(float)(prevSpeed+(speed-prevSpeed)*f);
+                Records.add(Records.EIGHTH,eighthS);
+            }
             if(quarterDist+d>=QUARTER_M){   // the 400 m mark falls in this step: place it by the distance left
                 double f=(QUARTER_M-quarterDist)/d;long end=prevSpeedAt+Math.round((t-prevSpeedAt)*f);
                 quarterLastS=(end-quarterStart)/1000f;quarterTrap=(float)(prevSpeed+(speed-prevSpeed)*f);quarterFinishedAt=end;
@@ -174,6 +185,7 @@ public final class DriveStats {
             }else quarterDist+=d;
         }else if(quarterArmed&&!Float.isNaN(prevSpeed)&&prevSpeed<STOP_KMH&&speed>=STOP_KMH){
             quarterRunning=true;quarterStart=cross(prevSpeed,prevSpeedAt,speed,t,STOP_KMH);quarterDist=metres(STOP_KMH,quarterStart,speed,t);
+            launchAt=quarterStart;launch60=launch100=eighthS=eighthTrap=Float.NaN;
         }
         quarterArmed=speed<STOP_KMH;
     }

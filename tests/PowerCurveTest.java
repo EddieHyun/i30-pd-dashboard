@@ -18,16 +18,17 @@ public final class PowerCurveTest {
         check(Math.abs(PowerCurve.at(c.tq,3950)-tq(3950))<4,"value between bins");
         float[] b=PowerCurve.band(PowerCurve.smooth(c.tq),0.95f);check(b[0]<3950&&b[1]>3950&&b[1]-b[0]>=400&&b[1]-b[0]<=1400,"95 % band around the peak: "+b[0]+"-"+b[1]);
         // runs: a pull from a standstill: 0-100 and 60-120, a DCT shift lift (0.5 s) in the middle
-        PowerCurve p=new PowerCurve();long t=0;float v=0;
-        for(int i=0;i<30;i++){p.frame(t,2000,200,100,10,0);t+=40;}
+        PowerCurve p=new PowerCurve();long t=0;float v=0;com.veloster.vehicle.DriveStats ds=new com.veloster.vehicle.DriveStats();   // 0-100 is DriveStats' (owner 12-18)
+        for(int i=0;i<30;i++){p.frame(t,2000,200,100,10,0);ds.update(t,0,t,2000,0,0,0,t,90);t+=40;}
         check(!p.recording()&&p.last==null,"a light pedal records nothing");
         for(int i=0;i<400;i++){
             boolean lift=i>=150&&i<162;   // 0.48 s
-            p.frame(t,3000+i*10,250,150,lift?0:95,v);
+            p.frame(t,3000+i*10,250,150,lift?0:95,v);ds.update(t,v,t,3000+i*10,0,0,0,t,90);p.launch(ds.launchAt,ds.launch100);
             if(i==9)check(p.recording(),"recording after 0.3 s of pedal");
             v+=lift?0.1f:0.45f;t+=40;
         }
         check(p.recording()&&p.cur.t0100>5&&p.cur.t0100<10,"a short lift keeps the run: 0-100 "+p.cur.t0100);
+        check(p.cur.t0100==ds.launch100&&ds.launch100==ds.last[0],"the run's 0-100 is DriveStats': "+p.cur.t0100+" vs "+ds.launch100);
         check(p.cur.t60120>2&&p.cur.t60120<7,"60-120 "+p.cur.t60120);
         for(int i=0;i<50;i++){p.frame(t,3000,0,0,0,v);t+=40;}
         check(!p.recording()&&p.last!=null&&p.best==p.last,"a lift of 1.2 s+ ends the run");

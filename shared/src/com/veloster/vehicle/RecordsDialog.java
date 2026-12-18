@@ -9,7 +9,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** 기록실: the kept records (Records) as a list — the three acceleration runs, 100-0 braking, 400 m, then each circuit that has a lap. */
+/** 기록실: the kept records (Records) as a list — the three acceleration runs, 100-0 braking, 201 m, 400 m, then each circuit that has a lap. */
 public final class RecordsDialog {
     private RecordsDialog() {}
 
@@ -19,6 +19,7 @@ public final class RecordsDialog {
             section(b,String.format(Locale.US,"%.0f-%.0f km/h",DriveStats.RUNS[i][0],DriveStats.RUNS[i][1]),Records.entries(Records.runKey(i)),false);
         section(b,"100-0 km/h",Records.entries(Records.BRAKE),"%.1f m");
         section(b,"100-0 km/h ("+UiText.t("시간")+")",Records.entries(Records.BRAKE_TIME),"%.2f s");
+        section(b,"201 m",Records.entries(Records.EIGHTH),"%.2f s");
         section(b,"400 m",Records.entries(Records.QUARTER),"%.2f s");
         for(int i=0;i<Circuits.count();i++){
             String[] laps=Records.entries(Records.lapKey(Circuits.name(i)));
