@@ -50,6 +50,16 @@ ui.put("theme","navy");ui.put("tile_race_0",3);CarOutlet.config(ui,"ko");
         check(CarOutlet.command("{\"cmd\":\"rec\",\"on\":false}").equals("{\"ack\":\"rec\",\"on\":false}")&&!CarOutlet.remoteRec&&CarOutlet.command("{\"seq\":1}")==null&&CarOutlet.command(null)==null,"commands");
         String mf=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/dashboard/AndroidManifest.xml")),"UTF-8");
         check(mf.contains("android.permission.BLUETOOTH\"")&&!mf.contains("BLUETOOTH_ADMIN")&&!mf.contains("android.permission.INTERNET"),"BLUETOOTH only");
+        // Bluetooth back (12-18): the wait between tries ends at once; a wake with no nap going is not kept; an ACL (after 2 s) not at a nap's start
+        final long[] took={-1};final boolean[] early={false};
+        Thread n=new Thread(){public void run(){long t0=System.nanoTime();try{early[0]=CarOutlet.btNap(5000);}catch(InterruptedException e){}took[0]=(System.nanoTime()-t0)/1000000;}};
+        n.start();Thread.sleep(100);CarOutlet.btWake(0);n.join(3000);
+        check(early[0]&&took[0]>=0&&took[0]<2000,"adapter on: the nap ends at once: "+took[0]+" ms");
+        CarOutlet.btWake(0);long t1=System.nanoTime();
+        check(!CarOutlet.btNap(150)&&(System.nanoTime()-t1)/1000000>=140,"a wake with no nap is not kept for the next");
+        n=new Thread(){public void run(){try{early[0]=CarOutlet.btNap(400);}catch(InterruptedException e){}}};
+        n.start();Thread.sleep(50);CarOutlet.btWake(2000);n.join(3000);
+        check(!early[0],"an ACL just after a try (its own): the back-off stays");
         System.out.println("PASS: CarBtOutTest");
     }
 }

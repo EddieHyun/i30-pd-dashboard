@@ -8,7 +8,8 @@ import android.bluetooth.BluetoothSocket;
  *  On while /sdcard/i30pd_bt_out exists when the tick starts; the file holds the receiver's address and, optionally,
  *  the RFCOMM channel: "B8:27:EB:80:30:90 22". The receiver must be paired first (the phone app 차에 연결 searches and pairs; the stock 신규 기기 추가 screen also works)
  *  (an app's createBond is refused by the stock stack, 2026-12-07). Sends the same lines as the local outlet
- *  (hello, {"labels":..}, one state line at most CarOutlet.HZ a second, a heartbeat; commands back: CarOutlet.command). Reconnects with a back-off of 5..30 s. */
+ *  (hello, {"labels":..}, one state line at most CarOutlet.HZ a second, a heartbeat; commands back: CarOutlet.command). Reconnects with a back-off of 5..30 s,
+ *  cut short when Bluetooth comes back (watch). */
 public final class CarBtOut {
     private CarBtOut(){}
     public static final String FLAG="i30pd_bt_out";
@@ -71,8 +72,21 @@ public final class CarBtOut {
                 if(CarOutlet.btOpen)android.util.Log.i("VehicleDash","BTOUT "+c+" (after "+(System.currentTimeMillis()-t0)+" ms), retry in "+wait/1000+" s");
             }finally{sock=null;if(Thread.currentThread()==thread)connected=false;if(s!=null)try{s.close();}catch(java.io.IOException e){}}
             if(!CarOutlet.btOpen||Thread.currentThread()!=thread)return;
-            try{Thread.sleep(wait);}catch(InterruptedException e){return;}
-            wait=Math.min(wait*2,30000);
+            try{wait=CarOutlet.btNap(wait)?5000:Math.min(wait*2,30000);}catch(InterruptedException e){return;}
+            if(CarOutlet.btOpen&&Thread.currentThread()==thread&&wait==5000)android.util.Log.i("VehicleDash","BTOUT bluetooth back: retry now");
         }
+    }
+
+    /** Bluetooth back (owner 12-18): our adapter on again, or the receiver's ACL up (the phone's Bluetooth on again: the car's
+     *  own audio link to it comes first) ends the wait between tries at once; it waited out the back-off, up to 30 s. Registered
+     *  once on the app's context (VehicleDash.engine), for the app's life. */
+    private static boolean watching;
+    static synchronized void watch(android.content.Context c){
+        if(watching)return;watching=true;
+        android.content.IntentFilter f=new android.content.IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);f.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
+        c.registerReceiver(new android.content.BroadcastReceiver(){public void onReceive(android.content.Context x,android.content.Intent i){
+            if(BluetoothAdapter.ACTION_STATE_CHANGED.equals(i.getAction())){if(i.getIntExtra(BluetoothAdapter.EXTRA_STATE,0)==BluetoothAdapter.STATE_ON)CarOutlet.btWake(0);return;}
+            BluetoothDevice d=i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);String t=cur;
+            if(d!=null&&t!=null&&t.regionMatches(true,0,d.getAddress(),0,17))CarOutlet.btWake(CarOutlet.ACL_AFTER);}},f);
     }
 }
