@@ -26,8 +26,6 @@ public final class CarScreen {
     public static final String[] LYRIC_COLORS={"앨범 아트","테마"};
     public static final int THEME=0,BOOL=1,RPM=2,CHOICE=3;
 
-    /** A switch that is on until the car says otherwise (화면 전환 효과, owner 12-18: on by default on the car). */
-    public static boolean defaultOn(String k){return k.equals("screen_fx");}
     public static int index(String k){for(int i=0;i<KEYS.length;i++)if(KEYS[i].equals(k))return i;return -1;}
     public static int kind(String k){return k.equals("theme")||k.startsWith("mode_theme_")?THEME:k.equals("shift_target")||k.equals("redline")?RPM:k.equals("lyric_size")||k.equals("lyric_color")?CHOICE:BOOL;}
     public static String[] choices(String k){return k.equals("lyric_size")?FloatSettings.row("float_lyric_size").names:k.equals("lyric_color")?LYRIC_COLORS:null;}
@@ -35,7 +33,7 @@ public final class CarScreen {
     public static String themeName(String id){for(int i=0;i<Theme.IDS.length&&i<SettingsLayout.THEME_NAMES.length;i++)if(Theme.IDS[i].equals(id))return SettingsLayout.THEME_NAMES[i];return id;}
     /** A value as the row shows it (null: the car has not said: 기본). */
     public static String show(String k,Object v){
-        if(v==null&&defaultOn(k))return "켬";
+        if(v==null&&k.equals("screen_fx"))return "끔";   // 화면 전환 효과: off until the car says (owner 12-18)
         if(v==null)return k.equals("mode_theme_eco")?themeName(Theme.ECO_DEFAULT):k.equals("mode_theme_sport")?themeName(Theme.SPORT_DEFAULT):"기본";   // 모드 테마's suggested pair until the car says
         switch(kind(k)){
             case THEME:return themeName(String.valueOf(v));

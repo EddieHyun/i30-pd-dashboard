@@ -10,7 +10,7 @@ public final class CarScreenTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] x){
         check(CarScreen.KEYS.length==13&&CarScreen.NAMES.length==13&&CarScreen.HEADS.length==13&&CarScreen.HEADS[0]!=null,"thirteen keys (모드 테마 12-11; 가사 글씨 to the 음악 screen 12-12; header_logo_n with 로고 12-14; 화면 전환 효과 12-18), a name and a place each");
-        check(CarScreen.show("screen_fx",null).equals("켬")&&CarScreen.show("screen_fx",false).equals("끔")&&CarScreen.kind("screen_fx")==CarScreen.BOOL&&!CarScreen.defaultOn("eco_coins")&&com.veloster.vehicle.CarOutlet.synced("screen_fx"),"화면 전환 효과: on until the car says, synced");
+        check(CarScreen.show("screen_fx",null).equals("끔")&&CarScreen.show("screen_fx",true).equals("켬")&&CarScreen.kind("screen_fx")==CarScreen.BOOL&&com.veloster.vehicle.CarOutlet.synced("screen_fx"),"화면 전환 효과: off until the car says, synced");
         check(CarScreen.logo(null,null)==0&&CarScreen.logo(true,false)==1&&CarScreen.logo(true,true)==2&&CarScreen.logo(false,true)==0&&CarScreen.LOGOS.length==3,"로고: 끔 · i30 PD · N");
         check("모드 색".equals(CarScreen.NAMES[CarScreen.index("mode_color")]),"모드 색, the car's name");
         for(int i=0;i<Theme.IDS.length;i++)check(CarScreen.themeName(Theme.IDS[i]).equals(SettingsLayout.THEME_NAMES[i]),"theme "+Theme.IDS[i]);

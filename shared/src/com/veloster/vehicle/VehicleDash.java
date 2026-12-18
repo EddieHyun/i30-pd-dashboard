@@ -724,12 +724,12 @@ public final class VehicleDash extends View implements Runnable {
     /** The phone's settings (RemoteEdits, CarOutlet.SYNC) in place, read as the start reads them; the kept bitmaps go so
      *  every screen draws in the new look (a theme change fades, Crossfade). An unreadable value: the restart as before. */
     /** 냉간 한계 (ColdRpm): shift_cold / shift_cold_rpm in pit_vehicle_ui; a wrong type from an import keeps the default. */
-    /** 날씨 (Wx): 상단 바 날씨 (header_weather) and 결빙 경고 (ice_warn), both on by default (owner 12-10); 화면 전환 효과 (screen_fx). */
+    /** 날씨 (Wx): 상단 바 날씨 (header_weather) and 결빙 경고 (ice_warn), both on by default (owner 12-10); 화면 전환 효과 (screen_fx, off by default, owner 12-18). */
     static void wxLoad(SharedPreferences p){
         try{Wx.headerOn=p.getBoolean("header_weather",true);}catch(ClassCastException e){Wx.headerOn=true;}
         try{Wx.iceOn=p.getBoolean("ice_warn",true);}catch(ClassCastException e){Wx.iceOn=true;}
         try{TunnelAlert.on=p.getBoolean("tunnel_alert",true);}catch(ClassCastException e){TunnelAlert.on=true;}   // 터널 내기 알림 (item 291)
-        try{PitRenderer.screenFx=p.getBoolean("screen_fx",true);}catch(ClassCastException e){PitRenderer.screenFx=true;}   // 화면 전환 효과 (owner 12-18): read with these, at start and from the phone
+        try{PitRenderer.screenFx=p.getBoolean("screen_fx",false);}catch(ClassCastException e){PitRenderer.screenFx=false;}   // 화면 전환 효과 (owner 12-18): read with these, at start and from the phone
     }
     static void coldLoad(SharedPreferences p){
         try{ColdRpm.on=p.getBoolean("shift_cold",true);}catch(ClassCastException e){ColdRpm.on=true;}

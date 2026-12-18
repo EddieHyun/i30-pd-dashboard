@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 public final class EntryTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] args){
+        check(!PitRenderer.screenFx,"화면 전환 효과: off by default (owner 12-18)");PitRenderer.screenFx=true;   // the entrance itself, switched on
         Telemetry m=new Telemetry();
         PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.TACHO));
         draw(r,m,1000,false);check(!r.entering(),"setPage alone (the phone, a resume) starts nothing");

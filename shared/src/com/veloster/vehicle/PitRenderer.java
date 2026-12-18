@@ -297,8 +297,8 @@ public final class PitRenderer {
     // 진입 연출 (from upstream af19dfe3 · 4236b2ea · f67af01f PageCeremony; every screen 12-14): once on arriving, 1.1 s (드래그 1.4).
     /** Starts screen s's entrance (VehicleDash, on arriving from another screen). 내 차 and 네온 드라이브 are views of their own: none. */
     public void enter(int s){if(!screenFx||ownView(s-ClusterPicker.F1))motion.cancelEntry();else motion.enter(s);}
-    /** 화면 전환 효과 (owner 12-18, pit_vehicle_ui screen_fx, on by default): off = the new screen at once, no entrance. */
-    public static volatile boolean screenFx=true;
+    /** 화면 전환 효과 (owner 12-18, pit_vehicle_ui screen_fx, off by default since 12-18 evening): off = the new screen at once, no entrance. */
+    public static volatile boolean screenFx=false;
     /** The last draw baked a still layer (drawStill): a one-off cost VehicleDash leaves out of its frame pace (drawCost). */
     public boolean baked;
     public void cancelEntry(){motion.cancelEntry();}

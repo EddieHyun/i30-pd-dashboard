@@ -403,7 +403,7 @@ public final class MainActivity extends Activity {
         keepOn();
         board.hud(prefs.getBoolean("hud",false),"y".equals(prefs.getString("hud_flip","x")));
         if(board.barHide!=prefs.getBoolean("bar_hide",false)){board.barHide=!board.barHide;board.invalidate();}
-        {boolean fx=prefs.getBoolean("phone_screen_fx",true);if(com.veloster.vehicle.PitRenderer.screenFx&&!fx)board.fxOff();com.veloster.vehicle.PitRenderer.screenFx=fx;}   // 폰 화면 전환 효과 (owner 12-18): this phone's own, not the car's screen_fx (차 화면 → 기타)
+        {boolean fx=prefs.getBoolean("phone_screen_fx",false);if(com.veloster.vehicle.PitRenderer.screenFx&&!fx)board.fxOff();com.veloster.vehicle.PitRenderer.screenFx=fx;}   // 폰 화면 전환 효과 (owner 12-18): this phone's own, not the car's screen_fx (차 화면 → 기타)
         night(night());
     }
     /** HUD 모드 off (a hold on the flipped board, Board.onLongPress): the phone as always again. */
@@ -1070,7 +1070,7 @@ public final class MainActivity extends Activity {
                 chips(it,ac,"화면 방향",new String[]{"자동","가로","세로"},"orient",new String[]{"auto","land","port"});
                 put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
                 put(it,ac,"상단바 숨기기: "+onOff(prefs.getBoolean("bar_hide",false)),toggle("bar_hide",false));   // owner 12-15: the top edge shows it for 3 s
-                put(it,ac,"폰 화면 전환 효과: "+onOff(prefs.getBoolean("phone_screen_fx",true)),toggle("phone_screen_fx",true));   // owner 12-18: the car's entrance and opening sweep on this phone
+                put(it,ac,"폰 화면 전환 효과: "+onOff(prefs.getBoolean("phone_screen_fx",false)),toggle("phone_screen_fx",false));   // owner 12-18: the car's entrance and opening sweep on this phone
                 put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("페이지 넘길 때 · 앱 열 때 연출"),null);
                 {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
                     String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
