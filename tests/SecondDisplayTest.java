@@ -23,8 +23,20 @@ public final class SecondDisplayTest {
         check(n>0,"configChanges found");
     }
     public static void main(String[] args)throws Exception{
-        adapter();pages();recorder();manifest();
+        adapter();pages();recorder();manifest();arrives();
         System.out.println("PASS: SecondDisplayTest");
+    }
+
+    /** 폰 화면 전환 효과 (owner 12-18): an entrance only on arriving at another car screen. */
+    static void arrives(){
+        Pages.Page d=new Pages.Page();d.type=Pages.DASH;d.screen=5;
+        Pages.Page g=new Pages.Page();g.type=Pages.DASH;g.screen=com.veloster.vehicle.ClusterPicker.GAUGES;
+        Pages.Page ph=new Pages.Page();ph.type=Pages.PHONE;
+        check(Pages.arrives(Pages.NONE_YET,d)<0,"the app's start: the sweep, no entrance");
+        check(Pages.arrives(3,d)==5,"a swipe to another car screen: its entrance");
+        check(Pages.arrives(5,d)<0,"the same screen again (a turn, a setting, pageChanged twice): none");
+        check(Pages.arrives(5,g)<0&&Pages.arrives(5,ph)<0,"게이지 cards, a phone page: none (nothing would draw it to its end)");
+        check(Pages.arrives(Pages.carScreen(ph),d)==5,"back from a phone page: the entrance again");
     }
 
     /** The head unit's own lines (CarOutlet) through Frame into RemoteState give back the same values and profile. */

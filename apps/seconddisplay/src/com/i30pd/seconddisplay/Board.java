@@ -199,9 +199,31 @@ final class Board extends View {
     /** A new page or screen: the others let their bitmaps go. */
     /** When the page last changed: the page dots show for 2 s after, then fade (they never sit on the tiles' edges). */
     private long dotsAt=SystemClock.uptimeMillis();
+    /** The car screen on show (Pages.carScreen), for the entrance on the next change. */
+    private int shownScreen=Pages.NONE_YET;
+    /** The page's car screen is in its entrance: drawn and recorded every frame until it ends. */
+    private boolean entering(){Pages.Page pg=a.current();PitRenderer r=renderers.get(pg.screen);return pg.type==Pages.DASH&&r!=null&&r.entering();}
+    /** 처음 열 때 쓸기 (the car's drawIntro, 1.5 s) over the board's first frames; 0 until the first frame. */
+    private long introAt;private PitRenderer introR;private static final long INTRO_MS=1500;
+    /** 폰 화면 전환 효과 turned off: what runs stops (PitRenderer.screenFx: the phone's own setting in this process). */
+    /** The car's 800 x 480 sweep over the whole phone, the badge kept round: landscape filled at one scale; portrait (that
+     *  scale would cut the badge) the cover and the wipe, plain rects, stretched, the badge's band at the width's scale. */
+    private void intro(Canvas c,int w,int h,float t){
+        if(introR==null)introR=new PitRenderer();
+        if(h<=w){float k=Math.max(w/800f,h/480f);c.save();c.translate((w-800*k)/2,(h-480*k)/2);c.scale(k,k);introR.drawIntro(c,t);c.restore();return;}
+        float k=w/800f,top=(h-480*k)/2,bot=top+480*k;
+        c.save();c.clipRect(0,top,w,bot);c.translate(0,top);c.scale(k,k);introR.drawIntro(c,t);c.restore();
+        c.save();if(android.os.Build.VERSION.SDK_INT>=26)c.clipOutRect(0,top,w,bot);else c.clipRect(0,top,w,bot,android.graphics.Region.Op.DIFFERENCE);
+        c.scale(k,h/480f);introR.drawIntro(c,t);c.restore();
+    }
+    void fxOff(){for(PitRenderer r:renderers.values())r.cancelEntry();introR=null;introAt=1;invalidate();}
     void pageChanged(){Pages.Page pg=a.current();dotsAt=SystemClock.uptimeMillis();peekShown=null;recDirty=true;
-        for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen)e.getValue().trim();
+        for(Map.Entry<Integer,PitRenderer> e:renderers.entrySet())if(pg.type!=Pages.DASH||e.getKey()!=pg.screen){e.getValue().trim();e.getValue().cancelEntry();}   // a screen left mid-entrance: not resumed in its ☷ preview
         for(PitRenderer r:spareR)r.trim();spareKey=0;
+        // 폰 화면 전환 효과 (owner 12-18): the car's entrance (PitRenderer.enter: PageCeremony, 드래그 · 카세트 · 레트로's own) once on
+        // arriving at another screen; a turn or a setting calls this again with the same screen: nothing new, a running one goes on
+        int in=Pages.arrives(shownScreen,pg);shownScreen=Pages.carScreen(pg);
+        if(in>=0){if(!shooting&&!listOpen)renderer(in).enter(in);else renderer(in).cancelEntry();}
         if(pg.type!=Pages.DASH){if(cutBmp!=null)cutBmp.recycle();cutBmp=null;}
         if(pg.type!=Pages.DASH||pg.screen!=ClusterPicker.NEON_DRIVE)neon=null;   // its baked scenery goes with it
         // posted, not run: a turn calls this from onSizeChanged inside the root FrameLayout's layoutChildren, and adding or
@@ -221,7 +243,12 @@ final class Board extends View {
         CarEngine.CarState st=state(now);
         a.cfg.mode(st!=null?st.samples[Telemetry.DRIVE_MODE]:null);
         fade.look(w,h,false,now,new com.veloster.vehicle.Crossfade.Old(){public void draw(Canvas o){paint(o,w,h);}});
-        long t0=frameLog?System.nanoTime():0;paint(c,w,h);if(frameLog){long d=System.nanoTime()-t0;drawNs+=d;drawMax=Math.max(drawMax,d);}fade.draw(c,now);removeCallbacks(nextFrame);removeCallbacks(draw);
+        if(listOpen&&entering())renderer(a.current().screen).cancelEntry();   // ☷ over the page: no entrance under it (the car's picker too)
+        boolean oneOff=entering()||introAt==0;   // the entrance's and the first frames are not the page's cost (12-18, as the car's drawCost)
+        long t0=frameLog?System.nanoTime():0;paint(c,w,h);if(frameLog&&!oneOff){long d=System.nanoTime()-t0;drawNs+=d;measured++;drawMax=Math.max(drawMax,d);}
+        if(introAt==0)introAt=now;
+        if(now-introAt<INTRO_MS&&PitRenderer.screenFx)intro(c,w,h,(now-introAt)/(float)INTRO_MS);else introR=null;
+        fade.draw(c,now);removeCallbacks(nextFrame);removeCallbacks(draw);
         if(carWanted()!=carOn||carOn&&carTop!=carBar()){removeCallbacks(syncCar);post(syncCar);}   // the page list opened or closed, the bar moved   // one chain: an extra invalidate() (page change) started a second chain (40-60 fps)
         if(busy(now)){asleep=false;postOnAnimation(nextFrame);}   // every 2nd vsync: a 33 ms delay past a vsync became 50 ms (20 fps)
         else{asleep=true;postDelayed(draw,1000);}   // nothing moves: a frame a second (clock, Hz, stale), a car line wakes it (wake)
@@ -234,16 +261,16 @@ final class Board extends View {
     private boolean busy(long now){
         a.gearsSync();   // the car's 01A5 pace follows this page
         int l=a.lines;boolean line=l!=drawnLines;drawnLines=l;
-        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)||com.veloster.vehicle.GearRpm.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)|(listOpen&&thumbWant!=null&&!touching?512:0)|(!listOpen&&replayBar.busy(now)?1024:0)
+        int why=(line?1:0)|(com.veloster.vehicle.Glide.anyMoving(now)?2:0)|(fade.running(now)?8:0)|(com.veloster.vehicle.AlbumColor.fading(now)||com.veloster.vehicle.GearRpm.fading(now)?4:0)|(a.shiftNow()?16:0)|(now-dotsAt<2600?32:0)|(alwaysDraw?128:0)|(entering()||now-introAt<INTRO_MS&&PitRenderer.screenFx?4096:0)|(listOpen&&thumbWant!=null&&!touching?512:0)|(!listOpen&&replayBar.busy(now)?1024:0)
             |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.NEON_DRIVE&&a.fresh()?256:0)
             |(a.current().type==Pages.DASH&&a.current().screen==ClusterPicker.MUSIC&&musicMoving()?2048:0);   // 네온 드라이브: the road and the scenery move on their own; 음악: only its crossfade and sliding title (owner 12-12: it drew every vsync while a track played)
         if(listOpen&&!editing)why&=~(1|2|16|256);   // ☷ covers the page: a car line no longer redraws page and list (12 a second), the list's own changes do
-        frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll+" draw avg "+(frames>0?drawNs/frames/1000/1000f:0)+" max "+drawMax/1000/1000f+" ms");frames=0;whyAll=0;frameAt=now;drawNs=0;drawMax=0;}
+        frames++;whyAll|=why;if(frameLog&&now-frameAt>=10000){android.util.Log.i("sdframes","frames "+frames+" why "+whyAll+" draw avg "+(measured>0?drawNs/measured/1000/1000f:0)+" max "+drawMax/1000/1000f+" ms");frames=0;measured=0;whyAll=0;frameAt=now;drawNs=0;drawMax=0;}
         return why!=0;
     }
     private boolean musicMoving(){PitRenderer r=renderers.get(ClusterPicker.MUSIC);return r!=null&&r.musicMoving();}
     /** --ez frame_log true (debug): frames drawn and why, each 10 s (logcat sdframes), for the before/after numbers. */
-    boolean frameLog;private int frames,whyAll;private long frameAt,drawNs,drawMax;   // draw: paint()'s time on the UI thread (recording included), the frames' mean and max
+    boolean frameLog;private int frames,measured,whyAll;private long frameAt,drawNs,drawMax;   // draw: paint()'s time on the UI thread (recording included), the frames' mean and max
     /** A car line came (MainActivity.handle, the reader thread): a sleeping board draws at the next vsync. */
     void wake(){if(asleep&&!listOpen){asleep=false;post(wakeNow);}}   // ☷ open: its own changes and the second's frame draw
     private final Runnable wakeNow=new Runnable(){public void run(){removeCallbacks(draw);invalidate();}};
@@ -431,7 +458,7 @@ final class Board extends View {
             // Recorded again only on a new line, or every 100 ms for what moves on its own (blinks, the clock): the car's screen
             // costs 28-37 ms a frame on a Mi A1 (its shared renderer); the frames between replay the last recording.
             int key=pg.screen*31+bw*7+bh;
-            if(nd||pg.screen==ClusterPicker.MUSIC&&musicMoving()||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 네온 드라이브: the road moves every frame
+            if(nd||pg.screen==ClusterPicker.MUSIC&&musicMoving()||entering()&&thumbK>=1||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 네온 드라이브: the road moves every frame
                 Canvas pc=pic.beginRecording(bw,bh);
                 com.veloster.vehicle.PitRenderer.tachoBare(own&&pg.screen==ClusterPicker.TACHO);   // RPM 세로: the dial without its four arc cells (they are cards below)
                 lookStart(h>w);
@@ -513,7 +540,7 @@ final class Board extends View {
         area.set(Math.round(pc[4]),Math.round(t),Math.round(pc[4]+pc[6]),Math.round(b));
         int n=Math.max(1,(int)Math.min(area.width()/200f,area.height()/107f)),ox=area.left+(area.width()-200*n)/2,oy=area.top;
         int key=((pg.screen*31+n)*31+area.width())*31+area.height()+area.left*7+area.top*13;
-        if(recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){
+        if(entering()||recDirty||key!=recKey||a.lines!=recLines||now-recAt>=100||now<recAt){   // 진입 연출: every frame
             Canvas pc2=pic.beginRecording(area.right,area.bottom);
             try{pc2.clipRect(area);pc2.translate(ox,oy);pc2.scale(n/4f,n/4f);pc2.translate(0,-Pages.HEADER);
                 com.veloster.vehicle.PitRenderer.pixelPhone(true,(ox-area.left+n-1)/n,(area.right-ox-200*n+n-1)/n,(area.bottom-oy-107*n+n-1)/n);

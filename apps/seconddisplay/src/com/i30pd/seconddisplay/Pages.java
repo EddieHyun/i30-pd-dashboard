@@ -75,6 +75,14 @@ public final class Pages {
     public static final float GAUGE_W=262,GAUGE_H=198,GRAPH_H=130;
     /** Cards share the 계기판 type: the page is the dashboard's 게이지 or 그래프 screen. */
     public static boolean cards(Page p){return p.type==DASH&&(p.screen==ClusterPicker.GAUGES||p.screen==ClusterPicker.GRAPHS);}
+    // 폰 화면 전환 효과 (owner 12-18): the car's entrance (PitRenderer.enter) on arriving at another car screen, as on the car
+    /** The car screen the renderer draws for page p, or -1 (the phone's own pages, 게이지 · 그래프's cards). */
+    public static int carScreen(Page p){return p.type==DASH&&!cards(p)?p.screen:-1;}
+    /** Not one shown yet: the app's start (the opening sweep, no entrance, as the car's start). */
+    public static final int NONE_YET=-2;
+    /** The screen whose entrance starts when p shows after shown, or -1: the same screen again (a turn, a setting, a
+     *  second call for one swipe), the start, or no car screen. */
+    public static int arrives(int shown,Page p){int s=carScreen(p);return shown==NONE_YET||s<0||s==shown?-1:s;}
     /** 게이지's grid for a w x h px area at density d: {columns, rows}, the one whose cards (shape kept) cover most of the
      *  area among those with a card GAUGE_DP wide (크게 150-340 dp, 촘촘히 113-170 dp: its smallest text stays 4.5 dp) and
      *  MAX_GAUGES at most; of two that cover the same, the one with fewer, larger cards. */

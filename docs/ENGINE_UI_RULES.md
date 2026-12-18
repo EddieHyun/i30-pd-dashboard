@@ -84,7 +84,7 @@
 - 왜: 메인 스레드 CPU는 순정 CarPlay·내비와 나눠 쓴다. 12-04 07:42 system_server GC 막힘 + 계기판 CPU 49 %에서 eglSwapBuffers ANR(실차 로그 2026-12-04).
 - 어기면: CarPlay·내비 렉, ANR.
 - 확인: `status draw avg X max Y ms over N frames` — N/5가 fps.
-- `drawCost`는 화면 자체 비용만: 새 화면 첫 프레임·진입 연출 프레임·정적 층 굽기(`PitRenderer.baked`)는 넣지 않는다(12-18, 넣으면 화면 바꾼 뒤 한동안 주기가 느려짐). 진입 연출(`PageCeremony`)·처음 열 때 쓸기(`drawIntro`)는 설정 → 화면 옵션 → 화면 전환 효과(`screen_fx`, 기본 켬)로 끈다.
+- `drawCost`는 화면 자체 비용만: 새 화면 첫 프레임·진입 연출 프레임·정적 층 굽기(`PitRenderer.baked`)는 넣지 않는다(12-18, 넣으면 화면 바꾼 뒤 한동안 주기가 느려짐). 진입 연출(`PageCeremony`)·처음 열 때 쓸기(`drawIntro`)는 설정 → 화면 옵션 → 화면 전환 효과(`screen_fx`, 기본 켬)로 끈다. 폰 앱도 같은 코드(`PitRenderer.enter`·`drawIntro`)를 쓰고 폰 설정 → 화면 · 밤 → 폰 화면 전환 효과(`phone_screen_fx`, 차 값과 따로)로 끈다. 폰은 진입 연출 동안만 차 화면을 매 프레임 다시 녹화하고(평소 새 값·100 ms), 연출·첫 프레임은 `sdframes` 평균에서 뺀다(12-18).
 
 **3-2. fps는 그리기 비용을 줄여서 올린다.** 레이스 26 ms → 15 fps, 클래식 28 ms → 14 fps(12-05 실측 중앙값). 그리기가 반이 되면 같은 규칙에서 fps가 두 배.
 

@@ -2985,6 +2985,7 @@ public final class UiText {
         EN.put("페이지 1개 이상 필요","At least one page is needed");
         EN.put("페이지 관리","Manage pages");
         EN.put("페이지 내보내기","Export page");
+        EN.put("페이지 넘길 때 · 앱 열 때 연출","Page turn · app open");
         EN.put("페이지 초기화","Reset pages");
         EN.put("페이지 편집","Edit pages");
         EN.put("페이지 형식 오류","Not a page file");
@@ -3011,6 +3012,7 @@ public final class UiText {
         EN.put("폰 오류 기록","Phone error records");
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");
+        EN.put("폰 화면 전환 효과","Phone screen transition");
         EN.put("폰에서 받은 새 버전","New version from the phone");
         EN.put("폴라 화이트","Polar White");
         EN.put("표시 항목","Signal");

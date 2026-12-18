@@ -229,8 +229,8 @@ public final class MainActivity extends Activity {
      *  the test path's screenshot where screencap gives nothing (the API 24 emulator). */
     private void viewshot(Intent in){
         final String n0=in.getStringExtra("viewshot");if(n0==null)return;final int after=in.getIntExtra("viewshot_s",0);   // --ei viewshot_s: that many seconds in (a demo drive under way)
-        final int every=in.getIntExtra("viewshot_every",0);   // --ei viewshot_every S: again each S seconds as name_1, name_2.. (before / after a tap)
-        board.postDelayed(new Runnable(){int k;public void run(){final String n=every>0?n0+"_"+(++k):n0;if(every>0)board.postDelayed(this,every*1000L);
+        final int every=in.getIntExtra("viewshot_every",0),ms=in.getIntExtra("viewshot_ms",0);   // --ei viewshot_every S: again each S seconds as name_1, name_2.. (before / after a tap); --ei viewshot_ms N: at N ms, then each N ms, 8 in all (an entrance, 12-18)
+        board.postDelayed(new Runnable(){int k;public void run(){final String n=every>0||ms>0?n0+"_"+(++k):n0;if(every>0)board.postDelayed(this,every*1000L);else if(ms>0&&k<8)board.postDelayed(this,ms);
             View root=getWindow().getDecorView();root.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(root.getHeight(),View.MeasureSpec.EXACTLY));root.layout(0,0,root.getWidth(),root.getHeight());   // rows just replaced (설정 → 업데이트 while sending) are laid out before drawing
             android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(root.getWidth(),root.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
             android.graphics.Canvas c=new android.graphics.Canvas(b);root.draw(c);
@@ -239,7 +239,7 @@ public final class MainActivity extends Activity {
             File d=new File(getExternalFilesDir(null),"shots");d.mkdirs();java.io.FileOutputStream o=null;
             try{o=new java.io.FileOutputStream(new File(d,n+".png"));b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,o);}catch(IOException e){Log.w(TAG,"viewshot",e);}
             finally{if(o!=null)try{o.close();}catch(IOException e){}b.recycle();}
-            Log.i(TAG,"viewshot done");}},after>0?after*1000L:2500);
+            Log.i(TAG,"viewshot done");}},ms>0?ms:after>0?after*1000L:2500);
     }
     /** --es open theme | cartheme (테마 고르기, --es themepick ID) | edits | settings | settings:N (that group) | menu | pages | level | list (the page grid; list:PX scrolled PX down; listedit, listedit:PX: its 편집) | demo (--ez paused, --ei seek S: 재생 바 held at S s) | dyno (휠 다이노) | dynoscan (its 기록에서 찾기) | sound | tile | maint:oil (the test path's way into the edit screens). */
     private void open(final Intent in){
@@ -403,6 +403,7 @@ public final class MainActivity extends Activity {
         keepOn();
         board.hud(prefs.getBoolean("hud",false),"y".equals(prefs.getString("hud_flip","x")));
         if(board.barHide!=prefs.getBoolean("bar_hide",false)){board.barHide=!board.barHide;board.invalidate();}
+        {boolean fx=prefs.getBoolean("phone_screen_fx",true);if(com.veloster.vehicle.PitRenderer.screenFx&&!fx)board.fxOff();com.veloster.vehicle.PitRenderer.screenFx=fx;}   // 폰 화면 전환 효과 (owner 12-18): this phone's own, not the car's screen_fx (차 화면 → 기타)
         night(night());
     }
     /** HUD 모드 off (a hold on the flipped board, Board.onLongPress): the phone as always again. */
@@ -1069,6 +1070,8 @@ public final class MainActivity extends Activity {
                 chips(it,ac,"화면 방향",new String[]{"자동","가로","세로"},"orient",new String[]{"auto","land","port"});
                 put(it,ac,"화면 켜 두기: "+onOff(prefs.getBoolean("keep_on",true)),toggle("keep_on",true));
                 put(it,ac,"상단바 숨기기: "+onOff(prefs.getBoolean("bar_hide",false)),toggle("bar_hide",false));   // owner 12-15: the top edge shows it for 3 s
+                put(it,ac,"폰 화면 전환 효과: "+onOff(prefs.getBoolean("phone_screen_fx",true)),toggle("phone_screen_fx",true));   // owner 12-18: the car's entrance and opening sweep on this phone
+                put(it,ac,"ⓘ "+com.veloster.vehicle.PhoneText.tr("페이지 넘길 때 · 앱 열 때 연출"),null);
                 {int q=aa(),u=com.veloster.car3d.PhoneCar.samplesInUse();   // 내 차 3D (owner 2026-12-10): the phone has the power the head unit lacks
                     String[] nm=new String[AA.length];int at=0;for(int k=0;k<nm.length;k++){nm[k]=aaName(AA[k]);if(AA[k]==q)at=k;}
                     put(it,ac,new SettingsScreen.Chips("안티 엘리어싱",nm,at,false,new Pick(){public void picked(int v){prefs.edit().putInt("aa",AA[v]).apply();board.carReset();settingsChanged();}}));
