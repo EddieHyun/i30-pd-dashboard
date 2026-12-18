@@ -61,6 +61,8 @@ public final class ClusterRenderer {
     /** True when layout (ClusterPicker index from 클래식) already shows the now-playing track. */
     public boolean showsMusic(int layout){return layout>=3&&layout-3<extra.length&&extra[layout-3]!=null&&extra[layout-3].showsMusic();}
     public boolean ownsMediaToggle(int layout){return layout>=3&&layout-3<extra.length&&extra[layout-3]!=null&&extra[layout-3].ownsMediaToggle();}
+    /** 화면 설명: layout's taps (클래식: its halves). */
+    public void taps(int layout,Taps t){if(layout==0)t.halves(400);else if(layout>=3&&layout-3<extra.length&&extra[layout-3]!=null)extra[layout-3].taps(t);}
     /** Body tap on layout (ClusterPicker index); true when the layout used it. */
     public boolean tap(int layout,float x,float y){if(layout==0)return classicStep(x<400?-1:1);return layout>=3&&layout-3<extra.length&&extra[layout-3]!=null&&extra[layout-3].tap(x,y);}
     /** 모습 (owner 12-13): layout's look one on (ClusterKit.lookStep); 클래식 (layout 0) is drawn here (classicStep). */

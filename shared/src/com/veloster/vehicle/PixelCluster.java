@@ -355,6 +355,8 @@ final class PixelCluster extends ClusterKit {
         c.restore();
     }
     /** Previous / play-pause / next drive the media (VehicleDash reads CassetteCluster's key command). */
+    @Override void taps(Taps t){if(!musicPanel())return;String[] k={"previous (sound: no test)","play / pause (sound: no test)","next (sound: no test)"};
+        for(int i=0;i<3;i++)t.add("8bit.key"+i,k[i],"",keyX(i)-3,keyT()-6,keyX(i)+keyW()+3,keyB()+6,Taps.TAP);}
     @Override boolean tap(float x,float y){
         if(!musicPanel()||y<keyT()-6||y>keyB()+6)return false;
         for(int i=0;i<3;i++){float bx=keyX(i);if(x>=bx-3&&x<=bx+keyW()+3){

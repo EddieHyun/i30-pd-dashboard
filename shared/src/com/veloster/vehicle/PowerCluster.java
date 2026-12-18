@@ -52,6 +52,11 @@ final class PowerCluster extends ClusterKit {
         if(view==4){int b=dynoButton(x,y-52);if(b>=0){dynoPress(b);return true;}}   // the 휠 다이노 buttons before the halves' tab stepping
         int i=PowerCurve.tabAt(view,x,y);if(i<0||i==view)return false;view=i;return true;}
     static boolean onBody(float y){return PowerCurve.onBody(y);}
+    @Override void taps(Taps t){
+        if(view==4)t.probe("power.dyno",new Taps.Hit(){public int at(float x,float y){return dynoButton(x,y-52);}},new String[]{"previous run","next run","pin run"},"",Taps.TAP);
+        String[] n=new String[TABS.length];for(int i=0;i<n.length;i++)n[i]=tr(TABS[i]);
+        t.probe("power.tab",new Taps.Hit(){public int at(float x,float y){float ty=y-PowerCurve.HEADER;return ty>=PowerCurve.STRIP_Y&&ty<=PowerCurve.STRIP_B?PowerCurve.tabAt(view,x,y):-1;}},n,"",Taps.TAP);
+        t.halves(400);}
 
     // ---- units ----
     private String tqText(float nm){return Float.isNaN(nm)?"—":Telemetry.format(Telemetry.torqueFormat(),Telemetry.displayValue(Telemetry.TORQUE,nm));}

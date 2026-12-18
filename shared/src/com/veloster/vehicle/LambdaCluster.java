@@ -65,6 +65,9 @@ final class LambdaCluster extends ClusterKit {
             case 2:return x>=BL&&x<=BR&&y>=BB+24&&y<=BB+80;
             default:return x>=LCX-32&&x<=LCX+32&&y>=COL_Y0-24&&y<=COL_Y1+24;}
     }
+    @Override void taps(Taps t){
+        t.probe("lambda.switch",new Taps.Hit(){public int at(float x,float y){return control(x,y)?0:-1;}},new String[]{"downshift targets always"},downAlways?"on":"off",Taps.TAP);
+        t.halves(400);}
     private long switchUntil;   // the switch's banner
     private long bannerUntil;
     @Override boolean lookStep(int dir){if(lookArmed(this,now))style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}   // driving: a first tap only names the look (M2)

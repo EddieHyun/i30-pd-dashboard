@@ -211,9 +211,13 @@ final class CassetteCluster extends ClusterKit {
         c.restore();
     }
     /** A key press drives the media (VehicleDash reads keyCmd) and makes the only click. */
+    /** The five keys: K_X0 + i * K_STEP, K_W wide, K_T to K_B (◀◀ ▶ ▶▶ ■ ❚❚). */
+    private static final float K_X0=44,K_STEP=93,K_W=78,K_T=372,K_B=444;
+    @Override void taps(Taps t){String[] k={"rewind","play","fast forward","stop","pause"};
+        for(int i=0;i<5;i++)t.add("cassette.key"+i,k[i]+" (sound: no test)","",K_X0+i*K_STEP,K_T,K_X0+i*K_STEP+K_W,K_B,Taps.TAP);}
     @Override boolean tap(float x,float y){
-        if(y<372||y>444)return false;
-        for(int i=0;i<5;i++){float kx=44+i*93;if(x>=kx&&x<=kx+78){
+        if(y<K_T||y>K_B)return false;
+        for(int i=0;i<5;i++){float kx=K_X0+i*K_STEP;if(x>=kx&&x<=kx+K_W){
             tapKey=i;tapUntil=now+180;
             cue=(i==0||i==2)?ShiftBeep.TAP:ShiftBeep.LATCH;   // ◀◀/▶▶ spring back, ▶/■/❚❚ latch
             keyCmd=i==0?-1:i==2?1:i==1?2:5;   // VehicleDash routes the three transport keys through requestMedia(0)

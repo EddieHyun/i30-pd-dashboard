@@ -45,7 +45,7 @@ final class NeonCluster extends ClusterKit {
         this.skyTop=skyTop;this.skyBot=skyBot;this.skyK=skyK;this.towA=towA;this.towB=towB;this.floor=floor;this.gridH=gridH;this.gridV=gridV;this.hor=hor;
         this.a1=a1;this.a2=a2;this.over=over;this.mut=mut;this.dim=dim;this.lbl=lbl;this.tileBg=tileBg;
     }
-    @Override boolean tap(float x,float y){return lookStep(x<400?-1:1);}
+    @Override boolean tap(float x,float y){return lookStep(x<400?-1:1);} @Override void taps(Taps t){t.halves(400);}
     @Override boolean lookStep(int dir){if(lookArmed(this,now))style=stepped(validStyle(style),dir,COUNT);bannerUntil=now+1800;return true;}   // driving: a first tap only names the look (M2)
 
     private static Typeface num(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}

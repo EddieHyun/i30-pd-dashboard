@@ -10,6 +10,8 @@ public final class Taps {
     public static final class El {
         public final String id,label,state;public final float l,t,r,b;public final int acts;
         El(String id,String label,String state,float l,float t,float r,float b,int acts){this.id=id;this.label=label==null?"":label;this.state=state==null?"":state;this.l=l;this.t=t;this.r=r;this.b=b;this.acts=acts;}
+        /** A view's own click (a dialog's row or button, TapsNodes.views): run instead of a touch; hold: its long click. */
+        public Runnable act,holdAct;
         public float cx(){return (l+r)/2;}
         public float cy(){return (t+b)/2;}
     }
@@ -35,6 +37,24 @@ public final class Taps {
             if(Telemetry.UNITS[i].length()>0)b.append(' ').append(Telemetry.UNITS[i]);}
         return b.toString();
     }
+    /** A touch code's own hit test: what is under x, y (-1: nothing). */
+    public interface Hit{int at(float x,float y);}
+    /** The places hit answers in (l,t)-(r,b), probed every step: for each answer >= 0 the box around where it gave it (in its
+     *  order). Only on request (a few 10 000 calls): the touch code's own test, no second table of places. A part that is not a
+     *  rectangle (a ring) gets its bounding box; its centre may be outside it. */
+    public static java.util.TreeMap<Integer,float[]> boxes(Hit h,float l,float t,float r,float b,float step){
+        java.util.TreeMap<Integer,float[]> m=new java.util.TreeMap<Integer,float[]>();
+        for(float y=t+step/2;y<b;y+=step)for(float x=l+step/2;x<r;x+=step){int k=h.at(x,y);if(k<0)continue;float[] o=m.get(k);
+            if(o==null)m.put(k,new float[]{x-step/2,y-step/2,x+step/2,y+step/2});else{o[0]=Math.min(o[0],x-step/2);o[1]=Math.min(o[1],y-step/2);o[2]=Math.max(o[2],x+step/2);o[3]=Math.max(o[3],y+step/2);}}
+        return m;
+    }
+    /** Each place hit answers in (the 800 x 480 body under the header) as "prefix.answer", named by name (null: the answer). */
+    public void probe(String prefix,Hit h,String[] name,String state,int acts){
+        for(java.util.Map.Entry<Integer,float[]> e:boxes(h,0,52,800,480,4).entrySet()){int k=e.getKey();float[] o=e.getValue();
+            add(prefix+"."+k,name!=null&&k<name.length?name[k]:String.valueOf(k),state,o[0],o[1],o[2],o[3],acts);}
+    }
+    /** The two halves of a screen with looks: a tap on the left one shows the look before, the right one the next. */
+    public void halves(float split){add("look.prev","previous look","",0,52,split,480,TAP);add("look.next","next look","",split,52,800,480,TAP);}
     private static String n(float v){return String.valueOf(Math.round(v));}
     public static String acts(int a){return (((a&TAP)!=0?"tap ":"")+((a&HOLD)!=0?"hold ":"")+((a&SWIPE)!=0?"swipe ":"")).trim();}
     /** The dump: head, values, then an element a line: id "text" [l,t r,b] state acts. */

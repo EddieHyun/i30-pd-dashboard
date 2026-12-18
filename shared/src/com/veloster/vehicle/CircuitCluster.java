@@ -212,16 +212,28 @@ final class CircuitCluster extends ClusterKit {
             bold(bc,"S"+(k+1),gx+ux*20,gy+uy*20+4,11,ACC,Paint.Align.CENTER);}
         bmpFor=run.gen;bmpTheme=Theme.current();bmpRev=lap.reverse();
     }
+    /** What a tap at x, y takes: NAME, a row of the open list (ROW0 + r, r 0 = the nearest), OUTSIDE (the list open: closes
+     *  it), RESET (the corner: twice in 3 s), or -1. */
+    private int place(float x,float y){
+        if(x>=ML&&x<=MR&&y>=MT&&y<MT+48)return NAME;
+        if(listing){int r=(int)((y-LIST_T)/ROW);return x<ML||x>MR||y<LIST_T||r>order().length?OUTSIDE:ROW0+r;}
+        return x<R-104||y<448?-1:RESET;
+    }
+    private static final int NAME=0,OUTSIDE=1,RESET=2,ROW0=10;
+    @Override void taps(Taps t){
+        for(java.util.Map.Entry<Integer,float[]> e:Taps.boxes(new Taps.Hit(){public int at(float x,float y){int p=place(x,y);return p==OUTSIDE?-1:p;}},0,52,800,480,4).entrySet()){int k=e.getKey();
+            add(t,k==NAME?"circuit.list":k==RESET?"circuit.reset":"circuit.row."+(k-ROW0),k==NAME?"circuit list":k==RESET?"reset (twice in 3 s)":k==ROW0?"nearest":"circuit "+(k-ROW0),k==NAME&&listing?"open":"",e.getValue());}}
     @Override boolean tap(float x,float y){
-        if(x>=ML&&x<=MR&&y>=MT&&y<MT+48){listing=!listing;return true;}   // the name: open / close the list
+        int p=place(x,y);
+        if(p==NAME){listing=!listing;return true;}   // the name: open / close the list
         if(listing){
             listing=false;
-            int r=(int)((y-LIST_T)/ROW);int[] o=order();
-            if(x<ML||x>MR||y<LIST_T||r>o.length)return true;   // outside the rows: just close
+            if(p<ROW0)return true;   // outside the rows: just close
+            int r=p-ROW0;int[] o=order();
             run.choose(r==0?-1:o[r-1],false);
             return true;
         }
-        if(x<R-104||y<448)return false;
+        if(p!=RESET)return false;
         if(now-resetAsk<3000&&resetAsk>0){resetAsk=0;run.choose(run.chosen,true);}   // and the last fix again
         else resetAsk=now;
         return true;

@@ -68,6 +68,12 @@ adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TES
 
 id 규칙: 차 — `tab.<화면 번호>`·`head.list`·`head.gear`·`head.home`·`head.clock`·`head.chip`, 목록 `list.<화면 번호>`, 설정 분류 `cat.<키>`(screens options float theme paint lang font rpm sound fx navi diag done), 줄은 `rows`와 같은 키(`MODE_FX`·`FX_VOL`…, 없으면 `#자리`)와 그 안의 `.minus`·`.plus`·`.default`·`.seg<k>`, 화면 줄 `screens.<번호>.use/.up/.down`, 플로팅 `float.…`, 본문 `body`(left = 다음 화면). 폰 — `bar.list`·`bar.gear`, ☷ 목록 `page.<i>`·`page.add`·`other.<i>`·`page.done`, 본문 `body`(left = 다음 페이지, hold = 메뉴), 설정 화면 `set.<n>`(화면 글자로 찾는 게 편함). 스크롤로 가려진 설정 줄은 `press`가 먼저 내려 준다(차).
 
+위에 뜬 것·화면 안쪽 칸 (12-19 추가, 차·폰 같은 목록):
+- 창(앱 대화상자·폰 톱니 메뉴): `dlg.<i>`(줄 순서, 글자로도 됨)·`dlg.close`(뒤로). 첫 줄에 `a window over it (dlg.N)`(폰 `a sheet over it`). 누르면 그 줄의 클릭을 그대로 부른다.
+- 차 설정 위 시트: 모양 `sheet.shape.<i>`, 색감 `sheet.look.<i>`, 막대 `sheet.bar.<i>`·`sheet.lyric.<i>`, 칸 고르기 `sheet.auto`·`sheet.group.<g>`·`sheet.value.<i>`·`sheet.graph.<g>`·`sheet.cancel`·`sheet.done`, 닫기 `sheet.close`.
+- 화면 안쪽 칸: 모습 반쪽 `look.prev`·`look.next`, 칸 길게 `tile.<i>`(hold), 화면별 `overview.<i>`·`gauge.<i>`·`graph.<i>`·`f1.…`·`race.…`·`taxi.<0|1>`·`eco.…`·`apex.tab.<i>`·`apex.view.<i>`·`boost.switch`·`lambda.switch`·`power.…`·`maint.…`·`circuit.…`·`drag.…`·`music.…`·`cassette.key<i>`·`8bit.key<i>`. 폰 계기판 페이지도 폰이 받는 칸(taxi·eco·lambda·boost·power·music)과 `look.prev/next`. 상자는 터치 판정 함수를 격자로 찔러 얻는다(`Taps.probe`, `ui` 때만).
+- 소리 나는 칸은 글자에 `(sound: no test)`가 붙는다. 누르지 않는다.
+
 ```sh
 adb shell am broadcast -a com.veloster.dashboard.TEST --es c ui; adb logcat -d -s I30TEST | grep ' UI '
 adb shell am broadcast -a com.veloster.dashboard.TEST --es c "'press head.gear'"
@@ -78,13 +84,13 @@ adb shell am broadcast -a com.veloster.dashboard.TEST --es c "'press body left'"
 - 좌표는 그리는 쪽과 터치 판정이 같이 쓰는 함수(`SettingsLayout`·`HeaderTabs`·`ClusterPicker`, 폰 `PhoneBar` 상자·`PageGrid.hits`)에서 온다. 따로 적은 좌표표 없음(`Taps`, 시험 `TapsTest`).
 - 설정 줄 글자·값은 `ui`/`press` 때 한 프레임만 기록(`PitRenderer.rows`). 평소 프레임엔 아무것도 모으지 않는다.
 - **표준 접근성**: 같은 목록을 가상 노드(`TapsNodes`, Android 4.1+)로도 내보내 `uiautomator dump`·Mobile MCP 요소 목록에 버튼으로 보이고, 클릭·길게·스크롤이 `press`와 같다. 노드 글자 = 화면 글자, 설명 = id(상태). 접근성 서비스가 읽을 때만 만든다. 설정 줄 글자는 첫 dump 뒤 한 프레임 늦게 들어오니 설정 화면은 dump를 두 번.
-- 주행 중(차속 > 0) `press`·`touch`는 거절, `ui`는 읽기만이라 됨. 팝업 창(안드로이드 대화상자)은 표준 위젯이라 `uiautomator dump`로 본다(첫 줄에 `a window over it`).
-- 안 되는 것: 차 설정 위에 뜬 시트(플로팅 칸 고르기 등)와 각 화면 안쪽 칸(모습 바꾸기·칸 길게)은 목록에 없음 → `touch X Y`. 설정 줄 값만 바꿀 땐 `tap 키 값`(위)이 더 짧다.
+- 주행 중(차속 > 0) `press`·`touch`는 거절, `ui`는 읽기만이라 됨. 설정 줄 값만 바꿀 땐 `tap 키 값`(위)이 더 짧다.
+- 표준 접근성 클릭 확인(K88, 12-19): UiAutomation으로 노드를 찾아 `ACTION_CLICK`(작은 dex를 `/data/local/tmp`에 올려 `app_process`로 실행) `apex.tab.2` → `performAction ACTION_CLICK -> true`, 앱 기록 `A11Y press apex.tab.2 tap: now … look 2`. 창(`dlg.<i>`)·시트도 같은 노드 목록.
 - 시간 비교 (K88, Android 8.1, 12-19, 같은 순서: 목록 → 클래식 → 넘기기 → 설정 → 화면 옵션 → 화면 전환 효과 → 완료): 캡처+좌표 탭 29.9초(호출 6번, 1280×800 캡처 5장), `ui`/`press` 처음 33.5초(호출 4번, 글만, 가려진 줄도 `press`가 내려 줌), id를 알면 한 호출에 7개 15.3초. 매번 `: now …` 줄로 결과가 와서 확인용 캡처가 필요 없다. 표준 접근성 `uiautomator dump` 1.9초(K88) · 2.4초(4.2 에뮬) · 9초(7.0 ARM 에뮬).
 
 ## 못 하는 것
 
-- 차 설정 중 화면 목록(0, `screen`으로)·플로팅(2)·글꼴(6)은 자기 배치라 `rows`·`tap`이 없다. 줄을 누른 뒤 뜨는 확인 창(대화 상자)은 누르지 못한다.
+- 차 설정 중 화면 목록(0, `screen`으로)·플로팅(2)·글꼴(6)은 자기 배치라 `rows`·`tap`이 없다. 줄을 누른 뒤 뜨는 확인 창은 `dlg.<i>`로 누른다.
 - 소리 줄(알림음·엔진 사운드, 소리 고르기 칸)은 누르면 손으로 누른 것처럼 소리가 난다. 시험에서는 소리 나는 쪽으로 누르지 않는다(owner 12-18).
 - 끊김 흉내는 연결·데이터만 끊는다. 블루투스 자체를 끄거나 차 전원이 꺼지는 경우와는 다르다(그건 폰 `--es sim off`).
 

@@ -67,6 +67,16 @@ final class MaintenanceCluster extends ClusterKit {
         int i=MaintLayout.hit(pg.grid.cards,x,y);if(i>=0)return open(pg.cards.get(i));
         i=MaintLayout.hit(pg.grid.chips,x,y);return i>=0&&open(pg.chips.get(i));
     }
+    @Override void taps(Taps t){
+        String[] n=new String[TABS.length];for(int i=0;i<n.length;i++)n[i]=tr(TABS[i]);
+        t.probe("maint.tab",new Taps.Hit(){public int at(float x,float y){return MaintLayout.pill(x,y);}},n,"",Taps.TAP);
+        if(detail){t.add("maint.back","back","",0,52,800,480,Taps.TAP);return;}
+        t.add("maint.mode","mode","",chipL,MaintLayout.PILL_T,800,MaintLayout.PILL_T+MaintLayout.PILL_H,Taps.TAP);
+        final Page pg=pages[tab];
+        if(pg.hero!=null){t.probe("maint.hero",new Taps.Hit(){public int at(float x,float y){return MaintLayout.hero(x,y)?(pg.button!=null&&MaintLayout.button(x,y)?1:0):-1;}},new String[]{pg.hero.name,pg.button==null?"":pg.button},"",Taps.TAP);}
+        if(pg.grid==null)return;
+        for(int i=0;i<pg.cards.size()&&i<pg.grid.cards.length;i++){float[] b=pg.grid.cards[i];t.add("maint.card."+i,pg.cards.get(i).name,pg.cards.get(i).value,b[0],b[1],b[2],b[3],Taps.TAP);}
+        if(pg.grid.chips!=null)for(int i=0;i<pg.chips.size()&&i<pg.grid.chips.length;i++){float[] b=pg.grid.chips[i];t.add("maint.chip."+i,pg.chips.get(i).name,pg.chips.get(i).value,b[0],b[1],b[2],b[3],Taps.TAP);}}
     private static boolean open(Row r){if(r.id!=null){pendingEdit=r.id;return true;}if(r.action==ACT_CLUTCH){detail=true;return true;}if(r.action!=0){pendingAction=r.action;return true;}return false;}
 
     @Override protected void draw(Canvas c){

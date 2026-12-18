@@ -273,9 +273,12 @@ public final class MainActivity extends Activity {
             for(int i=0;i<views.size();i++){View v=views.get(i);v.getLocationInWindow(at);String s=uiText(v).trim(),nm=uiName(v);
                 t.add("set."+i,nm!=null&&!s.startsWith(nm)?nm+": "+s:s,v.isSelected()?"selected":"",at[0],at[1],at[0]+v.getWidth(),at[1]+v.getHeight(),com.veloster.vehicle.Taps.TAP|(v.isLongClickable()?com.veloster.vehicle.Taps.HOLD:0));}}
         else t=board.taps();
+        final android.app.Dialog d=Sheet.last;
+        if(d!=null&&d.isShowing()){com.veloster.vehicle.TapsNodes.views(t,d.getWindow().getDecorView(),0,null,1,1);   // a sheet over it (⚙'s menu, a list): dlg.N, each its own click
+            t.add("dlg.close","back","",0,0,0,0,com.veloster.vehicle.Taps.TAP).act=new Runnable(){public void run(){d.cancel();}};}
         int o=portrait?1:0;List<Pages.Page> l=pages.of(portrait);Pages.Page pg=pageAt[o]<l.size()?l.get(pageAt[o]):null;
         t.head="page "+pageAt[o]+"/"+l.size()+(pg==null?"":(pg.type==Pages.DASH?" screen ":" phone ")+pg.screen)+(portrait?", port":", land")+(screen!=null&&screen.open()?", settings":"")+(board.listOpen?", list open":"")
-            +(link!=null?", linked":", no car")+(test?" (test)":"")+(driving()?", driving "+liveKmh+" km/h":"")+(hasWindowFocus()?"":", a window over it (dialog: uiautomator dump)");
+            +(link!=null?", linked":", no car")+(test?" (test)":"")+(driving()?", driving "+liveKmh+" km/h":"")+(d!=null&&d.isShowing()?", a sheet over it (dlg.N)":hasWindowFocus()?"":", a window over it (uiautomator dump)");
         return t;
     }
     private static void uiViews(View v,List<View> out){
@@ -315,6 +318,9 @@ public final class MainActivity extends Activity {
         if(e==null){Log.i(T,"TEST press "+w[1]+": no such element (ui lists them)");return true;}
         final String what="TEST "+(w[0].equals("touch")?"touch "+w[1]+" "+w[2]:"press "+e.id+" \""+e.label+"\"")+" "+how;
         final Runnable after=new Runnable(){public void run(){Log.i(T,what+": now "+uiTaps(new java.util.ArrayList<View>()).head);}};
+        Runnable own="hold".equals(how)?e.holdAct:"tap".equals(how)?e.act:null;   // a sheet's row or button: its own click
+        if(own==null&&e.act!=null){Log.i(T,what+": tap"+(e.holdAct!=null?" | hold":""));return true;}
+        if(own!=null){own.run();board.postDelayed(after,300);return true;}
         if(e.id.startsWith("set.")){View v=views.get(Integer.parseInt(e.id.substring(4)));if(how.equals("hold"))v.performLongClick();else v.performClick();board.postDelayed(after,300);return true;}
         if(com.veloster.vehicle.Taps.gesture(e,how,0,1)==null){Log.i(T,what+": tap | hold | left | right | up | down");return true;}
         board.touch(e,how,after);return true;

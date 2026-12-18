@@ -1921,10 +1921,14 @@ public final class VehicleDash extends View implements Runnable {
     private static String uiValues(){CarEngine.CarState st=CarEngine.state;String v=Taps.values(st==null?null:st.samples);return v.length()==0?"":" | values "+v;}
     /** Every element on show now (main thread). The settings rows' names and values only with rows (a frame drawn with renderer.rows on). */
     Taps taps(java.util.List<PitRenderer.Row> rows){
+        Taps t=page(rows);if(getWidth()>0)TapsNodes.windows(t,this,getWidth()/800f,getHeight()/480f);   // a dialog over it (the tile list, 기록실): dlg.N
+        return t;
+    }
+    private Taps page(java.util.List<PitRenderer.Row> rows){
         Taps t=new Taps();int A=Taps.TAP;
         boolean set=picker&&editing,list=picker&&!editing;
-        t.head="screen "+screen+" "+UiText.t(ClusterPicker.NAMES[screen])+" look "+PitRenderer.look(screen)+(list?", list open":"")+(set?", settings "+PANE_KEYS[settingsCat]+(floatEdit>=0?" (sheet "+floatEdit+": tap X Y)":""):"")
-            +(activity!=null&&!activity.hasWindowFocus()?", a window over it (dialog: uiautomator dump)":"")+(resumed?"":", behind")+(blocked?", blocked (driving)":"")+", float "+(FloatPanel.shape!=FloatPanel.OFF?"on":"off");
+        t.head="screen "+screen+" "+UiText.t(ClusterPicker.NAMES[screen])+" look "+PitRenderer.look(screen)+(list?", list open":"")+(set?", settings "+PANE_KEYS[settingsCat]+(floatEdit>=0?" (sheet)":""):"")
+            +(activity!=null&&!activity.hasWindowFocus()?", a window over it (dlg.N)":"")+(resumed?"":", behind")+(blocked?", blocked (driving)":"")+", float "+(FloatPanel.shape!=FloatPanel.OFF?"on":"off");
         CarEngine.CarState cs=CarEngine.state;t.values=Taps.values(cs==null?null:cs.samples);
         // the header (HeaderTabs): the tabs shown, the chip at the strip's end, the clock, ☷ ⚙ ⌂
         for(int i=0;i<header.count();i++)if(header.shown(i)){int s=header.screenAt(i);float l=Math.max(header.x(i),header.visL()),r=Math.min(header.x(i)+header.width(i),header.visR());
@@ -1937,10 +1941,10 @@ public final class VehicleDash extends View implements Runnable {
         if(list){int[] g=ClusterPicker.grid(order,hidden);   // the list of every screen: a tile opens it
             for(int i=0;i<g.length;i++)if(g[i]>=0)t.add("list."+g[i],UiText.t(ClusterPicker.NAMES[g[i]]),g[i]==screen?"current":"",ClusterPicker.left(i),ClusterPicker.top(i),ClusterPicker.left(i)+ClusterPicker.TILE_W,ClusterPicker.top(i)+ClusterPicker.TILE_H,A);
             return t;}
-        if(!set){t.add("body",UiText.t(ClusterPicker.NAMES[screen]),"left = next screen, right = previous",0,52,800,480,A|Taps.HOLD|Taps.SWIPE);return t;}
+        if(!set){if(!blocked)cells(t);t.add("body",UiText.t(ClusterPicker.NAMES[screen]),"left = next screen, right = previous",0,52,800,480,A|Taps.HOLD|Taps.SWIPE);return t;}
         for(int i=0;i<SettingsLayout.CATS.length;i++)if(SettingsLayout.shown(i)){float c=SettingsLayout.catTop(i);
             t.add("cat."+PANE_KEYS[i],UiText.t(SettingsLayout.CATS[i]),i==settingsCat?"selected":"",SettingsLayout.CAT_L,c,SettingsLayout.CAT_L+SettingsLayout.CAT_W,c+SettingsLayout.CAT_H,A);}
-        if(floatEdit>=0)return t;   // a sheet over the pane: its own grid (tap X Y)
+        if(floatEdit>=0){sheet(t);return t;}   // a sheet over the pane: only it takes touches
         if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){int[] r=ClusterPicker.rows(order,hidden,fav);   // the 화면 list: a row's ▲ ▼ and 사용 / 미사용
             for(int p=0;p<r.length;p++){if(r[p]<0)continue;float y=SettingsLayout.TOP+p*SettingsLayout.SCREEN_ROW_H-settingsScroll,y2=y+SettingsLayout.SCREEN_ROW_H;String k="screens."+r[p],n=UiText.t(ClusterPicker.NAMES[r[p]]),u=(hidden&(1L<<r[p]))!=0?"unused":"used";if(y2<SettingsLayout.TOP||y>SettingsLayout.BOTTOM)u+=" (scrolled away: press scrolls)";
                 t.add(k+".use",n,u,SettingsLayout.useL(),y,SettingsLayout.upBtnL()-2,y2,A);t.add(k+".up",n+" ▲","",SettingsLayout.upBtnL(),y,SettingsLayout.upBtnL()+SettingsLayout.SBTN_W,y2,A);t.add(k+".down",n+" ▼","",SettingsLayout.downBtnL(),y,SettingsLayout.downBtnL()+SettingsLayout.SBTN_W,y2,A);}
@@ -1972,6 +1976,59 @@ public final class VehicleDash extends View implements Runnable {
                 t.add(k+".seg"+g,UiText.t(rw.seg[g]),g==rw.segSel?"selected":"",SettingsLayout.segL(rw.seg.length,g),sy,SettingsLayout.segL(rw.seg.length,g)+SettingsLayout.SEG_W,sy+SettingsLayout.SEG_H,A);}}
         return t;
     }
+    /** The 플로팅 sheet open (floatEdit): its tiles from the boxes it is drawn and hit-tested with (SettingsLayout.tile5 · tile4 ·
+     *  sheetTab · sheetValue · sheetGraph · lyricSizeBox), and the margin that closes it. */
+    private void sheet(Taps t){
+        int A=Taps.TAP;VehicleProfile prof=DATA.profile();float[] b;
+        if(floatEdit==SettingsLayout.FORM_SHEET){int cur=FloatPanel.shape==FloatPanel.OFF?FloatPanel.lastShape:FloatPanel.shape;
+            for(int i=0;i<FloatPanel.FORMS.length;i++){b=SettingsLayout.tile5(SettingsLayout.FORM_SLOTS[i]);t.add("sheet.shape."+i,UiText.t(FloatPanel.SHAPE_NAMES[FloatPanel.FORMS[i]]),FloatPanel.FORMS[i]==cur?"selected":"",b[0],b[1],b[2],b[3],A);}
+            t.add("sheet.close",UiText.t("닫기"),"",0,SettingsLayout.SH_T,SettingsLayout.F_SH_L-1,SettingsLayout.SH_B,A);return;}
+        if(floatEdit==SettingsLayout.SKIN_SHEET||floatEdit==SettingsLayout.SKIN_SHEET_DAY){int cur=floatEdit==SettingsLayout.SKIN_SHEET_DAY?FloatPanel.skinDay:FloatPanel.skinNight;
+            for(int i=0;i<FloatPanel.skinCount();i++){b=SettingsLayout.tile4(i);t.add("sheet.look."+i,UiText.t(FloatPanel.SKIN_NAMES[i]),i==cur?"selected":"",b[0],b[1],b[2],b[3],A);}
+            t.add("sheet.close",UiText.t("닫기"),"",0,SettingsLayout.SH_T,SettingsLayout.SH_L-1,SettingsLayout.SH_B,A);return;}
+        if(floatEdit==SettingsLayout.BAR_SHEET){
+            for(int i=0;i<FloatPanel.CHOICES.length;i++){b=SettingsLayout.tile5(BAR_SLOTS[i]);boolean ok=FloatPanel.available(FloatPanel.CHOICES[i],prof);
+                t.add("sheet.bar."+i,UiText.t(FloatPanel.CHOICE_NAMES[i]),(FloatPanel.CHOICES[i]==FloatPanel.lyricBar?"selected":"")+(ok?"":" dimmed"),b[0],b[1],b[2],b[3],A);}
+            for(int i=0;i<FloatSettings.SIZES.length;i++){b=SettingsLayout.lyricSizeBox(i);t.add("sheet.lyric."+i,UiText.t(FloatSettings.SIZES[i]),i==FloatPanel.lyricSize?"selected":"",b[0],b[1],b[2],b[3],A);}
+            t.add("sheet.close",UiText.t("닫기"),"",0,SettingsLayout.SH_T,SettingsLayout.F_SH_L-1,SettingsLayout.SH_B,A);return;}
+        int[] gs=FloatPanel.groups(prof);int tab=Math.max(0,Math.min(floatEditTab,gs.length-1));int[] ch=gs.length==0?new int[0]:FloatPanel.group(gs[tab],prof);
+        b=SettingsLayout.sheetTab(0);t.add("sheet.auto",UiText.t("자동"),floatEditSig<0?"selected":"",b[0],b[1],b[2],b[3],A);
+        for(int g=0;g<gs.length;g++){b=SettingsLayout.sheetTab(g+1);t.add("sheet.group."+g,UiText.t(Tiles.GROUPS[gs[g]]),g==tab?"open":"",b[0],b[1],b[2],b[3],A);}
+        for(int i=0;i<Math.min(ch.length,SettingsLayout.S_MAX_VALUES);i++){b=SettingsLayout.sheetValue(i);t.add("sheet.value."+i,UiText.t(FloatPanel.name(ch[i])),ch[i]==floatEditSig?"selected":"",b[0],b[1],b[2],b[3],A);}
+        for(int g=0;g<FloatPanel.GRAPH_NAMES.length;g++){b=SettingsLayout.sheetGraph(g);t.add("sheet.graph."+g,UiText.t(FloatPanel.GRAPH_NAMES[g]),g==floatEditGraph?"selected":"",b[0],b[1],b[2],b[3],A);}
+        b=SettingsLayout.S_CANCEL_BOX;t.add("sheet.cancel",UiText.t("취소"),"",b[0],b[1],b[2],b[3],A);
+        b=SettingsLayout.S_DONE_BOX;t.add("sheet.done",UiText.t("완료"),"",b[0],b[1],b[2],b[3],A);
+    }
+    // ---- places onTouchEvent takes on the pages (with 화면 설명's cells): F1's media keys and its shift-target − / +, 레이스's,
+    // 게이지 grid, 그래프 1분 · 5분, 기록's runs ----
+    static final float[] F1_MEDIA_SMALL={18,436,70,480},F1_MEDIA_BIG={518,72,758,312},F1_PREV={494,436,580,480},F1_PLAY={588,436,686,480},F1_NEXT={694,436,782,480},
+        RACE_MEDIA={500,104,788,184},RACE_PREV={508,410,594,440},RACE_PLAY={598,410,690,440},RACE_NEXT={694,410,782,440},
+        GAUGE_GRID={650,52,788,GaugeRenderer.GRID_B+2},GRAPH_1M={628,52,702,GaugeRenderer.GRID_B+2},GRAPH_5M={708,52,782,GaugeRenderer.GRID_B+2},RECORDS_RUNS={0,60,800,250};
+    /** F1's shift target − (plus false) or + (true), beside the media keys when they show. */
+    static float[] f1Step(boolean media,boolean plus){float l=plus?(media?440:740):(media?210:548);return new float[]{l,436,l+42,480};}
+    private static boolean on(float[] b,float x,float y){return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3];}
+    private static void add(Taps t,String id,String label,String state,float[] b,int acts){t.add(id,label,state,b[0],b[1],b[2],b[3],acts);}
+    /** The page's own places (화면 설명): the screens' (PitRenderer.taps), onTouchEvent's above, and the holds that open an editor. */
+    private void cells(Taps t){
+        final int A=Taps.TAP,H=Taps.HOLD;final VehicleProfile prof=DATA.profile();
+        if(!cluster&&!gauges&&!graphs&&!symmetric){String[] n=new String[Telemetry.LABELS.length];for(int i=0;i<n.length;i++)n[i]=UiText.t(Telemetry.LABELS[i]);
+            t.probe("overview",new Taps.Hit(){public int at(float x,float y){return overviewCovered(y)?-1:overviewLayout.hit(x,y);}},n,"tap: style, hold: edit",A|H);}
+        if(symmetric&&page==PitRenderer.PAGE_RECORDS)add(t,"records.runs",UiText.t("기록실"),"",RECORDS_RUNS,A);
+        t.probe("lap",new Taps.Hit(){public int at(float x,float y){return onLap(x,y)?0:-1;}},new String[]{"lap timer"},"tap: start / lap, hold: stop",A|H);
+        if(symmetric)renderer.taps(t);
+        if(gauges){add(t,"gauge.grid","grid","",GAUGE_GRID,A);t.probe("gauge",new Taps.Hit(){public int at(float x,float y){return GAUGE_GRID[0]<=x&&y<=GAUGE_GRID[3]?-1:gaugeEditor.hit(x,y);}},null,"hold: edit",H);}
+        if(graphs){add(t,"graph.1m","1 min","",GRAPH_1M,A);add(t,"graph.5m","5 min","",GRAPH_5M,A);t.probe("graph",new Taps.Hit(){public int at(float x,float y){return graphLayout.hit(x,y);}},null,"hold: edit",H);}
+        if(cluster&&!gauges){if(renderer.mediaToggleShown())add(t,"f1.media","music",media?"on":"off",F1_MEDIA_SMALL,A);
+            if(media){add(t,"f1.media.big","music off","",F1_MEDIA_BIG,A);add(t,"f1.prev","previous (sound: no test)","",F1_PREV,A);add(t,"f1.play","play / pause (sound: no test)","",F1_PLAY,A);add(t,"f1.next","next (sound: no test)","",F1_NEXT,A);}
+            add(t,"f1.shift.minus","shift rpm −100","",f1Step(media,false),A);add(t,"f1.shift.plus","shift rpm +100","",f1Step(media,true),A);}
+        if(symmetric&&page==PitRenderer.PAGE_RACE){add(t,"race.media","music",media?"on":"off",RACE_MEDIA,A);
+            if(media){add(t,"race.prev","previous (sound: no test)","",RACE_PREV,A);add(t,"race.play","play / pause (sound: no test)","",RACE_PLAY,A);add(t,"race.next","next (sound: no test)","",RACE_NEXT,A);}}
+        final int l=tileLayout();
+        if(l>=0){String[] n=new String[Tiles.picked[l].length];for(int i=0;i<n.length;i++)n[i]=UiText.t(Tiles.label(Tiles.signal(l,i,prof)));
+            t.probe("tile",new Taps.Hit(){public int at(float x,float y){return Tiles.hit(l,x,y);}},n,"hold: pick the value",H);}
+        if(renderer.powerShown())t.probe("power.clear",new Taps.Hit(){public int at(float x,float y){return PowerCluster.onBody(y)?0:-1;}},new String[]{"clear the curve"},"hold 1 s",H);
+        if(renderer.ecoShown())t.probe("eco.fare.hold",new Taps.Hit(){public int at(float x,float y){return EcoCluster.onFare(x,y)?0:-1;}},new String[]{"fare reset"},"hold 1 s",H);
+    }
     private static String[] floatName(int f){
         if(f>=SettingsLayout.F_TAB&&f<SettingsLayout.F_TAB+3)return new String[]{"tab"+(f-SettingsLayout.F_TAB),SettingsLayout.F_TABS[f-SettingsLayout.F_TAB]};
         if(f>=SettingsLayout.F_STEP&&f<SettingsLayout.F_STEP+6){int r=(f-SettingsLayout.F_STEP)/2;boolean plus=(f-SettingsLayout.F_STEP)%2==1;return new String[]{new String[]{"size","scale","alpha"}[r]+(plus?".plus":".minus"),SettingsLayout.F_STEP_LABELS[r]+(plus?" +":" −")};}
@@ -1992,6 +2049,9 @@ public final class VehicleDash extends View implements Runnable {
             if(id==null){String s=t.text();for(String line:s.split("\n"))testLog(line);uiFile(s);return;}
             Taps.El e=t.find(id);
             if(e==null){testLog("TEST press "+id+": no such element (ui lists them)");return;}
+            Runnable own="hold".equals(how)?e.holdAct:"tap".equals(how)?e.act:null;   // a dialog's row or button: its own click
+            if(own==null&&e.act!=null){testLog("TEST press "+e.id+": tap"+(e.holdAct!=null?" | hold":""));return;}
+            if(own!=null){own.run();final String w="TEST press "+e.id+" \""+e.label+"\" "+how;postDelayed(new Runnable(){public void run(){testLog(w+": now "+taps(null).head);}},300);return;}
             if(picker&&editing&&tries==0&&SettingsLayout.scrolls(settingsCat)&&(e.cy()<SettingsLayout.TOP||e.cy()>SettingsLayout.BOTTOM)){
                 settingsScroll=Math.max(0,Math.min(SettingsLayout.maxPaneScroll(settingsCat),settingsScroll+e.cy()-(SettingsLayout.TOP+SettingsLayout.BOTTOM)/2));ui(id,how,1);return;}
             touch(e,how,"TEST press "+e.id+" \""+e.label+"\"");}};
@@ -2300,7 +2360,7 @@ public final class VehicleDash extends View implements Runnable {
             activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("overview_style_"+overviewDown,overviewLayout.style(overviewDown)).apply();
             invalidate();return true;
         }
-        if(tap&&!blocked&&symmetric&&page==PitRenderer.PAGE_RECORDS&&y>=60&&y<=250&&downY>=60&&downY<=250){RecordsDialog.show(activity);return true;}   // a run box: 기록실
+        if(tap&&!blocked&&symmetric&&page==PitRenderer.PAGE_RECORDS&&on(RECORDS_RUNS,x,y)&&on(RECORDS_RUNS,downX,downY)){RecordsDialog.show(activity);return true;}   // a run box: 기록실
         if(tap&&!blocked&&onLap(x,y)&&onLap(downX,downY)){   // tap: start / next lap / resume; a hold (lapHold) stops, then clears
             if(!lapHeld)lap.tap(SystemClock.elapsedRealtime());
             invalidate();return true;
@@ -2309,37 +2369,37 @@ public final class VehicleDash extends View implements Runnable {
             if(page==PitRenderer.PAGE_MANUAL)activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("lambda_down_always",LambdaCluster.downAlways).apply();
             lookSave();   // 넘긴 하위 페이지: kept whatever screen took the tap (owner 12-13)
             if(page==ClusterPicker.page(ClusterPicker.MAINT))maintPending();invalidate();return true;}   // 아날로그: the dial look
-        if(tap&&!blocked&&gauges&&x>=650&&x<=788&&downX>=650&&downX<=788&&y>=52&&y<=GaugeRenderer.GRID_B+2&&downY>=52&&downY<=GaugeRenderer.GRID_B+2){gaugeEditor.toggleGrid();return true;}
+        if(tap&&!blocked&&gauges&&on(GAUGE_GRID,x,y)&&on(GAUGE_GRID,downX,downY)){gaugeEditor.toggleGrid();return true;}
         if(tap&&!blocked&&graphs&&y>=52&&y<=GaugeRenderer.GRID_B+2&&downY>=52&&downY<=GaugeRenderer.GRID_B+2){
-            if(x>=628&&x<=702&&downX>=628&&downX<=702)graphEditor.window(60000);
-            else if(x>=708&&x<=782&&downX>=708&&downX<=782)graphEditor.window(300000);
+            if(on(GRAPH_1M,x,y)&&on(GRAPH_1M,downX,downY))graphEditor.window(60000);
+            else if(on(GRAPH_5M,x,y)&&on(GRAPH_5M,downX,downY))graphEditor.window(300000);
             return true;
         }
         if(tap&&!blocked&&cluster&&!gauges){
-            boolean small=renderer.mediaToggleShown()&&x>=18&&x<=70&&downX>=18&&downX<=70&&y>=436&&y<=480&&downY>=436&&downY<=480;
-            boolean large=media&&x>=518&&x<=758&&downX>=518&&downX<=758&&y>=72&&y<=312&&downY>=72&&downY<=312;
+            boolean small=renderer.mediaToggleShown()&&on(F1_MEDIA_SMALL,x,y)&&on(F1_MEDIA_SMALL,downX,downY);
+            boolean large=media&&on(F1_MEDIA_BIG,x,y)&&on(F1_MEDIA_BIG,downX,downY);
             if(small||large){media=!media;mediaState.dismissNotice();invalidate();return true;}
         }
         if(tap && !blocked && cluster && y>=436 && y<=480 && downY>=436 && downY<=480) {   // the F1 bottom keys, 40 tall since 12-14 (M8)
-            if(media && x>=494 && x<=580 && downX>=494 && downX<=580){requestMedia(-1);return true;}
-            if(media && x>=588 && x<=686 && downX>=588 && downX<=686){requestMedia(0);return true;}
-            if(media && x>=694 && x<=782 && downX>=694 && downX<=782){requestMedia(1);return true;}
+            if(media&&on(F1_PREV,x,y)&&on(F1_PREV,downX,downY)){requestMedia(-1);return true;}
+            if(media&&on(F1_PLAY,x,y)&&on(F1_PLAY,downX,downY)){requestMedia(0);return true;}
+            if(media&&on(F1_NEXT,x,y)&&on(F1_NEXT,downX,downY)){requestMedia(1);return true;}
             // Step from the target on screen, inside the detected powertrain's range (petrol 3000-6700, diesel 2100-4700).
             VehicleProfile prof=DATA.profile();
             int next=ShiftGuide.target(shiftTarget,prof);boolean hit=false;
-            float minus=media?210:548,plus=media?440:740;
-            if(x>=minus && x<=minus+42 && downX>=minus && downX<=minus+42){next-=100;hit=true;}
-            if(x>=plus && x<=plus+42 && downX>=plus && downX<=plus+42){next+=100;hit=true;}
+            float[] mb=f1Step(media,false),pb=f1Step(media,true);
+            if(on(mb,x,y)&&on(mb,downX,downY)){next-=100;hit=true;}
+            if(on(pb,x,y)&&on(pb,downX,downY)){next+=100;hit=true;}
             if(hit){shiftTarget=ShiftGuide.clamp(next,prof.shiftMin,prof.shiftTop());   // a tap beside the buttons saved the profile's value over 0 = "follow the powertrain"
                 activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("shift_target",shiftTarget).apply();}
             invalidate();return true;
         }
         if(tap && !blocked && symmetric && page==PitRenderer.PAGE_RACE){
-            if(x>=500 && x<=788 && downX>=500 && downX<=788 && y>=104 && y<=184 && downY>=104 && downY<=184){media=!media;mediaState.dismissNotice();invalidate();return true;}
+            if(on(RACE_MEDIA,x,y)&&on(RACE_MEDIA,downX,downY)){media=!media;mediaState.dismissNotice();invalidate();return true;}
             if(media && y>=410 && y<=440 && downY>=410 && downY<=440){
-                if(x>=508 && x<=594 && downX>=508 && downX<=594){requestMedia(-1);return true;}
-                if(x>=598 && x<=690 && downX>=598 && downX<=690){requestMedia(0);return true;}
-                if(x>=694 && x<=782 && downX>=694 && downX<=782){requestMedia(1);return true;}
+                if(on(RACE_PREV,x,y)&&on(RACE_PREV,downX,downY)){requestMedia(-1);return true;}
+                if(on(RACE_PLAY,x,y)&&on(RACE_PLAY,downX,downY)){requestMedia(0);return true;}
+                if(on(RACE_NEXT,x,y)&&on(RACE_NEXT,downX,downY)){requestMedia(1);return true;}
             }
         }
         if(!tap || blocked || y<8 || y>46 || downY<8 || downY>46)return true;

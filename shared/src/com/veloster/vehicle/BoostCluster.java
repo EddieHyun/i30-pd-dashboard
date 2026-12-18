@@ -49,6 +49,7 @@ final class BoostCluster extends ClusterKit {
 
     /** The middle third swaps the gauge and the graph (the phone sends it as this control); the sides step the gauge. */
     @Override boolean control(float x,float y){return x>=W/3&&x<=2*W/3;}
+    @Override void taps(Taps t){t.add("boost.switch","gauge / graph","",W/3,52,2*W/3,480,Taps.TAP);t.add("look.prev","previous look","",0,52,W/3,480,Taps.TAP);t.add("look.next","next look","",2*W/3,52,800,480,Taps.TAP);}
     @Override boolean tap(float x,float y){
         if(!control(x,y))return lookStep(x<W/3?-1:1);
         if(lookArmed(this,now))style=validStyle(style)^1;bannerUntil=now+1800;return true;}   // driving: a first tap only names the look (M2)

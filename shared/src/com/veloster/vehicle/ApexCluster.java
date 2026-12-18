@@ -50,9 +50,18 @@ final class ApexCluster extends ClusterKit {
     ApexCluster(){needle.moveTo(148,0);needle.lineTo(170,-5);needle.lineTo(189,0);needle.lineTo(170,5);needle.close();}
 
     @Override boolean tap(float x,float y){
-        if(panel==2&&y>=VIEW_Y&&y<VIEW_Y+VIEW_H&&x>=VIEW_X&&x<VIEW_X+VIEWS.length*VIEW_W){view=(int)((x-VIEW_X)/VIEW_W);return true;}
-        if(y<TAB_T||y>TAB_B||x<TAB_L||x>=TAB_L+3*TAB_W)return false;
-        panel=(int)((x-TAB_L)/TAB_W);return true;
+        int v=viewAt(x,y);if(v>=0){view=v;return true;}
+        int k=tabAt(x,y);if(k<0)return false;
+        panel=k;return true;
+    }
+    /** The 타이어 panel's 그림 / 숫자 button under x, y (only that panel has them), or -1. */
+    private int viewAt(float x,float y){return panel==2&&y>=VIEW_Y&&y<VIEW_Y+VIEW_H&&x>=VIEW_X&&x<VIEW_X+VIEWS.length*VIEW_W?(int)((x-VIEW_X)/VIEW_W):-1;}
+    private static int tabAt(float x,float y){return y<TAB_T||y>TAB_B||x<TAB_L||x>=TAB_L+3*TAB_W?-1:(int)((x-TAB_L)/TAB_W);}
+    @Override void taps(Taps t){
+        String[] n=new String[TABS.length];for(int i=0;i<n.length;i++)n[i]=tr(TABS[i]);
+        t.probe("apex.tab",new Taps.Hit(){public int at(float x,float y){return tabAt(x,y);}},n,"",Taps.TAP);
+        String[] v=new String[VIEWS.length];for(int i=0;i<v.length;i++)v[i]=tr(VIEWS[i]);
+        t.probe("apex.view",new Taps.Hit(){public int at(float x,float y){return viewAt(x,y);}},v,"",Taps.TAP);
     }
     @Override boolean control(float x,float y){return y>=TAB_T&&y<=TAB_B&&x>=TAB_L&&x<TAB_L+3*TAB_W||panel==2&&y>=VIEW_Y&&y<VIEW_Y+VIEW_H&&x>=VIEW_X&&x<VIEW_X+VIEWS.length*VIEW_W;}
     @Override boolean lookStep(int dir){panel=stepped(panel,dir,3);return true;}

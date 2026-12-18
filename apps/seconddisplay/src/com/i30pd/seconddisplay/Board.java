@@ -1084,9 +1084,19 @@ final class Board extends View {
             if(PageGrid.maxScroll>0)t.add("page.scroll",com.veloster.vehicle.PhoneText.tr("화면 목록"),Math.round(listScroll)+" / "+Math.round(PageGrid.maxScroll)+" px (up = further down)",0,b,w,h,com.veloster.vehicle.Taps.SWIPE);   // the tiles past the screen are not drawn: scroll to them
             float[] d=PageGrid.doneBox();if(listEdit&&d!=null)t.add("page.done",com.veloster.vehicle.PhoneText.tr("완료"),"",d[0],d[1]+b,d[2],d[3]+b,A);
             return t;}
+        Pages.Page pg=a.current();java.util.List<float[]> ps=cutNow;
+        if(pg.type==Pages.DASH&&ps!=null){   // the car screen's own places the phone takes (its taps above), moved onto the pieces as drawn
+            com.veloster.vehicle.Taps ct=new com.veloster.vehicle.Taps();renderer(pg.screen).taps(ct);
+            for(com.veloster.vehicle.Taps.El e:ct.list){if(!PHONE_TAKES.matcher(e.id).lookingAt())continue;
+                for(float[] o:ps)if(o[8]>0&&o[0]>=0&&e.cx()>=o[0]&&e.cx()<=o[0]+o[2]&&e.cy()>=o[1]&&e.cy()<=o[1]+o[3]){
+                    float kx=o[6]/o[2],ky=o[7]/o[3];t.add(e.id,e.label,e.state,o[4]+(Math.max(e.l,o[0])-o[0])*kx,cutTop+o[5]+(Math.max(e.t,o[1])-o[1])*ky,
+                        o[4]+(Math.min(e.r,o[0]+o[2])-o[0])*kx,cutTop+o[5]+(Math.min(e.b,o[1]+o[3])-o[1])*ky,A);break;}}
+            if(PitRenderer.lookKey(pg.screen)!=null&&pg.screen!=ClusterPicker.MAINT){t.add("look.prev","previous look","",0,b,w/2,h,A);t.add("look.next","next look","",w/2,b,w,h,A);}}   // lookTap · powerTap: the phone's halves
         t.add("body",pageName(),"left = next page, right = previous, hold = menu",0,b,w,h,A|H|com.veloster.vehicle.Taps.SWIPE);
         return t;
     }
+    /** The car screens' places (ClusterKit.taps ids) this page passes on: taxiTap, ecoTap, lookTap's controls, powerTap, musicTap. */
+    private static final java.util.regex.Pattern PHONE_TAKES=java.util.regex.Pattern.compile("taxi\\.|eco\\.(panel|unit)|lambda\\.switch|boost\\.switch|power\\.(tab|dyno)\\.|music\\.");
     /** A finger on e (px): Taps.gesture through dispatchTouchEvent, the path a real touch takes; then done (the main thread). */
     void touch(com.veloster.vehicle.Taps.El e,String how,final Runnable done){
         final float[][] g=com.veloster.vehicle.Taps.gesture(e,how,1200,getWidth()/3f);

@@ -63,7 +63,7 @@ final class EcoCluster extends ClusterKit {
     static boolean consumeChanged(){boolean c=changed;changed=false;return c;}
     static boolean onFare(float x,float y){return x>=R_L&&x<=R_R&&y>=TOP&&y<=BOT;}
 
-    private static final float TOP=60,BOT=300,L_L=20,L_R=234,C_L=262,C_R=526,R_L=550,R_R=780,G_T=312,G_B=470;
+    private static final float UNIT_T=124,UNIT_B=266,TOP=60,BOT=300,L_L=20,L_R=234,C_L=262,C_R=526,R_L=550,R_R=780,G_T=312,G_B=470;
     private static final int BG=0xff07090b,PANEL=0xff0f1417,LINE=0xff222b31,FG=0xffe8eef2,MUT=0xff8a979e,GRN=0xff3ddc84,TEA=0xff5fe3e0,
         AMB=0xffffb84d,ORG=0xffff7a3d,LED=0xff1a1306,IDLE_BAR=0xff3a444a;
 
@@ -202,12 +202,20 @@ final class EcoCluster extends ClusterKit {
     }
 
     // ---- taps (VehicleDash routes them while this screen shows) ----
+    /** The fare editor's rows (opened by its head): 휘발유 · 고급, the price steps, the coin sound. */
+    private static final float[] E_HEAD={564,94,766,146},E_GRADE={564,150,766,186},E_PRICE={564,224,766,261},E_COIN={564,262,766,298};
+    @Override void taps(Taps t){
+        add(t,"eco.fare","fare editor",now<editUntil?"open":"",E_HEAD);
+        if(now<editUntil){if(prof.fuel!=VehicleProfile.Fuel.DIESEL){t.add("eco.grade0","regular","",E_GRADE[0],E_GRADE[1],(E_GRADE[0]+E_GRADE[2])/2,E_GRADE[3],Taps.TAP);t.add("eco.grade1","premium","",(E_GRADE[0]+E_GRADE[2])/2,E_GRADE[1],E_GRADE[2],E_GRADE[3],Taps.TAP);}
+            for(int k=0;k<STEPS.length&&k<4;k++)t.add("eco.price"+k,(STEPS[k]>0?"+":"")+STEPS[k],"",E_PRICE[0]+k*51.5f,E_PRICE[1],E_PRICE[0]+(k+1)*51.5f,E_PRICE[3],Taps.TAP);
+            add(t,"eco.coin","coin sound (makes sound: no test)",coinSound?"on":"off",E_COIN);}
+        t.add("eco.panel","bottle / coins","",L_L,TOP,L_R,BOT,Taps.TAP);t.add("eco.unit","km/L / L/100km","",C_L,UNIT_T,C_R,UNIT_B,Taps.TAP);}
     @Override boolean tap(float x,float y){
-        if(now<editUntil&&prof.fuel!=VehicleProfile.Fuel.DIESEL&&x>=564&&x<=766&&y>=150&&y<=186){grade=x<665?0:1;editUntil=now+6000;changed=true;return true;}
-        if(now<editUntil&&x>=564&&x<=766&&y>=224&&y<=261){int g=grade(prof),k=Math.min(3,(int)((x-564)/51.5f));
+        if(now<editUntil&&prof.fuel!=VehicleProfile.Fuel.DIESEL&&in(E_GRADE,x,y)){grade=x<(E_GRADE[0]+E_GRADE[2])/2?0:1;editUntil=now+6000;changed=true;return true;}
+        if(now<editUntil&&in(E_PRICE,x,y)){int g=grade(prof),k=Math.min(3,(int)((x-E_PRICE[0])/51.5f));
             prices[g]=Math.max(PRICE_MIN,Math.min(PRICE_MAX,price(prof)+STEPS[k]));editUntil=now+6000;changed=true;return true;}
-        if(now<editUntil&&x>=564&&x<=766&&y>=262&&y<=298){coinSound=!coinSound;if(coinSound&&coins){clink=500;clinkGain=1;}editUntil=now+6000;changed=true;return true;}   // a sample clink
-        if(x>=564&&x<=766&&y>=94&&y<=146){editUntil=now<editUntil?0:now+6000;return true;}
+        if(now<editUntil&&in(E_COIN,x,y)){coinSound=!coinSound;if(coinSound&&coins){clink=500;clinkGain=1;}editUntil=now+6000;changed=true;return true;}   // a sample clink
+        if(in(E_HEAD,x,y)){editUntil=now<editUntil?0:now+6000;return true;}
         if(phoneTap(x,y)!=null){changed=true;return true;}
         return false;
     }
@@ -215,7 +223,7 @@ final class EcoCluster extends ClusterKit {
      *  (km/L ↔ L/100km). The setting's key, or null. The fare's editor stays the car's. */
     String phoneTap(float x,float y){
         if(x>=L_L&&x<=L_R&&y>=TOP&&y<=BOT){coins=!coins;hintDone=true;resync=true;return "eco_coins";}
-        if(x>=C_L&&x<=C_R&&y>=124&&y<=266){l100=!l100;return "eco_l100";}
+        if(x>=C_L&&x<=C_R&&y>=UNIT_T&&y<=UNIT_B){l100=!l100;return "eco_l100";}
         return null;
     }
 

@@ -352,9 +352,14 @@ final class DragCluster extends ClusterKit {
         if(!Float.isNaN(cur[4])&&(Float.isNaN(best[4])||cur[4]>best[4]))best[4]=cur[4];
         launchAt=-1;treeAt=-1;armed=false;outcome=1;
     }
+    private static final float[] SOUND_BOX={419,58,475,99};   // the 소리 switch
+    @Override void taps(Taps t){
+        if(notice){t.add("drag.confirm","confirm","",CONFIRM,TOP,RIGHT,BOTTOM,Taps.TAP);t.add("drag.cancel","cancel","",LEFT,TOP,CANCEL_END,BOTTOM,Taps.TAP);return;}
+        add(t,"drag.sound","sound (makes sound: no test)",soundEnabled?"on":"off",SOUND_BOX);
+        if(launchAt<0)t.add("drag.key",armed?"disarm":"arm","",KL,KT,KR,KB,Taps.TAP);}
     @Override boolean tap(float x,float y){
         if(notice)return noticeTap(x,y,x,y);
-        if(x>=419&&x<475&&y>=58&&y<99){
+        if(x>=SOUND_BOX[0]&&x<SOUND_BOX[2]&&y>=SOUND_BOX[1]&&y<SOUND_BOX[3]){
             soundEnabled=!soundEnabled;soundChanged=true;pending=0;return true;
         }
         if(x<KL||x>KR||y<KT||y>KB||launchAt>=0)return false;   // no key while a run is timed

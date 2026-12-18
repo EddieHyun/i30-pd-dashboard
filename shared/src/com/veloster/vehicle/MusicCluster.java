@@ -56,6 +56,15 @@ final class MusicCluster extends ClusterKit {
         for(int i=0;i<3;i++)if(x>=KEY_L[i]-5&&x<=KEY_R[i]+5){CassetteCluster.keyCmd=i==0?-1:i==2?1:TOGGLE;pressed=i;pressedAt=now;return true;}
         return false;
     }
+    @Override void taps(Taps t){
+        if(panel){t.add("music.close","close","",CL_L,CL_T,PX1-10,CL_B,Taps.TAP);
+            if(syncs(music)){t.add("music.slower","lyrics later","",SL_L,SB_T,SL_R,SB_B,Taps.TAP|Taps.HOLD);t.add("music.faster","lyrics earlier","",FA_L,SB_T,FA_R,SB_B,Taps.TAP|Taps.HOLD);t.add("music.sync0","lyrics timing reset","",RS_L,SB_T,RS_R,SB_B,Taps.TAP);}
+            for(int i=0;i<SCALE.length;i++)t.add("music.size"+i,"lyrics size "+(i+1),i==lyricSize?"selected":"",SL_L+i*SZ_W,SZ_T-4,Math.min(RS_R,SL_L+(i+1)*SZ_W),SZ_B+4,Taps.TAP);
+            t.add("music.color0","album art colour",AlbumColor.on?"selected":"",SL_L,CO_T-4,SL_L+CO_W,CO_B+4,Taps.TAP);t.add("music.color1","theme colour",AlbumColor.on?"":"selected",SL_L+CO_W,CO_T-4,RS_R,CO_B+4,Taps.TAP);
+            return;}
+        t.add("music.settings","music screen settings","",BR-46,TOP,BR,TOP+40,Taps.TAP);
+        String[] k={"previous (sound: no test)","play / pause (sound: no test)","next (sound: no test)"};
+        for(int i=0;i<3;i++)t.add("music.key"+i,k[i],"",KEY_L[i]-5,KEY_T-6,KEY_R[i]+5,KEY_B+6,Taps.TAP);}
     /** keyCmd for the play / pause toggle (VehicleDash maps it to requestMedia(0)). */
     static final int TOGGLE=6;
     private int pressed=-1;private long pressedAt;

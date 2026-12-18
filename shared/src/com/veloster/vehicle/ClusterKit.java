@@ -84,6 +84,11 @@ abstract class ClusterKit {
     boolean lookStep(int dir){return false;}
     /** True where a tap at x, y (car body px) is the layout's own control (a button, the Λ), not a look step. */
     boolean control(float x,float y){return false;}
+    /** 화면 설명 (adb "ui", Taps): what tap() takes, from the same boxes and tests tap() uses; on request only. */
+    void taps(Taps t){}
+    static String tr(String s){return com.veloster.i18n.UiText.t(s);}
+    static boolean in(float[] b,float x,float y){return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3];}
+    static void add(Taps t,String id,String label,String state,float[] b){t.add(id,label,state,b[0],b[1],b[2],b[3],Taps.TAP);}
     /** 주행 중 (speed above 0; PitRenderer sets it every frame, from the car's samples on the phone too): a look step takes
      *  two taps, the first only shows the look's name, a second within 1.8 s steps (owner 12-14, M2). Parked: one tap. */
     static volatile boolean driving;

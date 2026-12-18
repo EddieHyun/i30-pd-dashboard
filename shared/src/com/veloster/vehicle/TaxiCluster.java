@@ -267,13 +267,17 @@ final class TaxiCluster extends ClusterKit {
     @Override boolean control(float x,float y){return which(x,y)!=null;}
     /** The meter's controls first (the button takes its tap even when it has nothing to do: 정차 후 다음 운행), elsewhere the
      *  halves step the look. */
+    @Override void taps(Taps t){
+        t.probe("taxi",new Taps.Hit(){public int at(float x,float y){String w=which(x,y);return w==null?-1:w.equals("button")?0:1;}},
+            new String[]{tr(hired?"운행 종료":"운행 시작"),"receipt"},"",Taps.TAP);
+        t.halves(400);}
     @Override boolean tap(float x,float y){
-        if(x>=34&&x<=268&&y>=388&&y<=450){
+        if("button".equals(which(x,y))){
             if(hired){hired=false;ended=true;waitStop=true;return true;}
             if(!waitStop)startTrip(sur());   // 운행 시작 by hand (also starts it parked)
             return true;
         }
-        if(x>=538&&x<=784&&y>=64&&y<=452&&ended){ended=false;return true;}   // receipt back to the radio
+        if("receipt".equals(which(x,y))){ended=false;return true;}   // receipt back to the radio
         return lookStep(x<400?-1:1);
     }
     private static String mmss(float sec){int s=(int)sec;return Fmt.f("%02d:%02d",s/60,s%60);}

@@ -43,6 +43,13 @@ public final class TapsTest {
         assert SettingsLayout.stepZone(SettingsLayout.stepMinusL()+SettingsLayout.STEP_W/2)==1&&SettingsLayout.stepZone(SettingsLayout.stepPlusL()+SettingsLayout.STEP_W/2)==2&&SettingsLayout.stepZone(SettingsLayout.defL()+SettingsLayout.DEF_W/2)==0;
         for(int n=2;n<=3;n++)for(int k=0;k<n;k++)assert SettingsLayout.segHit(SettingsLayout.segL(n,k)+SettingsLayout.SEG_W/2,n)==k;
         assert SettingsLayout.screenZone(SettingsLayout.upBtnL()+SettingsLayout.SBTN_W/2)==1&&SettingsLayout.screenZone(SettingsLayout.downBtnL()+SettingsLayout.SBTN_W/2)==2&&SettingsLayout.screenZone((SettingsLayout.useL()+SettingsLayout.upBtnL()-2)/2)==4;
+        // boxes / probe: a hit test's own places, each answer's box; its centre hit-tests back to the answer
+        Taps p=new Taps();
+        p.probe("sheet.shape",new Taps.Hit(){public int at(float x,float y){return SettingsLayout.hitForm(x,y,SettingsLayout.FORM_SLOTS);}},null,"",Taps.TAP);
+        assert p.list.size()==SettingsLayout.FORM_SLOTS.length:"one per shape "+p.list.size();   // -1 (on the sheet) and -2 (outside) are not places
+        for(Taps.El e:p.list){int k=Integer.parseInt(e.id.substring(12));float[] b=SettingsLayout.tile5(SettingsLayout.FORM_SLOTS[k]);
+            assert SettingsLayout.hitForm(e.cx(),e.cy(),SettingsLayout.FORM_SLOTS)==k&&Math.abs(e.l-b[0])<=4&&Math.abs(e.r-b[2])<=4&&Math.abs(e.t-b[1])<=4&&Math.abs(e.b-b[3])<=4:e.id;}
+        p=new Taps();p.halves(400);assert p.find("look.prev").cx()<400&&p.find("look.next").cx()>400;
         System.out.println("TapsTest PASS "+y);
     }
 }

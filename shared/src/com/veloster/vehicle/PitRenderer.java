@@ -139,6 +139,9 @@ public final class PitRenderer {
     /** A 음악 화면 설정 changed (once), and its 가사 글씨: the phone sends them to the car. */
     public static boolean musicEdited(){return MusicCluster.consumeEdited();}
     public static int lyricSize(){return MusicCluster.lyricSize;}
+    /** 화면 설명 (Taps): what clusterTap takes on the page on show, from each screen's ClusterKit.taps. */
+    public void taps(Taps t){if(!symmetric)return;if(isCluster(page))clusterRenderer.taps(page-PAGE_CLASSIC,t);if(page==PAGE_ECO)eco.taps(t);if(page==PAGE_MANUAL)mtSport.taps(t);
+        if(page==PAGE_TACHO)tacho.taps(t);if(more(page)!=null)more(page).taps(t);}
     public boolean clusterTap(float x,float y){return symmetric&&(isCluster(page)&&clusterRenderer.tap(page-PAGE_CLASSIC,x,y)||page==PAGE_ECO&&eco.tap(x,y)||page==PAGE_MANUAL&&mtSport.tap(x,y)||page==PAGE_TACHO&&tacho.tap(x,y)||more(page)!=null&&more(page).tap(x,y));}
     /** The 에코 screen shows (VehicleDash: the fare hold, the coin sound, the frame rate). */
     public boolean ecoShown(){return symmetric&&page==PAGE_ECO;}
