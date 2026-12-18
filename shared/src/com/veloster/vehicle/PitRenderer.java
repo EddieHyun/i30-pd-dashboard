@@ -265,7 +265,7 @@ public final class PitRenderer {
         draw(c,width,height,cluster,model,now,target,false,null);
     }
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
-        mediaPage=cluster && media;raceMedia=media;music=track;
+        mediaPage=cluster && media;raceMedia=media;music=track;baked=false;
         frameTime=now;thModel=model;ClusterKit.clock12=clock12;
         // the engine's tick (CarEngine) took the snapshot and judged it; its last one up to CarEngine.STALE_MS; without one (host previews, the engine stopped) the judging alone
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
@@ -319,7 +319,7 @@ public final class PitRenderer {
             stillBmp=canvasBitmap(stillBmp,width,height);Canvas b=new Canvas(stillBmp);b.scale(width/800f,height/480f);
             cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);
             layer(RaceRenderer.STILL);try{drawPage(b,cluster,model,now,media);}finally{layer(RaceRenderer.ALL);}
-            stillKey=k;
+            stillKey=k;baked=true;
         }
         // below the header only (2026-12-06): chrome() drew the header first, and the whole bitmap (its background) covered it
         c.save();c.clipRect(0,52,800,480);cellRect.set(0,0,800,480);c.drawBitmap(stillBmp,null,cellRect,null);c.restore();
@@ -549,6 +549,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="상단 바 날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
+                    else if(i==SettingsLayout.MODE_FX){sel=screenFx;name="화면 전환 효과";sub="처음 열 때 쓸기";value=sel?"켬":"끔";}   // owner 12-18
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":"모드 바꾸면 아래 화면으로";value=sel?"켬":"끔";}
                     else{int k=SettingsLayout.modeSlot(i);name=ClusterPicker.MODE_NAMES[k];dim=!modeScreen;value=UiText.t(screenName(modeTargets[k]))+"  ›";}
@@ -1572,6 +1573,10 @@ public final class PitRenderer {
     }
     /** Start-up welcome sweep, drawn on top of the live dashboard for t in 0..1 then gone: a dark cover that fades
      * out, an accent wipe left to right and the i30 PD badge easing in. Pure overlay; it never blocks the data. */
+    /** 화면 전환 효과 (owner 12-18, pit_vehicle_ui screen_fx, off by default): on = the start-up sweep (drawIntro). */
+    public static volatile boolean screenFx=false;
+    /** The last draw baked a still layer: a one-off cost VehicleDash leaves out of its frame pace (drawCost). */
+    public boolean baked;
     public void drawIntro(Canvas c,float t){
         float cover=t<0.72f?1f:Math.max(0f,1f-(t-0.72f)/0.28f);
         paint.setStyle(Paint.Style.FILL);

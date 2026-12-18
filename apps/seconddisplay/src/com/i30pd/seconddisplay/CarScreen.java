@@ -14,10 +14,10 @@ import java.util.TreeMap;
  * not n, red), and the draft: the phone's changes only, over the car's values, as 소리 · 플로팅 (Draft). No Android: host-tested.
  */
 public final class CarScreen {
-    public static final String[] KEYS={"theme","mode_theme","mode_theme_eco","mode_theme_sport","mode_color","clock_12h","header_logo","shift_target","redline","lyric_size","lyric_color","eco_coins"};
-    public static final String[] NAMES={"테마","주행 모드 따라가기","ECO 테마","SPORT 테마","주행 모드 색","시계 12시간","상단 바 로고","변속 목표","레드존","가사 글씨","음악 화면 색","에코 동전"};
+    public static final String[] KEYS={"theme","mode_theme","mode_theme_eco","mode_theme_sport","mode_color","clock_12h","header_logo","shift_target","redline","lyric_size","lyric_color","eco_coins","screen_fx"};
+    public static final String[] NAMES={"테마","주행 모드 따라가기","ECO 테마","SPORT 테마","주행 모드 색","시계 12시간","상단 바 로고","변속 목표","레드존","가사 글씨","음악 화면 색","에코 동전","화면 전환 효과"};
     /** The heading over a key (null: under the one before). */
-    public static final String[] HEADS={"색",null,null,null,null,"상단 바",null,"변속",null,"음악 화면",null,"에코"};
+    public static final String[] HEADS={"색",null,null,null,null,"상단 바",null,"변속",null,"음악 화면",null,"에코","기타"};
     public static final String[] LYRIC_COLORS={"앨범 아트","테마"};
     public static final int THEME=0,BOOL=1,RPM=2,CHOICE=3;
 
@@ -28,6 +28,7 @@ public final class CarScreen {
     public static String themeName(String id){for(int i=0;i<Theme.IDS.length&&i<SettingsLayout.THEME_NAMES.length;i++)if(Theme.IDS[i].equals(id))return SettingsLayout.THEME_NAMES[i];return id;}
     /** A value as the row shows it (null: the car has not said: 기본). */
     public static String show(String k,Object v){
+        if(v==null&&k.equals("screen_fx"))return "끔";   // 화면 전환 효과: off until the car says (owner 12-18)
         if(v==null)return k.equals("mode_theme_eco")?themeName(Theme.ECO_DEFAULT):k.equals("mode_theme_sport")?themeName(Theme.SPORT_DEFAULT):"기본";   // 모드 테마's suggested pair until the car says
         switch(kind(k)){
             case THEME:return themeName(String.valueOf(v));

@@ -9,7 +9,8 @@ import java.util.Map;
 public final class CarScreenTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     public static void main(String[] x){
-        check(CarScreen.KEYS.length==12&&CarScreen.NAMES.length==12&&CarScreen.HEADS.length==12&&CarScreen.HEADS[0]!=null,"twelve settings (모드 테마 12-11; 차 연동 효과 out 12-12), a name and a place each");
+        check(CarScreen.KEYS.length==13&&CarScreen.NAMES.length==13&&CarScreen.HEADS.length==13&&CarScreen.HEADS[0]!=null,"thirteen settings (모드 테마 12-11; 차 연동 효과 out 12-12; 화면 전환 효과 12-18), a name and a place each");
+        check(CarScreen.show("screen_fx",null).equals("끔")&&CarScreen.show("screen_fx",true).equals("켬")&&CarScreen.kind("screen_fx")==CarScreen.BOOL&&com.veloster.vehicle.CarOutlet.synced("screen_fx"),"화면 전환 효과: off until the car says, synced");
         for(int i=0;i<Theme.IDS.length;i++)check(CarScreen.themeName(Theme.IDS[i]).equals(SettingsLayout.THEME_NAMES[i]),"theme "+Theme.IDS[i]);
         check(CarScreen.show("mode_theme_eco",null).equals("에메랄드")&&CarScreen.show("mode_theme_sport",null).equals("레드")&&CarScreen.kind("mode_theme_eco")==CarScreen.THEME&&CarScreen.kind("mode_theme")==CarScreen.BOOL,"모드 테마: the suggested pair until the car says");
         check(CarScreen.show("theme","n").equals("N")&&CarScreen.show("theme","red").equals("레드")&&CarScreen.show("theme","navy").equals("네이비"),"theme names, not ids");

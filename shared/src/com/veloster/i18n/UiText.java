@@ -2504,6 +2504,7 @@ public final class UiText {
         EN.put("처리 중","Working");
         EN.put("처리 중 · 끝나면 닫힘","Working · closes when done");
         EN.put("처음 설치했다면 실행 바로가기를 설정하세요. 순정 홈에는 앱이 자동으로 추가되지 않습니다.","After first installation, set up Quick entry. The factory home screen does not add this app automatically.");
+        EN.put("처음 열 때 쓸기","Opening sweep");
         EN.put("체감","Feels");
         EN.put("체크섬 오류","Checksum error");
         EN.put("초","s");
@@ -2918,6 +2919,7 @@ public final class UiText {
         EN.put("화면 배치 · 테마 · 플로팅 창 · %s 저장","Screens · theme · floating window · saved %s");
         EN.put("화면 옵션","Screen options");
         EN.put("화면 잠금 추적 불가 · 알림만","Lock state unknown · notification only");
+        EN.put("화면 전환 효과","Screen transition");
         EN.put("화면 켜 두기","Keep screen on");
         EN.put("화면이 켜져 있어도 바로 열기","Open at once with the screen on too");
         EN.put("화이트","White");

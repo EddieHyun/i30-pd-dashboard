@@ -107,7 +107,7 @@ public final class SettingsLayout {
     public static final boolean POWER_ON=true;
     /** 화면 옵션 pane (MODE, 12-10): 모드 색, 모드 화면, a row per ClusterPicker.MODES from MODE_FIRST, then the music
      *  screen's 가사 글씨 and 음악 화면 색 (lyric_color: the old 가사 색 key, kept). 길안내 띠 went to 내비, the power rows to RPM. */
-    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYRICS=MODE_FIRST+3,MODE_LYR_COLOR=MODE_LYRICS+1,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1;   // 날씨 (Wx, 12-10): 상단 바 날씨, 결빙 경고
+    public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYRICS=MODE_FIRST+3,MODE_LYR_COLOR=MODE_LYRICS+1,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1,MODE_FX=MODE_ICE+1;   // MODE_FX: 화면 전환 효과 (owner 12-18)   // 날씨 (Wx, 12-10): 상단 바 날씨, 결빙 경고
     /** A mode row (MODE_FIRST ...): its ClusterPicker.MODES slot, or -1. */
     public static int modeSlot(int row){int k=row-MODE_FIRST;return k>=0&&k<3?k:-1;}
     public static final float TITLE_H=30;
@@ -149,7 +149,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_ICE+1;case RPM:return POWER_ON?RPM_BARS+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_FX+1;case RPM:return POWER_ON?RPM_BARS+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?4:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE?3:4):cat==THEME?3:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브
@@ -164,7 +164,7 @@ public final class SettingsLayout {
     public static float itemW(int cat){int n=cols(cat);return (PANE_R-PANE_L-GAP*(n-1))/n;}
     /** The 엔진 사운드 and 알림음 panes (long, with − / + rows) keep a fixed, comfortably tappable row and scroll when the rows overflow; every other pane fits its rows to the height. */
     public static final float SOUND_ROW_H=56;
-    public static boolean rowScroll(int cat){return cat==SOUND||cat==FX||cat==NAVI;}   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
+    public static boolean rowScroll(int cat){return cat==SOUND||cat==FX||cat==NAVI||cat==MODE;}   // 화면 옵션: 10 rows since 화면 전환 효과 (12-18)   // 내비: 9 rows since 앞길 지도 · 제한속도 (12-11)
     /** Short choices side by side at a row's right (12-10): n cells SEG_W wide; segHit is the cell under x, or -1. */
     public static final float SEG_W=84,SEG_H=34;
     public static float segL(int n,int k){return PANE_R-16-(n-k)*SEG_W;}

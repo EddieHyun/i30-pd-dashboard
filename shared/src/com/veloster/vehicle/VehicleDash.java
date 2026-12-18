@@ -282,7 +282,7 @@ public final class VehicleDash extends View implements Runnable {
     /** Frame cost since the last diagnostics line (logcat VehicleDash every 5 s), to judge the heavier layouts on the car. */
     private long drawNs,drawMaxNs;
     /** A frame's drawing cost in ms, smoothed over about ten frames; 25 (the heaviest pages on the car) until measured. */
-    private float drawCost=25;
+    private float drawCost=25;private boolean switched;   // switched: a new screen's first frame is not counted in drawCost
     /** How long to wait for the next frame of a live page: up to FRAME_SHARE of the time goes into drawing, so a light
      *  page gets up to 30 frames a second and a heavy one keeps the pace it had (`most`: 50 or 100 ms). The pages were
      *  drawn 10 or 20 times a second whatever they cost, which shows as stutter on a needle. */
@@ -393,6 +393,7 @@ public final class VehicleDash extends View implements Runnable {
     private void showCluster(){
         applyScreen();FloatPanel.screen=screen;
         if(ownView(screen)&&shownScreen!=screen&&shownScreen>=0&&!ownView(shownScreen))overlayBack=shownScreen;
+        if(screen!=shownScreen)switched=true;
         shownScreen=screen;removeCallbacks(syncLater);post(syncLater);   // not inside onDraw (a drive-mode jump changes the screen there)
         activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("cluster_screen",screen).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).putString("cluster_order",orderCsv(order)).apply();
     }
@@ -663,10 +664,11 @@ public final class VehicleDash extends View implements Runnable {
     /** The phone's settings (RemoteEdits, CarOutlet.SYNC) in place, read as the start reads them; the kept bitmaps go so
      *  every screen draws in the new look (a theme change fades, Crossfade). An unreadable value: the restart as before. */
     /** 냉간 한계 (ColdRpm): shift_cold / shift_cold_rpm in pit_vehicle_ui; a wrong type from an import keeps the default. */
-    /** 날씨 (Wx): 상단 바 날씨 (header_weather) and 결빙 경고 (ice_warn), both on by default (owner 12-10). */
+    /** 날씨 (Wx): 상단 바 날씨 (header_weather) and 결빙 경고 (ice_warn), both on by default (owner 12-10); 화면 전환 효과 (screen_fx, off by default, owner 12-18). */
     static void wxLoad(SharedPreferences p){
         try{Wx.headerOn=p.getBoolean("header_weather",true);}catch(ClassCastException e){Wx.headerOn=true;}
         try{Wx.iceOn=p.getBoolean("ice_warn",true);}catch(ClassCastException e){Wx.iceOn=true;}
+        try{PitRenderer.screenFx=p.getBoolean("screen_fx",false);}catch(ClassCastException e){PitRenderer.screenFx=false;}   // 화면 전환 효과: at start and from the phone
     }
     static void coldLoad(SharedPreferences p){
         try{ColdRpm.on=p.getBoolean("shift_cold",true);}catch(ClassCastException e){ColdRpm.on=true;}
@@ -1336,7 +1338,7 @@ public final class VehicleDash extends View implements Runnable {
             else if(symmetric&&page>=PitRenderer.PAGE_RACE)delay=pace(50);  // shift blink, upshift pop, live run timers
             else if(!(cluster&&media&&!gauges) && mediaState.snapshot(now).notice)delay=16;
             else delay=pace(100);   // the tab pages: needles and bars
-            if(introStart>0&&now-introStart<1500)delay=Math.min(delay,33);   // smooth the welcome sweep
+            if(introStart>0&&now-introStart<1500&&PitRenderer.screenFx)delay=Math.min(delay,33);   // smooth the welcome sweep
             if(header.flinging())delay=16;   // a flicked tab strip coasts
             if(behindHidden()&&carPage.menuShown()){   // 내 차 shows the header strip over its 3D view: its bitmap, repainted only when it changes
                 header.step(SystemClock.uptimeMillis());   // onDraw (which steps it) is not run under 내 차
@@ -1388,12 +1390,15 @@ public final class VehicleDash extends View implements Runnable {
             if(settingsCat==SettingsLayout.NAVI&&pickSlot<0)naviRefresh(false);}   // the port can change under us (Factory Test, '내 앱')
         renderer.setLap(lap);
         renderer.setOverviewLayout(overviewLayout);
-        long drawStart=System.nanoTime();
+        long drawStart=System.nanoTime();boolean oneOff=fadeCapture||switched;if(!fadeCapture)switched=false;
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
-        long took=System.nanoTime()-drawStart;drawNs+=took;drawMaxNs=Math.max(drawMaxNs,took);drawFrames++;lastFrameMs=took/1e6f;drawCost+=(lastFrameMs-drawCost)*.1f;
+        long took=System.nanoTime()-drawStart;drawNs+=took;drawMaxNs=Math.max(drawMaxNs,took);drawFrames++;lastFrameMs=took/1e6f;
+        // the page's own cost only (12-18 화면 전환 렉): a new screen's first frame and a still re-bake raised drawCost,
+        // so a heavy page ran under its pace for some seconds after each switch
+        if(!oneOff&&!renderer.baked)drawCost+=(lastFrameMs-drawCost)*.1f;
         if(introStart==0)introStart=now;
         long introEl=now-introStart;
-        if(introEl<1500)renderer.drawIntro(c,introEl/1500f);
+        if(introEl<1500&&PitRenderer.screenFx)renderer.drawIntro(c,introEl/1500f);
         if(!fadeCapture&&fade.draw(c,now))postInvalidateOnAnimation();
     }
     /** A colour change fades (Crossfade.look): this frame in the old colours, once into the one bitmap, then 0.5 s over the new. */
@@ -1736,6 +1741,7 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_LYR_COLOR){int sg=segTap(x,2);AlbumColor.on=sg>=0?sg==0:!AlbumColor.on;e.putInt("lyric_color",AlbumColor.on?0:1);}   // 앨범 아트 · 테마
                     else if(i==SettingsLayout.MODE_WEATHER){Wx.headerOn=!Wx.headerOn;e.putBoolean("header_weather",Wx.headerOn);}
                     else if(i==SettingsLayout.MODE_ICE){Wx.iceOn=!Wx.iceOn;e.putBoolean("ice_warn",Wx.iceOn);if(!Wx.iceOn)Wx.bandUntil=0;}
+                    else if(i==SettingsLayout.MODE_FX){PitRenderer.screenFx=!PitRenderer.screenFx;e.putBoolean("screen_fx",PitRenderer.screenFx);}   // 화면 전환 효과 (owner 12-18)
                     else pickSlot=SettingsLayout.modeSlot(i);
                     e.putBoolean("mode_color",modeColor).putBoolean("mode_screen",modeScreen);break;
                 case SettingsLayout.NAVI:naviTap(i,x,e);break;

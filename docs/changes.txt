@@ -17,14 +17,15 @@
 부스트 화면 추가 · 부스트 눈금 -0.2~2.0 bar로 통일 | Boost screen; every boost scale -0.2 to 2.0 bar
 길안내: 방면 · 도로 이름 · 지하차도 그림 · 목적지 구간 | Guidance: toward, road names, underpasses, last leg
 끊긴 값 2.5초 뒤 '—' · 상단 바 자리 고정 · 겹침 고침 | Stale values '—' after 2.5 s; steady header; overlaps
-블루투스를 다시 켜면 바로 폰에 재연결 | Reconnects to the phone as soon as Bluetooth is on
-폰으로 업데이트: 바뀐 부분만 · 정차 확인 뒤 설치 | Phone update: changes only, installs when stopped
+블루투스 켜면 바로 재연결 · 폰 업데이트는 바뀐 부분만 | BT on: reconnects at once; phone updates: changes only
+화면 전환 효과 켬/끔 (기본 끔), 화면 바꾼 뒤 렉 고침 | Screen transition switch (off); less lag after a switch
 
 [phone 1.54] 2026-12-18
 부스트 화면 · 부스트 눈금 -0.2~2.0 bar | Boost screen; boost scales -0.2 to 2.0 bar
 차 업데이트: 바뀐 부분만 보내 빨라짐 | Car update: only what changed is sent, faster
 차 업데이트 완료 · 실패 짧은 알림 | Short note when a car update ends
 블루투스를 다시 켜면 바로 연결 대기 | Listens again as soon as Bluetooth is on
+차 화면 → 기타: 화면 전환 효과 (기본 끔) | Car screen → Other: screen transition (off)
 
 [car v1.34.4] 2026-12-17
 1.0 km 같은 안내 거리가 0 m로 나오던 것 고침 | Whole-km turn distances no longer read 0 m
