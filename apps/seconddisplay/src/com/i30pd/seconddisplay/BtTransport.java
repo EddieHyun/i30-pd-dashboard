@@ -20,7 +20,7 @@ final class BtTransport implements Transport {
         while(!closed){   // close() is for good (the activity's end): a reset here undid one that came while the link loop was between tries, and a destroyed display kept listening
             BluetoothAdapter ad=BluetoothAdapter.getDefaultAdapter();
             if(ad==null){waiting="블루투스 없음";Thread.sleep(5000);continue;}
-            if(!ad.isEnabled()){waiting="블루투스 꺼짐 · 켜지면 대기";Thread.sleep(2000);continue;}
+            if(!ad.isEnabled()){waiting="블루투스 꺼짐 · 켜지면 대기";synchronized(this){wait(2000);}continue;}   // woken by on() the moment it is on (12-18)
             BluetoothServerSocket s;
             try{waiting="대기 중 · "+ad.getName();s=ad.listenUsingRfcommWithServiceRecord("i30pd",SPP);}
             catch(SecurityException e){waiting="블루투스 권한 없음";Thread.sleep(2000);continue;}   // Android 12+: 근처 기기 not allowed (yet): 0.14 and 0.15 died here at the start (12-09)
@@ -34,6 +34,8 @@ final class BtTransport implements Transport {
         }
         throw new InterruptedException("closed");
     }
+    /** MainActivity.btWatch: Bluetooth on again: listen now, not at the next 2 s look (the car tries at once too, CarBtOut.watch). */
+    synchronized void on(){notifyAll();}
     public void close(){closed=true;
         try{BluetoothServerSocket s=server;if(s!=null)s.close();}catch(IOException e){/* gone */}
         try{BluetoothSocket c=sock;if(c!=null)c.close();}catch(IOException e){/* gone */}}

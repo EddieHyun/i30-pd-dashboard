@@ -111,11 +111,83 @@ public final class BtUpdateTest {
         String end=phone.send(new Wire(phone,-1),b,10000);
         check(end.equals("park")&&BtUpdate.name().equals("v1.29.6"),"checked, waits for 정차: "+end);
         synchronized(logs){check(logs.contains("BTUP resume at "+part+" of "+b.size),"resumed at the car's have: "+logs);}
+        check(logNum("BTUP got ","got ")==b.size-part&&logNum("BTUP got ","sent ")==b.size-part&&noteKB()==(b.size-part)/1024,"resumed: both logs count this connection's bytes, not the job's (12-18): "+logNum("BTUP got ","sent ")+" "+noteKB());
         check(BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"the car's file is the APK");
         check(BtUpdate.command("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size+",\"man\":\"\",\"sig\":\"\"}").startsWith("{\"up\":\"park\""),"the same file again: where it stands");
         BtUpdate.to("ask");BtUpdate.to("install");BtUpdate.result(true,"v1.29.6");
         String result=BtUpdate.status();   // its line also goes to the phone through the wires' pumps, whenever they get to it
         BtUpdate.init(dir,CAR);check(BtUpdate.status().startsWith("{\"up\":\"done\",\"name\":\"v1.29.6\"")&&!new File(dir,"dashboard.apk").exists(),"the result survives a restart, the files go: "+BtUpdate.status());
+
+        // 1b. 바뀐 부분만 (owner 12-17): the car's installed APK (the base) is the new one with bytes moved and one changed; only
+        //     what it lacks goes, the car copies the rest and the same end checks it (sha256, signatures)
+        byte[] nb=Files.readAllBytes(apk.toPath()),ins=new byte[5000];new java.util.Random(9).nextBytes(ins);
+        byte[] bb=new byte[nb.length+ins.length];System.arraycopy(nb,0,bb,0,30000);System.arraycopy(ins,0,bb,30000,ins.length);System.arraycopy(nb,30000,bb,35000,nb.length-30000);
+        bb[35000+70000-30000]^=1;   // new byte 70000, moved by the insert
+        File baseApk=new File(tmp,"base.apk");Files.write(baseApk.toPath(),bb);
+        BtUpdate.appFile=baseApk;BtUpdate.appSha=BtUpdate.sha256(baseApk);
+        check(BtUpdate.status().contains("\"delta\":1"),"the car says it takes 바뀐 부분만: "+BtUpdate.status());
+        Frame sf=new Frame();sf.feed(BtUpdate.status());check("1".equals(sf.fields.get("delta")),"the phone reads it");
+        List<String> said=new ArrayList<String>();
+        String dEnd=phone.send(lines(said,new Wire(phone,-1)),b,10000,true);
+        check(dEnd.equals("park")&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"delta: rebuilt byte for byte, checked: "+dEnd);
+        long sentB=logNum("BTUP part done ","sent "),copiedB=logNum("BTUP part done ","copied ");
+        check(phone.delta&&copiedB>=b.size-4*BtUpdate.BS&&sentB+copiedB==b.size&&sentB<4*BtUpdate.BS,"delta: only the changed block goes: sent "+sentB+", copied "+copiedB+" of "+b.size);
+        check(phone.size==sentB&&count(said,"\"a\":\"copy\"")>0&&count(said,"\"a\":\"sums\"")==1,"delta: the screen counts what is sent: "+phone.size);
+        check(logNum("BTUP got ","copied ")==copiedB&&logNum("BTUP got ","sent ")==sentB,"the car's log: sent, copied, ms");
+        check(noteKB()==sentB/1024,"delta: the phone's note says what it sent, not the file (12-18: 8707 KB for 1296): "+noteKB());
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        // the match itself: a moved block found, the runs rebuild the file
+        java.util.List<long[]> runs=BtUpdate.match(nb,BtUpdate.sums(baseApk,BtUpdate.BS),BtUpdate.BS);
+        java.io.ByteArrayOutputStream rb=new java.io.ByteArrayOutputStream();for(long[] x:runs)if(x[1]<0)rb.write(nb,(int)x[0],(int)x[2]);else rb.write(bb,(int)x[1],(int)x[2]);
+        check(java.util.Arrays.equals(rb.toByteArray(),nb),"match: the runs make the new file");
+        // 1c. an older car (no "delta" in its state): whole, no sums asked
+        sf.feed(BtUpdate.status().replace(",\"delta\":1",""));
+        said.clear();String oEnd=phone.send(lines(said,new Wire(phone,-1)),b,10000,"1".equals(sf.fields.get("delta")));
+        check(oEnd.equals("park")&&!phone.delta&&count(said,"\"a\":\"sums\"")==0&&count(said,"\"a\":\"copy\"")==0&&logNum("BTUP part done ","copied ")==0,"older car: whole");
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        // 1d. an older phone (begin, parts, end only) to this car: whole, as before
+        said.clear();oEnd=phone.send(lines(said,new Wire(phone,-1)),b,10000);
+        check(oEnd.equals("park")&&count(said,"\"a\":\"sums\"")==0&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"older phone: whole");
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        // 1e. the base: unreadable (sums err) or another than the one matched against (copy refused): whole at once
+        BtUpdate.appFile=null;said.clear();oEnd=phone.send(lines(said,new Wire(phone,-1)),b,10000,true);
+        check(oEnd.equals("park")&&!phone.delta&&count(said,"\"a\":\"copy\"")==0,"no base: whole");
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");BtUpdate.appFile=baseApk;
+        final String baseSha=BtUpdate.appSha;
+        oEnd=phone.send(new CarUpdate.Link(){Wire w=new Wire(phone,-1);public void send(String l)throws IOException{if(l.contains("\"a\":\"copy\""))BtUpdate.appSha="22".repeat(32);w.send(l);}},b,10000,true);
+        BtUpdate.appSha=baseSha;
+        synchronized(logs){check(oEnd.equals("park")&&logs.contains("BTUP refused: "+BtUpdate.BASE_BAD)&&logs.contains("BTUP delta refused ("+BtUpdate.BASE_BAD+"): whole")&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"another base: refused, then whole: "+oEnd);}
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        // 1e2. the same over a link whose answers come late (Bluetooth): the lines already in the air when the copy is refused
+        //      come back refused too, after the whole send began; they must not end it (12-18)
+        final java.util.concurrent.ExecutorService air=java.util.concurrent.Executors.newSingleThreadExecutor(r2->{Thread th=new Thread(r2);th.setDaemon(true);return th;});final Wire aw=new Wire(phone,-1);
+        CarUpdate.deltaFails=0;int refusedAt=count(logs,"BTUP refused: "+BtUpdate.BASE_BAD);
+        oEnd=phone.send(new CarUpdate.Link(){public void send(final String l){if(l.contains("\"a\":\"copy\""))BtUpdate.appSha="22".repeat(32);
+            air.execute(new Runnable(){public void run(){try{Thread.sleep(20);aw.send(l);}catch(Exception e){/* none */}}});}},b,10000,true);
+        BtUpdate.appSha=baseSha;air.shutdown();
+        check(oEnd.equals("park")&&count(logs,"BTUP refused: "+BtUpdate.BASE_BAD)==refusedAt+1&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"late answers: refused once, then whole: "+oEnd);
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        // 1f. a cut link mid-delta: on from the car's have, still delta
+        CarUpdate.deltaFails=0;   // 1e's refusal counted one
+        cut=false;try{phone.send(new Wire(phone,4),b,10000,true);}catch(IOException e){cut=e.getMessage().equals("link cut");}
+        long dHave=new File(dir,BtUpdate.PART).length();
+        check(cut&&BtUpdate.state().equals("recv")&&dHave>0&&dHave<b.size&&CarUpdate.deltaFails==1,"delta cut mid-way: "+BtUpdate.state()+" "+dHave);
+        said.clear();oEnd=phone.send(lines(said,new Wire(phone,-1)),b,10000,true);
+        synchronized(logs){check(oEnd.equals("park")&&phone.delta&&logs.contains("BTUP resume at "+dHave+" of "+b.size)&&CarUpdate.deltaFails==0&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"delta resumed at the car's have: "+oEnd);}
+        {long ds=logNum("BTUP part done ","sent ");check(logNum("BTUP got ","got ")==b.size-dHave&&logNum("BTUP got ","sent ")==ds&&noteKB()==ds/1024,"delta resumed: the logs count this connection's bytes: "+ds+" "+logNum("BTUP got ","sent ")+" "+noteKB());}
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        // 1g. the rebuilt APK wrong (the base changed under its sums): the car refuses it at the sha256, nothing to install; then whole
+        byte[] bad2=bb.clone();bad2[100]^=1;Files.write(baseApk.toPath(),bad2);
+        int checkedAt=count(logs,"BTUP checked: ");
+        oEnd=phone.send(new Wire(phone,-1),b,10000,true);
+        synchronized(logs){check(logs.contains("BTUP refused: sha256 다름")&&logs.contains("BTUP delta refused (sha256 다름): whole"),"rebuilt sha256 wrong: refused, not installed");}
+        check(oEnd.equals("park")&&count(logs,"BTUP checked: ")==checkedAt+1&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"then the whole APK, checked once");
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");Files.write(baseApk.toPath(),bb);
+        // 1h. the delta failed DELTA_TRIES times in a row: whole
+        CarUpdate.deltaFails=CarUpdate.DELTA_TRIES;said.clear();oEnd=phone.send(lines(said,new Wire(phone,-1)),b,10000,true);
+        check(oEnd.equals("park")&&count(said,"\"a\":\"sums\"")==0,"failed twice: whole");
+        CarUpdate.deltaFails=0;BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        BtUpdate.appFile=null;BtUpdate.appSha="11".repeat(32);
 
         // 2. refusals: each reaches the phone with its reason, nothing is left on the car. The first one with the result's line
         // reaching the phone just before the car's answer to begin (a busy PC, or the result arriving as the owner sends again):
@@ -321,8 +393,25 @@ public final class BtUpdateTest {
         final String[] got={null};Thread w=new Thread(){public void run(){try{lk.send("{\"cmd\":\"up\"}");got[0]="sent";}catch(IOException e){got[0]="threw";}}};w.start();
         Thread.sleep(300);check(lk.stalled(200)&&!lk.stalled(60000),"a write blocked 300 ms: stalled past 200 ms, not past a minute");
         lk.close();w.join(2000);check("threw".equals(got[0])&&!lk.stalled(0),"closed: the blocked write throws, nothing left writing");
+        // after the restart (from upstream 61c961de verifyRestart, the idea only): the version and the APK sha256 say how it went
+        String sha="ab"+"0".repeat(62);
+        check(com.veloster.vehicle.BtUpdate.installed("1.50"+(char)10+sha,"1.50",sha.toUpperCase())==null,"same name and sha: installed");
+        check(com.veloster.vehicle.BtUpdate.installed("1.50"+(char)10+sha,"1.49",sha).startsWith("설치 안 됨"),"the old version still runs: not installed");
+        check(com.veloster.vehicle.BtUpdate.installed("1.50"+(char)10+sha,"1.50","cd"+"0".repeat(62)).startsWith("설치 확인 실패"),"same name, another file: failed");
+        check(com.veloster.vehicle.BtUpdate.installed("1.50","1.50",sha)==null&&com.veloster.vehicle.BtUpdate.installed("1.50"+(char)10+sha,"1.50",null)==null,"an old pending line or no sha read: the name decides");
+        String bi=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/BtInstall.java")),"UTF-8");
+        check(bi.contains("boolean parked=!Float.isNaN(kmh)&&kmh<1;")&&!bi.contains("RemoteEdits.parked(kmh)"),"the car asks only at a stop the speed signal shows now (no speed is not a stop)");
         System.out.println("PASS: BtUpdateTest");
     }
+    /** The lines sent, then on to w. */
+    static CarUpdate.Link lines(final List<String> to,final Wire w){return new CarUpdate.Link(){public void send(String l)throws IOException{to.add(l);w.send(l);}};}
+    static int count(List<String> l,String part){int n=0;synchronized(l){for(String x:l)if(x.contains(part))n++;}return n;}
+    /** The number after key in the newest log line that starts with line. */
+    static long logNum(String line,String key){synchronized(logs){for(int i=logs.size()-1;i>=0;i--)if(logs.get(i).startsWith(line)){
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile(key+"([0-9]+) B").matcher(logs.get(i));return m.find()?Long.parseLong(m.group(1)):-1;}}return -2;}
+    /** The KB in the newest "BTUP phone: sent K KB from .." (the phone's note in the car's log). */
+    static long noteKB(){synchronized(logs){for(int i=logs.size()-1;i>=0;i--)if(logs.get(i).startsWith("BTUP phone: sent ")){
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("sent ([0-9]+) KB").matcher(logs.get(i));return m.find()?Long.parseLong(m.group(1)):-1;}}return -2;}
     /** How many speed tests' 1 MB the car got whole (its log). */
     static int ups(){int n=0;synchronized(logs){for(String l:logs)if(l.startsWith("BTUP probe up 1024 KB in "))n++;}return n;}
     static long jnum(String l,String k){java.util.regex.Matcher m=java.util.regex.Pattern.compile("\""+k+"\":([0-9]+)").matcher(l);return m.find()?Long.parseLong(m.group(1)):-1;}

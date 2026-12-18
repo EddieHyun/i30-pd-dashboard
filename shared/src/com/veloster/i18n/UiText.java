@@ -1043,6 +1043,7 @@ public final class UiText {
         EN.put("바꾼 순정 설정","Changed factory settings");
         EN.put("바꿀 수 있는 순정 설정 · 지금 실제 값 · [되돌리기] = 순정 값","Stock settings this app can change · live values · [Restore] = stock value");
         EN.put("바뀌는 것","Changes");
+        EN.put("바뀐 부분","Changed");
         EN.put("바디 (BCM)","Body (BCM)");
         EN.put("바디 (에어백 · 공조 · 편의장치)","Body (airbags · climate control · convenience features)");
         EN.put("바디 제어기(BCM)와 통신 끊김","Lost communication with body control module (BCM)");

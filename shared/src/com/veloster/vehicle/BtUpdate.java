@@ -21,6 +21,15 @@ import java.util.regex.Pattern;
  *  {"cmd":"up","a":"probe","o":..,"n":..,"t":TOTAL,"d":..} → {"up":"probe","have":X}: the speed test, nothing kept
  *  {"cmd":"up","a":"echo","o":..,"n":..} → {"up":"echo","o":..,"d":..}: the speed test back to the phone
  *  </pre>
+ *  바뀐 부분만 (owner 12-17, rsync's way): a car that says "delta":1 in its state (ask's answer) also takes
+ *  <pre>
+ *  {"cmd":"up","a":"sums","i":I} → {"up":"sums","bs":BS,"base":"&lt;installed APK sha256&gt;","t":BLOCKS,"i":I,"d":"&lt;b64&gt;"}: the
+ *    installed APK's blocks I.. (SUMS_LINE of them), 12 bytes each (weak rolling sum, MD5's first 8); can't read it: {"up":"sums","err":..}
+ *  {"cmd":"up","a":"copy","o":OFFSET,"n":LEN,"s":FROM,"b":"&lt;base sha256&gt;"} → as part: the installed APK's bytes FROM..FROM+LEN
+ *  </pre>
+ *  The new APK is rebuilt byte for byte into the same apk.part (a resume does not care which way a byte came) and goes
+ *  through the same end: sha256, the signatures, the install. Another base than the phone matched against: BASE_BAD, the
+ *  phone sends it whole. A phone or a car without it: whole, as before.
  *  States: idle, recv (have), check (sha256 and signatures), park (checked, waits for 정차), ask (the car's screen asks),
  *  install, done (name), fail (why). The state (with this app's name, versionCode, APK sha256 and commit time: app, code,
  *  apk, built; its newest 업데이트 내역: news) goes to every client when it
@@ -34,6 +43,12 @@ public final class BtUpdate {
     public static final String MAN="manifest.txt",SIG="manifest.sig",PART="apk.part",META="meta.txt",RESULT="result.txt";
     /** A part is at most this (raw bytes): its line, base64, stays under CarOutlet.readLine's 16 KB. */
     public static final int MAX_PART=8192;
+    /** 바뀐 부분만: block size (12-17 v1.34.2 → test APK: 2.43 MB to send at 0.5~8 KB blocks alike, 4 KB = 22 KB of sums), blocks per
+     *  sums line (6 KB, 8 KB of base64), the reason a copy is refused when the installed APK is not the one matched against. */
+    public static final int BS=4096,SUMS_LINE=512;public static final String BASE_BAD="기준 파일 다름";
+    /** This app's own APK (BtInstall: sourceDir; null: not known, no delta). */
+    public static volatile File appFile;
+    private static byte[] sums;private static String sumsOf;private static long gotData,gotCopy,gotFrom;   // this connection's: a resume starts them again (12-18: the log said the whole job's)
     static File dir;static Check check;
     static String state="idle",why="",name="";static long size,have;static String sha;
     /** This app as installed (BtInstall): versionName, versionCode, APK sha256 (null until hashed), its commit time
@@ -63,7 +78,7 @@ public final class BtUpdate {
         if(appSha!=null)b.append(",\"apk\":\"").append(appSha).append('"');
         if(appBuilt>0)b.append(",\"built\":").append(appBuilt);
         if(appNews!=null)b.append(",\"news\":").append(q(appNews));
-        return b.append('}').toString();
+        return b.append(",\"delta\":1}").toString();   // 바뀐 부분만: this car takes sums / copy
     }
     private static String q(String s){StringBuilder b=new StringBuilder("\"");for(char c:(s==null?"":s).toCharArray()){if(c=='"'||c=='\\')b.append('\\');if(c>=0x20)b.append(c);}return b.append('"').toString();}
 
@@ -86,6 +101,8 @@ public final class BtUpdate {
                 byte[] d=new byte[(int)n];for(int i=0;i<d.length;i++)d[i]=(byte)(o+i);return "{\"up\":\"echo\",\"o\":"+o+",\"d\":\""+b64(d,0,d.length)+"\"}";}
             if(a.equals("begin"))return begin(l);
             if(a.equals("part"))return part(l);
+            if(a.equals("copy"))return copy(l);
+            if(a.equals("sums"))return sums(l);
             if(a.equals("end"))return end(l);
         }catch(Exception e){fail(e.getMessage()==null?e.toString():e.getMessage());return status();}
         return null;
@@ -96,7 +113,7 @@ public final class BtUpdate {
         String s=str(l,"sha");long n=num(l,"size");
         if(s==null||!s.matches("[0-9a-f]{64}")||n<=0||n>64L*1024*1024)throw new IOException("잘못된 요청");
         if(busy()||s.equals(sha)&&(state.equals("park")||state.equals("ask")))return status();   // the same file again: where it stands
-        if(s.equals(sha)&&state.equals("recv")&&n==size){log("resume at "+have+" of "+size);return recv();}
+        if(s.equals(sha)&&state.equals("recv")&&n==size){log("resume at "+have+" of "+size);partT0=System.currentTimeMillis();gotFrom=have;gotData=gotCopy=0;return recv();}
         clear();
         String m=str(l,"man"),g=str(l,"sig");
         byte[] man=unb64(m),sig=unb64(g);   // the release bundle's signed manifest, always (owner 12-09: no APK without it)
@@ -106,7 +123,7 @@ public final class BtUpdate {
         if(check.free(dir)<2*n+(8L<<20))throw new IOException("저장 공간 부족");   // the parts, then the installer's own copy
         check.first(dir,s,n);
         write(new File(dir,META),(s+"\n"+n+"\n").getBytes("US-ASCII"));new File(dir,PART).delete();
-        sha=s;size=n;have=0;state="recv";partT0=System.currentTimeMillis();log("begin "+n+" B");
+        sha=s;size=n;have=0;state="recv";partT0=System.currentTimeMillis();gotData=gotCopy=gotFrom=0;log("begin "+n+" B");
         return recv();
     }
     private static String recv(){return "{\"up\":\"recv\",\"have\":"+have+",\"size\":"+size+"}";}
@@ -117,14 +134,37 @@ public final class BtUpdate {
         byte[] d=unb64(str(l,"d"));
         if(d==null||d.length!=n||n<=0||n>MAX_PART||have+n>size)throw new IOException("데이터 손상 "+o);
         FileOutputStream f=new FileOutputStream(new File(dir,PART),true);try{f.write(d);}finally{f.close();}
-        have+=n;return recv();
+        have+=n;gotData+=n;return recv();
+    }
+    /** 바뀐 부분만: bytes of the installed APK onto the part, as a part would bring them. */
+    private static String copy(String l)throws Exception{
+        if(!state.equals("recv"))return status();
+        long o=num(l,"o"),n=num(l,"n"),s=num(l,"s");
+        if(o!=have)return recv();
+        File base=appFile;String b=str(l,"b");
+        if(base==null||appSha==null||!appSha.equals(b))throw new IOException(BASE_BAD);
+        if(n<=0||s<0||s+n>base.length()||have+n>size)throw new IOException("데이터 손상 "+o);
+        java.io.RandomAccessFile in=new java.io.RandomAccessFile(base,"r");FileOutputStream f=new FileOutputStream(new File(dir,PART),true);
+        try{in.seek(s);byte[] d=new byte[65536];for(long left=n;left>0;){int k=in.read(d,0,(int)Math.min(d.length,left));if(k<0)throw new IOException(BASE_BAD);f.write(d,0,k);left-=k;}}
+        finally{in.close();f.close();}
+        have+=n;gotCopy+=n;return recv();
+    }
+    /** 바뀐 부분만: the installed APK's block sums, SUMS_LINE a line (once a process: the APK does not change under it). */
+    private static String sums(String l){
+        long i=num(l,"i");File base=appFile;
+        try{if(base==null||appSha==null)throw new IOException("기준 파일 없음");
+            if(sums==null||!appSha.equals(sumsOf)){long t0=System.currentTimeMillis();sums=sums(base,BS);sumsOf=appSha;log("sums "+sums.length/12+" blocks in "+(System.currentTimeMillis()-t0)+" ms");}}
+        catch(IOException e){log("sums: "+e.getMessage());return "{\"up\":\"sums\",\"err\":"+q(e.getMessage())+"}";}
+        int t=sums.length/12,from=(int)Math.max(0,Math.min(i,t)),n=Math.min(SUMS_LINE,t-from);
+        return "{\"up\":\"sums\",\"bs\":"+BS+",\"base\":\""+appSha+"\",\"t\":"+t+",\"i\":"+from+",\"d\":\""+b64(sums,from*12,n*12)+"\"}";
     }
     private static String end(String l)throws Exception{
         if(!state.equals("recv"))return status();
         if(have!=size)return recv();
         if(!sha.equals(str(l,"sha")))throw new IOException("sha256 다름");
         state="check";final long took=System.currentTimeMillis()-partT0;
-        log("got "+size+" B in "+took+" ms"+(took>0?" = "+size*1000/1024/took+" KB/s":""));
+        final long got=size-gotFrom;
+        log("got "+got+" B"+(gotFrom>0?" from "+gotFrom:"")+" in "+took+" ms"+(took>0?" = "+got*1000/1024/took+" KB/s":"")+", sent "+gotData+" B, copied "+gotCopy+" B");
         new Thread("bt-update-check"){public void run(){checkAll();}}.start();   // seconds on the head unit: not on the link's reader
         return status();
     }
@@ -150,6 +190,14 @@ public final class BtUpdate {
     }
     static synchronized void fail(String w){clear();state="fail";why=w;log("refused: "+w);
         try{write(new File(dir,RESULT),("fail\n"+w.replace('\n',' ')+"\n").getBytes("UTF-8"));}catch(IOException e){/* in memory */}}
+    /** The pending install ("name" or "name\nsha256" since 12-16) against what runs now: null when it is that build,
+     *  else why not. The sha256 is checked when both are known (from upstream 61c961de's verifyRestart, the idea only). */
+    public static String installed(String want,String name,String sha){
+        String[] w=want.split("\n");
+        if(!w[0].equals(name))return "설치 안 됨 · "+name;
+        if(w.length>1&&sha!=null&&!w[1].equalsIgnoreCase(sha))return "설치 확인 실패 · 다른 파일";
+        return null;
+    }
     /** Everything received goes (the result too: a new transfer starts clean). */
     static void clear(){File[] fs=dir.listFiles();if(fs!=null)for(File f:fs)f.delete();state="idle";sha=null;size=have=0;why="";name="";}
 
@@ -166,6 +214,49 @@ public final class BtUpdate {
     public interface Log{void i(String s);}
     public static volatile Log out=new Log(){public void i(String s){System.out.println(s);}};
     static void log(String s){out.i("BTUP "+s);}
+
+    // ---- 바뀐 부분만 (rsync's way): the car's block sums, the phone's match against them ----
+    /** Weak rolling sum of d[o..o+n) (rsync's: a = Σx, b = Σ(n−i)x, each mod 2^16). */
+    static int weak(byte[] d,int o,int n){int a=0,b=0;for(int i=0;i<n;i++){int x=d[o+i]&255;a+=x;b+=(n-i)*x;}return (a&0xffff)|(b&0xffff)<<16;}
+    static java.security.MessageDigest md5(){try{return java.security.MessageDigest.getInstance("MD5");}catch(java.security.NoSuchAlgorithmException e){throw new RuntimeException(e);}}
+    /** f's whole blocks of bs (a short tail block: none, its bytes go as data), 12 bytes each: weak (4, big end), MD5's first 8. */
+    public static byte[] sums(File f,int bs)throws IOException{
+        long len=f.length();if(len>64L*1024*1024)throw new IOException("기준 파일 너무 큼");
+        int t=(int)(len/bs);byte[] out=new byte[t*12],d=new byte[bs];java.security.MessageDigest m=md5();
+        java.io.InputStream in=new java.io.BufferedInputStream(new java.io.FileInputStream(f),65536);
+        try{for(int k=0;k<t;k++){int g=0;while(g<bs){int r=in.read(d,g,bs-g);if(r<0)throw new IOException("기준 파일 읽기 실패");g+=r;}
+            int w=weak(d,0,bs);out[k*12]=(byte)(w>>>24);out[k*12+1]=(byte)(w>>>16);out[k*12+2]=(byte)(w>>>8);out[k*12+3]=(byte)w;
+            m.update(d,0,bs);System.arraycopy(m.digest(),0,out,k*12+4,8);}}
+        finally{in.close();}
+        return out;
+    }
+    /** The new file d against the base's sums (bs): what to send, in order, as {target offset, base offset (−1: data), length}
+     *  runs; neighbouring copies of neighbouring base blocks are one run. The weak sum rolls a byte at a time, so a block
+     *  that moved is still found. */
+    public static java.util.List<long[]> match(byte[] d,byte[] sums,int bs){
+        int t=sums.length/12,cap=Integer.highestOneBit(Math.max(1,t)*2)*2;int[] head=new int[cap],next=new int[t];java.util.Arrays.fill(head,-1);
+        int[] ws=new int[t];
+        for(int k=t-1;k>=0;k--){int w=(sums[k*12]&255)<<24|(sums[k*12+1]&255)<<16|(sums[k*12+2]&255)<<8|sums[k*12+3]&255;ws[k]=w;int h=mix(w)&(cap-1);next[k]=head[h];head[h]=k;}
+        java.util.List<long[]> out=new java.util.ArrayList<long[]>();java.security.MessageDigest m=md5();
+        int n=d.length,i=0,data=0,a=0,b=0;boolean fresh=true;
+        while(t>0&&i+bs<=n){
+            if(fresh){int w=weak(d,i,bs);a=w&0xffff;b=w>>>16;fresh=false;}
+            int w=(a&0xffff)|(b&0xffff)<<16,hit=-1;byte[] strong=null;
+            for(int k=head[mix(w)&(cap-1)];k>=0;k=next[k]){if(ws[k]!=w)continue;
+                if(strong==null){m.update(d,i,bs);strong=m.digest();}
+                boolean same=true;for(int j=0;j<8&&same;j++)same=strong[j]==sums[k*12+4+j];
+                if(same){hit=k;break;}}
+            if(hit>=0){
+                if(data<i)out.add(new long[]{data,-1,i-data});
+                long[] last=out.isEmpty()?null:out.get(out.size()-1);
+                if(last!=null&&last[1]>=0&&last[1]+last[2]==(long)hit*bs&&last[0]+last[2]==i)last[2]+=bs;else out.add(new long[]{i,(long)hit*bs,bs});
+                i+=bs;data=i;fresh=true;continue;}
+            if(i+bs<n){int x=d[i]&255,y=d[i+bs]&255;a+=y-x;b+=a-bs*x;}   // roll one byte on
+            i++;}
+        if(data<n)out.add(new long[]{data,-1,n-data});
+        return out;
+    }
+    private static int mix(int w){return w^w>>>15^w>>>7;}
 
     // ---- small helpers (API 17 and the host: no java.util.Base64) ----
     static void write(File f,byte[] b)throws IOException{FileOutputStream o=new FileOutputStream(f);try{o.write(b);}finally{o.close();}}
