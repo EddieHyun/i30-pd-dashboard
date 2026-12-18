@@ -136,7 +136,7 @@ public final class HubActivity extends Activity {
             LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,0,1);bp.topMargin=4;root.addView(body,bp);setContentView(root);
             appsPage(right);return;
         }
-        ScrollView scroll = new ScrollView(this); scroll.addView(content);
+        ScrollView scroll = new ScrollView(this); scroll.addView(content); content.setPadding(0,0,10,0);   // the scroll bar beside the buttons, not over them
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         if ("radio".equals(page)) radioPage(); else if("android".equals(page)) androidAppsPage(); else if("stock".equals(page)) stockPage(); else if("bluetooth".equals(page))bluetoothPanel.show(content);
         else if("usbab".equals(page)){if(usbAb==null)usbAb=new UsbAbPanel(this);usbAb.show(content);}
@@ -179,7 +179,7 @@ public final class HubActivity extends Activity {
         LinearLayout r=new LinearLayout(this);r.setOrientation(1);r.setGravity(android.view.Gravity.CENTER_VERTICAL);r.setPadding(14,2,10,2);r.setBackgroundDrawable(look(CARD,0,12));tap(r,action);
         TextView n=label(name,16,TXT,true);n.setMaxLines(2);n.setLineSpacing(0,0.85f);n.setEllipsize(android.text.TextUtils.TruncateAt.END);r.addView(n);   // English names take two lines
         LinearLayout c=new LinearLayout(this);c.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView v=label(value,13,on?ON:MUT,false);v.setSingleLine(true);v.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(v,new LinearLayout.LayoutParams(0,-2,1));
+        TextView v=label(value,13,on?ON:MUT,false);v.setMaxLines(2);v.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(v,new LinearLayout.LayoutParams(0,-2,1));   // a long state takes two lines (MODE 버튼 → 계기판 필요)
         TextView m=label(on?"ON":"OFF",12,on?BG:MUT,true);m.setGravity(android.view.Gravity.CENTER);m.setBackgroundDrawable(shape(on?ON:0,on?0:LINE,12));
         if(pill){LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(48,24);mp.leftMargin=6;c.addView(m,mp);}
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=4;r.addView(c,cp);

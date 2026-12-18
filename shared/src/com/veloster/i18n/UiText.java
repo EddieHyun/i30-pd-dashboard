@@ -254,8 +254,8 @@ public final class UiText {
         EN.put("LED 매트릭스","LED matrix");
         EN.put("MAX 지움","Clear MAX");
         EN.put("MODE 길게 → 내 앱","Hold MODE → My Apps");
-        EN.put("MODE 버튼 → 계기판","MODE button → dashboard");
-        EN.put("MODE 버튼 → 계기판 필요","Needs MODE button → dashboard");
+        EN.put("MODE 버튼 → 계기판","MODE button → Dashboard");
+        EN.put("MODE 버튼 → 계기판 필요","Turn on MODE first");
         EN.put("MODE로 열 앱 없음","No app to open with MODE");
         EN.put("N","N");
         EN.put("N 계기판","N Dashboard");
@@ -357,7 +357,7 @@ public final class UiText {
         EN.put("★ 해제","★ Remove");
         EN.put("☆ 버튼","☆ button");
         EN.put("☆ 버튼 → 계기판","☆ button → Dashboard");
-        EN.put("☆ 버튼 → 계기판 필요","Needs ☆ button → dashboard");
+        EN.put("☆ 버튼 → 계기판 필요","Turn on ☆ first");
         EN.put("☆ 버튼 설정 실패: ","☆ button setting failed: ");
         EN.put("☆ 버튼: ","☆ button: ");
         EN.put("☆ 설정 안 됨 · 이 내비 미지원일 수 있음","☆ not set · this navi may not support it");
@@ -416,7 +416,7 @@ public final class UiText {
         EN.put("값이 오면 하루 한 번 저장","Saved once a day when values arrive");
         EN.put("강 (+9 dB)","High (+9 dB)");
         EN.put("강원","Gangwon");
-        EN.put("강제 재시작","Force restart");
+        EN.put("강제 재시작","Restart");
         EN.put("개","");
         EN.put("개 (가득 찬 병)"," full");
         EN.put("개 변경됨 · 눌러서 확인"," changed · tap to see");
@@ -630,7 +630,7 @@ public final class UiText {
         EN.put("기본값 · 바꿀 수 있음","Defaults · changeable");
         EN.put("기본값으로","Defaults");
         EN.put("기본값으로 되돌리기","Back to the default");
-        EN.put("기본앱","Built-in apps");
+        EN.put("기본앱","Built-in");
         EN.put("기본요금 %.1f km","Base %.1f km");
         EN.put("기어","Gear");
         EN.put("기어 선택 위치 제어 오류","Gear shift position control error");
@@ -1059,7 +1059,7 @@ public final class UiText {
         EN.put("메시지 카운터 이상","Message counter incorrect");
         EN.put("명조","serif");
         EN.put("모노","Mono");
-        EN.put("모두 순정 그대로","All factory settings unchanged");
+        EN.put("모두 순정 그대로","None changed");
         EN.put("모드 바꾸면 아래 화면으로","Switch to the screens below with the mode");
         EN.put("모드 색","Mode colour");
         EN.put("모드 색 켬 · 누르면 끔","Mode colour on · tap to turn off");
@@ -1074,7 +1074,7 @@ public final class UiText {
         EN.put("모서리","Corners");
         EN.put("모양","Shape");
         EN.put("모양 고르기","Choose a layout");
-        EN.put("목록 편집","Edit app list");
+        EN.put("목록 편집","Edit list");
         EN.put("목적 · 순정 내비 알림(OSD)을 계기판에 표시\n되는 것 · 단속 카메라·안내·경고를 계기판 모양으로\n· 투명도 조절 · 끄면 순정 알림 그대로\n· 회전(HUD)은 패치 없이 동작","Why · Show the stock navi alerts (OSD) on the dashboard\nWhat you get · Speed camera, guidance and warning alerts in dashboard style\n· Adjustable opacity · off = stock alerts as before\n· Turns (HUD) work without the patch");
         EN.put("목적지","Destination");
         EN.put("목적지 근처","Near destination");
@@ -1128,7 +1128,7 @@ public final class UiText {
         EN.put("바디 제어기(BCM)와 통신 끊김","Lost communication with body control module (BCM)");
         EN.put("바로가기 끄기","Turn shortcut off");
         EN.put("바로가기 버튼","Shortcut button");
-        EN.put("바로가기 버튼 필요","Needs the quick-entry button");
+        EN.put("바로가기 버튼 필요","Turn on Shortcut first");
         EN.put("바로가기 서비스 시작 불가","Quick entry service unavailable");
         EN.put("바로가기 시작 실패 · 내 앱에서 설정 확인","Quick entry failed to start · check My Apps");
         EN.put("바로가기 시작 실패 · 설정·권한 확인","Quick entry failed · check settings and permissions");
