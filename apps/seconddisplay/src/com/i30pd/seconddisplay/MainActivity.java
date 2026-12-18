@@ -274,7 +274,7 @@ public final class MainActivity extends Activity {
                 t.add("set."+i,nm!=null&&!s.startsWith(nm)?nm+": "+s:s,v.isSelected()?"selected":"",at[0],at[1],at[0]+v.getWidth(),at[1]+v.getHeight(),com.veloster.vehicle.Taps.TAP|(v.isLongClickable()?com.veloster.vehicle.Taps.HOLD:0));}}
         else t=board.taps();
         int o=portrait?1:0;List<Pages.Page> l=pages.of(portrait);Pages.Page pg=pageAt[o]<l.size()?l.get(pageAt[o]):null;
-        t.head="page "+pageAt[o]+"/"+l.size()+(pg==null?"":(pg.type==Pages.DASH?" screen ":" phone ")+pg.screen)+(portrait?", port":", land")+(screen!=null?", settings":"")+(board.listOpen?", list open":"")
+        t.head="page "+pageAt[o]+"/"+l.size()+(pg==null?"":(pg.type==Pages.DASH?" screen ":" phone ")+pg.screen)+(portrait?", port":", land")+(screen!=null&&screen.open()?", settings":"")+(board.listOpen?", list open":"")
             +(link!=null?", linked":", no car")+(test?" (test)":"")+(driving()?", driving "+liveKmh+" km/h":"")+(hasWindowFocus()?"":", a window over it (dialog: uiautomator dump)");
         return t;
     }
@@ -335,7 +335,7 @@ public final class MainActivity extends Activity {
                 for(int i=1;i<w.length;i++)b.append(' ').append(w[i]).append('=').append(all.containsKey(w[i])?all.get(w[i]):"(none)");}
             else if(w[0].equals("dump")){int o=portrait?1:0;List<Pages.Page> l=pages.of(portrait);Pages.Page pg=pageAt[o]<l.size()?l.get(pageAt[o]):null;
                 b.append("state app ").append(myName()).append(", page ").append(pageAt[o]).append('/').append(l.size()).append(pg==null?"":(pg.type==Pages.DASH?" screen ":" phone ")+pg.screen).append(portrait?", port":", land")
-                    .append(screen!=null?", settings":"").append(link!=null?", linked":", no car").append(test?" (test)":"").append(driving()?", driving "+liveKmh+" km/h":"")
+                    .append(screen!=null&&screen.open()?", settings":"").append(link!=null?", linked":", no car").append(test?" (test)":"").append(driving()?", driving "+liveKmh+" km/h":"")
                     .append(", phone_screen_fx ").append(prefs.getBoolean("phone_screen_fx",false)).append(", bar_hide ").append(prefs.getBoolean("bar_hide",false)).append(", theme ").append(prefs.getString("theme","n"));}
             else if(w[0].equals("rows")||w[0].equals("tap")){b=null;
                 if(driving()&&!test)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST refused "+w[0]+": driving ("+liveKmh+" km/h)");
