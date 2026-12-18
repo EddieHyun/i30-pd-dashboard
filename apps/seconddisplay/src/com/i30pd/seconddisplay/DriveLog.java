@@ -1,6 +1,7 @@
 package com.i30pd.seconddisplay;
 
 import com.veloster.vehicle.SettingsBackup;
+import com.veloster.vehicle.TripSummary;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -72,7 +73,7 @@ public final class DriveLog {
     /** The drive under way (null between drives). */
     /** The oil temperature (on a PD the engine ECU's, settled 2026-11-24), else slot 82's (a car before it filled 1 too). */
     static double oil(Map<String,Double> v){double o=val(v,"유온");return Double.isNaN(o)?val(v,com.veloster.vehicle.Telemetry.LABELS[com.veloster.vehicle.Telemetry.OIL_ECU]):o;}
-    private Trip cur;private SmoothCombo sc;
+    private Trip cur;private SmoothCombo sc;private TripSummary.Harsh harsh=new TripSummary.Harsh();
     private long lastAt,onAt,savedAt;private double odo0=Double.NaN,odo1=Double.NaN;
     private final List<double[]> pts=new ArrayList<double[]>();   // per bucket: speed sum, count, rpm sum, count
 
@@ -88,7 +89,7 @@ public final class DriveLog {
         Trip done=cur!=null&&wall-lastAt>JOIN_MS?finish():null;
         double kmh=val(v,"차량 속도"),rpm=val(v,"엔진 회전수");
         boolean on=Double.isNaN(rpm)?kmh>0:rpm>0;
-        if(cur==null){if(!on)return done;cur=new Trip();cur.start=wall;sc=new SmoothCombo(wall);onAt=0;odo0=odo1=Double.NaN;pts.clear();}
+        if(cur==null){if(!on)return done;cur=new Trip();cur.start=wall;sc=new SmoothCombo(wall);harsh=new TripSummary.Harsh();onAt=0;odo0=odo1=Double.NaN;pts.clear();}
         long dt=onAt>0&&wall>onAt&&wall-onAt<=GAP_MS?wall-onAt:0;
         lastAt=wall;
         double odo=val(v,"주행거리");if(odo>0){if(Double.isNaN(odo0))odo0=odo;odo1=odo;}
@@ -98,6 +99,7 @@ public final class DriveLog {
             double fr=val(v,"순간 연료소모");if(!Double.isNaN(fr)&&fr>=0){cur.fuelL+=fr*dt/3600000.0;cur.fuelKm+=dk;}}
         cur.maxRpm=max(cur.maxRpm,rpm);cur.maxBoost=max(cur.maxBoost,val(v,"부스트 (계산)"));cur.maxCool=max(cur.maxCool,val(v,"냉각수 온도"));cur.maxOil=max(cur.maxOil,oil(v));
         sc.feed(wall,kmh,val(v,"횡가속"),val(v,"종가속"),val(v,"브레이크 압력"),val(v,"가속 페달"));
+        if(!Double.isNaN(kmh)){int h=harsh.speed(wall,(float)kmh);if(h==TripSummary.Harsh.LAUNCH)cur.launches++;else if(h==TripSummary.Harsh.BRAKE)cur.brakes++;}   // the car's definition (all_dup 4A)
         int b=(int)Math.max(0,(wall-cur.start)/BUCKET_MS);   // the clock set back mid-drive (a time sync): pts.get(-1) threw on the reader thread (12-09)
         while(pts.size()<=b)pts.add(new double[4]);double[] p=pts.get(b);
         if(!Double.isNaN(kmh)){p[0]+=kmh;p[1]++;}if(!Double.isNaN(rpm)){p[2]+=rpm;p[3]++;}
@@ -118,7 +120,7 @@ public final class DriveLog {
     private Trip snapshot(){
         Trip t=Trip.of(SettingsBackup.parseJson(cur.summary()));   // a copy: the odometer's distance must not feed back into the sum
         if(!Double.isNaN(odo0)&&odo1-odo0>=0&&odo1-odo0<2000&&odo1-odo0>t.km*0.8)t.km=Math.max(t.km,odo1-odo0);   // the odometer counts the joined gaps too
-        t.smooth=sc.cells>=5?sc.pct():-1;int[] n=sc.counts();t.launches=n[SmoothCombo.LAUNCH];t.brakes=n[SmoothCombo.BRAKE];
+        t.smooth=sc.cells>=5?sc.pct():-1;   // 급가속 · 급제동 are cur's (feed, TripSummary.Harsh); the combo's own breaks score the ride only
         int m=pts.size();long bk=BUCKET_MS;int k=1;while(m>MAX_POINTS*k){k*=2;}bk*=k;int g=(m+k-1)/k;
         t.bucket=bk;t.kmh=new int[g];t.rpm=new int[g];
         for(int i=0;i<g;i++){double s=0,c=0,r=0,q=0;for(int j=i*k;j<Math.min(m,(i+1)*k);j++){double[] p=pts.get(j);s+=p[0];c+=p[1];r+=p[2];q+=p[3];}

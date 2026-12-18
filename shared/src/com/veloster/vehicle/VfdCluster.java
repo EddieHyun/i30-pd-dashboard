@@ -27,7 +27,7 @@ final class VfdCluster extends ClusterKit {
         mono(c,"KM/H",300,322,16,DIM,Paint.Align.RIGHT);
         // warning words, lit only while on
         String[] w={"DOOR","PARK","BRAKE","SHIFT","ENGINE"};   // ENGINE = the MIL (engine warning lamp), lit amber like the others
-        boolean[] on={v(Telemetry.DOOR_DRIVER)>0||v(Telemetry.DOOR_PASSENGER)>0,v(Telemetry.PARK_BRAKE)>0,v(10)>35,!Float.isNaN(rpm)&&rpm>prof.redline-500,v(Telemetry.MIL)>0};
+        boolean[] on={v(Telemetry.DOOR_DRIVER)>0||v(Telemetry.DOOR_PASSENGER)>0,v(Telemetry.PARK_BRAKE)>0,v(10)>35,shiftNow(),v(Telemetry.MIL)>0};
         for(int i=0;i<w.length;i++)mono(c,w[i],64+i*60,346,15,on[i]?AMB:AMB_GHOST,Paint.Align.CENTER);   // ENGINE ends by 331, left of the tach (336): the phone's 세로 cuts the tach from 334 (its "NE" came along, 12-16)
         // rising tach 0..8000
         for(int i=0;i<40;i++){
@@ -68,15 +68,8 @@ final class VfdCluster extends ClusterKit {
         Calendar k=wallClock();
         seg7(c,Fmt.f("%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE)),764,364,14,AMB,AMB_GHOST,false);   // the clock in the box's title row: under TRIP it crowded the bottom edge
     }
-    private float tripKm;
-    private long tripAt;
-    /** Distance since the app started, from the speed seen between frames (every frame, whatever page shows). */
-    @Override protected void tick(){
-        float v=v(7);
-        if(tripAt!=0&&!Float.isNaN(v)&&now-tripAt<2000)tripKm+=v*(now-tripAt)/3600000f;
-        tripAt=now;
-    }
-    private float trip(){return tripKm;}
+    /** This drive's distance: the one TripSummary.driveKm (owner 12-18 all_dup 2A), not a sum of its own. */
+    private float trip(){return TripSummary.driveKm;}
     private void box(Canvas c,float x,float w,String label){outline(c,x,358,x+w,462,6,1,BOX);mono(c,label,x+10,376,13,DIM,Paint.Align.LEFT);}
     /** 16-cell bar; cells below lowWarn or from highWarn up turn amber / red. */
     private void hbar(Canvas c,float x,float frac,int lowWarn,int highWarn){

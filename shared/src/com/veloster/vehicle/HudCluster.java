@@ -62,7 +62,7 @@ final class HudCluster extends ClusterKit {
         Calendar k=wallClock();
         mono(c,Fmt.f("%02d:%02d:%02d",k.get(Calendar.HOUR_OF_DAY),k.get(Calendar.MINUTE),k.get(Calendar.SECOND)),740,470,15,GD,Paint.Align.RIGHT);
         mono(c,"ODO "+fmt("%.0f",v(Telemetry.ODOMETER)),60,470,15,GD,Paint.Align.LEFT);
-        if(!Float.isNaN(rpm)&&rpm>prof.redline-500&&blink(now,400)){outline(c,CX-52,184,CX+52,214,0,2.5f,G);mono(c,"SHIFT",CX,206,22,G,Paint.Align.CENTER);}
+        if(shiftNow()&&blink(now,400)){outline(c,CX-52,184,CX+52,214,0,2.5f,G);mono(c,"SHIFT",CX,206,22,G,Paint.Align.CENTER);}
         if(!Float.isNaN(brake)&&brake>35)mono(c,"BRAKE "+fmt("%.2f",lon)+" G",CX,334,18,G,Paint.Align.CENTER);
     }
     /** Right block row: value right-aligned at 636, label at 576 or pushed left of a long value ("100/98C" ran into CLU, car 12-06);

@@ -11,7 +11,6 @@ import android.graphics.Typeface;
 final class GCircleCluster extends ClusterKit {
     private static final int TX=0xffe6f1f6,MU=0xff91a5ae,LN=0xff1d2326,RING=0xff303638,ACC=0xffa4d9ef,PEAK=0xffffd21a,PANEL=0xff101315;
     private static final float CX=236,CY=268,R=184;
-    private float pkAcc,pkBrk,pkL,pkR;
     { themed=true; }
 
     @Override protected void draw(Canvas c){
@@ -30,14 +29,15 @@ final class GCircleCluster extends ClusterKit {
             int n=Math.min(hl.size(),ho.size());float px=Float.NaN,py=0;
             for(int i=0;i<n;i++){
                 if(!hl.valid[i]||!ho.valid[i]){px=Float.NaN;continue;}
-                float a=hl.values[i],o=ho.values[i];peaks(a,o);
+                float a=hl.values[i],o=ho.values[i];
                 float k=Telemetry.pinG(a,o,1),x=CX+a*k*R,y=CY+o*k*R,age=(now-hl.times[i])/4000f;
                 if(!Float.isNaN(px))line(c,px,py,x,y,3+(1-age)*3,fade(heat((float)Math.hypot(a,o)),1-age));
                 px=x;py=y;
             }
             if(!Float.isNaN(px)&&!Float.isNaN(lat)&&!Float.isNaN(lon))line(c,px,py,CX+lat*pin*R,CY+lon*pin*R,6,heat((float)Math.hypot(lat,lon)));
         }
-        if(!Float.isNaN(lat)&&!Float.isNaN(lon))peaks(lat,lon);
+        // session peaks are DriveStats' (all drive long, not since this screen opened: owner 12-18 all_dup 8A); signed as the axes
+        float pkAcc=pk(st==null?Float.NaN:st.maxAcc),pkBrk=-pk(st==null?Float.NaN:st.maxDecel),pkL=pk(st==null?Float.NaN:st.maxLeft),pkR=-pk(st==null?Float.NaN:st.maxRight);
         // peak labels on the side away from the live dot, so the dot never sits on a number; no sign, as in 세션 최대 (the side says which, 12-12)
         boolean live=!Float.isNaN(lat)&&!Float.isNaN(lon);float lx=live?CX+lat*pin*R:CX,ly=live?CY+lon*pin*R:CY;
         boolean dotRight=lx>CX,dotBelow=ly>CY;
@@ -65,7 +65,7 @@ final class GCircleCluster extends ClusterKit {
         for(int i=0;i<4;i++){float x=x0+(i%2)*152,y=354+(i/2)*56;round(c,x,y,x+146,y+50,6,PANEL);outline(c,x,y,x+146,y+50,6,1,RING);
             bold(c,l[i],x+10,y+20,12,MU,Paint.Align.LEFT);bold(c,f2(pv[i])+" g",x+136,y+40,26,TX,Paint.Align.RIGHT);}
     }
-    private void peaks(float a,float o){pkAcc=Math.max(pkAcc,o);pkBrk=Math.min(pkBrk,o);pkL=Math.max(pkL,a);pkR=Math.min(pkR,a);}
+    private static float pk(float g){return Float.isNaN(g)?0:g;}
     private boolean onSide(float g,float side){return Math.min(Math.abs(g),1)*R+width(f2(Math.abs(g)),14,Typeface.DEFAULT_BOLD)/2>side;}
     private void mark(Canvas c,float a,float o,String s,float dx,float dy,Paint.Align al){
         if(Math.abs(a)<0.1f&&Math.abs(o)<0.1f)return;   // tiny peaks would pile up on the centre

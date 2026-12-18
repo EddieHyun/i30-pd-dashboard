@@ -17,17 +17,11 @@ final class WarpCluster extends ClusterKit {
     private final float[] sx=new float[N],sy=new float[N],sz=new float[N];
     private final Random rnd=new Random(7);
     { themed=true; }   // the warp layout follows the theme's accent
-    private float dist,sweep;
+    private float sweep;
     private long last;
     {for(int i=0;i<N;i++)spawn(i,0.05f+rnd.nextFloat()*0.95f);}
     private void spawn(int i,float z){sx[i]=(rnd.nextFloat()*2-1)*1.6f;sy[i]=(rnd.nextFloat()*2-1)*1.0f;sz[i]=z;}
 
-    private long tickAt;
-    /** DISTANCE counts every frame, whatever page shows. */
-    @Override protected void tick(){
-        float v=v(7),dt=tickAt==0||now-tickAt>2000?0:(now-tickAt)/1000f;tickAt=now;
-        if(!Float.isNaN(v))dist+=v*dt/3600;
-    }
     @Override protected void draw(Canvas c){
         float v=v(7),boost=v(Telemetry.BOOST),lat=v(11),lon=v(12),brake=v(10),top=boostTop();
         float dt=last==0||now-last>2000?0:(now-last)/1000f;last=now;
@@ -66,7 +60,7 @@ final class WarpCluster extends ClusterKit {
         mono(c,Float.isNaN(lat)||Float.isNaN(lon)?"—":Fmt.f("%.2f g",Math.hypot(lat,lon)),504,374,13,TX,Paint.Align.RIGHT);
         // status
         round(c,538,352,776,466,8,PANEL);outline(c,538,352,776,466,8,1,EDGE);
-        String[][] rows={{"VELOCITY",fmt("%.0f",v)+" km/h"},{"HULL TEMP",fmt("%.0f",v(2))+" °C"},{"FUEL",fmt("%.0f",v(Telemetry.RANGE))+" km"},{"DISTANCE",Fmt.f("%.1f km",dist)}};
+        String[][] rows={{"VELOCITY",fmt("%.0f",v)+" km/h"},{"HULL TEMP",fmt("%.0f",v(2))+" °C"},{"FUEL",fmt("%.0f",v(Telemetry.RANGE))+" km"},{"DISTANCE",Fmt.f("%.1f km",TripSummary.driveKm)}};
         for(int i=0;i<4;i++){mono(c,rows[i][0],552,378+i*24,13,MU,Paint.Align.LEFT);mono(c,rows[i][1],762,378+i*24,16,i==0?AC:TX,Paint.Align.RIGHT);}
         if(!Float.isNaN(brake)&&brake>35){outline(c,4,56,796,476,0,8,blink(now,500)?0xffff2a3a:0x4dff2a3a);bold(c,t("RED ALERT · 급제동"),cx,98,22,0xffff4a5a,Paint.Align.CENTER);}
     }

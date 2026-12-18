@@ -45,7 +45,7 @@ final class PowerCluster extends ClusterKit {
 
     /** Every frame from VehicleDash.powerTick (>= 25 ms apart): raw N·m, PS, pedal %, TQI %, km/h; NaN = no value. */
     static void learn(float rpm,float nm,float ps,float pedal,float ld,float kmh,long now){
-        PowerCurve c=PowerCurve.shared();c.learn(rpm,nm,ps,pedal,ld);c.frame(now,rpm,nm,ps,pedal,kmh);
+        PowerCurve c=PowerCurve.shared();c.learn(now,rpm,nm,ps,pedal,ld);c.frame(now,rpm,nm,ps,pedal,kmh);
     }
     private static final float TAB_W=PowerCurve.TAB_W;
     @Override boolean tap(float x,float y){

@@ -87,7 +87,7 @@ final class LambdaCluster extends ClusterKit {
         lineC=LINE_;dimC=DIM;
         fill(c,0,52,800,480,0xff000000);
         int ma=Theme.modeAccent();acc=ma!=0?0xff000000|ma:CYAN;
-        float rpm=v(0),kmh=v(7),gear=v(8);boolean mt=prof.trans==VehicleProfile.Trans.MT;int matched=RevMatch.matched(s,prof);
+        float rpm=v(0),kmh=v(7),gear=v(8);boolean mt=prof.trans==VehicleProfile.Trans.MT;int matched=RevMatch.matched(s,prof,learned());
         boolean shift=!Float.isNaN(rpm)&&rpm>=shiftTarget;
         String shown=Telemetry.gearText(gear,v(Telemetry.GEAR_SELECTOR),prof);
         int rc=matched>0?GREEN:shift?(blink(now,120)?BLUE:DIM):acc;
@@ -258,7 +258,7 @@ final class LambdaCluster extends ClusterKit {
     /** This frame's gear state for looks 1 and 2: the same as look 0's gears() reads. */
     private void prep(){
         rpm=v(0);kmh=v(7);kmhRaw=s[7].valid?s[7].value:Float.NaN;float gear=v(8);   // the car's speed: ratios are learned against it
-        mt=prof.trans==VehicleProfile.Trans.MT;matched=RevMatch.matched(s,prof);
+        mt=prof.trans==VehicleProfile.Trans.MT;matched=RevMatch.matched(s,prof,learned());
         shown=Telemetry.gearText(gear,v(Telemetry.GEAR_SELECTOR),prof);cur=shown.startsWith("M")?shown.substring(1):shown;
         still=cur.equals("N")||cur.equals("R")||cur.equals("P");
         n=RevMatch.targets(s,prof,learned(),tg,tr);alpha=downAlways||RevMatch.active(s)?0xff:0x80;

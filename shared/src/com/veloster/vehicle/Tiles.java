@@ -84,6 +84,7 @@ public final class Tiles {
     /** List name (Korean, through UiText at the call). */
     public static String label(int s){
         switch(s){case TIRES:return "타이어 공기압 (4바퀴 묶음)";case CLUTCH:return "DCT 클러치 온도 (홀·짝 묶음)";case DPF:return "DPF (차압·온도·재생 묶음)";case EXHAUST:return "배기 온도 (DPF 앞·산화촉매 앞 묶음)";
+            case Telemetry.AVG_FUEL:return "차 평균 연비";   // the trip computer's; 에코's own is 구간 연비 (all_dup 5A)
             case CORNER_MIN_SPEED:return "직전 코너 최저 속도";case CORNER_MAX_LAT:return "직전 코너 최대 횡가속";}
         return Telemetry.LABELS[s];
     }
@@ -92,7 +93,7 @@ public final class Tiles {
     private static final String[] CAPTION={"RPM","OIL","COOLANT","WHEEL FL","WHEEL FR","WHEEL RL","WHEEL RR","SPEED","GEAR","ACCEL",
         "BRAKE","LAT G","LON G","STEER","AMBIENT","POWER","TORQUE","BOOST","TIRE FL","TIRE FR","TIRE RL","TIRE RR","TCS","ESC","ABS",
         "SOC","BATT","STEER RATE","E-LSD","INTAKE","SELECTOR","ODO","LOAD","YAW","MODE","PARK BRK","THROTTLE","FUEL FLOW","RANGE",
-        "AVG","TQ CORR","TQ FRIC","SPARK","BRK SW","STR TORQUE","DOOR L","WIPER","DOOR R","TRUNK","HOOD","TURN L","TURN R","SHIFT",
+        "CAR AVG","TQ CORR","TQ FRIC","SPARK","BRK SW","STR TORQUE","DOOR L","WIPER","DOOR R","TRUNK","HOOD","TURN L","TURN R","SHIFT",
         "HEADLAMP","TAIL","HIGH BEAM","CLUTCH","FUEL","CAT","ABS LOAD","DPF ΔP","DPF TEMP","DPF REGEN","DPF TRIG","DPF LAST","DPF AVG",
         "CLUTCH ODD","CLUTCH EVEN","DPF SOOT","EGT CAT","TIRE T FL","TIRE T FR","TIRE T RL","TIRE T RR","LIFE ODD","LIFE EVEN","CLUTCH LIFE","—",
         "MIL","RUN TIME","IDLE TIME","DRIVE TIME","OIL"};

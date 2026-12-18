@@ -74,18 +74,17 @@ final class TachoCluster extends ClusterKit {
         if(g>=1&&g<=prof.topGear&&!Float.isNaN(kmh)&&kmh>3)lastGear=g;
         neutral=mt&&g==0&&moving&&lastGear>=1;
         int base=neutral?lastGear:g;
-        // downshift targets (RevMatch's ratios: the 6MT table, else what was learned driving)
+        // downshift targets: RevMatch's one list (learned ratios first, the car's own speed: what they were learned against,
+        // not the GPS-corrected display speed; owner 12-18 all_dup 1A), so 람다 · 파워트레인 · the sounds show the same rpm
         clutch=mt&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
-        n=0;
-        if(moving&&base>=1&&base<=prof.topGear)
-            for(int k=neutral?0:1;k<=(mt?3:1)&&n<4;k++){int h=base-k;if(h<1)break;float t=RevMatch.rpmIn(prof,learned(),kmh,h);
-                if(Float.isNaN(t)||t<RevMatch.LOW_RPM||t>=prof.redline)continue;
-                tg[n]=h;tr[n]=t;tok[n]=RevMatch.applies(prof)&&clutch&&!Float.isNaN(rpm)&&Math.abs(rpm-t)<=RevMatch.MATCH_RPM;n++;}
+        float own=s[7].valid?s[7].value:Float.NaN;
+        n=moving?RevMatch.targetsFrom(prof,learned(),own,base,neutral,prof.redline,tg,tr):0;
+        for(int i=0;i<n;i++)tok[i]=RevMatch.applies(prof)&&clutch&&!Float.isNaN(rpm)&&Math.abs(rpm-tr[i])<=RevMatch.MATCH_RPM;
         match=false;for(int i=0;i<n;i++)match|=tok[i];
         fillTo=Float.isNaN(rpm)?0:clamp((rpm-(shiftTarget-1000))/1000f,0,1);
         flash=!Float.isNaN(rpm)&&rpm>=shiftTarget&&g>=1&&g<prof.topGear;on=blink(now,180);
         up=Float.NaN;
-        if(!neutral&&moving&&g>=1&&g<prof.topGear){float u=RevMatch.rpmIn(prof,learned(),kmh,g+1);if(!Float.isNaN(u)&&u>=900)up=u;}
+        if(!neutral&&moving&&g>=1&&g<prof.topGear){float u=RevMatch.rpmIn(prof,learned(),own,g+1);if(!Float.isNaN(u)&&u>=900)up=u;}
         ns=n;if(!mt&&!Float.isNaN(up)&&n<4){tg[n]=g+1;tr[n]=up;tok[n]=false;ns=n+1;}   // a DCT's list: the gear down, then the gear up (looks 1-4)
         if(!Float.isNaN(rpm)&&(rpm>peak||now-peakAt>3000)){peak=rpm;peakAt=now;}
         gs=neutral||g==0&&mt?"N":gear();if(manualGate(gs))gs=gs.substring(1);

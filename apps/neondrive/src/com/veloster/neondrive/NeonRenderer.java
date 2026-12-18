@@ -872,15 +872,17 @@ public final class NeonRenderer {
 
     /**
      * Trip bar across the top (HUD), arcade style: each item is a neon-outlined label box followed by
-     * two-tone digits. Trip time and distance since the app started; fixed slots so
+     * two-tone digits. This drive's time and distance (TripSummary); fixed slots so
      * the items do not shift as the numbers change. Sits right of the clock.
      */
     private void drawTripBar(Canvas c, DriveModel.State s) {
-        long secs = (long) (s.tripMs / 1000), km100 = (long) (s.tripKm * 100);
+        // the drive's time and distance: TripSummary's, counted with this screen hidden too (owner 12-18 all_dup 2A)
+        float km = com.veloster.vehicle.TripSummary.driveKm;
+        long secs = com.veloster.vehicle.TripSummary.driveMs / 1000, km100 = (long) (km * 100);
         if (secs != tripSecs || km100 != tripKm100) {   // the texts once a second (or when the distance moved), not every 33 ms frame
             tripSecs = secs; tripKm100 = km100;
             tripValues[0] = secs >= 3600 ? (secs / 3600) + ":" + two((secs / 60) % 60) + ":" + two(secs % 60) : (secs / 60) + ":" + two(secs % 60);
-            tripValues[1] = String.format(java.util.Locale.US, "%.1f", s.tripKm);
+            tripValues[1] = String.format(java.util.Locale.US, "%.1f", km);
         }
         String[] labels = TRIP_LABELS, values = tripValues;
         tripTones[0] = hudLabel; tripTones[1] = hudLine;

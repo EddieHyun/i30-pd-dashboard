@@ -310,6 +310,8 @@
   "순간 연료소모": "Fuel rate",
   "주행가능거리": "Range",
   "평균 연비": "Avg economy",
+  "구간 연비": "Trip avg",
+  "차 평균 연비": "Car avg economy",
   "보정 토크": "Corrected torque",
   "마찰 토크": "Friction torque",
   "점화 시기": "Spark timing",

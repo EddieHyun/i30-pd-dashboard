@@ -549,6 +549,7 @@ public final class UiText {
         EN.put("구간","bins");
         EN.put("구간 시간","Stage time");
         EN.put("구간 아래에서 가속하면 측정","starts when you accelerate through the range");
+        EN.put("구간 연비","Trip avg");
         EN.put("구간 짧음","Too short");
         EN.put("구간단속","Zone");
         EN.put("구동력 kN","Wheel force kN");
@@ -2593,6 +2594,7 @@ public final class UiText {
         EN.put("차 찾는 중","Searching for the car");
         EN.put("차 채널","Car channel");
         EN.put("차 켜지면 자동 실행","Open when the car starts");
+        EN.put("차 평균 연비","Car avg economy");
         EN.put("차 화면","Car screen");
         EN.put("차 화면에서 설치 확인","Confirm on the car screen");
         EN.put("차 확인","Car check");

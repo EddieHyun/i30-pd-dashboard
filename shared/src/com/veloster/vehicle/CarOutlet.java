@@ -20,7 +20,9 @@ public final class CarOutlet {
     static void json(StringBuilder b,CarEngine.CarState s){
         b.append("{\"seq\":").append(s.seq).append(",\"at\":").append(s.at)
             .append(",\"fuel\":\"").append(s.profile.fuel).append("\",\"trans\":\"").append(s.profile.trans)
-            .append("\",\"shift\":").append(s.cue.shift).append(",\"leds\":").append(s.cue.leds).append(",\"downs\":").append(s.downs).append(",\"v\":[");
+            .append("\",\"shift\":").append(s.cue.shift).append(",\"leds\":").append(s.cue.leds).append(",\"downs\":").append(s.downs);
+        float ss=Telemetry.speedScale;if(ss!=1)b.append(",\"ss\":").append(ss);   // 실제 속도로 표시 on: v[7] is scaled by this (DynoScan undoes it, all_dup 11A); off: nothing added
+        b.append(",\"v\":[");
         for(int i=0;i<s.samples.length;i++){if(i>0)b.append(',');Telemetry.Sample x=s.samples[i];
             if(x==null||!x.valid||Float.isNaN(x.value)||Float.isInfinite(x.value))b.append("null");else b.append(Telemetry.displayValue(i,x.value));}
         b.append("]}");
@@ -104,6 +106,9 @@ public final class CarOutlet {
      *  The phone takes the ones it does not have (DriveLog.car); one that does not know the line skips it (no protocol bump). */
     private static volatile String trips;private static volatile int tripsSeq;
     public static void trips(String line){if(line!=null&&!line.equals(trips)){trips=line;tripsSeq++;}}
+    /** {"sums":1,..} the car's TRIP · 에코 · 기록 numbers (CarSums), when they change, once a second at most; a phone that does not know it skips it. */
+    private static volatile String sums;private static volatile int sumsSeq;
+    public static void sums(String line){if(line!=null&&!line.equals(sums)){sums=line;sumsSeq++;}}
     /** {"media":..} the track now (MediaLine), when it changes; a phone that does not know it skips it. */
     private static volatile String media;private static volatile int mediaSeq;
     public static void media(String line){if(line!=null&&!line.equals(media)){media=line;mediaSeq++;}}
@@ -331,7 +336,7 @@ public final class CarOutlet {
         send(out,hello());send(out,labels());
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
         if(in!=null){String l=com.veloster.diagnostics.CarCrash.outLine(com.veloster.diagnostics.ErrorLog.dir(),System.currentTimeMillis());if(l!=null)send(out,l);}   // 오류 자동 첨부: the kept crash · stall records, once a connection (a phone that does not know the line skips it)
-        int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1;
+        int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1,ss=-1;
         Thread rx=null;final Client me=new Client();final Line line=new Line();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
@@ -350,6 +355,7 @@ public final class CarOutlet {
                 if(mediaSeq!=ds){ds=mediaSeq;String l=media;if(l!=null)send(out,l);}   // the track now
                 if(naviSeq!=ns){ns=naviSeq;String l=navi;if(l!=null)send(out,l);}   // the navigation's guidance (the HUD pages)
                 if(tripsSeq!=rs){rs=tripsSeq;String l=trips;if(l!=null)send(out,l);}   // 주행 요약: the kept drives
+                if(sumsSeq!=ss){ss=sumsSeq;String l=sums;if(l!=null)send(out,l);}   // TRIP · 에코 · 기록: the car's numbers (all_dup 3A)
                 if(in!=null&&GpsFix.seq!=gpsSeen&&GpsFix.any()){gpsSeen=GpsFix.seq;int la=Wx.cell(GpsFix.lat),lo=Wx.cell(GpsFix.lon);   // 날씨: the car's 0.1° cell for the phone, at once and then when it changes (5 min apart at most)
                     if((la!=locLa||lo!=locLo)&&(locLa==Integer.MIN_VALUE||now-locAt>=300000||now<locAt)){locLa=la;locLo=lo;locAt=now;send(out,Wx.locLine(la,lo));}}
                 for(String r;(r=me.q.poll())!=null;)send(out,r);

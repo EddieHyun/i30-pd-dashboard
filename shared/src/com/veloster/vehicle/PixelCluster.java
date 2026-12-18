@@ -780,7 +780,7 @@ final class PixelCluster extends ClusterKit {
     /** The event of the moment, or null for a plain cruise. */
     private String message(float rpm,float v){
         float brake=v(10),lat=v(11),lon=v(12),fuel=v(Telemetry.FUEL_RATE),pedal=v(9);
-        if(!Float.isNaN(rpm)&&rpm>prof.redline-300)return "REV LIMIT! SHIFT!";
+        if(shiftNow())return "SHIFT UP!";
         if(now-modeAt<1500)return mode==SPORT?"SPORT MODE - BATTLE START!":mode==ECO?"ECO MODE - SAVE FUEL!":"NORMAL MODE";
         float co=v(Telemetry.CLUTCH_ODD),ce=v(Telemetry.CLUTCH_EVEN);boolean ev=Float.isNaN(co)||!Float.isNaN(ce)&&ce>co;   // 7DCT: the hotter clutch, once warm
         int lv=Telemetry.clutchLevel(ev?ce:co);

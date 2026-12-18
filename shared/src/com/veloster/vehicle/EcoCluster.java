@@ -46,7 +46,10 @@ final class EcoCluster extends ClusterKit {
     /** Idle burn until one is measured standing still (EMS20: 0.4-0.8 L/h on the PD). */
     static final float IDLE_LPH=0.65f,BOTTLE_L=2,LMAX=40;
 
-    private static float km,litres,coastS,savedL,idleLph=Float.NaN,wD,wF,secT,secD,secF,secCut,secIdle,secRegen;
+    /** The fare's trip: TripSummary's sums since reset (k0, f0, l0 where it began; all_dup 2A): km driven, km with the fuel rate
+     *  known (the average's), litres. The phone takes the car's bases with its sums (CarSums), so both show the same. */
+    static volatile double k0,f0,l0;
+    private static float km,fkm,litres,coastS,savedL,idleLph=Float.NaN,wD,wF,secT,secD,secF,secCut,secIdle,secRegen;
     private static long lastTick;
     private static final int BARS=120;
     /** L/100km per second, -1 idle, -2 fuel cut; ring of BARS. */
@@ -55,7 +58,7 @@ final class EcoCluster extends ClusterKit {
     private static volatile long toastUntil;private static long editUntil,shownSince;
 
     /** A new trip (hold on the fare, or a new app start). */
-    static void reset(long now){km=litres=coastS=savedL=wD=wF=secT=secD=secF=secCut=secIdle=secRegen=0;barN=barHead=0;toastUntil=now+1600;resync=true;}
+    static void reset(long now){k0=TripSummary.sumKm;f0=TripSummary.sumFuelKm;l0=TripSummary.sumFuelL;km=fkm=litres=coastS=savedL=wD=wF=secT=secD=secF=secCut=secIdle=secRegen=0;barN=barHead=0;toastUntil=now+1600;resync=true;}
     /** True once after a tap changed a setting (VehicleDash saves them all). */
     static boolean consumeChanged(){boolean c=changed;changed=false;return c;}
     static boolean onFare(float x,float y){return x>=R_L&&x<=R_R&&y>=TOP&&y<=BOT;}
@@ -65,12 +68,12 @@ final class EcoCluster extends ClusterKit {
         AMB=0xffffb84d,ORG=0xffff7a3d,LED=0xff1a1306,IDLE_BAR=0xff3a444a;
 
     @Override protected void tick(){
+        km=(float)(TripSummary.sumKm-k0);fkm=(float)(TripSummary.sumFuelKm-f0);litres=(float)(TripSummary.sumFuelL-l0);
         long t=now;float dt=lastTick==0?0:(t-lastTick)/1000f;lastTick=t;
         if(dt<=0||dt>1)return;   // a gap (app paused, data dropout) is not driven
         Telemetry.Sample sv=s[7],sf=s[Telemetry.FUEL_RATE];
         if(!sv.valid||!sf.valid)return;
         float kmh=Math.max(0,Telemetry.displayValue(7,sv.value)),lph=Math.max(0,sf.value),dk=kmh*dt/3600,dl=lph*dt/3600;
-        km+=dk;litres+=dl;
         boolean moving=kmh>3,cut=moving&&lph<0.05f;
         if(kmh<1&&lph>0.1f)idleLph=Float.isNaN(idleLph)?lph:idleLph+(lph-idleLph)*Math.min(1,dt/30);
         if(cut){coastS+=dt;savedL+=(Float.isNaN(idleLph)?IDLE_LPH:idleLph)*dt/3600;}
@@ -87,8 +90,7 @@ final class EcoCluster extends ClusterKit {
     /** The trip for the floating window's 계산 값 (main thread, as tick; owner 12-10): km/L over the last ~3 s (∞ on a fuel cut,
      *  NaN standing), over the trip, the km and the money; NaN until this trip has used fuel or moved. */
     static float nowKmL(){return wF>1e-6f?wD/wF:wD>1e-4f?Float.POSITIVE_INFINITY:Float.NaN;}
-    static float tripKmL(){return litres>0.002f?km/litres:Float.NaN;}
-    static float tripKm(){return km>0||litres>0?km:Float.NaN;}
+    static float tripKmL(){return litres>0.002f?fkm/litres:Float.NaN;}
     static float cost(VehicleProfile p){return litres>0&&p!=null?money(p):Float.NaN;}
 
     // ---- animation state (draw only) ----
@@ -130,7 +132,7 @@ final class EcoCluster extends ClusterKit {
     private void centre(Canvas c,int acc,float kmh,float lph,boolean known,boolean cut,boolean idle){
         String g=gear();boolean num=g.length()==1&&Character.isDigit(g.charAt(0));
         box(c,C_L,fmt("%.0f",kmh),"km/h",acc);box(c,C_L+90,g,num?t("단"):"",acc);box(c,C_L+180,fmt("%.0f",RpmText.step(v(0))),"rpm",acc);
-        float avg=litres>0.002f?km/litres:Float.NaN,kml=wF>1e-6f?wD/wF:Float.POSITIVE_INFINITY;
+        float avg=tripKmL(),kml=wF>1e-6f?wD/wF:Float.POSITIVE_INFINITY;
         String big;int col;
         if(!known){big="—";col=MUT;}
         else if(cut){big="∞";col=TEA;}
@@ -170,8 +172,8 @@ final class EcoCluster extends ClusterKit {
         if(now<editUntil){priceEditor(c,acc);return;}
         float perMin=cut||Float.isNaN(lph)?0:lph*price(prof)/60;
         bold(c,won(Math.round(perMin))+t("원 / 분"),564,174,18,cut?TEA:AMB,Paint.Align.LEFT);
-        float avg=litres>0.002f?km/litres:Float.NaN;
-        row(c,t("평균 연비"),economy(avg)+(l100?" L/100km":" km/L"),202);
+        float avg=tripKmL();
+        row(c,t("구간 연비"),economy(avg)+(l100?" L/100km":" km/L"),202);
         row(c,t("사용 연료"),fmt("%.2f",litres)+" L",226);
         row(c,t("거리"),fmt("%.1f",km)+" km",250);
         line(c,564,262,766,262,1,LINE);
@@ -403,7 +405,7 @@ final class EcoCluster extends ClusterKit {
     private Bitmap graphBmp;private String graphKey="";
     /** The graph only changes when a bar is added (once a second) or the average line moves a pixel: cached in between. */
     private void graph(Canvas c){
-        float yb=G_B-12,ymax=G_B-G_T-46,avgL=km>0.05f?100*litres/km:Float.NaN;
+        float yb=G_B-12,ymax=G_B-G_T-46,avgL=fkm>0.05f?100*litres/fkm:Float.NaN;
         String key=barHead+"/"+barN+"/"+(Float.isNaN(avgL)?-1:Math.round(Math.min(LMAX,avgL)/LMAX*ymax))+"/"+com.veloster.i18n.UiText.language();
         if(graphBmp==null){graphBmp=bitmap((int)(R_R-L_L),(int)(G_B-G_T));graphKey="";}
         if(!key.equals(graphKey)){graphKey=key;graphBmp.eraseColor(0);Canvas gc=new Canvas(graphBmp);gc.translate(-L_L,-G_T);drawGraph(gc);}
@@ -424,7 +426,7 @@ final class EcoCluster extends ClusterKit {
         for(int i=0;i<barN;i++){int k=(barHead-barN+i+BARS)%BARS;float v=bar[k],x=x0+(BARS-barN+i)*bw,w=Math.max(1,bw-1);
             if(v==-1)fill(c,x,yb-12,x+w,yb,IDLE_BAR);else if(v==-2)dot(c,x+w/2,yb-3,2.5f,TEA);
             if(barRegen[k])fill(c,x,yb+3,x+w,yb+8,ORG);}
-        float avgL=km>0.05f?100*litres/km:Float.NaN;
+        float avgL=fkm>0.05f?100*litres/fkm:Float.NaN;
         if(!Float.isNaN(avgL)){float ay=yb-Math.min(LMAX,avgL)/LMAX*ymax;for(float x=x0;x<x0+bw*BARS;x+=9)fill(c,x,ay,Math.min(x+5,x0+bw*BARS),ay+1,0xff5a7480);
             String al=t("평균");round(c,x0,ay-22,x0+width(al,14,Typeface.DEFAULT_BOLD)+10,ay-2,4,0xd90f1417);bold(c,al,x0+5,ay-7,14,MUT,Paint.Align.LEFT);}
     }

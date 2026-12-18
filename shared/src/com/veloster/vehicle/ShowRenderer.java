@@ -36,7 +36,6 @@ public final class ShowRenderer {
     private final float[] tx=new float[TRAIL],ty=new float[TRAIL];
     private final long[] tAt=new long[TRAIL];
     private int tHead,tCount;
-    private float peakG;
     private long turnLAt=Long.MIN_VALUE/2,turnRAt=Long.MIN_VALUE/2;
 
     private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
@@ -206,7 +205,6 @@ public final class ShowRenderer {
         if(!Float.isNaN(lat)&&!Float.isNaN(lon)){
             float k=Telemetry.pinG(lat,lon,1.2f),px=cx+lat*k*scale,py=cy+lon*k*scale;   // +lon (accel) down, braking up, +lat (left) ... keep lat right-positive visual
             tx[tHead]=px;ty[tHead]=py;tAt[tHead]=now;tHead=(tHead+1)%TRAIL;if(tCount<TRAIL)tCount++;
-            float g=(float)Math.hypot(lat,lon);if(g>peakG)peakG=g;
         }
         // trail, older = fainter
         for(int i=0;i<tCount;i++){
@@ -223,6 +221,7 @@ public final class ShowRenderer {
         }
         float g=(Float.isNaN(lat)||Float.isNaN(lon))?Float.NaN:(float)Math.hypot(lat,lon);
         text(c,Float.isNaN(g)?"—":Fmt.f("%.2f g",g),cx,b-30,22,WHITE,Paint.Align.CENTER);
+        float peakG=CarEngine.stats.maxG;   // DriveStats' (owner 12-18 all_dup 8A)
         if(peakG>0)text(c,Fmt.f("PEAK %.2f g",peakG),cx,b-12,12,AMBER,Paint.Align.CENTER);
     }
 

@@ -4,8 +4,9 @@ package com.veloster.vehicle;
  * cool-down advice and a short G trail. Fed once per drawn frame; every value is timed by its own sample time, so the
  * result does not depend on the frame rate. Reset when the app closes. */
 public final class DriveStats {
-    /** Acceleration runs in km/h: 0-100 from standstill, then two rolling in-gear runs. */
-    public static final float[][] RUNS={{0,100},{60,100},{80,120}};
+    /** Acceleration runs in km/h: 0-100 from standstill, then rolling in-gear runs. 60-120 is also 출력·토크 풀가속's (owner
+     *  12-18 all_dup 10A: one timing, on the shown speed, PowerCurve.rolling takes it); the 레이스 기록 row keeps the first three. */
+    public static final float[][] RUNS={{0,100},{60,100},{80,120},{60,120}};
     public static final int TRAIL=24;
     static final float STOP_KMH=0.5f,WARM_C=70,HARD_BOOST=0.7f,HARD_RPM=4500;
     /** Turbo cool-down only after sustained hard use: HARD_SUM_MS of boost >= HARD_BOOST or rpm >= HARD_RPM within the
@@ -14,10 +15,10 @@ public final class DriveStats {
     static final long RUN_LIMIT_MS=30000,COOLDOWN_MS=45000,HARD_WINDOW_MS=300000,HARD_SUM_MS=30000;
 
     // Runs: armed below the start speed, running after the upward crossing, finished at the end speed.
-    public final float[] last=nan(3),best=nan(3);
-    public final boolean[] running=new boolean[3];
-    public final long[] runStart=new long[3],finishedAt=new long[3];
-    private final boolean[] armed=new boolean[3];
+    public final float[] last=nan(RUNS.length),best=nan(RUNS.length);
+    public final boolean[] running=new boolean[RUNS.length];
+    public final long[] runStart=new long[RUNS.length],finishedAt=new long[RUNS.length];
+    private final boolean[] armed=new boolean[RUNS.length];
     /** 100-0 braking: from the downward crossing of 100 km/h to a stop. Distance (m) and time (s), last and best this
      *  drive; NaN until one is done. A run that speeds up again, or takes longer than BRAKE_LIMIT_MS (under ~0.35 g on
      *  average), is not a braking test and counts nothing. */
@@ -32,6 +33,9 @@ public final class DriveStats {
     private boolean brakeArmed,quarterArmed;private float brakeDist,brakeMin;
     // Peaks.
     public float maxG=Float.NaN,maxLat=Float.NaN,maxDecel=Float.NaN,maxBoost=Float.NaN,maxRpm=Float.NaN,maxSpeed=Float.NaN;
+    /** G per direction (g, positive): accelerating, and lateral to each side (+lat = a left turn). Braking is maxDecel.
+     *  The G 원 and 쇼 screens show these, they keep no peaks of their own (owner 12-18 all_dup 8A). */
+    public float maxAcc=Float.NaN,maxLeft=Float.NaN,maxRight=Float.NaN;
     /** 7DCT clutch temperatures, hottest this session (the TCU is asked every 2 s, so a sample up to 5 s old counts). */
     public float maxClutchOdd=Float.NaN,maxClutchEven=Float.NaN;
     /** 부스트 screen (12-15): the rpm the highest boost came at, and the highest boost per RPM_BIN of rpm (NaN: none yet). */
@@ -55,6 +59,24 @@ public final class DriveStats {
     private boolean inCorner,inPull;private long cornerAbove,cornerBelow,pullAbove,pullBelow,latAt=Long.MIN_VALUE,pedalAt=Long.MIN_VALUE;
     private float runMin,runLat,runBoost;
 
+    /** The numbers the phone shows as the car's (CarSums, owner 12-18 all_dup 3A), in a fixed order; take() reads them back. The
+     *  runs in progress (MEASURING) stay the phone's own: only finished values and peaks are here. */
+    public float[] numbers(){
+        float[] a={maxG,maxLat,maxDecel,maxAcc,maxLeft,maxRight,maxBoost,maxRpm,maxSpeed,maxBoostRpm,maxClutchOdd,maxClutchEven,
+            brakeLastM,brakeLastS,brakeBestM,quarterLastS,quarterTrap,quarterBestS,launch60,launch100,eighthS,eighthTrap,cornerMinSpeed,cornerMaxLat,pullMaxBoost};
+        float[] o=java.util.Arrays.copyOf(a,a.length+2*RUNS.length);System.arraycopy(last,0,o,a.length,RUNS.length);System.arraycopy(best,0,o,a.length+RUNS.length,RUNS.length);
+        return o;
+    }
+    public static final int NUMBERS=25+2*RUNS.length;
+    /** numbers() of the car: false (nothing changed) when it is not that many. */
+    public boolean take(float[] a){
+        if(a==null||a.length!=NUMBERS)return false;int i=0;
+        maxG=a[i++];maxLat=a[i++];maxDecel=a[i++];maxAcc=a[i++];maxLeft=a[i++];maxRight=a[i++];maxBoost=a[i++];maxRpm=a[i++];maxSpeed=a[i++];maxBoostRpm=a[i++];maxClutchOdd=a[i++];maxClutchEven=a[i++];
+        brakeLastM=a[i++];brakeLastS=a[i++];brakeBestM=a[i++];quarterLastS=a[i++];quarterTrap=a[i++];quarterBestS=a[i++];launch60=a[i++];launch100=a[i++];eighthS=a[i++];eighthTrap=a[i++];cornerMinSpeed=a[i++];cornerMaxLat=a[i++];pullMaxBoost=a[i++];
+        System.arraycopy(a,i,last,0,RUNS.length);System.arraycopy(a,i+RUNS.length,best,0,RUNS.length);
+        return true;
+    }
+
     private static float[] nan(int n){float[] a=new float[n];for(int i=0;i<n;i++)a[i]=Float.NaN;return a;}
     private static float max(float a,float b){return Float.isNaN(a)?b:Float.isNaN(b)?a:Math.max(a,b);}
 
@@ -64,8 +86,9 @@ public final class DriveStats {
     public boolean dct;
     public void update(Telemetry.Sample[] s,long now){
         update(now,f(s,7)*Telemetry.speedScale,at(s,7,now),f(s,0),f(s,Telemetry.BOOST),f(s,11),f(s,12),at(s,12,now),f(s,2),f(s,9));
+        if(ColdRpm.on)warmUp=ColdRpm.warming(s);   // one warm-up judgement: the cold limit's (oil first, to 80 °C); coolant under 70 only with it off
         Telemetry.Sample cl=s[Telemetry.CLUTCH];float gear=s[8].valid?s[8].value:Float.NaN;boolean in=cl.valid&&cl.value>0;
-        if(dct)coach.updateAuto(now,f(s,0),f(s,7),gear,f(s,12),ratios);else coach.update(now,f(s,0),f(s,7),gear,in,f(s,10),f(s,9),f(s,12));ratios.update(now,gear,f(s,0),f(s,7),in);
+        if(dct)coach.updateAuto(now,f(s,0),f(s,7),gear,f(s,12),ratios);else coach.update(now,f(s,0),f(s,7),gear,in,f(s,10),f(s,9),f(s,12),ratios);ratios.update(now,gear,f(s,0),f(s,7),in);
         for(int k=0;k<2;k++){Telemetry.Sample x=s[Telemetry.CLUTCH_ODD+k];if(!x.valid||x.ageMs>5000)continue;
             if(k==0)maxClutchOdd=max(maxClutchOdd,x.value);else maxClutchEven=max(maxClutchEven,x.value);}
     }
@@ -85,14 +108,17 @@ public final class DriveStats {
         maxRpm=max(maxRpm,rpm);maxBoost=max(maxBoost,boost);maxSpeed=max(maxSpeed,speed);
         if(!Float.isNaN(lat))maxLat=max(maxLat,Math.abs(lat));
         if(!Float.isNaN(lon)&&lon<0)maxDecel=max(maxDecel,-lon);
+        if(!Float.isNaN(lon)&&lon>0)maxAcc=max(maxAcc,lon);
+        if(!Float.isNaN(lat)&&lat>0)maxLeft=max(maxLeft,lat);
+        if(!Float.isNaN(lat)&&lat<0)maxRight=max(maxRight,-lat);
         warmUp=!Float.isNaN(coolant)&&coolant<WARM_C;
         long frame=hardFrameAt==Long.MIN_VALUE?0:Math.max(0,Math.min(GAP_MS,now-hardFrameAt));hardFrameAt=now;   // a hole counts nothing
         if((!Float.isNaN(boost)&&boost>=HARD_BOOST)||(!Float.isNaN(rpm)&&rpm>=HARD_RPM)){lastHardAt=now;if(frame>0)hard.addLast(new long[]{now,frame});}
         while(!hard.isEmpty()&&now-hard.peekFirst()[0]>HARD_WINDOW_MS)hard.removeFirst();
-        for(int i=0;i<3;i++)if(running[i]&&now-prevSpeedAt>GAP_MS)running[i]=false;   // speed stopped arriving
+        for(int i=0;i<RUNS.length;i++)if(running[i]&&now-prevSpeedAt>GAP_MS)running[i]=false;   // speed stopped arriving
         if(now-prevSpeedAt>GAP_MS){brakeRunning=false;quarterRunning=false;}
         if(!Float.isNaN(speed)&&speedAt!=prevSpeedAt){
-            if(!Float.isNaN(prevSpeed)&&speedAt-prevSpeedAt>GAP_MS){for(int i=0;i<3;i++)running[i]=false;brakeRunning=quarterRunning=false;prevSpeed=Float.NaN;}   // no crossing inside a hole
+            if(!Float.isNaN(prevSpeed)&&speedAt-prevSpeedAt>GAP_MS){for(int i=0;i<RUNS.length;i++)running[i]=false;brakeRunning=quarterRunning=false;prevSpeed=Float.NaN;}   // no crossing inside a hole
             runs(speed,speedAt);brake(speed,speedAt);quarter(speed,speedAt);
             if(speed<STOP_KMH&&stoppedAt<0){stoppedAt=speedAt;long sum=0;for(long[] h:hard)sum+=h[1];coolNeeded=sum>=HARD_SUM_MS;}   // decided once, at the stop
             else if(speed>=STOP_KMH)stoppedAt=-1;
@@ -131,7 +157,7 @@ public final class DriveStats {
         }
     }
     private void runs(float speed,long t){
-        for(int i=0;i<3;i++){
+        for(int i=0;i<RUNS.length;i++){
             float from=RUNS[i][0]==0?STOP_KMH:RUNS[i][0],to=RUNS[i][1];
             if(running[i]){
                 if(speed<from||t-runStart[i]>RUN_LIMIT_MS)running[i]=false;   // backed off or gave up

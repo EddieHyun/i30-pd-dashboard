@@ -31,8 +31,9 @@ public final class TabsPreview {
         long step=Math.max(1,secs/Math.max(1,raw.size()));
         Telemetry model=new Telemetry();
         PitRenderer rec=new PitRenderer();rec.setSymmetric(true);  // keeps DriveStats for the whole replay
+        TripSummary trip=new TripSummary();   // the drive's one distance, as VehicleDash.engineMain (80년대 · 워프 · 에코 read it)
         for(int n=0;n<=last;n++){
-            long now=1_000_000+n*step;feed(model,raw.get(n),now);rec.stats().update(model.snapshot(now),now);
+            long now=1_000_000+n*step;feed(model,raw.get(n),now);rec.stats().update(model.snapshot(now),now);trip.feed(model.snapshot(now),now,now);trip.publish();
         }
         long now=1_000_000+last*step;
         {String ct=System.getProperty("preview.ctemp");if(ct!=null&&!ct.isEmpty()){float t=Float.parseFloat(ct);model.tm(1,t,true,now);model.tm(2,t,true,now);}}   // PREVIEW_CTEMP=30: 냉간 한계 (oil and coolant)
@@ -270,7 +271,12 @@ public final class TabsPreview {
         save(out,"9i_cluster_gcircle_m",rec,model,now,false,false);
         {Telemetry gm=new Telemetry();for(long t=now-3900;t<=now;t+=100){double ph=(t-now+3900)/3900.0*Math.PI*2;   // a lap of hard corners: peaks on all four sides (the peak labels)
             gm.tm(11,(float)(0.62*Math.sin(ph)),true,t);gm.tm(12,(float)(0.48*Math.cos(ph)-0.1),true,t);gm.tm(7,80,true,t);gm.tm(0,4200,true,t);}
-         PitRenderer gp=new PitRenderer();gp.setSymmetric(true);gp.setPage(PitRenderer.PAGE_CLASSIC+java.util.Arrays.asList(layouts).indexOf("9i_cluster_gcircle"));save(out,"9i_cluster_gcircle_peaks",gp,gm,now,false,false);}
+         PitRenderer gp=new PitRenderer();gp.setSymmetric(true);gp.setPage(PitRenderer.PAGE_CLASSIC+java.util.Arrays.asList(layouts).indexOf("9i_cluster_gcircle"));
+         DriveStats gs=gp.stats();float[] keepG={gs.maxAcc,gs.maxDecel,gs.maxLeft,gs.maxRight};gs.maxAcc=gs.maxDecel=gs.maxLeft=gs.maxRight=Float.NaN;   // the peaks are DriveStats' (12-18): this lap's
+         gs.maxAcc=gs.maxDecel=gs.maxLeft=gs.maxRight=0;
+         for(long t=now-3900;t<=now;t+=100){double ph=(t-now+3900)/3900.0*Math.PI*2;float la=(float)(0.62*Math.sin(ph)),lo=(float)(0.48*Math.cos(ph)-0.1);
+             gs.maxLeft=Math.max(gs.maxLeft,la);gs.maxRight=Math.max(gs.maxRight,-la);gs.maxAcc=Math.max(gs.maxAcc,lo);gs.maxDecel=Math.max(gs.maxDecel,-lo);}   // as DriveStats.update would keep them (its trail and G MAX left alone for the later shots)
+         save(out,"9i_cluster_gcircle_peaks",gp,gm,now,false,false);gs.maxAcc=keepG[0];gs.maxDecel=keepG[1];gs.maxLeft=keepG[2];gs.maxRight=keepG[3];}
         for(int[] pv:new int[][]{{7,'R'},{6,'N'}}){model.hscanPd(0xc7,0x1d,new byte[]{0,(byte)pv[0],0,0,0,0,0,0},now);   // 80s: R / N lit in the gear segments (P needs no gear, the preview drives in 4th)
             rec.setPage(PitRenderer.PAGE_CLASSIC+java.util.Arrays.asList(layouts).indexOf("9e_cluster_80s"));save(out,"x_80s_gear_"+(char)pv[1],rec,model,now,false,false);}
         int back=!sel.valid?5:sel.value==0?0:sel.value==1?7:sel.value==2?6:sel.value==4?8:5;model.hscanPd(0xc7,0x1d,new byte[]{0,(byte)back,0,0,0,0,0,0},now);
@@ -795,11 +801,11 @@ public final class TabsPreview {
         {   // 에코: a scripted 3-minute trip fed through the trip counter, then frames in each state and view
          java.io.File rr=new java.io.File(System.getProperty("preview.root"),"apps/dashboard/res/raw");
          EcoCluster.CAR=android.graphics.Bitmap.of(ImageIO.read(new File(rr,"eco_car_rear.png")));EcoCluster.PAINT=android.graphics.Bitmap.of(ImageIO.read(new File(rr,"eco_car_paint.png")));
-         EcoCluster k=new EcoCluster();EcoCluster.reset(0);EcoCluster.hintDone=true;
+         EcoCluster k=new EcoCluster();EcoCluster.hintDone=true;
          float[][] K={{0,0,.65f,0},{4,0,.65f,0},{6,12,9,45},{9,35,11,50},{12,50,6.5f,38},{16,50,2.6f,22},{18,55,3.4f,26},{21,58,3,24},{22,58,0,0},{28,40,0,0},{29,40,2.2f,18},{33,42,2.4f,19},{35,46,16,70},{38,76,20,85},{40,80,9,45},{44,80,4.6f,28},{46,80,0,0},{50,58,0,0}};
-         long t0=1000000;
+         long t0=1000000;TripSummary et=new TripSummary();et.publish();EcoCluster.reset(0);   // 에코 counts from the drive's sums since 12-18 (VehicleDash.engineMain feeds them): this trip's, from 0
          for(int i=0;i<3600*4;i++){float ts=(i*0.25f)%50;float[] r=ecoAt(K,ts);long t=t0+i*250L;   // an hour: a few bottles on the shelf
-             k.background(ecoQ(model,now,r,ts>=11&&ts<=24),t);}
+             Telemetry.Sample[] eq=ecoQ(model,now,r,ts>=11&&ts<=24);et.feed(eq,t,t);et.publish();k.background(eq,t);}
          String[] names={"9q_eco_cruise","9q_eco_idle","9q_eco_cut","9q_eco_coins","9q_eco_coins_hard","9q_eco_l100","9q_eco_price","9q_eco_diesel_regen","9q_eco_price_diesel"};
          float[] ecoT={14,2,25,25,37,14,14,14,14};
          for(int n=0;n<=names.length;n++){boolean en=n==names.length;if(en){n=3;com.veloster.i18n.UiText.configure("en","en");}   // last: 동전 in English ("100 won")
@@ -807,7 +813,7 @@ public final class TabsPreview {
              VehicleProfile pf=n>=7?VehicleProfile.DIESEL_DCT:VehicleProfile.PETROL_DCT;
              long t=t0+3600*4*250L+(en?names.length:n)*100000L;/* the clock only goes forward */BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
              for(int f=0;f<60;f++){float ts=ecoT[n]-3+f*0.05f;Telemetry.Sample[] q=ecoQ(model,now,ecoAt(K,ts),n==7);if(n==6&&f==0)EcoCluster.grade=1;
-                 k.background(q,t+f*50L);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
+                 et.feed(q,t+f*50L,t+f*50L);et.publish();k.background(q,t+f*50L);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
                  if(f==59)new PitRenderer().draw(c,800,480,false,model,now,0,false,null);
                  if((n==6||n==8)&&f==58)k.tap(665,120);
                  k.frame(c,q,model,new DriveStats(),pf,t+f*50L,null);}
@@ -926,10 +932,11 @@ public final class TabsPreview {
             co.last=k==1||k==5?new ShiftCoach.Shift(2,3,false,-60,0.31f,0.06f):k==2?new ShiftCoach.Shift(4,3,false,-320,0.55f,0.21f):k==3?null:new ShiftCoach.Shift(5,4,true,40,0.42f,0.08f);
             new LambdaCluster().frame(c,q,model,dst,VehicleProfile.PETROL_MT,now,null);
             ImageIO.write(img,"png",new File(out,"9p_manual_"+dsn[k]+".png"));
-            if(k==4){img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);c=new android.graphics.Canvas(img.createGraphics());bgR.draw(c,800,480,false,model,now,0,false,null);c.drawRect(0,53,800,480,bg);
+            if(k==4){String kr=CarEngine.stats.ratios.encode("p");CarEngine.stats.ratios.reset();   // a 6MT's match: not the ratios the DCT log taught (RevMatch reads CarEngine.stats' since 12-18)
+                img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);c=new android.graphics.Canvas(img.createGraphics());bgR.draw(c,800,480,false,model,now,0,false,null);c.drawRect(0,53,800,480,bg);
                 new RaceRenderer().draw(c,q,cue,now,rec.stats(),VehicleProfile.PETROL_MT,false,null,null);ImageIO.write(img,"png",new File(out,"x_race_mt_match.png"));
                 img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);c=new android.graphics.Canvas(img.createGraphics());bgR.draw(c,800,480,false,model,now,0,false,null);c.drawRect(0,53,800,480,bg);
-                new PerformanceRenderer().draw(c,q,null,now,VehicleProfile.PETROL_MT);ImageIO.write(img,"png",new File(out,"x_perf_mt_match.png"));}}
+                new PerformanceRenderer().draw(c,q,null,now,VehicleProfile.PETROL_MT);ImageIO.write(img,"png",new File(out,"x_perf_mt_match.png"));CarEngine.stats.ratios.restore(kr,"p");}}
     }
     /** The snapshot with some signals set (received, fresh). */
     private static Telemetry.Sample[] with(Telemetry m,long now,int[] idx,float[] val){Telemetry.Sample[] q=m.snapshot(now);for(int i=0;i<idx.length;i++)q[idx[i]]=new Telemetry.Sample(val[i],true,false,true,false,0);return q;}

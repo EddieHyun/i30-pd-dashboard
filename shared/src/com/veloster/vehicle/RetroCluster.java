@@ -174,7 +174,7 @@ final class RetroCluster extends ClusterKit {
     private static final String PW="POWER",PU="PS";
     private static final String[] RETRO_TQ={" NM"," KGM"," LBFT"};   // Telemetry.TORQUE_UNITS in the dot font (no · or lower case)
     private boolean on(int i){float x=v(i);return !Float.isNaN(x)&&x>0;}
-    private boolean shift(){float x=v(0);return !Float.isNaN(x)&&x>prof.redline-500;}
+    private boolean shift(){return shiftNow();}
     private boolean tpmsLow(){for(int i=Telemetry.TPMS_FL;i<=Telemetry.TPMS_RR;i++){float x=v(i);if(!Float.isNaN(x)&&x<30)return true;}return false;}
     private boolean waterHot(){float x=v(2);return !Float.isNaN(x)&&x>=110;}
     private boolean oilHot(){float x=v(1);return !Float.isNaN(x)&&x>=130;}

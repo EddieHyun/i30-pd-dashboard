@@ -493,7 +493,7 @@ public final class FloatPanel {
         switch(sig){
             case FloatSettings.ECO_NOW:{float x=EcoCluster.nowKmL();return EcoCluster.l100&&!Float.isNaN(x)?(Float.isInfinite(x)?0:100/x):x;}   // ∞ = fuel cut
             case FloatSettings.ECO_TRIP:{float x=EcoCluster.tripKmL();return EcoCluster.l100&&!Float.isNaN(x)?100/x:x;}
-            case FloatSettings.TRIP_KM:return EcoCluster.tripKm();
+            case FloatSettings.TRIP_KM:return TripSummary.driveKm;   // this drive's, as 80년대 · 워프 (all_dup 2A)
             case FloatSettings.FUEL_COST:return EcoCluster.cost(ClusterRenderer.ECO.prof);
             case FloatSettings.CORNER_SPEED:return CarEngine.stats.cornerMinSpeed;
             case FloatSettings.CORNER_G:return CarEngine.stats.cornerMaxLat;

@@ -47,7 +47,9 @@ public final class ShiftCoach {
     }
 
     /** Every frame. gear: the shown 6MT gear (held while the clutch is in); lonG in G; NaN where not received. */
-    public void update(long now,float rpm,float kmh,float gear,boolean clutch,float brakeBar,float pedal,float lonG){
+    public void update(long now,float rpm,float kmh,float gear,boolean clutch,float brakeBar,float pedal,float lonG){update(now,rpm,kmh,gear,clutch,brakeBar,pedal,lonG,null);}
+    /** learned: the engine's learned ratios, so the rev match is measured against the same target the screens show (RevMatch.rpmIn). */
+    public void update(long now,float rpm,float kmh,float gear,boolean clutch,float brakeBar,float pedal,float lonG,GearRatios learned){
         boolean rise=clutchSeen&&clutch&&!lastClutch,fall=clutchSeen&&!clutch&&lastClutch;clutchSeen=true;lastClutch=clutch;
         if(rise&&kmh>=MIN_KMH&&gear>=1&&gear<=6){in=true;pending=false;inAt=now;from=(int)gear;heel=false;inG=Float.NaN;}
         if(in&&clutch&&brakeBar>HEEL_BRAKE_BAR&&pedal>HEEL_PEDAL)heel=true;
@@ -59,7 +61,7 @@ public final class ShiftCoach {
             if(now-outAt>=GRADE_MS){pending=false;
                 int to=Float.isNaN(gear)?0:(int)gear;
                 if(to>=1&&to<=6&&to!=from){
-                    float target=Telemetry.mtRpmIn(outKmh,to);
+                    float target=RevMatch.rpmIn(VehicleProfile.PETROL_MT,learned,outKmh,to);
                     float jolt=Float.isNaN(baseG)?Float.NaN:Math.max(0,maxG-minG-Math.abs(lastG-baseG));
                     last=new Shift(from,to,heel,outRpm-target,timeS,jolt);count++;
                     }

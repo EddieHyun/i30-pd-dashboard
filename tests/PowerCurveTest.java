@@ -23,13 +23,13 @@ public final class PowerCurveTest {
         check(!p.recording()&&p.last==null,"a light pedal records nothing");
         for(int i=0;i<400;i++){
             boolean lift=i>=150&&i<162;   // 0.48 s
-            p.frame(t,3000+i*10,250,150,lift?0:95,v);ds.update(t,v,t,3000+i*10,0,0,0,t,90);p.launch(ds.launchAt,ds.launch100);
+            p.frame(t,3000+i*10,250,150,lift?0:95,v);ds.update(t,v,t,3000+i*10,0,0,0,t,90);p.launch(ds.launchAt,ds.launch100);if(!ds.running[3])p.rolling(ds.runStart[3],ds.last[3]);   // as VehicleDash.powerTick
             if(i==9)check(p.recording(),"recording after 0.3 s of pedal");
             v+=lift?0.1f:0.45f;t+=40;
         }
         check(p.recording()&&p.cur.t0100>5&&p.cur.t0100<10,"a short lift keeps the run: 0-100 "+p.cur.t0100);
         check(p.cur.t0100==ds.launch100&&ds.launch100==ds.last[0],"the run's 0-100 is DriveStats': "+p.cur.t0100+" vs "+ds.launch100);
-        check(p.cur.t60120>2&&p.cur.t60120<7,"60-120 "+p.cur.t60120);
+        check(p.cur.t60120>2&&p.cur.t60120<7&&p.cur.t60120==ds.last[3],"60-120 is DriveStats' too (all_dup 10A): "+p.cur.t60120+" vs "+ds.last[3]);
         for(int i=0;i<50;i++){p.frame(t,3000,0,0,0,v);t+=40;}
         check(!p.recording()&&p.last!=null&&p.best==p.last,"a lift of 1.2 s+ ends the run");
         float ps=p.last.peakPs;

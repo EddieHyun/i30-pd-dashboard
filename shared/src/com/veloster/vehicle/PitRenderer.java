@@ -350,7 +350,7 @@ public final class PitRenderer {
         ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
         Glide.rpm(samples,st.at,now);Glide.bars(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
-        shiftTarget=st.shiftTarget;cue=st.cue;ColdRpm.shown=st.cold;
+        shiftTarget=st.shiftTarget;cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;
         c.save();c.scale(width/800f,height/480f);
         boolean behind=picker;   // the screen list and the settings: the page under them is a still picture (settingsBackdrop)
         this.cluster=cluster;int still=behind||mediaPage?0:stillPage(media);

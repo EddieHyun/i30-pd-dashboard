@@ -16,11 +16,15 @@ public final class DriveLogTest {
     static Map<String,Double> line(double kmh,double rpm){Map<String,Double> m=new HashMap<String,Double>();m.put("차량 속도",kmh);m.put("엔진 회전수",rpm);
         m.put("순간 연료소모",6.0);m.put("부스트 (계산)",rpm/5000);m.put("냉각수 온도",90.0);m.put("유온",95.0);m.put("횡가속",0.05);m.put("종가속",0.02);m.put("브레이크 압력",0.0);m.put("가속 페달",20.0);return m;}
     /** n seconds at kmh, 10 lines a second from wall t; returns the end. */
-    static long drive(DriveLog d,long t,int s,double kmh,double rpm,List<DriveLog.Trip> out){for(int i=0;i<s*10;i++){t+=100;DriveLog.Trip x=d.feed(line(kmh,rpm),t);if(x!=null)out.add(x);}return t;}
+    static long drive(DriveLog d,long t,int s,double kmh,double rpm,List<DriveLog.Trip> out){for(int i=0;i<s*10;i++){t+=100;DriveLog.Trip x=d.feed(line(kmh,rpm),t);if(x!=null)out.add(x);if(rpm>0)ref(t,kmh);}return t;}   // engine off: neither counts
+    /** The car's count for the same speeds (TripSummary.Harsh, all_dup 4A): the phone's must equal it. */
+    static com.veloster.vehicle.TripSummary.Harsh REF=new com.veloster.vehicle.TripSummary.Harsh();static int refL,refB;
+    static void ref(long t,double kmh){int h=REF.speed(t,(float)kmh);if(h==com.veloster.vehicle.TripSummary.Harsh.LAUNCH)refL++;else if(h==com.veloster.vehicle.TripSummary.Harsh.BRAKE)refB++;}
+    static void refNew(){REF=new com.veloster.vehicle.TripSummary.Harsh();refL=refB=0;}
     public static void main(String[] a)throws Exception{
         File dir=Files.createTempDirectory("trips").toFile();long t0=1_800_000_000_000L,t=t0;
         DriveLog d=new DriveLog(dir,t);List<DriveLog.Trip> done=new java.util.ArrayList<DriveLog.Trip>();
-        t=drive(d,t,5,0,800,done);t=drive(d,t,600,60,2000,done);   // 10 min at 60 km/h: 10 km
+        refNew();t=drive(d,t,5,0,800,done);t=drive(d,t,600,60,2000,done);   // 10 min at 60 km/h: 10 km
         check(d.driving()&&done.isEmpty(),"under way");
         t=drive(d,t,60,0,0,done);   // the engine off a minute, then on again: the same drive
         t+=120000;t=drive(d,t,300,72,2400,done);   // and a 2-minute drop (no lines) before 5 more min at 72
@@ -31,15 +35,18 @@ public final class DriveLogTest {
         check(Math.abs(x.avgKmh()-x.km/(x.ms/3600000.0))<1e-9&&x.maxKmh==72&&x.maxRpm==2400,"avg / max: "+x.avgKmh());
         check(Math.abs(x.kmPerL()-x.fuelKm/(x.ms/3600000.0*6))<0.05&&x.kmPerL()>10&&x.kmPerL()<12,"6 L/h at 60 then 72 km/h: 10.6 km/L: "+x.kmPerL());
         check(Math.abs(x.maxBoost-0.48)<1e-6&&x.maxCool==90&&x.maxOil==95,"highest boost, coolant, oil");
-        check(x.smooth>=90&&x.launches==0&&x.brakes==0,"a calm drive scores (SmoothCombo): "+x.smooth);
+        check(x.smooth>=90,"a calm drive scores (SmoothCombo): "+x.smooth);
+        check(x.launches==refL&&x.brakes==refB&&refL==1,"급가속 · 급제동 as the car counts them (0 to 60 in a line is one launch): "+x.launches+"/"+x.brakes+" vs "+refL+"/"+refB);
         check(x.kmh!=null&&x.kmh.length>80&&x.kmh[10]==60,"graph: 10 s buckets");
         boolean gap=false;for(int v:x.kmh)gap|=v<0;check(gap,"the drop shows as a break in the graph");
         // a harsh brake and a launch count
         long u=t+10*DriveLog.JOIN_MS;List<DriveLog.Trip> d2=new java.util.ArrayList<DriveLog.Trip>();
-        u=drive(d,u,120,50,2000,d2);
-        for(int i=0;i<30;i++){u+=100;Map<String,Double> m=line(50,2000);m.put("브레이크 압력",i*4.0);d.feed(m,u);}
-        u=drive(d,u,60,50,2000,d2);for(int i=0;i<10;i++){u+=100;Map<String,Double> m=line(50,3000);m.put("종가속",0.4);d.feed(m,u);}u=drive(d,u,60,50,2000,d2);
-        DriveLog.Trip y=d.tick(u+DriveLog.JOIN_MS+1);check(y!=null&&y.brakes>=1&&y.brakes<=2&&y.launches==1,"harsh brake and launch counted: "+(y==null?"none":y.brakes+" / "+y.launches));
+        refNew();u=drive(d,u,120,50,2000,d2);
+        for(int i=1;i<=10;i++){u+=100;double v=50-2.0*i;d.feed(line(v,2000),u);ref(u,v);}   // 50 to 30 in a second: -20 km/h/s, a hard brake
+        u=drive(d,u,60,30,2000,d2);for(int i=1;i<=10;i++){u+=100;double v=30+1.5*i;d.feed(line(v,3000),u);ref(u,v);}u=drive(d,u,60,45,2000,d2);   // +15 km/h/s
+        for(int i=0;i<30;i++){u+=100;Map<String,Double> m=line(45,2000);m.put("브레이크 압력",i*4.0);m.put("종가속",0.4);d.feed(m,u);ref(u,45);}   // pressure and G alone: the ride score's, not a count
+        u=drive(d,u,60,45,2000,d2);
+        DriveLog.Trip y=d.tick(u+DriveLog.JOIN_MS+1);check(y!=null&&y.brakes==1&&y.launches==1&&y.brakes==refB&&y.launches==refL,"harsh brake and launch counted as the car does: "+(y==null?"none":y.brakes+" / "+y.launches+" vs "+refB+" / "+refL));
         // too short: dropped
         long s=u+10*DriveLog.JOIN_MS;drive(d,s,30,10,1500,d2);check(d.tick(s+30000+DriveLog.JOIN_MS+1)==null,"a drive under 0.2 km is dropped");
         check(d.trips.size()==2&&d.trips.get(0)==y,"the list, newest first");

@@ -1163,7 +1163,7 @@ public final class VehicleDash extends View implements Runnable {
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
     }
     // ---- 시동 끈 뒤 주행 요약 (TripSummary, owner 12-11): summed in engineMain, ended at ACC off, kept and sent to the phone ----
-    static final TripSummary TRIP=new TripSummary();
+    static final TripSummary TRIP=new TripSummary();private static long sumsAt=Long.MIN_VALUE/2;
     static final String ACC_ACTION="com.hkmc.intent.action.ACTION_ACC_STATUS_CHANGED",ACC_EXTRA="android.ibox.mode.EXTRA_ACC_STATUS";
     private static android.content.BroadcastReceiver accRx;
     /** The stock ACC status (sticky, from the system: 0 ACCON, 6 DELAYMODE = ACC off, 7 PRESYSTEMOFF, 255 OFF; the power
@@ -1288,11 +1288,11 @@ public final class VehicleDash extends View implements Runnable {
             if(CarEngine.beep&&beepOn&&beeper(engineCtx,d).play(mixPath(d),beepSound,beepVol/100f)){beepsRung++;soundLog("shift beep",st,d,shown);}
             if(CarEngine.downSound>=0&&beeper(engineCtx,d).play(mixPath(d),CarEngine.downSound,beepVol/100f)){downsRung++;soundLog("downshift to "+CarEngine.downGear,st,d,shown);}}
         if(CarEngine.chimeDue&&(shown||away)&&beeper(engineCtx,d).playChime(mixPath(d),SpeedChime.sound,SettingsLayout.fxVol/100f)){CarEngine.chime.rang(now);chimesRung++;soundLog("speed chime",st,d,shown);}   // 과속 차임
-        ClusterRenderer.meters(st.samples,st.profile,now);   // 택시 fare, VFD·워프 trip km, 에코 trip (데이터 엔진 3단계)
+        tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");TRIP.publish();ClusterRenderer.meters(st.samples,st.profile,now);   // 주행 요약: the sums (nothing made per state); its km is every screen's TRIP; then 택시 fare, 에코 (데이터 엔진 3단계)
         if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);naviOut(now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
         tunnelTick(st.samples,now);   // 터널 내기 알림
-        tripEnd(TRIP.feed(st.samples,now,System.currentTimeMillis()),"engine away");   // 주행 요약: the sums (nothing made per state)
+        if((CarOutlet.open||CarOutlet.btOpen)&&CarOutlet.clients.get()>0&&(now<sumsAt||now-sumsAt>=1000)){sumsAt=now;CarOutlet.sums(CarSums.line());}   // the phone's TRIP · 에코 · 기록 numbers: the car's, once a second at most (all_dup 3A)
         {Telemetry.Sample v=st.samples[7];BtInstall.tick(v!=null&&v.valid?v.value:Float.NaN);}   // 차 업데이트: asks at 정차 only
         soundTick(engineCtx);
         {float r=CarEngine.speedCal.ratio();int n=CarEngine.speedCal.samples();
@@ -1606,6 +1606,7 @@ public final class VehicleDash extends View implements Runnable {
         SharedPreferences p=powerPrefs;if(p==null||now>=powerAt&&now-powerAt<25)return;powerAt=now;
         PowerCluster.learn(pv(s,0),pv(s,Telemetry.TORQUE),pv(s,Telemetry.POWER),pv(s,9),pv(s,Telemetry.ENGINE_LOAD),pv(s,7),now);
         PowerCurve.shared().launch(CarEngine.stats.launchAt,CarEngine.stats.launch100);   // 풀가속 0-100 = 기록 · 드래그's (owner 12-18)
+        if(!CarEngine.stats.running[3])PowerCurve.shared().rolling(CarEngine.stats.runStart[3],CarEngine.stats.last[3]);   // and 60-120 (all_dup 10A)
         dynoTick(s,now,p);
         PowerStore.maybeSave(p,now);
         PowerCurve c=PowerCurve.shared();int v=c.version*31+c.bestVersion*7+c.confVersion;

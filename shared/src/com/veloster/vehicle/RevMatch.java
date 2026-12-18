@@ -1,10 +1,11 @@
 package com.veloster.vehicle;
 
 /**
- * Downshift targets for the 수동 screen and the rev-match cue: the rpm each gear one to three below the current one
- * would turn at this speed. The petrol 6MT uses the 1.6 T-GDi 6MT ratio table (Telemetry.mtRpmIn); any other gearbox
- * (the 7DCT, a diesel) uses the ratios learned while driving (GearRatios); a petrol 7DCT gear not learned yet uses the 7DCT
- * table (GearRpm), so the targets show right after the start; a diesel's show once the gear has been driven.
+ * Downshift targets for the 람다 and RPM screens, the 파워트레인 screen, the downshift sounds and the rev-match cue: the rpm
+ * each gear one to three below the current one would turn at this speed. One calculation for all of them (owner 12-18,
+ * all_dup 1A): the ratio this car's gears were learned at while driving (GearRatios, on the car's own speed) first, else
+ * the table (GearRpm.perKmh: the 1.6 T-GDi 6MT table, the 7DCT's overall ratios), else none (a diesel before the gear has
+ * been driven). The speed is the car's own (not the GPS-corrected display speed): the ratios are learned against it.
  * Only gears the engine can take count: from LOW_RPM up to the redline; one that would over-rev is left out, not warned
  * about (the owner's call: people read a positive cue faster than a negative one). The rev match itself (clutch in, the
  * rpm within MATCH_RPM of a target) needs a clutch pedal, so it is the 6MT's only. No Android: host-tested.
@@ -20,34 +21,36 @@ public final class RevMatch {
         Telemetry.Sample k=s[Telemetry.CLUTCH],b=s[10],sw=s[Telemetry.BRAKE_SWITCH];
         return k.valid&&k.value>0||Telemetry.braking(sw.valid?sw.value:Float.NaN,b.valid?b.value:Float.NaN);
     }
-    /** The rpm gear g would turn at this speed: the table on a petrol 6MT, else the learned ratio, else (petrol 7DCT, a
-     *  gear not driven yet, right after the start: owner 12-13) the 7DCT table (GearRpm.perKmh); NaN for a diesel until learned. */
+    /** The rpm gear g would turn at this speed (the car's own km/h), to 50 rpm: learned first, else the table; NaN without either. */
     public static float rpmIn(VehicleProfile p,GearRatios learned,float kmh,int g){
-        if(applies(p))return Telemetry.mtRpmIn(kmh,g);
-        float l=learned==null?Float.NaN:learned.rpmIn(kmh,g);if(!Float.isNaN(l)||Float.isNaN(kmh))return l;
-        float k=GearRpm.perKmh(p,null,g);return Float.isNaN(k)?k:Math.round(kmh*k/50f)*50f;
+        float k=Float.isNaN(kmh)?Float.NaN:GearRpm.perKmh(p,learned,g);return Float.isNaN(k)?k:Math.round(kmh*k/50f)*50f;
     }
-    /** Fills gear[] / rpm[] (length 3, one gear down first) with the gears worth showing; returns how many. A 6MT gets
-     *  up to three gears down (skip shifts); a DCT only the next one down (the paddle steps one gear at a time). */
-    public static int targets(Telemetry.Sample[] s,VehicleProfile p,GearRatios learned,int[] gear,float[] rpm){
-        Telemetry.Sample g=s[8],v=s[7];if(!g.valid||!v.valid||!(v.value>=10))return 0;
-        int cur=(int)g.value,n=0;if(cur<2||cur>p.topGear)return 0;
-        int most=p.trans==VehicleProfile.Trans.MT?3:1;
-        for(int k=1;k<=most&&cur-k>=1;k++){float t=rpmIn(p,learned,v.value,cur-k);
-            if(t>=LOW_RPM&&t<p.redline){gear[n]=cur-k;rpm[n]=t;n++;}}
+    /** The one target list (RPM screen, 람다, sounds, rev match): gears below base (and base itself when withBase: the RPM
+     *  screen coasting in N after it) that the engine can take at kmh (the car's own speed, 10 up), nearest first; a 6MT
+     *  up to three down, a DCT one (the paddle steps one gear at a time). Fills gear[] / rpm[] up to their length. */
+    public static int targetsFrom(VehicleProfile p,GearRatios learned,float kmh,int base,boolean withBase,float redline,int[] gear,float[] rpm){
+        if(!(kmh>=10)||base<1||base>p.topGear)return 0;
+        int most=p.trans==VehicleProfile.Trans.MT?3:1,n=0;
+        for(int k=withBase?0:1;k<=most&&base-k>=1&&n<gear.length;k++){float t=rpmIn(p,learned,kmh,base-k);
+            if(t>=LOW_RPM&&t<redline){gear[n]=base-k;rpm[n]=t;n++;}}
         return n;
+    }
+    /** Fills gear[] / rpm[] (length 3, one gear down first) with the gears worth showing from the gear the car is in. */
+    public static int targets(Telemetry.Sample[] s,VehicleProfile p,GearRatios learned,int[] gear,float[] rpm){
+        Telemetry.Sample g=s[8],v=s[7];if(!g.valid||!v.valid)return 0;
+        return targetsFrom(p,learned,v.value,(int)g.value,false,p.redline,gear,rpm);
     }
     /** The petrol 6MT's targets from the table alone (host tests). */
     public static int targets(float kmh,float current,float redline,int[] gear,float[] rpm){
-        float[] t=Telemetry.mtDownshift(kmh,current);int n=0;
-        for(int k=0;k<t.length;k++)if(t[k]>=LOW_RPM&&t[k]<redline){gear[n]=(int)current-k-1;rpm[n]=t[k];n++;}
-        return n;
+        return Float.isNaN(current)?0:targetsFrom(VehicleProfile.PETROL_MT,null,kmh,(int)current,false,redline,gear,rpm);
     }
-    /** The gear the rpm is matched to (6MT, clutch in, within MATCH_RPM of its target), or 0. */
-    public static int matched(Telemetry.Sample[] s,VehicleProfile p){
+    /** The gear the rpm is matched to (6MT, clutch in, within MATCH_RPM of its target), or 0; the engine's learned ratios
+     *  (CarEngine.stats, the same the screens draw the targets from). */
+    public static int matched(Telemetry.Sample[] s,VehicleProfile p){return matched(s,p,CarEngine.stats.ratios);}
+    public static int matched(Telemetry.Sample[] s,VehicleProfile p,GearRatios learned){
         Telemetry.Sample k=s[Telemetry.CLUTCH],r=s[0],g=s[8],v=s[7];
         if(!applies(p)||!k.valid||k.value<=0||!r.valid||!g.valid||!v.valid)return 0;
-        return matched(r.value,v.value,g.value,p.redline);
+        return matched(p,learned,r.value,v.value,(int)g.value,p.redline);
     }
     /** How many gears down the blip is matched to (1-3), or 0: the 람다 screen's downshift sounds. */
     public static int downs(Telemetry.Sample[] s,VehicleProfile p){
@@ -64,9 +67,12 @@ public final class RevMatch {
             lastDowns=downs;lastAt=now;return downs;
         }
     }
-    /** With the clutch in: the lower gear whose target the rpm is within MATCH_RPM of, or 0. */
+    /** With the clutch in: the lower gear whose target the rpm is within MATCH_RPM of, or 0 (the table: host tests). */
     public static int matched(float rpm,float kmh,float current,float redline){
-        int[] g=new int[3];float[] t=new float[3];int n=targets(kmh,current,redline,g,t);
+        return Float.isNaN(current)?0:matched(VehicleProfile.PETROL_MT,null,rpm,kmh,(int)current,redline);
+    }
+    static int matched(VehicleProfile p,GearRatios learned,float rpm,float kmh,int current,float redline){
+        int[] g=new int[3];float[] t=new float[3];int n=targetsFrom(p,learned,kmh,current,false,redline,g,t);
         for(int i=0;i<n;i++)if(Math.abs(rpm-t[i])<=MATCH_RPM)return g[i];
         return 0;
     }

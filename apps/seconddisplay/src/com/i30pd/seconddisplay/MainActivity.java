@@ -510,6 +510,7 @@ public final class MainActivity extends Activity {
             case Frame.ARTP:art.carPart(frame.artp);break;   // the car's album art (issue #11)
             case Frame.NAVI:com.veloster.vehicle.PhonePage.nav(frame.navi);break;   // the HUD pages' guidance row
             case Frame.LOC:if(!test&&!frame.loc.equals(prefs.getString(WxJob.CELL,null)))prefs.edit().putString(WxJob.CELL,frame.loc).apply();wxNow();break;   // 날씨: the car's 0.1° cell   // the car's track: the bar shows it, its art filled when the car has none
+            case Frame.SUMS:if(com.veloster.vehicle.CarSums.take(frame.sums,com.veloster.vehicle.CarEngine.stats))sumsAt=now;break;   // TRIP · 에코 · 기록: the car's numbers, not counted here (all_dup 3A)
             case Frame.TRIPS:if(DriveLog.live(record,test))carTrips(frame.trips);break;   // 주행 요약: the car's drives (ACC off), new ones kept
             case Frame.CRASH:{String clr=ReportUi.carClear(this,frame.crash);if(clr!=null)send(clr);   // 신고 뒤 삭제: the reported ones deleted on the car too
                 final int n=ReportUi.carTake(this,frame.crash);if(n>0){Log.i(TAG,"car crash records: "+n+" new");final int all=ReportUi.carCount(this);runOnUiThread(new Runnable(){public void run(){toast("차 오류 기록 · "+all);if(screen!=null)screen.refresh();}});}break;}   // 오류 자동 첨부: kept for 문제 신고, nothing sent
@@ -536,8 +537,14 @@ public final class MainActivity extends Activity {
     /** The trips the car's engine tick counts (ClusterRenderer.trips), here from the latest state: until 1.11 nothing counted
      *  them on the phone (에코: its bottles empty, its fare 0). One post at a time. */
     private volatile boolean tripsDue;
+    /** When the car's numbers last came (CarSums): without them for SUMS_MS (a replay, the demo, a car before 12-18) the phone
+     *  counts the drive itself, as before. */
+    private volatile long sumsAt=Long.MIN_VALUE/2;static final long SUMS_MS=3000;
+    private final com.veloster.vehicle.TripSummary ownTrip=new com.veloster.vehicle.TripSummary();
     private final Runnable trips=new Runnable(){public void run(){tripsDue=false;com.veloster.vehicle.CarEngine.CarState s=com.veloster.vehicle.CarEngine.state;
-        if(s!=null)com.veloster.vehicle.ClusterRenderer.trips(s.samples,s.profile,s.at);}};
+        if(s==null)return;
+        if(SystemClock.uptimeMillis()-sumsAt>SUMS_MS)com.veloster.vehicle.CarSums.own(ownTrip,s.samples,s.at,System.currentTimeMillis());
+        com.veloster.vehicle.ClusterRenderer.trips(s.samples,s.profile,s.at);}};
     /** The last state line's value of signal i as sent (Telemetry.displayValue), NaN when it did not send it. */
     private float val(int i){Double d=values.get(Telemetry.LABELS[i]);return d==null?Float.NaN:d.floatValue();}
     /** Tiles that just went over their limit beep (once, 2 s apart at most), on any page. */

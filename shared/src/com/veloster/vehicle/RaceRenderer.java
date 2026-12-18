@@ -467,7 +467,7 @@ public final class RaceRenderer {
                 left,469,14,record?GREEN:WHITE,Paint.Align.CENTER);return;}
         if(powerLine){powerBand(c);return;}   // the measuring and result banners above still win
         String[] item={"BATT "+fmt("%.1f",v(Telemetry.BAT_VOLTAGE))+"V","RANGE "+fmt("%.0f",v(Telemetry.RANGE))+"km",
-            "AVG "+fmt("%.1f",v(Telemetry.AVG_FUEL))+"km/L","ODO "+fmt("%.0f",v(Telemetry.ODOMETER))+"km"};
+            "CAR AVG "+fmt("%.1f",v(Telemetry.AVG_FUEL))+"km/L","ODO "+fmt("%.0f",v(Telemetry.ODOMETER))+"km"};
         for(int i=0;i<item.length;i++)text(c,item[i],L+w*i+w/2,469,13,i==0&&v(Telemetry.BAT_VOLTAGE)<12?AMBER:WHITE,Paint.Align.CENTER);
     }
     /** Records page: the three acceleration runs on top, session peaks below. */

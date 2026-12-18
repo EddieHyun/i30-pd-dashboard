@@ -7,10 +7,11 @@ public final class MetersTest {
     private static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
     private static float f(Object o,String name)throws Exception{java.lang.reflect.Field x=o instanceof Class?((Class<?>)o).getDeclaredField(name):o.getClass().getDeclaredField(name);x.setAccessible(true);return ((Number)x.get(o instanceof Class?null:o)).floatValue();}
     public static void main(String[] args)throws Exception{
-        Telemetry m=new Telemetry();long t=100000;
+        Telemetry m=new Telemetry();long t=100000;TripSummary trip=new TripSummary();
         for(int i=0;i<=1200;i++){t+=50;m.tm(7,60,true,t);m.tm(Telemetry.FUEL_RATE,6,true,t);   // 60 s at 60 km/h, 6 L/h
-            ClusterRenderer.meters(m.snapshot(t),VehicleProfile.PETROL_DCT,t);}
-        float taxi=f(ClusterRenderer.TAXI,"km"),vfd=f(ClusterRenderer.VFD,"tripKm"),warp=f(ClusterRenderer.WARP,"dist"),eco=f(EcoCluster.class,"km");
+            Telemetry.Sample[] s=m.snapshot(t);trip.feed(s,t,t);trip.publish();ClusterRenderer.meters(s,VehicleProfile.PETROL_DCT,t);}   // as VehicleDash.engineMain
+        // VFD · 워프 have no sum of their own since 12-18 (all_dup 2A): TripSummary.driveKm
+        float taxi=f(ClusterRenderer.TAXI,"km"),vfd=TripSummary.driveKm,warp=TripSummary.driveKm,eco=f(EcoCluster.class,"km");
         check(Math.abs(taxi-1)<.02f&&Math.abs(vfd-1)<.02f&&Math.abs(warp-1)<.02f&&Math.abs(eco-1)<.02f,"1 km on the tick alone: taxi "+taxi+" vfd "+vfd+" warp "+warp+" eco "+eco);
         String pr=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/PitRenderer.java")),"UTF-8"),
             cr=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/ClusterRenderer.java")),"UTF-8");

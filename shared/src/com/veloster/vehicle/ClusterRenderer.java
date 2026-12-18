@@ -127,7 +127,7 @@ public final class ClusterRenderer {
         }
         // Bottom line: six labelled readouts, then the warning lamps.
         float lat=v(11);
-        String[] bl={"BATT","FUEL","AVG","RANGE","ODO","LAT G"};
+        String[] bl={"BATT","FUEL","CAR AVG","RANGE","ODO","LAT G"};
         String[] bv={fmt("%.1f",v(Telemetry.BAT_VOLTAGE))+"V",fmt("%.1f",v(Telemetry.FUEL_RATE))+"L/h",fmt("%.1f",v(Telemetry.AVG_FUEL))+"km/L",
             fmt("%.0f",v(Telemetry.RANGE))+"km",fmt("%.0f",v(Telemetry.ODOMETER))+"km",fmt("%.2f",Float.isNaN(lat)?Float.NaN:Math.abs(lat))};
         if(layer==ALL){fill(c,12,394,788,395,LINE);
@@ -148,7 +148,7 @@ public final class ClusterRenderer {
         String m=Float.isNaN(mode)?"—":Telemetry.driveModeLabel((int)mode);
         return hint.isEmpty()?m:m+"   "+hint;
     }
-    private static final String[] BOTTOM={"BATT","FUEL","AVG","RANGE","ODO","LAT G"};
+    private static final String[] BOTTOM={"BATT","FUEL","CAR AVG","RANGE","ODO","LAT G"};   // CAR AVG: the trip computer's, not 에코's 구간 연비 (all_dup 5A)
     /** 클래식's bottom line, still: the rule and the six captions. */
     private void bottomStill(Canvas c){
         fill(c,12,394,788,395,LINE);

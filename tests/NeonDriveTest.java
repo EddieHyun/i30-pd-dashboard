@@ -238,8 +238,7 @@ public final class NeonDriveTest {
         check(pks.snapshot(pt0 + 10050).parkBrake, "CGW1 b7 bit4: park brake");
         check(pst.stoppedFor > 5.5f && pst.stoppedFor < 7f, "stopped for ~6.4 s: " + pst.stoppedFor);
         check(pst.parked && pst.park > 0.9f, "parked, at the shoulder");
-        check(Math.abs(pst.tripKm - 0.072) < 0.003 && Math.abs(pst.maxKmh - 72f) < 0.1f, "trip 72 km/h for 3.6 s = 0.072 km: " + pst.tripKm);
-        check(Math.abs(pst.avgKmh() - 72f) < 1.5f, "average uses moving time: " + pst.avgKmh());
+        check(Math.abs(pst.maxKmh - 72f) < 0.1f, "max 72 km/h (the trip's km and time are TripSummary's since 12-18)");
         // HUD pixel font: glyph shapes and widths.
         check(com.veloster.neondrive.PixelFont.lit('1', 2, 0) && !com.veloster.neondrive.PixelFont.lit('1', 0, 0), "pixel font '1' top");
         check(com.veloster.neondrive.PixelFont.lit('k', 0, 3) == com.veloster.neondrive.PixelFont.lit('K', 0, 3), "lower case maps to upper case");
@@ -349,6 +348,6 @@ public final class NeonDriveTest {
         paced.setFeedAvailable(false); plain.setFeedAvailable(false); paced.setPace(1.25f);
         DriveModel.State ps = null, qs = null;
         for (long t = 0; t < 4000; t += 33) { ps = paced.update(null, t + 1000, 0.033f); qs = plain.update(null, t + 1000, 0.033f); }
-        check(ps.distance > qs.distance * 1.2 && Math.abs(ps.tripKm - qs.tripKm) < 1e-9 && ps.shownSpeed == qs.shownSpeed && ps.driveMode == -1, "pace moves only the road");
+        check(ps.distance > qs.distance * 1.2 && ps.shownSpeed == qs.shownSpeed && ps.driveMode == -1, "pace moves only the road");
     }
 }

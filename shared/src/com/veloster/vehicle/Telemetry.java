@@ -126,11 +126,17 @@ public final class Telemetry {
         private final int sig;private final long[] t=new long[32];private final float[] v=new float[32],r=new float[32];private int n;
         private long lastAt=Long.MIN_VALUE;
         public float value=Float.NaN,rpm=Float.NaN;
+        /** The level held right now: the lowest sample of the last HOLD_MS and its rpm (NaN while no full window). The 출력·토크
+         *  curve learns from this, so its best bins and the run peaks are the same 0.3 s plateaus as MAX (owner 12-18 all_dup 9A). */
+        public float heldV=Float.NaN,heldR=Float.NaN;
         private int version;private final String[] memo=new String[4];private final int[] memoKey={-1,-1,-1,-1};
         Peak(int s){sig=s;}
+        /** A plateau filter only (PowerCurve: its learning and each run); text() is not used on it. */
+        Peak(){this(POWER);}
         public synchronized void reset(){n=0;value=Float.NaN;rpm=Float.NaN;version++;}
         synchronized void feed(float x,float rpmNow,long now){
             if(lastAt!=Long.MIN_VALUE&&(now<lastAt||now-lastAt>IDLE_MS)){n=0;value=Float.NaN;rpm=Float.NaN;version++;lastAt=Long.MIN_VALUE;}
+            heldV=heldR=Float.NaN;
             if(Float.isNaN(x)){n=0;return;}
             if(n>0&&(now-t[n-1]>GAP_MS||now<t[n-1]))n=0;
             lastAt=now;
@@ -140,6 +146,7 @@ public final class Telemetry {
             t[n]=now;v[n]=x;r[n]=rpmNow;n++;
             if(now-t[0]<HOLD_MS)return;
             int m=0;for(int i=1;i<n;i++)if(v[i]<v[m])m=i;
+            heldV=v[m];heldR=r[m];
             if(Float.isNaN(value)||v[m]>value){value=v[m];rpm=r[m];version++;}
         }
         /** "MAX 207 PS @5820" (unit / rpm left out when asked), null before any peak. Same string object until it changes. */

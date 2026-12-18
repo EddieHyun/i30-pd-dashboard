@@ -34,6 +34,9 @@ public final class ColdRpm {
         int r=Math.round((cold+(redline-cold)*f)/STEP)*STEP;
         return r>=redline?0:r;
     }
+    /** Still warming up by the cold limit's own reading (oil, else coolant, under WARM_C), with the limit switched on: the
+     *  레이스 tab's WARM-UP goes by this too, so the note and the amber line come and go together (owner 12-18 all_dup 7A). */
+    public static boolean warming(Telemetry.Sample[] s){float t=temp(s);return on&&!Float.isNaN(t)&&t<WARM_C;}
     /** The limit for this car state with the user's setting (0 = off or none). */
     public static int limit(float t,VehicleProfile p){return on&&p!=null?limit(t,p.redline,Math.min(rpm,(int)p.redline-STEP)):0;}
 

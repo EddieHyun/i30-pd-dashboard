@@ -19,8 +19,17 @@ public final class TripSummary {
     private long startWall,endWall,lastAt=-1,onAt=-1,ms,spAt=Long.MIN_VALUE;
     private double km,fuelKm,fuelL;
     private float maxKmh=Float.NaN,maxRpm=Float.NaN,maxBoost=Float.NaN,maxCool=Float.NaN,maxOil=Float.NaN,odo0=Float.NaN,odo1=Float.NaN;
-    private int launches,brakes;private boolean inLaunch,inBrake;
-    private final long[] rt=new long[RING];private final float[] rv=new float[RING];private int head,n;
+    private int launches,brakes;private final Harsh harsh=new Harsh();
+
+    /** The one 이번 주행 distance (owner 12-18 all_dup 2A): this drive's km and time (since the engine's first rpm; 0 between
+     *  drives), and km / km with fuel known / litres summed since the app started (never reset: 에코's fare keeps where it began,
+     *  EcoCluster.reset). The car's drive (VehicleDash.TRIP) sets them, publish(); the phone takes the car's (CarSums).
+     *  80년대 TRIP, 워프 DISTANCE, 네온 드라이브 TRIP and the floating TRIP read driveKm; nothing else sums a distance. */
+    public static volatile float driveKm;public static volatile long driveMs;
+    public static volatile double sumKm,sumFuelKm,sumFuelL;
+    private double totKm,totFuelKm,totFuelL;
+    /** This drive's numbers out to the statics above (the car's one TripSummary, after each feed). */
+    public void publish(){driveKm=active()?(float)km:0;driveMs=active()?ms:0;sumKm=totKm;sumFuelKm=totFuelKm;sumFuelL=totFuelL;}
 
     /** A drive under way (the engine was seen running since the last end). */
     public boolean active(){return startWall!=0;}
@@ -41,22 +50,30 @@ public final class TripSummary {
         if(!active()){if(!on)return null;startWall=wall;}
         if(!on){lastAt=-1;return onAt>=0&&now-onAt>QUIET_MS?end(wall):null;}
         long dt=lastAt>=0&&now>lastAt&&now-lastAt<=GAP_MS?now-lastAt:0;lastAt=now;onAt=now;endWall=wall;ms+=dt;
-        if(!Float.isNaN(kmh)){double dk=kmh*dt/3600000.0;km+=dk;maxKmh=max(maxKmh,kmh);
-            if(!Float.isNaN(fuelLh)&&fuelLh>=0){fuelL+=fuelLh*dt/3600000.0;fuelKm+=dk;}
-            if(kmhAt!=spAt){spAt=kmhAt;harsh(kmhAt,kmh);}}
+        if(!Float.isNaN(kmh)){double dk=kmh*dt/3600000.0;km+=dk;totKm+=dk;maxKmh=max(maxKmh,kmh);
+            if(!Float.isNaN(fuelLh)&&fuelLh>=0){double dl=fuelLh*dt/3600000.0;fuelL+=dl;fuelKm+=dk;totFuelL+=dl;totFuelKm+=dk;}
+            if(kmhAt!=spAt){spAt=kmhAt;int h=harsh.speed(kmhAt,kmh);if(h==Harsh.LAUNCH)launches++;else if(h==Harsh.BRAKE)brakes++;}}
         maxRpm=max(maxRpm,rpm);maxBoost=max(maxBoost,boost);maxCool=max(maxCool,cool);maxOil=max(maxOil,oil);
         if(!Float.isNaN(odo)&&odo>0){if(Float.isNaN(odo0))odo0=odo;odo1=odo;}
         return null;
     }
     private static float max(float a,float b){return Float.isNaN(b)?a:Float.isNaN(a)?b:Math.max(a,b);}
-    /** The speed's rate against the newest sample at least RATE_MS older (up to twice that: a hole is no rate). */
-    private void harsh(long t,float v){
-        float rate=Float.NaN;
-        for(int i=0;i<n;i++){int k=(head-1-i+RING)%RING;long d=t-rt[k];if(d>=RATE_MS){if(d<=2*RATE_MS)rate=(v-rv[k])*1000f/d;break;}}
-        rt[head]=t;rv[head]=v;head=(head+1)%RING;if(n<RING)n++;
-        if(Float.isNaN(rate))return;
-        if(rate>=LAUNCH_KMH_S){if(!inLaunch)launches++;inLaunch=true;}else if(rate<LAUNCH_KMH_S/2)inLaunch=false;
-        if(rate<=-BRAKE_KMH_S){if(!inBrake)brakes++;inBrake=true;}else if(rate>-BRAKE_KMH_S/2)inBrake=false;
+    /** 급가속 · 급제동, the one definition (owner 12-18 all_dup 4A: the phone's 리포트 counts with this too, DriveLog): the speed's
+     *  rate against the newest sample at least RATE_MS older (up to twice that: a hole is no rate). */
+    public static final class Harsh{
+        public static final int LAUNCH=1,BRAKE=2;
+        private final long[] rt=new long[RING];private final float[] rv=new float[RING];private int head,n;private boolean inLaunch,inBrake;
+        /** One speed sample (km/h at its time t): LAUNCH or BRAKE when one starts with it, else 0. */
+        public int speed(long t,float v){
+            float rate=Float.NaN;
+            for(int i=0;i<n;i++){int k=(head-1-i+RING)%RING;long d=t-rt[k];if(d>=RATE_MS){if(d<=2*RATE_MS)rate=(v-rv[k])*1000f/d;break;}}
+            rt[head]=t;rv[head]=v;head=(head+1)%RING;if(n<RING)n++;
+            if(Float.isNaN(rate))return 0;int out=0;
+            if(rate>=LAUNCH_KMH_S){if(!inLaunch)out=LAUNCH;inLaunch=true;}else if(rate<LAUNCH_KMH_S/2)inLaunch=false;
+            if(rate<=-BRAKE_KMH_S){if(!inBrake)out=BRAKE;inBrake=true;}else if(rate>-BRAKE_KMH_S/2)inBrake=false;
+            return out;
+        }
+        void clear(){head=n=0;inLaunch=inBrake=false;}
     }
 
     /** ACC off (or QUIET_MS): the drive's line, or null when nothing was driven (under MIN_KM); starts over either way. */
@@ -76,7 +93,7 @@ public final class TripSummary {
     }
     private static String n(double v){return Double.isNaN(v)||Double.isInfinite(v)?"null":String.format(Locale.US,"%.3f",v);}
     private void reset(){startWall=endWall=0;lastAt=onAt=-1;ms=0;spAt=Long.MIN_VALUE;km=fuelKm=fuelL=0;
-        maxKmh=maxRpm=maxBoost=maxCool=maxOil=odo0=odo1=Float.NaN;launches=brakes=0;inLaunch=inBrake=false;head=n=0;}
+        maxKmh=maxRpm=maxBoost=maxCool=maxOil=odo0=odo1=Float.NaN;launches=brakes=0;harsh.clear();}
 
     /** The kept lines (newest first, one a line) with line on top, KEEP at most. */
     public static String keep(String kept,String line){

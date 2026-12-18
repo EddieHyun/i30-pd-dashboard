@@ -13,6 +13,13 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1218g] 2026-12-18
+단별 목표 RPM 한 계산 (학습값 우선) | One downshift RPM, learned first
+거리·G 최대·최고 출력 화면마다 같은 값 | Same trip, G max, peak power
+예열 = 냉간 한계 기준, SHIFT = 목표 RPM | Warm-up, SHIFT: one rule
+기록실 60→120 · 풀가속 같은 값 | 60-120 in Records and runs
+에코 구간 연비 · 차 평균 연비 이름 나눔 | Trip avg and car avg named apart
+
 [car test-1218f] 2026-12-18
 드래그 시간 = 기록 화면 값 | Drag times = Records screen's
 201 m 기록실 저장 · 풀가속 0-100 같은 값 | 201 m kept, same 0-100
@@ -569,6 +576,11 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.60] 2026-12-18
+트립·에코·기록 숫자 = 차가 센 값 | Trip, eco, records: the car's
+급가속·급제동 횟수 차 기준 | Harsh counts as the car counts
+휠 다이노: 실제 속도 보정 되돌려 계산 | Wheel dyno without speed fix
 
 [phone 1.59] 2026-12-18
 드래그·기록·풀가속 0→100 같은 값 | Same 0-100 on 3 screens

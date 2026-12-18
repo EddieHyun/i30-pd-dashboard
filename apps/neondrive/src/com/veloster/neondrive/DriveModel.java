@@ -39,9 +39,7 @@ public final class DriveModel {
         public boolean parked;
         public float park;
         /** Trip since the app started: elapsed and moving time (ms), distance (km), top speed (km/h). */
-        public double tripMs, movingMs, tripKm;
         public float maxKmh;
-        public float avgKmh() { return movingMs > 1000 ? (float) (tripKm / (movingMs / 3600000.0)) : 0f; }
         /** Steering, -1 (full left) .. 1 (full right), smoothed. */
         public float steer;
         /** Road bend toward the steering side (grows with speed) and car yaw cue. */
@@ -180,8 +178,6 @@ public final class DriveModel {
         s.parked = data && parked;
         s.park += ((s.parked ? 1f : 0f) - s.park) * Math.min(1f, dt * 0.9f);
         if (data) {
-            s.tripMs += dt * 1000.0;
-            if (realSpeed >= 1f) { s.movingMs += dt * 1000.0; s.tripKm += realSpeed / 3600.0 * dt; }
             s.maxKmh = Math.max(s.maxKmh, realSpeed);
         }
         return s;

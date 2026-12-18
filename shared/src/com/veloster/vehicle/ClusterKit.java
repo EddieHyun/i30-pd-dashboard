@@ -146,6 +146,10 @@ abstract class ClusterKit {
         return t.tint(c,tintKey);
     }
     protected static int danger(){return Theme.current().danger;}
+    /** The shift cue of the state being drawn (CarEngine's: 설정 → RPM 변속 목표), set by PitRenderer before a frame. Every
+     *  SHIFT lamp and word goes by it (owner 12-18 all_dup 6A), the same as the race tab, F1 and the page edge. */
+    static ShiftGuide.Cue shiftCue;
+    protected static boolean shiftNow(){ShiftGuide.Cue q=shiftCue;return q!=null&&q.shift;}
     protected float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
     protected static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
     protected static float clamp(float x,float a,float b){return Math.max(a,Math.min(b,x));}

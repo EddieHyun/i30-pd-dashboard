@@ -16,6 +16,8 @@ import java.util.Map;
 public final class DynoScan {
     private DynoScan(){}
     static double v(Map<String,Double> m,String k){Double d=m.get(k);return d==null?Double.NaN:d;}
+    /** The car's 실제 속도로 표시 factor on the line ("ss", none = 1): the car's dyno runs on the raw speed, so this one does too (all_dup 11A). */
+    static double scale(String ss){try{double k=ss==null?1:Double.parseDouble(ss);return k>0.5&&k<1.5?k:1;}catch(NumberFormatException e){return 1;}}
     /** The pulls that counted in one recording ("<wall ms> <line>" a line), oldest first. */
     public static List<VirtualDyno.Result> scan(File f)throws IOException{
         List<VirtualDyno.Result> out=new ArrayList<VirtualDyno.Result>();VirtualDyno d=new VirtualDyno();Frame fr=new Frame();long last=0;
@@ -25,7 +27,7 @@ public final class DynoScan {
                 if(!fr.feed(l.substring(sp+1))||fr.values==null)continue;
                 long at;try{at=Long.parseLong(fr.fields.get("at"));}catch(RuntimeException e){try{at=Long.parseLong(l.substring(0,sp));}catch(NumberFormatException x){continue;}}
                 Map<String,Double> m=fr.values;last=at;
-                VirtualDyno.Result x=d.feed(at,(float)v(m,"차량 속도"),(float)v(m,"엔진 회전수"),(float)v(m,"EMS 기어"),(float)v(m,"가속 페달"),(float)v(m,"브레이크 스위치"),
+                VirtualDyno.Result x=d.feed(at,(float)(v(m,"차량 속도")/scale(fr.fields.get("ss"))),(float)v(m,"엔진 회전수"),(float)v(m,"EMS 기어"),(float)v(m,"가속 페달"),(float)v(m,"브레이크 스위치"),
                     (float)v(m,"종가속"),(float)v(m,"출력 (계산)"),(float)v(m,"외기 온도"),(float)v(m,"흡기 온도"));
                 if(x!=null&&x.ok){x.wall=at;out.add(x);}
             }

@@ -10,7 +10,7 @@ package com.veloster.vehicle;
  *
  * Runs: start when the pedal has been over RUN_ON % for ON_MS, end when it is under RUN_OFF % for OFF_MS (a DCT shift lifts for less) or after GAP_MS without a
  * sample; keeps the last run and the best one (highest power). 0-100 is DriveStats' (launch()), for a run that began with a
- * launch from a standstill; 60-120 a crossing of both.
+ * launch from a standstill; 60-120 is DriveStats' too (rolling()), for one that started inside the run.
  * ponytail: a run keeps at most MAXPTS samples (the last ones past that are dropped: 600 is 20 s at 30 Hz).
  */
 public final class PowerCurve {
@@ -25,13 +25,27 @@ public final class PowerCurve {
     public final float[] tq=new float[N],ps=new float[N];          // best per bin, 0 = never seen
     public int version,bestVersion;   // bestVersion: the best run changed (what PowerStore saves)                                            // counts changes of the curve (the drawn copy is rebuilt on it)
 
-    /** One hard-pull sample: rpm, torque N·m, power PS (NaN allowed), TQI % (engine load). */
+    private static boolean hard(float rpm,float nm,float pedal,float load){return rpm>=LO&&rpm<LO+N*STEP&&!Float.isNaN(nm)&&pedal>=PEDAL_MIN&&load>=LOAD_MIN;}   // pedal down, engine delivering (a shift cut reads low); NaN fails
+    /** One sample with no hold (the host tests' bins): rpm, torque N·m, power PS (NaN allowed), TQI % (engine load). */
     public void learn(float rpm,float nm,float psv,float pedal,float load){
-        if(!(rpm>=LO&&rpm<LO+N*STEP)||Float.isNaN(nm)||Float.isNaN(pedal)||pedal<PEDAL_MIN||Float.isNaN(load)||load<LOAD_MIN)return;   // pedal down, engine delivering (a shift cut reads low)
-        int i=(int)((rpm-LO)/STEP);boolean ch=false;
-        if(cnt[i]<255){cnt[i]++;if(cnt[i]<=CONF_N&&cnt[i]%(CONF_N/4)==0)confVersion++;}
-        if(nm>tq[i]){tq[i]=nm;ch=true;}
-        if(!Float.isNaN(psv)&&psv>ps[i]){ps[i]=psv;ch=true;}
+        if(!hard(rpm,nm,pedal,load))return;
+        count(rpm);keep(rpm,nm,rpm,psv);
+    }
+    private final Telemetry.Peak tqHold=new Telemetry.Peak(),psHold=new Telemetry.Peak();
+    /** One sample at time now (PowerCluster.learn, every powerTick): a bin keeps a value only once it held for Telemetry.Peak.HOLD_MS
+     *  (the lowest of the last 0.3 s, at its own rpm), the filter of MAX 이번 주행: a one-sample spike never becomes the curve's
+     *  peak (owner 12-18 all_dup 9A). The curve's shape is the same samples, so it looks as before. */
+    public void learn(long now,float rpm,float nm,float psv,float pedal,float load){
+        boolean ok=hard(rpm,nm,pedal,load);
+        tqHold.feed(ok?nm:Float.NaN,rpm,now);psHold.feed(ok?psv:Float.NaN,rpm,now);
+        if(!ok)return;
+        count(rpm);keep(tqHold.heldR,tqHold.heldV,psHold.heldR,psHold.heldV);
+    }
+    private void count(float rpm){int i=binOf(rpm);if(cnt[i]<255){cnt[i]++;if(cnt[i]<=CONF_N&&cnt[i]%(CONF_N/4)==0)confVersion++;}}
+    private void keep(float tr,float nm,float pr,float psv){
+        boolean ch=false;int i=binOf(tr),j=binOf(pr);
+        if(i>=0&&nm>tq[i]){tq[i]=nm;ch=true;}
+        if(j>=0&&psv>ps[j]){ps[j]=psv;ch=true;}   // NaN compares false
         if(ch)version++;
     }
     /** 곡선·기록 지우기: the curve and every run. */
@@ -112,16 +126,14 @@ public final class PowerCurve {
         public final float[] rpm=new float[MAXPTS],nm=new float[MAXPTS],ps=new float[MAXPTS],kmh=new float[MAXPTS];final long[] ms=new long[MAXPTS];
         public int n;public float peakPs,peakPsRpm,peakNm,peakNmRpm;
         public float t0100=Float.NaN,t60120=Float.NaN,startKmh=Float.NaN;
-        private long t60=-1;private float prev=Float.NaN;
+        private final Telemetry.Peak hp=new Telemetry.Peak(),hn=new Telemetry.Peak();
+        /** Peaks are 0.3 s plateaus, as MAX 이번 주행 (owner 12-18 all_dup 9A). */
         public void add(long t,float r,float tqv,float psv,float v){
             if(n==0)startKmh=v;
             if(n<MAXPTS){rpm[n]=r;nm[n]=tqv;ps[n]=psv;kmh[n]=v;ms[n]=t;n++;}
-            if(psv>peakPs){peakPs=psv;peakPsRpm=r;}
-            if(tqv>peakNm){peakNm=tqv;peakNmRpm=r;}
-            if(Float.isNaN(v))return;
-            if(prev<60&&v>=60&&t60<0)t60=t;   // crossed 60 going up within the run
-            if(t60>=0&&Float.isNaN(t60120)&&v>=120)t60120=(t-t60)/1000f;
-            prev=v;
+            hp.feed(psv,r,t);hn.feed(tqv,r,t);
+            if(hp.value>peakPs){peakPs=hp.value;peakPsRpm=hp.rpm;}
+            if(hn.value>peakNm){peakNm=hn.value;peakNmRpm=hn.rpm;}
         }
         public float seconds(){return n<2?0:(ms[Math.min(n,MAXPTS)-1]-ms[0])/1000f;}
     }
@@ -134,6 +146,11 @@ public final class PowerCurve {
     public void launch(long at,float t0100){
         Run r=cur;if(r==null||r.n==0||Float.isNaN(t0100)||!Float.isNaN(r.t0100))return;
         if(at>=r.ms[0]-LAUNCH_SLACK_MS&&at<=r.ms[Math.min(r.n,MAXPTS)-1])r.t0100=t0100;
+    }
+    /** 60-120 the same way: DriveStats' run (RUNS[3]) that started at `at`, finished, taken by the run in progress it started in. */
+    public void rolling(long at,float t60120){
+        Run r=cur;if(r==null||r.n==0||Float.isNaN(t60120)||!Float.isNaN(r.t60120))return;
+        if(at>=r.ms[0]&&at<=r.ms[Math.min(r.n,MAXPTS)-1])r.t60120=t60120;
     }
     public boolean recording(){return cur!=null;}
 
