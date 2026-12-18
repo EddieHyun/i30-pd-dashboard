@@ -126,18 +126,17 @@ public final class HubActivity extends Activity {
         // 문의용 상태 한 줄: one photo of this screen tells which builds and what is changed
         if(home){TextView line=label(SupportLog.status(versionOf(SupportLog.DASHBOARD),versionOf(getPackageName()),StockChanges.count(this),prop("sys.usb.config")),13,MUT,false);
             line.setSingleLine(true);line.setEllipsize(android.text.TextUtils.TruncateAt.END);root.addView(line);}
-        ScrollView scroll = new ScrollView(this);
-        content = new LinearLayout(this); content.setOrientation(1); scroll.addView(content);
-        if(home){   // two columns: launch and tools on the left (scrolls), settings on the right
+        content = new LinearLayout(this); content.setOrientation(1);
+        if(home){   // two columns, one screen, no scrolling (owner 12-18): launch and tools on the left, settings on the right;
+            // rows share the height by weight, so the cards fit whatever is left under the OEM status bar
             LinearLayout body=new LinearLayout(this);
-            scroll.setVerticalScrollBarEnabled(false);body.addView(scroll,new LinearLayout.LayoutParams(300,-1));
+            body.addView(content,new LinearLayout.LayoutParams(300,-1));
             LinearLayout right=new LinearLayout(this);right.setOrientation(1);
-            // the settings outgrew the screen (the note was cut and 대시보드 앱 삭제 sat below it, out of reach): they scroll, bar always shown
-            ScrollView rs=new ScrollView(this);rs.setScrollbarFadingEnabled(false);right.setPadding(0,0,12,0);rs.addView(right);
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-1,1);rp.leftMargin=24;body.addView(rs,rp);
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-1,1);rp.leftMargin=24;body.addView(right,rp);
             LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,0,1);bp.topMargin=4;root.addView(body,bp);setContentView(root);
             appsPage(right);return;
         }
+        ScrollView scroll = new ScrollView(this); scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         if ("radio".equals(page)) radioPage(); else if("android".equals(page)) androidAppsPage(); else if("stock".equals(page)) stockPage(); else if("bluetooth".equals(page))bluetoothPanel.show(content);
         else if("usbab".equals(page)){if(usbAb==null)usbAb=new UsbAbPanel(this);usbAb.show(content);}
@@ -158,25 +157,33 @@ public final class HubActivity extends Activity {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(weight>0?0:-1,height,weight);p.topMargin=8;if(weight>0&&parent.getChildCount()>0)p.leftMargin=8;parent.addView(v,p);return v;}
     private void heading(LinearLayout parent,String text){
         TextView v=label(text,15,MUT,true);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.topMargin=10;parent.addView(v,p);}
-    /** An app tile: its own launcher icon over its name. */
+    /** An app tile: its own launcher icon (or a glyph: + 목록 편집, ··· 더 보기) over its name. */
     private void appTile(LinearLayout row,android.graphics.drawable.Drawable icon,String name,Runnable action){
         LinearLayout t=new LinearLayout(this);t.setOrientation(1);t.setGravity(android.view.Gravity.CENTER);t.setBackgroundDrawable(look(CARD,0,10));tap(t,action);
-        android.widget.ImageView i=new android.widget.ImageView(this);i.setImageDrawable(icon);i.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        t.addView(i,new LinearLayout.LayoutParams(44,44));
+        if(icon!=null){android.widget.ImageView i=new android.widget.ImageView(this);i.setImageDrawable(icon);i.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            t.addView(i,new LinearLayout.LayoutParams(40,40));}
+        else{TextView g=label(name.substring(0,1),30,MUT,false);g.setGravity(android.view.Gravity.CENTER);t.addView(g,new LinearLayout.LayoutParams(40,40));name=name.substring(1).trim();}
         TextView l=label(name,12,MUT,false);l.setSingleLine(true);l.setEllipsize(android.text.TextUtils.TruncateAt.END);l.setGravity(android.view.Gravity.CENTER);l.setPadding(2,4,2,0);
         t.addView(l,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,76,1);if(row.getChildCount()>0)p.leftMargin=8;row.addView(t,p);}
-    /** A setting on the right: name, its state under it, an ON / OFF mark; a tap opens its dialog. */
-    private void settingRow(LinearLayout parent,String name,String value,boolean on,Runnable action){settingRow(parent,name,value,on,action,true);}
-    /** pill false: a row that opens a page, not a switch (바꾼 순정 설정): the value line only, no ON/OFF. */
-    private void settingRow(LinearLayout parent,String name,String value,boolean on,Runnable action,boolean pill){
-        LinearLayout r=new LinearLayout(this);r.setGravity(android.view.Gravity.CENTER_VERTICAL);r.setPadding(18,10,16,10);r.setBackgroundDrawable(look(CARD,0,12));tap(r,action);
-        LinearLayout c=new LinearLayout(this);c.setOrientation(1);
-        c.addView(label(name,18,TXT,true));TextView v=label(value,14,on?ON:MUT,false);v.setPadding(0,4,0,0);c.addView(v);
-        r.addView(c,new LinearLayout.LayoutParams(0,-2,1));
-        TextView m=label(on?"ON":"OFF",13,on?BG:MUT,true);m.setGravity(android.view.Gravity.CENTER);m.setBackgroundDrawable(shape(on?ON:0,on?0:LINE,15));
-        if(pill)r.addView(m,new LinearLayout.LayoutParams(60,30));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;parent.addView(r,p);}
+        cell(row,t);}
+    /** The next row of a grid whose rows share its height (one screen, no scrolling, owner 12-18): a new row every 'across' cells. */
+    private LinearLayout gridRow(LinearLayout grid,int across){
+        LinearLayout last=grid.getChildCount()==0?null:(LinearLayout)grid.getChildAt(grid.getChildCount()-1);
+        if(last!=null&&last.getChildCount()<across)return last;
+        LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,0,1);if(grid.getChildCount()>0)p.topMargin=8;grid.addView(row,p);return row;}
+    private void cell(LinearLayout row,View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);if(row.getChildCount()>0)p.leftMargin=8;row.addView(v,p);}
+    /** A setting on the right, two across: name, its state under it with an ON / OFF mark; a tap opens its dialog. */
+    private void settingRow(LinearLayout grid,String name,String value,boolean on,Runnable action){settingRow(grid,name,value,on,action,true);}
+    /** pill false: a tile that opens a page, not a switch (바꾼 순정 설정): the value line only, no ON/OFF. */
+    private void settingRow(LinearLayout grid,String name,String value,boolean on,Runnable action,boolean pill){
+        LinearLayout r=new LinearLayout(this);r.setOrientation(1);r.setGravity(android.view.Gravity.CENTER_VERTICAL);r.setPadding(14,2,10,2);r.setBackgroundDrawable(look(CARD,0,12));tap(r,action);
+        TextView n=label(name,16,TXT,true);n.setMaxLines(2);n.setLineSpacing(0,0.85f);n.setEllipsize(android.text.TextUtils.TruncateAt.END);r.addView(n);   // English names take two lines
+        LinearLayout c=new LinearLayout(this);c.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView v=label(value,13,on?ON:MUT,false);v.setSingleLine(true);v.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(v,new LinearLayout.LayoutParams(0,-2,1));
+        TextView m=label(on?"ON":"OFF",12,on?BG:MUT,true);m.setGravity(android.view.Gravity.CENTER);m.setBackgroundDrawable(shape(on?ON:0,on?0:LINE,12));
+        if(pill){LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(48,24);mp.leftMargin=6;c.addView(m,mp);}
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=4;r.addView(c,cp);
+        cell(gridRow(grid,2),r);}
     private void add(LinearLayout parent, String title, final Runnable action) {
         TextView button = Look.button(this, title);boolean row=parent.getOrientation()==0;
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(row ? 0 : -1, 48, row ? 1 : 0);p.topMargin=8;if(row&&parent.getChildCount()>0)p.leftMargin=8;
@@ -209,60 +216,68 @@ public final class HubActivity extends Activity {
             if(!"com.veloster.dashboard".equals(item.activityInfo.packageName)&&!"com.hkmc.app.nmode.ui".equals(item.activityInfo.packageName)&&!"com.hkmc.system.app.engineering".equals(item.activityInfo.packageName))all.add(item);
         Set<String> hidden = prefs.getStringSet("hidden", new HashSet<String>());
         Set<String> pinned = prefs.getStringSet("pinned", new HashSet<String>());
-        int count = 0;LinearLayout row=null;
-        for (final ResolveInfo r : all) {
+        final List<ResolveInfo> shown=new ArrayList<ResolveInfo>();
+        for (ResolveInfo r : all) {
             int flags = r.activityInfo.applicationInfo.flags;
             boolean ordinary = (flags & (ApplicationInfo.FLAG_SYSTEM|ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) == 0;
             if ((!ordinary && !pinned.contains(r.activityInfo.packageName)) || hidden.contains(r.activityInfo.packageName)) continue;
-            if(count%4==0)row=tileRow();
-            count++;
-            appTile(row,r.loadIcon(getPackageManager()),name(r),new Runnable(){public void run(){launch(r.activityInfo.packageName);}});
+            shown.add(r);
         }
-        if(count%4==0)row=tileRow();
+        // apps: 2 rows of 4 sharing what is left between the 계기판 card and the tools; the last two are 기본앱 and 목록 편집.
+        // ponytail: more than 6 apps -> the 6th tile is 더 보기 (a list); a third row would make tiles under 48 px
+        LinearLayout grid=new LinearLayout(this);grid.setOrientation(1);LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,0,1);gp.topMargin=8;content.addView(grid,gp);
+        int room=shown.size()>6?5:shown.size();
+        for(int i=0;i<room;i++){final ResolveInfo r=shown.get(i);
+            appTile(gridRow(grid,4),r.loadIcon(getPackageManager()),name(r),new Runnable(){public void run(){launch(r.activityInfo.packageName);}});}
+        if(room<shown.size()){final List<ResolveInfo> more=shown.subList(room,shown.size());
+            appTile(gridRow(grid,4),null,"… "+UiText.t("더 보기"),new Runnable(){public void run(){moreApps(more);}});}
         android.graphics.drawable.Drawable sys;try{sys=getPackageManager().getApplicationIcon("com.android.settings");}catch(PackageManager.NameNotFoundException e){sys=getResources().getDrawable(android.R.drawable.sym_def_app_icon);}
-        appTile(row,sys,UiText.t("기본앱"),new Runnable(){public void run(){page="android";render();}});
-        while(row.getChildCount()<4){View gap=new View(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,76,1);p.leftMargin=8;row.addView(gap,p);}
-        card(content,"+ "+UiText.t("목록 편집"),0,LINE,MUT,38,0,new Runnable(){public void run(){editApps(all);}});
-        heading(content,UiText.t("도구"));
+        appTile(gridRow(grid,4),sys,UiText.t("기본앱"),new Runnable(){public void run(){page="android";render();}});
+        appTile(gridRow(grid,4),null,"+ "+UiText.t("목록 편집"),new Runnable(){public void run(){editApps(all);}});
+        while(grid.getChildCount()<2||((LinearLayout)grid.getChildAt(grid.getChildCount()-1)).getChildCount()<4)cell(gridRow(grid,4),new View(this));   // keep the 4 columns and 2 rows
         LinearLayout tools=new LinearLayout(this);content.addView(tools);
         TextView usb=card(tools,UiText.t("USB 디버깅 / 내 앱 칸"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){usbDebug();}});
         usb.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){page="usbab";render();return true;}});   // hidden A/B test
         card(tools,UiText.t("블루투스"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){openBluetooth();}});
         card(tools,UiText.t("엔지니어링"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){openEngineering();}});
-        LinearLayout tools2=new LinearLayout(this);content.addView(tools2);   // a second row of two, so 강제 재시작 stays on screen without scrolling
+        LinearLayout tools2=new LinearLayout(this);content.addView(tools2);
         card(tools2,UiText.t("USB 업데이트"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){startActivity(new Intent(HubActivity.this,UsbUpdateActivity.class));}});
         card(tools2,UiText.t("로그 저장"),CARD,LINE,TXT,46,1,new Runnable(){public void run(){saveLog();}});
         card(tools2,UiText.t("강제 재시작"),0,RED,RED,46,1,new Runnable(){public void run(){confirmReboot();}});
-        if(count==0)text(UiText.t("표시할 앱 없음 · 목록 편집에서 선택"));
-        heading(right,UiText.t("설정"));
+        // settings: two across, 4 rows sharing the column's height; the shortcut note moved into the 바로가기 버튼 dialog
+        LinearLayout set=new LinearLayout(this);set.setOrientation(1);right.addView(set,new LinearLayout.LayoutParams(-1,-1));
         int mode=QuickEntryService.mode(this);
-        settingRow(right,UiText.t("바로가기 버튼"),QuickEntryService.status(this),mode!=QuickEntryPolicy.OFF,new Runnable(){public void run(){quickEntry();}});
+        settingRow(set,UiText.t("바로가기 버튼"),QuickEntryService.status(this),mode!=QuickEntryPolicy.OFF,new Runnable(){public void run(){quickEntry();}});
         final boolean hod=QuickEntryService.hideOnDash(this),button=mode==QuickEntryPolicy.FLOATING;   // only the edge button can step aside
         // a row whose switch it depends on is off: the tap says so instead of flipping a value the row does not show
-        settingRow(right,UiText.t("계기판에서 숨김"),UiText.t(!button?"바로가기 버튼 필요":hod?"켬":"끔"),hod&&button,new Runnable(){public void run(){if(button)hideOnDash();else fail(UiText.t("바로가기 버튼 필요"));}});
+        settingRow(set,UiText.t("계기판에서 숨김"),UiText.t(!button?"바로가기 버튼 필요":hod?"켬":"끔"),hod&&button,new Runnable(){public void run(){if(button)hideOnDash();else fail(UiText.t("바로가기 버튼 필요"));}});
         String star=StarKey.status(this);
         final boolean starOn=!star.equals(UiText.t("꺼짐"))&&!star.equals(UiText.t("확인 불가")),starToggle=StarKey.toggle(this);
-        settingRow(right,UiText.t("☆ 버튼 → 계기판"),star,starOn,new Runnable(){public void run(){starKey();}});
+        settingRow(set,UiText.t("☆ 버튼 → 계기판"),star,starOn,new Runnable(){public void run(){starKey();}});
         // ☆ toggle: with the dashboard on screen ☆ does the stock function it had before; one tap, like 계기판에서 숨김
-        settingRow(right,UiText.t("계기판에서는 ☆ 원래 기능"),UiText.t(!starOn?"☆ 버튼 → 계기판 필요":!starToggle?"끔":StarKey.lendable(this)?"켬":"켬 (☆ 원래 기능 없음)"),starOn&&starToggle,
+        settingRow(set,UiText.t("계기판에서는 ☆ 원래 기능"),UiText.t(!starOn?"☆ 버튼 → 계기판 필요":!starToggle?"끔":StarKey.lendable(this)?"켬":"켬 (☆ 원래 기능 없음)"),starOn&&starToggle,
             new Runnable(){public void run(){if(!starOn){fail(UiText.t("☆ 버튼 → 계기판 필요"));return;}StarKey.toggle(HubActivity.this,!StarKey.toggle(HubActivity.this));render();}});
         // MODE (steering wheel) goes between the dashboard and one picked app; needs the stock MODE list empty (read here, shown in the row)
         final boolean modeOn=ModeKey.on(this);final int[] modeList=modeOn?ModeKey.list(this):null;
-        settingRow(right,UiText.t("MODE 버튼 → 계기판"),ModeKey.status(this,modeOn,modeList),modeOn&&!QuickEntryPolicy.modeListBlocks(modeList),new Runnable(){public void run(){modeKey();}});
+        settingRow(set,UiText.t("MODE 버튼 → 계기판"),ModeKey.status(this,modeOn,modeList),modeOn&&!QuickEntryPolicy.modeListBlocks(modeList),new Runnable(){public void run(){modeKey();}});
         // a held MODE opens My Apps instead; one tap, like 계기판에서는 ☆ 원래 기능
         final boolean modeHold=ModeKey.hold(this);
-        settingRow(right,UiText.t("MODE 길게 → 내 앱"),UiText.t(!modeOn?"MODE 버튼 → 계기판 필요":modeHold?"켬":"끔"),modeOn&&modeHold,
+        settingRow(set,UiText.t("MODE 길게 → 내 앱"),UiText.t(!modeOn?"MODE 버튼 → 계기판 필요":modeHold?"켬":"끔"),modeOn&&modeHold,
             new Runnable(){public void run(){if(!modeOn){fail(UiText.t("MODE 버튼 → 계기판 필요"));return;}ModeKey.hold(HubActivity.this,!ModeKey.hold(HubActivity.this));render();}});
-        TextView help=label(UiText.t("가장자리 작은 버튼 · 짧게 = 계기판, 길게 = 내 앱 · 부팅 뒤에도 표시\n순정 홈에 없는 앱이라 처음엔 켜 두기"),14,MUT,false);
-        help.setLineSpacing(6,1);help.setPadding(18,14,18,14);help.setBackgroundDrawable(shape(0,LINE,12));
-        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=12;right.addView(help,hp);
         int changed=StockChanges.count(this);
-        settingRow(right,UiText.t("바꾼 순정 설정"),changed==0?UiText.t("모두 순정 그대로"):changed+UiText.t("개 변경됨 · 눌러서 확인"),changed>0,new Runnable(){public void run(){page="stock";render();}},false);
+        settingRow(set,UiText.t("바꾼 순정 설정"),changed==0?UiText.t("모두 순정 그대로"):changed+UiText.t("개 변경됨 · 눌러서 확인"),changed>0,new Runnable(){public void run(){page="stock";render();}},false);
         // 차를 넘기기 전: dashboard and My Apps removed, ☆ and the edge button put back; two steps, the second a 3 s hold (SelfRemove)
-        card(right,UiText.t("대시보드 앱 삭제"),0,LINE,MUT,40,0,new Runnable(){public void run(){SelfRemove.ask(HubActivity.this);}});
+        TextView remove=label(UiText.t("대시보드 앱 삭제"),15,MUT,false);remove.setGravity(android.view.Gravity.CENTER);remove.setBackgroundDrawable(look(0,LINE,12));
+        remove.setSingleLine(true);remove.setEllipsize(android.text.TextUtils.TruncateAt.END);tap(remove,new Runnable(){public void run(){SelfRemove.ask(HubActivity.this);}});
+        cell(gridRow(set,2),remove);
         // ponytail: 시동 안내 화면 건너뛰기 hidden (did not confirm the notice in the car); consentSkip() and ConsentSkip kept to retry
     }
-    private LinearLayout tileRow(){LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;content.addView(row,p);return row;}
+    /** 더 보기: the apps past the 6th, as a list to start one. */
+    private void moreApps(final List<ResolveInfo> apps){
+        String[] names=new String[apps.size()];for(int i=0;i<names.length;i++)names[i]=name(apps.get(i));
+        new AlertDialog.Builder(this).setItems(names,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int which){
+            launch(apps.get(which).activityInfo.packageName);}}).setNegativeButton(UiText.t("닫기"),null).show();
+    }
     private void quickEntry(){
         final int[] modes={QuickEntryPolicy.FLOATING,QuickEntryPolicy.NOTIFICATION,QuickEntryPolicy.OFF};
         final int[] selected={2};int current=QuickEntryService.mode(this);
@@ -276,7 +291,7 @@ public final class HubActivity extends Activity {
                 if(!accepted)new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패 · 설정·권한 확인")).setPositiveButton(UiText.t("확인"),null).show();
             }}).setNegativeButton(UiText.t("취소 / Cancel"),null)
             .setNeutralButton(UiText.t("설명 / Help"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
-                new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨"))
+                new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("가장자리 작은 버튼 · 짧게 = 계기판, 길게 = 내 앱 · 부팅 뒤에도 표시\n순정 홈에 없는 앱이라 처음엔 켜 두기")+"\n\n"+UiText.t("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨"))
                     .setPositiveButton(UiText.t("설정으로 / Back"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){quickEntry();}}).show();
             }}).show();
     }
