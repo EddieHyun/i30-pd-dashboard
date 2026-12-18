@@ -1130,7 +1130,10 @@ public final class VehicleDash extends View implements Runnable {
     private static final Runnable ENGINE=new Runnable(){public void run(){if(!engineOn)return;long now=SystemClock.elapsedRealtime();
         if(PACE.fallbackDue(now))engineTick();engineLoop.postDelayed(this,PACE.fallbackDelay(SystemClock.elapsedRealtime()));}};
     /** An hscan block was decoded (HscanDataClient, its decoder thread): the engine ticks on it. */
-    public static void hscanArrived(){android.os.Handler h=engineLoop;if(!engineOn||h==null)return;long d=PACE.arrive(SystemClock.elapsedRealtime());if(d>=0)h.postDelayed(ARRIVED,d);}
+    public static void hscanArrived(){hscanAt=SystemClock.elapsedRealtime();arrive();}
+    private static void arrive(){android.os.Handler h=engineLoop;if(!engineOn||h==null)return;long d=PACE.arrive(SystemClock.elapsedRealtime());if(d>=0)h.postDelayed(ARRIVED,d);}
+    /** The last real hscan block (not 시험용 바로가기's made-up ones): while it comes, no made-up values go in. */
+    private static volatile long hscanAt=Long.MIN_VALUE/2;
     private static final Runnable MAIN=new Runnable(){public void run(){mainPending.set(false);if(!engineOn)return;long t=System.nanoTime();
         try{engineMain();}catch(Throwable e){if(mainErrors++%100==0)android.util.Log.e("VehicleDash","ENGINE main part failed ("+mainErrors+")",e);}
         long took=System.nanoTime()-t;mainNs+=took;mainMaxNs=Math.max(mainMaxNs,took);mainRuns++;}};
@@ -1765,6 +1768,69 @@ public final class VehicleDash extends View implements Runnable {
         }});
         dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener(){public void onDismiss(android.content.DialogInterface d){down[0]=0;h.removeCallbacks(count);}});
         dialog.show();
+    }
+    // ---- 시험용 바로가기 (owner 12-18, docs/TEST_SHORTCUTS.md): adb shell am broadcast -a com.veloster.dashboard.TEST --es c "..."
+    // (TestReceiver: the DUMP permission keeps every other app out). Main thread; one "TEST ..." line each, tag I30TEST. ----
+    private static Thread fakeRun;
+    private static void testLog(String s){android.util.Log.i(TestShortcut.TAG,s);}
+    /** A command; the screen ones (screen, settings) first bring the dashboard up and run again once it is (up to 4 s). */
+    public static void test(final android.content.Context c,final String cmd){test(c,cmd,0);}
+    private static void test(final android.content.Context c,final String cmd,final int tries){
+        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | dump | restart\")");return;}
+        final String[] w=cmd.trim().split("\\s+");final String verb=w[0];long now=SystemClock.elapsedRealtime();
+        Telemetry.Sample sp=DATA.sample(7,now);boolean moving=sp.valid&&sp.value>0&&fakeRun==null,live=now-hscanAt<Telemetry.FAST_STALE_MS;
+        final VehicleDash d=current.get();
+        try{
+            if(verb.equals("screen")||verb.equals("settings")){
+                if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}   // 4-2: no screen change on the move
+                if(d==null||!d.resumed){if(tries>=8){testLog("TEST "+verb+": no dashboard");return;}
+                    if(tries==0)c.startActivity(new android.content.Intent(c,com.veloster.dashboard.DashboardActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable(){public void run(){test(c,cmd,tries+1);}},500);return;}
+                if(verb.equals("screen")){int s=-1;String n=w.length>1?w[1]:"";
+                    try{s=Integer.parseInt(n);}catch(NumberFormatException e){for(int i=0;i<ClusterPicker.NAMES.length;i++)if(ClusterPicker.NAMES[i].replace(" ","").equalsIgnoreCase(n))s=i;}
+                    if(!ClusterPicker.has(s)){testLog("TEST screen "+n+": no such screen");return;}
+                    if(w.length>2){PitRenderer.look(s,Integer.parseInt(w[2]));d.lookSave();}   // 모습 · 탭 as a tap would leave it (saved)
+                    d.screen=s;d.picker=false;d.editing=false;d.showCluster();d.invalidate();testLog("TEST screen "+s+" look "+PitRenderer.look(s));return;}
+                String n=w.length>1?w[1]:"";if(n.equals("close")){d.closeSettingsNow();testLog("TEST settings closed");return;}
+                int k=SettingsLayout.SCREENS;try{k=Integer.parseInt(n);}catch(NumberFormatException e){for(int i=0;i<SettingsLayout.CATS.length;i++)if(SettingsLayout.CATS[i].replace(" ","").equals(n))k=i;}
+                if(k<0||k>=SettingsLayout.DONE){testLog("TEST settings "+n+": no such page");return;}
+                d.picker=true;d.editing=true;d.settingsCat=k;d.settingsScroll=w.length>2?Math.max(0,Math.min(SettingsLayout.maxPaneScroll(k),Float.parseFloat(w[2]))):0;if(k==SettingsLayout.NAVI)d.naviRefresh(true);d.showCluster();d.invalidate();testLog("TEST settings "+k+" "+SettingsLayout.CATS[k]+(d.settingsScroll>0?" scrolled "+(int)d.settingsScroll:""));return;}
+            SharedPreferences p=c.getSharedPreferences("pit_vehicle_ui",0);
+            if(verb.equals("get")){StringBuilder b=new StringBuilder("TEST get");java.util.Map<String,?> all=p.getAll();
+                if(w.length==1)for(java.util.Map.Entry<String,?> e:new java.util.TreeMap<String,Object>(all).entrySet())b.append(' ').append(e.getKey()).append('=').append(e.getValue());
+                for(int i=1;i<w.length;i++)b.append(' ').append(w[i]).append('=').append(all.containsKey(w[i])?all.get(w[i]):"(none)");
+                testLog(b.toString());return;}
+            if(verb.equals("set")){if(w.length<3){testLog("TEST set: key value");return;}
+                String v=cmd.trim().split("\\s+",3)[2];Object o=TestShortcut.typed(p.getAll().get(w[1]),v),was=p.getAll().get(w[1]);SharedPreferences.Editor e=p.edit();
+                if(o instanceof Boolean)e.putBoolean(w[1],(Boolean)o);else if(o instanceof Integer)e.putInt(w[1],(Integer)o);else if(o instanceof Long)e.putLong(w[1],(Long)o);else if(o instanceof Float)e.putFloat(w[1],(Float)o);else e.putString(w[1],(String)o);
+                e.commit();com.veloster.dashboard.FloatService.startIfOn(c);if(d!=null&&d.activity!=null)d.applySynced();   // as the phone's edits: what applySynced reads is live now, the rest at "restart"
+                testLog("TEST set "+w[1]+" "+was+" -> "+o);return;}
+            if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}
+            if(verb.equals("dump")){String ver="?";try{ver=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* ? */}
+                testLog("TEST state app "+ver+", "+(d==null?"no dashboard":"screen "+d.screen+" look "+PitRenderer.look(d.screen)+(d.picker&&d.editing?", settings "+d.settingsCat:d.picker?", list":"")+(d.resumed?"":" (behind)")
+                    +String.format(java.util.Locale.US,", draw %.1f ms last %.1f ms, %d frames",d.drawCost,d.lastFrameMs,d.drawFrames))
+                    +", engine "+engineOn+", "+(sp.valid?sp.value+" km/h":"no speed")+(live?", hscan live":"")+", theme "+p.getString("theme","n")+", screen_fx "+p.getBoolean("screen_fx",false)+", float "+p.getBoolean("float_on",false));return;}
+            // made-up values: never into a moving car or beside real hscan
+            if(moving||live){testLog("TEST refused "+verb+": "+(moving?"driving ("+sp.value+" km/h)":"real car data coming"));return;}
+            if(verb.equals("launch")){
+                if(!engineOn){testLog("TEST launch: the car data is not held (open the dashboard or the floating window)");return;}
+                if(fakeRun!=null){testLog("TEST launch: one under way");return;}
+                Thread t=new Thread("test-launch"){public void run(){long t0=SystemClock.elapsedRealtime();
+                    for(long n;(n=SystemClock.elapsedRealtime()-t0)<=TestShortcut.LAUNCH_END_S*1000&&fakeRun==this;SystemClock.sleep(81)){
+                        float[] v=TestShortcut.launchAt(n/1000f);for(int i=0;i<v.length;i++)tm(TestShortcut.LAUNCH_SIGS[i],v[i],true);arrive();}
+                    mainLoop.post(new Runnable(){public void run(){fakeRun=null;DriveStats st=CarEngine.stats;
+                        testLog(String.format(java.util.Locale.US,"TEST launch done: 0-60 %.2f s, 0-100 %.2f s, 201 m %.2f s @ %.0f km/h, 0-100 best %.2f s",st.launch60,st.launch100,st.eighthS,st.eighthTrap,st.best[0]));}});}};
+                fakeRun=t;t.start();testLog("TEST launch: "+(int)TestShortcut.LAUNCH_END_S+" s");return;}
+            if(verb.equals("music")){String[] a=cmd.trim().substring(5).trim().split("\\|");String artist=a.length>1?a[0]:"",title=a.length>1?a[1]:a[0];
+                int sec=a.length>2?Integer.parseInt(a[2].trim()):200;mediaState.mode(0x36);mediaState.update(1,true,title,true,artist,true,0,true,sec*1000,false,now);mediaState.playback(1,1);
+                testLog("TEST music "+artist+" - "+title);return;}
+            if(verb.equals("nav")){if(w.length<4){testLog("TEST nav TYPE DIR METRES [S] (TYPE with _ for a space: U_TURN; off)");return;}
+                final String nl=String.valueOf((char)10),dump="Navigation Cluster:"+nl+"  TBT Info:"+nl+"    Display Type = "+w[1].replace('_',' ')+nl+"    Direction = "+w[2]+nl+"    Distance = "+w[3]+nl+"  TBT SubInfo:"+nl+"    distance = 3.4"+nl;
+                final int secs=w.length>4?Integer.parseInt(w[4]):30;
+                new Thread("test-nav"){public void run(){for(int i=0;i<secs;i++){Tbt.set(Tbt.parse(dump),SystemClock.elapsedRealtime());SystemClock.sleep(1000);}}}.start();   // as TbtReader's polls
+                testLog("TEST nav "+w[1]+" "+w[2]+" "+w[3]+" m for "+secs+" s");return;}
+            testLog("TEST "+verb+": unknown");
+        }catch(RuntimeException e){testLog("TEST "+cmd+": "+e);}
     }
     public static void openScreen(Activity a,int s){VehicleDash d=current.get();if(d==null||d.activity!=a||!ClusterPicker.has(s))return;d.screen=s;d.picker=false;d.showCluster();d.invalidate();}
     /** A tap on 정비 asked for a dialog (MaintenanceCluster.pendingEdit / pendingAction). */

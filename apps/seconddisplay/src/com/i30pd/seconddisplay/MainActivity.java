@@ -85,7 +85,7 @@ public final class MainActivity extends Activity {
         com.veloster.diagnostics.Report.install(ReportUi.dir(this),ReportUi.version(this));
         final int crashed=ReportUi.fresh(this);
         if(crashed==2){bare=true;startActivity(new Intent(this,ReportActivity.class));finish();return;}
-        up=true;
+        up=true;live=this;
         testPath(getIntent());
         fakeBt=getIntent().getStringExtra("btstate");
         prefs=getSharedPreferences("sd",0);edits.load(prefs.getString("edits",null));
@@ -262,8 +262,29 @@ public final class MainActivity extends Activity {
             Log.i(TAG,"shots done");}},3000);
     }
     /** The test path again on a running display: page, orientation, shift rpm, edit, replay. */
-    @Override protected void onNewIntent(Intent in){
-        super.onNewIntent(in);testPath(in);
+    @Override protected void onNewIntent(Intent in){super.onNewIntent(in);testPath(in);test(in);}
+    /** 시험용 바로가기 (docs/TEST_SHORTCUTS.md): the display up now, for TestReceiver (adb only: DUMP). */
+    static volatile MainActivity live;
+    /** The extras the made-up car takes (a release build drops them, as testPath; never beside a car that moves). */
+    private static final String[] FAKE={"sim","simnav","simtrack","simscene","simtacho","simtheme","feed","replay","report_from"};
+    /** onNewIntent's test path, also from TestReceiver (adb's broadcast, any build): fake data refused while the car moves,
+     *  then --es c "set KEY VALUE | get [KEY..] | dump" (the sd settings, one line each, tag I30TEST), then the extras below. */
+    void test(Intent in){
+        boolean debug=(getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0,moving=driving()&&!test;
+        for(String k:FAKE)if(in.hasExtra(k)&&(moving||!debug)){in.removeExtra(k);Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST refused "+k+": "+(moving?"driving ("+liveKmh+" km/h)":"not a test build"));}
+        String c=in.getStringExtra("c");
+        if(c!=null){String[] w=c.trim().split(" +");StringBuilder b=new StringBuilder("TEST ");java.util.Map<String,?> all=prefs.getAll();
+            if(w[0].equals("set")&&w.length>2){String v=c.trim().split(" +",3)[2];Object was=all.get(w[1]),o=com.veloster.vehicle.TestShortcut.typed(was,v);SharedPreferences.Editor e=prefs.edit();
+                if(o instanceof Boolean)e.putBoolean(w[1],(Boolean)o);else if(o instanceof Integer)e.putInt(w[1],(Integer)o);else if(o instanceof Long)e.putLong(w[1],(Long)o);else if(o instanceof Float)e.putFloat(w[1],(Float)o);else e.putString(w[1],(String)o);
+                e.commit();settingsChanged();b.append("set ").append(w[1]).append(' ').append(was).append(" -> ").append(o);}
+            else if(w[0].equals("get")){b.append("get");if(w.length==1)for(java.util.Map.Entry<String,?> e:new java.util.TreeMap<String,Object>(all).entrySet())if(e.getValue()==null||String.valueOf(e.getValue()).length()<200)b.append(' ').append(e.getKey()).append('=').append(e.getValue());
+                for(int i=1;i<w.length;i++)b.append(' ').append(w[i]).append('=').append(all.containsKey(w[i])?all.get(w[i]):"(none)");}
+            else if(w[0].equals("dump")){int o=portrait?1:0;List<Pages.Page> l=pages.of(portrait);Pages.Page pg=pageAt[o]<l.size()?l.get(pageAt[o]):null;
+                b.append("state app ").append(myName()).append(", page ").append(pageAt[o]).append('/').append(l.size()).append(pg==null?"":(pg.type==Pages.DASH?" screen ":" phone ")+pg.screen).append(portrait?", port":", land")
+                    .append(screen!=null?", settings":"").append(link!=null?", linked":", no car").append(test?" (test)":"").append(driving()?", driving "+liveKmh+" km/h":"")
+                    .append(", phone_screen_fx ").append(prefs.getBoolean("phone_screen_fx",false)).append(", bar_hide ").append(prefs.getBoolean("bar_hide",false)).append(", theme ").append(prefs.getString("theme","n"));}
+            else b.append(c).append(": set KEY VALUE | get [KEY..] | dump");
+            Log.i(com.veloster.vehicle.TestShortcut.TAG,b.toString());}
         DemoDrive.scene(in.getStringExtra("simscene"));if(in.hasExtra("simtacho"))SimCar.put("tacho_style",in.getIntExtra("simtacho",0));if(in.hasExtra("simtheme"))SimCar.put("theme",in.getStringExtra("simtheme"));simLook(in);
         {SimCar.tracks(in.getStringExtra("simtrack"));String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode(sm);if(!sm.equals("off"))test=!sm.equals("rec")&&!sm.equals("accoff");Log.i(TAG,"sim mode "+sm+" test="+test);}}
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
@@ -390,7 +411,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy(){if(bare){super.onDestroy();return;}
         try{unregisterReceiver(battery);unregisterReceiver(btWatch);unregisterReceiver(netWatch);}catch(IllegalArgumentException e){/* never registered */}
         if(scanning)try{android.bluetooth.BluetoothAdapter.getDefaultAdapter().cancelDiscovery();}catch(RuntimeException e){/* gone */}   // a search left running slows the link
-        up=false;
+        up=false;if(live==this)live=null;
         if(isFinishing()&&!isChangingConfigurations()){AutoStart.State s=StartReceiver.state(prefs);   // closed by the user: not again in this drive (AutoStart)
             AutoStart.closed(s,System.currentTimeMillis(),link!=null||aclCar);StartReceiver.save(prefs,s);}
         ui.removeCallbacks(linkGone);LinkService.hide(this);   // the display closed: the link with it

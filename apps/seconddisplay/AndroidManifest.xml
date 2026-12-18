@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.i30pd.seconddisplay" android:versionCode="160" android:versionName="1.60">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.i30pd.seconddisplay" android:versionCode="161" android:versionName="1.61">
     <!-- targetSdk 36 (scripts/build.py). Until 0.17 it was 25: new phones warned at the install ("built for an older
          Android"), and with BLUETOOTH_CONNECT written here the system no longer gave it by itself, so 0.14 to 0.17 stopped
          at the start on Android 12+ (12-09). Now: Android 12+ asks 근처 기기 at the first start (BLUETOOTH_CONNECT: the car's
@@ -54,6 +54,10 @@
         <service android:name="com.i30pd.seconddisplay.WxJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <!-- 연결 알림: connectedDevice (the car over Bluetooth); stopWithTask: the display swiped away ends it with the link -->
         <service android:name="com.i30pd.seconddisplay.LinkService" android:exported="false" android:foregroundServiceType="connectedDevice" android:stopWithTask="true" />
+        <!-- 시험용 바로가기 (docs/TEST_SHORTCUTS.md): only a sender holding DUMP (adb's shell, the system) gets through -->
+        <receiver android:name="com.i30pd.seconddisplay.TestReceiver" android:exported="true" android:permission="android.permission.DUMP">
+            <intent-filter><action android:name="com.i30pd.seconddisplay.TEST" /></intent-filter>
+        </receiver>
         <provider android:name="com.i30pd.seconddisplay.ShareProvider" android:authorities="com.i30pd.seconddisplay.files"
                   android:exported="false" android:grantUriPermissions="true" />
     </application>
