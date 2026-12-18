@@ -66,7 +66,7 @@ adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TES
 | `press <id> [tap\|hold\|left\|right\|up\|down]` | 그 요소를 손가락으로 누른 것과 같게(가운데에 터치 이벤트를 보내 앱의 터치 코드를 그대로 탐). id 대신 화면 글자도 됨(하나뿐일 때, 폰 설정 줄은 `:` 앞 이름). 끝나면 `TEST press … : now <첫 줄>` |
 | `touch X Y [how]` | 좌표로(차 800×480, 폰 px). `ui`에 없는 화면 안쪽 칸용(`tap`은 설정 줄 누르기) |
 
-id 규칙: 차 — `tab.<화면 번호>`·`head.list`·`head.gear`·`head.home`·`head.clock`·`head.chip`, 목록 `list.<화면 번호>`, 설정 분류 `cat.<키>`(screens options float theme paint lang font rpm sound fx navi diag done), 줄 `<키>.<줄 번호>`와 그 안의 `.minus`·`.plus`·`.default`·`.seg<k>`, 화면 줄 `screens.<번호>.use/.up/.down`, 플로팅 `float.…`, 본문 `body`(left = 다음 화면). 폰 — `bar.list`·`bar.gear`, ☷ 목록 `page.<i>`·`page.add`·`other.<i>`·`page.done`, 본문 `body`(left = 다음 페이지, hold = 메뉴), 설정 화면 `set.<n>`(화면 글자로 찾는 게 편함). 스크롤로 가려진 설정 줄은 `press`가 먼저 내려 준다(차).
+id 규칙: 차 — `tab.<화면 번호>`·`head.list`·`head.gear`·`head.home`·`head.clock`·`head.chip`, 목록 `list.<화면 번호>`, 설정 분류 `cat.<키>`(screens options float theme paint lang font rpm sound fx navi diag done), 줄은 `rows`와 같은 키(`MODE_FX`·`FX_VOL`…, 없으면 `#자리`)와 그 안의 `.minus`·`.plus`·`.default`·`.seg<k>`, 화면 줄 `screens.<번호>.use/.up/.down`, 플로팅 `float.…`, 본문 `body`(left = 다음 화면). 폰 — `bar.list`·`bar.gear`, ☷ 목록 `page.<i>`·`page.add`·`other.<i>`·`page.done`, 본문 `body`(left = 다음 페이지, hold = 메뉴), 설정 화면 `set.<n>`(화면 글자로 찾는 게 편함). 스크롤로 가려진 설정 줄은 `press`가 먼저 내려 준다(차).
 
 ```sh
 adb shell am broadcast -a com.veloster.dashboard.TEST --es c ui; adb logcat -d -s I30TEST | grep ' UI '
@@ -78,8 +78,8 @@ adb shell am broadcast -a com.veloster.dashboard.TEST --es c "'press body left'"
 - 좌표는 그리는 쪽과 터치 판정이 같이 쓰는 함수(`SettingsLayout`·`HeaderTabs`·`ClusterPicker`, 폰 `PhoneBar` 상자·`PageGrid.hits`)에서 온다. 따로 적은 좌표표 없음(`Taps`, 시험 `TapsTest`).
 - 설정 줄 글자·값은 `ui`/`press` 때 한 프레임만 기록(`PitRenderer.rows`). 평소 프레임엔 아무것도 모으지 않는다.
 - **표준 접근성**: 같은 목록을 가상 노드(`TapsNodes`, Android 4.1+)로도 내보내 `uiautomator dump`·Mobile MCP 요소 목록에 버튼으로 보이고, 클릭·길게·스크롤이 `press`와 같다. 노드 글자 = 화면 글자, 설명 = id(상태). 접근성 서비스가 읽을 때만 만든다. 설정 줄 글자는 첫 dump 뒤 한 프레임 늦게 들어오니 설정 화면은 dump를 두 번.
-- 주행 중(차속 > 0) `press`·`tap`은 거절, `ui`는 읽기만이라 됨. 팝업 창(안드로이드 대화상자)은 표준 위젯이라 `uiautomator dump`로 본다(첫 줄에 `a window over it`).
-- 안 되는 것: 차 설정 위에 뜬 시트(플로팅 칸 고르기 등)와 각 화면 안쪽 칸(모습 바꾸기·칸 길게)은 목록에 없음 → `tap X Y`.
+- 주행 중(차속 > 0) `press`·`touch`는 거절, `ui`는 읽기만이라 됨. 팝업 창(안드로이드 대화상자)은 표준 위젯이라 `uiautomator dump`로 본다(첫 줄에 `a window over it`).
+- 안 되는 것: 차 설정 위에 뜬 시트(플로팅 칸 고르기 등)와 각 화면 안쪽 칸(모습 바꾸기·칸 길게)은 목록에 없음 → `touch X Y`. 설정 줄 값만 바꿀 땐 `tap 키 값`(위)이 더 짧다.
 
 ## 못 하는 것
 

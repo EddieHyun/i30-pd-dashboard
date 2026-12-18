@@ -1912,7 +1912,7 @@ public final class VehicleDash extends View implements Runnable {
         String v=r.value==null?"":r.value.replace("  ›"," ›").trim();
         return (r.sw>=0?(r.sw==1?"켬":"끔")+(v.isEmpty()?"":" "+v):v.isEmpty()?r.info?"(info)":r.sel?"(chosen)":"(button)":v)+(r.sel&&r.sw<0&&!v.isEmpty()?" (chosen)":"");
     }
-    // ---- 화면 설명 · 이름으로 누르기 (owner 12-18, docs/TEST_SHORTCUTS.md "ui" · "press" · "tap"; Taps). Made only when asked: the
+    // ---- 화면 설명 · 이름으로 누르기 (owner 12-18, docs/TEST_SHORTCUTS.md "ui" · "press" · "touch"; Taps). Made only when asked: the
     // settings rows' text comes from one frame drawn with renderer.rows on (PitRenderer.Row), the places from the layout functions
     // onTouchEvent hit-tests with, a press is a touch through onTouchEvent. ----
     /** The settings categories as ids (cat.KEY), SettingsLayout.CATS order then PICK · DEV · SPICK; a row is rowKey (the 설정 줄 key). */
