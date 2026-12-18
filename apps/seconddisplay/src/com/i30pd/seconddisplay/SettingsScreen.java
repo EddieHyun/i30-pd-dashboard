@@ -193,6 +193,45 @@ final class SettingsScreen extends FrameLayout {
         for(int i=0;i<it.size();i++)if(!it.get(i).equals(old.get(i))){rows.removeViewAt(i);rows.addView(row(it.get(i),i),i);}
     }
 
+    // ---- 시험용 바로가기 "rows" · "tap" (adb, MainActivity.test): the open group's rows as shown, and a tap on one as a finger's ----
+    private static final String T=com.veloster.vehicle.TestShortcut.TAG;
+    private String text(int i){Runnable r=acts.get(i);
+        if(r instanceof Chips){Chips c=(Chips)r;StringBuilder b=new StringBuilder(c.name.isEmpty()?"(chips)":c.name).append(": ").append(c.names[c.sel]).append(" [");
+            for(int j=0;j<c.names.length;j++)b.append(j>0?"|":"").append(c.names[j]);return b.append(']').toString();}
+        String t=shown.get(i);return r instanceof Card?"(card) "+t:t;}
+    /** A row's name and value: "name: value" or "name — value" (a row that opens a sheet). */
+    private static int split(String t){int a=t.indexOf(": "),b=t.indexOf(" — ");return a<0?b:b<0?a:Math.min(a,b);}
+    private static String name(String t){if(t.startsWith("▶ "))t=t.substring(2);int k=split(t);return k>=0?t.substring(0,k):t;}
+    private static String value(String t){int k=split(t);return k<0?null:t.substring(k+(t.startsWith(": ",k)?2:3)).replace("›","").trim();}
+    private int find(String n){
+        for(int i=0;i<shown.size();i++){String m=name(text(i));if(n.equals(String.valueOf(i))||com.veloster.vehicle.TestShortcut.same(n,m)||com.veloster.vehicle.TestShortcut.same(n,com.veloster.vehicle.PhoneText.tr(m)))return i;}
+        return -1;}
+    /** The rows, one line each: place, text, › when a tap does something. */
+    void testRows(){
+        if(!open()||rows==null){android.util.Log.i(T,"TEST rows: "+(!open()?"settings not open (rows N)":NAMES[group]+" has its own layout, no rows here"));return;}
+        android.util.Log.i(T,"TEST rows "+group+" "+NAMES[group]+": "+shown.size());
+        for(int i=0;i<shown.size();i++)android.util.Log.i(T,"TEST row "+i+" \""+text(i)+"\""+(acts.get(i)!=null&&!(acts.get(i) instanceof Card&&!(acts.get(i) instanceof Chips))?" ›":""));
+    }
+    /** "tap NAME [VALUE]": the row's act as its onClick (a chip row: the chip's pick); with a value already there, nothing. */
+    void testTap(String n,String v){
+        if(!open()||rows==null){android.util.Log.i(T,"TEST tap: "+(!open()?"settings not open (rows N)":NAMES[group]+" has its own layout"));return;}
+        final int i=find(n);if(i<0){android.util.Log.i(T,"TEST tap "+n+": no such row in "+NAMES[group]+" (rows)");return;}
+        Runnable r=acts.get(i);final String before=text(i),key=name(before);
+        if(r instanceof Chips){Chips c=(Chips)r;int k=-1;
+            for(int j=0;j<c.names.length;j++)if(v!=null&&(com.veloster.vehicle.TestShortcut.same(v,c.names[j])||com.veloster.vehicle.TestShortcut.same(v,com.veloster.vehicle.PhoneText.tr(c.names[j]))))k=j;
+            if(k<0){android.util.Log.i(T,"TEST tap "+n+": a value, one of "+before);return;}
+            if(k==c.sel){android.util.Log.i(T,"TEST tap "+key+": already "+c.names[k]);return;}
+            c.pick.picked(k);}
+        else if(r==null||r instanceof Card){android.util.Log.i(T,"TEST tap "+key+": not a button");return;}
+        else{String cur=value(before);Boolean want=com.veloster.vehicle.TestShortcut.onOff(v);
+            if(v!=null&&cur!=null&&(com.veloster.vehicle.TestShortcut.same(v,cur)||want!=null&&want.equals(com.veloster.vehicle.TestShortcut.onOff(cur)))){android.util.Log.i(T,"TEST tap "+key+": already "+cur);return;}
+            r.run();}
+        postDelayed(new Runnable(){public void run(){refresh();int j=open()&&rows!=null?find(key.isEmpty()?String.valueOf(i):key):-1;
+            android.util.Log.i(T,"TEST tap "+key+": "+shownValue(before)+" -> "+(j>=0?shownValue(text(j)):open()?"(row gone)":"settings closed"));}},300);
+    }
+    private static String shownValue(String t){String v=value(t);return v!=null?v:t;
+    }
+
     /** A category cell (PitRenderer.catCell): the plain fill, or the lit one with its 4 dp accent edge on the left. */
     private final class Cat extends Drawable {
         final boolean on;final Paint p=new Paint();Cat(boolean on){this.on=on;}

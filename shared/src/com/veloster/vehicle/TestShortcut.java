@@ -35,4 +35,42 @@ public final class TestShortcut {
         float dvdt=pull?(float)(200/11.0*Math.exp(-(t-HOLD_S)/11)):v>0?-BRAKE_KMHS:0;   // km/h per s
         return new float[]{rpm,v,g,pull?100:0,pull?0:t<HOLD_S?15:60,dvdt/3.6f/9.81f,3,pull?0:1};
     }
+    /** "tap NAME": a row's name as typed (no spaces, any case, the ›s and the switch's words aside). */
+    public static boolean same(String a,String b){return a!=null&&b!=null&&norm(a).equals(norm(b));}
+    private static String norm(String s){return s.replace("›","").replaceAll("\\s+","").toLowerCase(java.util.Locale.ROOT);}
+    /** 켬 / 끔 typed as on, true, 1 · off, false, 0; null: neither. */
+    public static Boolean onOff(String v){
+        if(v==null)return null;String n=norm(v);
+        if(n.equals("켬")||n.equals("on")||n.equals("true")||n.equals("1"))return Boolean.TRUE;
+        if(n.equals("끔")||n.equals("off")||n.equals("false")||n.equals("0"))return Boolean.FALSE;
+        return null;
+    }
+    /** A row's key: the name of c's static int field equal to v among those named (a name ending in _ : every field it starts),
+     *  the ..._FIRST / _LAST / _DEFAULT stand-ins aside; null: none. Fields read by reflection (the app is not shrunk: d8 only). */
+    public static String key(Class<?> c,int v,String... names){
+        String best=null;
+        for(java.lang.reflect.Field f:c.getFields()){
+            String n=f.getName();if(f.getType()!=int.class||!java.lang.reflect.Modifier.isStatic(f.getModifiers()))continue;
+            if(n.endsWith("_FIRST")||n.endsWith("_LAST")||n.endsWith("_DEFAULT"))continue;
+            boolean named=false;for(String m:names)named|=m.endsWith("_")?n.startsWith(m):n.equals(m);
+            if(!named)continue;
+            try{if(f.getInt(null)==v&&(best==null||n.compareTo(best)<0))best=n;}catch(IllegalAccessException e){/* public */}
+        }
+        return best;
+    }
+
+    /** "hscan cut" · "bt cut" (owner 12-18): a held cut that lets go by itself, DEFAULT_S if no number, MAX_S at most; "… back"
+     *  ends it early. ms on the caller's clock (elapsedRealtime on the car, uptimeMillis on the phone). Host-tested. */
+    public static final class Cut{
+        public static final int DEFAULT_S=5,MAX_S=60;
+        private static final long NONE=Long.MIN_VALUE;private volatile long at=NONE,until;
+        /** The seconds in w[i] (none: DEFAULT_S), 1..MAX_S. */
+        public static int secs(String[] w,int i){return Math.max(1,Math.min(MAX_S,w.length>i?Integer.parseInt(w[i]):DEFAULT_S));}
+        public void start(long now,int s){until=now+s*1000L;at=now;}
+        public boolean on(long now){return at!=NONE&&now<until;}
+        public long left(long now){return at==NONE?0:Math.max(0,until-now);}
+        public void end(long now){if(now<until)until=now;}
+        /** The first link or data after a cut: "N ms after the cut, M ms after the hold" once; null when no cut waits. */
+        public String back(long now){long a=at;if(a==NONE||now<until)return null;at=NONE;return (now-a)+" ms after the cut, "+(now-until)+" ms after the hold";}
+    }
 }

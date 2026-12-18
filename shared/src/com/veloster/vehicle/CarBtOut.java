@@ -51,9 +51,22 @@ public final class CarBtOut {
     /** Whether the thread is trying (or connected). */
     public static boolean running(){return thread!=null;}
 
+    /** "bt cut N" (시험용 바로가기): the RFCOMM link closed here (the phone sees the car go, as at a real drop) and no try for
+     *  N s; then the usual back-off goes on. "bt back" ends the hold and the wait at once. */
+    static final TestShortcut.Cut CUT=new TestShortcut.Cut();
+    static String cut(int secs){
+        if(thread==null)return "no phone chosen (설정 → 진단 → 폰 연결)";
+        boolean was=connected;CUT.start(android.os.SystemClock.elapsedRealtime(),secs);BluetoothSocket s=sock;
+        if(s!=null)try{s.close();}catch(java.io.IOException e){/* gone */}
+        return was?"link closed":"not linked now (trying)";
+    }
+    static void uncut(){CUT.end(android.os.SystemClock.elapsedRealtime());CarOutlet.btWake(0);}
+
     private static void loop(String mac,int ch){
         long wait=5000;
         while(CarOutlet.btOpen&&Thread.currentThread()==thread){   // an old thread left by a quick off/on stops here
+            for(long h;(h=CUT.left(android.os.SystemClock.elapsedRealtime()))>0&&CarOutlet.btOpen&&Thread.currentThread()==thread;)
+                try{Thread.sleep(Math.min(h,200));}catch(InterruptedException e){return;}
             BluetoothSocket s=null;long t0=System.currentTimeMillis();
             try{
                 BluetoothAdapter ad=BluetoothAdapter.getDefaultAdapter();
@@ -66,6 +79,7 @@ public final class CarBtOut {
                 // its close missed this socket, so this old thread stops here, not a second stream beside the new one
                 s.connect();
                 android.util.Log.i("VehicleDash","BTOUT connected "+mac+" in "+(System.currentTimeMillis()-t0)+" ms");wait=5000;connected=true;
+                String back=CUT.back(android.os.SystemClock.elapsedRealtime());if(back!=null)android.util.Log.i(TestShortcut.TAG,"TEST bt back: linked "+back);
                 CarOutlet.stream(s.getInputStream(),s.getOutputStream(),true);
             }catch(Throwable e){
                 Throwable c=e instanceof java.lang.reflect.InvocationTargetException&&e.getCause()!=null?e.getCause():e;

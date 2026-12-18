@@ -283,8 +283,23 @@ public final class MainActivity extends Activity {
                 b.append("state app ").append(myName()).append(", page ").append(pageAt[o]).append('/').append(l.size()).append(pg==null?"":(pg.type==Pages.DASH?" screen ":" phone ")+pg.screen).append(portrait?", port":", land")
                     .append(screen!=null?", settings":"").append(link!=null?", linked":", no car").append(test?" (test)":"").append(driving()?", driving "+liveKmh+" km/h":"")
                     .append(", phone_screen_fx ").append(prefs.getBoolean("phone_screen_fx",false)).append(", bar_hide ").append(prefs.getBoolean("bar_hide",false)).append(", theme ").append(prefs.getString("theme","n"));}
-            else b.append(c).append(": set KEY VALUE | get [KEY..] | dump");
-            Log.i(com.veloster.vehicle.TestShortcut.TAG,b.toString());}
+            else if(w[0].equals("rows")||w[0].equals("tap")){b=null;
+                if(driving()&&!test)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST refused "+w[0]+": driving ("+liveKmh+" km/h)");
+                else if(w[0].equals("rows")&&w.length>1){int g=-1;try{g=Integer.parseInt(w[1]);}catch(NumberFormatException e){for(int i=0;i<SettingsScreen.NAMES.length;i++)if(com.veloster.vehicle.TestShortcut.same(w[1],SettingsScreen.NAMES[i]))g=i;}
+                    if(g<0||g>=SettingsScreen.NAMES.length)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST rows "+w[1]+": no such group (0.."+(SettingsScreen.NAMES.length-1)+")");
+                    else{settings(g);board.postDelayed(new Runnable(){public void run(){screen.testRows();}},400);}}
+                else if(screen==null)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST "+w[0]+": settings not open (rows N)");
+                else if(w[0].equals("rows"))screen.testRows();
+                else if(w.length<2)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST tap NAME|PLACE [VALUE]");
+                else screen.testTap(w[1],w.length>2?c.trim().split(" +",3)[2]:null);}
+            else if(w[0].equals("bt")&&w.length>1&&w[1].equals("back")){btCut.end(SystemClock.uptimeMillis());b.append("bt back");}
+            else if(w[0].equals("bt")&&w.length>1&&w[1].equals("cut")){
+                if(driving()&&!test)b.append("refused bt cut: driving (").append(liveKmh).append(" km/h)");
+                else{int secs=com.veloster.vehicle.TestShortcut.Cut.secs(w,2);btCut.start(SystemClock.uptimeMillis(),secs);Transport.Link l=link;
+                    if(l!=null)l.close();else if(transport instanceof BtTransport)((BtTransport)transport).drop();
+                    b.append("bt cut ").append(secs).append(" s: ").append(l!=null?"link closed":"not linked now (listening stopped)");}}
+            else b.append(c).append(": set KEY VALUE | get [KEY..] | dump | rows [GROUP] | tap NAME [VALUE] | bt cut [SECONDS] | bt back");
+            if(b!=null)Log.i(com.veloster.vehicle.TestShortcut.TAG,b.toString());}
         DemoDrive.scene(in.getStringExtra("simscene"));if(in.hasExtra("simtacho"))SimCar.put("tacho_style",in.getIntExtra("simtacho",0));if(in.hasExtra("simtheme"))SimCar.put("theme",in.getStringExtra("simtheme"));simLook(in);
         {SimCar.tracks(in.getStringExtra("simtrack"));String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode(sm);if(!sm.equals("off"))test=!sm.equals("rec")&&!sm.equals("accoff");Log.i(TAG,"sim mode "+sm+" test="+test);}}
         if(in.hasExtra("orient"))prefs.edit().putString("orient",in.getStringExtra("orient")).apply();
@@ -472,11 +487,15 @@ public final class MainActivity extends Activity {
         cfg.apply(prefs.getBoolean("follow_look",true),prefs.getString("theme","n"),prefs.getBoolean("follow_units",true));if(board!=null)board.pageChanged();}
 
     // ---- lines in ----
+    /** "bt cut N" (시험용 바로가기, adb): the link closed here and no listening for N s, as a phone that went away. */
+    final com.veloster.vehicle.TestShortcut.Cut btCut=new com.veloster.vehicle.TestShortcut.Cut();
     void linkLoop(){
         while(alive){
+            for(long h;alive&&(h=btCut.left(SystemClock.uptimeMillis()))>0;)SystemClock.sleep(Math.min(h,200));
             Transport.Link l=null;
             try{status="";
                 l=transport.open();linkAt=SystemClock.uptimeMillis();link=l;everLinked=true;status="연결됨 · "+l.peer;Log.i(TAG,"connected "+l.peer);
+                String back=btCut.back(SystemClock.uptimeMillis());if(back!=null)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST bt back: linked "+back);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
                 if(!test&&prefs.getBoolean("auto_rec",true))startRec();   // 가짜 차 · 시험 소켓: no drive file (owner 12-12; sim rec is kept on purpose: test false)
                 runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);Dest.linked(MainActivity.this);}});   // 보낼 목적지 kept before the car (owner 12-15)

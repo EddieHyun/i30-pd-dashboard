@@ -615,6 +615,10 @@ public final class PitRenderer {
         text(c,UiText.t(SettingsLayout.CATS[i]),l+16,t+SettingsLayout.CAT_H/2+7,18,on?BLUE:WHITE,true);
     }
     /** Settings (the gear): categories on the left (settingsColumn), the open category's choices on the right, the chosen ones outlined. */
+    /** "rows" · "tap" (시험용 바로가기, VehicleDash.test): the settings pane's rows as drawn: place, row, name, value and where (t
+     *  unscrolled). Filled by the next drawSettings while not null, every row, scrolled out or not. */
+    public static final class Row{public int p,i,sw=-1,segSel;public String name,value;public String[] seg;public boolean dim,sel,step,info;public float l,t,w,h;}
+    public java.util.List<Row> rows;
     private void drawSettings(Canvas c){
         if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){drawScreenList(c);return;}
         if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){drawFloatPane(c);return;}
@@ -627,7 +631,7 @@ public final class PitRenderer {
         if(paneScroll){c.save();c.clipRect(SettingsLayout.PANE_L-6,SettingsLayout.TOP,800,SettingsLayout.BOTTOM);}
         for(int p=0;p<SettingsLayout.count(cat);p++){   // p: the place, i: the row (엔진 사운드 maps them, SettingsLayout.row)
             int i=SettingsLayout.row(cat,p);float l=SettingsLayout.left(cat,p),t=SettingsLayout.top(cat,p)-paneSc;
-            if(paneScroll&&(t+h<SettingsLayout.TOP||t-SettingsLayout.MODE_HEAD_H>SettingsLayout.BOTTOM))continue;   // scrolled out of view
+            if(paneScroll&&rows==null&&(t+h<SettingsLayout.TOP||t-SettingsLayout.MODE_HEAD_H>SettingsLayout.BOTTOM))continue;   // scrolled out of view
             if(cat==SettingsLayout.MODE){int hd=SettingsLayout.modeHead(p);if(hd>=0)text(c,UiText.t(SettingsLayout.MODE_HEADS[hd]),l+4,t-8,14,BLUE,true);}   // the group's name over its first row
             String name,sub=null,value=null;boolean sel=false,dim=false,danger=false,info=false,noSw=false;int swatch=0,swatchBg=0xff000000,sw=-1,segSel=0;String[] seg=null;   // sw: a switch (0 끔, 1 켬); seg: short choices side by side   // danger: a wipe (red name); info: not a button (the 진단 status line)
             switch(cat){
@@ -753,6 +757,7 @@ public final class PitRenderer {
             }
             if(sw<0&&!noSw&&("켬".equals(value)||"끔".equals(value))){sw="켬".equals(value)?1:0;value=null;}   // 켬 / 끔: a switch (12-10)
             if(sw>=0||seg!=null)sel=false;   // the frame is for a chosen tile, the state is the switch or the segment
+            Row rw=null;if(rows!=null){rw=new Row();rw.p=p;rw.i=i;rw.name=name;rw.value=value;rw.seg=seg;rw.segSel=segSel;rw.sw=sw;rw.dim=dim;rw.sel=sel;rw.info=info;rw.step=SettingsLayout.stepRow(cat,i);rw.l=l;rw.t=t+paneSc;rw.w=w;rw.h=h;rows.add(rw);}
             if(cat==SettingsLayout.THEME){themeTile(c,i,l,t,w,h,sel,swatch,swatchBg);continue;}   // 7 across under the preview (owner 12-14 안 A1)
             boolean done=cat==SettingsLayout.SPICK&&i==SettingsLayout.spickCount(SettingsLayout.spick);
             if(info){box(c,l,t,l+w,t+1,LINE);box(c,l,t+h-1,l+w,t+h,LINE);}   // a line, not a button: framed, no fill
@@ -776,6 +781,7 @@ public final class PitRenderer {
             if(step){
                 float by=t+(h-SettingsLayout.STEP_H)/2;String v=cat==SettingsLayout.FX&&i!=SettingsLayout.FX_BEEP_VOL?(i==SettingsLayout.FX_CHIME?(SpeedChime.kmh>0?SpeedChime.kmh+" km/h":UiText.t("끔")):SettingsLayout.fxVol+" %"):cat==SettingsLayout.SOUND?soundValue(i):i==SettingsLayout.FX_BEEP_VOL&&cat==SettingsLayout.FX?beepVol+" %":i==SettingsLayout.RPM_COLD_RPM?ColdRpm.rpm+" rpm":i==SettingsLayout.RPM_DYNO_MASS?String.format(java.util.Locale.US,"%,d kg",VirtualDyno.massKg):i==SettingsLayout.RPM_DYNO_K?VirtualDyno.kPct+" %":(i==SettingsLayout.RPM_SHIFT?shiftTarget:(int)profile.redline)+" rpm";
                 paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(18);text(c,v,SettingsLayout.stepMinusL()-14-NumText.width(v,paint),t+h/2+7,18,dim?MUTED:BLUE,true);   // a dimmed row (sound off, no turbo) greys its value and buttons too
+                if(rw!=null)rw.value=v;
                 stepButton(c,"−",SettingsLayout.stepMinusL(),by,dim);stepButton(c,"+",SettingsLayout.stepPlusL(),by,dim);
                 boolean chime=cat==SettingsLayout.FX&&i==SettingsLayout.FX_CHIME;
                 if(!dim&&stepChanged(cat,i)){defBox[0]=SettingsLayout.defL();defBox[1]=t+(h-SettingsLayout.DEF_H)/2;defBox[2]=defBox[0]+SettingsLayout.DEF_W;defBox[3]=defBox[1]+SettingsLayout.DEF_H;

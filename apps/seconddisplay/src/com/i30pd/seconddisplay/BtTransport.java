@@ -36,6 +36,8 @@ final class BtTransport implements Transport {
     }
     /** MainActivity.btWatch: Bluetooth on again: listen now, not at the next 2 s look (the car tries at once too, CarBtOut.watch). */
     synchronized void on(){notifyAll();}
+    /** "bt cut": stops a waiting accept (open() throws; the link loop holds, then listens again). */
+    void drop(){try{BluetoothServerSocket s=server;if(s!=null)s.close();}catch(IOException e){/* gone */}}
     public void close(){closed=true;
         try{BluetoothServerSocket s=server;if(s!=null)s.close();}catch(IOException e){/* gone */}
         try{BluetoothSocket c=sock;if(c!=null)c.close();}catch(IOException e){/* gone */}}

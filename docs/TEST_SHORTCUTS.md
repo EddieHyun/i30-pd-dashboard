@@ -23,6 +23,10 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `music 가수\|제목\|초` | 지금 곡 정보(BT 곡처럼) |
 | `nav TURN 270 300 [초]` | 내비 안내 줄(순정 클러스터 덤프와 같은 모양, 기본 30초). 형식 이름의 빈칸은 `_`(`U_TURN`) |
 | `dump` | `TEST state app …, screen N look L[, settings K], draw X ms last Y ms, F frames, engine …, … km/h, theme …, screen_fx …, float …` |
+| `rows` · `rows 1` | 열린 설정 묶음(또는 `rows N` = `settings N` 뒤)의 줄을 그린 그대로 한 줄씩: `TEST row 자리 키 "화면 글자" = 값`. 키는 `SettingsLayout` 상수 이름(`MODE_FX`, `SOUND_ON`, `FX_VOL` …), 없으면 `#자리`. 고르기 줄은 `값 [가|나|다]`, 켬/끔 줄은 `켬`·`끔`, 누르면 다른 화면이 열리는 줄은 `… ›` |
+| `tap MODE_FX` · `tap 화면전환효과 끔` · `tap MODE_CLOCK 12시간` · `tap FX_VOL +` · `tap FX_VOL default` · `tap 3` | 줄을 키·화면 글자(띄어쓰기 없이, 한·영)·자리 번호로 찾아 손가락 탭과 같은 경로(`onTouchEvent`)로 누른다: 저장·폰 동기화·다시 그리기가 손으로 누른 것과 같다. 값 없음 = 한 번 탭(켬/끔은 뒤집기, ›는 그 화면 열기). 켬/끔 줄에 `켬`·`끔`(`on`·`off`), 고르기 줄에 칸 이름, − / + 줄에 `-` · `+` · `default`. 이미 그 값이면 안 누름. 화면 밖 줄은 먼저 그 줄로 스크롤. 결과 `TEST tap 키 "이름": 전 -> 후`(다른 화면이 열리면 `opened …`) |
+| `hscan cut [초]` · `hscan back` | hscan 블록을 N초(기본 5, 최대 60) 버린다: 들어온 것처럼 세지 않으니 빠른 값(차속·RPM·기어·페달·G…)이 2.5초 뒤 `—`, 끝나면 다음 블록부터 돌아온다. 요청 주기는 그대로(받은 뒤 버림). `launch` 가짜 값도 같이 버림(K88에서 보기). `TEST hscan cut over` · 실제 hscan이면 `TEST hscan data again N ms after the cut, M ms after the hold` |
+| `bt cut [초]` · `bt back` | 폰으로 가는 블루투스(RFCOMM) 연결을 차 쪽에서 닫고 N초(기본 5, 최대 60) 다시 붙지 않는다. 폰에는 실제 끊김과 똑같이 보인다(블루투스 자체·오디오 연결은 그대로). 그 뒤는 평소 재시도(5초부터)대로. 다시 붙으면 `TEST bt back: linked N ms after the cut, M ms after the hold`. `back`은 기다림도 끝냄 |
 
 예: 화면 10개 캡처
 
@@ -30,7 +34,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 for s in 0 1 2 3 8 11 18 25 32 34; do adb shell am broadcast -a com.veloster.dashboard.TEST --es c "'screen $s'" >/dev/null; sleep 1.5; adb exec-out screencap -p > s$s.png; done
 ```
 
-**안전**: 실제 차속이 0보다 크면 `screen`·`settings`(주행 중 화면 전환 금지, ENGINE_UI_RULES 4-2)와 가짜 값(`launch`·`music`·`nav`)을 거절하고 `TEST refused …` 줄만 남긴다. 실제 hscan이 들어오는 중(정차 포함)에도 가짜 값은 거절(실제 값과 섞이지 않게). 가짜 출발은 기록실에 실제 기록처럼 남으니 차에서는 쓰지 않는다. 데이터 요청 주기는 바꾸지 않는다(가짜 값은 Telemetry에 직접 넣고 틱만 부름).
+**안전**: 실제 차속이 0보다 크면 `screen`·`settings`·`rows`·`tap`(주행 중 화면 전환 금지, ENGINE_UI_RULES 4-2)·`hscan cut`·`bt cut`과 가짜 값(`launch`·`music`·`nav`)을 거절하고 `TEST refused …` 줄만 남긴다. 실제 hscan이 들어오는 중(정차 포함)에도 가짜 값은 거절(실제 값과 섞이지 않게). 가짜 출발은 기록실에 실제 기록처럼 남으니 차에서는 쓰지 않는다. `hscan cut` 중에는 실제 차속을 모르니(값을 버림) 실제 hscan이 들어오는 동안 다른 화면·가짜 명령도 거절한다. 끊김 흉내는 정한 시간이 지나면 저절로 풀린다. 데이터 요청 주기는 바꾸지 않는다(가짜 값은 Telemetry에 직접 넣고 틱만 부름).
 
 ## 폰 앱 (i30 보조화면)
 
@@ -46,12 +50,25 @@ adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TES
 adb shell am broadcast -p com.i30pd.seconddisplay -a com.i30pd.seconddisplay.TEST --es sim drop   # 연결 끊김(20초마다) · off(차 꺼짐) · normal(다시)
 ```
 
-`--es c`: `set KEY VALUE` · `get [KEY..]` · `dump`(앱 버전·페이지·방향·설정 열림·연결·주행·`phone_screen_fx`·`bar_hide`·테마)는 폰 설정(`sd`)에. 가짜 차 엑스트라(`sim`·`simnav`·`simtrack`·`simscene`·`feed`·`replay` 등)는 시험 빌드에서만, 실제 차가 움직이면 거절(`TEST refused …`). `settings:N`의 N은 폰 설정 묶음 번호.
+`--es c`: `set KEY VALUE` · `get [KEY..]` · `dump`(앱 버전·페이지·방향·설정 열림·연결·주행·`phone_screen_fx`·`bar_hide`·테마)는 폰 설정(`sd`)에.
+
+- `rows [묶음]`(번호 = `SettingsScreen.NAMES` 순서 0 화면 · 밤 … 8 차 화면, 또는 이름): 그 묶음을 열고 줄마다 `TEST row 자리 "글자"`(누를 수 있으면 ` ›`). 고르기 칩 줄은 `이름: 고른 값 [가|나]`.
+- `tap 이름 [값]`: 줄 이름(글자의 `:`·`—` 앞, 한·영)이나 자리 번호로 찾아 그 줄의 탭(onClick이 부르는 것 그대로, 칩 줄은 그 칩)을 실행. 켬/끔 줄에 `켬`·`끔`, 칩 줄에 칩 이름. 이미 그 값이면 안 누름. `TEST tap 이름: 전 -> 후`. 플로팅 묶음은 자기 배치라 없음.
+- `bt cut [초]` · `bt back`: 차와의 연결을 폰 쪽에서 닫고 N초(기본 5, 최대 60) 듣지 않는다(차에는 폰이 사라진 것처럼). 그 뒤 다시 듣고, 붙으면 `TEST bt back: linked N ms after the cut, …`. 가짜 차(`--es local`)에도 같은 경로. 가짜 차 엑스트라(`sim`·`simnav`·`simtrack`·`simscene`·`feed`·`replay` 등)는 시험 빌드에서만, 실제 차가 움직이면 거절(`TEST refused …`). `settings:N`의 N은 폰 설정 묶음 번호.
 
 ## 못 하는 것
 
-- 차 앱: 블루투스·hscan 끊김 흉내는 없다(K88·에뮬레이터엔 원래 없음). 폰은 `--es sim drop|off`로.
-- 설정 화면 안 개별 줄 누르기는 없다: 값은 `set`으로 바꾸고 화면은 `settings N`으로 확인.
+- 차 설정 중 화면 목록(0, `screen`으로)·플로팅(2)·글꼴(6)은 자기 배치라 `rows`·`tap`이 없다. 줄을 누른 뒤 뜨는 확인 창(대화 상자)은 누르지 못한다.
+- 소리 줄(알림음·엔진 사운드, 소리 고르기 칸)은 누르면 손으로 누른 것처럼 소리가 난다. 시험에서는 소리 나는 쪽으로 누르지 않는다(owner 12-18).
+- 끊김 흉내는 연결·데이터만 끊는다. 블루투스 자체를 끄거나 차 전원이 꺼지는 경우와는 다르다(그건 폰 `--es sim off`).
+
+## 확인 (2026-12-18 밤, K88 차 앱 · 에뮬레이터 7.0 폰 앱)
+
+- 차 `rows`: 화면 옵션 12줄·알림음 13줄·진단 6줄·개발자 항목 5줄·모드 화면 목록 38줄·소리 고르기 27줄, 키·값 그대로. 플로팅·글꼴은 안내 한 줄.
+- 차 `tap`: `MODE_FX 끔`(켬 → 끔, 저장 `screen_fx=false`) · 같은 값 다시(already) · `시계 12시간` · `MODE_LOGO N` · `ECO`(모드 화면 목록 열림) · `FX_VOL + / default / -` · `FX_DRAG` 끔 → 켬 · `DIAG_DEV`(개발자 항목 열림). 끝나고 설정 파일을 시험 전 그대로 되돌림.
+- 차 `hscan cut 5`(`launch` 중, 레이스 화면): 1초 뒤 값 그대로, 2.5초 뒤 RPM·속도·기어·브레이크·페달·G `—`(`dump`: `no speed`), 5초 뒤 `TEST hscan cut over`·다음 값부터 다시(124 km/h).
+- 폰 `bt cut 5`(가짜 차 연결): 끊고 5,006 ms 뒤 다시 연결(멈춤 끝나고 6 ms), `bt cut 3`: 3,005 ms. `tap 폰화면전환효과 켬/off` · `tap 화면방향 가로/자동` · 칩 같은 값(already).
+- 실제 블루투스 끊김 → 재연결 시간은 못 쟀다: K88 블루투스가 꺼져 있고, 켜면 짝지은 블루투스 스피커가 붙어 소리가 날 수 있어(소리 시험 금지) 켜지 않음. Mi A1 무선 디버깅도 꺼져 있었다. 잴 때: 차 `bt cut 10` → `TEST bt back: linked …`(차는 끊긴 뒤 5초 쉬고 다시 붙으니 5초 이상 멈추면 멈춤이 끝나자마자, 짧으면 5초에 시도). 폰 쪽 `bt cut`은 그동안 차의 시도가 실패해 쉬는 시간이 5 → 10 → 20초로 늘어나므로 더 늦게 붙을 수 있다.
 
 ## 시간 비교 (2026-12-18, K88 · Android 8.1, 차 앱 + 폰 앱)
 

@@ -938,9 +938,13 @@ public final class VehicleDash extends View implements Runnable {
     public static void units(byte[] data) { long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.UNITS,0,0,null,data);DATA.units(data,t); }
     public static void speed(int data) { long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.SPEED,data,0,null,null);DATA.speed(data,t); }
     public static void additional(byte[] data) { long t=SystemClock.elapsedRealtime();InputLog.put(t,InputLog.ADDITIONAL,0,0,null,data);DATA.additional(data,t); }
+    /** "hscan cut N" (시험용 바로가기): hscan's records are dropped here, as if none came; the request rate stays (HscanDataClient). */
+    static final TestShortcut.Cut HSCAN_CUT=new TestShortcut.Cut();
     public static void hscanJsn(int cid,int funcLow,byte[] data){hscanJsn(cid,funcLow,data,SystemClock.elapsedRealtime());}
-    public static void hscanJsn(int cid,int funcLow,byte[] data,long receivedAt){InputLog.put(receivedAt,InputLog.JSN,cid,funcLow,null,data);DATA.hscanJsn(cid,funcLow,data,receivedAt);}
-    public static void hscanPd(int cid,int funcLow,byte[] data,long receivedAt){InputLog.put(receivedAt,InputLog.PD,cid,funcLow,null,data);DATA.hscanPd(cid,funcLow,data,receivedAt);}
+    public static void hscanJsn(int cid,int funcLow,byte[] data,long receivedAt){if(hscanCut())return;InputLog.put(receivedAt,InputLog.JSN,cid,funcLow,null,data);DATA.hscanJsn(cid,funcLow,data,receivedAt);}
+    private static boolean hscanCut(){long n=SystemClock.elapsedRealtime();if(HSCAN_CUT.on(n))return true;
+        String back=HSCAN_CUT.back(n);if(back!=null)testLog("TEST hscan data again "+back);return false;}
+    public static void hscanPd(int cid,int funcLow,byte[] data,long receivedAt){if(hscanCut())return;InputLog.put(receivedAt,InputLog.PD,cid,funcLow,null,data);DATA.hscanPd(cid,funcLow,data,receivedAt);}
     public static void obd(int pid,byte[] d){
         long now=SystemClock.elapsedRealtime();InputLog.put(now,InputLog.OBD,pid,0,null,d);DATA.obd(pid,d,now);
         // Diesel boost scale check (EMS19 byte1 x 20 hPa is fitted, not measured): MAP beside it every 4 s on a diesel.
@@ -1776,9 +1780,9 @@ public final class VehicleDash extends View implements Runnable {
     /** A command; the screen ones (screen, settings) first bring the dashboard up and run again once it is (up to 4 s). */
     public static void test(final android.content.Context c,final String cmd){test(c,cmd,0);}
     private static void test(final android.content.Context c,final String cmd,final int tries){
-        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | dump | restart\")");return;}
+        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | bt cut 10 | dump | restart\")");return;}
         final String[] w=cmd.trim().split("\\s+");final String verb=w[0];long now=SystemClock.elapsedRealtime();
-        Telemetry.Sample sp=DATA.sample(7,now);boolean moving=sp.valid&&sp.value>0&&fakeRun==null,live=now-hscanAt<Telemetry.FAST_STALE_MS;
+        Telemetry.Sample sp=DATA.sample(7,now);boolean live=now-hscanAt<Telemetry.FAST_STALE_MS,moving=sp.valid&&sp.value>0&&fakeRun==null||live&&HSCAN_CUT.on(now);   // a real car under "hscan cut": its speed unknown, taken as moving
         final VehicleDash d=current.get();
         try{
             if(verb.equals("screen")||verb.equals("settings")){
@@ -1794,7 +1798,7 @@ public final class VehicleDash extends View implements Runnable {
                 String n=w.length>1?w[1]:"";if(n.equals("close")){d.closeSettingsNow();testLog("TEST settings closed");return;}
                 int k=SettingsLayout.SCREENS;try{k=Integer.parseInt(n);}catch(NumberFormatException e){for(int i=0;i<SettingsLayout.CATS.length;i++)if(SettingsLayout.CATS[i].replace(" ","").equals(n))k=i;}
                 if(k<0||k>=SettingsLayout.DONE){testLog("TEST settings "+n+": no such page");return;}
-                d.picker=true;d.editing=true;d.settingsCat=k;d.settingsScroll=w.length>2?Math.max(0,Math.min(SettingsLayout.maxPaneScroll(k),Float.parseFloat(w[2]))):0;if(k==SettingsLayout.NAVI)d.naviRefresh(true);d.showCluster();d.invalidate();testLog("TEST settings "+k+" "+SettingsLayout.CATS[k]+(d.settingsScroll>0?" scrolled "+(int)d.settingsScroll:""));return;}
+                d.picker=true;d.editing=true;d.pickSlot=-1;SettingsLayout.spick=-1;d.renderer.devOpen=false;d.settingsCat=k;d.settingsScroll=w.length>2?Math.max(0,Math.min(SettingsLayout.maxPaneScroll(k),Float.parseFloat(w[2]))):0;if(k==SettingsLayout.NAVI)d.naviRefresh(true);d.showCluster();d.invalidate();testLog("TEST settings "+k+" "+SettingsLayout.CATS[k]+(d.settingsScroll>0?" scrolled "+(int)d.settingsScroll:""));return;}
             SharedPreferences p=c.getSharedPreferences("pit_vehicle_ui",0);
             if(verb.equals("get")){StringBuilder b=new StringBuilder("TEST get");java.util.Map<String,?> all=p.getAll();
                 if(w.length==1)for(java.util.Map.Entry<String,?> e:new java.util.TreeMap<String,Object>(all).entrySet())b.append(' ').append(e.getKey()).append('=').append(e.getValue());
@@ -1810,6 +1814,20 @@ public final class VehicleDash extends View implements Runnable {
                 testLog("TEST state app "+ver+", "+(d==null?"no dashboard":"screen "+d.screen+" look "+PitRenderer.look(d.screen)+(d.picker&&d.editing?", settings "+d.settingsCat:d.picker?", list":"")+(d.resumed?"":" (behind)")
                     +String.format(java.util.Locale.US,", draw %.1f ms last %.1f ms, %d frames",d.drawCost,d.lastFrameMs,d.drawFrames))
                     +", engine "+engineOn+", "+(sp.valid?sp.value+" km/h":"no speed")+(live?", hscan live":"")+", theme "+p.getString("theme","n")+", screen_fx "+p.getBoolean("screen_fx",false)+", float "+p.getBoolean("float_on",false));return;}
+            if(verb.equals("rows")||verb.equals("tap")){
+                if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}
+                if(verb.equals("rows")&&w.length>1){test(c,"settings "+w[1],0);new android.os.Handler().postDelayed(new Runnable(){public void run(){test(c,"rows",0);}},600);return;}   // rows N: that page first
+                if(d==null||!d.resumed){testLog("TEST "+verb+": no dashboard (settings N first)");return;}
+                d.testRows(w,0);return;}
+            if(verb.equals("hscan")||verb.equals("bt")){final boolean bt=verb.equals("bt");String how=w.length>1?w[1]:"";
+                if(how.equals("back")){if(bt)CarBtOut.uncut();else HSCAN_CUT.end(now);testLog("TEST "+verb+" back");return;}
+                if(!how.equals("cut")){testLog("TEST "+verb+" cut [SECONDS] | "+verb+" back");return;}
+                if(moving){testLog("TEST refused "+verb+" cut: driving ("+sp.value+" km/h)");return;}
+                final int secs=TestShortcut.Cut.secs(w,2);
+                if(bt){testLog("TEST bt cut "+secs+" s: "+CarBtOut.cut(secs));return;}
+                HSCAN_CUT.start(now,secs);testLog("TEST hscan cut "+secs+" s (fast values — after "+Telemetry.FAST_STALE_MS+" ms)"+(live?"":", no hscan coming now"));
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable(){public void run(){if(!HSCAN_CUT.on(SystemClock.elapsedRealtime()))testLog("TEST hscan cut over");}},secs*1000L+50);
+                return;}
             // made-up values: never into a moving car or beside real hscan
             if(moving||live){testLog("TEST refused "+verb+": "+(moving?"driving ("+sp.value+" km/h)":"real car data coming"));return;}
             if(verb.equals("launch")){
@@ -1817,7 +1835,7 @@ public final class VehicleDash extends View implements Runnable {
                 if(fakeRun!=null){testLog("TEST launch: one under way");return;}
                 Thread t=new Thread("test-launch"){public void run(){long t0=SystemClock.elapsedRealtime();
                     for(long n;(n=SystemClock.elapsedRealtime()-t0)<=TestShortcut.LAUNCH_END_S*1000&&fakeRun==this;SystemClock.sleep(81)){
-                        float[] v=TestShortcut.launchAt(n/1000f);for(int i=0;i<v.length;i++)tm(TestShortcut.LAUNCH_SIGS[i],v[i],true);arrive();}
+                        float[] v=TestShortcut.launchAt(n/1000f);if(!HSCAN_CUT.on(SystemClock.elapsedRealtime()))for(int i=0;i<v.length;i++)tm(TestShortcut.LAUNCH_SIGS[i],v[i],true);arrive();}   // "hscan cut" drops these as hscan's
                     mainLoop.post(new Runnable(){public void run(){fakeRun=null;DriveStats st=CarEngine.stats;
                         testLog(String.format(java.util.Locale.US,"TEST launch done: 0-60 %.2f s, 0-100 %.2f s, 201 m %.2f s @ %.0f km/h, 0-100 best %.2f s",st.launch60,st.launch100,st.eighthS,st.eighthTrap,st.best[0]));}});}};
                 fakeRun=t;t.start();testLog("TEST launch: "+(int)TestShortcut.LAUNCH_END_S+" s");return;}
@@ -1831,6 +1849,64 @@ public final class VehicleDash extends View implements Runnable {
                 testLog("TEST nav "+w[1]+" "+w[2]+" "+w[3]+" m for "+secs+" s");return;}
             testLog("TEST "+verb+": unknown");
         }catch(RuntimeException e){testLog("TEST "+cmd+": "+e);}
+    }
+    /** The settings pane the rows are in: a sound sheet, a mode screen's list, 진단's 개발자 항목, else the page. */
+    private int settingsPane(){return SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat;}
+    /** "rows" · "tap NAME [VALUE]": the open settings pane's rows as drawn (PitRenderer.rows, next frame), and a finger's tap on
+     *  one through onTouchEvent (the same path: saved, sent to the phone, drawn) at the point the row's state asks for. */
+    private void testRows(final String[] w,final int tries){
+        final int pane=settingsPane();
+        if(!picker||!editing){testLog("TEST "+w[0]+": open a settings page first (settings N)");return;}
+        if(pickSlot<0&&SettingsLayout.spick<0&&(pane==SettingsLayout.SCREENS||pane==SettingsLayout.FLOAT||pane==SettingsLayout.FONT)){
+            testLog("TEST "+w[0]+": "+SettingsLayout.CATS[pane]+" has its own layout, no rows here"+(pane==SettingsLayout.SCREENS?" (screen N)":""));return;}
+        if(renderer.rows==null){renderer.rows=new java.util.ArrayList<PitRenderer.Row>();invalidate();}
+        postDelayed(new Runnable(){public void run(){
+            java.util.List<PitRenderer.Row> rs=renderer.rows;
+            if(rs==null||rs.isEmpty()){if(tries<20){testRows(w,tries+1);return;}renderer.rows=null;testLog("TEST "+w[0]+": no frame drawn");return;}
+            renderer.rows=null;
+            if(w[0].equals("rows")){testLog("TEST rows "+pane+" "+paneName(pane)+": "+rs.size());
+                for(PitRenderer.Row r:rs)testLog("TEST row "+r.p+" "+rowKey(pane,r)+" \""+UiText.t(r.name)+"\" = "+shown(r)+(r.dim?" (grey)":""));return;}
+            if(w.length<2){testLog("TEST tap NAME|KEY|PLACE [VALUE | - | + | default]");return;}
+            PitRenderer.Row r=null;
+            for(PitRenderer.Row x:rs)if(w[1].equalsIgnoreCase(rowKey(pane,x))||TestShortcut.same(w[1],x.name)||TestShortcut.same(w[1],UiText.t(x.name))||w[1].equals(String.valueOf(x.p))){r=x;break;}
+            if(r==null){testLog("TEST tap "+w[1]+": no such row in "+paneName(pane)+" (rows)");return;}
+            String v=w.length>2?joined(w,2):null;float x=r.l+30;
+            if(v!=null&&r.seg!=null){int k=-1;for(int j=0;j<r.seg.length;j++)if(TestShortcut.same(v,r.seg[j])||TestShortcut.same(v,UiText.t(r.seg[j])))k=j;
+                if(k<0){testLog("TEST tap "+w[1]+" "+v+": choices "+shown(r));return;}
+                if(k==r.segSel){testLog("TEST tap "+rowKey(pane,r)+": already "+r.seg[k]);return;}
+                x=SettingsLayout.segL(r.seg.length,k)+SettingsLayout.SEG_W/2;}
+            else if(v!=null&&r.step){x=v.equals("-")||v.equals("−")?SettingsLayout.stepMinusL()+SettingsLayout.STEP_W/2:v.equals("+")?SettingsLayout.stepPlusL()+SettingsLayout.STEP_W/2
+                :TestShortcut.same(v,"default")||TestShortcut.same(v,"기본값")?SettingsLayout.defL()+SettingsLayout.DEF_W/2:-1;
+                if(x<0){testLog("TEST tap "+w[1]+" "+v+": - | + | default");return;}}
+            else if(v!=null&&r.sw>=0){Boolean on=TestShortcut.onOff(v);if(on==null){testLog("TEST tap "+w[1]+" "+v+": on | off");return;}
+                if(on==(r.sw==1)){testLog("TEST tap "+rowKey(pane,r)+": already "+shown(r));return;}}
+            else if(v!=null&&r.value!=null&&TestShortcut.same(v,r.value)){testLog("TEST tap "+rowKey(pane,r)+": already "+r.value);return;}
+            float top=SettingsLayout.TOP,bottom=SettingsLayout.BOTTOM;
+            if(SettingsLayout.rowScroll(pane)&&(r.t-settingsScroll<top||r.t-settingsScroll+r.h>bottom))settingsScroll=Math.max(0,Math.min(SettingsLayout.maxPaneScroll(pane),r.t-(top+bottom-r.h)/2));   // brought into view, as a finger would scroll first
+            float y=r.t-(SettingsLayout.rowScroll(pane)?settingsScroll:0)+r.h/2;
+            final String before=shown(r),key=rowKey(pane,r),name=UiText.t(r.name);final int place=r.p;
+            long t=SystemClock.uptimeMillis();float sx=getWidth()/800f,sy=getHeight()/480f;
+            MotionEvent e=MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,x*sx,y*sy,0);onTouchEvent(e);e.recycle();
+            e=MotionEvent.obtain(t,t+80,MotionEvent.ACTION_UP,x*sx,y*sy,0);onTouchEvent(e);e.recycle();
+            renderer.rows=new java.util.ArrayList<PitRenderer.Row>();invalidate();
+            postDelayed(new Runnable(){int n;public void run(){java.util.List<PitRenderer.Row> after=renderer.rows;
+                if((after==null||after.isEmpty())&&++n<20){postDelayed(this,50);return;}renderer.rows=null;
+                int now=settingsPane();String a="?";if(after!=null&&now==pane)for(PitRenderer.Row q:after)if(q.p==place)a=shown(q);
+                testLog("TEST tap "+key+" \""+name+"\": "+before+" -> "+(now==pane?a:"opened "+paneName(now))+(picker&&editing?"":", settings closed"));}},50);
+        }},50);
+    }
+    private static String joined(String[] w,int from){StringBuilder b=new StringBuilder();for(int i=from;i<w.length;i++)b.append(i>from?" ":"").append(w[i]);return b.toString();}
+    private static String paneName(int pane){return pane==SettingsLayout.SPICK?"sound sheet":pane==SettingsLayout.PICK?"mode screen list":pane==SettingsLayout.DEV?"개발자 항목":pane>=0&&pane<SettingsLayout.CATS.length?SettingsLayout.CATS[pane]:"?";}
+    /** A row's key: its SettingsLayout constant (MODE_FX, SOUND_ON ...), else its place. */
+    private static String rowKey(int pane,PitRenderer.Row r){
+        String[] ns=pane==SettingsLayout.MODE?new String[]{"MODE_"}:pane==SettingsLayout.RPM?new String[]{"RPM_"}:pane==SettingsLayout.SOUND?new String[]{"SOUND_"}:pane==SettingsLayout.FX?new String[]{"FX_"}
+            :pane==SettingsLayout.NAVI?new String[]{"NAVI_"}:pane==SettingsLayout.DIAG?new String[]{"DIAG_"}:pane==SettingsLayout.DEV?new String[]{"DEV_"}:pane==SettingsLayout.LANG?new String[]{"UNIT_","INFO"}:pane==SettingsLayout.PAINT?new String[]{"PAINT_SKY","PAINT_WIDE_PLATE","PAINT_NARROW_PLATE"}:new String[0];
+        String k=ns.length==0?null:TestShortcut.key(SettingsLayout.class,r.i,ns);return k!=null?k:"#"+r.p;
+    }
+    private static String shown(PitRenderer.Row r){
+        if(r.seg!=null){StringBuilder b=new StringBuilder(r.seg[r.segSel]).append(" [");for(int j=0;j<r.seg.length;j++)b.append(j>0?"|":"").append(r.seg[j]);return b.append(']').toString();}
+        String v=r.value==null?"":r.value.replace("  ›"," ›").trim();
+        return (r.sw>=0?(r.sw==1?"켬":"끔")+(v.isEmpty()?"":" "+v):v.isEmpty()?r.info?"(info)":r.sel?"(chosen)":"(button)":v)+(r.sel&&r.sw<0&&!v.isEmpty()?" (chosen)":"");
     }
     public static void openScreen(Activity a,int s){VehicleDash d=current.get();if(d==null||d.activity!=a||!ClusterPicker.has(s))return;d.screen=s;d.picker=false;d.showCluster();d.invalidate();}
     /** A tap on 정비 asked for a dialog (MaintenanceCluster.pendingEdit / pendingAction). */
@@ -1951,7 +2027,7 @@ public final class VehicleDash extends View implements Runnable {
                 int sg=segTap(x,3);
                 if(sg>=0){themeTab=sg;Theme.modeThemeOn=true;}else{Theme.modeThemeOn=!Theme.modeThemeOn;if(!Theme.modeThemeOn)themeTab=1;}
                 activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("mode_theme",Theme.modeThemeOn).apply();renderer.themeTab=themeTab;invalidate();return true;}
-            int pane=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat;float paneSc=SettingsLayout.rowScroll(pane)?settingsScroll:0;
+            int pane=settingsPane();float paneSc=SettingsLayout.rowScroll(pane)?settingsScroll:0;
             int i=SettingsLayout.item(pane,x,y,paneSc);
             if(i<0||i!=SettingsLayout.item(pane,downX,downY,paneSc))return true;
             i=SettingsLayout.row(pane,i);   // 엔진 사운드: the place → the row
