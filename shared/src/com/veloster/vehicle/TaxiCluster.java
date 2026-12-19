@@ -17,7 +17,6 @@ import java.util.Locale;
  * the car radio (now playing) until a trip ends; then it is that trip's receipt until tapped or the next trip starts.
  */
 final class TaxiCluster extends ClusterKit {
-    { b=true; }   // B (Look, owner 12-19)
     // Meter LEDs in the theme's accent (user choice 2026-11-03): the fare, horse and bar; the distance and time cells and
     // the radio too. Unlit segments and the window tints are the accent scaled toward black (opaque, no blending).
     private int RED,RED_OFF,AMB,AMB_OFF,WIN_BG,WIN_EDGE,LBL,HINT,WON,HORSE_BG,CELL_BG,ALBL,ALT,RADIO_BG,RADIO_EDGE,ledFor;
@@ -175,7 +174,7 @@ final class TaxiCluster extends ClusterKit {
         key(c,34,386,268,452,hired?t("운행 종료 · 버튼"):waitStop?t("정차 후 다음 운행"):t("운행 시작"),26,hired?KEY_RED:waitStop?KEY_GREY:KEY_GREEN,0);
         fitText(c,Fmt.f(t("기본 %,d원 (%.1f km)"),tariff.base,tariff.baseM/1000f),282,414,13,226,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);
         fitText(c,words()[1],282,438,13,226,0xff8a8a90,Paint.Align.LEFT,Typeface.DEFAULT);   // English ran under the radio panel
-        if(ended)receipt(c,total,v);else radio(c);
+        b=true;try{if(ended)receipt(c,total,v);else radio(c);}finally{b=false;}   // the right panel (음악 · 영수증) in B, the meter as before B (owner 12-19 item 366)
         lookDots(c,style,COUNT,476);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);   // 모습: the halves (owner 12-14)
     }
     /** One readout cell of the meter (주행 거리 · 시간 · 저속 시간): the tinted box, the label, the seven-segment value

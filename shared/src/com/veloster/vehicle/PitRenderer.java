@@ -25,6 +25,8 @@ public final class PitRenderer {
     private static void bBack(boolean was){bOn=was;}
     /** F1 · F1 미디어 (info screens): B's shapes, the colours as before B (Look.info, owner 12-19 item 356). */
     private static boolean info;
+    /** B's thin numbers: not on F1 · F1 미디어, whose digits are bold as before B (owner 12-19 item 366; their B buttons stay). */
+    private static boolean thin(){return bOn&&!info;}
     /** B's thin digits (Roboto Light, as 타코). */
     private static Typeface light(){return TachoCluster.light();}
     /** B: a rounded fill (no edge) in a Look token or an N colour already mapped. */
@@ -580,7 +582,7 @@ public final class PitRenderer {
     }
     /** B's header tab: plain text, the current one on a grey face with an accent dot under it (시안 B 2). */
     private void headTab(Canvas c,String s,float x,float w,boolean on){
-        float t=HeaderTabs.TOP,b=t+HeaderTabs.H;if(on){round(c,x,t+2,x+w,b-2,(HeaderTabs.H-4)/2,Look.S2);paint.setColor(T(BLUE));c.drawCircle(x+w/2,b-5,2,paint);}
+        float t=HeaderTabs.TOP,b=t+HeaderTabs.H;if(on){round(c,x,t,x+w,b,HeaderTabs.H/2,Look.S2);paint.setColor(T(BLUE));c.drawCircle(x+w/2,b-5,2,paint);}
         paint.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(14);float m=paint.measureText(s);
         centered(c,s,x+w/2,t+HeaderTabs.H/2+4,m>w-16?14*(w-16)/m:14,on?WHITE:MUTED,on);
     }
@@ -1308,7 +1310,7 @@ public final class PitRenderer {
     /** A value card's accent stub on its top edge; B has none (faces only). */
     /** A card's number: B thin and in text colour, else bold in color. */
     private void num(Canvas c,String s,float x,float y,float size,int color){
-        if(!bOn){text(c,s,x,y,size,color,true);return;}
+        if(!thin()){text(c,s,x,y,size,color,true);return;}
         boldFace=light();try{text(c,s,x,y,size,color==BLUE?WHITE:color,true);}finally{boldFace=null;}}   // B: the accent kept for state, values in text colour; a warning colour stays
     private void stub(Canvas c,float x,float y,int color){if(!bOn)box(c,x+10,y,x+53,y+2,color);}
     private void stroke(Canvas c,float x,float y,float x2,float y2,int color,float width){
@@ -1324,7 +1326,7 @@ public final class PitRenderer {
     }
     /** Left-aligned numeric readout with a fixed digit cell, so a narrow 1 in the middle does not shift the other digits (no jitter). */
     private void fittedNumber(Canvas c,String s,float x,float y,float size,float width,int color){
-        Typeface face=bOn?light():Typeface.DEFAULT;   // B: thin digits (시안 B 1)
+        Typeface face=thin()?light():Typeface.DEFAULT;   // B: thin digits (시안 B 1)
         float[] d=digitW.of(paint,size,face);float dw=d[10];
         float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?dw:NumText.advance(paint,ch);}
         if(total>width&&total>0){d=digitW.of(paint,size*width/total,face);dw=d[10];}
@@ -1628,7 +1630,7 @@ public final class PitRenderer {
     }
     private float textWidth(String s,float size,boolean bold){paint.setTypeface(face(size,bold));paint.setTextSize(size);return paint.measureText(s);}
     /** The face text() draws in: boldFace for bold when set; in B a bold number from 26 px thin (Look). */
-    private Typeface face(float size,boolean bold){return bold&&boldFace!=null?boldFace:bold&&bOn&&size>=26?light():bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT;}
+    private Typeface face(float size,boolean bold){return bold&&boldFace!=null?boldFace:bold&&thin()&&size>=26?light():bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT;}
     private void drawMedia(Canvas c,boolean notice){
         long age=music==null?0:music.noticeAgeMs;
         float phase=Math.min(1f,Math.min(age/250f,(5000-age)/250f));
@@ -1940,7 +1942,7 @@ public final class PitRenderer {
         panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);
         fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+18,12,w-20,MUTED);   // owners report the number nearest their scanner
         String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07)
-        for(int k=0;k<3;k++){float ty=y+31+k*12;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,!bOn);
+        for(int k=0;k<3;k++){float ty=y+31+k*12;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,!thin());
             String s=v==null?"—":v[k];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(11);
             text(c,s,x+w-12-NumText.width(s,paint),ty,11,bOn&&!info?WHITE:BLUE,true);}   // B: candidates in text colour (the accent is for state)
         if(v!=null)for(int k=0;k<4;k++){String r=v[3+k/2];int m=k%2*20;   // "WWWW WWWW WWWW WWWW WWWW …": 4 words = 19 characters

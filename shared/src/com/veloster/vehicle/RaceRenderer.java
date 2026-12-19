@@ -56,8 +56,12 @@ public final class RaceRenderer {
     private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
     private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
 
+    /** 기록 page (drawRecords): B's thin numbers from 26 px. The race page keeps the regular face (owner 12-19 item 366: race as before B). */
+    private boolean thin;
+    private Typeface num(float size,Typeface base){return thin?ThemeShapes.num(size,base):base;}
     /** cue/target come from the F1 tab's shift target (ShiftGuide); now drives the blink and the upshift pop. */
     public void draw(Canvas c,Telemetry.Sample[] samples,ShiftGuide.Cue shiftCue,long frameTime,DriveStats stats,VehicleProfile profile,boolean media,MediaState.Snapshot track,Bitmap cover){
+        thin=false;
         s=samples;cue=shiftCue;now=frameTime;st=stats;prof=profile;mediaOn=media;music=track;artwork=cover;
         float gv=v(8);int gi=Float.isNaN(gv)?0:(int)gv;
         if(gi>=1&&gi<=7){if(lastGear>0&&gi!=lastGear)popAt=now;lastGear=gi;}
@@ -400,7 +404,7 @@ public final class RaceRenderer {
     }
     /** Text size at most size that keeps s within width (a 4-digit -1016 °/s or +12.7 Nm in the steer cells). */
     private float fit(String s,float size,float width){
-        p.setTypeface(ThemeShapes.num(size,Typeface.DEFAULT));p.setTextSize(size);float w=p.measureText(s);return w>width?size*width/w:size;
+        p.setTypeface(num(size,Typeface.DEFAULT));p.setTextSize(size);float w=p.measureText(s);return w>width?size*width/w:size;
     }
     /** Filled shape from wheel units (x right, y down, rim radius 1) scaled to radius r about the origin. */
     private static Path shape(float[] xy,float r){
@@ -473,6 +477,7 @@ public final class RaceRenderer {
     }
     /** Records page: the three acceleration runs on top, session peaks below. */
     public void drawRecords(Canvas c,DriveStats stats,long frameTime){
+        thin=true;
         st=stats;now=frameTime;
         // Five runs in a row: the three acceleration runs, 100-0 braking (metres) and 400 m from a stop.
         float w=(R-L-32)/5;
@@ -517,7 +522,7 @@ public final class RaceRenderer {
         text(c,fmt("%.0f",t),rr-32,y,36,ink,Paint.Align.RIGHT);
     }
     private void text(Canvas c,String t,float x,float y,float size,int color,Paint.Align align){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(ThemeShapes.num(size,Typeface.DEFAULT));p.setTextSize(size);
+        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(num(size,Typeface.DEFAULT));p.setTextSize(size);
         p.setTextAlign(align);NumText.draw(c,t,x,y,p);p.setTextAlign(Paint.Align.LEFT);
     }
     /** Right-aligned numeric readout with a fixed digit cell, so a narrow 1 does not make the reading jitter as it updates. */
@@ -528,7 +533,7 @@ public final class RaceRenderer {
         return total;
     }
     private final Digits digitW=new Digits();
-    private float[] digits(float size){return digitW.of(p,size,ThemeShapes.num(size,Theme.current().digitWeight==2?Typeface.DEFAULT_BOLD:Typeface.DEFAULT));}   // B: thin from 26 px
+    private float[] digits(float size){return digitW.of(p,size,num(size,Theme.current().digitWeight==2?Typeface.DEFAULT_BOLD:Typeface.DEFAULT));}   // 기록: thin from 26 px
     /** Digit widths per text size: each number measured its ten digits up to three times a frame (~270 measureText a
      *  frame on the race page, ~250 on 전체 조망, 2026-11-26 car trace). One per Paint (PitRenderer uses it too).
      *  ponytail: 16 sizes round-robin; the cells use a handful, shrunk ones evict. */

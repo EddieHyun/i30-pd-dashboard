@@ -22,7 +22,7 @@ import android.graphics.Typeface;
 final class ApexCluster extends ClusterKit {
     private static final int ICE=0xff96e6ff,WHITE=0xfff4faff,BLUE=0xff55caff,RED=0xffff3956,AMBER=0xffffb94a,
         INK=0xff060b12,PLATE=0xff101d2a,EDGE=0xff2b4358,MUTED=0xff9eb7ca,TRAIL=0xff4acfff;
-    { tintKey=ICE;keep=new int[]{RED,AMBER,0xffffcb58,0xffff5266}; b=info=true; }   // B (Look, owner 12-19)
+    { tintKey=ICE;keep=new int[]{RED,AMBER,0xffffcb58,0xffff5266}; }
     private static final float X=207,Y=260,START=135,SWEEP=270,MAX_RPM=8000;
     static final String[] TABS={"코너","엔진","타이어"},VIEWS={"그림","숫자"};
     private static final String[] CORNERS={"FL","FR","RL","RR"};
@@ -72,6 +72,8 @@ final class ApexCluster extends ClusterKit {
     /** Text shrunk to max px wide. */
     private void fit(Canvas c,String s,float x,float y,float size,int color,float max,Paint.Align a,boolean numeric){fitText(c,s,x,y,size,max,color,a,numeric?num():Typeface.DEFAULT_BOLD);}
     private void center(Canvas c,String s,float x,float y,float size,int color,float w){fit(c,s,x,y,size,color,w,Paint.Align.CENTER,true);}
+    /** The gear and rpm under the dial: B's thin digits (owner 12-19 item 366: the rest as before B, these as B). */
+    private void thin(Canvas c,String s,float x,float y,float size,int color,float w){fitText(c,s,x,y,size,w,color,Paint.Align.CENTER,ThemeShapes.num(size,num()));}
     private void label(Canvas c,String s,float x,float y,float w){fit(c,t(s),x,y,13,MUTED,w,Paint.Align.LEFT,false);}
     private void number(Canvas c,String s,float x,float y,float size,float w,int color){fit(c,s,x,y,size,color,w,Paint.Align.RIGHT,true);}
     private void box(Canvas c,float l,float t,float rr,float b,float rad,int color){round(c,l,t,rr,b,rad,color);}
@@ -146,12 +148,12 @@ final class ApexCluster extends ClusterKit {
         DialArt.plate(c,143,310,271,369,17,gearColor,0);
         for(int side=-1;side<=1;side+=2)for(int k=0;k<2;k++){float x=X+side*(70+k*7);line(c,x,340,x+side*5,321,4,gearColor);}
         fit(c,"GEAR",168,345,13,INK,37,Paint.Align.LEFT,true);
-        center(c,gear(),228,356,46,INK,40);
+        thin(c,gear(),228,356,46,INK,40);
         for(int i=0;i<15;i++){
             float x=X-98+i*14;
             box(c,x-5,379,x+5,389,2,i>=leds?EDGE:i<9?BLUE:i<12?0xffffcb58:RED);
         }
-        center(c,fmt("%.0f",rpm),X,436,46,shift?RED:WHITE,166);
+        thin(c,fmt("%.0f",rpm),X,436,46,shift?RED:WHITE,166);
     }
     /** The N theme keeps upstream's blue gradient on the rpm band; another theme or a drive-mode colour fills it plain. */
     private boolean themedBand(){return Theme.modeAccent()!=0||!"n".equals(Theme.current().id);}

@@ -27,7 +27,7 @@ final class PowerCluster extends ClusterKit {
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,TRACK=0xff17212a,FG=0xffe9eef1,MUT=0xff8b979d,
         RED=0xffff3b30,GRN=0xff3ddc84,YEL=0xffffd23f,CYAN=0xff5fe3e0,GRID=0xff1a242b,PSC=0xffffa83a;
     private static final int[] INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff};   // per gear, the 람다 / 타코 screens'
-    { tintKey=CYAN;keep=new int[]{RED,GRN,YEL,PSC,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff}; b=info=true; }   // B (Look, owner 12-19)
+    { tintKey=CYAN;keep=new int[]{RED,GRN,YEL,PSC,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff}; }
     static final String[] TABS={"다이노","견인력","파워밴드","풀가속","휠 다이노"};
 
     static final float PS_DIV=7025f;   // PS = N·m x rpm / 7025 (the app's own: tq x rpm / 716.2 / 9.81)
@@ -81,7 +81,7 @@ final class PowerCluster extends ClusterKit {
             if(strip==null||strip.isRecycled())strip=bitmap((int)W,40);
             Canvas m=new Canvas(strip);fill(m,0,0,W,40,BG);
             for(int i=0;i<TABS.length;i++){float x=16+i*TAB_W;boolean on=i==view;
-                round(m,x,6,x+TAB_W-8,34,14,on?mix(acc,BG,.62f):CELL);outline(m,x,6,x+TAB_W-8,34,6,1,on?acc:EDGE);   // B: pill tabs
+                round(m,x,6,x+TAB_W-8,34,6,on?mix(acc,BG,.62f):CELL);outline(m,x,6,x+TAB_W-8,34,6,1,on?acc:EDGE);
                 bold(m,t(TABS[i]),x+(TAB_W-8)/2,26,15,on?FG:MUT,Paint.Align.CENTER);}
             stripKey=key;}
         c.drawBitmap(strip,0,0,null);

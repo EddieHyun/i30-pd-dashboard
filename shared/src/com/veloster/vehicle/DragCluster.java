@@ -31,9 +31,9 @@ final class DragCluster extends ClusterKit {
     private static final int[] SCALE={60,100};
     private static final String[] SECONDS={"0","3","6","9","12 s"};
     private static final Shader.TileMode CLAMP=Shader.TileMode.CLAMP;
-    private final Shader face=new LinearGradient(268,52,740,245,0xff17324e,0xff0a1524,CLAMP);
+    private final Shader face=new LinearGradient(268,52,740,245,heavy(0xff17324e),heavy(0xff0a1524),CLAMP);
     private final Shader foot=new LinearGradient(0,363,0,480,0x0004070d,0xff04070d,CLAMP);
-    private final Shader stripe=new LinearGradient(282,0,792,0,0xff235579,0xff112840,CLAMP);
+    private final Shader stripe=new LinearGradient(282,0,792,0,heavy(0xff235579),heavy(0xff112840),CLAMP);
     private static final int SPEED=0xff71d8ff;
     private static final float GRAPH_X=324,GRAPH_W=416,BASE=458,HEIGHT=85;
     private final float[] segments=new float[4*(DragTrace.POINTS-1)];
@@ -153,6 +153,17 @@ final class DragCluster extends ClusterKit {
         }
         return true;
     }
+
+    /** Its own navy faces, lines and muted ink to the info screens' charcoal (owner 12-19 item 366: "too blue"), at the same
+     *  brightness with a trace of the old hue. A colour of the theme's table and the bright blue accents (ready key, lit gear) stay. */
+    static int heavy(int c){
+        int r=(c>>16)&255,g=(c>>8)&255,b=c&255,mx=Math.max(r,Math.max(g,b)),d=mx-Math.min(r,Math.min(g,b)),l=(2*r+5*g+b)/8;
+        if(b!=mx||l>110&&d>48)return c;
+        int out=c&0xff000000;float[] k={.92f,1f,1.06f};int[] o={r,g,b};
+        for(int i=0;i<3;i++)out|=Math.min(255,Math.round(l*k[i]*.85f+o[i]*.15f))<<(16-8*i);
+        return out;
+    }
+    @Override protected int col(int c){int k=super.col(c);return Theme.role(c&0xffffff)<0?heavy(k):k;}
 
     private void shaded(Canvas c,float x,float y,float right,float bottom,Shader shader){
         shaded(c,x,y,right,bottom,shader,255);
