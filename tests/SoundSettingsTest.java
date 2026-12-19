@@ -21,7 +21,7 @@ public final class SoundSettingsTest {
         check(SoundSettings.ENGINE.length==18&&SoundSettings.FX.length==6,"18 engine rows, 6 효과음 rows");
         for(int k=0;k<SoundSettings.SOUND_KEYS.length;k++){SoundSettings.Row r=SoundSettings.row(SoundSettings.SOUND_KEYS[k]);
             check(r.min==SettingsLayout.SOUND_MIN[k]&&r.max==SettingsLayout.SOUND_MAX[k]&&r.step==SettingsLayout.SOUND_STEP[k]&&r.def==SettingsLayout.SOUND_DEFAULT[k],"range of "+r.key);}
-        check(SoundSettings.row("engine_sound_engine").names.length==EngineSynth.engines()&&SoundSettings.row("engine_sound_exhaust").names.length==EngineSynth.exhausts(),"engines / exhausts");
+        check(SettingsLayout.SOUND_SYNTH==EngineSynth.engines()&&SoundSettings.row("engine_sound_engine").names.length==SettingsLayout.SOUND_SYNTH+com.veloster.vehicle.RecordedEngine.NAMES.length&&SoundSettings.row("engine_sound_exhaust").names.length==EngineSynth.exhausts(),"engines / exhausts");
         check(SoundSettings.row("engine_sound_route").names==SettingsLayout.SOUND_ROUTES&&SoundSettings.row("engine_sound_yield").names==SettingsLayout.SOUND_YIELDS&&SoundSettings.row("engine_sound_boost").names==SettingsLayout.SOUND_BOOSTS,"route / yield / boost");
         check(SoundSettings.row("speed_chime_kmh").max==250&&SpeedChime.MAX==250,"speed chime up to 250 km/h");
         check(SoundSettings.row("shift_beep_vol").max==300,"shift beep up to 300 %");

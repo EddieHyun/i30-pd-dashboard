@@ -11,7 +11,7 @@ from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
-    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}}',
+    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-files");}}',
     'android/media/AudioFormat.java': 'package android.media; public class AudioFormat {public static final int CHANNEL_OUT_MONO=4,ENCODING_PCM_16BIT=2;}',
     'android/media/AudioManager.java': 'package android.media; public class AudioManager {public static final int STREAM_MUSIC=3;}',
     'android/media/AudioTrack.java': '''package android.media;
@@ -108,6 +108,7 @@ public class StreamTypeParameter {
  public int getSoundPriority(){return priority;}public boolean isMuteMain(){return muteMain;}
  public void setSoundPriority(int p){priority=p;}public void setMuteMain(boolean m){muteMain=m;}
 }''',
+    'com/veloster/vehicle/EnginePackIn.java': 'package com.veloster.vehicle; public class EnginePackIn {public static volatile int gen;}',
     'com/veloster/vehicle/ShiftGuide.java': '''package com.veloster.vehicle; public class ShiftGuide {
  public static class Beep {public static final int MAX_VOL=300;public static float soft(float x){return Math.max(-1,Math.min(1,x));}}
 }''',
@@ -202,8 +203,14 @@ public class EngineMixRuntime {
   check(t.stream==12&&t.requested==4096&&MicomAudioManager.created==0,"route 0 as before: no private channel");
   closed(sound,t);
  }
+ /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
+ static void recordingWithoutPack()throws Exception{
+  reset();EngineSound sound=sound();sound.voice(EngineSynth.engines(),0);sound.play(0);Thread.sleep(100);
+  check(AudioTrack.tracks.isEmpty()&&MicomAudioManager.starts.isEmpty()&&sound.route()==-1,"nothing opened without the pack");
+  sound.play(-1);cases++;
+ }
  public static void main(String[] args)throws Exception{
-  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();}
+  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();recordingWithoutPack();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
  }
@@ -228,13 +235,13 @@ class EngineMixTests(unittest.TestCase):
             harness = root / 'EngineMixRuntime.java'
             harness.write_text(HARNESS, encoding='utf-8')
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview')]
-            result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True)
+                                    for name in ('EngineSound', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack')]
+            result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
-                                    capture_output=True, text=True, timeout=60)
+                                    capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 15 engine mix cases', result.stdout)
+            self.assertIn('PASS 16 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

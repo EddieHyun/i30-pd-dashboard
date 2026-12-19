@@ -69,6 +69,9 @@ final class SoundSheet implements ApplyBar.Src {
         items.add("미리듣기 — ▶");acts.add(new Runnable(){public void run(){preview();}});
         items.add("## 엔진 사운드");acts.add(null);
         for(SoundSettings.Row r:SoundSettings.ENGINE)row(items,acts,r,d);
+        if(!floating){   // 녹음 엔진음 음원팩 (from upstream 1fbe28d3): fetched here, sent to the car (EnginePackOut)
+            if(EnginePackOut.carHas<0)EnginePackOut.ask(a);
+            items.add("녹음 음원팩 — "+EnginePackOut.state(a)+Sheet.OPENS);acts.add(new Runnable(){public void run(){EnginePackOut.tap(a);}});}
         items.add("## 효과음");acts.add(null);
         for(SoundSettings.Row r:SoundSettings.FX)row(items,acts,r,d);
     }

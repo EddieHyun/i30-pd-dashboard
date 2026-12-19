@@ -262,6 +262,7 @@ public final class UiText {
         EN.put("N 로고","N logo");
         EN.put("N 에이펙스","N Apex");
         EN.put("N 퍼포먼스","N performance");
+        EN.put("NEMESIS 녹음 6종 · 2.1 MB\nAGPL-3.0 · 원작 릴리스에서 받기\n인터넷 필요","6 NEMESIS recordings · 2.1 MB\nAGPL-3.0 · from the original project's release\nNeeds internet");
         EN.put("OBD 응답 없음","No OBD answer");
         EN.put("OBD 응답 있음","OBD answering");
         EN.put("P/N 스위치 입력 회로 이상","Park / neutral switch circuit");
@@ -783,6 +784,14 @@ public final class UiText {
         EN.put("노크 제어 계통 오류","Knock control system error");
         EN.put("노킹","Knock");
         EN.put("노킹 센서 값은 버스에 없어","No knock-sensor value on the bus:");
+        EN.put("녹음 · BAC Mono","Recorded · BAC Mono");
+        EN.put("녹음 · BMW M1 Procar","Recorded · BMW M1 Procar");
+        EN.put("녹음 · Ferrari 458","Recorded · Ferrari 458");
+        EN.put("녹음 · GT FUSION V8","Recorded · GT FUSION V8");
+        EN.put("녹음 · Honda 3.2 V6","Recorded · Honda 3.2 V6");
+        EN.put("녹음 · V8","Recorded · V8");
+        EN.put("녹음 엔진음 음원팩","Recorded engine sound pack");
+        EN.put("녹음 음원팩","Recorded sound pack");
         EN.put("높음","High");
         EN.put("누르고 있기","Hold");
         EN.put("누르기","Tap");
@@ -1140,6 +1149,7 @@ public final class UiText {
         EN.put("반원 계기","Half dial");
         EN.put("반응 시간","Reaction");
         EN.put("받기","Download");
+        EN.put("받기 · 2.1 MB","Get · 2.1 MB");
         EN.put("받기 → 차량으로 보내기 → 정차 시 설치","Download → Send to car → Install when parked");
         EN.put("받기 실패","Download failed");
         EN.put("받는 중","Downloading");
@@ -2117,6 +2127,8 @@ public final class UiText {
         EN.put("음악 화면 색","Music colour");
         EN.put("음악 화면 설정","Music screen settings");
         EN.put("음악과 섞기 · 시험","Mix with music · trial");
+        EN.put("음원팩 받음","Sound pack saved");
+        EN.put("음원팩 없음","no sound pack");
         EN.put("응답 없음","No reply");
         EN.put("응답 없음 (미장착일 수 있음)","no reply (may not be fitted)");
         EN.put("응답이 없습니다.","No answer.");
@@ -2588,6 +2600,7 @@ public final class UiText {
         EN.put("차 업데이트 실패","Car update failed");
         EN.put("차 업데이트 완료","Car update complete");
         EN.put("차 연결","Car link");
+        EN.put("차 연결 시 보내기","Sent when the car links");
         EN.put("차 연결 없음","Car not connected");
         EN.put("차 연결 중 · 데모 불가","Connected to the car · no demo");
         EN.put("차 연결 중 · 재생 불가","Connected to the car · no replay");
@@ -2639,6 +2652,8 @@ public final class UiText {
         EN.put("차에 연결","Connect to car");
         EN.put("차에 연결 → 차에 설치 → 차 화면 확인","Connect → Install → Confirm on car");
         EN.put("차에 연결로 i30 페어링 후 켜기","Pair i30 in Connect to car, then turn on");
+        EN.put("차에 음원팩 넣음","Sound pack on the car");
+        EN.put("차에 있음","On the car");
         EN.put("차에 적용","Apply to car");
         EN.put("차에서 받기 안 됨","The car cannot receive");
         EN.put("차에서 받을 수 없음","The car cannot receive");
@@ -3021,6 +3036,7 @@ public final class UiText {
         EN.put("폰 정비 기록: ","Phone service record: ");
         EN.put("폰 화면","Phone page");
         EN.put("폰 화면 전환 효과","Phone screen transition");
+        EN.put("폰에 있음 · 연결 시 보내기","On phone · sent when linked");
         EN.put("폰에서 받은 새 버전","New version from the phone");
         EN.put("폴라 화이트","Polar White");
         EN.put("표시 항목","Signal");
