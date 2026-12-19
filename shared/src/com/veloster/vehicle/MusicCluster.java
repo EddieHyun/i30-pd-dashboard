@@ -359,8 +359,7 @@ final class MusicCluster extends ClusterKit {
         text(c,on?LyricSync.text(LyricSync.get(LyricSync.key(m))):"—",(SL_R+FA_L)/2,SB_B-12,20,ink,Paint.Align.CENTER,TachoCluster.light());
         text(c,t("가사 글씨"),PX0+16,PY0+136,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         int sel=LyricLayout.clean(lyricSize);
-        String[] sizes=new String[SCALE.length];for(int i=0;i<sizes.length;i++)sizes[i]=FloatSettings.SIZES[i];
-        pills(c,sizes,sel,SZ_T,SZ_B,SZ_W);
+        pills(c,FloatSettings.SIZES,sel,SZ_T,SZ_B,SZ_W);   // SIZES has SCALE's 4: no array a frame (ENGINE_UI_RULES 3-4)
         text(c,t("음악 화면 색"),PX0+16,PY0+192,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         pills(c,SettingsLayout.LYR_COLORS,AlbumColor.on?0:1,CO_T,CO_B,CO_W);
         text(c,t("길게 누르면 계속 · 곡마다 저장"),PX0+16,PY1-14,11,DIM,Paint.Align.LEFT,Typeface.DEFAULT);

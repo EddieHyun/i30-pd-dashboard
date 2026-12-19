@@ -73,7 +73,7 @@ public final class Sheet {
             View line=new View(a);line.setBackgroundColor(col(LINE));root.addView(line,new LinearLayout.LayoutParams(-1,Math.max(1,px(1))));}
         LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(0,px(8),0,px(4));
         if(message!=null){TextView m=label(message,15,WHITE,false);m.setLineSpacing(px(3),1);m.setPadding(0,px(4),0,px(8));body.addView(m);}
-        if(items!=null)for(int i=0;i<items.length;i++){final int k=i;body.addView(row(items[i],new View.OnClickListener(){public void onClick(View v){d.dismiss();if(itemsTap!=null)itemsTap.onClick(d,k);}},i==0));}
+        if(items!=null)for(int i=0;i<items.length;i++){final int k=i;body.addView(row(items[i],note(items[i])?null:new View.OnClickListener(){public void onClick(View v){d.dismiss();if(itemsTap!=null)itemsTap.onClick(d,k);}},i==0));}   // a note in a list: no button (QA 12-19)
         if(view!=null){style(view);body.addView(view);}
         if(pane!=null){root.addView(pane,new LinearLayout.LayoutParams(-1,0,1));}
         else{ScrollView sv=new ScrollView(a);sv.addView(body);sv.setFillViewport(false);
@@ -114,12 +114,13 @@ public final class Sheet {
         root.measure(View.MeasureSpec.makeMeasureSpec(wd,View.MeasureSpec.EXACTLY),View.MeasureSpec.UNSPECIFIED);
         d.getWindow().setLayout(wd,root.getMeasuredHeight()>m.heightPixels*0.9f?Math.round(m.heightPixels*0.9f):-2);
     }
+    /** A note line (ⓘ · ): no button of its own, unless the caller gives it one (설정's 'ⓘ 부족' asks again). */
+    static boolean note(String s){return s.startsWith("ⓘ ")||s.startsWith("· ");}
     /** One row: a heading, a note, or a box with the name left and its value right (also the 설정 screen's rows). */
     View row(String s,View.OnClickListener tap,boolean first){
         if(s.startsWith("## ")){TextView h=label(s.substring(3),13,MUTED,true);h.setPadding(px(2),px(first?2:14),0,px(6));h.setTag(ROW);return h;}
-        boolean note=s.startsWith("ⓘ ")||s.startsWith("· ");
+        boolean note=note(s);
         boolean off=s.startsWith("⊘ ");if(off){s=s.substring(2);tap=null;}   // owner 12-10: no car, no send that looks sent
-        if(note)tap=null;   // a note is no button: no press in ui · the accessibility list (QA 12-19), a tap no longer closes the menu
         boolean on=s.startsWith("▶ ");if(on)s=s.substring(2);else if(s.startsWith("   "))s=s.substring(3);
         boolean warn=!on&&s.startsWith("! ");if(warn)s=s.substring(2);   // hard to undo (차에 복원): the name amber
         boolean opens=s.endsWith(OPENS);if(opens)s=s.substring(0,s.length()-OPENS.length());   // a tap opens a list or a dialog: › after the value (owner 12-14)
