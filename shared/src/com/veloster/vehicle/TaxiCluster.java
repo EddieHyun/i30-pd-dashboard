@@ -77,7 +77,7 @@ final class TaxiCluster extends ClusterKit {
     private final Bitmap[] horseBmp=new Bitmap[HORSE.length];
     /** Pro-1 말 (TaxiHorse, from upstream 09c83c9c): vector poses, nothing cached per colour. */
     private final TaxiHorse horse=new TaxiHorse();
-    @Override void trim(){super.trim();recycle(horseBmp);horse.reset();bannerUntil=0;}
+    @Override void trim(){super.trim();recycle(horseBmp);horse.reset();bannerUntil=0;artRound=recycle(artRound);artFor=null;}
 
     /** The table in use: the trip's, or while vacant the one where the car is. */
     private TaxiTariff tariff=TaxiTariff.of("서울");
@@ -190,38 +190,58 @@ final class TaxiCluster extends ClusterKit {
         float ls=Math.max(12,least);round(c,0,0,w,h,14,0xff1d1d20);round(c,5,5,w-5,h-5,10,0xff0c0c0d);float m=width(label,ls,Typeface.DEFAULT),room=w-40;
         cell(c,10,10,w-20,h-20,label,value,m>room?Math.max(9,ls*room/m):ls);   // a long label shrinks to the cell; least: the phone's caption floor
     }
-    /** Taxi dash radio: source, play state, title over two lines, artist, progress, in the meter's amber. */
+    /** Taxi dash radio: source, the album art (B: round corners), title over two lines, artist, progress and play state, in
+     *  the meter's amber. Owner 12-19: the art shown, the two dead knobs gone, the screen filling the panel. No art: text only. */
     private void radio(Canvas c){
-        leds();float l=538,tp=64,rr=784,b=452;
+        leds();float l=538,tp=64,rr=784,b=452,sl=l+10,sr=rr-10,st=tp+36,sb=b-10,x0=sl+10,lw=sr-sl-20;
         round(c,l,tp,rr,b,12,0xff1d1d20);round(c,l+4,tp+4,rr-4,b-4,9,0xff0c0c0d);
         boolean has=music!=null&&music.title!=null&&!music.title.isEmpty();
-        text(c,"CAR AUDIO",l+16,tp+26,12,0xff5d5d63,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        if(has&&music.source!=null)bold(c,music.source,rr-16,tp+26,12,AMB,Paint.Align.RIGHT);
-        round(c,l+14,tp+40,rr-14,tp+250,6,RADIO_BG);outline(c,l+14,tp+40,rr-14,tp+250,6,1.5f,RADIO_EDGE);
+        text(c,"CAR AUDIO",l+14,tp+24,12,0xff5d5d63,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        if(has&&music.source!=null)bold(c,music.source,rr-14,tp+24,12,AMB,Paint.Align.RIGHT);
+        round(c,sl,st,sr,sb,6,RADIO_BG);outline(c,sl,st,sr,sb,6,1.5f,RADIO_EDGE);
         if(!has){
-            bold(c,t("재생 중인 곡 없음"),(l+rr)/2,tp+140,17,ALBL,Paint.Align.CENTER);
-        }else{
-            boolean playing=music.playState==1;
-            if(music.playState>=0){   // -1: the source never said; show neither
-                bold(c,playing?"▶":"❚❚",l+30,tp+72,16,AMB,Paint.Align.LEFT);
-                text(c,playing?t("재생 중"):t("일시정지"),l+54,tp+71,12,ALBL,Paint.Align.LEFT,Typeface.DEFAULT);
-            }
-            float lw=rr-l-56;
-            String[] lines=wrap(music.title,20,lw);
-            boolean cut=lines[lines.length-1].endsWith("…")&&!music.title.endsWith("…");   // does not fit two lines: scroll it on one instead of ending in …
-            if(cut){lines=new String[]{music.title};marquee(c,music.title,l+28,tp+108,lw,20,AMB,Typeface.DEFAULT_BOLD,45);}
-            else for(int i=0;i<lines.length;i++)bold(c,lines[i],l+28,tp+108+i*28,20,AMB,Paint.Align.LEFT);
-            if(music.artist!=null&&!music.artist.isEmpty())marquee(c,music.artist,l+28,tp+108+lines.length*28+4,lw,14,ALT,Typeface.DEFAULT,38);
-            long pos=Math.min(music.durationMs,music.positionMs+(playing?music.timeAgeMs:0));
-            if(music.hasProgress()){   // position and duration both known
-                float f=clamp(pos/(float)music.durationMs,0,1);
-                fill(c,l+28,tp+214,rr-28,tp+218,AMB_OFF);fill(c,l+28,tp+214,l+28+(rr-l-56)*f,tp+218,AMB);
-                mono(c,clock(pos),l+28,tp+238,13,ALT,Paint.Align.LEFT);mono(c,clock(music.durationMs),rr-28,tp+238,13,ALBL,Paint.Align.RIGHT);
-            }
+            bold(c,t("재생 중인 곡 없음"),(l+rr)/2,(st+sb)/2,17,ALBL,Paint.Align.CENTER);
+            fitText(c,t("운행 마치면 영수증"),(l+rr)/2,sb-14,12,lw,0xff5a5a60,Paint.Align.CENTER,Typeface.DEFAULT);
+            return;
         }
-        // volume and tune knobs
-        for(float x:new float[]{l+66,rr-66}){ring(c,x,tp+306,26,3,0xff3a3a40);dot(c,x,tp+306,20,0xff232326);dot(c,x,tp+290,3,0xff8a8a90);}
-        fitText(c,t("운행 마치면 영수증"),(l+rr)/2,b-20,12,rr-l-24,0xff5a5a60,Paint.Align.CENTER,Typeface.DEFAULT);
+        float y=st+38;   // the title's first line
+        if(cover(c,(l+rr)/2-ART/2f,st+10)){y=st+10+ART+30;}
+        boolean playing=music.playState==1;
+        String[] lines=wrap(music.title,20,lw);
+        boolean cut=lines[lines.length-1].endsWith("…")&&!music.title.endsWith("…");   // does not fit two lines: scroll it on one instead of ending in …
+        if(cut){lines=new String[]{music.title};marquee(c,music.title,x0,y,lw,20,AMB,Typeface.DEFAULT_BOLD,45);}
+        else for(int i=0;i<lines.length;i++)bold(c,lines[i],x0,y+i*26,20,AMB,Paint.Align.LEFT);
+        if(music.artist!=null&&!music.artist.isEmpty())marquee(c,music.artist,x0,y+lines.length*26,lw,15,ALT,Typeface.DEFAULT,38);
+        float pb=sb-38;   // the progress bar; times and play state under it
+        if(music.hasProgress()){   // position and duration both known
+            long pos=Math.min(music.durationMs,music.positionMs+(playing?music.timeAgeMs:0));
+            float f=clamp(pos/(float)music.durationMs,0,1);
+            fill(c,x0,pb,x0+lw,pb+4,AMB_OFF);fill(c,x0,pb,x0+lw*f,pb+4,AMB);
+            mono(c,clock(pos),x0,pb+24,13,ALT,Paint.Align.LEFT);mono(c,clock(music.durationMs),x0+lw,pb+24,13,ALBL,Paint.Align.RIGHT);
+        }
+        if(music.playState>=0)   // -1: the source never said; show neither
+            bold(c,(playing?"▶ ":"❚❚ ")+(playing?t("재생 중"):t("일시정지")),(l+rr)/2,pb+24,12,ALBL,Paint.Align.CENTER);
+    }
+    /** The art's side (car px): ends above y 284, where the phone's 택시 page (Pages.landRows) cuts the panel in two rows. */
+    private static final int ART=170;
+    /** The art cut square with round corners (B: Look.R_CARD), made once per picture: a frame only copies it 1:1
+     *  (ENGINE_UI_RULES 3-4). ponytail: car px, a phone scales it up like MusicCluster's still; bake at its scale if it looks soft. */
+    private Bitmap artRound,artFor;
+    private final Paint artPaint=new Paint(Paint.FILTER_BITMAP_FLAG|Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Path artClip=new android.graphics.Path();
+    private final android.graphics.RectF artDst=new android.graphics.RectF();
+    private final android.graphics.Rect artSrc=new android.graphics.Rect();
+    /** Draws the art at x, y (ART square) and says true, or false with nothing drawn (no art: text only, as before). */
+    private boolean cover(Canvas c,float x,float y){
+        Bitmap a=artwork;
+        if(a==null||a.isRecycled()||a.getWidth()<=0||a.getHeight()<=0)return false;
+        if(artRound==null||artRound.isRecycled()){artRound=bitmap(ART,ART);artFor=null;}
+        if(a!=artFor){artFor=a;int w=a.getWidth(),h=a.getHeight(),sq=Math.min(w,h);
+            artRound.eraseColor(0);Canvas bc=new Canvas(artRound);
+            artDst.set(0,0,ART,ART);artClip.reset();artClip.addRoundRect(artDst,Look.R_CARD,Look.R_CARD,android.graphics.Path.Direction.CW);
+            bc.clipPath(artClip);artSrc.set((w-sq)/2,(h-sq)/2,(w+sq)/2,(h+sq)/2);bc.drawBitmap(a,artSrc,artDst,artPaint);}
+        c.drawBitmap(artRound,x,y,null);
+        return true;
     }
     /** Up to two lines that fit maxW at this size, breaking anywhere (titles may have no spaces); the rest becomes …. */
     private String[] wrap(String s,float size,float maxW){
