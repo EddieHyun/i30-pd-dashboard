@@ -10,6 +10,7 @@ import java.util.Locale;
  * marker on the G vector, speed and rpm tapes, a yaw-rate scale, SHIFT caution past the redline.
  */
 final class HudCluster extends ClusterKit {
+    { b=true; }   // B (Look, owner 12-19)
     private static final int G=0xff7dff8e,GD=0xff3f8048,GF=0xff12301a;
     { tintKey=G; }   // other themes: the HUD green becomes the theme accent
     private static final float CX=400,CY=270;

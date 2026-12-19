@@ -19,6 +19,7 @@ import java.util.Calendar;
  * on a change of style, redline or screen; a frame draws only that bitmap and the lit elements.
  */
 final class RetroCluster extends ClusterKit {
+    { b=true;keep=new int[]{0xff15343d,0xff302038}; }   // B (Look, owner 12-19) · the perspective road's unlit city and sun stripes stay art
     /** Style names (Korean source strings, translations/en.json). */
     static final String[] NAMES={"트윈 포드","그린 아크","곡선 타코","LED 매트릭스","레인보우","원근 도로","앰버 트리플","트윈 서클"};
     static final int COUNT=NAMES.length;

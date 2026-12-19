@@ -12,6 +12,7 @@ import java.util.Locale;
  *  speed small and dim), 3 아주 어둡게 (기본 with every colour, numbers too, at DARK). Every look keeps the warning slot, the
  *  engine lamp and the turn arrows at full strength. Looks 1-3 keep their still parts in a face bitmap. */
 final class NightCluster extends ClusterKit {
+    { b=true; }   // B (Look, owner 12-19)
     /** 모습 (owner 12-13): the look on show, kept as its setting (PitRenderer.lookKey); 0 = the original. */
     static final String[] NAMES={"기본","속도만","RPM 선","아주 어둡게"};static final int COUNT=NAMES.length;static int style;
     static int validStyle(int s){return s>=0&&s<COUNT?s:0;}

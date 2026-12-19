@@ -14,6 +14,8 @@
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
 [car test-1219p] 2026-12-19
+아날로그·야간·80년대·HUD·엔진·카세트·워프 새 디자인 | New look: analog, night, 80s, HUD, engine, cassette, warp
+레트로 8종·택시 미터·내 차 3D 버튼 새 디자인 | New look: retro 8, taxi meter, My car buttons
 화면 칸 새 디자인: 레이스·게이지·그래프·F1 등 | New look for screen cards: race, gauge, graph, F1
 RPM·람다 계기 새 디자인, 내릴 단·단수는 굵게 | New RPM and lambda dials, targets stay bold
 

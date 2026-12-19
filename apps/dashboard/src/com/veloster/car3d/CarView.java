@@ -16,6 +16,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 import com.veloster.i18n.UiText;
 import com.veloster.vehicle.CarPaint;
+import com.veloster.vehicle.Look;
 import com.veloster.neondrive.DriveSignals;
 import java.io.InputStream;
 import javax.microedition.khronos.egl.EGLConfig;
@@ -363,7 +364,9 @@ final class CarView extends FrameLayout implements Runnable {
     }
 
     // ---- HUD -----------------------------------------------------------------------------------------------------
-    private static final int WHITE = 0xffffffff, MUTED = 0xff8d97a8, SUB = 0xffc9d0db, BLUE = 0xff4aa3ff, PANEL = 0xb0101620, EDGE = 0x40ffffff;
+    private static final int WHITE = 0xffffffff, MUTED = 0xff8d97a8, SUB = 0xffc9d0db, BLUE = 0xff4aa3ff;
+    /** B (Look, owner 12-19): buttons on the grey step, see-through over the car; the lit one takes the theme's accent. */
+    private static int panelInk() { return 0xb0000000 | (Look.S1 & 0xffffff); }
     private static final int AMBER = 0xffffa41a, RED = 0xffff3b30, TAILC = 0xffff6a4d, HEADC = 0xffd6e8ff, REVC = 0xfff2f2f2;
     private static final float CHIP_Y = CarHud.CHIP_Y, CHIP_H = CarHud.CHIP_H, CHIP_GAP = CarHud.CHIP_GAP, CHIP_L = CarHud.CHIP_L;
     private static final float BACK_L = 12, BACK_T = 10, BACK_W = 48, BACK_H = 40;
@@ -436,12 +439,11 @@ final class CarView extends FrameLayout implements Runnable {
             }
             // 자동 under 앞, lit while on; the shot (or 주행 대기) under it
             panel(c, VIEW_L, PLATE_T, VIEW_W, VIEW_H, auto);
-            text(c, UiText.t("자동"), VIEW_L + VIEW_W / 2, PLATE_T + 26, 15, auto ? BLUE : WHITE, Paint.Align.CENTER);
+            text(c, UiText.t("자동"), VIEW_L + VIEW_W / 2, PLATE_T + 26, 15, auto ? Look.accent() : WHITE, Paint.Align.CENTER);
             if (auto) text(c, UiText.t(tour.shot >= 0 ? CarCamera.LABELS[tour.shot] : "주행 대기"), VIEW_L + VIEW_W / 2, PLATE_T + VIEW_H + 17, 13, SUB, Paint.Align.CENTER);
             // factory colour swatch
-            p.setColor(PANEL); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p);
+            p.setColor(panelInk()); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p);
             p.setColor(CarPaint.color(paint)); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(EDGE); c.drawCircle(SWATCH_X, SWATCH_Y, SWATCH_R + 4, p); p.setStyle(Paint.Style.FILL);
             c.restore();
             c.restore();
             if (sh > 0 && strip != null && !strip.isRecycled()) { r.set(0, 0, 800, STRIP_H); c.drawBitmap(strip, null, r, null); }   // recycled: the dashboard trimmed it, back on its next pass
@@ -457,14 +459,12 @@ final class CarView extends FrameLayout implements Runnable {
         /** The backdrops in a list under the 배경 button. */
         private void scenes(Canvas c) {
             r.set(BGL_L, PAL_T, BGL_R, PAL_T + 12 + ROWS * PAL_ROW);
-            p.setColor(0xf0101620); c.drawRoundRect(r, 12, 12, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f); p.setColor(EDGE); c.drawRoundRect(r, 12, 12, p); p.setStyle(Paint.Style.FILL);
+            p.setColor(0xf0000000 | (Look.S1 & 0xffffff)); c.drawRoundRect(r, Look.R_CARD, Look.R_CARD, p);
             for (int i = 0; i < ROWS; i++) {   // row 0: 자동, then the backdrops
                 float top = paletteRow(i), cy = top + PAL_ROW / 2;
                 if (i == (choice == CarScene.AUTO ? 0 : choice + 1)) {
                     r.set(BGL_L + 6, top + 2, BGL_R - 6, top + PAL_ROW - 2);
-                    p.setColor(0x334aa3ff); c.drawRoundRect(r, 9, 9, p);
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(BLUE); c.drawRoundRect(r, 9, 9, p); p.setStyle(Paint.Style.FILL);
+                    p.setColor(Look.accentBg()); c.drawRoundRect(r, Look.R_BTN, Look.R_BTN, p);
                 }
                 if (i == 0) { swatch(c, CarScene.DAY_ROAD, BGL_L + 16, BGL_L + 30, cy); swatch(c, CarScene.NIGHT_ROAD, BGL_L + 30, BGL_L + 44, cy); }   // half day, half night
                 else swatch(c, i - 1, BGL_L + 16, BGL_L + 44, cy);
@@ -511,9 +511,8 @@ final class CarView extends FrameLayout implements Runnable {
                 : test == CarState.TEST_HAZARD ? state.hazard : on;
             float top = chipY(i);
             r.set(x, top, x + w, top + CHIP_H);
-            p.setColor(on ? (color & 0x00ffffff) | 0x38000000 : PANEL); c.drawRoundRect(r, 10, 10, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(active ? 2.5f : 1.2f); p.setColor(active ? color : EDGE);
-            c.drawRoundRect(r, 10, 10, p); p.setStyle(Paint.Style.FILL);
+            p.setColor(on ? (color & 0x00ffffff) | 0x38000000 : panelInk()); c.drawRoundRect(r, Look.R_BTN, Look.R_BTN, p);
+            if (active) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f); p.setColor(color); c.drawRoundRect(r, Look.R_BTN, Look.R_BTN, p); p.setStyle(Paint.Style.FILL); }
             int fg = on ? color : active ? color : MUTED;
             float cy = top + CHIP_H / 2;
             if (test == CarState.TEST_LEFT || test == CarState.TEST_RIGHT) {
@@ -535,17 +534,15 @@ final class CarView extends FrameLayout implements Runnable {
             boolean on = o > 0.5f, held = (tests & OPEN_TESTS[i]) != 0, moving = o > 0 && o < 1;
             float top = openY(i);
             r.set(x, top, x + w, top + CHIP_H);
-            p.setColor(on ? 0x384aa3ff : PANEL); c.drawRoundRect(r, 10, 10, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(held || moving ? 2.5f : 1.2f); p.setColor(held || moving ? BLUE : EDGE);
-            c.drawRoundRect(r, 10, 10, p); p.setStyle(Paint.Style.FILL);
-            fit(c, UiText.t(OPEN_NAMES[i]), x + w / 2, top + CHIP_H / 2 + 6, w - 10, on ? BLUE : held ? WHITE : MUTED);
+            p.setColor(on ? Look.accentBg() : panelInk()); c.drawRoundRect(r, Look.R_BTN, Look.R_BTN, p);
+            if (held || moving) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f); p.setColor(Look.accent()); c.drawRoundRect(r, Look.R_BTN, Look.R_BTN, p); p.setStyle(Paint.Style.FILL); }
+            fit(c, UiText.t(OPEN_NAMES[i]), x + w / 2, top + CHIP_H / 2 + 6, w - 10, on ? Look.accent() : held ? WHITE : MUTED);
         }
 
         private void panel(Canvas c, float x, float y, float w, float h, boolean lit) {
             r.set(x, y, x + w, y + h);
-            p.setColor(PANEL); c.drawRoundRect(r, 10, 10, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f); p.setColor(lit ? BLUE : EDGE); c.drawRoundRect(r, 10, 10, p);
-            p.setStyle(Paint.Style.FILL);
+            p.setColor(lit ? Look.accentBg() : panelInk()); c.drawRoundRect(r, Look.R_BTN, Look.R_BTN, p);
+            if (lit) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(Look.accent()); c.drawRoundRect(r, Look.R_BTN, Look.R_BTN, p); p.setStyle(Paint.Style.FILL); }
         }
 
         /** Centred chip label, shrunk to fit its width. */

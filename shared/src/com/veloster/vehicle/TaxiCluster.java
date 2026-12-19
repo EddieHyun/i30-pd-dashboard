@@ -17,6 +17,7 @@ import java.util.Locale;
  * the car radio (now playing) until a trip ends; then it is that trip's receipt until tapped or the next trip starts.
  */
 final class TaxiCluster extends ClusterKit {
+    { b=true; }   // B (Look, owner 12-19)
     // Meter LEDs in the theme's accent (user choice 2026-11-03): the fare, horse and bar; the distance and time cells and
     // the radio too. Unlit segments and the window tints are the accent scaled toward black (opaque, no blending).
     private int RED,RED_OFF,AMB,AMB_OFF,WIN_BG,WIN_EDGE,LBL,HINT,WON,HORSE_BG,CELL_BG,ALBL,ALT,RADIO_BG,RADIO_EDGE,ledFor;

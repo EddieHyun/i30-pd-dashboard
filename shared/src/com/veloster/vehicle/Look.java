@@ -70,7 +70,8 @@ public final class Look {
     }
     public static boolean neutral(int n){
         int rgb=n&0xffffff;if(rgb==0x04121a||Theme.role(rgb)>=0)return true;
-        int r=(rgb>>16)&255,g=(rgb>>8)&255,bl=rgb&255;return Math.max(r,Math.max(g,bl))-Math.min(r,Math.min(g,bl))<=48;
+        int r=(rgb>>16)&255,g=(rgb>>8)&255,bl=rgb&255,mx=Math.max(r,Math.max(g,bl)),d=mx-Math.min(r,Math.min(g,bl));
+        return d<=24||d<=48&&(d*2<=mx||bl==mx);   // N's faces were navy (grey); a dark ink with its own hue (an unlit amber or red segment) is not
     }
     static int mix(int a,int b,float t){int out=0xff000000;
         for(int sh=16;sh>=0;sh-=8){int x=(a>>sh)&255,y=(b>>sh)&255;out|=Math.round(x+(y-x)*t)<<sh;}return out;}
