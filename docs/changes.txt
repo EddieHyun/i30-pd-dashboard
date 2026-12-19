@@ -683,6 +683,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.80] 2026-12-19
+세로 택시 페이지 점 칸 아래로 | Portrait taxi: page dots below the boxes
+
 [phone 1.79] 2026-12-19
 정보 화면 칸 색 이전으로 · 모양은 B | Info screens: old colours, B shapes
 레이스 칸 사각으로 | Race tiles square again
