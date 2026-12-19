@@ -1303,6 +1303,8 @@ public final class PitRenderer {
         c.drawRect(l,t,r,b,paint);}
     private void panel(Canvas c,float x,float y,float w,float h,int fill,int edge){
         if(bOn){float r=square?0:Look.R_BTN;round(c,x,y,x+w,y+h,r,T(fill));if(edge==BLUE)ring(c,x,y,x+w,y+h,r,2,T(BLUE));return;}   // B: no frame; the chosen one keeps a clear accent edge
+        if(square){paint.setColor(T(fill));c.drawRect(x,y,x+w,y+h,paint);   // F1's corner music toggle: square in every theme (item 368)
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(T(edge));c.drawRect(x,y,x+w,y+h,paint);paint.setStyle(Paint.Style.FILL);return;}
         if(ThemeShapes.cell(c,paint,shape,cellRect,x,y,x+w,y+h,T(fill),T(edge)))return;
         shape.reset();shape.moveTo(x,y);shape.lineTo(x+w-12,y);shape.lineTo(x+w,y+12);
         shape.lineTo(x+w,y+h);shape.lineTo(x+12,y+h);shape.lineTo(x,y+h-12);shape.close();
@@ -1665,7 +1667,7 @@ public final class PitRenderer {
         }
     }
     private void drawArtworkToggle(Canvas c){
-        panel(c,18,436,52,44,mediaPage?0xff233b46:PANEL,mediaPage?BLUE:LINE);
+        square=true;try{panel(c,18,436,52,44,mediaPage?0xff233b46:PANEL,mediaPage?BLUE:LINE);}finally{square=false;}   // square as the F1 cards (owner 12-19 item 368)
         cover(c,24,438,40);
         text(c,music==null||music.source.length()==0?UiText.t("음악"):music.source,80,451,11,BLUE,true);
         ellipsis(c,music==null||music.title.length()==0?UiText.t("재생 중인 곡 없음"):music.title,80,472,13,120,MUTED);   // no track: say so (a lone ♪ read as a title, 12-12)
