@@ -59,6 +59,10 @@ public final class LyricLayoutTest {
         lay.place(l,14,top,bottom,w,26,18,12,Typeface.DEFAULT_BOLD,f);int n=lay.n;String first=lay.text[0];
         lay.place(l,14,top,bottom,w,26,18,12,Typeface.DEFAULT_BOLD,f);
         check(lay.n==n&&lay.text[0]==first,"the same arguments: kept as placed");
+        // 한자 가사 (12-19): Han or kana lines get the one CJK font; Hangul, Latin and a missing font keep the face asked for
+        check(LyricLayout.cjk("\u559c\u6b61\u904e\u6211 \u7238\u7238")&&LyricLayout.cjk("\u3042\u308a\u304c\u3068\u3046")&&!LyricLayout.cjk("\uc0ac\ub791\ud574 love")&&!LyricLayout.cjk(""),"Han / kana lines found, Hangul and Latin not");
+        check(LyricLayout.face("\uc0ac\ub791",android.graphics.Typeface.DEFAULT_BOLD,true)==android.graphics.Typeface.DEFAULT_BOLD,"a Hangul line keeps its face");
+        check(LyricLayout.face("\u7238",android.graphics.Typeface.DEFAULT,false)==(LyricLayout.cjk!=null?LyricLayout.cjk:android.graphics.Typeface.DEFAULT),"a Han line: the CJK font where the head unit has it, else its face");
         System.out.println("PASS LyricLayoutTest: two lines, a long line smaller (never cut), inside the width, the placed lines apart inside the room");
     }
 }

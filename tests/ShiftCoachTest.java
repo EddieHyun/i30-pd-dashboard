@@ -30,9 +30,17 @@ public final class ShiftCoachTest {
         ShiftCoach d=new ShiftCoach();com.veloster.vehicle.GearRatios r=new com.veloster.vehicle.GearRatios();t=0;
         for(int i=0;i<100;i++,t+=20){r.update(t,4,2300,60,false);}for(int i=0;i<100;i++,t+=20){r.update(t,3,3000,60,false);d.updateAuto(t,3000,60,3,0.2f,r);}
         for(int i=0;i<10;i++,t+=20)d.updateAuto(t,2600,60,4,0.1f,r);for(int i=0;i<30;i++,t+=20)d.updateAuto(t,2300,60,4,0.1f,r);
-        check(d.count==1&&d.last.from==3&&d.last.to==4&&Math.abs(d.last.revErr-300)<1&&Math.abs(d.last.timeS-0.2f)<0.03f,"DCT 3>4: +300 rpm, sync 0.2 s "+(d.last==null?"":d.last.revErr+" "+d.last.timeS));
+        check(d.count==1&&d.last.from==3&&d.last.to==4&&Math.abs(d.last.revErr)<1&&Math.abs(d.last.timeS-0.2f)<0.03f,"DCT 3>4: reaches 4th (0 rpm), sync 0.2 s "+(d.last==null?"":d.last.revErr+" "+d.last.timeS));
         for(int i=0;i<50;i++,t+=20)d.updateAuto(t,1500,8,3,0,r);
         check(d.count==1,"DCT: no shift below 10 km/h");
+        // 7DCT downshift (12-19 real cuts), after 3>4 at 60: the gear reads 3 first at 2300, the blip reaches 3rd's 3000 0.8 s later, 20 over
+        for(int i=0;i<40;i++,t+=20)d.updateAuto(t,2300,60,4,0,r);
+        for(int i=0;i<40;i++,t+=20)d.updateAuto(t,2300,60,3,0,r);for(int i=0;i<20;i++,t+=20)d.updateAuto(t,3020,60,3,0,r);
+        check(d.count==3&&d.last.down&&Math.abs(d.last.revErr-20)<1&&Math.abs(d.last.timeS-0.8f)<0.03f&&d.downs==1&&d.downsMatched==1,
+              "DCT 4>3 (gear first, rpm 0.8 s later): +20 rpm matched, not -700 at the change: "+d.last.revErr+" "+d.last.timeS);
+        for(int i=0;i<40;i++,t+=20)d.updateAuto(t,3000,60,4,0,r);for(int i=0;i<40;i++,t+=20)d.updateAuto(t,2300,60,4,0,r);   // back up to 4th
+        for(int i=0;i<90;i++,t+=20)d.updateAuto(t,2300+i*3,60,3,0,r);   // 4>3 the rpm never reaches 3rd in SYNC_MS: its closest, not matched
+        check(d.count==5&&d.last.down&&d.last.revErr<-400&&Float.isNaN(d.last.timeS)&&d.downs==2&&d.downsMatched==1,"DCT 4>3 not reached in 1.5 s: "+d.last.revErr);
         // 다운시프트 맞춤 기록 (C3): this drive's downshifts with a REV, those within 100 rpm, the average |REV|; upshifts not counted
         check(c.downs==1&&c.downsMatched==1&&Math.abs(c.downAvg()-10)<1,"6MT: the heel-toe 4>3 (-10 rpm) matched, the upshifts left out: "+c.downs+" "+c.downsMatched+" "+c.downAvg());
         t=run(c,t,500,2400,60,4,false,0,0,0);t=run(c,t,300,1500,60,4,true,0,0,0);t=run(c,t,700,2600,60,3,false,0,0,0);   // 3rd at 60 = ~2810: 210 low

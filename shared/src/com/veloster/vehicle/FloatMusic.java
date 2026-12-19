@@ -237,7 +237,7 @@ final class FloatMusic {
         Lrc l=t.lyrics;long pos=t.lyricMs();float ls=LyricLayout.scale(FloatPanel.lyricSize);   // 가사 글씨 (owner 12-10)
         LAY.place(l,pos<0&&!l.plain?-1:l.shown(Math.max(0,pos)),top,bot,lw,17*k*ls,12*k*ls,9*k,sFace,reg);   // a long line no smaller than 9 (the bar row's name)
         int dim=(sMut&0x00ffffff)|((int)(((sMut>>>24)&0xff)*.6f)<<24);
-        for(int i=0;i<LAY.n;i++){int tr=LAY.tier[i];say(c,LAY.text[i],cx,LAY.y[i],LAY.size[i],tr==0?sInk:tr==1?sMut:dim,Paint.Align.CENTER,tr==0?sFace:reg);}
+        for(int i=0;i<LAY.n;i++){int tr=LAY.tier[i];say(c,LAY.text[i],cx,LAY.y[i],LAY.size[i],tr==0?sInk:tr==1?sMut:dim,Paint.Align.CENTER,LyricLayout.face(LAY.text[i],tr==0?sFace:reg,tr==0));}   // 한자 줄: one font
     }
     /** The 가사 bar row from y (12 high at k): the name and value in a fixed column on the left (so the bar never moves when the
      *  number's width does), the bar after it, 5 high in the ink (the progress line above is 2 high in the accent), filled from
@@ -276,7 +276,7 @@ final class FloatMusic {
         int lo=0,hi=s.length();while(lo<hi){int m=(lo+hi+1)/2;if(NumText.width(s.substring(0,m)+"…",p)<=max)lo=m;else hi=m-1;}
         return lo==0?"…":s.substring(0,lo).trim()+"…";}
     private static void text(Canvas c,String s,float x,float y,float size,int color,Paint.Align a,Typeface face){
-        p.setStyle(Paint.Style.FILL);p.setTypeface(face);p.setTextSize(size);p.setTextAlign(a);p.setColor(color);NumText.draw(c,s,x,y,p);}
+        p.setStyle(Paint.Style.FILL);p.setTypeface(face);p.setFakeBoldText(face!=null&&face==LyricLayout.cjkBold);p.setTextSize(size);p.setTextAlign(a);p.setColor(color);NumText.draw(c,s,x,y,p);}
     private static final NumText.Memo widths=new NumText.Memo();   // the UI thread only, like p
     private static float width(String s,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return widths.width(s,p);}
 }

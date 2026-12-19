@@ -71,6 +71,9 @@ public final class DriveReplayTest {
                 f(st.last[0],2),f(st.last[1],2),f(st.last[2],2),f(st.last[3],2),f(st.launch60,2),f(st.eighthS,2),f(st.quarterLastS,2),f(st.brakeLastM,1),
                 beeps,downs,dg,co.count,co.downs,co.downsMatched,f(co.downAvg(),0),
                 km,fl,fkm,fl>0?String.format(Locale.US,"%.1f",fkm/fl):"-",harsh(trip));
+            // 다운시프트 맞춤 (12-19): a real drive's DCT downshifts mostly reach the new gear; 0 % was the rpm read at the gear
+            // value's change (the gap), so this holds even if expected.txt is rewritten
+            if(co.downs>=com.veloster.vehicle.ShiftCoach.MIN_DOWNS&&co.downsMatched*2<co.downs)throw new AssertionError(name+": downshifts matched "+co.downsMatched+"/"+co.downs+", under half");
             return line;
         }
         private static String f(float v,int d){return Float.isNaN(v)?"-":String.format(Locale.US,"%."+d+"f",v);}

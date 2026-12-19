@@ -246,7 +246,7 @@ final class MusicCluster extends ClusterKit {
         int i=pos<0&&!l.plain?-1:l.shown(Math.max(0,pos));
         lay.place(l,i,TOP+72,INFO_B-(l.plain?22:6),BR-BL-36,24*s,15*s,12,Typeface.DEFAULT_BOLD,Typeface.DEFAULT);   // a long line no smaller than 12 px; again only when the line changes
         for(int k=0;k<lay.n;k++){int tr=lay.tier[k];   // line by line (owner 12-12: no 노래방 fill)
-            text(c,lay.text[k],(BL+BR)/2,lay.y[k],lay.size[k],tr==0?WHITE:tr==1?MUTED:DIM,Paint.Align.CENTER,tr==0?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);}
+            text(c,lay.text[k],(BL+BR)/2,lay.y[k],lay.size[k],tr==0?WHITE:tr==1?MUTED:DIM,Paint.Align.CENTER,LyricLayout.face(lay.text[k],tr==0?Typeface.DEFAULT_BOLD:Typeface.DEFAULT,tr==0));}   // 한자 줄: one font
     }
     private final LyricLayout lay=new LyricLayout();
     private static String source(MediaState.Snapshot m){return m.source.length()==0?"MEDIA":m.source;}

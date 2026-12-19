@@ -32,26 +32,30 @@ public final class ShiftCoach {
     private void tally(Shift s){if(!s.down||Float.isNaN(s.revErr))return;downs++;float e=Math.abs(s.revErr);if(e<=RevMatch.MATCH_RPM)downsMatched++;downErrSum+=e;}
     private boolean in,pending,heel;private long inAt,outAt;private int from;private float outRpm,outKmh,baseG,lastG,minG,maxG,timeS,inG=Float.NaN;
     private boolean clutchSeen;private boolean lastClutch;
-    private int autoGear,autoTo;private float prevG=Float.NaN;
+    private int autoGear,autoTo;private float prevG=Float.NaN,near=Float.NaN;
 
-    /** 7DCT (no clutch pedal): a shift is the gear value changing while rolling (10 km/h up), recorded GRADE_MS later if
-     *  the new gear held. revErr = rpm at the change minus the new gear's learned rpm at that speed (NaN until learned);
-     *  timeS = how long the rpm took to come within RevMatch.MATCH_RPM of it (NaN if not within the window); jolt as
-     *  for the 6MT, from the G just before the change. Every frame, instead of update(). */
+    /** 7DCT (no clutch pedal): a shift is the gear value changing while rolling (10 km/h up). The gear value changes
+     *  first and the rpm reaches the new gear 0.5 ~ 1.2 s later (12-19 real cuts), so the rpm at the change is only the
+     *  gap between the gears (it read -340 ~ -680 on every downshift: 기록실 0 %). revErr = the rpm's closest approach to
+     *  the new gear's learned rpm at the speed of the moment (NaN until learned), within SYNC_MS; timeS = when it first came
+     *  within RevMatch.MATCH_RPM (NaN if not). Recorded GRADE_MS / 2 after that (GRADE_MS at least, for the jolt) or at
+     *  SYNC_MS; a change again before that restarts from the gear left. Jolt as for the 6MT, from the G just before the
+     *  change. Every frame, instead of update(). */
+    public static final long SYNC_MS=1500;
     public void updateAuto(long now,float rpm,float kmh,float gear,float lonG,GearRatios r){
         int g=Float.isNaN(gear)?0:(int)gear;
         if(g>=1&&autoGear>=1&&g!=autoGear&&kmh>=MIN_KMH&&!Float.isNaN(rpm)){   // a change (again, mid-window: restarts from the gear left)
-            pending=true;outAt=now;from=autoGear;autoTo=g;outRpm=rpm;outKmh=kmh;timeS=Float.NaN;
+            pending=true;outAt=now;from=autoGear;autoTo=g;near=Float.NaN;timeS=Float.NaN;
             baseG=Float.isNaN(prevG)?lonG:prevG;lastG=minG=maxG=baseG;}
         if(g>=1)autoGear=g;prevG=lonG;
         if(!pending)return;
         if(!Float.isNaN(lonG)){if(Float.isNaN(baseG))baseG=minG=maxG=lonG;lastG=lonG;minG=Math.min(minG,lonG);maxG=Math.max(maxG,lonG);}
-        float target=r==null?Float.NaN:r.rpmIn(kmh,autoTo);
-        if(Float.isNaN(timeS)&&!Float.isNaN(rpm)&&!Float.isNaN(target)&&Math.abs(rpm-target)<=RevMatch.MATCH_RPM)timeS=(now-outAt)/1000f;
-        if(now-outAt>=GRADE_MS){pending=false;
-            float t0=r==null?Float.NaN:r.rpmIn(outKmh,autoTo);
+        float target=r==null?Float.NaN:r.rpmIn(kmh,autoTo);long el=now-outAt;
+        if(!Float.isNaN(rpm)&&!Float.isNaN(target)){float e=rpm-target;if(Float.isNaN(near)||Math.abs(e)<Math.abs(near))near=e;
+            if(Float.isNaN(timeS)&&Math.abs(e)<=RevMatch.MATCH_RPM)timeS=el/1000f;}
+        if(el>=SYNC_MS||!Float.isNaN(timeS)&&el>=GRADE_MS&&el>=timeS*1000+GRADE_MS/2){pending=false;
             float jolt=Float.isNaN(baseG)?Float.NaN:Math.max(0,maxG-minG-Math.abs(lastG-baseG));
-            last=new Shift(from,autoTo,false,outRpm-t0,timeS,jolt);count++;tally(last);}
+            last=new Shift(from,autoTo,false,near,timeS,jolt);count++;tally(last);}
     }
 
     /** Every frame. gear: the shown 6MT gear (held while the clutch is in); lonG in G; NaN where not received. */

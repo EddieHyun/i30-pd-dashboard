@@ -15,6 +15,23 @@ import android.graphics.Typeface;
  */
 final class LyricLayout {
     static final int MAX=24;
+    /** 한자 가사 (owner 12-19, 劉德華 "爸爸 · 它" a different weight): the head unit's Mobis fonts have no Han at all and their
+     *  first fallback (Mobis-Fallback1) lacks some (爸 它 你), which then come from DroidSansFallback in another design. A line
+     *  with Han or kana is drawn all in DroidSansFallback (in every PD image; 설정 → 글꼴 leaves the fallbacks), the line now
+     *  in fake bold (cjkBold: its own instance, ClusterKit.text / FloatMusic.say set Paint.setFakeBoldText for it). API 17 ~ 19
+     *  only: newer phones have Noto CJK with weights. Null where the file is missing: the face asked for. */
+    static final String CJK_FILE="/system/fonts/DroidSansFallback.ttf";
+    static Typeface cjk,cjkBold;private static boolean cjkTried;
+    static Typeface face(String s,Typeface f,boolean bold){
+        if(!cjk(s))return f;
+        if(!cjkTried){cjkTried=true;if(android.os.Build.VERSION.SDK_INT<=19)try{cjk=Typeface.createFromFile(CJK_FILE);cjkBold=Typeface.createFromFile(CJK_FILE);}catch(RuntimeException e){cjk=cjkBold=null;}}
+        Typeface c=bold?cjkBold:cjk;return c==null?f:c;
+    }
+    /** Han (CJK ideographs, extension A, compatibility) or kana in s. */
+    static boolean cjk(String s){
+        for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c>=0x3040&&c<=0x30ff||c>=0x3400&&c<=0x9fff||c>=0xf900&&c<=0xfaff)return true;}
+        return false;
+    }
     /** 가사 글씨 (owner 12-10): 작게 · 보통 · 크게 · 아주 크게 (FloatSettings.SIZES), a factor on both sizes, so the line heights and
      *  gaps (made from the sizes) and the breaks follow; 보통 = the sizes before (음악 24 / 15 px, 플로팅 17 / 12 at size k). */
     static final float[] SCALE={.8f,1f,1.25f,1.5f};
@@ -46,7 +63,7 @@ final class LyricLayout {
         int room=Math.max(1,(int)((bottom-top)/lhNow));
         if(now.length>room){   // longer than the room even at the floor: the rows that fit, the last one ending in …
             String[] c=java.util.Arrays.copyOf(now,room);StringBuilder rest=new StringBuilder(c[room-1]);for(int k=room;k<now.length;k++)rest.append(' ').append(now[k]);
-            p.setTypeface(faceNow);p.setTextSize(sn);c[room-1]=cut(rest.toString(),w,p);now=c;}
+            p.setTypeface(face(rest.toString(),faceNow,true));p.setTextSize(sn);c[room-1]=cut(rest.toString(),w,p);now=c;}
         float gap=size*.4f,gapNow=sizeNow*.4f,hNow=now.length*lhNow,cy=(top+bottom)/2,t0=cy-hNow/2;
         int above=Integer.MAX_VALUE;
         if(before>=0){float h=0;above=0;   // ahead: the line now under the last `before` sung lines (those that leave it room)
@@ -69,7 +86,7 @@ final class LyricLayout {
     private String[] lines(int j,boolean now){
         String[][] cache=now?wrapNow:wrapOther;
         if(cache[j]==null){float s0=now?kNow:kOther;float[] sz=now?fitNow:fitOther;
-            float[] got=new float[1];cache[j]=fit(of.line[j],s0,Math.min(s0,Math.max(s0*FLOOR,kMin)),now?kFaceNow:kFace,kW,p,got);sz[j]=got[0];}
+            float[] got=new float[1];cache[j]=fit(of.line[j],s0,Math.min(s0,Math.max(s0*FLOOR,kMin)),face(of.line[j],now?kFaceNow:kFace,now),kW,p,got);sz[j]=got[0];}
         return cache[j];
     }
     /** s whole, w wide: in up to two rows at size, else at a smaller size (by STEP of it) down to floor, at the floor in as many

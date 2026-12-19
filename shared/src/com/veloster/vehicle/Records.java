@@ -22,7 +22,7 @@ public final class Records {
     /** 201 m (1/8 mile) from a stop, seconds (owner 12-18: the 드래그 screen's distance, timed by DriveStats). */
     public static final String EIGHTH="eighth_201";
     /** 다운시프트 맞춤 (owner 12-19 C3): a drive's average |REV| (rpm), smaller is better, with "맞춤 / 다운시프트" after its date. */
-    public static final String DOWN="down_err";
+    public static final String DOWN="down_err2";   // 2: 12-19 drives before the DCT fix kept the gap (±500 ~ 700, 0 %), not a match
     /** By the circuit's name, not its index: the list of circuits can grow or be reordered. */
     public static String lapKey(String circuit){return "lap_"+circuit;}
 
