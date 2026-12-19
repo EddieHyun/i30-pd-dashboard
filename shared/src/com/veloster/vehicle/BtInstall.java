@@ -24,8 +24,9 @@ public final class BtInstall {
     static volatile long benchUntil;static final int BENCH_MIN=30,BENCH_MAX_MIN=120;
     static boolean bench(){return benchUntil!=0&&android.os.SystemClock.elapsedRealtime()<benchUntil;}
     /** "btup bench [MIN]" · "btup off" · "btup": the TEST line. */
-    public static String test(String[] w){
-        String how=w.length>1?w[1]:"",me=myName();long now=android.os.SystemClock.elapsedRealtime();
+    public static String test(Context c,String[] w){
+        String how=w.length>1?w[1]:"",me=null;   // the name from c: app is null until the engine's first start
+        try{me=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* null: refused */}long now=android.os.SystemClock.elapsedRealtime();
         if(how.equals("off")){benchUntil=0;return "TEST btup bench off";}
         if(!how.equals("bench"))return "TEST btup bench [MINUTES] | btup off: "+(bench()?"bench on, "+(benchUntil-now)/60000+" min left":"bench off")+", state "+BtUpdate.state();
         String no=UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null)return "TEST refused btup bench: "+no;
