@@ -1913,7 +1913,8 @@ public final class VehicleDash extends View implements Runnable {
                 fakeRun=t;t.start();testLog("TEST launch: "+(int)TestShortcut.LAUNCH_END_S+" s");return;}
             if(verb.equals("music")){String[] a=cmd.trim().substring(5).trim().split("\\|");String artist=a.length>1?a[0]:"",title=a.length>1?a[1]:a[0];
                 int sec=a.length>2?Integer.parseInt(a[2].trim()):200;mediaState.mode(0x36);mediaState.update(1,true,title,true,artist,true,0,true,sec*1000,false,now);mediaState.playback(1,1);
-                testLog("TEST music "+artist+" - "+title);return;}
+                if(a.length>3&&a[3].trim().length()>0)mediaState.artwork(1,true,a[3].trim(),null,false);   // 넷째 칸: album art file (/sdcard/…), read as a stock app's art URI
+                testLog("TEST music "+artist+" - "+title+(a.length>3?" art "+a[3].trim():""));return;}
             if(verb.equals("nav")){if(w.length<4){testLog("TEST nav TYPE DIR METRES [S] (TYPE with _ for a space: U_TURN; off)");return;}
                 final String nl=String.valueOf((char)10),dump="Navigation Cluster:"+nl+"  TBT Info:"+nl+"    Display Type = "+w[1].replace('_',' ')+nl+"    Direction = "+w[2]+nl+"    Distance = "+w[3]+nl+"  TBT SubInfo:"+nl+"    distance = 3.4"+nl;
                 final int secs=w.length>4?Integer.parseInt(w[4]):30;
