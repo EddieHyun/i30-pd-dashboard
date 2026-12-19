@@ -713,7 +713,10 @@ final class Board extends View {
     private boolean musicTap(float x,float y){
         float[] s=musicAt(x,y);PitRenderer r=renderers.get(ClusterPicker.MUSIC);if(s==null||r==null)return false;
         int k=r.phoneMusicTap(s[0],s[1]);if(k==PitRenderer.MISS)return false;
-        if(k==PitRenderer.TOOK)musicSend();else if(a.link==null)a.toast("연결 끊김 · 전송 안 됨");else a.send(Frame.media(k));
+        ArtFill m=a.art;boolean carPlay=m!=null&&m.media!=null&&m.src==com.veloster.vehicle.MediaState.sourceOf("CarPlay");
+        if(k==PitRenderer.TOOK)musicSend();else if(a.link==null)a.toast("연결 끊김 · 전송 안 됨");
+        else if(k==0&&carPlay)a.toast("CarPlay · 일시정지 미지원");   // the head unit has no way to pause CarPlay (MediaControl.toggle)
+        else a.send(Frame.media(k));
         invalidate();return true;
     }
     /** Where (x, y) on the 음악 page is on the car's 800 x 480 screen (through the pieces placed), or null. */

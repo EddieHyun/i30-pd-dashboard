@@ -28,13 +28,17 @@ public final class MediaControl {
             request.putExtra("Value1",displayedMode==0x31?9:12);request.putExtra("Value2",playState==1?0:1);
             context.sendBroadcast(request);return true;
         }
+        // BT: sendBTAudioCommand (27) 4 play, 5 pause, as the stock BT app. 3 is the stack's own toggle (MobisAvrcp mNextPlay),
+        // flipped only by the head unit's own commands: after a play / pause on the phone it sent play again, so ❚❚ did nothing.
         if(displayedMode==0x36)return bound(context,displayedMode,"com.android.bluetooth",
-            "com.broadcom.bt.service.avrcp.AvrcpControllerService","com.broadcom.bt.avrcp.IBluetoothAvrcpController",27,new int[]{3,0},true);
+            "com.broadcom.bt.service.avrcp.AvrcpControllerService","com.broadcom.bt.avrcp.IBluetoothAvrcpController",27,new int[]{playState==1?5:playState==0?4:3,0},true);
         if(displayedMode==0x74){
             if(playState!=0&&playState!=1)return false;
             return bound(context,displayedMode,"com.google.android.projection.sink",
                 "com.google.android.projection.service.GalReceiverService","com.google.android.projection.service.IGalReceiverService",6,new int[]{playState==1?127:126},false);
         }
+        // ponytail: CarPlay (0x73) has no pause from outside DiPO: its key table has no play / pause keycode, its pause() is
+        // called by nobody and the service binds nothing (onBind null, V141). Only the CarPlay screen or the iPhone pause it.
         return false;
     }
     private static boolean bound(Context context,int displayedMode,String pkg,String cls,final String descriptor,int transaction,int[] arguments,boolean intResult)throws Exception{
@@ -57,8 +61,8 @@ public final class MediaControl {
             }finally{reply.recycle();request.recycle();}
         }finally{context.unbindService(connection);}
     }
-    /** A single Android media keycode (play 126 / pause 127 / stop 86) through ModeManager, like step() — the BT AVRCP
-     *  bind in toggle() targets the wrong (broadcom) service on this Mobis unit, so play/pause went nowhere. */
+    /** A single Android media keycode (play 126 / pause 127 / stop 86) through ModeManager, like step(). BT, CarPlay and
+     *  Android Auto take none of 85 / 126 / 127 from ModeManager (their key tables, V141): play / pause is toggle(). */
     public static boolean key(Context context,int displayedMode,int keyCode)throws Exception{
         Class<?> type=Class.forName("com.hkmc.mode.ModeManager");
         Object manager=type.getConstructor(Context.class).newInstance(context);

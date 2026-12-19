@@ -177,6 +177,7 @@ public final class UiText {
         EN.put("CSV %d줄 공유","Share CSV (%d rows)");
         EN.put("CSV 내보내기 (공유)","Export CSV (share)");
         EN.put("CSV 만들기 실패","CSV export failed");
+        EN.put("CarPlay · 일시정지 미지원","CarPlay · no pause");
         EN.put("Classic 블루투스만 · BLE·GPS 수신 없음","Classic Bluetooth only · no BLE or GPS data");
         EN.put("DCT 오일","DCT oil");
         EN.put("DCT 잔량 후보","DCT clutch life?");

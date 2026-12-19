@@ -266,6 +266,7 @@
   "차량 표시 상태 확인 실패 · 계기판 버튼으로 다시": "Display state unknown · reopen with the dashboard button",
   "이 소스는 음악 제어 불가": "This source has no music control",
   "음악 제어 요청 실패": "Music control failed",
+  "CarPlay · 일시정지 미지원": "CarPlay · no pause",
   "엔진 회전수": "Engine speed",
   "차량 속도": "Vehicle speed",
   "EMS 기어": "EMS gear",
