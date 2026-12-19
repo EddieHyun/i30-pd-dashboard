@@ -13,4 +13,6 @@ public class Path {
     public void quadTo(float x1,float y1,float x2,float y2){shape.quadTo(x1,y1,x2,y2);}
     public void cubicTo(float x1,float y1,float x2,float y2,float x3,float y3){shape.curveTo(x1,y1,x2,y2,x3,y3);}
     public void addPath(Path src){shape.append(src.shape,false);}
+    public enum Direction{CW,CCW}
+    public void addRoundRect(RectF r,float rx,float ry,Direction d){shape.append(new java.awt.geom.RoundRectangle2D.Float(r.left,r.top,r.right-r.left,r.bottom-r.top,rx*2,ry*2),false);}
 }

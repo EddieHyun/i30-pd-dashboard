@@ -66,7 +66,7 @@ final class FloatMusic {
 
     /** The music parts in the 색감's language (FloatSkin's cells): ink, muted, accent, progress track, typeface; sPad = the skin
      *  frames its cells, so the content keeps clear of the frame; sBar = the progress bar's form (0 round, 1 flat, 2 a hairline). */
-    private static int sInk,sMut,sAcc,sTrack,sBar;private static Typeface sFace;private static boolean sShadow,sPad;
+    private static int sInk,sMut,sAcc,sTrack,sBar;private static Typeface sFace,sVal;private static boolean sShadow,sPad;
     /** The 가사 shape's accent (progress, ▶, ♪) from the art (음악 화면 색, owner 12-10) on the looks whose accent follows the
      *  theme (기본, 레이스, 야간, 카드); the ones whose own colour is the look (F1, 레트로, 80년대, HUD, 8비트, 카세트, 화이트, 순정)
      *  keep theirs. The lyrics are the look's ink on every look (owner 12-10: white, not the art's). */
@@ -74,6 +74,7 @@ final class FloatMusic {
     private static void look(int skin){
         int acc=Theme.current().map(0xff5bc8f5);sFace=Typeface.DEFAULT_BOLD;sShadow=false;sPad=true;sBar=1;
         sLyrAcc=skin==FloatSkin.RACE||skin==FloatSkin.NIGHT||skin==FloatSkin.CARD||skin==FloatSkin.PLAIN;
+        sVal=null;
         switch(skin){
             case FloatSkin.RACE:sInk=0xfff2f6f8;sMut=0xff8fa0a8;sAcc=acc;sTrack=0xff26323a;return;
             case FloatSkin.F1:sInk=0xffffffff;sMut=0xff8fa0a8;sAcc=0xff2fe06a;sTrack=0xff1d2428;sPad=false;sBar=0;return;
@@ -86,7 +87,7 @@ final class FloatMusic {
             case FloatSkin.CARD:sInk=0xffffffff;sMut=0xff98989f;sAcc=acc;sTrack=0xff3a3a3c;sFace=Typeface.DEFAULT;sPad=false;sBar=0;return;
             case FloatSkin.WHITE:sInk=0xff1c1c1e;sMut=0xff6e6e73;sAcc=0xff1677e5;sTrack=0xffdcdce0;sFace=Typeface.DEFAULT;sPad=false;sBar=0;return;
             case FloatSkin.OEM:sInk=0xffffffff;sMut=0xff8b9197;sAcc=0xff2f7fe0;sTrack=0xff23272b;sFace=Typeface.DEFAULT;sBar=1;return;
-            default:sInk=FloatPanel.TXT;sMut=FloatPanel.MUT;sAcc=FloatPanel.ACC;sTrack=FloatPanel.TRACK;sPad=false;sBar=0;sFace=Typeface.DEFAULT;   // B: the 음악 띠 line and names regular
+            default:sInk=FloatPanel.TXT;sMut=FloatPanel.MUT;sAcc=FloatPanel.ACC;sTrack=FloatPanel.TRACK;sPad=false;sBar=0;sFace=Typeface.DEFAULT;sVal=FloatPanel.VF;   // B: the 음악 띠 line and names regular, the numbers thin
         }
     }
     private static void box(Canvas c,float l,float t,float rt,float b,float sw,int col){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setColor(col);c.drawRect(l,t,rt,b,p);p.setStyle(Paint.Style.FILL);}
@@ -111,6 +112,8 @@ final class FloatMusic {
             default:break;
         }
     }
+    /** The numbers' type: B's thin one on the plain look, else the look's own. */
+    private static Typeface val(){return sVal!=null?sVal:sFace;}
     private static void say(Canvas c,String s,float x,float y,float size,int color,Paint.Align a,Typeface face){
         if(sShadow)text(c,s,x+1,y+1,size,0xb4000000,a,face);text(c,s,x,y,size,color,a,face);}
     /** The strip at 0,y, w wide (the body's width), for size k, at now (the scroll): the album art (or the play state) on the left,
@@ -163,11 +166,11 @@ final class FloatMusic {
                     if(lx+width(ps,9*k,sFace)<=right-side-8*k)say(c,ps,lx,76*k,9*k,sMut,Paint.Align.LEFT,sFace);}
                 // 26 down to 14 until value and unit end 8 short of the right column: -0.65 bar beside 1561 rpm ran into it
                 float uw=unit.isEmpty()?0:3*k+width(unit,10*k,sFace),room=right-side-8*k-x,size=26*k;
-                while(size>14*k&&width(val,size,sFace)+uw>room)size-=k;
-                float vw=width(val,size,sFace);say(c,val,x,h-12*k,size,Float.isNaN(v)?sMut:col,Paint.Align.LEFT,sFace);
+                Typeface vf=val();while(size>14*k&&width(val,size,vf)+uw>room)size-=k;
+                float vw=width(val,size,vf);say(c,val,x,h-12*k,size,Float.isNaN(v)?sMut:col,Paint.Align.LEFT,vf);
                 say(c,unit,x+vw+3*k,h-12*k,10*k,sMut,Paint.Align.LEFT,sFace);}
-            else{String s=fit(val+(unit.isEmpty()?"":" "+unit),13*k,sFace,62*k);side=Math.max(side,width(s,13*k,sFace));
-                say(c,s,right,h-12*k,13*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,sFace);}}
+            else{String s=fit(val+(unit.isEmpty()?"":" "+unit),13*k,val(),62*k);side=Math.max(side,width(s,13*k,val()));
+                say(c,s,right,h-12*k,13*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,val());}}
     }
     /** 세로 띠 + RPM's box under its rows while a track plays (l,t,rt,b in the window; FloatPanel draws it each frame over the body):
      *  the art as large as the box leaves room for, the play state and time beside it when there is room, then the title (scrolling
@@ -209,10 +212,10 @@ final class FloatMusic {
         // the reading (or the camera), right-aligned at the top
         int sig=sigs[0];float v=FloatPanel.value(q,sig);if(rec)FloatPanel.record(first,sig,v,now);
         int col=FloatSkin.warn(FloatPanel.level(sig,v),sInk,FloatSkin.light(sk));String unit=FloatPanel.unit(sig);
-        String val=fit(FloatPanel.valText(q,sig,v)+(unit.isEmpty()?"":" "+unit),15*k,sFace,86*k),name=fit(FloatPanel.label(sig),9*k,sFace,86*k);
-        say(c,val,right,24*k,15*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,sFace);
+        String val=fit(FloatPanel.valText(q,sig,v)+(unit.isEmpty()?"":" "+unit),15*k,val(),86*k),name=fit(FloatPanel.label(sig),9*k,sFace,86*k);
+        say(c,val,right,24*k,15*k,Float.isNaN(v)?sMut:col,Paint.Align.RIGHT,val());
         say(c,name,right,36*k,9*k,sMut,Paint.Align.RIGHT,sFace);
-        float side=Math.max(width(val,15*k,sFace),width(name,9*k,sFace))+10*k;
+        float side=Math.max(width(val,15*k,val()),width(name,9*k,sFace))+10*k;
         // the art (or ♪), the title and artist beside it while lyrics show
         r.set(pad,ay,pad+a,ay+a);
         if(on&&b!=null&&!b.isRecycled()){p.setColor(0xff000000);c.drawBitmap(b,null,r,p);}   // Paint(3): filtered; opaque

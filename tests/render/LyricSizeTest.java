@@ -66,7 +66,7 @@ public final class LyricSizeTest {
         return n;
     }
     /** 음악 screen's line now: white (owner 12-10), the theme's WHITE, whatever the accent or the art. */
-    static int musicNow(){return Theme.current().map(MusicCluster.WHITE);}
+    static int musicNow(){Look.sync(DayNight.HOLD.night);return Look.map(MusicCluster.WHITE);}   // B (Look): the screen's tokens
     static void music(BufferedImage img,MediaState.Snapshot t){
         PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MUSIC));
         r.draw(new Canvas(img.createGraphics()),800,480,false,new Telemetry(),1000,0,false,t);   // the first frame bakes the still (its labels land in the hook at the still's own places)
@@ -97,7 +97,7 @@ public final class LyricSizeTest {
             for(String th:new String[]{"n","wine","night","amber","mono","red"}){
                 Theme.select(th);MusicCluster.lyricSize=1;
                 int want=musicNow();
-                check(Theme.contrast(want,Theme.current().map(MusicCluster.MUSIC_FILL))>=4.5,th+": the line now reads");
+                check(Theme.contrast(want,MusicCluster.fill())>=4.5,th+": the line now reads");
                 music(new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB),track(14000));
                 int px=inColour(want,24*MusicCluster.scale(1));check(px>=1,th+": the line now white "+Integer.toHexString(want)+": "+px+" texts");}
             Theme.select("n");MusicCluster.lyricSize=1;

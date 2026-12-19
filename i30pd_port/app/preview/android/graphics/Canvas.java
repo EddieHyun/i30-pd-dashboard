@@ -45,6 +45,7 @@ public class Canvas {
         java.awt.Composite cw=g.getComposite();int a=p==null?255:p.color>>>24;if(a<255)g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,a/255f));
         g.drawImage(b.img,Math.round(x),Math.round(y),null);g.setComposite(cw);}
     public boolean clipRect(float l,float t,float r,float b){g.clip(new Rectangle2D.Float(l,t,r-l,b-t));return true;}
+    public boolean clipPath(Path p){g.clip(p.shape);return true;}
     public void drawColor(int color){ops++;AffineTransform t=g.getTransform();g.setTransform(new AffineTransform());g.setColor(new Color(color,true));
         g.fillRect(0,0,10000,10000);g.setTransform(t);}
     public void drawRect(float l,float t,float r,float b,Paint p){ops++;shape(new Rectangle2D.Float(l,t,r-l,b-t),p);}

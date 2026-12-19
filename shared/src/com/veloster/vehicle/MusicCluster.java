@@ -14,17 +14,21 @@ import android.graphics.Typeface;
  * large and centred, as many before and after as fit, a long line on two lines); without, the source, play state and the
  * title, artist and album large. Bottom right, one cell (owner 12-12 3rd): speed and gear large, then the RPM bar
  * and boost · oil · coolant · intake, in the track's colours (values white as the lyrics, labels and the bar the music
- * colour). The race page's music panel look (PitRenderer drawCombined): its colours, the theme's cell shape. Long titles
+ * colour). Long titles
  * end in … (one rule everywhere on this screen).
  * Owner 12-12: the art blurred large behind it all with two soft blobs of the music colour, the cells see-through; a new
  * track crossfades and slides its title in. Owner 12-12 (2nd, "너무 끊기네"): no 노래방 fill, the blobs stay put, and
  * everything that does not move (backdrop, blobs, the cover, every cell) is one opaque picture made once a track (Look): a
  * frame copies it and draws the text over. 3rd: 차 연동 효과 (the art's edge glowing with RPM, red at the shift point) out,
  * it stuttered in the car.
+ * B (Look, owner 12-19): the same places, in B's shapes: round faces without frames (the art's too), thin numbers, regular
+ * names, pill keys (play / pause the accent one) and pill choices in the settings window; the warm greys under the music colour.
  */
 final class MusicCluster extends ClusterKit {
     static final int BG=PitRenderer.BG,PANEL=PitRenderer.PANEL,LINE=PitRenderer.LINE,BLUE=PitRenderer.BLUE,WHITE=PitRenderer.WHITE,MUTED=PitRenderer.MUTED,
-        MUSIC_FILL=0xff12212a,COVER=0xff1c303b,DIM=0xff5f7079;
+        DIM=0xff5f7079;
+    /** The cells' fill under the music colour: B's warm grey face (Look.S2, owner 12-19), the art's tint over it (AlbumColor). */
+    static int fill(){return Look.S2;}
     /** The art (CV square at AL, TOP), the keys' cell under it (to BOT) with the bar and the three keys; the right panel (BL..BR,
      *  to INFO_B); the drive strip. Owner 12-09: the art narrower, its cell no wider than the picture, the room to the lyrics. */
     static final float AL=18,TOP=60,CV=272,AR=AL+CV,CTL_T=TOP+CV+8,BOT=468,BAR_Y=374,KEY_T=402,KEY_B=456,BL=AR+8,BR=782,INFO_B=356,STRIP_T=364;
@@ -42,7 +46,7 @@ final class MusicCluster extends ClusterKit {
     final AlbumColor album=new AlbumColor();
     private int acc,fillNow;
     /** acc and fillNow are final colours (the theme's already in them): drawn as they are, not through the theme again. */
-    @Override protected int col(int c){int rgb=c&0xffffff;return rgb==(acc&0xffffff)||rgb==(fillNow&0xffffff)?c:super.col(c);}   // ponytail: an N palette colour equal to one of them would skip its mapping
+    @Override protected int col(int c){int rgb=c&0xffffff;return rgb==(acc&0xffffff)||rgb==(fillNow&0xffffff)?c:Look.map(c);}   // B: N palette colours as Look's greys and the theme's accent   // ponytail: an N palette colour equal to one of them would skip its mapping
 
     @Override boolean showsMusic(){return true;}
     @Override boolean ownsMediaToggle(){return true;}
@@ -71,42 +75,47 @@ final class MusicCluster extends ClusterKit {
 
     @Override protected void draw(Canvas c){
         MediaState.Snapshot m=music;boolean on=m!=null&&m.title.length()>0;
-        acc=album.color(on?artwork:null,col(BLUE),col(MUSIC_FILL),now);fillNow=album.bg;   // 음악 화면 색: two ints a frame, the art measured once
+        acc=album.color(on?artwork:null,col(BLUE),fill(),now);fillNow=album.bg;   // 음악 화면 색: two ints a frame, the art measured once
         look(on?artwork:null);track(m,on);
         float f=lookAt<0?1:AlbumColor.ease((now-lookAt)/(float)FADE_MS);if(f>=1)old=null;
         if(f<1)blit(c,backS[old.slot],0,52,1);   // the last track's under the new one while it fades in
         if(backS[cur.slot]!=null)blit(c,backS[cur.slot],0,52,f);else still(c,null,0);   // no room for the picture: drawn as it is
         long pos=on?m.nowMs():-1,dur=on?m.durationMs:-1;
         String ts=MediaState.time(pos),te=MediaState.time(dur);   // the times either side of the bar
-        float bl=KEY_L[0]+width(ts,13,Typeface.DEFAULT)+8,br=KEY_R[2]-width(te,13,Typeface.DEFAULT)-8;
-        text(c,ts,KEY_L[0],BAR_Y+5,13,WHITE,Paint.Align.LEFT,Typeface.DEFAULT);
-        text(c,te,KEY_R[2],BAR_Y+5,13,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
-        fill(c,bl,BAR_Y-2,br,BAR_Y+2,LINE);
-        if(pos>=0&&dur>0)fill(c,bl,BAR_Y-2,bl+(br-bl)*Math.min(1f,pos/(float)dur),BAR_Y+2,acc);
+        Typeface thin=TachoCluster.light();float bl=KEY_L[0]+width(ts,13,thin)+8,br=KEY_R[2]-width(te,13,thin)-8;
+        text(c,ts,KEY_L[0],BAR_Y+5,13,WHITE,Paint.Align.LEFT,thin);
+        text(c,te,KEY_R[2],BAR_Y+5,13,MUTED,Paint.Align.RIGHT,thin);
+        face(c,bl,BAR_Y-2,br,BAR_Y+2,2,Look.S3);   // B: a 4 px round line
+        if(pos>=0&&dur>0)face(c,bl,BAR_Y-2,Math.max(bl+4,bl+(br-bl)*Math.min(1f,pos/(float)dur)),BAR_Y+2,2,acc);
         boolean playing=on&&m.playState==1;
         String[] k={"◀◀",playing?"❚❚":"▶","▶▶"};
         for(int i=0;i<3;i++){boolean down=i==pressed&&now-pressedAt<250&&now>=pressedAt;
-            if(down)cell(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,0xff233b46,acc);   // the rest are in the still
-            bold(c,k[i],(KEY_L[i]+KEY_R[i])/2,(KEY_T+KEY_B)/2+8,22,i==1?WHITE:acc,Paint.Align.CENTER);}
+            if(down)face(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,Look.R_BTN,i==1?Look.mix(acc,Look.BG,.3f):Look.mix(Look.S3,acc,.3f));   // the rest are in the still
+            bold(c,k[i],(KEY_L[i]+KEY_R[i])/2,(KEY_T+KEY_B)/2+8,22,i==1?ink(acc):WHITE,Paint.Align.CENTER);}
 
         if(!on)nothing(c);
         else if(m.lyrics!=null)lyrics(c,m,playing);
-        else{bold(c,source(m),BL+16,TOP+24,12,acc,Paint.Align.LEFT);
-            if(m.playState>=0)bold(c,t(playing?"재생 중":"일시정지"),ST_X,TOP+24,12,playing?acc:MUTED,Paint.Align.RIGHT);
+        else{text(c,source(m),BL+16,TOP+24,12,acc,Paint.Align.LEFT,Typeface.DEFAULT);
+            if(m.playState>=0)text(c,t(playing?"재생 중":"일시정지"),ST_X,TOP+24,12,playing?acc:MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
             if(!panel)big(c,m);}
         strip(c);
         if(panel)panel(c,on?m:null);
     }
     /** The cells' fill alpha over the backdrop (owner 12-12: the blurred art shows through, the text stays readable). */
     static final int SEE=0x80;
+    /** A B face (Look): round, no frame, in argb as it is (not through col). */
+    private void face(Canvas c,float l,float t,float rr,float b,float rad,int argb){p.setStyle(Paint.Style.FILL);p.setColor(argb);cellRect.set(l,t,rr,b);c.drawRoundRect(cellRect,rad,rad,p);}
+    /** Text on a fill of colour a: black, or white on a dark one (Look.onAccent for the music colour). */
+    private static int ink(int a){return Theme.contrast(0xff000000,a)>=Theme.contrast(0xffffffff,a)?0xff000000:0xffffffff;}
+    private final android.graphics.Path clip=new android.graphics.Path();
     /** A track's still, made once when its art, colour or theme changes, into one of two kept bitmaps (the other holds the
      *  last track's while it fades out; ENGINE_UI_RULES 3-3, 3-4: made only on first sight, reused): the body (800 x BODY_H,
      *  opaque) with the art blurred over it, darkened (no art: the page's background), two soft blobs in the music colour, the
      *  art in its square (or the empty cover) and every cell, see-through. A frame copies it 1:1 (owner 12-12: it drew the
      *  backdrop, two moving blobs, the cover and seven see-through cells each frame, 13 ms against 9 before them on a 4.2
      *  emulator, and the blobs and the fill moved in jumps at the page's 5 frames a second). */
-    static final class Look{Bitmap art;int slot;int key;boolean albumOn;}
-    private Look cur,old;
+    static final class Still{Bitmap art;int slot;int key;boolean albumOn;}
+    private Still cur,old;
     private final Bitmap[] backS=new Bitmap[2];
     /** Looks made (MusicLookTest: one a picture, none a frame). */
     static int looks;
@@ -123,9 +132,9 @@ final class MusicCluster extends ClusterKit {
     private final RectF dst=new RectF();
     private void look(Bitmap a){
         if(a!=null&&a.isRecycled())a=null;
-        int bg=album.bgTo(),key=(((col(BLUE)*31+col(LINE))*31+col(PANEL))*31+bg+Theme.current().shape)*31+com.veloster.i18n.UiText.language().hashCode();   // what the still is drawn in (its labels: the language)
+        int bg=album.bgTo(),key=(((col(BLUE)*31+col(LINE))*31+col(PANEL))*31+bg+Look.key())*31+com.veloster.i18n.UiText.language().hashCode();   // what the still is drawn in (B day / night; its labels: the language)
         if(cur!=null&&cur.key==key&&cur.albumOn==AlbumColor.on&&(cur.art==a||same(cur.art,a))){cur.art=a;return;}   // the same picture sent again (a URI source re-reads its file): kept
-        Look l=new Look();looks++;l.art=a;l.key=key;l.albumOn=AlbumColor.on;l.slot=cur==null?0:1-cur.slot;
+        Still l=new Still();looks++;l.art=a;l.key=key;l.albumOn=AlbumColor.on;l.slot=cur==null?0:1-cur.slot;
         int shown=fillNow,shownAcc=acc,to=AlbumColor.target(a,col(BLUE));fillNow=bg;acc=to;   // the cells and labels in the colours the fade ends on (col() leaves fillNow and acc as they are)
         try{Bitmap b=backS[l.slot]=slot(backS[l.slot],800,BODY_H);Canvas bc=new Canvas(b);bc.translate(0,-52);still(bc,a,to);b.setHasAlpha(false);}   // opaque: a frame copies it without blending
         catch(OutOfMemoryError e){backS[l.slot]=null;}
@@ -142,16 +151,17 @@ final class MusicCluster extends ClusterKit {
         if(blobColor!=0){Bitmap bl=blob(blobColor);float r=BLOB_D/2f;   // two soft blobs, where they used to drift around
             soft.setAlpha(BLOB_A);dst.set(250-r,220-r,250+r,220+r);c.drawBitmap(bl,null,dst,soft);
             soft.setAlpha(BLOB_A*4/5);dst.set(590-r,330-r,590+r,330+r);c.drawBitmap(bl,null,dst,soft);soft.setAlpha(255);bl.recycle();}
-        if(art){int w=a.getWidth(),h=a.getHeight(),sq=Math.min(w,h);src.set((w-sq)/2,(h-sq)/2,(w+sq)/2,(h+sq)/2);dst.set(AL,TOP,AR,TOP+CV);c.drawBitmap(a,src,dst,soft);}
-        else{fill(c,AL,TOP,AR,TOP+CV,COVER);
+        if(art){int w=a.getWidth(),h=a.getHeight(),sq=Math.min(w,h);src.set((w-sq)/2,(h-sq)/2,(w+sq)/2,(h+sq)/2);dst.set(AL,TOP,AR,TOP+CV);
+            c.save();clip.reset();clip.addRoundRect(dst,Look.R_CARD,Look.R_CARD,android.graphics.Path.Direction.CW);c.clipPath(clip);   // B: round corners (into the still's bitmap only: a software canvas)
+            c.drawBitmap(a,src,dst,soft);c.restore();}
+        else{face(c,AL,TOP,AR,TOP+CV,Look.R_CARD,Look.S3);
             bold(c,"♪",AL+CV/2,TOP+CV*.61f,CV*.35f,BLUE,Paint.Align.CENTER);
             text(c,"ALBUM ART",AL+CV/2,TOP+CV*.84f,13,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);}
-        edge(c);
-        int see=fillNow&0xffffff|SEE<<24,panel=PANEL&0xffffff|SEE<<24;
-        cell(c,AL,CTL_T,AR,BOT,see,LINE);
-        for(int i=0;i<3;i++)cell(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,panel,LINE);
-        cell(c,BL,TOP,BR,INFO_B,see,LINE);gear(c);
-        cell(c,BL,STRIP_T,BR,BOT,see,LINE);stripStill(c);
+        int see=fillNow&0xffffff|SEE<<24;   // B: faces, no frames
+        face(c,AL,CTL_T,AR,BOT,Look.R_CARD,see);
+        for(int i=0;i<3;i++)face(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,Look.R_BTN,i==1?acc|0xff000000:Look.S3&0xffffff|0xc0<<24);   // pill keys, play / pause the accent one
+        face(c,BL,TOP,BR,INFO_B,Look.R_CARD,see);gear(c);
+        face(c,BL,STRIP_T,BR,BOT,Look.R_CARD,see);stripStill(c);
     }
     /** Whether a and b look the same: their size and a 5 x 5 grid of pixels (no copy: getPixel). */
     static boolean same(Bitmap a,Bitmap b){
@@ -201,7 +211,6 @@ final class MusicCluster extends ClusterKit {
     /** b at x, y (whole pixels: a straight copy, no filtering) at alpha. */
     private void blit(Canvas c,Bitmap b,float x,float y,float alpha){
         if(b==null||alpha<=0)return;flat.setAlpha(Math.round(Math.min(1,alpha)*255));c.drawBitmap(b,Math.round(x),Math.round(y),flat);}
-    private void edge(Canvas c){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(LINE));c.drawRect(AL+.5f,TOP+.5f,AR-.5f,TOP+CV-.5f,p);p.setStyle(Paint.Style.FILL);}
     /** Off this screen (PitRenderer.trim): the looks go (ENGINE_UI_RULES 3-3); never the art itself (a cover may be it). Back
      *  on screen the track shows at once, no fade. */
     @Override void trim(){super.trim();recycle(backS);cur=null;old=null;seen=false;lookAt=-1;trackT=null;panel=false;}
@@ -222,13 +231,13 @@ final class MusicCluster extends ClusterKit {
      *  the keys' and the panel's), the ones next to it muted, further ones dim; a gap is ♪. 가사 글씨 (lyricSize) scales both sizes. */
     private void lyrics(Canvas c,MediaState.Snapshot m,boolean playing){
         String st=m.playState>=0?t(playing?"재생 중":"일시정지"):"",src=source(m);
-        float sw=st.isEmpty()?0:width(st,12,Typeface.DEFAULT_BOLD)+12,rw=width(src,11,Typeface.DEFAULT_BOLD)+12;
+        float sw=st.isEmpty()?0:width(st,12,Typeface.DEFAULT)+12,rw=width(src,11,Typeface.DEFAULT)+12;
         float dx=slide();if(dx>0){c.save();c.clipRect(BL+1,TOP+1,BR-1,TOP+62);c.translate(dx,0);}   // a new track's title slides in
-        fitted(c,m.title,BL+16,TOP+28,20,16,BR-BL-32-sw-GEAR_W,WHITE,true);
+        fitted(c,m.title,BL+16,TOP+28,20,16,BR-BL-32-sw-GEAR_W,WHITE,false);   // B: names regular
         fitted(c,sub(m),BL+16,TOP+50,14,12,BR-BL-32-rw,MUTED,false);
         if(dx>0)c.restore();
-        if(!st.isEmpty())bold(c,st,ST_X,TOP+27,12,playing?acc:MUTED,Paint.Align.RIGHT);
-        bold(c,src,BR-16,TOP+50,11,acc,Paint.Align.RIGHT);
+        if(!st.isEmpty())text(c,st,ST_X,TOP+27,12,playing?acc:MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
+        text(c,src,BR-16,TOP+50,11,acc,Paint.Align.RIGHT,Typeface.DEFAULT);
         fill(c,BL+16,TOP+62,BR-16,TOP+63,LINE);
         if(panel)return;   // the settings cover the lines
         Lrc l=m.lyrics;long pos=m.lyricMs();   // 가사 싱크 (LyricSync)
@@ -247,7 +256,7 @@ final class MusicCluster extends ClusterKit {
         boolean al=m.album.length()>0,mt=m.meta.length()>0;   // no album, no year: no line (no gap)
         float h=tl.length*40+34+(al?32:0)+(mt?26:0),y=(TOP+36+INFO_B)/2-h/2+28;   // the block centred in the room under the source line
         float dx=slide();if(dx>0){c.save();c.clipRect(BL+1,TOP+36,BR-1,INFO_B-24);c.translate(dx,0);}   // a new track's slides in
-        for(String s:tl){fitted(c,s,BL+16,y,30,30,w,WHITE,true);y+=40;}
+        for(String s:tl){fitted(c,s,BL+16,y,30,30,w,WHITE,false);y+=40;}
         fitted(c,m.artist.length()==0?"—":m.artist,BL+16,y+6,20,15,w,MUTED,false);y+=6;
         if(al){y+=32;fitted(c,m.album,BL+16,y,16,13,w,DIM,false);}
         if(mt){y+=26;fitted(c,m.meta,BL+16,y,14,12,w,DIM,false);}   // 2019 · K-Pop (the phone's iTunes search)
@@ -256,8 +265,8 @@ final class MusicCluster extends ClusterKit {
         else if(m.lyrics==null&&MediaState.offline!=null)text(c,MediaState.offline,BL+16,INFO_B-14,12,DIM,Paint.Align.LEFT,Typeface.DEFAULT);   // the phone without internet (P1): why there are none yet
     }
     private void nothing(Canvas c){
-        bold(c,"MEDIA",BL+16,TOP+24,12,BLUE,Paint.Align.LEFT);
-        text(c,t("재생 중인 곡 없음"),(BL+BR)/2,232,22,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        text(c,"MEDIA",BL+16,TOP+24,12,BLUE,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,t("재생 중인 곡 없음"),(BL+BR)/2,232,22,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);
     }
     /** artist · album · year, made once per track (the snapshot's strings stay the same objects while it plays). */
     private String sub(MediaState.Snapshot m){
@@ -277,21 +286,22 @@ final class MusicCluster extends ClusterKit {
     static final int[] SUB={Telemetry.BOOST,1,2,Telemetry.INTAKE};
     static final String[] SUB_KO={"부스트","유온","냉각수","흡기"};
     private void stripStill(Canvas c){
-        bold(c,"km/h",SP_X,LAB_Y,11,acc,Paint.Align.LEFT);bold(c,"GEAR",GR_X,LAB_Y,11,acc,Paint.Align.LEFT);
+        text(c,"km/h",SP_X,LAB_Y,11,acc,Paint.Align.LEFT,Typeface.DEFAULT);text(c,"GEAR",GR_X,LAB_Y,11,acc,Paint.Align.LEFT,Typeface.DEFAULT);   // B: names regular
         fill(c,DIV_X,STRIP_T+12,DIV_X+1,BOT-12,acc&0xffffff|0x60<<24);
-        bold(c,"rpm",RL,LAB_Y,11,acc,Paint.Align.LEFT);
-        fill(c,RL,BAR_T,RR,BAR_B,acc&0xffffff|0x48<<24);
-        for(int i=0;i<SUB.length;i++)fitText(c,t(SUB_KO[i])+" "+Telemetry.UNITS[SUB[i]],RL+i*SUB_W,SUB_Y,11,SUB_W-6,acc,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        text(c,"rpm",RL,LAB_Y,11,acc,Paint.Align.LEFT,Typeface.DEFAULT);
+        face(c,RL,BAR_T,RR,BAR_B,(BAR_B-BAR_T)/2,acc&0xffffff|0x48<<24);
+        for(int i=0;i<SUB.length;i++)fitText(c,t(SUB_KO[i])+" "+Telemetry.UNITS[SUB[i]],RL+i*SUB_W,SUB_Y,11,SUB_W-6,acc,Paint.Align.LEFT,Typeface.DEFAULT);
     }
     private void strip(Canvas c){
-        bold(c,val(0,7,v(7)),SP_X,VAL_Y+1,52,WHITE,Paint.Align.LEFT);
+        Typeface thin=TachoCluster.light();   // B: thin numbers
+        text(c,val(0,7,v(7)),SP_X,VAL_Y+1,52,WHITE,Paint.Align.LEFT,thin);
         String g=gear();if(g==null||g.isEmpty())g="—";
-        bold(c,g,GR_X,VAL_Y+1,g.length()>1?36:52,WHITE,Paint.Align.LEFT);
-        float rpm=v(0),max=prof.maxRpm>0?prof.maxRpm:7000;
-        bold(c,val(1,0,rpm),RR,LAB_Y+2,20,WHITE,Paint.Align.RIGHT);
-        if(!Float.isNaN(rpm))fill(c,RL,BAR_T,RL+(RR-RL)*clamp(rpm/max,0,1),BAR_B,rpm>=max*.85f?danger():acc);
+        text(c,g,GR_X,VAL_Y+1,g.length()>1?36:52,WHITE,Paint.Align.LEFT,thin);
+        float rpm=v(0),max=prof.maxRpm>0?prof.maxRpm:7000,rad=(BAR_B-BAR_T)/2;
+        text(c,val(1,0,rpm),RR,LAB_Y+2,20,WHITE,Paint.Align.RIGHT,thin);
+        if(!Float.isNaN(rpm))face(c,RL,BAR_T,Math.max(RL+2*rad,RL+(RR-RL)*clamp(rpm/max,0,1)),BAR_B,rad,rpm>=max*.85f?danger():acc);
         ColdRpm.hbar(c,RL,BAR_T,RR,BAR_B,max,4);
-        for(int i=0;i<SUB.length;i++)bold(c,val(2+i,SUB[i],v(SUB[i])),RL+i*SUB_W,VAL_Y,20,WHITE,Paint.Align.LEFT);
+        for(int i=0;i<SUB.length;i++)text(c,val(2+i,SUB[i],v(SUB[i])),RL+i*SUB_W,VAL_Y,20,WHITE,Paint.Align.LEFT,thin);
     }
     /** Tiles.text(sig, x), made again only when its digits change (String.format on Dalvik allocates; ENGINE_UI_RULES 3-4). */
     private String val(int k,int sig,float x){
@@ -314,8 +324,8 @@ final class MusicCluster extends ClusterKit {
     static volatile boolean edited;
     static boolean consumeEdited(){boolean e=edited;edited=false;return e;}
     private void gear(Canvas c){
-        ring(c,GX,GY,5.5f,3,acc);
-        for(int k=0;k<8;k++){double a=k*Math.PI/4;float cx=(float)Math.cos(a),cy=(float)Math.sin(a);line(c,GX+cx*7,GY+cy*7,GX+cx*10.5f,GY+cy*10.5f,3,acc);}
+        ring(c,GX,GY,5.5f,2,acc);   // B: a thin ring gear (the header's)
+        for(int k=0;k<8;k++){double a=k*Math.PI/4+Math.PI/8;float cx=(float)Math.cos(a),cy=(float)Math.sin(a);line(c,GX+cx*7,GY+cy*7,GX+cx*10.5f,GY+cy*10.5f,2.4f,acc);}
     }
     private static boolean in(float x,float y,float l,float t,float r,float b){return x>=l-4&&x<=r+4&&y>=t-4&&y<=b+4;}
     private boolean syncs(MediaState.Snapshot m){return m!=null&&m.title.length()>0&&m.lyrics!=null&&!m.lyrics.plain;}
@@ -336,35 +346,34 @@ final class MusicCluster extends ClusterKit {
     /** The lyrics half a second earlier (+1) or later (-1) on this track. */
     void step(int d){MediaState.Snapshot m=music;if(!syncs(m))return;String k=LyricSync.key(m);LyricSync.set(k,LyricSync.get(k)+d*LyricSync.STEP);edited=true;}
     private void panel(Canvas c,MediaState.Snapshot m){
-        cell(c,PX0,PY0,PX1,PY1,fillNow|0xff000000,acc);
-        bold(c,t("음악 화면 설정"),PX0+16,PY0+25,14,WHITE,Paint.Align.LEFT);
-        cell(c,CL_L,CL_T,PX1-10,CL_B,PANEL,LINE);bold(c,t("닫기"),(CL_L+PX1-10)/2,CL_B-9,12,WHITE,Paint.Align.CENTER);
+        face(c,PX0,PY0,PX1,PY1,Look.R_WIN,Look.mix(Look.S1,acc,.08f));   // B: a round window, no frame; pill keys and choices
+        text(c,t("음악 화면 설정"),PX0+16,PY0+25,14,WHITE,Paint.Align.LEFT,Typeface.DEFAULT);
+        face(c,CL_L,CL_T,PX1-10,CL_B,(CL_B-CL_T)/2,Look.S3);text(c,t("닫기"),(CL_L+PX1-10)/2,CL_B-9,12,WHITE,Paint.Align.CENTER,Typeface.DEFAULT);
         fill(c,PX0+16,PY0+42,PX1-16,PY0+43,LINE);
         boolean on=syncs(m);int ink=on?WHITE:DIM;
-        bold(c,t("가사 싱크"),PX0+16,PY0+76,13,acc,Paint.Align.LEFT);
+        text(c,t("가사 싱크"),PX0+16,PY0+76,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         if(!on)text(c,t("시간 가사 없음"),PX0+16,PY0+93,11,DIM,Paint.Align.LEFT,Typeface.DEFAULT);
-        cell(c,SL_L,SB_T,SL_R,SB_B,PANEL,LINE);bold(c,t("느리게"),(SL_L+SL_R)/2,SB_B-15,13,ink,Paint.Align.CENTER);
-        cell(c,FA_L,SB_T,FA_R,SB_B,PANEL,LINE);bold(c,t("빠르게"),(FA_L+FA_R)/2,SB_B-15,13,ink,Paint.Align.CENTER);
-        cell(c,RS_L,SB_T,RS_R,SB_B,PANEL,LINE);bold(c,t("초기화"),(RS_L+RS_R)/2,SB_B-15,12,on?MUTED:DIM,Paint.Align.CENTER);
-        bold(c,on?LyricSync.text(LyricSync.get(LyricSync.key(m))):"—",(SL_R+FA_L)/2,SB_B-12,20,ink,Paint.Align.CENTER);
-        bold(c,t("가사 글씨"),PX0+16,PY0+136,13,acc,Paint.Align.LEFT);
+        face(c,SL_L,SB_T,SL_R,SB_B,Look.R_BTN,Look.S3);text(c,t("느리게"),(SL_L+SL_R)/2,SB_B-15,13,ink,Paint.Align.CENTER,Typeface.DEFAULT);
+        face(c,FA_L,SB_T,FA_R,SB_B,Look.R_BTN,Look.S3);text(c,t("빠르게"),(FA_L+FA_R)/2,SB_B-15,13,ink,Paint.Align.CENTER,Typeface.DEFAULT);
+        face(c,RS_L,SB_T,RS_R,SB_B,Look.R_BTN,Look.S2);text(c,t("초기화"),(RS_L+RS_R)/2,SB_B-15,12,on?MUTED:DIM,Paint.Align.CENTER,Typeface.DEFAULT);
+        text(c,on?LyricSync.text(LyricSync.get(LyricSync.key(m))):"—",(SL_R+FA_L)/2,SB_B-12,20,ink,Paint.Align.CENTER,TachoCluster.light());
+        text(c,t("가사 글씨"),PX0+16,PY0+136,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         int sel=LyricLayout.clean(lyricSize);
-        for(int i=0;i<SCALE.length;i++){float l=SL_L+i*SZ_W,r=l+SZ_W-6;boolean s=i==sel;
-            cell(c,l,SZ_T,r,SZ_B,s?0xff233b46:PANEL,s?acc:LINE);fitText(c,t(FloatSettings.SIZES[i]),(l+r)/2,SZ_B-15,13,r-l-8,s?acc:WHITE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
-        bold(c,t("음악 화면 색"),PX0+16,PY0+192,13,acc,Paint.Align.LEFT);
-        for(int i=0;i<2;i++){float l=SL_L+i*CO_W,r=l+CO_W-6;boolean s=(i==0)==AlbumColor.on;
-            cell(c,l,CO_T,r,CO_B,s?0xff233b46:PANEL,s?acc:LINE);fitText(c,t(SettingsLayout.LYR_COLORS[i]),(l+r)/2,CO_B-15,13,r-l-8,s?acc:WHITE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
+        String[] sizes=new String[SCALE.length];for(int i=0;i<sizes.length;i++)sizes[i]=FloatSettings.SIZES[i];
+        pills(c,sizes,sel,SZ_T,SZ_B,SZ_W);
+        text(c,t("음악 화면 색"),PX0+16,PY0+192,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        pills(c,SettingsLayout.LYR_COLORS,AlbumColor.on?0:1,CO_T,CO_B,CO_W);
         text(c,t("길게 누르면 계속 · 곡마다 저장"),PX0+16,PY1-14,11,DIM,Paint.Align.LEFT,Typeface.DEFAULT);
     }
-
-    // ---- the race page's look: the theme's cell shape (cut corners by default) and text fitted to a width
-    private final RectF cellRect=new RectF();
-    private void cell(Canvas c,float l,float t,float rr,float b,int fill,int edge){
-        if(ThemeShapes.cell(c,p,path,cellRect,l,t,rr,b,col(fill),col(edge)))return;
-        path.reset();path.moveTo(l,t);path.lineTo(rr-12,t);path.lineTo(rr,t+12);path.lineTo(rr,b);path.lineTo(l+12,b);path.lineTo(l,b-12);path.close();
-        long k=key(key(key(key(31,l),t),rr),b);
-        poly(c,fill,k);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(edge));c.drawPath(memo(k),p);p.setStyle(Paint.Style.FILL);
+    /** Choices side by side from SL_L, w apart (PitRenderer.drawSeg in B): one grey track, the chosen one a filled pill. */
+    private void pills(Canvas c,String[] names,int pick,float t,float b,float w){
+        int n=names.length;face(c,SL_L-3,t-3,SL_L+n*w-6+3,b+3,Look.R_BTN,Look.S2);
+        for(int i=0;i<n;i++){float l=SL_L+i*w,r=l+w-6;boolean s=i==pick;
+            if(s)face(c,l,t,r,b,Look.R_BTN-2,acc);
+            fitText(c,t(names[i]),(l+r)/2,b-15,13,r-l-8,s?ink(acc):MUTED,Paint.Align.CENTER,s?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);}
     }
+
+    private final RectF cellRect=new RectF();
     private void fitted(Canvas c,String s,float x,float y,float size,float min,float w,int color,boolean bold){fitted(c,s,x,y,size,min,w,color,bold,Paint.Align.LEFT);}
     /** One line in w: shrunk down to min, then ended in …. */
     private void fitted(Canvas c,String s,float x,float y,float size,float min,float w,int color,boolean bold,Paint.Align a){
@@ -379,7 +388,7 @@ final class MusicCluster extends ClusterKit {
     }
     /** A title in at most two lines at size: broken at the last space that fits (else by characters), the rest ellipsised by fitted. */
     String[] wrap(String s,float size,float w){
-        Typeface f=Typeface.DEFAULT_BOLD;if(width(s,size,f)<=w)return new String[]{s};
+        Typeface f=Typeface.DEFAULT;if(width(s,size,f)<=w)return new String[]{s};   // B: the title regular
         int lo=1,hi=s.length();while(lo<hi){int m=(lo+hi+1)/2;if(width(s.substring(0,m),size,f)<=w)lo=m;else hi=m-1;}
         int cut=s.lastIndexOf(' ',lo);if(cut<lo/2)cut=lo;
         return new String[]{s.substring(0,cut).trim(),s.substring(cut).trim()};

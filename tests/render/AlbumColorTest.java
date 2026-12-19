@@ -41,7 +41,8 @@ public final class AlbumColorTest {
     public static void main(String[] a){
         com.veloster.i18n.UiText.configure("ko","ko");   // finds "재생 중" below: the screen in Korean whatever the PC's language (CI: English)
         Theme.select("n");Theme.mode(-1);AlbumColor.on=true;
-        int theme=Theme.current().map(MusicCluster.BLUE),fill=Theme.current().map(MusicCluster.MUSIC_FILL),white=Theme.current().map(MusicCluster.WHITE)&0xffffff;
+        DayNight.HOLD.night=false;Look.sync(false);   // B 낮 (the screen draws in Look's tokens, owner 12-19)
+        int theme=Look.map(MusicCluster.BLUE),fill=MusicCluster.fill(),white=Look.map(MusicCluster.WHITE)&0xffffff;
         // the colour picked
         int bright=AlbumColor.of(BRIGHT),vivid=AlbumColor.of(VIVID);
         check(AlbumColor.of(DARK)==0&&AlbumColor.of(GREY)==0,"dark / grey: none (the theme's)");

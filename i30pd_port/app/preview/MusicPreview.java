@@ -29,6 +29,7 @@ public final class MusicPreview {
         for(String line:Files.readAllLines(new File(a[0]).toPath(),StandardCharsets.UTF_8))if(line.startsWith("RAW "))raw.add(line.substring(4).replace(" ","").trim());
         File out=new File(a[1]);out.mkdirs();String tag=a[3];
         Theme.select(System.getProperty("preview.theme","n"));
+        DayNight.oemDim=1;DayNight.HOLD.night=Boolean.getBoolean("preview.night");   // B (Look.sync): the day look unless asked (-Dpreview.night=true)
         Telemetry model=new Telemetry();int last=raw.size()*2/3;long now=1_000_000;
         for(int n=0;n<=last;n++){now=1_000_000+n*80L;TabsPreview.feed(model,raw.get(n),now);}
         android.graphics.Bitmap cover=android.graphics.Bitmap.of(ImageIO.read(new File(a[2])));
