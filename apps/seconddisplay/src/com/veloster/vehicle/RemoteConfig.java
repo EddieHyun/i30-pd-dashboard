@@ -35,7 +35,6 @@ public final class RemoteConfig {
         shiftTarget=i(u,"shift_target",0);FloatPanel.shiftTarget=shiftTarget;VehicleProfile.setRedline(i(u,"redline",0));
         // 넘긴 하위 페이지 (owner 12-13): the car's, whatever is followed (a look, not a unit; the phone's taps write car too: Board.lookSet)
         for(int sc:PitRenderer.LOOK_SCREENS)PitRenderer.look(sc,i(car,PitRenderer.lookKey(sc),0));
-        Look.b=!Boolean.FALSE.equals(car.get(Look.KEY));   // 디자인 시안 (T9): the car's 지금 · B, B until it says
         MusicCluster.lyricSize=LyricLayout.clean(i(u,"lyric_size",1));   // 음악 화면 가사 글씨 (owner 12-10)
         {Object ls=u.get(LyricSync.KEY);if(ls instanceof String)LyricSync.load((String)ls);}   // 가사 싱크 per track (owner 12-12): the car's, once it has sent it
         AlbumColor.on=i(u,"lyric_color",0)!=1;   // 음악 화면 색: 0 앨범 아트, 1 테마 (owner 12-10)

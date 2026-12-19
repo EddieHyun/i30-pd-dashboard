@@ -34,7 +34,7 @@ final class Board extends View {
     // the dashboard's palette (PitRenderer, RaceRenderer), through the theme: every piece the phone draws itself uses these
     private static final int BG=PitRenderer.BG,PANEL=PitRenderer.PANEL,LINE=PitRenderer.LINE,TRACK=com.veloster.vehicle.RaceRenderer.TRACK,
         BLUE=PitRenderer.BLUE,WHITE=PitRenderer.WHITE,MUTED=PitRenderer.MUTED,AMBER=PitRenderer.AMBER;
-    private static int T(int c){return com.veloster.vehicle.Look.b?com.veloster.vehicle.Look.map(c):com.veloster.vehicle.Theme.current().map(c);}   // B (Look): the phone's own frames, cards and text as the car's settings
+    private static int T(int c){return com.veloster.vehicle.Look.map(c);}   // B (Look): the phone's own frames, cards and text as the car's settings
     private static int D(){return com.veloster.vehicle.Theme.current().danger;}
     /** The dashboard's cell in px rect b: SpareCell.panel at dp scale (its 12 cut = 12 dp). */
     private void cell(Canvas c,RectF b,int edge,int width){
@@ -242,7 +242,7 @@ final class Board extends View {
         final int w=getWidth(),h=getHeight();long now=SystemClock.uptimeMillis();
         CarEngine.CarState st=state(now);
         a.cfg.mode(st!=null?st.samples[Telemetry.DRIVE_MODE]:null);
-        fade.look(w,h,false,now,new com.veloster.vehicle.Crossfade.Old(){public void draw(Canvas o){paint(o,w,h);}});
+        fade.look(w,h,now,new com.veloster.vehicle.Crossfade.Old(){public void draw(Canvas o){paint(o,w,h);}});
         if(listOpen&&entering())renderer(a.current().screen).cancelEntry();   // ☷ over the page: no entrance under it (the car's picker too)
         boolean oneOff=entering()||introAt==0;   // the entrance's and the first frames are not the page's cost (12-18, as the car's drawCost)
         long t0=frameLog?System.nanoTime():0;paint(c,w,h);if(frameLog&&!oneOff){long d=System.nanoTime()-t0;drawNs+=d;measured++;drawMax=Math.max(drawMax,d);}
@@ -497,15 +497,12 @@ final class Board extends View {
         lkBand=on?com.veloster.vehicle.PitRenderer.overlayBand():null;com.veloster.vehicle.PitRenderer.lookOverlay(false);}
     private void lookOverlay(Canvas c,int w,int h){
         p.setStyle(Paint.Style.FILL);
-        boolean bl=com.veloster.vehicle.Look.b;
-        if(lkDots>1)for(int i=0;i<lkDots;i++){p.setColor(bl?(i==lkDot?com.veloster.vehicle.Look.TEXT2:com.veloster.vehicle.Look.S3):i==lkDot?0xff8a949a:0xff2f363a);c.drawCircle(w/2f+(i-(lkDots-1)/2f)*11*dp,h-7*dp,(i==lkDot?3f:2.4f)*dp,p);}
+        if(lkDots>1)for(int i=0;i<lkDots;i++){p.setColor(i==lkDot?com.veloster.vehicle.Look.TEXT2:com.veloster.vehicle.Look.S3);c.drawCircle(w/2f+(i-(lkDots-1)/2f)*11*dp,h-7*dp,(i==lkDot?3f:2.4f)*dp,p);}
         if(lkBand==null)return;
-        p.setTypeface(bl?Typeface.DEFAULT:Typeface.DEFAULT_BOLD);p.setTextSize(15*dp);p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(Typeface.DEFAULT);p.setTextSize(15*dp);p.setTextAlign(Paint.Align.CENTER);
         float bw=p.measureText(lkBand)+32*dp,top=10*dp,bh=34*dp;r.set(w/2f-bw/2,top,w/2f+bw/2,top+bh);
-        if(bl){p.setColor(0xee000000|com.veloster.vehicle.Look.S2&0xffffff);c.drawRoundRect(r,bh/2,bh/2,p);}   // B: a pill face, no edge
-        else{p.setColor(0xee101315);c.drawRoundRect(r,8*dp,8*dp,p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f*dp);p.setColor(0xff4b5a62);c.drawRoundRect(r,8*dp,8*dp,p);p.setStyle(Paint.Style.FILL);}
-        p.setColor(bl?com.veloster.vehicle.Look.TEXT:0xffe1edf2);c.drawText(lkBand,w/2f,top+bh/2-(p.ascent()+p.descent())/2,p);
+        p.setColor(0xee000000|com.veloster.vehicle.Look.S2&0xffffff);c.drawRoundRect(r,bh/2,bh/2,p);   // B: a pill face, no edge
+        p.setColor(com.veloster.vehicle.Look.TEXT);c.drawText(lkBand,w/2f,top+bh/2-(p.ascent()+p.descent())/2,p);
         p.setTypeface(Typeface.DEFAULT);
     }
     /** Round dials (Pages.rounds): a piece holding a dial's centre is clipped to that dial, another clips the dials out. */
@@ -931,7 +928,7 @@ final class Board extends View {
     }
     private final RectF ov=new RectF();
     /** A tile's number: B's thin digits (Roboto Light, as the car's cards), else bold. */
-    private static Typeface val(){return com.veloster.vehicle.Look.b?com.veloster.vehicle.SpareCell.light():Typeface.DEFAULT_BOLD;}
+    private static Typeface val(){return com.veloster.vehicle.SpareCell.light();}
     /** txt centred on x, its middle at y, as large as w x h takes (bold, fixed digit widths). */
     private void fitText(Canvas c,String txt,float x,float y,float w,float h){
         float size=Math.min(h*1.3f,180*dp);p.setTextSize(Math.max(8,size));float tw=NumText.width(txt,p);if(tw>w&&w>0)p.setTextSize(Math.max(8,size*w/tw));

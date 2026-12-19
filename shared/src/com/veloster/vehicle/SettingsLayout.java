@@ -115,13 +115,10 @@ public final class SettingsLayout {
      *  날씨 (Wx: 상단 바 날씨), 결빙 경고, then (owner 12-14) the header's 로고 (from 언어 · 단위), 시계 (12 / 24; the clock's hold
      *  still flips it) and 길안내 (tbt_band, from 내비). MODE_ORDER places them in three groups under MODE_HEADS. */
     public static final int MODE_COLOR=0,MODE_SCREEN=1,MODE_FIRST=2,MODE_LYR_COLOR=MODE_FIRST+3,MODE_WEATHER=MODE_LYR_COLOR+1,MODE_ICE=MODE_WEATHER+1,
-        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1,MODE_TUNNEL=MODE_TBT+1,MODE_FX=MODE_TUNNEL+1,   // MODE_FX: 화면 전환 효과 (owner 12-18)
-        MODE_DESIGN=MODE_FX+1;   // 디자인 시안 (T9, test 전용 Look.PICK): 지금 · B 좌우로
+        MODE_LOGO=MODE_ICE+1,MODE_CLOCK=MODE_LOGO+1,MODE_TBT=MODE_CLOCK+1,MODE_TUNNEL=MODE_TBT+1,MODE_FX=MODE_TUNNEL+1;   // MODE_FX: 화면 전환 효과 (owner 12-18)
     /** The pane top to bottom: 주행 모드 (모드 색 · 모드 화면 · ECO · NORMAL · SPORT, the 테마 bar's order) | 상단 바 (로고 · 시계 · 날씨 · 길안내) | 기타. */
-    private static final int[] MODE_ORDER1=NAVI_ON?new int[]{MODE_COLOR,MODE_SCREEN,MODE_FIRST,MODE_FIRST+1,MODE_FIRST+2,MODE_LOGO,MODE_CLOCK,MODE_WEATHER,MODE_TBT,MODE_LYR_COLOR,MODE_ICE,MODE_FX}
+    private static final int[] MODE_ORDER0=NAVI_ON?new int[]{MODE_COLOR,MODE_SCREEN,MODE_FIRST,MODE_FIRST+1,MODE_FIRST+2,MODE_LOGO,MODE_CLOCK,MODE_WEATHER,MODE_TBT,MODE_LYR_COLOR,MODE_ICE,MODE_FX}
         :new int[]{MODE_COLOR,MODE_SCREEN,MODE_FIRST,MODE_FIRST+1,MODE_FIRST+2,MODE_LOGO,MODE_CLOCK,MODE_WEATHER,MODE_LYR_COLOR,MODE_ICE,MODE_FX};
-    private static final int[] MODE_ORDER0=Look.PICK?java.util.Arrays.copyOf(MODE_ORDER1,MODE_ORDER1.length+1):MODE_ORDER1;   // 디자인 시안 last in 기타
-    static{if(Look.PICK)MODE_ORDER0[MODE_ORDER1.length]=MODE_DESIGN;}
     public static final int[] MODE_ORDER=TunnelAlert.ENABLED?java.util.Arrays.copyOf(MODE_ORDER0,MODE_ORDER0.length+1):MODE_ORDER0;   // 터널 내기 알림: 보류 (owner 12-16)
     static{if(TunnelAlert.ENABLED)MODE_ORDER[MODE_ORDER0.length]=MODE_TUNNEL;}
     public static final String[] MODE_HEADS={"주행 모드","상단 바","기타"};
@@ -130,7 +127,7 @@ public final class SettingsLayout {
     public static int modeHead(int p){return p==0?0:p==5?1:p==(NAVI_ON?9:8)?2:-1;}
     private static int headsTo(int p){int n=0;for(int k=0;k<=p;k++)if(modeHead(k)>=0)n++;return n;}
     /** 로고: 끔 · i30 PD · N (header_logo, header_logo_n); 시계: 24 / 12 (clock_12h). */
-    public static final String[] LOGOS={"끔","i30 PD","N"},CLOCKS={"24시간","12시간"},DESIGNS={"지금","B"};
+    public static final String[] LOGOS={"끔","i30 PD","N"},CLOCKS={"24시간","12시간"};
     /** A mode row (MODE_FIRST ...): its ClusterPicker.MODES slot, or -1. */
     public static int modeSlot(int row){int k=row-MODE_FIRST;return k>=0&&k<3?k:-1;}
     public static final float TITLE_H=30;

@@ -126,13 +126,10 @@ public final class FloatPanel {
     /** Each cell's graph: a bar under the value, the last 30 s as a line, a row of lit segments (LED), or the number alone. */
     public static final int BAR=0,LINE=1,LED=2,NUM=3;
     public static final String[] GRAPH_NAMES={"막대","선 그래프","칸 막대","숫자만"};
-    /** The window's corners: the theme's (N: two cut corners, hex themes: four, BMW / Rose: round), or a fixed one. */
-    public static final int CORNER_THEME=0,CORNER_SQUARE=1,CORNER_ROUND=2,CORNER_CUT=3;
-    public static final String[] CORNER_NAMES={"테마","직각","둥글게","사선 컷"};
     /** Colours: the theme's (accent, text, lines), the N blue whatever the theme, or white. Warnings stay amber / red. */
     public static final int COLOR_THEME=0,COLOR_BLUE=1,COLOR_WHITE=2;
     public static final String[] COLOR_NAMES={"테마","파랑","흰색"};
-    public static volatile int corner=CORNER_THEME,color=COLOR_THEME;
+    public static volatile int color=COLOR_THEME;
     /** 투명도: how solid the window's body is over the screen behind (text, bars and lines stay solid). */
     public static final String[] ALPHA_NAMES={"진하게","보통","연하게"};
     static final int[] ALPHAS={0xf4,0xd8,0x80};
@@ -260,7 +257,7 @@ public final class FloatPanel {
         long k=Tiles.textKey(fmt(sig),v);return (int)(k^(k>>>32));}
     public static boolean tick(int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){gearProf=prof;
         {CarEngine.CarState cs=CarEngine.state;if(cs!=null)ColdRpm.shown=cs.cold;}   // 냉간 한계 for the rpm lanes (FloatLayouts.lane)
-        int h=17;h=h*31+ColdRpm.shown;h=h*31+skinNow();h=h*31+(carDay()?1:0);h=h*31+alpha;h=h*31+color;h=h*31+corner;h=h*31+Theme.current().id.hashCode();h=h*31+Theme.modeAccent();
+        int h=17;h=h*31+ColdRpm.shown;h=h*31+skinNow();h=h*31+(carDay()?1:0);h=h*31+alpha;h=h*31+color;h=h*31+Theme.current().id.hashCode();h=h*31+Theme.modeAccent();
         int s0=shape==OFF?lastShape:shape;cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;tun=shape>OFF?TunnelAlert.shared().shown(now):TunnelAlert.NONE;int cc=camCell(s0,n);
         for(int i=0;i<n;i++){int sig=signal(i,prof);float v=value(q,sig),f=frac(sig,v);record(i,sig,v,now);
             if(i==cc){h=h*31+(cam.on?CAM+SpeedCam.key(cam):tun!=TunnelAlert.NONE?TUN+tun:ICE+Wx.version);continue;}   // 단속 표시 칸: the camera (or 노면 결빙) instead of the reading (still recorded)
@@ -384,7 +381,7 @@ public final class FloatPanel {
         int col;float a;
         boolean fl=f>=1;if(fl){if(!flashOn(now))return;col=SHIFT_FLASH;a=1;}
         else{float t=Math.max(0,Math.min(1,f));col=mix(SHIFT_YEL,SHIFT_RED,t);a=.3f+.7f*t;}
-        float sw=(fl?4:3)*k,rad=shape==PILL?h/2:shape==VCAP?w/2:cornerShape()==1?10*k:4*k;
+        float sw=(fl?4:3)*k,rad=shape==PILL?h/2:shape==VCAP?w/2:Math.min(Look.R_CARD*k,Math.min(w,h)/2);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(sw);p.setColor(withAlpha(col,a));r.set(sw/2,sw/2,w-sw/2,h-sw/2);c.drawRoundRect(r,rad,rad,p);
         final int GLOW=6;float rw=2*k;p.setStrokeWidth(rw);
@@ -411,37 +408,19 @@ public final class FloatPanel {
     private static final int WARM=0xffffaa3c,HOT=0xffff4b3c;
     /** This frame's colours: N palette values, which Theme.map turns into the theme's. */
     static int BG,EDGE,DIV,TXT,MUT,TRACK,ACC;
-    /** A colour of the N palette in this frame's colour choice (the theme's, or as is). */
-    static int themed(int c){return color==COLOR_THEME?Theme.current().map(c):c;}
-    /** B (Look, owner 12-19): the cells' faces, the value's thin type and the name's regular one; 지금: none, bold, bold. */
-    static int CELLF;static Typeface VF=Typeface.DEFAULT_BOLD,LF=Typeface.DEFAULT_BOLD;
+    /** B (Look, owner 12-19): the cells' faces, the value's thin type and the name's regular one. */
+    static int CELLF;static Typeface VF=Typeface.DEFAULT_BOLD,LF=Typeface.DEFAULT;
     private static void colours(){
-        if(Look.b){Look.sync(!carDay());int al=ALPHAS[Math.max(0,Math.min(ALPHAS.length-1,alpha))]<<24;   // B: warm grey faces, no frame but a hairline, the theme's accent only
-            BG=Look.S1&0xffffff|al;CELLF=Look.S2&0xffffff|al;EDGE=Look.LINE;DIV=Look.LINE;TXT=Look.TEXT;MUT=Look.TEXT2;TRACK=Look.S3;
-            ACC=color==COLOR_WHITE?Look.TEXT:color==COLOR_THEME?Look.accent():0xffa4d9ef;VF=TachoCluster.light();LF=Typeface.DEFAULT;
-            if(!carDay())EDGE=mix(EDGE,0xffffffff,.15f);return;}   // a dark map at night: the window keeps its outline
-        VF=LF=Typeface.DEFAULT_BOLD;
-        Theme th=color==COLOR_THEME?Theme.current():null;
-        BG=m(th,0xd805070a)&0xffffff|ALPHAS[Math.max(0,Math.min(ALPHAS.length-1,alpha))]<<24;EDGE=m(th,0xff3a4650);DIV=m(th,0x993a4650);TXT=m(th,0xfff2f6f8);MUT=m(th,0xff8fa0a8);TRACK=m(th,0xff2a343b);
-        ACC=color==COLOR_WHITE?0xffe8eef2:m(th,0xff5bc8f5);
-        if(!carDay())EDGE=mix(EDGE,0xffffffff,.3f);   // a dark map at night: the edge a step lighter so the window keeps its outline
+        Look.sync(!carDay());int al=ALPHAS[Math.max(0,Math.min(ALPHAS.length-1,alpha))]<<24;   // warm grey faces, no frame but a hairline, the theme's accent only
+        BG=Look.S1&0xffffff|al;CELLF=Look.S2&0xffffff|al;EDGE=Look.LINE;DIV=Look.LINE;TXT=Look.TEXT;MUT=Look.TEXT2;TRACK=Look.S3;
+        ACC=color==COLOR_WHITE?Look.TEXT:color==COLOR_THEME?Look.accent():0xffa4d9ef;VF=TachoCluster.light();
+        if(!carDay())EDGE=mix(EDGE,0xffffffff,.15f);   // a dark map at night: the window keeps its outline
     }
-    private static int m(Theme th,int c){return th==null?c:th.map(c);}
-    /** The corner drawn: 0 square, 1 round, 2 four cut corners, 3 the N cut (top right and bottom left). */
-    public static int cornerShape(){
-        if(corner==CORNER_SQUARE)return 0;if(corner==CORNER_ROUND)return 1;if(corner==CORNER_CUT)return 2;
-        int s=Theme.current().shape;return s==Theme.SHAPE_ROUND?1:s==Theme.SHAPE_HEX?2:3;
-    }
-    private static final android.graphics.Path edge=new android.graphics.Path();
-    /** The window's body and its 1 px edge in the chosen corner shape. */
+    /** The window's body and its 1 px edge, round (Look.R_CARD). */
     static void outline(Canvas c,float w,float h,float k,int fill,int line){
-        int cs=Look.b?1:cornerShape();float a=Look.b?Math.min(Look.R_CARD*k,Math.min(w,h)/2):cs==1?10*k:cs==0?2*k:11*k;   // B: round (모서리 14), whatever the corner pick
-        p.setStyle(Paint.Style.FILL);p.setColor(fill);
-        if(cs<=1){r.set(0,0,w,h);c.drawRoundRect(r,a,a,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(line);r.set(.5f,.5f,w-.5f,h-.5f);c.drawRoundRect(r,a,a,p);}
-        else for(int pass=0;pass<2;pass++){float o=pass==0?0:.5f,l=o,t=o,rr=w-o,b=h-o;edge.reset();
-            if(cs==2){edge.moveTo(l+a,t);edge.lineTo(rr-a,t);edge.lineTo(rr,t+a);edge.lineTo(rr,b-a);edge.lineTo(rr-a,b);edge.lineTo(l+a,b);edge.lineTo(l,b-a);edge.lineTo(l,t+a);}
-            else{edge.moveTo(l,t);edge.lineTo(rr-a,t);edge.lineTo(rr,t+a);edge.lineTo(rr,b);edge.lineTo(l+a,b);edge.lineTo(l,b-a);}
-            edge.close();if(pass==1){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(line);}c.drawPath(edge,p);}
+        float a=Math.min(Look.R_CARD*k,Math.min(w,h)/2);
+        p.setStyle(Paint.Style.FILL);p.setColor(fill);r.set(0,0,w,h);c.drawRoundRect(r,a,a,p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(line);r.set(.5f,.5f,w-.5f,h-.5f);c.drawRoundRect(r,a,a,p);
         p.setStyle(Paint.Style.FILL);
     }
     private static final int[] SIG=new int[MAX_CELLS],G=new int[MAX_CELLS];
@@ -693,10 +672,8 @@ public final class FloatPanel {
                 fillCell(FloatSkin.CELL,i,sig,v,gs[j],j==0&&n>1);
                 FloatSkin.cell(c,sk,(j%cols)*cw,(j/cols)*ch,cw,ch,k);}
             return;}
-        if(st()&&Look.b){outline(c,w,h,k,BG,EDGE);p.setStyle(Paint.Style.FILL);p.setColor(CELLF);   // B: each cell a face of its own, no rules (the contents stay where they were)
+        if(st()){outline(c,w,h,k,BG,EDGE);p.setStyle(Paint.Style.FILL);p.setColor(CELLF);   // B: each cell a face of its own, no rules (the contents stay where they were)
             for(int j=0;j<n;j++){float x=(j%cols)*cw,y=(j/cols)*ch;r.set(x+4*k,y+4*k,x+cw-4*k,y+ch-4*k);c.drawRoundRect(r,10*k,10*k,p);}}
-        else if(st()){outline(c,w,h,k,BG,EDGE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);
-            p.setColor(DIV);for(int i=1;i<cols;i++)c.drawLine(i*cw,8*k,i*cw,h-8*k,p);for(int i=1;i<rows;i++)c.drawLine(8*k,i*ch,w-8*k,i*ch,p);}
         p.setStyle(Paint.Style.FILL);
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float x=(j%cols)*cw,y=(j/cols)*ch;float v=value(q,sig);
             int lv=level(sig,v),col=lv==2?HOT:lv==1?WARM:TXT,g=special(sig)?NUM:gs[j];if(rec)record(i,sig,v,now);

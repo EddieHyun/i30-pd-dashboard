@@ -39,14 +39,14 @@ final class PageCeremony {
         accent=Theme.current().accent|0xff000000;{int m=Theme.modeAccent();if(m!=0)accent=0xff000000|m;}
         fade=clamp((1-t)*5);
         // Low ambient light rises as the face seats. Do not blank out the live instruments.
-        if(t<.3f&&screen!=DRAG)box(c,0,52,800,480,Look.b?Look.BG:0xff03080c,.37f*(1-t/.3f));   // B: the warm black (Look), not the blue-black
+        if(t<.3f&&screen!=DRAG)box(c,0,52,800,480,Look.BG,.37f*(1-t/.3f));   // B: the warm black (Look), not the blue-black
         int look=PitRenderer.look(screen);
         switch(screen){
             // ---- ours (12-14): each screen's own frame, dial rims and glass, in its 800 x 480 coordinates (look 0 where it has
             // looks; the other looks, whose faces move, get the body's top and bottom edge)
             case ClusterPicker.OVERVIEW:   // each card's top edge, row by row
                 if(overview!=null)for(int k=0;k<overview.count();k++){int sg=overview.signalAt(k);if(!overview.placed(sg))continue;
-                    float l=overview.left(sg),top=overview.top(sg),in=Look.b?Look.R_CARD:4;rail(c,l+in,l+overview.width(sg)-in,top,delay(t,.035f*k),Look.b?Look.accent():accent);}   // B: along the straight of the rounded card, B's accent
+                    float l=overview.left(sg),top=overview.top(sg),in=Look.R_CARD;rail(c,l+in,l+overview.width(sg)-in,top,delay(t,.035f*k),Look.accent());}   // B: along the straight of the rounded card, B's accent
                 break;
             case ClusterPicker.GAUGES:
                 if(gauges!=null)gauges(c,t,gauges);

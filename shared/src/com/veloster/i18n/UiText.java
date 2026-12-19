@@ -988,7 +988,6 @@ public final class UiText {
         EN.put("등록","Register");
         EN.put("등록 안 됨 · 알림으로 열기","Not registered · opens by notification");
         EN.put("디자인","Design");
-        EN.put("디자인 시안","Design draft");
         EN.put("디젤","Diesel");
         EN.put("디젤 DPF","Diesel DPF");
         EN.put("디지털","Digital");
@@ -1670,7 +1669,6 @@ public final class UiText {
         EN.put("시스템 남은 공간","System space free");
         EN.put("시작","Start");
         EN.put("시험","Test");
-        EN.put("시험 · 정차 중 좌우로 비교","Test · compare left/right when stopped");
         EN.put("시험 기록 지우기","Clear test files");
         EN.put("시험 로그만 · 설정·기록은 그대로","Test logs only · settings and records stay");
         EN.put("시험 백업 없음 · 핫스팟 접속정보는 차량 설정에서","No test backup · hotspot details in car settings");

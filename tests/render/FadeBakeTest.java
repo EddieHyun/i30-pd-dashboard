@@ -25,11 +25,11 @@ public final class FadeBakeTest {
                 Theme.select("n");final BufferedImage before=img(),old=img();
                 for(int k=0;k<3;k++)draw(p,m,t,before);   // warm: every kept bitmap made in N
                 long s0=System.nanoTime();draw(p,m,t,img());steady[run]=System.nanoTime()-s0;
-                Crossfade fade=new Crossfade();fade.look(800,480,false,t,null);   // the first call only remembers N
+                Crossfade fade=new Crossfade();fade.look(800,480,t,null);   // the first call only remembers N
                 Theme.select("lambo");
                 final int[] baked=new int[1];
                 long t0=System.nanoTime();
-                boolean started=fade.look(800,480,false,t,new Crossfade.Old(){public void draw(Canvas bc){
+                boolean started=fade.look(800,480,t,new Crossfade.Old(){public void draw(Canvas bc){
                     int c0=Canvas.bitmapCanvases;FadeBakeTest.draw(p,m,t,old);baked[0]=Canvas.bitmapCanvases-c0;}});
                 BufferedImage now=img();draw(p,m,t,now);
                 change[run]=System.nanoTime()-t0;

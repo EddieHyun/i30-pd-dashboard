@@ -21,7 +21,7 @@ public final class PitRenderer {
      *  Set round those parts only (b()), never round a screen's own drawing (drawBodyFor, the gauges). UI thread. */
     private static boolean bOn;
     /** Starts (on) or ends a B part; returns what it was, to put back. */
-    private static boolean b(boolean on){boolean was=bOn;bOn=on&&Look.b;return was;}
+    private static boolean b(boolean on){boolean was=bOn;bOn=on;return was;}
     private static void bBack(boolean was){bOn=was;}
     /** B's thin digits (Roboto Light, as 타코). */
     private static Typeface light(){return TachoCluster.light();}
@@ -696,7 +696,6 @@ public final class PitRenderer {
                 case SettingsLayout.MODE:   // 화면 옵션: 주행 모드 | 상단 바 | 기타 (SettingsLayout.MODE_ORDER, owner 12-14)
                     if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
                     else if(i==SettingsLayout.MODE_LOGO){name="로고";sub="켜면 시계는 오른쪽으로";seg=SettingsLayout.LOGOS;segSel=!headerLogo?0:headerLogoN?2:1;}
-                    else if(i==SettingsLayout.MODE_DESIGN){name="디자인 시안";sub="시험 · 정차 중 좌우로 비교";seg=SettingsLayout.DESIGNS;segSel=Look.b?1:0;}   // T9 (owner 12-19)
                     else if(i==SettingsLayout.MODE_CLOCK){name="시계";sub="시계 길게 눌러도 바뀜";seg=SettingsLayout.CLOCKS;segSel=clock12?1:0;}
                     else if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내";sub="회전 · 차선 · 제한속도 · 카메라";value=sel?"켬":"끔";}   // from 내비 (12-14)
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
@@ -1022,7 +1021,7 @@ public final class PitRenderer {
     private Bitmap sheetBmp;private int sheetKey;
     private void cachedSheet(Canvas c,int which){
         int key=which;key=key*31+FloatPanel.shape;key=key*31+FloatPanel.lastShape;key=key*31+FloatPanel.count;key=key*31+FloatPanel.size;key=key*31+FloatPanel.scale;
-        key=key*31+FloatPanel.skin;key=key*31+FloatPanel.skinNow();key=key*31+FloatPanel.corner;key=key*31+FloatPanel.color;key=key*31+FloatPanel.alpha;
+        key=key*31+FloatPanel.skin;key=key*31+FloatPanel.skinNow();key=key*31+FloatPanel.color;key=key*31+FloatPanel.alpha;
         key=key*31+FloatPanel.dn;key=key*31+FloatPanel.skinDay;key=key*31+FloatPanel.skinNight;
         key=key*31+(FloatPanel.musicStrip?1:0)+(FloatPanel.powerStrip?2:0)+FloatPanel.lyricBar*4;key=key*31+FloatPanel.lyricSize;key=key*31+java.util.Arrays.hashCode(FloatPanel.cells);key=key*31+java.util.Arrays.hashCode(FloatPanel.graphs);
         key=key*31+Theme.current().id.hashCode();key=key*31+UiText.language().hashCode();key=key*31+(profile==null?0:profile.hashCode());key=key*31+(samples==null?0:1);

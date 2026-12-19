@@ -58,7 +58,7 @@ public final class FloatService extends Service implements Runnable {
     private boolean lookChanged(long now){
         com.veloster.vehicle.Telemetry.Sample[] q=VehicleDash.floatSamples(FloatPanel.count);
         FloatPanel.dayNight(q,now);VehicleDash.modeLook(q);
-        return fade.look(panel==null?0:panel.getWidth(),panel==null?0:panel.getHeight(),true,now,fadeOld);
+        return fade.look(panel==null?0:panel.getWidth(),panel==null?0:panel.getHeight(),now,fadeOld);
     }
     private final Handler handler=new Handler();
     private WindowManager windows;

@@ -6,7 +6,6 @@ import android.content.DialogInterface;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -40,7 +39,7 @@ public final class Sheet {
         PANEL=PitRenderer.PANEL,PANEL_ON=0xff1c303b,LINE=PitRenderer.LINE,BLUE=PitRenderer.BLUE,
         WHITE=PitRenderer.WHITE,MUTED=PitRenderer.MUTED,TRACK=com.veloster.vehicle.RaceRenderer.TRACK,DARK_INK=0xff04121a;
     /** Every colour of the phone's settings and dialogs: B (Look, owner 12-19: warm greys, the theme's accent) or the theme's own. */
-    static int col(int c){return Look.b?Look.map(c):com.veloster.vehicle.Theme.current().map(c);}
+    static int col(int c){return Look.map(c);}
 
     private final Activity a;private final float dp;private String title,message;private View view,pane;
     private String[] items;private DialogInterface.OnClickListener itemsTap;
@@ -70,7 +69,7 @@ public final class Sheet {
         final Dialog d=new Dialog(a,android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
         LinearLayout root=new LinearLayout(a);root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundDrawable(new Box(col(COVER),col(LINE),false,false));root.setPadding(px(16),px(14),px(16),px(12));
-        if(title!=null){TextView t=label(title,17,Look.b?WHITE:BLUE,true);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setPadding(0,0,0,px(10));root.addView(t);
+        if(title!=null){TextView t=label(title,17,WHITE,true);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setPadding(0,0,0,px(10));root.addView(t);
             View line=new View(a);line.setBackgroundColor(col(LINE));root.addView(line,new LinearLayout.LayoutParams(-1,Math.max(1,px(1))));}
         LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(0,px(8),0,px(4));
         if(message!=null){TextView m=label(message,15,WHITE,false);m.setLineSpacing(px(3),1);m.setPadding(0,px(4),0,px(8));body.addView(m);}
@@ -130,7 +129,7 @@ public final class Sheet {
         boolean lit=on||"켬".equals(value);
         LinearLayout r=new LinearLayout(a);r.setOrientation(LinearLayout.HORIZONTAL);r.setGravity(Gravity.CENTER_VERTICAL);r.setMinimumHeight(px(note?32:48));
         r.setPadding(px(note?2:14),px(6),px(14),px(6));
-        TextView n=label(name,note?14:16,note?MUTED:on?BLUE:warn?ApplyBar.AMBER:WHITE,!note&&(!Look.b||on));n.setLineSpacing(px(2),1);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));   // B: the name regular, the chosen one bold
+        TextView n=label(name,note?14:16,note?MUTED:on?BLUE:warn?ApplyBar.AMBER:WHITE,!note&&on);n.setLineSpacing(px(2),1);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));   // B: the name regular, the chosen one bold
         int nl=n.getText().toString().indexOf('\n');   // a second line under the name (설정 → 업데이트's kept builds: date · size): small, muted
         if(nl>0){android.text.SpannableString sp=new android.text.SpannableString(n.getText());sp.setSpan(new android.text.style.ForegroundColorSpan(col(MUTED)),nl,sp.length(),0);sp.setSpan(new android.text.style.RelativeSizeSpan(0.82f),nl,sp.length(),0);n.setText(sp);}
         if("켬".equals(value)||"끔".equals(value)){Switch w=new Switch("켬".equals(value));LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(px(44),px(24));sl.leftMargin=px(10);r.addView(w,sl);}   // on / off: a switch, as 플로팅's (점검 5단계)
@@ -174,19 +173,13 @@ public final class Sheet {
     /** The dashboard's box: a fill, a 1 dp edge (0: none), the header button's cut corners (top right, bottom left), and the
      *  chosen row's 3 dp accent outline. */
     final class Box extends Drawable {
-        final int fill,edge;final boolean cut,thick;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final Path path=new Path();final android.graphics.RectF rr=new android.graphics.RectF();
+        final int fill,edge;final boolean cut,thick;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final android.graphics.RectF rr=new android.graphics.RectF();
         Box(int fill,int edge,boolean cut,boolean thick){this.fill=fill;this.edge=edge;this.cut=cut;this.thick=thick;}
         @Override public void draw(Canvas c){
-            android.graphics.Rect b=getBounds();float l=b.left,t=b.top,r=b.right,bt=b.bottom,k=cut?Math.min(10*dp,(bt-t)*0.28f):0;
-            if(Look.b){float rad=Math.min((bt-t)/2,(bt-t)>200*dp?Look.R_WIN*dp:Look.R_BTN*dp);rr.set(l,t,r,bt);   // B: a rounded face, no frame; the chosen (thick) or pressed (accent) one with a 2 dp accent edge
-                p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawRoundRect(rr,rad,rad,p);
-                if(edge!=0&&(thick||edge==col(BLUE))){float sw=2*dp;p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setColor(edge);rr.set(l+sw/2,t+sw/2,r-sw/2,bt-sw/2);c.drawRoundRect(rr,rad,rad,p);}
-                return;}
-            path.reset();path.moveTo(l,t);path.lineTo(r-k,t);path.lineTo(r,t+k);path.lineTo(r,bt);path.lineTo(l+k,bt);path.lineTo(l,bt-k);path.close();
-            p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawPath(path,p);
-            if(edge!=0){float sw=thick?3*dp:Math.max(1,dp);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setColor(edge);
-                c.save();c.clipRect(b);
-                if(thick){c.drawRect(l+sw/2,t+sw/2,r-sw/2,bt-sw/2,p);}else c.drawPath(path,p);c.restore();}
+            android.graphics.Rect b=getBounds();float l=b.left,t=b.top,r=b.right,bt=b.bottom;
+            float rad=Math.min((bt-t)/2,(bt-t)>200*dp?Look.R_WIN*dp:Look.R_BTN*dp);rr.set(l,t,r,bt);   // B: a rounded face, no frame; the chosen (thick) or pressed (accent) one with a 2 dp accent edge
+            p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawRoundRect(rr,rad,rad,p);
+            if(edge!=0&&(thick||edge==col(BLUE))){float sw=2*dp;p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setColor(edge);rr.set(l+sw/2,t+sw/2,r-sw/2,bt-sw/2);c.drawRoundRect(rr,rad,rad,p);}
         }
         @Override public void setAlpha(int x){}
         @Override public void setColorFilter(ColorFilter f){}
@@ -202,11 +195,8 @@ public final class Sheet {
     /** The switch in l..r x t..b (also 플로팅's Toggle). */
     static void drawSwitch(Canvas c,Paint p,float l,float t,float r,float b,boolean on,float dp){
         float h=b-t,e=Math.max(1,dp)/2;android.graphics.RectF rr=new android.graphics.RectF(l+e,t+e,r-e,b-e);
-        if(Look.b){p.setStyle(Paint.Style.FILL);p.setColor(on?col(BLUE):Look.S3);c.drawRoundRect(rr,h/2,h/2,p);   // B: the car's pill (PitRenderer.drawSwitch)
-            p.setColor(on?Look.BG:Look.TEXT2);c.drawCircle(on?r-h/2:l+h/2,t+h/2,h*(0.5f-4f/26),p);return;}
-        p.setStyle(Paint.Style.FILL);p.setColor(col(on?BLUE:0xff1d2326));c.drawRoundRect(rr,h/2,h/2,p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*e);p.setColor(col(on?BLUE:LINE));c.drawRoundRect(rr,h/2,h/2,p);p.setStyle(Paint.Style.FILL);
-        p.setColor(col(on?DARK_INK:MUTED));c.drawCircle(on?r-h/2:l+h/2,t+h/2,h*(0.5f-4f/26),p);   // the car's knob: 4 of 26 px in from the track
+        p.setStyle(Paint.Style.FILL);p.setColor(on?col(BLUE):Look.S3);c.drawRoundRect(rr,h/2,h/2,p);   // B: the car's pill (PitRenderer.drawSwitch)
+        p.setColor(on?Look.BG:Look.TEXT2);c.drawCircle(on?r-h/2:l+h/2,t+h/2,h*(0.5f-4f/26),p);   // the knob: 4 of 26 px in from the track
     }
     /** An input's underline (accent while focused). */
     final class Under extends Drawable {
