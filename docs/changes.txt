@@ -698,6 +698,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.83] 2026-12-19
+플로팅 미리보기 레이스 · F1 · 야간 숫자 화면대로 | Float preview digits as race, F1, night
+
 [phone 1.82] 2026-12-19
 계기판 페이지 큰 숫자 다시 굵게 | Page big numbers bold again
 차 화면 모양 test-1219v와 같음 | Car screens as test-1219v
