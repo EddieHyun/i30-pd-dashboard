@@ -196,7 +196,7 @@ final class SettingsScreen extends FrameLayout {
     // ---- 시험용 바로가기 "rows" · "tap" (adb, MainActivity.test): the open group's rows as shown, and a tap on one as a finger's ----
     private static final String T=com.veloster.vehicle.TestShortcut.TAG;
     private String text(int i){Runnable r=acts.get(i);
-        if(r instanceof Chips){Chips c=(Chips)r;StringBuilder b=new StringBuilder(c.name.isEmpty()?"(chips)":c.name).append(": ").append(c.names[c.sel]).append(" [");
+        if(r instanceof Chips){Chips c=(Chips)r;StringBuilder b=new StringBuilder(c.name.isEmpty()?"(chips)":c.name).append(": ").append(c.sel>=0&&c.sel<c.names.length?c.names[c.sel]:"—").append(" [");   // no pick yet (the car's value not known): no crash
             for(int j=0;j<c.names.length;j++)b.append(j>0?"|":"").append(c.names[j]);return b.append(']').toString();}
         String t=shown.get(i);return r instanceof Card?"(card) "+t:t;}
     /** A row's name and value: "name: value" or "name — value" (a row that opens a sheet). */
