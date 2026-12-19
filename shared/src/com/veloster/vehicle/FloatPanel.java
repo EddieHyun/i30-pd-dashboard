@@ -413,7 +413,14 @@ public final class FloatPanel {
     static int BG,EDGE,DIV,TXT,MUT,TRACK,ACC;
     /** A colour of the N palette in this frame's colour choice (the theme's, or as is). */
     static int themed(int c){return color==COLOR_THEME?Theme.current().map(c):c;}
+    /** B (Look, owner 12-19): the cells' faces, the value's thin type and the name's regular one; 지금: none, bold, bold. */
+    static int CELLF;static Typeface VF=Typeface.DEFAULT_BOLD,LF=Typeface.DEFAULT_BOLD;
     private static void colours(){
+        if(Look.b){Look.sync(!carDay());int al=ALPHAS[Math.max(0,Math.min(ALPHAS.length-1,alpha))]<<24;   // B: warm grey faces, no frame but a hairline, the theme's accent only
+            BG=Look.S1&0xffffff|al;CELLF=Look.S2&0xffffff|al;EDGE=Look.LINE;DIV=Look.LINE;TXT=Look.TEXT;MUT=Look.TEXT2;TRACK=Look.S3;
+            ACC=color==COLOR_WHITE?Look.TEXT:color==COLOR_THEME?Look.accent():0xffa4d9ef;VF=TachoCluster.light();LF=Typeface.DEFAULT;
+            if(!carDay())EDGE=mix(EDGE,0xffffffff,.15f);return;}   // a dark map at night: the window keeps its outline
+        VF=LF=Typeface.DEFAULT_BOLD;
         Theme th=color==COLOR_THEME?Theme.current():null;
         BG=m(th,0xd805070a)&0xffffff|ALPHAS[Math.max(0,Math.min(ALPHAS.length-1,alpha))]<<24;EDGE=m(th,0xff3a4650);DIV=m(th,0x993a4650);TXT=m(th,0xfff2f6f8);MUT=m(th,0xff8fa0a8);TRACK=m(th,0xff2a343b);
         ACC=color==COLOR_WHITE?0xffe8eef2:m(th,0xff5bc8f5);
@@ -428,7 +435,7 @@ public final class FloatPanel {
     private static final android.graphics.Path edge=new android.graphics.Path();
     /** The window's body and its 1 px edge in the chosen corner shape. */
     static void outline(Canvas c,float w,float h,float k,int fill,int line){
-        int cs=cornerShape();float a=cs==1?10*k:cs==0?2*k:11*k;
+        int cs=Look.b?1:cornerShape();float a=Look.b?Math.min(Look.R_CARD*k,Math.min(w,h)/2):cs==1?10*k:cs==0?2*k:11*k;   // B: round (모서리 14), whatever the corner pick
         p.setStyle(Paint.Style.FILL);p.setColor(fill);
         if(cs<=1){r.set(0,0,w,h);c.drawRoundRect(r,a,a,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(line);r.set(.5f,.5f,w-.5f,h-.5f);c.drawRoundRect(r,a,a,p);}
         else for(int pass=0;pass<2;pass++){float o=pass==0?0:.5f,l=o,t=o,rr=w-o,b=h-o;edge.reset();
@@ -667,7 +674,7 @@ public final class FloatPanel {
     private static void parts(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,int[] sigs,int[] gs,int first,boolean rec,long now){
         int cols=cols(shape,n),rows=rows(shape,n),cw=cellW(shape,size),ch=cellH(shape,size),w=cols*cw,h=rows*ch;float k=kOf(size);
         if(round(shape)){   // no window body: each reading is its own disc, in the skin's colours
-            int gk=skinNow();if(gk==FloatSkin.PLAIN){GC[0]=BG;GC[1]=EDGE;GC[2]=TXT;GC[3]=MUT;GC[4]=TRACK;GC[5]=ACC;}else FloatLayouts.skinColours(gk,alphaF(),GC);
+            int gk=skinNow();GK=gk;if(gk==FloatSkin.PLAIN){GC[0]=BG;GC[1]=EDGE;GC[2]=TXT;GC[3]=MUT;GC[4]=TRACK;GC[5]=ACC;}else FloatLayouts.skinColours(gk,alphaF(),GC);
             GL=gk==FloatSkin.WHITE||gk==FloatSkin.VU;
             for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float v=value(q,sig);if(rec)record(i,sig,v,now);
                 gauge(c,(j%cols)*cw,(j/cols)*ch,cw,k,sig,v,peak(i,sig),i);}
@@ -686,37 +693,39 @@ public final class FloatPanel {
                 fillCell(FloatSkin.CELL,i,sig,v,gs[j],j==0&&n>1);
                 FloatSkin.cell(c,sk,(j%cols)*cw,(j/cols)*ch,cw,ch,k);}
             return;}
-        if(st()){outline(c,w,h,k,BG,EDGE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);
+        if(st()&&Look.b){outline(c,w,h,k,BG,EDGE);p.setStyle(Paint.Style.FILL);p.setColor(CELLF);   // B: each cell a face of its own, no rules (the contents stay where they were)
+            for(int j=0;j<n;j++){float x=(j%cols)*cw,y=(j/cols)*ch;r.set(x+4*k,y+4*k,x+cw-4*k,y+ch-4*k);c.drawRoundRect(r,10*k,10*k,p);}}
+        else if(st()){outline(c,w,h,k,BG,EDGE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);
             p.setColor(DIV);for(int i=1;i<cols;i++)c.drawLine(i*cw,8*k,i*cw,h-8*k,p);for(int i=1;i<rows;i++)c.drawLine(8*k,i*ch,w-8*k,i*ch,p);}
         p.setStyle(Paint.Style.FILL);
         for(int j=0;j<n;j++){int i=first+j,sig=sigs[j];float x=(j%cols)*cw,y=(j/cols)*ch;float v=value(q,sig);
             int lv=level(sig,v),col=lv==2?HOT:lv==1?WARM:TXT,g=special(sig)?NUM:gs[j];if(rec)record(i,sig,v,now);
-            if(st())text(c,label(sig),x+8*k,y+17*k,special(sig)?fitSize(label(sig),12*k,cw-16*k,Typeface.DEFAULT_BOLD):12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);   // 구간단속 90 · 4.9 km: smaller rather than past the edge
+            if(st())text(c,label(sig),x+8*k,y+17*k,special(sig)?fitSize(label(sig),12*k,cw-16*k,LF):12*k,MUT,Paint.Align.LEFT,LF);   // 구간단속 90 · 4.9 km: smaller rather than past the edge
             boolean barred=!(Float.isNaN(frac(sig,v))||g==NUM||g==LINE||g==LED||quad(sig));   // only the plain bar has a kept part (its track)
             if(!dy()){if(barred){float bl=x+8*k,br=x+cw-8*k,bt=y+ch-9*k,bb=bt+4*k;p.setColor(TRACK);r.set(bl,bt,br,bb);c.drawRoundRect(r,2*k,2*k,p);}continue;}
             String unit=unit(sig),val=valText(q,sig,v);float f=g==LINE||g==NUM?frac(sig,v):glide(i,frac(sig,v));
             float pk=peak(i,sig),pf=Float.isNaN(pk)?Float.NaN:frac(sig,pk);
-            if(quad(sig)){quadTexts(q,sig);text(c,unit0(sig),x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);quad(c,x,y,cw,ch,k,TXT,MUT,Typeface.DEFAULT_BOLD);continue;}   // the car's lines muted, not the faint divider   // the unit where the peak would be
+            if(quad(sig)){quadTexts(q,sig);text(c,unit0(sig),x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);quad(c,x,y,cw,ch,k,TXT,MUT,VF);continue;}   // the car's lines muted, not the faint divider   // the unit where the peak would be
             if(!Float.isNaN(pk)&&g!=LINE){String ps="▲ "+Tiles.text(fmt(sig),pk);   // the peak, small, top right (left out when the name leaves no room)
-                if(width(label(sig),12*k,Typeface.DEFAULT_BOLD)+width(ps,10*k,Typeface.DEFAULT)+20*k<=cw)text(c,ps,x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);}
+                if(width(label(sig),12*k,LF)+width(ps,10*k,Typeface.DEFAULT)+20*k<=cw)text(c,ps,x+cw-8*k,y+16*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);}
             if(Float.isNaN(f)||g==NUM||g==LINE&&!drawn(i,sig)){   // nothing to graph (no value yet, or the line has no history): the value alone, large, in the middle
-                float vs=30*k,vw=width(val,vs,Typeface.DEFAULT_BOLD),uw=width(unit,12*k,Typeface.DEFAULT),room=cw-15*k-uw;
+                float vs=30*k,vw=width(val,vs,VF),uw=width(unit,12*k,Typeface.DEFAULT),room=cw-15*k-uw;
                 if(vw>room){vs*=room/vw;vw=room;}   // a pair (올림·내림 2400·5050) smaller rather than past the edge
                 float x0=x+(cw-(vw+3*k+uw))/2;
-                text(c,val,x0,y+ch-13*k,vs,Float.isNaN(v)&&sig!=TUN?MUT:col,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);text(c,unit,x0+vw+3*k,y+ch-13*k,12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT);continue;}
+                text(c,val,x0,y+ch-13*k,vs,Float.isNaN(v)&&sig!=TUN?MUT:col,Paint.Align.LEFT,VF);text(c,unit,x0+vw+3*k,y+ch-13*k,12*k,MUT,Paint.Align.LEFT,Typeface.DEFAULT);continue;}
             if(g==LINE){   // the value on the name's line (the unit gives way to a long name), the last 30 s below it
-                float nw=width(label(sig),12*k,Typeface.DEFAULT_BOLD),vw=width(val,21*k,Typeface.DEFAULT_BOLD),uw=width(unit,10*k,Typeface.DEFAULT);
+                float nw=width(label(sig),12*k,LF),vw=width(val,21*k,VF),uw=width(unit,10*k,Typeface.DEFAULT);
                 boolean fits=nw+vw+uw+26*k<=cw;float right=x+cw-8*k;
                 if(fits){text(c,unit,right,y+20*k,10*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);right-=uw+3*k;}
-                text(c,val,right,y+21*k,21*k,col,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+                text(c,val,right,y+21*k,21*k,col,Paint.Align.RIGHT,VF);
                 line(c,i,sig,x+8*k,y+29*k,x+cw-8*k,y+ch-7*k,k,lv);
                 if(!Float.isNaN(pf)){float t2=y+29*k,b2=y+ch-7*k,py=b2-Math.max(0,Math.min(1,pf))*(b2-t2);p.setColor(0x99ffffff);   // the peak as a dotted line across the graph
                     for(float xx=x+8*k;xx<x+cw-8*k;xx+=5*k)c.drawRect(xx,py-.5f,Math.min(xx+2.5f*k,x+cw-8*k),py+.5f,p);}
                 continue;}
             float uw=width(unit,11*k,Typeface.DEFAULT);
             text(c,unit,x+cw-10*k,y+ch-15*k,11*k,MUT,Paint.Align.RIGHT,Typeface.DEFAULT);
-            float vs=26*k,vw=width(val,vs,Typeface.DEFAULT_BOLD),room=cw-21*k-uw;if(vw>room)vs*=room/vw;   // two values (DCT 클러치 121·168, 올림·내림) smaller rather than past the edge
-            text(c,val,x+cw-10*k-uw-3*k,y+ch-15*k,vs,col,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
+            float vs=26*k,vw=width(val,vs,VF),room=cw-21*k-uw;if(vw>room)vs*=room/vw;   // two values (DCT 클러치 121·168, 올림·내림) smaller rather than past the edge
+            text(c,val,x+cw-10*k-uw-3*k,y+ch-15*k,vs,col,Paint.Align.RIGHT,VF);
             float bl=x+8*k,br=x+cw-8*k;
             if(g==LED){   // lit segments, the top fifth amber
                 int segs=Math.max(8,Math.round((br-bl)/(8*k)));float sw=(br-bl)/segs,bt=y+ch-11*k,bb=bt+6*k;float z0=zero(sig),fc=Float.isNaN(f)?z0:Math.max(0,Math.min(1,f));int litA=Math.round(Math.min(z0,fc)*segs),lit=Math.round(Math.max(z0,fc)*segs);
@@ -736,7 +745,7 @@ public final class FloatPanel {
     /** A round gauge in the d x d square at x,y: a dark disc, a 270 degree ring open at the bottom (filled from zero, so
      *  boost below zero fills the other way), the value in the middle, its unit under it and its name in the gap. */
     /** The round gauge's colours this frame (body, edge, ink, muted, track, accent) and whether its body is light (darker warnings). */
-    private static final int[] GC=new int[6];private static boolean GL;
+    private static final int[] GC=new int[6];private static boolean GL;private static int GK;
     private static void gauge(Canvas c,float x,float y,float d,float k,int sig,float v,float pk,int slot){
         float cx=x+d/2,cy=y+d/2,rad=d/2-2*k,sw=7*k,ar=rad-sw/2-4*k;
         if(quad(sig)){if(st()){p.setStyle(Paint.Style.FILL);p.setColor(GC[0]);c.drawCircle(cx,cy,rad,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(GC[1]);c.drawCircle(cx,cy,rad-.5f,p);p.setStyle(Paint.Style.FILL);
@@ -750,7 +759,7 @@ public final class FloatPanel {
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(GC[1]);c.drawCircle(cx,cy,rad-.5f,p);
             p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(GC[4]);c.drawArc(r,135,270,false,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
             String lb=sig==CAM&&cam.section()?com.veloster.i18n.UiText.t("구간단속")+" "+cam.limit:label(sig);   // a section's distance goes above the value: the gap is narrow
-            text(c,lb,cx,cy+ar*.84f,fitSize(lb,11*k,ar*1.3f,Typeface.DEFAULT_BOLD),GC[3],Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}   // in the ring's open gap, clear of the disc edge; a long name (코너 최저 속도, 12-10) smaller (widths are memoised)
+            Typeface lf=GK==FloatSkin.PLAIN?LF:Typeface.DEFAULT_BOLD;text(c,lb,cx,cy+ar*.84f,fitSize(lb,11*k,ar*1.3f,lf),GC[3],Paint.Align.CENTER,lf);}   // in the ring's open gap, clear of the disc edge; a long name (코너 최저 속도, 12-10) smaller (widths are memoised)
         if(!dy())return;
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);
         if(!Float.isNaN(f)){f=Math.max(0,Math.min(1,f));float zero=zero(sig),a=Math.min(zero,f),b=Math.max(zero,f);
@@ -764,8 +773,8 @@ public final class FloatPanel {
             text(c,"▲ "+Tiles.text(fmt(sig),pk),cx,cy-ar*.42f,9*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT);}
         if(sig==CAM&&cam.section())text(c,SpeedCam.distance(cam.metres),cx,cy-ar*.42f,10*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
         String val=valText(LAST_Q,sig,v),unit=unit(sig);float size=24*k,room=ar*1.5f;
-        p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(size);float vw=NumText.width(val,p);if(vw>room)size*=room/vw;
-        text(c,val,cx,cy+size*.36f,size,Float.isNaN(v)?GC[3]:col,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+        Typeface vf=GK==FloatSkin.PLAIN?VF:Typeface.DEFAULT_BOLD;p.setTypeface(vf);p.setTextSize(size);float vw=NumText.width(val,p);if(vw>room)size*=room/vw;
+        text(c,val,cx,cy+size*.36f,size,Float.isNaN(v)?GC[3]:col,Paint.Align.CENTER,vf);
         if(unit!=null&&!unit.isEmpty())text(c,unit,cx,cy+size*.36f+13*k,10*k,GC[3],Paint.Align.CENTER,Typeface.DEFAULT);
     }
     /** Cell k's line graph has at least two samples with a place on the scale. */

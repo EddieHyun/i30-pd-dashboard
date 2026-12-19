@@ -92,7 +92,8 @@ final class FloatLayouts extends ClusterKit {
             case FloatSkin.CARD:set(0xf01c1c1e,0xff3a3a3c,0xffffffff,0xff98989f,0xff3a3a3c,Theme.current().map(0xff5bc8f5));face=Typeface.DEFAULT;bold=Typeface.DEFAULT;box=0xffffffff;boxInk=0xff000000;greenRed=false;break;
             case FloatSkin.WHITE:set(0xf4f5f5f7,0xffc7c7cc,0xff1c1c1e,0xff6e6e73,0xffdcdce0,0xff1677e5);face=Typeface.DEFAULT;bold=Typeface.DEFAULT;box=0xff1c1c1e;boxInk=0xffffffff;greenRed=false;break;
             case FloatSkin.OEM:set(0xf0000000,0xff3c4044,0xffffffff,0xff8b9197,0xff23272b,0xff2f7fe0);face=Typeface.DEFAULT;bold=Typeface.DEFAULT;box=0xff2f7fe0;boxInk=0xffffffff;greenRed=false;break;
-            default:plain=true;bg=FloatPanel.BG;edge=FloatPanel.EDGE;div=FloatPanel.DIV;txt=FloatPanel.TXT;mut=FloatPanel.MUT;track=FloatPanel.TRACK;acc=FloatPanel.ACC;box=FloatPanel.themed(0xffa4d9ef);boxInk=FloatPanel.themed(0xff061015);break;
+            default:plain=true;bg=FloatPanel.BG;edge=FloatPanel.EDGE;div=FloatPanel.DIV;txt=FloatPanel.TXT;mut=FloatPanel.MUT;track=FloatPanel.TRACK;acc=FloatPanel.ACC;box=FloatPanel.themed(0xffa4d9ef);boxInk=FloatPanel.themed(0xff061015);
+                if(Look.b){face=Typeface.DEFAULT;bold=FloatPanel.VF;box=FloatPanel.ACC;boxInk=Look.onAccent();}break;   // B: plain type, thin values, the accent box (Look)
         }
         if(!plain){div=(edge&0xffffff)|0x99000000;int al=Math.max(0,Math.min(255,Math.round((bg>>>24)*af)));bg=al<<24|bg&0xffffff;}
     }

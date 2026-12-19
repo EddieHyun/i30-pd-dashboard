@@ -40,18 +40,18 @@ public final class Crossfade {
     }
     /** Draws the old look into the canvas given (the window's own frame, as before the change). */
     public interface Old{void draw(Canvas c);}
-    private boolean seen;private Theme seenTheme,seenChosen,seenShown;private int seenMode,seenAccent;private boolean seenNight;
+    private boolean seen;private Theme seenTheme,seenChosen,seenShown;private int seenMode,seenAccent;private boolean seenNight,seenB;
     /** Before a frame: when the theme, the drive-mode accent or (night: the window follows the car's day / night) DayNight.HOLD
-     *  differ from the last call's, old draws once with those put back, and that fades out over the new for MS. The first call
+     *  or 디자인 시안 (Look.b, and with B the car's day / night) differ from the last call's, old draws once with those put back, and that fades out over the new for MS. The first call
      *  only remembers; w or h 0 (no window) remembers without a fade. True when a fade started (the caller redraws). */
     public boolean look(int w,int h,boolean night,long now,Old old){
-        Theme t=Theme.current(),tc=Theme.chosen(),ts=Theme.shown();int m=Theme.modeCode(),a=Theme.modeAccent();boolean live=DayNight.HOLD.night,n=night&&live;
-        boolean was=seen;Theme pt=seenTheme,pc=seenChosen,ps=seenShown;int pm=seenMode;boolean pn=seenNight;
-        boolean same=t==pt&&a==seenAccent&&n==pn;seen=true;seenTheme=t;seenChosen=tc;seenShown=ts;seenMode=m;seenAccent=a;seenNight=n;
+        Theme t=Theme.current(),tc=Theme.chosen(),ts=Theme.shown();int m=Theme.modeCode(),a=Theme.modeAccent();boolean b=Look.b,live=DayNight.HOLD.night,n=(night||b)&&live;   // B has a night look (Look.sync) on every window
+        boolean was=seen;Theme pt=seenTheme,pc=seenChosen,ps=seenShown;int pm=seenMode;boolean pn=seenNight,pb=seenB;
+        boolean same=t==pt&&a==seenAccent&&n==pn&&b==pb;seen=true;seenTheme=t;seenChosen=tc;seenShown=ts;seenMode=m;seenAccent=a;seenNight=n;seenB=b;
         if(!was||same)return false;
         Canvas bc=begin(w,h);if(bc==null)return false;
-        Theme.select(pc.id);Theme.show(ps);Theme.mode(pm);if(night)DayNight.HOLD.night=pn;   // the chosen theme and the drive mode's (모드 테마) as they were
-        try{old.draw(bc);}finally{Theme.select(tc.id);Theme.show(ts);Theme.mode(m);DayNight.HOLD.night=live;}
+        Theme.select(pc.id);Theme.show(ps);Theme.mode(pm);Look.b=pb;if(night||pb)DayNight.HOLD.night=pn;   // the chosen theme, the drive mode's (모드 테마), 디자인 시안 as they were (the draw's Look.sync takes them)
+        try{old.draw(bc);}finally{Theme.select(tc.id);Theme.show(ts);Theme.mode(m);Look.b=b;DayNight.HOLD.night=live;}
         start(now);return true;
     }
     private static boolean off(){return new java.io.File("/sdcard/"+OFF_FLAG).exists();}

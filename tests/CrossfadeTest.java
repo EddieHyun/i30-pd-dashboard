@@ -1,6 +1,7 @@
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import com.veloster.vehicle.Crossfade;
+import com.veloster.vehicle.Look;
 import com.veloster.vehicle.DayNight;
 import com.veloster.vehicle.Theme;
 
@@ -13,7 +14,7 @@ public final class CrossfadeTest {
     private static final Crossfade.Old OLD=new Crossfade.Old(){public void draw(Canvas c){olds++;oldTheme=Theme.current().id;oldAccent=Theme.modeAccent();oldNight=DayNight.HOLD.night;}};
     /** Crossfade.look, the one place: 테마, 모드 색 (2026-12-07: a drive-mode change did not fade) and the floating window's day / night. */
     private static void lookChanges(){
-        Theme.select("n");Theme.mode(-1);DayNight.HOLD.night=true;
+        Theme.select("n");Theme.mode(-1);DayNight.HOLD.night=true;Look.b=false;   // 지금: day / night is the floating window's alone (B's below)
         Crossfade dash=new Crossfade(),flt=new Crossfade();
         check(!dash.look(4,4,false,0,OLD)&&!flt.look(4,4,true,0,OLD)&&olds==0,"the first frame only remembers");
         check(!dash.look(4,4,false,16,OLD)&&!dash.running(16)&&olds==0,"no change: no old frame, no extra frames");
@@ -34,6 +35,17 @@ public final class CrossfadeTest {
         check(flt.look(4,4,true,6000,OLD)&&olds==before+2&&oldNight&&!DayNight.HOLD.night,"night -> day: the floating window's old frame at night, day after");
         Theme.mode(1);check(!flt.look(0,0,true,7000,OLD)&&!flt.look(4,4,true,7016,OLD),"no window: remembered without a fade (none when it comes back)");
         Theme.select("n");Theme.mode(-1);DayNight.HOLD.night=true;
+        // 디자인 시안 (Look.b) and, with B, the car's day / night fade the dashboard too (owner 12-19 B 2단계)
+        Look.b=true;check(dash.look(4,4,false,8000,OLD)&&Look.b,"지금 -> B: the old frame in 지금, B after");
+        boolean[] oldB={true};Crossfade.Old ob=new Crossfade.Old(){public void draw(Canvas c){oldB[0]=Look.b;oldNight=DayNight.HOLD.night;}};
+        Look.b=false;check(dash.look(4,4,false,9000,ob)&&oldB[0]&&!Look.b,"B -> 지금: the old frame in B");
+        Look.b=true;dash.look(4,4,false,10000,OLD);DayNight.HOLD.night=false;
+        check(dash.look(4,4,false,11000,ob)&&oldNight&&!DayNight.HOLD.night,"B: night -> day fades the dashboard, the old frame at night");
+        Look.sync(true);check(Look.night&&Look.TEXT!=0xfff3f1ec&&Look.S1!=0xff161618&&Look.map(0xffe1edf2)==Look.TEXT,"B 밤: text and faces a step down, map follows");
+        Look.sync(false);check(!Look.night&&Look.TEXT==0xfff3f1ec&&Look.S1==0xff161618,"B 낮: the day tokens back");
+        Theme.select("night");Look.sync(false);check(Look.night,"the 야간 theme: B's night look by day too");
+        Look.b=false;Look.sync(true);check(!Look.night&&Look.TEXT==0xfff3f1ec,"지금: no B night");
+        Look.b=true;Theme.select("n");Look.sync(false);DayNight.HOLD.night=true;
     }
     /** 모드 테마 (owner 12-11): SPORT / ECO in their own theme over the chosen one, faded, the chosen one kept for settings. */
     private static void modeTheme(){

@@ -363,7 +363,7 @@ public final class PitRenderer {
     }
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
         mediaPage=cluster && media;raceMedia=media;music=track;baked=false;
-        frameTime=now;thModel=model;ClusterKit.clock12=clock12;
+        frameTime=now;thModel=model;ClusterKit.clock12=clock12;Look.sync(DayNight.HOLD.night);   // B 밤: the car's night (judged by VehicleDash before its fade) or the 야간 theme
         // the engine's tick (CarEngine) took the snapshot and judged it; its last one up to CarEngine.STALE_MS; without one (host previews, the engine stopped) the judging alone
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
         if(st==null){st=CarEngine.judge(model.snapshot(now),model.profile(),target,now);ClusterRenderer.meters(st.samples,st.profile,now);}
@@ -439,7 +439,7 @@ public final class PitRenderer {
             if(overviewLayout.grouped(i))continue;boolean head=overviewLayout.headline(i);k=k*31+overviewLayout.style(i)+(head?100:0);
             k=k*31+Float.floatToIntBits(overviewLayout.left(i)+3*overviewLayout.top(i)+7*overviewLayout.width(i)+11*overviewLayout.height(i));
             k=k*31+(head?HEAD[overviewLayout.headIndex(i)]:UiText.t(Telemetry.LABELS[i])).hashCode()+Telemetry.UNITS[i].hashCode();}
-        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);k=k*31+(Look.b?11:13);
+        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);k=k*31+Look.key()+11;
         return k;
     }
     private boolean spP(){return stillLayer!=RaceRenderer.LIVE;}
@@ -486,7 +486,7 @@ public final class PitRenderer {
     private Bitmap backdrop;private int backdropKey;
     private void settingsBackdrop(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,boolean media){
         int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(BLUE);k=k*31+T(WHITE);k=k*31+T(LINE);k=k*31+T(0xff1c303b);
-        k=k*31+(Look.b?7:3);k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+(editing?1:2);   // not settingsCat: a tab change redrew the whole page under it (car 12-07 theme tab 215 ms); the lit tab is drawn live (catCell)
+        k=k*31+Look.key()+3;k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+(editing?1:2);   // not settingsCat: a tab change redrew the whole page under it (car 12-07 theme tab 215 ms); the lit tab is drawn live (catCell)
         if(!editing){k=k*31+java.util.Arrays.hashCode(order);k=k*31+(int)(hidden^hidden>>>32);k=k*31+fav;k=k*31+UiText.t(ClusterPicker.NAMES[0]).hashCode();}
         for(String cat:SettingsLayout.CATS)k=k*31+UiText.t(cat).hashCode();
         if(k==0)k=1;   // 0: none made (draw() clears it while the settings are shut, so they open over the page as it is then)
@@ -549,7 +549,7 @@ public final class PitRenderer {
         boolean gearOn=picker&&editing,listOn=picker&&!editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+(Look.b?5:9);k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
+        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -1295,7 +1295,7 @@ public final class PitRenderer {
     /** A card's number: B thin and in text colour, else bold in color. */
     private void num(Canvas c,String s,float x,float y,float size,int color){
         if(!bOn){text(c,s,x,y,size,color,true);return;}
-        boldFace=light();try{text(c,s,x,y,size,WHITE,true);}finally{boldFace=null;}}
+        boldFace=light();try{text(c,s,x,y,size,color==BLUE?WHITE:color,true);}finally{boldFace=null;}}   // B: the accent kept for state, values in text colour; a warning colour stays
     private void stub(Canvas c,float x,float y,int color){if(!bOn)box(c,x+10,y,x+53,y+2,color);}
     private void stroke(Canvas c,float x,float y,float x2,float y2,int color,float width){
         paint.setColor(T(color));paint.setStrokeWidth(width);c.drawLine(x,y,x2,y2,paint);
@@ -1837,7 +1837,8 @@ public final class PitRenderer {
     }
     /** Start-up welcome sweep, drawn on top of the live dashboard for t in 0..1 then gone: a dark cover that fades
      * out, an accent wipe left to right and the i30 PD badge easing in. Pure overlay; it never blocks the data. */
-    public void drawIntro(Canvas c,float t){
+    public void drawIntro(Canvas c,float t){boolean was=b(true);boldFace=bOn?light():null;try{intro(c,t);}finally{boldFace=null;bBack(was);}}   // B: the warm black, the accent's sweep, a thin "i30 PD"
+    private void intro(Canvas c,float t){
         float cover=t<0.72f?1f:Math.max(0f,1f-(t-0.72f)/0.28f);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(T((((int)(cover*255))&0xff)<<24|0x060a0e));c.drawRect(0,0,800,480,paint);
@@ -1913,7 +1914,9 @@ public final class PitRenderer {
         String[] n={UiText.t("홀수단"),UiText.t("짝수단")};
         for(int k=0;k<2;k++){float ty=y+50+k*30;int lv=Telemetry.clutchLevel(t[k]);
             text(c,n[k],x+10,ty,12,hot?BG:MUTED,false);
-            text(c,Float.isNaN(t[k])?"—":Telemetry.format("%.0f",t[k]),x+70,ty,22,hot?BG:lv==1?AMBER:BLUE,true);}
+            num(c,Float.isNaN(t[k])?"—":Telemetry.format("%.0f",t[k]),x+70,ty,22,hot?BG:lv==1?AMBER:BLUE);   // B: thin digits, text colour (amber · the red face kept)
+            if(bOn&&!hot){float bl=x+70,br=x+w-34,f=Float.isNaN(t[k])?0:Math.max(0,Math.min(1,t[k]/Telemetry.CLUTCH_HOT));   // B: a 3 px line to the red level under each
+                round(c,bl,ty+5,br,ty+8,1.5f,Look.S3);if(f>0)round(c,bl,ty+5,bl+Math.max(3,(br-bl)*f),ty+8,1.5f,T(lv==1?AMBER:BLUE));}}
         text(c,"°C",x+w-28,y+88,11,hot?BG:MUTED,false);
         if(Float.isNaN(t[0])&&Float.isNaN(t[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
     }
@@ -1926,9 +1929,9 @@ public final class PitRenderer {
         panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);
         fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+18,12,w-20,MUTED);   // owners report the number nearest their scanner
         String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07)
-        for(int k=0;k<3;k++){float ty=y+31+k*12;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,true);
+        for(int k=0;k<3;k++){float ty=y+31+k*12;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,!bOn);
             String s=v==null?"—":v[k];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(11);
-            text(c,s,x+w-12-NumText.width(s,paint),ty,11,BLUE,true);}
+            text(c,s,x+w-12-NumText.width(s,paint),ty,11,bOn?WHITE:BLUE,true);}   // B: candidates in text colour (the accent is for state)
         if(v!=null)for(int k=0;k<4;k++){String r=v[3+k/2];int m=k%2*20;   // "WWWW WWWW WWWW WWWW WWWW …": 4 words = 19 characters
             fitted(c,(k%2==0?(k==0?"05 ":"39 "):"   ")+r.substring(m,m+19),x+10,y+66+k*10,8,w-20,MUTED);}
         else fitted(c,UiText.t(ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치와 겹침?":"값을 기다리는 중"),x+10,y+80,9,w-20,MUTED);
@@ -2091,7 +2094,7 @@ public final class PitRenderer {
             for(int n=0;n<3;n++){
                 float t=y+43+n*22;Telemetry.Sample s=samples[i+n];
                 text(c,UiText.t(Telemetry.LABELS[i+n]),x+10,t,12,MUTED,false);
-                text(c,s.valid?(s.value==1?UiText.t(n==2?"경고":"꺼짐"):UiText.t("정상")):"—",x+66,t,16,s.valid&&s.value==1?D():Theme.current().calm(BLUE),true);   // TCS / ESC 1 = switched off, ABS 1 = warning lamp
+                text(c,s.valid?(s.value==1?UiText.t(n==2?"경고":"꺼짐"):UiText.t("정상")):"—",x+66,t,16,s.valid&&s.value==1?D():bOn?WHITE:Theme.current().calm(BLUE),!bOn||s.valid&&s.value==1);   // B: 정상 regular in text colour, 꺼짐 · 경고 bold red   // TCS / ESC 1 = switched off, ABS 1 = warning lamp
             }
         }
     }

@@ -41,6 +41,7 @@ public final class TabsPreview {
             int[] t={0x36,0x24,0x00,0xAB,0x00,0xAB,0x03,0xE0,0x05,0x2E,0xFF,0x83,0xFF,0x83,0x03,0x5A,0x01,0x7E};for(int i=0;i<t.length;i++)l[37+i]=(byte)t[i];
             model.obd(Telemetry.DID_TCU_LIFE,l,now);}   // DCT 잔량 후보 from our car's 22 01A7 (2026-11-12; the log has no OBD)
         {String fs=System.getProperty("preview.floatscale");if(fs!=null&&!fs.isEmpty())FloatPanel.scale=FloatPanel.cleanScale(Integer.parseInt(fs));}   // PREVIEW_FLOATSCALE=150: 플로팅 배율 (the gallery and the 플로팅 settings)
+        DayNight.oemDim=1;DayNight.HOLD.night=false;   // B (Look.sync): the day look unless a shot says night (the log's headlamps would judge night)
         PitRenderer p=new PitRenderer();
         save(out,"1_overview",p,model,now,false,false);
         {   // 전체 조망 사용자 맞춤 (owner 12-13): sizes, hidden cards, 편집 (veil, chips, empty places), the 항목 list
@@ -290,6 +291,12 @@ public final class TabsPreview {
         int[] targets={ClusterPicker.GAUGES,-1,ClusterPicker.F1+2};   // ECO · NORMAL · SPORT (12-14): ECO to the gauges, SPORT to the race page
         rec.appVersion="test-1209-89586dca";   // 언어 · 단위 → 앱 버전 · 업데이트 내역, 진단 → the status row
         for(int k=0;k<cats.length;k++){rec.setSettings(k,"auto",-1,targets);if(k==SettingsLayout.THEME)saveFull(out,"9_settings_"+cats[k],rec,model,now);else save(out,"9_settings_"+cats[k],rec,model,now);}
+        {   // B 밤 (owner 12-19 B 2단계): the car's night (DayNight.HOLD) on the B parts, Look.sync; the gauges as they are
+            DayNight.oemDim=2;DayNight.HOLD.night=true;
+            for(String k2:new String[]{"mode","float","theme"}){int k=java.util.Arrays.asList(cats).indexOf(k2);rec.setSettings(k,"auto",-1,targets);save(out,"n_9_settings_"+k2,rec,model,now);}
+            rec.setPicker(true,false,0);save(out,"n_9_cluster_list",rec,model,now,false,false);rec.setPicker(true,true,(1<<2)|(1<<7)|(1<<12)|(1<<20));
+            save(out,"n_1_overview",new PitRenderer(),model,now,false,false);
+            DayNight.oemDim=1;DayNight.HOLD.night=false;}
         com.veloster.i18n.UiText.configure("en","ko");rec.setSettings(SettingsLayout.THEME,"auto",-1,targets);saveFull(out,"9_settings_theme_en",rec,model,now);com.veloster.i18n.UiText.configure("ko","ko");   // 테마 (owner 12-14 안 A1): previews over the grid
         {   // 화면 list once every row's preview is made (one a frame on the car, VehicleDash asks frames while previewsPending)
             rec.setSettings(SettingsLayout.SCREENS,"auto",-1,targets);BufferedImage scrap=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
@@ -367,6 +374,14 @@ public final class TabsPreview {
                 java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(sh,n,sz),FloatPanel.defaultY(sh,n,sz));
                 FloatPanel.draw(new android.graphics.Canvas(g2),sh,n,sz,gq,VehicleProfile.PETROL_DCT,now);
                 ImageIO.write(img,"png",new File(out,"x_floatall_"+fs[i]+".png"));}
+            DayNight.oemDim=2;DayNight.HOLD.night=true;   // B 밤: a few shapes at night (the same now: FloatPanel.dayNight does not judge again)
+            for(int i=0;i<FG.length;i++){if(i!=0&&i!=5&&i!=9&&i!=18)continue;int sh=FG[i],n=FloatPanel.fitCount(sh,4),sz=1;FloatPanel.shape=sh;FloatPanel.count=n;
+                BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+                new PitRenderer().draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,now);
+                java.awt.Graphics2D g2=img.createGraphics();g2.translate(FloatPanel.defaultX(sh,n,sz),FloatPanel.defaultY(sh,n,sz));
+                FloatPanel.draw(new android.graphics.Canvas(g2),sh,n,sz,gq,VehicleProfile.PETROL_DCT,now);
+                ImageIO.write(img,"png",new File(out,"x_floatall_night_"+fs[i]+".png"));}
+            DayNight.oemDim=1;DayNight.HOLD.night=false;
             Theme.modeThemeOn=true;   // 모드 테마 (12-11): the floating window in ECO / NORMAL / SPORT, over the page in the same mode
             for(int i=0;i<Math.min(4,FG.length);i++)for(int code:new int[]{3,0,1}){int sh=FG[i],n=FloatPanel.fitCount(sh,4),sz=1;FloatPanel.shape=sh;FloatPanel.count=n;Theme.show(Theme.forMode(code));
                 BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);

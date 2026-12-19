@@ -17,9 +17,21 @@ public final class Look {
     /** T9 스위치를 보일지: test 전용(owner가 차에서 고른 뒤 끄거나 지움). */
     public static final boolean PICK=true;
 
-    // 색 단계 (실제 값)
-    public static final int BG=0xff0b0b0c,S1=0xff161618,S2=0xff202023,S3=0xff2b2b2f,LINE=0xff2c2c30,
-        TEXT=0xfff3f1ec,TEXT2=0xffa8a59e,TEXT3=0xff6b6964;
+    // 색 단계 (실제 값): 낮. 밤에는 sync가 아래 칸들을 밤 값으로 바꾼다(바탕 BG는 그대로)
+    private static final int D_S1=0xff161618,D_S2=0xff202023,D_S3=0xff2b2b2f,D_LINE=0xff2c2c30,D_TEXT=0xfff3f1ec,D_TEXT2=0xffa8a59e,D_TEXT3=0xff6b6964;
+    public static final int BG=0xff0b0b0c;
+    public static int S1=D_S1,S2=D_S2,S3=D_S3,LINE=D_LINE,TEXT=D_TEXT,TEXT2=D_TEXT2,TEXT3=D_TEXT3;
+    /** 밤 (시안 B 견본판 "밤 → 글자 흰색을 글자 2로, 면 밝기 한 단계 내림", Redesign.nightOf): 글자 25 %·면 30 % 바탕 쪽, 강조 75 %.
+     *  On while B is and the car is in its night (DayNight.HOLD) or the 야간 theme is on show. */
+    public static boolean night;
+    /** Before a frame (PitRenderer.draw, FloatPanel.colours, the phone's sheets): the tokens for B and carNight. UI thread. */
+    public static void sync(boolean carNight){
+        boolean on=b&&(carNight||"night".equals(Theme.current().id));if(on==night)return;night=on;
+        S1=on?mix(D_S1,BG,.3f):D_S1;S2=on?mix(D_S2,BG,.3f):D_S2;S3=on?mix(D_S3,BG,.3f):D_S3;LINE=on?mix(D_LINE,BG,.3f):D_LINE;
+        TEXT=on?mix(D_TEXT,BG,.25f):D_TEXT;TEXT2=on?mix(D_TEXT2,BG,.3f):D_TEXT2;TEXT3=on?mix(D_TEXT3,BG,.3f):D_TEXT3;
+    }
+    /** What a kept bitmap drawn in B depends on (지금 · B · B 밤): for its key. */
+    public static int key(){return b?night?3:2:1;}
     // 모서리 (px, 800×480 기준): 카드·목록 칸 14, 버튼 12, 창 20, 칩 = 알약(높이÷2)
     public static final float R_CARD=14,R_BTN=12,R_WIN=20;
     // 글자 단계 (px): 설명 12 · 이름 14 · 본문 18 · 값 44 · 큰 값 120
@@ -28,7 +40,7 @@ public final class Look {
     public static final float HAIR=1,SEL=3,GAUGE=4;
 
     /** The accent of the theme on show (모드 색 included). */
-    public static int accent(){return Theme.current().map(0xffa4d9ef);}
+    public static int accent(){int a=Theme.current().map(0xffa4d9ef);return night?mix(a,BG,.25f):a;}
     /** Accent bg: the accent at 22 % over S1 (a lit tab, a chosen tile's fill). */
     public static int accentBg(){return mix(S1,accent(),0.22f);}
     /** Text on the accent: black, or white when the accent is dark (와인, 레드). */

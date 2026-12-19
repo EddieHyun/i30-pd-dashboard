@@ -1557,7 +1557,8 @@ public final class VehicleDash extends View implements Runnable {
             if(modeScreen&&!picker){int[] st=ClusterPicker.onMode(lastMode,mode,screen,modeBack,hidden,modeTargets);modeBack=st[1];if(st[0]!=screen){screen=st[0];showCluster();}}
             lastMode=mode;
         }
-        if(!fadeCapture)fade.look(getWidth(),getHeight(),false,now,fadeOld);   // 테마 or 모드 색 changed: the old look fades out (Crossfade)
+        if(!fadeCapture&&Look.b)FloatPanel.dayNight(CarEngine.fresh(now)?CarEngine.state.samples:null,now);   // B 밤 (Look.sync): the car's day / night, once a second, as the floating window judges it
+        if(!fadeCapture)fade.look(getWidth(),getHeight(),false,now,fadeOld);   // 테마, 모드 색, 디자인 시안 or B's day / night changed: the old look fades out (Crossfade)
         renderer.setPicker(picker,editing,hidden);renderer.setOrder(order,settingsScroll);renderer.setFav(fav);renderer.setScreenDrag(dragRow,dragY);
         renderer.setModeOptions(modeColor,modeScreen);
         if(picker&&editing){renderer.setFloatEdit(floatEdit,floatSel,floatEditSig,floatEditGraph,floatEditTab);renderer.setSettings(settingsCat,LanguageSettings.selection(activity),pickSlot,modeTargets);renderer.setSound(soundOn,soundRoute,soundEngine,soundExhaust,soundVals);renderer.setBeep(beepOn,beepSound,beepVol,downSounds,downScope);renderer.shiftSet=shiftTarget!=0;renderer.redSet=redline!=0;
@@ -1861,6 +1862,8 @@ public final class VehicleDash extends View implements Runnable {
                 String l=w.length>1?w[1]:"";if(!l.equals("ko")&&!l.equals("en")&&!l.equals("auto")){testLog("TEST lang ko | en | auto");return;}
                 String was=LanguageSettings.selection(c);LanguageSettings.save(c,l);testLog("TEST lang "+was+" -> "+l+" (restart to show)");return;}
             if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}
+            if(verb.equals("daynight")){String m=w.length>1?w[1]:"";int v=m.equals("night")?2:m.equals("day")?1:m.equals("auto")?DayNight.UNKNOWN:-9;   // the stock screen mode (DayNight.oemDim) as the car would send it: B 밤 · the floating window's day / night on a bench unit
+                if(v==-9){testLog("TEST daynight day | night | auto");return;}DayNight.oemDim=v;FloatPanel.dayNightReset();if(d!=null)d.postInvalidate();testLog("TEST daynight "+m);return;}
             if(verb.equals("dump")){String ver="?";try{ver=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* ? */}
                 testLog("TEST state app "+ver+", "+(d==null?"no dashboard":"screen "+d.screen+" look "+PitRenderer.look(d.screen)+(d.picker&&d.editing?", settings "+d.settingsCat:d.picker?", list":"")+(d.resumed?"":" (behind)")
                     +String.format(java.util.Locale.US,", draw %.1f ms last %.1f ms, %d frames",d.drawCost,d.lastFrameMs,d.drawFrames))

@@ -19,6 +19,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `get` · `get screen_fx theme` | `pit_vehicle_ui` 값 읽기(키 없으면 전부). 시험 전에 읽어 두고 끝나면 `set`으로 되돌림 |
 | `set screen_fx true` | 값 쓰기(지금 형식 그대로: 불·정수·소수·글자). 화면이 다시 읽는 값(`applySynced`)은 바로, 나머지는 `restart` 뒤 |
 | `restart` | 앱 다시 시작(언어·소리처럼 시작 때만 읽는 값) |
+| `daynight night` · `daynight day` · `daynight auto` | 순정 화면 모드(낮·밤)를 차가 보낸 것처럼 바꿈: B 밤 모습·플로팅 낮/밤 확인. `auto` = 차 값(조명·시계)으로 |
 | `launch` | 가짜 정지 출발 한 번(18초: 1.5초 브레이크 → 12초 풀가속 → 정지, 냉각수 88 °C 고정 — 끝나고 30초 뒤 냉각수 칸이 흐려지고 60초에 '—', 빠른 값은 2.5초 뒤 '—'와 상단 바 `hscan 끊김`). 끝나면 `TEST launch done: 0-60 … 0-100 … 201 m …` 한 줄. 드래그·기록·풀가속(`DYNO …` 줄, tag `VehicleDash`)이 실제와 같은 계산으로 돈다. 계기판이나 플로팅이 켜져 있어야 함 |
 | `music 가수\|제목\|초` | 지금 곡 정보(BT 곡처럼) |
 | `nav TURN 270 300 [초]` | 내비 안내 줄(순정 클러스터 덤프와 같은 모양, 기본 30초). 형식 이름의 빈칸은 `_`(`U_TURN`) |

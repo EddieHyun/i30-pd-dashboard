@@ -529,6 +529,7 @@ public final class MainActivity extends Activity {
     static final long DIM_MS=1500;
     private android.animation.ValueAnimator dimAnim;private float dimNow=-1;   // -1: not overriding
     void night(boolean on){
+        com.veloster.vehicle.DayNight.HOLD.night=on;com.veloster.vehicle.Look.sync(on);   // B 밤 (Look): the app's 낮 / 밤 for the car's pages and sheets
         if(on==nightShown&&board.nightSet)return;nightShown=on;board.nightSet=true;board.night=on;
         if(board.hud){if(dimAnim!=null){dimAnim.cancel();dimAnim=null;}brightness(1f);return;}   // HUD 모드: full brightness, the glass needs it (off: slides back from 1 below)
         final boolean dim=on&&prefs.getBoolean("dim",false);
