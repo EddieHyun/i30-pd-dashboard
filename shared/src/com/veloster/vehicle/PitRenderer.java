@@ -27,6 +27,8 @@ public final class PitRenderer {
     private static boolean info;
     /** B's thin numbers: not on F1 · F1 미디어, whose digits are bold as before B (owner 12-19 item 366; their B buttons stay). */
     private static boolean thin(){return bOn&&!info;}
+    /** F1 · F1 미디어: square faces (cards, chips, the gear box), as before B; their buttons stay B round (owner 12-19 item 367). */
+    private static boolean square;
     /** B's thin digits (Roboto Light, as 타코). */
     private static Typeface light(){return TachoCluster.light();}
     /** B: a rounded fill (no edge) in a Look token or an N colour already mapped. */
@@ -1297,10 +1299,10 @@ public final class PitRenderer {
     private void box(Canvas c,float l,float t,float r,float b,int color){
         if(bOn&&b-t<=2.5f&&r-l>=30&&color==LINE)return;   // B: no rules
         paint.setColor(T(color));
-        if(bOn&&b-t>=24&&r-l>=24&&r-l<760){rr.set(l,t,r,b);c.drawRoundRect(rr,Look.R_CARD,Look.R_CARD,paint);return;}   // B: a big face rounded
+        if(bOn&&!square&&b-t>=24&&r-l>=24&&r-l<760){rr.set(l,t,r,b);c.drawRoundRect(rr,Look.R_CARD,Look.R_CARD,paint);return;}   // B: a big face rounded
         c.drawRect(l,t,r,b,paint);}
     private void panel(Canvas c,float x,float y,float w,float h,int fill,int edge){
-        if(bOn){round(c,x,y,x+w,y+h,Look.R_BTN,T(fill));if(edge==BLUE)ring(c,x,y,x+w,y+h,Look.R_BTN,2,T(BLUE));return;}   // B: no frame; the chosen one keeps a clear accent edge
+        if(bOn){float r=square?0:Look.R_BTN;round(c,x,y,x+w,y+h,r,T(fill));if(edge==BLUE)ring(c,x,y,x+w,y+h,r,2,T(BLUE));return;}   // B: no frame; the chosen one keeps a clear accent edge
         if(ThemeShapes.cell(c,paint,shape,cellRect,x,y,x+w,y+h,T(fill),T(edge)))return;
         shape.reset();shape.moveTo(x,y);shape.lineTo(x+w-12,y);shape.lineTo(x+w,y+12);
         shape.lineTo(x+w,y+h);shape.lineTo(x+12,y+h);shape.lineTo(x,y+h-12);shape.close();
@@ -1669,7 +1671,7 @@ public final class PitRenderer {
         ellipsis(c,music==null||music.title.length()==0?UiText.t("재생 중인 곡 없음"):music.title,80,472,13,120,MUTED);   // no track: say so (a lone ♪ read as a title, 12-12)
     }
     /** F1 · F1 미디어 in B (Look, owner 12-19): faces, thin big numbers, no rules; the bulbs and the gear's accent face stay. */
-    private void drawCombined(Canvas c){boolean was=b(true),wi=info;info=true;try{drawCombined0(c);}finally{bBack(was);info=wi;}}
+    private void drawCombined(Canvas c){boolean was=b(true),wi=info;info=true;square=true;try{drawCombined0(c);}finally{bBack(was);info=wi;square=false;}}
     private void drawCombined0(Canvas c){
         panel(c,18,60,464,388,PANEL,LINE);
         text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",30,83,11,cue.shift?RED:MUTED,true);
@@ -1978,7 +1980,7 @@ public final class PitRenderer {
     private static final Shader[] BULBS={bulb(0xff47ff75),bulb(0xffff2438),bulb(0xff617fff),bulb(0xff70dcff)};
     private static final Shader BULB_RIM=new LinearGradient(0,-17,0,17,new int[]{0xffb4bcc6,0xff485059,0xff0b0c10,0xff676971},new float[]{0,.14f,.75f,1},Shader.TileMode.CLAMP),
         BULB_GLASS=new RadialGradient(-3,-4,14,new int[]{0xff2a3038,0xff101317,0xff050607},new float[]{0,.6f,1},Shader.TileMode.CLAMP);
-    private void drawCluster(Canvas c){boolean was=b(true),wi=info;info=true;try{drawCluster0(c);}finally{bBack(was);info=wi;}}
+    private void drawCluster(Canvas c){boolean was=b(true),wi=info;info=true;square=true;try{drawCluster0(c);}finally{bBack(was);info=wi;square=false;}}
     private void drawCluster0(Canvas c){
         float rpm=Math.max(0,Math.min(profile.maxRpm,numeric("엔진 RPM")));
         text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",20,83,11,cue.shift?RED:MUTED,true);

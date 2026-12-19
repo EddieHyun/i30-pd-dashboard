@@ -54,7 +54,7 @@ final class FloatSkin extends ClusterKit {
     private void bodyImpl(Canvas c,int skin,float w,float h,float k,float af){
         switch(skin){
             case RACE:fill(c,0,0,w,h,a(0xeb0e1316,af));break;
-            case F1:round(c,0,0,w,h,Look.R_CARD*k,a(0xed080a0c,af));break;
+            case F1:fill(c,0,0,w,h,a(0xed080a0c,af));break;   // square, as the F1 screen (item 367)
             case RETRO:fill(c,0,0,w,h,a(0xf0060402,af));break;
             case VFD:round(c,0,0,w,h,4*k,a(0xf0020a09,af));break;
             case PIXEL:{fill(c,0,0,w,h,a(0xf0000000,af));int o=Math.max(1,Math.round(k));   // the 8-bit dialog box: a thick and a thin white border
@@ -117,7 +117,7 @@ final class FloatSkin extends ClusterKit {
                 if(pk){float px=bl+(br-bl)*pf;fill(c,px-k,bt-2*k,px+k,bt+5*k,hot?0xff061015:0xffffffff);}}
             break;}
         case F1:{   // the F1 screen's shift lights as the cell's bar (green, red, blue), then the number large
-            if(st())round(c,x+3*k,y+3*k,x+cw-3*k,y+ch-3*k,(Look.R_CARD-3)*k,0xff10161a);   // B: a face per cell, no rule
+            if(st())fill(c,x+3*k,y+3*k,x+cw-3*k,y+ch-3*k,0xff10161a);   // a square face per cell, no rule (item 367)
             if(dy()&&d.bar){int n=8;for(int i=0;i<n;i++){boolean on=lit(i,n,f,d.zero,has);int col=i<3?0xff2fe06a:i<6?0xffff3b3b:0xff4aa8ff;
                 float cx=x+12*k+i*(cw-24*k)/(n-1);if(on)dot(c,cx,y+11*k,6.5f*k,col&0x44ffffff);dot(c,cx,y+11*k,4.3f*k,on?col:0xff1d2428);}}   // the lights a size up
             if(st())fit(c,d.sn,x+10*k,y+28*k,8.5f*k,cw*(pk?.5f:.8f),0xff8fa0a8,Paint.Align.LEFT,face());
