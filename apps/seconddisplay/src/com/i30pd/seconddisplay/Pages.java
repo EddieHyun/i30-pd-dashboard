@@ -472,6 +472,8 @@ public final class Pages {
     /** 택시 landscape as first saved (the meter cut at 296, the radio at 288: a dark line between): replaced on load. */
     /** 레이스 세로 as saved until phone 1.07: the bottom line in two halves (its middle cut); replaced on load. */
     static final float[][] RACE_PORT_OLD={{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,10,450,390,30,776,450,14,30},{1,10,450,14,30,400,450,390,30}};
+    /** 택시 세로 as saved until phone 1.77: the radio cut at y 460 (its frame now ends at 470 like the meter); replaced on load. */
+    static final float[][] TAXI_PORT_OLD={{1,8,54,522,420},{.35f,532,56,260,404}};
     static final float[][] TAXI_OLD={{1,0,52,530,244,530,52,270,236},{1,0,296,530,184,530,288,270,184}};
     private static float[][] landRows(int s){
         switch(s){
@@ -494,7 +496,7 @@ public final class Pages {
             case 3:return new float[][]{{1,0,56,800,58},{.7f,288,116,224,256},{1,10,116,274,248,516,116,274,248},{1,10,370,394,64},{1,398,370,394,64},{1,0,434,400,46},{1,400,434,400,46}};
             case 5:return new float[][]{{1,0,54,800,46},{1,10,102,294,348,304,102,192,348},{.6f,498,102,292,348},{1,10,450,780,30}};   // the bottom line one box (owner 12-12: no card in halves)
             case 8:return new float[][]{{1,0,54,800,76},{.8f,266,136,268,256},{1,10,136,256,256,534,136,256,256},{1,0,392,400,84},{1,400,392,400,84}};
-            case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,56,260,404}};   // the meter over the radio / receipt
+            case ClusterPicker.TAXI:return new float[][]{{1,8,54,522,420},{.35f,532,58,260,414}};   // the meter over the radio / receipt (its frame 60 to 470 since 12-19)
             case ClusterPicker.APEX:return new float[][]{{1,0,52,412,428},{1,413,56,383,418}};   // N 에이펙스: the dial over the tabbed panel
             case ClusterPicker.BOOST:return new float[][]{{1,0,52,552,428},{.55f,552,52,248,428}};   // 부스트: the dial (or the graph) over its value column
             default:{float[][][] d=ownPort(s,0);return d==null?null:d[0];}}
@@ -796,6 +798,7 @@ public final class Pages {
                     for(int k=0;k<f.length;k++){float v=(float)dbl(l.get(k));f[k]=Float.isNaN(v)?0:Math.max(0,v);}if(f[0]>0)rs.add(f);}
                 if(!rs.isEmpty())p.rows=rs.toArray(new float[0][]);
                 if(p.screen==ClusterPicker.TAXI&&java.util.Arrays.deepEquals(p.rows,TAXI_OLD))p.rows=landRows(ClusterPicker.TAXI);
+                if(p.screen==ClusterPicker.TAXI&&java.util.Arrays.deepEquals(p.rows,TAXI_PORT_OLD))p.rows=portRows(ClusterPicker.TAXI);
                 if(p.screen==5&&java.util.Arrays.deepEquals(p.rows,RACE_PORT_OLD))p.rows=portRows(5);}   // saved before the one cut line
             if(cards(p)){p.dense=Boolean.TRUE.equals(m.get("dense"));p.window=num(m.get("window"),60000)==300000?300000:60000;
                 if(m.get("vals") instanceof List){List<Object> l=(List<Object>)m.get("vals");

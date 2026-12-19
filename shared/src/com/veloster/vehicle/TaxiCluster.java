@@ -194,17 +194,18 @@ final class TaxiCluster extends ClusterKit {
      *  progress, and the play state with the source under it, in the meter's amber. Owner 12-19: the art shown, the two
      *  dead knobs gone, the screen filling the panel (small margins). No art: the text in the middle of the screen. */
     private void radio(Canvas c){
-        leds();float l=538,tp=64,rr=784,b=452,sl=l+8,sr=rr-8,st=tp+8,sb=b-8,x0=sl+12,lw=sr-sl-24,mid=(l+rr)/2;
-        round(c,l,tp,rr,b,12,0xff1d1d20);round(c,l+4,tp+4,rr-4,b-4,9,0xff0c0c0d);
+        // the meter's frame (draw(): 14 · 60 to 522 · 470, face 8 in): same top, bottom and calls, the right margin its left one (owner 12-19)
+        leds();float l=538,tp=60,rr=786,b=470,sl=l+12,sr=rr-12,st=tp+12,sb=b-12,x0=sl+12,lw=sr-sl-24,mid=(l+rr)/2,yb=b-22;   // yb: the bottom line's baseline, on the 운행 시작 key's visible bottom (its lip, 448)
+        round(c,l,tp,rr,b,14,0xff1d1d20);round(c,l+8,tp+8,rr-8,b-8,10,0xff0c0c0d);
         boolean has=music!=null&&music.title!=null&&!music.title.isEmpty();
         round(c,sl,st,sr,sb,6,RADIO_BG);outline(c,sl,st,sr,sb,6,1.5f,RADIO_EDGE);
         if(!has){
             text(c,"CAR AUDIO",x0,st+24,12,0xff5d5d63,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
             bold(c,t("재생 중인 곡 없음"),mid,(st+sb)/2,17,ALBL,Paint.Align.CENTER);
-            fitText(c,t("운행 마치면 영수증"),mid,sb-14,12,lw,0xff5a5a60,Paint.Align.CENTER,Typeface.DEFAULT);
+            fitText(c,t("운행 마치면 영수증"),mid,yb,12,lw,0xff5a5a60,Paint.Align.CENTER,Typeface.DEFAULT);
             return;
         }
-        float top=st+12,pb=sb-36;   // pb: the progress bar; times, play state and source under it
+        float top=st+12,pb=yb-24;   // pb: the progress bar; times, play state and source under it
         if(cover(c,mid-ART/2f,top))top+=ART;
         boolean playing=music.playState==1,artist=music.artist!=null&&!music.artist.isEmpty();
         String[] lines=wrap(music.title,22,lw);
