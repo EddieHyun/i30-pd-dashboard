@@ -17,7 +17,7 @@
 37   screen 0                  # 전체 조망
 41   shot overview_replay
 42   hscan stop
-47   launch                    # 가짜 정지 출발 18초
+47   launch                    # 가짜 정지 출발 21초
 53   screen 18                 # 드래그
-60   shot drag_launch
-67   shot drag_done
+62   shot drag_launch
+70   shot drag_done

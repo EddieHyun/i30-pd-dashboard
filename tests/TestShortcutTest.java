@@ -1,4 +1,5 @@
 import com.veloster.vehicle.DriveStats;
+import com.veloster.vehicle.PowerCurve;
 import com.veloster.vehicle.Telemetry;
 import com.veloster.vehicle.TestShortcut;
 
@@ -10,16 +11,21 @@ public final class TestShortcutTest {
         assert TestShortcut.typed(1.5f,"2").equals(2f)&&TestShortcut.typed(null,"0.5").equals(.5f);
         assert TestShortcut.typed("n","3").equals("3")&&TestShortcut.typed(null,"n").equals("n");
 
-        Telemetry t=new Telemetry();DriveStats s=new DriveStats();
+        Telemetry t=new Telemetry();DriveStats s=new DriveStats();PowerCurve pc=new PowerCurve();
         for(long ms=0;ms<=TestShortcut.LAUNCH_END_S*1000;ms+=81){
             float[] v=TestShortcut.launchAt(ms/1000f);
             for(int i=0;i<v.length;i++){t.tm(TestShortcut.LAUNCH_SIGS[i],v[i],true,ms);assert !Float.isNaN(v[i]);}
             assert v[0]<=6500&&v[2]>=1&&v[2]<=7;
-            s.update(t.snapshot(ms),ms);
+            Telemetry.Sample[] q=t.snapshot(ms);s.update(q,ms);
+            pc.learn(ms,q[0].value,q[Telemetry.TORQUE].value,q[Telemetry.POWER].value,q[9].value,q[Telemetry.ENGINE_LOAD].value);   // as VehicleDash.powerTick
+            pc.frame(ms,q[0].value,q[Telemetry.TORQUE].value,q[Telemetry.POWER].value,q[9].value,q[7].value);pc.launch(s.launchAt,s.launch100);
         }
         assert TestShortcut.launchKmh(TestShortcut.LAUNCH_END_S)==0&&TestShortcut.launchKmh(1)==0;
         assert s.launch100>7&&s.launch100<10:"0-100 "+s.launch100;
         assert s.launch60>3&&s.launch60<s.launch100:"0-60 "+s.launch60;
+        // 드래그's tree: green 3.5 s after the stop (1.5 + 2): the launch moves after it, no jump start (12-19 K88: -1.95 s, no times)
+        assert TestShortcut.launchKmh(3.6f)==0&&TestShortcut.launchKmh(TestShortcut.HOLD_S+0.2f)>0;
+        assert pc.last!=null&&pc.last.t0100==s.launch100:"풀가속's run takes the launch's 0-100: "+(pc.last==null?"no run":pc.last.t0100+" vs "+s.launch100);
 
         // hscan cut: the fast values go "—" FAST_STALE_MS into it and come back with the next block; at most MAX_S, then by itself
         TestShortcut.Cut cut=new TestShortcut.Cut();Telemetry h=new Telemetry();

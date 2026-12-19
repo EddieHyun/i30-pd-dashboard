@@ -15,13 +15,14 @@ public final class TestShortcut {
         return v;
     }
 
-    /** "launch": one made-up standing start (드래그 · 기록 · 풀가속 on a K88 or an emulator, where no hscan comes): 1.5 s held on
-     *  the brake in D, full throttle through the gears for 12 s (0-100 in about 8 s), then braking to a stop. */
-    public static final float LAUNCH_END_S=18;
-    /** The Telemetry signals at() gives, in order: rpm, speed, EMS gear, pedal %, brake bar, long G, lever (3 = D), brake switch. */
-    /** 2 (coolant, a warm 88 °C, slow: 60 s) since 12-19: after the run the value tiles show it dim at 30 s (Telemetry.old, C2). */
-    public static final int[] LAUNCH_SIGS={0,7,8,9,10,12,Telemetry.GEAR_SELECTOR,Telemetry.BRAKE_SWITCH,2};
-    private static final float HOLD_S=1.5f,PULL_S=12,BRAKE_KMHS=30;
+    /** "launch": one made-up standing start (드래그 · 기록 · 풀가속 on a K88 or an emulator, where no hscan comes): 4 s held on
+     *  the brake in D (드래그's tree is green 3.5 s after a stop: 1.5 s + 2 s, so the launch is no jump start), full throttle
+     *  through the gears for 12 s (0-100 in about 8 s), then braking to a stop. Torque · power · load ride along (풀가속's run). */
+    public static final float LAUNCH_END_S=21;
+    /** The Telemetry signals at() gives, in order: rpm, speed, EMS gear, pedal %, brake bar, long G, lever (3 = D), brake switch,
+     *  coolant (a warm 88 °C, slow: 60 s, since 12-19: after the run the value tiles show it dim at 30 s, Telemetry.old, C2), torque N·m, power PS, load %. */
+    public static final int[] LAUNCH_SIGS={0,7,8,9,10,12,Telemetry.GEAR_SELECTOR,Telemetry.BRAKE_SWITCH,2,Telemetry.TORQUE,Telemetry.POWER,Telemetry.ENGINE_LOAD};
+    public static final float HOLD_S=4,PULL_S=12,BRAKE_KMHS=30;
     private static final int[] RPM_PER_KMH={133,80,56,43,35,29,25};   // a 7DCT-like ladder: 1st to 46 km/h at 6,200 rpm
     public static float launchKmh(float t){
         if(t<HOLD_S)return 0;float u=t-HOLD_S;
@@ -34,7 +35,8 @@ public final class TestShortcut {
         float v=launchKmh(t);boolean pull=t>=HOLD_S&&t<=HOLD_S+PULL_S;int g=gear(v);
         float rpm=pull?Math.max(2800,v*RPM_PER_KMH[g-1]):Math.max(850,v*RPM_PER_KMH[g-1]);
         float dvdt=pull?(float)(200/11.0*Math.exp(-(t-HOLD_S)/11)):v>0?-BRAKE_KMHS:0;   // km/h per s
-        return new float[]{rpm,v,g,pull?100:0,pull?0:t<HOLD_S?15:60,dvdt/3.6f/9.81f,3,pull?0:1,88};
+        float nm=pull?260:20;   // 1.6 T-GDi-like: flat 260 N·m under full throttle
+        return new float[]{rpm,v,g,pull?100:0,pull?0:t<HOLD_S?15:60,dvdt/3.6f/9.81f,3,pull?0:1,88,nm,nm*rpm/7023f,pull?95:15};
     }
     /** "tap NAME": a row's name as typed (no spaces, any case, the ›s and the switch's words aside). */
     public static boolean same(String a,String b){return a!=null&&b!=null&&norm(a).equals(norm(b));}
