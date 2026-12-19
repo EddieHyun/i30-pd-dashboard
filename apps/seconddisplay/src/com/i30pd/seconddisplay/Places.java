@@ -78,6 +78,31 @@ final class Places {
         MediaLine.json(b,p.name);b.append(",\"a\":");MediaLine.json(b,p.addr);
         return b.append(",\"la\":\"").append(p.lat).append("\",\"lo\":\"").append(p.lon).append("\"}").toString();
     }
+    /** 내비 검색 (from upstream 3a23e795): the car asks its stock navigation (CarOutlet "navsearch" → NaviSearch); at most 60
+     *  characters, like the car checks. */
+    static String naviLine(String q,String id){
+        StringBuilder b=new StringBuilder(120).append("{\"cmd\":\"navsearch\",\"id\":\"").append(id).append("\",\"q\":");
+        MediaLine.json(b,q.length()>60?q.substring(0,60).trim():q);return b.append('}').toString();
+    }
+    /** The car's list ([[name,addr,metres,lat,lon,fuel],..], nearest first) as places, each one's row (distance · address ·
+     *  fuel price) into rows. Anything odd in a row: the row is skipped. */
+    @SuppressWarnings("unchecked")
+    static List<Place> navi(Object l,List<String> rows){
+        List<Place> out=new ArrayList<Place>();if(!(l instanceof List))return out;
+        for(Object o:(List<Object>)l){
+            if(!(o instanceof List)||((List<Object>)o).size()<6)continue;List<Object> r=(List<Object>)o;
+            String name=clean(str(r.get(0)),100),addr=clean(str(r.get(1)),160),la=str(r.get(3)),lo=str(r.get(4)),fuel=str(r.get(5));
+            double lat,lon;try{lat=Double.parseDouble(la);lon=Double.parseDouble(lo);}catch(NumberFormatException e){continue;}
+            if(name.isEmpty()||!inKorea(lat,lon))continue;
+            int m=r.get(2) instanceof Number?((Number)r.get(2)).intValue():-1;
+            StringBuilder t=new StringBuilder(name).append('\n');
+            if(m>=0)t.append(m<1000?m+" m":String.format(Locale.US,"%.1f km",m/1000.0));
+            if(!addr.isEmpty())t.append(m>=0?" · ":"").append(addr);
+            if(fuel.matches("[1-9][0-9]{2,4}"))t.append(" · ").append(String.format(Locale.US,"%,d",Integer.parseInt(fuel))).append("원");
+            out.add(new Place(true,name,addr,deg(lat),deg(lon)));if(rows!=null)rows.add(t.toString());
+        }
+        return out;
+    }
     /** A kept list as one string ({"l":[{"t","n","a","la","lo"},..]}). */
     static String save(List<Place> l){
         StringBuilder b=new StringBuilder("{\"l\":[");

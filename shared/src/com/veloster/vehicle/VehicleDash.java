@@ -1159,6 +1159,7 @@ public final class VehicleDash extends View implements Runnable {
             public boolean send(NaviDest d){android.content.Intent i=new android.content.Intent(d.action()).setComponent(to);Object[] x=d.extras();
                 for(int k=0;k<x.length;k+=2){if(x[k+1] instanceof Integer)i.putExtra(NaviDest.EXTRA+x[k],((Integer)x[k+1]).intValue());else i.putExtra(NaviDest.EXTRA+x[k],(String)x[k+1]);}
                 engineCtx.sendBroadcast(i);android.util.Log.i("VehicleDash","NAVI dest "+(d.route?"route":"search")+" sent");return true;}};}
+        if(NaviSearch.finder==null)NaviSearch.finder=naviFinder(engineCtx);
         inputLog(on);outlet(on);if(on)CarBtOut.watch(engineCtx);CarBtOut.set(on);cfgWatch(engineCtx,on&&(CarOutlet.open||CarOutlet.btOpen));
         if(on&&(CarOutlet.open||CarOutlet.btOpen))mediaReceiver.start(engineCtx);else if(!on)mediaStop();   // the phone's track line
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
@@ -1169,6 +1170,35 @@ public final class VehicleDash extends View implements Runnable {
         if(on)tunnelWatch(engineCtx);   // 터널 내기 알림: the navigation's tunnel, the dashboard up or not
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
     }
+    /** 내비 검색 (from upstream 3a23e795 NaviSearch): the words to the navi's voice search receiver, wait until its result table
+     *  has been quiet 350 ms (it empties it, then writes row by row; the first search after boot ~2.6 s in the Veloster), then
+     *  `content query` as root (amossu: the provider is not exported). A fixed command: the words never reach the shell. */
+    private static NaviSearch.Finder naviFinder(final android.content.Context ctx){return new NaviSearch.Finder(){
+        final android.content.ComponentName vr=new android.content.ComponentName(NaviSearch.PACKAGE,NaviSearch.RECEIVER);
+        final android.net.Uri table=android.net.Uri.parse(NaviSearch.TABLE);
+        public long now(){return SystemClock.elapsedRealtime();}
+        public boolean present(){
+            if(!new java.io.File(FontManager.AMOSSU).exists())return false;
+            try{android.content.pm.ActivityInfo r=ctx.getPackageManager().getReceiverInfo(vr,0);return r.enabled&&r.exported&&r.applicationInfo.enabled;}
+            catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException e){return false;}}
+        public String find(String q){
+            final long[] changed={0};
+            android.database.ContentObserver watch=new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())){
+                @Override public void onChange(boolean self){synchronized(changed){changed[0]=SystemClock.elapsedRealtime();}}};
+            try{ctx.getContentResolver().registerContentObserver(table,true,watch);}catch(RuntimeException refused){return "UNAVAILABLE";}
+            try{
+                ctx.sendBroadcast(new android.content.Intent(NaviSearch.ACTION).setComponent(vr).putExtra("Value1",q).putExtra("Value2",0));
+                long end=SystemClock.elapsedRealtime()+5500;
+                while(true){long at;synchronized(changed){at=changed[0];}long t=SystemClock.elapsedRealtime();
+                    if(at!=0&&t-at>=350)break;
+                    if(t>end){android.util.Log.i("VehicleDash","NAVI search "+(at==0?"timeout":"busy"));return at==0?"TIMEOUT":"BUSY";}
+                    SystemClock.sleep(80);}
+            }finally{try{ctx.getContentResolver().unregisterContentObserver(watch);}catch(RuntimeException ignored){}}
+            StringBuilder cols=new StringBuilder();for(String c:NaviSearch.COLUMNS)cols.append(cols.length()>0?":":"").append(c);
+            try{String out=FontManager.root("-c","export LD_LIBRARY_PATH=/vendor/lib:/system/lib; content query --uri "+NaviSearch.TABLE+" --projection "+cols);
+                android.util.Log.i("VehicleDash","NAVI search rows "+(out.split("\nRow: ",-1).length-1+(out.startsWith("Row: ")?1:0)));return out;}
+            catch(Exception e){android.util.Log.i("VehicleDash","NAVI search failed "+e);return "FAILED";}
+        }};}
     // ---- 시동 끈 뒤 주행 요약 (TripSummary, owner 12-11): summed in engineMain, ended at ACC off, kept and sent to the phone ----
     static final TripSummary TRIP=new TripSummary();private static long sumsAt=Long.MIN_VALUE/2;
     static final String ACC_ACTION="com.hkmc.intent.action.ACTION_ACC_STATUS_CHANGED",ACC_EXTRA="android.ibox.mode.EXTRA_ACC_STATUS";

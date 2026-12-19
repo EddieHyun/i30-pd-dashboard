@@ -43,6 +43,12 @@ public final class PlacesTest {
         check(home!=null&&home.name.equals("home")&&home.key().equals(kept.get(0).key())&&Places.named(kept.get(0)," ")==null,"renamed: same place, blank refused");
         check(Places.RECENT==20,"recent keeps 20");
         check("내비로 보냄".equals(Places.result("sent"))&&Places.result("dup")==null&&"정차 중에만".equals(Places.result("moving"))&&"보내기 실패".equals(Places.result("bad")),"answers");
+        // 내비 검색 (from upstream 3a23e795): the car's list as places with distance · address · fuel, odd rows skipped, the words cut to 60
+        java.util.List<String> rows=new java.util.ArrayList<String>();
+        java.util.List<Places.Place> nv=Places.navi(com.veloster.vehicle.SettingsBackup.parseJson("{\"l\":[[\"GS칼텍스\",\"서울 중구\",570,\"37.554700\",\"126.970600\",\"1689\"],[\"서울역\",\"\",1100,\"37.556\",\"126.972\",\"\"],[\"x\",\"\",1,\"0\",\"0\",\"\"],[\"y\"]]}").get("l"),rows);
+        check(nv.size()==2&&rows.size()==2&&nv.get(0).route&&"37.554700".equals(nv.get(0).lat),"navi rows: "+nv.size());
+        check(rows.get(0).equals("GS칼텍스\n570 m · 서울 중구 · 1,689원")&&rows.get(1).equals("서울역\n1.1 km"),"navi row text: "+rows);
+        check(Places.naviLine(new String(new char[70]).replace('\0','가'),"ab").contains("\"q\":\""+new String(new char[60]).replace('\0','가')+"\"}"),"words cut to 60");
         // 음성 입력 (owner 12-16): the mic only with a recognizer the app can see (Android 11+: the manifest's queries), its words into the box
         String dest=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/src/com/i30pd/seconddisplay/Dest.java")),"UTF-8");
         String man=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/seconddisplay/AndroidManifest.xml")),"UTF-8");

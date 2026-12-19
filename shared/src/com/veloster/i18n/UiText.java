@@ -716,6 +716,7 @@ public final class UiText {
         EN.put("내부 고장","Internal failure");
         EN.put("내부 전자 회로 고장","Internal electronic circuit failure");
         EN.put("내비","Navi");
+        EN.put("내비 검색 중","Searching in navi");
         EN.put("내비 데이터 백업","Backing up navigation data");
         EN.put("내비 데이터 백업 실패","Navi data backup failed");
         EN.put("내비 데이터 백업 후 1~2분 · 내비가 잠시 다시 시작됨","Backs up the navigation data, 1-2 min · the navigation restarts briefly");
@@ -2173,6 +2174,7 @@ public final class UiText {
         EN.put("인젝터 전원 그룹 B 회로 이상","Injector supply group B circuit");
         EN.put("인젝터 회로 이상","Injector circuit");
         EN.put("인천","Incheon");
+        EN.put("인터넷 또는 차 연결 필요","Needs internet or the car");
         EN.put("인터넷 연결 시 전송","sent when online");
         EN.put("인터넷 필요","Needs internet");
         EN.put("인텐스 블루","Intense Blue");

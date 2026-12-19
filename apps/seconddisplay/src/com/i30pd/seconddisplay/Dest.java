@@ -11,8 +11,8 @@ import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 내비 목적지 (from upstream 7c68a868, its N Web destination page): ⚙ → 내비 목적지. Online: 찾기 asks Photon (on the phone,
- *  the car is not needed) and lists the places; always: 내비에서 검색 sends the words for the stock navigation to search
+/** 내비 목적지 (from upstream 7c68a868, its N Web destination page): ⚙ → 내비 목적지. 찾기: connected, the car's stock
+ *  navigation searches first (내비 검색, from upstream 3a23e795); else or nothing there, online, Photon (on the phone) lists the places; always: 내비에서 검색 sends the words for the stock navigation to search
  *  itself, and 최근 · 즐겨찾기 (kept on the phone) go again without a network. A pick → 보내기 → the car (CarOutlet "dest" →
  *  NaviDest), stopped only; its answer as a toast. No car yet (owner 12-15): 보내기 keeps it as 보낼 목적지, offered at the
  *  next connection with one tap (or sent by itself: 연결 시 자동 보내기). */
@@ -28,7 +28,7 @@ final class Dest {
     private static void put(MainActivity a,String key,List<Places.Place> l){a.prefs.edit().putString(key,Places.save(l)).apply();}
 
     static void open(final MainActivity a){
-        final boolean online=a.online();
+        final boolean online=a.online()||a.link!=null;   // 찾기: the car's navi (내비 검색, connected) or Photon (online)
         final EditText q=new EditText(a);q.setSingleLine();q.setInputType(InputType.TYPE_CLASS_TEXT);q.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         q.setHint(online?"장소 · 주소":"검색어");
         final Sheet s=a.dlg("내비 목적지");final Dialog[] d=new Dialog[1];
@@ -46,7 +46,7 @@ final class Dest {
                 try{a.startActivityForResult(voiceIntent(),REQ_VOICE);}catch(RuntimeException e){voiceBox=null;voiceDlg=null;}}});   // gone since: quietly
             row.addView(mic,new LinearLayout.LayoutParams(s.px(48),s.px(48)));box.addView(row);}
         else box.addView(q);
-        if(!online)box.addView(s.row("ⓘ 찾기: 인터넷 필요",null,false));   // quietly: no 찾기 button, the lists still go
+        if(!online)box.addView(s.row("ⓘ 찾기: 인터넷 또는 차 연결 필요",null,false));   // quietly: no 찾기 button, the lists still go
         final List<Places.Place> st=stars(a),rc=recent(a);
         list(a,s,box,d,"즐겨찾기",st);
         list(a,s,box,d,"최근",rc);
@@ -89,7 +89,7 @@ final class Dest {
         java.util.ArrayList<String> r=data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
         String t=r==null||r.isEmpty()||r.get(0)==null?"":r.get(0).trim();if(t.isEmpty())return;
         q.setText(t);q.setSelection(t.length());
-        if(a.online()&&d!=null&&d.isShowing()){d.dismiss();search(a,t);}
+        if((a.online()||a.link!=null)&&d!=null&&d.isShowing()){d.dismiss();search(a,t);}
     }
     private static void list(final MainActivity a,Sheet s,LinearLayout box,final Dialog[] d,String head,List<Places.Place> l){
         if(l.isEmpty())return;
@@ -100,13 +100,34 @@ final class Dest {
     private static String row(Places.Place p){return p.name+"\n"+where(p);}
     private static String where(Places.Place p){return p.route?(p.addr.isEmpty()?p.lat+", "+p.lon:p.addr):"내비에서 검색";}
 
+    /** 찾기: connected, the car's stock navigation first (내비 검색, from upstream 3a23e795: nearest to the car, with fuel
+     *  prices); no car, nothing found there or no answer (an older car): Photon as before. */
     private static void search(final MainActivity a,String text){
         final Places.Place w=Places.words(text);if(w==null){a.toast("검색어 입력");return;}
+        if(a.link!=null){navi(a,w);return;}
+        photon(a,w);
+    }
+    private static volatile String naviWait;private static volatile Places.Place naviWords;
+    private static void navi(final MainActivity a,final Places.Place w){
+        final String id=Long.toHexString(new java.security.SecureRandom().nextLong()|Long.MIN_VALUE);
+        naviWords=w;naviWait=id;a.send(Places.naviLine(w.name,id));a.toast("내비 검색 중");
+        a.board.postDelayed(new Runnable(){public void run(){if(id.equals(naviWait)){naviWait=null;photon(a,w);}}},8000);   // the car waits up to 5.5 s
+    }
+    /** {"ack":"navsearch","id","r","l"} from the car (the reader thread): the list, or Photon when it has none. */
+    static void naviAck(final MainActivity a,java.util.Map<String,Object> v){
+        Object id=v.get("id");if(!(id instanceof String)||!id.equals(naviWait))return;
+        naviWait=null;final Places.Place w=naviWords;if(w==null)return;
+        final List<String> rows=new ArrayList<String>();final List<Places.Place> l="ok".equals(v.get("r"))?Places.navi(v.get("l"),rows):new ArrayList<Places.Place>();
+        android.util.Log.i(MainActivity.TAG,"dest navi search: "+v.get("r")+", "+l.size());
+        a.runOnUiThread(new Runnable(){public void run(){if(l.isEmpty())photon(a,w);else results(a,w,l,rows);}});
+    }
+    private static void photon(final MainActivity a,final Places.Place w){
+        if(!a.online()){results(a,w,new ArrayList<Places.Place>(),null);return;}
         new Thread("dest-search"){public void run(){
             List<Places.Place> found=null;
             try{found=Places.photon(get(a,Places.url(w.name)));}catch(java.io.IOException|RuntimeException e){android.util.Log.i(MainActivity.TAG,"dest search: "+e);}
             final List<Places.Place> f=found;
-            a.runOnUiThread(new Runnable(){public void run(){results(a,w,f);}});}}.start();
+            a.runOnUiThread(new Runnable(){public void run(){results(a,w,f,null);}});}}.start();
     }
     private static String get(MainActivity a,String url)throws java.io.IOException{
         java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();
@@ -118,12 +139,12 @@ final class Dest {
             return new String(o.toByteArray(),"UTF-8");}
         finally{c.disconnect();}
     }
-    /** Photon's places; none or no answer: the words to the navi instead. */
-    private static void results(final MainActivity a,final Places.Place w,final List<Places.Place> l){
-        Sheet s=a.dlg(w.name);
+    /** The places (rows: the navi's, with distance and fuel price; null: Photon's); none or no answer: the words to the navi instead. */
+    private static void results(final MainActivity a,final Places.Place w,final List<Places.Place> l,List<String> rows){
+        Sheet s=a.dlg(rows!=null?w.name+" · 내비":w.name);
         if(l==null||l.isEmpty()){s.setMessage(l==null?"검색 실패":"결과 없음");
             s.setNegativeButton("닫기",null).setPositiveButton("내비에서 검색",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int k){confirm(a,w);}}).show();return;}
-        String[] it=new String[l.size()];for(int i=0;i<it.length;i++)it[i]=row(l.get(i));
+        String[] it=new String[l.size()];for(int i=0;i<it.length;i++)it[i]=rows!=null?rows.get(i):row(l.get(i));
         s.setItems(it,new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int k){confirm(a,l.get(k));}}).setNegativeButton("닫기",null).show();
     }
     /** The place: 보내기 (no car: 연결 시 보내기, kept as 보낼 목적지) and what can be done to it in the kept lists. */
