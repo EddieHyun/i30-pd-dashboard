@@ -75,6 +75,8 @@ public class AlertDialog {public static class Builder {
  public Builder setPositiveButton(CharSequence s,DialogInterface.OnClickListener l){return this;}public Builder setNegativeButton(CharSequence s,DialogInterface.OnClickListener l){return this;}
  public AlertDialog show(){return new AlertDialog();}
 }}''',
+"com/veloster/vehicle/Win.java": '''package com.veloster.vehicle;   // the app's B window (shared Win): a Builder here
+public class Win extends android.app.AlertDialog.Builder {public Win(android.content.Context c){super(c);}}''',
 "android/app/Service.java": '''package android.app;
 import android.content.Context;import android.content.Intent;import android.content.res.Configuration;import android.os.IBinder;
 public abstract class Service extends Context {
