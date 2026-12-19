@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1219u] 2026-12-19
+길안내 띠 · 큰 안내 B 모양 | Guidance band and big view in B
+플로팅 색감 둥근 면 · 가는 숫자 | Float looks: round faces, thin digits
+안내 카드 · 내비 알림 B로 | Guide card and navi banners in B
+
 [car test-1219t] 2026-12-19
 정보 화면 칸 색 이전으로 · 모양은 B | Info screens: old colours, B shapes
 레이스 칸 사각으로 | Race tiles square again
@@ -682,6 +687,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.81] 2026-12-19
+길안내 띠 · 큰 안내 B 모양 | Guidance band and big view in B
 
 [phone 1.80] 2026-12-19
 세로 택시 페이지 점 칸 아래로 | Portrait taxi: page dots below the boxes
