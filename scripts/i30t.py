@@ -114,6 +114,7 @@ SETTINGS = [("global", "ble_scan_always_enabled"), ("global", "wifi_scan_always_
             ("global", "transition_animation_scale"), ("global", "animator_duration_scale"), ("system", "screen_off_timeout"),
             ("system", "accelerometer_rotation"), ("system", "user_rotation"), ("secure", "enabled_accessibility_services"),
             ("secure", "accessibility_enabled")]
+OUTPUTS = ("i30pd_audit.txt", "i30pd_ui.txt", "i30pd_prefs-com.veloster.dashboard.txt", "i30pd_prefs-com.i30pd.seconddisplay.txt")
 REPORT_ONLY = ("global bluetooth_on", "version ", "files ")   # shown in the table, not put back (a test here never changes them)
 STREAMS = range(0, 6)
 
@@ -190,6 +191,11 @@ def snap_restore(d, saved_dir, now=None):
         else:
             continue
         done.append(k)
+    left = set(now.get("files /sdcard/i30pd_*", "").split()) - set(was.get("files /sdcard/i30pd_*", "").split())
+    mine = [f for f in left if f in OUTPUTS]   # only what these commands write; another worker's files stay
+    if mine:
+        d.sh("rm " + " ".join(f"/sdcard/{f}" for f in mine))
+        done.append("files " + " ".join(mine))
     for app in APPS:
         if f"prefs {app}" in was and any(k.startswith(f"{app} ") for k, _, _ in snap_diff(was, now)):
             path = was[f"prefs {app}"]
@@ -407,7 +413,10 @@ def sheet(items, path, title):
 def take_lock(serial):
     if serial != K88:
         return False
+    owner = os.environ.get("I30T_LOCK_OWNER")   # a lock its caller already holds (that text at its start)
     while LOCK.exists():
+        if owner and LOCK.read_text(encoding="utf-8", errors="replace").startswith(owner):
+            break
         age = time.time() - LOCK.stat().st_mtime
         if age > 1800:
             print("stale lock removed:", LOCK.read_text(encoding="utf-8", errors="replace").strip())

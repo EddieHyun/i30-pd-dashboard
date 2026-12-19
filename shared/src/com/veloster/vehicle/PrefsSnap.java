@@ -40,7 +40,9 @@ public final class PrefsSnap {
             for(File f:places(c,name))try{SettingsBackup.write(f,text);return "TEST prefs saved "+n+" values to "+f;}catch(Exception e){/* the next place */}
             return "TEST prefs save: no place to write";}
         if(how.equals("load")){for(File f:places(c,name))if(f.isFile())
-            try{return "TEST prefs loaded "+put(c,SettingsBackup.values(SettingsBackup.read(f)))+" values from "+f+" (restart to show)";}catch(Exception e){return "TEST prefs load "+f+": "+e;}
+            try{Map<String,Map<String,Object>> v=SettingsBackup.values(SettingsBackup.read(f));int gone=0;
+                for(String n:all(c).keySet())if(!v.containsKey(n)){c.getSharedPreferences(n,0).edit().clear().commit();gone++;}   // as saved: a file made since (records, language) emptied
+                return "TEST prefs loaded "+put(c,v)+" values from "+f+(gone>0?", "+gone+" files emptied":"")+" (restart to show)";}catch(Exception e){return "TEST prefs load "+f+": "+e;}
             return "TEST prefs load: no saved file";}
         return "TEST prefs save [FILE] | prefs load [FILE]";
     }
