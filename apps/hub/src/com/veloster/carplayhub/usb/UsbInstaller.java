@@ -36,6 +36,8 @@ public final class UsbInstaller {
     public static final class Offer {
         public final UsbBundle bundle; public final File folder; public final List<UsbBundle.App> apps = new ArrayList<UsbBundle.App>();
         public final List<Integer> installed = new ArrayList<Integer>();
+        /** bench only: the installed app is signed with another key (the install is skipped, BtInstall). */
+        public boolean otherSigner;
         Offer(UsbBundle b, File f) { bundle = b; folder = f; }
     }
 
