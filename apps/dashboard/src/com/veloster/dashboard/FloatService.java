@@ -141,17 +141,16 @@ public final class FloatService extends Service implements Runnable {
                 hw?1:0,mHwCanvas?1:0,FloatPanel.shape,FloatPanel.count,FloatPanel.size,FloatPanel.glideOn?1:0,FloatPanel.layerOn?1:0,FloatPanel.layerBuilds,FloatPanel.scale));
             mLogAt=now0;mTicks=0;mInval=0;mDraws=0;mDrawNs=0;mDrawMax=0;mTickNs=0;mTickMax=0;mGapMax=0;}
     }
-    /** The pill (내 앱 in front): '계기판' in a small rounded window at the window's top left; a tap opens the dashboard. */
+    /** The pill (내 앱 in front): '계기판' in a small rounded window in 내 앱's title row; a tap opens the dashboard. */
     private static final int PILL=-2;
     private void pill(){
         android.widget.TextView t=new android.widget.TextView(this);t.setText(com.veloster.i18n.UiText.t("계기판"));t.setTextColor(0xffeef6fb);t.setTextSize(15);
         t.setGravity(Gravity.CENTER);t.setBackground(rounded(0xe01c2a35,0));
         t.setOnClickListener(new View.OnClickListener(){public void onClick(View v){open(getPackageName(),"com.veloster.dashboard.DashboardActivity");}});
-        int s=FloatPanel.shape,n=FloatPanel.count,z=FloatPanel.size;String at=s+"_"+n+"_"+z+(FloatPanel.round()?"_r":"");
         layout=new WindowManager.LayoutParams(110,40,WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
         layout.gravity=Gravity.TOP|Gravity.LEFT;
-        layout.x=Math.max(0,Math.min(800-110,prefs().getInt("float_x_"+at,FloatPanel.defaultX(s,n,z))));layout.y=Math.max(0,Math.min(480-40,prefs().getInt("float_y_"+at,FloatPanel.defaultY(s,n,z))));
+        layout.x=(800-110)/2;layout.y=36;   // the empty middle of 내 앱's title row: not over its buttons (the window's own place sat on Language)
         try{windows.addView(t,layout);panel=t;shown=PILL;foreground(true);android.util.Log.i("VehicleDash","FLOAT pill: My Apps in front");}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","Floating pill refused",e);panel=null;shown=-1;}
     }

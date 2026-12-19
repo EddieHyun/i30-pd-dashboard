@@ -1408,7 +1408,7 @@ public final class MainActivity extends Activity {
     }
     /** 링크 상태 숫자 (P4): 왕복 ms · 초당 줄 · 끊김 횟수 · 마지막 끊김, one row under 차에 연결. */
     String linkStats(boolean on){long r=rtt;
-        return "왕복 "+(on&&r>=0?r+" ms":"—")+" · 줄 "+(on?hz:"—")+"/s · 끊김 횟수 "+drops+(dropAt>0?" · 마지막 "+new java.text.SimpleDateFormat("HH:mm",Locale.US).format(new java.util.Date(dropAt)):"");}
+        return "왕복 "+(on&&r>=0?r+" ms":"—")+" · 줄 "+(on?hz+"/s":"—")+" · 끊김 횟수 "+drops+(dropAt>0?" · 마지막 "+new java.text.SimpleDateFormat("HH:mm",Locale.US).format(new java.util.Date(dropAt)):"");}
     /** The drive file's line for the link (P4): {"link":1,"rtt":ms,"lps":lines a second,"drops":n}; a replay skips it (Frame: no "v"). */
     String linkLine(int lineCount,int sec){return "{\"link\":1,\"rtt\":"+rtt+",\"lps\":"+lineCount/Math.max(1,sec)+",\"drops\":"+drops+"}";}
     /** 연결 · 기록's first rows: the button with the state, then by state the devices found, the steps, this phone. */
