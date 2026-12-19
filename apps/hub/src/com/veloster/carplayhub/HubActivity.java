@@ -169,11 +169,11 @@ public final class HubActivity extends Activity {
     private TextView label(String text,float size,int color,boolean bold){return Look.label(this,text,size,color,bold);}
     private void tap(View v,final Runnable action){v.setClickable(true);v.setOnClickListener(new View.OnClickListener(){public void onClick(View view){action.run();}});}
     private void pill(LinearLayout parent,String text,int width,Runnable action){
-        TextView v=label(text,15,TXT,false);v.setGravity(android.view.Gravity.CENTER);v.setBackgroundDrawable(look(CARD,LINE,8));tap(v,action);
+        TextView v=label(text,15,TXT,false);v.setGravity(android.view.Gravity.CENTER);v.setBackgroundDrawable(look(Look.S2,0,19));tap(v,action);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,38);p.leftMargin=10;parent.addView(v,p);}
     /** A card button: text centred; fill 0 = outline only. */
     private TextView card(LinearLayout parent,String text,int fill,int stroke,int color,int height,float weight,Runnable action){
-        TextView v=label(text,15,color,false);v.setGravity(android.view.Gravity.CENTER);v.setBackgroundDrawable(look(fill,stroke,8));tap(v,action);
+        TextView v=label(text,15,color,false);v.setGravity(android.view.Gravity.CENTER);v.setBackgroundDrawable(look(fill==CARD?Look.S2:fill,0,12));tap(v,action);   // B: a grey button face, no frame
         v.setSingleLine(true);v.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(weight>0?0:-1,height,weight);p.topMargin=8;if(weight>0&&parent.getChildCount()>0)p.leftMargin=8;parent.addView(v,p);return v;}
     private void heading(LinearLayout parent,String text){
@@ -201,8 +201,8 @@ public final class HubActivity extends Activity {
         TextView n=label(name,16,TXT,true);n.setMaxLines(2);n.setLineSpacing(0,0.85f);n.setEllipsize(android.text.TextUtils.TruncateAt.END);r.addView(n);   // English names take two lines
         LinearLayout c=new LinearLayout(this);c.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView v=label(value,13,on?ON:MUT,false);v.setMaxLines(2);v.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(v,new LinearLayout.LayoutParams(0,-2,1));   // a long state takes two lines (MODE 버튼 → 계기판 필요)
-        TextView m=label(on?"ON":"OFF",12,on?BG:MUT,true);m.setGravity(android.view.Gravity.CENTER);m.setBackgroundDrawable(shape(on?ON:0,on?0:LINE,12));
-        if(pill){LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(48,24);mp.leftMargin=6;c.addView(m,mp);}
+        View m=new View(this);m.setBackgroundDrawable(Look.toggle(on,44,24));m.setContentDescription(on?"ON":"OFF");   // B: the car settings' switch
+        if(pill){LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(44,24);mp.leftMargin=6;c.addView(m,mp);}
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=4;r.addView(c,cp);
         cell(gridRow(grid,2),r);}
     private void add(LinearLayout parent, String title, final Runnable action) {
@@ -230,7 +230,7 @@ public final class HubActivity extends Activity {
     private void appsPage(LinearLayout right) {
         LinearLayout dash=new LinearLayout(this);dash.setOrientation(1);dash.setGravity(android.view.Gravity.CENTER_VERTICAL);dash.setPadding(20,0,12,0);
         dash.setBackgroundDrawable(look(ACC,0,14));tap(dash,new Runnable(){public void run(){openDashboard();}});
-        dash.addView(label(UiText.t("계기판"),30,TXT,true));TextView sub=label(UiText.t("대시보드 열기"),14,0xffc8ebf5,false);sub.setPadding(0,2,0,0);dash.addView(sub);
+        dash.addView(label(UiText.t("계기판"),30,Look.ON_ACC,true));TextView sub=label(UiText.t("대시보드 열기"),14,0xff23323a,false);sub.setPadding(0,2,0,0);dash.addView(sub);
         content.addView(dash,new LinearLayout.LayoutParams(-1,80));
         final List<ResolveInfo> all = new ArrayList<ResolveInfo>();
         for(ResolveInfo item:launchable())
@@ -288,7 +288,7 @@ public final class HubActivity extends Activity {
         int changed=StockChanges.count(this);
         settingRow(set,UiText.t("바꾼 순정 설정"),changed==0?UiText.t("모두 순정 그대로"):changed+UiText.t("개 변경됨 · 눌러서 확인"),changed>0,new Runnable(){public void run(){page="stock";render();}},false);
         // 차를 넘기기 전: dashboard and My Apps removed, ☆ and the edge button put back; two steps, the second a 3 s hold (SelfRemove)
-        TextView remove=label(UiText.t("대시보드 앱 삭제"),15,MUT,false);remove.setGravity(android.view.Gravity.CENTER);remove.setBackgroundDrawable(look(0,LINE,12));
+        TextView remove=label(UiText.t("대시보드 앱 삭제"),15,MUT,false);remove.setGravity(android.view.Gravity.CENTER);remove.setBackgroundDrawable(look(CARD,0,12));
         remove.setSingleLine(true);remove.setEllipsize(android.text.TextUtils.TruncateAt.END);tap(remove,new Runnable(){public void run(){SelfRemove.ask(HubActivity.this);}});
         cell(gridRow(set,2),remove);
         // ponytail: 시동 안내 화면 건너뛰기 hidden (did not confirm the notice in the car); consentSkip() and ConsentSkip kept to retry
@@ -296,30 +296,30 @@ public final class HubActivity extends Activity {
     /** 더 보기: the apps past the 6th, as a list to start one. */
     private void moreApps(final List<ResolveInfo> apps){
         String[] names=new String[apps.size()];for(int i=0;i<names.length;i++)names[i]=name(apps.get(i));
-        new AlertDialog.Builder(this).setItems(names,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int which){
+        new com.veloster.vehicle.Win(this).setItems(names,new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int which){
             launch(apps.get(which).activityInfo.packageName);}}).setNegativeButton(UiText.t("닫기"),null).show();
     }
     private void quickEntry(){
         final int[] modes={QuickEntryPolicy.FLOATING,QuickEntryPolicy.NOTIFICATION,QuickEntryPolicy.OFF};
         final int[] selected={2};int current=QuickEntryService.mode(this);
         for(int i=0;i<modes.length;i++)if(modes[i]==current)selected[0]=i;
-        new AlertDialog.Builder(this).setTitle(UiText.t("바로가기 버튼"))
+        new com.veloster.vehicle.Win(this).setTitle(UiText.t("바로가기 버튼"))
             .setSingleChoiceItems(new String[]{UiText.t("버튼 + 알림"),UiText.t("알림만"),UiText.t("끄기")},selected[0],new android.content.DialogInterface.OnClickListener(){
                 public void onClick(android.content.DialogInterface dialog,int which){selected[0]=which;}
             })
             .setPositiveButton(UiText.t("저장 / Save"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
                 boolean accepted=QuickEntryService.apply(HubActivity.this,modes[selected[0]]);render();
-                if(!accepted)new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패 · 설정·권한 확인")).setPositiveButton(UiText.t("확인"),null).show();
+                if(!accepted)new com.veloster.vehicle.Win(HubActivity.this).setMessage(UiText.t("바로가기 시작 실패 · 설정·권한 확인")).setPositiveButton(UiText.t("확인"),null).show();
             }}).setNegativeButton(UiText.t("취소 / Cancel"),null)
             .setNeutralButton(UiText.t("설명 / Help"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface dialog,int which){
-                new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t("가장자리 작은 버튼 · 짧게 = 계기판, 길게 = 내 앱 · 부팅 뒤에도 표시\n순정 홈에 없는 앱이라 처음엔 켜 두기")+"\n\n"+UiText.t("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨"))
+                new com.veloster.vehicle.Win(HubActivity.this).setMessage(UiText.t("가장자리 작은 버튼 · 짧게 = 계기판, 길게 = 내 앱 · 부팅 뒤에도 표시\n순정 홈에 없는 앱이라 처음엔 켜 두기")+"\n\n"+UiText.t("부팅 뒤 바로가기 버튼만 복원 · 끌어서 이동\n다른 앱 위 표시 불가 → 알림만\n강제 종료 뒤엔 내 앱을 열 때까지 복원 안 됨"))
                     .setPositiveButton(UiText.t("설정으로 / Back"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){quickEntry();}}).show();
             }}).show();
     }
     /** 계기판에서 숨김: the edge button steps aside while the dashboard is on screen. */
     private void hideOnDash(){QuickEntryService.hideOnDash(this,!QuickEntryService.hideOnDash(this));render();}   // one tap, like any switch
     private void starKey(){
-        new AlertDialog.Builder(this).setTitle(UiText.t("☆ 버튼 → 계기판"))
+        new com.veloster.vehicle.Win(this).setTitle(UiText.t("☆ 버튼 → 계기판"))
             .setMessage(UiText.t("현재: ")+StarKey.status(this)+UiText.t("\n\n☆ 짧게 → 계기판 · 끄면 원래 기능\n☆ 길게(순정 설정)로 풀리면 여기서 다시 켜기\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음"))
             .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestStar(true);}})
             .setNegativeButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestStar(false);}})
@@ -328,7 +328,7 @@ public final class HubActivity extends Activity {
     /** MODE 버튼 → 계기판: the switch. Off needs nothing put back: the feature changes nothing on the unit. */
     private void modeKey(){
         final boolean on=ModeKey.on(this);
-        new AlertDialog.Builder(this).setTitle(UiText.t("MODE 버튼 → 계기판"))
+        new com.veloster.vehicle.Win(this).setTitle(UiText.t("MODE 버튼 → 계기판"))
             .setMessage(UiText.t("현재: ")+ModeKey.status(this,on,on?ModeKey.list(this):null)+UiText.t("\n\nMODE 버튼 → 계기판 ↔ 고른 앱(폰 프로젝션)\n순정 MODE 목록이 비어 있어야 함\n켜 둔 동안 MODE 길게 → 순정 설정 화면 안 열림(순정 설정 메뉴에서)\n'내 앱' 강제 종료 뒤엔 다시 열 때까지 안 될 수 있음"))
             .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestModeKey();}})
             .setNegativeButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){ModeKey.set(HubActivity.this,false,ModeKey.app(HubActivity.this));render();}})
@@ -340,7 +340,7 @@ public final class HubActivity extends Activity {
     private void requestModeKey(){
         int[] list=ModeKey.list(this);
         if(QuickEntryPolicy.modeListBlocks(list)){
-            new AlertDialog.Builder(this).setMessage(UiText.t("순정 MODE 목록에 소스 있음 · 순정 설정에서 모두 해제 뒤 켜기")+"\n\n"+QuickEntryPolicy.modeNames(list))
+            new com.veloster.vehicle.Win(this).setMessage(UiText.t("순정 MODE 목록에 소스 있음 · 순정 설정에서 모두 해제 뒤 켜기")+"\n\n"+QuickEntryPolicy.modeNames(list))
                 .setPositiveButton(UiText.t("확인"),null).show();
             return;
         }
@@ -356,14 +356,14 @@ public final class HubActivity extends Activity {
             if(projection<0&&QuickEntryPolicy.modeProjection(name))projection=i;
         }
         final int[] selected={picked>=0?picked:Math.max(0,projection)};
-        new AlertDialog.Builder(this).setTitle(UiText.t("계기판에서 MODE로 열 앱"))
+        new com.veloster.vehicle.Win(this).setTitle(UiText.t("계기판에서 MODE로 열 앱"))
             .setSingleChoiceItems(names,selected[0],new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int which){selected[0]=which;}})
             .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){
                 ModeKey.set(HubActivity.this,true,apps.get(selected[0]).activityInfo.packageName);render();}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     private void consentSkip(){
-        new AlertDialog.Builder(this).setTitle(UiText.t("시동 안내 화면 건너뛰기"))
+        new com.veloster.vehicle.Win(this).setTitle(UiText.t("시동 안내 화면 건너뛰기"))
             .setMessage(UiText.t("현재: ")+(ConsentSkip.enabled(this)?UiText.t("자동 확인"):UiText.t("그대로 표시"))+UiText.t("\n\n시동 안내·동의 화면 자동 [확인]\n매 시동마다: 바로가기(가장자리 버튼·알림) 켜 두기 · 끄면 내비 완전 재시작 때만"))
             .setPositiveButton(UiText.t("켜기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){ConsentSkip.set(HubActivity.this,true);render();}})
             .setNegativeButton(UiText.t("끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){ConsentSkip.set(HubActivity.this,false);render();}})
@@ -375,7 +375,7 @@ public final class HubActivity extends Activity {
             :UiText.t("☆ 설정 안 됨 · 이 내비 미지원일 수 있음");}
         catch(Exception e){result=UiText.t("☆ 버튼 설정 실패: ")+e.getClass().getSimpleName();}
         render();
-        new AlertDialog.Builder(this).setMessage(result).setPositiveButton(UiText.t("확인"),null).show();
+        new com.veloster.vehicle.Win(this).setMessage(result).setPositiveButton(UiText.t("확인"),null).show();
     }
     private void editApps(final List<ResolveInfo> all) {
         final boolean[] chosen = new boolean[all.size()]; String[] titles = new String[all.size()];
@@ -385,7 +385,7 @@ public final class HubActivity extends Activity {
             chosen[i]=(ordinary || pinned.contains(r.activityInfo.packageName)) && !hidden.contains(r.activityInfo.packageName);
             titles[i]=name(r)+"  ("+r.activityInfo.packageName+")";
         }
-        new AlertDialog.Builder(this).setTitle(UiText.t("내 앱에 표시할 앱"))
+        new com.veloster.vehicle.Win(this).setTitle(UiText.t("내 앱에 표시할 앱"))
             .setMultiChoiceItems(titles,chosen,new android.content.DialogInterface.OnMultiChoiceClickListener(){public void onClick(android.content.DialogInterface d,int i,boolean b){chosen[i]=b;}})
             .setPositiveButton(UiText.t("저장"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){
                 Set<String> hide=new HashSet<String>(),pin=new HashSet<String>();
@@ -451,7 +451,7 @@ public final class HubActivity extends Activity {
         text(UiText.t("외부 실행 허용된 기본 앱만"));
     }
     private void usbDebug(){
-        new AlertDialog.Builder(this).setTitle(UiText.t("USB 디버깅"))
+        new com.veloster.vehicle.Win(this).setTitle(UiText.t("USB 디버깅"))
             .setMessage(UsbDebugControl.status()+UiText.t("\nON: PC용 USB 디버깅\nOFF: 일반 USB · PC 연결 끊길 수 있음\n개발자 설정 USB 토글과 별개")+usbAtBootNote())
             .setPositiveButton("ON",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestUsb(true);}})
             .setNegativeButton("OFF",new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestUsb(false);}})
@@ -461,7 +461,7 @@ public final class HubActivity extends Activity {
         if(rebootDialog!=null)return;
         final long ticket=rebootRequest.arm();
         if(ticket<0){fail(UiText.t("재시작 이미 요청됨"));return;}
-        rebootDialog=new AlertDialog.Builder(this).setTitle(UiText.t("내비게이션 재시작"))
+        rebootDialog=new com.veloster.vehicle.Win(this).setTitle(UiText.t("내비게이션 재시작"))
             .setMessage(UiText.t("내비 재시작 · 화면·음악·PC 연결 잠시 끊김 · 정차 중에"))
             .setPositiveButton(UiText.t("재시작"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){requestReboot(ticket);}})
             .setNegativeButton(UiText.t("취소"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){rebootRequest.cancel();}}).create();
@@ -476,7 +476,7 @@ public final class HubActivity extends Activity {
             catch(Exception e){Log.e(TAG,"Reboot request failed",e);result=UiText.t("재시작 요청 실패: ")+e.getClass().getSimpleName();}
             catch(LinkageError e){Log.e(TAG,"Reboot API unavailable",e);result=UiText.t("재시작 사용 불가");}
             final String answer=result;
-            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}});
+            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new com.veloster.vehicle.Win(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-reboot-request").start();
     }
     private void requestUsb(final boolean on){
@@ -489,7 +489,7 @@ public final class HubActivity extends Activity {
                     :UiText.t("USB 디버깅 OFF 보냄(Factory Test 0A 01 → 65 00 → 0A 02) · 안 끊기면 시동 다시");}
             catch(Exception e){result=UiText.t("USB 모드 전환 실패: ")+e.getClass().getSimpleName();}
             final String answer=on?result:result+usbAtBootNote();usbBusy=false;
-            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
+            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new com.veloster.vehicle.Win(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-usb-mode").start();
     }
     private String versionOf(String name){try{return getPackageManager().getPackageInfo(name,0).versionName;}catch(Exception e){return null;}}
@@ -538,7 +538,7 @@ public final class HubActivity extends Activity {
             catch(Exception e){result=UiText.t("로그 저장 실패: ")+e.getClass().getSimpleName();
                 if(out!=null){try{out.close();}catch(java.io.IOException ignored){}saved.delete();}}
             final String answer=result;logBusy=false;
-            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new AlertDialog.Builder(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
+            runOnUiThread(new Runnable(){public void run(){if(!isFinishing())new com.veloster.vehicle.Win(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-log-save").start();
     }
     /** 바꾼 순정 설정: each OEM setting this app changes, read live, with a button to put it back (StockChanges). */
@@ -562,7 +562,7 @@ public final class HubActivity extends Activity {
             catch(Exception e){result=UiText.t("되돌리기 실패: ")+e.getClass().getSimpleName();}
             if(change==StockChanges.USB)result+=usbAtBootNote();
             final String answer=result;
-            runOnUiThread(new Runnable(){public void run(){busy=false;if(!isFinishing()){render();new AlertDialog.Builder(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}}});
+            runOnUiThread(new Runnable(){public void run(){busy=false;if(!isFinishing()){render();new com.veloster.vehicle.Win(HubActivity.this).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}}});
         }},"vn-stock-restore").start();
     }
     private void radioPage() {
@@ -575,7 +575,7 @@ public final class HubActivity extends Activity {
         inspect();
     }
     private void confirm(final boolean start) {
-        new AlertDialog.Builder(this).setTitle(start?UiText.t("시험 핫스팟 켜기"):UiText.t("기존 설정 복구"))
+        new com.veloster.vehicle.Win(this).setTitle(start?UiText.t("시험 핫스팟 켜기"):UiText.t("기존 설정 복구"))
             .setMessage(start?UiText.t("AP·Wi-Fi 설정 백업 뒤 VN-CarPlay 핫스팟 요청 · Wi-Fi 끊길 수 있음 · 정차 중에만"):UiText.t("DiPlay 연결 먼저 종료 · 시험 AP 끄고 백업한 AP·Wi-Fi 복원"))
             .setPositiveButton(start?UiText.t("켜기"):UiText.t("복구"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){operate(start);}})
             .setNegativeButton(UiText.t("취소"),null).show();
@@ -633,7 +633,7 @@ public final class HubActivity extends Activity {
                 RadioTrial control=new RadioTrial(radio,store,clock);result=start?control.start(config):control.restore();
             }catch(Exception e){result=UiText.t("처리 실패: ")+e.getClass().getSimpleName()+UiText.t(" · 백업 남았으면 원상복구");Log.e(TAG,"operation failed: "+e.getClass().getSimpleName());}
             final String answer=result;busy=false;
-            runOnUiThread(new Runnable(){public void run(){if(!isFinishing()){render();new AlertDialog.Builder(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}}});
+            runOnUiThread(new Runnable(){public void run(){if(!isFinishing()){render();new com.veloster.vehicle.Win(HubActivity.this).setMessage(UiText.t(answer)).setPositiveButton(UiText.t("확인"),null).show();}}});
         }},"vn-radio-trial").start();
     }
     private String password() {
@@ -644,7 +644,7 @@ public final class HubActivity extends Activity {
     private void credentials() {
         String p=prefs.getString("trial_password",null);
         if(p==null || !prefs.contains("backup")){text(UiText.t("시험 백업 없음 · 핫스팟 접속정보는 차량 설정에서"));return;}
-        new AlertDialog.Builder(this).setTitle(UiText.t("DiPlay와 iPhone에 입력"))
+        new com.veloster.vehicle.Win(this).setTitle(UiText.t("DiPlay와 iPhone에 입력"))
             .setMessage("SSID: "+trialSsid+UiText.t("\n비밀번호: ")+p+UiText.t("\n\nAP·IP는 상태와 iPhone에서 따로 확인"))
             .setPositiveButton(UiText.t("닫기"),null).show();
     }

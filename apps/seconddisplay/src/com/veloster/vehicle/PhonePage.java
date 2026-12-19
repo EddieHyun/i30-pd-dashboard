@@ -39,6 +39,11 @@ public final class PhonePage extends ClusterKit {
     static final float G=8;    // the gutter between panels
     private boolean land(){return W>=H;}
     private float rpmBar;
+    /** B (owner 12-19): big numbers (Look.VALUE and up) thin, names (text 2) at normal weight. HUD keeps its bold: it is read
+     *  in the windscreen, where thin strokes fade (owner: HUD 그대로). */
+    @Override protected void text(Canvas c,String str,float x,float y,float size,int color,Paint.Align align,Typeface face){
+        if(face==Typeface.DEFAULT_BOLD&&kind!=HUD&&kind!=HUD_CRUISE){if(color==MUTED)face=Typeface.DEFAULT;else if(size>=Look.VALUE)face=TachoCluster.light();}
+        super.text(c,str,x,y,size,color,align,face);}
 
     @Override protected void draw(Canvas c){
         fill(c,0,0,W,H,BG);

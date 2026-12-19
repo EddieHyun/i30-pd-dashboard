@@ -12,7 +12,7 @@ public final class SettingsSafetyTest {
     /** The body of a method: from its declaration to the next member at the same indent. */
     static String method(String s,String decl){int a=s.indexOf(decl);check(a>=0,"method "+decl);int b=s.indexOf("\n    p",a+decl.length());int b2=s.indexOf("\n    static ",a+decl.length());
         if(b<0||b2>=0&&b2<b)b=b2;return s.substring(a,b<0?s.length():b);}
-    static void asks(String s,String decl){String m=method(s,decl);check(m.contains("AlertDialog.Builder")&&m.contains("setNegativeButton(UiText.t(\"취소\")"),decl+" asks first with 취소");}
+    static void asks(String s,String decl){String m=method(s,decl);check((m.contains("AlertDialog.Builder")||m.contains("new Win("))&&m.contains("setNegativeButton(UiText.t(\"취소\")"),decl+" asks first with 취소");}
     public static void main(String[] a)throws Exception{
         // no reset by the name: only the chip, which sits clear of the value and the − button
         float m=SettingsLayout.stepMinusL();
@@ -32,7 +32,7 @@ public final class SettingsSafetyTest {
         asks(v,"private void clearTestFiles(");
         asks(v,"private void powerAsk(");
         asks(v,"private void usbAsk(");
-        check(v.contains("new android.app.AlertDialog.Builder(activity).setTitle(UiText.t(\"순정 내비로 되돌리기\"))"),"원래대로 asks");
+        check(v.contains("new Win(activity).setTitle(UiText.t(\"순정 내비로 되돌리기\"))"),"원래대로 asks");   // Win: the app's B window (an AlertDialog.Builder)
         check(v.contains("fontRebootAsk("),"재부팅 asks");
         System.out.println("PASS "+checks+" settings safety checks");
     }

@@ -30,14 +30,14 @@ final class SelfRemove {
     /** Step 1: what will go. Not while the dashboard's 내비 패치 is on: only the dashboard can put the stock navigation back. */
     static void ask(final Activity a){
         if(naviPatched(a)){
-            new AlertDialog.Builder(a).setTitle(UiText.t("대시보드 앱 삭제"))
+            new com.veloster.vehicle.Win(a).setTitle(UiText.t("대시보드 앱 삭제"))
                 .setMessage(UiText.t("내비 패치 설치됨\n\n계기판 → 설정 → 내비 → 원래대로 뒤 다시 삭제\n아무것도 안 지움"))
                 .setPositiveButton(UiText.t("확인"),null).show();
             return;
         }
         // the hotspot backup cannot go back from here (it needs the radio code in HubActivity), and removing this app loses it
         String pending=Boolean.TRUE.equals(StockChanges.HOTSPOT.changed(a))?"\n\n"+UiText.t("주의: 시험 핫스팟 백업 남음 · 삭제 전 [바꾼 순정 설정]에서 복구"):"";
-        new AlertDialog.Builder(a).setTitle(UiText.t("대시보드 앱 삭제"))
+        new com.veloster.vehicle.Win(a).setTitle(UiText.t("대시보드 앱 삭제"))
             .setMessage(UiText.t("차를 팔거나 넘기기 전에\n\n삭제:\n· i30 계기판 앱과 설정 · 기록\n· 내 앱과 설정\n\n되돌림:\n· ☆ 버튼 원래 기능\n· 가장자리 바로가기 버튼 끔\n\n다시 쓰려면 설치기로 설치")+pending)
             .setPositiveButton(UiText.t("계속"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int n){hold(a);}})
             .setNegativeButton(UiText.t("취소"),null).show();
@@ -52,7 +52,7 @@ final class SelfRemove {
         final TextView red=Look.label(a,UiText.t("눌러서 삭제"),22,0xffffffff,true);
         red.setGravity(Gravity.CENTER);red.setBackgroundColor(Look.RED);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,110);p.topMargin=18;box.addView(red,p);
-        final AlertDialog dialog=new AlertDialog.Builder(a).setTitle(UiText.t("대시보드 앱 삭제")).setView(box).setNegativeButton(UiText.t("취소"),null).create();
+        final AlertDialog dialog=new com.veloster.vehicle.Win(a).setTitle(UiText.t("대시보드 앱 삭제")).setView(box).setNegativeButton(UiText.t("취소"),null).create();
         final long[] down={0};
         final Runnable count=new Runnable(){public void run(){
             if(down[0]==0)return;
@@ -74,7 +74,7 @@ final class SelfRemove {
      *  Whatever does not go within its time ends at the system's uninstall screens, so the 삭제하는 중 dialog never stays for good. */
     private static void remove(final Activity a){
         final Context c=a.getApplicationContext();
-        final AlertDialog progress=new AlertDialog.Builder(a).setTitle(UiText.t("삭제하는 중")).setMessage(UiText.t("처리 중 · 끝나면 닫힘")).setCancelable(false).create();
+        final AlertDialog progress=new com.veloster.vehicle.Win(a).setTitle(UiText.t("삭제하는 중")).setMessage(UiText.t("처리 중 · 끝나면 닫힘")).setCancelable(false).create();
         progress.show();
         new Thread(new Runnable(){public void run(){
             StockChanges.restoreAll(c);   // ☆ if still changed; USB debugging stays (owner 12-06)
@@ -117,6 +117,6 @@ final class SelfRemove {
     private static void uninstallScreen(Activity a,String pkg){
         try{a.startActivity(new Intent(Intent.ACTION_DELETE,Uri.parse("package:"+pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
         catch(RuntimeException e){Log.w("VNCarPlayHub","remove: uninstall screen unavailable",e);
-            new AlertDialog.Builder(a).setMessage(UiText.t("자체 삭제 불가 · PC 설치기나 휴대폰 설치 앱의 [삭제]로")).setPositiveButton(UiText.t("확인"),null).show();}
+            new com.veloster.vehicle.Win(a).setMessage(UiText.t("자체 삭제 불가 · PC 설치기나 휴대폰 설치 앱의 [삭제]로")).setPositiveButton(UiText.t("확인"),null).show();}
     }
 }

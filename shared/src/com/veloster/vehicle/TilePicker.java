@@ -24,11 +24,11 @@ final class TilePicker {
     void open(final String title,final VehicleProfile p,final boolean tiles,final boolean reset,final int current,final Pick pick){
         final int[] gs=Tiles.groups(p,tiles);final Telemetry.Peak peak=Telemetry.peak(current);   // power / torque: a line that clears this drive's MAX
         final int clear=reset?1:0,top=clear+(peak!=null?1:0);int mine=Tiles.groupOf(current);
-        String[] names=new String[gs.length+top];
+        CharSequence[] names=new CharSequence[gs.length+top];
         if(reset)names[0]=UiText.t("기본값으로 되돌리기");
         if(peak!=null)names[clear]=UiText.t("최대값 지우기");
-        for(int i=0;i<gs.length;i++)names[i+top]=UiText.t(Tiles.GROUPS[gs[i]])+(gs[i]==mine?"  ●":"");
-        show(new AlertDialog.Builder(activity).setTitle(title)
+        for(int i=0;i<gs.length;i++)names[i+top]=gs[i]==mine?Win.mark(UiText.t(Tiles.GROUPS[gs[i]])):UiText.t(Tiles.GROUPS[gs[i]]);
+        show(new Win(activity).setTitle(title)
             .setItems(names,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 if(peak!=null&&w==clear){peak.reset();return;}
                 if(w<top){pick.pick(-1);return;}
@@ -44,7 +44,7 @@ final class TilePicker {
         final int[] ss=Tiles.group(g,p,tiles);int at=-1;String[] names=new String[ss.length];
         CarEngine.CarState st=CarEngine.state;Telemetry.Sample[] now=st==null?null:st.samples;   // 지금 값 (F1 칸 고르기, upstream 2d191424): as the list opens
         for(int i=0;i<ss.length;i++){names[i]=UiText.t(Tiles.label(ss[i]))+now(now,ss[i]);if(ss[i]==current)at=i;}
-        show(new AlertDialog.Builder(activity).setTitle(UiText.t(Tiles.GROUPS[g]))
+        show(new Win(activity).setTitle(UiText.t(Tiles.GROUPS[g]))
             .setSingleChoiceItems(names,at,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){pick.pick(ss[w]);dismiss();}})
             .setNegativeButton(UiText.t("뒤로"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){open(title,p,tiles,reset,current,pick);}}));
     }

@@ -36,6 +36,10 @@ public final class ReportPage extends ClusterKit {
         synchronized(P){P.in=in;P.k=k;P.W=w/k;P.H=h/k;in.rows.clear();in.rowTrip.clear();in.unit=1/k;java.util.Arrays.fill(in.clutchBox,0);
             c.save();c.scale(k,k);P.draw(c);c.restore();}
     }
+    /** B (owner 12-19): big numbers (Look.VALUE and up) thin, names (text 2) at normal weight, as PhonePage. */
+    @Override protected void text(Canvas c,String str,float x,float y,float size,int color,Paint.Align align,Typeface face){
+        super.text(c,str,x,y,size,color,align,face==Typeface.DEFAULT_BOLD?face(size,color):face);}
+    private static Typeface face(float size,int color){return color==MUTED?Typeface.DEFAULT:size>=Look.VALUE?TachoCluster.light():Typeface.DEFAULT_BOLD;}
     @Override protected void draw(Canvas c){
         fill(c,0,0,W,H,BG);
         if(W>=H){float a=Math.max(230,W*0.27f),l=Math.max(250,W*0.30f);
@@ -55,7 +59,7 @@ public final class ReportPage extends ClusterKit {
         float room=r-l-uw,size=Math.min(b-t-ls-6,room/Math.max(.01f,width(value.length()<4?"888":value,1,Typeface.DEFAULT_BOLD)));size=Math.max(10,Math.min(size,46));
         float y=Math.min(b-4,t+ls+4+size*0.95f);   // right under its label, not at the foot of a tall cell
         bold(c,value,l,y,size,color,Paint.Align.LEFT);
-        if(uw>0)text(c,unit,l+width(value,size,Typeface.DEFAULT_BOLD)+5,y,us,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        if(uw>0)text(c,unit,l+width(value,size,face(size,color))+5,y,us,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
     }
     private static String f(String fmt,double v){return Double.isNaN(v)||Double.isInfinite(v)?"—":String.format(Locale.US,fmt,v);}
     private static String hm(long ms){long m=Math.round(ms/60000.0);return m/60+":"+(m%60<10?"0":"")+m%60;}

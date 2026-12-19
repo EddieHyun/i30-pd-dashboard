@@ -99,7 +99,7 @@ public final class BluetoothPanel {
         final String title=name;
         button(root,label,new Runnable(){public void run(){
             if(device.getBondState()==BluetoothDevice.BOND_BONDED){message=UiText.t("이미 페어링됨 · 연결은 해당 앱에서");draw();return;}
-            confirmation=new AlertDialog.Builder(activity).setTitle(UiText.t("기기 페어링"))
+            confirmation=new com.veloster.vehicle.Win(activity).setTitle(UiText.t("기기 페어링"))
                 .setMessage(title+"\n"+device.getAddress()+UiText.t("\n\n이 기기와 페어링할까요?"))
                 .setPositiveButton(UiText.t("페어링"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){
                     try{message=session.pair(device.getAddress());}catch(Exception e){message=UiText.t("페어링 요청 실패: ")+e.getClass().getSimpleName();}draw();

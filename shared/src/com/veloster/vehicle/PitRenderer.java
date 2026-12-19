@@ -1431,9 +1431,8 @@ public final class PitRenderer {
     private String chipTun;private final RectF tunArc=new RectF();
     private void drawChip(Canvas h,String dist){
         float l=HeaderTabs.RIGHT+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
-        if(chipTun!=null){   // a plain rectangle like the turn chip; a tunnel mouth (an arch on the road), then the words
-            paint.setStyle(Paint.Style.FILL);paint.setColor(T(0xff0d2a38));h.drawRect(l,t,r,b,paint);
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(T(BLUE));h.drawRect(l+.5f,t+.5f,r-.5f,b-.5f,paint);
+        if(chipTun!=null){   // B pill (owner 12-19, no frame); a tunnel mouth (an arch on the road), then the words
+            round(h,l,t,r,b,(b-t)/2,chipFace(false,false));
             float cx=l+CHIP_PAD/2+20,cy=(t+b)/2+2;tunArc.set(cx-13,cy-11,cx+13,cy+15);
             paint.setStrokeWidth(2.4f);paint.setColor(T(WHITE));h.drawArc(tunArc,180,180,false,paint);
             stroke(h,cx-13,cy+2,cx-13,cy+9,WHITE,2.4f);stroke(h,cx+13,cy+2,cx+13,cy+9,WHITE,2.4f);stroke(h,cx-17,cy+9,cx+17,cy+9,WHITE,2);
@@ -1441,16 +1440,15 @@ public final class PitRenderer {
             float room=r-l-CHIP_PAD-44,w=textWidth(chipTun,20,true);
             text(h,chipTun,l+CHIP_PAD/2+40,b-12,w>room?20*room/w:20,WHITE,true);return;}
         if(chipWx>0){int lv=Wx.level;boolean risk=Wx.iceOn&&lv==Wx.RISK,warn=Wx.iceOn&&lv>=Wx.FROST;
-            panel(h,l,t,r-l,b-t,risk?0xff3a0c14:warn?0xff3a2608:0xff0d2a38,risk?RED:warn?AMBER:BLUE);
+            int face=chipFace(risk,warn&&!risk);round(h,l,t,r,b,(b-t)/2,face);   // B pill, no frame: a warning tints the face and the ink
             float cx=l+20,cy=(t+b)/2;int ink=risk?RED:warn?AMBER:WHITE;
             if(warn||lv==Wx.COLD||Wx.kind==Wx.K_SNOW||Wx.kind==Wx.K_FREEZE)flake(h,cx,cy,10,lv==Wx.COLD&&!warn?BLUE:ink);
-            else wxIcon(h,cx,cy,Wx.kind,Wx.night);
+            else wxIcon(h,cx,cy,Wx.kind,Wx.night,face);
             String d=dist.length()>0?dist:"—";float w=textWidth(d,22,true),room=r-l-40;
             text(h,d,l+36,b-11,w>room?22*room/w:22,ink,true);return;}
         boolean hot=(chipCam&1)!=0;
-        // a plain rectangle (owner 12-14): the tabs' cut corners put an edge lane, its pocket line or the sign outside; the weather chip keeps the tab shape
-        paint.setStyle(Paint.Style.FILL);paint.setColor(T(hot?0xff3a0c14:0xff0d2a38));h.drawRect(l,t,r,b,paint);
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(T(hot?RED:BLUE));h.drawRect(l+.5f,t+.5f,r-.5f,b-.5f,paint);paint.setStyle(Paint.Style.FILL);
+        // B face, no frame (owner 12-19). Corners R_BTN, not a pill: a pill's ends would put an edge lane, its pocket line or the sign outside (owner 12-14)
+        int face=chipFace(hot,false);round(h,l,t,r,b,Look.R_BTN,face);
         float tw=chipTurnW(),cw=chipCamW(),lw=chipLanesW(),gaps=(tw>0?1:0)+(cw>0?1:0)+(lw>0?1:0)-1,
             fixed=lw+(cw>0?36:0)+(tw>0?44:0),
             k=Math.min(1,(r-l-CHIP_PAD-Math.max(0,gaps)*6-fixed)/Math.max(1,tw+cw-(cw>0?36:0)-(tw>0?44:0)));   // the texts shrink when the room is short
@@ -1470,7 +1468,7 @@ public final class PitRenderer {
                 int ways=0;float uturn=0;for(int q=0;q<3;q++){float an=NaviLanes.angle(chipLanes.icons[i][q]);if(Float.isNaN(an))continue;ways++;if(Math.abs(an)>=180)uturn=Math.signum(an);}
                 float cx=lx+lwi/2-(ways>1?uturn*2*sc:0);   // U-turn + another way: the stem a little away from the U-turn's side, as the stock icon
                 laneArrows(h,cx,bottom,i,take,lit,dim,sc,ways>1);
-                NaviMarks.lane(h,paint,shape,chipLanes,i,lx,lx+lwi,t+5,1,T(lit),chipLanes.has(chipLanes.bus,i)?NaviLanes.BUS_SLOT:T(hot?0xff3a0c14:0xff0d2a38));}   // 하이패스 H 칩, 고가 Π, 지하차도 ∩ + 꺼지는 머리 (owner 12-16, 12-17)
+                NaviMarks.lane(h,paint,shape,chipLanes,i,lx,lx+lwi,t+5,1,T(lit),chipLanes.has(chipLanes.bus,i)?NaviLanes.BUS_SLOT:face);}   // 하이패스 H 칩, 고가 Π, 지하차도 ∩ + 꺼지는 머리 (owner 12-16, 12-17)
             // 포켓 차로 (left / right pocket, NaviLanes): an outline along the outer side and under them, as the stock row draws
             // its turn bay (12-13 photo: U-turn + left framed). Count = the pocket nibble, read from the firmware, not yet seen on the car.
             int lp=Math.min(chipLanes.leftPocket,chipLanes.count),rp=Math.min(chipLanes.rightPocket,chipLanes.count);float x0=x+1.5f,x1=x+4.5f+chipLanes.count*lwi,yb=b-4;
@@ -1539,6 +1537,8 @@ public final class PitRenderer {
                 if(side==0&&i==m-1){float ex=v[2*i],ey=v[2*i+1];q.lineTo(ex+nx*hw,ey+ny*hw);q.lineTo(ex-ny*hl,ey+nx*hl);q.lineTo(ex-nx*hw,ey-ny*hw);}}}
         q.close();
     }
+    /** B: a header chip's face, S2; a warning tints it (red: over the camera's limit, 노면 결빙 위험; amber: 결빙 주의). */
+    private static int chipFace(boolean red,boolean amber){return red?Look.mix(Look.S2,T(RED),.25f):amber?Look.mix(Look.S2,T(AMBER),.2f):Look.S2;}
     /** chipCam: limit*2 + over (0 = a turn chip). */
     private int chipCam;
     /** A speed-limit sign: white disc, red ring, the limit in black. */
@@ -1548,9 +1548,9 @@ public final class PitRenderer {
         String n=String.valueOf(limit);float sz=r*(n.length()>2?.8f:1f);centered(c,n,x,y+sz*.36f,sz,0xff000000,true);
     }
     /** 날씨 icons (Wx.kind): drawn with lines and circles, no glyph (the head unit's fonts lack the weather symbols). */
-    private void wxIcon(Canvas c,float x,float y,int kind,boolean night){
+    private void wxIcon(Canvas c,float x,float y,int kind,boolean night,int face){
         if(kind==Wx.K_CLEAR||kind==Wx.K_NONE){
-            if(night){paint.setColor(T(0xfff2e6a0));c.drawCircle(x,y,8,paint);paint.setColor(T(0xff0d2a38));c.drawCircle(x+4,y-3,7,paint);return;}
+            if(night){paint.setColor(T(0xfff2e6a0));c.drawCircle(x,y,8,paint);paint.setColor(face);c.drawCircle(x+4,y-3,7,paint);return;}
             paint.setColor(T(0xffffd23f));c.drawCircle(x,y,5.5f,paint);
             for(int i=0;i<8;i++){double a=i*Math.PI/4;float ca=(float)Math.cos(a),sa=(float)Math.sin(a);stroke(c,x+ca*8,y+sa*8,x+ca*11,y+sa*11,0xffffd23f,2);}
             return;}
@@ -1568,7 +1568,7 @@ public final class PitRenderer {
         if(tbtShown||!Wx.band(frameTime))return;
         int lv=Wx.level;boolean risk=Wx.iceOn&&lv==Wx.RISK,warn=Wx.iceOn&&lv>=Wx.FROST;int edge=risk?RED:warn?AMBER:BLUE;
         panel(c,18,TBT_T,764,TBT_B-TBT_T,risk?0xf03a0c14:warn?0xf03a2608:0xf0101a20,edge);
-        if(warn||lv==Wx.COLD)flake(c,50,82,13,edge);else wxIcon(c,50,82,Wx.kind,Wx.night);
+        if(warn||lv==Wx.COLD)flake(c,50,82,13,edge);else wxIcon(c,50,82,Wx.kind,Wx.night,T(0xff0d2a38));
         String tl=UiText.t(Wx.title);text(c,tl,78,91,24,WHITE,true);
         float x=78+textWidth(tl,24,true)+16;ellipsis(c,Wx.detail,x,89,15,770-x,risk?0xffffb3ba:warn?0xffffd9a0:MUTED);
     }

@@ -74,7 +74,7 @@ public final class VehicleDash extends View implements Runnable {
         String cur=CarBtOut.chosen();
         if(ad!=null&&ad.isEnabled())for(android.bluetooth.BluetoothDevice d:ad.getBondedDevices()){
             macs.add(d.getAddress());String n=d.getName();names.add((d.getAddress().equalsIgnoreCase(cur)?"✓ ":"")+(n==null||n.length()==0?d.getAddress():n)+"  "+d.getAddress());}
-        android.app.AlertDialog.Builder b=new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("폰 연결"));
+        android.app.AlertDialog.Builder b=new Win(activity).setTitle(UiText.t("폰 연결"));
         if(macs.isEmpty())b.setMessage(UiText.t(ad==null||!ad.isEnabled()?"블루투스 꺼짐":"페어링된 폰 없음 · i30 보조화면 [차에 연결]로 먼저"));
         else b.setItems(names.toArray(new String[0]),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
             btOutChoose(macs.get(w));usbRefresh();invalidate();}});
@@ -86,7 +86,7 @@ public final class VehicleDash extends View implements Runnable {
     private static int speedCalSamples(){return CarEngine.speedCal.samples();}
     /** 언어 · 단위 → 속도 GPS 보정 값 초기화: asks first (12-10 owner: it wiped the learned value at a tap). */
     private void speedResetAsk(){
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("속도 보정 값 지우기"))
+        new Win(activity).setTitle(UiText.t("속도 보정 값 지우기"))
             .setMessage(UiText.t("잰 값을 지우고 처음부터 · 다시 재려면 정속 주행 필요"))
             .setPositiveButton(UiText.t("지우기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 CarEngine.speedCal.reset();activity.getSharedPreferences("pit_vehicle_ui",0).edit().remove("speed_cal_ratio").remove("speed_cal_samples").apply();invalidate();}})
@@ -95,7 +95,7 @@ public final class VehicleDash extends View implements Runnable {
     private void usbAsk(){
         if(usbBusy)return;usbRefresh();
         final boolean on=!renderer.usbStatus.equals(UiText.t("설정: ON"));
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t(on?"USB 디버깅 켜기":"USB 디버깅 끄기"))
+        new Win(activity).setTitle(UiText.t(on?"USB 디버깅 켜기":"USB 디버깅 끄기"))
             .setMessage(UiText.t(on?"PC·파이 adb 연결 모드 · 켜는 동안 USB 카플레이 동글 안 됨 · 시동 끄면 꺼짐":"일반 USB 모드로 · PC·파이 연결 끊김")
                 +(!on&&renderer.usbAtBoot?"\n\n"+UiText.t("'시동 때 USB 디버깅 켜기' 켜짐 · 다음 시동에 다시 켜짐 · 그 칸도 끄기"):""))
             .setPositiveButton(UiText.t(on?"켜기":"끄기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbSend(on);}})
@@ -188,7 +188,7 @@ public final class VehicleDash extends View implements Runnable {
         if(a==SettingsLayout.FONT_REBOOT){fontRebootAsk(UiText.t("내비 재부팅? 화면·음악·PC 연결 잠시 끊김"));return;}
         if(a!=SettingsLayout.FONT_APPLY)return;
         if(fontPick<0||fontPick>=n){Toast.makeText(activity,UiText.t("왼쪽에서 글꼴 선택"),Toast.LENGTH_SHORT).show();return;}
-        if(fontSnap.refusal!=null){new android.app.AlertDialog.Builder(activity).setMessage(UiText.t("이 내비는 글꼴 변경 안 함")+"\n\n"+fontSnap.refusal).setPositiveButton(UiText.t("확인"),null).show();return;}
+        if(fontSnap.refusal!=null){new Win(activity).setMessage(UiText.t("이 내비는 글꼴 변경 안 함")+"\n\n"+fontSnap.refusal).setPositiveButton(UiText.t("확인"),null).show();return;}
         final FontManager.Entry e=fontSnap.entries.get(fontPick);
         if(!e.usable){Toast.makeText(activity,UiText.t("적용할 수 없는 글꼴"),Toast.LENGTH_SHORT).show();return;}
         if(fontPick==fontSnap.current){Toast.makeText(activity,UiText.t("이미 설정된 글꼴"),Toast.LENGTH_SHORT).show();return;}
@@ -196,7 +196,7 @@ public final class VehicleDash extends View implements Runnable {
             .append("\n\n").append(UiText.t("루트로 시스템 글꼴 설정 변경 · 재부팅 뒤 반영 · 원래 설정은 /data/local/tmp/vn-fonts에 보관"));
         if(!e.stock()&&!e.hangul())m.append("\n\n").append(UiText.t("한글 부족 · 빠진 글자는 대체 글꼴로"));
         if(e.variable())m.append("\n\n").append(UiText.t("가변 글꼴 · 기본 굵기만"));
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("글꼴 적용")).setMessage(m.toString())
+        new Win(activity).setTitle(UiText.t("글꼴 적용")).setMessage(m.toString())
             .setPositiveButton(UiText.t("적용"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){fontApply(e);}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
@@ -209,16 +209,16 @@ public final class VehicleDash extends View implements Runnable {
             activity.runOnUiThread(new Runnable(){public void run(){fontBusy=false;fontScan();
                 if(activity.isFinishing())return;
                 if(done)fontRebootAsk(answer);
-                else new android.app.AlertDialog.Builder(activity).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
+                else new Win(activity).setMessage(answer).setPositiveButton(UiText.t("확인"),null).show();}});
         }},"vn-font-apply").start();
     }
     private void fontRebootAsk(String message){
-        new android.app.AlertDialog.Builder(activity).setMessage(message)
+        new Win(activity).setMessage(message)
             .setPositiveButton(UiText.t("지금 재부팅"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 new Thread(new Runnable(){public void run(){
                     try{fonts().reboot();}
                     catch(final RuntimeException x){android.util.Log.w("VehicleDash","reboot",x);
-                        activity.runOnUiThread(new Runnable(){public void run(){if(!activity.isFinishing())new android.app.AlertDialog.Builder(activity)
+                        activity.runOnUiThread(new Runnable(){public void run(){if(!activity.isFinishing())new Win(activity)
                             .setMessage(UiText.t("재부팅 실패: ")+x.getClass().getSimpleName()+"\n"+UiText.t("'내 앱' → 강제 재시작으로 재부팅"))
                             .setPositiveButton(UiText.t("확인"),null).show();}});}
                 }},"vn-reboot").start();}})
@@ -388,20 +388,20 @@ public final class VehicleDash extends View implements Runnable {
     private void dynoAsk(){
         final VirtualDyno.Saved sv=VirtualDyno.saved();final VirtualDyno.Result r;synchronized(sv){r=sv.list.isEmpty()?null:sv.list.get(PowerCluster.shown(sv));}
         if(r==null)return;
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("휠 다이노 결과 지우기"))
+        new Win(activity).setTitle(UiText.t("휠 다이노 결과 지우기"))
             .setPositiveButton(UiText.t("지우기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 synchronized(sv){sv.remove(r);}PowerCluster.dynoSel=0;dynoSaved();invalidate();}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     /** 에코 요금 초기화 asks first, like 출력 · 토크 (owner 12-14). */
     private void ecoAsk(){
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("요금 초기화"))
+        new Win(activity).setTitle(UiText.t("요금 초기화"))
             .setPositiveButton(UiText.t("초기화"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 EcoCluster.reset(SystemClock.elapsedRealtime());invalidate();}})
             .setNegativeButton(UiText.t("취소"),null).show();
     }
     private void powerAsk(){
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("출력·토크 곡선·기록 지우기"))
+        new Win(activity).setTitle(UiText.t("출력·토크 곡선·기록 지우기"))
             .setMessage(UiText.t("이 차로 배운 곡선·최고 풀가속 기록 지우기"))
             .setPositiveButton(UiText.t("지우기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 powerClear();Toast.makeText(activity,UiText.t("지움"),Toast.LENGTH_SHORT).show();invalidate();}})
@@ -609,7 +609,7 @@ public final class VehicleDash extends View implements Runnable {
             for(String l:e.lines(ko)){android.widget.TextView t=new android.widget.TextView(activity);t.setText("·  "+l);t.setTextSize(17);t.setTextColor(0xffffffff);
                 t.setPadding(0,(int)(3*dp),0,(int)(3*dp));list.addView(t);}}
         android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(list);
-        return new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("업데이트 내역")+" · "+renderer.appVersion).setView(scroll)
+        return new Win(activity).setTitle(UiText.t("업데이트 내역")+" · "+renderer.appVersion).setView(scroll)
             .setPositiveButton(UiText.t("닫기"),null).show();
     }
     /** 앱 정보 · 라이선스 (AppInfo, owner 12-09): this app, the original and the fork, what the APK carries, the MIT text; scrolls. */
@@ -624,7 +624,7 @@ public final class VehicleDash extends View implements Runnable {
             if(k==AppInfo.HEAD||k==AppInfo.NAME)t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             t.setPadding(0,(int)((k==AppInfo.HEAD?16:k==AppInfo.NAME?10:k==AppInfo.TEXT?6:1)*dp),0,0);list.addView(t);}
         android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(list);
-        return new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("앱 정보 · 라이선스")).setView(scroll).setPositiveButton(UiText.t("닫기"),null).show();
+        return new Win(activity).setTitle(UiText.t("앱 정보 · 라이선스")).setView(scroll).setPositiveButton(UiText.t("닫기"),null).show();
     }
     // ---- 설정 백업 (SettingsBackup): a file on the head unit's storage, which 삭제 does not remove ----
     private static volatile String backupWritten;
@@ -646,7 +646,7 @@ public final class VehicleDash extends View implements Runnable {
     private void clearTestFiles(){
         final java.util.List<java.io.File> files=TestFiles.list(new java.io.File(android.os.Environment.getExternalStorageDirectory(),SettingsBackup.DIR),new java.io.File(activity.getFilesDir(),"diagnostics"));
         if(files.isEmpty()){Toast.makeText(activity,UiText.t("지울 시험 기록 없음"),Toast.LENGTH_SHORT).show();return;}
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("시험 기록 지우기"))
+        new Win(activity).setTitle(UiText.t("시험 기록 지우기"))
             .setMessage(files.size()+" · "+TestFiles.mb(TestFiles.size(files))+"\n\n"+UiText.t("설정·정비·주행 기록·내비 백업은 유지"))
             .setPositiveButton(UiText.t("지우기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 long freed=TestFiles.delete(files);android.util.Log.i("VehicleDash","test files deleted: "+freed+" B");
@@ -686,7 +686,7 @@ public final class VehicleDash extends View implements Runnable {
         String cur=wide?PlatePixels.wide:PlatePixels.narrow;
         in.setText(cur);in.setSelection(in.getText().length());
         in.setHint(UiText.t(wide?"예: 12가 3456 · 비우면 i30 PD":"예: I30N · 비우면 i30 PD"));
-        android.app.AlertDialog.Builder d=new android.app.AlertDialog.Builder(c).setTitle(UiText.t(wide?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)")).setView(in);
+        android.app.AlertDialog.Builder d=new Win(c).setTitle(UiText.t(wide?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)")).setView(in);
         if(!wide)d.setMessage(UiText.t("영문·숫자·공백·- 만 · 도트 번호판 폭까지 (숫자 5개 정도)"));
         d.setPositiveButton(UiText.t("확인"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface di,int w){
                 String t=in.getText().toString().trim().replaceAll("\\s+"," ");if(wide&&t.length()>PlatePixels.WIDE_MAX)t=t.substring(0,PlatePixels.WIDE_MAX).trim();else if(!wide)t=PlatePixels.filter(t);
@@ -703,7 +703,7 @@ public final class VehicleDash extends View implements Runnable {
         long at=0;try{java.io.File f=backupFile();if(f.isFile()&&f.length()>0)at=f.lastModified();}catch(RuntimeException e){/* no storage: nothing to ask */}
         if(at==0){p.edit().putBoolean(SettingsBackup.ASKED,true).apply();return;}
         String when=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(new java.util.Date(at));
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("저장해 둔 설정 있음"))
+        new Win(activity).setTitle(UiText.t("저장해 둔 설정 있음"))
             .setMessage(String.format(UiText.t("화면 배치 · 테마 · 플로팅 창 · %s 저장"),when))
             .setPositiveButton(UiText.t("설정 되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                 if(!backupRestore(activity)){Toast.makeText(activity,UiText.t("저장해 둔 설정 읽기 실패"),Toast.LENGTH_LONG).show();return;}
@@ -770,7 +770,7 @@ public final class VehicleDash extends View implements Runnable {
     /** One 진단 row (a ninth would make the rows too short to tap): the two ways, named, in a dialog. */
     private void usbBackupAsk(){
         if(driving()){Toast.makeText(activity,UiText.t("주행 중 불가 · 정차 후"),Toast.LENGTH_SHORT).show();return;}
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("설정 백업 (USB)"))
+        new Win(activity).setTitle(UiText.t("설정 백업 (USB)"))
             .setMessage(UiText.t("화면 · 플로팅 · 단위 · 소리 설정을 USB의 i30pd_settings.json으로 · FAT32")+"\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 제외"))
             .setPositiveButton(UiText.t("설정 가져오기 (USB)"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbImport();}})
             .setNeutralButton(UiText.t("설정 내보내기 (USB)"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){usbExport();}})
@@ -806,7 +806,7 @@ public final class VehicleDash extends View implements Runnable {
         if(what.isEmpty()){Toast.makeText(activity,UiText.t("지금 설정과 같음"),Toast.LENGTH_SHORT).show();return;}
         StringBuilder groups=new StringBuilder();for(String g:what.substring(0,what.lastIndexOf(" (")).split(", "))groups.append(groups.length()>0?", ":"").append(UiText.t(g));
         String v=SettingsBackup.version(json),saved=json.get("saved") instanceof String?(String)json.get("saved"):"";
-        new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("설정 가져오기 (USB)"))
+        new Win(activity).setTitle(UiText.t("설정 가져오기 (USB)"))
             .setMessage((v.isEmpty()?"":UiText.t("앱")+" "+v+(saved.isEmpty()?"":" · "+saved)+"\n\n")
                 +UiText.t("바뀌는 것")+": "+groups+what.substring(what.lastIndexOf(" ("))+"\n\n"+UiText.t("기록 · 정비 · 배운 출력 곡선은 그대로 · 앱 다시 시작"))
             .setPositiveButton(UiText.t("가져오기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
@@ -1771,7 +1771,7 @@ public final class VehicleDash extends View implements Runnable {
             if(install&&n.state==com.veloster.navipatch.NaviPatchStatus.NO_NAVI){Toast.makeText(activity,UiText.t("순정 내비 없음"),Toast.LENGTH_SHORT).show();return;}
             if(!install&&n.state!=com.veloster.navipatch.NaviPatchStatus.PATCHED&&n.state!=com.veloster.navipatch.NaviPatchStatus.OUTDATED&&n.state!=com.veloster.navipatch.NaviPatchStatus.FACTORY_CHANGED){Toast.makeText(activity,UiText.t("이미 순정 내비"),Toast.LENGTH_SHORT).show();return;}
             if(install){naviInstallAsk();return;}
-            new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("순정 내비로 되돌리기"))
+            new Win(activity).setTitle(UiText.t("순정 내비로 되돌리기"))
                 .setMessage(UiText.t("· 내비 패치만 지움 · 순정 내비로\n· 내비 데이터 백업 뒤 그대로 둠\n· 내비 잠시 재시작\n· 끝나면 내비 패치 줄에 결과\n· 다시 쓰려면 [패치 설치]"))
                 .setPositiveButton(UiText.t("되돌리기"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int w){
                     com.veloster.navipatch.NaviPatchService.start(activity,false);naviRefresh(true);invalidate();}})
@@ -1794,7 +1794,7 @@ public final class VehicleDash extends View implements Runnable {
         final android.widget.TextView red=new android.widget.TextView(activity);red.setTextSize(18);red.setTextColor(0xffffffff);red.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         red.setGravity(Gravity.CENTER);red.setBackgroundColor(0xffc62828);red.setText(UiText.t("3초 누르면 설치 · 떼면 취소"));
         android.widget.LinearLayout.LayoutParams rp=new android.widget.LinearLayout.LayoutParams(-1,60);rp.topMargin=6;box.addView(red,rp);
-        final android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(activity).setTitle(UiText.t("순정 내비 패치 설치")).setView(box).setNegativeButton(UiText.t("취소"),null).create();
+        final android.app.AlertDialog dialog=new Win(activity).setTitle(UiText.t("순정 내비 패치 설치")).setView(box).setNegativeButton(UiText.t("취소"),null).create();
         final long[] down={0};
         final Runnable count=new Runnable(){public void run(){
             if(down[0]==0)return;

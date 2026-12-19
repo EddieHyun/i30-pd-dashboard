@@ -37,7 +37,7 @@ public final class GaugeEditor {
     public void edit(final int slot,VehicleProfile p){
         if(slot<0||slot>=layout.count()||activity.isFinishing())return;
         if(p!=null)profile=p;
-        show(new AlertDialog.Builder(activity).setTitle(UiText.t("게이지 ")+(slot+1)+" · "+UiText.t(Telemetry.LABELS[layout.signal(slot)]))
+        show(new Win(activity).setTitle(UiText.t("게이지 ")+(slot+1)+" · "+UiText.t(Telemetry.LABELS[layout.signal(slot)]))
             .setItems(new String[]{UiText.t("표시 항목"), UiText.t("게이지 모양"), UiText.t("다른 칸과 위치 바꾸기"), UiText.t("전체 기본 배치로 복원")},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int which){
                 if(which==0)source(slot);else if(which==1)style(slot);else if(which==2)swap(slot);else reset();
             }}).setNegativeButton(UiText.t("닫기"),null));
@@ -46,11 +46,11 @@ public final class GaugeEditor {
         dismiss();list.open(UiText.t("표시 항목"),profile,false,false,layout.signal(slot),new TilePicker.Pick(){public void pick(int s){layout.set(slot,s,layout.style(slot));save();}});
     }
     private void style(final int slot){
-        show(new AlertDialog.Builder(activity).setTitle(UiText.t("게이지 모양")).setSingleChoiceItems(new String[]{UiText.t("원형"), UiText.t("막대"), UiText.t("숫자")},layout.style(slot),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){layout.set(slot,layout.signal(slot),n);save();d.dismiss();}}).setNegativeButton(UiText.t("취소"),null));
+        show(new Win(activity).setTitle(UiText.t("게이지 모양")).setSingleChoiceItems(new String[]{UiText.t("원형"), UiText.t("막대"), UiText.t("숫자")},layout.style(slot),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){layout.set(slot,layout.signal(slot),n);save();d.dismiss();}}).setNegativeButton(UiText.t("취소"),null));
     }
     private void swap(final int slot){
         String[] names=new String[layout.count()];for(int i=0;i<names.length;i++)names[i]=(i+1)+UiText.t("번 · ")+UiText.t(Telemetry.LABELS[layout.signal(i)]);
-        show(new AlertDialog.Builder(activity).setTitle(UiText.t("위치를 바꿀 칸")).setItems(names,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){layout.swap(slot,n);save();}}).setNegativeButton(UiText.t("취소"),null));
+        show(new Win(activity).setTitle(UiText.t("위치를 바꿀 칸")).setItems(names,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){layout.swap(slot,n);save();}}).setNegativeButton(UiText.t("취소"),null));
     }
-    private void reset(){show(new AlertDialog.Builder(activity).setTitle(UiText.t("기본 배치로 복원")).setMessage(UiText.t("모든 게이지 항목·모양 초기화")).setPositiveButton(UiText.t("복원"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){layout.reset();save();}}).setNegativeButton(UiText.t("취소"),null));}
+    private void reset(){show(new Win(activity).setTitle(UiText.t("기본 배치로 복원")).setMessage(UiText.t("모든 게이지 항목·모양 초기화")).setPositiveButton(UiText.t("복원"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int n){layout.reset();save();}}).setNegativeButton(UiText.t("취소"),null));}
 }

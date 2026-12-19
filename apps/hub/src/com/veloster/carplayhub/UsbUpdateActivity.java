@@ -199,7 +199,7 @@ public final class UsbUpdateActivity extends Activity {
 
     /** A bottom button, 76 px tall: the main one filled with the accent, the other an outline. */
     private void big(LinearLayout parent, String text, boolean main, float weight, final Runnable action) {
-        TextView v = Look.label(this, text, 26, Look.TXT, true); v.setGravity(Gravity.CENTER);
+        TextView v = Look.label(this, text, 26, main ? Look.ON_ACC : Look.TXT, true); v.setGravity(Gravity.CENTER);
         v.setBackgroundDrawable(Look.look(main ? Look.ACC : 0, main ? 0 : Look.LINE, 14)); v.setClickable(true);
         v.setOnClickListener(new View.OnClickListener() { public void onClick(View view) { action.run(); } });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, weight); if (parent.getChildCount() > 0) p.leftMargin = 12;

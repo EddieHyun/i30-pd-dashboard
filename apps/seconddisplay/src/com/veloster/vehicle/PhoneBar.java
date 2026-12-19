@@ -32,6 +32,10 @@ public final class PhoneBar extends ClusterKit {
     static final float PAD=8,GAP=8;
     private static final PhoneBar P=new PhoneBar();
     { themed=true; }
+    /** B (owner 12-19, as the car header in PitRenderer.paintHead): the N palette above goes through Look.map. */
+    @Override protected int col(int c){return Look.map(c);}
+    /** A face in a Look token as it is (Look.map is for the N palette, not for its own steps). */
+    private void face(Canvas c,float l,float t,float w,float h,float rad,int argb){p.setStyle(Paint.Style.FILL);p.setColor(argb);r.set(l,t,l+w,t+h);c.drawRoundRect(r,rad,rad,p);}
     private Info in;private float H;
     /** Last layout, dp from the bar's left: each piece's left and width (width 0: not shown). */
     public final float[] x=new float[N],wd=new float[N];
@@ -99,7 +103,7 @@ public final class PhoneBar extends ClusterKit {
     private float total(){float t=0;int n=0;for(float v:wd)if(v>0){t+=v;n++;}return t+Math.max(0,n-1)*gap();}
     /** The state chip's side padding: 12, squeezed 8 (the 0.70 battery, 7 dp wider, cost English 393 / 411 dp the rate). */
     private float chipPad(){return tight>0?8:12;}
-    private float linkW(){return chipPad()+8+6+width(t(STATE[in.link]),14,Typeface.DEFAULT_BOLD)+chipPad();}
+    private float linkW(){return chipPad()+8+6+width(t(STATE[in.link]),14,Typeface.DEFAULT)+chipPad();}
     private float need(int i){
         switch(i){
             case LOGO:return !in.logo?0:in.logoN?(H-12)*PitRenderer.N_ASPECT:100;
@@ -134,19 +138,20 @@ public final class PhoneBar extends ClusterKit {
         if(wd[HZ]>0)unit(c,x[HZ]+wd[HZ],base,String.valueOf(in.hz),hzUnit(),12,18,in.link==0||in.link==1?WHITE:MUTED);
         if(wd[MS]>0)unit(c,x[MS]+wd[MS],base,in.ms<0?"—":String.valueOf(Math.min(999,in.ms)),"ms",12,18,in.ms>300?AMBER:WHITE);
         if(wd[REC]>0)text(c,"● REC",x[REC],base-1,13,danger(),Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-        if(wd[PAGE]>0){button(c,x[PAGE],t,wd[PAGE],b-t,true);text(c,t(in.page),x[PAGE]+wd[PAGE]/2,base,15,BLUE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
+        if(wd[PAGE]>0){button(c,x[PAGE],t,wd[PAGE],b-t,false);text(c,t(in.page),x[PAGE]+wd[PAGE]/2,base,15,WHITE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);
+            dot(c,x[PAGE]+wd[PAGE]/2,b-4,2,BLUE);}   // B: the car header's current tab (a grey face, an accent dot under it)
         if(wd[MUSIC]>0)music(c,x[MUSIC],t,wd[MUSIC],b-t);
         if(wd[GEAR]>0){button(c,x[GEAR],t,wd[GEAR],b-t,false);bold(c,in.gear,x[GEAR]+wd[GEAR]/2,base+1,18,WHITE,Paint.Align.CENTER);}
         if(wd[SPEED]>0)unit(c,x[SPEED]+wd[SPEED],base+2,fmt("%.0f",in.speed),speedUnit()==0?"":in.unit,speedUnit(),24,WHITE);
         if(wd[CLOCK]>0)bold(c,in.clock,x[CLOCK]+wd[CLOCK],base+1,18,WHITE,Paint.Align.RIGHT);
         if(wd[BATT]>0)battery(c,x[BATT],cy);
         if(wd[MENU]>0){float mx=x[MENU],mw=wd[MENU];
-            if(in.editing){button(c,mx,t,mw,b-t,true);text(c,t("완료"),mx+mw/2,base,15,BLUE,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
-            else{button(c,mx,t,mw,b-t,in.listOn);float ccx=mx+mw/2;   // the header's list button: nine squares
-                for(int i=0;i<9;i++){float l=ccx-10+(i%3)*8,tt=cy-11+(i/3)*8;fill(c,l,tt,l+5,tt+5,in.listOn?BLUE:MUTED);}}}
+            if(in.editing){button(c,mx,t,mw,b-t,true);text(c,t("완료"),mx+mw/2,base,15,INK,Paint.Align.CENTER,Typeface.DEFAULT_BOLD);}
+            else{button(c,mx,t,mw,b-t,in.listOn);float ccx=mx+mw/2;   // the header's list button: nine fine dots (B)
+                for(int i=0;i<9;i++)dot(c,ccx-7+(i%3)*7,cy-7+(i/3)*7,1.6f,in.listOn?INK:WHITE);}}
         if(wd[SET]>0){float gx=x[SET],gw=wd[SET],ccx=gx+gw/2;button(c,gx,t,gw,b-t,false);   // the dashboard header's gear (PitRenderer.gearButton)
-            for(int i=0;i<8;i++){double a=i*Math.PI/4;line(c,ccx+(float)Math.cos(a)*6,cy+(float)Math.sin(a)*6,ccx+(float)Math.cos(a)*11,cy+(float)Math.sin(a)*11,4,MUTED);}
-            dot(c,ccx,cy,8,MUTED);dot(c,ccx,cy,3.5f,BTN);}
+            for(int i=0;i<8;i++){double a=i*Math.PI/4+Math.PI/8;line(c,ccx+(float)Math.cos(a)*7,cy+(float)Math.sin(a)*7,ccx+(float)Math.cos(a)*10,cy+(float)Math.sin(a)*10,2.6f,WHITE);}   // B: a thin ring gear
+            ring(c,ccx,cy,7,1.6f,WHITE);ring(c,ccx,cy,2.6f,1.6f,WHITE);}
     }
     /** 지금 재생: the cover (a note when the phone has none) and the title over the artist, cut to the piece. */
     private void music(Canvas c,float l,float t,float w,float h){
@@ -186,7 +191,7 @@ public final class PhoneBar extends ClusterKit {
     private void linkChip(Canvas c,float l,float t,float b){
         float cy=(t+b)/2;int col=linkCol();
         float k=chipPad();if(in.link!=2||blink(now,1000))dot(c,l+k+4,cy,4.5f,col);else ring(c,l+k+4,cy,4,1.5f,col);
-        text(c,t(STATE[in.link]),l+k+8+6,cy+5,14,in.link==0?WHITE:col,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        text(c,t(STATE[in.link]),l+k+8+6,cy+5,14,in.link==0?WHITE:col,Paint.Align.LEFT,Typeface.DEFAULT);
     }
     /** A number right-aligned at r with its unit (us sp) after it (the number's slot sized by need()). */
     private void unit(Canvas c,float r,float base,String v,String u,float us,float size,int color){
@@ -195,12 +200,8 @@ public final class PhoneBar extends ClusterKit {
         text(c,u,r,base,us,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);
         bold(c,v,r-uw-4,base,size,color,Paint.Align.RIGHT);
     }
-    /** The header's button: the cut corners (top right, bottom left), lit with the accent underline. */
-    private void button(Canvas c,float l,float t,float w,float h,boolean on){
-        float k=Math.min(10,h*0.28f);
-        path.reset();path.moveTo(l,t);path.lineTo(l+w-k,t);path.lineTo(l+w,t+k);path.lineTo(l+w,t+h);path.lineTo(l+k,t+h);path.lineTo(l,t+h-k);path.close();
-        p.setStyle(Paint.Style.FILL);p.setColor(col(on?BTN_ON:BTN));c.drawPath(path.kept(),p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(on?BLUE:LINE));c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);
-        if(on)fill(c,l+9,t+h-3,l+w-9,t+h-1,BLUE);
-    }
+    /** The header's button in B (PitRenderer.button): a grey face, round corners, no frame; lit = the accent face. */
+    private void button(Canvas c,float l,float t,float w,float h,boolean on){face(c,l,t,w,h,Look.R_BTN,on?Look.accent():Look.S2);}
+    /** Ink on a lit (accent) button: PitRenderer.DARK_INK, which Look.map turns into the accent's own contrast. */
+    static final int INK=0xff04121a;
 }

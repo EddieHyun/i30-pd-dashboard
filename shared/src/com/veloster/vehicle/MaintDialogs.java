@@ -24,7 +24,7 @@ final class MaintDialogs {
     /** 정비's big card button (교환했어요): asks once, then records it as the list's 오늘 교환함 does. */
     static void done(final Activity a,final MaintItems.Store s,final MaintItems.Id id,final float odo,final Runnable after){
         int d=MaintItems.today();String when=String.format(Locale.US,"%04d-%02d-%02d",d/10000,d/100%100,d%100)+(Float.isNaN(odo)?"":String.format(Locale.US," · %,d km",Math.round(odo)));
-        new AlertDialog.Builder(a).setTitle(UiText.t(MaintenanceCluster.name(id))).setMessage(UiText.t("오늘 교환한 것으로 기록할까요?")+"\n"+when)
+        new Win(a).setTitle(UiText.t(MaintenanceCluster.name(id))).setMessage(UiText.t("오늘 교환한 것으로 기록할까요?")+"\n"+when)
             .setNegativeButton(UiText.t("취소"),null).setPositiveButton(UiText.t("기록하기"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int w){today(a,s,id,odo,after);}}).show();
     }
     /** Changed today, at the odometer now (a date only for the items kept by date when the odometer is not in yet). */
@@ -40,11 +40,11 @@ final class MaintDialogs {
         if(id==MaintItems.Id.INSPECTION){dateDialog(a,UiText.t("다음 정기검사일"),MaintItems.load(s,id).date,new DateSink(){public void set(int d){
             MaintItems.Rec r=MaintItems.load(s,id);r.date=d;MaintItems.save(s,id,r);MaintJudge.recorded(s,id);after.run();}});return;}
         String[] acts={UiText.t("오늘 교환함"),UiText.t("직접 입력"),UiText.t("주기 바꾸기"),UiText.t("기록 지우기")};
-        new AlertDialog.Builder(a).setTitle(UiText.t(MaintenanceCluster.name(id))).setItems(acts,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+        new Win(a).setTitle(UiText.t(MaintenanceCluster.name(id))).setItems(acts,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             if(w==0)today(a,s,id,odo,after);
             else if(w==1)enter(a,s,id,odo,after);
             else if(w==2)interval(a,s,id,severe,after);
-            else new AlertDialog.Builder(a).setMessage(UiText.t("이 항목 교환 기록 지우기")).setNegativeButton(UiText.t("취소"),null)
+            else new Win(a).setMessage(UiText.t("이 항목 교환 기록 지우기")).setNegativeButton(UiText.t("취소"),null)
                 .setPositiveButton(UiText.t("지우기"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d2,int w2){
                     MaintItems.Rec r=MaintItems.load(s,id);r.km=-1;r.date=0;r.dot=0;MaintItems.save(s,id,r);MaintJudge.recorded(s,id);after.run();}}).show();
         }}).show();
@@ -70,7 +70,7 @@ final class MaintDialogs {
         final EditText dot=num(a,UiText.t("DOT 4자리 (주·연, 예 2324)"),cur.dot>0?String.format(Locale.US,"%04d",cur.dot):"");
         boolean tire=id==MaintItems.Id.TIRE_REPLACE;
         LinearLayout v=tire?column(a,UiText.t("교환 때 주행거리 km"),km,UiText.t("날짜 (yyyymmdd)"),date,UiText.t("타이어 DOT"),dot):column(a,UiText.t("교환 때 주행거리 km"),km,UiText.t("날짜 (yyyymmdd)"),date);
-        new AlertDialog.Builder(a).setTitle(UiText.t(MaintenanceCluster.name(id))).setView(v).setNegativeButton(UiText.t("취소"),null)
+        new Win(a).setTitle(UiText.t(MaintenanceCluster.name(id))).setView(v).setNegativeButton(UiText.t("취소"),null)
             .setPositiveButton(UiText.t("확인"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 MaintItems.Rec r=MaintItems.load(s,id);r.km=parseInt(km.getText().toString(),-1);r.date=MaintItems.parseDate(date.getText().toString());
                 if(id==MaintItems.Id.TIRE_REPLACE){int v=dot(a,dot);if(v<0)return;r.dot=v;}
@@ -80,7 +80,7 @@ final class MaintDialogs {
     }
     private static void dotDialog(final Activity a,final MaintItems.Store s,final MaintItems.Rec r,final MaintItems.Id id,final Runnable after){
         final EditText dot=num(a,UiText.t("DOT 4자리 (주·연, 예 2324)"),"");
-        new AlertDialog.Builder(a).setTitle(UiText.t("타이어 DOT")).setView(column(a,UiText.t("타이어 옆면 DOT 끝 4자리 (비워도 됨)"),dot)).setNegativeButton(UiText.t("건너뛰기"),new DialogInterface.OnClickListener(){
+        new Win(a).setTitle(UiText.t("타이어 DOT")).setView(column(a,UiText.t("타이어 옆면 DOT 끝 4자리 (비워도 됨)"),dot)).setNegativeButton(UiText.t("건너뛰기"),new DialogInterface.OnClickListener(){
             public void onClick(DialogInterface d,int w){record(s,id,r);after.run();}})
             .setPositiveButton(UiText.t("확인"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){r.dot=Math.max(0,dot(a,dot));record(s,id,r);after.run();}}).show();   // not a DOT: the change is still recorded, without it
     }
@@ -90,7 +90,7 @@ final class MaintDialogs {
         final int useKm=cur.everyKm>=0?cur.everyKm:MaintItems.defaultKm(id,severe),useMo=cur.everyMo>=0?cur.everyMo:MaintItems.defaultMonths(id,severe);
         final EditText km=num(a,"km",String.valueOf(useKm));
         final EditText mo=num(a,UiText.t("개월"),String.valueOf(useMo));
-        new AlertDialog.Builder(a).setTitle(UiText.t("주기 바꾸기")+" · "+UiText.t(MaintenanceCluster.name(id)))
+        new Win(a).setTitle(UiText.t("주기 바꾸기")+" · "+UiText.t(MaintenanceCluster.name(id)))
             .setView(column(a,UiText.t("km마다 (0 = 거리 없음)"),km,UiText.t("개월마다 (0 = 기간 없음)"),mo))
             .setNeutralButton(UiText.t("기본값으로"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 MaintItems.Rec r=MaintItems.load(s,id);r.everyKm=-1;r.everyMo=-1;MaintItems.save(s,id,r);after.run();}})
@@ -103,13 +103,13 @@ final class MaintDialogs {
     interface DateSink { void set(int yyyymmdd); }
     static void dateDialog(final Activity a,String title,int cur,final DateSink sink){
         final EditText date=num(a,"yyyymmdd",ymd(cur));
-        new AlertDialog.Builder(a).setTitle(title).setView(column(a,UiText.t("날짜 (yyyymmdd)"),date)).setNegativeButton(UiText.t("취소"),null)
+        new Win(a).setTitle(title).setView(column(a,UiText.t("날짜 (yyyymmdd)"),date)).setNegativeButton(UiText.t("취소"),null)
             .setPositiveButton(UiText.t("확인"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 int v=MaintItems.parseDate(date.getText().toString());if(v==0){Toast.makeText(a,UiText.t("날짜는 yyyymmdd"),Toast.LENGTH_SHORT).show();return;}sink.set(v);}}).show();
     }
     static void mode(final Activity a,final MaintItems.Store s,String verdict,final Runnable after){
         String[] modes={UiText.t("자동 (주행 기록으로 판단)"),UiText.t("일반"),UiText.t("가혹 (비포장 · 견인 · 영업용 등)")};
-        new AlertDialog.Builder(a).setTitle(verdict).setSingleChoiceItems(modes,MaintJudge.mode(s).ordinal(),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+        new Win(a).setTitle(verdict).setSingleChoiceItems(modes,MaintJudge.mode(s).ordinal(),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
             MaintJudge.setMode(s,MaintJudge.Mode.values()[w]);d.dismiss();after.run();}}).setNegativeButton(UiText.t("취소"),null).show();
     }
 }

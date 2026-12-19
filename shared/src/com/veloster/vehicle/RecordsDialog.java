@@ -35,10 +35,10 @@ public final class RecordsDialog {
         text.setTypeface(Typeface.MONOSPACE);text.setLineSpacing(6,1);
         int pad=(int)(18*a.getResources().getDisplayMetrics().density);text.setPadding(pad,pad/2,pad,pad/2);
         ScrollView scroll=new ScrollView(a);scroll.addView(text);
-        new AlertDialog.Builder(a).setTitle(UiText.t("기록실")).setView(scroll)
+        new Win(a).setTitle(UiText.t("기록실")).setView(scroll)
             .setPositiveButton(UiText.t("닫기"),null)
             .setNeutralButton(UiText.t("기록 지우기"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
-                new AlertDialog.Builder(a).setMessage(UiText.t("저장된 기록을 모두 지울까요?"))
+                new Win(a).setMessage(UiText.t("저장된 기록을 모두 지울까요?"))
                     .setPositiveButton(UiText.t("지우기"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d2,int w2){Records.clear();}})
                     .setNegativeButton(UiText.t("취소"),null).show();
             }}).show();

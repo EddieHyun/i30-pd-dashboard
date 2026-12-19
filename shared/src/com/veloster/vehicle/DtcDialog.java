@@ -20,7 +20,7 @@ public final class DtcDialog {
         final LinearLayout list=new LinearLayout(a);list.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*a.getResources().getDisplayMetrics().density);list.setPadding(pad,pad/2,pad,pad);
         ScrollView scroll=new ScrollView(a);scroll.addView(list);
-        final AlertDialog dialog=new AlertDialog.Builder(a).setTitle(UiText.t("고장코드 조회")).setView(scroll)
+        final AlertDialog dialog=new Win(a).setTitle(UiText.t("고장코드 조회")).setView(scroll)
             .setPositiveButton(UiText.t("다시 조회"),null).setNegativeButton(UiText.t("닫기"),null).create();
         final Runnable[] read=new Runnable[1];
         read[0]=new Runnable(){public void run(){
@@ -44,6 +44,7 @@ public final class DtcDialog {
             }},"DtcRead").start();
         }};
         dialog.setOnShowListener(new android.content.DialogInterface.OnShowListener(){public void onShow(android.content.DialogInterface d){
+            Win.style(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener(){public void onClick(View v){read[0].run();}});
             read[0].run();
         }});

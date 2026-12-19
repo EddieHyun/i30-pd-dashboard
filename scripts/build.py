@@ -89,6 +89,7 @@ def main():
     elif args.app == "hub":
         sources.append(shared / "com/veloster/vehicle/UsbDebugControl.java")
         sources.append(shared / "com/veloster/vehicle/SettingsBackup.java")   # USB_ROOTS: My Apps' USB update
+        sources += [shared / "com/veloster/vehicle" / n for n in ("Win.java", "Look.java", "Theme.java")]   # the app's windows in B (Win, owner 12-19)
         sources += sorted((shared / "com/veloster/i18n").rglob("*.java"))
         sources += sorted((shared / "com/veloster/diagnostics").rglob("*.java"))
     elif args.app == "seconddisplay":   # 차 업데이트 checks the bundle's signed manifest before sending, as the car will (plain Java)

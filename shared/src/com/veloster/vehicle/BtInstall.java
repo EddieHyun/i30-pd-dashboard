@@ -108,7 +108,7 @@ public final class BtInstall {
     private static void dismiss(){if(asking!=null){try{asking.dismiss();}catch(RuntimeException e){/* gone */}asking=null;}}
     private static void ask(){
         final String n=BtUpdate.name();
-        try{android.app.AlertDialog d=new android.app.AlertDialog.Builder(app,android.app.AlertDialog.THEME_HOLO_DARK)
+        try{android.app.AlertDialog d=new Win(app)
                 .setTitle(com.veloster.i18n.UiText.t(BtUpdate.back()?"이전 버전으로":"폰에서 받은 새 버전"))
                 .setMessage(myName()+" → "+n+"\n"+com.veloster.i18n.UiText.t("설치 중 계기판 잠시 닫힘"))
                 .setPositiveButton(com.veloster.i18n.UiText.t("설치"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface x,int w){asking=null;install();}})

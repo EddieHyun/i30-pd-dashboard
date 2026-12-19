@@ -26,13 +26,13 @@ public final class LanguageSettings {
         final String[] modes={"auto","ko","en"};
         final int[] selected={0};String current=selection(activity);
         for(int i=0;i<modes.length;i++)if(modes[i].equals(current))selected[0]=i;
-        return new AlertDialog.Builder(activity).setTitle("Language / 언어")
+        return new com.veloster.vehicle.Win(activity).setTitle("Language / 언어")
             .setSingleChoiceItems(new String[]{"System / 시스템","한국어","English"},selected[0],new DialogInterface.OnClickListener(){
                 public void onClick(DialogInterface dialog,int which){selected[0]=which;}
             }).setPositiveButton(UiText.t("저장"),new DialogInterface.OnClickListener(){
                 public void onClick(DialogInterface dialog,int which){
                     if(save(activity,modes[selected[0]])){if(changed!=null)changed.run();}
-                    else new AlertDialog.Builder(activity).setMessage(UiText.t("언어 설정 저장 실패")).setPositiveButton(UiText.t("확인"),null).show();
+                    else new com.veloster.vehicle.Win(activity).setMessage(UiText.t("언어 설정 저장 실패")).setPositiveButton(UiText.t("확인"),null).show();
                 }
             }).setNegativeButton(UiText.t("취소"),null).show();
     }
