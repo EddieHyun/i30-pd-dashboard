@@ -371,7 +371,7 @@ public final class PitRenderer {
         ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
         Glide.rpm(samples,st.at,now);Glide.bars(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
-        shiftTarget=st.shiftTarget;cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;
+        shiftTarget=st.shiftTarget;cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;whyNow=st.why;
         c.save();c.scale(width/800f,height/480f);
         boolean behind=picker;   // the screen list and the settings: the page under them is a still picture (settingsBackdrop)
         this.cluster=cluster;int still=behind||mediaPage?0:stillPage(media);
@@ -1350,7 +1350,7 @@ public final class PitRenderer {
      *  (NaviHud sets naviLanes / naviLimit). Returns the chip's key text, or null for no chip; sets the chip fields and its
      *  width (chipW): a part that does not fit what the tabs leave goes, lanes first, then the plain limit sign. */
     private String chipText(Tbt.State s){
-        chipCam=0;chipWx=0;chipTurn=null;chipCamT=null;chipLanes=null;chipLaneD=null;chipLimit=0;chipW=0;chipTun=null;chipTow=null;
+        chipCam=0;chipWx=0;chipTurn=null;chipCamT=null;chipLanes=null;chipLaneD=null;chipLimit=0;chipW=0;chipTun=null;chipTow=null;chipWhy=null;
         {int tun=TunnelAlert.shared().shown(frameTime);   // 터널 내기 알림 (item 291): a few seconds, then the guidance again
          if(tun!=TunnelAlert.NONE){chipTun=UiText.t(tun==TunnelAlert.ENTER?"터널 · 내기 전환":"외기 복귀");
              float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);chipW=Math.min(room,CHIP_PAD+40+textWidth(chipTun,20,true)+10);return "tun|"+chipTun;}}
@@ -1380,6 +1380,9 @@ public final class PitRenderer {
                 if(chipNeed()>room)chipLimit=0;
                 chipW=Math.min(room,chipNeed());
                 return (chipTurn==null?"-":chipTurn)+"|"+(chipCamT==null?"":chipCamT)+"|"+chipLimit+"|"+(chipLanes==null?0:System.identityHashCode(chipLanes))+"|"+(chipLaneD==null?"":chipLaneD+chipLaneDs)+"|"+(chipTow==null?"":chipTow);}}
+        // '—' 이유 (owner 12-19 C1): why the values read '—', one word in the chip's place; guidance and the tunnel keep theirs
+        if(whyNow>0){chipWhy=UiText.t(CarEngine.WHY[whyNow]);float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);
+            chipW=Math.min(room,CHIP_PAD+30+textWidth(chipWhy,18,true)+10);return "why|"+chipWhy;}
         // 날씨 (Wx, 12-10): what is left of the chip's place, a narrow chip; with 상단 바 날씨 off, only a 결빙 warning
         int lv=Wx.level;boolean warn=Wx.iceOn&&lv>=Wx.FROST;
         if(!Wx.headerOn&&!warn)return null;
@@ -1416,7 +1419,9 @@ public final class PitRenderer {
     private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanesW();int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0);
         return 4+CHIP_PAD+w+ln+c+Math.max(0,n-1)*6;}
     /** 터널 내기 알림's text in the chip (null: none). */
-    private String chipTun;private final RectF tunArc=new RectF();
+    private String chipTun;
+    /** '—' 이유's word in the chip (null: none), and the last frame's reason (CarEngine.CarState.why). */
+    private String chipWhy;private int whyNow;private final RectF tunArc=new RectF();
     private void drawChip(Canvas h,String dist){
         float l=HeaderTabs.RIGHT+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
         if(chipTun!=null){   // a plain rectangle like the turn chip; a tunnel mouth (an arch on the road), then the words
@@ -1428,6 +1433,11 @@ public final class PitRenderer {
             paint.setStyle(Paint.Style.FILL);
             float room=r-l-CHIP_PAD-44,w=textWidth(chipTun,20,true);
             text(h,chipTun,l+CHIP_PAD/2+40,b-12,w>room?20*room/w:20,WHITE,true);return;}
+        if(chipWhy!=null){   // the weather chip's warning look (amber), a dot for the lost link, the word
+            panel(h,l,t,r-l,b-t,0xff3a2608,AMBER);float cx=l+CHIP_PAD/2+12,cy=(t+b)/2;
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(AMBER));h.drawCircle(cx,cy,6,paint);paint.setStyle(Paint.Style.FILL);
+            float room=r-l-CHIP_PAD-30,w=textWidth(chipWhy,18,true);
+            text(h,chipWhy,l+CHIP_PAD/2+26,b-13,w>room?18*room/w:18,AMBER,true);return;}
         if(chipWx>0){int lv=Wx.level;boolean risk=Wx.iceOn&&lv==Wx.RISK,warn=Wx.iceOn&&lv>=Wx.FROST;
             panel(h,l,t,r-l,b-t,risk?0xff3a0c14:warn?0xff3a2608:0xff0d2a38,risk?RED:warn?AMBER:BLUE);
             float cx=l+20,cy=(t+b)/2;int ink=risk?RED:warn?AMBER:WHITE;
@@ -1883,7 +1893,7 @@ public final class PitRenderer {
         else{float v=Tiles.value(sig,samples,stats);lv=Tiles.level(sig,v);txt=Tiles.text(sig,v);}
         text(c,Tiles.caption(sig),capX,307,11,MUTED,true);
         boolean several=sig==Tiles.TIRES||sig==Tiles.CLUTCH||sig==Tiles.EXHAUST;   // a longer line starts right after the caption, clear of the unit
-        text(c,txt,several?capX+85:valX,310,txt.length()>6&&size==22?18:size,lv==2?D():lv==1?AMBER:WHITE,true);
+        text(c,txt,several?capX+85:valX,310,txt.length()>6&&size==22?18:size,lv==2?D():lv==1?AMBER:!several&&sig>=0&&samples!=null&&sig<samples.length&&Telemetry.old(samples[sig],sig)?MUTED:WHITE,true);
         if(sig!=Tiles.DPF)f1Unit(c,Tiles.unit(sig),i,unitX);
         Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);
         if(mx!=null)fitted(c,mx,capX+60,309,10,valX-capX-66,MUTED);   // power / torque: this drive's peak between caption and value

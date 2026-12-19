@@ -73,7 +73,6 @@ public final class ObdLive {
     private int expectEcu=-1;
     private volatile boolean running;
     /** When the requests began to go unanswered (0: answered), for the "replies back" line. */
-    private long deadAt;
     private static volatile ObdSchedule current;
     /** The live requests' tally for the diagnostics line; empty before the poller starts (or off the PD). */
     public static String summary(){ObdSchedule s=current;if(s==null)return "";StringBuilder b=new StringBuilder(" | obd ").append(s.summary(System.currentTimeMillis()));
@@ -171,9 +170,9 @@ public final class ObdLive {
                 if(p.ecu==EMS&&listening(now)){sched.skip(p,now);continue;}   // another tester holds the engine: listen, ask the rest
                 long sentAt=System.currentTimeMillis();
                 byte[] r=askRaw(svc,p.ecu,p.req,p.req[0]==0x01?REPLY_MS:SLOW_REPLY_MS);
-                if(r!=null&&deadAt!=0){android.util.Log.i("VehicleDash","OBD replies back after "+(System.currentTimeMillis()-deadAt)/1000+" s");deadAt=0;}
+                long deadAt=ObdSchedule.deadAt;if(r!=null&&deadAt!=0){android.util.Log.i("VehicleDash","OBD replies back after "+(System.currentTimeMillis()-deadAt)/1000+" s");ObdSchedule.deadAt=0;}
                 if(sched.silent(r!=null)){   // nothing heard for a while (the engine restarted under a live app): register again
-                    if(deadAt==0)deadAt=sentAt;
+                    if(ObdSchedule.deadAt==0)ObdSchedule.deadAt=sentAt;
                     try{call(svc,2,listener,token);}catch(Throwable e){}
                     IBinder again=null;try{again=(IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,SERVICE);if(again!=null)call(again,1,listener,token);}catch(Throwable e){again=null;}
                     if(again!=null)svc=again;

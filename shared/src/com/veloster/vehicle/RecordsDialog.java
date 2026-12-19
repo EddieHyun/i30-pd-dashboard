@@ -9,7 +9,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.Locale;
 
-/** 기록실: the kept records (Records) as a list — the three acceleration runs, 100-0 braking, 201 m, 400 m, then each circuit that has a lap. */
+/** 기록실: the kept records (Records) as a list — the three acceleration runs, 100-0 braking, 201 m, 400 m, 다운시프트 맞춤, then each circuit that has a lap. */
 public final class RecordsDialog {
     private RecordsDialog() {}
 
@@ -21,6 +21,12 @@ public final class RecordsDialog {
         section(b,"100-0 km/h ("+UiText.t("시간")+")",Records.entries(Records.BRAKE_TIME),"%.2f s");
         section(b,"201 m",Records.entries(Records.EIGHTH),"%.2f s");
         section(b,"400 m",Records.entries(Records.QUARTER),"%.2f s");
+        {ShiftCoach co=CarEngine.stats.coach;String t=UiText.t("다운시프트 맞춤");   // C3: this drive, then the kept drives (average |REV|)
+         b.append(t).append('\n');
+         if(co.downs>0)b.append(String.format(Locale.US,"   %s  %d/%d · %d%% · %s ±%.0f rpm\n",UiText.t("이번 주행"),co.downsMatched,co.downs,Math.round(100f*co.downsMatched/co.downs),UiText.t("평균"),co.downAvg()));
+         String[] e=Records.entries(Records.DOWN);if(e.length==0&&co.downs==0)b.append("   —\n");
+         for(int i=0;i<e.length;i++)b.append(String.format(Locale.US," %d. %8s   %s\n",i+1,String.format(Locale.US,"±%.0f rpm",Records.value(e[i])),Records.date(e[i])));
+         b.append('\n');}
         for(int i=0;i<Circuits.count();i++){
             String[] laps=Records.entries(Records.lapKey(Circuits.name(i)));
             if(laps.length>0)section(b,UiText.t(Circuits.name(i)),laps,true);

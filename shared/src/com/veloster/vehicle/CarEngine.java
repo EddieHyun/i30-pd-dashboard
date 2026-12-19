@@ -43,14 +43,23 @@ public final class CarEngine {
         public final ShiftGuide.Cue cue;public final int downs,shiftTarget;public final boolean clutchIn;
         /** 냉간 RPM 한계 (ColdRpm): the rpm the gauges mark while the engine is cold, 0 = none. */
         public final int cold;
+        /** '—' 이유 (why): 0, WHY_HSCAN or WHY_OBD. */
+        public final int why;
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target){this(at,seq,s,p,target,ColdRpm.temp(s));}
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp){
             this.at=at;this.seq=seq;samples=s;profile=p;shiftTarget=ShiftGuide.target(target,p);
             cue=ShiftGuide.evaluate(s,shiftTarget,p);downs=RevMatch.downs(s,p);
             clutchIn=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
-            cold=ColdRpm.limit(temp,p);
+            cold=ColdRpm.limit(temp,p);why=why(s);
         }
     }
+    /** '—' 이유 (owner 12-19 C1): why values read '—', one word in the header's chip place (PitRenderer.chipText) and the
+     *  phone's link chip ("why" on the state line). WHY_HSCAN: the speed came since the ignition and has stopped
+     *  (Telemetry.FAST_STALE_MS, hscan's 2.5 s: the speed and rpm read '—'); WHY_OBD: ObdLive's requests went unanswered
+     *  (ObdSchedule.deadAt) and nothing came since. A car that never sent hscan (or the host) shows none. */
+    public static final int WHY_HSCAN=1,WHY_OBD=2;
+    public static final String[] WHY={"","hscan 끊김","OBD 응답 없음"};
+    static int why(Telemetry.Sample[] s){Telemetry.Sample v=s[7];return v!=null&&v.seen&&v.stale?WHY_HSCAN:ObdSchedule.deadAt!=0?WHY_OBD:0;}
     /** The last published tick (null before the first). */
     public static volatile CarState state;
     private static long seq;   // engine thread

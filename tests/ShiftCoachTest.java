@@ -33,6 +33,11 @@ public final class ShiftCoachTest {
         check(d.count==1&&d.last.from==3&&d.last.to==4&&Math.abs(d.last.revErr-300)<1&&Math.abs(d.last.timeS-0.2f)<0.03f,"DCT 3>4: +300 rpm, sync 0.2 s "+(d.last==null?"":d.last.revErr+" "+d.last.timeS));
         for(int i=0;i<50;i++,t+=20)d.updateAuto(t,1500,8,3,0,r);
         check(d.count==1,"DCT: no shift below 10 km/h");
+        // 다운시프트 맞춤 기록 (C3): this drive's downshifts with a REV, those within 100 rpm, the average |REV|; upshifts not counted
+        check(c.downs==1&&c.downsMatched==1&&Math.abs(c.downAvg()-10)<1,"6MT: the heel-toe 4>3 (-10 rpm) matched, the upshifts left out: "+c.downs+" "+c.downsMatched+" "+c.downAvg());
+        t=run(c,t,500,2400,60,4,false,0,0,0);t=run(c,t,300,1500,60,4,true,0,0,0);t=run(c,t,700,2600,60,3,false,0,0,0);   // 3rd at 60 = ~2810: 210 low
+        check(c.downs==2&&c.downsMatched==1&&c.downAvg()>100,"6MT: a downshift 200 rpm short is not matched: "+c.downs+" "+c.downsMatched+" "+c.downAvg());
+        c.newDrive();check(c.downs==0&&c.downsMatched==0&&Float.isNaN(c.downAvg()),"a new drive starts the tally again");
         System.out.println("PASS "+checks+" shift measurement checks");
     }
 }

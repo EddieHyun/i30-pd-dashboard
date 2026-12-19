@@ -13,6 +13,8 @@ public final class PhoneBar extends ClusterKit {
     /** What the bar shows; Board fills it each frame. link: 0 연결됨, 1 재생, 2 재연결 중, 3 연결 끊김, 4 연결 중 (the link open, no line yet: owner 12-12). quality 0..4 (signal bars). */
     public static final class Info {
         public int link=3,quality,hz;public long ms=-1;public float speed=Float.NaN;
+        /** '—' 이유 (CarEngine.why) while linked: the link chip says it in amber in place of 연결됨 (owner 12-19 C1). */
+        public int why;
         public String method="",unit="km/h",gear="",clock="",page="";public boolean editing,logo,logoN,rec,listOn;
         /** The phone's battery (ACTION_BATTERY_CHANGED): percent, -1 unknown (not shown); charging: on a charger. */
         public int batt=-1;public boolean charging;
@@ -99,7 +101,9 @@ public final class PhoneBar extends ClusterKit {
     private float total(){float t=0;int n=0;for(float v:wd)if(v>0){t+=v;n++;}return t+Math.max(0,n-1)*gap();}
     /** The state chip's side padding: 12, squeezed 8 (the 0.70 battery, 7 dp wider, cost English 393 / 411 dp the rate). */
     private float chipPad(){return tight>0?8:12;}
-    private float linkW(){return chipPad()+8+6+width(t(STATE[in.link]),14,Typeface.DEFAULT_BOLD)+chipPad();}
+    private float linkW(){return chipPad()+8+6+width(t(linkWord()),14,Typeface.DEFAULT_BOLD)+chipPad();}
+    /** The chip's word: the link's state, or linked with a car value lost, the car's reason (hscan 끊김, OBD 응답 없음). */
+    private String linkWord(){return in.link==0&&in.why>0&&in.why<CarEngine.WHY.length?CarEngine.WHY[in.why]:STATE[in.link];}
     private float need(int i){
         switch(i){
             case LOGO:return !in.logo?0:in.logoN?(H-12)*PitRenderer.N_ASPECT:100;
@@ -119,7 +123,7 @@ public final class PhoneBar extends ClusterKit {
             default:return in.editing?72:44;
         }
     }
-    private int linkCol(){return in.link==0?OK:in.link==1?REPLAY:in.link==2||in.link==4?AMBER:danger();}
+    private int linkCol(){return in.link==0&&in.why>0?AMBER:in.link==0?OK:in.link==1?REPLAY:in.link==2||in.link==4?AMBER:danger();}
 
     private void paint(Canvas c,float w){
         float t=6,b=H-6,cy=H/2,base=cy+6;
@@ -186,7 +190,7 @@ public final class PhoneBar extends ClusterKit {
     private void linkChip(Canvas c,float l,float t,float b){
         float cy=(t+b)/2;int col=linkCol();
         float k=chipPad();if(in.link!=2||blink(now,1000))dot(c,l+k+4,cy,4.5f,col);else ring(c,l+k+4,cy,4,1.5f,col);
-        text(c,t(STATE[in.link]),l+k+8+6,cy+5,14,in.link==0?WHITE:col,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
+        text(c,t(linkWord()),l+k+8+6,cy+5,14,in.link==0&&in.why==0?WHITE:col,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
     }
     /** A number right-aligned at r with its unit (us sp) after it (the number's slot sized by need()). */
     private void unit(Canvas c,float r,float base,String v,String u,float us,float size,int color){

@@ -1239,6 +1239,10 @@ public final class VehicleDash extends View implements Runnable {
         SharedPreferences p=engineCtx.getSharedPreferences("trip_sum",0);String kept=TripSummary.keep(p.getString("kept",null),line);
         p.edit().putString("kept",kept).apply();CarOutlet.trips(TripSummary.outLine(kept));
         android.util.Log.i("VehicleDash","TRIP end ("+why+"): "+TripSummary.log(line));
+        ShiftCoach co=CarEngine.stats.coach;   // 다운시프트 맞춤 기록 (C3): the drive's average into 기록실, then a new drive
+        if(co.downs>0)android.util.Log.i("VehicleDash","DOWNS drive "+co.downs+", matched "+co.downsMatched+", avg "+Math.round(co.downAvg())+" rpm"+(co.downs>=ShiftCoach.MIN_DOWNS?", kept":""));
+        if(co.downs>=ShiftCoach.MIN_DOWNS)Records.add(Records.DOWN,co.downAvg(),co.downsMatched+"/"+co.downs);
+        co.newDrive();
     }
     /** While an outlet is up: the screen settings a second display follows (CarOutlet.config), read once and then only from
      *  the preferences' change callbacks (main thread, at a settings save), never polled. Held here: the callback is weak. */

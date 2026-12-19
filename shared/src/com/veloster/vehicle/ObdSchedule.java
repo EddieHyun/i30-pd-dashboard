@@ -136,6 +136,9 @@ public final class ObdSchedule {
      *  the oil, catalyst and clutch cells stayed "—". ~15 requests is ~20 s; a car where one ECU never answers still hears the others,
      *  which resets the count. ponytail: a re-registration is the only remedy tried; if it is not enough, the poller restarts next. */
     public static final int SILENT_MAX=15;private int silent;
+    /** When the requests stopped being answered (SILENT_MAX in a row, ObdLive), 0 while they are: the header's '—' 이유
+     *  "OBD 응답 없음" (CarEngine.why) until a reply comes again. */
+    public static volatile long deadAt;
     /** After each request: whether anything came back. True once SILENT_MAX in a row heard nothing (then counted afresh). */
     public boolean silent(boolean heard){silent=heard?0:silent+1;if(silent<SILENT_MAX)return false;silent=0;return true;}
     /** The ACC hold. 12-05, 12-07 and 12-11 (logs): ACC off (DELAYMODE) and the engine started again without the head unit

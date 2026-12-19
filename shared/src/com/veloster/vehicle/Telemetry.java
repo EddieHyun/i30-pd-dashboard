@@ -97,6 +97,11 @@ public final class Telemetry {
     static final boolean[] FAST=new boolean[LABELS.length];
     static{for(int i:new int[]{0,7,8,9,10,11,12,13,POWER,TORQUE,BOOST,STEERING_SPEED,GEAR_SELECTOR,ENGINE_LOAD,YAW,THROTTLE_POS,FUEL_RATE,SPARK,BRAKE_SWITCH,STEER_TORQUE})FAST[i]=true;}
     /** How long slot i keeps its last value before it reads stale. */
+    /** 느린 값 나이 (owner 12-19 C2): a slow value (STALE_MS, not one of hscan's fast ones) shown OLD_MS after it came is one
+     *  step dimmer on the value tiles: an OBD value asked every 60 s, or coolant with hscan stopped, does not read as live. The
+     *  same clock as Sample.valid (ageMs, staleMs): dim at OLD_MS, '—' at STALE_MS. The asking does not change. */
+    public static final long OLD_MS = STALE_MS/2;
+    public static boolean old(Sample s,int i){return s!=null&&s.valid&&!s.stale&&i>=0&&i<FAST.length&&staleMs(i)==STALE_MS&&s.ageMs>=OLD_MS;}
     public static long staleMs(int i){return i==DCT_GEAR_ODD||i==DCT_GEAR_EVEN?GearRpm.GEARS_FRESH_MS:FAST[i]?FAST_STALE_MS:STALE_MS;}
     public static final long HISTORY_MS=300000,HISTORY_STEP_MS=250;
     private final History[] history=new History[LABELS.length];

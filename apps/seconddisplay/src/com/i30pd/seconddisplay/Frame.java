@@ -46,6 +46,8 @@ public final class Frame {
     public int kind;
     /** The sender's protocol (1 until a hello says more), its torque unit (Telemetry.setTorqueUnit), the last pong's t. */
     public int proto=1,torque;public long pong=-1;
+    /** The last state line's '—' 이유 (CarEngine.why, "why"): 0 when the car's values all come. */
+    public int why;
 
     public String[] labels(){return labels;}
 
@@ -95,7 +97,7 @@ public final class Frame {
             String s=p[i].trim();if(s.isEmpty()||s.equals("null"))continue;
             try{double d=Double.parseDouble(s);if(!Double.isNaN(d)&&!Double.isInfinite(d))out.put(labels[i],d);}catch(NumberFormatException x){/* skip one bad value */}   // NaN / 1e309: no value (a 1e309 rpm made 주행's MAX 2147483647, 12-09)
         }
-        fields(line.substring(0,v));
+        fields(line.substring(0,v));why=num("why",0);
         values=out;kind=STATE;return true;
     }
     private void fields(String s){fields.clear();Matcher m=FIELD.matcher(s);   // this line's only: no stale "shift", no growth from noise

@@ -21,7 +21,8 @@ public final class CarOutlet {
         b.append("{\"seq\":").append(s.seq).append(",\"at\":").append(s.at)
             .append(",\"fuel\":\"").append(s.profile.fuel).append("\",\"trans\":\"").append(s.profile.trans)
             .append("\",\"shift\":").append(s.cue.shift).append(",\"leds\":").append(s.cue.leds).append(",\"downs\":").append(s.downs);
-        float ss=Telemetry.speedScale;if(ss!=1)b.append(",\"ss\":").append(ss);   // 실제 속도로 표시 on: v[7] is scaled by this (DynoScan undoes it, all_dup 11A); off: nothing added
+        float ss=Telemetry.speedScale;if(ss!=1)b.append(",\"ss\":").append(ss);
+        if(s.why!=0)b.append(",\"why\":").append(s.why);   // '—' 이유 (CarEngine.why): none when all comes   // 실제 속도로 표시 on: v[7] is scaled by this (DynoScan undoes it, all_dup 11A); off: nothing added
         b.append(",\"v\":[");
         for(int i=0;i<s.samples.length;i++){if(i>0)b.append(',');Telemetry.Sample x=s.samples[i];
             if(x==null||!x.valid||Float.isNaN(x.value)||Float.isInfinite(x.value))b.append("null");else b.append(Telemetry.displayValue(i,x.value));}

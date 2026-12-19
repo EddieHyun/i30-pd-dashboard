@@ -316,6 +316,7 @@ public final class UiText {
         EN.put("Wi-Fi에서 자동 받기","downloads by itself on Wi-Fi");
         EN.put("XY · 잔상 3 s","XY · 3 s afterglow");
         EN.put("e-LSD 수치","e-LSD value");
+        EN.put("hscan 끊김","hscan lost");
         EN.put("i30 PD","i30 PD");
         EN.put("i30 PD 내비 전용","i30 PD navi only");
         EN.put("i30 PD 포팅","i30 PD port");
@@ -842,6 +843,7 @@ public final class UiText {
         EN.put("다시 확인","Check again");
         EN.put("다운","Down");
         EN.put("다운시프트","Downshift");
+        EN.put("다운시프트 맞춤","Downshift match");
         EN.put("다운시프트 맞춤 소리 나는 화면","Screens with rev-match sounds");
         EN.put("다운시프트 맞춤 소리가 나는 화면 · 누르면 바뀜","Where the downshift match sounds play · tap to change");
         EN.put("다운시프트 목표 늘 진하게","Downshift targets always bright");

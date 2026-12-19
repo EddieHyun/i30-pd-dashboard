@@ -37,6 +37,8 @@ public final class ClusterRenderer {
     private static final long POP_MS=150;
 
     private Telemetry.Sample[] s;
+    /** A slow value getting old (Telemetry.old, C2): its tile's number one step dimmer (MUTED, the retro LCD's amber darker). */
+    private boolean old(int i){return i>=0&&s!=null&&i<s.length&&Telemetry.old(s[i],i);}
     private long now,popAt=Long.MIN_VALUE/2;
     private int lastGear;
     private DriveStats st;
@@ -323,7 +325,7 @@ public final class ClusterRenderer {
         float frac=sig==Telemetry.BOOST?(gv-BoostCluster.LO)/((st==null?DriveStats.boostTop(Float.NaN):st.boostTop())-BoostCluster.LO):Tiles.fraction(sig,gv);   // boost -0.2 to the top (owner 12-16)
         boolean tyre=sig>=Telemetry.TPMS_FL&&sig<=Telemetry.TPMS_RR;
         int bar=lv==2?D():lv==1?AMBER:tyre?(Float.isNaN(val)?TRACK:GREEN):hero;
-        meter(c,l,t,rr,b,Tiles.caption(sig),Tiles.unit(sig),Tiles.text(sig,val),lv==2?D():lv==1&&!tyre?AMBER:WHITE,frac,bar,lv==2);
+        meter(c,l,t,rr,b,Tiles.caption(sig),Tiles.unit(sig),Tiles.text(sig,val),lv==2?D():lv==1&&!tyre?AMBER:(old(sig)?MUTED:WHITE),frac,bar,lv==2);
         Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null||!lp()?null:pk.text(false,true);
         if(mx!=null)text(c,mx,l+10,t+37,10,MUTED,Paint.Align.LEFT,Typeface.DEFAULT,1,0);   // power / torque: this drive's peak under the name
     }
@@ -340,7 +342,7 @@ public final class ClusterRenderer {
             txt=fmt("%.0f",o)+"/"+fmt("%.0f",e);col=lv==2?LCD_RED:lv==1?R_YELLOW:R_AMBER;}
         else if(sig==Tiles.EXHAUST)txt=fmt("%.0f",v(Telemetry.DPF_TEMP))+"/"+fmt("%.0f",v(Telemetry.EGT_CAT));
         else if(sig==Tiles.DPF){int k=Tiles.dpfLead(v(Telemetry.DPF_SOOT),v(Telemetry.DPF_TRIGGER),v(Telemetry.DPF_DP));txt=Tiles.text(k,v(k));if(v(Telemetry.DPF_REGEN)>0)col=R_YELLOW;}
-        else{float val=Tiles.value(sig,s,st);int lv=Tiles.level(sig,val);txt=Tiles.text(sig,val);col=lv==2?LCD_RED:lv==1?R_YELLOW:R_AMBER;}
+        else{float val=Tiles.value(sig,s,st);int lv=Tiles.level(sig,val);txt=Tiles.text(sig,val);col=lv==2?LCD_RED:lv==1?R_YELLOW:(old(sig)?ClusterKit.mix(R_AMBER,CELL,.5f):R_AMBER);}
         mono(c,txt,x+10,r[3]-16,txt.length()>7?26:36,col,Paint.Align.LEFT);
         Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null?null:pk.text(false,true);
         if(mx!=null)mono(c,mx,r[2]-10,r[1]+18,10,R_AMBER,Paint.Align.RIGHT);   // power / torque: this drive's peak opposite the name

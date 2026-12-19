@@ -331,7 +331,7 @@ public final class RaceRenderer {
             return;
         }
         float val=Tiles.value(sig,s,st);int lv=Tiles.level(sig,val);
-        cell(c,Tiles.caption(sig),Tiles.text(sig,val),Tiles.unit(sig),l,t,rr,b,26,lv==2?D():lv==1?AMBER:WHITE);
+        cell(c,Tiles.caption(sig),Tiles.text(sig,val),Tiles.unit(sig),l,t,rr,b,26,lv==2?D():lv==1?AMBER:(sig>=0&&sig<s.length&&Telemetry.old(s[sig],sig)?MUTED:WHITE));
         Telemetry.Peak pk=Telemetry.peak(sig);String mx=pk==null||!lp()?null:pk.text(false,true);
         if(mx!=null){p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);float room=rr-l-22-p.measureText(Tiles.caption(sig));p.setTextSize(10);
             if(p.measureText(mx)>room)mx=pk.text(false,false);   // TORQUE leaves no room for the rpm

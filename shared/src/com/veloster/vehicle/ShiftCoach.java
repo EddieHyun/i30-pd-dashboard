@@ -22,6 +22,14 @@ public final class ShiftCoach {
 
     public Shift last;
     public int count;
+    /** 다운시프트 맞춤 기록 (owner 12-19 C3): this drive's downshifts with a known REV (LAST SHIFT's), those within
+     *  RevMatch.MATCH_RPM (the blip's 맞음), and their |REV| summed; 기록실 keeps a drive's average at its end (VehicleDash.tripEnd,
+     *  MIN_DOWNS or more), then newDrive(). 6MT and 7DCT alike, no new signal. */
+    public int downs,downsMatched;public float downErrSum;
+    public static final int MIN_DOWNS=3;
+    public float downAvg(){return downs>0?downErrSum/downs:Float.NaN;}
+    public void newDrive(){downs=downsMatched=0;downErrSum=0;}
+    private void tally(Shift s){if(!s.down||Float.isNaN(s.revErr))return;downs++;float e=Math.abs(s.revErr);if(e<=RevMatch.MATCH_RPM)downsMatched++;downErrSum+=e;}
     private boolean in,pending,heel;private long inAt,outAt;private int from;private float outRpm,outKmh,baseG,lastG,minG,maxG,timeS,inG=Float.NaN;
     private boolean clutchSeen;private boolean lastClutch;
     private int autoGear,autoTo;private float prevG=Float.NaN;
@@ -43,7 +51,7 @@ public final class ShiftCoach {
         if(now-outAt>=GRADE_MS){pending=false;
             float t0=r==null?Float.NaN:r.rpmIn(outKmh,autoTo);
             float jolt=Float.isNaN(baseG)?Float.NaN:Math.max(0,maxG-minG-Math.abs(lastG-baseG));
-            last=new Shift(from,autoTo,false,outRpm-t0,timeS,jolt);count++;}
+            last=new Shift(from,autoTo,false,outRpm-t0,timeS,jolt);count++;tally(last);}
     }
 
     /** Every frame. gear: the shown 6MT gear (held while the clutch is in); lonG in G; NaN where not received. */
@@ -63,7 +71,7 @@ public final class ShiftCoach {
                 if(to>=1&&to<=6&&to!=from){
                     float target=RevMatch.rpmIn(VehicleProfile.PETROL_MT,learned,outKmh,to);
                     float jolt=Float.isNaN(baseG)?Float.NaN:Math.max(0,maxG-minG-Math.abs(lastG-baseG));
-                    last=new Shift(from,to,heel,outRpm-target,timeS,jolt);count++;
+                    last=new Shift(from,to,heel,outRpm-target,timeS,jolt);count++;tally(last);
                     }
             }
         }

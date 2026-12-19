@@ -70,6 +70,16 @@ public final class CarEngineTest {
          check(h.sample(7,cut+2400).valid,"a 2.4 s gap still shows the last speed");
          check(!rang,"no chime or shift beep on the stale values");
          check(cool.valid&&!cool.stale&&!h.sample(2,cut+60000).valid,"coolant keeps STALE_MS (60 s)");
+         // '—' 이유 (C1): the chip's reason from the same stale speed; OBD's from ObdLive's unanswered requests
+         check(CarEngine.state.why==CarEngine.WHY_HSCAN,"3 s without hscan: the reason is hscan 끊김");
+         check(CarEngine.judge(h.snapshot(cut+2000),h.profile(),0,cut+2000).why==0,"2 s: no reason yet (the values still show)");
+         check(CarEngine.judge(new Telemetry().snapshot(cut),h.profile(),0,cut).why==0,"no hscan ever (another car, the host): no reason");
+         com.veloster.vehicle.ObdSchedule.deadAt=1;check(CarEngine.judge(h.snapshot(cut+2000),h.profile(),0,cut+2000).why==CarEngine.WHY_OBD,"OBD unanswered: OBD 응답 없음");
+         com.veloster.vehicle.ObdSchedule.deadAt=0;
+         check(com.veloster.vehicle.CarOutlet.json(CarEngine.state).contains(",\"why\":1")&&!com.veloster.vehicle.CarOutlet.json(CarEngine.judge(h.snapshot(cut+2000),h.profile(),0,cut+2000)).contains("why"),"the phone gets the reason on the state line, nothing when all comes");
+         // 느린 값 나이 (C2): coolant (slow) dims from OLD_MS until '—' at STALE_MS; a fast value never dims, it goes '—'
+         check(!Telemetry.old(h.sample(2,cut+29000),2)&&Telemetry.old(h.sample(2,cut+31000),2)&&!Telemetry.old(h.sample(2,cut+61000),2),"coolant: dim at 30 s, '—' at 60 s");
+         check(!Telemetry.old(h.sample(7,cut+2000),7)&&Telemetry.OLD_MS==Telemetry.STALE_MS/2,"speed (fast) is never dimmed");
          check(Telemetry.staleMs(Telemetry.CLUTCH_ODD)==Telemetry.STALE_MS&&Telemetry.staleMs(Telemetry.TORQUE)==Telemetry.FAST_STALE_MS,"OBD values slow, hscan's fast");
          com.veloster.vehicle.SpeedChime.kmh=0;}
         System.out.println("PASS: CarEngineTest");

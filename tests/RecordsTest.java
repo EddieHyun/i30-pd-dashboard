@@ -34,6 +34,10 @@ public final class RecordsTest {
         s.update(t,0,t,800,0,0,0,t,90);
         for(float v=0;v<=104;v+=2){t+=100;s.update(t,v,t,3000,1,0,0.3f,t,90);}
         check(!Float.isNaN(s.last[0])&&Math.abs(Records.best("run_0")-s.last[0])<0.001f,"0-100 recorded: "+s.last[0]+" vs "+Records.best("run_0"));
+        // 다운시프트 맞춤 (C3): a drive's average |REV| with its "matched / downshifts" after the date
+        Records.add(Records.DOWN,85f,"7/10");Records.add(Records.DOWN,60f,"8/9");
+        String[] dn=Records.entries(Records.DOWN);
+        check(dn.length==2&&Records.value(dn[0])==60f&&Records.date(dn[0]).endsWith(" 8/9")&&Records.date(dn[1]).endsWith(" 7/10"),"downshift drives, smaller average first: "+java.util.Arrays.toString(dn));
         Records.store(null);
         System.out.println("PASS "+n+" record list checks");
     }

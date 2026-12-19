@@ -21,6 +21,8 @@ public final class Records {
     public static final String BRAKE="brake_100",BRAKE_TIME="brake_100_s",QUARTER="quarter_400";
     /** 201 m (1/8 mile) from a stop, seconds (owner 12-18: the 드래그 screen's distance, timed by DriveStats). */
     public static final String EIGHTH="eighth_201";
+    /** 다운시프트 맞춤 (owner 12-19 C3): a drive's average |REV| (rpm), smaller is better, with "맞춤 / 다운시프트" after its date. */
+    public static final String DOWN="down_err";
     /** By the circuit's name, not its index: the list of circuits can grow or be reordered. */
     public static String lapKey(String circuit){return "lap_"+circuit;}
 
@@ -49,11 +51,14 @@ public final class Records {
     }
     public static float best(String key){String[] e=entries(key);return e.length==0?Float.NaN:value(e[0]);}
     /** A finished run or lap, seconds; saved only when it makes the list. */
-    public static void add(String key,float seconds){
+    public static void add(String key,float seconds){add(key,seconds,null);}
+    /** The same with a note after the date ("7/10"): shown with it, no ',' or '@' in it. */
+    public static void add(String key,float seconds,String note){
         synchronized(CACHE){
             Store s=store;if(s==null)return;
             String old=s.get(key);if(old==null)old="";
-            String now=insert(old,seconds,new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new java.util.Date()));
+            String d=new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new java.util.Date());
+            String now=insert(old,seconds,note==null?d:d+" "+note.replace(",","").replace("@",""));
             if(!now.equals(old)){s.put(key,now);CACHE.remove(key);}
         }
     }
