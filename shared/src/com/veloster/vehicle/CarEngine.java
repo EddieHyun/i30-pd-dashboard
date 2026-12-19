@@ -53,12 +53,13 @@ public final class CarEngine {
             cold=ColdRpm.limit(temp,p);why=why(s);
         }
     }
-    /** '—' 이유 (owner 12-19 C1): why values read '—', one word in the header's chip place (PitRenderer.chipText) and the
-     *  phone's link chip ("why" on the state line). WHY_HSCAN: the speed came since the ignition and has stopped
+    /** '—' 이유 (owner 12-19 C1): why values read '—', kept as lines in WhyLog (engineMain) for 설정 → 진단 → 연결 상태
+     *  and sent to the phone ("why" on the state line, its 연결 · 주행 기록). Not in the header since owner 12-19 저녁 ("생각보다 자주 남"). WHY_HSCAN: the speed came since the ignition and has stopped
      *  (Telemetry.FAST_STALE_MS, hscan's 2.5 s: the speed and rpm read '—'); WHY_OBD: ObdLive's requests went unanswered
      *  (ObdSchedule.deadAt) and nothing came since. A car that never sent hscan (or the host) shows none. */
-    public static final int WHY_HSCAN=1,WHY_OBD=2;
-    public static final String[] WHY={"","hscan 끊김","OBD 응답 없음"};
+    /** WHY_LINK: the phone's own (the car link dropped), only in the phone's WhyLog. */
+    public static final int WHY_HSCAN=1,WHY_OBD=2,WHY_LINK=3;
+    public static final String[] WHY={"","hscan 끊김","OBD 응답 없음","연결 끊김"};
     static int why(Telemetry.Sample[] s){Telemetry.Sample v=s[7];return v!=null&&v.seen&&v.stale?WHY_HSCAN:ObdSchedule.deadAt!=0?WHY_OBD:0;}
     /** The last published tick (null before the first). */
     public static volatile CarState state;

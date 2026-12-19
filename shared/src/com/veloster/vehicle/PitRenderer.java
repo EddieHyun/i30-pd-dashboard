@@ -371,7 +371,7 @@ public final class PitRenderer {
         ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
         Glide.rpm(samples,st.at,now);Glide.bars(samples,st.at,now);   // what is drawn from here on (the trip counts take the samples as they came, on the engine's tick)
         // The profile's range, so the "목표" label shows the target the cue really uses (a diesel's is 2100-4700).
-        shiftTarget=st.shiftTarget;cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;whyNow=st.why;
+        shiftTarget=st.shiftTarget;cue=st.cue;ClusterKit.shiftCue=st.cue;ColdRpm.shown=st.cold;
         c.save();c.scale(width/800f,height/480f);
         boolean behind=picker;   // the screen list and the settings: the page under them is a still picture (settingsBackdrop)
         this.cluster=cluster;int still=behind||mediaPage?0:stillPage(media);
@@ -673,7 +673,7 @@ public final class PitRenderer {
         if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){drawScreenList(c);return;}
         if(settingsCat==SettingsLayout.FLOAT&&pickSlot<0){drawFloatPane(c);return;}
         if(settingsCat==SettingsLayout.FONT&&pickSlot<0){drawFontPane(c);return;}
-        int cat=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&devOpen?SettingsLayout.DEV:settingsCat;float w=SettingsLayout.itemW(cat),h=SettingsLayout.itemH(cat);
+        int cat=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&devOpen?SettingsLayout.DEV:settingsCat==SettingsLayout.DIAG&&linkOpen?SettingsLayout.LINK:settingsCat;float w=SettingsLayout.itemW(cat),h=SettingsLayout.itemH(cat);
         if(cat==SettingsLayout.SPICK)text(c,UiText.t(SPICK_TITLES[Math.min(SPICK_TITLES.length-1,SettingsLayout.spick)]),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
         else if(pickSlot>=0)text(c,ClusterPicker.MODE_NAMES[pickSlot]+" "+UiText.t("모드 화면"),SettingsLayout.PANE_L,SettingsLayout.TOP+20,16,BLUE,true);
         boolean paneScroll=SettingsLayout.rowScroll(cat);float paneSc=paneScroll?settingsScroll:0;   // the 사운드 pane scrolls: its rows overflow the pane
@@ -786,6 +786,12 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.NAVI_SAFETY){sel=n.safety&&n.hud;dim=!n.hud;name="제한속도 · 카메라";value=n.safety?"켬":"끔";sub="안내 카드에 · 패치 필요";}
                     else{name="투명도";sub="알림 · 안내 카드";seg=SettingsLayout.NAVI_ALPHA_NAMES;segSel=Math.max(0,Math.min(SettingsLayout.NAVI_ALPHA_NAMES.length-1,n.alpha));}
                     break;}
+                case SettingsLayout.LINK:{WhyLog g=WhyLog.SHARED;int k=i-SettingsLayout.LINK_LOG;   // 진단 → 연결 상태: 지금, then the drops newest first (lines, not buttons)
+                    if(i==SettingsLayout.LINK_BACK)name="◀ 진단";
+                    else if(i==SettingsLayout.LINK_NOW){int y=g.now();info=true;sel=y!=0;name="지금";value=y==0?"정상":CarEngine.WHY[y];}
+                    else if(k>=g.size()){info=true;name="끊김 기록 없음";}
+                    else{info=true;name=g.at(k)+"  "+UiText.t(CarEngine.WHY[g.why(k)]);value=g.open(k)?"지금":g.length(k,"en".equals(UiText.language()));}
+                    break;}
                 case SettingsLayout.DEV:   // 진단 → 개발자 항목
                     if(i==SettingsLayout.DEV_BACK){name="◀ 진단";}
                     else if(i==SettingsLayout.DEV_USB){boolean on=usbStatus.equals(UiText.t("설정: ON"));sel=on;name="USB 디버깅";value=on?"켬":"끔";
@@ -794,7 +800,8 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.DEV_CLEAR){name="시험 기록 지우기";sub="시험 로그만 · 설정·기록은 그대로";danger=true;}
                     else{name="출력·토크 곡선·기록 지우기";sub="배운 곡선·기어비 · 최고 기록 · 다시 달리면 채워짐";danger=true;}   // DEV_POWER
                     break;
-                default:if(i==SettingsLayout.DIAG_HUB){name="내 앱";sub="앱 실행 · 내비 설정 바로가기";value="열기  ›";}
+                default:if(i==SettingsLayout.DIAG_LINK){int y=WhyLog.SHARED.now();name="연결 상태";sub=y==0?"정상":CarEngine.WHY[y];value="기록  ›";}   // '—' 이유 (owner 12-19 저녁: here, not in the header)
+                    else if(i==SettingsLayout.DIAG_HUB){name="내 앱";sub="앱 실행 · 내비 설정 바로가기";value="열기  ›";}
                     else if(i==SettingsLayout.DIAG_PHONE){sel=btOutName!=null;noSw=true;name="폰 연결";value=(btOutName==null?UiText.t("끔"):btOutName)+"  ›";   // ›: a tap opens the phone list
                         sub=btOutName==null?"i30 보조화면":btOutState;}
                     else if(i==SettingsLayout.DIAG_BACKUP){name="설정 백업 (USB)";sub="내보내기 · 가져오기 · FAT32 USB";value="열기  ›";}
@@ -870,6 +877,8 @@ public final class PitRenderer {
     public NaviView navi=new NaviView();
     /** 진단 → 개발자 항목 open (VehicleDash). */
     public boolean devOpen;
+    /** 진단 → 연결 상태 open (VehicleDash). */
+    public boolean linkOpen;
     /** 진단 → USB 디버깅: the port's state (UsbDebugControl.status, read by VehicleDash when the pane opens and after a
      *  switch) and the start-up option (BootReceiver turns debugging on after a boot when it is set). */
     public String usbStatus="";public boolean usbAtBoot;
@@ -1349,7 +1358,7 @@ public final class PitRenderer {
      *  (NaviHud sets naviLanes / naviLimit). Returns the chip's key text, or null for no chip; sets the chip fields and its
      *  width (chipW): a part that does not fit what the tabs leave goes, lanes first, then the plain limit sign. */
     private String chipText(Tbt.State s){
-        chipCam=0;chipWx=0;chipTurn=null;chipCamT=null;chipLanes=null;chipLaneD=null;chipLimit=0;chipW=0;chipTun=null;chipTow=null;chipWhy=null;
+        chipCam=0;chipWx=0;chipTurn=null;chipCamT=null;chipLanes=null;chipLaneD=null;chipLimit=0;chipW=0;chipTun=null;chipTow=null;
         {int tun=TunnelAlert.shared().shown(frameTime);   // 터널 내기 알림 (item 291): a few seconds, then the guidance again
          if(tun!=TunnelAlert.NONE){chipTun=UiText.t(tun==TunnelAlert.ENTER?"터널 · 내기 전환":"외기 복귀");
              float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);chipW=Math.min(room,CHIP_PAD+40+textWidth(chipTun,20,true)+10);return "tun|"+chipTun;}}
@@ -1369,7 +1378,6 @@ public final class PitRenderer {
             // the left, so the sign (the road's limit, or the camera's with its distance) is its left end: it comes and goes
             // there, and the turn and the lanes on the right stay put (owner: "과속 표지가 왼쪽에 나오면").
             if(chipTurn!=null||chipCam>0||chipLanes!=null){
-                if(whyNow>0)chipWhy=UiText.t(CarEngine.WHY[whyNow]);   // '—' 이유 during guidance (12-19 car: the guidance hid it): its own part at the left end, dropped after the lanes
                 float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);
                 // short of room: the lanes' distance smaller, narrower lanes, no distance, no lanes, then no plain limit sign
                 chipLaneW=LANE_W;chipLaneDs=LANE_D;if(chipNeed()>room)chipTow=null;   // 방면 goes first
@@ -1378,12 +1386,8 @@ public final class PitRenderer {
                 if(chipNeed()>room)chipLaneD=null;
                 if(chipNeed()>room){chipLanes=null;chipLaneD=null;}
                 if(chipNeed()>room)chipLimit=0;
-                if(chipNeed()>room)chipWhy=null;   // the reason after them, a camera kept
                 chipW=Math.min(room,chipNeed());
-                return (chipTurn==null?"-":chipTurn)+"|"+(chipCamT==null?"":chipCamT)+"|"+chipLimit+"|"+(chipLanes==null?0:System.identityHashCode(chipLanes))+"|"+(chipLaneD==null?"":chipLaneD+chipLaneDs)+"|"+(chipTow==null?"":chipTow)+"|"+(chipWhy==null?"":chipWhy);}}
-        // '—' 이유 (owner 12-19 C1): why the values read '—', one word in the chip's place (with guidance: a part of its chip, above); the tunnel keeps its own
-        if(whyNow>0){chipWhy=UiText.t(CarEngine.WHY[whyNow]);float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);
-            chipW=Math.min(room,CHIP_PAD+30+textWidth(chipWhy,18,true)+10);return "why|"+chipWhy;}
+                return (chipTurn==null?"-":chipTurn)+"|"+(chipCamT==null?"":chipCamT)+"|"+chipLimit+"|"+(chipLanes==null?0:System.identityHashCode(chipLanes))+"|"+(chipLaneD==null?"":chipLaneD+chipLaneDs)+"|"+(chipTow==null?"":chipTow);}}
         // 날씨 (Wx, 12-10): what is left of the chip's place, a narrow chip; with 상단 바 날씨 off, only a 결빙 warning
         int lv=Wx.level;boolean warn=Wx.iceOn&&lv>=Wx.FROST;
         if(!Wx.headerOn&&!warn)return null;
@@ -1417,14 +1421,10 @@ public final class PitRenderer {
     private float distW(String d,float sz){return Math.max(textWidth(d,sz,true),textWidth(d.endsWith("km")?"00.0 km":"000 m",sz,true));}
     /** The chip's width for its parts now, with the gaps between them. */
     private float chipLanesW(){return chipLanes==null?0:chipLanes.count*chipLaneW+6+(chipLaneD==null?0:distW(chipLaneD,chipLaneDs)+6);}
-    private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanesW(),y=chipWhyW();int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0)+(y>0?1:0);
-        return 4+CHIP_PAD+w+ln+c+y+Math.max(0,n-1)*6;}
-    /** '—' 이유 inside the guidance chip: an amber ring and the word at 16 px, then a line (0: none). */
-    private float chipWhyW(){return chipWhy==null||chipTurn==null&&chipCam==0&&chipLanes==null?0:20+textWidth(chipWhy,16,true)+8;}
+    private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanesW();int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0);
+        return 4+CHIP_PAD+w+ln+c+Math.max(0,n-1)*6;}
     /** 터널 내기 알림's text in the chip (null: none). */
-    private String chipTun;
-    /** '—' 이유's word in the chip (null: none), and the last frame's reason (CarEngine.CarState.why). */
-    private String chipWhy;private int whyNow;private final RectF tunArc=new RectF();
+    private String chipTun;private final RectF tunArc=new RectF();
     private void drawChip(Canvas h,String dist){
         float l=HeaderTabs.RIGHT+4,r=HeaderTabs.END,t=HeaderTabs.TOP,b=t+HeaderTabs.H;
         if(chipTun!=null){   // a plain rectangle like the turn chip; a tunnel mouth (an arch on the road), then the words
@@ -1436,11 +1436,6 @@ public final class PitRenderer {
             paint.setStyle(Paint.Style.FILL);
             float room=r-l-CHIP_PAD-44,w=textWidth(chipTun,20,true);
             text(h,chipTun,l+CHIP_PAD/2+40,b-12,w>room?20*room/w:20,WHITE,true);return;}
-        if(chipWhy!=null&&chipWhyW()==0){   // alone (no guidance): the weather chip's warning look (amber), a dot for the lost link, the word
-            panel(h,l,t,r-l,b-t,0xff3a2608,AMBER);float cx=l+CHIP_PAD/2+12,cy=(t+b)/2;
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(AMBER));h.drawCircle(cx,cy,6,paint);paint.setStyle(Paint.Style.FILL);
-            float room=r-l-CHIP_PAD-30,w=textWidth(chipWhy,18,true);
-            text(h,chipWhy,l+CHIP_PAD/2+26,b-13,w>room?18*room/w:18,AMBER,true);return;}
         if(chipWx>0){int lv=Wx.level;boolean risk=Wx.iceOn&&lv==Wx.RISK,warn=Wx.iceOn&&lv>=Wx.FROST;
             panel(h,l,t,r-l,b-t,risk?0xff3a0c14:warn?0xff3a2608:0xff0d2a38,risk?RED:warn?AMBER:BLUE);
             float cx=l+20,cy=(t+b)/2;int ink=risk?RED:warn?AMBER:WHITE;
@@ -1452,13 +1447,10 @@ public final class PitRenderer {
         // a plain rectangle (owner 12-14): the tabs' cut corners put an edge lane, its pocket line or the sign outside; the weather chip keeps the tab shape
         paint.setStyle(Paint.Style.FILL);paint.setColor(T(hot?0xff3a0c14:0xff0d2a38));h.drawRect(l,t,r,b,paint);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(T(hot?RED:BLUE));h.drawRect(l+.5f,t+.5f,r-.5f,b-.5f,paint);paint.setStyle(Paint.Style.FILL);
-        float tw=chipTurnW(),cw=chipCamW(),lw=chipLanesW(),yw=chipWhyW(),gaps=(tw>0?1:0)+(cw>0?1:0)+(lw>0?1:0)+(yw>0?1:0)-1,
-            fixed=lw+yw+(cw>0?36:0)+(tw>0?44:0),
+        float tw=chipTurnW(),cw=chipCamW(),lw=chipLanesW(),gaps=(tw>0?1:0)+(cw>0?1:0)+(lw>0?1:0)-1,
+            fixed=lw+(cw>0?36:0)+(tw>0?44:0),
             k=Math.min(1,(r-l-CHIP_PAD-Math.max(0,gaps)*6-fixed)/Math.max(1,tw+cw-(cw>0?36:0)-(tw>0?44:0)));   // the texts shrink when the room is short
         float x=l+CHIP_PAD/2,cy=(t+b)/2;
-        if(yw>0){   // '—' 이유 first (left end): the turn and the lanes on the right stay where they were
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(AMBER));h.drawCircle(x+8,cy,5,paint);paint.setStyle(Paint.Style.FILL);
-            text(h,chipWhy,x+20,b-13,16,AMBER,true);x+=yw;paint.setColor(T(AMBER)&0x80ffffff);h.drawRect(x-3,t+6,x-2,b-6,paint);x+=6;}
         if(cw>0){camSign(h,x+18,cy,15,chipCam>0?chipCam/2:chipLimit);   // the sign first (owner 12-17): it comes and goes at the chip's moving end
             if(chipCam>0){text(h,chipCamT,x+36,b-12,20*k,hot?RED:WHITE,true);x+=36+distW(chipCamT,20*k)+8+6;}else x+=36+6;}
         if(tw>0){mark(h,x+18,cy,13,chipMark,chipDeg,WHITE);String d=chipTurn.length()>0?chipTurn:"—";

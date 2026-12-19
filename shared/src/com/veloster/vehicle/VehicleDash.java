@@ -128,7 +128,7 @@ public final class VehicleDash extends View implements Runnable {
         float to=Math.max(0,Math.min(SettingsLayout.maxScreenScroll(),settingsScroll+d));if(to!=settingsScroll){settingsScroll=to;invalidate();}   // at either end: nothing to redraw
         postDelayed(this,30);}};
     /** Closes settings (완료, 돌아가기, the back key). Every choice is already saved. */
-    private void closeSettingsNow(){themePreview=null;RevPreview.held=false;picker=false;editing=false;pickSlot=-1;SettingsLayout.spick=-1;renderer.devOpen=false;floatEdit=-1;gripRow=-1;dragRow=-1;removeCallbacks(dragTick);fontDrop();invalidate();}
+    private void closeSettingsNow(){themePreview=null;RevPreview.held=false;picker=false;editing=false;pickSlot=-1;SettingsLayout.spick=-1;renderer.devOpen=false;renderer.linkOpen=false;floatEdit=-1;gripRow=-1;dragRow=-1;removeCallbacks(dragTick);fontDrop();invalidate();}
     // ---- 글꼴 (FontManager, from reikop/veloster-n-dashboard): read when the pane shows, applied as root off the UI thread ----
     private FontManager fontManager;private FontManager.Snapshot fontSnap;private int fontPick=-1,fontTop;
     /** fontBusy: a scan or an apply is running; fontTried: this opening of the pane scanned once (a failed scan waits for 새로고침). */
@@ -1326,6 +1326,8 @@ public final class VehicleDash extends View implements Runnable {
         if(CarOutlet.open||CarOutlet.btOpen){taxiOut(now);editsOut(st.samples,now);mediaOut(now);naviOut(now);}
         Wx.tick(st.samples,System.currentTimeMillis(),now);   // 날씨 · 노면 결빙: once a second, with or without a phone
         tunnelTick(st.samples,now);   // 터널 내기 알림
+        {int was=WhyLog.SHARED.now();long len=WhyLog.SHARED.note(st.why,System.currentTimeMillis());   // '—' 이유 기록 (설정 → 진단 → 연결 상태)
+         if(was!=st.why)android.util.Log.i("VehicleDash","WHY "+WHY_LOG[st.why]+(was!=0?" (was "+WHY_LOG[was]+", "+len/1000+" s)":""));}
         if((CarOutlet.open||CarOutlet.btOpen)&&CarOutlet.clients.get()>0&&(now<sumsAt||now-sumsAt>=1000)){sumsAt=now;CarOutlet.sums(CarSums.line());}   // the phone's TRIP · 에코 · 기록 numbers: the car's, once a second at most (all_dup 3A)
         {Telemetry.Sample v=st.samples[7];BtInstall.tick(v!=null&&v.valid?v.value:Float.NaN);}   // 차 업데이트: asks at 정차 only
         soundTick(engineCtx);
@@ -1339,6 +1341,8 @@ public final class VehicleDash extends View implements Runnable {
         if(shown&&(d.newsArmed||d.newsDlg!=null))d.newsTick(st.samples);   // 업데이트 내역: once after an update, the dashboard opened while stopped
         if(!away&&FloatPanel.shape!=FloatPanel.OFF)FloatPanel.track(FloatPanel.count,st.samples,st.profile,now);   // the window's peaks and line graphs go on while it is down (its own tick records them when up)
     }
+    /** The WHY log line's words for CarEngine.WHY (ASCII, for the Pi's readers). */
+    static final String[] WHY_LOG={"none","hscan","obd","link"};
     private static long naviAt=Long.MIN_VALUE/2;
     /** The outlet's guidance line for the phone's HUD pages (CarOutlet.naviLine), twice a second while a client reads; the
      *  cluster dump is read for it then too, the dashboard up or not (TbtReader.hold). Sent only when it changed. */
@@ -1851,7 +1855,7 @@ public final class VehicleDash extends View implements Runnable {
                 String n=w.length>1?w[1]:"";if(n.equals("close")){d.closeSettingsNow();testLog("TEST settings closed");return;}
                 int k=SettingsLayout.SCREENS;try{k=Integer.parseInt(n);}catch(NumberFormatException e){for(int i=0;i<SettingsLayout.CATS.length;i++)if(SettingsLayout.CATS[i].replace(" ","").equals(n))k=i;}
                 if(k<0||k>=SettingsLayout.DONE){testLog("TEST settings "+n+": no such page");return;}
-                d.picker=true;d.editing=true;d.pickSlot=-1;SettingsLayout.spick=-1;d.renderer.devOpen=false;d.settingsCat=k;d.settingsScroll=w.length>2?Math.max(0,Math.min(SettingsLayout.maxPaneScroll(k),Float.parseFloat(w[2]))):0;if(k==SettingsLayout.NAVI)d.naviRefresh(true);d.showCluster();d.invalidate();testLog("TEST settings "+k+" "+SettingsLayout.CATS[k]+(d.settingsScroll>0?" scrolled "+(int)d.settingsScroll:""));return;}
+                d.picker=true;d.editing=true;d.pickSlot=-1;SettingsLayout.spick=-1;d.renderer.devOpen=false;d.renderer.linkOpen=false;d.settingsCat=k;d.settingsScroll=w.length>2?Math.max(0,Math.min(SettingsLayout.maxPaneScroll(k),Float.parseFloat(w[2]))):0;if(k==SettingsLayout.NAVI)d.naviRefresh(true);d.showCluster();d.invalidate();testLog("TEST settings "+k+" "+SettingsLayout.CATS[k]+(d.settingsScroll>0?" scrolled "+(int)d.settingsScroll:""));return;}
             SharedPreferences p=c.getSharedPreferences("pit_vehicle_ui",0);
             if(verb.equals("get")){StringBuilder b=new StringBuilder("TEST get");java.util.Map<String,?> all=p.getAll();
                 if(w.length==1)for(java.util.Map.Entry<String,?> e:new java.util.TreeMap<String,Object>(all).entrySet())b.append(' ').append(e.getKey()).append('=').append(e.getValue());
@@ -1997,7 +2001,7 @@ public final class VehicleDash extends View implements Runnable {
         @Override public void drawText(CharSequence s,int a,int b,float x,float y,android.graphics.Paint p){note(s.subSequence(a,b).toString(),x,y,p);super.drawText(s,a,b,x,y,p);}
     }
     /** The settings pane the rows are in: a sound sheet, a mode screen's list, 진단's 개발자 항목, else the page. */
-    private int settingsPane(){return SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat;}
+    private int settingsPane(){return SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat==SettingsLayout.DIAG&&renderer.linkOpen?SettingsLayout.LINK:settingsCat;}
     /** "rows" · "tap NAME [VALUE]": the open settings pane's rows as drawn (PitRenderer.rows, next frame), and a finger's tap on
      *  one through onTouchEvent (the same path: saved, sent to the phone, drawn) at the point the row's state asks for. */
     private void testRows(final String[] w,final int tries){
@@ -2044,11 +2048,11 @@ public final class VehicleDash extends View implements Runnable {
         }},50);
     }
     private static String joined(String[] w,int from){StringBuilder b=new StringBuilder();for(int i=from;i<w.length;i++)b.append(i>from?" ":"").append(w[i]);return b.toString();}
-    private static String paneName(int pane){return pane==SettingsLayout.SPICK?"sound sheet":pane==SettingsLayout.PICK?"mode screen list":pane==SettingsLayout.DEV?"개발자 항목":pane>=0&&pane<SettingsLayout.CATS.length?SettingsLayout.CATS[pane]:"?";}
+    private static String paneName(int pane){return pane==SettingsLayout.SPICK?"sound sheet":pane==SettingsLayout.PICK?"mode screen list":pane==SettingsLayout.DEV?"개발자 항목":pane==SettingsLayout.LINK?"연결 상태":pane>=0&&pane<SettingsLayout.CATS.length?SettingsLayout.CATS[pane]:"?";}
     /** A row's key: its SettingsLayout constant (MODE_FX, SOUND_ON ...), else its place. */
     private static String rowKey(int pane,PitRenderer.Row r){
         String[] ns=pane==SettingsLayout.MODE?new String[]{"MODE_"}:pane==SettingsLayout.RPM?new String[]{"RPM_"}:pane==SettingsLayout.SOUND?new String[]{"SOUND_"}:pane==SettingsLayout.FX?new String[]{"FX_"}
-            :pane==SettingsLayout.NAVI?new String[]{"NAVI_"}:pane==SettingsLayout.DIAG?new String[]{"DIAG_"}:pane==SettingsLayout.DEV?new String[]{"DEV_"}:pane==SettingsLayout.LANG?new String[]{"UNIT_","INFO"}:pane==SettingsLayout.PAINT?new String[]{"PAINT_SKY","PAINT_WIDE_PLATE","PAINT_NARROW_PLATE"}:new String[0];
+            :pane==SettingsLayout.NAVI?new String[]{"NAVI_"}:pane==SettingsLayout.DIAG?new String[]{"DIAG_"}:pane==SettingsLayout.DEV?new String[]{"DEV_"}:pane==SettingsLayout.LINK?new String[]{"LINK_"}:pane==SettingsLayout.LANG?new String[]{"UNIT_","INFO"}:pane==SettingsLayout.PAINT?new String[]{"PAINT_SKY","PAINT_WIDE_PLATE","PAINT_NARROW_PLATE"}:new String[0];
         String k=ns.length==0?null:TestShortcut.key(SettingsLayout.class,r.i,ns);return k!=null?k:"#"+r.p;
     }
     private static String shown(PitRenderer.Row r){
@@ -2103,7 +2107,7 @@ public final class VehicleDash extends View implements Runnable {
             for(int f=SettingsLayout.FONT_UP;f<SettingsLayout.FONT_PICK+SettingsLayout.FONT_ROWS;f++){float[] b=SettingsLayout.fontBox(f);if(b==null)continue;
                 t.add("font."+(f>=SettingsLayout.FONT_PICK?"row"+(f-SettingsLayout.FONT_PICK):fk[f]),f>=SettingsLayout.FONT_PICK?"":UiText.t(new String[]{"","▲","▼","새로고침","적용","재부팅"}[f]),"",b[0],b[1],b[2],b[3],A);}
             return t;}
-        int pane=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat;
+        int pane=SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat==SettingsLayout.DIAG&&renderer.linkOpen?SettingsLayout.LINK:settingsCat;
         float sc=SettingsLayout.rowScroll(pane)?settingsScroll:0,w=SettingsLayout.itemW(pane),h=SettingsLayout.itemH(pane);
         if(pane==SettingsLayout.THEME){float b=SettingsLayout.TOP+SettingsLayout.THEME_BAR_H-SettingsLayout.GAP;t.add("theme.follow",UiText.t("주행 모드 따라가기"),Theme.modeThemeOn?"on":"off",SettingsLayout.PANE_L,SettingsLayout.TOP,SettingsLayout.segL(3,0)-4,b,A);
             String[] m={"ECO","NORMAL","SPORT"};for(int k=0;k<3;k++)t.add("theme.follow."+m[k].toLowerCase(java.util.Locale.US),m[k],Theme.modeThemeOn&&themeTab==k?"selected":"",SettingsLayout.segL(3,k),SettingsLayout.TOP,SettingsLayout.segL(3,k)+SettingsLayout.SEG_W,b,A);}
@@ -2333,7 +2337,7 @@ public final class VehicleDash extends View implements Runnable {
             if(!tap)return true;
             if(HeaderTabs.home(x,y)&&HeaderTabs.home(downX,downY)){closeSettingsNow();return true;}   // 돌아가기 = 완료 here
             int k=SettingsLayout.cat(x,y);
-            if(floatEdit<0&&k>=0&&k==SettingsLayout.cat(downX,downY)){pickSlot=-1;renderer.devOpen=false;SettingsLayout.spick=-1;if(k==SettingsLayout.DONE)closeSettingsNow();else{settingsCat=k;settingsScroll=0;if(k==SettingsLayout.NAVI)naviRefresh(true);}invalidate();return true;}
+            if(floatEdit<0&&k>=0&&k==SettingsLayout.cat(downX,downY)){pickSlot=-1;renderer.devOpen=false;renderer.linkOpen=false;SettingsLayout.spick=-1;if(k==SettingsLayout.DONE)closeSettingsNow();else{settingsCat=k;settingsScroll=0;if(k==SettingsLayout.NAVI)naviRefresh(true);}invalidate();return true;}
             if(settingsCat==SettingsLayout.SCREENS&&pickSlot<0){   // the 화면 list: ▲▼ reorder (across both lines too), a tap elsewhere moves the row across the 미사용 line
                 int p=SettingsLayout.screenRow(y,settingsScroll);
                 if(renderer.undoUntil>SystemClock.elapsedRealtime()&&SettingsLayout.onUndo(x,y)&&SettingsLayout.onUndo(downX,downY)){   // 되돌리기: the list as it was
@@ -2388,6 +2392,7 @@ public final class VehicleDash extends View implements Runnable {
                 if(!modeScreen){modeScreen=true;e.putBoolean("mode_screen",true);}
                 if(ms>=0&&(hidden&(1L<<ms))!=0){hidden&=~(1L<<ms);showCluster();}   // showCluster saves the list
             }
+            else if(pane==SettingsLayout.LINK){if(i==SettingsLayout.LINK_BACK)renderer.linkOpen=false;}   // 진단 → 연결 상태: only ◀ 진단 is a button
             else if(pane==SettingsLayout.DEV){   // 진단 → 개발자 항목
                 if(i==SettingsLayout.DEV_BACK)renderer.devOpen=false;
                 else if(i==SettingsLayout.DEV_USB)usbAsk();
@@ -2486,7 +2491,8 @@ public final class VehicleDash extends View implements Runnable {
                     if(CassetteCluster.clickSound)beep.playCassette(mixPath(this),ShiftBeep.LATCH,SettingsLayout.fxVol/100f);break;   // a sample click
                 case SettingsLayout.DIAG:
                     if(i==SettingsLayout.DIAG_STATUS)break;   // the status row: nothing to tap
-                    if(i==SettingsLayout.DIAG_DEV){renderer.devOpen=true;break;}   // 개발자 항목: the DEV rows in this pane
+                    if(i==SettingsLayout.DIAG_DEV){renderer.devOpen=true;break;}
+                    if(i==SettingsLayout.DIAG_LINK){renderer.linkOpen=true;break;}   // 연결 상태: '—' 이유 now and its last drops   // 개발자 항목: the DEV rows in this pane
                     if(i==SettingsLayout.DIAG_BACKUP){usbBackupAsk();break;}
                     if(i==SettingsLayout.DIAG_PHONE){phoneAsk();break;}
                     if(i==SettingsLayout.DIAG_HUB){   // the hub app ('내 앱'); a plain launch, nothing is changed

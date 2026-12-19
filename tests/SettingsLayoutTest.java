@@ -28,7 +28,8 @@ public final class SettingsLayoutTest {
         for(int p=1;p<nm;p++)check(SettingsLayout.top(M,p)-SettingsLayout.top(M,p-1)-SettingsLayout.itemH(M)>=(SettingsLayout.modeHead(p)>=0?SettingsLayout.MODE_HEAD_H:0),"room for the group name over "+p);
         for(int i=0;i<=SettingsLayout.MODE_TBT;i++)check((SettingsLayout.modeSlot(i)>=0)==(i>=SettingsLayout.MODE_FIRST&&i<SettingsLayout.MODE_LYR_COLOR),"mode slot "+i);}
         check(SettingsLayout.count(SettingsLayout.RPM)==(SettingsLayout.POWER_ON?8:4)&&!SettingsLayout.rowScroll(SettingsLayout.RPM),"RPM: the numbers (and 파워 밴드 · 토크 음영 · 차량 무게 · 다이노 보정), no scroll");
-        check(SettingsLayout.count(SettingsLayout.DIAG)==6&&SettingsLayout.DIAG_DEV==5&&SettingsLayout.DEV_BACK==0&&SettingsLayout.count(SettingsLayout.DEV)==(SettingsLayout.POWER_ON?5:4),"진단: 4 rows, status, 개발자 항목; DEV: ◂ 진단 then the developer rows");
+        check(SettingsLayout.count(SettingsLayout.DIAG)==7&&SettingsLayout.DIAG_DEV==6&&SettingsLayout.DEV_BACK==0&&SettingsLayout.count(SettingsLayout.DEV)==(SettingsLayout.POWER_ON?5:4),"진단: 4 rows, 연결 상태, status, 개발자 항목; DEV: ◂ 진단 then the developer rows");
+        check(SettingsLayout.count(SettingsLayout.LINK)==SettingsLayout.LINK_LOG+Math.max(1,com.veloster.vehicle.WhyLog.SHARED.size())&&SettingsLayout.itemH(SettingsLayout.DIAG)>=48,"연결 상태: ◀ 진단, 지금, the drops (기록 없음); 진단 rows still 48 tall");
         check(SettingsLayout.NAVI_STATE==0&&SettingsLayout.count(SettingsLayout.NAVI)==SettingsLayout.NAVI_ALPHA+1,"내비: the patch first (길안내 went to 화면 옵션)");
         check(SettingsLayout.CAT_H>=30,"categories 30 tall (M8)");
         check(SettingsLayout.screenZone(SettingsLayout.useL()+10)==4&&SettingsLayout.screenZone(SettingsLayout.PANE_L+200)==0&&SettingsLayout.useL()>SettingsLayout.PANE_L+SettingsLayout.THUMB_W+150,"화면 list: 사용 chip, the body does nothing");

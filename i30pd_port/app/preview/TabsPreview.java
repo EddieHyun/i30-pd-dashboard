@@ -330,6 +330,13 @@ public final class TabsPreview {
         SpeedChime.kmh=105;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_chime_on",rec,model,now,false,false);SpeedChime.kmh=0;
         rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));save(out,"9_settings_fx_end",rec,model,now,false,false);rec.setOrder(null,0);   // 알림음 scrolled: the chime and the effects
         rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);rec.devOpen=true;save(out,"9_settings_diag_dev",rec,model,now,false,false);   // 진단 → 개발자 항목
+        {   // 진단 → 연결 상태 (owner 12-19 저녁: the '—' 이유 here, not in the header): OBD 95 s, hscan 8 s, hscan now
+            java.util.Calendar k=java.util.Calendar.getInstance();k.set(2026,11,19,13,2,0);long w0=k.getTimeInMillis();WhyLog g=WhyLog.SHARED;
+            g.note(CarEngine.WHY_OBD,w0);g.note(0,w0+95_000);g.note(CarEngine.WHY_HSCAN,w0+1_200_000);g.note(0,w0+1_208_000);g.note(CarEngine.WHY_HSCAN,w0+3_600_000);
+            rec.devOpen=false;save(out,"9_settings_diag_link_row",rec,model,now,false,false);   // the 진단 pane: 연결 상태 · hscan 끊김
+            rec.linkOpen=true;save(out,"9_settings_diag_link",rec,model,now,false,false);
+            com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_link_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");
+            rec.linkOpen=false;g.note(0,w0+3_612_000);rec.devOpen=true;}
         SettingsLayout.spick=SettingsLayout.SPK_BEEP;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_sheet_beep",rec,model,now,false,false);   // the sound sheet
         SettingsLayout.spick=SettingsLayout.SPK_DOWN1;save(out,"9_settings_sheet_down",rec,model,now,false,false);
         SettingsLayout.spick=SettingsLayout.SPK_ENGINE;rec.setSettings(SettingsLayout.SOUND,"auto",-1,targets);save(out,"9_settings_sheet_engine",rec,model,now,false,false);

@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1219n] 2026-12-19
+'—' 이유 칩 상단 바에서 뺌 | '—' reason chip off the header
+설정 → 진단 → 연결 상태: 지금 · 최근 끊김 | Diagnostics → Connection: now, recent drops
+
 [car test-1219m] 2026-12-19
 폰 업데이트 미리 받기: 앱 다시 켠 직후도 바뀐 부분만 | Update ahead: changes only, even right after a restart
 
@@ -650,6 +654,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.75] 2026-12-19
+연결 칩에 차 이유 안 띄움 | Link chip: no car reason
+연결 · 주행 기록: 차 값 상태 · 최근 끊김 | Connection: car values, recent drops
 
 [phone 1.74] 2026-12-19
 차 업데이트 미리 보내기 빨라짐 (약 4배) | Car update ahead: about 4x faster

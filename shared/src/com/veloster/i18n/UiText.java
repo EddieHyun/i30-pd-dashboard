@@ -601,6 +601,7 @@ public final class UiText {
         EN.put("기기 주소 확인 불가","Device address unknown");
         EN.put("기기 페어링","Pair device");
         EN.put("기록","Records");
+        EN.put("기록  ›","Log  ›");
         EN.put("기록 · 정비 · 배운 출력 곡선은 그대로 · 앱 다시 시작","Records, maintenance and the learned power curve are kept · the app restarts");
         EN.put("기록 · 정비 · 배운 출력 곡선은 제외","Records, maintenance and the learned power curve are not included");
         EN.put("기록 · 측정","Records · readings");
@@ -664,6 +665,7 @@ public final class UiText {
         EN.put("꺼짐 · 켤 때 이 모양","Off · this shape when on");
         EN.put("끄기","Disable");
         EN.put("끊김","Disconnected");
+        EN.put("끊김 기록 없음","No drops yet");
         EN.put("끊김 횟수","Drops");
         EN.put("끌기","Drag");
         EN.put("끌기: 순서 · ✓: 켬 · 끔 · 누르기: 메뉴","Drag: order · ✓: on/off · Tap: menu");
@@ -1877,6 +1879,7 @@ public final class UiText {
         EN.put("연결 · 주행 기록","Connection · Drive log");
         EN.put("연결 끊김","Disconnected");
         EN.put("연결 대기","Waiting for car");
+        EN.put("연결 상태","Connection");
         EN.put("연결 시 기록","Record on connect");
         EN.put("연결 시 보내기","Send on connect");
         EN.put("연결 시 이어서 보내기","resumes when connected");

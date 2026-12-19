@@ -28,6 +28,10 @@ public final class SettingsLayout {
     public static final int DEV=PICK+1;
     /** Not a category: the sound grid sheet (12-10) over 알림음 / 엔진 사운드, for spick's list; its last tile is 완료. */
     public static final int SPICK=DEV+1;
+    /** Not a category: 진단's 연결 상태 pane (owner 12-19 저녁, the '—' 이유 out of the header): ◀ 진단, 지금, then WhyLog's lines
+     *  newest first (기록 없음 when none). */
+    public static final int LINK=SPICK+1;
+    public static final int LINK_BACK=0,LINK_NOW=1,LINK_LOG=2;
     /** The list the sheet shows (-1 none): 알림음 종류, 1·2·3단 아래 맞춤 소리 (끔 first), 차임 소리, 엔진. Set by VehicleDash. */
     public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_ENGINE=5,SPK_EXHAUST=6;
     public static volatile int spick=-1;
@@ -150,8 +154,8 @@ public final class SettingsLayout {
     public static final float INFO_BTN_W=180;
     public static float infoBtnL(){return PANE_R-INFO_BTN_W-6;}
     /** 진단 (12-10): the everyday rows (trouble codes, 폰 연결 = CarBtOut.choose, 설정 백업, 내 앱), the car / app status line
-     *  (not a button), then 개발자 항목, which opens the DEV pane in its place. */
-    public static final int DIAG_DTC=0,DIAG_PHONE=1,DIAG_BACKUP=2,DIAG_HUB=3,DIAG_STATUS=4,DIAG_DEV=5;
+     *  (not a button), then 개발자 항목, which opens the DEV pane in its place. 연결 상태 (12-19 저녁) opens the LINK pane. */
+    public static final int DIAG_DTC=0,DIAG_PHONE=1,DIAG_BACKUP=2,DIAG_HUB=3,DIAG_LINK=4,DIAG_STATUS=5,DIAG_DEV=6;
     /** 진단 → 개발자 항목 (not a category, like PICK): ◀ 진단, USB 디버깅, 시동 때 USB 디버깅, 시험 기록 지우기, then
      *  (POWER_ON) 출력·토크 곡선·기록 지우기. */
     public static final int DEV_BACK=0,DEV_USB=1,DEV_USB_BOOT=2,DEV_CLEAR=3,DEV_POWER=4;
@@ -169,7 +173,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_NARROW_PLATE+1;   // after the paints: the 8-bit sky (Weather), then the two plates
-            case MODE:return MODE_ORDER.length;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_ORDER.length;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?5:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE||spick==SPK_EXHAUST?3:4):cat==THEME?7:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브; SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)

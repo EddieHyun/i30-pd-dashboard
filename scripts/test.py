@@ -39,7 +39,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/NumText.java", ROOT / "shared/src/com/veloster/vehicle/RpmText.java",
                ROOT / "shared/src/com/veloster/vehicle/GraphSpan.java", ROOT / "shared/src/com/veloster/vehicle/DragTrace.java", ROOT / "shared/src/com/veloster/vehicle/TestShortcut.java", ROOT / "shared/src/com/veloster/vehicle/Taps.java",
                ROOT / "shared/src/com/veloster/vehicle/ClusterPicker.java",
-               ROOT / "shared/src/com/veloster/vehicle/SettingsLayout.java",
+               ROOT / "shared/src/com/veloster/vehicle/SettingsLayout.java", ROOT / "shared/src/com/veloster/vehicle/WhyLog.java",
                ROOT / "shared/src/com/veloster/vehicle/SparkRetard.java",
                ROOT / "shared/src/com/veloster/vehicle/VirtualDyno.java", ROOT / "shared/src/com/veloster/vehicle/FuelCheck.java",
                ROOT / "shared/src/com/veloster/vehicle/DayPhase.java",
@@ -125,8 +125,9 @@ def main():
     tests = sorted((ROOT / "tests").glob("*Test.java"))
     sources += tests
     with tempfile.TemporaryDirectory(prefix="vn-public-tests-") as temporary:
-        subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary,
-                        *map(str, sources)], check=True)
+        argfile = Path(temporary) / "sources.txt"   # @file: a long checkout path (a worktree) passed Windows' 32 K command line (12-19)
+        argfile.write_text("\n".join('"' + str(x).replace("\\", "/") + '"' for x in sources), encoding="utf-8")
+        subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary, "@" + str(argfile)], check=True)
         for test in tests:
             cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "OsdSlotsTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "PhoneUpdateTest": "com.i30pd.seconddisplay.", "CarPickTest": "com.i30pd.seconddisplay.", "AutoStartTest": "com.i30pd.seconddisplay.", "BtUpdateTest": "com.i30pd.seconddisplay.", "AlbumArtTest": "com.i30pd.seconddisplay.", "TextDragTest": "com.i30pd.seconddisplay.", "OutletLineTest": "com.veloster.vehicle.", "WxTest": "com.veloster.vehicle.", "DragTraceTest": "com.veloster.vehicle.", "WxFetchTest": "com.i30pd.seconddisplay.", "PlacesTest": "com.i30pd.seconddisplay.", "RecordedEngineTest": "com.veloster.vehicle.", "EnginePackZipTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
             subprocess.run([str(java), *pinned, "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path

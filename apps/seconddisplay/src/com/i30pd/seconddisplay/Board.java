@@ -997,7 +997,7 @@ final class Board extends View {
         CarEngine.CarState st=state(now);
         Telemetry.Sample[] q=st!=null?st.samples:model().snapshot(now);VehicleProfile prof=st!=null?st.profile:model().profile();
         boolean live=lk<=1&&a.fresh();
-        in.speed=live?val(q,7):Float.NaN;in.unit=Telemetry.UNITS[7];in.why=lk==0&&live?a.frame.why:0;   // '—' 이유: the car's word in the link chip
+        in.speed=live?val(q,7):Float.NaN;in.unit=Telemetry.UNITS[7];
         String gr=live?Telemetry.gearText(val(q,8),val(q,Telemetry.GEAR_SELECTOR),prof):null;in.gear=gr==null||gr.startsWith("—")||gr.equals("-")?"":gr;
         java.util.Calendar cal=java.util.Calendar.getInstance();int hh=cal.get(java.util.Calendar.HOUR_OF_DAY),mm=cal.get(java.util.Calendar.MINUTE);
         in.clock=(a.cfg.clock12?String.valueOf((hh+11)%12+1):(hh<10?"0":"")+hh)+":"+(mm<10?"0":"")+mm;

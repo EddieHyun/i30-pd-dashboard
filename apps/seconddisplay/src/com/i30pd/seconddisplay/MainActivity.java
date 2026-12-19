@@ -575,7 +575,7 @@ public final class MainActivity extends Activity {
                 while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
-            finally{if(alive&&l!=null&&lastAt>=linkAt){drops++;dropAt=System.currentTimeMillis();Log.i(TAG,"LINK drop "+drops+", rtt "+rtt+" ms");}   // P4: a link the car had spoken on
+            finally{if(alive&&l!=null&&lastAt>=linkAt){drops++;dropAt=System.currentTimeMillis();com.veloster.vehicle.WhyLog.SHARED.note(com.veloster.vehicle.CarEngine.WHY_LINK,dropAt);Log.i(TAG,"LINK drop "+drops+", rtt "+rtt+" ms");}   // P4: a link the car had spoken on
                 link=null;com.veloster.vehicle.PhonePage.nav(null);if(l!=null)l.close();if(recorder.on())recorder.pause(System.currentTimeMillis());if(lastCar.any())saveLast();carUp.offline();art.offline();runOnUiThread(new Runnable(){public void run(){if(edits.offline()>0)toast("보내기 실패 · 연결 시 재전송");editsChanged();linkChanged();linkNote(false);}});}
             if(alive){status="";rtt=-1;SystemClock.sleep(500);}
         }
@@ -626,7 +626,8 @@ public final class MainActivity extends Activity {
             case Frame.TAXI:{final Map<String,Object> v=frame.taxi;runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.RemoteConfig.taxi(v);}});break;}
             default:break;
         }
-        if(state&&record){carUp.up.stateLine(now);   // 차 업데이트 paces its parts by these gaps
+        if(state&&record){carUp.up.stateLine(now);com.veloster.vehicle.WhyLog.SHARED.note(frame.why,System.currentTimeMillis());   // '—' 이유 · 연결 끊김 기록 (설정 → 연결 · 주행 기록)
+               // 차 업데이트 paces its parts by these gaps
             Double kmh=frame.values.get(Telemetry.LABELS[7]);liveKmh=kmh==null?Double.NaN:kmh;liveAt=now;
             SettingsScreen sc=screen;carUp.up.shown=front&&driving()&&(sc==null||!sc.open());}   // 미리 보내기: gentle only while the car is shown live and drives   // the car's speed (driving()): a replay's (record false) never
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
@@ -1415,12 +1416,20 @@ public final class MainActivity extends Activity {
         return "왕복 "+(on&&r>=0?r+" ms":"—")+" · 줄 "+(on?hz+"/s":"—")+" · 끊김 횟수 "+drops+(dropAt>0?" · 마지막 "+new java.text.SimpleDateFormat("HH:mm",Locale.US).format(new java.util.Date(dropAt)):"");}
     /** The drive file's line for the link (P4): {"link":1,"rtt":ms,"lps":lines a second,"drops":n}; a replay skips it (Frame: no "v"). */
     String linkLine(int lineCount,int sec){return "{\"link\":1,\"rtt\":"+rtt+",\"lps\":"+lineCount/Math.max(1,sec)+",\"drops\":"+drops+"}";}
+    /** '—' 이유 (owner 12-19 저녁: here, not in the link chip): the car's values now, then the last drops (WhyLog) newest first. */
+    private void whyRows(List<String> it,List<Runnable> ac,boolean on){
+        com.veloster.vehicle.WhyLog g=com.veloster.vehicle.WhyLog.SHARED;int w=g.now();
+        if(on)put(it,ac,"차 값: "+(w==0?"정상":com.veloster.vehicle.CarEngine.WHY[w]),null);
+        boolean en=!"ko".equals(com.veloster.i18n.UiText.language());   // the row is translated by pieces (Sheet); the length comes in its language
+        for(int i=0;i<g.size();i++)put(it,ac,"ⓘ "+g.at(i)+" · "+com.veloster.vehicle.CarEngine.WHY[g.why(i)]+" · "+(g.open(i)?"지금":g.length(i,en)),null);
+    }
     /** 연결 · 기록's first rows: the button with the state, then by state the devices found, the steps, this phone. */
     private void connectRows(List<String> it,List<Runnable> ac){
         if(!ticking){ticking=true;hzLines=lines;board.postDelayed(connTick,1000);}
         String st=connectState();boolean on=st.startsWith("연결됨"),paired=st.equals("페어링됨")||st.equals("연결 중"),busy=st.equals("차 찾는 중")||st.equals("페어링 중");
         put(it,ac,(busy?"▶ ":"")+"차에 연결: "+st,on||paired||busy?null:new Runnable(){public void run(){connectCar();}});
         put(it,ac,"ⓘ "+linkStats(on),null);   // P4: 왕복 · 초당 줄 · 끊김
+        whyRows(it,ac,on);
         if(on)return;
         android.bluetooth.BluetoothAdapter ba=android.bluetooth.BluetoothAdapter.getDefaultAdapter();String name=null,addr=null;
         try{if(ba!=null){name=ba.getName();addr=ba.getAddress();}}catch(RuntimeException e){/* no permission */}
