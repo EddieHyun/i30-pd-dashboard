@@ -16,7 +16,7 @@ final class FloatSkin extends ClusterKit {
     static final int HUD_DAY=0xb8020a05;
     static final String[] NAMES={"기본","레이스","F1","레트로","80년대","HUD","8비트","카세트","야간","카드","화이트","순정"};
     private static final FloatSkin K=new FloatSkin();
-    /** Values thin, as the screens' numbers (B, owner 12-19 item 364: 모양은 B, 색은 각 색감 그대로). */
+    /** Values thin, as the B screens' numbers (owner 12-19 item 364: 모양은 B, 색은 각 색감 그대로); 레이스·F1·야간 keep their screens' bold or plain digits (item 366 put those screens' numbers back). */
     private static Typeface vf(){return TachoCluster.light();}
     /** The skin that goes with a dashboard screen (ClusterPicker index), PLAIN for screens without one of their own. */
     static int forScreen(int s){
@@ -60,7 +60,7 @@ final class FloatSkin extends ClusterKit {
             case PIXEL:{fill(c,0,0,w,h,a(0xf0000000,af));int o=Math.max(1,Math.round(k));   // the 8-bit dialog box: a thick and a thin white border
                 frame(c,2*o,2*o,w-2*o,h-2*o,2*o,0xffffffff);frame(c,6*o,6*o,w-6*o,h-6*o,o,0xffffffff);break;}
             case VU:round(c,0,0,w,h,5*k,a(0xf2141210,af));break;
-            case NIGHT:round(c,0,0,w,h,Look.R_CARD*k,a(FloatPanel.carDay()?0xf0000000:0xcc000000,af));break;   // day: nearly solid, the grey on a bright map
+            case NIGHT:round(c,0,0,w,h,10*k,a(FloatPanel.carDay()?0xf0000000:0xcc000000,af));break;   // day: nearly solid, the grey on a bright map
             case CARD:round(c,0,0,w,h,14*k,a(0xf01c1c1e,af));break;
             case WHITE:round(c,0,0,w,h,14*k,a(0xf4f5f5f7,af));break;
             case OEM:round(c,0,0,w,h,Look.R_CARD*k,a(0xf0000000,af));break;
@@ -90,9 +90,9 @@ final class FloatSkin extends ClusterKit {
     }
     /** A 4-wheel cell: the skin draws its frame and name, then the wheels go in its value ink and type. */
     private void quadIn(Canvas c,int skin,float x,float y,float cw,float ch,float k,Cell d){
-        int ink;Typeface tf=vf();
+        int ink;Typeface tf=faceBold();
         switch(skin){case RACE:ink=d.first?0xff061015:0xfff2f6f8;break;case RETRO:ink=0xffffb347;tf=Typeface.MONOSPACE;break;case VFD:ink=0xff5ef2d2;break;
-            case HUD:ink=0xff62ff8a;tf=Typeface.MONOSPACE;break;case PIXEL:ink=0xffffffff;break;case VU:ink=0xff3a3226;break;case NIGHT:ink=0xffc5ccd0;tf=vf();break;case CARD:case OEM:ink=0xffffffff;tf=vf();break;case WHITE:ink=0xff1c1c1e;tf=vf();break;default:ink=0xffffffff;}
+            case HUD:ink=0xff62ff8a;tf=Typeface.MONOSPACE;break;case PIXEL:ink=0xffffffff;break;case VU:ink=0xff3a3226;break;case NIGHT:ink=0xffc5ccd0;tf=Typeface.DEFAULT;break;case CARD:case OEM:ink=0xffffffff;tf=vf();break;case WHITE:ink=0xff1c1c1e;tf=vf();break;default:ink=0xffffffff;}
         if(skin!=PIXEL){float t=y+(skin==VU?10:22)*k,b=y+ch-(skin==VU?12:3)*k;   // a car seen from above, the skin's ink (the 8-bit keeps its pixel numbers)
             FloatPanel.tyres(c,x+4*k,t,cw-8*k,b-t,k,d.quad,d.l4,d.t4,ink,(ink&0xffffff)|0xa0000000,tf);return;}   // the car's lines clear of faint
         float cx=x+cw/2,t=y+(skin==VU?10:24)*k,b=y+ch-(skin==VU?14:6)*k,s=Math.min(15*k,(b-t)/2.1f);
@@ -108,10 +108,10 @@ final class FloatSkin extends ClusterKit {
             boolean hot=d.first;
             if(st()){if(hot)fill(c,x+3*k,y+3*k,x+cw-3*k,y+ch-3*k,themeBox());else box(c,x+3.5f*k,y+3.5f*k,x+cw-3.5f*k,y+ch-3.5f*k,1,0xff2a353c);}
             int ink=hot?0xff061015:warn(d.lv,0xfff2f6f8),mut=hot?0xb3061015:0xff8fa0a8;
-            if(st())fit(c,d.sn,x+10*k,y+15*k,8.5f*k,cw*(pk?.5f:.8f),mut,Paint.Align.LEFT,face());
+            if(st())fit(c,d.sn,x+10*k,y+15*k,8.5f*k,cw*(pk?.5f:.8f),mut,Paint.Align.LEFT,faceBold());
             if(dy()&&pk)text(c,"MAX "+d.pk,x+cw-10*k,y+15*k,8*k,mut,Paint.Align.RIGHT,face());
             float uw=width(d.unit,9*k,face());if(st())text(c,d.unit,x+cw-10*k,y+46*k,9*k,mut,Paint.Align.RIGHT,face());
-            if(dy())fit(c,d.val,x+cw-13*k-uw,y+46*k,27*k,cw-26*k-uw,ink,Paint.Align.RIGHT,vf());
+            if(dy())fit(c,d.val,x+cw-13*k-uw,y+46*k,25*k,cw-26*k-uw,ink,Paint.Align.RIGHT,faceBold());
             if(has){float bl=x+10*k,br=x+cw-10*k,bt=y+53*k;if(st())fill(c,bl,bt,br,bt+3*k,hot?0x2e061015:0xff26323a);if(!dy())break;
                 float z=d.zero,lo=bl+(br-bl)*Math.min(z,f),hi=bl+(br-bl)*Math.max(z,f);fill(c,lo,bt,Math.max(hi,lo+2),bt+3*k,hot?0xff061015:warn(d.lv,themeAcc()));
                 if(pk){float px=bl+(br-bl)*pf;fill(c,px-k,bt-2*k,px+k,bt+5*k,hot?0xff061015:0xffffffff);}}
@@ -123,7 +123,7 @@ final class FloatSkin extends ClusterKit {
             if(st())fit(c,d.sn,x+10*k,y+28*k,8.5f*k,cw*(pk?.5f:.8f),0xff8fa0a8,Paint.Align.LEFT,face());
             if(dy()&&pk)text(c,"▲"+d.pk,x+cw-10*k,y+28*k,9.5f*k,0xffff6b5b,Paint.Align.RIGHT,face());
             float uw=width(d.unit,9*k,face());if(st())text(c,d.unit,x+cw-10*k,y+ch-9*k,9*k,0xff8fa0a8,Paint.Align.RIGHT,face());
-            if(dy())fit(c,d.val,x+cw-13*k-uw,y+ch-9*k,27*k,cw-26*k-uw,warn(d.lv,0xffffffff),Paint.Align.RIGHT,vf());
+            if(dy())fit(c,d.val,x+cw-13*k-uw,y+ch-9*k,24*k,cw-26*k-uw,warn(d.lv,0xffffffff),Paint.Align.RIGHT,faceBold());   // 숫자 굵게, as the F1 screen (item 366); faces stay B
             break;}
         case RETRO:{   // orange-ruled boxes with a header band, amber fixed-width digits, a vertical tick bar
             if(st()){box(c,x+3.5f*k,y+3.5f*k,x+cw-3.5f*k,y+ch-3.5f*k,1,0xffb4500f);fill(c,x+3*k,y+3*k,x+cw-3*k,y+14*k,0xffe0761c);   // a lighter band: black names on it, not orange on orange
@@ -193,7 +193,7 @@ final class FloatSkin extends ClusterKit {
             if(st())fit(c,d.name,x+12*k,y+17*k,9*k,cw*(pk?.45f:.8f),mu,Paint.Align.LEFT,Typeface.DEFAULT);
             if(dy()&&pk)text(c,com.veloster.i18n.UiText.t("최고")+" "+d.pk,x+cw-10*k,y+17*k,8.5f*k,day?0xffa0aaae:0xff737d82,Paint.Align.RIGHT,Typeface.DEFAULT);
             if(st())text(c,d.unit,x+cw-27*k,y+48*k,9*k,mu,Paint.Align.LEFT,Typeface.DEFAULT);
-            if(dy())fit(c,d.val,x+cw-30*k,y+48*k,28*k,cw-44*k,warn(d.lv,day?0xffeef2f4:0xffc5ccd0),Paint.Align.RIGHT,vf());
+            if(dy())fit(c,d.val,x+cw-30*k,y+48*k,28*k,cw-44*k,warn(d.lv,day?0xffeef2f4:0xffc5ccd0),Paint.Align.RIGHT,Typeface.DEFAULT);
             if(d.bar){if(st())fill(c,x+12*k,y+55*k,x+cw-12*k,y+55*k+1,0xff2b3134);if(dy()&&has)fill(c,x+12*k+(cw-24*k)*Math.min(d.zero,f),y+55*k,x+12*k+(cw-24*k)*Math.max(d.zero,f),y+55*k+1,themeAcc());}
             break;}
         case CARD:case WHITE:{   // a widget card: a small grey name, a large light figure with its unit after it, one rounded bar in the accent
