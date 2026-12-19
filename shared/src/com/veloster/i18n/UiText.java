@@ -1705,6 +1705,7 @@ public final class UiText {
         EN.put("아직 잡힌 값 없음","Not caught yet");
         EN.put("아케이드","Arcade");
         EN.put("아크","Arc");
+        EN.put("안 되면 알림 채널로","Else the alert channel");
         EN.put("안내 때 멈추기","Stop for prompts");
         EN.put("안내 때 줄이기","Lower for prompts");
         EN.put("안내 카드","Guidance card");
@@ -2115,6 +2116,7 @@ public final class UiText {
         EN.put("음악 화면 가사 크기 · 누르면 다음 크기","Music screen lyrics size · tap for the next");
         EN.put("음악 화면 색","Music colour");
         EN.put("음악 화면 설정","Music screen settings");
+        EN.put("음악과 섞기 · 시험","Mix with music · trial");
         EN.put("응답 없음","No reply");
         EN.put("응답 없음 (미장착일 수 있음)","no reply (may not be fitted)");
         EN.put("응답이 없습니다.","No answer.");
