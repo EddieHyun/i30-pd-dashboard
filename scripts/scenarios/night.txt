@@ -1,0 +1,23 @@
+# 밤샘 시나리오 (T1 · T2): "초  명령" 한 줄씩, i30t.py play가 올리고 TEST play로 재생. $HSCAN = 실차 hscan 기록.
+0    screen 8                  # 클래식
+2    shot classic_idle
+3    nav TURN 270 300 15
+5    shot classic_nav
+6    music i30 PD|Night Test|180
+7    screen 34                 # 음악
+9    shot music
+10   hscan play $HSCAN         # T2: 실차 10분 주행 기록
+16   screen 5                  # 레이스
+22   shot race_replay
+23   cut hscan 5               # 끊김 주입: 2.5초 뒤 '—'
+27   shot race_cut
+31   shot race_back
+32   screen 36                 # 파워트레인
+36   shot powertrain_replay
+37   screen 0                  # 전체 조망
+41   shot overview_replay
+42   hscan stop
+47   launch                    # 가짜 정지 출발 18초
+53   screen 18                 # 드래그
+60   shot drag_launch
+67   shot drag_done

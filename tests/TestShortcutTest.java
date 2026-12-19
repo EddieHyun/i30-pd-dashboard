@@ -44,6 +44,18 @@ public final class TestShortcutTest {
         assert "MODE_FX".equals(TestShortcut.key(Keys.class,3,"MODE_"))&&TestShortcut.key(Keys.class,9,"MODE_")==null;
         assert "INFO".equals(TestShortcut.key(Keys.class,7,"UNIT_","INFO"))&&"UNIT_RPM".equals(TestShortcut.key(Keys.class,6,"UNIT_","INFO"));
         assert "MODE_COLOR".equals(TestShortcut.key(Keys.class,0,"MODE_"));   // MODE_FIRST (also 0) is a stand-in, not the row
+        // play: "SECONDS COMMAND" in time order, comments aside, "cut hscan 3" as "hscan cut 3", a line without a time reported
+        java.util.ArrayList<String> bad=new java.util.ArrayList<String>();
+        java.util.List<TestShortcut.Step> sc=TestShortcut.scenario("# 출근길\n0 screen 32\n\n5 music a|b|180  # 곡\n2.5 nav TURN 270 300\n30 cut hscan 3\nshot x\n40 shot race",bad);
+        assert sc.size()==5&&sc.get(1).ms==2500&&sc.get(1).cmd.equals("nav TURN 270 300")&&sc.get(2).cmd.equals("music a|b|180"):"steps";
+        assert sc.get(3).cmd.equals("hscan cut 3")&&sc.get(4).cmd.equals("shot race")&&bad.size()==1&&bad.get(0).equals("shot x"):"cut alias, bad line";
+        // audit: off the screen, past its clip, two texts over each other; a shadow (same text, same place) is not an overlap
+        java.util.List<TestShortcut.Text> tx=java.util.Arrays.asList(
+            new TestShortcut.Text("ok",10,10,50,30,0,0,800,480),new TestShortcut.Text("ok",11,11,51,31,0,0,800,480),
+            new TestShortcut.Text("wide",780,100,830,120,0,0,800,480),new TestShortcut.Text("cut",100,100,160,120,100,100,140,120),
+            new TestShortcut.Text("A",300,300,340,320,0,0,800,480),new TestShortcut.Text("B",320,305,360,325,0,0,800,480));
+        java.util.List<String> pr=TestShortcut.audit(tx,800,480);
+        assert pr.size()==3&&pr.get(0).startsWith("off \"wide\"")&&pr.get(1).startsWith("cut \"cut\" [100,100 160,120] clip [100,100 140,120]")&&pr.get(2).startsWith("overlap \"A\""):"audit "+pr;
         System.out.println("TestShortcutTest PASS 0-60 "+s.launch60+" 0-100 "+s.launch100+" 201 m "+s.eighthS);
     }
     public static final class Keys{public static final int MODE_COLOR=0,MODE_FIRST=0,MODE_FX=3,UNIT_RPM=6,INFO=7;public static final float MODE_HEAD_H=9;}

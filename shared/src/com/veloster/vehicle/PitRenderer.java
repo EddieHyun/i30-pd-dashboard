@@ -507,6 +507,11 @@ public final class PitRenderer {
     // again only after a repaint. eraseColor first marks the pixels changed so the renderer re-uploads them.
     // ponytail: the keys are int hashes; a collision would keep the old strip until the next change.
     private Bitmap body,head;private int bodyKey,headKey;
+    /** "audit" (TEST, owner 12-19 T5): the canvas the header layer is drawn on, for one frame (null: a plain one); forgetHead
+     *  makes that frame draw it again. The header bitmap sits at the screen's 0,0, so its texts are where the screen shows them. */
+    public interface Layer{Canvas on(Bitmap b);}
+    static Layer layer;
+    void forgetHead(){headKey^=0x5a5a5a5a;}
     /** The dashboard went out of sight: the page and header bitmaps, the screen list's previews and every screen's kept
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
     public void trim(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();}   // mtSport and the kept shapes too (upstream db3dc11)
@@ -549,7 +554,7 @@ public final class PitRenderer {
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
         if(head==null||k!=headKey){
-            head=canvasBitmap(head,width,hh);Canvas h=new Canvas(head);h.scale(width/800f,hh/52f);
+            head=canvasBitmap(head,width,hh);Canvas h=layer!=null?layer.on(head):new Canvas(head);h.scale(width/800f,hh/52f);
             boolean wasB=b(true);try{
             box(h,0,0,800,52,0xff090b0c);box(h,18,51,782,52,LINE);
             if(Theme.current().mStripe){box(h,0,0,267,3,0xff5bc2e7);box(h,267,0,533,3,0xff1c69d4);box(h,533,0,800,3,0xffe22718);}  // BMW M stripe (not in the remap table)

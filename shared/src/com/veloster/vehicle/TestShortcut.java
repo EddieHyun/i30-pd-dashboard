@@ -59,6 +59,47 @@ public final class TestShortcut {
         return best;
     }
 
+    /** "play FILE" (시험 시나리오, owner 12-19 T1): one step a line, "SECONDS COMMAND" (any TEST command, or "shot NAME": the PC
+     *  takes a picture). "cut hscan N" · "cut bt N" are "hscan cut N" · "bt cut N". # starts a comment; a line without a time
+     *  is reported, not guessed. In time order (same time: file order). */
+    public static final class Step{public final long ms;public final String cmd;Step(long ms,String cmd){this.ms=ms;this.cmd=cmd;}}
+    public static java.util.List<Step> scenario(String text,java.util.List<String> bad){
+        java.util.ArrayList<Step> out=new java.util.ArrayList<Step>();
+        for(String line:text.split("\n")){int h=line.indexOf('#');String l=(h>=0?line.substring(0,h):line).trim();if(l.isEmpty())continue;
+            String[] p=l.split("\\s+",2);float s;
+            try{s=Float.parseFloat(p[0]);}catch(NumberFormatException e){s=-1;}
+            if(s<0||p.length<2){if(bad!=null)bad.add(l);continue;}
+            String c=p[1].trim();String[] w=c.split("\\s+");
+            if(w[0].equals("cut")&&w.length>1)c=w[1]+" cut"+(w.length>2?" "+w[2]:"");   // the idea page's "cut hscan 3"
+            out.add(new Step(Math.round(s*1000),c));}
+        java.util.Collections.sort(out,new java.util.Comparator<Step>(){public int compare(Step a,Step b){return Long.compare(a.ms,b.ms);}});   // stable
+        return out;
+    }
+
+    /** "audit" (owner 12-19 T5): a text as drawn in one frame, its ink box and the clip it was drawn under (800 x 480 units). */
+    public static final class Text{public final String s;public final float l,t,r,b,cl,ct,cr,cb;
+        public Text(String s,float l,float t,float r,float b,float cl,float ct,float cr,float cb){this.s=s;this.l=l;this.t=t;this.r=r;this.b=b;this.cl=cl;this.ct=ct;this.cr=cr;this.cb=cb;}
+        public String box(){return "["+Math.round(l)+","+Math.round(t)+" "+Math.round(r)+","+Math.round(b)+"]";}}
+    /** More than this past an edge is a problem: anti-aliasing and rounding aside. */
+    public static final float SLACK=2;
+    /** What is wrong in one frame's texts: "off" (past the screen), "cut" (past its clip: part of it not drawn), "overlap" (two
+     *  texts' ink over each other, more than OVERLAP of the smaller; the same text drawn twice in one place, a shadow, aside).
+     *  ponytail: every pair, O(n²); a frame has a few hundred texts at most. */
+    public static final float OVERLAP=0.15f;
+    public static java.util.List<String> audit(java.util.List<Text> ts,float w,float h){
+        java.util.ArrayList<String> out=new java.util.ArrayList<String>();
+        for(Text t:ts){
+            if(t.l<-SLACK||t.t<-SLACK||t.r>w+SLACK||t.b>h+SLACK)out.add("off \""+t.s+"\" "+t.box());
+            else if(t.cr>t.cl&&t.cb>t.ct&&(t.l<t.cl-SLACK||t.t<t.ct-SLACK||t.r>t.cr+SLACK||t.b>t.cb+SLACK))
+                out.add("cut \""+t.s+"\" "+t.box()+" clip ["+Math.round(t.cl)+","+Math.round(t.ct)+" "+Math.round(t.cr)+","+Math.round(t.cb)+"]");}
+        for(int i=0;i<ts.size();i++)for(int j=i+1;j<ts.size();j++){Text a=ts.get(i),b=ts.get(j);
+            float x=Math.min(a.r,b.r)-Math.max(a.l,b.l),y=Math.min(a.b,b.b)-Math.max(a.t,b.t);if(x<=0||y<=0)continue;
+            if(a.s.equals(b.s)&&Math.abs(a.l-b.l)<4&&Math.abs(a.t-b.t)<4)continue;   // drawn twice (shadow, outline)
+            float small=Math.min((a.r-a.l)*(a.b-a.t),(b.r-b.l)*(b.b-b.t));
+            if(small>0&&x*y>OVERLAP*small)out.add("overlap \""+a.s+"\" "+a.box()+" \""+b.s+"\" "+b.box());}
+        return out;
+    }
+
     /** "hscan cut" · "bt cut" (owner 12-18): a held cut that lets go by itself, DEFAULT_S if no number, MAX_S at most; "… back"
      *  ends it early. ms on the caller's clock (elapsedRealtime on the car, uptimeMillis on the phone). Host-tested. */
     public static final class Cut{

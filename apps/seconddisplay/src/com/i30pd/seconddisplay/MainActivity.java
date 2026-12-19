@@ -354,13 +354,15 @@ public final class MainActivity extends Activity {
                 else if(w[0].equals("rows"))screen.testRows();
                 else if(w.length<2)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST tap NAME|PLACE [VALUE]");
                 else screen.testTap(w[1],w.length>2?c.trim().split(" +",3)[2]:null);}
+            else if(w[0].equals("prefs")){b=null;   // S2 (owner 12-19): every preference file as SettingsBackup's text and back; a load shows after the app starts again
+                Log.i(com.veloster.vehicle.TestShortcut.TAG,w.length>1&&w[1].equals("load")&&driving()&&!test?"TEST refused prefs load: driving ("+liveKmh+" km/h)":com.veloster.vehicle.PrefsSnap.test(this,w.length>1?w[1]:"",w.length>2?w[2]:null));}
             else if(w[0].equals("bt")&&w.length>1&&w[1].equals("back")){btCut.end(SystemClock.uptimeMillis());b.append("bt back");}
             else if(w[0].equals("bt")&&w.length>1&&w[1].equals("cut")){
                 if(driving()&&!test)b.append("refused bt cut: driving (").append(liveKmh).append(" km/h)");
                 else{int secs=com.veloster.vehicle.TestShortcut.Cut.secs(w,2);btCut.start(SystemClock.uptimeMillis(),secs);Transport.Link l=link;
                     if(l!=null)l.close();else if(transport instanceof BtTransport)((BtTransport)transport).drop();
                     b.append("bt cut ").append(secs).append(" s: ").append(l!=null?"link closed":"not linked now (listening stopped)");}}
-            else b.append(c).append(": set KEY VALUE | get [KEY..] | dump | rows [GROUP] | tap NAME [VALUE] | bt cut [SECONDS] | bt back");
+            else b.append(c).append(": set KEY VALUE | get [KEY..] | dump | prefs save | prefs load | rows [GROUP] | tap NAME [VALUE] | bt cut [SECONDS] | bt back");
             if(b!=null)Log.i(com.veloster.vehicle.TestShortcut.TAG,b.toString());}
         DemoDrive.scene(in.getStringExtra("simscene"));if(in.hasExtra("simtacho"))SimCar.put("tacho_style",in.getIntExtra("simtacho",0));if(in.hasExtra("simtheme"))SimCar.put("theme",in.getStringExtra("simtheme"));simLook(in);
         {SimCar.tracks(in.getStringExtra("simtrack"));String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode(sm);if(!sm.equals("off"))test=!sm.equals("rec")&&!sm.equals("accoff");Log.i(TAG,"sim mode "+sm+" test="+test);}}

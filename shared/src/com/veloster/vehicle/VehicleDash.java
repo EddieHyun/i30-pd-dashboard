@@ -659,22 +659,14 @@ public final class VehicleDash extends View implements Runnable {
     static void backupSave(android.content.Context context){
         final android.content.Context c=context.getApplicationContext();
         if(!c.getSharedPreferences(SettingsBackup.PREFS,0).getBoolean(SettingsBackup.ASKED,false))return;
-        java.util.Map<String,java.util.Map<String,?>> all=new java.util.TreeMap<String,java.util.Map<String,?>>();
-        String[] files=new java.io.File(c.getApplicationInfo().dataDir,"shared_prefs").list();
-        if(files!=null)for(String n:files)if(n.endsWith(".xml")){String name=n.substring(0,n.length()-4);all.put(name,c.getSharedPreferences(name,0).getAll());}
-        final String text=SettingsBackup.text(all);if(text.equals(backupWritten))return;
+        final String text=SettingsBackup.text(PrefsSnap.all(c));if(text.equals(backupWritten))return;
         new Thread(new Runnable(){public void run(){
             try{SettingsBackup.write(backupFile(),text);backupWritten=text;}catch(Exception e){android.util.Log.w("VehicleDash","settings backup not written: "+e);}
         }},"SettingsBackup").start();
     }
     private static boolean backupRestore(android.content.Context c){
         try{java.util.Map<String,java.util.Map<String,Object>> all=SettingsBackup.values(SettingsBackup.read(backupFile()));if(all.isEmpty())return false;
-            for(java.util.Map.Entry<String,java.util.Map<String,Object>> f:all.entrySet()){
-                SharedPreferences.Editor ed=c.getSharedPreferences(f.getKey(),0).edit().clear();
-                for(java.util.Map.Entry<String,Object> v:f.getValue().entrySet()){Object o=v.getValue();
-                    if(o instanceof Integer)ed.putInt(v.getKey(),(Integer)o);else if(o instanceof Boolean)ed.putBoolean(v.getKey(),(Boolean)o);
-                    else if(o instanceof Float)ed.putFloat(v.getKey(),(Float)o);else if(o instanceof Long)ed.putLong(v.getKey(),(Long)o);else ed.putString(v.getKey(),(String)o);}
-                ed.commit();}
+            PrefsSnap.put(c,all);
             c.getSharedPreferences(SettingsBackup.PREFS,0).edit().putBoolean(SettingsBackup.ASKED,true).commit();return true;
         }catch(Exception e){android.util.Log.w("VehicleDash","settings backup not restored: "+e);return false;}
     }
@@ -1824,12 +1816,15 @@ public final class VehicleDash extends View implements Runnable {
     /** A command; the screen ones (screen, settings) first bring the dashboard up and run again once it is (up to 4 s). */
     public static void test(final android.content.Context c,final String cmd){test(c,cmd,0);}
     private static void test(final android.content.Context c,final String cmd,final int tries){
-        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | bt cut 10 | dump | restart\")");return;}
+        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | hscan play FILE | bt cut 10 | dump | restart | prefs save | prefs load | lang ko | play FILE | audit\")");return;}
         final String[] w=cmd.trim().split("\\s+");final String verb=w[0];long now=SystemClock.elapsedRealtime();
         Telemetry.Sample sp=DATA.sample(7,now);boolean live=now-hscanAt<Telemetry.FAST_STALE_MS,moving=sp.valid&&sp.value>0&&fakeRun==null||live&&HSCAN_CUT.on(now);   // a real car under "hscan cut": its speed unknown, taken as moving
         final VehicleDash d=current.get();
         try{
             if(verb.equals("ui")){if(d==null){testLog("UI no dashboard"+uiValues());return;}d.ui(null,null,0);return;}   // 화면 설명: read only, any speed
+            if(verb.equals("audit")){if(d==null||!d.resumed){testLog("AUDIT no dashboard");return;}d.audit();return;}   // 잘림 · 겹침 (T5): read only
+            if(verb.equals("prefs")&&(w.length<2||!w[1].equals("load"))){testLog(PrefsSnap.test(c,w.length>1?w[1]:"",w.length>2?w[2]:null));return;}   // S2: save is read only
+            if(verb.equals("play")){play(c,w);return;}   // 시험 시나리오 (T1): each step is a command and checked as one
             if(verb.equals("screen")||verb.equals("settings")||verb.equals("press")||verb.equals("touch")){
                 if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}   // 4-2: no screen change on the move
                 if(d==null||!d.resumed){if(tries>=8){testLog("TEST "+verb+": no dashboard");return;}
@@ -1856,6 +1851,11 @@ public final class VehicleDash extends View implements Runnable {
                 if(o instanceof Boolean)e.putBoolean(w[1],(Boolean)o);else if(o instanceof Integer)e.putInt(w[1],(Integer)o);else if(o instanceof Long)e.putLong(w[1],(Long)o);else if(o instanceof Float)e.putFloat(w[1],(Float)o);else e.putString(w[1],(String)o);
                 e.commit();com.veloster.dashboard.FloatService.startIfOn(c);if(d!=null&&d.activity!=null)d.applySynced();   // as the phone's edits: what applySynced reads is live now, the rest at "restart"
                 testLog("TEST set "+w[1]+" "+was+" -> "+o);return;}
+            if(verb.equals("prefs")||verb.equals("lang")){   // S2's load · 언어: settings change, not on the move
+                if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}
+                if(verb.equals("prefs")){testLog(PrefsSnap.test(c,"load",w.length>2?w[2]:null));return;}
+                String l=w.length>1?w[1]:"";if(!l.equals("ko")&&!l.equals("en")&&!l.equals("auto")){testLog("TEST lang ko | en | auto");return;}
+                String was=LanguageSettings.selection(c);LanguageSettings.save(c,l);testLog("TEST lang "+was+" -> "+l+" (restart to show)");return;}
             if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}
             if(verb.equals("dump")){String ver="?";try{ver=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* ? */}
                 testLog("TEST state app "+ver+", "+(d==null?"no dashboard":"screen "+d.screen+" look "+PitRenderer.look(d.screen)+(d.picker&&d.editing?", settings "+d.settingsCat:d.picker?", list":"")+(d.resumed?"":" (behind)")
@@ -1869,7 +1869,14 @@ public final class VehicleDash extends View implements Runnable {
                 d.testRows(w,0);return;}
             if(verb.equals("hscan")||verb.equals("bt")){final boolean bt=verb.equals("bt");String how=w.length>1?w[1]:"";
                 if(how.equals("back")){if(bt)CarBtOut.uncut();else HSCAN_CUT.end(now);testLog("TEST "+verb+" back");return;}
-                if(!how.equals("cut")){testLog("TEST "+verb+" cut [SECONDS] | "+verb+" back");return;}
+                if(!bt&&how.equals("stop")){Thread f=fakeRun;if(f!=null&&f.getName().equals("test-hscan-play"))fakeRun=null;testLog("TEST hscan stop"+(f==null?": none playing":""));return;}
+                if(!bt&&how.equals("play")){
+                    if(moving||live){testLog("TEST refused hscan play: "+(moving?"driving ("+sp.value+" km/h)":"real car data coming"));return;}
+                    if(!engineOn){testLog("TEST hscan play: the car data is not held (open the dashboard or the floating window)");return;}
+                    if(fakeRun!=null){testLog("TEST hscan play: one under way");return;}
+                    if(w.length<3){testLog("TEST hscan play FILE [SPEED] (an hscandump log, i30pd_port/logs)");return;}
+                    hscanPlay(w[2],w.length>3?Float.parseFloat(w[3]):1);return;}
+                if(!how.equals("cut")){testLog("TEST "+verb+" cut [SECONDS] | "+verb+" back"+(bt?"":" | hscan play FILE [SPEED] | hscan stop"));return;}
                 if(moving){testLog("TEST refused "+verb+" cut: driving ("+sp.value+" km/h)");return;}
                 final int secs=TestShortcut.Cut.secs(w,2);
                 if(bt){testLog("TEST bt cut "+secs+" s: "+CarBtOut.cut(secs));return;}
@@ -1897,6 +1904,80 @@ public final class VehicleDash extends View implements Runnable {
                 testLog("TEST nav "+w[1]+" "+w[2]+" "+w[3]+" m for "+secs+" s");return;}
             testLog("TEST "+verb+": unknown");
         }catch(RuntimeException e){testLog("TEST "+cmd+": "+e);}
+    }
+    /** "hscan play FILE [SPEED]" (owner 12-19 T2): a car's hscandump log (RAW hex lines, i30pd_port/logs) into the engine's
+     *  entry as it came, the chunks spaced as recorded (PC_START..PC_END over their count, else 41 ms), SPEED times faster.
+     *  A made-up run like "launch" (fakeRun: the screens may still change, real hscan refuses it); "hscan cut" drops its blocks. */
+    private static void hscanPlay(final String path,final float speed){
+        Thread t=new Thread("test-hscan-play"){public void run(){
+            java.util.ArrayList<byte[]> chunks=new java.util.ArrayList<byte[]>();long from=0,to=0;
+            try{java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(path),"UTF-8"));
+                java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS",java.util.Locale.US);
+                try{for(String l;(l=in.readLine())!=null;){
+                    if(l.startsWith("RAW ")){String[] h=l.substring(4).trim().split(" ");byte[] b=new byte[h.length];for(int i=0;i<h.length;i++)b[i]=(byte)Integer.parseInt(h[i],16);chunks.add(b);}
+                    else if(l.startsWith("# PC_START=")){from=f.parse(l.substring(11,34)).getTime();}
+                    else if(l.startsWith("# PC_END=")){to=f.parse(l.substring(9,32)).getTime();}}}
+                finally{in.close();}}
+            catch(Exception e){final Thread me=this;mainLoop.post(new Runnable(){public void run(){if(fakeRun==me)fakeRun=null;}});testLog("TEST hscan play "+path+": "+e);return;}
+            float gap=(from>0&&to>from&&!chunks.isEmpty()?(to-from)/(float)chunks.size():41)/Math.max(.1f,speed);
+            testLog(String.format(java.util.Locale.US,"TEST hscan play: %d chunks, %.0f s",chunks.size(),chunks.size()*gap/1000));
+            com.veloster.dashboard.HscanReplay r=new com.veloster.dashboard.HscanReplay();long t0=SystemClock.elapsedRealtime();int blocks=0,i=0;
+            for(;i<chunks.size()&&fakeRun==this;i++){long due=t0+(long)(i*gap),now=SystemClock.elapsedRealtime();if(due>now)SystemClock.sleep(due-now);
+                now=SystemClock.elapsedRealtime();if(r.chunk(chunks.get(i),now)&&!HSCAN_CUT.on(now)){blocks++;arrive();}}   // not hscanArrived: hscanAt stays the real car's
+            final String done=String.format(java.util.Locale.US,"TEST hscan play done: %d blocks in %.0f s%s",blocks,(SystemClock.elapsedRealtime()-t0)/1000f,i<chunks.size()?" (stopped)":"");
+            final Thread me=this;mainLoop.post(new Runnable(){public void run(){if(fakeRun==me)fakeRun=null;testLog(done);}});}};
+        fakeRun=t;t.start();
+    }
+    /** "play FILE" · "play stop" (시험 시나리오, owner 12-19 T1): the steps (TestShortcut.scenario) at their times on the main
+     *  thread, each as if sent then (refused as it would be); "shot NAME" is a line the PC takes a picture on. */
+    private static int playSeq;
+    private static void play(final android.content.Context c,String[] w){
+        final int seq=++playSeq;
+        if(w.length<2){testLog("TEST play FILE | play stop");return;}
+        if(w[1].equals("stop")){testLog("TEST play stopped");return;}
+        String text;try{text=SettingsBackup.read(new java.io.File(w[1]));}catch(Exception e){testLog("TEST play "+w[1]+": "+e);return;}
+        java.util.ArrayList<String> bad=new java.util.ArrayList<String>();final java.util.List<TestShortcut.Step> steps=TestShortcut.scenario(text,bad);
+        for(String b:bad)testLog("TEST play skips \""+b+"\" (SECONDS COMMAND)");
+        android.os.Handler h=new android.os.Handler(android.os.Looper.getMainLooper());final long t0=SystemClock.uptimeMillis();final int n=steps.size();
+        testLog("TEST play "+n+" steps, "+(n==0?0:steps.get(n-1).ms/1000)+" s");
+        for(int i=0;i<n;i++){final TestShortcut.Step st=steps.get(i);final int k=i+1;
+            h.postAtTime(new Runnable(){public void run(){if(seq!=playSeq)return;
+                testLog("TEST play "+k+"/"+n+" @"+(st.ms/1000f)+" s: "+st.cmd);
+                if(st.cmd.startsWith("shot"))testLog("TEST shot "+(st.cmd.length()>5?st.cmd.substring(5).trim():"step"+k));else test(c,st.cmd,0);}},t0+st.ms);}
+        h.postAtTime(new Runnable(){public void run(){if(seq==playSeq)testLog("TEST play done "+n+" steps");}},t0+(n==0?0:steps.get(n-1).ms)+1000);
+    }
+    /** "audit" (잘림 · 겹침, owner 12-19 T5): one frame drawn again into a canvas that notes every text's ink box and clip
+     *  (still layers off for it, so their texts are drawn too), checked by TestShortcut.audit. Lines AUDIT …, file i30pd_audit.txt. */
+    private void audit(){
+        int W=getWidth(),H=getHeight();if(W<=0||H<=0){testLog("AUDIT not laid out");return;}
+        android.graphics.Bitmap bm=android.graphics.Bitmap.createBitmap(W,H,android.graphics.Bitmap.Config.ARGB_8888);
+        final AuditCanvas a=new AuditCanvas(bm,W/800f,H/480f,null);boolean still=PitRenderer.stillOn;PitRenderer.stillOn=false;
+        PitRenderer.layer=new PitRenderer.Layer(){public Canvas on(android.graphics.Bitmap b){return new AuditCanvas(b,a.sx,a.sy,a.got);}};renderer.forgetHead();   // the header's cached layer too
+        try{fadeOld.draw(a);}finally{PitRenderer.stillOn=still;PitRenderer.layer=null;bm.recycle();}
+        java.util.List<String> ps=TestShortcut.audit(a.got,800,480);
+        StringBuilder s=new StringBuilder("AUDIT ").append(taps(null).head).append(" | view ").append(W).append('x').append(H).append(" | texts ").append(a.got.size()).append(", problems ").append(ps.size());
+        for(String p:ps)s.append("\nAUDIT ").append(p);
+        s.append("\nAUDIT end");for(String line:s.toString().split("\n"))testLog(line);
+        for(TestShortcut.Text t:a.got)s.append("\ntext \"").append(t.s).append("\" ").append(t.box()).append(" clip [").append(Math.round(t.cl)).append(',').append(Math.round(t.ct)).append(' ').append(Math.round(t.cr)).append(',').append(Math.round(t.cb)).append(']');   // the file: every text too
+        uiFile("i30pd_audit.txt","audit.txt",s.toString());
+    }
+    /** A canvas that draws as usual and notes each text (TestShortcut.Text, 800 x 480 units): ink box at its align, clip. */
+    private static final class AuditCanvas extends Canvas{
+        final java.util.ArrayList<TestShortcut.Text> got;final float sx,sy;
+        private final android.graphics.Rect ink=new android.graphics.Rect(),clip=new android.graphics.Rect();private final android.graphics.RectF m=new android.graphics.RectF(),k=new android.graphics.RectF();
+        AuditCanvas(android.graphics.Bitmap b,float sx,float sy,java.util.ArrayList<TestShortcut.Text> into){super(b);this.sx=sx;this.sy=sy;got=into!=null?into:new java.util.ArrayList<TestShortcut.Text>();}
+        @SuppressWarnings("deprecation")
+        private void note(String s,float x,float y,android.graphics.Paint p){
+            if(s.trim().isEmpty())return;p.getTextBounds(s,0,s.length(),ink);float w=p.measureText(s);
+            float ox=p.getTextAlign()==android.graphics.Paint.Align.CENTER?x-w/2:p.getTextAlign()==android.graphics.Paint.Align.RIGHT?x-w:x;
+            m.set(ox+ink.left,y+ink.top,ox+ink.right,y+ink.bottom);android.graphics.Matrix mx=getMatrix();mx.mapRect(m);
+            getClipBounds(clip);k.set(clip);mx.mapRect(k);
+            got.add(new TestShortcut.Text(s,m.left/sx,m.top/sy,m.right/sx,m.bottom/sy,k.left/sx,k.top/sy,k.right/sx,k.bottom/sy));
+        }
+        @Override public void drawText(String s,float x,float y,android.graphics.Paint p){note(s,x,y,p);super.drawText(s,x,y,p);}
+        @Override public void drawText(String s,int a,int b,float x,float y,android.graphics.Paint p){note(s.substring(a,b),x,y,p);super.drawText(s,a,b,x,y,p);}
+        @Override public void drawText(char[] s,int i,int n,float x,float y,android.graphics.Paint p){note(new String(s,i,n),x,y,p);super.drawText(s,i,n,x,y,p);}
+        @Override public void drawText(CharSequence s,int a,int b,float x,float y,android.graphics.Paint p){note(s.subSequence(a,b).toString(),x,y,p);super.drawText(s,a,b,x,y,p);}
     }
     /** The settings pane the rows are in: a sound sheet, a mode screen's list, 진단's 개발자 항목, else the page. */
     private int settingsPane(){return SettingsLayout.spick>=0?SettingsLayout.SPICK:pickSlot>=0?SettingsLayout.PICK:settingsCat==SettingsLayout.DIAG&&renderer.devOpen?SettingsLayout.DEV:settingsCat;}
@@ -2120,9 +2201,10 @@ public final class VehicleDash extends View implements Runnable {
     }
     private Runnable uiWait;
     /** The dump also as a file: adb pull /sdcard/i30pd_ui.txt, or (no storage permission) the app's own external folder. */
-    private void uiFile(String s){
+    private void uiFile(String s){uiFile("i30pd_ui.txt","ui.txt",s);}
+    private void uiFile(String sdName,String ownName,String s){
         java.io.File x=getContext().getExternalFilesDir(null);
-        for(java.io.File f:new java.io.File[]{new java.io.File("/sdcard/i30pd_ui.txt"),x==null?null:new java.io.File(x,"ui.txt")})if(f!=null)
+        for(java.io.File f:new java.io.File[]{new java.io.File("/sdcard/"+sdName),x==null?null:new java.io.File(x,ownName)})if(f!=null)
             try{java.io.FileOutputStream o=new java.io.FileOutputStream(f);try{o.write(s.getBytes("UTF-8"));}finally{o.close();}testLog("UI file "+f);return;}catch(java.io.IOException e){/* the next place */}
         testLog("UI file: no place to write (logcat has it)");
     }

@@ -26,6 +26,11 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `rows` · `rows 1` | 열린 설정 묶음(또는 `rows N` = `settings N` 뒤)의 줄을 그린 그대로 한 줄씩: `TEST row 자리 키 "화면 글자" = 값`. 키는 `SettingsLayout` 상수 이름(`MODE_FX`, `SOUND_ON`, `FX_VOL` …), 없으면 `#자리`. 고르기 줄은 `값 [가|나|다]`, 켬/끔 줄은 `켬`·`끔`, 누르면 다른 화면이 열리는 줄은 `… ›`. `rows`·`tap`을 연달아 보내면 차례로 하나씩(앞 것의 결과 줄이 나온 뒤, 최대 5초) |
 | `tap MODE_FX` · `tap 화면전환효과 끔` · `tap MODE_CLOCK 12시간` · `tap FX_VOL +` · `tap FX_VOL default` · `tap 3` | 줄을 키·화면 글자(띄어쓰기 없이, 한·영)·자리 번호로 찾아 손가락 탭과 같은 경로(`onTouchEvent`)로 누른다: 저장·폰 동기화·다시 그리기가 손으로 누른 것과 같다. 값 없음 = 한 번 탭(켬/끔은 뒤집기, ›는 그 화면 열기). 켬/끔 줄에 `켬`·`끔`(`on`·`off`), 고르기 줄에 칸 이름, − / + 줄에 `-` · `+` · `default`. 이미 그 값이면 안 누름. 화면 밖 줄은 먼저 그 줄로 스크롤. 결과 `TEST tap 키 "이름": 전 -> 후`(다른 화면이 열리면 `opened …`) |
 | `hscan cut [초]` · `hscan back` | hscan 블록을 N초(기본 5, 최대 60) 버린다: 들어온 것처럼 세지 않으니 빠른 값(차속·RPM·기어·페달·G…)이 2.5초 뒤 `—`, 끝나면 다음 블록부터 돌아온다. 요청 주기는 그대로(받은 뒤 버림). `launch` 가짜 값도 같이 버림(K88에서 보기). `TEST hscan cut over` · 실제 hscan이면 `TEST hscan data again N ms after the cut, M ms after the hold` |
+| `hscan play 파일 [배속]` · `hscan stop` | 실차 hscan 기록(hscandump `RAW` 줄, `i30pd_port/logs`)을 실제 디코더(`HscanFrameDecoder`) → 엔진 입구(`hscanPd`)로 기록 간격대로 흘린다(T2). 가짜 출발처럼 화면 전환은 됨, `hscan cut`이 같이 끊음, 실제 hscan이 오면 거절. 끝나면 `TEST hscan play done: N blocks in S s` |
+| `play 파일` · `play stop` | 시험 시나리오(T1): 한 줄에 `초 명령`(위 명령 무엇이든, `# 주석`). `shot 이름` 줄은 `TEST shot 이름`만 찍고 PC가 캡처, `cut hscan 3`은 `hscan cut 3`. 줄마다 `TEST play k/n @초: 명령`, 끝 `TEST play done N steps` |
+| `prefs save [파일]` · `prefs load [파일]` | 앱 설정 파일 전부를 설정 백업 형식(`SettingsBackup`)으로 저장·되돌림(S2). 기본 `/sdcard/Android/data/<앱>/files/prefs.txt`. 되돌린 뒤 `restart`. 폰 앱도 같음 |
+| `lang ko\|en\|auto` | 화면 언어(`ui_language`), `restart` 뒤 보임 |
+| `audit` | 잘림·겹침 검사(T5): 지금 화면을 한 장 다시 그리며 글자마다 실제 잉크 상자·클립을 적고(정적 층·머리줄 층도 그때만 다시 그림) `AUDIT off\|cut\|overlap …` 줄, 끝 `AUDIT end`. 파일 `/sdcard/i30pd_audit.txt`(글자 전부 `text "…" [l,t r,b] clip […]`) |
 | `bt cut [초]` · `bt back` | 폰으로 가는 블루투스(RFCOMM) 연결을 차 쪽에서 닫고 N초(기본 5, 최대 60) 다시 붙지 않는다. 폰에는 실제 끊김과 똑같이 보인다(블루투스 자체·오디오 연결은 그대로). 그 뒤는 평소 재시도(5초부터)대로. 다시 붙으면 `TEST bt back: linked N ms after the cut, M ms after the hold`. `back`은 기다림도 끝냄 |
 
 예: 화면 10개 캡처
@@ -87,6 +92,10 @@ adb shell am broadcast -a com.veloster.dashboard.TEST --es c "'press body left'"
 - 주행 중(차속 > 0) `press`·`touch`는 거절, `ui`는 읽기만이라 됨. 설정 줄 값만 바꿀 땐 `tap 키 값`(위)이 더 짧다.
 - 표준 접근성 클릭 확인(K88, 12-19): UiAutomation으로 노드를 찾아 `ACTION_CLICK`(작은 dex를 `/data/local/tmp`에 올려 `app_process`로 실행) `apex.tab.2` → `performAction ACTION_CLICK -> true`, 앱 기록 `A11Y press apex.tab.2 tap: now … look 2`. 창(`dlg.<i>`)·시트도 같은 노드 목록.
 - 시간 비교 (K88, Android 8.1, 12-19, 같은 순서: 목록 → 클래식 → 넘기기 → 설정 → 화면 옵션 → 화면 전환 효과 → 완료): 캡처+좌표 탭 29.9초(호출 6번, 1280×800 캡처 5장), `ui`/`press` 처음 33.5초(호출 4번, 글만, 가려진 줄도 `press`가 내려 줌), id를 알면 한 호출에 7개 15.3초. 매번 `: now …` 줄로 결과가 와서 확인용 캡처가 필요 없다. 표준 접근성 `uiautomator dump` 1.9초(K88) · 2.4초(4.2 에뮬) · 9초(7.0 ARM 에뮬).
+
+## PC 도구 (`scripts/i30t.py` · `scripts/i30mcp.py`)
+
+위 명령을 PC에서 묶어 쓴다: 기기 상태 스냅샷·되돌리기(S2), 시나리오 재생과 캡처(T1·T2), 설정 줄 순회(T3), 잘림·겹침 검사(T5), 그리기 비용 표(E3), 밤샘 한 명령(S1), 에이전트용 MCP 도구(T4). 사용법·결과 예는 [TEST_TOOLS.md](TEST_TOOLS.md).
 
 ## 못 하는 것
 
