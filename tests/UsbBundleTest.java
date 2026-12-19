@@ -33,6 +33,12 @@ public class UsbBundleTest {
         b.checkDevice("pd_kr", 17);
         try { b.checkDevice("jsn_kr", 17); check(false, "another head unit (the Veloster N) refused"); } catch (java.io.IOException expected) { }
         try { b.checkDevice("pd_kr", 19); check(false, "another API refused"); } catch (java.io.IOException expected) { }
+        // 시험 창구 (btup bench): test builds on a bench unit only
+        check(UsbBundle.benchRefuse("test-1219-52cf0279", "trek2") == null, "bench: a test build on a bench unit");
+        check(UsbBundle.benchRefuse("1.5-i18n", "sdk_phone") == null, "bench: a local build");
+        check(UsbBundle.benchRefuse("v1.34.5", "trek2") != null && UsbBundle.benchRefuse("1.34.5", "trek2") != null, "bench: never a release");
+        check(UsbBundle.benchRefuse("test-1219-52cf0279", "pd_kr") != null, "bench: never the head unit");
+        check(UsbBundle.benchRefuse(null, "trek2") != null, "bench: unknown name refused");
         // the i30 PD build keeps versionCode between releases: the build name decides
         UsbBundle.App d = b.apps.get(0), h = b.apps.get(1);
         check(UsbBundle.newer(d, 6, "v1.20.2") && UsbBundle.newer(d, 6, "v1.9.9") && !UsbBundle.newer(d, 6, "v1.20.3") && !UsbBundle.newer(d, 6, "v1.20.4") && !UsbBundle.newer(d, 6, "v1.21.0"), "the same versionCode: only a later release");

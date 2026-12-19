@@ -17,6 +17,22 @@ public final class BtInstall {
     private static Context app;private static android.app.AlertDialog asking;private static boolean asked;
     static final String PREFS="bt_update";
 
+    /** 시험 창구 (owner 12-19 item 363, docs/TEST_SHORTCUTS.md `btup bench`): a bench unit (K88: not pd_kr / API 17) takes the
+     *  phone's bundle, so 미리 받기 and resuming are seen at home. Skips only the head unit check (and, the installed app signed
+     *  otherwise, the install: checked, sent, resumed, then "설치 건너뜀"); the manifest's signature and every APK check stay.
+     *  Test builds only (a release's name, vX.Y.Z, refuses), never on pd_kr, in memory (a restart ends it), BENCH_MAX_MIN at most. */
+    static volatile long benchUntil;static final int BENCH_MIN=30,BENCH_MAX_MIN=120;
+    static boolean bench(){return benchUntil!=0&&android.os.SystemClock.elapsedRealtime()<benchUntil;}
+    /** "btup bench [MIN]" · "btup off" · "btup": the TEST line. */
+    public static String test(String[] w){
+        String how=w.length>1?w[1]:"",me=myName();long now=android.os.SystemClock.elapsedRealtime();
+        if(how.equals("off")){benchUntil=0;return "TEST btup bench off";}
+        if(!how.equals("bench"))return "TEST btup bench [MINUTES] | btup off: "+(bench()?"bench on, "+(benchUntil-now)/60000+" min left":"bench off")+", state "+BtUpdate.state();
+        String no=UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null)return "TEST refused btup bench: "+no;
+        int m=Math.max(1,Math.min(BENCH_MAX_MIN,w.length>2?Integer.parseInt(w[2]):BENCH_MIN));
+        benchUntil=now+m*60000L;return "TEST btup bench on "+m+" min ("+android.os.Build.PRODUCT+" / API "+android.os.Build.VERSION.SDK_INT+", app "+me+")";
+    }
+
     /** Once a process, at the engine's first start (VehicleDash.engine). */
     public static synchronized void start(Context c){
         if(app!=null)return;app=c.getApplicationContext();
@@ -51,7 +67,7 @@ public final class BtInstall {
      *  installed and not an older one (BuildOrder, the phone's rule too): by the names before the parts come (received: false),
      *  then by the received APK's commit time as well. */
     static UsbBundle.App offer(File dir,UsbInstaller.Offer[] out,boolean received)throws Exception{
-        UsbInstaller.Offer o=new UsbInstaller(app).check(dir);
+        UsbInstaller u=new UsbInstaller(app);u.bench=bench();UsbInstaller.Offer o=u.check(dir);
         UsbBundle.App d=null;for(UsbBundle.App a:o.bundle.apps)if(a.packageName.equals(UsbBundle.DASHBOARD))d=a;
         if(d==null)throw new IOException("계기판 없음");
         android.content.pm.PackageInfo have=app.getPackageManager().getPackageInfo(UsbBundle.DASHBOARD,0);
@@ -102,6 +118,7 @@ public final class BtInstall {
     public static void tick(float kmh){
         if(app==null)return;
         String st=BtUpdate.state();boolean parked=!Float.isNaN(kmh)&&kmh<1;   // a stop the speed signal shows now: no speed (hscan stale, ACC) is not one
+        if(Float.isNaN(kmh)&&bench())parked=true;   // 시험 창구: a bench unit never has a speed
         if(!parked){asked=false;if(st.equals("ask")){BtUpdate.to("park");dismiss();}return;}
         if(st.equals("park")&&!asked){asked=true;BtUpdate.to("ask");ask();}
     }
@@ -126,6 +143,7 @@ public final class BtInstall {
         new Thread("bt-update-install"){public void run(){
             UsbInstaller inst=new UsbInstaller(app);UsbInstaller.Offer[] o=new UsbInstaller.Offer[1];
             try{UsbBundle.App d=offer(BtUpdate.dir,o,true);
+                if(o[0].otherSigner){told(false,"시험 창구 · 설치 건너뜀 (서명 다름)");return;}   // bench only: checked and sent, not installed
                 app.getSharedPreferences(PREFS,0).edit().putString("pending",d.name+"\n"+d.sha256).commit();
                 android.util.Log.i("VehicleDash","BTUP install "+d.name);
                 keepPrev();

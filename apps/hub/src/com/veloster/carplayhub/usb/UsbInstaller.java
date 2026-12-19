@@ -73,6 +73,10 @@ public final class UsbInstaller {
     /** The release of a valid bundle that holds nothing newer than what is installed (null when none was seen). */
     public String current;
 
+    /** 시험 창구 (BtInstall.bench, owner 12-19 item 363): a bench unit (K88) takes a pd_kr / API 17 bundle and an installed
+     *  app signed otherwise (Offer.otherSigner). The manifest's signature and every APK check stay. Never set on the car. */
+    public boolean bench;
+
     public Offer check(File folder) throws Exception {
         UsbBundle b = UsbBundle.verify(UsbBundle.read(new File(folder, UsbBundle.MANIFEST), UsbBundle.MAX_MANIFEST),
             UsbBundle.read(new File(folder, UsbBundle.SIGNATURE), 256), UsbBundle.key(UsbUpdateKey.DER));
@@ -82,7 +86,7 @@ public final class UsbInstaller {
             PackageInfo p = installedInfo(a.packageName);
             int have = p == null ? 0 : p.versionCode;
             if (!UsbBundle.newer(a, have, p == null ? null : p.versionName)) continue;
-            UsbBundle.require(b.signer.equals(signer(p)), "the installed " + a.packageName + " is signed differently");
+            if (!b.signer.equals(signer(p))) { UsbBundle.require(bench, "the installed " + a.packageName + " is signed differently"); o.otherSigner = true; }
             o.apps.add(a); o.installed.add(have);
         }
         return o;

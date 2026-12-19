@@ -117,6 +117,14 @@ public final class UsbBundle {
         require(product.equals(liveProduct) && sdk == liveSdk, "made for " + product + " / API " + sdk);
     }
 
+    /** Why the 시험 창구 (BtInstall.bench: skip checkDevice on a bench unit) may not go on, or null: a release build (vX.Y.Z)
+     *  or the head unit itself never. */
+    public static String benchRefuse(String appName, String product) {
+        if (appName == null || release(appName) >= 0) return "release build " + appName;
+        if ("pd_kr".equals(product)) return "the head unit itself (pd_kr)";
+        return null;
+    }
+
     /** An app worth installing over the one installed (versionCode and versionName; 0 = not installed is refused): a higher
      *  versionCode, or the same versionCode under another name. When both names are releases (v1.20.3) only a later one;
      *  a test build on either side is offered either way, the screen shows both names. A lower versionCode never: the

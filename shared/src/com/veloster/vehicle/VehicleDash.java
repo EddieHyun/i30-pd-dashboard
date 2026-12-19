@@ -1831,7 +1831,7 @@ public final class VehicleDash extends View implements Runnable {
     /** A command; the screen ones (screen, settings) first bring the dashboard up and run again once it is (up to 4 s). */
     public static void test(final android.content.Context c,final String cmd){test(c,cmd,0);}
     private static void test(final android.content.Context c,final String cmd,final int tries){
-        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | hscan play FILE | bt cut 10 | dump | restart | prefs save | prefs load | lang ko | play FILE | audit\")");return;}
+        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | hscan play FILE | bt cut 10 | btup bench 30 | dump | restart | prefs save | prefs load | lang ko | play FILE | audit\")");return;}
         final String[] w=cmd.trim().split("\\s+");final String verb=w[0];long now=SystemClock.elapsedRealtime();
         Telemetry.Sample sp=DATA.sample(7,now);boolean live=now-hscanAt<Telemetry.FAST_STALE_MS,moving=sp.valid&&sp.value>0&&fakeRun==null||live&&HSCAN_CUT.on(now);   // a real car under "hscan cut": its speed unknown, taken as moving
         final VehicleDash d=current.get();
@@ -1872,6 +1872,7 @@ public final class VehicleDash extends View implements Runnable {
                 if(verb.equals("prefs")){testLog(PrefsSnap.test(c,"load",w.length>2?w[2]:null));return;}
                 String l=w.length>1?w[1]:"";if(!l.equals("ko")&&!l.equals("en")&&!l.equals("auto")){testLog("TEST lang ko | en | auto");return;}
                 String was=LanguageSettings.selection(c);LanguageSettings.save(c,l);testLog("TEST lang "+was+" -> "+l+" (restart to show)");return;}
+            if(verb.equals("btup")){testLog(BtInstall.test(w));return;}   // 시험 창구 (item 363): a bench unit takes the phone's update, any speed (nothing to the screen until a stop)
             if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}
             if(verb.equals("daynight")){String m=w.length>1?w[1]:"";int v=m.equals("night")?2:m.equals("day")?1:m.equals("auto")?DayNight.UNKNOWN:-9;   // the stock screen mode (DayNight.oemDim) as the car would send it: B 밤 · the floating window's day / night on a bench unit
                 if(v==-9){testLog("TEST daynight day | night | auto");return;}DayNight.oemDim=v;FloatPanel.dayNightReset();if(d!=null)d.postInvalidate();testLog("TEST daynight "+m);return;}

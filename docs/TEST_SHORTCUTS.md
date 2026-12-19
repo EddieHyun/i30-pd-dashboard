@@ -33,6 +33,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `lang ko\|en\|auto` | 화면 언어(`ui_language`), `restart` 뒤 보임 |
 | `audit` | 잘림·겹침 검사(T5): 지금 화면을 한 장 다시 그리며 글자마다 실제 잉크 상자·클립을 적고(정적 층·머리줄 층도 그때만 다시 그림) `AUDIT off\|cut\|overlap …` 줄, 끝 `AUDIT end`. 파일 `/sdcard/i30pd_audit.txt`(글자 전부 `text "…" [l,t r,b] clip […]`) |
 | `bt cut [초]` · `bt back` | 폰으로 가는 블루투스(RFCOMM) 연결을 차 쪽에서 닫고 N초(기본 5, 최대 60) 다시 붙지 않는다. 폰에는 실제 끊김과 똑같이 보인다(블루투스 자체·오디오 연결은 그대로). 그 뒤는 평소 재시도(5초부터)대로. 다시 붙으면 `TEST bt back: linked N ms after the cut, M ms after the hold`. `back`은 기다림도 끝냄 |
+| `btup bench [분]` · `btup off` · `btup` | 시험 창구(item 363): K88처럼 PD가 아닌 시험 기기가 폰→차 업데이트 묶음을 받게 한다. 건너뛰는 것은 기기·API 검사(`made for pd_kr / API 17`)뿐, 묶음 서명·APK 크기·sha256·서명자·패키지·버전·빌드 순서 검사는 그대로. 설치: 깔린 차 앱과 서명이 같으면 정차 질문(시험 기기는 차속이 없어 바로)→설치, 다르면 검사·전송·이어받기까지 하고 `시험 창구 · 설치 건너뜀 (서명 다름)`. 기본 30분, 최대 120분, 메모리에만 있어 앱 재시작·시간 끝에 꺼짐. 정식 이름(vX.Y.Z) 빌드와 헤드유닛(pd_kr)은 `TEST refused btup bench: …`. `btup` = 켜짐·남은 분·업데이트 상태 |
 
 예: 화면 10개 캡처
 
@@ -40,7 +41,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 for s in 0 1 2 3 8 11 18 25 32 34; do adb shell am broadcast -a com.veloster.dashboard.TEST --es c "'screen $s'" >/dev/null; sleep 1.5; adb exec-out screencap -p > s$s.png; done
 ```
 
-**안전**: 실제 차속이 0보다 크면 `screen`·`settings`·`rows`·`tap`(주행 중 화면 전환 금지, ENGINE_UI_RULES 4-2)·`hscan cut`·`bt cut`과 가짜 값(`launch`·`music`·`nav`)을 거절하고 `TEST refused …` 줄만 남긴다. 실제 hscan이 들어오는 중(정차 포함)에도 가짜 값은 거절(실제 값과 섞이지 않게). 가짜 출발은 기록실에 실제 기록처럼 남으니 차에서는 쓰지 않는다. `hscan cut` 중에는 실제 차속을 모르니(값을 버림) 실제 hscan이 들어오는 동안 다른 화면·가짜 명령도 거절한다. 끊김 흉내는 정한 시간이 지나면 저절로 풀린다. 데이터 요청 주기는 바꾸지 않는다(가짜 값은 Telemetry에 직접 넣고 틱만 부름).
+**안전**: `btup bench`는 헤드유닛(pd_kr)·정식 빌드에서 안 켜진다. 실제 차속이 0보다 크면 `screen`·`settings`·`rows`·`tap`(주행 중 화면 전환 금지, ENGINE_UI_RULES 4-2)·`hscan cut`·`bt cut`과 가짜 값(`launch`·`music`·`nav`)을 거절하고 `TEST refused …` 줄만 남긴다. 실제 hscan이 들어오는 중(정차 포함)에도 가짜 값은 거절(실제 값과 섞이지 않게). 가짜 출발은 기록실에 실제 기록처럼 남으니 차에서는 쓰지 않는다. `hscan cut` 중에는 실제 차속을 모르니(값을 버림) 실제 hscan이 들어오는 동안 다른 화면·가짜 명령도 거절한다. 끊김 흉내는 정한 시간이 지나면 저절로 풀린다. 데이터 요청 주기는 바꾸지 않는다(가짜 값은 Telemetry에 직접 넣고 틱만 부름).
 
 ## 폰 앱 (i30 보조화면)
 
