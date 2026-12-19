@@ -350,7 +350,7 @@ def sweep(d, out, tag, pages=SWEEP_PAGES):
             if LOUD.search(key) or LOUD.search(name) or "(grey)" in val:
                 continue
             seg = re.match(r"(.*?) \[(.*)\]", val)
-            if val.startswith(("켬", "끔")):
+            if val.startswith(("켬", "끔")) and not seg:
                 to, back = ("끔", "켬") if val.startswith("켬") else ("켬", "끔")
             elif seg:
                 ch = seg.group(2).split("|")
