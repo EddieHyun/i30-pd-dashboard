@@ -74,8 +74,9 @@ public final class OsdSkin {
                 return new OsdSkin(kind, r[0], r[1], r[2], 0xffff3d2e, 0xf0040504, r[1]);
             }
             default:
-                return new OsdSkin(PLAIN, 0xffffffff, 0xff91a5ae, 0xffffc21a, 0xffb3202e, 0xf0121619,
-                        (t.accent & 0x00ffffff) | 0x99000000);
+                // B (Look, owner 12-19 item 364): one step lighter face than the page's cells (S3), Look's text, the theme's accent
+                return new OsdSkin(PLAIN, Look.TEXT, Look.TEXT2, 0xffffc21a, 0xffb3202e, (Look.S3 & 0x00ffffff) | 0xf2000000,
+                        Look.night ? Look.mix(t.map(0xffa4d9ef), Look.BG, .25f) : t.map(0xffa4d9ef));   // Look.accent() of the theme given
         }
     }
 

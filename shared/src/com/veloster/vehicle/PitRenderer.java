@@ -1566,10 +1566,11 @@ public final class PitRenderer {
     }
     /** 결빙 띠 (Wx): under the header like the turn band, for Wx.BAND_MS after a new 노면 결빙 위험 or a tap on the weather chip.
      *  The two lines are Wx's (built on its tick, not here). Not over the turn band. */
-    private void drawWxBand(Canvas c){
+    private void drawWxBand(Canvas c){boolean was=b(true),wi=info;info=true;try{drawWxBand0(c);}finally{bBack(was);info=wi;}}
+    private void drawWxBand0(Canvas c){
         if(tbtShown||!Wx.band(frameTime))return;
         int lv=Wx.level;boolean risk=Wx.iceOn&&lv==Wx.RISK,warn=Wx.iceOn&&lv>=Wx.FROST;int edge=risk?RED:warn?AMBER:BLUE;
-        panel(c,18,TBT_T,764,TBT_B-TBT_T,risk?0xf03a0c14:warn?0xf03a2608:0xf0101a20,edge);
+        panel(c,18,TBT_T,764,TBT_B-TBT_T,risk?0xf03a0c14:warn?0xf03a2608:0xf0101a20,LINE);   // B: the tint says it, no frame
         if(warn||lv==Wx.COLD)flake(c,50,82,13,edge);else wxIcon(c,50,82,Wx.kind,Wx.night,T(0xff0d2a38));
         String tl=UiText.t(Wx.title);text(c,tl,78,91,24,WHITE,true);
         float x=78+textWidth(tl,24,true)+16;ellipsis(c,Wx.detail,x,89,15,770-x,risk?0xffffb3ba:warn?0xffffd9a0:MUTED);
@@ -1597,7 +1598,9 @@ public final class PitRenderer {
     public static volatile boolean tbtBand=true;
     /** NaviHud's 안내 카드 is on screen (설정 → 내비 → 안내 카드, bottom right on every page since 12-11). */
     public static volatile boolean hudShowing;
-    private void drawTbt(Canvas c,Tbt.State s){
+    /** 길안내 띠 · 큰 안내 · 날씨 띠: B's shapes, the colours as before B (info, owner 12-19 item 364). */
+    private void drawTbt(Canvas c,Tbt.State s){boolean was=b(true),wi=info;info=true;try{drawTbt0(c,s);}finally{bBack(was);info=wi;}}
+    private void drawTbt0(Canvas c,Tbt.State s){
         if(!tbtBand||hudShowing&&!tbtBig){tbtShown=false;tbtBig=false;return;}   // 설정 → 내비 → 안내 카드 on screen: the card stands in for the band
         if(!s.active)tbtBig=false;
         tbtShown=s.maneuver&&s.metres>=0&&s.metres<=NEAR_M||tbtBig&&s.active;if(!tbtShown)return;   // further off: the header chip only; 0 m too (owner 12-18)
@@ -1605,7 +1608,7 @@ public final class PitRenderer {
         String dist=dest?Tbt.distance(s.destKm*1000):Tbt.distance(s.metres),left=(Float.isNaN(s.destKm)?"":Fmt.f("%.1f km",s.destKm))+(s.etaMin>=0?(Float.isNaN(s.destKm)?"":" · ")+Tbt.etaText(s,System.currentTimeMillis()):"");
         float deg=dest?0:Tbt.arrow(s);int mk=dest?Tbt.DEST_MARK:s.mark;
         if(!tbtBig){
-            panel(c,18,TBT_T,764,TBT_B-TBT_T,0xff101a20,BLUE);   // opaque: the cells' titles showed through (12-17 emulator)
+            panel(c,18,TBT_T,764,TBT_B-TBT_T,0xff101a20,LINE);   // B face, no frame (item 364); opaque: the cells' titles showed through (12-17 emulator)
             mark(c,50,82,17,mk,deg,WHITE);
             text(c,dist,82,92,26,WHITE,true);
             String lb=UiText.t(s.label),to=Tbt.towardText(s);float lx=82+textWidth(dist,26,true)+14,lr=770-(left.length()>0?textWidth(left,14,false)+16:0);
@@ -1614,7 +1617,7 @@ public final class PitRenderer {
             if(left.length()>0)text(c,left,770-textWidth(left,14,false),88,14,MUTED,false);
             return;
         }
-        panel(c,18,60,764,410,0xff0b1216,BLUE);
+        panel(c,18,60,764,410,0xff0b1216,LINE);
         mark(c,220,250,110,mk,deg,WHITE);
         text(c,dist.length()>0?dist:"—",380,230,72,WHITE,true);
         text(c,UiText.t(dest?Tbt.TO_DEST:s.label),384,292,34,BLUE,true);

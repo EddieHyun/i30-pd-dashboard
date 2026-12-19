@@ -26,7 +26,7 @@ public class OsdSkinTest {
   check(OsdSkin.of(ClusterPicker.OVERVIEW,0,n).kind==OsdSkin.PLAIN&&OsdSkin.of(-1,0,n).kind==OsdSkin.PLAIN,"other pages and no page: plain");
   Theme.select("red");
   OsdSkin red=OsdSkin.of(ClusterPicker.OVERVIEW,0,Theme.current());
-  check((red.edge&0xffffff)==(Theme.current().accent&0xffffff),"the plain edge follows the theme accent");
+  check((red.edge&0xffffff)==(Theme.current().map(0xffa4d9ef)&0xffffff),"the plain edge follows the theme accent (Look.accent, item 364)");
   check(red.key()!=OsdSkin.of(ClusterPicker.OVERVIEW,0,n).key(),"a theme change redraws the banner");
   check(OsdSkin.of(ClusterPicker.RETRO8,1,n).key()!=OsdSkin.of(ClusterPicker.RETRO8,2,n).key(),"a 레트로 style change redraws it");
   Theme.select("n");

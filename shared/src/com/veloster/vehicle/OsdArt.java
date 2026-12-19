@@ -32,6 +32,10 @@ public final class OsdArt {
 
     private OsdArt() {}
 
+    /** B (Look, owner 12-19 item 364): the plain, panel and night boxes one round face with no frame, the distances thin. */
+    private static boolean bShape(OsdSkin s) { return s.kind == OsdSkin.PLAIN || s.kind == OsdSkin.PANEL || s.kind == OsdSkin.NIGHT; }
+    private static Typeface num(OsdSkin s) { return bShape(s) ? TachoCluster.light() : Typeface.DEFAULT_BOLD; }
+
     /** Keeps the assets for the pixel font; without the font the block looks fall back to the system font. */
     public static void init(Context c) { if (assets == null) assets = c.getApplicationContext().getAssets(); }
 
@@ -155,6 +159,11 @@ public final class OsdArt {
     private static void panel(Canvas c, Paint p, OsdSkin s, int w, int h, int style) {
         RectF box = new RectF(0.75f, 0.75f, w - 0.75f, h - 0.75f);
         p.setStyle(Paint.Style.FILL);
+        if (bShape(s)) {   // B: one round face, no frame (an SOS box in its red)
+            p.setColor(style == OsdSkin.STYLE_SOS ? 0xf0000000 | (s.sos & 0xffffff) : s.fill);
+            c.drawRoundRect(new RectF(0, 0, w, h), Look.R_CARD, Look.R_CARD, p);
+            return;
+        }
         switch (s.kind) {
             case OsdSkin.HUD: {   // no box: a faint shade and corner brackets
                 p.setColor(s.fill);
@@ -473,7 +482,7 @@ public final class OsdArt {
         float[] sizes = {28, 16}, ys = label.length() == 0 ? new float[] {h / 2f + 10} : new float[] {h / 2f + 1, h / 2f + 24};
         int[] inks = {distInk, nameInk};
         for (int i = 0; i < texts.length; i++) {
-            p.setTextSize(sizes[i]);
+            p.setTextSize(sizes[i]); p.setTypeface(i == 0 ? num(s) : Typeface.DEFAULT_BOLD);
             String line = fit(p, texts[i], room);
             if (glows) {
                 p.setColor(inks[i] & 0x99ffffff);
@@ -614,7 +623,7 @@ public final class OsdArt {
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         p.setStyle(Paint.Style.FILL);
-        if (s.kind != OsdSkin.HUD) { p.setColor(0x99000000); c.drawRoundRect(new RectF(1, 1, w - 1, h - 1), 10, 10, p); }   // keep the page behind from showing through
+        if (s.kind != OsdSkin.HUD && !bShape(s)) { p.setColor(0x99000000); c.drawRoundRect(new RectF(1, 1, w - 1, h - 1), 10, 10, p); }   // keep the page behind from showing through
         panel(c, p, s, w, h, safety != null && safety.cameraAhead() && !hasTurn ? OsdSkin.STYLE_WARNING : OsdSkin.STYLE_PLAIN);
         int x = G;
         if (hasRoad) {   // the road ahead, full height of the card's inside
@@ -634,9 +643,9 @@ public final class OsdArt {
         if (hasTurn) {
             float iconTop = blockTop + (Math.min(textH, DIST_LINE + TEXT_LINE) - ICON) / 2f;   // centred on the distance + name lines
             turnIcon(c, p, turn, x, Math.max(G, iconTop), ICON, lit, true);
-            p.setStyle(Paint.Style.FILL); p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setStyle(Paint.Style.FILL); p.setTypeface(num(s));
             p.setTextSize(28); p.setColor(s.ink); c.drawText(fit(p, dist, right - tx), tx, distBase, p);
-            p.setTextSize(15);
+            p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize(15);
             if (label.length() > 0) { p.setColor(nameInk); c.drawText(fit(p, label, right - tx), tx, nameBase, p); }
         }
         if (warning != null) {
@@ -709,10 +718,8 @@ public final class OsdArt {
         w = out.getWidth();
         Canvas c = new Canvas(out);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0xe6141414);
-        c.drawRoundRect(new RectF(1, 1, w - 1, H - 1), 12, 12, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(0xffff5a3c);
-        c.drawRoundRect(new RectF(2, 2, w - 2, H - 2), 11, 11, p);
+        p.setColor((Look.S3 & 0x00ffffff) | 0xf2000000);   // B: one round face, no frame
+        c.drawRoundRect(new RectF(0, 0, w, H), Look.R_CARD, Look.R_CARD, p);
         // the camera: a body, a lens and a mount, in the warning orange
         float ix = G, iy = (H - 40) / 2f;
         p.setStyle(Paint.Style.FILL); p.setColor(0xffff5a3c);
@@ -725,9 +732,9 @@ public final class OsdArt {
         p.setColor(0xff141414); c.drawCircle(ix + 22, iy + 18, 7, p);
         p.setColor(0xffff5a3c); c.drawCircle(ix + 22, iy + 18, 4, p);
         float tx = G + ICON_W + G;
-        p.setColor(0xffffffff); p.setTextSize(24);
+        p.setColor(Look.TEXT); p.setTextSize(24);
         c.drawText(kind, tx, dist.length() > 0 ? 36 : 52, p);
-        if (dist.length() > 0) { p.setColor(0xffffc83c); p.setTextSize(30); c.drawText(dist, tx, 70, p); }
+        if (dist.length() > 0) { p.setColor(0xffffc83c); p.setTextSize(30); p.setTypeface(TachoCluster.light()); c.drawText(dist, tx, 70, p); p.setTypeface(Typeface.DEFAULT_BOLD); }
         if (limit > 0) {
             float r = SIGN / 2f, sx = w - G - r, sy = H / 2f;
             p.setStyle(Paint.Style.FILL); p.setColor(0xffffffff); c.drawCircle(sx, sy, r, p);
