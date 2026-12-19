@@ -36,6 +36,10 @@ public class Paint {
     /** Test hook: measureText calls so far (FloatCostTest: text measured per frame). */
     public static long measures;
     public float measureText(String s){measures++;return Canvas.measure(this,s);}
+    /** Android's: how many of s's first characters fit in max (forwards only here); one measure for the cost count. */
+    public int breakText(String s,boolean forwards,float max,float[] measured){measures++;
+        int lo=0,hi=s.length();while(lo<hi){int m=(lo+hi+1)/2;if(Canvas.measure(this,s.substring(0,m))<=max)lo=m;else hi=m-1;}
+        if(measured!=null)measured[0]=Canvas.measure(this,s.substring(0,lo));return lo;}
     Font font(){return shaped(mono?new Font(Font.MONOSPACED,bold?Font.BOLD:Font.PLAIN,1).deriveFont(size):BASE.deriveFont(bold?Font.BOLD:Font.PLAIN,size));}
     /** Android's textScaleX / textSkewX as a glyph transform (negative skew leans right, as on Android). */
     private Font shaped(Font f){return scaleX==1&&skewX==0?f:f.deriveFont(new java.awt.geom.AffineTransform(scaleX,0,skewX,1,0,0));}

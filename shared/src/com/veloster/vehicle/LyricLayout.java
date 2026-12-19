@@ -75,15 +75,16 @@ final class LyricLayout {
     /** s whole, w wide: in up to two rows at size, else at a smaller size (by STEP of it) down to floor, at the floor in as many
      *  rows as it takes; the size used goes to used[0]. */
     static String[] fit(String s,float size,float floor,Typeface face,float w,Paint p,float[] used){
-        for(float z=size;;z=Math.max(floor,z-size*STEP)){String[] r=rows(s,z,face,w,p);
+        for(float z=size;;z=Math.max(floor,z-size*STEP)){String[] r=rows(s,z,face,w,p,z<=floor?Integer.MAX_VALUE:3);   // above the floor: a third row is enough to know
             if(r.length<=2||z<=floor){used[0]=z;return r;}}
     }
     /** s in rows w wide at size in face, each broken at the last space that fits (else between characters), nothing cut. */
-    static String[] rows(String s,float size,Typeface face,float w,Paint p){
+    static String[] rows(String s,float size,Typeface face,float w,Paint p){return rows(s,size,face,w,p,Integer.MAX_VALUE);}
+    /** rows, stopping after max of them (the rest not broken). */
+    static String[] rows(String s,float size,Typeface face,float w,Paint p,int max){
         p.setTypeface(face);p.setTextSize(size);java.util.List<String> out=new java.util.ArrayList<String>();String rest=s.trim();
-        while(!rest.isEmpty()){
-            if(NumText.width(rest,p)<=w){out.add(rest);break;}
-            int lo=1,hi=rest.length();while(lo<hi){int m=(lo+hi+1)/2;if(NumText.width(rest.substring(0,m),p)<=w)lo=m;else hi=m-1;}
+        while(!rest.isEmpty()&&out.size()<max){
+            int lo=fits(rest,w,p);if(lo>=rest.length()){out.add(rest);break;}
             int cut=rest.lastIndexOf(' ',lo);if(cut<lo/2)cut=lo;
             out.add(rest.substring(0,cut).trim());rest=rest.substring(cut).trim();}
         return out.toArray(new String[0]);
@@ -93,8 +94,7 @@ final class LyricLayout {
      *  characters), the second line ended in … when it is still too long. */
     static String[] wrap(String s,float size,Typeface face,float w,Paint p){
         p.setTypeface(face);p.setTextSize(size);
-        if(NumText.width(s,p)<=w)return new String[]{s};
-        int lo=1,hi=s.length();while(lo<hi){int m=(lo+hi+1)/2;if(NumText.width(s.substring(0,m),p)<=w)lo=m;else hi=m-1;}
+        int lo=fits(s,w,p);if(lo>=s.length())return new String[]{s};
         int cut=s.lastIndexOf(' ',lo);if(cut<lo/2)cut=lo;
         String a=s.substring(0,cut).trim(),b=s.substring(cut).trim();
         return b.isEmpty()?new String[]{a}:new String[]{a,cut(b,w,p)};
@@ -102,7 +102,16 @@ final class LyricLayout {
     /** s, or as much of it as fits in w followed by …, at p's size and face. */
     static String cut(String s,float w,Paint p){
         if(NumText.width(s,p)<=w)return s;
-        int lo=0,hi=s.length();while(lo<hi){int m=(lo+hi+1)/2;if(NumText.width(s.substring(0,m)+"…",p)<=w)lo=m;else hi=m-1;}
+        float room=w-p.measureText("…");int lo=room>0?p.breakText(s,true,room,null):0;
+        while(lo>0&&NumText.width(s.substring(0,lo)+"…",p)>w)lo--;
         return lo==0?"…":s.substring(0,lo).trim()+"…";
+    }
+    /** How many of s's first characters fit in w at p (at least 1): one Paint.breakText (native, one pass), then a step back
+     *  while NumText's digit cells make the start wider. 12-19 car: a 7 s stall measuring lyrics in a frame; the binary search
+     *  over substrings this replaces measured a 1,600-character line 2,863 times (≈ 1.2 M characters). */
+    static int fits(String s,float w,Paint p){
+        int n=Math.max(1,p.breakText(s,true,w,null));
+        if(NumText.run(s)>0)while(n>1&&NumText.width(s.substring(0,n),p)>w)n--;   // no number at the start: breakText's count is NumText's
+        return n;
     }
 }

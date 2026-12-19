@@ -1369,6 +1369,7 @@ public final class PitRenderer {
             // the left, so the sign (the road's limit, or the camera's with its distance) is its left end: it comes and goes
             // there, and the turn and the lanes on the right stay put (owner: "과속 표지가 왼쪽에 나오면").
             if(chipTurn!=null||chipCam>0||chipLanes!=null){
+                if(whyNow>0)chipWhy=UiText.t(CarEngine.WHY[whyNow]);   // '—' 이유 during guidance (12-19 car: the guidance hid it): its own part at the left end, dropped after the lanes
                 float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);
                 // short of room: the lanes' distance smaller, narrower lanes, no distance, no lanes, then no plain limit sign
                 chipLaneW=LANE_W;chipLaneDs=LANE_D;if(chipNeed()>room)chipTow=null;   // 방면 goes first
@@ -1377,9 +1378,10 @@ public final class PitRenderer {
                 if(chipNeed()>room)chipLaneD=null;
                 if(chipNeed()>room){chipLanes=null;chipLaneD=null;}
                 if(chipNeed()>room)chipLimit=0;
+                if(chipNeed()>room)chipWhy=null;   // the reason after them, a camera kept
                 chipW=Math.min(room,chipNeed());
-                return (chipTurn==null?"-":chipTurn)+"|"+(chipCamT==null?"":chipCamT)+"|"+chipLimit+"|"+(chipLanes==null?0:System.identityHashCode(chipLanes))+"|"+(chipLaneD==null?"":chipLaneD+chipLaneDs)+"|"+(chipTow==null?"":chipTow);}}
-        // '—' 이유 (owner 12-19 C1): why the values read '—', one word in the chip's place; guidance and the tunnel keep theirs
+                return (chipTurn==null?"-":chipTurn)+"|"+(chipCamT==null?"":chipCamT)+"|"+chipLimit+"|"+(chipLanes==null?0:System.identityHashCode(chipLanes))+"|"+(chipLaneD==null?"":chipLaneD+chipLaneDs)+"|"+(chipTow==null?"":chipTow)+"|"+(chipWhy==null?"":chipWhy);}}
+        // '—' 이유 (owner 12-19 C1): why the values read '—', one word in the chip's place (with guidance: a part of its chip, above); the tunnel keeps its own
         if(whyNow>0){chipWhy=UiText.t(CarEngine.WHY[whyNow]);float room=Math.max(CHIP_MIN,HeaderTabs.END-HeaderTabs.LEFT-TABS_MIN);
             chipW=Math.min(room,CHIP_PAD+30+textWidth(chipWhy,18,true)+10);return "why|"+chipWhy;}
         // 날씨 (Wx, 12-10): what is left of the chip's place, a narrow chip; with 상단 바 날씨 off, only a 결빙 warning
@@ -1415,8 +1417,10 @@ public final class PitRenderer {
     private float distW(String d,float sz){return Math.max(textWidth(d,sz,true),textWidth(d.endsWith("km")?"00.0 km":"000 m",sz,true));}
     /** The chip's width for its parts now, with the gaps between them. */
     private float chipLanesW(){return chipLanes==null?0:chipLanes.count*chipLaneW+6+(chipLaneD==null?0:distW(chipLaneD,chipLaneDs)+6);}
-    private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanesW();int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0);
-        return 4+CHIP_PAD+w+ln+c+Math.max(0,n-1)*6;}
+    private float chipNeed(){float w=chipTurnW(),c=chipCamW(),ln=chipLanesW(),y=chipWhyW();int n=(w>0?1:0)+(c>0?1:0)+(ln>0?1:0)+(y>0?1:0);
+        return 4+CHIP_PAD+w+ln+c+y+Math.max(0,n-1)*6;}
+    /** '—' 이유 inside the guidance chip: an amber ring and the word at 16 px, then a line (0: none). */
+    private float chipWhyW(){return chipWhy==null||chipTurn==null&&chipCam==0&&chipLanes==null?0:20+textWidth(chipWhy,16,true)+8;}
     /** 터널 내기 알림's text in the chip (null: none). */
     private String chipTun;
     /** '—' 이유's word in the chip (null: none), and the last frame's reason (CarEngine.CarState.why). */
@@ -1432,7 +1436,7 @@ public final class PitRenderer {
             paint.setStyle(Paint.Style.FILL);
             float room=r-l-CHIP_PAD-44,w=textWidth(chipTun,20,true);
             text(h,chipTun,l+CHIP_PAD/2+40,b-12,w>room?20*room/w:20,WHITE,true);return;}
-        if(chipWhy!=null){   // the weather chip's warning look (amber), a dot for the lost link, the word
+        if(chipWhy!=null&&chipWhyW()==0){   // alone (no guidance): the weather chip's warning look (amber), a dot for the lost link, the word
             panel(h,l,t,r-l,b-t,0xff3a2608,AMBER);float cx=l+CHIP_PAD/2+12,cy=(t+b)/2;
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(AMBER));h.drawCircle(cx,cy,6,paint);paint.setStyle(Paint.Style.FILL);
             float room=r-l-CHIP_PAD-30,w=textWidth(chipWhy,18,true);
@@ -1448,10 +1452,13 @@ public final class PitRenderer {
         // a plain rectangle (owner 12-14): the tabs' cut corners put an edge lane, its pocket line or the sign outside; the weather chip keeps the tab shape
         paint.setStyle(Paint.Style.FILL);paint.setColor(T(hot?0xff3a0c14:0xff0d2a38));h.drawRect(l,t,r,b,paint);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(T(hot?RED:BLUE));h.drawRect(l+.5f,t+.5f,r-.5f,b-.5f,paint);paint.setStyle(Paint.Style.FILL);
-        float tw=chipTurnW(),cw=chipCamW(),lw=chipLanesW(),gaps=(tw>0?1:0)+(cw>0?1:0)+(lw>0?1:0)-1,
-            fixed=lw+(cw>0?36:0)+(tw>0?44:0),
+        float tw=chipTurnW(),cw=chipCamW(),lw=chipLanesW(),yw=chipWhyW(),gaps=(tw>0?1:0)+(cw>0?1:0)+(lw>0?1:0)+(yw>0?1:0)-1,
+            fixed=lw+yw+(cw>0?36:0)+(tw>0?44:0),
             k=Math.min(1,(r-l-CHIP_PAD-Math.max(0,gaps)*6-fixed)/Math.max(1,tw+cw-(cw>0?36:0)-(tw>0?44:0)));   // the texts shrink when the room is short
         float x=l+CHIP_PAD/2,cy=(t+b)/2;
+        if(yw>0){   // '—' 이유 first (left end): the turn and the lanes on the right stay where they were
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(AMBER));h.drawCircle(x+8,cy,5,paint);paint.setStyle(Paint.Style.FILL);
+            text(h,chipWhy,x+20,b-13,16,AMBER,true);x+=yw;paint.setColor(T(AMBER)&0x80ffffff);h.drawRect(x-3,t+6,x-2,b-6,paint);x+=6;}
         if(cw>0){camSign(h,x+18,cy,15,chipCam>0?chipCam/2:chipLimit);   // the sign first (owner 12-17): it comes and goes at the chip's moving end
             if(chipCam>0){text(h,chipCamT,x+36,b-12,20*k,hot?RED:WHITE,true);x+=36+distW(chipCamT,20*k)+8+6;}else x+=36+6;}
         if(tw>0){mark(h,x+18,cy,13,chipMark,chipDeg,WHITE);String d=chipTurn.length()>0?chipTurn:"—";

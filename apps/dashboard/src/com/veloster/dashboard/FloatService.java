@@ -148,9 +148,11 @@ public final class FloatService extends Service implements Runnable {
         t.setGravity(Gravity.CENTER);t.setBackground(rounded(0xe01c2a35,0));
         t.setOnClickListener(new View.OnClickListener(){public void onClick(View v){open(getPackageName(),"com.veloster.dashboard.DashboardActivity");}});
         layout=new WindowManager.LayoutParams(110,40,WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
         layout.gravity=Gravity.TOP|Gravity.LEFT;
-        layout.x=(800-110)/2;layout.y=36;   // the empty middle of 내 앱's title row: not over its buttons (the window's own place sat on Language)
+        // the empty middle of 내 앱's title row: not over its buttons (the window's own place sat on Language). y under the status
+        // bar, as 내 앱 is laid out (no FLAG_LAYOUT_IN_SCREEN): 12-19 car, y 36 on the whole screen put its top half under the 56 px bar
+        layout.x=(800-110)/2;layout.y=10;
         try{windows.addView(t,layout);panel=t;shown=PILL;foreground(true);android.util.Log.i("VehicleDash","FLOAT pill: My Apps in front");}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","Floating pill refused",e);panel=null;shown=-1;}
     }
@@ -262,8 +264,8 @@ public final class FloatService extends Service implements Runnable {
         final android.widget.TextView t=new android.widget.TextView(this);t.setText(text);t.setTextColor(0xffffb84d);t.setTextSize(18);
         t.setBackgroundColor(0xf00b0f12);t.setPadding(24,12,24,12);
         WindowManager.LayoutParams lp=new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
-        lp.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;lp.y=8;
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
+        lp.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;lp.y=8;   // under the status bar when the app in front has one (the pill's 12-19 fix)
         final Runnable gone=new Runnable(){public void run(){if(maintView==t){try{windows.removeView(t);}catch(RuntimeException e){}maintView=null;}}};
         t.setOnClickListener(new View.OnClickListener(){public void onClick(View v){gone.run();
             try{startActivity(new Intent(FloatService.this,DashboardActivity.class).putExtra("screen",com.veloster.vehicle.ClusterPicker.MAINT).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP));}catch(RuntimeException e){}}});

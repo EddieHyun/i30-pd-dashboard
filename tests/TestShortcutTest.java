@@ -56,6 +56,12 @@ public final class TestShortcutTest {
             new TestShortcut.Text("A",300,300,340,320,0,0,800,480),new TestShortcut.Text("B",320,305,360,325,0,0,800,480));
         java.util.List<String> pr=TestShortcut.audit(tx,800,480);
         assert pr.size()==3&&pr.get(0).startsWith("off \"wide\"")&&pr.get(1).startsWith("cut \"cut\" [100,100 160,120] clip [100,100 140,120]")&&pr.get(2).startsWith("overlap \"A\""):"audit "+pr;
+        // 12-19 night run: a second colour over a fill (the same text whole in the same place) is not cut; NumText's pieces are one text
+        java.util.List<String> two=TestShortcut.audit(java.util.Arrays.asList(new TestShortcut.Text("16%",613,343,645,355,0,0,800,480),
+            new TestShortcut.Text("16%",613,343,645,355,592,336,604,364)),800,480);
+        assert two.isEmpty():"two-tone "+two;
+        TestShortcut.Text m=new TestShortcut.Text("-",335,300,338,302,0,0,800,480).with(new TestShortcut.Text("0.2",336,296,351,305,0,0,800,480));
+        assert m.s.equals("-0.2")&&m.box().equals("[335,296 351,305]"):"pieces "+m.s+" "+m.box();
         System.out.println("TestShortcutTest PASS 0-60 "+s.launch60+" 0-100 "+s.launch100+" 201 m "+s.eighthS);
     }
     public static final class Keys{public static final int MODE_COLOR=0,MODE_FIRST=0,MODE_FX=3,UNIT_RPM=6,INFO=7;public static final float MODE_HEAD_H=9;}

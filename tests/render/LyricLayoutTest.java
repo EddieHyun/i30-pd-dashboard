@@ -48,6 +48,14 @@ public final class LyricLayoutTest {
          check(used[0]<26&&used[0]>=26*LyricLayout.FLOOR-.01f&&(r.length<=2||Math.abs(used[0]-26*LyricLayout.FLOOR)<.01f),"smaller first, more rows only at the floor: "+used[0]+" in "+r.length);
          String[] mid=LyricLayout.fit(spaced,26,18.2f,Typeface.DEFAULT_BOLD,280,p,used);check(mid.length<=2&&used[0]<26&&used[0]>18.2f,"a line a little long: two rows, a little smaller: "+mid.length+" at "+used[0]);
          String[] whole=LyricLayout.fit("짧은 줄",26,18.2f,Typeface.DEFAULT_BOLD,w,p,used);check(whole.length==1&&used[0]==26,"a short line as it was");}
+        // 12-19 car: a 7 s stall in a frame measuring lyrics (LyricLayout.rows): a long line is broken with one breakText a row,
+        // not a binary search over substrings (2,863 measures for 1,600 characters before)
+        {StringBuilder b=new StringBuilder();for(int i=0;i<40;i++)b.append("밤새 달려온 이 길 위에서 멈추지 않아 we keep it moving ");
+         String verse=b.toString().trim();float[] used=new float[1];Paint.measures=0;
+         String[] r=LyricLayout.fit(verse,24,24*LyricLayout.FLOOR,Typeface.DEFAULT_BOLD,500,p,used);long m=Paint.measures;
+         check(String.join("",r).replace(" ","").equals(verse.replace(" ","")),"a 1,600-character line: every word kept");
+         p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(used[0]);for(String x:r)check(NumText.width(x,p)<=500+.5f,"each row inside the width: "+x);
+         check(m<400,"a 1,600-character line measured a few times a row, not thousands: "+m+" for "+r.length+" rows");}
         lay.place(l,14,top,bottom,w,26,18,12,Typeface.DEFAULT_BOLD,f);int n=lay.n;String first=lay.text[0];
         lay.place(l,14,top,bottom,w,26,18,12,Typeface.DEFAULT_BOLD,f);
         check(lay.n==n&&lay.text[0]==first,"the same arguments: kept as placed");

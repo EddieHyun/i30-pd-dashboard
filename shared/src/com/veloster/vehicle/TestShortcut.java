@@ -80,7 +80,10 @@ public final class TestShortcut {
     /** "audit" (owner 12-19 T5): a text as drawn in one frame, its ink box and the clip it was drawn under (800 x 480 units). */
     public static final class Text{public final String s;public final float l,t,r,b,cl,ct,cr,cb;
         public Text(String s,float l,float t,float r,float b,float cl,float ct,float cr,float cb){this.s=s;this.l=l;this.t=t;this.r=r;this.b=b;this.cl=cl;this.ct=ct;this.cr=cr;this.cb=cb;}
-        public String box(){return "["+Math.round(l)+","+Math.round(t)+" "+Math.round(r)+","+Math.round(b)+"]";}}
+        public String box(){return "["+Math.round(l)+","+Math.round(t)+" "+Math.round(r)+","+Math.round(b)+"]";}
+        /** This and the next piece of the same number (NumText draws a narrow glyph or a sign in its cell apart): one text over both. */
+        public Text with(Text o){return new Text(s+o.s,Math.min(l,o.l),Math.min(t,o.t),Math.max(r,o.r),Math.max(b,o.b),cl,ct,cr,cb);}
+        boolean cut(){return cr>cl&&cb>ct&&(l<cl-SLACK||t<ct-SLACK||r>cr+SLACK||b>cb+SLACK);}}
     /** More than this past an edge is a problem: anti-aliasing and rounding aside. */
     public static final float SLACK=2;
     /** What is wrong in one frame's texts: "off" (past the screen), "cut" (past its clip: part of it not drawn), "overlap" (two
@@ -91,7 +94,7 @@ public final class TestShortcut {
         java.util.ArrayList<String> out=new java.util.ArrayList<String>();
         for(Text t:ts){
             if(t.l<-SLACK||t.t<-SLACK||t.r>w+SLACK||t.b>h+SLACK)out.add("off \""+t.s+"\" "+t.box());
-            else if(t.cr>t.cl&&t.cb>t.ct&&(t.l<t.cl-SLACK||t.t<t.ct-SLACK||t.r>t.cr+SLACK||t.b>t.cb+SLACK))
+            else if(t.cut()&&!whole(ts,t))
                 out.add("cut \""+t.s+"\" "+t.box()+" clip ["+Math.round(t.cl)+","+Math.round(t.ct)+" "+Math.round(t.cr)+","+Math.round(t.cb)+"]");}
         for(int i=0;i<ts.size();i++)for(int j=i+1;j<ts.size();j++){Text a=ts.get(i),b=ts.get(j);
             float x=Math.min(a.r,b.r)-Math.max(a.l,b.l),y=Math.min(a.b,b.b)-Math.max(a.t,b.t);if(x<=0||y<=0)continue;
@@ -100,6 +103,9 @@ public final class TestShortcut {
             if(small>0&&x*y>OVERLAP*small)out.add("overlap \""+a.s+"\" "+a.box()+" \""+b.s+"\" "+b.box());}
         return out;
     }
+    /** t is drawn again whole in the same place: the clipped one is a second colour over a fill (람다's lamps, 12-19 night run). */
+    private static boolean whole(java.util.List<Text> ts,Text t){
+        for(Text o:ts)if(o!=t&&o.s.equals(t.s)&&Math.abs(o.l-t.l)<4&&Math.abs(o.t-t.t)<4&&!o.cut())return true;return false;}
 
     /** "hscan cut" · "bt cut" (owner 12-18): a held cut that lets go by itself, DEFAULT_S if no number, MAX_S at most; "… back"
      *  ends it early. ms on the caller's clock (elapsedRealtime on the car, uptimeMillis on the phone). Host-tested. */

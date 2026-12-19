@@ -84,7 +84,8 @@ final class HudCluster extends ClusterKit {
                 if(t<0)continue;float y=mid-(t-val)*scale;boolean maj=Math.abs(t%major)<0.01f;
                 if(!Float.isNaN(red)&&t>=red)fill(c,x,y-step*scale,x+w,y,GF);
                 line(c,edge,y,edge+side*(maj?16:8),y,2,G);   // a label within 26 px of mid peeks out half under the value box (car 12-07: '10' at 690 rpm)
-                if(maj&&Math.abs(y-mid)>=26)mono(c,String.valueOf(Math.round(t/div)),side<0?x+w-22:x+22,y+6,15,G,side<0?Paint.Align.RIGHT:Paint.Align.LEFT);
+                // a label only whole inside the tape (12-19 audit: '50' over 'RPM x100', half cut at the tape's top)
+                if(maj&&Math.abs(y-mid)>=26&&y-6>=top&&y+6<=bot)mono(c,String.valueOf(Math.round(t/div)),side<0?x+w-22:x+22,y+6,15,G,side<0?Paint.Align.RIGHT:Paint.Align.LEFT);
             }
             if(side>0&&ColdRpm.shown>0){float y=mid-(ColdRpm.shown-val)*scale;ColdRpm.mark(c,x,y-1.5f,x+w,y+1.5f);}   // 냉간 한계: a line across the rpm tape (clipped like it)
         }

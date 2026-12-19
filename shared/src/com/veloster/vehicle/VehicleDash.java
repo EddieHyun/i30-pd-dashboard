@@ -1407,9 +1407,15 @@ public final class VehicleDash extends View implements Runnable {
         editS=s;
         for(String l;(l=CarOutlet.editCmds.poll())!=null;)CarOutlet.reply(RemoteEdits.edit(l,EDIT_CAR));
         for(String l:RemoteEdits.tick(EDIT_CAR))CarOutlet.reply(l);
-        if(CarOutlet.clients.get()==0){editsLineAt=Long.MIN_VALUE/2;return;}   // no phone: the 19 settings are not read every 2 s
-        if(now-editsLineAt>=2000||now<editsLineAt){editsLineAt=now;CarOutlet.maint(RemoteEdits.line(EDIT_CAR,CarOutlet.SYNC));}
+        if(CarOutlet.clients.get()==0){editsLineAt=Long.MIN_VALUE/2;editsKey=null;return;}   // no phone: the 19 settings are not read every 2 s
+        if(now-editsLineAt>=2000||now<editsLineAt){editsLineAt=now;
+            // 12-19 12:27 (test-1219-8e4ee2a3) 6 s main stall in MaintItems.load ← line(): ~18 records x 6 reads and 42 stamps every
+            // 2 s. Built again only when what it shows changed: pit_vehicle_ui (prefsGen, the change callback), the km, the day, 주유
+            float o=EDIT_CAR.odo();String k=prefsGen+","+(Float.isNaN(o)?-1:Math.round(o))+","+MaintItems.today()+","+FuelCheck.shared().line();
+            if(!k.equals(editsKey)){editsKey=k;CarOutlet.maint(RemoteEdits.line(EDIT_CAR,CarOutlet.SYNC));}}
     }
+    /** pit_vehicle_ui's changes so far (syncStamp, main thread): editsOut builds the records line again on a new one. */
+    private static int prefsGen;private static String editsKey;
     /** 배운 기어비: pit_vehicle_ui (so 설정 백업 keeps it), tagged with the gearbox it was learned on. */
     static final String RATIOS_KEY="gear_ratios";private static long ratiosSavedAt=Long.MIN_VALUE/2;private static int ratiosSavedN=-1;
     static String ratiosTag(VehicleProfile p){return p.fuel.name()+"_"+p.trans.name();}
@@ -1624,6 +1630,7 @@ public final class VehicleDash extends View implements Runnable {
         MaintenanceCluster.store=maintStore;MaintLog.attach(maintStore);
         final SharedPreferences at=c.getApplicationContext().getSharedPreferences(SYNC_AT,0);
         syncStamp=new SharedPreferences.OnSharedPreferenceChangeListener(){public void onSharedPreferenceChanged(SharedPreferences q,String k){
+            prefsGen++;   // 정비 records, 주유, the synced settings: editsOut's line again
             if(!CarOutlet.synced(k))return;Object v=q.getAll().get(k);if(v==null)syncVals.remove(k);else syncVals.put(k,v);   // a change: one read
             if(!applyingRemote)at.edit().putLong(k,System.currentTimeMillis()).putString("v:"+k,String.valueOf(v)).apply();}};   // the later edit wins (RemoteEdits): the car's own changes are stamped too
         for(java.util.Map.Entry<String,?> e:p.getAll().entrySet())if(CarOutlet.synced(e.getKey())&&e.getValue()!=null)syncVals.put(e.getKey(),e.getValue());
@@ -1981,7 +1988,11 @@ public final class VehicleDash extends View implements Runnable {
             got.add(new TestShortcut.Text(s,m.left/sx,m.top/sy,m.right/sx,m.bottom/sy,k.left/sx,k.top/sy,k.right/sx,k.bottom/sy));
         }
         @Override public void drawText(String s,float x,float y,android.graphics.Paint p){note(s,x,y,p);super.drawText(s,x,y,p);}
-        @Override public void drawText(String s,int a,int b,float x,float y,android.graphics.Paint p){note(s.substring(a,b),x,y,p);super.drawText(s,a,b,x,y,p);}
+        @Override public void drawText(String s,int a,int b,float x,float y,android.graphics.Paint p){
+            int n=got.size();TestShortcut.Text last=a>0&&piece==s&&n>0?got.get(n-1):null;note(s.substring(a,b),x,y,p);
+            if(last!=null){TestShortcut.Text t=got.remove(n);got.set(n-1,last.with(t));}   // NumText's pieces of one number (a narrow 1, a sign in its cell): one text
+            piece=s;super.drawText(s,a,b,x,y,p);}
+        private String piece;
         @Override public void drawText(char[] s,int i,int n,float x,float y,android.graphics.Paint p){note(new String(s,i,n),x,y,p);super.drawText(s,i,n,x,y,p);}
         @Override public void drawText(CharSequence s,int a,int b,float x,float y,android.graphics.Paint p){note(s.subSequence(a,b).toString(),x,y,p);super.drawText(s,a,b,x,y,p);}
     }
