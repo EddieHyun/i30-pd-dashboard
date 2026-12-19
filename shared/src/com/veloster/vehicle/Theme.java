@@ -151,6 +151,9 @@ public final class Theme {
     }
     private static float luma(int c){return (2*((c>>16)&255)+5*((c>>8)&255)+(c&255))/8f;}
 
+    /** The N palette role of an RGB (Look.map: B's tokens by role), or -1 for a colour outside the table. */
+    static int role(int rgb){rgb&=0xffffff;for(int r=0;r<N_ROLES.length;r++)for(int k:N_ROLES[r])if(k==rgb)return r;return -1;}
+    static final int R_BG=BG,R_HEADER=HEADER,R_PANEL=PANEL,R_LINE=LINE,R_TRACK=TRACK,R_TEXT=TEXT,R_MUTED=MUTED,R_ACCENT=ACCENT,R_ACCENT_DIM=ACCENT_DIM,R_RED=RED;
     /** Theme colour for an N palette colour; alpha comes from the input. Colours outside the table pass through. */
     public int map(int nColor){
         if(modeAccent!=0&&shown==null){int rgb=nColor&0xffffff;   // 모드 테마 shows the mode's own theme: 모드 색 does not paint over it (owner 12-11: 모드 테마 > 모드 색 > 고른 테마)

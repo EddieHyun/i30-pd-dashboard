@@ -55,7 +55,7 @@ final class TachoCluster extends ClusterKit {
     private static Typeface num(){Typeface f=LambdaCluster.FACE_BOLD;return f!=null?f:Typeface.DEFAULT_BOLD;}
     /** Roboto Light (Android 4.1 and up) for the thin looks; the regular face where there is none. */
     private static Typeface light;
-    private static Typeface light(){if(light==null)try{light=Typeface.create("sans-serif-light",Typeface.NORMAL);}catch(RuntimeException e){light=Typeface.DEFAULT;}return light;}
+    static Typeface light(){if(light==null)try{light=Typeface.create("sans-serif-light",Typeface.NORMAL);}catch(RuntimeException e){light=Typeface.DEFAULT;}return light;}
     private float ang(float rpm){return A0+SW*clamp(rpm/prof.maxRpm,0,1);}
     private static float px(float deg,float r){return CX+(float)Math.cos(Math.toRadians(deg))*r;}
     private static float py(float deg,float r){return CY+(float)Math.sin(Math.toRadians(deg))*r;}

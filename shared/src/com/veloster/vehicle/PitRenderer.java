@@ -15,8 +15,20 @@ import java.util.Locale;
 /** Original N/PIT drawing geometry, with only received vehicle samples as values. */
 public final class PitRenderer {
     /** Every colour goes through the selected theme (identity for N). */
-    private static int T(int c){return Theme.current().map(c);}
+    private static int T(int c){return bOn?Look.map(c):Theme.current().map(c);}
     private static int D(){return Theme.current().danger;}
+    /** B 그랜드 투어러 (Look, owner 12-19) is being drawn: the settings, the screen list, the header and 전체 조망's cards.
+     *  Set round those parts only (b()), never round a screen's own drawing (drawBodyFor, the gauges). UI thread. */
+    private static boolean bOn;
+    /** Starts (on) or ends a B part; returns what it was, to put back. */
+    private static boolean b(boolean on){boolean was=bOn;bOn=on&&Look.b;return was;}
+    private static void bBack(boolean was){bOn=was;}
+    /** B's thin digits (Roboto Light, as 타코). */
+    private static Typeface light(){return TachoCluster.light();}
+    /** B: a rounded fill (no edge) in a Look token or an N colour already mapped. */
+    private void round(Canvas c,float l,float t,float r,float b,float rad,int argb){paint.setStyle(Paint.Style.FILL);paint.setColor(argb);rr.set(l,t,r,b);c.drawRoundRect(rr,rad,rad,paint);}
+    /** B: a rounded edge, w px inside the box. */
+    private void ring(Canvas c,float l,float t,float r,float b,float rad,float w,int argb){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(w);paint.setColor(argb);rr.set(l+w/2,t+w/2,r-w/2,b-w/2);c.drawRoundRect(rr,rad,rad,paint);paint.setStyle(Paint.Style.FILL);}
     private final Paint paint=new Paint(3);
     /** Reused by cover · overviewCard (no RectF per frame: ENGINE_UI_RULES 3-4). */
     private final RectF rr=new RectF();
@@ -230,6 +242,12 @@ public final class PitRenderer {
      *  and a one-digit hour leaves its first slot empty (HeaderClock.lead): the colon and the minutes stand where they
      *  stood whatever the digits. The mark's slot is as wide as the wider of AM and PM, for the same reason. */
     private void drawClock(Canvas c){
+        if(bOn){boldFace=light();try{clockDigits(c);}finally{boldFace=null;}return;}   // B: thin digits (시안 B 2)
+        clockDigits(c);
+    }
+    /** Stands in for the bold face while set (B: Roboto Light for the clock and the cards' numbers). */
+    private Typeface boldFace;
+    private void clockDigits(Canvas c){
         float slot=0;for(String d:DIGIT)slot=Math.max(slot,textWidth(d,HeaderClock.SIZE,true));
         float colon=textWidth(":",HeaderClock.SIZE,true),dw=HeaderClock.digitsWidth(slot,colon);
         float mw=clockMark.length()==0?0:Math.max(textWidth("AM",HeaderClock.MARK_SIZE,true),textWidth("PM",HeaderClock.MARK_SIZE,true));
@@ -421,7 +439,7 @@ public final class PitRenderer {
             if(overviewLayout.grouped(i))continue;boolean head=overviewLayout.headline(i);k=k*31+overviewLayout.style(i)+(head?100:0);
             k=k*31+Float.floatToIntBits(overviewLayout.left(i)+3*overviewLayout.top(i)+7*overviewLayout.width(i)+11*overviewLayout.height(i));
             k=k*31+(head?HEAD[overviewLayout.headIndex(i)]:UiText.t(Telemetry.LABELS[i])).hashCode()+Telemetry.UNITS[i].hashCode();}
-        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);
+        int[] cs={PANEL,LINE,BLUE,RED,MUTED};for(int x:cs)k=k*31+T(x);k=k*31+(Look.b?11:13);
         return k;
     }
     private boolean spP(){return stillLayer!=RaceRenderer.LIVE;}
@@ -468,7 +486,7 @@ public final class PitRenderer {
     private Bitmap backdrop;private int backdropKey;
     private void settingsBackdrop(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,boolean media){
         int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(BLUE);k=k*31+T(WHITE);k=k*31+T(LINE);k=k*31+T(0xff1c303b);
-        k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+(editing?1:2);   // not settingsCat: a tab change redrew the whole page under it (car 12-07 theme tab 215 ms); the lit tab is drawn live (catCell)
+        k=k*31+(Look.b?7:3);k=k*31+width;k=k*31+height;k=k*31+screen(cluster);k=k*31+(editing?1:2);   // not settingsCat: a tab change redrew the whole page under it (car 12-07 theme tab 215 ms); the lit tab is drawn live (catCell)
         if(!editing){k=k*31+java.util.Arrays.hashCode(order);k=k*31+(int)(hidden^hidden>>>32);k=k*31+fav;k=k*31+UiText.t(ClusterPicker.NAMES[0]).hashCode();}
         for(String cat:SettingsLayout.CATS)k=k*31+UiText.t(cat).hashCode();
         if(k==0)k=1;   // 0: none made (draw() clears it while the settings are shut, so they open over the page as it is then)
@@ -477,11 +495,11 @@ public final class PitRenderer {
             backdrop=canvasBitmap(backdrop,width,Math.max(1,height-hh));Canvas b=new Canvas(backdrop);b.scale(width/800f,height/480f);b.translate(0,-52);
             cellRect.set(0,0,800,480);b.drawBitmap(body,null,cellRect,null);
             drawPage(b,cluster,model,now,media);
-            if(editing)settingsColumn(b);else pickerGrid(b,screen(cluster));
+            boolean was=b(true);try{if(editing)settingsColumn(b);else pickerGrid(b,screen(cluster));}finally{bBack(was);}
             backdropKey=k;
         }
         cellRect.set(0,52,800,480);c.drawBitmap(backdrop,null,cellRect,null);
-        if(editing&&settingsCat!=SettingsLayout.DONE&&SettingsLayout.shown(settingsCat))catCell(c,settingsCat,true);
+        if(editing&&settingsCat!=SettingsLayout.DONE&&SettingsLayout.shown(settingsCat)){boolean was=b(true);try{catCell(c,settingsCat,true);}finally{bBack(was);}}
     }
     // Page background and header strip, painted into two bitmaps and repainted only when they change. On Android 4.2's
     // GPU renderer each drawPath (every chamfered tab and its outline: ~50 a frame) is rasterised on the UI thread every
@@ -526,23 +544,26 @@ public final class PitRenderer {
         boolean gearOn=picker&&editing,listOn=picker&&!editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
+        k=k*31+width;k=k*31+hh;k=k*31+(Look.b?5:9);k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
         if(head==null||k!=headKey){
             head=canvasBitmap(head,width,hh);Canvas h=new Canvas(head);h.scale(width/800f,hh/52f);
+            boolean wasB=b(true);try{
             box(h,0,0,800,52,0xff090b0c);box(h,18,51,782,52,LINE);
             if(Theme.current().mStripe){box(h,0,0,267,3,0xff5bc2e7);box(h,267,0,533,3,0xff1c69d4);box(h,533,0,800,3,0xffe22718);}  // BMW M stripe (not in the remap table)
             if(headerLogo)drawLogo(h);
             drawClock(h);
             h.save();h.clipRect(header.visL(),0,header.visR(),52);   // the tabs stop short of an arrow's zone (owner 12-10: the ◀ sat on the current tab)
-            for(int i=0;i<header.count();i++)if(header.shown(i))button(h,UiText.t(ClusterPicker.NAMES[header.screenAt(i)]),header.x(i),HeaderTabs.TOP,header.width(i),HeaderTabs.H,i==curTab,BLUE);
+            for(int i=0;i<header.count();i++)if(header.shown(i)){String nm=UiText.t(ClusterPicker.NAMES[header.screenAt(i)]);float x=header.x(i),w=header.width(i);
+                if(bOn)headTab(h,nm,x,w,i==curTab);else button(h,nm,x,HeaderTabs.TOP,w,HeaderTabs.H,i==curTab,BLUE);}
             h.restore();
             if(header.moreLeft())arrow(h,HeaderTabs.LEFT+HeaderTabs.ARROW/2-1,-1);
             if(header.moreRight())arrow(h,HeaderTabs.RIGHT-HeaderTabs.ARROW/2+1,1);
             if(chip!=null)drawChip(h,chip);
             listButton(h,listOn);gearButton(h,gearOn);homeButton(h);
+            }finally{bBack(wasB);}
             headKey=k;headVersion++;
         }
     }
@@ -550,10 +571,17 @@ public final class PitRenderer {
     private int screen(boolean cluster){
         return graphLayout!=null?ClusterPicker.GRAPHS:gaugeLayout!=null?ClusterPicker.GAUGES:cluster?ClusterPicker.F1:symmetric?ClusterPicker.F1+page:ClusterPicker.OVERVIEW;
     }
+    /** B's header tab: plain text, the current one on a grey face with an accent dot under it (시안 B 2). */
+    private void headTab(Canvas c,String s,float x,float w,boolean on){
+        float t=HeaderTabs.TOP,b=t+HeaderTabs.H;if(on){round(c,x,t+2,x+w,b-2,(HeaderTabs.H-4)/2,Look.S2);paint.setColor(T(BLUE));c.drawCircle(x+w/2,b-5,2,paint);}
+        paint.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(14);float m=paint.measureText(s);
+        centered(c,s,x+w/2,t+HeaderTabs.H/2+4,m>w-16?14*(w-16)/m:14,on?WHITE:MUTED,on);
+    }
     /** The list of every screen (HeaderTabs.LIST_L): nine squares; lit while the list is open. */
     private void listButton(Canvas c,boolean on){
-        float x=HeaderTabs.LIST_L,cx=x+HeaderTabs.GEAR_W/2,cy=HeaderTabs.TOP+HeaderTabs.H/2;int ink=on?BLUE:MUTED;
+        float x=HeaderTabs.LIST_L,cx=x+HeaderTabs.GEAR_W/2,cy=HeaderTabs.TOP+HeaderTabs.H/2;int ink=bOn?(on?DARK_INK:WHITE):on?BLUE:MUTED;
         button(c,"",x,HeaderTabs.TOP,HeaderTabs.GEAR_W,HeaderTabs.H,on,BLUE);
+        if(bOn){paint.setColor(T(ink));for(int i=0;i<9;i++)c.drawCircle(cx-7+(i%3)*7,cy-7+(i/3)*7,1.6f,paint);return;}   // B: nine fine dots (시안)
         for(int i=0;i<9;i++){float l=cx-10+(i%3)*8,t=cy-11+(i/3)*8;box(c,l,t,l+5,t+5,ink);}
     }
     /** Home (HeaderTabs.HOME_L): the dashboard goes behind, as the 돌아가기 text button did. A house, not an arrow: it leaves
@@ -561,6 +589,8 @@ public final class PitRenderer {
     private void homeButton(Canvas c){
         float x=HeaderTabs.HOME_L,cx=x+HeaderTabs.GEAR_W/2,cy=HeaderTabs.TOP+HeaderTabs.H/2;
         button(c,"",x,HeaderTabs.TOP,HeaderTabs.GEAR_W,HeaderTabs.H,false,BLUE);
+        if(bOn){shape.reset();shape.moveTo(cx-9,cy-1);shape.lineTo(cx,cy-10);shape.lineTo(cx+9,cy-1);shape.moveTo(cx-6,cy-3);shape.lineTo(cx-6,cy+9);shape.lineTo(cx+6,cy+9);shape.lineTo(cx+6,cy-3);   // B: a thin outline house
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.6f);paint.setStrokeJoin(Paint.Join.ROUND);paint.setColor(T(WHITE));c.drawPath(shape.kept(),paint);paint.setStrokeJoin(Paint.Join.MITER);paint.setStyle(Paint.Style.FILL);return;}
         paint.setStyle(Paint.Style.FILL);paint.setColor(T(MUTED));shape.reset();shape.moveTo(cx,cy-12);shape.lineTo(cx+13,cy);shape.lineTo(cx-13,cy);shape.close();c.drawPath(shape.kept(),paint);
         box(c,cx-8,cy,cx+8,cy+10,MUTED);box(c,cx-2.5f,cy+3,cx+2.5f,cy+10,0xff111415);
     }
@@ -574,8 +604,10 @@ public final class PitRenderer {
     }
     /** Gear (HeaderTabs.GEAR_L): opens the settings; lit while they are open. */
     private void gearButton(Canvas c,boolean on){
-        float x=HeaderTabs.GEAR_L,cx=x+HeaderTabs.GEAR_W/2,cy=HeaderTabs.TOP+HeaderTabs.H/2;int ink=on?BLUE:MUTED;
+        float x=HeaderTabs.GEAR_L,cx=x+HeaderTabs.GEAR_W/2,cy=HeaderTabs.TOP+HeaderTabs.H/2;int ink=bOn?(on?DARK_INK:WHITE):on?BLUE:MUTED;
         button(c,"",x,HeaderTabs.TOP,HeaderTabs.GEAR_W,HeaderTabs.H,on,BLUE);
+        if(bOn){for(int i=0;i<8;i++){double a=i*Math.PI/4+Math.PI/8;stroke(c,cx+(float)Math.cos(a)*7,cy+(float)Math.sin(a)*7,cx+(float)Math.cos(a)*10,cy+(float)Math.sin(a)*10,ink,2.6f);}   // B: a thin ring gear
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.6f);paint.setColor(T(ink));c.drawCircle(cx,cy,7,paint);c.drawCircle(cx,cy,2.6f,paint);paint.setStyle(Paint.Style.FILL);return;}
         for(int i=0;i<8;i++){double a=i*Math.PI/4;stroke(c,cx+(float)Math.cos(a)*6,cy+(float)Math.sin(a)*6,cx+(float)Math.cos(a)*11,cy+(float)Math.sin(a)*11,ink,4);}
         paint.setColor(T(ink));c.drawCircle(cx,cy,8,paint);
         paint.setColor(T(on?0xff233b46:0xff111415));c.drawCircle(cx,cy,3.5f,paint);
@@ -583,7 +615,7 @@ public final class PitRenderer {
     /** Screen list (the header's list button, or a long press on the strip): 6 x 6 tiles of every screen switched on
      *  over a dimmed body, the current one outlined, a star on the favourites; 정비, 내 차 and 네온 드라이브 on a row of
      *  their own (ClusterPicker.grid). The gear opens settings instead. */
-    private void drawPicker(Canvas c,int cur){if(editing)drawSettings(c);}   // the screen list itself is in the still backdrop
+    private void drawPicker(Canvas c,int cur){if(!editing)return;boolean was=b(true);try{drawSettings(c);}finally{bBack(was);}}   // the screen list itself is in the still backdrop
     /** The screen list's cover and 6×6 tiles (into settingsBackdrop). */
     private void pickerGrid(Canvas c,int cur){
         box(c,0,52,800,480,0xe6040506);
@@ -591,6 +623,12 @@ public final class PitRenderer {
         for(int i=0;i<list.length;i++){
             int s=list[i];if(s<0)continue;boolean off=false,own=ClusterPicker.own(s);
             float l=ClusterPicker.left(i),t=ClusterPicker.top(i),w=ClusterPicker.TILE_W,h=ClusterPicker.TILE_H;
+            if(bOn){boolean on=s==cur;round(c,l,t,l+w,t+h,Look.R_CARD,on?Look.S3:own?Look.S2:Look.S1);if(on)ring(c,l,t,l+w,t+h,Look.R_CARD,2,T(BLUE));   // B: faces; the current one lit with an accent edge, a favourite's dot
+                if(ClusterPicker.starred(order,fav,s)){paint.setColor(T(BLUE));c.drawCircle(l+w-11,t+11,3,paint);}
+                String nm=UiText.t(ClusterPicker.NAMES[s]);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(17);float nw=NumText.width(nm,paint);
+                text(c,nm,l+12,t+h*0.47f,nw>w-24?17*(w-24)/nw:17,on?WHITE:WHITE,true);
+                String d=UiText.t(ClusterPicker.DESC[s]);paint.setTextSize(11);paint.setTypeface(Typeface.DEFAULT);float dw=NumText.width(d,paint);
+                text(c,d,l+12,t+h-12,dw>w-20?11*(w-20)/dw:11,0xff566068,false);continue;}
             box(c,l,t,l+w,t+h,s==cur?0xff1c303b:own?OWN_TILE:0xff101315);
             if(ClusterPicker.starred(order,fav,s))star(c,l+w-12,t+12,6.5f,STAR);
             if(s==cur){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
@@ -604,15 +642,19 @@ public final class PitRenderer {
         box(c,0,52,800,480,0xf2040506);
         for(int i=0;i<SettingsLayout.CATS.length;i++){if(!SettingsLayout.shown(i))continue;
             float l=SettingsLayout.CAT_L,t=SettingsLayout.catTop(i);boolean done=i==SettingsLayout.DONE;
+            if(done&&bOn){round(c,l,t,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H,Look.R_BTN,T(BLUE));   // B: 완료 an accent pill
+                centered(c,UiText.t(SettingsLayout.CATS[i]),l+SettingsLayout.CAT_W/2,t+SettingsLayout.CAT_H/2+7,18,DARK_INK,true);continue;}
             if(done){box(c,l,t,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H,BLUE);   // 완료: filled, not a menu item
                 centered(c,UiText.t(SettingsLayout.CATS[i]),l+SettingsLayout.CAT_W/2,t+SettingsLayout.CAT_H/2+7,18,DARK_INK,true);continue;}
             catCell(c,i,false);
         }
-        box(c,SettingsLayout.PANE_L-8,SettingsLayout.TOP,SettingsLayout.PANE_L-7,SettingsLayout.BOTTOM,LINE);
+        if(!bOn)box(c,SettingsLayout.PANE_L-8,SettingsLayout.TOP,SettingsLayout.PANE_L-7,SettingsLayout.BOTTOM,LINE);   // B: the faces part them, no line
     }
     /** One category on the left: lit (the open one, drawn over the backdrop each frame) or plain (in the backdrop). */
     private void catCell(Canvas c,int i,boolean on){
         float l=SettingsLayout.CAT_L,t=SettingsLayout.catTop(i);
+        if(bOn){if(on){round(c,l,t+1,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H-1,Look.R_BTN,Look.S3);paint.setColor(T(BLUE));c.drawCircle(l+11,t+SettingsLayout.CAT_H/2,3.5f,paint);}   // B: the open one a lit face with an accent dot
+            text(c,UiText.t(SettingsLayout.CATS[i]),l+(on?22:16),t+SettingsLayout.CAT_H/2+7,18,on?WHITE:MUTED,on);return;}
         box(c,l,t,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H,on?0xff1c303b:0xff101315);
         if(on)box(c,l,t,l+4,t+SettingsLayout.CAT_H,BLUE);
         text(c,UiText.t(SettingsLayout.CATS[i]),l+16,t+SettingsLayout.CAT_H/2+7,18,on?BLUE:WHITE,true);
@@ -649,6 +691,7 @@ public final class PitRenderer {
                 case SettingsLayout.MODE:   // 화면 옵션: 주행 모드 | 상단 바 | 기타 (SettingsLayout.MODE_ORDER, owner 12-14)
                     if(i==SettingsLayout.MODE_LYR_COLOR){name="음악 화면 색";sub="재생 바 · 키 · 패널";seg=SettingsLayout.LYR_COLORS;segSel=AlbumColor.on?0:1;}
                     else if(i==SettingsLayout.MODE_LOGO){name="로고";sub="켜면 시계는 오른쪽으로";seg=SettingsLayout.LOGOS;segSel=!headerLogo?0:headerLogoN?2:1;}
+                    else if(i==SettingsLayout.MODE_DESIGN){name="디자인 시안";sub="시험 · 정차 중 좌우로 비교";seg=SettingsLayout.DESIGNS;segSel=Look.b?1:0;}   // T9 (owner 12-19)
                     else if(i==SettingsLayout.MODE_CLOCK){name="시계";sub="시계 길게 눌러도 바뀜";seg=SettingsLayout.CLOCKS;segSel=clock12?1:0;}
                     else if(i==SettingsLayout.MODE_TBT){sel=tbtBand;name="길안내";sub="회전 · 차선 · 제한속도 · 카메라";value=sel?"켬":"끔";}   // from 내비 (12-14)
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
@@ -763,9 +806,12 @@ public final class PitRenderer {
             Row rw=null;if(rows!=null){rw=new Row();rw.p=p;rw.i=i;rw.name=name;rw.value=value;rw.seg=seg;rw.segSel=segSel;rw.sw=sw;rw.dim=dim;rw.sel=sel;rw.info=info;rw.step=SettingsLayout.stepRow(cat,i);rw.l=l;rw.t=t+paneSc;rw.w=w;rw.h=h;rows.add(rw);}
             if(cat==SettingsLayout.THEME){themeTile(c,i,l,t,w,h,sel,swatch,swatchBg);continue;}   // 7 across under the preview (owner 12-14 안 A1)
             boolean done=cat==SettingsLayout.SPICK&&i==SettingsLayout.spickCount(SettingsLayout.spick);
-            if(info){box(c,l,t,l+w,t+1,LINE);box(c,l,t+h-1,l+w,t+h,LINE);}   // a line, not a button: framed, no fill
+            if(bOn){   // B: a rounded face, no frame; the chosen one in the accent's tint with a clear accent edge
+                if(info)box(c,l+8,t+h-1,l+w-8,t+h,LINE);else round(c,l,t,l+w,t+h,Look.R_CARD,done?T(BLUE):sel?T(0xff1c303b):Look.S1);
+                if(sel&&!info&&!done)ring(c,l,t,l+w,t+h,Look.R_CARD,2,T(BLUE));}
+            else if(info){box(c,l,t,l+w,t+1,LINE);box(c,l,t+h-1,l+w,t+h,LINE);}   // a line, not a button: framed, no fill
             else box(c,l,t,l+w,t+h,sel?0xff1c303b:dim?0xff08090a:0xff101315);
-            if(done)box(c,l,t,l+w,t+h,BLUE);
+            if(bOn){}else if(done)box(c,l,t,l+w,t+h,BLUE);
             else if(sel&&!info){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
             float tx=l+(cat==SettingsLayout.PICK||cat==SettingsLayout.SPICK?11:16),ns=cat==SettingsLayout.PICK||cat==SettingsLayout.SPICK?16:18;   // PICK: five across (네온 드라이브 fits)
             if(swatch!=0){float s=30,sy=t+(h-s)/2;   // the real colours, not remapped by the current theme
@@ -776,8 +822,8 @@ public final class PitRenderer {
             if(done)centered(c,UiText.t(name),l+w/2,t+h/2+7,ns,ink,true);
             else if(cat==SettingsLayout.SPICK){String n=UiText.t(name);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(ns);float m=NumText.width(n,paint);   // a long engine name shrinks to its tile
                 text(c,n,tx,t+h/2+6,m>w-20?ns*(w-20)/m:ns,ink,true);}
-            else if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,ns,ink,true);
-            else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,true);
+            else if(sub==null)text(c,UiText.t(name),tx,t+h/2+7,ns,ink,!bOn);   // B: the name regular, the state carries the weight
+            else{text(c,UiText.t(name),tx,t+h/2-3,ns,ink,!bOn);
                 if(step)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.defL()-tx-8,MUTED);   // clear of the [기본값] chip
                 else if(seg!=null)fitted(c,UiText.t(sub),tx,t+h/2+17,13,SettingsLayout.segL(seg.length,0)-tx-8,MUTED);   // clear of the choices
                 else text(c,UiText.t(sub),tx,t+h/2+17,13,cat==SettingsLayout.SCREENS&&!dim?BLUE:MUTED,cat==SettingsLayout.SCREENS);}
@@ -1193,7 +1239,8 @@ public final class PitRenderer {
         return thumbs[s];
     }
     /** Draw a given screen's body (no header) for its thumbnail, using the current frame's data. */
-    private void drawBodyFor(Canvas c,int s){
+    private void drawBodyFor(Canvas c,int s){boolean was=b(false);try{bodyFor(c,s);}finally{bBack(was);}}
+    private void bodyFor(Canvas c,int s){
         if(s==ClusterPicker.GRAPHS)graphRenderer.draw(c,thModel,frameTime,thGraph);
         else if(s==ClusterPicker.GAUGES)gaugeRenderer.draw(c,thModel,frameTime,thGauge);
         else if(s==ClusterPicker.F1)drawCluster(c);
@@ -1232,17 +1279,24 @@ public final class PitRenderer {
     static final float BANNER_T=56,BANNER_B=98;
     private void box(Canvas c,float l,float t,float r,float b,int color){paint.setColor(T(color));c.drawRect(l,t,r,b,paint);}
     private void panel(Canvas c,float x,float y,float w,float h,int fill,int edge){
+        if(bOn){round(c,x,y,x+w,y+h,Look.R_BTN,T(fill));if(edge==BLUE)ring(c,x,y,x+w,y+h,Look.R_BTN,2,T(BLUE));return;}   // B: no frame; the chosen one keeps a clear accent edge
         if(ThemeShapes.cell(c,paint,shape,cellRect,x,y,x+w,y+h,T(fill),T(edge)))return;
         shape.reset();shape.moveTo(x,y);shape.lineTo(x+w-12,y);shape.lineTo(x+w,y+12);
         shape.lineTo(x+w,y+h);shape.lineTo(x+12,y+h);shape.lineTo(x,y+h-12);shape.close();
         paint.setColor(T(fill));c.drawPath(shape.kept(),paint);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(T(edge));c.drawPath(shape.kept(),paint);paint.setStyle(Paint.Style.FILL);
     }
+    /** A value card's accent stub on its top edge; B has none (faces only). */
+    /** A card's number: B thin and in text colour, else bold in color. */
+    private void num(Canvas c,String s,float x,float y,float size,int color){
+        if(!bOn){text(c,s,x,y,size,color,true);return;}
+        boldFace=light();try{text(c,s,x,y,size,WHITE,true);}finally{boldFace=null;}}
+    private void stub(Canvas c,float x,float y,int color){if(!bOn)box(c,x+10,y,x+53,y+2,color);}
     private void stroke(Canvas c,float x,float y,float x2,float y2,int color,float width){
         paint.setColor(T(color));paint.setStrokeWidth(width);c.drawLine(x,y,x2,y2,paint);
     }
     private void text(Canvas c,String s,float x,float y,float size,int color,boolean bold){
-        paint.setColor(T(color));paint.setTextSize(size);paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);NumText.draw(c,s,x,y,paint);
+        paint.setColor(T(color));paint.setTextSize(size);paint.setTypeface(bold&&boldFace!=null?boldFace:bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);NumText.draw(c,s,x,y,paint);
     }
     private void fitted(Canvas c,String s,float x,float y,float size,float width,int color){
         paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);
@@ -1251,9 +1305,10 @@ public final class PitRenderer {
     }
     /** Left-aligned numeric readout with a fixed digit cell, so a narrow 1 in the middle does not shift the other digits (no jitter). */
     private void fittedNumber(Canvas c,String s,float x,float y,float size,float width,int color){
-        float[] d=digitW.of(paint,size,false);float dw=d[10];
+        Typeface face=bOn?light():Typeface.DEFAULT;   // B: thin digits (시안 B 1)
+        float[] d=digitW.of(paint,size,face);float dw=d[10];
         float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?dw:NumText.advance(paint,ch);}
-        if(total>width&&total>0){d=digitW.of(paint,size*width/total,false);dw=d[10];}
+        if(total>width&&total>0){d=digitW.of(paint,size*width/total,face);dw=d[10];}
         paint.setColor(T(color));float cx=x;
         for(int k=0;k<s.length();k++){char ch=s.charAt(k);String g=NumText.str(ch);
             if(ch>='0'&&ch<='9'){c.drawText(g,cx+(dw-d[ch-'0'])/2,y,paint);cx+=dw;}else{float gw=NumText.advance(paint,ch);c.drawText(g,cx,y,paint);cx+=gw;}}
@@ -1549,7 +1604,7 @@ public final class PitRenderer {
         if(left.length()>0&&!dest)text(c,UiText.t("남은 거리")+"  "+left,384,392,18,MUTED,false);
         text(c,UiText.t("누르면 닫기 · 순정 내비 안내"),36,456,12,MUTED,false);
     }
-    private float textWidth(String s,float size,boolean bold){paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);return paint.measureText(s);}
+    private float textWidth(String s,float size,boolean bold){paint.setTypeface(bold&&boldFace!=null?boldFace:bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);return paint.measureText(s);}
     private void drawMedia(Canvas c,boolean notice){
         long age=music==null?0:music.noticeAgeMs;
         float phase=Math.min(1f,Math.min(age/250f,(5000-age)/250f));
@@ -1642,7 +1697,10 @@ public final class PitRenderer {
     /** A 켬 / 끔 switch (12-10), right edge r, centred on cy: filled with the knob right while on. */
     private void drawSwitch(Canvas c,float r,float cy,boolean on,boolean dim){drawSwitch(c,r,cy,SettingsLayout.SW_W,SettingsLayout.SW_H,on,dim);}
     private void drawSwitch(Canvas c,float r,float cy,float w,float h,boolean on,boolean dim){
-        float l=r-w,t=cy-h/2;boolean lit=on&&!dim;rr.set(l,t,r,t+h);
+        float l=r-w,t=cy-h/2;boolean lit=on&&!dim;
+        if(bOn){round(c,l,t,r,t+h,h/2,lit?T(BLUE):dim?Look.S2:Look.S3);   // B: an accent pill with a dark knob; off: a grey track, light knob
+            paint.setColor(lit?Look.BG:dim?Look.TEXT3:Look.TEXT2);c.drawCircle(on?r-h/2:l+h/2,cy,h/2-4,paint);return;}
+        rr.set(l,t,r,t+h);
         paint.setColor(T(lit?BLUE:0xff1d2326));c.drawRoundRect(rr,h/2,h/2,paint);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);paint.setColor(T(lit?BLUE:LINE));c.drawRoundRect(rr,h/2,h/2,paint);paint.setStyle(Paint.Style.FILL);
         paint.setColor(T(lit?DARK_INK:dim?0xff3a4246:on?BLUE:MUTED));c.drawCircle(on?r-h/2:l+h/2,cy,h/2-4,paint);
@@ -1667,6 +1725,11 @@ public final class PitRenderer {
     /** Short choices side by side (SettingsLayout.segL), the chosen one framed. */
     private void drawSeg(Canvas c,String[] names,int pick,float cy,boolean dim){
         int n=names.length;float h=SettingsLayout.SEG_H,t=cy-h/2,w=SettingsLayout.SEG_W-4;
+        if(bOn){float l0=SettingsLayout.segL(n,0)-3,r0=SettingsLayout.segL(n,n-1)+w+3;round(c,l0,t-3,r0,t+h+3,Look.R_BTN,Look.S2);   // B: one track, the chosen one a filled pill
+            for(int k=0;k<n;k++){float x=SettingsLayout.segL(n,k);boolean on=k==pick&&!dim;if(on)round(c,x,t,x+w,t+h,Look.R_BTN-2,T(BLUE));
+                String s=UiText.t(names[k]);paint.setTypeface(on?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(14);float m=NumText.width(s,paint);
+                centered(c,s,x+w/2,cy+5,m>w-10?14*(w-10)/m:14,on?DARK_INK:dim?0xff566068:MUTED,on);}
+            return;}
         for(int k=0;k<n;k++){float x=SettingsLayout.segL(n,k);boolean on=k==pick;
             panel(c,x,t,w,h,on&&!dim?0xff233b46:0xff0d1012,on&&!dim?BLUE:LINE);
             String s=UiText.t(names[k]);paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(14);float m=NumText.width(s,paint);
@@ -1680,13 +1743,16 @@ public final class PitRenderer {
         drawSwitch(c,b[2]-8,cy,34,20,on,dim);
     }
     private void stepButton(Canvas c,String s,float x,float y,boolean dim){
-        float w=SettingsLayout.STEP_W,h=SettingsLayout.STEP_H;panel(c,x,y,w,h,0xff141a1d,dim?LINE:BLUE);
+        float w=SettingsLayout.STEP_W,h=SettingsLayout.STEP_H;
+        if(bOn){round(c,x,y,x+w,y+h,Look.R_BTN,Look.S2);centered(c,s,x+w/2,y+h/2+9,26,dim?0xff566068:WHITE,false);return;}   // B: a grey key, the sign in text colour
+        panel(c,x,y,w,h,0xff141a1d,dim?LINE:BLUE);
         centered(c,s,x+w/2,y+h/2+9,26,dim?MUTED:BLUE,true);
     }
     /** A 테마 tile: the swatch (the real colours, not remapped) over the name; with 주행 모드 따라가기 on, the modes that use it on a strip at the top. */
     private void themeTile(Canvas c,int i,float l,float t,float w,float h,boolean sel,int swatch,int swatchBg){
-        box(c,l,t,l+w,t+h,sel?0xff1c303b:0xff101315);
-        if(sel){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
+        if(bOn){round(c,l,t,l+w,t+h,Look.R_CARD,sel?Look.S3:Look.S1);if(sel)ring(c,l,t,l+w,t+h,Look.R_CARD,2,T(BLUE));}   // B: faces, the chosen one lit with an edge
+        else box(c,l,t,l+w,t+h,sel?0xff1c303b:0xff101315);
+        if(sel&&!bOn){box(c,l,t,l+w,t+3,BLUE);box(c,l,t+h-3,l+w,t+h,BLUE);box(c,l,t,l+3,t+h,BLUE);box(c,l+w-3,t,l+w,t+h,BLUE);}
         Theme th=Theme.of(Theme.IDS[i]);String md=null;
         if(Theme.modeThemeOn)for(int k=0;k<3;k++)if(Theme.tab(k)==th)md=md==null?THEME_TABS[k]:md+" · "+THEME_TABS[k];
         float s=26,sx=l+(w-s)/2,sy=t+(md!=null?19:8);
@@ -1742,6 +1808,9 @@ public final class PitRenderer {
         float k=on?2:1;int e=on?BLUE:LINE;box(c,x-k,y-k,x+w+k,y,e);box(c,x-k,y+h,x+w+k,y+h+k,e);box(c,x-k,y,x,y+h,e);box(c,x+w,y,x+w+k,y+h,e);
     }
     private void button(Canvas c,String s,float x,float y,float w,float h,boolean on,int accent){
+        if(bOn){round(c,x,y,x+w,y+h,Look.R_BTN,on?T(accent):Look.S2);
+            if(s.length()>0){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(14);float m=paint.measureText(s);centered(c,s,x+w/2,y+h/2+5,m>w-24?14*(w-24)/m:14,on?DARK_INK:WHITE,true);}
+            return;}
         panel(c,x,y,w,h,on?0xff233b46:0xff111415,on?accent:LINE);
         if(on)box(c,x+9,y+h-3,x+w-9,y+h-1,accent);
         paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(14);float measured=paint.measureText(s);
@@ -1824,7 +1893,7 @@ public final class PitRenderer {
     private void clutchCard(Canvas c,float x,float y,float w,float h){
         float[] t={clutchT(Telemetry.CLUTCH_ODD),clutchT(Telemetry.CLUTCH_EVEN)};
         boolean hot=Telemetry.clutchLevel(t[0])==2||Telemetry.clutchLevel(t[1])==2;
-        panel(c,x,y,w,h,hot?D():PANEL,hot?D():LINE);box(c,x+10,y,x+53,y+2,hot?BG:BLUE);
+        panel(c,x,y,w,h,hot?D():PANEL,hot?D():LINE);stub(c,x,y,hot?BG:BLUE);
         fitted(c,UiText.t("DCT 클러치"),x+10,y+20,13,w-20,hot?BG:MUTED);
         String[] n={UiText.t("홀수단"),UiText.t("짝수단")};
         for(int k=0;k<2;k++){float ty=y+50+k*30;int lv=Telemetry.clutchLevel(t[k]);
@@ -1839,7 +1908,7 @@ public final class PitRenderer {
     /** DCT 잔량 후보 (Telemetry.dctCandidates, while DCT_LIFE_KNOWN is false): C / D / E odd · even, then the 16 raw words of
      *  22 01A7 that move (data bytes 5..20 and 39..54) four to a line, so an owner's photo beside a scanner tests any formula. */
     private void lifeCard(Canvas c,float x,float y,float w,float h){
-        panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
+        panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);
         fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+18,12,w-20,MUTED);   // owners report the number nearest their scanner
         String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07)
         for(int k=0;k<3;k++){float ty=y+31+k*12;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,true);
@@ -1923,8 +1992,10 @@ public final class PitRenderer {
         button(c,"+",740,438,42,40,false,BLUE);
     }
     private static final String[] HEAD={"SPEED / km/h","ENGINE / rpm","EMS GEAR","ACCEL / %","BRAKE / bar"};
-    private void drawDashboard(Canvas c){
+    private void drawDashboard(Canvas c){boolean was=b(true);try{dashboard(c);}finally{bBack(was);}}   // 값 칸: B faces and thin numbers
+    private void dashboard(Canvas c){
         OverviewLayout o=overviewLayout;
+        if(bOn&&spP())box(c,0,52,800,480,BG);   // B: the warm black under the cards (in the still layer)
         if(ovEdit&&spP())for(int r=0;r<OverviewLayout.ROWS;r++)for(int q=0;q<OverviewLayout.COLS;q++)if(o.free(r,q)){   // 편집: the empty places
             float x=OverviewLayout.X0+q*OverviewLayout.CW,y=OverviewLayout.Y0+r*OverviewLayout.CH;panel(c,x,y,OverviewLayout.CW-OverviewLayout.GX,OverviewLayout.CH-OverviewLayout.GY,BG,LINE);}
         for(int slot=0;slot<o.count();slot++){
@@ -1980,12 +2051,12 @@ public final class PitRenderer {
     private void groupCard(Canvas c,int i,float x,float y,float w,float h){
         if(i==Telemetry.CLUTCH_ODD){clutchCard(c,x,y,w,h);return;}
         if(i==Telemetry.DCT_LIFE_ODD){lifeCard(c,x,y,w,h);return;}
-        panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,BLUE);
+        panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);
         if(i==Telemetry.POWER){
             fitted(c,UiText.t("출력 · 토크"),x+10,y+20,13,w-20,MUTED);
             for(int n=0;n<2;n++){
                 float t=y+45+n*32;
-                text(c,value(PREFIX[i+n]),x+10,t,22,BLUE,true);
+                num(c,value(PREFIX[i+n]),x+10,t,22,BLUE);
                 text(c,Telemetry.UNITS[i+n],x+w-10-36,t,11,MUTED,false);
                 String mx=Telemetry.peak(i+n).text(true,true);if(mx!=null)fitted(c,mx,x+10,t+12,10,w-20,MUTED);   // this drive's peak; hold the card to clear it
             }
@@ -1995,7 +2066,7 @@ public final class PitRenderer {
             for(int n=0;n<4;n++){
                 float l=x+10+(n%2)*69,t=y+44+(n/2)*25;
                 text(c,corners[n],l,t,10,MUTED,false);
-                text(c,value(PREFIX[i+n]),l+20,t,20,BLUE,true);
+                num(c,value(PREFIX[i+n]),l+20,t,20,BLUE);
                 float tt=samples[Telemetry.TIRE_TEMP_FL+n].value;
                 if(samples[Telemetry.TIRE_TEMP_FL+n].valid&&!Float.isNaN(tt))fitted(c,Fmt.f("%.0f°",tt),l+47,t,10,19,MUTED);   // 3 digits narrowed: they reached the next FR/RR (12-16)
             }
@@ -2011,11 +2082,11 @@ public final class PitRenderer {
     }
     private void overviewCard(Canvas c,int i,String title,float x,float y,float w,float h){
         boolean head=overviewLayout.headline(i),ok=samples[i].valid&&!Float.isNaN(samples[i].value)&&!Float.isInfinite(samples[i].value);
-        int style=overviewLayout.style(i),color=samples[i].changed?0xffe9f7ff:BLUE;
-        if(spP()){panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,head&&i==0?RED:BLUE);
+        int style=overviewLayout.style(i),color=bOn?WHITE:samples[i].changed?0xffe9f7ff:BLUE;
+        if(spP()){panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,head&&i==0?RED:BLUE);
             fitted(c,title,x+10,y+(head?18:22),head?11:13,w-20,MUTED);}
         if(stillLayer==RaceRenderer.STILL){   // the empty track or arc and the unit; what moves comes live over them
-            if(style==1){float t=y+(head?59:64);box(c,x+10,t,x+w-10,t+7,LINE);}
+            if(style==1){float t=y+(head?59:64);if(bOn)round(c,x+10,t+2,x+w-10,t+5,1.5f,Look.S3);else box(c,x+10,t,x+w-10,t+7,LINE);}
             else if(style!=2){float cx=x+32,cy=y+(head?46:56),radius=head?17:23;paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(head?3:4);paint.setColor(T(LINE));
                 rr.set(cx-radius,cy-radius,cx+radius,cy+radius);c.drawArc(rr,150,240,false,paint);paint.setStyle(Paint.Style.FILL);}
             if(!head)text(c,Telemetry.UNITS[i],x+10,y+85,11,MUTED,false);
@@ -2031,7 +2102,8 @@ public final class PitRenderer {
         }else if(style==1){
             fittedNumber(c,number,x+10,y+(head?48:54),head?28:29,w-20,color);
             float t=y+(head?59:64),b=t+7;
-            if(!live)box(c,x+10,t,x+w-10,b,LINE);if(position)box(c,x+10,t,x+10+(w-20)*f,b,BLUE);
+            if(bOn){if(!live)round(c,x+10,t+2,x+w-10,t+5,1.5f,Look.S3);if(position)round(c,x+10,t+2,x+10+Math.max(3,(w-20)*f),t+5,1.5f,T(BLUE));}   // B: a 3 px line
+            else{if(!live)box(c,x+10,t,x+w-10,b,LINE);if(position)box(c,x+10,t,x+10+(w-20)*f,b,BLUE);}
             if(lo<0){float zero=x+10+(w-20)*(-lo)/(hi-lo);stroke(c,zero,t-2,zero,b+2,MUTED,1);}
         }else{
             float cx=x+32,cy=y+(head?46:56),radius=head?17:23;
@@ -2049,12 +2121,12 @@ public final class PitRenderer {
      *  large number at the left, a large arc at the right. Still pass: panel, title, unit, empty track and the ends. */
     private void bigCard(Canvas c,int i,String title,float x,float y,float w,float h,int sz){
         boolean head=overviewLayout.headline(i),ok=samples[i].valid&&!Float.isNaN(samples[i].value)&&!Float.isInfinite(samples[i].value),live=stillLayer==RaceRenderer.LIVE;
-        int color=samples[i].changed?0xffe9f7ff:BLUE;
+        int color=bOn?WHITE:samples[i].changed?0xffe9f7ff:BLUE;
         float lo=GaugeRenderer.min(i,Telemetry.UNITS[i]),hi=GaugeRenderer.max(i,Telemetry.UNITS[i]);
         boolean position=ok&&(i!=8||(samples[i].value>=1&&samples[i].value<=7));
         float f=position?Math.max(0,Math.min(1,(Glide.bar(i,Telemetry.displayValue(i,samples[i].value))-lo)/(hi-lo))):0;
         boolean big=sz==OverviewLayout.S22;
-        if(spP()){panel(c,x,y,w,h,PANEL,LINE);box(c,x+10,y,x+53,y+2,head&&i==0?RED:BLUE);
+        if(spP()){panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,head&&i==0?RED:BLUE);
             fitted(c,title,x+10,y+(big?26:22),big?16:13,w-20,MUTED);
             text(c,Telemetry.UNITS[i],x+10,y+(sz==OverviewLayout.S21?88:sz==OverviewLayout.S12?94:150),big?15:11,MUTED,false);}
         if(sz==OverviewLayout.S21){

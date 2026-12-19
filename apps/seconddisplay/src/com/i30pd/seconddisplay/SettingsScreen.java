@@ -103,7 +103,7 @@ final class SettingsScreen extends FrameLayout {
         bk.setOnClickListener(new OnClickListener(){public void onClick(View v){back();}});bk.setContentDescription(com.veloster.vehicle.PhoneText.tr("뒤로"));
         head.addView(bk,new LinearLayout.LayoutParams(look.px(56),barH-look.px(12)));
         boolean wide=land&&group==FLOAT&&!list;   // landscape 플로팅: the whole width, no group list (owner 12-10 점검 4단계)
-        TextView title=look.label((!land||wide)&&!list?NAMES[group]:"설정",19,Sheet.BLUE,true);title.setSingleLine(true);title.setPadding(look.px(14),0,0,0);
+        TextView title=look.label((!land||wide)&&!list?NAMES[group]:"설정",19,com.veloster.vehicle.Look.b?Sheet.WHITE:Sheet.BLUE,true);title.setSingleLine(true);title.setPadding(look.px(14),0,0,0);
         head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         chip=null;bar=null;
         if((land||!list)&&a.barSrc(group)!=null){chip=look.label("",12,Sheet.MUTED,true);chip.setSingleLine(true);chip.setPadding(look.px(8),look.px(4),look.px(8),look.px(4));head.addView(chip);}
@@ -234,8 +234,11 @@ final class SettingsScreen extends FrameLayout {
 
     /** A category cell (PitRenderer.catCell): the plain fill, or the lit one with its 4 dp accent edge on the left. */
     private final class Cat extends Drawable {
-        final boolean on;final Paint p=new Paint();Cat(boolean on){this.on=on;}
+        final boolean on;final Paint p=new Paint();final android.graphics.RectF rf=new android.graphics.RectF();Cat(boolean on){this.on=on;}
         @Override public void draw(Canvas c){android.graphics.Rect b=getBounds();
+            if(com.veloster.vehicle.Look.b){p.setAntiAlias(true);float rad=com.veloster.vehicle.Look.R_CARD*dp;rf.set(b);   // B: a rounded face, the open one lit with an accent dot
+                p.setColor(on?com.veloster.vehicle.Look.S3:com.veloster.vehicle.Look.S1);c.drawRoundRect(rf,rad,rad,p);
+                if(on){p.setColor(col(Sheet.BLUE));c.drawCircle(b.left+8*dp,b.exactCenterY(),3*dp,p);}return;}
             p.setColor(col(on?Sheet.PANEL_ON:Sheet.PANEL));c.drawRect(b,p);
             if(on){p.setColor(col(Sheet.BLUE));c.drawRect(b.left,b.top,b.left+4*dp,b.bottom,p);}}
         @Override public void setAlpha(int x){}

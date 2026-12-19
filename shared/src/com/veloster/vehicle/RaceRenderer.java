@@ -532,14 +532,16 @@ public final class RaceRenderer {
      *  frame on the race page, ~250 on 전체 조망, 2026-11-26 car trace). One per Paint (PitRenderer uses it too).
      *  ponytail: 16 sizes round-robin; the cells use a handful, shrunk ones evict. */
     static final class Digits{
-        private final float[] size=new float[16];private final boolean[] bold=new boolean[16];
+        private final float[] size=new float[16];private final Typeface[] face=new Typeface[16];
         private final float[][] w=new float[16][];private int next;
         /** Sets p to the digit typeface at sz; the ten digit widths, then the widest at [10]. */
-        float[] of(Paint p,float sz,boolean b){
-            p.setTypeface(b?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);p.setTextSize(sz);
-            for(int i=0;i<w.length;i++)if(w[i]!=null&&size[i]==sz&&bold[i]==b)return w[i];
+        float[] of(Paint p,float sz,boolean b){return of(p,sz,b?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);}
+        /** The same in any face (B's thin digits). */
+        float[] of(Paint p,float sz,Typeface f){
+            p.setTypeface(f);p.setTextSize(sz);
+            for(int i=0;i<w.length;i++)if(w[i]!=null&&size[i]==sz&&face[i]==f)return w[i];
             float[] d=new float[11];for(int i=0;i<10;i++){d[i]=p.measureText(String.valueOf((char)('0'+i)));d[10]=Math.max(d[10],d[i]);}
-            int i=next;next=(next+1)%w.length;size[i]=sz;bold[i]=b;w[i]=d;return d;
+            int i=next;next=(next+1)%w.length;size[i]=sz;face[i]=f;w[i]=d;return d;
         }
     }
     private void rnumber(Canvas c,String s,float rightX,float y,float size,int color){
