@@ -13,6 +13,11 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1219e] 2026-12-19
+폰에서 순정 내비로 장소 검색 (원작) | Place search via the stock navi from the phone (upstream)
+엔진 사운드 출력 '음악과 섞기 · 시험' (원작) | Engine sound output 'Mix with music · test' (upstream)
+엔진 녹음 6종 · 폰이 음원팩 전달 (원작) | 6 recorded engines · sound pack from the phone (upstream)
+
 [car test-1219d] 2026-12-19
 adb 시험: rows 차례로·조망 편집 요소 | adb tests: rows in turn, overview edit items
 
@@ -605,6 +610,10 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.67] 2026-12-19
+차 연결 중 찾기는 순정 내비 검색 (원작) | Search uses the car's navi when linked (upstream)
+소리 설정 · 녹음 음원팩 받아 차로 보내기 (원작) | Sound · get the recorded pack for the car (upstream)
 
 [phone 1.66] 2026-12-19
 페이지 점이 카드 테두리에 안 겹침 | Page dots clear of the card edges
