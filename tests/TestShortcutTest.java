@@ -63,6 +63,10 @@ public final class TestShortcutTest {
         java.util.List<String> pr=TestShortcut.audit(tx,800,480);
         assert pr.size()==3&&pr.get(0).startsWith("off \"wide\"")&&pr.get(1).startsWith("cut \"cut\" [100,100 160,120] clip [100,100 140,120]")&&pr.get(2).startsWith("overlap \"A\""):"audit "+pr;
         // 12-19 night run: a second colour over a fill (the same text whole in the same place) is not cut; NumText's pieces are one text
+        // a scrolling title (marquee): both copies cut by the clip, their ink past it (over other text, past the screen) neither overlap nor off
+        java.util.List<String> mq=TestShortcut.audit(java.util.Arrays.asList(new TestShortcut.Text("long title",72,315,663,339,558,310,764,341),
+            new TestShortcut.Text("long title",713,315,1304,339,558,310,764,341),new TestShortcut.Text("주행 시간",202,309,249,321,0,0,800,480)),800,480);
+        assert mq.size()==2&&mq.get(0).startsWith("cut \"long title\" [72,315 663,339]")&&mq.get(1).startsWith("cut \"long title\" [713,315"):"marquee "+mq;
         java.util.List<String> two=TestShortcut.audit(java.util.Arrays.asList(new TestShortcut.Text("16%",613,343,645,355,0,0,800,480),
             new TestShortcut.Text("16%",613,343,645,355,592,336,604,364)),800,480);
         assert two.isEmpty():"two-tone "+two;

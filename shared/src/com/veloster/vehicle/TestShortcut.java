@@ -85,7 +85,11 @@ public final class TestShortcut {
         public String box(){return "["+Math.round(l)+","+Math.round(t)+" "+Math.round(r)+","+Math.round(b)+"]";}
         /** This and the next piece of the same number (NumText draws a narrow glyph or a sign in its cell apart): one text over both. */
         public Text with(Text o){return new Text(s+o.s,Math.min(l,o.l),Math.min(t,o.t),Math.max(r,o.r),Math.max(b,o.b),cl,ct,cr,cb);}
-        boolean cut(){return cr>cl&&cb>ct&&(l<cl-SLACK||t<ct-SLACK||r>cr+SLACK||b>cb+SLACK);}}
+        boolean cut(){return cr>cl&&cb>ct&&(l<cl-SLACK||t<ct-SLACK||r>cr+SLACK||b>cb+SLACK);}
+        /** The part that shows: the ink inside its clip (no clip: all of it). A scrolling title's (marquee) ink past its clip
+         *  is not on screen: off and overlap go by this (12-19 택시 음악 칸: the clipped title "overlapped" the cells under it).
+         *  A clip as big as the screen (w x h) is no clip: ink past the screen stays off. */
+        float[] seen(float w,float h){boolean c=cr>cl&&cb>ct&&(cl>0||ct>0||cr<w||cb<h);return c?new float[]{Math.max(l,cl),Math.max(t,ct),Math.min(r,cr),Math.min(b,cb)}:new float[]{l,t,r,b};}}
     /** More than this past an edge is a problem: anti-aliasing and rounding aside. */
     public static final float SLACK=2;
     /** What is wrong in one frame's texts: "off" (past the screen), "cut" (past its clip: part of it not drawn), "overlap" (two
@@ -94,14 +98,16 @@ public final class TestShortcut {
     public static final float OVERLAP=0.15f;
     public static java.util.List<String> audit(java.util.List<Text> ts,float w,float h){
         java.util.ArrayList<String> out=new java.util.ArrayList<String>();
-        for(Text t:ts){
-            if(t.l<-SLACK||t.t<-SLACK||t.r>w+SLACK||t.b>h+SLACK)out.add("off \""+t.s+"\" "+t.box());
+        float[][] v=new float[ts.size()][];
+        for(int i=0;i<ts.size();i++){Text t=ts.get(i);float[] e=v[i]=t.seen(w,h);
+            if(e[2]<=e[0]||e[3]<=e[1])continue;   // wholly past its clip: not drawn (a marquee's next copy)
+            if(e[0]<-SLACK||e[1]<-SLACK||e[2]>w+SLACK||e[3]>h+SLACK)out.add("off \""+t.s+"\" "+t.box());
             else if(t.cut()&&!whole(ts,t))
                 out.add("cut \""+t.s+"\" "+t.box()+" clip ["+Math.round(t.cl)+","+Math.round(t.ct)+" "+Math.round(t.cr)+","+Math.round(t.cb)+"]");}
-        for(int i=0;i<ts.size();i++)for(int j=i+1;j<ts.size();j++){Text a=ts.get(i),b=ts.get(j);
-            float x=Math.min(a.r,b.r)-Math.max(a.l,b.l),y=Math.min(a.b,b.b)-Math.max(a.t,b.t);if(x<=0||y<=0)continue;
+        for(int i=0;i<ts.size();i++)for(int j=i+1;j<ts.size();j++){Text a=ts.get(i),b=ts.get(j);float[] p=v[i],q=v[j];
+            float x=Math.min(p[2],q[2])-Math.max(p[0],q[0]),y=Math.min(p[3],q[3])-Math.max(p[1],q[1]);if(x<=0||y<=0)continue;
             if(a.s.equals(b.s)&&Math.abs(a.l-b.l)<4&&Math.abs(a.t-b.t)<4)continue;   // drawn twice (shadow, outline)
-            float small=Math.min((a.r-a.l)*(a.b-a.t),(b.r-b.l)*(b.b-b.t));
+            float small=Math.min((p[2]-p[0])*(p[3]-p[1]),(q[2]-q[0])*(q[3]-q[1]));
             if(small>0&&x*y>OVERLAP*small)out.add("overlap \""+a.s+"\" "+a.box()+" \""+b.s+"\" "+b.box());}
         return out;
     }
