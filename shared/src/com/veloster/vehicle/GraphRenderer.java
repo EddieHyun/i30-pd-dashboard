@@ -9,8 +9,9 @@ import java.util.Locale;
 
 /** Actual receipt history; missing and invalid intervals are never filled with held values. */
 public final class GraphRenderer {
-    /** Every colour goes through the selected theme (identity for N). */
-    private static int T(int c){return Theme.current().map(c);}
+    /** Every colour as B (Look, owner 12-19). */
+    private static int T(int c){return Look.map(c);}
+    private static final int DIM=0xff566068;   // B: the scale's numbers in the third text step
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);
     private float[] seg=new float[1024];   // drawLines pairs, grown as needed
@@ -25,7 +26,7 @@ public final class GraphRenderer {
         text(c,UiText.t("그래프를 길게 눌러 항목 변경"),22,78,13,MUTED);
         for(int i=0;i<2;i++){
             float x=628+80*i;boolean selected=layout.window()==(i==0?60000:300000);
-            p.setStyle(Paint.Style.FILL);p.setColor(T(selected?0xff294653:0xff142129));card.set(x,GaugeRenderer.GRID_T,x+74,GaugeRenderer.GRID_B);c.drawRoundRect(card,5,5,p);   // 40 tall (M8)
+            p.setStyle(Paint.Style.FILL);p.setColor(T(selected?0xff294653:0xff142129));card.set(x,GaugeRenderer.GRID_T,x+74,GaugeRenderer.GRID_B);c.drawRoundRect(card,20,20,p);   // B: pill tabs   // 40 tall (M8)
             text(c,i==0?UiText.t("1분"):UiText.t("5분"),x+24,79,15,selected?BLUE:MUTED);
         }
         for(int slot=0;slot<GraphLayout.SLOTS;slot++){
@@ -37,7 +38,7 @@ public final class GraphRenderer {
     static final float CARD_H=124;
     void card(Canvas c,Telemetry model,long now,int signal,long window,float x,float top,float w,GraphSpan span){
         final float end=x+w;
-        p.setStyle(Paint.Style.FILL);p.setColor(T(0xff101920));card.set(x,top,end,top+124);c.drawRoundRect(card,7,7,p);
+        p.setStyle(Paint.Style.FILL);p.setColor(T(0xff101920));card.set(x,top,end,top+124);c.drawRoundRect(card,Look.R_CARD,Look.R_CARD,p);
         text(c,UiText.t(Telemetry.LABELS[signal]),x+12,top+20,15,BLUE);
         Telemetry.Sample current=model.sample(signal,now);
         String value=current.valid?number(signal,Telemetry.displayValue(signal,current.value)):"—";
@@ -52,8 +53,8 @@ public final class GraphRenderer {
         if(lo==Float.POSITIVE_INFINITY){lo=GaugeRenderer.min(signal,Telemetry.UNITS[signal]);hi=GaugeRenderer.max(signal,Telemetry.UNITS[signal]);}
         else{if(signal==Telemetry.STEERING||signal==11||signal==12){lo=Math.min(lo,0);hi=Math.max(hi,0);}float pad=Math.max(span(signal)/2,(hi-lo)*0.12f);lo-=pad;hi+=pad;}
         final float left=x+64,right=end-16,plotTop=top+30,bottom=top+103;
-        for(int row=0;row<=2;row++){float y=plotTop+(bottom-plotTop)*row/2;line(c,left,y,right,y,LINE);text(c,number(signal,hi-(hi-lo)*row/2),x+9,y+4,10,MUTED);}
-        text(c,window==60000?UiText.t("−1분"):UiText.t("−5분"),left,top+117,10,MUTED);text(c,window==60000?UiText.t("−30초"):UiText.t("−2분30초"),(left+right)/2-32,top+117,10,MUTED);text(c,UiText.t("지금"),right-26,top+117,10,MUTED);
+        for(int row=0;row<=2;row++){float y=plotTop+(bottom-plotTop)*row/2;line(c,left,y,right,y,LINE);text(c,number(signal,hi-(hi-lo)*row/2),x+9,y+4,10,DIM);}
+        text(c,window==60000?UiText.t("−1분"):UiText.t("−5분"),left,top+117,10,DIM);text(c,window==60000?UiText.t("−30초"):UiText.t("−2분30초"),(left+right)/2-32,top+117,10,DIM);text(c,UiText.t("지금"),right-26,top+117,10,DIM);
         if(lo<0&&hi>0)line(c,left,bottom-(0-lo)/(hi-lo)*(bottom-plotTop),right,bottom-(0-lo)/(hi-lo)*(bottom-plotTop),0xff49616c);
         // segments with drawLines, not a Path: the line moves every frame, and 4.2 rasterised the path into a new texture each time
         int segs=0;boolean connected=false;long previous=0;float px=0,py=0;

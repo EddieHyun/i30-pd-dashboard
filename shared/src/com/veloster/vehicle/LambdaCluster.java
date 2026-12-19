@@ -33,7 +33,7 @@ final class LambdaCluster extends ClusterKit {
         GREEN=0xff3ddc84,BLUE=0xff4aa8ff,RED=0xffff4059,AMBER=0xffffb84d,INK=0xff000000;
     /** One colour per gear (index = gear), from the owner's sketch: 5 teal, 4 yellow, 3 red, 2 purple. */
     private static final int[] GEAR_INK={0,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff};
-    { tintKey=CYAN;keep=new int[]{GREEN,BLUE,RED,AMBER,OR,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff}; }   // other themes: cyan becomes the accent; gear inks and states stay
+    { tintKey=CYAN;keep=new int[]{GREEN,BLUE,RED,AMBER,OR,0xffff5fa8,0xff9b5cff,0xffff6a4d,0xffffe04a,0xff2fe0c4,0xff5ab4ff,0xffc0c8ff}; b=true; }   // B (Look, owner 12-19) · other themes: cyan becomes the accent; gear inks and states stay
     private static final float TOP=112,BOT=446,HALF=118,APEX=30,BAND=11,SPEED_MAX=260;   // a steep Λ
     private static final float LCX=172,RCX=628,COL_Y0=TOP+50,COL_Y1=412;   // the two Λ centres, mirrored about x = 400
     int shiftTarget=6000;   // set by PitRenderer from 설정 → RPM
@@ -78,7 +78,7 @@ final class LambdaCluster extends ClusterKit {
         style=validStyle(style);tintKey=style==0?CYAN:0;   // look 0 tints round its cyan; the others take th() colours
         if(style==0)draw0(c);
         else{themeLook();prep();acc=th(CYAN,CYAN);lineC=th(LINE_,CYAN);dimC=th(DIM,CYAN);
-            String key=style+"/"+thAcc+"/"+ownPal+"/"+prof.maxRpm+"/"+prof.redline+"/"+mt+"/"+System.identityHashCode(FACE_BOLD);
+            String key=style+"/"+thAcc+"/"+ownPal+"/"+prof.maxRpm+"/"+prof.redline+"/"+mt+"/"+System.identityHashCode(FACE_BOLD)+"/"+Look.key();
             if(face==null||!key.equals(faceKey)){face=recycle(face);face=bitmap(800,428);Canvas fc=new Canvas(face);fc.translate(0,-52);
                 if(style==1)faceRound(fc);else faceBar(fc);faceKey=key;}
             c.drawBitmap(face,0,52,null);
@@ -214,7 +214,8 @@ final class LambdaCluster extends ClusterKit {
     private void pill(Canvas c,float cx,float y,float w,String name,float f,String text,int col){
         String t=text==null?name:text;float h=28,l=cx-w/2,size=16;f=clamp(f,0,1);while(size>10&&width(t,size,faceBold())>w-12)size--;
         if(f>=1){round(c,l,y-h/2,l+w,y+h/2,h/2,col);bold(c,t,cx,y+size*0.36f,size,INK,Paint.Align.CENTER);return;}
-        outline(c,l,y-h/2,l+w,y+h/2,h/2,1.2f,lineC);bold(c,t,cx,y+size*0.36f,size,GREY,Paint.Align.CENTER);
+        if(b)round(c,l,y-h/2,l+w,y+h/2,h/2,Look.S2);else outline(c,l,y-h/2,l+w,y+h/2,h/2,1.2f,lineC);   // B: an unlit lamp a grey pill
+        bold(c,t,cx,y+size*0.36f,size,GREY,Paint.Align.CENTER);
         if(f>0){c.save();c.clipRect(l,y-h/2,l+w*f,y+h/2);round(c,l,y-h/2,l+w,y+h/2,h/2,col);bold(c,t,cx,y+size*0.36f,size,INK,Paint.Align.CENTER);c.restore();
             // part filled: the fill's edge cut through the digits (dark on one side, grey on the other); white with a dark rim reads over both
             float ty=y+size*0.36f;for(int k=0;k<4;k++)bold(c,t,cx+(k==0?-1:k==1?1:0),ty+(k==2?-1:k==3?1:0),size,INK,Paint.Align.CENTER);
@@ -314,7 +315,7 @@ final class LambdaCluster extends ClusterKit {
             float bx=px(DCX,DR+32,a),by=py(DCY,DR+32,a);dot(c,bx,by,15,targetCol(j,false));if(ok)ring(c,bx,by,19,2.5f,GREEN);
             bold(c,String.valueOf(tg[j]),bx,by+7,19,INK,Paint.Align.CENTER);}
         if(!Float.isNaN(rpm)){float a=dAng(f);rline(c,px(DCX,DR-50,a),py(DCY,DR-50,a),px(DCX,DR+4,a),py(DCY,DR+4,a),3,WH);}
-        String bg=bigGear();bold(c,bg,DCX,DCY+38,bg.length()>1?80:110,cur.equals("R")?RED:matched>0?GREEN:WH,Paint.Align.CENTER);
+        String bg=bigGear();firm=true;bold(c,bg,DCX,DCY+38,bg.length()>1?80:110,cur.equals("R")?RED:matched>0?GREEN:WH,Paint.Align.CENTER);firm=false;   // B: the gear and the blip's green stay bold
         if(shown.startsWith("M"))mono(c,"M",DCX+52,DCY-46,18,acc,Paint.Align.CENTER);
         bold(c,fmt("%,.0f",RpmText.step(rpm)),DCX,DCY+82,24,matched>0?GREEN:WH,Paint.Align.CENTER);
         // left: the gear column and the lamps
@@ -350,8 +351,8 @@ final class LambdaCluster extends ClusterKit {
         // the gears in a row, N / R / P first
         String[] gs=gearLabels();float dx=Math.min(52,380f/(gs.length-1));
         for(int i=0;i<gs.length;i++){int k=i==0?gs.length-1:gs.length-1-i;chip(c,60+i*dx,272,19,gs[k],k==gs.length-1);}
-        bold(c,fmt("%,.0f",RpmText.step(rpm)),140,352,40,matched>0?GREEN:WH,Paint.Align.CENTER);
-        String bg=bigGear();bold(c,bg,340,370,bg.length()>1?60:84,cur.equals("R")?RED:matched>0?GREEN:WH,Paint.Align.CENTER);
+        firm=true;bold(c,fmt("%,.0f",RpmText.step(rpm)),140,352,40,matched>0?GREEN:WH,Paint.Align.CENTER);
+        String bg=bigGear();bold(c,bg,340,370,bg.length()>1?60:84,cur.equals("R")?RED:matched>0?GREEN:WH,Paint.Align.CENTER);firm=false;   // B: the gear and the blip's green stay bold
         if(shown.startsWith("M"))mono(c,"M",392,318,16,acc,Paint.Align.CENTER);
         lamps(c,shown,mt,new float[]{70,170,270,370},new float[]{430,430,430,430},88);
         bold(c,fmt("%.0f",kmh),640,290,84,WH,Paint.Align.CENTER);

@@ -14,11 +14,11 @@ import java.util.Locale;
  * colour follows the drive mode (SPORT red, ECO green, else blue). Only received samples are drawn; missing ones
  * leave the needle at rest. No CAN writes, no simulation. */
 public final class ShowRenderer {
-    /** Every colour goes through the selected theme (identity for N). */
-    private static int T(int c){return Theme.current().map(c);}
+    /** Every colour as B (Look, owner 12-19). */
+    private static int T(int c){return Look.map(c);}
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);
-    private final KeyPath path=new KeyPath();private final Path cellPath=new Path();
+    private final KeyPath path=new KeyPath();
     private final RectF cellRect=new RectF();
     private final RectF oval=new RectF();
     private static final int BG=0xff05070a,PANEL=0xff0e1318,LINE=0xff263038,TRACK=0xff1b2228,
@@ -40,7 +40,7 @@ public final class ShowRenderer {
 
     private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
     private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
-    private int accent(){float m=v(Telemetry.DRIVE_MODE);int mode=Float.isNaN(m)?-1:(int)m;return !Theme.current().id.equals("n")?BLUE:mode==1?RED:mode==3?GREEN:BLUE;}  // drive-mode colours only in N
+    private int accent(){return Look.accent();}   // B: the theme's accent, the drive mode's colour included (모드 색)
 
     public void draw(Canvas c,Telemetry.Sample[] samples,long frameTime,VehicleProfile profile){
         s=samples;now=frameTime;prof=profile;
@@ -244,15 +244,13 @@ public final class ShowRenderer {
 
     // ---- helpers -------------------------------------------------------------------------------
     private void panel(Canvas c,float l,float t,float r,float b){
-        if(ThemeShapes.cell(c,p,cellPath,cellRect,l,t,r,b,T(PANEL),T(LINE)))return;
-        p.setStyle(Paint.Style.FILL);p.setColor(T(PANEL));c.drawRect(l,t,r,b,p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(LINE));c.drawRect(l+.5f,t+.5f,r-.5f,b-.5f,p);p.setStyle(Paint.Style.FILL);
+        ThemeShapes.face(c,p,cellRect,l,t,r,b,T(PANEL));   // B: a face (the 34 px strip a pill), no frame
     }
     private void text(Canvas c,String str,float x,float y,float size,int color,boolean bold){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);p.setTextSize(size);p.setTextAlign(Paint.Align.LEFT);NumText.draw(c,str,x,y,p);
+        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(ThemeShapes.num(size,bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT));p.setTextSize(size);p.setTextAlign(Paint.Align.LEFT);NumText.draw(c,str,x,y,p);
     }
     private void text(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);p.setTextAlign(align);NumText.draw(c,str,x,y,p);p.setTextAlign(Paint.Align.LEFT);
+        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(ThemeShapes.num(size,Typeface.DEFAULT));p.setTextSize(size);p.setTextAlign(align);NumText.draw(c,str,x,y,p);p.setTextAlign(Paint.Align.LEFT);
     }
     private static int withAlpha(int color,int alpha){return (color&0x00ffffff)|((alpha&0xff)<<24);}
 }

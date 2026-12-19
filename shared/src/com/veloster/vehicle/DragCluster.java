@@ -79,7 +79,9 @@ final class DragCluster extends ClusterKit {
     /** DriveStats' launch (its launchAt) this run shows; 0 until the engine has seen it. */
     private long launch;
     final float[] cur=new float[5],best={Float.NaN,Float.NaN,Float.NaN,Float.NaN,Float.NaN};   // reaction, 0-60, 0-100, 201 m, trap
-    { themed=true; java.util.Arrays.fill(cur,Float.NaN); }
+    { themed=true; java.util.Arrays.fill(cur,Float.NaN); b=true; }   // B (Look, owner 12-19)
+    /** B: the screen's navy faces and rules (dark) to the warm grey steps; the tree's lamps and the inks keep their hues. */
+    @Override protected int col(int c){return b&&lum(c)<=60?Look.grey(c):super.col(c);}
 
     @Override protected void draw(Canvas c){
         float v=v(7);long gap=lastAt==0?0:now-lastAt;lastAt=now;
@@ -185,7 +187,7 @@ final class DragCluster extends ClusterKit {
     /** Metres since the launch: DriveStats' (its 400 m count), 0 before the engine has seen the launch. */
     private float dist(){return st!=null&&launch!=0&&st.quarterStart==launch?st.quarterDist:0;}
     private void header(Canvas c,String state,int ink,float speed,float elapsed,float dist){
-        shaded(c,269,52,800,195,face);
+        if(b)fill(c,269,52,800,195,0xff101315);else shaded(c,269,52,800,195,face);   // B: a flat face
         bold(c,"DRAG",288,85,21,TX,L);
         speaker(c);
         bold(c,state,780,85,17,ink,R);
@@ -259,8 +261,8 @@ final class DragCluster extends ClusterKit {
             c.save();
             if(entryPhase<1)c.translate(18*DashMotion.remaining(entryPhase,.06f+i*.065f,.43f),0);
             if(i==2){
-                shaded(c,282,y-18,787,y+6,stripe);
-                fill(c,282,y-18,286,y+6,ACC);
+                if(b){p.setStyle(Paint.Style.FILL);p.setColor(Look.accentBg());r.set(282,y-18,787,y+6);c.drawRoundRect(r,12,12,p);}else{shaded(c,282,y-18,787,y+6,stripe);   // B: the row on an accent-tinted pill
+                fill(c,282,y-18,286,y+6,ACC);}
             }else if(i==0||i==3)fill(c,289,y+6,780,y+7,0xff1c2c40);
             bold(c,t(LABEL[i]),295,y,16,i==2?TX:MU,L);
             bold(c,val(cur[i],i),615,y,18,i==0&&cur[0]<0?RD:TX,R);

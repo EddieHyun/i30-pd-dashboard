@@ -22,7 +22,7 @@ import android.graphics.Typeface;
 final class ApexCluster extends ClusterKit {
     private static final int ICE=0xff96e6ff,WHITE=0xfff4faff,BLUE=0xff55caff,RED=0xffff3956,AMBER=0xffffb94a,
         INK=0xff060b12,PLATE=0xff101d2a,EDGE=0xff2b4358,MUTED=0xff9eb7ca,TRAIL=0xff4acfff;
-    { tintKey=ICE;keep=new int[]{RED,AMBER,0xffffcb58,0xffff5266}; }
+    { tintKey=ICE;keep=new int[]{RED,AMBER,0xffffcb58,0xffff5266}; b=true; }   // B (Look, owner 12-19)
     private static final float X=207,Y=260,START=135,SWEEP=270,MAX_RPM=8000;
     static final String[] TABS={"코너","엔진","타이어"},VIEWS={"그림","숫자"};
     private static final String[] CORNERS={"FL","FR","RL","RR"};

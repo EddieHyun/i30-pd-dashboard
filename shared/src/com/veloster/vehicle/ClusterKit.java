@@ -142,7 +142,13 @@ abstract class ClusterKit {
     /** Colours tint leaves alone: warnings, ok / caution, per-gear inks. The theme's danger and accent and the drive-mode
      *  accent always stay. */
     protected int[] keep={};
+    /** B (Look, owner 12-19): greys to the warm grey steps (a fixed palette keeps its own hues), faces rounded (Look.R_CARD),
+     *  grey frames dropped, numbers from 26 px thin. Set by the screens that take it (all but 신스웨이브). */
+    protected boolean b;
+    /** While set, B leaves the weight alone (RPM: the downshift targets stay bold, owner: they read first). */
+    protected boolean firm;
     protected int col(int c){
+        if(b&&(themed||Look.neutral(c)))return Look.map(c);
         if(themed)return Theme.current().map(c);
         if(tintKey==0)return c;
         Theme t=Theme.current();int rgb=c|0xff000000;
@@ -175,8 +181,11 @@ abstract class ClusterKit {
     private java.util.Calendar wall;private long wallSec=-1;
 
     protected void fill(Canvas c,float l,float t,float rr,float b,int color){p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawRect(l,t,rr,b,p);}
-    protected void round(Canvas c,float l,float t,float rr,float b,float rad,int color){p.setStyle(Paint.Style.FILL);p.setColor(col(color));r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);}
+    protected void round(Canvas c,float l,float t,float rr,float b,float rad,int color){
+        if(this.b&&rad<Look.R_CARD&&rr-l>=24&&b-t>=24)rad=Math.min(Look.R_CARD,Math.min(rr-l,b-t)/2);   // B: a face's corner
+        p.setStyle(Paint.Style.FILL);p.setColor(col(color));r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);}
     protected void outline(Canvas c,float l,float t,float rr,float b,float rad,float width,int color){
+        if(this.b&&width<=1.5f&&rr-l>=24&&b-t>=24&&Look.neutral(color)&&lum(color)<=90)return;   // B: no dark frames round a face; a light or coloured edge (the chosen one, a warning) and an icon's line stay
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setColor(col(color));r.set(l+width/2,t+width/2,rr-width/2,b-width/2);
         if(rad>0)c.drawRoundRect(r,rad,rad,p);else c.drawRect(r.left,r.top,r.right,r.bottom,p);p.setStyle(Paint.Style.FILL);
     }
@@ -203,12 +212,14 @@ abstract class ClusterKit {
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setColor(col(color));c.drawCircle(x,y,rad,p);p.setStyle(Paint.Style.FILL);
     }
     protected void text(Canvas c,String str,float x,float y,float size,int color,Paint.Align align,Typeface face){
-        p.setStyle(Paint.Style.FILL);p.setColor(col(color));p.setTypeface(face);p.setFakeBoldText(face!=null&&face==LyricLayout.cjkBold);p.setTextSize(size);p.setTextAlign(align);NumText.draw(c,str,x,y,p);
+        p.setStyle(Paint.Style.FILL);p.setColor(col(color));p.setTypeface(face(size,face));p.setFakeBoldText(face!=null&&face==LyricLayout.cjkBold);p.setTextSize(size);p.setTextAlign(align);NumText.draw(c,str,x,y,p);
     }
     protected void bold(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.DEFAULT_BOLD);}
     protected void mono(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){text(c,str,x,y,size,color,align,Typeface.MONOSPACE);}
     private final NumText.Memo widths=new NumText.Memo();
-    protected float width(String str,float size,Typeface face){p.setTypeface(face);p.setTextSize(size);return widths.width(str,p);}   // as wide as text() draws it
+    /** The face text() draws in: in B a number from 26 px thin (not a monospace one). */
+    protected Typeface face(float size,Typeface face){return b&&!firm&&face!=Typeface.MONOSPACE?ThemeShapes.num(size,face):face;}
+    protected float width(String str,float size,Typeface face){p.setTypeface(face(size,face));p.setTextSize(size);return widths.width(str,p);}   // as wide as text() draws it
     /** text(), shrunk to fit width w (an English label longer than the Korean one stays inside its box). */
     protected void fitText(Canvas c,String str,float x,float y,float size,float w,int color,Paint.Align align,Typeface face){
         float tw=width(str,size,face);text(c,str,x,y,tw>w?Math.max(8,size*w/tw):size,color,align,face);

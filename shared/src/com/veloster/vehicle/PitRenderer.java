@@ -417,7 +417,7 @@ public final class PitRenderer {
     }
     private void drawStill(Canvas c,int width,int height,int which,boolean cluster,Telemetry model,long now,boolean media){
         float odd=samples[Telemetry.CLUTCH_ODD].valid?samples[Telemetry.CLUTCH_ODD].value:Float.NaN,even=samples[Telemetry.CLUTCH_EVEN].valid?samples[Telemetry.CLUTCH_EVEN].value:Float.NaN;
-        int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+System.identityHashCode(Theme.current());k=k*31+Theme.modeAccent();
+        int k=bodyKey*31+which;k=k*31+width;k=k*31+height;k=k*31+System.identityHashCode(Theme.current());k=k*31+Theme.modeAccent();k=k*31+Look.key();   // B 낮 · 밤
         k=k*31+(which==1?raceRenderer.stillKey(profile,!(Float.isNaN(odd)&&Float.isNaN(even))):which==2?clusterRenderer.stillKey(profile):overviewKey());
         if(k==0)k=1;
         if(stillBmp==null||k!=stillKey){
@@ -1290,7 +1290,11 @@ public final class PitRenderer {
     /** The reminder (VehicleDash.maintTick on CarEngine's tick sets it; until 0 = not shown yet). Kept here, not in VehicleDash: this class draws on a PC too. */
     public static volatile String maintBanner;static volatile long maintBannerUntil;
     static final float BANNER_T=56,BANNER_B=98;
-    private void box(Canvas c,float l,float t,float r,float b,int color){paint.setColor(T(color));c.drawRect(l,t,r,b,paint);}
+    private void box(Canvas c,float l,float t,float r,float b,int color){
+        if(bOn&&b-t<=2.5f&&r-l>=30&&color==LINE)return;   // B: no rules
+        paint.setColor(T(color));
+        if(bOn&&b-t>=24&&r-l>=24&&r-l<760){rr.set(l,t,r,b);c.drawRoundRect(rr,Look.R_CARD,Look.R_CARD,paint);return;}   // B: a big face rounded
+        c.drawRect(l,t,r,b,paint);}
     private void panel(Canvas c,float x,float y,float w,float h,int fill,int edge){
         if(bOn){round(c,x,y,x+w,y+h,Look.R_BTN,T(fill));if(edge==BLUE)ring(c,x,y,x+w,y+h,Look.R_BTN,2,T(BLUE));return;}   // B: no frame; the chosen one keeps a clear accent edge
         if(ThemeShapes.cell(c,paint,shape,cellRect,x,y,x+w,y+h,T(fill),T(edge)))return;
@@ -1309,7 +1313,7 @@ public final class PitRenderer {
         paint.setColor(T(color));paint.setStrokeWidth(width);c.drawLine(x,y,x2,y2,paint);
     }
     private void text(Canvas c,String s,float x,float y,float size,int color,boolean bold){
-        paint.setColor(T(color));paint.setTextSize(size);paint.setTypeface(bold&&boldFace!=null?boldFace:bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);NumText.draw(c,s,x,y,paint);
+        paint.setColor(T(color));paint.setTextSize(size);paint.setTypeface(face(size,bold));NumText.draw(c,s,x,y,paint);
     }
     private void fitted(Canvas c,String s,float x,float y,float size,float width,int color){
         paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(size);
@@ -1617,7 +1621,9 @@ public final class PitRenderer {
         if(left.length()>0&&!dest)text(c,UiText.t("남은 거리")+"  "+left,384,392,18,MUTED,false);
         text(c,UiText.t("누르면 닫기 · 순정 내비 안내"),36,456,12,MUTED,false);
     }
-    private float textWidth(String s,float size,boolean bold){paint.setTypeface(bold&&boldFace!=null?boldFace:bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);return paint.measureText(s);}
+    private float textWidth(String s,float size,boolean bold){paint.setTypeface(face(size,bold));paint.setTextSize(size);return paint.measureText(s);}
+    /** The face text() draws in: boldFace for bold when set; in B a bold number from 26 px thin (Look). */
+    private Typeface face(float size,boolean bold){return bold&&boldFace!=null?boldFace:bold&&bOn&&size>=26?light():bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT;}
     private void drawMedia(Canvas c,boolean notice){
         long age=music==null?0:music.noticeAgeMs;
         float phase=Math.min(1f,Math.min(age/250f,(5000-age)/250f));
@@ -1655,7 +1661,9 @@ public final class PitRenderer {
         text(c,music==null||music.source.length()==0?UiText.t("음악"):music.source,80,451,11,BLUE,true);
         ellipsis(c,music==null||music.title.length()==0?UiText.t("재생 중인 곡 없음"):music.title,80,472,13,120,MUTED);   // no track: say so (a lone ♪ read as a title, 12-12)
     }
-    private void drawCombined(Canvas c){
+    /** F1 · F1 미디어 in B (Look, owner 12-19): faces, thin big numbers, no rules; the bulbs and the gear's accent face stay. */
+    private void drawCombined(Canvas c){boolean was=b(true);try{drawCombined0(c);}finally{bBack(was);}}
+    private void drawCombined0(Canvas c){
         panel(c,18,60,464,388,PANEL,LINE);
         text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",30,83,11,cue.shift?RED:MUTED,true);
         for(int i=0;i<15;i++){
@@ -1682,7 +1690,7 @@ public final class PitRenderer {
         text(c,"COOLANT",258,372,11,MUTED,true);text(c,value("냉각수 온도")+" °C",368,375,22,WHITE,true);
         accelThrottle(c,32,208);
         compactPedal(c,UiText.t("브레이크"),"브레이크 압력 bar","bar",258,212,RED,100);
-        panel(c,494,60,288,388,0xff12212a,LINE);
+        panel(c,494,60,288,388,PANEL,LINE);   // B: a grey face like the others (was a blue-black)
         cover(c,518,72,240);
         text(c,music==null||music.source.length()==0?"MEDIA":music.source,510,333,12,BLUE,true);
         ellipsis(c,music==null||music.title.length()==0?"—":music.title,510,362,21,256,WHITE);
@@ -1830,7 +1838,7 @@ public final class PitRenderer {
         text(c,s,x+12,y+h/2+5,measured>w-24?14*(w-24)/measured:14,on?accent:MUTED,true);
     }
     private void centered(Canvas c,String s,float x,float y,float size,int color,boolean bold){
-        paint.setTextSize(size);paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
+        paint.setTextSize(size);paint.setTypeface(face(size,bold));
         text(c,s,x-NumText.width(s,paint)/2,y,size,color,bold);   // the width draw() gives it: with the plain measureText a narrow 1 moved the whole centred number (F1 speed / rpm / gear)
     }
     /** Start-up welcome sweep, drawn on top of the live dashboard for t in 0..1 then gone: a dark cover that fades
@@ -1861,7 +1869,7 @@ public final class PitRenderer {
     }
     /** Centered numeric readout with a fixed digit cell, so a narrow 1 does not make the whole value jitter (F1 RPM/speed). */
     private void centeredNumber(Canvas c,String s,float cx,float y,float size,int color,boolean bold){
-        paint.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);paint.setTextSize(size);paint.setColor(T(color));paint.setTextAlign(Paint.Align.LEFT);
+        paint.setTypeface(face(size,bold));paint.setTextSize(size);paint.setColor(T(color));paint.setTextAlign(Paint.Align.LEFT);
         float dw=0;for(char d='0';d<='9';d++)dw=Math.max(dw,NumText.advance(paint,d));
         float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?dw:NumText.advance(paint,ch);}
         float x=cx-total/2;
@@ -1963,7 +1971,8 @@ public final class PitRenderer {
     private static final Shader[] BULBS={bulb(0xff47ff75),bulb(0xffff2438),bulb(0xff617fff),bulb(0xff70dcff)};
     private static final Shader BULB_RIM=new LinearGradient(0,-17,0,17,new int[]{0xffb4bcc6,0xff485059,0xff0b0c10,0xff676971},new float[]{0,.14f,.75f,1},Shader.TileMode.CLAMP),
         BULB_GLASS=new RadialGradient(-3,-4,14,new int[]{0xff2a3038,0xff101317,0xff050607},new float[]{0,.6f,1},Shader.TileMode.CLAMP);
-    private void drawCluster(Canvas c){
+    private void drawCluster(Canvas c){boolean was=b(true);try{drawCluster0(c);}finally{bBack(was);}}
+    private void drawCluster0(Canvas c){
         float rpm=Math.max(0,Math.min(profile.maxRpm,numeric("엔진 RPM")));
         text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",20,83,11,cue.shift?RED:MUTED,true);
         text(c,shiftTarget+" rpm",690,83,11,MUTED,true);

@@ -2,7 +2,6 @@ package com.veloster.vehicle;
 
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import java.util.Locale;
@@ -18,14 +17,17 @@ public final class ClusterRenderer {
     /** Retro draws its own LCD palette: N keeps it, other themes recolour it around the orange (Theme.tint); the red
      *  redline / peak, the cyan tyre-ok and warnings (danger + ring) stay. */
     private boolean fixedPalette;
+    /** 클래식 in B (Look, owner 12-19): warm grey faces, pill lamps, no frame lines; its yellow italic numbers stay (its own
+     *  character, the survey's advice). 레트로 · 랠리 keep their look (owner 12-19). */
+    private boolean b;
     private int col(int c){
+        if(b)return Look.map(c);
         if(!fixedPalette)return T(c);
         if(c==LCD_RED||c==0xff3a0a06||c==CYAN||c==R_LOW||c==D())return c;
         return Theme.current().tint(c,ORANGE);
     }
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);
-    private final Path path=new Path();
     private final RectF r=new RectF();
     // N palette (remapped per theme) and the Classic layout's own yellow.
     private static final int BG=0xff040506,PANEL=0xff101315,LINE=0xff303638,TRACK=0xff1d2326,WHITE=0xffe1edf2,MUTED=0xff91a5ae,
@@ -97,7 +99,7 @@ public final class ClusterRenderer {
         s=samples;now=frameTime;st=stats;if(profile!=null)prof=profile;
         float gv=v(8);int gi=Float.isNaN(gv)?0:(int)gv;
         if(gi>=1&&gi<=7){if(lastGear>0&&gi!=lastGear)popAt=now;lastGear=gi;}
-        fixedPalette=layout==1;
+        fixedPalette=layout==1;b=layout==0;
         if(layout!=0)layer=ALL;
         if(sp())fill(c,0,52,800,480,fixedPalette?R_BG:BG);
         if(layout>=3&&layout-3<extra.length&&extra[layout-3]!=null){
@@ -134,7 +136,7 @@ public final class ClusterRenderer {
         String[] bl={"BATT","FUEL","CAR AVG","RANGE","ODO","LAT G"};
         String[] bv={fmt("%.1f",v(Telemetry.BAT_VOLTAGE))+"V",fmt("%.1f",v(Telemetry.FUEL_RATE))+"L/h",fmt("%.1f",v(Telemetry.AVG_FUEL))+"km/L",
             fmt("%.0f",v(Telemetry.RANGE))+"km",fmt("%.0f",v(Telemetry.ODOMETER))+"km",fmt("%.2f",Float.isNaN(lat)?Float.NaN:Math.abs(lat))};
-        if(layer==ALL){fill(c,12,394,788,395,LINE);
+        if(layer==ALL){if(!b)fill(c,12,394,788,395,LINE);
             for(int i=0;i<6;i++){float x=12+776*(i+.5f)/6;
                 text(c,bl[i],x,409,10,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);val(c,bv[i],x,428,16,WHITE,Paint.Align.CENTER);}}
         else for(int i=0;i<6;i++)val(c,bv[i],12+776*(i+.5f)/6,428,16,WHITE,Paint.Align.CENTER);   // live: the values over bottomStill's captions
@@ -155,7 +157,7 @@ public final class ClusterRenderer {
     private static final String[] BOTTOM={"BATT","FUEL","CAR AVG","RANGE","ODO","LAT G"};   // CAR AVG: the trip computer's, not 에코's 구간 연비 (all_dup 5A)
     /** 클래식's bottom line, still: the rule and the six captions. */
     private void bottomStill(Canvas c){
-        fill(c,12,394,788,395,LINE);
+        if(!b)fill(c,12,394,788,395,LINE);   // B: no rule
         for(int i=0;i<6;i++)text(c,BOTTOM[i],12+776*(i+.5f)/6,409,10,MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
     }
     // ---- 클래식 모습 (owner 12-13): 1 순정 (two-tone dial cluster), 3 디지털 (flat segments, big numerals); 2 스포츠 was
@@ -196,8 +198,7 @@ public final class ClusterRenderer {
     }
     /** A tile's panel in the look (still). */
     private void lookPanel(Canvas c,float l,float t,float rr,float b){
-        if(lk==1){rrect(c,l,t,rr,b,8,0xff13171b);stroke(1,0xff3b434a);r.set(l+.5f,t+.5f,rr-.5f,b-.5f);c.drawRoundRect(r,8,8,p);p.setStyle(Paint.Style.FILL);
-            fill(c,l+8,t+1,rr-8,t+2,0x22ffffff);}
+        if(lk==1){ThemeShapes.face(c,p,r,l,t,rr,b,col(0xff13171b));}   // B: a face, no frame or highlight
         else{fill(c,l,t,rr,b,0x5a061018);int k=look(0xff27d3ff);float e=14;
             line(c,l,t,l+e,t,2,k);line(c,l,t,l,t+e,2,k);line(c,rr,b,rr-e,b,2,k);line(c,rr,b,rr,b-e,2,k);}
     }
@@ -266,18 +267,16 @@ public final class ClusterRenderer {
     /** Label + unit on top, big value, thin bar (0..1) at the bottom; ring marks a warning. */
     private void meter(Canvas c,float l,float t,float rr,float b,String name,String unit,String value,int valueCol,float frac,int barCol,boolean ring){
         if(layer==LIVE){val(c,value,rr-10,b-30,value.length()>4?30:38,valueCol,Paint.Align.RIGHT);   // over the still panel, name, unit and track
-            if(!Float.isNaN(frac))fill(c,l+10,b-16,l+10+(rr-l-20)*Math.max(0,Math.min(1,frac)),b-11,barCol);
+            if(!Float.isNaN(frac))pill(c,l+10,b-16,l+10+(rr-l-20)*Math.max(0,Math.min(1,frac)),b-11,barCol);
             if(ring)ThemeShapes.ring(c,p,l,t,rr,b);return;}
         if(lk>0)lookPanel(c,l,t,rr,b);
-        else if(!ThemeShapes.cell(c,p,path,r,l,t,rr,b,col(PANEL),col(LINE))){
-            fill(c,l,t,rr,b,PANEL);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(col(LINE));c.drawRect(l+.5f,t+.5f,rr-.5f,b-.5f,p);p.setStyle(Paint.Style.FILL);
-        }
+        else ThemeShapes.face(c,p,r,l,t,rr,b,col(PANEL));   // B: a face, no frame
         text(c,name,l+10,t+20,12,MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD,1,0);
         text(c,unit,rr-10,t+20,11,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD,1,0);
-        if(layer==STILL){fill(c,l+10,b-16,rr-10,b-11,TRACK);return;}
+        if(layer==STILL){pill(c,l+10,b-16,rr-10,b-11,TRACK);return;}
         val(c,value,rr-10,b-30,value.length()>4?30:38,valueCol,Paint.Align.RIGHT);
-        fill(c,l+10,b-16,rr-10,b-11,TRACK);
-        if(!Float.isNaN(frac))fill(c,l+10,b-16,l+10+(rr-l-20)*Math.max(0,Math.min(1,frac)),b-11,barCol);
+        pill(c,l+10,b-16,rr-10,b-11,TRACK);
+        if(!Float.isNaN(frac))pill(c,l+10,b-16,l+10+(rr-l-20)*Math.max(0,Math.min(1,frac)),b-11,barCol);
         if(ring)ThemeShapes.ring(c,p,l,t,rr,b);
     }
     /** "20 20 16 16 °C" (FL FR RL RR) in small type across a tile, once the BCM has answered; nothing before. */
@@ -300,7 +299,7 @@ public final class ClusterRenderer {
         }
         if(sig==Tiles.CLUTCH){   // both DCT clutches; at red the tile fills
             float o=v(Telemetry.CLUTCH_ODD),e=v(Telemetry.CLUTCH_EVEN);boolean hot=Telemetry.clutchLevel(o)==2||Telemetry.clutchLevel(e)==2;
-            meter(c,l,t,rr,b,"CLUTCH","°C","",WHITE,Float.NaN,hero,false);if(hot)fill(c,l+1,t+1,rr-1,b-1,D());
+            meter(c,l,t,rr,b,"CLUTCH","°C","",WHITE,Float.NaN,hero,false);if(hot){if(this.b)ThemeShapes.face(c,p,this.r,l,t,rr,b,col(D()));else fill(c,l+1,t+1,rr-1,b-1,D());}
             String[] n={"ODD","EVEN"};float[] x={o,e};
             for(int k=0;k<2;k++){int lv=Telemetry.clutchLevel(x[k]);
                 text(c,n[k],l+10,t+(k==0?60:102),11,hot?0xff000000:MUTED,Paint.Align.LEFT,Typeface.DEFAULT_BOLD,1,0);
@@ -485,7 +484,7 @@ public final class ClusterRenderer {
         for(int i=0;i<sig.length;i++){
             float x=l+i*(w+gap),val=v(sig[i]);boolean on=!Float.isNaN(val)&&val>0;
             int col=on?(wiperFirst&&i==0?BLUE:D()):PANEL;
-            fill(c,x,t,x+w,b,col);
+            pill(c,x,t,x+w,b,col);
             if(on&&col==D())ThemeShapes.ring(c,p,x,t,x+w,b);
             text(c,name[i],x+w/2,b-4,10,on?BG:Float.isNaN(val)?TRACK:MUTED,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
         }
@@ -501,12 +500,12 @@ public final class ClusterRenderer {
             float x=l+i*(w+gap);
             if(i==n-1){   // engine lamp: the glyph, amber when lit, dim when off
                 float mil=v(Telemetry.MIL);boolean on=!Float.isNaN(mil)&&mil>0;
-                fill(c,x,t,x+w,b,on?AMBER:PANEL);
+                pill(c,x,t,x+w,b,on?AMBER:PANEL);
                 MilLamp.draw(c,x+w/2,(t+b)/2,Math.min(b-t-10,22),on?BG:Float.isNaN(mil)?TRACK:MUTED);
                 continue;
             }
             float val=i<4?v(sig[i]):i==4?(!tpms?Float.NaN:low?1:0):v(Telemetry.DPF_REGEN);boolean on=!Float.isNaN(val)&&val>0,seen=!Float.isNaN(val);
-            fill(c,x,t,x+w,b,on?(i==5?AMBER:D()):PANEL);
+            pill(c,x,t,x+w,b,on?(i==5?AMBER:D()):PANEL);
             if(on&&i<5)ThemeShapes.ring(c,p,x,t,x+w,b);
             text(c,name[i],x+w/2,b-11,13,on?BG:seen?MUTED:TRACK,Paint.Align.CENTER,Typeface.DEFAULT_BOLD,1,0);
         }
@@ -524,6 +523,8 @@ public final class ClusterRenderer {
     private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
     private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
     private void fill(Canvas c,float l,float t,float rr,float b,int color){p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawRect(l,t,rr,b,p);}
+    /** A lamp or a bar: a pill in B (Look), else fill(). */
+    private void pill(Canvas c,float l,float t,float rr,float b,int color){if(this.b){float h=Math.min(b-t,rr-l)/2;p.setStyle(Paint.Style.FILL);p.setColor(col(color));r.set(l,t,rr,b);c.drawRoundRect(r,h,h,p);}else fill(c,l,t,rr,b,color);}
     private void bigItalic(Canvas c,String str,float x,float y,float size,int color,Paint.Align align){
         text(c,str,x,y,size,color,align,Typeface.DEFAULT_BOLD,1,-0.2f);
     }

@@ -15,12 +15,12 @@ import java.util.Locale;
  * drawRecords() is the second page of the same tab: acceleration runs and session peaks (DriveStats). Brake pressure has its own bar cell under RPM and the
  * accelerator pedal its own bar cell under speed; fuel flow is text only (it follows pedal, load and rpm, so a second bar adds little). Only received samples; missing ones show a dash. */
 public final class RaceRenderer {
-    /** Every colour goes through the selected theme (identity for N). */
-    private static int T(int c){return Theme.current().map(c);}
+    /** Every colour as B (Look, owner 12-19): warm grey faces and text, the theme's accent. */
+    private static int T(int c){return Look.map(c);}
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);
     private final RectF r=new RectF();
-    private final KeyPath path=new KeyPath();private final Path cellPath=new Path();
+    private final KeyPath path=new KeyPath();
     private final RectF cellRect=new RectF();
     public static final int PANEL=0xff101315,LINE=0xff303638,TRACK=0xff1d2326,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,
         RED=0xffff4059,AMBER=0xffffb84d,GREEN=0xff3ddc84,BG=0xff040506;
@@ -137,9 +137,7 @@ public final class RaceRenderer {
         text(c,t,x,y,size,color,Paint.Align.LEFT);
     }
     private void box(Canvas c,float l,float t,float rr,float b,int fill){
-        if(ThemeShapes.cell(c,p,cellPath,cellRect,l,t,rr,b,T(fill),T(LINE)))return;
-        p.setStyle(Paint.Style.FILL);p.setColor(T(fill));c.drawRect(l,t,rr,b,p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(LINE));c.drawRect(l+.5f,t+.5f,rr-.5f,b-.5f,p);p.setStyle(Paint.Style.FILL);
+        ThemeShapes.face(c,p,cellRect,l,t,rr,b,T(fill));   // B: a rounded face, no frame
     }
     /** Caption top-left, value right-aligned at the bottom with a small unit. */
     /** DPF cell: the regeneration trigger (how close the next regeneration is) big, delta pressure and temperature
@@ -399,7 +397,7 @@ public final class RaceRenderer {
     }
     /** Text size at most size that keeps s within width (a 4-digit -1016 °/s or +12.7 Nm in the steer cells). */
     private float fit(String s,float size,float width){
-        p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);float w=p.measureText(s);return w>width?size*width/w:size;
+        p.setTypeface(ThemeShapes.num(size,Typeface.DEFAULT));p.setTextSize(size);float w=p.measureText(s);return w>width?size*width/w:size;
     }
     /** Filled shape from wheel units (x right, y down, rim radius 1) scaled to radius r about the origin. */
     private static Path shape(float[] xy,float r){
@@ -516,7 +514,7 @@ public final class RaceRenderer {
         text(c,fmt("%.0f",t),rr-32,y,36,ink,Paint.Align.RIGHT);
     }
     private void text(Canvas c,String t,float x,float y,float size,int color,Paint.Align align){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);
+        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(ThemeShapes.num(size,Typeface.DEFAULT));p.setTextSize(size);
         p.setTextAlign(align);NumText.draw(c,t,x,y,p);p.setTextAlign(Paint.Align.LEFT);
     }
     /** Right-aligned numeric readout with a fixed digit cell, so a narrow 1 does not make the reading jitter as it updates. */
@@ -527,7 +525,7 @@ public final class RaceRenderer {
         return total;
     }
     private final Digits digitW=new Digits();
-    private float[] digits(float size){return digitW.of(p,size,Theme.current().digitWeight==2);}
+    private float[] digits(float size){return digitW.of(p,size,ThemeShapes.num(size,Theme.current().digitWeight==2?Typeface.DEFAULT_BOLD:Typeface.DEFAULT));}   // B: thin from 26 px
     /** Digit widths per text size: each number measured its ten digits up to three times a frame (~270 measureText a
      *  frame on the race page, ~250 on 전체 조망, 2026-11-26 car trace). One per Paint (PitRenderer uses it too).
      *  ponytail: 16 sizes round-robin; the cells use a handful, shrunk ones evict. */

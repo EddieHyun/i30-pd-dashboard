@@ -9,8 +9,8 @@ import java.util.Locale;
 
 /** Draws six or twelve cards below the shared navigation. */
 public final class GaugeRenderer {
-    /** Every colour goes through the selected theme (identity for N). */
-    private static int T(int c){return Theme.current().map(c);}
+    /** Every colour as B (Look, owner 12-19). */
+    private static int T(int c){return Look.map(c);}
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);private final RectF rr=new RectF();   // reused each frame (ENGINE_UI_RULES 3-4)
     private static final int BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff8299a4,LINE=0xff293943;
@@ -19,7 +19,7 @@ public final class GaugeRenderer {
     private final RaceRenderer.Digits digitW=new RaceRenderer.Digits();
     private void number(Canvas c,String s,float cx,float y,float size,int color){
         p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTextAlign(Paint.Align.LEFT);
-        float[] d=digitW.of(p,size,false);float dw=d[10];   // ~84 measureText a frame on 12 gauges before the cache
+        float[] d=digitW.of(p,size,ThemeShapes.num(size,Typeface.DEFAULT));float dw=d[10];   // ~84 measureText a frame on 12 gauges before the cache
         float total=0;for(int k=0;k<s.length();k++){char ch=s.charAt(k);total+=ch>='0'&&ch<='9'?dw:NumText.advance(p,ch);}
         float x=cx-total/2;
         for(int k=0;k<s.length();k++){char ch=s.charAt(k);String g=NumText.str(ch);
@@ -45,7 +45,7 @@ public final class GaugeRenderer {
     public void draw(Canvas c,Telemetry data,long now,GaugeLayout layout){
         int save=c.save();c.clipRect(0,52,800,480);p.setColor(T(0xff070b0e));c.drawRect(0,52,800,480,p);
         text(c,UiText.t("게이지를 길게 눌러 항목 · 모양 · 위치 편집"),300,78,13,MUTED);
-        p.setColor(T(0xff233b46));rr.set(650,GRID_T,788,GRID_B);c.drawRoundRect(rr,5,5,p);   // 40 tall (M8)
+        p.setColor(T(0xff233b46));rr.set(650,GRID_T,788,GRID_B);c.drawRoundRect(rr,(GRID_B-GRID_T)/2,(GRID_B-GRID_T)/2,p);   // B: a pill   // 40 tall (M8)
         text(c,layout.dense()?UiText.t("3 × 2 보기"):UiText.t("4 × 3 보기"),719,79,15,BLUE);
         CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;Telemetry.Sample[] samples=st!=null?st.samples.clone():data.snapshot(now);Glide.rpm(samples,st!=null?st.at:now,now);   // the tick's snapshot (a copy: Glide changes the rpm)
         for(int slot=0;slot<layout.count();slot++){
@@ -66,8 +66,7 @@ public final class GaugeRenderer {
     void card(Canvas c,int i,int style,Telemetry.Sample s){
         {
             String u=Telemetry.UNITS[i];float l=0,t=0,cx=126;
-            p.setStyle(Paint.Style.FILL);p.setColor(T(0xff101920));rr.set(l,t,l+252,t+190);c.drawRoundRect(rr,10,10,p);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(LINE));c.drawRoundRect(rr,10,10,p);p.setStyle(Paint.Style.FILL);
+            p.setStyle(Paint.Style.FILL);p.setColor(T(0xff101920));rr.set(l,t,l+252,t+190);c.drawRoundRect(rr,Look.R_CARD,Look.R_CARD,p);   // B: a face, no frame
             text(c,UiText.t(Telemetry.LABELS[i]),cx,t+25,17,BLUE);
             boolean ok=s.valid&&!Float.isNaN(s.value)&&!Float.isInfinite(s.value);
             float displayed=Telemetry.displayValue(i,s.value);
@@ -76,7 +75,7 @@ public final class GaugeRenderer {
             float lo=min(i,u),hi=max(i,u),f=ok?Math.max(0,Math.min(1,(Glide.bar(i,displayed)-lo)/(hi-lo))):0;   // the needle / bar glides (PitRenderer.draw ran Glide.bars), the number does not
             if(style==0){
                 float cy=t+107,r=63;
-                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);p.setColor(T(LINE));RectF arc=rr;arc.set(cx-r,cy-r,cx+r,cy+r);c.drawArc(arc,150,240,false,p);
+                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Look.GAUGE);p.setColor(T(LINE));RectF arc=rr;arc.set(cx-r,cy-r,cx+r,cy+r);c.drawArc(arc,150,240,false,p);
                 if(ok){p.setColor(T(BLUE));c.drawArc(arc,150,KeyPath.arc(240*f),false,p);}
                 if(i==0)ColdRpm.arc(c,arc,150,240,hi,hi,5,2);   // 냉간 한계 (the rpm card)
                 for(int tick=0;tick<=8;tick++){double a=Math.toRadians(150+30*tick);line(c,cx+(float)Math.cos(a)*54,cy+(float)Math.sin(a)*54,cx+(float)Math.cos(a)*60,cy+(float)Math.sin(a)*60,MUTED,1);}

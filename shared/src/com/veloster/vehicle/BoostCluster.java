@@ -27,7 +27,7 @@ final class BoostCluster extends ClusterKit {
     private static final float W=800,H=428;
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,TRACK=0xff17212a,FG=0xffe9eef1,MUT=0xff8b979d,
         YEL=0xffffd23f,CYAN=0xff5fe3e0;
-    { tintKey=CYAN;keep=new int[]{YEL}; }
+    { tintKey=CYAN;keep=new int[]{YEL}; b=true; }   // B (Look, owner 12-19)
     /** 모습: graph (bit 0) + 2 x gauge. */
     static int style;static final int COUNT=12;
     /** The gauges in their tap order, by slot (boost_look's number / 2); slot 2 was 보조 게이지. */

@@ -14,8 +14,8 @@ import java.util.Locale;
  * middle, G-force on the right, and a lap timer (LapTimer) across the bottom right with the brake pressure beside it. The N page's circuit map needs GPS track data, so the
  * same blue-outline / red-dot card shows the G-ball instead. Only received samples are drawn; missing ones show a dash. */
 public final class PerformanceRenderer {
-    /** Every colour goes through the selected theme (identity for N). */
-    private static int T(int c){return Theme.current().map(c);}
+    /** Every colour as B (Look, owner 12-19). */
+    private static int T(int c){return Look.map(c);}
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);
     private final RectF r=new RectF();
@@ -74,11 +74,9 @@ public final class PerformanceRenderer {
     }
     private final LinearGradient[] grads=new LinearGradient[8];private final float[] gradT=new float[8],gradB=new float[8];
     private final int[] gradC0=new int[8],gradC1=new int[8];private int gradN;
-    /** Glass card: top-lit vertical gradient, 1 px edge, caption top-left. */
+    /** B card (Look): a flat rounded face, no frame, caption top-left. */
     private void card(Canvas c,String caption,float l,float t,float rr,float b){
-        p.setStyle(Paint.Style.FILL);p.setShader(grad(t,b,T(0xff1d262d),T(0xff0b0f12)));
-        r.set(l,t,rr,b);c.drawRoundRect(r,6,6,p);p.setShader(null);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(EDGE));c.drawRoundRect(r,6,6,p);p.setStyle(Paint.Style.FILL);
+        ThemeShapes.face(c,p,r,l,t,rr,b,Look.S1);
         text(c,caption,l+14,t+26,15,TEXT,Paint.Align.LEFT);
     }
     /** Caption top-left, numerals bottom-right with a small unit. */
@@ -144,7 +142,7 @@ public final class PerformanceRenderer {
     }
     /** Overview typeface (Typeface.DEFAULT) throughout. */
     private void text(Canvas c,String t,float x,float y,float size,int color,Paint.Align align){
-        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(Typeface.DEFAULT);p.setTextSize(size);
+        p.setStyle(Paint.Style.FILL);p.setColor(T(color));p.setTypeface(ThemeShapes.num(size,Typeface.DEFAULT));p.setTextSize(size);
         p.setTextAlign(align);NumText.draw(c,t,x,y,p);p.setTextAlign(Paint.Align.LEFT);
     }
 }

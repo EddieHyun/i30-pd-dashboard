@@ -9,6 +9,13 @@ import android.graphics.RectF;
 final class ThemeShapes {
     private ThemeShapes() {}
     static final float CUT=8,RADIUS=8;
+    /** B (Look, owner 12-19): a card face in fill, rounded (Look.R_CARD), no frame; under 24 px tall or wide a pill. Colour arrives mapped. */
+    static void face(Canvas c,Paint p,RectF r,float l,float t,float rr,float b,int fill){
+        float m=Math.min(rr-l,b-t),rad=m<24?m/2:Look.R_CARD;
+        p.setStyle(Paint.Style.FILL);p.setColor(fill);r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);
+    }
+    /** B's face for text of this size: thin (Roboto Light) from 26 px, else base. */
+    static android.graphics.Typeface num(float size,android.graphics.Typeface base){return size>=26?TachoCluster.light():base;}
     /** Hex cell outlines by box: Android 4.2 rasterises a rebuilt Path every frame and reuses only an unchanged Path
      *  object, so every cell of a hex theme cost a fresh rasterisation (see ClusterKit's memo). UI thread only. */
     private static final java.util.HashMap<Long,Path> HEX=new java.util.HashMap<Long,Path>();

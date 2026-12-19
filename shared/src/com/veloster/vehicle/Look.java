@@ -3,7 +3,8 @@ package com.veloster.vehicle;
 /**
  * 디자인 토큰 한 곳: B 그랜드 투어러 (owner 12-19, 시안 D:/Utility/i30-layout-preview/2026-12-18/redesign out/B).
  * 테두리 없는 면, 둥근 모서리, 가는 숫자, 알약 켜기. 바탕·면·글자는 늘 같은 따뜻한 회색 단계, 테마는 강조색만 바꾼다.
- * 차(PitRenderer: 설정 · 목록 · 상단 바 · 전체 조망 칸)와 폰(Sheet: 설정)이 같이 쓴다. 계기 그림(아날로그 등)은 그대로.
+ * 차(PitRenderer: 설정 · 목록 · 상단 바 · 전체 조망 칸)와 폰(Sheet: 설정)이 같이 쓴다. 화면 칸과 계기 그림도 B(owner 12-19):
+ * 렌더러의 T()·ClusterKit.b·ThemeShapes.face/num. 레트로 · 랠리 · 신스웨이브만 제 모양.
  *
  * N 팔레트 글자색으로 그리는 코드는 그대로 두고 {@link #map(int)}가 그 색을 B 단계로 옮긴다(Theme.map과 같은 방식):
  * 바탕·면은 밝기로 면 단계에, 글자는 글자 단계에, 강조·강조 바탕은 지금 테마(모드 색 포함)의 강조색에. 경고·의미 색은 테마 그대로.
@@ -44,6 +45,7 @@ public final class Look {
     public static int map(int n){
         int a=n&0xff000000,rgb=n&0xffffff;
         if(rgb==0x04121a)return a|(onAccent()&0xffffff);   // PitRenderer.DARK_INK: text on a filled accent
+        if(token(rgb))return n;   // already a B step (a screen that names Look.S2 itself)
         int role=Theme.role(rgb);
         if(role==Theme.R_ACCENT)return a|(accent()&0xffffff);
         if(role==Theme.R_ACCENT_DIM)return a|(accentBg()&0xffffff);
@@ -51,10 +53,24 @@ public final class Look {
         if(role==Theme.R_RED)return Theme.current().map(n);
         int r=(rgb>>16)&255,g=(rgb>>8)&255,bl=rgb&255,mx=Math.max(r,Math.max(g,bl)),mn=Math.min(r,Math.min(g,bl));
         if(role<0&&mx-mn>48)return Theme.current().map(n);   // a colour of its own (ok green, amber, the star): as the theme has it
-        int l=(2*r+5*g+bl)/8;
+        return step(n,role);
+    }
+    /** Any colour to the grey step of its brightness, hue dropped (a screen's own navy faces, 드래그). */
+    public static int grey(int n){return step(n,Theme.role(n&0xffffff));}
+    private static int step(int n,int role){
+        int rgb=n&0xffffff,r=(rgb>>16)&255,g=(rgb>>8)&255,bl=rgb&255,l=(2*r+5*g+bl)/8;
         int v=l<=6?BG:l<=22?S1:l<=30?S2:l<=44?S3:l<=72?LINE:l<=118?TEXT3:l<=180?TEXT2:TEXT;
         if(l>44&&l<=72&&role!=Theme.R_LINE&&role!=Theme.R_TRACK)v=TEXT3;   // a dim ink (꺼진 글자 0x3a4246, 0x566068), not a line
-        return a|(v&0xffffff);
+        return (n&0xff000000)|(v&0xffffff);
+    }
+    /** A colour map() moves to a grey step (a face, a line, a text ink, or an N role), not one of its own (a lamp, an LCD hue):
+     *  a fixed-palette screen in B takes these from map() and keeps its own hues. */
+    private static boolean token(int rgb){
+        return rgb==(BG&0xffffff)||rgb==(S1&0xffffff)||rgb==(S2&0xffffff)||rgb==(S3&0xffffff)||rgb==(LINE&0xffffff)||rgb==(TEXT&0xffffff)||rgb==(TEXT2&0xffffff)||rgb==(TEXT3&0xffffff);
+    }
+    public static boolean neutral(int n){
+        int rgb=n&0xffffff;if(rgb==0x04121a||Theme.role(rgb)>=0)return true;
+        int r=(rgb>>16)&255,g=(rgb>>8)&255,bl=rgb&255;return Math.max(r,Math.max(g,bl))-Math.min(r,Math.min(g,bl))<=48;
     }
     static int mix(int a,int b,float t){int out=0xff000000;
         for(int sh=16;sh>=0;sh-=8){int x=(a>>sh)&255,y=(b>>sh)&255;out|=Math.round(x+(y-x)*t)<<sh;}return out;}
