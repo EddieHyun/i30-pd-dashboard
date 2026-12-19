@@ -226,7 +226,9 @@ QUIET = {"shift_beep": "false", "engine_sound": "false", "float_beep": "false", 
 
 
 def quiet(d):
-    """Every stream to 0 (8.1+) and the car app's sound settings off; snap_restore gives both back."""
+    """Every stream to 0 (8.1+), the car app's sound settings off, the screen kept on (a locked screen spoils the
+    shots); snap_restore gives all back (stay_on_while_plugged_in is in SETTINGS)."""
+    d.sh("svc power stayon true")
     if d.sdk >= 23:
         for n in STREAMS:
             d.sh(f"media volume --stream {n} --set 0")
@@ -271,10 +273,16 @@ def play(d, scenario, out, files=None):
 
 
 # ---- 화면 목록 · T5 잘림/겹침 · E3 그리기 비용 ---------------------------------------------------------------------------
+CAR3D = 28   # ClusterPicker.CAR3D
+
+
 def screens(d):
     """The car app's screen numbers (as "screen N" takes them), the dashboard brought up."""
     got = []
+    no_gl = d.sh("getprop ro.kernel.qemu.gles").strip() == "0"   # a GPU-less emulator: 내 차 3D dies (no GLES2 config)
     for n in range(0, 48):
+        if no_gl and n == CAR3D:
+            continue
         r = d.send(f"screen {n}", until=r"^TEST (screen|refused)", timeout=8)
         if any(l.startswith(f"TEST screen {n} look") for l in r):
             got.append(n)
