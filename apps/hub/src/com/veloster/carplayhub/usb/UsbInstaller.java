@@ -82,7 +82,7 @@ public final class UsbInstaller {
     public Offer check(File folder) throws Exception {
         UsbBundle b = UsbBundle.verify(UsbBundle.read(new File(folder, UsbBundle.MANIFEST), UsbBundle.MAX_MANIFEST),
             UsbBundle.read(new File(folder, UsbBundle.SIGNATURE), 256), UsbBundle.key(UsbUpdateKey.DER));
-        b.checkDevice(Build.PRODUCT, Build.VERSION.SDK_INT);
+        if (!bench) b.checkDevice(Build.PRODUCT, Build.VERSION.SDK_INT);   // 시험 창구 only: the head unit check
         Offer o = new Offer(b, folder);
         for (UsbBundle.App a : b.apps) {
             PackageInfo p = installedInfo(a.packageName);

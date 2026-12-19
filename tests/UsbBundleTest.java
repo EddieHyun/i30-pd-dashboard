@@ -39,6 +39,8 @@ public class UsbBundleTest {
         check(UsbBundle.benchRefuse("v1.34.5", "trek2") != null && UsbBundle.benchRefuse("1.34.5", "trek2") != null, "bench: never a release");
         check(UsbBundle.benchRefuse("test-1219-52cf0279", "pd_kr") != null, "bench: never the head unit");
         check(UsbBundle.benchRefuse(null, "trek2") != null, "bench: unknown name refused");
+        String inst = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("apps/hub/src/com/veloster/carplayhub/usb/UsbInstaller.java")), "UTF-8");
+        check(inst.contains("if (!bench) b.checkDevice(") && inst.contains("UsbBundle.require(bench,"), "bench: UsbInstaller skips the head unit check only under bench");
         // the i30 PD build keeps versionCode between releases: the build name decides
         UsbBundle.App d = b.apps.get(0), h = b.apps.get(1);
         check(UsbBundle.newer(d, 6, "v1.20.2") && UsbBundle.newer(d, 6, "v1.9.9") && !UsbBundle.newer(d, 6, "v1.20.3") && !UsbBundle.newer(d, 6, "v1.20.4") && !UsbBundle.newer(d, 6, "v1.21.0"), "the same versionCode: only a later release");
