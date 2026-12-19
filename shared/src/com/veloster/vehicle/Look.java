@@ -5,6 +5,7 @@ package com.veloster.vehicle;
  * 테두리 없는 면, 둥근 모서리, 가는 숫자, 알약 켜기. 바탕·면·글자는 늘 같은 따뜻한 회색 단계, 테마는 강조색만 바꾼다.
  * 차(PitRenderer: 설정 · 목록 · 상단 바 · 전체 조망 칸)와 폰(Sheet: 설정)이 같이 쓴다. 화면 칸과 계기 그림도 B(owner 12-19):
  * 렌더러의 T()·ClusterKit.b·ThemeShapes.face/num. 레트로 · 랠리 · 신스웨이브만 제 모양.
+ * 정보 화면(레이스 · 게이지 · 부스트 · RPM 등 칸)은 모양만 B, 색은 B 전 그대로({@link #info(int)}, owner 12-19 "이전이 더 좋아").
  *
  * N 팔레트 글자색으로 그리는 코드는 그대로 두고 {@link #map(int)}가 그 색을 B 단계로 옮긴다(Theme.map과 같은 방식):
  * 바탕·면은 밝기로 면 단계에, 글자는 글자 단계에, 강조·강조 바탕은 지금 테마(모드 색 포함)의 강조색에. 경고·의미 색은 테마 그대로.
@@ -41,6 +42,8 @@ public final class Look {
     /** Text on the accent: black, or white when the accent is dark (와인, 레드). */
     public static int onAccent(){return Theme.contrast(0xff000000,accent())>=Theme.contrast(0xffffffff,accent())?0xff000000:0xffffffff;}
 
+    /** 정보 화면용 색: B 전 그대로(테마의 N 팔레트). 흰 숫자·하늘색 기어 칸·짙은 칸 면의 대비 (owner 12-19, item 356). */
+    public static int info(int n){return Theme.current().map(n);}
     /** An N palette colour as B: alpha from the input. */
     public static int map(int n){
         int a=n&0xff000000,rgb=n&0xffffff;

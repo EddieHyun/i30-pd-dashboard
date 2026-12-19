@@ -17,11 +17,10 @@ public final class ClusterRenderer {
     /** Retro draws its own LCD palette: N keeps it, other themes recolour it around the orange (Theme.tint); the red
      *  redline / peak, the cyan tyre-ok and warnings (danger + ring) stay. */
     private boolean fixedPalette;
-    /** 클래식 in B (Look, owner 12-19): warm grey faces, pill lamps, no frame lines; its yellow italic numbers stay (its own
+    /** 클래식 in B (Look, owner 12-19): rounded faces, pill lamps, no frame lines, colours as before B (item 356); its yellow italic numbers stay (its own
      *  character, the survey's advice). 레트로 · 랠리 keep their look (owner 12-19). */
     private boolean b;
     private int col(int c){
-        if(b)return Look.map(c);
         if(!fixedPalette)return T(c);
         if(c==LCD_RED||c==0xff3a0a06||c==CYAN||c==R_LOW||c==D())return c;
         return Theme.current().tint(c,ORANGE);

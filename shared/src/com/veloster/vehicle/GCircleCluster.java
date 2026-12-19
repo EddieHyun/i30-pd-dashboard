@@ -11,7 +11,7 @@ import android.graphics.Typeface;
 final class GCircleCluster extends ClusterKit {
     private static final int TX=0xffe6f1f6,MU=0xff91a5ae,LN=0xff1d2326,RING=0xff303638,ACC=0xffa4d9ef,PEAK=0xffffd21a,PANEL=0xff101315;
     private static final float CX=236,CY=268,R=184;
-    { themed=true; b=true; }   // B (Look, owner 12-19)
+    { themed=true; b=info=true; }   // B (Look, owner 12-19)
 
     @Override protected void draw(Canvas c){
         float lat=v(11),lon=v(12),pin=Float.isNaN(lat)||Float.isNaN(lon)?1:Telemetry.pinG(lat,lon,1),v=v(7),pedal=v(9),brake=v(10),steer=v(Telemetry.STEERING),yaw=v(Telemetry.YAW);

@@ -20,7 +20,7 @@ import java.util.Locale;
  * danger colour when past; tints are those colours see-through, so each theme keeps its own.
  */
 final class MaintenanceCluster extends ClusterKit {
-    { themed=true; b=true; }   // B (Look, owner 12-19)
+    { themed=true; b=info=true; }   // B (Look, owner 12-19)
     /** pit_vehicle_ui behind maint_* keys (VehicleDash); null draws every item as not recorded. */
     static volatile MaintItems.Store store;
     static volatile int tab;   // kept as maint_tab (owner 12-13)
@@ -88,7 +88,7 @@ final class MaintenanceCluster extends ClusterKit {
             String s=t(TABS[i]);float cx=l+MaintLayout.PILL_W/2-(n>0?11:0);bold(c,s,cx,pt+24,16,on?BG:SOFT,Paint.Align.CENTER);
             if(n>0){float bx=cx+width(s,16,Typeface.DEFAULT_BOLD)/2+13;dot(c,bx,pt+ph/2,9,danger());bold(c,String.valueOf(n),bx,pt+ph/2+4.5f,12,0xffffffff,Paint.Align.CENTER);}}
         float cw=width(mode,13,Typeface.DEFAULT)+28;chipL=784-cw;
-        round(c,chipL,pt+3,784,pt+ph-3,(ph-6)/2,Look.S2);text(c,mode,chipL+14,pt+23,13,SOFT,Paint.Align.LEFT,Typeface.DEFAULT);
+        round(c,chipL,pt+3,784,pt+ph-3,(ph-6)/2,TRACK);text(c,mode,chipL+14,pt+23,13,SOFT,Paint.Align.LEFT,Typeface.DEFAULT);
         fit(c,odoText,chipL-12,pt+24,chipL-12-360,16,WHITE,Paint.Align.RIGHT,true);
         Page pg=pages[tab];
         if(tab==1)tireHero(c);else hero(c,pg);
@@ -98,7 +98,7 @@ final class MaintenanceCluster extends ClusterKit {
         if(pg.cards.size()>0)text(c,pg.cardsHead,MaintLayout.RIGHT_L+2,g.cardsLabel+15,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         for(int i=0;i<pg.cards.size();i++)card(c,pg.cards.get(i),g.cards[i],g.tall);
         if(pg.chips.size()>0)text(c,t("기록 없음 · 눌러서 입력"),MaintLayout.RIGHT_L+2,g.chipsLabel+15,13,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
-        for(int i=0;i<pg.chips.size();i++){float[] r=g.chips[i];round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);   // B: a grey pill (was an outline)
+        for(int i=0;i<pg.chips.size();i++){float[] r=g.chips[i];round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,TRACK);   // B: a pill (was an outline), the old track colour
             fit(c,"+ "+pg.chips.get(i).name,(r[0]+r[2])/2,(r[1]+r[3])/2+5,r[2]-r[0]-16,14,SOFT,Paint.Align.CENTER,false);}
         if(pg.tail!=null){float t=g.tailT,w=MaintLayout.RIGHT_R-MaintLayout.RIGHT_L-28;round(c,MaintLayout.RIGHT_L,t,MaintLayout.RIGHT_R,t+MaintLayout.TAIL_H,10,PANEL);
             for(int i=0;i<pg.tail.length;i++)fit(c,pg.tail[i],MaintLayout.RIGHT_L+14,t+22+i*21,w,i==0?12:13,i==0?MUTED:SOFT,Paint.Align.LEFT,false);}

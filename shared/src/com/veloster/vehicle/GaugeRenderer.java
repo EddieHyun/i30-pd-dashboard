@@ -9,8 +9,8 @@ import java.util.Locale;
 
 /** Draws six or twelve cards below the shared navigation. */
 public final class GaugeRenderer {
-    /** Every colour as B (Look, owner 12-19). */
-    private static int T(int c){return Look.map(c);}
+    /** Every colour as before B (Look.info, owner 12-19 item 356): B's shapes, the old colours. */
+    private static int T(int c){return Look.info(c);}
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);private final RectF rr=new RectF();   // reused each frame (ENGINE_UI_RULES 3-4)
     private static final int BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff8299a4,LINE=0xff293943;

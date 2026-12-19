@@ -15,12 +15,12 @@ import java.util.Locale;
  * drawRecords() is the second page of the same tab: acceleration runs and session peaks (DriveStats). Brake pressure has its own bar cell under RPM and the
  * accelerator pedal its own bar cell under speed; fuel flow is text only (it follows pedal, load and rpm, so a second bar adds little). Only received samples; missing ones show a dash. */
 public final class RaceRenderer {
-    /** Every colour as B (Look, owner 12-19): warm grey faces and text, the theme's accent. */
-    private static int T(int c){return Look.map(c);}
+    /** Every colour as before B (Look.info, owner 12-19 item 356): B's shapes, the old colours. */
+    private static int T(int c){return Look.info(c);}
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);
     private final RectF r=new RectF();
-    private final KeyPath path=new KeyPath();
+    private final KeyPath path=new KeyPath();private final Path cellPath=new Path();
     private final RectF cellRect=new RectF();
     public static final int PANEL=0xff101315,LINE=0xff303638,TRACK=0xff1d2326,BLUE=0xffa4d9ef,WHITE=0xffe1edf2,MUTED=0xff91a5ae,
         RED=0xffff4059,AMBER=0xffffb84d,GREEN=0xff3ddc84,BG=0xff040506;
@@ -137,7 +137,10 @@ public final class RaceRenderer {
         text(c,t,x,y,size,color,Paint.Align.LEFT);
     }
     private void box(Canvas c,float l,float t,float rr,float b,int fill){
-        ThemeShapes.face(c,p,cellRect,l,t,rr,b,T(fill));   // B: a rounded face, no frame
+        // square cells with their frame as before B: the screen is full of numbers (owner 12-19 item 356)
+        if(ThemeShapes.cell(c,p,cellPath,cellRect,l,t,rr,b,T(fill),T(LINE)))return;
+        p.setStyle(Paint.Style.FILL);p.setColor(T(fill));c.drawRect(l,t,rr,b,p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(T(LINE));c.drawRect(l+.5f,t+.5f,rr-.5f,b-.5f,p);p.setStyle(Paint.Style.FILL);
     }
     /** Caption top-left, value right-aligned at the bottom with a small unit. */
     /** DPF cell: the regeneration trigger (how close the next regeneration is) big, delta pressure and temperature

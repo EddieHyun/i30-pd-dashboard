@@ -14,7 +14,7 @@ import java.io.InputStream;
  *  (TapePalette · TapePrint), the reels wind with the track position, the two VU needles follow the accelerator pedal and the
  *  PD boost (Telemetry.BOOST) with a damped spring (DeckMotion). The tape and counter follow the audio transport. */
 final class CassetteCluster extends ClusterKit {
-    { b=true; }   // B (Look, owner 12-19)
+    { b=info=true; }   // B (Look, owner 12-19)
     @Override boolean showsMusic(){return true;}   // the label is the track
     private static final int VF=0xff5effc0,VF_OFF=0xff0b2a20,INK=0xff1f3a8a,FACE=0xffefe3c2;
     private static final float LEFT=166,RIGHT=380,AXIS=199;

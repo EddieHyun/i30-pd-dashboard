@@ -25,7 +25,7 @@ final class TrainCluster extends ClusterKit {
     private static final float W=800,H=428;
     private static final int BG=0xff06080a,CELL=0xff0c1216,EDGE=0xff1f2a31,TRACK=0xff17212a,FG=0xffe9eef1,MUT=0xff8b979d,
         RED=0xffff3b30,GRN=0xff3ddc84,YEL=0xffffd23f,AMB=0xffffa83a,CYAN=0xff5fe3e0;
-    { tintKey=CYAN;keep=new int[]{RED,GRN,YEL,AMB}; b=true; }   // B (Look, owner 12-19)
+    { tintKey=CYAN;keep=new int[]{RED,GRN,YEL,AMB}; b=info=true; }   // B (Look, owner 12-19)
     /** Panels: boost, DCT, the gear table (x from, x to); top and bottom shared. */
     static final float AX0=8,AX1=250,BX0=258,BX1=538,CX0=546,CX1=792,PT=8,PB=420;
     /** The gear table's speed scale and bar span. */

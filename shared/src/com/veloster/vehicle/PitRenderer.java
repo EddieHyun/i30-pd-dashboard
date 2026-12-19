@@ -15,7 +15,7 @@ import java.util.Locale;
 /** Original N/PIT drawing geometry, with only received vehicle samples as values. */
 public final class PitRenderer {
     /** Every colour goes through the selected theme (identity for N). */
-    private static int T(int c){return bOn?Look.map(c):Theme.current().map(c);}
+    private static int T(int c){return bOn&&!info?Look.map(c):Theme.current().map(c);}
     private static int D(){return Theme.current().danger;}
     /** B 그랜드 투어러 (Look, owner 12-19) is being drawn: the settings, the screen list, the header and 전체 조망's cards.
      *  Set round those parts only (b()), never round a screen's own drawing (drawBodyFor, the gauges). UI thread. */
@@ -23,6 +23,8 @@ public final class PitRenderer {
     /** Starts (on) or ends a B part; returns what it was, to put back. */
     private static boolean b(boolean on){boolean was=bOn;bOn=on;return was;}
     private static void bBack(boolean was){bOn=was;}
+    /** F1 · F1 미디어 (info screens): B's shapes, the colours as before B (Look.info, owner 12-19 item 356). */
+    private static boolean info;
     /** B's thin digits (Roboto Light, as 타코). */
     private static Typeface light(){return TachoCluster.light();}
     /** B: a rounded fill (no edge) in a Look token or an N colour already mapped. */
@@ -1662,7 +1664,7 @@ public final class PitRenderer {
         ellipsis(c,music==null||music.title.length()==0?UiText.t("재생 중인 곡 없음"):music.title,80,472,13,120,MUTED);   // no track: say so (a lone ♪ read as a title, 12-12)
     }
     /** F1 · F1 미디어 in B (Look, owner 12-19): faces, thin big numbers, no rules; the bulbs and the gear's accent face stay. */
-    private void drawCombined(Canvas c){boolean was=b(true);try{drawCombined0(c);}finally{bBack(was);}}
+    private void drawCombined(Canvas c){boolean was=b(true),wi=info;info=true;try{drawCombined0(c);}finally{bBack(was);info=wi;}}
     private void drawCombined0(Canvas c){
         panel(c,18,60,464,388,PANEL,LINE);
         text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",30,83,11,cue.shift?RED:MUTED,true);
@@ -1690,7 +1692,7 @@ public final class PitRenderer {
         text(c,"COOLANT",258,372,11,MUTED,true);text(c,value("냉각수 온도")+" °C",368,375,22,WHITE,true);
         accelThrottle(c,32,208);
         compactPedal(c,UiText.t("브레이크"),"브레이크 압력 bar","bar",258,212,RED,100);
-        panel(c,494,60,288,388,PANEL,LINE);   // B: a grey face like the others (was a blue-black)
+        panel(c,494,60,288,388,0xff12212a,LINE);   // the media card's blue-black (as before B, item 356)
         cover(c,518,72,240);
         text(c,music==null||music.source.length()==0?"MEDIA":music.source,510,333,12,BLUE,true);
         ellipsis(c,music==null||music.title.length()==0?"—":music.title,510,362,21,256,WHITE);
@@ -1922,7 +1924,7 @@ public final class PitRenderer {
             text(c,n[k],x+10,ty,12,hot?BG:MUTED,false);
             num(c,Float.isNaN(t[k])?"—":Telemetry.format("%.0f",t[k]),x+70,ty,22,hot?BG:lv==1?AMBER:BLUE);   // B: thin digits, text colour (amber · the red face kept)
             if(bOn&&!hot){float bl=x+70,br=x+w-34,f=Float.isNaN(t[k])?0:Math.max(0,Math.min(1,t[k]/Telemetry.CLUTCH_HOT));   // B: a 3 px line to the red level under each
-                round(c,bl,ty+5,br,ty+8,1.5f,Look.S3);if(f>0)round(c,bl,ty+5,bl+Math.max(3,(br-bl)*f),ty+8,1.5f,T(lv==1?AMBER:BLUE));}}
+                round(c,bl,ty+5,br,ty+8,1.5f,info?T(LINE):Look.S3);if(f>0)round(c,bl,ty+5,bl+Math.max(3,(br-bl)*f),ty+8,1.5f,T(lv==1?AMBER:BLUE));}}
         text(c,"°C",x+w-28,y+88,11,hot?BG:MUTED,false);
         if(Float.isNaN(t[0])&&Float.isNaN(t[1])&&ObdSchedule.otherTester(System.currentTimeMillis()))fitted(c,UiText.t("다른 OBD 장치와 겹침?"),x+10,y+88,9,w-50,MUTED);   // a HUD / scan tool on the port
     }
@@ -1937,7 +1939,7 @@ public final class PitRenderer {
         String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07)
         for(int k=0;k<3;k++){float ty=y+31+k*12;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,!bOn);
             String s=v==null?"—":v[k];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(11);
-            text(c,s,x+w-12-NumText.width(s,paint),ty,11,bOn?WHITE:BLUE,true);}   // B: candidates in text colour (the accent is for state)
+            text(c,s,x+w-12-NumText.width(s,paint),ty,11,bOn&&!info?WHITE:BLUE,true);}   // B: candidates in text colour (the accent is for state)
         if(v!=null)for(int k=0;k<4;k++){String r=v[3+k/2];int m=k%2*20;   // "WWWW WWWW WWWW WWWW WWWW …": 4 words = 19 characters
             fitted(c,(k%2==0?(k==0?"05 ":"39 "):"   ")+r.substring(m,m+19),x+10,y+66+k*10,8,w-20,MUTED);}
         else fitted(c,UiText.t(ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치와 겹침?":"값을 기다리는 중"),x+10,y+80,9,w-20,MUTED);
@@ -1971,7 +1973,7 @@ public final class PitRenderer {
     private static final Shader[] BULBS={bulb(0xff47ff75),bulb(0xffff2438),bulb(0xff617fff),bulb(0xff70dcff)};
     private static final Shader BULB_RIM=new LinearGradient(0,-17,0,17,new int[]{0xffb4bcc6,0xff485059,0xff0b0c10,0xff676971},new float[]{0,.14f,.75f,1},Shader.TileMode.CLAMP),
         BULB_GLASS=new RadialGradient(-3,-4,14,new int[]{0xff2a3038,0xff101317,0xff050607},new float[]{0,.6f,1},Shader.TileMode.CLAMP);
-    private void drawCluster(Canvas c){boolean was=b(true);try{drawCluster0(c);}finally{bBack(was);}}
+    private void drawCluster(Canvas c){boolean was=b(true),wi=info;info=true;try{drawCluster0(c);}finally{bBack(was);info=wi;}}
     private void drawCluster0(Canvas c){
         float rpm=Math.max(0,Math.min(profile.maxRpm,numeric("엔진 RPM")));
         text(c,cue.shift?"SHIFT ↑":"SHIFT / LED",20,83,11,cue.shift?RED:MUTED,true);

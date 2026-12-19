@@ -28,7 +28,7 @@ import android.graphics.Typeface;
  * canvas, or plain lines), the lit segments / band as short lines, plain rects and text.
  */
 final class AnalogCluster extends ClusterKit {
-    { b=true; }   // B (Look, owner 12-19)
+    { b=info=true; }   // B (Look, owner 12-19)
     private static final float SX=180,TX=620,BY=214,BR=150,SMX=400,BOY=104,TMY=324,SR=52,SPAN=130,SMALL_SPAN=120,KMH_MAX=260,T_MIN=40,T_MAX=130,HOT=110,LAMP_X=SMX-82,LAMP_Y=TMY+34;
     private static final int RED_ZONE=0xffd8302a,DRUM=0xff111111,DRUM_FG=0xfff4f4f4;
     { tintKey=0xff2fd6ff;keep=new int[]{RED_ZONE,0xff3a1412}; }   // other themes: needles, digital cyan and the arc follow the accent; the red zone stays

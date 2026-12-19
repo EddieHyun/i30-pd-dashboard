@@ -23,7 +23,7 @@ import android.graphics.Typeface;
  * coin sprites) and each frame only places them; no clipPath, no per-frame shaders or allocations.
  */
 final class EcoCluster extends ClusterKit {
-    { b=true; }   // B (Look, owner 12-19)
+    { b=info=true; }   // B (Look, owner 12-19)
     // Settings (VehicleDash loads and saves them) and the trip. Static: a recreated view keeps them; a new app start is a new trip.
     static volatile boolean coins,l100,coinSound,hintDone,holding;
     /** Won per litre per grade (일반유, 고급유, 경유); 0 = the default. A diesel is always 경유; a petrol car picks 일반유 (grade 0,

@@ -28,7 +28,7 @@ final class CircuitCluster extends ClusterKit {
     private long resetAsk;
     private boolean listing;
     private static final float ROW=44,LIST_T=MT+58;
-    { themed=true; b=true; }   // B (Look, owner 12-19)
+    { themed=true; b=info=true; }   // B (Look, owner 12-19)
 
     /**
      * Where to draw the car now: moved on from the last fix at the speed between the last two, for up to LEAD_MS, along

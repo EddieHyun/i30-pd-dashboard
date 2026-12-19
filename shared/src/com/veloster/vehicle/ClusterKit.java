@@ -108,7 +108,7 @@ abstract class ClusterKit {
     protected boolean ownPal=true;protected int thAcc=0xffa4d9ef;
     protected void themeLook(){int m=Theme.modeAccent();Theme t=Theme.current();ownPal=m==0&&"n".equals(t.id);thAcc=m!=0?0xff000000|m:t.accent;}
     protected int th(int own,int key){
-        if(ownPal||b&&lum(own)<=60&&Look.neutral(own))return own;   // B: a dark face stays a grey step in every theme
+        if(ownPal||b&&!info&&lum(own)<=60&&Look.neutral(own))return own;   // B: a dark face stays a grey step in every theme
         float k=lum(own)/Math.max(1f,lum(key));int out=0;
         for(int sh=16;sh>=0;sh-=8){int a=(thAcc>>sh)&255;out|=Math.min(255,Math.round(k<=1?a*k:a+(255-a)*Math.min(1,k-1)))<<sh;}
         return (own&0xff000000)|out;
@@ -147,8 +147,10 @@ abstract class ClusterKit {
     protected boolean b;
     /** While set, B leaves the weight alone (RPM: the downshift targets stay bold, owner: they read first). */
     protected boolean firm;
+    /** An info screen (레이스 · 부스트 · RPM 등): B's shapes, the colours as before B (Look.info, owner 12-19 item 356). The gauge art keeps B's. */
+    protected boolean info;
     protected int col(int c){
-        if(b&&(themed||Look.neutral(c)&&!kept(c)))return Look.map(c);   // keep: a palette's own dark inks (VFD's unlit redline) stay
+        if(b&&!info&&(themed||Look.neutral(c)&&!kept(c)))return Look.map(c);   // keep: a palette's own dark inks (VFD's unlit redline) stay
         if(themed)return Theme.current().map(c);
         if(tintKey==0)return c;
         Theme t=Theme.current();int rgb=c|0xff000000;

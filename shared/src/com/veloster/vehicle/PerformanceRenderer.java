@@ -14,8 +14,8 @@ import java.util.Locale;
  * middle, G-force on the right, and a lap timer (LapTimer) across the bottom right with the brake pressure beside it. The N page's circuit map needs GPS track data, so the
  * same blue-outline / red-dot card shows the G-ball instead. Only received samples are drawn; missing ones show a dash. */
 public final class PerformanceRenderer {
-    /** Every colour as B (Look, owner 12-19). */
-    private static int T(int c){return Look.map(c);}
+    /** Every colour as before B (Look.info, owner 12-19 item 356): B's shapes, the old colours. */
+    private static int T(int c){return Look.info(c);}
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);
     private final RectF r=new RectF();
@@ -74,9 +74,10 @@ public final class PerformanceRenderer {
     }
     private final LinearGradient[] grads=new LinearGradient[8];private final float[] gradT=new float[8],gradB=new float[8];
     private final int[] gradC0=new int[8],gradC1=new int[8];private int gradN;
-    /** B card (Look): a flat rounded face, no frame, caption top-left. */
+    /** B card (Look): a rounded face, no frame, caption top-left; colours as before B. */
     private void card(Canvas c,String caption,float l,float t,float rr,float b){
-        ThemeShapes.face(c,p,r,l,t,rr,b,Look.S1);
+        float rad=Math.min(rr-l,b-t)<24?Math.min(rr-l,b-t)/2:Look.R_CARD;   // B's face, the old top-lit glass colours
+        p.setStyle(Paint.Style.FILL);p.setShader(grad(t,b,T(0xff1d262d),T(0xff0b0f12)));r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);p.setShader(null);
         text(c,caption,l+14,t+26,15,TEXT,Paint.Align.LEFT);
     }
     /** Caption top-left, numerals bottom-right with a small unit. */

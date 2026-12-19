@@ -9,9 +9,8 @@ import java.util.Locale;
 
 /** Actual receipt history; missing and invalid intervals are never filled with held values. */
 public final class GraphRenderer {
-    /** Every colour as B (Look, owner 12-19). */
-    private static int T(int c){return Look.map(c);}
-    private static final int DIM=0xff566068;   // B: the scale's numbers in the third text step
+    /** Every colour as before B (Look.info, owner 12-19 item 356): B's shapes, the old colours. */
+    private static int T(int c){return Look.info(c);}
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);
     private float[] seg=new float[1024];   // drawLines pairs, grown as needed
@@ -53,8 +52,8 @@ public final class GraphRenderer {
         if(lo==Float.POSITIVE_INFINITY){lo=GaugeRenderer.min(signal,Telemetry.UNITS[signal]);hi=GaugeRenderer.max(signal,Telemetry.UNITS[signal]);}
         else{if(signal==Telemetry.STEERING||signal==11||signal==12){lo=Math.min(lo,0);hi=Math.max(hi,0);}float pad=Math.max(span(signal)/2,(hi-lo)*0.12f);lo-=pad;hi+=pad;}
         final float left=x+64,right=end-16,plotTop=top+30,bottom=top+103;
-        for(int row=0;row<=2;row++){float y=plotTop+(bottom-plotTop)*row/2;line(c,left,y,right,y,LINE);text(c,number(signal,hi-(hi-lo)*row/2),x+9,y+4,10,DIM);}
-        text(c,window==60000?UiText.t("−1분"):UiText.t("−5분"),left,top+117,10,DIM);text(c,window==60000?UiText.t("−30초"):UiText.t("−2분30초"),(left+right)/2-32,top+117,10,DIM);text(c,UiText.t("지금"),right-26,top+117,10,DIM);
+        for(int row=0;row<=2;row++){float y=plotTop+(bottom-plotTop)*row/2;line(c,left,y,right,y,LINE);text(c,number(signal,hi-(hi-lo)*row/2),x+9,y+4,10,MUTED);}
+        text(c,window==60000?UiText.t("−1분"):UiText.t("−5분"),left,top+117,10,MUTED);text(c,window==60000?UiText.t("−30초"):UiText.t("−2분30초"),(left+right)/2-32,top+117,10,MUTED);text(c,UiText.t("지금"),right-26,top+117,10,MUTED);
         if(lo<0&&hi>0)line(c,left,bottom-(0-lo)/(hi-lo)*(bottom-plotTop),right,bottom-(0-lo)/(hi-lo)*(bottom-plotTop),0xff49616c);
         // segments with drawLines, not a Path: the line moves every frame, and 4.2 rasterised the path into a new texture each time
         int segs=0;boolean connected=false;long previous=0;float px=0,py=0;

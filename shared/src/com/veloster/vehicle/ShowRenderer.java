@@ -14,8 +14,8 @@ import java.util.Locale;
  * colour follows the drive mode (SPORT red, ECO green, else blue). Only received samples are drawn; missing ones
  * leave the needle at rest. No CAN writes, no simulation. */
 public final class ShowRenderer {
-    /** Every colour as B (Look, owner 12-19). */
-    private static int T(int c){return Look.map(c);}
+    /** Every colour as before B (Look.info, owner 12-19 item 356): B's shapes, the old colours. */
+    private static int T(int c){return Look.info(c);}
     private static int D(){return Theme.current().danger;}
     private final Paint p=new Paint(3);
     private final KeyPath path=new KeyPath();
@@ -40,7 +40,7 @@ public final class ShowRenderer {
 
     private float v(int i){return i>=0&&i<s.length&&s[i].valid&&!Float.isNaN(s[i].value)&&!Float.isInfinite(s[i].value)?Telemetry.displayValue(i,s[i].value):Float.NaN;}
     private static String fmt(String f,float x){return Float.isNaN(x)?"—":Telemetry.format(f,x);}
-    private int accent(){return Look.accent();}   // B: the theme's accent, the drive mode's colour included (모드 색)
+    private int accent(){float m=v(Telemetry.DRIVE_MODE);int mode=Float.isNaN(m)?-1:(int)m;return !Theme.current().id.equals("n")?BLUE:mode==1?RED:mode==3?GREEN:BLUE;}  // drive-mode colours only in N (as before B, item 356)
 
     public void draw(Canvas c,Telemetry.Sample[] samples,long frameTime,VehicleProfile profile){
         s=samples;now=frameTime;prof=profile;
