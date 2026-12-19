@@ -73,10 +73,7 @@ final class CarUpdateUi {
 
     /** An {"up"} line (reader thread). */
     void line(Frame f){
-        Map<String,String> c=new HashMap<String,String>(f.fields),was=car;boolean first=was==null;
-        if(was!=null)for(String k:new String[]{"app","code","apk","built","news"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));   // a reply line says only where it stands
-        if(was!=null&&!c.containsKey("app")&&was.containsKey("delta"))c.put("delta",was.get("delta"));
-        if(was!=null&&!c.containsKey("app")&&was.containsKey("prev"))c.put("prev",was.get("prev"));   // 이전 버전으로 (I1): as the last state line said   // 바뀐 부분만: as the car's last state line said (a state line without it: an older car app)
+        Map<String,String> was=car,c=CarUpdate.merge(f.fields,was,up.lastSha);boolean first=was==null;
         car=c;up.line(c);
         String u=c.get("up");   // the car's install result, once each (it repeats it at every connection): a short note
         if("done".equals(u)||"fail".equals(u)){String told=u+":"+("done".equals(u)?c.get("name"):c.get("why"));
@@ -153,7 +150,7 @@ final class CarUpdateUi {
             if(st==CarUpdate.ON_CAR||st==CarUpdate.OLD){d.chip="최신";d.chipKind=UpdateCard.OK;d.step=3;d.bigSub=st==CarUpdate.ON_CAR?"차에 설치됨":"차에 더 새 버전";d.btn="최신 버전";d.btnKind=UpdateCard.DIM;}
             else if(live==null){d.chip="차 연결 없음";d.chipKind=UpdateCard.WARN;d.step=1;d.btn="차로 보내기";d.btnKind=UpdateCard.DIM;d.note="차 연결 필요";}
             else if(st==CarUpdate.NEW){d.chip="새 버전";d.step=1;
-                if("recv".equals(u)){d.btn="다시 보내기";d.btnTap=new Runnable(){public void run(){again();}};}   // a send the link cut: on from where the car has it
+                if("recv".equals(u)){d.btn="다시 보내기";d.btnTap=new Runnable(){public void run(){up.bg=false;again();}};}   // a send the link cut or 취소: on from where the car has it (a tap: full speed, also after 미리 보내기)
                 else{d.btn="차로 보내기";d.btnTap=new Runnable(){public void run(){ask(k);}};}}
             else{d.chip=st==CarUpdate.OTHER?"다른 버전":null;d.btn="차로 보내기";d.btnKind=UpdateCard.DIM;
                 if(st==CarUpdate.UNKNOWN)d.note="차에서 받을 수 없음";}}   // a dashboard without 폰으로 차 앱 업데이트 says nothing of itself

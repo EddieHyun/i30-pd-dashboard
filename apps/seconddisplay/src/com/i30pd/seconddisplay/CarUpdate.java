@@ -178,6 +178,17 @@ final class CarUpdate {
     final Log log;CarUpdate(Log l){log=l;}
     /** An {"up":..} line from the car (MainActivity.handle, the reader thread): the fields. */
     void line(Map<String,String> f){if(running)in.add(new HashMap<String,String>(f));}
+    /** The APK sha256 of this phone's last begin: what the car's answers to it are about. */
+    volatile String lastSha;
+    /** The car's {"up"} line f onto the last one (was): a reply says only where it stands, the build fields kept from before;
+     *  its answers to begin and part carry no sha (only its status line, once a connection, does): this phone's last begin's
+     *  (sent). 12-19: 취소, then 다시 보내기 found no sha and said 저장된 버전 없음 (a cut link resumed: the status line has it). */
+    static Map<String,String> merge(Map<String,String> f,Map<String,String> was,String sent){
+        Map<String,String> c=new HashMap<String,String>(f);
+        if(was!=null)for(String k:new String[]{"app","code","apk","built","news"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));
+        if(was!=null&&!c.containsKey("app"))for(String k:new String[]{"delta","prev"})if(was.containsKey(k))c.put(k,was.get(k));   // 바뀐 부분만, 이전 버전으로 (I1): as the car's last state line said (none: an older car app)
+        if("recv".equals(c.get("up"))&&c.get("sha")==null&&sent!=null)c.put("sha",sent);
+        return c;}
     /** A state line came (reader thread): its gap since the last one, while sending. */
     void stateLine(long now){long l=lastState;lastState=now;if(running&&l>0){long g=now-l;gapMax=Math.max(gapMax,g);gapSum+=g;gapN++;if(g>300)gapLate++;}}
     private volatile long lastState;
@@ -217,7 +228,7 @@ final class CarUpdate {
      *  each come back refused the same way, late over Bluetooth, after this send's in.clear(); they are skipped until
      *  begin's own answer, which the car sends after them all (12-18: the whole send after a refused delta ended on them). */
     private String send1(Link k,Bundle b,final long timeoutMs,boolean d,String stale)throws IOException,InterruptedException{
-        start("보내는 중",b.size);delta=false;copied=0;
+        start("보내는 중",b.size);delta=false;copied=0;lastSha=b.sha;
         try{in.clear();
             k.send("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size
                 +(b.man==null?"":",\"man\":\""+BtUpdate.b64(b.man,0,b.man.length)+"\",\"sig\":\""+BtUpdate.b64(b.sig,0,b.sig.length)+"\"")+"}");

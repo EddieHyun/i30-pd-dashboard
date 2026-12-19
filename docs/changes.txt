@@ -635,6 +635,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.72] 2026-12-19
+차 업데이트: 취소 뒤 다시 보내기가 받은 데서 이어짐 | Car update: send again after cancel resumes
+
 [phone 1.71] 2026-12-19
 디자인 B: 값 카드 · 칸 둥근 면 · 가는 숫자 | Design B: value cards, tiles: round faces, thin digits
 디자인 B 밤: 앱 밤 설정 따라 한 단계 낮춤 | Design B at night: a step down with the app's night

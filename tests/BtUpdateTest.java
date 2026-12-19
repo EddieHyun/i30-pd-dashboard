@@ -12,6 +12,7 @@ import java.security.KeyPairGenerator;
 import java.security.Signature;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** 폰으로 차 앱 업데이트: the phone's sender (CarUpdate) against the car's receiver (BtUpdate) through the outlet's command path,
  *  with the car's checks done as BtInstall does them (UsbBundle: the signed manifest, the newer rule, the APK's signer).
@@ -117,6 +118,30 @@ public final class BtUpdateTest {
         BtUpdate.to("ask");BtUpdate.to("install");BtUpdate.result(true,"v1.29.6");
         String result=BtUpdate.status();   // its line also goes to the phone through the wires' pumps, whenever they get to it
         BtUpdate.init(dir,CAR);check(BtUpdate.status().startsWith("{\"up\":\"done\",\"name\":\"v1.29.6\"")&&!new File(dir,"dashboard.apk").exists(),"the result survives a restart, the files go: "+BtUpdate.status());
+
+        // 1a. 취소 mid-send, then 다시 보내기 (owner 12-19: it did not go on): the car's answers to begin / part name no sha, only its
+        //     status line (once a connection) does; the card's car (CarUpdateUi.line: CarUpdate.merge) still names this build, so
+        //     다시 보내기 (CarUpdateUi.again) finds it and the car goes on from where it has it (was: 저장된 버전 없음)
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");   // section 1's result gone: a fresh send
+        {final CarUpdate ph=phone;final int[] parts={0};final List<Map<String,String>> seen=new ArrayList<Map<String,String>>();
+            Frame st=new Frame();st.feed(BtUpdate.status());seen.add(CarUpdate.merge(st.fields,null,null));   // the line at connect
+            CarUpdate.Link cl=new CarUpdate.Link(){public void send(String l)throws IOException{
+                if(ph.stop)throw new IOException("중지됨");   // CarUpdateUi.push's link
+                ph.stateLine(System.currentTimeMillis());
+                String r=CarOutlet.command(l);
+                if(r!=null){Frame f=new Frame();f.feed(r);if(f.kind==Frame.UP){seen.add(CarUpdate.merge(f.fields,seen.get(seen.size()-1),ph.lastSha));ph.line(f.fields);}}
+                if(l.contains("\"a\":\"part\"")&&++parts[0]==5)ph.stop=true;}};   // 취소 tapped after the 5th part
+            boolean stopped=false;try{phone.send(cl,b,10000);}catch(IOException e){stopped=e.getMessage().equals("중지됨");}
+            Map<String,String> car=seen.get(seen.size()-1);long have=new File(dir,BtUpdate.PART).length();
+            check(stopped&&BtUpdate.state().equals("recv")&&have==5L*CarUpdate.PART,"취소: the car keeps the parts it has: "+have);
+            Frame la=new Frame();la.feed("{\"up\":\"recv\",\"have\":"+have+",\"size\":"+b.size+"}");
+            check(CarUpdate.merge(la.fields,null,null).get("sha")==null,"the car's answer itself names no sha");
+            check("recv".equals(car.get("up"))&&b.sha.equals(car.get("sha"))&&CarUpdate.num(car,"have")==have&&car.get("app")!=null,"취소: the card's car still names this build: "+car);
+            phone.stop=false;
+            String e1=phone.send(new Wire(phone,-1),b,10000);
+            synchronized(logs){check(e1.equals("park")&&logs.contains("BTUP resume at "+have+" of "+b.size),"다시 보내기 after 취소: on from the car's "+have+": "+e1);}
+            check(BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"취소 then 다시 보내기: the car's file is the APK");}
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");   // parked: gone, 1b sends fresh
 
         // 1b. 바뀐 부분만 (owner 12-17): the car's installed APK (the base) is the new one with bytes moved and one changed; only
         //     what it lacks goes, the car copies the rest and the same end checks it (sha256, signatures)
