@@ -178,6 +178,15 @@ public final class BtUpdateTest {
         BtUpdate.appFile=null;said.clear();oEnd=phone.send(lines(said,new Wire(phone,-1)),b,10000,true);
         check(oEnd.equals("park")&&!phone.delta&&count(said,"\"a\":\"copy\"")==0,"no base: whole");
         BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");BtUpdate.appFile=baseApk;
+        // 1e1. the car app just started, its APK still being hashed (selfBusy, 12-19 실차: 기준 파일 없음 → whole 8.9 MB): sums
+        //      waits for it, a delta all the same; status() (the outlet's writer) does not wait meanwhile
+        {final String sha0=BtUpdate.appSha;BtUpdate.appFile=null;BtUpdate.appSha=null;BtUpdate.selfBusy=true;
+            new Thread(){public void run(){try{Thread.sleep(400);}catch(InterruptedException e){return;}BtUpdate.appSha=sha0;BtUpdate.appFile=baseApk;BtUpdate.selfBusy=false;}}.start();
+            final long[] stAt={0};Thread sw=new Thread(){public void run(){try{Thread.sleep(150);}catch(InterruptedException e){return;}long t=System.currentTimeMillis();BtUpdate.status();stAt[0]=System.currentTimeMillis()-t;}};sw.start();
+            said.clear();oEnd=phone.send(lines(said,new Wire(phone,-1)),b,10000,true);sw.join();
+            check(oEnd.equals("park")&&phone.delta&&count(said,"\"a\":\"copy\"")>0,"just started: sums waited for the hash, a delta: "+oEnd);
+            check(stAt[0]<100,"status() did not wait meanwhile: "+stAt[0]+" ms");
+            BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");}
         final String baseSha=BtUpdate.appSha;
         oEnd=phone.send(new CarUpdate.Link(){Wire w=new Wire(phone,-1);public void send(String l)throws IOException{if(l.contains("\"a\":\"copy\""))BtUpdate.appSha="22".repeat(32);w.send(l);}},b,10000,true);
         BtUpdate.appSha=baseSha;
@@ -286,6 +295,25 @@ public final class BtUpdateTest {
         final boolean[] firstLine={true};Wire w2=new Wire(phone,-1);
         sp=phone.probe(new CarUpdate.Link(){public void send(String l)throws IOException{if(firstLine[0]){firstLine[0]=false;w2.back(lateAns.get(0));}w2.send(l);}});   // the late answer before the car's answer to ask
         check(sp.matches("↑[0-9]+ ↓[0-9]+ KB/s")&&ups()==upsAt+2,"again after 취소: a whole 1 MB up ("+(ups()-upsAt)+" logs), "+sp);
+        // 4c. 미리 보내기 (B1, owner 12-19 "지나치게 오래"): with the phone's screen not showing the car live while it drives, as fast
+        //     as a tap (the window grows, no wait after each answer: was one part and 200 ms, ~20 KB/s); while it is (shown), at
+        //     most BG_WIN parts in the air and none sent while a state line is BG_LATE late. The same pump as a send: the probe's.
+        {final CarUpdate p4=phone;final Wire w4=new Wire(phone,-1);final int[] maxWin={0};final long[] tick={0},lateN={0};final int[] parts={0};final boolean[] arm={false};
+            final CarUpdate.Link l4=new CarUpdate.Link(){public void send(String l)throws IOException{
+                if(l.contains("\"a\":\"probe\"")){maxWin[0]=Math.max(maxWin[0],p4.win);parts[0]++;
+                    long t=tick[0];if(t>0&&System.currentTimeMillis()-t>CarUpdate.BG_LATE+60)lateN[0]++;}
+                String r=CarOutlet.command(l);if(r!=null)w4.back(r);}};
+            Thread st=new Thread(){public void run(){   // the car's state lines every 20 ms; armed, none for 700 ms from the 40th part on
+                boolean quiet=false;while(!isInterrupted()){long now=System.currentTimeMillis();
+                    if(arm[0]&&parts[0]>=40&&!quiet){quiet=true;try{Thread.sleep(700);}catch(InterruptedException e){return;}continue;}
+                    tick[0]=now;p4.stateLine(now);try{Thread.sleep(20);}catch(InterruptedException e){return;}}}};
+            st.setDaemon(true);st.start();phone.bg=true;phone.shown=false;long t0=System.currentTimeMillis();phone.probe(l4);long free=System.currentTimeMillis()-t0;
+            check(maxWin[0]>CarUpdate.BG_WIN,"미리 보내기, not shown: the window grows as a tap's: "+maxWin[0]);
+            check(free<171*200/2,"미리 보내기, not shown: no wait after each answer: "+free+" ms");
+            maxWin[0]=0;parts[0]=0;arm[0]=true;phone.shown=true;phone.probe(l4);st.interrupt();
+            check(maxWin[0]>0&&maxWin[0]<=CarUpdate.BG_WIN,"미리 보내기, shown while driving: at most BG_WIN in the air: "+maxWin[0]);
+            check(lateN[0]==0,"미리 보내기, shown: no part while a state line is late: "+lateN[0]);
+            phone.bg=false;phone.shown=false;}
         // the car's newest 업데이트 내역 in its state line; the kept build's list above it (owner 12-10)
         BtUpdate.appNews="test-1210b";check(BtUpdate.status().contains("\"news\":\"test-1210b\""),"status: news "+BtUpdate.status());BtUpdate.appNews=null;
         java.util.List<com.veloster.vehicle.Changes.Entry> es=com.veloster.vehicle.Changes.parse(String.join("\n","[car test-1210d] 2026-12-10","a | A","[car test-1210c] 2026-12-10","b | B","[car test-1210b] 2026-12-10","c | C",

@@ -195,9 +195,10 @@ final class CarUpdate {
 
     // ---- for the screen (read on the UI thread) ----
     volatile boolean running,stop;volatile String phase="";
-    /** 미리 보내기 (B1, owner 12-19): sent in the link's gaps only: one part in the air, BG_GAP_MS after each answer, and none
-     *  while the car's state lines are late (the data lines always first; the car's screen is not touched). */
-    volatile boolean bg;static final long BG_GAP_MS=200;volatile long have,size;volatile double kbs;volatile int win;
+    /** 미리 보내기 (B1, owner 12-19): as a tap's send, unless the phone shows the car live while it drives (shown: MainActivity,
+     *  each state line): then at most BG_WIN parts in the air, none while a state line is BG_LATE late (the data lines first).
+     *  12-19 owner "지나치게 오래": one part and 200 ms after each answer were ~20 KB/s, a sixth of the link. */
+    volatile boolean bg,shown;static final int BG_WIN=4;static final long BG_LATE=250;volatile long have,size;volatile double kbs;volatile int win;
     volatile long gapMax,gapSum,gapN,gapLate;
     /** Seconds left at the current speed; -1 not known. */
     long eta(){double k=kbs;return k>0?(long)((size-have)/1024.0/k):-1;}
@@ -326,10 +327,11 @@ final class CarUpdate {
         long next=from,acked=from;ArrayDeque<Long> ends=new ArrayDeque<Long>();boolean resync=false;int good=0;long logAt=System.currentTimeMillis();
         have=src.sent(from);markB=have;size=src.sent(total);long sent0=have;
         while(acked<total){
-            if(bg){win=1;for(long g;lastState>0&&(g=System.currentTimeMillis()-lastState)>GAP_BAD&&g<5000;)Thread.sleep(50);}   // 미리 보내기: the data lines first
+            boolean soft=bg&&shown;long bad=soft?BG_LATE:GAP_BAD;
+            if(soft){win=Math.min(win,BG_WIN);for(long g;lastState>0&&(g=System.currentTimeMillis()-lastState)>bad&&g<5000;)Thread.sleep(10);}   // 미리 보내기 on a live screen while driving: the data lines first
             while(!resync&&next<total&&ends.size()<win){
                 long g=System.currentTimeMillis()-lastState;
-                if(!ends.isEmpty()&&lastState>0&&g>GAP_BAD&&g<5000){win=Math.max(1,win/2);good=0;break;}   // a state line is late: fewer parts in the air
+                if(!ends.isEmpty()&&lastState>0&&g>bad&&g<5000){win=Math.max(1,win/2);good=0;break;}   // a state line is late: fewer parts in the air
                 int n=src.len(next,total);k.send(src.line(a,next,n,total));
                 ends.add(next+n);next+=n;}
             Map<String,String> r=answer(15000);
@@ -338,15 +340,14 @@ final class CarUpdate {
             if(e==null||h!=e)resync=true;
             acked=h;have=src.sent(h);
             if(resync&&ends.isEmpty()){next=acked;resync=false;}
-            if(!bg&&++good>=16&&win<WIN_MAX){win++;good=0;}
-            if(bg)Thread.sleep(BG_GAP_MS);
+            if(++good>=16&&win<(soft?BG_WIN:WIN_MAX)){win++;good=0;}
             speed(have);
             long now=System.currentTimeMillis();
-            if(now-logAt>=5000){logAt=now;log.i(String.format(Locale.US,"BTUP %s %d/%d kbs=%.1f win=%d gaps=%s late=%d",a,acked,total,kbs,win,gaps(),gapLate));}
+            if(now-logAt>=5000){logAt=now;log.i(String.format(Locale.US,"BTUP %s %d/%d kbs=%.1f win=%d gaps=%s late=%d%s",a,acked,total,kbs,win,gaps(),gapLate,bg?soft?" bg soft":" bg":""));}
         }
         long ms=Math.max(1,System.currentTimeMillis()-t0);
         long sent=src.sent(total)-sent0;
-        log.i(String.format(Locale.US,"BTUP %s done %d B in %d ms = %d KB/s, win=%d, state gaps avg/max %s, late>300ms %d, sent %d B, copied %d B",a,total-from,ms,sent/1024*1000/ms,win,gaps(),gapLate,sent,total-from-sent));
+        log.i(String.format(Locale.US,"BTUP %s done %d B in %d ms = %d KB/s, win=%d, state gaps avg/max %s, late>300ms %d, sent %d B, copied %d B%s",a,total-from,ms,sent/1024*1000/ms,win,gaps(),gapLate,sent,total-from-sent,bg?" (bg)":""));
         return sent;
     }
     /** The car's next answer; a refusal throws, none in time throws (the link is gone or the car stopped reading). */

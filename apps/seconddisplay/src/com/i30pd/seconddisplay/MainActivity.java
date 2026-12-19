@@ -627,7 +627,8 @@ public final class MainActivity extends Activity {
             default:break;
         }
         if(state&&record){carUp.up.stateLine(now);   // 차 업데이트 paces its parts by these gaps
-            Double kmh=frame.values.get(Telemetry.LABELS[7]);liveKmh=kmh==null?Double.NaN:kmh;liveAt=now;}   // the car's speed (driving()): a replay's (record false) never
+            Double kmh=frame.values.get(Telemetry.LABELS[7]);liveKmh=kmh==null?Double.NaN:kmh;liveAt=now;
+            SettingsScreen sc=screen;carUp.up.shown=front&&driving()&&(sc==null||!sc.open());}   // 미리 보내기: gentle only while the car is shown live and drives   // the car's speed (driving()): a replay's (record false) never
         if(state){remote.apply(frame.values,frame.fields.get("fuel"),frame.fields.get("trans"),now);
             if(!tripsDue){tripsDue=true;runOnUiThread(trips);}   // 에코 · VFD · 워프 trips: on the UI thread, which draws them (the car: its main thread)
             if(DriveLog.live(record,test)){long wall=System.currentTimeMillis();   // the car's own drive: never a replay, the demo or the test path

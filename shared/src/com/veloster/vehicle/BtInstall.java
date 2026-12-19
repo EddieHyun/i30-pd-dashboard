@@ -25,13 +25,14 @@ public final class BtInstall {
         android.content.SharedPreferences p=app.getSharedPreferences(PREFS,0);
         final String want=p.getString("pending",null);
         if(want!=null){p.edit().remove("pending").commit();UsbInstaller.clean(app);}   // the last process started an install and ended (replaced, or killed)
-        BtUpdate.init(dir,CHECK);
+        BtUpdate.init(dir,CHECK);BtUpdate.selfBusy=true;
         new Thread("bt-update-self"){public void run(){   // this app's APK sha256: the phone compares it with the release's
             try{android.content.pm.PackageInfo pi=app.getPackageManager().getPackageInfo(app.getPackageName(),0);
                 BtUpdate.appName=pi.versionName;BtUpdate.appCode=pi.versionCode;BtUpdate.appBuilt=BuildOrder.built(new File(pi.applicationInfo.sourceDir));
                 File f=new File(pi.applicationInfo.sourceDir);BtUpdate.appSha=BtUpdate.sha256(f);BtUpdate.appFile=f;
                 String[] k=prev();if(k!=null&&k[0].equals(pi.versionName))forget();else if(k!=null)BtUpdate.prevName=k[0];}   // appFile: the base a delta copies from; the kept one is this one: gone
             catch(Exception e){android.util.Log.w("VehicleDash","BTUP self: "+e);}
+            finally{BtUpdate.selfBusy=false;}   // a sums asked meanwhile waited for this
             if(want!=null){String why=BtUpdate.installed(want,myName(),BtUpdate.appSha);   // what is installed now says how it went: its version and the APK's sha256
                 told(why==null,why==null?want.split("\n")[0]:why);}
             try{BtUpdate.appNews=Changes.top(Changes.parse(Changes.read(app.getAssets().open(Changes.ASSET)),Changes.CAR));}

@@ -90,8 +90,16 @@ public final class BtUpdate {
     static String str(String l,String k){Matcher m=Pattern.compile("\""+k+"\"\\s*:\\s*\"([^\"]*)\"").matcher(l);return m.find()?m.group(1):null;}
     static long num(String l,String k){Matcher m=Pattern.compile("\""+k+"\"\\s*:\\s*(-?\\d{1,12})").matcher(l);return m.find()?Long.parseLong(m.group(1)):-1;}
 
-    /** One {"cmd":"up",..} line (CarOutlet.command, the client's reader thread) and its answer. */
-    public static synchronized String command(String l){
+    /** One {"cmd":"up",..} line (CarOutlet.command, the client's reader thread) and its answer. sums while this app's APK is
+     *  still being hashed (selfBusy: BtInstall, just after a start) waits for it, at most SELF_WAIT, outside the lock (status(),
+     *  the outlet's writer, never waits): 12-19 실차 the phone's 미리 보내기 came 0.5 s after a restart, got "기준 파일 없음"
+     *  and sent the whole 8.9 MB. */
+    public static String command(String l){
+        if(l.contains("\"a\":\"sums\""))for(long until=System.currentTimeMillis()+SELF_WAIT;selfBusy&&System.currentTimeMillis()<until;)
+            try{Thread.sleep(50);}catch(InterruptedException e){Thread.currentThread().interrupt();break;}
+        return command1(l);}
+    public static volatile boolean selfBusy;static final long SELF_WAIT=20000;
+    private static synchronized String command1(String l){
         Matcher m=A.matcher(l);if(!m.find())return null;String a=m.group(1);
         if(dir==null)return "{\"up\":\"fail\",\"why\":\"차에서 받을 수 없음\"}";
         try{
