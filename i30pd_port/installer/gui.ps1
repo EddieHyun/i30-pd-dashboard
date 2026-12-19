@@ -117,6 +117,7 @@ Row $usbFlow
 $launchFlow = New-Flow
 $dashBtn = Btn $launchFlow '계기판 띄우기' 150; $dashBtn.Height = 34
 $hubBtn = Btn $launchFlow '내 앱 띄우기' 150; $hubBtn.Height = 34
+$backBtn = Btn $launchFlow '이전 버전으로' 150; $backBtn.Height = 34   # 콘솔 9번
 $launchText = Label '아이콘이 사라졌을 때' (New-Object System.Drawing.Font('Malgun Gothic', 9))
 $launchText.Margin = New-Object System.Windows.Forms.Padding(6, 10, 0, 0)
 $launchFlow.Controls.Add($launchText)
@@ -177,7 +178,7 @@ function Finish([bool]$ok, [string]$msg){
 }
 $Defaults = @{ install = "차 화면에 '내 앱'이 열립니다."; uninstall = '삭제했습니다.'; diag = '진단 기록 파일을 만들었습니다([파일 보기]).'
                bootfast = '시동 안내 화면 1초를 설치했습니다.'; bootfastremove = '시동 안내 화면을 원래대로 했습니다.'; update = '이미 최신 설치기입니다.'
-               usb = 'USB 메모리에 업데이트를 넣었습니다. 안전하게 꺼낸 뒤 차에 꽂으세요.'; launchdash = '계기판 열림'; launchhub = "'내 앱' 열림" }
+               usb = 'USB 메모리에 업데이트를 넣었습니다. 안전하게 꺼낸 뒤 차에 꽂으세요.'; launchdash = '계기판 열림'; launchhub = "'내 앱' 열림"; launchback = '이전 버전으로 되돌렸습니다.' }
 function Answer([string]$a){
   # ASCII 바이트로 직접 쓴다: StandardInput(StreamWriter)은 콘솔 입력 인코딩이 UTF-8이면 첫 쓰기에 BOM을 붙인다(원작 a2f08a1).
   try { $b = [Text.Encoding]::ASCII.GetBytes("$a`r`n"); $script:proc.StandardInput.BaseStream.Write($b, 0, $b.Length); $script:proc.StandardInput.BaseStream.Flush() } catch {}
@@ -218,7 +219,7 @@ function Start-Run([string]$mode){
   $ch = " -Channel $(if($test.Checked){ 'test' } else { 'stable' })"
   $extra = @{ install = $ch; uninstall = ' -Uninstall'; diag = ' -Diag'
               bootfast = ' -BootFast'; bootfastremove = ' -BootFastRemove'; update = ' -Update'; usb = " -UsbStick$ch"
-              launchdash = ' -Launch dash'; launchhub = ' -Launch hub' }[$mode]
+              launchdash = ' -Launch dash'; launchhub = ' -Launch hub'; launchback = ' -Launch back' }[$mode]
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $PS
   $psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Script`" -Gui$extra $env:VN_GUI_ARGS"
@@ -276,6 +277,7 @@ $stockBtn.Add_Click({ Start-Run 'bootfastremove' })
 $usbBtn.Add_Click({ Start-Run 'usb' })   # 설치기가 USB 메모리마다 이름·용량·형식을 보이고 묻는다
 $dashBtn.Add_Click({ Start-Run 'launchdash' })
 $hubBtn.Add_Click({ Start-Run 'launchhub' })
+$backBtn.Add_Click({ Start-Run 'launchback' })
 $removeBtn.Add_Click({
   # 콘솔 삭제.cmd는 묻지 않지만, 창에서는 잘못 누르기 쉬워 한 번 묻는다.
   $q = "차에서 대시보드와 '내 앱', 그 설정을 지웁니다.`n`n☆ 버튼을 계기판으로 써 왔다면 원래대로(없음) 되돌립니다. " +

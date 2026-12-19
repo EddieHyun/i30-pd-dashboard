@@ -79,6 +79,12 @@ public final class FloatService extends Service implements Runnable {
     }
     /** The service is starting or up (the dashboard's onStop trims its screens then). */
     static volatile boolean wanted;
+    /** 내 앱 in front (T10, owner 12-19, HUB_FRONT from its onResume / onPause, heard only while this service runs: no process
+     *  woken for it): the window folds to a small pill until then (elapsedRealtime); 10 min at most, should 내 앱's 'gone'
+     *  never come. Still a way back: a tap opens the dashboard. */
+    static final String HUB_FRONT="com.veloster.dashboard.HUB_FRONT";private long hubFrontUntil;static final long HUB_FRONT_MS=600000;
+    private final android.content.BroadcastReceiver hubFront=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){
+        hubFrontUntil=i.getBooleanExtra("on",false)?android.os.SystemClock.elapsedRealtime()+HUB_FRONT_MS:0;FloatService.this.run();}};
     static void stop(Context c){wanted=false;try{c.stopService(new Intent(c,FloatService.class));}catch(RuntimeException ignored){/* not running */}}
 
     public IBinder onBind(Intent intent){return null;}
@@ -90,6 +96,7 @@ public final class FloatService extends Service implements Runnable {
         long hold=BootQuiet.holdMs(android.os.SystemClock.elapsedRealtime());
         if(hold==0||VehicleDataClient.held(FloatService.class))settle.run();   // handed over by the dashboard (startIfOn): no gap, values kept
         else{rush=true;handler.post(slow);handler.postDelayed(settle,hold);android.util.Log.i("VehicleDash","Float: boot rush, OBD in "+hold/1000+" s");}
+        registerReceiver(hubFront,new android.content.IntentFilter(HUB_FRONT));
         VehicleDash.maintAttach(this);VehicleDash.recordsAttach(this);   // 기록실: circuit laps are kept with the window alone (GPS from settle)
     }
     /** The boot rush (BootQuiet): one tick a second, the window up with blanks, OBD not started yet. */
@@ -111,7 +118,8 @@ public final class FloatService extends Service implements Runnable {
             FloatPanel.glideOn=!new java.io.File(sd,"i30pd_float_noglide").exists();FloatPanel.layerOn=!new java.io.File(sd,"i30pd_float_nolayer").exists();}   // a new window with the other renderer
         int want=VehicleDash.rearCamera()||FloatPanel.shape==FloatPanel.OFF?-1:FloatPanel.shape*100+FloatPanel.count*10+FloatPanel.size+(FloatPanel.round()?1000:0)+(FloatPanel.musicStrip?10000:0)+(FloatPanel.powerStrip?20000:0)+FloatPanel.scale*100000;   // the round gauge has square cells, the 음악 띠 a taller window: their own
         if(want<0&&scaler!=null)hideScaler();   // the camera, or 끔 from the phone
-        if(want!=shown){remove();if(want>=0)add(FloatPanel.shape,FloatPanel.count,FloatPanel.size);}
+        if(want>=0&&now0<hubFrontUntil)want=PILL;   // 내 앱 in front: the pill
+        if(want!=shown){remove();if(want==PILL)pill();else if(want>=0)add(FloatPanel.shape,FloatPanel.count,FloatPanel.size);}
         boolean music=panel!=null&&FloatPanel.musicShown();if(music!=musicOn){musicOn=music;VehicleDash.floatMusic(this,music);}
         if(music)FloatPanel.music(VehicleDash.floatTrack(),VehicleDash.floatArtwork());
         boolean flipped=lookChanged(now0);   // dusk, headlamps, the stock screen mode, 모드 색: the old look over the new one for 0.5 s (Crossfade)
@@ -132,6 +140,20 @@ public final class FloatService extends Service implements Runnable {
                 mDraws,mTicks,mTicks==0?0:mInval*100/mTicks,mDraws==0?0f:mDrawNs/1e6f/mDraws,mDrawMax/1e6f,mTicks==0?0f:mTickNs/1e6f/mTicks,mTickMax/1e6f,mGapMax,
                 hw?1:0,mHwCanvas?1:0,FloatPanel.shape,FloatPanel.count,FloatPanel.size,FloatPanel.glideOn?1:0,FloatPanel.layerOn?1:0,FloatPanel.layerBuilds,FloatPanel.scale));
             mLogAt=now0;mTicks=0;mInval=0;mDraws=0;mDrawNs=0;mDrawMax=0;mTickNs=0;mTickMax=0;mGapMax=0;}
+    }
+    /** The pill (내 앱 in front): '계기판' in a small rounded window at the window's top left; a tap opens the dashboard. */
+    private static final int PILL=-2;
+    private void pill(){
+        android.widget.TextView t=new android.widget.TextView(this);t.setText(com.veloster.i18n.UiText.t("계기판"));t.setTextColor(0xffeef6fb);t.setTextSize(15);
+        t.setGravity(Gravity.CENTER);t.setBackground(rounded(0xe01c2a35,0));
+        t.setOnClickListener(new View.OnClickListener(){public void onClick(View v){open(getPackageName(),"com.veloster.dashboard.DashboardActivity");}});
+        int s=FloatPanel.shape,n=FloatPanel.count,z=FloatPanel.size;String at=s+"_"+n+"_"+z+(FloatPanel.round()?"_r":"");
+        layout=new WindowManager.LayoutParams(110,40,WindowManager.LayoutParams.TYPE_PHONE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+        layout.gravity=Gravity.TOP|Gravity.LEFT;
+        layout.x=Math.max(0,Math.min(800-110,prefs().getInt("float_x_"+at,FloatPanel.defaultX(s,n,z))));layout.y=Math.max(0,Math.min(480-40,prefs().getInt("float_y_"+at,FloatPanel.defaultY(s,n,z))));
+        try{windows.addView(t,layout);panel=t;shown=PILL;foreground(true);android.util.Log.i("VehicleDash","FLOAT pill: My Apps in front");}
+        catch(RuntimeException e){android.util.Log.w("VehicleDash","Floating pill refused",e);panel=null;shown=-1;}
     }
     private void add(final int shape,final int n,final int size){
         final int w=FloatPanel.width(shape,n,size),h=FloatPanel.height(shape,n,size);final boolean rnd=FloatPanel.round();final String at=shape+"_"+n+"_"+size+(rnd?"_r":"");
@@ -251,6 +273,7 @@ public final class FloatService extends Service implements Runnable {
     public void onDestroy(){
         if(maintView!=null){try{windows.removeView(maintView);}catch(RuntimeException e){}maintView=null;}
         com.veloster.vehicle.MaintLog.flush();
+        try{unregisterReceiver(hubFront);}catch(IllegalArgumentException ignored){/* not registered */}
         hideScaler();alive=false;Choreographer.getInstance().removeFrameCallback(frame);handler.removeCallbacks(this);handler.removeCallbacks(slow);handler.removeCallbacks(settle);remove();com.veloster.vehicle.FloatPanel.release();VehicleDash.floatUp=false;   // the engine sound stops with the window (the engine's next tick, or its stop with the client)
         wanted=false;VehicleDataClient.hold(this,FloatService.class,false);   // the dashboard's own hold keeps it running when it is back
         super.onDestroy();

@@ -30,7 +30,7 @@ public final class UsbInstaller {
     /** Where the head unit mounts USB sticks (one list with the dashboard's 설정 내보내기 · 가져오기). */
     public static final String[] ROOTS = com.veloster.vehicle.SettingsBackup.USB_ROOTS;
     public static final String PREFS = "usb_update";
-    private static final int INSTALL_REPLACE_EXISTING = 2;
+    public static final int INSTALL_REPLACE_EXISTING = 2, INSTALL_ALLOW_DOWNGRADE = 0x80;
 
     /** A stick worth offering: the bundle, its folder, and the apps in it that are newer than what is installed. */
     public static final class Offer {
@@ -120,7 +120,7 @@ public final class UsbInstaller {
                 progress.step(i, INSTALL);
                 if (a.packageName.equals(context.getPackageName()))   // replacing ourselves: the report comes after the restart
                     context.getSharedPreferences(PREFS, 0).edit().putInt("pending_self", a.version).putString("release", o.bundle.release).commit();
-                silent(f);
+                silent(f, INSTALL_REPLACE_EXISTING);
                 if (!waitFor(a.packageName, a.version, a.name, 180000, meter, base, a.bytes)) throw new IOException("install of " + a.packageName + " did not finish");
                 base += a.bytes; meter.at(base);
                 progress.step(i, OK);
@@ -134,9 +134,11 @@ public final class UsbInstaller {
 
     /** One checked APK, silently (the 폰 → 차 업데이트's file without a manifest, BtInstall): installed when the package manager
      *  has that versionCode under that name; refused (no INSTALL_PACKAGES) throws as install() does. */
-    public void installOne(File f, String pkg, int version, String name) throws Exception {
+    public void installOne(File f, String pkg, int version, String name) throws Exception { installOne(f, pkg, version, name, INSTALL_REPLACE_EXISTING); }
+    /** flags: INSTALL_REPLACE_EXISTING, | INSTALL_ALLOW_DOWNGRADE for 이전 버전으로 (BtInstall). */
+    public void installOne(File f, String pkg, int version, String name, int flags) throws Exception {
         f.setReadable(true, false);
-        silent(f);
+        silent(f, flags);
         if (!waitFor(pkg, version, name, 180000, new Meter(new Progress() { public void step(int a, int p) {} public void percent(int p) {} }, 1), 0, f.length()))
             throw new IOException("install of " + pkg + " did not finish");
     }
@@ -147,7 +149,7 @@ public final class UsbInstaller {
         return false;
     }
 
-    private void silent(File f) throws Exception {
+    private void silent(File f, int flags) throws Exception {
         Class<?> observer = Class.forName(OBSERVER);
         PackageManager pm = context.getPackageManager();
         installCode = 0;
@@ -155,7 +157,7 @@ public final class UsbInstaller {
         try { told = installObserver(observer); } catch (RuntimeException e) { android.util.Log.w("VNCarPlayHub", "usb update: no install observer, polling only", e); }
         try {
             pm.getClass().getMethod("installPackage", Uri.class, observer, int.class, String.class)
-                .invoke(pm, Uri.fromFile(f), told, INSTALL_REPLACE_EXISTING, context.getPackageName());
+                .invoke(pm, Uri.fromFile(f), told, flags, context.getPackageName());
         } catch (java.lang.reflect.InvocationTargetException e) {
             Throwable c = e.getCause(); if (c instanceof Exception) throw (Exception) c; throw e;
         }

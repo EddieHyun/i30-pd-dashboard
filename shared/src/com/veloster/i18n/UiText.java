@@ -663,6 +663,7 @@ public final class UiText {
         EN.put("꺼짐 · 켤 때 이 모양","Off · this shape when on");
         EN.put("끄기","Disable");
         EN.put("끊김","Disconnected");
+        EN.put("끊김 횟수","Drops");
         EN.put("끌기","Drag");
         EN.put("끌기: 순서 · ✓: 켬 · 끔 · 누르기: 메뉴","Drag: order · ✓: on/off · Tap: menu");
         EN.put("끌어서 순서","Drag to reorder");
@@ -959,6 +960,7 @@ public final class UiText {
         EN.put("되돌리기 거부됨","Restore refused");
         EN.put("되돌리기 실패","Restore failed");
         EN.put("되돌리기 실패: ","Restore failed: ");
+        EN.put("되돌리기 전송","Undo sent");
         EN.put("되돌리기는 PC 설치기","roll back with the PC installer");
         EN.put("되돌리지 않음","Not restored");
         EN.put("되돌림","Restored");
@@ -1045,6 +1047,7 @@ public final class UiText {
         EN.put("마지막 보충","Last top-up");
         EN.put("마지막 연결","last connection");
         EN.put("마지막 적용","Last applied");
+        EN.put("마지막 적용 되돌리기","Undo the last apply");
         EN.put("마지막 조회","Last read");
         EN.put("마지막 차","Last car");
         EN.put("마지막 확인","last check");
@@ -1112,6 +1115,7 @@ public final class UiText {
         EN.put("미디어 소스 · 차에서 무음","Media source · silent in car");
         EN.put("미러 접기","Fold mirrors");
         EN.put("미리 발을 떼면 더 아낍니다","Lift off earlier to save more");
+        EN.put("미리 보내는 중","Sending ahead");
         EN.put("미리듣기","Preview");
         EN.put("미리듣기 — ▶","Preview — ▶");
         EN.put("미리보기","Preview");
@@ -1998,6 +2002,7 @@ public final class UiText {
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
         EN.put("완료","Done");
+        EN.put("왕복","Round trip");
         EN.put("외","and");
         EN.put("외기","Outside");
         EN.put("외기 복귀","Fresh air again");
@@ -2184,6 +2189,7 @@ public final class UiText {
         EN.put("이서윤체","LeeSeoyun");
         EN.put("이전","Previous");
         EN.put("이전 버전","Older version");
+        EN.put("이전 버전으로","Previous version");
         EN.put("이전 시험 백업 남음 · 먼저 원상복구","Earlier test backup left · restore it first");
         EN.put("인제 스피디움","Inje Speedium");
         EN.put("인젝터 전원 그룹 A 회로 이상","Injector supply group A circuit");
@@ -2379,6 +2385,7 @@ public final class UiText {
         EN.put("정차 중에만 입력","Parked only");
         EN.put("정차 후 다음 운행","Stop for next trip");
         EN.put("정차 후 설치","Install when stopped");
+        EN.put("정차 후 차 화면에서 설치","Install on the car's screen at a stop");
         EN.put("정차 후 차 화면의 설치 누르기","When stopped, tap Install on the car screen");
         EN.put("정차 후 출발하면 측정","starts when you pull away from a stop");
         EN.put("정차하면 트리 켜짐","Stop to light the tree");
@@ -2487,6 +2494,7 @@ public final class UiText {
         EN.put("주행거리","Odometer");
         EN.put("주행거리나 날짜 중 하나 필요","Distance or date needed");
         EN.put("주황 LCD","Orange LCD");
+        EN.put("줄","Lines");
         EN.put("줄 공유","Share lines");
         EN.put("중 (+6 dB)","Medium (+6 dB)");
         EN.put("중앙","Centre");
@@ -2599,6 +2607,7 @@ public final class UiText {
         EN.put("차 앱 업데이트","Car app update");
         EN.put("차 업데이트","Car update");
         EN.put("차 업데이트 내역","Car update history");
+        EN.put("차 업데이트 미리 보내기","Send car updates ahead");
         EN.put("차 업데이트 실패","Car update failed");
         EN.put("차 업데이트 완료","Car update complete");
         EN.put("차 연결","Car link");
@@ -2657,6 +2666,7 @@ public final class UiText {
         EN.put("차에 음원팩 넣음","Sound pack on the car");
         EN.put("차에 있음","On the car");
         EN.put("차에 적용","Apply to car");
+        EN.put("차에 적용됨","Applied in the car");
         EN.put("차에서 받기 안 됨","The car cannot receive");
         EN.put("차에서 받을 수 없음","The car cannot receive");
         EN.put("차에서 설치","Install in car");

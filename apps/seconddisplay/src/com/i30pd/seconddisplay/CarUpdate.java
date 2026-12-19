@@ -183,7 +183,10 @@ final class CarUpdate {
     private volatile long lastState;
 
     // ---- for the screen (read on the UI thread) ----
-    volatile boolean running,stop;volatile String phase="";volatile long have,size;volatile double kbs;volatile int win;
+    volatile boolean running,stop;volatile String phase="";
+    /** 미리 보내기 (B1, owner 12-19): sent in the link's gaps only: one part in the air, BG_GAP_MS after each answer, and none
+     *  while the car's state lines are late (the data lines always first; the car's screen is not touched). */
+    volatile boolean bg;static final long BG_GAP_MS=200;volatile long have,size;volatile double kbs;volatile int win;
     volatile long gapMax,gapSum,gapN,gapLate;
     /** Seconds left at the current speed; -1 not known. */
     long eta(){double k=kbs;return k>0?(long)((size-have)/1024.0/k):-1;}
@@ -312,6 +315,7 @@ final class CarUpdate {
         long next=from,acked=from;ArrayDeque<Long> ends=new ArrayDeque<Long>();boolean resync=false;int good=0;long logAt=System.currentTimeMillis();
         have=src.sent(from);markB=have;size=src.sent(total);long sent0=have;
         while(acked<total){
+            if(bg){win=1;for(long g;lastState>0&&(g=System.currentTimeMillis()-lastState)>GAP_BAD&&g<5000;)Thread.sleep(50);}   // 미리 보내기: the data lines first
             while(!resync&&next<total&&ends.size()<win){
                 long g=System.currentTimeMillis()-lastState;
                 if(!ends.isEmpty()&&lastState>0&&g>GAP_BAD&&g<5000){win=Math.max(1,win/2);good=0;break;}   // a state line is late: fewer parts in the air
@@ -323,7 +327,8 @@ final class CarUpdate {
             if(e==null||h!=e)resync=true;
             acked=h;have=src.sent(h);
             if(resync&&ends.isEmpty()){next=acked;resync=false;}
-            if(++good>=16&&win<WIN_MAX){win++;good=0;}
+            if(!bg&&++good>=16&&win<WIN_MAX){win++;good=0;}
+            if(bg)Thread.sleep(BG_GAP_MS);
             speed(have);
             long now=System.currentTimeMillis();
             if(now-logAt>=5000){logAt=now;log.i(String.format(Locale.US,"BTUP %s %d/%d kbs=%.1f win=%d gaps=%s late=%d",a,acked,total,kbs,win,gaps(),gapLate));}

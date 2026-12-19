@@ -85,7 +85,7 @@ public final class HubActivity extends Activity {
         if(!isFinishing()&&prefs!=null&&!busy)render();}};
     protected void onResume() { super.onResume(); LanguageSettings.init(this);
         android.content.IntentFilter pf=new android.content.IntentFilter(Intent.ACTION_PACKAGE_ADDED);pf.addAction(Intent.ACTION_PACKAGE_REPLACED);pf.addAction(Intent.ACTION_PACKAGE_REMOVED);pf.addDataScheme("package");
-        registerReceiver(packages,pf); QuickEntryService.observe(quickEntryStatus); StarKey.dashboard(this,false); ModeKey.dashboard(false); ModeKey.start(this); if(prefs!=null && !busy)render();
+        registerReceiver(packages,pf); front(true); QuickEntryService.observe(quickEntryStatus); StarKey.dashboard(this,false); ModeKey.dashboard(false); ModeKey.start(this); if(prefs!=null && !busy)render();
         StockChanges.usbAtBoot(this,new StockChanges.Answer(){public void answer(int on){
             boolean news=on!=usbAtBoot;usbAtBoot=on;if(news&&!isFinishing()&&!busy&&"stock".equals(page))render();}});
     }
@@ -98,6 +98,7 @@ public final class HubActivity extends Activity {
     // onResume's StarKey.dashboard(false): My Apps in front = the dashboard is not on screen
     protected void onPause(){
         try{unregisterReceiver(packages);}catch(IllegalArgumentException e){}
+        front(false);
         QuickEntryService.unobserve(quickEntryStatus);
         if(bluetoothPanel!=null)bluetoothPanel.stop();
         if(rebootRequest!=null)rebootRequest.cancel();
@@ -105,6 +106,9 @@ public final class HubActivity extends Activity {
         super.onPause();
     }
     protected void onDestroy(){QuickEntryService.unobserve(quickEntryStatus);if(bluetoothPanel!=null)bluetoothPanel.stop();super.onDestroy();}
+    /** T10 (owner 12-19): the dashboard's floating window folds to a small pill while this screen is up (FloatService.HUB_FRONT;
+     *  heard only while the window runs). */
+    private void front(boolean on){try{sendBroadcast(new Intent("com.veloster.dashboard.HUB_FRONT").setPackage("com.veloster.dashboard").putExtra("on",on));}catch(RuntimeException e){/* no dashboard */}}
     private void showIntent(Intent intent) {
         String asked=intent.getStringExtra("page");
         page = "radio".equals(asked)||"usbab".equals(asked) ? asked : "apps";   // usbab: am start --es page usbab (the Pi), opening only
@@ -124,8 +128,7 @@ public final class HubActivity extends Activity {
         pill(bar,UiText.t("닫기"),90,new Runnable(){public void run(){finish();}});
         root.addView(bar,new LinearLayout.LayoutParams(-1,48));
         // 문의용 상태 한 줄: one photo of this screen tells which builds and what is changed
-        if(home){TextView line=label(SupportLog.status(versionOf(SupportLog.DASHBOARD),versionOf(getPackageName()),StockChanges.count(this),prop("sys.usb.config")),13,MUT,false);
-            line.setSingleLine(true);line.setEllipsize(android.text.TextUtils.TruncateAt.END);root.addView(line);}
+        if(home)statusTiles(root);
         content = new LinearLayout(this); content.setOrientation(1);
         if(home){   // two columns, one screen, no scrolling (owner 12-18): launch and tools on the left, settings on the right;
             // rows share the height by weight, so the cards fit whatever is left under the OEM status bar
@@ -140,6 +143,24 @@ public final class HubActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
         if ("radio".equals(page)) radioPage(); else if("android".equals(page)) androidAppsPage(); else if("stock".equals(page)) stockPage(); else if("bluetooth".equals(page))bluetoothPanel.show(content);
         else if("usbab".equals(page)){if(usbAb==null)usbAb=new UsbAbPanel(this);usbAb.show(content);}
+    }
+    /** 문의용 상태 (T10, owner 12-19): the old one line as 4 tiles, one photo still tells the builds and what is changed; a tap
+     *  goes where each is set: 계기판 opens it, 내 앱 → USB 업데이트, 바꾼 순정 설정 → its page, USB 디버깅 → its ON / OFF. */
+    private void statusTiles(LinearLayout root){
+        String dash=versionOf(SupportLog.DASHBOARD),hub=versionOf(getPackageName());int stock=StockChanges.count(this);
+        LinearLayout row=new LinearLayout(this);
+        statusTile(row,UiText.t("계기판"),dash==null?SupportLog.unknown():dash+" ("+SupportLog.kind(dash)+")",new Runnable(){public void run(){openDashboard();}});
+        statusTile(row,UiText.t("내 앱"),hub==null?SupportLog.unknown():hub,new Runnable(){public void run(){startActivity(new Intent(HubActivity.this,UsbUpdateActivity.class));}});
+        statusTile(row,UiText.t("바꾼 순정 설정"),stock<0?SupportLog.unknown():stock+UiText.t("개"),new Runnable(){public void run(){page="stock";render();}});
+        statusTile(row,UiText.t("USB 디버깅"),SupportLog.usb(prop("sys.usb.config")),new Runnable(){public void run(){usbDebug();}});
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,40);p.topMargin=2;root.addView(row,p);
+    }
+    private void statusTile(LinearLayout row,String name,String value,Runnable action){
+        LinearLayout t=new LinearLayout(this);t.setGravity(android.view.Gravity.CENTER_VERTICAL);t.setPadding(10,0,8,0);t.setBackgroundDrawable(look(CARD,0,8));tap(t,action);
+        TextView n=label(name,12,MUT,false);n.setSingleLine(true);t.addView(n);
+        TextView v=label(value,14,TXT,true);v.setSingleLine(true);v.setEllipsize(android.text.TextUtils.TruncateAt.END);v.setPadding(8,0,0,0);
+        t.addView(v,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);if(row.getChildCount()>0)p.leftMargin=8;row.addView(t,p);
     }
     // ---- look: dark cards, one accent; sizes in px for the 800 x 480 head unit ----
     private static final int BG=Look.BG,CARD=Look.CARD,LINE=Look.LINE,TXT=Look.TXT,MUT=Look.MUT,ACC=Look.ACC,ON=Look.ON,RED=Look.RED;

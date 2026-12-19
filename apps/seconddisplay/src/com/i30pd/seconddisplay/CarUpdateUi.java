@@ -75,7 +75,8 @@ final class CarUpdateUi {
     void line(Frame f){
         Map<String,String> c=new HashMap<String,String>(f.fields),was=car;boolean first=was==null;
         if(was!=null)for(String k:new String[]{"app","code","apk","built","news"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));   // a reply line says only where it stands
-        if(was!=null&&!c.containsKey("app")&&was.containsKey("delta"))c.put("delta",was.get("delta"));   // 바뀐 부분만: as the car's last state line said (a state line without it: an older car app)
+        if(was!=null&&!c.containsKey("app")&&was.containsKey("delta"))c.put("delta",was.get("delta"));
+        if(was!=null&&!c.containsKey("app")&&was.containsKey("prev"))c.put("prev",was.get("prev"));   // 이전 버전으로 (I1): as the last state line said   // 바뀐 부분만: as the car's last state line said (a state line without it: an older car app)
         car=c;up.line(c);
         String u=c.get("up");   // the car's install result, once each (it repeats it at every connection): a short note
         if("done".equals(u)||"fail".equals(u)){String told=u+":"+("done".equals(u)?c.get("name"):c.get("why"));
@@ -86,7 +87,20 @@ final class CarUpdateUi {
         if(first)auto();
         if("recv".equals(c.get("up"))&&!busy()&&(resume||c.get("sha")!=null&&c.get("sha").equals(sending())))again();   // the car is back and says how far: on from there (owner 12-10: also after this app was closed mid-send, not only by a tap)
         if("done".equals(c.get("up"))&&!busy()){new File(dir(),"dashboard.apk").delete();sent();}   // installed: what was sent goes, the newest bundle stays listed (차에 설치됨)
+        presend();
         refresh();
+    }
+    /** 미리 보내기 (B1, owner 12-19, on by default): the car connected with nothing under way, a kept build of the chosen channel
+     *  later than the car's and not said no to (취소, a refusal: prefs car_presend_no): sent in the link's gaps (CarUpdate.bg),
+     *  the car checks it and asks at its next stop (BtInstall.tick), as after 차로 보내기. */
+    void presend(){
+        Map<String,String> c=car;if(c==null||a.link==null||busy()||!a.prefs.getBoolean("car_presend",true))return;
+        String u=c.get("up");if(u!=null&&!u.equals("idle")&&!u.equals("done")&&!u.equals("fail"))return;   // the car holds one already, or a send it can go on with (again)
+        CarUpdate.Kept k=CarUpdate.newest(shelf,test()?"test":"stable");
+        if(k==null||CarUpdate.state(c,k)!=CarUpdate.NEW||k.apkSha.equals(a.prefs.getString("car_presend_no",null)))return;
+        if("fail".equals(u)&&k.apkSha.equals(a.prefs.getString("car_presend_sha",null)))return;   // the car refused this one: once is enough
+        a.prefs.edit().putString("car_presend_sha",k.apkSha).apply();
+        Log.i(MainActivity.TAG,"BTUP presend "+k.name);ask(k,true);
     }
     private boolean busy(){Thread w=work;return w!=null&&w.isAlive();}
     /** The link gone: as 취소 for a speed test under way (owner 12-10: the same clean end). */
@@ -122,9 +136,9 @@ final class CarUpdateUi {
             d.bar=up.size>0?(float)up.have/up.size:2;d.bigSub=up.size>0?mb(up.have)+" / "+mb(up.size)+left():up.phase;
             d.btn="취소";d.btnKind=UpdateCard.QUIET;d.btnTap=new Runnable(){public void run(){up.stop=true;}};}
         else if(k!=null&&busy&&k.apkSha.equals(j)){   // 2 차로 보내기, under way
-            d.chip="보내는 중";d.big=k.name;d.step=1;
+            d.chip=up.bg?"미리 보내는 중":"보내는 중";d.big=k.name;d.step=1;
             d.bar=up.running&&up.size>0?(float)up.have/up.size:2;d.bigSub=up.running&&up.size>0?mb(up.have)+" / "+mb(up.size)+left():up.phase;
-            d.btn="취소";d.btnKind=UpdateCard.QUIET;d.btnTap=new Runnable(){public void run(){up.stop=true;resume=false;}};}
+            d.btn="취소";d.btnKind=UpdateCard.QUIET;d.btnTap=new Runnable(){public void run(){if(up.bg)a.prefs.edit().putString("car_presend_no",k.apkSha).apply();up.stop=true;resume=false;}};}   // 미리 보내기 취소: not again for this build
         else if(k!=null&&live!=null&&(u!=null&&(u.equals("check")||u.equals("park")||u.equals("ask")||u.equals("install")))){   // 3 차에서 설치: the car has one
             d.chip="보냄";d.chipKind=UpdateCard.OK;d.big=live.get("name")!=null?live.get("name"):k.name;d.step=2;
             d.note=u.equals("check")?"차에서 확인 중":u.equals("install")?"설치 중":"정차 후 차 화면의 설치 누르기";
@@ -166,7 +180,14 @@ final class CarUpdateUi {
         if(a.link==null)put(it,ac,"⊘ 속도 측정: 차 연결 없음",null);
         else if(on){put(it,ac,"속도 측정: 취소",new Runnable(){public void run(){cancelProbe();}});put(it,ac,"· "+progress(),null);}
         else put(it,ac,"속도 측정: "+(speed==null?"1 MB 왕복":speed),new Runnable(){public void run(){probe();}});
+        final boolean pre=a.prefs.getBoolean("car_presend",true);   // 미리 보내기 (B1)
+        put(it,ac,"차 업데이트 미리 보내기: "+(pre?"켬":"끔"),new Runnable(){public void run(){a.prefs.edit().putBoolean("car_presend",!pre).remove("car_presend_no").apply();if(!pre)presend();refresh();}});
         if(busy&&up.gapN>0)put(it,ac,"수신 간격: "+up.gaps(),null);
+        final Map<String,String> c=car;final String pv=c==null?null:c.get("prev");   // 이전 버전으로 (I1): the build the car kept; the car asks at its next stop
+        if(pv!=null&&!busy){String u=c.get("up");final boolean free=u==null||u.equals("idle")||u.equals("done")||u.equals("fail");
+            put(it,ac,(free?"":"⊘ ")+"이전 버전으로: "+pv,free?new Runnable(){public void run(){Log.i(MainActivity.TAG,"BTUP prev "+pv);
+                CarUpdate.Kept nk=CarUpdate.newest(shelf,test()?"test":"stable");if(nk!=null)a.prefs.edit().putString("car_presend_no",nk.apkSha).apply();   // not sent straight back by 미리 보내기
+                a.send("{\"cmd\":\"up\",\"a\":\"prev\"}");a.toast("정차 후 차 화면에서 설치");}}:null);}
     }
     boolean checking(){return relChecking;}
     /** 정식 / 테스트 tapped: that channel (its kept build shown at once, nothing fetched it has), then its release asked. */
@@ -191,7 +212,7 @@ final class CarUpdateUi {
         String u=c.get("up");if(u==null)return null;
         if(u.equals("recv"))return String.format(Locale.US,"받음 %.1f / %.1f MB",num(c,"have")/1048576.0,num(c,"size")/1048576.0);
         if(u.equals("check"))return "확인 중";
-        if(u.equals("park"))return "정차 시 설치 · "+c.get("name");
+        if(u.equals("park"))return (c.get("back")!=null?"이전 버전 · ":"")+"정차 시 설치 · "+c.get("name");
         if(u.equals("ask"))return "차 화면에서 설치 확인";
         if(u.equals("install"))return "설치 중";
         if(u.equals("done"))return "설치됨 "+c.get("name");
@@ -228,10 +249,12 @@ final class CarUpdateUi {
     /** The channel of the fetch under way. */
     private volatile String fetchCh;
     /** 차에 설치: the kept bundle read and checked again, then the question. */
-    private void ask(final CarUpdate.Kept k){
-        Log.i(MainActivity.TAG,"BTUP send tapped: "+k.name+(busy()?" · busy "+job:"")+(a.link==null?" · no link":""));
-        if(busy())return;if(a.link==null){a.toast("차 연결 없음");return;}
-        msg=null;up.stop=false;up.phase="확인 중";up.size=0;up.kbs=0;
+    private void ask(final CarUpdate.Kept k){ask(k,false);}
+    /** bg: 미리 보내기 (presend), in the link's gaps; a tap sends at full speed. */
+    private void ask(final CarUpdate.Kept k,boolean bg){
+        Log.i(MainActivity.TAG,"BTUP send "+(bg?"in the gaps":"tapped")+": "+k.name+(busy()?" · busy "+job:"")+(a.link==null?" · no link":""));
+        if(busy())return;if(a.link==null){if(!bg)a.toast("차 연결 없음");return;}
+        msg=null;up.stop=false;up.bg=bg;up.phase="확인 중";up.size=0;up.kbs=0;
         go(k.apkSha,new Thread("car-ask"){public void run(){
             CarUpdate.Bundle b=null;
             try{b=CarUpdate.extract(new File(dir(),k.file()),dir(),key());CarUpdate.saveNews(dir(),k,b.changes);newsFor=null;}
@@ -251,7 +274,7 @@ final class CarUpdateUi {
      *  by itself neither. */
     void send(final CarUpdate.Bundle picked){
         if(busy()||picked==null)return;if(a.link==null){a.toast("차 연결 없음");return;}
-        up.stop=false;
+        up.stop=false;   // up.bg as the send it goes on with (미리 보내기 stays in the gaps)
         go(picked.sha,new Thread("car-up"){public void run(){push(picked);}});
     }
     /** send's work, on the work thread (ask's goes on into it). */
@@ -265,7 +288,7 @@ final class CarUpdateUi {
                 Map<String,String> c=car;String st=up.send(k,b,300000,c!=null&&"1".equals(c.get("delta")));   // 바뀐 부분만: a car that says it can
                 sent();up.note(k,"phone rtt "+a.rtt+" ms");
                 Log.i(MainActivity.TAG,"BTUP car says "+st);}
-            catch(CarUpdate.Refused e){sent();msg="거부 · "+e.getMessage();picked.apk.delete();}
+            catch(CarUpdate.Refused e){sent();msg="거부 · "+e.getMessage();picked.apk.delete();if(up.bg)a.prefs.edit().putString("car_presend_no",picked.sha).apply();}
             catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);msg=up.stop?"중지됨 · 보낸 부분은 차에 남음":a.link==null?"보내기 실패 · 연결 시 이어서 보내기":"보내기 실패 · "+e.getMessage();if(up.stop)sent();else a.toast("보내기 실패");}   // owner 12-10: a cut send is never shown as sent
             catch(InterruptedException e){sent();}
             finally{refresh();}
@@ -289,6 +312,7 @@ final class CarUpdateUi {
         List<CarUpdate.Kept> l=CarUpdate.store(dir(),shelf,zip,size,zipSha,sending(),key());
         shelf=l;a.prefs.edit().putString("car_kept",CarUpdate.lines(l)).apply();
         Log.i(MainActivity.TAG,"BTUP bundle kept: "+l.get(0).name+" "+size+" B, "+l.size()+" on the phone");
+        if(a.board!=null)a.board.post(new Runnable(){public void run(){presend();}});   // 미리 보내기: once this fetch's thread has ended
     }
     /** The APK sha256 of the bundle being sent (prefs car_sending, set when its parts start), null: none. */
     private String sending(){return a.prefs.getString("car_sending",null);}

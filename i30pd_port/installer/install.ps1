@@ -13,6 +13,7 @@
               -BootFast(시동 안내 화면 10초 → 1초: 이 차의 순정 SystemUI를 이 PC에서 고쳐 설치) -BootFastRemove(순정으로 되돌리기)
               -UsbStick(차에 꽂을 USB 업데이트 메모리 만들기: -Channel 릴리스의 번들을 USB 메모리에, 차·adb 안 씀. 아래 UsbStickMake)
               -Launch dash|hub(설치된 계기판·'내 앱'을 차 화면에 띄우기만: 아이콘·바로가기가 사라졌을 때. 아래 $LaunchApps)
+              -Launch back(이전 버전으로: 차에 남은 바로 전 계기판 APK를 pm install -r -d. 아래 '이전 버전으로')
               -Fonts(글꼴 팩도 넣기: 묻지 않고 예. 설치는 차 /sdcard, -UsbStick은 USB 메모리. 아래 FontPackGet)
               시험용: -JavaPath <java.exe> -ToolDir <도구 폴더(다운로드 생략)>
   새 설치기: 시작할 때 이 설치기가 나온 릴리스($InstallerChannel: 정식 = 최신 릴리스, 테스트 = 'test')의 설치기 ZIP이 더 새것이면
@@ -144,6 +145,7 @@ $Apps = @(
 )
 # -Launch: 띄울 앱의 시작 화면(두 앱 매니페스트의 MAIN/LAUNCHER). 계기판은 열리면 플로팅을 닫고(onResume) 나가면 켜 둔 플로팅을
 # 다시 띄운다(onPause FloatService.startIfOn) — 그냥 띄우면 플로팅 설정은 그대로다. 전체 메뉴 아이콘은 넣지 않는다(owner 12-05).
+$PrevTmp = '/data/local/tmp/i30pd-prev.apk'; $PrevCar = '/data/data/com.veloster.dashboard/files/bt-prev/prev.apk'
 $LaunchApps = @{ dash = @('com.veloster.dashboard', '.DashboardActivity', '계기판'); hub = @('com.veloster.carplayhub', '.HubActivity', "'내 앱'") }
 function LaunchArgs([string]$w){ $a = $LaunchApps[$w]; return @('shell', 'am', 'start', '-n', "$($a[0])/$($a[1])") }
 $script:adbExe = $null
@@ -403,8 +405,9 @@ if(-not $Uninstall -and -not $Diag -and -not $BootFast -and -not $BootFastRemove
       Note '  5) 시동 안내 화면 원래대로 — 4번을 되돌립니다' Gray
       Note '  6) USB 업데이트 메모리 만들기 — 차에 꽂기만 하면 되는 USB 메모리를 만듭니다 (차에 내 앱 1.19 이상 필요)' Gray
       Note '  7) 계기판 띄우기 · 8) 내 앱 띄우기 — 아이콘이 사라졌을 때' Gray
+      Note '  9) 이전 버전으로 — 바로 전에 설치돼 있던 계기판으로 되돌립니다' Gray
       $r = (Read-Host '번호를 입력하고 Enter [1]').Trim()
-      if($r -eq '7'){ $Launch = 'dash' } elseif($r -eq '8'){ $Launch = 'hub' }
+      if($r -eq '7'){ $Launch = 'dash' } elseif($r -eq '8'){ $Launch = 'hub' } elseif($r -eq '9'){ $Launch = 'back' }
       elseif($r -eq '3'){ $Diag = $true } elseif($r -eq '4'){ $BootFast = $true } elseif($r -eq '5'){ $BootFastRemove = $true }
       elseif($r -eq '6'){
         $UsbStick = $true
@@ -866,8 +869,26 @@ if($Diag){
   UsbOffNote; Done '진단 기록 파일을 만들었습니다([파일 보기]).'
 }
 # --- 앱 띄우기: 설치된 앱의 시작 화면만 연다(아무것도 설치·삭제하지 않음) ---------------------------------------
+# --- 이전 버전으로 (I1, owner 12-19): 바로 전 계기판 APK 하나. 이 설치기가 설치 전에 남긴 /data/local/tmp/i30pd-prev.apk 와
+# 폰으로 업데이트 때 차가 남긴 files/bt-prev/prev.apk(BtInstall.keepPrev, 누구나 읽기) 중 더 새로 남긴 것. -d: 낮은 versionCode도.
+# 내비에서 실제로 내려 설치되는지는 실차 확인 남음(12-19).
+if($Launch -eq 'back'){
+  Head '이전 버전으로'
+  $pick = "f=$PrevTmp; g=$PrevCar; if [ -r `$g ] && { [ ! -r `$f ] || [ `$g -nt `$f ]; }; then f=`$g; fi; [ -r `$f ] && echo `$f"
+  $f = ("$(Adb '-s' $serial 'shell' $pick)").Trim()
+  if($f -notmatch '^/.+\.apk$'){ Note '남은 이전 버전 없음 · 다음 설치부터 남김' Yellow; if($Gui){ Write-Host '@@DONE fail 남은 이전 버전 없음' }; exit 1 }
+  Note "지금: $(Versions)" Gray
+  Bar '설치 (내비)' -1
+  $o = AdbWait 120 '설치 (내비)' @('-s',$serial,'shell','pm','install','-r','-d',$f)
+  BarEnd
+  if($null -eq $o){ Stuck '이전 버전 설치' $BootHint }
+  if($o -notmatch 'Success'){ Die "이전 버전 설치 실패:`n$($o.Trim())" 1 }
+  if($f -eq $PrevTmp){ AdbWait 15 '정리' @('-s',$serial,'shell','rm','-f',$PrevTmp) | Out-Null }
+  Note "이전 버전 설치 완료 · 지금: $(Versions)" Green
+  UsbOffNote; Done '이전 버전으로 되돌렸습니다.'
+}
 if($Launch){
-  $a = $LaunchApps[$Launch]; if(-not $a){ Die '-Launch dash|hub' 2 }
+  $a = $LaunchApps[$Launch]; if(-not $a){ Die '-Launch dash|hub|back' 2 }
   Head "$($a[2]) 띄우기"
   $p = AdbWait 30 '설치 확인' @('-s', $serial, 'shell', 'pm', 'path', $a[0])
   if($null -ne $p -and $p.Trim() -eq ''){ Note '설치 안 됨 · 먼저 설치' Yellow; if($Gui){ Write-Host '@@DONE fail 설치 안 됨 · 먼저 설치' }; exit 1 }
@@ -1069,6 +1090,8 @@ foreach($app in $Apps){
     Note "$($app.name): 이미 같은 버전이 설치돼 있습니다 — 건너뜀" Green; continue
   }
   Note ("{0} ({1} KB)" -f $app.name, [math]::Round((Get-Item $apk).Length / 1KB)) White
+  if($app.pkg -eq 'com.veloster.dashboard' -and $pp -match '^/.+\.apk$'){   # 이전 버전으로: 바꾸기 전 계기판 하나 남김(9번)
+    AdbWait 60 '이전 버전 남기기' @('-s',$serial,'shell','cat',$pp,'>',$PrevTmp) | Out-Null }
   # 전송 중 1초마다 차에 쌓인 파일 크기를 읽어 진행 바로 (adb push는 화면이 아니면 진행을 찍지 않는다)
   $size = (Get-Item $apk).Length; $adbX = $script:adbExe; $sr = $serial
   $sent = { $l = [string](& $adbX -s $sr shell ls -l $remote 2>$null); if($l -match '\s(\d+)\s+\d{4}-\d\d-\d\d'){ [int]([int64]$Matches[1] * 100 / $size) } }.GetNewClosure()

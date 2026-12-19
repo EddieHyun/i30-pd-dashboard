@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1219g] 2026-12-19
+이전 버전으로 (폰 · 설치기 9번) | Back to the previous version (phone · installer 9)
+내 앱 화면 위 플로팅은 작은 버튼 | Floating as a small pill over My Apps
+내 앱 1.59: 상태 줄 → 칸 4개 | My Apps 1.59: status line as 4 tiles
+날씨: 오프라인 · 몇 시간 전 | Weather: offline · hours ago
+
 [car test-1219f] 2026-12-19
 디자인 B: 설정 · 목록 · 상단 바 · 조망 칸 | Design B: settings · list · top bar · overview
 화면 옵션 → 기타 '디자인 시안' 지금 · B 비교 (시험) | Screen options → Other 'Design draft': now vs B (test)
@@ -614,6 +620,13 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.69] 2026-12-19
+차 업데이트 미리 보내기 · 정차 때 설치 | Car update sent ahead · installed at a stop
+설정 보낸 뒤 5초 되돌리기 | Undo for 5 s after sending settings
+가사 · 날씨: 오프라인 · 몇 시간 전 | Lyrics · weather: offline · hours ago
+연결 상태: 왕복 · 초당 줄 · 끊김 | Link: round trip · lines/s · drops
+차 이전 버전으로 | Car back to the previous version
 
 [phone 1.68] 2026-12-19
 디자인 B: 설정 화면 · 켜기 버튼 | Design B: settings · switches

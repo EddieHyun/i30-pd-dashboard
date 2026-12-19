@@ -2,6 +2,9 @@ package com.veloster.vehicle;
 
 /** Merges partial OEM widget updates. Times are received milliseconds, never extrapolated. */
 public final class MediaState {
+    /** 오프라인 표시 (P1): the phone app's "오프라인 · 3시간 전" while it has no internet (lyrics cannot be looked up), null
+     *  when online and always on the car. The 음악 screen shows it where 가사 없음 would be. */
+    public static volatile String offline;
     public static final String[] ACTIONS={"com.hkmc.audio.usb.widgetupdate","com.hkmc.audio.btaudio.widgetupdate",
         "com.hkmc.audio.ipod.widgetupdate","com.hkmc.dipoaudio.widgetupdate","com.hkmc.gpmaudio.widgetupdate",
         "com.hkmc.audio.mymusic.widgetupdate"};
@@ -59,7 +62,7 @@ public final class MediaState {
         public final int playState;
         /** The track's synced lyrics, or null. */
         public final Lrc lyrics;
-        /** The phone looked them up and there are none (Lrc.NONE): 가사 없음, not while it is still looking or offline. */
+        /** The phone looked them up and there are none (Lrc.NONE): 가사 없음, not while it is still looking or offline (offline). */
         public final boolean noLyrics;
         /** Where the track is now: the received position, run on while it plays (ms), -1 unknown. */
         public long nowMs(){if(positionMs<0)return -1;long p=positionMs+(playState==1&&timeAgeMs>0?timeAgeMs:0);return durationMs>0?Math.min(p,durationMs):p;}

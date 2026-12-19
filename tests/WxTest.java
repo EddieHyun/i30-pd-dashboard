@@ -36,6 +36,8 @@ public final class WxTest {
             +"\"t\":"+rep(7,10)+",\"a\":"+rep(7,-20)+",\"td\":"+rep(7,0)+",\"ts\":"+rep(7,10)+",\"p\":[0,0,0,2,5,0,0],\"s\":"+rep(7,0)+",\"c\":[3,3,3,61,61,3,3]}";
         Wx.Forecast f=Wx.parse(line);check(f!=null&&f.n==7&&f.t[0]==1f&&f.ts[0]==1f&&f.p[4]==.5f,"the phone's line parses (×10)");
         check(Wx.command(line).contains("true")&&Wx.fc!=null,"the car keeps it and says so");
+        check(!f.off&&Wx.parse(line.replace("\"c\":","\"off\":1,\"c\":")).off,"오프라인 (P1): the phone's kept forecast says off");
+        com.veloster.i18n.UiText.configure("ko","en");check(Wx.ago(3*3600_000L+5).equals("3시간 전")&&Wx.ago(5*60_000L).equals("5분 전")&&Wx.ago(3*86400_000L).equals("3일 전"),"ago: "+Wx.ago(3*3600_000L));
         check(Wx.parse("{\"cmd\":\"wx\",\"at\":1,\"h0\":5,\"t\":[1],\"c\":[1]}")==null,"an hour not on the hour: refused");
         check(Wx.parse("{\"cmd\":\"wx\",\"at\":1,\"h0\":3600,\"t\":[1,2],\"c\":[1]}")==null,"arrays of other lengths: refused");
         check(Wx.parse("{broken")==null,"a broken line: refused");

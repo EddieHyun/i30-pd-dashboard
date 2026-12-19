@@ -24,6 +24,7 @@ Nothing outward-facing happens without --publish. Needs git, gh (logged in), JDK
 Overrides: JAVA_HOME, ANDROID_SDK, KEY_DIR (platform.pk8 + platform.x509.pem), RELEASE_ROOT (the checkout to release).
 
   python scripts/release.py installers stable|test --out DIR   # the PC installer ZIPs, nothing published
+  python scripts/release.py notes [--out DIR]                 # test notes draft from docs/changes.txt + diff vs GitHub; sends nothing
   python scripts/release.py build --out DIR                    # host tests, build, sign, certificate check (CI); nothing published
 
 installers: builds i30pd-installer-windows/mac/linux.zip (Windows and mac: "i30 PD 설치" at the top, the rest in files/)
@@ -266,6 +267,10 @@ def test(a):
         print("test title:", title)
     else:
         print("test title already follows", stable_tag)
+    try:
+        notes_cmd(a, out)   # the notes draft and its diff against the text now on GitHub; never written there by itself
+    except SystemExit as e:
+        print("notes draft skipped:", e)
     tag_at = sh("git", "ls-remote", "origin", "refs/tags/test", capture=True).split()[0]
     head = sh("git", "rev-parse", "HEAD", capture=True)
     if tag_at != head:
@@ -274,6 +279,99 @@ def test(a):
             sh("git", "push", "-f", "origin", "refs/tags/test")
         else:
             print("The `test` tag is behind beta; to move it:  git tag -f test HEAD && git push -f origin refs/tags/test   (or pass --move-tag)")
+
+
+# ---- 배포 노트 초안 (I2): the test notes' rule (owner 12-09) from docs/changes.txt, shown as a diff, applied by a person ----
+SECTION = re.compile(r"^- \*\*")
+BUILD = re.compile(r"\btest-\d{4}[a-z]\b")
+WEEK_DAYS = 7
+
+
+def notes_draft(body, entries, in_stable, stable_tag, today):
+    """The test release's notes as the rule wants them, from the text on GitHub now (body) and the car's test entries of
+    docs/changes.txt (entries: [(id, 'YYYY-MM-DD', [(ko, en), ...])], newest first). in_stable: the ids already in the
+    stable release. A section (a '- **' line and what follows it) goes when every build it names is in stable, stays one
+    line (its title) when it is over a week old, and stays as written otherwise; an entry newer than every build the sections
+    name becomes a section on top. The header's stable version and the closing '그 밖은 …' line follow stable_tag. today: a date."""
+    import datetime
+    lines = re.sub(r"\r+\n", "\n", body).split("\n")
+    i = next((k for k, l in enumerate(lines) if SECTION.match(l)), len(lines))
+    head = [re.sub(r"v\d+\.\d+\.\d+", stable_tag, l) if "정식" in l else l for l in lines[:i]]
+    secs, tail = [], []
+    for l in lines[i:]:
+        if SECTION.match(l):
+            secs.append([l])
+        elif l.startswith("그 밖은 ") or tail:
+            tail.append(l)
+        elif secs:
+            secs[-1].append(l)
+    named = set()
+    kept = []
+    for s in secs:
+        ids = set(BUILD.findall("\n".join(s)))
+        named |= ids
+        if ids and ids <= in_stable:
+            continue
+        m = re.search(r"\((\d{4}-\d{2}-\d{2})", s[0])
+        old = m and (today - datetime.date.fromisoformat(m[1])).days > WEEK_DAYS
+        kept.append([s[0], ""] if old else s)
+    new = []
+    for bid, date, rows in entries:   # only above the newest build the notes name: one below it missing was taken out by hand
+        if bid in named:
+            break
+        if bid in in_stable or (today - datetime.date.fromisoformat(date)).days > WEEK_DAYS:
+            continue
+        new.append([f"- **{rows[0][0]}** ({date}, {bid} · 실차 미확인)"] + [f"  - {ko}" for ko, _ in rows[1:]] + [""])
+    url = f"https://github.com/{REPO}/releases/tag/{stable_tag}"
+    out = head + [l for s in new + kept for l in s] + [f"그 밖은 [{stable_tag} 정식]({url})과 같음."]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip() + "\n"
+
+
+def in_stable_ids(entries, days=30):
+    """The test entries whose builds are in the stable release: every commit that changed code between the commit that
+    added the entry to docs/changes.txt and the one before it has its patch on main (git cherry: stable releases
+    cherry-pick from beta). Only the last `days` days are looked at; a person checks the draft anyway."""
+    import datetime
+    sh("git", "fetch", "-q", "origin", "main", "beta")
+    added = {}
+    for bid, date, _ in entries:
+        if (datetime.date.today() - datetime.date.fromisoformat(date)).days > days:
+            break
+        log = sh("git", "log", "--format=%H", "-S", f"[car {bid}]", "origin/beta", "--", "docs/changes.txt", capture=True).split()
+        if log:
+            added[bid] = log[-1]
+    out, ids = set(), list(added)
+    for k, bid in enumerate(ids):
+        prev = added[ids[k + 1]] if k + 1 < len(ids) else added[bid] + "~1"
+        missing = False
+        for l in sh("git", "cherry", "origin/main", added[bid], prev, capture=True).splitlines():
+            sign, c = l.split()[:2]
+            files = sh("git", "show", "--format=", "--name-only", c, capture=True).split()
+            if sign == "+" and any(not f.startswith("docs/") for f in files):
+                missing = True
+                break
+        if not missing:
+            out.add(bid)
+    return out
+
+
+def notes_cmd(a, out=None):
+    """release.py notes: the draft into a file and its diff against the text on GitHub now. Nothing is sent; the line to
+    apply it is printed for a person to run after reading the diff (other sessions edit the notes too)."""
+    import datetime, difflib
+    cur = gh_json("release", "view", "test", "--json", "body")["body"]
+    entries = changes.load(CHANGES)["car"]
+    tests = [e for e in entries if e[0].startswith("test-")]
+    draft = notes_draft(cur, tests, in_stable_ids(tests), latest_tag(), datetime.date.today())
+    out = Path(getattr(a, "out", None) or out or tempfile.mkdtemp(prefix="release-notes-"))
+    out.mkdir(parents=True, exist_ok=True)
+    f = out / "test-notes-draft.md"
+    f.write_bytes(draft.encode("utf-8"))
+    was = re.sub(r"\n{3,}", "\n\n", re.sub(r"\r+\n", "\n", cur)).strip().splitlines()
+    diff = list(difflib.unified_diff(was, draft.strip().splitlines(), "GitHub now", "draft", n=0, lineterm=""))
+    print("\n".join(diff) if diff else "notes draft: the same as GitHub now")
+    print(f"notes draft: {f}\n  after reading the diff:  gh release edit test -R {REPO} --notes-file \"{f}\"")
+    return f
 
 
 INST = ROOT / "i30pd_port/installer"
@@ -348,11 +446,13 @@ def main():
     ins.add_argument("channel", choices=("stable", "test"))
     ins.add_argument("--out", required=True)
     ins.add_argument("--label", help=argparse.SUPPRESS)   # tests: a different installer version in the ZIP
+    no = s.add_parser("notes", help="the test notes draft and its diff against GitHub now (nothing sent)")
+    no.add_argument("--out", help="folder for test-notes-draft.md")
     bu = s.add_parser("build")
     bu.add_argument("--out", required=True)
     bu.add_argument("--name", default="ci", help="versionName for the APK")
     a = p.parse_args()
-    {"stable": stable, "test": test, "installers": installers, "build": build_only}[a.cmd](a)
+    {"stable": stable, "test": test, "installers": installers, "build": build_only, "notes": notes_cmd}[a.cmd](a)
 
 
 if __name__ == "__main__":

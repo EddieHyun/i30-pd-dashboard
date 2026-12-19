@@ -75,10 +75,30 @@ public final class Edits {
         for(Iterator<Edit> i=pending.iterator();i.hasNext();){Edit e=i.next();if(e.id!=id)continue;
             if(state.equals("waiting")){e.waiting=true;result(e.what+": 정차 시 적용");return;}
             i.remove();
+            if(state.equals("applied"))applied(id,System.currentTimeMillis());else before.remove(id);
             result(e.what+": "+(state.equals("saved")?"저장됨 · 폰 값":state.equals("applied")?"적용됨 · 폰 값"
                 :state.equals("older")?"차 값 유지 · 차 수정이 최신":"거부 · "+why));
             return;}
     }
+    // ---- 되돌리기 (B2, owner 12-19): the car's values before a group of setting edits, kept once the car applied them ----
+    /** Edit id → {key, the car's value before it, its name}: noted when the edit goes (MainActivity.sendEdits, the car's cfg). */
+    private final java.util.TreeMap<Integer,Object[]> before=new java.util.TreeMap<Integer,Object[]>();
+    /** The last group the car applied ({key, value before, name} each) and when (wall ms): 되돌리기 sends these back. */
+    public final List<Object[]> last=new ArrayList<Object[]>();public long lastAt;
+    /** Applied answers this close together are one group (the car applies its waiting edits at once, RemoteEdits.tick). */
+    public static final long GROUP_MS=3000;
+    /** A setting edit's key, null for a record or a restore. */
+    public static String keyOf(Edit e){String s=slotOf(e);return s.startsWith("key:")?s.substring(4):null;}
+    /** The car's value of e's setting before it (old: null, the car never said: nothing to go back to). */
+    public void before(Edit e,Object old){String k=keyOf(e);if(k!=null&&old!=null&&!before.containsKey(e.id))before.put(e.id,new Object[]{k,old,e.what});}
+    private void applied(int id,long now){Object[] b=before.remove(id);if(b==null)return;
+        if(now-lastAt>GROUP_MS)last.clear();lastAt=now;
+        for(Iterator<Object[]> i=last.iterator();i.hasNext();)if(i.next()[0].equals(b[0]))i.remove();last.add(b);}
+    /** The last group's names for the screen ("테마 · 외 2"), "" when there is none. */
+    public String lastName(){return last.isEmpty()?"":last.get(0)[2]+(last.size()>1?" · 외 "+(last.size()-1):"");}
+    /** 되돌리기: the last group's old values as new edits (each its own, as any setting edit), the group gone. */
+    public int undo(long at){int n=0;for(Object[] b:last){setting((String)b[0],b[1],at,(String)b[2]);n++;}last.clear();return n;}
+
     private void result(String s){results.add(0,s);while(results.size()>8)results.remove(results.size()-1);}
     /** The car's record of an item, from its last {"maint"} line (null: none, or not received). */
     @SuppressWarnings("unchecked")
@@ -92,10 +112,16 @@ public final class Edits {
 
     // ---- kept in the preferences ----
     public String save(){StringBuilder b=new StringBuilder();for(Edit e:pending)b.append(e.at).append('\t').append(e.what.replace('\t',' ')).append('\t').append(e.line).append('\n');
-        b.append("#results");for(String r:results)b.append('\t').append(r.replace('\t',' '));return b.toString();}
+        b.append("#results");for(String r:results)b.append('\t').append(r.replace('\t',' '));
+        if(!last.isEmpty()){b.append("\n#undo\t").append(lastAt);for(Object[] u:last)b.append('\t').append(u[0]).append('\u001f').append(ApplyState.json(u[1])).append('\u001f').append(String.valueOf(u[2]).replace('\t',' '));}   // 마지막 묶음 보관
+        return b.toString();}
     public void load(String s){
-        pending.clear();results.clear();if(s==null)return;
+        pending.clear();results.clear();last.clear();lastAt=0;if(s==null)return;
         for(String l:s.split("\n")){
+            if(l.startsWith("#undo\t")){String[] p=l.split("\t");try{lastAt=Long.parseLong(p[1]);}catch(NumberFormatException x){continue;}
+                for(int i=2;i<p.length;i++){String[] u=p[i].split("\u001f",3);if(u.length<3)continue;
+                    try{Object v=SettingsBackup.parseJson("{\"v\":"+u[1]+"}").get("v");if(v!=null)last.add(new Object[]{u[0],v,u[2]});}catch(RuntimeException x){/* dropped */}}
+                continue;}
             if(l.startsWith("#results")){String[] p=l.split("\t");for(int i=1;i<p.length;i++)results.add(p[i]);continue;}
             String[] p=l.split("\t",3);if(p.length<3)continue;
             try{SettingsBackup.parseJson(p[2]);Edit e=new Edit();e.at=Long.parseLong(p[0]);e.what=p[1];e.line=p[2];

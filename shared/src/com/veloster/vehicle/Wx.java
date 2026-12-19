@@ -39,7 +39,7 @@ public final class Wx {
     // ---- the forecast from the phone -------------------------------------------------------------------------------------
     /** One {"cmd":"wx"} line: hourly values from h0 (epoch s), ×10 integers (null = unknown), WMO codes in c. */
     static final class Forecast {
-        long at,h0;double lat=Double.NaN,lon=Double.NaN;int n;
+        long at,h0;double lat=Double.NaN,lon=Double.NaN;int n;boolean off;   // off: the phone had no internet when it sent this (P1)
         float[] t,a,td,ts,p,s;int[] c;
     }
     static volatile Forecast fc;
@@ -50,7 +50,7 @@ public final class Wx {
     }
     static Forecast parse(String line){
         try{Map<String,Object> m=SettingsBackup.parseJson(line);Forecast f=new Forecast();
-            f.at=num(m.get("at"));f.h0=num(m.get("h0"));if(f.at<=0||f.h0<=0||f.h0%3600!=0)return null;
+            f.at=num(m.get("at"));f.h0=num(m.get("h0"));f.off=num(m.get("off"))==1;if(f.at<=0||f.h0<=0||f.h0%3600!=0)return null;
             Object g=m.get("g");if(g instanceof String){String[] ll=((String)g).split(",");if(ll.length==2){f.lat=Double.parseDouble(ll[0]);f.lon=Double.parseDouble(ll[1]);}}
             f.t=arr(m.get("t"),-600,600);f.a=arr(m.get("a"),-800,700);f.td=arr(m.get("td"),-700,500);f.ts=arr(m.get("ts"),-700,900);
             f.p=arr(m.get("p"),0,5000);f.s=arr(m.get("s"),0,5000);
@@ -134,7 +134,8 @@ public final class Wx {
             int k=cNow<0?K_NONE:freezing(cNow)?K_FREEZE:snowy(cNow)?K_SNOW:rainy(cNow)?K_RAIN:cNow>=2?K_CLOUDY:K_CLEAR;
             float shown=Float.isNaN(amb)?tf:amb;   // the number: the car's own sensor, the forecast without one
             int t10=Float.isNaN(shown)?Integer.MIN_VALUE:Math.round(shown),f10=Float.isNaN(feel)?Integer.MIN_VALUE:Math.round(feel),r10=Math.round(Math.max(p6,s6*10)*10);
-            int nk=((((held*7+k)*31+t10)*31+f10)*31+r10)*31+(fresh?1:0)+(nightNow?2:0)+(s6>0?4:0)+(wiped?8:0)+UiText.language().hashCode();
+            int offH=fresh&&f.off?(int)Math.max(0,(sec-f.at)/3600):-1;   // 오프라인 · N시간 전 (P1): the band says how old the kept forecast is
+            int nk=(((((held*7+k)*31+t10)*31+f10)*31+r10)*31+offH)*31+(fresh?1:0)+(nightNow?2:0)+(s6>0?4:0)+(wiped?8:0)+UiText.language().hashCode();
             if(nk==key)return;key=nk;
             // ---- the texts, built here only when something shown changed ----
             String ts1=t10==Integer.MIN_VALUE?"":t10+"°";
@@ -145,6 +146,7 @@ public final class Wx {
             if(f10!=Integer.MIN_VALUE&&f10!=t10)sep(b).append(UiText.t("체감")).append(' ').append(f10).append('°');
             if(p6>=.2f||s6>0)sep(b).append(UiText.t(s6>0?"6시간 눈":"6시간 비")).append(' ').append(s6>0?Fmt.f("%.1f cm",s6):Fmt.f("%.1f mm",p6));
             else if(wiped)sep(b).append(UiText.t("와이퍼"));
+            if(offH>=0)sep(b).append(UiText.t("오프라인")).append(" · ").append(ago((long)((sec-f.at)*1000)));
             if(fresh)sep(b).append("Open-Meteo.com");
             temp=ts1;tempNum=t10==Integer.MIN_VALUE?"—":String.valueOf(t10);name=nm;title=tl;detail=b.toString();kind=k;night=nightNow;level=held;version++;
         }
@@ -158,6 +160,10 @@ public final class Wx {
             return held;
         }
     }
+
+    /** How long ago, in a few characters: "12분 전", "3시간 전", "2일 전" (English: "12 min ago", "3 h ago", "2 d ago"). */
+    public static String ago(long ms){long m=Math.max(0,ms)/60000;boolean ko="ko".equals(UiText.language());
+        return m<60?m+(ko?"분 전":" min ago"):m<48*60?m/60+(ko?"시간 전":" h ago"):m/1440+(ko?"일 전":" d ago");}
 
     // ---- the car's position for the phone (CarOutlet) ---------------------------------------------------------------------
     /** The 0.1° cell (about 11 x 9 km: the forecast's own grid is 9 km, nothing finer goes out) as {"loc":1,"g":"37.6,127.0"}. */

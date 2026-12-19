@@ -253,6 +253,7 @@ final class MusicCluster extends ClusterKit {
         if(mt){y+=26;fitted(c,m.meta,BL+16,y,14,12,w,DIM,false);}   // 2019 · K-Pop (the phone's iTunes search)
         if(dx>0)c.restore();
         if(m.noLyrics)text(c,t("가사 없음 · LRCLIB"),BL+16,INFO_B-14,12,DIM,Paint.Align.LEFT,Typeface.DEFAULT);   // the phone looked: none (12-11)
+        else if(m.lyrics==null&&MediaState.offline!=null)text(c,MediaState.offline,BL+16,INFO_B-14,12,DIM,Paint.Align.LEFT,Typeface.DEFAULT);   // the phone without internet (P1): why there are none yet
     }
     private void nothing(Canvas c){
         bold(c,"MEDIA",BL+16,TOP+24,12,BLUE,Paint.Align.LEFT);

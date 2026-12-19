@@ -401,6 +401,12 @@ public final class BtUpdateTest {
         check(com.veloster.vehicle.BtUpdate.installed("1.50","1.50",sha)==null&&com.veloster.vehicle.BtUpdate.installed("1.50"+(char)10+sha,"1.50",null)==null,"an old pending line or no sha read: the name decides");
         String bi=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("shared/src/com/veloster/vehicle/BtInstall.java")),"UTF-8");
         check(bi.contains("boolean parked=!Float.isNaN(kmh)&&kmh<1;")&&!bi.contains("RemoteEdits.parked(kmh)"),"the car asks only at a stop the speed signal shows now (no speed is not a stop)");
+        // 이전 버전으로 (I1): only with a kept build, asked while nothing is under way: parked under that name, back=1
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");BtUpdate.prevName=null;
+        check(BtUpdate.command("{\"cmd\":\"up\",\"a\":\"prev\"}").startsWith("{\"up\":\"idle\""),"no kept build: nothing");
+        BtUpdate.prevName="v1.34.4";check(BtUpdate.status().contains("\"prev\":\"v1.34.4\""),"the kept one in the state");
+        String pv=BtUpdate.command("{\"cmd\":\"up\",\"a\":\"prev\"}");check(pv.startsWith("{\"up\":\"park\",\"name\":\"v1.34.4\"")&&pv.contains("\"back\":1")&&BtUpdate.back(),"parked as the previous: "+pv);
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");check(!BtUpdate.back()&&BtUpdate.state().equals("idle"),"cancel: gone");BtUpdate.prevName=null;
         System.out.println("PASS: BtUpdateTest");
     }
     /** The lines sent, then on to w. */

@@ -52,7 +52,9 @@ public final class MainActivity extends Activity {
     final CarSheet carSheet=new CarSheet(this);   // 소리 설정 · 미리듣기, 플로팅 설정 · 미리보기
     Transport transport;
     volatile Transport.Link link;
-    volatile String status="";volatile long lastAt,rtt=-1,maxGap;volatile boolean everLinked;String method="블루투스";volatile int lines;volatile boolean shiftHu;
+    volatile String status="";volatile long lastAt,rtt=-1,maxGap;
+    /** 링크 상태 숫자 (P4): links lost after the car spoke, this run, and when the last one was (wall ms; 0: none). */
+    volatile int drops;volatile long dropAt;volatile boolean everLinked;String method="블루투스";volatile int lines;volatile boolean shiftHu;
     volatile Map<String,Double> values=new HashMap<String,Double>();
     volatile boolean alive=true;
     // replay
@@ -507,7 +509,7 @@ public final class MainActivity extends Activity {
     /** 화면 켜 두기: while the car talks, a replay runs, or within 5 min of the last line (or of the start); the engine off
      *  and the phone left in its holder, the screen sleeps (review 2 보통 1: it stayed on all night). Checked each 30 s. */
     static final long KEEP_MS=300000,DEAD_MS=5000,STALL_MS=10000;private final long startAt=SystemClock.uptimeMillis();
-    private final Runnable keep=new Runnable(){public void run(){keepOn();tripDone(driveLog.tick(System.currentTimeMillis()));checkUpdate(false,false);board.removeCallbacks(this);board.postDelayed(this,30000);}};
+    private final Runnable keep=new Runnable(){public void run(){keepOn();offlineNote();tripDone(driveLog.tick(System.currentTimeMillis()));checkUpdate(false,false);board.removeCallbacks(this);board.postDelayed(this,30000);}};
     void keepOn(){long now=SystemClock.uptimeMillis();
         boolean on=prefs.getBoolean("keep_on",true)&&(link!=null||replayFile!=null||now-Math.max(lastAt,startAt)<KEEP_MS);
         if(on)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
@@ -562,14 +564,16 @@ public final class MainActivity extends Activity {
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
                 wxSent=null;wxNow();   // 날씨: the kept forecast for the new connection
-                new Thread("bt-ping"){public void run(){int pings=0;while(link==lk){send(Frame.ping(SystemClock.uptimeMillis()));SystemClock.sleep(2000);if(++pings%300==0)wxNow();   // and every 10 min: a fetch when due   // through tx: a car that stops reading blocks the write there, not this silence check
+                new Thread("bt-ping"){public void run(){int pings=0,l0=lines;while(link==lk){send(Frame.ping(SystemClock.uptimeMillis()));SystemClock.sleep(2000);if(++pings%300==0)wxNow();
+                    if(pings%30==0){int l1=lines;String ln=linkLine(l1-l0,60);l0=l1;if(recorder.on())recorder.line(System.currentTimeMillis(),ln);}   // P4: the link's numbers into the drive file each minute   // and every 10 min: a fetch when due   // through tx: a car that stops reading blocks the write there, not this silence check
                     long q=SystemClock.uptimeMillis();if(link==lk&&q-at>DEAD_MS&&q-lastAt>DEAD_MS){Log.i(TAG,"silent, closing");lk.close();return;}
                     if(link==lk&&lk.stalled(STALL_MS)){Log.i(TAG,"write stalled "+STALL_MS+" ms, closing");lk.close();return;}}}}.start();   // the car reads no more: the write would wait for ever (Transport.Link.stalled)   // the car sends hb each second: a link silent 5 s is dead, close it so the next accept takes the car back (review 2 의심 1)
                 BufferedReader r=new BufferedReader(new java.io.InputStreamReader(l.in,"UTF-8"));String line;StringBuilder lb=new StringBuilder();
                 while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
-            finally{link=null;com.veloster.vehicle.PhonePage.nav(null);if(l!=null)l.close();if(recorder.on())recorder.pause(System.currentTimeMillis());if(lastCar.any())saveLast();carUp.offline();art.offline();runOnUiThread(new Runnable(){public void run(){if(edits.offline()>0)toast("보내기 실패 · 연결 시 재전송");editsChanged();linkChanged();linkNote(false);}});}
+            finally{if(alive&&l!=null&&lastAt>=linkAt){drops++;dropAt=System.currentTimeMillis();Log.i(TAG,"LINK drop "+drops+", rtt "+rtt+" ms");}   // P4: a link the car had spoken on
+                link=null;com.veloster.vehicle.PhonePage.nav(null);if(l!=null)l.close();if(recorder.on())recorder.pause(System.currentTimeMillis());if(lastCar.any())saveLast();carUp.offline();art.offline();runOnUiThread(new Runnable(){public void run(){if(edits.offline()>0)toast("보내기 실패 · 연결 시 재전송");editsChanged();linkChanged();linkNote(false);}});}
             if(alive){status="";rtt=-1;SystemClock.sleep(500);}
         }
     }
@@ -605,7 +609,7 @@ public final class MainActivity extends Activity {
                 if(v!=null&&"navsearch".equals(v.get("ack"))){Dest.naviAck(MainActivity.this,v);break;}   // 내비 검색: the stock navigation's list
                 if(v!=null&&"backup".equals(v.get("state"))){final String j=BackupStore.extract(line);runOnUiThread(new Runnable(){public void run(){backupIn(j);}});break;}
                 if(v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){
-                int n=edits.results.size();String top=n>0?edits.results.get(0):null;edits.ack(v);saveEdits();
+                int n=edits.results.size();String top=n>0?edits.results.get(0):null;long la=edits.lastAt;edits.ack(v);saveEdits();if(edits.lastAt!=la)undoBar();   // 되돌리기 5 s (B2)
                 if(!edits.results.isEmpty()&&edits.results.get(0)!=top)toast(edits.results.get(0));editsChanged();}});break;}
             case Frame.UP:carUp.line(frame);break;
             case Frame.MEDIA:art.line(frame.media);break;
@@ -699,6 +703,7 @@ public final class MainActivity extends Activity {
         new Thread("wx"){public void run(){try{
             if(online())WxJob.fetch(MainActivity.this);
             String l=WxJob.carLine(MainActivity.this);
+            if(l!=null&&!online())l=l.substring(0,l.length()-1)+",\"off\":1}";   // 오프라인 (P1): the car's band says the kept forecast's age
             if(l!=null&&link!=null&&!l.equals(wxSent)){wxSent=l;send(l);Log.i(TAG,"WX sent "+l.length()+" B");}}
             finally{wxBusy.set(false);}}}.start();
     }
@@ -857,6 +862,7 @@ public final class MainActivity extends Activity {
         items.add("## "+com.veloster.vehicle.PhoneText.tr("정비 기록")+(Float.isNaN(odo)?"":String.format(Locale.US," · %,d km",Math.round(odo))));acts.add(null);
         if(edits.car==null){items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr(link!=null?"차 값 받는 중":"차 연결 없음 · 마지막 받은 값"));acts.add(null);}
         for(Edits.Edit e:edits.pending)if(!e.line.contains("\"key\":")){items.add("ⓘ "+com.veloster.vehicle.PhoneText.tr("전송 대기")+": "+e.what+(e.waiting?" · "+com.veloster.vehicle.PhoneText.tr("정차 시 적용"):""));acts.add(null);}
+        if(!edits.last.isEmpty()){items.add("마지막 적용 되돌리기: "+edits.lastName()+" · "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(edits.lastAt)));acts.add(new Runnable(){public void run(){undo();}});}   // 마지막 묶음 보관 (B2)
         List<com.veloster.vehicle.MaintItems.Id> ms=com.veloster.vehicle.MaintItems.shown(remote.model.profile());
         for(int i=0;i<ms.size()&&(maintAll||i<3);i++){final com.veloster.vehicle.MaintItems.Id it=ms.get(i);   // the first three, 더 보기 for the rest (mock 3)
             items.add(com.veloster.vehicle.MaintItems.label(it)+" — "+recText(edits.carRec(it))+Sheet.OPENS);acts.add(new Runnable(){public void run(){maintDialog(it);}});}
@@ -976,7 +982,29 @@ public final class MainActivity extends Activity {
     /** Kept for the next start; the test path's (가짜 차: its answers took edits made for the real car) only in memory (owner 12-12). */
     void saveEdits(){if(test)return;prefs.edit().putString("edits",edits.save()).apply();}
     /** The waiting edits go once the car's values came (Edits.due). */
-    void sendEdits(){for(String l:edits.due())send(l);saveEdits();}
+    void sendEdits(){
+        if(edits.car!=null)for(Edits.Edit e:edits.pending)if(!e.sent){String k=Edits.keyOf(e);if(k!=null)edits.before(e,cfg.car.get(k));}   // 되돌리기 (B2): the car's value as it goes
+        for(String l:edits.due())send(l);saveEdits();}
+    /** 되돌리기 (B2, owner 12-19): after the car applied a group of phone settings, a bar at the bottom for UNDO_MS:
+     *  '차에 적용됨 · 테마 [되돌리기]'. The group stays kept (정비 기록 · 백업 → 마지막 적용 되돌리기) after the bar goes. */
+    static final long UNDO_MS=5000;private android.view.View undoView;
+    private final Runnable undoGone=new Runnable(){public void run(){if(undoView!=null){((android.view.ViewGroup)undoView.getParent()).removeView(undoView);undoView=null;}}};
+    void undoBar(){
+        if(edits.last.isEmpty())return;board.removeCallbacks(undoGone);undoGone.run();
+        Sheet look=new Sheet(this,null);LinearLayout b=new LinearLayout(this);b.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        b.setBackgroundColor(Sheet.col(0xf0101a20));b.setPadding(look.px(14),look.px(8),look.px(8),look.px(8));
+        TextView t=look.label(com.veloster.vehicle.PhoneText.tr("차에 적용됨")+" · "+edits.lastName(),15,Sheet.WHITE,false);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        b.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+        TextView u=look.label(com.veloster.vehicle.PhoneText.tr("되돌리기"),15,Sheet.DARK_INK,true);u.setGravity(android.view.Gravity.CENTER);u.setPadding(look.px(16),0,look.px(16),0);
+        u.setBackgroundDrawable(look.new Box(Sheet.col(Sheet.BLUE),Sheet.col(Sheet.BLUE),false,false));
+        u.setOnClickListener(new android.view.View.OnClickListener(){public void onClick(android.view.View v){undoGone.run();undo();}});
+        b.addView(u,new LinearLayout.LayoutParams(-2,look.px(40)));
+        android.widget.FrameLayout.LayoutParams lp=new android.widget.FrameLayout.LayoutParams(-1,-2,android.view.Gravity.BOTTOM);
+        addContentView(b,lp);undoView=b;board.postDelayed(undoGone,UNDO_MS);
+        Log.i(TAG,"UNDO offered: "+edits.lastName());}
+    /** The last applied group back to the car's values before it (edits like any other: at 0 km/h). */
+    void undo(){String n=edits.lastName();int k=edits.undo(System.currentTimeMillis());if(k==0)return;
+        saveEdits();if(link!=null)sendEdits();toast((link!=null?"되돌리기 전송 · 정차 시 적용":"연결 시 전송")+" · "+n);editsChanged();Log.i(TAG,"UNDO sent "+k+": "+n);}
     private void editsChanged(){sound.state();floatSet.state();carSheet.state();if(screen!=null)screen.refresh();}   // the [차에 적용] bars: where the edits are, the time they finished
     /** The group's [차에 적용] bar (null: a phone-only group). */
     ApplyBar.Src barSrc(int g){return g==SettingsScreen.SOUND?sound:g==SettingsScreen.FLOAT?floatSet:g==SettingsScreen.CAR?carSheet:null;}
@@ -1378,11 +1406,17 @@ public final class MainActivity extends Activity {
             return pairNote!=null?pairNote:"페어링 안 됨";}
         catch(RuntimeException e){return "블루투스 권한 없음";}   // SecurityException: a phone that withholds Bluetooth
     }
+    /** 링크 상태 숫자 (P4): 왕복 ms · 초당 줄 · 끊김 횟수 · 마지막 끊김, one row under 차에 연결. */
+    String linkStats(boolean on){long r=rtt;
+        return "왕복 "+(on&&r>=0?r+" ms":"—")+" · 줄 "+(on?hz:"—")+"/s · 끊김 횟수 "+drops+(dropAt>0?" · 마지막 "+new java.text.SimpleDateFormat("HH:mm",Locale.US).format(new java.util.Date(dropAt)):"");}
+    /** The drive file's line for the link (P4): {"link":1,"rtt":ms,"lps":lines a second,"drops":n}; a replay skips it (Frame: no "v"). */
+    String linkLine(int lineCount,int sec){return "{\"link\":1,\"rtt\":"+rtt+",\"lps\":"+lineCount/Math.max(1,sec)+",\"drops\":"+drops+"}";}
     /** 연결 · 기록's first rows: the button with the state, then by state the devices found, the steps, this phone. */
     private void connectRows(List<String> it,List<Runnable> ac){
         if(!ticking){ticking=true;hzLines=lines;board.postDelayed(connTick,1000);}
         String st=connectState();boolean on=st.startsWith("연결됨"),paired=st.equals("페어링됨")||st.equals("연결 중"),busy=st.equals("차 찾는 중")||st.equals("페어링 중");
         put(it,ac,(busy?"▶ ":"")+"차에 연결: "+st,on||paired||busy?null:new Runnable(){public void run(){connectCar();}});
+        put(it,ac,"ⓘ "+linkStats(on),null);   // P4: 왕복 · 초당 줄 · 끊김
         if(on)return;
         android.bluetooth.BluetoothAdapter ba=android.bluetooth.BluetoothAdapter.getDefaultAdapter();String name=null,addr=null;
         try{if(ba!=null){name=ba.getName();addr=ba.getAddress();}}catch(RuntimeException e){/* no permission */}
@@ -1453,7 +1487,7 @@ public final class MainActivity extends Activity {
         catch(RuntimeException e){bonding=null;pairNote="페어링 실패";}
         connectChanged();
     }
-    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();if(art!=null){art.auto();art.again();}if(online()){ReportUi.flush(MainActivity.this);wxNow();}}};
+    final android.content.BroadcastReceiver netWatch=new android.content.BroadcastReceiver(){public void onReceive(Context c,Intent i){if(carUp!=null)carUp.auto();if(art!=null){art.auto();art.again();}if(online()){ReportUi.flush(MainActivity.this);}wxNow();offlineNote();}};   // wxNow offline too: the car's line says off
     // ---- 업데이트 (Update: the phone-test release's phone.json and APK, docs/PHONE_RELEASE.md) ----
     static final String ACT_UPDATE="com.i30pd.seconddisplay.UPDATE";static final long DAY_MS=86400000L;
     private volatile boolean checking;private Thread updGet;
@@ -1481,6 +1515,12 @@ public final class MainActivity extends Activity {
     /** The connected car's speed and when its last state line came (uptime), set by handle() from the car's lines only. */
     volatile double liveKmh=Double.NaN;volatile long liveAt;
     boolean online(){return ReportUi.online(this);}
+    /** 오프라인 표시 (P1): online now noted (prefs online_at), else the 음악 screen's "오프라인 · 3시간 전" (MediaState.offline).
+     *  At the start, every 30 s (keep) and when a network comes or goes. */
+    void offlineNote(){long now=System.currentTimeMillis();
+        if(online()){prefs.edit().putLong("online_at",now).apply();com.veloster.vehicle.MediaState.offline=null;return;}
+        long at=prefs.getLong("online_at",0);
+        com.veloster.vehicle.MediaState.offline=com.veloster.vehicle.PhoneText.tr("오프라인")+(at>0&&now>=at?" · "+com.veloster.vehicle.Wx.ago(now-at):"");}
     /** 오프라인 · 마지막 확인 MM-dd HH:mm (t: the last check, 0 none). */
     static String offlineSince(long t){return "오프라인"+(t>0?" · 마지막 확인 "+new java.text.SimpleDateFormat("MM-dd HH:mm",Locale.US).format(new java.util.Date(t)):"");}
     /** One small GET of phone.json: at the start and once a day with 자동 확인 on and a network up, failures quiet; 지금 확인

@@ -29,7 +29,8 @@ public final class BtInstall {
         new Thread("bt-update-self"){public void run(){   // this app's APK sha256: the phone compares it with the release's
             try{android.content.pm.PackageInfo pi=app.getPackageManager().getPackageInfo(app.getPackageName(),0);
                 BtUpdate.appName=pi.versionName;BtUpdate.appCode=pi.versionCode;BtUpdate.appBuilt=BuildOrder.built(new File(pi.applicationInfo.sourceDir));
-                File f=new File(pi.applicationInfo.sourceDir);BtUpdate.appSha=BtUpdate.sha256(f);BtUpdate.appFile=f;}   // appFile: the base a delta copies from
+                File f=new File(pi.applicationInfo.sourceDir);BtUpdate.appSha=BtUpdate.sha256(f);BtUpdate.appFile=f;
+                String[] k=prev();if(k!=null&&k[0].equals(pi.versionName))forget();else if(k!=null)BtUpdate.prevName=k[0];}   // appFile: the base a delta copies from; the kept one is this one: gone
             catch(Exception e){android.util.Log.w("VehicleDash","BTUP self: "+e);}
             if(want!=null){String why=BtUpdate.installed(want,myName(),BtUpdate.appSha);   // what is installed now says how it went: its version and the APK's sha256
                 told(why==null,why==null?want.split("\n")[0]:why);}
@@ -77,6 +78,24 @@ public final class BtInstall {
         public long free(File dir){android.os.StatFs s=new android.os.StatFs(dir.getPath());return (long)s.getAvailableBlocks()*s.getBlockSize();}
     };
 
+    /** 이전 버전으로 (I1): the APK installed before the phone's install, one kept. bt-prev/prev.apk + prev.txt (name, sha256),
+     *  readable by the package manager and by the PC installer's shell (install.ps1 9번: pm install -r -d). */
+    static File prevDir(){return new File(app.getFilesDir(),"bt-prev");}
+    static String[] prev(){String[] k=BtUpdate.read(new File(prevDir(),"prev.txt"));return k!=null&&k.length>=2&&new File(prevDir(),"prev.apk").isFile()?k:null;}
+    static void forget(){File[] fs=prevDir().listFiles();if(fs!=null)for(File f:fs)f.delete();BtUpdate.prevName=null;}
+    /** The installed APK copied before it is replaced (seconds, the install's thread). Failing only loses 이전 버전으로. */
+    static void keepPrev(){
+        File src=BtUpdate.appFile;if(src==null||BtUpdate.appSha==null)return;
+        File d=prevDir();d.mkdirs();File tmp=new File(d,"prev.tmp"),apk=new File(d,"prev.apk");
+        try{java.io.InputStream in=new java.io.FileInputStream(src);java.io.OutputStream os=new java.io.FileOutputStream(tmp);
+            try{byte[] b=new byte[65536];int n;while((n=in.read(b))>0)os.write(b,0,n);}finally{in.close();os.close();}
+            new File(d,"prev.txt").delete();if(!tmp.renameTo(apk))throw new IOException("rename");
+            BtUpdate.write(new File(d,"prev.txt"),(BtUpdate.appName+"\n"+BtUpdate.appSha+"\n").getBytes("UTF-8"));
+            app.getFilesDir().setExecutable(true,false);d.setExecutable(true,false);d.setReadable(true,false);apk.setReadable(true,false);
+            android.util.Log.i("VehicleDash","BTUP prev kept "+BtUpdate.appName);}
+        catch(IOException e){tmp.delete();android.util.Log.w("VehicleDash","BTUP prev: "+e);}
+    }
+
     /** Main thread, once per engine state (VehicleDash.engineMain): checked and parked → the question on the screen, once a
      *  stop; moving again → it goes, the install waits for the next stop. */
     public static void tick(float kmh){
@@ -89,7 +108,7 @@ public final class BtInstall {
     private static void ask(){
         final String n=BtUpdate.name();
         try{android.app.AlertDialog d=new android.app.AlertDialog.Builder(app,android.app.AlertDialog.THEME_HOLO_DARK)
-                .setTitle(com.veloster.i18n.UiText.t("폰에서 받은 새 버전"))
+                .setTitle(com.veloster.i18n.UiText.t(BtUpdate.back()?"이전 버전으로":"폰에서 받은 새 버전"))
                 .setMessage(myName()+" → "+n+"\n"+com.veloster.i18n.UiText.t("설치 중 계기판 잠시 닫힘"))
                 .setPositiveButton(com.veloster.i18n.UiText.t("설치"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface x,int w){asking=null;install();}})
                 .setNegativeButton(com.veloster.i18n.UiText.t("나중에"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface x,int w){asking=null;BtUpdate.to("park");CarOutlet.reply(BtUpdate.status());}})
@@ -102,11 +121,13 @@ public final class BtInstall {
      *  the system installer screen with the checked copy. Replacing this app ends the process: the result comes from start(). */
     static void install(){
         BtUpdate.to("install");CarOutlet.reply(BtUpdate.status());
+        if(BtUpdate.back()){installPrev();return;}
         new Thread("bt-update-install"){public void run(){
             UsbInstaller inst=new UsbInstaller(app);UsbInstaller.Offer[] o=new UsbInstaller.Offer[1];
             try{UsbBundle.App d=offer(BtUpdate.dir,o,true);
                 app.getSharedPreferences(PREFS,0).edit().putString("pending",d.name+"\n"+d.sha256).commit();
                 android.util.Log.i("VehicleDash","BTUP install "+d.name);
+                keepPrev();
                 inst.install(o[0],new UsbInstaller.Progress(){public void step(int a,int p){}public void percent(int p){}});
                 app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();told(true,d.name);}   // only when the process lived through it
             catch(Exception e){app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();
@@ -116,5 +137,21 @@ public final class BtInstall {
                     app.startActivity(i);BtUpdate.to("park");CarOutlet.reply(BtUpdate.status());android.util.Log.i("VehicleDash","BTUP silent install refused, installer screen: "+e);return;}   // not installed there: the next stop asks again
                     catch(Exception x){e=x;}
                 told(false,"설치 실패 · "+(e.getMessage()==null?e.toString():e.getMessage()));}}}.start();
+    }
+    /** 이전 버전으로: the kept APK, same checks a received one gets that fit (sha256 as kept, package, our certificate by the
+     *  package manager), installed over a newer versionCode (INSTALL_ALLOW_DOWNGRADE). 실차 확인 남음 (12-19). */
+    private static void installPrev(){
+        new Thread("bt-update-prev"){public void run(){
+            try{String[] k=prev();if(k==null)throw new IOException("보관본 없음");
+                File f=new File(prevDir(),"prev.apk");
+                if(!k[1].equalsIgnoreCase(BtUpdate.sha256(f)))throw new IOException("보관본 손상");
+                android.content.pm.PackageInfo a=app.getPackageManager().getPackageArchiveInfo(f.getPath(),0);
+                if(a==null||!UsbBundle.DASHBOARD.equals(a.packageName)||!k[0].equals(a.versionName))throw new IOException("패키지 · 버전 다름");
+                app.getSharedPreferences(PREFS,0).edit().putString("pending",k[0]+"\n"+k[1]).commit();
+                android.util.Log.i("VehicleDash","BTUP prev install "+k[0]);
+                new UsbInstaller(app).installOne(f,a.packageName,a.versionCode,a.versionName,UsbInstaller.INSTALL_REPLACE_EXISTING|UsbInstaller.INSTALL_ALLOW_DOWNGRADE);
+                app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();told(true,k[0]);}
+            catch(Exception e){app.getSharedPreferences(PREFS,0).edit().remove("pending").commit();
+                told(false,"이전 버전 설치 실패 · "+(e.getMessage()==null?e.toString():e.getMessage()));}}}.start();
     }
 }

@@ -3173,5 +3173,15 @@
   "자동 왕복 A": "Auto round A",
   "자동 왕복 B": "Auto round B",
   "디자인 시안": "Design draft",
-  "시험 · 정차 중 좌우로 비교": "Test · compare left/right when stopped"
+  "시험 · 정차 중 좌우로 비교": "Test · compare left/right when stopped",
+  "왕복": "Round trip",
+  "줄": "Lines",
+  "차에 적용됨": "Applied in the car",
+  "미리 보내는 중": "Sending ahead",
+  "차 업데이트 미리 보내기": "Send car updates ahead",
+  "이전 버전으로": "Previous version",
+  "정차 후 차 화면에서 설치": "Install on the car's screen at a stop",
+  "마지막 적용 되돌리기": "Undo the last apply",
+  "되돌리기 전송": "Undo sent",
+  "끊김 횟수": "Drops"
 }

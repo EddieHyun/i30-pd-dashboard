@@ -57,6 +57,8 @@ public final class BtUpdate {
     /** This app's newest 업데이트 내역 (the top [car ..] of its own changes.txt, null: none or not read yet): the phone lists a
      *  kept build's 업데이트 내역 above it (owner 12-10). */
     public static volatile String appNews;
+    /** 이전 버전으로 (I1): the build installed before this one, kept by BtInstall (null: none); back: the parked install is that one. */
+    public static volatile String prevName;static boolean back;
     private static long probeHave,probeT0,partT0,echoT0;
 
     /** The car side starts it once a process: where the parts go, the checks, and a result left by the last process. */
@@ -78,6 +80,8 @@ public final class BtUpdate {
         if(appSha!=null)b.append(",\"apk\":\"").append(appSha).append('"');
         if(appBuilt>0)b.append(",\"built\":").append(appBuilt);
         if(appNews!=null)b.append(",\"news\":").append(q(appNews));
+        if(prevName!=null)b.append(",\"prev\":").append(q(prevName));
+        if(back)b.append(",\"back\":1");
         return b.append(",\"delta\":1}").toString();   // 바뀐 부분만: this car takes sums / copy
     }
     private static String q(String s){StringBuilder b=new StringBuilder("\"");for(char c:(s==null?"":s).toCharArray()){if(c=='"'||c=='\\')b.append('\\');if(c>=0x20)b.append(c);}return b.append('"').toString();}
@@ -93,6 +97,7 @@ public final class BtUpdate {
         try{
             if(a.equals("ask"))return status();
             if(a.equals("cancel")){if(!busy())clear();return status();}
+            if(a.equals("prev")){if(busy()||prevName==null)return status();clear();state="park";name=prevName;back=true;log("prev asked "+prevName);return status();}   // 이전 버전으로: asks at the next stop (BtInstall.tick)
             if(a.equals("probe"))return probe(l);
             if(a.equals("note")){String t=str(l,"s");if(t!=null)log("phone: "+(t.length()>300?t.substring(0,300):t));return null;}   // the phone's own numbers (speed, line gaps) into this log
             if(a.equals("echo")){long o=num(l,"o"),n=Math.min(num(l,"n"),MAX_PART),t=num(l,"t");if(o<0||n<=0)return null;
@@ -165,7 +170,7 @@ public final class BtUpdate {
         state="check";final long took=System.currentTimeMillis()-partT0;
         final long got=size-gotFrom;
         log("got "+got+" B"+(gotFrom>0?" from "+gotFrom:"")+" in "+took+" ms"+(took>0?" = "+got*1000/1024/took+" KB/s":"")+", sent "+gotData+" B, copied "+gotCopy+" B");
-        new Thread("bt-update-check"){public void run(){checkAll();}}.start();   // seconds on the head unit: not on the link's reader
+        Thread t=new Thread("bt-update-check"){public void run(){checkAll();}};t.setPriority(Thread.MIN_PRIORITY);t.start();   // seconds on the head unit: not on the link's reader, behind the screen (B1)
         return status();
     }
     static void checkAll(){
@@ -182,6 +187,7 @@ public final class BtUpdate {
     public static synchronized void to(String st){state=st;}
     public static synchronized String state(){return state;}
     public static synchronized String name(){return name;}
+    public static synchronized boolean back(){return back;}
     /** The install ended (the process lived through it) or failed: kept for the next connection, the files gone. */
     public static synchronized void result(boolean ok,String text){
         clear();state=ok?"done":"fail";if(ok)name=text;else why=text;
@@ -199,7 +205,7 @@ public final class BtUpdate {
         return null;
     }
     /** Everything received goes (the result too: a new transfer starts clean). */
-    static void clear(){File[] fs=dir.listFiles();if(fs!=null)for(File f:fs)f.delete();state="idle";sha=null;size=have=0;why="";name="";}
+    static void clear(){File[] fs=dir.listFiles();if(fs!=null)for(File f:fs)f.delete();state="idle";sha=null;size=have=0;why="";name="";back=false;}
 
     private static String probe(String l)throws IOException{
         long o=num(l,"o"),n=num(l,"n"),t=num(l,"t");
