@@ -1850,6 +1850,7 @@ public final class VehicleDash extends View implements Runnable {
                 if(verb.equals("screen")){int s=-1;String n=w.length>1?w[1]:"";
                     try{s=Integer.parseInt(n);}catch(NumberFormatException e){for(int i=0;i<ClusterPicker.NAMES.length;i++)if(ClusterPicker.NAMES[i].replace(" ","").equalsIgnoreCase(n))s=i;}
                     if(!ClusterPicker.has(s)){testLog("TEST screen "+n+": no such screen");return;}
+                    if((d.hidden&(1L<<s))!=0){testLog("TEST screen "+s+": off in the screen list");return;}   // a hidden screen: showCluster would open the next shown one (12-19 car: 13·20·21 → 37)
                     if(w.length>2){PitRenderer.look(s,Integer.parseInt(w[2]));d.lookSave();}   // 모습 · 탭 as a tap would leave it (saved)
                     d.screen=s;d.picker=false;d.editing=false;d.showCluster();d.invalidate();testLog("TEST screen "+s+" look "+PitRenderer.look(s));return;}
                 String n=w.length>1?w[1]:"";if(n.equals("close")){d.closeSettingsNow();testLog("TEST settings closed");return;}

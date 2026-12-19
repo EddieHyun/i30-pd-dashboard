@@ -14,7 +14,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 
 | 명령 | 하는 것 |
 |---|---|
-| `screen 32` · `screen 32 3` · `screen 레트로8종` | 화면 번호(또는 이름, 띄어쓰기 없이)를 연다. 셋째 값 = 모습·탭(`PitRenderer.look`, 레트로 8종·RPM 모습·정비 탭 등, 저장됨). 계기판이 없으면 띄운 뒤 연다 |
+| `screen 32` · `screen 32 3` · `screen 레트로8종` | 화면 번호(또는 이름, 띄어쓰기 없이)를 연다. 셋째 값 = 모습·탭(`PitRenderer.look`, 레트로 8종·RPM 모습·정비 탭 등, 저장됨). 계기판이 없으면 띄운 뒤 연다. 화면 목록에서 꺼 둔(미사용) 화면은 안 열고 `TEST screen N: off in the screen list`(먼저 설정 → 화면에서 켬, `press screens.N.use`) |
 | `settings` · `settings 1` · `settings 화면옵션 9999` · `settings close` | 설정 화면(분류 번호 = `SettingsLayout.CATS` 순서: 0 화면 1 화면 옵션 2 플로팅 3 테마 … 11 진단), 셋째 값 = 아래로 내린 px(끝까지는 9999), 닫기 |
 | `get` · `get screen_fx theme` | `pit_vehicle_ui` 값 읽기(키 없으면 전부). 시험 전에 읽어 두고 끝나면 `set`으로 되돌림 |
 | `set screen_fx true` | 값 쓰기(지금 형식 그대로: 불·정수·소수·글자). 화면이 다시 읽는 값(`applySynced`)은 바로, 나머지는 `restart` 뒤 |
