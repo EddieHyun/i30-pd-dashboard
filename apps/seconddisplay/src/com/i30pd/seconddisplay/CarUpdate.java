@@ -31,7 +31,11 @@ import java.util.concurrent.TimeUnit;
 final class CarUpdate {
     static final String API="https://api.github.com/repos/sung9155/i30-pd-dashboard/releases/",
         DL="https://github.com/sung9155/i30-pd-dashboard/releases/download/",DASH="dashboard-i30pd-platform.apk",ZIP="i30-usb-update.zip";
-    static final int PART=6144,WIN=4,WIN_MAX=16;static final long GAP_BAD=400,PROBE=1<<20;
+    static final int PART=6144,WIN=4;static final long GAP_BAD=400,PROBE=1<<20;
+    /** 바이너리 조각 (owner 12-20, a car that says "bin":1): a part's raw bytes (BtUpdate.BIN_HEAD), BIN_GROUP parts back to back
+     *  with one answer (the last's); WIN_MAX: answered ones in the air at most. Chosen by K88 runs (2026-12-20); adb on a test
+     *  build: "btup bin PART GROUP WIN" / "btup json" (MainActivity.test). binOff: base64 lines as before, to a bin car too. */
+    static volatile int BIN_PART=16384,BIN_GROUP=2,WIN_MAX=16;static volatile boolean binOff;
 
     /** A release (정식: latest, 테스트: tag test): its name, the dashboard APK's sha256, the bundle's address, size and sha256. */
     static final class Rel{String title,apkSha,zipUrl,zipSha;long zipSize;
@@ -171,6 +175,11 @@ final class CarUpdate {
 
     // ---- the link ----
     interface Link{void send(String line)throws IOException;}
+    /** A link that carries raw bytes after a line too (Transport.Link's, one write). */
+    abstract static class BinLink implements Link{abstract void send(String head,byte[] d,int off,int n)throws IOException;
+        /** The link this send writes to is closed or replaced: its answers will not come (answer gives up at once). */
+        boolean gone(){return false;}}
+    private volatile Link cur;
     interface Log{void i(String s);}
     /** The car refused (its reason, for the screen). */
     static final class Refused extends IOException{Refused(String w){super(w);}}
@@ -186,7 +195,7 @@ final class CarUpdate {
     static Map<String,String> merge(Map<String,String> f,Map<String,String> was,String sent){
         Map<String,String> c=new HashMap<String,String>(f);
         if(was!=null)for(String k:new String[]{"app","code","apk","built","news"})if(!c.containsKey(k)&&was.containsKey(k))c.put(k,was.get(k));
-        if(was!=null&&!c.containsKey("app"))for(String k:new String[]{"delta","prev"})if(was.containsKey(k))c.put(k,was.get(k));   // 바뀐 부분만, 이전 버전으로 (I1): as the car's last state line said (none: an older car app)
+        if(was!=null&&!f.containsKey("app"))for(String k:new String[]{"delta","prev","bin"})if(was.containsKey(k))c.put(k,was.get(k));   // 바뀐 부분만, 이전 버전으로 (I1), 바이너리 조각: as the car's last state line said (none: an older car app); f's, not c's "app" (12-20: c had it from was just above, so a reply dropped them and the next send went whole)
         if("recv".equals(c.get("up"))&&c.get("sha")==null&&sent!=null)c.put("sha",sent);
         return c;}
     /** A state line came (reader thread): its gap since the last one, while sending. */
@@ -209,6 +218,8 @@ final class CarUpdate {
     static final int DELTA_TRIES=2;static int deltaFails;
     /** For the screen: this send carries only the changed bytes (size: those), copied: the bytes the car takes from its own APK. */
     volatile boolean delta;volatile long copied;
+    /** The car said "bin":1 (its state line, kept by merge): parts go as raw bytes when the link can (BinLink). */
+    volatile boolean carBin;
 
     /** Sends the bundle whole (from where the car has it); see the other. */
     String send(Link k,Bundle b,final long timeoutMs)throws IOException,InterruptedException{return send(k,b,timeoutMs,false);}
@@ -229,7 +240,7 @@ final class CarUpdate {
      *  each come back refused the same way, late over Bluetooth, after this send's in.clear(); they are skipped until
      *  begin's own answer, which the car sends after them all (12-18: the whole send after a refused delta ended on them). */
     private String send1(Link k,Bundle b,final long timeoutMs,boolean d,String stale)throws IOException,InterruptedException{
-        start("보내는 중",b.size);delta=false;copied=0;lastSha=b.sha;
+        start("보내는 중",b.size);delta=false;copied=0;lastSha=b.sha;cur=k;
         try{in.clear();
             k.send("{\"cmd\":\"up\",\"a\":\"begin\",\"sha\":\""+b.sha+"\",\"size\":"+b.size
                 +(b.man==null?"":",\"man\":\""+BtUpdate.b64(b.man,0,b.man.length)+"\",\"sig\":\""+BtUpdate.b64(b.sig,0,b.sig.length)+"\"")+"}");
@@ -244,7 +255,7 @@ final class CarUpdate {
                     if(dl!=null){src=dl;delta=true;copied=dl.copied;phase=String.format(Locale.US,"바뀐 부분 %.1f MB",dl.data/1048576.0);}}
                 sent=pump(k,"part",from,b.size,src,"recv");}
             finally{f.close();}
-            note(k,String.format(Locale.US,"sent %d KB from %d%s, %.1f KB/s at the end, win %d, state gaps avg/max %s, late>300ms %d",sent/1024,from,delta?" (delta)":"",kbs,win,gaps(),gapLate));   // this send's bytes (12-18: was the file's rest, a delta's copies too)
+            note(k,String.format(Locale.US,"sent %d KB from %d%s%s, %.1f KB/s at the end, win %d, state gaps avg/max %s, late>300ms %d",sent/1024,from,delta?" (delta)":"",binNow?" (bin)":"",kbs,win,gaps(),gapLate));   // this send's bytes (12-18: was the file's rest, a delta's copies too)
             phase="차에서 확인 중";k.send("{\"cmd\":\"up\",\"a\":\"end\",\"sha\":\""+b.sha+"\"}");
             for(long until=System.currentTimeMillis()+timeoutMs;;){Map<String,String> a=answer(Math.max(1,until-System.currentTimeMillis()));
                 if(!"check".equals(a.get("up"))&&!"recv".equals(a.get("up")))return a.get("up");}
@@ -275,9 +286,9 @@ final class CarUpdate {
         Delta(java.util.List<long[]> r,byte[] n,String b){runs=r;nw=n;base=b;for(long[] x:r)if(x[1]<0)data+=x[2];else copied+=x[2];}
         long[] at(long o){for(long[] x:runs)if(o<x[0]+x[2])return x;throw new IllegalArgumentException("past the end "+o);}
         byte[] at(long o,int n){return java.util.Arrays.copyOfRange(nw,(int)o,(int)o+n);}
-        int len(long o,long total){long[] x=at(o);return (int)Math.min(x[1]<0?PART:COPY_MAX,x[0]+x[2]-o);}
-        String line(String a,long o,int n,long total)throws IOException{long[] x=at(o);if(x[1]<0)return super.line(a,o,n,total);
-            return "{\"cmd\":\"up\",\"a\":\"copy\",\"o\":"+o+",\"n\":"+n+",\"s\":"+(x[1]+o-x[0])+",\"b\":\""+base+"\"}";}
+        int len(long o,long total,int part){long[] x=at(o);return (int)Math.min(x[1]<0?part:COPY_MAX,x[0]+x[2]-o);}
+        boolean put(Link k,String a,long o,int n,long total,boolean bin,boolean ask)throws IOException{long[] x=at(o);if(x[1]<0)return super.put(k,a,o,n,total,bin,ask);
+            k.send("{\"cmd\":\"up\",\"a\":\"copy\",\"o\":"+o+",\"n\":"+n+",\"s\":"+(x[1]+o-x[0])+",\"b\":\""+base+"\"}");return true;}
         long sent(long o){long s=0;for(long[] x:runs){if(o<=x[0])break;if(x[1]<0)s+=Math.min(x[2],o-x[0]);}return s;}}
     /** 속도 측정: 1 MB to the car and 1 MB back, as KB/s each way; the line gaps meanwhile. Also into the car's log.
      *  취소 (owner 12-10, CarUpdateUi.cancelProbe): stop, and this thread interrupted out of its wait. The car keeps nothing of
@@ -285,7 +296,7 @@ final class CarUpdate {
      *  already on the way still come, and the next test skips them: the car answers in order, so its answer to ask comes
      *  after them all (a late {"up":"probe","have":X} taken as this test's would end its upload early). */
     String probe(Link k)throws IOException,InterruptedException{
-        start("속도 측정 · 보내기",PROBE);
+        start("속도 측정 · 보내기",PROBE);cur=k;
         try{in.clear();k.send("{\"cmd\":\"up\",\"a\":\"ask\"}");
             for(Map<String,String> r;;){r=in.poll(15000,TimeUnit.MILLISECONDS);if(r==null)throw new IOException("응답 없음");
                 if(!"probe".equals(r.get("up"))&&!"echo".equals(r.get("up")))break;}
@@ -310,21 +321,26 @@ final class CarUpdate {
     /** What pump sends: by default the bytes at o in parts of PART; sent(o): the bytes really sent up to target offset o (the
      *  screen's progress; a delta's copies take none). */
     abstract static class Src{abstract byte[] at(long o,int n)throws IOException;
-        int len(long o,long total){return (int)Math.min(PART,total-o);}
-        String line(String a,long o,int n,long total)throws IOException{byte[] d=at(o,n);
-            return "{\"cmd\":\"up\",\"a\":\""+a+"\",\"o\":"+o+",\"n\":"+n+(a.equals("probe")?",\"t\":"+total:"")+",\"d\":\""+BtUpdate.b64(d,0,n)+"\"}";}
+        int len(long o,long total,int part){return (int)Math.min(part,total-o);}
+        /** The bytes at o..o+n onto the link; true: the car answers this one (bin: only when ask, "k":0 else). */
+        boolean put(Link k,String a,long o,int n,long total,boolean bin,boolean ask)throws IOException{byte[] d=at(o,n);
+            if(bin){((BinLink)k).send(BtUpdate.BIN_HEAD+"\"o\":"+o+",\"n\":"+n+(ask?"":",\"k\":0")+"}",d,0,n);return ask;}
+            k.send("{\"cmd\":\"up\",\"a\":\""+a+"\",\"o\":"+o+",\"n\":"+n+(a.equals("probe")?",\"t\":"+total:"")+",\"d\":\""+BtUpdate.b64(d,0,n)+"\"}");return true;}
         long sent(long o){return o;}}
-    private long mark,markB,t0;
+    private long mark,markB,t0;private volatile boolean binNow;
     private void start(String p,long n){running=true;phase=p;have=0;size=n;kbs=0;win=WIN;gapMax=gapSum=gapN=gapLate=0;t0=mark=System.currentTimeMillis();markB=0;}
     private void done(){running=false;}
     private void speed(long acked){long now=System.currentTimeMillis();
         if(now-mark>=2000){kbs=(acked-markB)/1024.0*1000/(now-mark);mark=now;markB=acked;}
         else if(kbs==0&&now-t0>=500)kbs=acked/1024.0*1000/(now-t0);}
-    /** The parts from..size, at most win in flight; each answered by the car's have (its file length). An answer that is not
-     *  the part's end (a part lost or out of order) sends again from the car's have once those in flight are answered. */
+    /** The parts from..size, at most win answered ones in flight; each answered one by the car's have (its file length). An
+     *  answer that is not the part's end (a part lost or out of order) sends again from the car's have once those in flight
+     *  are answered. 바이너리 조각 (carBin, a BinLink, "part"): raw parts of BIN_PART, BIN_GROUP a group, the group's last
+     *  answered (it says where the car stands for them all); a copy line in a group is answered as ever. */
     /** The bytes this pump really sent (a delta's copies not). */
     private long pump(Link k,String a,long from,long total,Src src,String ack)throws IOException,InterruptedException{
         long next=from,acked=from;ArrayDeque<Long> ends=new ArrayDeque<Long>();boolean resync=false;int good=0;long logAt=System.currentTimeMillis();
+        boolean bin=binNow=carBin&&!binOff&&a.equals("part")&&k instanceof BinLink;int part=bin?Math.min(BIN_PART,BtUpdate.MAX_BIN):PART,grp=bin?Math.max(1,BIN_GROUP):1;
         have=src.sent(from);markB=have;size=src.sent(total);long sent0=have;
         while(acked<total){
             boolean soft=bg&&shown;long bad=soft?BG_LATE:GAP_BAD;
@@ -332,8 +348,9 @@ final class CarUpdate {
             while(!resync&&next<total&&ends.size()<win){
                 long g=System.currentTimeMillis()-lastState;
                 if(!ends.isEmpty()&&lastState>0&&g>bad&&g<5000){win=Math.max(1,win/2);good=0;break;}   // a state line is late: fewer parts in the air
-                int n=src.len(next,total);k.send(src.line(a,next,n,total));
-                ends.add(next+n);next+=n;}
+                for(int i=0;;i++){int n=src.len(next,total,part);boolean last=i>=grp-1||next+n>=total;
+                    if(src.put(k,a,next,n,total,bin,last))ends.add(next+n);
+                    next+=n;if(last)break;}}
             Map<String,String> r=answer(15000);
             if(!ack.equals(r.get("up")))continue;
             long h=num(r,"have");Long e=ends.poll();
@@ -343,19 +360,21 @@ final class CarUpdate {
             if(++good>=16&&win<(soft?BG_WIN:WIN_MAX)){win++;good=0;}
             speed(have);
             long now=System.currentTimeMillis();
-            if(now-logAt>=5000){logAt=now;log.i(String.format(Locale.US,"BTUP %s %d/%d kbs=%.1f win=%d gaps=%s late=%d%s",a,acked,total,kbs,win,gaps(),gapLate,bg?soft?" bg soft":" bg":""));}
+            if(now-logAt>=5000){logAt=now;log.i(String.format(Locale.US,"BTUP %s %d/%d kbs=%.1f win=%d gaps=%s late=%d%s%s",a,acked,total,kbs,win,gaps(),gapLate,bg?soft?" bg soft":" bg":"",bin?" bin":""));}
         }
         long ms=Math.max(1,System.currentTimeMillis()-t0);
         long sent=src.sent(total)-sent0;
-        log.i(String.format(Locale.US,"BTUP %s done %d B in %d ms = %d KB/s, win=%d, state gaps avg/max %s, late>300ms %d, sent %d B, copied %d B%s",a,total-from,ms,sent/1024*1000/ms,win,gaps(),gapLate,sent,total-from-sent,bg?" (bg)":""));
+        log.i(String.format(Locale.US,"BTUP %s done %d B in %d ms = %d KB/s, win=%d, state gaps avg/max %s, late>300ms %d, sent %d B, copied %d B%s%s",a,total-from,ms,sent/1024*1000/ms,win,gaps(),gapLate,sent,total-from-sent,bg?" (bg)":"",bin?" (bin "+part/1024+" KB x"+grp+")":""));
         return sent;
     }
     /** The car's next answer; a refusal throws, none in time throws (the link is gone or the car stopped reading). */
     private Map<String,String> answer(long ms)throws IOException,InterruptedException{return answer(ms,null);}
     /** skip: a refusal with this reason is an earlier one's echo (send1's stale), not this answer. */
     private Map<String,String> answer(long ms,String skip)throws IOException,InterruptedException{
-        for(;;){Map<String,String> r=in.poll(ms,TimeUnit.MILLISECONDS);
-            if(r==null)throw new IOException("응답 없음");
+        for(long end=System.currentTimeMillis()+ms;;){Link k=cur;
+            if(k instanceof BinLink&&((BinLink)k).gone())throw new IOException("연결 끊김");   // 12-20 실측: a cut link waited out 15 s, the car back meanwhile
+            Map<String,String> r=in.poll(Math.max(1,Math.min(500,end-System.currentTimeMillis())),TimeUnit.MILLISECONDS);
+            if(r==null){if(System.currentTimeMillis()<end)continue;throw new IOException("응답 없음");}
             if("fail".equals(r.get("up"))){String w=r.get("why")==null?"거부":r.get("why");if(w.equals(skip))continue;throw new Refused(w);}
             return r;}
     }

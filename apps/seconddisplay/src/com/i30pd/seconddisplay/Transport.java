@@ -21,6 +21,10 @@ public interface Transport {
         /** One command line to the sender (Frame.ping / rec). */
         public void send(String line)throws IOException{byte[] b=(line+"\n").getBytes("UTF-8");
             synchronized(out){writing=System.nanoTime()/1000000;try{out.write(b);out.flush();}finally{writing=0;}}}
+        /** A line and the raw bytes it announces (바이너리 조각, BtUpdate.BIN_HEAD), one write: no other line between them. */
+        public void send(String head,byte[] d,int off,int n)throws IOException{byte[] h=(head+"\n").getBytes("UTF-8"),b=new byte[h.length+n];
+            System.arraycopy(h,0,b,0,h.length);System.arraycopy(d,off,b,h.length,n);
+            synchronized(out){writing=System.nanoTime()/1000000;try{out.write(b);out.flush();}finally{writing=0;}}}
         /** When the write under way began (ms, nanoTime's clock), 0: none. */
         private volatile long writing;
         /** A write blocked longer than ms: the car stopped reading (owner 12-10: 설치가 멈추고 강제 종료해야 이어짐). A Bluetooth

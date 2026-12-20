@@ -278,17 +278,22 @@ final class CarUpdateUi {
     private void push(final CarUpdate.Bundle picked){
             String no=CarUpdate.refuse(car,picked);if(no!=null){sent();msg="보낼 수 없음 · "+no;refresh();return;}
             msg=null;
+            for(int tries=0;;tries++){final Transport.Link l=a.link;   // 12-20 실측: cut and back within the send's wait: on over the new link at once
             try{CarUpdate.Bundle b=picked;
-                final Transport.Link l=a.link;if(l==null)throw new IOException("연결 안 됨");
+                if(l==null)throw new IOException("연결 안 됨");
                 resume=true;lastPicked=picked;a.prefs.edit().putString("car_sending",picked.sha).apply();   // its bundle stays on the phone until this ends (a fetch meanwhile does not take it)
-                CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("중지됨");l.send(line);}};
-                Map<String,String> c=car;String st=up.send(k,b,300000,c!=null&&"1".equals(c.get("delta")));   // 바뀐 부분만: a car that says it can
+                CarUpdate.Link k=new CarUpdate.BinLink(){public void send(String line)throws IOException{if(up.stop)throw new IOException("중지됨");l.send(line);}
+                    void send(String h,byte[] d,int o,int n)throws IOException{if(up.stop)throw new IOException("중지됨");l.send(h,d,o,n);}
+                    boolean gone(){return a.link!=l;}};
+                Map<String,String> c=car;up.carBin=c!=null&&"1".equals(c.get("bin"));   // 바이너리 조각: a car that says it can
+                String st=up.send(k,b,300000,c!=null&&"1".equals(c.get("delta")));   // 바뀐 부분만: a car that says it can
                 sent();up.note(k,"phone rtt "+a.rtt+" ms");
-                Log.i(MainActivity.TAG,"BTUP car says "+st);}
-            catch(CarUpdate.Refused e){sent();msg="거부 · "+e.getMessage();picked.apk.delete();if(up.bg)a.prefs.edit().putString("car_presend_no",picked.sha).apply();}
-            catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);msg=up.stop?"중지됨 · 보낸 부분은 차에 남음":a.link==null?"보내기 실패 · 연결 시 이어서 보내기":"보내기 실패 · "+e.getMessage();if(up.stop)sent();else a.toast("보내기 실패");}   // owner 12-10: a cut send is never shown as sent
-            catch(InterruptedException e){sent();}
-            finally{refresh();}
+                Log.i(MainActivity.TAG,"BTUP car says "+st);break;}
+            catch(CarUpdate.Refused e){sent();msg="거부 · "+e.getMessage();picked.apk.delete();if(up.bg)a.prefs.edit().putString("car_presend_no",picked.sha).apply();break;}
+            catch(IOException e){Log.i(MainActivity.TAG,"BTUP send: "+e);
+                Transport.Link now=a.link;if(!up.stop&&tries<3&&now!=null&&now!=l){Log.i(MainActivity.TAG,"BTUP send: the link is back, on");continue;}msg=up.stop?"중지됨 · 보낸 부분은 차에 남음":a.link==null?"보내기 실패 · 연결 시 이어서 보내기":"보내기 실패 · "+e.getMessage();if(up.stop)sent();else a.toast("보내기 실패");break;}   // owner 12-10: a cut send is never shown as sent
+            catch(InterruptedException e){sent();break;}
+            finally{refresh();}}
     }
     /** The release's bundle from GitHub: its size and sha256 as the release says (the PC installer's check), then kept. */
     private void fetch(CarUpdate.Rel r)throws IOException{

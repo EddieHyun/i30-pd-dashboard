@@ -59,8 +59,8 @@ public final class SecondDisplayFuzzTest {
         for(String s:cmds)for(int cut=0;cut<=s.length();cut++){CarOutlet.command(s.substring(0,cut));String l;while((l=CarOutlet.editCmds.poll())!=null)RemoteEdits.edit(l,car);cmdN++;}
         // a client that never sends a newline: dropped at 16 KB, the next line read
         try{StringBuilder big=new StringBuilder();for(int i=0;i<100000;i++)big.append('x');
-            java.io.Reader in=new java.io.StringReader(big+"\n{\"cmd\":\"ping\",\"t\":7}\n"+big);StringBuilder buf=new StringBuilder();
-            check("".equals(CarOutlet.readLine(in,buf))&&buf.length()<=16384,"an endless line: dropped, bounded");
+            java.io.InputStream in=new java.io.ByteArrayInputStream((big+"\n{\"cmd\":\"ping\",\"t\":7}\n"+big).getBytes("UTF-8"));java.io.ByteArrayOutputStream buf=new java.io.ByteArrayOutputStream();
+            check("".equals(CarOutlet.readLine(in,buf))&&buf.size()<=16384,"an endless line: dropped, bounded");
             check(CarOutlet.command(CarOutlet.readLine(in,buf)).equals("{\"pong\":7}"),"the next line read");
             check(CarOutlet.readLine(in,buf)==null,"a too-long tail at the end: gone");}
         catch(java.io.IOException x){throw new AssertionError(x);}

@@ -325,10 +325,20 @@ public final class CarOutlet {
     }
     /** readLine with a cap: a client's line over 16 KB is dropped whole ("", not a command), so a client that never sends
      *  a newline cannot grow the head unit's memory. null at the end of the stream. */
-    static String readLine(java.io.Reader r,StringBuilder b)throws IOException{
-        b.setLength(0);boolean over=false;int c;
-        while((c=r.read())>=0){if(c=='\n')return over?"":b.toString();if(c=='\r')continue;if(b.length()<16384)b.append((char)c);else over=true;}
-        return b.length()>0&&!over?b.toString():null;
+    public static String readLine(java.io.InputStream r,java.io.ByteArrayOutputStream b)throws IOException{
+        b.reset();boolean over=false;int c;
+        while((c=r.read())>=0){if(c=='\n')return over?"":b.toString("UTF-8");if(c=='\r')continue;if(b.size()<16384)b.write(c);else over=true;}
+        return b.size()>0&&!over?b.toString("UTF-8"):null;
+    }
+    /** A client's lines, and the raw bytes after a bin line (BtUpdate: 바이너리 조각) handed over whole. Bytes, not a Reader:
+     *  a Reader would take the raw bytes as text. */
+    public static void commands(java.io.InputStream in,OutputStream out)throws IOException{commands(in,out,null);}   // host tests
+    static void commands(java.io.InputStream in,OutputStream out,Client me)throws IOException{
+        java.io.InputStream r=new java.io.BufferedInputStream(in,65536);java.io.ByteArrayOutputStream buf=new java.io.ByteArrayOutputStream();String l;
+        while((l=readLine(r,buf))!=null){int n=BtUpdate.binLen(l);String a;
+            if(n<0)a=command(l,me);
+            else{byte[] d=new byte[n];for(int g=0,k;g<n;g+=k)if((k=r.read(d,g,n-g))<0)throw new IOException("bin cut");a=BtUpdate.bin(l,d);}
+            if(a!=null)send(out,a);}
     }
     /** The client asked for a recording (command "rec"). */
     public static volatile boolean remoteRec;
@@ -342,9 +352,9 @@ public final class CarOutlet {
         int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1,ss=-1;
         Thread rx=null;final Client me=new Client();final Line line=new Line();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
-            try{java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(in,"UTF-8"));String l;StringBuilder buf=new StringBuilder();
-                while((l=readLine(r,buf))!=null){String a=command(l,me);if(a!=null)send(out,a);}}
-            catch(IOException e){/* the client went away: the writer finds out on its next line */}}};rx.setDaemon(true);rx.start();}
+            try{commands(in,out,me);}
+            catch(IOException e){/* the client went away (or a bin line past MAX_BIN): the writer finds out on its next line */
+                if(e.getMessage()!=null&&e.getMessage().startsWith("bin"))try{in.close();}catch(IOException x){/* gone */}}}};rx.setDaemon(true);rx.start();}
         try{
             long sent=-1,last=System.currentTimeMillis(),t0=last;boolean upSent=false;
             int locLa=Integer.MIN_VALUE,locLo=0;long locAt=0;int gpsSeen=-1;

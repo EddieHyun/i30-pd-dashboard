@@ -362,7 +362,16 @@ public final class MainActivity extends Activity {
                 else{int secs=com.veloster.vehicle.TestShortcut.Cut.secs(w,2);btCut.start(SystemClock.uptimeMillis(),secs);Transport.Link l=link;
                     if(l!=null)l.close();else if(transport instanceof BtTransport)((BtTransport)transport).drop();
                     b.append("bt cut ").append(secs).append(" s: ").append(l!=null?"link closed":"not linked now (listening stopped)");}}
-            else b.append(c).append(": set KEY VALUE | get [KEY..] | dump | prefs save | prefs load | rows [GROUP] | tap NAME [VALUE] | bt cut [SECONDS] | bt back");
+            else if(w[0].equals("btup")){   // 바이너리 조각 실측 (12-20): the next 차로 보내기's part size, group, window; json: base64 lines as before
+                try{if(w.length>1&&w[1].equals("json"))CarUpdate.binOff=true;
+                    else if(w.length>1&&(w[1].equals("whole")||w[1].equals("delta")))CarUpdate.deltaFails=w[1].equals("whole")?CarUpdate.DELTA_TRIES:0;   // 통째로 재기: as after two failed deltas
+                    else if(w.length>1&&w[1].equals("bin")){CarUpdate.binOff=false;
+                        if(w.length>2)CarUpdate.BIN_PART=Math.max(512,Math.min(com.veloster.vehicle.BtUpdate.MAX_BIN,Integer.parseInt(w[2])));
+                        if(w.length>3)CarUpdate.BIN_GROUP=Math.max(1,Math.min(16,Integer.parseInt(w[3])));
+                        if(w.length>4)CarUpdate.WIN_MAX=Math.max(1,Math.min(64,Integer.parseInt(w[4])));}}
+                catch(NumberFormatException e){b.append("btup bin PART GROUP WIN | json | whole | delta: ");}
+                b.append("btup ").append(CarUpdate.binOff?"json":"bin "+CarUpdate.BIN_PART+" B x"+CarUpdate.BIN_GROUP).append(", win max ").append(CarUpdate.WIN_MAX).append(CarUpdate.deltaFails>=CarUpdate.DELTA_TRIES?", whole":", delta");}
+            else b.append(c).append(": set KEY VALUE | get [KEY..] | dump | prefs save | prefs load | rows [GROUP] | tap NAME [VALUE] | bt cut [SECONDS] | bt back | btup [bin PART GROUP WIN|json|whole|delta]");
             if(b!=null)Log.i(com.veloster.vehicle.TestShortcut.TAG,b.toString());}
         DemoDrive.scene(in.getStringExtra("simscene"));if(in.hasExtra("simtacho"))SimCar.put("tacho_style",in.getIntExtra("simtacho",0));if(in.hasExtra("simtheme"))SimCar.put("theme",in.getStringExtra("simtheme"));simLook(in);
         {SimCar.tracks(in.getStringExtra("simtrack"));String sm=in.getStringExtra("sim");if(sm!=null){SimCar.mode(sm);if(!sm.equals("off"))test=!sm.equals("rec")&&!sm.equals("accoff");Log.i(TAG,"sim mode "+sm+" test="+test);}}

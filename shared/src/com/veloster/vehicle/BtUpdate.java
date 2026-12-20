@@ -27,6 +27,14 @@ import java.util.regex.Pattern;
  *    installed APK's blocks I.. (SUMS_LINE of them), 12 bytes each (weak rolling sum, MD5's first 8); can't read it: {"up":"sums","err":..}
  *  {"cmd":"up","a":"copy","o":OFFSET,"n":LEN,"s":FROM,"b":"&lt;base sha256&gt;"} → as part: the installed APK's bytes FROM..FROM+LEN
  *  </pre>
+ *  바이너리 조각 (owner 12-20): a car that says "bin":1 also takes a part as raw bytes, no base64 (a third fewer bytes on the
+ *  air, nothing to decode on the head unit):
+ *  <pre>
+ *  {"cmd":"up","a":"bin","o":OFFSET,"n":LEN[,"k":0]}\n and then LEN raw bytes → as part; "k":0: no answer when it went on
+ *    (the phone's group of parts ends with one that is answered: one answer a group)
+ *  </pre>
+ *  The line must start exactly so (BIN_HEAD) and LEN be at most MAX_BIN, else the link is closed (CarOutlet's reader cannot
+ *  tell where the next line starts). A phone or a car without it: base64 parts, as before.
  *  The new APK is rebuilt byte for byte into the same apk.part (a resume does not care which way a byte came) and goes
  *  through the same end: sha256, the signatures, the install. Another base than the phone matched against: BASE_BAD, the
  *  phone sends it whole. A phone or a car without it: whole, as before.
@@ -82,7 +90,7 @@ public final class BtUpdate {
         if(appNews!=null)b.append(",\"news\":").append(q(appNews));
         if(prevName!=null)b.append(",\"prev\":").append(q(prevName));
         if(back)b.append(",\"back\":1");
-        return b.append(",\"delta\":1}").toString();   // 바뀐 부분만: this car takes sums / copy
+        return b.append(",\"delta\":1,\"bin\":1}").toString();   // 바뀐 부분만: this car takes sums / copy; 바이너리 조각: bin
     }
     private static String q(String s){StringBuilder b=new StringBuilder("\"");for(char c:(s==null?"":s).toCharArray()){if(c=='"'||c=='\\')b.append('\\');if(c>=0x20)b.append(c);}return b.append('"').toString();}
 
@@ -145,9 +153,28 @@ public final class BtUpdate {
         long o=num(l,"o"),n=num(l,"n");
         if(o!=have)return recv();   // a part again or one after a lost one: the phone goes on from have
         byte[] d=unb64(str(l,"d"));
-        if(d==null||d.length!=n||n<=0||n>MAX_PART||have+n>size)throw new IOException("데이터 손상 "+o);
+        if(d==null||d.length!=n||n<=0||n>MAX_PART)throw new IOException("데이터 손상 "+o);
+        return put(d);
+    }
+    private static String put(byte[] d)throws IOException{
+        if(have+d.length>size)throw new IOException("데이터 손상 "+have);
         FileOutputStream f=new FileOutputStream(new File(dir,PART),true);try{f.write(d);}finally{f.close();}
-        have+=n;gotData+=n;return recv();
+        have+=d.length;gotData+=d.length;return recv();
+    }
+    /** 바이너리 조각: the line a part's raw bytes follow, the most of them a part (the reader holds one in memory). */
+    public static final String BIN_HEAD="{\"cmd\":\"up\",\"a\":\"bin\",";public static final int MAX_BIN=65536;
+    /** The raw bytes line l announces, -1: l is a plain line. Throws when they cannot be told apart from what follows. */
+    public static int binLen(String l)throws IOException{
+        if(!l.startsWith(BIN_HEAD))return -1;long n=num(l,"n");
+        if(n<=0||n>MAX_BIN)throw new IOException("bin "+n);return (int)n;}
+    /** A bin line's bytes (CarOutlet's reader read them whole) and the answer: null for a "k":0 part that went on. */
+    public static synchronized String bin(String l,byte[] d){
+        boolean quiet=l.contains("\"k\":0");
+        try{if(dir==null)return "{\"up\":\"fail\",\"why\":\"차에서 받을 수 없음\"}";
+            if(!state.equals("recv"))return quiet?null:status();
+            if(num(l,"o")!=have)return quiet?null:recv();   // the phone goes on from have (its group's last part is answered)
+            String r=put(d);return quiet?null:r;}
+        catch(Exception e){fail(e.getMessage()==null?e.toString():e.getMessage());return status();}
     }
     /** 바뀐 부분만: bytes of the installed APK onto the part, as a part would bring them. */
     private static String copy(String l)throws Exception{

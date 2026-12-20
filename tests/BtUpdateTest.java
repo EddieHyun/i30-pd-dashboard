@@ -223,6 +223,59 @@ public final class BtUpdateTest {
         CarUpdate.deltaFails=0;BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
         BtUpdate.appFile=null;BtUpdate.appSha="11".repeat(32);
 
+        // 1i. 바이너리 조각 (owner 12-20): a car that says "bin":1 takes a part as a line and its raw bytes, through its own reader
+        //     (CarOutlet.commands, BinWire); a group's parts unanswered but its last ("k":0 on the others)
+        check(BtUpdate.status().contains("\"bin\":1"),"the car says it takes bin parts: "+BtUpdate.status());
+        {Frame bf=new Frame();bf.feed(BtUpdate.status());Map<String,String> was=CarUpdate.merge(bf.fields,null,null);
+            Frame rf=new Frame();rf.feed("{\"up\":\"recv\",\"have\":0,\"size\":9}");check("1".equals(CarUpdate.merge(rf.fields,was,null).get("bin")),"merge keeps bin from the state line: "+was+" -> "+CarUpdate.merge(rf.fields,was,null));}
+        int bp=CarUpdate.BIN_PART,bg=CarUpdate.BIN_GROUP;CarUpdate.BIN_PART=4096;CarUpdate.BIN_GROUP=3;phone.carBin=true;
+        {BinWire bw=new BinWire(phone);bw.cut=5;cut=false;try{phone.send(bw,b,10000);}catch(IOException e){cut=e.getMessage().equals("link cut");}
+            long bh=new File(dir,BtUpdate.PART).length();
+            check(cut&&BtUpdate.state().equals("recv")&&bh==5*4096,"bin: cut after 5 parts, the car has them all (the unanswered too): "+bh);
+            check(count(bw.lines,"\"a\":\"part\"")==0&&count(bw.heads,"\"k\":0")==bw.heads.size()-1,"bin: no base64 part, only a group's last answered: "+bw.heads);
+            bw=new BinWire(phone);String e2=phone.send(bw,b,10000);
+            synchronized(logs){check(e2.equals("park")&&logs.contains("BTUP resume at "+bh+" of "+b.size)&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"bin: resumed from the car's have, checked: "+e2);}
+            int groups=(int)((b.size-bh+3*4096-1)/(3*4096));
+            check(bw.answers==groups&&bw.heads.size()==(int)((b.size-bh+4095)/4096),"bin: one answer a group: "+bw.answers+" for "+bw.heads.size()+" parts");
+            check(noteKB()==(b.size-bh)/1024,"bin: the note counts this send's bytes: "+noteKB());}
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        {BinWire bw=new BinWire(phone);bw.lost=2;long t1=System.currentTimeMillis();String why=null;   // the link closed mid-send (12-20 실측: its answers were waited for 15 s while the car was back)
+            try{phone.send(bw,b,10000);}catch(IOException e){why=e.getMessage();}
+            check("연결 끊김".equals(why)&&System.currentTimeMillis()-t1<3000,"bin: a gone link ends the wait at once: "+why+" in "+(System.currentTimeMillis()-t1)+" ms");}
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        {BinWire bw=new BinWire(phone);bw.drop=4;String e2=phone.send(bw,b,10000);   // a part lost on the way: the group's answer says where the car is
+            check(e2.equals("park")&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha)&&bw.heads.size()>(int)((b.size+4095)/4096),"bin: a lost part sent again from the car's have: "+e2+", "+bw.heads.size()+" parts");}
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        BtUpdate.appFile=baseApk;BtUpdate.appSha=BtUpdate.sha256(baseApk);
+        {BinWire bw=new BinWire(phone);String e2=phone.send(bw,b,10000,true);
+            check(e2.equals("park")&&phone.delta&&count(bw.lines,"\"a\":\"copy\"")>0&&bw.heads.size()>0&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"bin + 바뀐 부분만: copies and raw parts rebuild it: "+e2);}
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");BtUpdate.appFile=null;BtUpdate.appSha="11".repeat(32);
+        phone.carBin=false;   // an older car (no "bin" in its state): base64 parts on a link that could carry bin
+        {BinWire bw=new BinWire(phone);String e2=phone.send(bw,b,10000);
+            check(e2.equals("park")&&bw.heads.isEmpty()&&count(bw.lines,"\"a\":\"part\"")>0,"older car: base64 parts");}
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        phone.carBin=true;   // an older phone (a plain line link) to this car: base64 parts, as before
+        {List<String> l2=new ArrayList<String>();String e2=phone.send(lines(l2,new Wire(phone,-1)),b,10000);
+            check(e2.equals("park")&&count(l2,"\"a\":\"part\"")>0&&BtUpdate.sha256(new File(dir,"dashboard.apk")).equals(b.sha),"older phone: base64 parts");}
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        CarUpdate.binOff=true;   // adb "btup json": base64 to a bin car
+        {BinWire bw=new BinWire(phone);String e2=phone.send(bw,b,10000);check(e2.equals("park")&&bw.heads.isEmpty(),"btup json: base64 parts");}
+        CarUpdate.binOff=false;phone.carBin=false;CarUpdate.BIN_PART=bp;CarUpdate.BIN_GROUP=bg;
+        BtUpdate.command("{\"cmd\":\"up\",\"a\":\"cancel\"}");
+        // the reader: raw bytes that look like lines (a newline, a command, not UTF-8) are a part's, the lines around them read
+        {java.io.ByteArrayOutputStream raw=new java.io.ByteArrayOutputStream(),ans=new java.io.ByteArrayOutputStream();
+            byte[] junk=("x\n{\"cmd\":\"ping\",\"t\":9}\n\r").getBytes("UTF-8");byte[] pay=new byte[junk.length+2];System.arraycopy(junk,0,pay,0,junk.length);pay[junk.length]=(byte)0xff;pay[junk.length+1]=(byte)0xc3;
+            raw.write("{\"cmd\":\"ping\",\"t\":1}\n".getBytes("UTF-8"));raw.write((BtUpdate.BIN_HEAD+"\"o\":0,\"n\":"+pay.length+"}\n").getBytes("UTF-8"));raw.write(pay);
+            raw.write("{\"cmd\":\"ping\",\"t\":2}\n".getBytes("UTF-8"));
+            CarOutlet.commands(new java.io.ByteArrayInputStream(raw.toByteArray()),ans);String[] got=ans.toString("UTF-8").split("\n");
+            check(got.length==3&&got[0].equals("{\"pong\":1}")&&got[1].startsWith("{\"up\":\"idle\"")&&got[2].equals("{\"pong\":2}"),"reader: the part's bytes are not lines: "+java.util.Arrays.toString(got));
+            for(String h:new String[]{BtUpdate.BIN_HEAD+"\"o\":0,\"n\":"+(BtUpdate.MAX_BIN+1)+"}",BtUpdate.BIN_HEAD+"\"o\":0}",BtUpdate.BIN_HEAD+"\"o\":0,\"n\":0}"}){
+                boolean closed=false;try{CarOutlet.commands(new java.io.ByteArrayInputStream((h+"\nabc\n").getBytes("UTF-8")),ans);}catch(IOException e){closed=e.getMessage().startsWith("bin");}
+                check(closed,"reader: a bin line it cannot follow closes the link: "+h);}
+            check(BtUpdate.binLen("{\"cmd\":\"navsearch\",\"q\":\"{\\\"cmd\\\":\\\"up\\\",\\\"a\\\":\\\"bin\\\",\"}")==-1,"reader: bin only at a line's start");
+            boolean cutBin=false;try{CarOutlet.commands(new java.io.ByteArrayInputStream((BtUpdate.BIN_HEAD+"\"o\":0,\"n\":10}\nabc").getBytes("UTF-8")),ans);}catch(IOException e){cutBin=true;}
+            check(cutBin,"reader: a part cut short ends the link");}
+
         // 2. refusals: each reaches the phone with its reason, nothing is left on the car. The first one with the result's line
         // reaching the phone just before the car's answer to begin (a busy PC, or the result arriving as the owner sends again):
         // the phone skips it, not "not refused: done" (BtUpdateTest failed 4 of 12 here before 12-09)
@@ -463,6 +516,22 @@ public final class BtUpdateTest {
         System.out.println("PASS: BtUpdateTest");
     }
     /** The lines sent, then on to w. */
+    /** 바이너리 조각's link: lines as Wire; a bin part (its line and raw bytes) through the car's own reader, CarOutlet.commands.
+     *  drop: that bin part (from 0) is lost on the way; cut: the link fails at that bin part. */
+    static final class BinWire extends CarUpdate.BinLink{   // lost: from that bin part on nothing reaches the car, the link reads gone
+        final Wire w;int bins,drop=-1,cut=-1,answers,lost=-1;final List<String> heads=new ArrayList<String>(),lines=new ArrayList<String>();
+        BinWire(CarUpdate p){w=new Wire(p,-1);}
+        public void send(String l)throws IOException{lines.add(l);w.send(l);}
+        void send(String h,byte[] d,int o,int n)throws IOException{
+            if(bins==cut)throw new IOException("link cut");
+            int i=bins++;heads.add(h);if(i==drop||lost>=0&&i>=lost)return;
+            w.phone.stateLine(System.currentTimeMillis());
+            java.io.ByteArrayOutputStream raw=new java.io.ByteArrayOutputStream(),ans=new java.io.ByteArrayOutputStream();
+            raw.write((h+"\n").getBytes("UTF-8"));raw.write(d,o,n);
+            CarOutlet.commands(new java.io.ByteArrayInputStream(raw.toByteArray()),ans);
+            for(String r:ans.toString("UTF-8").split("\n"))if(!r.isEmpty()){answers++;w.back(r);}}
+        boolean gone(){return lost>=0&&bins>lost;}
+    }
     static CarUpdate.Link lines(final List<String> to,final Wire w){return new CarUpdate.Link(){public void send(String l)throws IOException{to.add(l);w.send(l);}};}
     static int count(List<String> l,String part){int n=0;synchronized(l){for(String x:l)if(x.contains(part))n++;}return n;}
     /** The number after key in the newest log line that starts with line. */

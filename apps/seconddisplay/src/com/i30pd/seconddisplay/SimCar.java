@@ -118,11 +118,13 @@ final class SimCar {
 
     private static void serve(android.net.LocalSocket s)throws Exception{
         final OutputStream out=s.getOutputStream();
-        final java.util.concurrent.ConcurrentLinkedQueue<String> cmds=new java.util.concurrent.ConcurrentLinkedQueue<String>();
-        final BufferedReader r=new BufferedReader(new InputStreamReader(s.getInputStream(),"UTF-8"));
+        final java.util.concurrent.ConcurrentLinkedQueue<Object> cmds=new java.util.concurrent.ConcurrentLinkedQueue<Object>();   // a line, or a bin line and its bytes (바이너리 조각), in order
+        final java.io.InputStream r=new java.io.BufferedInputStream(s.getInputStream(),65536);
         final CarOutlet.ArtOut artOut=new CarOutlet.ArtOut();
         if(carArt)CarOutlet.artSource=new CarOutlet.ArtSource(){public byte[] jpeg(String k){android.util.Log.i("SimCar","art asked");return square(k);}};
-        Thread rx=new Thread("sim-car-cmd"){public void run(){try{String l;while((l=r.readLine())!=null)cmds.add(l);}catch(IOException e){/* closed */}}};rx.setDaemon(true);rx.start();
+        Thread rx=new Thread("sim-car-cmd"){public void run(){try{String l;java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();
+            while((l=CarOutlet.readLine(r,b))!=null){int n=com.veloster.vehicle.BtUpdate.binLen(l);if(n<0){cmds.add(l);continue;}
+                byte[] d=new byte[n];for(int g=0,k;g<n;g+=k)if((k=r.read(d,g,n-g))<0)return;cmds.add(new Object[]{l,d});}}catch(IOException e){/* closed */}}};rx.setDaemon(true);rx.start();
         send(out,CarOutlet.hello());send(out,DemoDrive.labels());
         if(crashes>0){java.io.File d=new java.io.File(System.getProperty("java.io.tmpdir"),"simcrash");long now=System.currentTimeMillis();
             java.util.List<String> log=java.util.Arrays.asList("12-11 14:03:10.000  4321  4330 I VehicleDash: ENGINE start","12-11 14:03:11.000  4321  4330 I VehicleDash: gps 37.56789,126.97812");
@@ -139,7 +141,7 @@ final class SimCar {
             if(m.equals("off"))return;
             taxi.presses();
             {String nv=navi;if(nv!=null&&!nv.equals(sentNav)){sentNav=nv;send(out,nv);}}
-            for(String l;(l=cmds.poll())!=null;){if(l.contains("\"artreq\""))CarOutlet.artAsk(artOut,l);if(l.contains("\"artack\""))CarOutlet.artAck(artOut,l,now);String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(l.contains("crashclr"))android.util.Log.i("SimCar",l+" -> "+a);if(l.contains("\"media\""))for(Integer k;(k=CarOutlet.mediaCmds.poll())!=null;)android.util.Log.i("SimCar","media key "+k+": "+l+" -> "+a);if(l.contains("\"edit\""))android.util.Log.i("SimCar","edit "+(l.length()>300?l.substring(0,300)+"…":l)+" -> "+a);if(a!=null)send(out,a);}
+            for(Object o;(o=cmds.poll())!=null;){if(o instanceof Object[]){String a=com.veloster.vehicle.BtUpdate.bin((String)((Object[])o)[0],(byte[])((Object[])o)[1]);if(a!=null)send(out,a);continue;}String l=(String)o;if(l.contains("\"artreq\""))CarOutlet.artAsk(artOut,l);if(l.contains("\"artack\""))CarOutlet.artAck(artOut,l,now);String a=l.contains("\"edit\"")?RemoteEdits.edit(l,CAR):CarOutlet.command(l);if(l.contains("crashclr"))android.util.Log.i("SimCar",l+" -> "+a);if(l.contains("\"media\""))for(Integer k;(k=CarOutlet.mediaCmds.poll())!=null;)android.util.Log.i("SimCar","media key "+k+": "+l+" -> "+a);if(l.contains("\"edit\""))android.util.Log.i("SimCar","edit "+(l.length()>300?l.substring(0,300)+"…":l)+" -> "+a);if(a!=null)send(out,a);}
             for(String a:RemoteEdits.tick(CAR))send(out,a);
             for(String a;(a=CarOutlet.replies.poll())!=null;)send(out,a);   // 차 업데이트: the car's later answers (checked, refused)
             {String st=com.veloster.vehicle.BtUpdate.state();   // the car's screen: asks at 0 km/h, the tap comes 6 s later
