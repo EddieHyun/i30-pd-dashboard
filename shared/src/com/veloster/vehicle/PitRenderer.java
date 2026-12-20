@@ -1469,7 +1469,8 @@ public final class PitRenderer {
         float x=l+CHIP_PAD/2,cy=(t+b)/2;
         if(cw>0){camSign(h,x+18,cy,15,chipCam>0?chipCam/2:chipLimit);   // the sign first (owner 12-17): it comes and goes at the chip's moving end
             if(chipCam>0){text(h,chipCamT,x+36,b-12,20*k,hot?RED:WHITE,true);x+=36+distW(chipCamT,20*k)+8+6;}else x+=36+6;}
-        if(tw>0){mark(h,x+18,cy,13,chipMark,chipDeg,WHITE);String d=chipTurn.length()>0?chipTurn:"—";
+        if(tw>0){mark(h,x+18,cy,11,chipMark,chipDeg,WHITE);   // 11: the band's margin rule in the 38 px chip (owner 12-21)
+           String d=chipTurn.length()>0?chipTurn:"—";
             text(h,d,x+36,b-11,22*k,WHITE,true);float dw=distW(d,22*k);
             if(chipTow!=null)ellipsis(h,chipTow,x+36+dw+6,b-12,17,TOW_MAX,WHITE);
             x+=36+dw+(chipTow==null?0:6+towW(17))+8+6;}
@@ -1620,7 +1621,7 @@ public final class PitRenderer {
         float deg=dest?0:Tbt.arrow(s);int mk=dest?Tbt.DEST_MARK:s.mark;
         if(!tbtBig){
             panel(c,18,TBT_T,764,TBT_B-TBT_T,0xff101a20,LINE);   // B face, no frame (item 364); opaque: the cells' titles showed through (12-17 emulator)
-            mark(c,50,82,17,mk,deg,WHITE);
+            mark(c,50,82,13,mk,deg,WHITE);   // 13: about a fifth of the band free above and below for every mark (17 nearly touched its edges, owner 12-21 photo)
             text(c,dist,82,92,26,WHITE,true);
             String lb=UiText.t(s.label),to=Tbt.towardText(s);float lx=82+textWidth(dist,26,true)+14,lr=770-(left.length()>0?textWidth(left,14,false)+16:0);
             text(c,lb,lx,90,18,BLUE,true);
