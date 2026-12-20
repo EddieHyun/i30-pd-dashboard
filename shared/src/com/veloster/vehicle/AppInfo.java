@@ -48,8 +48,6 @@ public final class AppInfo {
         {BOTH,"CAN 신호 정의 참고","CAN signal definitions (reference)","commaai/opendbc · MIT",null,"github.com/commaai/opendbc"},
         {BOTH,"진단 요청 정의 참고","Diagnostic request definitions (reference)","OBDb/Hyundai-i30 · CC BY-SA 4.0",null,"github.com/OBDb/Hyundai-i30"},
         {BOTH,"출력 · 토크 계산 참고","Power · torque calculation (reference)","Linuchan5468/i30-pd-dashboard · MIT",null,"github.com/Linuchan5468/i30-pd-dashboard"},
-        {BOTH,"엔진 사운드 물리 모델 재생","Engine sound physical model playback","jihoon-seo/de22ev-ves · Copyright (c) 2026 Jihoon Seo · MIT · 소리: DasEtwas/enginesound 모델 · CC0",
-            "jihoon-seo/de22ev-ves · Copyright (c) 2026 Jihoon Seo · MIT · sound: DasEtwas/enginesound model · CC0","github.com/jihoon-seo/de22ev-ves"},
         {BOTH,"엔진 사운드 안내 · 통화 양보","Engine sound yielding to guidance · calls","jihoon-seo/de22ev-ves · Copyright (c) 2026 Jihoon Seo · MIT",null,"github.com/jihoon-seo/de22ev-ves"},
         {PHONE,"앨범 아트","Album art","Apple iTunes Search API · 아트 권리는 각 권리자","Apple iTunes Search API · artwork © its owners","itunes.apple.com/search"},
         {PHONE,"가사","Lyrics","LRCLIB · 가사 권리는 각 권리자","LRCLIB · lyrics © their owners","lrclib.net"},

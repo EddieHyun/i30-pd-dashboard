@@ -108,7 +108,7 @@ public final class EngineSynthTest {
         check(rms(run(turboOnly,3000,1,0,2))<1e-3,"엔진음 0 and no boost: silent");
         for(float[] x:new float[][]{idle,coast,full,boosted})check(peak(x)<=1,"bounded");
         // Every engine through every exhaust plays, bounded.
-        check(SettingsLayout.SOUND_SYNTH==EngineSynth.engines()&&SettingsLayout.SOUND_ENGINES.length==EngineSynth.engines()+RecordedEngine.IDS.length+1&&SettingsLayout.SOUND_LOOPS==SettingsLayout.SOUND_ENGINES.length-1&&SettingsLayout.SOUND_HAS_TURBO.length==SettingsLayout.SOUND_ENGINES.length&&SettingsLayout.SOUND_EXHAUSTS.length==EngineSynth.exhausts(),"a name per engine and exhaust");
+        check(SettingsLayout.SOUND_SYNTH==EngineSynth.engines()&&SettingsLayout.SOUND_ENGINES.length==EngineSynth.engines()+RecordedEngine.IDS.length&&SettingsLayout.SOUND_EXHAUSTS.length==EngineSynth.exhausts(),"a name per engine and exhaust");
         for(int e=0;e<EngineSynth.engines();e++){
             check(SettingsLayout.SOUND_HAS_TURBO[e]==EngineSynth.voice(e,0).turbo(),"turbo rows follow engine "+e);
             for(int x=0;x<EngineSynth.exhausts();x++){

@@ -116,7 +116,6 @@ public final class UiText {
         EN.put("4기통 · 디젤 터보","Four · turbo diesel");
         EN.put("4기통 · 랠리 안티랙","Four · rally anti-lag");
         EN.put("4기통 · 수평대향 터보","Four · flat-four turbo");
-        EN.put("4기통 터보 · 물리 모델","4-cyl turbo · Physical model");
         EN.put("4단 기어비 불일치","Incorrect 4th gear ratio");
         EN.put("4번 실린더 기여도 불균형","Cylinder 4 contribution / balance");
         EN.put("4번 실린더 실화 감지","Cylinder 4 misfire detected");

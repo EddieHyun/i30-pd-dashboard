@@ -69,13 +69,11 @@ final class EngineSound implements Runnable {
      *  the latency compensation in ms. Picked up by the audio thread on its next block. */
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
     private volatile double popRate=1,turboVol=1,bovVol=1,lead=.08;
-    void voice(int engine,int exhaust){voice=EngineSynth.voice(engine,exhaust);rec=engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
+    void voice(int engine,int exhaust){voice=EngineSynth.voice(engine,exhaust);rec=recorded(engine);}
     /** 녹음 엔진음 (from upstream 1662568e, RecordedEngine): the engines after the synth's in SettingsLayout.SOUND_ENGINES are the
      *  NEMESIS recordings (-1: the synth). A recording plays only from the pack the phone brought (EnginePackIn); without it,
      *  nothing (never the synth instead). Changing it or a new pack restarts the thread (play). */
     private volatile int rec=-1;private int startedRec=-1,startedGen;
-    /** rec for 4기통 터보 · 물리 모델: the synth (engine 0's voice) with LoopEngine's built-in pack from the APK's assets. */
-    static final int LOOPS=-2;
     static int recorded(int engine){int k=engine-EngineSynth.engines();return k>=0&&k<RecordedEngine.IDS.length?k:-1;}
     private volatile double engineMix=1;
     /** 엔진음 in percent: the engine itself against the turbo whistle and blow-off (0 = only those). */
@@ -111,10 +109,6 @@ final class EngineSound implements Runnable {
             RecordedEngine recorded=null;int chosen=rec;
             if(chosen>=0){recorded=EngineSamplePack.open(EngineSamplePack.folder(context.getFilesDir()),chosen);   // every PCM by its SHA-256
                 android.util.Log.i("VehicleDash","Engine recording: "+RecordedEngine.NAMES[chosen]);}
-            LoopEngine loops=null;
-            if(chosen==LOOPS){long t0=SystemClock.uptimeMillis();final android.content.res.AssetManager am=context.getAssets();
-                loops=LoopEngine.open(new EngineSamplePack.Files(){public java.io.InputStream open(String name)throws java.io.IOException{return am.open(LoopEngine.ASSETS+"/"+name);}});   // every PCM by its SHA-256
-                android.util.Log.i("VehicleDash","Engine loops: "+LoopEngine.ID+" read in "+(SystemClock.uptimeMillis()-t0)+" ms");}
             if(r==MIX){   // its own channel needs the micom's ownership events (opened on ACT_OPEN, given up when another takes it)
                 mix=EngineAudioRoute.prepare(context,PLACE_POSITION[pl]);
                 if(mix!=null){yield=new SoundYield(mode);ears=MicomListener.register(yield,mix.type());if(ears==null){mix=null;yield=null;}}
@@ -137,7 +131,7 @@ final class EngineSound implements Runnable {
             track.play();
             android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+stream+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B ahead "+aheadMs+" ms"
                 +(mix!=null?" position "+PLACE_POSITION[pl]+" 0x207 mode "+EngineAudioRoute.mode(PLACE_POSITION[pl]):micom==0x41?" position 3 (firmware) 0x207 mode 3":""));
-            EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[blk];short[] pcm=new short[blk];int flames=0;
+            EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);float[] f=new float[blk];short[] pcm=new short[blk];int flames=0;
             RevPreview rev=new RevPreview();boolean revOn=false;
             long cost=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             while(thread==Thread.currentThread()){
