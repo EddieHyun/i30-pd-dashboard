@@ -741,7 +741,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.SOUND_ADV){name="고급";sub="지연 보정 · 반응 속도 · 터보 · 시험 줄";value=SettingsLayout.soundAdv?"▲":"▼";}
                     else if(i==SettingsLayout.SOUND_PLACE){name="소리 위치";dim=!soundOn||soundRoute!=0;sub="스피커";seg=SettingsLayout.SOUND_PLACES;segSel=EngineSound.place;}
                     else if(i==SettingsLayout.SOUND_ROUTE){name="출력 경로";dim=!soundOn;sub=soundRoute==0?"소리 위치 따름":"시험 · 다른 헤드유닛용";value=SettingsLayout.SOUND_ROUTES[soundRoute];}
-                    else if(i==SettingsLayout.SOUND_ENGINE){name="엔진";dim=!soundOn;value=UiText.t(SettingsLayout.SOUND_ENGINES[soundEngine])+(soundEngine>=SettingsLayout.SOUND_SYNTH&&!EnginePackIn.ready?" · "+UiText.t("음원팩 없음"):"")+"  ›";}
+                    else if(i==SettingsLayout.SOUND_ENGINE){name="엔진";dim=!soundOn;value=UiText.t(SettingsLayout.SOUND_ENGINES[soundEngine])+(soundEngine>=SettingsLayout.SOUND_SYNTH&&soundEngine<SettingsLayout.SOUND_LOOPS&&!EnginePackIn.ready?" · "+UiText.t("음원팩 없음"):"")+"  ›";}
                     else if(i==SettingsLayout.SOUND_EXHAUST){name="배기";dim=!soundOn;value=UiText.t(SettingsLayout.SOUND_EXHAUSTS[soundExhaust])+"  ›";}   // a sheet like 엔진 (12-14)
                     else if(i==SettingsLayout.SOUND_FAST){sel=EngineSound.fast;name="소리 반응 속도";dim=!soundOn;sub="소리 끊기면 보통으로";value=EngineSound.fast?"빠름":"보통";}
                     else if(i==SettingsLayout.SOUND_YIELD){int m=EngineSound.yieldMode;sel=m>0;name="안내·통화 양보";dim=!soundOn;

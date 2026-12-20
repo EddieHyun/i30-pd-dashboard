@@ -176,6 +176,12 @@ public final class EngineSynth {
     public volatile double popRate=1,turboVol=1,bovVol=1;
     /** The engine itself (orders, pulses, flow, overrun pops) against the turbo whistle and blow-off: 0 leaves only those two. */
     public volatile double engineVol=1;
+    /** 4기통 터보 · 물리 모델 (LoopEngine; EngineSound sets it before the first block, null = the synth's own engine). The
+     *  loops take the place of the orders, pulse, flow and formants; the pops, brap, limiter cut, turbo whistle, blow-off
+     *  and latency compensation stay. LOOP_IDLE: the loops' level at no load against full load (about 9 dB lower at idle,
+     *  the synth's own is about 17 dB; owner 12-20), LOOP_GAIN: as loud as the synth at full load. */
+    public LoopEngine loops;
+    static final double LOOP_IDLE=.45,LOOP_GAIN=2.8;
     /** Big pops that earn a flame on screen (PixelCluster): only early in a lift and at most one per FLAME_GAP s. */
     public volatile int flames;
     /** elapsedRealtime when the latest of those pops leaves the speaker (set by EngineSound); PixelCluster shows it.
@@ -254,7 +260,7 @@ public final class EngineSynth {
      *  at or below 1 the finished sound is scaled, above 1 it is driven harder into the soft clip so it gets louder and
      *  more saturated without ever leaving -1..1 — no hard clipping). */
     public void render(float[] out,int off,int n,double volume){
-        Voice P=p;int nc=P.cyl.length,nf=bq.length;double popC=1-(1-P.popChance)*popRate,tv=turboVol,bv=bovVol,ev=engineVol;double[] pl=P.pulse;
+        Voice P=p;LoopEngine L=loops;int nc=P.cyl.length,nf=bq.length;double popC=1-(1-P.popChance)*popRate,tv=turboVol,bv=bovVol,ev=engineVol;double[] pl=P.pulse;
         double k=1-Math.exp(-1/(.08*rate)),ka=1-Math.exp(-1/(.025*rate)),kr=lead>0?1-Math.exp(-1/(.03*rate)):k,leadN=lead*rate,ke=1-Math.exp(-1/(.15*rate)),
             pulseDecay=Math.exp(-1/(.0025*rate)),blowDecay=Math.exp(-1/(.15*rate)),dt=n/rate;
         if(!running&&master<1e-5){master=0;for(int i=0;i<n;i++)out[off+i]=0;return;}   // fully faded: silence
@@ -304,23 +310,30 @@ public final class EngineSynth {
                     if(big&&fade>.7&&flameHold<=0&&master>.3){flames++;flameHold=FLAME_GAP;}   // ponytail: a flame for the odd big pop, not every thud
                 }
             }
-            // Orders: sin(m*phase) for m = 1..16 by the Chebyshev recurrence, one sin and one cos per sample.
-            double c2=2*Math.cos(phase),prev=0,cur=Math.sin(phase),v=0;
-            for(int m=0;m<16;m++){v+=amp[m]*cur;double next=c2*cur-prev;prev=cur;cur=next;}
-            v*=P.orderGain;
-            double nz=noise();
-            v+=pulse*(pl[0]+pl[1]*nz)*(pl[2]+pl[3]*pedal);   // combustion pulse with noise in it
-            v+=nz*P.flow*flowK*(.2+pedal)*Math.min(1,rpm/4000);    // intake / flow noise with load (and the cam)
-            pulse*=pulseDecay;
-            double y=v*P.dry;
-            for(int b=0;b<nf;b++){
-                double[] c=bq[b],s=st[b];
-                double o=c[0]*v+c[1]*s[0]+c[2]*s[1]-c[3]*s[2]-c[4]*s[3];
-                s[1]=s[0];s[0]=v;s[3]=s[2];s[2]=o;
-                y+=o*P.formants[b][2]*3;
+            double nz,dc,level;
+            if(L==null){
+                // Orders: sin(m*phase) for m = 1..16 by the Chebyshev recurrence, one sin and one cos per sample.
+                double c2=2*Math.cos(phase),prev=0,cur=Math.sin(phase),v=0;
+                for(int m=0;m<16;m++){v+=amp[m]*cur;double next=c2*cur-prev;prev=cur;cur=next;}
+                v*=P.orderGain;
+                nz=noise();
+                v+=pulse*(pl[0]+pl[1]*nz)*(pl[2]+pl[3]*pedal);   // combustion pulse with noise in it
+                v+=nz*P.flow*flowK*(.2+pedal)*Math.min(1,rpm/4000);    // intake / flow noise with load (and the cam)
+                pulse*=pulseDecay;
+                double y=v*P.dry;
+                for(int b=0;b<nf;b++){
+                    double[] c=bq[b],s=st[b];
+                    double o=c[0]*v+c[1]*s[0]+c[2]*s[1]-c[3]*s[2]-c[4]*s[3];
+                    s[1]=s[0];s[0]=v;s[3]=s[2];s[2]=o;
+                    y+=o*P.formants[b][2]*3;
+                }
+                dc=y-hpIn+.995*hp;hpIn=y;hp=dc;
+                level=master*Math.min(1,rpm/800)*(.45+.55*pedal)*(.60+.40*Math.min(1,rpm/6000))*cut;
+            }else{   // 4기통 터보 · 물리 모델: the loops instead of the orders, pulse, flow and formants (the pops below stay)
+                nz=noise();pulse*=pulseDecay;
+                dc=L.next(rpm,pedal);
+                level=master*Math.min(1,rpm/800)*(LOOP_IDLE+(1-LOOP_IDLE)*pedal)*(.75+.25*Math.min(1,rpm/6000))*cut*LOOP_GAIN;
             }
-            double dc=y-hpIn+.995*hp;hpIn=y;hp=dc;
-            double level=master*Math.min(1,rpm/800)*(.45+.55*pedal)*(.60+.40*Math.min(1,rpm/6000))*cut;
             if(clatterEnv>.001){clatLp+=(nz-clatLp)*.55;dc+=(nz-clatLp)*clatterEnv*P.clatter*.5*(.4+.6*pedal);clatterEnv*=.93;}   // diesel knock: a ~1 ms bright click
             double s=dc*level*ev;
             double spool=Math.max(0,Math.min(1,boost/1.2));

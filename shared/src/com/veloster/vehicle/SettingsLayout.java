@@ -91,11 +91,14 @@ public final class SettingsLayout {
     /** EngineSynth.ENGINES and EXHAUSTS names, in their order. */
     public static final String[] SOUND_ENGINES={"1.6 터보 4기통","직렬 6기통 터보","V6 트윈터보","V8 크로스플레인","V8 플랫플레인",
         "4기통 · 2.0 터보 핫해치","4기통 · 고회전 캠 전환","4기통 · 수평대향 터보","4기통 · 랠리 안티랙","4기통 · 경량 자연흡기","4기통 · 디젤 터보",
-        "녹음 · GT FUSION V8","녹음 · V8","녹음 · Honda 3.2 V6","녹음 · BAC Mono","녹음 · Ferrari 458","녹음 · BMW M1 Procar"};   // 녹음: RecordedEngine.NAMES (NEMESIS, the phone brings the pack)
+        "녹음 · GT FUSION V8","녹음 · V8","녹음 · Honda 3.2 V6","녹음 · BAC Mono","녹음 · Ferrari 458","녹음 · BMW M1 Procar",   // 녹음: RecordedEngine.NAMES (NEMESIS, the phone brings the pack)
+        "4기통 터보 · 물리 모델"};   // SOUND_LOOPS: LoopEngine, its pack in the APK
     /** The synth's engines (EngineSynth.engines()) come first; the NEMESIS recordings after them. */
     public static final int SOUND_SYNTH=11;
+    /** The engine played by LoopEngine (2026-12-20): after the recordings, as indexes are saved. */
+    public static final int SOUND_LOOPS=17;
     /** Engines with a turbo (whistle and blow-off rows apply), per SOUND_ENGINES. */
-    public static final boolean[] SOUND_HAS_TURBO={true,true,true,false,false,true,false,true,true,false,true,false,false,false,false,false,false};
+    public static final boolean[] SOUND_HAS_TURBO={true,true,true,false,false,true,false,true,true,false,true,false,false,false,false,false,false,true};
     public static final String[] SOUND_EXHAUSTS={"순정","스포츠 머플러","중통 제거","풀 배기 · 팝앤뱅"};
     /** A − / + row's value after a tap in zone z (1 −, 2 +, 0 default). */
     public static int soundStep(int row,int value,int z){
