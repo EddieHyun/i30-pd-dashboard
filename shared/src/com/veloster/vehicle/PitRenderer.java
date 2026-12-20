@@ -524,7 +524,7 @@ public final class PitRenderer {
     void forgetHead(){headKey^=0x5a5a5a5a;}
     /** The dashboard went out of sight: the page and header bitmaps, the screen list's previews and every screen's kept
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
-    public void trim(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();}   // mtSport and the kept shapes too (upstream db3dc11)
+    public void trim(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){
         if(old!=null&&old.getWidth()==w&&old.getHeight()==h){old.eraseColor(0);return old;}
         return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
@@ -1641,13 +1641,17 @@ public final class PitRenderer {
     private float textWidth(String s,float size,boolean bold){paint.setTypeface(face(size,bold));paint.setTextSize(size);return paint.measureText(s);}
     /** The face text() draws in: boldFace for bold when set; in B a bold number from 26 px thin (Look). */
     private Typeface face(float size,boolean bold){return bold&&boldFace!=null?boldFace:bold&&thin()&&size>=26?light():bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT;}
-    private void drawMedia(Canvas c,boolean notice){
+    /** 곡 바뀜 카드 (MediaState notice: 5 s over a page that is not 음악) in B (owner 12-21): a face without a frame as
+     *  VehicleDash.say's band, the art in round corners as 택시's 음악 칸 and 음악 화면, a round progress line. Place, size,
+     *  words and time as before. */
+    private void drawMedia(Canvas c,boolean notice){boolean was=b(true);try{drawNotice(c);}finally{bBack(was);}}
+    private void drawNotice(Canvas c){
         long age=music==null?0:music.noticeAgeMs;
         float phase=Math.min(1f,Math.min(age/250f,(5000-age)/250f));
         phase=Math.max(0,phase);phase=1-(1-phase)*(1-phase);
         float top=347+133*(1-phase);
-        panel(c,18,top,764,101,0xff12212a,BLUE);
-        cover(c,30,top+12,76);
+        round(c,18,top,782,top+101,Look.R_CARD,Look.S2);
+        noticeCover(c,30,top+12);
         String source=music==null||music.source.length()==0?"MEDIA":music.source;
         text(c,source,120,top+18,11,BLUE,true);
         String title=music==null||music.title.length()==0?"—":music.title;
@@ -1657,9 +1661,22 @@ public final class PitRenderer {
         if(music!=null && music.hasProgress()){
             String times=MediaState.time(music.positionMs)+" / "+MediaState.time(music.durationMs);
             text(c,times,622,top+64,12,WHITE,false);
-            box(c,120,top+79,764,top+83,LINE);
-            box(c,120,top+79,120+644*music.progress(),top+83,BLUE);
+            round(c,120,top+79,764,top+83,2,Look.S3);   // B: a 4 px round line, as 음악 화면's
+            round(c,120,top+79,Math.max(124,120+644*music.progress()),top+83,2,Look.accent());
         }
+    }
+    /** The card's art: cut square with round corners (Look.R_CARD) once per picture, a frame copies it 1:1 (ENGINE_UI_RULES 3-4;
+     *  4.2's GPU canvas cannot clip to a path). No art: a face with ♪, as 음악 화면's empty cover. */
+    private static final int NOTICE_ART=76;
+    private Bitmap noticeArt,noticeFor;private final android.graphics.Rect noticeSrc=new android.graphics.Rect();
+    private void noticeCover(Canvas c,float x,float y){
+        Bitmap a=artwork;int s=NOTICE_ART;
+        if(a==null||a.isRecycled()||a.getWidth()<=0||a.getHeight()<=0){round(c,x,y,x+s,y+s,Look.R_CARD,Look.S3);centered(c,"♪",x+s/2f,y+s*.61f,s*.35f,BLUE,true);return;}
+        if(noticeArt==null||noticeArt.isRecycled()){noticeArt=Bitmap.createBitmap(s,s,Bitmap.Config.ARGB_8888);noticeFor=null;}
+        if(a!=noticeFor){noticeFor=a;int w=a.getWidth(),h=a.getHeight(),sq=Math.min(w,h);noticeArt.eraseColor(0);Canvas bc=new Canvas(noticeArt);
+            rr.set(0,0,s,s);android.graphics.Path clip=new android.graphics.Path();clip.addRoundRect(rr,Look.R_CARD,Look.R_CARD,android.graphics.Path.Direction.CW);bc.clipPath(clip);
+            noticeSrc.set((w-sq)/2,(h-sq)/2,(w+sq)/2,(h+sq)/2);bc.drawBitmap(a,noticeSrc,rr,paint);}
+        c.drawBitmap(noticeArt,x,y,null);
     }
     private void cover(Canvas c,float x,float y,float size){
         box(c,x,y,x+size,y+size,0xff1c303b);

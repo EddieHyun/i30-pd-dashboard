@@ -33,6 +33,7 @@ public final class MusicPreview {
         Telemetry model=new Telemetry();int last=raw.size()*2/3;long now=1_000_000;
         for(int n=0;n<=last;n++){now=1_000_000+n*80L;TabsPreview.feed(model,raw.get(n),now);}
         android.graphics.Bitmap cover=android.graphics.Bitmap.of(ImageIO.read(new File(a[2])));
+        if("notice".equals(System.getProperty("preview.only"))){notices(out,tag,model,now,cover);return;}   // PREVIEW_ONLY=notice: the track-change card alone
         shot(out,tag+"_art_lyrics",model,now,cover,"Coastline Drive","Moonbird","Night Signals",LRC,22500);
         shot(out,tag+"_noart_lyrics",model,now,null,"Coastline Drive","Moonbird","",LRC,15000);
         shot(out,tag+"_art_nolyrics",model,now,cover,"Lantern Rain","Blue Wiper","Wet Roads",null,95000);
@@ -203,4 +204,21 @@ public final class MusicPreview {
         ImageIO.write(img,"png",new File(out,name+".png"));
     }
     static int panel;
+    /** 곡 바뀜 카드 (PitRenderer.drawMedia notice) over pages that are not 음악: art / none, a long title, mid-slide. */
+    static void notices(File out,String tag,Telemetry model,long now,android.graphics.Bitmap art)throws Exception{
+        String lt="한강 따라 달리는 밤의 드라이브 (Night Drive Remix) - Extended Tunnel Version feat. Everyone",la="City Lights Band, Moonbird, Redline Club, Blue Wiper, Gravel Choir";
+        notice(out,tag+"_classic_art",model,now,art,"해안도로의 밤","달새",ClusterPicker.CLASSIC,1000);
+        notice(out,tag+"_classic_noart",model,now,null,"해안도로의 밤","달새",ClusterPicker.CLASSIC,1000);
+        notice(out,tag+"_classic_long",model,now,art,lt,la,ClusterPicker.CLASSIC,1000);
+        notice(out,tag+"_tacho_long_noart",model,now,null,lt,la,ClusterPicker.TACHO,1000);
+        notice(out,tag+"_classic_slide",model,now,art,"Coastline Drive","Moonbird",ClusterPicker.CLASSIC,130);
+    }
+    static void notice(File out,String name,Telemetry model,long now,android.graphics.Bitmap art,String title,String artist,int page,long age)throws Exception{
+        MediaState ms=new MediaState();ms.mode(0x36);ms.update(1,true,title,true,artist,true,83000,true,214000,false,now);ms.playback(1,1);
+        long at=now+600+age;MediaState.Snapshot t=ms.snapshot(at);
+        BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);
+        PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(page));r.setArtwork(art);
+        r.draw(new android.graphics.Canvas(img.createGraphics()),800,480,false,model,at,0,false,t);
+        ImageIO.write(img,"png",new File(out,name+".png"));
+    }
 }
