@@ -8,18 +8,19 @@ public final class NaviGuidanceTest {
     public static void main(String[] a) {
         byte[] d = new byte[81];
         d[1] = 3; d[2] = 0x11;                        // 3 lanes, left pocket lane 1, right pocket the rightmost lane
-        d[3] = 1; d[19] = 7;                          // lane 1: left, may
-        d[4] = 2 | (1 << 2); d[22] = 0x10; d[23] = 0x12;   // lane 2: ahead (take) + right (may), the engine's two-way parts
-        d[5] = 0; d[25] = 3;                          // lane 3: right, not on the route
+        d[3] = 1; d[19] = 7;                          // lane 1: left, the route can use it (engine log valid 1)
+        d[4] = 2 | (1 << 2); d[22] = 0x10; d[23] = 0x12;   // lane 2: ahead (추천, valid 2) + right (can use), the engine's two-way parts
+        d[5] = 3; d[25] = 3;                          // lane 3: right, off the route (valid 3)
         d[71] = 4;                                    // bus priority on lane 3
         NaviLanes l = NaviLanes.from(d);
         check(l != null && l.count == 3 && l.leftPocket == 1 && l.rightPocket == 1, "parsed, pocket masks");
-        check(!l.take(0) && l.take(1) && !l.take(2), "take lane 2 only");
-        check(l.best(0) == 1 && l.best(2) == 0, "possibilities");
+        check(l.take(0) && l.take(1) && !l.take(2), "1 and 2 on the route, 3 off it (12-20: 1 and 3 were swapped)");
+        check(l.best(0) == 1 && l.best(1) == 2 && l.best(2) == 0, "possibilities");
+        check(NaviLanes.shade(2) == 2 && NaviLanes.shade(1) == 1 && NaviLanes.shade(3) == 0 && NaviLanes.shade(0) == 0, "shade: 추천 blue, can use lit, off the route / none dim");
         check(l.icons[1][0] == 0x10 && l.icons[1][1] == 0x12 && l.icons[1][2] == -1, "lane 2 icons, empty third");
         check(NaviLanes.angle(l.icons[1][0]) == 0 && NaviLanes.angle(l.icons[1][1]) == 90, "ahead + right drawn as such, not two aheads");
         check(l.has(l.bus, 2) && !l.has(l.bus, 1), "bus lane");
-        check(l.takeText().equals("2"), "take text");
+        check(l.takeText().equals("1,2"), "take text");
         check(NaviLanes.angle(1) == 0 && NaviLanes.angle(2) == 45 && NaviLanes.angle(3) == 90 && NaviLanes.angle(5) == -180
             && NaviLanes.angle(7) == -90 && NaviLanes.angle(8) == -45, "one-way images (car 12-13: 5 U-turn, 7 left, 1 ahead, 2 slight right)");
         // 12-14 owner's photo: U-turn + left in the left pocket came as two-way parts (engine log 12-02: idx 14 + 10 for the same lane)
@@ -31,7 +32,11 @@ public final class NaviGuidanceTest {
         byte[] u = d.clone(); u[19] = 0x2e;
         NaviLanes odd = NaviLanes.from(u);
         check(odd.odd() && !l.odd() && odd.raw().contains("2e/1?"), "unknown number flagged in the log line");
-        check(l.raw().equals("3 lanes L1 R1 | 07/1 | 10/2 12/1 | 03/0 bus 4"), "log line: " + l.raw());
+        check(l.raw().equals("3 lanes L1 R1 | 07/1 | 10/2 12/1 | 03/3 bus 4"), "log line: " + l.raw());
+        byte[] g = new byte[81]; g[1] = 6; g[2] = 0x30;   // user photo 12-20: U-turn+left, left, ahead, ahead, right, right; going on
+        int[][] ui = {{0x0e, 0x0a}, {7}, {1}, {1}, {3}, {3}}; int[] up = {3 | 3 << 2, 3, 1, 1, 3, 3};
+        for (int i = 0; i < 6; i++) { g[3 + i] = (byte) up[i]; for (int k = 0; k < ui[i].length; k++) g[19 + 3 * i + k] = (byte) ui[i][k]; }
+        check(NaviLanes.from(g).takeText().equals("3,4"), "going on past the turn bays: the two ahead lanes, not the bays");
         byte[] pk = new byte[81]; pk[1] = 6; pk[2] = 0x36;   // left pocket lanes 1-2, right pocket 2nd and 3rd from the right
         NaviLanes p2 = NaviLanes.from(pk);
         check(p2.leftPocket == 2 && p2.rightPocket == 3, "pocket masks to framed lane counts");

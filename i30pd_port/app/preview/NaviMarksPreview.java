@@ -79,9 +79,9 @@ public final class NaviMarksPreview {
         Tbt.set(Tbt.NONE,NOW);
         sheet(new File(out,"marks.png"),"안내 표시 — 적용 후 (N · 레드 테마)","상단바 칩 · 300 m 띠 · 크게 보기. 같은 색 한 번 칠(arrowOutline 방식)",rows);
         // 차로 줄: 실제 차로 바이트(NaviGuidanceTest 3차로, 12-13 사진 줄) + 하이패스 · 고가 · 지하 마스크(실차 미확인, 넣은 값)
-        byte[] test=new byte[NaviLanes.SIZE];test[1]=3;test[2]=0x11;test[3]=1;test[19]=7;test[4]=2|(1<<2);test[22]=0x10;test[23]=0x12;test[5]=0;test[25]=3;
-        byte[] photo=new byte[NaviLanes.SIZE];photo[1]=7;photo[2]=0x30;int[] pi={5,7,7,1,1,2,2};for(int i=0;i<7;i++){photo[19+3*i]=(byte)pi[i];photo[3+i]=3;}
-        byte[] toll=new byte[NaviLanes.SIZE];toll[1]=5;for(int i=0;i<5;i++){toll[19+3*i]=1;toll[3+i]=(byte)(i==1||i==2?3:1);}
+        byte[] test=new byte[NaviLanes.SIZE];test[1]=3;test[2]=0x11;test[3]=3;test[19]=7;test[4]=2|(1<<2);test[22]=0x10;test[23]=0x12;test[5]=0;test[25]=3;
+        byte[] photo=new byte[NaviLanes.SIZE];photo[1]=7;photo[2]=0x30;int[] pi={5,7,7,1,1,2,2};for(int i=0;i<7;i++){photo[19+3*i]=(byte)pi[i];photo[3+i]=1;}
+        byte[] toll=new byte[NaviLanes.SIZE];toll[1]=5;for(int i=0;i<5;i++){toll[19+3*i]=1;toll[3+i]=(byte)(i==1||i==2?1:3);}
         Object[][] lanes={{"하이패스 — 요금소 5차로","[75]=0x06",toll,75,0x06},{"하이패스 — 테스트 3차로","[75]=0x02",test,75,0x02},
             {"고가 — 테스트 3차로","[67]=0x06 (Π 위로 올림)",test,67,0x06},{"고가 — 12-13 사진 줄","[67]=0x60 (꺾인 화살표 옆)",photo,67,0x60},
             {"지하차도 — 12-13 사진 줄","[69]=0x18 (∩ 그대로)",photo,69,0x18}};

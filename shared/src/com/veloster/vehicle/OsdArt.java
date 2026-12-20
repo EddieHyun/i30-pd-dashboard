@@ -661,13 +661,12 @@ public final class OsdArt {
                 float lx = row0 + i * lw;
                 if (i > 0) { p.setStyle(Paint.Style.FILL); p.setColor(line); for (float yy = rowTop + 2; yy < rowBottom - 2; yy += 7) c.drawRect(lx - 1, yy, lx + 1, yy + 4, p); }
                 if (lanes.has(lanes.bus, i)) PitRenderer.busLane(c, p, lx + 2, rowTop + 2, lx + lw - 2, rowBottom, lanes.icons[i][0] >= 0 ? Math.min(lw - 4, 26) * 1.2f + 6 : 0);   // 버스 전용차로
-                boolean take = lanes.take(i);
                 for (int pass = 0; pass < 3; pass++) {   // one path per colour, filled once (PitRenderer.arrowOutline): dim, the skin's ink (its lit may be a blue), 추천 차로 blue
                     Path q = new Path();
                     boolean any = false;
                     for (int k = 0; k < 3; k++) {
                         int ic = lanes.icons[i][k];
-                        if (ic < 0 || (lanes.poss[i][k] == 2 ? 2 : take && lanes.poss[i][k] >= 2 ? 1 : 0) != pass) continue;
+                        if (ic < 0 || NaviLanes.shade(lanes.poss[i][k]) != pass) continue;
                         any |= laneArrow(q, lx + lw / 2, rowBottom - 4, Math.min(lw - 4, 26), NaviLanes.angle(ic));
                     }
                     if (any) { p.setStyle(Paint.Style.FILL); p.setColor(pass == 0 ? dim : pass == 1 ? s.ink : NaviLanes.REC_BLUE); c.drawPath(q, p); }

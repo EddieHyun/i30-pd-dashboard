@@ -1473,15 +1473,14 @@ public final class PitRenderer {
             text(h,d,x+36,b-11,22*k,WHITE,true);float dw=distW(d,22*k);
             if(chipTow!=null)ellipsis(h,chipTow,x+36+dw+6,b-12,17,TOW_MAX,WHITE);
             x+=36+dw+(chipTow==null?0:6+towW(17))+8+6;}
-        if(lw>0){   // the lanes as the stock navigation's row: the lanes to take lit, the rest dim, dashed lines between
+        if(lw>0){   // the lanes as the stock navigation's row: 추천 blue, the route's lanes lit, the rest dim (NaviLanes.shade), dashed lines between
             int lit=WHITE,dim=(WHITE&0x00ffffff)|0x50000000;float bottom=b-6,lwi=chipLaneW,sc=lwi/LANE_W;
             for(int i=0;i<chipLanes.count;i++){float lx=x+3+i*lwi;
                 if(chipLanes.has(chipLanes.bus,i))busLane(h,paint,lx+1,t+5,lx+lwi-1,b-4,chipLanes.icons[i][0]>=0?17:0);
                 if(i>0){paint.setStyle(Paint.Style.FILL);paint.setColor(0x40ffffff);for(float yy=t+7;yy<bottom-1;yy+=6)h.drawRect(lx-.5f,yy,lx+.5f,yy+3,paint);}
-                boolean take=chipLanes.take(i);
                 int ways=0;float uturn=0;for(int q=0;q<3;q++){float an=NaviLanes.angle(chipLanes.icons[i][q]);if(Float.isNaN(an))continue;ways++;if(Math.abs(an)>=180)uturn=Math.signum(an);}
                 float cx=lx+lwi/2-(ways>1?uturn*2*sc:0);   // U-turn + another way: the stem a little away from the U-turn's side, as the stock icon
-                laneArrows(h,cx,bottom,i,take,lit,dim,sc,ways>1);
+                laneArrows(h,cx,bottom,i,lit,dim,sc,ways>1);
                 NaviMarks.lane(h,paint,shape,chipLanes,i,lx,lx+lwi,t+5,1,T(lit),chipLanes.has(chipLanes.bus,i)?NaviLanes.BUS_SLOT:face);}   // 하이패스 H 칩, 고가 Π, 지하차도 ∩ + 꺼지는 머리 (owner 12-16, 12-17)
             // 포켓 차로 (left / right pocket, NaviLanes): an outline along the outer side and under them, as the stock row draws
             // its turn bay (12-13 photo: U-turn + left framed). Count = the pocket nibble, read from the firmware, not yet seen on the car.
@@ -1509,10 +1508,10 @@ public final class PitRenderer {
      *  NaN (no image / an unknown number): nothing. s = lane width / LANE_W, the height stays. Each way is one outline
      *  (arrowOutline) and the ways of one colour are one path filled once, so a dim (see-through) arrow is not darker
      *  where a stem, a bend or a head overlap (owner 12-16). Dim first, then lit, then 추천 blue on top. */
-    private void laneArrows(Canvas c,float cx,float bottom,int i,boolean take,int lit,int dim,float s,boolean shared){
+    private void laneArrows(Canvas c,float cx,float bottom,int i,int lit,int dim,float s,boolean shared){
         for(int pass=0;pass<3;pass++){boolean any=false;lanePath.reset();
             for(int q=0;q<3;q++){int ic=chipLanes.icons[i][q];if(ic<0)continue;int ps=chipLanes.poss[i][q];
-                if((ps==2?2:take&&ps>=2?1:0)!=pass)continue;float an=NaviLanes.angle(ic);if(Float.isNaN(an))continue;
+                if(NaviLanes.shade(ps)!=pass)continue;float an=NaviLanes.angle(ic);if(Float.isNaN(an))continue;
                 laneOutline(lanePath,cx,bottom,an,s,shared);any=true;}
             if(any){paint.setStyle(Paint.Style.FILL);paint.setColor(T(pass==0?dim:pass==1?lit:NaviLanes.REC_BLUE));c.drawPath(lanePath.kept(),paint);}}
     }

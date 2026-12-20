@@ -21,11 +21,13 @@ package com.veloster.vehicle;
  * left came as 14 + 10, ahead + right as 16 + 18). Until 12-14 those drew as ahead (owner's photo: U-turn + left as
  * one straight arrow). 0 is no image (the table's 0xff): nothing drawn. A direction the engine marks not valid would
  * keep its angle code instead (0 ahead, 1 / 2 slight right / left, ...); not seen in the drive logs.
- * Possibility: the engine's lane valid type 1, 2, 3 comes as 3, 2, 1 (GuidanceEngine::convertHtoecLaneValidType, then
- * the JSON writer). Engine log 11-24..12-11 ([NEngRG][P][Lane] valid): going on, the ahead lanes 1 and the turn lane 3
- * ([7/3][1/1][1/1], ahead+right [16/1 18/3]); before a turn one lane 2 and the rest 3 ([1/3][1/3][2/2]). So 2 = 추천
- * 차로 (drawn REC_BLUE, as the stock row), 3 = a lane the route can use (lit), 1 = off the route (dim). Non-hipass lanes
- * next to hipass lanes get 1 for 2.
+ * Possibility: the same number the engine logs as valid in [NEngRG][P][Lane] (libExSLNavi 260114: HGuidanceProxy::GetLaneInfo
+ * and FrameRG::updateClusterLaneInfoUpdate read one DBus value through the same 1 3 2 table, 0x2c7c254). 1 = a lane the
+ * route can use, 2 = 추천 차로, 3 = off the route: the stock row draws them lane_arrow_b, _a, _c
+ * (GuideResource::getNormalDirectionImage after convertHtoecLaneValidType 1->2, 2->3, 3->1). Drive logs 11-17..12-19: no
+ * turn ahead, every lane 1; going on past a turn bay, the bay 3 and the ahead lanes 1 ([9/3][0/1][0/1]); before a turn the
+ * lane to take 2, the rest 3 ([9+6/33][0/3][3/2]). Until 12-20 we read 1 and 3 the wrong way round (user photo 12-20:
+ * turn bays lit, the ahead lanes dim). The packer turns a non-hipass lane's lone 2 into 1 next to hipass lanes.
  */
 public final class NaviLanes {
     public static final int SIZE = 81;
@@ -72,14 +74,18 @@ public final class NaviLanes {
         return new NaviLanes(d);
     }
 
-    /** The highest possibility of a lane's icons. */
+    /** How a way is drawn: 2 추천 차로 (REC_BLUE), 1 the route can use it (lit), 0 off the route (3) or no advice (0, dim). */
+    public static int shade(int possibility) { return possibility == 2 ? 2 : possibility == 1 ? 1 : 0; }
+
+    /** The best shade of a lane's icons. */
     public int best(int lane) {
         int b = 0;
-        for (int k = 0; k < 3; k++) if (icons[lane][k] >= 0) b = Math.max(b, poss[lane][k]);
+        for (int k = 0; k < 3; k++) if (icons[lane][k] >= 0) b = Math.max(b, shade(poss[lane][k]));
         return b;
     }
 
-    public boolean take(int lane) { return best(lane) >= 2; }
+    /** The route can use the lane (추천 or not). */
+    public boolean take(int lane) { return best(lane) >= 1; }
 
     public boolean has(int mask, int lane) { return (mask & (1 << lane)) != 0; }
 
