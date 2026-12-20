@@ -127,20 +127,17 @@ final class DragCluster extends ClusterKit {
 
     private void safetyNotice(Canvas c){
         fill(c,0,52,800,480,0xcf020812);
-        round(c,88,116,712,410,18,0xff101f31);
-        outline(c,88,116,712,410,18,1.5f,0xff46627d);
+        round(c,88,116,712,410,Look.R_WIN,Look.S1);   // the Win frame: a face, no edge, pill keys (owner 12-20 remnants 3)
         ring(c,135,161,16,2.5f,ACC);
         dot(c,135,154,2.2f,ACC);
         line(c,135,159,135,170,3,ACC);
         bold(c,t("측정 전 확인"),169,171,25,TX,L);
-        fill(c,LEFT,196,RIGHT,197,0xff344d66);
         bold(c,t("안전한 곳에서만 측정"),LEFT,238,24,ACC,L);
         bold(c,t("주변 사람 · 차량 먼저 확인"),LEFT,276,20,TX,L);
-        round(c,LEFT,TOP,CANCEL_END,BOTTOM,10,0xff21364b);
-        outline(c,LEFT,TOP,CANCEL_END,BOTTOM,10,1,0xff4b6781);
-        round(c,CONFIRM,TOP,RIGHT,BOTTOM,10,0xff98daff);
+        round(c,LEFT,TOP,CANCEL_END,BOTTOM,(BOTTOM-TOP)/2f,Look.S2);
+        round(c,CONFIRM,TOP,RIGHT,BOTTOM,(BOTTOM-TOP)/2f,Look.accent());
         bold(c,t("취소"),(LEFT+CANCEL_END)/2,357,22,TX,C);
-        bold(c,t("확인 · 준비"),(CONFIRM+RIGHT)/2,357,22,0xff061827,C);
+        bold(c,t("확인 · 준비"),(CONFIRM+RIGHT)/2,357,22,Look.onAccent(),C);
     }
 
     /** Consume body touches while the notice is visible. Only a complete tap on confirm can arm. */
@@ -179,7 +176,7 @@ final class DragCluster extends ClusterKit {
         int bg=running?0xf1102231:armed?0xfa251f18:0xff98daff;
         int ink=running?(foul?RD:GR):armed?AM:0xff061827;
         round(c,KL,KT,KR,KB,12,bg);
-        outline(c,KL,KT,KR,KB,12,1.5f,running||armed?ink:0xffe1f6ff);
+        if(running||armed)outline(c,KL,KT,KR,KB,12,1.5f,ink);   // B: a frame only for a state (running, armed), not at rest (owner 12-20 remnants 4)
         String name=running?t("측정 중"):armed?t("취소"):t("측정 준비");
         float x=(KL+KR-width(name,24,Typeface.DEFAULT_BOLD))*.5f-20;
         if(running)dot(c,x+8,433,8,ink);
@@ -207,7 +204,6 @@ final class DragCluster extends ClusterKit {
         bold(c,"km/h",labelX,162,17,ACC,L);
         boolean up=shift!=null&&shift.shift;
         round(c,478,121,534,166,8,up?0xffa6e6ff:0xff0a1828);
-        outline(c,478,121,534,166,8,1.3f,up?TX:0xff437192);
         bold(c,"GEAR",506,134,11,up?0xff0a1828:MU,C);
         bold(c,gear(),506,160,26,up?0xff0a1828:ACC,C);
         boolean live=launchAt>=0;

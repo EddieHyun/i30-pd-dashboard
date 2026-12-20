@@ -141,6 +141,8 @@ public final class RaceRenderer {
         text(c,t,x,y,size,color,Paint.Align.LEFT);
     }
     private void box(Canvas c,float l,float t,float rr,float b,int fill){
+        // 기록 page: B round faces, no frame, like the other B screens; a warning tints the face (owner 12-20 remnants 1)
+        if(thin){p.setStyle(Paint.Style.FILL);p.setColor(fill==D()?Look.mix(Look.S2,D(),.25f):Look.map(fill));r.set(l,t,rr,b);c.drawRoundRect(r,Look.R_CARD,Look.R_CARD,p);return;}
         // square cells with their frame as before B: the screen is full of numbers (owner 12-19 item 356)
         if(ThemeShapes.cell(c,p,cellPath,cellRect,l,t,rr,b,T(fill),T(LINE)))return;
         p.setStyle(Paint.Style.FILL);p.setColor(T(fill));c.drawRect(l,t,rr,b,p);
@@ -173,7 +175,7 @@ public final class RaceRenderer {
         p.setTypeface(Typeface.DEFAULT);p.setTextSize(12);float uw=p.measureText(unit);   // the face text() drew the unit in: in LIVE the unit was not drawn and the paint still held the last value's face
         float room=rr-14-uw-(l+8),w=rwidth(value,size);   // six record cells are ~123 px: 6242 or +1.52 at 38 px ran into the next cell
         rnumber(c,value,rr-14-uw,b-10,w>room?size*room/w:size,color);
-        if(color==D())ThemeShapes.ring(c,p,l,t,rr,b);
+        if(color==D()&&!thin)ThemeShapes.ring(c,p,l,t,rr,b);
     }
     /** Bar cell (188..228) under RPM/speed: caption left, reading right, a 30-block bar (F1 pedal style).
      * fromRight fills right to left (brake), mirroring the accelerator across the gear column. */
@@ -511,14 +513,14 @@ public final class RaceRenderer {
         if(ct){float l=L+5*(w5+8),rr=l+w5;
             boolean hot=Telemetry.clutchLevel(st.maxClutchOdd)==2||Telemetry.clutchLevel(st.maxClutchEven)==2;
             box(c,l,258,rr,458,hot?D():PANEL);
-            text(c,"MAX CLUTCH",l+12,282,13,hot?BG:MUTED,Paint.Align.LEFT);
-            maxClutch(c,"ODD",st.maxClutchOdd,l,rr,384,hot);maxClutch(c,"EVEN",st.maxClutchEven,l,rr,438,hot);}
+            text(c,"MAX CLUTCH",l+12,282,13,hot?D():MUTED,Paint.Align.LEFT);
+            maxClutch(c,"ODD",st.maxClutchOdd,l,rr,384);maxClutch(c,"EVEN",st.maxClutchEven,l,rr,438);}
         text(c,com.veloster.i18n.UiText.t("BEST·MAX는 이번 주행 값 · 측정 칸을 누르면 기록실"),R,473,12,MUTED,Paint.Align.RIGHT);   // off the screen's edge (was 478 of 480)
     }
-    private void maxClutch(Canvas c,String name,float t,float l,float rr,float y,boolean filled){
-        int lv=Telemetry.clutchLevel(t),ink=filled?BG:Float.isNaN(t)?MUTED:lv==1?AMBER:WHITE;
-        text(c,name,l+12,y-38,12,filled||lv>0?ink:MUTED,Paint.Align.LEFT);
-        text(c,"°C",rr-10,y,13,filled?BG:MUTED,Paint.Align.RIGHT);
+    private void maxClutch(Canvas c,String name,float t,float l,float rr,float y){
+        int lv=Telemetry.clutchLevel(t),ink=Float.isNaN(t)?MUTED:lv==2?D():lv==1?AMBER:WHITE;   // B: the tinted face keeps the ink, red where hot
+        text(c,name,l+12,y-38,12,lv>0?ink:MUTED,Paint.Align.LEFT);
+        text(c,"°C",rr-10,y,13,MUTED,Paint.Align.RIGHT);
         text(c,fmt("%.0f",t),rr-32,y,36,ink,Paint.Align.RIGHT);
     }
     private void text(Canvas c,String t,float x,float y,float size,int color,Paint.Align align){

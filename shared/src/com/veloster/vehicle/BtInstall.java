@@ -58,9 +58,7 @@ public final class BtInstall {
     /** The result to the phone (now or at its next connection) and a short note on the car's screen. */
     private static void told(final boolean ok,final String text){
         BtUpdate.result(ok,text);
-        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){
-            try{android.widget.Toast.makeText(app,ok?com.veloster.i18n.UiText.t("업데이트 완료")+" · "+text:text,android.widget.Toast.LENGTH_LONG).show();}
-            catch(RuntimeException e){/* no window: the phone still hears */}}});
+        VehicleDash.say(ok?com.veloster.i18n.UiText.t("업데이트 완료")+" · "+text:text);
     }
     private static String myName(){try{return app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;}catch(Exception e){return "?";}}
 

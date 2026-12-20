@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1220a] 2026-12-20
+기록 화면 · 조망 편집 B 면 | Records, overview edit: B faces
+드래그 확인 창 · 준비 버튼 B 모양 | Drag check window, start key: B
+기록실 창 B 글꼴 · 줄 면 | Records room: B rows
+짧은 알림 화면 안 띠로 | Short notices: a band on screen
+
 [car test-1219za] 2026-12-19
 BT 음악 일시정지 | BT music pause
 

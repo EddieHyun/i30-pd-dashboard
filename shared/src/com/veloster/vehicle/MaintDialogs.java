@@ -7,7 +7,6 @@ import android.text.InputType;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import com.veloster.i18n.UiText;
 import java.util.Locale;
 
@@ -19,7 +18,7 @@ final class MaintDialogs {
     static boolean parked(Telemetry.Sample sp){return !sp.valid||Float.isNaN(sp.value)||sp.value<1;}
     static boolean refuse(Activity a,Telemetry.Sample sp){
         if(parked(sp))return false;
-        Toast.makeText(a,UiText.t("정차 중에만 입력"),Toast.LENGTH_SHORT).show();return true;}
+        VehicleDash.say(UiText.t("정차 중에만 입력"));return true;}
 
     /** 정비's big card button (교환했어요): asks once, then records it as the list's 오늘 교환함 does. */
     static void done(final Activity a,final MaintItems.Store s,final MaintItems.Id id,final float odo,final Runnable after){
@@ -30,8 +29,8 @@ final class MaintDialogs {
     /** Changed today, at the odometer now (a date only for the items kept by date when the odometer is not in yet). */
     private static void today(Activity a,MaintItems.Store s,MaintItems.Id id,float odo,Runnable after){
         boolean dateOnly=id==MaintItems.Id.BRAKE_FLUID||id==MaintItems.Id.WIPER||id==MaintItems.Id.TIRE_AIR||id==MaintItems.Id.BATTERY;
-        if(MaintItems.today()<MaintJudge.CLOCK_FLOOR){Toast.makeText(a,UiText.t("시계 안 맞음 · 날짜 직접 입력"),Toast.LENGTH_LONG).show();return;}   // a record dated before the clock was set reads as years overdue once it is
-        if(Float.isNaN(odo)&&!dateOnly){Toast.makeText(a,UiText.t("오도미터 아직 없음"),Toast.LENGTH_SHORT).show();return;}
+        if(MaintItems.today()<MaintJudge.CLOCK_FLOOR){VehicleDash.say(UiText.t("시계 안 맞음 · 날짜 직접 입력"));return;}   // a record dated before the clock was set reads as years overdue once it is
+        if(Float.isNaN(odo)&&!dateOnly){VehicleDash.say(UiText.t("오도미터 아직 없음"));return;}
         int km=Float.isNaN(odo)?-1:Math.round(odo);MaintItems.Rec r=MaintItems.load(s,id);r.km=km;r.date=MaintItems.today();
         if(id==MaintItems.Id.TIRE_REPLACE){dotDialog(a,s,r,id,after);return;}
         record(s,id,r);after.run();
@@ -62,7 +61,7 @@ final class MaintDialogs {
     /** A DOT typed into the field: 0 when empty, -1 (and a toast) when it is not one. */
     private static int dot(Activity a,EditText e){String t=e.getText().toString().trim();if(t.length()==0)return 0;
         int v=parseInt(t,-1);if(MaintItems.dotAgeMonths(v,MaintItems.today())>=0)return v;
-        Toast.makeText(a,UiText.t("DOT 확인 (주 01–53 + 연도 두 자리)"),Toast.LENGTH_SHORT).show();return -1;}
+        VehicleDash.say(UiText.t("DOT 확인 (주 01–53 + 연도 두 자리)"));return -1;}
     private static void enter(final Activity a,final MaintItems.Store s,final MaintItems.Id id,final float odo,final Runnable after){
         final MaintItems.Rec cur=MaintItems.load(s,id);
         final EditText km=num(a,UiText.t("교환 때 주행거리 km"),cur.km>=0?String.valueOf(cur.km):Float.isNaN(odo)?"":String.valueOf(Math.round(odo)));
@@ -74,8 +73,8 @@ final class MaintDialogs {
             .setPositiveButton(UiText.t("확인"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 MaintItems.Rec r=MaintItems.load(s,id);r.km=parseInt(km.getText().toString(),-1);r.date=MaintItems.parseDate(date.getText().toString());
                 if(id==MaintItems.Id.TIRE_REPLACE){int v=dot(a,dot);if(v<0)return;r.dot=v;}
-                if(MaintItems.kmAhead(r.km,odo)){Toast.makeText(a,UiText.t("지금 주행거리보다 큼")+String.format(Locale.US," (%,d km)",Math.round(odo)),Toast.LENGTH_SHORT).show();return;}
-                if(r.km<0&&r.date<=0){Toast.makeText(a,UiText.t("주행거리나 날짜 중 하나 필요"),Toast.LENGTH_SHORT).show();return;}
+                if(MaintItems.kmAhead(r.km,odo)){VehicleDash.say(UiText.t("지금 주행거리보다 큼")+String.format(Locale.US," (%,d km)",Math.round(odo)));return;}
+                if(r.km<0&&r.date<=0){VehicleDash.say(UiText.t("주행거리나 날짜 중 하나 필요"));return;}
                 record(s,id,r);after.run();}}).show();
     }
     private static void dotDialog(final Activity a,final MaintItems.Store s,final MaintItems.Rec r,final MaintItems.Id id,final Runnable after){
@@ -105,7 +104,7 @@ final class MaintDialogs {
         final EditText date=num(a,"yyyymmdd",ymd(cur));
         new Win(a).setTitle(title).setView(column(a,UiText.t("날짜 (yyyymmdd)"),date)).setNegativeButton(UiText.t("취소"),null)
             .setPositiveButton(UiText.t("확인"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
-                int v=MaintItems.parseDate(date.getText().toString());if(v==0){Toast.makeText(a,UiText.t("날짜는 yyyymmdd"),Toast.LENGTH_SHORT).show();return;}sink.set(v);}}).show();
+                int v=MaintItems.parseDate(date.getText().toString());if(v==0){VehicleDash.say(UiText.t("날짜는 yyyymmdd"));return;}sink.set(v);}}).show();
     }
     static void mode(final Activity a,final MaintItems.Store s,String verdict,final Runnable after){
         String[] modes={UiText.t("자동 (주행 기록으로 판단)"),UiText.t("일반"),UiText.t("가혹 (비포장 · 견인 · 영업용 등)")};

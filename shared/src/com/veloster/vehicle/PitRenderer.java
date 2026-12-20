@@ -398,11 +398,12 @@ public final class PitRenderer {
         }
         if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown()&&!(tbtBig&&tbtShown))drawArtworkToggle(c);   // not over the big guidance view (12-17: it hid 누르면 닫기; the view takes the taps there anyway)
         if(ovEdit&&overviewShown())drawOvEdit(c);
-        {String mb=maintBanner;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
-         if(mb!=null&&maintBannerUntil==0&&!picker&&!model.rearCamera()&&!ownView(page))maintBannerUntil=frameTime+6000;
-         if(!picker&&mb!=null&&frameTime<maintBannerUntil){
-            box(c,16,BANNER_T,784,BANNER_B,0xf00b0f12);box(c,16,BANNER_T,22,BANNER_B,MAINT_AMBER);
-            text(c,mb,34,BANNER_T+28,19,MAINT_AMBER,true);}}
+        {String mb=maintBanner;boolean mt=bannerMaint;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
+         boolean seen=!model.rearCamera()&&!ownView(page)&&(!picker||!mt);   // a short notice (VehicleDash.say, was a toast): 4 s, over the list too
+         if(mb!=null&&maintBannerUntil==0&&seen)maintBannerUntil=frameTime+(mt?6000:4000);
+         if(seen&&mb!=null&&frameTime<maintBannerUntil){boolean was=b(true);   // B: a face, no frame; the reminder a warning's amber tint and ink
+            round(c,16,BANNER_T,784,BANNER_B,Look.R_BTN,mt?chipFace(false,true):Look.S2);
+            fitted(c,mb,32,BANNER_T+28,18,736,mt?MAINT_AMBER:WHITE);bBack(was);}}
         c.restore();
     }
     // ---- still pages (2026-12-05): the race page draws what does not move (panels, captions, units, unlit blocks) once into
@@ -1294,7 +1295,7 @@ public final class PitRenderer {
     }
     private static final int MAINT_AMBER=0xffffb84d;   // the 정비 reminder band
     /** The reminder (VehicleDash.maintTick on CarEngine's tick sets it; until 0 = not shown yet). Kept here, not in VehicleDash: this class draws on a PC too. */
-    public static volatile String maintBanner;static volatile long maintBannerUntil;
+    public static volatile String maintBanner;static volatile long maintBannerUntil;static volatile boolean bannerMaint;   // bannerMaint: the 정비 reminder (a tap opens 정비), else a short notice
     static final float BANNER_T=56,BANNER_B=98;
     private void box(Canvas c,float l,float t,float r,float b,int color){
         if(bOn&&b-t<=2.5f&&r-l>=30&&color==LINE)return;   // B: no rules
@@ -2033,7 +2034,7 @@ public final class PitRenderer {
         OverviewLayout o=overviewLayout;
         if(bOn&&spP())box(c,0,52,800,480,BG);   // B: the warm black under the cards (in the still layer)
         if(ovEdit&&spP())for(int r=0;r<OverviewLayout.ROWS;r++)for(int q=0;q<OverviewLayout.COLS;q++)if(o.free(r,q)){   // 편집: the empty places
-            float x=OverviewLayout.X0+q*OverviewLayout.CW,y=OverviewLayout.Y0+r*OverviewLayout.CH;panel(c,x,y,OverviewLayout.CW-OverviewLayout.GX,OverviewLayout.CH-OverviewLayout.GY,BG,LINE);}
+            float x=OverviewLayout.X0+q*OverviewLayout.CW,y=OverviewLayout.Y0+r*OverviewLayout.CH;round(c,x,y,x+OverviewLayout.CW-OverviewLayout.GX,y+OverviewLayout.CH-OverviewLayout.GY,Look.R_CARD,Look.S1);}
         for(int slot=0;slot<o.count();slot++){
             int i=o.signalAt(slot);
             if((i==Telemetry.CLUTCH_ODD||i==Telemetry.DCT_LIFE_ODD)&&profile.trans==VehicleProfile.Trans.MT&&!ovEdit)continue;   // a 6MT has no clutch temperatures: the slot stays empty
@@ -2049,29 +2050,30 @@ public final class PitRenderer {
      *  bottom right (OverviewLayout.chip). Live pass: over the grouped cards too. */
     private void editMarks(Canvas c,int i,float x,float y,float w,float h){
         box(c,x,y,x+w,y+h,0x99000000);
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(i==ovDrag?4:2);paint.setColor(T(BLUE));c.drawRect(x+1,y+1,x+w-1,y+h-1,paint);paint.setStyle(Paint.Style.FILL);
+        if(i==ovDrag)ring(c,x,y,x+w,y+h,Look.R_CARD,3,Look.accent());   // B: only the card in hand has an edge (owner 12-20 remnants 2)
         float[] r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_HIDE);
-        panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],0xff111415,BLUE);float m=(r[0]+r[2])/2,n=(r[1]+r[3])/2;
+        round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);float m=(r[0]+r[2])/2,n=(r[1]+r[3])/2;   // B pills, no frame
         stroke(c,m-6,n-6,m+6,n+6,WHITE,2.5f);stroke(c,m-6,n+6,m+6,n-6,WHITE,2.5f);
         r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_SIZE);
-        panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],0xff233b46,BLUE);centered(c,OverviewLayout.SIZE_NAMES[overviewLayout.size(i)],(r[0]+r[2])/2,r[3]-8,15,WHITE,true);
+        round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);centered(c,OverviewLayout.SIZE_NAMES[overviewLayout.size(i)],(r[0]+r[2])/2,r[3]-8,15,WHITE,true);
         if(OverviewLayout.hasMax(i)){r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_MAX);   // 출력 · 토크: the MAX starts over here (owner 12-14; was the card's hold)
-            panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],0xff111415,BLUE);centered(c,UiText.t("MAX 지움"),(r[0]+r[2])/2,r[3]-10,14,WHITE,true);}
+            round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);centered(c,UiText.t("MAX 지움"),(r[0]+r[2])/2,r[3]-10,14,WHITE,true);}
     }
     /** 편집's bar over the header and, with ovList, the 항목 list (every card: 켬 · 끔, its size, 자리 없음). The car's only:
      *  the phone draws its own bar and opens a list (it shows the page from under the header). */
-    private void drawOvEdit(Canvas c){
+    private void drawOvEdit(Canvas c){boolean was=b(true);try{ovEdit(c);}finally{bBack(was);}}   // B, as 전체 조망 and 설정 (owner 12-20 remnants 2)
+    private void ovEdit(Canvas c){
         box(c,0,0,800,52,BG);box(c,0,51,800,52,LINE);
         text(c,UiText.t("조망 편집"),20,33,20,WHITE,true);fitted(c,UiText.t("끌어서 순서"),150,32,13,270,MUTED);
         String[] b={UiText.t("항목"),UiText.t("기본값"),UiText.t("완료")};
         for(int k=0;k<3;k++){float[] r=OverviewLayout.barRect(k+1);boolean on=k==2||k==0&&ovList;
-            panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],on?0xff233b46:0xff111415,on?BLUE:LINE);centered(c,b[k],(r[0]+r[2])/2,r[3]-12,15,on?BLUE:WHITE,true);}
+            button(c,b[k],r[0],r[1],r[2]-r[0],r[3]-r[1],on,BLUE);}
         if(!ovList)return;
         box(c,0,52,800,480,0xf2000000|(BG&0xffffff));
         OverviewLayout o=overviewLayout;
         for(int k=0;k<o.all();k++){int s=o.item(k);float[] r=OverviewLayout.listRect(k);boolean on=o.on(s);
-            panel(c,r[0],r[1],r[2]-r[0],r[3]-r[1],on?0xff1c303b:0xff101315,on?BLUE:LINE);
-            panel(c,r[0]+10,r[1]+9,18,18,on?BLUE:BG,on?BLUE:MUTED);
+            round(c,r[0],r[1],r[2],r[3],Look.R_BTN,on?Look.S2:Look.S1);   // B rows: faces, the tick an accent dot
+            if(on)round(c,r[0]+10,r[1]+9,r[0]+28,r[1]+27,9,Look.accent());else ring(c,r[0]+10,r[1]+9,r[0]+28,r[1]+27,9,2,Look.TEXT3);
             String name=UiText.t(overviewName(o,s));
             String note=!on?UiText.t("끔"):!o.placed(s)?UiText.t("자리 없음"):OverviewLayout.SIZE_NAMES[o.size(s)];
             paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(13);float nw=NumText.width(note,paint);
