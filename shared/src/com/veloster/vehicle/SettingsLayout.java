@@ -102,7 +102,7 @@ public final class SettingsLayout {
     /** Output routes the 출력 경로 row cycles through, in EngineSound's route order. */
     /** Checked in the car 2026-11-03: only the alarm channel sounds (front speakers, no bass); the others stay silent on
      *  this firmware and are kept for other head units. */
-    public static final String[] SOUND_ROUTES={"알림 채널 · 앞 스피커","내비 효과음 · 차에서 무음","미디어 소스 · 차에서 무음","안드로이드 기본 · 차에서 무음","음악과 섞기 · 시험"};   // 4 = EngineSound.MIX (from upstream 6095b96b)
+    public static final String[] SOUND_ROUTES={"알림 채널 · 앞 스피커","내비 효과음 · 차에서 무음","미디어 소스 · 차에서 무음","안드로이드 기본 · 차에서 무음"};
     /** Mode pane rows: the two switches, then one row per ClusterPicker.MODES. */
     /** 내비 칸(OSD·HUD·패치)과 길안내(띠·칩): test 전용, 실차 미확인. 정식(main)은 false로 둘을 숨김 — 칸은 목록에서, 길안내 띠 줄은
      *  주행 모드에서 빠지고 길안내는 읽지도 그리지도 않음. beta·test는 true. */

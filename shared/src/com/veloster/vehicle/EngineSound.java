@@ -19,14 +19,7 @@ final class EngineSound implements Runnable {
     private static final int STREAM_NAVI=12;   // android.media.AudioSystem.STREAM_NAVI on this firmware
     private static final int[] ROUTE_STREAM={STREAM_NAVI,STREAM_NAVI,AudioManager.STREAM_MUSIC,AudioManager.STREAM_MUSIC};
     private static final int[] ROUTE_MICOM={0x41,0x40,0x31,-1};   // SYSTEM_ALARM, NAVI_SOUNDEFFECT, MY_MUSIC, none
-    /** 음악과 섞기 (EngineAudioRoute, from upstream 6095b96b): the 5th route, its own channel at the same priority as the music.
-     *  Not usable (another firmware, the channel's identity or settings not as expected, no micom listener): route 0. */
-    static final int MIX=4;
     private static final int BLOCK=512;   // about 46 ms at 11.025 kHz on top of the 40..80 ms hscan rate
-    /** MIX writes blocks of 256 and asks for 4 of them (2048 B, from upstream 9ae46ddd · 67d589cf): its notification output
-     *  takes buffers smaller than the music output's 4096 B that getMinBufferSize reports (1024 B starved in the Veloster);
-     *  refused, the minimum. About 116 ms ahead instead of 232. Only on MIX: route 0 is the navi output. */
-    private static final int MIX_BUFFER=BLOCK/2*2*4;
     /** 소리 반응 속도 "빠름": blocks of 256 (23 ms) and a buffer of 2 blocks instead of 512 and 4, so the sound is written about
      *  70 ms instead of 139 ms ahead. The risk is a gap when the UI thread stalls (the draw takes 40..130 ms here), which is why
      *  it is a switch; read when the thread starts, so changing it restarts the thread. */
@@ -81,38 +74,28 @@ final class EngineSound implements Runnable {
         Thread old=thread;thread=null;
         if(old!=null){old.interrupt();try{old.join(500);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
         route=r;
-        if(r>=0&&r<=MIX){thread=new Thread(this,"engine-sound");thread.start();}
+        if(r>=0&&r<ROUTE_STREAM.length){thread=new Thread(this,"engine-sound");thread.start();}
     }
 
     public void run(){
         // Default, not THREAD_PRIORITY_AUDIO: on this head unit the audio band (-16) preempted the cluster's own
         // drawing and the whole UI stuttered. The stream buffer below is large enough to ride out the lower priority.
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
-        int r=route,mode=yieldMode;
-        Object router=null;AudioTrack track=null;EngineAudioRoute mix=null;
-        SoundYield yield=null;MicomListener ears=null;boolean open=false;double lastGain=0;int micom=-1;
+        int r=route,micom=ROUTE_MICOM[r],mode=yieldMode;
+        Object router=null;AudioTrack track=null;
+        SoundYield yield=mode==SoundYield.OFF?null:new SoundYield(mode);MicomListener ears=null;boolean open=false;double lastGain=0;
         try{
-            if(r==MIX){   // its own channel needs the micom's ownership events (opened on ACT_OPEN, given up when another takes it)
-                mix=EngineAudioRoute.prepare(context);
-                if(mix!=null){yield=new SoundYield(mode);ears=MicomListener.register(yield,mix.type());if(ears==null){mix=null;yield=null;}}
-                if(mix==null){r=0;android.util.Log.w("VehicleDash","Engine sound: the music mix is not usable here, route 0 instead");}}
-            micom=mix!=null?mix.type():ROUTE_MICOM[r];int stream=mix!=null?EngineAudioRoute.PCM_STREAM:ROUTE_STREAM[r];
-            if(mix==null)yield=mode==SoundYield.OFF?null:new SoundYield(mode);
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
-            final int blk=mix!=null||fast?BLOCK/2:BLOCK;
-            int bytes=mix!=null?MIX_BUFFER:Math.max(min,blk*2*(fast?2:4));
-            track=new AudioTrack(stream,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,bytes,AudioTrack.MODE_STREAM);
-            if(track.getState()!=AudioTrack.STATE_INITIALIZED&&bytes<min){   // a firmware that refuses the smaller buffer: the minimum
-                track.release();bytes=min;track=new AudioTrack(stream,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,bytes,AudioTrack.MODE_STREAM);}
-            if(track.getState()!=AudioTrack.STATE_INITIALIZED){android.util.Log.w("VehicleDash","Engine sound: AudioTrack not initialised, stream "+stream);return;}
-            long aheadMs=(bytes/2+blk)*1000L/EngineSynth.RATE;   // write blocks on a full buffer: this far ahead
-            if(mix!=null)router=mix.router();
-            else{
-                if(yield!=null){ears=MicomListener.register(yield,micom);if(ears==null)yield=null;}   // no listener: as with 양보 off
-                if(yield==null){if(micom>=0){router=startMicom(context,micom);if(router!=null)pathType=micom;}}
-                else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}}   // no path to manage: only the gain follows the voices
+            final int blk=fast?BLOCK/2:BLOCK;
+            int bytes=Math.max(min,blk*2*(fast?2:4));long aheadMs=(bytes/2+blk)*1000L/EngineSynth.RATE;   // write blocks on a full buffer: this far ahead
+            track=new AudioTrack(ROUTE_STREAM[r],EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
+                bytes,AudioTrack.MODE_STREAM);
+            if(track.getState()!=AudioTrack.STATE_INITIALIZED){android.util.Log.w("VehicleDash","Engine sound: AudioTrack not initialised, stream "+ROUTE_STREAM[r]);return;}
+            if(yield!=null){ears=MicomListener.register(yield,micom);if(ears==null)yield=null;}   // no listener: as with 양보 off
+            if(yield==null){if(micom>=0){router=startMicom(context,micom);if(router!=null)pathType=micom;}}
+            else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}   // no path to manage: only the gain follows the voices
             track.play();
-            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+stream+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B ahead "+aheadMs+" ms");
+            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+ROUTE_STREAM[r]+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B ahead "+aheadMs+" ms");
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);float[] f=new float[blk];short[] pcm=new short[blk];int flames=0;
             RevPreview rev=new RevPreview();boolean revOn=false;
             long cost=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
@@ -147,11 +130,11 @@ final class EngineSound implements Runnable {
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
                     long up=SystemClock.uptimeMillis();
                     if(router!=null){int act=yield.tick(up,(live||revOn)&&volume>0||beep.get()!=null,lastGain);
-                        if(act==SoundYield.ACT_OPEN||act==SoundYield.ACT_REGRAB){yield.ownStartCalled(up);boolean ok=mix!=null?mix.start():micomStart(router,micom);
+                        if(act==SoundYield.ACT_OPEN||act==SoundYield.ACT_REGRAB){yield.ownStartCalled(up);boolean ok=micomStart(router,micom);
                             if(act==SoundYield.ACT_OPEN)yield.openResult(ok,up);else yield.regrabResult(ok,up);open=ok;if(ok)pathType=micom;
                             android.util.Log.i("VehicleDash","Engine sound: "+(act==SoundYield.ACT_OPEN?"open":"regrab")+" "+ok);}
                         else if(act==SoundYield.ACT_CLOSE){
-                            pathType=-1;if(open&&!yield.skipEnd(up)){yield.ownEndCalled(up);if(mix!=null)mix.close();else endMicom(router,micom);}
+                            pathType=-1;if(open&&!yield.skipEnd(up)){yield.ownEndCalled(up);endMicom(router,micom);}
                             if(open)android.util.Log.i("VehicleDash","Engine sound: closed, voices "+yield.activeSources(up));
                             open=false;}}
                     double g=open?yield.gain(up):0,g0=lastGain;lastGain=g;   // closed: silent, so nothing leaks into a voice's channel
@@ -176,7 +159,7 @@ final class EngineSound implements Runnable {
             if(thread==Thread.currentThread()){diedAt=SystemClock.uptimeMillis();dead=true;android.util.Log.w("VehicleDash","Engine sound: the thread ended by itself, again in "+RETRY_MS+" ms");}
             if(track!=null){try{track.stop();}catch(IllegalStateException ignored){/* never started */}track.release();}
             if(ears!=null)ears.unregister();
-            if(router!=null&&(yield==null||open&&!yield.skipEnd(SystemClock.uptimeMillis()))){if(mix!=null)mix.close();else endMicom(router,micom);}
+            if(router!=null&&(yield==null||open&&!yield.skipEnd(SystemClock.uptimeMillis())))endMicom(router,micom);
         }
     }
 
