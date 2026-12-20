@@ -178,6 +178,7 @@
 | `ENGINE start/stop`, `ENGINE outlet ...`, `ENGINE input log ...` | engine() | hold·출구·입력 기록 | — |
 | `SOUND <what>: gear G, V km/h, ...` | 소리 울릴 때 | 변속음·다운시프트·차임 | — |
 | `... \| obd <항목별 ok/sent [마지막 나쁜 답] [retry Ns]>` | 5 s status·1분 진단 줄 | OBD 실제 주기·무응답, `retry Ns` = 쉬는 중인 값과 다음 재시도까지 남은 초 | 0x43·01A4 ≈ 1 s |
+| `... \| pair mil O/H fuel O/H` (obd 요약 맨 끝, 12-20) | 5 s status·1분 진단 줄 | OBD 값과 같은 신호일 수 있는 hscan 바이트 나란히: MIL = 01 01 A bit7 / EMS14(0x0a) b0 bit1(opendbc L_MIL), 연료 = 01 2F A / 슬롯 0x0f b5(정체 미확정). 기록으로 같다고 확인되기 전엔 화면은 OBD 그대로(`Telemetry.pair*`). -1 = 아직 없음 | 주행 기록에서 두 값이 늘 같은지(MIL 켜짐 포함) |
 | `OBD 15 requests unanswered: listener ...` | ObdLive | 마이컴 무응답 | 0이어야 함 |
 | `OBD acc <상태>: paused` / `OBD acc 0: ask again in 5 s` / `OBD micom status 2F: <hex>, acc A[, asking]` / `OBD replies back after N s`, obd 요약 끝 ` \| acc hold A` | ObdLive (`ObdSchedule.AccHold`) | ACC 꺼진 동안(DELAYMODE) OBD 멈춤, ACCON·마이컴 0x2F 상태 패킷 뒤 5초 쉼(12-11, 시동 껐다 켠 뒤 마이컴 무응답 대책). 무응답이 풀리면 몇 초 만인지 | 시동 껐다 켤 때만, 처음 켤 땐 안 쉼 |
 | `FLOAT long press: My Apps` | FloatService | 플로팅 0.7초 길게 눌러 내 앱 화면 열림(계기판이 내 앱을 여는 유일한 길) | 누를 때만 |

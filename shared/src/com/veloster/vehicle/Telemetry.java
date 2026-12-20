@@ -403,7 +403,13 @@ public final class Telemetry {
      * AMBIENT slot the OEM event never sets on PD.
      */
     private boolean milSeen,milLast;
+    /** hscan 후보 (speed_data 12-20): an OBD value and the hscan byte that may carry the same signal, side by side on the
+     *  status line (ObdLive.summary "| pair"), so a drive's log settles it before any switch: EMS14 b0 bit1 (opendbc L_MIL)
+     *  against 01 01 A bit7, unknown slot 0x0f b5 (fell 150 -> 140 over the 10/29 10-min drive) against 01 2F A.
+     *  -1 = not seen. ponytail: statics, one Telemetry per app. */
+    public static volatile int pairMilObd=-1,pairMilHscan=-1,pairFuelObd=-1,pairFuelHscan=-1;
     public synchronized void obd(int pid,int a,int b,long now){
+        if(pid==0x01)pairMilObd=(a>>7)&1;else if(pid==0x2f)pairFuelObd=a;
         switch(pid){
             // monitor status, A bit 7 = MIL (SAE J1979). Shown only after two replies in a row agree, so one odd reply
             // neither lights nor clears it; no reply for STALE_MS and it goes unknown (dark), never "on".
@@ -634,6 +640,7 @@ public final class Telemetry {
     public volatile boolean frontDefrost;public volatile long frontDefrostAt=Long.MIN_VALUE/2;
     public synchronized void hscanPd(int cid,int funcLow,byte[] b,long now){
         if(cid!=0xc7||b==null)return;
+        if(funcLow==0x0f&&b.length>5)pairFuelHscan=b[5]&255;
         if(funcLow==0x02&&b.length==4){
             // CLU11: CF_Clu_Vanz 9 bit * 0.5 km/h at bits 8-16, CF_Clu_VanzDecimal 2 bit * 0.125 at bits 6-7.
             int vanz=(b[1]&255)|((b[2]&1)<<8);
@@ -725,7 +732,7 @@ public final class Telemetry {
             put(INTAKE,raw*0.75f-48,raw<255,now);
         }else if(funcLow==0x0a&&b.length==8){
             // Battery voltage = byte3 * 0.1 V (14.2 idle, 13.8 with headlights on, 13.4-14.0 driving).
-            int raw=b[3]&255;
+            int raw=b[3]&255;pairMilHscan=((b[0]&255)>>1)&1;
             put(BAT_VOLTAGE,raw*0.1f,raw>=60&&raw<=200,now);
             // Same frame is EMS14: AMP_CAN @3|5 *10.731613+458.98 mmHg (998 hPa in-car), reference for boost.
             baroHpa=(((b[0]&255)>>3)*10.731613f+458.98f)*1.33322f;

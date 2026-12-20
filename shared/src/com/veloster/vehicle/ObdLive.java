@@ -87,6 +87,7 @@ public final class ObdLive {
         synchronized(OTHER){if(!OTHER.isEmpty()){b.append(" | other");for(String o:OTHER)b.append(" [").append(o).append(']');}}
         synchronized(STRAY){for(int i=0;i<128;i++)if(STRAY[i]>0)b.append(" | stray ").append(String.format("%02X",i)).append(' ').append(STRAY[i]).append(' ').append(strayHead[i]);}
         synchronized(TCU_RAW){for(java.util.Map.Entry<String,String> e:TCU_RAW.entrySet())b.append(" | tcu ").append(e.getKey()).append(": ").append(e.getValue());}
+        b.append(" | pair mil ").append(Telemetry.pairMilObd).append('/').append(Telemetry.pairMilHscan).append(" fuel ").append(Telemetry.pairFuelObd).append('/').append(Telemetry.pairFuelHscan);   // OBD / hscan candidate (Telemetry.pair*)
         return b.toString();}
     /** Replies that came back from another device than the one asked (per TP_DEVICE code), with the last one's first bytes:
      *  shows an ECU answering under another code (a diesel engine, say), which the matching would otherwise drop unseen. */
