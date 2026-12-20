@@ -458,9 +458,9 @@ public final class FloatPanel {
         if(dnPrimed&&now-dnAt<1000&&now>=dnAt)return;dnAt=now;
         Telemetry.Sample l=q!=null&&q.length>Telemetry.HEAD_LAMP?q[Telemetry.HEAD_LAMP]:null;int lamp=l!=null&&l.valid?(l.value>0?1:0):DayNight.UNKNOWN;
         java.util.Calendar cal=java.util.Calendar.getInstance();int phase=DayPhase.of(cal.get(java.util.Calendar.MONTH)+1,cal.get(java.util.Calendar.HOUR_OF_DAY)*60+cal.get(java.util.Calendar.MINUTE));
-        int dim=DayNight.oemDim,il=DayNight.oemIllum;boolean raw=DayNight.rawNight(dim,il,lamp,phase);
+        int dim=DayNight.oemDim,il=DayNight.oemIllum;boolean bench=now<DayNight.benchDayUntil,raw=!bench&&DayNight.rawNight(dim,il,lamp,phase);   // bright bench: day
         if(!dnPrimed){dnPrimed=true;DayNight.HOLD.night=raw;}else DayNight.HOLD.update(raw,now);
-        dnSource=DayNight.source(dim,il,lamp,phase);}
+        dnSource=bench?"bench":DayNight.source(dim,il,lamp,phase);}
     public static void draw(Canvas c,int shape,int n,int size,Telemetry.Sample[] q,VehicleProfile prof,long now){
         dayNight(q,now);FloatMusic.frameStart();
         cam=shape>OFF?SpeedCam.current(now):SpeedCam.NONE;tun=shape>OFF?TunnelAlert.shared().shown(now):TunnelAlert.NONE;int cc=camCell(shape,n);

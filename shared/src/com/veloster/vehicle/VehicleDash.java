@@ -1835,7 +1835,7 @@ public final class VehicleDash extends View implements Runnable {
     /** A command; the screen ones (screen, settings) first bring the dashboard up and run again once it is (up to 4 s). */
     public static void test(final android.content.Context c,final String cmd){test(c,cmd,0);}
     private static void test(final android.content.Context c,final String cmd,final int tries){
-        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | hscan play FILE | bt cut 10 | btup bench 30 | dump | restart | prefs save | prefs load | lang ko | play FILE | audit\")");return;}
+        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | hscan play FILE | bt cut 10 | btup bench 30 | bright bench 30 | dump | restart | prefs save | prefs load | lang ko | play FILE | audit\")");return;}
         final String[] w=cmd.trim().split("\\s+");final String verb=w[0];long now=SystemClock.elapsedRealtime();
         Telemetry.Sample sp=DATA.sample(7,now);boolean live=now-hscanAt<Telemetry.FAST_STALE_MS,moving=sp.valid&&sp.value>0&&fakeRun==null||live&&HSCAN_CUT.on(now);   // a real car under "hscan cut": its speed unknown, taken as moving
         final VehicleDash d=current.get();
@@ -1880,6 +1880,13 @@ public final class VehicleDash extends View implements Runnable {
             if(verb.equals("restart")){testLog("TEST restart");if(d!=null&&d.activity!=null)d.restartApp();return;}
             if(verb.equals("daynight")){String m=w.length>1?w[1]:"";int v=m.equals("night")?2:m.equals("day")?1:m.equals("auto")?DayNight.UNKNOWN:-9;   // the stock screen mode (DayNight.oemDim) as the car would send it: B 밤 · the floating window's day / night on a bench unit
                 if(v==-9){testLog("TEST daynight day | night | auto");return;}DayNight.oemDim=v;FloatPanel.dayNightReset();if(d!=null)d.postInvalidate();testLog("TEST daynight "+m);return;}
+            if(verb.equals("bright")){String how=w.length>1?w[1]:"";long u=DayNight.benchDayUntil;   // 시험 밝게 (bench): a bench unit's evening (clock = night) shows the day look; btup bench's rules: test build, not pd_kr, memory, BENCH_MAX_MIN
+                if(how.equals("bench")){String me=null;try{me=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* null: refused */}
+                    String no=com.veloster.carplayhub.usb.UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null){testLog("TEST refused bright bench: "+no);return;}
+                    int m=Math.max(1,Math.min(BtInstall.BENCH_MAX_MIN,w.length>2?Integer.parseInt(w[2]):BtInstall.BENCH_MIN));DayNight.benchDayUntil=now+m*60000L;}
+                else if(how.equals("off"))DayNight.benchDayUntil=0;
+                else{testLog("TEST bright bench [MINUTES] | bright off: "+(u!=0&&now<u?"on, "+(u-now)/60000+" min left":"off")+", night "+DayNight.HOLD.night+" ("+FloatPanel.dnSource+")");return;}
+                FloatPanel.dayNightReset();if(d!=null)d.postInvalidate();testLog("TEST bright "+how+(how.equals("bench")?" "+(DayNight.benchDayUntil-now)/60000+" min":""));return;}
             if(verb.equals("dump")){String ver="?";try{ver=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* ? */}
                 testLog("TEST state app "+ver+", "+(d==null?"no dashboard":"screen "+d.screen+" look "+PitRenderer.look(d.screen)+(d.picker&&d.editing?", settings "+d.settingsCat:d.picker?", list":"")+(d.resumed?"":" (behind)")
                     +String.format(java.util.Locale.US,", draw %.1f ms last %.1f ms, %d frames",d.drawCost,d.lastFrameMs,d.drawFrames))

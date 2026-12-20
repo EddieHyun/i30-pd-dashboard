@@ -13,6 +13,8 @@ public final class DayNight {
     public static final long HOLD_MS=3000;
     public static volatile int oemDim=UNKNOWN,oemIllum=UNKNOWN;
     public static final Hold HOLD=new Hold();
+    /** `bright bench` (TEST, docs/TEST_SHORTCUTS.md): a bench unit (not pd_kr, test build) shows day until this elapsedRealtime; 0 = off. Memory only. */
+    public static volatile long benchDayUntil;
     private DayNight(){}
 
     /** oemDim, oemIllum, lamp: UNKNOWN or 0/1 (illum, lamp); phase: UNKNOWN or DayPhase.DAY/TWILIGHT/NIGHT. */
