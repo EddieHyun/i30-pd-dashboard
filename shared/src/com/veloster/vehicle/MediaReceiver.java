@@ -92,8 +92,10 @@ public final class MediaReceiver extends BroadcastReceiver {
             byte[] raw=intent.getByteArrayExtra("artwork_raw_image");
             state.artwork(source,intent.hasExtra("artwork_uri"),intent.getStringExtra("artwork_uri"),raw,intent.getBooleanExtra("default",false));
             if(raw!=null&&!intent.getBooleanExtra("default",false))keep(state.key(source),raw);
-            if(source==1&&intent.hasExtra("playing_state"))state.playback(source,intent.getBooleanExtra("playing_state",false)?1:0);
-            else if(source==4&&intent.hasExtra("state")){
+            // BT: no play flag. The stock BTAudio (BluetoothPlayerManager) puts playing_state only on its no-track broadcast
+            // (invisible, mostly true), which landed on the blank track and stayed 1: a pause ran the time on, back at each
+            // 1 s report (owner 12-21). Its play state is the position's (MediaState: climbing = playing, standing = paused).
+            if(source==4&&intent.hasExtra("state")){
                 int status=intent.getIntExtra("state",0);state.playbackSure(source,status==2?1:status==1?0:-1,now);   // AA's flag is right: a pause stops the clock at once
             }else if(source!=1&&source!=4&&intent.hasExtra("playstate")){
                 // OEM partial widget broadcasts use -1 for an omitted field.

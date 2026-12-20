@@ -41,6 +41,7 @@ public final class MediaState {
         String title="",artist="",album="";
         int playState=-1;
         boolean advancing;   // the position is climbing with real time: playing, even when the OEM flag says otherwise (BT reports playing_state false while it plays)
+        boolean stalled;   // two reports at the same place: paused, for a source with no play flag (BT, 12-21: it keeps reporting while paused)
         long position=-1,duration=-1,timeAt=-1;
         String artworkUri="";byte[] artworkBytes;long artworkRevision;
         Lrc lyrics;   // from the phone (lyrics()), by the track's key
@@ -86,7 +87,7 @@ public final class MediaState {
             album=track==null?"":track.album.length()>0||in==null?track.album:in.album;meta=in==null?"":in.meta;year=in==null?"":in.year;info=in!=null;positionMs=p;durationMs=d;timeAgeMs=age;notice=n;
             noticeAgeMs=noticeAge;artworkRevision=track==null?0:track.artworkRevision;
             artworkUri=track==null?"":track.artworkUri;artworkBytes=track==null?null:track.artworkBytes;lyrics=track==null||track.lyrics==Lrc.NONE?null:track.lyrics;noLyrics=track!=null&&track.lyrics==Lrc.NONE;
-            playState=track==null?-1:(track.advancing&&age>=0&&age<3000?1:track.playState);   // a climbing position overrides a stuck OEM flag
+            playState=track==null?-1:(track.advancing&&age>=0&&age<3000?1:track.playState<0&&track.stalled?0:track.playState);   // a climbing position overrides a stuck OEM flag; with no flag (BT) a standing one is a pause
         }
         public boolean hasProgress(){return positionMs>=0 && durationMs>0;}
         public float progress(){return hasProgress()?Math.min(1f,positionMs/(float)durationMs):0;}
@@ -152,7 +153,7 @@ public final class MediaState {
             String next=clean(title);
             if(!t.title.equals(next)){
                 // A new track must not inherit the previous track's elapsed time or artist.
-                t.position=-1;t.duration=-1;t.timeAt=-1;t.advancing=false;
+                t.position=-1;t.duration=-1;t.timeAt=-1;t.advancing=false;t.stalled=false;
                 t.artworkUri="";t.artworkBytes=null;t.artworkRevision=++artSerial;t.album="";
                 if(!hasArtist)t.artist="";
             }
@@ -160,7 +161,7 @@ public final class MediaState {
         }
         if(hasArtist)t.artist=clean(artist);
         if(hasPosition){
-            if(t.position>=0&&t.timeAt>=0&&position>=0&&now-t.timeAt>400){long dp=position-t.position,dt=now-t.timeAt;t.advancing=dp>dt/2&&dp<dt*4;}   // climbing with real time = playing
+            if(t.position>=0&&t.timeAt>=0&&position>=0&&now-t.timeAt>400){long dp=position-t.position,dt=now-t.timeAt;t.advancing=dp>dt/2&&dp<dt*4;t.stalled=dp>=0&&dp<dt/4;}   // climbing with real time = playing, standing = paused
             t.position=position>=0?position:-1;t.timeAt=now;moved++;
         }
         if(hasDuration)t.duration=duration>0?duration:-1;
