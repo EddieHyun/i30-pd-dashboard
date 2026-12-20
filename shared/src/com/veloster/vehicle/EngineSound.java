@@ -69,7 +69,7 @@ final class EngineSound implements Runnable {
      *  the latency compensation in ms. Picked up by the audio thread on its next block. */
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
     private volatile double popRate=1,turboVol=1,bovVol=1,lead=.08;
-    void voice(int engine,int exhaust){voice=EngineSynth.voice(engine,exhaust);rec=engine==SettingsLayout.SOUND_LOOPS?LOOPS:recorded(engine);}
+    void voice(int engine,int exhaust){voice=EngineSynth.voice(engine,exhaust);rec=engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
     /** 녹음 엔진음 (from upstream 1662568e, RecordedEngine): the engines after the synth's in SettingsLayout.SOUND_ENGINES are the
      *  NEMESIS recordings (-1: the synth). A recording plays only from the pack the phone brought (EnginePackIn); without it,
      *  nothing (never the synth instead). Changing it or a new pack restarts the thread (play). */

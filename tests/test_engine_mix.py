@@ -11,7 +11,8 @@ from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
-    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-files");}}',
+    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-files");}public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}}',
+    'android/content/res/AssetManager.java': 'package android.content.res; public class AssetManager {public java.io.InputStream open(String name)throws java.io.IOException{throw new java.io.FileNotFoundException(name);}}',
     'android/media/AudioFormat.java': 'package android.media; public class AudioFormat {public static final int CHANNEL_OUT_MONO=4,ENCODING_PCM_16BIT=2;}',
     'android/media/AudioManager.java': 'package android.media; public class AudioManager {public static final int STREAM_MUSIC=3;}',
     'android/media/AudioTrack.java': '''package android.media;
@@ -260,7 +261,7 @@ class EngineMixTests(unittest.TestCase):
             harness = root / 'EngineMixRuntime.java'
             harness.write_text(HARNESS, encoding='utf-8')
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack')]
+                                    for name in ('EngineSound', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
