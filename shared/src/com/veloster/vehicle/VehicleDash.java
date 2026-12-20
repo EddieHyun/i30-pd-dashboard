@@ -1264,7 +1264,6 @@ public final class VehicleDash extends View implements Runnable {
                 for(int k=0;k<x.length;k+=2){if(x[k+1] instanceof Integer)i.putExtra(NaviDest.EXTRA+x[k],((Integer)x[k+1]).intValue());else i.putExtra(NaviDest.EXTRA+x[k],(String)x[k+1]);}
                 engineCtx.sendBroadcast(i);android.util.Log.i("VehicleDash","NAVI dest "+(d.route?"route":"search")+" sent");return true;}};}
         if(NaviSearch.finder==null)NaviSearch.finder=naviFinder(engineCtx);
-        EnginePackIn.use(engineCtx.getFilesDir());   // 녹음 엔진음 음원팩 from the phone
         SpeedCamReader.set(true);   // 단속 카메라 · 구간단속 from the navi's log, with the car data (not the screen)
         tunnelWatch(engineCtx);   // 터널 내기 알림: the navigation's tunnel, the dashboard up or not
     }};

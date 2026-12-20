@@ -572,7 +572,7 @@ public final class MainActivity extends Activity {
                 String back=btCut.back(SystemClock.uptimeMillis());if(back!=null)Log.i(com.veloster.vehicle.TestShortcut.TAG,"TEST bt back: linked "+back);
                 if(transport instanceof BtTransport&&((BtTransport)transport).peer!=null)prefs.edit().putString("car_bt",((BtTransport)transport).peer).apply();   // 차에 연결 knows the car
                 if(!test&&prefs.getBoolean("auto_rec",true))startRec();   // 가짜 차 · 시험 소켓: no drive file (owner 12-12; sim rec is kept on purpose: test false)
-                runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);Dest.linked(MainActivity.this);EnginePackOut.carHas=-1;}});   // 보낼 목적지 kept before the car (owner 12-15)
+                runOnUiThread(new Runnable(){public void run(){linkChanged();linkNote(true);Dest.linked(MainActivity.this);}});   // 보낼 목적지 kept before the car (owner 12-15)
                 final Transport.Link lk=l;
                 final long at=SystemClock.uptimeMillis();
                 wxSent=null;wxNow();   // 날씨: the kept forecast for the new connection
@@ -621,7 +621,6 @@ public final class MainActivity extends Activity {
             case Frame.ACK:{final Map<String,Object> v=frame.ack;
                 if(v!=null&&("art".equals(v.get("ack"))||"lyr".equals(v.get("ack")))){art.ack(v);break;}
                 if(v!=null&&"dest".equals(v.get("ack"))){Dest.ack(MainActivity.this,v);break;}   // 내비 목적지: the car's answer
-                if(v!=null&&"pack".equals(v.get("ack"))){EnginePackOut.ack(MainActivity.this,v);break;}   // 녹음 엔진음 음원팩: the car's answer
                 if(v!=null&&"navsearch".equals(v.get("ack"))){Dest.naviAck(MainActivity.this,v);break;}   // 내비 검색: the stock navigation's list
                 if(v!=null&&"backup".equals(v.get("state"))){final String j=BackupStore.extract(line);runOnUiThread(new Runnable(){public void run(){backupIn(j);}});break;}
                 if(v!=null&&"edit".equals(v.get("ack")))runOnUiThread(new Runnable(){public void run(){

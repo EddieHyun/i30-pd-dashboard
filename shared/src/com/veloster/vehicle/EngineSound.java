@@ -55,7 +55,7 @@ final class EngineSound implements Runnable {
     private static EngineSound one;
     static synchronized EngineSound shared(Context c,Telemetry data){if(one==null)one=new EngineSound(c.getApplicationContext(),data);return one;}
     /** The route playing (-1 = off). */
-    synchronized int route(){return dead||thread==null?-1:route;}   // no thread (a recording without its pack): off, so a beep takes its own track
+    synchronized int route(){return dead?-1:route;}
     void volume(int percent){volume=Math.max(0,Math.min(200,percent))/100f;}   // up to 200 %: EngineSynth drives the extra into the soft clip
     /** Queue a beep to ride on the next blocks of the engine stream at gain g (0..2, above 1 clips harder). A new beep replaces one still playing. */
     void mixBeep(short[] pcm,float g){beep.set(new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g))));}
@@ -63,12 +63,7 @@ final class EngineSound implements Runnable {
      *  the latency compensation in ms. Picked up by the audio thread on its next block. */
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
     private volatile double popRate=1,turboVol=1,bovVol=1,lead=.08;
-    void voice(int engine,int exhaust){voice=EngineSynth.voice(engine,exhaust);rec=recorded(engine);}
-    /** 녹음 엔진음 (from upstream 1662568e, RecordedEngine): the engines after the synth's in SettingsLayout.SOUND_ENGINES are the
-     *  NEMESIS recordings (-1: the synth). A recording plays only from the pack the phone brought (EnginePackIn); without it,
-     *  nothing (never the synth instead). Changing it or a new pack restarts the thread (play). */
-    private volatile int rec=-1;private int startedRec=-1,startedGen;
-    static int recorded(int engine){int k=engine-EngineSynth.engines();return k>=0&&k<RecordedEngine.IDS.length?k:-1;}
+    void voice(int engine,int exhaust){voice=EngineSynth.voice(engine,exhaust);}
     private volatile double engineMix=1;
     /** 엔진음 in percent: the engine itself against the turbo whistle and blow-off (0 = only those). */
     void engineMix(int percent){engineMix=Math.max(0,Math.min(100,percent))/100.0;}
@@ -82,12 +77,10 @@ final class EngineSound implements Runnable {
     /** Idempotent. route -1 stops. A new route stops the old thread first, so its endAudio never closes the new path. */
     synchronized void play(int r){
         if(dead){if(r>=0&&SystemClock.uptimeMillis()-diedAt<RETRY_MS)return;dead=false;thread=null;route=-1;}
-        int k=rec,g=EnginePackIn.gen;
-        if(r==route&&(r<0||k==startedRec&&g==startedGen))return;
+        if(r==route)return;
         Thread old=thread;thread=null;
         if(old!=null){old.interrupt();try{old.join(500);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
-        route=r;startedRec=k;startedGen=g;
-        if(k>=0&&r>=0&&!EngineSamplePack.installed(EngineSamplePack.folder(context.getFilesDir())))return;   // no pack: silent until one comes (gen)
+        route=r;
         if(r>=0&&r<=MIX){thread=new Thread(this,"engine-sound");thread.start();}
     }
 
@@ -99,9 +92,6 @@ final class EngineSound implements Runnable {
         Object router=null;AudioTrack track=null;EngineAudioRoute mix=null;
         SoundYield yield=null;MicomListener ears=null;boolean open=false;double lastGain=0;int micom=-1;
         try{
-            RecordedEngine recorded=null;int chosen=rec;
-            if(chosen>=0){recorded=EngineSamplePack.open(EngineSamplePack.folder(context.getFilesDir()),chosen);   // every PCM by its SHA-256
-                android.util.Log.i("VehicleDash","Engine recording: "+RecordedEngine.NAMES[chosen]);}
             if(r==MIX){   // its own channel needs the micom's ownership events (opened on ACT_OPEN, given up when another takes it)
                 mix=EngineAudioRoute.prepare(context);
                 if(mix!=null){yield=new SoundYield(mode);ears=MicomListener.register(yield,mix.type());if(ears==null){mix=null;yield=null;}}
@@ -149,8 +139,7 @@ final class EngineSound implements Runnable {
                 if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true);
                 else{boolean dct=prof.trans==VehicleProfile.Trans.DCT;
                     synth.set(live?rpm.value:Double.NaN,pedal.valid?pedal.value/100.0:0,boost.valid?boost.value:0,gear.valid?(int)gear.value:-1,dct);}
-                if(recorded!=null)recorded.render(f,0,blk,revOn?rev.rpm:live?rpm.value:Double.NaN,revOn?rev.pedal:pedal.valid?pedal.value/100.0:0,vol);   // pitch = the real rpm
-                else{
+                {
                     if(voice!=playing){playing=voice;synth.use(playing);}
                     synth.popRate=popRate;synth.turboVol=turboVol;synth.bovVol=bovVol;synth.lead=lead;synth.engineVol=engineMix;
                     synth.render(f,0,blk,vol);}
@@ -181,7 +170,7 @@ final class EngineSound implements Runnable {
                 int w=track.write(pcm,0,blk);
                 if(w<0){android.util.Log.w("VehicleDash","Engine sound: AudioTrack.write "+w+", stopping");break;}
             }
-        }catch(RuntimeException|java.io.IOException e){android.util.Log.e("VehicleDash","Engine sound stopped",e);}
+        }catch(RuntimeException e){android.util.Log.e("VehicleDash","Engine sound stopped",e);}
         finally{
             EngineSynth.voiced=false;pathType=-1;
             if(thread==Thread.currentThread()){diedAt=SystemClock.uptimeMillis();dead=true;android.util.Log.w("VehicleDash","Engine sound: the thread ended by itself, again in "+RETRY_MS+" ms");}
