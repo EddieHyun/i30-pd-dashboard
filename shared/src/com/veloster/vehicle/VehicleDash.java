@@ -495,7 +495,7 @@ public final class VehicleDash extends View implements Runnable {
         catch(ClassCastException e){/* Sound off for an incompatible saved value. */}
         applySound();
         fonts(a);
-        if(EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}ShiftBeep.loadCassette(a);ClusterKit.ASSETS=a.getApplicationContext().getAssets();
+        ShiftBeep.loadCassette(a);ClusterKit.ASSETS=a.getApplicationContext().getAssets();
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);lookLoad(p);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
             EcoCluster.grade=p.getInt("eco_grade",0)==1?1:0;
             for(int g=0;g<3;g++)EcoCluster.prices[g]=Math.max(0,Math.min(EcoCluster.PRICE_MAX,p.getInt("eco_price_"+g,0)));EcoCluster.hintDone=p.getBoolean("eco_hint_done",false);EcoCluster.coinSound=p.getBoolean("eco_coin_sound",false);}
@@ -839,14 +839,16 @@ public final class VehicleDash extends View implements Runnable {
     /** Eco's big bitmaps, then one off-screen frame of 아케이드 and 신스웨이브 (shown ones only), on a background thread. */
     private void warmEco(){
         final boolean eco=!ecoHidden(),arcade=(hidden&(1L<<ClusterPicker.ARCADE))==0,neon=(hidden&(1L<<ClusterPicker.NEON))==0;final VehicleProfile prof=DATA.profile();
+        final android.content.Context a=activity;
         new Thread(new Runnable(){public void run(){android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            if(eco&&EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}   // off the start (speed_start); 에코 draws without them until here
             if(eco)try{EcoCluster.warm();}catch(RuntimeException e){/* the draw builds them */}
             if(arcade)renderer.warm(ClusterPicker.ARCADE,prof,SystemClock.elapsedRealtime());
             if(neon)renderer.warm(ClusterPicker.NEON,prof,SystemClock.elapsedRealtime());}},"screen-warm").start();}
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.resumed=true;d.newsArmed=!newsDone;d.artwork.open();d.mediaReceiver.start(a);
-        if(EcoCluster.CAR==null){EcoCluster.CAR=rawBitmap(a,"eco_car_rear");EcoCluster.PAINT=rawBitmap(a,"eco_car_paint");}d.warmEco();   // let go while out of sight (trim)
+        d.warmEco();   // the eco pictures too, let go while out of sight (trim)
         d.policy(false,"standalone-resume");d.setVisibility(VISIBLE);d.shownScreen=d.screen;d.syncOverlay();
     }
     /** The dashboard is out of sight (only the floating window is up, or the system asks for memory): let go of the screens'
@@ -872,6 +874,74 @@ public final class VehicleDash extends View implements Runnable {
         d.resumed=false;d.newsArmed=false;d.pausedAt=SystemClock.elapsedRealtime();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
         d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaReceiver.cassetteVisible(false);mediaStop();d.artwork.close();
         d.syncOverlay();
+    }
+    private static long shotBuild=-1;
+    /** This start's key: pit_vehicle_ui and ui_language as saved, this APK's install time, day / night as now. Main thread. */
+    static int shotKey(android.content.Context c){
+        if(shotBuild<0)try{shotBuild=c.getPackageManager().getPackageInfo(c.getPackageName(),0).lastUpdateTime;}catch(Exception e){shotBuild=0;}
+        String lang;try{lang=c.getSharedPreferences("ui_language",0).getString("language","auto");}catch(ClassCastException e){lang="?";}
+        return LastShot.key(c.getSharedPreferences("pit_vehicle_ui",0).getAll(),lang,shotBuild,DayNight.HOLD.night);
+    }
+    /** The pixels with their key (any thread; the bitmap is not drawn into any more). Written whole or not at all. */
+    static void shotWrite(java.io.File f,android.graphics.Bitmap b,int key){
+        java.io.File tmp=new java.io.File(f.getPath()+".tmp");
+        if(b.getRowBytes()!=b.getWidth()*2)return;   // RGB 565 rows unpadded, as load reads them
+        try{java.nio.ByteBuffer px=java.nio.ByteBuffer.allocate(b.getRowBytes()*b.getHeight());b.copyPixelsToBuffer(px);
+            java.io.DataOutputStream o=new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(tmp),65536));
+            try{o.writeInt(LastShot.MAGIC);o.writeInt(LastShot.VERSION);o.writeInt(key);o.writeInt(b.getWidth());o.writeInt(b.getHeight());o.write(px.array());}
+            finally{o.close();}
+            if(!tmp.renameTo(f))tmp.delete();}
+        catch(java.io.IOException|RuntimeException e){tmp.delete();android.util.Log.w("VehicleDash","SHOT save: "+e);}
+    }
+    /** The kept picture if its key and size are these (w x h, or rw x rh), else null. */
+    static android.graphics.Bitmap shotRead(java.io.File f,int key,int w,int h,int rw,int rh){
+        if(!f.isFile())return null;
+        try{java.io.DataInputStream in=new java.io.DataInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(f),65536));
+            try{if(in.readInt()!=LastShot.MAGIC||in.readInt()!=LastShot.VERSION||in.readInt()!=key)return null;
+                int bw=in.readInt(),bh=in.readInt();if(!(bw==w&&bh==h||bw==rw&&bh==rh))return null;
+                byte[] px=new byte[bw*bh*2];in.readFully(px);
+                android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(bw,bh,android.graphics.Bitmap.Config.RGB_565);
+                b.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(px));return b;}
+            finally{in.close();}}
+        catch(java.io.IOException|RuntimeException e){return null;}
+    }
+    private static boolean warmed;
+    /** 시작 (speed_start 12-20), when the dashboard opens (not at boot, 4-1): its settings files start loading (Android reads
+     *  one on its own thread from the first ask) and the word table (UiText), the screens' shared parts, the 람다 fonts and the cassette sounds fill on one thread,
+     *  beside the main thread's window and kept picture. The main thread waits only for what is not done yet. */
+    public static void startWarm(android.content.Context c){
+        opening();if(warmed)return;warmed=true;
+        for(String n:new String[]{"pit_vehicle_ui","ui_language",SYNC_AT,"trip_sum"})c.getSharedPreferences(n,0);
+        final android.content.Context app=c.getApplicationContext();
+        new Thread("start-warm"){public void run(){
+            try{Class.forName("com.veloster.i18n.UiText");Class.forName("com.veloster.vehicle.ClusterRenderer");fonts(app);ShiftBeep.loadCassette(app);}
+            catch(Throwable e){/* the main thread does them */}}}.start();
+    }
+    /** The kept picture for this start (LastShot), or null: none, other settings, another size. */
+    public static android.graphics.Bitmap shotLoad(Activity a){
+        long t0=SystemClock.uptimeMillis();java.io.File f=new java.io.File(a.getFilesDir(),LastShot.FILE);
+        if(!f.isFile()){android.util.Log.i("VehicleDash","SHOT none kept");return null;}
+        if(new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_noshot").exists()){android.util.Log.i("VehicleDash","SHOT off (i30pd_noshot)");return null;}   // the car's A/B
+        android.graphics.Point p=new android.graphics.Point(),r=new android.graphics.Point();android.view.Display d=a.getWindowManager().getDefaultDisplay();d.getSize(p);d.getRealSize(r);
+        android.graphics.Bitmap b=shotRead(f,shotKey(a),p.x,p.y,r.x,r.y);
+        android.util.Log.i("VehicleDash","SHOT "+(b!=null?"shown":"skipped (other settings or size)")+" in "+(SystemClock.uptimeMillis()-t0)+" ms");
+        return b;
+    }
+    /** 마지막 화면 (LastShot, speed_start 12-20): the activity stopped, the page it was on drawn once more without car values
+     *  into an RGB 565 picture, written off the main thread for the next start's window. Not under the settings or the list,
+     *  not 내 차 / 네온 드라이브 (their own views): the old picture goes, the next start is as before. Before a trim. */
+    public static void shotSave(Activity a){
+        VehicleDash d=current.get();if(d==null||d.activity!=a)return;
+        final java.io.File f=new java.io.File(a.getFilesDir(),LastShot.FILE);int w=d.getWidth(),h=d.getHeight();
+        if(d.picker||ownView(d.screen)||d.getVisibility()!=VISIBLE||w<=0||h<=0){f.delete();android.util.Log.i("VehicleDash","SHOT none: "+(d.picker?"settings":"screen "+d.screen));return;}
+        long t0=SystemClock.uptimeMillis();final android.graphics.Bitmap b;
+        try{b=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.RGB_565);}catch(OutOfMemoryError e){f.delete();return;}
+        d.fadeCapture=true;d.renderer.blank=true;
+        try{d.onDraw(new Canvas(b));}catch(RuntimeException e){f.delete();android.util.Log.w("VehicleDash","SHOT draw: "+e);return;}
+        finally{d.fadeCapture=false;d.renderer.blank=false;d.invalidate();}
+        final int key=shotKey(a);
+        android.util.Log.i("VehicleDash","SHOT saved "+w+"x"+h+" screen "+d.screen+" in "+(SystemClock.uptimeMillis()-t0)+" ms");
+        new Thread("last-shot"){public void run(){android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);shotWrite(f,b,key);b.recycle();}}.start();
     }
     /** Close the screen list and anything it opened (language chooser). */
     private void dismissList(){picker=false;editing=false;gripRow=-1;dragRow=-1;removeCallbacks(dragTick);fontDrop();}   // every close path: a drag cut off by the lock-out must not leave dragTick running
@@ -1144,9 +1214,23 @@ public final class VehicleDash extends View implements Runnable {
         if(engineLoop==null){android.os.HandlerThread t=new android.os.HandlerThread("car-engine");t.start();engineLoop=new android.os.Handler(t.getLooper());mainLoop=new android.os.Handler(android.os.Looper.getMainLooper());}   // made at the first start: after the boot rush
         engineOn=on;engineLoop.removeCallbacks(ENGINE);engineLoop.removeCallbacks(ARRIVED);PACE.ticked(Long.MIN_VALUE/2);   // pending cleared: a stopped engine dropped its queued tick
         if(on)engineLoop.post(ENGINE);else soundTick(engineCtx);
-        if(on)BtInstall.start(engineCtx);   // 폰으로 차 앱 업데이트: a result left by the last process, this APK's sha256
         if(ArtCache.shared==null)ArtCache.shared=new ArtCache(new java.io.File(engineCtx.getFilesDir(),"art"));   // album art by track
         if(CarOutlet.artSource==null)CarOutlet.artSource=new CarOutlet.ArtSource(){public byte[] jpeg(String k){return ArtworkLoader.forPhone(engineCtx,k,mediaState.snapshot(SystemClock.elapsedRealtime()));}};   // the car's art to the phone (artreq, issue #11)
+        if(on)afterFirstFrame(ENGINE_LATER);
+        if(!on)SpeedCamReader.set(false);
+        if(on)accWatch(engineCtx);   // 주행 요약: ACC off ends the drive
+        inputLog(on);outlet(on);if(on)CarBtOut.watch(engineCtx);CarBtOut.set(on);if(!on){cfgWatch(engineCtx,false);mediaStop();}
+        if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
+        Gps.hold(engineCtx,ENGINE,on);
+        if(!on)TbtReader.hold(TbtReader.OUTLET,false);   // the phone's guidance (naviOut) goes with the car data
+        android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
+    }
+    /** 시작 (speed_start 12-20): the car data's start that no first frame needs — 폰 업데이트's result, the phone's settings and
+     *  track line, 내비 목적지 · 검색, the sound pack, 단속 카메라, the tunnel / ADAS receiver — after the dashboard's first frame (afterFirstFrame), still started. */
+    private static final Runnable ENGINE_LATER=new Runnable(){public void run(){
+        if(!engineOn)return;
+        BtInstall.start(engineCtx);   // 폰으로 차 앱 업데이트: a result left by the last process, this APK's sha256
+        boolean link=CarOutlet.open||CarOutlet.btOpen;cfgWatch(engineCtx,link);if(link)mediaReceiver.start(engineCtx);   // the phone's settings and track line
         if(NaviDest.sink==null){NaviDest.data=DATA;NaviDest.sink=new NaviDest.Sink(){   // 내비 목적지 from the phone (from upstream 7c68a868 NaviDestination)
             final android.content.ComponentName to=new android.content.ComponentName(NaviDest.PACKAGE,NaviDest.RECEIVER);
             public long now(){return SystemClock.elapsedRealtime();}
@@ -1156,17 +1240,18 @@ public final class VehicleDash extends View implements Runnable {
                 for(int k=0;k<x.length;k+=2){if(x[k+1] instanceof Integer)i.putExtra(NaviDest.EXTRA+x[k],((Integer)x[k+1]).intValue());else i.putExtra(NaviDest.EXTRA+x[k],(String)x[k+1]);}
                 engineCtx.sendBroadcast(i);android.util.Log.i("VehicleDash","NAVI dest "+(d.route?"route":"search")+" sent");return true;}};}
         if(NaviSearch.finder==null)NaviSearch.finder=naviFinder(engineCtx);
-        if(on)EnginePackIn.use(engineCtx.getFilesDir());   // 녹음 엔진음 음원팩 from the phone
-        inputLog(on);outlet(on);if(on)CarBtOut.watch(engineCtx);CarBtOut.set(on);cfgWatch(engineCtx,on&&(CarOutlet.open||CarOutlet.btOpen));
-        if(on&&(CarOutlet.open||CarOutlet.btOpen))mediaReceiver.start(engineCtx);else if(!on)mediaStop();   // the phone's track line
-        if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
-        Gps.hold(engineCtx,ENGINE,on);
-        SpeedCamReader.set(on);   // 단속 카메라 · 구간단속 from the navi's log, with the car data (not the screen)
-        if(!on)TbtReader.hold(TbtReader.OUTLET,false);   // the phone's guidance (naviOut) goes with the car data
-        if(on)accWatch(engineCtx);   // 주행 요약: ACC off ends the drive
-        if(on)tunnelWatch(engineCtx);   // 터널 내기 알림: the navigation's tunnel, the dashboard up or not
-        android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
-    }
+        EnginePackIn.use(engineCtx.getFilesDir());   // 녹음 엔진음 음원팩 from the phone
+        SpeedCamReader.set(true);   // 단속 카메라 · 구간단속 from the navi's log, with the car data (not the screen)
+        tunnelWatch(engineCtx);   // 터널 내기 알림: the navigation's tunnel, the dashboard up or not
+    }};
+    private static boolean opening;private static final java.util.ArrayList<Runnable> LATER=new java.util.ArrayList<Runnable>();
+    private static final Runnable FLUSH=new Runnable(){public void run(){
+        opening=false;Runnable[] r=LATER.toArray(new Runnable[0]);LATER.clear();for(Runnable x:r)x.run();}};
+    /** The dashboard activity is being made: afterFirstFrame waits for its first frame (at most 3 s). Main thread. */
+    public static void opening(){
+        opening=true;android.os.Handler h=new android.os.Handler(android.os.Looper.getMainLooper());h.removeCallbacks(FLUSH);h.postDelayed(FLUSH,3000);}
+    /** r after the opening dashboard's first frame, or now (no dashboard opening: the floating window, a later resume). Main thread. */
+    static void afterFirstFrame(Runnable r){if(opening){if(!LATER.contains(r))LATER.add(r);}else r.run();}
     /** 내비 검색 (from upstream 3a23e795 NaviSearch): the words to the navi's voice search receiver, wait until its result table
      *  has been quiet 350 ms (it empties it, then writes row by row; the first search after boot ~2.6 s in the Veloster), then
      *  `content query` as root (amossu: the provider is not exported). A fixed command: the words never reach the shell. */
@@ -1480,7 +1565,8 @@ public final class VehicleDash extends View implements Runnable {
     public static float now(int i){Telemetry.Sample x=DATA.sample(i,SystemClock.elapsedRealtime());return x.valid?x.value:Float.NaN;}
     /** A TTF from res/raw (API 17 has no font resources): copied once into the cache, then Typeface.createFromFile; null on any failure. */
     /** The Chakra Petch faces (LambdaCluster, the floating window's skins), loaded once: by the dashboard, or by FloatService at boot. */
-    public static void fonts(android.content.Context a){if(LambdaCluster.FACE==null){LambdaCluster.FACE=rawFont(a,"chakra_petch_medium");LambdaCluster.FACE_BOLD=rawFont(a,"chakra_petch_bold");}}
+    private static final Object FONTS=new Object();
+    public static void fonts(android.content.Context a){synchronized(FONTS){if(LambdaCluster.FACE==null){LambdaCluster.FACE_BOLD=rawFont(a,"chakra_petch_bold");LambdaCluster.FACE=rawFont(a,"chakra_petch_medium");}}}   // one at a time: start-warm and the view (one cache file)
     private static android.graphics.Typeface rawFont(android.content.Context c,String name){
         try{int id=c.getResources().getIdentifier(name,"raw",c.getPackageName());if(id==0)return null;
             java.io.File f=new java.io.File(c.getCacheDir(),name+".ttf");
@@ -1591,6 +1677,7 @@ public final class VehicleDash extends View implements Runnable {
         if(introEl<1500&&PitRenderer.screenFx)renderer.drawIntro(c,introEl/1500f);   // the opening sweep: 화면 전환 효과 too (owner 12-18)
         if(!fadeCapture&&fade.draw(c,now))postInvalidateOnAnimation();
         if(uiWait!=null&&!fadeCapture)post(uiWait);   // "ui" / "press": the frame with the settings rows recorded is drawn
+        if(opening&&!fadeCapture){removeCallbacks(FLUSH);post(FLUSH);}   // 시작: the car data's later part after this first frame
     }
     /** A colour change fades (Crossfade.look): this frame in the old colours, once into the one bitmap, then 0.5 s over the new. */
     private final Crossfade fade=new Crossfade();private boolean fadeCapture;

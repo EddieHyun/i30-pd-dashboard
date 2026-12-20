@@ -130,6 +130,7 @@
 ## 4. 순정 우선
 
 **4-1. 부팅 때 순정 CarPlay(Dipo)보다 앞서지 않는다.** 부팅 수신기 우선순위 올리기 금지, 무거운 시작은 `BootQuiet`·FloatService 부팅 러시 뒤로. 엔진 스레드도 첫 hold 때(러시 뒤) 만든다.
+- 계기판을 열 때(부팅 아님)만: 설정 파일·번역표 미리 읽기(`VehicleDash.startWarm`), 엔진 시작 중 첫 화면에 필요 없는 것(폰 업데이트 결과·폰 설정·곡 줄·내비 목적지·음원팩·단속 카메라·터널 수신기)은 첫 프레임 뒤(`afterFirstFrame`, 최대 3초). 값 받기(hold)·GPS·ACC·출구는 그대로 바로(speed_start 12-20).
 - 왜: owner 결정(11-30). 12-04·12-05 부팅 로그에서 Dipo가 계기판보다 먼저 = 정상.
 - 확인: `BootOrderTest`, 실차 부팅 로그 수신기 pid 순서.
 
@@ -149,7 +150,7 @@
 
 **5-1. 새 것은 `beta` → test 배포가 먼저.** 정식(`main`)엔 실차에서 검증된 것만. 예외는 owner가 명시적으로 허락할 때만(예: 12-04 서킷).
 **5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1).
-**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·nofade·float_noglide·engine_rec·engine_out·nocam). 새 빌드 없이 비교하기 위해. 기본은 새 동작.
+**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작.
 **5-4. 버전을 올릴 때 [`docs/changes.txt`](changes.txt)에 그 버전의 업데이트 내역을 같이 쓴다**(owner 12-09). 차 test·정식은 `[car …]`, 폰 앱은 `[phone …]` 묶음을 맨 위에, 1~5줄 `한국어 | English` 짧은 명사구, 사용자가 보는 것만. 형식은 그 파일 머리말.
 - 왜: 앱이 업데이트 뒤 한 번(차는 정차 때 계기판을 열 때, 폰은 첫 실행), 설정에서 최근 5개 버전을 이 파일로 보여 준다(APK 안 `assets/changes.txt`, 인터넷 없음).
 - 어기면: `release.py stable`(맨 위가 그 버전이 아님) · `release.py test`(맨 위가 지금 `test`의 APK와 같음, 사용자에게 바뀐 게 없는 재빌드는 `--same-changes`) · `build.py seconddisplay`(맨 위가 매니페스트 versionName이 아님)가 빌드 전에 멈춘다.
@@ -200,6 +201,7 @@
 | `FUEL refuel A%->B% L L odo KM` | VehicleDash.fuelTick (maintTick 250 ms) | 연료 잔량(01 2F, 30 s)이 15 %↑ 두 번 연속 올라 주유 기록 생김. 이 뒤 몇 주행의 점화 시기(0x0c)를 주유 전 탱크와 칸별 비교 | 주유마다 1번 |
 | `WHY hscan\|obd\|none[ (was hscan\|obd, N s)]` | VehicleDash.engineMain | '—' 이유가 바뀜(`CarEngine.why`): 시작, 또는 끝과 그 길이. 설정 → 진단 → 연결 상태와 같은 기록(12-19 저녁) | 끊길 때마다 2줄 |
 | `DOWNS drive N, matched M, avg E rpm[, kept]` | VehicleDash.tripEnd (`TRIP end` 바로 뒤) | 이번 주행 다운시프트(LAST SHIFT의 REV) 횟수·±100 rpm 안·평균 오차. DCT의 REV는 기어 값이 바뀐 순간이 아니라 1.5초 안에 새 단 회전에 가장 가까이 간 값(기어 값이 먼저 바뀜, 12-19 0 % 원인). `kept` = 3회 이상이라 기록실 `다운시프트 맞춤`에 들어감(12-19 C3) | 주행마다 1번(다운시프트 있을 때) |
+| `SHOT shown\|skipped (other settings or size)\|off (i30pd_noshot)\|none kept in N ms` / `SHOT saved WxH screen S in D ms` / `SHOT none: settings\|screen S` | VehicleDash.shotLoad (시작, 별도 스레드) · shotSave (onStop) | 마지막 화면(`LastShot`, 12-20): 멈출 때 그 화면을 값 없이('—'·시계 없음) RGB 565로 `files/last_shot`에 두고, 다음 시작 때 키(화면·동기화 설정·언어·빌드·낮밤)와 크기가 같으면 창 배경으로 먼저 보인 뒤 계기판을 만든다. `D` = 멈출 때 메인에서 그린 시간 | 시작·멈춤마다 1번, K88 D ≈ 50 ms, 실차 확인 남음 |
 | `STALL main <ms> ms, kept` (tag `VNDiag`) | DiagnosticApplication 감시 스레드(2 s마다 메인에 묻기) | 메인 스레드가 6 s 넘게 응답 없음 → 멈춤 기록 1개(`files/diagnostics/car-<ms>.txt`, 메인 스택+자기 로그 15줄). 크래시도 같은 곳에 `앱 꺼짐` 기록. 최근 5개·30일, 폰 연결 때 `{"crash":1,..}` 한 줄로 넘김(오류 자동 첨부, 12-11) | 0이어야 함 |
 | `NAVI dest route\|search sent` | VehicleDash (NaviDest.sink, 폰 연결 읽기 스레드) | 폰 내비 목적지(`{"cmd":"dest",..}`, 원작 7c68a868)를 순정 내비 수신기 `com.mnsoft.navi/.message.NaviOpenAPIRecevier`에 방송함. 정차 중·수신기 있음·2.5초 간격·같은 id 한 번일 때만. 길 안내 시작 여부는 모름 | 폰에서 보낼 때마다 1번 |
 | `TUNNEL seen S m ahead, length L m\|?` / `TUNNEL ahead S m, length L, V km/h: alert\|skip short\|skip defrost\|wait (slow)` / `TUNNEL enter src seg\|stock, V km/h[, alert\|skip ...][ (not alerted)]` / `TUNNEL exit after M m / T s, V km/h: alert\|skip (not alerted)\|skip defrost` / `TUNNEL exit, next tunnel S m: kept` / `TUNNEL lost ...` / `TUNNEL stock state true\|false` (한 줄에 `; `로 여럿) | VehicleDash.tunnelTick (engineMain) · tunnelWatch | **보류(꺼짐)**: `TunnelAlert.ENABLED=false`(owner 12-16, 헤드유닛이 공조를 못 바꿈)라 지금은 안 나옴. 터널 내기 알림(item 291): 앞 터널 거리·길이(내비 패치 v2 ADAS SEG), 진입·나옴, 알림을 띄웠는지·건너뛴 이유(200 m 미만·앞유리 성에·20 km/h 미만), 순정 내비 `tunnel.enter_state` 방송. 실제 터널과 맞는지 주행 뒤 대조 | 터널마다 2~4줄, 실차 미확인(12-16) |

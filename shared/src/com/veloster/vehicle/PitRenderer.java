@@ -367,11 +367,13 @@ public final class PitRenderer {
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target){
         draw(c,width,height,cluster,model,now,target,false,null);
     }
+    /** 마지막 화면 (LastShot): this draw shows the page as it opens before any car value ('—'), for the next start's picture. */
+    public boolean blank;
     public void draw(Canvas c,int width,int height,boolean cluster,Telemetry model,long now,int target,boolean media,MediaState.Snapshot track){
         mediaPage=cluster && media;raceMedia=media;music=track;baked=false;
         frameTime=now;thModel=model;ClusterKit.clock12=clock12;Look.sync(DayNight.HOLD.night);   // B 밤: the car's night (judged by VehicleDash before its fade) or the 야간 theme
         // the engine's tick (CarEngine) took the snapshot and judged it; its last one up to CarEngine.STALE_MS; without one (host previews, the engine stopped) the judging alone
-        CarEngine.CarState st=CarEngine.fresh(now)?CarEngine.state:null;
+        CarEngine.CarState st=blank?CarEngine.judge(LastShot.blank(),model.profile(),target,now):CarEngine.fresh(now)?CarEngine.state:null;   // 마지막 화면: no car value (the trips not counted)
         if(st==null){st=CarEngine.judge(model.snapshot(now),model.profile(),target,now);ClusterRenderer.meters(st.samples,st.profile,now);}
         samples=st.samples.clone();profile=st.profile;   // a copy: Glide below changes the rpm in it
         ClusterKit.driving=samples.length>7&&samples[7].valid&&samples[7].value>0;   // 모습: two taps while moving (M2)
@@ -391,6 +393,7 @@ public final class PitRenderer {
             try{if(still!=0)drawStill(c,width,height,still,cluster,model,now,media);else drawPage(c,cluster,model,now,media);}
             finally{if(in)ceremony.finish(c,scr,ph,RetroCluster.style,gaugeLayout,overviewLayout,ApexCluster.panel);if(ek!=null)ek.entryPhase=1;}}
         if(picker){tbtShown=false;drawPicker(c,screen(cluster));}
+        else if(blank){/* 마지막 화면: the page alone (no track notice, guidance or banner of that moment) */}
         else{   // the track notice, then the navigation's next turn over every page but 게이지 and 그래프 (2026-12-04: in one else-if chain the turn's branch hid the notice everywhere but on 게이지)
             if(graphLayout==null&&!mediaPage && music!=null && music.notice && !showsMusic())drawMedia(c,true);
             if(graphLayout==null&&gaugeLayout==null){drawTbt(c,Tbt.current(frameTime));drawWxBand(c);}
@@ -398,7 +401,7 @@ public final class PitRenderer {
         }
         if(cluster&&!picker&&gaugeLayout==null&&graphLayout==null&&mediaToggleShown()&&!(tbtBig&&tbtShown))drawArtworkToggle(c);   // not over the big guidance view (12-17: it hid 누르면 닫기; the view takes the taps there anyway)
         if(ovEdit&&overviewShown())drawOvEdit(c);
-        {String mb=maintBanner;boolean mt=bannerMaint;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
+        if(!blank){String mb=maintBanner;boolean mt=bannerMaint;   // 정비 reminder: 6 s from the first frame it can be seen (not over the list, the camera or 내 차 / 네온 드라이브); a tap opens 정비 (VehicleDash)
          boolean seen=!model.rearCamera()&&!ownView(page)&&(!picker||!mt);   // a short notice (VehicleDash.say, was a toast): 4 s, over the list too
          if(mb!=null&&maintBannerUntil==0&&seen)maintBannerUntil=frameTime+(mt?6000:4000);
          if(seen&&mb!=null&&frameTime<maintBannerUntil){boolean was=b(true);   // B: a face, no frame; the reminder a warning's amber tint and ink
@@ -547,8 +550,9 @@ public final class PitRenderer {
         // Header (2026-11-28): the clock where the logo was, the favourites as tabs (the screens above the settings' line;
         // the screen on show rides at the end when it is not one), then the list of every screen, the gear and home.
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
-        clock();float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell,headerLogoN?HeaderTabs.LOGO_W:logoW());else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
-        String chip=chipText(Tbt.current(frameTime));HeaderTabs.chip(chip==null?0:chipWx>0?WX_CHIP_W:chipW);   // the next turn at the strip's end: the tabs give way to it too
+        if(blank){clockText="";clockMark="";clockMinute=Long.MIN_VALUE;}else clock();   // 마지막 화면: no time of that moment (read again on the next frame)
+        float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell,headerLogoN?HeaderTabs.LOGO_W:logoW());else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
+        String chip=blank?null:chipText(Tbt.current(frameTime));HeaderTabs.chip(chip==null?0:chipWx>0?WX_CHIP_W:chipW);   // the next turn at the strip's end: the tabs give way to it too
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];
         for(int i=0;i<shownTabs.length;i++){tabW[i]=tabWidth(UiText.t(ClusterPicker.NAMES[shownTabs[i]]));if(shownTabs[i]==cur)curTab=i;}
