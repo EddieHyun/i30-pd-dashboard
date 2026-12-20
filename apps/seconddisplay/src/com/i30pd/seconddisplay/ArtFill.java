@@ -32,7 +32,7 @@ final class ArtFill {
     /** The car's track as the dashboard's own MediaState, for the screens that draw it (음악, the race / taxi / cassette
      *  panels, 네온 드라이브). The car sends the position on a change only: track() runs the clock in between. */
     private final com.veloster.vehicle.MediaState state=new com.veloster.vehicle.MediaState();
-    volatile int src=-1;private volatile int play=-1;private volatile long pos=-1,posAt;
+    private volatile int src=-1,play=-1;private volatile long pos=-1,posAt;
     com.veloster.vehicle.MediaState.Snapshot track(long now){
         int sx=src;long p=pos;
         if(sx>=0&&play==1&&p>=0)state.update(sx,false,null,false,null,true,p+Math.max(0,now-posAt),false,0,false,now);

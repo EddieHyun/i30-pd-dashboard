@@ -115,10 +115,11 @@ public final class RaceRenderer {
             text(c,MediaState.time(music.positionMs)+" / "+MediaState.time(music.durationMs),RC+102,358,11,WHITE,Paint.Align.LEFT);
             box(c,RC+102,366,R-12,369,LINE);box(c,RC+102,366,RC+102+(R-(RC+102)-12)*music.progress(),369,BLUE);
         }
-        mbtn(c,508,410,86,"◁◁");
-        mbtn(c,598,410,92,music!=null&&music.playState==1?"❚❚":"▶");
-        mbtn(c,694,410,88,"▷▷");
+        String[] lab={"◁◁",music!=null&&music.playState==1?"❚❚":"▶","▷▷"};int n=MediaState.keys(music);
+        for(int i=0;i<n;i++){float[] e=MediaState.keyX(KEY_L,KEY_R,n,i);mbtn(c,e[0],410,e[1]-e[0],lab[MediaState.keyCmd(n,i)+1]);}
     }
+    /** The music panel's ◁◁ ▶/❚❚ ▷▷ (x edges; VehicleDash.RACE_PREV.. taps them), drawn as MediaState.keys says. */
+    static final float[] KEY_L={508,598,694},KEY_R={594,690,782};
     private void mbtn(Canvas c,float x,float y,float w,String label){
         box(c,x,y,x+w,y+30,PANEL);
         text(c,label,x+w/2,y+20,15,BLUE,Paint.Align.CENTER);

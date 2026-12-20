@@ -57,7 +57,7 @@ final class MusicCluster extends ClusterKit {
         if(x>=BR-46&&x<=BR&&y>=TOP&&y<=TOP+40){panel=true;return true;}
         MediaState.Snapshot m=music;if(m!=null&&m.lyrics!=null&&m.lyrics.tap(x,y,m.nowMs()))return true;   // plain lyrics: a line back / on (Lrc.tap)
         if(y<KEY_T-6||y>KEY_B+6)return false;
-        for(int i=0;i<3;i++)if(x>=KEY_L[i]-5&&x<=KEY_R[i]+5){CassetteCluster.keyCmd=i==0?-1:i==2?1:TOGGLE;pressed=i;pressedAt=now;return true;}
+        for(int i=0;i<keyN;i++){float[] e=kx(i);if(x>=e[0]-5&&x<=e[1]+5){int k=MediaState.keyCmd(keyN,i);CassetteCluster.keyCmd=k==0?TOGGLE:k;pressed=i;pressedAt=now;return true;}}
         return false;
     }
     @Override void taps(Taps t){
@@ -68,7 +68,10 @@ final class MusicCluster extends ClusterKit {
             return;}
         t.add("music.settings","music screen settings","",BR-46,TOP,BR,TOP+40,Taps.TAP);
         String[] k={"previous (sound: no test)","play / pause (sound: no test)","next (sound: no test)"};
-        for(int i=0;i<3;i++)t.add("music.key"+i,k[i],"",KEY_L[i]-5,KEY_T-6,KEY_R[i]+5,KEY_B+6,Taps.TAP);}
+        for(int i=0;i<keyN;i++){int c=MediaState.keyCmd(keyN,i)+1;float[] e=kx(i);t.add("music.key"+c,k[c],"",e[0]-5,KEY_T-6,e[1]+5,KEY_B+6,Taps.TAP);}}
+    /** The keys the track's source takes (MediaState.keys), as last drawn: the still, the frame and a tap agree. */
+    private int keyN=3;
+    private float[] kx(int i){return MediaState.keyX(KEY_L,KEY_R,keyN,i);}
     /** keyCmd for the play / pause toggle (VehicleDash maps it to requestMedia(0)). */
     static final int TOGGLE=6;
     private int pressed=-1;private long pressedAt;
@@ -76,7 +79,7 @@ final class MusicCluster extends ClusterKit {
     @Override protected void draw(Canvas c){
         MediaState.Snapshot m=music;boolean on=m!=null&&m.title.length()>0;
         acc=album.color(on?artwork:null,col(BLUE),fill(),now);fillNow=album.bg;   // 음악 화면 색: two ints a frame, the art measured once
-        look(on?artwork:null);track(m,on);
+        keyN=MediaState.keys(m);look(on?artwork:null);track(m,on);
         float f=lookAt<0?1:AlbumColor.ease((now-lookAt)/(float)FADE_MS);if(f>=1)old=null;
         if(f<1)blit(c,backS[old.slot],0,52,1);   // the last track's under the new one while it fades in
         if(backS[cur.slot]!=null)blit(c,backS[cur.slot],0,52,f);else still(c,null,0);   // no room for the picture: drawn as it is
@@ -89,9 +92,9 @@ final class MusicCluster extends ClusterKit {
         if(pos>=0&&dur>0)face(c,bl,BAR_Y-2,Math.max(bl+4,bl+(br-bl)*Math.min(1f,pos/(float)dur)),BAR_Y+2,2,acc);
         boolean playing=on&&m.playState==1;
         String[] k={"◀◀",playing?"❚❚":"▶","▶▶"};
-        for(int i=0;i<3;i++){boolean down=i==pressed&&now-pressedAt<250&&now>=pressedAt;
-            if(down)face(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,Look.R_BTN,i==1?Look.mix(acc,Look.BG,.3f):Look.mix(Look.S3,acc,.3f));   // the rest are in the still
-            bold(c,k[i],(KEY_L[i]+KEY_R[i])/2,(KEY_T+KEY_B)/2+8,22,i==1?ink(acc):WHITE,Paint.Align.CENTER);}
+        for(int i=0;i<keyN;i++){boolean down=i==pressed&&now-pressedAt<250&&now>=pressedAt;int cmd=MediaState.keyCmd(keyN,i);float[] e=kx(i);
+            if(down)face(c,e[0],KEY_T,e[1],KEY_B,Look.R_BTN,cmd==0?Look.mix(acc,Look.BG,.3f):Look.mix(Look.S3,acc,.3f));   // the rest are in the still
+            bold(c,k[cmd+1],(e[0]+e[1])/2,(KEY_T+KEY_B)/2+8,22,cmd==0?ink(acc):WHITE,Paint.Align.CENTER);}
 
         if(!on)nothing(c);
         else if(m.lyrics!=null)lyrics(c,m,playing);
@@ -132,7 +135,7 @@ final class MusicCluster extends ClusterKit {
     private final RectF dst=new RectF();
     private void look(Bitmap a){
         if(a!=null&&a.isRecycled())a=null;
-        int bg=album.bgTo(),key=(((col(BLUE)*31+col(LINE))*31+col(PANEL))*31+bg+Look.key())*31+com.veloster.i18n.UiText.language().hashCode();   // what the still is drawn in (B day / night; its labels: the language)
+        int bg=album.bgTo(),key=(((col(BLUE)*31+col(LINE))*31+col(PANEL))*31+bg+Look.key())*31+com.veloster.i18n.UiText.language().hashCode();key=key*31+keyN;   // what the still is drawn in (B day / night; its labels: the language)
         if(cur!=null&&cur.key==key&&cur.albumOn==AlbumColor.on&&(cur.art==a||same(cur.art,a))){cur.art=a;return;}   // the same picture sent again (a URI source re-reads its file): kept
         Still l=new Still();looks++;l.art=a;l.key=key;l.albumOn=AlbumColor.on;l.slot=cur==null?0:1-cur.slot;
         int shown=fillNow,shownAcc=acc,to=AlbumColor.target(a,col(BLUE));fillNow=bg;acc=to;   // the cells and labels in the colours the fade ends on (col() leaves fillNow and acc as they are)
@@ -159,7 +162,7 @@ final class MusicCluster extends ClusterKit {
             text(c,"ALBUM ART",AL+CV/2,TOP+CV*.84f,13,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);}
         int see=fillNow&0xffffff|SEE<<24;   // B: faces, no frames
         face(c,AL,CTL_T,AR,BOT,Look.R_CARD,see);
-        for(int i=0;i<3;i++)face(c,KEY_L[i],KEY_T,KEY_R[i],KEY_B,Look.R_BTN,i==1?acc|0xff000000:Look.S3&0xffffff|0xc0<<24);   // pill keys, play / pause the accent one
+        for(int i=0;i<keyN;i++){float[] e=kx(i);face(c,e[0],KEY_T,e[1],KEY_B,Look.R_BTN,MediaState.keyCmd(keyN,i)==0?acc|0xff000000:Look.S3&0xffffff|0xc0<<24);}   // pill keys, play / pause the accent one
         face(c,BL,TOP,BR,INFO_B,Look.R_CARD,see);gear(c);
         face(c,BL,STRIP_T,BR,BOT,Look.R_CARD,see);stripStill(c);
     }

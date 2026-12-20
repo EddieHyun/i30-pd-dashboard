@@ -17,6 +17,19 @@ public final class MediaState {
     /** A source by the name a Snapshot (and the outlet's media line) gives it, -1 unknown. */
     public static int sourceOf(String name){for(int i=0;i<SOURCES.length;i++)if(SOURCES[i].equals(name))return i;return -1;}
     public static int modeForSource(String source){for(int i=0;i<SOURCES.length;i++)if(SOURCES[i].equals(source))return MODES[i];return -1;}
+    /** The transport keys drawn for a track (owner 12-20: a key the source cannot take is not drawn): 3 ◀◀ ▶/❚❚ ▶▶ (USB, BT,
+     *  iPod, Android Auto), 2 ◀◀ ▶▶ (CarPlay: DiPO takes no play / pause, MediaControl.toggle, item 253), 0 no row (내 음악,
+     *  no track: MediaControl presses neither). The 음악 screen, 레이스 · F1 media, 8비트 and 카세트, on the car and the phone. */
+    public static int keys(Snapshot m){int s=m==null?-1:sourceOf(m.source);return s==3?2:s>=0&&s<=4?3:0;}
+    /** What key i of n sends (VehicleDash.mediaKey): -1 ◀◀, 0 ▶/❚❚, 1 ▶▶. */
+    public static int keyCmd(int n,int i){return n==3?i-1:i==0?-1:1;}
+    /** Key i of n over a row whose three keys stand at l / r (left, right edges): the three as they are; the two with the outer
+     *  ones' widths and the row's own gap, centred on the row (no hole where ▶/❚❚ was). {left, right}. */
+    public static float[] keyX(float[] l,float[] r,int n,int i){
+        if(n==3)return new float[]{l[i],r[i]};
+        float w0=r[0]-l[0],w2=r[2]-l[2],gap=l[1]-r[0],x=(l[0]+r[2]-w0-gap-w2)/2;
+        return i==0?new float[]{x,x+w0}:new float[]{x+w0+gap,x+w0+gap+w2};
+    }
     private static final long SETTLE_MS=600,NOTICE_MS=5000;
     private final Track[] tracks=new Track[ACTIONS.length];
     private int active=-1;

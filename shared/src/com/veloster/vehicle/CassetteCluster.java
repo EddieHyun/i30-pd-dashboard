@@ -111,7 +111,7 @@ final class CassetteCluster extends ClusterKit {
         reels(c,known);
         if(entryPhase<SEATED)c.restore();
         int pressed=playing?1:has&&music.playState==0&&(!known||music.progress()<1)?4:-1;
-        for(int i=0;i<5;i++)key(c,i,i==pressed||i==tapKey&&now<tapUntil);
+        int[] ks=keys();for(int j=0;j<ks.length;j++)key(c,ks[j],kx(ks.length,j),ks[j]==pressed||ks[j]==tapKey&&now<tapUntil);
         // VU meters
         vu(c,62,pedalFace,true,motion.throttle.value(),tl,t("L · 가속 페달"),fmt("%.0f",pedal)+" %");
         vu(c,188,boostFace,false,motion.boost.value(),(boost-BoostCluster.LO)/(top-BoostCluster.LO),t("R · 부스트"),fmt("%.2f",boost)+" bar");
@@ -214,11 +214,17 @@ final class CassetteCluster extends ClusterKit {
     /** A key press drives the media (VehicleDash reads keyCmd) and makes the only click. */
     /** The five keys: K_X0 + i * K_STEP, K_W wide, K_T to K_B (◀◀ ▶ ▶▶ ■ ❚❚). */
     private static final float K_X0=44,K_STEP=93,K_W=78,K_T=372,K_B=444;
-    @Override void taps(Taps t){String[] k={"rewind","play","fast forward","stop","pause"};
-        for(int i=0;i<5;i++)t.add("cassette.key"+i,k[i]+" (sound: no test)","",K_X0+i*K_STEP,K_T,K_X0+i*K_STEP+K_W,K_B,Taps.TAP);}
+    /** The keys the track's source takes (MediaState.keys): all five; ◀◀ ▶▶ alone where it cannot pause (CarPlay); none. */
+    private int[] keys(){int n=MediaState.keys(music);return n==3?ALL:n==2?STEP:NONE;}
+    private static final int[] ALL={0,1,2,3,4},STEP={0,2},NONE={};
+    /** The j-th of n keys shown, centred on the five's row (the five at K_X0 as before). */
+    private static float kx(int n,int j){return K_X0+(5-n)*K_STEP/2+j*K_STEP;}
+    @Override void taps(Taps t){String[] k={"rewind","play","fast forward","stop","pause"};int[] ks=keys();
+        for(int j=0;j<ks.length;j++){int i=ks[j];float x=kx(ks.length,j);t.add("cassette.key"+i,k[i]+" (sound: no test)","",x,K_T,x+K_W,K_B,Taps.TAP);}}
     @Override boolean tap(float x,float y){
         if(y<K_T||y>K_B)return false;
-        for(int i=0;i<5;i++){float kx=K_X0+i*K_STEP;if(x>=kx&&x<=kx+K_W){
+        int[] ks=keys();
+        for(int j=0;j<ks.length;j++){int i=ks[j];float kx=kx(ks.length,j);if(x>=kx&&x<=kx+K_W){
             tapKey=i;tapUntil=now+180;
             cue=(i==0||i==2)?ShiftBeep.TAP:ShiftBeep.LATCH;   // ◀◀/▶▶ spring back, ▶/■/❚❚ latch
             keyCmd=i==0?-1:i==2?1:i==1?2:5;   // VehicleDash routes the three transport keys through requestMedia(0)
@@ -294,8 +300,8 @@ final class CassetteCluster extends ClusterKit {
         c.restore();
     }
 
-    private void key(Canvas c,int index,boolean down){
-        float x=44+index*93,y=372+(down?5:0),cx=x+39,cy=y+32;
+    private void key(Canvas c,int index,float x,boolean down){
+        float y=372+(down?5:0),cx=x+39,cy=y+32;
         round(c,x-2,370,x+80,447,6,0xff020202);
         if(key!=null)blit(c,key,0,0,78,72,x,y,x+78,444);
         else round(c,x,y,x+78,444,6,0xffd4cdbd);

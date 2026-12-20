@@ -314,7 +314,7 @@ final class PixelCluster extends ClusterKit {
     private float keyW(){return mpWide()?90:56;}
     private float keyT(){return mpT()+(mpWide()?82:132+mpOff());}
     private float keyB(){return mpT()+(mpWide()?112:166+mpOff());}
-    private long mpPressAt;private int mpPress=-1;private String mpTrack="";private long mpSince;
+    private long mpPressAt;private int mpPress=9;private String mpTrack="";private long mpSince;
     private void drawMusic(Canvas c){
         boolean pl=music.playState==1,art=artwork!=null,wide=mpWide();int ac=pl?0xff4ad66d:0xff9a9aaa;
         float l=mpL(),t=mpT(),r=l+mpW(),o=mpOff();
@@ -340,10 +340,11 @@ final class PixelCluster extends ClusterKit {
         fill(c,tx,by0,tx+tw,by0+6,0xff2a2a3a);
         if(music.hasProgress())fill(c,tx,by0,tx+tw*clamp(music.progress(),0,1),by0+6,ac);
         String[] lab={"◀◀",pl?"❚❚":"▶","▶▶"};
-        for(int i=0;i<3;i++){float x=keyX(i),w=keyW(),kt=keyT(),kb=keyB();boolean hot=mpPress==i&&now-mpPressAt<220;
-            int edge=hot?Y:i==1?ac:0xff7a7a8a;
+        int n=MediaState.keys(music);
+        for(int i=0;i<n;i++){float[] e=key(n,i);float x=e[0],w=e[1]-e[0],kt=keyT(),kb=keyB();int cmd=MediaState.keyCmd(n,i);boolean hot=mpPress==cmd&&now-mpPressAt<220;
+            int edge=hot?Y:cmd==0?ac:0xff7a7a8a;
             fill(c,x,kt,x+w,kb,hot?Y:0xff000000);outline(c,x+1,kt+1,x+w-1,kb-1,0,2,edge);
-            bold(c,lab[i],x+w/2,(kt+kb)/2+6,15,hot?0xff000000:i==1?ac:W,Paint.Align.CENTER);}
+            bold(c,lab[cmd+1],x+w/2,(kt+kb)/2+6,15,hot?0xff000000:cmd==0?ac:W,Paint.Align.CENTER);}
     }
     /** One line inside width w; wider than that it scrolls by off pixels, looping with a gap. */
     private void flow(Canvas c,String str,float x,float y,float w,float size,int color,Typeface face,float off){
@@ -356,11 +357,15 @@ final class PixelCluster extends ClusterKit {
     }
     /** Previous / play-pause / next drive the media (VehicleDash reads CassetteCluster's key command). */
     @Override void taps(Taps t){if(!musicPanel())return;String[] k={"previous (sound: no test)","play / pause (sound: no test)","next (sound: no test)"};
-        for(int i=0;i<3;i++)t.add("8bit.key"+i,k[i],"",keyX(i)-3,keyT()-6,keyX(i)+keyW()+3,keyB()+6,Taps.TAP);}
+        int n=MediaState.keys(music);
+        for(int i=0;i<n;i++){int c=MediaState.keyCmd(n,i)+1;float[] e=key(n,i);t.add("8bit.key"+c,k[c],"",e[0]-3,keyT()-6,e[1]+3,keyB()+6,Taps.TAP);}}
+    /** Key i of the n the track's source takes (MediaState.keys): the two centred where ▶/❚❚ is not drawn. */
+    private float[] key(int n,int i){float w=keyW();float[] l={keyX(0),keyX(1),keyX(2)},r={l[0]+w,l[1]+w,l[2]+w};return MediaState.keyX(l,r,n,i);}
     @Override boolean tap(float x,float y){
         if(!musicPanel()||y<keyT()-6||y>keyB()+6)return false;
-        for(int i=0;i<3;i++){float bx=keyX(i);if(x>=bx-3&&x<=bx+keyW()+3){
-            CassetteCluster.keyCmd=i==0?-1:i==2?1:music.playState==1?3:2;mpPress=i;mpPressAt=now;return true;}}
+        int n=MediaState.keys(music);
+        for(int i=0;i<n;i++){float[] e=key(n,i);if(x>=e[0]-3&&x<=e[1]+3){
+            int cmd=MediaState.keyCmd(n,i);CassetteCluster.keyCmd=cmd==0?MusicCluster.TOGGLE:cmd;mpPress=cmd;mpPressAt=now;return true;}}   // ▶/❚❚: the toggle as the 음악 screen's (the media keycodes 126 / 127 reach no source, item 253)
         return false;
     }
     /** Pixel music notes drifting up while a track plays, like sound out of the car. */

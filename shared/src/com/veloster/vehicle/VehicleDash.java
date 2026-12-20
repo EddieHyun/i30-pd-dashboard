@@ -2171,13 +2171,23 @@ public final class VehicleDash extends View implements Runnable {
     }
     // ---- places onTouchEvent takes on the pages (with 화면 설명's cells): F1's media keys and its shift-target − / +, 레이스's,
     // 게이지 grid, 그래프 1분 · 5분, 기록's runs ----
-    static final float[] F1_MEDIA_SMALL={18,436,70,480},F1_MEDIA_BIG={518,72,758,312},F1_PREV={494,436,580,480},F1_PLAY={588,436,686,480},F1_NEXT={694,436,782,480},
-        RACE_MEDIA={500,104,788,184},RACE_PREV={508,410,594,440},RACE_PLAY={598,410,690,440},RACE_NEXT={694,410,782,440},
+    static final float[] F1_MEDIA_SMALL={18,436,70,480},F1_MEDIA_BIG={518,72,758,312},F1_PREV={494,436,580,480},
+        RACE_MEDIA={500,104,788,184},RACE_PREV={508,410,594,440},
         GAUGE_GRID={650,52,788,GaugeRenderer.GRID_B+2},GRAPH_1M={628,52,702,GaugeRenderer.GRID_B+2},GRAPH_5M={708,52,782,GaugeRenderer.GRID_B+2},RECORDS_RUNS={0,60,800,250};
     /** F1's shift target − (plus false) or + (true), beside the media keys when they show. */
     static float[] f1Step(boolean media,boolean plus){float l=plus?(media?440:740):(media?210:548);return new float[]{l,436,l+42,480};}
     private static boolean on(float[] b,float x,float y){return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3];}
     private static void add(Taps t,String id,String label,String state,float[] b,int acts){t.add(id,label,state,b[0],b[1],b[2],b[3],acts);}
+    /** A music row's keys as drawn (MediaState.keys over the row's three: F1 PitRenderer.F1_KEY_*, the race panel
+     *  RaceRenderer.KEY_*), key i between its x edges and the row's top and bottom (row: F1_PREV or RACE_PREV). */
+    private static float[] mediaRect(float[] row,int n,int i){boolean f1=row==F1_PREV;
+        float[] e=MediaState.keyX(f1?PitRenderer.F1_KEY_L:RaceRenderer.KEY_L,f1?PitRenderer.F1_KEY_R:RaceRenderer.KEY_R,n,i);return new float[]{e[0],row[1],e[1],row[3]};}
+    private static int mediaKeys(){return MediaState.keys(mediaState.snapshot(SystemClock.elapsedRealtime()));}
+    /** The key under the tap and the press: -1 / 0 / 1 (requestMedia), 2 none. */
+    private int mediaKeyAt(float[] row,float x,float y){int n=mediaKeys();
+        for(int i=0;i<n;i++){float[] b=mediaRect(row,n,i);if(on(b,x,y)&&on(b,downX,downY))return MediaState.keyCmd(n,i);}return 2;}
+    private static void mediaTaps(Taps t,String name,float[] row){String[] id={"prev","play","next"},say={"previous","play / pause","next"};int n=mediaKeys();
+        for(int i=0;i<n;i++){int c=MediaState.keyCmd(n,i)+1;add(t,name+"."+id[c],say[c]+" (sound: no test)","",mediaRect(row,n,i),Taps.TAP);}}
     /** The page's own places (화면 설명): the screens' (PitRenderer.taps), onTouchEvent's above, and the holds that open an editor. */
     private void cells(Taps t){
         final int A=Taps.TAP,H=Taps.HOLD;final VehicleProfile prof=DATA.profile();
@@ -2189,10 +2199,10 @@ public final class VehicleDash extends View implements Runnable {
         if(gauges){add(t,"gauge.grid","grid","",GAUGE_GRID,A);t.probe("gauge",new Taps.Hit(){public int at(float x,float y){return GAUGE_GRID[0]<=x&&y<=GAUGE_GRID[3]?-1:gaugeEditor.hit(x,y);}},null,"hold: edit",H);}
         if(graphs){add(t,"graph.1m","1 min","",GRAPH_1M,A);add(t,"graph.5m","5 min","",GRAPH_5M,A);t.probe("graph",new Taps.Hit(){public int at(float x,float y){return graphLayout.hit(x,y);}},null,"hold: edit",H);}
         if(cluster&&!gauges){if(renderer.mediaToggleShown())add(t,"f1.media","music",media?"on":"off",F1_MEDIA_SMALL,A);
-            if(media){add(t,"f1.media.big","music off","",F1_MEDIA_BIG,A);add(t,"f1.prev","previous (sound: no test)","",F1_PREV,A);add(t,"f1.play","play / pause (sound: no test)","",F1_PLAY,A);add(t,"f1.next","next (sound: no test)","",F1_NEXT,A);}
+            if(media){add(t,"f1.media.big","music off","",F1_MEDIA_BIG,A);mediaTaps(t,"f1",F1_PREV);}
             add(t,"f1.shift.minus","shift rpm −100","",f1Step(media,false),A);add(t,"f1.shift.plus","shift rpm +100","",f1Step(media,true),A);}
         if(symmetric&&page==PitRenderer.PAGE_RACE){add(t,"race.media","music",media?"on":"off",RACE_MEDIA,A);
-            if(media){add(t,"race.prev","previous (sound: no test)","",RACE_PREV,A);add(t,"race.play","play / pause (sound: no test)","",RACE_PLAY,A);add(t,"race.next","next (sound: no test)","",RACE_NEXT,A);}}
+            if(media)mediaTaps(t,"race",RACE_PREV);}
         final int l=tileLayout();
         if(l>=0){String[] n=new String[Tiles.picked[l].length];for(int i=0;i<n.length;i++)n[i]=UiText.t(Tiles.label(Tiles.signal(l,i,prof)));
             t.probe("tile",new Taps.Hit(){public int at(float x,float y){return Tiles.hit(l,x,y);}},n,"hold: pick the value",H);}
@@ -2554,9 +2564,7 @@ public final class VehicleDash extends View implements Runnable {
             if(small||large){media=!media;mediaState.dismissNotice();invalidate();return true;}
         }
         if(tap && !blocked && cluster && y>=436 && y<=480 && downY>=436 && downY<=480) {   // the F1 bottom keys, 40 tall since 12-14 (M8)
-            if(media&&on(F1_PREV,x,y)&&on(F1_PREV,downX,downY)){requestMedia(-1);return true;}
-            if(media&&on(F1_PLAY,x,y)&&on(F1_PLAY,downX,downY)){requestMedia(0);return true;}
-            if(media&&on(F1_NEXT,x,y)&&on(F1_NEXT,downX,downY)){requestMedia(1);return true;}
+            int mk=media?mediaKeyAt(F1_PREV,x,y):2;if(mk!=2){requestMedia(mk);return true;}
             // Step from the target on screen, inside the detected powertrain's range (petrol 3000-6700, diesel 2100-4700).
             VehicleProfile prof=DATA.profile();
             int next=ShiftGuide.target(shiftTarget,prof);boolean hit=false;
@@ -2570,9 +2578,7 @@ public final class VehicleDash extends View implements Runnable {
         if(tap && !blocked && symmetric && page==PitRenderer.PAGE_RACE){
             if(on(RACE_MEDIA,x,y)&&on(RACE_MEDIA,downX,downY)){media=!media;mediaState.dismissNotice();invalidate();return true;}
             if(media && y>=410 && y<=440 && downY>=410 && downY<=440){
-                if(on(RACE_PREV,x,y)&&on(RACE_PREV,downX,downY)){requestMedia(-1);return true;}
-                if(on(RACE_PLAY,x,y)&&on(RACE_PLAY,downX,downY)){requestMedia(0);return true;}
-                if(on(RACE_NEXT,x,y)&&on(RACE_NEXT,downX,downY)){requestMedia(1);return true;}
+                int mk=mediaKeyAt(RACE_PREV,x,y);if(mk!=2){requestMedia(mk);return true;}
             }
         }
         if(!tap || blocked || y<8 || y>46 || downY<8 || downY>46)return true;

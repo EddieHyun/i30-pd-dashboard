@@ -1713,10 +1713,11 @@ public final class PitRenderer {
         }
         button(c,"−",210,438,42,40,false,BLUE);text(c,UiText.t("목표 ")+shiftTarget+" rpm",267,464,12,BLUE,true);
         button(c,"+",440,438,42,40,false,BLUE);
-        button(c,UiText.t("이전"),494,438,86,40,false,BLUE);
-        button(c,music!=null&&music.playState==1?"Ⅱ":music!=null&&music.playState==0?"▶":"▶ / Ⅱ",588,438,98,40,false,BLUE);
-        button(c,UiText.t("다음"),694,438,88,40,false,BLUE);
+        String[] lab={UiText.t("이전"),music!=null&&music.playState==1?"Ⅱ":music!=null&&music.playState==0?"▶":"▶ / Ⅱ",UiText.t("다음")};int n=MediaState.keys(music);
+        for(int i=0;i<n;i++){float[] e=MediaState.keyX(F1_KEY_L,F1_KEY_R,n,i);button(c,lab[MediaState.keyCmd(n,i)+1],e[0],438,e[1]-e[0],40,false,BLUE);}   // as MediaState.keys says (owner 12-20)
     }
+    /** F1 미디어's 이전 ▶/Ⅱ 다음 (x edges; VehicleDash.F1_PREV.. taps them). */
+    static final float[] F1_KEY_L={494,588,694},F1_KEY_R={580,686,782};
     private void compactPedal(Canvas c,String label,String prefix,String unit,int x,int width,int color,float maximum){
         text(c,label,x,420,11,MUTED,true);
         fitted(c,value(prefix)+" "+unit,x+66,422,18,width-66,WHITE);
