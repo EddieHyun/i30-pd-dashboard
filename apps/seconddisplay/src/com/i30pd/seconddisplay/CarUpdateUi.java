@@ -352,7 +352,7 @@ final class CarUpdateUi {
             catch(IOException|InterruptedException e){
                 if(e instanceof CarUpdate.Refused){speed="실패 · "+e.getMessage();return;}
                 if(lost||!up.stop){   // the link went (its send can fail before offline comes) or the car stopped answering: what got through
-                    speed=("응답 없음".equals(e.getMessage())?"응답 없음":"연결 끊김")+" · "+up.partial();Log.i(MainActivity.TAG,"BTUP probe cut at "+up.have+", "+up.phase+": "+e.getMessage());return;}
+                    speed=("응답 없음".equals(e.getMessage())?"응답 없음":"끊김")+" · "+up.partial();Log.i(MainActivity.TAG,"BTUP probe cut at "+up.have+", "+up.phase+": "+e.getMessage());return;}
                 speed="취소됨";Log.i(MainActivity.TAG,"BTUP probe canceled at "+up.have+", "+up.phase);   // the last speed stays in prefs
                 if(a.link==l)up.note(new CarUpdate.Link(){public void send(String line)throws IOException{l.send(line);}},"probe canceled");}
             finally{refresh();}}});
