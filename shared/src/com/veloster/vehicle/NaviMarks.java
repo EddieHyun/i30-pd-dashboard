@@ -82,18 +82,33 @@ final class NaviMarks {
     /** 고가: 화살표 밑에 흐린 다리(상판 + 교각 둘), 화살표는 그쪽으로 조금 — OVERPASS LEFT / RIGHT는 실차에서 아직 못 봄(확인 전).
      *  지하차도: UNDERPASS LEFT는 지하차도로 들어가는 게 아니라 지하차도(왼쪽) 옆 오른쪽 길로 빠지는 안내(owner 12-17 실차,
      *  11-27 84 진출 · 12-17 차로 칸: 지하차도 차로는 경로 밖, 오른쪽 포켓이 추천). 흐린 지하차도 그림은 sg 쪽, 밝은 화살표는 반대쪽으로 비켜 올라감.
-     *  sg 0 = 지하차도로 곧장 들어감(91, 12-17): 땅 밑으로 꺼지는 길과 아치를 밝게. */
+     *  sg 0 = 지하차도로 곧장 들어감(91): into(owner 12-21 스케치). */
     static void pass(Canvas c,Paint p,Path q,float[] v,float x,float y,float k,float sg,boolean over,int ink,int dim){
         float w=.26f*k,ax=x+sg*.22f*k;
         q.reset();
         if(over){float dy=y+.15f*k;rect(q,x-k,dy-.09f*k,x+k,dy+.09f*k);rect(q,x-.75f*k,dy,x-.58f*k,y+k);rect(q,x+.58f*k,dy,x+.75f*k,y+k);
             fill(c,p,q,dim);q.reset();v[0]=ax;v[1]=y+k;v[2]=ax;v[3]=y-.4f*k;PitRenderer.arrowOutline(q,v,2,w,.55f*k,.42f*k);fill(c,p,q,ink);return;}
-        if(sg==0){float r=.5f*k;   // straight in (91, 12-17): the road itself sinks under the arch, bright; the tip above the ground half see-through
-            sunk(q,x,y+.1f*k,r,y+k,false);fill(c,p,q,ink);sunk(q,x,y+.1f*k,r,y+k,true);fill(c,p,q,(ink&0x00ffffff)|(ink>>>25)<<24);return;}
+        if(sg==0){into(c,p,q,x,y,k,ink);return;}   // straight in (91): owner 12-21 sketch
         float ux=x+sg*.5f*k,ox=x-sg*.42f*k,sx=x-sg*.08f*k;
-        sunk(q,ux,y+.02f*k,.34f*k,y+k,false);fill(c,p,q,dim);sunk(q,ux,y+.02f*k,.34f*k,y+k,true);fill(c,p,q,(dim&0x00ffffff)|(dim>>>25)<<24);
+        if(SIDE_ARCH)into(c,p,q,ux,y+.42f*k,.58f*k,dim);
+        else{sunk(q,ux,y+.02f*k,.34f*k,y+k,false);fill(c,p,q,dim);sunk(q,ux,y+.02f*k,.34f*k,y+k,true);fill(c,p,q,(dim&0x00ffffff)|(dim>>>25)<<24);}
         q.reset();v[0]=sx;v[1]=y+k;v[2]=sx;v[3]=y+.5f*k;v[4]=ox;v[5]=y+.05f*k;v[6]=ox;v[7]=y-.38f*k;PitRenderer.arrowOutline(q,v,4,w*.9f,.5f*k,.38f*k);
         fill(c,p,q,ink);
+    }
+    /** 지하차도 진입(owner 12-21 스케치, 시안 underpass_icon): 위가 둥근 터널 입구(아래 열림) 안으로 직진 화살표. 몸통은
+     *  아래가 넓고 아치 입구 높이에서 어깨처럼 좁아져 화살촉까지; 좁아진 윗부분(아치 안)은 어두운 톤 면(IN_TONE)이라 밑으로
+     *  꺼져 들어가 보인다. 아치 · 아래 몸통은 한 경로(ink), 윗부분은 따로(겹치지 않게 어깨 선에서 나눔). ±k 상자 안. */
+    static float IN_TONE=.5f,IN_ARCH=.13f;   // 윗부분 밝기(ink 알파 배율) · 아치 두께(k 배율) — 시안 A
+    static boolean SIDE_ARCH=false;           // 옆길의 흐린 지하차도도 이 모양으로 (시안, 기본 끔)
+    static void into(Canvas c,Paint p,Path q,float x,float y,float k,int ink){
+        float aw=IN_ARCH*k,ro=.62f*k,ys=Math.round(y+.1f*k),yw=y+.4f*k,hb=.27f*k,hn=.14f*k,hh=.31f*k,hy=y-.3f*k,tip=y-.64f*k,m=(ys+yw)/2;
+        q.reset();arch(q,x,y-k+ro,ro-aw/2,aw,ys-(y-k+ro));
+        q.moveTo(x-hb,y+k);q.lineTo(x-hb,yw);
+        for(int i=1;i<=6;i++){float t=i/6f,u=1-t,b1=3*u*u*t,b2=3*u*t*t,b3=t*t*t;q.lineTo(x-(u*u*u*hb+b1*hb+b2*hn+b3*hn),u*u*u*yw+b1*m+b2*m+b3*ys);}   // 어깨: 넓은 몸통 → 목
+        for(int i=0;i<=6;i++){float t=1-i/6f,u=1-t,b1=3*u*u*t,b2=3*u*t*t,b3=t*t*t;q.lineTo(x+(u*u*u*hb+b1*hb+b2*hn+b3*hn),u*u*u*yw+b1*m+b2*m+b3*ys);}
+        q.lineTo(x+hb,y+k);q.close();fill(c,p,q,ink);
+        q.reset();q.moveTo(x-hn,ys);q.lineTo(x-hn,hy);q.lineTo(x-hh,hy);q.lineTo(x,tip);q.lineTo(x+hh,hy);q.lineTo(x+hn,hy);q.lineTo(x+hn,ys);q.close();
+        fill(c,p,q,(ink&0x00ffffff)|Math.round((ink>>>24)*IN_TONE)<<24);
     }
     /** 지하차도(owner 12-17): 터널 입구 ∩는 그대로 두고, 들어가는 길이 땅 선 gy 밑으로 꺼진다 — 입구는 땅에 반쯤 묻혀 다리가 선
      *  아래로 내려가고, 길(화살표)은 위로 갈수록 좁아지다(내리막 원근) 머리가 땅 선에 걸린다: 선 아래는 그대로, 선 위로 나온
@@ -108,7 +123,7 @@ final class NaviMarks {
     }
     /** 반원 아치(∩, 아래로 열림)와 다리 legs: 한 윤곽. */
     static void arch(Path q,float cx,float cy,float r,float w,float legs){
-        float ro=r+w/2,ri=r-w/2;int n=10;
+        float ro=r+w/2,ri=r-w/2;int n=Math.max(10,Math.min(32,(int)(ro*.5f)));   // 크게 보기에서 각지지 않게
         q.moveTo(cx-ro,cy+legs);
         for(int i=0;i<=n;i++){double a=Math.PI*i/n;q.lineTo(cx-ro*(float)Math.cos(a),cy-ro*(float)Math.sin(a));}
         q.lineTo(cx+ro,cy+legs);q.lineTo(cx+ri,cy+legs);
@@ -131,8 +146,8 @@ final class NaviMarks {
     static final int HI_BLUE=0xff1f6bff;
     /** 차로 하나(l..r)의 위쪽 top부터 하이패스 · 고가 · 지하차도 표시. 화살표 다음에 그린다. s: 크기 배율(칩 1).
      *  하이패스: 파란 칩에 흰 H. 지하차도: 화살표 머리 위 ∩. 고가: 상판 + 다리 둘(Π)을 화살표보다 4 px 위에 —
-     *  같은 높이에선 꺾인 화살표 머리와 붙어 '7'로 읽혔다(owner 12-16). 지하차도: 작은 ∩와 땅 선, 차로 화살표 머리가 선 밑으로
-     *  꺼지게(owner 12-17) — bg(차로 칸 바탕색)를 알면 선 위로 나온 머리를 그 색으로 지운다, 0이면 안 지움(기호가 화살표 위 따로인 카드). */
+     *  같은 높이에선 꺾인 화살표 머리와 붙어 '7'로 읽혔다(owner 12-16). 지하차도: 작은 ∩, 차로 화살표 머리가 아치 안으로
+     *  들어가 보이게(owner 12-17, 12-21 땅 선 없이) — bg(차로 칸 바탕색)를 알면 아치 안 머리를 그 색으로 반쯤 덮어 어둡게, 0이면 안 덮음(기호가 화살표 위 따로인 카드). */
     static void lane(Canvas c,Paint p,Path q,NaviLanes ln,int i,float l,float r,float top,float s,int ink,int bg){
         float cx=(l+r)/2,w=r-l;
         if(ln.has(ln.hipass,i)){float hw=Math.min(w-4,11*s),hh=9*s,hx=cx-hw/2,hy=top+s;
@@ -142,9 +157,9 @@ final class NaviMarks {
             return;}   // 하이패스 칸은 칩 하나만(고가 · 지하 기호와 겹치지 않게)
         boolean ov=ln.has(ln.overpass,i),un=ln.has(ln.underpass,i);if(!ov&&!un)return;
         float aw=Math.min(w-5,10*s);q.reset();
-        if(un){float ar=aw/2-.6f*s,gy=top+7.5f*s;
-            if(bg!=0){q.reset();rect(q,cx-ar,top-3*s,cx+ar,gy);fill(c,p,q,bg);q.reset();}
-            arch(q,cx,gy-1.2f*s,ar,1.6f*s,3.6f*s);rect(q,cx-ar-2.2f*s,gy,cx+ar+2.2f*s,gy+1.2f*s);}   // ∩ 다리는 땅 선 밑까지
+        if(un){float ar=aw/2-.6f*s,gy=top+7.5f*s;   // 12-21: 땅 선 없이, 아치 안 화살표 머리를 바탕색으로 반쯤 덮어 어둡게(진입 아이콘과 같은 뜻)
+            if(bg!=0){q.reset();rect(q,cx-ar,top-3*s,cx+ar,gy+2.4f*s);fill(c,p,q,(bg&0x00ffffff)|Math.round(255*(1-IN_TONE))<<24);q.reset();}
+            arch(q,cx,gy-1.2f*s,ar,1.6f*s,3.6f*s);}
         else{float ay=top-2.5f*s;rect(q,cx-aw/2-s,ay,cx+aw/2+s,ay+1.8f*s);rect(q,cx-aw/2,ay+1.5f*s,cx-aw/2+1.6f*s,ay+5*s);rect(q,cx+aw/2-1.6f*s,ay+1.5f*s,cx+aw/2,ay+5*s);}
         fill(c,p,q,ink);
     }
