@@ -341,7 +341,25 @@ public final class CarOutlet {
         while((l=readLine(r,buf))!=null){int n=BtUpdate.binLen(l);String a;
             if(n<0)a=command(l,me);
             else{byte[] d=new byte[n];for(int g=0,k;g<n;g+=k)if((k=r.read(d,g,n-g))<0)throw new IOException("bin cut");a=BtUpdate.bin(l,d);}
-            if(a!=null)send(out,a);}
+            if(a!=null){if(me==null)send(out,a);else queue(me,a);}}
+    }
+    /** An answer for the writer (12-21 실차: the reader thread wrote 4 echo lines of 8 KB at once next to the writer's state
+     *  lines, and the head unit's Bluetooth closed the link under A2DP). In order; the reader waits while ANSWERS_MAX are
+     *  unsent (a phone's window, never dropped). */
+    static final int ANSWERS_MAX=32;
+    static void queue(Client me,String a)throws IOException{
+        while(me.q.size()>=ANSWERS_MAX&&!me.gone)try{Thread.sleep(5);}catch(InterruptedException e){throw new IOException("gone");}
+        me.q.add(a);synchronized(WAKE){WAKE.notifyAll();}
+    }
+    /** A line at least BIG long goes out BIG_GAP_MS after the last big one at the soonest, the state lines between: no
+     *  4 at once (8 KB / 20 ms = 400 KB/s, far above the link's ~90 KB/s: only a burst waits). */
+    static final int BIG=2048;static final long BIG_GAP_MS=20;
+    /** The queued answers that may go now; the ms until the next big one may (0: none waits). */
+    static long sendAnswers(OutputStream out,java.util.Queue<String> q,long[] lastBig,long now)throws IOException{
+        for(String r;(r=q.peek())!=null;){
+            if(r.length()>=BIG){long w=lastBig[0]+BIG_GAP_MS-now;if(w>0)return w;lastBig[0]=now;}
+            q.poll();send(out,r);}
+        return 0;
     }
     /** The client asked for a recording (command "rec"). */
     public static volatile boolean remoteRec;
@@ -359,7 +377,7 @@ public final class CarOutlet {
             catch(IOException e){/* the client went away (or a bin line past MAX_BIN): the writer finds out on its next line */
                 if(e.getMessage()!=null&&e.getMessage().startsWith("bin"))try{in.close();}catch(IOException x){/* gone */}}}};rx.setDaemon(true);rx.start();}
         try{
-            long sent=-1,last=System.currentTimeMillis(),t0=last;boolean upSent=false,binNow=false;
+            long sent=-1,last=System.currentTimeMillis(),t0=last;boolean upSent=false,binNow=false;long[] lastBig={0};
             int locLa=Integer.MIN_VALUE,locLo=0;long locAt=0;int gpsSeen=-1;
             while(bt?btOpen:open){
                 CarEngine.CarState s=CarEngine.state;long now=System.currentTimeMillis();
@@ -374,7 +392,7 @@ public final class CarOutlet {
                 if(sumsSeq!=ss){ss=sumsSeq;String l=sums;if(l!=null)send(out,l);}   // TRIP · 에코 · 기록: the car's numbers (all_dup 3A)
                 if(in!=null&&GpsFix.seq!=gpsSeen&&GpsFix.any()){gpsSeen=GpsFix.seq;int la=Wx.cell(GpsFix.lat),lo=Wx.cell(GpsFix.lon);   // 날씨: the car's 0.1° cell for the phone, at once and then when it changes (5 min apart at most)
                     if((la!=locLa||lo!=locLo)&&(locLa==Integer.MIN_VALUE||now-locAt>=300000||now<locAt)){locLa=la;locLo=lo;locAt=now;send(out,Wx.locLine(la,lo));}}
-                for(String r;(r=me.q.poll())!=null;)send(out,r);
+                long hold=sendAnswers(out,me.q,lastBig,now);
                 for(String r;(r=replies.poll())!=null;)send(out,r);
                 boolean fresh=false;
                 if(s!=null&&s.seq!=sent){sent=s.seq;boolean b=me.bin;if(b!=binNow){binNow=b;enc.reset();}if(b)enc.send(out,s);else line.send(out,s);last=now;fresh=true;}   // the same moments either way
@@ -382,7 +400,8 @@ public final class CarOutlet {
                 if(in!=null&&(fresh||now-last>=200)){String l=artStep(me.art,now);if(l!=null)send(out,l);}   // album art: just after a state line, or on a quiet engine
                 if(in!=null&&!upSent&&(sent!=-1||now-t0>=1000)){upSent=true;send(out,BtUpdate.status());}   // 차 업데이트 (a client that talks back): this app's build and a transfer's state, after the first state line
                 synchronized(WAKE){CarEngine.CarState n=CarEngine.state;   // asleep until the next state (kick) or 1000/HZ ms for the rest and the heartbeat
-                    if(n==null||n.seq==sent)try{WAKE.wait(1000/HZ);}catch(InterruptedException e){return;}}
+                    long w=me.q.isEmpty()?1000/HZ:hold;   // an answer waiting: at once, or when its big line may go
+                    if((n==null||n.seq==sent)&&w>0)try{WAKE.wait(w);}catch(InterruptedException e){return;}}
             }
         }finally{clients.decrementAndGet();if(rx!=null)rx.interrupt();synchronized(me){me.gone=true;if(me.gears){me.gears=false;ObdSchedule.phoneGears(false);}}}   // a phone gone: its 대기 단 too
     }

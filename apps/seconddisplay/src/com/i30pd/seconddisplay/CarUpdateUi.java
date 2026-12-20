@@ -101,7 +101,9 @@ final class CarUpdateUi {
     }
     private boolean busy(){Thread w=work;return w!=null&&w.isAlive();}
     /** The link gone: as 취소 for a speed test under way (owner 12-10: the same clean end). */
-    void offline(){car=null;cancelProbe();}
+    void offline(){car=null;lost=true;cancelProbe();}
+    /** The link went during a speed test: what got through is shown, not 취소됨 (12-21 실차). */
+    private volatile boolean lost;
 
     /** At the start, every 30 s with the phone app's own check (it returns early until due), when a network comes up
      *  (MainActivity's receiver) and when the car connects: on Wi-Fi only, at most every 6 h (테스트 1 h) unless the release's bundle is neither kept nor the car's build, the release and its bundle. Never on mobile data,
@@ -342,13 +344,15 @@ final class CarUpdateUi {
     /** 속도 측정 (1 MB each way): the screen, prefs, the phone's log and the car's. */
     void probe(){
         if(busy())return;final Transport.Link l=a.link;if(l==null){a.toast("차 연결 없음");return;}
-        up.stop=false;
+        up.stop=false;lost=false;
         go("probe",new Thread("car-probe"){public void run(){
             try{CarUpdate.Link k=new CarUpdate.Link(){public void send(String line)throws IOException{if(up.stop)throw new IOException("중지됨");l.send(line);}};
                 String s=up.probe(k);   // rtt goes to the car log (note)
                 speed=s;a.prefs.edit().putString("car_speed",s).apply();up.note(k,"phone rtt "+a.rtt+" ms");}
             catch(IOException|InterruptedException e){
-                if(!up.stop){speed="실패 · "+e.getMessage();return;}
+                if(e instanceof CarUpdate.Refused){speed="실패 · "+e.getMessage();return;}
+                if(lost||!up.stop){   // the link went (its send can fail before offline comes) or the car stopped answering: what got through
+                    speed=("응답 없음".equals(e.getMessage())?"응답 없음":"연결 끊김")+" · "+up.partial();Log.i(MainActivity.TAG,"BTUP probe cut at "+up.have+", "+up.phase+": "+e.getMessage());return;}
                 speed="취소됨";Log.i(MainActivity.TAG,"BTUP probe canceled at "+up.have+", "+up.phase);   // the last speed stays in prefs
                 if(a.link==l)up.note(new CarUpdate.Link(){public void send(String line)throws IOException{l.send(line);}},"probe canceled");}
             finally{refresh();}}});

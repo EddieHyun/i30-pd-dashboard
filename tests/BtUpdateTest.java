@@ -348,6 +348,18 @@ public final class BtUpdateTest {
         final boolean[] firstLine={true};Wire w2=new Wire(phone,-1);
         sp=phone.probe(new CarUpdate.Link(){public void send(String l)throws IOException{if(firstLine[0]){firstLine[0]=false;w2.back(lateAns.get(0));}w2.send(l);}});   // the late answer before the car's answer to ask
         check(sp.matches("↑[0-9]+ ↓[0-9]+ KB/s")&&ups()==upsAt+2,"again after 취소: a whole 1 MB up ("+(ups()-upsAt)+" logs), "+sp);
+        // 4b2. 받기 (12-21 실차: the link cut under A2DP with 4 echoes of 6 KB at once): one echo at first, ECHO_PART each, at most
+        //      WIN; the link gone (offline: stop + interrupt) shows what got through, not 취소됨
+        final int[] echoes={0,0,0};final Wire wEcho=new Wire(phone,-1);boolean echoCut=false;
+        try{phone.probe(new CarUpdate.Link(){int fly;public void send(String l)throws IOException{if(ph.stop)throw new IOException("중지됨");
+            if(l.contains("\"a\":\"echo\"")){echoes[0]++;echoes[1]=Math.max(echoes[1],(int)jnum(l,"n"));echoes[2]=Math.max(echoes[2],ph.win);
+                if(echoes[0]==1)check(ph.win==1,"one echo at first");
+                if(echoes[0]==60){ph.stop=true;Thread.currentThread().interrupt();return;}}
+            wEcho.send(l);}});}
+        catch(InterruptedException e){echoCut=true;}
+        check(echoCut&&echoes[1]==CarUpdate.ECHO_PART&&echoes[2]>1&&echoes[2]<=CarUpdate.WIN,"echoes: "+echoes[1]+" B each, window up to "+echoes[2]);
+        check(phone.partial().matches("↑[0-9]+ ↓[0-9]+ KB/s"),"echoCut while 받기: "+phone.partial());
+        phone.stop=false;Thread.interrupted();
         // 4c. 미리 보내기 (B1, owner 12-19 "지나치게 오래"): with the phone's screen not showing the car live while it drives, as fast
         //     as a tap (the window grows, no wait after each answer: was one part and 200 ms, ~20 KB/s); while it is (shown), at
         //     most BG_WIN parts in the air and none sent while a state line is BG_LATE late. The same pump as a send: the probe's.
