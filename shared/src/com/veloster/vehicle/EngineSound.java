@@ -34,12 +34,6 @@ final class EngineSound implements Runnable {
     /** 안내·통화 양보 (SoundYield.OFF / DUCK / STOP) and 속도 따라 키우기 level (0..3). The mode is read when the thread
      *  starts (OFF keeps the old path: startAudio once, endAudio at the end), so changing it restarts the thread. */
     static volatile int yieldMode,boostLevel;
-    /** 소리 위치 (SettingsLayout.SOUND_PLACES: 앞 · 전체 · 뒤, owner 12-20, default 전체). Route 0 at 앞 is the alarm channel as before
-     *  (the firmware's front); 전체 and 뒤 play on our own channel (MIX) with that speaker position, back to route 0 when it is not
-     *  usable. Read when the thread starts, so changing it restarts the thread. */
-    static final int PLACE_FRONT=0,PLACE_ALL=1,PLACE_REAR=2;
-    static volatile int place=PLACE_ALL;
-    private static final int[] PLACE_POSITION={EngineAudioRoute.FRONT,EngineAudioRoute.ALL,EngineAudioRoute.REAR};
     private final Context context;
     private final Telemetry data;
     private volatile Thread thread;
@@ -101,8 +95,7 @@ final class EngineSound implements Runnable {
         // Default, not THREAD_PRIORITY_AUDIO: on this head unit the audio band (-16) preempted the cluster's own
         // drawing and the whole UI stuttered. The stream buffer below is large enough to ride out the lower priority.
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
-        int r=route,mode=yieldMode,pl=Math.max(0,Math.min(PLACE_POSITION.length-1,place));
-        if(r==0&&pl!=PLACE_FRONT)r=MIX;   // 전체 · 뒤: our own channel with the speaker position
+        int r=route,mode=yieldMode;
         Object router=null;AudioTrack track=null;EngineAudioRoute mix=null;
         SoundYield yield=null;MicomListener ears=null;boolean open=false;double lastGain=0;int micom=-1;
         try{
@@ -110,7 +103,7 @@ final class EngineSound implements Runnable {
             if(chosen>=0){recorded=EngineSamplePack.open(EngineSamplePack.folder(context.getFilesDir()),chosen);   // every PCM by its SHA-256
                 android.util.Log.i("VehicleDash","Engine recording: "+RecordedEngine.NAMES[chosen]);}
             if(r==MIX){   // its own channel needs the micom's ownership events (opened on ACT_OPEN, given up when another takes it)
-                mix=EngineAudioRoute.prepare(context,PLACE_POSITION[pl]);
+                mix=EngineAudioRoute.prepare(context);
                 if(mix!=null){yield=new SoundYield(mode);ears=MicomListener.register(yield,mix.type());if(ears==null){mix=null;yield=null;}}
                 if(mix==null){r=0;android.util.Log.w("VehicleDash","Engine sound: the music mix is not usable here, route 0 instead");}}
             micom=mix!=null?mix.type():ROUTE_MICOM[r];int stream=mix!=null?EngineAudioRoute.PCM_STREAM:ROUTE_STREAM[r];
@@ -129,8 +122,7 @@ final class EngineSound implements Runnable {
                 if(yield==null){if(micom>=0){router=startMicom(context,micom);if(router!=null)pathType=micom;}}
                 else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}}   // no path to manage: only the gain follows the voices
             track.play();
-            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+stream+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B ahead "+aheadMs+" ms"
-                +(mix!=null?" position "+PLACE_POSITION[pl]+" 0x207 mode "+EngineAudioRoute.mode(PLACE_POSITION[pl]):micom==0x41?" position 3 (firmware) 0x207 mode 3":""));
+            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+stream+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B ahead "+aheadMs+" ms");
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);float[] f=new float[blk];short[] pcm=new short[blk];int flames=0;
             RevPreview rev=new RevPreview();boolean revOn=false;
             long cost=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give

@@ -1557,8 +1557,6 @@ public final class UiText {
         EN.put("소리 끊기면 보통으로","Normal if the sound breaks up");
         EN.put("소리 늦음 줄이기 · 0이면 끔","Less sound lag · 0 = off");
         EN.put("소리 반응 속도","Sound response");
-        EN.put("소리 위치","Sound position");
-        EN.put("소리 위치 따름","Follows sound position");
         EN.put("소리 재생 실패","Can't play sound");
         EN.put("소모품 교환 주기","Service intervals");
         EN.put("속도","Speed");
@@ -1642,7 +1640,6 @@ public final class UiText {
         EN.put("스타게이징 블루","Stargazing Blue");
         EN.put("스튜디오","Studio");
         EN.put("스포츠 머플러","Sport muffler");
-        EN.put("스피커","Speakers");
         EN.put("슬립","Slip");
         EN.put("승차감","Ride comfort");
         EN.put("시간","time");
@@ -1674,7 +1671,6 @@ public final class UiText {
         EN.put("시스템 남은 공간","System space free");
         EN.put("시작","Start");
         EN.put("시험","Test");
-        EN.put("시험 · 다른 헤드유닛용","Trial · other head units");
         EN.put("시험 기록 지우기","Clear test files");
         EN.put("시험 로그만 · 설정·기록은 그대로","Test logs only · settings and records stay");
         EN.put("시험 백업 없음 · 핫스팟 접속정보는 차량 설정에서","No test backup · hotspot details in car settings");

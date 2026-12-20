@@ -10,7 +10,4 @@ public class StreamTypeParameter {
     public boolean isMuteMain(){return false;}
     public void setSoundPriority(int priority){}
     public void setMuteMain(boolean mute){}
-    /** POSITION_DRIVER 1 · PASSENGER 2 · FRONT 3 · REAR 4 · CENTER 5 · FRONT_REAR 6, -1 unset (V141 automotive.odex). */
-    public int getSoundPosition(){return -1;}
-    public void setSoundPosition(int position){}
 }

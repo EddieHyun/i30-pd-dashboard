@@ -508,7 +508,7 @@ public final class VehicleDash extends View implements Runnable {
             downScope=Math.max(0,Math.min(SettingsLayout.DOWN_SCOPES.length-1,p.getInt("downshift_scope",0)));
             for(int k=0;k<3;k++)downSounds[k]=Math.max(-1,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("downshift_sound_"+(k+1),SettingsLayout.DOWN_DEFAULT[k])));}catch(ClassCastException e){/* off, first sound */}
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);soundOn=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false);
-            soundRoute=SettingsLayout.route(p.getInt("engine_sound_route",0));EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_ALL));
+            soundRoute=Math.max(0,Math.min(SettingsLayout.SOUND_ROUTES.length-1,p.getInt("engine_sound_route",0)));
             soundEngine=Math.max(0,Math.min(SettingsLayout.SOUND_ENGINES.length-1,p.getInt("engine_sound_engine",0)%SettingsLayout.SOUND_ENGINES.length));
             soundExhaust=Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0)));EngineSound.fast=p.getBoolean("engine_sound_fast",false);
             EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
@@ -1126,7 +1126,7 @@ public final class VehicleDash extends View implements Runnable {
              downScope=Math.max(0,Math.min(SettingsLayout.DOWN_SCOPES.length-1,p.getInt("downshift_scope",0)));shiftTarget=p.getInt("shift_target",0);
              for(int k=0;k<3;k++)downSounds[k]=Math.max(-1,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("downshift_sound_"+(k+1),SettingsLayout.DOWN_DEFAULT[k])));
              SettingsLayout.floatSound=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false)&&p.getBoolean("float_sound",false);   // 엔진 사운드 = 항상 (soundTick)
-             soundRoute=SettingsLayout.route(p.getInt("engine_sound_route",0));floatSoundDirty=true;speedCalLoad(p);
+             soundRoute=Math.max(0,Math.min(SettingsLayout.SOUND_ROUTES.length-1,p.getInt("engine_sound_route",0)));floatSoundDirty=true;speedCalLoad(p);
              SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));}
             FloatPanel.color=FloatPanel.COLOR_THEME;   // the 색 row is gone: the theme's (an earlier pick is ignored)
             if(current.get()==null)Theme.select(p.getString("theme","n"));   // the window started at boot, before the dashboard: its colours follow the theme too
@@ -1199,8 +1199,7 @@ public final class VehicleDash extends View implements Runnable {
             s.trims(v[SettingsLayout.SOUND_POP-b],v[SettingsLayout.SOUND_TURBO-b],v[SettingsLayout.SOUND_BOV-b],v[SettingsLayout.SOUND_LEAD-b]);
             s.trialFx(v[SettingsLayout.SOUND_LIMITER-b],v[SettingsLayout.SOUND_CRACK-b],v[SettingsLayout.SOUND_BUBBLE-b],v[SettingsLayout.SOUND_POP_LEN-b]);
             EngineSound.fast=p.getBoolean("engine_sound_fast",false);EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
-            EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
-            EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_ALL));}
+            EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));}
         catch(ClassCastException e){/* the synth's defaults */}
     }
     /** The beep without a dashboard view (at boot the window starts first, and the view can be collected after its activity
@@ -2595,8 +2594,6 @@ public final class VehicleDash extends View implements Runnable {
                         soundOn=now>0;SettingsLayout.floatSound=now==2;e.putBoolean("float_sound",SettingsLayout.floatSound);}
                     else if(i==SettingsLayout.SOUND_ADV){SettingsLayout.soundAdv=!SettingsLayout.soundAdv;settingsScroll=Math.min(settingsScroll,SettingsLayout.maxPaneScroll(SettingsLayout.SOUND));break;}   // 고급: opens or folds the rest
                     else if(i==SettingsLayout.SOUND_ROUTE)soundRoute=(soundRoute+1)%SettingsLayout.SOUND_ROUTES.length;
-                    else if(i==SettingsLayout.SOUND_PLACE){int sg=segTap(x,SettingsLayout.SOUND_PLACES.length);EngineSound.place=sg>=0?sg:(EngineSound.place+1)%SettingsLayout.SOUND_PLACES.length;
-                        e.putInt("engine_sound_place",EngineSound.place);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_YIELD){EngineSound.yieldMode=(EngineSound.yieldMode+1)%SettingsLayout.SOUND_YIELDS.length;e.putInt("engine_sound_yield",EngineSound.yieldMode);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_BOOST){EngineSound.boostLevel=(EngineSound.boostLevel+1)%SettingsLayout.SOUND_BOOSTS.length;e.putInt("engine_sound_boost",EngineSound.boostLevel);}
                     else if(i==SettingsLayout.SOUND_ENGINE){SettingsLayout.spick=SettingsLayout.SPK_ENGINE;break;}   // the sheet

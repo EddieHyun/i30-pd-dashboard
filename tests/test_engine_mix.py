@@ -69,7 +69,7 @@ public class MicomAudioManager {
  public static final java.util.List<Integer> starts=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
  public static final java.util.List<Integer> ends=new java.util.concurrent.CopyOnWriteArrayList<Integer>();
  public static boolean allow=true,dropSettings,denyGroup,resetOnStart,badIdentity;
- public static int allocated=0x44,created,configured,startPosition=-9;
+ public static int allocated=0x44,created,configured;
  public static StreamTypeParameter state;
  public MicomAudioManager(android.content.Context c){}
  public int createStreamType(String owner,int channel,int type){
@@ -90,8 +90,7 @@ public class MicomAudioManager {
  }
  public boolean startAudio(int type){
   starts.add(type);if(type!=allocated&&type!=0x41)throw new AssertionError("only our channel, or route 0's alarm path");
-  if(type==allocated)startPosition=state.position;   // startAudioImplTTS reads the position here
-  if(!allow)return false;if(resetOnStart&&type==allocated){state.priority=1;state.position=-1;}event(true,type);return true;
+  if(!allow)return false;if(resetOnStart&&type==allocated)state.priority=1;event(true,type);return true;
  }
  public boolean endAudio(int type){
   if(type!=allocated&&type!=0x41)throw new AssertionError("never close music or another source");
@@ -101,10 +100,9 @@ public class MicomAudioManager {
 }''',
     'com/hkmc/media/StreamTypeParameter.java': '''package com.hkmc.media;
 public class StreamTypeParameter {
- public String name;public int channel=4,type=0x3c,group=0x32,priority=1,volumeGroup=-1,position=-1;
+ public String name;public int channel=4,type=0x3c,group=0x32,priority=1,volumeGroup=-1;
  public boolean muteMain;
- public StreamTypeParameter copy(){StreamTypeParameter p=new StreamTypeParameter();p.name=name;p.channel=channel;p.type=type;p.group=group;p.priority=priority;p.volumeGroup=volumeGroup;p.muteMain=muteMain;p.position=position;return p;}
- public int getSoundPosition(){return position;}public void setSoundPosition(int p){position=p;}
+ public StreamTypeParameter copy(){StreamTypeParameter p=new StreamTypeParameter();p.name=name;p.channel=channel;p.type=type;p.group=group;p.priority=priority;p.volumeGroup=volumeGroup;p.muteMain=muteMain;return p;}
  public String getName(){return name;}public int getChannel(){return channel;}public int getType(){return type;}
  public int getTypeGroup(){return group;}public int getVolumeGroup(){return volumeGroup;}
  public int getSoundPriority(){return priority;}public boolean isMuteMain(){return muteMain;}
@@ -136,8 +134,7 @@ public class EngineMixRuntime {
   AudioTrack.tracks.clear();AudioTrack.refuseSmall=false;android.util.Log.engineStart="";
   MicomAudioManager.starts.clear();MicomAudioManager.ends.clear();MicomAudioManager.allow=true;
   MicomAudioManager.dropSettings=MicomAudioManager.denyGroup=MicomAudioManager.resetOnStart=MicomAudioManager.badIdentity=false;
-  MicomAudioManager.allocated=0x44;MicomAudioManager.created=MicomAudioManager.configured=0;MicomAudioManager.state=null;MicomAudioManager.startPosition=-9;
-  EngineSound.place=EngineSound.PLACE_ALL;
+  MicomAudioManager.allocated=0x44;MicomAudioManager.created=MicomAudioManager.configured=0;MicomAudioManager.state=null;
   ServiceManager.available=true;SystemClock.now+=10000;
  }
  static AudioTrack track(int n)throws Exception{
@@ -151,7 +148,7 @@ public class EngineMixRuntime {
  static EngineSound sound(){EngineSound s=new EngineSound(new Context(),new Telemetry());s.volume(70);return s;}
  static void closed(EngineSound sound,AudioTrack t){sound.play(-1);check(t.stopped&&t.released,"track closed");cases++;}
  static void mix()throws Exception{
-  check(EngineSound.MIX==SettingsLayoutRoutes.N,"the mix has no route name: 기본 opens it by 소리 위치");
+  check(EngineSound.MIX==SettingsLayoutRoutes.N-1,"the mix is the last route name");
   for(int mode:new int[]{SoundYield.OFF,SoundYield.DUCK,SoundYield.STOP}){
    reset();EngineSound.yieldMode=mode;EngineSound sound=sound();
    sound.play(EngineSound.MIX);AudioTrack t=track(1);block(t);short[] pcm=next(t,50);
@@ -159,8 +156,6 @@ public class EngineMixRuntime {
    check(android.util.Log.engineStart.contains("ahead 116 ms"),"about 116 ms ahead: "+android.util.Log.engineStart);
    check(MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x44,"our channel only, mode="+mode);
    check(MicomAudioManager.state.priority==3&&!MicomAudioManager.state.muteMain&&MicomAudioManager.state.volumeGroup==0x26,"same mix, voice guidance volume");
-   check(MicomAudioManager.startPosition==6&&MicomAudioManager.state.position==6,"every speaker before and after the start");
-   check(android.util.Log.engineStart.contains("position 6 0x207 mode 5"),"the log says the position and mode: "+android.util.Log.engineStart);
    check(audible(pcm),"our own callbacks do not silence it, mode="+mode);
    next(t,50);check(MicomAudioManager.starts.size()==1,"opened once");
    closed(sound,t);check(MicomAudioManager.ends.size()==1&&MicomAudioManager.ends.get(0)==0x44,"closes our channel once");
@@ -193,7 +188,7 @@ public class EngineMixRuntime {
   }
  }
  static void lostIdentity()throws Exception{
-  reset();EngineAudioRoute r=EngineAudioRoute.prepare(new Context(),EngineAudioRoute.ALL);check(r!=null&&r.start(),"route opened");
+  reset();EngineAudioRoute r=EngineAudioRoute.prepare(new Context());check(r!=null&&r.start(),"route opened");
   MicomAudioManager.badIdentity=true;r.close();
   check(MicomAudioManager.ends.isEmpty(),"a changed owner is never closed");cases++;
  }
@@ -204,28 +199,8 @@ public class EngineMixRuntime {
   closed(sound,t);check(MicomAudioManager.starts.size()==1&&MicomAudioManager.ends.size()==1,"own channel once");
  }
  static void legacyRoute0()throws Exception{
-  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_FRONT;EngineSound sound=sound();sound.play(0);AudioTrack t=track(1);block(t);next(t,50);
-  check(t.stream==12&&t.requested==4096&&MicomAudioManager.created==0,"앞: route 0 as before, no private channel");
-  check(android.util.Log.engineStart.contains("position 3 (firmware) 0x207 mode 3"),"앞 logged: "+android.util.Log.engineStart);
-  closed(sound,t);
- }
- /** 소리 위치 전체 · 뒤 on 기본 (route 0): our own channel with the position set before startAudio, set again after it. */
- static void places()throws Exception{
-  int[][] cases={{EngineSound.PLACE_ALL,6,5},{EngineSound.PLACE_REAR,4,4}};
-  for(int[] c:cases)for(boolean reset:new boolean[]{false,true}){
-   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=c[0];MicomAudioManager.resetOnStart=reset;EngineSound sound=sound();
-   sound.play(0);AudioTrack t=track(1);block(t);check(audible(next(t,50)),"plays, place="+c[0]);
-   check(t.stream==5&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x44,"our channel, not the alarm path, place="+c[0]);
-   check(MicomAudioManager.startPosition==c[1],"position "+c[1]+" when startAudio reads it");
-   check(MicomAudioManager.state.position==c[1]&&MicomAudioManager.state.priority==3,"set again after a start that reset it="+reset);
-   check(android.util.Log.engineStart.contains("position "+c[1]+" 0x207 mode "+c[2]),"logged: "+android.util.Log.engineStart);
-   check(sound.route()==0,"the beep still rides on it (mixPath)");
-   closed(sound,t);check(MicomAudioManager.ends.size()==1&&MicomAudioManager.ends.get(0)==0x44,"closes our channel");
-  }
-  // not usable: 기본 falls back to the alarm path as before
-  reset();EngineSound.yieldMode=SoundYield.OFF;MicomAudioManager.allocated=-1;EngineSound sound=sound();
-  sound.play(0);AudioTrack t=track(1);block(t);next(t,50);
-  check(t.stream==12&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"전체 not usable: the alarm path");
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound sound=sound();sound.play(0);AudioTrack t=track(1);block(t);next(t,50);
+  check(t.stream==12&&t.requested==4096&&MicomAudioManager.created==0,"route 0 as before: no private channel");
   closed(sound,t);
  }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
@@ -235,7 +210,7 @@ public class EngineMixRuntime {
   sound.play(-1);cases++;
  }
  public static void main(String[] args)throws Exception{
-  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();recordingWithoutPack();}
+  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();recordingWithoutPack();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
  }
@@ -266,7 +241,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 21 engine mix cases', result.stdout)
+            self.assertIn('PASS 16 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

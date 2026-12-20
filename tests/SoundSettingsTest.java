@@ -18,8 +18,7 @@ public final class SoundSettingsTest {
         for(int k=0;k<200;k++){s.set(3000+k*5,0.5,0.4,3,true);s.render(f,0,512,0.7);if(k>50)for(float x:f){sum+=x*x;n++;}}return Math.sqrt(sum/n);}
     public static void main(String[] a){
         // keys and ranges = the dashboard's
-        check(SoundSettings.ENGINE.length==19&&SoundSettings.FX.length==6,"19 engine rows, 6 효과음 rows");
-        check(SoundSettings.row("engine_sound_place").names==SettingsLayout.SOUND_PLACES&&SoundSettings.row("engine_sound_place").def==1&&SoundSettings.get(new HashMap<String,Object>(),SoundSettings.row("engine_sound_place"))==1,"소리 위치, 전체 by default");
+        check(SoundSettings.ENGINE.length==18&&SoundSettings.FX.length==6,"18 engine rows, 6 효과음 rows");
         for(int k=0;k<SoundSettings.SOUND_KEYS.length;k++){SoundSettings.Row r=SoundSettings.row(SoundSettings.SOUND_KEYS[k]);
             check(r.min==SettingsLayout.SOUND_MIN[k]&&r.max==SettingsLayout.SOUND_MAX[k]&&r.step==SettingsLayout.SOUND_STEP[k]&&r.def==SettingsLayout.SOUND_DEFAULT[k],"range of "+r.key);}
         check(SettingsLayout.SOUND_SYNTH==EngineSynth.engines()&&SoundSettings.row("engine_sound_engine").names.length==SettingsLayout.SOUND_SYNTH+com.veloster.vehicle.RecordedEngine.NAMES.length&&SoundSettings.row("engine_sound_exhaust").names.length==EngineSynth.exhausts(),"engines / exhausts");
