@@ -1273,7 +1273,7 @@ public final class VehicleDash extends View implements Runnable {
                 while(CarOutlet.open){
                     try{final android.net.LocalSocket c=ss.accept();
                         if(!CarOutlet.open||outletClients.get()>=CarOutlet.MAX_CLIENTS){c.close();continue;}
-                        outletClients.incrementAndGet();new Thread("car-outlet-client"){public void run(){try{CarOutlet.stream(c.getOutputStream());}catch(java.io.IOException e){/* gone */}finally{outletClients.decrementAndGet();try{c.close();}catch(java.io.IOException e){}}}}.start();}
+                        outletClients.incrementAndGet();new Thread("car-outlet-client"){public void run(){try{CarOutlet.stream(c.getInputStream(),c.getOutputStream(),false);}catch(java.io.IOException e){/* gone */}finally{outletClients.decrementAndGet();try{c.close();}catch(java.io.IOException e){}}}}.start();}
                     catch(java.io.IOException e){if(!CarOutlet.open)return;}}
             }}.start();
             android.util.Log.i("VehicleDash","ENGINE outlet on: localabstract:"+CarOutlet.NAME);}

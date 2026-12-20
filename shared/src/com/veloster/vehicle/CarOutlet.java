@@ -238,7 +238,9 @@ public final class CarOutlet {
         /** The writer has ended (finally): a "gears" line the reader still had buffered must not count it again. */
         boolean gone;
         /** Album art to this phone (artreq). */
-        final ArtOut art=new ArtOut();}
+        final ArtOut art=new ArtOut();
+        /** 바뀐 값만 바이너리: this phone asked for binary state frames ({"cmd":"sbin","on":1}, StateBin). */
+        volatile boolean bin;}
     /** An edit's id as RemoteEdits sees it (unique on this head unit) -> {the client, the id it sent}: two phones may both
      *  number from 1, and each answer (also the later "applied") goes back only to the phone that asked, with its own id.
      *  The newest 256 are kept. */
@@ -320,6 +322,7 @@ public final class CarOutlet {
         if(c.equals("dest"))return NaviDest.command(line);   // 내비 목적지 (from upstream 7c68a868): to the stock navigation, stopped only
         if(c.equals("pack"))return EnginePackIn.command(line);   // 녹음 엔진음 음원팩 from the phone (from upstream 1fbe28d3)
         if(c.equals("navsearch"))return NaviSearch.command(line,from==null?null:from.q);   // 내비 검색 (from upstream 3a23e795): the navi's own list, answered later
+        if(c.equals("sbin")){if(from!=null)from.bin=line.matches(".*\"on\"\\s*:\\s*(1|true)\\b.*");return null;}   // 바뀐 값만 바이너리 (StateBin), the phone asks on connecting
         if(c.equals("rec")){boolean on=line.matches(".*\"on\"\\s*:\\s*true.*");remoteRec=on;return "{\"ack\":\"rec\",\"on\":"+on+"}";}
         return null;
     }
@@ -350,13 +353,13 @@ public final class CarOutlet {
         int cs=cfgSeq;java.util.Map<String,Object> sentCfg=cfg;send(out,cfgLine(sentCfg,null));
         if(in!=null){String l=com.veloster.diagnostics.CarCrash.outLine(com.veloster.diagnostics.ErrorLog.dir(),System.currentTimeMillis());if(l!=null)send(out,l);}   // 오류 자동 첨부: the kept crash · stall records, once a connection (a phone that does not know the line skips it)
         int ts=-1,ms=-1,ps=-1,ds=-1,ns=-1,rs=-1,ys=-1,ss=-1;
-        Thread rx=null;final Client me=new Client();final Line line=new Line();clients.incrementAndGet();
+        Thread rx=null;final Client me=new Client();final Line line=new Line();final StateBin.Enc enc=new StateBin.Enc();clients.incrementAndGet();
         if(in!=null){rx=new Thread("car-outlet-cmd"){public void run(){
             try{commands(in,out,me);}
             catch(IOException e){/* the client went away (or a bin line past MAX_BIN): the writer finds out on its next line */
                 if(e.getMessage()!=null&&e.getMessage().startsWith("bin"))try{in.close();}catch(IOException x){/* gone */}}}};rx.setDaemon(true);rx.start();}
         try{
-            long sent=-1,last=System.currentTimeMillis(),t0=last;boolean upSent=false;
+            long sent=-1,last=System.currentTimeMillis(),t0=last;boolean upSent=false,binNow=false;
             int locLa=Integer.MIN_VALUE,locLo=0;long locAt=0;int gpsSeen=-1;
             while(bt?btOpen:open){
                 CarEngine.CarState s=CarEngine.state;long now=System.currentTimeMillis();
@@ -374,7 +377,7 @@ public final class CarOutlet {
                 for(String r;(r=me.q.poll())!=null;)send(out,r);
                 for(String r;(r=replies.poll())!=null;)send(out,r);
                 boolean fresh=false;
-                if(s!=null&&s.seq!=sent){sent=s.seq;line.send(out,s);last=now;fresh=true;}
+                if(s!=null&&s.seq!=sent){sent=s.seq;boolean b=me.bin;if(b!=binNow){binNow=b;enc.reset();}if(b)enc.send(out,s);else line.send(out,s);last=now;fresh=true;}   // the same moments either way
                 else if(now-last>=1000){send(out,"{\"hb\":"+(s==null?0:s.at)+"}");last=now;}   // the client tells a quiet engine from a lost link
                 if(in!=null&&(fresh||now-last>=200)){String l=artStep(me.art,now);if(l!=null)send(out,l);}   // album art: just after a state line, or on a quiet engine
                 if(in!=null&&!upSent&&(sent!=-1||now-t0>=1000)){upSent=true;send(out,BtUpdate.status());}   // 차 업데이트 (a client that talks back): this app's build and a transfer's state, after the first state line

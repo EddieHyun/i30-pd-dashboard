@@ -580,8 +580,12 @@ public final class MainActivity extends Activity {
                     if(pings%30==0){int l1=lines;String ln=linkLine(l1-l0,60);l0=l1;if(recorder.on())recorder.line(System.currentTimeMillis(),ln);}   // P4: the link's numbers into the drive file each minute   // and every 10 min: a fetch when due   // through tx: a car that stops reading blocks the write there, not this silence check
                     long q=SystemClock.uptimeMillis();if(link==lk&&q-at>DEAD_MS&&q-lastAt>DEAD_MS){Log.i(TAG,"silent, closing");lk.close();return;}
                     if(link==lk&&lk.stalled(STALL_MS)){Log.i(TAG,"write stalled "+STALL_MS+" ms, closing");lk.close();return;}}}}.start();   // the car reads no more: the write would wait for ever (Transport.Link.stalled)   // the car sends hb each second: a link silent 5 s is dead, close it so the next accept takes the car back (review 2 의심 1)
-                BufferedReader r=new BufferedReader(new java.io.InputStreamReader(l.in,"UTF-8"));String line;StringBuilder lb=new StringBuilder();
-                while(alive&&(line=Frame.readLine(r,lb,Frame.MAX_LINE))!=null)handle(line,true);   // bounded: a stream with no newline cannot fill the memory
+                send(com.veloster.vehicle.StateBin.ASK);   // 바뀐 값만 바이너리 (12-20): a car that knows it sends binary state frames, an older one ignores it
+                java.io.InputStream r=new java.io.BufferedInputStream(l.in,16384);String line;java.io.ByteArrayOutputStream lb=new java.io.ByteArrayOutputStream();
+                com.veloster.vehicle.StateBin.Dec dec=new com.veloster.vehicle.StateBin.Dec();boolean binSeen=false;
+                while(alive&&(line=com.veloster.vehicle.StateBin.read(r,lb,Frame.MAX_LINE,dec))!=null){   // bounded: a stream with no newline cannot fill the memory
+                    if(!binSeen&&dec.ready){binSeen=true;Log.i(TAG,"LINK state bin on");}
+                    handle(line,true);}   // a frame comes back as the car's JSON line: parsing, drive files, replays as before
             }catch(InterruptedException e){return;}
             catch(IOException e){Log.i(TAG,"dropped: "+e);}
             finally{if(alive&&l!=null&&lastAt>=linkAt){drops++;dropAt=System.currentTimeMillis();com.veloster.vehicle.WhyLog.SHARED.note(com.veloster.vehicle.CarEngine.WHY_LINK,dropAt);Log.i(TAG,"LINK drop "+drops+", rtt "+rtt+" ms");}   // P4: a link the car had spoken on
