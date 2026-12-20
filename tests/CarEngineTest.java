@@ -74,6 +74,9 @@ public final class CarEngineTest {
          check(CarEngine.state.why==CarEngine.WHY_HSCAN,"3 s without hscan: the reason is hscan 끊김");
          check(CarEngine.judge(h.snapshot(cut+2000),h.profile(),0,cut+2000).why==0,"2 s: no reason yet (the values still show)");
          check(CarEngine.judge(new Telemetry().snapshot(cut),h.profile(),0,cut).why==0,"no hscan ever (another car, the host): no reason");
+         // 새 값이 올 때 그리기 (3-10): look = the values and flags, not the age; another value, another look
+         check(CarEngine.judge(h.snapshot(cut+1000),h.profile(),0,cut+1000).look==CarEngine.judge(h.snapshot(cut+1500),h.profile(),0,cut+1500).look,"same values later: the same look");
+         check(CarEngine.judge(h.snapshot(cut+1000),h.profile(),0,cut+1000).look!=CarEngine.judge(h.snapshot(cut+3000),h.profile(),0,cut+3000).look,"speed gone stale: another look");
          com.veloster.vehicle.ObdSchedule.deadAt=1;check(CarEngine.judge(h.snapshot(cut+2000),h.profile(),0,cut+2000).why==CarEngine.WHY_OBD,"OBD unanswered: OBD 응답 없음");
          com.veloster.vehicle.ObdSchedule.deadAt=0;
          check(com.veloster.vehicle.CarOutlet.json(CarEngine.state).contains(",\"why\":1")&&!com.veloster.vehicle.CarOutlet.json(CarEngine.judge(h.snapshot(cut+2000),h.profile(),0,cut+2000)).contains("why"),"the phone gets the reason on the state line, nothing when all comes");

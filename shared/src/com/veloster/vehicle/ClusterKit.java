@@ -21,15 +21,24 @@ abstract class ClusterKit {
     // (2026-11-26 car traces: 80년대 201 ms, 람다 134 ms, 택시 100 ms of GPU work a frame, mostly 7-segment and band
     // shapes rasterised again each frame). A shape whose numbers repeat now draws the same Path instance.
     // ponytail: keys are 64-bit hashes of the floats (a collision would draw the other shape); cleared past MEMO_MAX.
-    private final java.util.HashMap<Long,Path> memo=new java.util.HashMap<Long,Path>();
+    // Open addressing on long keys (no Long boxed per lookup: the 7-segment digits look up ~40 a frame, speed_draw 12-20).
+    private static final int MEMO_CAP=4096;
+    private final long[] memoK=new long[MEMO_CAP];private final Path[] memoV=new Path[MEMO_CAP];private int memoN;
     static final int MEMO_MAX=1500;
     static long key(long h,float v){return (h^Float.floatToIntBits(v))*0x9E3779B97F4A7C15L+0x632BE59BD9B4E019L;}
+    /** The kept shape for key k, or null (then build `path` and call memo(k)). */
+    protected Path memoGet(long k){
+        for(int i=(int)(k^(k>>>32))&(MEMO_CAP-1);memoV[i]!=null;i=(i+1)&(MEMO_CAP-1))if(memoK[i]==k)return memoV[i];
+        return null;
+    }
     /** The cached copy of `path` (just built by the caller) for this key, made on first use. */
     protected Path memo(long k){
-        Path m=memo.get(k);
-        if(m==null){if(memo.size()>=MEMO_MAX)memo.clear();m=new Path(path);memo.put(k,m);}
-        return m;
+        Path m=memoGet(k);if(m!=null)return m;
+        if(memoN>=MEMO_MAX)memoClear();
+        int i=(int)(k^(k>>>32))&(MEMO_CAP-1);while(memoV[i]!=null)i=(i+1)&(MEMO_CAP-1);
+        memoK[i]=k;memoV[i]=m=new Path(path);memoN++;return m;
     }
+    private void memoClear(){java.util.Arrays.fill(memoV,null);memoN=0;}
     /** Fills the current path through the memo (for shapes that repeat frame to frame). */
     protected void poly(Canvas c,int color,long k){p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawPath(memo(k),p);}
     protected final RectF r=new RectF();
@@ -197,7 +206,22 @@ abstract class ClusterKit {
     }
     /** Lets go of the bitmaps this screen keeps between frames (the dashboard is out of sight: only the floating window, or
      *  nothing, is drawn); each is made again the next time the screen draws. UI thread. */
-    void trim(){memo.clear();}
+    void trim(){memoClear();kStill=recycle(kStill);kStillKey=0;}
+    // ---- still layer (speed_draw 12-20, as BoostCluster / TrainCluster): what a screen draws the same every frame, once into an
+    // 800 x 428 bitmap of the body, made again when its key (the screen's own + theme, drive-mode accent, B night) changes.
+    private Bitmap kStill;private long kStillKey;
+    /** Still layers made (SpeedDrawTest). */
+    int bakes;
+    /** The screen's still part, drawn under the frame (body coordinates, y from 52). */
+    protected void stillPart(Canvas c){}
+    /** Puts the still part down: from the kept bitmap, or drawn (폰 세로: sharp at the phone's size; /sdcard/i30pd_nostill). */
+    protected final void still(Canvas c,long k){
+        if(overlay||!PitRenderer.stillOn){stillPart(c);return;}
+        k=key(key(key(k,System.identityHashCode(Theme.current())),Theme.modeAccent()),Look.key());
+        if(kStill==null||kStill.isRecycled()||k!=kStillKey){if(kStill==null||kStill.isRecycled())kStill=bitmap(800,428);
+            kStill.eraseColor(0);Canvas b=new Canvas(kStill);b.translate(0,-52);stillPart(b);kStillKey=k;bakes++;}
+        c.drawBitmap(kStill,0,52,null);
+    }
     /** Frees a let-go bitmap's pixels now rather than at the next collections (a bitmap waits for its finalizer: on the
      *  V141 emulator 2.2 MB of trimmed bitmaps were still held a while after trim). Null-safe; returns null for the field. */
     static Bitmap recycle(Bitmap b){if(b!=null&&!b.isRecycled())b.recycle();return null;}
@@ -256,12 +280,13 @@ abstract class ClusterKit {
     // Seven-segment digits: lit segments in on, unlit ones as a faint ghost (off may be 0 to skip them).
     private static final String[] SEG={"abcdef","bc","abdeg","abcdg","bcfg","acdfg","acdefg","abc","abcdefg","abcdfg"};
     private static String segs(char ch){return ch>='0'&&ch<='9'?SEG[ch-'0']:ch=='-'?"g":ch=='n'||ch=='N'?"ceg":ch=='P'?"abefg":ch=='R'?"eg":ch=='D'?"bcdeg":"";}   // gears P r n d
-    /** Draws str (digits, '-', ' ', '.', ':', '•' a mid dot, the gear letters P R N D) right-aligned at x (or left when left), height h; returns its width. */
     /** seg7's width for str at height h, nothing drawn. */
     protected static float seg7W(String str,float h){
         float w=h*0.5f,gap=h*0.17f,t=Math.max(2,h*0.115f),tw=-gap;
         for(int i=0;i<str.length();i++){char ch=str.charAt(i);tw+=ch=='.'||ch==':'||ch=='•'?t*1.6f:w+gap;}
         return tw;}
+    /** Draws str (digits, '-', ' ', '.', ':', '•' a mid dot, the gear letters P R N D) right-aligned at x (or left when left), height h;
+     *  returns its width. on 0: the ghosts only, off 0: the lit segments only (a still layer has the ghosts). */
     protected float seg7(Canvas c,String str,float x,float y,float h,int on,int off,boolean left){
         float w=h*0.5f,gap=h*0.17f,t=Math.max(2,h*0.115f),tw=seg7W(str,h);
         float cx=left?x:x-tw;
@@ -269,11 +294,12 @@ abstract class ClusterKit {
             char ch=str.charAt(i);
             if(ch=='.'||ch==':'||ch=='•'){
                 float dx=cx+t*0.3f-gap*0.35f;
-                if(ch=='.')fill(c,dx,y+h-t,dx+t,y+h,on);else if(ch=='•')fill(c,dx,y+h*0.5f-t/2,dx+t,y+h*0.5f+t/2,on);else{fill(c,dx,y+h*0.3f-t/2,dx+t,y+h*0.3f+t/2,on);fill(c,dx,y+h*0.68f-t/2,dx+t,y+h*0.68f+t/2,on);}
+                if(on==0){}   // ghosts only (a still layer): no lit dots
+                else if(ch=='.')fill(c,dx,y+h-t,dx+t,y+h,on);else if(ch=='•')fill(c,dx,y+h*0.5f-t/2,dx+t,y+h*0.5f+t/2,on);else{fill(c,dx,y+h*0.3f-t/2,dx+t,y+h*0.3f+t/2,on);fill(c,dx,y+h*0.68f-t/2,dx+t,y+h*0.68f+t/2,on);}
                 cx+=t*1.6f;continue;
             }
             String lit=segs(ch);
-            digit(c,lit,cx,y,w,h,t,on,true);
+            if(on!=0)digit(c,lit,cx,y,w,h,t,on,true);
             if(off!=0)digit(c,lit,cx,y,w,h,t,off,false);
             cx+=w+gap;
         }
@@ -283,9 +309,14 @@ abstract class ClusterKit {
      *  segment (the VFD screen drew 270 paths a frame). */
     private void digit(Canvas c,String lit,float x,float y,float w,float h,float t,int color,boolean lighted){
         float g=t*0.2f,hh=h/2;int mask=0;
+        for(int i=0;i<7;i++)if((lit.indexOf(SEGS.charAt(i))>=0)==lighted)mask|=1<<i;
+        if(mask==0)return;
+        long sk=key(key(key(key(key(key(mask+200,x),y),w),h),t),g);
+        Path m=memoGet(sk);
+        if(m==null){   // first time at this place and size: build the shape once (speed_draw 12-20: was every frame, 47 % of 80년대's draw)
         base=y+h;path.reset();
         for(int i=0;i<7;i++){
-            char k=SEGS.charAt(i);if((lit.indexOf(k)>=0)!=lighted)continue;mask|=1<<i;
+            char k=SEGS.charAt(i);if((mask&1<<i)==0)continue;
             switch(k){
                 case 'a':hseg(x+t/2+g,x+w-t/2-g,y+t/2,t);break;
                 case 'g':hseg(x+t/2+g,x+w-t/2-g,y+hh,t);break;
@@ -296,9 +327,7 @@ abstract class ClusterKit {
                 default:vseg(x+w-t/2,y+hh+g,y+h-t/2-g,t);break;
             }
         }
-        if(mask==0)return;
-        long sk=key(key(key(key(key(key(mask+200,x),y),w),h),t),g);
-        Path m=memo(sk);
+        m=memo(sk);}
         if(segGlow>0&&lighted){   // halo: two soft strokes of the same shape under it (no blur filter on the head unit's renderer)
             int rgb=col(color)&0xffffff;p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.ROUND);
             float spread=Math.min(segGlow,1.5f+t*0.5f);   // px beyond the segment's edge

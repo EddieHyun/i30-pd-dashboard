@@ -86,28 +86,46 @@ final class LambdaCluster extends ClusterKit {
         lookDots(c,style,COUNT,474);lookBanner(c,NAMES[style],style,COUNT,bannerUntil);
         if(now<switchUntil&&now>=bannerUntil)banner(c,t("다운시프트 목표 늘 진하게")+" · "+t(downAlways?"켬":"끔"));
     }
+    /** 기본's pass: 0 everything (as before), 1 the still layer (ClusterKit.still), 2 the frame over it (speed_draw 12-20). */
+    private int pass;
+    /** 기본's still: the background, both Λs' legs, unlit bands and scales, the centre's grid, the small arcs' unlit ticks and names. */
+    @Override protected void stillPart(Canvas c){
+        int was=pass;pass=1;
+        try{boolean mt=prof.trans==VehicleProfile.Trans.MT;
+            fill(c,0,52,800,480,0xff000000);
+            lambda(c,LCX,0,prof.redline/prof.maxRpm,acc,false);
+            for(int k=1;k*1000<=prof.maxRpm;k++)scale(c,LCX,k*1000/prof.maxRpm,String.valueOf(k),k*1000>=prof.redline?RED:WH);
+            mono(c,"rpm",LCX,BOT+22,11,GREY,Paint.Align.CENTER);
+            lambda(c,RCX,0,2,GREEN,false);
+            for(int k=20;k<=SPEED_MAX;k+=40)scale(c,RCX,k/SPEED_MAX,String.valueOf(k),WH);
+            mono(c,"km/h",RCX,BOT+22,11,GREY,Paint.Align.CENTER);
+            centre(c,mt);}
+        finally{pass=was;}
+    }
     private void draw0(Canvas c){
         lineC=LINE_;dimC=DIM;
-        fill(c,0,52,800,480,0xff000000);
         int ma=Theme.modeAccent();acc=ma!=0?0xff000000|ma:CYAN;
         float rpm=v(0),kmh=v(7),gear=v(8);boolean mt=prof.trans==VehicleProfile.Trans.MT;int matched=RevMatch.matched(s,prof,learned());
+        still(c,key(key(key(key(2,prof.maxRpm),prof.redline),mt?1:0),acc));pass=2;
+        try{draw0Live(c,rpm,kmh,gear,mt,matched);}finally{pass=0;}
+    }
+    private void draw0Live(Canvas c,float rpm,float kmh,float gear,boolean mt,int matched){
         boolean shift=!Float.isNaN(rpm)&&rpm>=shiftTarget;
         String shown=Telemetry.gearText(gear,v(Telemetry.GEAR_SELECTOR),prof);
         int rc=matched>0?GREEN:shift?(blink(now,120)?BLUE:DIM):acc;
         lambda(c,LCX,Float.isNaN(rpm)?0:rpm/prof.maxRpm,prof.redline/prof.maxRpm,rc,matched>0||shift);
-        for(int k=1;k*1000<=prof.maxRpm;k++)scale(c,LCX,k*1000/prof.maxRpm,String.valueOf(k),k*1000>=prof.redline?RED:WH);
         {float cf=ColdRpm.at(prof.maxRpm);if(!Float.isNaN(cf))level(c,cf,ColdRpm.AMBER,false);}   // 냉간 한계: a bar across both legs, as the gears' predicted rpm
         gears(c,rpm,s[7].valid?s[7].value:Float.NaN,gear,shown,mt,matched);   // the car's speed: ratios are learned against it
-        bold(c,fmt("%.0f",RpmText.step(rpm)),LCX,BOT+4,20,matched>0?GREEN:WH,Paint.Align.CENTER);mono(c,"rpm",LCX,BOT+22,11,GREY,Paint.Align.CENTER);
+        bold(c,fmt("%.0f",RpmText.step(rpm)),LCX,BOT+4,20,matched>0?GREEN:WH,Paint.Align.CENTER);
         lambda(c,RCX,Float.isNaN(kmh)?0:kmh/SPEED_MAX,2,GREEN,false);
-        for(int k=20;k<=SPEED_MAX;k+=40)scale(c,RCX,k/SPEED_MAX,String.valueOf(k),WH);
         lamps(c,kmh,shown,mt);
-        bold(c,"MAX "+fmt("%.0f",st==null?Float.NaN:st.maxSpeed),RCX,BOT+4,18,WH,Paint.Align.CENTER);mono(c,"km/h",RCX,BOT+22,11,GREY,Paint.Align.CENTER);
+        bold(c,"MAX "+fmt("%.0f",st==null?Float.NaN:st.maxSpeed),RCX,BOT+4,18,WH,Paint.Align.CENTER);
         centre(c,mt);
     }
     /** Both legs of a Λ and their inner bands filled to fraction f; red past fraction red (unless over). */
     private void lambda(Canvas c,float cx,float f,float red,int col,boolean over){
-        line(c,legX(cx,true,0),BOT,legX(cx,true,1),TOP,2,LINE_);line(c,legX(cx,false,0),BOT,legX(cx,false,1),TOP,2,LINE_);
+        if(pass!=2){line(c,legX(cx,true,0),BOT,legX(cx,true,1),TOP,2,LINE_);line(c,legX(cx,false,0),BOT,legX(cx,false,1),TOP,2,LINE_);}
+        if(pass==1){bands(c,cx,0,1,DIM);return;}   // the still: every band unlit, one shape a leg
         f=clamp(f,0,1);int seg=40;
         // Whole segments of one colour are drawn as one band (their ends stay on the 1/40 steps, so the shapes repeat and
         // are kept); only the segment the fill ends in is split. Was 80 paths a Λ every frame, now about 8.
@@ -122,7 +140,7 @@ final class LambdaCluster extends ClusterKit {
             runFrom=i;runTo=i+1;runCol=k;}
         if(runFrom>=0)bands(c,cx,runFrom/(float)seg,runTo/(float)seg,runCol);
     }
-    private void bands(Canvas c,float cx,float a,float b,int col){band(c,cx,true,a,b,col);band(c,cx,false,a,b,col);}
+    private void bands(Canvas c,float cx,float a,float b,int col){if(pass==2&&col==DIM)return;band(c,cx,true,a,b,col);band(c,cx,false,a,b,col);}   // the frame: unlit runs are in the still
     private void band(Canvas c,float cx,boolean left,float a,float b,int col){
         float sg=left?1:-1,xa=legX(cx,left,a)+3*sg,xb=legX(cx,left,b)+3*sg;
         float ya=legY(a),yb=legY(b);path.reset();path.moveTo(xa,ya);path.lineTo(xb,yb);path.lineTo(xb+BAND*sg,yb);path.lineTo(xa+BAND*sg,ya);path.close();poly(c,col,key(key(key(key(key(7,xa),ya),xb),yb),BAND*sg));
@@ -224,9 +242,13 @@ final class LambdaCluster extends ClusterKit {
     /** Centre column: G grid, four small arcs, the last shift's numbers (DCT: SYNC for the clutch time, clutch temperatures above). */
     private void centre(Canvas c,boolean mt){
         float cx=400,top=64,bot=124,wt=130,wb=96;
-        for(int i=0;i<=6;i++){float f=i/6f;line(c,cx-wt/2+wt*f,top,cx-wb/2+wb*f,bot,1,i==3?acc:LINE_);}
-        for(int j=0;j<=4;j++){float f=j/4f,y=top+(bot-top)*f,w=wt+(wb-wt)*f,bow=5*(1-Math.abs(f-.5f)*2);
-            line(c,cx-w/2,y,cx,y+bow,1,j==2?acc:LINE_);line(c,cx,y+bow,cx+w/2,y,1,j==2?acc:LINE_);}
+        if(pass!=2){for(int i=0;i<=6;i++){float f=i/6f;line(c,cx-wt/2+wt*f,top,cx-wb/2+wb*f,bot,1,i==3?acc:LINE_);}
+            for(int j=0;j<=4;j++){float f=j/4f,y=top+(bot-top)*f,w=wt+(wb-wt)*f,bow=5*(1-Math.abs(f-.5f)*2);
+                line(c,cx-w/2,y,cx,y+bow,1,j==2?acc:LINE_);line(c,cx,y+bow,cx+w/2,y,1,j==2?acc:LINE_);}}
+        if(pass==1){float y2=mt?290:254;
+            mini(c,364,196,"COOLANT",Float.NaN,0,1,"");mini(c,436,196,"BOOST",Float.NaN,0,1,"");mini(c,364,y2,"INTAKE",Float.NaN,0,1,"");mini(c,436,y2,"BATT",Float.NaN,0,1,"");
+            if(!mt){mono(c,"CLUTCH",cx,284,10,GREY,Paint.Align.CENTER);mono(c,"ODD °C",364,311+14,10,GREY,Paint.Align.CENTER);mono(c,"EVEN °C",436,311+14,10,GREY,Paint.Align.CENTER);}
+            return;}
         float lat=v(11),lon=v(12);
         if(!Float.isNaN(lat)&&!Float.isNaN(lon)){float k=Telemetry.pinG(lat,lon,1.2f)/1.2f,fy=clamp(.5f+lon*k*.5f,0,1),w=wt+(wb-wt)*fy;
             dot(c,cx+lat*k*w/2,top+(bot-top)*fy,6,GREEN);}
@@ -236,7 +258,7 @@ final class LambdaCluster extends ClusterKit {
         mini(c,364,196,"COOLANT",v(2),40,120,"%.0f");mini(c,436,196,"BOOST",v(Telemetry.BOOST),BoostCluster.LO,boostTop(),"%+.1f");
         float y2=mt?290:254;   // DCT: the second row up, for the clutch temperatures under it
         mini(c,364,y2,"INTAKE",v(Telemetry.INTAKE),0,80,"%.0f");mini(c,436,y2,"BATT",v(Telemetry.BAT_VOLTAGE),10,15,"%.1f");
-        if(!mt){mono(c,"CLUTCH",cx,284,10,GREY,Paint.Align.CENTER);
+        if(!mt){if(pass==0)mono(c,"CLUTCH",cx,284,10,GREY,Paint.Align.CENTER);
             clutchTemp(c,364,"ODD",v(Telemetry.CLUTCH_ODD));clutchTemp(c,436,"EVEN",v(Telemetry.CLUTCH_EVEN));}
         lastShift(c,cx,344,54,1,mt);
     }
@@ -254,7 +276,7 @@ final class LambdaCluster extends ClusterKit {
     private void clutchTemp(Canvas c,float x,String name,float t){clutchTemp(c,x,311,name,t,1);}
     private void clutchTemp(Canvas c,float x,float y,String name,float t,float k){
         int lv=Telemetry.clutchLevel(t);
-        bold(c,fmt("%.0f",t),x,y,24*k,lv==2?RED:lv==1?AMBER:WH,Paint.Align.CENTER);mono(c,name+" °C",x,y+14*k,10*k,GREY,Paint.Align.CENTER);
+        bold(c,fmt("%.0f",t),x,y,24*k,lv==2?RED:lv==1?AMBER:WH,Paint.Align.CENTER);if(pass==0)mono(c,name+" °C",x,y+14*k,10*k,GREY,Paint.Align.CENTER);
     }
 
     // ---- 모습 1 원형 · 2 막대 (owner 12-13) ----
@@ -360,7 +382,8 @@ final class LambdaCluster extends ClusterKit {
     }
     private void mini(Canvas c,float cx,float cy,String name,float val,float lo,float hi,String f){
         float r=24,a0=-55,a1=55,on=Float.isNaN(val)?-1:clamp((val-lo)/(hi-lo),0,1);
-        for(int i=0;i<=14;i++){float a=a0+(a1-a0)*i/14f;line(c,px(cx,r,a),py(cy,r,a),px(cx,r+6,a),py(cy,r+6,a),2,i/14f<=on?acc:DIM);}
-        mono(c,name,cx,cy-r-10,10,GREY,Paint.Align.CENTER);mono(c,fmt(f,val),cx,cy+8,14,WH,Paint.Align.CENTER);
+        for(int i=0;i<=14;i++){float a=a0+(a1-a0)*i/14f;boolean lit=i/14f<=on;if(pass==2&&!lit)break;   // the frame: lit ticks only (the still has them all unlit)
+            line(c,px(cx,r,a),py(cy,r,a),px(cx,r+6,a),py(cy,r+6,a),2,lit?acc:DIM);}
+        if(pass!=2)mono(c,name,cx,cy-r-10,10,GREY,Paint.Align.CENTER);if(pass!=1)mono(c,fmt(f,val),cx,cy+8,14,WH,Paint.Align.CENTER);
     }
 }

@@ -45,12 +45,18 @@ public final class CarEngine {
         public final int cold;
         /** '—' 이유 (why): 0, WHY_HSCAN or WHY_OBD. */
         public final int why;
+        /** What a screen shows of this tick, hashed (values and flags, not their age): equal = the same picture (VehicleDash.sameFrame).
+         *  seq goes up with every hscan block (~12 a second) whether a value moved or not. */
+        public final long look;
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target){this(at,seq,s,p,target,ColdRpm.temp(s));}
         CarState(long at,long seq,Telemetry.Sample[] s,VehicleProfile p,int target,float temp){
             this.at=at;this.seq=seq;samples=s;profile=p;shiftTarget=ShiftGuide.target(target,p);
             cue=ShiftGuide.evaluate(s,shiftTarget,p);downs=RevMatch.downs(s,p);
             clutchIn=p.trans==VehicleProfile.Trans.MT&&s[Telemetry.CLUTCH].valid&&s[Telemetry.CLUTCH].value>0;
             cold=ColdRpm.limit(temp,p);why=why(s);
+            long h=shiftTarget*31L+downs*7L+cold+(clutchIn?1:0)+why*3L+(cue==null?0:cue.leds*2L+(cue.shift?1:0))*11L+System.identityHashCode(p);
+            for(Telemetry.Sample x:s)h=h*1000003L+(x==null?7:Float.floatToIntBits(x.value)*16L+(x.valid?1:0)+(x.changed?2:0)+(x.seen?4:0)+(x.stale?8:0));
+            look=h;
         }
     }
     /** '—' 이유 (owner 12-19 C1): why values read '—', kept as lines in WhyLog (engineMain) for 설정 → 진단 → 연결 상태

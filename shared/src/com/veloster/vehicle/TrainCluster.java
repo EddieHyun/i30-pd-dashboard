@@ -19,7 +19,7 @@ import android.graphics.Typeface;
  * No knock retard (22 E00A has candidate bytes, scale not known), no clutch or line pressure, oil temperature or pump
  * (the 7DCT is dry, electric actuators): their cells are left out, not shown empty.
  * The panels, labels, scales and the bars' bands are one cached bitmap (key: theme, accent, language, profile, redline,
- * shift target, cold limit, boost scale, the ratios, the power band); a frame adds the values and marks.
+ * shift target, cold limit, boost scale, the power band; the ratios once they move past STILL_DRIFT); a frame adds the values and marks.
  */
 final class TrainCluster extends ClusterKit {
     private static final float W=800,H=428;
@@ -41,6 +41,16 @@ final class TrainCluster extends ClusterKit {
     static final float MY1=142,MY2=258,MBOX=108,PEDAL_Y=374,PEDAL_B=412;
 
     private final float[] pk=new float[9];
+    /** The ratios the still's bands were drawn with. Learning moves pk a little every sample while a gear holds (GearRatios,
+     *  0.05 a sample): in the still's key it rebaked the whole picture nearly every frame (speed audit 12-20: 63 % of the
+     *  draw). Now only a move past STILL_DRIFT does: 0.3 % of a band edge's distance from 0 km/h, under half a pixel. */
+    private final float[] pkStill=new float[9];
+    static final float STILL_DRIFT=0.003f;
+    private boolean drifted(){
+        for(int g=0;g<pk.length;g++){float a=pk[g],b=pkStill[g];
+            if(Float.isNaN(a)!=Float.isNaN(b)||!Float.isNaN(a)&&Math.abs(a-b)>b*STILL_DRIFT)return true;}
+        return false;
+    }
     private Bitmap still;private long stillKey;
     private int pcVersion=-1;private float pcLo=Float.NaN;
     private static final String[] UP={"","▲ 1","▲ 2","▲ 3","▲ 4","▲ 5","▲ 6","▲ 7","▲ 8"},DOWN={"","▼ 1","▼ 2","▼ 3","▼ 4","▼ 5","▼ 6","▼ 7","▼ 8"};
@@ -68,9 +78,9 @@ final class TrainCluster extends ClusterKit {
         c.save();c.translate(0,52);
         int acc=accent();GearRpm.fill(prof,st==null?null:st.ratios,pk);float lo=bandLo();int cold=ColdRpm.shown;
         long k=Theme.current().hashCode();k=key(k,acc);k=key(k,com.veloster.i18n.UiText.language().hashCode());k=key(k,prof.hashCode());
-        k=key(k,prof.redline);k=key(k,shiftTarget);k=key(k,cold);k=key(k,top());k=key(k,lo);k=key(k,(hasPedal()?1:0)+(hintOn()?2:0));for(float x:pk)k=key(k,x);
-        if(still==null||still.isRecycled()||k!=stillKey){if(still==null||still.isRecycled())still=bitmap((int)W,(int)H);
-            buildStill(new Canvas(still),acc,lo,cold);stillKey=k;}
+        k=key(k,prof.redline);k=key(k,shiftTarget);k=key(k,cold);k=key(k,top());k=key(k,lo);k=key(k,(hasPedal()?1:0)+(hintOn()?2:0));
+        if(still==null||still.isRecycled()||k!=stillKey||drifted()){if(still==null||still.isRecycled())still=bitmap((int)W,(int)H);
+            System.arraycopy(pk,0,pkStill,0,pk.length);buildStill(new Canvas(still),acc,lo,cold);stillKey=k;bakes++;}
         c.drawBitmap(still,0,0,null);
         boost(c,acc);
         if(dct())dctLive(c,acc);else mtLive(c,acc);
@@ -126,7 +136,7 @@ final class TrainCluster extends ClusterKit {
         float y=rowY(g),h=rowH(),yc=y+h*0.5f;
         bold(c,String.valueOf(g),CX0+14,y+h*0.5f+8,22,MUT,Paint.Align.LEFT);
         fill(c,TX0,yc-6,TX1,yc+6,TRACK);
-        float k=pk[g];if(Float.isNaN(k))return;
+        float k=pkStill[g];if(Float.isNaN(k))return;
         float red=prof.redline;
         band(c,800/k,RevMatch.LOW_RPM/k,yc,mix(acc,CELL,.25f));
         band(c,RevMatch.LOW_RPM/k,Math.min(lo,red)/k,yc,mix(acc,CELL,.55f));

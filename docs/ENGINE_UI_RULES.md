@@ -127,6 +127,11 @@
 
 **3-9. 무거운 그리기 뒤엔 다음 프레임을 미룬다(`CarEngine.afterFrame`, 300 ms 초과 시).** 막힘 때 eglSwapBuffers에 프레임이 쌓이지 않게.
 
+**3-10. 계기판도 새 값이 올 때 그린다(owner 12-20 speed_draw).** 값만 보이는 화면(`VehicleDash.VALUES_ONLY`)은 `CarState.seq`가 그대로면 다음 틱을 건너뛰고, 엔진이 새 값을 내면(`engineMain` → `dataWake`) 바로 그린다. 바늘 보간(`Glide.anyMoving`)·색 전환·변속 신호·진입 연출·끌기·알림 띠 동안은 매 틱, 그 밖에도 500 ms마다 한 장(시계·깜빡임).
+- 왜: 정차·엔진 꺼짐에 같은 그림을 초당 십여 장 다시 그림. 주기(3-1)·요청 주기는 그대로.
+- 어기면: 애니메이션 화면이 멈춘 듯 보임 → 그런 화면은 목록에 넣지 않는다.
+- 확인: `/sdcard/i30pd_alwaysdraw`로 실차 A/B, `status draw ... over N frames` N과 끊김.
+
 ## 4. 순정 우선
 
 **4-1. 부팅 때 순정 CarPlay(Dipo)보다 앞서지 않는다.** 부팅 수신기 우선순위 올리기 금지, 무거운 시작은 `BootQuiet`·FloatService 부팅 러시 뒤로. 엔진 스레드도 첫 hold 때(러시 뒤) 만든다.
@@ -150,7 +155,7 @@
 
 **5-1. 새 것은 `beta` → test 배포가 먼저.** 정식(`main`)엔 실차에서 검증된 것만. 예외는 owner가 명시적으로 허락할 때만(예: 12-04 서킷).
 **5-2. 기능 끄기는 상수 스위치(`SettingsLayout.POWER_ON`·`NAVI_ON`·`ENGINE_SOUND` 등)로.** 코드를 지우지 않고, 화면 번호·설정 저장 키를 유지한다(main은 끄고 beta는 켬, v1.27.0·v1.27.1).
-**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작.
+**5-3. 실차 A/B 스위치는 `/sdcard/i30pd_*` 파일 플래그로**(nostill·alwaysdraw·nofade·float_noglide·engine_rec·engine_out·nocam·noshot). 새 빌드 없이 비교하기 위해. 기본은 새 동작.
 **5-4. 버전을 올릴 때 [`docs/changes.txt`](changes.txt)에 그 버전의 업데이트 내역을 같이 쓴다**(owner 12-09). 차 test·정식은 `[car …]`, 폰 앱은 `[phone …]` 묶음을 맨 위에, 1~5줄 `한국어 | English` 짧은 명사구, 사용자가 보는 것만. 형식은 그 파일 머리말.
 - 왜: 앱이 업데이트 뒤 한 번(차는 정차 때 계기판을 열 때, 폰은 첫 실행), 설정에서 최근 5개 버전을 이 파일로 보여 준다(APK 안 `assets/changes.txt`, 인터넷 없음).
 - 어기면: `release.py stable`(맨 위가 그 버전이 아님) · `release.py test`(맨 위가 지금 `test`의 APK와 같음, 사용자에게 바뀐 게 없는 재빌드는 `--same-changes`) · `build.py seconddisplay`(맨 위가 매니페스트 versionName이 아님)가 빌드 전에 멈춘다.

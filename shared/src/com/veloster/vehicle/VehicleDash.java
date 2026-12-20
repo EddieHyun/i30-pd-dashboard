@@ -284,6 +284,29 @@ public final class VehicleDash extends View implements Runnable {
      *  drawn 10 or 20 times a second whatever they cost, which shows as stutter on a needle. */
     static final float FRAME_SHARE=.25f;
     private long pace(long most){return Math.max(33,Math.min(most,(long)(drawCost/FRAME_SHARE)));}
+    // ---- 새 값 올 때 그리기 (speed_draw 12-20, the phone's Board.busy rule on the car): on a screen of values only, run()'s frame
+    // is skipped when it would draw the same picture: no new state since the last frame, no needle or bar gliding, no colour fade,
+    // no shift flash. A new state then draws at once (dataWake, engineMain) instead of at the next tick; a frame at least every
+    // IDLE_MS still comes (the clock, a value getting old). The pace stays the ceiling: never more frames than before.
+    static final long IDLE_MS=500;
+    /** The screens drawn from the values alone (their blinks run on the shift cue or the turn lamps, which come with new
+     *  states): 게이지 · F1 · 레이스 · 쇼 · 클래식 · 레트로 · 랠리 · 80년대 · 야간 · 엔진 · 람다 · RPM · 아날로그 · 파워트레인.
+     *  Screens with motion of their own (8비트, 아케이드, 워프, 신스웨이브, 카세트, 드래그, 서킷, 네온, 그래프, 부스트's graph, trails)
+     *  draw every tick as before. */
+    static final long VALUES_ONLY=1L<<ClusterPicker.GAUGES|1L<<ClusterPicker.F1|1L<<5|1L<<7|1L<<ClusterPicker.CLASSIC|1L<<9|1L<<10|1L<<12
+        |1L<<ClusterPicker.NIGHT|1L<<19|1L<<ClusterPicker.MANUAL|1L<<ClusterPicker.TACHO|1L<<ClusterPicker.ANALOG|1L<<ClusterPicker.TRAIN;
+    /** Off while /sdcard/i30pd_alwaysdraw exists (looked at when the car data starts): every tick draws, to compare in the car. */
+    static volatile boolean dataFrames=true;
+    private long drawnLook,drawnAt;private boolean asleep;
+    /** True when run()'s frame now would show what the last one did (see VALUES_ONLY). */
+    private boolean sameFrame(long now){
+        if(!dataFrames||picker||graphs||screen<0||screen>=64||(VALUES_ONLY>>>screen&1)==0)return false;
+        CarEngine.CarState st=CarEngine.state;
+        return st!=null&&st.look==drawnLook&&now-drawnAt<IDLE_MS&&!Glide.anyMoving(now)&&!fade.running(now)&&!GearRpm.fading(now)
+            &&!(st.cue!=null&&st.cue.shift)&&!renderer.entering()&&!header.flinging()&&!touching&&!(introStart>0&&now-introStart<1500)&&!mediaState.snapshot(now).notice&&(PitRenderer.maintBanner==null||PitRenderer.maintBannerUntil!=0&&now>=PitRenderer.maintBannerUntil);
+    }
+    /** engineMain, a new state: a sleeping screen (its last tick skipped) draws it now. */
+    private void dataWake(){CarEngine.CarState st=CarEngine.state;if(asleep&&st!=null&&st.look!=drawnLook&&getVisibility()==VISIBLE){asleep=false;removeCallbacks(this);run();}}
     private int drawFrames;
     private float lastFrameMs;   // the last frame alone (drawCost is smoothed): CarEngine.afterFrame
     private String drawStats(){
@@ -1221,6 +1244,7 @@ public final class VehicleDash extends View implements Runnable {
         if(on)accWatch(engineCtx);   // 주행 요약: ACC off ends the drive
         inputLog(on);outlet(on);if(on)CarBtOut.watch(engineCtx);CarBtOut.set(on);if(!on){cfgWatch(engineCtx,false);mediaStop();}
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
+        if(on)dataFrames=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_alwaysdraw").exists();   // every tick draws (새 값 올 때 그리기 off), to compare in the car
         Gps.hold(engineCtx,ENGINE,on);
         if(!on)TbtReader.hold(TbtReader.OUTLET,false);   // the phone's guidance (naviOut) goes with the car data
         android.util.Log.i("VehicleDash","ENGINE "+(on?"start":"stop"));
@@ -1405,6 +1429,7 @@ public final class VehicleDash extends View implements Runnable {
         VehicleDash d=current.get();
         CarEngine.CarState st=CarEngine.state;
         if(!CarEngine.onMain(st,downScope,d!=null?d.screen:FloatPanel.screen,downSounds))return;
+        if(d!=null)d.dataWake();   // 새 값 올 때 그리기
         long now=st.at;boolean shown=d!=null&&d.resumed&&d.getVisibility()==VISIBLE,away=d==null||!d.resumed;
         // the shift beep and the downshift sounds: the dashboard up, or away with 플로팅 중 변속 알림 (floatBeep holds only with the beep on)
         if(shown||away&&SettingsLayout.floatBeep){
@@ -1598,7 +1623,8 @@ public final class VehicleDash extends View implements Runnable {
             if(CassetteCluster.clickSound&&resumed&&getVisibility()==VISIBLE&&!picker)beep.playCassette(mixPath(this),ck,SettingsLayout.fxVol/100f);}}
         if(getVisibility()==VISIBLE) {
             long now=SystemClock.elapsedRealtime();
-            if(!behindHidden()){blankDrawn=false;invalidate();}
+            boolean same=sameFrame(now);asleep=same;
+            if(!behindHidden()){blankDrawn=false;if(!same)invalidate();}
             else if(!blankDrawn)invalidate();   // once: an empty page under 내 차, then no more frames of it (CarEngine counts on)
             // the screen list and the settings stand still over a still page (settingsBackdrop): a touch redraws at once, a dragged
             // row has its own tick; 1 a second keeps the clock and the status rows. Previews being made go at 10 a second.
@@ -1669,6 +1695,7 @@ public final class VehicleDash extends View implements Runnable {
         long drawStart=System.nanoTime();boolean oneOff=fadeCapture||switched||renderer.entering();if(!fadeCapture)switched=false;
         renderer.draw(c,getWidth(),getHeight(),cluster,DATA,now,shiftTarget,media,track);
         long took=System.nanoTime()-drawStart;drawNs+=took;drawMaxNs=Math.max(drawMaxNs,took);drawFrames++;lastFrameMs=took/1e6f;
+        {CarEngine.CarState st=CarEngine.state;drawnLook=st==null?0:st.look;drawnAt=now;}
         // the page's own cost only (12-18 화면 전환 렉): the first frame of a new screen (its still layer and kept bitmaps baked), an
         // entrance's frames and a still re-bake raised drawCost, so a heavy page ran under its pace for some seconds after each switch
         if(!oneOff&&!renderer.baked)drawCost+=(lastFrameMs-drawCost)*.1f;
