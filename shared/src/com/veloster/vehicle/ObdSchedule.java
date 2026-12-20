@@ -23,6 +23,8 @@ public final class ObdSchedule {
          *  or tells little (00): asked less there, so the fast ones get the channel. Equal to `every` for the rest. */
         public final long petrolEvery;
         long due;int misses;
+        /** Pulled ahead once (show): goes right after the FIRST_MS ones, then back to its period. */
+        boolean soon;
         /** Permanent refusals in a row (refusedNrc), and the NRC once it counts as unsupported: not asked again this run. */
         int refused;public int unsupported;
         /** For the diagnostics line: requests sent, positive answers, the last bad reply ("none" = timeout, else its first bytes). */
@@ -91,12 +93,32 @@ public final class ObdSchedule {
     public Poll[] polls(){return polls;}
     /** The active request that has waited longest past its due time, or null when nothing is due yet. */
     public Poll next(long now){
-        Poll best=null;
+        Poll best=null;int[] ks=shown;if(ks!=taken){taken=ks;soon(ks,now);}
         for(Poll p:polls){if(p.key==Telemetry.DID_TCU_GEARS&&p.active()&&p.due>now+FIRST_MS&&gearsWanted())p.due=now;   // on show now: not a minute away
             if((p.active()||p.retrying())&&p.due<=now&&(best==null||before(p,best)))best=p;}
         return best;
     }
-    private boolean before(Poll a,Poll b){boolean fa=a.active()&&period(a)<=FIRST_MS,fb=b.active()&&period(b)<=FIRST_MS;return fa!=fb?fa:a.due<b.due;}
+    private boolean before(Poll a,Poll b){boolean fa=a.active()&&period(a)<=FIRST_MS,fb=b.active()&&period(b)<=FIRST_MS;return fa!=fb?fa:a.soon!=b.soon?a.soon:a.due<b.due;}
+    /** 보이는 칸 먼저 (speed_data 12-20): a screen just came up (VehicleDash.showCluster, the app's first screen too) and these
+     *  slow values on it read "—". Each is asked once right after the FIRST_MS ones, then keeps its own period: no request
+     *  more, no period shorter. At a start every request is due at once and went in table order, so on a petrol the oil (E001)
+     *  waited behind the diesel and TCU blocks (~10 s, ObdScheduleTest); now ~1-2 s. Resting / unsupported ones are not pulled. */
+    private static volatile int[] shown;private int[] taken;
+    public static void show(int[] keys){if(keys.length>0)shown=keys;}
+    private void soon(int[] ks,long now){for(Poll p:polls)if(p.active()&&(diesel||!dieselOnly(p.key)))for(int k:ks)if(k==p.key){p.soon=true;p.due=Math.min(p.due,now);}}
+    /** The slow values a screen shows, by the slot each fills: {request key, Telemetry slot, diesel only}. The fast ones (43, 01A4)
+     *  are FIRST_MS anyway. */
+    static final int[][] SHOWS={{Telemetry.DID_E001,1,0},{0x3c,Telemetry.CAT_TEMP,0},{0x46,Telemetry.AMBIENT,0},{0x2f,Telemetry.FUEL_LEVEL,0},
+        {0x01,Telemetry.MIL,0},{Telemetry.DID_TIRE,Telemetry.TIRE_TEMP_FL,0},{0x7c,Telemetry.DPF_TEMP,1},{Telemetry.DID_DPF,Telemetry.DPF_TEMP,1},
+        {Telemetry.LID_DPF,Telemetry.DPF_TEMP,1},{Telemetry.DID_SOOT,Telemetry.DPF_SOOT,1},{Telemetry.DID_DPF2,Telemetry.DPF_SINCE_KM,1},
+        {0x7a,Telemetry.DPF_DP,1},{0x8b,Telemetry.DPF_TRIGGER,1}};
+    private static boolean dieselOnly(int key){for(int[] r:SHOWS)if(r[0]==key)return r[2]!=0;return false;}
+    /** The request keys of SHOWS whose slot reads "—" in q (null q: all): what show() pulls on a new screen. */
+    public static int[] missing(Telemetry.Sample[] q){
+        int n=0;int[] k=new int[SHOWS.length];
+        for(int[] r:SHOWS)if(q==null||r[1]>=q.length||q[r[1]]==null||!q[r[1]].valid)k[n++]=r[0];
+        return java.util.Arrays.copyOf(k,n);
+    }
     /** Milliseconds until the next active request is due (0 when one is due, -1 when none is left). */
     public long untilNext(long now){
         long w=-1;for(Poll p:polls)if(p.active()||p.retrying()){long d=Math.max(0,p.due-now);w=w<0?d:Math.min(w,d);}
@@ -123,7 +145,7 @@ public final class ObdSchedule {
         if(p.refused>=REFUSED_MAX)p.unsupported=nrc;
         p.misses=ok?0:p.misses+1;p.sent++;if(ok)p.answered++;
         if(ok&&p.key==Telemetry.DID_CLUTCH&&gearsWanted())for(Poll g:polls)if(g.key==Telemetry.DID_TCU_GEARS&&g.active())g.due=Math.min(g.due,now);   // 01A5 right after 01A4 (owner 12-11)
-        long e=period(p);if(ok&&e<=FIRST_MS&&sent<=now)now=Math.max(sent,now-e/2);p.due=now+(p.active()?(ok?e:missedEvery(p,e)):p.answered>0?Math.min(RETRY_MS,Math.max(3000,e*3)):restMs(p));}
+        p.soon=false;long e=period(p);if(ok&&e<=FIRST_MS&&sent<=now)now=Math.max(sent,now-e/2);p.due=now+(p.active()?(ok?e:missedEvery(p,e)):p.answered>0?Math.min(RETRY_MS,Math.max(3000,e*3)):restMs(p));}
     /** A slow value (fuel level, asked every 30 s) whose reply was missed is asked again in FAST_MS, not a period on: two
      *  misses at 30 s let it pass STALE_MS (60 s) and show "-" (owners of 1.6T and 1.4T petrol cars, 2026-11-12), and at start
      *  it would wait a period for a first value. Back to its period on an answer. One that has never answered gets FAST_TRIES

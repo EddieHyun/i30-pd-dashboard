@@ -4,7 +4,19 @@ import com.veloster.vehicle.Telemetry;
 public final class ObdScheduleTest {
     private static int checks;
     private static void check(boolean ok,String what){checks++;if(!ok)throw new AssertionError(what);}
+    /** ms to the first answer of E001 / 3C / 46 / 2F after a start, and the requests in 300 s. */
+    static long[] startFirst(boolean show){
+        ObdSchedule c=ObdSchedule.standard();if(show)ObdSchedule.show(ObdSchedule.missing(null));
+        int[] keys={Telemetry.DID_E001,0x3c,0x46,0x2f};long[] r={-1,-1,-1,-1,0};long t=0;
+        while(t<300000){ObdSchedule.Poll p=c.next(t);if(p==null){long w=c.untilNext(t);t+=w<0?1000:Math.min(w,500);continue;}
+            boolean ok=!(p.dropAfter()>0&&p.ecu==0x27&&p.key!=Telemetry.DID_E001&&p.key!=0x0b);   // the diesel ones: refused or silent
+            long sent=t;t+=ok?(p.req[0]==1?80:150):(p.req[0]==1?300:1200);t+=ObdSchedule.gapAfter(ok?(p.req[0]==1?4:40):0);r[4]++;
+            for(int i=0;i<4;i++)if(ok&&p.key==keys[i]&&r[i]<0)r[i]=t;
+            c.done(p,sent,t,ok,ok||p.req[0]==1?0:0x31);}
+        return r;
+    }
     public static void main(String[] args){
+        long[] before=startFirst(false),after=startFirst(true);   // first: no 대기 단 shown yet (wantGears below holds 3 s)
         ObdSchedule s=ObdSchedule.standard();
         // 2026-12-05: the engine restarted under a live app and nothing answered again; SILENT_MAX silent requests ask for a re-register
         {ObdSchedule z=ObdSchedule.standard();boolean fired=false;
@@ -163,6 +175,21 @@ public final class ObdScheduleTest {
          ObdSchedule.Poll n2=g.next(t0+2600);while(n2!=null&&n2!=c1&&guard++<300){g.done(n2,t0+2600,t0+2600,true);n2=g.next(t0+2600);}
          check(n2==c1,"01A4 due again");g.done(c1,t0+2600,t0+2700,true);check(g.next(t0+2700)==a5,"01A5 right after 01A4's answer");
          double ps=0;for(ObdSchedule.Poll p:g.polls())ps+=1000.0/g.period(p);check(ps<=ObdSchedule.BUDGET,"still inside the budget ("+ps+"/s)");}
+        // 12-20 보이는 칸 먼저: an app start on a petrol 7DCT, every request due at once. The car's pace: mode 01 ~80 ms, a PID the
+        // petrol lacks waits the 300 ms window, the diesel blocks' 7F waits the whole 1.2 s window (ObdLive.pick). The screen's "—"
+        // slow values (show) come right after 43 / 01A4 instead of behind the diesel and TCU blocks; no request more over 5 min.
+        {
+         String line="first oil/cat/ambient/fuel ms: before "+java.util.Arrays.toString(java.util.Arrays.copyOf(before,4))+" after "+java.util.Arrays.toString(java.util.Arrays.copyOf(after,4));
+         System.out.println("  "+line+", requests in 300 s "+before[4]+" -> "+after[4]);
+         for(int i=0;i<4;i++)check(after[i]<=3000&&after[i]<before[i],"pulled ahead: "+line);
+         check(after[4]<=before[4]+6,"no more requests ("+before[4]+" -> "+after[4]+")");
+         ObdSchedule.Poll none=null;ObdSchedule dd=ObdSchedule.standard();ObdSchedule.show(new int[]{Telemetry.DID_DPF});
+         ObdSchedule.Poll f1=dd.next(0);dd.done(f1,0,true);ObdSchedule.Poll f2=dd.next(0);dd.done(f2,0,true);
+         check(dd.next(0).key!=Telemetry.DID_DPF,"a petrol does not pull the diesel block");ObdSchedule.show(new int[]{0x46});
+         Telemetry.Sample ok=new Telemetry.Sample(20,true,false,true,false,0),no=new Telemetry.Sample(0,false,false,false,false,0);
+         Telemetry.Sample[] qs=new Telemetry.Sample[90];java.util.Arrays.fill(qs,ok);qs[Telemetry.CAT_TEMP]=no;
+         check(java.util.Arrays.equals(ObdSchedule.missing(qs),new int[]{0x3c}),"only the '—' ones: "+java.util.Arrays.toString(ObdSchedule.missing(qs)));
+         check(ObdSchedule.missing(null).length==13,"no state yet: all");}
         System.out.println("PASS "+checks+" OBD schedule checks");
     }
 }

@@ -450,7 +450,7 @@ public final class VehicleDash extends View implements Runnable {
         // 진입 연출 (owner 12-14, upstream PageCeremony): once, on arriving from another screen here; not under the list or the
         // settings, not on the app's return (resume, a shortcut: the same screen, or this view not yet resumed)
         if(screen!=shownScreen){if(resumed&&getVisibility()==VISIBLE&&!picker)renderer.enter(screen);else renderer.cancelEntry();}
-        if(screen!=shownScreen)switched=true;
+        if(screen!=shownScreen){switched=true;CarEngine.CarState st=CarEngine.state;ObdSchedule.show(ObdSchedule.missing(st==null?null:st.samples));}   // 보이는 칸 먼저: its "—" OBD values asked next, once
         shownScreen=screen;removeCallbacks(syncLater);post(syncLater);   // not inside onDraw (a drive-mode jump changes the screen there)
         activity.getSharedPreferences("pit_vehicle_ui",0).edit().putInt("cluster_screen",screen).putInt("cluster_hidden",ClusterPicker.maskLo(hidden)).putInt("cluster_hidden_hi",ClusterPicker.maskHi(hidden)).putString("cluster_order",orderCsv(order)).apply();
     }
