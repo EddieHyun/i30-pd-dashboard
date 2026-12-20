@@ -35,7 +35,9 @@ public final class SettingsSheetTest {
         for(int x:SettingsLayout.SOUND_MAIN){check(!seen[x],"row "+x+" once");seen[x]=true;}
         for(int x:SettingsLayout.SOUND_MORE){check(!seen[x],"row "+x+" once");seen[x]=true;}
         for(int x=0;x<seen.length;x++)check(seen[x],"엔진 사운드 row "+x+" shown or under 고급");
-        check(SettingsLayout.SOUND_MAIN[1]==SettingsLayout.SOUND_ROUTE&&SettingsLayout.SOUND_MAIN[SettingsLayout.SOUND_MAIN.length-1]==SettingsLayout.SOUND_ADV,"출력 경로 in view, 고급 last");
+        check(SettingsLayout.SOUND_MAIN[1]==SettingsLayout.SOUND_PLACE&&SettingsLayout.SOUND_MAIN[2]==SettingsLayout.SOUND_ROUTE&&SettingsLayout.SOUND_MAIN[SettingsLayout.SOUND_MAIN.length-1]==SettingsLayout.SOUND_ADV,"소리 위치, 출력 경로 in view, 고급 last");
+        check(SettingsLayout.SOUND_PLACES.length==3&&SettingsLayout.place(-1)==1&&SettingsLayout.place(7)==1&&SettingsLayout.place(2)==2,"앞 · 전체 · 뒤, 전체 by default");
+        check(SettingsLayout.route(4)==0&&SettingsLayout.route(3)==3,"the old 음악과 섞기 (4) reads as 기본");
         for(int x:new int[]{SettingsLayout.SOUND_LEAD,SettingsLayout.SOUND_FAST,SettingsLayout.SOUND_TURBO,SettingsLayout.SOUND_BOV,SettingsLayout.SOUND_POP_LEN,SettingsLayout.SOUND_LIMITER,SettingsLayout.SOUND_CRACK,SettingsLayout.SOUND_BUBBLE,SettingsLayout.SOUND_REV}){
             boolean in=false;for(int y:SettingsLayout.SOUND_MORE)in|=y==x;check(in,"row "+x+" under 고급");}
         if(SettingsLayout.ENGINE_SOUND){SettingsLayout.soundAdv=false;check(SettingsLayout.count(SettingsLayout.SOUND)==SettingsLayout.SOUND_MAIN.length,"folded");

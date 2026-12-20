@@ -68,14 +68,14 @@ public final class SettingsLayout {
      *  line and the sound never starts, whatever was saved. ponytail: a flag, not a removal. */
     public static final boolean ENGINE_SOUND=true;
     public static final int SOUND_ON=0,SOUND_ROUTE=1,SOUND_ENGINE=2,SOUND_EXHAUST=3,SOUND_VOLUME=4,SOUND_MIX=5,SOUND_POP=6,SOUND_TURBO=7,SOUND_BOV=8,SOUND_LEAD=9,
-        SOUND_POP_LEN=10,SOUND_LIMITER=11,SOUND_CRACK=12,SOUND_BUBBLE=13,SOUND_FAST=14,SOUND_YIELD=15,SOUND_BOOST=16,SOUND_REV=17;
+        SOUND_POP_LEN=10,SOUND_LIMITER=11,SOUND_CRACK=12,SOUND_BUBBLE=13,SOUND_FAST=14,SOUND_YIELD=15,SOUND_BOOST=16,SOUND_REV=17,SOUND_PLACE=18;
     /** The last − / + row: SOUND_VOLUME..SOUND_STEP_LAST. The 시험 rows (2026-12-03, owner: "try them, off by default"):
      *  팝 연발 길이 (the overrun pop window, 100 % = as before), 리미터 · 변속 크랙 · 다운시프트 버블 (0 % = off), and the
      *  REV row, held down to hear the engine sound revving while parked (RevPreview). */
     public static final int SOUND_STEP_LAST=SOUND_BUBBLE;
     /** 엔진 사운드 shows SOUND_MAIN (출력 경로 stays in it, owner 12-10), its last row 고급 (SOUND_ADV) opens SOUND_MORE under it. */
-    public static final int SOUND_ADV=SOUND_REV+1;
-    public static final int[] SOUND_MAIN={SOUND_ON,SOUND_ROUTE,SOUND_ENGINE,SOUND_EXHAUST,SOUND_VOLUME,SOUND_MIX,SOUND_POP,SOUND_YIELD,SOUND_BOOST,SOUND_ADV},
+    public static final int SOUND_ADV=SOUND_PLACE+1;
+    public static final int[] SOUND_MAIN={SOUND_ON,SOUND_PLACE,SOUND_ROUTE,SOUND_ENGINE,SOUND_EXHAUST,SOUND_VOLUME,SOUND_MIX,SOUND_POP,SOUND_YIELD,SOUND_BOOST,SOUND_ADV},
         SOUND_MORE={SOUND_LEAD,SOUND_FAST,SOUND_TURBO,SOUND_BOV,SOUND_POP_LEN,SOUND_LIMITER,SOUND_CRACK,SOUND_BUBBLE,SOUND_REV};
     public static volatile boolean soundAdv;
     /** The row at position p of pane cat: 엔진 사운드 maps through SOUND_MAIN / SOUND_MORE, the rest are their positions. */
@@ -105,7 +105,14 @@ public final class SettingsLayout {
     /** Output routes the 출력 경로 row cycles through, in EngineSound's route order. */
     /** Checked in the car 2026-11-03: only the alarm channel sounds (front speakers, no bass); the others stay silent on
      *  this firmware and are kept for other head units. */
-    public static final String[] SOUND_ROUTES={"알림 채널 · 앞 스피커","내비 효과음 · 차에서 무음","미디어 소스 · 차에서 무음","안드로이드 기본 · 차에서 무음","음악과 섞기 · 시험"};   // 4 = EngineSound.MIX (from upstream 6095b96b)
+    /** 2026-12-20: 기본 follows 소리 위치 (앞 = the alarm channel, 전체 · 뒤 = our own channel, EngineSound.MIX); the 음악과 섞기
+     *  route (4) went into it, a saved 4 reads as 기본 (route()). */
+    public static final String[] SOUND_ROUTES={"기본","내비 효과음 · 차에서 무음","미디어 소스 · 차에서 무음","안드로이드 기본 · 차에서 무음"};
+    /** A saved 출력 경로 as a SOUND_ROUTES index (the old 음악과 섞기, 4: 기본). */
+    public static int route(int saved){return saved>=0&&saved<SOUND_ROUTES.length?saved:0;}
+    /** 소리 위치, in EngineSound.PLACE_* order; 전체 by default. */
+    public static final String[] SOUND_PLACES={"앞","전체","뒤"};
+    public static int place(int saved){return saved>=0&&saved<SOUND_PLACES.length?saved:1;}
     /** Mode pane rows: the two switches, then one row per ClusterPicker.MODES. */
     /** 내비 칸(OSD·HUD·패치)과 길안내(띠·칩): test 전용, 실차 미확인. 정식(main)은 false로 둘을 숨김 — 칸은 목록에서, 길안내 띠 줄은
      *  주행 모드에서 빠지고 길안내는 읽지도 그리지도 않음. beta·test는 true. */

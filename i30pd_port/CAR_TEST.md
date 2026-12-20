@@ -1,5 +1,23 @@
 # 실차 시험 체크리스트
 
+## 엔진 사운드 소리 위치 (2026-12-20, test-1220g, 실차 확인 남음)
+
+설정 → 엔진 사운드 → **소리 위치** `앞 · 전체 · 뒤`(기본 전체). 앞 = 예전 알림 채널(0x41, 펌웨어가 앞으로 정함). 전체·뒤 = 앱 전용
+채널(createStreamType)에 `setSoundPosition` 6·4를 넣어 연다. 펌웨어(V141 `startAudioImplTTS`)가 마이컴 `0x207`에 모드 5(KAKAO_TTS_ALL)·4(REAR_TTS)를
+보낸다. 근거·후보 비교: `D:/Utility/i30-layout-preview/2026-12-20/sound_route/index_one_file.html`.
+
+정차 P, owner가 직접 듣기. 로그: `carpi logcat 'MicomAudioService|VehicleDash'`.
+
+- [ ] 1. 기준: 소리 위치 **앞** → 앞에서만 들림. 로그 `Engine sound on: … position 3 (firmware) 0x207 mode 3`, 순정 `data = 0x03 0x03 0x02`
+- [ ] 2. **전체** → 로그 `Engine sound: mix 0x44 position 6 0x207 mode 5`, 순정 `data = 0x05 0x03 0x02`. 운전석에서 듣고, 뒷좌석에 앉아(또는 뒷문 열고) 뒤 스피커 확인
+- [ ] 3. 블루투스 음악을 틀고 2번 반복 → 음악이 끊기거나 작아지지 않는지
+- [ ] 4. 엔진음 중 음량 노브 → 어떤 음량 표시가 뜨는지(내비 안내 음량이면 정상), 엔진음 크기가 같이 바뀌는지
+- [ ] 5. 공회전·3000 rpm에서 앞과 전체 비교 → 저음이 늘었는지
+- [ ] 6. **뒤** → 로그 `position 4 0x207 mode 4`, 순정 `data = 0x04 0x03 0x02`, 뒤에서만 들리는지
+- [ ] 7. 양보 켜고 내비 안내·전화 한 번씩 → 엔진음이 줄거나 멈추고 끝나면 다시 나는지
+- [ ] 8. 엔진음 끔 → 순정 `data = 0x05 0x03 0x01`(끔). 그 뒤 순정 내비 안내가 원래 자리(앞)에서 나는지
+- 실패 판정: 2번이 무음이거나 앞뿐이면 우리 마이컴이 모드 5를 안 따름 → 소리 위치 앞으로 두고 6번(뒤)만 한 번 더. `Engine sound: private mix unavailable` · `route 0 instead`가 보이면 앱이 이미 앞(알림 채널)으로 돌아간 것
+
 ## 2026-11-04 점심 (우리 차, 7DCT)
 
 시험 빌드: 테스트 릴리스(`test` 태그 = beta a9b634c, v1.8.0 + 진단 요청 시험). 폰 설치 앱은 v1.8.0(versionCode 5).

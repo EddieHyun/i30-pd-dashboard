@@ -3186,5 +3186,9 @@
   "정차 후 차 화면에서 설치": "Install on the car's screen at a stop",
   "마지막 적용 되돌리기": "Undo the last apply",
   "되돌리기 전송": "Undo sent",
-  "끊김 횟수": "Drops"
+  "끊김 횟수": "Drops",
+  "소리 위치": "Sound position",
+  "스피커": "Speakers",
+  "소리 위치 따름": "Follows sound position",
+  "시험 · 다른 헤드유닛용": "Trial · other head units"
 }

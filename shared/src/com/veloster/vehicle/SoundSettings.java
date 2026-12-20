@@ -34,11 +34,12 @@ public final class SoundSettings {
     static final String[] SOUND_NAMES={"음량","엔진음","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이","리미터","변속 크랙","다운시프트 버블"};
     public static final Row[] ENGINE,FX;
     static{
-        Row[] e=new Row[8+SOUND_KEYS.length];int n=0;
+        Row[] e=new Row[9+SOUND_KEYS.length];int n=0;
         e[n++]=b("engine_sound","엔진 사운드");e[n++]=b("float_sound","항상 (플로팅에서도)");
         e[n++]=c("engine_sound_engine","엔진",SettingsLayout.SOUND_ENGINES);e[n++]=c("engine_sound_exhaust","배기",SettingsLayout.SOUND_EXHAUSTS);
         for(int k=0;k<SOUND_KEYS.length;k++)e[n++]=r(SOUND_KEYS[k],SOUND_NAMES[k],SettingsLayout.SOUND_MIN[k],SettingsLayout.SOUND_MAX[k],SettingsLayout.SOUND_STEP[k],SettingsLayout.SOUND_DEFAULT[k],k==5?"ms":"%");
         e[n++]=b("engine_sound_fast","빠른 반응");e[n++]=c("engine_sound_route","출력 경로",SettingsLayout.SOUND_ROUTES);
+        e[n++]=new Row("engine_sound_place","소리 위치",CHOICE,0,SettingsLayout.SOUND_PLACES.length-1,1,1,SettingsLayout.SOUND_PLACES,"");   // 전체 by default
         e[n++]=c("engine_sound_yield","안내·통화 양보",SettingsLayout.SOUND_YIELDS);e[n++]=c("engine_sound_boost","속도 따라 키우기",SettingsLayout.SOUND_BOOSTS);
         ENGINE=e;
         FX=new Row[]{r("speed_chime_kmh","속도 차임",0,SpeedChime.MAX,SpeedChime.STEP,0,"km/h"),c("speed_chime_sound","차임 소리",SpeedChime.NAMES),
