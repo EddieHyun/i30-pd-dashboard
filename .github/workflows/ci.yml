@@ -38,7 +38,8 @@ jobs:
         run: |
           bash i30pd_port/installer/android/test/test.sh
           mkdir -p build/ci-phone && javac --release 8 -encoding UTF-8 -cp "$ANDROID_SDK_ROOT/platforms/android-34/android.jar" -d build/ci-phone \
-            i30pd_port/installer/android/src/com/i30/installer/*.java shared/src/com/veloster/diagnostics/Report.java
+            i30pd_port/installer/android/src/com/i30/installer/*.java shared/src/com/veloster/diagnostics/Report.java \
+            shared/src/com/veloster/vehicle/Win.java shared/src/com/veloster/vehicle/Look.java shared/src/com/veloster/vehicle/Theme.java
       - name: PC installer tests (Linux, mac script)
         run: |
           bash i30pd_port/installer/test/run.sh linux

@@ -10,7 +10,6 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import java.lang.ref.WeakReference;
 
@@ -331,7 +330,6 @@ public final class VehicleDash extends View implements Runnable {
     private ShiftBeep beep;private static boolean beepOn;private static int beepSound;private static int beepVol=70;
     private float regenEnd=Float.NaN;   // odometer at the last DPF regeneration's end, saved when Telemetry moves it   // as saved, 0 = the profile's default
     private static final java.util.concurrent.atomic.AtomicBoolean mediaPending=new java.util.concurrent.atomic.AtomicBoolean();
-    private Button entry;
     private boolean blocked;
     private boolean standalone;
     private final Runnable editHold=new Runnable(){public void run(){
@@ -568,23 +566,6 @@ public final class VehicleDash extends View implements Runnable {
         sound.volume(soundVal(SettingsLayout.SOUND_VOLUME));sound.engineMix(soundVal(SettingsLayout.SOUND_MIX));sound.voice(soundEngine,soundExhaust);
         sound.trims(soundVal(SettingsLayout.SOUND_POP),soundVal(SettingsLayout.SOUND_TURBO),soundVal(SettingsLayout.SOUND_BOV),soundVal(SettingsLayout.SOUND_LEAD));
         sound.trialFx(soundVal(SettingsLayout.SOUND_LIMITER),soundVal(SettingsLayout.SOUND_CRACK),soundVal(SettingsLayout.SOUND_BUBBLE),soundVal(SettingsLayout.SOUND_POP_LEN));
-    }
-    public static void attach(Activity a) {
-        try {
-            FrameLayout parent=(FrameLayout)a.findViewById(android.R.id.content);
-            VehicleDash old=current.get();
-            if(old!=null && old.activity==a) return;
-            final VehicleDash dash=new VehicleDash(a);
-            parent.addView(dash,new FrameLayout.LayoutParams(-1,-1));
-            Button button=new Button(a); dash.entry=button; button.setText(UiText.t("N 계기판"));
-            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,48,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-            parent.addView(button,lp);
-            button.setOnClickListener(new OnClickListener() { public void onClick(View v) {
-                if(!dash.blocked) dash.showDashboard();
-            }});
-            current=new WeakReference<VehicleDash>(dash);
-            android.util.Log.i("VehicleDash","attached N/PIT vehicle panel");
-        } catch(RuntimeException e) { android.util.Log.e("VehicleDash","attach failed",e); }
     }
     /** Independent APK entry: no OEM view or disappearing entry button is involved. */
     public static void attachStandalone(Activity a){
@@ -968,8 +949,8 @@ public final class VehicleDash extends View implements Runnable {
     }
     /** Close the screen list and anything it opened (language chooser). */
     private void dismissList(){picker=false;editing=false;gripRow=-1;dragRow=-1;removeCallbacks(dragTick);fontDrop();}   // every close path: a drag cut off by the lock-out must not leave dragTick running
-    private void showDashboard(){setVisibility(VISIBLE);if(entry!=null)entry.setVisibility(GONE);bringToFront();}
-    private void close() { entryRequestUntil=0;removeCallbacks(editHold);removeCallbacks(tileHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();dismissList();setVisibility(GONE); if(entry!=null) entry.setVisibility(blocked?GONE:VISIBLE); }
+    private void showDashboard(){setVisibility(VISIBLE);bringToFront();}
+    private void close() { entryRequestUntil=0;removeCallbacks(editHold);removeCallbacks(tileHold);touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();dismissList();setVisibility(GONE); }
     public static void consumeEntryIntent(Activity a){entryIntent(a,a.getIntent());}
     /** Explicit opt-in only; consume once and require a live unrestricted OEM response. */
     public static void entryIntent(Activity a,android.content.Intent intent){
@@ -994,10 +975,6 @@ public final class VehicleDash extends View implements Runnable {
     public static void hide(Activity a) {
         VehicleDash d=current.get(); if(d!=null && d.activity==a) d.close();
     }
-    public static void resume(Activity a,boolean cachedRestriction){
-        attach(a);VehicleDash d=current.get();
-        if(d!=null&&d.activity==a){d.resumed=true;d.lastPolicyCheck=SystemClock.elapsedRealtime();regulation(a,cachedRestriction);d.tryRequestedEntry();android.util.Log.i("VehicleDash","entry resume cachedRestriction="+cachedRestriction);}
-    }
     public static void pause(Activity a){VehicleDash d=current.get();if(d!=null&&d.activity==a){d.resumed=false;d.close();}}
     private void policy(boolean restricted,String source){
         // The independent instrument display is not gated by the OEM parking-brake UI policy.
@@ -1005,7 +982,6 @@ public final class VehicleDash extends View implements Runnable {
         if(blocked!=restricted)android.util.Log.i("VehicleDash","OEM regulation="+restricted+" source="+source);
         blocked=restricted;
         if(blocked)close();
-        else if(entry!=null){entry.setVisibility(getVisibility()==VISIBLE?GONE:VISIBLE);if(getVisibility()!=VISIBLE)entry.bringToFront();}
     }
     public static void regulation(final Activity a,final boolean blocked) {
         a.runOnUiThread(new Runnable(){public void run(){VehicleDash d=current.get();if(d==null||d.activity!=a||d.standalone)return;
@@ -2569,7 +2545,8 @@ public final class VehicleDash extends View implements Runnable {
                     if(i==SettingsLayout.UNIT_RPM){RpmText.set(RpmText.next());e.putInt("rpm_step",RpmText.step);break;}
                     if(i==SettingsLayout.INFO){if(x>=SettingsLayout.infoBtnL()-6){if(downX>=SettingsLayout.infoBtnL()-6)newsDlg=aboutShow();break;}   // the button: 앱 정보 · 라이선스
                         java.util.List<Changes.Entry> r=Changes.recent(news());if(!r.isEmpty())newsDlg=newsShow(r);break;}   // the rest: 업데이트 내역, the last five; in newsDlg, so driving off closes either (newsTick)
-                    if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])){fontDrop();if(entry!=null)entry.setText(UiText.t("N 계기판"));}   // the OEM screen's entry button follows the language too; the font rows were worded in the old one
+                    if(LanguageSettings.save(activity,SettingsLayout.LANGS[i])){fontDrop();}   // the font rows were worded in the old one
+
                     break;
                 case SettingsLayout.RPM:{   // − / + step 100 rpm; [기본값] puts the default back
                     if(i==SettingsLayout.RPM_COLD){ColdRpm.on=!ColdRpm.on;e.putBoolean("shift_cold",ColdRpm.on);break;}

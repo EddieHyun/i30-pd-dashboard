@@ -6,7 +6,6 @@ import android.text.InputType;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,12 +38,12 @@ final class Dest {
         if(voice(a)){   // 음성 입력 (owner 12-16): the phone's own recognizer, Korean; no recognizer, no button
             LinearLayout row=new LinearLayout(a);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             row.addView(q,new LinearLayout.LayoutParams(0,-2,1));
-            ImageView mic=new ImageView(a);mic.setImageResource(android.R.drawable.ic_btn_speak_now);mic.setContentDescription(com.veloster.vehicle.PhoneText.tr("음성 입력"));
-            mic.setColorFilter(Sheet.col(Sheet.BLUE),android.graphics.PorterDuff.Mode.SRC_IN);int pad=s.px(10);mic.setPadding(pad,pad,pad,pad);
+            View mic=new Mic(a);mic.setContentDescription(com.veloster.vehicle.PhoneText.tr("음성 입력"));
             mic.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
                 voiceBox=q;voiceDlg=d[0];
                 try{a.startActivityForResult(voiceIntent(),REQ_VOICE);}catch(RuntimeException e){voiceBox=null;voiceDlg=null;}}});   // gone since: quietly
-            row.addView(mic,new LinearLayout.LayoutParams(s.px(48),s.px(48)));box.addView(row);}
+            LinearLayout.LayoutParams ml=new LinearLayout.LayoutParams(s.px(48),s.px(48));ml.leftMargin=s.px(8);row.addView(mic,ml);box.addView(row);}
+
         else box.addView(q);
         if(!online)box.addView(s.row("ⓘ 찾기: 인터넷 또는 차 연결 필요",null,false));   // quietly: no 찾기 button, the lists still go
         final List<Places.Place> st=stars(a),rc=recent(a);
@@ -210,5 +209,19 @@ final class Dest {
         a.runOnUiThread(new Runnable(){public void run(){
             Places.Place q=pending(a);if(p!=null&&q!=null&&"내비로 보냄".equals(said)&&q.key().equals(p.key()))a.prefs.edit().remove(PENDING).apply();
             if(said!=null)a.toast(said);}});
+    }
+    /** 음성 입력: B's line microphone on a rounded S2 face (was the stock ic_btn_speak_now). */
+    private static final class Mic extends View {
+        private final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);private final android.graphics.RectF r=new android.graphics.RectF();
+        Mic(android.content.Context c){super(c);}
+        @Override protected void drawableStateChanged(){super.drawableStateChanged();invalidate();}
+        @Override protected void onDraw(android.graphics.Canvas g){
+            float w=getWidth(),h=getHeight(),dp=getResources().getDisplayMetrics().density,cx=w/2,cy=h/2;
+            p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(isPressed()?com.veloster.vehicle.Look.S3:com.veloster.vehicle.Look.S2);r.set(0,0,w,h);
+            g.drawRoundRect(r,com.veloster.vehicle.Look.R_BTN*dp,com.veloster.vehicle.Look.R_BTN*dp,p);
+            p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2*dp);p.setStrokeCap(android.graphics.Paint.Cap.ROUND);p.setColor(Sheet.col(Sheet.BLUE));
+            r.set(cx-4*dp,cy-11*dp,cx+4*dp,cy+3*dp);g.drawRoundRect(r,4*dp,4*dp,p);   // the head
+            r.set(cx-8*dp,cy-8*dp,cx+8*dp,cy+6*dp);g.drawArc(r,0,180,false,p);   // the holder
+            g.drawLine(cx,cy+6*dp,cx,cy+11*dp,p);g.drawLine(cx-4*dp,cy+11*dp,cx+4*dp,cy+11*dp,p);}
     }
 }

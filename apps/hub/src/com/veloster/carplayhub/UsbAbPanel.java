@@ -150,7 +150,7 @@ final class UsbAbPanel {
         }catch(Exception e){return UiText.t("저장 실패")+" "+e.getClass().getSimpleName();}
     }
     private void say(final String text){activity.runOnUiThread(new Runnable(){public void run(){
-        android.widget.Toast.makeText(activity,text,android.widget.Toast.LENGTH_LONG).show();}});}
+        com.veloster.vehicle.Win.toast(activity,text,true);}});}
     private void draw(final String[] v){
         final String tail;
         synchronized(lines){StringBuilder b=new StringBuilder();for(int i=Math.max(0,lines.size()-14);i<lines.size();i++)b.append(lines.get(i)).append('\n');tail=b.toString();}

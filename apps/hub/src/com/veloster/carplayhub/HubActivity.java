@@ -215,7 +215,7 @@ public final class HubActivity extends Activity {
         content.addView(Look.note(this, value));
     }
     /** A failed tap says so on screen: a note added to the list landed below the fold, so the tap looked dead. */
-    private void fail(String value){android.widget.Toast.makeText(this,value,android.widget.Toast.LENGTH_LONG).show();}
+    private void fail(String value){com.veloster.vehicle.Win.toast(this,value,true);}
     private List<ResolveInfo> launchable() {
         Intent query = new Intent(Intent.ACTION_MAIN); query.addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> all = getPackageManager().queryIntentActivities(query, 0);
@@ -513,7 +513,7 @@ public final class HubActivity extends Activity {
                     catch(java.io.IOException e){Log.w(TAG,"log save: "+root+" not writable");}
                 }
                 if(out==null)throw new java.io.FileNotFoundException("no usb");
-                runOnUiThread(new Runnable(){public void run(){android.widget.Toast.makeText(HubActivity.this,UiText.t("로그 모으는 중…"),android.widget.Toast.LENGTH_SHORT).show();}});
+                runOnUiThread(new Runnable(){public void run(){com.veloster.vehicle.Win.toast(HubActivity.this,UiText.t("로그 모으는 중…"),false);}});
                 Set<String> pids=new HashSet<String>();
                 android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(Context.ACTIVITY_SERVICE);
                 List<android.app.ActivityManager.RunningAppProcessInfo> running=am==null?null:am.getRunningAppProcesses();

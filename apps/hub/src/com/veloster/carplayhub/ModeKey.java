@@ -123,7 +123,7 @@ public final class ModeKey extends BroadcastReceiver {
             if(launch==null)return "no app to open: "+name;
             int gpm=QuickEntryPolicy.ANDROID_AUTO.equals(name)?gpmStatus(context):-1;
             if(QuickEntryPolicy.modeAutoAbsent(name,gpm)){
-                android.widget.Toast.makeText(context,UiText.t("Android Auto 연결 없음"),android.widget.Toast.LENGTH_SHORT).show();
+                com.veloster.vehicle.Win.toast(context,UiText.t("Android Auto 연결 없음"),false);
                 return "android auto not connected (gpm "+gpm+")";
             }
             context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

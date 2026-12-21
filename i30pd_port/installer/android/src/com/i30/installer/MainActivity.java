@@ -2,6 +2,7 @@ package com.i30.installer;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import com.veloster.vehicle.Win;
 import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.Context;
@@ -43,7 +44,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     // the dashboard's dark palette (installer spec 2026-11-20)
     static final int BG = 0xff101315, CARD = 0xff1c303b, CARD_OFF = 0xff161b1e, ACCENT = 0xffa4d9ef, LINE = 0xff233b46,
             GO = 0xff3ddc84, GO_TEXT = 0xff06140c, BAND = 0xff3a3226, AMBER = 0xffffb84d, LOG_BG = 0xff040506, DIM = 0xff8fa0a8,
-            TEXT = 0xffe8eef0;
+            TEXT = 0xffe8eef0, FACE = 0xff202023;   // FACE: B's button face (Look.S2)
     private TextView log;
     private ScrollView scroll;
     private TextView installBtn, removeBtn, launchBtn, diagBtn, recordBtn, cancelBtn, refreshBtn, updateBtn;
@@ -186,10 +187,10 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         root.addView(go, lp(-1, dp(52), 0, dp(4)));
         LinearLayout buttons = new LinearLayout(this);
         // one tap next to [취소] used to wipe both apps: asked first
-        removeBtn = button(buttons, "삭제", BG, TEXT, LINE, v -> new android.app.AlertDialog.Builder(this)
+        removeBtn = button(buttons, "삭제", BG, TEXT, LINE, v -> new Win(this)
                 .setMessage("차에서 i30 계기판과 '내 앱', 그 설정을 지웁니다.")
                 .setPositiveButton("삭제", (d, w) -> start(Flow.Mode.UNINSTALL)).setNegativeButton("취소", null).show());
-        launchBtn = button(buttons, "앱 띄우기", BG, TEXT, LINE, v -> new android.app.AlertDialog.Builder(this)
+        launchBtn = button(buttons, "앱 띄우기", BG, TEXT, LINE, v -> new Win(this)
                 .setTitle("앱 띄우기 · 아이콘이 사라졌을 때")
                 .setItems(new String[]{"계기판", "내 앱"}, (d, w) -> start(w == 0 ? Flow.Mode.LAUNCH_DASH : Flow.Mode.LAUNCH_HUB)).show());
         cancelBtn = button(buttons, "취소", BG, TEXT, LINE, v -> { cancel.set(true); on(cancelBtn, false); say(recording ? "\n기록을 마무리하는 중..." : "\n취소하는 중..."); });
@@ -269,7 +270,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         for (String n : nt) box.addView(text("· " + n, 13, DIM, false), lp(-1, -2, 0, dp(6)));
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
-        new AlertDialog.Builder(this).setTitle(k ? "블루투스 업데이트 방법" : "Bluetooth update guide").setView(sv)
+        new Win(this).setTitle(k ? "블루투스 업데이트 방법" : "Bluetooth update guide").setView(sv)
                 .setPositiveButton(k ? "닫기" : "Close", null).show();
     }
 
@@ -296,7 +297,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         ScrollView sv = new ScrollView(this);
         sv.addView(pre);
         box.addView(sv, lp(-1, -2, 0, dp(8)));
-        AlertDialog.Builder d = new AlertDialog.Builder(this).setTitle("기록 보내기").setView(box).setNegativeButton("닫기", null)
+        AlertDialog.Builder d = new Win(this).setTitle("기록 보내기").setView(box).setNegativeButton("닫기", null)
                 .setPositiveButton("보내기", (x, w) -> send(note.getText().toString().trim(), text));
         if (Report.formReady()) d.setNeutralButton("다른 방법", (x, w) -> shareText(note.getText().toString().trim(), text));
         d.show();
@@ -306,7 +307,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         new Thread(() -> {
             boolean ok = Report.send(reportDir(), Report.formUrl(), Report.body(Report.ENTRY, "설치 앱", Flow.VERSION, device(), note, text));
             runOnUiThread(() -> {
-                android.widget.Toast.makeText(this, ok ? "전송됨" : "저장됨 · 나중에 전송", android.widget.Toast.LENGTH_LONG).show();
+                Win.toast(this, ok ? "전송됨" : "저장됨 · 나중에 전송", true);
                 sendBand.setVisibility(View.GONE);
             });
         }).start();
@@ -402,7 +403,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         say("설치 허용 필요 · 허용 켜기 → " + next);
         runOnUiThread(() -> {
             if (isFinishing()) return;
-            new AlertDialog.Builder(this).setTitle("설치 허용 필요").setMessage("다음 화면에서 허용 켜기\n" + next)
+            new Win(this).setTitle("설치 허용 필요").setMessage("다음 화면에서 허용 켜기\n" + next)
                     .setPositiveButton("설정 열기", (d, w) -> {
                         if (phone) getPreferences(0).edit().putBoolean(PHONE_PENDING, true).apply();
                         startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
@@ -485,7 +486,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
             if (m != null) say(m);
             runOnUiThread(() -> {
                 enable(true);
-                if (m != null && !isFinishing()) new AlertDialog.Builder(this).setTitle("i30 보조화면").setMessage(m)
+                if (m != null && !isFinishing()) new Win(this).setTitle("i30 보조화면").setMessage(m)
                         .setPositiveButton("재시도", (d, w) -> phoneInstall()).setNegativeButton("닫기", null).show();
             });
         }).start();
@@ -508,15 +509,15 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         android.text.util.Linkify.addLinks(body, android.text.util.Linkify.WEB_URLS);
         ScrollView sv = new ScrollView(this);
         sv.addView(body);
-        new AlertDialog.Builder(this).setTitle((t ? "테스트" : "정식") + (r == null ? "" : " " + r[0]))
+        new Win(this).setTitle((t ? "테스트" : "정식") + (r == null ? "" : " " + r[0]))
                 .setView(sv).setPositiveButton("닫기", null).show();
     }
 
-    /** A flat rounded button (stroke 0: filled), sharing the row equally. */
+    /** A flat rounded button, sharing the row equally; an outlined one (stroke) is drawn as a plain face (B). */
     private TextView button(LinearLayout row, String label, int fill, int color, int stroke, View.OnClickListener l) {
         TextView b = text(label, 14, color, false);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(box(fill, stroke, 12));
+        b.setBackground(box(stroke != 0 ? FACE : fill, 0, 12));   // B: a face, no outline (the label keeps its colour)
         b.setOnClickListener(l);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
         if (row.getChildCount() > 0) p.leftMargin = dp(6);
@@ -643,7 +644,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
     @Override public boolean ask(String q) {
         CountDownLatch done = new CountDownLatch(1);
         AtomicBoolean yes = new AtomicBoolean();
-        runOnUiThread(() -> new AlertDialog.Builder(this).setMessage(q).setCancelable(false)
+        runOnUiThread(() -> new Win(this).setMessage(q).setCancelable(false)
                 .setPositiveButton("예", (d, w) -> { yes.set(true); done.countDown(); })
                 .setNegativeButton("아니오", (d, w) -> done.countDown()).show());
         try { done.await(); } catch (InterruptedException e) { return false; }
@@ -710,7 +711,7 @@ public class MainActivity extends Activity implements Flow.Ui, Flow.Car {
         } finally { unregisterReceiver(rcv); }
         String m = notFound(anyDevice, anyAdb);
         // the log box shows only its last lines under all the buttons: the checklist also as a window
-        runOnUiThread(() -> { if (!isFinishing()) new AlertDialog.Builder(this).setMessage(m)
+        runOnUiThread(() -> { if (!isFinishing()) new Win(this).setMessage(m)
                 .setPositiveButton(t("닫기", "Close"), null).setNeutralButton("기록 보내기", (d, w) -> report()).show(); });
         throw new Flow.Stop(m);
     }

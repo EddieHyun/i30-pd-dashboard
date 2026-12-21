@@ -3,6 +3,7 @@ package com.i30pd.seconddisplay;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
@@ -10,6 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import com.veloster.vehicle.FloatPanel;
 import com.veloster.vehicle.FloatSettings;
+import com.veloster.vehicle.Look;
 import com.veloster.vehicle.SoundSettings;
 import com.veloster.vehicle.Telemetry;
 import java.util.ArrayList;
@@ -89,7 +91,9 @@ final class FloatPane {
                 void pic(Canvas g,int i,float w,float h){int f=FloatPanel.FORMS[i],n=FloatPanel.fitCount(f,get("float_count"));SoundSheet.onPanel(d());window(g,f,n,1,w,h,1f,FloatPanel.example());}
                 int key(){return lookKey();}
                 void tap(int i){int f=FloatPanel.FORMS[i];shown=f;s.put(FloatSettings.row("float_count"),FloatPanel.fitCount(f,get("float_count")));put("float_shape",f);}});
-            c.addView(new Stops("칸 수"){String dotKey(){return "float_count";}String[] names(){int[] cs=FloatPanel.counts(shape());String[] o=new String[cs.length];for(int i=0;i<cs.length;i++)o[i]=String.valueOf(cs[i]);return o;}
+            heading(c,"칸 수");   // B: pills to pick (as the car's 1 · 2 · 4), not a slider
+            c.addView(new Chips(0,72){String dotKey(){return "float_count";}String[] names(){int[] cs=FloatPanel.counts(shape());String[] o=new String[cs.length];for(int i=0;i<cs.length;i++)o[i]=String.valueOf(cs[i]);return o;}
+                int state(){return super.state()*16+names().length;}   // the shape changes the choices
                 int value(){int[] cs=FloatPanel.counts(shape());int n=FloatPanel.fitCount(shape(),get("float_count"));for(int i=0;i<cs.length;i++)if(cs[i]==n)return i;return 0;}
                 void pick(int i){put("float_count",FloatPanel.counts(shape())[i]);}});
             if(shape()==FloatPanel.LYRICS){   // the 가사 shape's own rows: only while it is the shape (owner 12-10 점검 4단계)
@@ -179,20 +183,20 @@ final class FloatPane {
 
     /** The preview well: 지금 차 / 바꾼 뒤 at the top, the window over a dark ground, the picked cell outlined; a tap on a cell picks it. */
     private final class Preview extends View {
-        final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);float k,ox,oy,segR;
+        final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final RectF rr=new RectF();float k,ox,oy,segR;
         Preview(){super(FloatPane.this.a);}
         /** Changed here: 바꾼 뒤 can be picked; else only the car's. */
         private boolean diff(){return !s.changed().isEmpty();}
         private boolean car(){return carView||!diff();}
         @Override protected void onDraw(Canvas g){
-            int w=getWidth(),h=getHeight();p.setStyle(Paint.Style.FILL);p.setColor(col(0xff0b0f12));g.drawRect(0,0,w,h,p);
-            p.setColor(col(Sheet.LINE));g.drawRect(0,h-Math.max(1,dp),w,h,p);g.drawRect(w-Math.max(1,dp),0,w,h,p);
+            int w=getWidth(),h=getHeight();p.setStyle(Paint.Style.FILL);p.setColor(Look.BG);g.drawRect(0,0,w,h,p);
+            rr.set(px(4),px(4),w-px(4),h-px(4));p.setColor(Look.S1);g.drawRoundRect(rr,Look.R_CARD*dp,Look.R_CARD*dp,p);   // B: a rounded face, no lines
             boolean car=car(),diff=diff();Map<String,Object> m=car?s.car():d();
             {String[] seg={a.link!=null?"지금 차":"마지막 차","바꾼 뒤"};float x=px(12),t=px(8),sh=px(24);p.setTextSize(11.5f*dp);p.setTypeface(Typeface.DEFAULT_BOLD);   // 지금 차 / 바꾼 뒤 (mock 2)
+                float all=p.measureText(tr(seg[0]))+p.measureText(tr(seg[1]))+px(40);rr.set(x-px(2),t-px(2),x+all+px(2),t+sh+px(2));p.setStyle(Paint.Style.FILL);p.setColor(Look.S2);g.drawRoundRect(rr,rr.height()/2,rr.height()/2,p);   // B: one track, the shown one a filled pill (PitRenderer.drawSeg)
                 for(int i=0;i<2;i++){float tw=p.measureText(tr(seg[i]))+px(20);boolean on=(i==0)==car;
-                    p.setStyle(Paint.Style.FILL);p.setColor(col(on?Sheet.PANEL_ON:0xff0b0f12));g.drawRect(x,t,x+tw,t+sh,p);
-                    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,dp));p.setColor(col(Sheet.LINE));g.drawRect(x,t,x+tw,t+sh,p);p.setStyle(Paint.Style.FILL);
-                    text(g,tr(seg[i]),x+tw/2,t+sh/2+4*dp,11.5f,on?Sheet.BLUE:i==1&&!diff?ApplyBar.DIM:Sheet.MUTED,Paint.Align.CENTER);x+=tw;}
+                    if(on){rr.set(x,t,x+tw,t+sh);p.setColor(col(Sheet.BLUE));g.drawRoundRect(rr,sh/2,sh/2,p);}
+                    text(g,tr(seg[i]),x+tw/2,t+sh/2+4*dp,11.5f,on?Sheet.DARK_INK:i==1&&!diff?ApplyBar.DIM:Sheet.MUTED,Paint.Align.CENTER);x+=tw;}
                 segR=x;}
             SoundSheet.onPanel(m);if(side>=0&&FloatPanel.skin>=0)FloatPanel.dn=side;int f=shape(),n=FloatPanel.count,sz=FloatPanel.size;boolean live=a.fresh();
             float fw=FloatPanel.width(f,n,sz),fh=FloatPanel.height(f,n,sz),aw=w-px(24),ah=h-px(72);
@@ -217,32 +221,35 @@ final class FloatPane {
 
     /** Small drawn widgets in the dashboard settings' look, each redrawn by sync only when what it shows changed. */
     private abstract class Widget extends View {
-        final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);int was=Integer.MIN_VALUE;
+        final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final RectF rr=new RectF();int was=Integer.MIN_VALUE;
         Widget(){super(FloatPane.this.a);syncs.add(new Runnable(){public void run(){int v=state()*2+(changed()?1:0);if(v!=was){was=v;requestLayout();invalidate();}}});}
         abstract int state();
         /** The key whose change (from the car's value) puts an amber dot at the top right (null: none). */
         String dotKey(){return null;}
         boolean changed(){String k=dotKey();SoundSettings.Row r=k==null?null:FloatSettings.row(k);return r!=null&&SoundSettings.get(d(),r)!=SoundSettings.get(s.car(),r);}
         @Override protected void dispatchDraw(Canvas g){super.dispatchDraw(g);if(changed()){p.setStyle(Paint.Style.FILL);p.setColor(col(ApplyBar.AMBER));g.drawCircle(getWidth()-5*dp,5*dp,3.5f*dp,p);}}
+        /** B: a rounded face; the chosen one lit with a 2 dp accent edge (Sheet.Box). */
         void box(Canvas g,float l,float t,float r,float b,boolean on,boolean dim){
-            p.setStyle(Paint.Style.FILL);p.setColor(col(on?Sheet.PANEL_ON:Sheet.PANEL));g.drawRect(l,t,r,b,p);
-            if(on&&!dim){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,dp));p.setColor(col(Sheet.BLUE));g.drawRect(l+dp/2,t+dp/2,r-dp/2,b-dp/2,p);
-                p.setStyle(Paint.Style.FILL);g.drawRect(l+9*dp,b-3*dp,r-9*dp,b-1*dp,p);}}
+            float rad=Math.min((b-t)/2,Look.R_BTN*dp);rr.set(l,t,r,b);
+            p.setStyle(Paint.Style.FILL);p.setColor(col(on?Sheet.PANEL_ON:Sheet.PANEL));g.drawRoundRect(rr,rad,rad,p);
+            if(on&&!dim){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*dp);p.setColor(col(Sheet.BLUE));rr.inset(dp,dp);g.drawRoundRect(rr,rad,rad,p);p.setStyle(Paint.Style.FILL);}}
+        /** B: a filled pill (the chosen tab, chip or knob). */
+        void lit(Canvas g,float l,float t,float r,float b,int fill){float rad=Math.min((b-t)/2,Look.R_BTN*dp);rr.set(l,t,r,b);p.setStyle(Paint.Style.FILL);p.setColor(fill);g.drawRoundRect(rr,rad,rad,p);}
         void text(Canvas g,String t,float x,float y,float sp,int c,boolean bold,Paint.Align al,float max){
             p.setStyle(Paint.Style.FILL);p.setColor(col(c));p.setTextSize(sp*dp);p.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);p.setTextAlign(al);
             if(max>0)while(p.measureText(t)>max&&p.getTextSize()>9*dp)p.setTextSize(p.getTextSize()-dp);
             g.drawText(t,x,y,p);}
         int fixedH(int h,int wSpec){return View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY);}
     }
-    /** 모양 · 크기 · 칸 값 · 색: the open one lit with its underline, an amber dot where something changed here. */
+    /** 모양 · 크기 · 칸 값 · 색: B pills, the open one filled with the accent, an amber dot where something changed here. */
     private final class Tabs extends Widget {
         Tabs(){}
         int state(){int k=tab;for(int t=0;t<TABS.length;t++)k=k*2+(tabChanged(t)?1:0);return k;}
         @Override protected void onDraw(Canvas g){int w=getWidth(),h=getHeight();float tw=w/(float)TABS.length;
-            p.setStyle(Paint.Style.FILL);p.setColor(col(0xff090b0c));g.drawRect(0,0,w,h,p);p.setColor(col(Sheet.LINE));g.drawRect(0,h-Math.max(1,dp),w,h,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(Look.BG);g.drawRect(0,0,w,h,p);
             for(int t=0;t<TABS.length;t++){boolean on=t==tab;float cx=tw*t+tw/2;
-                text(g,tr(TABS[t]),cx,h/2f+5*dp,14,on?Sheet.BLUE:Sheet.MUTED,true,Paint.Align.CENTER,tw-16*dp);
-                if(on){p.setColor(col(Sheet.BLUE));g.drawRect(tw*t+tw*0.18f,h-3*dp,tw*(t+1)-tw*0.18f,h,p);}
+                lit(g,tw*t+3*dp,4*dp,tw*(t+1)-3*dp,h-4*dp,on?col(Sheet.BLUE):Look.S2);
+                text(g,tr(TABS[t]),cx,h/2f+5*dp,14,on?Sheet.DARK_INK:Sheet.MUTED,true,Paint.Align.CENTER,tw-16*dp);
                 if(tabChanged(t)){p.setTextSize(14*dp);float x=cx+p.measureText(tr(TABS[t]))/2+6*dp;p.setColor(col(ApplyBar.AMBER));g.drawCircle(x,h/2f-5*dp,3.5f*dp,p);}}}
         @Override public boolean onTouchEvent(MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_UP)open(Math.max(0,Math.min(TABS.length-1,(int)(e.getX()/(getWidth()/(float)TABS.length)))));return true;}
     }
@@ -268,9 +275,9 @@ final class FloatPane {
             int w=getWidth(),h=getHeight();String[] ns=names();int n=ns.length,v=drag>=0?drag:Math.max(0,Math.min(n-1,value()));
             text(g,tr(name),2*dp,h/2f+6*dp,15,Sheet.MUTED,true,Paint.Align.LEFT,84*dp);
             float l=92*dp,r=w-2*dp,kw=kw(ns),cy=h/2f;
-            p.setColor(col(Sheet.LINE));g.drawRect(x(0,n,l,r,kw),cy-2*dp,x(n-1,n,l,r,kw),cy+2*dp,p);
-            for(int i=0;i<n;i++){float xx=x(i,n,l,r,kw);p.setColor(col(0xff2a3b44));g.drawRect(xx-3*dp,cy-3*dp,xx+3*dp,cy+3*dp,p);}
-            float kx=x(v,n,l,r,kw);box(g,kx-kw/2,cy-18*dp,kx+kw/2,cy+18*dp,true,false);text(g,tr(ns[v]),kx,cy+6*dp,14,Sheet.WHITE,true,Paint.Align.CENTER,0);}
+            lit(g,x(0,n,l,r,kw)-2*dp,cy-2*dp,x(n-1,n,l,r,kw)+2*dp,cy+2*dp,Look.S3);   // B: a rounded track, a round dot per stop, the knob an accent pill
+            p.setColor(Look.TEXT3);for(int i=0;i<n;i++)g.drawCircle(x(i,n,l,r,kw),cy,3*dp,p);
+            float kx=x(v,n,l,r,kw);lit(g,kx-kw/2,cy-18*dp,kx+kw/2,cy+18*dp,col(Sheet.BLUE));text(g,tr(ns[v]),kx,cy+6*dp,14,Sheet.DARK_INK,true,Paint.Align.CENTER,0);}
         @Override public boolean onTouchEvent(MotionEvent e){
             String[] ns=names();int n=ns.length;float l=92*dp,r=getWidth()-2*dp,kw=kw(ns);int best=0;
             for(int i=1;i<n;i++)if(Math.abs(e.getX()-x(i,n,l,r,kw))<Math.abs(e.getX()-x(best,n,l,r,kw)))best=i;
@@ -289,8 +296,9 @@ final class FloatPane {
         @Override protected void onMeasure(int ws,int hs){int w=View.MeasureSpec.getSize(ws),n=names().length,c=cols(w),rows=(n+c-1)/c;
             setMeasuredDimension(w,Math.round(rows*44*dp+(rows-1)*6*dp+8*dp));}
         @Override protected void onDraw(Canvas g){String[] ns=names();int c=cols(getWidth()),v=value();boolean dim=dim();float cw=(getWidth()-(c-1)*6*dp)/c;
-            for(int i=0;i<ns.length;i++){float l=(i%c)*(cw+6*dp),t=(i/c)*50*dp;boolean lit=i==v&&!dim;box(g,l,t,l+cw,t+44*dp,i==v,dim);
-                if(lit){p.setStyle(Paint.Style.FILL);p.setColor(col(Sheet.BLUE));g.drawRect(l,t,l+cw,t+44*dp,p);}   // the chosen one filled, as 설정's chips (owner 12-14)
+            for(int i=0;i<ns.length;i++){float l=(i%c)*(cw+6*dp),t=(i/c)*50*dp;boolean lit=i==v&&!dim;
+                if(lit)lit(g,l,t,l+cw,t+44*dp,col(Sheet.BLUE));else box(g,l,t,l+cw,t+44*dp,i==v,dim);   // the chosen one filled, as 설정's chips (owner 12-14)
+
                 text(g,tr(ns[i]),l+cw/2,t+28*dp,14,dim?0xff4a565c:lit?Sheet.DARK_INK:Sheet.WHITE,true,Paint.Align.CENTER,cw-12*dp);}}
         @Override public boolean onTouchEvent(MotionEvent e){
             if(e.getActionMasked()==MotionEvent.ACTION_UP){int c=cols(getWidth());float cw=(getWidth()-(c-1)*6*dp)/c;
