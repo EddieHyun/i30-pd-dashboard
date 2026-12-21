@@ -566,6 +566,7 @@ public final class VehicleDash extends View implements Runnable {
     private void soundLoad(SharedPreferences p){
         try{soundOn=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false);
             soundRoute=SettingsLayout.route(p.getInt("engine_sound_route",0));EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_AUTO));
+            EngineSound.srcStereo=Math.max(0,Math.min(2,p.getInt("engine_sound_stereo",0)));   // 시험 (owner 12-21 저녁): TEST set only, no row
             soundEngine=Math.max(0,Math.min(SettingsLayout.SOUND_ENGINES.length-1,p.getInt("engine_sound_engine",0)%SettingsLayout.SOUND_ENGINES.length));
             soundExhaust=Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0)));EngineSound.fast=p.getBoolean("engine_sound_fast",false);
             EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
@@ -1977,7 +1978,7 @@ public final class VehicleDash extends View implements Runnable {
                 if(o instanceof Boolean)e.putBoolean(w[1],(Boolean)o);else if(o instanceof Integer)e.putInt(w[1],(Integer)o);else if(o instanceof Long)e.putLong(w[1],(Long)o);else if(o instanceof Float)e.putFloat(w[1],(Float)o);else e.putString(w[1],(String)o);
                 e.commit();com.veloster.dashboard.FloatService.startIfOn(c);if(d!=null&&d.activity!=null)d.applySynced();   // as the phone's edits: what applySynced reads is live now, the rest at "restart"
                 if(w[1].startsWith("engine_sound")){floatSoundDirty=true;   // 사운드 values live too (before 12-21 they waited for a restart: the app kept the old 100 % while the file said 0 %)
-                    if(d!=null){d.soundLoad(p);d.applySound();if(w[1].equals("engine_sound_place")||w[1].equals("engine_sound_fast")||w[1].equals("engine_sound_yield"))d.sound.play(-1);}}   // read at thread start: the tick starts it again
+                    if(d!=null){d.soundLoad(p);d.applySound();if(w[1].equals("engine_sound_place")||w[1].equals("engine_sound_stereo")||w[1].equals("engine_sound_fast")||w[1].equals("engine_sound_yield"))d.sound.play(-1);}}   // read at thread start: the tick starts it again
                 testLog("TEST set "+w[1]+" "+was+" -> "+o);return;}
             if(verb.equals("prefs")||verb.equals("lang")){   // S2's load · 언어: settings change, not on the move
                 if(verb.equals("prefs")){testLog(PrefsSnap.test(c,"load",w.length>2?w[2]:null));return;}

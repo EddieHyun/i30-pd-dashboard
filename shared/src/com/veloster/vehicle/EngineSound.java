@@ -47,6 +47,14 @@ final class EngineSound implements Runnable {
      *  source (setAudioSessionTrack); with that session our track rides the source's own path: every speaker, the knob, fader
      *  and tone as the music (sound_path_gen5w 12-21 report, 3절). */
     static final int SRC=5;
+    /** SRC's level against the other routes (owner 12-21 evening: on the bluetooth session it was heard, but small next to the
+     *  music): x2 (+6 dB) into the soft clip (ShiftGuide.Beep.soft), so a loud moment rounds off instead of cracking. */
+    static final float SRC_GAIN=2f;
+    /** 시험 (owner 12-21 evening, TEST set engine_sound_stereo): SRC as stereo. In our car the music plays front and rear but
+     *  the engine on the same session only front; the output is 2 channels (mask 0x3), so a guess is an amp upmix that sends
+     *  L-R to the rear, which a mono track (L = R) never has. 0 mono (as before), 1 R 12 ms behind L (L-R not 0), 2 R = -L. */
+    static volatile int srcStereo;
+    static final int STEREO_DELAY=EngineSynth.RATE*12/1000;
     /** How often 자동 reads the source (MicomAudioManager.getAudioMode: the service's mPreAudioMode, the mode the session gate follows). */
     static final long SOURCE_POLL_MS=1000;
     /** A micom audio mode's track session (V141 MicomAudioService.setAudioSessionTrack, names AudioManager.SESSION_TRACK_*) for the
@@ -120,7 +128,7 @@ final class EngineSound implements Runnable {
 
     /** One output: the track and the micom path it holds (route 0..3, MIX or SRC). 자동 swaps it while the sound plays. */
     private static final class Out{
-        int r,micom=-1,stream,blk,bytes,session;long aheadMs;
+        int r,micom=-1,stream,blk,bytes,session,stereo;long aheadMs;
         AudioTrack track;Object router;EngineAudioRoute mix;SoundYield yield;MicomListener ears;boolean open;double lastGain;
     }
     /** Opens route r (SRC: session) as run() always did; null when the track is refused (logged). */
@@ -134,13 +142,14 @@ final class EngineSound implements Runnable {
         o.micom=o.mix!=null?o.mix.type():r==SRC?-1:ROUTE_MICOM[r];o.stream=o.mix!=null?EngineAudioRoute.PCM_STREAM:r==SRC?AudioManager.STREAM_MUSIC:ROUTE_STREAM[r];
         if(o.mix==null)o.yield=mode==SoundYield.OFF?null:new SoundYield(mode);
         o.blk=o.mix!=null||fast?BLOCK/2:BLOCK;
-        o.bytes=o.mix!=null?MIX_BUFFER:Math.max(min,o.blk*2*(fast?2:4));
-        o.track=track(o.stream,o.bytes,o.session);
-        if(o.track.getState()!=AudioTrack.STATE_INITIALIZED&&o.bytes<min){   // a firmware that refuses the smaller buffer: the minimum
-            o.track.release();o.bytes=min;o.track=track(o.stream,o.bytes,o.session);}
+        o.stereo=r==SRC?srcStereo:0;int ch=o.stereo>0?2:1;
+        o.bytes=(o.mix!=null?MIX_BUFFER:Math.max(min,o.blk*2*(fast?2:4)))*ch;
+        o.track=track(o.stream,o.bytes,o.session,ch);
+        if(o.track.getState()!=AudioTrack.STATE_INITIALIZED&&o.bytes<min*ch){   // a firmware that refuses the smaller buffer: the minimum
+            o.track.release();o.bytes=min*ch;o.track=track(o.stream,o.bytes,o.session,ch);}
         if(o.track.getState()!=AudioTrack.STATE_INITIALIZED){android.util.Log.w("VehicleDash","Engine sound: AudioTrack not initialised, stream "+o.stream);o.track.release();o.track=null;
             if(o.ears!=null)o.ears.unregister();return null;}
-        o.aheadMs=(o.bytes/2+o.blk)*1000L/EngineSynth.RATE;   // write blocks on a full buffer: this far ahead
+        o.aheadMs=(o.bytes/2/ch+o.blk)*1000L/EngineSynth.RATE;   // write blocks on a full buffer: this far ahead
         if(o.mix!=null)o.router=o.mix.router();
         else{
             if(o.yield!=null){o.ears=MicomListener.register(o.yield,o.micom);if(o.ears==null)o.yield=null;}   // no listener: as with 양보 off
@@ -148,12 +157,13 @@ final class EngineSound implements Runnable {
             else{o.router=o.micom>=0?newRouter(context):null;if(o.router==null)o.open=true;}}   // no path to manage (SRC too): only the gain follows the voices
         o.track.play();
         android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+o.stream+" micom 0x"+Integer.toHexString(o.micom)+" min buffer "+min+" block "+o.blk+" buffer "+o.bytes+" B ahead "+o.aheadMs+" ms"
-            +(o.mix!=null?" position "+PLACE_POSITION[pl]+" 0x207 mode "+EngineAudioRoute.mode(PLACE_POSITION[pl]):o.micom==0x41?" position 3 (firmware) 0x207 mode 3":r==SRC?" session "+session+" (source's)":""));
+            +(o.mix!=null?" position "+PLACE_POSITION[pl]+" 0x207 mode "+EngineAudioRoute.mode(PLACE_POSITION[pl]):o.micom==0x41?" position 3 (firmware) 0x207 mode 3":r==SRC?" session "+session+" (source's) gain x"+SRC_GAIN+(o.stereo>0?" stereo "+o.stereo:""):""));
         return o;
     }
-    private static AudioTrack track(int stream,int bytes,int session){
-        return session>0?new AudioTrack(stream,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,bytes,AudioTrack.MODE_STREAM,session)
-            :new AudioTrack(stream,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,bytes,AudioTrack.MODE_STREAM);
+    private static AudioTrack track(int stream,int bytes,int session,int ch){
+        int mask=ch==2?AudioFormat.CHANNEL_OUT_STEREO:AudioFormat.CHANNEL_OUT_MONO;
+        return session>0?new AudioTrack(stream,EngineSynth.RATE,mask,AudioFormat.ENCODING_PCM_16BIT,bytes,AudioTrack.MODE_STREAM,session)
+            :new AudioTrack(stream,EngineSynth.RATE,mask,AudioFormat.ENCODING_PCM_16BIT,bytes,AudioTrack.MODE_STREAM);
     }
     /** Closes an output. now: cut what it still holds (자동's swap: the new output is already open, so no gap and no overlap). */
     private static void close(Out o,boolean now){
@@ -194,7 +204,7 @@ final class EngineSound implements Runnable {
             o=open(r,mode,pl,ses,min);
             if(o==null&&r==SRC)o=open(0,mode,pl,0,min);   // the source's session refused: 앞
             if(o==null)return;
-            EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK];int flames=0;
+            EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK],two=new short[2*BLOCK],delay=new short[STEREO_DELAY];int dp=0;int flames=0;
             RevPreview rev=new RevPreview();boolean revOn=false;
             long cost=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             while(thread==Thread.currentThread()){
@@ -252,10 +262,16 @@ final class EngineSound implements Runnable {
                 if(bm!=null){int bp=bm.pos;float bg=bm.gain;short[] bq=bm.pcm;
                     for(int i=0;i<blk&&bp<bq.length;i++,bp++){f[i]=ShiftGuide.Beep.soft(f[i]+(bq[bp]/32000f)*bg);}
                     bm.pos=bp;if(bp>=bq.length)beep.compareAndSet(bm,null);}
+                if(o.r==SRC)for(int i=0;i<blk;i++)f[i]=ShiftGuide.Beep.soft(f[i]*SRC_GAIN);
                 for(int i=0;i<blk;i++)pcm[i]=(short)Math.round(f[i]*32000);
                 // MODE_STREAM write blocks on a full buffer and paces the loop; a negative return is an error, not
                 // back-pressure, so stop rather than spin the CPU rewriting a dead track.
-                int w=o.track.write(pcm,0,blk);
+                int w;
+                if(o.stereo>0){for(int i=0;i<blk;i++){short l=pcm[i],rr;
+                        if(o.stereo==1){rr=delay[dp];delay[dp]=l;dp=(dp+1)%STEREO_DELAY;}else rr=(short)Math.max(-32767,-l);
+                        two[2*i]=l;two[2*i+1]=rr;}
+                    w=o.track.write(two,0,2*blk);}
+                else w=o.track.write(pcm,0,blk);
                 if(w<0){android.util.Log.w("VehicleDash","Engine sound: AudioTrack.write "+w+", stopping");break;}
             }
         }catch(RuntimeException|java.io.IOException e){android.util.Log.e("VehicleDash","Engine sound stopped",e);}

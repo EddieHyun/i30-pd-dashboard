@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
     'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-files");}public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}}',
     'android/content/res/AssetManager.java': 'package android.content.res; public class AssetManager {public java.io.InputStream open(String name)throws java.io.IOException{throw new java.io.FileNotFoundException(name);}}',
-    'android/media/AudioFormat.java': 'package android.media; public class AudioFormat {public static final int CHANNEL_OUT_MONO=4,ENCODING_PCM_16BIT=2;}',
+    'android/media/AudioFormat.java': 'package android.media; public class AudioFormat {public static final int CHANNEL_OUT_MONO=4,CHANNEL_OUT_STEREO=12,ENCODING_PCM_16BIT=2;}',
     'android/media/AudioManager.java': 'package android.media; public class AudioManager {public static final int STREAM_MUSIC=3;}',
     'android/media/AudioTrack.java': '''package android.media;
 import java.util.concurrent.*;
@@ -137,7 +137,7 @@ public class EngineMixRuntime {
  static int cases;
  static void reset(){
   check(ServiceManager.listener==null,"listener released");AudioTrack.current=null;
-  AudioTrack.tracks.clear();AudioTrack.refuseSmall=AudioTrack.refuseSession=false;android.util.Log.engineStart="";
+  AudioTrack.tracks.clear();AudioTrack.refuseSmall=AudioTrack.refuseSession=false;EngineSound.srcStereo=0;android.util.Log.engineStart="";
   MicomAudioManager.starts.clear();MicomAudioManager.ends.clear();MicomAudioManager.allow=true;
   MicomAudioManager.dropSettings=MicomAudioManager.denyGroup=MicomAudioManager.resetOnStart=MicomAudioManager.badIdentity=false;
   MicomAudioManager.allocated=0x44;MicomAudioManager.created=MicomAudioManager.configured=0;MicomAudioManager.state=null;MicomAudioManager.startPosition=-9;
@@ -269,6 +269,16 @@ public class EngineMixRuntime {
   sound.play(0);t=track(2);block(t);check(audible(next(t,50)),"plays");
   check(t.stream==12&&t.session==0&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"session refused: route 0 (front)");
   closed(sound,t);
+  for(int st=1;st<=2;st++){   // 시험 스테레오: interleaved L R, R = L 12 ms late (1) or -L (2)
+   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;EngineSound.srcStereo=st;sound=sound();
+   sound.play(0);t=track(1);short[] b=block(t);java.util.List<Short> l=new java.util.ArrayList<Short>(),r=new java.util.ArrayList<Short>();
+   for(int k=0;k<8;k++){for(int i=0;i<b.length;i+=2){l.add(b[i]);r.add(b[i+1]);}b=next(t,50);}
+   check(b.length%2==0&&t.session==13,"stereo "+st+": pairs on session 13");
+   boolean ok=true,any=false;int d=EngineSound.STEREO_DELAY;
+   for(int i=d;i<l.size();i++){short want=st==1?l.get(i-d):(short)Math.max(-32767,-l.get(i));if(r.get(i)!=want)ok=false;if(l.get(i)!=0)any=true;}
+   check(ok&&any,"stereo "+st+": the right channel");
+  closed(sound,t);
+  }
  }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
  static void recordingWithoutPack()throws Exception{
@@ -308,7 +318,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 26 engine mix cases', result.stdout)
+            self.assertIn('PASS 28 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':
