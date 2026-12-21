@@ -25,7 +25,7 @@ Overrides: JAVA_HOME, ANDROID_SDK, KEY_DIR (platform.pk8 + platform.x509.pem), R
 
   python scripts/release.py installers stable|test --out DIR   # the PC installer ZIPs, nothing published
   python scripts/release.py notes [--out DIR]                 # test notes draft from docs/changes.txt + diff vs GitHub; sends nothing
-  python scripts/release.py build --out DIR                    # host tests, build, sign, certificate check (CI); nothing published
+  python scripts/release.py build --out DIR                    # host tests, build, sign, certificate check; nothing published (CI: --no-tests)
 
 installers: builds i30pd-installer-windows/mac/linux.zip (Windows and mac: "i30 PD 설치" at the top, the rest in files/)
 from i30pd_port/installer with the channel written into install.ps1 / 설치.command (the installer checks that same release
@@ -99,11 +99,12 @@ def check_signer(t, apk):
         sys.exit(f"{Path(apk).name} is not signed with the expected platform certificate ({CERT8}…): " + (", ".join(found) or "no signer found"))
 
 
-def build(t, out, name):
+def build(t, out, name, tests=True):
     env = dict(os.environ, JAVA_HOME=str(t["java"].parents[1]))
     os.environ.update(env)
-    print("== host tests")
-    sh(sys.executable, "-X", "utf8", "scripts/test.py", "--java", t["java"])
+    if tests:   # CI runs scripts/test.py in its own jobs beside this one (build --no-tests)
+        print("== host tests")
+        sh(sys.executable, "-X", "utf8", "scripts/test.py", "--java", t["java"])
     print("== build + sign")
     build_dir = ROOT / "build/dashboard"
     shutil.rmtree(build_dir, ignore_errors=True)
@@ -426,7 +427,7 @@ def installers(a):
 
 def build_only(a):
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    build(tools(), out, a.name)
+    build(tools(), out, a.name, not a.no_tests)
 
 
 def main():
@@ -451,6 +452,7 @@ def main():
     bu = s.add_parser("build")
     bu.add_argument("--out", required=True)
     bu.add_argument("--name", default="ci", help="versionName for the APK")
+    bu.add_argument("--no-tests", action="store_true", help="CI: the host tests run in their own jobs")
     a = p.parse_args()
     {"stable": stable, "test": test, "installers": installers, "build": build_only, "notes": notes_cmd}[a.cmd](a)
 

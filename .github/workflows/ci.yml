@@ -3,6 +3,8 @@
 # the phone installer tests and compile, and the PC installer tests on Linux, mac (script) and Windows. Publishes nothing: releases stay with scripts/release.py.
 # The PC installer tests run beside build, and only when installer files changed (owner 12-21); on main, tags and by hand always.
 # A job left out is "skipped", which GitHub counts as passed: a green run still means everything that ran passed.
+# Side by side (owner 12-21): host tests in two halves, the dashboard build and sign, My Apps + phone installer.
+# A newer push to the same branch or PR cancels the older run (its commits are in the newer one); main and tags never.
 name: CI
 on:
   push:
@@ -11,6 +13,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:   # main and tags: a group of their own per run, so nothing there waits or is cancelled
+  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
 jobs:
   changes:   # which parts this push / PR touched
     runs-on: ubuntu-latest
@@ -32,25 +37,57 @@ jobs:
               - 'i30pd_port/installer/test/**'
               - 'scripts/release.py'
               - '.github/workflows/ci.yml'
-  build:
+  host-tests:   # scripts/test.py, every other test program in each half
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { shard: [0, 1] }
+    name: host tests
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - run: python3 -X utf8 scripts/test.py --java "$JAVA_HOME/bin/java" --shard ${{ matrix.shard }}/2
+  build:   # the dashboard APK (artifact); its host tests are the job above
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
-      - uses: android-actions/setup-android@v3
-        with: { packages: 'platforms;android-17 platforms;android-34 build-tools;34.0.0' }
+      - uses: actions/cache@v4   # API 17 is not on the runner; 34 and build-tools 34.0.0 are
+        with: { path: /usr/local/lib/android/sdk/platforms/android-17, key: android-platform-17-r3 }
+      - name: Android SDK parts missing on the runner
+        run: |
+          need=; for p in "platforms;android-17" "platforms;android-34" "build-tools;34.0.0"; do [ -d "$ANDROID_SDK_ROOT/${p/;//}" ] || need="$need $p"; done
+          [ -z "$need" ] || yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" $need > /dev/null
       - name: Translations up to date
         run: python3 scripts/generate_translations.py --check
       - name: Python tests (translations, release, USB update, installer)
         run: python3 -X utf8 -m unittest discover -s tests -p "test_*.py"   # not run by CI before: en.json "개" failed unseen (12-15)
       - name: Platform test key
         run: bash scripts/ci_keys.sh "$RUNNER_TEMP/keys"
-      - name: Host tests, build and sign the dashboard
+      - name: Build and sign the dashboard
         env:
           ANDROID_SDK: ${{ env.ANDROID_SDK_ROOT }}
           KEY_DIR: ${{ runner.temp }}/keys
-        run: python3 -X utf8 scripts/release.py build --out build/ci --name "ci-${GITHUB_SHA::7}"
+        run: python3 -X utf8 scripts/release.py build --no-tests --out build/ci --name "ci-${GITHUB_SHA::7}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-apk
+          path: build/ci/*.apk
+          retention-days: 14
+  apps:
+    runs-on: ubuntu-latest
+    name: My Apps, phone installer
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/cache@v4   # API 17 is not on the runner; 34 and build-tools 34.0.0 are
+        with: { path: /usr/local/lib/android/sdk/platforms/android-17, key: android-platform-17-r3 }
+      - name: Android SDK parts missing on the runner
+        run: |
+          need=; for p in "platforms;android-17" "platforms;android-34" "build-tools;34.0.0"; do [ -d "$ANDROID_SDK_ROOT/${p/;//}" ] || need="$need $p"; done
+          [ -z "$need" ] || yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" $need > /dev/null
       - name: Compile My Apps
         run: |
           BT="$ANDROID_SDK_ROOT/build-tools/34.0.0"
@@ -62,11 +99,6 @@ jobs:
           mkdir -p build/ci-phone && javac --release 8 -encoding UTF-8 -cp "$ANDROID_SDK_ROOT/platforms/android-34/android.jar" -d build/ci-phone \
             i30pd_port/installer/android/src/com/i30/installer/*.java shared/src/com/veloster/diagnostics/Report.java \
             shared/src/com/veloster/vehicle/Win.java shared/src/com/veloster/vehicle/Look.java shared/src/com/veloster/vehicle/Theme.java
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dashboard-apk
-          path: build/ci/*.apk
-          retention-days: 14
   installer:   # 설치.command on Linux and, as mac, with I30PD_OS (fake APKs and releases: nothing from build)
     needs: changes
     if: needs.changes.outputs.installer == 'true'

@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--java", default="java")
+    parser.add_argument("--shard", default="0/1", help="K/N: every Nth test program from the Kth (CI runs N jobs side by side)")
     args = parser.parse_args()
+    k, n = map(int, args.shard.split("/"))
     found = shutil.which(args.java)
     if not found:
         raise SystemExit("JDK 17 java is required")
@@ -128,7 +130,7 @@ def main():
         argfile = Path(temporary) / "sources.txt"   # @file: a long checkout path (a worktree) passed Windows' 32 K command line (12-19)
         argfile.write_text("\n".join('"' + str(x).replace("\\", "/") + '"' for x in sources), encoding="utf-8")
         subprocess.run([str(javac), "-encoding", "UTF-8", "-nowarn", "-cp", libs, "-d", temporary, "@" + str(argfile)], check=True)
-        for test in tests:
+        for test in tests[k::n]:
             cls = {"HscanFrameDecoderTest": "com.veloster.dashboard.", "ArcadeGameTest": "com.veloster.vehicle.", "SoundYieldTest": "com.veloster.vehicle.", "SourceToneTest": "com.veloster.vehicle.", "NaviPatchTest": "com.veloster.navipatch.", "OsdSkinTest": "com.veloster.vehicle.", "NaviTurnTest": "com.veloster.vehicle.", "NaviOsdRequestTest": "com.veloster.dashboard.", "OsdSlotsTest": "com.veloster.dashboard.", "PowerPeakTest": "com.veloster.vehicle.", "GraphSpanTest": "com.veloster.vehicle.", "CircuitTrackTest": "com.veloster.vehicle.", "CarEngineThreadTest": "com.veloster.vehicle.", "SupportLogTest": "com.veloster.carplayhub.", "PhoneUpdateTest": "com.i30pd.seconddisplay.", "CarPickTest": "com.i30pd.seconddisplay.", "AutoStartTest": "com.i30pd.seconddisplay.", "BtUpdateTest": "com.i30pd.seconddisplay.", "AlbumArtTest": "com.i30pd.seconddisplay.", "TextDragTest": "com.i30pd.seconddisplay.", "OutletLineTest": "com.veloster.vehicle.", "OutletAnswerTest": "com.veloster.vehicle.", "StateBinTest": "com.veloster.vehicle.", "WxTest": "com.veloster.vehicle.", "DragTraceTest": "com.veloster.vehicle.", "WxFetchTest": "com.i30pd.seconddisplay.", "PlacesTest": "com.i30pd.seconddisplay.", "RecordedEngineTest": "com.veloster.vehicle.", "EnginePackZipTest": "com.veloster.vehicle."}.get(test.stem, "") + test.stem   # tests of package-private classes
             subprocess.run([str(java), *pinned, "-ea", "-Dvn.root=" + str(ROOT), "-cp", temporary + os.pathsep + libs, cls], check=True, cwd=ROOT)   # tests read repo files by relative path
     # Renderer tests (tests/render): PitRenderer and every screen it draws, against the preview's Java2D stand-ins and stubs,
@@ -139,16 +141,17 @@ def main():
         subprocess.run([str(javac), "-encoding", "UTF-8", "-proc:none", "-nowarn", "-sourcepath", os.pathsep.join((str(ROOT / "shared/src"), str(ROOT / "apps/seconddisplay/src"), str(ROOT / "apps/neondrive/src"))), "-d", temporary,
                         *map(str, sorted((preview / "android/graphics").glob("*.java")) + sorted((preview / "stubs").glob("*.java"))
                              + [ROOT / "shared/src/com/veloster/vehicle/PitRenderer.java"] + render)], check=True)
-        for test in render:
+        for test in render[k::n]:
             subprocess.run([str(java), *pinned, "-ea", "-Djava.awt.headless=true", "-cp", temporary, "com.veloster.vehicle." + test.stem], check=True, cwd=ROOT)
         # The header's logo is as wide as its text in the font in use (설정 → 글꼴): its ◀ checked in the wide ones too (12-10).
         # DejaVu where the system has it (CI's Linux default), NanumSquare Neo Bold: the widest "i30 PD" of the font pack, drawn bold.
-        for font in [ROOT / "fontpack/fonts/NanumSquareNeo-cBd.ttf",
+        for font in [] if k != n - 1 else [ROOT / "fontpack/fonts/NanumSquareNeo-cBd.ttf",
                      *[f for f in (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), Path("C:/Windows/Fonts/DejaVuSans.ttf")) if f.exists()][:1]]:
             subprocess.run([str(java), *pinned[:-1], "-Dpreview.base=" + str(font), "-ea", "-Djava.awt.headless=true", "-cp", temporary,
                             "com.veloster.vehicle.HeaderArrowTest"], check=True, cwd=ROOT)
-    tests += render
-    print("PASS: " + str(len(tests)) + " synthetic host test programs. Vehicle operation is outside this scope.")
+    ran = len(tests[k::n]) + len(render[k::n])
+    print("PASS: " + str(ran) + " synthetic host test programs" + (f" (shard {k}/{n} of {len(tests) + len(render)})" if n > 1 else "")
+          + ". Vehicle operation is outside this scope.")
 
 
 if __name__ == "__main__":
