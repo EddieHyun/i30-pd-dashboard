@@ -418,11 +418,11 @@ public final class HscanPdTelemetryTest {
             Tiles.picked[Tiles.CLASSIC][0]=Telemetry.DCT_LIFE_LOW;check(Tiles.signal(Tiles.CLASSIC,0,VehicleProfile.PETROL_DCT)==Tiles.defaults(Tiles.CLASSIC,VehicleProfile.PETROL_DCT)[0],"a tile that picked the life falls back");Tiles.picked[Tiles.CLASSIC][0]=-1;
             // dctLife (bytes 8 / 10) kept for when DCT_LIFE_KNOWN turns on with a formula
             check(Tiles.text(Telemetry.DCT_LIFE_ODD,43).equals("43")&&"%".equals(Tiles.unit(Telemetry.DCT_LIFE_LOW)),"whole percent");}
-        // TCU 22 01A9 (candidate F, owner 12-21): our car 36 24 (= 01A7 data 37..38) -> 48 / 66; the 12-14 car's 27 21 -> its DAG3+ 63 / 69
+        // TCU 22 01A9 (candidate F, owner 12-21): our car 36 24 (= 01A7 data 37..38) -> 49 / 66; the 12-14 car's 27 21 -> its DAG3+ 63 / 69; a new pack 00 00 -> 100
         {Telemetry k=new Telemetry();k.obd(Telemetry.DID_TCU_F,new byte[]{0x36,0x24},3439);String[] f=Telemetry.dctF;
-            check(f!=null&&f[0].equals("48 / 66")&&f[1].equals("3624")&&Telemetry.dctFAt==3439,"DCT 01A9 F: "+java.util.Arrays.toString(f));
-            check(Telemetry.dctF(new byte[]{0x27,0x21})[0].equals("63 / 69")&&Telemetry.dctF(new byte[]{0x02,0x00})[0].equals("100 / 102"),"F = 102 - byte");
-            check(Telemetry.dctF(new byte[]{(byte)0xFF,0x67})[0].equals("— / —")&&Telemetry.dctF(new byte[1])==null,"F: over 102 a dash, a short reply none");
+            check(f!=null&&f[0].equals("49 / 66")&&f[1].equals("3624")&&Telemetry.dctFAt==3439,"DCT 01A9 F: "+java.util.Arrays.toString(f));
+            check(Telemetry.dctF(new byte[]{0x27,0x21})[0].equals("63 / 69")&&Telemetry.dctF(new byte[2])[0].equals("100 / 100")&&Telemetry.dctF(new byte[]{106,0})[0].equals("0 / 100"),"F = 100 - 0.94 x byte");
+            check(Telemetry.dctF(new byte[]{(byte)0xFF,107})[0].equals("— / —")&&Telemetry.dctF(new byte[1])==null,"F: past 0 a dash, a short reply none");
             k.obd(Telemetry.DID_TCU_F,new byte[1],3440);check(Telemetry.dctFAt==3439,"a short 01A9 keeps the last F");}
         // Hyundai diesel DPF block 22 ED03 (OBDb layout): 35 -> 15.1 kPa, 58 -> 372 C upstream, 123 400 m since the regeneration
         {Telemetry k=new Telemetry();byte[] e=new byte[56];e[36]=35;e[38]=58;e[45]=0;e[46]=1;e[47]=(byte)0xE2;e[48]=0x08;

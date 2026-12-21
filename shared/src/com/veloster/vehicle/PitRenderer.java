@@ -1977,7 +1977,7 @@ public final class PitRenderer {
     /** Candidate names: never reused (A·B were the 22 01A6 pairs dropped in v1.17.10; 1·2·3 were shown for a day on 2026-12-04),
      *  so an owner's "C" means one thing. F (22 01A9, owner 12-21) is the newest; the next new one is G. */
     private static final String[] DCT_NAMES={"F","C","D","E"};
-    /** DCT 잔량 후보 (Telemetry.dctCandidates, while DCT_LIFE_KNOWN is false): F (22 01A9: 102 - byte, odd · even, its raw hex
+    /** DCT 잔량 후보 (Telemetry.dctCandidates, while DCT_LIFE_KNOWN is false): F (22 01A9: 100 - 0.94 x byte, odd · even, its raw hex
      *  beside the name) on top, then C / D / E, then the 16 raw words of 22 01A7 that move (data bytes 5..20 and 39..54) four to
      *  a line, so an owner's photo beside a scanner tests any formula. */
     /** C · D · E and 01A7's raw words on the card (ENGINE_UI_RULES 5-2): on in beta; stable shows F alone (owner 12-21). */
