@@ -5,11 +5,16 @@
 자동: 파이가 켜지면 carwatch가 기록하고, PC 작업 `carpi-verify`(5분마다)가 읽기 확인 → 정차 중이면 최신 test 설치·화면 audit·캡처·되돌림까지 한다. 결과 `i30pd_port/logs/<날짜>/verify_*/index_one_file.html`. APK는 미리 받아 둠(`logs/test_apk/20261221T125013Z`).
 
 - [ ] 0. 출발 전(P): 파이 전원 → `carpi status`로 헤드유닛 adb 확인(무선 카플레이 동글 뺌, USB 디버깅 '내 앱'에서 켬)
-- [ ] 1. 엔진음이 켜져 있으면 verify가 화면 묶음을 건너뛴다. 소리 시험을 안 할 거면 먼저 `carpi t 'set engine_sound false'`
+- [ ] 1. 엔진음이 켜져 있으면 verify가 화면 묶음을 건너뛴다. 먼저 끄고 지금 값을 적어 둔다: `carpi t 'get engine_sound engine_sound_volume engine_sound_mix engine_sound_engine engine_sound_lead' 'set engine_sound false'`
 - [ ] 2. `carpi verify` 한 번(정차): 설치 → `ver` = test-1221-8aab5862, `crash` 0, 조망(0)·파워트레인(36)·부스트(38) audit
 - [ ] 3. **DCT 잔량 후보 F**: verify `tcu01a9` 줄. 우리 차 11-12 스캔은 `3624` → 49 / 66. 같으면 저장값 그대로, 다르면 값·주행거리 적기. 조망 캡처의 카드 F 줄 = 상태 줄 값인지
 - [ ] 4. 주행 중(읽기만): `carpi autopull 3`, 상단 칩에 '—' 이유 없음, 값 바뀜(`values`)
-- [ ] 5. (owner가 원할 때만, 소리) 아래 "엔진음 반응 속도 A/B" 순서
+- [ ] 5. **엔진음 A/B (owner 12-21: 출근길에 함)** — verify가 끝난 뒤, 주행 중 `set`으로(`set`은 주행 중에도 됨, hut.sh는 탭·끊기만 막음). 값을 바꿀 때마다 시각을 owner에게 알리고 반응·끊김을 묻는다. 30초 기록 `Engine sound: … ring late N lead M`은 carwatch logcat에 남는다(`carpi pull`)
+  - 5a. BT 음악 켠 채 `carpi t 'set engine_sound_volume 100' 'set engine_sound_mix 100' 'set engine_sound_engine 0' 'set engine_sound_lead 2048' 'set engine_sound true'` (기본 합성 1.6 터보, 186 ms)
+  - 5b. 1분 뒤 `carpi t 'set engine_sound_lead 1024'` (93 ms) → 1분 뒤 `'set engine_sound_lead 1536'` (139 ms). 반응이 제일 나은 값을 owner와 고른다
+  - 5c. 고른 lead로 `carpi t 'set engine_sound_engine 17'` (4기통 터보 · 물리 모델) 1분 → `'set engine_sound_engine 0'` 1분. 끊김 비교(`ms of CPU per s`·`ring late`·GC paused)
+  - 5d. 음악 10초 일시정지 → 다시 재생. `the ring stopped (the output's), waiting` 뒤 바로 이어지는지
+  - 5e. 끝: `carpi t 'set engine_sound false' 'set engine_sound_lead 2048'` + 1번에서 적은 volume·mix·engine으로 되돌림
 - [ ] 6. 도착(P): `carpi pull` → `carpi off`, 엔진음 쓴 경우 끄고 되돌림
 
 ## 엔진음 반응 속도 A/B · 물리 모델 끊김 (2026-12-21 밤, test-1221q, 다음 연결 때)
