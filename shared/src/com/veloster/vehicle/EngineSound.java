@@ -58,6 +58,8 @@ final class EngineSound implements Runnable {
     static final int RING=2*EngineSynth.RATE,RING_AHEAD=2048;   // 2 s; the lead = the stream track's 4096 B
     /** The lead in use: RING_AHEAD, or the hidden engine_sound_lead (no menu; owner 12-21 A/B of the delay, `carpi t 'set engine_sound_lead 1024'`), live. */
     static volatile int ringLead=RING_AHEAD;
+    /** Hidden A/B (owner 12-22): frames of the glide at a late ring's seams, 0 = none (as before). */
+    static volatile int ringFade;
     /** 저음 더 0..2 (EngineSynth.bass; SRC's SourceTone cut at BASS_CUT_HZ while > 0), live. */
     static volatile double bass;
     /** SRC's SourceTone cut in Hz: SourceTone.CUT_HZ, or the hidden engine_sound_hpf (0 = none, owner 12-22 A/B), live. */
@@ -196,18 +198,21 @@ final class EngineSound implements Runnable {
      *  the track plays the sound of a loop ago instead of a hole. ponytail: a writer stuck forever would loop that 2 s; it only
      *  sleeps, renders and writes, and its finally stops the track. */
     static final class Ring{
-        final short[] pcm;int head,w;long late;
+        final short[] pcm;int head,w;long late;boolean fresh;
         Ring(int n){pcm=new short[n];}
         /** The track's play position now (any count: taken mod the ring). Returns the frames written ahead of it; when it ran
          *  past our write position (we fell behind), late++ and writing starts again blk ahead of it. */
         int ahead(int pos,int blk){
             int n=pcm.length;pos=(pos%n+n)%n;
             head=pos;int a=(w-pos+n)%n;
-            if(a>ringLead+2*blk){late++;w=(pos+blk)%n;a=blk;}
+            if(a>ringLead+2*blk){late++;w=(pos+blk)%n;a=blk;fresh=true;}
             return a;
         }
         /** n samples at the write position (wrapping), then the whole ring goes to the track (a static track copies from frame 0). */
-        void put(short[] s,int n){for(int i=0;i<n;i++){pcm[w]=s[i];w=w+1==pcm.length?0:w+1;}}
+        void put(short[] s,int n){int k=ringFade,L=pcm.length;
+            for(int i=0;i<n;i++){int v=s[i];if(fresh&&i<k)v=(pcm[w]*(k-i)+v*i)/k;pcm[w]=(short)v;w=w+1==L?0:w+1;}   // after a late: from the old sound the track is playing into ours
+            fresh=false;
+            if(k>0){int last=pcm[(w-1+L)%L];for(int i=0,j=w;i<k;i++,j=j+1==L?0:j+1)pcm[j]=(short)(last+(pcm[j]-last)*(i+1)/(k+1));}}   // past our end: should we fall behind, the track glides from our last sample into the old sound instead of a step (owner 12-22 "탁, 잭 꽂는 소리"); the next put writes over it
     }
     /** Closes an output. now: cut what it still holds (자동's swap: the new output is already open, so no gap and no overlap). */
     private static void close(Out o,boolean now){
@@ -252,7 +257,7 @@ final class EngineSound implements Runnable {
             if(o==null)return;
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK];int flames=0;
             RevPreview rev=new RevPreview();boolean revOn=false;
-            long cost=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
+            long cost=0,lateLogged=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             while(thread==Thread.currentThread()){
                 if(follow&&SystemClock.uptimeMillis()-polled>=SOURCE_POLL_MS){   // 자동: the source changed: the new output first, then the old one cut
                     polled=SystemClock.uptimeMillis();int[] a=auto(modes,srcMode);srcMode=a[0];int ses2=ringRefused?0:a[1],want=ses2>0?SRC:0;
@@ -265,7 +270,8 @@ final class EngineSound implements Runnable {
                     else if(!o.ran&&up-o.moved>RING_STILL_MS){android.util.Log.w("VehicleDash","Engine sound: the ring never moved, route 0 instead");   // once it ran, a stop is the output's (the music paused): wait
                         ringRefused=true;Out n=open(0,mode,pl,0,min);if(n!=null){Out old=o;o=n;close(old,true);}else o.moved=up;continue;}
                     else if(o.ran&&up-o.moved>RING_STILL_MS){o.moved=up+60000;android.util.Log.w("VehicleDash","Engine sound: the ring stopped (the output's), waiting");}   // logged once a minute at most
-                    int ahead=o.ring.ahead(pos,blk),lead=ringLead;
+                    long l0=o.ring.late;int ahead=o.ring.ahead(pos,blk),lead=ringLead;
+                    if(o.ring.late!=l0&&up-lateLogged>=1000){lateLogged=up;android.util.Log.i("VehicleDash","Engine sound: ring late "+o.ring.late+" fade "+ringFade);}
                     if(ahead>=lead){try{Thread.sleep((ahead-lead)*1000L/EngineSynth.RATE+5);}catch(InterruptedException e){Thread.currentThread().interrupt();}continue;}}
                 long now=SystemClock.elapsedRealtime();EngineSynth.voiced=volume>0;
                 Telemetry.Sample rpm=data.sample(0,now),pedal=data.sample(9,now),boost=data.sample(Telemetry.BOOST,now),
@@ -310,7 +316,7 @@ final class EngineSound implements Runnable {
                     double g=o.open?yield.gain(up):0,g0=o.lastGain;o.lastGain=g;   // closed: silent, so nothing leaks into a voice's channel
                     if(g<1||g0<1)for(int i=0;i<blk;i++)f[i]*=(float)(g0+(g-g0)*(i+1)/blk);   // ramp across the block: no zipper
                 }
-                if((made+=blk)>=30*EngineSynth.RATE){android.util.Log.i("VehicleDash","Engine sound: "+cost/1000000*EngineSynth.RATE/made+" ms of CPU per s of sound, rpm "+(rpm.valid?(int)rpm.value:-1)+", "+(loops!=null?"loops":recorded!=null?"recording":"synth")+(o.ring!=null?", ring late "+o.ring.late+" lead "+ringLead:""));cost=0;made=0;}
+                if((made+=blk)>=30*EngineSynth.RATE){android.util.Log.i("VehicleDash","Engine sound: "+cost/1000000*EngineSynth.RATE/made+" ms of CPU per s of sound, rpm "+(rpm.valid?(int)rpm.value:-1)+", "+(loops!=null?"loops":recorded!=null?"recording":"synth")+(o.ring!=null?", ring late "+o.ring.late+" lead "+ringLead:"")+(o.tone!=null?", "+o.tone.stats():""));cost=0;made=0;}
                 if(synth.flames!=flames){flames=synth.flames;if(volume>0)EngineSynth.flameAt=now+o.aheadMs;}
                 Beep bm=beep.get();   // with 양보 on, a beep waits for the path (opened for it on the next block) and is dropped while a voice speaks
                 if(bm!=null&&yield!=null&&!o.open){if(yield.yielding(SystemClock.uptimeMillis()))beep.compareAndSet(bm,null);bm=null;}

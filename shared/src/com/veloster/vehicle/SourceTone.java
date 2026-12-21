@@ -41,8 +41,11 @@ final class SourceTone {
             if(s0!=0){double y=s0*x+sz1;sz1=s1*x-sa1*y+sz2;sz2=s2*x-sa2*y;x=y;}
             x*=MAKEUP;
             env=Math.max(Math.abs(x),env*release);
-            if(env>CEIL)x*=CEIL/env;
-            f[i]=(float)x;
+            if(env>CEIL){x*=CEIL/env;limited++;}
+            f[i]=(float)x;sum+=x;seen++;
         }
     }
+    long limited,seen;double sum;
+    /** The share of samples the limiter turned down and the mean (DC) since the last call, for the 30 s log. */
+    String stats(){String r="limiter "+(seen>0?100*limited/seen:0)+" % dc "+(seen>0?Math.round(sum/seen*1000):0)+"/1000";limited=0;seen=0;sum=0;return r;}
 }

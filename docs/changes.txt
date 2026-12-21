@@ -15,6 +15,7 @@
 
 [car test-1222a] 2026-12-22
 엔진음: 저음 더 시험(숨은 값) | Engine sound: more bass (hidden test)
+엔진음: 튐 이음새 시험(숨은 값) | Engine sound: seam fade test
 
 [car test-1221u] 2026-12-21
 DCT 잔량 후보 F: 새 클러치가 100으로 | Candidate F: a new clutch reads 100

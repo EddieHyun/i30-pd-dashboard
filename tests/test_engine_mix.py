@@ -299,6 +299,17 @@ public class EngineMixRuntime {
   check(g.ahead(300,512)==212&&g.pcm[299]==7&&g.pcm[300]==7,"played frames kept");
   check(g.ahead(n+1000,512)==512&&g.late==1&&g.w==1512&&g.pcm[511]==7,"run past: late, write 512 ahead of it, the old sound kept");
   g.put(ones,512);check(g.ahead(1100,512)==924&&g.late==1,"back on time");cases++;
+  // the ring's seams (owner 12-22 "탁"): the track runs past our end into the sound of a loop ago, then we write again
+  // ahead of it. With a glide, no step between neighbours bigger than a smooth signal makes; without, the full jump.
+  for(int fade:new int[]{0,88}){EngineSound.ringFade=fade;EngineSound.Ring r=new EngineSound.Ring(4096);
+      java.util.Arrays.fill(r.pcm,(short)-20000);   // a loop ago: low
+      short[] hi=new short[512];java.util.Arrays.fill(hi,(short)20000);r.put(hi,512);   // our sound: high, ends at 512
+      int step=0;for(int i=1;i<1024;i++)step=Math.max(step,Math.abs(r.pcm[i]-r.pcm[i-1]));   // the track plays on past 512
+      check(fade==0?step==40000:step<=40000/88+1,"ring end step "+step+" fade "+fade);
+      r.ahead(1000,512);check(r.fresh,"late seen");r.put(hi,512);   // late: we write again from 1512, the track plays old to there
+      step=0;for(int i=1000;i<2100;i++)step=Math.max(step,Math.abs(r.pcm[i]-r.pcm[i-1]));
+      check(fade==0?step==40000:step<=40000/88+1,"ring resume step "+step+" fade "+fade);}
+  EngineSound.ringFade=0;cases++;
   // the position never moves: route 0 (front), not a stream on the session
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.freezeHead=true;sound=sound();
   sound.play(0);t=track(1);block(t);SystemClock.now+=EngineSound.RING_STILL_MS+100;t.next.release();
@@ -357,7 +368,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 32 engine mix cases', result.stdout)
+            self.assertIn('PASS 33 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':
