@@ -1,6 +1,8 @@
 # Every push to beta / main and every pull request: host tests, translations, the dashboard APK built and signed with the
 # public AOSP platform test key (the one the head unit accepts; fetched with pinned hashes, no secrets), My Apps compiled,
-# the phone installer tests and compile, and the PC installer tests on Linux (mac path too) and Windows. Publishes nothing: releases stay with scripts/release.py.
+# the phone installer tests and compile, and the PC installer tests on Linux, mac (script) and Windows. Publishes nothing: releases stay with scripts/release.py.
+# The PC installer tests run beside build, and only when installer files changed (owner 12-21); on main, tags and by hand always.
+# A job left out is "skipped", which GitHub counts as passed: a green run still means everything that ran passed.
 name: CI
 on:
   push:
@@ -10,6 +12,26 @@ on:
 permissions:
   contents: read
 jobs:
+  changes:   # which parts this push / PR touched
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read }
+    outputs:
+      installer: ${{ steps.f.outputs.installer == 'true' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dorny/paths-filter@v3
+        id: f
+        with:
+          base: ${{ github.ref_name }}   # push: against the commit before this push (not the default branch)
+          filters: |
+            installer:
+              - 'i30pd_port/installer/*'
+              - 'i30pd_port/installer/win/**'
+              - 'i30pd_port/installer/mac/**'
+              - 'i30pd_port/installer/linux/**'
+              - 'i30pd_port/installer/test/**'
+              - 'scripts/release.py'
+              - '.github/workflows/ci.yml'
   build:
     runs-on: ubuntu-latest
     steps:
@@ -40,16 +62,24 @@ jobs:
           mkdir -p build/ci-phone && javac --release 8 -encoding UTF-8 -cp "$ANDROID_SDK_ROOT/platforms/android-34/android.jar" -d build/ci-phone \
             i30pd_port/installer/android/src/com/i30/installer/*.java shared/src/com/veloster/diagnostics/Report.java \
             shared/src/com/veloster/vehicle/Win.java shared/src/com/veloster/vehicle/Look.java shared/src/com/veloster/vehicle/Theme.java
-      - name: PC installer tests (Linux, mac script)
-        run: |
-          bash i30pd_port/installer/test/run.sh linux
-          bash i30pd_port/installer/test/run.sh mac
       - uses: actions/upload-artifact@v4
         with:
           name: dashboard-apk
           path: build/ci/*.apk
           retention-days: 14
+  installer:   # 설치.command on Linux and, as mac, with I30PD_OS (fake APKs and releases: nothing from build)
+    needs: changes
+    if: needs.changes.outputs.installer == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { os: [linux, mac] }
+    name: PC installer test (${{ matrix.os }})
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash i30pd_port/installer/test/run.sh ${{ matrix.os }}
   windows-installer:
+    needs: changes
+    if: needs.changes.outputs.installer == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
