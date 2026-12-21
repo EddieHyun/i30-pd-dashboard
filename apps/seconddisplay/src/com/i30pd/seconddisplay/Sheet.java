@@ -154,24 +154,36 @@ public final class Sheet {
             if(t.getHint()!=null)t.setHint(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getHint())));
             if(v instanceof EditText||t.isTextSelectable())t.setOnLongClickListener(BLANK_DRAG);}
         if(v instanceof EditText){EditText e=(EditText)v;e.setTextColor(col(WHITE));e.setHintTextColor(col(MUTED));e.setTextSize(TypedValue.COMPLEX_UNIT_SP,16);
-            e.setBackgroundDrawable(press(new Box(Look.S2,0,false,false),new Box(Look.S2,col(BLUE),false,false),android.R.attr.state_focused));e.setPadding(px(12),px(10),px(12),px(10));}   // B: a rounded S2 face (Win's fields), the accent edge while typing
+            e.setBackgroundDrawable(press(new Box(Look.S2,0,false,false),new Box(Look.S2,col(BLUE),false,false),android.R.attr.state_focused));e.setPadding(px(12),px(10),px(12),px(10));   // B: a rounded S2 face (Win's fields), the accent edge while typing
+            if(e.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){ViewGroup.MarginLayoutParams m=(ViewGroup.MarginLayoutParams)e.getLayoutParams();m.bottomMargin=Math.max(m.bottomMargin,px(6));}}   // faces, not lines: a gap between stacked fields
+
         else if(v instanceof CheckBox){CheckBox c=(CheckBox)v;   // the dashboard's on / off: the row lit (3 dp accent edge), no tick box
             c.setButtonDrawable(new ColorDrawable(0));c.setTextColor(col(WHITE));c.setTextSize(TypedValue.COMPLEX_UNIT_SP,16);c.setTypeface(Typeface.DEFAULT_BOLD);
             c.setBackgroundDrawable(press(new Box(col(PANEL),0,false,false),new Box(col(PANEL_ON),col(BLUE),false,true),android.R.attr.state_checked));
             c.setPadding(px(14),px(12),px(14),px(12));c.setMinHeight(px(48));}
         else if(v instanceof SeekBar){SeekBar s=(SeekBar)v;   // B: a rounded track, the accent fill, a round accent knob
-            android.graphics.drawable.GradientDrawable tr=new android.graphics.drawable.GradientDrawable(),on=new android.graphics.drawable.GradientDrawable(),th=new android.graphics.drawable.GradientDrawable();
-            tr.setColor(Look.S3);on.setColor(col(BLUE));tr.setCornerRadius(px(3));on.setCornerRadius(px(3));
-            th.setShape(android.graphics.drawable.GradientDrawable.OVAL);th.setColor(col(BLUE));th.setSize(px(20),px(20));
+            android.graphics.drawable.GradientDrawable th=new android.graphics.drawable.GradientDrawable();Drawable tr=new Track(Look.S3),on=new Track(col(BLUE));
+            th.setShape(android.graphics.drawable.GradientDrawable.OVAL);th.setColor(col(BLUE));th.setStroke(px(3),Look.S1);th.setSize(px(22),px(22));   // the knob: an accent dot ringed in the sheet's face
             android.graphics.drawable.LayerDrawable l=new android.graphics.drawable.LayerDrawable(new Drawable[]{tr,new android.graphics.drawable.ClipDrawable(on,Gravity.LEFT,android.graphics.drawable.ClipDrawable.HORIZONTAL)});
+
             l.setId(0,android.R.id.background);l.setId(1,android.R.id.progress);s.setProgressDrawable(l);s.setThumb(th);s.setMinimumHeight(px(32));}
+
         else if(v instanceof TextView){TextView t=(TextView)v;if(t.getCurrentTextColor()!=col(BLUE))t.setTextColor(col(WHITE));}
         if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)style(((ViewGroup)v).getChildAt(i));
     }
     static Drawable press(Drawable up,Drawable down){return press(up,down,android.R.attr.state_pressed);}
     private static Drawable press(Drawable up,Drawable down,int state){StateListDrawable s=new StateListDrawable();s.addState(new int[]{state},down);s.addState(new int[0],up);return s;}
 
+    /** A slider's track (B): 6 dp, rounded, centred in whatever height the SeekBar gives it (that differs by phone and theme). */
+    final class Track extends Drawable {
+        final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final android.graphics.RectF r=new android.graphics.RectF();Track(int color){p.setColor(color);}
+        @Override public void draw(Canvas c){android.graphics.Rect b=getBounds();float h=6*dp,cy=b.exactCenterY();r.set(b.left,cy-h/2,b.right,cy+h/2);c.drawRoundRect(r,h/2,h/2,p);}
+        @Override public void setAlpha(int x){}
+        @Override public void setColorFilter(ColorFilter f){}
+        @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
     /** The dashboard's box: a fill, a 1 dp edge (0: none), the header button's cut corners (top right, bottom left), and the
+
      *  chosen row's 3 dp accent outline. */
     final class Box extends Drawable {
         final int fill,edge;final boolean cut,thick;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final android.graphics.RectF rr=new android.graphics.RectF();
