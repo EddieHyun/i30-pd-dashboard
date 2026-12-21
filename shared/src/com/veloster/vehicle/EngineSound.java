@@ -109,13 +109,22 @@ final class EngineSound implements Runnable {
      *  the latency compensation in ms. Picked up by the audio thread on its next block. */
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
     private volatile double popRate=1,turboVol=1,bovVol=1,lead=.08;
-    void voice(int engine,int exhaust){voice=EngineSynth.voice(engine,exhaust);rec=engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
+    void voice(int engine,int exhaust){voice=EngineSynth.voice(engine,exhaust);rec=engine==SettingsLayout.SOUND_MYCAR?MYCAR:engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
     /** 녹음 엔진음 (from upstream 1662568e, RecordedEngine): the engines after the synth's in SettingsLayout.SOUND_ENGINES are the
      *  NEMESIS recordings (-1: the synth). A recording plays only from the pack the phone brought (EnginePackIn); without it,
      *  nothing (never the synth instead). Changing it or a new pack restarts the thread (play). */
     private volatile int rec=-1;private int startedRec=-1,startedGen;
     /** rec for 4기통 터보 · 물리 모델: the synth (engine 0's voice) with LoopEngine's built-in pack from the APK's assets. */
     static final int LOOPS=-2;
+    /** rec for 4기통 터보 · 내 차 녹음 (SettingsLayout.SOUND_MYCAR): engine 0's voice with LoopEngine reading MYCAR_DIR, the pack
+     *  a private tool outside the repo copies there (bank.properties + PCM, EngineSamplePack's format, LoopEngine.ID layers). Not in the
+     *  repo or the APK. Unreadable: the synth alone, logged. */
+    static final int MYCAR=-3;
+    static final String MYCAR_DIR="i30dashboard/engine_mycar";
+    static java.io.File myCarDir(){return new java.io.File(android.os.Environment.getExternalStorageDirectory(),MYCAR_DIR);}
+    /** The sheet shows 내 차 녹음 only while this is true (one stat, when the settings load or the sheet opens). */
+    static boolean myCarThere(){try{return EngineSamplePack.installed(myCarDir());}catch(RuntimeException e){return false;}}
+    private static volatile LoopEngine myCarPack;private static volatile long myCarStamp;
     static int recorded(int engine){int k=engine-EngineSynth.engines();return k>=0&&k<RecordedEngine.IDS.length?k:-1;}
     private volatile double engineMix=1;
     /** 엔진음 in percent: the engine itself against the turbo whistle and blow-off (0 = only those). */
@@ -249,6 +258,12 @@ final class EngineSound implements Runnable {
                     loopsPack=LoopEngine.open(new EngineSamplePack.Files(){public java.io.InputStream open(String name)throws java.io.IOException{return am.open(LoopEngine.ASSETS+"/"+name);}});   // every PCM by its SHA-256
                     android.util.Log.i("VehicleDash","Engine loops: "+LoopEngine.ID+" read in "+(SystemClock.uptimeMillis()-t0)+" ms");}
                 loops=new LoopEngine(loopsPack);}
+            if(chosen==MYCAR){
+                java.io.File dir=myCarDir();long stamp=new java.io.File(dir,"bank.properties").lastModified();
+                try{if(myCarPack==null||stamp!=myCarStamp){long t0=SystemClock.uptimeMillis();myCarPack=LoopEngine.open(EngineSamplePack.in(dir));myCarStamp=stamp;   // a new copy is read again
+                        android.util.Log.i("VehicleDash","Engine loops: mycar read in "+(SystemClock.uptimeMillis()-t0)+" ms");}
+                    loops=new LoopEngine(myCarPack);}
+                catch(java.io.IOException|RuntimeException e){android.util.Log.w("VehicleDash","Engine loops: mycar not read, the synth plays: "+e);}}
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             int ses=0;
             if(follow){modes=newRouter(context);int[] a=auto(modes,srcMode);srcMode=a[0];ses=a[1];if(ses>0)r=SRC;polled=SystemClock.uptimeMillis();}

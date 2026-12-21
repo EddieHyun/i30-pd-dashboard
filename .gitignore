@@ -24,3 +24,8 @@ i30pd_port/**/*.apk
 i30pd_port/**/*.exe
 i30pd_port/app/preview/fonts/
 i30pd_port/installer/android/build/
+# 4기통 터보 · 내 차 녹음 (item 393, owner 12-22 "녹음은 하되 공개는 안 함"): the recording and the pack made from it stay
+# private (D:/Utility/_private/engine_rec, the head unit's i30dashboard/engine_mycar); only the code that reads them is here
+engine_mycar/
+engine_rec/
+*.mycar.wav

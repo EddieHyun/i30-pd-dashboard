@@ -566,7 +566,7 @@ public final class VehicleDash extends View implements Runnable {
     private void soundLoad(SharedPreferences p){
         try{soundOn=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false);
             soundRoute=SettingsLayout.route(p.getInt("engine_sound_route",0));EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_AUTO));
-            soundEngine=Math.max(0,Math.min(SettingsLayout.SOUND_ENGINES.length-1,p.getInt("engine_sound_engine",0)%SettingsLayout.SOUND_ENGINES.length));
+            SettingsLayout.soundMyCar=EngineSound.myCarThere();soundEngine=SettingsLayout.engine(p.getInt("engine_sound_engine",0));
             soundExhaust=Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0)));EngineSound.fast=p.getBoolean("engine_sound_fast",false);
             EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
             EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
@@ -1188,7 +1188,7 @@ public final class VehicleDash extends View implements Runnable {
     private static void soundPrefs(SharedPreferences p,EngineSound s){
         try{int[] v=new int[SOUND_KEYS.length];for(int k=0;k<v.length;k++)v[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));
             int b=SettingsLayout.SOUND_VOLUME;s.volume(v[0]);s.engineMix(v[SettingsLayout.SOUND_MIX-b]);
-            s.voice(Math.max(0,Math.min(SettingsLayout.SOUND_ENGINES.length-1,p.getInt("engine_sound_engine",0)%SettingsLayout.SOUND_ENGINES.length)),Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0))));
+            SettingsLayout.soundMyCar=EngineSound.myCarThere();s.voice(SettingsLayout.engine(p.getInt("engine_sound_engine",0)),Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0))));
             s.trims(v[SettingsLayout.SOUND_POP-b],v[SettingsLayout.SOUND_TURBO-b],v[SettingsLayout.SOUND_BOV-b],v[SettingsLayout.SOUND_LEAD-b]);
             s.trialFx(v[SettingsLayout.SOUND_LIMITER-b],v[SettingsLayout.SOUND_CRACK-b],v[SettingsLayout.SOUND_BUBBLE-b],v[SettingsLayout.SOUND_POP_LEN-b]);
             EngineSound.fast=p.getBoolean("engine_sound_fast",false);EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
@@ -2594,7 +2594,7 @@ public final class VehicleDash extends View implements Runnable {
                         e.putInt("engine_sound_place",EngineSound.place);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_YIELD){EngineSound.yieldMode=(EngineSound.yieldMode+1)%SettingsLayout.SOUND_YIELDS.length;e.putInt("engine_sound_yield",EngineSound.yieldMode);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_BOOST){EngineSound.boostLevel=(EngineSound.boostLevel+1)%SettingsLayout.SOUND_BOOSTS.length;e.putInt("engine_sound_boost",EngineSound.boostLevel);}
-                    else if(i==SettingsLayout.SOUND_ENGINE){SettingsLayout.spick=SettingsLayout.SPK_ENGINE;break;}   // the sheet
+                    else if(i==SettingsLayout.SOUND_ENGINE){SettingsLayout.soundMyCar=EngineSound.myCarThere();SettingsLayout.spick=SettingsLayout.SPK_ENGINE;break;}   // the sheet
                     else if(i==SettingsLayout.SOUND_EXHAUST){SettingsLayout.spick=SettingsLayout.SPK_EXHAUST;break;}   // the sheet, like 엔진
                     else if(i==SettingsLayout.SOUND_REV){RevPreview.held=false;invalidate();break;}   // held from ACTION_DOWN; the tap's end lets go
                     else{int z=SettingsLayout.stepZone(x);if(z<0||z!=SettingsLayout.stepZone(downX))break;   // − / +; the label is the default

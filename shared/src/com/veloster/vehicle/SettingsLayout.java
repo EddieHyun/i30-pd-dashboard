@@ -36,7 +36,7 @@ public final class SettingsLayout {
     public static final int SPK_BEEP=0,SPK_DOWN1=1,SPK_CHIME=4,SPK_ENGINE=5,SPK_EXHAUST=6;
     public static volatile int spick=-1;
     /** Sounds in list t, without 완료. */
-    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_ENGINE?SOUND_ENGINES.length:t==SPK_EXHAUST?SOUND_EXHAUSTS.length:0;}
+    public static int spickCount(int t){return t==SPK_BEEP?BEEP_SOUNDS.length:t>=SPK_DOWN1&&t<SPK_DOWN1+3?BEEP_SOUNDS.length+1:t==SPK_CHIME?SpeedChime.NAMES.length:t==SPK_ENGINE?engines():t==SPK_EXHAUST?SOUND_EXHAUSTS.length:0;}
     /** RPM pane rows (the numbers, 12-10): 변속 목표 and 레드라인 with − and + (stepZone 1 and 2, [기본값] 0), 냉간 한계
      *  (ColdRpm) on / off and its limit with − and +, then (POWER_ON) 레이스 파워 밴드 and RPM 바 토크 음영 from 주행 모드. */
     public static final int RPM_SHIFT=0,RPM_RED=1,RPM_COLD=2,RPM_COLD_RPM=3,RPM_POWER=SettingsLayout.POWER_ON?4:-1,RPM_BARS=SettingsLayout.POWER_ON?5:-1;
@@ -99,6 +99,19 @@ public final class SettingsLayout {
     public static final int SOUND_LOOPS=17;
     /** Engines with a turbo (whistle and blow-off rows apply), per SOUND_ENGINES. */
     public static final boolean[] SOUND_HAS_TURBO={true,true,true,false,false,true,false,true,true,false,true,false,false,false,false,false,false,true};
+    /** 4기통 터보 · 내 차 녹음 (item 393, owner 12-22): LoopEngine with a pack made on the PC from the owner's own recording,
+     *  read from the head unit's storage (EngineSound.MYCAR_DIR). The recording and the pack are never in the repo, the APK
+     *  or a release ("녹음은 하되 공개는 안 함"), so this engine is not in SOUND_ENGINES (the phone's list, SoundSettings):
+     *  the car's sheet shows it after them only while that pack is there (soundMyCar). Without it, everything is as before. */
+    public static final int SOUND_MYCAR=18;
+    public static final String MYCAR_NAME="4기통 터보 · 내 차 녹음";
+    public static volatile boolean soundMyCar;
+    /** The car's engine sheet: SOUND_ENGINES, then 내 차 녹음 when its pack is there. */
+    public static int engines(){return SOUND_ENGINES.length+(soundMyCar?1:0);}
+    public static String engineName(int i){return i==SOUND_MYCAR?MYCAR_NAME:SOUND_ENGINES[i];}
+    public static boolean hasTurbo(int i){return i==SOUND_MYCAR||SOUND_HAS_TURBO[i];}
+    /** A saved engine_sound_engine as played and shown: 0..17 as before (out of range wraps as it always did), 18 only with its pack. */
+    public static int engine(int saved){return saved>=0&&saved<engines()?saved:Math.max(0,Math.min(SOUND_ENGINES.length-1,saved%SOUND_ENGINES.length));}
     public static final String[] SOUND_EXHAUSTS={"순정","스포츠 머플러","중통 제거","풀 배기 · 팝앤뱅"};
     /** A − / + row's value after a tap in zone z (1 −, 2 +, 0 default). */
     public static int soundStep(int row,int value,int z){
