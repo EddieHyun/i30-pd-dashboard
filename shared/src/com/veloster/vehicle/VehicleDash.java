@@ -570,6 +570,7 @@ public final class VehicleDash extends View implements Runnable {
             soundExhaust=Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0)));EngineSound.fast=p.getBoolean("engine_sound_fast",false);
             EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
             EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
+            EngineSound.ringLead=Math.max(256,Math.min(EngineSound.RING/2,p.getInt("engine_sound_lead",EngineSound.RING_AHEAD)));   // hidden: no menu, A/B over adb
             SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));loadFloat(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));CassetteCluster.clickSound=p.getBoolean("cassette_click",true);DragCluster.soundEnabled=p.getBoolean("drag_sound",true);
             for(int k=0;k<soundVals.length;k++)soundVals[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));}
         catch(ClassCastException e){/* Sound off for an incompatible saved value. */}
@@ -1192,6 +1193,7 @@ public final class VehicleDash extends View implements Runnable {
             s.trialFx(v[SettingsLayout.SOUND_LIMITER-b],v[SettingsLayout.SOUND_CRACK-b],v[SettingsLayout.SOUND_BUBBLE-b],v[SettingsLayout.SOUND_POP_LEN-b]);
             EngineSound.fast=p.getBoolean("engine_sound_fast",false);EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
             EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
+            EngineSound.ringLead=Math.max(256,Math.min(EngineSound.RING/2,p.getInt("engine_sound_lead",EngineSound.RING_AHEAD)));   // hidden: no menu, A/B over adb
             EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_AUTO));}
         catch(ClassCastException e){/* the synth's defaults */}
     }

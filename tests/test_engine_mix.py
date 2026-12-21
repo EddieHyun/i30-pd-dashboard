@@ -141,7 +141,7 @@ public class EngineMixRuntime {
  static int cases;
  static void reset(){
   check(ServiceManager.listener==null,"listener released");AudioTrack.current=null;
-  AudioTrack.tracks.clear();AudioTrack.refuseSmall=AudioTrack.refuseSession=AudioTrack.refuseStatic=AudioTrack.freezeHead=false;EngineSound.ringRefused=false;android.util.Log.engineStart="";
+  AudioTrack.tracks.clear();AudioTrack.refuseSmall=AudioTrack.refuseSession=AudioTrack.refuseStatic=AudioTrack.freezeHead=false;EngineSound.ringRefused=false;EngineSound.ringLead=EngineSound.RING_AHEAD;android.util.Log.engineStart="";
   MicomAudioManager.starts.clear();MicomAudioManager.ends.clear();MicomAudioManager.allow=true;
   MicomAudioManager.dropSettings=MicomAudioManager.denyGroup=MicomAudioManager.resetOnStart=MicomAudioManager.badIdentity=false;
   MicomAudioManager.allocated=0x44;MicomAudioManager.created=MicomAudioManager.configured=0;MicomAudioManager.state=null;MicomAudioManager.startPosition=-9;
@@ -288,6 +288,11 @@ public class EngineMixRuntime {
   check(any&&peak<=SourceTone.CEIL*32000+1,"audible, never past the tone's ceiling: "+peak);
   check(android.util.Log.engineStart.contains("session 13 (source's) ring "+EngineSound.RING+" lead 2048 tone"),"logged: "+android.util.Log.engineStart);
   closed(sound,t);
+  // the hidden lead (engine_sound_lead): the ring is kept that far ahead
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;EngineSound.ringLead=1024;sound=sound();
+  sound.play(0);t=track(1);block(t);for(int k=0;k<6;k++)next(t,50);
+  check(android.util.Log.engineStart.contains("ring "+EngineSound.RING+" lead 1024 tone"),"lead 1024 logged: "+android.util.Log.engineStart);
+  closed(sound,t);
   // the ring's own arithmetic: played frames stay (a late writer leaves the last loop's sound, not a hole); run past: late, writing again just ahead
   int n=EngineSound.RING;EngineSound.Ring g=new EngineSound.Ring(n);short[] ones=new short[512];java.util.Arrays.fill(ones,(short)7);
   g.put(ones,512);check(g.ahead(0,512)==512,"512 ahead");
@@ -352,7 +357,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 31 engine mix cases', result.stdout)
+            self.assertIn('PASS 32 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

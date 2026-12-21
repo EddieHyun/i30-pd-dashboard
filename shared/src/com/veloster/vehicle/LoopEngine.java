@@ -43,6 +43,9 @@ public final class LoopEngine {
                 cycles[l][i]=Math.max(1,(int)Math.round(x.pcm.length/spc[l][i]));}}   // the baker keeps whole cycles
     }
 
+    /** Another player of the same loops: the PCM shared (never written), its own position. */
+    LoopEngine(LoopEngine o){pcm=o.pcm;rpm=o.rpm;spc=o.spc;cycles=o.cycles;rate=o.rate;}
+
     /** The built-in pack (EngineSamplePack's format: every file by its SHA-256). */
     public static LoopEngine open(EngineSamplePack.Files files)throws IOException{
         Properties p=EngineSamplePack.manifest(files);
