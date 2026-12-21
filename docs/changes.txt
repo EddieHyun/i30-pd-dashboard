@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1222b] 2026-12-22
+엔진 사운드: 내 차 녹음 팩이 있을 때만 '내 차 녹음' 선택지 | Engine sound: 'My car recording' with its pack on the car
+
 [car test-1222a] 2026-12-22
 상단 바 시계·버튼 세로 가운데로 | Top bar clock and buttons centred
 
