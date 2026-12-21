@@ -73,7 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix: { os: [linux, mac] }
-    name: PC installer test (${{ matrix.os }})
+    name: PC installer test   # GitHub adds (linux) / (mac); a matrix value in the name shows raw when skipped
     steps:
       - uses: actions/checkout@v5
       - run: bash i30pd_port/installer/test/run.sh ${{ matrix.os }}
