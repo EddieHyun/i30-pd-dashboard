@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1221s] 2026-12-21
+DCT 잔량 후보 F (01A9) 추가 | DCT clutch life candidate F (01A9)
+
 [car test-1221r] 2026-12-21
 계기판이 '—' 그림에서 멈추던 것 고침 | Dashboard no longer stuck on its '—' picture
 

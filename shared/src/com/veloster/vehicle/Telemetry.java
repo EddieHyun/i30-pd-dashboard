@@ -66,6 +66,18 @@ public final class Telemetry {
         return new String[]{pct(u16(d,43)/10f)+" / "+pct(u16(d,51)/10f),pct(100+(short)u16(d,7)/10f)+" / "+pct(100+(short)u16(d,9)/10f),
             pct(d[8]&255)+" / "+pct(d[10]&255),words(d,5,8),words(d,39,8)};
     }
+    public static final int DID_TCU_F=0x1A9;
+    /** Candidate F from the last TCU 22 01A9 reply ({value, raw hex}) and when it came (elapsedRealtime, as dctAt). */
+    public static volatile String[] dctF;public static volatile long dctFAt;
+    /** Candidate F (owner 12-21, issue #3): TCU 22 01A9, two data bytes. A DAG3+ asks it (12-14 record: "26 62 01 A9" 5 B),
+     *  and on our car it equals 01A7 data 37..38 (11-12 scan: 36 24 in both; 36 24 in every 01A7 since, a stored value).
+     *  Shown as 102 - byte, odd / even: the 12-14 car had 27 21 there (39 / 33) where its DAG3+ read 63 / 69. One car's two
+     *  points, so a candidate (a new clutch should read near 02 02). Over 102 shows a dash. Null when too short. */
+    public static String[] dctF(byte[] d){
+        if(d==null||d.length<2)return null;int o=d[0]&255,e=d[1]&255;
+        return new String[]{fPct(o)+" / "+fPct(e),String.format(java.util.Locale.US,"%02X%02X",o,e)};
+    }
+    private static String fPct(int b){return b>102?"—":String.valueOf(102-b);}
     private static String pct(float v){return v<0||v>100?"—":format("%.1f",v);}
     private static String words(byte[] d,int from,int n){StringBuilder h=new StringBuilder();
         for(int i=0;i<n;i++){if(i>0)h.append(' ');h.append(String.format(java.util.Locale.US,"%04X",u16(d,from+2*i)));}return h.toString();}
@@ -453,6 +465,7 @@ public final class Telemetry {
             // TCU 62 01 A7 (55 data bytes): clutch life candidates C / D / E (dctCandidates), none matches a scanner yet (DCT_LIFE_KNOWN).
             // 01A6 (a learned table) and 01A5 (97.1 / 97.0 at 104,000 km) were not it either: docs/DCT_CLUTCH_LIFE_ko.md.
             case DID_TCU_LIFE: if(n>=55){dctCand=dctCandidates(d);dctAt=now;if(DCT_LIFE_KNOWN)dctLife(d,now);} break;   // the overview card shows the candidates
+            case DID_TCU_F: {String[] f=dctF(d);if(f!=null){dctF=f;dctFAt=now;}} break;   // candidate F on the overview card
             case DID_TIRE: if(n>=20)for(int w=0;w<4;w++){int raw=d[5+4*w]&255;put(TIRE_TEMP_FL+(w<2?w:5-w),raw-50f,raw>0&&raw<255,now);} break;   // bytes FL FR RR RL
             // EMS 62 E0 01 (51 B), whole-reply byte [37] = data byte 34: the oil temperature the Veloster N / i30 N gauges read
             // (x0.7435 - 49.2 °C; CN7 x0.75 - 48). Ours climbed 0x78 -> 0xBC over 15 min from cold (40 -> 91 °C, i30pd_port/OBD_PROBE.md),
