@@ -1978,11 +1978,18 @@ public final class PitRenderer {
     /** DCT 잔량 후보 (Telemetry.dctCandidates, while DCT_LIFE_KNOWN is false): F (22 01A9: 102 - byte, odd · even, its raw hex
      *  beside the name) on top, then C / D / E, then the 16 raw words of 22 01A7 that move (data bytes 5..20 and 39..54) four to
      *  a line, so an owner's photo beside a scanner tests any formula. */
+    /** C · D · E and 01A7's raw words on the card (ENGINE_UI_RULES 5-2): on in beta; stable shows F alone (owner 12-21). */
+    static final boolean DCT_CDE=true;
     private void lifeCard(Canvas c,float x,float y,float w,float h){
         panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);
         fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+18,12,w-20,MUTED);   // owners report the number nearest their scanner
         String[] v=Math.abs(frameTime-Telemetry.dctAt)<90000?Telemetry.dctCand:null;   // 30 s polls: three missed, blank. dctAt is elapsedRealtime like frameTime (car 12-07)
         String[] f=Math.abs(frameTime-Telemetry.dctFAt)<900000?Telemetry.dctF:null;   // 300 s polls (a stored value): three missed, blank
+        if(!DCT_CDE){String[] n={UiText.t("홀수단"),UiText.t("짝수단")},p=f==null?null:f[0].split(" / ");   // F alone, as the clutch card
+            for(int k=0;k<2;k++){float ty=y+45+k*26;text(c,n[k],x+10,ty,12,MUTED,false);num(c,p==null?"—":p[k],x+70,ty,22,BLUE);}
+            text(c,"%",x+w-22,y+71,11,MUTED,false);
+            fitted(c,f!=null?"F · 01A9 "+f[1]:UiText.t(ObdSchedule.otherTester(System.currentTimeMillis())?"다른 OBD 장치와 겹침?":"값을 기다리는 중"),x+10,y+90,9,w-20,MUTED);
+            return;}
         for(int k=0;k<4;k++){float ty=y+31+k*11;text(c,DCT_NAMES[k],x+10,ty,10,MUTED,!thin());
             if(k==0&&f!=null)text(c,f[1],x+20,ty,8,MUTED,false);   // the raw two bytes, hex
             String s=k==0?f==null?"—":f[0]:v==null?"—":v[k-1];paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(11);
