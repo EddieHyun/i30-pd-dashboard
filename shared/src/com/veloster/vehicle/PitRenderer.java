@@ -165,7 +165,7 @@ public final class PitRenderer {
     public boolean ecoShown(){return symmetric&&page==PAGE_ECO;}
     /** 에코 on the phone: a tap's setting key (EcoCluster.phoneTap) or null, and that setting's value now. */
     public String phoneEcoTap(float x,float y){return ecoShown()?eco.phoneTap(x,y):null;}
-    public static boolean ecoSetting(String key){return "eco_coins".equals(key)?EcoCluster.coins:EcoCluster.l100;}
+    public static boolean ecoSetting(String key){return "eco_coins".equals(key)?EcoCluster.coins:"eco_vsavg".equals(key)?EcoCluster.vsAvg:EcoCluster.l100;}
     /** The 에코 car images (the phone reads them from its assets: no res/raw there); false while they are missing. */
     public static boolean ecoCar(){return EcoCluster.CAR!=null;}
     public static void ecoCar(android.graphics.Bitmap car,android.graphics.Bitmap paint){EcoCluster.CAR=car;EcoCluster.PAINT=paint;}
@@ -712,6 +712,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.MODE_WEATHER){sel=Wx.headerOn;name="날씨";sub="기온 · 날씨 그림";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_ICE){sel=Wx.iceOn;name="결빙 경고";sub="노면 결빙 위험 띠";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.MODE_FX){sel=screenFx;name="화면 전환 효과";sub="열 때 · 바꿀 때 연출";value=sel?"켬":"끔";}   // owner 12-18
+                    else if(i==SettingsLayout.MODE_TAXI){sel=TaxiCluster.launchStart;name="택시 미터 바로 시작";sub="계기판 켜면 · 정차 중에도";value=sel?"켬":"끔";}   // upstream 89edaab9, off: on departure
                     else if(i==SettingsLayout.MODE_TUNNEL){sel=TunnelAlert.on;name="터널 내기 알림";sub="터널 앞 내기 · 나오면 외기";value=sel?"켬":"끔";}   // item 291
                     else if(i<SettingsLayout.MODE_FIRST){sel=i==0?modeColor:modeScreen;name=i==0?"모드 색":"모드 화면";
                         sub=i==0?"ECO 초록 · SPORT 주황":modeScreen?"모드 바꾸면 아래 화면으로":"꺼짐 · 아래 화면 고르면 켬";value=sel?"켬":"끔";}

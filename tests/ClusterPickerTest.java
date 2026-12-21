@@ -161,6 +161,14 @@ public final class ClusterPickerTest {
          int[] rw=ClusterPicker.rows(o,0L,f);check(rw.length==N+2&&ClusterPicker.orderOf(rw).length==N,"rows of an order without WRC");
          for(int s:rw)check(s!=31,"no WRC row");
          check(ClusterPicker.tabs(o,0,f,31).length==6,"a test build's WRC as the current screen adds no tab");}}
+        // A screen an update brings joins the end of the favourites once (upstream 447e5fe1).
+        {int[] o=ClusterPicker.defaultOrder();long known=ClusterPicker.ALL&~(1L<<ClusterPicker.BOOST);
+         int f=ClusterPicker.joinNew(o,0,7,known);
+         check(f==8&&o[7]==ClusterPicker.BOOST&&ClusterPicker.tabs(o,0,f,-1)[7]==ClusterPicker.BOOST,"부스트 new: the 8th favourite, a tab");
+         check(java.util.Arrays.equals(java.util.Arrays.copyOf(o,7),java.util.Arrays.copyOf(ClusterPicker.defaultOrder(),7))&&ClusterPicker.validOrder(o)==o,"the favourites before it stay, the order stays whole");
+         int[] o2=ClusterPicker.defaultOrder();check(ClusterPicker.joinNew(o2,0,7,ClusterPicker.ALL)==7&&java.util.Arrays.equals(o2,ClusterPicker.defaultOrder()),"nothing new: nothing moves");
+         int[] o3=ClusterPicker.defaultOrder();check(ClusterPicker.joinNew(o3,1L<<ClusterPicker.BOOST,7,known)==7&&java.util.Arrays.equals(o3,ClusterPicker.defaultOrder()),"a switched-off new screen stays");
+         int[] o4=ClusterPicker.defaultOrder();check(ClusterPicker.joinNew(o4,0,7,ClusterPicker.ALL&~(1L<<o4[2]))==7,"a new screen already a favourite stays");}
         System.out.println("PASS "+checks+" cluster picker checks");
     }
 }

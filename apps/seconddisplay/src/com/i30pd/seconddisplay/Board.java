@@ -752,7 +752,7 @@ final class Board extends View {
         y-=cutTop;
         for(float[] o:ps)if(o[8]>0&&o[0]>=0&&x>=o[4]&&x<=o[4]+o[6]&&y>=o[5]&&y<=o[5]+o[7]){
             String k=renderer(pg.screen).phoneEcoTap(o[0]+(x-o[4])*o[2]/o[6],o[1]+(y-o[5])*o[3]/o[7]);if(k==null)return false;
-            lookSet(k,PitRenderer.ecoSetting(k),k.equals("eco_coins")?"에코 보기":"에코 연비 단위");invalidate();return true;}
+            lookSet(k,PitRenderer.ecoSetting(k),k.equals("eco_coins")?"에코 보기":k.equals("eco_vsavg")?"에코 그래프":"에코 연비 단위");invalidate();return true;}
         return false;
     }
     /** Screens with looks (PitRenderer.LOOK_SCREENS): a tap on the layout's own control (람다's Λ) is that control, as on the

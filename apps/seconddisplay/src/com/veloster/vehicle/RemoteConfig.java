@@ -38,7 +38,7 @@ public final class RemoteConfig {
         MusicCluster.lyricSize=LyricLayout.clean(i(u,"lyric_size",1));   // 음악 화면 가사 글씨 (owner 12-10)
         {Object ls=u.get(LyricSync.KEY);if(ls instanceof String)LyricSync.load((String)ls);}   // 가사 싱크 per track (owner 12-12): the car's, once it has sent it
         AlbumColor.on=i(u,"lyric_color",0)!=1;   // 음악 화면 색: 0 앨범 아트, 1 테마 (owner 12-10)
-        LambdaCluster.downAlways=b(u,"lambda_down_always");EcoCluster.l100=b(u,"eco_l100");EcoCluster.coins=b(car,"eco_coins");
+        LambdaCluster.downAlways=b(u,"lambda_down_always");EcoCluster.l100=b(u,"eco_l100");EcoCluster.coins=b(car,"eco_coins");EcoCluster.vsAvg=b(car,"eco_vsavg");EcoCluster.goal=EcoCluster.goalOk(i(car,"eco_goal",0));
         speedCal=b(u,"speed_cal");speedCalSamples=i(u,"speed_cal_samples",0);
         Object r=u.get("speed_cal_ratio");speedCalRatio=r instanceof Number?((Number)r).floatValue():Float.NaN;
         UiText.configure(UiText.selection(s(u,"language","auto")),java.util.Locale.getDefault().getLanguage());

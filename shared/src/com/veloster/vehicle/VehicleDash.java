@@ -440,7 +440,7 @@ public final class VehicleDash extends View implements Runnable {
     private final Runnable musicHold=new Runnable(){public void run(){if(musicDir==0)return;musicHeld=true;renderer.musicStep(musicDir);saveMusic();invalidate();postDelayed(this,MUSIC_REPEAT_MS);}};
     /** The 음악 screen's own settings into pit_vehicle_ui (the outlet tells the phone: CarOutlet.SYNC). */
     private void saveMusic(){if(MusicCluster.consumeEdited())activity.getSharedPreferences("pit_vehicle_ui",0).edit().putString(LyricSync.KEY,LyricSync.save()).putInt("lyric_size",MusicCluster.lyricSize).putBoolean("lyric_size_v2",true).putInt("lyric_color",AlbumColor.on?0:1).apply();}
-    private void saveEco(){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("eco_coins",EcoCluster.coins).putBoolean("eco_l100",EcoCluster.l100)
+    private void saveEco(){activity.getSharedPreferences("pit_vehicle_ui",0).edit().putBoolean("eco_coins",EcoCluster.coins).putBoolean("eco_l100",EcoCluster.l100).putBoolean("eco_vsavg",EcoCluster.vsAvg).putInt("eco_goal",EcoCluster.goal)
         .putInt("eco_grade",EcoCluster.grade).putInt("eco_price_0",EcoCluster.prices[0]).putInt("eco_price_1",EcoCluster.prices[1]).putInt("eco_price_2",EcoCluster.prices[2]).putBoolean("eco_hint_done",EcoCluster.hintDone).putBoolean("eco_coin_sound",EcoCluster.coinSound).apply();}
     /** A 에코 picture from res/raw (PNG), or null. */
     private static android.graphics.Bitmap rawBitmap(android.content.Context c,String name){
@@ -520,6 +520,7 @@ public final class VehicleDash extends View implements Runnable {
         fonts(a);
         ShiftBeep.loadCassette(a);ClusterKit.ASSETS=a.getApplicationContext().getAssets();
         try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);EcoCluster.coins=p.getBoolean("eco_coins",false);lookLoad(p);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);EcoCluster.l100=p.getBoolean("eco_l100",false);
+            EcoCluster.vsAvg=p.getBoolean("eco_vsavg",false);EcoCluster.goal=EcoCluster.goalOk(p.getInt("eco_goal",0));
             EcoCluster.grade=p.getInt("eco_grade",0)==1?1:0;
             for(int g=0;g<3;g++)EcoCluster.prices[g]=Math.max(0,Math.min(EcoCluster.PRICE_MAX,p.getInt("eco_price_"+g,0)));EcoCluster.hintDone=p.getBoolean("eco_hint_done",false);EcoCluster.coinSound=p.getBoolean("eco_coin_sound",false);}
         catch(ClassCastException e){/* defaults */}
@@ -559,6 +560,14 @@ public final class VehicleDash extends View implements Runnable {
             // The favourites line (2026-11-28): none saved = under the 7th screen switched on, of the order as it is now; a test
             // build's count may include its WRC (ClusterPicker.favOf)
             fav=p.contains("cluster_fav")?ClusterPicker.favOf(savedOrder,p.getInt("cluster_fav",ClusterPicker.FAV_DEFAULT)):ClusterPicker.defaultFav(order,hidden);
+            // A screen an update brings joins the end of the favourites once (upstream 447e5fe1). None saved (an install before
+            // this): every screen of this build counts as known, so only later screens join.
+            long known=p.getLong("cluster_known",ClusterPicker.ALL);
+            if((known|ClusterPicker.ALL)!=known||!p.contains("cluster_known")){
+                int nf=ClusterPicker.joinNew(order,hidden,fav,known);
+                SharedPreferences.Editor ke=p.edit().putLong("cluster_known",known|ClusterPicker.ALL);
+                if(nf!=fav){fav=nf;ke.putString("cluster_order",orderCsv(order)).putInt("cluster_fav",fav);}
+                ke.apply();}
         }catch(ClassCastException e){/* Open on Overview, everything shown, for an incompatible saved value. */}
         warmEco();
         applyScreen();
@@ -586,10 +595,12 @@ public final class VehicleDash extends View implements Runnable {
             android.util.Log.i("VehicleDash","attached N/PIT vehicle panel");
         } catch(RuntimeException e) { android.util.Log.e("VehicleDash","attach failed",e); }
     }
+    private static boolean launched;
     /** Independent APK entry: no OEM view or disappearing entry button is involved. */
     public static void attachStandalone(Activity a){
         FrameLayout parent=(FrameLayout)a.findViewById(android.R.id.content);
         VehicleDash dash=new VehicleDash(a);dash.standalone=true;dash.blocked=false;
+        if(!launched){launched=true;TaxiCluster.launch();}   // 택시 미터 바로 시작: the first dashboard opening of this app start
         a.getWindow().setBackgroundDrawable(null);   // the dashboard and its pages cover the window: no full-screen fill under them each frame (upstream db3dc11)
         current=new WeakReference<VehicleDash>(dash);
         parent.addView(dash,new FrameLayout.LayoutParams(-1,-1));dash.setVisibility(VISIBLE);
@@ -744,6 +755,7 @@ public final class VehicleDash extends View implements Runnable {
         try{Wx.iceOn=p.getBoolean("ice_warn",true);}catch(ClassCastException e){Wx.iceOn=true;}
         try{TunnelAlert.on=p.getBoolean("tunnel_alert",true);}catch(ClassCastException e){TunnelAlert.on=true;}   // 터널 내기 알림 (item 291)
         try{PitRenderer.screenFx=p.getBoolean("screen_fx",false);}catch(ClassCastException e){PitRenderer.screenFx=false;}   // 화면 전환 효과 (owner 12-18): read with these, at start and from the phone
+        try{TaxiCluster.launchStart=p.getBoolean("taxi_launch",false);}catch(ClassCastException e){TaxiCluster.launchStart=false;}   // 택시 미터 바로 시작 (upstream 89edaab9)
     }
     static void coldLoad(SharedPreferences p){
         try{ColdRpm.on=p.getBoolean("shift_cold",true);}catch(ClassCastException e){ColdRpm.on=true;}
@@ -765,7 +777,7 @@ public final class VehicleDash extends View implements Runnable {
             Telemetry.setTorqueUnit(p.getInt("torque_unit",0));RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));renderer.clock12=p.getBoolean("clock_12h",false);
             shiftTarget=p.getInt("shift_target",0);redline=p.getInt("redline",0);VehicleProfile.setRedline(redline);FloatPanel.shiftTarget=shiftTarget;coldLoad(p);
             lookLoad(p);LambdaCluster.downAlways=p.getBoolean("lambda_down_always",false);
-            EcoCluster.l100=p.getBoolean("eco_l100",false);EcoCluster.coins=p.getBoolean("eco_coins",false);speedCalLoad(p);
+            EcoCluster.l100=p.getBoolean("eco_l100",false);EcoCluster.coins=p.getBoolean("eco_coins",false);EcoCluster.vsAvg=p.getBoolean("eco_vsavg",false);EcoCluster.goal=EcoCluster.goalOk(p.getInt("eco_goal",0));speedCalLoad(p);
             for(int i=0;i<Telemetry.LABELS.length;i++)try{overviewLayout.style(i,p.getInt("overview_style_"+i,2));}catch(IllegalArgumentException e){/* kept */}
             overviewLayout.load(p.getString(OverviewLayout.KEY,""));
             for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
@@ -2557,6 +2569,7 @@ public final class VehicleDash extends View implements Runnable {
                     else if(i==SettingsLayout.MODE_ICE){Wx.iceOn=!Wx.iceOn;e.putBoolean("ice_warn",Wx.iceOn);if(!Wx.iceOn)Wx.bandUntil=0;}
                     else if(i==SettingsLayout.MODE_FX){PitRenderer.screenFx=!PitRenderer.screenFx;e.putBoolean("screen_fx",PitRenderer.screenFx);if(!PitRenderer.screenFx)renderer.cancelEntry();}   // 화면 전환 효과 (owner 12-18)
                     else if(i==SettingsLayout.MODE_TUNNEL){TunnelAlert.on=!TunnelAlert.on;e.putBoolean("tunnel_alert",TunnelAlert.on);}
+                    else if(i==SettingsLayout.MODE_TAXI){TaxiCluster.launchStart=!TaxiCluster.launchStart;e.putBoolean("taxi_launch",TaxiCluster.launchStart);}
                     else if(i==SettingsLayout.MODE_LOGO){int sg=segTap(x,3);if(sg<0)sg=!PitRenderer.headerLogo?1:PitRenderer.headerLogoN?0:2;   // 끔 · i30 PD · N (from 언어 · 단위, 12-14); the name steps
                         PitRenderer.headerLogo=sg>0;PitRenderer.headerLogoN=sg==2;e.putBoolean("header_logo",PitRenderer.headerLogo).putBoolean("header_logo_n",PitRenderer.headerLogoN);}
                     else if(i==SettingsLayout.MODE_CLOCK){int sg=segTap(x,2);renderer.clock12=sg>=0?sg==1:!renderer.clock12;e.putBoolean("clock_12h",renderer.clock12);}   // as the clock's hold

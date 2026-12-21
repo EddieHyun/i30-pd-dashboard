@@ -11,6 +11,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -27,7 +28,8 @@ import com.veloster.vehicle.VehicleDash;
  * dashboard is on screen, so with the dashboard away (or this app not installed) the navigation behaves as before.
  * Each banner takes the look of the page on screen (OsdSkin): the navigation's own PNG as is on plain pages, in
  * pixels on Neon Drive, as phosphor on VFD / 레트로 and so on; text OSDs keep the OEM line breaks, warning style
- * and timeout. A tap closes the copy; for an image OSD the navigation is told, as for a touch on its own OSD.
+ * and timeout. A tap closes the copy; for an image OSD the navigation is told, as for a touch on its own OSD. A drag
+ * moves it instead and the place is kept for each screen (upstream ec5597a9; it used to close on the release).
  * The image and the text OSD are kept apart as the OEM keeps them (OsdSlots, upstream 54afa09): neither removes the
  * other, each ends on its own time, the newest open one shows.
  */
@@ -54,8 +56,17 @@ final class NaviOsd extends View {
     private BroadcastReceiver receiver;
     private final Runnable expire = new Runnable() { public void run() { refresh(); } };
 
+    /** Dragging: where the finger and the banner started; the saved place for the screen shown (-1: top centre). */
+    private float downX, downY;
+    private int startLeft, startTop, screen = -2, anchor = -1;
+    private boolean touching, dragging;
+    private final int slop;
+    private final android.content.SharedPreferences prefs;
+
     private NaviOsd(Context c) {
         super(c);
+        slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        prefs = c.getSharedPreferences("pit_vehicle_ui", 0);
         setVisibility(GONE);
     }
 
@@ -212,6 +223,7 @@ final class NaviOsd extends View {
         request = null;
         image = null;
         lines = new String[0];
+        touching = dragging = false;
         setVisibility(GONE);
     }
 
@@ -227,6 +239,7 @@ final class NaviOsd extends View {
             art = null;
         }
         artKey = s.key();
+        place();
         requestLayout();
         invalidate();
     }
@@ -243,6 +256,7 @@ final class NaviOsd extends View {
             }
             else if (OsdArt.skinNow().key() != artKey) render();
             else if (drawnAlpha != VehicleDash.naviAlphaValue()) invalidate();
+            if (VehicleDash.shownScreen() != screen) place();
             ViewGroup parent = (ViewGroup) getParent();
             if (parent != null && parent.getChildAt(parent.getChildCount() - 1) != NaviOsd.this) bringToFront();
             postDelayed(this, 300);
@@ -259,9 +273,73 @@ final class NaviOsd extends View {
         if (request != null && a != null) { fade.setAlpha(drawnAlpha = VehicleDash.naviAlphaValue()); c.drawBitmap(a, MARGIN, MARGIN, fade); }
     }
 
+    /** The room the banner can move in: below the header bar (52 of 480), inside the screen. {right, top, bottom}. */
+    private int[] room(int w, int h) {
+        Bitmap a = art;
+        int right = Math.max(0, w - (a == null ? 0 : a.getWidth() + 2 * MARGIN));
+        int bottom = Math.max(0, h - (a == null ? 0 : a.getHeight() + 2 * MARGIN));
+        return new int[] { right, Math.min(bottom, Math.round(52f * h / 480)), bottom };
+    }
+
+    /** Saved place for the screen shown (a fraction of the room, so a bigger banner keeps its edge), else top centre. */
+    private void place() {
+        View parent = (View) getParent();
+        if (parent == null || art == null || dragging) return;
+        int now = VehicleDash.shownScreen();
+        if (now != screen) { screen = now; anchor = prefs.getInt("osd_anchor_" + screen, -1); }
+        int w = parent.getWidth(), h = parent.getHeight();
+        if (anchor < 0 || w <= 0 || h <= 0) { moveTo(Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, TOP_GAP); return; }
+        int[] r = room(w, h);
+        moveTo(Gravity.TOP | Gravity.LEFT, Math.round(anchor / 1001 * r[0] / 1000f), r[1] + Math.round(anchor % 1001 * (r[2] - r[1]) / 1000f));
+    }
+
+    private void moveTo(int gravity, int left, int top) {
+        FrameLayout.LayoutParams f = (FrameLayout.LayoutParams) getLayoutParams();
+        if (f == null || f.gravity == gravity && f.leftMargin == left && f.topMargin == top) return;
+        f.gravity = gravity;
+        f.leftMargin = left;
+        f.topMargin = top;
+        setLayoutParams(f);
+    }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (request == null) return false;
-        if (e.getAction() == MotionEvent.ACTION_UP) {
+        if (request == null || art == null) return false;
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            downX = e.getRawX();
+            downY = e.getRawY();
+            startLeft = getLeft();
+            startTop = getTop();
+            touching = true;
+            dragging = false;
+            return true;
+        }
+        if (!touching) return true;
+        if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
+            touching = dragging = false;
+            place();
+            return true;
+        }
+        float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+        if (dx * dx + dy * dy > slop * slop) dragging = true;
+        View parent = (View) getParent();
+        if (dragging && parent != null && parent.getWidth() > 0) {
+            int[] r = room(parent.getWidth(), parent.getHeight());
+            int x = Math.max(0, Math.min(r[0], startLeft + Math.round(dx)));
+            int y = Math.max(r[1], Math.min(r[2], startTop + Math.round(dy)));
+            moveTo(Gravity.TOP | Gravity.LEFT, x, y);
+            if (action == MotionEvent.ACTION_UP) {
+                touching = dragging = false;
+                int ax = r[0] == 0 ? 1000 : Math.round(1000f * x / r[0]);
+                int ay = r[2] == r[1] ? 1000 : Math.round(1000f * (y - r[1]) / (r[2] - r[1]));
+                anchor = ax * 1001 + ay;
+                screen = VehicleDash.shownScreen();
+                prefs.edit().putInt("osd_anchor_" + screen, anchor).apply();
+            }
+            return true;
+        }
+        if (action == MotionEvent.ACTION_UP) {
+            touching = false;
             // as the OEM: a touch closes the text OSD, and the image OSD (always timed) telling the engine; the other stays
             if (request.image) {
                 Intent i = new Intent(ACTION_USER_CLOSE);

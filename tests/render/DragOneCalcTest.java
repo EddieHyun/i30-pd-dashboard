@@ -11,7 +11,7 @@ public final class DragOneCalcTest {
     static Telemetry m=new Telemetry();
     static final DriveStats st=CarEngine.stats;
     static void set(long t,float kmh,float rpm,float pedal){
-        m.tm(7,kmh,true,t);m.tm(0,rpm,true,t);m.tm(8,1,true,t);m.tm(9,pedal,true,t);
+        m.tm(7,kmh,true,t);m.tm(0,rpm,true,t);m.tm(8,1,true,t);m.tm(9,pedal,true,t);m.tm(Telemetry.BRAKE_SWITCH,kmh==0&&pedal==0?1:0,true,t);   // on the brake while standing (the tree stages on it)
         m.tm(Telemetry.TORQUE,pedal>0?300:20,true,t);m.tm(Telemetry.POWER,pedal>0?300*rpm/7023f:2,true,t);m.tm(Telemetry.ENGINE_LOAD,pedal>0?95:15,true,t);
         Telemetry.Sample[] s=m.snapshot(t);st.update(s,t);
         PowerCluster.learn(rpm,pedal>0?300:20,pedal>0?300*rpm/7023f:2,pedal,pedal>0?95:15,kmh,t);
@@ -36,7 +36,7 @@ public final class DragOneCalcTest {
         check(drag100==rec100&&st.launch100==rec100,"드래그 0-100 = 기록's: "+drag100+" vs "+rec100);
         check(pow100==rec100,"풀가속 0-100 = 기록's: "+pow100+" vs "+rec100);
         check(d.cur[1]==st.launch60&&d.cur[3]==st.eighthS&&d.cur[4]==st.eighthTrap&&st.eighthS>0&&st.eighthS<st.quarterLastS,"드래그 0-60 · 201 m are DriveStats': "+d.cur[3]+" vs "+st.eighthS);
-        check(d.cur[0]>0.2f&&d.cur[0]<0.5f,"reaction from green to DriveStats' launch: "+d.cur[0]);
+        check(Math.abs(d.cur[0]-0.35f)<0.05f,"reaction from green to the accelerator's packet (upstream 85e7f167): "+d.cur[0]);
         check(d.best[2]==rec100,"the screen's best is this run");
         check(Records.best(Records.runKey(0))==Records.value(String.format(java.util.Locale.US,"%.3f@x",rec100)),"기록실 keeps the 0-100: "+kept);
         check(Records.best(Records.EIGHTH)==Records.value(String.format(java.util.Locale.US,"%.3f@x",st.eighthS)),"기록실 keeps the 201 m: "+kept);

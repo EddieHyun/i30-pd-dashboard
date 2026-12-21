@@ -86,7 +86,11 @@ final class TaxiCluster extends ClusterKit {
     private boolean outside;
     private int flip;
     private static final int FLIP=3;
-    private float sur(){return tariff.surcharge(hour,outside);}   // hour -1: not read yet, no night surcharge
+    private float sur(){return tariff.surcharge(hour,outside);}
+    /** 설정 → 화면 옵션 → 택시 미터 바로 시작 (taxi_launch, off by default; upstream 89edaab9): the first trip starts when the
+     *  dashboard opens, parked too; later trips on departure as before. launch(): VehicleDash, once per app start. */
+    static volatile boolean launchStart;private static volatile boolean launchDue;
+    static void launch(){if(launchStart)launchDue=true;}   // hour -1: not read yet, no night surcharge
     /** Once a second: where the car is, and whether that is out of the trip's area. */
     private void place(){
         if(!GpsFix.fresh())return;
@@ -109,6 +113,7 @@ final class TaxiCluster extends ClusterKit {
         if(hour<0||now-hourAt>=1000){hour=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);hourAt=now;place();}
         float sur=sur();
         if(waitStop&&!Float.isNaN(v)&&v<=3)waitStop=false;
+        if(launchDue){launchDue=false;if(!hired&&!waitStop)startTrip(sur);}   // after the hour and the area are read
         if(!hired&&!waitStop&&!Float.isNaN(v)&&v>3)startTrip(sur);
         if(dt>0&&dt<2000&&hired&&!Float.isNaN(v)){km+=v*dt/3600000f;tripSec+=dt/1000f;if(v<=15)slowSec+=dt/1000f;fare.add(v,dt/1000f,sur);}
     }

@@ -57,6 +57,28 @@ public final class DragTraceTest {
         Telemetry.Sample none=new Telemetry.Sample(0,false,false,false,false,0);
         for(int ms=0;ms<=3000;ms+=100)trace.record(ms,ms/50f,4000,none,null);
         assert trace.changes==0&&trace.size==31;
+        // the shifts of the run with the RPM before and after (upstream 85e7f167)
+        trace.reset();
+        trace.record(0,0,1980,0,gear(1,0),null);
+        trace.record(1200,42,6350,30,gear(1,0),null);
+        trace.record(1450,44,5200,20,gear(0,0),null);
+        trace.record(1560,45,4600,60,gear(2,40),null);
+        trace.record(1600,46,4200,10,gear(2,0),null);
+        assert trace.launchRpm==1980&&trace.peakRpm==6350&&trace.topSpeed==46&&trace.shiftCount==1;
+        assert trace.shifts[0]==1&&trace.shifts[1]==2&&trace.shifts[2]==1520&&trace.shifts[3]==45&&trace.shifts[4]==6350&&trace.shifts[5]==4200;
+        trace.reset();
+        trace.record(0,0,Float.NaN,0,gear(1,0),null);
+        trace.record(1100,20,Float.NaN,0,gear(2,0),null);
+        assert trace.launchRpm==-1&&trace.shiftCount==1&&trace.shifts[4]==-1&&trace.shifts[5]==-1;
+        // after 12 s: off the graph, still a shift of the run
+        trace.reset();
+        trace.record(11900,150,6000,0,gear(4,0),null);
+        trace.record(13000,160,5000,0,gear(5,0),null);
+        assert trace.changes==0&&trace.shiftCount==1&&trace.shifts[2]==13000&&trace.size==1;
+        // slowing down at the end: downshifts are not shifts of the run
+        trace.record(15000,120,3000,0,gear(4,0),null);
+        trace.record(16000,80,3000,0,gear(3,0),null);
+        assert trace.shiftCount==1;
         System.out.println("PASS: drag speed, RPM, gear packet timestamps, neutral, gaps, reset and 12 s at 100 Hz");
     }
 }

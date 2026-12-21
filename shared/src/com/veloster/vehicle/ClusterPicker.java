@@ -37,6 +37,20 @@ public final class ClusterPicker {
     /** The 미사용 line (2026-11-28): the list's screens switched off sit under it, at the bottom. It stays put; a row
      *  moved across it (a drag, ▲▼, a tap on 사용/미사용) is switched off or on. */
     public static final int OFF=-2;
+    /** Screens an update brought (not in the saved known mask, VehicleDash cluster_known) join the end of the favourites
+     *  once, so each gets a header tab (upstream 447e5fe1). Switched-off ones and ones already above the line stay. Moves
+     *  them in place (display order) and returns the new favourites count. A screen the owner later puts under the line
+     *  stays there: the caller saves known|ALL. */
+    public static int joinNew(int[] order,long hidden,int fav,long known){
+        int line=validFav(fav);
+        for(int s=0;s<COUNT;s++){
+            if(!has(s)||(known&(1L<<s))!=0||(hidden&(1L<<s))!=0)continue;
+            int i=0;while(i<order.length&&order[i]!=s)i++;
+            if(i<line||i==order.length)continue;
+            System.arraycopy(order,line,order,line+1,i-line);order[line++]=s;
+        }
+        return line;
+    }
     /** A saved count of favourites: at least one, at most every screen. */
     public static int validFav(int f){return Math.max(1,Math.min(LISTED,f));}
     /** Where the line goes when none is saved (the update that brought it, a new install): under the 7th screen that is

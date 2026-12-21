@@ -481,6 +481,7 @@ public final class UiText {
         EN.put("계기판 없음","No dashboard");
         EN.put("계기판 열기","Open the dashboard");
         EN.put("계기판 열기 · 길게 눌러 내 앱 · 끌어서 위치 변경 / Dashboard","Open dashboard; long-press for My Apps; drag to move");
+        EN.put("계기판 켜면 · 정차 중에도","On opening · parked too");
         EN.put("계기판 화면","Dashboard screen");
         EN.put("계기판(%2$,d km)보다 큼: %1$,d km","More than the dashboard (%2$,d km): %1$,d km");
         EN.put("계기판과 통신 끊김","Lost communication with instrument cluster");
@@ -881,6 +882,7 @@ public final class UiText {
         EN.put("닫기","Close");
         EN.put("닫힌 채 고착","Stuck closed");
         EN.put("달리면서 가속","Accelerate");
+        EN.put("달성","Progress");
         EN.put("대구","Daegu");
         EN.put("대기","Waiting");
         EN.put("대기 / Ready gear","Ready");
@@ -1103,6 +1105,7 @@ public final class UiText {
         EN.put("목적지까지","To destination");
         EN.put("목표","Target");
         EN.put("목표 ","Target ");
+        EN.put("목표 연비","Target");
         EN.put("무기한","Forever");
         EN.put("무선 시험","Wi-Fi test");
         EN.put("묶음 zip만","Bundle zip only");
@@ -1156,6 +1159,7 @@ public final class UiText {
         EN.put("바로가기: ","Shortcut: ");
         EN.put("반원 게이지","Half gauge");
         EN.put("반원 계기","Half dial");
+        EN.put("반응","Reaction");
         EN.put("반응 시간","Reaction");
         EN.put("받기","Download");
         EN.put("받기 · 2.1 MB","Get · 2.1 MB");
@@ -1230,6 +1234,7 @@ public final class UiText {
         EN.put("변경 취소","Discard changes");
         EN.put("변경됨","Changed");
         EN.put("변속","Shifting");
+        EN.put("변속 RPM","Shift RPM");
         EN.put("변속 권장","Shift hint");
         EN.put("변속 램프","Shift light");
         EN.put("변속 레버","Shift lever");
@@ -1248,9 +1253,12 @@ public final class UiText {
         EN.put("변속 알림음","Shift beep");
         EN.put("변속 알림음 · 맞춤 소리","Shift beep · rev-match sounds");
         EN.put("변속 알림음 음량","Shift beep volume");
+        EN.put("변속 없음","No shifts");
+        EN.put("변속 전","Before");
         EN.put("변속 크랙","Shift crack");
         EN.put("변속 크랙 (시험)","Shift crack (trial)");
         EN.put("변속 표시·음악","Shift lights, music");
+        EN.put("변속 후","After");
         EN.put("변속·구동","Transmission");
         EN.put("변속기","Transmission");
         EN.put("변속기 (TCU)","Transmission (TCU)");
@@ -1330,6 +1338,7 @@ public final class UiText {
         EN.put("브레이크","Brake");
         EN.put("브레이크 (누르고 있기)","Brake (hold)");
         EN.put("브레이크 디스크 과열","Brake disc overheated");
+        EN.put("브레이크 밟고 정차","Stop on the brake");
         EN.put("브레이크 스위치","Brake switch");
         EN.put("브레이크 스위치 A/B 신호 불일치","Brake switch A/B signal mismatch");
         EN.put("브레이크 스위치 B 회로 이상","Brake switch B circuit");
@@ -1364,6 +1373,7 @@ public final class UiText {
         EN.put("블립 부족","Short");
         EN.put("블립이 목표 RPM에 맞을 때","When the blip hits the target rpm");
         EN.put("비","Rain");
+        EN.put("비교","Compare");
         EN.put("비상","Hazard");
         EN.put("비상 위치 도달 불가","Emergency position not reachable");
         EN.put("비우면 기본값","blank = default");
@@ -2185,6 +2195,8 @@ public final class UiText {
         EN.put("이미 최신","Already up to date");
         EN.put("이미 페어링됨 · 연결은 해당 앱에서","Already paired · connect in its app");
         EN.put("이번","This run");
+        EN.put("이번 기록","This run");
+        EN.put("이번 기록 상세","This run's details");
         EN.put("이번 달","This month");
         EN.put("이번 랩","This lap");
         EN.put("이번 주","This week");
@@ -2199,6 +2211,7 @@ public final class UiText {
         EN.put("이전 버전","Older version");
         EN.put("이전 버전으로","Previous version");
         EN.put("이전 시험 백업 남음 · 먼저 원상복구","Earlier test backup left · restore it first");
+        EN.put("이전 최고","Previous best");
         EN.put("인제 스피디움","Inje Speedium");
         EN.put("인젝터 전원 그룹 A 회로 이상","Injector supply group A circuit");
         EN.put("인젝터 전원 그룹 B 회로 이상","Injector supply group B circuit");
@@ -2701,6 +2714,7 @@ public final class UiText {
         EN.put("초","s");
         EN.put("초 평균","s avg");
         EN.put("초기화","Reset");
+        EN.put("초록불 · 브레이크 떼고 가속","On green · brake off, throttle on");
         EN.put("촉매","Cat");
         EN.put("촉매 뒤 연료 보정 농후","Post-catalyst fuel trim too rich");
         EN.put("촉매 뒤 연료 보정 희박","Post-catalyst fuel trim too lean");
@@ -2759,6 +2773,7 @@ public final class UiText {
         EN.put("출력·토크 곡선·기록 지우기","Clear power curve and runs");
         EN.put("출력·토크 칸 · 게이지 · 그래프","Power·torque cells · gauges · graphs");
         EN.put("출력·토크 칸·게이지·그래프·플로팅 · 누르면 바뀜","Power · torque cells, gauges, graphs, floating · tap to change");
+        EN.put("출발 RPM","Launch RPM");
         EN.put("출발 · %d초","Go · %ds");
         EN.put("출발 후 12초 기록","First 12 s after the launch");
         EN.put("출발선 위치는 추정","Start / finish line estimated");
@@ -2915,6 +2930,7 @@ public final class UiText {
         EN.put("타코","Tacho");
         EN.put("태백 스피드웨이","Taebaek Speedway");
         EN.put("택시","Taxi");
+        EN.put("택시 미터 바로 시작","Start taxi meter at launch");
         EN.put("택시 미터기","Taxi meter");
         EN.put("탭","Tap");
         EN.put("탭: 계속 · 길게: 초기화","Tap: resume · Hold: clear");
@@ -3008,6 +3024,7 @@ public final class UiText {
         EN.put("페달 90 %↑ · 2초 · 1,500 rpm↑","Pedal 90 %↑ · 2 s · 1,500 rpm↑");
         EN.put("페달 뗀 뒤 팝 시간","Pops after a lift, how long");
         EN.put("페달 뗀 뒤 팝이 이어지는 시간 · 100 %가 원래","How long pops go on after a lift · 100 % = as before");
+        EN.put("페달 신호 대기","Waiting for pedals");
         EN.put("페리","Ferry");
         EN.put("페어링","Pair");
         EN.put("페어링 상태 확인 불가","Pairing state unknown");
@@ -3037,7 +3054,9 @@ public final class UiText {
         EN.put("편안하게 달리는 중이에요","Cruising comfortably");
         EN.put("편집","Edit");
         EN.put("평균","Avg");
+        EN.put("평균 대비","Vs avg");
         EN.put("평균 연비","Avg economy");
+        EN.put("평균 연비 대기","Waiting for average");
         EN.put("평지","flat road");
         EN.put("평지 · 브레이크 없이","Flat road · no brake");
         EN.put("포천 레이스웨이","Pocheon Raceway");
