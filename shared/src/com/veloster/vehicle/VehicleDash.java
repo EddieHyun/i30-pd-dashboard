@@ -1952,7 +1952,6 @@ public final class VehicleDash extends View implements Runnable {
             if(verb.equals("prefs")&&(w.length<2||!w[1].equals("load"))){testLog(PrefsSnap.test(c,w.length>1?w[1]:"",w.length>2?w[2]:null));return;}   // S2: save is read only
             if(verb.equals("play")){play(c,w);return;}   // 시험 시나리오 (T1): each step is a command and checked as one
             if(verb.equals("screen")||verb.equals("settings")||verb.equals("press")||verb.equals("touch")){
-                if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}   // 4-2: no screen change on the move
                 if(d==null||!d.resumed){if(tries>=8){testLog("TEST "+verb+": no dashboard");return;}
                     if(tries==0)c.startActivity(new android.content.Intent(c,com.veloster.dashboard.DashboardActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
                     new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable(){public void run(){test(c,cmd,tries+1);}},500);return;}
@@ -1981,7 +1980,6 @@ public final class VehicleDash extends View implements Runnable {
                     if(d!=null){d.soundLoad(p);d.applySound();if(w[1].equals("engine_sound_place")||w[1].equals("engine_sound_fast")||w[1].equals("engine_sound_yield"))d.sound.play(-1);}}   // read at thread start: the tick starts it again
                 testLog("TEST set "+w[1]+" "+was+" -> "+o);return;}
             if(verb.equals("prefs")||verb.equals("lang")){   // S2's load · 언어: settings change, not on the move
-                if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}
                 if(verb.equals("prefs")){testLog(PrefsSnap.test(c,"load",w.length>2?w[2]:null));return;}
                 String l=w.length>1?w[1]:"";if(!l.equals("ko")&&!l.equals("en")&&!l.equals("auto")){testLog("TEST lang ko | en | auto");return;}
                 String was=LanguageSettings.selection(c);LanguageSettings.save(c,l);testLog("TEST lang "+was+" -> "+l+" (restart to show)");return;}
@@ -2002,7 +2000,6 @@ public final class VehicleDash extends View implements Runnable {
                     +", engine "+engineOn+", "+(sp.valid?sp.value+" km/h":"no speed")+(live?", hscan live":"")+", theme "+p.getString("theme","n")+", screen_fx "+p.getBoolean("screen_fx",false)+", float "+(FloatPanel.shape!=FloatPanel.OFF?"on":"off"));return;}
             if(verb.equals("rows")||verb.equals("tap")){
                 if(tries==0&&rowsBusy){rowsQ.add(cmd);return;}if(tries<=0)rowsStart(c);   // one at a time (rowsQ); 1: rows N's own second step
-                if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}
                 if(verb.equals("rows")&&w.length>1){test(c,"settings "+w[1],0);new android.os.Handler().postDelayed(new Runnable(){public void run(){test(c,"rows",1);}},600);return;}   // rows N: that page first
                 if(d==null||!d.resumed){testLog("TEST "+verb+": no dashboard (settings N first)");return;}
                 d.testRows(w,0);return;}
