@@ -13,6 +13,10 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1221n] 2026-12-21
+엔진음 자동: 음악 안 끊기게 | Engine sound Auto: music keeps playing
+엔진음 자동: 중음 키워 잘 들리게 | Engine sound Auto: clearer midrange
+
 [car test-1221m] 2026-12-21
 엔진 사운드 자동: 블루투스 음악 중 2배 크게 | Engine sound Auto: 2x louder over BT music
 

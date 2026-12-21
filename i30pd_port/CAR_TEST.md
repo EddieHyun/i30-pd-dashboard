@@ -1,5 +1,23 @@
 # 실차 시험 체크리스트
 
+## 엔진음 자동(BT 세션 13) 음악 끊김·크기 (2026-12-21 저녁, test-1221n, 실차 확인 남음)
+
+12-21 저녁 owner: "소리는 들리는데 음악이 엄청 끊기고 아직 작아". 원인과 고친 것:
+- **끊김**: 4.2 믹서는 스트림 트랙 하나가 모자라면 그 출력을 한 차례씩 건너뛴다. 그래서 같은 출력의 BT 음악도 같이 끊겼다. 언더런은 모노 첫 12초 43회, 스테레오 87초 181회였고, 앱 GC 멈춤은 최대 549 ms였다.
+  → 자동(소스 세션)만 2초 정적 루프 트랙(링)으로 바꿨다. 이 트랙은 믹서를 기다리게 하지 않는다. 4.2 에뮬레이터에서 600 ms 멈춤을 넣었을 때 스트림은 언더런 37회, 링은 0회였다.
+- **크기**: 엔진 5·200 %는 이미 꽉 차 있었다(2000 rpm RMS −3.4 dBFS, 피크 0). 다만 99 %가 300 Hz 아래였다.
+  → 이 경로만 SourceTone(구동 x6 → 150 Hz 아래 컷 → x4 → 리미터 0.9)을 거친다. 300 Hz~3 kHz는 공회전 +13 dB, 2000 rpm +10, 3500 +0.5, 5500 −5.5 dB이고, 전체 에너지는 1~9 dB 줄었다(음악과 더해 넘치는 것도 줄어듦).
+
+순서:
+- [ ] 0. 연결되면 소리부터 끈다. `carpi t 'tap SOUND_ON 끔' 'set engine_sound_mix 0' 'set engine_sound_volume 170' 'get engine_sound engine_sound_mix engine_sound_volume engine_sound_place engine_sound_route'` → 끔·0·170·위치 3(또는 2)·경로 0
+- [ ] 1. test-1221n 이상 설치(`~/car/instx.sh`), `carpi t dump`로 버전 확인
+- [ ] 2. (owner 허락 뒤, P 아니어도 됨) BT 음악 재생 → `carpi t 'set engine_sound_mix 100' 'set engine_sound_volume 200' 'tap SOUND_ON 켬'`. 로그 `Engine sound on: route 5 … session 13 (source's) ring 22050 lead 2048 tone`
+- [ ] 3. 1분 뒤 `dumpsys media.audio_flinger` 한 번(작음). 우리 트랙 `fCount 22050`, Underruns 0. BT 트랙(pid 166) Underruns가 늘지 않는지
+- [ ] 4. owner: 음악이 끊기는지, 엔진음 크기가 어떤지(공회전·2000·3500 rpm). 음악이 찌그러지면(엔진과 더해 넘침) 알려 달라
+- [ ] 5. 30초마다 나오는 `Engine sound: … ring late N`을 본다. N이 늘면 그만큼 엔진음이 잠깐 비었다(음악은 그대로)
+- [ ] 6. `ring refused` · `does not move` · `ring write` 로그가 보이면 펌웨어가 정적 트랙을 다르게 다룬 것이다. 이때는 예전 스트림으로 돌아가 끊김이 남는다
+- [ ] 7. 끝: 0번과 같이 끄고 되돌린 뒤 플로팅 켠 순정 내비로
+
 ## 엔진 사운드 소리 위치 (2026-12-20, test-1220g, 실차 확인 남음)
 
 설정 → 엔진 사운드 → **소리 위치** `앞 · 전체 · 뒤`(기본 전체). 앞 = 예전 알림 채널(0x41, 펌웨어가 앞으로 정함). 전체·뒤 = 앱 전용

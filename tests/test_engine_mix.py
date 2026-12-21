@@ -18,19 +18,23 @@ STUBS = {
     'android/media/AudioTrack.java': '''package android.media;
 import java.util.concurrent.*;
 public class AudioTrack {
- public static final int MODE_STREAM=1,STATE_INITIALIZED=1;
- public static volatile AudioTrack current;public final int stream,requested;public int session;
- public static boolean refuseSmall,refuseSession;
+ public static final int MODE_STATIC=0,MODE_STREAM=1,STATE_INITIALIZED=1,STATE_NO_STATIC_DATA=2,SUCCESS=0;
+ public static volatile AudioTrack current;public final int stream,requested,mode;public int session;
+ public static boolean refuseSmall,refuseSession,refuseStatic,freezeHead;
+ public volatile boolean playing,written;public int loopStart=-1,loopEnd=-1,loopCount,head;
  public static final java.util.List<AudioTrack> tracks=new CopyOnWriteArrayList<AudioTrack>();
  private boolean initialized;
  public volatile boolean stopped,released;
  public final BlockingQueue<short[]> blocks=new LinkedBlockingQueue<short[]>();
  public final Semaphore next=new Semaphore(0);
- public AudioTrack(int s,int r,int c,int e,int b,int mode){stream=s;requested=b;initialized=!refuseSmall||b>=4096;tracks.add(this);current=this;}
+ public AudioTrack(int s,int r,int c,int e,int b,int mode){stream=s;requested=b;this.mode=mode;initialized=!refuseSmall||b>=4096;tracks.add(this);current=this;}
  public AudioTrack(int s,int r,int c,int e,int b,int mode,int ses){this(s,r,c,e,b,mode);session=ses;if(refuseSession)initialized=false;}
  public static int getMinBufferSize(int r,int c,int e){return 4096;}
- public int getState(){return initialized?STATE_INITIALIZED:0;}public void play(){}
+ public int getState(){return !initialized?0:mode==MODE_STATIC&&!written?STATE_NO_STATIC_DATA:STATE_INITIALIZED;}public void play(){playing=true;}
+ public int setLoopPoints(int s,int e,int c){if(mode!=MODE_STATIC||playing||refuseStatic)return -3;loopStart=s;loopEnd=e;loopCount=c;return SUCCESS;}
+ public int getPlaybackHeadPosition(){if(!freezeHead)head+=256;return head;}   // a static ring: the mixer plays 256 frames per look
  public int write(short[] pcm,int off,int n){
+  if(mode==MODE_STATIC&&!playing){written=true;return n;}   // the ring's first, silent fill
   blocks.add(java.util.Arrays.copyOfRange(pcm,off,off+n));
   try{next.acquire();return n;}catch(InterruptedException stopped){Thread.currentThread().interrupt();return -1;}
  }
@@ -137,7 +141,7 @@ public class EngineMixRuntime {
  static int cases;
  static void reset(){
   check(ServiceManager.listener==null,"listener released");AudioTrack.current=null;
-  AudioTrack.tracks.clear();AudioTrack.refuseSmall=AudioTrack.refuseSession=false;EngineSound.srcStereo=0;android.util.Log.engineStart="";
+  AudioTrack.tracks.clear();AudioTrack.refuseSmall=AudioTrack.refuseSession=AudioTrack.refuseStatic=AudioTrack.freezeHead=false;EngineSound.ringRefused=false;android.util.Log.engineStart="";
   MicomAudioManager.starts.clear();MicomAudioManager.ends.clear();MicomAudioManager.allow=true;
   MicomAudioManager.dropSettings=MicomAudioManager.denyGroup=MicomAudioManager.resetOnStart=MicomAudioManager.badIdentity=false;
   MicomAudioManager.allocated=0x44;MicomAudioManager.created=MicomAudioManager.configured=0;MicomAudioManager.state=null;MicomAudioManager.startPosition=-9;
@@ -266,19 +270,41 @@ public class EngineMixRuntime {
   check(android.util.Log.engineSource.contains("mode 14 (bluetooth) session 13 -> route 5"),"logged: "+android.util.Log.engineSource);
   closed(sound,t);
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.refuseSession=true;sound=sound();
+  sound.play(0);t=track(3);block(t);check(audible(next(t,50)),"plays");
+  check(t.stream==12&&t.session==0&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"session refused (ring and stream): route 0 (front)");
+  check(!EngineSound.ringRefused,"a refused session is not the ring's fault");
+  closed(sound,t);
+  ring();
+ }
+ /** 자동 on a source's session: a static track looping over RING (the mixer never waits for it, so the music never stops
+  *  with it), filled ahead of the play position, the tone (SourceTone) never past its ceiling; a ring that does not move or is
+  *  refused: the stream as before. */
+ static void ring()throws Exception{
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;EngineSound sound=sound();
+  sound.play(0);AudioTrack t=track(1);short[] b=block(t);int peak=0;boolean any=false;
+  for(int k=0;k<12;k++){for(short v:b){peak=Math.max(peak,Math.abs(v));any|=v!=0;}b=next(t,50);}
+  check(t.mode==AudioTrack.MODE_STATIC&&t.requested==EngineSound.RING*2&&t.loopStart==0&&t.loopEnd==EngineSound.RING&&t.loopCount==-1,"a static track looping over the ring");
+  check(b.length==EngineSound.RING&&t.session==13&&MicomAudioManager.starts.isEmpty(),"the whole ring on session 13, no micom call");
+  check(any&&peak<=SourceTone.CEIL*32000+1,"audible, never past the tone's ceiling: "+peak);
+  check(android.util.Log.engineStart.contains("session 13 (source's) ring "+EngineSound.RING+" lead 2048 tone"),"logged: "+android.util.Log.engineStart);
+  closed(sound,t);
+  // the ring's own arithmetic: what was played is cleared; run past (we fell behind): late, writing again just ahead
+  int n=EngineSound.RING;EngineSound.Ring g=new EngineSound.Ring(n);short[] ones=new short[512];java.util.Arrays.fill(ones,(short)7);
+  g.put(ones,512);check(g.ahead(0,512)==512,"512 ahead");
+  check(g.ahead(300,512)==212&&g.pcm[299]==0&&g.pcm[300]==7,"played frames cleared");
+  check(g.ahead(n+1000,512)==512&&g.late==1&&g.w==1512&&g.pcm[511]==0,"run past: late, write 512 ahead of it, all behind it silent");
+  g.put(ones,512);check(g.ahead(1100,512)==924&&g.late==1,"back on time");cases++;
+  // the position never moves: the stream on the same session
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.freezeHead=true;sound=sound();
+  sound.play(0);t=track(1);block(t);SystemClock.now+=EngineSound.RING_STILL_MS+100;t.next.release();
+  AudioTrack s2=track(2);block(s2);
+  check(s2.mode==AudioTrack.MODE_STREAM&&s2.session==13&&t.released&&EngineSound.ringRefused,"a still ring: the stream on session 13");
+  closed(sound,s2);
+  // refused by the firmware: the stream from the start
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.refuseStatic=true;sound=sound();
   sound.play(0);t=track(2);block(t);check(audible(next(t,50)),"plays");
-  check(t.stream==12&&t.session==0&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"session refused: route 0 (front)");
+  check(t.mode==AudioTrack.MODE_STREAM&&t.session==13&&AudioTrack.tracks.get(0).released&&android.util.Log.engineStart.contains("stream tone"),"ring refused: the stream");
   closed(sound,t);
-  for(int st=1;st<=2;st++){   // 시험 스테레오: interleaved L R, R = L 12 ms late (1) or -L (2)
-   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;EngineSound.srcStereo=st;sound=sound();
-   sound.play(0);t=track(1);short[] b=block(t);java.util.List<Short> l=new java.util.ArrayList<Short>(),r=new java.util.ArrayList<Short>();
-   for(int k=0;k<8;k++){for(int i=0;i<b.length;i+=2){l.add(b[i]);r.add(b[i+1]);}b=next(t,50);}
-   check(b.length%2==0&&t.session==13,"stereo "+st+": pairs on session 13");
-   boolean ok=true,any=false;int d=EngineSound.STEREO_DELAY;
-   for(int i=d;i<l.size();i++){short want=st==1?l.get(i-d):(short)Math.max(-32767,-l.get(i));if(r.get(i)!=want)ok=false;if(l.get(i)!=0)any=true;}
-   check(ok&&any,"stereo "+st+": the right channel");
-  closed(sound,t);
-  }
  }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
  static void recordingWithoutPack()throws Exception{
@@ -312,13 +338,13 @@ class EngineMixTests(unittest.TestCase):
             harness = root / 'EngineMixRuntime.java'
             harness.write_text(HARNESS, encoding='utf-8')
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine')]
+                                    for name in ('EngineSound', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 28 engine mix cases', result.stdout)
+            self.assertIn('PASS 30 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':
