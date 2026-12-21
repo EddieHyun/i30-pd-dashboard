@@ -1,5 +1,20 @@
 # 실차 시험 체크리스트
 
+## 엔진음 반응 속도 A/B · 물리 모델 끊김 (2026-12-21 밤, test-1221q, 다음 연결 때)
+
+12-21 20:03 test-1221o 실차: owner "볼륨 100, 엔진 100으로 하니 깨지는 소리는 확실히 줄었어. 여전히 반응 속도 및 소리가 마음에 들진 않지만", "물리 소리(4기통 터보 · 물리 모델)는 부담이 많은지 끊김이 좀 있어". 찢어짐은 폰 BT 볼륨이 커서 음악이 크고, 엔진음 게인을 올린 탓(owner). **이번 시험 기준값: 엔진 사운드 볼륨 100 · 엔진 층 100.** 20:07에 파이가 끊겨 엔진음을 끄지 못했다(owner가 끔).
+
+test-1221q: 숨은 값 `engine_sound_lead`(메뉴 없음, 재설치 없이 바로 적용, 256~11025, 기본 2048 = 186 ms), 물리 모델 팩을 프로세스에서 한 번만 읽음(다시 켤 때마다 0.3~0.8초 무음이던 것), 30초 기록에 `synth|loops|recording`과 `lead N`.
+
+순서(파이 연결되면 APK를 파이로 바로: `scp dashboard-i30pd-platform.apk carpi:/tmp/x.apk && ssh carpi 'bash ~/car/instx.sh /tmp/x.apk com.veloster.dashboard'`, 설치 뒤 `carpi t 'screen 8'`로 계기판을 한 번 띄워야 엔진음이 돈다):
+- [ ] 0. 엔진음 끄기·되돌리기(아래 0번과 같음)
+- [ ] 1. test-1221q 설치, `carpi t dump` 버전 확인
+- [ ] 2. owner 허락 뒤 BT 음악 켠 채 `carpi t 'set engine_sound_volume 100' 'set engine_sound_mix 100' 'set engine_sound true'`, 켠 시각 알림
+- [ ] 3. lead A/B: `set engine_sound_lead 2048` → 1분 → `1024`(93 ms) → 1분 → `1536`. 바꿀 때마다 시각을 owner에게 알리고 반응·끊김을 묻는다. 30초 기록 `ring late N lead M`의 N 증가를 값마다 적는다
+- [ ] 4. 엔진 종류 비교: 기본 합성(1.6 터보 4기통)과 4기통 터보 · 물리 모델을 1분씩. 30초 기록의 `ms of CPU per s`·`ring late`·앱 GC(`dalvikvm( <pid>)` paused)를 비교
+- [ ] 5. 음악 10초 일시정지 → 다시 재생. `the ring stopped (the output's), waiting` 뒤 바로 이어지는지
+- [ ] 6. 끝: `set engine_sound false`, `set engine_sound_lead 2048`, 볼륨·mix 되돌림, 플로팅 켠 순정 내비
+
 ## 엔진음 자동(BT 세션 13) 음악 끊김·크기 (2026-12-21 밤, test-1221o, 실차 확인 남음)
 
 12-21 저녁 owner: "소리는 들리는데 음악이 엄청 끊기고 아직 작아". 원인과 고친 것:
