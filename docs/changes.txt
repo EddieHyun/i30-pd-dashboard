@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car v1.35.1] 2026-12-21
+지하차도 아이콘 더 어둡게 · 아치 굵게 | Underpass icon: darker, bold arch
+
 [car v1.35.0] 2026-12-21
 디자인 B: 둥근 면 · 가는 숫자 · 밤은 한 단계 낮춤 | New look B: round faces, thin digits, dimmer at night
 택시 음악 칸 앨범 아트 · 곡 바뀜 카드 · 가사 시간 고정 | Taxi radio art, track card, lyrics time held on pause
@@ -26,6 +29,9 @@
 끊긴 값 2.5초 뒤 '—' · 상단 바 자리 고정 · 겹침 고침 | Stale values '—' after 2.5 s; steady header; overlaps
 블루투스 켜면 바로 재연결 · 폰 업데이트는 바뀐 부분만 | BT on: reconnects at once; phone updates: changes only
 화면 전환 효과 켬/끔 (기본 끔), 화면 바꾼 뒤 렉 고침 | Screen transition switch (off); less lag after a switch
+
+[phone 1.94] 2026-12-21
+지하차도 아이콘 더 어둡게 · 아치 굵게 | Underpass icon: darker, bold arch
 
 [phone 1.92] 2026-12-21
 차 업데이트 미리 보내기 · 이전 버전으로 · 전송 빨라짐 | Car update ahead, previous version, faster send

@@ -98,7 +98,7 @@ final class NaviMarks {
     /** 지하차도 진입(owner 12-21 스케치, 시안 underpass_icon): 위가 둥근 터널 입구(아래 열림) 안으로 직진 화살표. 몸통은
      *  아래가 넓고 아치 입구 높이에서 어깨처럼 좁아져 화살촉까지; 좁아진 윗부분(아치 안)은 어두운 톤 면(IN_TONE)이라 밑으로
      *  꺼져 들어가 보인다. 아치 · 아래 몸통은 한 경로(ink), 윗부분은 따로(겹치지 않게 어깨 선에서 나눔). ±k 상자 안. */
-    static float IN_TONE=.5f,IN_ARCH=.13f;   // 윗부분 밝기(ink 알파 배율) · 아치 두께(k 배율) — 시안 A
+    static float IN_TONE=.32f,IN_ARCH=.18f;   // 윗부분 밝기(ink 알파 배율) · 아치 두께(k 배율) — 시안 B(owner 12-21 고름)
     static boolean SIDE_ARCH=false;           // 옆길의 흐린 지하차도도 이 모양으로 (시안, 기본 끔)
     static void into(Canvas c,Paint p,Path q,float x,float y,float k,int ink){
         float aw=IN_ARCH*k,ro=.62f*k,ys=Math.round(y+.1f*k),yw=y+.4f*k,hb=.27f*k,hn=.14f*k,hh=.31f*k,hy=y-.3f*k,tip=y-.64f*k,m=(ys+yw)/2;
