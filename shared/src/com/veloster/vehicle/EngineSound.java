@@ -50,9 +50,10 @@ final class EngineSound implements Runnable {
     /** How often 자동 reads the source (MicomAudioManager.getAudioMode: the service's mPreAudioMode, the mode the session gate follows). */
     static final long SOURCE_POLL_MS=1000;
     /** A micom audio mode's track session (V141 MicomAudioService.setAudioSessionTrack, names AudioManager.SESSION_TRACK_*) for the
-     *  sources the Android main output carries; 0 for the rest (bluetooth 14: unproven, radio, CarPlay, none): route 0. */
+     *  sources the Android main output carries; 0 for the rest (radio, CarPlay, none): route 0. Bluetooth 14: session 13, its
+     *  track playing on the main output in our car's dump (12-21 evening, Server at 44.1 kHz). */
     static int sourceSession(int mode){
-        switch(mode){case 9:return 11;case 25:return 12;case 18:return 10;case 10:return 22;case 23:return 21;default:return 0;}
+        switch(mode){case 9:return 11;case 25:return 12;case 18:return 10;case 10:return 22;case 23:return 21;case 14:return 13;default:return 0;}
     }
     static String sourceName(int mode){
         switch(mode){case 9:return "USB";case 25:return "USB video";case 18:return "my music";case 10:return "DMB";case 23:return "Android Auto";
@@ -191,6 +192,7 @@ final class EngineSound implements Runnable {
             int ses=0;
             if(follow){modes=newRouter(context);int[] a=auto(modes,srcMode);srcMode=a[0];ses=a[1];if(ses>0)r=SRC;polled=SystemClock.uptimeMillis();}
             o=open(r,mode,pl,ses,min);
+            if(o==null&&r==SRC)o=open(0,mode,pl,0,min);   // the source's session refused: 앞
             if(o==null)return;
             EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK];int flames=0;
             RevPreview rev=new RevPreview();boolean revOn=false;

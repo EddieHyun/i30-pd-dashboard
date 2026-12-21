@@ -20,14 +20,14 @@ import java.util.concurrent.*;
 public class AudioTrack {
  public static final int MODE_STREAM=1,STATE_INITIALIZED=1;
  public static volatile AudioTrack current;public final int stream,requested;public int session;
- public static boolean refuseSmall;
+ public static boolean refuseSmall,refuseSession;
  public static final java.util.List<AudioTrack> tracks=new CopyOnWriteArrayList<AudioTrack>();
- private final boolean initialized;
+ private boolean initialized;
  public volatile boolean stopped,released;
  public final BlockingQueue<short[]> blocks=new LinkedBlockingQueue<short[]>();
  public final Semaphore next=new Semaphore(0);
  public AudioTrack(int s,int r,int c,int e,int b,int mode){stream=s;requested=b;initialized=!refuseSmall||b>=4096;tracks.add(this);current=this;}
- public AudioTrack(int s,int r,int c,int e,int b,int mode,int ses){this(s,r,c,e,b,mode);session=ses;}
+ public AudioTrack(int s,int r,int c,int e,int b,int mode,int ses){this(s,r,c,e,b,mode);session=ses;if(refuseSession)initialized=false;}
  public static int getMinBufferSize(int r,int c,int e){return 4096;}
  public int getState(){return initialized?STATE_INITIALIZED:0;}public void play(){}
  public int write(short[] pcm,int off,int n){
@@ -137,7 +137,7 @@ public class EngineMixRuntime {
  static int cases;
  static void reset(){
   check(ServiceManager.listener==null,"listener released");AudioTrack.current=null;
-  AudioTrack.tracks.clear();AudioTrack.refuseSmall=false;android.util.Log.engineStart="";
+  AudioTrack.tracks.clear();AudioTrack.refuseSmall=AudioTrack.refuseSession=false;android.util.Log.engineStart="";
   MicomAudioManager.starts.clear();MicomAudioManager.ends.clear();MicomAudioManager.allow=true;
   MicomAudioManager.dropSettings=MicomAudioManager.denyGroup=MicomAudioManager.resetOnStart=MicomAudioManager.badIdentity=false;
   MicomAudioManager.allocated=0x44;MicomAudioManager.created=MicomAudioManager.configured=0;MicomAudioManager.state=null;MicomAudioManager.startPosition=-9;
@@ -236,12 +236,12 @@ public class EngineMixRuntime {
   *  any other source route 0. A source change swaps the output inside the thread: the new track first, the old one cut. */
  static void auto()throws Exception{
   check(EngineSound.sourceSession(9)==11&&EngineSound.sourceSession(25)==12&&EngineSound.sourceSession(18)==10&&EngineSound.sourceSession(10)==22
-   &&EngineSound.sourceSession(23)==21&&EngineSound.sourceSession(14)==0&&EngineSound.sourceSession(1)==0&&EngineSound.sourceSession(-1)==0,"source sessions");
+   &&EngineSound.sourceSession(23)==21&&EngineSound.sourceSession(14)==13&&EngineSound.sourceSession(1)==0&&EngineSound.sourceSession(-1)==0,"source sessions");
   for(int mode:new int[]{SoundYield.OFF,SoundYield.DUCK}){
-   reset();EngineSound.yieldMode=mode;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;EngineSound sound=sound();
+   reset();EngineSound.yieldMode=mode;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=2;EngineSound sound=sound();
    sound.play(0);AudioTrack a=track(1);block(a);next(a,50);
-   check(a.stream==12&&a.session==0&&MicomAudioManager.created==0,"bluetooth: route 0, mode="+mode);
-   check(android.util.Log.engineSource.contains("mode 14 (bluetooth) session 0 -> route 0"),"logged: "+android.util.Log.engineSource);
+   check(a.stream==12&&a.session==0&&MicomAudioManager.created==0,"radio: route 0, mode="+mode);
+   check(android.util.Log.engineSource.contains("mode 2 (radio) session 0 -> route 0"),"logged: "+android.util.Log.engineSource);
    if(mode==SoundYield.OFF)check(MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"the alarm path");
    MicomAudioManager.audioMode=9;SystemClock.now+=EngineSound.SOURCE_POLL_MS;a.next.release();
    AudioTrack b=track(2);check(b!=a,"a new track");block(b);check(audible(next(b,50))||mode!=SoundYield.OFF,"plays on the source's session");
@@ -260,6 +260,15 @@ public class EngineMixRuntime {
   sound.play(0);AudioTrack t=track(1);block(t);check(audible(next(t,50)),"plays");
   check(t.stream==3&&t.session==12&&MicomAudioManager.starts.isEmpty()&&MicomAudioManager.created==0,"USB video from the start: session 12, no micom call");
   closed(sound,t);check(MicomAudioManager.ends.isEmpty(),"nothing closed that was not opened");
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;sound=sound();
+  sound.play(0);t=track(1);block(t);check(audible(next(t,50)),"plays");
+  check(t.stream==3&&t.session==13&&MicomAudioManager.starts.isEmpty()&&MicomAudioManager.created==0,"bluetooth: session 13, no micom call");
+  check(android.util.Log.engineSource.contains("mode 14 (bluetooth) session 13 -> route 5"),"logged: "+android.util.Log.engineSource);
+  closed(sound,t);
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.refuseSession=true;sound=sound();
+  sound.play(0);t=track(2);block(t);check(audible(next(t,50)),"plays");
+  check(t.stream==12&&t.session==0&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"session refused: route 0 (front)");
+  closed(sound,t);
  }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
  static void recordingWithoutPack()throws Exception{
@@ -299,7 +308,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 24 engine mix cases', result.stdout)
+            self.assertIn('PASS 26 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':
