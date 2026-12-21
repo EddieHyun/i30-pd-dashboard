@@ -1245,7 +1245,7 @@ public final class VehicleDash extends View implements Runnable {
     }};
     private static boolean opening;private static final java.util.ArrayList<Runnable> LATER=new java.util.ArrayList<Runnable>();
     private static final Runnable FLUSH=new Runnable(){public void run(){
-        opening=false;Runnable[] r=LATER.toArray(new Runnable[0]);LATER.clear();for(Runnable x:r)x.run();}};
+        opening=false;Runnable[] r=LATER.toArray(new Runnable[0]);LATER.clear();for(Runnable x:r)try{x.run();}catch(RuntimeException e){android.util.Log.w("VehicleDash","LATER failed: "+e);}}};   // one failing later start does not stop the rest (issue #14)
     /** The dashboard activity is being made: afterFirstFrame waits for its first frame (at most 3 s). Main thread. */
     public static void opening(){
         opening=true;android.os.Handler h=new android.os.Handler(android.os.Looper.getMainLooper());h.removeCallbacks(FLUSH);h.postDelayed(FLUSH,3000);}

@@ -33,9 +33,18 @@ public final class DashboardActivity extends Activity {
         if(b==null){build();return;}
         getWindow().setBackgroundDrawable(new android.graphics.drawable.BitmapDrawable(getResources(),b));
         final android.view.View root=getWindow().getDecorView();
-        root.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener(){boolean once;public void onDraw(){   // the first drawn frame (a pre-draw can be cancelled: a new surface)
+        final android.view.ViewTreeObserver.OnDrawListener drawn=new android.view.ViewTreeObserver.OnDrawListener(){boolean once;public void onDraw(){   // the first drawn frame (a pre-draw can be cancelled: a new surface)
             if(once)return;once=true;final android.view.ViewTreeObserver.OnDrawListener me=this;
-            root.post(new Runnable(){public void run(){root.getViewTreeObserver().removeOnDrawListener(me);if(!isFinishing())build();}});}});   // posted in the frame: runs after it is out
+            root.post(new Runnable(){public void run(){root.getViewTreeObserver().removeOnDrawListener(me);if(!isFinishing())build();}});}};   // posted in the frame: runs after it is out
+        // Issue #14: the first onResume comes before the window is attached, and Android 4.2 (the head unit) drops an OnDrawListener
+        // added to a view not attached yet (ViewTreeObserver.merge carries it only from 8.0): the picture stayed, the dashboard was
+        // never built. So the listener goes on at the attach, and the dashboard is built anyway if no frame came in 1.5 s.
+        if(root.getWindowToken()!=null)root.getViewTreeObserver().addOnDrawListener(drawn);
+        else root.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(android.view.View v){v.removeOnAttachStateChangeListener(this);v.getViewTreeObserver().addOnDrawListener(drawn);}
+            public void onViewDetachedFromWindow(android.view.View v){}});
+        new android.os.Handler().postDelayed(new Runnable(){public void run(){
+            if(!built&&!isFinishing()){android.util.Log.w("VehicleDash","SHOT no frame in 1.5 s: built anyway");build();}}},1500);
     }
     private boolean built,fresh,asked;
     /** The dashboard's views: at once, or after the kept picture's frame. */
@@ -51,7 +60,7 @@ public final class DashboardActivity extends Activity {
     // (FloatService.startIfOn) before this one goes, so nothing is cleared or asked twice
     static volatile boolean resumed;
     @Override protected void onNewIntent(android.content.Intent i){super.onNewIntent(i);setIntent(i);VehicleDash.openScreen(this,i.getIntExtra("screen",-1));}
-    protected void onResume(){super.onResume();resumed=true;android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);/* opened during the boot rush (BootReceiver yields) */VehicleDataClient.hold(this,DashboardActivity.class,true);VehicleDataClient.hold(this,com.veloster.vehicle.CarBtOut.class,false);FloatService.stop(this);if(built)resumeViews();else if(!asked){asked=true;firstFrame();}}
+    protected void onResume(){super.onResume();resumed=true;android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);/* opened during the boot rush (BootReceiver yields) */VehicleDataClient.hold(this,DashboardActivity.class,true);VehicleDataClient.hold(this,com.veloster.vehicle.CarBtOut.class,false);FloatService.stop(this);if(built)resumeViews();else if(!asked){asked=true;firstFrame();}else build();}   // back before the picture's frame: built now (issue #14)
     private void resumeViews(){LanguageSettings.init(this);VehicleDash.resumeStandalone(this);naviOsd.start();naviHud.start();}
     protected void onPause(){resumed=false;if(built){naviOsd.stop();naviHud.stop();}VehicleDash.pauseStandalone(this);FloatService.startIfOn(this);if(com.veloster.vehicle.CarBtOut.chosen()!=null)VehicleDataClient.hold(this,com.veloster.vehicle.CarBtOut.class,true);VehicleDataClient.hold(this,DashboardActivity.class,false);super.onPause();}
     // B-1 (music_carplay_probe.md): a phone chosen for the Bluetooth outlet keeps the engine (and the outlet) running behind
