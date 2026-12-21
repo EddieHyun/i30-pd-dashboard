@@ -118,6 +118,8 @@ public class StreamTypeParameter {
  public int getSoundPriority(){return priority;}public boolean isMuteMain(){return muteMain;}
  public void setSoundPriority(int p){priority=p;}public void setMuteMain(boolean m){muteMain=m;}
 }''',
+    'android/os/Environment.java': 'package android.os; public class Environment {public static java.io.File getExternalStorageDirectory(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-sdcard");}}',
+    'com/veloster/vehicle/SettingsLayout.java': 'package com.veloster.vehicle; public class SettingsLayout {public static final int SOUND_MYCAR=18;}',
     'com/veloster/vehicle/EnginePackIn.java': 'package com.veloster.vehicle; public class EnginePackIn {public static volatile int gen;}',
     'com/veloster/vehicle/ShiftGuide.java': '''package com.veloster.vehicle; public class ShiftGuide {
  public static class Beep {public static final int MAX_VOL=300;public static float soft(float x){return Math.max(-1,Math.min(1,x));}}
