@@ -1979,7 +1979,7 @@ public final class PitRenderer {
      *  beside the name) on top, then C / D / E, then the 16 raw words of 22 01A7 that move (data bytes 5..20 and 39..54) four to
      *  a line, so an owner's photo beside a scanner tests any formula. */
     /** C · D · E and 01A7's raw words on the card (ENGINE_UI_RULES 5-2): on in beta; stable shows F alone (owner 12-21). */
-    static final boolean DCT_CDE=true;
+    static final boolean DCT_CDE=false;
     private void lifeCard(Canvas c,float x,float y,float w,float h){
         panel(c,x,y,w,h,PANEL,LINE);stub(c,x,y,BLUE);
         fitted(c,UiText.t("DCT 잔량 후보"),x+10,y+18,12,w-20,MUTED);   // owners report the number nearest their scanner
