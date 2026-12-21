@@ -505,15 +505,7 @@ public final class VehicleDash extends View implements Runnable {
             beepVol=Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL,p.getInt("shift_beep_vol",70)));SettingsLayout.fxVol=Math.max(0,Math.min(200,p.getInt("fx_vol",70)));
             downScope=Math.max(0,Math.min(SettingsLayout.DOWN_SCOPES.length-1,p.getInt("downshift_scope",0)));
             for(int k=0;k<3;k++)downSounds[k]=Math.max(-1,Math.min(SettingsLayout.BEEP_SOUNDS.length-1,p.getInt("downshift_sound_"+(k+1),SettingsLayout.DOWN_DEFAULT[k])));}catch(ClassCastException e){/* off, first sound */}
-        try{SharedPreferences p=a.getSharedPreferences("pit_vehicle_ui",0);soundOn=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false);
-            soundRoute=SettingsLayout.route(p.getInt("engine_sound_route",0));EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_ALL));
-            soundEngine=Math.max(0,Math.min(SettingsLayout.SOUND_ENGINES.length-1,p.getInt("engine_sound_engine",0)%SettingsLayout.SOUND_ENGINES.length));
-            soundExhaust=Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0)));EngineSound.fast=p.getBoolean("engine_sound_fast",false);
-            EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
-            EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
-            SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));loadFloat(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));CassetteCluster.clickSound=p.getBoolean("cassette_click",true);DragCluster.soundEnabled=p.getBoolean("drag_sound",true);
-            for(int k=0;k<soundVals.length;k++)soundVals[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));}
-        catch(ClassCastException e){/* Sound off for an incompatible saved value. */}
+        soundLoad(a.getSharedPreferences("pit_vehicle_ui",0));
         applySound();
         fonts(a);
         ShiftBeep.loadCassette(a);ClusterKit.ASSETS=a.getApplicationContext().getAssets();
@@ -570,6 +562,18 @@ public final class VehicleDash extends View implements Runnable {
         warmEco();
         applyScreen();
         setVisibility(GONE); }
+    /** The saved 엔진 사운드 choices into the view (then applySound): at start, and on TEST set of a sound key. */
+    private void soundLoad(SharedPreferences p){
+        try{soundOn=SettingsLayout.ENGINE_SOUND&&p.getBoolean("engine_sound",false);
+            soundRoute=SettingsLayout.route(p.getInt("engine_sound_route",0));EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_AUTO));
+            soundEngine=Math.max(0,Math.min(SettingsLayout.SOUND_ENGINES.length-1,p.getInt("engine_sound_engine",0)%SettingsLayout.SOUND_ENGINES.length));
+            soundExhaust=Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0)));EngineSound.fast=p.getBoolean("engine_sound_fast",false);
+            EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
+            EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
+            SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));loadFloat(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));CassetteCluster.clickSound=p.getBoolean("cassette_click",true);DragCluster.soundEnabled=p.getBoolean("drag_sound",true);
+            for(int k=0;k<soundVals.length;k++)soundVals[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));}
+        catch(ClassCastException e){/* Sound off for an incompatible saved value. */}
+    }
     /** Hands the saved sound choices to the audio thread. */
     private void applySound(){
         sound.volume(soundVal(SettingsLayout.SOUND_VOLUME));sound.engineMix(soundVal(SettingsLayout.SOUND_MIX));sound.voice(soundEngine,soundExhaust);
@@ -1188,7 +1192,7 @@ public final class VehicleDash extends View implements Runnable {
             s.trialFx(v[SettingsLayout.SOUND_LIMITER-b],v[SettingsLayout.SOUND_CRACK-b],v[SettingsLayout.SOUND_BUBBLE-b],v[SettingsLayout.SOUND_POP_LEN-b]);
             EngineSound.fast=p.getBoolean("engine_sound_fast",false);EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
             EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
-            EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_ALL));}
+            EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_AUTO));}
         catch(ClassCastException e){/* the synth's defaults */}
     }
     /** The beep without a dashboard view (at boot the window starts first, and the view can be collected after its activity
@@ -1973,6 +1977,8 @@ public final class VehicleDash extends View implements Runnable {
                 String v=cmd.trim().split("\\s+",3)[2];Object o=TestShortcut.typed(p.getAll().get(w[1]),v),was=p.getAll().get(w[1]);SharedPreferences.Editor e=p.edit();
                 if(o instanceof Boolean)e.putBoolean(w[1],(Boolean)o);else if(o instanceof Integer)e.putInt(w[1],(Integer)o);else if(o instanceof Long)e.putLong(w[1],(Long)o);else if(o instanceof Float)e.putFloat(w[1],(Float)o);else e.putString(w[1],(String)o);
                 e.commit();com.veloster.dashboard.FloatService.startIfOn(c);if(d!=null&&d.activity!=null)d.applySynced();   // as the phone's edits: what applySynced reads is live now, the rest at "restart"
+                if(w[1].startsWith("engine_sound")){floatSoundDirty=true;   // 사운드 values live too (before 12-21 they waited for a restart: the app kept the old 100 % while the file said 0 %)
+                    if(d!=null){d.soundLoad(p);d.applySound();if(w[1].equals("engine_sound_place")||w[1].equals("engine_sound_fast")||w[1].equals("engine_sound_yield"))d.sound.play(-1);}}   // read at thread start: the tick starts it again
                 testLog("TEST set "+w[1]+" "+was+" -> "+o);return;}
             if(verb.equals("prefs")||verb.equals("lang")){   // S2's load · 언어: settings change, not on the move
                 if(moving){testLog("TEST refused "+verb+": driving ("+sp.value+" km/h)");return;}
@@ -2585,7 +2591,7 @@ public final class VehicleDash extends View implements Runnable {
                         soundOn=now>0;SettingsLayout.floatSound=now==2;e.putBoolean("float_sound",SettingsLayout.floatSound);}
                     else if(i==SettingsLayout.SOUND_ADV){SettingsLayout.soundAdv=!SettingsLayout.soundAdv;settingsScroll=Math.min(settingsScroll,SettingsLayout.maxPaneScroll(SettingsLayout.SOUND));break;}   // 고급: opens or folds the rest
                     else if(i==SettingsLayout.SOUND_ROUTE)soundRoute=(soundRoute+1)%SettingsLayout.SOUND_ROUTES.length;
-                    else if(i==SettingsLayout.SOUND_PLACE){int sg=segTap(x,SettingsLayout.SOUND_PLACES.length);EngineSound.place=sg>=0?sg:(EngineSound.place+1)%SettingsLayout.SOUND_PLACES.length;
+                    else if(i==SettingsLayout.SOUND_PLACE){int n=SettingsLayout.SOUND_PLACES.length,sg=segTap(x,n);EngineSound.place=SettingsLayout.SOUND_PLACE_VALUES[sg>=0?sg:(SettingsLayout.placeIndex(EngineSound.place)+1)%n];
                         e.putInt("engine_sound_place",EngineSound.place);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_YIELD){EngineSound.yieldMode=(EngineSound.yieldMode+1)%SettingsLayout.SOUND_YIELDS.length;e.putInt("engine_sound_yield",EngineSound.yieldMode);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_BOOST){EngineSound.boostLevel=(EngineSound.boostLevel+1)%SettingsLayout.SOUND_BOOSTS.length;e.putInt("engine_sound_boost",EngineSound.boostLevel);}

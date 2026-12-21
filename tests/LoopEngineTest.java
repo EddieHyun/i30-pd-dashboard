@@ -34,9 +34,12 @@ public final class LoopEngineTest {
             for(int w=0;w+win<=n;w+=win/2){double e=0;for(int i=w;i<w+win;i++)e+=x[i]*x[i];check(Math.sqrt(e/win)>tot*.25,rpm+" rpm: no gap at "+w);}
             check(tot>.05&&tot<.5,rpm+" rpm level "+tot);
         }
-        // The pitch follows the rpm: the firing order (order 2 = rpm / 30 Hz) is strong at 3000 rpm and moves at 4500.
+        // The pitch follows the rpm: the firing harmonics (rpm / 30 Hz apart; below 150 Hz cut since 12-21) sit on 400 Hz at
+        // 3000 rpm (4th) and on 450 Hz at 4500 (3rd), each away from the other's.
         float[] at3=run(loops(),3000,1,0,2),at45=run(loops(),4500,1,0,2);
-        check(power(at3,100)>4*power(at3,150)&&power(at45,150)>4*power(at45,100),"order 2 follows the rpm");
+        check(power(at3,400)>4*power(at3,450)&&power(at45,450)>4*power(at45,400),"the firing harmonics follow the rpm");
+        {LoopEngine l=pack();float[] raw=new float[EngineSynth.RATE*2];for(int i=0;i<raw.length;i++)raw[i]=(float)l.next(3000,1);
+            check(power(raw,100)<power(raw,400)/10,"the pack: below 150 Hz cut "+power(raw,100)/power(raw,400));}
         // Idle 7..11 dB under full load at 6000 rpm, louder with load.
         double idle=rms(run(loops(),800,0,-.6,3)),full=rms(run(loops(),6000,1,1.2,3)),coast=rms(run(loops(),3000,0,-.6,3));
         check(db(full,idle)>=7&&db(full,idle)<=11,"idle "+db(full,idle)+" dB under full load");

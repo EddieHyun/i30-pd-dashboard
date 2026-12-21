@@ -34,12 +34,30 @@ final class EngineSound implements Runnable {
     /** 안내·통화 양보 (SoundYield.OFF / DUCK / STOP) and 속도 따라 키우기 level (0..3). The mode is read when the thread
      *  starts (OFF keeps the old path: startAudio once, endAudio at the end), so changing it restarts the thread. */
     static volatile int yieldMode,boostLevel;
-    /** 소리 위치 (SettingsLayout.SOUND_PLACES: 앞 · 전체 · 뒤, owner 12-20, default 전체). Route 0 at 앞 is the alarm channel as before
-     *  (the firmware's front); 전체 and 뒤 play on our own channel (MIX) with that speaker position, back to route 0 when it is not
-     *  usable. Read when the thread starts, so changing it restarts the thread. */
-    static final int PLACE_FRONT=0,PLACE_ALL=1,PLACE_REAR=2;
-    static volatile int place=PLACE_ALL;
+    /** 소리 위치 (SettingsLayout.SOUND_PLACES). 앞: route 0, the alarm channel (the firmware's front). 자동 (소스 따라, owner 12-21,
+     *  default): the source's own session on the music output (SRC) while the source is one the Android main output carries, else
+     *  route 0, followed while it plays. 전체 · 뒤 (owner 12-20) play on our own channel (MIX) with that speaker position; silent or
+     *  front only in our car (12-21), so the menu no longer offers them (a saved 전체 · 뒤 reads as 자동), the code stays.
+     *  Read when the thread starts, so changing it restarts the thread. */
+    static final int PLACE_FRONT=0,PLACE_ALL=1,PLACE_REAR=2,PLACE_AUTO=3;   // = SettingsLayout.PLACE_*
+    static volatile int place=PLACE_AUTO;
     private static final int[] PLACE_POSITION={EngineAudioRoute.FRONT,EngineAudioRoute.ALL,EngineAudioRoute.REAR};
+    /** 자동's other route: STREAM_MUSIC with the playing source's session, no micom call (the source stays). V141 libaudioflinger
+     *  MixerThread::prepareTracks_l mutes every main-output track whose session is not the one MicomAudioService set for the
+     *  source (setAudioSessionTrack); with that session our track rides the source's own path: every speaker, the knob, fader
+     *  and tone as the music (sound_path_gen5w 12-21 report, 3절). */
+    static final int SRC=5;
+    /** How often 자동 reads the source (MicomAudioManager.getAudioMode: the service's mPreAudioMode, the mode the session gate follows). */
+    static final long SOURCE_POLL_MS=1000;
+    /** A micom audio mode's track session (V141 MicomAudioService.setAudioSessionTrack, names AudioManager.SESSION_TRACK_*) for the
+     *  sources the Android main output carries; 0 for the rest (bluetooth 14: unproven, radio, CarPlay, none): route 0. */
+    static int sourceSession(int mode){
+        switch(mode){case 9:return 11;case 25:return 12;case 18:return 10;case 10:return 22;case 23:return 21;default:return 0;}
+    }
+    static String sourceName(int mode){
+        switch(mode){case 9:return "USB";case 25:return "USB video";case 18:return "my music";case 10:return "DMB";case 23:return "Android Auto";
+            case 14:return "bluetooth";case 1:case 2:case 3:return "radio";case -1:return "unknown";default:return "mode";}
+    }
     private final Context context;
     private final Telemetry data;
     private volatile Thread thread;
@@ -99,14 +117,68 @@ final class EngineSound implements Runnable {
         if(r>=0&&r<=MIX){thread=new Thread(this,"engine-sound");thread.start();}
     }
 
+    /** One output: the track and the micom path it holds (route 0..3, MIX or SRC). 자동 swaps it while the sound plays. */
+    private static final class Out{
+        int r,micom=-1,stream,blk,bytes,session;long aheadMs;
+        AudioTrack track;Object router;EngineAudioRoute mix;SoundYield yield;MicomListener ears;boolean open;double lastGain;
+    }
+    /** Opens route r (SRC: session) as run() always did; null when the track is refused (logged). */
+    private Out open(int r,int mode,int pl,int session,int min){
+        Out o=new Out();
+        if(r==MIX){   // its own channel needs the micom's ownership events (opened on ACT_OPEN, given up when another takes it)
+            o.mix=EngineAudioRoute.prepare(context,PLACE_POSITION[pl]);
+            if(o.mix!=null){o.yield=new SoundYield(mode);o.ears=MicomListener.register(o.yield,o.mix.type());if(o.ears==null){o.mix=null;o.yield=null;}}
+            if(o.mix==null){r=0;android.util.Log.w("VehicleDash","Engine sound: the music mix is not usable here, route 0 instead");}}
+        o.r=r;o.session=r==SRC?session:0;
+        o.micom=o.mix!=null?o.mix.type():r==SRC?-1:ROUTE_MICOM[r];o.stream=o.mix!=null?EngineAudioRoute.PCM_STREAM:r==SRC?AudioManager.STREAM_MUSIC:ROUTE_STREAM[r];
+        if(o.mix==null)o.yield=mode==SoundYield.OFF?null:new SoundYield(mode);
+        o.blk=o.mix!=null||fast?BLOCK/2:BLOCK;
+        o.bytes=o.mix!=null?MIX_BUFFER:Math.max(min,o.blk*2*(fast?2:4));
+        o.track=track(o.stream,o.bytes,o.session);
+        if(o.track.getState()!=AudioTrack.STATE_INITIALIZED&&o.bytes<min){   // a firmware that refuses the smaller buffer: the minimum
+            o.track.release();o.bytes=min;o.track=track(o.stream,o.bytes,o.session);}
+        if(o.track.getState()!=AudioTrack.STATE_INITIALIZED){android.util.Log.w("VehicleDash","Engine sound: AudioTrack not initialised, stream "+o.stream);o.track.release();o.track=null;
+            if(o.ears!=null)o.ears.unregister();return null;}
+        o.aheadMs=(o.bytes/2+o.blk)*1000L/EngineSynth.RATE;   // write blocks on a full buffer: this far ahead
+        if(o.mix!=null)o.router=o.mix.router();
+        else{
+            if(o.yield!=null){o.ears=MicomListener.register(o.yield,o.micom);if(o.ears==null)o.yield=null;}   // no listener: as with 양보 off
+            if(o.yield==null){if(o.micom>=0){o.router=startMicom(context,o.micom);if(o.router!=null)pathType=o.micom;}}
+            else{o.router=o.micom>=0?newRouter(context):null;if(o.router==null)o.open=true;}}   // no path to manage (SRC too): only the gain follows the voices
+        o.track.play();
+        android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+o.stream+" micom 0x"+Integer.toHexString(o.micom)+" min buffer "+min+" block "+o.blk+" buffer "+o.bytes+" B ahead "+o.aheadMs+" ms"
+            +(o.mix!=null?" position "+PLACE_POSITION[pl]+" 0x207 mode "+EngineAudioRoute.mode(PLACE_POSITION[pl]):o.micom==0x41?" position 3 (firmware) 0x207 mode 3":r==SRC?" session "+session+" (source's)":""));
+        return o;
+    }
+    private static AudioTrack track(int stream,int bytes,int session){
+        return session>0?new AudioTrack(stream,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,bytes,AudioTrack.MODE_STREAM,session)
+            :new AudioTrack(stream,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,bytes,AudioTrack.MODE_STREAM);
+    }
+    /** Closes an output. now: cut what it still holds (자동's swap: the new output is already open, so no gap and no overlap). */
+    private static void close(Out o,boolean now){
+        if(o==null)return;
+        if(o.micom>=0)pathType=-1;
+        if(o.track!=null){try{if(now){o.track.pause();o.track.flush();}o.track.stop();}catch(IllegalStateException ignored){/* never started */}o.track.release();}
+        if(o.ears!=null)o.ears.unregister();
+        if(o.router!=null&&(o.yield==null||o.open&&!o.yield.skipEnd(SystemClock.uptimeMillis()))){if(o.mix!=null)o.mix.close();else endMicom(o.router,o.micom);}
+    }
+    /** 자동: the route for the source now (SRC with its session, else route 0) and one log line. */
+    private static int[] auto(Object modes,int was){
+        int m=-1;
+        if(modes!=null)try{m=((com.hkmc.media.MicomAudioManager)modes).getAudioMode();}catch(LinkageError|RuntimeException e){m=-1;}
+        int ses=sourceSession(m);
+        if(m!=was)android.util.Log.i("VehicleDash","Engine sound source: mode "+m+" ("+sourceName(m)+") session "+ses+" -> "+(ses>0?"route "+SRC+" (source's session)":"route 0 (front)"));
+        return new int[]{m,ses};
+    }
+
     public void run(){
         // Default, not THREAD_PRIORITY_AUDIO: on this head unit the audio band (-16) preempted the cluster's own
         // drawing and the whole UI stuttered. The stream buffer below is large enough to ride out the lower priority.
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
-        int r=route,mode=yieldMode,pl=Math.max(0,Math.min(PLACE_POSITION.length-1,place));
-        if(r==0&&pl!=PLACE_FRONT)r=MIX;   // 전체 · 뒤: our own channel with the speaker position
-        Object router=null;AudioTrack track=null;EngineAudioRoute mix=null;
-        SoundYield yield=null;MicomListener ears=null;boolean open=false;double lastGain=0;int micom=-1;
+        int r=route,mode=yieldMode,pl=place==PLACE_AUTO?PLACE_AUTO:Math.max(0,Math.min(PLACE_POSITION.length-1,place));
+        boolean follow=r==0&&pl==PLACE_AUTO;Object modes=null;int srcMode=-2;long polled=0;
+        if(r==0&&pl!=PLACE_FRONT&&!follow)r=MIX;   // 전체 · 뒤: our own channel with the speaker position
+        Out o=null;
         try{
             RecordedEngine recorded=null;int chosen=rec;
             if(chosen>=0){recorded=EngineSamplePack.open(EngineSamplePack.folder(context.getFilesDir()),chosen);   // every PCM by its SHA-256
@@ -115,32 +187,20 @@ final class EngineSound implements Runnable {
             if(chosen==LOOPS){long t0=SystemClock.uptimeMillis();final android.content.res.AssetManager am=context.getAssets();
                 loops=LoopEngine.open(new EngineSamplePack.Files(){public java.io.InputStream open(String name)throws java.io.IOException{return am.open(LoopEngine.ASSETS+"/"+name);}});   // every PCM by its SHA-256
                 android.util.Log.i("VehicleDash","Engine loops: "+LoopEngine.ID+" read in "+(SystemClock.uptimeMillis()-t0)+" ms");}
-            if(r==MIX){   // its own channel needs the micom's ownership events (opened on ACT_OPEN, given up when another takes it)
-                mix=EngineAudioRoute.prepare(context,PLACE_POSITION[pl]);
-                if(mix!=null){yield=new SoundYield(mode);ears=MicomListener.register(yield,mix.type());if(ears==null){mix=null;yield=null;}}
-                if(mix==null){r=0;android.util.Log.w("VehicleDash","Engine sound: the music mix is not usable here, route 0 instead");}}
-            micom=mix!=null?mix.type():ROUTE_MICOM[r];int stream=mix!=null?EngineAudioRoute.PCM_STREAM:ROUTE_STREAM[r];
-            if(mix==null)yield=mode==SoundYield.OFF?null:new SoundYield(mode);
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
-            final int blk=mix!=null||fast?BLOCK/2:BLOCK;
-            int bytes=mix!=null?MIX_BUFFER:Math.max(min,blk*2*(fast?2:4));
-            track=new AudioTrack(stream,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,bytes,AudioTrack.MODE_STREAM);
-            if(track.getState()!=AudioTrack.STATE_INITIALIZED&&bytes<min){   // a firmware that refuses the smaller buffer: the minimum
-                track.release();bytes=min;track=new AudioTrack(stream,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,bytes,AudioTrack.MODE_STREAM);}
-            if(track.getState()!=AudioTrack.STATE_INITIALIZED){android.util.Log.w("VehicleDash","Engine sound: AudioTrack not initialised, stream "+stream);return;}
-            long aheadMs=(bytes/2+blk)*1000L/EngineSynth.RATE;   // write blocks on a full buffer: this far ahead
-            if(mix!=null)router=mix.router();
-            else{
-                if(yield!=null){ears=MicomListener.register(yield,micom);if(ears==null)yield=null;}   // no listener: as with 양보 off
-                if(yield==null){if(micom>=0){router=startMicom(context,micom);if(router!=null)pathType=micom;}}
-                else{router=micom>=0?newRouter(context):null;if(router==null)open=true;}}   // no path to manage: only the gain follows the voices
-            track.play();
-            android.util.Log.i("VehicleDash","Engine sound on: route "+r+" stream "+stream+" micom 0x"+Integer.toHexString(micom)+" min buffer "+min+" block "+blk+" buffer "+bytes+" B ahead "+aheadMs+" ms"
-                +(mix!=null?" position "+PLACE_POSITION[pl]+" 0x207 mode "+EngineAudioRoute.mode(PLACE_POSITION[pl]):micom==0x41?" position 3 (firmware) 0x207 mode 3":""));
-            EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[blk];short[] pcm=new short[blk];int flames=0;
+            int ses=0;
+            if(follow){modes=newRouter(context);int[] a=auto(modes,srcMode);srcMode=a[0];ses=a[1];if(ses>0)r=SRC;polled=SystemClock.uptimeMillis();}
+            o=open(r,mode,pl,ses,min);
+            if(o==null)return;
+            EngineSynth.Voice playing=voice;EngineSynth synth=new EngineSynth(EngineSynth.RATE,playing);synth.loops=loops;float[] f=new float[BLOCK];short[] pcm=new short[BLOCK];int flames=0;
             RevPreview rev=new RevPreview();boolean revOn=false;
             long cost=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             while(thread==Thread.currentThread()){
+                if(follow&&SystemClock.uptimeMillis()-polled>=SOURCE_POLL_MS){   // 자동: the source changed: the new output first, then the old one cut
+                    polled=SystemClock.uptimeMillis();int[] a=auto(modes,srcMode);srcMode=a[0];int want=a[1]>0?SRC:0;
+                    if(want!=o.r||a[1]!=o.session){Out n=open(want,mode,pl,a[1],min);
+                        if(n!=null){Out old=o;o=n;close(old,true);}}}
+                final int blk=o.blk;
                 long now=SystemClock.elapsedRealtime();EngineSynth.voiced=volume>0;
                 Telemetry.Sample rpm=data.sample(0,now),pedal=data.sample(9,now),boost=data.sample(Telemetry.BOOST,now),
                     selector=data.sample(Telemetry.GEAR_SELECTOR,now);
@@ -169,39 +229,38 @@ final class EngineSound implements Runnable {
                     synth.popRate=popRate;synth.turboVol=turboVol;synth.bovVol=bovVol;synth.lead=lead;synth.engineVol=engineMix;
                     synth.render(f,0,blk,vol);}
                 cost+=android.os.Debug.threadCpuTimeNanos()-t0;
+                int micom=o.micom;SoundYield yield=o.yield;Object router=o.router;EngineAudioRoute mix=o.mix;
                 if(yield!=null){   // the path follows the head unit's voices (SoundYield): open, closed, taken back
                     long up=SystemClock.uptimeMillis();
-                    if(router!=null){int act=yield.tick(up,(live||revOn)&&volume>0||beep.get()!=null,lastGain);
+                    if(router!=null){int act=yield.tick(up,(live||revOn)&&volume>0||beep.get()!=null,o.lastGain);
                         if(act==SoundYield.ACT_OPEN||act==SoundYield.ACT_REGRAB){yield.ownStartCalled(up);boolean ok=mix!=null?mix.start():micomStart(router,micom);
-                            if(act==SoundYield.ACT_OPEN)yield.openResult(ok,up);else yield.regrabResult(ok,up);open=ok;if(ok)pathType=micom;
+                            if(act==SoundYield.ACT_OPEN)yield.openResult(ok,up);else yield.regrabResult(ok,up);o.open=ok;if(ok)pathType=micom;
                             android.util.Log.i("VehicleDash","Engine sound: "+(act==SoundYield.ACT_OPEN?"open":"regrab")+" "+ok);}
                         else if(act==SoundYield.ACT_CLOSE){
-                            pathType=-1;if(open&&!yield.skipEnd(up)){yield.ownEndCalled(up);if(mix!=null)mix.close();else endMicom(router,micom);}
-                            if(open)android.util.Log.i("VehicleDash","Engine sound: closed, voices "+yield.activeSources(up));
-                            open=false;}}
-                    double g=open?yield.gain(up):0,g0=lastGain;lastGain=g;   // closed: silent, so nothing leaks into a voice's channel
+                            pathType=-1;if(o.open&&!yield.skipEnd(up)){yield.ownEndCalled(up);if(mix!=null)mix.close();else endMicom(router,micom);}
+                            if(o.open)android.util.Log.i("VehicleDash","Engine sound: closed, voices "+yield.activeSources(up));
+                            o.open=false;}}
+                    double g=o.open?yield.gain(up):0,g0=o.lastGain;o.lastGain=g;   // closed: silent, so nothing leaks into a voice's channel
                     if(g<1||g0<1)for(int i=0;i<blk;i++)f[i]*=(float)(g0+(g-g0)*(i+1)/blk);   // ramp across the block: no zipper
                 }
                 if((made+=blk)>=30*EngineSynth.RATE){android.util.Log.i("VehicleDash","Engine sound: "+cost/1000000*EngineSynth.RATE/made+" ms of CPU per s of sound, rpm "+(rpm.valid?(int)rpm.value:-1));cost=0;made=0;}
-                if(synth.flames!=flames){flames=synth.flames;if(volume>0)EngineSynth.flameAt=now+aheadMs;}
+                if(synth.flames!=flames){flames=synth.flames;if(volume>0)EngineSynth.flameAt=now+o.aheadMs;}
                 Beep bm=beep.get();   // with 양보 on, a beep waits for the path (opened for it on the next block) and is dropped while a voice speaks
-                if(bm!=null&&yield!=null&&!open){if(yield.yielding(SystemClock.uptimeMillis()))beep.compareAndSet(bm,null);bm=null;}
+                if(bm!=null&&yield!=null&&!o.open){if(yield.yielding(SystemClock.uptimeMillis()))beep.compareAndSet(bm,null);bm=null;}
                 if(bm!=null){int bp=bm.pos;float bg=bm.gain;short[] bq=bm.pcm;
                     for(int i=0;i<blk&&bp<bq.length;i++,bp++){f[i]=ShiftGuide.Beep.soft(f[i]+(bq[bp]/32000f)*bg);}
                     bm.pos=bp;if(bp>=bq.length)beep.compareAndSet(bm,null);}
                 for(int i=0;i<blk;i++)pcm[i]=(short)Math.round(f[i]*32000);
                 // MODE_STREAM write blocks on a full buffer and paces the loop; a negative return is an error, not
                 // back-pressure, so stop rather than spin the CPU rewriting a dead track.
-                int w=track.write(pcm,0,blk);
+                int w=o.track.write(pcm,0,blk);
                 if(w<0){android.util.Log.w("VehicleDash","Engine sound: AudioTrack.write "+w+", stopping");break;}
             }
         }catch(RuntimeException|java.io.IOException e){android.util.Log.e("VehicleDash","Engine sound stopped",e);}
         finally{
             EngineSynth.voiced=false;pathType=-1;
             if(thread==Thread.currentThread()){diedAt=SystemClock.uptimeMillis();dead=true;android.util.Log.w("VehicleDash","Engine sound: the thread ended by itself, again in "+RETRY_MS+" ms");}
-            if(track!=null){try{track.stop();}catch(IllegalStateException ignored){/* never started */}track.release();}
-            if(ears!=null)ears.unregister();
-            if(router!=null&&(yield==null||open&&!yield.skipEnd(SystemClock.uptimeMillis()))){if(mix!=null)mix.close();else endMicom(router,micom);}
+            close(o,false);pathType=-1;
         }
     }
 

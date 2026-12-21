@@ -113,9 +113,14 @@ public final class SettingsLayout {
     public static final String[] SOUND_ROUTES={"기본","내비 효과음 · 차에서 무음","미디어 소스 · 차에서 무음","안드로이드 기본 · 차에서 무음"};
     /** A saved 출력 경로 as a SOUND_ROUTES index (the old 음악과 섞기, 4: 기본). */
     public static int route(int saved){return saved>=0&&saved<SOUND_ROUTES.length?saved:0;}
-    /** 소리 위치, in EngineSound.PLACE_* order; 전체 by default. */
-    public static final String[] SOUND_PLACES={"앞","전체","뒤"};
-    public static int place(int saved){return saved>=0&&saved<SOUND_PLACES.length?saved:1;}
+    /** 소리 위치: 자동 (소스 따라, default) · 앞, stored as EngineSound.PLACE_* (SOUND_PLACE_VALUES). 전체 · 뒤 (1 · 2) were silent
+     *  or front only in the car (12-21): no longer offered, a saved one reads as 자동. */
+    public static final String[] SOUND_PLACES={"자동","앞"};
+    public static final int PLACE_FRONT=0,PLACE_AUTO=3;   // = EngineSound.PLACE_* (kept here: the tests build this without EngineSound)
+    public static final int[] SOUND_PLACE_VALUES={PLACE_AUTO,PLACE_FRONT};
+    public static int place(int saved){return saved==PLACE_FRONT?PLACE_FRONT:PLACE_AUTO;}
+    /** The menu segment of a place. */
+    public static int placeIndex(int place){return place==PLACE_FRONT?1:0;}
     /** Mode pane rows: the two switches, then one row per ClusterPicker.MODES. */
     /** 내비 칸(OSD·HUD·패치)과 길안내(띠·칩): test 전용, 실차 미확인. 정식(main)은 false로 둘을 숨김 — 칸은 목록에서, 길안내 띠 줄은
      *  주행 모드에서 빠지고 길안내는 읽지도 그리지도 않음. beta·test는 true. */

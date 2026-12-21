@@ -8,4 +8,6 @@ public class MicomAudioManager {
     public boolean setStreamTypeVolumeGroup(int type,int group){return false;}
     public boolean startAudio(int type){return false;}
     public boolean endAudio(int type){return false;}
+    /** The service's current source mode (mPreAudioMode: 9 USB, 14 bluetooth, 18 my music ...). */
+    public int getAudioMode(){return -1;}
 }
