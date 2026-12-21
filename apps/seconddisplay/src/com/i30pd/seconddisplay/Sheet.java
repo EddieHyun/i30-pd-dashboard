@@ -69,8 +69,7 @@ public final class Sheet {
         final Dialog d=new Dialog(a,android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
         LinearLayout root=new LinearLayout(a);root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundDrawable(new Box(col(COVER),col(LINE),false,false));root.setPadding(px(16),px(14),px(16),px(12));
-        if(title!=null){TextView t=label(title,17,WHITE,true);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setPadding(0,0,0,px(10));root.addView(t);
-            View line=new View(a);line.setBackgroundColor(col(LINE));root.addView(line,new LinearLayout.LayoutParams(-1,Math.max(1,px(1))));}
+        if(title!=null){TextView t=label(title,17,WHITE,true);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setPadding(0,0,0,px(6));root.addView(t);}   // B: no line under the title (Win)
         LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(0,px(8),0,px(4));
         if(message!=null){TextView m=label(message,15,WHITE,false);m.setLineSpacing(px(3),1);m.setPadding(0,px(4),0,px(8));body.addView(m);}
         if(items!=null)for(int i=0;i<items.length;i++){final int k=i;body.addView(row(items[i],note(items[i])?null:new View.OnClickListener(){public void onClick(View v){d.dismiss();if(itemsTap!=null)itemsTap.onClick(d,k);}},i==0));}   // a note in a list: no button (QA 12-19)
@@ -155,14 +154,15 @@ public final class Sheet {
             if(t.getHint()!=null)t.setHint(com.veloster.vehicle.PhoneText.tr(String.valueOf(t.getHint())));
             if(v instanceof EditText||t.isTextSelectable())t.setOnLongClickListener(BLANK_DRAG);}
         if(v instanceof EditText){EditText e=(EditText)v;e.setTextColor(col(WHITE));e.setHintTextColor(col(MUTED));e.setTextSize(TypedValue.COMPLEX_UNIT_SP,16);
-            e.setBackgroundDrawable(press(new Under(col(LINE)),new Under(col(BLUE)),android.R.attr.state_focused));e.setPadding(px(4),px(12),px(4),px(10));}
+            e.setBackgroundDrawable(press(new Box(Look.S2,0,false,false),new Box(Look.S2,col(BLUE),false,false),android.R.attr.state_focused));e.setPadding(px(12),px(10),px(12),px(10));}   // B: a rounded S2 face (Win's fields), the accent edge while typing
         else if(v instanceof CheckBox){CheckBox c=(CheckBox)v;   // the dashboard's on / off: the row lit (3 dp accent edge), no tick box
             c.setButtonDrawable(new ColorDrawable(0));c.setTextColor(col(WHITE));c.setTextSize(TypedValue.COMPLEX_UNIT_SP,16);c.setTypeface(Typeface.DEFAULT_BOLD);
             c.setBackgroundDrawable(press(new Box(col(PANEL),0,false,false),new Box(col(PANEL_ON),col(BLUE),false,true),android.R.attr.state_checked));
             c.setPadding(px(14),px(12),px(14),px(12));c.setMinHeight(px(48));}
-        else if(v instanceof SeekBar){SeekBar s=(SeekBar)v;   // drawn like the dashboard's bars: square, the track colour, the accent
+        else if(v instanceof SeekBar){SeekBar s=(SeekBar)v;   // B: a rounded track, the accent fill, a round accent knob
             android.graphics.drawable.GradientDrawable tr=new android.graphics.drawable.GradientDrawable(),on=new android.graphics.drawable.GradientDrawable(),th=new android.graphics.drawable.GradientDrawable();
-            tr.setColor(col(TRACK));on.setColor(col(BLUE));th.setColor(col(WHITE));th.setSize(px(8),px(24));
+            tr.setColor(Look.S3);on.setColor(col(BLUE));tr.setCornerRadius(px(3));on.setCornerRadius(px(3));
+            th.setShape(android.graphics.drawable.GradientDrawable.OVAL);th.setColor(col(BLUE));th.setSize(px(20),px(20));
             android.graphics.drawable.LayerDrawable l=new android.graphics.drawable.LayerDrawable(new Drawable[]{tr,new android.graphics.drawable.ClipDrawable(on,Gravity.LEFT,android.graphics.drawable.ClipDrawable.HORIZONTAL)});
             l.setId(0,android.R.id.background);l.setId(1,android.R.id.progress);s.setProgressDrawable(l);s.setThumb(th);s.setMinimumHeight(px(32));}
         else if(v instanceof TextView){TextView t=(TextView)v;if(t.getCurrentTextColor()!=col(BLUE))t.setTextColor(col(WHITE));}
@@ -199,12 +199,5 @@ public final class Sheet {
         p.setStyle(Paint.Style.FILL);p.setColor(on?col(BLUE):Look.S3);c.drawRoundRect(rr,h/2,h/2,p);   // B: the car's pill (PitRenderer.drawSwitch)
         p.setColor(on?Look.BG:Look.TEXT2);c.drawCircle(on?r-h/2:l+h/2,t+h/2,h*(0.5f-4f/26),p);   // the knob: 4 of 26 px in from the track
     }
-    /** An input's underline (accent while focused). */
-    final class Under extends Drawable {
-        final int color;final Paint p=new Paint();Under(int color){this.color=color;}
-        @Override public void draw(Canvas c){android.graphics.Rect b=getBounds();p.setColor(color);c.drawRect(b.left,b.bottom-Math.max(1,2*dp),b.right,b.bottom,p);}
-        @Override public void setAlpha(int x){}
-        @Override public void setColorFilter(ColorFilter f){}
-        @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
-    }
 }
+

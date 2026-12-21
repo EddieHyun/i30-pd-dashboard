@@ -22,6 +22,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /**
  * 앱 창 하나의 모양 (B, owner 12-19): 모든 대화상자가 이걸로 만든다 — 차 앱·내 앱·폰.
@@ -115,6 +116,22 @@ public class Win extends AlertDialog.Builder {
         b.setTextColor(text);b.setTextSize(TypedValue.COMPLEX_UNIT_PX,16*dp);b.setTypeface(Typeface.DEFAULT);
         int h=(int)(20*dp);b.setPadding(h,0,h,0);b.setMinHeight((int)(40*dp));b.setMinimumHeight((int)(40*dp));b.setAllCaps(false);
     }
+
+    /** A short notice as a B band (S3 face, rounded, light text) in place of the stock grey toast: 내 앱 · 폰 (차 앱 = VehicleDash.say).
+     *  Still a Toast, so it shows over other apps. Android 11+ drops a custom one from an app behind: there the stock one. */
+    public static void toast(Context c,CharSequence s,boolean lng){
+        if(android.os.Build.VERSION.SDK_INT>=30&&!front()){Toast.makeText(c,s,lng?Toast.LENGTH_LONG:Toast.LENGTH_SHORT).show();return;}
+
+        float dp=c.getResources().getDisplayMetrics().density;TextView t=new TextView(c);t.setText(s);t.setGravity(Gravity.CENTER);
+        t.setTextColor(Look.TEXT);t.setTextSize(TypedValue.COMPLEX_UNIT_PX,14*dp);t.setBackgroundDrawable(round(Look.S3,18*dp));
+        int h=(int)(16*dp),v=(int)(9*dp);t.setPadding(h,v,h,v);t.setMinHeight((int)(36*dp));
+        Toast o=new Toast(c);o.setView(t);o.setDuration(lng?Toast.LENGTH_LONG:Toast.LENGTH_SHORT);o.show();
+    }
+
+    /** This app is the one in front (Android 11+ shows a custom toast only then). */
+    private static boolean front(){
+        android.app.ActivityManager.RunningAppProcessInfo i=new android.app.ActivityManager.RunningAppProcessInfo();
+        android.app.ActivityManager.getMyMemoryState(i);return i.importance<=android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;}
 
     /** Typed fields and own buttons inside a window's own view (정비 입력·번호판 등). */
     private static void fields(View v,float dp){

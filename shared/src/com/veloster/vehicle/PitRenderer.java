@@ -655,7 +655,8 @@ public final class PitRenderer {
     }
     /** The settings' dark cover, their categories on the left and the line beside them (in the still backdrop). */
     private void settingsColumn(Canvas c){
-        box(c,0,52,800,480,0xf2040506);
+        box(c,0,52,800,480,0xff040506);   // opaque (was 95 %): the dashboard's numbers showed through behind the categories
+
         for(int i=0;i<SettingsLayout.CATS.length;i++){if(!SettingsLayout.shown(i))continue;
             float l=SettingsLayout.CAT_L,t=SettingsLayout.catTop(i);boolean done=i==SettingsLayout.DONE;
             if(done&&bOn){round(c,l,t,l+SettingsLayout.CAT_W,t+SettingsLayout.CAT_H,Look.R_BTN,T(BLUE));   // B: 완료 an accent pill
@@ -962,12 +963,13 @@ public final class PitRenderer {
     public void setFloatEdit(int edit,int sel,int sig,int graph,int tab){floatEdit=edit;floatSel=sel;floatEditSig=sig;floatEditGraph=graph;floatEditTab=tab;}
     /** A button with its label centred (and a small second line); on = the chosen one. */
     private void chip(Canvas c,float[] b,String label,String sub,boolean on,boolean dim){
-        panel(c,b[0],b[1],b[2]-b[0],b[3]-b[1],on?0xff233b46:dim?0xff0a0c0d:0xff111415,on?BLUE:LINE);   // dim: not available now
-        if(on){box(c,b[0]+9,b[3]-3,b[2]-9,b[3]-1,BLUE);}
-        float cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;int ink=dim?0xff566068:on?WHITE:0xffc8d3d8;
+        if(bOn)round(c,b[0],b[1],b[2],b[3],Look.R_BTN,on?T(BLUE):dim?Look.S1:Look.S2);   // B: the chosen one filled with the accent (as button() and the segments), no edge
+        else{panel(c,b[0],b[1],b[2]-b[0],b[3]-b[1],on?0xff233b46:dim?0xff0a0c0d:0xff111415,on?BLUE:LINE);   // dim: not available now
+            if(on){box(c,b[0]+9,b[3]-3,b[2]-9,b[3]-1,BLUE);}}
+        float cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;int ink=dim?0xff566068:on?(bOn?DARK_INK:WHITE):0xffc8d3d8;
         float room=b[2]-b[0]-12;paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(14);float ls=Math.min(14,14*room/Math.max(1,paint.measureText(label)));
         if(sub==null)centered(c,label,cx,cy+5,ls,ink,true);
-        else{centered(c,label,cx,cy-1,ls,ink,true);paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(11);centered(c,sub,cx,cy+14,Math.min(11,11*room/Math.max(1,paint.measureText(sub))),on?BLUE:MUTED,false);}
+        else{centered(c,label,cx,cy-1,ls,ink,true);paint.setTypeface(Typeface.DEFAULT);paint.setTextSize(11);centered(c,sub,cx,cy+14,Math.min(11,11*room/Math.max(1,paint.measureText(sub))),on?(bOn?DARK_INK:BLUE):MUTED,false);}
     }
     private String floatValue(int sig){
         if(FloatPanel.quad(sig))return samples==null?"—":FloatPanel.inline(samples,sig);
@@ -983,8 +985,6 @@ public final class PitRenderer {
         box(c,SettingsLayout.PANE_L-6,SettingsLayout.TOP,800,480,0xff040506);   // opaque: the dashboard behind must not show between the buttons
         // the preview well: the window as it will look (real size when it fits), the chosen cell outlined
         box(c,SettingsLayout.FW_L,SettingsLayout.FW_T,SettingsLayout.FW_R,SettingsLayout.FW_B,0xff0b0f12);
-        stroke(c,SettingsLayout.FW_L,SettingsLayout.FW_T,SettingsLayout.FW_R,SettingsLayout.FW_T,LINE,1);stroke(c,SettingsLayout.FW_L,SettingsLayout.FW_B,SettingsLayout.FW_R,SettingsLayout.FW_B,LINE,1);
-        stroke(c,SettingsLayout.FW_L,SettingsLayout.FW_T,SettingsLayout.FW_L,SettingsLayout.FW_B,LINE,1);stroke(c,SettingsLayout.FW_R,SettingsLayout.FW_T,SettingsLayout.FW_R,SettingsLayout.FW_B,LINE,1);
         float k=SettingsLayout.floatPreviewScale(w,h),px=SettingsLayout.floatPreviewX(w,h),py=SettingsLayout.floatPreviewY(w,h);
         if(samples!=null){c.save();c.translate(px,py);c.scale(k,k);FloatPanel.drawStill(c,shape,n,size,FloatPanel.example(),profile,frameTime);c.restore();}
         int sel=Math.min(floatSel,cells.length-1);float[] cr=cells[sel];float sx=px+cr[0]*k,sy=py+cr[1]*k,cw=cr[2]-cr[0],ch=cr[3]-cr[1];
@@ -1107,7 +1107,9 @@ public final class PitRenderer {
         int[] gs=FloatPanel.groups(profile);int tab=Math.max(0,Math.min(floatEditTab,gs.length-1));
         chip(c,SettingsLayout.sheetTab(0),UiText.t("자동"),UiText.t(FloatPanel.name(FloatPanel.resolve(-1,floatEdit,profile))),floatEditSig<0,false);
         for(int t=0;t<gs.length;t++){float[] b=SettingsLayout.sheetTab(t+1);boolean open=t==tab;   // a group tab: open = its readings are shown
-            box(c,b[0],b[1],b[2],b[3],open?0xff1c303b:0xff101315);if(open)box(c,b[0],b[1],b[0]+3,b[3],BLUE);
+            if(bOn){if(open)round(c,b[0],b[1],b[2],b[3],Look.R_BTN,Look.accentBg());}   // B: the open group a tinted face, no bar
+            else{box(c,b[0],b[1],b[2],b[3],open?0xff1c303b:0xff101315);if(open)box(c,b[0],b[1],b[0]+3,b[3],BLUE);}
+
             boolean mine=floatEditSig>=0&&FloatPanel.groupOf(floatEditSig)==gs[t];
             fitted(c,UiText.t(Tiles.GROUPS[gs[t]])+(mine?" ●":""),b[0]+10,b[1]+20,13,b[2]-b[0]-14,open?WHITE:MUTED);}
         int[] vs=gs.length==0?new int[0]:FloatPanel.group(gs[tab],profile);
@@ -1115,14 +1117,17 @@ public final class PitRenderer {
         if(!round&&!FloatPanel.graphsUsed()){text(c,UiText.t("그래프는 기본 스킨의 카드·띠에서만"),SettingsLayout.S_GRAPH_X,SettingsLayout.S_GRAPH_Y+SettingsLayout.S_GRAPH_H/2+5,13,MUTED,false);}
         else if(round){text(c,UiText.t("그래프는 기본 스킨의 카드·띠에서만"),SettingsLayout.S_GRAPH_X,SettingsLayout.S_GRAPH_Y+SettingsLayout.S_GRAPH_H/2+5,13,MUTED,false);}
         else for(int g=0;g<FloatPanel.GRAPH_NAMES.length;g++){float[] b=SettingsLayout.sheetGraph(g);boolean on=g==floatEditGraph;
-            panel(c,b[0],b[1],b[2]-b[0],b[3]-b[1],on?0xff233b46:0xff111415,on?BLUE:LINE);
-            if(on)box(c,b[0]+9,b[3]-3,b[2]-9,b[3]-1,BLUE);
-            float il=b[0]+12,ir=b[0]+44,cy=(b[1]+b[3])/2;String nm=UiText.t(FloatPanel.GRAPH_NAMES[g]);int ink=on?WHITE:0xffc8d3d8;
-            if(g==FloatPanel.BAR){box(c,il,cy-3,ir,cy+3,0xff2a343b);box(c,il,cy-3,il+(ir-il)*.6f,cy+3,BLUE);}
+            boolean lit=on&&bOn;int mark=lit?DARK_INK:BLUE;   // B: the chosen one filled with the accent, its little graph in the dark ink
+            if(bOn)round(c,b[0],b[1],b[2],b[3],Look.R_BTN,on?T(BLUE):Look.S2);
+            else{panel(c,b[0],b[1],b[2]-b[0],b[3]-b[1],on?0xff233b46:0xff111415,on?BLUE:LINE);
+                if(on)box(c,b[0]+9,b[3]-3,b[2]-9,b[3]-1,BLUE);}
+            float il=b[0]+12,ir=b[0]+44,cy=(b[1]+b[3])/2;String nm=UiText.t(FloatPanel.GRAPH_NAMES[g]);int ink=lit?DARK_INK:on?WHITE:0xffc8d3d8;
+            if(g==FloatPanel.BAR){box(c,il,cy-3,ir,cy+3,lit?0x5504121a:0xff2a343b);box(c,il,cy-3,il+(ir-il)*.6f,cy+3,mark);}
             else if(g==FloatPanel.LINE){shape.reset();float[] ys={.7f,.5f,.6f,.3f,.45f,.2f,.35f};
                 for(int j=0;j<ys.length;j++){float xx=il+j*(ir-il)/(ys.length-1),yy=cy-10+ys[j]*20;if(j==0)shape.moveTo(xx,yy);else shape.lineTo(xx,yy);}
-                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(BLUE));c.drawPath(shape.kept(),paint);paint.setStyle(Paint.Style.FILL);}
-            else if(g==FloatPanel.LED){float sw=(ir-il)/8;for(int j=0;j<8;j++)box(c,il+j*sw+1,cy-4,il+(j+1)*sw-1,cy+4,j<5?BLUE:0xff2a343b);}
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(T(mark));c.drawPath(shape.kept(),paint);paint.setStyle(Paint.Style.FILL);}
+            else if(g==FloatPanel.LED){float sw=(ir-il)/8;for(int j=0;j<8;j++)box(c,il+j*sw+1,cy-4,il+(j+1)*sw-1,cy+4,j<5?mark:lit?0x5504121a:0xff2a343b);}
+
             if(g==FloatPanel.NUM)centered(c,nm,(b[0]+b[2])/2,cy+5,14,ink,true);else fitted(c,nm,ir+8,cy+5,14,b[2]-ir-14,ink);}
         chip(c,SettingsLayout.S_CANCEL_BOX,UiText.t("취소"),null,false,false);
         chip(c,SettingsLayout.S_DONE_BOX,UiText.t("완료"),null,true,false);
@@ -1204,7 +1209,7 @@ public final class PitRenderer {
         float L=SettingsLayout.PANE_L+dx,R=SettingsLayout.PANE_R+dx,rh=SettingsLayout.SCREEN_ROW_H;
         boolean off=(hidden&(1L<<s))!=0;
         box(c,L,t+4,R,t+rh-4,lifted?0xff1c303b:off?0xff08090a:0xff101315);
-        if(lifted){box(c,L,t+4,R,t+6,BLUE);box(c,L,t+rh-6,R,t+rh-4,BLUE);box(c,L,t+4,L+2,t+rh-4,BLUE);box(c,R-2,t+4,R,t+rh-4,BLUE);}
+        if(lifted)ring(c,L,t+4,R,t+rh-4,Look.R_CARD,2,T(BLUE));   // B: the row being moved, a rounded accent edge
         for(int k=-1;k<=1;k++)box(c,L+5,t+rh/2+k*6-1,L+19,t+rh/2+k*6+1,BLUE);   // the grip
         float tx0=L+24,ty0=t+(rh-TH)/2;   // the body's own 800:428 shape, centred in the row (a 76x44 box stretched it 8 % tall)
         Bitmap tb=thumb(s);
@@ -1215,8 +1220,8 @@ public final class PitRenderer {
         if(p<rowFav){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(17);star(c,tx+paint.measureText(name)+14,t+rh/2-9,7,off?0xff5a5330:STAR);}   // above the line: on the header strip (dim when 미사용)
         float by=t+(rh-SettingsLayout.SBTN_W)/2,ul=SettingsLayout.useL()+dx;
         fitted(c,UiText.t(ClusterPicker.DESC[s]),tx,t+rh/2+16,11,ul-tx-8,MUTED);
-        {float ur=ul+SettingsLayout.USE_W,ub=by+SettingsLayout.SBTN_W;int ue=off?0xff2a3036:BLUE;   // a chip: the only place that switches it (owner 12-14); boxes, no Path (the list scrolls)
-            box(c,ul,by,ur,ub,off?0xff0c0e10:0xff16232b);box(c,ul,by,ur,by+1.5f,ue);box(c,ul,ub-1.5f,ur,ub,ue);box(c,ul,by,ul+1.5f,ub,ue);box(c,ur-1.5f,by,ur,ub,ue);}
+        round(c,ul,by,ul+SettingsLayout.USE_W,by+SettingsLayout.SBTN_W,SettingsLayout.SBTN_W/2,off?Look.S2:Look.accentBg());   // the only place that switches it (owner 12-14): a B pill, 사용 tinted with the accent
+
         centered(c,UiText.t(off?"미사용":"사용"),ul+SettingsLayout.USE_W/2,by+SettingsLayout.SBTN_W/2+5,14,off?MUTED:BLUE,true);
         moveBtn(c,SettingsLayout.upBtnL()+dx,by,true,p>0);
         moveBtn(c,SettingsLayout.downBtnL()+dx,by,false,p<n-1&&!(p==0&&rowFav==1));   // the only favourite stays above the line
@@ -1774,10 +1779,11 @@ public final class PitRenderer {
         drawSwitch(c,sl-14,cy,on,false);
         float sh=SettingsLayout.SEG_H,st=cy-sh/2,w=SettingsLayout.SEG_W-4;
         for(int k=0;k<3;k++){float x=SettingsLayout.segL(3,k);boolean pick=on&&k==themeTab;Theme th=Theme.tab(k);
-            panel(c,x,st,w,sh,pick?0xff233b46:0xff0d1012,pick?BLUE:LINE);
-            paint.setColor(on?th.swatch:0xff3a4246);c.drawRect(x+7,cy-6,x+19,cy+6,paint);   // the real colour, not remapped
+            round(c,x,st,x+w,st+sh,sh/2,pick?T(BLUE):Look.S2);   // B: a pill, the picked mode filled with the accent
+            paint.setColor(Look.BG);c.drawCircle(x+14,cy,7.5f,paint);paint.setColor(on?th.swatch:0xff3a4246);c.drawCircle(x+14,cy,6,paint);   // its theme's colour as a dot (the real colour, not remapped)
             paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(13);float m=NumText.width(THEME_TABS[k],paint),room=w-30;
-            text(c,THEME_TABS[k],x+24,cy+5,m>room?13*room/m:13,!on?MUTED:pick?BLUE:0xffc8d3d8,true);}
+            text(c,THEME_TABS[k],x+26,cy+5,m>room?13*room/m:13,!on?MUTED:pick?DARK_INK:0xffc8d3d8,true);}
+
     }
     /** Short choices side by side (SettingsLayout.segL), the chosen one framed. */
     private void drawSeg(Canvas c,String[] names,int pick,float cy,boolean dim){
@@ -1834,7 +1840,8 @@ public final class PitRenderer {
         thumbBudget--;int[] sz=Theme.modeThemeOn?SettingsLayout.THEME_PREV_MODE:SettingsLayout.THEME_PREV[k];Theme th=themePreviewOf(k),was=Theme.shown();int s=themePreviewScreen(k);
         Bitmap b=themeThumbs[k];if(b==null||b.getWidth()!=sz[0]||b.getHeight()!=sz[1]){ClusterKit.recycle(b);b=Bitmap.createBitmap(sz[0],sz[1],Bitmap.Config.ARGB_8888);}
         Theme.show(th);
-        try{Canvas tc=new Canvas(b);tc.drawColor(T(BG));tc.scale(sz[0]/800f,sz[1]/428f);tc.translate(0,-52);drawBodyFor(tc,s);   // the body (y 52..480), as the 화면 list
+        try{Canvas tc=new Canvas(b);tc.drawColor(T(BG));tc.save();tc.scale(sz[0]/800f,sz[1]/428f);tc.translate(0,-52);drawBodyFor(tc,s);tc.restore();   // the body (y 52..480), as the 화면 list
+            float cw=Look.R_CARD;ring(tc,-cw,-cw,sz[0]+cw,sz[1]+cw,Look.R_CARD+cw/2,cw,Look.BG);   // B: the corners rounded (the pane's colour over them), once as it is made
             themeThumbs[k]=b;themeThumbOf[k]=th;themeThumbScreen[k]=s;themeThumbPaint=CarPaint.index();}
         catch(Throwable e){themeThumbs[k]=null;}
         finally{Theme.show(was);}
@@ -1861,8 +1868,8 @@ public final class PitRenderer {
     private static int themeIndex(Theme th){for(int i=0;i<Theme.IDS.length;i++)if(Theme.IDS[i].equals(th.id))return i;return 0;}
     /** A preview with its frame (the accent while it is the one being picked); an empty well until it is made. */
     private void previewFrame(Canvas c,Bitmap b,float x,float y,float w,float h,boolean on){
-        if(b!=null)c.drawBitmap(b,x,y,null);else box(c,x,y,x+w,y+h,0xff0b0f12);
-        float k=on?2:1;int e=on?BLUE:LINE;box(c,x-k,y-k,x+w+k,y,e);box(c,x-k,y+h,x+w+k,y+h+k,e);box(c,x-k,y,x,y+h,e);box(c,x+w,y,x+w+k,y+h,e);
+        if(b!=null)c.drawBitmap(b,x,y,null);else round(c,x,y,x+w,y+h,Look.R_CARD,Look.S1);   // B: a rounded face (themeThumb rounds the kept one), the picked one an accent edge
+        if(on)ring(c,x-4,y-4,x+w+4,y+h+4,Look.R_CARD+4,2,T(BLUE));
     }
     private void button(Canvas c,String s,float x,float y,float w,float h,boolean on,int accent){
         if(bOn){round(c,x,y,x+w,y+h,Look.R_BTN,on?T(accent):Look.S2);

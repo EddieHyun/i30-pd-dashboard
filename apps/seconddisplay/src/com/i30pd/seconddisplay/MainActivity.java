@@ -842,7 +842,7 @@ public final class MainActivity extends Activity {
     Sheet dlg(String title){return new Sheet(this,title);}
     void toast(final String s){runOnUiThread(new Runnable(){public void run(){String t=com.veloster.vehicle.PhoneText.tr(s);
         if(board!=null&&board.replayBarOn()){board.replayBar.say(t,SystemClock.uptimeMillis());board.invalidate();return;}   // 재생 바 위에 (ReplayBar.say)
-        Toast.makeText(MainActivity.this,t,Toast.LENGTH_LONG).show();}});}
+        com.veloster.vehicle.Win.toast(MainActivity.this,t,true);}});}   // B band (Win.toast)
 
     void menu(){
         final Pages.Page p=current();

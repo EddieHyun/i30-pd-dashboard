@@ -12,7 +12,6 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import com.veloster.diagnostics.CarCrash;
 import com.veloster.diagnostics.Report;
 import com.veloster.vehicle.PhoneText;
@@ -120,7 +119,7 @@ final class ReportUi {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=(int)(6*dp);box.addView(c,lp);return c;
     }
     private static void toast(final Context c,final String s){
-        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){Toast.makeText(c,PhoneText.tr(s),Toast.LENGTH_LONG).show();}});
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){public void run(){com.veloster.vehicle.Win.toast(c,PhoneText.tr(s),true);}});
     }
     /** 보내기: the form (kept for later when it does not go), or the share sheet while the form is not set. Sent now: clear
      *  runs (the records shown deleted), then the car is told (MainActivity.reportCleared); kept for later: nothing deleted. */
