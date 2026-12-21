@@ -552,7 +552,7 @@ public final class PitRenderer {
         // PitRenderer measures the labels and feeds HeaderTabs, which scrolls sideways when they overflow.
         if(blank){clockText="";clockMark="";clockMinute=Long.MIN_VALUE;}else clock();   // 마지막 화면: no time of that moment (read again on the next frame)
         float cell=HeaderClock.cell(clock12);if(headerLogo)HeaderTabs.logoLayout(cell,headerLogoN?HeaderTabs.LOGO_W:logoW());else HeaderTabs.clockCell(cell);   // the clock's form first: the strip gives way to its cell
-        String chip=blank?null:chipText(Tbt.current(frameTime));HeaderTabs.chip(chip==null?0:chipWx>0?WX_CHIP_W:chipW);   // the next turn at the strip's end: the tabs give way to it too
+        String chip=blank?null:chipText(Tbt.current(frameTime));HeaderTabs.chip(chip==null?0:chipWx>0?wxChipW(chip):chipW);   // the next turn at the strip's end: the tabs give way to it too
         int cur=screen(cluster),curTab=-1;int[] shownTabs=ClusterPicker.tabs(order,hidden,fav,cur);
         float[] tabW=new float[shownTabs.length];
         for(int i=0;i<shownTabs.length;i++){tabW[i]=tabWidth(UiText.t(ClusterPicker.NAMES[shownTabs[i]]));if(shownTabs[i]==cur)curTab=i;}
@@ -1418,9 +1418,15 @@ public final class PitRenderer {
         String t=Wx.temp;if(t.isEmpty()&&Wx.kind==Wx.K_NONE&&!warn)return null;
         chipWx=1+lv*8+Wx.kind+(Wx.night?64:0)+(Wx.iceOn?128:0);return t;
     }
-    /** 날씨 칩: its width (the strip gives way that much) and its key part (level, icon, night, 결빙 경고). */
-    static final float WX_CHIP_W=96;
-    private int chipWx;
+    /** 날씨 칩 (owner 12-21 A: the right end stood empty in a fixed 96): as wide as the icon and the number, the same margin
+     *  both sides. Digits measured as 0s, so 4° -> 5° keeps the width and only a new digit moves the tabs. chipWx: the key
+     *  part (level, icon, night, 결빙 경고). */
+    static final float WX_PAD=12,WX_ICON=22,WX_GAP=7;
+    private int chipWx;private String wxWFor;private float wxW;
+    private float wxChipW(String d){
+        if(!d.equals(wxWFor)){wxWFor=d;wxW=4+WX_PAD+WX_ICON+WX_GAP+textWidth(wxText(d).replaceAll("[0-9]","0"),22,true)+WX_PAD;}   // 4: the gap left of the pill
+        return wxW;}
+    private static String wxText(String d){return d.length()>0?d:"—";}
     /** A tap on the weather chip (VehicleDash): the band with the details for a while. */
     public boolean wxHit(float x,float y){return chipWx>0&&HeaderTabs.onChip(x,y);}
     /** 상단 바 안내's parts (chipText). */
@@ -1461,11 +1467,10 @@ public final class PitRenderer {
             text(h,chipTun,l+CHIP_PAD/2+40,b-12,w>room?20*room/w:20,WHITE,true);return;}
         if(chipWx>0){int lv=Wx.level;boolean risk=Wx.iceOn&&lv==Wx.RISK,warn=Wx.iceOn&&lv>=Wx.FROST;
             int face=chipFace(risk,warn&&!risk);round(h,l,t,r,b,(b-t)/2,face);   // B pill, no frame: a warning tints the face and the ink
-            float cx=l+20,cy=(t+b)/2;int ink=risk?RED:warn?AMBER:WHITE;
+            float cx=l+WX_PAD+WX_ICON/2,cy=(t+b)/2;int ink=risk?RED:warn?AMBER:WHITE;
             if(warn||lv==Wx.COLD||Wx.kind==Wx.K_SNOW||Wx.kind==Wx.K_FREEZE)flake(h,cx,cy,10,lv==Wx.COLD&&!warn?BLUE:ink);
             else wxIcon(h,cx,cy,Wx.kind,Wx.night,face);
-            String d=dist.length()>0?dist:"—";float w=textWidth(d,22,true),room=r-l-40;
-            text(h,d,l+36,b-11,w>room?22*room/w:22,ink,true);return;}
+            text(h,wxText(dist),cx+WX_ICON/2+WX_GAP,b-11,22,ink,true);return;}
         boolean hot=(chipCam&1)!=0;
         // B face, no frame (owner 12-19). Corners R_BTN, not a pill: a pill's ends would put an edge lane, its pocket line or the sign outside (owner 12-14)
         int face=chipFace(hot,false);round(h,l,t,r,b,Look.R_BTN,face);
