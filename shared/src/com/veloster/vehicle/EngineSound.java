@@ -58,6 +58,10 @@ final class EngineSound implements Runnable {
     static final int RING=2*EngineSynth.RATE,RING_AHEAD=2048;   // 2 s; the lead = the stream track's 4096 B
     /** The lead in use: RING_AHEAD, or the hidden engine_sound_lead (no menu; owner 12-21 A/B of the delay, `carpi t 'set engine_sound_lead 1024'`), live. */
     static volatile int ringLead=RING_AHEAD;
+    /** 저음 더 0..2 (EngineSynth.bass; SRC's SourceTone cut at BASS_CUT_HZ while > 0), live. */
+    static volatile double bass;
+    /** SRC's SourceTone cut in Hz: SourceTone.CUT_HZ, or the hidden engine_sound_hpf (0 = none, owner 12-22 A/B), live. */
+    static volatile double toneCut=SourceTone.CUT_HZ;
     /** 4기통 터보 · 물리 모델's PCM, read once per process (it took 0.3..0.8 s on the audio thread at every start); each thread plays its own copy. */
     private static volatile LoopEngine loopsPack;
     static final long RING_STILL_MS=1500;
@@ -150,7 +154,7 @@ final class EngineSound implements Runnable {
         o.micom=o.mix!=null?o.mix.type():r==SRC?-1:ROUTE_MICOM[r];o.stream=o.mix!=null?EngineAudioRoute.PCM_STREAM:r==SRC?AudioManager.STREAM_MUSIC:ROUTE_STREAM[r];
         if(o.mix==null)o.yield=mode==SoundYield.OFF?null:new SoundYield(mode);
         o.blk=o.mix!=null||fast?BLOCK/2:BLOCK;
-        if(r==SRC){o.tone=new SourceTone(EngineSynth.RATE);if(!ringRefused)ring(o);
+        if(r==SRC){o.tone=tone(bass);if(!ringRefused)ring(o);
             if(o.track==null)return null;}   // never a stream on the source's session (owner 12-21 19:40: it starved the BT music until only ours played): route 0 instead
         if(o.track==null){
             o.bytes=o.mix!=null?MIX_BUFFER:Math.max(min,o.blk*2*(fast?2:4));
@@ -186,6 +190,8 @@ final class EngineSound implements Runnable {
         android.util.Log.w("VehicleDash","Engine sound: ring refused, route 0 instead");
         ringRefused=true;if(t!=null)t.release();
     }
+    private static double cutFor(double bass){double c=toneCut;return bass>0?Math.min(c,SourceTone.BASS_CUT_HZ):c;}
+    private static SourceTone tone(double bass){return new SourceTone(EngineSynth.RATE,cutFor(bass),bass>0);}
     /** The static ring's PCM, the audio thread's alone. Never cleared: when we fall behind (a GC pause, owner 12-21 "뚝뚝 끊긴다")
      *  the track plays the sound of a loop ago instead of a hole. ponytail: a writer stuck forever would loop that 2 s; it only
      *  sleeps, renders and writes, and its finally stops the track. */
@@ -279,6 +285,7 @@ final class EngineSound implements Runnable {
                 revActive=revOn;
                 float vol=volume*(float)SoundYield.speedBoost(boostLevel,speed.valid?speed.value:Double.NaN);
                 long t0=android.os.Debug.threadCpuTimeNanos();
+                double bs=bass;synth.bass=bs;if(o.tone!=null&&(o.tone.shelf!=bs>0||o.tone.cut!=cutFor(bs)))o.tone=tone(bs);
                 synth.limiterVol=limiterVol;synth.crackVol=crackVol;synth.bubbleVol=bubbleVol;synth.popLen=popLen;synth.redline=prof.redline;
                 if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true);
                 else{boolean dct=prof.trans==VehicleProfile.Trans.DCT;

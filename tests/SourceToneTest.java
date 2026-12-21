@@ -32,6 +32,21 @@ public final class SourceToneTest {
             check(db(mid[1])>db(mid[0])+want,(int)c[0]+" rpm: the heard band "+db(mid[0])+" -> "+db(mid[1]));
             log.append(String.format(" %d rpm 300-3k %.1f->%.1f rms %.1f->%.1f;",(int)c[0],db(mid[0]),db(mid[1]),db(ms[0]),db(ms[1])));
         }
+        // 저음 더 (owner 12-22): engine 0 at the car's 100 %, bass 1 against 0 through each one's SourceTone: more 50..150 Hz
+        // (the door speakers' low end), the ceiling kept, and bass 0 exactly the sound it was
+        for(double rpm:new double[]{800,2000,3500}){
+            int R=EngineSynth.RATE,n=3*R;double[] lo=new double[2];
+            for(int k=0;k<2;k++){float[] a=new float[n];EngineSynth s=new EngineSynth(R,EngineSynth.voice(0,0));s.bass=k;
+                for(int i=0;i<n;i+=256){s.set(rpm,.3,0,3,true);s.render(a,i,Math.min(256,n-i),1.0);}
+                SourceTone t=new SourceTone(R,k>0?SourceTone.BASS_CUT_HZ:SourceTone.CUT_HZ,k>0);for(int i=0;i<n;i+=256)t.process(a,i,Math.min(256,n-i));
+                Bq h1=new Bq(true,50),h2=new Bq(true,50),l1=new Bq(false,150),l2=new Bq(false,150);
+                for(int i=0;i<n;i++){double m=l2.f(l1.f(h2.f(h1.f(a[i]))));if(i>=2*R){lo[k]+=m*m;check(Math.abs(a[i])<=SourceTone.CEIL+1e-6,"bass: never past the ceiling");}}}
+            check(db(lo[1])>db(lo[0])+(rpm<3000?6:3),(int)rpm+" rpm: 저음 더 adds 50..150 Hz "+db(lo[0])+" -> "+db(lo[1]));
+            log.append(String.format(" bass %d rpm 50-150 %.1f->%.1f;",(int)rpm,db(lo[0]/R),db(lo[1]/R)));
+        }
+        {float[] a=new float[EngineSynth.RATE];EngineSynth s=new EngineSynth(EngineSynth.RATE,EngineSynth.voice(0,0));
+            for(int i=0;i<a.length;i+=256){s.set(800,.3,0,3,true);s.render(a,i,Math.min(256,a.length-i),1.0);}
+            new SourceTone(EngineSynth.RATE,0,false).process(a,0,a.length);for(float v:a)check(Math.abs(v)<=SourceTone.CEIL+1e-6,"no cut (engine_sound_hpf 0): the ceiling kept");}
         float[] z=new float[512];new SourceTone(EngineSynth.RATE).process(z,0,512);
         for(float v:z)check(v==0,"silence stays silence");
         System.out.println("PASS "+checks+" source tone checks;"+log);

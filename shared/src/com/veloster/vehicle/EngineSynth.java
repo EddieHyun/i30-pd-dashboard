@@ -176,6 +176,9 @@ public final class EngineSynth {
     public volatile double popRate=1,turboVol=1,bovVol=1;
     /** The engine itself (orders, pulses, flow, overrun pops) against the turbo whistle and blow-off: 0 leaves only those two. */
     public volatile double engineVol=1;
+    /** 저음 더 0..2 (engine_sound_bass %, hidden, owner 12-22 "4기통에 아주 낮은 저음"): the firing orders 2, 4 and 6 (the
+     *  4-cylinder's 27 / 53 / 80 Hz at idle) raised by up to (1 + 2 x) / (1 + 2 x) / (1 + x). 0 = the sound as it was. */
+    public volatile double bass;
     /** 4기통 터보 · 물리 모델 (LoopEngine; EngineSound sets it before the first block, null = the synth's own engine). The
      *  loops take the place of the orders, pulse, flow and formants; the pops, brap, limiter cut, turbo whistle, blow-off
      *  and latency compensation stay. LOOP_IDLE: the loops' level at no load against full load (about 9 dB lower at idle,
@@ -267,6 +270,7 @@ public final class EngineSynth {
         double load=pedal;
         double cam=P.camRpm>0?Math.max(0,Math.min(1,(rpm-P.camRpm)/250+.5)):0,lift=1+P.camLift*cam;   // 250 rpm crossfade at the changeover
         for(int m=0;m<16;m++)amp[m]=(P.coast[m]+(P.full[m]-P.coast[m])*load)*(m>=5?lift:1);
+        double bs=bass;if(bs>0){amp[3]*=1+2*bs;amp[7]*=1+2*bs;amp[11]*=1+bs;}   // half-order index: m = 2 x order - 1
         double flowK=1+.6*P.camLift*cam,cut=brapT>0?.35:1;   // the ignition cut drops the engine itself under the brap
         liftTimer=Math.max(0,liftTimer-dt);flameHold=Math.max(0,flameHold-dt);brapT=Math.max(0,brapT-dt);
         shiftHold=Math.max(0,shiftHold-dt);bubbleT=Math.max(0,bubbleT-dt);
