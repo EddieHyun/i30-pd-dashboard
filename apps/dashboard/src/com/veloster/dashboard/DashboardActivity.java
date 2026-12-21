@@ -32,10 +32,33 @@ public final class DashboardActivity extends Activity {
         shot=null;
         if(b==null){build();return;}
         getWindow().setBackgroundDrawable(new android.graphics.drawable.BitmapDrawable(getResources(),b));
+        waiting=true;shownAt=android.os.SystemClock.uptimeMillis();
+        main.postDelayed(noFrame,NO_FRAME_MS);   // the picture is never left alone (no values, no buttons)
+        if(getWindow().getDecorView().getWindowToken()!=null)watchFrame();   // else from onAttachedToWindow
+    }
+    /** No frame of the kept picture within this: the dashboard is built anyway, as a start without a picture. */
+    static final long NO_FRAME_MS=1000;
+    private final android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable noFrame=new Runnable(){public void run(){afterShot(false);}};
+    private boolean waiting,watching,gone;private long shownAt;
+    /** The kept picture's first drawn frame, asked of the attached window only. Before that (the first onResume) a view
+     *  hands out a floating ViewTreeObserver, and Android below 8.0 (the car: 4.2.2) drops its draw listeners when the window
+     *  attaches (ViewTreeObserver.merge keeps the others): set in onResume, the listener never ran in the car and the picture
+     *  stayed for good, no values and no buttons (v1.35.0 ~ v1.35.2; the test device is 8.1, where merge keeps them). */
+    private void watchFrame(){
+        if(!waiting||watching)return;watching=true;
         final android.view.View root=getWindow().getDecorView();
         root.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener(){boolean once;public void onDraw(){   // the first drawn frame (a pre-draw can be cancelled: a new surface)
             if(once)return;once=true;final android.view.ViewTreeObserver.OnDrawListener me=this;
-            root.post(new Runnable(){public void run(){root.getViewTreeObserver().removeOnDrawListener(me);if(!isFinishing())build();}});}});   // posted in the frame: runs after it is out
+            root.post(new Runnable(){public void run(){root.getViewTreeObserver().removeOnDrawListener(me);afterShot(true);}});}});   // posted in the frame: runs after it is out
+    }
+    @Override public void onAttachedToWindow(){super.onAttachedToWindow();watchFrame();}
+    /** The dashboard after the kept picture, once: its frame is out, or none came in NO_FRAME_MS. */
+    private void afterShot(boolean frame){
+        main.removeCallbacks(noFrame);if(!waiting)return;waiting=false;
+        if(gone||isFinishing())return;
+        android.util.Log.i("VehicleDash","SHOT built "+(frame?"after the frame":"without a frame")+", "+(android.os.SystemClock.uptimeMillis()-shownAt)+" ms");
+        build();
     }
     private boolean built,fresh,asked;
     /** The dashboard's views: at once, or after the kept picture's frame. */
@@ -63,5 +86,5 @@ public final class DashboardActivity extends Activity {
     /** The back key closes the settings first (as 완료 does); otherwise the dashboard goes behind (as 돌아가기 does), not away. */
     @Override public void onBackPressed(){if(!VehicleDash.closeSettings(this))moveTaskToBack(true);}
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(level>=TRIM_MEMORY_UI_HIDDEN&&!resumed)VehicleDash.trimStandalone(this);}
-    protected void onDestroy(){if(!resumed)VehicleDataClient.hold(this,DashboardActivity.class,false);super.onDestroy();}
+    protected void onDestroy(){gone=true;main.removeCallbacks(noFrame);if(!resumed)VehicleDataClient.hold(this,DashboardActivity.class,false);super.onDestroy();}
 }
