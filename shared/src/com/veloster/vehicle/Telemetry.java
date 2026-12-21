@@ -71,13 +71,14 @@ public final class Telemetry {
     public static volatile String[] dctF;public static volatile long dctFAt;
     /** Candidate F (owner 12-21, issue #3): TCU 22 01A9, two data bytes. A DAG3+ asks it (12-14 record: "26 62 01 A9" 5 B),
      *  and on our car it equals 01A7 data 37..38 (11-12 scan: 36 24 in both; 36 24 in every 01A7 since, a stored value).
-     *  Shown as 102 - byte, odd / even: the 12-14 car had 27 21 there (39 / 33) where its DAG3+ read 63 / 69. One car's two
-     *  points, so a candidate (a new clutch should read near 02 02). Over 102 shows a dash. Null when too short. */
+     *  Shown as 100 - 0.94 x byte, rounded, odd / even: a clutch pack fitted that day read 00 00 (EddieHyun, 12-21: 100), the
+     *  12-14 car 27 21 there (39 / 33) where its DAG3+ read 63 / 69 (0.936 < k <= 0.955 fits both). Three points, so a
+     *  candidate. Past 0 shows a dash. Null when too short. (12-21 first release: 102 - byte, which read 102 on the new pack.) */
     public static String[] dctF(byte[] d){
         if(d==null||d.length<2)return null;int o=d[0]&255,e=d[1]&255;
         return new String[]{fPct(o)+" / "+fPct(e),String.format(java.util.Locale.US,"%02X%02X",o,e)};
     }
-    private static String fPct(int b){return b>102?"—":String.valueOf(102-b);}
+    private static String fPct(int b){return b>106?"—":String.valueOf(Math.round(100-0.94f*b));}
     private static String pct(float v){return v<0||v>100?"—":format("%.1f",v);}
     private static String words(byte[] d,int from,int n){StringBuilder h=new StringBuilder();
         for(int i=0;i<n;i++){if(i>0)h.append(' ');h.append(String.format(java.util.Locale.US,"%04X",u16(d,from+2*i)));}return h.toString();}

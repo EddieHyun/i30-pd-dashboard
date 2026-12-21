@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car v1.35.6] 2026-12-21
+DCT 잔량 후보 F: 새 클러치가 100으로 | Candidate F: a new clutch reads 100
+
 [car v1.35.5] 2026-12-21
 DCT 클러치 잔량 후보 F (시험) | DCT clutch life candidate F (trial)
 
