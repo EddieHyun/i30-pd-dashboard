@@ -1,22 +1,25 @@
 # 실차 시험 체크리스트
 
-## 엔진음 자동(BT 세션 13) 음악 끊김·크기 (2026-12-21 저녁, test-1221n, 실차 확인 남음)
+## 엔진음 자동(BT 세션 13) 음악 끊김·크기 (2026-12-21 밤, test-1221o, 실차 확인 남음)
 
 12-21 저녁 owner: "소리는 들리는데 음악이 엄청 끊기고 아직 작아". 원인과 고친 것:
 - **끊김**: 4.2 믹서는 스트림 트랙 하나가 모자라면 그 출력을 한 차례씩 건너뛴다. 그래서 같은 출력의 BT 음악도 같이 끊겼다. 언더런은 모노 첫 12초 43회, 스테레오 87초 181회였고, 앱 GC 멈춤은 최대 549 ms였다.
-  → 자동(소스 세션)만 2초 정적 루프 트랙(링)으로 바꿨다. 이 트랙은 믹서를 기다리게 하지 않는다. 4.2 에뮬레이터에서 600 ms 멈춤을 넣었을 때 스트림은 언더런 37회, 링은 0회였다.
+  → 자동(소스 세션)만 2초 정적 루프 트랙(링)으로 바꿨다(test-1221n). 이 트랙은 믹서를 기다리게 하지 않는다. 4.2 에뮬레이터에서 600 ms 멈춤을 넣었을 때 스트림은 언더런 37회, 링은 0회였다.
 - **크기**: 엔진 5·200 %는 이미 꽉 차 있었다(2000 rpm RMS −3.4 dBFS, 피크 0). 다만 99 %가 300 Hz 아래였다.
   → 이 경로만 SourceTone(구동 x6 → 150 Hz 아래 컷 → x4 → 리미터 0.9)을 거친다. 300 Hz~3 kHz는 공회전 +13 dB, 2000 rpm +10, 3500 +0.5, 5500 −5.5 dB이고, 전체 에너지는 1~9 dB 줄었다(음악과 더해 넘치는 것도 줄어듦).
+- **12-21 19:36~19:43 실차(test-1221n)**: 링으로 켜졌다(우리 트랙 상태 A·0 dB·언더런 0, BT 트랙과 같은 출력). 19:39:41 음악 일시정지 때 링 위치가 1.5초 멈추자 "does not move"로 예전 스트림 트랙에 넘어갔다. 그 뒤 우리 언더런 250→299, BT 중계 트랙(pid 166) 언더런 80→118, BT 스택 `UIPC_SendBuf poll write timeout` · `CRITICAL BUFFER LEVEL DETECTED, RESETTING`. owner: "둘 다 끊기다가 음악이 아예 안 들리고 엔진음만". 엔진음을 끄자 음악이 돌아왔다(19:43:35). 링 쪽은 `ring late` 48→82(2271 rpm에서 1분 17회), 앱 GC 한 번 492 ms.
+  → test-1221o: 세션 경로에서는 스트림을 절대 쓰지 않는다. 링이 한 번도 안 움직이거나 쓰기가 거부되면 앞(0x41)으로 간다. 움직이던 링이 멈추면(음악 일시정지 등 출력 쪽) 그대로 기다리고, 다시 움직이면 이어서 쓴다. 늦게 써도 무음 구멍 대신 2초 전 소리가 나온다(링을 지우지 않음). 앞서 쓰기는 186 ms 그대로다. 줄이면 GC 멈춤에 더 자주 늦는다.
 
 순서:
-- [ ] 0. 연결되면 소리부터 끈다. `carpi t 'tap SOUND_ON 끔' 'set engine_sound_mix 0' 'set engine_sound_volume 170' 'get engine_sound engine_sound_mix engine_sound_volume engine_sound_place engine_sound_route'` → 끔·0·170·위치 3(또는 2)·경로 0
-- [ ] 1. test-1221n 이상 설치(`~/car/instx.sh`), `carpi t dump`로 버전 확인
-- [ ] 2. (owner 허락 뒤, P 아니어도 됨) BT 음악 재생 → `carpi t 'set engine_sound_mix 100' 'set engine_sound_volume 200' 'tap SOUND_ON 켬'`. 로그 `Engine sound on: route 5 … session 13 (source's) ring 22050 lead 2048 tone`
-- [ ] 3. 1분 뒤 `dumpsys media.audio_flinger` 한 번(작음). 우리 트랙 `fCount 22050`, Underruns 0. BT 트랙(pid 166) Underruns가 늘지 않는지
-- [ ] 4. owner: 음악이 끊기는지, 엔진음 크기가 어떤지(공회전·2000·3500 rpm). 음악이 찌그러지면(엔진과 더해 넘침) 알려 달라
-- [ ] 5. 30초마다 나오는 `Engine sound: … ring late N`을 본다. N이 늘면 그만큼 엔진음이 잠깐 비었다(음악은 그대로)
-- [ ] 6. `ring refused` · `does not move` · `ring write` 로그가 보이면 펌웨어가 정적 트랙을 다르게 다룬 것이다. 이때는 예전 스트림으로 돌아가 끊김이 남는다
-- [ ] 7. 끝: 0번과 같이 끄고 되돌린 뒤 플로팅 켠 순정 내비로
+- [ ] 0. 연결되면 소리부터 끈다. `carpi t 'set engine_sound false' 'set engine_sound_mix 0' 'set engine_sound_volume 170' 'get engine_sound engine_sound_mix engine_sound_volume engine_sound_place engine_sound_route'` → false·0·170·위치 3·경로 0 (`tap`은 설정 화면이 열려 있어야 해서 `set`을 쓴다)
+- [ ] 1. test-1221o 이상 설치(`~/car/instx.sh`), `carpi t dump`로 버전 확인
+- [ ] 2. (owner 허락 뒤, 주행 중 가능) BT 음악 재생 → `carpi t 'set engine_sound_mix 100' 'set engine_sound_volume 200' 'set engine_sound true'`. 켠 시각을 owner에게 알린다. 로그 `Engine sound on: route 5 … session 13 (source's) ring 22050 lead 2048 tone`
+- [ ] 3. 1분 뒤 `dumpsys media.audio_flinger`(작음, 4 KB). 우리 트랙 `fCount 22050`·Underruns 0, BT 트랙(pid 166) Underruns가 늘지 않는지. `logcat -d | grep -c 'poll write timeout'`
+- [ ] 4. owner: RPM 올릴 때 음악·엔진음이 끊기는지(어느 쪽인지), 엔진음 크기(공회전·2000·3500 rpm)
+- [ ] 5. 음악 10초 일시정지 → 그동안 엔진음이 들리는지, 다시 재생하면 음악·엔진음이 바로 같이 나오는지. 로그 `the ring stopped (the output's), waiting`이 나와도 정상(스트림으로 안 넘어감)
+- [ ] 6. 30초마다 `Engine sound: … ring late N`. N이 늘어도 이제 무음이 아니라 잠깐 이전 소리다. owner가 "뚝뚝"을 다시 말하면 그 시각과 N을 같이 적는다
+- [ ] 7. `ring never moved, route 0 instead` · `ring refused, route 0 instead` · `ring write … route 0 instead`가 보이면 앞(0x41, 음악 줄어듦)으로 간 것이다. 이때도 음악이 사라지면 안 된다
+- [ ] 8. 끝: 0번과 같이 끄고 되돌린 뒤 플로팅 켠 순정 내비로
 
 ## 엔진 사운드 소리 위치 (2026-12-20, test-1220g, 실차 확인 남음)
 

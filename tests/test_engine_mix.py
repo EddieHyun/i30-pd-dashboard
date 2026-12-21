@@ -270,15 +270,15 @@ public class EngineMixRuntime {
   check(android.util.Log.engineSource.contains("mode 14 (bluetooth) session 13 -> route 5"),"logged: "+android.util.Log.engineSource);
   closed(sound,t);
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.refuseSession=true;sound=sound();
-  sound.play(0);t=track(3);block(t);check(audible(next(t,50)),"plays");
-  check(t.stream==12&&t.session==0&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"session refused (ring and stream): route 0 (front)");
+  sound.play(0);t=track(2);block(t);check(audible(next(t,50)),"plays");
+  check(t.stream==12&&t.session==0&&MicomAudioManager.starts.size()==1&&MicomAudioManager.starts.get(0)==0x41,"session refused (the ring, no stream tried): route 0 (front)");
   check(!EngineSound.ringRefused,"a refused session is not the ring's fault");
   closed(sound,t);
   ring();
  }
  /** 자동 on a source's session: a static track looping over RING (the mixer never waits for it, so the music never stops
-  *  with it), filled ahead of the play position, the tone (SourceTone) never past its ceiling; a ring that does not move or is
-  *  refused: the stream as before. */
+  *  with it), filled ahead of the play position, the tone (SourceTone) never past its ceiling; a ring that never moves or is
+  *  refused: route 0, never a stream on the session (it starved the BT music, owner 12-21); one that stops after running: waits. */
  static void ring()throws Exception{
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;EngineSound sound=sound();
   sound.play(0);AudioTrack t=track(1);short[] b=block(t);int peak=0;boolean any=false;
@@ -288,22 +288,30 @@ public class EngineMixRuntime {
   check(any&&peak<=SourceTone.CEIL*32000+1,"audible, never past the tone's ceiling: "+peak);
   check(android.util.Log.engineStart.contains("session 13 (source's) ring "+EngineSound.RING+" lead 2048 tone"),"logged: "+android.util.Log.engineStart);
   closed(sound,t);
-  // the ring's own arithmetic: what was played is cleared; run past (we fell behind): late, writing again just ahead
+  // the ring's own arithmetic: played frames stay (a late writer leaves the last loop's sound, not a hole); run past: late, writing again just ahead
   int n=EngineSound.RING;EngineSound.Ring g=new EngineSound.Ring(n);short[] ones=new short[512];java.util.Arrays.fill(ones,(short)7);
   g.put(ones,512);check(g.ahead(0,512)==512,"512 ahead");
-  check(g.ahead(300,512)==212&&g.pcm[299]==0&&g.pcm[300]==7,"played frames cleared");
-  check(g.ahead(n+1000,512)==512&&g.late==1&&g.w==1512&&g.pcm[511]==0,"run past: late, write 512 ahead of it, all behind it silent");
+  check(g.ahead(300,512)==212&&g.pcm[299]==7&&g.pcm[300]==7,"played frames kept");
+  check(g.ahead(n+1000,512)==512&&g.late==1&&g.w==1512&&g.pcm[511]==7,"run past: late, write 512 ahead of it, the old sound kept");
   g.put(ones,512);check(g.ahead(1100,512)==924&&g.late==1,"back on time");cases++;
-  // the position never moves: the stream on the same session
+  // the position never moves: route 0 (front), not a stream on the session
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.freezeHead=true;sound=sound();
   sound.play(0);t=track(1);block(t);SystemClock.now+=EngineSound.RING_STILL_MS+100;t.next.release();
   AudioTrack s2=track(2);block(s2);
-  check(s2.mode==AudioTrack.MODE_STREAM&&s2.session==13&&t.released&&EngineSound.ringRefused,"a still ring: the stream on session 13");
+  check(s2.mode==AudioTrack.MODE_STREAM&&s2.session==0&&s2.stream==12&&t.released&&EngineSound.ringRefused&&MicomAudioManager.starts.get(0)==0x41,"a ring that never moved: route 0");
+  SystemClock.now+=60000;for(int k=0;k<4;k++)next(s2,50);
+  check(AudioTrack.tracks.size()==2,"and it stays there (no session track tried again)");
   closed(sound,s2);
-  // refused by the firmware: the stream from the start
+  // it ran, then stops (the output's, e.g. the music paused): the same ring waits
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;sound=sound();
+  sound.play(0);t=track(1);block(t);next(t,50);next(t,50);AudioTrack.freezeHead=true;SystemClock.now+=EngineSound.RING_STILL_MS+100;
+  Thread.sleep(300);SystemClock.now+=EngineSound.RING_STILL_MS+100;Thread.sleep(300);AudioTrack.freezeHead=false;next(t,50);
+  check(AudioTrack.tracks.size()==1&&!t.released&&!EngineSound.ringRefused,"a ring that stopped after running: kept");
+  closed(sound,t);
+  // refused by the firmware: route 0 from the start
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.refuseStatic=true;sound=sound();
   sound.play(0);t=track(2);block(t);check(audible(next(t,50)),"plays");
-  check(t.mode==AudioTrack.MODE_STREAM&&t.session==13&&AudioTrack.tracks.get(0).released&&android.util.Log.engineStart.contains("stream tone"),"ring refused: the stream");
+  check(t.mode==AudioTrack.MODE_STREAM&&t.session==0&&t.stream==12&&AudioTrack.tracks.get(0).released&&MicomAudioManager.starts.get(0)==0x41,"ring refused: route 0");
   closed(sound,t);
  }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
@@ -344,7 +352,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 30 engine mix cases', result.stdout)
+            self.assertIn('PASS 31 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

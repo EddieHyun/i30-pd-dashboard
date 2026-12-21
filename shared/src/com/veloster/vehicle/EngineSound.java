@@ -133,7 +133,7 @@ final class EngineSound implements Runnable {
     private static final class Out{
         int r,micom=-1,stream,blk,bytes,session;long aheadMs;
         AudioTrack track;Object router;EngineAudioRoute mix;SoundYield yield;MicomListener ears;boolean open;double lastGain;
-        Ring ring;SourceTone tone;long moved;   // SRC: the static ring, its tone (SourceTone), when its position last moved
+        Ring ring;SourceTone tone;long moved;boolean ran;   // SRC: the static ring, its tone (SourceTone), when its position last moved, whether it ever did
     }
     /** Opens route r (SRC: session) as run() always did; null when the track is refused (logged). */
     private Out open(int r,int mode,int pl,int session,int min){
@@ -146,7 +146,8 @@ final class EngineSound implements Runnable {
         o.micom=o.mix!=null?o.mix.type():r==SRC?-1:ROUTE_MICOM[r];o.stream=o.mix!=null?EngineAudioRoute.PCM_STREAM:r==SRC?AudioManager.STREAM_MUSIC:ROUTE_STREAM[r];
         if(o.mix==null)o.yield=mode==SoundYield.OFF?null:new SoundYield(mode);
         o.blk=o.mix!=null||fast?BLOCK/2:BLOCK;
-        if(r==SRC){o.tone=new SourceTone(EngineSynth.RATE);if(!ringRefused)ring(o);}
+        if(r==SRC){o.tone=new SourceTone(EngineSynth.RATE);if(!ringRefused)ring(o);
+            if(o.track==null)return null;}   // never a stream on the source's session (owner 12-21 19:40: it starved the BT music until only ours played): route 0 instead
         if(o.track==null){
             o.bytes=o.mix!=null?MIX_BUFFER:Math.max(min,o.blk*2*(fast?2:4));
             o.track=track(o.stream,o.bytes,o.session);
@@ -170,28 +171,27 @@ final class EngineSound implements Runnable {
         return session>0?new AudioTrack(stream,EngineSynth.RATE,mono,pcm,bytes,AudioTrack.MODE_STREAM,session)
             :new AudioTrack(stream,EngineSynth.RATE,mono,pcm,bytes,AudioTrack.MODE_STREAM);
     }
-    /** SRC's looping static track (RING), silent, ready to play; refused at any step: none (o.track null), the stream instead. */
+    /** SRC's looping static track (RING), silent, ready to play; refused at any step: none (o.track null), route 0 instead. */
     private static void ring(Out o){
         AudioTrack t=null;
         try{t=new AudioTrack(o.stream,EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,RING*2,AudioTrack.MODE_STATIC,o.session);
-            if(t.getState()!=AudioTrack.STATE_NO_STATIC_DATA){t.release();return;}   // not the ring's (the session refused): the stream tries the same
+            if(t.getState()!=AudioTrack.STATE_NO_STATIC_DATA){t.release();return;}   // not the ring's (the session refused): route 0
             Ring g=new Ring(RING);
             if(t.write(g.pcm,0,RING)==RING&&t.getState()==AudioTrack.STATE_INITIALIZED&&t.setLoopPoints(0,RING,-1)==AudioTrack.SUCCESS){o.track=t;o.ring=g;return;}
         }catch(RuntimeException e){android.util.Log.w("VehicleDash","Engine sound: ring",e);}
-        android.util.Log.w("VehicleDash","Engine sound: ring refused, stream instead");
+        android.util.Log.w("VehicleDash","Engine sound: ring refused, route 0 instead");
         ringRefused=true;if(t!=null)t.release();
     }
-    /** The static ring's PCM, the audio thread's alone. Outside [head, w) it is silence: what the track played is cleared, so a
-     *  stall plays silence, never the sound of a loop ago. */
+    /** The static ring's PCM, the audio thread's alone. Never cleared: when we fall behind (a GC pause, owner 12-21 "뚝뚝 끊긴다")
+     *  the track plays the sound of a loop ago instead of a hole. ponytail: a writer stuck forever would loop that 2 s; it only
+     *  sleeps, renders and writes, and its finally stops the track. */
     static final class Ring{
         final short[] pcm;int head,w;long late;
         Ring(int n){pcm=new short[n];}
-        /** The track's play position now (any count: taken mod the ring). Clears what it played since the last call and returns
-         *  the frames written ahead of it; when it ran past our write position (we fell behind), late++ and writing starts again
-         *  blk ahead of it. */
+        /** The track's play position now (any count: taken mod the ring). Returns the frames written ahead of it; when it ran
+         *  past our write position (we fell behind), late++ and writing starts again blk ahead of it. */
         int ahead(int pos,int blk){
             int n=pcm.length;pos=(pos%n+n)%n;
-            for(int i=head;i!=pos;i=i+1==n?0:i+1)pcm[i]=0;
             head=pos;int a=(w-pos+n)%n;
             if(a>RING_AHEAD+2*blk){late++;w=(pos+blk)%n;a=blk;}
             return a;
@@ -243,15 +243,16 @@ final class EngineSound implements Runnable {
             long cost=0;int made=0;   // the synth's own CPU time (this thread's, not the wait behind the drawing), logged every 30 s of sound: the head unit's figure, which a PC cannot give
             while(thread==Thread.currentThread()){
                 if(follow&&SystemClock.uptimeMillis()-polled>=SOURCE_POLL_MS){   // 자동: the source changed: the new output first, then the old one cut
-                    polled=SystemClock.uptimeMillis();int[] a=auto(modes,srcMode);srcMode=a[0];int want=a[1]>0?SRC:0;
-                    if(want!=o.r||a[1]!=o.session){Out n=open(want,mode,pl,a[1],min);
+                    polled=SystemClock.uptimeMillis();int[] a=auto(modes,srcMode);srcMode=a[0];int ses2=ringRefused?0:a[1],want=ses2>0?SRC:0;
+                    if(want!=o.r||ses2!=o.session){Out n=open(want,mode,pl,ses2,min);if(n==null&&want==SRC)n=open(0,mode,pl,0,min);
                         if(n!=null){Out old=o;o=n;close(old,true);}}}
                 final int blk=o.blk;
                 if(o.ring!=null){   // the ring: render only when its lead is short, else wait for the track to play some
                     int pos=o.track.getPlaybackHeadPosition();long up=SystemClock.uptimeMillis();
-                    if(pos%RING!=o.ring.head)o.moved=up;
-                    else if(up-o.moved>RING_STILL_MS){android.util.Log.w("VehicleDash","Engine sound: the ring does not move, stream instead");
-                        ringRefused=true;Out n=open(o.r,mode,pl,o.session,min);if(n!=null){Out old=o;o=n;close(old,true);}else o.moved=up;continue;}
+                    if(pos%RING!=o.ring.head){o.moved=up;o.ran=true;}
+                    else if(!o.ran&&up-o.moved>RING_STILL_MS){android.util.Log.w("VehicleDash","Engine sound: the ring never moved, route 0 instead");   // once it ran, a stop is the output's (the music paused): wait
+                        ringRefused=true;Out n=open(0,mode,pl,0,min);if(n!=null){Out old=o;o=n;close(old,true);}else o.moved=up;continue;}
+                    else if(o.ran&&up-o.moved>RING_STILL_MS){o.moved=up+60000;android.util.Log.w("VehicleDash","Engine sound: the ring stopped (the output's), waiting");}   // logged once a minute at most
                     int ahead=o.ring.ahead(pos,blk);
                     if(ahead>=RING_AHEAD){try{Thread.sleep((ahead-RING_AHEAD)*1000L/EngineSynth.RATE+5);}catch(InterruptedException e){Thread.currentThread().interrupt();}continue;}}
                 long now=SystemClock.elapsedRealtime();EngineSynth.voiced=volume>0;
@@ -309,8 +310,8 @@ final class EngineSound implements Runnable {
                 // back-pressure, so stop rather than spin the CPU rewriting a dead track.
                 int w;
                 if(o.ring!=null){o.ring.put(pcm,blk);w=o.track.write(o.ring.pcm,0,RING);
-                    if(w!=RING){android.util.Log.w("VehicleDash","Engine sound: ring write "+w+", stream instead");   // a firmware that takes no write while it plays
-                        ringRefused=true;Out n=open(o.r,mode,pl,o.session,min);if(n!=null){Out old=o;o=n;close(old,true);continue;}}}
+                    if(w>=0&&w!=RING){android.util.Log.w("VehicleDash","Engine sound: ring write "+w+", route 0 instead");   // a firmware that takes no write while it plays
+                        ringRefused=true;Out n=open(0,mode,pl,0,min);if(n!=null){Out old=o;o=n;close(old,true);continue;}}}
                 else w=o.track.write(pcm,0,blk);
                 if(w<0){android.util.Log.w("VehicleDash","Engine sound: AudioTrack.write "+w+", stopping");break;}
             }
