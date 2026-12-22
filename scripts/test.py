@@ -68,7 +68,7 @@ def main():
                ROOT / "shared/src/com/veloster/vehicle/PlatePixels.java",
                ROOT / "shared/src/com/veloster/vehicle/EngineSynth.java", ROOT / "shared/src/com/veloster/vehicle/SourceTone.java",
                ROOT / "shared/src/com/veloster/vehicle/RevPreview.java",
-               ROOT / "shared/src/com/veloster/vehicle/SpeedChime.java",
+               ROOT / "shared/src/com/veloster/vehicle/SpeedChime.java", ROOT / "shared/src/com/veloster/vehicle/DpfChime.java",
                ROOT / "shared/src/com/veloster/vehicle/ObdSchedule.java",
                ROOT / "shared/src/com/veloster/vehicle/Tiles.java",
                ROOT / "shared/src/com/veloster/vehicle/OverviewLayout.java",

@@ -784,6 +784,7 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.FX_DRAG){sel=DragCluster.soundEnabled;name="드래그 출발음";sub="드래그 화면 신호등";value=DragCluster.soundEnabled?"켬":"끔";}
                     else if(i==SettingsLayout.FX_COIN){sel=EcoCluster.coinSound;name="에코 동전 소리";sub="에코 화면 동전";value=EcoCluster.coinSound?"켬":"끔";}
                     else if(i==SettingsLayout.FX_CHIME){int k=SpeedChime.kmh;sel=k>0;name="차임 속도";sub="넘는 동안 반복";}   // short: the value and − / + sit at the right
+                    else if(i==SettingsLayout.FX_DPF){sel=DpfChime.on;name="DPF 재생 알림";sub="시작 딩동 · 끝 딩동댕";value=DpfChime.on?"켬":"끔";}
                     else if(i==SettingsLayout.FX_VOL){name="효과음 음량";sub="동전 · 카세트 · 드래그 · 차임";}
                     else{name="차임 소리";dim=SpeedChime.kmh<=0;value=UiText.t(SpeedChime.NAMES[SpeedChime.sound])+"  ›";}
                     break;

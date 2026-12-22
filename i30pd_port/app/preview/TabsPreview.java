@@ -340,6 +340,8 @@ public final class TabsPreview {
         CarModel.use("ad_kr");rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_ad",rec,model,now,false,false);CarModel.use("pd_kr");   // the status row: 아반떼 AD · 시험
         SpeedChime.kmh=105;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_chime_on",rec,model,now,false,false);SpeedChime.kmh=0;
         rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));save(out,"9_settings_fx_end",rec,model,now,false,false);rec.setOrder(null,0);   // 알림음 scrolled: the chime and the effects
+        SettingsLayout.diesel=true;DpfChime.on=true;rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_dpf",rec,model,now,false,false);   // a diesel: DPF 재생 알림
+        com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_fx_dpf_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");DpfChime.on=false;SettingsLayout.diesel=false;rec.setOrder(null,0);
         rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);rec.devOpen=true;save(out,"9_settings_diag_dev",rec,model,now,false,false);   // 진단 → 개발자 항목
         {   // 진단 → 연결 상태 (owner 12-19: the '—' 이유 here, not in the header): OBD 95 s, hscan 8 s, hscan now
             java.util.Calendar k=java.util.Calendar.getInstance();k.set(2026,11,19,13,2,0);long w0=k.getTimeInMillis();WhyLog g=WhyLog.SHARED;

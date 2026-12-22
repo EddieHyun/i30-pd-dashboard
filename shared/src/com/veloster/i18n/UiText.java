@@ -208,6 +208,7 @@ public final class UiText {
         EN.put("DPF 재생","DPF regeneration");
         EN.put("DPF 재생 너무 잦음","DPF regenerating too often");
         EN.put("DPF 재생 시간 초과","DPF regeneration time exceeded");
+        EN.put("DPF 재생 알림","DPF regeneration chime");
         EN.put("DPF 재생 중","DPF regenerating");
         EN.put("DPF 재생 트리거","DPF regeneration trigger");
         EN.put("DPF 재생 후 거리","DPF km since regeneration");
@@ -1694,6 +1695,7 @@ public final class UiText {
         EN.put("시스템","System");
         EN.put("시스템 남은 공간","System space free");
         EN.put("시작","Start");
+        EN.put("시작 딩동 · 끝 딩동댕","Ding-dong at start · ding-dong-dang at end");
         EN.put("시험","Test");
         EN.put("시험 · 다른 헤드유닛용","Trial · other head units");
         EN.put("시험 기록 지우기","Clear test files");

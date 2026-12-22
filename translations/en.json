@@ -663,6 +663,8 @@
   "DPF 재생": "DPF regeneration",
   "DPF 재생 트리거": "DPF regeneration trigger",
   "DPF 재생 중": "DPF regenerating",
+  "DPF 재생 알림": "DPF regeneration chime",
+  "시작 딩동 · 끝 딩동댕": "Ding-dong at start · ding-dong-dang at end",
   "DPF 재생 후 거리": "DPF km since regeneration",
   "DPF 평균 재생 간격": "DPF average km between regenerations",
   "DCT 홀수단 클러치 온도": "DCT odd-gear clutch temperature",

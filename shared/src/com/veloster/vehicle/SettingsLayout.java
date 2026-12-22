@@ -46,7 +46,9 @@ public final class SettingsLayout {
      *  beep (ShiftBeep) 끔 → 계기판 → 항상, FX_BEEP_SOUND its sound, FX_BEEP_VOL the beep volume in percent (the downshift
      *  sounds too), FX_DOWN_SCOPE cycles DOWN_SCOPES (the screens with the downshift sounds and the shift beep held while the
      *  clutch is in), FX_DOWN1..+2 the sound for a blip matched one, two or three gears down (끔 or BEEP_SOUNDS). */
-    public static final int FX_BEEP=0,FX_BEEP_SOUND=1,FX_BEEP_VOL=2,FX_DOWN_SCOPE=3,FX_DOWN1=4,FX_CHIME=7,FX_CHIME_SOUND=8,FX_COIN=9,FX_CLICK=10,FX_DRAG=11,FX_VOL=12;   // FX_DRAG: 드래그 출발음 (upstream 7839d225)
+    public static final int FX_BEEP=0,FX_BEEP_SOUND=1,FX_BEEP_VOL=2,FX_DOWN_SCOPE=3,FX_DOWN1=4,FX_CHIME=7,FX_CHIME_SOUND=8,FX_COIN=9,FX_CLICK=10,FX_DRAG=11,FX_VOL=12,FX_DPF=13;   // FX_DRAG: 드래그 출발음 (upstream 7839d225)
+    /** FX_DPF (DPF 재생 알림, DpfChime) sits under the 차임 rows on a diesel only: set from the engine's profile (VehicleDash.engineMain). */
+    public static volatile boolean diesel;
     /** 변속 알림음's third step, 항상 (pref float_beep): the beep and the downshift sounds also while only the floating
      *  window is up (CarEngine's tick, VehicleDash.engineTick). Set with the beep on; the row steps 끔 -> 계기판 -> 항상 -> 끔. */
     static volatile boolean floatBeep;
@@ -79,7 +81,7 @@ public final class SettingsLayout {
         SOUND_MORE={SOUND_LEAD,SOUND_FAST,SOUND_TURBO,SOUND_BOV,SOUND_POP_LEN,SOUND_LIMITER,SOUND_CRACK,SOUND_BUBBLE,SOUND_REV};
     public static volatile boolean soundAdv;
     /** The row at position p of pane cat: 엔진 사운드 maps through SOUND_MAIN / SOUND_MORE, the rest are their positions. */
-    public static int row(int cat,int p){if(cat==MODE)return p>=0&&p<MODE_ORDER.length?MODE_ORDER[p]:-1;if(cat!=SOUND||!ENGINE_SOUND||p<0)return p;return p<SOUND_MAIN.length?SOUND_MAIN[p]:p-SOUND_MAIN.length<SOUND_MORE.length?SOUND_MORE[p-SOUND_MAIN.length]:-1;}
+    public static int row(int cat,int p){if(cat==MODE)return p>=0&&p<MODE_ORDER.length?MODE_ORDER[p]:-1;if(cat==FX&&diesel&&p>FX_CHIME_SOUND)return p==FX_CHIME_SOUND+1?FX_DPF:p-1;if(cat!=SOUND||!ENGINE_SOUND||p<0)return p;return p<SOUND_MAIN.length?SOUND_MAIN[p]:p-SOUND_MAIN.length<SOUND_MORE.length?SOUND_MORE[p-SOUND_MAIN.length]:-1;}
     /** 안내·통화 양보 (SoundYield.OFF, DUCK, STOP) and 속도 따라 키우기 (SoundYield.speedBoost levels 0..3). */
     public static final String[] SOUND_YIELDS={"끔","안내 때 줄이기","안내 때 멈추기"},SOUND_BOOSTS={"끔","약 (+3 dB)","중 (+6 dB)","강 (+9 dB)"};
     /** 효과음 volume in percent (0..200, − / + on FX_VOL): coin, cassette click, drag start tones and speed chime; the shift and downshift beeps keep FX_BEEP_VOL. */
@@ -202,7 +204,7 @@ public final class SettingsLayout {
     /** Choices in a category's pane (완료 has none). */
     public static int count(int cat){
         switch(cat){case SCREENS:return ClusterPicker.LISTED;case THEME:return Theme.IDS.length;case PAINT:return PAINT_TRANS+1;   // after the paints: the 8-bit sky (Weather), the two plates, 변속기
-            case MODE:return MODE_ORDER.length;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1;case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
+            case MODE:return MODE_ORDER.length;case RPM:return POWER_ON?RPM_DYNO_K+1:RPM_COLD_RPM+1;case SOUND:return ENGINE_SOUND?SOUND_MAIN.length+(soundAdv?SOUND_MORE.length:0):1;case SPICK:return spickCount(spick)+1;case FX:return FX_VOL+1+(diesel?1:0);case LANG:return INFO+1;case DIAG:return DIAG_DEV+1;case LINK:return LINK_LOG+Math.max(1,WhyLog.SHARED.size());case DEV:return POWER_ON?DEV_POWER+1:DEV_POWER;case NAVI:return NAVI_ALPHA+1;case FLOAT:return FLOAT_CELL+4;
             case PICK:return ClusterPicker.LISTED+1;default:return 0;}
     }
     public static int cols(int cat){return cat==SCREENS?5:cat==PICK?5:cat==SPICK?(spick==SPK_ENGINE||spick==SPK_EXHAUST?3:4):cat==THEME?7:cat==PAINT?2:1;}   // PICK: 33 choices since 내 차 / 네온 드라이브; SCREENS 5 since 부스트 (37 screens: 10 rows of 4 were too short to tap)

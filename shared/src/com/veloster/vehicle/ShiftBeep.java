@@ -114,17 +114,20 @@ final class ShiftBeep implements Runnable {
     }
 
     /** 과속 차임 sounds, in SpeedChime.NAMES order: per sound its length (ms) and hits. A hit is {at ms, kind, noise, ...}:
-     *  kind 0 a struck bell, then partials Hz, amplitude, decay ms; kind 1 a square beep, then Hz, ms. AE86 and GR86 were
+     *  kind 0 a struck bell, then partials Hz, amplitude, decay ms; kind 1 a square beep, then Hz, ms;
+     *  kind 2 the bell with a soft 6 ms attack. The last two are DPF 재생 알림 (DpfChime.START_SOUND, END_SOUND), not in the 차임 소리 list. AE86 and GR86 were
      *  measured from a comparison video (AE86: 킨 2,560 Hz, 콘 2,233 Hz 0.37 s later, a 6,050 Hz plate ring and a short
      *  7,590 / 6,960 Hz click; GR86: three 2,221 Hz beeps 0.12 s apart); the rest the owner picked from a sample page. */
-    static final int[] CHIME_MS={1000,340,1600,1800,700,300};
+    static final int[] CHIME_MS={1000,340,1600,1800,700,300,2400,2400};
     static final double[][][] CHIMES={
         {{0,0,.15, 2560,1,110, 6051,.9,260, 7588,.5,18, 6963,.35,25},{370,0,.12, 2233,1,100, 6051,.3,260, 7588,.35,18}},   // AE86 킨콘
         {{0,1,0,2221,80},{120,1,0,2221,80},{240,1,0,2221,80}},                                                          // GR86 삐삐삐
         {{0,0,.25, 2093,.5,700, 4186,.18,350, 6279,.12,180, 8791,.1,90}},                                                // 기계식 종
         {{0,0,0, 1319,.55,900, 3640,.22,300, 7123,.10,120}},                                                            // 딩
         {{0,0,0, 2637,.55,260, 6118,.2,120},{180,0,0, 2637,.55,260, 6118,.2,120}},                                      // 유리 톡톡
-        {{0,1,0,2000,90},{160,1,0,2000,90}}};                                                                           // 전자 부저
+        {{0,1,0,2000,90},{160,1,0,2000,90}},                                                                            // 전자 부저
+        {{0,2,0, 523,1,450, 1046,.25,250, 1569,.08,120},{280,2,0, 659,1,607.5, 1318,.25,337.5, 1977,.08,162}},           // DPF 시작 딩동: 맑은 종, 도 미
+        {{0,2,0, 523,1,450, 1046,.25,250, 1569,.08,120},{280,2,0, 659,1,450, 1318,.25,250, 1977,.08,120},{560,2,0, 784,1,607.5, 1568,.25,337.5, 2352,.08,162}}};   // DPF 끝 딩동댕: 도 미 솔
     private static final short[][] CHIME_PCM=new short[CHIMES.length*2][];
     static synchronized short[] chimePcm(int sound,boolean mix){
         int slot=sound*2+(mix?1:0);if(CHIME_PCM[slot]!=null)return CHIME_PCM[slot];
@@ -134,7 +137,7 @@ final class ShiftBeep implements Runnable {
             for(int i=start;i<n;i++){double tm=(i-start)/(double)rate,ms=tm*1000,v=0;
                 if(h[1]==1){double dur=h[4];if(ms<dur){double q=0;for(int k=1;k<=7;k+=2)q+=Math.sin(2*Math.PI*h[3]*k*tm)/k;v=.4*q*Math.min(1,Math.min(ms/4,(dur-ms)/4));}}
                 else{for(int p=3;p+2<h.length;p+=3)if(h[p]<rate*.45)v+=h[p+1]*Math.exp(-ms/h[p+2])*Math.sin(2*Math.PI*h[p]*tm);
-                    v*=Math.min(1,ms);if(h[2]>0&&ms<2)v+=h[2]*(r.nextDouble()*2-1)*(1-ms/2);}   // struck: a 1 ms attack and a click
+                    v*=Math.min(1,h[1]==2?ms/6:ms);if(h[2]>0&&ms<2)v+=h[2]*(r.nextDouble()*2-1)*(1-ms/2);}   // struck: a 1 ms attack and a click
                 w[i]+=v;}}
         double peak=1e-9;for(double x:w)peak=Math.max(peak,Math.abs(x));
         int fade=Math.round(rate*0.03f);short[] out=new short[n];

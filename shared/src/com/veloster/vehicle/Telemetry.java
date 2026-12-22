@@ -380,7 +380,7 @@ public final class Telemetry {
         epoch++;ptValid=false;gfValid=false;stdSeen=false;pdStdNm=0;lastComputedPt=-1;lastComputedGf=-1;
         calculation.remove();
         observedPreviousRpm=-1;observedTorqueValid=false;
-        sparkSeen=false;selectorSeen=false;leverAlive=false;emsGearSeen=false;rpmMax=0;zeroSpark=0;ambientHscan=false;
+        sparkSeen=false;selectorSeen=false;leverAlive=false;emsGearSeen=false;rpmMax=0;zeroSpark=0;ambientHscan=false;regenHscan=false;
         leverCheck=-1;leverFrozen=0;mtCand=0;mtShown=0;mtCandAt=0;mtRatioMin=mtRatioMax=0;mtReverse=false;idleTarget=Float.NaN;idleKmh=0;clutchLast=-1;clutchToggled=false;mtStale=false;milSeen=false;
         for(int i=0;i<LABELS.length;i++) { counts[i]=0; valid[i]=false; changed[i]=false; seen[i]=false; history[i]=null; }
     }
@@ -460,7 +460,7 @@ public final class Telemetry {
                 else if(n>=5&&(d[0]&2)!=0)put(DPF_TEMP,u16(d,3)/10f-40,true,now);
                 break;
             case 0x8b:
-                if(n>=2&&(d[0]&1)!=0)regen(d[1]&1,now);
+                if(n>=2&&(d[0]&1)!=0&&!regenHscan)regen(d[1]&1,now);
                 if(n>=3&&(d[0]&0x10)!=0)put(DPF_TRIGGER,(d[2]&255)*100f/255,true,now);
                 if(n>=7&&(d[0]&0x40)!=0)put(DPF_AVG_KM,u16(d,5),true,now);   // average distance between regenerations, km
                 break;
@@ -528,6 +528,7 @@ public final class Telemetry {
         return String.format(java.util.Locale.US,"MAP %d kPa | baro %.0f hPa, 0x0e b1 %d, shown %s bar, rpm %.0f, pedal %.0f %%, %s",
             mapKpa,baroHpa,boostByte,s.valid?String.format(java.util.Locale.US,"%+.2f",s.value):"-",r.valid?r.value:-1f,p.valid?displayValue(9,p.value):-1f,diesel()?"diesel":sparkSeen?"petrol":"unknown");
     }
+    private boolean regenHscan;   // the EMS19 slot gave the regeneration: OBD 01 8B is ignored, so two sources that differ never alternate
     private int lastRegen=-1;
     private float regenEndOdo=Float.NaN;
     private float egtDirect=Float.NaN,egtCat=Float.NaN,egtE0f1=Float.NaN;   // egtE0f1: the raw u16 at E0F1 16..17 (about 8 x rpm), logged only
@@ -801,7 +802,7 @@ public final class Telemetry {
                 // byte4 x 0.625 g = the DAG3's soot: 15 -> 9.3, 16 -> 9.7, 0 -> 0.3 (just after a regeneration), so it is proportional.
                 // ponytail: 0.6 fits as well (truncated); three points cannot tell them apart. 22 ED1D (g) wins once it answers.
                 int lamp=b[5]&3,soot=b[4]&255;
-                if(lamp!=3)regen(lamp!=0?1:0,now);
+                if(lamp!=3){regenHscan=true;regen(lamp!=0?1:0,now);}
                 if(!sootObd)put(DPF_SOOT,soot*0.625f,soot<255,now);
             }
         }else if(funcLow==0x04&&b.length==8){
