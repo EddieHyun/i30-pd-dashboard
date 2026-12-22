@@ -312,6 +312,21 @@ public class EngineMixRuntime {
       step=0;for(int i=1000;i<2100;i++)step=Math.max(step,Math.abs(r.pcm[i]-r.pcm[i-1]));
       check(fade==0?step==40000:step<=40000/88+1,"ring resume step "+step+" fade "+fade);}
   EngineSound.ringFade=0;cases++;
+  // the hidden auto lead (engine_sound_lead_auto, owner 12-22): a late raises the lead x1.25 up to LEAD_MAX, each calm 10 s takes
+  // 128 back toward the owner's pick; lowering never reads as a late; off: the pick, as before
+  {EngineSound.ringLead=1536;EngineSound.leadAuto=true;EngineSound.Ring r=new EngineSound.Ring(EngineSound.RING);long up=1000;
+   check(r.lead(up)==1536,"starts at the pick");
+   r.w=0;r.ahead(5000,512);up+=100;check(r.late==1&&r.lead(up)==1920,"late: x1.25 "+r.lead);
+   for(int k=0;k<8;k++){r.w=0;r.ahead(9000,512);}check(r.lead(up)==EngineSound.LEAD_MAX,"capped at "+EngineSound.LEAD_MAX+": "+r.lead);
+   up+=9999;check(r.lead(up)==4096,"no step before 10 s calm");up+=1;check(r.lead(up)==4096-128,"one step after 10 s calm");
+   up+=5000;check(r.lead(up)==3968,"not again within 10 s");
+   r.w=(r.head+3968+512)%EngineSound.RING;up+=5000;int l=r.lead(up);check(l==3840&&r.ahead(r.head,512)==3968+512&&r.late==9,"a step down: the old fill is no late");
+   r.w=0;r.ahead(15000,512);up+=1;check(r.lead(up)==4096,"late again: up from 3840, capped");
+   up+=9000;check(r.lead(up)==4096,"the new late restarts the calm");
+   for(int k=0;k<40;k++){up+=10000;r.lead(up);}check(r.lead(up)==1536,"back to the pick, no lower: "+r.lead);
+   EngineSound.leadAuto=false;r.w=0;r.ahead(5000,512);check(r.lead(up)==1536,"off: the pick, lates or not");
+   EngineSound.leadAuto=true;EngineSound.ringLead=2048;check(r.lead(up)==2048,"the pick raised past it: the pick");
+   EngineSound.leadAuto=false;EngineSound.ringLead=EngineSound.RING_AHEAD;cases++;}
   // the position never moves: route 0 (front), not a stream on the session
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;AudioTrack.freezeHead=true;sound=sound();
   sound.play(0);t=track(1);block(t);SystemClock.now+=EngineSound.RING_STILL_MS+100;t.next.release();
@@ -370,7 +385,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 33 engine mix cases', result.stdout)
+            self.assertIn('PASS 34 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':

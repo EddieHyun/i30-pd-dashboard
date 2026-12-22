@@ -49,6 +49,25 @@ public final class SourceToneTest {
             new SourceTone(EngineSynth.RATE,0,false).process(a,0,a.length);for(float v:a)check(Math.abs(v)<=SourceTone.CEIL+1e-6,"no cut (engine_sound_hpf 0): the ceiling kept");}
         float[] z=new float[512];new SourceTone(EngineSynth.RATE).process(z,0,512);
         for(float v:z)check(v==0,"silence stays silence");
+        // de22ev-ves's stage (hidden engine_sound_stage 1, owner 12-22): the ceiling kept at every rpm, with the 저음 더 shelf and
+        // without a cut, silence stays silence, and the heard band within reach of SourceTone's own (PC 12-22: -7.5..+5.3 dB, numbers in the PASS line)
+        for(double[] c:cases)for(double cut:new double[]{120,0}){
+            int R=EngineSynth.RATE,n=3*R;float[] a=new float[n],b=new float[n];
+            EngineSynth s=new EngineSynth(R,EngineSynth.voice(5,0));
+            for(int i=0;i<n;i+=256){s.set(c[0],c[1],c[2],3,true);s.render(a,i,Math.min(256,n-i),2.0);}
+            System.arraycopy(a,0,b,0,n);
+            SourceTone v=new SourceTone(R,cut,false,SourceTone.VES),o=new SourceTone(R,cut>0?SourceTone.CUT_HZ:0,false);   // against the same choice: 150 Hz cut, or none
+            for(int i=0;i<n;i+=256){v.process(a,i,Math.min(256,n-i));o.process(b,i,Math.min(256,n-i));}
+            double[] mid=new double[2];
+            for(int k=0;k<2;k++){float[] x=k==0?b:a;Bq h1=new Bq(true,300),h2=new Bq(true,300),l1=new Bq(false,3000),l2=new Bq(false,3000);
+                for(int i=0;i<n;i++){double m=l2.f(l1.f(h2.f(h1.f(x[i]))));if(i>=2*R)mid[k]+=m*m;if(k==1)check(Math.abs(x[i])<=SourceTone.CEIL+1e-6,"ves: never past the ceiling");}}
+            check(db(mid[1])>db(mid[0])-10,(int)c[0]+" rpm ves cut "+cut+": the heard band "+db(mid[0])+" -> "+db(mid[1]));
+            log.append(String.format(" ves %s %d rpm 300-3k %.1f vs %.1f;",cut>0?"120":"0",(int)c[0],db(mid[1]/R),db(mid[0]/R)));}
+        {float[] a=new float[EngineSynth.RATE];EngineSynth s=new EngineSynth(EngineSynth.RATE,EngineSynth.voice(0,0));s.bass=1;   // ves with 저음 더's shelf
+            for(int i=0;i<a.length;i+=256){s.set(800,.3,0,3,true);s.render(a,i,Math.min(256,a.length-i),2.0);}
+            new SourceTone(EngineSynth.RATE,SourceTone.BASS_CUT_HZ,true,SourceTone.VES).process(a,0,a.length);for(float v:a)check(Math.abs(v)<=SourceTone.CEIL+1e-6,"ves + bass: the ceiling kept");}
+        z=new float[512];new SourceTone(EngineSynth.RATE,120,false,SourceTone.VES).process(z,0,512);
+        for(float v:z)check(v==0,"ves: silence stays silence");
         System.out.println("PASS "+checks+" source tone checks;"+log);
     }
 }

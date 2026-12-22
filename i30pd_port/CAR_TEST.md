@@ -17,6 +17,21 @@
   - 5e. 끝: `carpi t 'set engine_sound false' 'set engine_sound_lead 2048'` + 1번에서 적은 volume·mix·engine으로 되돌림
 - [ ] 6. 도착(P): `carpi pull` → `carpi off`, 엔진음 쓴 경우 끄고 되돌림
 
+## 엔진음 '탁' A/B: 이음새 페이드 · 자동 lead · ves 출력단 (2026-12-22, 실차 확인 남음)
+
+숨은 값 셋(메뉴 없음, `carpi t 'set …'`로 바로 적용, 기본값 = 지금 소리). 근거·PC 모의: `D:/Utility/i30-layout-preview/2026-12-22/engine_glitch/index_one_file.html`.
+- `engine_sound_fade` ms(0~40, 기본 0): 링 늦음 때 두 이음새(우리 끝→2초 전 소리, 다시 맞춘 자리)를 그만큼 크로스페이드. PC 모의 5~8 ms에서 이음새 고역 튐 중앙값 8 → 3~5 dB
+- `engine_sound_lead_auto` true/false(기본 false): 늦음마다 lead ×1.25(상한 4096 = 372 ms), 10초 늦음 없으면 128씩 고른 lead로. PC 모의(차 늦음 비율 맞춤): 늦음 1/3, 평균 지연 139 → 약 335 ms
+- `engine_sound_stage` 0/1(기본 0): 1 = de22ev-ves 출력단(2차 HPF·400~2500 Hz +11 dB·×1.6 소프트 클립·메이크업 100 ms 올림). HPF는 `engine_sound_hpf`(150·120·30·0)
+- 로그: 늦을 때 `ring late N fade F lead L [auto]`, 30초 줄 `… lead L [auto], limiter|ves clamp P %`
+
+순서(BT 음악 켠 채, owner가 들을 때만):
+- [ ] 1. 지금 값 적기 `carpi t 'get engine_sound_lead engine_sound_fade engine_sound_lead_auto engine_sound_stage engine_sound_hpf'`
+- [ ] 2. 페이드: `set engine_sound_fade 0` 2분 → `8` 2분. owner '탁' 횟수, 30초 줄 `ring late` 증가
+- [ ] 3. 자동 lead: fade 8 그대로 `set engine_sound_lead_auto true` 3분. `lead L auto` 값과 반응 지연 체감
+- [ ] 4. 출력단: `set engine_sound_stage 1` + `set engine_sound_hpf 120` 2분 → `hpf 0` 2분. 크기·팝 소리
+- [ ] 5. 끝: 1번 값으로 되돌림(`fade 0`·`lead_auto false`·`stage 0`·hpf)
+
 ## 엔진음 반응 속도 A/B · 물리 모델 끊김 (2026-12-21 밤, test-1221q, 다음 연결 때)
 
 12-21 20:03 test-1221o 실차: owner "볼륨 100, 엔진 100으로 하니 깨지는 소리는 확실히 줄었어. 여전히 반응 속도 및 소리가 마음에 들진 않지만", "물리 소리(4기통 터보 · 물리 모델)는 부담이 많은지 끊김이 좀 있어". 찢어짐은 폰 BT 볼륨이 커서 음악이 크고, 엔진음 게인을 올린 탓(owner). **이번 시험 기준값: 엔진 사운드 볼륨 100 · 엔진 층 100.** 20:07에 파이가 끊겨 엔진음을 끄지 못했다(owner가 끔).
