@@ -334,6 +334,7 @@ public final class PitRenderer {
     private final DashMotion motion=new DashMotion();private final PageCeremony ceremony=new PageCeremony();
     /** The 드래그 screen (its start tones: VehicleDash plays the cue it sets). */
     public DragCluster drag(){return (DragCluster)clusterRenderer.kit(ClusterPicker.DRAG-ClusterPicker.CLASSIC);}
+    void pauseDrag(){DragCluster d=drag();if(d!=null)d.pause();}
     private ClusterKit entryKit(int s){return s==ClusterPicker.RETRO8?more[3]:s==ClusterPicker.DRAG||s==ClusterPicker.CASSETTE?clusterRenderer.kit(s-ClusterPicker.CLASSIC):null;}
     public void setLap(LapTimer timer){lap=timer;}
     public void setOverviewLayout(OverviewLayout value){if(value!=null)overviewLayout=value;}

@@ -313,7 +313,7 @@ public final class VehicleDash extends View implements Runnable {
         drawNs=drawMaxNs=0;drawFrames=0;return s;
     }
     private long lastPolicyCheck;
-    private boolean resumed;
+    private boolean resumed,standaloneStopped;   // stopped: hidden, onDraw draws nothing (from upstream 1c53f192)
     private long entryRequestUntil;
     private static volatile int shiftTarget;private int redline;   // static: one copy for the engine tick, view or not
     /** Virtual engine sound (settings 사운드): on/off, EngineSound route, engine and exhaust, and the − / + values
@@ -868,6 +868,7 @@ public final class VehicleDash extends View implements Runnable {
             if(neon)renderer.warm(ClusterPicker.NEON,prof,SystemClock.elapsedRealtime());}},"screen-warm").start();}
     public static void resumeStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
+        d.standaloneStopped=false;
         d.resumed=true;d.newsArmed=!newsDone;d.artwork.open();d.mediaReceiver.start(a);
         d.warmEco();   // the eco pictures too, let go while out of sight (trim)
         d.policy(false,"standalone-resume");d.setVisibility(VISIBLE);d.shownScreen=d.screen;d.syncOverlay();
@@ -888,12 +889,17 @@ public final class VehicleDash extends View implements Runnable {
     /** The activity stopped: 내 차's view, kept attached through the pause (syncOverlay), comes off now. */
     public static void stopStandalone(Activity a){
         VehicleDash d=current.get();
-        if(d!=null&&d.activity==a&&!d.resumed&&d.carPage!=null)d.overlay(d.carPage.view(),false);
+        if(d==null||d.activity!=a||d.resumed)return;
+        // Hidden now: the album art goes here, not at the pause, so the outgoing window's last frames during the home
+        // transition still have it; queued invalidations draw nothing from here on (from upstream 1c53f192).
+        d.standaloneStopped=true;d.artwork.close();
+        if(d.carPage!=null)d.overlay(d.carPage.view(),false);
     }
     public static void pauseStandalone(Activity a){
         VehicleDash d=current.get();if(d==null||d.activity!=a)return;
         d.resumed=false;d.newsArmed=false;d.pausedAt=SystemClock.elapsedRealtime();d.touching=false;d.removeCallbacks(d.editHold);MaintLog.flush();backupSave(a);
-        d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaReceiver.cassetteVisible(false);mediaStop();d.artwork.close();
+        d.floatEdit=-1;d.gaugeEditor.dismiss();d.graphEditor.dismiss();if(d.tilePicker!=null)d.tilePicker.dismiss();d.dismissList();mediaReceiver.cassetteVisible(false);mediaStop();
+        d.renderer.pauseDrag();   // the art stays until the stop: the home transition still shows this window (from upstream 1c53f192)
         d.syncOverlay();
     }
     private static long shotBuild=-1;
@@ -1660,6 +1666,7 @@ public final class VehicleDash extends View implements Runnable {
     private boolean behindHidden(){return screen==ClusterPicker.CAR3D&&carPage!=null&&!picker&&!com.veloster.car3d.CarProbe.behind;}
     private boolean blankDrawn;
     protected void onDraw(Canvas c) {
+        if(standaloneStopped)return;   // hidden: queued invalidations must not rebuild the caches trim let go (from upstream 1c53f192)
         long now=SystemClock.elapsedRealtime();
         if(behindHidden()){blankDrawn=true;return;}
         header.step(SystemClock.uptimeMillis());   // MotionEvent times are uptime

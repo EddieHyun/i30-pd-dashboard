@@ -71,8 +71,10 @@ final class DragCluster extends ClusterKit {
 
     @Override void trim(){
         super.trim();
-        notice=armed=detail=false;stoppedAt=treeAt=launchAt=-1;launch=0;lastAt=0;light=-1;pending=0;
+        pause();
     }
+    /** A brief pause (the home key, pause and resume without a stop) disarms the run even while the tree is still on screen (from upstream 1c53f192). */
+    void pause(){notice=armed=detail=false;stoppedAt=treeAt=launchAt=-1;launch=0;lastAt=0;light=-1;pending=0;}
     private long stoppedAt=-1,treeAt=-1,launchAt=-1,lastAt;
     private boolean foul,armed,notice,moved,pedalReady;
     /** 이번 기록 상세 open, its left panel (0 graph, 1 비교) and its shift page; DriveStats' launch after the pedal's, ms. */
