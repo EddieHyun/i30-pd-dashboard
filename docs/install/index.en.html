@@ -178,9 +178,15 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <p class="warn">Not an official Hyundai app. It may affect your warranty or service, and you use it at your own risk. Don't operate the screen while driving.</p>
     <div class="facts"><span><b>30+</b> screens</span><span><b>21</b> themes</span><span><b>20</b> floating shapes</span><span><b>English</b>· 한국어</span></div>
    </div>
-   <figure class="unit">
-    <img src="img/4c_race.png" width="800" height="480" alt="Race screen: gear, RPM, speed, boost, tyre pressures, steering angle">
-    <figcaption>The Race screen, drawn by the app's real drawing code from a log of our own car.</figcaption>
+   <figure class="unit film">
+    <video src="video/classic.en.mp4" poster="video/classic.en.webp" width="800" height="480" muted loop playsinline controls preload="none" aria-label="Film of the Classic screen: RPM bars, gear, speed and boost change as the car pulls away, turns right and speeds up to 87 km/h"></video>
+    <div class="films" role="group" aria-label="Choose a screen" hidden>
+     <button type="button" aria-pressed="true" data-video="video/classic.en.mp4" data-poster="video/classic.en.webp" data-alt="Film of the Classic screen: RPM bars, gear, speed and boost change as the car pulls away, turns right and speeds up to 87 km/h">Classic</button>
+     <button type="button" aria-pressed="false" data-video="video/race.en.mp4" data-poster="video/race.en.webp" data-alt="Film of the Race screen: gear, RPM, speed, boost, brake, steering angle and G change on the same drive">Race</button>
+     <button type="button" aria-pressed="false" data-video="video/neon.mp4" data-poster="video/neon.webp" data-alt="Film of the Neon Drive screen: the pixel car follows the steering, turn signal and brake lights of the same drive">Neon Drive</button>
+     <button type="button" class="go"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="p1" d="M4 2l12 7-12 7z"/><path class="p2" d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button>
+    </div>
+    <figcaption>The app's own screens, played from a real drive log. No sound</figcaption>
    </figure>
   </div>
  </div>
@@ -709,5 +715,6 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
 
 <script src="guide.js" defer></script>
 <script src="first.js" defer></script>
+<script src="video.js" defer></script>
 </body>
 </html>

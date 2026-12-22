@@ -178,9 +178,15 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <p class="warn">현대자동차 공식 앱이 아닙니다. 보증 · AS에서 불이익이 있을 수 있고 책임은 본인에게 있습니다. 주행 중에는 화면을 조작하지 마세요.</p>
     <div class="facts"><span><b>30+</b> 화면</span><span><b>21</b>가지 테마</span><span><b>20</b>가지 플로팅 모양</span><span><b>한국어</b>· English</span></div>
    </div>
-   <figure class="unit">
-    <img src="img/4c_race.png" width="800" height="480" alt="레이스 화면: 단수, RPM, 속도, 부스트, 타이어 공기압, 조향각">
-    <figcaption>레이스 화면. 우리 차 주행 기록을 실제 앱 그리기 코드에 넣어 그린 그림입니다.</figcaption>
+   <figure class="unit film">
+    <video src="video/classic.mp4" poster="video/classic.webp" width="800" height="480" muted loop playsinline controls preload="none" aria-label="클래식 화면이 움직이는 영상: 출발해 우회전하고 87 km/h까지 가속하는 동안 RPM 막대, 단수, 속도, 부스트가 바뀜"></video>
+    <div class="films" role="group" aria-label="화면 고르기" hidden>
+     <button type="button" aria-pressed="true" data-video="video/classic.mp4" data-poster="video/classic.webp" data-alt="클래식 화면이 움직이는 영상: 출발해 우회전하고 87 km/h까지 가속하는 동안 RPM 막대, 단수, 속도, 부스트가 바뀜">클래식</button>
+     <button type="button" aria-pressed="false" data-video="video/race.mp4" data-poster="video/race.webp" data-alt="레이스 화면이 움직이는 영상: 같은 주행에서 단수, RPM, 속도, 부스트, 브레이크, 조향각, G가 바뀜">레이스</button>
+     <button type="button" aria-pressed="false" data-video="video/neon.mp4" data-poster="video/neon.webp" data-alt="네온 드라이브 화면이 움직이는 영상: 같은 주행에서 도트 차가 핸들, 방향지시등, 브레이크등을 따라 움직임">네온 드라이브</button>
+     <button type="button" class="go"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="p1" d="M4 2l12 7-12 7z"/><path class="p2" d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button>
+    </div>
+    <figcaption>실제 주행 기록으로 재생한 앱 화면. 소리 없음</figcaption>
    </figure>
   </div>
  </div>
@@ -708,5 +714,6 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
 
 <script src="guide.js" defer></script>
 <script src="first.js" defer></script>
+<script src="video.js" defer></script>
 </body>
 </html>

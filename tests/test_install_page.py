@@ -18,7 +18,7 @@ class Page(HTMLParser):
         assert len(a) == len(attrs), f"an attribute is there twice: <{tag} {attrs}>"
         if a.get("id"):
             self.ids.append(a["id"])
-        self.links += [a[k] for k in ("href", "src") if a.get(k)]
+        self.links += [a[k] for k in ("href", "src", "poster", "data-video", "data-poster") if a.get(k)]
         if a.get("content", "").startswith(SITE):
             self.links.append(a["content"])
 

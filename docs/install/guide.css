@@ -75,3 +75,19 @@ body.hasbar{padding-bottom:64px}
 #first .tabs button.ok3{border-color:var(--green)}#first .tabs button.ok3::after{content:" ✓"}
 @media(max-width:860px){.js .topic{grid-template-columns:minmax(0,1fr)}.js .topic .try{order:-1}}
 @media(prefers-reduced-motion:reduce){.miss .hot,.miss .pick,.miss .win{animation:none}.hot.holding{transition:none}}
+
+/* 움직이는 앱 화면(video.js) */
+.film{margin:0}
+.film video{display:block;width:100%;height:auto;aspect-ratio:5/3;border-radius:8px;background:#000;cursor:pointer}
+.films{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.films[hidden]{display:none}
+.films button{min-height:44px;padding:0 12px;background:transparent;border-color:#3d5a8c;color:#dbe7fb;white-space:nowrap}
+.films button:hover{border-color:#8fb8ff}
+.films button:focus-visible{outline-color:#8fb8ff}
+.films button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.films .go{width:44px;padding:0;margin-left:auto;display:grid;place-items:center}
+.films .go svg{width:18px;height:18px;fill:currentColor}
+.films .go .p2,.film.on .go .p1{display:none}
+.film.on .go .p2{display:inline}
+.film.mid{max-width:800px;margin:0 auto 26px}
+@media(max-width:600px){.films{gap:5px}.films button{padding:0 8px;font-size:13.5px}.films .go{width:44px;padding:0}}
