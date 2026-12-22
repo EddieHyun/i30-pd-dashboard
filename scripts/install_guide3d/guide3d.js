@@ -436,7 +436,7 @@ const build = {
       g.userData.screen.userData.paint((x, w, h) => {
         if (o.state.env === 'phone') { word(x, o.text.phoneApp, w / 2, h * .2, 76); x.fillStyle = done ? '#1f9d5c' : '#2f7cf6'; x.beginPath(); x.roundRect(w * .12, h * .62, w * .76, h * .1, 40); x.fill(); word(x, done ? o.text.done : o.text.install, w / 2, h * .67, 84, '#fff', 700); }
         else if (o.state.env === 'linux') { x.fillStyle = '#d7e2f2'; x.font = '600 34px ui-monospace,Consolas,monospace'; x.textAlign = 'left'; x.fillText('$ bash install.sh', 60, 90); }
-        else { x.fillStyle = '#27405f'; x.fillRect(0, 0, w, h); if (win) x.drawImage(win, 0, 30, win.width, win.height - 30, w / 2 - h * .57, h * .04, h * 1.14, h * .9); }
+        else { x.fillStyle = '#27405f'; x.fillRect(0, 0, w, h); if (win) { const W = h * .9 * win.width / (win.height - 30); x.drawImage(win, 0, 30, win.width, win.height - 30, (w - W) / 2, h * .04, W, h * .9); } }
       });
       st.wake();
     };

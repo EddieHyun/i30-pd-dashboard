@@ -96,14 +96,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
    <h2>At a glance</h2>
    <p class="sub">What gets installed where, and how it connects.</p>
    <div class="tools"><button type="button" data-all="open">Expand all</button><button type="button" data-all="close">Collapse all</button></div>
-   <p class="legend"><span class="n">number</span> count · <i class="t">test build</i> only in the test pre-release, not in stable</p>
+   <p class="legend"><span class="n">number</span> count</p>
    <ul class="tree">
     <li><details open><summary><b>i30 PD Dashboard</b></summary>
      <ul>
       <li><details open><summary><b>Car (factory head unit)</b><span class="d">install once with the installer</span></summary>
        <ul>
-        <li><a href="#screens"><b>Dashboard app</b></a><span class="d">32 screens · settings · floating window</span></li>
-        <li><a href="#myapps"><b>My Apps</b></a><span class="d">[Dashboard] button on home · ☆ · MODE button · USB update · remove</span></li>
+        <li><a href="#screens"><b>Dashboard app</b></a><span class="d">30+ screens · settings · floating window</span></li>
+        <li><a href="#myapps"><b>My Apps</b></a><span class="d">speedometer button on home · ☆ · MODE button · USB update · remove</span></li>
        </ul></details></li>
       <li><details open><summary><b>PC (laptop)</b><span class="d">first install · remove · diagnostic log</span></summary>
        <ul><li><a href="#installer"><b>Installer</b></a><span class="d">Windows · Mac · Linux</span></li><li><b>or the phone installer app</b><span class="d">Android phone + OTG adapter</span></li></ul></details></li>
@@ -135,7 +135,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       <li><span class="ico">⚙</span><b>Settings</b><span class="d"><a href="#settings">settings tree below</a></span></li>
       <li><span class="ico">⌂</span><b>Home</b><span class="d">to the stock home (the dashboard keeps running)</span></li>
      </ul></details></li>
-    <li><details open><summary><b>Screens</b><span class="n">32</span></summary>
+    <li><details open><summary><b>Screens</b></summary>
      <ul>
       <li><details open><summary><b>Values</b><span class="n">4</span></summary>
        <ul>
@@ -181,10 +181,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
         <li><b>My Car</b><span class="d">3D model · lamps · steering follow the car</span></li>
         <li><b>Neon Drive</b><span class="d">pixel drive scene</span></li>
        </ul></details></li>
-      <li><details><summary><b>Test build only</b><i class="t">test build</i></summary>
+      <li><details open><summary><b>New screens</b><span class="n">5</span></summary>
        <ul>
         <li><b>Power · torque</b><span class="d">curve learned from what this car makes</span></li>
         <li><b>Music</b><span class="d">album art · lyrics (needs the phone app)</span></li>
+        <li><b>Powertrain</b><span class="d">gearbox · RPM per gear</span></li>
+        <li><b>N Apex</b><span class="d">corner · engine · tyres</span></li>
+        <li><b>Boost</b><span class="d">boost needle · graph</span></li>
        </ul></details></li>
      </ul></details></li>
     <li><details><summary><b>On a screen</b></summary>
@@ -232,14 +235,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
           <li><b>SPORT</b><span class="d">tap to pick a screen</span></li>
           <li><b>ECO</b><span class="d">tap to pick a screen</span></li>
           <li><b>NORMAL</b><span class="d">tap to pick a screen (default: the screen you were on)</span></li>
-          <li><b>Guidance band</b><i class="t">test build</i><span class="d">over every screen during stock navigation</span></li>
-          <li><b>Power band · torque on the RPM bar</b><i class="t">test build</i></li>
-          <li><b>Lyrics size · Music color</b><i class="t">test build</i></li>
+          <li><b>Guidance band</b><span class="d">over every screen during stock navigation</span></li>
+          <li><b>Lyrics size · Music color</b></li>
          </ul></details></li>
         <li><details><summary><b>Floating</b></summary>
          <ul>
           <li><b>On</b></li>
-          <li><b>Shape</b><span class="n">19</span><span class="d">card · horizontal strip · vertical strip · capsule…</span></li>
+          <li><b>Shape</b><span class="n">20</span><span class="d">card · horizontal strip · vertical strip · capsule…</span></li>
           <li><b>Cells</b><span class="d">1 · 2 · 4</span></li>
           <li><b>Size</b><span class="d">scale 80–150 %</span></li>
           <li><b>Look</b><span class="d">Follow the screen · auto · day · night · day white · night default</span></li>
@@ -278,6 +280,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
           <li><b>Match-sound screens</b><span class="d">Lambda · RPM / + Race · F1 · Perf / every screen</span></li>
           <li><b>Sound: matched 1 · 2 · 3 gears down</b><span class="d">when the RPM fits a downshift</span></li>
           <li><b>Cold limit · Cold rpm</b><span class="d">shift target while the engine is cold</span></li>
+          <li><b>Power band · torque on the RPM bar</b></li>
          </ul></details></li>
         <li><details><summary><b>Engine sound</b><span class="d">off by default</span></summary>
          <ul>
@@ -302,7 +305,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
        </ul></details></li>
       <li><details open><summary><b>Navi · DTC</b></summary>
        <ul>
-        <li><details><summary><b>Navi</b><i class="t">test build</i></summary>
+        <li><details><summary><b>Navi</b></summary>
          <ul>
           <li><b>Navigation patch</b><span class="d">state · install</span></li>
           <li><b>Restore factory</b><span class="d">do this first, before a stock navigation update</span></li>
@@ -320,7 +323,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
           <li><b>USB debugging at start-up</b><span class="d">for a PC link</span></li>
           <li><b>Clear test files</b><span class="d">settings, records and backups stay</span></li>
           <li><b>Settings backup (USB)</b><span class="d">export · import</span></li>
-          <li><b>Clear power curve and runs</b><i class="t">test build</i></li>
+          <li><b>Clear power curve and runs</b></li>
          </ul></details></li>
        </ul></details></li>
       <li><b>Done</b><span class="d">save and close</span></li>
@@ -348,7 +351,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
     <li><details open><summary><b>My Apps</b></summary>
      <ul>
       <li><b>Open the dashboard</b></li>
-      <li><b>Shortcut button</b><span class="d">[Button + notification] → [Save]: a [Dashboard] button at the home screen edge</span></li>
+      <li><b>Shortcut button</b><span class="d">[Button + notification] → [Save]: a speedometer button at the home screen edge</span></li>
       <li><b>☆ button → dashboard</b><span class="d">on the dashboard ☆ keeps its stock function</span></li>
       <li><b>MODE button → dashboard ↔ an app you pick</b><span class="d">hold MODE → My Apps</span></li>
       <li><b>USB debugging on · off</b></li>
@@ -375,20 +378,20 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
        <ul>
         <li><b>Gauges · Graphs · Neon Drive · My Car 3D</b></li>
         <li><b>☷ Other screens</b><span class="d">view the car's screens on the phone · hold to add</span></li>
-        <li><b>Telemetry</b><i class="t">test build</i></li>
+        <li><b>Telemetry</b></li>
        </ul></details></li>
       <li><b>Drive records · replay</b><span class="d">scrub through a recorded drive</span></li>
       <li><b>Song lyrics</b><span class="d">finds lyrics for the song playing in the car and sends them to the car</span></li>
       <li><details open><summary><b>Settings</b></summary>
        <ul>
-        <li><details open><summary><b>Connection · logs</b></summary><ul><li><b>Connect to car</b></li><li><b>Report a problem</b></li></ul></details></li>
+        <li><details open><summary><b>Connection · Drive log</b></summary><ul><li><b>Connect to car</b></li></ul></details></li>
         <li><details open><summary><b>Update</b></summary>
          <ul>
           <li><b>Car app update</b><span class="d">check for a new version → send the install file to the car</span></li>
           <li><b>Car channel · phone app channel</b><span class="d">stable · test</span></li>
          </ul></details></li>
         <li><b>Theme</b></li>
-        <li><b>Update history · app info</b></li>
+        <li><b>Report · App info</b></li>
        </ul></details></li>
      </ul></details></li>
    </ul>
@@ -428,7 +431,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
      <ul><li><b class="f">install.sh</b></li><li><b class="f">uninstall.sh</b></li><li><b class="f">diag.sh</b></li></ul></details></li>
     <li><details open><summary><b>Installer window buttons</b></summary>
      <ul>
-      <li><b lang="ko">받을 버전</b><span class="d">(version) <span lang="ko">정식</span> stable · <span lang="ko">테스트</span> test</span></li>
+      <li><b lang="ko">설치할 버전</b><span class="d">(version) <span lang="ko">정식</span> stable · <span lang="ko">테스트</span> test</span></li>
       <li><b lang="ko">설치</b><span class="d">(Install) dashboard + My Apps</span></li>
       <li><b lang="ko">삭제</b><span class="d">(Remove)</span></li>
       <li><b lang="ko">진단 기록</b><span class="d">(Diagnostic log) collect logs when something's wrong</span></li>
@@ -436,12 +439,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
       <li><b lang="ko">5번: 원래대로</b><span class="d">(No. 5: restore)</span></li>
       <li><b lang="ko">USB 업데이트 메모리 만들기</b><span class="d">(No. 6: make USB update stick) FAT32</span></li>
       <li><b lang="ko">계기판 띄우기 · 내 앱 띄우기</b><span class="d">(No. 7 · 8: open the dashboard · My Apps) when the icon is gone</span></li>
+      <li><b lang="ko">이전 버전으로</b><span class="d">(No. 9: back to the previous version)</span></li>
       <li><b lang="ko">업데이트</b><span class="d">(Update) only shown when a new installer is out</span></li>
      </ul></details></li>
    </ul>
   </div>
   <div class="shots">
-   <figure><img src="img/installer_window.png" loading="lazy" width="756" height="625" alt="Windows installer window (Korean)"><figcaption>Windows installer window (Korean only)</figcaption></figure>
+   <figure><img src="img/installer_window.png" loading="lazy" width="756" height="788" alt="Windows installer window (Korean)"><figcaption>Windows installer window (Korean only)</figcaption></figure>
   </div>
  </div>
 </section>
