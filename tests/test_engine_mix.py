@@ -11,7 +11,9 @@ from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
-    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-files");}public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}public Object startService(android.content.Intent i){return null;}}',
+    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-files");}public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}public static final int BIND_AUTO_CREATE=1,BIND_IMPORTANT=64;public boolean bindService(android.content.Intent i,ServiceConnection c,int f){return true;}public void unbindService(ServiceConnection c){}}',
+    'android/content/ServiceConnection.java': 'package android.content; public interface ServiceConnection {void onServiceConnected(ComponentName n,android.os.IBinder b);void onServiceDisconnected(ComponentName n);}',
+    'android/content/ComponentName.java': 'package android.content; public class ComponentName {}',
     'android/content/Intent.java': 'package android.content; public class Intent {public Intent setClassName(String a,String b){return this;}}',
     'android/net/LocalSocketAddress.java': 'package android.net; public class LocalSocketAddress {public LocalSocketAddress(String n){}}',
     'android/net/Credentials.java': 'package android.net; public class Credentials {public int getUid(){return 0;}}',

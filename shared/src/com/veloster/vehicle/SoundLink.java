@@ -122,16 +122,25 @@ final class SoundLink {
     }
     static void close(Pipe p){if(p!=null)try{p.c.close();}catch(IOException ignored){/* gone */}}
 
-    /** startService (the process, if it is not up), then the socket, retried for 4 s while the process starts. */
-    static Pipe androidDial(Context c){
-        try{c.startService(new android.content.Intent().setClassName(c.getPackageName(),SERVICE));}
+    /** bindService (the process, if it is not up), then the socket, retried for 4 s while the process starts. Bound, not
+     *  started: Android 4.2 puts a started service's process in the cpu cgroup bg_non_interactive (seen on the V141
+     *  emulator 12-22, oom_adj 5: few % of the CPU when it is busy, twice the ring lates), a bound one in its client's
+     *  group (BIND_IMPORTANT: and its priority), so :sound gets the CPU the app has. Closing the pipe unbinds. */
+    static Pipe androidDial(final Context c){
+        final android.content.ServiceConnection conn=new android.content.ServiceConnection(){
+            public void onServiceConnected(android.content.ComponentName n,android.os.IBinder b){}
+            public void onServiceDisconnected(android.content.ComponentName n){}};
+        try{if(!c.bindService(new android.content.Intent().setClassName(c.getPackageName(),SERVICE),conn,Context.BIND_AUTO_CREATE|Context.BIND_IMPORTANT))throw new RuntimeException("bindService false");}
         catch(RuntimeException e){android.util.Log.w("VehicleDash","Engine sound: no :sound service",e);return null;}
         long until=SystemClock.uptimeMillis()+4000;
         while(SystemClock.uptimeMillis()<until){
-            android.net.LocalSocket so=new android.net.LocalSocket();
-            try{so.connect(new android.net.LocalSocketAddress(NAME));return new Pipe(so.getInputStream(),so.getOutputStream(),so);}
+            final android.net.LocalSocket so=new android.net.LocalSocket();
+            try{so.connect(new android.net.LocalSocketAddress(NAME));
+                return new Pipe(so.getInputStream(),so.getOutputStream(),new java.io.Closeable(){public void close()throws IOException{
+                    try{c.unbindService(conn);}catch(RuntimeException ignored){/* gone with the app */}so.close();}});}
             catch(IOException e){try{so.close();}catch(IOException ignored){/* never opened */}SystemClock.sleep(100);}
         }
+        try{c.unbindService(conn);}catch(RuntimeException ignored){/* gone with the app */}
         return null;
     }
 
