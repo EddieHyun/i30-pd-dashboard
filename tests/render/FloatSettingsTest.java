@@ -29,7 +29,8 @@ public final class FloatSettingsTest {
          java.util.Set<Integer> seen=new java.util.HashSet<Integer>();
          for(int g:FloatPanel.groups(pr))for(int s:FloatPanel.group(g,pr)){check(c.index(s)>0,"listed "+s+" is accepted");seen.add(s);
              check(s!=Telemetry.RETIRED_77,"no retired slot");}
-         for(int s:new int[]{Telemetry.DCT_LIFE_ODD,Telemetry.DCT_LIFE_EVEN,Telemetry.DCT_LIFE_LOW})check(seen.contains(s)==Telemetry.DCT_LIFE_KNOWN,"DCT clutch life listed only once known: "+s);
+         for(int s:new int[]{Telemetry.DCT_LIFE_ODD,Telemetry.DCT_LIFE_EVEN})check(seen.contains(s)==Telemetry.DCT_LIFE_KNOWN,"DCT clutch life listed: "+s);
+         check("78".equals(FloatPanel.valText(null,Telemetry.DCT_LIFE_ODD,77.778f))&&"—".equals(FloatPanel.valText(null,Telemetry.DCT_LIFE_ODD,Float.NaN)),"clutch life in a floating cell: whole percent");
          for(int s:FloatSettings.CALC)check(seen.contains(s),"계산 값 listed: "+s);
          for(int s:new int[]{FloatPanel.READY,FloatPanel.SLIP2,FloatPanel.UPDN})check(seen.contains(s),"파워트레인 칸 listed on a 7DCT: "+s);
          check(!seen.contains(FloatPanel.MATCH),"no 레브 매칭 on a 7DCT");

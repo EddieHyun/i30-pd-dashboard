@@ -401,8 +401,8 @@ public final class HscanPdTelemetryTest {
         byte[] q=java.util.Arrays.copyOfRange(r,3,r.length);q[5+4*2]=(byte)(50+31);q[5+4*3]=(byte)(50+32);Telemetry y=new Telemetry();y.obd(Telemetry.DID_TIRE,q,3436);
         check(y.sample(Telemetry.TIRE_TEMP_RR,3436).value==31&&y.sample(Telemetry.TIRE_TEMP_RL,3436).value==32,"the third wheel is the rear right, the fourth the rear left");
         k.obd(Telemetry.DID_TIRE,new byte[10],3437);check(k.sample(Telemetry.TIRE_TEMP_FL,3437).value==20,"a short reply leaves them alone");}
-        // TCU 22 01A7 (our car, 2026-11-12, 55 data bytes): the candidates C / D / E and the moving raw words for the
-        // overview card; E (bytes 8 / 10) failed two owners' scanners on 2026-12-10, so the clutch life slots stay without a source
+        // TCU 22 01A7 (our car, 2026-11-12, 55 data bytes): the old candidates C / D / E and the moving raw words;
+        // none is the clutch life, so 01A7 fills no slot
         {byte[] r=hex("62 01 A7 FF FF FF E0 02 00 D2 FF 2B FF 30 00 00 00 00 00 00 00 00 FF 2B 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 36 24 00 AB 00 AB 03 E0 05 2E FF 83 FF 83 03 5A 01 7E");
             byte[] d=java.util.Arrays.copyOfRange(r,3,r.length);
             Telemetry k=new Telemetry();k.obd(Telemetry.DID_TCU_LIFE,d,3438);String[] c=Telemetry.dctCand;
@@ -414,17 +414,22 @@ public final class HscanPdTelemetryTest {
             // the other owners' card photos (2026-12-10): FF2F FF2F .. 0510 07A3 0561 072E -> C dashes, D 79.1, E 47 (a scanner read 63.9 / 75.0)
             q=d.clone();q[7]=q[9]=(byte)0xFF;q[8]=q[10]=0x2F;q[43]=0x05;q[44]=0x10;q[51]=0x05;q[52]=0x61;
             check(Telemetry.dctCandidates(q)[0].equals("— / —")&&Telemetry.dctCandidates(q)[1].equals("79.1 / 79.1")&&Telemetry.dctCandidates(q)[2].equals("47.0 / 47.0"),"the 63.9 / 75.0 owner's card");
-            check(!Telemetry.DCT_LIFE_KNOWN&&!k.sample(Telemetry.DCT_LIFE_ODD,3438).seen&&!k.sample(Telemetry.DCT_LIFE_LOW,3438).seen,"no clutch life published while no formula matches");
-            check(Telemetry.noSource(Telemetry.DCT_LIFE_ODD)&&!Tiles.available(Telemetry.DCT_LIFE_LOW,VehicleProfile.PETROL_DCT)&&!Tiles.available(Telemetry.RETIRED_77,VehicleProfile.PETROL_DCT),"life slots out of the lists");
-            Tiles.picked[Tiles.CLASSIC][0]=Telemetry.DCT_LIFE_LOW;check(Tiles.signal(Tiles.CLASSIC,0,VehicleProfile.PETROL_DCT)==Tiles.defaults(Tiles.CLASSIC,VehicleProfile.PETROL_DCT)[0],"a tile that picked the life falls back");Tiles.picked[Tiles.CLASSIC][0]=-1;
-            // dctLife (bytes 8 / 10) kept for when DCT_LIFE_KNOWN turns on with a formula
-            check(Tiles.text(Telemetry.DCT_LIFE_ODD,43).equals("43")&&"%".equals(Tiles.unit(Telemetry.DCT_LIFE_LOW)),"whole percent");}
-        // TCU 22 01A9 (candidate F, owner 12-21): our car 36 24 (= 01A7 data 37..38) -> 49 / 66; the 12-14 car's 27 21 -> its DAG3+ 63 / 69; a new pack 00 00 -> 100
-        {Telemetry k=new Telemetry();k.obd(Telemetry.DID_TCU_F,new byte[]{0x36,0x24},3439);String[] f=Telemetry.dctF;
-            check(f!=null&&f[0].equals("49 / 66")&&f[1].equals("3624")&&Telemetry.dctFAt==3439,"DCT 01A9 F: "+java.util.Arrays.toString(f));
-            check(Telemetry.dctF(new byte[]{0x27,0x21})[0].equals("63 / 69")&&Telemetry.dctF(new byte[2])[0].equals("100 / 100")&&Telemetry.dctF(new byte[]{106,0})[0].equals("0 / 100"),"F = 100 - 0.94 x byte");
-            check(Telemetry.dctF(new byte[]{(byte)0xFF,107})[0].equals("— / —")&&Telemetry.dctF(new byte[1])==null,"F: past 0 a dash, a short reply none");
-            k.obd(Telemetry.DID_TCU_F,new byte[1],3440);check(Telemetry.dctFAt==3439,"a short 01A9 keeps the last F");}
+            check(!k.sample(Telemetry.DCT_LIFE_ODD,3438).seen&&!k.sample(Telemetry.DCT_LIFE_LOW,3438).seen,"01A7 is not the clutch life");
+            check(Telemetry.DCT_LIFE_KNOWN&&Tiles.available(Telemetry.DCT_LIFE_LOW,VehicleProfile.PETROL_DCT)&&!Tiles.available(Telemetry.DCT_LIFE_LOW,VehicleProfile.PETROL_MT)&&!Tiles.available(Telemetry.RETIRED_77,VehicleProfile.PETROL_DCT),"life slots listed on a DCT only");
+            Tiles.picked[Tiles.CLASSIC][0]=Telemetry.DCT_LIFE_LOW;check(Tiles.signal(Tiles.CLASSIC,0,VehicleProfile.PETROL_DCT)==Telemetry.DCT_LIFE_LOW&&Tiles.signal(Tiles.CLASSIC,0,VehicleProfile.PETROL_MT)==Tiles.defaults(Tiles.CLASSIC,VehicleProfile.PETROL_MT)[0],"a tile that picked the life: on a 6MT its default");Tiles.picked[Tiles.CLASSIC][0]=-1;
+            check(Tiles.text(Telemetry.DCT_LIFE_ODD,77.777f).equals("77.8")&&"%".equals(Tiles.unit(Telemetry.DCT_LIFE_LOW)),"one decimal");}
+        // TCU 22 01A9, the clutch life (12-22): 24 / 15 where a dealer scanner read 77.8 / 86.1, a new clutch 0 / 0, 39 / 33 (a DAG3+ 63 / 69), 54 / 36
+        {int[][] raw={{24,15},{0,0},{39,33},{54,36},{108,0}};String[][] want={{"77.8","86.1"},{"100.0","100.0"},{"63.9","69.4"},{"50.0","66.7"},{"0.0","100.0"}};
+            for(int i=0;i<raw.length;i++){Telemetry k=new Telemetry();check(!k.sample(Telemetry.DCT_LIFE_ODD,3439).valid,"no answer: no value");
+                k.obd(Telemetry.DID_TCU_F,new byte[]{(byte)raw[i][0],(byte)raw[i][1]},3439);Telemetry.Sample o=k.sample(Telemetry.DCT_LIFE_ODD,3440),e=k.sample(Telemetry.DCT_LIFE_EVEN,3440),l=k.sample(Telemetry.DCT_LIFE_LOW,3440);
+                check(o.valid&&e.valid&&l.valid&&Tiles.text(Telemetry.DCT_LIFE_ODD,o.value).equals(want[i][0])&&Tiles.text(Telemetry.DCT_LIFE_EVEN,e.value).equals(want[i][1])&&l.value==Math.min(o.value,e.value),"clutch life "+raw[i][0]+" / "+raw[i][1]+": "+o.value+" / "+e.value);}
+            Telemetry k=new Telemetry();k.obd(Telemetry.DID_TCU_F,new byte[]{109,36},3439);
+            check(!k.sample(Telemetry.DCT_LIFE_ODD,3440).valid&&k.sample(Telemetry.DCT_LIFE_EVEN,3440).valid&&!k.sample(Telemetry.DCT_LIFE_LOW,3440).valid,"over 108: a dash, not 0 %");
+            k.obd(Telemetry.DID_TCU_F,new byte[]{(byte)0xFF,(byte)0xFF},3440);check(!k.sample(Telemetry.DCT_LIFE_EVEN,3440).valid,"FF FF: a dash");
+            k.obd(Telemetry.DID_TCU_F,new byte[]{0x36,0x24},4000);k.obd(Telemetry.DID_TCU_F,new byte[1],5000);k.obd(Telemetry.DID_TCU_F,new byte[0],5000);
+            check(Tiles.text(Telemetry.DCT_LIFE_ODD,k.sample(Telemetry.DCT_LIFE_ODD,5000).value).equals("50.0"),"a short 01A9 keeps the last value");
+            check(k.sample(Telemetry.DCT_LIFE_ODD,4000+620000).valid&&!k.sample(Telemetry.DCT_LIFE_ODD,4000+900000).valid,"asked every 300 s: two misses kept, three a dash");
+            Telemetry.transPick=VehicleProfile.Trans.AT;try{Telemetry auto=new Telemetry();auto.obd(Telemetry.DID_TCU_F,new byte[]{0,0},3439);check(!auto.sample(Telemetry.DCT_LIFE_ODD,3440).valid,"not a DCT: no clutch life");}finally{Telemetry.transPick=null;}}
         // Hyundai diesel DPF block 22 ED03 (OBDb layout): 35 -> 15.1 kPa, 58 -> 372 C upstream, 123 400 m since the regeneration
         {Telemetry k=new Telemetry();byte[] e=new byte[56];e[36]=35;e[38]=58;e[45]=0;e[46]=1;e[47]=(byte)0xE2;e[48]=0x08;
         k.obd(Telemetry.DID_DPF,e,3440);

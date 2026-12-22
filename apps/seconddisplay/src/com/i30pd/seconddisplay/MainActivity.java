@@ -432,7 +432,7 @@ public final class MainActivity extends Activity {
     }
     void selectTrip(DriveLog.Trip t){selTrip=t;}
     /** DCT 클러치 잔량 추이 (ClutchLife, prefs CLUTCH): the car's odd / even values, looked at once a minute, a point a day at most. */
-    static final String CLUTCH="clutch_life";
+    static final String CLUTCH="clutch_life_2";   // _2: ClutchLife.KEY
     private final com.veloster.vehicle.ClutchLife.Recorder clutchRec=new com.veloster.vehicle.ClutchLife.Recorder();private long clutchAt;
     private String clutchSrc;private com.veloster.vehicle.ClutchLife.Log clutch=com.veloster.vehicle.ClutchLife.EMPTY;
     private void clutchLog(Map<String,Double> v,long wall){

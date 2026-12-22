@@ -25,7 +25,7 @@ final class ClutchGraph extends ClusterKit {
         if(bg)round(c,L,T,R,B,14,PANEL);
         text(c,t("DCT 클러치 잔량 추이"),L+16,T+26,14,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
         text(c,t("닫기"),R-16,T+26,14,ODD,Paint.Align.RIGHT,Typeface.DEFAULT_BOLD);
-        if(n>0){float x=L+16;String a=t("홀수단")+" "+g.odd[n-1]+" %",e=t("짝수단")+" "+g.even[n-1]+" %";
+        if(n>0){float x=L+16;String a=t("홀수단")+Fmt.f(" %.1f %%",g.odd[n-1]),e=t("짝수단")+Fmt.f(" %.1f %%",g.even[n-1]);
             dot(c,x+5,T+47,5,ODD);bold(c,a,x+16,T+53,16,WHITE,Paint.Align.LEFT);x+=16+width(a,16,Typeface.DEFAULT_BOLD)+20;
             dot(c,x+5,T+47,5,EVEN);bold(c,e,x+16,T+53,16,WHITE,Paint.Align.LEFT);}
         float pl=L+46,pr=R-18,pt=T+72,pb=B-58;
@@ -47,7 +47,7 @@ final class ClutchGraph extends ClusterKit {
     private static float x(ClutchLife.Log g,int i,boolean byKm,int k0,int k1,float pl,float pr){
         return g.n==1?(pl+pr)/2:byKm?pl+(pr-pl)*(g.km[i]-k0)/(float)(k1-k0):pl+(pr-pl)*i/(float)(g.n-1);
     }
-    private void series(Canvas c,int[] v,ClutchLife.Log g,boolean byKm,int k0,int k1,float pl,float pr,float pt,float pb,int color){
+    private void series(Canvas c,float[] v,ClutchLife.Log g,boolean byKm,int k0,int k1,float pl,float pr,float pt,float pb,int color){
         path.reset();
         for(int i=0;i<g.n;i++){float x=x(g,i,byKm,k0,k1,pl,pr),y=pb-(pb-pt)*v[i]/100f;if(i==0||g.replaced(i))path.moveTo(x,y);else path.lineTo(x,y);}
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.5f);p.setColor(col(color));c.drawPath(path.kept(),p);p.setStyle(Paint.Style.FILL);

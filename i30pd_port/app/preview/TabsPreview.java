@@ -39,7 +39,7 @@ public final class TabsPreview {
         {String ct=System.getProperty("preview.ctemp");if(ct!=null&&!ct.isEmpty()){float t=Float.parseFloat(ct);model.tm(1,t,true,now);model.tm(2,t,true,now);}}   // PREVIEW_CTEMP=30: 냉간 한계 (oil and coolant)
         {byte[] l=new byte[55];int[] v={0xFF,0xFF,0xFF,0xE0,0x02,0x00,0xD2,0xFF,0x2B,0xFF,0x30,0,0,0,0,0,0,0,0,0xFF,0x2B};for(int i=0;i<v.length;i++)l[i]=(byte)v[i];
             int[] t={0x36,0x24,0x00,0xAB,0x00,0xAB,0x03,0xE0,0x05,0x2E,0xFF,0x83,0xFF,0x83,0x03,0x5A,0x01,0x7E};for(int i=0;i<t.length;i++)l[37+i]=(byte)t[i];
-            model.obd(Telemetry.DID_TCU_LIFE,l,now);model.obd(Telemetry.DID_TCU_F,new byte[]{0x36,0x24},now);}   // 01A9 = 01A7 data 37..38 on our car (11-12 scan)   // DCT 잔량 후보 from our car's 22 01A7 (2026-11-12; the log has no OBD)
+            model.obd(Telemetry.DID_TCU_LIFE,l,now);model.obd(Telemetry.DID_TCU_F,new byte[]{0x36,0x24},now);}   // 01A9 = 01A7 data 37..38 on our car (11-12 scan)   // the log has no OBD
         {String fs=System.getProperty("preview.floatscale");if(fs!=null&&!fs.isEmpty())FloatPanel.scale=FloatPanel.cleanScale(Integer.parseInt(fs));}   // PREVIEW_FLOATSCALE=150: 플로팅 배율 (the gallery and the 플로팅 settings)
         DayNight.oemDim=1;DayNight.HOLD.night=false;   // B (Look.sync): the day look unless a shot says night (the log's headlamps would judge night)
         PitRenderer p=new PitRenderer();
@@ -896,7 +896,7 @@ public final class TabsPreview {
          r=new MaintItems.Rec();r.km=odo-37000;MaintItems.save(mst,MaintItems.Id.AIR,r);   // 3,000 of 40,000 km left: under 10 %, amber before the reminder's 1,000 km
          r=new MaintItems.Rec();r.km=odo+900;MaintItems.save(mst,MaintItems.Id.SPARK,r);   // a record above the odometer
          MaintItems.setFirstRegDate(mst,20180301);mst.put("maint_dtc_count","0");mst.put("maint_dtc_date",String.valueOf(today));
-         mst.put(ClutchLife.KEY,"20240310 61000 61 64;20240702 66200 59 63;20241015 71800 57 61;20250120 76400 55 60;20250503 80900 53 58;20250811 85300 51 56;20251102 89700 49 54;20260214 110000 47 52;20260520 115000 46 51;20260830 120000 44 49;20261210 123456 43 48;");   // made-up DCT 클러치 잔량 추이 (상태 card, its graph below)
+         mst.put(ClutchLife.KEY,"20240310 61000 75.0 83.3;20240702 66200 73.1 82.4;20241015 71800 70.4 80.6;20250120 76400 67.6 79.6;20250503 80900 65.7 77.8;20250811 85300 63.0 75.9;20251102 89700 60.2 74.1;20260214 110000 55.6 70.4;20260520 115000 53.7 69.4;20260830 120000 51.9 68.5;20261210 123456 50.0 66.7;");   // made-up DCT 클러치 잔량 추이 (상태 card, its graph below)
          MaintenanceCluster.store=mst;
          String[] mtn={"9v_maint_change","9v_maint_tires","9v_maint_status"};
          for(int lang=0;lang<2;lang++)for(int i=0;i<3;i++){MaintenanceCluster.tab=i;if(lang==1)com.veloster.i18n.UiText.configure("en","en");

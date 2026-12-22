@@ -20,7 +20,7 @@ public final class RemoteState {
     private static final int[] NO_DOWN={-1,-1,-1,-1,-1,-1,-1,-1};
 
     /** The sender's key list (its labels line). */
-    public void labels(String[] l){List<String> u=new ArrayList<String>();if(l!=null)for(String s:l)if(!INDEX.containsKey(s))u.add(s);unknown=u;}
+    public void labels(String[] l){List<String> u=new ArrayList<String>();if(l!=null)for(String s:l)if(s!=null&&!INDEX.containsKey(s))u.add(s);unknown=u;}
     /** The sender's torque unit (its hello): the numbers come in it, and the screens then label them the same. */
     public static void torque(int unit){Telemetry.setTorqueUnit(unit);}
 

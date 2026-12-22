@@ -10,7 +10,8 @@ import java.util.Map;
  *  own last one (a line without the tyres does not wipe them). Saved as one JSON line (prefs "last_car"). Plain Java:
  *  host-tested. */
 public final class LastCar {
-    public static final String[] KEYS={"주행거리","연료 잔량","주행가능거리","앞 왼쪽 공기압","앞 오른쪽 공기압","뒤 왼쪽 공기압","뒤 오른쪽 공기압","배터리 전압","DCT 클러치 잔량 홀","DCT 클러치 잔량 짝"};
+    public static final String[] KEYS={"주행거리","연료 잔량","주행가능거리","앞 왼쪽 공기압","앞 오른쪽 공기압","뒤 왼쪽 공기압","뒤 오른쪽 공기압","배터리 전압",
+        com.veloster.vehicle.Telemetry.LABELS[com.veloster.vehicle.Telemetry.DCT_LIFE_ODD],com.veloster.vehicle.Telemetry.LABELS[com.veloster.vehicle.Telemetry.DCT_LIFE_EVEN]};
     public static final int ODO=0,FUEL=1,RANGE=2,FL=3,FR=4,RL=5,RR=6,BAT=7,LIFE_ODD=8,LIFE_EVEN=9;
     /** Older than this: the card shows it greyed. */
     public static final long OLD_MS=24*3600000L;
@@ -49,9 +50,11 @@ public final class LastCar {
         return m<60?m+com.veloster.i18n.UiText.t("분 전"):m<48*60?m/60+com.veloster.i18n.UiText.t("시간 전"):m/1440+com.veloster.i18n.UiText.t("일 전");
     }
 
+    /** The saved name of value i. The clutch life's is new since 12-22: v8 / v9 may hold candidate E's (12-10). */
+    private static String name(int i){return (i<LIFE_ODD?"v":"life")+i;}
     public synchronized String save(){
         StringBuilder b=new StringBuilder("{\"at\":").append(at);
-        for(int i=0;i<KEYS.length;i++)b.append(",\"v").append(i).append("\":").append(Double.isNaN(v[i])?"null":String.format(Locale.US,"%.3f",v[i]));
+        for(int i=0;i<KEYS.length;i++)b.append(",\"").append(name(i)).append("\":").append(Double.isNaN(v[i])?"null":String.format(Locale.US,"%.3f",v[i]));
         b.append(",\"maint\":\"").append(maint.replace("\\","").replace("\"","")).append("\",\"due\":").append(Double.isNaN(maintDue)?"null":String.format(Locale.US,"%.1f",maintDue));
         return b.append('}').toString();
     }
@@ -59,7 +62,7 @@ public final class LastCar {
         LastCar c=new LastCar();if(s==null)return c;
         try{Map<String,Object> m=SettingsBackup.parseJson(s);
             c.at=m.get("at") instanceof Number?((Number)m.get("at")).longValue():0;
-            for(int i=0;i<KEYS.length;i++){Object o=m.get("v"+i);if(o instanceof Number)c.v[i]=((Number)o).doubleValue();}
+            for(int i=0;i<KEYS.length;i++){Object o=m.get(name(i));if(o instanceof Number)c.v[i]=((Number)o).doubleValue();}
             if(m.get("maint") instanceof String)c.maint=(String)m.get("maint");
             if(m.get("due") instanceof Number)c.maintDue=((Number)m.get("due")).doubleValue();}
         catch(RuntimeException e){return new LastCar();}
