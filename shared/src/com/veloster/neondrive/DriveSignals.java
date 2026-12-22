@@ -44,6 +44,8 @@ public class DriveSignals {
         /** Steering wheel degrees, positive = right (the dashboard's corrected display sign); NaN when unknown. */
         public float steerDeg = Float.NaN;
         public boolean leftActive, rightActive, leftLit, rightLit;
+        /** Fresh, asserted body switches (from upstream 2bcdd287): false does not certify a closed latch. */
+        public boolean driverOpen, passengerOpen, bonnetOpen, hatchOpen;
         /** True when the lit flags mirror the real lamp output, false when only a switch is known. */
         public boolean lampPhaseLive;
         public boolean hazardSwitch, lowBeam;

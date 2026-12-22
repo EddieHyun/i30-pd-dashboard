@@ -11,6 +11,8 @@ import com.veloster.vehicle.Telemetry;
  * switch (EMS12), steering (SAS11, shown + right), turn lamps (CGW1 bits that blink with the lamp: the real lamp phase),
  * low beam (HEAD_LAMP), tail lamps (TAIL_LAMP), parking brake (EPB11), gear (8: 1..7, 0 N, 14 R; the rear camera or the
  * lever at R reads as reverse; the DCT lever's P / N / D as GEAR_P / GEAR_NEUTRAL / GEAR_D). No hazard switch is decoded on the PD: both lamps blinking counts as hazards.
+ * Doors (CGW1: driver door checked in the car, passenger door / hood / trunk from the DBC layout, never seen open in a
+ * capture); the rear doors are CGW2, not in the PD's hscan.
  */
 public final class PdSignals extends DriveSignals {
     private final Telemetry t;
@@ -59,6 +61,8 @@ public final class PdSignals extends DriveSignals {
         s.lamps = s.lowBeam || on(tail);
         s.lightSwitch = !s.lampsKnown ? -1 : s.lowBeam ? 2 : on(tail) ? 1 : 0;
         s.parkBrake = on(park);
+        s.driverOpen = on(fresh(Telemetry.DOOR_DRIVER, now)); s.passengerOpen = on(fresh(Telemetry.DOOR_PASSENGER, now));
+        s.bonnetOpen = on(fresh(Telemetry.HOOD, now)); s.hatchOpen = on(fresh(Telemetry.TRUNK, now));
         int g = gear == null ? -1 : Math.round(gear.value);
         // The lever as the dashboard's gear box reads it (Telemetry.selector: ignored on a 6MT, P next to a gear number
         // ignored), so P shows P here too instead of N (2026-11-28 in-car).
