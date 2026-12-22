@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1222d] 2026-12-22
+엔진음: 탁·끊김 줄이기 시험(숨은 값) | Engine sound: click fix test
+
 [car test-1222c] 2026-12-22
 N앰프 화면: 스펙트럼·아이팟 다음 곡·차량 값 (원작) | N Amp: spectrum, iPod queue, car values (upstream)
 내 차 3D: 문·후드·트렁크 열림 표시 | My Car 3D: open doors, hood and trunk
