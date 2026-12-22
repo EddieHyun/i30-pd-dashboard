@@ -17,6 +17,17 @@
   - 5e. 끝: `carpi t 'set engine_sound false' 'set engine_sound_lead 2048'` + 1번에서 적은 volume·mix·engine으로 되돌림
 - [ ] 6. 도착(P): `carpi pull` → `carpi off`, 엔진음 쓴 경우 끄고 되돌림
 
+## 바늘 화면 간격 A/B: 화면 주기에 맞추기 (2026-12-22, 실차 확인 남음)
+
+화면은 60.35 Hz(16.57 ms)인데 33·50·100 ms 타이머는 1~3 ms씩 늦어 가끔 한 주기 더 걸렸다. 새 빌드는 그 vsync에 맞춰 그린다(기본). 데이터·블루투스·소리와는 무관.
+
+1. 시동을 켠 채 정차, 람다(가벼운 화면) → 레이스 → 음악을 1분씩. 그다음 옛 방식으로 바꿔 같은 순서.
+   - 옛 방식: `adb shell touch /sdcard/i30pd_novsync` 뒤 앱 다시 시작. 새 방식: `adb shell rm /sdcard/i30pd_novsync` 뒤 앱 다시 시작 (플래그는 차 데이터가 시작될 때 읽음).
+2. 볼 줄: `adb logcat -d -v time -s VehicleDash | grep "draw avg"` 의 `over N frames … steps 1/2/3/4/5/6+`(5초마다).
+   - 람다: 새 방식은 2번째 숫자(두 주기)에 몰리고 N ≈ 150, 옛 방식은 3번째가 섞이고 N ≈ 140~146.
+   - 레이스: 새 방식은 3번째에 몰리고 N ≈ 100, 옛 방식은 4번째가 섞이고 N ≈ 80~95. 그리기가 12.5 ms보다 비싸면 간격이 50 ms를 넘어 둘이 같을 수 있다(`avg` 확인).
+3. 나빠졌는지: `avg`·`max`가 같은지, 끊김이 늘지 않았는지. 눈으로는 정차 공회전에서 바늘이 고르게 움직이는지.
+
 ## 엔진음 '탁' A/B: 별도 프로세스 · 이음새 페이드 · 자동 lead · ves 출력단 (2026-12-22, 실차 확인 남음)
 
 숨은 값 넷(메뉴 없음, `carpi t 'set …'`로 바로 적용, 기본값 = 지금 소리). 근거·PC 모의: `D:/Utility/i30-layout-preview/2026-12-22/engine_glitch/index_one_file.html`.
