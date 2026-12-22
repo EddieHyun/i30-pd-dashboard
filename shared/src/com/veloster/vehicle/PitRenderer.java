@@ -255,10 +255,12 @@ public final class PitRenderer {
      *  and a one-digit hour leaves its first slot empty (HeaderClock.lead): the colon and the minutes stand where they
      *  stood whatever the digits. The mark's slot is as wide as the wider of AM and PM, for the same reason. */
     private void drawClock(Canvas c){
-        if(bOn){boldFace=light();try{clockDigits(c);}finally{boldFace=null;}return;}   // B: thin digits (시안 B 2)
-        clockDigits(c);
+        boldFace=CLOCK_FACE;try{clockDigits(c);}finally{boldFace=null;}
     }
-    /** Stands in for the bold face while set (B: Roboto Light for the clock and the cards' numbers). */
+    /** The clock's face: the font of 설정 → 글꼴, not B's thin digits. sans-serif-light is Roboto Light under the factory
+     *  font, so there the clock alone was not in the unit's Mobis (issue 15). */
+    private static final Typeface CLOCK_FACE=Typeface.DEFAULT;
+    /** Stands in for the bold face while set (B: the thin face for the cards' numbers). */
     private Typeface boldFace;
     private void clockDigits(Canvas c){
         float slot=0;for(String d:DIGIT)slot=Math.max(slot,textWidth(d,HeaderClock.SIZE,true));

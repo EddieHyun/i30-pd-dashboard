@@ -29,6 +29,15 @@ public final class HeaderStripTest {
         check(p.headVersion()==v0+1,"after trim: painted again once");
         Theme.select("lambo");p.headerStrip(800,480,false,t+400);Theme.select("n");
         check(p.headVersion()==v0+2,"a theme change repaints it");
+        // The clock is in the font of 설정 → 글꼴 (issue 15), not B's thin face, which is another family under the factory font:
+        // with a thin face that looks like no other, the strip is the same. (The light() of every later screen: put back.)
+        int[] before=new int[800*52],after=new int[800*52];
+        p.trim();p.headerStrip(800,480,false,t+500).getPixels(before,0,800,0,0,800,52);
+        java.lang.reflect.Field thin;
+        try{thin=TachoCluster.class.getDeclaredField("light");thin.setAccessible(true);android.graphics.Typeface was=TachoCluster.light();thin.set(null,android.graphics.Typeface.MONOSPACE);
+            p.trim();p.headerStrip(800,480,false,t+600).getPixels(after,0,800,0,0,800,52);thin.set(null,was);
+        }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+        check(java.util.Arrays.equals(before,after),"the clock and the tabs do not use the thin face");
         System.out.println("PASS HeaderStripTest");
     }
 }
