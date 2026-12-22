@@ -18,6 +18,7 @@
 플로팅: 자릿수가 바뀌어도 숫자 크기 그대로 | Floating: number size steady as digits change
 상단 바 · 바늘 간격 · 조망 편집 칩 정리 | Header centred, steadier needles, tidy edit chips
 클래식 색이 모드 색을 따름 | Classic follows the drive mode colour
+정비: 빈 네모로 나오던 화살표 고침 | Maintenance: arrow no longer an empty box
 아반떼 AD 시험 (실차 확인 전) | Avante AD trial (not checked in a car)
 
 [car v1.35.7] 2026-12-22
