@@ -3214,5 +3214,9 @@
   "시험 · 다른 헤드유닛용": "Trial · other head units",
   "다음 곡 정보 없음": "No next-track info",
   "N앰프": "N Amp",
-  "스펙트럼·다음 곡·차량 값": "Spectrum · next tracks · car values"
+  "스펙트럼·다음 곡·차량 값": "Spectrum · next tracks · car values",
+  "무단": "CVT",
+  "수동": "Manual",
+  "기록만": "Record only",
+  "기어 · 변속 안내": "Gear · shift cue"
 }

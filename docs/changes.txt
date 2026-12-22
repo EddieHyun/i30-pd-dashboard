@@ -13,6 +13,12 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1222e] 2026-12-22
+차종 표: 아반떼 AD 시험 · 다른 차는 기록만 | Car table: Avante AD trial, other cars record only
+설정 → 차 · 번호판 → 변속기: DCT · 자동 · 무단 · 수동 | Settings → Car → Transmission
+터보 없는 차: 부스트 칸에 엔진 부하 | No turbo: engine load in the boost tile
+설치기: 다른 차종도 진단 기록 · 주행 기록 | Installers: diagnostics and drive records on other cars
+
 [car test-1222d] 2026-12-22
 엔진음: 탁·끊김 줄이기 시험(숨은 값) | Engine sound: click fix test
 
