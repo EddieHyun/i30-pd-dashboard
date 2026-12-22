@@ -260,6 +260,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
  </div>
 </section>
 
+<link rel="stylesheet" href="guide.css">
 <section class="band dark" id="install">
  <div class="wrap">
   <div class="top">
@@ -309,30 +310,17 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <ul class="note">
      <li><span class="no">C–C 케이블(양쪽 작은 타원형)은 안 됩니다.</span> 꽂아도 노트북이 차를 못 알아봅니다.</li>
      <li>충전 전용 케이블도 안 됩니다. 포장에 "데이터 전송"이 적힌 것을 쓰세요.</li>
-     <li>노트북에 작은 USB-C 구멍만 있으면 "USB-C → USB-A 변환 젠더"를 노트북 쪽에 끼웁니다.</li>
-     <li>폰으로 설치하면 "OTG 젠더(USB-C 수 → USB-A 암)"를 폰 쪽에 끼웁니다.</li>
+     <li data-env="win mac linux">노트북에 작은 USB-C 구멍만 있으면 "USB-C → USB-A 변환 젠더"를 노트북 쪽에 끼웁니다.</li>
+     <li data-env="phone">폰으로 설치하면 "OTG 젠더(USB-C 수 → USB-A 암)"를 폰 쪽에 끼웁니다.</li>
     </ul>
     <h3>② 노트북 또는 안드로이드 폰</h3>
     <p>Windows 노트북이 가장 쉽습니다. 맥, 리눅스, 안드로이드 폰(8.0 이상)도 됩니다. 노트북은 충전해 두고, 설치기는 <b>집에서 미리 받아 두세요</b>(차 안에서는 인터넷이 느릴 수 있습니다). 처음 실행할 때 필요한 도구를 받으니 인터넷이 되는 곳에서 한 번 열어 보면 더 좋습니다.</p>
     <h3>③ 내 차가 맞는지</h3>
     <p>i30 PD 1.6 터보 가솔린(7단 DCT · 6단 수동)에서 확인했고, 블루링크가 있는 내비와 없는 내비 모두 설치됩니다. 디젤은 일부 화면만 확인했습니다.</p>
    </div>
-   <figure class="screen" aria-label="USB 케이블 끝 모양">
-    <svg viewBox="0 0 420 300" role="img">
-     <rect width="420" height="300" rx="8" fill="#101a2b"/>
-     <defs><g id="plugA"><rect x="0" y="0" width="70" height="34" rx="3" fill="#c9d3e3"/><rect x="8" y="9" width="54" height="10" fill="#5d6b82"/><rect x="70" y="4" width="60" height="26" rx="6" fill="#2a3a55"/><rect x="130" y="12" width="40" height="10" fill="#2a3a55"/></g></defs>
-     <text x="30" y="36" fill="#cfe1ff" font-size="17" font-weight="700">이 케이블 (A–A)</text>
-     <use href="#plugA" x="30" y="52"/><use href="#plugA" transform="translate(390 86) scale(-1 1)"/>
-     <rect x="200" y="64" width="20" height="10" fill="#2a3a55"/>
-     <circle cx="370" cy="40" r="16" fill="#1f9d5c"/><path d="M362 40l6 6 11-12" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-     <text x="30" y="166" fill="#cfe1ff" font-size="17" font-weight="700">이건 안 됨 (C–C)</text>
-     <g transform="translate(30 186)"><rect x="0" y="0" width="34" height="14" rx="7" fill="#c9d3e3"/><rect x="34" y="-4" width="56" height="22" rx="8" fill="#2a3a55"/><rect x="90" y="2" width="60" height="10" fill="#2a3a55"/></g>
-     <g transform="translate(390 186) scale(-1 1)"><rect x="0" y="0" width="34" height="14" rx="7" fill="#c9d3e3"/><rect x="34" y="-4" width="56" height="22" rx="8" fill="#2a3a55"/><rect x="90" y="2" width="60" height="10" fill="#2a3a55"/></g>
-     <rect x="180" y="188" width="60" height="10" fill="#2a3a55"/>
-     <circle cx="370" cy="160" r="16" fill="#d9443a"/><path d="M363 153l14 14M377 153l-14 14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
-     <text x="30" y="262" fill="#9fb0c9" font-size="14">넓적한 USB-A 끼리 이어야 차가 노트북을 알아봅니다.</text>
-    </svg>
-    <figcaption>그림은 모양만 나타낸 것입니다.</figcaption>
+   <figure class="stage" data-kind="cable">
+    <div class="view"><img src="img/guide/cable.webp" loading="lazy" width="960" height="600" alt="위: 양쪽 끝이 넓적한 USB-A인 케이블(이 케이블). 아래: 양쪽 끝이 작은 타원형인 USB-C 케이블(안 됨)."></div>
+    <figcaption>양쪽 다 넓적한 USB-A여야 합니다.</figcaption>
    </figure>
   </div>
   <label class="tick"><input type="checkbox" data-done="s0"> 준비 끝</label>
@@ -355,6 +343,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <p class="alert">[업데이트] 단추는 누르지 마세요. 왼쪽 아래를 10번 넘게 누르면 다른 기능이 켜지니 5번에서 멈추세요. 엔지니어 모드의 다른 메뉴(초기화 등)도 누르지 마세요.</p>
    <p class="note">암호 창이 안 뜨면: 다른 탭으로 갔다가 저장 공간으로 돌아와 다시 합니다. 세 번쯤 하면 대개 됩니다.</p>
    <label class="tick"><input type="checkbox" data-done="s1"> 엔지니어 모드 열었음</label>
+   <p class="stuck">막혔나요? <a href="#h-engineer">엔지니어 모드 암호 창이 안 뜸</a></p>
   </div>
   <figure class="screen" aria-label="저장 공간 화면에서 누를 곳">
    <svg viewBox="0 0 640 380" role="img">
@@ -398,6 +387,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <p class="note" id="copied" aria-live="polite">복사 단추는 폰 메모용입니다. 차 화면에는 직접 입력합니다.</p>
    <p class="ok">차 화면에는 아무 변화가 없습니다. 그게 정상입니다. 연결은 3단계에서 확인합니다.</p>
    <label class="tick"><input type="checkbox" data-done="s2"> 세 줄 보냈음</label>
+   <p class="stuck">막혔나요? <a href="#h-notfound">설치기가 차를 못 찾음, 기다리기만 함</a> · <a href="#h-descriptor">"알 수 없는 USB 장치(장치 설명자 요청 실패)"</a></p>
   </div>
   <div>
    <div class="card">
@@ -438,7 +428,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    </div>
   </div>
 
-  <div class="pane two" id="p-phone" role="tabpanel" aria-labelledby="t-phone" hidden>
+  <div class="pane two" id="p-phone" role="tabpanel" aria-labelledby="t-phone">
    <ol class="steps">
     <li>폰에서 <a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-android.apk">휴대폰 설치 앱</a>을 받고, 알림이나 "다운로드"에서 눌러 엽니다.
      <ul><li>"출처를 알 수 없는 앱" 창이 뜨면 <b class="btn">설정</b> → <b>이 출처 허용</b>을 켜고 뒤로 가서 <b class="btn">설치</b>.</li><li>"Play 프로텍트" 경고가 뜨면 <b class="btn">무시하고 설치</b>(또는 세부정보 → 설치).</li></ul></li>
@@ -452,7 +442,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    </div>
   </div>
 
-  <div class="pane two" id="p-mac" role="tabpanel" aria-labelledby="t-mac" hidden>
+  <div class="pane two" id="p-mac" role="tabpanel" aria-labelledby="t-mac">
    <ol class="steps">
     <li>받은 zip을 더블클릭하면 폴더가 풀립니다. 그 안의 <b>i30 PD 설치</b>를 더블클릭합니다.</li>
     <li>"Apple에서 확인할 수 없습니다" 창이 뜨면 <b class="btn">완료</b> → 시스템 설정 → 개인정보 보호 및 보안 맨 아래 <b class="btn">그래도 열기</b>. (macOS 14 이하는 파일을 오른쪽 클릭 → 열기.)</li>
@@ -464,14 +454,19 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    </div>
   </div>
 
-  <div class="pane two" id="p-linux" role="tabpanel" aria-labelledby="t-linux" hidden>
+  <div class="pane two" id="p-linux" role="tabpanel" aria-labelledby="t-linux">
    <div>
     <p>데비안 · 우분투 · 라즈베리파이 OS에서 터미널로 합니다. <code>curl</code>이 필요합니다(<code>sudo apt install curl</code>).</p>
     <pre><code>unzip i30pd-installer-linux.zip -d i30pd &amp;&amp; cd i30pd &amp;&amp; bash install.sh</code></pre>
    </div>
    <p class="note">adb가 없으면 받아 주고(라즈베리파이는 <code>apt-get install adb</code>를 묻습니다), 차가 <code>no permissions</code>로 보이면 차 장치에만 USB 권한 규칙을 넣을지 묻습니다. 넣은 뒤 케이블을 뺐다 다시 꽂으세요.</p>
   </div>
+  <figure class="stage wide" style="margin:26px 0 8px" data-kind="connect" data-installer="img/installer_window.png" data-myapps="img/myapps_home.png">
+   <div class="view"><img src="img/guide/connect_laptop.webp" data-laptop="img/guide/connect_laptop.webp" data-phone="img/guide/connect_phone.webp" loading="lazy" width="960" height="480" alt="케이블 한쪽은 차의 수납칸 안 USB 단자에, 다른 쪽은 노트북이나 폰에 꽂힌 모습."></div>
+   <figcaption>차의 USB 단자는 기어 앞 수납칸 안에 있습니다. 옆의 둥근 AUX 구멍이 아닙니다.</figcaption>
+  </figure>
   <label class="tick"><input type="checkbox" data-done="s3"> 설치 완료</label>
+  <p class="stuck">막혔나요? <a href="#h-notfound">설치기가 차를 못 찾음, 기다리기만 함</a> · <a href="#h-descriptor">"알 수 없는 USB 장치(장치 설명자 요청 실패)"</a> · <a href="#h-driver">장치 관리자에 "알 수 없는 장치"</a></p>
  </div>
 </section>
 
@@ -488,19 +483,23 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <p class="ok">화면 가장자리에 작은 <b>[계기판]</b> 버튼이 생기고, 누르면 계기판이 열립니다.</p>
    <p class="note">버튼은 손가락으로 끌어 좌우 가장자리 어디로든 옮길 수 있습니다. 후방카메라나 순정 버튼을 가리지 않는 곳에 두세요. '내 앱'이 닫혀 있으면 화면 위에서 끌어 내리는 알림 창의 '내 앱' 알림으로 열 수 있습니다.</p>
    <label class="tick"><input type="checkbox" data-done="s4"> 버튼 만들었음</label>
+   <p class="stuck">막혔나요? <a href="#h-button">[계기판] 버튼이 안 보임</a></p>
   </div>
   <figure class="screen" aria-label="홈 화면 가장자리 계기판 버튼">
-   <svg viewBox="0 0 640 300" role="img">
-    <rect width="640" height="300" rx="8" fill="#101a2b"/>
-    <rect x="24" y="24" width="300" height="252" rx="10" fill="#16233a"/>
-    <path d="M60 220 C120 120 220 170 290 70" stroke="#2f7cf6" stroke-width="6" fill="none" stroke-linecap="round" opacity=".7"/>
-    <text x="44" y="56" fill="#8fa3c2" font-size="16">지도</text>
-    <rect x="340" y="24" width="276" height="120" rx="10" fill="#16233a"/><text x="360" y="56" fill="#8fa3c2" font-size="16">음악</text>
-    <rect x="340" y="156" width="276" height="120" rx="10" fill="#16233a"/><text x="360" y="188" fill="#8fa3c2" font-size="16">전화</text>
-    <rect x="566" y="110" width="74" height="72" rx="14" fill="#2f7cf6"/>
-    <path d="M582 156 a21 21 0 0 1 42 0" stroke="#fff" stroke-width="4" fill="none"/><path d="M603 156 l10 -12" stroke="#ffb020" stroke-width="4" stroke-linecap="round"/>
-    <text x="603" y="176" fill="#fff" font-size="12" text-anchor="middle" font-weight="700">계기판</text>
-    <path d="M540 146 h-20" stroke="#ffb020" stroke-width="3" stroke-linecap="round"/><path d="M526 140 l-8 6 8 6" stroke="#ffb020" stroke-width="3" fill="none"/>
+   <svg viewBox="0 0 800 480" role="img">
+    <rect width="800" height="480" rx="8" fill="#05070b"/>
+    <text x="400" y="40" fill="#e8edf5" font-size="30" font-weight="600" text-anchor="middle">7:47</text>
+    <rect x="4" y="70" width="396" height="395" fill="#121924"/><path d="M165 465L215 70h70l-60 395z" fill="#2b3647"/><path d="M4 170h396M4 285h396" stroke="#232e3e" stroke-width="16"/><path d="M200 330l24 34-24-10-24 10z" fill="#ff5a4d"/>
+    <text x="24" y="108" fill="#8fa3c2" font-size="22">지도</text>
+    <rect x="406" y="70" width="390" height="262" fill="#161b26"/><text x="426" y="108" fill="#8fa3c2" font-size="22">음악</text>
+    <rect x="551" y="160" width="100" height="100" rx="4" fill="#2a3446"/><rect x="497" y="304" width="210" height="8" fill="#2a3446"/><rect x="497" y="304" width="26" height="8" fill="#3aa0ff"/>
+    <path d="M536 345v110M666 345v110" stroke="#222a36" stroke-width="2"/>
+    <rect x="450" y="364" width="42" height="42" rx="6" fill="#2a3446"/>
+    <g fill="#3f8be0"><rect x="581" y="364" width="12" height="12"/><rect x="596" y="364" width="12" height="12"/><rect x="611" y="364" width="12" height="12"/><rect x="581" y="379" width="12" height="12"/><rect x="596" y="379" width="12" height="12"/><rect x="611" y="379" width="12" height="12"/><rect x="581" y="394" width="12" height="12"/><rect x="596" y="394" width="12" height="12"/><rect x="611" y="394" width="12" height="12"/></g>
+    <rect x="712" y="364" width="42" height="42" rx="6" fill="#2f5f9b"/>
+    <g fill="#e8edf5" font-size="21" text-anchor="middle"><text x="602" y="440">전체 메뉴</text><text x="733" y="440">마이 메뉴</text></g>
+    <circle cx="774" cy="210" r="24" fill="#101318" stroke="#3a414d"/><g fill="none" stroke-width="3.4"><path d="M762.700 221.300A16 16 0 1 1 785.300 198.700" stroke="#fff"/><path d="M786.500 200A16 16 0 0 1 785.300 221.300" stroke="#e5332a"/></g><path d="M774 210l9-8" stroke="#e5332a" stroke-width="3.4" stroke-linecap="round"/><circle cx="774" cy="210" r="3" fill="#fff"/>
+    <circle cx="774" cy="210" r="34" fill="none" stroke="#ffb020" stroke-width="3" stroke-dasharray="7 6"/><path d="M690 210h38M716 198l13 12-13 12" stroke="#ffb020" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
    </svg>
    <figcaption>그림은 버튼 위치만 나타낸 것입니다.</figcaption>
   </figure>
@@ -517,12 +516,19 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <li>다음에 시동을 걸면 USB 디버깅은 저절로 꺼져 있고, 카플레이도 평소대로 됩니다.</li>
    </ol>
    <label class="tick"><input type="checkbox" data-done="s5"> 계기판이 잘 나옴</label>
+   <p class="stuck">막혔나요? <a href="#h-novalue">설치는 됐는데 값이 전부 "—"</a> · <a href="#h-nextday">다음 날 노트북이 차를 못 찾음</a></p>
   </div>
-  <div class="card">
+  <div>
+   <figure class="stage" data-kind="finish" data-myapps="img/myapps_home.png" data-dash="img/4c_race.png">
+    <div class="view"><img src="img/guide/finish.webp" loading="lazy" width="960" height="600" alt="차 USB 단자에서 케이블을 뺀 모습. 차 화면에는 계기판이 나온다."></div>
+    <figcaption>빼도 계기판은 그대로 나옵니다.</figcaption>
+   </figure>
+  <div class="card" style="margin-top:18px">
    <h3>더 해 볼 것 <span class="tag">선택</span></h3>
    <p style="margin-bottom:10px"><b>☆ 버튼으로 계기판 열기</b>: '내 앱' → ☆ 버튼 → 계기판.</p>
    <p style="margin-bottom:10px"><b>시동 안내 화면 1초</b>: PC 설치기의 [4번: 10초 → 1초]. 내비 소프트웨어 업데이트 전에는 꼭 [5번: 원래대로].</p>
    <p><b>글꼴 팩</b>: 설치 끝에 넣을지 묻습니다(약 13 MB, 기본은 안 넣음).</p>
+  </div>
   </div>
  </div>
 </section>
@@ -536,6 +542,10 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <div class="card"><h3>USB 메모리<span class="tag">케이블 없이</span></h3><p>PC 설치기의 [USB 업데이트 메모리 만들기]로 메모리를 만들고, 차를 세운 채 꽂아 [설치] → [지금 설치]. 엔지니어 모드가 필요 없습니다.</p></div>
    <div class="card"><h3>폰 앱으로<span class="tag">선택</span></h3><p>아래 폰 앱 i30 보조화면을 차에 연결해 두면, 폰이 받은 새 버전을 블루투스로 차에 보내 정차 중 설치합니다.</p></div>
   </div>
+  <figure class="stage" style="max-width:640px;margin:22px 0 0" data-kind="stick">
+   <div class="view"><img src="img/guide/stick.webp" loading="lazy" width="960" height="600" alt="USB 메모리를 차 수납칸 안 USB 단자에 꽂는 모습."></div>
+   <figcaption>USB 메모리도 차의 USB 단자에 꽂습니다.</figcaption>
+  </figure>
  </div>
 </section>
 
@@ -581,13 +591,13 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <table class="stack">
     <thead><tr><th>증상</th><th>해 볼 것</th></tr></thead>
     <tbody>
-     <tr><td>엔지니어 모드 암호 창이 안 뜸</td><td>"저장 공간" 탭이 맞는지, 내용 칸의 왼쪽 아래(목록 말고)를 눌렀는지 확인합니다. 다른 탭에 갔다 와서 또박또박 다시.</td></tr>
-     <tr><td>설치기가 차를 못 찾음, 기다리기만 함</td><td>① <b>C–C 케이블이면 A–A 데이터 케이블로</b> 바꿉니다. ② 케이블을 뺐다 다시 꽂습니다. ③ 2단계 세 줄을 다시 보냅니다. ④ 노트북의 다른 USB 구멍에 꽂아 봅니다.</td></tr>
-     <tr><td>"알 수 없는 USB 장치(장치 설명자 요청 실패)"</td><td>드라이버 문제가 아닙니다. 케이블을 빼고 2단계 세 줄을 띄어쓰기까지 정확히, 한 줄씩 다시 보낸 뒤 꽂습니다. 입력 실수가 원인이었던 일이 실제로 있었습니다.</td></tr>
-     <tr><td>장치 관리자에 "알 수 없는 장치"</td><td>설치기가 Google USB 드라이버 받기와 장치 관리자 열기를 도와줍니다. 자세한 순서는 <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md#안-될-때">설치 안내 문서</a>에 있습니다.</td></tr>
-     <tr><td>설치는 됐는데 값이 전부 "—"</td><td>시동이 켜져 있는지 봅니다. 그래도 같으면 아래 진단 기록과 함께 알려 주세요.</td></tr>
-     <tr><td>[계기판] 버튼이 안 보임</td><td>'내 앱'에서 바로가기 버튼 설정을 다시 저장합니다. 그래도 안 되면 알림 창의 '내 앱' 알림으로 엽니다.</td></tr>
-     <tr><td>다음 날 노트북이 차를 못 찾음</td><td>정상입니다. USB 디버깅은 시동마다 꺼집니다. 1·2단계를 다시 하거나 '내 앱' → [USB 디버깅] → [ON].</td></tr>
+     <tr id="h-engineer"><td>엔지니어 모드 암호 창이 안 뜸</td><td>"저장 공간" 탭이 맞는지, 내용 칸의 왼쪽 아래(목록 말고)를 눌렀는지 확인합니다. 다른 탭에 갔다 와서 또박또박 다시.</td></tr>
+     <tr id="h-notfound"><td>설치기가 차를 못 찾음, 기다리기만 함</td><td>① <b>C–C 케이블이면 A–A 데이터 케이블로</b> 바꿉니다. ② 케이블을 뺐다 다시 꽂습니다. ③ 2단계 세 줄을 다시 보냅니다. ④ 노트북의 다른 USB 구멍에 꽂아 봅니다.</td></tr>
+     <tr id="h-descriptor"><td>"알 수 없는 USB 장치(장치 설명자 요청 실패)"</td><td>드라이버 문제가 아닙니다. 케이블을 빼고 2단계 세 줄을 띄어쓰기까지 정확히, 한 줄씩 다시 보낸 뒤 꽂습니다. 입력 실수가 원인이었던 일이 실제로 있었습니다.</td></tr>
+     <tr id="h-driver"><td>장치 관리자에 "알 수 없는 장치"</td><td>설치기가 Google USB 드라이버 받기와 장치 관리자 열기를 도와줍니다. 자세한 순서는 <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md#안-될-때">설치 안내 문서</a>에 있습니다.</td></tr>
+     <tr id="h-novalue"><td>설치는 됐는데 값이 전부 "—"</td><td>시동이 켜져 있는지 봅니다. 그래도 같으면 아래 진단 기록과 함께 알려 주세요.</td></tr>
+     <tr id="h-button"><td>[계기판] 버튼이 안 보임</td><td>'내 앱'에서 바로가기 버튼 설정을 다시 저장합니다. 그래도 안 되면 알림 창의 '내 앱' 알림으로 엽니다.</td></tr>
+     <tr id="h-nextday"><td>다음 날 노트북이 차를 못 찾음</td><td>정상입니다. USB 디버깅은 시동마다 꺼집니다. 1·2단계를 다시 하거나 '내 앱' → [USB 디버깅] → [ON].</td></tr>
     </tbody>
    </table>
   </div>
@@ -629,29 +639,6 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
  </div>
 </footer>
 
-<script>
-{
- const tabs=[...document.querySelectorAll('[role=tab]')];
- const show=id=>{for(const t of tabs){const on=t.id==='t-'+id;t.setAttribute('aria-selected',on);document.getElementById(t.getAttribute('aria-controls')).hidden=!on;}};
- for(const t of tabs)t.addEventListener('click',()=>show(t.id.slice(2)));
- const ua=navigator.userAgent;
- const os=/Android/i.test(ua)?'phone':/Mac OS X/.test(ua)&&!/iPhone|iPad/.test(ua)?'mac':/Linux/.test(ua)&&!/CrOS/.test(ua)?'linux':'win';
- show(os);
- const dl=document.getElementById('dl'),pick=dl.querySelector('[data-os="'+os+'"]');
- if(pick&&!pick.classList.contains('main')){dl.querySelector('.main').classList.remove('main');pick.classList.add('main');dl.prepend(pick);}
- const msg=document.getElementById('copied');
- document.getElementById('codes').addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b)return;
-  try{await navigator.clipboard.writeText(b.dataset.copy);msg.textContent='"'+b.dataset.copy+'" 복사됨. 차 화면에는 직접 입력합니다.';}
-  catch(_){msg.textContent='이 브라우저는 복사가 안 됩니다. 보이는 그대로 입력하세요.';}
- });
- const KEY='i30-install-done';let done={};
- try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){done={};}
- const boxes=[...document.querySelectorAll('[data-done]')];
- const paint=()=>{for(const li of document.querySelectorAll('#route li'))li.classList.toggle('done',!!done[li.dataset.step]);};
- for(const b of boxes){b.checked=!!done[b.dataset.done];b.addEventListener('change',()=>{done[b.dataset.done]=b.checked;try{localStorage.setItem(KEY,JSON.stringify(done));}catch(_){}paint();});}
- paint();
-}
-</script>
+<script src="guide.js" defer></script>
 </body>
 </html>

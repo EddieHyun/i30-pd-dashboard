@@ -260,6 +260,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
  </div>
 </section>
 
+<link rel="stylesheet" href="guide.css">
 <section class="band dark" id="install">
  <div class="wrap">
   <div class="top">
@@ -309,30 +310,17 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <ul class="note">
      <li><span class="no">A C–C cable (small oval plug at both ends) won't work.</span> The laptop won't see the car.</li>
      <li>Charge-only cables won't work either. Use one sold for "data transfer".</li>
-     <li>If your laptop only has small USB-C ports, put a "USB-C to USB-A adapter" on the laptop end.</li>
-     <li>To install from a phone, put an "OTG adapter (USB-C male to USB-A female)" on the phone end.</li>
+     <li data-env="win mac linux">If your laptop only has small USB-C ports, put a "USB-C to USB-A adapter" on the laptop end.</li>
+     <li data-env="phone">To install from a phone, put an "OTG adapter (USB-C male to USB-A female)" on the phone end.</li>
     </ul>
     <h3>② A laptop or an Android phone</h3>
     <p>A Windows laptop is the easiest. A Mac, Linux or an Android phone (8.0 or later) also works. Charge the laptop and <b>download the installer at home</b> (the internet can be slow in the car). It fetches some tools the first time it runs, so opening it once where the internet works is even better.</p>
     <h3>③ Is it your car?</h3>
     <p>Checked on the i30 PD 1.6 turbo petrol (7-speed DCT and 6-speed manual). It installs on head units with and without Bluelink. Only some screens have been checked on the diesel.</p>
    </div>
-   <figure class="screen" aria-label="USB cable ends">
-    <svg viewBox="0 0 420 300" role="img">
-     <rect width="420" height="300" rx="8" fill="#101a2b"/>
-     <defs><g id="plugA"><rect x="0" y="0" width="70" height="34" rx="3" fill="#c9d3e3"/><rect x="8" y="9" width="54" height="10" fill="#5d6b82"/><rect x="70" y="4" width="60" height="26" rx="6" fill="#2a3a55"/><rect x="130" y="12" width="40" height="10" fill="#2a3a55"/></g></defs>
-     <text x="30" y="36" fill="#cfe1ff" font-size="17" font-weight="700">This cable (A–A)</text>
-     <use href="#plugA" x="30" y="52"/><use href="#plugA" transform="translate(390 86) scale(-1 1)"/>
-     <rect x="200" y="64" width="20" height="10" fill="#2a3a55"/>
-     <circle cx="370" cy="40" r="16" fill="#1f9d5c"/><path d="M362 40l6 6 11-12" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-     <text x="30" y="166" fill="#cfe1ff" font-size="17" font-weight="700">Not this (C–C)</text>
-     <g transform="translate(30 186)"><rect x="0" y="0" width="34" height="14" rx="7" fill="#c9d3e3"/><rect x="34" y="-4" width="56" height="22" rx="8" fill="#2a3a55"/><rect x="90" y="2" width="60" height="10" fill="#2a3a55"/></g>
-     <g transform="translate(390 186) scale(-1 1)"><rect x="0" y="0" width="34" height="14" rx="7" fill="#c9d3e3"/><rect x="34" y="-4" width="56" height="22" rx="8" fill="#2a3a55"/><rect x="90" y="2" width="60" height="10" fill="#2a3a55"/></g>
-     <rect x="180" y="188" width="60" height="10" fill="#2a3a55"/>
-     <circle cx="370" cy="160" r="16" fill="#d9443a"/><path d="M363 153l14 14M377 153l-14 14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
-     <text x="30" y="262" fill="#9fb0c9" font-size="14">Flat USB-A to USB-A, or the car won't see the laptop.</text>
-    </svg>
-    <figcaption>Drawing shows the shape only.</figcaption>
+   <figure class="stage" data-kind="cable">
+    <div class="view"><img src="img/guide/cable.en.webp" loading="lazy" width="960" height="600" alt="Top: cable with wide USB-A plugs at both ends (this one). Bottom: cable with small oval USB-C plugs (will not work)."></div>
+    <figcaption>Both ends must be the wide USB-A.</figcaption>
    </figure>
   </div>
   <label class="tick"><input type="checkbox" data-done="s0"> Ready</label>
@@ -355,6 +343,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <p class="alert">Don't press the update button (<span lang="ko">업데이트</span>). More than 10 taps at the bottom left turns on something else, so stop at 5. Don't touch the other engineer-mode menus (reset and so on) either.</p>
    <p class="note">No password box? Go to another tab, come back to Storage and try again. It usually works within three tries.</p>
    <label class="tick"><input type="checkbox" data-done="s1"> Engineer mode open</label>
+   <p class="stuck">Stuck? <a href="#h-engineer">No engineer mode password box</a></p>
   </div>
   <figure class="screen" aria-label="Where to tap on the Storage screen">
    <svg viewBox="0 0 640 380" role="img">
@@ -398,6 +387,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <p class="note" id="copied" aria-live="polite">Copy is for your phone's notes. On the car screen you type them in.</p>
    <p class="ok">Nothing changes on the car screen. That's normal; step 3 checks the connection.</p>
    <label class="tick"><input type="checkbox" data-done="s2"> Sent all three</label>
+   <p class="stuck">Stuck? <a href="#h-notfound">The installer can't find the car, just waits</a> · <a href="#h-descriptor">"Unknown USB device (device descriptor request failed)"</a></p>
   </div>
   <div>
    <div class="card">
@@ -438,7 +428,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    </div>
   </div>
 
-  <div class="pane two" id="p-phone" role="tabpanel" aria-labelledby="t-phone" hidden>
+  <div class="pane two" id="p-phone" role="tabpanel" aria-labelledby="t-phone">
    <ol class="steps">
     <li>On the phone, download the <a href="https://github.com/sung9155/i30-pd-dashboard/releases/latest/download/i30pd-installer-android.apk">installer app</a> and open it from the notification or Downloads.
      <ul><li>If an "unknown sources" box appears: <b class="btn">Settings</b> → turn on <b>Allow from this source</b>, go back and <b class="btn">Install</b>.</li><li>If a "Play Protect" warning appears: <b class="btn">Install anyway</b> (or More details → Install).</li></ul></li>
@@ -452,7 +442,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    </div>
   </div>
 
-  <div class="pane two" id="p-mac" role="tabpanel" aria-labelledby="t-mac" hidden>
+  <div class="pane two" id="p-mac" role="tabpanel" aria-labelledby="t-mac">
    <ol class="steps">
     <li>Double-click the zip to unpack the folder. Inside, double-click <b lang="ko">i30 PD 설치</b>.</li>
     <li>If "Apple could not verify…" appears: <b class="btn">Done</b> → System Settings → Privacy &amp; Security, at the bottom <b class="btn">Open Anyway</b>. (macOS 14 and earlier: right-click the file → Open.)</li>
@@ -464,14 +454,19 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    </div>
   </div>
 
-  <div class="pane two" id="p-linux" role="tabpanel" aria-labelledby="t-linux" hidden>
+  <div class="pane two" id="p-linux" role="tabpanel" aria-labelledby="t-linux">
    <div>
     <p>From a terminal on Debian, Ubuntu or Raspberry Pi OS. You need <code>curl</code> (<code>sudo apt install curl</code>).</p>
     <pre><code>unzip i30pd-installer-linux.zip -d i30pd &amp;&amp; cd i30pd &amp;&amp; bash install.sh</code></pre>
    </div>
    <p class="note">It fetches adb if missing (on a Raspberry Pi it offers <code>apt-get install adb</code>). If the car shows as <code>no permissions</code>, it asks whether to add a USB permission rule for the car only. After that, unplug and replug the cable.</p>
   </div>
+  <figure class="stage wide" style="margin:26px 0 8px" data-kind="connect" data-installer="img/installer_window.png" data-myapps="img/myapps_home.png">
+   <div class="view"><img src="img/guide/connect_laptop.webp" data-laptop="img/guide/connect_laptop.webp" data-phone="img/guide/connect_phone.webp" loading="lazy" width="960" height="480" alt="One end of the cable in the USB port inside the car tray, the other in the laptop or phone."></div>
+   <figcaption>The car's USB port is in the tray ahead of the gear lever. Not the round AUX hole next to it.</figcaption>
+  </figure>
   <label class="tick"><input type="checkbox" data-done="s3"> Installed</label>
+  <p class="stuck">Stuck? <a href="#h-notfound">The installer can't find the car, just waits</a> · <a href="#h-descriptor">"Unknown USB device (device descriptor request failed)"</a> · <a href="#h-driver">"Unknown device" in Device Manager</a></p>
  </div>
 </section>
 
@@ -488,19 +483,23 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <p class="ok">A small <b>[Dashboard]</b> button appears at the screen edge. Press it to open the dashboard.</p>
    <p class="note">Drag the button with your finger to anywhere on the left or right edge. Keep it clear of the rear camera and the stock buttons. If My Apps is closed, open it from its notification in the pull-down notification shade.</p>
    <label class="tick"><input type="checkbox" data-done="s4"> Button added</label>
+   <p class="stuck">Stuck? <a href="#h-button">No [Dashboard] button</a></p>
   </div>
   <figure class="screen" aria-label="Dashboard button at the home screen edge">
-   <svg viewBox="0 0 640 300" role="img">
-    <rect width="640" height="300" rx="8" fill="#101a2b"/>
-    <rect x="24" y="24" width="300" height="252" rx="10" fill="#16233a"/>
-    <path d="M60 220 C120 120 220 170 290 70" stroke="#2f7cf6" stroke-width="6" fill="none" stroke-linecap="round" opacity=".7"/>
-    <text x="44" y="56" fill="#8fa3c2" font-size="16">Map</text>
-    <rect x="340" y="24" width="276" height="120" rx="10" fill="#16233a"/><text x="360" y="56" fill="#8fa3c2" font-size="16">Music</text>
-    <rect x="340" y="156" width="276" height="120" rx="10" fill="#16233a"/><text x="360" y="188" fill="#8fa3c2" font-size="16">Phone</text>
-    <rect x="566" y="110" width="74" height="72" rx="14" fill="#2f7cf6"/>
-    <path d="M582 156 a21 21 0 0 1 42 0" stroke="#fff" stroke-width="4" fill="none"/><path d="M603 156 l10 -12" stroke="#ffb020" stroke-width="4" stroke-linecap="round"/>
-    <text x="603" y="176" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">Dashboard</text>
-    <path d="M540 146 h-20" stroke="#ffb020" stroke-width="3" stroke-linecap="round"/><path d="M526 140 l-8 6 8 6" stroke="#ffb020" stroke-width="3" fill="none"/>
+   <svg viewBox="0 0 800 480" role="img">
+    <rect width="800" height="480" rx="8" fill="#05070b"/>
+    <text x="400" y="40" fill="#e8edf5" font-size="30" font-weight="600" text-anchor="middle">7:47</text>
+    <rect x="4" y="70" width="396" height="395" fill="#121924"/><path d="M165 465L215 70h70l-60 395z" fill="#2b3647"/><path d="M4 170h396M4 285h396" stroke="#232e3e" stroke-width="16"/><path d="M200 330l24 34-24-10-24 10z" fill="#ff5a4d"/>
+    <text x="24" y="108" fill="#8fa3c2" font-size="22">Map</text>
+    <rect x="406" y="70" width="390" height="262" fill="#161b26"/><text x="426" y="108" fill="#8fa3c2" font-size="22">Music</text>
+    <rect x="551" y="160" width="100" height="100" rx="4" fill="#2a3446"/><rect x="497" y="304" width="210" height="8" fill="#2a3446"/><rect x="497" y="304" width="26" height="8" fill="#3aa0ff"/>
+    <path d="M536 345v110M666 345v110" stroke="#222a36" stroke-width="2"/>
+    <rect x="450" y="364" width="42" height="42" rx="6" fill="#2a3446"/>
+    <g fill="#3f8be0"><rect x="581" y="364" width="12" height="12"/><rect x="596" y="364" width="12" height="12"/><rect x="611" y="364" width="12" height="12"/><rect x="581" y="379" width="12" height="12"/><rect x="596" y="379" width="12" height="12"/><rect x="611" y="379" width="12" height="12"/><rect x="581" y="394" width="12" height="12"/><rect x="596" y="394" width="12" height="12"/><rect x="611" y="394" width="12" height="12"/></g>
+    <rect x="712" y="364" width="42" height="42" rx="6" fill="#2f5f9b"/>
+    <g fill="#e8edf5" font-size="21" text-anchor="middle"><text x="602" y="440">All menu</text><text x="733" y="440">My menu</text></g>
+    <circle cx="774" cy="210" r="24" fill="#101318" stroke="#3a414d"/><g fill="none" stroke-width="3.4"><path d="M762.700 221.300A16 16 0 1 1 785.300 198.700" stroke="#fff"/><path d="M786.500 200A16 16 0 0 1 785.300 221.300" stroke="#e5332a"/></g><path d="M774 210l9-8" stroke="#e5332a" stroke-width="3.4" stroke-linecap="round"/><circle cx="774" cy="210" r="3" fill="#fff"/>
+    <circle cx="774" cy="210" r="34" fill="none" stroke="#ffb020" stroke-width="3" stroke-dasharray="7 6"/><path d="M690 210h38M716 198l13 12-13 12" stroke="#ffb020" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
    </svg>
    <figcaption>Drawing shows where the button is, nothing more.</figcaption>
   </figure>
@@ -517,12 +516,19 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <li>Next time you start the car, USB debugging is off by itself and CarPlay works as usual.</li>
    </ol>
    <label class="tick"><input type="checkbox" data-done="s5"> Dashboard works</label>
+   <p class="stuck">Stuck? <a href="#h-novalue">Installed, but every value is "—"</a> · <a href="#h-nextday">The next day the laptop can't find the car</a></p>
   </div>
-  <div class="card">
+  <div>
+   <figure class="stage" data-kind="finish" data-myapps="img/myapps_home.png" data-dash="img/4c_race.png">
+    <div class="view"><img src="img/guide/finish.webp" loading="lazy" width="960" height="600" alt="Cable unplugged from the car USB port, dashboard on the car screen."></div>
+    <figcaption>The dashboard keeps working without the cable.</figcaption>
+   </figure>
+  <div class="card" style="margin-top:18px">
    <h3>More to try <span class="tag">optional</span></h3>
    <p style="margin-bottom:10px"><b>Open the dashboard with ☆</b>: My Apps → ☆ button → dashboard.</p>
    <p style="margin-bottom:10px"><b>1-second start-up notice</b>: the PC installer's <span lang="ko">[4번: 10초 → 1초]</span> (No. 4: 10 s → 1 s). Before a head unit software update, always run <span lang="ko">[5번: 원래대로]</span> (No. 5: restore).</p>
    <p><b>Font pack</b>: asked at the end of the install (about 13 MB, not added by default).</p>
+  </div>
   </div>
  </div>
 </section>
@@ -536,6 +542,10 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <div class="card"><h3>USB stick<span class="tag">no cable</span></h3><p>Make a stick with the PC installer's <span lang="ko">[USB 업데이트 메모리 만들기]</span> (make USB update stick), plug it in while parked and confirm the install on the car screen. No engineer mode needed.</p></div>
    <div class="card"><h3>Phone app<span class="tag">optional</span></h3><p>With the phone app i30 Second Display linked to the car, the phone sends a new version over Bluetooth and the car installs it while parked.</p></div>
   </div>
+  <figure class="stage" style="max-width:640px;margin:22px 0 0" data-kind="stick">
+   <div class="view"><img src="img/guide/stick.webp" loading="lazy" width="960" height="600" alt="USB stick going into the USB port in the car tray."></div>
+   <figcaption>The USB stick goes into the car's USB port too.</figcaption>
+  </figure>
  </div>
 </section>
 
@@ -581,13 +591,13 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <table class="stack">
     <thead><tr><th>Problem</th><th>Try</th></tr></thead>
     <tbody>
-     <tr><td>No engineer mode password box</td><td>Check you're on the Storage tab and tapping the bottom left of the content area (not the list). Go to another tab, come back and tap clearly again.</td></tr>
-     <tr><td>The installer can't find the car, just waits</td><td>① <b>If it's a C–C cable, use an A–A data cable.</b> ② Unplug and replug. ③ Send the three lines in step 2 again. ④ Try another USB port on the laptop.</td></tr>
-     <tr><td>"Unknown USB device (device descriptor request failed)"</td><td>Not a driver problem. Unplug, send the three step 2 lines again exactly (including the space), one at a time, then plug in. A typo has really been the cause before.</td></tr>
-     <tr><td>"Unknown device" in Device Manager</td><td>The installer helps you get Google's USB driver and opens Device Manager. The full steps are in the <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md#안-될-때">install guide</a> (Korean).</td></tr>
-     <tr><td>Installed, but every value is "—"</td><td>Check the engine is running. If it's still the same, report it with the diagnostic log below.</td></tr>
-     <tr><td>No [Dashboard] button</td><td>Save the shortcut button setting in My Apps again. If that doesn't help, open it from the My Apps notification.</td></tr>
-     <tr><td>The next day the laptop can't find the car</td><td>Normal. USB debugging turns off at every start. Do steps 1 and 2 again, or My Apps → USB debugging → ON.</td></tr>
+     <tr id="h-engineer"><td>No engineer mode password box</td><td>Check you're on the Storage tab and tapping the bottom left of the content area (not the list). Go to another tab, come back and tap clearly again.</td></tr>
+     <tr id="h-notfound"><td>The installer can't find the car, just waits</td><td>① <b>If it's a C–C cable, use an A–A data cable.</b> ② Unplug and replug. ③ Send the three lines in step 2 again. ④ Try another USB port on the laptop.</td></tr>
+     <tr id="h-descriptor"><td>"Unknown USB device (device descriptor request failed)"</td><td>Not a driver problem. Unplug, send the three step 2 lines again exactly (including the space), one at a time, then plug in. A typo has really been the cause before.</td></tr>
+     <tr id="h-driver"><td>"Unknown device" in Device Manager</td><td>The installer helps you get Google's USB driver and opens Device Manager. The full steps are in the <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md#안-될-때">install guide</a> (Korean).</td></tr>
+     <tr id="h-novalue"><td>Installed, but every value is "—"</td><td>Check the engine is running. If it's still the same, report it with the diagnostic log below.</td></tr>
+     <tr id="h-button"><td>No [Dashboard] button</td><td>Save the shortcut button setting in My Apps again. If that doesn't help, open it from the My Apps notification.</td></tr>
+     <tr id="h-nextday"><td>The next day the laptop can't find the car</td><td>Normal. USB debugging turns off at every start. Do steps 1 and 2 again, or My Apps → USB debugging → ON.</td></tr>
     </tbody>
    </table>
   </div>
@@ -630,29 +640,6 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
  </div>
 </footer>
 
-<script>
-{
- const tabs=[...document.querySelectorAll('[role=tab]')];
- const show=id=>{for(const t of tabs){const on=t.id==='t-'+id;t.setAttribute('aria-selected',on);document.getElementById(t.getAttribute('aria-controls')).hidden=!on;}};
- for(const t of tabs)t.addEventListener('click',()=>show(t.id.slice(2)));
- const ua=navigator.userAgent;
- const os=/Android/i.test(ua)?'phone':/Mac OS X/.test(ua)&&!/iPhone|iPad/.test(ua)?'mac':/Linux/.test(ua)&&!/CrOS/.test(ua)?'linux':'win';
- show(os);
- const dl=document.getElementById('dl'),pick=dl.querySelector('[data-os="'+os+'"]');
- if(pick&&!pick.classList.contains('main')){dl.querySelector('.main').classList.remove('main');pick.classList.add('main');dl.prepend(pick);}
- const msg=document.getElementById('copied');
- document.getElementById('codes').addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b)return;
-  try{await navigator.clipboard.writeText(b.dataset.copy);msg.textContent='"'+b.dataset.copy+'" copied. Type it in on the car screen.';}
-  catch(_){msg.textContent='This browser can\'t copy. Type it exactly as shown.';}
- });
- const KEY='i30-install-done';let done={};
- try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){done={};}
- const boxes=[...document.querySelectorAll('[data-done]')];
- const paint=()=>{for(const li of document.querySelectorAll('#route li'))li.classList.toggle('done',!!done[li.dataset.step]);};
- for(const b of boxes){b.checked=!!done[b.dataset.done];b.addEventListener('change',()=>{done[b.dataset.done]=b.checked;try{localStorage.setItem(KEY,JSON.stringify(done));}catch(_){}paint();});}
- paint();
-}
-</script>
+<script src="guide.js" defer></script>
 </body>
 </html>

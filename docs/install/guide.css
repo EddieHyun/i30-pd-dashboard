@@ -1,0 +1,42 @@
+/* 설치 안내 조작 부분(진행 표시 · 기기 고르기 · 3D 그림). 글과 단계는 이 파일 없이도 그대로 읽힌다. */
+.stage{margin:0;border-radius:14px;overflow:hidden;border:1px solid #273449;background:#141d2b;color:#e6edf8}
+.stage .view{position:relative;aspect-ratio:16/10;overflow:hidden;background:radial-gradient(110% 90% at 50% 25%,#7f8ea4 0,#4a586d 55%,#2a3546 100%)}
+.stage.wide .view{aspect-ratio:2/1}
+.stage .view>img,.stage .view>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.stage .view>canvas{cursor:grab;touch-action:pan-y pinch-zoom;opacity:0;transition:opacity .3s}
+.stage .view>canvas:active{cursor:grabbing}
+.stage .view>canvas:focus-visible{outline:3px solid #8fc0ff;outline-offset:-3px}
+.stage.on .view>canvas{opacity:1}.stage.on .view>img{visibility:hidden}
+.lab{position:absolute;left:0;top:0;padding:2px 10px;border-radius:99px;background:#0b1220d9;color:#fff;font-size:14px;font-weight:600;line-height:1.6;white-space:nowrap;pointer-events:none}
+.lab.ok3{background:#137a46}.lab.no3{background:#b9322a}
+.tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.tools button{width:44px;padding:0;background:#0b1220d9;border-color:#ffffff33;color:#fff;font-size:20px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 0}
+.ctl button{background:#1c2839;border-color:#3a4a64;color:#e6edf8}
+.ctl button[aria-pressed=true]{background:#2f7cf6;border-color:#2f7cf6;color:#fff}
+.stage figcaption{padding:10px 14px 12px;color:#bcc8dc;min-height:46px}
+.stage .load{position:absolute;left:50%;bottom:14px;transform:translateX(-50%)}
+.envbox{margin:clamp(28px,4vw,44px) 0 0;padding:0;border:0}
+.envbox legend{font-weight:700;font-size:18px;padding:0;margin-bottom:10px}
+.envbox .row{display:flex;flex-wrap:wrap;gap:8px}
+.envbox button{background:#14213a;border-color:#27406c;color:#eef4ff}
+.envbox button[aria-pressed=true]{background:#2f7cf6;border-color:#2f7cf6}
+.envbox label,.usbc{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
+.envbox input,.usbc input{width:20px;height:20px;accent-color:#2f7cf6}
+[data-env].off{display:none}
+.nextrow{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.nextrow .tick{margin-top:10px}.go2{font-weight:600;margin-top:10px;min-height:44px;display:inline-flex;align-items:center}
+.stuck{font-size:15px;color:var(--mute);margin:14px 0 0}
+.stuck a{display:inline-block;padding:4px 0}
+#help tr:target,details:target{background:color-mix(in srgb,#ffb020 18%,transparent);scroll-margin-top:16px}
+#help tr[id]{scroll-margin-top:24px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:center;gap:14px;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#0b1220f2;color:#e6edf8;border-top:1px solid #27406c;font-size:15px;transform:translateY(110%);visibility:hidden;transition:transform .2s,visibility .2s}
+.bar.show{transform:none;visibility:visible}
+.bar progress{flex:0 1 200px;height:8px;accent-color:#35c27a}
+.bar b{white-space:nowrap}.bar a{color:#9cc3ff;min-height:44px;display:inline-flex;align-items:center;font-weight:600}
+body.hasbar{padding-bottom:64px}
+.tap{cursor:pointer}.tap:focus-visible{outline:3px solid #8fc0ff;outline-offset:2px}
+.trybox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:6px 4px 2px;font-size:15px;color:#dbe6f7}
+.code button[aria-pressed=true]{background:var(--gbg);border-color:var(--green);color:var(--green)}
+@media(max-width:600px){.stage.wide .view{aspect-ratio:1/1}.stage .view{aspect-ratio:5/4}.lab{font-size:13px;padding:1px 8px}.bar progress{flex-basis:70px}.bar{gap:10px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.bar,.stage .view>canvas{transition:none}}
