@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1222f] 2026-12-22
+상단 바 로고 · 시작 화면: 차종 이름 | Top bar logo, intro: car name
+
 [car test-1222e] 2026-12-22
 차종 표: 아반떼 AD 시험 · 다른 차는 기록만 | Car table: Avante AD trial, other cars record only
 설정 → 차 · 번호판 → 변속기: DCT · 자동 · 무단 · 수동 | Settings → Car → Transmission
@@ -840,6 +843,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 폰으로 차 앱 업데이트 (블루투스) | Car app update from the phone (Bluetooth)
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
+
+[phone 1.98] 2026-12-22
+상단 바 로고: 차에서 받은 차종 이름 | Top bar logo: the car model name
 
 [phone 1.97] 2026-12-22
 상단 바 시계·버튼 세로 가운데로 | Top bar clock and buttons centred
