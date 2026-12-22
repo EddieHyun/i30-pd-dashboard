@@ -53,7 +53,8 @@ public final class MaintLog {
     private static float startAmbient=Float.NaN,startOdo=Float.NaN,lastOdo=Float.NaN;
     private static boolean startJudged;
     private static boolean coldJudged,moved,startVSeen;
-    private static float prevOdd=Float.NaN,prevEven=Float.NaN,prevRegen=Float.NaN;
+    private static float prevOdd=Float.NaN,prevEven=Float.NaN;
+    private static int regen=-1;   // DpfChime.state() last known (persisted): 1 regenerating, 0 not, -1 never judged
     private static final boolean[] tireLow=new boolean[4],tireSeen=new boolean[4];
     static final float LOW_TIRE_CLEAR=2;   // psi over the limit before a low tyre counts as pumped up again
 
@@ -62,11 +63,12 @@ public final class MaintLog {
         boolean one=all.length==3;   // else the three keys of the first test build (2026-11-28)
         since=s==null?new Usage():Usage.decode(one?all[0]:s.get("maint_since_oil"));total=s==null?new Usage():Usage.decode(one?all[1]:s.get("maint_total"));
         lastTick=Long.MIN_VALUE;lastSave=Long.MIN_VALUE;lastRpmNow=Long.MIN_VALUE;restFresh=false;restSince=-1;startedAt=-1;coldJudged=true;moved=false;startVSeen=true;
-        prevOdd=prevEven=prevRegen=Float.NaN;java.util.Arrays.fill(tireLow,false);java.util.Arrays.fill(tireSeen,false);
+        prevOdd=prevEven=Float.NaN;regen=-1;java.util.Arrays.fill(tireLow,false);java.util.Arrays.fill(tireSeen,false);
         String[] o=s==null?new String[0]:(one?all[2]:s.get("maint_open")).split(",");
         lastRpmWall=0;startMark=Double.NaN;startAmbient=Float.NaN;startOdo=lastOdo=Float.NaN;startJudged=false;
         try{if(o.length>=3){lastRpmWall=Long.parseLong(o[0]);startMark=Double.parseDouble(o[1]);startAmbient=Float.parseFloat(o[2]);}
-            if(o.length>=6){startJudged="1".equals(o[3]);startOdo=Float.parseFloat(o[4]);lastOdo=Float.parseFloat(o[5]);}}catch(RuntimeException e){lastRpmWall=0;}
+            if(o.length>=6){startJudged="1".equals(o[3]);startOdo=Float.parseFloat(o[4]);lastOdo=Float.parseFloat(o[5]);}
+            if(o.length>=7)regen=Integer.parseInt(o[6]);}catch(RuntimeException e){lastRpmWall=0;}
     }
     public static synchronized Usage sinceOil(){return since;}
     public static synchronized Usage total(){return total;}
@@ -78,15 +80,15 @@ public final class MaintLog {
         flush();}
     public static synchronized void flush(){
         if(store==null)return;
-        String v=since.encode()+"|"+total.encode()+"|"+lastRpmWall+","+startMark+","+startAmbient+","+(startJudged?1:0)+","+startOdo+","+lastOdo;
+        String v=since.encode()+"|"+total.encode()+"|"+lastRpmWall+","+startMark+","+startAmbient+","+(startJudged?1:0)+","+startOdo+","+lastOdo+","+regen;
         if(v.equals(saved))return;   // parked: nothing changed, nothing written
         saved=v;store.put("maint_log",v);}
 
     private static boolean ok(Telemetry.Sample[] s,int i){return s!=null&&i>=0&&i<s.length&&s[i]!=null&&s[i].valid&&!Float.isNaN(s[i].value);}
     private static float val(Telemetry.Sample[] s,int i){return ok(s,i)?s[i].value:Float.NaN;}
 
-    /** now: elapsedRealtime (frame clock); wallMs: System.currentTimeMillis (survives a restart). */
-    public static synchronized void tick(Telemetry.Sample[] s,long now,long wallMs){
+    /** now: elapsedRealtime (frame clock); wallMs: System.currentTimeMillis (survives a restart); dpf: DpfChime.state(). */
+    public static synchronized void tick(Telemetry.Sample[] s,long now,long wallMs,int dpf){
         if(lastTick!=Long.MIN_VALUE&&now>=lastTick&&now-lastTick<DUP_MS)return;
         double dt=lastTick==Long.MIN_VALUE||now<lastTick||now-lastTick>GAP_MS?0:(now-lastTick)/1000.0;
         lastTick=now;
@@ -110,7 +112,11 @@ public final class MaintLog {
             if(!Float.isNaN(t)){coldJudged=true;if(t<COLD_C){since.coldStarts++;total.coldStarts++;}}}
         float amb=val(s,Telemetry.AMBIENT);if(eng&&Float.isNaN(startAmbient)&&!Float.isNaN(amb))startAmbient=amb;
         prevOdd=clutch(val(s,Telemetry.CLUTCH_ODD),prevOdd);prevEven=clutch(val(s,Telemetry.CLUTCH_EVEN),prevEven);
-        float regen=val(s,Telemetry.DPF_REGEN);if(!Float.isNaN(regen)){if(regen>0&&!(prevRegen>0)&&!Float.isNaN(prevRegen)){since.dpfRegens++;total.dpfRegens++;}prevRegen=regen;}
+        // DPF 재생 횟수: once per regeneration as DpfChime judges it, so a pause of seconds is not a second one. Switched off in the
+        // middle and still regenerating at the next start, the app restarted or not: the same one, the same soot being burnt.
+        // Off for DpfChime.END_MS with the engine running, then on again: the ECU heats the filter anew, another one.
+        if(dpf==1&&regen==0){since.dpfRegens++;total.dpfRegens++;}
+        if(dpf>=0)regen=dpf;
         for(int i=0;i<4;i++){float p=val(s,Telemetry.TPMS_FL+i);if(Float.isNaN(p))continue;
             if(!tireSeen[i]){tireSeen[i]=true;tireLow[i]=p<LOW_TIRE_PSI;continue;}   // the first reading after a start: where it stands, not a new warning (one soft tyre counted at every start)
             if(!tireLow[i]&&p<LOW_TIRE_PSI){tireLow[i]=true;since.tpmsLow++;total.tpmsLow++;}else if(tireLow[i]&&p>=LOW_TIRE_PSI+LOW_TIRE_CLEAR)tireLow[i]=false;}

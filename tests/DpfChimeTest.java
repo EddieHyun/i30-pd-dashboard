@@ -1,6 +1,8 @@
 import com.veloster.vehicle.CarEngine;
 import com.veloster.vehicle.ClusterPicker;
 import com.veloster.vehicle.DpfChime;
+import com.veloster.vehicle.MaintItems;
+import com.veloster.vehicle.MaintLog;
 import com.veloster.vehicle.SettingsLayout;
 import com.veloster.vehicle.Telemetry;
 import com.veloster.vehicle.VehicleProfile;
@@ -56,9 +58,12 @@ public final class DpfChimeTest {
         {Car c=new Car();c.step=2000;c.run(60,0,800).run(300,1,1500).run(60,0,1500).is("SE","OBD replies every 2 s");}
         // switched off / on
         DpfChime.on=false;{Car c=new Car().run(60,0,800).run(300,1,1500);DpfChime.on=true;c.run(60,1,1500).is("","switched on in a regeneration: its sample rang, not the start again");c.run(60,0,1500).is("E","its end rings");}
+        // state(): what counts them, the chime on or off
+        {DpfChime.on=false;Car c=new Car();check(c.c.state()==-1,"not judged yet");c.run(29,0,800);check(c.c.state()==-1,"under 30 s of 0");c.run(5,0,800);check(c.c.state()==0,"none");c.run(300,1,1500);check(c.c.state()==1,"regenerating");
+            c.run(12,0,800);check(c.c.state()==1,"a pause is still the same one");c.run(60,1,1500).run(600,NA,NA).run(300,0,0);check(c.c.state()==1,"the engine off leaves it");c.run(60,1,800);check(c.c.state()==1,"still on at the next start: the same one");c.run(35,0,800);check(c.c.state()==0,"over");DpfChime.on=true;}
         {DpfChime c=new DpfChime();for(long t=0;t<20000;t+=81)c.feed(1,t+1,1500,NA,t,t);check(c.due()==DpfChime.START&&c.due()==DpfChime.START,"not played yet (another sound on): still due");c.rang(20000);check(c.due()==0&&c.status().contains("rang start")&&c.status().contains(">1"),"played: done, noted"+c.status());}
         check(new DpfChime().status().length()==0,"nothing in the log without a value");
-        car();row();
+        car();pause();row();
         System.out.println("PASS: DpfChimeTest ("+checks+")");
     }
     /** Through the car's frames and CarEngine: a diesel is told, the two sources never alternate, a petrol with the same bit is not. */
@@ -72,6 +77,22 @@ public final class DpfChimeTest {
         Telemetry p=new Telemetry();t+=600000;
         for(int i=0;i<1000;i++){t+=81;frames(p,t,1,90);CarEngine.step(p,t,0,0,ClusterPicker.OVERVIEW,new int[]{-1,-1,-1});check(CarEngine.dpf.due()==0,"a petrol: never");}
         check(p.profile().fuel==VehicleProfile.Fuel.PETROL&&!p.sample(Telemetry.DPF_REGEN,t).seen,"a petrol: no regeneration value");
+    }
+    /** 2026-11-05's shape, moving on the odometer: 12 s at 0 in the middle is neither an end (km since) nor a second regeneration (정비). */
+    private static void pause(){
+        final java.util.HashMap<String,String> kept=new java.util.HashMap<String,String>();
+        MaintLog.attach(new MaintItems.Store(){public String get(String k){String v=kept.get(k);return v==null?"":v;}public void put(String k,String v){kept.put(k,v);}});
+        Telemetry m=new Telemetry();long t=9000000;int[][] parts={{0,60},{1,900},{0,12},{1,300},{0,29},{0,60}};float[] end=new float[6],since=new float[6];int[] n=new int[6];
+        CarEngine.step(m,t,0,0,ClusterPicker.OVERVIEW,new int[]{-1,-1,-1});
+        for(int p=0,x=123456;p<6;p++){for(int i=0;i<parts[p][1]*10;i++){t+=100;if(i%50==0)x++;
+                m.hscanPd(0xc7,0x03,new byte[]{(byte)x,(byte)(x>>8),(byte)(x>>16),0},t);frames(m,t,parts[p][0],0);
+                CarEngine.step(m,t,0,0,ClusterPicker.OVERVIEW,new int[]{-1,-1,-1});MaintLog.tick(CarEngine.state.samples,t,t,CarEngine.dpf.state());}
+            end[p]=m.dpfRegenEnd();n[p]=MaintLog.total().dpfRegens;Telemetry.Sample s=m.sample(Telemetry.DPF_SINCE_KM,t);since[p]=s.valid?s.value:Float.NaN;}
+        check(n[1]==1&&n[2]==1&&n[3]==1&&n[5]==1,"one regeneration with a pause counts one: "+java.util.Arrays.toString(n));
+        check(Float.isNaN(end[2])&&Float.isNaN(end[3])&&Float.isNaN(end[4]),"no end in the pause, nor before 30 s: "+java.util.Arrays.toString(end));
+        // 60+900+12+300 s at 0.1 km per 5 s: the bit went off for good at 12345.6 + 25.4 (+0.1: the first frame of the part)
+        check(Math.abs(end[5]-12371.1f)<.15f,"the end is where the bit went off, not where it was judged: "+end[5]);
+        check(Math.abs(since[5]-1.7f)<.15f,"km since: "+since[5]);MaintLog.attach(null);
     }
     private static void frames(Telemetry m,long t,int lamp,int spark){
         m.hscanPd(0xc7,0x08,new byte[]{5,0x18,(byte)0xf0,0x0c,0x18,0x0f,0,0},t);   // 828 rpm

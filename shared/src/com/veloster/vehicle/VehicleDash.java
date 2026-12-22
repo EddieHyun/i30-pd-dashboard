@@ -1863,7 +1863,7 @@ public final class VehicleDash extends View implements Runnable {
         powerTick(s,now);
         MaintItems.Store st=maintStore;if(st==null)return null;
         if(maintLastTick!=Long.MIN_VALUE&&now>=maintLastTick&&now-maintLastTick<250)return null;   // MaintLog keeps 200 ms anyway: no snapshot per frame
-        maintLastTick=now;MaintLog.tick(s,now,System.currentTimeMillis());
+        maintLastTick=now;MaintLog.tick(s,now,System.currentTimeMillis(),CarEngine.dpf.state());
         clutchTick(s,st,now);fuelTick(s,st,now);
         int starts=MaintLog.total().starts;Telemetry.Sample odo=s[Telemetry.ODOMETER];
         if(starts==maintCheckedStarts||!odo.valid||!(odo.value>0))return null;

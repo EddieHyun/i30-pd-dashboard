@@ -1695,7 +1695,7 @@ public final class UiText {
         EN.put("시스템","System");
         EN.put("시스템 남은 공간","System space free");
         EN.put("시작","Start");
-        EN.put("시작 딩동 · 끝 딩동댕","Ding-dong at start · ding-dong-dang at end");
+        EN.put("시작 · 끝에 한 번씩","Once at start · once at end");
         EN.put("시험","Test");
         EN.put("시험 · 다른 헤드유닛용","Trial · other head units");
         EN.put("시험 기록 지우기","Clear test files");

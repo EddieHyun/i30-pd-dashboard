@@ -1,14 +1,16 @@
 package com.veloster.vehicle;
 
 /**
- * DPF 재생 알림 (item 419): rings once when a diesel's regeneration begins ("딩동") and once when it ends ("딩동댕"), so the
- * driver does not switch the engine off in the middle. Off by default, 설정 → 알림음, only shown on a diesel. Judged from
+ * DPF 재생 알림 (item 419): rings once when a diesel's regeneration begins and once when it ends (two low notes, up and
+ * down, like a USB stick going in and out), so the driver does not switch the engine off in the middle. Off by default, 설정 → 알림음, only shown on a diesel. Judged from
  * Telemetry.DPF_REGEN alone, by the time of its samples (a value that stopped coming never counts as held):
  * - on for START_MS with the engine running: a start, also when the app came up in the middle of one.
  * - off for END_MS with the engine running throughout: the end.
  * - no value (3, NaN, old) changes nothing. The engine seen off, or not seen for GAP_MS, during a regeneration: its end was
  *   not watched, so a 0 after that is silent, and a 1 is the same regeneration going on (silent too) unless the engine had
  *   been away NEW_START_MS, a new start, told again.
+ * The same judging, state(), counts the regenerations (정비, MaintLog) and marks where the last one ended (km since,
+ * Telemetry.dpfRegenJudged), the chime on or off: a pause is neither an end nor a new regeneration there.
  * No Android: host-tested.
  */
 public final class DpfChime {
@@ -19,7 +21,7 @@ public final class DpfChime {
      *  minutes, so 5 s costs nothing: 60 hscan samples or 3 replies. */
     static final long START_MS=5000;
     /** The diesel drive of 2026-11-05: the ECU paused a regeneration for 12.2 s at idle (bit 0, the soot byte unchanged) and
-     *  went on with it as the car pulled away. An end told there would invite switching off, so well over that.
+     *  went on with it as the car pulled away. An end told there would invite switching off (and counted two), so well over that.
      *  ponytail: one pause seen; a longer one still rings an end and then a start. Retune from a recording of a real end. */
     static final long END_MS=30000;
     /** Samples further apart than this are not one stretch (over the 2 s OBD period). */
@@ -28,7 +30,7 @@ public final class DpfChime {
     static final float RUN_RPM=MaintLog.START_RPM;
     public static volatile boolean on;
 
-    private boolean active,unwatched;private int due;
+    private boolean active,unwatched;private int due;private volatile int state=-1;
     private float raw=Float.NaN;private long at=Long.MIN_VALUE/2,since,runAt=Long.MIN_VALUE/2;
 
     /** One engine state. regen: 0 or 1, NaN = no value, sampled at regenAt; rpm NaN = unknown. wall: the clock for the log. */
@@ -43,9 +45,12 @@ public final class DpfChime {
         else if(regenAt-at>SAMPLE_GAP_MS||!run)since=regenAt;
         raw=regen;at=regenAt;
         if(!run)return;
-        if(regen>0&&at-since>=START_MS){unwatched=false;if(!active){active=true;ask(START,wall);}}
-        else if(regen<=0&&active&&at-since>=END_MS){active=false;if(unwatched)note(wall,"end unwatched");else ask(END,wall);}
+        if(regen>0&&at-since>=START_MS){state=1;unwatched=false;if(!active){active=true;ask(START,wall);}}
+        else if(regen<=0&&at-since>=END_MS){state=0;if(!active)return;active=false;if(unwatched)note(wall,"end unwatched");else ask(END,wall);}
     }
+    /** 1 regenerating, 0 not, -1 not judged yet (this run of the app). The engine off or no value leaves it as it was, so a
+     *  regeneration going on at the next start is still the same one. */
+    public int state(){return state;}
     private void ask(int k,long wall){due=on?k:0;if(!on)note(wall,k==START?"start (chime off)":"end (chime off)");}
     /** START or END waiting to be rung, else 0. */
     public int due(){return on?due:0;}

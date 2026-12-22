@@ -529,8 +529,8 @@ public final class Telemetry {
             mapKpa,baroHpa,boostByte,s.valid?String.format(java.util.Locale.US,"%+.2f",s.value):"-",r.valid?r.value:-1f,p.valid?displayValue(9,p.value):-1f,diesel()?"diesel":sparkSeen?"petrol":"unknown");
     }
     private boolean regenHscan;   // the EMS19 slot gave the regeneration: OBD 01 8B is ignored, so two sources that differ never alternate
-    private int lastRegen=-1;
-    private float regenEndOdo=Float.NaN;
+    private int lastRegen=-1,regenState=-1;
+    private float regenEndOdo=Float.NaN,regenFellOdo=Float.NaN;   // where the last one ended; where the bit last went off
     private float egtDirect=Float.NaN,egtCat=Float.NaN,egtE0f1=Float.NaN;   // egtE0f1: the raw u16 at E0F1 16..17 (about 8 x rpm), logged only
     private long egtDirectAt=Long.MIN_VALUE/2;
     /** Both diesel exhaust temperatures for the status line, until the E0F1 sensor's place is settled against a DAG3 photo. */
@@ -543,9 +543,15 @@ public final class Telemetry {
     private void regen(int r,long now){
         Sample odo=sample(ODOMETER,now);
         put(DPF_REGEN,r,true,now);
-        if(lastRegen==1&&r==0&&odo.valid)regenEndOdo=odo.value;   // a regeneration just ended: count from here
+        if(lastRegen==1&&r==0)regenFellOdo=odo.valid?odo.value:Float.NaN;   // over, or only a pause: dpfRegenJudged() tells
         lastRegen=r;
         if(odo.valid&&!Float.isNaN(regenEndOdo)&&odo.value>=regenEndOdo)put(DPF_SINCE_KM,odo.value-regenEndOdo,true,now);
+    }
+    /** DpfChime.state(), from every engine tick: a regeneration judged over counts from where the bit went off. (The bit alone
+     *  took a 12 s pause at idle for the end, 2026-11-05.) */
+    public synchronized void dpfRegenJudged(int state){
+        if(regenState==1&&state==0&&!Float.isNaN(regenFellOdo))regenEndOdo=regenFellOdo;
+        regenState=state;
     }
     /** Odometer (km) where the last regeneration the app saw ended, NaN before the first; VehicleDash keeps it in prefs. */
     public synchronized float dpfRegenEnd(){return regenEndOdo;}

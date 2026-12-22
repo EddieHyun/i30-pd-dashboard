@@ -254,7 +254,8 @@ public final class HscanPdTelemetryTest {
         check(dzb.sample(Telemetry.DPF_REGEN,914).value==1&&dzb.sample(Telemetry.DPF_SOOT,914).value==13.125f,"byte5 1: regenerating, soot 21 x 0.625");
         dzb.hscanPd(0xc7,0x0e,b(0x16,0x36,0x39,0xd9,0x0b,0x00,0x0c,0x75),915);
         check(dzb.sample(Telemetry.DPF_REGEN,915).value==0&&dzb.sample(Telemetry.DPF_SOOT,915).value==6.875f,"regeneration over at soot 11 x 0.625");
-        check(Math.abs(odo0-208998.2f)<0.05f&&dzb.dpfRegenEnd()==odo0,"the end of a regeneration marks the odometer");
+        dzb.dpfRegenJudged(1);check(Float.isNaN(dzb.dpfRegenEnd()),"the bit off is not the end yet (a pause of 12 s on 2026-11-05)");
+        dzb.dpfRegenJudged(0);check(Math.abs(odo0-208998.2f)<0.05f&&dzb.dpfRegenEnd()==odo0,"judged over: the odometer where the bit went off");
         dzb.obd(Telemetry.DID_SOOT,new byte[]{0,0,0,0,0x10,0},916);   // 22 ED1D answers: its grams win from then on
         dzb.hscanPd(0xc7,0x0e,b(0x16,0x36,0x39,0xd9,0x0b,0x00,0x0c,0x75),917);
         check(Math.abs(dzb.sample(Telemetry.DPF_SOOT,917).value-16f)<0.01f,"ED1D soot replaces the hscan byte");
@@ -372,8 +373,8 @@ public final class HscanPdTelemetryTest {
         check("REGEN".equals(Telemetry.label(Telemetry.DPF_REGEN,1)),"regeneration label");
         // distance since the last regeneration (counted from the odometer where one ended) and the ECU average
         {Telemetry k=new Telemetry();k.hscanPd(0xc7,0x03,b(0x40,0xe2,0x01,0x00),3420);   // odometer 12345.6 km
-        k.obd(0x8b,new byte[]{0x51,0x01,0x40,0,0,0x01,(byte)0xe0},3421);check(!k.sample(Telemetry.DPF_SINCE_KM,3421).valid&&k.sample(Telemetry.DPF_AVG_KM,3421).value==480,"regenerating: no since-km yet, average 480 km");
-        k.obd(0x8b,new byte[]{0x51,0x00,0x05,0,0,0x01,(byte)0xe0},3422);check(Math.abs(k.dpfRegenEnd()-12345.6f)<0.05f&&k.sample(Telemetry.DPF_SINCE_KM,3422).value==0,"the end of a regeneration starts the count");
+        k.obd(0x8b,new byte[]{0x51,0x01,0x40,0,0,0x01,(byte)0xe0},3421);check(!k.sample(Telemetry.DPF_SINCE_KM,3421).valid&&k.sample(Telemetry.DPF_AVG_KM,3421).value==480,"regenerating: no since-km yet, average 480 km");k.dpfRegenJudged(1);
+        k.obd(0x8b,new byte[]{0x51,0x00,0x05,0,0,0x01,(byte)0xe0},3422);k.dpfRegenJudged(0);k.obd(0x8b,new byte[]{0x51,0x00,0x05,0,0,0x01,(byte)0xe0},3422);check(Math.abs(k.dpfRegenEnd()-12345.6f)<0.05f&&k.sample(Telemetry.DPF_SINCE_KM,3422).value==0,"the end of a regeneration starts the count");
         k.hscanPd(0xc7,0x03,b(0x74,0xe2,0x01,0x00),3423);k.obd(0x8b,new byte[]{0x51,0x00,0x06,0,0,0x01,(byte)0xe0},3424);
         check(Math.abs(k.sample(Telemetry.DPF_SINCE_KM,3424).value-5.2f)<0.05f,"5.2 km since the regeneration ended");
         Telemetry r=new Telemetry();r.dpfRegenEnd(12340.7f);r.hscanPd(0xc7,0x03,b(0x40,0xe2,0x01,0x00),3425);r.obd(0x8b,new byte[]{0x11,0x00,0x05,0,0,0,0},3426);
