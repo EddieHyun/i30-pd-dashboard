@@ -62,5 +62,8 @@ public final class Records {
             if(!now.equals(old)){s.put(key,now);CACHE.remove(key);}
         }
     }
+    /** A text of its own beside the lists (LapLog); "" without one or a store. */
+    static String raw(String key){Store s=store;String v=s==null?null:s.get(key);return v==null?"":v;}
+    static void put(String key,String text){Store s=store;if(s!=null)s.put(key,text);}
     public static void clear(){synchronized(CACHE){Store s=store;if(s!=null)s.clear();CACHE.clear();}}
 }

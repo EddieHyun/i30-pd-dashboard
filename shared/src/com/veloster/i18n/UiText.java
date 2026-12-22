@@ -495,6 +495,7 @@ public final class UiText {
         EN.put("계속 누르기","Keep holding");
         EN.put("고급","Advanced");
         EN.put("고급유","Premium");
+        EN.put("고기삼거리","Gogi fork");
         EN.put("고딕","sans");
         EN.put("고른 값 게이지","Your chosen gauges");
         EN.put("고부하","High load");
@@ -550,12 +551,14 @@ public final class UiText {
         EN.put("교환 주기","Intervals");
         EN.put("교환함","Replaced");
         EN.put("구간","bins");
+        EN.put("구간 끝까지","Sector end");
         EN.put("구간 시간","Stage time");
         EN.put("구간 아래에서 가속하면 측정","starts when you accelerate through the range");
         EN.put("구간 연비","Trip avg");
         EN.put("구간 짧음","Too short");
         EN.put("구간단속","Zone");
         EN.put("구동력 kN","Wheel force kN");
+        EN.put("구룡령","Guryongnyeong");
         EN.put("구성(코딩) 안 됨","Not configured (coded)");
         EN.put("권한 거부됨 · 검색 불가","Permission denied · can't search");
         EN.put("권한 없음","No permission");
@@ -1009,7 +1012,9 @@ public final class UiText {
         EN.put("람다 목표 항상","Λ targets always");
         EN.put("람보","Lambo");
         EN.put("랠리","Rally");
+        EN.put("랩 기록","Saved laps");
         EN.put("랩 타이머","Lap timer");
+        EN.put("랩 타임","Lap time");
         EN.put("레드","Red");
         EN.put("레드라인","Redline");
         EN.put("레드라인 점화 컷 · 0 %면 끔","Ignition cut at the redline · 0 % = off");
@@ -1063,6 +1068,8 @@ public final class UiText {
         EN.put("마찰원","Friction circle");
         EN.put("막대","Bar");
         EN.put("많음","More");
+        EN.put("말티재","Maltijae");
+        EN.put("말티재전망대","Maltijae lookout");
         EN.put("맑은 낮","Clear day");
         EN.put("맑은 차임","Clear chime");
         EN.put("맑음","Clear");
@@ -1185,6 +1192,7 @@ public final class UiText {
         EN.put("밤에 어둡게","Dim at night");
         EN.put("방금","Just now");
         EN.put("방금 0→100 기록이 나왔어요!","A new 0-100 time!");
+        EN.put("방향","Direction");
         EN.put("배경","Scene");
         EN.put("배기","Exhaust");
         EN.put("배기 온도 (DPF 앞·산화촉매 앞 묶음)","Exhaust temperatures (before the DPF and the catalyst)");
@@ -2018,6 +2026,7 @@ public final class UiText {
         EN.put("오른쪽 항목을 눌러","Tap an item on the right");
         EN.put("오른쪽으로 돌아요 · 꽉 잡으세요","Turning right · hold on");
         EN.put("오버헤드","Overhead");
+        EN.put("오색 대청봉길 입구","Osaek trailhead");
         EN.put("오실로","Scope");
         EN.put("오실로스코프","Oscilloscope");
         EN.put("오일","Oil");
@@ -2033,6 +2042,8 @@ public final class UiText {
         EN.put("올림·내림","Up / down");
         EN.put("와이퍼","Wiper");
         EN.put("와인","Wine");
+        EN.put("와인딩","Winding");
+        EN.put("와인딩 선택","Choose road");
         EN.put("완료","Done");
         EN.put("왕복","Round trip");
         EN.put("외","and");
@@ -2151,10 +2162,12 @@ public final class UiText {
         EN.put("유량(오일) 부족","Low fluid (oil) level");
         EN.put("유리 톡","Glass tap");
         EN.put("유리 톡톡","Glass tap");
+        EN.put("유명산길 입구","Yumyeongsan-gil");
         EN.put("유온","Oil");
         EN.put("유온 (ECU)","Oil temp (ECU)");
         EN.put("유턴","U-turn");
         EN.put("유형 %02X","Type %02X");
+        EN.put("은행나무숲 입구","Ginkgo forest");
         EN.put("음량","Volume");
         EN.put("음성 입력","Voice input");
         EN.put("음악","Music");
@@ -2256,6 +2269,7 @@ public final class UiText {
         EN.put("자동 (낮·밤)","Day/night");
         EN.put("자동 (주행 기록으로 판단)","Auto (from driving)");
         EN.put("자동 · 가장 가까운 서킷","Auto · nearest circuit");
+        EN.put("자동 · 가장 가까운 코스","Auto · nearest road");
         EN.put("자동 실행 켬","Auto open on");
         EN.put("자동 왕복 A","Auto round A");
         EN.put("자동 왕복 B","Auto round B");
@@ -2287,6 +2301,7 @@ public final class UiText {
         EN.put("잠시 후 다시","Try again shortly");
         EN.put("장소","Place");
         EN.put("장소 · 주소","Place · address");
+        EN.put("장재리","Jangjae-ri");
         EN.put("재부팅","Reboot");
         EN.put("재부팅 뒤 반영","Applies after a reboot");
         EN.put("재부팅 실패: ","Could not reboot: ");
@@ -2327,6 +2342,7 @@ public final class UiText {
         EN.put("저장된 고장코드 없음","No stored trouble codes");
         EN.put("저장된 고장코드를 모두 지웁니다.","Clears all stored trouble codes.");
         EN.put("저장된 기록을 모두 지울까요?","Clear all kept records?");
+        EN.put("저장된 랩 없음","No saved laps");
         EN.put("저장된 버전 없음","No downloaded version");
         EN.put("저장됨","Saved");
         EN.put("저장됨 · 나중에 전송","Saved · sent later");
@@ -2399,6 +2415,8 @@ public final class UiText {
         EN.put("접지 단락 또는 단선","Short to ground or open circuit");
         EN.put("정기검사","Inspection");
         EN.put("정렬·조정 이상","Alignment / adjustment incorrect");
+        EN.put("정령치","Jeongnyeongchi");
+        EN.put("정령치휴게소","Jeongnyeongchi rest area");
         EN.put("정리됨","cleared");
         EN.put("정비","Service");
         EN.put("정비 · 차 설정","Service · car settings");
@@ -2537,6 +2555,8 @@ public final class UiText {
         EN.put("줄","Lines");
         EN.put("줄 공유","Share lines");
         EN.put("중 (+6 dB)","Medium (+6 dB)");
+        EN.put("중미산","Jungmisan");
+        EN.put("중미산삼거리","Jungmisan fork");
         EN.put("중앙","Centre");
         EN.put("중지","Stop");
         EN.put("중지됨","Stopped");
@@ -2597,6 +2617,9 @@ public final class UiText {
         EN.put("지난 실행 중 오류 발생","The last run ended with an error");
         EN.put("지남","Past");
         EN.put("지령 위치 도달 불가","Commanded position not reachable");
+        EN.put("지리산제일문","Jirisan gate");
+        EN.put("지안재 북쪽","Jianjae north");
+        EN.put("지안재·오도재","Jianjae · Odojae");
         EN.put("지연 보정","Latency compensation");
         EN.put("지연 보정 · 반응 속도 · 터보 · 시험 줄","Lag fix · response · turbo · trial rows");
         EN.put("지우기","Clear");
@@ -2748,6 +2771,7 @@ public final class UiText {
         EN.put("최고 G","Top G");
         EN.put("최고 RPM","Peak rpm");
         EN.put("최고 감속G","Peak decel G");
+        EN.put("최고 구간 합","Best sectors");
         EN.put("최고 단","Top gear");
         EN.put("최고 대비","vs best");
         EN.put("최고 랩","Best");
@@ -2887,6 +2911,8 @@ public final class UiText {
         EN.put("코드 지운 뒤","Since codes cleared");
         EN.put("코리아 인터내셔널 서킷","Korea International Circuit");
         EN.put("코스","Course");
+        EN.put("코스 끝까지","To the end");
+        EN.put("코스까지 %s","%s to the road");
         EN.put("코치","Coach");
         EN.put("코퍼","Copper");
         EN.put("크게","Large");
@@ -3135,7 +3161,10 @@ public final class UiText {
         EN.put("학습","learned");
         EN.put("한 단 내림 · 레브 매칭","One down · rev match");
         EN.put("한 단 올림","One up");
+        EN.put("한 번 더","Tap again");
         EN.put("한 번 더 누르면 초기화","Tap again to reset");
+        EN.put("한계령","Hangyeryeong");
+        EN.put("한계령휴게소","Hangyeryeong rest area");
         EN.put("한국어","Korean");
         EN.put("한글 부족 · 빠진 글자는 대체 글꼴로","Missing Korean glyphs · fallback font fills them");
         EN.put("한글 없음","no Korean");

@@ -1175,7 +1175,7 @@ public final class VehicleDash extends View implements Runnable {
     /** 기록실's store (the app's preferences): the view sets it, and the floating window when it starts without one (laps are kept from Gps). */
     public static void recordsAttach(android.content.Context c){
         final SharedPreferences rp=c.getApplicationContext().getSharedPreferences("pit_vehicle_records",0);
-        Records.store(new Records.Store(){public String get(String k){return rp.getString(k,"");}
+        Records.store(new Records.Store(){public String get(String k){try{return rp.getString(k,"");}catch(ClassCastException e){return "";}}   // a damaged file
             public void put(String k,String l){rp.edit().putString(k,l).apply();}public void clear(){rp.edit().clear().apply();}});
     }
     private static final Telemetry.Sample[] FLOAT_Q=new Telemetry.Sample[Telemetry.LABELS.length];
@@ -1999,7 +1999,7 @@ public final class VehicleDash extends View implements Runnable {
     /** A command; the screen ones (screen, settings) first bring the dashboard up and run again once it is (up to 4 s). */
     public static void test(final android.content.Context c,final String cmd){test(c,cmd,0);}
     private static void test(final android.content.Context c,final String cmd,final int tries){
-        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | hscan play FILE | bt cut 10 | btup bench 30 | bright bench 30 | dump | restart | prefs save | prefs load | lang ko | play FILE | audit\")");return;}
+        if(cmd==null||cmd.trim().isEmpty()){testLog("TEST ? (--es c \"screen 32 3 | settings 1 | set k v | get k | launch | music a|t | nav TURN 270 300 | rows [N] | tap NAME [VALUE] | hscan cut 5 | hscan play FILE | gps ID [KMH] | bt cut 10 | btup bench 30 | bright bench 30 | dump | restart | prefs save | prefs load | lang ko | play FILE | audit\")");return;}
         final String[] w=cmd.trim().split("\\s+");final String verb=w[0];long now=SystemClock.elapsedRealtime();
         Telemetry.Sample sp=DATA.sample(7,now);boolean live=now-hscanAt<Telemetry.FAST_STALE_MS,moving=sp.valid&&sp.value>0&&fakeRun==null||live&&HSCAN_CUT.on(now);   // a real car under "hscan cut": its speed unknown, taken as moving
         final VehicleDash d=current.get();
@@ -2094,6 +2094,7 @@ public final class VehicleDash extends View implements Runnable {
                     mainLoop.post(new Runnable(){public void run(){fakeRun=null;DriveStats st=CarEngine.stats;
                         testLog(String.format(java.util.Locale.US,"TEST launch done: 0-60 %.2f s, 0-100 %.2f s, 201 m %.2f s @ %.0f km/h, 0-100 best %.2f s",st.launch60,st.launch100,st.eighthS,st.eighthTrap,st.best[0]));}});}};
                 fakeRun=t;t.start();testLog("TEST launch: "+(int)TestShortcut.LAUNCH_END_S+" s");return;}
+            if(verb.equals("gps")){gpsRun(c,w);return;}
             if(verb.equals("music")){String[] a=cmd.trim().substring(5).trim().split("\\|");String artist=a.length>1?a[0]:"",title=a.length>1?a[1]:a[0];
                 int sec=a.length>2?Integer.parseInt(a[2].trim()):200;mediaState.mode(0x36);mediaState.update(1,true,title,true,artist,true,0,true,sec*1000,false,now);mediaState.playback(1,1);
                 if(a.length>3&&a[3].trim().length()>0)mediaState.artwork(1,true,a[3].trim(),null,false);   // 넷째 칸: album art file (/sdcard/…), read as a stock app's art URI
@@ -2105,6 +2106,29 @@ public final class VehicleDash extends View implements Runnable {
                 testLog("TEST nav "+w[1]+" "+w[2]+" "+w[3]+" m for "+secs+" s");return;}
             testLog("TEST "+verb+": unknown");
         }catch(RuntimeException e){testLog("TEST "+cmd+": "+e);}
+    }
+    /** "gps ID [KMH] | gps stop" (서킷 · 와인딩): made-up fixes, one a second, along a circuit's or a winding road's own map line
+     *  (Gps.take, as the receiver's): laps round the circuit, there and back on the road. A bench unit only: its laps are saved. */
+    private static void gpsRun(android.content.Context c,String[] w){
+        String id=w.length>1?w[1]:"";
+        if(id.equals("stop")){Thread f=fakeRun;if(f!=null&&f.getName().equals("test-gps"))fakeRun=null;testLog("TEST gps stop");return;}
+        String me=null;try{me=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){/* null: refused */}
+        String no=com.veloster.carplayhub.usb.UsbBundle.benchRefuse(me,android.os.Build.PRODUCT);if(no!=null){testLog("TEST refused gps: "+no);return;}
+        int ci=-1,wi=-1;for(int i=0;i<Circuits.count();i++)if(Circuits.id(i).equals(id))ci=i;
+        for(int i=0;i<WindingTrack.count();i++)if(WindingData.ROADS[i][0].equals(id))wi=i;
+        if(ci<0&&wi<0){testLog("TEST gps ID [KMH] | gps stop (a circuit's or a winding road's id: CircuitData, WindingData)");return;}
+        if(fakeRun!=null){testLog("TEST gps: one under way");return;}
+        final float kmh=w.length>2?Math.max(5,Math.min(340,Float.parseFloat(w[2]))):60;final boolean road=wi>=0;
+        final double lat0=road?WindingTrack.road(wi).lat0:Circuits.start(ci)[0],lon0=road?WindingTrack.road(wi).lon0:Circuits.start(ci)[1];
+        final TrackPath p=road?WindingTrack.road(wi).path:new TrackPath(Circuits.outline(ci,lat0,lon0));
+        Thread t=new Thread("test-gps"){public void run(){double s=road?0:-kmh/3.6*1.5;int n=0;final Thread me=this;
+            for(long due=SystemClock.elapsedRealtime();fakeRun==me;due+=1000){long now=SystemClock.elapsedRealtime();if(due>now)SystemClock.sleep(due-now);
+                final float v=kmh*(1+.08f*(float)Math.sin(n++/9.));s+=v/3.6;
+                double at=s;if(road){at=s%(2*p.length);if(at>p.length)at=2*p.length-at;}
+                final double[] q=p.at(at);final double lat=lat0+q[1]/110540,lon=lon0+q[0]/(111320*Math.cos(Math.toRadians(lat0)));final long t=System.nanoTime()/1000000;
+                mainLoop.post(new Runnable(){public void run(){if(fakeRun==me)Gps.take(lat,lon,4,v,t);}});}
+            testLog("TEST gps done: "+n+" fixes, laps "+CircuitTrack.NOW.lap.laps+" kept "+CircuitTrack.NOW.log.size());}};
+        fakeRun=t;t.start();testLog("TEST gps "+id+" "+kmh+" km/h");
     }
     /** "hscan play FILE [SPEED]" (owner 12-19 T2): a car's hscandump log (RAW hex lines, i30pd_port/logs) into the engine's
      *  entry as it came, the chunks spaced as recorded (PC_START..PC_END over their count, else 41 ms), SPEED times faster.

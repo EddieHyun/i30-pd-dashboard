@@ -39,7 +39,7 @@ final class Gps implements LocationListener {
         // The taxi areas (23,000 points) and circuits decode on first use, a few hundred ms on the head unit: do it now, off
         // the UI thread, rather than at the first fix inside a frame. Their decode is synchronized, so a frame that needs
         // them sooner waits for this one instead of decoding twice.
-        new Thread("gps-areas"){public void run(){TaxiZones.at(0,0);Circuits.start(0);}}.start();
+        new Thread("gps-areas"){public void run(){TaxiZones.at(0,0);Circuits.start(0);WindingTrack.decode();}}.start();
         Gps g=new Gps();g.startAt=g.logAt=SystemClock.elapsedRealtime();
         try{
             g.lm=(LocationManager)c.getSystemService(Context.LOCATION_SERVICE);
@@ -54,11 +54,16 @@ final class Gps implements LocationListener {
         if(g!=null){try{g.lm.removeUpdates(g);}catch(RuntimeException e){/* already gone */}g.thread.quit();}
     }
     @Override public void onLocationChanged(final Location l){final long at=System.nanoTime()/1000000;ui.post(new Runnable(){public void run(){fix(l,at);}});}   // stamped as it arrives: the main thread's wait went into the lap time
+    /** A fix to everyone who uses it (the receiver's, or "TEST gps"'s made-up one). UI thread. */
+    static void take(double lat,double lon,float acc,float kmh,long at){
+        GpsFix.set(lat,lon,acc,kmh,at);
+        CircuitTrack.NOW.speed(GpsFix.speedKmh);CircuitTrack.NOW.fix(GpsFix.lat,GpsFix.lon,GpsFix.at);   // laps and 기록실 with or without a screen drawing
+        WindingTrack.NOW.fix(GpsFix.lat,GpsFix.lon,GpsFix.accuracy,GpsFix.at);
+    }
     private void fix(Location l,long at){
         long now=SystemClock.elapsedRealtime();
         if(!GpsFix.any())android.util.Log.i("VehicleDash","GPS first fix after "+(now-startAt)/1000+" s");
-        GpsFix.set(l.getLatitude(),l.getLongitude(),l.hasAccuracy()?l.getAccuracy():Float.NaN,l.hasSpeed()?l.getSpeed()*3.6f:Float.NaN,at);fixes++;
-        CircuitTrack.NOW.speed(GpsFix.speedKmh);CircuitTrack.NOW.fix(GpsFix.lat,GpsFix.lon,GpsFix.at);   // laps and 기록실 with or without a screen drawing
+        take(l.getLatitude(),l.getLongitude(),l.hasAccuracy()?l.getAccuracy():Float.NaN,l.hasSpeed()?l.getSpeed()*3.6f:Float.NaN,at);fixes++;
         if(!extrasLogged){extrasLogged=true;logExtras(l);}
         if(now-logAt>=60000){
             int z=TaxiZones.ready()?TaxiZones.at(GpsFix.lat,GpsFix.lon):-1;   // not decoded again just for this line while the dashboard is away

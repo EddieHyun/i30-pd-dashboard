@@ -17,7 +17,7 @@ public final class ClusterPicker {
         "비행기 엔진 계기판","카세트 데크","우주선 워프","GPS 랩 타이머","Λ RPM·속도계","연비·연료비","원형 RPM·다운시프트",
         "크롬 원형 바늘","사이버펑크 네온","3D 차·램프 연동","도트 드라이브 화면","소모품 교환 주기","","레트로 8가지","출력·토크 곡선","앨범 아트·가사","","변속기·단별 RPM","코너·엔진·타이어","부스트 바늘·그래프","스펙트럼·다음 곡·차량 값"};
     public static final String[] DESC=java.util.Arrays.copyOf(ALL_DESC,NAMES.length);
-    public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,TAXI=11,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NIGHT=17,DRAG=18,CASSETTE=20,NEON=27,MAINT=30,RETRO8=32,POWER=33,MUSIC=34,TRAIN=36,APEX=37,BOOST=38,NAMP=39,COUNT=NAMES.length,COLS=6,SLOTS=42;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
+    public static final int OVERVIEW=0,GAUGES=1,GRAPHS=2,F1=3,CLASSIC=8,TAXI=11,ARCADE=15,MANUAL=23,ECO=24,TACHO=25,ANALOG=26,NIGHT=17,DRAG=18,CASSETTE=20,CIRCUIT=22,NEON=27,MAINT=30,RETRO8=32,POWER=33,MUSIC=34,TRAIN=36,APEX=37,BOOST=38,NAMP=39,COUNT=NAMES.length,COLS=6,SLOTS=42;   // MANUAL: the Λ screen (LambdaCluster), 6MT and 7DCT
     /** Screens that are their own Android views over the dashboard (VehicleDash.syncOverlay), not PitRenderer pages. */
     public static final int CAR3D=28,NEON_DRIVE=29;   // 2026-11-27: 내 차 and 네온 드라이브 before WRC, so the stable release (without WRC) has the same numbers
     /** WRC's number on the test build. This build has no WRC: a test build's saved order, mask or screen may hold it, and

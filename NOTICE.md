@@ -28,6 +28,10 @@ PD에서 출력·토크를 계산하는 방법(EMS12 mux 3의 기준 토크 `TQ_
 
 서킷 화면의 국내 서킷 6곳(인제 스피디움, 코리아 인터내셔널 서킷 풀코스·상설, 태백 스피드웨이, AMG 스피드웨이, 포천 레이스웨이) 트랙 선은 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 자료이며 ODbL 1.0을 따릅니다. 이 자료로 만든 `shared/src/com/veloster/vehicle/CircuitData.java`(`scripts/circuits.py`로 생성)는 이 레포의 다른 파일과 달리 ODbL로 배포합니다. 인제의 출발선은 2025 슈퍼레이스 6라운드 공식 서킷맵에 표시된 컨트롤라인 위치를 OSM 트랙 위에 옮긴 것이고, 태백·AMG 스피드웨이는 사용자가 보내 준 서킷맵(태백 10번과 1번 사이 직선 가운데, AMG 17번과 1번 사이 직선)의 출발선을, KIC 풀코스는 OSM의 결승선 표시, 나머지는 피트 옆 직선 가운데로 추정한 위치입니다.
 
+## 와인딩 도로 지도
+
+와인딩 화면의 도로 6곳(중미산, 한계령, 구룡령, 말티재, 정령치, 지안재·오도재) 선은 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 자료이며 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따릅니다. 이 자료로 만든 `shared/src/com/veloster/vehicle/WindingData.java`(`scripts/winding.py`로 생성, 쓴 길(way) 번호는 스크립트의 표)는 이 레포의 다른 파일과 달리 ODbL로 배포합니다. 어느 도로를 어디서 어디까지 볼지와 구간을 나눈 자리는 원작(reikop/veloster-n-dashboard, MIT)을 따랐습니다.
+
 ## 아케이드 화면의 차 그림
 
 8비트 아케이드 화면의 i30 N 뒷모습(`ArcadeCarFrames`)은 Sketchfab의 3D 모델 [hyundai i30 n](https://sketchfab.com/3d-models/hyundai-i30-n-90c3bd24390b46299cf01c16d5e8091f)(amogusstrikesback2, CC BY 표시)을 13개 각도로 그린 뒤 앱 팔레트의 도트 표(각도마다 81×41칸)로 줄인 것입니다. 이 화면에는 모델 파일과 텍스처를 넣지 않았습니다(내 차 화면이 쓰는 변환본은 아래 "내 차 화면의 3D 모델"). 모델 설명에 따르면 게임에서 가져온 모델이라 원래 권리자가 따로 있을 수 있습니다. 권리자가 요청하면 이 그림을 빼겠습니다.

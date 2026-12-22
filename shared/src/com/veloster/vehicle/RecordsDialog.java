@@ -41,7 +41,7 @@ public final class RecordsDialog {
             .setPositiveButton(UiText.t("닫기"),null)
             .setNeutralButton(UiText.t("기록 지우기"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                 new Win(a).setMessage(UiText.t("저장된 기록을 모두 지울까요?"))
-                    .setPositiveButton(UiText.t("지우기"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d2,int w2){Records.clear();}})
+                    .setPositiveButton(UiText.t("지우기"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d2,int w2){Records.clear();CircuitTrack.NOW.forget();}})
                     .setNegativeButton(UiText.t("취소"),null).show();
             }}).show();
     }
