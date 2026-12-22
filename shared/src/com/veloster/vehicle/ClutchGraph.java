@@ -42,7 +42,7 @@ final class ClutchGraph extends ClusterKit {
         String first=label(g,0),last=label(g,n-1);
         if(n==1)text(c,first,(pl+pr)/2,pb+20,12,MUTED,Paint.Align.CENTER,Typeface.DEFAULT);
         else{text(c,first,pl,pb+20,12,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);text(c,last,pr,pb+20,12,MUTED,Paint.Align.RIGHT,Typeface.DEFAULT);}
-        text(c,String.format(t("점 %d개"),n)+" · "+t("하루 한 번 · 1 % 바뀔 때 저장"),L+16,B-14,12,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
+        text(c,String.format(t("점 %d개"),n)+" · "+t("하루 한 번 · 0.5 % 바뀔 때 저장"),L+16,B-14,12,MUTED,Paint.Align.LEFT,Typeface.DEFAULT);
     }
     private static float x(ClutchLife.Log g,int i,boolean byKm,int k0,int k1,float pl,float pr){
         return g.n==1?(pl+pr)/2:byKm?pl+(pr-pl)*(g.km[i]-k0)/(float)(k1-k0):pl+(pr-pl)*i/(float)(g.n-1);
