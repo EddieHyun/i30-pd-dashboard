@@ -3063,7 +3063,7 @@ public final class UiText {
         EN.put("피하기","dodge");
         EN.put("하강 2음","Falling 2 tones");
         EN.put("하강 3음","Falling 3 tones");
-        EN.put("하루 한 번 · 1 % 바뀔 때 저장","Saved once a day · on a 1 % change");
+        EN.put("하루 한 번 · 0.5 % 바뀔 때 저장","Saved once a day · on a 0.5 % change");
         EN.put("하이브리드 구동","Hybrid propulsion");
         EN.put("학습","learned");
         EN.put("한 단 내림 · 레브 매칭","One down · rev match");

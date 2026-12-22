@@ -19,6 +19,12 @@ public final class ClutchLifeRenderTest {
             b.append((int)q[0]).append(' ').append((int)q[1]).append(' ').append(o).append(' ').append(e).append(';');}
         return b.toString();
     }
+    /** The 클러치 잔량 card's value on 정비 → 상태, null when it is not there. */
+    static String lifeRow(Telemetry m,VehicleProfile p,long now){
+        PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MAINT));Telemetry.transPick=p.trans;CarEngine.state=null;
+        try{BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);r.draw(new Canvas(img.createGraphics()),800,480,false,m,now,0,false,null);}finally{Telemetry.transPick=null;}
+        Taps t=new Taps();r.taps(t);for(Taps.El e:t.list)if(e.label.equals("클러치 잔량"))return e.state;return null;
+    }
     public static void main(String[] a)throws Exception{
         String out=System.getProperty("sd.out");if(out!=null)new File(out).mkdirs();
         String[] logs={"","20261222 123456 77.8 86.1;",history(false),history(true)},names={"none","one","history","replaced"};
@@ -54,6 +60,28 @@ public final class ClutchLifeRenderTest {
          check(Double.isNaN(LastCar.load("{\"at\":1,\"v0\":12345,\"v8\":43,\"v9\":48}").v[LastCar.LIFE_ODD]),"an old saved one stays out");
          LastCar n=new LastCar();java.util.Map<String,Double> v=new java.util.HashMap<String,Double>();v.put(LastCar.KEYS[LastCar.LIFE_ODD],50.0);n.feed(v,1);check(LastCar.load(n.save()).v[LastCar.LIFE_ODD]==50,"the new one is kept");
          for(int s=Telemetry.DCT_LIFE_ODD;s<=Telemetry.DCT_LIFE_LOW;s++)check(!Telemetry.key(s).startsWith(Telemetry.LIFE_KEY_V1),"the new keys are not the old ones");}
+        // an update from an older version: the saved overview (order, sizes, hidden cards), floating cells and tiles stay as they were
+        {String saved="74,7:3,0,8!,9,10,2:2,1,29,14,13,17,11,12,18,22,26,27,66,15";OverviewLayout o=new OverviewLayout();o.load(saved);
+         check(o.save().equals(saved)&&o.signalAt(0)==Telemetry.DCT_LIFE_ODD&&"DCT 클러치 잔량".equals(PitRenderer.overviewName(o,74)),"the saved overview kept: "+o.save());
+         OverviewLayout h=new OverviewLayout();h.on(Telemetry.DCT_LIFE_ODD,false);OverviewLayout h2=new OverviewLayout();h2.load(h.save());check(!h2.on(Telemetry.DCT_LIFE_ODD),"hidden stays hidden");
+         check(new OverviewLayout().save().isEmpty(),"the default overview is still the default");
+         int[] was=FloatPanel.cells.clone();int[] set={0,Telemetry.BOOST,FloatPanel.DCT2,Telemetry.DCT_LIFE_LOW};System.arraycopy(set,0,FloatPanel.cells,0,4);
+         for(int k=0;k<4;k++)check(FloatPanel.signal(k,VehicleProfile.PETROL_DCT)==set[k],"floating cell "+k+" kept");   // 74..76 picked on 12-10: back
+         java.util.Arrays.fill(FloatPanel.cells,-1);for(int k=0;k<FloatPanel.MAX_CELLS;k++){int s=FloatPanel.signal(k,VehicleProfile.PETROL_DCT);check(s<Telemetry.DCT_LIFE_ODD||s>Telemetry.DCT_LIFE_LOW,"not among the automatic cells");}
+         System.arraycopy(was,0,FloatPanel.cells,0,was.length);
+         for(int l=0;l<4;l++)for(int s:Tiles.defaults(l,VehicleProfile.PETROL_DCT))check(s<Telemetry.DCT_LIFE_ODD||s>Telemetry.DCT_LIFE_LOW,"not among the default tiles");}
+        // 정비 → 상태 with candidate E's old trend in the store (an update, or a restored backup): not read; no value and no trend, no row
+        {final java.util.Map<String,String> kv=new java.util.HashMap<String,String>();kv.put("maint_clutch_life","20261210 12345 43 48;");
+         MaintItems.Store st=new MaintItems.Store(){public String get(String k){String v=kv.get(k);return v==null?"":v;}public void put(String k,String v){kv.put(k,v);}};
+         MaintItems.Store was=MaintenanceCluster.store;int tab=MaintenanceCluster.tab;MaintenanceCluster.store=st;MaintenanceCluster.tab=2;long now=5_000_000;
+         check(lifeRow(new Telemetry(),VehicleProfile.PETROL_DCT,now)==null,"no answer, only the old trend: no row");
+         Telemetry m=new Telemetry();m.obd(Telemetry.DID_TCU_F,new byte[]{24,15},now+2000);String row=lifeRow(m,VehicleProfile.PETROL_DCT,now+2000);
+         check(row!=null&&row.startsWith("77.8 · 86.1 %"),"the scanner's figures: "+row);
+         check(lifeRow(m,VehicleProfile.PETROL_MT,now+4000)==null,"a 6MT: no row");
+         String log=new ClutchLife.Recorder().feed(st.get(ClutchLife.KEY),20261222,12345,77.778f,86.111f);check("20261222 12345 77.8 86.1;".equals(log),"the new trend starts empty: "+log);
+         st.put(ClutchLife.KEY,log);row=lifeRow(new Telemetry(),VehicleProfile.PETROL_DCT,now+6000);check(row!=null&&row.startsWith("77.8 · 86.1 %"),"no answer now: the last one kept "+row);
+         check(kv.get("maint_clutch_life").equals("20261210 12345 43 48;"),"the old trend left alone");
+         MaintenanceCluster.store=was;MaintenanceCluster.tab=tab;}
         System.out.println("PASS ClutchLifeRenderTest: graph bake "+String.format(java.util.Locale.US,"%.1f",bake/1e6/bakes)+" ms on this PC (Java2D), the phone cell on "+shapes.length*2+" shapes");
     }
 }
