@@ -11,8 +11,8 @@ import java.util.zip.GZIPInputStream;
 
 /** 그리기 비용: 움직이는 호 (from upstream 760eed8f tests/test_frame_cost.py, 2026-12-22). Android 4.2 bakes every drawArc
  *  with a new size, start or sweep into a texture on the UI thread and keeps about 1 MB of them (least recently used out
- *  first). An arc whose end follows a reading was a new texture almost every frame. This plays our car's real full-throttle
- *  pull (tests/drive/pull_1202) through CarEngine and draws every PitRenderer screen at each tick, each screen with its own
+ *  first). An arc whose end follows a reading was a new texture almost every frame. This plays a made-up full-throttle
+ *  pull (tests/drive/made_pull) through CarEngine and draws every PitRenderer screen at each tick, each screen with its own
  *  1 MB cache stand-in, and counts the area of arcs baked a frame. Values moving, as on the road; the canvas clipped to
  *  nothing (the counts do not depend on pixels). Fails when a screen bakes more than MAX_KPX a frame.
  *    -Dcost.print=true prints every screen (and look). */
@@ -35,7 +35,7 @@ public final class FrameCostTest {
 
     public static void main(String[] a)throws Exception{
         java.util.List<long[]> times=new java.util.ArrayList<long[]>();java.util.List<byte[][]> blocks=new java.util.ArrayList<byte[][]>();
-        DataInputStream in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(new FileInputStream("tests/drive/pull_1202.hscb.gz"))));
+        DataInputStream in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(new FileInputStream("tests/drive/made_pull.hscb.gz"))));
         try{byte[] h=new byte[6];in.readFully(h);
             while(true){long t;try{t=in.readInt()&0xffffffffL;}catch(EOFException e){break;}
                 int n=in.readUnsignedByte();byte[][] b=new byte[n][];
@@ -78,6 +78,6 @@ public final class FrameCostTest {
             if(kpx>MAX_KPX)bad.append(" ").append(what);
         }
         if(bad.length()>0)throw new AssertionError("arcs baked over "+MAX_KPX+" kpx a frame:"+bad);
-        System.out.println("FrameCostTest PASS ("+r.length+" screens x "+n+" frames of a real pull)");
+        System.out.println("FrameCostTest PASS ("+r.length+" screens x "+n+" frames of the pull)");
     }
 }

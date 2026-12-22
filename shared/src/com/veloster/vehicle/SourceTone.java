@@ -2,7 +2,7 @@ package com.veloster.vehicle;
 
 /**
  * 자동 (소스 세션, EngineSound.SRC): the engine on the music's own output, mixed at unity with music that already fills the
- * scale. Measured on the PC (owner 12-21 evening "소리가 작아", engine 5 at 200 %): the synth was already at full scale
+ * scale. Measured on the PC (owner 12-21 "소리가 작아", engine 5 at 200 %): the synth was already at full scale
  * (2000 rpm: rms -3.4 dBFS, peak 0), but 99 % of it below 300 Hz, where road noise and the ear hide it, and that bass is what
  * overflows the mixer's 16-bit sum with the music. So more gain cannot help; instead: drive into the soft clip (harmonics in
  * the 300 Hz..3 kHz band the ear hears), cut below CUT_HZ (4th-order Butterworth), make up, and hold the peak under CEIL with

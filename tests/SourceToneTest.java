@@ -5,7 +5,7 @@ package com.veloster.vehicle;
 public final class SourceToneTest {
     private static int checks;
     private static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
-    /** 12-21 evening's SRC chain: Beep.soft(x*2), knee .6 */
+    /** 12-21's SRC chain: Beep.soft(x*2), knee .6 */
     private static float old(float x){x*=2;float a=Math.abs(x);if(a<=.6f)return x;float y=.6f+.4f*(float)Math.tanh((a-.6f)/.4f);return x<0?-y:y;}
     private static final class Bq{double b0,b1,b2,a1,a2,z1,z2;
         Bq(boolean high,double f0){double w=2*Math.PI*f0/EngineSynth.RATE,c=Math.cos(w),al=Math.sin(w)/Math.sqrt(2),a0=1+al;

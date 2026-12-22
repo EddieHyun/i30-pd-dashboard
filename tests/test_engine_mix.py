@@ -368,7 +368,7 @@ public class EngineMixRuntime {
  }
  static EngineSound.Val val(SoundLink.Fed f,int sig,long now){EngineSound.Val v=new EngineSound.Val();f.sample(sig,now,v);return v;}
  static void permits(AudioTrack t,java.util.concurrent.Callable<Boolean> until)throws Exception{long end=System.nanoTime()+3000000000L;while(!until.call()&&System.nanoTime()<end){t.next.release();Thread.sleep(1);}}
- /** The ring stood after running and its track never moves again (owner 12-22 12:31..12:35, test-1222g: the music came back,
+ /** The ring stood after running and its track never moves again (owner 12-22, test-1222g: the music came back,
   *  ours not, until 엔진음 off and on): after STILL_REOPEN_MS a new track on the same session, which plays once it moves. */
  static void reopen()throws Exception{
   reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;EngineSound sound=sound();

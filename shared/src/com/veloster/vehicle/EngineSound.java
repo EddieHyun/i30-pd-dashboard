@@ -48,7 +48,7 @@ final class EngineSound implements Runnable {
      *  and tone as the music (sound_path_gen5w 12-21 report, 3절). */
     static final int SRC=5;
     /** SRC's track: a static buffer looping forever (MODE_STATIC, loop 0..RING, count -1) that we keep filled RING_AHEAD frames
-     *  ahead of the play position, not a stream. Why (owner 12-21 evening: "들리는 동안 음악이 엄청 끊기고"): our track shares the
+     *  ahead of the play position, not a stream. Why (owner 12-21: "들리는 동안 음악이 엄청 끊기고"): our track shares the
      *  music's mixer, and 4.2's MixerThread::prepareTracks_l, when one active stream track has too few frames, marks the whole
      *  mixer not ready and skips mixing that round, every other round while it stays short, so the bluetooth music stops with
      *  it. A Java writer cannot avoid running short (this app's GC_FOR_ALLOC pauses reach 549 ms, our dump 44 underruns in the
@@ -85,7 +85,7 @@ final class EngineSound implements Runnable {
     static final long STILL_REOPEN_MS=5000;
     /** Hidden engine_sound_ring44 (owner 12-22, the next drive's first A/B): 자동's ring at the output's 44.1 kHz, filled by
      *  Up4 from the synth's 11.025 kHz, so the mixer plays it as it is instead of resampling it ("탁" only with our track in
-     *  the mix, none with the music alone at 12:42, none from the samples we write: IdleSim). Live (the ring swaps over a fade). */
+     *  the mix, none with the music alone, none from the samples we write: IdleSim). Live (the ring swaps over a fade). */
     static volatile boolean ring44;
     static final int UP44=4;
     /** Hidden engine_sound_smooth 0..1 (owner 12-22 "1000rpm 만되도 좀 부드러운 소리야. 아이들 소리를 좀 부드럽게"), live. Below
@@ -111,7 +111,7 @@ final class EngineSound implements Runnable {
     static final int START_SILENCE=START_SILENCE_MS*EngineSynth.RATE/1000,FADE_IN=FADE_IN_MS*EngineSynth.RATE/1000,FADE_OUT=FADE_OUT_MS*EngineSynth.RATE/1000;
     /** A micom audio mode's track session (V141 MicomAudioService.setAudioSessionTrack, names AudioManager.SESSION_TRACK_*) for the
      *  sources the Android main output carries; 0 for the rest (radio, CarPlay, none): route 0. Bluetooth 14: session 13, its
-     *  track playing on the main output in our car's dump (12-21 evening, Server at 44.1 kHz). */
+     *  track playing on the main output in our car's dump (12-21, Server at 44.1 kHz). */
     static int sourceSession(int mode){
         switch(mode){case 9:return 11;case 25:return 12;case 18:return 10;case 10:return 22;case 23:return 21;case 14:return 13;default:return 0;}
     }
@@ -235,7 +235,7 @@ final class EngineSound implements Runnable {
         if(o.mix==null)o.yield=mode==SoundYield.OFF?null:new SoundYield(mode);
         o.blk=o.mix!=null||fast?BLOCK/2:BLOCK;
         if(r==SRC){o.tone=tone(bass);if(!ringRefused)ring(o);
-            if(o.track==null)return null;}   // never a stream on the source's session (owner 12-21 19:40: it starved the BT music until only ours played): route 0 instead
+            if(o.track==null)return null;}   // never a stream on the source's session (owner 12-21: it starved the BT music until only ours played): route 0 instead
         if(o.track==null){
             o.bytes=o.mix!=null?MIX_BUFFER:Math.max(min,o.blk*2*(fast?2:4));
             o.track=track(o.stream,o.bytes,o.session);
