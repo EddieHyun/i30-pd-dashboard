@@ -11,6 +11,7 @@ import java.util.TreeMap;
  *  here: the hello carries it and the values are decoded with it (RemoteState.torque). In this package for the drawing's
  *  package-private switches. Plain Java: host-tested. */
 public final class RemoteConfig {
+    {CircuitCluster.phone=true;}   // this is the phone: 서킷 without the switch and 랩 기록
     /** What the head unit sent last (its keys, CarOutlet.SYNC). */
     public final Map<String,Object> car=new TreeMap<String,Object>();
     public boolean modeColor,clock12,speedCal;public int shiftTarget,speedCalSamples;public float speedCalRatio=Float.NaN;

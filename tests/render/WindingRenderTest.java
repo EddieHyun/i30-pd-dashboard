@@ -35,6 +35,12 @@ public final class WindingRenderTest {
         check(fresh[0]<40,"the road is rebuilt every 100 m, nothing every frame: "+fresh[0]);
         k.tap(360,80);check(CircuitCluster.style==0,"서킷");
         check(k.tap(520,460),"랩 기록");check(k.tap(200,300),"the panel closes it");check(!k.tap(200,300),"closed");
+        // the phone: no switch, no 랩 기록, whatever is kept
+        new RemoteConfig();check(CircuitCluster.phone,"RemoteConfig marks the phone");final StringBuilder words=new StringBuilder();com.veloster.i18n.UiText.configure("ko","ko");
+        CircuitCluster.style=1;android.graphics.Canvas.textHook=(s,b)->words.append(s).append('|');k.frame(c,m.snapshot(now),m,null,null,now,null);android.graphics.Canvas.textHook=null;
+        for(String s:new String[]{"와인딩","랩 기록","최고 구간 합"})check(words.indexOf(s)<0,"on the phone: "+s);
+        check(words.indexOf("초기화")>=0&&words.indexOf("BEST")>=0,"the rest: "+words);
+        CircuitCluster.style=0;k.tap(430,80);k.tap(430,80);check(CircuitCluster.style==0&&!k.tap(520,460),"neither takes a tap");   // the name's list opened and closedCircuitCluster.phone=false;CircuitCluster.style=0;
         k.trim();k.frame(c,m.snapshot(now),m,null,null,now,null);
         System.out.println("WindingRenderTest PASS");
     }

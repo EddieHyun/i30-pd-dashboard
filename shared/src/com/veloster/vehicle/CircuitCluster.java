@@ -33,6 +33,8 @@ final class CircuitCluster extends ClusterKit {
     private boolean listing,lapsOpen;
     /** 0 서킷, 1 와인딩 (PitRenderer.look, kept as circuit_look). */
     static volatile int style;
+    /** The phone (RemoteConfig): it gets no GPS and no laps, so the switch, 랩 기록 and 최고 구간 합 are left out, the rest as it was. */
+    static boolean phone;
     static int validStyle(int v){return v==1?1:0;}
     private final WindingTrack way=WindingTrack.NOW;
     private long askUntil;
@@ -69,14 +71,17 @@ final class CircuitCluster extends ClusterKit {
     @Override protected void draw(Canvas c){
         fill(c,0,52,800,480,0xff040506);
         round(c,ML,MT,MR,MB,10,PANEL);outline(c,ML,MT,MR,MB,10,1.5f,EDGE);
-        if(style==1)winding(c);else circuit(c);
+        if(style==1&&!phone)winding(c);else circuit(c);
     }
     /** The header: the name (the button for the list), the switch, a line under them. */
     private void head(Canvas c,String name,String sub,double metres){
-        float size=15,nw;while((nw=width(name,size,Typeface.DEFAULT_BOLD))>SW_L-ML-44)size--;
+        float size=15,nw;while((nw=width(name,size,Typeface.DEFAULT_BOLD))>SW_L-ML-44&&!phone)size--;
         bold(c,name,ML+14,MT+24,size,TX,Paint.Align.LEFT);
         float tx=ML+14+nw+10;   // a drawn ▾: the head unit's font has no such glyph
         path.reset();path.moveTo(tx,MT+14);path.lineTo(tx+10,MT+14);path.lineTo(tx+5,MT+20);path.close();poly(c,TX);
+        if(phone){
+            if(metres>0)text(c,Fmt.f("%.2f km",(float)metres/1000f),MR-14,MT+24,13,MU,Paint.Align.RIGHT,Typeface.DEFAULT);
+            text(c,sub,ML+14,MT+44,12,MU,Paint.Align.LEFT,Typeface.DEFAULT);return;}
         float mid=(SW_L+MR-10)/2;
         round(c,SW_L,MT+7,MR-10,MT+33,13,0xff1a1d20);
         round(c,style==1?mid:SW_L,MT+7,style==1?MR-10:mid,MT+33,13,lit());
@@ -120,9 +125,9 @@ final class CircuitCluster extends ClusterKit {
         String[] k={"BEST","LAST",t("예상"),t("최고 구간 합")};
         long pred=has&&lap.best>0?lap.best+g:-1;
         String[] val={LapTimer.format(lap.best),LapTimer.format(lap.last),LapTimer.format(pred),LapTimer.format(LapLog.sum(run.sectorBest))};
-        for(int i=0;i<4;i++){float y=217+i*21;
+        for(int i=0;i<(phone?3:4);i++){float y=phone?224+i*28:217+i*21;
             text(c,k[i],L,y,12,MU,Paint.Align.LEFT,Typeface.DEFAULT_BOLD);
-            bold(c,val[i],R,y,18,i==0||i==3?ACC:TX,Paint.Align.RIGHT);}
+            bold(c,val[i],R,y,phone?20:18,i==0||i==3?ACC:TX,Paint.Align.RIGHT);}
         driving(c);
         under(c);
     }
@@ -154,8 +159,8 @@ final class CircuitCluster extends ClusterKit {
         if(ci>=0&&cp.now(ci)>=0&&cp.before(ci)>=0)
             text(c,Fmt.f("%+.2f",(cp.now(ci)-cp.before(ci))/100f),R-width(gv,15,Typeface.DEFAULT_BOLD)-8,416,12,MU,Paint.Align.RIGHT,Typeface.DEFAULT);
         temps(c);
-        round(c,L,448,L+104,472,6,lapsOpen?lit():0xff1a1d20);
-        bold(c,t("랩 기록"),L+52,465,12,lapsOpen?TX:MU,Paint.Align.CENTER);
+        if(!phone){round(c,L,448,L+104,472,6,lapsOpen?lit():0xff1a1d20);
+            bold(c,t("랩 기록"),L+52,465,12,lapsOpen?TX:MU,Paint.Align.CENTER);}
         boolean ask=now-resetAsk<3000&&resetAsk>0;
         round(c,R-104,448,R,472,6,ask?0xff3a1a1e:0xff1a1d20);
         bold(c,ask?t("한 번 더 누르면 초기화"):t("초기화"),R-52,465,ask?10:12,ask?BAD:MU,Paint.Align.CENTER);
@@ -405,11 +410,11 @@ final class CircuitCluster extends ClusterKit {
     /** What a tap at x, y takes: NAME, a row of the open list (ROW0 + r, r 0 = the nearest), OUTSIDE (the list open: closes
      *  it), RESET (the corner: twice in 3 s), MODE (서킷 | 와인딩), LAPS (랩 기록: open / close, the panel closes it too), or -1. */
     private int place(float x,float y){
-        if(x>=ML&&x<=MR&&y>=MT&&y<MT+48)return x>=SW_L-6?MODE:NAME;
+        if(x>=ML&&x<=MR&&y>=MT&&y<MT+48)return x>=SW_L-6&&!phone?MODE:NAME;
         if(listing){int r=(int)((y-LIST_T)/ROW);return x<ML||x>MR||y<LIST_T||r>order().length?OUTSIDE:ROW0+r;}
         if(style==1)return -1;
         if(lapsOpen&&x>=ML&&x<=MR&&y>=MT)return LAPS;
-        return y<444?-1:x>=R-104?RESET:x>=L&&x<=L+104?LAPS:-1;
+        return y<444?-1:x>=R-104?RESET:x>=L&&x<=L+104&&!phone?LAPS:-1;
     }
     private static final int NAME=0,OUTSIDE=1,RESET=2,MODE=3,LAPS=4,ROW0=10;
     @Override void taps(Taps t){
