@@ -195,7 +195,17 @@ abstract class ClusterKit {
     protected void fill(Canvas c,float l,float t,float rr,float b,int color){p.setStyle(Paint.Style.FILL);p.setColor(col(color));c.drawRect(l,t,rr,b,p);}
     protected void round(Canvas c,float l,float t,float rr,float b,float rad,int color){
         if(this.b&&rad<Look.R_CARD&&rr-l>=24&&b-t>=24)rad=Math.min(Look.R_CARD,Math.min(rr-l,b-t)/2);   // B: a face's corner
-        p.setStyle(Paint.Style.FILL);p.setColor(col(color));r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);}
+        p.setStyle(Paint.Style.FILL);p.setColor(col(color));
+        if((rr-l)*(b-t)<60000||rad<=0){r.set(l,t,rr,b);c.drawRoundRect(r,rad,rad,p);return;}
+        // 4.2 keeps 1 MB of round rectangles, about six of these, and 10 MB of paths (from upstream 760eed8f).
+        roundPath.reset();
+        for(int i=0;i<4;i++){
+            float x=i==0||i==3?l:rr-2*rad,y=i<2?t:b-2*rad;
+            r.set(x,y,x+2*rad,y+2*rad);roundPath.arcTo(r,180+90*i,90);
+        }
+        roundPath.close();c.drawPath(roundPath.kept(),p);
+    }
+    private final KeyPath roundPath=new KeyPath();
     protected void outline(Canvas c,float l,float t,float rr,float b,float rad,float width,int color){
         if(this.b&&width<=1.5f&&rr-l>=24&&b-t>=24&&Look.neutral(color)&&lum(color)<=90)return;   // B: no dark frames round a face; a light or coloured edge (the chosen one, a warning) and an icon's line stay
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setColor(col(color));r.set(l+width/2,t+width/2,rr-width/2,b-width/2);

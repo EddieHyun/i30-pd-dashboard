@@ -3,7 +3,6 @@ package com.veloster.vehicle;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
-import android.graphics.RectF;
 import android.graphics.Shader;
 
 import static com.veloster.vehicle.DashMotion.sweep;
@@ -17,7 +16,6 @@ final class PageCeremony {
     private static final int WHITE=0xfff4fbff, ICE=0xff86dcff, MINT=0xff57f8cf, GOLD=0xffffbf57;
     private static final int DRAG=ClusterPicker.DRAG,CASSETTE=ClusterPicker.CASSETTE,RETRO=ClusterPicker.RETRO8;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF rect=new RectF();
     // One small batch of trailing dashes. No per-frame bitmap, path or blur-mask allocations.
     private final float[] ticks=new float[24*4];
     private int accent;
@@ -384,9 +382,8 @@ final class PageCeremony {
     }
     private void arc(Canvas c,float x,float y,float r,float a,float length,float w,int ink,float strength){
         if(Math.abs(length)<.5f)return;
-        p.setStyle(Paint.Style.STROKE);p.setColor(color(ink,strength));p.setStrokeWidth(w);
-        rect.set(x-r,y-r,x+r,y+r);
-        c.drawArc(rect,KeyPath.arc(a),KeyPath.arc(length),false,p);
+        p.setColor(color(ink,strength));
+        DialArt.sweep(c,x,y,r,a,length,w,p);   // a sweep that grows every frame: lines, not a new arc texture (from upstream 760eed8f)
     }
 
     /** Tapered light on the outer bezel, then a cooler, shorter return stroke. */

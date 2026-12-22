@@ -119,7 +119,7 @@ final class BoostCluster extends ClusterKit {
     private void dialLive(Canvas c,int acc){
         float bg=boostNeedle(),pk=peak();
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(18);r.set(DX-DR,DY-DR,DX+DR,DY+DR);
-        if(!Float.isNaN(bg)){float z=ang(0),a=ang(bg);p.setColor(col(bg>=0?acc:mix(acc,BG,.45f)));c.drawArc(r,Math.min(z,a),Math.abs(a-z),false,p);}
+        if(!Float.isNaN(bg)){float z=ang(0),a=ang(bg);DialArt.sweep(c,DX,DY,DR,Math.min(z,a),Math.abs(a-z),18,col(bg>=0?acc:mix(acc,BG,.45f)));}   // lines, not an arc texture a frame (from upstream 760eed8f)
         p.setStyle(Paint.Style.FILL);
         if(!Float.isNaN(pk)){float a=ang(pk)+90;line(c,px(DX,DR-10,a),py(DY,DR-10,a),px(DX,DR+30,a),py(DY,DR+30,a),4,YEL);}
         if(!Float.isNaN(bg)){float a=ang(bg)+90;line(c,px(DX,-22,a),py(DY,-22,a),px(DX,DR-46,a),py(DY,DR-46,a),5,FG);}   // stops short of the numbers: it rests on 0 most of a drive
@@ -191,7 +191,7 @@ final class BoostCluster extends ClusterKit {
 
     // ==== G1, G3-G5 (owner 12-15: gauges to try; G2 dropped) ====
     private void arc(Canvas c,float cx,float cy,float rad,float a,float sw,float width,int color){
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setColor(col(color));r.set(cx-rad,cy-rad,cx+rad,cy+rad);c.drawArc(r,a,sw,false,p);p.setStyle(Paint.Style.FILL);
+        DialArt.sweep(c,cx,cy,rad,a,sw,width,col(color));   // the gauges' value arcs move every frame: lines (from upstream 760eed8f)
     }
     /** The peak under a big number: "최고  +1.29 @ 4,610 rpm" centred at x. */
     private void peakUnder(Canvas c,float x,float y,float size){

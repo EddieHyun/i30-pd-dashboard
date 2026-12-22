@@ -76,7 +76,7 @@ public final class GaugeRenderer {
             if(style==0){
                 float cy=t+107,r=63;
                 p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Look.GAUGE);p.setColor(T(LINE));RectF arc=rr;arc.set(cx-r,cy-r,cx+r,cy+r);c.drawArc(arc,150,240,false,p);
-                if(ok){p.setColor(T(BLUE));c.drawArc(arc,150,KeyPath.arc(240*f),false,p);}
+                if(ok){p.setColor(T(BLUE));DialArt.sweep(c,cx,cy,r,150,240*f,Look.GAUGE,p);}   // lines (from upstream 760eed8f)
                 if(i==0)ColdRpm.arc(c,arc,150,240,hi,hi,5,2);   // 냉간 한계 (the rpm card)
                 for(int tick=0;tick<=8;tick++){double a=Math.toRadians(150+30*tick);line(c,cx+(float)Math.cos(a)*54,cy+(float)Math.sin(a)*54,cx+(float)Math.cos(a)*60,cy+(float)Math.sin(a)*60,MUTED,1);}
                 if(ok){double a=Math.toRadians(150+240*f);line(c,cx,cy,cx+(float)Math.cos(a)*48,cy+(float)Math.sin(a)*48,WHITE,2);p.setStyle(Paint.Style.FILL);p.setColor(T(BLUE));c.drawCircle(cx,cy,4,p);}

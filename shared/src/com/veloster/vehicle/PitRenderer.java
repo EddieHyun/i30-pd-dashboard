@@ -2195,7 +2195,7 @@ public final class PitRenderer {
             float cx=x+32,cy=y+(head?46:56),radius=head?17:23;
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(head?3:4);paint.setColor(T(LINE));
             RectF arc=rr;arc.set(cx-radius,cy-radius,cx+radius,cy+radius);if(!live)c.drawArc(arc,150,240,false,paint);
-            if(position){paint.setColor(T(BLUE));c.drawArc(arc,150,KeyPath.arc(240*f),false,paint);}
+            if(position){paint.setColor(T(BLUE));DialArt.sweep(c,cx,cy,radius,150,240*f,head?3:4,paint);}   // lines (from upstream 760eed8f)
             paint.setStyle(Paint.Style.FILL);
             if(position){double angle=Math.toRadians(150+240*f);stroke(c,cx,cy,cx+(float)Math.cos(angle)*(radius-6),cy+(float)Math.sin(angle)*(radius-6),WHITE,1.5f);paint.setColor(T(BLUE));c.drawCircle(cx,cy,2,paint);}
             fittedNumber(c,number,x+58,y+(head?54:66),head?26:28,w-68,color);
@@ -2224,7 +2224,7 @@ public final class PitRenderer {
             float cx=big?x+w*0.73f:x+w/2,cy=big?y+116:y+150,rad=big?62:42,sw=big?9:6;
             if(!live){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(sw);paint.setColor(T(LINE));rr.set(cx-rad,cy-rad,cx+rad,cy+rad);c.drawArc(rr,150,240,false,paint);paint.setStyle(Paint.Style.FILL);
                 scaleEnds(c,lo,hi,cx-rad*0.87f,cx+rad*0.87f,cy+rad*0.5f+(big?24:18),big?13:11);}
-            if(lpP()&&position){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(sw);paint.setColor(T(BLUE));rr.set(cx-rad,cy-rad,cx+rad,cy+rad);c.drawArc(rr,150,KeyPath.arc(240*f),false,paint);paint.setStyle(Paint.Style.FILL);
+            if(lpP()&&position){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(sw);paint.setColor(T(BLUE));DialArt.sweep(c,cx,cy,rad,150,240*f,sw,paint);paint.setStyle(Paint.Style.FILL);
                 double a=Math.toRadians(150+240*f);stroke(c,cx,cy,cx+(float)Math.cos(a)*(rad-sw-4),cy+(float)Math.sin(a)*(rad-sw-4),WHITE,big?2.5f:1.5f);paint.setColor(T(BLUE));c.drawCircle(cx,cy,big?4:3,paint);}
         }
         if(lpP()){String number=ok||i==8?value(PREFIX[i]):"—";

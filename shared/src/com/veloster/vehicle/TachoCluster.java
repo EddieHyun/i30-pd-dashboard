@@ -197,9 +197,8 @@ final class TachoCluster extends ClusterKit {
     private final int[] LC0_MT={YEL,RED,0},LC0_DCT={RED,0};
     private void sector(Canvas c,float d0,float d1,String val,String unit,float frac,boolean fromEnd,int acc){
         float r=AR1-8,p0=d0+3.5f,p1=d1-3.5f,f=Float.isNaN(frac)?0:clamp(frac,0,1);
-        if(f>.01f){float s0=KeyPath.arc(fromEnd?p1-(p1-p0)*f:p0),s1=KeyPath.arc(fromEnd?p1:p0+(p1-p0)*f);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(8);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(acc);this.r.set(CX-r,CY-r,CX+r,CY+r);
-            c.drawArc(this.r,s0,s1-s0,false,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
+        if(f>.01f){float s0=fromEnd?p1-(p1-p0)*f:p0,s1=fromEnd?p1:p0+(p1-p0)*f;   // lines, not a new arc texture a frame (from upstream 760eed8f)
+            DialArt.sweep(c,CX,CY,r,s0,s1-s0,8,acc);p.setStyle(Paint.Style.FILL);p.setColor(acc);c.drawCircle(px(s0,r),py(s0,r),4,p);c.drawCircle(px(s1,r),py(s1,r),4,p);
             float tip=fromEnd?s0:s1;dot(c,px(tip,r),py(tip,r),4.5f,FG);}
         float am=(d0+d1)/2,tx=px(am,AR0+28),ty=py(am,AR0+28);
         c.save();c.rotate(tilt(am),tx,ty);   // the reading leans with the round dial
@@ -274,11 +273,12 @@ final class TachoCluster extends ClusterKit {
     private float ox,oy;
     private float qx(float deg,float rad){return ox+(float)Math.cos(Math.toRadians(deg))*rad;}
     private float qy(float deg,float rad){return oy+(float)Math.sin(Math.toRadians(deg))*rad;}
-    /** An arc round (ox, oy): from, sweep in degrees (the moving end on KeyPath's 0.5° grid, so 4.2 reuses its texture). */
+    /** An arc round (ox, oy): from, sweep in degrees, drawn as short lines. */
     private void arcAt(Canvas c,float rad,float from,float sweep,float w,int color,boolean roundCap){
         if(sweep<=0)return;
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(w);p.setStrokeCap(roundCap?Paint.Cap.ROUND:Paint.Cap.BUTT);p.setColor(col(color));
-        r.set(ox-rad,oy-rad,ox+rad,oy+rad);c.drawArc(r,from,sweep,false,p);p.setStrokeCap(Paint.Cap.BUTT);p.setStyle(Paint.Style.FILL);
+        // Short lines (DialArt.sweep, from upstream 760eed8f): an arc whose end follows the rpm was a new texture on 4.2 every frame.
+        DialArt.sweep(c,ox,oy,rad,from,sweep,w,col(color));
+        if(roundCap){dot(c,qx(from,rad),qy(from,rad),w/2,color);dot(c,qx(from+sweep,rad),qy(from+sweep,rad),w/2,color);}
     }
     /** The lit arc from 0 rpm to the rpm in two colours blended along the dial, in 15° pieces (each whole piece the same
      *  arc every frame); alpha &lt; 255 for a wider glow under it. */

@@ -16,10 +16,13 @@ public class Paint {
     public void setFilterBitmap(boolean f){flags=f?flags|FILTER_BITMAP_FLAG:flags&~FILTER_BITMAP_FLAG;}
     public void setAntiAlias(boolean a){flags=a?flags|ANTI_ALIAS_FLAG:flags&~ANTI_ALIAS_FLAG;}
     public void setColor(int c){color=c;}
+    public int getColor(){return color;}
+    public Style getStyle(){return style;}
     public void setAlpha(int a){color=(color&0xffffff)|((a&255)<<24);}
     public void setStyle(Style s){style=s;}
     public void setStrokeWidth(float w){width=w;}
     public void setStrokeCap(Cap c){cap=c;}
+    public Cap getStrokeCap(){return cap;}
     public enum Join{MITER,ROUND,BEVEL}
     public void setStrokeJoin(Join j){}   // the preview strokes are always round-joined (Canvas.stroke)
     public void setTextSize(float s){size=s;}

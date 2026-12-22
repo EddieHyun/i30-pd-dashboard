@@ -2,7 +2,6 @@ package com.veloster.vehicle;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
@@ -43,7 +42,6 @@ final class ApexCluster extends ClusterKit {
     int shiftTarget=6000;
     ShiftGuide.Cue cue;
     private final Path needle=new Path();
-    private final Shader band=new LinearGradient(34,284,346,108,0xff008dd9,0xffbbf4ff,Shader.TileMode.CLAMP);
     private Bitmap plate;private long plateKey;
     private Telemetry.Series lateral,longitudinal,boost;private long trailAt,boostAt;
 
@@ -133,9 +131,11 @@ final class ApexCluster extends ClusterKit {
         boolean shift=cue!=null&&cue.shift;int leds=cue==null?0:cue.leds;
         if(!Float.isNaN(rpm)){
             float stop=SWEEP*target/MAX_RPM,sweep=SWEEP*f;
-            if(themedBand())arc(c,X,Y,181,START,Math.min(stop,sweep),11,ICE);
-            else bandArc(c,Math.min(stop,sweep));
-            if(sweep>stop)arc(c,X,Y,181,START+stop,sweep-stop,11,RED);
+            // Short lines that follow the reading (DialArt.sweep, from upstream 760eed8f): a new drawArc each frame was a new texture on 4.2.
+            float end=Math.min(stop,sweep);
+            if(themedBand())DialArt.sweep(c,X,Y,181,START,end,11,col(ICE));
+            else for(float a=0;a<end;a+=6){float from=Math.max(0,a-.3f);DialArt.sweep(c,X,Y,181,START+from,Math.min(end,a+6)-from,11,bandColor(START+a+3));}
+            if(sweep>stop)DialArt.sweep(c,X,Y,181,START+stop,sweep-stop,11,col(RED));
         }
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);p.setColor(col(INK));c.drawLines(DIVIDERS,0,DIVIDERS.length,p);p.setStyle(Paint.Style.FILL);
         if(!Float.isNaN(rpm)){
@@ -157,12 +157,11 @@ final class ApexCluster extends ClusterKit {
     }
     /** The N theme keeps upstream's blue gradient on the rpm band; another theme or a drive-mode colour fills it plain. */
     private boolean themedBand(){return Theme.modeAccent()!=0||!"n".equals(Theme.current().id);}
-    private final android.graphics.RectF bandR=new android.graphics.RectF(X-181,Y-181,X+181,Y+181);
-    private final Paint bandP=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private void bandArc(Canvas c,float sweep){
-        if(Float.isNaN(sweep)||sweep<.25f)return;
-        bandP.setStyle(Paint.Style.STROKE);bandP.setStrokeWidth(11);bandP.setShader(band);
-        c.drawArc(bandR,START,sweep,false,bandP);
+    /** The N theme's rpm band runs from blue at the lower left to ice at the upper right (upstream's gradient, one colour a piece). */
+    private static int bandColor(float degrees){
+        double a=Math.toRadians(degrees);
+        float dx=312,dy=-176,x=X+181*(float)Math.cos(a)-34,y=Y+181*(float)Math.sin(a)-284;
+        return mix(0xffbbf4ff,0xff008dd9,Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy))));
     }
     private void corner(Canvas c){
         box(c,415,121,787,355,14,PLATE);

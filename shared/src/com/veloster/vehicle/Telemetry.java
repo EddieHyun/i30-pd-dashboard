@@ -379,7 +379,10 @@ public final class Telemetry {
         leverCheck=-1;leverFrozen=0;mtCand=0;mtShown=0;mtCandAt=0;mtRatioMin=mtRatioMax=0;mtReverse=false;idleTarget=Float.NaN;idleKmh=0;clutchLast=-1;clutchToggled=false;mtStale=false;milSeen=false;
         for(int i=0;i<LABELS.length;i++) { counts[i]=0; valid[i]=false; changed[i]=false; seen[i]=false; history[i]=null; }
     }
+    // Many signals have no source on this car. They share one sample instead of a new object each, every frame (from upstream 760eed8f).
+    private static final Sample NEVER=new Sample(0,false,false,false,false,Long.MAX_VALUE);
     public synchronized Sample sample(int i, long now) {
+        if(!seen[i])return NEVER;
         boolean stale=seen[i] && now-times[i]>=staleMs(i);   // 01A5's gears 2.5 s (an old one is the shafts' estimate's to replace; the phone gets null), hscan's fast values 2.5 s, the rest 60 s
         // brake pressure rests at 1-2 bar with the pedal up; with the switch known released every screen reads 0, not "slightly pressed"
         float v=i==10&&valid[BRAKE_SWITCH]&&values[BRAKE_SWITCH]==0&&now-times[BRAKE_SWITCH]<FAST_STALE_MS?0:values[i];
