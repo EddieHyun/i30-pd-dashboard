@@ -3,6 +3,8 @@ package com.veloster.vehicle;
 import com.veloster.i18n.UiText;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.os.StatFs;
 import java.io.ByteArrayOutputStream;
@@ -35,6 +37,8 @@ public final class FontManager {
     public static final class Entry{
         public final SystemFonts.Family family;public final BundledFonts.Font bundled;public final String name,detail;public final boolean usable;
         public volatile Typeface regular,bold;
+        /** A bundled font's preview, baked (scripts/FontPreviews.java): an alpha mask the pane colours. */
+        public volatile Bitmap image;
         Entry(SystemFonts.Family family,BundledFonts.Font bundled,String name,String detail,Typeface regular,Typeface bold,boolean usable){
             this.family=family;this.bundled=bundled;this.name=name;this.detail=detail;this.regular=regular;this.bold=bold;this.usable=usable;}
         public boolean stock(){return family!=null&&family.stock();}
@@ -43,7 +47,7 @@ public final class FontManager {
         public boolean variable(){return family!=null&&family.regular!=null&&family.regular.variable;}
         /** Stable across scans: the source and the regular file. */
         public String key(){return bundled!=null?"app:"+bundled.regular:family.source+":"+(family.regular==null?"":family.regular.path);}
-        public boolean needsLoad(){return bundled!=null&&regular==null;}
+        public boolean needsLoad(){return bundled!=null&&regular==null&&image==null;}
     }
     /** What a scan found. */
     public static final class Snapshot{
@@ -125,8 +129,14 @@ public final class FontManager {
 
     /** Loads a bundled row's typefaces straight from the APK and drops the other bundled rows' (one held at a time). */
     public void load(Snapshot s,Entry e){
-        if(e.bundled==null||e.regular!=null)return;
-        for(Entry o:s.entries)if(o!=e&&o.bundled!=null){o.regular=null;o.bold=null;}
+        if(!e.needsLoad())return;
+        for(Entry o:s.entries)if(o!=e&&o.bundled!=null){o.regular=null;o.bold=null;o.image=null;}
+        // The baked preview first (from upstream ee728de7): opening the TTF leaves the whole font in 4.2's typeface cache after
+        // the pane shuts, and a pack font shows before its pack is here. The typefaces only when it is missing.
+        try{InputStream in=context.getAssets().open("font-previews/"+e.bundled.regular+".png");
+            try{Bitmap d=BitmapFactory.decodeStream(in);if(d!=null)try{e.image=d.extractAlpha();return;}finally{d.recycle();}}finally{in.close();}
+        }catch(IOException x){android.util.Log.w("VehicleDash","font preview "+e.bundled.regular+": "+x);}
+        catch(OutOfMemoryError x){android.util.Log.w("VehicleDash","font preview "+e.bundled.regular+": "+x);}
         try{
             if(e.bundled.pack){   // installed: its /system/fonts copies; else the pack's files
                 SystemFonts.Family own=installedOwn(e.bundled);File d=packDir(e.bundled);

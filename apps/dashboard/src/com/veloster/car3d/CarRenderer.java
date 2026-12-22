@@ -102,6 +102,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     // ---- GL thread -----------------------------------------------------------------------------------------------
     @Override public void onSurfaceCreated(GL10 unused, EGLConfig config) {
         synchronized (lock) { uploaded = false; skyUploaded = false; plateUploaded = false; texSky = texEnv = texEnvCube = texPlate = 0; }   // a new context: every buffer and texture is gone
+        vbo = ibo = null; texBase = texGlow = 0;   // and it can reuse the old one's numbers (from upstream ee728de7)
         bodyV = new Program[4]; lampV = new Program[4]; glassV = new Program[4]; floorV = new Program[4];
         select(CarProbe.DEFAULT_SHADE);
         halo = new Program(HALO_VS, HALO_FS); rim = new Program(RIM_VS, RIM_FS); sky = new Program(SKY_VS, SKY_FS);
@@ -334,6 +335,15 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         if (now < probeSince) return;
         double ms = (now - t0) / 1e6;
         probeN++; probeSum += ms; if (ms > probeMax) probeMax = ms; probeW = width; probeH = height;
+    }
+
+    /** GL thread, before pausing (from upstream ee728de7): some drivers keep a host copy of every glBufferData upload past
+     *  the context's end. A kept context uploads the mesh again on the next frame. */
+    void releaseMesh() {
+        if (vbo == null) return;
+        GLES20.glDeleteBuffers(vbo.length, vbo, 0); GLES20.glDeleteBuffers(ibo.length, ibo, 0); vbo = ibo = null;
+        GLES20.glDeleteTextures(2, new int[] {texBase, texGlow}, 0); texBase = texGlow = 0;
+        synchronized (lock) { uploaded = false; }
     }
 
     private void upload(CarModel m, Bitmap base, Bitmap glowMap) {

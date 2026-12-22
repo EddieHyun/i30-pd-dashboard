@@ -63,7 +63,8 @@ final class CarView extends FrameLayout implements Runnable {
     private final Hud hud;
     private final SharedPreferences prefs;
     private Runnable onExit;
-    private boolean running, feedAvailable;
+    private volatile boolean running;   // read on the GL thread too
+    private boolean feedAvailable;
     private volatile String failure;
     /** The car shows once its first whole frame is on screen (from upstream 7839d225): until then the HUD covers the GL
      *  view with the loading line; a new backdrop keeps the old one on screen until it is drawn. */
@@ -258,6 +259,11 @@ final class CarView extends FrameLayout implements Runnable {
         if (!running) return;
         running = false; removeCallbacks(this);
         CarProbe.reset(); appliedScale = -2;
+        gl.queueEvent(new Runnable() { public void run() {   // runs on the GL thread even when the surface has gone already
+            javax.microedition.khronos.egl.EGL10 egl = (javax.microedition.khronos.egl.EGL10) javax.microedition.khronos.egl.EGLContext.getEGL();
+            javax.microedition.khronos.egl.EGLContext ctx = egl.eglGetCurrentContext();
+            if (ctx != null && !javax.microedition.khronos.egl.EGL10.EGL_NO_CONTEXT.equals(ctx)) renderer.releaseMesh();
+        }});
         gl.onPause();
         frameGate.paused();
         prefs.edit().putFloat("yaw", yaw).putFloat("pitch", pitch).putFloat("dist", dist).apply();
@@ -344,6 +350,7 @@ final class CarView extends FrameLayout implements Runnable {
         }
         @Override public void onSurfaceChanged(GL10 g, int w, int h) { if (!broken) try { renderer.onSurfaceChanged(g, w, h); } catch (Throwable e) { fail(e); } }
         @Override public void onDrawFrame(GL10 g) {
+            if (!running) return;   // a frame still queued must not upload the mesh again after releaseMesh
             if (broken) { android.opengl.GLES20.glClearColor(0.035f, 0.04f, 0.055f, 1); android.opengl.GLES20.glClear(android.opengl.GLES20.GL_COLOR_BUFFER_BIT); return; }
             try {
                 final int ticket = frameGate.drawn(renderer.drawFrame());

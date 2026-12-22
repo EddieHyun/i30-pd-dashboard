@@ -906,7 +906,7 @@ public final class PitRenderer {
      *  row (current), the picked row and its regular / bold for the preview, the first row shown, and the state lines. */
     public static final class FontView{
         public String[] names={},details={};public boolean[] usable={};public Typeface[] faces={};public int current=-1,pick=-1,top;
-        public Typeface regular,bold;public boolean scanned,busy,loading,pending,root;public long free=-1;public String currentName="",refusal;
+        public Typeface regular,bold;public Bitmap image;public boolean scanned,busy,loading,pending,root;public long free=-1;public String currentName="",refusal;
     }
     private FontView fontView=new FontView();
     public void setFonts(FontView v){if(v!=null)fontView=v;}
@@ -942,6 +942,8 @@ public final class PitRenderer {
         boolean picked=f.pick>=0&&f.pick<n;float mid=(PL+PR)/2,my=(top+SettingsLayout.FP_B)/2+5;
         if(!picked)centered(c,UiText.t("왼쪽에서 글꼴 선택"),mid,my,14,MUTED,false);
         else if(f.loading)centered(c,UiText.t("불러오는 중…"),mid,my,14,MUTED,false);
+        else if(f.image!=null){paint.setColor(T(WHITE));c.drawBitmap(f.image,PL+6,top+24,paint);   // baked (FontPreviews): baselines as below
+            fitted(c,f.details[f.pick],PL+10,SettingsLayout.FP_B-12,11,pw,MUTED);}
         else if(f.regular==null)centered(c,UiText.t("글꼴 열기 실패"),mid,my,14,MUTED,false);
         else{float y=top+56;
             for(int i=0;i<FONT_SAMPLE.length;i++){boolean bold=i==1;

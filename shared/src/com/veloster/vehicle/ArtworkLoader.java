@@ -8,20 +8,25 @@ import android.view.View;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 
 /** One background decoder with a replaceable pending job; never fetches artwork from a network. */
 public final class ArtworkLoader {
+    // A provider can keep a read blocked after close(): the worker never pins the page or its Activity (from upstream ee728de7).
     private final Context context;
-    private final View view;
-    private long revision=-1;
+    private final WeakReference<View> view;
+    private long revision=-1,generation;
     private String trackKey="";
     private MediaState.Snapshot pending;
     private boolean running,closed;
     private volatile Bitmap bitmap;
-    public ArtworkLoader(Context c,View v){context=c;view=v;}
+    public ArtworkLoader(Context c,View v){context=c.getApplicationContext();view=new WeakReference<View>(v);}
     public Bitmap bitmap(){return bitmap;}
     public synchronized void request(MediaState.Snapshot track){
-        if(closed||track.artworkRevision==revision)return;
+        if(closed)return;
+        if(track==null){clear();return;}   // null: the screen no longer shows a cover
+        if(track.artworkRevision==revision)return;
+        generation++;
         revision=track.artworkRevision;
         String nextKey=track.source+"\n"+track.title;
         if(!trackKey.equals(nextKey))bitmap=null;   // the same track keeps what it shows until the decoder has the next (its own art, or the kept one)
@@ -31,26 +36,36 @@ public final class ArtworkLoader {
         new Thread(new Runnable(){public void run(){decodePending();}},"NMode-artwork").start();
     }
     public synchronized void open(){closed=false;revision=-1;}
-    public synchronized void close(){closed=true;pending=null;bitmap=null;revision=-1;}
+    public synchronized void close(){closed=true;clear();}
+    /** A return to the same track can reuse its revision while the old read is still in flight: a new generation drops it. */
+    private void clear(){generation++;revision=-1;pending=null;bitmap=null;trackKey="";}
+    private synchronized boolean current(long job){return generation==job;}
     private void decodePending(){
         while(true){
             final MediaState.Snapshot track;
+            final long job;
             synchronized(this){
                 if(closed||pending==null){running=false;return;}
-                track=pending;pending=null;
+                track=pending;pending=null;job=generation;
             }
             Bitmap decoded=null;
             try{
                 byte[] bytes=track.artworkBytes;String key=ArtCache.key(track.artist,track.title);ArtCache cache=ArtCache.shared;
                 if(bytes==null && track.artworkUri.length()>0)try{bytes=read(context,track.artworkUri);}catch(Exception e){android.util.Log.i("VehicleDash","Album artwork unavailable: "+e);}
+                if(!current(job))continue;
                 decoded=decode(bytes);
                 if(decoded!=null&&track.artworkBytes==null&&cache!=null)cache.put(key,bytes);   // a file the stock app may overwrite (iPod, CarPlay, USB): kept by track
                 if(decoded==null&&cache!=null)decoded=decode(cache.get(key));   // none from the stock app (or unreadable): the one kept for this track
             }catch(Exception e){android.util.Log.i("VehicleDash","Album artwork unavailable");}
             catch(OutOfMemoryError e){android.util.Log.i("VehicleDash","Album artwork exceeds decoder memory");}
-            synchronized(this){if(!closed && track.artworkRevision==revision)bitmap=decoded;}
-            if(view!=null)view.post(new Runnable(){public void run(){view.invalidate();}});   // the floating window's has none: its tick sees the new art
+            synchronized(this){if(generation!=job)continue;bitmap=decoded;}
+            postRedraw(job);   // the floating window's has no view: its tick sees the new art
         }
+    }
+    private void postRedraw(final long job){
+        View owner=view.get();
+        if(owner==null)return;
+        owner.post(new Runnable(){public void run(){View target=view.get();if(target!=null&&current(job))target.invalidate();}});
     }
     private Bitmap decode(byte[] bytes){
         if(bytes==null || bytes.length==0 || bytes.length>2*1024*1024)return null;
