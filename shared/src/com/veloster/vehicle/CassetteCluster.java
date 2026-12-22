@@ -99,7 +99,7 @@ final class CassetteCluster extends ClusterKit {
             // A single moving assembly: shell, label, tape packs, window and both hubs.
             c.translate(0,drop);
         }
-        selectTape(has?artwork:null,has&&(music.artworkBytes!=null||!music.artworkUri.isEmpty()));
+        selectTape(has?artwork:null,has&&music.hasArt);
         if(shell!=null)blit(c,printed!=null?printed:shell,0,0,480,282,34,67,514,349);
         else{
             round(c,34,67,514,349,12,0xff503c2d);

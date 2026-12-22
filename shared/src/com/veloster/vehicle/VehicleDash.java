@@ -1554,7 +1554,7 @@ public final class VehicleDash extends View implements Runnable {
         if(CarOutlet.clients.get()==0||now-mediaAt<1000&&now>=mediaAt&&mv==mediaMoved)return;mediaAt=now;mediaMoved=mv;
         MediaState.Snapshot t=mediaState.snapshot(SystemClock.elapsedRealtime());String k=ArtCache.key(t.artist,t.title);
         if(!k.equals(artKey)){artKey=k;artKept=cache!=null&&cache.has(k);}   // one look at the disk per track
-        CarOutlet.media(mediaLine.next(t,t.artworkBytes!=null||t.artworkUri.length()>0||artKept,now));
+        CarOutlet.media(mediaLine.next(t,t.hasArt||artKept,now));
     }
     /** The track now for the floating window; asks its loader for the album art. */
     public static MediaState.Snapshot floatTrack(){MediaState.Snapshot t=mediaState.snapshot(SystemClock.elapsedRealtime());if(floatArt!=null)floatArt.request(t);return t;}
