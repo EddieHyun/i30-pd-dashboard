@@ -156,7 +156,7 @@ final class SoundLink {
         out.writeByte('S');
         out.writeBoolean(EngineSound.fast);out.writeInt(EngineSound.yieldMode);out.writeInt(EngineSound.boostLevel);out.writeInt(EngineSound.place);
         out.writeInt(EngineSound.ringLead);out.writeInt(EngineSound.ringFade);out.writeBoolean(EngineSound.leadAuto);out.writeInt(EngineSound.stage);
-        out.writeDouble(EngineSound.bass);out.writeDouble(EngineSound.toneCut);
+        out.writeDouble(EngineSound.bass);out.writeDouble(EngineSound.toneCut);out.writeDouble(EngineSound.smooth);out.writeBoolean(EngineSound.ring44);
         out.writeFloat(s.volume);out.writeInt(s.voiceEngine);out.writeInt(s.voiceExhaust);
         out.writeDouble(s.popRate);out.writeDouble(s.turboVol);out.writeDouble(s.bovVol);out.writeDouble(s.lead);out.writeDouble(s.engineMix);
         out.writeDouble(s.limiterVol);out.writeDouble(s.crackVol);out.writeDouble(s.bubbleVol);out.writeDouble(s.popLen);
@@ -165,7 +165,7 @@ final class SoundLink {
     static void applySettings(DataInputStream in,EngineSound s)throws IOException{
         EngineSound.fast=in.readBoolean();EngineSound.yieldMode=in.readInt();EngineSound.boostLevel=in.readInt();EngineSound.place=in.readInt();
         EngineSound.ringLead=in.readInt();EngineSound.ringFade=in.readInt();EngineSound.leadAuto=in.readBoolean();EngineSound.stage=in.readInt();
-        EngineSound.bass=in.readDouble();EngineSound.toneCut=in.readDouble();
+        EngineSound.bass=in.readDouble();EngineSound.toneCut=in.readDouble();EngineSound.smooth=in.readDouble();EngineSound.ring44=in.readBoolean();
         s.volume=in.readFloat();int e=in.readInt(),x=in.readInt();if(e!=s.voiceEngine||x!=s.voiceExhaust)s.voice(e,x);
         s.popRate=in.readDouble();s.turboVol=in.readDouble();s.bovVol=in.readDouble();s.lead=in.readDouble();s.engineMix=in.readDouble();
         s.limiterVol=in.readDouble();s.crackVol=in.readDouble();s.bubbleVol=in.readDouble();s.popLen=in.readDouble();
@@ -180,20 +180,20 @@ final class SoundLink {
         private final float[] v=new float[SIGS.length];private final boolean[] ok=new boolean[SIGS.length];private final int[] age=new int[SIGS.length];
         private long at=-1;private VehicleProfile prof=VehicleProfile.of(VehicleProfile.Fuel.PETROL,VehicleProfile.Trans.DCT);
         private final float[] rv=new float[SIGS.length];private final boolean[] rok=new boolean[SIGS.length];private final int[] rage=new int[SIGS.length];
-        /** One 'V' record (its type byte already read); the socket is read before the lock. */
+        private static final VehicleProfile.Fuel[] FUELS=VehicleProfile.Fuel.values();private static final VehicleProfile.Trans[] TRANS=VehicleProfile.Trans.values();   // values() copies its array on every call
+        /** One 'V' record (its type byte already read); the socket is read before the lock. Allocates nothing (the :sound GC). */
         void read(DataInputStream in)throws IOException{
             for(int k=0;k<SIGS.length;k++){rv[k]=in.readFloat();rok[k]=in.readBoolean();rage[k]=in.readInt();}
             int fuel=in.readByte(),trans=in.readByte();float red=in.readFloat();boolean held=in.readBoolean();
-            VehicleProfile p=VehicleProfile.of(VehicleProfile.Fuel.values()[fuel],VehicleProfile.Trans.values()[trans]);p.redline=red;
+            VehicleProfile p=VehicleProfile.of(FUELS[fuel],TRANS[trans]);p.redline=red;
             RevPreview.held=held;
             synchronized(this){System.arraycopy(rv,0,v,0,v.length);System.arraycopy(rok,0,ok,0,ok.length);System.arraycopy(rage,0,age,0,age.length);prof=p;at=SystemClock.elapsedRealtime();}
         }
         synchronized long at(){return at;}
-        public synchronized Telemetry.Sample sample(int sig,long now){
+        public synchronized void sample(int sig,long now,EngineSound.Val o){
             int k=-1;for(int i=0;i<SIGS.length;i++)if(SIGS[i]==sig)k=i;
-            if(k<0||at<0)return new Telemetry.Sample(0,false,false,false,false,Long.MAX_VALUE);
-            long a=age[k]+Math.max(0,now-at);boolean valid=ok[k]&&a<Telemetry.FAST_STALE_MS;
-            return new Telemetry.Sample(v[k],valid,false,true,!valid,a);
+            if(k<0||at<0){o.value=0;o.valid=false;o.ageMs=Long.MAX_VALUE;return;}
+            long a=age[k]+Math.max(0,now-at);o.value=v[k];o.valid=ok[k]&&a<Telemetry.FAST_STALE_MS;o.ageMs=a;
         }
         public synchronized VehicleProfile profile(){return prof;}
     }

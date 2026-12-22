@@ -32,6 +32,25 @@
    - 레이스(page 2)·클래식(page 5), 50 ms: 새 방식은 3번째에 몰리고 N은 최대 100, 옛 방식은 4번째가 섞이고 기록 중앙 79·85. RPM이 안 변하면 새 값이 없어 프레임을 건너뛰니 같은 조건끼리 본다.
 3. 나빠졌는지: `avg`·`max`가 같은지, 끊김이 늘지 않았는지. 눈으로는 정차 공회전에서 바늘이 고르게 움직이는지.
 
+## 엔진음 다음 연결 (test-1222l): '탁'(링 뒤쪽) · '지직'(공회전) · 음악 재개 (2026-12-22 오후, 실차 확인 남음)
+
+12-22 낮 실차(별도 프로세스, 보고서 `D:/Utility/i30-layout-preview/2026-12-22/engine_glitch/index_one_file.html` 맨 위): pcm2p는 내내 RUNNING·trigger_time 그대로(출력 재시작 아님). 늦음 0·리미터 0 %(크기 15)에서도 '탁', 엔진음 끄고 음악만이면 없음. PC 모의: 링이 내는 샘플 = 우리가 쓴 샘플, 반복 지점(22049→0) 튐 없음, 크기 15 %의 이웃 차이 최대 3204 → **'탁'은 링 뒤(믹서·11025→44100 변환·출력) 후보**. 공회전 '지직'은 리미터 출렁임(폭발마다 이득 0.43~0.51 출렁, 1000 rpm 0.23)과 뾰족한 펄스(폭발당 봉우리 3.9개, 1000 rpm 1.3개).
+
+test-1222l 새 숨은 값(기본 = 지금 소리, `carpi t 'set …'`로 바로):
+- `engine_sound_ring44` 0/1: 1 = 자동의 링을 44.1 kHz로(우리 쪽 4배 보간 Up4) → 믹서 변환을 안 거침. 바꾸면 페이드 뒤 같은 출력을 그 속도로 다시 연다(로그 `ring 88200 at 44100 Hz`). 에뮬레이터 CPU +10~16 ms/초(코어의 1~1.6 %), 메모리 링 +132 KB(앱 힙)·공유 버퍼 +132 KB
+- `engine_sound_smooth` 0/50/100: 1000 rpm 아래만(750 rpm 이하에서 다) 700 Hz 저역 통과 섞기 + 리미터 풀림 최대 5배 느리게. 1000 rpm 이상은 바이트까지 같음. PC: 650 rpm 출렁임 0.43 → 0.30(50) → 0.17(100), 봉우리 3.9 → 1.9개, 크기 −1.8 dB, 저음 그대로
+- 튐 기록(늘 켬): 링에 쓰는 샘플에서 이웃 차이가 직전 1초 최대의 1.5배(최소 1000)를 넘으면 `Engine sound: click HH:MM:SS.mmm step N (last 1 s up to M) rpm R limiter gain G % in our sound|seam in|seam out` (다른 스레드가 2초마다). 30초 줄에 `near N min ahead A, steps max S clicks C`(near = 쓸 때 헤드가 한 블록 안에 들어온 횟수)
+- 음악 재개 결함 고침(바로 적용): 링이 서 있으면 5초마다 새 트랙(`the ring still stands after N ms, a new track`, 돌아오면 `moves again after N ms (new track k)`)
+
+순서(BT 음악 켠 채, owner가 들을 때만, 정차 중이 편함):
+- [ ] 0. test-1222l 설치·`ver` 확인. 지금 값 적기 `carpi t 'get engine_sound engine_sound_volume engine_sound_mix engine_sound_process engine_sound_lead engine_sound_fade engine_sound_hpf engine_sound_smooth engine_sound_ring44'`. `carpi pcmwatch start 1800`
+- [ ] 1. **'탁'(링 뒤쪽)**, 지난번 값(process 1·lead 1536)·크기 15 그대로: `set engine_sound_ring44 0` 3분 → `1` 3분 → `0` 3분. owner '탁' 시각을 그때그때 적기(파이 시각)
+  - 판단: 그 시각 ±1초에 `click` 줄이 있으면 우리 샘플(종류 보기: in our sound / seam = 늦음 이음새), 없고 `ring late`도 없으면 링 뒤. 44.1k에서만 사라지면 변환이 원인. pcmwatch `trigger`가 바뀌었으면 출력 재시작
+  - 경로 0(앞, SPDIF·pcm1p)에서 들은 것은 따로 적는다
+- [ ] 2. **'지직'(공회전)**, 정차 공회전·크기 100(지난번 지직 들은 값): `set engine_sound_smooth 0` 1분 → `50` 1분 → `100` 1분, owner가 고른다. 30초 줄 `limiter P %`·`smooth N`. 끝에 가볍게 1500 rpm쯤 올려 '1000 rpm 위는 그대로'인지 한 번
+- [ ] 3. **음악 재개**: 음악 일시정지 2분 이상(`the ring stopped` → 5초 뒤 `a new track`) → 다시 재생. 엔진음이 몇 초 안에 오는지, `moves again after N ms (new track k)`
+- [ ] 4. 끝: 0번 값으로 되돌림(smooth·ring44는 owner가 고른 값으로 둘지 묻기), `carpi pcmwatch stop`
+
 ## 엔진음 '탁' A/B: 별도 프로세스 · 이음새 페이드 · 자동 lead · ves 출력단 (2026-12-22, 실차 확인 남음)
 
 숨은 값 넷(메뉴 없음, `carpi t 'set …'`로 바로 적용, 기본값 = 지금 소리). 근거·PC 모의: `D:/Utility/i30-layout-preview/2026-12-22/engine_glitch/index_one_file.html`.
@@ -45,18 +64,7 @@
 
 - test-1222i부터 켜고 끌 때: 출력을 새로 열면 무음 200 ms → 0에서 100 ms 페이드 인, 끌 때·소스 바뀔 때·앞 경로 양보 때 80 ms 페이드 아웃 뒤 무음을 다 흘려보내고 멈춤(커널 보고서 1절: 켤 때 20 ms 뒤 음량을 한 번에, 끌 때 음소거 없음). 켜는 소리가 약 0.2초 늦다
 
-순서(BT 음악 켠 채, owner가 들을 때만):
-- [ ] 0. **'탁' 구분 기록**: A/B 전에 `carpi pcmwatch start 900`(비공개 레포 `i30pd_port/pi/pcmwatch.sh`, adb 셸 하나로 `/proc/asound/card0/pcm2p`·`pcm1p` status 1초마다, state·trigger_time 바뀔 때만 한 줄 + 맨 앞 `clock head unit - Pi` 한 줄). `unreadable`이 나오면 이 방법은 못 씀 → 그대로 적고 아래만
-  - 별도 프로세스 켬/끔(첫 비교): fade 0·lead 1536 그대로 `set engine_sound_process 0` 3분 → `1` 3분. 30초 줄 `ring late` 증가(:sound 쪽 줄은 같은 태그), `ps | grep sound`로 :sound 프로세스 확인. 끝나면 `0`으로
-  - owner가 "탁"이라고 한 시각을 그때그때 적는다(파이 시각)
-  - 판단: 그 시각 ±1초에 pcm2p `trigger` 값이 바뀌었으면 **출력 재시작**(닫혔다 다시 열림·xrun), 안 바뀌고 RUNNING 그대로면 **링 늦음**(앱 쪽). 앱 로그 시각은 `clock` 줄 차이만큼 옮겨 맞춘다
-  - 경로 0(SPDIF, pcm1p)에서 들은 것은 따로 적는다(하드웨어 길이 달라 섞지 않음)
-  - 끝: `carpi pcmwatch stop`(로그를 `i30pd_port/logs/<날짜>/pi/`로 가져옴)
-- [ ] 1. 지금 값 적기 `carpi t 'get engine_sound_lead engine_sound_fade engine_sound_lead_auto engine_sound_stage engine_sound_hpf engine_sound_process'`
-- [ ] 2. 페이드: `set engine_sound_fade 0` 2분 → `8` 2분. owner '탁' 횟수, 30초 줄 `ring late` 증가
-- [ ] 3. 자동 lead: fade 8 그대로 `set engine_sound_lead_auto true` 3분. `lead L auto` 값과 반응 지연 체감
-- [ ] 4. 출력단: `set engine_sound_stage 1` + `set engine_sound_hpf 120` 2분 → `hpf 0` 2분. 크기·팝 소리
-- [ ] 5. 끝: 1번 값으로 되돌림(`fade 0`·`lead_auto false`·`stage 0`·hpf·`process 0`)
+순서: 위 절 "엔진음 다음 연결 (test-1222l)"로 옮김. 12-22 낮 실차에서 페이드·자동 lead·출력단 단계는 '탁' 원인에서 빠져 순서에서 뺐다(값은 남음).
 
 ## 엔진음 반응 속도 A/B · 물리 모델 끊김 (2026-12-21 밤, test-1221q, 다음 연결 때)
 

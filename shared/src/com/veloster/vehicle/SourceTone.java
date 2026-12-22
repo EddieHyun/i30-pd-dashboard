@@ -26,8 +26,12 @@ final class SourceTone {
     private double presLoC,presHiC,presLo,presHi,peakRel,mgUp,peak,ms,mg=1;
     private double s0,s1,s2,sa1,sa2,sz1,sz2;   // the low shelf (RBJ), 저음 더 only
     private final double[] b0=new double[2],b1=new double[2],b2=new double[2],a1=new double[2],a2=new double[2],z1=new double[2],z2=new double[2];
-    private final double release;
+    private final double release,rate;
     private double env;
+    /** EngineSound.Smooth below 1000 rpm (engine_sound_smooth): the limiter's release x this (1 = as designed, the same bytes). */
+    double releaseMul=1;
+    /** The limiter's gain on each sample of the last block (1 = untouched; VES: its makeup over MAKEUP), for the click record. */
+    final float[] gain=new float[512];
     SourceTone(double rate){this(rate,CUT_HZ,false,0);}
     SourceTone(double rate,double cutHz,boolean shelf){this(rate,cutHz,shelf,0);}
     /** cutHz 0 = no cut (owner 12-22 "그 필터를 없애 볼 수 있어", engine_sound_hpf 0); shelf = 저음 더's low shelf. */
@@ -40,20 +44,22 @@ final class SourceTone {
             double w=2*Math.PI*cutHz/rate,c=Math.cos(w),al=Math.sin(w)/(2*q[k]),a0=1+al;
             b0[k]=(1+c)/2/a0;b1[k]=-(1+c)/a0;b2[k]=b0[k];a1[k]=-2*c/a0;a2[k]=(1-al)/a0;
         }
-        release=Math.exp(-1/(rate*RELEASE_S));
+        release=Math.exp(-1/(rate*RELEASE_S));this.rate=rate;
         if(shelf){double A=Math.pow(10,SHELF_DB/40),w=2*Math.PI*SHELF_HZ/rate,c=Math.cos(w),al=Math.sin(w)/2*Math.sqrt(2),r=2*Math.sqrt(A)*al,
             a0=(A+1)+(A-1)*c+r;s0=A*((A+1)-(A-1)*c+r)/a0;s1=2*A*((A-1)-(A+1)*c)/a0;s2=A*((A+1)-(A-1)*c-r)/a0;sa1=-2*((A-1)+(A+1)*c)/a0;sa2=((A+1)+(A-1)*c-r)/a0;}
     }
     /** In place, n samples from off: -1..1 in, -CEIL..CEIL out. */
     void process(float[] f,int off,int n){
         if(stage==VES){ves(f,off,n);return;}
+        double rel=releaseMul==1?release:Math.exp(-1/(rate*RELEASE_S*releaseMul));
         for(int i=off;i<off+n;i++){
             double x=EngineSynth.softclip(f[i]*DRIVE);
             if(cut>0)for(int k=0;k<2;k++){double y=b0[k]*x+z1[k];z1[k]=b1[k]*x-a1[k]*y+z2[k];z2[k]=b2[k]*x-a2[k]*y;x=y;}
             if(s0!=0){double y=s0*x+sz1;sz1=s1*x-sa1*y+sz2;sz2=s2*x-sa2*y;x=y;}
             x*=MAKEUP;
-            env=Math.max(Math.abs(x),env*release);
-            if(env>CEIL){x*=CEIL/env;limited++;}
+            env=Math.max(Math.abs(x),env*rel);
+            double g=1;if(env>CEIL){g=CEIL/env;x*=g;limited++;}
+            if(i-off<gain.length)gain[i-off]=(float)g;
             f[i]=(float)x;sum+=x;seen++;
         }
     }
@@ -70,7 +76,7 @@ final class SourceTone {
             if(tg<1)tg=1;
             mg=tg<mg?tg:mg+(tg-mg)*mgUp;   // down at once, up over MG_UP_S
             y*=mg;if(y>3){y=3;limited++;}else if(y<-3){y=-3;limited++;}
-            double y2=y*y;x=CEIL*y*(27+y2)/(27+9*y2);
+            double y2=y*y;x=CEIL*y*(27+y2)/(27+9*y2);if(i-off<gain.length)gain[i-off]=(float)(mg/MAKEUP);
             f[i]=(float)x;sum+=x;seen++;
         }
         if(Math.abs(presLo)<1e-20)presLo=0;if(Math.abs(presHi)<1e-20)presHi=0;if(peak<1e-20)peak=0;if(ms<1e-30)ms=0;   // denormals, once per block
