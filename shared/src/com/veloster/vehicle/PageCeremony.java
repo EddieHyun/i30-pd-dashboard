@@ -176,6 +176,11 @@ final class PageCeremony {
                 if(look==0){rim(c,BoostCluster.DX,52+BoostCluster.DY,BoostCluster.DR,135,270,t,accent);scan(c,BoostCluster.SPLIT+4,60,792,472,delay(t,.12f),accent);}
                 else{scan(c,8,60,BoostCluster.SPLIT-4,472,t,accent);rail(c,BoostCluster.SPLIT+20,776,202,delay(t,.12f),accent);}
                 break;
+            case ClusterPicker.NAMP:   // N앰프: the player window, the sliders, the playlist
+                scan(c,18,93,469,200,t,accent);
+                rail(c,19,469,345,delay(t,.1f),accent);
+                scan(c,501,90,778,414,delay(t,.16f),accent);
+                break;
             case ClusterPicker.CLASSIC:case 9:   // 클래식 (its looks), 레트로
                 frame(c,t);
                 break;

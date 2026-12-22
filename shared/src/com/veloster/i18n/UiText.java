@@ -265,6 +265,7 @@ public final class UiText {
         EN.put("N 에이펙스","N Apex");
         EN.put("N 퍼포먼스","N performance");
         EN.put("NEMESIS 녹음 6종 · 2.1 MB\nAGPL-3.0 · 원작 릴리스에서 받기\n인터넷 필요","6 NEMESIS recordings · 2.1 MB\nAGPL-3.0 · from the original project's release\nNeeds internet");
+        EN.put("N앰프","N Amp");
         EN.put("OBD 응답 없음","No OBD answer");
         EN.put("OBD 응답 있음","OBD answering");
         EN.put("P/N 스위치 입력 회로 이상","Park / neutral switch circuit");
@@ -857,6 +858,7 @@ public final class UiText {
         EN.put("다운시프트 스위치 회로 이상","Downshift switch circuit");
         EN.put("다음","Next");
         EN.put("다음 100원까지 %.0f m","%.0f m to the next 100 won");
+        EN.put("다음 곡 정보 없음","No next-track info");
         EN.put("다음 교환","Next change");
         EN.put("다음 안내","Next guidance");
         EN.put("다음 재시작 때 디버깅으로 켜짐 (OFF로 되돌리기)","Debugging turns on at the next restart (press OFF to undo)");
@@ -1653,6 +1655,7 @@ public final class UiText {
         EN.put("스킨·레이아웃마다 정해진 막대를 씁니다 (그래프 고르기 없음)","Skins and layouts have their own bars (no graph choice)");
         EN.put("스타게이징 블루","Stargazing Blue");
         EN.put("스튜디오","Studio");
+        EN.put("스펙트럼·다음 곡·차량 값","Spectrum · next tracks · car values");
         EN.put("스포츠 머플러","Sport muffler");
         EN.put("스피커","Speakers");
         EN.put("슬립","Slip");
