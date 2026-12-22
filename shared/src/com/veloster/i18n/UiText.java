@@ -614,6 +614,7 @@ public final class UiText {
         EN.put("기록 지우기","Clear records");
         EN.put("기록 찾는 중","Searching recordings");
         EN.put("기록됨","Recorded");
+        EN.put("기록만","Record only");
         EN.put("기록실","Records");
         EN.put("기록에서 찾기","Find in recordings");
         EN.put("기록은 앱을 닫으면 초기화","Records reset when the app closes");
@@ -631,6 +632,7 @@ public final class UiText {
         EN.put("기본앱","Built-in");
         EN.put("기본요금 %.1f km","Base %.1f km");
         EN.put("기어","Gear");
+        EN.put("기어 · 변속 안내","Gear · shift cue");
         EN.put("기어 선택 위치 제어 오류","Gear shift position control error");
         EN.put("기어 선택 위치 회로 이상","Gear shift position circuit");
         EN.put("기어비","Ratio");
@@ -1090,6 +1092,7 @@ public final class UiText {
         EN.put("목표","Target");
         EN.put("목표 ","Target ");
         EN.put("무기한","Forever");
+        EN.put("무단","CVT");
         EN.put("무선 시험","Wi-Fi test");
         EN.put("묶음 zip만","Bundle zip only");
         EN.put("묶음 깨짐","Bundle damaged");
@@ -1208,6 +1211,8 @@ public final class UiText {
         EN.put("범위","Range");
         EN.put("범위 밖","Out of range");
         EN.put("베스트","Best");
+        EN.put("벨로스터 JS","Veloster JS");
+        EN.put("벨로스터 N","Veloster N");
         EN.put("벨트 프리텐셔너 6회 작동","Seat belt pretensioner activated 6 times");
         EN.put("벨트 프리텐셔너만 작동한 충돌 기록","Crash recorded with only the seat belt pretensioners activated");
         EN.put("변경 사항 없음","No changes");
@@ -1563,6 +1568,7 @@ public final class UiText {
         EN.put("손을 떼면 적용 · 끌면 취소","Applies on release · drag off to cancel");
         EN.put("쇼","Show");
         EN.put("쇼 화면","Show screen");
+        EN.put("수동","Manual");
         EN.put("수동 6단","6-speed manual");
         EN.put("수동 변속(+/−) 스위치 회로 이상","Up / down shift switch circuit");
         EN.put("수동(6MT) 전용 화면","For the 6-speed manual only");
@@ -1698,10 +1704,15 @@ public final class UiText {
         EN.put("실행할 화면 없음: ","No launchable activity: ");
         EN.put("심야 %s시 최대 %d%%","Night %s h up to %d%%");
         EN.put("심야 할증 ","Night surcharge ");
+        EN.put("쏘나타","Sonata");
+        EN.put("쏘나타 HEV","Sonata HEV");
+        EN.put("쏘나타 PHEV","Sonata PHEV");
         EN.put("쓸 수 없는 USB 업데이트","Unusable USB update");
         EN.put("아날로그","Analog");
         EN.put("아래 띠","Bottom strip");
         EN.put("아래로","Down");
+        EN.put("아반떼 AD","Avante AD");
+        EN.put("아반떼 AD 후기형","Avante AD FL");
         EN.put("아이스","Ice");
         EN.put("아이언 그레이","Iron Grey");
         EN.put("아주 어둡게","Extra dark");
@@ -2817,6 +2828,7 @@ public final class UiText {
         EN.put("켠 페이지 1개 이상 필요","At least one page on");
         EN.put("켬","On");
         EN.put("켬 (☆ 원래 기능 없음)","On (☆ had no function)");
+        EN.put("코나","Kona");
         EN.put("코너","Corner");
         EN.put("코너 최대 G","Corner max G");
         EN.put("코너 최저 속도","Corner min speed");

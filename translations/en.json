@@ -3167,5 +3167,17 @@
   "정차 후 차 화면에서 설치": "Install on the car's screen at a stop",
   "마지막 적용 되돌리기": "Undo the last apply",
   "되돌리기 전송": "Undo sent",
-  "끊김 횟수": "Drops"
+  "끊김 횟수": "Drops",
+  "무단": "CVT",
+  "수동": "Manual",
+  "기록만": "Record only",
+  "기어 · 변속 안내": "Gear · shift cue",
+  "아반떼 AD": "Avante AD",
+  "아반떼 AD 후기형": "Avante AD FL",
+  "벨로스터 JS": "Veloster JS",
+  "벨로스터 N": "Veloster N",
+  "코나": "Kona",
+  "쏘나타": "Sonata",
+  "쏘나타 HEV": "Sonata HEV",
+  "쏘나타 PHEV": "Sonata PHEV"
 }

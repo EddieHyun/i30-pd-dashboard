@@ -258,7 +258,7 @@ public final class PitRenderer {
         float colon=textWidth(":",HeaderClock.SIZE,true),dw=HeaderClock.digitsWidth(slot,colon);
         float mw=clockMark.length()==0?0:Math.max(textWidth("AM",HeaderClock.MARK_SIZE,true),textWidth("PM",HeaderClock.MARK_SIZE,true));
         float k=HeaderClock.fit(dw,mw,HeaderClock.cell(clock12)),gap=mw>0?HeaderClock.GAP*k:0,x=HeaderClock.textLeft(dw*k+gap+mw*k,clock12);
-        float base=HeaderClock.baseline(HeaderClock.SIZE*k),size=HeaderClock.SIZE*k;   // the digits in the middle of the buttons' height; the mark stands on the same line
+        float base=HeaderClock.baseline(HeaderClock.SIZE*k),size=HeaderClock.SIZE*k;   // the digits in the middle of the bar; the mark stands on the same line
         float at=x+HeaderClock.lead(clockText)*slot*k;
         for(int i=0;i<clockText.length();i++){
             char ch=clockText.charAt(i);
@@ -277,16 +277,22 @@ public final class PitRenderer {
     /** The logo as it was drawn before 2026-11-28: two slanted bars, red and blue, and "i30 PD". */
     private void drawLogo(Canvas h){
         if(headerLogoN){drawN(h);return;}
+        String s=logoText();if(s.isEmpty())return;   // a car not in CarModel.NAMES: the cell stays empty
         stroke(h,19,16,13,35,RED,4);stroke(h,27,16,21,35,BLUE,4);
-        text(h,"i30 PD",LOGO_X,33,LOGO_SIZE,WHITE,true);
+        text(h,s,LOGO_X,33,logoSize(s),WHITE,true);
     }
-    private static final float LOGO_X=36,LOGO_SIZE=23,LOGO_PAD=8;
-    private Typeface logoFace;private float logoW=HeaderTabs.LOGO_W;
+    /** The logo's words (owner 12-22): the car's short name from CarModel, "i30 PD" on the PD; "" = not known. */
+    public static String logoText(){return UiText.t(CarModel.current().logo);}
+    /** LOGO_SIZE, smaller only when the words would pass LOGO_MAX ("i30 PD" is about 70 px: as before). */
+    private float logoSize(String s){paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(LOGO_SIZE);float w=NumText.width(s,paint);return w>LOGO_MAX?LOGO_SIZE*LOGO_MAX/w:LOGO_SIZE;}
+    private static final float LOGO_X=36,LOGO_SIZE=23,LOGO_PAD=8,LOGO_MAX=150;
+    private Typeface logoFace;private String logoFor;private float logoW=HeaderTabs.LOGO_W;
     /** The "i30 PD" logo's cell: its text in the bold face in use plus LOGO_PAD, never under LOGO_W (owner 12-10: with a wide
      *  font, 설정 → 글꼴, its "D" reached the ◀ zone). Measured only when the face changes (the unit reads the system font at boot). */
     private float logoW(){
-        if(logoFace!=Typeface.DEFAULT_BOLD){logoFace=Typeface.DEFAULT_BOLD;paint.setTypeface(logoFace);paint.setTextSize(LOGO_SIZE);
-            logoW=Math.max(HeaderTabs.LOGO_W,(float)Math.ceil(LOGO_X+NumText.width("i30 PD",paint)+LOGO_PAD));}
+        String s=logoText();
+        if(logoFace!=Typeface.DEFAULT_BOLD||!s.equals(logoFor)){logoFace=Typeface.DEFAULT_BOLD;logoFor=s;float size=logoSize(s);paint.setTypeface(logoFace);paint.setTextSize(size);
+            logoW=Math.max(HeaderTabs.LOGO_W,(float)Math.ceil(LOGO_X+NumText.width(s,paint)+LOGO_PAD));}
         return logoW;
     }
     /** The N emblem, traced from the badge (820 x 335 there, 1 = its height here): the shadow, the white N, the red slit in its
@@ -524,7 +530,9 @@ public final class PitRenderer {
     void forgetHead(){headKey^=0x5a5a5a5a;}
     /** The dashboard went out of sight: the page and header bitmaps, the screen list's previews and every screen's kept
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
-    public void trim(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
+    public void trim(){restyle();EcoCluster.drop();}
+    /** Settings came in at once (the phone's): every picture that follows one is drawn again. */
+    void restyle(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
     private static Bitmap canvasBitmap(Bitmap old,int w,int h){
         if(old!=null&&old.getWidth()==w&&old.getHeight()==h){old.eraseColor(0);return old;}
         return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
@@ -560,7 +568,7 @@ public final class PitRenderer {
         boolean gearOn=picker&&editing,listOn=picker&&!editing;String time=clockText+clockMark;
         int hh=Math.max(1,Math.round(height*52/480f));
         k=System.identityHashCode(Theme.current());k=k*31+T(BLUE);k=k*31+T(0xff233b46);k=k*31+T(MUTED);k=k*31+T(WHITE);k=k*31+T(RED);k=k*31+T(LINE);
-        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
+        k=k*31+width;k=k*31+hh;k=k*31+Look.key()+5;k=k*31+(headerLogo?headerLogoN?2:1:0);k=k*31+(headerLogo?logoText().hashCode():0);k=k*31+(gearOn?1:0)+(listOn?2:0);k=k*31+time.hashCode();k=k*31+curTab;
         k=k*31+(header.moreLeft()?1:0)+(header.moreRight()?2:0)+(header.moving()?4:0);k=k*31+(chip==null?0:(chip.hashCode()+chipDeg+chipMark*977+chipCam*7+chipWx*131+Float.floatToIntBits(chipW)*17)*31+1);   // an empty chip (arrived) is not "no chip"
         for(int i=0;i<header.count();i++){k=k*31+UiText.t(ClusterPicker.NAMES[header.screenAt(i)]).hashCode();
             k=k*31+Float.floatToIntBits(header.x(i));k=k*31+Float.floatToIntBits(header.width(i));}
@@ -702,6 +710,8 @@ public final class PitRenderer {
                     swatchBg=th.map(0xff101315);break;}
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){name="8비트 화면 하늘";sub="자동: 와이퍼·외기온·낮 전조등";value=Weather.skyLabel();break;}
+                    if(i==SettingsLayout.PAINT_TRANS){VehicleProfile.Trans tp=Telemetry.transPick;name="변속기";sub="기어 · 변속 안내";   // a tap steps 기본 → DCT → 자동 → 무단 → 수동
+                        value=tp!=null?UiText.t(VehicleProfile.transName(tp)):UiText.t("기본")+" · "+UiText.t(VehicleProfile.transName(profile.trans));break;}
                     if(i>CarPaint.IDS.length){boolean wd=i==SettingsLayout.PAINT_WIDE_PLATE;name=wd?"넓은 번호판 (3D)":"좁은 번호판 (도트 차)";   // the text is the owner's: not translated
                         value=PlatePixels.shown(wd?PlatePixels.wide:PlatePixels.narrow)+"  ›";break;}   // ›: a tap opens the plate dialog
                     {int pi=SettingsLayout.PAINT_ORDER[i];sel=pi==CarPaint.index();name=CarPaint.LABELS[pi];swatch=CarPaint.color(pi);}break;
@@ -820,7 +830,8 @@ public final class PitRenderer {
                     else if(i==SettingsLayout.DIAG_DEV){name="개발자 항목";sub="USB 디버깅 · 시험 기록 · 곡선 지우기";value="  ›";}
                     else if(i==SettingsLayout.DIAG_STATUS){   // what a "no values" report needs, on one row (not a button): app, detected car, CAN, OBD, the head unit's build
                         boolean can=samples[0].valid||samples[7].valid,obd=samples[Telemetry.FUEL_LEVEL].valid||samples[Telemetry.ABS_LOAD].valid||samples[Telemetry.CAT_TEMP].valid;
-                        name=appVersion+" · "+UiText.t(profile.fuel==VehicleProfile.Fuel.DIESEL?"디젤":"가솔린")+" · "+UiText.t(profile.trans==VehicleProfile.Trans.MT?"수동 6단":"DCT");
+                        name=appVersion+" · "+UiText.t(profile.fuel==VehicleProfile.Fuel.DIESEL?"디젤":"가솔린")+" · "+UiText.t(profile.trans==VehicleProfile.Trans.MT?"수동 6단":VehicleProfile.transName(profile.trans))
+                            +(CarModel.current().mode==CarModel.FULL?"":" · "+UiText.t(CarModel.current().name)+" · "+UiText.t(CarModel.current().mode==CarModel.TRIAL?"시험":"기록만"));
                         sub=UiText.t(can?"CAN 수신 중":"CAN 수신 없음")+" · "+UiText.t(obd?"OBD 응답 있음":"OBD 응답 없음")+" · "+UiText.t("내비 빌드")+" "+android.os.Build.VERSION.INCREMENTAL;dim=!can;info=true;}
                     else{name="고장코드 읽기";sub="엔진·변속기·제동·조향·에어백·바디 (읽기만)";value="열기  ›";}   // DIAG_DTC
             }
@@ -1256,7 +1267,7 @@ public final class PitRenderer {
     private Bitmap thumb(int s){
         if(s<0||s>=thumbs.length||thModel==null)return null;
         if(thumbPaint!=CarPaint.index()||thumbTheme!=Theme.current()){for(int i=0;i<thumbs.length;i++)thumbs[i]=null;thumbPaint=CarPaint.index();thumbTheme=Theme.current();}
-        if(thumbs[s]==null&&thumbBudget>0){thumbBudget--;
+        if(thumbs[s]==null&&thumbBudget>0&&(s!=ClusterPicker.ECO||EcoCluster.ready())){thumbBudget--;   // 에코's pictures are built off this thread: its row stays empty and the others go on until then
             try{
                 Bitmap b=Bitmap.createBitmap(TW,TH,Bitmap.Config.ARGB_8888);
                 Canvas tc=new Canvas(b);tc.drawColor(T(BG));
@@ -1299,7 +1310,7 @@ public final class PitRenderer {
         return w;}
     /** Faint chevron in the zone (HeaderTabs.ARROW) at a strip edge that has more tabs past it; dir -1 points left. */
     private void arrow(Canvas c,float x,int dir){
-        shape.reset();shape.moveTo(x+dir*4,27);shape.lineTo(x-dir*3,20);shape.lineTo(x-dir*3,34);shape.close();
+        float cy=HeaderTabs.TOP+HeaderTabs.H/2;shape.reset();shape.moveTo(x+dir*4,cy);shape.lineTo(x-dir*3,cy-7);shape.lineTo(x-dir*3,cy+7);shape.close();
         paint.setColor(T(0xcc91a5ae));c.drawPath(shape.kept(),paint);
     }
     private static final int MAINT_AMBER=0xffffb84d;   // the 정비 reminder band
@@ -1722,7 +1733,7 @@ public final class PitRenderer {
         {String g=value("현재 기어");paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(130);float gw=paint.measureText(g);
             float sz=gw>116?130*116/gw:130;   // "M7" in the manual gate ran past the 136-wide box: two characters shrink to fit, one stays 130
             centered(c,g,248,290-(130-sz)*0.36f,sz,BG,true);}
-        centered(c,"HYUNDAI i30",248,324,10,BG,true);
+        {String lg=CarModel.current().logo;centered(c,"i30 PD".equals(lg)?"HYUNDAI i30":UiText.t(lg),248,324,10,BG,true);}   // the car's name under the gear (owner 12-22); blank when not known
         centered(c,"SPEED",98,177,12,MUTED,true);
         centeredNumber(c,value("속도 km/h"),98,253,57,WHITE,true);
         centered(c,"km/h",98,280,12,MUTED,false);
@@ -1903,12 +1914,15 @@ public final class PitRenderer {
         int la=((int)(le*cover*255)&0xff)<<24;
         float scale=0.72f+0.28f*le,size=60*scale,cy=244+(1f-le)*12;
         paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextSize(size);
-        float tw=paint.measureText("i30 PD"),sx=400-(tw+34*scale)/2;
+        String lg=logoText();if(lg.isEmpty())lg=null;   // a car not known: no name, no bars (owner 12-22)
+        if(lg!=null&&!lg.equals("i30 PD")){float w0=paint.measureText(lg),mx=560;if(w0>mx){size*=mx/w0;paint.setTextSize(size);}}   // a long name stays inside the screen
+        float tw=lg==null?0:paint.measureText(lg),sx=400-(tw+34*scale)/2;
+        if(lg!=null){
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeWidth(6*scale);
         paint.setColor(T(la|0xff3b30));c.drawLine(sx,cy+14*scale,sx+13*scale,cy-16*scale,paint);
         paint.setColor(T(la|0x4aa6ff));c.drawLine(sx+13*scale,cy+14*scale,sx+26*scale,cy-16*scale,paint);
         paint.setStyle(Paint.Style.FILL);paint.setStrokeCap(Paint.Cap.BUTT);
-        text(c,"i30 PD",sx+34*scale,cy+size*0.34f,size,la|0xffffff,true);
+        text(c,lg,sx+34*scale,cy+size*0.34f,size,la|0xffffff,true);}
         if(le>0.55f){paint.setTextSize(13);float sw=paint.measureText("D A S H B O A R D");
             int sa=((int)((le-0.55f)/0.45f*cover*150)&0xff)<<24;
             text(c,"D A S H B O A R D",400-sw/2,cy+size*0.34f+28,13,sa|0xbcd0d8,false);}
@@ -2086,17 +2100,19 @@ public final class PitRenderer {
             int i=o.signalAt(slot);
             if((i==Telemetry.CLUTCH_ODD&&profile.trans==VehicleProfile.Trans.MT||i==Telemetry.DCT_LIFE_ODD&&profile.trans!=VehicleProfile.Trans.DCT)&&!ovEdit)continue;   // a 6MT has no clutch temperatures: the slot stays empty
             float x=o.left(i),y=o.top(i),w=o.width(i),h=o.height(i);int sz=o.size(i);
+            if(ovEdit){if(lpP())editMarks(c,i,x,y,w,h);continue;}   // 편집: the name and the chips only (owner 12-21: values under the chips crowded them)
             if(o.grouped(i)){if(lpP()){   // grouped cards: whole, live; 2 x 2 the same card twice as large
                 if(sz==OverviewLayout.S22){c.save();c.translate(x,y);c.scale(2,2);groupCard(c,i,0,0,w/2,h/2);c.restore();}else groupCard(c,i,x,y,w,h);}}
             else{String title=o.headline(i)?HEAD[o.headIndex(i)]:UiText.t(Telemetry.LABELS[i]);
                 if(sz==OverviewLayout.S11)overviewCard(c,i,title,x,y,w,h);else bigCard(c,i,title,x,y,w,h,sz);}
-            if(ovEdit&&lpP())editMarks(c,i,x,y,w,h);
         }
     }
-    /** 편집: the card veiled, the accent edge (thicker while dragged), the hide chip at its bottom left and the size chip at its
-     *  bottom right (OverviewLayout.chip). Live pass: over the grouped cards too. */
+    /** 편집: the card's face and name, no values (owner 12-21: the chips crowded the numbers, MAX 지움 over 출력 · 토크's PS), the
+     *  accent edge while dragged, the hide chip at its bottom left, the size chip at its bottom right (OverviewLayout.chip). */
     private void editMarks(Canvas c,int i,float x,float y,float w,float h){
-        box(c,x,y,x+w,y+h,0x99000000);
+        OverviewLayout o=overviewLayout;
+        panel(c,x,y,w,h,PANEL,LINE);
+        fitted(c,o.headline(i)?HEAD[o.headIndex(i)]:o.grouped(i)?UiText.t(GROUP_KO[groupIndex(i)]):UiText.t(Telemetry.LABELS[i]),x+10,y+22,14,w-20,WHITE);
         if(i==ovDrag)ring(c,x,y,x+w,y+h,Look.R_CARD,3,Look.accent());   // B: only the card in hand has an edge (owner 12-20 remnants 2)
         float[] r=OverviewLayout.chipRect(x,y,w,h,OverviewLayout.CHIP_HIDE);
         round(c,r[0],r[1],r[2],r[3],(r[3]-r[1])/2,Look.S2);float m=(r[0]+r[2])/2,n=(r[1]+r[3])/2;   // B pills, no frame

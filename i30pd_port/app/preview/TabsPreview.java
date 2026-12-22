@@ -192,6 +192,13 @@ public final class TabsPreview {
              save(out,n,rec,model,now,false,false);Tbt.set(Tbt.parse(d),now);save(out,n+"_tbt",rec,model,now,false,false);Tbt.set(Tbt.NONE,now);}
          save(out,"1_overview_logo",new PitRenderer(),model,now,false,false);
          rec.clock12=false;PitRenderer.headerLogoN=true;save(out,"4c_race_logo_n",rec,model,now,false,false);save(out,"1_overview_logo_n",new PitRenderer(),model,now,false,false);PitRenderer.headerLogoN=false;PitRenderer.headerLogo=false;}   // 끔 -> i30 PD -> N
+        if(System.getProperty("preview.cars")!=null){   // 차종별 로고 (owner 12-22): header logo, intro, the media page's name; pd_kr first as the reference
+         for(String car:System.getProperty("preview.cars").split(",")){CarModel.use(car);PitRenderer.headerLogo=true;
+             save(out,"car_"+car+"_race_logo",rec,model,now,false,false);save(out,"car_"+car+"_overview_logo",new PitRenderer(),model,now,false,false);PitRenderer.headerLogo=false;
+             BufferedImage ci=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);PitRenderer cp=new PitRenderer();android.graphics.Canvas cc=new android.graphics.Canvas(ci.createGraphics());
+             cp.draw(cc,800,480,false,model,now);cp.drawIntro(cc,0.42f);ImageIO.write(ci,"png",new File(out,"car_"+car+"_intro.png"));
+             save(out,"car_"+car+"_media",p,model,now,true,true);}
+         CarModel.use("pd_kr");}
         model.hscanPd(0xc7,0x1c,new byte[]{2,1,0,0},now);save(out,"4c_race_tcs_off",rec,model,now,false,false);   // stability switches: TCS off, then TCS and ESC off
         model.hscanPd(0xc7,0x1c,new byte[]{2,2,0,0},now);save(out,"4c_race_esc_off",rec,model,now,false,false);model.hscanPd(0xc7,0x1c,new byte[]{0,0,0,0},now);
         save(out,"4c_race_music",rec,model,now,false,true);   // race tab with the music panel toggled on
@@ -232,6 +239,9 @@ public final class TabsPreview {
          String thWas=Theme.chosen().id;String[] thm={"n","red","emerald"};
          for(int st:ClusterRenderer.CLASSIC_IDS){ClusterRenderer.classic=st;
              for(String th:thm){Theme.select(th);PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_CLASSIC);save(out,"v_classic_s"+st+"_"+th,cp,model,now,false,false);}
+             for(String th:new String[]{"n","ice","mono"})for(int md:new int[]{1,3}){Theme.select(th);Theme.mode(md);   // 모드 색 (owner 12-21): SPORT / ECO over the theme
+                 try{PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_CLASSIC);save(out,"v_classic_s"+st+"_"+th+(md==1?"_sport":"_eco"),cp,model,now,false,false);}finally{Theme.mode(-1);}}
+             for(String th:new String[]{"ice","mono","champagne"}){Theme.select(th);PitRenderer cp=new PitRenderer();cp.setSymmetric(true);cp.setPage(PitRenderer.PAGE_CLASSIC);save(out,"v_classic_s"+st+"_"+th,cp,model,now,false,false);}
              Theme.select("n");Telemetry.Sample[] q=model.snapshot(now);float[][] w={{0,6650},{7,98},{8,3},{2,112},{Telemetry.DOOR_DRIVER,1},{Telemetry.PARK_BRAKE,1},{Telemetry.TPMS_FL,24},{Telemetry.MIL,1},{Telemetry.ABS,1}};
              for(float[] k:w)q[(int)k[0]]=new Telemetry.Sample(k[1],true,false,true,false,0);
              BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);android.graphics.Canvas c=new android.graphics.Canvas(img.createGraphics());
@@ -327,6 +337,7 @@ public final class TabsPreview {
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_navi_error_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.navi.step="";rec.navi.error=false;rec.navi.detail="";
         rec.btOutName="Mi A1";rec.btOutState="연결됨";rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_phone",rec,model,now,false,false);   // 진단 → 폰 연결, a phone chosen
         com.veloster.i18n.UiText.configure("en","ko");save(out,"9_settings_diag_phone_en",rec,model,now,false,false);com.veloster.i18n.UiText.configure("ko","ko");rec.btOutName=null;rec.btOutState="";
+        CarModel.use("ad_kr");rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);save(out,"9_settings_diag_ad",rec,model,now,false,false);CarModel.use("pd_kr");   // the status row: 아반떼 AD · 시험
         SpeedChime.kmh=105;rec.setSettings(SettingsLayout.FX,"auto",-1,targets);save(out,"9_settings_fx_chime_on",rec,model,now,false,false);SpeedChime.kmh=0;
         rec.setOrder(null,SettingsLayout.maxPaneScroll(SettingsLayout.FX));save(out,"9_settings_fx_end",rec,model,now,false,false);rec.setOrder(null,0);   // 알림음 scrolled: the chime and the effects
         rec.setSettings(SettingsLayout.DIAG,"auto",-1,targets);rec.devOpen=true;save(out,"9_settings_diag_dev",rec,model,now,false,false);   // 진단 → 개발자 항목
@@ -745,6 +756,8 @@ public final class TabsPreview {
         model.obd(0x8b,new byte[]{0x11,0x01,(byte)0x9e,0,0,0,0},now);   // regenerating, trigger 62 %
         int[] dl={11,9,0,2};String[] dn={"engine","night","classic","rally"};   // classic and rally carry the warning-lamp row
         for(int k=0;k<dl.length;k++)cluster(out,"x_"+dn[k]+"_diesel_regen",dl[k],model,now,rec.stats(),VehicleProfile.DIESEL_DCT);
+        // another car (CarModel, owner 12-22): the AD (시험) on classic, no turbo: engine load where boost was
+        CarModel.use("ad_kr");rec.setPage(PitRenderer.PAGE_CLASSIC);save(out,"x_classic_ad",rec,model,now,false,false);CarModel.use("pd_kr");
         // hold-to-edit tiles (Tiles): a few picks on each layout, then back to the defaults
         Tiles.picked[Tiles.CLASSIC]=new int[]{1,Telemetry.CAT_TEMP,Telemetry.BOOST,Telemetry.THROTTLE_POS,Tiles.TIRES,Telemetry.CLUTCH_ODD,Telemetry.BAT_VOLTAGE,Tiles.CORNER_MAX_LAT};
         Tiles.picked[Tiles.RACE]=new int[]{Tiles.TIRES,Tiles.CLUTCH,Telemetry.CAT_TEMP,Telemetry.DCT_LIFE_LOW};

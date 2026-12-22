@@ -306,10 +306,17 @@ public final class VehicleDash extends View implements Runnable {
     }
     /** engineMain, a new state: a sleeping screen (its last tick skipped) draws it now. */
     private void dataWake(){CarEngine.CarState st=CarEngine.state;if(asleep&&st!=null&&st.look!=drawnLook&&getVisibility()==VISIBLE){asleep=false;removeCallbacks(this);run();}}
+    // ---- in step with the display (VsyncPace): the frame run() asked for tells when the next run is, if the wait is a whole number
+    // of refreshes. Off while /sdcard/i30pd_novsync exists (looked at when the car data starts): the plain timer, to compare in the car.
+    private static volatile boolean vsyncOn=true;private double vsyncMs;private final VsyncPace vsync=new VsyncPace();
+    private int aimSteps;private boolean aimPosted;
+    private final android.view.Choreographer.FrameCallback aim=new android.view.Choreographer.FrameCallback(){public void doFrame(long ns){
+        aimPosted=false;vsync.frame(ns/1e6,vsyncMs);int k=aimSteps;aimSteps=0;
+        if(k>0){removeCallbacks(VehicleDash.this);postDelayed(VehicleDash.this,Math.max(0,VsyncPace.at(ns/1e6,k,vsyncMs)-SystemClock.uptimeMillis()));}}};
     private int drawFrames;
     private float lastFrameMs;   // the last frame alone (drawCost is smoothed): CarEngine.afterFrame
     private String drawStats(){
-        String s=drawFrames==0?"":String.format(java.util.Locale.US," draw avg %.1f max %.1f ms over %d frames (page %d%s)",drawNs/1e6/drawFrames,drawMaxNs/1e6,drawFrames,page,symmetric?"":", tab");
+        String s=drawFrames==0?"":String.format(java.util.Locale.US," draw avg %.1f max %.1f ms over %d frames (page %d%s)",drawNs/1e6/drawFrames,drawMaxNs/1e6,drawFrames,page,symmetric?"":", tab")+vsync.take();
         drawNs=drawMaxNs=0;drawFrames=0;return s;
     }
     private long lastPolicyCheck;
@@ -751,7 +758,7 @@ public final class VehicleDash extends View implements Runnable {
             overviewLayout.load(p.getString(OverviewLayout.KEY,""));
             for(int l=0;l<Tiles.KEYS.length;l++)for(int i=0;i<Tiles.picked[l].length;i++)Tiles.picked[l][i]=p.getInt(Tiles.key(l,i),-1);}
         catch(ClassCastException e){restartApp();return;}
-        renderer.trim();invalidate();
+        renderer.restyle();invalidate();
     }
     /** Everything read its settings at start: a new process reads the restored ones. */
     private void restartApp(){
@@ -842,6 +849,7 @@ public final class VehicleDash extends View implements Runnable {
     private boolean ecoHidden(){return (hidden&(1L<<ClusterPicker.ECO))!=0;}
     /** Eco's big bitmaps, then one off-screen frame of 아케이드 and 신스웨이브 (shown ones only), on a background thread. */
     private void warmEco(){
+        EcoCluster.async=true;
         final boolean eco=!ecoHidden(),arcade=(hidden&(1L<<ClusterPicker.ARCADE))==0,neon=(hidden&(1L<<ClusterPicker.NEON))==0;final VehicleProfile prof=DATA.profile();
         final android.content.Context a=activity;
         new Thread(new Runnable(){public void run(){android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
@@ -1077,6 +1085,8 @@ public final class VehicleDash extends View implements Runnable {
     /** The 가사 막대 sheet's tiles: CHOICES in order on the 5 x 4 grid. */
     static final int[] BAR_SLOTS=new int[FloatPanel.CHOICES.length];static{for(int i=0;i<BAR_SLOTS.length;i++)BAR_SLOTS[i]=i;}
     public static void loadFloat(android.content.SharedPreferences p){
+        CarModel.use(android.os.Build.PRODUCT);   // the car table before any value (the floating window and the dashboard both come here)
+        try{String tp=p.getString("trans_pick","");Telemetry.transPick=tp.isEmpty()?null:VehicleProfile.Trans.valueOf(tp);}catch(RuntimeException e){Telemetry.transPick=null;}   // 설정 → 차 · 번호판 → 변속기
         try{Telemetry.setTorqueUnit(p.getInt("torque_unit",0));}catch(ClassCastException e){Telemetry.setTorqueUnit(0);}   // here: the floating window (FloatService) loads only this
         try{RpmText.set(p.getInt("rpm_step",RpmText.DEFAULT));}catch(ClassCastException e){RpmText.set(RpmText.DEFAULT);}   // 설정 → RPM 숫자 단위, the floating window too
         try{int shape=p.getInt("float_shape",-1),size=p.getInt("float_size",1);
@@ -1220,6 +1230,7 @@ public final class VehicleDash extends View implements Runnable {
         if(on)accWatch(engineCtx);   // 주행 요약: ACC off ends the drive
         inputLog(on);outlet(on);if(on)CarBtOut.watch(engineCtx);CarBtOut.set(on);if(!on){cfgWatch(engineCtx,false);mediaStop();}
         if(on)PitRenderer.stillOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_nostill").exists();   // still pages off, to compare in the car
+        if(on)vsyncOn=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_novsync").exists();   // in step with the display (VsyncPace) off
         if(on)dataFrames=!new java.io.File(android.os.Environment.getExternalStorageDirectory(),"i30pd_alwaysdraw").exists();   // every tick draws (새 값 올 때 그리기 off), to compare in the car
         Gps.hold(engineCtx,ENGINE,on);
         if(!on)TbtReader.hold(TbtReader.OUTLET,false);   // the phone's guidance (naviOut) goes with the car data
@@ -1578,11 +1589,11 @@ public final class VehicleDash extends View implements Runnable {
     /** The navigation's next turn is read (a dump of the cluster service every 1.5 s) only while the dashboard shows:
      *  behind (돌아가기, the home key) nobody draws it, and the view stays attached for the whole drive. */
     @Override protected void onWindowVisibilityChanged(int v){super.onWindowVisibilityChanged(v);TbtReader.hold(TbtReader.VIEW,v==VISIBLE);}
-    protected void onAttachedToWindow() { super.onAttachedToWindow(); introStart=0; artwork.open();mediaReceiver.start(activity);TbtReader.hold(TbtReader.VIEW,true); post(this); }
-    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaStop();artwork.close();TbtReader.hold(TbtReader.VIEW,false);super.onDetachedFromWindow(); }
+    protected void onAttachedToWindow() { super.onAttachedToWindow(); introStart=0;vsyncMs=VsyncPace.period(activity.getWindowManager().getDefaultDisplay().getRefreshRate()); artwork.open();mediaReceiver.start(activity);TbtReader.hold(TbtReader.VIEW,true); post(this); }
+    protected void onDetachedFromWindow() { RevPreview.held=false;sound.play(-1);aimSteps=0;removeCallbacks(this);removeCallbacks(editHold);removeCallbacks(tileHold);removeCallbacks(clusterHold);removeCallbacks(clockHold);removeCallbacks(lapHold);removeCallbacks(ecoHold);removeCallbacks(powerHold);EcoCluster.holding=false;dismissList();touching=false;gaugeEditor.dismiss();graphEditor.dismiss();tilePicker.dismiss();mediaStop();artwork.close();TbtReader.hold(TbtReader.VIEW,false);super.onDetachedFromWindow(); }
     private boolean pickerSynced;
     public void run() {
-        long delay=100;
+        long delay=100;boolean asked=false;aimSteps=0;
         if(picker!=pickerSynced){pickerSynced=picker;syncOverlay();}   // every path that opens or closes the list / settings
         long tick=SystemClock.elapsedRealtime();
         if(resumed&&!standalone&&tick-lastPolicyCheck>=1000){lastPolicyCheck=tick;int status=RegulationState.read(activity);if(status>=0)policy(status==1,"service");}
@@ -1599,7 +1610,7 @@ public final class VehicleDash extends View implements Runnable {
         if(getVisibility()==VISIBLE) {
             long now=SystemClock.elapsedRealtime();
             boolean same=sameFrame(now);asleep=same;
-            if(!behindHidden()){blankDrawn=false;if(!same)invalidate();}
+            if(!behindHidden()){blankDrawn=false;if(!same){invalidate();asked=true;}}
             else if(!blankDrawn)invalidate();   // once: an empty page under 내 차, then no more frames of it (CarEngine counts on)
             // the screen list and the settings stand still over a still page (settingsBackdrop): a touch redraws at once, a dragged
             // row has its own tick; 1 a second keeps the clock and the status rows. Previews being made go at 10 a second.
@@ -1632,7 +1643,9 @@ public final class VehicleDash extends View implements Runnable {
                 traceCheck(now); }
         }
         if(getWindowVisibility()!=VISIBLE)delay=Math.max(delay,1000);   // behind: no frame is drawn, the status line and the saves go on
-        postDelayed(this,CarEngine.afterFrame(delay,lastFrameMs));   // a stalled frame: wait it out before the next
+        delay=CarEngine.afterFrame(delay,lastFrameMs);   // a stalled frame: wait it out before the next
+        if(asked&&delay<1000){if(vsyncOn)aimSteps=VsyncPace.steps(delay,vsyncMs);if(!aimPosted){aimPosted=true;android.view.Choreographer.getInstance().postFrameCallback(aim);}}
+        postDelayed(this,delay);   // aim, one refresh from now, moves it into step
     }
     /** Under 내 차 the page is not drawn (one empty frame, then none): it kept its own frame rate under the 3D view (the RPM
      *  page 20 a second in the car logs, 2026-11-28 / 30), which the head unit's one GPU played back and the compositor
@@ -2155,7 +2168,7 @@ public final class VehicleDash extends View implements Runnable {
     /** A row's key: its SettingsLayout constant (MODE_FX, SOUND_ON ...), else its place. */
     private static String rowKey(int pane,PitRenderer.Row r){
         String[] ns=pane==SettingsLayout.MODE?new String[]{"MODE_"}:pane==SettingsLayout.RPM?new String[]{"RPM_"}:pane==SettingsLayout.SOUND?new String[]{"SOUND_"}:pane==SettingsLayout.FX?new String[]{"FX_"}
-            :pane==SettingsLayout.NAVI?new String[]{"NAVI_"}:pane==SettingsLayout.DIAG?new String[]{"DIAG_"}:pane==SettingsLayout.DEV?new String[]{"DEV_"}:pane==SettingsLayout.LINK?new String[]{"LINK_"}:pane==SettingsLayout.LANG?new String[]{"UNIT_","INFO"}:pane==SettingsLayout.PAINT?new String[]{"PAINT_SKY","PAINT_WIDE_PLATE","PAINT_NARROW_PLATE"}:new String[0];
+            :pane==SettingsLayout.NAVI?new String[]{"NAVI_"}:pane==SettingsLayout.DIAG?new String[]{"DIAG_"}:pane==SettingsLayout.DEV?new String[]{"DEV_"}:pane==SettingsLayout.LINK?new String[]{"LINK_"}:pane==SettingsLayout.LANG?new String[]{"UNIT_","INFO"}:pane==SettingsLayout.PAINT?new String[]{"PAINT_SKY","PAINT_WIDE_PLATE","PAINT_NARROW_PLATE","PAINT_TRANS"}:new String[0];
         String k=ns.length==0?null:TestShortcut.key(SettingsLayout.class,r.i,ns);return k!=null?k:"#"+r.p;
     }
     private static String shown(PitRenderer.Row r){
@@ -2521,6 +2534,7 @@ public final class VehicleDash extends View implements Runnable {
                     Theme.select(Theme.IDS[i]);e.putString("theme",Theme.chosen().id);break;
                 case SettingsLayout.PAINT:
                     if(i==CarPaint.IDS.length){Weather.nextSky();e.putString("sky_8bit",Weather.skyId());break;}   // the sky tile cycles 자동 -> 맑음 -> 흐림
+                    if(i==SettingsLayout.PAINT_TRANS){Telemetry.transPick=VehicleProfile.nextPick(Telemetry.transPick);e.putString("trans_pick",Telemetry.transPick==null?"":Telemetry.transPick.name());break;}   // 변속기
                     if(i>CarPaint.IDS.length){plateDialog(activity,i==SettingsLayout.PAINT_WIDE_PLATE,new Runnable(){public void run(){invalidate();}});break;}   // the two plate rows
                     CarPaint.select(SettingsLayout.PAINT_ORDER[i]);e.putString("car_paint",CarPaint.id());break;
                 case SettingsLayout.MODE:   // 화면 옵션
