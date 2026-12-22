@@ -28,9 +28,12 @@ final class SoundLink {
     /** The signals EngineSound.run reads (rpm, pedal, boost, selector, gear, speed). */
     static final int[] SIGS={0,9,Telemetry.BOOST,Telemetry.GEAR_SELECTOR,8,7};
     static final long VALUES_MS=25,SETTINGS_MS=250,STATE_MS=100;
-    /** :sound closes its output when no 'V' came for this long (the app stopped: a hang, not a GC; 549 ms is the longest app
-     *  pause seen). Before that the synth already fades: EngineSound plays rpm older than 1 s as engine off, as for hscan. */
-    static final long STALL_MS=3000;
+    /** :sound closes its output when no 'V' came for this long (the app hung). The synth fades long before: EngineSound plays
+     *  rpm older than 1 s as engine off, as for hscan, so until then the track only plays silence. 10 s, not 3: the car's
+     *  longest app pause seen is 549 ms, but on the 4.2 emulator under TEST gc the app stopped over 3 s twice and a 3 s
+     *  limit closed and reopened the track (a reopen is a new output start, a candidate for the click); a dead app ends
+     *  the link at once anyway (the socket closes), this is only for an app alive but stuck. */
+    static final long STALL_MS=10000;
     /** The app keeps the link this long after the sound went off (a settings change restarts it at once), then closes it;
      *  :sound exits EXIT_MS after its last connection. */
     static final long LINGER_MS=5000,EXIT_MS=15000;

@@ -181,7 +181,7 @@ final class EngineSound implements Runnable {
     private static final class Out{
         int r,micom=-1,stream,blk,bytes,session;long aheadMs;
         AudioTrack track;Object router;EngineAudioRoute mix;SoundYield yield;MicomListener ears;boolean open;double lastGain;
-        Ring ring;SourceTone tone;long moved;boolean ran;   // SRC: the static ring, its tone (SourceTone), when its position last moved, whether it ever did
+        Ring ring;SourceTone tone;long moved,still;boolean ran;   // SRC: the static ring, its tone (SourceTone), when its position last moved (still: since when it stands, 0 = moving), whether it ever did
     }
     /** Opens route r (SRC: session) as run() always did; null when the track is refused (logged). */
     private Out open(int r,int mode,int pl,int session,int min){
@@ -320,10 +320,10 @@ final class EngineSound implements Runnable {
                 final int blk=o.blk;
                 if(o.ring!=null){   // the ring: render only when its lead is short, else wait for the track to play some
                     int pos=o.track.getPlaybackHeadPosition();long up=SystemClock.uptimeMillis();
-                    if(pos%RING!=o.ring.head){o.moved=up;o.ran=true;}
+                    if(pos%RING!=o.ring.head){if(o.still>0){android.util.Log.i("VehicleDash","Engine sound: the ring moves again after "+(up-o.still)+" ms");o.still=0;}o.moved=up;o.ran=true;}
                     else if(!o.ran&&up-o.moved>RING_STILL_MS){android.util.Log.w("VehicleDash","Engine sound: the ring never moved, route 0 instead");   // once it ran, a stop is the output's (the music paused): wait
                         ringRefused=true;Out n=open(0,mode,pl,0,min);if(n!=null){Out old=o;o=n;close(old,true);}else o.moved=up;continue;}
-                    else if(o.ran&&up-o.moved>RING_STILL_MS){o.moved=up+60000;android.util.Log.w("VehicleDash","Engine sound: the ring stopped (the output's), waiting");}   // logged once a minute at most
+                    else if(o.ran&&o.still==0&&up-o.moved>RING_STILL_MS){o.still=o.moved;android.util.Log.w("VehicleDash","Engine sound: the ring stopped (the output's), waiting");}   // each stop and its end, with the time: the output's own stop/start is a candidate for the click (12-22, tcc893x kernel stops without a mute)
                     long l0=o.ring.late;int ahead=o.ring.ahead(pos,blk),lead=o.ring.lead(up);o.aheadMs=(lead+blk)*1000L/EngineSynth.RATE;
                     if(o.ring.late!=l0&&up-lateLogged>=1000){lateLogged=up;android.util.Log.i("VehicleDash","Engine sound: ring late "+o.ring.late+" fade "+ringFade+" lead "+lead+(leadAuto?" auto":""));}
                     if(ahead>=lead){try{Thread.sleep((ahead-lead)*1000L/EngineSynth.RATE+5);}catch(InterruptedException e){Thread.currentThread().interrupt();}continue;}}

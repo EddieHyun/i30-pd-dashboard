@@ -25,7 +25,8 @@
 - `engine_sound_stage` 0/1(기본 0): 1 = de22ev-ves 출력단(2차 HPF·400~2500 Hz +11 dB·×1.6 소프트 클립·메이크업 100 ms 올림). HPF는 `engine_sound_hpf`(150·120·30·0)
 - 로그: 늦을 때 `ring late N fade F lead L [auto]`, 30초 줄 `… lead L [auto], limiter|ves clamp P %`
 
-- `engine_sound_process` 0/1(기본 0): 1 = 엔진음을 별도 프로세스(`com.veloster.dashboard:sound`)에서. 앱은 값 6개·설정만 보내고(소켓, 25 ms), 앱 GC 멈춤이 소리 스레드에 안 닿는다. 앱 값이 3초 안 오면 끔(1초부터 엔진 꺼짐처럼 줄어듦), :sound가 2분에 3번 죽으면 그 실행 동안 예전 방식. 로그 `Engine sound: linked to the :sound process`, `Engine sound (:sound): up, pid N`
+- `engine_sound_process` 0/1(기본 0): 1 = 엔진음을 별도 프로세스(`com.veloster.dashboard:sound`)에서. 앱은 값 6개·설정만 보내고(소켓, 25 ms), 앱 GC 멈춤이 소리 스레드에 안 닿는다. 앱 값이 10초 안 오면 끔(1초부터 엔진 꺼짐처럼 줄어듦), :sound가 2분에 3번 죽으면 그 실행 동안 예전 방식. 로그 `Engine sound: linked to the :sound process`, `Engine sound (:sound): up, pid N`. 4.2 에뮬레이터(소리 없이): 일부러 GC를 일으켰을 때 링 늦음 예전 분당 25→140회, 별도 프로세스 31→11회(늘지 않음), :sound 메모리 PSS +3.9 MB
+- '탁' 시각 맞추기(가설: 이 칩 커널은 출력이 멈출 때 음소거 없이 끊음): 링이 멈추고 다시 돌 때마다 `the ring stopped (the output's), waiting` · `the ring moves again after N ms` 한 줄씩, 트랙을 새로 열면 `Engine sound on:`. owner '탁' 시각과 이 줄 시각을 맞춰 본다
 
 순서(BT 음악 켠 채, owner가 들을 때만):
 - [ ] 0. 별도 프로세스 켬/끔(첫 비교): fade 0·lead 1536 그대로 `set engine_sound_process 0` 3분 → `1` 3분. 30초 줄 `ring late` 증가(:sound 쪽 줄은 같은 태그), owner '탁'·끊김 횟수, `ps | grep sound`로 :sound 프로세스 확인. 끝나면 `0`으로
