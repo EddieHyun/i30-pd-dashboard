@@ -13,6 +13,9 @@
 # - 사용자가 보는 것만. 내부 정리 · 시험 · 로그는 쓰지 않는다.
 # - main(정식)의 파일에는 정식에 실제로 들어간 것만: test 묶음들을 [car vX.Y.Z] 한 묶음으로 줄여 쓰고, 안 들어간 test 묶음은 뺀다.
 
+[car test-1222h] 2026-12-22
+설정 → 화면: 에코 미리보기 멈춤 고침 | Settings → Screens: Eco preview hang fixed
+
 [car test-1222g] 2026-12-22
 엔진음: 별도 프로세스 시험(숨은 값) | Engine sound: own process test
 
