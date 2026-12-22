@@ -60,7 +60,7 @@ DCT 클러치 잔량 후보 F (시험) | DCT clutch life candidate F (trial)
 블루투스 켜면 바로 재연결 · 폰 업데이트는 바뀐 부분만 | BT on: reconnects at once; phone updates: changes only
 화면 전환 효과 켬/끔 (기본 끔), 화면 바꾼 뒤 렉 고침 | Screen transition switch (off); less lag after a switch
 
-[phone 2.01] 2026-12-22
+[phone 2.03] 2026-12-22
 상단 바 시계 · 버튼 세로 가운데 | Top bar: clock and buttons centred
 클래식 색이 모드 색을 따름 | Classic follows the drive mode colour
 상단 바 로고가 연결한 차를 따름 | Top bar logo follows the connected car
