@@ -94,4 +94,4 @@ body.hasbar{padding-bottom:64px}
 
 
 /* 내 차에도 되나요: 상태 */
-.st{display:inline-block;font-weight:600;font-size:14px;padding:1px 10px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}.st.y{color:light-dark(#15764a,#5fd79a)}.st.t{color:light-dark(#8a5a00,#ffc04d)}.st.n{color:light-dark(#b3261e,#ff8a80)}.st.q{color:var(--mute)}
+.st{display:inline-block;font-weight:600;font-size:14px;padding:1px 10px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}.st.y{color:light-dark(#15764a,#5fd79a)}.st.p{color:light-dark(#1d5fd0,#7fb0ff)}.st.t{color:light-dark(#8a5a00,#ffc04d)}.st.n{color:light-dark(#b3261e,#ff8a80)}.st.q{color:var(--mute)}

@@ -131,7 +131,7 @@ DCT 대기 단 · 구동 클러치 강조 · 플로팅 변속 칸 | DCT ready ge
 시동 끄면 주행 요약을 폰으로 · 내 차 낮 배경 · 유온 | Trip summary to the phone, My Car day scenes, oil temp
 
 [car v1.32.1] 2026-12-11
-전체 조망 DCT 잔량 카드 정리 | Overview: DCT clutch life cards tidied
+전체 조망 DCT 잔량 카드 뺌 | Overview: DCT clutch life cards removed
 
 [car v1.32.0] 2026-12-10
 상단 바 날씨 · 노면 결빙 경고 (폰 예보) | Top bar weather, black ice warning (phone forecast)
