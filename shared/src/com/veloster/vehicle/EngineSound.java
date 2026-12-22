@@ -92,35 +92,46 @@ final class EngineSound implements Runnable {
             case 14:return "bluetooth";case 1:case 2:case 3:return "radio";case -1:return "unknown";default:return "mode";}
     }
     private final Context context;
-    private final Telemetry data;
+    /** The car values the audio thread reads: the app's Telemetry, or in the :sound process SoundLink.Fed (the app's, by pipe). */
+    interface Source{Telemetry.Sample sample(int i,long now);VehicleProfile profile();}
+    final Telemetry data;private final Source src;
+    /** Hidden A/B engine_sound_process (owner 12-22 "별도 프로세스"): 1 = the synth and the track run in the :sound process
+     *  (SoundService), fed by SoundLink, so this app's GC pauses (41..549 ms seen) never stop the audio thread; 0 = here, as
+     *  before. Read by play(); after 3 failures of the process in 2 min, here again for this run (SoundLink.failed). */
+    static volatile int process;
+    private SoundLink.Client link;
     private volatile Thread thread;
-    private volatile float volume=.7f;
+    volatile float volume=.7f;
     private int route=-1;
     /** A one-shot beep (ShiftBeep.pcmMix, already at EngineSynth.RATE, mono) mixed into the stream so a shift beep is
      *  heard over the engine sound: the car's single alarm path carries only one AudioTrack, so a second one is masked
      *  by this stream. One object per beep: a new beep can never be continued or cleared with the old one's position. */
-    private static final class Beep{final short[] pcm;final float gain;int pos;Beep(short[] p,float g){pcm=p;gain=g;}}   // pos: the audio thread's alone
-    private final java.util.concurrent.atomic.AtomicReference<Beep> beep=new java.util.concurrent.atomic.AtomicReference<Beep>();
+    static final class Beep{final short[] pcm;final float gain;int pos;Beep(short[] p,float g){pcm=p;gain=g;}}   // pos: the audio thread's alone
+    final java.util.concurrent.atomic.AtomicReference<Beep> beep=new java.util.concurrent.atomic.AtomicReference<Beep>();
     /** The thread ended by itself (AudioTrack refused, a write error): route() says off, so a beep takes its own track,
      *  and play() tries again RETRY_MS on (soundTick calls it 20 times a second). */
     private volatile boolean dead;private volatile long diedAt;private static final long RETRY_MS=3000;
     /** The micom path this stream holds open (-1 = none): ShiftBeep's own track must not close it under us when its beep ends. */
     static volatile int pathType=-1;
-    EngineSound(Context context,Telemetry data){this.context=context;this.data=data;}
+    EngineSound(Context context,final Telemetry data){this.context=context;this.data=data;
+        src=new Source(){public Telemetry.Sample sample(int i,long now){return data.sample(i,now);}public VehicleProfile profile(){return data.profile();}};}
+    /** The :sound process's: values from the app (SoundLink.Fed), never a link of its own. */
+    EngineSound(Context context,Source src){this.context=context;this.data=null;this.src=src;}
     /** One per process (2026-11-30): the dashboard view and the floating window drive the same synth, so 엔진 사운드 = 항상
      *  plays without the view and the two never play at once (play() is idempotent per route). Cheap until play() starts its thread. */
     private static EngineSound one;
     static synchronized EngineSound shared(Context c,Telemetry data){if(one==null)one=new EngineSound(c.getApplicationContext(),data);return one;}
     /** The route playing (-1 = off). */
-    synchronized int route(){return dead||thread==null?-1:route;}   // no thread (a recording without its pack): off, so a beep takes its own track
+    synchronized int route(){SoundLink.Client l=link;if(l!=null&&l.live())return l.route();return dead||thread==null?-1:route;}   // no thread (a recording without its pack): off, so a beep takes its own track
     void volume(int percent){volume=Math.max(0,Math.min(200,percent))/100f;}   // up to 200 %: EngineSynth drives the extra into the soft clip
     /** Queue a beep to ride on the next blocks of the engine stream at gain g (0..2, above 1 clips harder). A new beep replaces one still playing. */
-    void mixBeep(short[] pcm,float g){beep.set(new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g))));}
+    void mixBeep(short[] pcm,float g){SoundLink.Client l=link;if(l!=null&&l.live()){l.beep(pcm,g);return;}beep.set(new Beep(pcm,Math.max(0,Math.min(ShiftGuide.Beep.MAX_VOL/100f,g))));}
     /** Engine and exhaust (EngineSynth tables), pop rate / turbo whistle / blow-off in percent of the voice's own, and
      *  the latency compensation in ms. Picked up by the audio thread on its next block. */
     private volatile EngineSynth.Voice voice=EngineSynth.voice(0,0);
-    private volatile double popRate=1,turboVol=1,bovVol=1,lead=.08;
-    void voice(int engine,int exhaust){voice=EngineSynth.voice(engine,exhaust);rec=engine==SettingsLayout.SOUND_MYCAR?MYCAR:engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
+    volatile double popRate=1,turboVol=1,bovVol=1,lead=.08;
+    volatile int voiceEngine,voiceExhaust;   // what voice() was given, for SoundLink
+    void voice(int engine,int exhaust){voiceEngine=engine;voiceExhaust=exhaust;voice=EngineSynth.voice(engine,exhaust);rec=engine==SettingsLayout.SOUND_MYCAR?MYCAR:engine-EngineSynth.engines()==RecordedEngine.IDS.length?LOOPS:recorded(engine);}   // SettingsLayout.SOUND_LOOPS
     /** 녹음 엔진음 (from upstream 1662568e, RecordedEngine): the engines after the synth's in SettingsLayout.SOUND_ENGINES are the
      *  NEMESIS recordings (-1: the synth). A recording plays only from the pack the phone brought (EnginePackIn); without it,
      *  nothing (never the synth instead). Changing it or a new pack restarts the thread (play). */
@@ -137,11 +148,11 @@ final class EngineSound implements Runnable {
     static boolean myCarThere(){try{return EngineSamplePack.installed(myCarDir());}catch(RuntimeException e){return false;}}
     private static volatile LoopEngine myCarPack;private static volatile long myCarStamp;
     static int recorded(int engine){int k=engine-EngineSynth.engines();return k>=0&&k<RecordedEngine.IDS.length?k:-1;}
-    private volatile double engineMix=1;
+    volatile double engineMix=1;
     /** 엔진음 in percent: the engine itself against the turbo whistle and blow-off (0 = only those). */
     void engineMix(int percent){engineMix=Math.max(0,Math.min(100,percent))/100.0;}
     /** 시험 effects in percent (0 = off): limiter, upshift crack, downshift bubble; the pop window in percent (100 = as before). */
-    private volatile double limiterVol,crackVol,bubbleVol,popLen=1;
+    volatile double limiterVol,crackVol,bubbleVol,popLen=1;
     void trialFx(int limiterPercent,int crackPercent,int bubblePercent,int popLenPercent){limiterVol=limiterPercent/100.0;crackVol=crackPercent/100.0;bubbleVol=bubblePercent/100.0;popLen=popLenPercent/100.0;}
     /** True while REV 미리 듣기 drives the sound (the settings dim nothing on it; for the log and tests). */
     static volatile boolean revActive;
@@ -149,6 +160,13 @@ final class EngineSound implements Runnable {
 
     /** Idempotent. route -1 stops. A new route stops the old thread first, so its endAudio never closes the new path. */
     synchronized void play(int r){
+        if(data!=null&&process==1&&!SoundLink.failed){   // :sound: never this thread at the same time
+            Thread old=thread;thread=null;
+            if(old!=null){old.interrupt();try{old.join(500);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
+            dead=false;route=-1;startedRec=-1;
+            if(link==null)link=new SoundLink.Client(context,this);
+            link.want(r);return;}
+        if(link!=null&&link.live()){link.quit();return;}   // here only once the process went quiet (soundTick asks again 20 times a second)
         if(dead){if(r>=0&&SystemClock.uptimeMillis()-diedAt<RETRY_MS)return;dead=false;thread=null;route=-1;}
         int k=rec,g=EnginePackIn.gen;
         if(r==route&&(r<0||k==startedRec&&g==startedGen))return;
@@ -310,13 +328,13 @@ final class EngineSound implements Runnable {
                     if(o.ring.late!=l0&&up-lateLogged>=1000){lateLogged=up;android.util.Log.i("VehicleDash","Engine sound: ring late "+o.ring.late+" fade "+ringFade+" lead "+lead+(leadAuto?" auto":""));}
                     if(ahead>=lead){try{Thread.sleep((ahead-lead)*1000L/EngineSynth.RATE+5);}catch(InterruptedException e){Thread.currentThread().interrupt();}continue;}}
                 long now=SystemClock.elapsedRealtime();EngineSynth.voiced=volume>0;
-                Telemetry.Sample rpm=data.sample(0,now),pedal=data.sample(9,now),boost=data.sample(Telemetry.BOOST,now),
-                    selector=data.sample(Telemetry.GEAR_SELECTOR,now);
-                Telemetry.Sample gear=data.sample(8,now);
+                Telemetry.Sample rpm=src.sample(0,now),pedal=src.sample(9,now),boost=src.sample(Telemetry.BOOST,now),
+                    selector=src.sample(Telemetry.GEAR_SELECTOR,now);
+                Telemetry.Sample gear=src.sample(8,now);
                 boolean reverse=selector.valid&&(int)selector.value==1||gear.valid&&(int)gear.value==14;   // DCT lever R, or 6MT reverse
                 boolean live=rpm.valid&&rpm.ageMs<=1000&&!reverse;
-                Telemetry.Sample speed=data.sample(7,now);
-                VehicleProfile prof=data.profile();
+                Telemetry.Sample speed=src.sample(7,now);
+                VehicleProfile prof=src.profile();
                 // REV 미리 듣기: only standing still on the car's own speed (the dashboard's, never the navi's); moving, or the
                 // button let go and the virtual engine back at idle, hands straight back to the real values.
                 boolean still=speed.valid&&speed.ageMs<=2000&&speed.value<0.5;

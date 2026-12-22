@@ -26,6 +26,8 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <service android:name="com.veloster.dashboard.FloatService" android:exported="false" />
+        <!-- 엔진 사운드 in its own process (hidden engine_sound_process 1, SoundLink): this app's GC pauses never reach the audio thread -->
+        <service android:name="com.veloster.dashboard.SoundService" android:exported="false" android:process=":sound" />
         <!-- 내비 패치 (from upstream 76f968f): rewrites the head unit's own navigation in its own process; the heavy part runs in a separate dalvikvm (NaviPatchMain) -->
         <service android:name="com.veloster.navipatch.NaviPatchService" android:exported="false" android:process=":navipatch" />
         <!-- No priority: the stock CarPlay (DipoReceiver → DipoService) gets BOOT_COMPLETED before us; ahead of it our process start

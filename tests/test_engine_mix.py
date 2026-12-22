@@ -11,7 +11,12 @@ from test_quick_entry_runtime import java_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
-    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-files");}public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}}',
+    'android/content/Context.java': 'package android.content; public class Context {public String getPackageName(){return "com.veloster.dashboard";}public Context getApplicationContext(){return this;}public java.io.File getFilesDir(){return new java.io.File(System.getProperty("java.io.tmpdir"),"vn-engine-mix-files");}public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}public Object startService(android.content.Intent i){return null;}}',
+    'android/content/Intent.java': 'package android.content; public class Intent {public Intent setClassName(String a,String b){return this;}}',
+    'android/net/LocalSocketAddress.java': 'package android.net; public class LocalSocketAddress {public LocalSocketAddress(String n){}}',
+    'android/net/Credentials.java': 'package android.net; public class Credentials {public int getUid(){return 0;}}',
+    'android/net/LocalSocket.java': 'package android.net; public class LocalSocket implements java.io.Closeable {public void connect(LocalSocketAddress a)throws java.io.IOException{throw new java.io.IOException("no socket here");}public java.io.InputStream getInputStream()throws java.io.IOException{return null;}public java.io.OutputStream getOutputStream()throws java.io.IOException{return null;}public Credentials getPeerCredentials()throws java.io.IOException{return new Credentials();}public void close()throws java.io.IOException{}}',
+    'android/net/LocalServerSocket.java': 'package android.net; public class LocalServerSocket {public LocalServerSocket(String n)throws java.io.IOException{}public LocalSocket accept()throws java.io.IOException{throw new java.io.IOException("no socket here");}}',
     'android/content/res/AssetManager.java': 'package android.content.res; public class AssetManager {public java.io.InputStream open(String name)throws java.io.IOException{throw new java.io.FileNotFoundException(name);}}',
     'android/media/AudioFormat.java': 'package android.media; public class AudioFormat {public static final int CHANNEL_OUT_MONO=4,CHANNEL_OUT_STEREO=12,ENCODING_PCM_16BIT=2;}',
     'android/media/AudioManager.java': 'package android.media; public class AudioManager {public static final int STREAM_MUSIC=3;}',
@@ -43,8 +48,9 @@ public class AudioTrack {
 }''',
     'android/os/SystemClock.java': '''package android.os; public class SystemClock {
  public static volatile long now=10000;public static long elapsedRealtime(){return now;}public static long uptimeMillis(){return now;}
+ public static void sleep(long ms){try{Thread.sleep(ms);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
 }''',
-    'android/os/Process.java': 'package android.os; public class Process {public static final int THREAD_PRIORITY_DEFAULT=0;public static void setThreadPriority(int p){}}',
+    'android/os/Process.java': 'package android.os; public class Process {public static final int THREAD_PRIORITY_DEFAULT=0;public static void setThreadPriority(int p){}public static int myPid(){return 1;}public static int myUid(){return 0;}}',
     'android/os/Debug.java': 'package android.os; public class Debug {public static long threadCpuTimeNanos(){return System.nanoTime();}}',
     'android/os/IBinder.java': 'package android.os; public interface IBinder {boolean transact(int code,Parcel data,Parcel reply,int flags);}',
     'android/os/Binder.java': '''package android.os; public class Binder implements IBinder {
@@ -125,11 +131,13 @@ public class StreamTypeParameter {
  public static class Beep {public static final int MAX_VOL=300;public static float soft(float x){return Math.max(-1,Math.min(1,x));}}
 }''',
     'com/veloster/vehicle/VehicleProfile.java': '''package com.veloster.vehicle; public class VehicleProfile {
- public enum Trans {MT,DCT}public float redline=6500;public Trans trans=Trans.DCT;
+ public enum Trans {MT,DCT}public enum Fuel {PETROL,DIESEL}public float redline=6500;public Trans trans=Trans.DCT;public Fuel fuel=Fuel.PETROL;
+ public static VehicleProfile of(Fuel f,Trans t){VehicleProfile p=new VehicleProfile();p.fuel=f;p.trans=t;return p;}
 }''',
     'com/veloster/vehicle/Telemetry.java': '''package com.veloster.vehicle; public class Telemetry {
- public static final int BOOST=17,GEAR_SELECTOR=30;
- public static class Sample {public boolean valid=true;public float value;public long ageMs;Sample(float f){value=f;}}
+ public static final int BOOST=17,GEAR_SELECTOR=30;public static final long FAST_STALE_MS=2500;
+ public static class Sample {public boolean valid=true;public float value;public long ageMs;Sample(float f){value=f;}
+  public Sample(float v,boolean ok,boolean diff,boolean seen,boolean old,long age){value=v;valid=ok;ageMs=age;}}
  private final VehicleProfile p=new VehicleProfile();public VehicleProfile profile(){return p;}
  public Sample sample(int i,long now){return new Sample(i==0?2500:i==9?40:i==7?60:i==BOOST?.5f:3);}
 }''',
@@ -347,6 +355,83 @@ public class EngineMixRuntime {
   check(t.mode==AudioTrack.MODE_STREAM&&t.session==0&&t.stream==12&&AudioTrack.tracks.get(0).released&&MicomAudioManager.starts.get(0)==0x41,"ring refused: route 0");
   closed(sound,t);
  }
+ /** An in-JVM :sound: SoundLink.serve on a second EngineSound fed by the app's link, over pipes; pause blocks the app's writes
+  *  (an app that stopped), kill breaks them (the process died). */
+ static final class FakeSound implements SoundLink.Dialer{
+  final EngineSound side;final SoundLink.Fed fed=new SoundLink.Fed();volatile boolean pause,kill;volatile int dials;volatile SoundLink.Pipe last;
+  FakeSound(){side=new EngineSound(new Context(),fed);side.volume(70);}
+  public SoundLink.Pipe dial(){dials++;if(kill)return null;
+   try{final java.io.PipedInputStream toSound=new java.io.PipedInputStream(1<<16),toApp=new java.io.PipedInputStream(1<<16);
+    final java.io.PipedOutputStream appOut=new java.io.PipedOutputStream(toSound),soundOut=new java.io.PipedOutputStream(toApp);
+    java.io.OutputStream gated=new java.io.OutputStream(){
+     public void write(int b)throws java.io.IOException{gate();appOut.write(b);}
+     public void write(byte[] b,int o,int n)throws java.io.IOException{gate();appOut.write(b,o,n);}
+     public void flush()throws java.io.IOException{appOut.flush();}
+     void gate()throws java.io.IOException{while(pause&&!kill)SystemClock.sleep(5);if(kill)throw new java.io.IOException("killed");}};
+    final java.io.Closeable both=new java.io.Closeable(){public void close()throws java.io.IOException{appOut.close();soundOut.close();}};
+    final SoundLink.Pipe sound=new SoundLink.Pipe(toSound,soundOut,both);
+    new Thread(new Runnable(){public void run(){SoundLink.serve(sound,side,fed);}},"fake-sound").start();
+    return last=new SoundLink.Pipe(toApp,gated,both);}catch(java.io.IOException e){return null;}
+  }
+ }
+ static boolean waitFor(java.util.concurrent.Callable<Boolean> c,long ms)throws Exception{long until=System.nanoTime()+ms*1000000;while(System.nanoTime()<until){if(c.call())return true;Thread.sleep(5);}return c.call();}
+ /** 엔진 사운드 in its own process (engine_sound_process 1, owner 12-22): never two players, the sound stops with the app,
+  *  a stalled app fades it off, a dead process is dialled again a few times and then the app plays it itself; the records
+  *  carry every setting, beep and state as the app had them. */
+ static void process()throws Exception{
+  // the records: settings (내 차 녹음 = engine 18), values with REV held, state back
+  {EngineSound a=sound(),b=sound();EngineSound.ringFade=88;EngineSound.stage=1;EngineSound.leadAuto=true;EngineSound.bass=.5;a.volume(150);a.voice(SettingsLayout.SOUND_MYCAR,1);a.trims(80,60,40,120);a.engineMix(30);a.trialFx(10,20,30,140);EnginePackIn.gen=7;
+   java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();java.io.DataOutputStream o=new java.io.DataOutputStream(bo);SoundLink.settings(o,a);
+   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;
+   java.io.DataInputStream in=new java.io.DataInputStream(new java.io.ByteArrayInputStream(bo.toByteArray()));check(in.readByte()=='S',"S");SoundLink.applySettings(in,b);
+   check(EngineSound.ringFade==88&&EngineSound.stage==1&&EngineSound.leadAuto&&EngineSound.bass==.5&&EnginePackIn.gen==7,"statics carried");
+   check(b.volume==1.5f&&b.voiceEngine==SettingsLayout.SOUND_MYCAR&&b.voiceExhaust==1&&b.popRate==.8&&b.lead==.12&&b.engineMix==.3&&b.popLen==1.4,"the synth's settings carried");
+   check(in.available()==0,"settings record read whole");
+   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;
+   bo.reset();RevPreview.held=true;SoundLink.values(o,new Telemetry());RevPreview.held=false;SoundLink.Fed fed=new SoundLink.Fed();
+   in=new java.io.DataInputStream(new java.io.ByteArrayInputStream(bo.toByteArray()));check(in.readByte()=='V',"V");fed.read(in);
+   check(RevPreview.held&&in.available()==0,"REV 미리 듣기 held carried");RevPreview.held=false;
+   Telemetry.Sample r=fed.sample(0,SystemClock.now);check(r.valid&&r.value==2500,"rpm carried");
+   check(fed.sample(Telemetry.BOOST,SystemClock.now).value==.5f&&fed.sample(7,SystemClock.now).value==60,"boost and speed carried");
+   check(!fed.sample(0,SystemClock.now+Telemetry.FAST_STALE_MS).valid,"old values go invalid as in the app");
+   check(!fed.sample(5,SystemClock.now).valid,"a signal the sound does not read: never valid");cases++;}
+  // state back: route, path, voiced, REV, flame onto the app's statics
+  {final java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();java.io.DataOutputStream o=new java.io.DataOutputStream(bo);
+   for(int k=0;k<40;k++){o.writeByte('T');o.writeInt(5);o.writeInt(0x41);o.writeBoolean(true);o.writeBoolean(true);o.writeLong(123456);}
+   final java.io.InputStream st=new java.io.ByteArrayInputStream(bo.toByteArray());
+   EngineSound s=sound();SoundLink.Client c=new SoundLink.Client(s,new SoundLink.Dialer(){public SoundLink.Pipe dial(){return new SoundLink.Pipe(st,new java.io.ByteArrayOutputStream(),new java.io.ByteArrayOutputStream());}});
+   c.want(0);final SoundLink.Client cc=c;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return cc.route()==5;}},2000),"route from :sound");
+   check(EngineSound.pathType==0x41&&EngineSynth.voiced&&EngineSound.revActive&&EngineSynth.flameAt==123456,"path, voiced, REV, flame from :sound");
+   c.quit();Thread.sleep(60);SystemClock.now+=1100;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return !cc.live();}},3000),"quit ends the link");
+   check(EngineSound.pathType==-1&&!EngineSynth.voiced&&!EngineSound.revActive,"the link's state cleared when it ends");EngineSynth.flameAt=Long.MIN_VALUE/2;cases++;}
+  // the whole loop on the car's path (자동, bluetooth: the ring)
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;
+  final FakeSound fs=new FakeSound();SoundLink.dialer=fs;SoundLink.failed=false;EngineSound.process=1;
+  final EngineSound app=sound();app.play(0);AudioTrack t=track(1);block(t);
+  check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return app.route()==0;}},2000),"the app sees :sound's route (0, as in the app): "+app.route());
+  check(t.mode==AudioTrack.MODE_STATIC&&t.session==13&&AudioTrack.tracks.size()==1,"one player, the ring on the source's session");
+  check(audible(next(t,50)),":sound plays the app's values");
+  // a beep rides on :sound's stream
+  short[] bp=new short[300];java.util.Arrays.fill(bp,(short)9000);app.mixBeep(bp,1f);
+  check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){EngineSound.Beep b=fs.side.beep.get();return b!=null&&b.pcm.length==300;}},2000),"the beep went to :sound");
+  check(app.beep.get()==null,"never queued in the app");
+  // the app stops (a hang, not a GC): :sound closes after STALL_MS; values again: it plays again
+  fs.pause=true;Thread.sleep(100);SystemClock.now+=SoundLink.STALL_MS+200;t.next.release();
+  final AudioTrack t1=t;check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return t1.released;}},3000),"no values for "+SoundLink.STALL_MS+" ms: :sound off");
+  fs.pause=false;AudioTrack t2=track(2);block(t2);check(t2!=t&&AudioTrack.tracks.size()==2&&!t2.released,"values again: plays again");
+  // engine_sound_process back to 0: the app plays only after :sound went quiet (never both)
+  EngineSound.process=0;app.play(-1);
+  for(int k=0;k<200&&AudioTrack.tracks.size()==2;k++){t2.next.release();app.play(0);Thread.sleep(10);}
+  AudioTrack t3=track(3);check(t2.released&&t3!=t2,"in the app only after :sound closed its track");block(t3);
+  app.play(-1);check(t3.stopped&&t3.released,"in-app closes as before");
+  // the process dies: dialled again, then after FAIL_MAX the app plays it itself
+  reset();EngineSound.yieldMode=SoundYield.OFF;EngineSound.place=EngineSound.PLACE_AUTO;MicomAudioManager.audioMode=14;EngineSound.process=1;
+  final FakeSound dead=new FakeSound();dead.kill=true;SoundLink.dialer=dead;final EngineSound app2=sound();app2.play(0);
+  check(waitFor(new java.util.concurrent.Callable<Boolean>(){public Boolean call(){return SoundLink.failed;}},5000)&&dead.dials==SoundLink.FAIL_MAX,"gave up after "+SoundLink.FAIL_MAX+" dials: "+dead.dials);
+  Thread.sleep(50);app2.play(0);AudioTrack t4=track(1);block(t4);check(t4.session==13&&AudioTrack.tracks.size()==1,"then in the app, the ring as before");
+  app2.play(-1);
+  SoundLink.dialer=null;SoundLink.failed=false;EngineSound.process=0;cases++;
+ }
  /** 녹음 without the pack: no track, no path, route() off (a beep takes its own track). */
  static void recordingWithoutPack()throws Exception{
   reset();EngineSound sound=sound();sound.voice(EngineSynth.engines(),0);sound.play(0);Thread.sleep(100);
@@ -354,7 +439,7 @@ public class EngineMixRuntime {
   sound.play(-1);cases++;
  }
  public static void main(String[] args)throws Exception{
-  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();}
+  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();process();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
  }
@@ -379,13 +464,13 @@ class EngineMixTests(unittest.TestCase):
             harness = root / 'EngineMixRuntime.java'
             harness.write_text(HARNESS, encoding='utf-8')
             sources += [harness] + [ROOT / 'shared/src/com/veloster/vehicle' / (name + '.java')
-                                    for name in ('EngineSound', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine')]
+                                    for name in ('EngineSound', 'SoundLink', 'SourceTone', 'EngineSynth', 'SoundYield', 'EngineAudioRoute', 'RevPreview', 'RecordedEngine', 'EngineSamplePack', 'LoopEngine')]
             result = subprocess.run([javac, '-encoding', 'UTF-8', '-nowarn', '-d', str(root), *map(str, sources)], capture_output=True, text=True, errors='replace')
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 34 engine mix cases', result.stdout)
+            self.assertIn('PASS 37 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':
