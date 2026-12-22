@@ -168,7 +168,7 @@ final class AnalogCluster extends ClusterKit {
         line(c,px(cx,r0,deg),py(cy,r0,deg),px(cx,r1,deg),py(cy,r1,deg),rad>100?2.6f:2,0xffffffff);
     }
     private Bitmap buildDigital(){
-        Bitmap b=bitmap(800,428);Canvas c=new Canvas(b);
+        Bitmap b=opaqueBitmap(800,428);Canvas c=new Canvas(b);
         fill(c,0,0,800,428,0xff000000);
         float redA=-SPAN+2*SPAN*prof.redline/rpmTop(),hotA=-SMALL_SPAN+2*SMALL_SPAN*(HOT-T_MIN)/(T_MAX-T_MIN);
         ring(c,SX,BY,BR,SPAN,SEG_STEP,Float.NaN);ring(c,TX,BY,BR,SPAN,SEG_STEP,redA);ring(c,SMX,BOY,SR,SMALL_SPAN,SMALL_SEG_STEP,Float.NaN);ring(c,SMX,TMY,SR,SMALL_SPAN,SMALL_SEG_STEP,hotA);
@@ -207,7 +207,7 @@ final class AnalogCluster extends ClusterKit {
         float m=(o+i)/2;dot(c,px(cx,m,top),py(cy,m,top),rad>100?5:3.5f,0xffffffff);
     }
     private Bitmap buildArc(){
-        Bitmap b=bitmap(800,428);Canvas c=new Canvas(b);
+        Bitmap b=opaqueBitmap(800,428);Canvas c=new Canvas(b);
         fill(c,0,0,800,428,0xff000000);
         track(c,SX,BY,BR,SPAN,ARC_STEP);track(c,TX,BY,BR,SPAN,ARC_STEP);track(c,SMX,BOY,SR,SMALL_SPAN,SMALL_ARC_STEP);track(c,SMX,TMY,SR,SMALL_SPAN,SMALL_ARC_STEP);
         scaleNumbers(c,BR-42,D_MUT);
@@ -228,7 +228,7 @@ final class AnalogCluster extends ClusterKit {
         dot(c,cx,cy,rad>100?5:3.5f,M_NEEDLE);dot(c,cx,cy,rad>100?2:1.5f,0xff000000);
     }
     private Bitmap buildMinimal(float bt){
-        Bitmap b=bitmap(800,428);Canvas c=new Canvas(b);
+        Bitmap b=opaqueBitmap(800,428);Canvas c=new Canvas(b);
         fill(c,0,0,800,428,0xff000000);
         float redA=-SPAN+2*SPAN*prof.redline/rpmTop();
         hair(c,SX,BY,BR,SPAN,Float.NaN);hair(c,TX,BY,BR,SPAN,redA);hair(c,SMX,BOY,SR,SMALL_SPAN,Float.NaN);hair(c,SMX,TMY,SR,SMALL_SPAN,-SMALL_SPAN+2*SMALL_SPAN*(HOT-T_MIN)/(T_MAX-T_MIN));
@@ -272,7 +272,7 @@ final class AnalogCluster extends ClusterKit {
         if(Float.isNaN(frac))return;float h=(BAR_B-BAR_T-4)*clamp(frac,0,1);if(h>1)fill(c,l+2,BAR_B-2-h,l+BAR_W-2,BAR_B-2,color);
     }
     private Bitmap buildRace(){
-        Bitmap b=bitmap(800,428);Canvas c=new Canvas(b);
+        Bitmap b=opaqueBitmap(800,428);Canvas c=new Canvas(b);
         // carbon: a fine weave of two dark greys
         fill(c,0,0,800,428,0xff0c0d0f);
         for(int y=0;y<428;y+=4)for(int x=(y/4)%2*4;x<800;x+=8)fill(c,x,y,x+4,y+4,0xff141518);
@@ -294,7 +294,7 @@ final class AnalogCluster extends ClusterKit {
     // ---- 클래식, the still parts, drawn once ----
     @Override void trim(){super.trim();face=recycle(face);faceKey="";}
     private Bitmap buildFace(float bt){
-        Bitmap b=bitmap(800,428);Canvas c=new Canvas(b);
+        Bitmap b=opaqueBitmap(800,428);Canvas c=new Canvas(b);
         fill(c,0,0,800,428,0xff000000);
         // the big dials
         dial(c,SX,BY,BR,16);dial(c,TX,BY,BR,16);dial(c,SMX,BOY,SR,10);dial(c,SMX,TMY,SR,10);

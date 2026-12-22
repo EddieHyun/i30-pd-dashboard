@@ -41,7 +41,8 @@ final class CassetteCluster extends ClusterKit {
         android.content.res.AssetManager a=ASSETS;if(a==null)return null;
         try{
             InputStream stream=a.open("deck/"+name+".png");
-            try{return BitmapFactory.decodeStream(stream);}finally{stream.close();}
+            // The tape shell keeps its translucent plastic and cut-outs; the meter, display and keys are opaque (from upstream 5dae7c40).
+            try{return "tape".equals(name)?BitmapFactory.decodeStream(stream):decodeOpaque(stream,false);}finally{stream.close();}
         }catch(IOException e){android.util.Log.w("Cassette","Cannot load "+name,e);return null;}
     }
     @Override void trim(){
@@ -330,7 +331,7 @@ final class CassetteCluster extends ClusterKit {
     private static final float CX=122,CY=106,RAD=68,SWEEP=126;
     private static float angle(float fraction){return (fraction-.5f)*SWEEP;}
     private Bitmap dial(boolean pedal,float limit){
-        Bitmap face=bitmap(244,118);
+        Bitmap face=meter!=null?opaqueBitmap(244,118):bitmap(244,118);   // the opaque meter covers it all
         Canvas c=new Canvas(face);
         blit(c,meter,0,0,244,118,0,0,244,118);
         scaleMarks(c,pedal,limit);

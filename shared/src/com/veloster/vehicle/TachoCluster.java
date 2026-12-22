@@ -214,7 +214,9 @@ final class TachoCluster extends ClusterKit {
     // ---- the still parts, drawn once ----
     @Override void trim(){super.trim();face=recycle(face);faceKey="";faceShade=null;}
     private Bitmap buildFace(int acc){
-        Bitmap b=bitmap((int)W,(int)H);Canvas c=new Canvas(b);
+        // 16 bits where every face fills W x H first (from upstream 5dae7c40); N and glass build their glow from many faint
+        // layers that 5-6-5 rounds away (the preview went flat), so those two stay 32-bit
+        Bitmap b=style==3||style==4?bitmap((int)W,(int)H):opaqueBitmap((int)W,(int)H);Canvas c=new Canvas(b);
         switch(style){case 1:faceRing(c);break;case 2:faceBar(c);break;case 3:faceN(c);break;case 4:faceGlass(c);break;default:face0(c,acc);}
         if(!overlay)pages(c);   // 폰 세로: the board's dots
         return b;

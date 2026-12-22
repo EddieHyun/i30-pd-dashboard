@@ -9,7 +9,7 @@ import android.graphics.Typeface;
 
 /** Common dial primitives in logical pixels. UI thread only. Callers choose the palette. */
 final class DialArt {
-    private static final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.DITHER_FLAG);   // dither: lens and halo in 16-bit faces
     private static final RectF bounds=new RectF();
     private static final KeyPath plate=new KeyPath();
     private static final Shader glass=new RadialGradient(0,-18,120,

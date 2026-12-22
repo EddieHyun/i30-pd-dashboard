@@ -14,7 +14,7 @@ import java.util.Locale;
  * theme's danger colour. No glow or shadow layers: the head unit draws in software.
  */
 abstract class ClusterKit {
-    protected final Paint p=new Paint(3);
+    protected final Paint p=new Paint(3|Paint.DITHER_FLAG);   // dither: gradients baked into 16-bit faces (opaqueBitmap)
     protected final KeyPath path=new KeyPath();   // draw path.kept(): see KeyPath
     // ---- shape memo. Android 4.2's GPU renderer turns every drawPath into a texture on the UI thread, and reuses it only
     // for the same, unchanged Path object: the one shared `path`, reset and rebuilt for every shape, missed every time
@@ -238,6 +238,14 @@ abstract class ClusterKit {
     static void recycle(Bitmap[] bs){if(bs!=null)for(int i=0;i<bs.length;i++)bs[i]=recycle(bs[i]);}
     static void recycle(java.util.Map<?,Bitmap> m){for(Bitmap b:m.values())recycle(b);m.clear();}
     protected static Bitmap bitmap(int w,int h){return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);}
+    /** Half the memory of bitmap(): only for a layer whose whole rectangle is painted before it is drawn (from upstream 5dae7c40). */
+    static Bitmap opaqueBitmap(int w,int h){return Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);}
+    /** An opaque picture decoded straight to 16 bits, dithered. The caller closes the stream. */
+    static Bitmap decodeOpaque(java.io.InputStream in,boolean mutable){
+        android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();
+        o.inMutable=mutable;o.inDither=true;o.inPreferredConfig=Bitmap.Config.RGB_565;
+        return android.graphics.BitmapFactory.decodeStream(in,null,o);
+    }
     /** Draws part of a cached bitmap into a screen rectangle, nearest neighbour. */
     protected void blit(Canvas c,Bitmap b,int sx,int sy,int sw,int sh,float l,float t,float rr,float bt){
         srcRect.set(sx,sy,sx+sw,sy+sh);r.set(l,t,rr,bt);c.drawBitmap(b,srcRect,r,bmpPaint);

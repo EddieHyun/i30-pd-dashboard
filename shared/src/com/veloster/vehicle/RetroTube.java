@@ -61,7 +61,7 @@ final class RetroTube {
         final float[] dots=new float[2*1600], flecks=new float[4*30];
 
         Raster(RetroFascia.Screen face){
-            image=ClusterKit.bitmap((int)(face.rx*2),(int)(face.ry*2));
+            image=ClusterKit.opaqueBitmap((int)(face.rx*2),(int)(face.ry*2));   // openScreen fills the crop from the opaque plate first (upstream 5dae7c40)
             layer=new Canvas(image);
             layer.translate(face.rx-face.x,face.ry-face.y);
         }

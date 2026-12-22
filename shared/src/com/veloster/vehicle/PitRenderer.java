@@ -35,7 +35,7 @@ public final class PitRenderer {
     private void round(Canvas c,float l,float t,float r,float b,float rad,int argb){paint.setStyle(Paint.Style.FILL);paint.setColor(argb);rr.set(l,t,r,b);c.drawRoundRect(rr,rad,rad,paint);}
     /** B: a rounded edge, w px inside the box. */
     private void ring(Canvas c,float l,float t,float r,float b,float rad,float w,int argb){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(w);paint.setColor(argb);rr.set(l+w/2,t+w/2,r-w/2,b-w/2);c.drawRoundRect(rr,rad,rad,paint);paint.setStyle(Paint.Style.FILL);}
-    private final Paint paint=new Paint(3);
+    private final Paint paint=new Paint(3|Paint.DITHER_FLAG);   // dither: the body's gradient in 16 bits
     /** Reused by cover · overviewCard (no RectF per frame: ENGINE_UI_RULES 3-4). */
     private final RectF rr=new RectF();
     private final KeyPath shape=new KeyPath();   // draw shape.kept(): see KeyPath
@@ -526,14 +526,16 @@ public final class PitRenderer {
     /** The dashboard went out of sight: the page and header bitmaps, the screen list's previews and every screen's kept
      *  bitmaps go (about 9 MB after a visit to 에코, RPM and 서킷), and come back as each is drawn again. UI thread. */
     public void trim(){stillBmp=ClusterKit.recycle(stillBmp);stillKey=0;sheetBmp=ClusterKit.recycle(sheetBmp);body=ClusterKit.recycle(body);backdrop=ClusterKit.recycle(backdrop);backdropKey=0;head=ClusterKit.recycle(head);ClusterKit.recycle(thumbs);ClusterKit.recycle(themeThumbs);eco.trim();tacho.trim();mtSport.trim();for(ClusterKit k:more)k.trim();clusterRenderer.trim();KeyPath.clear();noticeArt=ClusterKit.recycle(noticeArt);noticeFor=null;}   // mtSport and the kept shapes too (upstream db3dc11)
-    private static Bitmap canvasBitmap(Bitmap old,int w,int h){
-        if(old!=null&&old.getWidth()==w&&old.getHeight()==h){old.eraseColor(0);return old;}
-        return Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+    private static Bitmap canvasBitmap(Bitmap old,int w,int h){return canvasBitmap(old,w,h,Bitmap.Config.ARGB_8888);}
+    /** RGB_565 for the page body (gradient edge to edge): half the memory (from upstream 5dae7c40). The still page and the settings backdrop stay 32-bit: cells quantised in 565 moved up to 14 levels from the page drawn whole (StillLayerTest). */
+    private static Bitmap canvasBitmap(Bitmap old,int w,int h,Bitmap.Config config){
+        if(old!=null&&old.getWidth()==w&&old.getHeight()==h&&old.getConfig()==config){old.eraseColor(0);return old;}
+        return Bitmap.createBitmap(w,h,config);
     }
     private void chrome(Canvas c,int width,int height,boolean cluster,boolean page){
         int k=System.identityHashCode(Theme.current());k=k*31+T(BG);k=k*31+T(0xff111315);k=k*31+width;k=k*31+height;
         if(body==null||k!=bodyKey){
-            body=canvasBitmap(body,width,height);Canvas b=new Canvas(body);b.scale(width/800f,height/480f);
+            body=canvasBitmap(body,width,height,Bitmap.Config.RGB_565);Canvas b=new Canvas(body);b.scale(width/800f,height/480f);
             b.drawColor(T(BG));paint.setShader(background());b.drawRect(0,0,800,480,paint);paint.setShader(null);
             for(int y=56;y<480;y+=8)stroke(b,0,y,800,y,0x063f4948,1);
             bodyKey=k;

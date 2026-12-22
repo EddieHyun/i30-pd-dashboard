@@ -84,7 +84,7 @@ final class BoostCluster extends ClusterKit {
         c.save();c.translate(0,52);
         long k=Theme.current().hashCode();k=key(k,acc);k=key(k,com.veloster.i18n.UiText.language().hashCode());k=key(k,look);k=key(k,top());
         if(overlay){fill(c,0,0,W,H,BG);still(c,look,acc);}   // 폰 세로: drawn, not the 800 px bitmap scaled up (sharp at the phone's size)
-        else{if(still==null||still.isRecycled()||k!=stillKey){if(still==null||still.isRecycled())still=bitmap((int)W,(int)H);
+        else{if(still==null||still.isRecycled()||k!=stillKey){if(still==null||still.isRecycled())still=opaqueBitmap((int)W,(int)H);
                 Canvas b=new Canvas(still);fill(b,0,0,W,H,BG);still(b,look,acc);stillKey=k;}
             c.drawBitmap(still,0,0,null);}
         switch(look){case -1:graphLive(c,acc);break;case 1:ringLive(c,acc);break;case 3:semiLive(c,acc);break;case 4:ledLive(c,acc);break;case 5:digiLive(c,acc);break;default:dialLive(c,acc);}
