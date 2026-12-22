@@ -826,6 +826,9 @@ APK 20.4 → 7.4 MB · 글꼴 8종은 글꼴 팩으로 | APK 20.4 → 7.4 MB · 
 단속 카메라 · 구간단속 표시 (헤더 칩 · 플로팅 띠) | Speed camera · section control (header chip · float strip)
 폰이 차를 찾아 페어링 · 폰 연결 안내 문구 | The phone finds the car to pair · phone link hint
 
+[phone 1.97] 2026-12-22
+상단 바 시계·버튼 세로 가운데로 | Top bar clock and buttons centred
+
 [phone 1.96] 2026-12-21
 클래식 기본 모습 색이 모드 색(ECO·SPORT)을 따름 | Classic: default look follows the mode colour
 
