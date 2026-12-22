@@ -594,6 +594,7 @@ public final class VehicleDash extends View implements Runnable {
         EngineSound.toneCut=Math.max(0,Math.min(400,p.getInt("engine_sound_hpf",SettingsLayout.BASS_DEFAULT)));
         EngineSound.smooth=Math.max(0,Math.min(100,p.getInt("engine_sound_smooth",0)))/100.0;
         EngineSound.ring44=p.getInt("engine_sound_ring44",0)==1;
+        EngineSound.lateOld=p.getInt("engine_sound_late_old",0)==1;
     }
     /** Hands the saved sound choices to the audio thread. */
     private void applySound(){

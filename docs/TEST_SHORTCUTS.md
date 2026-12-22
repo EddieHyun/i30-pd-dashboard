@@ -18,6 +18,7 @@ adb logcat -c; adb logcat -s I30TEST     # 다른 창에서 결과 보기
 | `settings` · `settings 1` · `settings 화면옵션 9999` · `settings close` | 설정 화면(분류 번호 = `SettingsLayout.CATS` 순서: 0 화면 1 화면 옵션 2 플로팅 3 테마 … 11 진단), 셋째 값 = 아래로 내린 px(끝까지는 9999), 닫기 |
 | `get` · `get screen_fx theme` | `pit_vehicle_ui` 값 읽기(키 없으면 전부). 시험 전에 읽어 두고 끝나면 `set`으로 되돌림 |
 | `set screen_fx true` | 값 쓰기(지금 형식 그대로: 불·정수·소수·글자). 화면이 다시 읽는 값(`applySynced`)과 엔진 사운드 값(`engine_sound*`, 12-21)은 바로, 나머지는 `restart` 뒤 |
+| `set engine_sound_hpf 90` · `set engine_sound_loud false` · `set engine_sound_late_old 1` | 엔진 사운드(음악 스피커로 나올 때만): 저음 = 컷 Hz(단계는 `SettingsLayout.BASS_HZ`, 150 = 0 기본, 0 = 자르지 않음, 단계 사이 값은 화면에 `100 Hz`로) · 음악 중 크게(기본 `true`) · 숨은 값: 링이 늦을 때 `1` = 예전처럼 2초 전 소리, `0` = 이어지는 소리(기본). 30초마다 로그 `ring write N ms`(예전이면 ` old`) |
 | `restart` | 앱 다시 시작(언어·소리처럼 시작 때만 읽는 값) |
 | `daynight night` · `daynight day` · `daynight auto` | 순정 화면 모드(낮·밤)를 차가 보낸 것처럼 바꿈: B 밤 모습·플로팅 낮/밤 확인. `auto` = 차 값(조명·시계)으로 |
 | `bright bench [분]` · `bright off` · `bright` | 시험 밝게: K88처럼 PD가 아닌 시험 기기에서 저녁(시계 = 밤)에도 낮 모습(B 밤 어둡게 끔). `btup bench`와 같은 규칙: 정식 빌드·헤드유닛(pd_kr)은 `TEST refused bright bench: …`, 기본 30분·최대 120분, 메모리에만(앱 재시작·시간 끝에 원래대로). `bright` = 켜짐·남은 분·지금 밤 여부 |

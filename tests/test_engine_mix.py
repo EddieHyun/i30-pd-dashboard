@@ -322,6 +322,7 @@ public class EngineMixRuntime {
   g.put(ones,512);check(g.ahead(1100,512)==924&&g.late==1,"back on time");cases++;
   // the ring's seams (owner 12-22 "탁"): the track runs past our end into the sound of a loop ago, then we write again
   // ahead of it. With a glide, no step between neighbours bigger than a smooth signal makes; without, the full jump.
+  EngineSound.lateOld=true;   // the hidden old way; the new one: late()
   for(int fade:new int[]{0,88}){EngineSound.ringFade=fade;EngineSound.Ring r=new EngineSound.Ring(4096);
       java.util.Arrays.fill(r.pcm,(short)-20000);   // a loop ago: low
       short[] hi=new short[512];java.util.Arrays.fill(hi,(short)20000);r.put(hi,512);   // our sound: high, ends at 512
@@ -330,7 +331,7 @@ public class EngineMixRuntime {
       r.ahead(1000,512);check(r.fresh,"late seen");r.put(hi,512);   // late: we write again from 1512, the track plays old to there
       step=0;for(int i=1000;i<2100;i++)step=Math.max(step,Math.abs(r.pcm[i]-r.pcm[i-1]));
       check(fade==0?step==40000:step<=40000/88+1,"ring resume step "+step+" fade "+fade);}
-  EngineSound.ringFade=0;cases++;
+  EngineSound.ringFade=0;EngineSound.lateOld=false;cases++;
   // the hidden auto lead (engine_sound_lead_auto, owner 12-22): a late raises the lead x1.25 up to LEAD_MAX, each calm 10 s takes
   // 128 back toward the owner's pick; lowering never reads as a late; off: the pick, as before
   {EngineSound.ringLead=1536;EngineSound.leadAuto=true;EngineSound.Ring r=new EngineSound.Ring(EngineSound.RING);long up=1000;
@@ -390,12 +391,12 @@ public class EngineMixRuntime {
   check(r.clicks.put==0,"a smooth sound: none ("+r.clicks.put+")");
   for(int i=0;i<512;i++)b[i]=(short)(3000*Math.sin((30*512+i)*.05)+(i>=200?9000:0));float[] g=new float[512];java.util.Arrays.fill(g,.5f);r.gain=g;r.put(b,512);
   check(r.clicks.put==1&&r.clicks.kind[0]==EngineSound.Clicks.OWN&&r.clicks.step[0]>8500&&r.clicks.rpm[0]==700&&r.clicks.gain[0]==50,"a step: one click, its size, rpm, gain");
-  r=new EngineSound.Ring(4096);java.util.Arrays.fill(r.pcm,(short)-20000);short[] hi=new short[512];java.util.Arrays.fill(hi,(short)20000);
+  EngineSound.lateOld=true;r=new EngineSound.Ring(4096);java.util.Arrays.fill(r.pcm,(short)-20000);short[] hi=new short[512];java.util.Arrays.fill(hi,(short)20000);
   r.put(hi,512);r.ahead(1000,512);r.put(hi,512);
   check(r.clicks.put==3&&r.clicks.kind[0]==EngineSound.Clicks.OWN&&r.clicks.kind[1]==EngineSound.Clicks.OUT&&r.clicks.kind[2]==EngineSound.Clicks.IN&&r.clicks.step[1]==40000&&r.clicks.step[2]==40000,
    "into the old sound, the seam out at the late, the seam in after it: "+r.clicks.put);
   for(int k=0;k<200;k++){java.util.Arrays.fill(hi,(short)(k%2==0?20000:-20000));r.put(hi,512);}
-  check(r.clicks.put-r.clicks.got==EngineSound.Clicks.N&&r.clicks.lost>0,"full: dropped and counted, never past its arrays");
+  check(r.clicks.put-r.clicks.got==EngineSound.Clicks.N&&r.clicks.lost>0,"full: dropped and counted, never past its arrays");EngineSound.lateOld=false;
   cases++;
  }
  static void up(EngineSound.Up4 u,float[] f,short[] o){float[] b=new float[512];short[] q=new short[2048];   // in blocks, as run() does
@@ -430,6 +431,40 @@ public class EngineMixRuntime {
   for(int rpm:new int[]{1000,1500,3000})check(idle(rpm,0)[0]==idle(rpm,1)[0],"from 1000 rpm up: the same bytes ("+rpm+")");
   double[] a=idle(650,0),b=idle(650,1);check(a[0]!=b[0]&&b[1]<a[1]*.6,"at 650 rpm the gain swings less per firing: "+a[1]+" -> "+b[1]);
   cases++;
+ }
+ /** 늦을 때 이어지는 소리 (owner 12-22 "가속할 때 어색해"): the ring driven as run() does, one late of over ms at the 80th block;
+  *  what the head played, from our end (0) to where we go on ([0]). fast: revving 1500 rpm on at 900 rpm/s. */
+ static int[] late(boolean old,int up,int over,boolean rev,short[] played,int[] seam){
+  EngineSound.lateOld=old;EngineSound.ringLead=1536;int n=EngineSound.RING*up,u=512*up,head=0,w=0;EngineSound.Ring g=new EngineSound.Ring(n,up);short[] b=new short[u];double ph=0;
+  for(int k=0;head<played.length;k++){
+   int to=k==80?w+over*EngineSynth.RATE*up/1000:Math.max(head,w-1536*up+60*up);if(k==80)seam[0]=w;
+   while(head<to&&head<played.length){played[head]=g.pcm[head%n];head++;}
+   long l=g.late;int a=g.ahead(head%n,u);if(g.late!=l){w=head+a;seam[1]=w;}
+   double rpm=1500;for(int i=0;i<u;i++){rpm=1500+(rev?900*(w+i)/(double)(EngineSynth.RATE*up):0);ph+=2*Math.PI*rpm/30/(EngineSynth.RATE*up);b[i]=(short)(8000*Math.sin(ph)+3000*Math.sin(ph/2));}   // firings, and half as often
+   g.rpm=rpm;g.put(b,u);w+=u;}
+  EngineSound.lateOld=false;EngineSound.ringLead=EngineSound.RING_AHEAD;return new int[]{(int)g.late,g.clicks.put};
+ }
+ static double cross(short[] p,int a,int b){int n=0;for(int i=a+1;i<b;i++)if(p[i-1]<0&&p[i]>=0)n++;return n;}
+ static void late()throws Exception{
+  for(int up:new int[]{1,4})for(boolean rev:new boolean[]{false,true})for(int over:new int[]{20,60,150,400}){
+   short[] p=new short[7*EngineSynth.RATE*up];int[] s=new int[2];int[] r=late(false,up,over,rev,p,s);String at="up "+up+" rev "+rev+" late "+over+" ms";
+   check(r[0]==1&&r[1]==0,at+": one late, no click recorded: "+r[0]+" "+r[1]);
+   int own=0,gap=0;for(int i=s[0]-EngineSynth.RATE*up;i<s[1]+4000*up;i++){int d=Math.abs(p[i]-p[i-1]);if(i<s[0]-1)own=Math.max(own,d);else gap=Math.max(gap,d);}
+   check(gap<=own*(rev?1.5:1.1)+40,at+": no step at either seam: "+gap+" against "+own);
+   if(over==150){double c=cross(p,s[0],s[1])/(s[1]-s[0]),before=cross(p,s[0]-(s[1]-s[0]),s[0])/(s[1]-s[0]);check(c>=before*.93,at+": the pitch goes on, not back: "+before+" -> "+c);}
+   if(over==400){int q=s[0]+EngineSound.TAIL*up,m=0;for(int i=q;i<s[1];i++)m=Math.max(m,Math.abs(p[i]));check(m==0,at+": past the tail silence, not the loop ago: "+m);}}
+  // on time: what is played does not depend on it, byte for byte
+  EngineSound.ringLead=1536;for(int up:new int[]{1,4}){short[] a=new short[5*EngineSynth.RATE*up],b=new short[a.length];
+   for(int o=0;o<2;o++){EngineSound.lateOld=o==1;int n=EngineSound.RING*up,u=512*up,head=0,w=0;EngineSound.Ring g=new EngineSound.Ring(n,up);short[] x=new short[u],out=o==0?a:b;java.util.Random rd=new java.util.Random(3);
+    while(head<a.length){int to=Math.max(head,w-1536*up+rd.nextInt(1400*up));if(w>1536*up)while(head<to&&head<a.length){out[head]=g.pcm[head%n];head++;}
+     g.ahead(head%n,u);for(int i=0;i<u;i++)x[i]=(short)(rd.nextInt(20000)-10000);g.rpm=700+rd.nextInt(5000);g.put(x,u);w+=u;}check(g.late==0,"on time");}
+   check(java.util.Arrays.equals(a,b),"on time: the same bytes, up "+up);}
+  // a stop after the head stood or ran far: a stall of any length never damages what is written, and drain's zeros stay zeros
+  {EngineSound.lateOld=false;java.util.Random rd=new java.util.Random(5);EngineSound.Ring g=new EngineSound.Ring(EngineSound.RING);int n=EngineSound.RING;long head=0;short[] x=new short[512];
+   for(int k=0;k<4000;k++){head+=rd.nextInt(40)==0?rd.nextInt(3*n):rd.nextInt(600);int a=g.ahead((int)(head%n),512);if(a>=1536)continue;
+    for(int i=0;i<512;i++)x[i]=(short)(k+i+1);g.rpm=rd.nextInt(8000);boolean f=g.fresh;int w=g.w;g.put(x,512);for(int i=f?EngineSound.SEAM:0;i<512;i++)check(g.pcm[(w+i)%n]==x[i],"ours stays ours, block "+k);}
+   g.tail=false;int a=g.ahead((int)(head%n),512),w=g.w;g.put(new short[n-a-512],n-a-512);for(int i=0;i<n-a-512;i++)check(g.pcm[(w+i)%n]==0||g.pcm[(w+i)%n]!=0&&i<EngineSound.SEAM,"drained");}
+  EngineSound.lateOld=false;EngineSound.ringLead=EngineSound.RING_AHEAD;cases++;
  }
  /** The :sound process allocates nothing per block (owner 12-22: a GC there paused 6+779 ms): the values in, the synth, the
   *  tone, the smoothing, the 44.1 kHz filter and the ring with its click record. */
@@ -474,14 +509,14 @@ public class EngineMixRuntime {
   *  carry every setting, beep and state as the app had them. */
  static void process()throws Exception{
   // the records: settings (내 차 녹음 = engine 18), values with REV held, state back
-  {EngineSound a=sound(),b=sound();EngineSound.ringFade=88;EngineSound.stage=1;EngineSound.leadAuto=true;EngineSound.bass=.5;EngineSound.smooth=.5;EngineSound.ring44=true;EngineSound.loud=false;EngineSound.toneCut=90;a.volume(150);a.voice(SettingsLayout.SOUND_MYCAR,1);a.trims(80,60,40,120);a.engineMix(30);a.trialFx(10,20,30,140);EnginePackIn.gen=7;
+  {EngineSound a=sound(),b=sound();EngineSound.ringFade=88;EngineSound.stage=1;EngineSound.leadAuto=true;EngineSound.bass=.5;EngineSound.smooth=.5;EngineSound.ring44=true;EngineSound.loud=false;EngineSound.lateOld=true;EngineSound.toneCut=90;a.volume(150);a.voice(SettingsLayout.SOUND_MYCAR,1);a.trims(80,60,40,120);a.engineMix(30);a.trialFx(10,20,30,140);EnginePackIn.gen=7;
    java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();java.io.DataOutputStream o=new java.io.DataOutputStream(bo);SoundLink.settings(o,a);
-   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.toneCut=150;
+   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.lateOld=false;EngineSound.toneCut=150;
    java.io.DataInputStream in=new java.io.DataInputStream(new java.io.ByteArrayInputStream(bo.toByteArray()));check(in.readByte()=='S',"S");SoundLink.applySettings(in,b);
-   check(EngineSound.ringFade==88&&EngineSound.stage==1&&EngineSound.leadAuto&&EngineSound.bass==.5&&EnginePackIn.gen==7&&EngineSound.smooth==.5&&EngineSound.ring44&&!EngineSound.loud&&EngineSound.toneCut==90,"statics carried");
+   check(EngineSound.ringFade==88&&EngineSound.stage==1&&EngineSound.leadAuto&&EngineSound.bass==.5&&EnginePackIn.gen==7&&EngineSound.smooth==.5&&EngineSound.ring44&&!EngineSound.loud&&EngineSound.lateOld&&EngineSound.toneCut==90,"statics carried");
    check(b.volume==1.5f&&b.voiceEngine==SettingsLayout.SOUND_MYCAR&&b.voiceExhaust==1&&b.popRate==.8&&b.lead==.12&&b.engineMix==.3&&b.popLen==1.4,"the synth's settings carried");
    check(in.available()==0,"settings record read whole");
-   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.toneCut=150;
+   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.lateOld=false;EngineSound.toneCut=150;
    bo.reset();RevPreview.held=true;SoundLink.values(o,new Telemetry());RevPreview.held=false;SoundLink.Fed fed=new SoundLink.Fed();
    in=new java.io.DataInputStream(new java.io.ByteArrayInputStream(bo.toByteArray()));check(in.readByte()=='V',"V");fed.read(in);
    check(RevPreview.held&&in.available()==0,"REV 미리 듣기 held carried");RevPreview.held=false;
@@ -567,7 +602,7 @@ public class EngineMixRuntime {
   sound.play(-1);cases++;
  }
  public static void main(String[] args)throws Exception{
-  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();reopen();clicks();ring44();smooth();noAlloc();process();}
+  try{mix();foreign();fallback();lostIdentity();bufferRefused();legacyRoute0();places();auto();recordingWithoutPack();fades();reopen();clicks();ring44();smooth();late();noAlloc();process();}
   catch(Throwable failure){failure.printStackTrace();System.exit(1);}
   System.out.println("PASS "+cases+" engine mix cases");
  }
@@ -598,7 +633,7 @@ class EngineMixTests(unittest.TestCase):
             result = subprocess.run([java, '-cp', str(root), 'com.veloster.vehicle.EngineMixRuntime'],
                                     capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS 45 engine mix cases', result.stdout)
+            self.assertIn('PASS 46 engine mix cases', result.stdout)
 
 
 if __name__ == '__main__':
