@@ -281,10 +281,11 @@ function build() {
     x, 788, w, 36, 12, false, $.NSColor.systemOrangeColor);
   label('차 화면에서 먼저 (직접)', x, 762, w, 20, 14, true);
   label('1. 설정 → 시스템 정보 → 저장 공간 화면\n' +
-    '2. 내용 영역 좌하단 모서리 5회 → 우하단 모서리 1회 탭(엔지니어 모드), 암호 0567\n' +
+    '2. 내용 영역 좌하단 모서리 5회 → 우하단 모서리 1회 탭(엔지니어 모드)\n' +
+    '    암호(차 날짜의 연도로): 2026년 0567, 2027년 1278(실차 확인 전). 안 맞으면 다른 해\n' +
     '3. Diagnosis → Factory Test 에서 오른쪽 세 줄을 한 줄씩 입력하고 매번 SEND\n' +
     '4. USB A-A 케이블로 차와 이 맥을 연결한 뒤 아래 [설치] (C-C는 안 됨, USB-C 맥은 어댑터)\n' +
-    "    ('내 앱'이 있으면 '내 앱' → USB 디버깅 → ON 으로 2·3번 대신)", x, 655, 540, 105, 12, false);
+    "    ('내 앱'이 있으면 '내 앱' → USB 디버깅 → ON 으로 2·3번 대신)", x, 644, 540, 116, 12, false);
   var codes = $.NSTextField.labelWithString('0A 01\n65 01\n0A 02');
   codes.frame = $.NSMakeRect(580, 690, 120, 70);
   codes.font = $.NSFont.monospacedSystemFontOfSizeWeight(17, 0.4);

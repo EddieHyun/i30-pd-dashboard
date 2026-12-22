@@ -72,7 +72,8 @@ $sl = New-Object System.Windows.Forms.TableLayoutPanel; $sl.Dock = 'Fill'; $sl.A
 [void]$sl.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle([System.Windows.Forms.SizeType]::Percent, 100)))
 [void]$sl.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle([System.Windows.Forms.SizeType]::AutoSize)))
 $stepText = Label ("1. 설정 → 시스템 정보 → 저장 공간 화면`n" +
-  "2. 내용 영역 좌하단 모서리 5회 → 우하단 모서리 1회 탭(엔지니어 모드), 암호 0567`n" +
+  "2. 내용 영역 좌하단 모서리 5회 → 우하단 모서리 1회 탭(엔지니어 모드)`n" +
+  "   암호(차 날짜의 연도로): 2026년 0567, 2027년 1278(실차 확인 전). 안 맞으면 다른 해`n" +
   "3. Diagnosis → Factory Test 에서 오른쪽 세 줄을 한 줄씩 입력하고 매번 SEND`n" +
   "4. USB A-A 케이블로 차와 이 PC를 연결한 뒤 아래 [설치] (C-C 케이블은 안 됨)`n" +
   "   ('내 앱'이 있으면 '내 앱' → USB 디버깅 → ON 으로 2·3번 대신)")
