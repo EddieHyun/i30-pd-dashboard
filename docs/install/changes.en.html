@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<!-- scripts/changes.py --page: docs/changes.txt에서 만든 파일. 직접 고치지 않는다 -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What's new</title>
+<link rel="alternate" hreflang="ko" href="changes.html">
+<link rel="alternate" hreflang="en" href="changes.en.html">
+<link rel="icon" href="img/icon.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="img/icon180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="i30 PD dashboard">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://sung9155.github.io/i30-pd-dashboard/install/changes.en.html">
+<meta property="og:title" content="i30 PD dashboard · What's new">
+<meta property="og:description" content="What changed in each stable version">
+<meta property="og:image" content="https://sung9155.github.io/i30-pd-dashboard/install/img/og.en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three dashboard screens on the i30 PD stock head unit">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e131b);--ink:light-dark(#121721,#e8edf4);--mute:light-dark(#566173,#9aa6b8);--line:light-dark(#dfe4ec,#243042);--panel:light-dark(#f3f6fa,#151d29);--blue2:light-dark(#1d5fd0,#7fb0ff)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:760px;margin:0 auto;padding:clamp(20px,5vw,48px) 16px}
+a{color:var(--blue2)}h1{font-size:clamp(28px,5vw,40px);line-height:1.2;margin:8px 0}h2{font-size:24px;margin:36px 0 10px}
+.top{font-size:15px;color:var(--mute)}
+section{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:10px 0;padding:12px 16px}
+h3{font-size:18px;margin:0;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}time{font-size:14px;font-weight:400;color:var(--mute)}
+h3 b{font-size:13px;color:var(--blue2)}ul{margin:6px 0 0;padding-left:20px;font-size:16px}li{margin:3px 0;overflow-wrap:anywhere}
+</style>
+</head>
+<body><main>
+<p class="top"><a href="index.en.html">← Install guide</a> · <a href="changes.html" hreflang="ko">한국어</a></p>
+<h1>What's new</h1>
+<p class="top">Stable versions only, newest first. Things still in the test version are not listed. <a href="index.en.html#update">How to update</a></p>
+<h2 id="car">Dashboard (car)</h2>
+<section id="car-v1.35.8"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.35.8">v1.35.8</a><b>latest</b><time datetime="2026-12-22">2026-12-22</time></h3>
+<ul><li>Eco: preview no longer freezes, rpm size steady</li><li>Floating: number size steady as digits change</li><li>Header, needles, edit chips, maintenance arrow fixed</li><li>Classic follows the drive mode colour</li><li>Avante AD trial (not checked in a car)</li></ul></section>
+<section id="car-v1.35.7"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.35.7">v1.35.7</a><time datetime="2026-12-22">2026-12-22</time></h3>
+<ul><li>DCT clutch life %: matched a scanner on one car (reference)</li><li>Service → Status → Clutch life, tap for its trend</li><li>Clutch life on Overview, tiles, gauges, floating</li><li>USB, My Music art, else the phone's (not car-checked)</li></ul></section>
+<section id="car-v1.35.6"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.35.6">v1.35.6</a><time datetime="2026-12-21">2026-12-21</time></h3>
+<ul><li>DCT clutch life: a new clutch reads 100</li></ul></section>
+<section id="car-v1.35.5"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.35.5">v1.35.5</a><time datetime="2026-12-21">2026-12-21</time></h3>
+<ul><li>DCT clutch life %</li></ul></section>
+<section id="car-v1.35.4"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.35.4">v1.35.4</a><time datetime="2026-12-21">2026-12-21</time></h3>
+<ul><li>Dashboard no longer stuck on its '—' picture</li></ul></section>
+<section id="car-v1.35.3"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.35.3">v1.35.3</a><time datetime="2026-12-21">2026-12-21</time></h3>
+<ul><li>Header weather chip: fits its number</li></ul></section>
+<section id="car-v1.35.2"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.35.2">v1.35.2</a><time datetime="2026-12-21">2026-12-21</time></h3>
+<ul><li>Settings: list, theme, floating buttons in B</li><li>No dashboard text behind settings</li><li>My Apps 1.61: notices in B</li></ul></section>
+<section id="car-v1.35.1"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.35.1">v1.35.1</a><time datetime="2026-12-21">2026-12-21</time></h3>
+<ul><li>Underpass icon: darker, bold arch</li></ul></section>
+<section id="car-v1.35.0"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.35.0">v1.35.0</a><time datetime="2026-12-21">2026-12-21</time></h3>
+<ul><li>New look B: round faces, thin digits, dimmer at night</li><li>Taxi radio art, track card, lyrics time held on pause</li><li>Connection status, dimmed old values, DCT match</li><li>Guidance: lane swap fixed, underpass icon, arrow room</li><li>Update ahead, previous version, circuit extras (upstream)</li></ul></section>
+<section id="car-v1.34.5"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.34.5">v1.34.5</a><time datetime="2026-12-18">2026-12-18</time></h3>
+<ul><li>Boost screen; every boost scale -0.2 to 2.0 bar</li><li>Guidance: toward, road names, underpasses, last leg</li><li>Stale values '—' after 2.5 s; steady header; overlaps</li><li>BT on: reconnects at once; phone updates: changes only</li><li>Screen transition switch (off); less lag after a switch</li></ul></section>
+<section id="car-v1.34.4"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.34.4">v1.34.4</a><time datetime="2026-12-17">2026-12-17</time></h3>
+<ul><li>Whole-km turn distances no longer read 0 m</li><li>Distance left under 1 km fixed</li><li>Straight into an underpass no longer shown as left</li><li>Guidance: bear and sharp turns named</li><li>Arrival time instead of minutes left</li></ul></section>
+<section id="car-v1.34.3"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.34.3">v1.34.3</a><time datetime="2026-12-17">2026-12-17</time></h3>
+<ul><li>Lanes: recommended lane in blue, bus lane icon</li><li>Header turn icon: bent arrow as stock</li><li>Guidance arrows: even bends</li><li>Guidance: exit, roundabout, fork, destination, ferry</li><li>Lanes: hi-pass H, overpass, underpass marks</li></ul></section>
+<section id="car-v1.34.2"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.34.2">v1.34.2</a><time datetime="2026-12-17">2026-12-17</time></h3>
+<ul><li>Fixed a 6 s dashboard freeze with the phone linked</li><li>Header lanes: combined turns in one lane</li><li>Clearer turn arrowheads; unknown lanes left blank</li><li>Lanes alone: distance beside them, square chip</li><li>Taxi screen no longer closes when the clock goes back</li></ul></section>
+<section id="car-v1.34.1"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.34.1">v1.34.1</a><time datetime="2026-12-13">2026-12-13</time></h3>
+<ul><li>(calc.) dropped from boost, power, torque names</li><li>Header lane arrows as the stock navigation</li><li>Turn-bay lanes outlined, narrower when short</li></ul></section>
+<section id="car-v1.34.0"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.34.0">v1.34.0</a><time datetime="2026-12-12">2026-12-12</time></h3>
+<ul><li>Music: blurred art backdrop, line lyrics, no-lyrics note</li><li>Music screen bottom: boost, oil, coolant, intake</li><li>Album art, play time and crash records to the phone</li><li>Navi patch v2: lanes, limits, cameras on the card (upstream)</li><li>Settings, Night 12-hour, Diagnostics, OBD restart fix</li></ul></section>
+<section id="car-v1.33.0"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.33.0">v1.33.0</a><time datetime="2026-12-11">2026-12-11</time></h3>
+<ul><li>New screen 36 Powertrain: boost, gearbox, rpm per gear</li><li>DCT ready gear, driving clutch lit, floating gearbox cells</li><li>Follow drive mode: a theme for ECO and SPORT</li><li>Top bar: turn and camera in one chip, cold rpm line on more</li><li>Trip summary to the phone, My Car day scenes, oil temp</li></ul></section>
+<section id="car-v1.32.1"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.32.1">v1.32.1</a><time datetime="2026-12-11">2026-12-11</time></h3>
+<ul><li>Overview: DCT clutch life cards tidied</li></ul></section>
+<section id="car-v1.32.0"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.32.0">v1.32.0</a><time datetime="2026-12-10">2026-12-10</time></h3>
+<ul><li>Top bar weather, black ice warning (phone forecast)</li><li>Floating cells: economy, trip, corner, 0-100</li><li>Trouble codes: lamp, since cleared, permanent, 181 more</li><li>Music screen: album, year, genre</li><li>Font safety check, navi patch purpose first</li></ul></section>
+<section id="car-v1.31.0"><h3><a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/v1.31.0">v1.31.0</a><time datetime="2026-12-10">2026-12-10</time></h3>
+<ul><li>Music screen: white lyrics, 4 sizes, album art color</li><li>Floating: scale, camera cell, lyrics bar, live phone edits</li><li>My Car: mirror and front bar blinkers</li><li>Neon Drive: colors and effects by drive mode (upstream)</li><li>Header tab overlap fixed, navi patch guide, About</li></ul></section>
+<p class="top">Older versions are under <a href="https://github.com/sung9155/i30-pd-dashboard/releases">All releases</a> on GitHub.</p>
+<h2 id="phone">i30 Second Display (phone app)</h2>
+<section id="phone-2.03"><h3>2.03<b>latest</b><time datetime="2026-12-22">2026-12-22</time></h3>
+<ul><li>Top bar: clock and buttons centred</li><li>Classic follows the drive mode colour</li><li>Top bar logo follows the connected car</li><li>Eco: rpm number size steady</li></ul></section>
+<section id="phone-2.00"><h3>2.00<time datetime="2026-12-22">2026-12-22</time></h3>
+<ul><li>Drive report: DCT clutch life (a reference)</li><li>Clutch life needs car app v1.35.7</li></ul></section>
+<section id="phone-1.95"><h3>1.95<time datetime="2026-12-21">2026-12-21</time></h3>
+<ul><li>Notices, inputs, sliders in B</li><li>Floating settings, theme sample in B</li><li>New mic icon in navi destination</li></ul></section>
+<section id="phone-1.94"><h3>1.94<time datetime="2026-12-21">2026-12-21</time></h3>
+<ul><li>Underpass icon: darker, bold arch</li></ul></section>
+<section id="phone-1.92"><h3>1.92<time datetime="2026-12-21">2026-12-21</time></h3>
+<ul><li>Car update ahead, previous version, faster send</li><li>Design B: value cards, round faces, thin digits</li><li>Destination to the stock navi; no reason on link chip</li></ul></section>
+<section id="phone-1.54"><h3>1.54<time datetime="2026-12-18">2026-12-18</time></h3>
+<ul><li>Boost screen; boost scales -0.2 to 2.0 bar</li><li>Car update: only what changed is sent, faster</li><li>Short note when a car update ends</li><li>Listens again as soon as Bluetooth is on</li><li>Car screen → Other: screen transition (off)</li></ul></section>
+<section id="phone-1.43"><h3>1.43<time datetime="2026-12-17">2026-12-17</time></h3>
+<ul><li>Quick double taps count as two taps</li><li>Lane icons: combined turns, arrowheads as stock</li><li>Taxi screen no longer closes when the clock goes back</li></ul></section>
+<section id="phone-1.17"><h3>1.17<time datetime="2026-12-13">2026-12-13</time></h3>
+<ul><li>Neon Drive car rendered from the 3D car model</li><li>Car sized to its lane; street lamps glint at night</li><li>Overview portrait: value card rows instead of gaps</li><li>Report graphs min and max; power and torque learning %</li><li>One value per status cell; one MAX style</li></ul></section>
+<section id="phone-1.11"><h3>1.11<time datetime="2026-12-12">2026-12-12</time></h3>
+<ul><li>Portrait layouts: RPM, Power · Torque, Music, 8-bit and more</li><li>Music: backdrop, line lyrics, no-lyrics note, more values</li><li>Album art from the car, play time in step at once</li><li>Car crash records in reports, cleared once sent</li><li>Less recording loss, link kept on a dark mode switch</li></ul></section>
+<section id="phone-0.96"><h3>0.96<time datetime="2026-12-11">2026-12-11</time></h3>
+<ul><li>New pages: Powertrain, HUD Drive, HUD Cruise</li><li>HUD mode from ⚙: flipped, hold to turn off</li><li>Driving clutch, ready gear, trip summary at engine off</li><li>Follows the car's drive mode theme, cold rpm line</li><li>My Car day scenes, car app icon, oil temp label</li></ul></section>
+<section id="phone-0.74"><h3>0.74<time datetime="2026-12-11">2026-12-11</time></h3>
+<ul><li>Pages → In use, other screens → Unused</li><li>Edit: drag onto Unused, scroll on the right rail</li><li>Unused, hold: choose where to put it</li><li>Turning the phone keeps the screen on show</li><li>Fixed: closing when turning the phone on My Car</li></ul></section>
+<section id="phone-0.71"><h3>0.71<time datetime="2026-12-10">2026-12-10</time></h3>
+<ul><li>New Telemetry page, theme preview while choosing</li><li>Top bar battery percent and color</li><li>Lyrics search fixed, track info (album, year, genre)</li><li>Weather forecast, more floating values, tidier updates</li></ul></section>
+<section id="phone-0.55"><h3>0.55<time datetime="2026-12-10">2026-12-10</time></h3>
+<ul><li>Gauges, Graphs, Neon Drive, My Car 3D screens</li><li>Pages: previews, editing, peek at other screens</li><li>Updates: get and send the car app, old ones refused</li><li>Settings: Apply to car bar, Car screen, maintenance, backup</li><li>Auto start with the car (off), games removed, crash fixes</li></ul></section>
+</main></body>
+</html>

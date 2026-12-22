@@ -27,10 +27,10 @@ DCT 클러치 잔량 %: 비교한 차 1대에서 진단기와 일치 (참고값)
 USB · 내 음악 앨범 아트 · 없으면 폰에서 (실차 확인 전) | USB, My Music art, else the phone's (not car-checked)
 
 [car v1.35.6] 2026-12-21
-DCT 잔량 후보 F: 새 클러치가 100으로 | Candidate F: a new clutch reads 100
+DCT 클러치 잔량: 새 클러치가 100으로 | DCT clutch life: a new clutch reads 100
 
 [car v1.35.5] 2026-12-21
-DCT 클러치 잔량 후보 F (시험) | DCT clutch life candidate F (trial)
+DCT 클러치 잔량 % | DCT clutch life %
 
 [car v1.35.4] 2026-12-21
 계기판이 '—' 그림에서 멈추던 것 고침 | Dashboard no longer stuck on its '—' picture
@@ -131,7 +131,7 @@ DCT 대기 단 · 구동 클러치 강조 · 플로팅 변속 칸 | DCT ready ge
 시동 끄면 주행 요약을 폰으로 · 내 차 낮 배경 · 유온 | Trip summary to the phone, My Car day scenes, oil temp
 
 [car v1.32.1] 2026-12-11
-전체 조망 DCT 잔량 후보 카드 뺌 (다시 확인 중) | Overview: DCT clutch life candidates removed (rechecking)
+전체 조망 DCT 잔량 카드 정리 | Overview: DCT clutch life cards tidied
 
 [car v1.32.0] 2026-12-10
 상단 바 날씨 · 노면 결빙 경고 (폰 예보) | Top bar weather, black ice warning (phone forecast)

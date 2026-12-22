@@ -91,3 +91,7 @@ body.hasbar{padding-bottom:64px}
 .film.on .go .p2{display:inline}
 .film.mid{max-width:800px;margin:0 auto 26px}
 @media(max-width:600px){.films{gap:5px}.films button{padding:0 8px;font-size:13.5px}.films .go{width:44px;padding:0}}
+
+
+/* 내 차에도 되나요: 상태 */
+.st{display:inline-block;font-weight:600;font-size:14px;padding:1px 10px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}.st.y{color:light-dark(#15764a,#5fd79a)}.st.t{color:light-dark(#8a5a00,#ffc04d)}.st.n{color:light-dark(#b3261e,#ff8a80)}.st.q{color:var(--mute)}

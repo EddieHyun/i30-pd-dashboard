@@ -174,7 +174,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
    <div>
     <h1>i30 PD Dashboard</h1>
     <p class="lead">A free app that turns the i30 PD factory head unit (D-Audio Plus) into a live dashboard. It shows what the stock cluster doesn't (boost, oil temperature, clutch temperature, tyre pressures) on more than 30 screens. Remove it and the car is back to how it was.</p>
-    <div class="cta"><a href="#install">Install</a><a class="alt" href="#features">See the features</a><a class="alt" href="#first">First steps</a><a class="alt" href="details.en.html">Details (menu tree)</a><a class="alt" href="faq.en.html">FAQ</a></div>
+    <div class="cta"><a href="#install">Install</a><a class="alt" href="#features">See the features</a><a class="alt" href="#cars">Will it fit my car?</a><a class="alt" href="#first">First steps</a><a class="alt" href="details.en.html">Details (menu tree)</a><a class="alt" href="faq.en.html">FAQ</a></div>
     <p class="warn">Not an official Hyundai app. It may affect your warranty or service, and you use it at your own risk. Don't operate the screen while driving.</p>
     <div class="facts"><span><b>30+</b> screens</span><span><b>21</b> themes</span><span><b>20</b> floating shapes</span><span><b>English</b>· 한국어</span></div>
    </div>
@@ -280,6 +280,36 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
 </section>
 
 <link rel="stylesheet" href="guide.css">
+<section class="band sec" id="cars">
+ <div class="wrap">
+  <h2>Will it work in my car?</h2>
+  <p class="sub">The car needs the Hyundai 5th-generation stock head unit (D-Audio Plus). Even with that unit, each model lays out its signals differently and needs its own fitting.</p>
+  <div>
+   <table class="stack">
+    <thead><tr><th>Car</th><th>Gearbox</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody>
+     <tr><td><b>i30 PD 1.6 turbo petrol</b></td><td>7-speed DCT, 6-speed manual</td><td><span class="st y">Checked in a car</span></td><td>Values and screens were compared in real cars.</td></tr>
+     <tr><td><b>i30 PD 1.6 diesel</b></td><td>7-speed DCT</td><td><span class="st y">Checked in a car</span></td><td>Partly. Boost and DPF were set from an owner's logs; oil temperature is not checked yet. A manual diesel has never been checked.</td></tr>
+     <tr><td><b>i30 PD 1.4 turbo petrol</b></td><td></td><td><span class="st y">Checked in a car</span></td><td>Partly. Oil temperature came out close in another owner's car; the other values were not compared one by one.</td></tr>
+     <tr><td><b>Avante (Elantra) AD</b></td><td>Choose automatic, manual, CVT or DCT</td><td><span class="st t">Supported, not checked in a car</span></td><td>It installs, but has never been run in a real car. No oil, catalyst or tyre values; engine load takes the place of boost. From v1.35.8.</td></tr>
+     <tr><td><b>Veloster JS and other cars</b></td><td></td><td><span class="st n">Does not work</span></td><td>It does not install; only logs can be collected, and that has not been checked in a car either. For the Veloster N see the <a href="https://github.com/reikop/veloster-n-dashboard">original app</a>.</td></tr>
+     <tr><td><b>Other stock head units, aftermarket units</b></td><td></td><td><span class="st n">Does not work</span></td><td>Different hardware and system; this app does not run there.</td></tr>
+    </tbody>
+   </table>
+   <h3>Head units in the i30 PD</h3>
+   <table class="stack">
+    <thead><tr><th>Head unit</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody>
+     <tr><td><b>With Bluelink</b></td><td><span class="st y">Checked in a car</span></td><td>Builds of 2024-02 and 2026-01</td></tr>
+     <tr><td><b>Without Bluelink</b></td><td><span class="st y">Checked in a car</span></td><td>Build of 2026-01</td></tr>
+     <tr><td><b>Other builds, cars sold outside Korea</b></td><td><span class="st q">Unknown</span></td><td>It may install, but values can be wrong if the signal layout differs.</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="note" style="margin-top:16px">Not sure? The installer checks the car first and installs nothing if it is not supported. If it has the 5th-generation unit, send the installer’s <span lang="ko">[진단 기록]</span> (diagnostic log) through the <a href="https://docs.google.com/forms/d/e/1FAIpQLSfh_wdzi5BnJwM95fYZ31K7xyMc_dbSt_hJFApyhgoX74KfBQ/viewform">report form</a>; that is what a new model is built on. → <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/docs/OTHER_CARS_ko.md">Other cars (Korean)</a></p>
+ </div>
+</section>
+
 <section class="band dark" id="install">
  <div class="wrap">
   <div class="top">
@@ -335,8 +365,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
     <h3>② A laptop or an Android phone</h3>
     <p>A Windows laptop is the easiest. A Mac, Linux or an Android phone (8.0 or later) also works. Charge the laptop and <b>download the installer at home</b> (the internet can be slow in the car). It fetches some tools the first time it runs, so opening it once where the internet works is even better.</p>
     <h3>③ Is it your car?</h3>
-    <p>Checked on the i30 PD 1.6 turbo petrol (7-speed DCT and 6-speed manual). It installs on head units with and without Bluelink. Only some screens have been checked on the diesel.</p>
-    <p>The Avante (Elantra) AD is a trial: the installer accepts it, but it has never been checked in a real car. Other cars such as the Veloster JS cannot install it; they can only collect logs (<a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/docs/OTHER_CARS_ko.md">other cars, Korean</a>).</p>
+    <p>Check the <a href="#cars">car table</a> first. The app is made for the i30 PD.</p>
    </div>
    <figure class="stage" data-kind="cable">
     <div class="view"><img src="img/guide/cable.en.webp" loading="lazy" width="960" height="600" alt="Top: cable with wide USB-A plugs at both ends (this one). Bottom: cable with small oval USB-C plugs (will not work)."></div>
@@ -608,7 +637,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
 <section class="band sec" id="update">
  <div class="wrap">
   <h2>When a new version comes out</h2>
-  <p class="sub">Use whichever of the three suits you. Settings and records stay.</p>
+  <p class="sub">Use whichever of the three suits you. Settings and records stay. <a href="changes.en.html">What changed in each version</a></p>
   <div class="three">
    <div class="card"><h3>Installer again</h3><p>Steps 1 and 2 → connect → Install. Apps already on the same version are skipped.</p></div>
    <div class="card"><h3>USB stick<span class="tag">no cable</span></h3><p>Make a stick with the PC installer's <span lang="ko">[USB 업데이트 메모리 만들기]</span> (make USB update stick), plug it in while parked and confirm the install on the car screen. No engineer mode needed.</p></div>
@@ -710,7 +739,7 @@ dl.terms{grid-template-columns:minmax(0,1fr)}dl.terms dd{margin-bottom:8px}
 <footer class="band sec">
  <div class="wrap">
   <span>Command-line steps and more detail (Korean): <a href="https://github.com/sung9155/i30-pd-dashboard/blob/main/INSTALL.md">INSTALL.md</a></span>
-  <span><a href="faq.en.html">FAQ</a> · <a href="details.en.html">Details</a> · <a href="https://github.com/sung9155/i30-pd-dashboard">Source</a> · <a href="https://github.com/sung9155/i30-pd-dashboard/releases">All releases</a> · <a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/test">Test version</a></span>
+  <span><a href="changes.en.html">What's new</a> · <a href="faq.en.html">FAQ</a> · <a href="details.en.html">Details</a> · <a href="https://github.com/sung9155/i30-pd-dashboard">Source</a> · <a href="https://github.com/sung9155/i30-pd-dashboard/releases">All releases</a> · <a href="https://github.com/sung9155/i30-pd-dashboard/releases/tag/test">Test version</a></span>
  </div>
 </footer>
 

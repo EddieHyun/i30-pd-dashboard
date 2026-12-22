@@ -1,4 +1,5 @@
 """설치 안내 페이지: every local link, anchor and picture of docs/install exists, ids are unique, ko and en have the same parts."""
+import importlib.util
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -44,6 +45,15 @@ class InstallPageTests(unittest.TestCase):
             if en in pages and pages[en].ids != p.ids:
                 bad.append(f"{f.name}: ids differ from {en.name}: {set(p.ids) ^ set(pages[en].ids)}")
         self.assertEqual([], bad)
+
+    @unittest.skipUnless((DOCS / "install/changes.html").is_file(), "no 업데이트 내역 page yet")
+    def test_changes_page_is_current(self):
+        spec = importlib.util.spec_from_file_location("changes", DOCS.parent / "scripts/changes.py")
+        changes = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(changes)
+        for lang, t in changes.PAGE.items():
+            self.assertEqual(changes.page(changes.load(), lang), (DOCS / "install" / t["file"]).read_text(encoding="utf-8"),
+                             "docs/changes.txt changed: run python scripts/changes.py --page")
 
 
 if __name__ == "__main__":
