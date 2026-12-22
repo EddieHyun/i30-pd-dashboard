@@ -428,7 +428,7 @@ public final class HscanPdTelemetryTest {
             k.obd(Telemetry.DID_TCU_F,new byte[]{0x36,0x24},4000);k.obd(Telemetry.DID_TCU_F,new byte[1],5000);k.obd(Telemetry.DID_TCU_F,new byte[0],5000);
             check(Tiles.text(Telemetry.DCT_LIFE_ODD,k.sample(Telemetry.DCT_LIFE_ODD,5000).value).equals("50.0"),"a short 01A9 keeps the last value");
             check(k.sample(Telemetry.DCT_LIFE_ODD,4000+620000).valid&&!k.sample(Telemetry.DCT_LIFE_ODD,4000+900000).valid,"asked every 300 s: two misses kept, three a dash");
-            Telemetry.transPick=VehicleProfile.Trans.AT;try{Telemetry auto=new Telemetry();auto.obd(Telemetry.DID_TCU_F,new byte[]{0,0},3439);check(!auto.sample(Telemetry.DCT_LIFE_ODD,3440).valid,"not a DCT: no clutch life");}finally{Telemetry.transPick=null;}}
+            }
         // Hyundai diesel DPF block 22 ED03 (OBDb layout): 35 -> 15.1 kPa, 58 -> 372 C upstream, 123 400 m since the regeneration
         {Telemetry k=new Telemetry();byte[] e=new byte[56];e[36]=35;e[38]=58;e[45]=0;e[46]=1;e[47]=(byte)0xE2;e[48]=0x08;
         k.obd(Telemetry.DID_DPF,e,3440);

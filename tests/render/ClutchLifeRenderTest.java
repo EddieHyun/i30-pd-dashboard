@@ -21,8 +21,8 @@ public final class ClutchLifeRenderTest {
     }
     /** The 클러치 잔량 card's value on 정비 → 상태, null when it is not there. */
     static String lifeRow(Telemetry m,VehicleProfile p,long now){
-        PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MAINT));Telemetry.transPick=p.trans;CarEngine.state=null;
-        try{BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);r.draw(new Canvas(img.createGraphics()),800,480,false,m,now,0,false,null);}finally{Telemetry.transPick=null;}
+        PitRenderer r=new PitRenderer();r.setSymmetric(true);r.setPage(ClusterPicker.page(ClusterPicker.MAINT));if(p.trans==VehicleProfile.Trans.MT)try{java.lang.reflect.Field f=Telemetry.class.getDeclaredField("emsGearSeen");f.setAccessible(true);f.setBoolean(m,true);}catch(Exception e){throw new AssertionError(e);}CarEngine.state=null;
+        BufferedImage img=new BufferedImage(800,480,BufferedImage.TYPE_INT_RGB);r.draw(new Canvas(img.createGraphics()),800,480,false,m,now,0,false,null);
         Taps t=new Taps();r.taps(t);for(Taps.El e:t.list)if(e.label.equals("클러치 잔량"))return e.state;return null;
     }
     public static void main(String[] a)throws Exception{
