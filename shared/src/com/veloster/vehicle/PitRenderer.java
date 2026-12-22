@@ -131,17 +131,21 @@ public final class PitRenderer {
     private static final String[] SOUND_ROW_NAMES={"음량","엔진음","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이 (시험)","리미터 (시험)","변속 크랙 (시험)","다운시프트 버블 (시험)"},
         SOUND_ROW_SUBS={null,"0 %면 터보 휘슬 · 블로오프만",null,null,null,"소리 늦음 줄이기 · 0이면 끔","페달 뗀 뒤 팝 시간","레드라인 점화 컷 · 0 %면 끔","올림 변속 크랙 · 0 %면 끔","내림 변속 팝 · 0 %면 끔"};
     private String soundValue(int row){
+        if(row==SettingsLayout.SOUND_BASS)return SettingsLayout.bassName((int)EngineSound.toneCut)+(EngineSound.bass>0?" *":"");   // *: the hidden 저음 더 is on too
         int v=soundVals[row-SettingsLayout.SOUND_VOLUME];
         if(row==SettingsLayout.SOUND_LEAD)return v==0?UiText.t("끔"):v+" ms";
         if(row>=SettingsLayout.SOUND_LIMITER&&v==0)return UiText.t("끔");
         return v+" %";
     }
+    /** 저음 and 음악 중 크게 only touch the engine sound on the music's own output (소리 위치 자동, EngineSound.SRC). */
+    private boolean onMusic(){return soundOn&&soundRoute==0&&EngineSound.place==EngineSound.PLACE_AUTO;}
     /** The stored 변속 목표 / 레드라인 are set (not the car's default): their [기본값] chip shows (VehicleDash). */
     public boolean shiftSet,redSet;
     private final float[] defBox=new float[4];
     /** A − / + row's value is not its default: the [기본값] (차임: 끔) chip shows. */
     private boolean stepChanged(int cat,int i){
         if(cat==SettingsLayout.FX)return i==SettingsLayout.FX_CHIME?SpeedChime.kmh>0:i==SettingsLayout.FX_BEEP_VOL?beepVol!=SettingsLayout.BEEP_VOL_DEFAULT:SettingsLayout.fxVol!=SettingsLayout.FX_VOL_DEFAULT;
+        if(cat==SettingsLayout.SOUND&&i==SettingsLayout.SOUND_BASS)return EngineSound.toneCut!=SettingsLayout.BASS_DEFAULT;
         if(cat==SettingsLayout.SOUND){int k=i-SettingsLayout.SOUND_VOLUME;return soundVals[k]!=SettingsLayout.SOUND_DEFAULT[k];}
         if(i==SettingsLayout.RPM_DYNO_MASS)return VirtualDyno.massKg!=VirtualDyno.MASS_DEFAULT;if(i==SettingsLayout.RPM_DYNO_K)return VirtualDyno.kPct!=VirtualDyno.K_DEFAULT;
         return i==SettingsLayout.RPM_SHIFT?shiftSet:i==SettingsLayout.RPM_RED?redSet:ColdRpm.rpm!=ColdRpm.DEFAULT;
@@ -766,6 +770,8 @@ public final class PitRenderer {
                         sub="내비 안내 · 음성인식 때 · 통화는 늘 멈춤";value=SettingsLayout.SOUND_YIELDS[m];}
                     else if(i==SettingsLayout.SOUND_BOOST){int b=EngineSound.boostLevel;sel=b>0;name="속도 따라 키우기";dim=!soundOn;
                         sub="40~110 km/h · 바람·노면 소음만큼";value=SettingsLayout.SOUND_BOOSTS[b];}
+                    else if(i==SettingsLayout.SOUND_BASS){name="저음";dim=!onMusic();sub="음악 스피커로 나올 때 · 줄이면 덜 붕붕";}
+                    else if(i==SettingsLayout.SOUND_LOUD){sel=EngineSound.loud;name="음악 중 크게";dim=!onMusic();sub="블루투스 · USB · DMB · 안드로이드 오토";value=sel?"켬":"끔";}
                     else if(i==SettingsLayout.SOUND_REV){boolean on=RevPreview.held;sel=on;name="REV 미리 듣기 (시험)";dim=!soundOn;
                         sub="정차 중 누르는 동안 가속";value=on?"REV":"누르고 있기";}
                     else{name=SOUND_ROW_NAMES[i-SettingsLayout.SOUND_VOLUME];sub=SOUND_ROW_SUBS[i-SettingsLayout.SOUND_VOLUME];

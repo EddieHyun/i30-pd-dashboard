@@ -68,6 +68,31 @@ public final class SourceToneTest {
             new SourceTone(EngineSynth.RATE,SourceTone.BASS_CUT_HZ,true,SourceTone.VES).process(a,0,a.length);for(float v:a)check(Math.abs(v)<=SourceTone.CEIL+1e-6,"ves + bass: the ceiling kept");}
         z=new float[512];new SourceTone(EngineSynth.RATE,120,false,SourceTone.VES).process(z,0,512);
         for(float v:z)check(v==0,"ves: silence stays silence");
+        // 저음 (SettingsLayout.BASS_HZ, owner 12-22 "너무 붕붕거려"): engine 6 exhaust 1 at 15 %, the car's: each step down takes 2..6 dB
+        // off what is under 150 Hz at idle and some at 2000 rpm, never makes the whole louder, never holds it more in the limiter; both with 음악 중 크게 on and off
+        for(boolean loud:new boolean[]{true,false})for(int rpm:new int[]{650,800,1000,2000}){double pl=0,pa=0;long pn=0;int[] hz=SettingsLayout.BASS_HZ;
+            log.append(" bass ").append(loud?"loud ":"plain ").append(rpm).append(" rpm");
+            for(int k=hz.length-1;k>=0;k--){int R=EngineSynth.RATE,n=3*R;float[] a=new float[n];EngineSynth s=new EngineSynth(R,EngineSynth.voice(6,1));SourceTone t=new SourceTone(R,hz[k],false,0,loud);
+                Bq l1=new Bq(false,150),l2=new Bq(false,150);double lo=0,al=0;
+                for(int i=0;i<n;i+=256){s.set(rpm,rpm>1000?.25:0,rpm>1000?0:-.6,3,true);int m=Math.min(256,n-i);s.render(a,i,m,.15);t.process(a,i,m);}
+                for(int i=0;i<n;i++){double m=l2.f(l1.f(a[i]));if(i>=2*R){lo+=m*m;al+=a[i]*a[i];}}
+                lo=db(lo/R);al=db(al/R);log.append(String.format(" %d:%.1f/%.1f",hz[k],lo,al));
+                if(k<hz.length-1){check(lo<pl-(rpm<=1000?2:-.6)&&lo>pl-6.5,rpm+" rpm "+hz[k]+" Hz: an even step down "+pl+" -> "+lo);check(al<pa+.6&&t.limited<=pn*1.02,rpm+" rpm "+hz[k]+" Hz: not louder, not more in the limiter "+pa+" -> "+al+", "+pn+" -> "+t.limited);}
+                pl=lo;pa=al;pn=t.limited;}}
+        // 음악 중 크게 off: from 300 Hz up as the other routes play it (the synth untouched but for the cut), under the ceiling
+        for(double[] c:cases){int R=EngineSynth.RATE,n=3*R;float[] a=new float[n],b;EngineSynth s=new EngineSynth(R,EngineSynth.voice(6,1));
+            for(int i=0;i<n;i+=256){s.set(c[0],c[1],c[2],3,true);s.render(a,i,Math.min(256,n-i),.7);}
+            b=a.clone();float[] l=a.clone();SourceTone t=new SourceTone(R,150,false,0,false),u=new SourceTone(R);for(int i=0;i<n;i+=256){t.process(b,i,Math.min(256,n-i));u.process(l,i,Math.min(256,n-i));}
+            double[] mid=new double[3],all=new double[3];float[][] x={a,b,l};for(int k=0;k<3;k++){Bq h1=new Bq(true,300),h2=new Bq(true,300);for(int i=0;i<n;i++){double m=h2.f(h1.f(x[k][i]));if(i>=2*R){mid[k]+=m*m/R;all[k]+=x[k][i]*x[k][i]/R;if(k==1)check(Math.abs(x[k][i])<=SourceTone.CEIL+1e-6,"plain: the ceiling kept");}}}
+            check(Math.abs(db(mid[1])-db(mid[0]))<1.5,(int)c[0]+" rpm plain: as the synth from 300 Hz up "+db(mid[0])+" -> "+db(mid[1]));
+            log.append(String.format(" %d rpm 300+ other route %.1f plain %.1f loud %.1f, all %.1f %.1f %.1f;",(int)c[0],db(mid[0]),db(mid[1]),db(mid[2]),db(all[0]),db(all[1]),db(all[2])));}
+        // changed while it plays: no step beyond the sound's own, and once the fade is over exactly the new tone's sound
+        {int R=EngineSynth.RATE,n=4*R;float[] src=new float[n];EngineSynth s=new EngineSynth(R,EngineSynth.voice(6,1));for(int i=0;i<n;i+=512){s.set(900,0,-.6,3,true);s.render(src,i,Math.min(512,n-i),.7);}
+            SourceTone[][] pair={{new SourceTone(R,150,false),new SourceTone(R,30,false)},{new SourceTone(R,30,false),new SourceTone(R,150,false)},{new SourceTone(R,90,false),new SourceTone(R,90,false,0,false)},{new SourceTone(R,90,false,0,false),new SourceTone(R,90,false)}};
+            for(SourceTone[] p:pair){float[] a=src.clone();SourceTone t=p[0];double own=0,at=0;int sw=2*R/512*512;
+                for(int i=0;i<n;i+=512){if(i==sw){t=p[1];t.from=p[0];}t.process(a,i,Math.min(512,n-i));}
+                for(int i=R;i<n;i++){double d=Math.abs(a[i]-a[i-1]);if(i<sw-2||i>=sw+SourceTone.WARM+SourceTone.FADE)own=Math.max(own,d);else at=Math.max(at,d);}
+                check(t.from==null&&at<=own*1.05,"저음 · 음악 중 크게 changed: no click "+at+" against "+own);}}
         System.out.println("PASS "+checks+" source tone checks;"+log);
     }
 }

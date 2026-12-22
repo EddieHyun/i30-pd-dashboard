@@ -34,10 +34,12 @@ public final class SoundSettings {
     static final String[] SOUND_NAMES={"음량","엔진음","팝 빈도","터보 휘슬","블로오프","지연 보정","팝 연발 길이","리미터","변속 크랙","다운시프트 버블"};
     public static final Row[] ENGINE,FX;
     static{
-        Row[] e=new Row[9+SOUND_KEYS.length];int n=0;
+        Row[] e=new Row[11+SOUND_KEYS.length];int n=0;
         e[n++]=b("engine_sound","엔진 사운드");e[n++]=b("float_sound","항상 (플로팅에서도)");
         e[n++]=c("engine_sound_engine","엔진",SettingsLayout.SOUND_ENGINES);e[n++]=c("engine_sound_exhaust","배기",SettingsLayout.SOUND_EXHAUSTS);
         for(int k=0;k<SOUND_KEYS.length;k++)e[n++]=r(SOUND_KEYS[k],SOUND_NAMES[k],SettingsLayout.SOUND_MIN[k],SettingsLayout.SOUND_MAX[k],SettingsLayout.SOUND_STEP[k],SettingsLayout.SOUND_DEFAULT[k],k==5?"ms":"%");
+        e[n]=new Row("engine_sound_hpf","저음",CHOICE,0,SettingsLayout.BASS_HZ.length-1,1,SettingsLayout.BASS_DEFAULT,SettingsLayout.BASS_NAMES,"");e[n++].vals=SettingsLayout.BASS_HZ;
+        e[n++]=new Row("engine_sound_loud","음악 중 크게",BOOL,0,1,1,1,null,"");
         e[n++]=b("engine_sound_fast","빠른 반응");e[n++]=c("engine_sound_route","출력 경로",SettingsLayout.SOUND_ROUTES);
         e[n]=new Row("engine_sound_place","소리 위치",CHOICE,0,SettingsLayout.SOUND_PLACES.length-1,1,SettingsLayout.PLACE_AUTO,SettingsLayout.SOUND_PLACES,"");   // 자동 by default
         e[n++].vals=SettingsLayout.SOUND_PLACE_VALUES;
@@ -56,6 +58,7 @@ public final class SoundSettings {
     public static int get(java.util.Map<String,Object> m,Row r){
         Object v=m==null?null:m.get(r.key);
         if(r.kind==BOOL)return v instanceof Boolean?((Boolean)v?1:0):r.def;
+        if(r.key.equals("engine_sound_hpf")&&v instanceof Number)return ((Number)v).intValue();   // a Hz between the steps (TEST set) is what plays: shown as it is
         return v instanceof Number?r.clamp(((Number)v).intValue()):r.def;   // a choice's value, not its place (Row.index)
     }
     /** The value as the dashboard stores it. */

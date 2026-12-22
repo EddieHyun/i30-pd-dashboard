@@ -41,6 +41,12 @@ public final class SettingsSheetTest {
         check(SettingsLayout.route(4)==0&&SettingsLayout.route(3)==3,"the old 음악과 섞기 (4) reads as 기본");
         for(int x:new int[]{SettingsLayout.SOUND_LEAD,SettingsLayout.SOUND_FAST,SettingsLayout.SOUND_TURBO,SettingsLayout.SOUND_BOV,SettingsLayout.SOUND_POP_LEN,SettingsLayout.SOUND_LIMITER,SettingsLayout.SOUND_CRACK,SettingsLayout.SOUND_BUBBLE,SettingsLayout.SOUND_REV}){
             boolean in=false;for(int y:SettingsLayout.SOUND_MORE)in|=y==x;check(in,"row "+x+" under 고급");}
+        // 저음 (owner 12-22): − / + over BASS_HZ, the default the sound as it was, a Hz between two steps shown as it is
+        {int[] hz=SettingsLayout.BASS_HZ;check(hz.length==SettingsLayout.BASS_NAMES.length&&SettingsLayout.bassName(SettingsLayout.BASS_DEFAULT).equals("0")&&SettingsLayout.BASS_DEFAULT==150,"저음 0 = 150 Hz, as before");
+            check(SettingsLayout.bassName(90).equals("+4")&&SettingsLayout.bassName(30).equals("+7")&&SettingsLayout.bassName(100).equals("100 Hz"),"the owner's 90, a saved 30, a Hz of no step");
+            int z=hz[0];check(SettingsLayout.bassStep(z,1)==z,"the least stays");for(int k=1;k<hz.length;k++){check(SettingsLayout.bassStep(z,2)==hz[k]&&SettingsLayout.bassStep(hz[k],1)==z,"one step each way");z=hz[k];}
+            check(SettingsLayout.bassStep(z,2)==z&&SettingsLayout.bassStep(z,0)==150&&SettingsLayout.bassStep(100,2)==90&&SettingsLayout.bassStep(100,1)==105&&SettingsLayout.bassStep(0,1)==30&&SettingsLayout.bassStep(0,2)==0,"the ends, 기본값, from between");
+            check(SettingsLayout.stepRow(SettingsLayout.SOUND,SettingsLayout.SOUND_BASS)&&!SettingsLayout.stepRow(SettingsLayout.SOUND,SettingsLayout.SOUND_LOUD),"저음 has − / +");}
         if(SettingsLayout.ENGINE_SOUND){SettingsLayout.soundAdv=false;check(SettingsLayout.count(SettingsLayout.SOUND)==SettingsLayout.SOUND_MAIN.length,"folded");
             SettingsLayout.soundAdv=true;check(SettingsLayout.count(SettingsLayout.SOUND)==SettingsLayout.SOUND_MAIN.length+SettingsLayout.SOUND_MORE.length,"open");
             for(int p=0;p<SettingsLayout.count(SettingsLayout.SOUND);p++)check(SettingsLayout.row(SettingsLayout.SOUND,p)>=0,"place "+p+" has a row");

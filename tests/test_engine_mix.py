@@ -474,14 +474,14 @@ public class EngineMixRuntime {
   *  carry every setting, beep and state as the app had them. */
  static void process()throws Exception{
   // the records: settings (내 차 녹음 = engine 18), values with REV held, state back
-  {EngineSound a=sound(),b=sound();EngineSound.ringFade=88;EngineSound.stage=1;EngineSound.leadAuto=true;EngineSound.bass=.5;EngineSound.smooth=.5;EngineSound.ring44=true;a.volume(150);a.voice(SettingsLayout.SOUND_MYCAR,1);a.trims(80,60,40,120);a.engineMix(30);a.trialFx(10,20,30,140);EnginePackIn.gen=7;
+  {EngineSound a=sound(),b=sound();EngineSound.ringFade=88;EngineSound.stage=1;EngineSound.leadAuto=true;EngineSound.bass=.5;EngineSound.smooth=.5;EngineSound.ring44=true;EngineSound.loud=false;EngineSound.toneCut=90;a.volume(150);a.voice(SettingsLayout.SOUND_MYCAR,1);a.trims(80,60,40,120);a.engineMix(30);a.trialFx(10,20,30,140);EnginePackIn.gen=7;
    java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();java.io.DataOutputStream o=new java.io.DataOutputStream(bo);SoundLink.settings(o,a);
-   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;
+   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.toneCut=150;
    java.io.DataInputStream in=new java.io.DataInputStream(new java.io.ByteArrayInputStream(bo.toByteArray()));check(in.readByte()=='S',"S");SoundLink.applySettings(in,b);
-   check(EngineSound.ringFade==88&&EngineSound.stage==1&&EngineSound.leadAuto&&EngineSound.bass==.5&&EnginePackIn.gen==7&&EngineSound.smooth==.5&&EngineSound.ring44,"statics carried");
+   check(EngineSound.ringFade==88&&EngineSound.stage==1&&EngineSound.leadAuto&&EngineSound.bass==.5&&EnginePackIn.gen==7&&EngineSound.smooth==.5&&EngineSound.ring44&&!EngineSound.loud&&EngineSound.toneCut==90,"statics carried");
    check(b.volume==1.5f&&b.voiceEngine==SettingsLayout.SOUND_MYCAR&&b.voiceExhaust==1&&b.popRate==.8&&b.lead==.12&&b.engineMix==.3&&b.popLen==1.4,"the synth's settings carried");
    check(in.available()==0,"settings record read whole");
-   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;
+   EngineSound.ringFade=0;EngineSound.stage=0;EngineSound.leadAuto=false;EngineSound.bass=0;EnginePackIn.gen=0;EngineSound.smooth=0;EngineSound.ring44=false;EngineSound.loud=true;EngineSound.toneCut=150;
    bo.reset();RevPreview.held=true;SoundLink.values(o,new Telemetry());RevPreview.held=false;SoundLink.Fed fed=new SoundLink.Fed();
    in=new java.io.DataInputStream(new java.io.ByteArrayInputStream(bo.toByteArray()));check(in.readByte()=='V',"V");fed.read(in);
    check(RevPreview.held&&in.available()==0,"REV 미리 듣기 held carried");RevPreview.held=false;

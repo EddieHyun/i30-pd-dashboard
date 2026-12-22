@@ -577,10 +577,23 @@ public final class VehicleDash extends View implements Runnable {
             soundExhaust=Math.max(0,Math.min(EngineSynth.exhausts()-1,p.getInt("engine_sound_exhaust",0)));EngineSound.fast=p.getBoolean("engine_sound_fast",false);
             EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
             EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
-            EngineSound.ringLead=Math.max(256,Math.min(EngineSound.RING/2,p.getInt("engine_sound_lead",EngineSound.RING_AHEAD)));EngineSound.ringFade=Math.max(0,Math.min(40,p.getInt("engine_sound_fade",0)))*EngineSynth.RATE/1000;EngineSound.leadAuto=p.getBoolean("engine_sound_lead_auto",false);EngineSound.process=p.getInt("engine_sound_process",0)==1?1:0;EngineSound.stage=Math.max(0,Math.min(SourceTone.VES,p.getInt("engine_sound_stage",0)));EngineSound.bass=Math.max(0,Math.min(200,p.getInt("engine_sound_bass",0)))/100.0;EngineSound.toneCut=Math.max(0,Math.min(400,p.getInt("engine_sound_hpf",(int)SourceTone.CUT_HZ)));EngineSound.smooth=Math.max(0,Math.min(100,p.getInt("engine_sound_smooth",0)))/100.0;EngineSound.ring44=p.getInt("engine_sound_ring44",0)==1;   // hidden: no menu, A/B over adb
+            soundTrials(p);
             SpeedChime.kmh=SpeedChime.clean(p.getInt("speed_chime_kmh",0));DpfChime.on=p.getBoolean("dpf_chime",false);loadFloat(p);SpeedChime.sound=Math.max(0,Math.min(SpeedChime.NAMES.length-1,p.getInt("speed_chime_sound",0)));CassetteCluster.clickSound=p.getBoolean("cassette_click",true);DragCluster.soundEnabled=p.getBoolean("drag_sound",true);
             for(int k=0;k<soundVals.length;k++)soundVals[k]=Math.max(SettingsLayout.SOUND_MIN[k],Math.min(SettingsLayout.SOUND_MAX[k],p.getInt(SOUND_KEYS[k],SettingsLayout.SOUND_DEFAULT[k])));}
         catch(ClassCastException e){/* Sound off for an incompatible saved value. */}
+    }
+    /** 저음 · 음악 중 크게, and the hidden values (no menu, A/B over adb), for soundLoad and soundPrefs. */
+    private static void soundTrials(SharedPreferences p){
+        EngineSound.loud=p.getBoolean("engine_sound_loud",true);
+        EngineSound.ringLead=Math.max(256,Math.min(EngineSound.RING/2,p.getInt("engine_sound_lead",EngineSound.RING_AHEAD)));
+        EngineSound.ringFade=Math.max(0,Math.min(40,p.getInt("engine_sound_fade",0)))*EngineSynth.RATE/1000;
+        EngineSound.leadAuto=p.getBoolean("engine_sound_lead_auto",false);
+        EngineSound.process=p.getInt("engine_sound_process",0)==1?1:0;
+        EngineSound.stage=Math.max(0,Math.min(SourceTone.VES,p.getInt("engine_sound_stage",0)));
+        EngineSound.bass=Math.max(0,Math.min(200,p.getInt("engine_sound_bass",0)))/100.0;
+        EngineSound.toneCut=Math.max(0,Math.min(400,p.getInt("engine_sound_hpf",SettingsLayout.BASS_DEFAULT)));
+        EngineSound.smooth=Math.max(0,Math.min(100,p.getInt("engine_sound_smooth",0)))/100.0;
+        EngineSound.ring44=p.getInt("engine_sound_ring44",0)==1;
     }
     /** Hands the saved sound choices to the audio thread. */
     private void applySound(){
@@ -1209,7 +1222,7 @@ public final class VehicleDash extends View implements Runnable {
             s.trialFx(v[SettingsLayout.SOUND_LIMITER-b],v[SettingsLayout.SOUND_CRACK-b],v[SettingsLayout.SOUND_BUBBLE-b],v[SettingsLayout.SOUND_POP_LEN-b]);
             EngineSound.fast=p.getBoolean("engine_sound_fast",false);EngineSound.yieldMode=Math.max(0,Math.min(SettingsLayout.SOUND_YIELDS.length-1,p.getInt("engine_sound_yield",0)));
             EngineSound.boostLevel=Math.max(0,Math.min(SettingsLayout.SOUND_BOOSTS.length-1,p.getInt("engine_sound_boost",0)));
-            EngineSound.ringLead=Math.max(256,Math.min(EngineSound.RING/2,p.getInt("engine_sound_lead",EngineSound.RING_AHEAD)));EngineSound.ringFade=Math.max(0,Math.min(40,p.getInt("engine_sound_fade",0)))*EngineSynth.RATE/1000;EngineSound.leadAuto=p.getBoolean("engine_sound_lead_auto",false);EngineSound.process=p.getInt("engine_sound_process",0)==1?1:0;EngineSound.stage=Math.max(0,Math.min(SourceTone.VES,p.getInt("engine_sound_stage",0)));EngineSound.bass=Math.max(0,Math.min(200,p.getInt("engine_sound_bass",0)))/100.0;EngineSound.toneCut=Math.max(0,Math.min(400,p.getInt("engine_sound_hpf",(int)SourceTone.CUT_HZ)));EngineSound.smooth=Math.max(0,Math.min(100,p.getInt("engine_sound_smooth",0)))/100.0;EngineSound.ring44=p.getInt("engine_sound_ring44",0)==1;   // hidden: no menu, A/B over adb
+            soundTrials(p);
             EngineSound.place=SettingsLayout.place(p.getInt("engine_sound_place",EngineSound.PLACE_AUTO));}
         catch(ClassCastException e){/* the synth's defaults */}
     }
@@ -2643,6 +2656,10 @@ public final class VehicleDash extends View implements Runnable {
                         e.putInt("engine_sound_place",EngineSound.place);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_YIELD){EngineSound.yieldMode=(EngineSound.yieldMode+1)%SettingsLayout.SOUND_YIELDS.length;e.putInt("engine_sound_yield",EngineSound.yieldMode);sound.play(-1);}   // read when the thread starts: restarted below
                     else if(i==SettingsLayout.SOUND_BOOST){EngineSound.boostLevel=(EngineSound.boostLevel+1)%SettingsLayout.SOUND_BOOSTS.length;e.putInt("engine_sound_boost",EngineSound.boostLevel);}
+                    else if(i==SettingsLayout.SOUND_BASS){int z=SettingsLayout.stepZone(x);if(z<0||z!=SettingsLayout.stepZone(downX))break;
+                        int hz=SettingsLayout.bassStep((int)EngineSound.toneCut,z);EngineSound.toneCut=hz;e.putInt("engine_sound_hpf",hz);
+                        if(EngineSound.bass>0){EngineSound.bass=0;e.putInt("engine_sound_bass",0);}}   // the hidden 저음 더 moved the cut itself: off, so the step is what plays
+                    else if(i==SettingsLayout.SOUND_LOUD){EngineSound.loud=!EngineSound.loud;e.putBoolean("engine_sound_loud",EngineSound.loud);}
                     else if(i==SettingsLayout.SOUND_ENGINE){SettingsLayout.soundMyCar=EngineSound.myCarThere();SettingsLayout.spick=SettingsLayout.SPK_ENGINE;break;}   // the sheet
                     else if(i==SettingsLayout.SOUND_EXHAUST){SettingsLayout.spick=SettingsLayout.SPK_EXHAUST;break;}   // the sheet, like 엔진
                     else if(i==SettingsLayout.SOUND_REV){RevPreview.held=false;invalidate();break;}   // held from ACTION_DOWN; the tap's end lets go

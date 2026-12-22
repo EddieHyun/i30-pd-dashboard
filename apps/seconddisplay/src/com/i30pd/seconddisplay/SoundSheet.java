@@ -54,7 +54,7 @@ final class SoundSheet implements ApplyBar.Src {
     List<SoundSettings.Row> changed(){Draft d=dr();boolean was=!d.isEmpty();List<SoundSettings.Row> l=d.changed(a.cfg.car);if(was&&d.isEmpty())saveDraft();return l;}
     static String value(SoundSettings.Row r,int v){
         if(r.kind==SoundSettings.BOOL)return v!=0?"켬":"끔";
-        if(r.kind==SoundSettings.CHOICE){int i=r.index(v);return i<0?"—":r.names[i];}
+        if(r.kind==SoundSettings.CHOICE){int i=r.index(v);return i>=0?r.names[i]:r.key.equals("engine_sound_hpf")?v+" Hz":"—";}
         if(r.key.equals("speed_chime_kmh")&&v<=0)return "끔";
         if(r.unit.equals("ms")&&v==0)return "끔";
         return v+" "+r.unit;

@@ -73,8 +73,10 @@ final class EngineSound implements Runnable {
     static volatile int stage;
     /** 저음 더 0..2 (EngineSynth.bass; SRC's SourceTone cut at BASS_CUT_HZ while > 0), live. */
     static volatile double bass;
-    /** SRC's SourceTone cut in Hz: SourceTone.CUT_HZ, or the hidden engine_sound_hpf (0 = none, owner 12-22 A/B), live. */
+    /** SRC's SourceTone cut in Hz = 설정 → 엔진 사운드 → 저음 (engine_sound_hpf, SettingsLayout.BASS_HZ; 0 = none, any other by TEST set), live. */
     static volatile double toneCut=SourceTone.CUT_HZ;
+    /** 음악 중 크게 (engine_sound_loud): SourceTone.loud, live. */
+    static volatile boolean loud=true;
     /** 4기통 터보 · 물리 모델's PCM, read once per process (it took 0.3..0.8 s on the audio thread at every start); each thread plays its own copy. */
     private static volatile LoopEngine loopsPack;
     static final long RING_STILL_MS=1500;
@@ -271,7 +273,13 @@ final class EngineSound implements Runnable {
         ringRefused=true;if(t!=null)t.release();
     }
     private static double cutFor(double bass){double c=toneCut;return bass>0?Math.min(c,SourceTone.BASS_CUT_HZ):c;}
-    private static SourceTone tone(double bass){return new SourceTone(EngineSynth.RATE,cutFor(bass),bass>0,stage);}
+    private static int stageNow(){return loud?stage:0;}   // off: no stage at all
+    private static SourceTone tone(double bass){return new SourceTone(EngineSynth.RATE,cutFor(bass),bass>0,stageNow(),loud);}
+    /** The tone for the settings now: t itself while nothing changed or its own change still fades, else a new one that fades over from it. */
+    private static SourceTone tone(SourceTone t,double bass){
+        if(t.from!=null||t.shelf==bass>0&&t.cut==cutFor(bass)&&t.stage==stageNow()&&t.loud==loud)return t;
+        SourceTone n=tone(bass);n.from=t;return n;
+    }
     /** The static ring's PCM, the audio thread's alone. Never cleared: when we fall behind (a GC pause, owner 12-21 "뚝뚝 끊긴다")
      *  the track plays the sound of a loop ago instead of a hole. ponytail: a writer stuck forever would loop that 2 s; it only
      *  sleeps, renders and writes, and its finally stops the track. */
@@ -485,7 +493,7 @@ final class EngineSound implements Runnable {
                 revActive=revOn;
                 float vol=volume*(float)SoundYield.speedBoost(boostLevel,speed.valid?speed.value:Double.NaN);
                 long t0=android.os.Debug.threadCpuTimeNanos();
-                double bs=bass;synth.bass=bs;if(o.tone!=null&&(o.tone.shelf!=bs>0||o.tone.cut!=cutFor(bs)||o.tone.stage!=stage))o.tone=tone(bs);
+                double bs=bass;synth.bass=bs;if(o.tone!=null)o.tone=tone(o.tone,bs);
                 synth.limiterVol=limiterVol;synth.crackVol=crackVol;synth.bubbleVol=bubbleVol;synth.popLen=popLen;synth.redline=prof.redline;
                 if(revOn)synth.set(rev.rpm,rev.pedal,rev.boost,rev.gear,true);
                 else{boolean dct=prof.trans==VehicleProfile.Trans.DCT;

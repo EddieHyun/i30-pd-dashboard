@@ -156,7 +156,7 @@ final class SoundLink {
         out.writeByte('S');
         out.writeBoolean(EngineSound.fast);out.writeInt(EngineSound.yieldMode);out.writeInt(EngineSound.boostLevel);out.writeInt(EngineSound.place);
         out.writeInt(EngineSound.ringLead);out.writeInt(EngineSound.ringFade);out.writeBoolean(EngineSound.leadAuto);out.writeInt(EngineSound.stage);
-        out.writeDouble(EngineSound.bass);out.writeDouble(EngineSound.toneCut);out.writeDouble(EngineSound.smooth);out.writeBoolean(EngineSound.ring44);
+        out.writeDouble(EngineSound.bass);out.writeDouble(EngineSound.toneCut);out.writeDouble(EngineSound.smooth);out.writeBoolean(EngineSound.ring44);out.writeBoolean(EngineSound.loud);
         out.writeFloat(s.volume);out.writeInt(s.voiceEngine);out.writeInt(s.voiceExhaust);
         out.writeDouble(s.popRate);out.writeDouble(s.turboVol);out.writeDouble(s.bovVol);out.writeDouble(s.lead);out.writeDouble(s.engineMix);
         out.writeDouble(s.limiterVol);out.writeDouble(s.crackVol);out.writeDouble(s.bubbleVol);out.writeDouble(s.popLen);
@@ -165,7 +165,7 @@ final class SoundLink {
     static void applySettings(DataInputStream in,EngineSound s)throws IOException{
         EngineSound.fast=in.readBoolean();EngineSound.yieldMode=in.readInt();EngineSound.boostLevel=in.readInt();EngineSound.place=in.readInt();
         EngineSound.ringLead=in.readInt();EngineSound.ringFade=in.readInt();EngineSound.leadAuto=in.readBoolean();EngineSound.stage=in.readInt();
-        EngineSound.bass=in.readDouble();EngineSound.toneCut=in.readDouble();EngineSound.smooth=in.readDouble();EngineSound.ring44=in.readBoolean();
+        EngineSound.bass=in.readDouble();EngineSound.toneCut=in.readDouble();EngineSound.smooth=in.readDouble();EngineSound.ring44=in.readBoolean();EngineSound.loud=in.readBoolean();
         s.volume=in.readFloat();int e=in.readInt(),x=in.readInt();if(e!=s.voiceEngine||x!=s.voiceExhaust)s.voice(e,x);
         s.popRate=in.readDouble();s.turboVol=in.readDouble();s.bovVol=in.readDouble();s.lead=in.readDouble();s.engineMix=in.readDouble();
         s.limiterVol=in.readDouble();s.crackVol=in.readDouble();s.bubbleVol=in.readDouble();s.popLen=in.readDouble();

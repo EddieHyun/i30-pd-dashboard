@@ -1361,6 +1361,7 @@ public final class UiText {
         EN.put("브레이크액","Brake fluid");
         EN.put("블로오프","Blow-off");
         EN.put("블루투스","Bluetooth");
+        EN.put("블루투스 · USB · DMB · 안드로이드 오토","Bluetooth · USB · DMB · Android Auto");
         EN.put("블루투스 권한 없음","No Bluetooth permission");
         EN.put("블루투스 권한 없음 · 폰 설정 → 앱 → 권한","No Bluetooth permission · Phone settings → Apps → Permissions");
         EN.put("블루투스 권한 확인 불가","Bluetooth permission unknown");
@@ -2158,7 +2159,9 @@ public final class UiText {
         EN.put("음성 입력","Voice input");
         EN.put("음악","Music");
         EN.put("음악 띠","Music strip");
+        EN.put("음악 스피커로 나올 때 · 줄이면 덜 붕붕","On the music speakers · less = less boom");
         EN.put("음악 제어 요청 실패","Music control failed");
+        EN.put("음악 중 크게","Louder over music");
         EN.put("음악 화면","Music screen");
         EN.put("음악 화면 가사 크기","Lyric size on the music screen");
         EN.put("음악 화면 가사 크기 · 누르면 다음 크기","Music screen lyrics size · tap for the next");
@@ -2310,6 +2313,7 @@ public final class UiText {
         EN.put("잰 값을 지우고 처음부터 · 다시 재려면 정속 주행 필요","Clears the measured value · measuring again needs a steady drive");
         EN.put("저속 · 정체 평균","Slow · traffic avg");
         EN.put("저속 시간","Slow time");
+        EN.put("저음","Bass");
         EN.put("저장","Save");
         EN.put("저장 / Save","Save");
         EN.put("저장 공간 부족","Not enough storage");

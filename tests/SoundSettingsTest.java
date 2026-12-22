@@ -18,7 +18,7 @@ public final class SoundSettingsTest {
         for(int k=0;k<200;k++){s.set(3000+k*5,0.5,0.4,3,true);s.render(f,0,512,0.7);if(k>50)for(float x:f){sum+=x*x;n++;}}return Math.sqrt(sum/n);}
     public static void main(String[] a){
         // keys and ranges = the dashboard's
-        check(SoundSettings.ENGINE.length==19&&SoundSettings.FX.length==6,"19 engine rows, 6 효과음 rows");
+        check(SoundSettings.ENGINE.length==21&&SoundSettings.FX.length==6,"21 engine rows, 6 효과음 rows");
         check(SoundSettings.row("engine_sound_place").names==SettingsLayout.SOUND_PLACES&&SoundSettings.row("engine_sound_place").def==3&&SoundSettings.get(new HashMap<String,Object>(),SoundSettings.row("engine_sound_place"))==3
             &&SoundSettings.row("engine_sound_place").clamp(1)==3&&SoundSettings.row("engine_sound_place").clamp(0)==0,"소리 위치, 자동 by default");
         for(int k=0;k<SoundSettings.SOUND_KEYS.length;k++){SoundSettings.Row r=SoundSettings.row(SoundSettings.SOUND_KEYS[k]);
@@ -32,6 +32,10 @@ public final class SoundSettingsTest {
         for(SoundSettings.Row r:SoundSettings.FX)check(CarOutlet.synced(r.key),"synced: "+r.key);
         check(SoundSettings.get(new HashMap<String,Object>(),SoundSettings.row("engine_sound_volume"))==70,"missing: the default");
 
+        // 저음 · 음악 중 크게: the car's keys, the sound as it was without them; a Hz between the steps is read as it is, but not sent
+        {SoundSettings.Row b=SoundSettings.row("engine_sound_hpf"),l=SoundSettings.row("engine_sound_loud");Map<String,Object> m=new HashMap<String,Object>();
+            check(SoundSettings.get(m,b)==150&&SoundSettings.get(m,l)==1&&b.ok(90)&&!b.ok(100)&&b.index(90)==7&&l.ok(false),"defaults 0 and on");
+            m.put(b.key,100);m.put(l.key,false);check(SoundSettings.get(m,b)==100&&b.index(100)<0&&SoundSettings.get(m,l)==0,"what the car plays is what is read");}
         // the car: right type and range waits for 0 km/h, the rest refused
         RemoteEditsTest.Car car=new RemoteEditsTest.Car();car.speed=50;
         check(RemoteEditsTest.state(RemoteEdits.edit("{\"cmd\":\"edit\",\"id\":1,\"at\":5000,\"key\":\"engine_sound_volume\",\"v\":150}",car)).equals("waiting"),"volume waits while driving");

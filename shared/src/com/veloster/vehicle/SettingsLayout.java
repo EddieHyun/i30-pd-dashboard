@@ -70,16 +70,29 @@ public final class SettingsLayout {
      *  line and the sound never starts, whatever was saved. ponytail: a flag, not a removal. */
     public static final boolean ENGINE_SOUND=true;
     public static final int SOUND_ON=0,SOUND_ROUTE=1,SOUND_ENGINE=2,SOUND_EXHAUST=3,SOUND_VOLUME=4,SOUND_MIX=5,SOUND_POP=6,SOUND_TURBO=7,SOUND_BOV=8,SOUND_LEAD=9,
-        SOUND_POP_LEN=10,SOUND_LIMITER=11,SOUND_CRACK=12,SOUND_BUBBLE=13,SOUND_FAST=14,SOUND_YIELD=15,SOUND_BOOST=16,SOUND_REV=17,SOUND_PLACE=18;
+        SOUND_POP_LEN=10,SOUND_LIMITER=11,SOUND_CRACK=12,SOUND_BUBBLE=13,SOUND_FAST=14,SOUND_YIELD=15,SOUND_BOOST=16,SOUND_REV=17,SOUND_PLACE=18,SOUND_BASS=19,SOUND_LOUD=20;
     /** The last − / + row: SOUND_VOLUME..SOUND_STEP_LAST. The 시험 rows (2026-12-03, owner: "try them, off by default"):
      *  팝 연발 길이 (the overrun pop window, 100 % = as before), 리미터 · 변속 크랙 · 다운시프트 버블 (0 % = off), and the
      *  REV row, held down to hear the engine sound revving while parked (RevPreview). */
     public static final int SOUND_STEP_LAST=SOUND_BUBBLE;
     /** 엔진 사운드 shows SOUND_MAIN (출력 경로 stays in it, owner 12-10), its last row 고급 (SOUND_ADV) opens SOUND_MORE under it. */
-    public static final int SOUND_ADV=SOUND_PLACE+1;
-    public static final int[] SOUND_MAIN={SOUND_ON,SOUND_PLACE,SOUND_ROUTE,SOUND_ENGINE,SOUND_EXHAUST,SOUND_VOLUME,SOUND_MIX,SOUND_POP,SOUND_YIELD,SOUND_BOOST,SOUND_ADV},
+    public static final int SOUND_ADV=SOUND_LOUD+1;
+    public static final int[] SOUND_MAIN={SOUND_ON,SOUND_PLACE,SOUND_ROUTE,SOUND_ENGINE,SOUND_EXHAUST,SOUND_VOLUME,SOUND_BASS,SOUND_LOUD,SOUND_MIX,SOUND_POP,SOUND_YIELD,SOUND_BOOST,SOUND_ADV},
         SOUND_MORE={SOUND_LEAD,SOUND_FAST,SOUND_TURBO,SOUND_BOV,SOUND_POP_LEN,SOUND_LIMITER,SOUND_CRACK,SOUND_BUBBLE,SOUND_REV};
     public static volatile boolean soundAdv;
+    /** 저음 (owner 12-22 "너무 붕붕거려"): the steps in one place, each the Hz SourceTone cuts below (engine_sound_hpf, the same key
+     *  the A/B by TEST set used, so a car with 90 saved, the owner's pick, shows +4). BASS_DEFAULT is the sound as it was. Picked for even steps of
+     *  the part under 150 Hz: 2..6 dB each at 650..1000 rpm (SourceToneTest). Any other saved Hz plays as it is and shows as Hz. */
+    public static final int[] BASS_HZ={225,200,175,150,135,120,105,90,75,60,30};
+    public static final String[] BASS_NAMES={"-3","-2","-1","0","+1","+2","+3","+4","+5","+6","+7"};
+    public static final int BASS_DEFAULT=150;
+    public static String bassName(int hz){for(int k=0;k<BASS_HZ.length;k++)if(BASS_HZ[k]==hz)return BASS_NAMES[k];return hz+" Hz";}
+    /** 저음 after a tap in zone z (1 −, 2 +, 0 default): the next step under or over it, also from a Hz between two. */
+    public static int bassStep(int hz,int z){
+        if(z==0)return BASS_DEFAULT;int n=BASS_HZ.length;
+        if(z==2){for(int k=0;k<n;k++)if(BASS_HZ[k]<hz)return BASS_HZ[k];return hz;}
+        for(int k=n-1;k>=0;k--)if(BASS_HZ[k]>hz)return BASS_HZ[k];return hz;
+    }
     /** The row at position p of pane cat: 엔진 사운드 maps through SOUND_MAIN / SOUND_MORE, the rest are their positions. */
     public static int row(int cat,int p){if(cat==MODE)return p>=0&&p<MODE_ORDER.length?MODE_ORDER[p]:-1;if(cat==FX&&diesel&&p>FX_CHIME_SOUND)return p==FX_CHIME_SOUND+1?FX_DPF:p-1;if(cat!=SOUND||!ENGINE_SOUND||p<0)return p;return p<SOUND_MAIN.length?SOUND_MAIN[p]:p-SOUND_MAIN.length<SOUND_MORE.length?SOUND_MORE[p-SOUND_MAIN.length]:-1;}
     /** 안내·통화 양보 (SoundYield.OFF, DUCK, STOP) and 속도 따라 키우기 (SoundYield.speedBoost levels 0..3). */
@@ -235,7 +248,7 @@ public final class SettingsLayout {
     public static final float SW_W=46,SW_H=26;
     /** A row with a value, − and + (and the [기본값] chip while changed). */
     public static boolean stepRow(int cat,int i){return cat==RPM&&(i==RPM_SHIFT||i==RPM_RED||i==RPM_COLD_RPM||i>=0&&(i==RPM_DYNO_MASS||i==RPM_DYNO_K))
-        ||cat==SOUND&&i>=SOUND_VOLUME&&i<=SOUND_STEP_LAST||cat==FX&&(i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL);}
+        ||cat==SOUND&&(i>=SOUND_VOLUME&&i<=SOUND_STEP_LAST||i==SOUND_BASS)||cat==FX&&(i==FX_BEEP_VOL||i==FX_CHIME||i==FX_VOL);}
     public static float itemH(int cat){if(rowScroll(cat))return SOUND_ROW_H;int r=Math.max(1,rows(cat));float b=cat==DIAG?BOTTOM-22:cat==NAVI?BOTTOM-NAVI_NOTE_H:BOTTOM;   // 진단 keeps a line under its rows for the credit, 내비 two for the patch note
         return Math.min(MAX_ITEM_H,(b-paneTop(cat)-vgap(cat)*(r-1)-(cat==LANG?INFO_GAP:0))/r);}
     /** Under the 내비 rows: two lines on what the patch is and its warning (PitRenderer). */

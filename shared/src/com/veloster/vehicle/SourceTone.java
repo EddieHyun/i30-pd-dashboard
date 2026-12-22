@@ -22,7 +22,13 @@ final class SourceTone {
      *  which may turn a pop into a '탁'. Scaled to CEIL so the headroom against the music stays. */
     static final int VES=1;
     static final double VES_DRIVE=1.6,PRES_LO_HZ=400,PRES_HI_HZ=2500,PRES_K=2.5,TPK=2,PEAK_REL_S=.2,MG_UP_S=.1,CREST_REF=2.82,CREST_LO=.8,CREST_HI=1.15;
-    final double cut;final boolean shelf;final int stage;
+    /** loud (음악 중 크게, engine_sound_loud, default on: the chain above). Off (a user's ask, 12-22): the synth as the other routes
+     *  play it, not driven or made up, so 음량 means what it says; the cut (저음) and the ceiling against the music stay. */
+    final double cut;final boolean shelf,loud;final int stage;
+    /** The tone this one takes over from (저음 or 음악 중 크게 changed while it plays): both run for WARM + FADE frames, first the
+     *  old one alone (this one's filters start cold: a step), then a crossfade. null: only this one, the same bytes as ever. */
+    SourceTone from;private int at;private float[] old;
+    static final int WARM=1024,FADE=1024;
     private double presLoC,presHiC,presLo,presHi,peakRel,mgUp,peak,ms,mg=1;
     private double s0,s1,s2,sa1,sa2,sz1,sz2;   // the low shelf (RBJ), 저음 더 only
     private final double[] b0=new double[2],b1=new double[2],b2=new double[2],a1=new double[2],a2=new double[2],z1=new double[2],z2=new double[2];
@@ -35,8 +41,9 @@ final class SourceTone {
     SourceTone(double rate){this(rate,CUT_HZ,false,0);}
     SourceTone(double rate,double cutHz,boolean shelf){this(rate,cutHz,shelf,0);}
     /** cutHz 0 = no cut (owner 12-22 "그 필터를 없애 볼 수 있어", engine_sound_hpf 0); shelf = 저음 더's low shelf. */
-    SourceTone(double rate,double cutHz,boolean shelf,int stage){
-        cut=cutHz;this.shelf=shelf;this.stage=stage;
+    SourceTone(double rate,double cutHz,boolean shelf,int stage){this(rate,cutHz,shelf,stage,true);}
+    SourceTone(double rate,double cutHz,boolean shelf,int stage,boolean loud){
+        this.loud=loud;cut=cutHz;this.shelf=shelf;this.stage=stage;
         double[] q=stage==VES?new double[]{.70710678}:new double[]{.5412,1.3066};   // VES: one stage (12 dB/oct); else two Butterworth stages
         if(stage==VES){presLoC=1-Math.exp(-2*Math.PI*PRES_LO_HZ/rate);presHiC=1-Math.exp(-2*Math.PI*Math.min(PRES_HI_HZ,.4*rate)/rate);
             peakRel=Math.exp(-1/(PEAK_REL_S*rate));mgUp=1-Math.exp(-1/(MG_UP_S*rate));}
@@ -50,13 +57,20 @@ final class SourceTone {
     }
     /** In place, n samples from off: -1..1 in, -CEIL..CEIL out. */
     void process(float[] f,int off,int n){
+        if(from==null){one(f,off,n);return;}
+        if(old==null||old.length<n)old=new float[Math.max(n,gain.length)];
+        System.arraycopy(f,off,old,0,n);from.releaseMul=releaseMul;from.one(old,0,n);one(f,off,n);
+        for(int i=0;i<n;i++){float g=Math.max(0,Math.min(1,(at+i-WARM)/(float)FADE));f[off+i]=old[i]+(f[off+i]-old[i])*g;}
+        if((at+=n)>=WARM+FADE){from=null;old=null;}
+    }
+    private void one(float[] f,int off,int n){
         if(stage==VES){ves(f,off,n);return;}
         double rel=releaseMul==1?release:Math.exp(-1/(rate*RELEASE_S*releaseMul));
         for(int i=off;i<off+n;i++){
-            double x=EngineSynth.softclip(f[i]*DRIVE);
+            double x=loud?EngineSynth.softclip(f[i]*DRIVE):f[i];
             if(cut>0)for(int k=0;k<2;k++){double y=b0[k]*x+z1[k];z1[k]=b1[k]*x-a1[k]*y+z2[k];z2[k]=b2[k]*x-a2[k]*y;x=y;}
             if(s0!=0){double y=s0*x+sz1;sz1=s1*x-sa1*y+sz2;sz2=s2*x-sa2*y;x=y;}
-            x*=MAKEUP;
+            if(loud)x*=MAKEUP;
             env=Math.max(Math.abs(x),env*rel);
             double g=1;if(env>CEIL){g=CEIL/env;x*=g;limited++;}
             if(i-off<gain.length)gain[i-off]=(float)g;
